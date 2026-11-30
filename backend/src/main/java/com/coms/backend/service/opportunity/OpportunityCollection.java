@@ -104,7 +104,8 @@ public class OpportunityCollection {
         if (prepared.isEmpty() || store.unchanged(prepared.get())) return false;
 
         var baseline = prepared.get().content();
-        boolean needsDate = baseline.category() == Category.CONTEST
+        boolean needsDate = baseline.category() == Category.CONTEST || baseline.category() == Category.SECURITY
+                || baseline.category() == Category.CONFERENCE
                 ? baseline.eventStart() == null : baseline.applicationEnd() == null;
         var candidate = baseline;
         if (needsDate && evidence.isPresent() && dates.enabled() && store.claimAiAttempt(lease, DAILY_AI_LIMIT)) {

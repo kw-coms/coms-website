@@ -148,7 +148,7 @@ test('an operator reviews a collected notice before it appears in the public sch
   await editor.getByRole('button', { name: '공개하기' }).click()
   await expect(panel.getByText('외부 일정을 공개했습니다.')).toBeVisible()
   expect(updates).toEqual([{
-    version: 0, action: 'PUBLISH', title: '가상 교육 일정', category: 'TRAINING',
+    version: 0, action: 'PUBLISH', title: '가상 교육 일정', category: 'TRAINING', region: null, mode: null,
     applicationStart: null, applicationEnd: '2099-12-20T18:00', eventStart: null, eventEnd: null,
   }])
 
@@ -157,11 +157,11 @@ test('an operator reviews a collected notice before it appears in the public sch
   await expect(page.getByRole('heading', { name: '가상 교육 일정' })).toBeVisible()
   await expect(page.getByText('2099-12-20 18:00', { exact: true })).toBeVisible()
   await expect(page.getByLabel('일정 상태').getByText('신청 마감 전')).toBeVisible()
-  await page.getByRole('group', { name: '일정 진행 상태' }).getByRole('button', { name: '진행 중' }).click()
+  await page.getByRole('combobox', { name: '진행 상태' }).selectOption('ongoing')
   await expect(page.getByRole('heading', { name: '가상 교육 일정' })).toBeVisible()
-  await page.getByRole('group', { name: '일정 진행 상태' }).getByRole('button', { name: '시작 전' }).click()
+  await page.getByRole('combobox', { name: '진행 상태' }).selectOption('upcoming')
   await expect(page.getByText('조건에 맞는 공개 일정이 없습니다.')).toBeVisible()
-  await page.getByRole('group', { name: '일정 진행 상태' }).getByRole('button', { name: '상태 전체' }).click()
+  await page.getByRole('combobox', { name: '진행 상태' }).selectOption('')
   await page.getByRole('searchbox', { name: '일정 검색' }).fill('예시 교육 기관')
   await expect(page.getByRole('heading', { name: '가상 교육 일정' })).toBeVisible()
   await page.getByRole('searchbox', { name: '일정 검색' }).fill('없는 일정')
@@ -189,6 +189,6 @@ test('public opportunities stay ordered by time across different categories', as
   await page.getByRole('group', { name: '일정 종류' }).getByRole('button', { name: '해커톤' }).click()
   await expect(page.locator('main ul > li > h3')).toHaveText(['내년 해커톤'])
   await page.getByRole('group', { name: '일정 종류' }).getByRole('button', { name: '전체', exact: true }).click()
-  await page.getByRole('group', { name: '일정 진행 상태' }).getByRole('button', { name: '진행 중' }).click()
+  await page.getByRole('combobox', { name: '진행 상태' }).selectOption('ongoing')
   await expect(page.locator('main ul > li > h3')).toHaveText(['진행 중인 교육'])
 })

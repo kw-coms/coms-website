@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class OpportunitySourcesTest {
     @Test
@@ -182,7 +183,7 @@ class OpportunitySourcesTest {
         assertThat(items).extracting(OpportunityNotice::externalId).containsExactly("1", "2");
         assertThat(items.getFirst()).satisfies(item -> {
             assertThat(item.category()).isEqualTo("HACKATHON");
-            assertThat(item.sourceName()).isEqualTo("Devpost (해외·온라인)");
+            assertThat(item.sourceName()).isEqualTo("Devpost");
             assertThat(item.sourceUrl()).isEqualTo("https://synthetic-jam.devpost.com/");
             assertThat(item.applicationStart()).isEqualTo("2026-10-30");
             assertThat(item.applicationEnd()).isEqualTo("2026-12-04");
@@ -235,5 +236,153 @@ class OpportunitySourcesTest {
         assertThat(items.get(1).category()).isEqualTo("CONTEST");
         assertThat(items.get(1).applicationEnd()).isEqualTo("2026-11-30");
         assertThat(items.get(2).applicationEnd()).isNull();
+    }
+
+    @Test
+    void ctftimeKeepsOpenOnlineAndKoreaOnsiteEventsOnCtftimeLinks() {
+        String api = """
+                [{"id":101,"title":"Synthetic Online CTF","url":"https://evil.example/","start":"2026-12-04T10:00:00+00:00",
+                  "finish":"2026-12-05T10:00:00+00:00","onsite":false,"location":"","restrictions":"Open"},
+                 {"id":102,"title":"Prequalified Final","start":"2026-12-04T10:00:00+00:00",
+                  "finish":"2026-12-05T10:00:00+00:00","onsite":false,"location":"","restrictions":"Prequalified"},
+                 {"id":103,"title":"Riyadh Onsite","start":"2026-12-04T10:00:00+00:00",
+                  "finish":"2026-12-05T10:00:00+00:00","onsite":true,"location":"Riyadh, Saudi Arabia","restrictions":"Open"},
+                 {"id":104,"title":"Seoul Onsite","start":"2026-12-04T10:00:00+00:00",
+                  "finish":"2026-12-04T22:00:00+00:00","onsite":true,"location":"Seoul, South Korea","restrictions":"Open"}]
+                """;
+        var items = OpportunitySources.parseCtftime(api);
+        assertThat(items).extracting(OpportunityNotice::externalId).containsExactly("101", "104");
+        assertThat(items.get(0)).satisfies(item -> {
+            assertThat(item.category()).isEqualTo("SECURITY");
+            assertThat(item.sourceUrl()).isEqualTo("https://ctftime.org/event/101/");
+            assertThat(item.eventStart()).isEqualTo("2026-12-04T19:00");
+            assertThat(item.eventEnd()).isEqualTo("2026-12-05T19:00");
+            assertThat(item.region()).isNull();
+            assertThat(item.mode()).isNull();
+        });
+        assertThat(items.get(1).region()).isEqualTo(com.coms.backend.dto.OpportunityDto.Region.DOMESTIC);
+        assertThat(items.get(1).mode()).isEqualTo(com.coms.backend.dto.OpportunityDto.Mode.OFFLINE);
+        assertThatThrownBy(() -> OpportunitySources.parseCtftime("{}")).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void dreamhackKeepsOpenCtfsThatHaveNotEnded() {
+        String api = """
+                {"results":[
+                  {"id":873,"title":"Synthetic CTF","starts_at":"2026-11-14T09:00:00+09:00","ends_at":"2026-11-15T09:00:00+09:00",
+                   "is_restricted":false,"is_ended":false},
+                  {"id":874,"title":"Restricted CTF","starts_at":"2026-11-14T09:00:00+09:00","ends_at":"2026-11-15T09:00:00+09:00",
+                   "is_restricted":true,"is_ended":false},
+                  {"id":875,"title":"Ended CTF","starts_at":"2026-10-14T09:00:00+09:00","ends_at":"2026-10-15T09:00:00+09:00",
+                   "is_restricted":false,"is_ended":true}]}
+                """;
+        assertThat(OpportunitySources.parseDreamhack(api)).singleElement().satisfies(item -> {
+            assertThat(item.externalId()).isEqualTo("873");
+            assertThat(item.category()).isEqualTo("SECURITY");
+            assertThat(item.sourceUrl()).isEqualTo("https://dreamhack.io/ctf/873");
+            assertThat(item.eventStart()).isEqualTo("2026-11-14T09:00");
+            assertThat(item.eventEnd()).isEqualTo("2026-11-15T09:00");
+        });
+        assertThatThrownBy(() -> OpportunitySources.parseDreamhack("{}")).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void devEventKeepsUpcomingContestsAndSeminarsWithModeFromTags() {
+        String readme = """
+                # Dev-Event
+                ## `26년 11월`
+                - __[영원톤 2026](https://luma.com/xcqt808i)__
+                  - 분류: `오프라인(부산)`, `무료`, `대회`, `기술일반`
+                  - 주최: 경성대학교 멋쟁이사자처럼
+                  - 접수: 11. 26(목) ~ 11. 27(금)
+                - __[가상 개발 세미나](https://example.com/seminar)__
+                  - 분류: `온라인`, `무료`, `세미나`
+                  - 일시: 11. 26(목) 19:00 ~ 11. 26(목) 21:10
+                - __[가상 컨퍼런스](https://example.com/conf)__
+                  - 분류: `온라인`, `오프라인(서울)`, `세미나`
+                  - 일시: 10. 30(금) ~ 11. 27(금) 18:00
+                - __[가상 모임](https://example.com/meetup)__
+                  - 분류: `온라인`, `모임`
+                  - 일시: 11. 27(금)
+                - __[이미 끝난 해커톤](https://example.com/over)__
+                  - 분류: `온라인`, `대회`
+                  - 일시: 11. 1(일) ~ 11. 2(월)
+                - __[새싹 대회](https://sesac.seoul.kr/x)__
+                  - 분류: `오프라인`, `대회`
+                  - 접수: 11. 26(목) ~ 11. 27(금)
+                ## `27년 1월`
+                - __[연말 해커톤](https://example.com/year)__
+                  - 분류: `온라인`, `대회`
+                  - 접수: 12. 20(일) ~ 1. 10(일)
+                ## 지난 행사 기록
+                ## `26년 10월`
+                - __[지난 세미나](https://example.com/old)__
+                  - 분류: `온라인`, `세미나`
+                  - 일시: 10. 1(목)
+                """;
+        var items = OpportunitySources.parseDevEvent(readme, LocalDate.of(2026, 11, 26));
+        assertThat(items).extracting(OpportunityNotice::title)
+                .containsExactly("영원톤 2026", "가상 개발 세미나", "가상 컨퍼런스", "연말 해커톤");
+        assertThat(items.get(0)).satisfies(item -> {
+            assertThat(item.category()).isEqualTo("CONTEST");
+            assertThat(item.externalId()).hasSize(32).matches("[0-9a-f]+");
+            assertThat(item.sourceUrl()).isEqualTo("https://luma.com/xcqt808i");
+            assertThat(item.applicationStart()).isEqualTo("2026-11-26");
+            assertThat(item.applicationEnd()).isEqualTo("2026-11-27");
+            assertThat(item.eventStart()).isNull();
+            assertThat(item.mode()).isEqualTo(com.coms.backend.dto.OpportunityDto.Mode.OFFLINE);
+        });
+        assertThat(items.get(1)).satisfies(item -> {
+            assertThat(item.category()).isEqualTo("CONFERENCE");
+            assertThat(item.eventStart()).isEqualTo("2026-11-26T19:00");
+            assertThat(item.eventEnd()).isEqualTo("2026-11-26T21:10");
+            assertThat(item.applicationStart()).isNull();
+            assertThat(item.mode()).isEqualTo(com.coms.backend.dto.OpportunityDto.Mode.ONLINE);
+        });
+        assertThat(items.get(2).mode()).isEqualTo(com.coms.backend.dto.OpportunityDto.Mode.HYBRID);
+        assertThat(items.get(2).eventStart()).isEqualTo("2026-10-30");
+        assertThat(items.get(2).eventEnd()).isEqualTo("2026-11-27T18:00");
+        assertThat(items.get(3).applicationStart()).isEqualTo("2026-12-20");
+        assertThat(items.get(3).applicationEnd()).isEqualTo("2027-01-10");
+        assertThatThrownBy(() -> OpportunitySources.parseDevEvent("# nothing", LocalDate.of(2026, 11, 26)))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void everySourceHasDefaultsAndOnlyStructuredApisPublishAutomatically() {
+        var sources = new OpportunitySources().sources();
+        assertThat(sources).extracting(OpportunitySources.Source::key).contains("ctftime", "dreamhack", "dev-event");
+        assertThat(sources).filteredOn(OpportunitySources.Source::autoPublish).extracting(OpportunitySources.Source::key)
+                .containsExactlyInAnyOrder("codeforces", "atcoder", "devpost", "ctftime", "dreamhack", "dev-event");
+        assertThat(sources).allSatisfy(source -> assertThat(source.region()).isNotNull());
+        assertThat(OpportunitySources.traits("ssafy").mode()).isEqualTo(com.coms.backend.dto.OpportunityDto.Mode.OFFLINE);
+    }
+
+    @Test
+    void devEventKeepsBracketedTitlesAndSkipsOnlyTheBadLink() {
+        String readme = """
+                ## `26년 11월`
+                - __[[kt cloud 웨비나] 클라우드 소개](https://example.com/a)__
+                  - 분류: `온라인`, `세미나`
+                  - 일시: 11. 28(토) 14:00 ~ 11. 28(토) 15:00
+                - __[깨진 링크 행사](https://example.com/a|b)__
+                  - 분류: `온라인`, `세미나`
+                  - 일시: 11. 28(토)
+                - __[새싹 하위 도메인](https://www.sesac.seoul.kr/x)__
+                  - 분류: `온라인`, `세미나`
+                  - 일시: 11. 28(토)
+                - __[뒤의 정상 행사](https://example.com/b)__
+                  - 분류: `온라인`, `세미나`
+                  - 일시: 11. 29(일)
+                """;
+        assertThat(OpportunitySources.parseDevEvent(readme, LocalDate.of(2026, 11, 26)))
+                .extracting(OpportunityNotice::title).containsExactly("[kt cloud 웨비나] 클라우드 소개", "뒤의 정상 행사");
+    }
+
+    @Test
+    void devEventSkipsHugeBlocksQuickly() {
+        String readme = "## `26년 11월`\n- __[x](https://example.com/a)__\n" + "\n".repeat(50_000)
+                + "  - 분류: `세미나`\n  - 일시: 11. 28(토)\n";
+        assertThat(OpportunitySources.parseDevEvent(readme, LocalDate.of(2026, 11, 26))).isEmpty();
     }
 }

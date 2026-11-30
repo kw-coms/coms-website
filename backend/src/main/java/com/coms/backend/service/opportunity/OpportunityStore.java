@@ -1,6 +1,7 @@
 package com.coms.backend.service.opportunity;
 
 import com.coms.backend.dto.OpportunityDto.*;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -40,6 +41,9 @@ public class OpportunityStore {
                     + "|(?<![0-9])(?:01[016789][0-9]{7,8}|(?:19|20)[0-9]{8})(?![0-9])|(?:이메일|연락처|담당자)\\s*[:：]");
     private static final Pattern DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}(?:T[0-9]{2}:[0-9]{2})?");
 
+    // A dotted DNS name with an alphabetic TLD: rejects IP literals and single-label hosts such as localhost.
+    private static final Pattern DNS_HOST = Pattern.compile("(?:[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]*[\\p{L}\\p{N}])?\\.)+\\p{L}{2,}\\.?");
+
     private final JdbcClient jdbc;
     private final Clock clock;
     private final ObjectMapper json = new ObjectMapper();
@@ -50,7 +54,10 @@ public class OpportunityStore {
     }
 
     record Content(Category category, String title, String sourceName, String sourceUrl,
-                   String applicationStart, String applicationEnd, String eventStart, String eventEnd) {}
+                   String applicationStart, String applicationEnd, String eventStart, String eventEnd,
+                   @JsonInclude(JsonInclude.Include.NON_NULL) Region region,
+                   @JsonInclude(JsonInclude.Include.NON_NULL) Mode mode,
+                   @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean manual) {}
 
     record Prepared(String sourceKey, String externalId, String fingerprint, Content content) {}
 
@@ -63,7 +70,8 @@ public class OpportunityStore {
             return Optional.empty();
         }
         Content content = new Content(Category.valueOf(notice.category()), title, notice.sourceName(), url,
-                date(notice.applicationStart()), date(notice.applicationEnd()), date(notice.eventStart()), date(notice.eventEnd()));
+                date(notice.applicationStart()), date(notice.applicationEnd()), date(notice.eventStart()), date(notice.eventEnd()),
+                notice.region(), notice.mode(), false);
         if (!ordered(content.applicationStart(), content.applicationEnd()) || !ordered(content.eventStart(), content.eventEnd())) {
             return Optional.empty();
         }
@@ -74,7 +82,8 @@ public class OpportunityStore {
         if (value == null || value.length() > 500) return false;
         try {
             URI link = URI.create(value);
-            return "https".equals(link.getScheme()) && link.getHost() != null && link.getUserInfo() == null
+            return "https".equals(link.getScheme()) && link.getHost() != null && DNS_HOST.matcher(link.getHost()).matches()
+                    && link.getUserInfo() == null
                     && (link.getPort() == -1 || link.getPort() == 443);
         } catch (IllegalArgumentException ignored) {
             return false;
@@ -123,7 +132,8 @@ public class OpportunityStore {
         boolean eventValid = ordered(eventStart, eventEnd);
         return new Content(content.category(), content.title(), content.sourceName(), content.sourceUrl(),
                 appValid ? appStart : content.applicationStart(), appValid ? appEnd : content.applicationEnd(),
-                eventValid ? eventStart : content.eventStart(), eventValid ? eventEnd : content.eventEnd());
+                eventValid ? eventStart : content.eventStart(), eventValid ? eventEnd : content.eventEnd(),
+                content.region(), content.mode(), content.manual());
     }
 
     private static String first(String known, String fallback) {
@@ -139,24 +149,50 @@ public class OpportunityStore {
         Optional<Row> existing = lookup(notice, true);
         boolean assisted = !notice.content().equals(content);
         String data = encode(content);
+        boolean auto = OpportunitySources.traits(notice.sourceKey()).autoPublish();
+        OffsetDateTime now = now();
         if (existing.isEmpty()) {
             jdbc.sql("""
                     INSERT INTO external_opportunities
-                        (source_key, external_id, source_fingerprint, draft_json, collected_at, status, ai_assisted)
-                    VALUES (:source, :external, :fingerprint, :draft, :now, 'PENDING', :assisted)
+                        (source_key, external_id, source_fingerprint, draft_json, published_json, published_at,
+                         collected_at, status, ai_assisted)
+                    VALUES (:source, :external, :fingerprint, :draft, :published, :publishedAt, :now, :status, :assisted)
                     """).param("source", notice.sourceKey()).param("external", notice.externalId())
                     .param("fingerprint", notice.fingerprint()).param("draft", data)
-                    .param("now", now()).param("assisted", assisted).update();
+                    .param("published", auto ? data : null).param("publishedAt", auto ? now : null)
+                    .param("now", now).param("status", auto ? "PUBLISHED" : "PENDING").param("assisted", assisted).update();
             return true;
         }
         Row row = existing.get();
         if (row.fingerprint().equals(notice.fingerprint())) return false;
+        // An admin's IGNORED decision stays across any number of source changes; only the draft is refreshed.
+        if (auto && row.status() == Status.IGNORED) {
+            jdbc.sql("""
+                    UPDATE external_opportunities SET source_fingerprint = :fingerprint, draft_json = :draft,
+                        collected_at = :now, ai_assisted = :assisted, version = version + 1
+                    WHERE id = :id
+                    """).param("fingerprint", notice.fingerprint()).param("draft", data)
+                    .param("now", now).param("assisted", assisted).param("id", row.id()).update();
+            return true;
+        }
+        // A row an admin published by hand is never overwritten with raw source data; the change goes to review.
+        if (auto && !(row.published() != null && row.published().manual())) {
+            jdbc.sql("""
+                    UPDATE external_opportunities SET source_fingerprint = :fingerprint, draft_json = :draft,
+                        published_json = :draft, published_at = :publishedAt, collected_at = :now, status = 'PUBLISHED',
+                        ai_assisted = :assisted, version = version + 1
+                    WHERE id = :id
+                    """).param("fingerprint", notice.fingerprint()).param("draft", data)
+                    .param("publishedAt", row.publishedAt() != null ? row.publishedAt() : now)
+                    .param("now", now).param("assisted", assisted).param("id", row.id()).update();
+            return true;
+        }
         jdbc.sql("""
                 UPDATE external_opportunities SET source_fingerprint = :fingerprint, draft_json = :draft,
                     collected_at = :now, status = 'PENDING', ai_assisted = :assisted, version = version + 1
                 WHERE id = :id
                 """).param("fingerprint", notice.fingerprint()).param("draft", data)
-                .param("now", now()).param("assisted", assisted).param("id", row.id()).update();
+                .param("now", now).param("assisted", assisted).param("id", row.id()).update();
         return true;
     }
 
@@ -168,13 +204,15 @@ public class OpportunityStore {
 
     public List<Published> published() {
         return jdbc.sql("""
-                SELECT id, published_json, published_at FROM external_opportunities WHERE published_at IS NOT NULL
+                SELECT id, source_key, published_json, published_at FROM external_opportunities WHERE published_at IS NOT NULL
                 ORDER BY published_at DESC, id DESC LIMIT 200
                 """).query((rs, n) -> {
             Content p = decode(rs.getString("published_json"));
+            var traits = OpportunitySources.traits(rs.getString("source_key"));
             return new Published(rs.getLong("id"), p.category(), p.title(), p.sourceName(), p.sourceUrl(),
                     p.applicationStart(), p.applicationEnd(), p.eventStart(), p.eventEnd(),
-                    rs.getObject("published_at", OffsetDateTime.class));
+                    rs.getObject("published_at", OffsetDateTime.class),
+                    p.region() != null ? p.region() : traits.region(), p.mode() != null ? p.mode() : traits.mode());
         }).list();
     }
 
@@ -224,7 +262,7 @@ public class OpportunityStore {
         }
         Content content = new Content(request.category(), title, row.draft().sourceName(), row.draft().sourceUrl(),
                 reviewDate(request.applicationStart()), reviewDate(request.applicationEnd()),
-                reviewDate(request.eventStart()), reviewDate(request.eventEnd()));
+                reviewDate(request.eventStart()), reviewDate(request.eventEnd()), request.region(), request.mode(), true);
         if (!ordered(content.applicationStart(), content.applicationEnd()) || !ordered(content.eventStart(), content.eventEnd())) {
             throw badRequest("시작 시각은 마감 시각보다 늦을 수 없습니다.");
         }
@@ -241,20 +279,24 @@ public class OpportunityStore {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "공고를 찾을 수 없습니다."));
     }
 
-    private record Row(long id, long version, Status status, boolean aiAssisted, String fingerprint,
-                       OffsetDateTime collectedAt, OffsetDateTime publishedAt, Content draft) {
+    private record Row(long id, String sourceKey, long version, Status status, boolean aiAssisted, String fingerprint,
+                       OffsetDateTime collectedAt, OffsetDateTime publishedAt, Content draft, Content published) {
         Candidate candidate() {
+            var traits = OpportunitySources.traits(sourceKey);
             return new Candidate(id, draft.category(), draft.title(), draft.sourceName(), draft.sourceUrl(),
                     draft.applicationStart(), draft.applicationEnd(), draft.eventStart(), draft.eventEnd(), publishedAt,
-                    status, version, collectedAt, publishedAt != null, aiAssisted);
+                    status, version, collectedAt, publishedAt != null, aiAssisted,
+                    draft.region() != null ? draft.region() : traits.region(),
+                    draft.mode() != null ? draft.mode() : traits.mode());
         }
     }
 
     private Row map(ResultSet rs, int ignored) throws SQLException {
-        return new Row(rs.getLong("id"), rs.getLong("version"), Status.valueOf(rs.getString("status")),
+        return new Row(rs.getLong("id"), rs.getString("source_key"), rs.getLong("version"), Status.valueOf(rs.getString("status")),
                 rs.getBoolean("ai_assisted"), rs.getString("source_fingerprint"),
                 rs.getObject("collected_at", OffsetDateTime.class), rs.getObject("published_at", OffsetDateTime.class),
-                decode(rs.getString("draft_json")));
+                decode(rs.getString("draft_json")),
+                rs.getString("published_json") == null ? null : decode(rs.getString("published_json")));
     }
 
     public CollectionStatus collectionStatus(boolean enabled) {
