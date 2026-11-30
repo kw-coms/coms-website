@@ -51,6 +51,10 @@ public class SiteSettings {
             columnDefinition = "VARCHAR(254) NOT NULL DEFAULT ''")
     private String askInboxEmail = "";
 
+    // 회지 부록에 싣는 회칙 본문. 공개·임원용 site-settings 응답에는 넣지 않는다(/api/admin/club-appendix, 회장 전용).
+    @Column(name = "club_bylaws", columnDefinition = "TEXT")
+    private String clubBylaws;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -95,6 +99,8 @@ public class SiteSettings {
     public String getAskInboxEmail() { return askInboxEmail == null ? "" : askInboxEmail; }
     public void setAskInboxEmail(String askInboxEmail) { this.askInboxEmail = askInboxEmail == null ? "" : askInboxEmail; }
     public void setContactLinksJson(String contactLinksJson) { this.contactLinksJson = contactLinksJson; }
+    public String getClubBylaws() { return clubBylaws == null ? "" : clubBylaws; }
+    public void setClubBylaws(String clubBylaws) { this.clubBylaws = clubBylaws; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 }
