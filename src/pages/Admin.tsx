@@ -24,6 +24,7 @@ import AdminSiteSettings from './admin/AdminSiteSettings'
 import AdminSponsors from './admin/AdminSponsors'
 import AdminHackathon from './admin/AdminHackathon'
 import AdminTeamProjects from './admin/AdminTeamProjects'
+import AdminClubAppendix from './admin/AdminClubAppendix'
 import AdminClubOfficers from './admin/AdminClubOfficers'
 import AdminClubForms from './admin/AdminClubForms'
 import AdminExternalOpportunities from './admin/AdminExternalOpportunities'
@@ -200,6 +201,7 @@ export default function Admin({ onBack }: { onBack: () => void }) {
             {isSensitiveAdmin && resolvedActiveTab === 'hackathon' && <AdminHackathon />}
             {isSensitiveAdmin && resolvedActiveTab === 'team-projects' && <AdminTeamProjects />}
             {isSensitiveAdmin && resolvedActiveTab === 'club-officers' && <AdminClubOfficers />}
+            {isSensitiveAdmin && resolvedActiveTab === 'club-appendix' && <AdminClubAppendix />}
             {canManageArchive(permissions) && resolvedActiveTab === 'files' && <AdminFiles />}
             {canEditSiteSettings(permissions) && resolvedActiveTab === 'site-settings' && <AdminSiteSettings />}
             {isSensitiveAdmin && resolvedActiveTab === 'sponsors' && <AdminSponsors />}

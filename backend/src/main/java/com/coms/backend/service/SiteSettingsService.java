@@ -53,6 +53,16 @@ public class SiteSettingsService {
         return siteSettingsRepository.findById(SINGLETON_ID).orElseGet(this::createDefaults).getClubRoomCode();
     }
 
+    public String clubBylaws() {
+        return siteSettingsRepository.findById(SINGLETON_ID).orElseGet(this::createDefaults).getClubBylaws();
+    }
+
+    public String updateClubBylaws(String text) {
+        SiteSettings settings = siteSettingsRepository.findById(SINGLETON_ID).orElseGet(this::createDefaults);
+        settings.setClubBylaws(text == null ? "" : text.replace("\r\n", "\n").strip());
+        return siteSettingsRepository.save(settings).getClubBylaws();
+    }
+
     public String updateClubRoomCode(String doorCode) {
         SiteSettings settings = siteSettingsRepository.findById(SINGLETON_ID).orElseGet(this::createDefaults);
         settings.setClubRoomCode(doorCode == null ? "" : doorCode.trim());
