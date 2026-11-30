@@ -8,12 +8,16 @@ import {
   getOpportunityCollection,
   listReviewOpportunities,
   OPPORTUNITY_CATEGORIES,
+  OPPORTUNITY_MODES,
+  OPPORTUNITY_REGIONS,
   opportunityQuery,
   opportunityReviewQuery,
   reviewOpportunity,
   type CollectionStatus,
   type OpportunityCategory,
   type OpportunityFields,
+  type OpportunityMode,
+  type OpportunityRegion,
   type OpportunityStatus,
   type ReviewOpportunity,
 } from '../../services/opportunityApi'
@@ -110,7 +114,7 @@ function ReviewEditor({ item, onCancel, onDone }: {
   onDone: (updated: ReviewOpportunity, action: 'PUBLISH' | 'IGNORE' | 'UNPUBLISH') => void
 }) {
   const [fields, setFields] = useState<OpportunityFields>({
-    title: item.title, category: item.category,
+    title: item.title, category: item.category, region: item.region ?? null, mode: item.mode ?? null,
     applicationStart: item.applicationStart, applicationEnd: item.applicationEnd,
     eventStart: item.eventStart, eventEnd: item.eventEnd,
   })
@@ -152,6 +156,22 @@ function ReviewEditor({ item, onCancel, onDone }: {
           {Object.entries(OPPORTUNITY_CATEGORIES).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
         </select>
       </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className={label}>지역
+          <select className={input} value={fields.region ?? ''}
+            onChange={event => setFields(previous => ({ ...previous, region: (event.target.value || null) as OpportunityRegion | null }))}>
+            <option value="">미정</option>
+            {Object.entries(OPPORTUNITY_REGIONS).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+          </select>
+        </label>
+        <label className={label}>참가 방식
+          <select className={input} value={fields.mode ?? ''}
+            onChange={event => setFields(previous => ({ ...previous, mode: (event.target.value || null) as OpportunityMode | null }))}>
+            <option value="">미정</option>
+            {Object.entries(OPPORTUNITY_MODES).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+          </select>
+        </label>
+      </div>
       <p className={muted}>한국 시간으로 입력하고, 공식 공고에 날짜만 나올 때는 시각을 비워 두세요.</p>
       <div className="grid gap-3 xl:grid-cols-2">
         {dates.map(([key, name]) => <LocalDateField key={key} name={name} value={fields[key]}
@@ -196,7 +216,7 @@ export default function AdminExternalOpportunities() {
   return <section aria-label="외부 일정 관리" className="space-y-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h2 className="text-xl font-bold">외부 일정</h2>
-        <p className={muted + ' mt-2'}>수집한 공고의 내용을 확인하고 공개합니다.</p>
+        <p className={muted + ' mt-2'}>수집한 공고의 내용을 확인하고 공개합니다. API로 수집하는 출처는 자동으로 공개되고, 본문에서 추출한 공고만 검토를 기다립니다.</p>
       </div>
       <Link to="/opportunities" className={action}>공개 일정 보기</Link>
     </div>
@@ -216,7 +236,8 @@ export default function AdminExternalOpportunities() {
       {list.data?.items.map(item => <li key={item.id} className={panel}>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <p className={muted + ' break-words'}>{OPPORTUNITY_CATEGORIES[item.category]} · {item.sourceName}
+            <p className={muted + ' break-words'}>{OPPORTUNITY_CATEGORIES[item.category]}
+              {item.region && ' · ' + OPPORTUNITY_REGIONS[item.region]}{item.mode && ' · ' + OPPORTUNITY_MODES[item.mode]} · {item.sourceName}
               {item.aiAssisted && ' · AI 추출'}{item.published && item.status !== 'PUBLISHED' && ' · 공개본 있음'}</p>
             <h3 className="mt-1 break-words font-bold">{item.title}</h3>
           </div>

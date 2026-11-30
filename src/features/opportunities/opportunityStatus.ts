@@ -1,4 +1,4 @@
-import type { Opportunity, OpportunityDates } from '../../services/opportunityApi'
+import type { Opportunity, OpportunityDates, OpportunityMode, OpportunityRegion } from '../../services/opportunityApi'
 
 export type OpportunityPhase = 'upcoming' | 'ongoing' | 'ended' | 'unknown'
 
@@ -43,4 +43,32 @@ export function compareOpportunitiesSoon(a: Opportunity, b: Opportunity, now: nu
   if (left !== null && right === null) return -1
   if (left === null && right !== null) return 1
   return (Date.parse(b.publishedAt ?? '') || 0) - (Date.parse(a.publishedAt ?? '') || 0) || a.id - b.id
+}
+
+const dayNumber = (value: string) => Date.parse(value.slice(0, 10) + 'T00:00:00Z') / 86_400_000
+const seoulDay = (now: number) => Math.floor((now + 9 * 3_600_000) / 86_400_000)
+
+// The one line a card emphasises: the application deadline while it is still open, else the event start.
+export function opportunityNextLabel(dates: OpportunityDates, now: number): string | null {
+  const { applicationEnd, eventStart } = dates
+  const deadline = opportunityTime(applicationEnd, true)
+  if (applicationEnd && deadline !== null && deadline >= now) {
+    const days = dayNumber(applicationEnd) - seoulDay(now)
+    return days === 0 ? '오늘 마감' : `신청 마감 D-${days}`
+  }
+  if (eventStart && opportunityTime(eventStart) !== null) {
+    const days = dayNumber(eventStart) - seoulDay(now)
+    if (days === 0) return '오늘 시작'
+    if (days > 0) return `행사 D-${days}`
+  }
+  return null
+}
+
+// Unknown (null) values only match "all" (empty filter). A hybrid event is both online and in person.
+export function matchesRegion(region: OpportunityRegion | null | undefined, filter: OpportunityRegion | ''): boolean {
+  return !filter || region === filter
+}
+
+export function matchesMode(mode: OpportunityMode | null | undefined, filter: OpportunityMode | ''): boolean {
+  return !filter || mode === filter || mode === 'HYBRID'
 }

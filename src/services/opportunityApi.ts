@@ -4,7 +4,14 @@ export const OPPORTUNITY_CATEGORIES = {
   HACKATHON: '해커톤',
   CONTEST: '코딩 대회',
   TRAINING: '교육·부트캠프',
+  SECURITY: '보안·CTF',
+  CONFERENCE: '세미나·컨퍼런스',
 } as const
+
+export const OPPORTUNITY_REGIONS = { DOMESTIC: '국내', OVERSEAS: '해외' } as const
+export const OPPORTUNITY_MODES = { ONLINE: '온라인', OFFLINE: '대면', HYBRID: '온라인+대면' } as const
+export type OpportunityRegion = keyof typeof OPPORTUNITY_REGIONS
+export type OpportunityMode = keyof typeof OPPORTUNITY_MODES
 
 export type OpportunityCategory = keyof typeof OPPORTUNITY_CATEGORIES
 export type OpportunityStatus = 'PENDING' | 'PUBLISHED' | 'IGNORED'
@@ -16,7 +23,12 @@ export type OpportunityDates = {
   eventEnd: string | null
 }
 
-export type OpportunityFields = OpportunityDates & { title: string; category: OpportunityCategory }
+export type OpportunityFields = OpportunityDates & {
+  title: string
+  category: OpportunityCategory
+  region: OpportunityRegion | null
+  mode: OpportunityMode | null
+}
 export type Opportunity = OpportunityFields & {
   id: number
   sourceName: string
@@ -69,4 +81,12 @@ export function reviewOpportunity(id: number, body: ReviewWrite): Promise<Review
 
 export function isOpportunityCategory(value: string | null): value is OpportunityCategory {
   return value !== null && Object.hasOwn(OPPORTUNITY_CATEGORIES, value)
+}
+
+export function isOpportunityRegion(value: string | null): value is OpportunityRegion {
+  return value !== null && Object.hasOwn(OPPORTUNITY_REGIONS, value)
+}
+
+export function isOpportunityMode(value: string | null): value is OpportunityMode {
+  return value !== null && Object.hasOwn(OPPORTUNITY_MODES, value)
 }

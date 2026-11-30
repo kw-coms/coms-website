@@ -4,6 +4,7 @@ import com.coms.backend.domain.Member;
 import com.coms.backend.dto.OpportunityDto.*;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.security.JwtTokenProvider;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -145,6 +146,152 @@ class OpportunityWorkflowTest {
         var privateData = new OpportunityNotice("test", "p1", "예제 공식 출처", "https://example.com/events/p1",
                 "HACKATHON", "담당자: 예제", null, null, null, null, "ignored");
         assertThat(store.prepare(privateData, "")).isEmpty();
+    }
+
+
+    @Test
+    void missingRegionAndModeFallBackToTheSourceDefaultWithoutChangingTheFingerprint() throws Exception {
+        var item = new OpportunityNotice("ssafy", "s1", "삼성청년SW·AI아카데미", "https://example.com/events/s1",
+                "TRAINING", "예제 모집", null, "2027-03-07", null, null, null);
+        var prepared = store.prepare(item, "").orElseThrow();
+        assertThat(prepared.content().region()).isNull();
+        assertThat(new ObjectMapper().writeValueAsString(prepared.content())).doesNotContain("region", "mode");
+        store.saveCollected(prepared, prepared.content());
+        var candidate = store.candidates(Status.PENDING, 0).items().getFirst();
+        assertThat(candidate.region()).isEqualTo(Region.DOMESTIC);
+        assertThat(candidate.mode()).isEqualTo(Mode.OFFLINE);
+        assertThat(store.unchanged(prepared)).isTrue();
+
+        var chair = account("opportunity-chair", Member.Role.ADMIN);
+        mvc.perform(put("/api/admin/opportunities/" + candidate.id()).cookie(chair)
+                        .header("Origin", "https://coms.kw.ac.kr").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"version\":0,\"action\":\"PUBLISH\",\"category\":\"TRAINING\",\"title\":\"검토한 모집\"}"))
+                .andExpect(status().isOk());
+        assertThat(store.published()).singleElement().satisfies(p -> {
+            assertThat(p.region()).isEqualTo(Region.DOMESTIC);
+            assertThat(p.mode()).isEqualTo(Mode.OFFLINE);
+        });
+    }
+
+    @Test
+    void oldStoredJsonWithoutRegionAndModeStillDecodes() {
+        jdbc.sql("""
+                INSERT INTO external_opportunities (source_key, external_id, source_fingerprint, draft_json, published_json,
+                    published_at, collected_at, status, ai_assisted)
+                VALUES ('codeforces', 'old1', 'fp', :json, :json, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 'PUBLISHED', FALSE)
+                """).param("json", "{\"category\":\"CONTEST\",\"title\":\"예전 대회\",\"sourceName\":\"Codeforces\","
+                + "\"sourceUrl\":\"https://codeforces.com/contest/1\",\"applicationStart\":null,\"applicationEnd\":null,"
+                + "\"eventStart\":\"2027-03-07T19:00\",\"eventEnd\":null}").update();
+        assertThat(store.published()).singleElement().satisfies(p -> {
+            assertThat(p.title()).isEqualTo("예전 대회");
+            assertThat(p.region()).isEqualTo(Region.OVERSEAS);
+            assertThat(p.mode()).isEqualTo(Mode.ONLINE);
+        });
+        assertThat(store.candidates(Status.PUBLISHED, 0).items()).singleElement()
+                .satisfies(c -> assertThat(c.region()).isEqualTo(Region.OVERSEAS));
+    }
+
+    @Test
+    void autoPublishSourcesPublishNewAndChangedRowsButNeverOverrideIgnored() {
+        var first = autoNotice("a1", "첫 대회", "2027-03-07T19:00");
+        var prepared = store.prepare(first, "").orElseThrow();
+        assertThat(store.saveCollected(prepared, prepared.content())).isTrue();
+        var published = store.published().getFirst();
+        assertThat(published.title()).isEqualTo("첫 대회");
+        var publishedAt = published.publishedAt();
+
+        var changed = store.prepare(autoNotice("a1", "바뀐 대회", "2027-03-08T19:00"), "").orElseThrow();
+        assertThat(store.saveCollected(changed, changed.content())).isTrue();
+        assertThat(store.published()).singleElement().satisfies(p -> {
+            assertThat(p.title()).isEqualTo("바뀐 대회");
+            assertThat(p.publishedAt()).isEqualTo(publishedAt);
+        });
+        assertThat(store.candidates(Status.PENDING, 0).items()).isEmpty();
+
+        long id = store.published().getFirst().id();
+        var row = store.candidates(Status.PUBLISHED, 0).items().getFirst();
+        store.review(id, new Review(row.version(), Action.UNPUBLISH, null, null, null, null, null, null));
+        assertThat(store.published()).isEmpty();
+        for (String title : List.of("다시 바뀐 대회", "또 바뀐 대회")) {
+            var again = store.prepare(autoNotice("a1", title, "2027-03-09T19:00"), "").orElseThrow();
+            assertThat(store.saveCollected(again, again.content())).isTrue();
+            assertThat(store.candidates(Status.IGNORED, 0).items()).singleElement()
+                    .satisfies(c -> assertThat(c.title()).isEqualTo(title));
+            assertThat(store.candidates(Status.PENDING, 0).items()).isEmpty();
+            assertThat(store.published()).isEmpty();
+        }
+
+        var review = prepare("검토 출처 대회", "2027-03-07T19:00");
+        assertThat(store.saveCollected(review, review.content())).isTrue();
+        assertThat(store.candidates(Status.PENDING, 0).items()).hasSize(1);
+    }
+
+    @Test
+    void handPublishedAutoRowIsNeverOverwrittenBySourceChanges() throws Exception {
+        var first = store.prepare(autoNotice("m1", "원본 대회", "2027-03-07T19:00"), "").orElseThrow();
+        store.saveCollected(first, first.content());
+        var row = store.candidates(Status.PUBLISHED, 0).items().getFirst();
+        mvc.perform(put("/api/admin/opportunities/" + row.id()).cookie(account("opportunity-chair", Member.Role.ADMIN))
+                        .header("Origin", "https://coms.kw.ac.kr").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"version\":" + row.version() + ",\"action\":\"PUBLISH\",\"category\":\"SECURITY\","
+                                + "\"title\":\"관리자 수정 제목\",\"eventStart\":\"2027-03-07T20:00\"}"))
+                .andExpect(status().isOk());
+        for (String title : List.of("원본 변경 1", "원본 변경 2")) {
+            var changed = store.prepare(autoNotice("m1", title, "2027-04-01T19:00"), "").orElseThrow();
+            assertThat(store.saveCollected(changed, changed.content())).isTrue();
+            assertThat(store.candidates(Status.PENDING, 0).items()).singleElement()
+                    .satisfies(c -> assertThat(c.title()).isEqualTo(title));
+            assertThat(store.published()).singleElement().satisfies(p -> {
+                assertThat(p.title()).isEqualTo("관리자 수정 제목");
+                assertThat(p.category()).isEqualTo(Category.SECURITY);
+                assertThat(p.eventStart()).isEqualTo("2027-03-07T20:00");
+            });
+        }
+    }
+
+    @Test
+    void oldJsonWithoutManualMarkerIsNotManualAndFingerprintsIgnoreTheMarkerWhenFalse() throws Exception {
+        var prepared = prepare("마커 없는 대회", "2027-03-07T19:00");
+        assertThat(new ObjectMapper().writeValueAsString(prepared.content())).doesNotContain("manual");
+        jdbc.sql("""
+                INSERT INTO external_opportunities (source_key, external_id, source_fingerprint, draft_json, published_json,
+                    published_at, collected_at, status, ai_assisted)
+                VALUES ('codeforces', 'old2', 'fp', :json, :json, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 'PUBLISHED', FALSE)
+                """).param("json", "{\"category\":\"CONTEST\",\"title\":\"옛 대회\",\"sourceName\":\"Codeforces\","
+                + "\"sourceUrl\":\"https://codeforces.com/contest/2\",\"eventStart\":\"2027-03-07T19:00\"}").update();
+        var changed = store.prepare(autoNotice("old2", "새 제목", "2027-03-08T19:00"), "").orElseThrow();
+        assertThat(store.saveCollected(changed, changed.content())).isTrue();
+        assertThat(store.published()).singleElement().satisfies(p -> assertThat(p.title()).isEqualTo("새 제목"));
+    }
+
+    @Test
+    void prepareRejectsIpLiteralAndSingleLabelHosts() {
+        for (String url : List.of("https://127.0.0.1/e", "https://[::1]/e", "https://localhost/e", "https://10.0.0.1/e")) {
+            var item = new OpportunityNotice("test", "h1", "예제 공식 출처", url, "CONTEST", "예제 대회", null, null, null, null, null);
+            assertThat(store.prepare(item, "")).as(url).isEmpty();
+        }
+    }
+
+    @Test
+    void reviewPublishStoresRegionAndModeAsGiven() throws Exception {
+        var first = prepare("예제 공개 코딩 대회", "2027-03-07T19:00");
+        store.saveCollected(first, first.content());
+        var draft = store.candidates(Status.PENDING, 0).items().getFirst();
+        assertThat(draft.region()).isNull();
+        mvc.perform(put("/api/admin/opportunities/" + draft.id()).cookie(account("opportunity-chair", Member.Role.ADMIN))
+                        .header("Origin", "https://coms.kw.ac.kr").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"version\":0,\"action\":\"PUBLISH\",\"category\":\"SECURITY\",\"title\":\"검토 CTF\","
+                                + "\"region\":\"OVERSEAS\",\"mode\":\"HYBRID\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.region").value("OVERSEAS"));
+        mvc.perform(get("/api/opportunities")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].category").value("SECURITY"))
+                .andExpect(jsonPath("$[0].region").value("OVERSEAS"))
+                .andExpect(jsonPath("$[0].mode").value("HYBRID"));
+    }
+
+    private OpportunityNotice autoNotice(String id, String title, String start) {
+        return new OpportunityNotice("codeforces", id, "Codeforces", "https://example.com/events/" + id,
+                "CONTEST", title, null, null, start, null, null);
     }
 
     private OpportunityStore.Prepared prepare(String title, String start) {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { compareOpportunitiesSoon, opportunityPhases, opportunityTime, periodPhase } from '../src/features/opportunities/opportunityStatus.ts'
+import { compareOpportunitiesSoon, matchesMode, matchesRegion, opportunityNextLabel, opportunityPhases, opportunityTime, periodPhase } from '../src/features/opportunities/opportunityStatus.ts'
 
 const seoul = value => Date.parse(value + '+09:00')
 const dates = {
@@ -23,4 +23,29 @@ const now = seoul('2026-11-24T12:00:00')
 const ordered = [item(1, '2026-11-27', '2026-11-27'), item(2, '2026-11-23', '2026-11-25'),
   item(3, '2026-11-20', '2026-11-21')].sort((a, b) => compareOpportunitiesSoon(a, b, now))
 assert.deepEqual(ordered.map(entry => entry.id), [2, 1, 3])
+
+const noDates = { applicationStart: null, applicationEnd: null, eventStart: null, eventEnd: null }
+const label = (patch, at) => opportunityNextLabel({ ...noDates, ...patch }, seoul(at))
+assert.equal(label({ applicationEnd: '2026-11-27' }, '2026-11-24T12:00'), '신청 마감 D-3')
+assert.equal(label({ applicationEnd: '2026-11-24' }, '2026-11-24T23:00'), '오늘 마감')
+assert.equal(label({ applicationEnd: '2026-11-24T10:00' }, '2026-11-24T11:00'), null)
+// 00:30 in Seoul is still the previous day in UTC, so a UTC-based day count would say D-1.
+assert.equal(label({ eventStart: '2026-11-25' }, '2026-11-25T00:30'), '오늘 시작')
+assert.equal(label({ applicationEnd: '2026-11-23', eventStart: '2026-11-29' }, '2026-11-24T12:00'), '행사 D-5')
+assert.equal(label({ applicationEnd: '2026-11-30', eventStart: '2026-12-05' }, '2026-11-24T12:00'), '신청 마감 D-6')
+assert.equal(label({ eventStart: '2026-11-24T19:00' }, '2026-11-24T08:00'), '오늘 시작')
+assert.equal(label({ eventStart: '2026-11-20' }, '2026-11-24T12:00'), null)
+assert.equal(label({}, '2026-11-24T12:00'), null)
+// Seoul day, not UTC day: 2026-11-24T23:30+09:00 is still the 24th.
+assert.equal(label({ eventStart: '2026-11-25' }, '2026-11-24T23:30'), '행사 D-1')
+
+assert.equal(matchesRegion(null, ''), true)
+assert.equal(matchesRegion(null, 'DOMESTIC'), false)
+assert.equal(matchesRegion('OVERSEAS', 'DOMESTIC'), false)
+assert.equal(matchesRegion('DOMESTIC', 'DOMESTIC'), true)
+assert.equal(matchesMode(null, ''), true)
+assert.equal(matchesMode(null, 'ONLINE'), false)
+assert.equal(matchesMode('ONLINE', 'OFFLINE'), false)
+assert.equal(matchesMode('HYBRID', 'ONLINE'), true)
+assert.equal(matchesMode('HYBRID', 'OFFLINE'), true)
 console.log('opportunity Seoul lifecycle and ordering passed')

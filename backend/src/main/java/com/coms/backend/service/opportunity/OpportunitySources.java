@@ -1,5 +1,7 @@
 package com.coms.backend.service.opportunity;
 
+import com.coms.backend.dto.OpportunityDto.Mode;
+import com.coms.backend.dto.OpportunityDto.Region;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.jsoup.Jsoup;
@@ -16,6 +18,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
@@ -26,8 +30,10 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoField;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
@@ -44,7 +50,42 @@ import static com.coms.backend.service.opportunity.OpportunityScheduleText.*;
 /** Built-in official sources. Public document data never controls the request host or path. */
 @Component
 public class OpportunitySources {
-    public record Source(String key, String name, Supplier<List<OpportunityNotice>> fetch) {}
+    /** Per-source defaults: region/mode labels, and whether structured API items are published without review. */
+    public record Traits(Region region, Mode mode, boolean autoPublish) {}
+
+    public record Source(String key, String name, Region region, Mode mode, boolean autoPublish,
+                         Supplier<List<OpportunityNotice>> fetch) {
+        public Source(String key, String name, Supplier<List<OpportunityNotice>> fetch) {
+            this(key, name, null, null, false, fetch);
+        }
+    }
+
+    private static final Map<String, Traits> TRAITS = Map.ofEntries(
+            Map.entry("codeforces", new Traits(Region.OVERSEAS, Mode.ONLINE, true)),
+            Map.entry("atcoder", new Traits(Region.OVERSEAS, Mode.ONLINE, true)),
+            Map.entry("devpost", new Traits(Region.OVERSEAS, Mode.ONLINE, true)),
+            Map.entry("icpc-korea", new Traits(Region.DOMESTIC, null, false)),
+            Map.entry("kw-hackathon", new Traits(Region.DOMESTIC, null, false)),
+            Map.entry("ssafy", new Traits(Region.DOMESTIC, Mode.OFFLINE, false)),
+            Map.entry("sw-maestro", new Traits(Region.DOMESTIC, Mode.OFFLINE, false)),
+            Map.entry("sesac", new Traits(Region.DOMESTIC, Mode.OFFLINE, false)),
+            Map.entry("naver-boostcamp", new Traits(Region.DOMESTIC, Mode.ONLINE, false)),
+            Map.entry("wevity", new Traits(Region.DOMESTIC, null, false)),
+            Map.entry("ctftime", new Traits(Region.OVERSEAS, Mode.ONLINE, true)),
+            Map.entry("dreamhack", new Traits(Region.DOMESTIC, Mode.ONLINE, true)),
+            // Community-edited list with links to arbitrary sites, so a person looks before it goes public.
+            Map.entry("dev-event", new Traits(Region.DOMESTIC, null, false)));
+    private static final Traits NO_TRAITS = new Traits(null, null, false);
+
+    /** Defaults for a stored source key; unknown keys have no labels and always go through review. */
+    public static Traits traits(String key) {
+        return TRAITS.getOrDefault(key, NO_TRAITS);
+    }
+
+    private static Source source(String key, String name, Supplier<List<OpportunityNotice>> fetch) {
+        Traits t = traits(key);
+        return new Source(key, name, t.region(), t.mode(), t.autoPublish(), fetch);
+    }
 
     private static final String CONTEST = "CONTEST";
     private static final String HACKATHON = "HACKATHON";
@@ -58,7 +99,12 @@ public class OpportunitySources {
     private static final String SESAC_NAME = "청년취업사관학교 새싹";
     private static final String BOOSTCAMP_KEY = "naver-boostcamp";
     private static final String BOOSTCAMP_NAME = "네이버 부스트캠프";
-    private static final String DEVPOST_NAME = "Devpost (해외·온라인)";
+    private static final String DEVPOST_NAME = "Devpost";
+    private static final String CTFTIME_NAME = "CTFtime";
+    private static final String DREAMHACK_NAME = "Dreamhack";
+    private static final String DEV_EVENT_NAME = "Dev-Event";
+    private static final String SECURITY = "SECURITY";
+    private static final String CONFERENCE = "CONFERENCE";
     private static final String WEVITY_NAME = "위비티";
 
     private static final String CODEFORCES_API = "https://codeforces.com/api/contest.list?gym=false";
@@ -76,6 +122,9 @@ public class OpportunitySources {
     private static final String BOOSTCAMP_RSS = "https://rss.blog.naver.com/boostcamp_official.xml";
     private static final String RSS_ACCEPT = "application/rss+xml, application/xml, text/xml";
     private static final String DEVPOST_API = "https://devpost.com/api/hackathons?status%5B%5D=open&page=";
+    private static final String CTFTIME_API = "https://ctftime.org/api/v1/events/?limit=100";
+    private static final String DREAMHACK_API = "https://dreamhack.io/api/v1/ctf/ctfs/?limit=30";
+    private static final String DEV_EVENT_README = "https://raw.githubusercontent.com/brave-people/Dev-Event/master/README.md";
     private static final String WEVITY_LIST = "https://www.wevity.com/?c=find&s=1&gub=1&cidx=";
     private static final String WEVITY_DETAIL = "https://www.wevity.com/?c=find&s=1&gbn=view&ix=";
     // 20 = 웹/모바일/IT, 21 = 게임/소프트웨어
@@ -94,6 +143,11 @@ public class OpportunitySources {
     private static final Pattern DEVPOST_PERIOD = Pattern.compile(
             "([A-Z][a-z]{2}) (\\d{1,2})(?:, (20\\d{2}))? - (?:([A-Z][a-z]{2}) )?(\\d{1,2}), (20\\d{2})");
     private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH);
+    private static final Pattern DEV_EVENT_MONTH = Pattern.compile("^## `(\\d{2})년 (\\d{1,2})월`");
+    private static final Pattern DEV_EVENT_ENTRY = Pattern.compile("^__\\[(.+?)]\\((https://[^)\\s]+)\\)__[^\\n]*");
+    private static final Pattern DEV_EVENT_TAGS = Pattern.compile("(?m)^[ \\t]*- 분류:(.*)$");
+    private static final Pattern DEV_EVENT_DATE = Pattern.compile("(?m)^[ \\t]*- (접수|일시):(.*)$");
+    private static final Pattern DEV_EVENT_DAY = Pattern.compile("(\\d{1,2})\\.\\s*(\\d{1,2})(?:\\([^)]*\\))?(?:\\s+(\\d{1,2}):(\\d{2}))?");
     private static final Pattern WEVITY_ID = Pattern.compile("\\?c=find&s=1&gub=1&cidx=\\d{1,3}&gbn=view(?:&gp=\\d{1,3})?&ix=([1-9]\\d{0,10})");
     private static final Pattern D_DAY = Pattern.compile("D-(\\d{1,3})(?!\\d)|D-?DAY", Pattern.CASE_INSENSITIVE);
     private static final Pattern HACKATHON_TITLE = Pattern.compile(
@@ -124,6 +178,7 @@ public class OpportunitySources {
     private static final DateTimeFormatter ATCODER_TIME = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ssxx");
     private static final int MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
     private static final int MAX_ITEMS = 60;
+    private static final int MAX_DEV_EVENT_BLOCK = 5_000;
     private static final int MAX_DETAIL_REQUESTS = 4;
     private static final int MAX_SESAC_PAGES = 4;
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -135,16 +190,25 @@ public class OpportunitySources {
 
     public List<Source> sources() {
         return List.of(
-                new Source("codeforces", CF_NAME, () -> parseCodeforces(download(CODEFORCES_API, "application/json"), Instant.now())),
-                new Source("atcoder", ATCODER_NAME, () -> parseAtCoder(html(ATCODER_PAGE), Instant.now())),
-                new Source("icpc-korea", ICPC_NAME, () -> parseIcpc(download(ICPC_RSS, RSS_ACCEPT), dateToday())),
-                new Source("kw-hackathon", KW_NAME, this::kwHackathons),
-                new Source("ssafy", SSAFY_NAME, this::ssafyRecruiting),
-                new Source("sw-maestro", SOMA_NAME, () -> parseSoma(html(SOMA_PAGE))),
-                new Source("sesac", SESAC_NAME, this::sesacCourses),
-                new Source(BOOSTCAMP_KEY, BOOSTCAMP_NAME, () -> parseBoostcamp(download(BOOSTCAMP_RSS, RSS_ACCEPT), dateToday())),
-                new Source("devpost", DEVPOST_NAME, this::devpostHackathons),
-                new Source("wevity", WEVITY_NAME, this::wevityContests));
+                source("codeforces", CF_NAME, () -> parseCodeforces(download(CODEFORCES_API, "application/json"), Instant.now())),
+                source("atcoder", ATCODER_NAME, () -> parseAtCoder(html(ATCODER_PAGE), Instant.now())),
+                source("icpc-korea", ICPC_NAME, () -> parseIcpc(download(ICPC_RSS, RSS_ACCEPT), dateToday())),
+                source("kw-hackathon", KW_NAME, this::kwHackathons),
+                source("ssafy", SSAFY_NAME, this::ssafyRecruiting),
+                source("sw-maestro", SOMA_NAME, () -> parseSoma(html(SOMA_PAGE))),
+                source("sesac", SESAC_NAME, this::sesacCourses),
+                source(BOOSTCAMP_KEY, BOOSTCAMP_NAME, () -> parseBoostcamp(download(BOOSTCAMP_RSS, RSS_ACCEPT), dateToday())),
+                source("devpost", DEVPOST_NAME, this::devpostHackathons),
+                source("wevity", WEVITY_NAME, this::wevityContests),
+                source("ctftime", CTFTIME_NAME, this::ctftimeEvents),
+                source("dreamhack", DREAMHACK_NAME, () -> parseDreamhack(download(DREAMHACK_API, "application/json"))),
+                source("dev-event", DEV_EVENT_NAME, () -> parseDevEvent(download(DEV_EVENT_README, "text/plain, text/markdown, */*"), dateToday())));
+    }
+
+    private List<OpportunityNotice> ctftimeEvents() {
+        Instant now = Instant.now();
+        return parseCtftime(download(CTFTIME_API + "&start=" + now.getEpochSecond()
+                + "&finish=" + now.plus(Duration.ofDays(45)).getEpochSecond(), "application/json"));
     }
 
     private List<OpportunityNotice> devpostHackathons() {
@@ -166,6 +230,167 @@ public class OpportunitySources {
     private static List<OpportunityNotice> unique(List<OpportunityNotice> items) {
         Set<String> seen = new HashSet<>();
         return items.stream().filter(item -> seen.add(item.externalId())).limit(MAX_ITEMS).toList();
+    }
+
+    /** Open CTFtime events: online ones, plus onsite ones held in Korea. Links are built from the numeric id. */
+    static List<OpportunityNotice> parseCtftime(String response) {
+        try {
+            JsonNode rows = JSON.readTree(response);
+            if (rows == null || !rows.isArray()) {
+                throw unavailable();
+            }
+            List<OpportunityNotice> items = new ArrayList<>();
+            for (JsonNode row : rows) {
+                long id = row.path("id").asLong();
+                boolean onsite = row.path("onsite").asBoolean();
+                boolean korea = row.path("location").asText().toLowerCase(Locale.ROOT).contains("korea");
+                if (id < 1 || !"Open".equals(row.path("restrictions").asText()) || onsite && !korea) {
+                    continue;
+                }
+                try {
+                    Dates event = new Dates(seoulMinute(row.path("start").asText()), seoulMinute(row.path("finish").asText()));
+                    add(items, notice("ctftime", Long.toString(id), CTFTIME_NAME, "https://ctftime.org/event/" + id + "/",
+                            SECURITY, row.path("title").asText(), null, event, null,
+                            onsite ? Region.DOMESTIC : null, onsite ? Mode.OFFLINE : null));
+                } catch (DateTimeException malformedTime) {
+                    // One malformed event should not hide the others.
+                }
+                if (items.size() == MAX_ITEMS) {
+                    break;
+                }
+            }
+            return items;
+        } catch (IOException invalidResponse) {
+            throw unavailable();
+        }
+    }
+
+    /** Dreamhack CTFs that are open to everyone and not over yet. */
+    static List<OpportunityNotice> parseDreamhack(String response) {
+        try {
+            JsonNode rows = JSON.readTree(response).path("results");
+            if (!rows.isArray()) {
+                throw unavailable();
+            }
+            List<OpportunityNotice> items = new ArrayList<>();
+            for (JsonNode row : rows) {
+                long id = row.path("id").asLong();
+                if (id < 1 || row.path("is_restricted").asBoolean(true) || row.path("is_ended").asBoolean(true)) {
+                    continue;
+                }
+                try {
+                    Dates event = new Dates(seoulMinute(row.path("starts_at").asText()), seoulMinute(row.path("ends_at").asText()));
+                    add(items, notice("dreamhack", Long.toString(id), DREAMHACK_NAME, "https://dreamhack.io/ctf/" + id,
+                            SECURITY, row.path("title").asText(), null, event, null));
+                } catch (DateTimeException malformedTime) {
+                    // One malformed event should not hide the others.
+                }
+                if (items.size() == MAX_ITEMS) {
+                    break;
+                }
+            }
+            return items;
+        } catch (IOException invalidResponse) {
+            throw unavailable();
+        }
+    }
+
+    private static String seoulMinute(String offsetDateTime) {
+        return SEOUL_MINUTE.format(OffsetDateTime.parse(offsetDateTime));
+    }
+
+    /** Upcoming contests and seminars from the Dev-Event README, between the month headings and the archive heading. */
+    static List<OpportunityNotice> parseDevEvent(String markdown, LocalDate today) {
+        List<OpportunityNotice> items = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        boolean sawMonth = false;
+        for (String section : markdown.split("(?m)^(?=## )")) {
+            if (section.startsWith("## 지난 행사 기록")) {
+                break;
+            }
+            Matcher month = DEV_EVENT_MONTH.matcher(section);
+            if (!month.find()) {
+                continue;
+            }
+            sawMonth = true;
+            int year = 2000 + Integer.parseInt(month.group(1));
+            for (String block : section.split("(?m)^- (?=__\\[)")) {
+                if (block.length() > MAX_DEV_EVENT_BLOCK) {
+                    continue;
+                }
+                Matcher entry = DEV_EVENT_ENTRY.matcher(block);
+                Matcher tags = DEV_EVENT_TAGS.matcher(block);
+                Matcher when = DEV_EVENT_DATE.matcher(block);
+                if (!entry.find() || !tags.find() || !when.find()) {
+                    continue;
+                }
+                String title = entry.group(1);
+                String link = entry.group(2);
+                String tagText = tags.group(1);
+                String category = tagText.contains("`대회`") ? HACKATHON_TITLE.matcher(title).find() ? HACKATHON : CONTEST
+                        : tagText.contains("`세미나`") ? CONFERENCE : null;
+                Dates period = devEventPeriod(when.group(2), year);
+                String id = sha256Prefix(link);
+                if (category == null || period == null || LocalDate.parse(period.end().substring(0, 10)).isBefore(today)
+                        || isSesac(link) || !seen.add(id)) {
+                    continue;
+                }
+                boolean online = tagText.contains("온라인");
+                boolean offline = tagText.contains("오프라인");
+                Mode mode = online && offline ? Mode.HYBRID : online ? Mode.ONLINE : offline ? Mode.OFFLINE : null;
+                boolean application = when.group(1).equals("접수");
+                add(items, notice("dev-event", id, DEV_EVENT_NAME, link, category, title,
+                        application ? period : null, application ? null : period, null, null, mode));
+                if (items.size() == MAX_ITEMS) {
+                    return items;
+                }
+            }
+        }
+        if (!sawMonth) {
+            throw unavailable();
+        }
+        return items;
+    }
+
+    /** "10. 30(금) ~ 11. 27(금) 18:00"; the heading year belongs to the end, an earlier-year start has a larger month. */
+    private static Dates devEventPeriod(String text, int year) {
+        String[] sides = text.split("~", -1);
+        Matcher from = DEV_EVENT_DAY.matcher(sides[0]);
+        Matcher to = DEV_EVENT_DAY.matcher(sides.length > 1 ? sides[1] : sides[0]);
+        if (sides.length > 2 || !from.find() || !to.find()) {
+            return null;
+        }
+        try {
+            int endMonth = Integer.parseInt(to.group(1));
+            int startMonth = Integer.parseInt(from.group(1));
+            return new Dates(devEventDay(from, startMonth > endMonth ? year - 1 : year), devEventDay(to, year));
+        } catch (DateTimeException invalidDate) {
+            return null;
+        }
+    }
+
+    private static String devEventDay(Matcher day, int year) {
+        String date = LocalDate.of(year, Integer.parseInt(day.group(1)), Integer.parseInt(day.group(2))).toString();
+        return day.group(3) == null ? date : date + String.format("T%02d:%s", Integer.parseInt(day.group(3)), day.group(4));
+    }
+
+    /** True for sesac.seoul.kr and its subdomains, and for links that cannot be parsed at all. */
+    private static boolean isSesac(String link) {
+        try {
+            String host = URI.create(link).getHost();
+            return host == null || host.equals("sesac.seoul.kr") || host.endsWith(".sesac.seoul.kr");
+        } catch (IllegalArgumentException invalidLink) {
+            return true;
+        }
+    }
+
+    private static String sha256Prefix(String value) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)))
+                    .substring(0, 32);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Open online Devpost hackathons. The link must stay on a devpost.com subdomain. */
@@ -546,13 +771,19 @@ public class OpportunitySources {
 
     private static OpportunityNotice notice(String source, String id, String name, String url, String category,
                                             String rawTitle, Dates application, Dates event, String snippet) {
+        return notice(source, id, name, url, category, rawTitle, application, event, snippet, null, null);
+    }
+
+    private static OpportunityNotice notice(String source, String id, String name, String url, String category,
+                                            String rawTitle, Dates application, Dates event, String snippet,
+                                            Region region, Mode mode) {
         String title = cleanTitle(rawTitle);
         if (title == null) {
             return null;
         }
         return new OpportunityNotice(source, id, name, url, category, title,
                 application == null ? null : application.start(), application == null ? null : application.end(),
-                event == null ? null : event.start(), event == null ? null : event.end(), snippet);
+                event == null ? null : event.start(), event == null ? null : event.end(), snippet, region, mode);
     }
 
     private static void add(List<OpportunityNotice> items, OpportunityNotice candidate) {
