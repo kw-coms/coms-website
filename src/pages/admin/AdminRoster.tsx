@@ -7,7 +7,10 @@ import { Skeleton, SkeletonGroup } from '../../components/common/Skeleton'
 import { ListCount, ListSearch, ListSelect, SortableTh } from '../../components/common/ListTools'
 import { useAdminMembers } from './useAdminMembers'
 import { compareNumber, compareText, matchesQuery, nextColumnSort, sortedBy, type SortDirection } from '../../utils/listTools'
-import { Download } from 'lucide-react'
+import { Download, Printer } from 'lucide-react'
+import RosterBooklet from '../../features/rosterBooklet/BookletPrintView'
+import { listClubOfficers } from '../../services/clubOfficerApi'
+import type { TermView } from '../../features/clubOfficers/clubOfficers'
 import { downloadRosterCsv } from './rosterCsv'
 import '../../styles/admin-roster.css'
 
@@ -189,6 +192,36 @@ export default function AdminRoster() {
     showToast({ message: `명부 ${visibleRoster.length}명을 CSV로 내려받았습니다.`, tone: 'success' })
   }
 
+  // 회지용 인쇄: 검색·정렬과 상관없이 명부 전체와 역대 회장단을 두 표로 인쇄한다(화면에 보이는 행이
+  // 아니다. 회지에는 모든 회원이 실려야 한다). 회장단을 못 받으면 표가 빠진 채 인쇄하지 않고 알린다.
+  const [booklet, setBooklet] = useState<TermView[] | null>(null)
+  const [bookletBusy, setBookletBusy] = useState(false)
+  const handleBookletPrint = async () => {
+    if (roster.length === 0 || bookletBusy) return
+    const ok = await confirmDialog({
+      message: `명부 전체 ${roster.length}명의 이름, 기수, 이메일, 전화번호를 회지용 표로 만들어 인쇄 창을 엽니다.\n개인정보이니 필요한 곳에만 쓰고, 쓴 뒤에는 지워 주세요.`,
+    })
+    if (!ok) return
+    setBookletBusy(true)
+    try {
+      setBooklet(await listClubOfficers())
+    } catch {
+      showToast({ message: '역대 회장단을 불러오지 못해 인쇄하지 않았습니다. 잠시 뒤 다시 시도해 주세요.', tone: 'error' })
+    } finally {
+      setBookletBusy(false)
+    }
+  }
+  useEffect(() => {
+    if (!booklet) return undefined
+    const done = () => setBooklet(null)
+    // afterprint 가 오지 않는 환경에서도 표가 남아 다음 일반 인쇄에 섞이지 않도록, 인쇄 창이 닫혀
+    // 창이 다시 포커스를 받거나 화면을 누르면 치운다.
+    const events = ['afterprint', 'focus', 'pointerdown'] as const
+    events.forEach((name) => window.addEventListener(name, done))
+    const frame = requestAnimationFrame(() => window.print())
+    return () => { cancelAnimationFrame(frame); events.forEach((name) => window.removeEventListener(name, done)) }
+  }, [booklet])
+
   const startEdit = (member) => {
     editOriginalRef.current = member
     setEditingId(member.id)
@@ -313,6 +346,7 @@ export default function AdminRoster() {
 
   return (
     <div className="space-y-6">
+      {booklet && <RosterBooklet members={roster} terms={booklet} />}
       <div className="rounded-lg border border-[var(--app-hairline)] bg-black/5 p-4">
         <p className="text-sm font-semibold text-[var(--theme-body-dark)]">개별 회원 추가</p>
         <p className="mt-1 text-xs text-[var(--theme-body-muted)]">명부에 직접 추가합니다. 재학생은 10자리 학번, 졸업생은 입학년도 끝 두자리 또는 기수로 추가합니다. 둘 중 하나 입력 시 나머지가 자동 계산되며, 직접 고칠 수 있습니다. (예: 2학년 때 가입한 경우 기수를 직접 고치세요.)</p>
@@ -502,6 +536,15 @@ export default function AdminRoster() {
             >
               <Download size={13} aria-hidden="true" />
               CSV 내보내기
+            </button>
+            <button
+              type="button"
+              onClick={handleBookletPrint}
+              disabled={bookletBusy}
+              className="apple-action-secondary inline-flex min-h-10 items-center gap-1.5 px-3 text-xs disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Printer size={13} aria-hidden="true" />
+              회지용 인쇄
             </button>
           </div>
         )}
