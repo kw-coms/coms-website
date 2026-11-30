@@ -15,6 +15,7 @@ import org.apache.poi.xwpf.usermodel.XWPFTableRow;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPageMar;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPageSz;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTSectPr;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTTblGrid;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayOutputStream;
@@ -140,6 +141,9 @@ public class ClubAppendixService {
         margin.setRight(BigInteger.valueOf(1440));
         margin.setBottom(BigInteger.valueOf(1440));
         margin.setLeft(BigInteger.valueOf(1440));
+        margin.setHeader(BigInteger.valueOf(851));
+        margin.setFooter(BigInteger.valueOf(992));
+        margin.setGutter(BigInteger.ZERO);
     }
 
     private static void title(XWPFDocument doc, String name, boolean newPage) {
@@ -167,6 +171,8 @@ public class ClubAppendixService {
         XWPFTable table = doc.createTable(rows.size(), widths.length);
         table.setTableAlignment(TableRowAlign.CENTER);
         table.setWidth("100%");
+        CTTblGrid grid = table.getCTTbl().addNewTblGrid();
+        for (int width : widths) grid.addNewGridCol().setW(BigInteger.valueOf(width));
         // getRow(i)/getCell(i) scan from the start on every call; the row list is walked once instead.
         List<XWPFTableRow> tableRows = table.getRows();
         for (int r = 0; r < rows.size(); r++) {

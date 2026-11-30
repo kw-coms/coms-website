@@ -1,10 +1,12 @@
 package com.coms.backend.domain;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDateTime;
 
 @Entity
+@DynamicUpdate // 문구·동아리방·회칙을 따로 저장하므로, 바꾼 칸만 써서 동시에 저장한 다른 칸을 되돌리지 않는다.
 @Table(name = "site_settings")
 public class SiteSettings {
     @Id

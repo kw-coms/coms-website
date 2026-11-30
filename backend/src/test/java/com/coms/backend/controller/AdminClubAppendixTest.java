@@ -10,6 +10,8 @@ import com.coms.backend.repository.ClubOfficerTermRepository;
 import com.coms.backend.repository.EligibleMemberRepository;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.security.JwtTokenProvider;
+import com.coms.backend.service.SiteSettingsService;
+import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.Cookie;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
@@ -20,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,6 +56,9 @@ class AdminClubAppendixTest {
     @Autowired MemberRepository members;
     @Autowired AuditLogRepository auditLogs;
     @Autowired JwtTokenProvider tokens;
+    @Autowired SiteSettingsService settings;
+    @Autowired JdbcClient jdbc;
+    @Autowired EntityManager entityManager;
 
     @Test
     void onlyThePresidentReachesTheAppendixAndTheBylaws() throws Exception {
@@ -102,6 +108,7 @@ class AdminClubAppendixTest {
         member("다다다", "3", "02-123-4567", null, "1970 초대 회장 (기수 추정)");
         member("라라라", "3", null, null, "1971 부회장 (기수 추정)");
         member("마마마", null, null, "e@example.test", null);
+        member("바바바", "4", null, "f@example.test", "1973 5대 회장 (기수 추정)");
         term("초대", 1970, 1, "다다다");
         term("장학회", 1971, 2, "라라라");
         ClubOfficerTerm latest = term("2대", 1972, 3, "나나나");
@@ -126,16 +133,34 @@ class AdminClubAppendixTest {
             // 라라라: 기수가 추정이고 연락처가 없어 주소록에서는 빠진다. 기수가 없는 사람은 맨 뒤.
             assertThat(rows(doc.getTables().get(1))).containsExactly(
                     List.of("다다다", "3", "", "02-123-4567"),
+                    List.of("바바바", "4", "f@example.test", ""),
                     List.of("가가가", "12", "", "010-0000-0001 (가족)"),
                     List.of("나나나", "12", "b@example.test", "010-0000-0002"),
                     List.of("마마마", "", "e@example.test", ""));
             var body = doc.getDocument().getBody().getDomNode();
             assertThat(body.getLastChild().getLocalName()).isEqualTo("sectPr");
+            // Parts the WordprocessingML schema requires but POI does not add by itself.
+            for (XWPFTable table : doc.getTables()) {
+                assertThat(table.getCTTbl().getTblGrid().sizeOfGridColArray()).isEqualTo(table.getRow(0).getTableCells().size());
+            }
+            var margin = doc.getDocument().getBody().getSectPr().getPgMar();
+            assertThat(List.of(margin.xgetHeader() != null, margin.xgetFooter() != null, margin.xgetGutter() != null)).containsOnly(true);
         }
         assertThat(auditLogs.findAll()).anySatisfy(log -> {
             assertThat(log.getAction()).isEqualTo("ADMIN_CLUB_APPENDIX_EXPORT");
-            assertThat(log.getDetail()).isEqualTo("members=4, terms=3");
+            assertThat(log.getDetail()).isEqualTo("members=5, terms=3");
         });
+    }
+
+    @Test
+    void savingAnotherSettingDoesNotRestoreOlderBylaws() {
+        settings.updateClubBylaws("옛 회칙");
+        entityManager.flush();
+        // Another request saves new bylaws after this one has already read the settings row.
+        jdbc.sql("UPDATE site_settings SET club_bylaws = '새 회칙' WHERE id = 1").update();
+        settings.updateClubRoomCode("1234");
+        entityManager.flush();
+        assertThat(jdbc.sql("SELECT club_bylaws FROM site_settings WHERE id = 1").query(String.class).single()).isEqualTo("새 회칙");
     }
 
     @Test
