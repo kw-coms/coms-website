@@ -353,7 +353,7 @@ class OpportunitySourcesTest {
         var sources = new OpportunitySources().sources();
         assertThat(sources).extracting(OpportunitySources.Source::key).contains("ctftime", "dreamhack", "dev-event");
         assertThat(sources).filteredOn(OpportunitySources.Source::autoPublish).extracting(OpportunitySources.Source::key)
-                .containsExactlyInAnyOrder("codeforces", "atcoder", "devpost", "ctftime", "dreamhack", "dev-event");
+                .containsExactlyInAnyOrder("codeforces", "atcoder", "devpost", "ctftime", "dreamhack");
         assertThat(sources).allSatisfy(source -> assertThat(source.region()).isNotNull());
         assertThat(OpportunitySources.traits("ssafy").mode()).isEqualTo(com.coms.backend.dto.OpportunityDto.Mode.OFFLINE);
     }

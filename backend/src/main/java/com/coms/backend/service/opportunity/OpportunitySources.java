@@ -73,7 +73,8 @@ public class OpportunitySources {
             Map.entry("wevity", new Traits(Region.DOMESTIC, null, false)),
             Map.entry("ctftime", new Traits(Region.OVERSEAS, Mode.ONLINE, true)),
             Map.entry("dreamhack", new Traits(Region.DOMESTIC, Mode.ONLINE, true)),
-            Map.entry("dev-event", new Traits(Region.DOMESTIC, null, true)));
+            // Community-edited list with links to arbitrary sites, so a person looks before it goes public.
+            Map.entry("dev-event", new Traits(Region.DOMESTIC, null, false)));
     private static final Traits NO_TRAITS = new Traits(null, null, false);
 
     /** Defaults for a stored source key; unknown keys have no labels and always go through review. */
