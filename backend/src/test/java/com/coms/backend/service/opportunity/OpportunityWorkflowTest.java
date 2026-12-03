@@ -141,6 +141,58 @@ class OpportunityWorkflowTest {
     }
 
     @Test
+    void reviewQueueExcludesCrossPostsOnlyWhenAnotherCopyIsPublic() throws Exception {
+        String title = "예제 대국민 AI 경진대회";
+        var published = publishNotice("wevity", "public", title, "2027-12-06");
+        saveNotice("dev-event", "duplicate", title, "2027-12-06T18:00");
+        saveNotice("dev-event", "other-round", title, "2027-12-08");
+        saveNotice("dev-event", "missing-date", title, null);
+
+        var chair = account("opportunity-chair", Member.Role.ADMIN);
+        mvc.perform(queueReview(chair, "EXCLUDE_DUPLICATES"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.changed").value(1));
+        mvc.perform(queueReview(chair, "EXCLUDE_DUPLICATES"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.changed").value(0));
+
+        assertThat(store.published()).extracting(Published::id).containsExactly(published.id());
+        var ignored = store.candidates(Status.IGNORED, 0).items().getFirst();
+        assertThat(ignored.sourceUrl()).endsWith("/duplicate");
+        assertThat(ignored.version()).isEqualTo(1);
+        assertThat(store.candidates(Status.PENDING, 0).total()).isEqualTo(2);
+    }
+
+    @Test
+    void reviewQueueCanApproveEligibleNoticesWithoutEnablingFutureAutomaticApproval() throws Exception {
+        String day = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(14).toString();
+        String title = "신청 마감을 확인한 공고";
+        saveNotice("wevity", "eligible", title, day);
+        saveNotice("kw-hackathon", "same-event", title, day);
+        saveNotice("wevity", "undated", "일정 미정 공고", null);
+        saveNotice("wevity", "past", "마감 지난 공고", "2020-01-01");
+        saveNotice("dev-event", "unreviewed", "운영자 확인이 필요한 공고", day);
+        var aiNotice = new OpportunityNotice("wevity", "assisted", "위비티", "https://example.com/assisted",
+                "CONTEST", "AI로 날짜를 채운 공고", null, null, null, null, null);
+        var prepared = store.prepare(aiNotice, "").orElseThrow();
+        store.saveCollected(prepared, OpportunityStore.fillDates(prepared.content(),
+                new OpportunityDateExtraction.Dates(null, day, null, null)));
+        var manual = publishNotice("wevity", "manual", "운영자가 공개한 공고", day);
+        saveNotice("wevity", "manual", "운영자 검토가 필요한 변경 공고", day);
+
+        var chair = account("opportunity-chair", Member.Role.ADMIN);
+        var member = account("opportunity-member", Member.Role.USER);
+        mvc.perform(queueReview(member, "AUTO_APPROVE")).andExpect(status().isForbidden());
+        mvc.perform(queueReview(chair, "AUTO_APPROVE"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.changed").value(1));
+        mvc.perform(queueReview(chair, "AUTO_APPROVE"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.changed").value(0));
+        mvc.perform(get("/api/admin/opportunities/collection").cookie(chair))
+                .andExpect(jsonPath("$.autoApproval").value(false));
+
+        assertThat(store.published()).extracting(Published::title).containsExactlyInAnyOrder(title, manual.title());
+        assertThat(store.candidates(Status.PENDING, 0).total()).isEqualTo(6);
+    }
+
+    @Test
     void boostcampPreannouncementWithoutDatesAppearsOnlyInOperatorReview() throws Exception {
         String feed = """
                 <rss><channel><item>
@@ -365,6 +417,12 @@ class OpportunityWorkflowTest {
                 "CONTEST", title, null, end, null, null, null);
         var prepared = store.prepare(notice, "").orElseThrow();
         store.saveCollected(prepared, prepared.content());
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder queueReview(Cookie operator, String action) {
+        return post("/api/admin/opportunities/review-queue").cookie(operator)
+                .header("Origin", "https://coms.kw.ac.kr").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"action\":\"" + action + "\"}");
     }
 
     private OpportunityStore.Prepared prepare(String title, String start) {

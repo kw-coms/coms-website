@@ -15,6 +15,7 @@ export type OpportunityMode = keyof typeof OPPORTUNITY_MODES
 
 export type OpportunityCategory = keyof typeof OPPORTUNITY_CATEGORIES
 export type OpportunityStatus = 'PENDING' | 'PUBLISHED' | 'IGNORED'
+export type OpportunityReviewQueueAction = 'EXCLUDE_DUPLICATES' | 'AUTO_APPROVE'
 
 export type OpportunityDates = {
   applicationStart: string | null
@@ -83,6 +84,10 @@ export function setOpportunityAutoApproval(enabled: boolean): Promise<Collection
 
 export function reviewOpportunity(id: number, body: ReviewWrite): Promise<ReviewOpportunity> {
   return request(admin + '/' + id, { method: 'PUT', body: JSON.stringify(body) })
+}
+
+export function reviewOpportunityQueue(action: OpportunityReviewQueueAction): Promise<{ changed: number }> {
+  return request(admin + '/review-queue', { method: 'POST', body: JSON.stringify({ action }) })
 }
 
 export function matchesOpportunityId(opportunity: Opportunity, id: number | null | undefined): boolean {

@@ -11,6 +11,7 @@ public final class OpportunityDto {
     public enum Mode { ONLINE, OFFLINE, HYBRID }
     public enum Status { PENDING, PUBLISHED, IGNORED }
     public enum Action { PUBLISH, IGNORE, UNPUBLISH }
+    public enum ReviewQueueAction { EXCLUDE_DUPLICATES, AUTO_APPROVE }
     public enum SourceResult { SUCCESS, ERROR }
 
     public record PublishedSource(long id, String name, String url) {}
@@ -33,6 +34,8 @@ public final class OpportunityDto {
     }
 
     public record Candidates(List<Candidate> items, long total, int page, int size) {}
+    public record ReviewQueueRequest(ReviewQueueAction action) {}
+    public record ReviewQueueResult(int changed) {}
     public record SourceReport(String key, String name, SourceResult result, int found, int changed) {}
     public record AutoApproval(Boolean enabled) {}
     public record CollectionStatus(boolean enabled, boolean running, boolean autoApproval, OffsetDateTime lastRunAt,

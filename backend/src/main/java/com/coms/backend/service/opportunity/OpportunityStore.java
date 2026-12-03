@@ -160,8 +160,7 @@ public class OpportunityStore {
         String data = encode(content);
         OffsetDateTime now = now();
         boolean auto = OpportunitySources.traits(notice.sourceKey()).autoPublish()
-                || (!assisted && OPTIONAL_AUTO_APPROVAL_SOURCES.contains(notice.sourceKey())
-                    && hasUpcomingDate(content, now.atZoneSameInstant(SEOUL).toLocalDateTime())
+                || (eligibleForAutoApproval(notice.sourceKey(), content, assisted, now)
                     && jdbc.sql("SELECT auto_approval FROM external_opportunity_collection WHERE id = 1 FOR UPDATE")
                         .query(Boolean.class).single());
         if (existing.isEmpty()) {
@@ -209,6 +208,11 @@ public class OpportunityStore {
         return true;
     }
 
+    private static boolean eligibleForAutoApproval(String source, Content content, boolean assisted, OffsetDateTime now) {
+        return !assisted && OPTIONAL_AUTO_APPROVAL_SOURCES.contains(source)
+                && hasUpcomingDate(content, now.atZoneSameInstant(SEOUL).toLocalDateTime());
+    }
+
     private static boolean hasUpcomingDate(Content notice, LocalDateTime now) {
         String event = first(notice.eventEnd(), notice.eventStart());
         return Stream.of(notice.applicationEnd(), event).anyMatch(value -> value != null && (value.length() == 10
@@ -221,22 +225,17 @@ public class OpportunityStore {
                 .param("source", notice.sourceKey()).param("external", notice.externalId()).query(this::map).optional();
     }
 
-    public List<Published> published() {
-        List<PublicCopy> copies = jdbc.sql("""
+    private List<PublicCopy> publishedCopies() {
+        return jdbc.sql("""
                 SELECT id, source_key, published_json, published_at FROM external_opportunities WHERE published_at IS NOT NULL
                 ORDER BY published_at DESC, id DESC LIMIT 200
-                """).query((rs, n) -> {
-            Content content = decode(rs.getString("published_json"));
-            String title = content.title().toLowerCase(Locale.ROOT).replace("(주)", "");
-            String compactTitle = TITLE_SEPARATORS.matcher(title).replaceAll("");
-            String words = TITLE_NUMBER_BOUNDARY.matcher(title).replaceAll(" ");
-            var sortedWords = Stream.of(TITLE_SEPARATORS.split(words)).filter(word -> !word.isEmpty()).sorted().toList();
-            return new PublicCopy(rs.getLong("id"), rs.getString("source_key"), content, compactTitle, sortedWords,
-                    rs.getObject("published_at", OffsetDateTime.class));
-        }).list();
+                """).query((rs, n) -> PublicCopy.of(rs.getLong("id"), rs.getString("source_key"),
+                decode(rs.getString("published_json")), rs.getObject("published_at", OffsetDateTime.class))).list();
+    }
 
+    public List<Published> published() {
         List<List<PublicCopy>> groups = new ArrayList<>();
-        for (PublicCopy copy : copies) {
+        for (PublicCopy copy : publishedCopies()) {
             var group = groups.stream().filter(g -> g.stream().allMatch(copy::sameEvent)).findFirst().orElse(null);
             if (group == null) groups.add(new ArrayList<>(List.of(copy)));
             else group.add(copy);
@@ -251,6 +250,14 @@ public class OpportunityStore {
 
     private record PublicCopy(long id, String sourceKey, Content content, String title, List<String> words,
                               OffsetDateTime publishedAt) {
+        static PublicCopy of(long id, String sourceKey, Content content, OffsetDateTime publishedAt) {
+            String title = content.title().toLowerCase(Locale.ROOT).replace("(주)", "");
+            String compactTitle = TITLE_SEPARATORS.matcher(title).replaceAll("");
+            String words = TITLE_NUMBER_BOUNDARY.matcher(title).replaceAll(" ");
+            var sortedWords = Stream.of(TITLE_SEPARATORS.split(words)).filter(word -> !word.isEmpty()).sorted().toList();
+            return new PublicCopy(id, sourceKey, content, compactTitle, sortedWords, publishedAt);
+        }
+
         boolean sameEvent(PublicCopy other) {
             boolean sameTitle = title.equals(other.title) || (words.size() >= 4 && words.equals(other.words));
             if (sourceKey.equals(other.sourceKey) || !sameTitle) return false;
@@ -302,6 +309,32 @@ public class OpportunityStore {
     }
 
     @Transactional
+    public ReviewQueueResult reviewQueue(ReviewQueueAction action) {
+        if (action == null) throw badRequest("검토 처리 정보를 확인해 주세요.");
+        List<Row> pending = jdbc.sql("""
+                SELECT * FROM external_opportunities WHERE status = 'PENDING' AND published_at IS NULL
+                ORDER BY id FOR UPDATE
+                """).query(this::map).list();
+        var publicCopies = new ArrayList<>(publishedCopies());
+        OffsetDateTime now = now();
+        int changed = 0;
+        for (Row row : pending) {
+            var copy = PublicCopy.of(row.id(), row.sourceKey(), row.draft(), now);
+            boolean duplicate = publicCopies.stream().anyMatch(copy::sameEvent);
+            if (action == ReviewQueueAction.EXCLUDE_DUPLICATES && duplicate) {
+                ignore(row.id());
+                changed++;
+            } else if (action == ReviewQueueAction.AUTO_APPROVE && !duplicate
+                    && eligibleForAutoApproval(row.sourceKey(), row.draft(), row.aiAssisted(), now)) {
+                writePublished(row.id(), row.draft(), now);
+                publicCopies.add(copy);
+                changed++;
+            }
+        }
+        return new ReviewQueueResult(changed);
+    }
+
+    @Transactional
     public Candidate review(long id, Review request) {
         if (request == null || request.version() == null || request.action() == null) {
             throw badRequest("검토 처리 정보를 확인해 주세요.");
@@ -312,15 +345,18 @@ public class OpportunityStore {
         }
         switch (request.action()) {
             case PUBLISH -> publish(row, request);
-            case IGNORE -> jdbc.sql("""
-                    UPDATE external_opportunities SET status = 'IGNORED', version = version + 1 WHERE id = :id
-                    """).param("id", id).update();
+            case IGNORE -> ignore(id);
             case UNPUBLISH -> jdbc.sql("""
                     UPDATE external_opportunities SET status = 'IGNORED', published_json = NULL, published_at = NULL,
                         version = version + 1 WHERE id = :id
                     """).param("id", id).update();
         }
         return require(id, false).candidate();
+    }
+
+    private void ignore(long id) {
+        jdbc.sql("UPDATE external_opportunities SET status = 'IGNORED', version = version + 1 WHERE id = :id")
+                .param("id", id).update();
     }
 
     private void publish(Row row, Review request) {
@@ -334,11 +370,14 @@ public class OpportunityStore {
         if (!ordered(content.applicationStart(), content.applicationEnd()) || !ordered(content.eventStart(), content.eventEnd())) {
             throw badRequest("시작 시각은 마감 시각보다 늦을 수 없습니다.");
         }
-        String data = encode(content);
+        writePublished(row.id(), content, now());
+    }
+
+    private void writePublished(long id, Content content, OffsetDateTime now) {
         jdbc.sql("""
                 UPDATE external_opportunities SET draft_json = :data, published_json = :data, published_at = :now,
                     status = 'PUBLISHED', version = version + 1 WHERE id = :id
-                """).param("data", data).param("now", now()).param("id", row.id()).update();
+                """).param("data", encode(content)).param("now", now).param("id", id).update();
     }
 
     private Row require(long id, boolean lock) {

@@ -56,6 +56,15 @@ public class OpportunityController {
     }
 
     @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")
+    @PostMapping("/api/admin/opportunities/review-queue")
+    public ReviewQueueResult reviewQueue(@RequestBody ReviewQueueRequest request, Authentication authentication) {
+        var result = store.reviewQueue(request.action());
+        audit.record(authentication.getName(), "OPPORTUNITY_QUEUE_" + request.action(), "EXTERNAL_OPPORTUNITY",
+                null, "changed=" + result.changed(), null);
+        return result;
+    }
+
+    @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")
     @PutMapping("/api/admin/opportunities/{id}")
     public Candidate review(@PathVariable long id, @RequestBody Review request, Authentication authentication) {
         Candidate result = store.review(id, request);
