@@ -104,3 +104,36 @@ test('operators can turn on automatic approval and the setting survives reload',
   await toggle.click()
   await expect(toggle).not.toBeChecked()
 })
+
+test('review queues can exclude duplicates and approve eligible pending notices separately', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await mockAdminApis(page)
+  const base = {
+    category: 'CONTEST', sourceName: '위비티', sourceUrl: 'https://example.com/contest',
+    applicationEnd: '2099-12-20', collectedAt: '2026-12-03T02:00:00Z', status: 'PENDING', version: 0,
+  }
+  let pending = [{ ...base, id: 41, title: '중복된 예제 공고' }, { ...base, id: 42, title: '승인할 예제 공고' }]
+  const actions = []
+  await page.route('**/api/admin/opportunities/collection', route => route.fulfill({
+    json: { enabled: true, running: false, autoApproval: false, lastRunAt: null, sources: [] },
+  }))
+  await page.route('**/api/admin/opportunities?**', route => route.fulfill({
+    json: { items: pending, total: pending.length, page: 0, size: 30 },
+  }))
+  await page.route('**/api/admin/opportunities/review-queue', route => {
+    expect(route.request().method()).toBe('POST')
+    actions.push(route.request().postDataJSON().action)
+    pending = pending.slice(1)
+    return route.fulfill({ json: { changed: 1 } })
+  })
+
+  await page.goto('/admin?tab=external-opportunities')
+  await page.getByRole('button', { name: '공개본과 중복 제외' }).click()
+  await expect(page.getByRole('status').filter({ hasText: '중복 공고 1건을 제외했습니다.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '중복된 예제 공고' })).toHaveCount(0)
+  await page.getByRole('button', { name: '대기 공고 자동 승인' }).click()
+  await expect(page.getByRole('status').filter({ hasText: '대기 공고 1건을 자동 승인했습니다.' })).toBeVisible()
+  await expect(page.getByText('이 상태의 공고가 없습니다.')).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: '검토 대상 공고 자동 승인' })).not.toBeChecked()
+  expect(actions).toEqual(['EXCLUDE_DUPLICATES', 'AUTO_APPROVE'])
+})

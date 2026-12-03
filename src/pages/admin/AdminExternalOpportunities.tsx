@@ -13,6 +13,7 @@ import {
   opportunityQuery,
   opportunityReviewQuery,
   reviewOpportunity,
+  reviewOpportunityQueue,
   setOpportunityAutoApproval,
   type CollectionStatus,
   type OpportunityCategory,
@@ -98,7 +99,7 @@ function CollectionPanel() {
           onChange={event => approval.mutate(event.target.checked)} /> 검토 대상 공고 자동 승인
       </label>
       <p id="opportunity-auto-approval-description" className={muted}>
-        위비티 등 지정 출처에서 아직 마감되지 않은 날짜가 확인되면 자동 공개합니다. 기존 검토 대기 공고는 직접 승인할 수 있습니다.
+        위비티 등 지정 출처에서 날짜가 확인된 새 공고를 자동 공개합니다.
       </p>
       {approval.isPending && <p role="status" className={muted}>자동 승인 설정을 저장하는 중…</p>}
       {approval.isError && <p role="alert" className="text-sm text-[var(--app-danger)]">{approval.error.message}</p>}
@@ -224,6 +225,21 @@ export default function AdminExternalOpportunities() {
   const list = useQuery({ queryKey: [...opportunityReviewQuery, status, page], queryFn: () => listReviewOpportunities(status, page) })
   const total = list.data?.total ?? 0
   const pageSize = list.data?.size ?? 1
+  const queue = useMutation({
+    mutationFn: reviewOpportunityQueue,
+    onMutate: () => setMessage(''),
+    onSuccess: ({ changed }, operation) => {
+      if (operation === 'EXCLUDE_DUPLICATES') {
+        setMessage(changed ? `중복 공고 ${changed}건을 제외했습니다.` : '공개본과 겹치는 대기 공고가 없습니다.')
+      } else {
+        setMessage(changed ? `대기 공고 ${changed}건을 자동 승인했습니다.` : '자동 승인 조건을 충족한 대기 공고가 없습니다.')
+      }
+      setPage(0)
+      void client.invalidateQueries({ queryKey: opportunityReviewQuery })
+      void client.invalidateQueries({ queryKey: opportunityQuery })
+    },
+  })
+  const queueDisabled = total === 0 || selected !== null || queue.isPending
   const done = (updated: ReviewOpportunity, action: 'PUBLISH' | 'IGNORE' | 'UNPUBLISH') => {
     if (action === 'UNPUBLISH') setMessage('공개를 중단했습니다.')
     else if (action === 'IGNORE') setMessage(updated.published ? '이번 수집 내용을 제외했습니다. 기존 공개본은 게시 중입니다.' : '이번 수집 내용을 제외했습니다.')
@@ -249,6 +265,19 @@ export default function AdminExternalOpportunities() {
         {tab.label}
       </button>)}
     </div>
+    {status === 'PENDING' && <div>
+      <div role="group" aria-label="검토 대기 일괄 처리" aria-describedby="opportunity-review-queue-description" className="flex flex-wrap gap-2">
+        <button type="button" className={action} disabled={queueDisabled}
+          onClick={() => queue.mutate('EXCLUDE_DUPLICATES')}>공개본과 중복 제외</button>
+        <button type="button" className={action} disabled={queueDisabled}
+          onClick={() => queue.mutate('AUTO_APPROVE')}>대기 공고 자동 승인</button>
+      </div>
+      <p id="opportunity-review-queue-description" className={muted + ' mt-2'}>
+        공개 목록과 겹치는 대기 공고만 제외합니다. 일괄 자동 승인은 위비티 등 지정 출처의 날짜가 확인된 대기 공고에 적용합니다.
+      </p>
+      {queue.isPending && <p role="status" className={muted}>대기 공고를 처리하는 중…</p>}
+      {queue.isError && <p role="alert" className="text-sm text-[var(--app-danger)]">{queue.error.message}</p>}
+    </div>}
     {message && <p role="status" className={muted}>{message}</p>}
     {list.isPending && <p role="status" className={muted}>공고를 불러오는 중…</p>}
     {list.isError && <p role="alert">공고를 불러오지 못했습니다. <button type="button" className="underline" onClick={() => void list.refetch()}>다시 불러오기</button></p>}
@@ -262,7 +291,7 @@ export default function AdminExternalOpportunities() {
               {item.aiAssisted && ' · AI 추출'}{item.published && item.status !== 'PUBLISHED' && ' · 공개본 있음'}</p>
             <h3 className="mt-1 break-words font-bold">{item.title}</h3>
           </div>
-          <button type="button" className={action} aria-label={item.title + ' 검토'} aria-pressed={selected?.id === item.id}
+          <button type="button" className={action} disabled={queue.isPending} aria-label={item.title + ' 검토'} aria-pressed={selected?.id === item.id}
             onClick={() => { setSelected(selected?.id === item.id ? null : item); setMessage('') }}>{selected?.id === item.id ? '검토 닫기' : '검토'}</button>
         </div>
         {selected?.id === item.id
