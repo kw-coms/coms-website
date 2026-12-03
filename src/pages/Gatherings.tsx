@@ -28,7 +28,7 @@ import {
   type GatheringDetail,
 } from '../utils/gathering'
 import { showToast } from '../components/common/Toast'
-import { listOpportunities, opportunityQuery, type Opportunity } from '../services/opportunityApi'
+import { listOpportunities, matchesOpportunityId, opportunityQuery, type Opportunity } from '../services/opportunityApi'
 import { confirmDialog } from '../components/common/ConfirmDialog'
 import ToolFlow from '../components/ToolFlow'
 import ErrorState from '../components/common/ErrorState'
@@ -95,7 +95,7 @@ function GatheringList() {
   const linkedOpportunityId = Number.isSafeInteger(opportunityId) && opportunityId > 0 ? opportunityId : null
   const [creating, setCreating] = useState(search.get('create') === '1')
   const linkedOpportunityQuery = useQuery({ queryKey: opportunityQuery, queryFn: listOpportunities, enabled: linkedOpportunityId !== null })
-  const opportunity = linkedOpportunityQuery.data?.find((item) => item.id === linkedOpportunityId)
+  const opportunity = linkedOpportunityQuery.data?.find((item) => matchesOpportunityId(item, linkedOpportunityId))
   const listQuery = useQuery({ queryKey: LIST_KEY, queryFn: listGatherings })
   const gatherings = listQuery.data ?? []
   const { active, past } = useMemo(() => splitGatherings(listQuery.data ?? []), [listQuery.data])

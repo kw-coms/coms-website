@@ -13,6 +13,7 @@ import {
   opportunityQuery,
   opportunityReviewQuery,
   reviewOpportunity,
+  setOpportunityAutoApproval,
   type CollectionStatus,
   type OpportunityCategory,
   type OpportunityFields,
@@ -56,6 +57,13 @@ function CollectionPanel() {
       void client.invalidateQueries({ queryKey: collectionKey })
     },
   })
+  const approval = useMutation({
+    mutationFn: setOpportunityAutoApproval,
+    onSuccess: data => {
+      client.setQueryData(collectionKey, data)
+      void client.invalidateQueries({ queryKey: collectionKey })
+    },
+  })
   const lastRunAt = state.data?.lastRunAt
   const lastSeen = useRef<CollectionStatus | undefined>(undefined)
   useEffect(() => {
@@ -63,6 +71,7 @@ function CollectionPanel() {
     const previous = lastSeen.current
     if (latest && previous && !latest.running && (previous.running || previous.lastRunAt !== latest.lastRunAt)) {
       void client.invalidateQueries({ queryKey: opportunityReviewQuery })
+      void client.invalidateQueries({ queryKey: opportunityQuery })
     }
     lastSeen.current = latest
   }, [client, state.data])
@@ -82,6 +91,18 @@ function CollectionPanel() {
         onClick={() => run.mutate()}>{run.isPending ? '수집 요청 중…' : '지금 수집'}</button>
     </div>
     {run.isError && <p role="alert" className="mt-3 text-sm text-[var(--app-danger)]">{run.error.message}</p>}
+    {state.data && <div className="mt-3 border-t border-[var(--app-hairline)] pt-3">
+      <label className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
+        <input type="checkbox" checked={state.data.autoApproval ?? false} disabled={approval.isPending}
+          aria-describedby="opportunity-auto-approval-description"
+          onChange={event => approval.mutate(event.target.checked)} /> 검토 대상 공고 자동 승인
+      </label>
+      <p id="opportunity-auto-approval-description" className={muted}>
+        위비티 등 지정 출처에서 아직 마감되지 않은 날짜가 확인되면 자동 공개합니다. 기존 검토 대기 공고는 직접 승인할 수 있습니다.
+      </p>
+      {approval.isPending && <p role="status" className={muted}>자동 승인 설정을 저장하는 중…</p>}
+      {approval.isError && <p role="alert" className="text-sm text-[var(--app-danger)]">{approval.error.message}</p>}
+    </div>}
     {Boolean(state.data?.sources.length) && <ul className="mt-3 grid list-none gap-x-5 gap-y-2 border-t border-[var(--app-hairline)] pt-3 text-sm sm:grid-cols-2">
       {state.data?.sources.map(source => <li key={source.key} className="flex min-w-0 flex-wrap justify-between gap-x-3">
         <span className="break-words font-semibold">{source.name}</span>
@@ -216,7 +237,7 @@ export default function AdminExternalOpportunities() {
   return <section aria-label="외부 일정 관리" className="space-y-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h2 className="text-xl font-bold">외부 일정</h2>
-        <p className={muted + ' mt-2'}>수집한 공고의 내용을 확인하고 공개합니다. API로 수집하는 출처는 자동으로 공개되고, 본문에서 추출한 공고만 검토를 기다립니다.</p>
+        <p className={muted + ' mt-2'}>수집한 공고를 출처별로 검토할 수 있습니다. Codeforces, CTFtime 등 일부 출처는 수집 후 자동 공개됩니다.</p>
       </div>
       <Link to="/opportunities" className={action}>공개 일정 보기</Link>
     </div>

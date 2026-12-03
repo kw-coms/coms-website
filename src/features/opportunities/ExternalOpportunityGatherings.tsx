@@ -2,12 +2,12 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/useAuth'
 import { listOpenOpportunityGatherings } from '../../services/gatheringApi'
-import { type Opportunity } from '../../services/opportunityApi'
+import { matchesOpportunityId, type Opportunity } from '../../services/opportunityApi'
 import { opportunityPhases } from './opportunityStatus'
 
 function MemberOpportunityGatherings({ opportunity, ended }: { opportunity: Opportunity; ended: boolean }) {
   const list = useQuery({ queryKey: ['gatherings', 'opportunities'], queryFn: listOpenOpportunityGatherings })
-  const linked = list.data?.filter((gathering) => gathering.opportunityId === opportunity.id) ?? []
+  const linked = list.data?.filter((gathering) => matchesOpportunityId(opportunity, gathering.opportunityId)) ?? []
   if (ended && linked.length === 0) return null
 
   return <div className="mt-4 border-t border-[var(--app-hairline)] pt-4">

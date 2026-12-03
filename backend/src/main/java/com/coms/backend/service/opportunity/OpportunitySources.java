@@ -73,6 +73,7 @@ public class OpportunitySources {
             Map.entry("wevity", new Traits(Region.DOMESTIC, null, false)),
             Map.entry("ctftime", new Traits(Region.OVERSEAS, Mode.ONLINE, true)),
             Map.entry("dreamhack", new Traits(Region.DOMESTIC, Mode.ONLINE, true)),
+            Map.entry("k-ctf", new Traits(Region.DOMESTIC, null, true)),
             // Community-edited list with links to arbitrary sites, so a person looks before it goes public.
             Map.entry("dev-event", new Traits(Region.DOMESTIC, null, false)));
     private static final Traits NO_TRAITS = new Traits(null, null, false);
@@ -124,6 +125,7 @@ public class OpportunitySources {
     private static final String DEVPOST_API = "https://devpost.com/api/hackathons?status%5B%5D=open&page=";
     private static final String CTFTIME_API = "https://ctftime.org/api/v1/events/?limit=100";
     private static final String DREAMHACK_API = "https://dreamhack.io/api/v1/ctf/ctfs/?limit=30";
+    private static final String K_CTF_HOME = "https://k-ctf.org/";
     private static final String DEV_EVENT_README = "https://raw.githubusercontent.com/brave-people/Dev-Event/master/README.md";
     private static final String WEVITY_LIST = "https://www.wevity.com/?c=find&s=1&gub=1&cidx=";
     private static final String WEVITY_DETAIL = "https://www.wevity.com/?c=find&s=1&gbn=view&ix=";
@@ -148,10 +150,14 @@ public class OpportunitySources {
     private static final Pattern DEV_EVENT_TAGS = Pattern.compile("(?m)^[ \\t]*- 분류:(.*)$");
     private static final Pattern DEV_EVENT_DATE = Pattern.compile("(?m)^[ \\t]*- (접수|일시):(.*)$");
     private static final Pattern DEV_EVENT_DAY = Pattern.compile("(\\d{1,2})\\.\\s*(\\d{1,2})(?:\\([^)]*\\))?(?:\\s+(\\d{1,2}):(\\d{2}))?");
+    private static final Pattern K_CTF_CARD = Pattern.compile("location\\.href='/contests/([0-9a-f]{24})'");
     private static final Pattern WEVITY_ID = Pattern.compile("\\?c=find&s=1&gub=1&cidx=\\d{1,3}&gbn=view(?:&gp=\\d{1,3})?&ix=([1-9]\\d{0,10})");
     private static final Pattern D_DAY = Pattern.compile("D-(\\d{1,3})(?!\\d)|D-?DAY", Pattern.CASE_INSENSITIVE);
     private static final Pattern HACKATHON_TITLE = Pattern.compile(
             "해커톤|해카톤|아이디어톤|프롬프톤|메이커톤|게임\\s*잼|hackathon|game\\s*jam", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SECURITY_TITLE = Pattern.compile(
+            "\\bCTF\\b|LISAthon|캡처\\s*더\\s*플래그|모의\\s*해킹|해킹\\s*방어|(?:정보|사이버|AI)\\s*보안\\s*(?:경진|대회)",
+            Pattern.CASE_INSENSITIVE);
     private static final Pattern DEVELOPER_TITLE = Pattern.compile(
             "개발|프로그래밍|코딩|소프트웨어|(?<![A-Za-z])SW(?![A-Za-z])|알고리즘|보안|데이터|경진대회|웹|앱",
             Pattern.CASE_INSENSITIVE);
@@ -177,7 +183,7 @@ public class OpportunitySources {
     private static final DateTimeFormatter SEOUL_MINUTE = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm").withZone(SEOUL);
     private static final DateTimeFormatter ATCODER_TIME = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ssxx");
     private static final int MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
-    private static final int MAX_ITEMS = 60;
+    static final int MAX_ITEMS = 60;
     private static final int MAX_DEV_EVENT_BLOCK = 5_000;
     private static final int MAX_DETAIL_REQUESTS = 4;
     private static final int MAX_SESAC_PAGES = 4;
@@ -202,6 +208,7 @@ public class OpportunitySources {
                 source("wevity", WEVITY_NAME, this::wevityContests),
                 source("ctftime", CTFTIME_NAME, this::ctftimeEvents),
                 source("dreamhack", DREAMHACK_NAME, () -> parseDreamhack(download(DREAMHACK_API, "application/json"))),
+                source("k-ctf", "K-CTF", this::kCtfEvents),
                 source("dev-event", DEV_EVENT_NAME, () -> parseDevEvent(download(DEV_EVENT_README, "text/plain, text/markdown, */*"), dateToday())));
     }
 
@@ -299,6 +306,53 @@ public class OpportunitySources {
         return SEOUL_MINUTE.format(OffsetDateTime.parse(offsetDateTime));
     }
 
+    private List<OpportunityNotice> kCtfEvents() {
+        LocalDate today = dateToday();
+        List<OpportunityNotice> items = new ArrayList<>();
+        for (String id : kCtfIds(html(K_CTF_HOME))) {
+            add(items, parseKCtf(html(K_CTF_HOME + "contests/" + id), id, today));
+        }
+        return items;
+    }
+
+    static List<String> kCtfIds(Document home) {
+        if (home.getElementById("view-toggle") == null) throw unavailable();
+        return home.select("#contestWrapper-registering [onclick], #contestWrapper-ongoing [onclick], #contestWrapper-upcoming [onclick]")
+                .stream().map(card -> K_CTF_CARD.matcher(card.attr("onclick"))).filter(Matcher::matches)
+                .map(match -> match.group(1)).distinct().limit(12).toList();
+    }
+
+    static OpportunityNotice parseKCtf(Document page, String id, LocalDate today) {
+        Dates application = null;
+        Dates event = null;
+        Element heading = page.selectFirst("h2:matchesOwn(^일정$)");
+        if (heading == null) return null;
+        for (Element label : heading.parent().select("h3 + p")) {
+            String type = label.previousElementSibling().text();
+            Dates dates = parseRange(label.text(), null);
+            if (dates.start() == null || dates.end() == null) continue;
+            if (type.equals("신청 기간")) application = dates;
+            else if (type.matches("(?:예선 |본선 )?대회(?: 기간| 일정)?")
+                    && !LocalDate.parse(dates.end().substring(0, 10)).isBefore(today)
+                    && (event == null || dates.start().compareTo(event.start()) < 0)) event = dates;
+        }
+        if (event == null) return null;
+        String format = text(page.selectFirst("span:matchesOwn(^대회 유형:$) + p"));
+        Mode mode = switch (format) {
+            case "온/오프라인" -> Mode.HYBRID;
+            case "온라인" -> Mode.ONLINE;
+            case "오프라인" -> Mode.OFFLINE;
+            default -> null;
+        };
+        return notice("k-ctf", id, "K-CTF", K_CTF_HOME + "contests/" + id, SECURITY,
+                text(page.selectFirst("h1")), application, event, null, Region.DOMESTIC, mode);
+    }
+
+    private static String contestCategory(String title) {
+        if (SECURITY_TITLE.matcher(title).find()) return SECURITY;
+        return HACKATHON_TITLE.matcher(title).find() ? HACKATHON : CONTEST;
+    }
+
     /** Upcoming contests and seminars from the Dev-Event README, between the month headings and the archive heading. */
     static List<OpportunityNotice> parseDevEvent(String markdown, LocalDate today) {
         List<OpportunityNotice> items = new ArrayList<>();
@@ -321,26 +375,30 @@ public class OpportunitySources {
                 Matcher entry = DEV_EVENT_ENTRY.matcher(block);
                 Matcher tags = DEV_EVENT_TAGS.matcher(block);
                 Matcher when = DEV_EVENT_DATE.matcher(block);
-                if (!entry.find() || !tags.find() || !when.find()) {
+                if (!entry.find() || !tags.find()) {
                     continue;
                 }
                 String title = entry.group(1);
                 String link = entry.group(2);
                 String tagText = tags.group(1);
-                String category = tagText.contains("`대회`") ? HACKATHON_TITLE.matcher(title).find() ? HACKATHON : CONTEST
+                String category = tagText.contains("`대회`") ? contestCategory(title)
                         : tagText.contains("`세미나`") ? CONFERENCE : null;
-                Dates period = devEventPeriod(when.group(2), year);
+                Dates application = null;
+                Dates event = null;
+                while (when.find()) {
+                    Dates period = devEventPeriod(when.group(2), year);
+                    if (when.group(1).equals("접수")) application = period;
+                    else event = period;
+                }
                 String id = sha256Prefix(link);
-                if (category == null || period == null || LocalDate.parse(period.end().substring(0, 10)).isBefore(today)
+                if (category == null || !(endsOnOrAfter(application, today) || endsOnOrAfter(event, today))
                         || isSesac(link) || !seen.add(id)) {
                     continue;
                 }
                 boolean online = tagText.contains("온라인");
                 boolean offline = tagText.contains("오프라인");
                 Mode mode = online && offline ? Mode.HYBRID : online ? Mode.ONLINE : offline ? Mode.OFFLINE : null;
-                boolean application = when.group(1).equals("접수");
-                add(items, notice("dev-event", id, DEV_EVENT_NAME, link, category, title,
-                        application ? period : null, application ? null : period, null, null, mode));
+                add(items, notice("dev-event", id, DEV_EVENT_NAME, link, category, title, application, event, null, null, mode));
                 if (items.size() == MAX_ITEMS) {
                     return items;
                 }
@@ -350,6 +408,10 @@ public class OpportunitySources {
             throw unavailable();
         }
         return items;
+    }
+
+    private static boolean endsOnOrAfter(Dates period, LocalDate today) {
+        return period != null && !LocalDate.parse(period.end().substring(0, 10)).isBefore(today);
     }
 
     /** "10. 30(금) ~ 11. 27(금) 18:00"; the heading year belongs to the end, an earlier-year start has a larger month. */
@@ -458,9 +520,9 @@ public class OpportunitySources {
             Matcher id = WEVITY_ID.matcher(link.attr("href"));
             String title = titleWithout(link, ".stat");
             String state = text(row.selectFirst(".day .dday"));
-            boolean hackathon = HACKATHON_TITLE.matcher(title).find();
+            String category = contestCategory(title);
             // A hackathon title wins over the exclusions ("영상처리 AI 해커톤", "창업 해커톤").
-            if (!id.matches() || !(hackathon
+            if (!id.matches() || !(HACKATHON.equals(category) || SECURITY.equals(category)
                     || DEVELOPER_TITLE.matcher(title).find() && !NON_DEVELOPER_TITLE.matcher(title).find())) {
                 continue;
             }
@@ -475,7 +537,6 @@ public class OpportunitySources {
             } else if (!state.equals("접수예정")) {
                 continue;
             }
-            String category = hackathon ? HACKATHON : CONTEST;
             add(items, notice("wevity", id.group(1), WEVITY_NAME, WEVITY_DETAIL + id.group(1), category, title,
                     application, null, null));
             if (items.size() == MAX_ITEMS) {

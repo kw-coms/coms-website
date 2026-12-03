@@ -26,9 +26,14 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
 import java.util.regex.Pattern;
 
 @Service
@@ -40,6 +45,10 @@ public class OpportunityStore {
             "@|[0-9]{6}-?[1-4][0-9]{6}|(?<![0-9])(?:\\+?82[-. ]*)?0?[1-9][0-9]?[-. ][0-9]{3,4}[-. ][0-9]{4}(?![0-9])"
                     + "|(?<![0-9])(?:01[016789][0-9]{7,8}|(?:19|20)[0-9]{8})(?![0-9])|(?:이메일|연락처|담당자)\\s*[:：]");
     private static final Pattern DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}(?:T[0-9]{2}:[0-9]{2})?");
+    private static final Pattern TITLE_SEPARATORS = Pattern.compile("[^\\p{L}\\p{N}]+");
+    private static final Pattern TITLE_NUMBER_BOUNDARY = Pattern.compile("(?<=[a-z])(?=[0-9])|(?<=[0-9])(?=[a-z])");
+    private static final Set<String> OPTIONAL_AUTO_APPROVAL_SOURCES = Set.of(
+            "icpc-korea", "kw-hackathon", "ssafy", "sw-maestro", "sesac", "naver-boostcamp", "wevity");
 
     // A dotted DNS name with an alphabetic TLD: rejects IP literals and single-label hosts such as localhost.
     private static final Pattern DNS_HOST = Pattern.compile("(?:[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]*[\\p{L}\\p{N}])?\\.)+\\p{L}{2,}\\.?");
@@ -149,8 +158,12 @@ public class OpportunityStore {
         Optional<Row> existing = lookup(notice, true);
         boolean assisted = !notice.content().equals(content);
         String data = encode(content);
-        boolean auto = OpportunitySources.traits(notice.sourceKey()).autoPublish();
         OffsetDateTime now = now();
+        boolean auto = OpportunitySources.traits(notice.sourceKey()).autoPublish()
+                || (!assisted && OPTIONAL_AUTO_APPROVAL_SOURCES.contains(notice.sourceKey())
+                    && hasUpcomingDate(content, now.atZoneSameInstant(SEOUL).toLocalDateTime())
+                    && jdbc.sql("SELECT auto_approval FROM external_opportunity_collection WHERE id = 1 FOR UPDATE")
+                        .query(Boolean.class).single());
         if (existing.isEmpty()) {
             jdbc.sql("""
                     INSERT INTO external_opportunities
@@ -166,7 +179,7 @@ public class OpportunityStore {
         Row row = existing.get();
         if (row.fingerprint().equals(notice.fingerprint())) return false;
         // An admin's IGNORED decision stays across any number of source changes; only the draft is refreshed.
-        if (auto && row.status() == Status.IGNORED) {
+        if (row.status() == Status.IGNORED) {
             jdbc.sql("""
                     UPDATE external_opportunities SET source_fingerprint = :fingerprint, draft_json = :draft,
                         collected_at = :now, ai_assisted = :assisted, version = version + 1
@@ -196,6 +209,12 @@ public class OpportunityStore {
         return true;
     }
 
+    private static boolean hasUpcomingDate(Content notice, LocalDateTime now) {
+        String event = first(notice.eventEnd(), notice.eventStart());
+        return Stream.of(notice.applicationEnd(), event).anyMatch(value -> value != null && (value.length() == 10
+                ? !LocalDate.parse(value).isBefore(now.toLocalDate()) : LocalDateTime.parse(value).isAfter(now)));
+    }
+
     private Optional<Row> lookup(Prepared notice, boolean lock) {
         return jdbc.sql("SELECT * FROM external_opportunities WHERE source_key = :source AND external_id = :external"
                         + (lock ? " FOR UPDATE" : ""))
@@ -203,17 +222,66 @@ public class OpportunityStore {
     }
 
     public List<Published> published() {
-        return jdbc.sql("""
+        List<PublicCopy> copies = jdbc.sql("""
                 SELECT id, source_key, published_json, published_at FROM external_opportunities WHERE published_at IS NOT NULL
                 ORDER BY published_at DESC, id DESC LIMIT 200
                 """).query((rs, n) -> {
-            Content p = decode(rs.getString("published_json"));
-            var traits = OpportunitySources.traits(rs.getString("source_key"));
-            return new Published(rs.getLong("id"), p.category(), p.title(), p.sourceName(), p.sourceUrl(),
-                    p.applicationStart(), p.applicationEnd(), p.eventStart(), p.eventEnd(),
-                    rs.getObject("published_at", OffsetDateTime.class),
-                    p.region() != null ? p.region() : traits.region(), p.mode() != null ? p.mode() : traits.mode());
+            Content content = decode(rs.getString("published_json"));
+            String title = content.title().toLowerCase(Locale.ROOT).replace("(주)", "");
+            String compactTitle = TITLE_SEPARATORS.matcher(title).replaceAll("");
+            String words = TITLE_NUMBER_BOUNDARY.matcher(title).replaceAll(" ");
+            var sortedWords = Stream.of(TITLE_SEPARATORS.split(words)).filter(word -> !word.isEmpty()).sorted().toList();
+            return new PublicCopy(rs.getLong("id"), rs.getString("source_key"), content, compactTitle, sortedWords,
+                    rs.getObject("published_at", OffsetDateTime.class));
         }).list();
+
+        List<List<PublicCopy>> groups = new ArrayList<>();
+        for (PublicCopy copy : copies) {
+            var group = groups.stream().filter(g -> g.stream().allMatch(copy::sameEvent)).findFirst().orElse(null);
+            if (group == null) groups.add(new ArrayList<>(List.of(copy)));
+            else group.add(copy);
+        }
+        return groups.stream().map(group -> {
+            var primary = group.stream().max(Comparator.comparing((PublicCopy copy) -> copy.content().manual())
+                    .thenComparingInt(PublicCopy::dateDetail)).orElseThrow();
+            return primary.published(group.stream().filter(copy -> copy.id() != primary.id())
+                    .map(copy -> new PublishedSource(copy.id(), copy.content().sourceName(), copy.content().sourceUrl())).toList());
+        }).toList();
+    }
+
+    private record PublicCopy(long id, String sourceKey, Content content, String title, List<String> words,
+                              OffsetDateTime publishedAt) {
+        boolean sameEvent(PublicCopy other) {
+            boolean sameTitle = title.equals(other.title) || (words.size() >= 4 && words.equals(other.words));
+            if (sourceKey.equals(other.sourceKey) || !sameTitle) return false;
+            Content a = content;
+            Content b = other.content;
+            return (a.sourceUrl().equals(b.sourceUrl()) || (title.length() >= 8
+                        && (sameDay(a.applicationEnd(), b.applicationEnd()) || sameDay(a.eventStart(), b.eventStart()))))
+                    && compatible(a.applicationStart(), b.applicationStart()) && compatible(a.applicationEnd(), b.applicationEnd())
+                    && compatible(a.eventStart(), b.eventStart()) && compatible(a.eventEnd(), b.eventEnd());
+        }
+
+        int dateDetail() {
+            return Stream.of(content.applicationStart(), content.applicationEnd(), content.eventStart(), content.eventEnd())
+                    .filter(value -> value != null).mapToInt(value -> value.length() > 10 ? 2 : 1).sum();
+        }
+
+        Published published(List<PublishedSource> relatedSources) {
+            var traits = OpportunitySources.traits(sourceKey);
+            return new Published(id, content.category(), content.title(), content.sourceName(), content.sourceUrl(),
+                    content.applicationStart(), content.applicationEnd(), content.eventStart(), content.eventEnd(), publishedAt,
+                    content.region() != null ? content.region() : traits.region(),
+                    content.mode() != null ? content.mode() : traits.mode(), relatedSources);
+        }
+    }
+
+    private static boolean sameDay(String a, String b) {
+        return a != null && b != null && a.regionMatches(0, b, 0, 10);
+    }
+
+    private static boolean compatible(String a, String b) {
+        return a == null || b == null || a.equals(b) || ((a.length() == 10 || b.length() == 10) && sameDay(a, b));
     }
 
     @Transactional(readOnly = true)
@@ -300,12 +368,18 @@ public class OpportunityStore {
     }
 
     public CollectionStatus collectionStatus(boolean enabled) {
-        return jdbc.sql("SELECT lease_until, last_run_at, source_report_json FROM external_opportunity_collection WHERE id = 1")
+        return jdbc.sql("SELECT lease_until, last_run_at, source_report_json, auto_approval FROM external_opportunity_collection WHERE id = 1")
                 .query((rs, n) -> {
                     OffsetDateTime until = rs.getObject("lease_until", OffsetDateTime.class);
-                    return new CollectionStatus(enabled, until != null && until.isAfter(now()),
+                    return new CollectionStatus(enabled, until != null && until.isAfter(now()), rs.getBoolean("auto_approval"),
                             rs.getObject("last_run_at", OffsetDateTime.class), reports(rs.getString("source_report_json")));
                 }).single();
+    }
+
+    public void setAutoApproval(Boolean enabled) {
+        if (enabled == null) throw badRequest("자동 승인 설정을 확인해 주세요.");
+        jdbc.sql("UPDATE external_opportunity_collection SET auto_approval = :enabled WHERE id = 1")
+                .param("enabled", enabled).update();
     }
 
     boolean acquire(String lease) {
