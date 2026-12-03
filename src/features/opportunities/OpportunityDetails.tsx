@@ -38,7 +38,7 @@ export function OpportunityStatusBadges({ dates, now }: { dates: Dates; now: num
   </div>
 }
 
-export function OpportunitySourceLink({ url, title }: { url: string; title: string }) {
+export function OpportunitySourceLink({ url, title, label = '공식 공고' }: { url: string; title: string; label?: string }) {
   let href: string
   try {
     const target = new URL(url)
@@ -47,8 +47,8 @@ export function OpportunitySourceLink({ url, title }: { url: string; title: stri
   } catch {
     return null
   }
-  return <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`${title} 공식 공고 (새 탭)`}
+  return <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`${title} ${label} (새 탭)`}
     className="apple-action-secondary inline-flex min-h-11 max-w-full items-center gap-2 px-4 text-sm">
-    공식 공고 <ExternalLink size={15} aria-hidden="true" className="shrink-0" />
+    {label} <ExternalLink size={15} aria-hidden="true" className="shrink-0" />
   </a>
 }

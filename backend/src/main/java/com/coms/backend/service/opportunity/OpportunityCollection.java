@@ -22,7 +22,6 @@ import java.util.UUID;
 @Service
 public class OpportunityCollection {
     private static final Logger LOG = LoggerFactory.getLogger(OpportunityCollection.class);
-    private static final int MAX_RECORDS_PER_SOURCE = 30;
     private static final int DAILY_AI_LIMIT = 6;
 
     private final OpportunityStore store;
@@ -85,7 +84,7 @@ public class OpportunityCollection {
         int changed = 0;
         try {
             List<OpportunityNotice> notices = source.fetch().get();
-            for (OpportunityNotice notice : notices.stream().limit(MAX_RECORDS_PER_SOURCE).toList()) {
+            for (OpportunityNotice notice : notices.stream().limit(OpportunitySources.MAX_ITEMS).toList()) {
                 if (!source.key().equals(notice.sourceKey())) continue;
                 found++;
                 if (collect(notice, lease)) changed++;

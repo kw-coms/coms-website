@@ -34,6 +34,7 @@ export type Opportunity = OpportunityFields & {
   sourceName: string
   sourceUrl: string
   publishedAt: string | null
+  relatedSources?: Array<{ id: number; name: string; url: string }>
 }
 export type ReviewOpportunity = Opportunity & {
   status: OpportunityStatus
@@ -46,6 +47,7 @@ export type ReviewOpportunity = Opportunity & {
 export type CollectionStatus = {
   enabled: boolean
   running: boolean
+  autoApproval: boolean
   lastRunAt: string | null
   sources: Array<{ key: string; name: string; result: 'SUCCESS' | 'ERROR' | null; found: number; changed: number }>
 }
@@ -75,8 +77,16 @@ export function collectOpportunities(): Promise<CollectionStatus> {
   return request(admin + '/collect', { method: 'POST' })
 }
 
+export function setOpportunityAutoApproval(enabled: boolean): Promise<CollectionStatus> {
+  return request(admin + '/collection/auto-approval', { method: 'PUT', body: JSON.stringify({ enabled }) })
+}
+
 export function reviewOpportunity(id: number, body: ReviewWrite): Promise<ReviewOpportunity> {
   return request(admin + '/' + id, { method: 'PUT', body: JSON.stringify(body) })
+}
+
+export function matchesOpportunityId(opportunity: Opportunity, id: number | null | undefined): boolean {
+  return opportunity.id === id || (opportunity.relatedSources?.some(source => source.id === id) ?? false)
 }
 
 export function isOpportunityCategory(value: string | null): value is OpportunityCategory {

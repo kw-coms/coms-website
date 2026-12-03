@@ -17,7 +17,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -47,7 +49,7 @@ class OpportunityWorkflowTest {
         jdbc.sql("DELETE FROM external_opportunities").update();
         jdbc.sql("""
                 UPDATE external_opportunity_collection SET lease_token = NULL, lease_until = NULL, next_at = NULL,
-                    last_run_at = NULL, source_report_json = NULL, ai_usage_day = NULL, ai_attempts = 0
+                    last_run_at = NULL, source_report_json = NULL, ai_usage_day = NULL, ai_attempts = 0, auto_approval = FALSE
                 """).update();
     }
 
@@ -101,6 +103,44 @@ class OpportunityWorkflowTest {
     }
 
     @Test
+    void publishedCrossPostsShareACardAndKeepTheirSourceIds() throws Exception {
+        String title = "2026 제5회 대국민 K-water AI 경진대회";
+        var wevity = publishNotice("wevity", "1", title, "2026-12-06");
+        var devEvent = publishNotice("dev-event", "2", "2026 제5회 대국민 K water AI 경진대회", "2026-12-06T23:59");
+        var nextRound = publishNotice("dev-event", "3", title, "2027-12-06T23:59");
+
+        mvc.perform(get("/api/opportunities")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(nextRound.id()))
+                .andExpect(jsonPath("$[1].id").value(devEvent.id()))
+                .andExpect(jsonPath("$[1].applicationEnd").value("2026-12-06T23:59"))
+                .andExpect(jsonPath("$[1].relatedSources[0].id").value(wevity.id()));
+    }
+
+    @Test
+    void operatorsCanEnableAutomaticApprovalForNewDatedNotices() throws Exception {
+        String endpoint = "/api/admin/opportunities/collection/auto-approval";
+        String day = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(14).toString();
+        var chair = account("opportunity-chair", Member.Role.ADMIN);
+        var member = account("opportunity-member", Member.Role.USER);
+        mvc.perform(get("/api/admin/opportunities/collection").cookie(chair))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.autoApproval").value(false));
+        mvc.perform(put(endpoint).cookie(member).header("Origin", "https://coms.kw.ac.kr")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":true}"))
+                .andExpect(status().isForbidden());
+        saveNotice("wevity", "pending", "기존 검토 대기 공고", day);
+        mvc.perform(put(endpoint).cookie(chair).header("Origin", "https://coms.kw.ac.kr")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":true}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.autoApproval").value(true));
+        saveNotice("wevity", "new", "신청 마감이 확인된 공고", day);
+        saveNotice("wevity", "undated", "일정 미정 공고", null);
+        saveNotice("wevity", "past", "마감 지난 공고", "2020-01-01");
+        saveNotice("dev-event", "community", "커뮤니티 공고", day);
+        assertThat(store.published()).extracting(Published::title).containsExactly("신청 마감이 확인된 공고");
+        assertThat(store.candidates(Status.PENDING, 0).items()).hasSize(4);
+    }
+
+    @Test
     void boostcampPreannouncementWithoutDatesAppearsOnlyInOperatorReview() throws Exception {
         String feed = """
                 <rss><channel><item>
@@ -139,6 +179,24 @@ class OpportunityWorkflowTest {
         assertThat(status.running()).isFalse();
         assertThat(status.sources()).hasSize(1);
         assertThat(store.acquire("attempt-two")).isFalse();
+    }
+
+    @Test
+    void collectorKeepsNoticesPastTheFirstThirtyFromAnUpstreamSource() {
+        OpportunitySources sources = mock(OpportunitySources.class);
+        when(sources.sources()).thenReturn(List.of(new OpportunitySources.Source("dev-event", "Dev-Event", () ->
+                IntStream.rangeClosed(1, 36).mapToObj(id -> new OpportunityNotice("dev-event", Integer.toString(id),
+                        "Dev-Event", "https://example.com/event/" + id, "SECURITY", "예제 CTF " + id,
+                        null, null, "2027-03-08", null, null)).toList())));
+        var collection = new OpportunityCollection(store, sources, mock(OpportunityDateExtraction.class), Runnable::run, true);
+
+        collection.scheduled();
+
+        assertThat(store.candidates(Status.PENDING, 0).total()).isEqualTo(36);
+        assertThat(collection.status().sources()).singleElement().satisfies(report -> {
+            assertThat(report.found()).isEqualTo(36);
+            assertThat(report.changed()).isEqualTo(36);
+        });
     }
 
     @Test
@@ -292,6 +350,21 @@ class OpportunityWorkflowTest {
     private OpportunityNotice autoNotice(String id, String title, String start) {
         return new OpportunityNotice("codeforces", id, "Codeforces", "https://example.com/events/" + id,
                 "CONTEST", title, null, null, start, null, null);
+    }
+
+    private Candidate publishNotice(String source, String id, String title, String end) {
+        saveNotice(source, id, title, end);
+        var draft = store.candidates(Status.PENDING, 0).items().stream()
+                .filter(item -> item.sourceUrl().endsWith("/" + id)).findFirst().orElseThrow();
+        return store.review(draft.id(), new Review(draft.version(), Action.PUBLISH, title, Category.CONTEST,
+                null, end, null, null));
+    }
+
+    private void saveNotice(String source, String id, String title, String end) {
+        var notice = new OpportunityNotice(source, id, source, "https://example.com/" + source + "/" + id,
+                "CONTEST", title, null, end, null, null, null);
+        var prepared = store.prepare(notice, "").orElseThrow();
+        store.saveCollected(prepared, prepared.content());
     }
 
     private OpportunityStore.Prepared prepare(String title, String start) {

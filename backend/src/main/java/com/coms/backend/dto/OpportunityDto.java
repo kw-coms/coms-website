@@ -13,9 +13,11 @@ public final class OpportunityDto {
     public enum Action { PUBLISH, IGNORE, UNPUBLISH }
     public enum SourceResult { SUCCESS, ERROR }
 
+    public record PublishedSource(long id, String name, String url) {}
+
     public record Published(long id, Category category, String title, String sourceName, String sourceUrl,
                             String applicationStart, String applicationEnd, String eventStart, String eventEnd,
-                            OffsetDateTime publishedAt, Region region, Mode mode) {}
+                            OffsetDateTime publishedAt, Region region, Mode mode, List<PublishedSource> relatedSources) {}
 
     public record Candidate(long id, Category category, String title, String sourceName, String sourceUrl,
                             String applicationStart, String applicationEnd, String eventStart, String eventEnd,
@@ -32,6 +34,7 @@ public final class OpportunityDto {
 
     public record Candidates(List<Candidate> items, long total, int page, int size) {}
     public record SourceReport(String key, String name, SourceResult result, int found, int changed) {}
-    public record CollectionStatus(boolean enabled, boolean running, OffsetDateTime lastRunAt,
+    public record AutoApproval(Boolean enabled) {}
+    public record CollectionStatus(boolean enabled, boolean running, boolean autoApproval, OffsetDateTime lastRunAt,
                                    List<SourceReport> sources) {}
 }

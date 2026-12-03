@@ -38,6 +38,15 @@ public class OpportunityController {
     public CollectionStatus collectionStatus() { return collection.status(); }
 
     @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")
+    @PutMapping("/api/admin/opportunities/collection/auto-approval")
+    public CollectionStatus autoApproval(@RequestBody AutoApproval request, Authentication authentication) {
+        store.setAutoApproval(request.enabled());
+        audit.record(authentication.getName(), "OPPORTUNITY_AUTO_APPROVAL", "EXTERNAL_OPPORTUNITY",
+                null, request.enabled().toString(), null);
+        return collection.status();
+    }
+
+    @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")
     @PostMapping("/api/admin/opportunities/collect")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public CollectionStatus collect(Authentication authentication) {

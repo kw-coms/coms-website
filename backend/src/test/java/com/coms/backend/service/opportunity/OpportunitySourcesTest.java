@@ -287,6 +287,55 @@ class OpportunitySourcesTest {
     }
 
     @Test
+    void domesticSecurityContestsDoNotFallIntoTheGeneralContestCategory() {
+        String markdown = """
+                ## `26년 12월`
+                - __[LISAthon-ADAPT 2026 (Attack & Defense Arena for Platform Threats)](https://schlisa.org/)__
+                  - 분류: `온라인`, `오프라인`, `대회`, `기술일반`
+                  - 접수: 11. 26(목) ~ 12. 11(금) 23:59
+                  - 일시: 12. 12(토) 09:00 ~ 12. 12(토) 17:00
+                """;
+        assertThat(OpportunitySources.parseDevEvent(markdown, LocalDate.of(2026, 12, 3)))
+                .singleElement().satisfies(item -> {
+                    assertThat(item.category()).isEqualTo("SECURITY");
+                    assertThat(item.applicationEnd()).isEqualTo("2026-12-11T23:59");
+                    assertThat(item.eventStart()).isEqualTo("2026-12-12T09:00");
+                });
+    }
+
+    @Test
+    void kCtfReadsCurrentDomesticEventsFromItsOwnContestPages() {
+        String id = "6b07bcf0a744645a7de2d7ce";
+        var homepage = Jsoup.parse("""
+                <button id="view-toggle">리스트 뷰</button>
+                <div id="contestWrapper-registering"><div onclick="location.href='/contests/%s'"></div>
+                  <div onclick="location.href='https://example.com/contests/%s'"></div></div>
+                <div id="contestWrapper-upcoming"><div onclick="location.href='/contests/%s'"></div></div>
+                <div id="contestWrapper-ended"><div onclick="location.href='/contests/64e00be00000000000000000'"></div></div>
+                """.formatted(id, id, id));
+        assertThat(OpportunitySources.kCtfIds(homepage)).containsExactly(id);
+
+        var detail = Jsoup.parse("""
+                <h1>LISAthon2026 : ADAPT(Attack &amp; Defense Arena for Platform Threats)</h1>
+                <div><h2>일정</h2>
+                  <div><h3>예선 대회</h3><p>2026년 12월 12일 09:00 - 2026년 12월 12일 17:00</p></div>
+                  <div><h3>신청 기간</h3><p>2026년 11월 26일 00:00 - 2026년 12월 11일 23:59</p></div>
+                  <div><h3>본선 대회</h3><p>2026년 12월 15일 11:00 - 2026년 12월 16일 13:00</p></div>
+                </div>
+                <div><span>대회 유형:</span><p><span>온/오프라인</span></p></div>
+                """);
+        assertThat(OpportunitySources.parseKCtf(detail, id, LocalDate.of(2026, 12, 3))).satisfies(item -> {
+            assertThat(item.category()).isEqualTo("SECURITY");
+            assertThat(item.sourceUrl()).isEqualTo("https://k-ctf.org/contests/" + id);
+            assertThat(item.applicationEnd()).isEqualTo("2026-12-11T23:59");
+            assertThat(item.eventStart()).isEqualTo("2026-12-12T09:00");
+            assertThat(item.eventEnd()).isEqualTo("2026-12-12T17:00");
+            assertThat(item.mode()).isEqualTo(com.coms.backend.dto.OpportunityDto.Mode.HYBRID);
+        });
+        assertThat(OpportunitySources.parseKCtf(detail, id, LocalDate.of(2026, 12, 17))).isNull();
+    }
+
+    @Test
     void devEventKeepsUpcomingContestsAndSeminarsWithModeFromTags() {
         String readme = """
                 # Dev-Event
@@ -351,9 +400,9 @@ class OpportunitySourcesTest {
     @Test
     void everySourceHasDefaultsAndOnlyStructuredApisPublishAutomatically() {
         var sources = new OpportunitySources().sources();
-        assertThat(sources).extracting(OpportunitySources.Source::key).contains("ctftime", "dreamhack", "dev-event");
+        assertThat(sources).extracting(OpportunitySources.Source::key).contains("ctftime", "dreamhack", "k-ctf", "dev-event");
         assertThat(sources).filteredOn(OpportunitySources.Source::autoPublish).extracting(OpportunitySources.Source::key)
-                .containsExactlyInAnyOrder("codeforces", "atcoder", "devpost", "ctftime", "dreamhack");
+                .containsExactlyInAnyOrder("codeforces", "atcoder", "devpost", "ctftime", "dreamhack", "k-ctf");
         assertThat(sources).allSatisfy(source -> assertThat(source.region()).isNotNull());
         assertThat(OpportunitySources.traits("ssafy").mode()).isEqualTo(com.coms.backend.dto.OpportunityDto.Mode.OFFLINE);
     }

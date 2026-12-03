@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { asMember, mockOptionalApis } from './visualSupport.js'
+import { asMember, mockAdminApis, mockOptionalApis } from './visualSupport.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -56,4 +56,51 @@ test('an ended external event does not offer a new group to visitors', async ({ 
   await expect(page.getByRole('heading', { name: '지난 코딩 대회' })).toBeVisible()
   await expect(page.getByRole('link', { name: /함께 갈 사람 모집하기/ })).toHaveCount(0)
   expect(privateRequests).toBe(0)
+})
+
+test('a merged external event keeps links and recruiting groups from its other source', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  await page.route('**/api/opportunities', route => route.fulfill({ json: [{
+    id: 41, title: '가상 보안 대회', category: 'SECURITY', sourceName: 'K-CTF',
+    sourceUrl: 'https://example.com/contest', applicationStart: null, applicationEnd: '2099-12-20',
+    eventStart: '2099-12-22', eventEnd: '2099-12-23', publishedAt: '2026-11-23T02:00:00Z',
+    relatedSources: [{ id: 42, name: 'Dev-Event', url: 'https://example.org/contest' }],
+  }] }))
+  await page.route('**/api/gatherings/opportunities', route => route.fulfill({ json: [{
+    id: 77, title: '기존 보안 대회 모집', opportunityId: 42, participantCount: 1,
+  }] }))
+  await page.route('**/api/gatherings', route => route.fulfill({ json: [] }))
+
+  await page.goto('/opportunities?category=SECURITY&recruiting=1#opportunity-42')
+  await expect(page.getByRole('heading', { name: '가상 보안 대회' })).toHaveCount(1)
+  await expect(page.locator('#opportunity-41 #opportunity-42')).toHaveCount(1)
+  await expect(page.getByRole('link', { name: /Dev-Event 공고/ })).toHaveAttribute('href', 'https://example.org/contest')
+  await expect(page.getByRole('link', { name: /기존 보안 대회 모집/ })).toHaveAttribute('href', '/gatherings/77')
+
+  await page.goto('/gatherings?opportunity=42&create=1')
+  await expect(page.getByRole('form', { name: '새 모임 열기' }).getByLabel('제목')).toHaveValue('가상 보안 대회 함께 가요')
+})
+
+test('operators can turn on automatic approval and the setting survives reload', async ({ page }) => {
+  await mockAdminApis(page)
+  let autoApproval = false
+  const status = () => ({ enabled: true, running: false, autoApproval, lastRunAt: null, sources: [] })
+  await page.route('**/api/admin/opportunities/collection', route => route.fulfill({ json: status() }))
+  await page.route('**/api/admin/opportunities/collection/auto-approval', async route => {
+    expect(route.request().method()).toBe('PUT')
+    autoApproval = route.request().postDataJSON().enabled
+    await route.fulfill({ json: status() })
+  })
+  await page.route('**/api/admin/opportunities?**', route => route.fulfill({ json: { items: [], total: 0, page: 0, size: 30 } }))
+
+  await page.goto('/admin?tab=external-opportunities')
+  const toggle = page.getByRole('checkbox', { name: '검토 대상 공고 자동 승인' })
+  await expect(toggle).not.toBeChecked()
+  await toggle.click()
+  await expect(toggle).toBeChecked()
+  await page.reload()
+  await expect(toggle).toBeChecked()
+  await toggle.click()
+  await expect(toggle).not.toBeChecked()
 })

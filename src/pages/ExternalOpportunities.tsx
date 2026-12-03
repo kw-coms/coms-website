@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import PageHeading from '../components/PageHeading'
 import ExternalOpportunityGatherings from '../features/opportunities/ExternalOpportunityGatherings'
 import { OpportunityDates, OpportunitySourceLink, OpportunityStatusBadges } from '../features/opportunities/OpportunityDetails'
@@ -32,6 +32,7 @@ const badge = 'inline-flex items-center rounded-full border border-[var(--app-ha
 
 export default function ExternalOpportunities() {
   const [params, setParams] = useSearchParams()
+  const { hash } = useLocation()
   const pendingParams = useRef(params)
   const rawCategory = params.get('category')
   const category = isOpportunityCategory(rawCategory) ? rawCategory : ''
@@ -57,6 +58,11 @@ export default function ExternalOpportunities() {
     setParams(next, { replace: true })
   }
   const list = useQuery({ queryKey: opportunityQuery, queryFn: listOpportunities, retry: 1 })
+  useEffect(() => {
+    if (list.isSuccess && /^#opportunity-\d+$/.test(hash)) {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
+    }
+  }, [hash, list.isSuccess])
   // /api/gatherings/opportunities requires login (SecurityConfig anyRequest().authenticated()).
   const { user } = useAuth()
   const gatherings = useQuery({ queryKey: ['gatherings', 'opportunities'], queryFn: listOpenOpportunityGatherings, enabled: Boolean(user) })
@@ -64,13 +70,20 @@ export default function ExternalOpportunities() {
   for (const gathering of gatherings.data ?? []) {
     if (gathering.opportunityId != null) openCounts.set(gathering.opportunityId, (openCounts.get(gathering.opportunityId) ?? 0) + 1)
   }
+  for (const item of list.data ?? []) {
+    for (const source of item.relatedSources ?? []) {
+      const linked = openCounts.get(source.id)
+      if (linked) openCounts.set(item.id, (openCounts.get(item.id) ?? 0) + linked)
+    }
+  }
   const term = query.trim().toLocaleLowerCase('ko-KR')
   const visible = (list.data ?? [])
     .filter(item => !category || item.category === category)
     .filter(item => matchesRegion(item.region, region) && matchesMode(item.mode, mode))
     .filter(item => !user || !recruiting || openCounts.has(item.id))
     .filter(item => !phase || opportunityPhases(item, now).overall === phase)
-    .filter(item => !term || `${item.title} ${item.sourceName}`.toLocaleLowerCase('ko-KR').includes(term))
+    .filter(item => !term || [item.title, item.sourceName, ...(item.relatedSources ?? []).map(source => source.name)]
+      .some(value => value.toLocaleLowerCase('ko-KR').includes(term)))
     .sort(sort === 'newest'
       ? (a, b) => (Date.parse(b.publishedAt ?? '') || 0) - (Date.parse(a.publishedAt ?? '') || 0) || b.id - a.id
       : (a, b) => compareOpportunitiesSoon(a, b, now))
@@ -125,6 +138,7 @@ export default function ExternalOpportunities() {
           const next = opportunityNextLabel(item, now)
           const open = openCounts.get(item.id) ?? 0
           return <li key={item.id} id={`opportunity-${item.id}`} className="flex min-w-0 flex-col rounded-xl border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] p-5">
+          {item.relatedSources?.map(source => <span key={source.id} id={`opportunity-${source.id}`} aria-hidden="true" />)}
           <div className="flex flex-wrap items-center gap-1.5">
             <span className={badge}>{OPPORTUNITY_CATEGORIES[item.category]}</span>
             {item.region && <span className={badge}>{OPPORTUNITY_REGIONS[item.region]}</span>}
@@ -136,7 +150,11 @@ export default function ExternalOpportunities() {
           {next && <p className="mt-1 text-base font-bold text-[var(--app-accent-text)]">{next}</p>}
           <OpportunityStatusBadges dates={item} now={now} />
           <OpportunityDates dates={item} />
-          <div className="mt-auto pt-5"><OpportunitySourceLink url={item.sourceUrl} title={item.title} /></div>
+          <div className="mt-auto flex flex-wrap gap-2 pt-5">
+            <OpportunitySourceLink url={item.sourceUrl} title={item.title} />
+            {item.relatedSources?.filter(source => source.url !== item.sourceUrl).map(source =>
+              <OpportunitySourceLink key={source.id} url={source.url} title={item.title} label={`${source.name} 공고`} />)}
+          </div>
           <ExternalOpportunityGatherings opportunity={item} now={now} />
         </li>
         })}
