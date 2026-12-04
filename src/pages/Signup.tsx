@@ -500,7 +500,7 @@ export default function Signup({ onBack }: { onBack: () => void }) {
           <aside className="flex flex-col justify-between gap-8 bg-[var(--app-surface-soft)] p-6 sm:p-8">
             <div className="space-y-6">
               <div>
-                <p className="text-sm font-semibold text-[var(--app-accent-text)]">Process</p>
+                <p className="text-sm font-semibold text-[var(--app-accent-text)]">진행 순서</p>
                 <div className="mt-4 space-y-3 text-sm leading-6 text-[var(--app-muted)]">
                   <p>가입 정보 확인 → 이메일 인증 → 계정 생성</p>
                   <p>1. 가입 정보 확인</p>

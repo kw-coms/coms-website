@@ -81,7 +81,7 @@ test('footer has the four Korean sitemap groups and keeps external destinations'
   await expect(sitemap.getByRole('link', { name: '자료실' }).locator('[data-member-lock]')).toHaveCount(0)
   await expect(page.locator('.coms-footer-wordmark')).toHaveAttribute('aria-hidden', 'true')
   await expect(page.locator('.coms-footer-wordmark')).toHaveCSS('-webkit-text-stroke-width', '1px')
-  for (const [name, url] of [['Instagram', 'https://www.instagram.com/kw_coms'], ['GitHub', 'https://github.com/kw-coms'], ['YouTube', 'https://www.youtube.com/@kw_coms'], ['메일', 'mailto:kwcoms69@gmail.com']]) {
+  for (const [name, url] of [['Instagram', 'https://www.instagram.com/kw_coms'], ['GitHub', 'https://github.com/kw-coms'], ['YouTube', 'https://www.youtube.com/@kw_coms'], ['메일', 'mailto:kwcoms69@gmail.com'], ['개인정보처리방침', '/privacy']]) {
     await expect(page.locator('footer').getByRole('link', { name, exact: true })).toHaveAttribute('href', url)
   }
   let listRequests = 0

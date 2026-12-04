@@ -323,7 +323,7 @@ export default function GlobalNavigation() {
           type="button"
           onClick={() => goPageTop('/')}
           className="apple-global-nav-brand flex min-w-0 items-center gap-3 text-left lg:min-w-max lg:justify-self-start"
-          aria-label="홈으로 이동"
+          aria-label="KW COM's 홈으로 이동"
         >
           <img src={getLogoAsset('COMs_logo_vec')} alt="KW COM's Logo" className="h-6 w-6 shrink-0 object-contain" />
           <span className="whitespace-nowrap text-sm font-bold text-[var(--app-text)]">KW COM&apos;s</span>

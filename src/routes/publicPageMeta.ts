@@ -69,6 +69,11 @@ export const PUBLIC_PAGE_META: PublicPageMeta[] = [
     description: 'COM\'s의 활동을 함께 만들어 주신 후원자분들을 소개합니다.',
   },
   {
+    path: '/privacy',
+    title: "개인정보처리방침 | KW COM's",
+    description: 'COM\'s 웹사이트가 수집하는 개인정보의 항목, 이용 목적, 보관 기간과 삭제 요청 방법을 안내합니다.',
+  },
+  {
     path: '/recruit',
     title: "지원하기 | KW COM's",
     description: '로그인 없이 COM\'s 지원서를 작성하고, 학번과 이름으로 지원 현황을 확인하세요.',

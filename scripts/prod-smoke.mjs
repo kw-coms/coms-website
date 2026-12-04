@@ -9,7 +9,7 @@ if (!identifier || !password) {
 }
 
 const routes = [
-  '/', '/about', '/activities', '/projects', '/apps', '/sponsors',
+  '/', '/about', '/activities', '/projects', '/apps', '/sponsors', '/privacy',
   '/notices', '/resources', '/community', '/activity-log',
   '/activity-events', '/monthly-calendar', '/settings', '/admin',
   '/recruit', '/recruit-notice',
