@@ -130,3 +130,39 @@ test.describe('/activities timeline', () => {
     })
   }
 })
+
+test.describe('/about numbers and photos', () => {
+  const ABOUT_PHOTO_COUNT = 4
+
+  test('guest sees the numbers and locked photos, and requests no photo', async ({ page }) => {
+    const photoRequests = []
+    page.on('request', (request) => { if (request.url().includes('/member-media/')) photoRequests.push(request.url()) })
+    await mockOptionalApis(page)
+    await page.goto('/about')
+    const numbers = page.getByRole('region', { name: '숫자로 보는 COM’s' })
+    await expect(numbers.getByText('1969년')).toBeVisible()
+    await expect(numbers.locator('dd')).toHaveCount(4)
+    const photos = page.getByRole('region', { name: '2026년 활동 사진' })
+    await expect(photos.locator('.about-story__photo')).toHaveCount(ABOUT_PHOTO_COUNT)
+    await expect(photos.locator('img')).toHaveCount(0)
+    await expect(photos.locator('figcaption')).toHaveCount(ABOUT_PHOTO_COUNT)
+    await expect(page.getByTestId('about-photo-notice').getByRole('link', { name: '로그인' })).toBeVisible()
+    expect(photoRequests).toEqual([])
+  })
+
+  test('member sees the photos with alt text', async ({ page }) => {
+    await signInAsMember(page)
+    await page.goto('/about')
+    const photos = page.getByRole('region', { name: '2026년 활동 사진' })
+    const images = photos.locator('img')
+    await expect(images).toHaveCount(ABOUT_PHOTO_COUNT)
+    await expect(page.getByTestId('about-photo-notice')).toHaveCount(0)
+    for (let i = 0; i < ABOUT_PHOTO_COUNT; i += 1) {
+      const img = images.nth(i)
+      await expect(img).toHaveAttribute('alt', /.+/)
+      await img.scrollIntoViewIfNeeded()
+      await expect.poll(() => img.evaluate((el) => el.complete && el.naturalWidth > 0), { message: `image ${i} loads` }).toBe(true)
+    }
+    await expect(photos.getByRole('link', { name: /활동 전체 보기/ })).toHaveAttribute('href', '/activities#timeline')
+  })
+})

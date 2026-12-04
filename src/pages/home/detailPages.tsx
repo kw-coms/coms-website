@@ -1,6 +1,6 @@
 import PageHeading from '../../components/PageHeading'
 import { useEffect, useRef } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, BookOpen, Check, Code2, GitPullRequest, type LucideIcon } from 'lucide-react'
 import {
   activitiesDetailCards,
@@ -17,6 +17,8 @@ import ActivityTimeline from '../../components/activities/ActivityTimeline'
 import ClubCalendarSection from '../../features/clubCalendar/ClubCalendarSection'
 import NextSteps, { type NextStep } from '../../components/NextSteps'
 import { usePermissions } from '../../contexts/usePermissions'
+import { useAuth } from '../../contexts/useAuth'
+import { photoSrc, summerClubs, timelineEvents, timelinePhotos } from '../../data/activityTimeline'
 import { canManageContent } from '../../utils/roleAccess'
 import { useScrollReveal } from '../../hooks/useScrollReveal'
 import '../../styles/site-pages.css'
@@ -29,6 +31,71 @@ const ABOUT_ACTIVITIES = [
   { title: '팀 프로젝트와 해커톤', body: '팀을 꾸려 웹 서비스와 앱을 만들고, 해커톤에서 아이디어를 구현합니다.', to: '/projects', label: '프로젝트 보기', icon: Code2 },
   { title: '코드 리뷰와 공유', body: '서로의 코드를 읽고 개선한 뒤, 완성한 결과물을 부원 작품에 공개합니다.', to: '/apps', label: '부원 작품 보기', icon: GitPullRequest },
 ]
+
+const FOUNDED_YEAR = 1969
+// Landscape 4:3 shots, so the grid stays even; the rest live on /activities.
+const ABOUT_PHOTO_IDS = ['spring-opening', 'club-badminton', 'fall-mt', 'founding-group']
+
+function AboutNumbers() {
+  const numbers = [
+    { label: '창립', value: `${FOUNDED_YEAR}년` },
+    { label: '올해로', value: `${new Date().getFullYear() - FOUNDED_YEAR}주년` },
+    { label: '2026년 주요 활동', value: `${timelineEvents.length}개` },
+    { label: '여름방학 소모임', value: `${summerClubs.length}개` },
+  ]
+  return (
+    <section className="about-story__section" aria-labelledby="about-numbers">
+      <div className="about-story__inner">
+        <h2 id="about-numbers">숫자로 보는 COM’s</h2>
+        <dl className="about-story__numbers">
+          {numbers.map(({ label, value }) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  )
+}
+
+function AboutPhotos() {
+  const { user, loading } = useAuth()
+  const location = useLocation()
+  const photos = timelinePhotos.filter((photo) => ABOUT_PHOTO_IDS.includes(photo.id))
+  return (
+    <section className="about-story__section" aria-labelledby="about-photos">
+      <div className="about-story__inner">
+        <div className="about-story__section-head">
+          <h2 id="about-photos">2026년 활동 사진</h2>
+          <Link to="/activities#timeline">활동 전체 보기 <ArrowRight size={14} aria-hidden="true" /></Link>
+        </div>
+        {/* Members' faces: nginx serves /member-media only to a signed-in session, so a guest gets no <img>. */}
+        {!user && !loading && (
+          <p className="act-guest-note" data-testid="about-photo-notice">
+            부원 얼굴이 나온 사진이라 로그인한 부원에게만 보여요. <Link to="/login" state={{ from: location }}>로그인</Link>
+          </p>
+        )}
+        <ul role="list" className="about-story__photo-grid">
+          {photos.map((photo) => {
+            const { src, srcSet } = photoSrc(photo)
+            return (
+              <li key={photo.id}>
+                <figure>
+                  <div className="about-story__photo" aria-hidden={user ? undefined : true}>
+                    {user && <img src={src} srcSet={srcSet} sizes="(min-width: 800px) 18rem, 50vw" width={photo.width} height={photo.height} alt={photo.alt} loading="lazy" decoding="async" />}
+                  </div>
+                  <figcaption>{photo.caption}</figcaption>
+                </figure>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </section>
+  )
+}
 
 export function AboutPage() {
   return (
@@ -58,6 +125,9 @@ export function AboutPage() {
             </section>
           </div>
         </section>
+
+        <AboutNumbers />
+        <AboutPhotos />
 
         <NextSteps steps={[
           { label: '지원하기', to: '/recruit' },
