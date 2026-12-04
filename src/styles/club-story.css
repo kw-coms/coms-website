@@ -447,6 +447,12 @@
 	text-decoration: underline;
 }
 
+.about-story .act-guest-note a {
+	display: inline-flex;
+	min-height: 2.75rem;
+	align-items: center;
+}
+
 .about-story__photo-grid {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));

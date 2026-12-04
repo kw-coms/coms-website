@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mockActivityTimeline, mockAdminApis, mockOptionalApis } from './visualSupport.js'
+import { mockActivityTimeline, mockAdminApis, mockOptionalApis, signInHint } from './visualSupport.js'
 
 // The dev server has no /member-media files (nginx serves them to signed-in members only), so members get a tiny 800x1 image (a w-descriptor srcset scales naturalWidth, a 1x1 would read as 0 wide).
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAyAAAAABCAAAAAADA5W6AAAAEElEQVR4nGNoGAWjYBTgBADvwJAQO9LiUwAAAABJRU5ErkJggg==', 'base64')
@@ -147,6 +147,21 @@ test.describe('/about numbers and photos', () => {
     await expect(photos.locator('img')).toHaveCount(0)
     await expect(photos.locator('figcaption')).toHaveCount(ABOUT_PHOTO_COUNT)
     await expect(page.getByTestId('about-photo-notice').getByRole('link', { name: '로그인' })).toBeVisible()
+    expect(photoRequests).toEqual([])
+  })
+
+  test('requests no photo while the session is still being checked', async ({ page }) => {
+    const photoRequests = []
+    page.on('request', (request) => { if (request.url().includes('/member-media/')) photoRequests.push(request.url()) })
+    await mockOptionalApis(page)
+    await signInHint(page)
+    // /me never answers, so auth stays loading: user is null but the guest notice is not shown yet.
+    await page.route('**/api/auth/me', () => {})
+    await page.goto('/about')
+    const photos = page.getByRole('region', { name: '2026년 활동 사진' })
+    await expect(photos.locator('.about-story__photo')).toHaveCount(ABOUT_PHOTO_COUNT)
+    await expect(photos.locator('img')).toHaveCount(0)
+    await expect(page.getByTestId('about-photo-notice')).toHaveCount(0)
     expect(photoRequests).toEqual([])
   })
 

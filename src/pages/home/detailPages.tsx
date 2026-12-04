@@ -22,6 +22,8 @@ import { photoSrc, summerClubs, timelineEvents, timelinePhotos } from '../../dat
 import { canManageContent } from '../../utils/roleAccess'
 import { useScrollReveal } from '../../hooks/useScrollReveal'
 import '../../styles/site-pages.css'
+// The guest photo note reuses .act-guest-note; import it here so /about does not depend on ActivityTimeline's import.
+import '../../components/activities/activities.css'
 import { LearningStackVisual, ProjectLabVisual } from './HomeVisuals'
 
 const DETAIL_TITLE_MIN_FIT = 0.74
