@@ -982,7 +982,7 @@ test('signup follows the recruit application form structure', async ({ page }) =
   await expect(page.getByRole('heading', { name: "COM's 회원가입" })).toBeVisible()
   await expect(page.getByText('지원하기와 같은 흐름으로 가입 정보를 작성합니다.')).toBeVisible()
   await expect(page.getByRole('heading', { name: '가입 정보 양식' })).toBeVisible()
-  await expect(page.getByText('Process')).toBeVisible()
+  await expect(page.getByText('진행 순서')).toBeVisible()
   await expect(page.getByText('가입 정보 확인 → 이메일 인증 → 계정 생성')).toBeVisible()
   await expect(page.getByText('1. 가입 정보 확인')).toBeVisible()
   await expect(page.getByText('2. 이메일 인증')).toBeVisible()

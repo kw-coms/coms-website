@@ -43,6 +43,7 @@ const ROUTE_LABELS: Array<[pattern: RegExp, label: string | ((...groups: string[
   [/^\/apps\/[^/]+$/, '작품'],
   [/^\/draw$/, '뽑기'],
   [/^\/sponsors$/, '후원자'],
+  [/^\/privacy$/, '개인정보처리방침'],
   [/^\/notices(\/[^/]+)?$/, '공지사항'],
   [/^\/resources(\/[^/]+)?$/, '자료실'],
   [/^\/community\/bookmarks$/, '내 스크랩'],

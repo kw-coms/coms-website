@@ -18,6 +18,7 @@ const ChangePassword = lazy(() => import('../pages/ChangePassword'))
 const RecruitApply = lazy(() => import('../pages/RecruitApply'))
 const RecruitNotice = lazy(() => import('../pages/RecruitNotice'))
 const Sponsors = lazy(() => import('../pages/Sponsors'))
+const Privacy = lazy(() => import('../pages/Privacy'))
 const Draw = lazy(() => import('../pages/Draw'))
 const MeetingPolls = lazy(() => import('../pages/MeetingPolls'))
 const Attendance = lazy(() => import('../pages/Attendance'))
@@ -76,6 +77,14 @@ export function SponsorsPage() {
   return (
     <PageShell wide full>
       <Sponsors />
+    </PageShell>
+  )
+}
+
+export function PrivacyPage() {
+  return (
+    <PageShell wide full>
+      <Privacy />
     </PageShell>
   )
 }

@@ -577,7 +577,7 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
           <aside className="flex flex-col justify-between gap-8 bg-[var(--app-surface-soft)] p-6 sm:p-8">
             <div className="space-y-6">
               <div>
-                <p className="text-sm font-semibold text-[var(--app-accent-text)]">Process</p>
+                <p className="text-sm font-semibold text-[var(--app-accent-text)]">진행 순서</p>
                 <div className="mt-4 space-y-3 text-sm leading-6 text-[var(--app-muted)]">
                   <p>1. 지원서 작성</p>
                   <p>2. 웹페이지에서 바로 제출</p>
@@ -590,8 +590,8 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
                   <Mail size={16} />
                   문의
                 </div>
-                <a href="mailto:kwcoms69@gmail.com" className="mt-2 block break-all text-sm text-[var(--app-accent-text)] hover:text-[var(--app-accent-hover)]">
-                  메일로 문의 (kwcoms69@gmail.com)
+                <a href="mailto:kwcoms69@gmail.com" className="mt-2 block text-sm text-[var(--app-accent-text)] hover:text-[var(--app-accent-hover)]">
+                  메일로 문의 <span className="block break-all">kwcoms69@gmail.com</span>
                 </a>
               </div>
             </div>
