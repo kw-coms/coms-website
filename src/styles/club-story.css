@@ -378,8 +378,119 @@
 	text-decoration: underline;
 }
 
+.about-story__section {
+	padding-block: clamp(2.5rem, 6vw, 4.5rem);
+	border-bottom: 1px solid var(--app-hairline);
+}
+
+.about-story__section h2 {
+	font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+	font-weight: 800;
+	letter-spacing: -0.02em;
+}
+
+.about-story__numbers {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.75rem;
+	margin-top: 1.25rem;
+}
+
+/* Value above its label; the DOM keeps dt before dd. */
+.about-story__numbers > div {
+	display: flex;
+	flex-direction: column-reverse;
+	justify-content: flex-end;
+	gap: 0.3rem;
+	padding: 1.1rem 1.2rem;
+	border: 1px solid var(--app-hairline);
+	border-radius: 1rem;
+	background: var(--app-surface-soft);
+}
+
+.about-story__numbers dt {
+	color: var(--app-muted);
+	font-size: 0.9rem;
+	font-weight: 650;
+	word-break: keep-all;
+}
+
+.about-story__numbers dd {
+	color: var(--app-accent-text);
+	font-size: clamp(1.7rem, 3.4vw, 2.4rem);
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.03em;
+	font-variant-numeric: tabular-nums;
+}
+
+.about-story__section-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.25rem 1rem;
+	margin-bottom: 1rem;
+}
+
+.about-story__section-head a {
+	display: inline-flex;
+	min-height: 2.75rem;
+	align-items: center;
+	gap: 0.35rem;
+	color: var(--app-accent-text);
+	font-size: 0.9rem;
+	font-weight: 750;
+}
+
+.about-story__section-head a:hover {
+	text-decoration: underline;
+}
+
+.about-story .act-guest-note a {
+	display: inline-flex;
+	min-height: 2.75rem;
+	align-items: center;
+}
+
+.about-story__photo-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.75rem;
+}
+
+.about-story__photo-grid figure {
+	margin: 0;
+}
+
+.about-story__photo {
+	aspect-ratio: 4 / 3;
+	overflow: hidden;
+	border-radius: 0.9rem;
+	background: var(--app-surface-elevated);
+}
+
+.about-story__photo img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.about-story__photo-grid figcaption {
+	margin-top: 0.45rem;
+	color: var(--app-muted);
+	font-size: 0.85rem;
+	line-height: 1.45;
+	word-break: keep-all;
+}
+
 @media (min-width: 800px) {
 	.about-story__hero-grid {
 		grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+	}
+	.about-story__numbers,
+	.about-story__photo-grid {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 }
