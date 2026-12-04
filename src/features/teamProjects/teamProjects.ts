@@ -127,3 +127,36 @@ export function uploadErrorText(cause: unknown, limits: { maxFileBytes: number }
   if (status === 413) return `파일이 너무 큽니다${limits ? ` (파일 하나당 최대 ${megabytes(limits.maxFileBytes)}MB)` : ''}. 크기를 줄이거나 나눠서 올려 주세요.`
   return cause instanceof Error ? cause.message : '요청을 처리하지 못했습니다.'
 }
+
+export type MarkdownFormat = 'bold' | 'italic' | 'code' | 'link' | 'heading' | 'list' | 'task' | 'quote'
+
+const WRAP: Partial<Record<MarkdownFormat, [string, string, string]>> = {
+  bold: ['**', '**', '굵은 글씨'],
+  italic: ['*', '*', '기울인 글씨'],
+  code: ['`', '`', '코드'],
+}
+const LINE_PREFIX: Partial<Record<MarkdownFormat, string>> = { heading: '## ', list: '- ', task: '- [ ] ', quote: '> ' }
+
+/** Applies one toolbar format to the selection; returns the new text and the range to select afterwards. */
+export function applyMarkdownFormat(value: string, start: number, end: number, format: MarkdownFormat) {
+  const selected = value.slice(start, end)
+  const wrap = WRAP[format]
+  if (wrap) {
+    const [open, close, placeholder] = wrap
+    const inner = selected || placeholder
+    return { value: value.slice(0, start) + open + inner + close + value.slice(end), start: start + open.length, end: start + open.length + inner.length }
+  }
+  if (format === 'link') {
+    const label = selected || '링크 이름'
+    const url = 'https://'
+    const before = `${value.slice(0, start)}[${label}](`
+    return { value: `${before}${url})${value.slice(end)}`, start: before.length, end: before.length + url.length }
+  }
+  // Line formats: prefix every line the selection touches.
+  const prefix = LINE_PREFIX[format] ?? ''
+  // lastIndexOf with -1 searches from 0, so a leading newline would be mistaken for this line's start.
+  const lineStart = start === 0 ? 0 : value.lastIndexOf('\n', start - 1) + 1
+  const block = value.slice(lineStart, end)
+  const prefixed = block.split('\n').map((line) => prefix + line).join('\n')
+  return { value: value.slice(0, lineStart) + prefixed + value.slice(end), start: start + prefix.length, end: lineStart + prefixed.length }
+}
