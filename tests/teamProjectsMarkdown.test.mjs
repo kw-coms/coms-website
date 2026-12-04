@@ -25,15 +25,29 @@ assert.equal(md('[x](javascript:alert(1))'), '<p>[x](javascript:alert(1))</p>')
 assert.equal(md('<img src=x onerror=alert(1)>'), '<p>&lt;img src=x onerror=alert(1)&gt;</p>')
 assert.equal(md('보세요: https://coms.kw.ac.kr.'), '<p>보세요: <a href="https://coms.kw.ac.kr" target="_blank" rel="noreferrer noopener">https://coms.kw.ac.kr</a>.</p>')
 
+assert.equal(md('[X](JavaScript:alert(1))'), '<p>[X](JavaScript:alert(1))</p>', 'scheme check ignores case only to allow')
+assert.equal(md('[x](data:text/html,hi)'), '<p>[x](data:text/html,hi)</p>')
+assert.equal(md('[x](https://a.com"onclick="alert(1))'), '<p><a href="https://a.com&quot;onclick=&quot;alert(1" target="_blank" rel="noreferrer noopener">x</a>)</p>', 'a quote in the href stays inside the attribute')
+assert.equal(md('[HTTPS 주소](HTTPS://A.COM)'), '<p><a href="HTTPS://A.COM" target="_blank" rel="noreferrer noopener">HTTPS 주소</a></p>')
+assert.equal(md('[메일](mailto:kwcoms69@gmail.com)'), '<p><a href="mailto:kwcoms69@gmail.com" target="_blank" rel="noreferrer noopener">메일</a></p>')
+assert.equal(md('[https://a.com](https://b.com)'), '<p><a href="https://b.com" target="_blank" rel="noreferrer noopener">https://a.com</a></p>', 'no anchor inside an anchor')
+assert.equal(md('2025. 12. 4. 발표'), '<p>2025. 12. 4. 발표</p>', 'a dated line is not a list')
+assert.equal(md('- [ ] '), '<ul><li>[ ] </li></ul>', 'an empty box is not an unnamed checkbox')
+
 // Every line is consumed (no endless loop on odd input).
 assert.ok(md('```\nunclosed').includes('unclosed'))
 assert.ok(md('* * *\n#### four').includes('four'))
+// Quotes nest at most 5 deep; deeper '>' is text, and a body of 20000 '>' renders without blowing the stack.
+assert.equal(md('>>>>>>> deep'), '<blockquote><blockquote><blockquote><blockquote><blockquote><p>&gt;&gt; deep</p></blockquote></blockquote></blockquote></blockquote></blockquote>')
+assert.ok(md('>'.repeat(20000)).includes('&gt;'))
+assert.ok(md('>\n'.repeat(10000)).startsWith('<blockquote>'))
 
 // Toolbar formats.
 assert.deepEqual(applyMarkdownFormat('make bold', 5, 9, 'bold'), { value: 'make **bold**', start: 7, end: 11 })
 assert.deepEqual(applyMarkdownFormat('', 0, 0, 'code'), { value: '`코드`', start: 1, end: 3 })
 assert.deepEqual(applyMarkdownFormat('repo', 0, 4, 'link'), { value: '[repo](https://)', start: 7, end: 15 })
 assert.deepEqual(applyMarkdownFormat('a\nb\nc', 2, 5, 'list'), { value: 'a\n- b\n- c', start: 4, end: 9 })
+assert.deepEqual(applyMarkdownFormat('\nabc', 0, 0, 'list'), { value: '- \nabc', start: 2, end: 2 }, 'caret at 0 prefixes the first line')
 assert.deepEqual(applyMarkdownFormat('todo', 4, 4, 'task'), { value: '- [ ] todo', start: 10, end: 10 })
 
 console.log('team project markdown tests passed')

@@ -112,6 +112,7 @@
 /* Markdown submissions (features/teamProjects/markdown.tsx) */
 .md-body { overflow-wrap: anywhere; }
 .md-body > * + * { margin-top: 0.6em; }
+.md-body p { white-space: pre-wrap; }  /* keeps indentation and repeated spaces from plain-text bodies */
 .md-body :is(h4, h5, h6) { font-weight: 700; line-height: 1.4; }
 .md-body h4 { font-size: 1.15em; }
 .md-body h5 { font-size: 1.05em; }
@@ -130,10 +131,10 @@
 
 .md-editor-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .md-editor-modes { display: inline-flex; padding: 2px; border: 1px solid var(--app-hairline); border-radius: 10px; }
-.md-editor-modes button { min-height: 36px; padding: 0 12px; border-radius: 8px; font-size: 0.875rem; font-weight: 600; color: var(--app-muted); }
+.md-editor-modes button { min-height: 40px; padding: 0 12px; border-radius: 8px; font-size: 0.875rem; font-weight: 600; color: var(--app-muted); }
 .md-editor-modes button[aria-pressed="true"] { background: var(--app-surface-soft); color: var(--app-text); }
 .md-editor-tools { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
-.md-editor-tools button { min-width: 44px; min-height: 36px; padding: 0 10px; border: 1px solid var(--app-hairline); border-radius: 8px; font-size: 0.8125rem; font-weight: 600; color: var(--app-text); }
+.md-editor-tools button { min-width: 44px; min-height: 44px; padding: 0 10px; border: 1px solid var(--app-hairline); border-radius: 8px; font-size: 0.8125rem; font-weight: 600; color: var(--app-text); }
 .md-editor-tools button:hover { background: var(--app-surface-soft); }
 .md-editor-input { margin-top: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.875rem; line-height: 1.6; resize: vertical; }
 .md-editor-preview { min-height: 12rem; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--app-hairline); border-radius: 10px; }

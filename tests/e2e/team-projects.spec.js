@@ -250,6 +250,7 @@ test('admin builds a program with every kind of schedule item, a member submits,
   await expect(bodyField).toHaveValue('출석 체크 앱을 만듭니다.\n\n- [ ] QR 출석 화면')
   await form.getByRole('button', { name: '미리보기' }).click()
   await expect(form.getByRole('region', { name: '내용 미리보기' }).getByRole('checkbox', { name: 'QR 출석 화면' })).not.toBeChecked()
+  await expect(bodyField).toBeHidden()
   await form.getByRole('button', { name: '작성', exact: true }).click()
   await expect(bodyField).toHaveValue('출석 체크 앱을 만듭니다.\n\n- [ ] QR 출석 화면')
   await form.getByLabel('링크 1', { exact: true }).fill('https://github.com/coms/attendance')

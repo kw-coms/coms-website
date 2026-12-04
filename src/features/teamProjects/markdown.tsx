@@ -9,16 +9,18 @@ import { applyMarkdownFormat, type MarkdownFormat } from './teamProjects'
 const INLINE = /(`[^`\n]+`|\*\*[^*\n]+\*\*|~~[^~\n]+~~|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\([^)\s]+\)|https?:\/\/[^\s<>()]+)/g
 const SAFE_URL = /^(?:https?:\/\/|mailto:)/i
 const UL = /^\s*[-*+] +/
-const OL = /^\s*(\d+)[.)] +/
+const OL = /^\s*(\d{1,2})[.)] +/  // two digits at most: "2025. 12. 4. 발표" is a date, not a list
 const HR = /^ {0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/
 const QUOTE = /^> ?/
-const BLOCK_START = /^(?:```|#{1,3} |> ?|\s*[-*+] +|\s*\d+[.)] +| {0,3}(?:-{3,}|\*{3,}|_{3,})\s*$)/
+// Quotes nest by recursion; past this depth a '>' line is plain text, so a body of 20000 '>' cannot blow the stack.
+const MAX_QUOTE_DEPTH = 5
+const BLOCK_START = /^(?:```|#{1,3} |> ?|\s*[-*+] +|\s*\d{1,2}[.)] +| {0,3}(?:-{3,}|\*{3,}|_{3,})\s*$)/
 
 function link(href: string, label: ReactNode, key: string) {
   return <a key={key} href={href} target="_blank" rel="noreferrer noopener">{label}</a>
 }
 
-function inline(text: string, key: string): ReactNode[] {
+function inline(text: string, key: string, links = true): ReactNode[] {
   const out: ReactNode[] = []
   let last = 0
   for (const match of text.matchAll(INLINE)) {
@@ -28,13 +30,15 @@ function inline(text: string, key: string): ReactNode[] {
     if (at > last) out.push(text.slice(last, at))
     last = at + token.length
     if (token.startsWith('`')) out.push(<code key={k}>{token.slice(1, -1)}</code>)
-    else if (token.startsWith('**')) out.push(<strong key={k}>{inline(token.slice(2, -2), k)}</strong>)
-    else if (token.startsWith('~~')) out.push(<del key={k}>{inline(token.slice(2, -2), k)}</del>)
-    else if (token.startsWith('*')) out.push(<em key={k}>{inline(token.slice(1, -1), k)}</em>)
+    else if (token.startsWith('**')) out.push(<strong key={k}>{inline(token.slice(2, -2), k, links)}</strong>)
+    else if (token.startsWith('~~')) out.push(<del key={k}>{inline(token.slice(2, -2), k, links)}</del>)
+    else if (token.startsWith('*')) out.push(<em key={k}>{inline(token.slice(1, -1), k, links)}</em>)
+    // Inside a link label a URL stays text: no anchor inside an anchor.
+    else if (!links) out.push(token)
     else if (token.startsWith('[')) {
       const split = token.indexOf('](')
       const href = token.slice(split + 2, -1)
-      out.push(SAFE_URL.test(href) ? link(href, inline(token.slice(1, split), k), k) : token)
+      out.push(SAFE_URL.test(href) ? link(href, inline(token.slice(1, split), k, false), k) : token)
     } else {
       // A bare URL: sentence punctuation right after it is not part of the address.
       const url = token.replace(/[.,!?;:'"]+$/, '')
@@ -47,7 +51,7 @@ function inline(text: string, key: string): ReactNode[] {
 }
 
 function listItem(text: string, key: string) {
-  const task = /^\[([ xX])\] +/.exec(text)
+  const task = /^\[([ xX])\] +(?=\S)/.exec(text)  // an empty box would be an unnamed checkbox
   if (!task) return <li key={key}>{inline(text, key)}</li>
   return (
     <li key={key} className="md-task">
@@ -56,7 +60,7 @@ function listItem(text: string, key: string) {
   )
 }
 
-function blocks(text: string, prefix = ''): ReactNode[] {
+function blocks(text: string, prefix = '', depth = 0): ReactNode[] {
   const lines = text.replace(/\r\n?/g, '\n').split('\n')
   const nodes: ReactNode[] = []
   let i = 0
@@ -81,10 +85,10 @@ function blocks(text: string, prefix = ''): ReactNode[] {
       continue
     }
     if (HR.test(line)) { nodes.push(<hr key={key} />); i++; continue }
-    if (QUOTE.test(line)) {
+    if (depth < MAX_QUOTE_DEPTH && QUOTE.test(line)) {
       const quote: string[] = []
       while (i < lines.length && QUOTE.test(lines[i])) quote.push(lines[i++].replace(QUOTE, ''))
-      nodes.push(<blockquote key={key}>{blocks(quote.join('\n'), `${key}q`)}</blockquote>)
+      nodes.push(<blockquote key={key}>{blocks(quote.join('\n'), `${key}q`, depth + 1)}</blockquote>)
       continue
     }
     if (UL.test(line)) {
@@ -101,7 +105,8 @@ function blocks(text: string, prefix = ''): ReactNode[] {
       nodes.push(<ol key={key} start={start === 1 ? undefined : start}>{items}</ol>)
       continue
     }
-    const paragraph: string[] = []
+    // The first line is always taken, so a line no branch above handled (a '>' past MAX_QUOTE_DEPTH) still moves i on.
+    const paragraph: string[] = [lines[i++]]
     while (i < lines.length && lines[i].trim() && !BLOCK_START.test(lines[i])) paragraph.push(lines[i++])
     nodes.push(<p key={key}>{paragraph.flatMap((text, n) => n ? [<br key={`${key}br${n}`} />, ...inline(text, `${key}.${n}`)] : inline(text, `${key}.${n}`))}</p>)
   }
@@ -113,10 +118,10 @@ export function MarkdownText({ text, className = '' }: { text: string; className
 }
 
 const TOOLS: { format: MarkdownFormat; label: string; text: ReactNode; shortcut?: string }[] = [
-  { format: 'bold', label: '굵게', text: <b>B</b>, shortcut: 'b' },
-  { format: 'italic', label: '기울임', text: <i>I</i>, shortcut: 'i' },
+  { format: 'bold', label: '굵게', text: <b>B</b>, shortcut: 'B' },
+  { format: 'italic', label: '기울임', text: <i>I</i>, shortcut: 'I' },
   { format: 'code', label: '코드', text: '</>' },
-  { format: 'link', label: '링크', text: '링크', shortcut: 'k' },
+  { format: 'link', label: '링크', text: '링크', shortcut: 'K' },
   { format: 'heading', label: '제목', text: '제목' },
   { format: 'list', label: '목록', text: '목록' },
   { format: 'task', label: '할 일 목록', text: '할 일' },
@@ -135,6 +140,7 @@ interface EditorProps {
 /** A textarea with a markdown toolbar and a preview of what readers will see. */
 export function MarkdownEditor({ label, value, onChange, maxLength, rows = 8, placeholder }: EditorProps) {
   const [preview, setPreview] = useState(false)
+  const [tooLong, setTooLong] = useState(false)
   const ref = useRef<HTMLTextAreaElement>(null)
   const id = useId()
 
@@ -142,13 +148,15 @@ export function MarkdownEditor({ label, value, onChange, maxLength, rows = 8, pl
     const el = ref.current
     if (!el) return
     const next = applyMarkdownFormat(value, el.selectionStart, el.selectionEnd, kind)
-    if (maxLength && next.value.length > maxLength) return
+    if (maxLength && next.value.length > maxLength) { setTooLong(true); return }
+    setTooLong(false)
     onChange(next.value)
     requestAnimationFrame(() => { el.focus(); el.setSelectionRange(next.start, next.end) })
   }
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return
-    const tool = TOOLS.find((item) => item.shortcut === event.key.toLowerCase())
+    // event.code, not event.key: with a Korean layout or IME the key is a jamo or 'Process'.
+    const tool = TOOLS.find((item) => item.shortcut && event.code === `Key${item.shortcut}`)
     if (tool) { event.preventDefault(); format(tool.format) }
   }
 
@@ -161,31 +169,31 @@ export function MarkdownEditor({ label, value, onChange, maxLength, rows = 8, pl
           <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>미리보기</button>
         </div>
       </div>
-      {preview ? (
+      {preview && (
         <div className="md-editor-preview" aria-label={`${label} 미리보기`} role="region">
           {value.trim() ? <MarkdownText text={value} className="text-sm leading-7" /> : <p className="text-sm text-[var(--app-muted)]">미리 볼 내용이 없습니다.</p>}
         </div>
-      ) : (
-        <>
-          <div className="md-editor-tools" role="toolbar" aria-label="마크다운 서식" aria-controls={`${id}-text`}>
-            {TOOLS.map((tool) => (
-              <button key={tool.format} type="button" aria-label={tool.label} title={tool.shortcut ? `${tool.label} (Ctrl/⌘+${tool.shortcut.toUpperCase()})` : tool.label} onClick={() => format(tool.format)}>{tool.text}</button>
-            ))}
-          </div>
-          <textarea
-            ref={ref}
-            id={`${id}-text`}
-            className="tp-input md-editor-input"
-            rows={rows}
-            maxLength={maxLength}
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
-            onKeyDown={onKeyDown}
-            placeholder={placeholder}
-            aria-describedby={`${id}-hint`}
-          />
-        </>
       )}
+      {/* Hidden, not unmounted, in preview: the label keeps its control and the textarea keeps selection and undo. */}
+      <div className="md-editor-tools" role="toolbar" aria-label="마크다운 서식" aria-controls={`${id}-text`} hidden={preview}>
+        {TOOLS.map((tool) => (
+          <button key={tool.format} type="button" aria-label={tool.label} title={tool.shortcut ? `${tool.label} (Ctrl/⌘+${tool.shortcut})` : tool.label} onClick={() => format(tool.format)}>{tool.text}</button>
+        ))}
+      </div>
+      <textarea
+        ref={ref}
+        id={`${id}-text`}
+        className="tp-input md-editor-input"
+        hidden={preview}
+        rows={rows}
+        maxLength={maxLength}
+        value={value}
+        onChange={(event) => { setTooLong(false); onChange(event.target.value) }}
+        onKeyDown={onKeyDown}
+        placeholder={placeholder}
+        aria-describedby={`${id}-hint`}
+      />
+      <p className="md-editor-hint text-[var(--app-danger)]" role="status">{tooLong ? `${maxLength}자를 넘어 서식을 넣지 못했습니다.` : ''}</p>
       <p id={`${id}-hint`} className="md-editor-hint">마크다운을 쓸 수 있어요. **굵게**, `코드`, # 제목, - 목록, - [ ] 할 일, [링크](https://…)</p>
     </div>
   )

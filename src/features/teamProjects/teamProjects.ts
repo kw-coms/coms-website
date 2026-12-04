@@ -154,7 +154,8 @@ export function applyMarkdownFormat(value: string, start: number, end: number, f
   }
   // Line formats: prefix every line the selection touches.
   const prefix = LINE_PREFIX[format] ?? ''
-  const lineStart = value.lastIndexOf('\n', start - 1) + 1
+  // lastIndexOf with -1 searches from 0, so a leading newline would be mistaken for this line's start.
+  const lineStart = start === 0 ? 0 : value.lastIndexOf('\n', start - 1) + 1
   const block = value.slice(lineStart, end)
   const prefixed = block.split('\n').map((line) => prefix + line).join('\n')
   return { value: value.slice(0, lineStart) + prefixed + value.slice(end), start: start + prefix.length, end: lineStart + prefixed.length }
