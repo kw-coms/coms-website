@@ -241,7 +241,17 @@ test('admin builds a program with every kind of schedule item, a member submits,
 
   // ---- 제출: 본문 + 링크 2개 + 파일, 같은 파일은 한 번만, 너무 큰 파일은 고르는 즉시 거절
   const form = page.getByRole('form', { name: '주제 선정 제출' })
-  await form.getByLabel('내용', { exact: true }).fill('출석 체크 앱을 만듭니다.')
+  const bodyField = form.getByLabel('내용', { exact: true })
+  await bodyField.fill('출석 체크 앱을 만듭니다.\n\n')
+  // Markdown editor: a toolbar button prefixes the line and returns focus, the preview renders it.
+  await form.getByRole('toolbar', { name: '마크다운 서식' }).getByRole('button', { name: '할 일 목록' }).click()
+  await expect(bodyField).toBeFocused()
+  await page.keyboard.type('QR 출석 화면')
+  await expect(bodyField).toHaveValue('출석 체크 앱을 만듭니다.\n\n- [ ] QR 출석 화면')
+  await form.getByRole('button', { name: '미리보기' }).click()
+  await expect(form.getByRole('region', { name: '내용 미리보기' }).getByRole('checkbox', { name: 'QR 출석 화면' })).not.toBeChecked()
+  await form.getByRole('button', { name: '작성', exact: true }).click()
+  await expect(bodyField).toHaveValue('출석 체크 앱을 만듭니다.\n\n- [ ] QR 출석 화면')
   await form.getByLabel('링크 1', { exact: true }).fill('https://github.com/coms/attendance')
   await form.getByRole('button', { name: '링크 추가' }).click()
   await form.getByLabel('링크 2', { exact: true }).fill('https://example.com/figma')
@@ -272,6 +282,7 @@ test('admin builds a program with every kind of schedule item, a member submits,
   expect(body).toContain('https://example.com/figma')
   const article = page.getByRole('article', { name: '주제 선정 제출' })
   await expect(article.getByText('출석 체크 앱을 만듭니다.')).toBeVisible()
+  await expect(article.getByRole('checkbox', { name: 'QR 출석 화면' })).toBeDisabled()
   await expect(article.getByRole('link', { name: 'topic.hwp' })).toHaveAttribute('download', '')
   await expect(article.getByRole('link', { name: 'https://example.com/figma' })).toHaveAttribute('rel', /noopener/)
   await expect(article.getByText('제출', { exact: true })).toBeVisible()

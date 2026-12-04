@@ -3,6 +3,7 @@ import { Paperclip, Plus, X } from 'lucide-react'
 import { apiUrl } from '../../services/apiClient'
 import type { Submission, SubmissionDraft, SubmissionTiming } from '../../services/teamProjectApi'
 import { formatBytes, formatWhen, megabytes, STATUS_LABEL, submissionStatusLabel } from './teamProjects'
+import { MarkdownEditor, MarkdownText } from './markdown'
 
 export function StatusChip({ status, timing }: { status: keyof typeof STATUS_LABEL; timing?: SubmissionTiming | null }) {
   return <span className="tp-chip" data-status={status}>{submissionStatusLabel(status, timing)}</span>
@@ -17,7 +18,7 @@ export function SubmissionView({ submission }: { submission: Submission }) {
       {edited && <> · {submission.updatedByName} 수정 {formatWhen(submission.updatedAt)}</>}
       {submission.editedAfterDue && !submission.late && <> · 마감 후 수정</>}
     </p>
-    {submission.body && <p className="whitespace-pre-wrap break-words text-sm leading-7">{submission.body}</p>}
+    {submission.body && <MarkdownText text={submission.body} className="break-words text-sm leading-7" />}
     {submission.links.length > 0 && <ul className="space-y-1 text-sm">
       {submission.links.map(link => <li key={link} className="break-all"><a href={link} target="_blank" rel="noreferrer noopener" className="text-[var(--app-accent-text)] underline">{link}</a></li>)}
     </ul>}
@@ -74,9 +75,7 @@ export function SubmissionEditor({ title, submission, busy, progress, limits, on
     if (await onSave({ body, links: cleanLinks, newFiles, removeFileIds })) { setNewFiles([]); setRemoveFileIds([]); setPickNotice(''); setPickerKey(key => key + 1) }
   }
   return <form onSubmit={submit} aria-label={`${title} 제출`} className="space-y-4">
-    <label className="block text-sm font-semibold">내용
-      <textarea className="tp-input mt-2" rows={5} maxLength={20000} value={body} onChange={event => setBody(event.target.value)} placeholder="주제, 계획, 진행 상황 등 자유롭게 적어 주세요." />
-    </label>
+    <MarkdownEditor label="내용" rows={8} maxLength={20000} value={body} onChange={setBody} placeholder="주제, 계획, 진행 상황 등 자유롭게 적어 주세요." />
     <fieldset className="space-y-2"><legend className="text-sm font-semibold">링크</legend>
       {links.map((link, index) => <div key={index} className="flex gap-2">
         <input type="url" inputMode="url" className="tp-input" aria-label={`링크 ${index + 1}`} value={link} placeholder="https://github.com/…" maxLength={2000} onChange={event => setLinks(links.map((item, at) => at === index ? event.target.value : item))} />

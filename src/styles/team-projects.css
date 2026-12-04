@@ -108,3 +108,34 @@
 .tp-kind:has(input:checked) { border-color: var(--app-accent); background: var(--app-accent-soft); }
 .tp-cell { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .tp-edited { font-size: 0.6875rem; color: var(--app-muted); }
+
+/* Markdown submissions (features/teamProjects/markdown.tsx) */
+.md-body { overflow-wrap: anywhere; }
+.md-body > * + * { margin-top: 0.6em; }
+.md-body :is(h4, h5, h6) { font-weight: 700; line-height: 1.4; }
+.md-body h4 { font-size: 1.15em; }
+.md-body h5 { font-size: 1.05em; }
+.md-body :is(ul, ol) { padding-left: 1.4em; }
+.md-body ul { list-style: disc; }
+.md-body ol { list-style: decimal; }
+.md-body li + li { margin-top: 0.15em; }
+.md-body li.md-task { list-style: none; margin-left: -1.4em; }
+.md-body li.md-task input { margin-right: 0.35em; vertical-align: -0.1em; accent-color: var(--app-accent); }
+.md-body a { color: var(--app-accent-text); text-decoration: underline; text-underline-offset: 2px; }
+.md-body code { padding: 0.1em 0.35em; border-radius: 6px; background: var(--app-surface-soft); font-size: 0.9em; }
+.md-body pre { overflow-x: auto; padding: 12px 14px; border: 1px solid var(--app-hairline); border-radius: 10px; background: var(--app-surface-soft); line-height: 1.6; }
+.md-body pre code { padding: 0; background: none; }
+.md-body blockquote { padding-left: 12px; border-left: 3px solid var(--app-hairline); color: var(--app-muted); }
+.md-body hr { border: 0; border-top: 1px solid var(--app-hairline); }
+
+.md-editor-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.md-editor-modes { display: inline-flex; padding: 2px; border: 1px solid var(--app-hairline); border-radius: 10px; }
+.md-editor-modes button { min-height: 36px; padding: 0 12px; border-radius: 8px; font-size: 0.875rem; font-weight: 600; color: var(--app-muted); }
+.md-editor-modes button[aria-pressed="true"] { background: var(--app-surface-soft); color: var(--app-text); }
+.md-editor-tools { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.md-editor-tools button { min-width: 44px; min-height: 36px; padding: 0 10px; border: 1px solid var(--app-hairline); border-radius: 8px; font-size: 0.8125rem; font-weight: 600; color: var(--app-text); }
+.md-editor-tools button:hover { background: var(--app-surface-soft); }
+.md-editor-input { margin-top: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.875rem; line-height: 1.6; resize: vertical; }
+.md-editor-preview { min-height: 12rem; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--app-hairline); border-radius: 10px; }
+.md-editor-hint { margin-top: 6px; font-size: 0.75rem; color: var(--app-muted); }
+.md-editor :is(.md-editor-modes, .md-editor-tools) button:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
