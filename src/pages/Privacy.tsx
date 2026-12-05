@@ -94,7 +94,7 @@ export default function Privacy() {
 
           <Section title="3. 보유 기간과 파기">
             <RowList rows={RETENTION} />
-            <p>기간이 지난 정보는 매일 자동으로 삭제하며, 삭제한 정보는 복구할 수 없습니다.</p>
+            <p>보유 기간이 지난 정보는 운영 데이터베이스에서 삭제합니다. 백업 및 공식 메일함에 남는 사본은 위 표를 따릅니다.</p>
           </Section>
 
           <Section title="4. 제3자 제공">
