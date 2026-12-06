@@ -1,0 +1,59 @@
+<nav class="toc" aria-label="목차">
+  <div class="toc-title">COM's 프롬프트 실습</div>
+  <div class="progress"><div id="progress-bar"></div></div>
+  <div class="progress-label" id="progress-label">진도 0 / 4</div>
+  <ol>
+    <li><a href="#task">1. 요청을 작게 쓰기</a></li>
+    <li><a href="#context">2. 맥락과 형식 주기</a></li>
+    <li><a href="#verify">3. 결과 확인하기</a></li>
+    <li><a href="#privacy">4. 안전하게 공유하기</a></li>
+  </ol>
+</nav>
+<div class="study-main">
+  <header class="hero">
+    <p class="cine-hud page-crumb">COM'S / 스터디 · PROMPT 101</p>
+    <h1 class="page-title cine-lines"><span class="cine-m"><span>AI에게 요청하고 결과를 확인하기</span></span></h1>
+    <p>AI에게 질문할 때 목표, 필요한 맥락, 원하는 결과 형식을 명확히 적고 답을 검증합니다. 예시는 가상의 동아리 공지로 연습합니다.</p>
+    <div class="chips"><span class="chip">요청</span><span class="chip">검증</span></div>
+  </header>
+  <section class="part" id="task" data-part="task">
+    <h2>1. 요청을 작게 쓰기</h2>
+    <p class="lead">“공지 써 줘”에는 독자와 결정된 정보가 없습니다. 누구에게 무엇을 알려야 하는지를 먼저 적습니다.</p>
+    <div class="note"><b>예시 요청</b>“동아리 새내기에게 12월 10일 18시 세미나를 안내하는 120자 이내 공지 초안을 써 줘. 장소는 미정이니 임의로 만들지 말고 ‘추후 안내’라고 적어 줘.”</div>
+    <p>날짜와 장소처럼 틀리면 피해가 생기는 항목은 답을 받기 전에 확인합니다. 정해지지 않은 조건은 ‘미정’으로 남기라고 명시합니다.</p>
+    <p><b>해보기</b> — 같은 내용을 친구에게 보내는 짧은 메시지와 홈페이지에 게시할 안내문으로 각각 요청해 보세요. 독자와 길이가 바뀌면 어떤 표현이 달라져야 하나요?</p>
+    <label class="done-check"><input type="checkbox" data-done="task"> 1장 완료</label>
+  </section>
+  <section class="part" id="context" data-part="context">
+    <h2>2. 맥락과 형식 주기</h2>
+    <p class="lead">좋은 맥락은 이미 확정된 사실과 독자가 해야 할 행동입니다. 많은 문서를 무작정 넣는 것보다 필요한 사실을 짧게 정리합니다.</p>
+    <pre><code>대상: 처음 온 광운대 학생
+목적: SQL 입문 세미나 참석 안내
+확정 정보: 12월 10일 18시, 참가비 없음
+미정 정보: 장소
+출력: 제목 1개, 안내 2문장, 확인할 항목 1개
+제약: 미정 정보를 추측하지 않기</code></pre>
+    <p>문장 형식은 쓰일 곳에 맞춥니다. 홈페이지에는 제목과 신청 링크를, 메신저에는 복사했을 때 읽기 쉬운 문장과 독립된 링크를 요청할 수 있습니다.</p>
+    <p><b>확인 질문</b> — “동아리 회원 명단 전체”가 공지 초안에 꼭 필요할까요? 누가 읽을 답변인지 먼저 판단해 보세요.</p>
+    <label class="done-check"><input type="checkbox" data-done="context"> 2장 완료</label>
+  </section>
+  <section class="part" id="verify" data-part="verify">
+    <h2>3. 결과 확인하기</h2>
+    <p class="lead">그럴듯한 문장도 원본에 없는 정보를 포함할 수 있습니다. 게시 전에는 사람이 원본과 대조합니다.</p>
+    <ol>
+      <li>날짜·시간·장소·금액과 링크를 공식 공지 또는 운영자가 확정한 자료와 비교합니다.</li>
+      <li>원본에 없는 약속이나 모집 자격이 새로 생기지 않았는지 봅니다.</li>
+      <li>이해하기 어려운 문장은 독자에게 필요한 행동부터 다시 쓰고, 공개 전에 한 명이 읽어 봅니다.</li>
+    </ol>
+    <p><b>연습</b> — AI가 “복지관 403호에서 열립니다”라고 적었지만 장소가 미정이라면, 그 문장을 “장소는 추후 안내합니다”로 고치고 원본의 상태를 확인합니다.</p>
+    <label class="done-check"><input type="checkbox" data-done="verify"> 3장 완료</label>
+  </section>
+  <section class="part" id="privacy" data-part="privacy">
+    <h2>4. 안전하게 공유하기</h2>
+    <p class="lead">프롬프트에 넣는 정보도 외부 서비스로 전송될 수 있습니다. 공개 자료를 먼저 사용하고 개인 정보를 꼭 넣어야 하는 이유를 확인합니다.</p>
+    <p>학번, 전화번호, 비밀번호, API 키, 지원서 내용은 예시를 만들기 위해 필요하지 않습니다. 가상의 인물과 날짜를 쓰고, 실제 공지를 다룰 때는 공개 허용된 텍스트만 사용합니다.</p>
+    <p>결과를 다른 사람에게 넘길 때는 AI가 생성한 초안임을 밝히고, 날짜와 담당자 확인이 끝난 게시본인지 표시합니다. 프로젝트 코드도 실행·테스트 결과를 따로 확인합니다.</p>
+    <p><b>마무리</b> — 자신의 요청 한 문장을 다시 써 보세요. 목표, 확인된 사실, 출력 형식, 검증할 항목이 한눈에 보이면 완성입니다.</p>
+    <label class="done-check"><input type="checkbox" data-done="privacy"> 4장 완료</label>
+  </section>
+</div>

@@ -150,6 +150,16 @@ class NoticeServiceTest {
     }
 
     @Test
+    void createsAndReadsStudyNoticeCategory() {
+        var notice = noticeService.create("2026123000", new NoticeRequest("스터디", "다음 주 학습 안내", null, false, "STUDY"));
+        var publicNotice = noticeService.create("2026123000", new NoticeRequest("공개 스터디", "참여 방법", null, false, "STUDY", true));
+
+        assertThat(notice.category()).isEqualTo("STUDY");
+        assertThat(noticeService.list("2026123000")).extracting("category").containsOnly("STUDY");
+        assertThat(noticeService.list(null)).extracting("id").containsExactly(publicNotice.id());
+    }
+
+    @Test
     void detailFetchIncrementsViewCount() {
         var notice = noticeService.create("2026123000", new NoticeRequest("공지", "내용", null, false, null));
 

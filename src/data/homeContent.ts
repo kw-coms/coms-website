@@ -465,6 +465,8 @@ export type NavItem = {
   keywords?: string
   /** Set on the items the home activity row lists (the records and tools of activitySectionNavItems). */
   activityGroup?: 'records' | 'tools'
+  /** A visible divider within a long menu group. */
+  section?: string
 }
 
 export type NavGroup = { id: string; label: string; sub: string; items: NavItem[] }
@@ -511,10 +513,10 @@ export const navGroups: NavGroup[] = [
     label: '멤버',
     sub: 'Members',
     items: [
-      { id: 'notices', label: '공지', sub: 'Notices', path: '/notices', icon: Megaphone },
+      { id: 'notices', label: '공지', sub: 'Notices', path: '/notices', icon: Megaphone, section: '소식·자료' },
       { id: 'community', label: '커뮤니티', sub: 'Community', path: '/community', icon: MessagesSquare, auth: true },
       { id: 'resources', label: '자료실', sub: 'Resources', path: '/resources', icon: FolderOpen },
-      fromActivityItem('activity-log'),
+      { ...fromActivityItem('activity-log'), section: '동아리 활동' },
       fromActivityItem('monthly-calendar'),
       fromActivityItem('activity-events'),
       { id: 'club-forms', label: '신청·수요조사', sub: 'Forms', path: '/forms', icon: ClipboardCheck, auth: true, keywords: '접수 설문 참가 신청' },
@@ -527,11 +529,11 @@ export const navGroups: NavGroup[] = [
     label: '도구',
     sub: 'Tools',
     items: [
-      fromActivityItem('gatherings'),
+      { ...fromActivityItem('gatherings'), section: '모임 준비' },
       fromActivityItem('meet'),
-      fromActivityItem('attendance'),
+      { ...fromActivityItem('attendance'), section: '활동 운영' },
       fromActivityItem('draw'),
-      { id: 'apps', label: '작품', sub: 'Works', path: '/apps', icon: Grid3x3, keywords: '작품 앱 미니앱' },
+      { id: 'apps', label: '작품', sub: 'Works', path: '/apps', icon: Grid3x3, keywords: '작품 앱 미니앱', section: '부원 작품' },
     ],
   },
 ]

@@ -111,6 +111,9 @@ const numbers: Readonly<Record<string, number>> = {
   'dc-zero-sum-subarray': 1109,
   'dc-graph-components': 1110,
   'dc-shortest-path': 1111,
+  'advanced-one-free-road': 1112,
+  'advanced-range-minimum': 1113,
+  'advanced-all-cities': 1114,
 }
 
 export function numberedProblemNumber(id: string): number | undefined {

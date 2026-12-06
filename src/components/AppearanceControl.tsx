@@ -558,6 +558,7 @@ export default function AppearanceControl({
               <ul className="mt-1">
                 {group.items.map((item) => (
                   <li key={item.id}>
+                    {item.section && <p className="nav-footer-subsection">{item.section}</p>}
                     {isFullPageLink(item.path) ? (
                       <a href={item.path} className="coms-footer-link gap-1.5 rounded-sm text-[var(--app-muted)] hover:text-[var(--app-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]">{item.label}</a>
                     ) : (

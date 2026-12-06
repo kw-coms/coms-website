@@ -161,6 +161,9 @@ export const problemIndex: ProblemMeta[] = [
   {"id":"dc-zero-sum-subarray","title":"합이 0인 연속 구간","study":"java"},
   {"id":"dc-graph-components","title":"연결된 모임 수","study":"java"},
   {"id":"dc-shortest-path","title":"최소 이동 비용","study":"java"},
+  {"id":"advanced-one-free-road","title":"무료 통행권 한 장","study":"java"},
+  {"id":"advanced-range-minimum","title":"실시간 대역폭 기록","study":"java"},
+  {"id":"advanced-all-cities","title":"모든 도시를 한 번씩","study":"java"},
   {"id":"core-sum-difference","title":"합과 차를 적는 장부","study":"python"},
   {"id":"core-rectangle","title":"행사 포스터의 넓이","study":"python"},
   {"id":"core-minutes-clock","title":"연습 시간표","study":"python"},
@@ -233,4 +236,7 @@ export const problemIndex: ProblemMeta[] = [
   {"id":"dc-zero-sum-subarray","title":"합이 0인 연속 구간","study":"python"},
   {"id":"dc-graph-components","title":"연결된 모임 수","study":"python"},
   {"id":"dc-shortest-path","title":"최소 이동 비용","study":"python"},
+  {"id":"advanced-one-free-road","title":"무료 통행권 한 장","study":"python"},
+  {"id":"advanced-range-minimum","title":"실시간 대역폭 기록","study":"python"},
+  {"id":"advanced-all-cities","title":"모든 도시를 한 번씩","study":"python"},
 ]

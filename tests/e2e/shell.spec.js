@@ -102,6 +102,41 @@ test('the home schedule shortcut opens this week’s application deadlines on mo
   await expect(page.locator('main ul > li > h3')).toHaveText(['행사는 나중에 열리는 대회'])
 })
 
+test('the shortest mobile home shows learning, Lab and member works without an extra menu step', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/')
+  const learning = page.getByRole('list', { name: '배움과 실습' })
+  for (const [name, href] of [
+    [/스터디 자료/, '/study'], [/오늘의 문제/, '/study/algorithms#daily-challenge'],
+    [/회로 Lab/, '/lab/'], [/부원 작품/, '/apps'],
+  ]) {
+    const entry = learning.getByRole('link', { name })
+    await expect(entry).toHaveAttribute('href', href)
+    await expect(entry).toBeInViewport({ ratio: 1 })
+  }
+  await expect(page.locator('.compact-home').getByRole('link', { name: '지원하기', exact: true })).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+})
+
+test('a mobile work gallery shows a full-width cover and the other screenshots without sideways scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  const images = [1, 2, 3].map(id => ({ id, url: `/api/club-projects/42/images/${id}` }))
+  await page.route('**/api/club-projects/42', route => route.fulfill({ json: { id: 42, title: '회로 실습 기록', images } }))
+  await page.route('**/api/club-projects/42/images/*', route => route.fulfill({ path: 'public/og-image.jpg', contentType: 'image/jpeg' }))
+  await page.route('**/api/club-projects/42/comments', route => route.fulfill({ json: [] }))
+  await page.goto('/apps/42')
+  const gallery = page.getByRole('region', { name: '작품 사진' })
+  await expect(gallery.getByRole('link')).toHaveCount(3)
+  await expect(gallery.getByRole('link').first()).toHaveAttribute('href', images[0].url)
+  const layout = await gallery.evaluate(el => ({
+    width: el.clientWidth, scrollWidth: el.scrollWidth,
+    imageWidths: [...el.querySelectorAll('img')].map(image => image.getBoundingClientRect().width),
+  }))
+  expect(layout.scrollWidth).toBeLessThanOrEqual(layout.width)
+  expect(layout.imageWidths[0]).toBeGreaterThan(layout.imageWidths[1] * 2)
+  await expect(gallery.getByRole('img').first()).toHaveCSS('object-fit', 'contain')
+})
+
 const headers = [
   ['/about', '함께 배우고, 바로 만듭니다.', '동아리 소개'],
   ['/activities', '배움이 매주 쌓이고, 서로에게 남습니다.', '활동'],

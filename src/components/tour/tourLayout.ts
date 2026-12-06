@@ -26,6 +26,12 @@ export function placeTourCard(box: Box | null, cardWidth: number, cardHeight: nu
   const spot = { left, top, width: right - left, height: bottom - top }
   const roomAbove = Math.max(0, spot.top - viewport.top - GAP - EDGE)
   const roomBelow = Math.max(0, viewport.top + viewport.height - bottom - GAP - EDGE)
+  const roomLeft = spot.left - viewport.left - GAP - EDGE
+  const roomRight = viewport.left + viewport.width - right - GAP - EDGE
+  if (spot.height < MIN_SIDE_HEIGHT && cardHeight <= viewport.height - EDGE * 2 && roomAbove < fullHeight && roomBelow < fullHeight &&
+      roomLeft < maxWidth && roomRight < maxWidth) {
+    return { ...center(), spot }
+  }
   let height = fullHeight
   let cardTop = viewport.top + (viewport.height - height) / 2
   let cardLeft = spot.left + spot.width / 2 - maxWidth / 2
@@ -42,8 +48,6 @@ export function placeTourCard(box: Box | null, cardWidth: number, cardHeight: nu
     cardTop = bottom + GAP
   }
   if (preferAbove && roomAbove < MIN_SIDE_HEIGHT && roomBelow < MIN_SIDE_HEIGHT) {
-    const roomLeft = spot.left - viewport.left - GAP - EDGE
-    const roomRight = viewport.left + viewport.width - left - spot.width - GAP - EDGE
     if (roomLeft >= maxWidth) cardLeft = spot.left - GAP - maxWidth
     else if (roomRight >= maxWidth) cardLeft = left + spot.width + GAP
     else if (roomAbove >= roomBelow && roomAbove > 0) {

@@ -2,7 +2,7 @@ import PageHeading from '../components/PageHeading'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { linkify } from '../utils/linkify'
-import { ArrowLeft, BriefcaseBusiness, Megaphone, Pencil, Pin, PinOff, Search, Sparkles, ThumbsUp, Trash2, UsersRound } from 'lucide-react'
+import { ArrowLeft, BookOpen, BriefcaseBusiness, Copy, Megaphone, Pencil, Pin, PinOff, Search, Sparkles, ThumbsUp, Trash2, UsersRound } from 'lucide-react'
 import { getNotice, getPublicNotice, createNotice, updateNotice, deleteNotice, voteNotice, pinNotice, updateNoticeAuthor } from '../services/noticeApi'
 import { showToast } from '../components/common/Toast'
 import { confirmDialog } from '../components/common/ConfirmDialog'
@@ -72,6 +72,13 @@ const NOTICE_CATEGORY_META = enumLabels(NoticeCategory, {
     icon: Megaphone,
     badgeClass: 'bg-[#e8f8ff] text-[var(--app-accent-text)]',
   },
+  [NoticeCategory.STUDY]: {
+    label: '스터디',
+    shortLabel: '스터디',
+    featuredLabel: '최신 스터디',
+    icon: BookOpen,
+    badgeClass: 'bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]',
+  },
   [NoticeCategory.PROMOTION]: {
     label: '홍보',
     shortLabel: '홍보',
@@ -97,6 +104,7 @@ const NOTICE_CATEGORY_META = enumLabels(NoticeCategory, {
 
 const NOTICE_CATEGORY_OPTIONS = [
   NoticeCategory.GENERAL,
+  NoticeCategory.STUDY,
   NoticeCategory.PROMOTION,
   NoticeCategory.SMALL_GROUP,
   NoticeCategory.JOB,
@@ -442,6 +450,19 @@ function NoticeBoard() {
   }
 
   const [voting, setVoting] = useState(false)
+  const copyForKakao = async () => {
+    if (!selectedNotice) return
+    const publicTitle = selectedNotice.publicVisible === true
+    const text = publicTitle
+      ? `COM's 공지\n${selectedNotice.title}`
+      : "COM's 회원 공지\n로그인한 동아리원만 볼 수 있습니다."
+    try {
+      await navigator.clipboard.writeText(`${text}\n\n${window.location.origin}/notices/${selectedNotice.id}`)
+      showToast({ message: '카톡용 문구를 복사했습니다.', tone: 'success' })
+    } catch {
+      showToast({ message: '문구를 복사하지 못했습니다.', tone: 'error' })
+    }
+  }
   const handleNoticeVote = async () => {
     if (!selectedNotice || voting) return
     setVoting(true)
@@ -480,7 +501,7 @@ function NoticeBoard() {
             <div className="min-w-0">
               <span className="coms-icon coms-board-icon" aria-hidden="true"><Megaphone size={22} strokeWidth={2} /></span>
               <PageHeading className="apple-display mt-2 text-4xl sm:text-5xl">{headerTitle}</PageHeading>
-              <p className="apple-copy mt-3 max-w-xl text-base sm:text-lg">공지, 홍보, 소모임, 취업공고를 한 화면에서 빠르게 확인하고 검색합니다.</p>
+              <p className="apple-copy mt-3 max-w-xl text-base sm:text-lg">공지와 스터디, 소모임, 홍보, 취업공고를 한 화면에서 빠르게 확인하고 검색합니다.</p>
               {!user && <p className="apple-copy mt-2 text-sm">공개된 공지만 표시됩니다. <Link to="/login" state={{ from: location }} className="font-bold underline">로그인</Link>하면 회원 전용 공지도 볼 수 있습니다.</p>}
             </div>
             {(!urlId && visibleMode === 'list') ? (
@@ -514,7 +535,7 @@ function NoticeBoard() {
                   )
                 })}
               </div>
-              <div className="apple-control-strip hidden gap-3 px-4 py-4 sm:grid sm:px-6 md:grid-cols-2 xl:grid-cols-4">
+              <div className="apple-control-strip hidden gap-3 px-4 py-4 sm:grid sm:px-6 md:grid-cols-2 xl:grid-cols-5">
                 {featuredNotices.map(({ category, notice }) => {
                   const meta = noticeCategoryMeta(category)
                   const Icon = meta.icon
@@ -814,6 +835,9 @@ function NoticeBoard() {
             <div className="grid grid-cols-2 gap-2 border-t border-[var(--app-hairline)] px-4 py-4 sm:flex sm:flex-row sm:flex-wrap sm:justify-between sm:gap-2.5 sm:px-5">
               <button type="button" onClick={backToList} className="apple-action-secondary inline-flex min-h-12 items-center justify-center px-4 py-2 text-sm max-md:col-span-2 sm:min-h-0">
                 목록
+              </button>
+              <button type="button" onClick={() => void copyForKakao()} className="apple-action-secondary inline-flex min-h-12 items-center justify-center gap-1.5 px-4 py-2 text-sm max-md:col-span-2 sm:min-h-0">
+                <Copy size={15} aria-hidden="true" />카톡용 문구 복사
               </button>
               {canManageSensitiveAdmin(user?.role) && (
                 <button type="button" onClick={() => setEditingAuthor(true)} className="inline-flex min-h-12 items-center justify-center gap-1 rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-2 text-sm font-bold sm:min-h-0">

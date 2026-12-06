@@ -13,7 +13,7 @@ import { chooseCodingLanguage, problemStarter, readCodingSettings } from './codi
 import type { BlockLang } from '../playground/classify'
 import { runRemote, type RunOutput, type TournamentSubmission } from '../playground/runner'
 import { decodeShareHash, encodeShareHash } from '../playground/storage'
-import { buildProgram, gradeExercise, mapDiagnostics, type GradeReport } from './grade'
+import { buildProgram, gradeExercise, mapDiagnostics, type GradeReport, type MappedDiagnostic } from './grade'
 import { MiniMarkdown } from './markdown'
 import { exercisesFor, findExercise, findNumberedExercise } from './problems'
 import { exercisePath } from './problemNumbers'
@@ -161,6 +161,11 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, battleCode, tou
   const judgeProgress = useJudgeProgress(number !== undefined)
   const record = progress[problem.id]
   const web = isWeb(problem)
+  const [narrowView, setNarrowView] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches)
+  const [separateView, setSeparateView] = useState(false)
+  const [activePanel, setActivePanel] = useState<'statement' | 'code' | 'results'>(() =>
+    location.hash === '#judge-workspace' ? 'code' : location.hash === '#judge-results' ? 'results' : 'statement')
+  const tabMode = number !== undefined && !web && (narrowView || separateView)
   const langs = web ? [] : [...numberedLanguages(problem)]
     .sort((a, b) => Number(b === studyId) - Number(a === studyId) ||
       Number(problem.langs.includes(b)) - Number(problem.langs.includes(a)))
@@ -201,6 +206,12 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, battleCode, tou
 
   useEffect(() => { markOpened(problem.id); return () => { flushSaves(); abortRef.current?.abort() } }, [problem.id])
   useEffect(() => {
+    const media = window.matchMedia('(max-width: 900px)')
+    const update = () => setNarrowView(media.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+  useEffect(() => {
     if (!countdown) return
     const timer = window.setInterval(() => setCountdown((remaining) => Math.max(0, remaining - 1)), 1000)
     return () => window.clearInterval(timer)
@@ -230,6 +241,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, battleCode, tou
   }
   const run = useCallback(async () => {
     if (web || busy || countdown) return
+    setActivePanel('results')
     setRunningKind('run')
     setBusy(true); setSingle(null); setGrade(null); setMessage('')
     editorRef.current?.clearDiagnostics()
@@ -247,6 +259,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, battleCode, tou
   }, [web, busy, countdown, problem, lang, stdin])
   const submit = useCallback(async () => {
     if (web || busy || countdown || !canSubmit) return
+    setActivePanel('results')
     setRunningKind('grade')
     setBusy(true); setGrade(null); setSingle(null); setMessage('')
     editorRef.current?.clearDiagnostics()
@@ -307,18 +320,32 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, battleCode, tou
     }
   }
   const login = () => navigate('/login', { state: { from: { pathname: location.pathname, search: location.search, hash: location.hash } } })
+  const focusDiagnostic = (diagnostic: MappedDiagnostic) => {
+    if (diagnostic.source !== 'student') return
+    setActivePanel('code')
+    window.requestAnimationFrame(() => editorRef.current?.goToLine(diagnostic.line, diagnostic.column))
+  }
+  const openHints = () => {
+    setActivePanel('statement')
+    window.requestAnimationFrame(() => document.getElementById('judge-help')?.scrollIntoView({ block: 'start' }))
+  }
 
-  return <main className="study-page ex-page judge-problem">
+  return <main className="study-page ex-page judge-problem" data-tab-mode={tabMode || undefined}>
     <ProblemBackLink studyId={studyId} fromAlgorithms={fromAlgorithms} battleLink={battleLink} tournamentLink={tournamentLink} />
     {battleCode && <ClubBattleBanner code={battleCode} />}
     {tournament && <TournamentBanner {...tournament} />}
     <header className="ex-head"><div><p className="ex-eyebrow">{number === undefined ? '실습 문제' : `문제 ${number}번`}</p><PageHeading>{problem.title}</PageHeading><div className="ex-meta"><JudgeTierBadge problem={problem} />{number === undefined && <span>{LEVEL_NAME[problem.level - 1]}</span>}{problem.topics.map((topic) => <span key={topic}>{topic}</span>)}</div></div></header>
-    <nav className="judge-mobile-nav" aria-label="문제 화면 이동">
+    {number !== undefined && !web ? <nav className="judge-view-nav" aria-label="문제 화면">
+      <button type="button" className="judge-layout-toggle" aria-pressed={separateView} onClick={() => setSeparateView((value) => !value)}>{separateView ? '나란히 보기' : '한 화면씩 보기'}</button>
+      {tabMode && <div className="judge-view-tabs" role="group" aria-label="표시할 화면">
+        {([['statement', '문제'], ['code', '코드 작성'], ['results', '결과']] as const).map(([panel, label]) => <button key={panel} type="button" aria-controls={panel === 'statement' ? 'judge-statement' : panel === 'code' ? 'judge-code' : 'judge-results'} aria-pressed={activePanel === panel} onClick={() => setActivePanel(panel)}>{label}</button>)}
+      </div>}
+    </nav> : <nav className="judge-mobile-nav" aria-label="문제 화면 이동">
       <a href="#judge-statement">문제 설명</a><a href="#judge-workspace">코드 작성</a><a href="#judge-results">실행 결과</a>
       {number !== undefined && !competing && <a href="#judge-help">힌트·질문</a>}
-    </nav>
+    </nav>}
     <div className="ex-columns">
-      <section id="judge-statement" className="ex-panel ex-statement" aria-label="문제 설명">
+      <section id="judge-statement" className="ex-panel ex-statement" aria-label="문제 설명" hidden={tabMode && activePanel !== 'statement'}>
         <MiniMarkdown text={problem.statement} />
         {!web && <>{problem.inputSpec && <section className="ex-spec"><h2>입력</h2><MiniMarkdown text={problem.inputSpec} /></section>}{problem.outputSpec && <section className="ex-spec"><h2>출력</h2><MiniMarkdown text={problem.outputSpec} /></section>}
           <section className="ex-examples"><h2>예제</h2>{problem.examples.map((example, index) => <div className="ex-example" key={index}><h3>예제 {index + 1}</h3><OutputBox title="입력" value={example.stdin} /><button type="button" onClick={() => void navigator.clipboard.writeText(example.stdin)}>입력 복사</button><OutputBox title="출력" value={example.expected} /><button type="button" onClick={() => void navigator.clipboard.writeText(example.expected)}>출력 복사</button>{example.explain && <p>{example.explain}</p>}</div>)}</section></>}
@@ -334,34 +361,37 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, battleCode, tou
           (problem.hints.length > 0 && <section className="ex-hints"><h2>힌트</h2>{problem.hints.slice(0, shownHints).map((hint, index) => <div key={index}><MiniMarkdown text={hint} /></div>)}{shownHints < problem.hints.length && <button type="button" onClick={() => setShownHints((count) => count + 1)}>힌트 하나 보기</button>}</section>)}
         {!competing && (web || problem.solution[lang]) && <section className="ex-solution"><button type="button" onClick={revealSolution}>답 보기</button>{showSolution && <div><h2>참고 답안</h2>{web ? <><h3>HTML</h3><SolutionEditor lang="html" code={problem.solution.html} /><h3>CSS</h3><SolutionEditor lang="css" code={problem.solution.css} /><h3>JavaScript</h3><SolutionEditor lang="js" code={problem.solution.js} /></> : <SolutionEditor lang={lang} code={problem.solution[lang] ?? ''} />}{problem.explain && <MiniMarkdown text={problem.explain} />}</div>}</section>}
       </section>
-      <section id="judge-workspace" className="ex-panel ex-workspace" aria-label="코드 작성 및 채점">
+      <section id="judge-workspace" className="ex-panel ex-workspace" aria-label="코드 작성 및 채점" hidden={tabMode && activePanel === 'statement'}>
         {web ? <WebWorkspace exercise={problem} onSolved={() => setSolved(true)} /> : <>
+          <div id="judge-code" hidden={tabMode && activePanel !== 'code'}>
           {langs.length > 1 && <div className="ex-tabs" role="tablist" aria-label="프로그래밍 언어">{langs.map((language) => <button key={language} type="button" role="tab" aria-selected={lang === language} disabled={busy} onClick={() => { flushSaves(); setLang(language); setGrade(null); setSingle(null) }}>{LANG_NAMES[language]}</button>)}</div>}
           {shared && lang === sharedLang && <div className="ex-shared" role="region" aria-label="공유된 코드"><p>공유된 코드를 보고 있어요. 내 코드는 그대로 보관됩니다.</p><button type="button" onClick={() => leaveShared(false)}>내 코드로 돌아가기</button><button type="button" onClick={() => leaveShared(true)}>이 코드로 저장</button></div>}
           <div className="judge-editor-tools">
             <strong>{LANG_NAMES[lang]} 코드</strong>
-            {number !== undefined && !competing && <a className="judge-tools-link" href="#judge-help">힌트·질문</a>}
+            {number !== undefined && !competing && (tabMode ? <button type="button" className="judge-tools-link" onClick={openHints}>힌트·질문</button> : <a className="judge-tools-link" href="#judge-help">힌트·질문</a>)}
             <Link className="judge-tools-link" to="/study/algorithms/settings" state={{ from: location.pathname + location.search + location.hash }}><Settings2 size={16} aria-hidden="true" />코딩 설정</Link>
           </div>
           <div className="ex-actions"><button type="button" onClick={() => void run()} disabled={busy || countdown > 0}>실행</button><button type="button" className="ex-primary" onClick={() => void submit()} disabled={busy || countdown > 0 || !canSubmit}>{tournament ? '대회 제출' : battleCode ? '배틀 제출' : '제출'}</button><span className="ex-actions-gap" aria-hidden="true" /><button type="button" className="ex-quiet" onClick={reset} disabled={busy}>초기화</button>{!competing && <button type="button" className="ex-quiet" onClick={share}>내 풀이 공유</button>}</div>
           <CodePane key={lang} lang={lang} initial={currentCode} appearance={settings.appearance} editorRef={editorRef} onChange={updateCode} onRun={() => void run()} onSubmit={() => void submit()} />
           <label className="ex-stdin">직접 실행 입력 (stdin)<textarea value={stdin} onChange={(event) => setStdin(event.target.value)} rows={3} /></label>
           <p className="ex-shortcuts">⌘/Ctrl+Enter 실행 · ⌘/Ctrl+Shift+Enter 제출</p>
-          <span id="judge-results" className="judge-result-anchor" aria-hidden="true" />
+          </div>
+          <section id="judge-results" className="judge-results-panel" aria-label="실행 결과" hidden={tabMode && activePanel !== 'results'}>
           {!busy && !message && !single && !grade && <p className="judge-result-empty">실행하거나 제출하면 결과가 여기에 표시됩니다.</p>}
           {busy && <p role="status">{runningKind === 'grade' ? '채점 중...' : '실행 중...'}</p>}
           {message && <div className="ex-busy" role={needsLogin ? 'alert' : 'status'}><p>{message}{countdown > 0 && ` ${countdown}초 후 다시 시도할 수 있어요.`}</p>{needsLogin && <button type="button" onClick={login}>로그인하러 가기</button>}</div>}
-          {single && <div className="ex-results" role="status"><h2>{single.stage === 'compile' && !single.ok ? '컴파일 오류' : single.timedOut ? '시간 초과' : single.exitCode ? '실행 오류' : '실행 결과'}</h2><OutputBox title="출력" value={single.stdout} />{single.stderr && <OutputBox title="오류 출력" value={single.stderr} />}{mapDiagnostics(single.diagnostics, problem, lang, currentCode).map((diagnostic, index) => <button key={index} type="button" onClick={() => diagnostic.source === 'student' && editorRef.current?.goToLine(diagnostic.line, diagnostic.column)}>{diagnostic.source === 'harness' ? '채점 코드' : `${diagnostic.line}번째 줄`}: {diagnostic.message}</button>)}</div>}
-          {grade && <div className="ex-results" aria-live="polite"><div ref={summaryRef} tabIndex={-1} data-ex-result-summary className={`ex-summary${grade.solved ? ' ex-success' : ''}`} role="status"><h2>{grade.compileError ? '컴파일 에러' : `${grade.passed}/${grade.total} 통과`}</h2>{grade.solved && <p>문제를 해결했어요!</p>}{grade.progress && <p>누적 {grade.progress.solved.length}문제 해결{grade.progress.streak > 0 && ` · ${grade.progress.streak}일 연속 풀이`}</p>}</div>{grade.compileError && <OutputBox title="컴파일 오류" value={grade.stderr} />}{grade.diagnostics.map((diagnostic, index) => <button key={index} type="button" onClick={() => diagnostic.source === 'student' && editorRef.current?.goToLine(diagnostic.line, diagnostic.column)}>{diagnostic.source === 'harness' ? '채점 코드' : `${diagnostic.line}번째 줄`}: {diagnostic.message}</button>)}{grade.privateCases
+          {single && <div className="ex-results" role="status"><h2>{single.stage === 'compile' && !single.ok ? '컴파일 오류' : single.timedOut ? '시간 초과' : single.exitCode ? '실행 오류' : '실행 결과'}</h2><OutputBox title="출력" value={single.stdout} />{single.stderr && <OutputBox title="오류 출력" value={single.stderr} />}{mapDiagnostics(single.diagnostics, problem, lang, currentCode).map((diagnostic, index) => <button key={index} type="button" onClick={() => focusDiagnostic(diagnostic)}>{diagnostic.source === 'harness' ? '채점 코드' : `${diagnostic.line}번째 줄`}: {diagnostic.message}</button>)}</div>}
+          {grade && <div className="ex-results" aria-live="polite"><div ref={summaryRef} tabIndex={-1} data-ex-result-summary className={`ex-summary${grade.solved ? ' ex-success' : ''}`} role="status"><h2>{grade.compileError ? '컴파일 에러' : `${grade.passed}/${grade.total} 통과`}</h2>{grade.solved && <p>문제를 해결했어요!</p>}{grade.progress && <p>누적 {grade.progress.solved.length}문제 해결{grade.progress.streak > 0 && ` · ${grade.progress.streak}일 연속 풀이`}</p>}</div>{grade.compileError && <OutputBox title="컴파일 오류" value={grade.stderr} />}{grade.diagnostics.map((diagnostic, index) => <button key={index} type="button" onClick={() => focusDiagnostic(diagnostic)}>{diagnostic.source === 'harness' ? '채점 코드' : `${diagnostic.line}번째 줄`}: {diagnostic.message}</button>)}{grade.privateCases
             ? <ol className="judge-verdict-list">{grade.cases.map((test) => <li key={test.index} data-result={test.verdict}>테스트 {test.index + 1}<strong>{test.label}</strong></li>)}</ol>
             : grade.cases.map((test) => <details className="ex-case" key={test.index} open={test.verdict !== 'correct'}><summary>테스트 {test.index + 1} · {test.label}</summary><div><OutputBox title="입력" value={test.input} /><OutputBox title="기대 출력" value={test.expected} /><OutputBox title="실제 출력" value={test.actual} />{test.stderr && <OutputBox title="오류 출력" value={test.stderr} />}{test.diff.length > 0 && <pre className="ex-diff">{test.diff.map((line) => `${line.kind === 'add' ? '+ ' : line.kind === 'del' ? '- ' : '  '}${line.text}`).join('\n')}</pre>}</div></details>)}
           </div>}
           {number !== undefined && !tournament && (grade?.progress ?? judgeProgress)?.solved.includes(number) && <button type="button" className="judge-share" onClick={() => void shareAchievement()}>해결 성취 공유하기</button>}
+          </section>
         </>}
         {web && <span id="judge-results" className="judge-result-anchor" aria-hidden="true" />}
-        {tournamentLink ? <Link className="ex-next" to={tournamentLink}>대회 대진표 보기</Link> : battleLink ? <Link className="ex-next" to={battleLink}>배틀 현황 보기</Link> : solved && (fromAlgorithms
+        {(!tabMode || activePanel === 'results') && (tournamentLink ? <Link className="ex-next" to={tournamentLink}>대회 대진표 보기</Link> : battleLink ? <Link className="ex-next" to={battleLink}>배틀 현황 보기</Link> : solved && (fromAlgorithms
           ? <Link className="ex-next" to="/study/algorithms">과제 확인 →</Link>
-          : next && <Link className="ex-next" to={exercisePath(studyId, next.id)}>다음 문제 →</Link>)}
+          : next && <Link className="ex-next" to={exercisePath(studyId, next.id)}>다음 문제 →</Link>))}
       </section>
     </div>
   </main>

@@ -2663,7 +2663,7 @@ test('quick jump is offered beside the menu button on a phone', async ({ page })
   await page.getByRole('button', { name: '빠른 이동 열기' }).click()
   const dialog = page.getByRole('dialog', { name: '빠른 이동' })
   await dialog.getByRole('combobox', { name: '어디로 갈까요?' }).fill('ㅎㄷ')
-  await expect(dialog.getByRole('option')).toHaveText([/활동/, /활동 기록/, /순서 지키는 신호등/])
+  await expect(dialog.getByRole('option')).toHaveText([/활동/, /활동 기록/, /사용자 행동과 화면/, /순서 지키는 신호등/])
   // A tap goes there. The page is for members, so a guest lands on its guide screen (not a redirect).
   await dialog.getByRole('option', { name: /활동 기록/ }).click()
   await expectMembersGate(page, '/activity-log')
@@ -3015,7 +3015,7 @@ test('study hub has no Circuit Lab card and the Arduino page has no banner', asy
   }
 })
 
-test('Lab is in navigation and footer, with code-block buttons only on Arduino', async ({ page }) => {
+test('Lab is on the home, navigation and footer, with code-block buttons only on Arduino', async ({ page }) => {
   await mockAdminApis(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   for (const path of ['/', '/study', '/study/arduino']) {
@@ -3023,7 +3023,8 @@ test('Lab is in navigation and footer, with code-block buttons only on Arduino',
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     // Playground buttons are injected imperatively after render: wait for them before counting.
     if (path === '/study/arduino') await expect(page.getByRole('button', { name: 'Circuit Lab에서 열기' }).first()).toBeVisible()
-    await expect(page.locator('main a[href*="/lab"]')).toHaveCount(0)
+    if (path === '/') await expect(page.getByRole('main').getByRole('link', { name: /회로 Lab/ })).toHaveAttribute('href', '/lab/')
+    else await expect(page.locator('main a[href*="/lab"]')).toHaveCount(0)
     await expect(page.getByRole('navigation', { name: '사이트맵' }).getByRole('link', { name: '회로 Lab' })).toHaveAttribute('href', '/lab/')
     // The nav entry lives in the panel: open it.
     await page.getByRole('button', { name: '배움', exact: true }).click()

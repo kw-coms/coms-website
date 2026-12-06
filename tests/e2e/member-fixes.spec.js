@@ -122,6 +122,55 @@ async function noticesAsMember(page, { role = 'USER', studentId = '2023000002', 
 }
 
 test.describe('notices', () => {
+  test('study notices can be filtered and authored under the same category', async ({ page }) => {
+    await mockAdminApis(page)
+    const rows = [notice(31, '전체 모임 안내', '2026-12-03T10:00:00'), notice(32, 'C 스터디 안내', '2026-12-04T10:00:00', { category: 'STUDY' })]
+    let submitted
+    await page.route('**/api/notices', route => {
+      if (route.request().method() === 'POST') {
+        submitted = route.request().postDataJSON()
+        return route.fulfill({ json: notice(33, submitted.title, '2026-12-05T10:00:00', { category: submitted.category }) })
+      }
+      return route.fulfill({ json: rows })
+    })
+    await page.goto('/notices')
+    await page.getByRole('button', { name: '스터디', exact: true }).click()
+    await expect(page.locator('tbody tr[role="button"]')).toHaveCount(1)
+    await expect(page.locator('tbody tr[role="button"]')).toContainText('C 스터디 안내')
+    await page.getByRole('button', { name: '공지 작성' }).click()
+    await page.getByPlaceholder('제목', { exact: true }).fill('Python 스터디 안내')
+    await page.locator('[contenteditable="true"]').last().fill('다음 주 학습 계획')
+    await page.getByRole('button', { name: '저장', exact: true }).click()
+    await expect.poll(() => submitted?.category).toBe('STUDY')
+  })
+
+  test('a visitor can copy an explicitly public notice for Kakao', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await mockOptionalApis(page)
+    const publicNotice = notice(4, '공개 세미나 안내', '2026-12-05T10:00:00', { publicVisible: true })
+    await page.route('**/api/notices/4', route => route.fulfill({ json: publicNotice }))
+    await page.goto('/notices/4')
+
+    await page.getByRole('button', { name: '카톡용 문구 복사' }).click()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`COM's 공지\n공개 세미나 안내\n\n${new URL(page.url()).origin}/notices/4`)
+    await expect(page).toHaveURL(/\/notices\/4$/)
+  })
+
+  test('Kakao copy keeps a public title and hides a member-only title', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await noticesAsMember(page)
+    await page.route('**/api/notices/1', route => route.fulfill({ json: { ...noticeRows[0], publicVisible: true } }))
+    await page.goto('/notices/1')
+    await page.getByRole('button', { name: '카톡용 문구 복사' }).click()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`COM's 공지\n오래된 고정 공지\n\n${new URL(page.url()).origin}/notices/1`)
+
+    await page.goto('/notices/2')
+    await page.getByRole('button', { name: '카톡용 문구 복사' }).click()
+    const copied = await page.evaluate(() => navigator.clipboard.readText())
+    expect(copied).toBe(`COM's 회원 공지\n로그인한 동아리원만 볼 수 있습니다.\n\n${new URL(page.url()).origin}/notices/2`)
+    expect(copied).not.toContain(noticeRows[1].title)
+  })
+
   test('an officer keeps the notice write button when the permissions API is unavailable', async ({ page }) => {
     await noticesAsMember(page, { role: 'OFFICER' })
     let unavailable = true

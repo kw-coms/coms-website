@@ -17,10 +17,11 @@ for (const kind of ['guest', 'member']) {
   assert.match(steps[2].targets[0], /data-tour-path="\/apps"/)
   assert.equal(steps[4].surface, 'ask')
   assert.deepEqual(steps[4].targets, ['#coms-ask-panel'])
-  assert.match(steps[1].body, /배움.*스터디 자료.*회로 Lab/)
-  assert.match(steps[2].body, /도구.*작품/)
-  assert.match(steps[3].body, /화면 설정.*인트로.*강조/)
-  assert.match(steps[4].body, /세 가지.*다른 질문/)
+  assert.match(steps[1].title, /스터디 자료.*회로 Lab/)
+  assert.match(steps[1].body, /배움.*회로 Lab/)
+  assert.match(steps[2].body, /작품.*앱과 서비스/)
+  assert.match(steps[3].body, /테마와 효과.*튜토리얼/)
+  assert.match(steps[4].body, /자주 묻는 질문.*이메일로 문의/)
   assert.match(steps[5].body, /메뉴/)
 }
 for (const kind of ['guest', 'member']) {
@@ -31,7 +32,7 @@ for (const kind of ['guest', 'member']) {
   }
 }
 assert.match(MOBILE_TOUR_STEPS.guest[1].body, /로그인/)
-assert.match(MOBILE_TOUR_STEPS.member[1].body, /강의 본문/)
+assert.match(MOBILE_TOUR_STEPS.member[1].body, /강의를 읽고 문제를 풀어/)
 assert.match(MOBILE_TOUR_STEPS.guest[5].body, /로그인/)
 assert.match(MOBILE_TOUR_STEPS.member[5].body, /계정 설정/)
 

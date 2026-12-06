@@ -55,6 +55,42 @@
   font-weight: 750;
 }
 
+.compact-home__learning {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.compact-home__learning-link {
+  display: flex;
+  height: 100%;
+  min-height: 56px;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--app-hairline);
+  border-radius: 11px;
+  padding: 8px;
+  background: var(--app-surface-soft);
+  color: var(--app-text);
+  text-decoration: none;
+  transition: background .16s ease, border-color .16s ease;
+}
+
+.compact-home__learning-link > svg {
+  flex: none;
+  color: var(--app-accent-text);
+}
+
+.compact-home__learning-link span { min-width: 0; overflow-wrap: anywhere; }
+.compact-home__learning-link strong { display: block; font-size: 14px; font-weight: 750; }
+.compact-home__learning-link small { display: block; color: var(--app-muted); font-size: 12px; }
+.compact-home__learning-link:hover, .compact-home__learning-link:active {
+  border-color: var(--app-accent-border);
+  background: var(--app-accent-soft);
+}
+
 .compact-home__recruit {
   display: grid;
   gap: 4px;
@@ -269,11 +305,13 @@
 }
 
 @media (max-width: 560px) {
-  .compact-home__inner { width: min(100% - 32px, 1180px); }
-  .compact-home__hero { border-radius: 18px; }
+  .compact-home__inner { width: min(100% - 32px, 1180px); padding-top: calc(var(--apple-nav-height, 44px) + 16px); }
+  .compact-home__hero { border-radius: 18px; gap: 20px; }
   .compact-home__actions > a { flex: 1; justify-content: center; }
 }
 
+:root[data-perf='lite'] .compact-home__learning-link { transition: none; }
+
 @media (prefers-reduced-motion: reduce) {
-  .compact-home__next, .compact-home__row, .compact-home__icon { transition: none; }
+  .compact-home__learning-link, .compact-home__next, .compact-home__row, .compact-home__icon { transition: none; }
 }

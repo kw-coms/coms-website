@@ -15,6 +15,12 @@ inside(opening, phone, 330)
 assert.ok(opening.spot)
 assert.ok(opening.top > 44, 'header stays visible above the card')
 
+const middleMenu = placeTourCard({ left: 12, top: 220, width: 296, height: 44 }, 296, 310, phone, true)
+inside(middleMenu, phone, 310)
+assert.equal(middleMenu.maxHeight, 310,
+  'when neither side fits, the full card fits in the phone instead of clipping its action row')
+assert.ok(middleMenu.spot, 'the target remains highlighted when the card centers over it')
+
 const ask = { left: 225, top: 504, width: 83, height: 44 }
 const questions = placeTourCard(ask, 296, 420, phone, true)
 inside(questions, phone, 420)
