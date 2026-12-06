@@ -3,6 +3,27 @@ import { asMember, mockAdminApis, mockOptionalApis } from './visualSupport.js'
 
 test.use({ serviceWorkers: 'block' })
 
+test('visitors can find separate public events on the same date from a filtered list', async ({ page }) => {
+  await mockOptionalApis(page)
+  const base = { category: 'CONTEST', sourceName: '예시 기관', sourceUrl: 'https://example.com/contest' }
+  await page.route('**/api/opportunities', (route) => route.fulfill({ json: [
+    { ...base, id: 10, title: '토요일 알고리즘 대회', eventStart: '2026-12-12', eventEnd: '2026-12-13' },
+    { ...base, id: 20, title: '일요일 보안 세미나', category: 'CONFERENCE', eventStart: '2026-12-13T19:00' },
+    { ...base, id: 30, title: '월요일 행사', eventStart: '2026-12-14' },
+  ] }))
+
+  await page.goto('/opportunities?category=CONTEST')
+  const compare = page.getByRole('button', { name: '토요일 알고리즘 대회 같은 날짜 비교' })
+  await compare.click()
+  await expect(compare).toHaveAttribute('aria-expanded', 'true')
+  const card = page.locator('#opportunity-10')
+  await expect(card.getByText('행사일이 같은 일정 1건')).toBeVisible()
+  await expect(card.getByRole('link', { name: '월요일 행사' })).toHaveCount(0)
+  await card.getByRole('link', { name: '일요일 보안 세미나' }).click()
+  await expect(page).toHaveURL(/\/opportunities#opportunity-20$/)
+  await expect(page.getByRole('heading', { name: '일요일 보안 세미나' })).toBeVisible()
+})
+
 test('a member opens an external event recruiting group and finds it from the event', async ({ page }) => {
   await mockOptionalApis(page)
   await asMember(page)

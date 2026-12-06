@@ -51,7 +51,7 @@ export async function chapterMismatches(problems) {
   const sections = {}
   const mismatches = []
   for (const [lang, allowed] of Object.entries(chapters)) {
-    const html = await readFile(join(root, 'src/pages/study/content', `${lang}.html`), 'utf8')
+    const html = await readFile(join(root, 'backend/src/main/resources/study-lessons', `${lang}.html`), 'utf8')
     sections[lang] = new Set([...html.matchAll(/<section\b[^>]*\bid=["']([^"']+)["']/g)].map(match => match[1]))
     for (const chapter of allowed) {
       if (!sections[lang].has(chapter)) mismatches.push(`${lang}: allowlisted chapter ${chapter} has no section[id]`)

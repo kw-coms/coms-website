@@ -5,9 +5,9 @@ import { validateScene } from '../core/scene';
 import { MISSIONS } from './catalog';
 
 describe('mission catalogue', () => {
-  it('has ten distinct Korean lessons with usable metadata and checker steps', () => {
-    expect(MISSIONS).toHaveLength(10);
-    expect(new Set(MISSIONS.map(m => m.id)).size).toBe(10);
+  it('has fourteen distinct Korean lessons with usable metadata and checker steps', () => {
+    expect(MISSIONS).toHaveLength(14);
+    expect(new Set(MISSIONS.map(m => m.id)).size).toBe(14);
     for (const mission of MISSIONS) {
       expect(mission.title).toMatch(/[가-힣]/);
       expect(mission.story).toMatch(/[가-힣]/);

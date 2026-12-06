@@ -4,6 +4,7 @@ import { ArrowRight, CalendarDays, Megaphone, Users, type LucideIcon } from 'luc
 import { navGroups } from '../../data/homeContent'
 import type { SiteSettings } from '../../services/siteSettingsApi'
 import { isFullPageLink } from '../../utils/fullPageLink'
+import { useSiteLayout } from '../../utils/siteLayout'
 import './compact-home.css'
 
 const navItems = navGroups.flatMap((group) => group.items)
@@ -82,75 +83,89 @@ function QuickLinks({ ids, label }: { ids: string[]; label: string }) {
 
 export default function CompactHome({ member, latestNotice, settings, activity, recentActivity }: Props) {
   const { hash } = useLocation()
+  const siteLayout = useSiteLayout()
   useEffect(() => {
     if (['#about', '#activities', '#projects', '#recruit', '#members'].includes(hash)) {
       document.getElementById(hash.slice(1))?.scrollIntoView()
     }
   }, [hash])
 
+  const intro = (
+    <header id="opening" className="compact-home__intro">
+      <h1>{settings.homeHeroTitle}</h1>
+      <p>{settings.homeHeroCopy}</p>
+
+      {!member && (
+        <div id="recruit" className="compact-home__recruit">
+          <p className="compact-home__status">{settings.recruitCohort} {settings.recruitmentStatus}</p>
+          <p className="compact-home__period">{settings.recruitmentPeriod}</p>
+          <div className="compact-home__actions">
+            <Link className="compact-home__primary" to="/recruit">지원하기 <ArrowRight size={17} aria-hidden="true" /></Link>
+            <Link className="compact-home__secondary" to="/recruit-notice">모집 공지</Link>
+          </div>
+        </div>
+      )}
+    </header>
+  )
+  const learning = (
+    <nav className="compact-home__now" aria-label="지금 둘러보기">
+      <h2 className="compact-home__now-title" id="compact-home-learning">배움과 실습</h2>
+      <ul className="compact-home__learning" aria-labelledby="compact-home-learning">
+        {learningLinks.map(({ id, label, note, path }) => {
+          const item = navItem(id)
+          if (!item) return null
+          const to = path ?? item.path
+          const Icon = item.icon
+          return <li key={id}>
+            <Link className="compact-home__learning-link" to={to} reloadDocument={isFullPageLink(to)}>
+              <Icon size={18} aria-hidden="true" />
+              <span><strong>{label}</strong><small>{note}</small></span>
+            </Link>
+          </li>
+        })}
+      </ul>
+      <Link className="compact-home__next" to="/opportunities?sort=deadline&deadline=week">
+        <CalendarDays size={20} aria-hidden="true" />
+        <span><strong>외부 일정</strong><small>7일 내 신청 마감 보기</small></span>
+        <ArrowRight className="compact-home__arrow" size={16} aria-hidden="true" />
+      </Link>
+      {activity && (
+        <Link className="compact-home__next" to="/activities#act-upcoming">
+          <CalendarDays size={20} aria-hidden="true" />
+          <span><small>다음 일정</small><strong>{activity.title}</strong></span>
+          <em>{activityWhen(activity)}</em>
+        </Link>
+      )}
+      {recentActivity && (
+        <Link className="compact-home__next" to="/activities#timeline">
+          <CalendarDays size={20} aria-hidden="true" />
+          <span><small>최근 활동</small><strong>{recentActivity.title}</strong></span>
+          <em>{activityDate.format(Date.parse(recentActivity.date))}</em>
+        </Link>
+      )}
+      {member && (
+        <Link className="compact-home__next" to={latestNotice ? `/notices/${encodeURIComponent(latestNotice.id)}` : '/notices'}>
+          <Megaphone size={20} aria-hidden="true" />
+          <span><strong>{latestNotice?.title || '공지사항 보기'}</strong><small>최근 동아리 공지</small></span>
+          <ArrowRight className="compact-home__arrow" size={16} aria-hidden="true" />
+        </Link>
+      )}
+    </nav>
+  )
+  const workFeature = (
+    <section className="compact-home__work-feature" aria-label="회로 Lab 작품">
+      <img src="/site-layout-lab.jpg" alt="COM’s 회로 Lab에서 아두이노와 LED 회로를 연결한 화면" />
+      <div><p>직접 만드는 컴퓨터 학술동아리</p><h2>배운 것을 작품으로.</h2>
+        <Link to="/apps">부원 작품 보기 <ArrowRight size={17} aria-hidden="true" /></Link>
+      </div>
+    </section>
+  )
+
   return (
     <main className="compact-home theme-home">
       <div className="compact-home__inner">
         <div className="compact-home__hero">
-          <header id="opening" className="compact-home__intro">
-            <h1>{settings.homeHeroTitle}</h1>
-            <p>{settings.homeHeroCopy}</p>
-
-            {!member && (
-              <div id="recruit" className="compact-home__recruit">
-                <p className="compact-home__status">{settings.recruitCohort} {settings.recruitmentStatus}</p>
-                <p className="compact-home__period">{settings.recruitmentPeriod}</p>
-                <div className="compact-home__actions">
-                  <Link className="compact-home__primary" to="/recruit">지원하기 <ArrowRight size={17} aria-hidden="true" /></Link>
-                  <Link className="compact-home__secondary" to="/recruit-notice">모집 공지</Link>
-                </div>
-              </div>
-            )}
-          </header>
-
-          <nav className="compact-home__now" aria-label="지금 둘러보기">
-            <h2 className="compact-home__now-title" id="compact-home-learning">배움과 실습</h2>
-            <ul className="compact-home__learning" aria-labelledby="compact-home-learning">
-              {learningLinks.map(({ id, label, note, path }) => {
-                const item = navItem(id)
-                if (!item) return null
-                const to = path ?? item.path
-                const Icon = item.icon
-                return <li key={id}>
-                  <Link className="compact-home__learning-link" to={to} reloadDocument={isFullPageLink(to)}>
-                    <Icon size={18} aria-hidden="true" />
-                    <span><strong>{label}</strong><small>{note}</small></span>
-                  </Link>
-                </li>
-              })}
-            </ul>
-            <Link className="compact-home__next" to="/opportunities?sort=deadline&deadline=week">
-              <CalendarDays size={20} aria-hidden="true" />
-              <span><strong>외부 일정</strong><small>7일 내 신청 마감 보기</small></span>
-              <ArrowRight className="compact-home__arrow" size={16} aria-hidden="true" />
-            </Link>
-            {activity && (
-              <Link className="compact-home__next" to="/activities#act-upcoming">
-                <CalendarDays size={20} aria-hidden="true" />
-                <span><small>다음 일정</small><strong>{activity.title}</strong></span>
-                <em>{activityWhen(activity)}</em>
-              </Link>
-            )}
-            {recentActivity && (
-              <Link className="compact-home__next" to="/activities#timeline">
-                <CalendarDays size={20} aria-hidden="true" />
-                <span><small>최근 활동</small><strong>{recentActivity.title}</strong></span>
-                <em>{activityDate.format(Date.parse(recentActivity.date))}</em>
-              </Link>
-            )}
-            {member && (
-              <Link className="compact-home__next" to={latestNotice ? `/notices/${encodeURIComponent(latestNotice.id)}` : '/notices'}>
-                <Megaphone size={20} aria-hidden="true" />
-                <span><strong>{latestNotice?.title || '공지사항 보기'}</strong><small>최근 동아리 공지</small></span>
-                <ArrowRight className="compact-home__arrow" size={16} aria-hidden="true" />
-              </Link>
-            )}
-          </nav>
+          {siteLayout === 'learn' ? <>{learning}{intro}</> : siteLayout === 'works' ? <>{workFeature}{intro}{learning}</> : <>{intro}{learning}</>}
         </div>
 
         {member && (

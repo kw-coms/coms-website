@@ -1,12 +1,14 @@
 <nav class="toc" aria-label="목차">
   <div class="toc-title">COM's 앱 기초 스터디</div>
   <div class="progress"><div id="progress-bar"></div></div>
-  <div class="progress-label" id="progress-label">진도 0 / 4</div>
+  <div class="progress-label" id="progress-label">진도 0 / 6</div>
   <ol>
     <li><a href="#flow">1. 사용자 행동과 화면</a></li>
     <li><a href="#state">2. 상태와 입력</a></li>
     <li><a href="#data">3. 데이터와 오류</a></li>
     <li><a href="#check">4. 작은 앱 검증하기</a></li>
+    <li><a href="#navigation">5. 이동과 상태 복원</a></li>
+    <li><a href="#offline">6. 불확실한 요청 처리</a></li>
   </ol>
 </nav>
 <div class="study-main">
@@ -68,5 +70,29 @@
     </ol>
     <p><b>실습 결과</b> — 네 화면 상태를 종이 또는 디자인 도구에 그려 보세요. 같은 ‘출석하기’ 화면이 대기, 처리 중, 성공, 오류에서 어떻게 달라지는지 설명할 수 있으면 이 장을 마쳤습니다.</p>
     <label class="done-check"><input type="checkbox" data-done="check"> 4장 완료</label>
+  </section>
+  <section class="part" id="navigation" data-part="navigation">
+    <h2>5. 이동과 상태 복원</h2>
+    <p class="lead">화면을 오가더라도 사용자가 선택한 모임과 아직 제출하지 않은 입력을 잃지 않게 합니다. 홈 → 모임 상세 → 출석 입력 → 결과라는 이동 경로를 먼저 적어 보세요.</p>
+    <div class="table-wrap"><table class="ref"><tr><th>상태</th><th>다시 열었을 때</th><th>근거</th></tr>
+      <tr><td>선택한 모임</td><td>같은 모임 상세로 돌아갈 수 있음</td><td>모임 ID를 주소나 화면 상태에 보존</td></tr>
+      <tr><td>미제출 출석 코드</td><td>같은 화면 안에서 돌아올 때 유지</td><td>화면이 살아 있는 동안 입력 상태 유지</td></tr>
+      <tr><td>출석 완료</td><td>서버에서 다시 확인</td><td>확정 기록은 서버 응답이 기준</td></tr>
+    </table></div>
+    <p>뒤로 가기와 새로고침은 서로 다릅니다. 새로고침 후 입력 코드 보존이 꼭 필요한지 결정하고, 민감한 코드라면 주소나 영구 저장소에 넣지 않습니다. 사용자에게 버려질 입력이 있다면 이동 전에 설명합니다.</p>
+    <p><b>독립 실습</b> — 출석 코드를 입력하고 모임 상세로 돌아갔다가 다시 입력 화면을 여는 흐름을 그리세요. 모임 ID, 입력 코드, 출석 완료 상태의 저장 위치와 새로고침 후 동작을 각각 설명합니다.</p>
+    <label class="done-check"><input type="checkbox" data-done="navigation"> 5장 완료</label>
+  </section>
+  <section class="part" id="offline" data-part="offline">
+    <h2>6. 불확실한 요청 처리</h2>
+    <p class="lead">전송 도중 연결이 끊기면 서버가 출석을 처리했는지 앱이 모를 수 있습니다. 성공 표시나 중복 재전송을 서두르기 전에 현재 기록을 다시 조회합니다.</p>
+    <ol>
+      <li>제출 중에는 버튼을 잠시 잠그고 “확인 중”이라고 표시합니다.</li>
+      <li>응답이 끊기면 “처리 여부를 확인하고 있어요”라고 알리고 출석 상태를 다시 조회합니다.</li>
+      <li>서버에 완료 기록이 있으면 성공 상태로, 없으면 입력을 유지한 채 다시 시도할 수 있게 합니다.</li>
+    </ol>
+    <p>서버가 같은 출석을 여러 번 받아도 하나의 결과로 처리하도록 계약을 정하면 재시도가 더 안전합니다. 앱은 사용자에게 성공과 실패를 추측해 보여주지 않습니다.</p>
+    <p><b>독립 실습</b> — 응답이 끊긴 뒤 서버 조회가 “출석 완료”, “기록 없음”, “조회도 실패”로 돌아온 세 경우의 문구와 버튼 상태를 각각 적으세요. 마지막 경우에는 확정 결과를 표시하지 않고 다시 확인할 길을 남깁니다.</p>
+    <label class="done-check"><input type="checkbox" data-done="offline"> 6장 완료</label>
   </section>
 </div>

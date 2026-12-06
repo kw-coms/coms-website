@@ -9,6 +9,7 @@ import MemberLock from './MemberLock'
 import { startSiteTour } from './tour/tourState'
 import { setPerfPreference, usePerfState, type PerfPreference } from '../utils/perfMode'
 import { setHomeLayout, useHomeLayout, type HomeLayout } from '../utils/homeLayout'
+import { setSiteLayout, useSiteLayout, type SiteLayout } from '../utils/siteLayout'
 
 const PERF_CHOICES: { value: PerfPreference; label: string }[] = [
   { value: 'auto', label: '자동' },
@@ -85,6 +86,7 @@ export default function AppearanceControl({
   const fontSelectValue = selectedFontId ? String(selectedFontId) : ''
   const perf = usePerfState()
   const homeLayout = useHomeLayout()
+  const siteLayout = useSiteLayout()
   const { loading: authLoading } = useAuth()
   const [maxHeight, setMaxHeight] = useState<number | undefined>(undefined)
   const dialogId = useId()
@@ -110,6 +112,7 @@ export default function AppearanceControl({
   }, [setOpen])
 
   useEffect(() => () => window.cancelAnimationFrame(focusFrameRef.current), [])
+  useEffect(() => { document.documentElement.dataset.siteLayout = siteLayout }, [siteLayout])
 
   // Lets the "settings" button of the low-power notice open the panel from anywhere on the page.
   useEffect(() => {
@@ -249,6 +252,24 @@ export default function AppearanceControl({
                   </div>
 
                   <div className="mt-3 divide-y divide-[var(--app-hairline)]">
+                    <div className="pb-3">
+                      <span id={`${dialogId}-site-layout`} className={groupLabel}>화면 구성</span>
+                      <div role="radiogroup" aria-labelledby={`${dialogId}-site-layout`} className="mt-2 grid grid-cols-3 gap-1" onKeyDown={(event) => {
+                        const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
+                        if (!step) return
+                        event.preventDefault()
+                        const layouts: SiteLayout[] = ['intro', 'learn', 'works']
+                        const next = layouts[(layouts.indexOf(siteLayout) + step + layouts.length) % layouts.length]
+                        setSiteLayout(next)
+                        event.currentTarget.querySelector<HTMLElement>(`[data-site-layout-choice="${next}"]`)?.focus()
+                      }}>
+                        {([{ value: 'intro', label: '동아리 소개' }, { value: 'learn', label: '학습 중심' }, { value: 'works', label: '작품 중심' }] as const).map((choice) => (
+                          <button key={choice.value} type="button" role="radio" aria-checked={siteLayout === choice.value} tabIndex={siteLayout === choice.value ? 0 : -1} data-site-layout-choice={choice.value} onClick={() => setSiteLayout(choice.value)} className={`${chip} min-w-0 rounded-xl border border-[var(--app-hairline)] px-1.5 ${siteLayout === choice.value ? segmentOn : segmentOff}`}>
+                            {choice.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                     <div className="pb-3">
                       <span id={`${dialogId}-home-layout`} className={groupLabel}>홈 구성</span>
                       <div role="radiogroup" aria-labelledby={`${dialogId}-home-layout`} className={`${segment} mt-2`} onKeyDown={(event) => {

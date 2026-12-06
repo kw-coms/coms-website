@@ -1,12 +1,14 @@
 <nav class="toc" aria-label="목차">
   <div class="toc-title">COM's SQL 기초 스터디</div>
   <div class="progress"><div id="progress-bar"></div></div>
-  <div class="progress-label" id="progress-label">진도 0 / 4</div>
+  <div class="progress-label" id="progress-label">진도 0 / 6</div>
   <ol>
     <li><a href="#start">1. 표와 행 이해하기</a></li>
     <li><a href="#read">2. 필요한 행 찾기</a></li>
     <li><a href="#join">3. 두 표 연결하기</a></li>
     <li><a href="#practice">4. 점검하고 응용하기</a></li>
+    <li><a href="#analysis">5. 요약 결과 검증하기</a></li>
+    <li><a href="#integrity">6. 잘못된 기록 막기</a></li>
   </ol>
 </nav>
 <div class="study-main">
@@ -105,5 +107,45 @@ HAVING COUNT(t.id) = 0;</code></pre><p>앱 제작</p></details>
       </li>
     </ol>
     <label class="done-check"><input type="checkbox" data-done="practice"> 4장 완료</label>
+  </section>
+  <section class="part" id="analysis" data-part="analysis">
+    <h2>5. 요약 결과 검증하기</h2>
+    <p class="lead">여러 표를 연결한 뒤에는 어떤 행을 세는지 먼저 확인합니다. <code>WITH</code>로 중간 결과에 이름을 붙이면 집계의 근거를 읽기 쉽습니다.</p>
+    <p>앞 장의 <code>activity</code>와 <code>attendance</code>를 만든 뒤 실행하세요. <code>COUNT(DISTINCT ...)</code>는 같은 참가 코드가 여러 번 기록돼도 한 명으로 셉니다. 실제 서비스에서는 그 코드가 사람을 안정적으로 식별하는지도 검토해야 합니다.</p>
+    <pre><code>WITH headcount AS (
+  SELECT activity_id, COUNT(DISTINCT participant_code) AS people
+  FROM attendance
+  GROUP BY activity_id
+)
+SELECT a.name, COALESCE(h.people, 0) AS people
+FROM activity AS a
+LEFT JOIN headcount AS h ON h.activity_id = a.id
+ORDER BY a.id;</code></pre>
+    <p>결과는 웹 세미나 2명, 앱 제작 0명, 보안 기초 1명입니다. <code>LEFT JOIN</code>은 출석이 없는 활동도 남기고, <code>COALESCE</code>는 비어 있는 수를 0으로 표시합니다.</p>
+    <p><b>독립 실습</b> — 두 명 이상 출석한 활동의 이름을 조회하세요. 먼저 <code>headcount</code>의 활동별 수를 확인하고, 바깥 쿼리에 <code>WHERE h.people &gt;= 2</code>를 추가해 '웹 세미나'만 남는지 봅니다.</p>
+    <label class="done-check"><input type="checkbox" data-done="analysis"> 5장 완료</label>
+  </section>
+  <section class="part" id="integrity" data-part="integrity">
+    <h2>6. 잘못된 기록 막기</h2>
+    <p class="lead">중복을 조회에서 숨기는 것보다 저장 시점에 막는 편이 안전합니다. 활동 번호의 유효성과 동일한 참가자의 중복 출석을 데이터베이스가 확인하게 합니다.</p>
+    <p>새 SQLite 연습 데이터베이스에서 차례로 실행하세요. SQLite는 연결마다 외래키 검사를 켜야 합니다.</p>
+    <pre><code>PRAGMA foreign_keys = ON;
+CREATE TABLE activity_log (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL
+);
+CREATE TABLE check_in (
+  activity_id INTEGER NOT NULL REFERENCES activity_log(id),
+  participant_code TEXT NOT NULL,
+  PRIMARY KEY (activity_id, participant_code)
+);
+INSERT INTO activity_log VALUES (1, 'SQL 스터디');
+BEGIN;
+INSERT INTO check_in VALUES (1, 'A');
+COMMIT;
+SELECT * FROM check_in;</code></pre>
+    <p>조회 결과는 한 행입니다. 같은 <code>(1, 'A')</code>를 다시 넣으면 기본 키가 거부하고, 없는 활동 번호를 넣으면 외래키가 거부합니다. 여러 기록을 한 번에 바꾸는 경우에는 함께 성공하거나 되돌아가도록 트랜잭션을 설계합니다.</p>
+    <p><b>독립 실습</b> — 참가 코드 B가 활동 1에 출석하는 기록과 활동 99에 출석하는 기록을 각각 시도하세요. 조회 결과에 유효한 출석만 남는지 확인합니다.</p>
+    <label class="done-check"><input type="checkbox" data-done="integrity"> 6장 완료</label>
   </section>
 </div>

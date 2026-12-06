@@ -1,5 +1,5 @@
 // Behaviour of a /study page (ported from the standalone web-study.html), generic over the study:
-// editable HTML/CSS/JS demos (only where the markup has .demo boxes), "done" checkboxes saved in localStorage, TOC scroll-spy.
+// editable HTML/CSS/JS demos (only where the markup has .demo boxes), progress checkboxes and TOC scroll-spy.
 //
 // Demo code runs inside <iframe sandbox="allow-scripts allow-modals" src="/study-sandbox.html">.
 // The site CSP forbids inline scripts and srcdoc/blob frames inherit it, so the sandbox page
@@ -70,7 +70,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string | null, 
 }
 
 /** Wires up the study page inside `root`; returns a cleanup that undoes everything (StrictMode runs effects twice). */
-export function initStudyPage(root: HTMLElement, progressKey: string): () => void {
+export function initStudyPage(root: HTMLElement, onProgressChange: (chapter: string, completed: boolean) => void) {
   const ac = new AbortController()
   const { signal } = ac
   const created: HTMLElement[] = []
@@ -238,8 +238,6 @@ export function initStudyPage(root: HTMLElement, progressKey: string): () => voi
   }
 
   // Progress checkboxes
-  let saved: Record<string, boolean> = {}
-  try { saved = JSON.parse(localStorage.getItem(progressKey) || '{}') || {} } catch { saved = {} }
   const checks = root.querySelectorAll<HTMLInputElement>('input[data-done]')
   const bar = root.querySelector<HTMLElement>('#progress-bar')
   const barLabel = root.querySelector<HTMLElement>('#progress-label')
@@ -252,16 +250,19 @@ export function initStudyPage(root: HTMLElement, progressKey: string): () => voi
     if (bar) bar.style.width = `${checks.length ? (n / checks.length) * 100 : 0}%`
     if (barLabel) barLabel.textContent = `진도 ${n} / ${checks.length}`
   }
-  checks.forEach((c) => {
-    const part = c.getAttribute('data-done') || ''
-    c.checked = !!saved[part]
-    c.addEventListener('change', () => {
-      saved[part] = c.checked
-      try { localStorage.setItem(progressKey, JSON.stringify(saved)) } catch { /* private mode: progress just is not kept */ }
-      updateProgress()
-    }, { signal })
-  })
-  updateProgress()
+  function setProgress(completed: readonly string[], disabled: boolean) {
+    const done = new Set(completed)
+    checks.forEach((checkbox) => {
+      checkbox.checked = done.has(checkbox.dataset.done ?? '')
+      checkbox.disabled = disabled
+    })
+    updateProgress()
+  }
+  checks.forEach((checkbox) => checkbox.addEventListener('change', () => {
+    const chapter = checkbox.dataset.done
+    if (chapter) onProgressChange(chapter, checkbox.checked)
+  }, { signal }))
+  setProgress([], true)
 
   // TOC: smooth in-page scroll (without a router navigation) + current-section highlight
   const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('nav.toc a'))
@@ -304,7 +305,7 @@ export function initStudyPage(root: HTMLElement, progressKey: string): () => voi
   scrollWatch?.observe(root)
   void document.fonts?.ready.then(() => { if (!disposed) markScrollers() })
 
-  return () => {
+  function dispose() {
     disposed = true
     scrollWatch?.disconnect()
     scrollers.forEach((el) => { if (el.hasAttribute('data-scroll-region')) { el.removeAttribute('data-scroll-region'); el.removeAttribute('tabindex'); el.removeAttribute('role'); el.removeAttribute('aria-label') } })
@@ -316,4 +317,5 @@ export function initStudyPage(root: HTMLElement, progressKey: string): () => voi
     root.querySelectorAll('[data-idx]').forEach((n) => n.removeAttribute('data-idx'))
     links.forEach((a) => a.classList.remove('active', 'done'))
   }
+  return { dispose, setProgress }
 }

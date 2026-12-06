@@ -7,6 +7,7 @@ import AppProjectCard from '../apps/AppProjectCard'
 import { ListSearch } from '../common/ListTools'
 import { matchesQuery } from '../../utils/listTools'
 import { workViewerKey } from '../../utils/workViewerKey'
+import { useSiteLayout } from '../../utils/siteLayout'
 import WorkEditor from './WorkEditor'
 import { showToast } from '../common/Toast'
 import '../../styles/site-pages.css'
@@ -41,6 +42,7 @@ function CompanionServicesSection() {
 }
 
 function ViewerProjects({ user }) {
+  const siteLayout = useSiteLayout()
   const [projects, setProjects] = useState([])
   const [categories, setCategories] = useState([])
   const [loadState, setLoadState] = useState('loading')
@@ -112,6 +114,12 @@ function ViewerProjects({ user }) {
             {user && <button type="button" className="apps-chip mt-5" onClick={() => { setEditing(null); setShowEditor(true) }}>작품 올리기</button>}
           </div>
         </div>
+        {siteLayout === 'works' && <section className="apps-layout-feature" aria-label="회로 Lab 미리보기">
+          <img src="/site-layout-lab.jpg" alt="COM’s 회로 Lab에서 아두이노와 LED 회로를 연결한 화면" />
+          <div><p>COM's Lab</p><h2>직접 만들고, 보여주세요.</h2>
+            <a href="/lab/">회로 Lab 열기 ↗</a>
+          </div>
+        </section>}
 
         {showEditor && <WorkEditor key={editing?.id || 'new'} work={editing} categories={categories} onSaved={reload} onCancel={() => { setEditing(null); setShowEditor(false) }} />}
 
@@ -152,7 +160,7 @@ function ViewerProjects({ user }) {
                 <button type="button" onClick={() => { setQuery(''); setFilter('all') }} className="apple-action-secondary min-h-11 px-4 text-sm">검색 지우기</button>
               </div>
             )}
-            <div className={`apps-catalog mt-8${projects.some((project) => project.files?.length) ? ' apps-has-files' : ''}`}>
+            <div id="project-list" className={`apps-catalog mt-8${projects.some((project) => project.files?.length) ? ' apps-has-files' : ''}`}>
               {shown.map((group) => (
                 <section key={group.key} className="apps-group" data-single-project={group.projects.length === 1 || undefined}>
                   <div className="apps-group-head">

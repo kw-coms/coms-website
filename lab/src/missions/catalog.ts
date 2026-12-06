@@ -64,6 +64,24 @@ void loop(){char hit=0;for(byte r=0;r<4;r++){digitalWrite(rows[r],LOW);for(byte 
 `);
 const timer = scene('아두이노 없는 555 점멸',[part('battery','battery-9v',-70,0),part('ic','timer-555',0,-30),part('ra','resistor',-35,-20,{ohms:1000}),part('rb','resistor',-20,-30,{ohms:68000}),part('cap','capacitor-electrolytic',0,-55,{capacitance:10}),part('led','led',35,-30),part('limit','resistor',22,-30,{ohms:1000})],
   [['battery.+','ic.8'],['battery.+','ic.4'],['battery.-','ic.1'],['battery.+','ra.1'],['ra.2','ic.7'],['ic.7','rb.1'],['rb.2','ic.2'],['rb.2','ic.6'],['rb.2','cap.+'],['cap.-','battery.-'],['ic.3','limit.1'],['limit.2','led.anode'],['led.cathode','battery.-']], 'void setup() {} void loop() {} // 555 회로는 MCU 없이 작동합니다.');
+const night = fromExample('night-light', '어두워지면 켜지는 야간등', `
+void setup(){pinMode(9,OUTPUT);}
+void loop(){int light=analogRead(A0);analogWrite(9,light<450?230:0);delay(20);}
+`);
+const rgb = fromExample('rgb-cycle', '상태를 색으로 알리기', `
+void setup(){pinMode(9,OUTPUT);pinMode(10,OUTPUT);pinMode(11,OUTPUT);}
+void loop(){analogWrite(9,255);analogWrite(10,0);analogWrite(11,0);delay(500);analogWrite(9,0);analogWrite(10,255);delay(500);}
+`);
+const servo = fromExample('servo-sweep', '서보 위치 전환', `
+#include <Servo.h>
+Servo arm;
+void setup(){arm.attach(9);}
+void loop(){arm.write(30);delay(700);arm.write(150);delay(700);}
+`);
+const motion = fromExample('pir-alarm', '움직임 감지등', `
+void setup(){pinMode(2,INPUT);pinMode(8,OUTPUT);}
+void loop(){digitalWrite(8,digitalRead(2));delay(20);}
+`);
 const simple = (id:string,title:string,story:string,goal:string,hints:string[],requiredParts:PartKind[],ref:Scene,checker:Mission['checker']):Mission => ({id,title,story,goal,hints,requiredParts,allowedParts:[...new Set(ref.parts.map(p=>p.kind))],starterScene:blank(id,ref),referenceScene:withMission(id,ref),checker});
 const run=(ms:number)=>({kind:'run',ms} as const);
 const expect=(partId:string,path:string,op:'eq'|'gte'|'lte'|'between',value:number|boolean|string,max?:number)=>({kind:'expectPart',partId,path,op,value,max} as const);
@@ -85,4 +103,8 @@ export const MISSIONS: Mission[] = [
   simple('transistor-motor','트랜지스터로 모터 구동','작은 핀 신호로 모터 전류를 제어해요.','D9 PWM으로 모터를 회전·정지',['베이스에 저항을 넣으세요.','모터는 컬렉터 쪽에 연결하세요.','플라이백 다이오드 방향을 확인하세요.'],['arduino-uno','npn','dc-motor','diode'],motor,[run(500),expect('motor','motor.rpm','gte',1),run(2200),expect('motor','motor.rpm','lte',1)]),
   simple('keypad-password','키패드 비밀번호','올바른 번호만 잠금을 엽니다.','1234 입력 시 LED 켜기',['행을 차례로 LOW로 스캔하세요.','열을 INPUT_PULLUP으로 읽으세요.','키를 뗄 때까지 중복 입력을 막으세요.'],['arduino-uno','keypad-4x4','led'],keypad,[run(100),expect('led','led.brightness','lte',.1),...['1','2','3','4'].flatMap(key=>[{kind:'setInput',partId:'keys',key:'key',value:Number(key)},run(70),{kind:'setInput',partId:'keys',key:'key',value:0},run(70)] as Mission['checker']),expect('led','led.brightness','lte',.1),...['1','2','3','5'].flatMap(key=>[{kind:'setInput',partId:'keys',key:'key',value:Number(key)},run(70),{kind:'setInput',partId:'keys',key:'key',value:0},run(70)] as Mission['checker']),expect('led','led.brightness','gte',.5)]),
   simple('timer-555','아두이노 없는 555 깜빡이','IC와 저항·커패시터만으로 발진기를 만듭니다.','LED가 약 1Hz로 점멸',['RA/RB와 커패시터로 주기를 정하세요.','TRIG와 THRESH를 연결하세요.','RESET을 전원에 연결하세요.'],['timer-555','capacitor-electrolytic','led'],timer,[run(5000),{kind:'expectTransitions',partId:'led',path:'led.brightness',threshold:.5,minTransitions:3,intervalMs:500,tolerance:.35}]),
+  simple('night-switch','어두워지면 켜지는 야간등','조도 센서가 빛을 전압으로 바꾸는 과정을 확인합니다.','어두울 때 LED 켜기, 밝을 때 끄기',['CDS와 저항을 전압 분배기로 연결하세요.','A0에서 읽은 값의 임계값을 정하세요.','밝은 방과 어두운 방을 모두 확인하세요.'],['arduino-uno','photoresistor','resistor','led'],night,[{kind:'setInput',partId:'cds',key:'lux',value:1},run(250),expect('led','led.brightness','gte',.5),{kind:'setInput',partId:'cds',key:'lux',value:10000},run(250),expect('led','led.brightness','lte',.1),{kind:'setInput',partId:'cds',key:'lux',value:1},run(250),expect('led','led.brightness','gte',.5)]),
+  simple('rgb-status','상태를 색으로 알리기','한 RGB LED에서 두 상태를 색으로 구분합니다.','빨강 0.5초 다음 초록 0.5초 반복',['각 색 다리에 220Ω 저항을 넣으세요.','공통 단자는 GND에 연결하세요.','다음 색을 켜기 전에 이전 색을 끄세요.'],['arduino-uno','rgb-led','resistor'],rgb,[run(200),expect('rgb','rgb.r','gte',.3),expect('rgb','rgb.g','lte',.1),expect('rgb','rgb.b','lte',.1),run(500),expect('rgb','rgb.r','lte',.1),expect('rgb','rgb.g','gte',.3),expect('rgb','rgb.b','lte',.1),run(500),expect('rgb','rgb.r','gte',.3),expect('rgb','rgb.g','lte',.1)]),
+  simple('servo-position','서보 위치 전환','서보 모터가 지정한 두 위치를 순서대로 가리킵니다.','30도와 150도를 0.7초마다 반복',['신호선은 D9에 연결하세요.','Servo 라이브러리로 위치를 지정하세요.','전원과 GND를 모두 연결하세요.'],['arduino-uno','servo'],servo,[run(300),expect('servo','servo.angle','between',20,40),run(700),expect('servo','servo.angle','between',140,160),run(700),expect('servo','servo.angle','between',20,40)]),
+  simple('motion-light','움직임 감지등','움직임이 있으면 불을 켜고 감지가 끝나면 끕니다.','PIR 센서 신호에 따라 LED 켜기와 끄기',['센서의 OUT을 D2로 연결하세요.','OUT이 HIGH인 동안 LED를 켜세요.','움직임이 사라진 뒤 센서의 유지 시간도 확인하세요.'],['arduino-uno','pir','led','resistor'],motion,[run(100),expect('led','led.brightness','lte',.1),{kind:'setInput',partId:'sensor',key:'motion',value:true},run(150),expect('led','led.brightness','gte',.5),{kind:'setInput',partId:'sensor',key:'motion',value:false},run(2700),expect('led','led.brightness','lte',.1)]),
 ];

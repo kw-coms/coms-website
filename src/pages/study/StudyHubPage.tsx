@@ -4,10 +4,14 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../contexts/useAuth'
 import { listStudyGroups } from '../../services/studyGroupApi'
+import { listStudyCourseProgress } from '../../services/studyCourseProgressApi'
 import { groupCounts, GROUPS_KEY } from './groups/studyGroupHelpers'
 import { GroupCards } from './groups/StudyGroupCards'
 import { ArrowRight, CircuitBoard, Code2, Coffee, Database, GitBranch, LockKeyhole, Smartphone, Sparkles } from 'lucide-react'
 import { STUDIES } from './studies'
+import { studyOutline } from './studyOutline'
+import { hasCoursePractice } from './practice/coursePracticeIds'
+import { studyProgressKey } from './progress/useCourseProgress'
 import { readProgress } from './exercises/progress'
 import './study.css'
 
@@ -34,16 +38,6 @@ const tracks = [
   { id: 'working', title: '함께 만들고 지키기', note: '협업 도구와 AI 사용, 서비스 보안의 기본', ids: ['git', 'prompt', 'security'] },
 ]
 
-/** Number of finished parts saved for a study, or 0 (also when storage is unavailable). */
-function savedDone(progressKey: string) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(progressKey) || '{}')
-    return saved && typeof saved === 'object' ? Object.values(saved).filter(Boolean).length : 0
-  } catch {
-    return 0
-  }
-}
-
 /** Problem id prefix -> studies it belongs to. Kept here so the hub can tell, without loading the problem lists, which cards will show a resume link. */
 const ID_PREFIX_STUDIES: Array<[string, string[]]> = [['web-', ['web']], ['c-', ['c']], ['java-', ['java']], ['py-', ['python']], ['core-', ['c', 'java', 'python']], ['dc-', ['c', 'java', 'python']]]
 
@@ -60,6 +54,13 @@ function studiesWithResume() {
 export default function StudyHubPage() {
   // Decided before the lazy summaries arrive, so each card reserves its "이어서 풀기" row only when it will be shown.
   const { user } = useAuth()
+  const memberId = String(user?.studentId ?? '')
+  const progress = useQuery({ queryKey: studyProgressKey(memberId), queryFn: listStudyCourseProgress, enabled: Boolean(memberId) })
+  const byCourse = new Map(progress.data?.map((entry) => [entry.courseId, entry]))
+  const nextChapter = progress.data?.filter((entry) => entry.chapters.length > 0).map((entry) => ({
+    id: entry.courseId,
+    section: studyOutline[entry.courseId]?.find((chapter) => !entry.chapters.includes(chapter.id)),
+  })).find((entry) => entry.section)
   const groups = useQuery({ queryKey: [...GROUPS_KEY, user?.studentId], queryFn: () => listStudyGroups() })
   const resumable = studiesWithResume()
   const hasProgress = resumable.size > 0
@@ -69,15 +70,21 @@ export default function StudyHubPage() {
         <div className="study-hub-head">
           <div className="study-hub-title">
             <PageHeading>스터디 자료</PageHeading>
-            <p className="study-hub-lead">관심 있는 주제를 골라 순서대로 따라와 보세요. 진도는 이 브라우저에 저장됩니다.</p>
+            <p className="study-hub-lead">관심 있는 주제를 골라 순서대로 따라와 보세요. 로그인하면 다른 기기에서도 강의와 실습을 이어갈 수 있어요.</p>
             {!user && <p className="study-hub-lead"><Link to="/notices">공개 공지 보기</Link> · 회원 전용 공지는 로그인 후 확인할 수 있습니다.</p>}
           </div>
           <Suspense fallback={<div className="study-overview" data-reserve={hasProgress || undefined} aria-hidden="true" />}><StudyHubOverview reserveResume={hasProgress} /></Suspense>
         </div>
+        {nextChapter?.section && <Link className="study-overview-resume" to={`/study/${nextChapter.id}#${nextChapter.section.id}`}>
+          <ArrowRight size={18} aria-hidden="true" /><span><b>강의 이어가기</b> {STUDIES.find((study) => study.id === nextChapter.id)?.title} · {nextChapter.section.title}</span>
+        </Link>}
         <Link to="/study/algorithms" className="study-overview-resume study-algorithm-link">
           <Code2 size={18} aria-hidden="true" />
           <span><b>알고리즘 문제</b> 오늘의 문제 · 주간 문제</span>
           <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+        <Link to="/study/certifications" className="study-overview-resume study-algorithm-link">
+          <Code2 size={18} aria-hidden="true" /><span><b>자격증 실습</b> SQLD · 정보처리기사</span><ArrowRight size={16} aria-hidden="true" />
         </Link>
         <nav className="study-hub-track-links" aria-label="스터디 분야">
           {tracks.map((track) => <a key={track.id} href={`#study-track-${track.id}`}>{track.title}</a>)}
@@ -85,7 +92,8 @@ export default function StudyHubPage() {
         {tracks.map((track) => <section key={track.id} className="study-hub-track" aria-labelledby={`study-track-${track.id}`}>
           <div className="study-hub-track-head"><h2 id={`study-track-${track.id}`}>{track.title}</h2><p>{track.note}</p></div>
           <ul className="study-hub-grid">{STUDIES.filter((study) => track.ids.includes(study.id)).map((study) => {
-            const done = savedDone(study.progressKey)
+            const record = byCourse.get(study.id)
+            const done = record?.chapters.length ?? 0
             return (
               <li key={study.id} className="study-card">
                 {/* One card, several links: the title link is stretched over the card (::after), the practice links sit above it. */}
@@ -99,7 +107,9 @@ export default function StudyHubPage() {
                 <ArrowRight className="study-card-go" size={16} aria-hidden="true" />
                 <span className="study-card-desc">{study.description}</span>
                 {done > 0 && <span className="study-card-done">강의 {done}개 완료</span>}
-                <Suspense fallback={<div className="ex-hub-summary" data-reserve={resumable.has(study.id) || undefined} aria-hidden="true" />}><StudyPracticeSummary studyId={study.id} reserveResume={resumable.has(study.id)} /></Suspense>
+                {hasCoursePractice(study.id)
+                  ? <Link className="study-card-practice" to={`/study/${study.id}/practice`}>실습 문제{record?.practices.length ? ` · ${record.practices.length}개 완료` : ''}</Link>
+                  : <Suspense fallback={<div className="ex-hub-summary" data-reserve={resumable.has(study.id) || undefined} aria-hidden="true" />}><StudyPracticeSummary studyId={study.id} reserveResume={resumable.has(study.id)} /></Suspense>}
               </li>
             )
           })}</ul>

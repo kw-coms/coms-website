@@ -8,6 +8,10 @@ import { loadStudyChapters, loadStudyHtml } from './studyContent'
 import { useAuth } from '../../contexts/useAuth'
 import { useCineReveal } from '../../hooks/useSceneProgress'
 import MembersGate, { AuthCheckFailed } from '../../components/MembersGate'
+import { mergeStudyCourseProgress, setStudyChapterCompletion, type CourseProgress } from '../../services/studyCourseProgressApi'
+import { useCourseProgress, useSaveCourseProgress } from './progress/useCourseProgress'
+import { hasCoursePractice } from './practice/coursePracticeIds'
+import { studyOutline } from './studyOutline'
 import { initStudyPage } from './studyDemos'
 import { initPlayground } from './playground'
 import type { PageLang } from './playground/classify'
@@ -15,12 +19,30 @@ import './study.css'
 import './exercises/exercises.css'
 import './playground/playground.css'
 
-function StudyBody({ id }: { id: string }) {
+function legacyChapters(id: string, progressKey: string) {
+  try {
+    if (localStorage.getItem(`${progressKey}:imported`)) return []
+    const saved = JSON.parse(localStorage.getItem(progressKey) || '{}')
+    if (!saved || typeof saved !== 'object') return []
+    return studyOutline[id].filter(({ id: chapter }) => saved[chapter] === true).map(({ id: chapter }) => chapter)
+  } catch {
+    return []
+  }
+}
+
+function StudyBody({ id, studentId }: { id: string; studentId: string }) {
   const study = findStudy(id)!
   // Markup per study id; null while the (lazy) fragment is loading or failed.
   const [loaded, setLoaded] = useState<{ id: string; html: string } | null>(null)
   const [failed, setFailed] = useState(false)
+  const progress = useCourseProgress(studentId, id)
+  const saveProgress = useSaveCourseProgress(studentId)
+  const [legacy, setLegacy] = useState(() => legacyChapters(id, study.progressKey))
+  const [progressError, setProgressError] = useState(false)
+  const [savingProgress, setSavingProgress] = useState(false)
   const layoutRef = useRef<HTMLDivElement>(null)
+  const studyPage = useRef<ReturnType<typeof initStudyPage> | null>(null)
+  const changeChapter = useRef<(chapter: string, completed: boolean) => void>(() => {})
   const navigate = useNavigate()
   const location = useLocation()
   const html = loaded?.id === id ? loaded.html : null
@@ -37,7 +59,47 @@ function StudyBody({ id }: { id: string }) {
     return () => { cancelled = true }
   }, [id])
 
-  useEffect(() => (html && layoutRef.current ? initStudyPage(layoutRef.current, study.progressKey) : undefined), [html, study.progressKey])
+  async function saveChange(action: () => Promise<CourseProgress>) {
+    setSavingProgress(true)
+    setProgressError(false)
+    try {
+      saveProgress(await action())
+      return true
+    } catch {
+      setProgressError(true)
+      return false
+    } finally {
+      setSavingProgress(false)
+    }
+  }
+
+  useEffect(() => {
+    changeChapter.current = (chapter, completed) => {
+      // Disable immediately so rapid pointer or keyboard actions can't start a concurrent write.
+      studyPage.current?.setProgress(progress.data?.chapters ?? [], true)
+      void saveChange(() => setStudyChapterCompletion(id, chapter, completed))
+    }
+  })
+
+  useEffect(() => {
+    if (!html || !layoutRef.current) return
+    const mounted = initStudyPage(layoutRef.current, (chapter, completed) => changeChapter.current(chapter, completed))
+    studyPage.current = mounted
+    return () => {
+      studyPage.current = null
+      mounted.dispose()
+    }
+  }, [html])
+
+  useEffect(() => {
+    studyPage.current?.setProgress(progress.data?.chapters ?? [], !progress.isSuccess || savingProgress)
+  }, [html, progress.data, progress.isSuccess, savingProgress])
+
+  async function importLegacy() {
+    if (!await saveChange(() => mergeStudyCourseProgress(id, legacy))) return
+    try { localStorage.setItem(`${study.progressKey}:imported`, '1') } catch { /* The original remains available if storage is blocked. */ }
+    setLegacy([])
+  }
 
   // A link from quick search (/study/c#pointer) arrives before the lesson markup exists, so the browser cannot scroll to it.
   useEffect(() => {
@@ -94,9 +156,15 @@ function StudyBody({ id }: { id: string }) {
     <div className="study-page cine-root">
       <div className="study-back">
         <Link to="/study"><ArrowLeft size={14} aria-hidden="true" /> 스터디 목록</Link>
+        {hasCoursePractice(id) && <Link className="apple-action-secondary" to={`/study/${id}/practice`}>실습 문제 풀기</Link>}
       </div>
+      {(legacy.length > 0 || progress.isError || progressError) && <div className="study-progress-controls">
+        {legacy.length > 0 && <button type="button" className="apple-action-secondary" disabled={savingProgress} onClick={() => void importLegacy()}>이 브라우저의 내 진도 {legacy.length}개 가져오기</button>}
+        {progress.isError && <p role="alert">계정 진도를 불러오지 못했습니다. <button type="button" onClick={() => void progress.refetch()}>다시 불러오기</button></p>}
+        {progressError && <p role="alert">진도를 저장하지 못했습니다. 다시 시도해 주세요.</p>}
+      </div>}
       {markup ? (
-        // Trusted build-time constant (src/pages/study/content/*.html), not user content. React never re-renders it.
+        // Bundled server resource under backend/src/main/resources/study-lessons, never supplied by users.
         <div ref={layoutRef} className="study-layout" dangerouslySetInnerHTML={markup} />
       ) : (
         <p className="study-loading" role="status">{failed ? '자료를 불러오지 못했습니다. 새로고침해 주세요.' : '불러오는 중...'}</p>
@@ -138,9 +206,7 @@ export default function StudyPage() {
   const { user, loading, authError } = useAuth()
   if (!findStudy(id)) return <NotFoundPage />
   if (loading) return <div className="study-page"><p className="study-loading" role="status">불러오는 중...</p></div>
-  // ponytail: UI-only gate. The lesson HTML is still in the public JS bundle (studyContent.ts globs it), so a guest who reads the
-  // bundle can see it. Upgrade path: serve lessons from an authenticated API instead of import.meta.glob.
   if (!user && authError) return <div className="study-page"><AuthCheckFailed /></div>
   if (!user) return <StudyGuest key={id} id={id!} />
-  return <StudyBody key={id} id={id!} />
+  return <StudyBody key={`${user.studentId}:${id}`} id={id!} studentId={String(user.studentId ?? '')} />
 }

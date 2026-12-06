@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+
+const lessonIds = new Set(['web', 'arduino', 'c', 'java', 'python', 'sql', 'app', 'git', 'prompt', 'security'])
 
 /** The members-only guide a guest gets on a RequireAuth route: shown in place (no redirect), with the login link and the recruit link. */
 export async function expectMembersGate(page, path) {
@@ -46,7 +49,16 @@ export async function mockOptionalApis(page) {
 /** The non-secret `comsSession=1` hint the real login sets (path /); the app skips /api/auth/me and refresh without it. */
 export async function signInHint(pageOrContext) {
   const url = test.info().project.use.baseURL
-  await (pageOrContext.context ? pageOrContext.context() : pageOrContext).addCookies([{ name: 'comsSession', value: '1', url }])
+  const context = pageOrContext.context ? pageOrContext.context() : pageOrContext
+  await context.addCookies([{ name: 'comsSession', value: '1', url }])
+  if (pageOrContext.route) {
+    await pageOrContext.route('**/api/study-lessons/*', (route) => {
+      const id = new URL(route.request().url()).pathname.split('/').at(-1)
+      if (!lessonIds.has(id)) return route.fulfill({ status: 404, json: { message: 'Not found' } })
+      const html = readFileSync(new URL(`../../backend/src/main/resources/study-lessons/${id}.html`, import.meta.url), 'utf8')
+      return route.fulfill({ status: 200, json: { html }, headers: { 'Cache-Control': 'private, no-store' } })
+    })
+  }
 }
 
 export async function mockAdminMembers(page, members) {

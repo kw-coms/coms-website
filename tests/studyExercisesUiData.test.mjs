@@ -114,7 +114,11 @@ test('progress hook sees cross-tab changes after all subscribers unmount', async
 })
 
 test('Arduino mission list uses the requested IDs and full-page destination', () => {
-  assert.equal(labMissions.length, 10)
-  assert.equal(new Set(labMissions.map((m) => m.id)).size, 10)
+  assert.equal(labMissions.length, 14)
+  assert.equal(new Set(labMissions.map((m) => m.id)).size, 14)
   assert.equal(missionUrl('led-blink'), '/lab/#mission=led-blink')
+  for (const id of ['night-switch', 'rgb-status', 'servo-position', 'motion-light']) {
+    assert.ok(labMissions.some(mission => mission.id === id))
+    assert.equal(missionUrl(id), `/lab/#mission=${id}`)
+  }
 })

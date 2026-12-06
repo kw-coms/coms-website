@@ -1,6 +1,6 @@
 // Registry of the /study pages. Plain data on purpose (no imports, no Vite-only syntax): the build
 // config and the unit tests read it too, for page titles, link previews and the sitemap.
-// The markup of study <id> lives in ./content/<id>.html and is loaded by studyContent.ts.
+// The member-only markup of study <id> is served from backend/src/main/resources/study-lessons/<id>.html.
 
 export interface Study {
   id: string

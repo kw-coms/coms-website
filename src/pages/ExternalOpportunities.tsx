@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import PageHeading from '../components/PageHeading'
 import ExternalOpportunityGatherings from '../features/opportunities/ExternalOpportunityGatherings'
 import { OpportunityDates, OpportunitySourceLink, OpportunityStatusBadges } from '../features/opportunities/OpportunityDetails'
 import {
   compareOpportunitiesDeadline, compareOpportunitiesSoon, deadlineWithinWeek, matchesMode, matchesRegion,
-  opportunityNextLabel, opportunityPhases, type OpportunityPhase,
+  opportunityNextLabel, opportunityPhases, sharesEventDate, type OpportunityPhase,
 } from '../features/opportunities/opportunityStatus'
 import { useAuth } from '../contexts/useAuth'
 import { listOpenOpportunityGatherings } from '../services/gatheringApi'
@@ -51,6 +51,7 @@ export default function ExternalOpportunities() {
   const rawSort = params.get('sort')
   const sort = rawSort === 'newest' || rawSort === 'deadline' ? rawSort : 'soon'
   const [now, setNow] = useState(Date.now)
+  const [dateComparison, setDateComparison] = useState<number | null>(null)
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000)
     return () => window.clearInterval(timer)
@@ -112,7 +113,7 @@ export default function ExternalOpportunities() {
     <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-[2fr_1fr_1fr]">
       <label className="col-span-2 text-sm font-semibold md:col-span-1">일정 검색
         <input type="search" value={query} onChange={event => changeFilter('q', event.target.value)}
-          placeholder="제목 또는 주최 기관" className={select} />
+          placeholder="제목 또는 수집 출처" className={select} />
       </label>
       <label className="text-sm font-semibold">진행 상태
         <select value={phase} onChange={event => changeFilter('phase', event.target.value)} className={select}>
@@ -156,6 +157,8 @@ export default function ExternalOpportunities() {
           const next = opportunityNextLabel(item, now)
           const open = openCounts.get(item.id) ?? 0
           const publishedTime = Date.parse(item.publishedAt ?? '')
+          const comparing = dateComparison === item.id
+          const sameDate = comparing ? (list.data ?? []).filter(other => other.id !== item.id && sharesEventDate(item, other)) : []
           return <li key={item.id} id={`opportunity-${item.id}`} className="flex min-w-0 flex-col rounded-xl border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] p-5">
           {item.relatedSources?.map(source => <span key={source.id} id={`opportunity-${source.id}`} aria-hidden="true" />)}
           <div className="flex flex-wrap items-center gap-1.5">
@@ -172,6 +175,20 @@ export default function ExternalOpportunities() {
           {next && <p className="mt-1 text-base font-bold text-[var(--app-accent-text)]">{next}</p>}
           <OpportunityStatusBadges dates={item} now={now} />
           <OpportunityDates dates={item} />
+          {item.eventStart && <div className="mt-3 text-sm">
+            <button type="button" className="apps-chip min-h-11" aria-label={`${item.title} 같은 날짜 비교`}
+              aria-expanded={comparing} onClick={() => setDateComparison(comparing ? null : item.id)}>같은 날짜 비교</button>
+            {comparing && <div className="mt-2 rounded-lg border border-[var(--app-hairline)] p-3">
+              {sameDate.length === 0 ? <p>확인된 행사일이 같은 다른 일정이 없어요.</p> : <>
+                <p>행사일이 같은 일정 {sameDate.length}건</p>
+                <ul className="mt-1 space-y-1 pl-4">
+                  {sameDate.map(other => <li key={other.id}>
+                    <Link className="break-words underline" to={`/opportunities#opportunity-${other.id}`} onClick={() => setDateComparison(null)}>{other.title}</Link>
+                  </li>)}
+                </ul>
+              </>}
+            </div>}
+          </div>}
           <div className="mt-auto flex flex-wrap gap-2 pt-5">
             <OpportunitySourceLink url={item.sourceUrl} title={item.title} />
             {item.relatedSources?.filter(source => source.url !== item.sourceUrl).map(source =>

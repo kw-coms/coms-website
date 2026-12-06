@@ -1,12 +1,14 @@
 <nav class="toc" aria-label="목차">
   <div class="toc-title">COM's 보안 기초 스터디</div>
   <div class="progress"><div id="progress-bar"></div></div>
-  <div class="progress-label" id="progress-label">진도 0 / 4</div>
+  <div class="progress-label" id="progress-label">진도 0 / 6</div>
   <ol>
     <li><a href="#scope">1. 안전한 학습 범위</a></li>
     <li><a href="#web">2. 웹 요청과 세션</a></li>
     <li><a href="#access">3. 접근 권한 확인</a></li>
     <li><a href="#operate">4. 로그와 변경 점검</a></li>
+    <li><a href="#account">5. 계정과 세션 보호</a></li>
+    <li><a href="#incident">6. 이상 징후와 복구 점검</a></li>
   </ol>
 </nav>
 <div class="study-main">
@@ -59,5 +61,30 @@ POST /attendance      → 로그인한 부원의 출석 제출</code></pre>
     </ol>
     <p><b>마무리</b> — 가입 공지, 회원 출석, 공개 소개 각각의 독자를 적고, 잘못 공개됐을 때 어디에서 막아야 할지 한 줄씩 적어 보세요.</p>
     <label class="done-check"><input type="checkbox" data-done="operate"> 4장 완료</label>
+  </section>
+  <section class="part" id="account" data-part="account">
+    <h2>5. 계정과 세션 보호</h2>
+    <p class="lead">계정은 로그인 성공 뒤에도 계속 보호해야 합니다. 비밀번호 변경, 로그인 해제, 권한 변경이 이미 열린 세션에 어떻게 적용되는지 운영 정책을 정합니다.</p>
+    <div class="table-wrap"><table class="ref"><tr><th>상황</th><th>기대하는 보호</th><th>검증할 결과</th></tr>
+      <tr><td>로그인 해제</td><td>해당 세션 종료</td><td>다음 회원 자료 요청은 로그인 필요</td></tr>
+      <tr><td>회원 권한 해제</td><td>서버에서 현재 권한 확인</td><td>제한된 자료 조회 불가</td></tr>
+      <tr><td>비밀번호 재설정</td><td>본인 확인 뒤 변경</td><td>이전 인증 정보 사용 제한</td></tr>
+    </table></div>
+    <p>세션 쿠키에는 전송과 접근 범위를 제한하는 설정이 필요합니다. 화면의 메뉴가 사라지는지만 확인하지 말고, 서버가 허용되는 사용자와 자료를 다시 검사하는지 테스트합니다. 계정 복구 안내에서는 학번이나 연락처가 다른 사람에게 드러나지 않도록 결과 문구를 점검합니다.</p>
+    <p><b>독립 실습</b> — 스터디 모임장이 역할을 내려놓은 뒤 기존 브라우저에서 출석 명단을 여는 상황을 설계해 보세요. 화면, API, 다운로드 각각의 기대 결과를 적으세요.</p>
+    <label class="done-check"><input type="checkbox" data-done="account"> 5장 완료</label>
+  </section>
+  <section class="part" id="incident" data-part="incident">
+    <h2>6. 이상 징후와 복구 점검</h2>
+    <p class="lead">방어 운영에서는 이상 징후를 발견했을 때 누가 무엇을 확인할지 미리 정합니다. 로그는 사건을 구별할 만큼 남기되 토큰과 개인 정보를 그대로 저장하지 않습니다.</p>
+    <ol>
+      <li>실패한 로그인과 권한 거부가 평소보다 늘었는지 집계로 확인합니다.</li>
+      <li>해당 시간대의 배포·설정 변경과 서비스 장애를 대조합니다.</li>
+      <li>담당자에게 보고하고 영향 범위를 평가한 뒤 접근 제한 또는 복구 절차를 실행합니다.</li>
+      <li>복구 후 정상 회원 흐름과 제한된 자료의 접근 결과를 다시 확인합니다.</li>
+    </ol>
+    <p>로그는 요청 시간, 결과, 필요한 범위의 식별 정보로 진단하고 보존 기간과 접근자를 정합니다. 한 건의 실패만으로 원인을 단정하지 않고, 확인된 사실과 가설을 구분해 기록합니다.</p>
+    <p><b>독립 실습</b> — 배포 직후 회원 자료 요청에서 권한 거부가 늘었다고 가정하세요. 로그 집계, 배포 기록, 정상 사용자 경험에서 무엇을 볼지 세 항목을 정하고 복구 후 통과 조건을 적으세요.</p>
+    <label class="done-check"><input type="checkbox" data-done="incident"> 6장 완료</label>
   </section>
 </div>

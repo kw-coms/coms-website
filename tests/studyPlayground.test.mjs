@@ -17,7 +17,7 @@ const PAGES = ['web', 'c', 'java', 'python', 'arduino']
 const rows = []
 const counts = {}
 for (const page of PAGES) {
-  const doc = new JSDOM(readFileSync(resolve(root, `src/pages/study/content/${page}.html`), 'utf8')).window.document
+  const doc = new JSDOM(readFileSync(resolve(root, `backend/src/main/resources/study-lessons/${page}.html`), 'utf8')).window.document
   const blocks = [...doc.querySelectorAll('pre.code')]
   counts[page] = { total: blocks.length, runnable: 0 }
   blocks.forEach((pre, i) => {
