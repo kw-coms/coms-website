@@ -7,7 +7,7 @@ import { listStudyGroups } from '../../services/studyGroupApi'
 import { listStudyCourseProgress } from '../../services/studyCourseProgressApi'
 import { groupCounts, GROUPS_KEY } from './groups/studyGroupHelpers'
 import { GroupCards } from './groups/StudyGroupCards'
-import { ArrowRight, CircuitBoard, Code2, Coffee, Database, GitBranch, LockKeyhole, Smartphone, Sparkles } from 'lucide-react'
+import { ArrowRight, CircuitBoard, Code2, Coffee, Database, Flag, GitBranch, LockKeyhole, Smartphone, Sparkles } from 'lucide-react'
 import { STUDIES } from './studies'
 import { studyOutline } from './studyOutline'
 import { hasCoursePractice } from './practice/coursePracticeIds'
@@ -82,6 +82,9 @@ export default function StudyHubPage() {
           <Code2 size={18} aria-hidden="true" />
           <span><b>알고리즘 문제</b> 오늘의 문제 · 주간 문제</span>
           <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+        <Link to="/study/ctf" className="study-overview-resume study-algorithm-link">
+          <Flag size={18} aria-hidden="true" /><span><b>CTF 문제실</b> 문제 자료 분석 · 플래그 제출</span><ArrowRight size={16} aria-hidden="true" />
         </Link>
         <Link to="/study/certifications" className="study-overview-resume study-algorithm-link">
           <Code2 size={18} aria-hidden="true" /><span><b>자격증 실습</b> SQLD · 정보처리기사</span><ArrowRight size={16} aria-hidden="true" />

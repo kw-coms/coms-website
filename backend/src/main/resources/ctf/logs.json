@@ -1,0 +1,162 @@
+[
+  {
+    "id": "logs-unexpected-review",
+    "title": "검토 시각 찾기",
+    "category": "LOGS",
+    "difficulty": "BEGINNER",
+    "summary": "가상 서비스의 정상 변경 기록에서 첫 미승인 변경을 찾습니다.",
+    "briefing": "모든 시각은 한국 표준시(KST)입니다. 변경 기록과 승인 목록을 비교하세요. 승인 번호가 없는 변경 행의 event_id를 소문자로 그대로 가져와 COMS{event_id} 형식으로 제출하세요. 해당 행은 하나뿐입니다.",
+    "hint": "변경 행의 approval_id가 승인 목록에 있는지 먼저 확인해 보세요.",
+    "flagFormat": "COMS{event_id}",
+    "artifacts": [
+      {
+        "name": "changes.csv",
+        "content": "time_kst,event_id,approval_id,action\n09:10,evt_201,apr_10,theme_update\n09:14,evt_202,apr_11,menu_update\n09:16,evt_203,apr_99,footer_update\n09:19,evt_204,apr_12,image_update"
+      },
+      {
+        "name": "approvals.csv",
+        "content": "approval_id,reviewer\napr_10,reviewer_a\napr_11,reviewer_b\napr_12,reviewer_a"
+      }
+    ],
+    "answerDigest": "af480474ab3720ba307d271c248af76b8b21f9602aee3f1bc083b0e8e97b5cb2"
+  },
+  {
+    "id": "logs-missing-heartbeat",
+    "title": "누락된 상태 보고",
+    "category": "LOGS",
+    "difficulty": "BEGINNER",
+    "summary": "세 서비스의 정기 상태 보고 기록을 비교합니다.",
+    "briefing": "모든 시각은 KST입니다. 각 서비스는 10:00, 10:05, 10:10에 상태를 보고해야 합니다. 10:10 보고가 없는 서비스 id를 소문자로 가져와 COMS{id}로 제출하세요. 정확히 한 서비스만 누락됐습니다.",
+    "hint": "10:10에 표시된 서비스와 서비스 전체 목록을 비교하세요.",
+    "flagFormat": "COMS{service_id}",
+    "artifacts": [
+      {
+        "name": "heartbeat.csv",
+        "content": "time_kst,service_id,status\n10:00,svc_amber,ok\n10:00,svc_blue,ok\n10:00,svc_green,ok\n10:05,svc_amber,ok\n10:05,svc_blue,ok\n10:05,svc_green,ok\n10:10,svc_amber,ok\n10:10,svc_green,ok"
+      }
+    ],
+    "answerDigest": "5d1da9c666eb0ead24744355e7b46fc3378bcf2cc9930b4dd2a0476a4965c4b3"
+  },
+  {
+    "id": "logs-file-difference",
+    "title": "파일 목록 무결성",
+    "category": "LOGS",
+    "difficulty": "BEGINNER",
+    "summary": "배포 전후의 파일 검증 목록을 대조합니다.",
+    "briefing": "이 자료의 digest 값은 교육용 식별자이며 실제 암호학적 해시가 아닙니다. 두 목록에서 같은 file_id의 digest가 달라진 행을 찾으세요. 달라진 file_id 하나를 소문자로 가져와 COMS{file_id}로 제출하세요.",
+    "hint": "파일 이름 순서보다 file_id를 기준으로 표를 연결하세요.",
+    "flagFormat": "COMS{file_id}",
+    "artifacts": [
+      {
+        "name": "before.csv",
+        "content": "file_id,digest\nasset_a,aa12\nasset_b,bb23\nasset_c,cc34\nasset_d,dd45"
+      },
+      {
+        "name": "after.csv",
+        "content": "file_id,digest\nasset_d,dd45\nasset_b,bb23\nasset_a,aa12\nasset_c,cc39"
+      }
+    ],
+    "answerDigest": "1eab03e0ca1f9c16b74fdae50e1c084322b77a408cc1ff24a0d489842edf8c24"
+  },
+  {
+    "id": "logs-utc-conversion",
+    "title": "시차가 다른 기록",
+    "category": "LOGS",
+    "difficulty": "INTERMEDIATE",
+    "summary": "UTC 기록과 한국 시간으로 표시한 운영 기록을 연결합니다.",
+    "briefing": "server.csv의 시각은 UTC이고 operator.csv는 KST(UTC+9)입니다. 운영자가 2026-12-07 00:12 KST에 확인한 request_id와 server.csv에서 같은 UTC 시각의 request_id를 대조하세요. 일치하는 server.csv의 event_id를 소문자로 COMS{event_id}로 제출하세요. 초 단위까지 정확히 일치하는 행이 하나 있습니다.",
+    "hint": "KST 00:12는 전날 UTC 15:12입니다.",
+    "flagFormat": "COMS{event_id}",
+    "artifacts": [
+      {
+        "name": "server.csv",
+        "content": "time_utc,event_id,request_id,status\n2026-12-06T15:11:00Z,ev_401,req_a,200\n2026-12-06T15:12:00Z,ev_402,req_b,503\n2026-12-07T00:12:00Z,ev_403,req_c,200\n2026-12-06T15:13:00Z,ev_404,req_d,200"
+      },
+      {
+        "name": "operator.csv",
+        "content": "time_kst,request_id,note\n2026-12-07 00:12:00,req_b,review"
+      }
+    ],
+    "answerDigest": "14069a0f529644817639a2b3f3a0e595e72e580d9f77b180440382a5629b353a"
+  },
+  {
+    "id": "logs-trace-correlation",
+    "title": "같은 요청의 기록",
+    "category": "LOGS",
+    "difficulty": "INTERMEDIATE",
+    "summary": "두 서비스의 가상 추적 기록을 연결합니다.",
+    "briefing": "모든 시각은 KST입니다. gateway.csv에서 결과가 502인 요청 중, worker.csv에 같은 trace_id로 'retry_ok'가 기록된 유일한 행을 찾으세요. 해당 gateway 행의 request_id를 소문자로 COMS{request_id}로 제출하세요.",
+    "hint": "gateway의 상태만 보지 말고 trace_id로 worker 기록을 연결하세요.",
+    "flagFormat": "COMS{request_id}",
+    "artifacts": [
+      {
+        "name": "gateway.csv",
+        "content": "time_kst,request_id,trace_id,status\n14:03,rq_301,tr_a,200\n14:04,rq_302,tr_b,502\n14:06,rq_303,tr_c,502\n14:08,rq_304,tr_d,503"
+      },
+      {
+        "name": "worker.csv",
+        "content": "time_kst,trace_id,result\n14:04,tr_b,stopped\n14:06,tr_c,retry_ok\n14:08,tr_d,retry_ok"
+      }
+    ],
+    "answerDigest": "04fab769d201a988a682d880e255b5d742ac82f0789863cab07732280c30e637"
+  },
+  {
+    "id": "logs-review-window",
+    "title": "검토 시간대의 변경",
+    "category": "LOGS",
+    "difficulty": "INTERMEDIATE",
+    "summary": "승인 범위와 변경 시각을 함께 점검합니다.",
+    "briefing": "모든 시각은 KST입니다. 승인 범위의 시작·종료 시각은 포함합니다. changes.csv에서 승인 번호는 맞지만 변경 시각이 해당 승인 범위를 벗어난 행을 찾으세요. 유일한 event_id를 소문자로 COMS{event_id}로 제출하세요.",
+    "hint": "승인 번호가 존재하는 것만으로 충분하지 않습니다. 유효 시간도 확인하세요.",
+    "flagFormat": "COMS{event_id}",
+    "artifacts": [
+      {
+        "name": "windows.csv",
+        "content": "approval_id,start_kst,end_kst\nap_1,09:00,09:30\nap_2,10:00,10:15\nap_3,11:00,11:30"
+      },
+      {
+        "name": "changes.csv",
+        "content": "event_id,time_kst,approval_id\nlog_701,09:30,ap_1\nlog_702,10:16,ap_2\nlog_703,11:05,ap_3\nlog_704,10:00,ap_2"
+      }
+    ],
+    "answerDigest": "94f7f4e2abc680422c1e5e34a02635751710daf30d08ca9e62aaa24472d3f4cc"
+  },
+  {
+    "id": "logs-session-sequence",
+    "title": "종료 뒤의 세션 기록",
+    "category": "LOGS",
+    "difficulty": "ADVANCED",
+    "summary": "다른 로그에 흩어진 세션 이벤트의 시간 순서를 복원합니다.",
+    "briefing": "모든 시각은 UTC이고 같은 초에는 순서 번호(seq)가 작은 행이 먼저입니다. sessions.csv에서 종료(revoked)된 뒤 activity.csv에 같은 session_id로 완료(completed)가 기록된 유일한 activity 행을 찾으세요. activity_id를 소문자로 COMS{activity_id}로 제출하세요. 두 로그는 함께 시간과 seq 오름차순으로 정렬합니다.",
+    "hint": "session_id만 맞추지 말고 종료와 완료의 순서를 비교하세요.",
+    "flagFormat": "COMS{activity_id}",
+    "artifacts": [
+      {
+        "name": "sessions.csv",
+        "content": "time_utc,seq,session_id,event\n2026-12-06T12:00:00Z,1,s_1,revoked\n2026-12-06T12:04:00Z,3,s_2,revoked\n2026-12-06T12:08:00Z,1,s_3,revoked"
+      },
+      {
+        "name": "activity.csv",
+        "content": "time_utc,seq,activity_id,session_id,result\n2026-12-06T11:59:59Z,1,ac_21,s_1,completed\n2026-12-06T12:04:00Z,2,ac_22,s_2,completed\n2026-12-06T12:08:00Z,2,ac_23,s_3,completed\n2026-12-06T12:09:00Z,1,ac_24,s_2,rejected"
+      }
+    ],
+    "answerDigest": "d98c9440ce947724216844bd9ef8bed68d438b1b74d93db2b9fe09497c2fc080"
+  },
+  {
+    "id": "logs-alert-dedup",
+    "title": "중복 알림을 접은 뒤",
+    "category": "LOGS",
+    "difficulty": "ADVANCED",
+    "summary": "중복 알림을 제거하고 실제 확인 대상을 고릅니다.",
+    "briefing": "모든 시각은 KST입니다. 같은 incident_id의 가장 이른 알림 한 건만 남기세요. 남긴 알림 중 severity=high이고 status=open인 행을 골라 time_kst가 가장 이른 incident_id를 소문자로 COMS{incident_id}로 제출하세요. 같은 시각이면 incident_id 사전순 앞쪽을 택합니다.",
+    "hint": "나중에 온 같은 incident_id의 open 상태가 처음 상태를 바꾸지는 않습니다.",
+    "flagFormat": "COMS{incident_id}",
+    "artifacts": [
+      {
+        "name": "alerts.csv",
+        "content": "time_kst,incident_id,severity,status\n08:05,inc_c,high,closed\n08:07,inc_a,high,open\n08:08,inc_b,medium,open\n08:10,inc_c,high,open\n08:11,inc_d,high,open\n08:12,inc_a,high,closed"
+      }
+    ],
+    "answerDigest": "b5f6a24c370028d9aa1e7939e7b4a131b763f8ef9dbe2d426ad3e98c76b6c9a8"
+  }
+]

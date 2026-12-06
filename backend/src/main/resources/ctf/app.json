@@ -1,0 +1,162 @@
+[
+  {
+    "id": "app-permission-review",
+    "title": "필요한 권한",
+    "category": "APP",
+    "difficulty": "BEGINNER",
+    "summary": "앱 기능 설명과 권한 사용 목록을 맞춰 봅니다.",
+    "briefing": "가상의 동아리 일정 앱은 이용자가 선택한 알림을 기기에 표시합니다. 기능 설명과 직접 연결되는 permission_id 하나를 플래그로 제출하세요.",
+    "hint": "일정 알림의 표시 동작을 찾으세요.",
+    "flagFormat": "COMS{소문자_단어}",
+    "artifacts": [
+      {
+        "name": "feature.txt",
+        "content": "사용자가 관심 행사에 알림을 켜면 행사 시작 전에 휴대전화 알림을 표시한다. 사진 촬영과 위치 측정은 사용하지 않는다.\n"
+      },
+      {
+        "name": "permissions.csv",
+        "content": "permission_id,purpose\nnotification,기기 알림 표시\ncamera,사진 촬영\nlocation,현재 위치 측정\n"
+      }
+    ],
+    "answerDigest": "61f3bbb9be06f99b85bbd529d34d00cd1572144727f79a7761e44d5f6508f22e"
+  },
+  {
+    "id": "app-screen-state",
+    "title": "화면 복원 상태",
+    "category": "APP",
+    "difficulty": "BEGINNER",
+    "summary": "화면 전환 뒤 유지되는 값을 찾습니다.",
+    "briefing": "가상 스터디 앱은 선택한 탭만 저장하고 입력 중인 검색어는 화면을 떠날 때 비웁니다. 사용자가 자료 탭에서 앱을 다시 연 직후의 saved_tab 값을 플래그로 제출하세요.",
+    "hint": "영구 저장되는 필드와 휘발되는 필드를 구분하세요.",
+    "flagFormat": "COMS{소문자_단어}",
+    "artifacts": [
+      {
+        "name": "state.json",
+        "content": "{\"saved_tab\":\"materials\",\"draft_query\":\"SQL JOIN\",\"persisted_fields\":[\"saved_tab\"]}\n"
+      },
+      {
+        "name": "lifecycle.txt",
+        "content": "앱 재시작 시 persisted_fields만 저장소에서 복원하고 나머지는 기본값을 사용한다.\n"
+      }
+    ],
+    "answerDigest": "5dbe5308d2d861abcd870c26fbaa3c7bbc4d11786845ce06dec05af12c3b858a"
+  },
+  {
+    "id": "app-approved-release",
+    "title": "승인된 빌드",
+    "category": "APP",
+    "difficulty": "BEGINNER",
+    "summary": "배포 목록에서 승인 표시를 읽습니다.",
+    "briefing": "가상 앱의 배포 기록에는 세 후보가 있습니다. status가 approved이고 smoke가 pass인 build_id 하나를 플래그로 제출하세요.",
+    "hint": "두 열이 모두 조건에 맞는 행을 찾으세요.",
+    "flagFormat": "COMS{소문자_단어}",
+    "artifacts": [
+      {
+        "name": "releases.csv",
+        "content": "build_id,status,smoke\nb_11,pending,pass\nb_12,approved,fail\nb_13,approved,pass\n"
+      }
+    ],
+    "answerDigest": "a47fb6d7012164263bc4b3789c7d1e8fc488a54f514010a1f0223d6584769d81"
+  },
+  {
+    "id": "app-offline-queue",
+    "title": "중복 없는 동기화",
+    "category": "APP",
+    "difficulty": "INTERMEDIATE",
+    "summary": "오프라인 대기열의 처리 상태를 읽습니다.",
+    "briefing": "가상 앱은 작업을 서버에 보내고 ack된 항목만 화면의 완료 목록으로 옮깁니다. 아직 ack가 없고 retry_count가 가장 작은 작업의 job_id를 플래그로 제출하세요. retry_count가 같다면 created_order가 작은 작업을 고릅니다.",
+    "hint": "acked=false만 남긴 뒤 두 정렬 기준을 순서대로 적용하세요.",
+    "flagFormat": "COMS{소문자_단어}",
+    "artifacts": [
+      {
+        "name": "queue.csv",
+        "content": "job_id,acked,retry_count,created_order\njob_a,true,0,1\njob_b,false,2,2\njob_c,false,1,4\njob_d,false,1,3\n"
+      }
+    ],
+    "answerDigest": "1b00b6a2716bfcc49509914c9890bdb45b6660b5512cb9c2bb8fb823f8032e63"
+  },
+  {
+    "id": "app-schema-match",
+    "title": "호환되는 저장 형식",
+    "category": "APP",
+    "difficulty": "INTERMEDIATE",
+    "summary": "앱 저장 형식과 읽기 지원 범위를 맞춥니다.",
+    "briefing": "가상의 앱 버전 5는 schema 2와 3의 데이터를 읽을 수 있습니다. 데이터 파일 중 supported=true이고 schema가 앱의 범위 안에 있으며 newest=true인 파일의 data_id를 플래그로 제출하세요.",
+    "hint": "호환 범위, 사용 가능 상태, 최신 표시를 모두 확인하세요.",
+    "flagFormat": "COMS{소문자_단어}",
+    "artifacts": [
+      {
+        "name": "app-version.json",
+        "content": "{\"version\":5,\"readable_schemas\":[2,3]}\n"
+      },
+      {
+        "name": "storage.csv",
+        "content": "data_id,schema,supported,newest\ndata_a,1,true,false\ndata_b,3,true,true\ndata_c,4,true,true\ndata_d,2,false,true\n"
+      }
+    ],
+    "answerDigest": "3b62e71ee7c81c5655bfb258546bbcd23e3126e178323f60f6d8980394a43374"
+  },
+  {
+    "id": "app-draft-recovery",
+    "title": "복원할 초안",
+    "category": "APP",
+    "difficulty": "INTERMEDIATE",
+    "summary": "가상 앱의 로컬 초안 기록을 비교합니다.",
+    "briefing": "앱이 다시 열릴 때 saved=true인 초안 중 updated_order가 가장 큰 것을 복원합니다. 로그의 draft_id를 플래그로 제출하세요. 기록 순서와 updated_order는 다를 수 있습니다.",
+    "hint": "마지막 줄보다 saved와 updated_order를 우선하세요.",
+    "flagFormat": "COMS{소문자_단어}",
+    "artifacts": [
+      {
+        "name": "drafts.csv",
+        "content": "draft_id,saved,updated_order\ndraft_7,true,4\ndraft_8,false,9\ndraft_9,true,6\ndraft_10,true,5\n"
+      }
+    ],
+    "answerDigest": "7e795c0aea3ee617c2b1010db1d1ee32beb1b8117a6b1407f502f425448bd114"
+  },
+  {
+    "id": "app-sync-window",
+    "title": "계정 전환 시점",
+    "category": "APP",
+    "difficulty": "ADVANCED",
+    "summary": "오프라인 작업의 계정 귀속을 확인합니다.",
+    "briefing": "가상 앱의 동기화 정책은 작업 생성 당시 account_id와 현재 로그인 account_id가 같고, 서버 ack가 아직 없는 작업만 보냅니다. 현재 account_id는 acct_b입니다. 조건에 맞는 작업 가운데 created_order가 가장 큰 job_id를 플래그로 제출하세요.",
+    "hint": "현재 계정과 작업 소유자가 먼저 일치해야 합니다.",
+    "flagFormat": "COMS{소문자_단어}",
+    "artifacts": [
+      {
+        "name": "policy.txt",
+        "content": "send_if: job.account_id == session.account_id AND job.acked == false\n"
+      },
+      {
+        "name": "session.json",
+        "content": "{\"account_id\":\"acct_b\"}\n"
+      },
+      {
+        "name": "jobs.csv",
+        "content": "job_id,account_id,acked,created_order\njob_k,acct_a,false,9\njob_m,acct_b,true,8\njob_n,acct_b,false,3\njob_p,acct_b,false,7\n"
+      }
+    ],
+    "answerDigest": "28467a729809c2e292492eb0c244f11537907aadbabb65112fc14280727c5794"
+  },
+  {
+    "id": "app-accessibility-check",
+    "title": "완료 버튼의 이름",
+    "category": "APP",
+    "difficulty": "ADVANCED",
+    "summary": "화면 설계 명세와 화면 요소를 대조합니다.",
+    "briefing": "가상 앱의 점검 기준은 보이는 버튼마다 화면 읽기 도구용 이름이 있어야 하고, 44px 이상 터치 영역이어야 합니다. 모든 기준을 만족하는 버튼 중 화면 내 위치 order가 가장 작은 button_id를 플래그로 제출하세요.",
+    "hint": "이름의 빈 문자열을 제외한 뒤 크기와 위치를 확인하세요.",
+    "flagFormat": "COMS{소문자_단어}",
+    "artifacts": [
+      {
+        "name": "controls.csv",
+        "content": "button_id,accessible_name,width_px,height_px,order\ncontrol_a,,48,48,1\ncontrol_b,저장,44,44,3\ncontrol_c,열기,40,50,2\ncontrol_d,확인,46,48,4\n"
+      },
+      {
+        "name": "criteria.txt",
+        "content": "accessible_name must be nonempty; width_px >= 44; height_px >= 44; choose smallest order.\n"
+      }
+    ],
+    "answerDigest": "6f07bca983b073ef6b96f38fb30c4891c617dc7293b36ff093a1d3deca49a8ab"
+  }
+]

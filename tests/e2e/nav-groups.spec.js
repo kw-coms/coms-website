@@ -14,6 +14,7 @@ const ROUTES = [
   ['동아리', '활동', '/activities'],
   ['배움', '스터디 자료', '/study'],
   ['배움', '알고리즘 문제', '/study/algorithms'],
+  ['배움', 'CTF 문제실', '/study/ctf'],
   ['배움', '외부 일정', '/opportunities'],
   ['동아리', '프로젝트', '/projects'],
   ['동아리', '지원하기', '/recruit'],
@@ -45,7 +46,7 @@ test('member and tool destinations keep their order under task headings across m
 
   const footer = page.getByRole('navigation', { name: '사이트맵' })
   await expect(footer.locator('.nav-footer-subsection')).toHaveText(['소식·자료', '동아리 활동', '모임 준비', '활동 운영', '부원 작품'])
-  await expect(footer.getByRole('link')).toHaveCount(25)
+  await expect(footer.getByRole('link')).toHaveCount(26)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: '메뉴 열기' }).click()
@@ -78,6 +79,8 @@ test.describe('desktop panel', () => {
     await expect(entry(panel(page), '스터디 자료')).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(entry(panel(page), '알고리즘 문제')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(entry(panel(page), 'CTF 문제실')).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(entry(panel(page), '회로 Lab')).toBeFocused()
     await page.keyboard.press('Tab')
