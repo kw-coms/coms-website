@@ -20,20 +20,19 @@ const openFromFooter = async (page) => {
 
 test('home layout switches independently of the site theme and survives reload', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('.scenes-main')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: '홈 한눈에 보기' })).toBeVisible()
   await openFromFooter(page)
   const layouts = dialog(page).getByRole('radiogroup', { name: '홈 구성' })
-  await layouts.getByRole('radio', { name: '한눈에 보기' }).click()
-  await expect(page.getByRole('navigation', { name: '홈 한눈에 보기' })).toBeVisible()
-  await expect(page.getByRole('navigation', { name: '홈 한눈에 보기' }).getByRole('link', { name: '알고리즘 문제' })).toHaveAttribute('href', '/study/algorithms')
+  await layouts.getByRole('radio', { name: '스크롤형' }).click()
+  await expect(page.locator('.scenes-main')).toBeVisible()
   await dialog(page).getByRole('radiogroup', { name: '사이트 테마' }).getByRole('radio', { name: '청사진' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-appearance-theme', 'blueprint')
   await page.reload()
-  await expect(page.getByRole('navigation', { name: '홈 한눈에 보기' })).toBeVisible()
+  await expect(page.locator('.scenes-main')).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('data-appearance-theme', 'blueprint')
   await openFromFooter(page)
-  await layouts.getByRole('radio', { name: '스크롤형' }).click()
-  await expect(page.locator('.scenes-main')).toBeVisible()
+  await layouts.getByRole('radio', { name: '한눈에 보기' }).click()
+  await expect(page.getByRole('navigation', { name: '지금 둘러보기' }).getByRole('link', { name: /오늘의 문제/ })).toHaveAttribute('href', '/study/algorithms#daily-challenge')
 })
 
 test('home layout can change for this tab when storage rejects writes', async ({ page }) => {
@@ -46,8 +45,8 @@ test('home layout can change for this tab when storage rejects writes', async ({
   })
   await page.goto('/')
   await openFromFooter(page)
-  await dialog(page).getByRole('radio', { name: '한눈에 보기' }).click()
-  await expect(page.getByRole('navigation', { name: '홈 한눈에 보기' })).toBeVisible()
+  await dialog(page).getByRole('radio', { name: '스크롤형' }).click()
+  await expect(page.locator('.scenes-main')).toBeVisible()
 })
 
 test('compact home keeps public links and member links follow authentication', async ({ page }) => {
@@ -119,6 +118,7 @@ test('footer sitemap includes the Lab as a full-page link', async ({ page }) => 
 test.describe('desktop popover', () => {
   test('the themed home uses distinct command, desktop and drafting layouts', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.addInitScript(() => localStorage.setItem('kwcoms-home-layout:v1', 'scenes'))
     await page.goto('/')
     const opening = page.locator('#opening')
     const wordmark = opening.getByRole('heading', { level: 1 })
@@ -173,6 +173,7 @@ test.describe('desktop popover', () => {
     await dialog(page).getByRole('button', { name: '라이트', exact: true }).click()
     await expect(root).toHaveAttribute('data-theme-mode', 'light')
     await expect.poll(accent).toBe('#17653e')
+    await dialog(page).getByText('폰트와 색상', { exact: true }).click()
     await dialog(page).getByLabel('커스텀 색상 선택').fill('#227a4a')
     await expect.poll(accent).toBe('#227a4a')
     await choice('기본').click()
@@ -186,6 +187,7 @@ test.describe('desktop popover', () => {
     await expect.poll(accent).toBe('#227a4a')
     await openFromFooter(page)
     await expect(choice('터미널')).toHaveAttribute('aria-checked', 'true')
+    await dialog(page).getByText('폰트와 색상', { exact: true }).click()
     await dialog(page).getByRole('button', { name: 'Reset', exact: true }).click()
     await expect.poll(accent).toBe('#17653e')
   })
@@ -193,6 +195,7 @@ test.describe('desktop popover', () => {
   test('remembers the selected intro and previews it without navigating', async ({ page }) => {
     await page.goto('/activities')
     await openFromFooter(page)
+    await dialog(page).getByText('인트로 설정', { exact: true }).click()
     await dialog(page).getByRole('radio', { name: '예전 인트로' }).click()
     await expect.poll(() => page.evaluate(() => localStorage.getItem('kwcoms-intro-style:v1'))).toBe('legacy')
     await dialog(page).getByRole('button', { name: '선택한 인트로 보기' }).click()
@@ -204,12 +207,14 @@ test.describe('desktop popover', () => {
     await expect(trigger(page)).toBeFocused()
     await page.reload()
     await openFromFooter(page)
+    await dialog(page).getByText('인트로 설정', { exact: true }).click()
     await expect(dialog(page).getByRole('radio', { name: '예전 인트로' })).toHaveAttribute('aria-checked', 'true')
   })
 
   test('accent strength visibly changes and survives a reload', async ({ page }) => {
     await page.goto('/activities')
     await openFromFooter(page)
+    await dialog(page).getByText('폰트와 색상', { exact: true }).click()
     const sample = dialog(page).locator('.appearance-accent-preview span').first()
     const before = await sample.evaluate((element) => getComputedStyle(element).backgroundColor)
     await dialog(page).getByRole('radio', { name: '선명하게' }).click()
@@ -218,12 +223,15 @@ test.describe('desktop popover', () => {
     await expect.poll(() => page.evaluate(() => localStorage.getItem('kwcoms-accent-strength:v1'))).toBe('vivid')
     await page.reload()
     await openFromFooter(page)
+    await dialog(page).getByText('폰트와 색상', { exact: true }).click()
     await expect(dialog(page).getByRole('radio', { name: '선명하게' })).toHaveAttribute('aria-checked', 'true')
   })
 
   test('preview respects reduced motion and the light screen-effects mode', async ({ page }) => {
     await page.goto('/activities')
     await openFromFooter(page)
+    await dialog(page).getByText('인트로 설정', { exact: true }).click()
+    await dialog(page).getByRole('radio', { name: '현재 인트로' }).click()
     const preview = dialog(page).getByRole('button', { name: '선택한 인트로 보기' })
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await expect(preview).toBeDisabled()
@@ -296,8 +304,10 @@ test.describe('phone bottom sheet', () => {
   test('new preferences remain reachable without horizontal overflow', async ({ page }) => {
     await page.goto('/activities')
     await openFromFooter(page)
+    await dialog(page).getByText('인트로 설정', { exact: true }).click()
     await dialog(page).getByRole('radio', { name: '예전 인트로' }).scrollIntoViewIfNeeded()
     await expect(dialog(page).getByRole('radio', { name: '예전 인트로' })).toBeVisible()
+    await dialog(page).getByText('폰트와 색상', { exact: true }).click()
     await dialog(page).getByRole('radio', { name: '선명하게' }).scrollIntoViewIfNeeded()
     await expect(dialog(page).getByRole('radio', { name: '선명하게' })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
@@ -322,13 +332,13 @@ test.describe('phone bottom sheet', () => {
 
     // Tab stays inside the sheet: wraps from the last control to the first, and back.
     const close = dialog(page).getByRole('button', { name: '화면 설정 닫기' })
-    const reset = dialog(page).getByRole('button', { name: 'Reset' })
+    const last = dialog(page).getByText('폰트와 색상', { exact: true })
     await page.keyboard.press('Shift+Tab')
-    await expect(reset).toBeFocused()
+    await expect(last).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(close).toBeFocused()
     await page.keyboard.press('Shift+Tab')
-    await expect(reset).toBeFocused()
+    await expect(last).toBeFocused()
 
     // A press on the backdrop closes it and hands focus back to the button.
     await page.mouse.click(195, 20)

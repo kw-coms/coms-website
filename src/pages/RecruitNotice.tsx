@@ -1,5 +1,5 @@
 import PageHeading from '../components/PageHeading'
-import { ArrowLeft, CalendarDays, CheckCircle2, Mail, PenLine, Rocket, Users } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Mail, PenLine, Rocket, Users } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import RecruitFacts from '../components/RecruitFacts'
 import { defaultSiteSettings, getPublicSiteSettings } from '../services/siteSettingsApi'
@@ -14,11 +14,6 @@ const recruitDetails = [
     title: '주요 활동',
     icon: Rocket,
     body: '웹/앱 개발, 알고리즘, 보안, 아두이노, 디자인, 팀 프로젝트 등 관심 분야별 스터디와 제작 활동을 진행합니다.',
-  },
-  {
-    title: '모집 일정',
-    icon: CalendarDays,
-    body: '상세 일정은 COM\'s 공식 채널과 학내 공지를 통해 안내되며, 지원서 제출 후 운영진 확인을 거쳐 개별 연락드립니다.',
   },
 ]
 
@@ -51,7 +46,7 @@ export default function RecruitNotice({ onBack, onApply }: { onBack: () => void;
         <div className="apple-board-hero px-6 py-8 sm:px-8 sm:py-10">
           <PageHeading className="apple-display text-4xl sm:text-6xl">COM&apos;s 신입 부원 모집 공지</PageHeading>
           <p className="apple-copy mt-4 max-w-3xl text-base sm:text-lg">
-            {siteSettings?.recruitmentStatus || defaultSiteSettings.recruitHeadline}
+            {siteSettings?.recruitmentStatus ?? defaultSiteSettings.recruitmentStatus}
           </p>
           <button
             type="button"
@@ -71,7 +66,7 @@ export default function RecruitNotice({ onBack, onApply }: { onBack: () => void;
                 모집 안내
               </div>
               <p className="text-[15px] leading-8 text-[var(--theme-body-mid)]">
-                COM&apos;s는 함께 배우고 꾸준히 만들어갈 신입 부원을 모집합니다. 프로그래밍이 처음이어도 괜찮습니다.
+                COM&apos;s에서는 함께 배우고 꾸준히 작은 프로젝트를 만듭니다. 프로그래밍이 처음이어도 괜찮습니다.
                 서로의 속도에 맞춰 공부하고, 작은 아이디어를 실제 프로젝트로 옮기며 성장할 사람을 기다립니다.
               </p>
               <p className="text-[15px] leading-8 text-[var(--theme-body-mid)]">
@@ -83,7 +78,7 @@ export default function RecruitNotice({ onBack, onApply }: { onBack: () => void;
 
             <RecruitFacts settings={siteSettings} />
 
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid gap-3 md:grid-cols-2">
               {recruitDetails.map(({ title, icon: Icon, body }) => (
                 <div key={title} className="apple-soft-panel p-4">
                   <div className="mb-3 flex size-10 items-center justify-center rounded-lg bg-[var(--app-accent-soft)] text-[var(--app-text)]">
@@ -91,7 +86,7 @@ export default function RecruitNotice({ onBack, onApply }: { onBack: () => void;
                   </div>
                   <h2 className="text-base font-black">{title}</h2>
                   <p className="mt-2 text-sm leading-6 text-[var(--theme-body-muted)]">
-                    {title === '모집 일정' ? (siteSettings?.recruitmentPeriod || body) : body}
+                    {body}
                   </p>
                 </div>
               ))}

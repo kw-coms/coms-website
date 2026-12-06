@@ -38,6 +38,7 @@
 .judge-challenge-bottom a:hover { background: var(--judge-hover); border-color: var(--app-accent-border); }
 .judge-solved { color: var(--ok); font-size: 13px; font-weight: 700; }
 .judge-catalog .judge-schedule { margin: 12px 0 46px; color: var(--app-muted); font-size: 13px; }
+.judge-catalog #daily-challenge { scroll-margin-top: 100px; }
 
 .judge-tier { display: inline-flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 750; line-height: 1.55; white-space: nowrap; border: 1px solid currentColor; }
 .judge-tier small { font-size: 10px; font-weight: 650; }
@@ -59,7 +60,7 @@
 
 .judge-list-heading { margin: 0 0 19px; border-bottom: 1px solid var(--judge-line); }
 .judge-list-heading h2 { margin: 0 0 16px; font-size: 27px; font-weight: 800; letter-spacing: -.025em; }
-.judge-catalog-filters { display: grid; grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(120px, 1fr)) auto; gap: 12px; align-items: end; }
+.judge-catalog-filters { display: grid; grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(115px, 1fr)) auto; gap: 12px; align-items: end; }
 .judge-catalog-filters label { display: block; min-width: 0; color: var(--app-muted); font-size: 12px; font-weight: 700; }
 .judge-catalog-filters :is(input, select) { display: block; width: 100%; height: 47px; margin-top: 7px; padding: 0 13px; border: 1px solid var(--judge-line); border-radius: 9px; color: var(--app-text); background: var(--app-surface); font-size: 14px; }
 .judge-catalog-filters :is(input, select):focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
@@ -74,6 +75,7 @@
 .judge-table-number { color: var(--app-muted); font: 650 14px var(--study-mono); }
 .study-page.judge-catalog .judge-table li a.judge-table-row strong { overflow: hidden; color: var(--app-text); font-size: 16px; font-weight: 720; line-height: 1.35; }
 .judge-table-row strong small { display: block; margin-top: 4px; overflow: hidden; color: var(--app-muted); font-size: 12px; font-weight: 450; text-overflow: ellipsis; white-space: nowrap; }
+.judge-table-row strong .judge-table-metrics { white-space: normal; }
 .judge-table-languages { color: var(--app-muted); font-size: 12px; line-height: 1.5; }
 .judge-table-state { color: var(--app-muted); font-size: 13px; }
 .judge-table-state[data-solved] { color: var(--ok); font-weight: 700; }
@@ -85,7 +87,7 @@
 .judge-pagination button:disabled { opacity: .4; }
 
 @media (max-width: 980px) {
-  .judge-catalog-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .judge-catalog-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .judge-catalog-filters .judge-search { grid-column: 1 / -1; }
   .judge-catalog-filters .judge-filter-reset { grid-column: 1 / -1; justify-self: start; }
   .judge-table-head, .judge-table-row { grid-template-columns: 68px minmax(0, 1.7fr) 105px 74px; }

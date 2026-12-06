@@ -302,6 +302,13 @@ test.describe('public route smoke', () => {
 // What it lets go of is the finished home screen: the wordmark and the actions are there
 // without any scrolling (the hero used to open on a giant logo that had to be scrolled away).
 test.describe('home boot intro', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('kwcoms-home-layout:v1', 'scenes')
+      localStorage.setItem('kwcoms-intro-style:v1', 'cinematic')
+    })
+  })
+
   for (const reducedMotion of ['no-preference', 'reduce']) {
     test.describe(`with reduced motion set to ${reducedMotion}`, () => {
       test.use({ reducedMotion })
@@ -367,9 +374,7 @@ test.describe('home boot intro', () => {
 // The home sections under the hero: every card is a real control that goes where it says.
 // The tools row on the home lists menu entries (activity records and the tools) and takes a member there.
 test('home tools row lists entries of the header menu and opens a tool', async ({ page }) => {
-  await page.addInitScript(() => {
-    try { sessionStorage.setItem('coms.intro.played:v1', '1') } catch { /* ignore */ }
-  })
+  await page.addInitScript(() => localStorage.setItem('kwcoms-home-layout:v1', 'scenes'))
   await mockAdminApis(page)
   await page.route('**/api/meeting-polls', route => route.fulfill({ json: [] }))
   await page.goto('/')
@@ -391,9 +396,7 @@ test('home tools row lists entries of the header menu and opens a tool', async (
 })
 
 test('home section cards lead where they say', async ({ page }) => {
-  await page.addInitScript(() => {
-    try { sessionStorage.setItem('coms.intro.played:v1', '1') } catch { /* ignore */ }
-  })
+  await page.addInitScript(() => localStorage.setItem('kwcoms-home-layout:v1', 'scenes'))
   await page.goto('/')
 
   // A visitor's "멤버가 되면" scene: member-only entries keep their locks, while
@@ -678,7 +681,8 @@ const openAppearance = async (page) => {
 
 test('appearance panel explains guest font persistence scope', async ({ page }) => {
   await page.goto('/')
-  await openAppearance(page)
+  const settings = await openAppearance(page)
+  await settings.getByText('폰트와 색상', { exact: true }).click()
 
   await expect(page.locator('[aria-label="폰트 설정"]')).toBeVisible()
   await expect(page.getByText('이 브라우저에 임시 적용')).toBeVisible()
@@ -906,13 +910,16 @@ test('appearance panel directs signed-in users to account-saved font settings', 
   await mockAdminApis(page)
   await page.goto('/')
 
-  await openAppearance(page)
+  const settings = await openAppearance(page)
+  await settings.getByText('폰트와 색상', { exact: true }).click()
   const fontSettings = page.locator('[aria-label="폰트 설정"]')
   await expect(fontSettings).toContainText('내 계정에 저장됨')
   await fontSettings.getByRole('button', { name: '계정 설정에서 폰트 변경' }).click()
   await expect(page).toHaveURL(/\/settings$/)
+  await expect(page.getByRole('heading', { name: '계정 설정', exact: true })).toBeVisible()
   // Choosing it closes the popover; open it again so the "no font select" check is not vacuously true.
   await openAppearance(page)
+  await settings.getByText('폰트와 색상', { exact: true }).click()
   await expect(fontSettings).toContainText('내 계정에 저장됨')
   await expect(fontSettings.getByRole('combobox', { name: '사이트 폰트 선택' })).toHaveCount(0)
   // The guest-local pick (Noto Sans KR) must NOT apply for a signed-in user
@@ -2844,6 +2851,7 @@ test('group buttons show the active underline on their pages', async ({ page }) 
 
 test('top navigation shows four groups and one panel with the whole sitemap', async ({ page }) => {
   await mockAdminApis(page)
+  await page.addInitScript(() => localStorage.setItem('kwcoms-home-layout:v1', 'scenes'))
   await page.goto('/')
 
   const bar = page.locator('header nav.nav-groups')

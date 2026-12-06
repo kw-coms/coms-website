@@ -192,3 +192,79 @@ test('public opportunities stay ordered by time across different categories', as
   await page.getByRole('combobox', { name: '진행 상태' }).selectOption('ongoing')
   await expect(page.locator('main ul > li > h3')).toHaveText(['진행 중인 교육'])
 })
+
+test('recent publication sort uses the first public date and keeps search filters in the URL', async ({ page }) => {
+  await mockOptionalApis(page)
+  const common = { category: 'CONTEST', sourceName: '주최 기관', applicationStart: null, applicationEnd: null,
+    eventStart: '2099-12-10', eventEnd: '2099-12-11' }
+  await page.route('**/api/opportunities', route => route.fulfill({ json: [
+    { ...common, id: 30, title: '먼저 공개한 대회', sourceUrl: 'https://example.com/old', publishedAt: '2026-11-20T00:00:00Z' },
+    { ...common, id: 10, title: '나중에 공개한 대회', sourceUrl: 'https://example.com/new', publishedAt: '2026-11-25T00:00:00Z', region: 'DOMESTIC' },
+    { ...common, id: 40, title: '공개 시각 없는 대회', sourceUrl: 'https://example.com/legacy', publishedAt: null },
+  ] }))
+  await page.goto('/opportunities?sort=newest')
+  await expect(page.locator('main ul > li > h3')).toHaveText(['나중에 공개한 대회', '먼저 공개한 대회', '공개 시각 없는 대회'])
+  await expect(page.locator('main ul > li').first()).toContainText('사이트 공개 2026. 11. 25.')
+  await expect(page.locator('main ul > li').last()).toContainText('사이트 공개일 미상')
+  await page.getByRole('searchbox', { name: '일정 검색' }).fill('대회')
+  await expect(page).toHaveURL(/sort=newest.*q=/)
+  await expect(page.locator('main ul > li > h3')).toHaveCount(3)
+  const region = page.getByRole('combobox', { name: '지역', exact: true })
+  await expect(region).toBeHidden()
+  await page.getByText('추가 필터', { exact: true }).click()
+  await region.selectOption('DOMESTIC')
+  await expect(page).toHaveURL(/sort=newest.*region=DOMESTIC/)
+  await expect(page.locator('main ul > li > h3')).toHaveText(['나중에 공개한 대회'])
+  await page.reload()
+  await expect(page.getByText('추가 필터 · 국내', { exact: true })).toBeVisible()
+  await expect(region).toBeHidden()
+  await expect(page.locator('main ul > li > h3')).toHaveText(['나중에 공개한 대회'])
+})
+
+test('application deadlines combine with filters and refresh while the tab stays open', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-24T14:59:30Z') })
+  await mockOptionalApis(page)
+  const common = { sourceName: '주최 기관', publishedAt: '2026-11-20T00:00:00Z',
+    applicationStart: null, eventStart: '2099-12-10', eventEnd: '2099-12-11', region: 'DOMESTIC' }
+  const notice = (id, title, applicationEnd, extras = {}) => ({
+    ...common, id, title, category: 'CONTEST', sourceUrl: `https://example.com/${id}`, applicationEnd, ...extras,
+  })
+  await page.route('**/api/opportunities', route => route.fulfill({ json: [
+    notice(1, '내일 마감 대회', '2026-11-25'),
+    notice(2, '정확히 7일 대회', '2026-12-01T12:00'),
+    notice(3, '신청 전 대회', '2026-11-26', { applicationStart: '2026-11-26' }),
+    notice(4, '마감 지난 대회', '2026-11-23'),
+    notice(5, '마감 미정 대회', null),
+    notice(6, '내일 마감 교육', '2026-11-25', { category: 'TRAINING' }),
+    notice(7, '오늘 마감 대회', '2026-11-24'),
+  ] }))
+
+  await page.goto('/opportunities?sort=deadline')
+  await expect(page.locator('main ul > li > h3')).toHaveText([
+    '오늘 마감 대회', '내일 마감 대회', '내일 마감 교육', '신청 전 대회',
+    '정확히 7일 대회', '마감 지난 대회', '마감 미정 대회',
+  ])
+  await page.goto('/opportunities?sort=deadline&deadline=week&category=CONTEST')
+  const week = page.getByRole('button', { name: /7일 내 신청 마감/ })
+  await expect(week).toHaveAttribute('aria-pressed', 'true')
+  await expect(week).toHaveText('7일 내 신청 마감 3건')
+  await expect(page.locator('main ul > li > h3')).toHaveText(['오늘 마감 대회', '내일 마감 대회', '정확히 7일 대회'])
+  await page.reload()
+  await expect(page.getByRole('combobox', { name: '정렬' })).toHaveValue('deadline')
+  await expect(week).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('searchbox', { name: '일정 검색' }).fill('정확히')
+  await expect(week).toHaveText('7일 내 신청 마감 1건')
+  await page.getByRole('searchbox', { name: '일정 검색' }).fill('')
+
+  await page.clock.runFor(61_000)
+  await expect(week).toHaveText('7일 내 신청 마감 2건')
+  await expect(page.locator('main ul > li > h3')).toHaveText(['내일 마감 대회', '정확히 7일 대회'])
+  await page.goto('/about')
+  await page.goBack()
+  await expect(page.getByRole('combobox', { name: '정렬' })).toHaveValue('deadline')
+  await expect(week).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('group', { name: '일정 종류' }).getByRole('button', { name: '해커톤' }).click()
+  await expect(page).toHaveURL(/sort=deadline.*deadline=week.*category=HACKATHON/)
+  await expect(page.getByText('조건에 맞는 공개 일정이 없습니다.')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})

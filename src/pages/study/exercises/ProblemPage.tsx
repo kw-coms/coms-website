@@ -1,6 +1,6 @@
 import PageHeading from '../../../components/PageHeading'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Settings2 } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/useAuth'
@@ -24,6 +24,7 @@ import WebWorkspace from './WebWorkspace'
 import { JudgeTierBadge } from './JudgeTierBadge'
 import ProblemHelp from './ProblemHelp'
 import ClubVote from './ClubVote'
+import ProblemLike from './ProblemLike'
 import ClubBattleBanner from './ClubBattleBanner'
 import { requestJudgeClub } from './clubApi'
 import type { TournamentDetail, TournamentMatch } from './tournamentApi'
@@ -145,6 +146,7 @@ function TournamentProblem({ entry, ...props }: ProblemProps & { entry: Tourname
 
 function ProblemBody({ studyId, problem, fromAlgorithms, number, battleCode, tournament }: ProblemProps & { battleCode?: string; tournament?: TournamentRoundContext }) {
   useDocumentTitle(problem.title)
+  const queryClient = useQueryClient()
   const navigate = useNavigate()
   const location = useLocation()
   const { user } = useAuth()
@@ -254,13 +256,14 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, battleCode, tou
       if (!finish('grade', result)) return
       if (result.kind === 'graded') {
         setGrade(result.grade)
+        if (number !== undefined) void queryClient.invalidateQueries({ queryKey: ['judge-catalog-stats'] })
         editorRef.current?.setDiagnostics(result.grade.diagnostics.filter((diagnostic) => diagnostic.source === 'student'))
         recordAttempt(problem.id, lang, result.grade.solved)
         if (result.grade.solved) setSolved(true)
       }
     } catch (error) { if (!controller.signal.aborted) setMessage(error instanceof Error ? error.message : '채점에 실패했어요.') }
     finally { setBusy(false); abortRef.current = null }
-  }, [web, busy, countdown, canSubmit, problem, lang, number, battleCode, tournament])
+  }, [web, busy, countdown, canSubmit, problem, lang, number, battleCode, tournament, queryClient])
   const revealSolution = () => {
     if (!solved && !record?.viewed && !window.confirm('스스로 풀어 보는 게 실력이 늘어요. 그래도 볼까요?')) return
     markViewed(problem.id)
@@ -322,6 +325,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, battleCode, tou
         {number !== undefined && !competing && <>
           <div className="judge-practice-tools">
             <Link className="judge-tools-link" to={`/study/algorithms/problem-sets?problem=${number}`}>문제집에 담기</Link>
+            <ProblemLike number={number} />
             <ClubVote number={number} solved={(grade?.progress ?? judgeProgress)?.solved.includes(number) ?? solved} />
           </div>
           <ProblemHelp number={number} title={problem.title} hints={problem.hints} />

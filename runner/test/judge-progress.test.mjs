@@ -47,6 +47,20 @@ test('streak follows Korean calendar days and a second solve on the same day cou
   assert.deepEqual(await progress.recordSolved(member, 1103), { solved: [1100, 1101, 1102, 1103], solvedToday: 1, streak: 1 });
 });
 
+test('statistics count distinct solvers and new graded submissions while preserving older records', async t => {
+  const directory = await withDirectory(t);
+  const progress = createJudgeProgress({ directory });
+  await progress.recordAttempt(member, 1100, false);
+  await progress.recordAttempt(member, 1100, true);
+  await progress.recordAttempt(member, 1100, true);
+  await progress.recordAttempt('m:another', 1100, false);
+  await progress.recordAttempt('m:another', 1100, true);
+  const legacy = join(directory, `${createHash('sha256').update('m:legacy').digest('hex')}.json`);
+  await writeFile(legacy, JSON.stringify({ version: 1, solved: [{ number: 1100, day: 20000 }] }));
+  assert.deepEqual((await progress.getStats())[1100], { solved: 3, accepted: 3, wrong: 2 });
+  assert.deepEqual((await createJudgeProgress({ directory }).getStats())[1100], { solved: 3, accepted: 3, wrong: 2 });
+});
+
 test('concurrent writes for one member retain every number and reads wait for them', async t => {
   const directory = await withDirectory(t);
   const progress = createJudgeProgress({ directory, now: () => Date.parse('2026-11-23T10:00:00Z') });
@@ -73,4 +87,9 @@ test('invalid input and damaged records fail without replacing existing data', a
   await assert.rejects(progress.recordSolved(member, 1101), SyntaxError);
   assert.equal(await readFile(file, 'utf8'), '{broken');
   assert.deepEqual((await readdir(directory)).filter(name => name.endsWith('.tmp')), []);
+  const duplicate = { version: 1, solved: [], attempts: [
+    { number: 1100, accepted: 1, wrong: 0 }, { number: 1100, accepted: 0, wrong: 1 },
+  ] };
+  await writeFile(file, JSON.stringify(duplicate));
+  await assert.rejects(progress.getStats(), /Invalid judge progress record/);
 });

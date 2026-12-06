@@ -56,6 +56,12 @@ test('authenticated club requests connect to numbered grading, a battle result a
   assert.equal(results.data.battle.result, 'win');
   assert.ok(results.data.battle.yourAcceptedAt < results.data.battle.opponentAcceptedAt);
   assert.equal((await post('alpha', '/club', { action: 'vote-put', problemNumber: 1001, tier: 10 })).data.ownVote, 10);
+  assert.deepEqual((await post('alpha', '/club', { action: 'vote-stats' })).data.stats[1001],
+    { solved: 2, accepted: 2, wrong: 1 });
+  assert.deepEqual((await post('alpha', '/club', { action: 'vote-like', problemNumber: 1001, liked: true })).data,
+    { likes: 1, liked: true });
+  assert.deepEqual((await post('beta', '/club', { action: 'vote-stats' })).data.stats[1001],
+    { solved: 2, accepted: 2, wrong: 1, likes: 1 });
   const set = await post('alpha', '/club', { action: 'sets-save', title: '친선 문제', problemNumbers: [1001], shared: true });
   assert.equal(set.status, 200);
   assert.deepEqual((await post('beta', '/club', { action: 'sets-list' })).data.sets, []);

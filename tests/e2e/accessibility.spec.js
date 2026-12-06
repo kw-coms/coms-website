@@ -6,7 +6,7 @@ import { asMember, mockAdminApis, mockOptionalApis } from './visualSupport.js'
 // issues that we surface in the attachment but do not gate on yet.
 const BLOCKING_IMPACTS = ['serious', 'critical']
 
-// The route entrance (.coms-page-enter) animates opacity for 450ms; if axe
+// The route entrance (.coms-page-enter) animates opacity; if axe
 // scans mid-fade it measures semi-transparent text against the backdrop and
 // reports bogus color-contrast violations. The app disables the fade under
 // prefers-reduced-motion, so run the scans in that mode for determinism.
@@ -17,6 +17,7 @@ test.describe('first-visit intro', () => {
 
   test('visible skip control is available to assistive technology', async ({ page }) => {
     await mockAdminApis(page)
+    await page.addInitScript(() => localStorage.setItem('kwcoms-intro-style:v1', 'cinematic'))
     await page.goto('/', { waitUntil: 'domcontentloaded' })
     const skip = page.getByRole('button', { name: /skip/i })
     await expect(skip).toBeVisible()
@@ -82,6 +83,25 @@ test('home page has no serious or critical accessibility violations', async ({ p
   await page.waitForTimeout(700)
   await assertNoSeriousViolations(page)
 })
+
+for (const mode of ['light', 'dark']) {
+  test(`external schedule status and extra filters are accessible in ${mode}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await mockOptionalApis(page)
+    await page.addInitScript(value => localStorage.setItem('kwcoms-theme-mode:v2', value), mode)
+    await page.route('**/api/opportunities', route => route.fulfill({ json: [{
+      id: 9, title: '예시 코딩 대회', category: 'CONTEST', sourceName: '공식 출처',
+      region: 'DOMESTIC', mode: 'ONLINE', sourceUrl: 'https://example.com/event',
+      publishedAt: '2026-12-06T01:00:00Z', applicationEnd: '2099-11-30', eventStart: '2099-12-10',
+    }] }))
+    await page.goto('/opportunities?sort=newest')
+    await expect(page.getByText('행사 시작 전')).toBeVisible()
+    await expect(page.getByText('신청 마감 전')).toBeVisible()
+    await page.getByText('추가 필터', { exact: true }).click()
+    await expect(page.getByRole('combobox', { name: '지역' })).toBeVisible()
+    await assertNoSeriousViolations(page, 'main')
+  })
+}
 
 for (const button of ['동아리', '배움', '멤버', '도구']) {
   test(`desktop ${button} group opens the sitemap panel with navigation semantics and closes with Escape`, async ({ page }) => {

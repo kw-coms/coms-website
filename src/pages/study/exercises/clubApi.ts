@@ -31,6 +31,16 @@ export interface ClubVoteView {
   canVote: boolean
 }
 
+export interface CatalogProblemStats {
+  solved: number
+  accepted: number
+  wrong: number
+  likes?: number
+  liked?: boolean
+}
+
+export type CatalogStatsResponse = { stats: Record<number, CatalogProblemStats> }
+
 export async function requestJudgeClub<T>(body: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
   try {
     return await request('/study/api/club', { method: 'POST', body: JSON.stringify(body), signal }) as T

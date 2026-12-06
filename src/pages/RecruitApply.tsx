@@ -6,7 +6,7 @@ import { showToast } from '../components/common/Toast'
 import { isValidKoreanPhone } from '../utils/koreanPhone'
 import RecruitFacts from '../components/RecruitFacts'
 import { useQuery } from '@tanstack/react-query'
-import { defaultSiteSettings, getPublicSiteSettings } from '../services/siteSettingsApi'
+import { getPublicSiteSettings } from '../services/siteSettingsApi'
 
 const INTEREST_OPTIONS = ['웹', '앱', '보안', '알고리즘', '아두이노', '디자인', '기타']
 
@@ -252,10 +252,6 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
   const doneRef = useRef<HTMLHeadingElement>(null)
   const [loading, setLoading] = useState(false)
   const settings = useQuery({ queryKey: ['site-settings', 'public'], queryFn: getPublicSiteSettings }).data
-  const settingRows = [
-    { label: '현황', value: settings?.recruitmentStatus, skip: defaultSiteSettings.recruitmentStatus },
-    { label: '일정', value: settings?.recruitmentPeriod, skip: defaultSiteSettings.recruitmentPeriod },
-  ].filter((row) => row.value && row.value !== row.skip) as { label: string; value: string }[]
 
   const gradeText = useMemo(() => {
     if (form.grade === '기타') return `기타: ${otherGrade.trim()}`
@@ -377,7 +373,7 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
         </div>
 
         <div className="bg-[var(--app-surface)] px-6 pt-6 sm:px-8">
-          <RecruitFacts settings={settings} extra={settingRows} />
+          <RecruitFacts settings={settings} />
         </div>
 
         <div className="grid gap-0 lg:grid-cols-[1fr_320px]">

@@ -5,7 +5,7 @@ const originalFetch = globalThis.fetch
 const requests = []
 globalThis.fetch = async (_url, options) => {
   requests.push(options.body)
-  return { ok: true, json: async () => ({ id: 1 }) }
+  return Response.json({ id: 1 })
 }
 try {
   const file = new File(['hello'], 'paper.txt', { type: 'text/plain' })

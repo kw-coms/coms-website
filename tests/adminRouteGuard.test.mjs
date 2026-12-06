@@ -5,7 +5,7 @@ import { act, createElement as h } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { AuthContext } from '../src/contexts/useAuth.ts'
-import { PERMISSIONS_WAIT_MS, RequireAdmin } from '../src/routes/guards.tsx'
+import { PERMISSIONS_WAIT_MS, RequireAdmin, RequireAuth } from '../src/routes/guards.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -27,6 +27,7 @@ async function mountAdminRoute(auth) {
         Routes,
         null,
         h(Route, { path: '/admin', element: h(RequireAdmin, null, h('p', null, ADMIN_PANEL)) }),
+        h(Route, { path: '/members', element: h(RequireAuth, null, h('p', null, 'MEMBER_PANEL')) }),
         h(Route, { path: '/login', element: h('p', null, 'LOGIN_SCREEN') }),
         h(Route, { path: '/', element: h('p', null, 'HOME_SCREEN') }),
       ),
@@ -38,6 +39,26 @@ async function mountAdminRoute(auth) {
     update: (next) => act(async () => { root.render(tree(next)) }),
     unmount: () => act(async () => { root.unmount(); container.remove() }),
   }
+}
+
+// A transient session check keeps the requested route and offers a retry.
+for (const route of ['/admin', '/members']) {
+  let retried = 0
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  await act(async () => root.render(h(MemoryRouter, { initialEntries: [route] }, h(AuthContext.Provider, {
+    value: { user: null, loading: false, authError: { message: 'Unavailable' }, retryAuth: () => { retried += 1 } },
+  }, h(Routes, null,
+    h(Route, { path: '/admin', element: h(RequireAdmin, null, h('p', null, ADMIN_PANEL)) }),
+    h(Route, { path: '/members', element: h(RequireAuth, null, h('p', null, 'MEMBER_PANEL')) }),
+    h(Route, { path: '/login', element: h('p', null, 'LOGIN_SCREEN') }),
+  )))))
+  assert.match(container.textContent, /로그인 상태를 확인하지 못했어요/)
+  assert.doesNotMatch(container.textContent, /LOGIN_SCREEN/)
+  await act(async () => container.querySelector('button').click())
+  assert.equal(retried, 1)
+  await act(async () => { root.unmount(); container.remove() })
 }
 
 const member = { studentId: '2024123456', name: '회원', role: 'USER' }

@@ -6,7 +6,7 @@ import * as preferences from '../src/utils/themeColors.ts'
 assert.equal(typeof preferences.getStoredIntroStyle, 'function', 'intro choice needs a validated stored preference')
 assert.equal(typeof preferences.getStoredAccentStrength, 'function')
 window.localStorage.clear()
-assert.equal(preferences.getStoredIntroStyle(), 'cinematic')
+assert.equal(preferences.getStoredIntroStyle(), 'off')
 assert.equal(preferences.getStoredAccentStrength(), 'standard')
 assert.equal(preferences.getStoredAppearanceTheme(), 'standard')
 
@@ -34,13 +34,13 @@ for (const strength of ['standard', 'vivid']) {
 }
 window.localStorage.setItem(preferences.INTRO_STYLE_KEY, 'unknown')
 window.localStorage.setItem(preferences.ACCENT_STRENGTH_KEY, 'unknown')
-assert.equal(preferences.getStoredIntroStyle(), 'cinematic')
+assert.equal(preferences.getStoredIntroStyle(), 'off')
 assert.equal(preferences.getStoredAccentStrength(), 'standard')
 
 const storage = Object.getOwnPropertyDescriptor(window, 'localStorage')
 Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new Error('blocked') } })
 try {
-  assert.equal(preferences.getStoredIntroStyle(), 'cinematic')
+  assert.equal(preferences.getStoredIntroStyle(), 'off')
   assert.equal(preferences.getStoredAccentStrength(), 'standard')
   assert.equal(preferences.getStoredAppearanceTheme(), 'standard')
   assert.deepEqual(preferences.getStoredAppearanceAccents(), {})

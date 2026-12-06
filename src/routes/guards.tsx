@@ -5,7 +5,7 @@ import PageShell from '../components/PageShell'
 import { scrollToTopInstant } from '../utils/themeColors'
 import { canAccessOperationsPanel } from '../utils/roleAccess'
 import { usePermissions } from '../contexts/usePermissions'
-import MembersGate from '../components/MembersGate'
+import MembersGate, { AuthCheckFailed } from '../components/MembersGate'
 
 export function ScrollToTop() {
   const { pathname } = useLocation()
@@ -19,7 +19,6 @@ export function ScrollToTop() {
 
 export function RequireAuth({ children }: PropsWithChildren) {
   const { user, loading, authError } = useAuth()
-  const location = useLocation()
   if (loading) return (
     <PageShell>
       <div className="rounded-lg border border-[var(--app-hairline)] bg-white/82 p-8 text-center text-[var(--app-muted)] shadow-[0_18px_45px_rgba(0,0,0,0.08)] backdrop-blur-xl">
@@ -27,9 +26,7 @@ export function RequireAuth({ children }: PropsWithChildren) {
       </div>
     </PageShell>
   )
-  // Auth could not be confirmed (a transient error): send the user to the login screen
-  // rather than a dead-end "retry" error. Carry `from` so they return here after logging in.
-  if (authError) return <Navigate to="/login" state={{ from: location, authIssue: true }} replace />
+  if (authError) return <PageShell><AuthCheckFailed /></PageShell>
   // A guest gets a guide screen, not a redirect. The page itself is not mounted, so its API calls never fire.
   if (!user) return <PageShell><MembersGate /></PageShell>
   return children
@@ -58,6 +55,7 @@ export function RequireAdmin({ children }: PropsWithChildren) {
   // who may have an individual grant. A failed or timed-out lookup stays closed.
   const verdictPending = !allowed && awaitingPermissions && !permissionsWaitExpired
 
+  if (authError && !loading) return <PageShell><AuthCheckFailed /></PageShell>
   if (loading || verdictPending) return (
     <PageShell>
       <div className="rounded-lg border border-[var(--app-hairline)] bg-white/82 p-8 text-center text-[var(--app-muted)] shadow-[0_18px_45px_rgba(0,0,0,0.08)] backdrop-blur-xl">
@@ -65,7 +63,7 @@ export function RequireAdmin({ children }: PropsWithChildren) {
       </div>
     </PageShell>
   )
-  if (authError || !user) return <Navigate to="/login" state={{ from: location, authIssue: Boolean(authError) }} replace />
+  if (!user) return <Navigate to="/login" state={{ from: location }} replace />
   if (!allowed) return <Navigate to="/" replace />
   return children
 }

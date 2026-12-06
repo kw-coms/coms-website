@@ -142,7 +142,7 @@ export default function AppearanceControl({
       }
       // The bottom sheet covers the page, so Tab stays inside it. The desktop popover lets Tab leave.
       if (event.key !== 'Tab' || !isSheet() || !dialog) return
-      const focusable = [...dialog.querySelectorAll<HTMLElement>('button, select, input, [tabindex="0"]')].filter((el) => !el.hasAttribute('disabled') && el.tabIndex >= 0)
+      const focusable = [...dialog.querySelectorAll<HTMLElement>('button, select, input, summary, [tabindex="0"]')].filter((el) => !el.hasAttribute('disabled') && el.tabIndex >= 0 && (el.tagName === 'SUMMARY' || !el.closest('details:not([open])')))
       if (!focusable.length) return
       const first = focusable[0]
       const last = focusable[focusable.length - 1]
@@ -328,6 +328,8 @@ export default function AppearanceControl({
                       </div>
                     </div>
 
+                    <details className="appearance-more py-3">
+                      <summary className="min-h-11 cursor-pointer py-2 text-xs font-semibold text-[var(--app-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] sm:min-h-9">인트로 설정</summary>
                     <div className="py-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span id={`${dialogId}-intro`} className={groupLabel}>인트로</span>
@@ -381,6 +383,8 @@ export default function AppearanceControl({
                       )}
                     </div>
 
+                    </details>
+
                     <div className="py-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span id="perf-choice-label" className={groupLabel}>화면 효과</span>
@@ -423,6 +427,8 @@ export default function AppearanceControl({
                       <p className="mt-1.5 text-[11px] leading-4 text-[var(--app-muted)]">자동은 기기에 맞추고, 가볍게는 배경 움직임과 흐림을 줄여요. 화려하게는 전체 효과를 보여줘요.</p>
                     </div>
 
+                    <details className="appearance-more py-3">
+                      <summary className="min-h-11 cursor-pointer py-2 text-xs font-semibold text-[var(--app-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] sm:min-h-9">폰트와 색상</summary>
                     {activeFonts.length > 0 && (
                       <div className="appearance-font-row py-3" role="group" aria-label="폰트 설정">
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -537,6 +543,7 @@ export default function AppearanceControl({
                         </button>
                       </div>
                     </div>
+                    </details>
                   </div>
                 </div>
               </>

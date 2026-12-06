@@ -5,7 +5,8 @@ import PageHeading from '../components/PageHeading'
 import ExternalOpportunityGatherings from '../features/opportunities/ExternalOpportunityGatherings'
 import { OpportunityDates, OpportunitySourceLink, OpportunityStatusBadges } from '../features/opportunities/OpportunityDetails'
 import {
-  compareOpportunitiesSoon, matchesMode, matchesRegion, opportunityNextLabel, opportunityPhases, type OpportunityPhase,
+  compareOpportunitiesDeadline, compareOpportunitiesSoon, deadlineWithinWeek, matchesMode, matchesRegion,
+  opportunityNextLabel, opportunityPhases, type OpportunityPhase,
 } from '../features/opportunities/opportunityStatus'
 import { useAuth } from '../contexts/useAuth'
 import { listOpenOpportunityGatherings } from '../services/gatheringApi'
@@ -29,11 +30,13 @@ const phaseChoices: [OpportunityPhase, string][] = [
 
 const select = 'mt-1 block min-h-11 w-full rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-3 text-base'
 const badge = 'inline-flex items-center rounded-full border border-[var(--app-hairline)] px-2 py-0.5 text-xs font-semibold'
+const publicationDate = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'Asia/Seoul' })
 
 export default function ExternalOpportunities() {
   const [params, setParams] = useSearchParams()
   const { hash } = useLocation()
   const pendingParams = useRef(params)
+  useEffect(() => { pendingParams.current = params }, [params])
   const rawCategory = params.get('category')
   const category = isOpportunityCategory(rawCategory) ? rawCategory : ''
   const rawPhase = params.get('phase')
@@ -43,14 +46,16 @@ export default function ExternalOpportunities() {
   const rawMode = params.get('mode')
   const mode = isOpportunityMode(rawMode) ? rawMode : ''
   const recruiting = params.get('recruiting') === '1'
+  const deadline = params.get('deadline') === 'week'
   const query = params.get('q') ?? ''
-  const sort = params.get('sort') === 'newest' ? 'newest' : 'soon'
+  const rawSort = params.get('sort')
+  const sort = rawSort === 'newest' || rawSort === 'deadline' ? rawSort : 'soon'
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000)
     return () => window.clearInterval(timer)
   }, [])
-  const changeFilter = (name: 'category' | 'phase' | 'region' | 'mode' | 'recruiting' | 'q' | 'sort', value: string) => {
+  const changeFilter = (name: 'category' | 'phase' | 'region' | 'mode' | 'recruiting' | 'deadline' | 'q' | 'sort', value: string) => {
     const next = new URLSearchParams(pendingParams.current)
     if (value) next.set(name, value)
     else next.delete(name)
@@ -77,22 +82,26 @@ export default function ExternalOpportunities() {
     }
   }
   const term = query.trim().toLocaleLowerCase('ko-KR')
-  const visible = (list.data ?? [])
+  const filtered = (list.data ?? [])
     .filter(item => !category || item.category === category)
     .filter(item => matchesRegion(item.region, region) && matchesMode(item.mode, mode))
     .filter(item => !user || !recruiting || openCounts.has(item.id))
     .filter(item => !phase || opportunityPhases(item, now).overall === phase)
     .filter(item => !term || [item.title, item.sourceName, ...(item.relatedSources ?? []).map(source => source.name)]
       .some(value => value.toLocaleLowerCase('ko-KR').includes(term)))
-    .sort(sort === 'newest'
-      ? (a, b) => (Date.parse(b.publishedAt ?? '') || 0) - (Date.parse(a.publishedAt ?? '') || 0) || b.id - a.id
-      : (a, b) => compareOpportunitiesSoon(a, b, now))
+  const withinWeek = filtered.filter(item => deadlineWithinWeek(item, now))
+  const weekCount = withinWeek.length
+  const visible = deadline ? withinWeek : filtered
+  if (sort === 'newest') visible.sort((a, b) =>
+    (Date.parse(b.publishedAt ?? '') || 0) - (Date.parse(a.publishedAt ?? '') || 0) || b.id - a.id)
+  else if (sort === 'deadline') visible.sort((a, b) => compareOpportunitiesDeadline(a, b, now))
+  else visible.sort((a, b) => compareOpportunitiesSoon(a, b, now))
 
   return <div className="site-page"><main className="site-page-inner">
     <div className="site-head">
       <div>
         <PageHeading>외부 일정</PageHeading>
-        <p className="site-head-lead">공식 출처에서 확인한 해커톤, 코딩 대회, 교육·부트캠프, 보안·CTF, 세미나·컨퍼런스 일정을 모았습니다. 날짜와 시간은 한국 기준입니다.</p>
+        <p className="site-head-lead">공식 출처의 신청 마감과 행사 일정을 한국 시간 기준으로 확인하세요.</p>
       </div>
     </div>
     <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="일정 종류">
@@ -100,43 +109,53 @@ export default function ExternalOpportunities() {
       {categoryChoices.map(([value, label]) => <button key={value} type="button" aria-pressed={category === value}
         onClick={() => changeFilter('category', value)} className="apps-chip">{label}</button>)}
     </div>
-    <div className="mt-4">
-      <label className="block text-sm font-semibold">일정 검색
+    <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-[2fr_1fr_1fr]">
+      <label className="col-span-2 text-sm font-semibold md:col-span-1">일정 검색
         <input type="search" value={query} onChange={event => changeFilter('q', event.target.value)}
-          placeholder="제목 또는 주최 기관" className="mt-1 block min-h-11 w-full rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-3 text-base" />
+          placeholder="제목 또는 주최 기관" className={select} />
       </label>
-    </div>
-    <div className="mt-3 grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
       <label className="text-sm font-semibold">진행 상태
         <select value={phase} onChange={event => changeFilter('phase', event.target.value)} className={select}>
           <option value="">전체</option>{phaseChoices.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
-      <label className="text-sm font-semibold">지역
-        <select value={region} onChange={event => changeFilter('region', event.target.value)} className={select}>
-          <option value="">전체</option>{Object.entries(OPPORTUNITY_REGIONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </label>
-      <label className="text-sm font-semibold">참가 방식
-        <select value={mode} onChange={event => changeFilter('mode', event.target.value)} className={select}>
-          <option value="">전체</option>{Object.entries(OPPORTUNITY_MODES).filter(([value]) => value !== 'HYBRID').map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </label>
       <label className="text-sm font-semibold">정렬
-        <select value={sort} onChange={event => changeFilter('sort', event.target.value === 'newest' ? 'newest' : '')} className={select}>
-          <option value="soon">진행·다가오는 일정순</option><option value="newest">최근 공개순</option>
+        <select value={sort} onChange={event => changeFilter('sort', event.target.value === 'soon' ? '' : event.target.value)} className={select}>
+          <option value="soon">진행·예정순</option><option value="deadline">신청 마감순</option><option value="newest">최근 공개순</option>
         </select>
       </label>
     </div>
-    {user && <div className="mt-3"><button type="button" aria-pressed={recruiting} onClick={() => changeFilter('recruiting', recruiting ? '' : '1')}
-      className="apps-chip">함께 갈 사람 모집 중</button></div>}
+    <details className="mt-2">
+      <summary className="w-fit cursor-pointer py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]">
+        추가 필터{region && ` · ${OPPORTUNITY_REGIONS[region]}`}{mode && ` · ${OPPORTUNITY_MODES[mode]}`}
+      </summary>
+      <div className="grid max-w-xl grid-cols-2 gap-3 pb-3">
+        <label className="text-sm font-semibold">지역
+          <select value={region} onChange={event => changeFilter('region', event.target.value)} className={select}>
+            <option value="">전체</option>{Object.entries(OPPORTUNITY_REGIONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <label className="text-sm font-semibold">참가 방식
+          <select value={mode} onChange={event => changeFilter('mode', event.target.value)} className={select}>
+            <option value="">전체</option>{Object.entries(OPPORTUNITY_MODES).filter(([value]) => value !== 'HYBRID').map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+      </div>
+    </details>
+    <div className="mt-3 flex flex-wrap gap-2">
+      <button type="button" aria-pressed={deadline} onClick={() => changeFilter('deadline', deadline ? '' : 'week')}
+        className="apps-chip" style={{ minHeight: 44 }}>7일 내 신청 마감{list.isSuccess && ` ${weekCount}건`}</button>
+      {user && <button type="button" aria-pressed={recruiting} onClick={() => changeFilter('recruiting', recruiting ? '' : '1')}
+        className="apps-chip">함께 갈 사람 모집 중</button>}
+    </div>
     {list.isPending && <p role="status" className="mt-6">공개 일정을 불러오는 중…</p>}
     {list.isError && <p role="alert" className="mt-6">공개 일정을 불러오지 못했습니다. <button type="button" onClick={() => void list.refetch()} className="underline">다시 불러오기</button></p>}
-    {list.isSuccess && visible.length === 0 && <p role="status" className="mt-6 rounded-xl bg-[var(--app-surface-soft)] p-5">{phase || term || region || mode || recruiting ? '조건에 맞는 공개 일정이 없습니다.' : '이 종류에 공개된 일정이 없습니다.'}</p>}
-    {visible.length > 0 && <ul className="mt-8 grid list-none gap-3 p-0 sm:grid-cols-2">
+    {list.isSuccess && visible.length === 0 && <p role="status" className="mt-6 rounded-xl bg-[var(--app-surface-soft)] p-5">{phase || term || region || mode || recruiting || deadline ? '조건에 맞는 공개 일정이 없습니다.' : '이 종류에 공개된 일정이 없습니다.'}</p>}
+    {visible.length > 0 && <ul className="mt-4 grid list-none gap-3 p-0 sm:grid-cols-2">
         {visible.map(item => {
           const next = opportunityNextLabel(item, now)
           const open = openCounts.get(item.id) ?? 0
+          const publishedTime = Date.parse(item.publishedAt ?? '')
           return <li key={item.id} id={`opportunity-${item.id}`} className="flex min-w-0 flex-col rounded-xl border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] p-5">
           {item.relatedSources?.map(source => <span key={source.id} id={`opportunity-${source.id}`} aria-hidden="true" />)}
           <div className="flex flex-wrap items-center gap-1.5">
@@ -147,6 +166,9 @@ export default function ExternalOpportunities() {
             <span className="min-w-0 break-words text-xs text-[var(--app-muted)]">{item.sourceName}</span>
           </div>
           <h3 className="mt-2 break-words text-lg font-bold">{item.title}</h3>
+          {sort === 'newest' && <p className="mt-1 text-xs text-[var(--app-muted)]">
+            {Number.isFinite(publishedTime) ? `사이트 공개 ${publicationDate.format(publishedTime)}` : '사이트 공개일 미상'}
+          </p>}
           {next && <p className="mt-1 text-base font-bold text-[var(--app-accent-text)]">{next}</p>}
           <OpportunityStatusBadges dates={item} now={now} />
           <OpportunityDates dates={item} />

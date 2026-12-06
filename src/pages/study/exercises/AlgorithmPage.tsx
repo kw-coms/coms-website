@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, CalendarDays, CalendarRange, FilePlus2, FolderOpen, RotateCcw, Settings2, Share2, Swords, Trophy } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import MemberLock from '../../../components/MemberLock'
 import PageHeading from '../../../components/PageHeading'
 import { useAuth } from '../../../contexts/useAuth'
+import { sessionGeneration } from '../../../services/apiClient'
 import { algorithmChallenges } from './algorithmChallenges'
 import { useJudgeProgress, shareJudgeResult } from './judgeProgress'
 import { JudgeTierBadge } from './JudgeTierBadge'
@@ -11,6 +13,7 @@ import { JUDGE_TIER_FAMILIES, judgeTier } from './judgeTiers'
 import { problemStatus } from './navigation'
 import { numberedProblemNumber, numberedProblemPath } from './problemNumbers'
 import { useNumberedCatalog } from './useNumberedCatalog'
+import { requestJudgeClub, type CatalogStatsResponse } from './clubApi'
 import { useProgress } from './progress'
 import { LANG_NAMES } from './types'
 import '../study.css'
@@ -21,10 +24,20 @@ const PAGE_SIZE = 30
 const TIER_VALUES = new Set([...JUDGE_TIER_FAMILIES.map(({ value }) => value), ...Array.from({ length: 32 }, (_, value) => String(value))])
 const LANG_VALUES = Object.keys(LANG_NAMES)
 const STATUS_VALUES = new Set(['solved', 'unsolved'])
+const SORT_VALUES = ['number', 'recent', 'title', 'easy', 'hard', 'solved', 'correct', 'wrong', 'likes'] as const
+const MEMBER_SORTS = new Set(['solved', 'correct', 'wrong', 'likes'])
 
 export default function AlgorithmPage() {
   const { user } = useAuth()
   const numberedExercises = useNumberedCatalog()
+  const statsQuery = useQuery({
+    queryKey: ['judge-catalog-stats', sessionGeneration()],
+    queryFn: ({ signal }) => requestJudgeClub<CatalogStatsResponse>({ action: 'vote-stats' }, signal),
+    enabled: Boolean(user),
+    staleTime: 30_000,
+    retry: false,
+  })
+  const catalogStats = statsQuery.data?.stats
   const location = useLocation()
   const verified = useJudgeProgress(Boolean(user))
   const saved = useProgress()
@@ -37,6 +50,8 @@ export default function AlgorithmPage() {
   const tier = TIER_VALUES.has(search.get('tier') ?? '') ? search.get('tier') ?? '' : ''
   const language = LANG_VALUES.includes(search.get('lang') ?? '') ? search.get('lang') ?? '' : ''
   const status = STATUS_VALUES.has(search.get('status') ?? '') ? search.get('status') ?? '' : ''
+  const requestedSort = SORT_VALUES.find((value) => value === search.get('sort')) ?? 'number'
+  const sort = !user && MEMBER_SORTS.has(requestedSort) ? 'number' : requestedSort
   const rawPage = Number(search.get('page'))
   const requestedPage = Number.isSafeInteger(rawPage) && rawPage >= 1 ? rawPage : 1
   const solvedNumbers = new Set(verified?.solved ?? numberedExercises.filter(({ problem }) => saved[problem.id]?.solved).map(({ number }) => number))
@@ -47,12 +62,31 @@ export default function AlgorithmPage() {
     (!status || solvedNumbers.has(number) === (status === 'solved')) &&
     (!term || (exactNumber ? String(number) === term : String(number).startsWith(term)) || problem.title.toLocaleLowerCase('ko-KR').includes(term) ||
       problem.topics.some((topic) => topic.toLocaleLowerCase('ko-KR').includes(term))),
-  )
+  ).sort((left, right) => {
+    const a = catalogStats?.[left.number]
+    const b = catalogStats?.[right.number]
+    const acceptance = (stats: typeof a) => stats && stats.accepted + stats.wrong > 0
+      ? stats.accepted / (stats.accepted + stats.wrong) : -1
+    let order = 0
+    if (sort === 'recent') order = right.number - left.number
+    if (sort === 'title') order = left.problem.title.localeCompare(right.problem.title, 'ko-KR')
+    if (sort === 'easy') order = (judgeTier(left.problem).value || 32) - (judgeTier(right.problem).value || 32)
+    if (sort === 'hard') order = judgeTier(right.problem).value - judgeTier(left.problem).value
+    if (sort === 'solved') order = (b?.solved ?? 0) - (a?.solved ?? 0)
+    if (sort === 'correct') order = acceptance(b) - acceptance(a)
+    if (sort === 'wrong') {
+      const leftRate = acceptance(a)
+      const rightRate = acceptance(b)
+      order = leftRate === rightRate ? 0 : leftRate < 0 ? 1 : rightRate < 0 ? -1 : leftRate - rightRate
+    }
+    if (sort === 'likes') order = (b?.likes ?? 0) - (a?.likes ?? 0)
+    return order || left.number - right.number
+  })
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
   const page = Math.min(requestedPage, pageCount)
   const rows = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-  const hasFilters = Boolean(query || tier || language || status)
-  const changeFilter = (key: 'q' | 'tier' | 'lang' | 'status' | 'page', value: string) => {
+  const hasFilters = Boolean(query || tier || language || status || sort !== 'number')
+  const changeFilter = (key: 'q' | 'tier' | 'lang' | 'status' | 'sort' | 'page', value: string) => {
     setSearch((current) => {
       const next = new URLSearchParams(current)
       if (value) next.set(key, value)
@@ -116,7 +150,7 @@ export default function AlgorithmPage() {
         {shareMessage && <p role="status">{shareMessage}</p>}
       </section>}
 
-      <div className="judge-challenges">
+      <div id="daily-challenge" className="judge-challenges">
         {[
           { id: 'daily', label: '오늘의 문제', icon: CalendarDays, ...daily },
           { id: 'weekly', label: '주간 문제', icon: CalendarRange, ...weekly },
@@ -156,18 +190,27 @@ export default function AlgorithmPage() {
           </select></label>
           <label>언어<select value={language} onChange={(event) => changeFilter('lang', event.target.value)}><option value="">전체 언어</option>{Object.entries(LANG_NAMES).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
           <label>해결 상태<select value={status} onChange={(event) => changeFilter('status', event.target.value)}><option value="">전체 상태</option><option value="solved">해결</option><option value="unsolved">미해결</option></select></label>
+          <label>정렬<select value={sort} onChange={(event) => changeFilter('sort', event.target.value)}>
+            <option value="number">문제 번호순</option><option value="recent">번호 내림차순</option><option value="title">제목순</option>
+            <option value="easy">쉬운 난이도순</option><option value="hard">어려운 난이도순</option>
+            {user && <><option value="solved">푼 사람 많은 순</option><option value="correct">정답률 높은 순</option><option value="wrong">오답률 높은 순</option><option value="likes">좋아요 많은 순</option></>}
+          </select></label>
           {hasFilters && <button type="button" className="judge-filter-reset" onClick={() => setSearch({}, { replace: true })}><RotateCcw size={14} aria-hidden="true" />초기화</button>}
         </div>
-        <p className="judge-result-count" role="status">{visible.length.toLocaleString('ko-KR')}개 문제</p>
+        <p className="judge-result-count" role="status">{visible.length.toLocaleString('ko-KR')}개 문제{user && catalogStats && ' · 정답률·오답률은 기록 시작 이후 제출 기준'}</p>
+        {user && statsQuery.isError && <p role="alert">문제 통계를 불러오지 못했습니다. <button type="button" onClick={() => void statsQuery.refetch()}>다시 시도</button></p>}
         {rows.length > 0 ? <ul className="judge-table">
           <li className="judge-table-head" aria-hidden="true"><span>번호</span><span>문제</span><span>난이도</span><span>언어</span><span>상태</span></li>
           {rows.map(({ number, problem }) => {
             const solved = solvedNumbers.has(number)
             const state = problemStatus(saved[problem.id])
+            const stats = catalogStats?.[number]
+            const attempts = (stats?.accepted ?? 0) + (stats?.wrong ?? 0)
+            const correctRate = attempts ? Math.round(100 * (stats?.accepted ?? 0) / attempts) : null
             return <li key={number}>
               <Link to={numberedProblemPath(number, language)} className="judge-table-row">
                 <span className="judge-table-number">{number}</span>
-                <strong>{problem.title}<MemberLock /><small>{problem.sourceId ? 'DailyCoding · ' : ''}{problem.topics.slice(0, 2).join(' · ')}</small></strong>
+                <strong>{problem.title}<MemberLock /><small>{problem.sourceId ? 'DailyCoding · ' : ''}{problem.topics.slice(0, 2).join(' · ')}</small>{user && catalogStats && <small className="judge-table-metrics">{stats?.solved ?? 0}명 해결 · {correctRate === null ? '정답률 집계 전' : `정답 ${correctRate}% · 오답 ${100 - correctRate}%`} · 좋아요 {stats?.likes ?? 0}</small>}</strong>
                 <JudgeTierBadge problem={problem} />
                 <span className="judge-table-languages">{problem.langs.map((lang) => LANG_NAMES[lang]).join(' · ')}</span>
                 <span className="judge-table-state" data-solved={solved || undefined}>{solved ? '해결' : state === 'new' ? '미시도' : state}</span>

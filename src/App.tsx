@@ -24,6 +24,7 @@ import {
   getAccentTokens,
   getAppearanceAccent,
   normalizeHex,
+  scrollToTopInstant,
   storeAppearanceAccent,
   storeValue,
 } from './utils/themeColors'
@@ -208,14 +209,14 @@ function App() {
 
   const openAccountSettings = () => {
     navigate('/settings')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    scrollToTopInstant()
   }
 
   return (
     <>
     <Suspense fallback={<PageFallback />}>
       <a href="#main-content" className="coms-skip-link">본문으로 건너뛰기</a>
-      {(location.pathname === '/' || introPreview) && <IntroPlayback home={location.pathname === '/'} introStyle={introStyle} preview={introPreview} onComplete={finishIntroPreview} />}
+      {(introPreview || (location.pathname === '/' && introStyle !== 'off')) && <IntroPlayback home={location.pathname === '/'} introStyle={introStyle} preview={introPreview} onComplete={finishIntroPreview} />}
       <ScrollToTop />
       <GlobalNavigation />
       <div key={location.pathname} id="main-content" tabIndex={-1} className={`coms-page-enter${location.pathname === '/' ? '' : ' coms-inner-page'}`}>

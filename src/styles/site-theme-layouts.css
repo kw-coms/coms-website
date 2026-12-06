@@ -451,3 +451,88 @@
 		}
 	}
 }
+
+/* Interior routes use the same three visual grammars as the home and directory. */
+:root[data-appearance-theme='terminal'] {
+	& .coms-inner-page :is(.apple-board-hero, .study-hub-head) {
+		border-inline-start: 4px solid var(--preset-ink);
+		background: var(--app-surface-soft);
+	}
+
+	& .about-story__activities {
+		border-radius: 0;
+		border-style: dashed;
+		background: var(--app-surface);
+	}
+
+	& .about-story__numbers {
+		gap: 0;
+		border-block-start: 1px solid var(--site-theme-rule);
+		border-inline-start: 1px solid var(--site-theme-rule);
+	}
+
+	& .about-story__numbers > div {
+		border: 0;
+		border-radius: 0;
+		border-inline-end: 1px solid var(--site-theme-rule);
+		border-block-end: 1px solid var(--site-theme-rule);
+		background: var(--app-surface);
+	}
+
+	& .about-story__photo {
+		border-radius: 0;
+	}
+}
+
+:root[data-appearance-theme='retro'] {
+	& .coms-inner-page .study-hub-head {
+		padding: clamp(1rem, 3vw, 1.75rem);
+		border: 1px solid var(--retro-shadow);
+		background: var(--app-surface);
+		box-shadow: var(--retro-bevel);
+	}
+
+	& .about-story__activities,
+	& .about-story__numbers > div {
+		border-radius: 0;
+		border-color: var(--retro-shadow);
+		background: var(--app-surface);
+		box-shadow: var(--retro-bevel);
+	}
+
+	& .about-story__activities h2 {
+		margin: -0.6rem -0.6rem 0;
+		padding: 0.55rem 0.6rem;
+		background: var(--retro-titlebar);
+		color: #fff;
+	}
+
+	& .about-story__photo {
+		border-radius: 0;
+		box-shadow: var(--retro-bevel);
+	}
+}
+
+:root[data-appearance-theme='blueprint'] {
+	& .coms-inner-page :is(.apple-board-hero, .study-hub-head) {
+		border-block-end: 3px double var(--site-theme-rule);
+		background: linear-gradient(90deg, var(--app-surface) 20%, transparent), var(--preset-pattern), var(--app-surface);
+	}
+
+	& .about-story__activities,
+	& .about-story__numbers > div {
+		border-radius: 0;
+		border-color: var(--site-theme-rule);
+		background: var(--preset-pattern), var(--app-surface);
+	}
+
+	& .about-story__activities h2 {
+		padding-block-end: 0.65rem;
+		border-block-end: 3px double var(--site-theme-rule);
+	}
+
+	& .about-story__photo {
+		border-radius: 0;
+		border: 1px solid var(--site-theme-rule);
+	}
+}

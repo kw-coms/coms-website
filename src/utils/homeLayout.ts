@@ -4,13 +4,13 @@ export type HomeLayout = 'scenes' | 'compact'
 
 const STORAGE_KEY = 'kwcoms-home-layout:v1'
 const CHANGE_EVENT = 'coms:home-layout-change'
-let memoryLayout: HomeLayout = 'scenes'
+let memoryLayout: HomeLayout = 'compact'
 let storageWriteFailed = false
 
 function getHomeLayout(): HomeLayout {
   if (storageWriteFailed) return memoryLayout
   try {
-    return localStorage.getItem(STORAGE_KEY) === 'compact' ? 'compact' : 'scenes'
+    return localStorage.getItem(STORAGE_KEY) === 'scenes' ? 'scenes' : 'compact'
   } catch {
     return memoryLayout
   }
@@ -36,4 +36,4 @@ export function setHomeLayout(layout: HomeLayout) {
   window.dispatchEvent(new Event(CHANGE_EVENT))
 }
 
-export const useHomeLayout = () => useSyncExternalStore(subscribe, getHomeLayout, () => 'scenes')
+export const useHomeLayout = () => useSyncExternalStore(subscribe, getHomeLayout, () => 'compact')
