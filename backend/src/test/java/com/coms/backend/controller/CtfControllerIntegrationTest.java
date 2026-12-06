@@ -1,7 +1,7 @@
 package com.coms.backend.controller;
 
 import com.coms.backend.domain.Member;
-import com.coms.backend.dto.CtfDto.Artifact;
+import com.coms.backend.dto.CtfDto.CtfArtifact;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.security.JwtTokenProvider;
 import com.coms.backend.service.CtfCatalog;
@@ -177,6 +177,6 @@ class CtfControllerIntegrationTest {
                 .digest((ID + "\n" + FLAG).getBytes(StandardCharsets.UTF_8)));
         return new CtfCatalog.Source(ID, "가상 기록 찾기", "WEB", "BEGINNER", "공개 기록에서 단서를 읽습니다.",
                 "가상 활동 기록의 표시를 확인하세요.", "표시된 상태를 보세요.", "COMS{...}",
-                List.of(new Artifact("example.txt", "synthetic example")), digest);
+                List.of(new CtfArtifact("example.txt", "synthetic example")), digest);
     }
 }

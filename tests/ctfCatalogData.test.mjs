@@ -42,3 +42,13 @@ test('the six practice categories contain distinct challenges and only digest an
     assert.deepEqual(levels, { BEGINNER: 3, INTERMEDIATE: 3, ADVANCED: 2 }, section)
   }
 })
+
+test('CTF and course progress keep distinct OpenAPI response schemas', () => {
+  const document = JSON.parse(readFileSync(new URL('../backend/openapi.json', import.meta.url), 'utf8'))
+  const properties = (path) => {
+    const ref = Object.values(document.paths[path].get.responses['200'].content)[0].schema.$ref
+    return Object.keys(document.components.schemas[ref.split('/').at(-1)].properties).sort()
+  }
+  assert.deepEqual(properties('/api/ctf/progress'), ['solvedIds'])
+  assert.deepEqual(properties('/api/study-progress/{courseId}'), ['chapters', 'courseId', 'practices'])
+})

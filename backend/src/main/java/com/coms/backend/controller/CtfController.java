@@ -17,25 +17,25 @@ public class CtfController {
     public CtfController(CtfService ctf) { this.ctf = ctf; }
 
     @GetMapping("/api/ctf/challenges")
-    public ResponseEntity<List<Summary>> listCtfChallenges() {
+    public ResponseEntity<List<CtfSummary>> listCtfChallenges() {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ctf.listChallenges());
     }
 
     @PreAuthorize("hasRole('ASSOCIATE')")
     @GetMapping("/api/ctf/challenges/{id}")
-    public ResponseEntity<Detail> getCtfChallenge(@PathVariable String id) {
+    public ResponseEntity<CtfDetail> getCtfChallenge(@PathVariable String id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(ctf.challenge(id));
     }
 
     @PreAuthorize("hasRole('ASSOCIATE')")
     @GetMapping("/api/ctf/progress")
-    public ResponseEntity<Progress> getMyCtfProgress(Authentication auth) {
+    public ResponseEntity<CtfProgress> getMyCtfProgress(Authentication auth) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(ctf.progress(auth.getName()));
     }
 
     @PreAuthorize("hasRole('ASSOCIATE')")
     @PostMapping("/api/ctf/challenges/{id}/submissions")
-    public ResponseEntity<Verdict> submitCtfFlag(@PathVariable String id, @RequestBody Submission flag, Authentication auth) {
+    public ResponseEntity<CtfVerdict> submitCtfFlag(@PathVariable String id, @RequestBody CtfSubmission flag, Authentication auth) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(ctf.submit(auth.getName(), id, flag));
     }
 }

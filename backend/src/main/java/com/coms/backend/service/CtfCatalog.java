@@ -1,6 +1,6 @@
 package com.coms.backend.service;
 
-import com.coms.backend.dto.CtfDto.Artifact;
+import com.coms.backend.dto.CtfDto.CtfArtifact;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Component;
@@ -48,7 +48,7 @@ public class CtfCatalog {
     public Source get(String id) { return entries.get(id); }
 
     public record Source(String id, String title, String category, String difficulty, String summary,
-                         String briefing, String hint, String flagFormat, List<Artifact> artifacts, String answerDigest) {}
+                         String briefing, String hint, String flagFormat, List<CtfArtifact> artifacts, String answerDigest) {}
 
     private static void validate(Source item) {
         if (item == null || item.id() == null || !ID.matcher(item.id()).matches()
