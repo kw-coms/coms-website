@@ -1,0 +1,290 @@
+[
+  {
+    "id": "app-permission-map",
+    "title": "기능과 권한 연결",
+    "category": "APP",
+    "difficulty": "BEGINNER",
+    "summary": "앱 기능의 실제 권한 목적을 찾습니다.",
+    "briefing": "가상 앱은 로컬 사진 선택만 사용합니다. 기능에 필요한 purpose=photo_picker이고 granted=true인 권한을 고릅니다. 선택한 행의 token 값을 COMS{값} 형식으로 제출하세요.",
+    "hint": "기기 카메라 촬영과 사진 선택은 다릅니다.",
+    "flagFormat": "COMS{선택한_자료값}",
+    "artifacts": [
+      {
+        "name": "permissions.csv",
+        "content": "token,purpose,granted\r\nphoto_choice,photo_picker,true\r\ncamera_live,camera,true\r\nphoto_denied,photo_picker,false\r\n"
+      }
+    ],
+    "answerDigest": "4230a8105b129b2072838234ea146cd568e39d537ccef9711d60d919072cfd8a"
+  },
+  {
+    "id": "app-local-secret-check",
+    "title": "로컬 저장 항목",
+    "category": "APP",
+    "difficulty": "BEGINNER",
+    "summary": "앱 저장 항목의 민감도를 구분합니다.",
+    "briefing": "가상 앱의 로컬 저장 목록에서 sensitivity=credential이고 encrypted=false인 항목을 검토 대상으로 찾습니다. 선택한 행의 token 값을 COMS{값} 형식으로 제출하세요.",
+    "hint": "둘 다 확인하세요.",
+    "flagFormat": "COMS{선택한_자료값}",
+    "artifacts": [
+      {
+        "name": "storage.csv",
+        "content": "token,sensitivity,encrypted\r\nsession_review,credential,false\r\ntheme_ok,preference,false\r\nsession_safe,credential,true\r\n"
+      }
+    ],
+    "answerDigest": "704a4af5a8f81b5840bde836c803316162fdc7ceef33004d2df887e0659a7406"
+  },
+  {
+    "id": "app-offline-ack",
+    "title": "오프라인 전송 상태",
+    "category": "APP",
+    "difficulty": "BEGINNER",
+    "summary": "서버 확인이 끝난 작업을 고릅니다.",
+    "briefing": "동기화 대기열에서 acked=true이고 failed=false인 완료 작업을 찾습니다. 선택한 행의 token 값을 COMS{값} 형식으로 제출하세요.",
+    "hint": "재시도 대기와 완료 상태를 구분하세요.",
+    "flagFormat": "COMS{선택한_자료값}",
+    "artifacts": [
+      {
+        "name": "queue.csv",
+        "content": "token,acked,failed\r\njob_ready,true,false\r\njob_pending,false,false\r\njob_failed,true,true\r\n"
+      }
+    ],
+    "answerDigest": "14704db3d9de449e24a4117a5f37bd762dfe839641ad7f7d7980b337a0a89c16"
+  },
+  {
+    "id": "app-backup-visibility",
+    "title": "백업 범위 확인",
+    "category": "APP",
+    "difficulty": "BEGINNER",
+    "summary": "앱 백업 정책과 개인정보 분류를 대조합니다.",
+    "briefing": "백업 대상 중 contains_personal=false이고 approved=true인 항목 하나를 찾습니다. 선택한 행의 token 값을 COMS{값} 형식으로 제출하세요.",
+    "hint": "파일별 내용 분류를 확인하세요.",
+    "flagFormat": "COMS{선택한_자료값}",
+    "artifacts": [
+      {
+        "name": "backups.csv",
+        "content": "token,contains_personal,approved\r\ntemplate_backup,false,true\r\nroster_backup,true,true\r\ndraft_backup,false,false\r\n"
+      }
+    ],
+    "answerDigest": "f72a09aee12d2632915f2a05be29113f18d887a6beba64354bc0d6ab18c43aff"
+  },
+  {
+    "id": "app-notification-consent",
+    "title": "알림 동의",
+    "category": "APP",
+    "difficulty": "BEGINNER",
+    "summary": "알림 종류별 동의 상태를 확인합니다.",
+    "briefing": "사용자가 행사 알림만 동의했습니다. purpose=event이고 consent=granted인 항목을 고릅니다. 선택한 행의 token 값을 COMS{값} 형식으로 제출하세요.",
+    "hint": "공지 알림 동의와 행사 알림 동의를 분리하세요.",
+    "flagFormat": "COMS{선택한_자료값}",
+    "artifacts": [
+      {
+        "name": "consents.csv",
+        "content": "token,purpose,consent\r\nevent_alert,event,granted\r\nevent_off,event,withdrawn\r\nnotice_alert,notice,granted\r\n"
+      }
+    ],
+    "answerDigest": "4e1d14aeeb6c7e44056a836b33fd7aaf8f35553144b7eeaabe680c88819cc657"
+  },
+  {
+    "id": "app-manifest-component",
+    "title": "매니페스트 범위",
+    "category": "APP",
+    "difficulty": "INTERMEDIATE",
+    "summary": "앱 구성 요소의 공개 범위를 점검합니다.",
+    "briefing": "외부 앱과 공유할 항목은 exported=true와 review=approved가 함께 표시돼야 합니다. 두 조건을 만족하는 component를 찾습니다. 선택한 행의 token 값을 COMS{값} 형식으로 제출하세요.",
+    "hint": "exported와 승인 상태를 함께 보세요.",
+    "flagFormat": "COMS{선택한_자료값}",
+    "artifacts": [
+      {
+        "name": "manifest.csv",
+        "content": "token,exported,review\r\nshare_reviewed,true,approved\r\nshare_pending,true,pending\r\ninternal_reviewed,false,approved\r\n"
+      }
+    ],
+    "answerDigest": "6713cbb4cdb3ad4291da3e8c6bddf799561f37089822c188040b0ae041b04cab"
+  },
+  {
+    "id": "app-schema-upgrade",
+    "title": "데이터 형식 업그레이드",
+    "category": "APP",
+    "difficulty": "INTERMEDIATE",
+    "summary": "앱이 읽을 수 있는 저장 형식을 찾습니다.",
+    "briefing": "앱은 schema 3과 4를 읽습니다. schema가 범위 안이고 migration=complete인 최신(schema 값 최대) 파일을 고릅니다. 선택한 행의 token 값을 COMS{값} 형식으로 제출하세요.",
+    "hint": "읽기 지원과 마이그레이션 완료를 먼저 확인하세요.",
+    "flagFormat": "COMS{선택한_자료값}",
+    "artifacts": [
+      {
+        "name": "files.csv",
+        "content": "token,schema,migration\r\ndata_old,3,complete\r\ndata_latest,4,complete\r\ndata_partial,5,pending\r\n"
+      }
+    ],
+    "answerDigest": "9d03dbcfea95e3add414bedd5a69dc03df6263c13556fd38bc5b5855aea00724"
+  },
+  {
+    "id": "app-sync-retry",
+    "title": "중복 전송 기록",
+    "category": "APP",
+    "difficulty": "INTERMEDIATE",
+    "summary": "동일 작업의 전송 이력을 묶습니다.",
+    "briefing": "job_id가 같은 요청은 하나로 묶습니다. 전송 기록이 둘 이상이고 ack 상태가 true인 작업 토큰을 찾습니다. 선택한 행의 token 값을 COMS{값} 형식으로 제출하세요.",
+    "hint": "job_id별 행 수와 ack 여부를 확인하세요.",
+    "flagFormat": "COMS{선택한_자료값}",
+    "artifacts": [
+      {
+        "name": "attempts.csv",
+        "content": "job_id,token,acked\r\nj1,job_one,false\r\nj1,job_one,true\r\nj2,job_two,false\r\nj3,job_three,true\r\n"
+      }
+    ],
+    "answerDigest": "45c80d33534292402a61fc4ecedecc68297ffa195acfac98856e565ff1d3f65b"
+  },
+  {
+    "id": "app-screen-restore",
+    "title": "화면 상태 복원",
+    "category": "APP",
+    "difficulty": "INTERMEDIATE",
+    "summary": "화면 이동 후 유지되는 상태를 확인합니다.",
+    "briefing": "persisted=true로 저장된 필드 중 value가 materials인 항목의 field_token을 찾습니다. 선택한 행의 field_token 값을 COMS{값} 형식으로 제출하세요.",
+    "hint": "메모리 상태와 영구 저장을 분리하세요.",
+    "flagFormat": "COMS{선택한_자료값}",
+    "artifacts": [
+      {
+        "name": "state.csv",
+        "content": "field_token,value,persisted\r\ntab_materials,materials,true\r\ndraft_materials,materials,false\r\ntab_home,home,true\r\n"
+      }
+    ],
+    "answerDigest": "8c32be01d8c05fcaae8e69554afdfd123399ab981640af1c869d3b5bca39754b"
+  },
+  {
+    "id": "app-release-gate",
+    "title": "앱 배포 게이트",
+    "category": "APP",
+    "difficulty": "INTERMEDIATE",
+    "summary": "승인·검사 기록을 함께 확인합니다.",
+    "briefing": "배포할 수 있는 build는 review=approved, smoke=pass, signing=valid를 모두 만족합니다. 선택한 행의 token 값을 COMS{값} 형식으로 제출하세요.",
+    "hint": "세 값을 모두 확인하세요.",
+    "flagFormat": "COMS{선택한_자료값}",
+    "artifacts": [
+      {
+        "name": "builds.csv",
+        "content": "token,review,smoke,signing\r\nbuild_good,approved,pass,valid\r\nbuild_failed,approved,fail,valid\r\nbuild_unsigned,approved,pass,invalid\r\n"
+      }
+    ],
+    "answerDigest": "a016dda14356136a72bd0ffd0ae1b2854a36d237ad140d4dba50d3760cd784c5"
+  },
+  {
+    "id": "app-permission-timeline",
+    "title": "권한 변경 시각",
+    "category": "APP",
+    "difficulty": "INTERMEDIATE",
+    "summary": "앱 권한 상태가 언제 바뀌었는지 찾습니다.",
+    "briefing": "10:20Z 시점까지의 permission_id=notifications 기록 가운데 state=granted이고 시각이 가장 늦은 행을 찾습니다. 선택한 행의 token 값을 COMS{값} 형식으로 제출하세요.",
+    "hint": "시간순으로 마지막 알림 권한 상태를 찾으세요.",
+    "flagFormat": "COMS{선택한_자료값}",
+    "artifacts": [
+      {
+        "name": "history.csv",
+        "content": "token,permission_id,utc,state\r\nnotify_old,notifications,10:00,granted\r\nnotify_latest,notifications,10:18,granted\r\ncamera_new,camera,10:19,granted\r\n"
+      }
+    ],
+    "answerDigest": "64ee296a12b3b4b49e68f1680d3395383bef77c2b579212a04c055ca69c68315"
+  },
+  {
+    "id": "app-device-queue-join",
+    "title": "기기별 대기열",
+    "category": "APP",
+    "difficulty": "ADVANCED",
+    "summary": "기기 동기화와 승인 기록을 연결합니다.",
+    "briefing": "device 상태 active, 작업 상태 pending, 승인 상태 granted가 같은 device_id인 작업을 찾습니다. 선택한 행의 token 값을 COMS{값} 형식으로 제출하세요.",
+    "hint": "세 표를 device_id로 연결하세요.",
+    "flagFormat": "COMS{선택한_자료값}",
+    "artifacts": [
+      {
+        "name": "devices.csv",
+        "content": "device_id,state\r\nd1,active\r\nd2,inactive\r\nd3,active\r\n"
+      },
+      {
+        "name": "jobs.csv",
+        "content": "device_id,token,state\r\nd1,task_a,done\r\nd2,task_b,pending\r\nd3,task_c,pending\r\n"
+      },
+      {
+        "name": "approvals.csv",
+        "content": "device_id,state\r\nd1,granted\r\nd2,granted\r\nd3,granted\r\n"
+      }
+    ],
+    "answerDigest": "0d79d35fed18d4380fbb75d5fee7e5ca5b9ec5c55a1779c8cf0f401c0823c6f6"
+  },
+  {
+    "id": "app-backup-restore-order",
+    "title": "복구 순서",
+    "category": "APP",
+    "difficulty": "ADVANCED",
+    "summary": "백업과 복원 상태를 대조합니다.",
+    "briefing": "유효한 백업들 중 backup_utc가 가장 늦고 restore_check=pass인 항목의 token을 찾습니다. 선택한 행의 token 값을 COMS{값} 형식으로 제출하세요.",
+    "hint": "백업 시각과 복원 결과를 둘 다 확인하세요.",
+    "flagFormat": "COMS{선택한_자료값}",
+    "artifacts": [
+      {
+        "name": "backups.csv",
+        "content": "token,backup_utc,valid,restore_check\r\ncopy_early,2026-12-01T10:00Z,true,pass\r\ncopy_latest,2026-12-03T10:00Z,true,pass\r\ncopy_bad,2026-12-04T10:00Z,false,pass\r\n"
+      }
+    ],
+    "answerDigest": "2ee58522d284a01021dbe54f45655d5b0ad77e52d0b0629f8085d1f3034933cd"
+  },
+  {
+    "id": "app-multi-version-policy",
+    "title": "다중 버전 권한",
+    "category": "APP",
+    "difficulty": "ADVANCED",
+    "summary": "앱 버전과 개인정보 동의 범위를 맞춥니다.",
+    "briefing": "v2 정책을 사용하는 자료 중 consent_version=2이고 retention_days가 30 이하인 항목을 찾습니다. 선택한 행의 token 값을 COMS{값} 형식으로 제출하세요.",
+    "hint": "정책 버전과 동의 버전, 보관 기한을 모두 확인하세요.",
+    "flagFormat": "COMS{선택한_자료값}",
+    "artifacts": [
+      {
+        "name": "policy.csv",
+        "content": "token,version,consent_version,retention_days\r\npolicy_match,2,2,30\r\npolicy_old,1,2,30\r\npolicy_long,2,2,60\r\n"
+      }
+    ],
+    "answerDigest": "0d2b146371755a1bd34f53576f8855ab38ad5f05630f60db002c451a539aeaf0"
+  },
+  {
+    "id": "app-activity-restore",
+    "title": "활동 화면 복원",
+    "category": "APP",
+    "difficulty": "ADVANCED",
+    "summary": "화면 전환과 서버 확정 상태를 결합합니다.",
+    "briefing": "동일 item의 화면 기록과 서버 응답을 연결합니다. pending=true인 화면 카드 중 서버 acked=true인 한 항목을 찾습니다. 선택한 행의 token 값을 COMS{값} 형식으로 제출하세요.",
+    "hint": "화면에 보이는 pending은 최종 상태가 아닐 수 있습니다.",
+    "flagFormat": "COMS{선택한_자료값}",
+    "artifacts": [
+      {
+        "name": "screens.csv",
+        "content": "item,token,pending\r\na,item_a,true\r\nb,item_b,true\r\nc,item_c,false\r\n"
+      },
+      {
+        "name": "server.csv",
+        "content": "item,acked\r\na,false\r\nb,true\r\nc,true\r\n"
+      }
+    ],
+    "answerDigest": "da59497190766325204f30993fb7cab42016b3703552291b78737bf69a5b81e1"
+  },
+  {
+    "id": "app-consent-revocation",
+    "title": "동의 철회 뒤 처리",
+    "category": "APP",
+    "difficulty": "ADVANCED",
+    "summary": "동의 이력과 자료 사용 여부를 확인합니다.",
+    "briefing": "2026-12-07T12:00Z에 accessed=true인 자료 중 같은 owner의 12:00Z 이전 최신 consent=withdrawn인 자료 하나를 찾습니다. 선택한 행의 token 값을 COMS{값} 형식으로 제출하세요.",
+    "hint": "owner마다 최신 이력을 먼저 구하세요.",
+    "flagFormat": "COMS{선택한_자료값}",
+    "artifacts": [
+      {
+        "name": "assets.csv",
+        "content": "owner,token,accessed\r\na,asset_a,true\r\nb,asset_b,true\r\nc,asset_c,false\r\n"
+      },
+      {
+        "name": "consents.csv",
+        "content": "owner,utc,consent\r\na,2026-12-07T10:00Z,granted\r\na,2026-12-07T11:00Z,withdrawn\r\nb,2026-12-07T11:30Z,granted\r\nc,2026-12-07T11:00Z,withdrawn\r\n"
+      }
+    ],
+    "answerDigest": "827cfc4b1c0180cd089cb5dc1d979c3fa6953c74d627aa9f46b2354c5ca58833"
+  }
+]

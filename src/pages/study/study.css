@@ -63,6 +63,7 @@
 .study-page .study-main li { margin: 0.25em 0; }
 .study-page h3, .study-page h4 { font-weight: 700; }
 .study-page pre { margin: 1em 0; }
+.study-page pre.example-code { padding: 1rem; overflow-x: auto; border-radius: var(--radius); background: var(--code-bg); color: var(--code-text); }
 
 /* ---------- 레이아웃 ---------- */
 .study-page .study-layout {

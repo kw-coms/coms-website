@@ -1,0 +1,326 @@
+[
+  {
+    "id": "network-dns-cname-owner",
+    "title": "서비스 별칭의 주인",
+    "category": "NETWORK",
+    "difficulty": "BEGINNER",
+    "summary": "DNS 별칭과 서비스 표를 연결합니다.",
+    "briefing": ".example 도메인은 가상 자료입니다. aliases.csv에서 alias=learn.example인 행의 canonical 이름과 같은 services.csv 행의 service_id를 COMS{service_id}로 제출하세요.",
+    "hint": "별칭을 한 번 연결한 뒤 canonical을 서비스 표에서 찾으세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "aliases.csv",
+        "content": "alias,canonical\nlearn.example,portal.example\nworks.example,gallery.example"
+      },
+      {
+        "name": "services.csv",
+        "content": "canonical,service_id\nportal.example,svc_delta\ngallery.example,svc_harbor"
+      }
+    ],
+    "answerDigest": "b7e6dc92a77774ea0013b3b549bfd4a6b03d4c3a3203ee02fb132d458a232df0"
+  },
+  {
+    "id": "network-health-port-label",
+    "title": "서비스 포트 표시 비교",
+    "category": "NETWORK",
+    "difficulty": "BEGINNER",
+    "summary": "배포 명세와 모니터링 포트 표시가 같은지 확인합니다.",
+    "briefing": "이 자료의 port는 교육용 숫자이며 실제 접속 대상이 없습니다. spec.csv의 service_id별 expected_port와 monitor.csv의 observed_port가 다른 유일한 service_id를 COMS{service_id}로 제출하세요.",
+    "hint": "service_id를 기준으로 두 CSV를 연결하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "spec.csv",
+        "content": "service_id,expected_port\nsvc_rose,443\nsvc_river,8443\nsvc_fern,443"
+      },
+      {
+        "name": "monitor.csv",
+        "content": "service_id,observed_port\nsvc_rose,443\nsvc_river,443\nsvc_fern,443"
+      }
+    ],
+    "answerDigest": "e8ee070806d75df96ecbe15d416cc1ff679da66d4d7042de353de6f830a1ea75"
+  },
+  {
+    "id": "network-tls-expiry-week",
+    "title": "만료 일자 정렬",
+    "category": "NETWORK",
+    "difficulty": "BEGINNER",
+    "summary": "가상 인증서 메타데이터를 정렬합니다.",
+    "briefing": "모든 날짜는 UTC입니다. 2027-01-01 기준으로 가장 먼저 만료되는 인증서의 cert_id를 COMS{cert_id}로 제출하세요. 동률은 없습니다.",
+    "hint": "연-월-일을 차례로 비교하면 됩니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "certs.csv",
+        "content": "cert_id,not_after_utc\ncert_oak,2027-03-01\ncert_lark,2027-01-17\ncert_fir,2027-02-05\ncert_swan,2027-01-25"
+      }
+    ],
+    "answerDigest": "c5e213ac644d906ea34954e4b79bbb6a18962f3cc5bfe9e28b59d96db998530c"
+  },
+  {
+    "id": "network-flow-no-response",
+    "title": "응답이 없는 요청",
+    "category": "NETWORK",
+    "difficulty": "BEGINNER",
+    "summary": "요청·응답 집계에서 한 쪽이 없는 흐름을 찾습니다.",
+    "briefing": "request_count=1, response_count=0인 유일한 flow_id를 COMS{flow_id}로 제출하세요. 이 자료는 가상 메타데이터입니다.",
+    "hint": "두 count 열을 동시에 확인하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "flows.csv",
+        "content": "flow_id,request_count,response_count\nflow_201,1,1\nflow_202,0,0\nflow_203,1,0\nflow_204,2,1"
+      }
+    ],
+    "answerDigest": "c81ee92ceaf42d14bb6dcdb8a7eacb46cae592ef82df0a24cd9ee3c3764db7c5"
+  },
+  {
+    "id": "network-dns-ttl-check",
+    "title": "캐시 TTL 경계",
+    "category": "NETWORK",
+    "difficulty": "BEGINNER",
+    "summary": "조회 시각과 캐시 만료 시각을 계산합니다.",
+    "briefing": "모든 시각은 UTC입니다. obtained_utc부터 ttl_seconds가 지난 시각은 만료입니다. 11:00:30에 만료된 캐시를 쓴 유일한 client_id를 COMS{client_id}로 제출하세요.",
+    "hint": "obtained + ttl이 검사 시각과 같아도 만료입니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "cache.csv",
+        "content": "client_id,obtained_utc,ttl_seconds\ncl_ash,11:00:00,60\ncl_bay,11:00:10,20\ncl_cove,11:00:25,20"
+      }
+    ],
+    "answerDigest": "a1d11b0a2e54f97daf81d7bbe5f641ec3dd232c1f845de2bfdce07545d9a9559"
+  },
+  {
+    "id": "network-dns-record-chain",
+    "title": "두 번 이어진 DNS 별칭",
+    "category": "NETWORK",
+    "difficulty": "INTERMEDIATE",
+    "summary": "CNAME 두 단계와 서비스 테이블을 연결합니다.",
+    "briefing": "가상 도메인 app.example에서 시작해 alias→canonical을 반복하세요. 최종 canonical을 services.csv에서 찾고 service_id를 COMS{service_id}로 제출하세요.",
+    "hint": "첫 별칭의 결과도 또 다른 별칭으로 이어집니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "aliases.csv",
+        "content": "alias,canonical\napp.example,edge.example\nedge.example,origin.example\nstatic.example,files.example"
+      },
+      {
+        "name": "services.csv",
+        "content": "canonical,service_id\norigin.example,svc_meadow\nfiles.example,svc_tide"
+      }
+    ],
+    "answerDigest": "aac252eb06d1ca5de75598f7c0f15c45a93a286f17d6cfabace3c1c7c9aa7630"
+  },
+  {
+    "id": "network-dns-expiry-observation",
+    "title": "만료된 응답 한 건",
+    "category": "NETWORK",
+    "difficulty": "INTERMEDIATE",
+    "summary": "DNS 응답 시각·TTL·사용 시각을 함께 봅니다.",
+    "briefing": "모든 시각은 UTC입니다. expires_at=answered_at+ttl_seconds입니다. use.csv에서 expires_at과 사용 시각이 같거나 더 늦은 유일한 use_id를 COMS{use_id}로 제출하세요.",
+    "hint": "각 query_id의 만료 시각을 계산해 사용 시각과 비교하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "answers.csv",
+        "content": "query_id,answered_at_utc,ttl_seconds\nq_a,12:00:00,60\nq_b,12:00:10,20\nq_c,12:00:20,25"
+      },
+      {
+        "name": "use.csv",
+        "content": "use_id,query_id,used_at_utc\nuse_a,q_a,12:00:40\nuse_b,q_b,12:00:30\nuse_c,q_c,12:00:40"
+      }
+    ],
+    "answerDigest": "0601beaf9ecce3a2313bbf2b028e9012d6e9edbd015cad30799019143a94591d"
+  },
+  {
+    "id": "network-tls-san-coverage",
+    "title": "인증서 이름 범위",
+    "category": "NETWORK",
+    "difficulty": "INTERMEDIATE",
+    "summary": "가상 인증서의 이름 범위를 확인합니다.",
+    "briefing": "서비스의 host가 해당 cert_id의 names 목록에 정확히 있으면 일치합니다. 일부만 같거나 와일드카드는 이 문제에 사용하지 않습니다. 일치하지 않는 유일한 service_id를 COMS{service_id}로 제출하세요.",
+    "hint": "host 전체 문자열을 이름 목록과 비교하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "services.csv",
+        "content": "service_id,host,cert_id\nsrv_a,alpha.example,cert_1\nsrv_b,blog.example,cert_2\nsrv_c,charlie.example,cert_3"
+      },
+      {
+        "name": "certs.csv",
+        "content": "cert_id,names\ncert_1,alpha.example|beta.example\ncert_2,blob.example|delta.example\ncert_3,charlie.example|echo.example"
+      }
+    ],
+    "answerDigest": "d8e567d09fbb2094ece46f575f87e0fb004eef054609d13846812adebc9f11f9"
+  },
+  {
+    "id": "network-flow-retry-join",
+    "title": "재전송된 흐름 정리",
+    "category": "NETWORK",
+    "difficulty": "INTERMEDIATE",
+    "summary": "수집원이 둘인 흐름을 request_id로 묶습니다.",
+    "briefing": "flow.csv에서 status=ok이고 서로 다른 request_id가 가장 많은 client_id를 COMS{client_id}로 제출하세요. 동일 request_id의 두 수집원 기록은 한 번만 셉니다. 동률은 없습니다.",
+    "hint": "행 수 대신 고유 request_id 수를 세세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "flow.csv",
+        "content": "client_id,request_id,sensor,status\ncl_a,r1,east,ok\ncl_a,r1,west,ok\ncl_a,r2,east,ok\ncl_b,r3,east,ok\ncl_b,r4,west,ok\ncl_b,r5,east,ok\ncl_c,r6,west,ok\ncl_c,r7,east,error"
+      }
+    ],
+    "answerDigest": "e4081fea0535270153428b48f9132a30dfe9c408ed3ef49314154f49995fa6aa"
+  },
+  {
+    "id": "network-tls-chain-state",
+    "title": "인증서 체인 상태 합치기",
+    "category": "NETWORK",
+    "difficulty": "INTERMEDIATE",
+    "summary": "서버 인증서와 중간 인증서 상태를 연결합니다.",
+    "briefing": "status=active인 서비스 중 server.csv의 intermediate_id에 해당하는 chain.csv가 status=expired인 유일한 service_id를 COMS{service_id}로 제출하세요. 날짜 계산은 필요 없습니다.",
+    "hint": "서비스 상태를 먼저 보고 intermediate_id를 연결하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "server.csv",
+        "content": "service_id,status,intermediate_id\nsvc_pine,active,int_1\nsvc_moon,active,int_2\nsvc_cloud,inactive,int_2\nsvc_reef,active,int_3"
+      },
+      {
+        "name": "chain.csv",
+        "content": "intermediate_id,status\nint_1,valid\nint_2,expired\nint_3,valid"
+      }
+    ],
+    "answerDigest": "98d558ac250d63a690b97b3a1e8521e71e6b1527dc0bdbb04f3556821b012917"
+  },
+  {
+    "id": "network-counter-reset",
+    "title": "재시작 후 계수기 계산",
+    "category": "NETWORK",
+    "difficulty": "INTERMEDIATE",
+    "summary": "재시작한 장치의 신규 패킷 수를 해석합니다.",
+    "briefing": "장치가 09:00~09:10 UTC 사이 재시작했으면 count_0910을 신규 건수로 셉니다. 아니면 count_0910-count_0900입니다. 신규 건수가 가장 큰 device_id를 COMS{device_id}로 제출하세요. 동률은 없습니다.",
+    "hint": "감소한 값에는 재시작 표를 적용하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "counters.csv",
+        "content": "device_id,count_0900,count_0910\ndev_amber,100,129\ndev_blue,300,34\ndev_coral,50,67"
+      },
+      {
+        "name": "restarts.csv",
+        "content": "device_id,time_utc\ndev_blue,09:04"
+      }
+    ],
+    "answerDigest": "dcb406b8a7811164cfeb3712d47c26ceed002c685b4ce32732bb3d6428200a0c"
+  },
+  {
+    "id": "network-certificate-window-overlap",
+    "title": "갱신 구간의 한 서비스",
+    "category": "NETWORK",
+    "difficulty": "ADVANCED",
+    "summary": "서비스 운영 구간과 인증서 교체 구간을 비교합니다.",
+    "briefing": "모든 시간은 UTC이며 구간 양 끝을 포함합니다. 서비스 운영 구간과 인증서 교체 구간이 겹치면서 replacement.csv의 state=ready가 아닌 유일한 service_id를 COMS{service_id}로 제출하세요.",
+    "hint": "교차 여부와 준비 상태를 각각 계산하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "service.csv",
+        "content": "service_id,active_from,active_until\nsrv_fir,10:00,10:30\nsrv_sage,11:00,11:15\nsrv_rain,12:00,12:25"
+      },
+      {
+        "name": "replacement.csv",
+        "content": "service_id,from_utc,until_utc,state\nsrv_fir,10:30,10:45,ready\nsrv_sage,11:10,11:20,pending\nsrv_rain,12:26,12:45,pending"
+      }
+    ],
+    "answerDigest": "762f380e940c47ce17b8b84936ed22e2b7253a5af96a5a31df494785b449dd38"
+  },
+  {
+    "id": "network-dns-identity-flow",
+    "title": "별칭과 흐름의 연결",
+    "category": "NETWORK",
+    "difficulty": "ADVANCED",
+    "summary": "DNS 별칭과 연결 메타데이터, 서비스 표를 따라갑니다.",
+    "briefing": "app.example이 두 단계 별칭을 거쳐 얻는 canonical의 address_id를 service.csv에서 찾으세요. flow.csv에서 그 address_id이고 state=unanswered인 유일한 flow_id를 COMS{flow_id}로 제출하세요.",
+    "hint": "별칭을 완전히 따라간 뒤 address_id로 flow를 찾으세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "alias.csv",
+        "content": "alias,canonical\napp.example,front.example\nfront.example,origin.example\nfiles.example,storage.example"
+      },
+      {
+        "name": "service.csv",
+        "content": "canonical,address_id\norigin.example,addr_21\nstorage.example,addr_22"
+      },
+      {
+        "name": "flow.csv",
+        "content": "flow_id,address_id,state\nfl_801,addr_21,answered\nfl_802,addr_22,unanswered\nfl_803,addr_21,unanswered"
+      }
+    ],
+    "answerDigest": "6e0bae3b99a2e8459c0392728a68fa3510047672c60ca91b8e6cc425e5c9ff63"
+  },
+  {
+    "id": "network-sensor-clock-match",
+    "title": "수집원 시각 보정",
+    "category": "NETWORK",
+    "difficulty": "ADVANCED",
+    "summary": "두 수집원의 시계 차이를 보정하고 trace를 연결합니다.",
+    "briefing": "모든 시간은 UTC입니다. sensor_b의 시계는 실제보다 90초 빠릅니다. sensor_a에 기록된 trace_id와 sensor_b에 기록된 trace_id가 같고 실제 발생 시각 차이가 0~5초인 유일한 flow_id를 COMS{flow_id}로 제출하세요.",
+    "hint": "sensor_b 시각에서 90초를 뺀 뒤 비교하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "sensor_a.csv",
+        "content": "time_utc,trace_id\n10:00:00,tr_a\n10:02:00,tr_b"
+      },
+      {
+        "name": "sensor_b.csv",
+        "content": "time_device,trace_id,flow_id\n10:01:34,tr_a,fl_711\n10:03:09,tr_b,fl_712\n10:02:00,tr_c,fl_713"
+      }
+    ],
+    "answerDigest": "0cb6dd4129742d538ca52d3735f0bbbd34d77eb0839c539069131244f18d3a99"
+  },
+  {
+    "id": "network-routing-change-assessment",
+    "title": "경로 변경과 지연 점검",
+    "category": "NETWORK",
+    "difficulty": "ADVANCED",
+    "summary": "승인된 경로 변경 후 관측치를 분석합니다.",
+    "briefing": "UTC입니다. approvals.csv에서 approved=yes이고 시행 시간이 12:00~12:20 양 끝에 들어오는 경로만 보세요. 해당 route_id의 metrics.csv에서 latency_ms가 baseline_ms보다 30 이상 증가한 유일한 route_id를 COMS{route_id}로 제출하세요.",
+    "hint": "승인 여부, 시간 구간, 지연 차이 세 조건을 모두 확인하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "approvals.csv",
+        "content": "route_id,time_utc,approved\nroute_1,12:00,yes\nroute_2,12:08,yes\nroute_3,12:14,no\nroute_4,12:21,yes"
+      },
+      {
+        "name": "metrics.csv",
+        "content": "route_id,baseline_ms,latency_ms\nroute_1,30,48\nroute_2,27,61\nroute_3,30,80\nroute_4,20,55"
+      }
+    ],
+    "answerDigest": "c0768f8fa78477329b3ff66a50dc13f01e4e7372a653a4a181cfe1ae7c88b97c"
+  },
+  {
+    "id": "network-dns-cache-provenance",
+    "title": "캐시와 TLS 관측 묶기",
+    "category": "NETWORK",
+    "difficulty": "ADVANCED",
+    "summary": "캐시 TTL, 서비스 이름, TLS 결과를 순서대로 연결합니다.",
+    "briefing": "UTC입니다. cache.csv의 expire_at은 obtained+ttl_seconds이고 사용 시각이 만료 시각과 같아도 제외합니다. 11:00:45에 유효한 캐시 중 tls.csv의 state=expired인 cert_id를 사용하는 유일한 service_id를 COMS{service_id}로 제출하세요.",
+    "hint": "캐시 유효성을 계산한 뒤 cert_id로 TLS 표를 연결하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "cache.csv",
+        "content": "service_id,obtained_utc,ttl_seconds,cert_id\nsvc_a,11:00:00,45,cert_1\nsvc_b,11:00:10,60,cert_2\nsvc_c,11:00:30,30,cert_3"
+      },
+      {
+        "name": "tls.csv",
+        "content": "cert_id,state\ncert_1,expired\ncert_2,expired\ncert_3,valid"
+      }
+    ],
+    "answerDigest": "9783a5742e52b227a0f81065a1da9520d122c346a226c144311b841c27268f63"
+  }
+]

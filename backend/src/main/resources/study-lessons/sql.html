@@ -123,6 +123,21 @@ LEFT JOIN headcount AS h ON h.activity_id = a.id
 ORDER BY a.id;</code></pre>
     <p>결과는 웹 세미나 2명, 앱 제작 0명, 보안 기초 1명입니다. <code>LEFT JOIN</code>은 출석이 없는 활동도 남기고, <code>COALESCE</code>는 비어 있는 수를 0으로 표시합니다.</p>
     <p><b>독립 실습</b> — 두 명 이상 출석한 활동의 이름을 조회하세요. 먼저 <code>headcount</code>의 활동별 수를 확인하고, 바깥 쿼리에 <code>WHERE h.people &gt;= 2</code>를 추가해 '웹 세미나'만 남는지 봅니다.</p>
+    <h3>검증 사례 · 출석자가 0명인 행 살리기</h3>
+    <p>활동별 출석자 표에서 취소한 사람은 제외합니다. 취소만 있는 활동과 출석 기록 자체가 없는 활동은 표에 0명으로 남겨야 합니다.</p>
+    <pre><code>WITH activity(id, name) AS (
+  VALUES (1, '웹'), (2, '앱'), (3, 'SQL')
+), attendance(activity_id, status) AS (
+  VALUES (1, 'present'), (1, 'cancelled'), (2, 'cancelled')
+)
+SELECT a.name, COUNT(t.activity_id) AS present_count
+FROM activity AS a
+LEFT JOIN attendance AS t
+  ON t.activity_id = a.id AND t.status = 'present'
+GROUP BY a.id, a.name
+ORDER BY a.id;</code></pre>
+    <p>결과는 <code>웹 1</code>, <code>앱 0</code>, <code>SQL 0</code>입니다. <code>ON</code>에서 조건을 걸면 출석한 행만 의미 있게 연결하고 활동은 유지합니다. 조건을 <code>WHERE</code>로 옮기면 0명인 두 행이 사라집니다.</p>
+    <p><b>점검 순서</b> — 활동 수와 결과 행 수를 먼저 비교하세요. <code>COUNT(*)</code>로 바꿨을 때 없는 출석이 1로 보이는지 확인한 뒤, <a href="/study/sql/practice">SQL 실습</a>의 활동별 출석 문제로 이어가세요.</p>
     <label class="done-check"><input type="checkbox" data-done="analysis"> 5장 완료</label>
   </section>
   <section class="part" id="integrity" data-part="integrity">

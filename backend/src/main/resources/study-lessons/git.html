@@ -1,7 +1,7 @@
 <nav class="toc" aria-label="목차">
   <div class="toc-title">COM's Git 협업 기초</div>
   <div class="progress"><div id="progress-bar"></div></div>
-  <div class="progress-label" id="progress-label">진도 0 / 6</div>
+  <div class="progress-label" id="progress-label">진도 0 / 12</div>
   <ol>
     <li><a href="#start">1. 변경 기록 만들기</a></li>
     <li><a href="#branch">2. 브랜치로 나누기</a></li>
@@ -9,6 +9,12 @@
     <li><a href="#recover">4. 실수에서 돌아오기</a></li>
     <li><a href="#conflict">5. 충돌을 통합하고 확인하기</a></li>
     <li><a href="#release">6. 공유 변경을 배포하기</a></li>
+    <li><a href="#review_flow">7. 리뷰가 가능한 변경 만들기</a></li>
+    <li><a href="#conflict_lab">8. 충돌 표시를 넘어 의도 합치기</a></li>
+    <li><a href="#history">9. 기록에서 원인 찾기</a></li>
+    <li><a href="#release_check">10. 검사한 버전과 배포할 버전 연결하기</a></li>
+    <li><a href="#team_handoff">11. 동료에게 작업 넘기기</a></li>
+    <li><a href="#recovery_plan">12. 되돌린 뒤 상태 확인하기</a></li>
   </ol>
 </nav>
 <div class="study-main">
@@ -93,5 +99,74 @@ git status</code></pre>
     <p>공유 브랜치의 과거 기록을 다시 쓰는 작업은 협업자와 먼저 합의해야 합니다. 운영에서 문제가 생겼다면 증상과 배포된 커밋을 남기고 정해진 복구 절차를 따릅니다.</p>
     <p><b>독립 실습</b> — 스터디 자료의 링크가 새 버전에서 열리지 않는다고 가정하세요. 어떤 커밋과 테스트 기록을 비교할지, 복구 후 무엇을 다시 확인할지 배포 점검표를 적으세요.</p>
     <label class="done-check"><input type="checkbox" data-done="release"> 6장 완료</label>
+  </section>
+  <section class="part" id="review_flow" data-part="review_flow">
+    <h2>7. 리뷰가 가능한 변경 만들기</h2>
+    <p class="lead">변경 목적, 실제 diff, 확인 방법을 한 묶음으로 전달합니다. 커밋 개수가 아니라 한 변경에서 검증할 행동이 핵심입니다.</p>
+    <pre><code>git status --short
+git diff --check
+git diff --stat
+git diff -- README.md</code></pre>
+    <p><b>풀이 확인</b> — README 제목 수정과 예제 추가가 같이 있었다면 제목과 예제가 모두 남는지 확인합니다. diff --stat만 보고 통과시키면 문장 내용의 오류를 놓칩니다.</p>
+    <p><b>직접 해보기</b> — 연습 저장소에서 README 제목과 본문을 바꾼 뒤 diff를 검토하고, 리뷰 요청에 목적·검증 방법·되돌릴 방법을 각각 한 문장으로 적으세요.</p>
+    <p><a href="/study/git/practice">이 장의 실습 문제 풀기</a></p>
+    <label class="done-check"><input type="checkbox" data-done="review_flow"> 7장 완료</label>
+  </section>
+  <section class="part" id="conflict_lab" data-part="conflict_lab">
+    <h2>8. 충돌 표시를 넘어 의도 합치기</h2>
+    <p class="lead">두 브랜치가 같은 줄을 바꿨을 때 충돌 표시는 편집이 필요한 위치를 가리킵니다. 양쪽의 목적을 먼저 적고 결과를 검증합니다.</p>
+    <pre><code>git status
+git diff --check
+git diff -- README.md
+git add README.md
+git status</code></pre>
+    <p><b>풀이 확인</b> — 연습 파일의 기존 제목을 바꾸는 작업과 설명을 늘리는 작업이 충돌했다면, 충돌 표시만 지우고 한쪽 설명을 버리는 방식은 실패입니다. 해결 뒤 두 변경의 기대 결과를 다시 읽습니다.</p>
+    <p><b>직접 해보기</b> — 로컬의 서로 다른 두 브랜치에서 README 첫 줄을 각각 바꿔 합쳐 보세요. 해결 전후 문장을 기록하고 관련 검사를 다시 실행하세요.</p>
+    <p><a href="/study/git/practice">이 장의 실습 문제 풀기</a></p>
+    <label class="done-check"><input type="checkbox" data-done="conflict_lab"> 8장 완료</label>
+  </section>
+  <section class="part" id="history" data-part="history">
+    <h2>9. 기록에서 원인 찾기</h2>
+    <p class="lead">문제가 생긴 시점을 알려면 기억 대신 이력을 봅니다. 어느 파일이 언제 왜 바뀌었는지 확인한 뒤 작은 범위에서 수정합니다.</p>
+    <pre><code>git log --oneline -5
+git show --stat HEAD
+git diff HEAD~1 HEAD -- README.md</code></pre>
+    <p><b>풀이 확인</b> — 마지막 커밋 이후 안내문이 잘못 보인다고 가정하면, HEAD의 변경 파일과 이전 버전을 대조합니다. 날짜가 최근이라는 이유만으로 원인을 단정하지 않습니다.</p>
+    <p><b>직접 해보기</b> — 연습 저장소에서 README를 두 번 수정하고 각 커밋의 이유를 쓰세요. 마지막 변경에서 생긴 차이만 보여 주는 명령과 결과를 제출하세요.</p>
+    <p><a href="/study/git/practice">이 장의 실습 문제 풀기</a></p>
+    <label class="done-check"><input type="checkbox" data-done="history"> 9장 완료</label>
+  </section>
+  <section class="part" id="release_check" data-part="release_check">
+    <h2>10. 검사한 버전과 배포할 버전 연결하기</h2>
+    <p class="lead">테스트 결과는 실행한 커밋에만 적용됩니다. 배포가 다른 커밋을 가져오면 검사를 새로 해야 합니다.</p>
+    <pre><code>git rev-parse HEAD
+git status --short
+git log -1 --oneline</code></pre>
+    <p><b>풀이 확인</b> — 로컬 SHA가 abc였는데 배포 로그에 def가 보인다면 같은 버전 검증이라고 기록할 수 없습니다. 배포 전후 커밋, 빌드 결과, 대표 화면을 함께 대조합니다.</p>
+    <p><b>직접 해보기</b> — 두 SHA를 적은 가상 배포 기록을 만들고 일치 여부, 상태 검사, 대표 링크 열기, 실패 시 확인할 이전 버전을 점검표에 넣으세요.</p>
+    <p><a href="/study/git/practice">이 장의 실습 문제 풀기</a></p>
+    <label class="done-check"><input type="checkbox" data-done="release_check"> 10장 완료</label>
+  </section>
+  <section class="part" id="team_handoff" data-part="team_handoff">
+    <h2>11. 동료에게 작업 넘기기</h2>
+    <p class="lead">다음 사람이 작업을 재현할 수 있게 파일과 동작의 관계, 확인 명령, 미완료 항목을 알려줍니다. 공유 저장소에서 다른 사람의 변경을 보존합니다.</p>
+    <pre><code>git status --short
+git log -1 --oneline
+git diff --check</code></pre>
+    <p><b>풀이 확인</b> — 동료가 브랜치를 받았을 때 “완료”라는 한 단어만으로는 어떤 입력이 통과해야 하는지 모릅니다. 변경 범위, 재현 과정, 검사 결과를 분리해 적습니다.</p>
+    <p><b>직접 해보기</b> — 가상의 링크 수정 작업을 넘기는 메모를 작성하세요. 목적, 변경 파일, 재현 순서, 통과한 검사, 남은 검사를 각각 한 줄로 적으세요.</p>
+    <p><a href="/study/git/practice">이 장의 실습 문제 풀기</a></p>
+    <label class="done-check"><input type="checkbox" data-done="team_handoff"> 11장 완료</label>
+  </section>
+  <section class="part" id="recovery_plan" data-part="recovery_plan">
+    <h2>12. 되돌린 뒤 상태 확인하기</h2>
+    <p class="lead">공유된 변경은 이력과 협업자의 작업을 고려해 되돌립니다. 복구가 끝났다는 판단에도 실제 화면과 이전 기능 검사가 필요합니다.</p>
+    <pre><code>git log --oneline -3
+git show --stat HEAD
+git status --short</code></pre>
+    <p><b>풀이 확인</b> — 배포된 링크가 열리지 않는다면 문제 커밋과 로그를 확인하고 팀의 복구 절차를 따릅니다. 공유 브랜치 기록을 임의로 덮어쓰는 행동은 협업자의 작업을 훼손할 수 있습니다.</p>
+    <p><b>직접 해보기</b> — 실패 배포의 가상 인수인계 표를 만드세요. 관찰된 오류, 후보 커밋, 복구 책임자, 복구 뒤 다시 열어 볼 링크를 포함하세요.</p>
+    <p><a href="/study/git/practice">이 장의 실습 문제 풀기</a></p>
+    <label class="done-check"><input type="checkbox" data-done="recovery_plan"> 12장 완료</label>
   </section>
 </div>

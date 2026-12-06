@@ -87,7 +87,7 @@ export default function StudyHubPage() {
           <Flag size={18} aria-hidden="true" /><span><b>CTF 문제실</b> 문제 자료 분석 · 플래그 제출</span><ArrowRight size={16} aria-hidden="true" />
         </Link>
         <Link to="/study/certifications" className="study-overview-resume study-algorithm-link">
-          <Code2 size={18} aria-hidden="true" /><span><b>자격증 실습</b> SQLD · 정보처리기사</span><ArrowRight size={16} aria-hidden="true" />
+          <Code2 size={18} aria-hidden="true" /><span><b>자격증 스터디</b> 10개 종목 · 필기 · 실무 연습</span><ArrowRight size={16} aria-hidden="true" />
         </Link>
         <nav className="study-hub-track-links" aria-label="스터디 분야">
           {tracks.map((track) => <a key={track.id} href={`#study-track-${track.id}`}>{track.title}</a>)}

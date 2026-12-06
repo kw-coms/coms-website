@@ -1,7 +1,7 @@
 <nav class="toc" aria-label="목차">
   <div class="toc-title">COM's 보안 기초 스터디</div>
   <div class="progress"><div id="progress-bar"></div></div>
-  <div class="progress-label" id="progress-label">진도 0 / 6</div>
+  <div class="progress-label" id="progress-label">진도 0 / 13</div>
   <ol>
     <li><a href="#scope">1. 안전한 학습 범위</a></li>
     <li><a href="#web">2. 웹 요청과 세션</a></li>
@@ -9,14 +9,21 @@
     <li><a href="#operate">4. 로그와 변경 점검</a></li>
     <li><a href="#account">5. 계정과 세션 보호</a></li>
     <li><a href="#incident">6. 이상 징후와 복구 점검</a></li>
+    <li><a href="#web_hacking">7. 웹 해킹 기초와 요청·권한 점검</a></li>
+    <li><a href="#app_hacking">8. 앱 해킹 기초와 권한·저장소 점검</a></li>
+    <li><a href="#log_analysis">9. 로그 분석과 시간대 맞추기</a></li>
+    <li><a href="#network_records">10. 네트워크 기록과 연결 상태 읽기</a></li>
+    <li><a href="#forensics">11. 디지털 포렌식의 해시와 증거 순서</a></li>
+    <li><a href="#crypto_basics">12. 암호·해시·서명의 역할 구별</a></li>
+    <li><a href="#misc">13. Misc와 파일 형식·인코딩 읽기</a></li>
   </ol>
 </nav>
 <div class="study-main">
   <header class="hero">
     <p class="cine-hud page-crumb">COM'S / 스터디 · SECURITY 101</p>
     <h1 class="page-title cine-lines"><span class="cine-m"><span>안전한 서비스를 만드는 보안 기초</span></span></h1>
-    <p>웹이 정보를 주고받는 방식과 로그인, 권한, 운영 기록을 살펴봅니다. 가상의 서비스 설계로 확인하는 방어 중심 입문 자료입니다.</p>
-    <div class="chips"><span class="chip">웹 보안</span><span class="chip">접근 통제</span></div>
+    <p>웹 해킹 기초의 HTTP·세션·인가 점검부터 앱 해킹 기초의 권한·저장소 점검, 로그·네트워크 기록, 포렌식, 암호, Misc까지 가상 자료로 배우는 방어 중심 입문 자료입니다.</p>
+    <div class="chips"><span class="chip">웹·앱</span><span class="chip">로그·네트워크</span><span class="chip">포렌식·암호·Misc</span></div>
   </header>
   <section class="part" id="scope" data-part="scope">
     <h2>1. 안전한 학습 범위</h2>
@@ -86,5 +93,93 @@ POST /attendance      → 로그인한 부원의 출석 제출</code></pre>
     <p>로그는 요청 시간, 결과, 필요한 범위의 식별 정보로 진단하고 보존 기간과 접근자를 정합니다. 한 건의 실패만으로 원인을 단정하지 않고, 확인된 사실과 가설을 구분해 기록합니다.</p>
     <p><b>독립 실습</b> — 배포 직후 회원 자료 요청에서 권한 거부가 늘었다고 가정하세요. 로그 집계, 배포 기록, 정상 사용자 경험에서 무엇을 볼지 세 항목을 정하고 복구 후 통과 조건을 적으세요.</p>
     <label class="done-check"><input type="checkbox" data-done="incident"> 6장 완료</label>
+  </section>
+  <section class="part" id="web_hacking" data-part="web_hacking">
+    <h2>7. 웹 해킹 기초와 요청·권한 점검</h2>
+    <p class="lead">웹 요청은 경로, 인증 상태, 자료의 소유자에 따라 결과가 달라집니다. 합성된 요청 기록으로 기대 응답을 분류하며 운영 대상을 시험하지 않습니다.</p>
+    <pre><code>요청 기록 A: 공개 공지, 비회원 → 200
+요청 기록 B: 회원 자료, 비회원 → 401
+요청 기록 C: 다른 회원의 개인 기록, 로그인 회원 → 403</code></pre>
+    <p><b>풀이 확인</b> — 화면에 버튼이 보이지 않는 사실과 서버가 자료를 거절하는 사실은 별도 확인 사항입니다. 기록 C가 200이라면 공개 범위를 재검토해야 합니다.</p>
+    <p><b>직접 해보기</b> — 가상의 공개·회원·개인 자료 세 줄을 적고 비회원과 본인, 다른 회원의 기대 응답을 표로 정리하세요.</p>
+    <p><a href="/study/security/practice">이 장의 실습 문제 풀기</a></p>
+    <p><a href="/study/ctf?category=WEB">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+    <label class="done-check"><input type="checkbox" data-done="web_hacking"> 7장 완료</label>
+  </section>
+  <section class="part" id="app_hacking" data-part="app_hacking">
+    <h2>8. 앱 해킹 기초와 권한·저장소 점검</h2>
+    <p class="lead">앱이 요청하는 권한과 기기에 저장하는 값은 기능에 필요한 범위여야 합니다. 가상 권한 명세와 저장 항목을 읽고 불필요한 수집을 찾습니다.</p>
+    <pre><code>가상 스터디 앱: 출석 조회, 공지 열기
+요청 권한: 알림, 연락처, 위치
+검토: 알림은 선택 기능, 연락처·위치는 현재 기능의 근거 없음</code></pre>
+    <p><b>풀이 확인</b> — 권한 사용 목적 설명만으로 서버의 접근 정책을 대신할 수 없습니다. 앱 저장소에도 세션 비밀과 지원서 본문을 오래 남기지 않는 설계가 필요합니다.</p>
+    <p><b>직접 해보기</b> — 가상 앱 기능 두 개에 필요한 권한과 저장 항목을 적고, 앱을 종료한 뒤 남아야 할 데이터와 지울 데이터를 구분하세요.</p>
+    <p><a href="/study/security/practice">이 장의 실습 문제 풀기</a></p>
+    <p><a href="/study/ctf?category=APP">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+    <label class="done-check"><input type="checkbox" data-done="app_hacking"> 8장 완료</label>
+  </section>
+  <section class="part" id="log_analysis" data-part="log_analysis">
+    <h2>9. 로그 분석과 시간대 맞추기</h2>
+    <p class="lead">로그는 같은 사건이 여러 서버에 기록될 수 있습니다. 시간대와 요청 식별자를 맞춘 뒤 정상 변경과 오류 신호를 구별합니다.</p>
+    <pre><code>운영 변경 10:00 KST
+서버 기록 01:01 UTC: 회원 조회 403
+서버 기록 01:02 UTC: 회원 조회 403
+서버 기록 01:04 UTC: 권한 설정 복구</code></pre>
+    <p><b>풀이 확인</b> — 01:01 UTC는 10:01 KST입니다. 권한 거부만으로 원인을 단정하지 말고 같은 시간의 배포·설정 변경과 영향을 함께 확인합니다. 기록에는 토큰 원문을 남기지 않습니다.</p>
+    <p><b>직접 해보기</b> — 가상 서버의 UTC 세 줄을 한국 시간으로 바꾸고, 사실·가능성·다음 확인 항목을 한 줄씩 적으세요.</p>
+    <p><a href="/study/security/practice">이 장의 실습 문제 풀기</a></p>
+    <p><a href="/study/ctf?category=LOGS">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+    <label class="done-check"><input type="checkbox" data-done="log_analysis"> 9장 완료</label>
+  </section>
+  <section class="part" id="network_records" data-part="network_records">
+    <h2>10. 네트워크 기록과 연결 상태 읽기</h2>
+    <p class="lead">DNS, TLS, 연결 기록은 서로 다른 단계의 정보입니다. 가상 모니터링 표에서 이름 조회, 연결, 응답을 순서대로 비교합니다.</p>
+    <pre><code>09:00 DNS study.example → 192.0.2.10
+09:01 TLS 연결 성공
+09:02 HTTP 503
+판정: 이름 조회와 TLS는 성공, 서비스 응답은 실패</code></pre>
+    <p><b>풀이 확인</b> — HTTP 503을 DNS 실패라고 적으면 복구 담당이 엉뚱한 단계를 점검합니다. 같은 요청의 시간·호스트·상태를 묶어 설명합니다.</p>
+    <p><b>직접 해보기</b> — DNS는 성공하지만 TLS 연결이 실패한 가상 기록과 TLS까지 성공했으나 앱이 오류를 보낸 기록을 각각 분류하세요.</p>
+    <p><a href="/study/security/practice">이 장의 실습 문제 풀기</a></p>
+    <p><a href="/study/ctf?category=NETWORK">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+    <label class="done-check"><input type="checkbox" data-done="network_records"> 10장 완료</label>
+  </section>
+  <section class="part" id="forensics" data-part="forensics">
+    <h2>11. 디지털 포렌식의 해시와 증거 순서</h2>
+    <p class="lead">파일 해시는 같은 바이트인지 확인하는 값입니다. 가상 파일 목록의 해시, 수집 시각, 접근 기록을 같이 기록해 원본과 분석본을 구별합니다.</p>
+    <pre><code>파일 A "가상 실습 기록\n" SHA-256 앞 12자리: 929e2955e460
+파일 B A의 같은 바이트 복사 SHA-256 앞 12자리: 929e2955e460
+파일 C "가상 실습 기록!\n" SHA-256 앞 12자리: 6a02879b95ea
+판정: A와 B의 요약값이 일치, C는 다시 확인</code></pre>
+    <p><b>풀이 확인</b> — 같은 이름의 파일이라도 내용이 같다는 근거가 되지 않습니다. 해시만으로 누가 언제 변경했는지도 결론낼 수 없으므로 보관 기록과 같이 봅니다.</p>
+    <p><b>직접 해보기</b> — 가상 파일 세 개의 크기·시각·요약값을 표로 만들어 어떤 자료를 원본으로 보존할지 설명하세요.</p>
+    <p><a href="/study/security/practice">이 장의 실습 문제 풀기</a></p>
+    <p><a href="/study/ctf?category=FORENSICS">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+    <label class="done-check"><input type="checkbox" data-done="forensics"> 11장 완료</label>
+  </section>
+  <section class="part" id="crypto_basics" data-part="crypto_basics">
+    <h2>12. 암호·해시·서명의 역할 구별</h2>
+    <p class="lead">암호화는 허용된 사람이 내용을 읽도록 보호하고, 해시는 바이트 일치 여부 확인에 쓰입니다. 서명은 정해진 키와 검증 절차로 작성자와 무결성을 점검합니다.</p>
+    <pre><code>자료 A: 공개 안내문 → 해시로 전후 내용 비교
+자료 B: 회원 명단 → 접근 제한과 암호화 필요
+자료 C: 공식 배포 파일 → 서명 검증과 해시 비교</code></pre>
+    <p><b>풀이 확인</b> — 해시만 붙인 회원 명단은 내용이 숨겨지지 않습니다. 인코딩도 비밀 보호가 아니므로 용어를 상황에 맞게 골라야 합니다.</p>
+    <p><b>직접 해보기</b> — 가상 배포 파일과 회원 명단에 적용할 보호를 각각 적고, 어떤 상황에서 해시 확인이 실패했는지 결과 문구를 쓰세요.</p>
+    <p><a href="/study/security/practice">이 장의 실습 문제 풀기</a></p>
+    <p><a href="/study/ctf?category=CRYPTO">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+    <label class="done-check"><input type="checkbox" data-done="crypto_basics"> 12장 완료</label>
+  </section>
+  <section class="part" id="misc" data-part="misc">
+    <h2>13. Misc와 파일 형식·인코딩 읽기</h2>
+    <p class="lead">Misc는 한 분야에 묶이지 않는 작은 증거 문제입니다. 파일의 헤더, 텍스트 인코딩, 표의 키를 읽고 같은 의미의 값을 맞춥니다.</p>
+    <pre><code>가상 표 A: id=07, 이름=세미나
+가상 표 B: id=7, 상태=완료
+규칙: id는 숫자로 정규화
+판정: 같은 활동을 가리킴</code></pre>
+    <p><b>풀이 확인</b> — 문자열 그대로 비교하면 07과 7을 다른 활동으로 셉니다. 반대로 서로 다른 기록을 이름만으로 합치면 오판이 생깁니다. 문제에 지정된 변환 규칙을 먼저 확인합니다.</p>
+    <p><b>직접 해보기</b> — 가상 CSV 세 줄에서 숫자 ID를 정규화해 연결하고, 연결할 수 없는 행을 하나 만들어 그 이유를 적으세요.</p>
+    <p><a href="/study/security/practice">이 장의 실습 문제 풀기</a></p>
+    <p><a href="/study/ctf?category=MISC">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+    <label class="done-check"><input type="checkbox" data-done="misc"> 13장 완료</label>
   </section>
 </div>

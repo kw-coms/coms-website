@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, CalendarDays, CalendarRange, FilePlus2, FolderOpen, RotateCcw, Settings2, Share2, Swords, Trophy } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarDays, CalendarRange, ExternalLink, FilePlus2, FolderOpen, RotateCcw, Settings2, Share2, Swords, Trophy } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import MemberLock from '../../../components/MemberLock'
 import PageHeading from '../../../components/PageHeading'
@@ -141,6 +141,8 @@ export default function AlgorithmPage() {
           <strong>{numberedExercises.length.toLocaleString('ko-KR')}</strong>
         </div>
       </header>
+
+      <Link className="study-overview-resume" to="/study/algorithms/external"><ExternalLink size={17} aria-hidden="true" /><span><b>외부 알고리즘 문제</b> Codeforces 공식 문제 찾아보기</span><ArrowRight size={16} aria-hidden="true" /></Link>
 
       {user && <section className="judge-achievements" aria-label="내 문제 풀이 기록">
         <div><strong>{verified ? verified.solved.length : solvedNumbers.size}</strong><span>{verified ? '채점 완료' : '브라우저 해결 기록'}</span></div>

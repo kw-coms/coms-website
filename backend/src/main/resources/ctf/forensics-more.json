@@ -1,0 +1,302 @@
+[
+  {
+    "id": "forensics-signature-extension",
+    "title": "확장자와 실제 형식",
+    "category": "FORENSICS",
+    "difficulty": "BEGINNER",
+    "summary": "가상 자료의 파일 머리말을 검사합니다.",
+    "briefing": "표의 signature를 형식표와 대조하세요. 확장자와 실제 형식이 다른 파일 한 개의 label과 실제 형식을 밑줄로 잇습니다.",
+    "hint": "파일 이름보다 처음 네 바이트를 우선 보세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "inventory.csv",
+        "content": "label,filename,signature\nposter,poster.png,89504e47\nminutes,minutes.jpg,25504446\nphoto,photo.jpg,ffd8ffe0"
+      },
+      {
+        "name": "formats.csv",
+        "content": "format,signature\npng,89504e47\npdf,25504446\njpg,ffd8ffe0"
+      }
+    ],
+    "answerDigest": "0041dcff9d1b6edf2ebd44609f27612f0369a686870e6b904b550a9a08e4e08a"
+  },
+  {
+    "id": "forensics-stable-copy",
+    "title": "크기까지 같은 복사본",
+    "category": "FORENSICS",
+    "difficulty": "BEGINNER",
+    "summary": "원본과 복사본을 여러 단서로 매칭합니다.",
+    "briefing": "backup_4의 길이와 digest_prefix가 모두 같은 원본의 label을 찾고 zone을 밑줄로 잇습니다.",
+    "hint": "digest_prefix 단독으로는 중복이 있습니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "originals.csv",
+        "content": "label,size,digest_prefix\narchive_red,4096,ad20\narchive_blue,2048,ad20\narchive_green,2048,fa18"
+      },
+      {
+        "name": "copies.csv",
+        "content": "copy,size,digest_prefix,zone\nbackup_4,2048,ad20,cold"
+      }
+    ],
+    "answerDigest": "1ce4c8c0a09a9ec128ace7e6c233b19219a78f791ba660bae1b8bcf28a7f29cb"
+  },
+  {
+    "id": "forensics-late-complete",
+    "title": "마지막 완료 보고",
+    "category": "FORENSICS",
+    "difficulty": "BEGINNER",
+    "summary": "완료 시각과 상태를 함께 봅니다.",
+    "briefing": "status=complete 중 completed_at_utc가 가장 늦은 행의 batch와 lane을 밑줄로 잇습니다.",
+    "hint": "started_at과 queued 행은 제외하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "jobs.csv",
+        "content": "batch,lane,status,started_at_utc,completed_at_utc\nbatch_a,alpha,complete,09:10,10:30\nbatch_b,beta,failed,09:20,11:50\nbatch_c,gamma,complete,10:40,11:25\nbatch_d,delta,queued,11:00,12:00"
+      }
+    ],
+    "answerDigest": "5d4c612d21c6081d940cf8b4275e93355c4d9c291d94f44d4eda49513efe8141"
+  },
+  {
+    "id": "forensics-missing-sequence",
+    "title": "빠진 봉인 번호",
+    "category": "FORENSICS",
+    "difficulty": "BEGINNER",
+    "summary": "연속된 보관 번호를 확인합니다.",
+    "briefing": "seal 번호 310~315 중 누락된 한 건과 그 건의 register label을 밑줄로 잇습니다. register에는 누락 번호가 기록돼 있습니다.",
+    "hint": "인수 기록을 수열로 정렬하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "handoff.csv",
+        "content": "seal\n310\n311\n312\n314\n315"
+      },
+      {
+        "name": "register.csv",
+        "content": "seal,label\n313,case_fog"
+      }
+    ],
+    "answerDigest": "82f1e15bc019c0d1115636aeb585fcaff286fddb4512e438318a823dacd31646"
+  },
+  {
+    "id": "forensics-duplicate-upload",
+    "title": "중복 업로드 묶기",
+    "category": "FORENSICS",
+    "difficulty": "BEGINNER",
+    "summary": "중복으로 올라온 자료를 식별합니다.",
+    "briefing": "content_id가 같은 두 업로드의 upload_id를 사전순으로 정렬한 뒤 밑줄로 잇습니다.",
+    "hint": "파일명은 서로 다릅니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "uploads.csv",
+        "content": "upload_id,file,content_id\nu_a,poster.png,aa31\nu_b,note.pdf,bc42\nu_c,poster_copy.png,aa31\nu_d,diagram.svg,da27"
+      }
+    ],
+    "answerDigest": "6915a546e6e8434703cae2fea71180fd9a6e28a29d8ef3d976b8e9740a1e16fb"
+  },
+  {
+    "id": "forensics-checksum-tail",
+    "title": "검사값이 다른 한 줄",
+    "category": "FORENSICS",
+    "difficulty": "INTERMEDIATE",
+    "summary": "간단한 무결성 검사 계산을 연습합니다.",
+    "briefing": "check는 세 개의 십진 byte 합을 10으로 나눈 나머지입니다. 값이 맞지 않는 행의 asset과 phase를 밑줄로 잇습니다.",
+    "hint": "6+9+3은 18이므로 check는 8입니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "transfers.csv",
+        "content": "asset,phase,b1,b2,b3,check\nalpha,ingest,6,9,3,8\nbeta,review,1,4,7,2\ngamma,release,5,3,4,9\ndelta,archive,8,2,1,1"
+      }
+    ],
+    "answerDigest": "498da56a4bb6ce0030f3f2b9597f54482a5d4497f7f8c1f4ec4a966496c09057"
+  },
+  {
+    "id": "forensics-timezone-pair",
+    "title": "서로 다른 시간대의 같은 순간",
+    "category": "FORENSICS",
+    "difficulty": "INTERMEDIATE",
+    "summary": "타임스탬프를 UTC로 맞춰 대조합니다.",
+    "briefing": "capture_7의 기록은 KST입니다. UTC 목록에서 같은 순간의 event를 찾아 zone과 잇습니다.",
+    "hint": "KST 15시는 UTC 06시입니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "capture.csv",
+        "content": "id,observed_kst\ncapture_7,2026-04-06T15:22:00+09:00"
+      },
+      {
+        "name": "events.csv",
+        "content": "event,seen_utc,zone\nevent_a,2026-04-06T06:12:00Z,west\nevent_b,2026-04-06T06:22:00Z,north\nevent_c,2026-04-06T15:22:00Z,east"
+      }
+    ],
+    "answerDigest": "da7170bfc9ff9e8ee488ab648b1fb523d8f919075fd0e11659fa104a3a021fc1"
+  },
+  {
+    "id": "forensics-declared-media",
+    "title": "선언 형식과 머리말",
+    "category": "FORENSICS",
+    "difficulty": "INTERMEDIATE",
+    "summary": "파일 메타데이터의 선언을 비교합니다.",
+    "briefing": "declared_mime과 signature로 확인한 실제 형식이 다른 자료 한 개의 asset과 owner를 밑줄로 잇습니다.",
+    "hint": "PDF 머리말은 25504446입니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "media.csv",
+        "content": "asset,owner,declared_mime,signature\nleaf,ops,image/png,89504e47\nriver,design,image/jpeg,25504446\nstone,research,application/pdf,25504446"
+      }
+    ],
+    "answerDigest": "18ffd855fddd8b87016870b1fe84e46e4a9f513f307ee2fa0af900ccf5ad631b"
+  },
+  {
+    "id": "forensics-split-provenance",
+    "title": "분리된 보관 기록 연결",
+    "category": "FORENSICS",
+    "difficulty": "INTERMEDIATE",
+    "summary": "서로 나뉜 기록에서 경로를 추적합니다.",
+    "briefing": "target_id=target_8의 copy_id를 연결표에서 찾고, 복사본 표에서 같은 copy_id의 parent를 찾으세요. parent와 shelf를 밑줄로 잇습니다.",
+    "hint": "target_id와 parent 사이에 copy_id가 있습니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "targets.csv",
+        "content": "target_id,copy_id\ntarget_7,copy_2\ntarget_8,copy_5"
+      },
+      {
+        "name": "copies.csv",
+        "content": "copy_id,parent,shelf\ncopy_2,source_a,blue\ncopy_5,source_c,green"
+      }
+    ],
+    "answerDigest": "6d78cdb4ce341df060cb3081b6fedbf74bb87ab4266a212149487fd7b201ebb7"
+  },
+  {
+    "id": "forensics-revised-note",
+    "title": "최종 승인된 수정본",
+    "category": "FORENSICS",
+    "difficulty": "INTERMEDIATE",
+    "summary": "개정 번호와 승인 상태를 비교합니다.",
+    "briefing": "asset=minutes 중 approved=1인 가장 높은 revision의 label과 digest_prefix를 잇습니다.",
+    "hint": "가장 높은 revision이 항상 승인되지는 않습니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "revisions.csv",
+        "content": "asset,revision,approved,label,digest_prefix\nminutes,1,1,draft_a,aa11\nminutes,2,1,ready_b,bc31\nminutes,3,0,hold_c,ce18\nchart,4,1,other_d,de12"
+      }
+    ],
+    "answerDigest": "479646fefbb4b97e3db2c229afcbc4ec8d5df0ef3b32a98dd33cc08ef9bc7d26"
+  },
+  {
+    "id": "forensics-paired-fragments",
+    "title": "연속 조각 복원",
+    "category": "FORENSICS",
+    "difficulty": "INTERMEDIATE",
+    "summary": "나뉜 보고서 조각을 순서대로 읽습니다.",
+    "briefing": "set=blue인 조각을 part 오름차순으로 배열하세요. 각 token을 밑줄로 연결하되 다른 set은 제외합니다.",
+    "hint": "part가 1부터 3까지 모두 있습니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "pieces.csv",
+        "content": "set,part,token\nblue,2,bay\nred,1,skip\nblue,3,seven\nblue,1,quiet"
+      }
+    ],
+    "answerDigest": "5321b16dcb19d967700aa6bf774afb467c6f05ffb6db76dea40290dad73cc422"
+  },
+  {
+    "id": "forensics-two-ledgers",
+    "title": "서로 다른 장부의 공통 항목",
+    "category": "FORENSICS",
+    "difficulty": "ADVANCED",
+    "summary": "교차 검증으로 한 항목을 찾습니다.",
+    "briefing": "archive와 receipt에 공통인 content_id 중 signed=1이고 integrity=ok인 항목의 archive label과 receipt zone을 잇습니다.",
+    "hint": "두 조건을 모두 만족하는 공통 ID는 한 개입니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "archive.csv",
+        "content": "content_id,label,integrity\nid_a,report_a,ok\nid_b,report_b,changed\nid_c,report_c,ok"
+      },
+      {
+        "name": "receipt.csv",
+        "content": "content_id,zone,signed\nid_a,east,0\nid_b,north,1\nid_c,west,1"
+      }
+    ],
+    "answerDigest": "9591abfc499a69a56a11fabf0f35910dc7e806c56e3b614967f868df1b0e45a0"
+  },
+  {
+    "id": "forensics-quorum-copy",
+    "title": "세 복사본의 다수 의견",
+    "category": "FORENSICS",
+    "difficulty": "ADVANCED",
+    "summary": "자료 복제본의 값을 비교합니다.",
+    "briefing": "asset=ledger의 세 node 중 content_id가 2회 나타나는 값을 고르세요. 그 값을 가진 node를 이름순으로 정렬해 밑줄로 잇습니다.",
+    "hint": "가장 최근 시각 대신 두 복사본의 일치를 보세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "replicas.csv",
+        "content": "asset,node,content_id,seen_utc\nledger,node_a,31ac,08:20\nledger,node_b,51cd,09:10\nledger,node_c,31ac,08:30"
+      }
+    ],
+    "answerDigest": "a20f80e9d6608a8ca127e378cee9b25c1fa402ee1415eb014a8c68685f1a319d"
+  },
+  {
+    "id": "forensics-timeline-window",
+    "title": "시간 창 안의 흔적",
+    "category": "FORENSICS",
+    "difficulty": "ADVANCED",
+    "summary": "업로드 시각과 승인 구간을 맞춥니다.",
+    "briefing": "UTC 승인 구간은 09:10 포함, 09:25 미포함입니다. 해당 구간에 있고 review=approved인 유일한 행의 asset과 keeper를 잇습니다.",
+    "hint": "끝 시각은 포함하지 않습니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "events.csv",
+        "content": "asset,keeper,time_utc,review\na,alex,09:09,approved\nb,blair,09:14,pending\nc,casey,09:20,approved\nd,drew,09:25,approved"
+      }
+    ],
+    "answerDigest": "9f66d7b6376e429ee78bb4fe30b695983f2a6c51e8e6da795a62eab65d4f7664"
+  },
+  {
+    "id": "forensics-metadata-drift",
+    "title": "메타데이터 변화 추적",
+    "category": "FORENSICS",
+    "difficulty": "ADVANCED",
+    "summary": "원본과 재내보내기 파일을 비교합니다.",
+    "briefing": "같은 item의 size는 같고 digest는 달라진 유일한 자료를 찾으세요. item과 새 export의 queue를 잇습니다.",
+    "hint": "크기 변화와 내용 변화는 별도 조건입니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "before.csv",
+        "content": "item,size,digest\nmap_a,512,aa10\nmap_b,512,bc20\nmap_c,1024,cc30"
+      },
+      {
+        "name": "after.csv",
+        "content": "item,size,digest,queue\nmap_a,512,aa10,green\nmap_b,512,bc22,amber\nmap_c,2048,cc31,red"
+      }
+    ],
+    "answerDigest": "cf950ef77247c563753cfc9b28467f6b6337c8de85328ab91f5a9ba27b3bad96"
+  },
+  {
+    "id": "forensics-handoff-chain",
+    "title": "연결된 인수인계",
+    "category": "FORENSICS",
+    "difficulty": "ADVANCED",
+    "summary": "연속 인수 기록의 끝을 찾습니다.",
+    "briefing": "case=case_9의 인수인계는 seq=1에서 시작합니다. 다음 행의 from은 앞 행의 to와 같아야 합니다. seq 1~3을 연결한 뒤 마지막 custodian과 cabinet을 잇습니다.",
+    "hint": "seq=4의 다른 case는 제외하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "chain.csv",
+        "content": "case,seq,from,to,cabinet\ncase_9,2,mina,joon,green\ncase_9,1,archive,mina,blue\ncase_4,4,joon,other,red\ncase_9,3,joon,soo,amber"
+      }
+    ],
+    "answerDigest": "560aba6a0e8b41b47f589584157ba63f059ee30bfc53b6a9208a07055f0e42d4"
+  }
+]

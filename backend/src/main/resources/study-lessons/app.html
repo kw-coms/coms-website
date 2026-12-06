@@ -93,6 +93,28 @@
     </ol>
     <p>서버가 같은 출석을 여러 번 받아도 하나의 결과로 처리하도록 계약을 정하면 재시도가 더 안전합니다. 앱은 사용자에게 성공과 실패를 추측해 보여주지 않습니다.</p>
     <p><b>독립 실습</b> — 응답이 끊긴 뒤 서버 조회가 “출석 완료”, “기록 없음”, “조회도 실패”로 돌아온 세 경우의 문구와 버튼 상태를 각각 적으세요. 마지막 경우에는 확정 결과를 표시하지 않고 다시 확인할 길을 남깁니다.</p>
+    <h3>검증 사례 · 늦은 응답이 현재 화면을 덮어쓰는 문제</h3>
+    <p>사용자가 웹 모임을 보고 곧바로 앱 모임으로 이동했습니다. 앱 모임 응답이 먼저 오고, 웹 응답이 뒤늦게 와도 앱 모임 상세를 유지해야 합니다. 아래 코드는 네트워크 없이 두 응답의 순서를 재현합니다.</p>
+    <pre><code>let latestRequest = 0;
+let screen = { name: '', phase: '대기', detail: '' };
+
+function requestActivity(name) {
+  screen = { name, phase: '불러오는 중', detail: '' };
+  return ++latestRequest;
+}
+
+function receiveActivity(requestId, detail) {
+  if (requestId !== latestRequest) return;
+  screen = { ...screen, phase: '완료', detail };
+}
+
+const web = requestActivity('웹 모임');
+const app = requestActivity('앱 모임');
+receiveActivity(app, '수요일 18시');
+receiveActivity(web, '화요일 17시');
+console.log(screen.name, screen.phase, screen.detail);</code></pre>
+    <p>결과는 <code>앱 모임 완료 수요일 18시</code>입니다. 조건 검사 한 줄을 빼면 모임 이름과 상세 일정이 어긋납니다.</p>
+    <p><b>점검 순서</b> — 두 응답을 반대 순서로 호출해도 최종 일정이 같은지 확인하세요. 실패 응답을 구현할 때도 현재 요청인지 확인한 뒤 오류 상태를 표시하세요. <a href="/study/app/practice">앱 실습</a>에서 화면 전환과 불확실한 요청 문제를 이어서 풀 수 있습니다.</p>
     <label class="done-check"><input type="checkbox" data-done="offline"> 6장 완료</label>
   </section>
 </div>

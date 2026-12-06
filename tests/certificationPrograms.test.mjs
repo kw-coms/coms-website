@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { primaryCertificationTracks } from '../src/pages/study/practice/certificationTracks.ts'
+import { matchesPracticalAnswer } from '../src/pages/study/practice/certificationAnswers.ts'
+import { certificationTracks } from '../src/pages/study/practice/certificationCatalog.ts'
+
+test('primary qualification programs have original lessons, written questions and worked tasks', () => {
+  assert.deepEqual(Object.keys(primaryCertificationTracks).sort(), ['computer-1', 'computer-2', 'engineer', 'security-engineer', 'sqld'])
+  const ids = new Set()
+  for (const track of Object.values(primaryCertificationTracks)) {
+    assert.ok(track.officialUrl.startsWith('https://'))
+    assert.ok(track.sections.length >= 4, track.id)
+    assert.ok(track.questions.length >= 18, track.id)
+    assert.ok(track.practicals.length >= 3, track.id)
+    assert.equal(track.questions.every((question) => question.answer >= 0 && question.answer < question.choices.length), true, track.id)
+    assert.equal(new Set(track.sections.map(({ id }) => id)).size, track.sections.length)
+    for (const item of [...track.questions, ...track.practicals]) {
+      assert.equal(ids.has(item.id), false, item.id)
+      ids.add(item.id)
+    }
+    for (const section of track.sections) {
+      assert.ok(section.concept.length >= 50, `${track.id}/${section.id} principle`)
+      assert.ok(section.workedExample.length >= 40, `${track.id}/${section.id} worked example`)
+      assert.ok(section.commonMistake.length >= 35, `${track.id}/${section.id} common error`)
+    }
+  }
+  assert.ok(primaryCertificationTracks.sqld.questions.some(({ id }) => id === 'sqld-key'))
+  assert.ok(primaryCertificationTracks.engineer.questions.some(({ id }) => id === 'engineer-test'))
+})
+
+test('written and hands-on answers match the worked source data', () => {
+  const computer2 = primaryCertificationTracks['computer-2']
+  assert.equal(computer2.practicals.find(({ id }) => id === 'com2-count-high').answer, '3')
+  assert.equal(computer2.practicals.find(({ id }) => id === 'com2-sum-practice').answer, String([4, 7, 3, 6].reduce((sum, value) => sum + value)))
+  const computer1 = primaryCertificationTracks['computer-1']
+  assert.equal(computer1.practicals.find(({ id }) => id === 'com1-conditional').answer, String([4, 6].reduce((sum, value) => sum + value)))
+  assert.equal(primaryCertificationTracks['security-engineer'].practicals.find(({ id }) => id === 'se-time').answer, String(4))
+  const formula = computer2.practicals.find(({ id }) => id === 'com2-formula-practice')
+  assert.equal(matchesPracticalAnswer(formula, ' =if( B2 >= 80, "통과", "재학습" ) '), true)
+  assert.equal(matchesPracticalAnswer(formula, '=IF(B2>=70,"통과","재학습")'), false)
+  assert.equal(matchesPracticalAnswer(formula, '=IF(B2>=80,"통 과","재학습")'), false)
+  const linuxPath = certificationTracks['linux-2'].practicals.find(({ id }) => id === 'linux2-p1')
+  assert.equal(matchesPracticalAnswer(linuxPath, linuxPath.answer.toUpperCase()), false)
+  assert.equal(matchesPracticalAnswer(linuxPath, linuxPath.answer.replace('guide', 'gui de')), false)
+  const sqlQuery = primaryCertificationTracks.sqld.practicals.find(({ id }) => id === 'sqld-query')
+  assert.equal(matchesPracticalAnswer(sqlQuery, ' select name from meeting where id=3; '), true)
+  assert.equal(Object.keys(certificationTracks).length, 10)
+  for (const track of Object.values(certificationTracks)) for (const practical of track.practicals) {
+    assert.equal(matchesPracticalAnswer(practical, practical.answer), true, practical.id)
+    for (const accepted of practical.accepted ?? []) assert.equal(matchesPracticalAnswer(practical, accepted), true, practical.id)
+  }
+})

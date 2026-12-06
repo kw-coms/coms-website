@@ -4,16 +4,22 @@ import { test } from 'node:test'
 
 const directory = new URL('../backend/src/main/resources/ctf/', import.meta.url)
 const sections = ['app', 'crypto', 'forensics', 'logs', 'network', 'web']
+const starterLevels = { BEGINNER: 3, INTERMEDIATE: 3, ADVANCED: 2 }
+const expandedLevels = { BEGINNER: 5, INTERMEDIATE: 6, ADVANCED: 5 }
+const packs = [...sections.flatMap((section) => [
+  { section, file: `${section}.json`, expected: starterLevels },
+  { section, file: `${section}-more.json`, expected: expandedLevels },
+]), { section: 'misc', file: 'misc.json', expected: expandedLevels }]
 
-test('the six practice categories contain distinct challenges and only digest answer keys', () => {
-  assert.deepEqual(readdirSync(directory).filter((file) => file.endsWith('.json')).sort(), sections.map((section) => `${section}.json`))
+test('the seven CTF categories preserve the first packs and add unique digest-only challenges', () => {
+  assert.deepEqual(readdirSync(directory).filter((file) => file.endsWith('.json')).sort(), packs.map((pack) => pack.file).sort())
   const ids = new Set()
   const titles = new Set()
   const digests = new Set()
 
-  for (const section of sections) {
-    const exercises = JSON.parse(readFileSync(new URL(`${section}.json`, directory), 'utf8'))
-    assert.equal(exercises.length, 8, section)
+  for (const { section, file, expected } of packs) {
+    const exercises = JSON.parse(readFileSync(new URL(file, directory), 'utf8'))
+    assert.equal(exercises.length, Object.values(expected).reduce((sum, count) => sum + count, 0), file)
     const levels = { BEGINNER: 0, INTERMEDIATE: 0, ADVANCED: 0 }
     for (const exercise of exercises) {
       const { id, title, category, difficulty, briefing, summary, hint, flagFormat, artifacts, answerDigest } = exercise
@@ -39,8 +45,9 @@ test('the six practice categories contain distinct challenges and only digest an
         filenames.add(name)
       }
     }
-    assert.deepEqual(levels, { BEGINNER: 3, INTERMEDIATE: 3, ADVANCED: 2 }, section)
+    assert.deepEqual(levels, expected, file)
   }
+  assert.equal(ids.size, 160)
 })
 
 test('CTF and course progress keep distinct OpenAPI response schemas', () => {

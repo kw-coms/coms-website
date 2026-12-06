@@ -102,6 +102,7 @@ public class SecurityConfig {
                 auth.requestMatchers(HttpMethod.GET, "/api/opportunities").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/study-groups").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/ctf/challenges").permitAll();
+                auth.requestMatchers(HttpMethod.GET, "/api/study/algorithms/external").permitAll();
                 auth.requestMatchers(HttpMethod.POST, "/api/ask").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/hackathon").permitAll();
                 auth.requestMatchers(HttpMethod.POST, "/api/hackathon/reviews").permitAll();

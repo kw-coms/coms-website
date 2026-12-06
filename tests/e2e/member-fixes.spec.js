@@ -142,6 +142,7 @@ test.describe('notices', () => {
     await page.locator('[contenteditable="true"]').last().fill('다음 주 학습 계획')
     await page.getByRole('button', { name: '저장', exact: true }).click()
     await expect.poll(() => submitted?.category).toBe('STUDY')
+    await expect(page.getByRole('status').filter({ hasText: '공지를 게시했습니다.' }).getByRole('button', { name: /공유 앱 선택|카톡용 문구 복사/ })).toBeVisible()
   })
 
   test('a visitor can copy an explicitly public notice for Kakao', async ({ page, context }) => {
@@ -169,6 +170,19 @@ test.describe('notices', () => {
     const copied = await page.evaluate(() => navigator.clipboard.readText())
     expect(copied).toBe(`COM's 회원 공지\n로그인한 동아리원만 볼 수 있습니다.\n\n${new URL(page.url()).origin}/notices/2`)
     expect(copied).not.toContain(noticeRows[1].title)
+  })
+
+  test('the device share picker gets the notice link and redacts member-only titles', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'share', { configurable: true, value: async (payload) => { window.__noticeShare = payload } })
+    })
+    await noticesAsMember(page)
+    await page.goto('/notices/2')
+    await expect.poll(() => page.evaluate(() => window.__noticeShare)).toBeUndefined()
+    await page.getByRole('button', { name: '공유 앱 선택', exact: true }).click()
+    const payload = await page.evaluate(() => window.__noticeShare)
+    expect(payload).toEqual({ title: "COM's 회원 공지", text: "COM's 회원 공지\n로그인한 동아리원만 볼 수 있습니다.", url: `${new URL(page.url()).origin}/notices/2` })
+    expect(JSON.stringify(payload)).not.toContain(noticeRows[1].title)
   })
 
   test('an officer keeps the notice write button when the permissions API is unavailable', async ({ page }) => {
