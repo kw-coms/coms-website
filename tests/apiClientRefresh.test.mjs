@@ -125,14 +125,14 @@ const refreshCalls = (calls) => calls.filter((call) => call.url.endsWith('/api/a
     if (url.endsWith('/api/auth/refresh')) throw new TypeError('Failed to fetch')
     return response(401, { error: 'Unauthorized' })
   })
-  await assert.rejects(() => request('/api/notices'), (error) => error.status === 401)
+  await assert.rejects(() => request('/api/notices'), (error) => error.isNetworkError === true && error.status === undefined)
   assert.equal(expired, 0, 'a network failure during refresh must not end the session')
 
   expired = 0
   stubFetch(async (url) => (
     url.endsWith('/api/auth/refresh') ? response(503, {}) : response(401, { error: 'Unauthorized' })
   ))
-  await assert.rejects(() => request('/api/notices'), (error) => error.status === 401)
+  await assert.rejects(() => request('/api/notices'), (error) => error.isNetworkError === true && error.status === undefined)
   assert.equal(expired, 0, 'a 5xx from the refresh endpoint must not end the session')
 
   setSessionExpiredHandler(null)

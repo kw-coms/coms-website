@@ -134,7 +134,7 @@ export function storeAppearanceAccent(theme: AppearanceTheme, color: string | un
 
 export function getStoredIntroStyle(): IntroStyle {
   const value = readStoredValue(INTRO_STYLE_KEY)
-  return value === 'legacy' || value === 'off' ? value : 'cinematic'
+  return value === 'legacy' || value === 'cinematic' ? value : 'off'
 }
 
 export function getStoredAccentStrength(): AccentStrength {

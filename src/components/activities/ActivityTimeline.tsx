@@ -16,7 +16,7 @@ import {
 import type { TimelineEvent, TimelinePhoto, TimelineStatus } from '../../data/activityTimeline'
 import { mergeActivityTimeline } from '../../data/activityTimelineMerge'
 import type { PublicTimelineActivity } from '../../data/activityTimelineMerge'
-import { recruitSummary } from '../../data/recruitFacts'
+import { recruitHeading, recruitSummary } from '../../data/recruitFacts'
 import { defaultSiteSettings, getPublicSiteSettings } from '../../services/siteSettingsApi'
 import { useAuth } from '../../contexts/useAuth'
 import { listClubActivityTimeline } from '../../services/clubActivityApi'
@@ -387,7 +387,7 @@ export default function ActivityTimeline() {
 
         <aside className="act-recruit" aria-labelledby="act-recruit-title">
             <div>
-              <h4 id="act-recruit-title" className="act-recruit-title">{siteSettings.recruitHeadline}</h4>
+              <h4 id="act-recruit-title" className="act-recruit-title">{recruitHeading(siteSettings)}</h4>
               <p className="act-card-text">{recruitSummary(siteSettings)}</p>
             </div>
             <Link to="/recruit" className="act-recruit-link">지원 안내 보기 <ArrowRight size={16} aria-hidden="true" /></Link>

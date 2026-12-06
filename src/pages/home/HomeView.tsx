@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, CalendarDays } from 'lucide-react'
 import { listNotices } from '../../services/noticeApi'
 import { listClubActivityTimeline } from '../../services/clubActivityApi'
-import { nextActivity } from '../../data/nextActivity'
+import { latestCompletedActivity, nextActivity } from '../../data/nextActivity'
 import { defaultSiteSettings, getPublicSiteSettings } from '../../services/siteSettingsApi'
 import { scrollToTopInstant } from '../../utils/themeColors'
 import { isFullPageLink } from '../../utils/fullPageLink'
@@ -90,6 +90,7 @@ export default function HomeView() {
     refetchOnReconnect: false,
   })
   const activity = activityQuery.data ? nextActivity(activityQuery.data, now) ?? null : null
+  const recentActivity = !member && !activity && activityQuery.data ? latestCompletedActivity(activityQuery.data, now) ?? null : null
   const nextActivityStrip = activity && (
     <div className="home-next-activity">
       <Link to="/activities#act-upcoming" className="scene-notice">
@@ -192,7 +193,7 @@ export default function HomeView() {
   }
 
   if (homeLayout === 'compact') return (
-    <CompactHome member={member} latestNotice={latestNotice} settings={siteSettings} activity={activity} />
+    <CompactHome member={member} latestNotice={latestNotice} settings={siteSettings} activity={activity} recentActivity={recentActivity} />
   )
 
   return (

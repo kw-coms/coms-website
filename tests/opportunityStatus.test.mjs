@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { compareOpportunitiesSoon, matchesMode, matchesRegion, opportunityNextLabel, opportunityPhases, opportunityTime, periodPhase } from '../src/features/opportunities/opportunityStatus.ts'
+import { compareOpportunitiesDeadline, compareOpportunitiesSoon, deadlineWithinWeek, matchesMode, matchesRegion, opportunityNextLabel, opportunityPhases, opportunityTime, periodPhase } from '../src/features/opportunities/opportunityStatus.ts'
 
 const seoul = value => Date.parse(value + '+09:00')
 const dates = {
@@ -23,6 +23,29 @@ const now = seoul('2026-11-24T12:00:00')
 const ordered = [item(1, '2026-11-27', '2026-11-27'), item(2, '2026-11-23', '2026-11-25'),
   item(3, '2026-11-20', '2026-11-21')].sort((a, b) => compareOpportunitiesSoon(a, b, now))
 assert.deepEqual(ordered.map(entry => entry.id), [2, 1, 3])
+
+const deadlineNow = seoul('2026-11-24T12:00:00')
+const deadline = (applicationEnd, applicationStart = null, eventStart = null) => ({
+  applicationStart, applicationEnd, eventStart, eventEnd: null,
+})
+assert.equal(deadlineWithinWeek(deadline('2026-12-01T12:00'), deadlineNow), true, 'exactly 168 hours is included')
+assert.equal(deadlineWithinWeek(deadline('2026-12-01T12:01'), deadlineNow), false)
+assert.equal(deadlineWithinWeek(deadline('2026-11-24T11:59'), deadlineNow), false)
+assert.equal(deadlineWithinWeek(deadline(null), deadlineNow), false)
+assert.equal(deadlineWithinWeek(deadline('2026-11-25', '2026-11-25'), deadlineNow), false, 'future application start is excluded')
+assert.equal(deadlineWithinWeek(deadline('2026-11-25', null, '2020-01-01'), deadlineNow), true, 'event date does not affect the application filter')
+assert.equal(deadlineWithinWeek(deadline('2026-12-01'), seoul('2026-11-24T23:30')), false, 'Seoul date-only deadline is beyond 168 hours')
+assert.equal(deadlineWithinWeek(deadline('2026-12-01'), seoul('2026-11-25T00:30')), true, 'Seoul midnight moves it inside 168 hours')
+
+const deadlineItem = (id, applicationEnd, publishedAt = '2026-11-20T00:00:00Z') => ({
+  ...item(id, null, null), applicationEnd, publishedAt,
+})
+const deadlineOrdered = [
+  deadlineItem(1, null), deadlineItem(2, '2026-11-23'), deadlineItem(3, '2026-11-26'),
+  deadlineItem(4, '2026-11-25'), deadlineItem(5, '2026-11-21'), deadlineItem(6, '2026-11-25', '2026-11-22T00:00:00Z'),
+  deadlineItem(7, '2026-11-25', '2026-11-22T00:00:00Z'),
+].sort((a, b) => compareOpportunitiesDeadline(a, b, deadlineNow))
+assert.deepEqual(deadlineOrdered.map(entry => entry.id), [6, 7, 4, 3, 2, 5, 1])
 
 const noDates = { applicationStart: null, applicationEnd: null, eventStart: null, eventEnd: null }
 const label = (patch, at) => opportunityNextLabel({ ...noDates, ...patch }, seoul(at))

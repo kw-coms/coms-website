@@ -105,6 +105,7 @@ test('numbered submissions use server cases, member isolation and only verified 
   const progress = {
     async get(key) { return { solved: stored.get(key) ?? [], solvedToday: 0, streak: 0 }; },
     async recordSolved(key, number) { stored.set(key, [...new Set([...(stored.get(key) ?? []), number])]); return this.get(key); },
+    async recordAttempt(key, number, solved) { return solved ? this.recordSolved(key, number) : this.get(key); },
   };
   const server = createRunnerServer({
     trustProxy: true, numberedProblems: { 1100: problem }, judgeProgress: progress,

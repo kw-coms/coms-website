@@ -55,6 +55,9 @@ const group = (name) => [...dialog().querySelectorAll('[role="radiogroup"]')].fi
   document.getElementById(item.getAttribute('aria-labelledby'))?.textContent === name)
 
 await open()
+const introDetails = dialog().querySelector('.appearance-more')
+assert.equal(introDetails.open, false, 'intro options are initially collapsed')
+await act(async () => introDetails.querySelector('summary').click())
 assert.ok(group('인트로'), 'intro choice is exposed as a named radio group')
 assert.equal(radio('현재 인트로')?.getAttribute('aria-checked'), 'true')
 await act(async () => radio('예전 인트로').click())
@@ -68,6 +71,9 @@ assert.equal(radio('끄기')?.getAttribute('aria-checked'), 'true', 'arrow keys 
 assert.equal(document.activeElement, radio('끄기'), 'focus follows the selected radio')
 await act(async () => radio('예전 인트로').click())
 
+const colorDetails = dialog().querySelectorAll('.appearance-more')[1]
+assert.equal(colorDetails.open, false, 'font and color options are initially collapsed')
+await act(async () => colorDetails.querySelector('summary').click())
 assert.ok(group('강조 정도'), 'accent strength is a named radio group')
 await act(async () => radio('선명하게').click())
 assert.equal(radio('선명하게')?.getAttribute('aria-checked'), 'true')

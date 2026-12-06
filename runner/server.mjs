@@ -241,9 +241,7 @@ export function createRunnerServer({
             { passed: judge.passed, total: judge.total, solved: judge.solved });
         }
         const progress = judgeProgress && key.startsWith('m:')
-          ? judge.solved
-            ? await judgeProgress.recordSolved(key, body.problemNumber)
-            : await judgeProgress.get(key)
+          ? await judgeProgress.recordAttempt(key, body.problemNumber, judge.solved)
           : { solved: [], solvedToday: 0, streak: 0 };
         send(200, { judge, progress });
       } else if (result !== null) send(200, result);

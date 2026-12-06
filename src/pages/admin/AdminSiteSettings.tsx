@@ -4,6 +4,7 @@ import {
   defaultAdminSiteSettings,
   getAdminSiteSettings,
   getClubRoom,
+  normalizeSiteSettings,
   publishSiteSettings,
   updateClubRoom,
   type SiteSettings,
@@ -13,6 +14,7 @@ import { showToast } from '../../components/common/Toast'
 import { Skeleton, SkeletonGroup } from '../../components/common/Skeleton'
 import ErrorState from '../../components/common/ErrorState'
 import { queryClient } from '../../services/queryClient'
+import { recruitHeading } from '../../data/recruitFacts'
 
 function linksToText(settings: SiteSettings) {
   return settings.contactLinks.map((link) => `${link.label} | ${link.href}`).join('\n')
@@ -221,13 +223,17 @@ export default function AdminSiteSettings() {
     )
   }
 
+  const previewSettings = normalizeSiteSettings(form)
+  const previewRecruitStatus = `${previewSettings.recruitCohort} ${previewSettings.recruitmentStatus}`
+  const previewRecruitTitle = recruitHeading(previewSettings)
+
   return (
     <div className="space-y-5">
       <ClubRoomAdminCard />
       <div>
         <h2 className="text-xl font-bold text-[var(--theme-body-dark)]">사이트 문구 관리</h2>
         <p className="mt-2 text-sm leading-6 text-[var(--theme-body-muted)]">
-          홈 첫 화면과 모집 공지에 노출되는 운영 문구만 관리합니다.
+          홈, 모집 공지, 지원서에 표시되는 문구를 관리합니다.
         </p>
       </div>
 
@@ -245,7 +251,7 @@ export default function AdminSiteSettings() {
             </div>
             <div>
               <dt className="font-semibold text-[var(--theme-body-muted)]">모집 안내</dt>
-              <dd className="mt-1 text-[var(--theme-body-dark)]">{current.recruitHeadline}</dd>
+              <dd className="mt-1 text-[var(--theme-body-dark)]">{recruitHeading(current)}</dd>
             </div>
             <div className="sm:col-span-2">
               <dt className="font-semibold text-[var(--theme-body-muted)]">홈 문구</dt>
@@ -262,10 +268,10 @@ export default function AdminSiteSettings() {
           <h3 className="mt-2 text-2xl font-black text-[var(--theme-body-dark)]">{form.homeHeroTitle || defaultSiteSettings.homeHeroTitle}</h3>
           <p className="mt-2 text-sm leading-6 text-[var(--theme-body-muted)]">{form.homeHeroCopy || defaultSiteSettings.homeHeroCopy}</p>
           <p className="mt-3 text-sm font-semibold text-[var(--theme-body-dark)]">
-            {form.recruitmentStatus || defaultSiteSettings.recruitmentStatus} · {form.recruitmentPeriod || defaultSiteSettings.recruitmentPeriod}
+            {previewRecruitStatus} · {previewSettings.recruitmentPeriod}
           </p>
           <p className="mt-2 text-sm text-[var(--theme-body-muted)]">
-            {form.recruitHeadline || defaultSiteSettings.recruitHeadline} · {form.recruitCohort || defaultSiteSettings.recruitCohort} · 회비 {form.recruitFee || defaultSiteSettings.recruitFee} · 동아리방 {form.recruitRoom || defaultSiteSettings.recruitRoom}
+            {previewRecruitTitle !== previewRecruitStatus && `${previewRecruitTitle} · `}회비 {previewSettings.recruitFee} · 동아리방 {previewSettings.recruitRoom}
           </p>
         </div>
 

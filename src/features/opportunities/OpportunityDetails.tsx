@@ -31,7 +31,7 @@ export function OpportunityStatusBadges({ dates, now }: { dates: Dates; now: num
   const applicationLabel = phases.application === 'ongoing' && !dates.applicationStart
     ? '마감 전' : ({ upcoming: '시작 전', ongoing: '진행 중', ended: '마감', unknown: '미정' } as const)[phases.application]
   const eventLabel = phases.event === 'ongoing' && !dates.eventStart ? '종료 전' : phaseLabels[phases.event]
-  const badge = 'inline-flex min-h-7 items-center rounded-full border border-[var(--app-hairline)] px-2.5 py-1 text-xs font-semibold data-[phase=ended]:text-[var(--app-muted)] data-[phase=ongoing]:border-emerald-500/40 data-[phase=ongoing]:text-emerald-600 data-[phase=upcoming]:border-sky-500/40 data-[phase=upcoming]:text-sky-600'
+  const badge = 'inline-flex min-h-7 items-center rounded-full border border-[var(--app-hairline)] px-2.5 py-1 text-xs font-semibold text-[var(--app-text)] data-[phase=ended]:text-[var(--app-muted)] data-[phase=ongoing]:border-[var(--app-accent-border)] data-[phase=ongoing]:text-[var(--app-accent-text)]'
   return <div className="mt-3 flex flex-wrap gap-2" aria-label="일정 상태">
     <span className={badge} data-phase={phases.application}>신청 {applicationLabel}</span>
     <span className={badge} data-phase={phases.event}>행사 {eventLabel}</span>

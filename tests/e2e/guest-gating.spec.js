@@ -176,13 +176,37 @@ test.describe('guide screen', () => {
     expect(listRequests).toBeGreaterThan(0)
   })
 
-  test('an auth error still redirects', async ({ page }) => {
+  test('a temporary auth error keeps settings in place and retries without loading member data early', async ({ page }) => {
     await skipIntro(page)
     await mockOptionalApis(page)
     await signInHint(page)
-    await page.route('**/api/auth/me', (route) => route.fulfill({ status: 500, json: { message: 'boom' } }))
+    const memberRequests = trackRequests(page, /\/api\/(notifications\/preferences|mini-apps\/[^/]+\/profile)/)
+    let unavailable = true
+    await page.route('**/api/auth/me', (route) => route.fulfill(unavailable
+      ? { status: 500, json: { message: 'boom' } }
+      : { json: { id: 5, studentId: '2023000002', name: '홍길동', role: 'USER', emailVerified: true } }))
     await page.goto('/settings')
-    await expect(page).toHaveURL(/\/login$/)
+    await expect(page.getByRole('heading', { name: '로그인 상태를 확인하지 못했어요' })).toBeVisible({ timeout: 10_000 })
+    await expect(page).toHaveURL(/\/settings$/)
+    await expect(page.locator('[data-members-gate]')).toHaveCount(0)
+    expect(memberRequests).toEqual([])
+
+    unavailable = false
+    await page.getByRole('button', { name: '다시 시도' }).click()
+    await expect(page.getByRole('heading', { name: '계정 설정' })).toBeVisible()
+    await expect(page).toHaveURL(/\/settings$/)
+    await expect.poll(() => memberRequests.length).toBeGreaterThan(0)
+  })
+
+  test('a definitively expired session shows the guest guide without loading settings data', async ({ page }) => {
+    await skipIntro(page)
+    await mockOptionalApis(page)
+    await signInHint(page)
+    const memberRequests = trackRequests(page, /\/api\/(notifications\/preferences|mini-apps\/[^/]+\/profile)/)
+    await page.route('**/api/auth/me', (route) => route.fulfill({ status: 401, json: { message: 'Unauthorized' } }))
+    await page.goto('/settings')
+    await expectMembersGate(page, '/settings')
+    expect(memberRequests).toEqual([])
   })
 
   test('a member opens the page, not the guide', async ({ page }) => {

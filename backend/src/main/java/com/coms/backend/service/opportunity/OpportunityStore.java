@@ -46,7 +46,6 @@ public class OpportunityStore {
                     + "|(?<![0-9])(?:01[016789][0-9]{7,8}|(?:19|20)[0-9]{8})(?![0-9])|(?:이메일|연락처|담당자)\\s*[:：]");
     private static final Pattern DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}(?:T[0-9]{2}:[0-9]{2})?");
     private static final Pattern TITLE_SEPARATORS = Pattern.compile("[^\\p{L}\\p{N}]+");
-    private static final Pattern TITLE_NUMBER_BOUNDARY = Pattern.compile("(?<=[a-z])(?=[0-9])|(?<=[0-9])(?=[a-z])");
     private static final Set<String> OPTIONAL_AUTO_APPROVAL_SOURCES = Set.of(
             "icpc-korea", "kw-hackathon", "ssafy", "sw-maestro", "sesac", "naver-boostcamp", "wevity");
 
@@ -243,24 +242,24 @@ public class OpportunityStore {
         return groups.stream().map(group -> {
             var primary = group.stream().max(Comparator.comparing((PublicCopy copy) -> copy.content().manual())
                     .thenComparingInt(PublicCopy::dateDetail)).orElseThrow();
+            var firstPublishedAt = group.stream().map(PublicCopy::publishedAt).min(Comparator.naturalOrder()).orElseThrow();
             return primary.published(group.stream().filter(copy -> copy.id() != primary.id())
-                    .map(copy -> new PublishedSource(copy.id(), copy.content().sourceName(), copy.content().sourceUrl())).toList());
-        }).toList();
+                    .map(copy -> new PublishedSource(copy.id(), copy.content().sourceName(), copy.content().sourceUrl())).toList(),
+                    firstPublishedAt);
+        }).sorted(Comparator.comparing(Published::publishedAt).thenComparingLong(Published::id).reversed()).toList();
     }
 
-    private record PublicCopy(long id, String sourceKey, Content content, String title, List<String> words,
+    private record PublicCopy(long id, String sourceKey, Content content, String title,
                               OffsetDateTime publishedAt) {
         static PublicCopy of(long id, String sourceKey, Content content, OffsetDateTime publishedAt) {
             String title = content.title().toLowerCase(Locale.ROOT).replace("(주)", "");
             String compactTitle = TITLE_SEPARATORS.matcher(title).replaceAll("");
-            String words = TITLE_NUMBER_BOUNDARY.matcher(title).replaceAll(" ");
-            var sortedWords = Stream.of(TITLE_SEPARATORS.split(words)).filter(word -> !word.isEmpty()).sorted().toList();
-            return new PublicCopy(id, sourceKey, content, compactTitle, sortedWords, publishedAt);
+            return new PublicCopy(id, sourceKey, content, compactTitle, publishedAt);
         }
 
         boolean sameEvent(PublicCopy other) {
-            boolean sameTitle = title.equals(other.title) || (words.size() >= 4 && words.equals(other.words));
-            if (sourceKey.equals(other.sourceKey) || !sameTitle) return false;
+            if (sourceKey.equals(other.sourceKey) || content.category() != other.content.category()
+                    || !title.equals(other.title)) return false;
             Content a = content;
             Content b = other.content;
             return (a.sourceUrl().equals(b.sourceUrl()) || (title.length() >= 8
@@ -274,10 +273,10 @@ public class OpportunityStore {
                     .filter(value -> value != null).mapToInt(value -> value.length() > 10 ? 2 : 1).sum();
         }
 
-        Published published(List<PublishedSource> relatedSources) {
+        Published published(List<PublishedSource> relatedSources, OffsetDateTime firstPublishedAt) {
             var traits = OpportunitySources.traits(sourceKey);
             return new Published(id, content.category(), content.title(), content.sourceName(), content.sourceUrl(),
-                    content.applicationStart(), content.applicationEnd(), content.eventStart(), content.eventEnd(), publishedAt,
+                    content.applicationStart(), content.applicationEnd(), content.eventStart(), content.eventEnd(), firstPublishedAt,
                     content.region() != null ? content.region() : traits.region(),
                     content.mode() != null ? content.mode() : traits.mode(), relatedSources);
         }
@@ -375,7 +374,8 @@ public class OpportunityStore {
 
     private void writePublished(long id, Content content, OffsetDateTime now) {
         jdbc.sql("""
-                UPDATE external_opportunities SET draft_json = :data, published_json = :data, published_at = :now,
+                UPDATE external_opportunities SET draft_json = :data, published_json = :data,
+                    published_at = COALESCE(published_at, :now),
                     status = 'PUBLISHED', version = version + 1 WHERE id = :id
                 """).param("data", encode(content)).param("now", now).param("id", id).update();
     }

@@ -4,7 +4,7 @@ import { mockOptionalApis } from './visualSupport.js'
 // Runs in the `lite-visual` project (storageState pins the lite look).
 test('the lite opening keeps its title, actions, and activity cues in the first desktop viewport', async ({ page }) => {
   await mockOptionalApis(page)
-  await page.addInitScript(() => window.sessionStorage.setItem('coms.intro.played:v1', '1'))
+  await page.addInitScript(() => window.localStorage.setItem('kwcoms-home-layout:v1', 'scenes'))
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('data-perf', 'lite')
   const opening = page.locator('#opening')

@@ -58,3 +58,50 @@ test('member achievements reflect the verified judge record', async ({ page }) =
   await list.getByRole('combobox', { name: '해결 상태' }).selectOption('solved')
   await expect(list.locator('.judge-table-row')).toHaveCount(2)
 })
+
+test('catalog sorting, submission rates and likes survive a shared URL', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  await page.route('**/study/api/club', (route) => {
+    const { action } = route.request().postDataJSON()
+    return route.fulfill({ json: action === 'vote-stats' ? { stats: {
+      1001: { solved: 2, accepted: 1, wrong: 9, likes: 3 },
+      1100: { solved: 5, accepted: 9, wrong: 1, likes: 7 },
+    } } : { problems: [] } })
+  })
+  await page.goto('/study/algorithms?sort=solved')
+  const list = page.getByRole('region', { name: '전체 문제' })
+  await expect(list.locator('.judge-table-row').first()).toContainText('1100')
+  await expect(list.locator('.judge-table-row').first()).toContainText('5명 해결 · 정답 90% · 오답 10% · 좋아요 7')
+  await list.getByRole('combobox', { name: '정렬' }).selectOption('wrong')
+  await expect(page).toHaveURL(/sort=wrong/)
+  await expect(list.locator('.judge-table-row').first()).toContainText('1001')
+  await expect(list.locator('.judge-table-row').nth(2).locator('.judge-table-number')).toHaveText('1002')
+  await page.reload()
+  await expect(list.locator('.judge-table-row').first()).toContainText('1001')
+})
+
+test('a member can like a numbered problem and see the saved state', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  let liked = false
+  await page.route('**/study/api/club', (route) => {
+    const body = route.request().postDataJSON()
+    if (body.action === 'vote-like') {
+      liked = body.liked
+      return route.fulfill({ json: { likes: liked ? 3 : 2, liked } })
+    }
+    if (body.action === 'vote-stats') return route.fulfill({ json: { stats: { 1100: {
+      solved: 4, accepted: 5, wrong: 2, likes: liked ? 3 : 2, liked,
+    } } } })
+    if (body.action === 'vote-get') return route.fulfill({ json: { count: 0, median: null, ownVote: null, canVote: false } })
+    return route.fulfill({ json: { problems: [] } })
+  })
+  await page.goto('/study/algorithms/1100')
+  const like = page.getByRole('button', { name: '좋아요 2' })
+  await expect(like).toBeEnabled()
+  await like.click()
+  await expect(page.getByRole('button', { name: '좋아요 3' })).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await expect(page.getByRole('button', { name: '좋아요 3' })).toHaveAttribute('aria-pressed', 'true')
+})

@@ -26,6 +26,26 @@ export function opportunityPhases(dates: OpportunityDates, now: number) {
 }
 
 const phaseOrder: Record<OpportunityPhase, number> = { ongoing: 0, upcoming: 1, ended: 2, unknown: 3 }
+const comparePublication = (a: Opportunity, b: Opportunity) =>
+  (Date.parse(b.publishedAt ?? '') || 0) - (Date.parse(a.publishedAt ?? '') || 0) || a.id - b.id
+
+export function deadlineWithinWeek(dates: OpportunityDates, now: number): boolean {
+  const end = opportunityTime(dates.applicationEnd, true)
+  const start = opportunityTime(dates.applicationStart)
+  return end !== null && end >= now && end <= now + 7 * 24 * 60 * 60 * 1000
+    && (!dates.applicationStart || (start !== null && start <= now))
+}
+
+export function compareOpportunitiesDeadline(a: Opportunity, b: Opportunity, now: number): number {
+  const left = opportunityTime(a.applicationEnd, true)
+  const right = opportunityTime(b.applicationEnd, true)
+  const group = (time: number | null) => time === null ? 2 : time < now ? 1 : 0
+  const leftGroup = group(left)
+  const rightGroup = group(right)
+  if (leftGroup !== rightGroup) return leftGroup - rightGroup
+  if (left !== null && right !== null && left !== right) return leftGroup === 1 ? right - left : left - right
+  return comparePublication(a, b)
+}
 
 export function compareOpportunitiesSoon(a: Opportunity, b: Opportunity, now: number): number {
   const first = opportunityPhases(a, now).overall
@@ -42,7 +62,7 @@ export function compareOpportunitiesSoon(a: Opportunity, b: Opportunity, now: nu
   if (left !== null && right !== null && left !== right) return first === 'ended' ? right - left : left - right
   if (left !== null && right === null) return -1
   if (left === null && right !== null) return 1
-  return (Date.parse(b.publishedAt ?? '') || 0) - (Date.parse(a.publishedAt ?? '') || 0) || a.id - b.id
+  return comparePublication(a, b)
 }
 
 const dayNumber = (value: string) => Date.parse(value.slice(0, 10) + 'T00:00:00Z') / 86_400_000

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   createApiError,
   request,
+  requestWithTotal,
   requestBlob,
   requestNoContent,
   setSessionExpiredHandler,
@@ -106,6 +107,43 @@ assert.equal(
       return true
     },
   )
+}
+
+// A proxy may answer 200 with an HTML error page. Treat malformed success bodies as
+// failed reads so lists do not present an empty board as if the request succeeded.
+for (const send of [
+  () => request('/api/community/posts'),
+  () => requestWithTotal('/api/admin/members?page=0&size=20'),
+]) {
+  for (const body of ['<html>temporary proxy failure</html>', '{broken']) {
+    globalThis.fetch = async () => new Response(body, { status: 200, headers: { 'content-type': 'text/html' } })
+    await assert.rejects(send, (error) => {
+      assert.match(error.message, /서버 응답/)
+      assert.doesNotMatch(error.message, /temporary proxy failure|broken/)
+      return true
+    })
+  }
+}
+const readFailure = new TypeError('Internal stream read failure')
+globalThis.fetch = async () => ({ ok: true, status: 200, text: async () => { throw readFailure } })
+await assert.rejects(() => request('/api/community/posts'), (error) => {
+  assert.match(error.message, /서버 응답/)
+  assert.doesNotMatch(error.message, /Internal stream read failure/)
+  assert.equal(error.cause, readFailure)
+  return true
+})
+
+for (const body of ['null', '  ']) {
+  globalThis.fetch = async () => new Response(body, { status: 200 })
+  assert.equal(await request('/api/optional'), null)
+}
+globalThis.fetch = async () => new Response('[{"id":1}]', { status: 200, headers: { 'X-Total-Count': '9' } })
+assert.deepEqual(await requestWithTotal('/api/admin/members'), { items: [{ id: 1 }], total: 9 })
+globalThis.fetch = async () => new Response(' ', { status: 200 })
+assert.deepEqual(await requestWithTotal('/api/admin/members'), { items: null, total: 0 })
+for (const status of [204, 205]) {
+  globalThis.fetch = async () => new Response(null, { status })
+  assert.equal(await request('/api/auth/logout', { method: 'POST' }), null)
 }
 
 // ─── No response at all: fetch() rejects ─────────────────────────────────────

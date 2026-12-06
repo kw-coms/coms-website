@@ -27,7 +27,7 @@ function fixture() {
       return work;
     },
   };
-  const judgeProgress = { get: async key => ({ solved: progress.get(key) ?? [] }) };
+  const judgeProgress = { get: async key => ({ solved: progress.get(key) ?? [] }), getStats: async () => ({ 1001: { solved: 2, accepted: 3, wrong: 1 } }) };
   return createClubSocial({ store, numberedProblems: bank, judgeProgress, now: () => 5000 });
 }
 
@@ -82,18 +82,36 @@ test('only verified solvers vote and replacements do not increase the count', as
     { count: 0, median: null, ownVote: null, canVote: true });
 });
 
+test('likes are unique per member and statistics include recorded submissions', async () => {
+  const social = fixture();
+  assert.deepEqual((await social.handle(alice, { action: 'vote-stats' })).stats[1001],
+    { solved: 2, accepted: 3, wrong: 1 });
+  assert.deepEqual(await social.handle(alice, { action: 'vote-like', problemNumber: 1001, liked: true }),
+    { likes: 1, liked: true });
+  await social.handle(alice, { action: 'vote-like', problemNumber: 1001, liked: true });
+  await social.handle(bob, { action: 'vote-like', problemNumber: 1001, liked: true });
+  assert.deepEqual((await social.handle(alice, { action: 'vote-stats' })).stats[1001],
+    { solved: 2, accepted: 3, wrong: 1, likes: 2, liked: true });
+  assert.deepEqual(await social.handle(alice, { action: 'vote-like', problemNumber: 1001, liked: false }),
+    { likes: 1, liked: false });
+  await assert.rejects(social.handle(alice, { action: 'vote-like', problemNumber: 9999, liked: true }), /문제 번호/);
+});
+
 test('shared sets and votes survive a fresh module instance with private file storage', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'coms-club-social-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const config = { directory, filename: 'club-social.json', initial: () => ({ version: 1, sets: [], votes: [] }) };
-  const judgeProgress = { get: async key => ({ solved: progress.get(key) ?? [] }) };
+  const judgeProgress = { get: async key => ({ solved: progress.get(key) ?? [] }), getStats: async () => ({}) };
   const first = createClubSocial({ store: createClubStore(config), numberedProblems: bank, judgeProgress });
   const id = (await first.handle(alice, { action: 'sets-save', title: '공유 세트', problemNumbers: [1001], shared: true })).set.id;
   await first.handle(alice, { action: 'vote-put', problemNumber: 1001, tier: 14 });
+  await first.handle(alice, { action: 'vote-like', problemNumber: 1001, liked: true });
 
   const reopened = createClubSocial({ store: createClubStore(config), numberedProblems: bank, judgeProgress });
   assert.deepEqual((await reopened.handle(bob, { action: 'sets-open', id })).set.problemNumbers, [1001]);
   assert.deepEqual(await reopened.handle(bob, { action: 'vote-get', problemNumber: 1001 }),
     { count: 1, median: 14, ownVote: null, canVote: true });
+  assert.deepEqual((await reopened.handle(alice, { action: 'vote-stats' })).stats[1001],
+    { solved: 0, accepted: 0, wrong: 0, likes: 1, liked: true });
   await assert.rejects(reopened.handle('ip:visitor', { action: 'sets-list' }), /로그인한 동아리원/);
 });

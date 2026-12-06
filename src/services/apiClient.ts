@@ -130,10 +130,12 @@ async function recoverFromAuthFailure(path, response, generationBeforeRequest, f
   const outcome = await tryRefreshToken()
   if (generation.session !== generationBeforeRequest.session) return response
   if (outcome === 'refreshed') return fetchOnce()
-  // A refresh the server refuses means the session is gone: without this, an expired session
-  // left the logged-in shell on screen with every panel stuck on a retry that could never
-  // succeed. An unreachable refresh endpoint says nothing about the session, so it is left alone.
+  // A refresh the server refuses ends the session. If refresh is unavailable, the original
+  // 401 cannot establish logout, especially for /me during auth bootstrap.
   if (outcome === 'rejected') { clearSessionHint(); notifySessionExpired() }
+  if (outcome === 'unavailable' || outcome === 'timeout') {
+    throw createNetworkError(null, outcome === 'timeout' ? TIMEOUT_ERROR_MESSAGE : NETWORK_ERROR_MESSAGE)
+  }
   return response
 }
 
@@ -307,6 +309,17 @@ export async function requestOptional(path, options: RequestInit = {}, fallback 
   return optionalDevApiInFlight.get(key)
 }
 
+async function readJsonResponse(response: Response) {
+  if (response.status === 204 || response.status === 205) return null
+  try {
+    const body = await response.text()
+    if (!body.trim()) return null
+    return JSON.parse(body)
+  } catch (cause) {
+    throw new Error('서버 응답 형식이 올바르지 않습니다. 잠시 후 다시 시도해주세요.', { cause })
+  }
+}
+
 export async function request(path, options: RequestInit = {}) {
   const isFormData = options.body instanceof FormData
   const headers = isFormData
@@ -322,8 +335,7 @@ export async function request(path, options: RequestInit = {}) {
   if (!response.ok) {
     await throwApiError(response)
   }
-  const data = await response.json().catch(() => null)
-  return data
+  return readJsonResponse(response)
 }
 
 export async function requestWithTotal(path: string): Promise<{ items: unknown; total: number }> {
@@ -332,7 +344,7 @@ export async function requestWithTotal(path: string): Promise<{ items: unknown; 
   let response = await fetchOnce()
   response = await recoverFromAuthFailure(path, response, generationBeforeRequest, fetchOnce)
   if (!response.ok) await throwApiError(response)
-  const items = await response.json().catch(() => null)
+  const items = await readJsonResponse(response)
   return { items, total: Number(response.headers.get('X-Total-Count') ?? (Array.isArray(items) ? items.length : 0)) }
 }
 

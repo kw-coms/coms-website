@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -108,13 +109,41 @@ class OpportunityWorkflowTest {
         var wevity = publishNotice("wevity", "1", title, "2026-12-06");
         var devEvent = publishNotice("dev-event", "2", "2026 제5회 대국민 K water AI 경진대회", "2026-12-06T23:59");
         var nextRound = publishNotice("dev-event", "3", title, "2027-12-06T23:59");
+        var firstPublication = OffsetDateTime.parse("2026-01-01T00:00:00Z");
+        jdbc.sql("UPDATE external_opportunities SET published_at = :publishedAt WHERE id = :id")
+                .param("publishedAt", firstPublication).param("id", wevity.id()).update();
 
         mvc.perform(get("/api/opportunities")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].id").value(nextRound.id()))
                 .andExpect(jsonPath("$[1].id").value(devEvent.id()))
                 .andExpect(jsonPath("$[1].applicationEnd").value("2026-12-06T23:59"))
+                .andExpect(jsonPath("$[1].publishedAt").value("2026-01-01T00:00:00Z"))
                 .andExpect(jsonPath("$[1].relatedSources[0].id").value(wevity.id()));
+    }
+
+    @Test
+    void editingPublishedNoticeKeepsItsFirstPublicationTime() {
+        var first = publishNotice("wevity", "first-publication", "예제 코딩 대회", "2027-12-06");
+        var firstPublication = OffsetDateTime.parse("2026-01-01T00:00:00Z");
+        jdbc.sql("UPDATE external_opportunities SET published_at = :publishedAt WHERE id = :id")
+                .param("publishedAt", firstPublication).param("id", first.id()).update();
+
+        store.review(first.id(), new Review(first.version(), Action.PUBLISH, "예제 코딩 대회 수정", Category.CONTEST,
+                null, "2027-12-06", null, null));
+
+        assertThat(store.published()).singleElement().satisfies(item -> {
+            assertThat(item.title()).isEqualTo("예제 코딩 대회 수정");
+            assertThat(item.publishedAt()).isEqualTo(firstPublication);
+        });
+    }
+
+    @Test
+    void reorderedWordsInAnotherContestDoNotMergeCards() {
+        publishNotice("wevity", "word-order-1", "2027 대학생 AI 대회", "2027-12-06");
+        publishNotice("dev-event", "word-order-2", "AI 대학생 2027 대회", "2027-12-06");
+
+        assertThat(store.published()).hasSize(2);
     }
 
     @Test

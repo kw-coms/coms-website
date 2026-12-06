@@ -4,14 +4,13 @@ import { doneEvent, summary } from '../hackathonFixture.mjs'
 
 test.beforeEach(async ({ page }) => {
   await mockOptionalApis(page)
-  await page.addInitScript(() => sessionStorage.setItem('coms.intro.played:v1', '1'))
 })
 
 test.describe('mobile tap targets', () => {
   test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' })
 
   const surfaces = [
-    ['/', '.scene-frame__link, .scene-hubcard__link, .scene-chip'],
+    ['/', '.compact-home a'],
     ['/signup', '#main-content .apple-action-secondary, #main-content form button, #main-content form input:not([type="hidden"])'],
     ['/hackathon', '.hackathon-card'],
     ['/sponsors', 'a[href="https://example.com/sponsor"], a[href="https://example.com/contact"], a[href="mailto:sponsors@example.com"]'],
@@ -67,6 +66,42 @@ test.describe('mobile tap targets', () => {
   })
 })
 
+test('the first mobile visit opens recruitment and the daily challenge from the overview', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+
+  const overview = page.locator('.compact-home')
+  const apply = overview.getByRole('link', { name: '지원하기', exact: true })
+  await expect(overview.getByRole('heading', { level: 1 })).toBeInViewport()
+  await expect(apply).toBeInViewport()
+  await expect(page.locator('[data-coms-intro]')).toHaveCount(0)
+  expect(await page.evaluate(() => sessionStorage.getItem('coms.intro.played:v1'))).toBeNull()
+  await apply.click()
+  await expect(page).toHaveURL(/\/recruit$/)
+  await page.goBack()
+
+  await overview.getByRole('link', { name: /오늘의 문제/ }).click()
+  await expect(page).toHaveURL(/\/study\/algorithms#daily-challenge$/)
+  await expect(page.locator('#daily-challenge').getByRole('heading', { name: '오늘의 문제' })).toBeInViewport()
+})
+
+test('the home schedule shortcut opens this week’s application deadlines on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.clock.setFixedTime(new Date('2026-12-06T10:00:00+09:00'))
+  const details = { category: 'CONTEST', sourceName: '예시 기관', publishedAt: '2026-12-05T10:00:00+09:00' }
+  await page.route('**/api/opportunities', (route) => route.fulfill({ json: [
+    { ...details, id: 1, title: '행사는 나중에 열리는 대회', sourceUrl: 'https://example.com/later', applicationEnd: '2026-12-08', eventStart: '2027-01-05' },
+    { ...details, id: 2, title: '내일 열리는 행사', sourceUrl: 'https://example.com/tomorrow', applicationEnd: null, eventStart: '2026-12-07' },
+  ] }))
+  await page.goto('/')
+
+  await page.getByRole('navigation', { name: '지금 둘러보기' }).getByRole('link', { name: /외부 일정/ }).click()
+  await expect(page).toHaveURL((url) => url.pathname === '/opportunities' &&
+    url.searchParams.get('sort') === 'deadline' && url.searchParams.get('deadline') === 'week')
+  await expect(page.getByRole('combobox', { name: '정렬' })).toHaveValue('deadline')
+  await expect(page.locator('main ul > li > h3')).toHaveText(['행사는 나중에 열리는 대회'])
+})
+
 const headers = [
   ['/about', '함께 배우고, 바로 만듭니다.', '동아리 소개'],
   ['/activities', '배움이 매주 쌓이고, 서로에게 남습니다.', '활동'],
@@ -105,7 +140,7 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) for (con
       await expect(title.locator('.cine-m > span')).toHaveCSS('transform', 'none')
       await expect(page.locator('#main-content')).toHaveCSS('transform', 'none')
       if (mode === 'full') {
-        await expect(page.locator('#main-content')).toHaveCSS('animation-duration', '0.45s')
+        await expect(page.locator('#main-content')).toHaveCSS('animation-duration', '0.22s')
         await expect(page.locator('#main-content')).toHaveCSS('animation-fill-mode', 'backwards')
       }
       if (mode !== 'full') await expect(page.locator('#main-content')).toHaveCSS('animation-name', 'none')

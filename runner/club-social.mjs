@@ -104,6 +104,28 @@ export function createClubSocial({ store, numberedProblems, judgeProgress, now =
         });
         return voteView(state, member, key, body.problemNumber);
       }
+      if (action === 'vote-stats') {
+        const state = await store.read();
+        const stats = await judgeProgress.getStats();
+        for (const like of state.likes ?? []) {
+          const value = stats[like.problemNumber] ??= { solved: 0, accepted: 0, wrong: 0 };
+          value.likes = (value.likes ?? 0) + 1;
+          if (like.member === member) value.liked = true;
+        }
+        return { stats };
+      }
+      if (action === 'vote-like') {
+        requireProblem(body.problemNumber);
+        if (typeof body.liked !== 'boolean') throw new ClubError(400, '좋아요 상태를 확인해 주세요.');
+        const state = await store.update(data => {
+          const likes = data.likes ??= [];
+          const index = likes.findIndex(like => like.problemNumber === body.problemNumber && like.member === member);
+          if (body.liked && index < 0) likes.push({ problemNumber: body.problemNumber, member });
+          if (!body.liked && index >= 0) likes.splice(index, 1);
+          return data;
+        });
+        return { likes: state.likes.filter(like => like.problemNumber === body.problemNumber).length, liked: body.liked };
+      }
       throw new ClubError(400, '지원하지 않는 문제집 요청이에요.');
     },
   };

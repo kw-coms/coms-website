@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { lstat, mkdir, open, readFile, rename, unlink } from 'node:fs/promises';
+import { lstat, mkdir, open, readFile, readdir, rename, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const DAY_MS = 86_400_000;
@@ -24,6 +24,18 @@ function validateRecord(value) {
       throw new Error('Invalid judge progress record');
     }
     seen.add(entry.number);
+  }
+  if (value.attempts !== undefined) {
+    if (!Array.isArray(value.attempts)) throw new Error('Invalid judge progress record');
+    const attemptNumbers = new Set();
+    for (const entry of value.attempts) {
+      if (!entry || !Number.isSafeInteger(entry.number) || entry.number < 1 ||
+          !Number.isSafeInteger(entry.accepted) || entry.accepted < 0 ||
+          !Number.isSafeInteger(entry.wrong) || entry.wrong < 0 || attemptNumbers.has(entry.number)) {
+        throw new Error('Invalid judge progress record');
+      }
+      attemptNumbers.add(entry.number);
+    }
   }
   return value;
 }
@@ -85,23 +97,50 @@ export function createJudgeProgress({ directory, now = Date.now }) {
       return summary(await readRecord(file), dayNow());
     },
     async recordSolved(key, number) {
+      return this.recordAttempt(key, number, true);
+    },
+    async recordAttempt(key, number, solved) {
       const file = memberFile(directory, key);
       if (!Number.isSafeInteger(number) || number < 1) throw new TypeError('A positive problem number is required');
+      if (typeof solved !== 'boolean') throw new TypeError('A grading result is required');
       const previous = pending.get(file) ?? Promise.resolve();
       const work = previous.then(async () => {
         await ensureDirectory();
         const record = await readRecord(file);
         const day = dayNow();
-        if (!record.solved.some(entry => entry.number === number)) {
+        if (solved && !record.solved.some(entry => entry.number === number)) {
           record.solved.push({ number, day });
-          await writeRecord(file, record);
         }
+        const attempt = (record.attempts ??= []).find(entry => entry.number === number);
+        if (attempt) {
+          const field = solved ? 'accepted' : 'wrong';
+          if (!Number.isSafeInteger(attempt[field] + 1)) throw new Error('Judge attempt count exceeded safe range');
+          attempt[field]++;
+        }
+        else record.attempts.push({ number, accepted: Number(solved), wrong: Number(!solved) });
+        await writeRecord(file, record);
         return summary(record, day);
       });
       const settled = work.catch(() => {});
       pending.set(file, settled);
       try { return await work; }
       finally { if (pending.get(file) === settled) pending.delete(file); }
+    },
+    async getStats() {
+      await Promise.all(pending.values());
+      await ensureDirectory();
+      const stats = {};
+      for (const entry of await readdir(directory, { withFileTypes: true })) {
+        if (!entry.isFile() || !/^[a-f0-9]{64}\.json$/.test(entry.name)) continue;
+        const record = await readRecord(join(directory, entry.name));
+        for (const { number } of record.solved) (stats[number] ??= { solved: 0, accepted: 0, wrong: 0 }).solved++;
+        for (const { number, accepted, wrong } of record.attempts ?? []) {
+          const value = stats[number] ??= { solved: 0, accepted: 0, wrong: 0 };
+          value.accepted += accepted;
+          value.wrong += wrong;
+        }
+      }
+      return stats;
     },
   };
 }

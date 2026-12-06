@@ -20,7 +20,7 @@ async function mount(Intro, props = {}) {
   const host = document.createElement('div')
   document.body.append(host)
   const root = createRoot(host)
-  await act(async () => { root.render(h(StrictMode, null, h(Intro, props))) })
+  await act(async () => { root.render(h(StrictMode, null, h(Intro, { introStyle: 'cinematic', ...props }))) })
   return { host, unmount: async () => { await act(async () => root.unmount()); host.remove() } }
 }
 async function freshIntro() {

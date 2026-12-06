@@ -14,21 +14,62 @@ test('recruit pages, activities and FAQ use the public recruit settings', async 
   await mockActivityTimeline(page)
   await page.addInitScript(() => sessionStorage.setItem('coms.intro.played:v1', '1'))
   await page.route('**/api/site-settings', (route) => route.fulfill({ json: {
-    recruitCohort: '61기', recruitFee: '3만원', recruitRoom: '복지관 405호', recruitHeadline: '61기 모집 안내',
+    recruitCohort: '61기', recruitmentStatus: '접수 준비 중', recruitmentPeriod: '다음 모집 일정은 공식 채널에서 안내합니다.',
+    recruitFee: '3만원', recruitRoom: '복지관 405호', recruitHeadline: '61기 모집 안내',
   } }))
 
+  await page.goto('/')
+  await expect(page.locator('#recruit')).toContainText('61기 접수 준비 중')
+  await expect(page.locator('#recruit')).toContainText('다음 모집 일정은 공식 채널에서 안내합니다.')
   for (const path of ['/recruit', '/recruit-notice']) {
     await page.goto(path)
     const facts = page.getByTestId('recruit-facts')
     await expect(facts.getByRole('heading')).toHaveText('61기 모집 안내')
-    await expect(facts.locator('dd')).toContainText(['61기 상시 모집', '코딩이 처음', '3만원', '복지관 405호'])
+    await expect(facts.locator('dd')).toContainText(['61기 접수 준비 중', '다음 모집 일정은 공식 채널에서 안내합니다.', '코딩이 처음', '3만원', '복지관 405호'])
+    await expect(facts).not.toContainText('마감 없음')
   }
+  await page.goto('/recruit-notice')
+  await expect(page.locator('.apple-board-hero')).toContainText('접수 준비 중')
+  await expect(page.getByText('다음 모집 일정은 공식 채널에서 안내합니다.', { exact: true })).toHaveCount(1)
+  await expect(page.getByRole('heading', { name: '모집 일정' })).toHaveCount(0)
   await page.goto('/activities')
   const aside = page.getByRole('complementary', { name: '61기 모집 안내' })
+  await expect(aside).toContainText('접수 준비 중')
+  await expect(aside).toContainText('다음 모집 일정은 공식 채널에서 안내합니다.')
   await expect(aside).toContainText('회비는 3만원, 동아리방은 복지관 405호')
   await page.getByRole('button', { name: '질문하기' }).click()
   await page.getByRole('button', { name: '회비와 동아리방이 궁금해요' }).click()
   await expect(page.getByRole('dialog')).toContainText('회비는 3만원, 동아리방은 복지관 405호')
+})
+
+test('missing recruit settings show neutral guidance on every public entry', async ({ page }) => {
+  await mockOptionalApis(page)
+  await page.route('**/api/site-settings', route => route.fulfill({ json: {} }))
+
+  for (const path of ['/', '/recruit', '/recruit-notice', '/activities']) {
+    await page.goto(path)
+    const recruit = path === '/' ? page.locator('#recruit') : path === '/activities' ? page.locator('.act-recruit') : page.getByTestId('recruit-facts')
+    await expect(recruit).toContainText('모집 안내')
+    await expect(recruit).toContainText('상세 일정은 COM\'s 공식 채널과 학내 공지를 통해 안내됩니다.')
+    await expect(recruit).not.toContainText('상시 모집')
+    await expect(recruit).not.toContainText('마감 없음')
+  }
+})
+
+test('the admin recruitment preview reflects the public status and custom title', async ({ page }) => {
+  await mockAdminApis(page)
+  await page.route('**/api/admin/site-settings', route => route.fulfill({ json: {
+    recruitCohort: '61기', recruitmentStatus: '접수 준비 중', recruitmentPeriod: '12월 10일 공개',
+    recruitHeadline: '지금 60기 상시 모집 중',
+  } }))
+  await page.goto('/admin?tab=site-settings')
+
+  const form = page.locator('form').filter({ hasText: '게시 전 미리보기' })
+  await expect(form).toContainText('61기 접수 준비 중')
+  await expect(form).toContainText('12월 10일 공개')
+  await expect(form.getByText('지금 60기 상시 모집 중', { exact: false })).toHaveCount(0)
+  await form.getByLabel('모집 제목').fill('61기 겨울 신입 모집')
+  await expect(form).toContainText('61기 겨울 신입 모집')
 })
 
 for (const succeeds of [true, false]) {

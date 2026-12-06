@@ -6,7 +6,8 @@ import { mockAdminApis, mockOptionalApis } from './visualSupport.js'
 // motion and lite mode show every scene's text at once, and no width overflows the page.
 
 const skipIntro = (page) => page.addInitScript(() => {
-  try { sessionStorage.setItem('coms.intro.played:v1', '1') } catch { /* ignore */ }
+  localStorage.setItem('kwcoms-home-layout:v1', 'scenes')
+  sessionStorage.setItem('coms.intro.played:v1', '1')
 })
 
 const forceLite = (page) => page.addInitScript(() => {
@@ -42,6 +43,34 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
 
 test.describe('the next activity strip', () => {
   test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' })
+
+  test('the compact guest home shows a dated completed activity when none is upcoming', async ({ page }) => {
+    await mockOptionalApis(page)
+    await page.clock.setFixedTime(new Date('2026-12-06T09:00:00+09:00'))
+    await page.addInitScript(() => localStorage.setItem('kwcoms-home-layout:v1', 'compact'))
+    await page.route('**/api/club-activities/timeline', route => route.fulfill({ json: [
+      { id: 1, title: '지난 세미나', resolvedStatus: 'DONE', eventDate: '2026-11-20', kind: 'ACTIVITY' },
+      { id: 2, title: '겨울 프로젝트 발표', resolvedStatus: 'DONE', eventDate: '2026-12-02', kind: 'ACTIVITY' },
+      { id: 3, title: '준비 중인 세미나', resolvedStatus: 'PLANNED', eventDate: '2026-12-05', kind: 'ACTIVITY' },
+    ] }))
+    await page.goto('/')
+    const activity = page.getByRole('navigation', { name: '지금 둘러보기' }).getByRole('link', { name: /겨울 프로젝트 발표/ })
+    await expect(activity).toContainText('2026. 12. 2.')
+    await expect(activity).toHaveAttribute('href', '/activities#timeline')
+    await activity.click()
+    await expect(page).toHaveURL(/\/activities#timeline$/)
+    await expect(page.locator('#timeline')).toBeInViewport()
+  })
+
+  test('completed activity stays out of the member home quick links', async ({ page }) => {
+    await mockAdminApis(page)
+    await page.addInitScript(() => localStorage.setItem('kwcoms-home-layout:v1', 'compact'))
+    await page.route('**/api/club-activities/timeline', route => route.fulfill({ json: [
+      { id: 2, title: '겨울 프로젝트 발표', resolvedStatus: 'DONE', eventDate: '2026-12-02', kind: 'ACTIVITY' },
+    ] }))
+    await page.goto('/')
+    await expect(page.getByRole('navigation', { name: '지금 둘러보기' }).getByRole('link', { name: /겨울 프로젝트 발표/ })).toHaveCount(0)
+  })
 
   for (const layout of ['scenes', 'compact']) {
     test(`shows a dated ${layout === 'compact' ? 'live' : 'confirmed'} activity in ${layout} home`, async ({ page }) => {
@@ -368,6 +397,7 @@ test.describe('a visitor on the home page', () => {
       for (const accent of ['#0071e3', '#3c3c43', '#d70015', '#ff9f0a', '#8e5cf7', '#ffd60a', '#ffffff', '#f5f5f0', '#000000']) {
         const page2 = await page.context().newPage()
         await page2.addInitScript(([t, value]) => {
+          localStorage.setItem('kwcoms-home-layout:v1', 'scenes')
           localStorage.setItem('kwcoms-theme-mode:v2', t)
           localStorage.setItem('kwcoms-accent-color', value)
           sessionStorage.setItem('coms.intro.played:v1', '1')
