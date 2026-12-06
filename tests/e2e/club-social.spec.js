@@ -92,6 +92,7 @@ test('only a verified solver can vote and changing a vote keeps one vote', async
   let writes = 0
   await page.route('**/study/api/club', (route) => {
     const body = route.request().postDataJSON()
+    if (body.action === 'vote-stats') return route.fulfill({ json: { stats: {} } })
     if (body.action === 'vote-get') return route.fulfill({ json: vote })
     if (body.action === 'vote-put') {
       writes += 1

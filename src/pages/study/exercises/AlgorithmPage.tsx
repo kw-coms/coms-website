@@ -13,7 +13,7 @@ import { JUDGE_TIER_FAMILIES, judgeTier } from './judgeTiers'
 import { problemStatus } from './navigation'
 import { numberedProblemNumber, numberedProblemPath } from './problemNumbers'
 import { useNumberedCatalog } from './useNumberedCatalog'
-import { requestJudgeClub, type CatalogStatsResponse } from './clubApi'
+import { requestCatalogStats } from './clubApi'
 import { useProgress } from './progress'
 import { LANG_NAMES } from './types'
 import '../study.css'
@@ -32,7 +32,7 @@ export default function AlgorithmPage() {
   const numberedExercises = useNumberedCatalog()
   const statsQuery = useQuery({
     queryKey: ['judge-catalog-stats', sessionGeneration()],
-    queryFn: ({ signal }) => requestJudgeClub<CatalogStatsResponse>({ action: 'vote-stats' }, signal),
+    queryFn: ({ signal }) => requestCatalogStats(signal),
     enabled: Boolean(user),
     staleTime: 30_000,
     retry: false,

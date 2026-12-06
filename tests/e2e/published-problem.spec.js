@@ -12,8 +12,13 @@ const published = { number, problem: { id: 'club-problem-90000', title: '두 배
 test('a published member problem appears under its COM’s number and submits through the existing judge', async ({ page }) => {
   await mockOptionalApis(page)
   await asMember(page)
-  await page.route('**/study/api/club', route => route.fulfill({ json: route.request().postDataJSON().action === 'problem-catalog'
-    ? { problems: [published] } : { count: 0, median: null, canVote: false, ownVote: null } }))
+  await page.route('**/study/api/club', route => {
+    const action = route.request().postDataJSON().action
+    if (action === 'problem-catalog') return route.fulfill({ json: { problems: [published] } })
+    if (action === 'vote-stats') return route.fulfill({ json: { stats: {} } })
+    if (action === 'vote-get') return route.fulfill({ json: { count: 0, median: null, canVote: false, ownVote: null } })
+    throw new Error(`Unexpected action ${action}`)
+  })
   await page.route('**/study/api/progress', route => route.fulfill({ json: { solved: [], solvedToday: 0, streak: 0 } }))
   let submitted
   await page.route('**/study/api/run', route => {
@@ -44,4 +49,20 @@ test('a guest opening a published number sees the login guide before the stateme
   await expect(page.locator('[data-members-gate]')).toBeVisible()
   await expect(page.getByText(statement, { exact: true })).toHaveCount(0)
   expect(catalogRequested).toBe(false)
+})
+
+test('an invalid statistics response leaves the published problem usable', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  await page.route('**/study/api/club', route => {
+    const action = route.request().postDataJSON().action
+    if (action === 'problem-catalog') return route.fulfill({ json: { problems: [published] } })
+    if (action === 'vote-stats') return route.fulfill({ json: { count: 0 } })
+    if (action === 'vote-get') return route.fulfill({ json: { count: 0, median: null, canVote: false, ownVote: null } })
+    throw new Error(`Unexpected action ${action}`)
+  })
+  await page.goto('/study/algorithms/90000')
+  await expect(page.getByText(statement, { exact: true })).toBeVisible()
+  await expect(page.getByRole('alert', { name: '' }).filter({ hasText: '좋아요를 불러오지 못했습니다.' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '제출', exact: true })).toBeVisible()
 })

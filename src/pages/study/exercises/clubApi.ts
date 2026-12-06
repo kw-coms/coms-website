@@ -55,3 +55,17 @@ export async function requestJudgeClub<T>(body: Record<string, unknown>, signal?
     throw error
   }
 }
+
+export async function requestCatalogStats(signal?: AbortSignal): Promise<CatalogStatsResponse> {
+  const response = await requestJudgeClub<unknown>({ action: 'vote-stats' }, signal)
+  if (!response || typeof response !== 'object' || !('stats' in response) ||
+      !response.stats || typeof response.stats !== 'object' || Array.isArray(response.stats) ||
+      Object.values(response.stats).some((value) => {
+        if (!value || typeof value !== 'object') return true
+        const stats = value as CatalogProblemStats
+        return ![stats.solved, stats.accepted, stats.wrong].every((count) => Number.isSafeInteger(count) && count >= 0) ||
+          (stats.likes !== undefined && (!Number.isSafeInteger(stats.likes) || stats.likes < 0)) ||
+          (stats.liked !== undefined && typeof stats.liked !== 'boolean')
+      })) throw new Error('문제 통계 응답을 확인하지 못했습니다.')
+  return response as CatalogStatsResponse
+}
