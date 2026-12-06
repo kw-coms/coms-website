@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client'
 
 const require = createRequire(import.meta.url)
 const { build } = require('esbuild')
-const { MemoryRouter } = require('react-router-dom')
+const { MemoryRouter, Router } = require('react-router-dom')
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let phone = true
@@ -119,3 +119,46 @@ host.remove()
 sentinel.remove()
 
 console.log('guided and ordinary navigation controls passed')
+
+const delayedHost = document.createElement('div')
+document.body.append(delayedHost)
+const delayedRoot = createRoot(delayedHost)
+let route = { pathname: '/about', search: '', hash: '', state: null, key: 'about' }
+let pendingRoute = null
+const navigator = {
+  createHref: (target) => `${target.pathname ?? '/'}${target.search ?? ''}${target.hash ?? ''}`,
+  push: (target) => {
+    pendingRoute = { ...target, key: 'study' }
+    window.history.pushState({}, '', `${target.pathname ?? '/'}${target.search ?? ''}${target.hash ?? ''}`)
+  },
+  replace: (target) => {
+    pendingRoute = { ...target, key: 'study' }
+    window.history.replaceState({}, '', `${target.pathname ?? '/'}${target.search ?? ''}${target.hash ?? ''}`)
+  },
+  go() {},
+}
+const renderDelayedRoute = async () => act(async () => delayedRoot.render(h(Router, { location: route, navigator }, h(GlobalNavigation))))
+await renderDelayedRoute()
+const delayedGroup = (name) => [...delayedHost.querySelectorAll('header nav.nav-groups button')].find((button) => button.textContent.trim() === name)
+await act(async () => delayedGroup('배움').click())
+await act(async () => delayedHost.querySelector('#nav-panel [data-tour-path="/study"]').click())
+assert.equal(delayedHost.querySelector('#nav-panel'), null, 'a menu destination closes the old panel immediately')
+assert.equal(pendingRoute.pathname, '/study')
+await act(async () => delayedGroup('동아리').click())
+assert.ok(delayedHost.querySelector('#nav-panel'), 'a visitor can open another group while the route is pending')
+route = pendingRoute
+await renderDelayedRoute()
+assert.equal(delayedGroup('동아리').getAttribute('aria-expanded'), 'true', 'the pending route commit preserves the new menu action')
+assert.ok(delayedHost.querySelector('#nav-panel [data-tour-path="/about"]'))
+route = { ...route, key: 'study-again' }
+await renderDelayedRoute()
+assert.equal(delayedHost.querySelector('#nav-panel'), null, 'a later same-path history entry closes the panel')
+await act(async () => delayedGroup('동아리').click())
+assert.ok(delayedHost.querySelector('#nav-panel'))
+route = { pathname: '/activities', search: '', hash: '', state: null, key: 'other' }
+await renderDelayedRoute()
+assert.equal(delayedHost.querySelector('#nav-panel'), null, 'an unrelated route change closes the panel')
+await act(async () => delayedRoot.unmount())
+delayedHost.remove()
+
+console.log('pending navigation preserves a newer menu action and unrelated navigation closes it')

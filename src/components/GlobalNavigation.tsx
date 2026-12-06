@@ -71,15 +71,20 @@ export default function GlobalNavigation() {
   const clickedGroup = useRef<string | null>(null)
   // Set when the keyboard opened a group: focus moves into its column once it is drawn.
   const focusColumn = useRef<string | null>(null)
-  // Every navigation closes the menus, not only their own links: the brand link, a
-  // notification row and the browser's Back button change the route without our handlers.
-  // location.key (not pathname) so /admin -> /admin?tab=… from a notification counts too.
+  // A menu click can change the URL before the routed page commits. Preserve a newer
+  // menu action when that destination finally renders; other navigations close it.
+  // location.key (not pathname) catches /admin -> /admin?tab=… and Back/Forward.
   // Reset while rendering, as useVisibleCount does, instead of in a setState effect.
   const [menuLocationKey, setMenuLocationKey] = useState(location.key)
+  const [pendingMenuRoute, setPendingMenuRoute] = useState<string | null>(null)
   if (location.key !== menuLocationKey) {
     setMenuLocationKey(location.key)
-    setMobileMenuOpen(false)
-    setOpenGroup(null)
+    const reachedMenuRoute = pendingMenuRoute === `${location.pathname}${location.search}${location.hash}`
+    setPendingMenuRoute(null)
+    if (!reachedMenuRoute) {
+      setMobileMenuOpen(false)
+      setOpenGroup(null)
+    }
   }
   const activePath = navPathFor(location.pathname, ITEM_PATHS)
   const activeGroupId = navGroups.find((group) => group.items.some((item) => item.path === activePath))?.id ?? null
@@ -215,6 +220,9 @@ export default function GlobalNavigation() {
     window.clearTimeout(hoverTimer.current)
     setMobileMenuOpen(false)
     setOpenGroup(null)
+    const target = typeof to === 'string' ? to : `${to.pathname ?? location.pathname}${to.search ?? ''}${to.hash ?? ''}`
+    const destination = new URL(target, window.location.href)
+    setPendingMenuRoute(`${destination.pathname}${destination.search}${destination.hash}`)
     goPageTop(to, options)
   }
 
