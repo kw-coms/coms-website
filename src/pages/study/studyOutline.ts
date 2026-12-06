@@ -286,6 +286,30 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
     {
       "id": "release",
       "title": "6. 공유 변경을 배포하기"
+    },
+    {
+      "id": "review_flow",
+      "title": "7. 리뷰가 가능한 변경 만들기"
+    },
+    {
+      "id": "conflict_lab",
+      "title": "8. 충돌 표시를 넘어 의도 합치기"
+    },
+    {
+      "id": "history",
+      "title": "9. 기록에서 원인 찾기"
+    },
+    {
+      "id": "release_check",
+      "title": "10. 검사한 버전과 배포할 버전 연결하기"
+    },
+    {
+      "id": "team_handoff",
+      "title": "11. 동료에게 작업 넘기기"
+    },
+    {
+      "id": "recovery_plan",
+      "title": "12. 되돌린 뒤 상태 확인하기"
     }
   ],
   "prompt": [
@@ -312,6 +336,30 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
     {
       "id": "workflow",
       "title": "6. 초안부터 게시까지 확인하기"
+    },
+    {
+      "id": "schema",
+      "title": "7. 구조화된 결과 요청하기"
+    },
+    {
+      "id": "examples",
+      "title": "8. 예시로 경계 조건 설명하기"
+    },
+    {
+      "id": "revision",
+      "title": "9. 오류를 좁혀 다시 요청하기"
+    },
+    {
+      "id": "sources",
+      "title": "10. 출처와 생성 문장 구별하기"
+    },
+    {
+      "id": "evaluation_lab",
+      "title": "11. 작은 평가표로 반복 검증하기"
+    },
+    {
+      "id": "approval",
+      "title": "12. 게시 승인과 변경 이력 연결하기"
     }
   ],
   "security": [
@@ -338,6 +386,34 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
     {
       "id": "incident",
       "title": "6. 이상 징후와 복구 점검"
+    },
+    {
+      "id": "web_hacking",
+      "title": "7. 웹 해킹 기초와 요청·권한 점검"
+    },
+    {
+      "id": "app_hacking",
+      "title": "8. 앱 해킹 기초와 권한·저장소 점검"
+    },
+    {
+      "id": "log_analysis",
+      "title": "9. 로그 분석과 시간대 맞추기"
+    },
+    {
+      "id": "network_records",
+      "title": "10. 네트워크 기록과 연결 상태 읽기"
+    },
+    {
+      "id": "forensics",
+      "title": "11. 디지털 포렌식의 해시와 증거 순서"
+    },
+    {
+      "id": "crypto_basics",
+      "title": "12. 암호·해시·서명의 역할 구별"
+    },
+    {
+      "id": "misc",
+      "title": "13. Misc와 파일 형식·인코딩 읽기"
     }
   ]
 }

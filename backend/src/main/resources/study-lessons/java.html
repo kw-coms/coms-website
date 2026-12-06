@@ -657,6 +657,32 @@ true</pre>
     <details><summary>Q4. 이 코드의 문제는? <code>int[] a = new int[3]; a[3] = 1;</code></summary><span class="ans">ArrayIndexOutOfBoundsException</span> — 유효한 인덱스는 0, 1, 2뿐입니다.</details>
   </div>
 
+  <h3>응용: 여러 점수에서 유효한 값만 모으기</h3>
+  <p>입력 한 줄에 쉼표로 구분된 점수가 들어옵니다. <code>ArrayList</code>에는 0점부터 100점까지의 값만 담고, 잘못된 값은 개수에 포함하지 않습니다.</p>
+  <pre class="example-code">import java.util.ArrayList;
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner input = new Scanner(System.in);
+        String line = input.nextLine();
+        ArrayList&lt;Integer&gt; scores = new ArrayList&lt;&gt;();
+        for (String part : line.split(",", -1)) {
+            try {
+                int score = Integer.parseInt(part.trim());
+                if (score &gt;= 0 &amp;&amp; score &lt;= 100) scores.add(score);
+            } catch (NumberFormatException ignored) {
+                // 빈칸과 숫자가 아닌 입력은 저장하지 않습니다.
+            }
+        }
+        int sum = 0;
+        for (int score : scores) sum += score;
+        System.out.println("유효 " + scores.size() + "개, 합계 " + sum);
+    }
+}</pre>
+  <p><b>입출력 확인</b> <code>80, 95, x, 101, 0</code>의 출력은 <code>유효 3개, 합계 175</code>입니다. <code>x,, -1</code>의 출력은 <code>유효 0개, 합계 0</code>입니다. <code>split(",", -1)</code>은 끝의 빈 항목도 남겨서 입력 형식을 직접 살펴볼 때 유용합니다.</p>
+  <div class="tip"><b>막히면</b> <code>Integer.parseInt</code>는 빈칸과 문자를 받으면 예외를 던집니다. 문자열을 <code>trim()</code>한 뒤 처리하고, 합계를 구할 때 유효한 목록만 사용하세요. <a href="/study/java/practice?chapter=array">Java 배열·리스트 실습 문제</a>로 이어가세요.</div>
+
   <label class="done-check"><input type="checkbox" data-done="array"> 5장 완료!</label>
 </section>
 

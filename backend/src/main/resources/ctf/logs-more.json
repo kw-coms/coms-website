@@ -1,0 +1,318 @@
+[
+  {
+    "id": "logs-first-unsigned-release",
+    "title": "서명 없는 배포 기록",
+    "category": "LOGS",
+    "difficulty": "BEGINNER",
+    "summary": "승인 목록과 배포 이벤트의 release_id를 연결합니다.",
+    "briefing": "시각은 KST입니다. 배포 행 중 release_id가 승인 목록에 한 번도 없는 행이 하나 있습니다. 해당 release_id를 소문자로 COMS{release_id}에 넣으세요.",
+    "hint": "배포 목록의 세 번째 열과 승인 목록의 첫 번째 열을 비교하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "deploy.csv",
+        "content": "time_kst,service,release_id\n09:02,portal,rel_cedar\n09:11,api,rel_lime\n09:18,portal,rel_ember\n09:25,api,rel_ocean"
+      },
+      {
+        "name": "approved.csv",
+        "content": "release_id,reviewed_at\nrel_cedar,08:54\nrel_lime,09:01\nrel_ocean,09:15"
+      }
+    ],
+    "answerDigest": "63ae209e17f4aa96f44f5f4827ccf11b35885551d1adaed9b78dd6f4a4ee4d60"
+  },
+  {
+    "id": "logs-session-order",
+    "title": "세션 이벤트의 순서",
+    "category": "LOGS",
+    "difficulty": "BEGINNER",
+    "summary": "세션별 마지막 이벤트를 확인합니다.",
+    "briefing": "시간은 UTC입니다. end 기록이 없는 session_id는 하나뿐입니다. session_id를 소문자로 COMS{session_id}에 넣으세요.",
+    "hint": "각 세션의 begin과 end 여부를 표로 정리하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "sessions.csv",
+        "content": "time_utc,session_id,event\n12:00,sess_amber,begin\n12:01,sess_blue,begin\n12:02,sess_amber,end\n12:03,sess_green,begin\n12:05,sess_green,end"
+      }
+    ],
+    "answerDigest": "b0300d91a12e6ddbd707ecd6de8ebab813c5496f6c2e0eae98ca10d6d987b717"
+  },
+  {
+    "id": "logs-owner-mismatch",
+    "title": "소유자 불일치",
+    "category": "LOGS",
+    "difficulty": "BEGINNER",
+    "summary": "가상 서비스의 문서 소유자와 열람 기록을 비교합니다.",
+    "briefing": "policy.csv에 적힌 owner_id와 access.csv의 actor_id가 서로 다른 행이 하나 있습니다. 그 행의 event_id를 COMS{event_id}로 제출하세요. 허용 여부 자체는 이 문제에서 판단하지 않습니다.",
+    "hint": "문서 id를 기준으로 두 표를 연결하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "policy.csv",
+        "content": "doc_id,owner_id\ndoc_a,user_1\ndoc_b,user_2\ndoc_c,user_3"
+      },
+      {
+        "name": "access.csv",
+        "content": "event_id,doc_id,actor_id\nev_811,doc_a,user_1\nev_812,doc_b,user_2\nev_813,doc_c,user_4"
+      }
+    ],
+    "answerDigest": "a229f7bc40f5ff9c0d6c73152b3c73856af8146434cd17785bd75e3f12237237"
+  },
+  {
+    "id": "logs-stale-report",
+    "title": "오래된 상태 보고",
+    "category": "LOGS",
+    "difficulty": "BEGINNER",
+    "summary": "모니터링 시각과 상태 보고 시각을 비교합니다.",
+    "briefing": "모든 시각은 UTC입니다. 10:20 점검에서 last_seen이 10분보다 오래된 서비스는 하나입니다. 10:10 정확히는 오래되지 않았다고 계산하세요. 해당 service_id를 COMS{service_id}로 제출하세요.",
+    "hint": "10:20에서 각 last_seen 시각을 빼세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "health.csv",
+        "content": "service_id,last_seen_utc\nsvc_dawn,10:11\nsvc_fjord,10:09\nsvc_grove,10:10\nsvc_hill,10:19"
+      }
+    ],
+    "answerDigest": "fc2255e8584d69409030b2d139e0d0f31881e08d6ed388899bf86835fb0d5915"
+  },
+  {
+    "id": "logs-missing-audit-pair",
+    "title": "쌍이 없는 감사 기록",
+    "category": "LOGS",
+    "difficulty": "BEGINNER",
+    "summary": "시작과 종료가 쌍으로 기록됐는지 확인합니다.",
+    "briefing": "모든 audit_id는 시작 행 하나와 종료 행 하나가 있어야 합니다. 종료 행이 없는 audit_id를 COMS{audit_id}로 제출하세요.",
+    "hint": "audit_id별 stage 값을 모으세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "audit.csv",
+        "content": "audit_id,stage\naud_31,start\naud_32,start\naud_31,end\naud_33,start\naud_32,end"
+      }
+    ],
+    "answerDigest": "bb3bd149259ccdb844f3d1410dbbbe82f5776bccb3864fe7e0bf198662816271"
+  },
+  {
+    "id": "logs-utc-kst-review",
+    "title": "한국 시간으로 이어 보기",
+    "category": "LOGS",
+    "difficulty": "INTERMEDIATE",
+    "summary": "서버 UTC 기록과 운영 KST 메모를 연결합니다.",
+    "briefing": "operator.csv의 KST 2026-12-08 00:06:30은 server.csv의 UTC 시각과 정확히 일치합니다. 시각과 trace_id가 모두 같은 행의 event_id를 COMS{event_id}로 제출하세요.",
+    "hint": "KST에서 9시간을 빼면 전날 UTC 시각이 됩니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "server.csv",
+        "content": "time_utc,trace_id,event_id\n2026-12-07T15:06:30Z,tr_a,ev_921\n2026-12-07T15:06:30Z,tr_b,ev_922\n2026-12-08T00:06:30Z,tr_b,ev_923"
+      },
+      {
+        "name": "operator.csv",
+        "content": "time_kst,trace_id\n2026-12-08 00:06:30,tr_b"
+      }
+    ],
+    "answerDigest": "02b72e2eb022a1eae3870d8ac17d869b7fb342ab820b12757f20c8a827f08d53"
+  },
+  {
+    "id": "logs-last-effective-grant",
+    "title": "마지막 권한 변경 반영",
+    "category": "LOGS",
+    "difficulty": "INTERMEDIATE",
+    "summary": "사용자별 권한 변경을 시각순으로 해석합니다.",
+    "briefing": "12:00 KST 시점에 reader 권한을 마지막으로 부여받고 아직 철회되지 않은 user_id는 하나입니다. 이전 grant가 뒤의 revoke로 무효화되면 제외하세요. COMS{user_id}로 제출하세요.",
+    "hint": "사용자별로 마지막 event를 보세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "grants.csv",
+        "content": "time_kst,user_id,event,permission\n11:40,user_a,grant,reader\n11:42,user_b,grant,reader\n11:50,user_a,revoke,reader\n11:55,user_c,grant,writer\n11:59,user_b,grant,reader"
+      }
+    ],
+    "answerDigest": "bddf15159cecae0cefbe92becdcf1d188ce6e66605539756276f42903e936af5"
+  },
+  {
+    "id": "logs-dedupe-client-events",
+    "title": "중복 메시지 제거",
+    "category": "LOGS",
+    "difficulty": "INTERMEDIATE",
+    "summary": "재전송된 로그의 실제 이벤트 수를 계산합니다.",
+    "briefing": "request_id가 같으면 재전송으로 보아 한 건으로 셉니다. status=ok인 유일 요청이 가장 많은 client_id를 COMS{client_id}로 제출하세요. 동률은 없습니다.",
+    "hint": "status=ok만 남기고 client_id마다 서로 다른 request_id를 세세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "requests.csv",
+        "content": "client_id,request_id,status\nclient_ash,r1,ok\nclient_ash,r1,ok\nclient_ash,r2,ok\nclient_birch,r3,ok\nclient_birch,r4,ok\nclient_birch,r5,error\nclient_cove,r6,ok\nclient_cove,r7,ok\nclient_cove,r8,ok"
+      }
+    ],
+    "answerDigest": "ea0b0907274e3e8a198db441db40690296ddad3205a3cbb80aab025f32eae8c8"
+  },
+  {
+    "id": "logs-interval-boundary",
+    "title": "승인 구간의 끝",
+    "category": "LOGS",
+    "difficulty": "INTERMEDIATE",
+    "summary": "종료 경계가 포함된 승인 구간을 평가합니다.",
+    "briefing": "KST 기준 승인 시작과 종료를 모두 포함합니다. approval_id가 존재하지만 이벤트 시간이 해당 구간 밖에 있는 유일한 event_id를 COMS{event_id}로 제출하세요.",
+    "hint": "종료 시각과 같은 이벤트는 포함된 것으로 판단하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "windows.csv",
+        "content": "approval_id,start_kst,end_kst\nap_a,09:00,09:15\nap_b,10:00,10:20"
+      },
+      {
+        "name": "changes.csv",
+        "content": "event_id,time_kst,approval_id\nevt_51,09:15,ap_a\nevt_52,10:21,ap_b\nevt_53,10:20,ap_b"
+      }
+    ],
+    "answerDigest": "7a6c783b46cfa037b140634fe0d772597694208edc0c856ba1e0e97baa1e68cf"
+  },
+  {
+    "id": "logs-trace-tail",
+    "title": "상태가 갈린 추적",
+    "category": "LOGS",
+    "difficulty": "INTERMEDIATE",
+    "summary": "게이트웨이와 작업자의 추적 결과를 연결합니다.",
+    "briefing": "gateway의 응답이 503이고 worker에서 같은 trace_id의 마지막 상태가 recovered인 유일한 request_id를 COMS{request_id}로 제출하세요. worker 기록은 시간순입니다.",
+    "hint": "같은 trace의 마지막 worker 행을 먼저 고르세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "gateway.csv",
+        "content": "request_id,trace_id,http_status\nreq_a,tr_1,503\nreq_b,tr_2,503\nreq_c,tr_3,200"
+      },
+      {
+        "name": "worker.csv",
+        "content": "time_utc,trace_id,state\n10:00,tr_1,recovered\n10:01,tr_1,stopped\n10:02,tr_2,waiting\n10:03,tr_2,recovered\n10:04,tr_3,recovered"
+      }
+    ],
+    "answerDigest": "a0e95c4895f9db09e86f90ac7c6cbc126631b8221997e7e54cb382d7bcf7c127"
+  },
+  {
+    "id": "logs-latency-outlier",
+    "title": "반복 측정의 중앙값",
+    "category": "LOGS",
+    "difficulty": "INTERMEDIATE",
+    "summary": "일시적인 값 하나를 제외해 지연을 비교합니다.",
+    "briefing": "각 service_id마다 오름차순으로 정렬한 세 latency_ms의 중앙값을 비교하세요. 중앙값이 가장 큰 서비스 id를 COMS{service_id}로 제출하세요. 동률은 없습니다.",
+    "hint": "큰 값 한 건만으로 결론 내리지 마세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "latency.csv",
+        "content": "service_id,latency_ms\nsvc_iris,20\nsvc_iris,90\nsvc_iris,21\nsvc_moss,35\nsvc_moss,37\nsvc_moss,36\nsvc_wind,18\nsvc_wind,19\nsvc_wind,500"
+      }
+    ],
+    "answerDigest": "20755daaf952a26fd0f6530986d8721d6d803d7a3d3a4f37c070830756cad8c4"
+  },
+  {
+    "id": "logs-reviewed-unobserved",
+    "title": "승인됐지만 확인되지 않은 변경",
+    "category": "LOGS",
+    "difficulty": "ADVANCED",
+    "summary": "승인 범위, 배포 이벤트, 관측 결과를 세 표에서 연결합니다.",
+    "briefing": "KST입니다. 승인 구간 양 끝을 포함해 유효하게 배포됐고 그 release_id에 대한 관측 status=ok가 없는 유일한 release_id를 COMS{release_id}로 제출하세요. status=warning은 확인 성공으로 세지 않습니다.",
+    "hint": "먼저 승인 시간에 맞는 배포만 남긴 뒤 ok 관측과 차집합을 구하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "windows.csv",
+        "content": "approval_id,start_kst,end_kst\nap_1,09:00,09:20\nap_2,10:00,10:10"
+      },
+      {
+        "name": "deploy.csv",
+        "content": "release_id,approval_id,time_kst\nrel_pine,ap_1,09:20\nrel_reef,ap_2,10:05\nrel_wheat,ap_2,10:11"
+      },
+      {
+        "name": "observe.csv",
+        "content": "release_id,status\nrel_pine,ok\nrel_reef,warning\nrel_wheat,ok"
+      }
+    ],
+    "answerDigest": "60686e0be0c3b2abef53a33f226b1eb72136d517d7accf3aea00f3faea7784f6"
+  },
+  {
+    "id": "logs-identity-chain",
+    "title": "서로 다른 계정 이름 합치기",
+    "category": "LOGS",
+    "difficulty": "ADVANCED",
+    "summary": "별칭 변경과 로그인 기록을 연결합니다.",
+    "briefing": "aliases.csv는 old_id→new_id이며 연쇄적으로 적용됩니다. 14:00 이후 KST 로그 중 canonical_id가 acct_cedar이고 decision=deny인 유일한 event_id를 COMS{event_id}로 제출하세요. 14:00 정확히는 제외합니다.",
+    "hint": "acct_seed→acct_leaf→acct_cedar 순서로 두 번 치환하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "aliases.csv",
+        "content": "old_id,new_id\nacct_seed,acct_leaf\nacct_leaf,acct_cedar\nacct_oak,acct_oak"
+      },
+      {
+        "name": "login.csv",
+        "content": "time_kst,event_id,account_id,decision\n14:00,ev_601,acct_seed,deny\n14:01,ev_602,acct_oak,deny\n14:02,ev_603,acct_seed,deny\n14:03,ev_604,acct_cedar,allow"
+      }
+    ],
+    "answerDigest": "556429583c72cf9caae65a19b194d3ae8ef89a36f208383f38c493469dc39d62"
+  },
+  {
+    "id": "logs-replay-gap",
+    "title": "재시도 로그와 최종 결과",
+    "category": "LOGS",
+    "difficulty": "ADVANCED",
+    "summary": "중복 재시도와 결과 누락을 같이 판별합니다.",
+    "briefing": "jobs.csv에는 같은 job_id의 attempt가 여러 개 있습니다. 각 job의 최대 attempt를 최종으로 보고, final.csv에 그 job_id의 status=done이 없는 것 중 최종 attempt 상태가 ok인 유일한 job_id를 COMS{job_id}로 제출하세요.",
+    "hint": "먼저 job별 최대 attempt 하나만 고른 뒤 final의 done을 확인하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "jobs.csv",
+        "content": "job_id,attempt,state\njob_alpha,1,error\njob_alpha,2,ok\njob_beta,1,ok\njob_gamma,1,error\njob_gamma,2,ok"
+      },
+      {
+        "name": "final.csv",
+        "content": "job_id,status\njob_alpha,done\njob_beta,pending\njob_gamma,done"
+      }
+    ],
+    "answerDigest": "c44b54eb3c8deb46a724b70da85d1c1f7125266b7a8bb04eb597f2717a65f895"
+  },
+  {
+    "id": "logs-windowed-failure-rate",
+    "title": "시간창의 실패 비율",
+    "category": "LOGS",
+    "difficulty": "ADVANCED",
+    "summary": "고정 구간 안의 고유 요청만 세어 비율을 구합니다.",
+    "briefing": "UTC 10:00:00 이상 10:05:00 미만 요청만 포함하고 request_id 중복은 첫 행만 셉니다. 서비스별 failure/전체 고유 요청 비율이 가장 높은 service_id를 COMS{service_id}로 제출하세요. failure는 status=error입니다. 동률은 없습니다.",
+    "hint": "먼저 시간과 중복을 정리한 뒤 각 서비스의 분모와 분자를 세세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "requests.csv",
+        "content": "time_utc,service_id,request_id,status\n09:59:59,svc_a,a0,error\n10:00:00,svc_a,a1,error\n10:01:00,svc_a,a1,error\n10:02:00,svc_a,a2,ok\n10:03:00,svc_b,b1,error\n10:04:00,svc_b,b2,error\n10:04:59,svc_b,b3,ok\n10:05:00,svc_b,b4,error\n10:04:30,svc_c,c1,ok"
+      }
+    ],
+    "answerDigest": "e47a016a3d54f56db16225fb19e646bf2ca04518ebdbb895b4476b73e1eaf595"
+  },
+  {
+    "id": "logs-clock-skew-provenance",
+    "title": "보정된 감사 시각",
+    "category": "LOGS",
+    "difficulty": "ADVANCED",
+    "summary": "장비별 시계 차이와 이벤트 연결을 함께 확인합니다.",
+    "briefing": "시각은 UTC입니다. clock.csv의 offset_seconds는 장비 시각에서 실제 시각을 뺀 값입니다. 실제 15:00:00~15:00:10 양 끝을 포함하고, catalog.csv에 있는 현재 asset_id의 digest와 달라진 유일한 event_id를 COMS{event_id}로 제출하세요.",
+    "hint": "각 event 시각에서 offset_seconds를 빼고 asset_id로 digest를 비교하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "clock.csv",
+        "content": "device_id,offset_seconds\ndev_a,5\ndev_b,-4"
+      },
+      {
+        "name": "catalog.csv",
+        "content": "asset_id,digest\na_1,aaaa\na_2,bbbb"
+      },
+      {
+        "name": "events.csv",
+        "content": "time_device,device_id,event_id,asset_id,digest\n15:00:04,dev_a,ev_701,a_1,zzzz\n14:59:57,dev_b,ev_702,a_2,ccaa\n15:00:16,dev_a,ev_703,a_1,bbbb\n14:59:56,dev_b,ev_704,a_2,bbbb"
+      }
+    ],
+    "answerDigest": "4b1baf658ed0490b453b9423ef24d6f5b54cfc4e85b6b3ed1fc30f225177dd0b"
+  }
+]

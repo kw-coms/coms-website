@@ -2,7 +2,7 @@ import PageHeading from '../components/PageHeading'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { linkify } from '../utils/linkify'
-import { ArrowLeft, BookOpen, BriefcaseBusiness, Copy, Megaphone, Pencil, Pin, PinOff, Search, Sparkles, ThumbsUp, Trash2, UsersRound } from 'lucide-react'
+import { ArrowLeft, BookOpen, BriefcaseBusiness, Copy, Megaphone, Pencil, Pin, PinOff, Search, Share2, Sparkles, ThumbsUp, Trash2, UsersRound } from 'lucide-react'
 import { getNotice, getPublicNotice, createNotice, updateNotice, deleteNotice, voteNotice, pinNotice, updateNoticeAuthor } from '../services/noticeApi'
 import { showToast } from '../components/common/Toast'
 import { confirmDialog } from '../components/common/ConfirmDialog'
@@ -51,6 +51,36 @@ function NewDot() {
 function formatDate(iso) {
   const date = new Date(iso)
   return Number.isNaN(date.getTime()) ? '-' : date.toLocaleDateString('ko-KR')
+}
+
+function noticeShareData(notice) {
+  const isPublic = notice.publicVisible === true
+  const title = isPublic ? notice.title : "COM's 회원 공지"
+  const text = isPublic ? `COM's 공지\n${notice.title}` : "COM's 회원 공지\n로그인한 동아리원만 볼 수 있습니다."
+  const url = new URL(`/notices/${encodeURIComponent(notice.id)}`, window.location.origin).href
+  return { title, text, url }
+}
+
+async function copyNoticeForKakao(notice) {
+  const { text, url } = noticeShareData(notice)
+  try {
+    await navigator.clipboard.writeText(`${text}\n\n${url}`)
+    showToast({ message: '카톡용 문구를 복사했습니다.', tone: 'success' })
+  } catch {
+    showToast({ message: '문구를 복사하지 못했습니다.', tone: 'error' })
+  }
+}
+
+async function openNoticeShare(notice) {
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share(noticeShareData(notice))
+      return
+    } catch (error) {
+      if (error?.name === 'AbortError') return
+    }
+  }
+  await copyNoticeForKakao(notice)
 }
 
 function openRowWithKeyboard(event, open) {
@@ -450,19 +480,6 @@ function NoticeBoard() {
   }
 
   const [voting, setVoting] = useState(false)
-  const copyForKakao = async () => {
-    if (!selectedNotice) return
-    const publicTitle = selectedNotice.publicVisible === true
-    const text = publicTitle
-      ? `COM's 공지\n${selectedNotice.title}`
-      : "COM's 회원 공지\n로그인한 동아리원만 볼 수 있습니다."
-    try {
-      await navigator.clipboard.writeText(`${text}\n\n${window.location.origin}/notices/${selectedNotice.id}`)
-      showToast({ message: '카톡용 문구를 복사했습니다.', tone: 'success' })
-    } catch {
-      showToast({ message: '문구를 복사하지 못했습니다.', tone: 'error' })
-    }
-  }
   const handleNoticeVote = async () => {
     if (!selectedNotice || voting) return
     setVoting(true)
@@ -764,7 +781,17 @@ function NoticeBoard() {
             <NoticeForm
               defaultCategory={activeCategory === 'ALL' ? 'GENERAL' : activeCategory}
               onCancel={backToList}
-              onSave={(notice) => { mergeNotice(notice); refreshNotices() }}
+              onSave={(notice) => {
+                mergeNotice(notice)
+                refreshNotices()
+                showToast({
+                  message: '공지를 게시했습니다.', tone: 'success', duration: 8000,
+                  action: {
+                    label: typeof navigator.share === 'function' ? '공유 앱 선택' : '카톡용 문구 복사',
+                    onClick: () => void openNoticeShare(notice),
+                  },
+                })
+              }}
             />
           </div>
         )}
@@ -836,9 +863,12 @@ function NoticeBoard() {
               <button type="button" onClick={backToList} className="apple-action-secondary inline-flex min-h-12 items-center justify-center px-4 py-2 text-sm max-md:col-span-2 sm:min-h-0">
                 목록
               </button>
-              <button type="button" onClick={() => void copyForKakao()} className="apple-action-secondary inline-flex min-h-12 items-center justify-center gap-1.5 px-4 py-2 text-sm max-md:col-span-2 sm:min-h-0">
+              <button type="button" onClick={() => void copyNoticeForKakao(selectedNotice)} className="apple-action-secondary inline-flex min-h-12 items-center justify-center gap-1.5 px-4 py-2 text-sm max-md:col-span-2 sm:min-h-0">
                 <Copy size={15} aria-hidden="true" />카톡용 문구 복사
               </button>
+              {typeof navigator.share === 'function' && <button type="button" onClick={() => void openNoticeShare(selectedNotice)} className="apple-action-secondary inline-flex min-h-12 items-center justify-center gap-1.5 px-4 py-2 text-sm max-md:col-span-2 sm:min-h-0">
+                <Share2 size={15} aria-hidden="true" />공유 앱 선택
+              </button>}
               {canManageSensitiveAdmin(user?.role) && (
                 <button type="button" onClick={() => setEditingAuthor(true)} className="inline-flex min-h-12 items-center justify-center gap-1 rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-2 text-sm font-bold sm:min-h-0">
                   작성자 변경

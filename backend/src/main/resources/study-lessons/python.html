@@ -668,6 +668,25 @@ True</pre>
   </div>
   <div class="tip"><b>🧩 4장 미니 과제</b>(1) 점수 5개를 리스트에 넣고 <b>평균, 최고점, 최저점</b>을 출력하세요. (2) 친구 3명의 이름과 전화번호를 딕셔너리로 만들고, 이름을 입력받으면 번호를 알려주는 프로그램을 만드세요. 없는 이름이면 "등록되지 않았어요"를 출력합니다. (<code>get</code> 활용)</div>
 
+  <h3>응용: CSV 출석 기록에서 참여 인원 세기</h3>
+  <p>작은 CSV 문장을 줄 단위로 읽고 <code>status</code>가 <code>참여</code>인 행의 수를 셉니다. 머리글, 빈 줄, 열 개수가 다른 행은 집계에서 제외합니다.</p>
+  <pre class="example-code">import csv
+from io import StringIO
+
+data = "id,status\nA,참여\nB,취소\nC,참여\n\nD\n"
+reader = csv.reader(StringIO(data))
+header = next(reader)
+assert header == ["id", "status"]
+attended = 0
+for row in reader:
+    if len(row) != 2:
+        continue
+    if row[1].strip() == "참여":
+        attended += 1
+print(f"참여 {attended}명")</pre>
+  <p><b>출력 확인</b> 위 데이터의 결과는 <code>참여 2명</code>입니다. <code>D</code>는 상태 열이 없어서 제외됩니다. <code>StringIO</code>를 실제 파일 대신 썼으므로 파일을 만들지 않고도 코드를 실행할 수 있습니다.</p>
+  <div class="tip"><b>막히면</b> <code>split(",")</code>은 따옴표 안의 쉼표를 구분자로 잘못 처리할 수 있습니다. <code>csv.reader</code>를 쓰고 머리글을 먼저 확인하세요. <a href="/study/python/practice?chapter=data">Python 자료구조 실습 문제</a>로 이어가세요.</div>
+
   <label class="done-check"><input type="checkbox" data-done="data"> 4장 완료!</label>
 </section>
 

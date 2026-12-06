@@ -713,6 +713,29 @@ raw = 1023   volts = 5.00</pre>
   </div>
   <div class="tip"><b>🧩 4장 미니 과제</b>가변저항을 돌릴 때 LED가 <b>반대로</b> 동작하게 (최대로 돌리면 꺼지고 끝까지 돌리면 최대 밝기) 코드만 바꿔 보세요. (힌트: <code>map</code>의 마지막 두 숫자 순서를 바꿔 보기)</div>
 
+  <h3>진단 실습: 원값과 LED 밝기를 함께 확인하기</h3>
+  <p>가변저항을 A0에, 저항을 직렬로 연결한 LED를 PWM 핀 D9에 연결합니다. 시리얼 모니터를 9600bps로 열고 <code>raw</code>와 <code>duty</code>를 같이 기록하세요. 원값이 움직이지 않으면 먼저 A0와 전원·접지 배선을 확인합니다.</p>
+  <pre class="example-code">const int POT_PIN = A0;
+const int LED_PIN = 9;
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  int raw = analogRead(POT_PIN);
+  int duty = map(raw, 0, 1023, 0, 255);
+  analogWrite(LED_PIN, duty);
+  Serial.print("raw=");
+  Serial.print(raw);
+  Serial.print(" duty=");
+  Serial.println(duty);
+  delay(100);
+}</pre>
+  <p><b>예상 관찰</b> 원값이 0, 512, 1023일 때 출력은 각각 <code>raw=0 duty=0</code>, <code>raw=512 duty=127</code>, <code>raw=1023 duty=255</code>입니다. <code>map</code>은 정수 계산을 하므로 가운데 값이 127이 됩니다. 실제 센서의 끝값과 밝기는 배선·부품에 따라 조금 달라질 수 있습니다.</p>
+  <div class="tip"><b>막히면</b> 시리얼 글자가 깨질 때는 모니터와 코드의 보드레이트를 맞추세요. <code>raw</code>가 변해도 LED가 그대로라면 D9가 PWM 핀인지, 저항과 접지가 연결됐는지 확인하세요. <a href="/lab/#mission=pot-dimmer">가변저항 밝기 조절 미션</a>에서 원값과 밝기를 다시 비교하고, <a href="/lab/#mission=night-switch">어두워지면 켜지는 야간등 미션</a>으로 응용해 보세요.</div>
+
   <label class="done-check"><input type="checkbox" data-done="analog"> 4장 완료!</label>
 </section>
 

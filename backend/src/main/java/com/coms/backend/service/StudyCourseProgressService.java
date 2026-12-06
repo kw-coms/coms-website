@@ -32,9 +32,9 @@ public class StudyCourseProgressService {
             "python", Set.of("start", "values", "cond", "loop", "data", "str", "func", "module", "error", "class", "project", "next"),
             "sql", Set.of("start", "read", "join", "practice", "analysis", "integrity"),
             "app", Set.of("flow", "state", "data", "check", "navigation", "offline"),
-            "git", Set.of("start", "branch", "review", "recover", "conflict", "release"),
-            "prompt", Set.of("task", "context", "verify", "privacy", "evaluation", "workflow"),
-            "security", Set.of("scope", "web", "access", "operate", "account", "incident")
+            "git", Set.of("start", "branch", "review", "recover", "conflict", "release", "review_flow", "conflict_lab", "history", "release_check", "team_handoff", "recovery_plan"),
+            "prompt", Set.of("task", "context", "verify", "privacy", "evaluation", "workflow", "schema", "examples", "revision", "sources", "evaluation_lab", "approval"),
+            "security", Set.of("scope", "web", "access", "operate", "account", "incident", "web_hacking", "app_hacking", "log_analysis", "network_records", "forensics", "crypto_basics", "misc")
     );
 
     private final JdbcClient jdbc;

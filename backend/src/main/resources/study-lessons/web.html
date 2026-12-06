@@ -938,6 +938,32 @@ addBtn.addEventListener("click", addTodo);</textarea>
 <textarea data-lang="js"></textarea>
   </div>
 
+  <h3>응용: 키보드로 쓰는 이름 목록</h3>
+  <p>할 일 목록의 <code>click</code> 처리에 익숙해졌다면 폼 제출을 써 봅시다. 입력칸에 이름을 쓰고 Enter를 누르면 목록에 한 명씩 추가합니다. 비어 있는 이름은 추가하지 않고 입력칸에 초점을 둡니다.</p>
+  <pre class="example-code">&lt;form id="names-form"&gt;
+  &lt;label for="name"&gt;이름&lt;/label&gt;
+  &lt;input id="name" name="name" required&gt;
+  &lt;button&gt;추가&lt;/button&gt;
+&lt;/form&gt;
+&lt;ul id="names" aria-live="polite"&gt;&lt;/ul&gt;
+&lt;script&gt;
+  const form = document.querySelector('#names-form');
+  const input = document.querySelector('#name');
+  const list = document.querySelector('#names');
+  form.addEventListener('submit', (event) =&gt; {
+    event.preventDefault();
+    const name = input.value.trim();
+    if (!name) { input.focus(); return; }
+    const item = document.createElement('li');
+    item.textContent = name;
+    list.append(item);
+    form.reset();
+    input.focus();
+  });
+&lt;/script&gt;</pre>
+  <p><b>직접 확인</b> <code> 민지 </code>를 입력하고 Enter를 누르면 목록에 <code>민지</code>가 한 번 나타납니다. 빈칸 제출은 브라우저의 <code>required</code> 검사에서 멈춥니다. 공백만 입력했다면 코드의 <code>trim()</code> 검사에서 멈춥니다. 버튼을 연달아 눌렀을 때 한 번의 제출에 항목이 하나만 추가되는지 확인하세요.</p>
+  <div class="tip"><b>막히면</b> <code>preventDefault()</code>가 없으면 페이지가 다시 열리고, <code>innerHTML</code>에 입력값을 넣으면 글자를 HTML로 해석할 수 있습니다. <code>textContent</code>를 유지하고 <a href="/study/web/practice">웹 실습 문제</a>에서 폼과 DOM 문제로 넘어가세요.</div>
+
   <label class="done-check"><input type="checkbox" data-done="project"> 4장 실습 완료!</label>
 </section>
 

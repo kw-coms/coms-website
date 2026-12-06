@@ -1,6 +1,6 @@
 import { request } from './apiClient'
 
-export type CtfCategory = 'WEB' | 'APP' | 'LOGS' | 'NETWORK' | 'FORENSICS' | 'CRYPTO'
+export type CtfCategory = 'WEB' | 'APP' | 'LOGS' | 'NETWORK' | 'FORENSICS' | 'CRYPTO' | 'MISC'
 export type CtfDifficulty = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
 export type CtfSummary = {
   id: string

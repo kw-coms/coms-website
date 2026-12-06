@@ -51,6 +51,11 @@ export const PUBLIC_PAGE_META: PublicPageMeta[] = [
     description: '오늘의 문제와 주간 문제에 도전하세요. COM’s 동아리원은 C, Java, Python으로 풀고 자동 채점할 수 있어요.',
   },
   {
+    path: '/study/algorithms/external',
+    title: "외부 알고리즘 문제 | KW COM's",
+    description: 'Codeforces 문제 제목, 태그와 레이팅을 찾아 원문에서 문제를 열어 보세요.',
+  },
+  {
     path: '/study/ctf',
     title: "CTF 문제실 | KW COM's",
     description: '웹·앱, 로그·네트워크, 포렌식·암호 자료를 분석해 플래그를 찾는 광운대학교 COM’s 보안 실습입니다.',
