@@ -20,6 +20,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -260,6 +261,30 @@ class OpportunityWorkflowTest {
         assertThat(status.running()).isFalse();
         assertThat(status.sources()).hasSize(1);
         assertThat(store.acquire("attempt-two")).isFalse();
+    }
+
+    @Test
+    void hackathonWithKnownApplicationDeadlineStillFillsEventDateFromScheduleEvidence() {
+        String snippet = "본선 2027년 3월 8일";
+        OpportunitySources sources = mock(OpportunitySources.class);
+        when(sources.sources()).thenReturn(List.of(new OpportunitySources.Source("dev-event", "Dev-Event", () ->
+                List.of(new OpportunityNotice("dev-event", "dated-final", "Dev-Event", "https://example.com/dated-final",
+                        "HACKATHON", "행사일 보완 예제", null, "2027-03-01", null, null, snippet)))));
+        OpportunityDateExtraction dates = mock(OpportunityDateExtraction.class);
+        when(dates.prepareSnippet(snippet)).thenReturn(Optional.of(snippet));
+        when(dates.enabled()).thenReturn(true);
+        when(dates.extract(snippet, "HACKATHON"))
+                .thenReturn(Optional.of(new OpportunityDateExtraction.Dates(null, null, "2027-03-08", null)));
+        var collection = new OpportunityCollection(store, sources, dates, Runnable::run, true);
+
+        collection.scheduled();
+
+        assertThat(store.candidates(Status.PENDING, 0).items()).singleElement().satisfies(item -> {
+            assertThat(item.applicationEnd()).isEqualTo("2027-03-01");
+            assertThat(item.eventStart()).isEqualTo("2027-03-08");
+            assertThat(item.aiAssisted()).isTrue();
+        });
+        assertThat(store.published()).isEmpty();
     }
 
     @Test

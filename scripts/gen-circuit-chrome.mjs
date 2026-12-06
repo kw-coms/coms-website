@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { chromeHtml, hintHtml } from '../src/pages/study/circuits/chrome.ts'
 import { circuitById } from '../src/pages/study/circuits/definitions.ts'
 
-const file = new URL('../src/pages/study/content/arduino.html', import.meta.url)
+const file = new URL('../backend/src/main/resources/study-lessons/arduino.html', import.meta.url)
 const html = readFileSync(file, 'utf8')
 // one figure at a time: nothing in a match may cross a </figure>
 const inFigure = '(?:(?!</figure>)[\\s\\S])*?'

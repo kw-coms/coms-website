@@ -23,6 +23,7 @@ import SceneRail, { type RailItem } from './scenes/SceneRail'
 import type { SceneActions } from './scenes/parts'
 import { sectionStories } from '../../data/homeContent'
 import { useHomeLayout } from '../../utils/homeLayout'
+import { useSiteLayout } from '../../utils/siteLayout'
 import CompactHome from './CompactHome'
 
 const LATEST_NOTICE_QUERY_KEY = ['app-shell', 'latest-notice']
@@ -47,6 +48,7 @@ export default function HomeView() {
   const location = useLocation()
   const calm = useCalm()
   const homeLayout = useHomeLayout()
+  const siteLayout = useSiteLayout()
   const member = Boolean(user)
   const queryClient = useQueryClient()
   const [now, setNow] = useState(Date.now)
@@ -152,9 +154,13 @@ export default function HomeView() {
 
   // The scenes in page order. A member's "today" scene comes straight after the opening.
   type SceneKey = 'opening' | 'members' | 'about' | 'activities' | 'projects' | 'recruit'
-  const order: SceneKey[] = member
-    ? ['opening', 'members', 'about', 'activities', 'projects', 'recruit']
-    : ['opening', 'about', 'activities', 'projects', 'members', 'recruit']
+  const order: SceneKey[] = siteLayout === 'works'
+    ? ['opening', 'projects', 'activities', 'about', 'members', 'recruit']
+    : siteLayout === 'learn'
+      ? ['opening', 'members', 'activities', 'projects', 'about', 'recruit']
+      : member
+        ? ['opening', 'members', 'about', 'activities', 'projects', 'recruit']
+        : ['opening', 'about', 'activities', 'projects', 'members', 'recruit']
   const names: Record<SceneKey, string> = {
     opening: '홈',
     members: member ? '오늘의 COM’s' : '멤버 혜택',

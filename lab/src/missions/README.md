@@ -1,10 +1,10 @@
 # 아두이노 기초 미션
 
-`MISSIONS`는 10개 한국어 미션의 시작 장면, 기준 장면·코드, 단계별 힌트, 필요한/허용된 부품, 동작 판정 단계를 제공합니다. UI는 시작 장면을 열고 사용자가 수정한 장면을 컴파일한 뒤 `checkMission(mission, scene, hex)`를 호출합니다. 판정은 `SimFrame.timeMs` 기준의 입력 변경, 실행, 부품 상태·핀·시리얼·전환 간격을 사용합니다. `referenceScene.code`를 기존 컴파일 서비스에 제출해 받은 HEX로 기준 장면을 동일한 판정기에 실행할 수 있습니다.
+`MISSIONS`는 14개 한국어 미션의 시작 장면, 기준 장면·코드, 단계별 힌트, 필요한/허용된 부품, 동작 판정 단계를 제공합니다. UI는 시작 장면을 열고 사용자가 수정한 장면을 컴파일한 뒤 `checkMission(mission, scene, hex)`를 호출합니다. 판정은 `SimFrame.timeMs` 기준의 입력 변경, 실행, 부품 상태·핀·시리얼·전환 간격을 사용합니다. `referenceScene.code`를 기존 컴파일 서비스에 제출해 받은 HEX로 기준 장면을 동일한 판정기에 실행할 수 있습니다.
 
 IC 핀은 패키지 번호(74HC595: 16 VCC, 8 GND, 14 SER, 11 SRCLK, 12 RCLK; 555: 8 VCC, 1 GND, 2 TRIG, 3 OUT, 4 RESET, 6 THRESH, 7 DISCH)를 씁니다. 키패드 `key` 입력은 0이 해제, 1~16이 행 우선 키 번호입니다. TMP36 출력 핀은 `OUT`입니다.
 
-정적 테스트는 장면·핀 계약을 검사합니다. 실제 기준 HEX 컴파일과 10개 시뮬레이션 판정은 Docker AVR 도구체인과 완성된 v2 코어를 사용해 별도로 실행해야 합니다.
+정적 테스트는 장면·핀 계약을 검사합니다. 실제 기준 HEX 컴파일과 14개 시뮬레이션 판정은 Docker AVR 도구체인과 완성된 v2 코어를 사용해 별도로 실행해야 합니다.
 
 ```ts
 import { MISSIONS, checkMission } from './missions';

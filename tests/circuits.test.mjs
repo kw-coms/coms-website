@@ -7,7 +7,7 @@ import { nets, pointOf } from '../src/pages/study/circuits/netlist.ts'
 import { buildScene } from '../src/pages/study/circuits/scene.ts'
 import * as sim from '../src/pages/study/circuits/sim.ts'
 
-const html = readFileSync(new URL('../src/pages/study/content/arduino.html', import.meta.url), 'utf8')
+const html = readFileSync(new URL('../backend/src/main/resources/study-lessons/arduino.html', import.meta.url), 'utf8')
 const def = (id) => CIRCUITS.find((c) => c.id === id)
 
 // ---- every figure in the lesson has a definition and the step list matches the wiring table above it

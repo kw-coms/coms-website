@@ -11,7 +11,7 @@ const problems = await loadProblems()
 const langs = ['c', 'java', 'python']
 const chapterIds = {}
 for (const lang of [...langs, 'web']) {
-  const html = await readFile(new URL(`../src/pages/study/content/${lang}.html`, import.meta.url), 'utf8')
+  const html = await readFile(new URL(`../backend/src/main/resources/study-lessons/${lang}.html`, import.meta.url), 'utf8')
   chapterIds[lang] = new Set([...html.matchAll(/<section\b[^>]*\bid=["']([^"']+)["']/g)].map(m => m[1]))
 }
 const nonempty = value => assert.ok(typeof value === 'string' && value.trim().length > 0, 'expected nonempty string')

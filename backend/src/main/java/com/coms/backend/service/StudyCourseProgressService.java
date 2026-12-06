@@ -1,0 +1,186 @@
+package com.coms.backend.service;
+
+import com.coms.backend.domain.Member;
+import com.coms.backend.domain.StudyGroup;
+import com.coms.backend.domain.StudyGroupMember;
+import com.coms.backend.dto.StudyCourseProgressDto.*;
+import com.coms.backend.repository.MemberRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+@Service
+@Transactional(readOnly = true)
+public class StudyCourseProgressService {
+    private static final Set<String> PRACTICE_IDS = loadPracticeIds();
+    private static final Map<String, Set<String>> CHAPTERS = Map.of(
+            "web", Set.of("start", "html", "css", "js", "project", "next"),
+            "arduino", Set.of("start", "basics", "input", "serial", "analog", "sensor", "modules", "project", "next"),
+            "c", Set.of("start", "anatomy", "types", "branch", "loop", "array", "func", "pointer", "struct", "project", "next"),
+            "java", Set.of("start", "anatomy", "vars", "input", "flow", "array", "method", "class", "inherit", "exception", "project", "next"),
+            "python", Set.of("start", "values", "cond", "loop", "data", "str", "func", "module", "error", "class", "project", "next"),
+            "sql", Set.of("start", "read", "join", "practice", "analysis", "integrity"),
+            "app", Set.of("flow", "state", "data", "check", "navigation", "offline"),
+            "git", Set.of("start", "branch", "review", "recover", "conflict", "release"),
+            "prompt", Set.of("task", "context", "verify", "privacy", "evaluation", "workflow"),
+            "security", Set.of("scope", "web", "access", "operate", "account", "incident")
+    );
+
+    private final JdbcClient jdbc;
+    private final MemberRepository accounts;
+    private final StudyAccessService groups;
+
+    public StudyCourseProgressService(JdbcClient jdbc, MemberRepository accounts, StudyAccessService groups) {
+        this.jdbc = jdbc;
+        this.accounts = accounts;
+        this.groups = groups;
+    }
+
+    public List<Progress> list(String studentId) {
+        groups.requireMember(studentId);
+        List<String> ids = jdbc.sql("SELECT DISTINCT course_id FROM study_course_progress WHERE student_id = :studentId ORDER BY course_id")
+                .param("studentId", studentId).query(String.class).list();
+        return ids.stream().map(id -> read(studentId, id)).toList();
+    }
+
+    public Progress get(String studentId, String courseId) {
+        groups.requireMember(studentId);
+        requireCourse(courseId);
+        return read(studentId, courseId);
+    }
+
+    @Transactional
+    public Progress setChapter(String studentId, String courseId, String chapterId, Completion request) {
+        requireChapter(courseId, chapterId);
+        if (request == null || request.completed() == null) throw badRequest("완료 상태를 선택해 주세요.");
+        lockAccount(studentId);
+        setItem(studentId, courseId, "CHAPTER", chapterId, request.completed());
+        return read(studentId, courseId);
+    }
+
+    @Transactional
+    public Progress completePractice(String studentId, String courseId, String exerciseId, Completion request) {
+        requirePractice(courseId, exerciseId);
+        if (request == null || !Boolean.TRUE.equals(request.completed())) throw badRequest("완료한 실습만 기록할 수 있습니다.");
+        lockAccount(studentId);
+        setItem(studentId, courseId, "PRACTICE", exerciseId, true);
+        return read(studentId, courseId);
+    }
+
+    @Transactional
+    public Progress merge(String studentId, String courseId, Merge request) {
+        requireCourse(courseId);
+        if (request == null || request.chapters() == null || request.practices() == null
+                || request.chapters().size() + request.practices().size() > 100) throw badRequest("진도 목록이 올바르지 않습니다.");
+        for (String chapter : request.chapters()) requireChapter(courseId, chapter);
+        for (String exercise : request.practices()) requirePractice(courseId, exercise);
+        lockAccount(studentId);
+        for (String chapter : new LinkedHashSet<>(request.chapters())) setItem(studentId, courseId, "CHAPTER", chapter, true);
+        for (String exercise : new LinkedHashSet<>(request.practices())) setItem(studentId, courseId, "PRACTICE", exercise, true);
+        return read(studentId, courseId);
+    }
+
+    public List<GroupMember> groupProgress(Long groupId, String courseId, String actorId) {
+        requireCourse(courseId);
+        StudyGroup group = groups.requireGroup(groupId);
+        Member actor = groups.requireMember(actorId);
+        if (!actor.getRole().isAtLeast(Member.Role.USER) || !actorId.equals(group.getLeaderStudentId())
+                || !groups.isApprovedMember(groupId, actorId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "스터디장만 수강 현황을 볼 수 있습니다.");
+        }
+
+        List<StudyGroupMember> approved = groups.approvedMembers(groupId);
+        List<Member> roster = accounts.findByStudentIdIn(approved.stream().map(StudyGroupMember::getStudentId).toList());
+        Map<String, Member> activeMembers = new LinkedHashMap<>();
+        for (Member member : roster) {
+            if (member.getRole().isAtLeast(Member.Role.USER)) activeMembers.put(member.getStudentId(), member);
+        }
+        if (activeMembers.isEmpty()) return List.of();
+
+        Map<String, int[]> counts = new LinkedHashMap<>();
+        jdbc.sql("SELECT student_id, item_type FROM study_course_progress WHERE course_id = :courseId AND student_id IN (:studentIds)")
+                .param("courseId", courseId).param("studentIds", activeMembers.keySet())
+                .query((rs, row) -> {
+                    int[] done = counts.computeIfAbsent(rs.getString(1), ignored -> new int[2]);
+                    done["CHAPTER".equals(rs.getString(2)) ? 0 : 1]++;
+                    return row;
+                }).list();
+        List<GroupMember> result = new ArrayList<>();
+        for (StudyGroupMember entry : approved) {
+            Member member = activeMembers.get(entry.getStudentId());
+            if (member == null) continue;
+            int[] done = counts.getOrDefault(member.getStudentId(), new int[2]);
+            result.add(new GroupMember(member.getStudentId(), member.getName(), done[0], done[1]));
+        }
+        return result;
+    }
+
+    private Progress read(String studentId, String courseId) {
+        List<String> chapters = new ArrayList<>();
+        List<String> practices = new ArrayList<>();
+        jdbc.sql("SELECT item_type, item_id FROM study_course_progress WHERE student_id = :studentId AND course_id = :courseId ORDER BY completed_at, id")
+                .param("studentId", studentId).param("courseId", courseId)
+                .query((rs, row) -> {
+                    ("CHAPTER".equals(rs.getString(1)) ? chapters : practices).add(rs.getString(2));
+                    return row;
+                }).list();
+        return new Progress(courseId, List.copyOf(chapters), List.copyOf(practices));
+    }
+
+    private void setItem(String studentId, String courseId, String type, String itemId, boolean completed) {
+        int exists = jdbc.sql("SELECT COUNT(*) FROM study_course_progress WHERE student_id = :studentId AND course_id = :courseId AND item_type = :type AND item_id = :itemId")
+                .param("studentId", studentId).param("courseId", courseId).param("type", type).param("itemId", itemId)
+                .query(Integer.class).single();
+        if (completed && exists == 0) {
+            jdbc.sql("INSERT INTO study_course_progress (student_id, course_id, item_type, item_id, completed_at) VALUES (:studentId, :courseId, :type, :itemId, CURRENT_TIMESTAMP)")
+                    .param("studentId", studentId).param("courseId", courseId).param("type", type).param("itemId", itemId).update();
+        } else if (!completed && exists != 0) {
+            jdbc.sql("DELETE FROM study_course_progress WHERE student_id = :studentId AND course_id = :courseId AND item_type = :type AND item_id = :itemId")
+                    .param("studentId", studentId).param("courseId", courseId).param("type", type).param("itemId", itemId).update();
+        }
+    }
+
+    private void lockAccount(String studentId) {
+        accounts.findWithLockByStudentId(studentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
+    }
+
+    private static void requireCourse(String courseId) {
+        if (!CHAPTERS.containsKey(courseId)) throw badRequest("지원하지 않는 스터디 과목입니다.");
+    }
+
+    private static void requireChapter(String courseId, String chapterId) {
+        requireCourse(courseId);
+        if (!CHAPTERS.get(courseId).contains(chapterId)) throw badRequest("지원하지 않는 강의 장입니다.");
+    }
+
+    private static void requirePractice(String courseId, String exerciseId) {
+        requireCourse(courseId);
+        if (exerciseId == null || !exerciseId.startsWith(courseId + "-") || !PRACTICE_IDS.contains(exerciseId))
+            throw badRequest("지원하지 않는 실습입니다.");
+    }
+
+    private static Set<String> loadPracticeIds() {
+        try (var source = StudyCourseProgressService.class.getResourceAsStream("/study-practice-ids.txt")) {
+            if (source == null) throw new IllegalStateException("Study practice IDs are missing");
+            return Set.of(new String(source.readAllBytes(), StandardCharsets.UTF_8).strip().split("\\R"));
+        } catch (IOException exception) {
+            throw new IllegalStateException("Study practice IDs cannot be read", exception);
+        }
+    }
+
+    private static ResponseStatusException badRequest(String message) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    }
+}

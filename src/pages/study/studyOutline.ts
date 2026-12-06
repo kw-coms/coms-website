@@ -226,6 +226,14 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
     {
       "id": "practice",
       "title": "4. 점검하고 응용하기"
+    },
+    {
+      "id": "analysis",
+      "title": "5. 요약 결과 검증하기"
+    },
+    {
+      "id": "integrity",
+      "title": "6. 잘못된 기록 막기"
     }
   ],
   "app": [
@@ -244,6 +252,14 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
     {
       "id": "check",
       "title": "4. 작은 앱 검증하기"
+    },
+    {
+      "id": "navigation",
+      "title": "5. 이동과 상태 복원"
+    },
+    {
+      "id": "offline",
+      "title": "6. 불확실한 요청 처리"
     }
   ],
   "git": [
@@ -262,6 +278,14 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
     {
       "id": "recover",
       "title": "4. 실수에서 돌아오기"
+    },
+    {
+      "id": "conflict",
+      "title": "5. 충돌을 통합하고 확인하기"
+    },
+    {
+      "id": "release",
+      "title": "6. 공유 변경을 배포하기"
     }
   ],
   "prompt": [
@@ -280,6 +304,14 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
     {
       "id": "privacy",
       "title": "4. 안전하게 공유하기"
+    },
+    {
+      "id": "evaluation",
+      "title": "5. 기준을 세워 결과 비교하기"
+    },
+    {
+      "id": "workflow",
+      "title": "6. 초안부터 게시까지 확인하기"
     }
   ],
   "security": [
@@ -298,6 +330,14 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
     {
       "id": "operate",
       "title": "4. 로그와 변경 점검"
+    },
+    {
+      "id": "account",
+      "title": "5. 계정과 세션 보호"
+    },
+    {
+      "id": "incident",
+      "title": "6. 이상 징후와 복구 점검"
     }
   ]
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { compareOpportunitiesDeadline, compareOpportunitiesSoon, deadlineWithinWeek, matchesMode, matchesRegion, opportunityNextLabel, opportunityPhases, opportunityTime, periodPhase } from '../src/features/opportunities/opportunityStatus.ts'
+import { compareOpportunitiesDeadline, compareOpportunitiesSoon, deadlineWithinWeek, matchesMode, matchesRegion, opportunityNextLabel, opportunityPhases, opportunityTime, periodPhase, sharesEventDate } from '../src/features/opportunities/opportunityStatus.ts'
 
 const seoul = value => Date.parse(value + '+09:00')
 const dates = {
@@ -20,6 +20,11 @@ assert.equal(periodPhase(null, null, Date.now()), 'unknown')
 const item = (id, eventStart, eventEnd) => ({ id, applicationStart: null, applicationEnd: null,
   eventStart, eventEnd, publishedAt: '2026-11-20T00:00:00Z' })
 const now = seoul('2026-11-24T12:00:00')
+assert.equal(sharesEventDate(dates, item(1, '2026-11-29T20:00', null)), true)
+assert.equal(sharesEventDate(dates, item(2, '2026-11-30', null)), false)
+assert.equal(sharesEventDate(dates, item(3, null, '2026-11-27')), false)
+assert.equal(sharesEventDate(dates, item(4, '2026-11-29', '2026-11-28')), false)
+assert.equal(sharesEventDate(item(5, '2026-11-27T00:30', null), item(6, '2026-11-27T20:00', null)), true)
 const ordered = [item(1, '2026-11-27', '2026-11-27'), item(2, '2026-11-23', '2026-11-25'),
   item(3, '2026-11-20', '2026-11-21')].sort((a, b) => compareOpportunitiesSoon(a, b, now))
 assert.deepEqual(ordered.map(entry => entry.id), [2, 1, 3])

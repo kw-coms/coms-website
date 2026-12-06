@@ -68,6 +68,15 @@ export function compareOpportunitiesSoon(a: Opportunity, b: Opportunity, now: nu
 const dayNumber = (value: string) => Date.parse(value.slice(0, 10) + 'T00:00:00Z') / 86_400_000
 const seoulDay = (now: number) => Math.floor((now + 9 * 3_600_000) / 86_400_000)
 
+export function sharesEventDate(left: OpportunityDates, right: OpportunityDates): boolean {
+  if (!left.eventStart || !right.eventStart) return false
+  const leftStart = dayNumber(left.eventStart)
+  const leftEnd = dayNumber(left.eventEnd ?? left.eventStart)
+  const rightStart = dayNumber(right.eventStart)
+  const rightEnd = dayNumber(right.eventEnd ?? right.eventStart)
+  return leftStart <= leftEnd && rightStart <= rightEnd && leftStart <= rightEnd && rightStart <= leftEnd
+}
+
 // The one line a card emphasises: the application deadline while it is still open, else the event start.
 export function opportunityNextLabel(dates: OpportunityDates, now: number): string | null {
   const { applicationEnd, eventStart } = dates

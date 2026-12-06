@@ -22,6 +22,6 @@ assert.ok(first('회로').some((item) => item.path === '/study/arduino#basics'),
 for (const item of studyQuickItems) {
   const match = item.path.match(/^\/study\/([a-z]+)#(.+)$/)
   if (!match) continue
-  assert.ok(readFileSync(new URL(`../src/pages/study/content/${match[1]}.html`, import.meta.url), 'utf8').includes(`id="${match[2]}"`), `${item.path} has no anchor`)
+  assert.ok(readFileSync(new URL(`../backend/src/main/resources/study-lessons/${match[1]}.html`, import.meta.url), 'utf8').includes(`id="${match[2]}"`), `${item.path} has no anchor`)
 }
 console.log('study outline ok')

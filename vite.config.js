@@ -113,7 +113,7 @@ export const pwaOptions = {
       '**/Admin-*.js',
       '**/common-*.js', // highlight.js (its "common" language bundle)
       '**/vendor-sentry-*.js',
-      '**/study-content-*.js', // /study lesson markup (~525 KB for the five studies) and circuit drawings, fetched when a study is opened
+      '**/study-content-*.js', // circuit drawings, fetched when an Arduino study page is opened
       '**/study-editor-*.js', // CodeMirror of the /study playground (~350 KB), fetched when someone presses "직접 해보기"
       '**/judge-archive-*.js', // The numbered archive is needed only for the algorithm problem pages.
     ],
@@ -149,11 +149,10 @@ export default defineConfig({
     sourcemap: sentryAuthToken ? 'hidden' : false,
     rollupOptions: {
       output: {
-        // The /study lesson fragments (and the circuit-drawing chunk) and the code editor of "직접 해보기" (CodeMirror + its
-        // language packs) get recognisable names so workbox's globIgnores can keep them out of the precache: they are fetched
-        // when a study page / an editor is opened.
+        // The circuit-drawing chunk and the code editor of "직접 해보기" (CodeMirror + its
+        // language packs) get recognisable names so workbox's globIgnores can keep them out of the precache.
         chunkFileNames: (chunk) => {
-          if (chunk.moduleIds.some((id) => id.includes('/src/pages/study/content/') || id.includes('/src/pages/study/circuits/'))) return 'assets/study-content-[name]-[hash].js'
+          if (chunk.moduleIds.some((id) => id.includes('/src/pages/study/circuits/'))) return 'assets/study-content-[name]-[hash].js'
           if (chunk.moduleIds.some((id) => /\/node_modules\/(@codemirror|@lezer|crelt|style-mod|w3c-keyname)\/|\/src\/pages\/study\/playground\/editor\./.test(id))) return 'assets/study-editor-[name]-[hash].js'
           return 'assets/[name]-[hash].js'
         },

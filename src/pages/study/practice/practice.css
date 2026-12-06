@@ -1,0 +1,23 @@
+.study-practice-page { padding: 0 0 24px; }
+.study-practice { width: min(100%, 860px); margin: 12px auto 40px; color: var(--app-text); }
+.study-practice > a { color: var(--app-accent-text); font-weight: 700; }
+.study-practice-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px; margin: 8px 0 16px; }
+.study-practice-heading p { margin: 6px 0 0; line-height: 1.6; color: var(--app-muted); }
+.study-practice-heading p[role="status"] { font-weight: 750; color: var(--app-accent-text); }
+.study-practice-select { display: grid; gap: 8px; max-width: 460px; font-weight: 700; }
+.study-practice-select select { min-height: 48px; width: 100%; padding: 8px 12px; border: 1px solid var(--app-hairline); border-radius: 12px; background: var(--app-surface); color: var(--app-text); font: inherit; }
+.study-practice-questions { display: grid; gap: 16px; margin: 22px 0; }
+.study-practice-question, .study-practice-finish { margin: 20px 0; padding: clamp(16px, 4vw, 28px); border: 1px solid var(--app-hairline); border-radius: 18px; background: var(--app-surface); }
+.study-practice-question h2, .study-practice-question h3 { margin: 0 0 20px; font-size: clamp(18px, 3vw, 22px); line-height: 1.4; }
+.study-practice-choices { display: grid; gap: 8px; }
+.study-practice-choices label { display: flex; align-items: start; gap: 12px; min-height: 48px; padding: 12px; border: 1px solid var(--app-hairline); border-radius: 12px; cursor: pointer; line-height: 1.5; }
+.study-practice-choices label:has(input:checked) { border-color: var(--app-accent); background: var(--app-accent-soft); }
+.study-practice-choices input { margin-top: 4px; accent-color: var(--app-accent); }
+.study-practice-question button, .study-practice-finish button { min-height: 44px; margin-top: 18px; padding: 8px 20px; border: 0; border-radius: 11px; background: var(--app-accent); color: white; font: inherit; font-weight: 800; cursor: pointer; }
+.study-practice-question button:disabled { opacity: .55; cursor: not-allowed; }
+.study-practice-question :is(button, input):focus-visible, .study-practice-finish button:focus-visible, .study-practice-select select:focus-visible { outline: 3px solid var(--app-accent); outline-offset: 3px; }
+.study-practice-correct, .study-practice-incorrect { margin: 16px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--app-accent-soft); line-height: 1.6; }
+.study-practice-incorrect { background: var(--app-warning-soft, #fff3df); }
+.study-practice-done, .study-practice-step { color: var(--app-muted); font-weight: 700; }
+.study-practice-finish ol { display: grid; gap: 12px; padding-left: 24px; }
+.study-practice-finish li p { margin: 4px 0; line-height: 1.5; }

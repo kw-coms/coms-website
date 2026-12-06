@@ -1,8 +1,10 @@
 import PageHeading from '../../../components/PageHeading'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import NotFoundPage from '../../../components/NotFoundPage'
+import { useAuth } from '../../../contexts/useAuth'
 import { findStudy } from '../studies'
+import { useCourseProgress } from '../progress/useCourseProgress'
 import { exercisesFor } from './problems'
 import { useProgress } from './progress'
 import { labMissions, missionUrl } from './labMissions'
@@ -10,6 +12,7 @@ import Dots from './Dots'
 import MemberLock from '../../../components/MemberLock'
 import { chapterOf, chapters, problemStatus, recommendProblem } from './navigation'
 import { exercisePath, numberedProblemNumber } from './problemNumbers'
+import { hasCoursePractice } from '../practice/coursePracticeIds'
 import '../study.css'
 import './exercises.css'
 
@@ -23,10 +26,20 @@ const STATUS: Record<string, { key: string; label: string }> = {
 }
 const STATUS_OPTIONS = Object.values(STATUS)
 const stateOf = (entry: Parameters<typeof problemStatus>[0]) => STATUS[problemStatus(entry)]
+const CoursePracticePage = lazy(() => import('../practice/CoursePracticePage'))
 
 export default function PracticeListPage() {
   const { id = '' } = useParams()
+  if (hasCoursePractice(id)) {
+    return <Suspense fallback={<p role="status" className="study-loading">실습을 불러오는 중…</p>}><CoursePracticePage key={id} id={id} /></Suspense>
+  }
+  return <ExerciseCatalog key={id} id={id} />
+}
+
+function ExerciseCatalog({ id }: { id: string }) {
   const study = findStudy(id)
+  const { user } = useAuth()
+  const courseProgress = useCourseProgress(study && id !== 'arduino' ? String(user?.studentId ?? '') : '', id)
   const progress = useProgress()
   const [searchParams, setSearchParams] = useSearchParams()
   const chapter = searchParams.get('chapter') ?? ''
@@ -44,9 +57,7 @@ export default function PracticeListPage() {
   if (!study) return <NotFoundPage />
   const problems = exercisesFor(id)
   const solved = problems.filter((p) => progress[p.id]?.solved).length
-  let completed: string[] = []
-  try { completed = Object.entries(JSON.parse(localStorage.getItem(study.progressKey) || '{}')).filter(([, value]) => value === true).map(([key]) => key) } catch { /* unavailable storage */ }
-  const next = recommendProblem(problems, id, progress, completed)
+  const next = recommendProblem(problems, id, progress, courseProgress.data?.chapters ?? [])
   const nextNumber = next ? numberedProblemNumber(next.id) : undefined
   const topics = [...new Set(problems.flatMap((p) => p.topics))]
   const mixedLangs = new Set(problems.map((p) => ('langs' in p ? p.langs.join('/') : 'web'))).size > 1

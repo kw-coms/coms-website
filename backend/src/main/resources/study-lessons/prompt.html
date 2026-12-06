@@ -1,12 +1,14 @@
 <nav class="toc" aria-label="목차">
   <div class="toc-title">COM's 프롬프트 실습</div>
   <div class="progress"><div id="progress-bar"></div></div>
-  <div class="progress-label" id="progress-label">진도 0 / 4</div>
+  <div class="progress-label" id="progress-label">진도 0 / 6</div>
   <ol>
     <li><a href="#task">1. 요청을 작게 쓰기</a></li>
     <li><a href="#context">2. 맥락과 형식 주기</a></li>
     <li><a href="#verify">3. 결과 확인하기</a></li>
     <li><a href="#privacy">4. 안전하게 공유하기</a></li>
+    <li><a href="#evaluation">5. 기준을 세워 결과 비교하기</a></li>
+    <li><a href="#workflow">6. 초안부터 게시까지 확인하기</a></li>
   </ol>
 </nav>
 <div class="study-main">
@@ -55,5 +57,30 @@
     <p>결과를 다른 사람에게 넘길 때는 AI가 생성한 초안임을 밝히고, 날짜와 담당자 확인이 끝난 게시본인지 표시합니다. 프로젝트 코드도 실행·테스트 결과를 따로 확인합니다.</p>
     <p><b>마무리</b> — 자신의 요청 한 문장을 다시 써 보세요. 목표, 확인된 사실, 출력 형식, 검증할 항목이 한눈에 보이면 완성입니다.</p>
     <label class="done-check"><input type="checkbox" data-done="privacy"> 4장 완료</label>
+  </section>
+  <section class="part" id="evaluation" data-part="evaluation">
+    <h2>5. 기준을 세워 결과 비교하기</h2>
+    <p class="lead">좋은 결과의 기준을 요청 전에 정하면 답변을 읽고 바꾸기 쉽습니다. 공지 초안의 기준은 문장 취향보다 날짜·장소·신청 행동처럼 검증 가능한 사실에서 시작합니다.</p>
+    <div class="table-wrap"><table class="ref"><tr><th>기준</th><th>통과 예시</th><th>검증 방법</th></tr>
+      <tr><td>확정된 날짜</td><td>12월 10일 18시</td><td>운영자가 확정한 원문과 비교</td></tr>
+      <tr><td>미정 장소</td><td>장소는 추후 안내</td><td>원문에 없는 건물·호실이 없는지 확인</td></tr>
+      <tr><td>다음 행동</td><td>신청 링크 또는 문의처 표시</td><td>실제 공개 링크를 사람이 열어 확인</td></tr>
+    </table></div>
+    <p>같은 요청으로 두 가지 초안을 받아도 평가 기준은 같아야 합니다. 원문에 없는 사실이 하나라도 생기면 문장력이 좋아 보여도 게시하지 말고 고칩니다.</p>
+    <p><b>독립 실습</b> — “장소 미정”인 공지 초안 두 개를 비교할 세 가지 기준을 적으세요. 어느 초안을 선택할지, 수정해야 할 부분은 무엇인지 원문과 대조해 이유를 설명합니다.</p>
+    <label class="done-check"><input type="checkbox" data-done="evaluation"> 5장 완료</label>
+  </section>
+  <section class="part" id="workflow" data-part="workflow">
+    <h2>6. 초안부터 게시까지 확인하기</h2>
+    <p class="lead">AI가 만든 문장은 초안입니다. 게시 책임자가 원문과 비교해 승인한 결과만 공지나 메시지로 내보냅니다.</p>
+    <ol>
+      <li>공개 가능한 사실만 입력하고, 미정 항목은 빈칸이나 추후 안내로 표시하도록 요청합니다.</li>
+      <li>날짜·시간·장소·금액·링크를 원문과 한 항목씩 비교해 오류를 수정합니다.</li>
+      <li>게시 담당자가 대상 독자와 공개 범위를 확인한 뒤 승인합니다.</li>
+      <li>게시 후 링크를 열어 본문과 미리보기가 의도한 대상에게 맞는지 확인합니다.</li>
+    </ol>
+    <p>AI 결과를 재사용할 때는 출처와 최종 확인일을 짧게 남깁니다. 원본 일정이 바뀌었다면 예전 초안을 다시 검증합니다. 회원 전용 자료는 공개 메시지에 제목이나 개인 정보를 옮기지 않습니다.</p>
+    <p><b>독립 실습</b> — 행사 날짜가 수정된 공지를 다시 게시한다고 가정하세요. 기존 초안에서 재검증할 항목과 최종 승인자가 확인할 근거를 체크리스트로 만드세요.</p>
+    <label class="done-check"><input type="checkbox" data-done="workflow"> 6장 완료</label>
   </section>
 </div>

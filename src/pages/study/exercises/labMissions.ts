@@ -11,6 +11,10 @@ export const labMissions: LabMissionLink[] = [
   { id: 'transistor-motor', title: '트랜지스터로 모터 구동', level: 4 },
   { id: 'keypad-password', title: '키패드 비밀번호', level: 5 },
   { id: 'timer-555', title: '아두이노 없는 555 깜빡이', level: 4 },
+  { id: 'night-switch', title: '어두워지면 켜지는 야간등', level: 2 },
+  { id: 'rgb-status', title: '상태를 색으로 알리기', level: 3 },
+  { id: 'servo-position', title: '서보 위치 전환', level: 3 },
+  { id: 'motion-light', title: '움직임 감지등', level: 4 },
 ]
 
 export const missionUrl = (id: string) => `/lab/#mission=${encodeURIComponent(id)}`

@@ -9,7 +9,7 @@ import { checkMission } from './runner';
 const recorded = fixtures.missions as Record<string, { code: string; hex: string }>;
 
 describe('mission reference solutions (recorded real HEX)', () => {
-  it('covers all 10 missions', () => expect(MISSIONS).toHaveLength(10));
+  it('covers all 14 missions', () => expect(MISSIONS).toHaveLength(14));
   for (const mission of MISSIONS) {
     it(`${mission.id} passes its checker`, async () => {
       const scene = structuredClone(mission.referenceScene);
@@ -22,6 +22,16 @@ describe('mission reference solutions (recorded real HEX)', () => {
         simulatorFactory: () => { const sim = new LocalSimulator(); sim.setSpeed(2); return sim; },
       });
       expect(result, `${mission.id}: step ${result.step}: ${result.message}`).toMatchObject({ passed: true });
+    }, 60_000);
+  }
+
+  for (const id of ['night-switch', 'rgb-status', 'servo-position', 'motion-light']) {
+    it(`${id} rejects unrelated firmware`, async () => {
+      const mission = MISSIONS.find(candidate => candidate.id === id)!;
+      const result = await checkMission(mission, structuredClone(mission.referenceScene), recorded['led-blink']!.hex, {
+        simulatorFactory: () => { const sim = new LocalSimulator(); sim.setSpeed(2); return sim; },
+      });
+      expect(result.passed).toBe(false);
     }, 60_000);
   }
 });

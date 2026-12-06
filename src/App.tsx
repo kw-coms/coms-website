@@ -85,6 +85,7 @@ const ClubTournamentsPage = lazy(() => import('./pages/study/exercises/ClubTourn
 const ClubProblemSetsPage = lazy(() => import('./pages/study/exercises/ClubProblemSetsPage'))
 const ProblemAuthoringPage = lazy(() => import('./pages/study/exercises/ProblemAuthoringPage'))
 const StudyPage = lazy(() => import('./pages/study/StudyPage'))
+const CertificationPracticePage = lazy(() => import('./pages/study/practice/CertificationPracticePage'))
 const PracticeListPage = lazy(() => import('./pages/study/exercises/PracticeListPage'))
 const ProblemPage = lazy(() => import('./pages/study/exercises/ProblemPage'))
 const ProjectsDetailPage = lazy(() => import('./pages/home/detailPages').then((m) => ({ default: m.ProjectsDetailPage })))
@@ -246,6 +247,7 @@ function App() {
         <Route path="/study/algorithms/problem-sets" element={<ClubProblemSetsPage />} />
         <Route path="/study/algorithms/authoring" element={<ProblemAuthoringPage />} />
         <Route path="/study/algorithms/:problemNumber" element={<ProblemPage />} />
+        <Route path="/study/certifications" element={<CertificationPracticePage />} />
         <Route path="/study/:id" element={<StudyPage />} />
         <Route path="/study/:id/practice" element={<PracticeListPage />} />
         <Route path="/study/:id/practice/:problemId" element={<ProblemPage />} />

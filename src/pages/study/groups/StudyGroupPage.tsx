@@ -16,6 +16,7 @@ import {
   type Material, type Membership, type RateRow, type SessionWrite, type StudySession,
 } from '../../../services/studyGroupApi'
 import { attendancePercent, interestBars, statusLabel } from './studyGroupHelpers'
+import StudyGroupCourseProgress from '../progress/StudyGroupCourseProgress'
 import './studyGroups.css'
 
 type Tab = '소개' | '회차/출석' | '자료' | '멤버' | '관리'
@@ -291,7 +292,9 @@ export default function StudyGroupPage() {
         {activeTab === '소개' && <><IntroTab group={query.data} refresh={refresh} />{can('activity.write') && <div className="study-group-related"><Link to="/admin?tab=club-forms&category=STUDY">스터디 설문 양식 관리</Link></div>}</>}
         {activeTab === '회차/출석' && <RoundsTab group={query.data} refresh={refresh} />}
         {activeTab === '자료' && <MaterialsTab group={query.data} />}
-        {activeTab === '멤버' && <MembersTab group={query.data} refresh={refresh} />}
+        {activeTab === '멤버' && <><MembersTab group={query.data} refresh={refresh} />
+          {user && query.data.leaderStudentId === user.studentId && <StudyGroupCourseProgress key={`${id}:${user.studentId}`} groupId={id} managerId={String(user.studentId)} />}
+        </>}
         {activeTab === '관리' && <ManageTab group={query.data} refresh={refresh} />}
       </div>
     </>}

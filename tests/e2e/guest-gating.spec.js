@@ -223,6 +223,7 @@ test.describe('study for guests', () => {
   const LESSON_SENTENCE = '초보자가 제일 많이 하는 실수입니다.'
 
   test('a guest sees the subject and chapter titles, not the lesson', async ({ page }) => {
+    const lessonRequests = trackRequests(page, /\/api\/study-lessons\//)
     await skipIntro(page)
     await mockOptionalApis(page)
     await page.goto('/study/c')
@@ -238,6 +239,7 @@ test.describe('study for guests', () => {
     expect(await page.evaluate((text) => document.body.textContent.includes(text), LESSON_SENTENCE)).toBe(false)
     await expect(page.locator('.study-layout')).toHaveCount(0)
     await expect(page.locator('.pg-status, .pg-editor, [data-pg]')).toHaveCount(0)
+    expect(lessonRequests).toEqual([])
   })
 
   test('a guest on the Arduino study gets no "Circuit Lab에서 열기" button', async ({ page }) => {
@@ -250,11 +252,13 @@ test.describe('study for guests', () => {
   })
 
   test('a member sees the lesson, and no guide', async ({ page }) => {
+    const lessonRequests = trackRequests(page, /\/api\/study-lessons\//)
     await skipIntro(page)
     await mockAdminApis(page)
     await page.goto('/study/c')
     await expect(page.getByText(LESSON_SENTENCE)).toBeVisible()
     await expect(page.locator('[data-members-gate]')).toHaveCount(0)
+    expect(lessonRequests.some((url) => new URL(url).pathname === '/api/study-lessons/c')).toBe(true)
   })
 
   test('the practice list shows problem titles with locks, no statements', async ({ page }) => {

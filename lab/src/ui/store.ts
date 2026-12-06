@@ -224,6 +224,7 @@ export const BEEP_MUTED_KEY = 'coms-lab:beep-muted';
 export const STORED_MISSION_IDS = [
   'led-blink', 'traffic-light', 'button-toggle', 'pot-dimmer', 'distance-alarm',
   'tmp36-serial', 'shift-chase', 'transistor-motor', 'keypad-password', 'timer-555',
+  'night-switch', 'rgb-status', 'servo-position', 'motion-light',
 ] as const;
 type StoredMissionProgress = Pick<MissionProgress, 'done' | 'at'>;
 
