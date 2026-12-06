@@ -195,6 +195,7 @@ function ReviewEditor({ item, onCancel, onDone }: {
         </label>
       </div>
       <p className={muted}>한국 시간으로 입력하고, 공식 공고에 날짜만 나올 때는 시각을 비워 두세요.</p>
+      {!fields.eventStart && !fields.eventEnd && <p className={muted}>행사 날짜가 수집되지 않았습니다. 공식 공고에서 일정을 확인해 주세요.</p>}
       <div className="grid gap-3 xl:grid-cols-2">
         {dates.map(([key, name]) => <LocalDateField key={key} name={name} value={fields[key]}
           onChange={value => setFields(previous => ({ ...previous, [key]: value }))} />)}

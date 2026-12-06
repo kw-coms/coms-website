@@ -9,13 +9,14 @@ import python from './python'
 import web from './web'
 import dailyCodingArrays from './dailyCodingArrays'
 import dailyCodingGraphs from './dailyCodingGraphs'
+import advanced from './advanced'
 import { sampleExercises, sampleWebExercises } from '../__fixtures__/sample'
 
 // Build-only opt-in; production does not expose this switch to clients.
 declare const __STUDY_EXERCISE_FIXTURES__: boolean
 const fixtures = typeof __STUDY_EXERCISE_FIXTURES__ !== 'undefined' && __STUDY_EXERCISE_FIXTURES__
 export const sharedExercises: Exercise[] = [...core, ...dailyCodingArrays, ...dailyCodingGraphs]
-const programs: Exercise[] = [...core, ...c, ...java, ...python, ...dailyCodingArrays, ...dailyCodingGraphs, ...(fixtures ? sampleExercises : [])]
+const programs: Exercise[] = [...core, ...c, ...java, ...python, ...dailyCodingArrays, ...dailyCodingGraphs, ...advanced, ...(fixtures ? sampleExercises : [])]
 export const webExercises: WebExercise[] = [...web, ...(fixtures ? sampleWebExercises : [])]
 const all = [...programs, ...webExercises]
 

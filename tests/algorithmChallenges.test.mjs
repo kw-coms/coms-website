@@ -49,6 +49,12 @@ test('published C, Java and Python exercises each have one shared, distinct prob
   assert.equal(findNumberedExercise('1099')?.problem.id, 'py-zip-attendance')
   assert.equal(findNumberedExercise('1100')?.problem.id, 'dc-range-sum')
   assert.equal(findNumberedExercise('1111')?.problem.id, 'dc-shortest-path')
+  for (const [number, id, tier] of [[1112, 'advanced-one-free-road', 24], [1113, 'advanced-range-minimum', 26], [1114, 'advanced-all-cities', 27]]) {
+    const problem = findNumberedExercise(String(number))?.problem
+    assert.equal(problem?.id, id)
+    assert.equal(problem?.difficultyTier, tier)
+    assert.deepEqual(problem?.langs, ['java', 'python'])
+  }
   for (const { number, problem } of numberedExercises) {
     assert.ok(Number.isSafeInteger(number) && number >= 1001)
     for (const lang of problem.langs) assert.equal(exercisePath(lang, problem.id), `/study/algorithms/${number}?lang=${lang}`)

@@ -101,7 +101,7 @@ export default function ExternalOpportunities() {
     <div className="site-head">
       <div>
         <PageHeading>외부 일정</PageHeading>
-        <p className="site-head-lead">공식 출처의 신청 마감과 행사 일정을 한국 시간 기준으로 확인하세요.</p>
+        <p className="site-head-lead">표시된 시간은 한국 기준입니다. 최신 일정은 공식 공고를 확인하세요.</p>
       </div>
     </div>
     <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="일정 종류">

@@ -209,5 +209,95 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
       "id": "next",
       "title": "11. 막힐 때 · 다음 단계"
     }
+  ],
+  "sql": [
+    {
+      "id": "start",
+      "title": "1. 표와 행 이해하기"
+    },
+    {
+      "id": "read",
+      "title": "2. 필요한 행 찾기"
+    },
+    {
+      "id": "join",
+      "title": "3. 두 표 연결하기"
+    },
+    {
+      "id": "practice",
+      "title": "4. 점검하고 응용하기"
+    }
+  ],
+  "app": [
+    {
+      "id": "flow",
+      "title": "1. 사용자 행동과 화면"
+    },
+    {
+      "id": "state",
+      "title": "2. 상태와 입력"
+    },
+    {
+      "id": "data",
+      "title": "3. 데이터와 오류"
+    },
+    {
+      "id": "check",
+      "title": "4. 작은 앱 검증하기"
+    }
+  ],
+  "git": [
+    {
+      "id": "start",
+      "title": "1. 변경 기록 만들기"
+    },
+    {
+      "id": "branch",
+      "title": "2. 브랜치로 나누기"
+    },
+    {
+      "id": "review",
+      "title": "3. 함께 검토하기"
+    },
+    {
+      "id": "recover",
+      "title": "4. 실수에서 돌아오기"
+    }
+  ],
+  "prompt": [
+    {
+      "id": "task",
+      "title": "1. 요청을 작게 쓰기"
+    },
+    {
+      "id": "context",
+      "title": "2. 맥락과 형식 주기"
+    },
+    {
+      "id": "verify",
+      "title": "3. 결과 확인하기"
+    },
+    {
+      "id": "privacy",
+      "title": "4. 안전하게 공유하기"
+    }
+  ],
+  "security": [
+    {
+      "id": "scope",
+      "title": "1. 안전한 학습 범위"
+    },
+    {
+      "id": "web",
+      "title": "2. 웹 요청과 세션"
+    },
+    {
+      "id": "access",
+      "title": "3. 접근 권한 확인"
+    },
+    {
+      "id": "operate",
+      "title": "4. 로그와 변경 점검"
+    }
   ]
 }

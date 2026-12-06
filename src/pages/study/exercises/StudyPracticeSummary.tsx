@@ -15,6 +15,7 @@ export default function StudyPracticeSummary({ studyId, reserveResume }: { study
   const solved = problems.filter((p) => progress[p.id]?.solved).length
   const latest = problems.filter((p) => progress[p.id]?.lastAt).sort((a, b) => progress[b.id].lastAt - progress[a.id].lastAt)[0]
   const counted = studyId !== 'arduino'
+  if (counted && problems.length === 0) return null
   return <div className="ex-hub-summary" data-reserve={reserveResume || undefined}>
     <div className="ex-hub-row">
       <Link to={`/study/${studyId}/practice`} className="ex-hub-count">

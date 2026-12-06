@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowRight, CalendarDays, Code2, Megaphone, Users, type LucideIcon } from 'lucide-react'
+import { ArrowRight, CalendarDays, Megaphone, Users, type LucideIcon } from 'lucide-react'
 import { navGroups } from '../../data/homeContent'
 import type { SiteSettings } from '../../services/siteSettingsApi'
+import { isFullPageLink } from '../../utils/fullPageLink'
 import './compact-home.css'
 
 const navItems = navGroups.flatMap((group) => group.items)
@@ -24,9 +25,8 @@ const groups: { id: string; title: string; rows: Row[] }[] = [
   },
   {
     id: 'activities',
-    title: '배우기',
+    title: '함께 배우기',
     rows: [
-      { id: 'study', label: '스터디 자료', note: '웹 · C · Java · Python · 아두이노 기초' },
       { id: 'study-groups', label: '스터디 모임', note: '함께할 스터디를 찾거나 제안하기', path: '/study/groups', icon: Users },
     ],
   },
@@ -35,10 +35,16 @@ const groups: { id: string; title: string; rows: Row[] }[] = [
     title: '만들고 겨루기',
     rows: [
       { id: 'projects', label: '프로젝트', note: '부원들이 만든 프로젝트' },
-      { id: 'apps', label: '부원 작품', note: '바로 써 볼 수 있는 웹·앱' },
       { id: 'hackathon', label: '해커톤', note: '해커톤 작품과 결과' },
     ],
   },
+]
+
+const learningLinks = [
+  { id: 'study', label: '스터디 자료', note: '입문 강의' },
+  { id: 'algorithms', label: '오늘의 문제', note: '알고리즘 풀이', path: '/study/algorithms#daily-challenge' },
+  { id: 'lab', label: '회로 Lab', note: '아두이노 실습' },
+  { id: 'apps', label: '부원 작품', note: '직접 만든 웹·앱' },
 ]
 
 const memberLinks = ['community', 'resources', 'monthly-calendar', 'team-projects', 'activity-events']
@@ -103,12 +109,21 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
           </header>
 
           <nav className="compact-home__now" aria-label="지금 둘러보기">
-            <h2 className="compact-home__now-title">지금 둘러보기</h2>
-            <Link className="compact-home__next" to="/study/algorithms#daily-challenge">
-              <Code2 size={20} aria-hidden="true" />
-              <span><strong>오늘의 문제</strong><small>매일 바뀌는 알고리즘 문제</small></span>
-              <ArrowRight className="compact-home__arrow" size={16} aria-hidden="true" />
-            </Link>
+            <h2 className="compact-home__now-title" id="compact-home-learning">배움과 실습</h2>
+            <ul className="compact-home__learning" aria-labelledby="compact-home-learning">
+              {learningLinks.map(({ id, label, note, path }) => {
+                const item = navItem(id)
+                if (!item) return null
+                const to = path ?? item.path
+                const Icon = item.icon
+                return <li key={id}>
+                  <Link className="compact-home__learning-link" to={to} reloadDocument={isFullPageLink(to)}>
+                    <Icon size={18} aria-hidden="true" />
+                    <span><strong>{label}</strong><small>{note}</small></span>
+                  </Link>
+                </li>
+              })}
+            </ul>
             <Link className="compact-home__next" to="/opportunities?sort=deadline&deadline=week">
               <CalendarDays size={20} aria-hidden="true" />
               <span><strong>외부 일정</strong><small>7일 내 신청 마감 보기</small></span>

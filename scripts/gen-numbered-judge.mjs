@@ -9,6 +9,7 @@ import java from '../src/pages/study/exercises/problems/java.ts'
 import python from '../src/pages/study/exercises/problems/python.ts'
 import arrays from '../src/pages/study/exercises/problems/dailyCodingArrays.ts'
 import graphs from '../src/pages/study/exercises/problems/dailyCodingGraphs.ts'
+import advanced from '../src/pages/study/exercises/problems/advanced.ts'
 import { JUDGE_LANGUAGES, MAX_CASES } from '../src/pages/study/exercises/types.ts'
 import { dailyCodingNumber, dailyCodingVariant, numberedLanguages } from '../src/pages/study/exercises/judgeLanguages.ts'
 import { numberedProblemNumber } from '../src/pages/study/exercises/problemNumbers.ts'
@@ -105,7 +106,7 @@ if (catalogPath) {
   }))
 }
 
-const nativeBank = Object.fromEntries([...core, ...c, ...java, ...python, ...arrays, ...graphs].map(p => {
+const nativeBank = Object.fromEntries([...core, ...c, ...java, ...python, ...arrays, ...graphs, ...advanced].map(p => {
   const number = numberedProblemNumber(p.id)
   if (number === undefined) throw new Error(`Missing numbered problem: ${p.id}`)
   return [number, {

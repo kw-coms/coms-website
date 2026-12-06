@@ -1,0 +1,109 @@
+<nav class="toc" aria-label="목차">
+  <div class="toc-title">COM's SQL 기초 스터디</div>
+  <div class="progress"><div id="progress-bar"></div></div>
+  <div class="progress-label" id="progress-label">진도 0 / 4</div>
+  <ol>
+    <li><a href="#start">1. 표와 행 이해하기</a></li>
+    <li><a href="#read">2. 필요한 행 찾기</a></li>
+    <li><a href="#join">3. 두 표 연결하기</a></li>
+    <li><a href="#practice">4. 점검하고 응용하기</a></li>
+  </ol>
+</nav>
+<div class="study-main">
+  <header class="hero">
+    <p class="cine-hud page-crumb">COM'S / 스터디 · SQL 101</p>
+    <h1 class="page-title cine-lines"><span class="cine-m"><span>SQL로 동아리 기록 읽기</span></span></h1>
+    <p>활동 목록에서 원하는 정보만 찾는 작은 예제를 따라가며 표, 필터, 집계, 연결을 배웁니다. 코드는 SQLite나 PostgreSQL의 연습용 데이터베이스에서 실행할 수 있습니다.</p>
+    <div class="chips"><span class="chip">SQL</span><span class="chip">데이터</span></div>
+  </header>
+  <section class="part" id="start" data-part="start">
+    <h2>1. 표와 행 이해하기</h2>
+    <p class="lead">표에는 같은 종류의 기록이 행으로 쌓입니다. 아래는 사람 정보가 없는 가상의 동아리 활동 표입니다.</p>
+    <pre><code>CREATE TABLE activity (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  held_on DATE NOT NULL,
+  kind TEXT NOT NULL
+);
+INSERT INTO activity (id, name, held_on, kind) VALUES
+  (1, '웹 세미나', '2026-12-02', '세미나'),
+  (2, '앱 제작', '2026-12-05', '프로젝트'),
+  (3, '보안 기초', '2026-12-09', '세미나');</code></pre>
+    <p><code>PRIMARY KEY</code>는 행을 구분하는 고유 번호입니다. <code>NOT NULL</code>은 값이 빠진 기록을 막습니다. 이름이나 날짜를 바꿀 수 있어도 <code>id</code>가 같으면 같은 기록으로 찾을 수 있습니다.</p>
+    <p><b>직접 확인</b> — 세 번째 활동의 이름을 바꿔도 id 3은 유지됩니다. 날짜를 텍스트로 넣어 쓰는 데이터베이스라면 일정한 <code>YYYY-MM-DD</code> 형식을 지키세요.</p>
+    <label class="done-check"><input type="checkbox" data-done="start"> 1장 완료</label>
+  </section>
+  <section class="part" id="read" data-part="read">
+    <h2>2. 필요한 행 찾기</h2>
+    <p class="lead"><code>SELECT</code>는 읽을 열을, <code>WHERE</code>는 남길 행을 고릅니다. <code>ORDER BY</code>가 없으면 순서는 보장되지 않습니다.</p>
+    <pre><code>SELECT name, held_on
+FROM activity
+WHERE kind = '세미나' AND held_on &gt;= '2026-12-01'
+ORDER BY held_on ASC, id ASC;</code></pre>
+    <p>결과는 웹 세미나와 보안 기초 두 행입니다. 날짜가 같은 경우까지 일정하게 보려면 고유 번호를 두 번째 정렬 기준으로 둡니다.</p>
+    <pre><code>SELECT kind, COUNT(*) AS activity_count
+FROM activity
+GROUP BY kind
+ORDER BY activity_count DESC, kind ASC;</code></pre>
+    <p><code>GROUP BY</code>는 같은 종류의 행을 묶습니다. 이 데이터에서는 세미나 2건, 프로젝트 1건입니다. 인원 수를 알고 싶다면 활동 행의 수를 세지 말고 참가 기록을 따로 세어야 합니다.</p>
+    <p><b>해보기</b> — 프로젝트만 찾아 날짜 내림차순으로 정렬해 보세요. 답은 <code>WHERE kind = '프로젝트' ORDER BY held_on DESC, id DESC</code>입니다.</p>
+    <label class="done-check"><input type="checkbox" data-done="read"> 2장 완료</label>
+  </section>
+  <section class="part" id="join" data-part="join">
+    <h2>3. 두 표 연결하기</h2>
+    <p class="lead">출석을 활동 표의 이름으로 저장하면 이름을 고칠 때 두 표가 어긋날 수 있습니다. 활동 번호를 참조하면 연결이 유지됩니다.</p>
+    <pre><code>CREATE TABLE attendance (
+  id INTEGER PRIMARY KEY,
+  activity_id INTEGER NOT NULL REFERENCES activity(id),
+  participant_code TEXT NOT NULL
+);
+INSERT INTO attendance (id, activity_id, participant_code) VALUES
+  (1, 1, 'A'), (2, 1, 'B'), (3, 3, 'C');
+
+SELECT a.name, COUNT(t.id) AS participants
+FROM activity AS a
+LEFT JOIN attendance AS t ON t.activity_id = a.id
+GROUP BY a.id, a.name
+ORDER BY a.id;</code></pre>
+    <p><code>LEFT JOIN</code>을 쓰면 출석이 없는 ‘앱 제작’도 결과에 남고, <code>COUNT(t.id)</code>가 0이 됩니다. <code>COUNT(*)</code>를 쓰면 연결된 행이 없는 활동도 1로 셀 수 있어 숫자가 틀립니다.</p>
+    <p>실제 개인 정보가 들어가는 표는 별도 접근 권한이 필요합니다. 여기의 참가 코드는 이해를 돕기 위한 가상 값입니다.</p>
+    <label class="done-check"><input type="checkbox" data-done="join"> 3장 완료</label>
+  </section>
+  <section class="part" id="practice" data-part="practice">
+    <h2>4. 점검하고 응용하기</h2>
+    <p class="lead">활동별 출석 인원을 공개하려면 먼저 무엇을 ‘출석’으로 셀지 정하고, 빈 활동과 중복 기록을 어떻게 다룰지 확인합니다.</p>
+    <ol>
+      <li>읽기 작업은 작은 가상 데이터에서 실행하고 결과 행을 손으로 예상해 봅니다.</li>
+      <li>수정 작업에는 대상 조건을 먼저 조회합니다. <code>UPDATE</code>나 <code>DELETE</code>를 실행할 때 <code>WHERE</code>를 확인합니다.</li>
+      <li>동시에 수정할 수 있는 자료라면 데이터베이스 제약과 트랜잭션으로 일관성을 지킵니다.</li>
+    </ol>
+    <p><b>확인 질문</b> — 출석이 없는 활동을 포함할 때 왜 <code>LEFT JOIN</code>과 <code>COUNT(t.id)</code>를 함께 쓰나요? 앞 절의 ‘앱 제작’ 행이 0명으로 나오는지를 기준으로 답해 보세요.</p>
+    <h3>시험형 SQL 연습</h3>
+    <p>1장과 3장의 예제 데이터를 만든 뒤 쿼리를 작성하고, 결과를 아래 풀이와 비교해 보세요.</p>
+    <ol>
+      <li>
+        가장 최근 세미나의 이름 한 개를 조회하세요. 날짜가 같으면 <code>id</code>가 큰 행을 고릅니다.
+        <details><summary>풀이와 결과</summary><pre><code>SELECT name FROM activity
+WHERE kind = '세미나'
+ORDER BY held_on DESC, id DESC
+LIMIT 1;</code></pre><p>보안 기초</p></details>
+      </li>
+      <li>
+        활동이 두 건 이상 있는 종류와 건수를 조회하세요.
+        <details><summary>풀이와 결과</summary><pre><code>SELECT kind, COUNT(*) AS total
+FROM activity
+GROUP BY kind
+HAVING COUNT(*) &gt;= 2;</code></pre><p>세미나, 2건. 원본 행은 <code>WHERE</code>, 묶은 결과는 <code>HAVING</code>으로 거릅니다.</p></details>
+      </li>
+      <li>
+        출석 기록이 한 건도 없는 활동을 찾으세요.
+        <details><summary>풀이와 결과</summary><pre><code>SELECT a.name
+FROM activity AS a
+LEFT JOIN attendance AS t ON t.activity_id = a.id
+GROUP BY a.id, a.name
+HAVING COUNT(t.id) = 0;</code></pre><p>앱 제작</p></details>
+      </li>
+    </ol>
+    <label class="done-check"><input type="checkbox" data-done="practice"> 4장 완료</label>
+  </section>
+</div>

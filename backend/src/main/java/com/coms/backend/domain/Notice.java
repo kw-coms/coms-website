@@ -69,7 +69,7 @@ public class Notice {
     }
 
     public enum Category {
-        GENERAL, PROMOTION, SMALL_GROUP, JOB
+        GENERAL, STUDY, PROMOTION, SMALL_GROUP, JOB
     }
 
     public Long getId() { return id; }

@@ -36,8 +36,9 @@ export default function MobileNavMenu({ frequent, activePath, onGo, onLogout, on
     return () => { document.body.style.overflow = previous }
   }, [guidedPreview])
 
-  const row = (item: NavItem) => (
+  const row = (item: NavItem, showSection = false) => (
     <li key={item.id}>
+      {showSection && item.section && <h3 className="nav-m-subsection-title">{item.section}</h3>}
       <button
         type="button"
         className="nav-m-item"
@@ -70,13 +71,13 @@ export default function MobileNavMenu({ frequent, activePath, onGo, onLogout, on
         {frequent.length > 0 && (
           <section aria-labelledby="nav-m-frequent" className="nav-m-section">
             <p id="nav-m-frequent" className="nav-m-title">자주 가는 곳</p>
-            <ul>{frequent.map(row)}</ul>
+            <ul>{frequent.map((item) => row(item))}</ul>
           </section>
         )}
         {navGroups.map((group) => (
           <section key={group.id} data-tour-group={group.id} aria-labelledby={`nav-m-${group.id}`} className="nav-m-section">
             <p id={`nav-m-${group.id}`} className="nav-m-title">{group.label}<span>{group.sub}</span></p>
-            <ul>{group.items.map(row)}</ul>
+            <ul>{group.items.map((item) => row(item, true))}</ul>
           </section>
         ))}
         <section className="nav-m-section" aria-label="도움말">

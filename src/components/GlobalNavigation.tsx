@@ -389,7 +389,10 @@ export default function GlobalNavigation() {
                   >
                     <p id={`nav-col-${group.id}`} className="nav-col-title">{group.label}<span>{group.sub}</span></p>
                     <ul>
-                      {group.items.map((item) => <li key={item.id}>{itemButton(item, 'nav-item')}</li>)}
+                      {group.items.map((item) => <li key={item.id}>
+                        {item.section && <h3 className="nav-subsection-title">{item.section}</h3>}
+                        {itemButton(item, 'nav-item')}
+                      </li>)}
                     </ul>
                   </section>
                 ))}

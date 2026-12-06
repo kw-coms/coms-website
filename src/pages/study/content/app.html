@@ -1,0 +1,72 @@
+<nav class="toc" aria-label="목차">
+  <div class="toc-title">COM's 앱 기초 스터디</div>
+  <div class="progress"><div id="progress-bar"></div></div>
+  <div class="progress-label" id="progress-label">진도 0 / 4</div>
+  <ol>
+    <li><a href="#flow">1. 사용자 행동과 화면</a></li>
+    <li><a href="#state">2. 상태와 입력</a></li>
+    <li><a href="#data">3. 데이터와 오류</a></li>
+    <li><a href="#check">4. 작은 앱 검증하기</a></li>
+  </ol>
+</nav>
+<div class="study-main">
+  <header class="hero">
+    <p class="cine-hud page-crumb">COM'S / 스터디 · APP 101</p>
+    <h1 class="page-title cine-lines"><span class="cine-m"><span>작은 앱을 화면부터 설계하기</span></span></h1>
+    <p>모바일 앱의 화면을 구상하고 버튼·상태·데이터가 연결되는 흐름을 만듭니다. 특정 프레임워크를 설치하기 전에 기획과 동작을 먼저 익힙니다.</p>
+    <div class="chips"><span class="chip">모바일</span><span class="chip">화면 설계</span></div>
+  </header>
+  <section class="part" id="flow" data-part="flow">
+    <h2>1. 사용자 행동과 화면</h2>
+    <p class="lead">앱을 시작할 때는 기능 목록보다 사용자의 한 가지 목표를 적습니다. 예를 들어 ‘오늘 세미나에 출석했는지 확인한다’가 목표라면 필요한 화면이 적어집니다.</p>
+    <ol>
+      <li>홈에는 오늘 세미나의 이름과 시간, 출석 상태가 보입니다.</li>
+      <li>‘출석하기’를 누르면 코드를 입력하는 화면으로 이동합니다.</li>
+      <li>제출 후 성공 또는 오류가 같은 화면에서 설명됩니다.</li>
+    </ol>
+    <p>세 화면 각각에 ‘어디서 왔고, 다음에 무엇을 할 수 있는가’를 한 줄로 씁니다. 뒤로가기 후 입력 내용이 사라지는지, 출석 중복 제출이 가능한지도 이때 결정합니다.</p>
+    <p><b>해보기</b> — 스터디 신청 앱을 만든다면 첫 화면에서 ‘모임 탐색’과 ‘내 신청 확인’ 중 무엇을 먼저 보여줄지 정하고 이유를 적어 보세요.</p>
+    <label class="done-check"><input type="checkbox" data-done="flow"> 1장 완료</label>
+  </section>
+  <section class="part" id="state" data-part="state">
+    <h2>2. 상태와 입력</h2>
+    <p class="lead">화면 상태는 사용자가 지금 무엇을 할 수 있는지 결정합니다. 같은 버튼도 제출 전, 처리 중, 성공 후에 동작이 다릅니다.</p>
+    <pre><code>const attendance = {
+  code: '',
+  status: 'idle', // idle | saving | saved | error
+  message: ''
+};</code></pre>
+    <p>코드를 입력할 때는 <code>code</code>만 바뀝니다. 제출 직후 <code>saving</code>으로 바꾸고 버튼을 잠시 비활성화합니다. 서버가 성공을 확인하면 <code>saved</code>, 실패하면 <code>error</code>와 설명을 보여줍니다.</p>
+    <p>입력칸에는 이름이 필요합니다. 오류는 색만 바꾸지 말고 텍스트로 알려줍니다. 화면을 읽는 사람도 ‘코드가 틀렸어요’ 또는 ‘연결이 끊겼어요’를 구분해야 다시 시도할 수 있습니다.</p>
+    <p><b>확인 질문</b> — 사용자가 제출 버튼을 두 번 빠르게 눌렀다면 어떤 상태에서 두 번째 요청을 막을까요? 첫 번째 요청의 성공 여부는 언제 확정되나요?</p>
+    <label class="done-check"><input type="checkbox" data-done="state"> 2장 완료</label>
+  </section>
+  <section class="part" id="data" data-part="data">
+    <h2>3. 데이터와 오류</h2>
+    <p class="lead">앱의 임시 입력과 서버의 확정 기록을 구별합니다. 출석 완료 여부는 화면에서 버튼을 누른 사실보다 서버의 응답이 기준입니다.</p>
+    <pre><code>async function submitAttendance(code) {
+  const response = await fetch('/api/attendance/check-in', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code })
+  });
+  if (!response.ok) throw new Error('출석 결과를 확인하지 못했어요.');
+  return response.json();
+}</code></pre>
+    <p>위 코드는 요청과 응답의 모양을 보여주는 예시입니다. 실제 서비스의 주소·인증·입력 규칙은 별도 API 계약을 확인합니다. 네트워크가 끊기면 성공으로 표시하지 않고, 재시도 전에 최신 상태를 다시 읽어 중복 처리를 피합니다.</p>
+    <p>학번이나 연락처 같은 개인 정보는 화면에 꼭 필요할 때만 보여주고, 공유 로그나 스크린샷에는 넣지 않습니다.</p>
+    <label class="done-check"><input type="checkbox" data-done="data"> 3장 완료</label>
+  </section>
+  <section class="part" id="check" data-part="check">
+    <h2>4. 작은 앱 검증하기</h2>
+    <p class="lead">화면을 만들었다면 정상 흐름과 실패 흐름을 같은 비중으로 확인합니다.</p>
+    <ol>
+      <li>좁은 휴대폰 화면에서 제목·입력칸·결과가 가로로 잘리지 않는지 봅니다.</li>
+      <li>키보드만 사용해 입력, 제출, 오류 확인, 다시 시도를 할 수 있는지 봅니다.</li>
+      <li>느린 연결과 잘못된 코드를 넣었을 때 어떤 문장이 보이는지 확인합니다.</li>
+      <li>앱을 닫았다 열었을 때 서버가 확정한 출석 상태가 다시 보이는지 확인합니다.</li>
+    </ol>
+    <p><b>실습 결과</b> — 네 화면 상태를 종이 또는 디자인 도구에 그려 보세요. 같은 ‘출석하기’ 화면이 대기, 처리 중, 성공, 오류에서 어떻게 달라지는지 설명할 수 있으면 이 장을 마쳤습니다.</p>
+    <label class="done-check"><input type="checkbox" data-done="check"> 4장 완료</label>
+  </section>
+</div>

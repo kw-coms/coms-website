@@ -1,0 +1,63 @@
+<nav class="toc" aria-label="목차">
+  <div class="toc-title">COM's 보안 기초 스터디</div>
+  <div class="progress"><div id="progress-bar"></div></div>
+  <div class="progress-label" id="progress-label">진도 0 / 4</div>
+  <ol>
+    <li><a href="#scope">1. 안전한 학습 범위</a></li>
+    <li><a href="#web">2. 웹 요청과 세션</a></li>
+    <li><a href="#access">3. 접근 권한 확인</a></li>
+    <li><a href="#operate">4. 로그와 변경 점검</a></li>
+  </ol>
+</nav>
+<div class="study-main">
+  <header class="hero">
+    <p class="cine-hud page-crumb">COM'S / 스터디 · SECURITY 101</p>
+    <h1 class="page-title cine-lines"><span class="cine-m"><span>안전한 서비스를 만드는 보안 기초</span></span></h1>
+    <p>웹이 정보를 주고받는 방식과 로그인, 권한, 운영 기록을 살펴봅니다. 가상의 서비스 설계로 확인하는 방어 중심 입문 자료입니다.</p>
+    <div class="chips"><span class="chip">웹 보안</span><span class="chip">접근 통제</span></div>
+  </header>
+  <section class="part" id="scope" data-part="scope">
+    <h2>1. 안전한 학습 범위</h2>
+    <p class="lead">보안을 공부할 때는 관찰할 대상과 권한이 먼저입니다. 직접 만든 예제나 허가된 교육 환경에서만 확인하고, 운영 서비스의 사용자 자료를 실습 재료로 삼지 않습니다.</p>
+    <p>보안에는 여러 길이 있습니다. 웹 서비스의 요청·인증, 프로그램의 메모리, 네트워크 운영, 암호의 사용, 로그 분석과 사고 대응은 각각 다른 지식이 필요합니다. 이 강의는 <b>웹 서비스의 방어 설계</b>에서 시작합니다.</p>
+    <p><b>해보기</b> — 동아리 사이트의 공개 소개 페이지와 회원 출석 기록을 떠올려 보세요. 두 자료를 읽을 수 있는 사람이 달라야 하는 이유를 한 문장으로 적어 봅니다.</p>
+    <p>추가 읽을거리는 Dreamhack의 <a href="https://dreamhack.io/lecture/units/webhacking-basic-knowledeges" target="_blank" rel="noopener noreferrer">웹 기초 지식</a>입니다. 이 강의는 웹과 HTTP의 개념을 소개합니다. 실습은 해당 플랫폼의 허가된 교육 환경에서 진행하세요.</p>
+    <label class="done-check"><input type="checkbox" data-done="scope"> 1장 완료</label>
+  </section>
+  <section class="part" id="web" data-part="web">
+    <h2>2. 웹 요청과 세션</h2>
+    <p class="lead">브라우저는 주소와 요청 방식으로 서버에 자료를 요청합니다. 서버는 상태 코드와 응답 본문으로 결과를 알립니다.</p>
+    <pre><code>GET /activities       → 누구나 볼 수 있는 활동 소개
+GET /my-attendance    → 로그인한 부원의 출석 기록
+POST /attendance      → 로그인한 부원의 출석 제출</code></pre>
+    <p>로그인은 사용자가 누구인지 확인하는 과정입니다. 세션 쿠키는 그 확인을 다음 요청에도 이어 줍니다. 화면에 버튼을 감췄다고 서버 요청이 막히는 것은 아니므로, 서버에서 각 요청의 세션과 권한을 확인해야 합니다.</p>
+    <p>HTTPS는 이동 중인 정보를 보호합니다. 쿠키 설정과 만료, 로그인 해제 후 처리도 중요합니다. 앱은 인증 서버가 잠시 응답하지 않을 때 ‘로그아웃됨’으로 단정하지 말고 다시 시도할 방법을 보여줄 수 있습니다.</p>
+    <p><b>확인 질문</b> — 로그인되지 않은 요청을 <code>401</code>로 응답하는 경우와, 로그인은 됐지만 자료를 볼 권한이 없는 요청을 <code>403</code>으로 응답하는 경우를 구별해 보세요.</p>
+    <label class="done-check"><input type="checkbox" data-done="web"> 2장 완료</label>
+  </section>
+  <section class="part" id="access" data-part="access">
+    <h2>3. 접근 권한 확인</h2>
+    <p class="lead">자료의 공개 범위는 한 곳에서만 결정할 수 없습니다. 목록, 상세, 첨부 파일, 공유 미리보기가 같은 공개 정책을 지켜야 합니다.</p>
+    <div class="table-wrap"><table class="ref"><tr><th>자료</th><th>기대하는 접근</th><th>점검 위치</th></tr>
+      <tr><td>공개 활동 제목</td><td>방문자도 읽음</td><td>목록·상세·검색</td></tr>
+      <tr><td>회원 출석 기록</td><td>본인과 허용된 운영자</td><td>API·파일 다운로드</td></tr>
+      <tr><td>회원 공지</td><td>로그인한 회원</td><td>본문·첨부·메신저 미리보기</td></tr>
+    </table></div>
+    <p>권한을 검사하는 방법은 자료의 소유자와 역할에 따라 달라집니다. 관리자는 필요한 기능에만 접근하고, 일반 부원의 자료는 명단을 아는 것만으로 볼 수 없게 설계합니다.</p>
+    <p><b>해보기</b> — 새 공지에 파일을 붙일 때 비회원이 제목을 못 보는 규칙을 만들었다면, 다운로드 주소와 카톡 링크 미리보기에는 무엇을 확인해야 할까요?</p>
+    <label class="done-check"><input type="checkbox" data-done="access"> 3장 완료</label>
+  </section>
+  <section class="part" id="operate" data-part="operate">
+    <h2>4. 로그와 변경 점검</h2>
+    <p class="lead">운영 중에는 오류를 알아차리고 복구할 수 있어야 합니다. 로그에는 요청 성공 여부와 시간, 문제를 찾을 만큼의 정보만 남깁니다.</p>
+    <p>비밀번호, 세션 토큰, 전체 지원서, 불필요한 학번은 로그에 남기지 않습니다. 공개 자료도 수정 이력이 필요한지 정하고, 새 버전 배포 전에는 실제 화면과 권한 검사 결과를 확인합니다.</p>
+    <ol>
+      <li>정상 사용자가 로그인·열람·제출을 할 수 있는지 확인합니다.</li>
+      <li>방문자와 다른 회원이 제한된 자료에 접근할 수 없는지 확인합니다.</li>
+      <li>실패한 요청 뒤 화면에 오류와 재시도 방법이 있는지 봅니다.</li>
+      <li>배포가 실패하면 이전 버전으로 돌아갈 절차를 준비합니다.</li>
+    </ol>
+    <p><b>마무리</b> — 가입 공지, 회원 출석, 공개 소개 각각의 독자를 적고, 잘못 공개됐을 때 어디에서 막아야 할지 한 줄씩 적어 보세요.</p>
+    <label class="done-check"><input type="checkbox" data-done="operate"> 4장 완료</label>
+  </section>
+</div>

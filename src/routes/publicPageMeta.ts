@@ -15,6 +15,8 @@ export interface PublicPageMeta {
   /** Tab title, in the "<label> | KW COM's" form documentTitleFor() uses at runtime. */
   title: string
   description: string
+  image?: string
+  imageAlt?: string
 }
 
 export const PUBLIC_PAGE_META: PublicPageMeta[] = [
@@ -52,6 +54,13 @@ export const PUBLIC_PAGE_META: PublicPageMeta[] = [
     path: '/opportunities',
     title: "외부 일정 | KW COM's",
     description: '공식 출처의 해커톤, 코딩 대회, SSAFY·SW마에스트로·부트캠프 등 외부 일정을 확인하세요.',
+  },
+  {
+    path: '/notices',
+    title: "공지사항 | KW COM's",
+    description: "COM's 공지와 스터디, 소모임, 홍보, 취업 정보를 확인하세요. 회원 전용 공지는 로그인한 동아리원에게만 표시됩니다.",
+    image: `${SITE_URL}/og-notices.jpg`,
+    imageAlt: "KW COM's 공지사항",
   },
   ...STUDIES.map((study) => ({
     path: `/study/${study.id}`,
@@ -114,6 +123,8 @@ export function renderPublicPageHtml(indexHtml: string, page: PublicPageMeta): s
   html = replaceMetaContent(html, 'property', 'og:title', page.title)
   html = replaceMetaContent(html, 'property', 'og:description', page.description)
   html = replaceMetaContent(html, 'property', 'og:url', url)
+  if (page.image) html = replaceMetaContent(html, 'property', 'og:image', page.image)
+  if (page.imageAlt) html = replaceMetaContent(html, 'property', 'og:image:alt', page.imageAlt)
   const canonical = /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/
   if (!canonical.test(html)) throw new Error('index.html has no <link rel="canonical">')
   html = html.replace(canonical, `<link rel="canonical" href="${escapeAttribute(url)}" />`)

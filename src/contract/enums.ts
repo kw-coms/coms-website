@@ -3,6 +3,7 @@
  *
  * Source of truth: https://github.com/choijunhuk/coms-shared-contract (enums.js)
  * Vendored commit: 44c6cbcbf4b176ebf49037b6195ff6ad38aebdb2 (synced 2026-09-02)
+ * NoticeCategory.STUDY mirrors the backend enum added after this vendored commit.
  *
  * To sync: copy enums.js from the coms-shared-contract repo into this file,
  * keeping this header. We vendor (instead of a `github:` npm dependency)
@@ -36,6 +37,7 @@ export const CommunityCategory = /** @type {const} */ ({
 // Notice.Category
 export const NoticeCategory = /** @type {const} */ ({
   GENERAL: "GENERAL",
+  STUDY: "STUDY",
   PROMOTION: "PROMOTION",
   SMALL_GROUP: "SMALL_GROUP",
   JOB: "JOB",

@@ -6,7 +6,7 @@ import { useAuth } from '../../contexts/useAuth'
 import { listStudyGroups } from '../../services/studyGroupApi'
 import { groupCounts, GROUPS_KEY } from './groups/studyGroupHelpers'
 import { GroupCards } from './groups/StudyGroupCards'
-import { ArrowRight, CircuitBoard, Code2, Coffee } from 'lucide-react'
+import { ArrowRight, CircuitBoard, Code2, Coffee, Database, GitBranch, LockKeyhole, Smartphone, Sparkles } from 'lucide-react'
 import { STUDIES } from './studies'
 import { readProgress } from './exercises/progress'
 import './study.css'
@@ -21,7 +21,18 @@ const GLYPHS: Record<string, ReactNode> = {
   c: <span className="study-glyph-text study-glyph-big">C</span>,
   java: <Coffee size={22} strokeWidth={2} />,
   python: <span className="study-glyph-text">Py</span>,
+  sql: <Database size={22} strokeWidth={2} />,
+  app: <Smartphone size={22} strokeWidth={2} />,
+  git: <GitBranch size={22} strokeWidth={2} />,
+  prompt: <Sparkles size={22} strokeWidth={2} />,
+  security: <LockKeyhole size={22} strokeWidth={2} />,
 }
+
+const tracks = [
+  { id: 'programming', title: '프로그래밍과 데이터', note: '처음 쓰는 코드부터 데이터를 읽는 방법까지', ids: ['web', 'c', 'java', 'python', 'sql'] },
+  { id: 'making', title: '직접 만들기', note: '화면과 회로를 설계하고 결과를 확인해요', ids: ['arduino', 'app'] },
+  { id: 'working', title: '함께 만들고 지키기', note: '협업 도구와 AI 사용, 서비스 보안의 기본', ids: ['git', 'prompt', 'security'] },
+]
 
 /** Number of finished parts saved for a study, or 0 (also when storage is unavailable). */
 function savedDone(progressKey: string) {
@@ -68,15 +79,12 @@ export default function StudyHubPage() {
           <span><b>알고리즘 문제</b> 오늘의 문제 · 주간 문제</span>
           <ArrowRight size={16} aria-hidden="true" />
         </Link>
-        <section className="study-hub-groups" aria-labelledby="study-groups-title">
-          <div className="study-hub-groups-head"><div><h2 id="study-groups-title">스터디 모임</h2><p>함께 배우고 출석과 자료를 한곳에서 확인하세요.</p></div><Link className="apple-action-secondary" to="/study/groups">모임 전체 보기</Link></div>
-          {groups.isPending && <p role="status">모임을 불러오는 중…</p>}
-          {groups.isError && <p role="alert">모임을 불러오지 못했습니다. <button type="button" className="study-group-link-button" onClick={() => void groups.refetch()}>다시 시도</button></p>}
-          {groups.data && <><div className="study-group-counts"><span>진행 중 {groupCounts(groups.data).ACTIVE}</span><span>모집 중 {groupCounts(groups.data).RECRUITING}</span>{user && <span>제안 {groupCounts(groups.data).PROPOSED}</span>}</div><GroupCards groups={groups.data.slice(0, 3)} /></>}
-          {user && user.role !== 'ASSOCIATE' && <Link className="apple-action-primary study-hub-propose" to="/study/groups?propose=1">스터디 제안하기</Link>}
-        </section>
-        <ul className="study-hub-grid">
-          {STUDIES.map((study) => {
+        <nav className="study-hub-track-links" aria-label="스터디 분야">
+          {tracks.map((track) => <a key={track.id} href={`#study-track-${track.id}`}>{track.title}</a>)}
+        </nav>
+        {tracks.map((track) => <section key={track.id} className="study-hub-track" aria-labelledby={`study-track-${track.id}`}>
+          <div className="study-hub-track-head"><h2 id={`study-track-${track.id}`}>{track.title}</h2><p>{track.note}</p></div>
+          <ul className="study-hub-grid">{STUDIES.filter((study) => track.ids.includes(study.id)).map((study) => {
             const done = savedDone(study.progressKey)
             return (
               <li key={study.id} className="study-card">
@@ -94,8 +102,15 @@ export default function StudyHubPage() {
                 <Suspense fallback={<div className="ex-hub-summary" data-reserve={resumable.has(study.id) || undefined} aria-hidden="true" />}><StudyPracticeSummary studyId={study.id} reserveResume={resumable.has(study.id)} /></Suspense>
               </li>
             )
-          })}
-        </ul>
+          })}</ul>
+        </section>)}
+        <section className="study-hub-groups" aria-labelledby="study-groups-title">
+          <div className="study-hub-groups-head"><div><h2 id="study-groups-title">스터디 모임</h2><p>함께 배우고 출석과 자료를 한곳에서 확인하세요.</p></div><Link className="apple-action-secondary" to="/study/groups">모임 전체 보기</Link></div>
+          {groups.isPending && <p role="status">모임을 불러오는 중…</p>}
+          {groups.isError && <p role="alert">모임을 불러오지 못했습니다. <button type="button" className="study-group-link-button" onClick={() => void groups.refetch()}>다시 시도</button></p>}
+          {groups.data && <><div className="study-group-counts"><span>진행 중 {groupCounts(groups.data).ACTIVE}</span><span>모집 중 {groupCounts(groups.data).RECRUITING}</span>{user && <span>제안 {groupCounts(groups.data).PROPOSED}</span>}</div><GroupCards groups={groups.data.slice(0, 3)} /></>}
+          {user && user.role !== 'ASSOCIATE' && <Link className="apple-action-primary study-hub-propose" to="/study/groups?propose=1">스터디 제안하기</Link>}
+        </section>
       </div>
     </div>
   )

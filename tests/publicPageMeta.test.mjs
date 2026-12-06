@@ -16,6 +16,7 @@ assert.deepEqual(
   [...sitemapPaths].sort(),
   'publicPageMeta.ts and public/sitemap.xml list the same public pages',
 )
+assert.ok(PUBLIC_PAGE_META.some((page) => page.path === '/notices' && page.title === documentTitleFor('/notices')))
 
 for (const page of PUBLIC_PAGE_META) {
   // The prerendered title is exactly what the app sets once it runs, so the tab never flickers.
@@ -32,7 +33,7 @@ for (const page of PUBLIC_PAGE_META) {
   assert.ok(!html.includes('https://coms.kw.ac.kr/" />'), `${page.path}: no home URL left behind`)
   // Same app: the module entry and the shared og:image are untouched.
   assert.ok(html.includes('<script type="module" src="/src/main.tsx"></script>'), `${page.path}: app entry kept`)
-  assert.ok(html.includes('og-image.jpg'), `${page.path}: og:image kept`)
+  assert.ok(html.includes(page.path === '/notices' ? 'og-notices.jpg' : 'og-image.jpg'), `${page.path}: correct og:image`)
 }
 
 // ─── Values are escaped, and a broken index.html fails the build instead of shipping ───

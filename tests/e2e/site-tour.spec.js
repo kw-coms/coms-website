@@ -412,6 +412,24 @@ test.describe('phone', () => {
     await expect(card).toContainText('스터디 자료와 회로 Lab')
   })
 
+  test('keeps each tutorial action usable on a narrow, short phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await mockOptionalApis(page)
+    await skipIntro(page)
+    await page.goto('/about')
+    await footerStart(page).click()
+    const card = tour(page)
+    for (let step = 0; step < 6; step += 1) {
+      await readyTour(page)
+      const actions = card.locator('.coms-tour-actions')
+      await expect(actions).toBeInViewport({ ratio: 1 })
+      for (const button of await actions.getByRole('button').all()) await expect(button).toBeInViewport({ ratio: 1 })
+      if (step < 5) await actions.getByRole('button', { name: '다음' }).click()
+    }
+    await card.getByRole('button', { name: '완료' }).click()
+    await expect(card).toHaveCount(0)
+  })
+
   test('opens from the mobile menu and follows visible phone controls without overflow', async ({ page }) => {
     await mockOptionalApis(page)
     await skipIntro(page)

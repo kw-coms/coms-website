@@ -32,6 +32,32 @@ const ROUTES = [
 ]
 const entry = (scope, label) => scope.getByRole('button', { name: new RegExp(`^${label}( \\(회원 전용\\))?$`) })
 
+test('member and tool destinations keep their order under task headings across menus and footer', async ({ page }) => {
+  await mockOptionalApis(page)
+  await page.goto('/about')
+  await group(page, '멤버').click()
+  const desktop = panel(page).locator('[data-nav-col="members"]')
+  await expect(desktop.locator('.nav-subsection-title')).toHaveText(['소식·자료', '동아리 활동'])
+  await expect(desktop.getByRole('button')).toHaveCount(9)
+  const desktopTools = panel(page).locator('[data-nav-col="tools"]')
+  await expect(desktopTools.locator('.nav-subsection-title')).toHaveText(['모임 준비', '활동 운영', '부원 작품'])
+  await expect(desktopTools.getByRole('button')).toHaveCount(5)
+
+  const footer = page.getByRole('navigation', { name: '사이트맵' })
+  await expect(footer.locator('.nav-footer-subsection')).toHaveText(['소식·자료', '동아리 활동', '모임 준비', '활동 운영', '부원 작품'])
+  await expect(footer.getByRole('link')).toHaveCount(25)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: '메뉴 열기' }).click()
+  const mobile = page.locator('#mobile-menu [data-tour-group="members"]')
+  await expect(mobile.locator('.nav-m-subsection-title')).toHaveText(['소식·자료', '동아리 활동'])
+  await expect(mobile.getByRole('button')).toHaveCount(9)
+  const mobileTools = page.locator('#mobile-menu [data-tour-group="tools"]')
+  await expect(mobileTools.locator('.nav-m-subsection-title')).toHaveText(['모임 준비', '활동 운영', '부원 작품'])
+  await expect(mobileTools.getByRole('button')).toHaveCount(5)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+})
+
 test.describe('desktop panel', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
