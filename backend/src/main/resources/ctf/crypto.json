@@ -1,0 +1,138 @@
+[
+  {
+    "id": "crypto-hex-note",
+    "title": "16진수 메모",
+    "category": "CRYPTO",
+    "difficulty": "BEGINNER",
+    "summary": "ASCII 문자를 16진수에서 읽어냅니다.",
+    "briefing": "파일의 공백으로 분리된 16진수 byte를 ASCII 문자로 바꾸세요. 나온 소문자 단어를 플래그 본문으로 사용합니다.",
+    "hint": "한 쌍의 16진수 숫자가 문자 하나입니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "note.hex",
+        "content": "6c 61 6d 70 5f 6f 6e"
+      }
+    ],
+    "answerDigest": "82162c4340a00784c05a9a6fcab63b93801d250be788779cb4cab14d3a47179d"
+  },
+  {
+    "id": "crypto-base64-title",
+    "title": "Base64 제목",
+    "category": "CRYPTO",
+    "difficulty": "BEGINNER",
+    "summary": "가상 전시 제목을 Base64에서 복원합니다.",
+    "briefing": "값을 표준 Base64로 디코딩해 ASCII 텍스트를 얻으세요. 얻은 텍스트를 그대로 본문으로 사용합니다.",
+    "hint": "패딩 = 문자는 Base64 문자열 끝에 올 수 있습니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "title.b64",
+        "content": "c21hbGxfc3Rhcg=="
+      }
+    ],
+    "answerDigest": "916db384acafd07cb56811afdbb7dbb1665512ef19b5d9d2abfb6550e9719d92"
+  },
+  {
+    "id": "crypto-caesar-label",
+    "title": "세 칸 이동한 표찰",
+    "category": "CRYPTO",
+    "difficulty": "BEGINNER",
+    "summary": "주어진 알파벳 이동 규칙으로 표찰을 읽습니다.",
+    "briefing": "평문 소문자 a-z를 암호문에서 오른쪽으로 3칸 이동해 적었습니다. z 다음은 a입니다. _는 그대로입니다. 주어진 암호문을 왼쪽으로 3칸 되돌려 플래그 본문으로 쓰세요.",
+    "hint": "암호문 d는 평문 a입니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "label.txt",
+        "content": "Ciphertext: eoxh_sdwk"
+      }
+    ],
+    "answerDigest": "1d7259e9242ca9c849752c2fc9117c3fb04765b9f6e296981a13cf5fce1cf121"
+  },
+  {
+    "id": "crypto-atbash-board",
+    "title": "뒤집힌 알파벳 판",
+    "category": "CRYPTO",
+    "difficulty": "INTERMEDIATE",
+    "summary": "알파벳을 거꾸로 짝지어 읽습니다.",
+    "briefing": "a↔z, b↔y처럼 소문자 알파벳을 서로 대응시키세요. _는 그대로 둡니다. 암호문을 복원한 결과가 플래그 본문입니다.",
+    "hint": "암호문 z는 평문 a입니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "board.txt",
+        "content": "Ciphertext: hrnkov_xziw"
+      }
+    ],
+    "answerDigest": "f7437381e3e9636572c6bf359b7486a13d4aa28c379be057cf45f37220fe6d07"
+  },
+  {
+    "id": "crypto-reverse-pairs",
+    "title": "순서가 뒤집힌 조각",
+    "category": "CRYPTO",
+    "difficulty": "INTERMEDIATE",
+    "summary": "두 단계로 재배열된 표찰을 복원합니다.",
+    "briefing": "암호문은 평문 전체를 뒤집은 뒤 앞에서부터 두 문자씩 자리를 바꿔 만들었습니다. 마지막 한 문자가 남으면 그대로 둡니다. 순서를 반대로 적용해 평문을 복원하세요. _도 일반 문자로 취급합니다.",
+    "hint": "먼저 두 문자씩 다시 자리를 바꾸고, 그 결과 전체를 뒤집으세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "scramble.txt",
+        "content": "Ciphertext: errkmal_aitr"
+      }
+    ],
+    "answerDigest": "b72635be2820b87ac832e8870a06a5f043d24185729b9181396326b973570e09"
+  },
+  {
+    "id": "crypto-number-shifts",
+    "title": "숫자 이동 표",
+    "category": "CRYPTO",
+    "difficulty": "INTERMEDIATE",
+    "summary": "자리별 이동 수를 되돌려 암호문을 읽습니다.",
+    "briefing": "평문 소문자에 아래 shift를 각 자리별로 더해 암호문을 만들었습니다. shift는 0부터 25까지이며 z 다음은 a입니다. _는 문자로 세지 않고 그대로 둡니다. 암호문 각 문자에서 shift를 빼 평문을 구하세요.",
+    "hint": "shift=1일 때 암호문 c는 평문 b입니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "shifts.csv",
+        "content": "cipher,shift\np,3\nb,1\nt,4\ns,1\nt,5\nx,9\no,2\nseparator_after_plain_letter=3"
+      }
+    ],
+    "answerDigest": "920f0d667021b6657093581fcea51cf8ed0efbf7902285e9f0a5c0275c606371"
+  },
+  {
+    "id": "crypto-xor-card",
+    "title": "한 바이트 열쇠",
+    "category": "CRYPTO",
+    "difficulty": "ADVANCED",
+    "summary": "가상 카드의 ASCII 바이트를 복원합니다.",
+    "briefing": "각 평문 ASCII byte에 동일한 10진수 key 19를 XOR해 기록했습니다. 파일의 16진수 바이트를 복원하고 소문자 ASCII 결과를 플래그 본문으로 사용하세요.",
+    "hint": "각 암호문 byte에 같은 key를 다시 XOR하면 원래 byte가 나옵니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "card.hex",
+        "content": "key_decimal=19\ncipher_hex=70 7f 7c 70 78 4c 60 6a 7d 70"
+      }
+    ],
+    "answerDigest": "18e3e7295b6acc6d65e7db0b58e9b16971d6a373ad9d82017ae293f596de7e6a"
+  },
+  {
+    "id": "crypto-column-read",
+    "title": "열로 읽은 이름표",
+    "category": "CRYPTO",
+    "difficulty": "ADVANCED",
+    "summary": "행으로 쓰고 열로 읽은 표찰을 복원합니다.",
+    "briefing": "평문을 왼쪽부터 폭 4칸의 행에 순서대로 쓰고, 빈칸을 채우지 않은 채 왼쪽 열부터 아래 방향으로 읽어 암호문을 만들었습니다. 총 문자 수는 자료와 같습니다. 행 길이는 4, 4, 마지막 행은 남은 문자 수입니다. 복원한 평문이 플래그 본문입니다. _도 문자 한 칸입니다.",
+    "hint": "열별 문자 수는 3, 3, 3, 2입니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "columns.txt",
+        "content": "width=4\nlength=11\ncolumn_stream=seairtl_evg"
+      }
+    ],
+    "answerDigest": "2d4dfccff986a9542a53db4b49427f0302389fce704a43fa88a23879f6627669"
+  }
+]

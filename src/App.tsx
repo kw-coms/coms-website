@@ -79,6 +79,8 @@ const StudyHubPage = lazy(() => import('./pages/study/StudyHubPage'))
 const StudyGroupsPage = lazy(() => import('./pages/study/groups/StudyGroupsPage'))
 const StudyGroupPage = lazy(() => import('./pages/study/groups/StudyGroupPage'))
 const AlgorithmPage = lazy(() => import('./pages/study/exercises/AlgorithmPage'))
+const CtfCatalogPage = lazy(() => import('./pages/ctf/CtfCatalogPage'))
+const CtfChallengePage = lazy(() => import('./pages/ctf/CtfChallengePage'))
 const CodingSettingsPage = lazy(() => import('./pages/study/exercises/CodingSettingsPage'))
 const ClubBattlesPage = lazy(() => import('./pages/study/exercises/ClubBattlesPage'))
 const ClubTournamentsPage = lazy(() => import('./pages/study/exercises/ClubTournamentsPage'))
@@ -247,6 +249,8 @@ function App() {
         <Route path="/study/algorithms/problem-sets" element={<ClubProblemSetsPage />} />
         <Route path="/study/algorithms/authoring" element={<ProblemAuthoringPage />} />
         <Route path="/study/algorithms/:problemNumber" element={<ProblemPage />} />
+        <Route path="/study/ctf" element={<CtfCatalogPage />} />
+        <Route path="/study/ctf/:id" element={<CtfChallengePage />} />
         <Route path="/study/certifications" element={<CertificationPracticePage />} />
         <Route path="/study/:id" element={<StudyPage />} />
         <Route path="/study/:id/practice" element={<PracticeListPage />} />

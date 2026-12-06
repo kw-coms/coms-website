@@ -1,0 +1,150 @@
+[
+  {
+    "id": "forensics-poster-manifest",
+    "title": "포스터 원본 확인",
+    "category": "FORENSICS",
+    "difficulty": "BEGINNER",
+    "summary": "저장된 행사 포스터 중 원본과 다른 파일을 찾습니다.",
+    "briefing": "기준표의 fingerprint와 보관 목록의 fingerprint를 이름별로 대조하세요. 값이 달라진 유일한 파일의 label과 상태 tag를 밑줄로 연결해 제출하세요. 대소문자는 자료 그대로 소문자입니다.",
+    "hint": "같은 파일 이름끼리 fingerprint를 비교하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "baseline.csv",
+        "content": "file,label,fingerprint\nposter_a.png,poster_a,7c2e\nposter_b.png,poster_b,903f\nposter_c.png,poster_c,ae11"
+      },
+      {
+        "name": "archive.csv",
+        "content": "file,fingerprint,tag\nposter_a.png,7c2e,ok\nposter_b.png,90af,delta\nposter_c.png,ae11,ok"
+      }
+    ],
+    "answerDigest": "5e6cebfadfe0b82224eec6e2a000012d7d0247f7daee93125754c4a8538da4cd"
+  },
+  {
+    "id": "forensics-export-order",
+    "title": "백업 완료 순서",
+    "category": "FORENSICS",
+    "difficulty": "BEGINNER",
+    "summary": "가상 백업 작업의 마지막 완료본을 식별합니다.",
+    "briefing": "시각은 모두 UTC입니다. status가 complete인 행 중 completed_at이 가장 늦은 행을 고르세요. 그 행의 bundle과 revision을 밑줄로 연결해 제출하세요. queued와 failed는 제외합니다.",
+    "hint": "시작 시각 대신 완료 시각을 비교하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "backup.csv",
+        "content": "bundle,revision,status,completed_at_utc\nsnapshot_a,r1,complete,2026-01-08T11:20:00Z\nsnapshot_b,r2,failed,2026-01-08T12:05:00Z\nsnapshot_c,r3,complete,2026-01-08T11:59:00Z\nsnapshot_d,r4,queued,2026-01-08T12:10:00Z"
+      }
+    ],
+    "answerDigest": "3c4021a6a60ccb1a350456ebc61c0f83ad95f120174394ff422546453edf127b"
+  },
+  {
+    "id": "forensics-copy-source",
+    "title": "복사본의 출처",
+    "category": "FORENSICS",
+    "difficulty": "BEGINNER",
+    "summary": "두 개의 복사본이 어떤 원본에서 왔는지 기록을 읽습니다.",
+    "briefing": "복사본 copy_07의 byte_length와 digest_prefix가 모두 일치하는 원본 한 개를 찾으세요. 해당 원본의 label과 copy_07의 보관함 zone을 밑줄로 연결하세요. digest_prefix는 이 문제 안에서 비교용으로만 사용합니다.",
+    "hint": "크기와 digest_prefix를 함께 비교하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "originals.csv",
+        "content": "label,byte_length,digest_prefix\nreport_alpha,2048,3afe\nreport_beta,2048,902d\nreport_gamma,3072,902d"
+      },
+      {
+        "name": "copies.csv",
+        "content": "copy_id,byte_length,digest_prefix,zone\ncopy_07,2048,902d,cold\ncopy_08,3072,902d,warm"
+      }
+    ],
+    "answerDigest": "d2fcd3eb4da6b44e0c30fc6cb8cd2c2041bf03f85048d800ac12340ee55a8d9a"
+  },
+  {
+    "id": "forensics-checksum-ledger",
+    "title": "이동 중 바뀐 기록",
+    "category": "FORENSICS",
+    "difficulty": "INTERMEDIATE",
+    "summary": "가상 전시 파일의 간단한 검사 값을 확인합니다.",
+    "briefing": "각 행의 check는 (첫 번째 byte + 두 번째 byte + 세 번째 byte) mod 10 입니다. check가 맞지 않는 유일한 행의 asset과 phase를 밑줄로 연결하세요. 숫자는 모두 십진수입니다.",
+    "hint": "각 행의 세 숫자를 더해 일의 자리와 check를 비교하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "transfers.csv",
+        "content": "asset,phase,byte_1,byte_2,byte_3,check\nslide_a,ingest,3,8,6,7\nslide_b,review,5,2,7,4\nslide_c,publish,4,9,1,5\nslide_d,archive,8,8,3,9"
+      }
+    ],
+    "answerDigest": "a546cf416d7cc50c84413a3e25973c131ef0e5365ce1b422595b52b463dd3827"
+  },
+  {
+    "id": "forensics-file-pair",
+    "title": "같은 이름의 다른 내용",
+    "category": "FORENSICS",
+    "difficulty": "INTERMEDIATE",
+    "summary": "파일 이름이 같아도 내용이 같은지 검사합니다.",
+    "briefing": "두 보관 목록에서 같은 path를 가진 행을 대조하세요. content_id가 다른 유일한 path의 project와 B 목록의 shelf를 밑줄로 연결해 제출하세요. path의 파일 이름은 답에 쓰지 않습니다.",
+    "hint": "A와 B에서 path가 같은 행을 먼저 찾으세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "store_a.csv",
+        "content": "path,project,content_id\n/g1/readme.txt,group_one,aa73\n/g2/chart.csv,group_two,bc20\n/g3/plan.md,group_three,ffa8"
+      },
+      {
+        "name": "store_b.csv",
+        "content": "path,content_id,shelf\n/g1/readme.txt,aa73,blue\n/g2/chart.csv,bc29,red\n/g3/plan.md,ffa8,green"
+      }
+    ],
+    "answerDigest": "7d944d60d561a68d79a50d72fdecce350cdf8b6d0ae1ee9bca18d3fb9130cb33"
+  },
+  {
+    "id": "forensics-fragment-rebuild",
+    "title": "분할된 메모 복원",
+    "category": "FORENSICS",
+    "difficulty": "INTERMEDIATE",
+    "summary": "여러 조각으로 나뉜 연습용 메모를 복원합니다.",
+    "briefing": "bundle이 n7이고 state가 verified인 조각만 선택하세요. seq 오름차순으로 token을 이어 붙인 뒤 밑줄 하나로 연결해 제출하세요. 중복된 rejected 조각은 사용하지 않습니다.",
+    "hint": "bundle, state, seq 세 열을 차례로 확인하세요.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "fragments.csv",
+        "content": "bundle,seq,token,state\nn7,3,ledger,verified\nn8,1,other,verified\nn7,2,quiet,verified\nn7,2,noisy,rejected\nn7,1,blue,verified"
+      }
+    ],
+    "answerDigest": "74d0c9a416e7708810287a6bc40717a5a8f24cc588ca3123076b6c9b6354d5dd"
+  },
+  {
+    "id": "forensics-review-chain",
+    "title": "검토 체인의 확정본",
+    "category": "FORENSICS",
+    "difficulty": "ADVANCED",
+    "summary": "여러 번 검토된 가상 문서의 최종 확정본을 찾습니다.",
+    "briefing": "문서별 revision에서 status가 approved이고 parent가 이전 approved revision인 체인만 인정합니다. revision v1은 parent root여야 합니다. 길이가 가장 긴 체인의 마지막 행을 고르세요. 길이가 같으면 approved_at_utc가 더 빠른 체인을 고릅니다. 마지막 행의 doc과 marker를 밑줄로 연결하세요.",
+    "hint": "승인된 행이라도 부모 관계가 끊기면 그 체인에 포함되지 않습니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "reviews.csv",
+        "content": "doc,revision,parent,status,approved_at_utc,marker\nmanual_a,v1,root,approved,2026-02-02T10:00:00Z,seed\nmanual_a,v2,v1,approved,2026-02-02T10:20:00Z,steady\nmanual_a,v3,v2,approved,2026-02-02T11:00:00Z,final\nmanual_b,v1,root,approved,2026-02-02T09:00:00Z,seed\nmanual_b,v2,v1,rejected,2026-02-02T09:20:00Z,skip\nmanual_b,v3,v2,approved,2026-02-02T10:30:00Z,wrong\nmanual_c,v1,root,approved,2026-02-02T08:00:00Z,seed\nmanual_c,v2,v1,approved,2026-02-02T08:30:00Z,close"
+      }
+    ],
+    "answerDigest": "8c2fe82539e3752c4c44c22c987b814ca4e18db3bf5f97ed1666e5634f104533"
+  },
+  {
+    "id": "forensics-day-boundary",
+    "title": "자정 넘은 작업 기록",
+    "category": "FORENSICS",
+    "difficulty": "ADVANCED",
+    "summary": "가상 기기 기록에서 한국 날짜를 기준으로 복구 완료 파일을 찾습니다.",
+    "briefing": "모든 시각은 UTC입니다. 한국 시각은 UTC보다 9시간 빠릅니다. 한국 날짜가 2026-03-05이고 result가 restored인 행만 고르세요. 그중 elapsed_ms가 가장 작은 행의 device와 build를 밑줄로 연결하세요. 동률이면 timestamp_utc가 빠른 행을 고릅니다.",
+    "hint": "UTC 3월 4일 15시 이후가 한국 3월 5일입니다.",
+    "flagFormat": "COMS{소문자_식별자}",
+    "artifacts": [
+      {
+        "name": "restore.csv",
+        "content": "device,build,timestamp_utc,result,elapsed_ms\nunit_alpha,b1,2026-03-04T14:59:00Z,restored,40\nunit_beta,b2,2026-03-04T15:10:00Z,restored,82\nunit_gamma,b3,2026-03-04T22:20:00Z,restored,58\nunit_delta,b4,2026-03-05T03:10:00Z,failed,10\nunit_epsilon,b5,2026-03-05T15:00:00Z,restored,33"
+      }
+    ],
+    "answerDigest": "8abd3986c952100645df479fd13c0b3bebcd899228df998772581d3d7b859b14"
+  }
+]
