@@ -46,3 +46,32 @@ test('lesson progress restores from the account and imports browser progress onl
   await page.goto('/study')
   await expect(page.getByRole('link', { name: /강의 이어가기.*Git/ })).toHaveAttribute('href', '/study/git#start')
 })
+
+test('a progress outage offers a retry without moving an open lesson', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  let failProgress
+  const failure = new Promise((resolve) => { failProgress = resolve })
+  let attempts = 0
+  await page.route('**/api/study-progress/git', async (route) => {
+    attempts += 1
+    if (attempts === 1) {
+      await failure
+      return route.fulfill({ status: 403, json: { message: '테스트용 진도 조회 실패' } })
+    }
+    return route.fulfill({ json: { courseId: 'git', chapters: ['start'], practices: [] } })
+  })
+
+  await page.goto('/study/git')
+  const heading = page.locator('#release h2')
+  await heading.scrollIntoViewIfNeeded()
+  await page.evaluate(() => document.fonts.ready)
+  const position = () => heading.evaluate((element) => element.getBoundingClientRect().top + window.scrollY)
+  const before = await position()
+  failProgress()
+  const retry = page.getByRole('button', { name: '다시 불러오기', exact: true })
+  await expect(retry).toBeVisible()
+  expect(Math.abs((await position()) - before)).toBeLessThanOrEqual(1)
+  await retry.click()
+  await expect(page.locator('input[data-done=start]')).toBeChecked()
+})

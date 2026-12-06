@@ -8,6 +8,7 @@ import { loadStudyChapters, loadStudyHtml } from './studyContent'
 import { useAuth } from '../../contexts/useAuth'
 import { useCineReveal } from '../../hooks/useSceneProgress'
 import MembersGate, { AuthCheckFailed } from '../../components/MembersGate'
+import { dismissToast, showToast } from '../../components/common/Toast'
 import { mergeStudyCourseProgress, setStudyChapterCompletion, type CourseProgress } from '../../services/studyCourseProgressApi'
 import { useCourseProgress, useSaveCourseProgress } from './progress/useCourseProgress'
 import { hasCoursePractice } from './practice/coursePracticeIds'
@@ -36,9 +37,9 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
   const [loaded, setLoaded] = useState<{ id: string; html: string } | null>(null)
   const [failed, setFailed] = useState(false)
   const progress = useCourseProgress(studentId, id)
+  const { isError: progressUnavailable, isFetching: loadingProgress, refetch: refetchProgress } = progress
   const saveProgress = useSaveCourseProgress(studentId)
   const [legacy, setLegacy] = useState(() => legacyChapters(id, study.progressKey))
-  const [progressError, setProgressError] = useState(false)
   const [savingProgress, setSavingProgress] = useState(false)
   const layoutRef = useRef<HTMLDivElement>(null)
   const studyPage = useRef<ReturnType<typeof initStudyPage> | null>(null)
@@ -61,12 +62,11 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
 
   async function saveChange(action: () => Promise<CourseProgress>) {
     setSavingProgress(true)
-    setProgressError(false)
     try {
       saveProgress(await action())
       return true
     } catch {
-      setProgressError(true)
+      showToast({ message: '진도를 저장하지 못했습니다. 다시 시도해 주세요.', tone: 'error' })
       return false
     } finally {
       setSavingProgress(false)
@@ -94,6 +94,17 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
   useEffect(() => {
     studyPage.current?.setProgress(progress.data?.chapters ?? [], !progress.isSuccess || savingProgress)
   }, [html, progress.data, progress.isSuccess, savingProgress])
+
+  useEffect(() => {
+    if (!progressUnavailable || loadingProgress) return
+    const notice = showToast({
+      message: '계정 진도를 불러오지 못했습니다.',
+      tone: 'error',
+      duration: 0,
+      action: { label: '다시 불러오기', onClick: () => void refetchProgress() },
+    })
+    return () => dismissToast(notice)
+  }, [progressUnavailable, loadingProgress, refetchProgress])
 
   async function importLegacy() {
     if (!await saveChange(() => mergeStudyCourseProgress(id, legacy))) return
@@ -158,10 +169,8 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
         <Link to="/study"><ArrowLeft size={14} aria-hidden="true" /> 스터디 목록</Link>
         {hasCoursePractice(id) && <Link className="apple-action-secondary" to={`/study/${id}/practice`}>실습 문제 풀기</Link>}
       </div>
-      {(legacy.length > 0 || progress.isError || progressError) && <div className="study-progress-controls">
-        {legacy.length > 0 && <button type="button" className="apple-action-secondary" disabled={savingProgress} onClick={() => void importLegacy()}>이 브라우저의 내 진도 {legacy.length}개 가져오기</button>}
-        {progress.isError && <p role="alert">계정 진도를 불러오지 못했습니다. <button type="button" onClick={() => void progress.refetch()}>다시 불러오기</button></p>}
-        {progressError && <p role="alert">진도를 저장하지 못했습니다. 다시 시도해 주세요.</p>}
+      {legacy.length > 0 && <div className="study-progress-controls">
+        <button type="button" className="apple-action-secondary" disabled={savingProgress} onClick={() => void importLegacy()}>이 브라우저의 내 진도 {legacy.length}개 가져오기</button>
       </div>}
       {markup ? (
         // Bundled server resource under backend/src/main/resources/study-lessons, never supplied by users.
