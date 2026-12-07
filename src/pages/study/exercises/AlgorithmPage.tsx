@@ -9,6 +9,7 @@ import { useFavorites } from '../../../hooks/useFavorites'
 import FavoriteButton from '../../../components/FavoriteButton'
 import { algorithmChallenges } from './algorithmChallenges'
 import { useJudgeProgress, shareJudgeResult } from './judgeProgress'
+import { JudgePagination } from './JudgePagination'
 import { JudgeTierBadge } from './JudgeTierBadge'
 import { JUDGE_TIER_FAMILIES, judgeTier, votedProblem } from './judgeTiers'
 import { problemStatus } from './navigation'
@@ -94,10 +95,6 @@ export default function AlgorithmPage() {
       return next
     }, { replace: true })
   }
-  const pageNumbers = Array.from({ length: Math.min(5, pageCount) }, (_, index) =>
-    Math.max(1, Math.min(page - 2, pageCount - 4)) + index,
-  )
-
   useEffect(() => {
     const refresh = () => setNow(Date.now())
     const timer = window.setTimeout(refresh, Math.max(0, nextMidnight - Date.now()))
@@ -222,11 +219,7 @@ export default function AlgorithmPage() {
             </li>
           })}
         </ul> : <div className="judge-empty"><p>일치하는 문제가 없습니다.</p><button type="button" onClick={() => setSearch({}, { replace: true })}>조건 초기화</button></div>}
-        {pageCount > 1 && <nav className="judge-pagination" aria-label="문제 목록 페이지">
-          <button type="button" disabled={page === 1} onClick={() => changeFilter('page', String(page - 1))} aria-label="이전 페이지"><ArrowLeft size={16} /></button>
-          {pageNumbers.map((number) => <button key={number} type="button" aria-current={number === page ? 'page' : undefined} onClick={() => changeFilter('page', String(number))}>{number}</button>)}
-          <button type="button" disabled={page === pageCount} onClick={() => changeFilter('page', String(page + 1))} aria-label="다음 페이지"><ArrowRight size={16} /></button>
-        </nav>}
+        <JudgePagination page={page} pageCount={pageCount} label="문제 목록 페이지" onPage={(next) => changeFilter('page', String(next))} />
       </section>
     </div>
   </main>

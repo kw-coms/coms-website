@@ -452,8 +452,8 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
     return <main className="study-page ex-page judge-problem" data-split data-view={view}>
       <header className="judge-ws-head">
         <ProblemBackLink studyId={studyId} fromAlgorithms={fromAlgorithms} />
-        <div className="judge-ws-id"><p className="ex-eyebrow">문제 {number}번</p><div className="judge-title-row"><PageHeading>{problem.title}</PageHeading>{favorite}</div></div>
-        <div className="ex-meta"><JudgeTierBadge problem={problem} stats={catalogStats?.[number]} />{problem.topics.map((topic) => <span key={topic}>{topic}</span>)}</div>
+        <div className="judge-ws-id"><p className="ex-eyebrow">문제 {number}번</p><div className="judge-title-row"><PageHeading>{problem.title}</PageHeading>{favorite}</div>
+          <div className="ex-meta"><JudgeTierBadge problem={problem} stats={catalogStats?.[number]} />{problem.topics.map((topic) => <span key={topic}>{topic}</span>)}</div></div>
       </header>
       <div className="judge-ws">
         <nav className="judge-tabs" aria-label="문제 메뉴">
