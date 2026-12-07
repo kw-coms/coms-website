@@ -108,6 +108,8 @@ export const pwaOptions = {
       /\/(share|share-data|share-image)$/,
       // Demo sandbox for /study: a real document with its own CSP (nginx.frontend.conf), never the SPA shell.
       /^\/study-sandbox\.html$/,
+      // Live judge sandbox on the algorithm hub: same treatment.
+      /^\/judge-sandbox\.html$/,
       // The code runner API of the study playground (fetch calls, never navigations; denied for completeness).
       /^\/study\/api\//,
       // Circuit Lab (lab/): its own app, built into the same image under /lab/ (Dockerfile.frontend).

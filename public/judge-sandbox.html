@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>judge sandbox</title>
+<script>
+// Runs the visitor-typed JavaScript of the home page's live judge (src/pages/home/liveJudge).
+// Served with its own CSP that includes `sandbox allow-scripts` (nginx.frontend.conf), so this document has an
+// opaque origin even when opened top-level: no cookies, storage or same-origin fetch. The parent embeds it with
+// <iframe sandbox="allow-scripts"> and hands over one MessageChannel port; every later message uses that port
+// and carries the nonce from the init message. Init is accepted once, and only from the parent window.
+(function () {
+  'use strict';
+
+  // Body of the worker: reads one {code, stdin}, runs it with input() and console.log, posts the outcome.
+  function workerMain() {
+    postMessage('ready');
+    onmessage = function (e) {
+      var lines = String(e.data.stdin).split('\n');
+      var p = 0, size = 0, out = [];
+      var input = function () { return p < lines.length ? lines[p++] : undefined; };
+      var log = function () {
+        var s = Array.prototype.map.call(arguments, String).join(' ');
+        if (size < 2e6) { size += s.length + 1; out.push(s); }
+      };
+      var con = { log: log, info: log, warn: function () {}, error: function () {}, debug: function () {} };
+      var send = postMessage;
+      try {
+        // Network and messaging globals are shadowed as a courtesy; the real barrier is the CSP and the opaque origin.
+        var fn = new Function('input', 'console', 'self', 'postMessage', 'fetch', 'XMLHttpRequest', 'importScripts', 'WebSocket', String(e.data.code));
+        var t0 = performance.now();
+        fn(input, con);
+        send({ ok: true, out: out.join('\n'), ms: performance.now() - t0 });
+      } catch (err) {
+        send({ ok: false, err: String((err && err.message) || err) });
+      }
+    };
+  }
+
+  var MAX_LIMIT = 5000;
+  var blobUrl = null;
+  var port = null;
+  var nonce = '';
+  var spare = null;
+
+  function spawn() {
+    if (!blobUrl) blobUrl = URL.createObjectURL(new Blob(['(' + workerMain.toString() + ')()'], { type: 'text/javascript' }));
+    var w = new Worker(blobUrl);
+    var h = { w: w, t0: performance.now(), ms: 0 };
+    h.ready = new Promise(function (resolve, reject) {
+      w.onmessage = function (e) { if (e.data === 'ready') { h.ms = performance.now() - h.t0; resolve(); } };
+      w.onerror = function (ev) { reject(new Error(ev.message || 'worker error')); };
+    });
+    return h;
+  }
+
+  function reply(id, data) {
+    data.nonce = nonce;
+    data.id = id;
+    port.postMessage(data);
+  }
+
+  function compile(id, code) {
+    var t0 = performance.now();
+    try { new Function('input', 'console', code); reply(id, { t: 'compiled', ok: true, ms: performance.now() - t0 }); }
+    catch (err) { reply(id, { t: 'compiled', ok: false, message: String(err && err.name ? err.name + ': ' + err.message : err) }); }
+  }
+
+  function prepare(id) {
+    if (spare) spare.w.terminate();
+    var h = spawn();
+    spare = h;
+    h.ready.then(
+      function () { reply(id, { t: 'prepared', ok: true, ms: h.ms }); },
+      function (err) { reply(id, { t: 'prepared', ok: false, message: String(err.message) }); }
+    );
+  }
+
+  function run(id, code, stdin, limit) {
+    var h = spare || spawn();
+    spare = null;
+    var done = false;
+    var timer = 0;
+    function fin(data) {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      h.w.terminate();
+      data.t = 'result';
+      reply(id, data);
+    }
+    h.ready.then(function () {
+      timer = setTimeout(function () { fin({ k: 'tle' }); }, limit);
+      h.w.onerror = function (ev) { if (ev.preventDefault) ev.preventDefault(); fin({ k: 're', err: ev.message || 'worker error' }); };
+      h.w.onmessage = function (e) {
+        var d = e.data;
+        if (d && d.ok === true) fin({ k: 'ok', out: String(d.out), ms: Number(d.ms) || 0 });
+        else if (d && d.ok === false) fin({ k: 're', err: String(d.err) });
+      };
+      h.w.postMessage({ code: code, stdin: stdin });
+    }, function (err) { fin({ k: 're', err: String(err.message) }); });
+  }
+
+  function onPort(e) {
+    var d = e.data;
+    if (!d || d.nonce !== nonce || typeof d.id !== 'number') return;
+    if (d.t === 'compile' && typeof d.code === 'string') compile(d.id, d.code);
+    else if (d.t === 'prepare') prepare(d.id);
+    else if (d.t === 'run' && typeof d.code === 'string' && typeof d.stdin === 'string') {
+      run(d.id, d.code, d.stdin, Math.min(MAX_LIMIT, Math.max(1, Number(d.limit) || 1000)));
+    }
+  }
+
+  window.addEventListener('message', function onInit(e) {
+    if (port || window.parent === window || e.source !== window.parent) return;
+    var d = e.data;
+    if (!d || d.t !== 'coms-judge-init' || typeof d.nonce !== 'string' || !e.ports || !e.ports[0]) return;
+    port = e.ports[0];
+    nonce = d.nonce;
+    window.removeEventListener('message', onInit);
+    port.onmessage = onPort;
+    port.postMessage({ nonce: nonce, t: 'ready' });
+  });
+})();
+</script>
+</head>
+<body></body>
+</html>

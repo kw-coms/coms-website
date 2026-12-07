@@ -1,0 +1,43 @@
+/* The home page's problem map. Cells are neutral and only differ in brightness (tier); the single accent marks
+   the problem the judge above just ran. Tier color appears only on the small badge in the tooltip. */
+
+.pm { padding-top: clamp(8px, 2vw, 24px); }
+.pm-sh { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 22px; }
+.pm-sh h2 { margin: 0; min-height: 1.15em; font-size: clamp(28px, 3.4vw, 46px); font-weight: 900; letter-spacing: -.045em; line-height: 1.15; word-break: keep-all; }
+.pm-sh p { max-width: 34em; margin: 0; color: var(--app-muted); font-size: 15px; word-break: keep-all; }
+.pm-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 20px; color: var(--app-muted); font-size: 13px; }
+.pm-sw { display: flex; gap: 3px; }
+.pm-sw i, .pm-live-key i { display: block; width: 14px; height: 14px; border-radius: 3px; }
+.pm-live-key { display: flex; align-items: center; gap: 8px; margin-left: 18px; }
+.pm-live-key i { background: var(--app-accent); }
+
+.pm-maps { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1.25fr); gap: 28px 40px; min-height: 360px; }
+.pm-skeleton { grid-column: 1 / -1; border: 1px dashed var(--app-hairline); border-radius: 12px; }
+.pm-fail { grid-column: 1 / -1; margin: 0; color: var(--app-muted); }
+.pm-mh { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.pm-mh h3 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.03em; }
+.pm-cnt { margin-left: auto; color: var(--app-muted); font-size: 13px; }
+.pm-fchips { display: flex; flex-wrap: wrap; gap: 2px 6px; margin-bottom: 14px; }
+.pm-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--app-hairline-strong); border-radius: 999px; background: transparent; color: var(--app-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.pm-chip:hover { border-color: var(--app-muted); }
+.pm-chip[aria-pressed='true'] { border-color: var(--app-accent); background: var(--app-surface-soft); box-shadow: inset 0 0 0 1px var(--app-accent); }
+.pm-chip small { margin-left: 7px; color: var(--app-muted); font-size: 12px; font-weight: 500; }
+
+.pm-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+.pm-cell { display: block; width: 16px; height: 16px; border-radius: 3px; background: color-mix(in srgb, var(--app-text) calc(var(--lv, 10) * 1%), transparent); transition: opacity .45s ease, transform .45s ease; }
+.pm-l0 { --lv: 10; } .pm-l1 { --lv: 22; } .pm-l2 { --lv: 36; } .pm-l3 { --lv: 52; } .pm-l4 { --lv: 70; }
+.pm-sw .pm-l0, .pm-sw .pm-l1, .pm-sw .pm-l2, .pm-sw .pm-l3, .pm-sw .pm-l4 { background: color-mix(in srgb, var(--app-text) calc(var(--lv) * 1%), transparent); }
+.pm-cell.pm-live { background: var(--app-accent); }
+.pm-cell.pm-off { opacity: .09; transform: scale(.7); }
+.pm-cell.pm-off:hover { opacity: .6; }
+.pm-cell:hover, .pm-cell:focus-visible { position: relative; z-index: 1; outline: 2px solid var(--app-text); outline-offset: 1px; }
+.pm-cell.pm-live:hover, .pm-cell.pm-live:focus-visible { outline-color: var(--app-accent); }
+
+.pm-tip { position: fixed; z-index: 60; max-width: 300px; padding: 9px 12px; border: 1px solid var(--app-hairline-strong); border-radius: 8px; background: var(--app-surface-elevated); box-shadow: 0 10px 30px -10px rgb(0 0 0 / .6); color: var(--app-text); font-size: 13px; font-weight: 600; line-height: 1.5; opacity: 0; pointer-events: none; transition: opacity .12s; }
+.pm-tip.is-on { opacity: 1; }
+.pm-tip code { margin-right: 6px; color: var(--app-muted); font-size: 12px; font-weight: 600; }
+.pm-tip .judge-tier { display: inline-flex; margin-left: 6px; vertical-align: 1px; }
+
+@media (max-width: 980px) { .pm-maps { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .pm-cell { width: 14px; height: 14px; } .pm-grid { gap: 3px; } }
+@media (prefers-reduced-motion: reduce) { .pm-cell, .pm-chip, .pm-tip { transition: none; } }
