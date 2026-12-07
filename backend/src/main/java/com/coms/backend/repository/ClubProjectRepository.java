@@ -30,6 +30,8 @@ public interface ClubProjectRepository extends JpaRepository<ClubProject, Long> 
 
     long countByCategory(String category);
 
+    long countByOwnerStudentId(String ownerStudentId);
+
     @Query("SELECT p.category AS category, COUNT(p) AS total FROM ClubProject p WHERE p.reviewStatus = :status GROUP BY p.category")
     List<Object[]> countByCategory(@Param("status") ClubProject.ReviewStatus status);
 }
