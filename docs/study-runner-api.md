@@ -94,11 +94,11 @@ All error bodies are JSON with a Korean `messageKo`; `Content-Type: application/
 | 405 | `{ "error": "rejected", "messageKo" }` | non-POST on `/study/api/run` (`Allow: POST`) | – |
 | 429 | `{ "error": "rate-limited", "messageKo" }` | more than the per-member limit (default **10 runs/min per member**) | 60 |
 | 429 | `{ "error": "rate-limited", "messageKo" }` | member deny-listed for 15 min after making the runner crash or fail cleanup | remaining seconds (≤ 900) |
-| 429 | `{ "error": "busy", "messageKo" }` | queue full (8 waiting), the member already has a request in flight (1 per member), or the job could not start within 15 s of queueing | 20 |
+| 429 | `{ "error": "busy", "messageKo" }` | queue full (8 waiting), the member already has a request in flight (1 per member), or the job could not start within 20 s of queueing | 20 |
 | 500 | `{ "error": "rejected", "messageKo" }` | unexpected server error | – |
 | 503 | `{ "error": "unavailable", "messageKo" }` | sandbox cleanup failed; the runner exits and the container restarts | 30 |
 
-A request always ends within ~55 s (≤ 15 s queue wait + compile ≤ 15 s + run ≤ 10 s + hidden cases ≤ 10 s + cleanup), so the frontend nginx `proxy_read_timeout` should be ~58 s.
+A request always ends within ~55 s (≤ 20 s queue wait + compile ≤ 15 s + run ≤ 10 s + hidden cases ≤ 5 s + cleanup), so the frontend nginx `proxy_read_timeout` should be ~58 s.
 
 ## `GET /study/api/health` (internal only)
 Used by the container healthcheck over the unix socket; do **not** expose it through the public nginx. `200 {"ok":true}` when healthy, `503 {"ok":false}` once cleanup has failed.
