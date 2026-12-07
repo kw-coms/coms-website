@@ -71,14 +71,14 @@ function VerdictView({ verdict }: { verdict: Verdict | null }) {
     </div>
   )
   switch (verdict.kind) {
-    case 'ac': return <>{word}<dl className="lj-v-meta"><div>최대 <b>{fmtMs(verdict.maxMs)} ms</b></div><div>합계 <b>{fmtMs(verdict.sumMs)} ms</b></div><div>케이스 <b>{verdict.passed} / {verdict.total}</b></div></dl></>
+    case 'ac': return <>{word}<div className="lj-v-meta"><div>최대 <b>{fmtMs(verdict.maxMs)} ms</b></div><div>합계 <b>{fmtMs(verdict.sumMs)} ms</b></div><div>케이스 <b>{verdict.passed} / {verdict.total}</b></div></div></>
     case 'wa': {
       const at = firstDifference(verdict.expected, verdict.got)
       return <>{word}<dl className="lj-v-diff"><DiffLine label="기대" text={verdict.expected} at={at} /><DiffLine label="출력" text={verdict.got} at={at} /></dl>
-        <dl className="lj-v-meta"><div>케이스 <b>{verdict.caseNo}</b></div><div>통과 <b>{verdict.passed} / {verdict.total}</b></div></dl></>
+        <div className="lj-v-meta"><div>케이스 <b>{verdict.caseNo}</b></div><div>통과 <b>{verdict.passed} / {verdict.total}</b></div></div></>
     }
-    case 'tle': return <>{word}<p className="lj-v-msg">케이스 {verdict.caseNo}: {TIME_LIMIT_MS.toLocaleString('ko-KR')} ms 안에 끝나지 않아 실행기를 강제로 종료했습니다.</p><dl className="lj-v-meta"><div>통과 <b>{verdict.passed} / {verdict.total}</b></div></dl></>
-    case 're': return <>{word}<p className="lj-v-msg">{verdict.message}</p><dl className="lj-v-meta">{verdict.caseNo !== null && <div>케이스 <b>{verdict.caseNo}</b></div>}<div>통과 <b>{verdict.passed} / {verdict.total}</b></div></dl></>
+    case 'tle': return <>{word}<p className="lj-v-msg">케이스 {verdict.caseNo}: {TIME_LIMIT_MS.toLocaleString('ko-KR')} ms 안에 끝나지 않아 실행기를 강제로 종료했습니다.</p><div className="lj-v-meta"><div>통과 <b>{verdict.passed} / {verdict.total}</b></div></div></>
+    case 're': return <>{word}<p className="lj-v-msg">{verdict.message}</p><div className="lj-v-meta">{verdict.caseNo !== null && <div>케이스 <b>{verdict.caseNo}</b></div>}<div>통과 <b>{verdict.passed} / {verdict.total}</b></div></div></>
     case 'ce': return <>{word}<p className="lj-v-msg">{verdict.message}</p></>
   }
 }

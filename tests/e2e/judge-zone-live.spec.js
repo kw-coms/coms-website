@@ -245,6 +245,19 @@ test.describe('the map view and who gets what', () => {
     await expect(page.locator('.pm-view')).toHaveCount(0)
   })
 
+  test('perf lite keeps the map flat and hides the toggle, whatever was stored', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await setup(page)
+    await page.addInitScript(() => {
+      try { localStorage.setItem('kwcoms-perf-mode:v1', 'lite'); localStorage.setItem('kwcoms-problem-map-view:v1', 'tilt') } catch { /* sandboxed frame */ }
+    })
+    await page.goto(HUB)
+    await page.locator('#problem-map').scrollIntoViewIfNeeded()
+    await expect(cells(page).first()).toBeAttached({ timeout: 15_000 })
+    await expect(page.locator('#problem-map .pm-block')).toHaveAttribute('data-view', 'flat')
+    await expect(page.locator('.pm-view')).toHaveCount(0)
+  })
+
   test('members get the flat map, lit solved cells, and never the demo or its chunk', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await setup(page)

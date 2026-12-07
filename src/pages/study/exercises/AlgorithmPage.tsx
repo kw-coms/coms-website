@@ -19,7 +19,8 @@ import { catalogStatsQuery } from './clubApi'
 import { useProgress } from './progress'
 import { LANG_NAMES } from './types'
 import { LIVE_PROBLEM_NUMBER } from './liveJudge/judgeCases'
-import { MapFold, useMapOpen } from './liveJudge/mapOpen'
+import MapFold from './liveJudge/MapFold'
+import { useMapOpen } from './liveJudge/mapOpen'
 import '../study.css'
 import './exercises.css'
 import './judge-catalog.css'
@@ -62,7 +63,8 @@ export default function AlgorithmPage() {
   const requestedPage = Number.isSafeInteger(rawPage) && rawPage >= 1 ? rawPage : 1
   const solvedNumbers = new Set(verified?.solved ?? numberedExercises.filter(({ problem }) => saved[problem.id]?.solved).map(({ number }) => number))
   const [mapOpen, toggleMap] = useMapOpen(Boolean(user))
-  const solvedKeys = useMemo(() => new Set([...solvedNumbers].map((number) => `a${number}`)), [solvedNumbers])
+  const solvedSignature = [...solvedNumbers].join(',')
+  const solvedKeys = useMemo(() => new Set(solvedSignature ? solvedSignature.split(',').map((number) => `a${number}`) : []), [solvedSignature])
   const exactNumber = /^\d+$/.test(term) && numberedExercises.some(({ number }) => String(number) === term)
   const visible = numberedExercises.filter(({ problem, number }) =>
     (!tier || tierOf(problem, number).family === tier || String(tierOf(problem, number).value) === tier) &&

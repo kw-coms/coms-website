@@ -117,7 +117,7 @@ function Block<T extends MapCell>({ cells, groups, matches, kind, prefixOf, grid
 }
 
 function Tooltip({ tip }: { tip: Tip | null }) {
-  if (!tip) return <div className="pm-tip" role="tooltip" />
+  if (!tip) return null
   const { cell } = tip
   // Keep the tooltip inside the viewport: centered over the cell, nudged by the browser width.
   const width = 300
@@ -200,13 +200,13 @@ export default function ProblemMap({ kind, solved = NONE, solvedReady = false, l
         {kind === 'algorithm' && algorithms.data && (
           <Block<AlgorithmCell>
             cells={algorithms.data.cells} groups={algorithmGroups} matches={matchAlgorithm} kind="a" view={view} solved={solved} fresh={fresh} liveNumber={liveNumber}
-            prefixOf={(cell) => String(cell.number)} gridLabel="알고리즘 문제 지도" filterLabel="알고리즘 주제로 거르기" setTip={hideTip}
+            prefixOf={(cell) => String(cell.number)} gridLabel="알고리즘 문제 지도" filterLabel="지도 필터" setTip={hideTip}
           />
         )}
         {kind === 'ctf' && ctfCells.length > 0 && (
           <Block<CtfCell>
             cells={ctfCells} groups={ctfGroups.groups} matches={matchCtf} kind="c" view={view} solved={solved} fresh={fresh}
-            prefixOf={(cell) => CTF_CATEGORIES[cell.category]} gridLabel="CTF 문제 지도" filterLabel="CTF 분야로 거르기" setTip={hideTip}
+            prefixOf={(cell) => CTF_CATEGORIES[cell.category]} gridLabel="CTF 문제 지도" filterLabel="지도 필터" setTip={hideTip}
           />
         )}
         {failed && <p className="pm-fail">문제 지도를 불러오지 못했습니다. 새로 고침해 주세요.</p>}

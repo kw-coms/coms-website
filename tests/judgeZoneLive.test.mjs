@@ -9,6 +9,7 @@ import { runJudge } from '../src/pages/study/exercises/liveJudge/runJudge.ts'
 import { connectSandbox, isOwnReply, SANDBOX_ATTRIBUTE, SANDBOX_URL } from '../src/pages/study/exercises/liveJudge/judgeSandbox.ts'
 import { tokenize } from '../src/pages/study/exercises/liveJudge/highlightJs.ts'
 import { brightness, buildAlgorithmCells, buildCtfCells, topTopics } from '../src/pages/study/exercises/liveJudge/problemMapData.ts'
+import { freshSince, resolveView, VIEW_KEY } from '../src/pages/study/exercises/liveJudge/mapViewRules.ts'
 import { numberedExercises } from '../src/pages/study/exercises/problems/index.ts'
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -362,4 +363,51 @@ test('CTF cells take the public catalog entries as they are', () => {
   assert.equal(cells[1].to, '/study/ctf/rev-2')
   assert.deepEqual(cells.map((c) => c.tier), [3, 14])
   assert.deepEqual([1, 5, 6, 10, 11, 16, 20, 21, 30, 0].map(brightness), [0, 0, 1, 1, 2, 3, 3, 4, 4, 0])
+})
+
+// ---- the map's view and the zone's scope --------------------------------------------------------------------
+
+test('the map view: visitors tilt, members lie flat, a stored choice wins, forced-flat never tilts', () => {
+  assert.equal(VIEW_KEY, 'kwcoms-problem-map-view:v1')
+  assert.equal(resolveView(null, false, false), 'tilt')
+  assert.equal(resolveView(null, true, false), 'flat')
+  assert.equal(resolveView('flat', false, false), 'flat')
+  assert.equal(resolveView('tilt', true, false), 'tilt')
+  assert.equal(resolveView('garbage', true, false), 'flat')
+  // <= 640px, reduced motion and perf lite all arrive as forcedFlat, whatever was stored
+  assert.equal(resolveView('tilt', false, true), 'flat')
+  assert.equal(resolveView(null, false, true), 'flat')
+})
+
+test('a cell lights once when it was solved since the last visit; the first visit pulses nothing', () => {
+  assert.deepEqual(freshSince(null, ['a1', 'a2']), [])
+  assert.deepEqual(freshSince(['a1'], ['a1', 'a2', 'a3']), ['a2', 'a3'])
+  assert.deepEqual(freshSince(['a1', 'a2'], ['a1']), [])
+})
+
+test('the A4 tokens stay inside .judge-zone and the zone wraps only the algorithm and CTF routes', () => {
+  const css = read('src/pages/study/exercises/judge-zone.css').replace(/\/\*[\s\S]*?\*\//g, '')
+  const selectors = [...css.matchAll(/(?:^|\})\s*([^{}]+)\{/g)].map((m) => m[1].trim())
+  assert.ok(selectors.length > 5)
+  for (const selector of selectors) {
+    for (const part of selector.replace(/:is\([^)]*\)/g, ':is()').split(',')) assert.match(part.trim(), /^(:root(\[[^\]]*\])? )?\.judge-zone\b/, `unscoped selector: ${part.trim()}`)
+  }
+  for (const file of ['liveJudge/live-judge.css', 'liveJudge/problem-map.css']) {
+    const text = read(`src/pages/study/exercises/${file}`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
+    for (const m of text.matchAll(/(?:^|\})\s*([^{}@]+)\{/g)) {
+      for (const part of m[1].split(',')) assert.match(part.trim(), /^(:root[^ ]* )?\.judge-zone\b/, `${file}: unscoped selector: ${part.trim()}`)
+    }
+  }
+  const app = read('src/App.tsx')
+  const zone = app.slice(app.indexOf('<Route element={<JudgeZone />}>'), app.indexOf('</Route>', app.indexOf('<Route element={<JudgeZone />}>')))
+  const paths = [...zone.matchAll(/path="([^"]+)"/g)].map((m) => m[1])
+  assert.ok(paths.length >= 9)
+  assert.ok(paths.every((path) => path.startsWith('/study/algorithms') || path.startsWith('/study/ctf')), paths.join(' '))
+})
+
+test('only the visitor path imports the demo; the member path does not', () => {
+  const page = read('src/pages/study/exercises/AlgorithmPage.tsx')
+  assert.match(page, /const LiveJudge = lazy\(\(\) => import\('\.\/liveJudge\/LiveJudge'\)\)/)
+  assert.doesNotMatch(page, /^import .*liveJudge\/LiveJudge/m)
+  assert.match(page, /!user && !loading && <div className="judge-live">/)
 })

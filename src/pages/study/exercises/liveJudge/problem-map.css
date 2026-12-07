@@ -76,5 +76,5 @@
 
 @media (max-width: 640px) { .judge-zone .pm-cell { width: 14px; height: 14px; } .judge-zone .pm-grid { gap: 3px; } .judge-zone .pm-view { margin-left: 0; } }
 @media (prefers-reduced-motion: reduce) { .judge-zone .pm-cell, .judge-zone .pm-chip, .judge-zone .pm-tip { transition: none; animation: none !important; } }
-:root[data-perf='lite'] .pm-cell, :root[data-perf='lite'] .pm-cell::before, :root[data-perf='lite'] .pm-cell::after { transition: none; animation: none !important; }
+:root[data-perf='lite'] .judge-zone .pm-cell, :root[data-perf='lite'] .judge-zone .pm-cell::before, :root[data-perf='lite'] .judge-zone .pm-cell::after { transition: none; animation: none !important; }
 .judge-zone .pm :not(pre) > code { padding: 0; border: 0; border-radius: 0; background: none; }

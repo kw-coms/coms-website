@@ -62,7 +62,7 @@
 .judge-zone .lj-chips span { padding: 2px 7px; border-radius: 4px; background: var(--app-surface-elevated); }
 .judge-zone .lj-cases { display: grid; grid-column: 1 / 4; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
 .judge-zone .lj-cc { display: flex; flex-direction: column; justify-content: space-between; height: 50px; padding: 6px 8px; border: 1px solid var(--app-hairline); border-radius: 6px; background: var(--app-surface-elevated); transition: border-color .15s, background-color .15s; }
-.judge-zone .lj-cc b { color: var(--app-subtle); font-size: 11px; font-weight: 500; }
+.judge-zone .lj-cc b { color: var(--app-muted); font-size: 11px; font-weight: 500; }
 .judge-zone .lj-cc i { color: var(--app-subtle); font-size: 12px; font-style: normal; font-weight: 600; white-space: nowrap; }
 .judge-zone .lj-cc[data-c='run'] { border-color: var(--app-accent); background: var(--app-accent-soft); }
 .judge-zone .lj-cc[data-c='run'] i { color: var(--app-accent-text); }
