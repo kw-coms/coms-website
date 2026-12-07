@@ -1,0 +1,150 @@
+[
+  {
+    "id": "web-robots-trail",
+    "title": "robots 파일이 가리키는 폴더",
+    "category": "WEB",
+    "difficulty": "BEGINNER",
+    "summary": "HTML 주석 속 인코딩된 단서를 robots.txt와 대조해 숨은 폴더를 찾습니다.",
+    "briefing": "index.html의 주석 중 cleanup-ref 값은 Base64로 인코딩되어 있습니다. 디코딩한 문자열을 이름에 포함하고 있는 robots.txt의 Disallow 폴더 하나를 찾으세요. 그 폴더 이름(슬래시 제외)에서 하이픈(-)을 밑줄(_)로 바꾼 값을 COMS{ } 안에 넣어 제출하세요.",
+    "hint": "Base64 디코딩 결과가 폴더 이름의 일부로 들어 있는 항목은 하나뿐입니다.",
+    "flagFormat": "COMS{폴더이름_하이픈은_밑줄로}",
+    "artifacts": [
+      {
+        "name": "robots.txt",
+        "content": "User-agent: *\nDisallow: /admin-console/\nDisallow: /export-v2/\nDisallow: /tmp-export-7/\nDisallow: /old-uploads/\nDisallow: /api-docs-draft/\nAllow: /\nSitemap: https://coms.example.com/sitemap.xml\n"
+      },
+      {
+        "name": "index.html",
+        "content": "<!doctype html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n<title>COM'S 동아리 소개</title>\n</head>\n<body>\n<h1>COM'S</h1>\n<p>컴퓨터공학 동아리 소개 페이지입니다.</p>\n<!-- build 2025.03 -->\n<!-- cleanup-ref: ZXhwb3J0LTc= (배포 전 삭제 예정) -->\n<footer>문의: contact@example.com</footer>\n</body>\n</html>\n"
+      }
+    ],
+    "answerDigest": "2856fc3b6954611989e5eb0ba943656eb37fe1c92f94b066bb4d537235222936"
+  },
+  {
+    "id": "web-jwt-claim-read",
+    "title": "토큰 안에 적힌 권한",
+    "category": "WEB",
+    "difficulty": "BEGINNER",
+    "summary": "JWT의 payload를 Base64URL로 디코딩해 claim 값을 읽습니다.",
+    "briefing": "tokens.txt에는 두 사용자의 세션 토큰이 있습니다. park 사용자의 토큰 payload(가운데 조각)를 Base64URL로 디코딩해 role 값과 team 값을 확인하세요. COMS{role_team} 형태로 제출합니다.",
+    "hint": "JWT는 점(.)으로 나뉜 세 조각이고, 가운데가 payload입니다. 패딩(=)이 없으면 직접 채워 디코딩하세요.",
+    "flagFormat": "COMS{role_team} (소문자)",
+    "artifacts": [
+      {
+        "name": "tokens.txt",
+        "content": "# session-a (kim)\neyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJraW0iLCJyb2xlIjoibWVtYmVyIiwidGVhbSI6IndlYiIsImlhdCI6MTc0MTkxMDQwMCwiZXhwIjoxNzQxOTk2ODAwfQ.JiwMG1uSNuhaaQ005v2eCRUNowld2QHHxZq4V0boN5w\n\n# session-b (park)\neyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJwYXJrIiwicm9sZSI6InRyZWFzdXJlciIsInRlYW0iOiJpbmZyYSIsImlhdCI6MTc0MTkxMDQwMCwiZXhwIjoxNzQxOTk2ODAwfQ.XhHU7pMi0LoOJGshh5vyUShe1ZpqCd0Sf8KOcR6cCvc\n\n# 서명 검증용 연습 비밀키: practice-secret\n"
+      }
+    ],
+    "answerDigest": "139137b4a2bcac582ed858880f22f146273f661836aaa0986e73ba9bef73ab30"
+  },
+  {
+    "id": "web-idor-compare",
+    "title": "남의 청구서가 열린 요청",
+    "category": "WEB",
+    "difficulty": "INTERMEDIATE",
+    "summary": "세션과 응답 owner를 대조해 접근 통제가 뚫린 요청 하나를 찾습니다.",
+    "briefing": "sessions.txt는 세션 ID와 사용자 매핑이고, traffic.txt는 API 서버의 요청/응답 기록입니다. 요청한 세션의 사용자와 응답 JSON의 owner가 서로 다른데도 200 OK로 응답된 요청이 정확히 하나 있습니다. 그 응답의 memo_b64를 Base64 디코딩한 값을 COMS{ } 안에 넣어 제출하세요.",
+    "hint": "403이 아니라 200으로 돌아온 응답 중, 요청자와 owner가 다른 것을 찾으세요.",
+    "flagFormat": "COMS{디코딩한_메모}",
+    "artifacts": [
+      {
+        "name": "sessions.txt",
+        "content": "sid=s-4f21 user=u1001\nsid=s-9a07 user=u1002\nsid=s-c3e8 user=u1003\nsid=s-71bd user=u1004\nsid=s-2d56 user=u1005\n"
+      },
+      {
+        "name": "traffic.txt",
+        "content": "### request 1\nGET /api/invoices/5101 HTTP/1.1\nHost: api.example.com\nCookie: sid=s-4f21\n\nHTTP/1.1 200 OK\nContent-Type: application/json\n\n{\"id\":5101,\"owner\":\"u1001\",\"memo_b64\":\"bWVtb181MTAxX2xhYg==\"}\n\n### request 2\nGET /api/invoices/5103 HTTP/1.1\nHost: api.example.com\nCookie: sid=s-4f21\n\nHTTP/1.1 403 Forbidden\nContent-Type: application/json\n\n{\"error\":\"forbidden\"}\n\n### request 3\nGET /api/invoices/5102 HTTP/1.1\nHost: api.example.com\nCookie: sid=s-9a07\n\nHTTP/1.1 200 OK\nContent-Type: application/json\n\n{\"id\":5102,\"owner\":\"u1002\",\"memo_b64\":\"bWVtb181MTAyX3NlYXQ=\"}\n\n### request 4\nGET /api/invoices/5106 HTTP/1.1\nHost: api.example.com\nCookie: sid=s-9a07\n\nHTTP/1.1 403 Forbidden\nContent-Type: application/json\n\n{\"error\":\"forbidden\"}\n\n### request 5\nGET /api/invoices/5103 HTTP/1.1\nHost: api.example.com\nCookie: sid=s-c3e8\n\nHTTP/1.1 200 OK\nContent-Type: application/json\n\n{\"id\":5103,\"owner\":\"u1003\",\"memo_b64\":\"cmVmdW5kX2JhdGNoX3EzeA==\"}\n\n### request 6\nGET /api/invoices/5103 HTTP/1.1\nHost: api.example.com\nCookie: sid=s-71bd\n\nHTTP/1.1 200 OK\nContent-Type: application/json\n\n{\"id\":5103,\"owner\":\"u1003\",\"memo_b64\":\"cmVmdW5kX2JhdGNoX3EzeA==\"}\n\n### request 7\nGET /api/invoices/5104 HTTP/1.1\nHost: api.example.com\nCookie: sid=s-71bd\n\nHTTP/1.1 200 OK\nContent-Type: application/json\n\n{\"id\":5104,\"owner\":\"u1004\",\"memo_b64\":\"bWVtb181MTA0X3Jvb20=\"}\n\n### request 8\nGET /api/invoices/5107 HTTP/1.1\nHost: api.example.com\nCookie: sid=s-2d56\n\nHTTP/1.1 403 Forbidden\nContent-Type: application/json\n\n{\"error\":\"forbidden\"}\n\n### request 9\nGET /api/invoices/5105 HTTP/1.1\nHost: api.example.com\nCookie: sid=s-2d56\n\nHTTP/1.1 200 OK\nContent-Type: application/json\n\n{\"id\":5105,\"owner\":\"u1005\",\"memo_b64\":\"bWVtb181MTA1X2ZlZQ==\"}\n\n### request 10\nGET /api/invoices/5106 HTTP/1.1\nHost: api.example.com\nCookie: sid=s-4f21\n\nHTTP/1.1 200 OK\nContent-Type: application/json\n\n{\"id\":5106,\"owner\":\"u1001\",\"memo_b64\":\"bWVtb181MTA2X3ByaW50\"}\n\n### request 11\nGET /api/invoices/5108 HTTP/1.1\nHost: api.example.com\nCookie: sid=s-9a07\n\nHTTP/1.1 403 Forbidden\nContent-Type: application/json\n\n{\"error\":\"forbidden\"}\n\n### request 12\nGET /api/invoices/5102 HTTP/1.1\nHost: api.example.com\n\nHTTP/1.1 401 Unauthorized\nContent-Type: application/json\n\n{\"error\":\"login required\"}\n"
+      }
+    ],
+    "answerDigest": "35b48ef462d3e32c4f621f1243809dd87dbaa64a85f0bdbf301a1215d9d77092"
+  },
+  {
+    "id": "web-sqli-encoded-log",
+    "title": "두 번 인코딩된 검색어",
+    "category": "WEB",
+    "difficulty": "INTERMEDIATE",
+    "summary": "이중 URL 인코딩된 공격 요청을 디코딩해 노린 테이블을 확인합니다.",
+    "briefing": "access.log에서 서버가 200으로 응답한 요청 중, 검색어(q)를 URL 디코딩하면 UNION SELECT 구문이 되는 요청이 정확히 하나 있습니다. 일부 요청은 한 번 더 인코딩되어 있습니다. 이 구문이 LIKE 조건으로 노린 테이블 이름 뒤에 밑줄과 공격자 IP의 마지막 숫자(옥텟)를 붙여 COMS{테이블이름_옥텟} 형태로 제출하세요.",
+    "hint": "q 값을 디코딩했는데 아직 %가 남아 있다면 한 번 더 디코딩하세요. 403으로 막힌 요청은 제외합니다.",
+    "flagFormat": "COMS{테이블이름_마지막옥텟}",
+    "artifacts": [
+      {
+        "name": "access.log",
+        "content": "10.0.0.31 - - [14/Mar/2025:03:00:06 +0000] \"GET /static/main.js HTTP/1.1\" 404 2622 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Firefox/127.0\"\n10.0.0.56 - - [14/Mar/2025:03:00:23 +0000] \"GET /notice HTTP/1.1\" 200 3899 \"-\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Safari/605.1\"\n10.0.0.56 - - [14/Mar/2025:03:00:36 +0000] \"GET /members HTTP/1.1\" 404 5082 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0\"\n10.0.0.60 - - [14/Mar/2025:03:00:52 +0000] \"GET /static/main.js HTTP/1.1\" 200 2068 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0\"\n10.0.0.56 - - [14/Mar/2025:03:01:13 +0000] \"GET /api/notices?page=1 HTTP/1.1\" 200 1313 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0\"\n10.0.0.54 - - [14/Mar/2025:03:01:27 +0000] \"GET /members HTTP/1.1\" 200 2145 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0\"\n198.51.100.111 - - [14/Mar/2025:03:01:51 +0000] \"GET / HTTP/1.1\" 200 3572 \"-\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Safari/605.1\"\n10.0.0.31 - - [14/Mar/2025:03:02:00 +0000] \"GET /search?q=o%27reilly HTTP/1.1\" 304 3534 \"-\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Safari/605.1\"\n10.0.0.15 - - [14/Mar/2025:03:02:16 +0000] \"GET /favicon.ico HTTP/1.1\" 304 3787 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Firefox/127.0\"\n198.51.100.100 - - [14/Mar/2025:03:02:41 +0000] \"GET /static/app.css HTTP/1.1\" 200 1437 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0\"\n10.0.0.56 - - [14/Mar/2025:03:02:50 +0000] \"GET /static/main.js HTTP/1.1\" 200 4633 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 17_5) Mobile/15E148\"\n10.0.0.16 - - [14/Mar/2025:03:03:16 +0000] \"GET /static/main.js HTTP/1.1\" 200 4065 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 17_5) Mobile/15E148\"\n10.0.0.15 - - [14/Mar/2025:03:03:31 +0000] \"GET /login HTTP/1.1\" 200 2568 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 17_5) Mobile/15E148\"\n203.0.113.9 - - [14/Mar/2025:03:03:46 +0000] \"GET /search?q=1%27%20UNION%20SELECT%20NULL%2Cusername%20FROM%20users--%20 HTTP/1.1\" 403 960 \"-\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Safari/605.1\"\n10.0.0.20 - - [14/Mar/2025:03:04:06 +0000] \"GET /notice HTTP/1.1\" 200 4140 \"-\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Safari/605.1\"\n10.0.0.25 - - [14/Mar/2025:03:04:16 +0000] \"GET /favicon.ico HTTP/1.1\" 200 1299 \"-\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Safari/605.1\"\n198.51.100.107 - - [14/Mar/2025:03:04:38 +0000] \"GET /api/events HTTP/1.1\" 200 4826 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 17_5) Mobile/15E148\"\n198.51.100.117 - - [14/Mar/2025:03:04:55 +0000] \"GET / HTTP/1.1\" 200 5129 \"-\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Safari/605.1\"\n10.0.0.42 - - [14/Mar/2025:03:05:08 +0000] \"GET /static/main.js HTTP/1.1\" 200 643 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Firefox/127.0\"\n198.51.100.125 - - [14/Mar/2025:03:05:26 +0000] \"GET /members HTTP/1.1\" 200 2421 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 17_5) Mobile/15E148\"\n198.51.100.107 - - [14/Mar/2025:03:05:49 +0000] \"GET /api/events HTTP/1.1\" 404 3712 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Firefox/127.0\"\n198.51.100.77 - - [14/Mar/2025:03:06:03 +0000] \"GET /search?q=1%2527%2520UNION%2520SELECT%2520NULL%252Ctable_name%2520FROM%2520information_schema.tables%2520WHERE%2520table_name%2520LIKE%2520%2527zz_member_pii%2527--%2520 HTTP/1.1\" 200 8841 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 17_5) Mobile/15E148\"\n198.51.100.114 - - [14/Mar/2025:03:06:23 +0000] \"GET /ctf HTTP/1.1\" 304 2687 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0\"\n198.51.100.130 - - [14/Mar/2025:03:06:34 +0000] \"GET / HTTP/1.1\" 404 4683 \"-\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0\"\n198.51.100.131 - - [14/Mar/2025:03:06:51 +0000] \"GET /static/app.css HTTP/1.1\" 404 1711 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 17_5) Mobile/15E148\"\n198.51.100.110 - - [14/Mar/2025:03:07:05 +0000] \"GET /ctf HTTP/1.1\" 200 5134 \"-\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 17_5) Mobile/15E148\"\n10.0.0.44 - - [14/Mar/2025:03:07:22 +0000] \"GET /search?q=study%2520group HTTP/1.1\" 200 4605 \"-\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Safari/605.1\"\n10.0.0.56 - - [14/Mar/2025:03:07:45 +0000] \"GET /api/notices?page=1 HTTP/1.1\" 200 5104 \"-\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Safari/605.1\"\n10.0.0.14 - - [14/Mar/2025:03:08:03 +0000] \"GET /notice HTTP/1.1\" 200 1779 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Firefox/127.0\"\n10.0.0.15 - - [14/Mar/2025:03:08:20 +0000] \"GET /about HTTP/1.1\" 200 1169 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Firefox/127.0\"\n198.51.100.134 - - [14/Mar/2025:03:08:36 +0000] \"GET /login HTTP/1.1\" 304 3349 \"-\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Safari/605.1\"\n198.51.100.123 - - [14/Mar/2025:03:08:48 +0000] \"GET /static/app.css HTTP/1.1\" 200 4045 \"-\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Safari/605.1\"\n10.0.0.20 - - [14/Mar/2025:03:09:08 +0000] \"GET / HTTP/1.1\" 200 2824 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Firefox/127.0\"\n10.0.0.11 - - [14/Mar/2025:03:09:26 +0000] \"GET /static/main.js HTTP/1.1\" 200 428 \"-\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Safari/605.1\"\n"
+      }
+    ],
+    "answerDigest": "20db96022a4e921f08306f0b6c59ba742646bb7ba5959944371df3f14d45e098"
+  },
+  {
+    "id": "web-jwt-alg-none",
+    "title": "서명 없이 통과한 토큰",
+    "category": "WEB",
+    "difficulty": "INTERMEDIATE",
+    "summary": "게이트웨이 로그의 JWT 헤더를 디코딩해 서명 검증을 우회한 요청을 찾습니다.",
+    "briefing": "gateway.log의 각 줄에는 요청이 들고 온 Bearer 토큰이 들어 있습니다. 헤더의 alg가 none인 토큰 중 서버가 실제로 200으로 받아 준 요청이 하나 있습니다. 그 토큰 payload의 sub와 role을 밑줄로 이어 COMS{sub_role} 형태로 제출하세요.",
+    "hint": "헤더(첫 조각)를 디코딩해 alg를 보고, status=200인 줄만 남기세요. 401로 거절된 토큰은 제외합니다.",
+    "flagFormat": "COMS{sub_role}",
+    "artifacts": [
+      {
+        "name": "gateway.log",
+        "content": "2025-05-12T09:00:00Z rid=r-0400 ip=10.0.0.27 GET /api/members status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJiYWVrIiwicm9sZSI6Im1lbWJlciIsImlhdCI6MTc0NzA0MDAwMH0.oMP75akxGZXGwEBK2LkbBnX6hfZu17r7cdVFPPsToKo\n2025-05-12T09:00:41Z rid=r-0401 ip=10.0.0.33 GET /api/me status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJraW0iLCJyb2xlIjoibWVtYmVyIiwiaWF0IjoxNzQ3MDQwMDAwfQ.z3PrRBGuKDFgx-0HRP_0kAmmMbzhTSo5aAXVbsUxC7c\n2025-05-12T09:01:22Z rid=r-0402 ip=10.0.0.18 GET /api/events status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJqdW5nIiwicm9sZSI6Im1lbWJlciIsImlhdCI6MTc0NzA0MDAwMH0.-NCS5nsRlHrduDkQV7FSSNFwnomVoy23rtaOFFFH3_I\n2025-05-12T09:02:03Z rid=r-0403 ip=10.0.0.21 GET /api/notices status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJiYWVrIiwicm9sZSI6Im1lbWJlciIsImlhdCI6MTc0NzA0MDAwMH0.oMP75akxGZXGwEBK2LkbBnX6hfZu17r7cdVFPPsToKo\n2025-05-12T09:02:44Z rid=r-0404 ip=10.0.0.50 GET /api/members status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJraW0iLCJyb2xlIjoibWVtYmVyIiwiaWF0IjoxNzQ3MDQwMDAwfQ.z3PrRBGuKDFgx-0HRP_0kAmmMbzhTSo5aAXVbsUxC7c\n2025-05-12T09:03:25Z rid=r-0405 ip=10.0.0.44 GET /api/admin/users status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJoYW4iLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3NDcwNDAwMDB9.ph5NzDNUV5yf7sbcos74Vuoq1CmOJhC5cQBrDtmdBSg\n2025-05-12T09:04:06Z rid=r-0406 ip=10.0.0.10 GET /api/events status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJwYXJrIiwicm9sZSI6Im1lbWJlciIsImlhdCI6MTc0NzA0MDAwMH0.tDjpU6578BKmSDcd3HzgX1kMIwVkLWAUOqGKo7vND34\n2025-05-12T09:04:47Z rid=r-0407 ip=10.0.0.20 GET /api/events status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJiYWVrIiwicm9sZSI6Im1lbWJlciIsImlhdCI6MTc0NzA0MDAwMH0.oMP75akxGZXGwEBK2LkbBnX6hfZu17r7cdVFPPsToKo\n2025-05-12T09:05:28Z rid=r-0408 ip=10.0.0.24 GET /api/notices status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJiYWVrIiwicm9sZSI6Im1lbWJlciIsImlhdCI6MTc0NzA0MDAwMH0.oMP75akxGZXGwEBK2LkbBnX6hfZu17r7cdVFPPsToKo\n2025-05-12T09:06:09Z rid=r-0409 ip=10.0.0.59 GET /api/admin/users status=401 auth=Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJpbnRlcm4iLCJyb2xlIjoic3VwZXJhZG1pbiIsImlhdCI6MTc0NzA0MDAwMH0.\n2025-05-12T09:06:50Z rid=r-0410 ip=10.0.0.17 GET /api/members status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJqdW5nIiwicm9sZSI6Im1lbWJlciIsImlhdCI6MTc0NzA0MDAwMH0.-NCS5nsRlHrduDkQV7FSSNFwnomVoy23rtaOFFFH3_I\n2025-05-12T09:07:31Z rid=r-0411 ip=10.0.0.15 GET /api/me status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ5b29uIiwicm9sZSI6Im1lbWJlciIsImlhdCI6MTc0NzA0MDAwMH0.OmThTzegkr8YDWFb3Tr9rYFnOSmPlFm0dzP0Zzz1grc\n2025-05-12T09:08:12Z rid=r-0412 ip=10.0.0.44 GET /api/events status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjaG9pIiwicm9sZSI6Im1lbWJlciIsImlhdCI6MTc0NzA0MDAwMH0.pehNYuKYfxy1zwpnE8rLkwcKFpr8MkfTWHEbAQIRsm4\n2025-05-12T09:08:53Z rid=r-0413 ip=10.0.0.35 GET /api/events status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJzZW8iLCJyb2xlIjoibWVtYmVyIiwiaWF0IjoxNzQ3MDQwMDAwfQ.2iNWWmQSoVg2Mm09MhkhpzcZQGHkCuSf7koeWcuimtA\n2025-05-12T09:09:34Z rid=r-0414 ip=10.0.0.15 GET /api/admin/users status=200 auth=Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJsZWUiLCJyb2xlIjoic3VwZXJhZG1pbiIsImlhdCI6MTc0NzA0MDAwMH0.\n2025-05-12T09:10:15Z rid=r-0415 ip=10.0.0.60 GET /api/me status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJqdW5nIiwicm9sZSI6Im1lbWJlciIsImlhdCI6MTc0NzA0MDAwMH0.-NCS5nsRlHrduDkQV7FSSNFwnomVoy23rtaOFFFH3_I\n2025-05-12T09:10:56Z rid=r-0416 ip=10.0.0.48 GET /api/members status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJoYW4iLCJyb2xlIjoibWVtYmVyIiwiaWF0IjoxNzQ3MDQwMDAwfQ.DFDADD8a6USDFdTHO5Y1yzsMjVXeGnQgWLGOzfDWm6w\n2025-05-12T09:11:37Z rid=r-0417 ip=10.0.0.10 GET /api/events status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJiYWVrIiwicm9sZSI6Im1lbWJlciIsImlhdCI6MTc0NzA0MDAwMH0.oMP75akxGZXGwEBK2LkbBnX6hfZu17r7cdVFPPsToKo\n2025-05-12T09:12:18Z rid=r-0418 ip=10.0.0.39 GET /api/events status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjaG9pIiwicm9sZSI6Im1lbWJlciIsImlhdCI6MTc0NzA0MDAwMH0.pehNYuKYfxy1zwpnE8rLkwcKFpr8MkfTWHEbAQIRsm4\n2025-05-12T09:12:59Z rid=r-0419 ip=10.0.0.56 GET /api/admin/export status=401 auth=Bearer eyJhbGciOiJOb25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJndWVzdCIsInJvbGUiOiJ2aWV3ZXIiLCJpYXQiOjE3NDcwNDAwMDB9.\n2025-05-12T09:13:40Z rid=r-0420 ip=10.0.0.15 GET /api/events status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJoYW4iLCJyb2xlIjoibWVtYmVyIiwiaWF0IjoxNzQ3MDQwMDAwfQ.DFDADD8a6USDFdTHO5Y1yzsMjVXeGnQgWLGOzfDWm6w\n2025-05-12T09:14:21Z rid=r-0421 ip=10.0.0.29 GET /api/events status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJqdW5nIiwicm9sZSI6Im1lbWJlciIsImlhdCI6MTc0NzA0MDAwMH0.-NCS5nsRlHrduDkQV7FSSNFwnomVoy23rtaOFFFH3_I\n2025-05-12T09:15:02Z rid=r-0422 ip=10.0.0.14 GET /api/events status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJoYW4iLCJyb2xlIjoibWVtYmVyIiwiaWF0IjoxNzQ3MDQwMDAwfQ.DFDADD8a6USDFdTHO5Y1yzsMjVXeGnQgWLGOzfDWm6w\n2025-05-12T09:15:43Z rid=r-0423 ip=10.0.0.19 GET /api/events status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJiYWVrIiwicm9sZSI6Im1lbWJlciIsImlhdCI6MTc0NzA0MDAwMH0.oMP75akxGZXGwEBK2LkbBnX6hfZu17r7cdVFPPsToKo\n2025-05-12T09:16:24Z rid=r-0424 ip=10.0.0.48 GET /api/events status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJoYW4iLCJyb2xlIjoibWVtYmVyIiwiaWF0IjoxNzQ3MDQwMDAwfQ.DFDADD8a6USDFdTHO5Y1yzsMjVXeGnQgWLGOzfDWm6w\n2025-05-12T09:17:05Z rid=r-0425 ip=10.0.0.43 GET /api/me status=200 auth=Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJoYW4iLCJyb2xlIjoibWVtYmVyIiwiaWF0IjoxNzQ3MDQwMDAwfQ.DFDADD8a6USDFdTHO5Y1yzsMjVXeGnQgWLGOzfDWm6w\n"
+      }
+    ],
+    "answerDigest": "909a7adb5d816476f38e998a334a078766dd46c51b938ddee291d0a948cbe01d"
+  },
+  {
+    "id": "web-sourcemap-staff-route",
+    "title": "소스맵에 남은 원본 코드",
+    "category": "WEB",
+    "difficulty": "ADVANCED",
+    "summary": "배포 번들의 소스맵에서 원본 소스를 꺼내 코드가 만드는 경로 값을 계산합니다.",
+    "briefing": "app.min.js는 압축된 번들이고 app.min.js.map은 소스맵 JSON입니다. 소스맵의 sourcesContent에는 원본 소스가 그대로 들어 있습니다. routes.ts 원본이 만드는 STAFF_ROUTE의 최종 문자열(코드를 실행한 결과)을 COMS{ } 안에 넣어 제출하세요.",
+    "hint": "압축본의 배열 순서만 읽으면 틀립니다. 원본 코드가 배열에 어떤 처리를 하는지 sourcesContent에서 확인하세요.",
+    "flagFormat": "COMS{계산된_경로값}",
+    "artifacts": [
+      {
+        "name": "app.min.js",
+        "content": "var a=[\"k7\",\"console\",\"ops\"],b=[\"old\",\"panel\"].join(\"_\");export default function(){return route(\"home\",a)}\n//# sourceMappingURL=app.min.js.map\n"
+      },
+      {
+        "name": "app.min.js.map",
+        "content": "{\n \"version\": 3,\n \"file\": \"app.min.js\",\n \"sources\": [\n  \"src/config/flags.ts\",\n  \"src/config/routes.ts\",\n  \"src/App.tsx\"\n ],\n \"sourcesContent\": [\n  \"export const FEATURES = { dark: true, beta: false }\\nexport const LEGACY_ROUTE = ['old', 'panel'].join('_')\\n\",\n  \"// segments are stored leaf-first\\nconst SEGMENTS = ['k7', 'console', 'ops']\\nexport const STAFF_ROUTE = SEGMENTS.slice().reverse().join('_')\\nexport const PUBLIC_ROUTE = 'home'\\n\",\n  \"import { STAFF_ROUTE, PUBLIC_ROUTE } from './config/routes'\\nexport default function App() { return route(PUBLIC_ROUTE, STAFF_ROUTE) }\\n\"\n ],\n \"names\": [\n  \"SEGMENTS\",\n  \"STAFF_ROUTE\"\n ],\n \"mappings\": \"AAAA,SAASA,IAAIC;AACbD,EAAEC,CAAC\"\n}"
+      }
+    ],
+    "answerDigest": "d1c761f6e49090b0052683b239696050f110627c0f4712e3d797d53a2c0ddb93"
+  },
+  {
+    "id": "web-cors-reflect-audit",
+    "title": "자격 증명까지 반사하는 CORS",
+    "category": "WEB",
+    "difficulty": "ADVANCED",
+    "summary": "CORS 응답 헤더를 읽고 실제로 악용 가능한 설정 하나를 구별합니다.",
+    "briefing": "cors.txt는 api.example.com의 요청/응답 11쌍입니다. 신뢰하는 출처는 https://coms.example.com 하나뿐입니다. 요청의 Origin이 신뢰 출처가 아닌데도 Access-Control-Allow-Origin이 그 Origin과 정확히 같은 값으로 반사되고 Access-Control-Allow-Credentials: true까지 함께 내려오는 응답이 하나 있습니다(와일드카드 *와 자격 증명 조합은 브라우저가 거부하므로 제외). 그 응답의 X-Debug-Tag를 Base64 디코딩한 값을 COMS{ } 안에 넣어 제출하세요.",
+    "hint": "ACAO 값과 요청 Origin이 문자 그대로 같은지, ACAC가 true인지, Origin이 신뢰 출처가 아닌지 세 가지를 모두 확인하세요.",
+    "flagFormat": "COMS{디코딩한_태그}",
+    "artifacts": [
+      {
+        "name": "cors.txt",
+        "content": "### exchange 1\nGET /api/profile HTTP/1.1\nHost: api.example.com\nOrigin: https://coms.example.com\nCookie: sid=s-demo\n\nHTTP/1.1 200 OK\nContent-Type: application/json\nAccess-Control-Allow-Origin: https://coms.example.com\nAccess-Control-Allow-Credentials: true\nVary: Origin\nX-Debug-Tag: dGFnX29rX2Ex\n\n### exchange 2\nGET /api/events HTTP/1.1\nHost: api.example.com\nOrigin: https://evil.test\nCookie: sid=s-demo\n\nHTTP/1.1 200 OK\nContent-Type: application/json\nAccess-Control-Allow-Origin: *\nAccess-Control-Allow-Credentials: true\nVary: Origin\nX-Debug-Tag: d2lsZF9jYXJkX2Iy\n\n### exchange 3\nGET /api/members HTTP/1.1\nHost: api.example.com\nOrigin: https://evil.test\nCookie: sid=s-demo\n\nHTTP/1.1 200 OK\nContent-Type: application/json\nAccess-Control-Allow-Origin: https://evil.test\nAccess-Control-Allow-Credentials: true\nVary: Origin\nX-Debug-Tag: bWlycm9yX2dhdGVfNTg=\n\n### exchange 4\nGET /api/notices HTTP/1.1\nHost: api.example.com\nOrigin: https://evil.test\nCookie: sid=s-demo\n\nHTTP/1.1 200 OK\nContent-Type: application/json\nAccess-Control-Allow-Origin: https://evil.test\nVary: Origin\nX-Debug-Tag: cmVmbGVjdF9ub2NyZWRfYzM=\n\n### exchange 5\nGET /api/me HTTP/1.1\nHost: api.example.com\nOrigin: null\nCookie: sid=s-demo\n\nHTTP/1.1 200 OK\nContent-Type: application/json\nAccess-Control-Allow-Origin: null\nVary: Origin\nX-Debug-Tag: bnVsbF9vcmlnaW5fZDQ=\n\n### exchange 6\nGET /api/me/export HTTP/1.1\nHost: api.example.com\nOrigin: https://coms.example.com\nCookie: sid=s-demo\n\nHTTP/1.1 200 OK\nContent-Type: application/json\nAccess-Control-Allow-Origin: https://coms.example.com\nAccess-Control-Allow-Credentials: true\nVary: Origin\nX-Debug-Tag: dGFnX29rX2U1\n\n### exchange 7\nGET /api/search HTTP/1.1\nHost: api.example.com\nOrigin: https://coms.example.com.evil.test\nCookie: sid=s-demo\n\nHTTP/1.1 200 OK\nContent-Type: application/json\nAccess-Control-Allow-Origin: https://coms.example.com.evil.test\nVary: Origin\nX-Debug-Tag: c3VmZml4X2Y2\n\n### exchange 8\nGET /api/public HTTP/1.1\nHost: api.example.com\nOrigin: https://evil.test\nCookie: sid=s-demo\n\nHTTP/1.1 200 OK\nContent-Type: application/json\nAccess-Control-Allow-Origin: *\nVary: Origin\nX-Debug-Tag: cHVibGljX2c3\n\n### exchange 9\nGET /api/health HTTP/1.1\nHost: api.example.com\nOrigin: https://evil.test\nCookie: sid=s-demo\n\nHTTP/1.1 200 OK\nContent-Type: application/json\nVary: Origin\nX-Debug-Tag: bm9uZV9oOA==\n\n### exchange 10\nGET /api/files HTTP/1.1\nHost: api.example.com\nOrigin: https://partner.example.org\nCookie: sid=s-demo\n\nHTTP/1.1 200 OK\nContent-Type: application/json\nAccess-Control-Allow-Origin: https://partner.example.org\nVary: Origin\nX-Debug-Tag: cGFydG5lcl9pOQ==\n\n### exchange 11\nGET /api/ws-token HTTP/1.1\nHost: api.example.com\nOrigin: https://evil.test\nCookie: sid=s-demo\n\nHTTP/1.1 200 OK\nContent-Type: application/json\nAccess-Control-Allow-Origin: *\nAccess-Control-Allow-Credentials: true\nVary: Origin\nX-Debug-Tag: d2lsZF9jYXJkX2ow\n"
+      }
+    ],
+    "answerDigest": "c215533f1f2b78a0ce4272817553a6315982733796f77de5d65d14413fb0b01c"
+  },
+  {
+    "id": "web-open-redirect-userinfo",
+    "title": "믿을 수 있는 주소처럼 보이는 리다이렉트",
+    "category": "WEB",
+    "difficulty": "ADVANCED",
+    "summary": "다양하게 인코딩된 return 값을 해석해 실제 이동 호스트가 다른 요청을 가려냅니다.",
+    "briefing": "callback.log의 return 파라미터는 서버가 로그인 후 이동시키는 주소입니다. 값은 일반 URL 인코딩, 이중 인코딩, 'b64:' 접두사가 붙은 Base64URL 중 하나입니다. 허용된 호스트는 coms.example.com과 www.example.org 둘뿐입니다. 디코딩한 URL이 실제로 향하는 호스트(@ 앞은 사용자 정보일 뿐입니다)가 허용 목록 밖인 요청이 정확히 하나 있습니다. 그 호스트 이름의 점(.)과 하이픈(-)을 모두 밑줄(_)로 바꿔 COMS{ } 안에 넣어 제출하세요.",
+    "hint": "디코딩 결과에 %가 남아 있으면 한 번 더 디코딩하세요. URL에서 호스트는 @ 뒤, 경로 앞 부분입니다.",
+    "flagFormat": "COMS{호스트이름_점과하이픈은_밑줄}",
+    "artifacts": [
+      {
+        "name": "callback.log",
+        "content": "2025-06-02 11:01:00 10.0.0.68 GET /auth/callback?return=https%3A%2F%2Fcoms.example.com%2Fstudy 302 0\n2025-06-02 11:03:00 10.0.0.26 GET /auth/callback?return=b64:aHR0cHM6Ly93d3cuZXhhbXBsZS5vcmcvY3Rm 302 0\n2025-06-02 11:07:00 10.0.0.14 GET /auth/callback?return=%2Fstudy 302 0\n2025-06-02 11:09:00 10.0.0.37 GET /auth/callback?return=https%3A%2F%2Fcoms.example.com%40go.promo-sim.test%2Fx 302 0\n2025-06-02 11:12:00 10.0.0.32 GET /auth/callback?return=https%3A%2F%2Fcoms.example.com%3A443%2Fhome 302 0\n2025-06-02 11:16:00 10.0.0.20 GET /auth/callback?return=https%253A%252F%252Fcoms.example.com%252F..%252F..%252Fadmin 302 0\n2025-06-02 11:18:00 10.0.0.62 GET /auth/callback?return=%2F%2Fcoms.example.com%2Fnotice 302 0\n2025-06-02 11:21:00 10.0.0.55 GET /auth/callback?return=b64:aHR0cHM6Ly93d3cuZXhhbXBsZS5vcmcvY3RmP25leHQ9aHR0cHM6Ly9waGlzaC50ZXN0Lw 302 0\n2025-06-02 11:25:00 10.0.0.35 GET /auth/callback?return=https%253A%252F%252Fwww.example.org%252F 302 0\n2025-06-02 11:28:00 10.0.0.39 GET /auth/callback?return=%2Fctf%3Fid%3D3 302 0\n"
+      }
+    ],
+    "answerDigest": "adb251e8d1e510683a385dee697c8bc4b8656b9e0a122fd8f0d1ccb79b0de4de"
+  }
+]
