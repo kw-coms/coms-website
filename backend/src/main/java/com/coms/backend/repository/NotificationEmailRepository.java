@@ -43,6 +43,13 @@ public interface NotificationEmailRepository extends JpaRepository<NotificationE
                        @Param("attempts") int attempts, @Param("nextAttemptAt") LocalDateTime nextAttemptAt,
                        @Param("sentAt") LocalDateTime sentAt);
 
+    /** Joins the caller's transaction, so the cancel commits with the deletion that caused it. */
+    @Transactional
+    @Modifying
+    @Query("update NotificationEmail e set e.status = com.coms.backend.domain.NotificationEmail.Status.SKIPPED"
+            + " where e.linkPath = :linkPath and e.status = com.coms.backend.domain.NotificationEmail.Status.PENDING")
+    int skipPendingByLinkPath(@Param("linkPath") String linkPath);
+
     @Modifying
     @Query("delete from NotificationEmail e where e.recipientStudentId = :studentId")
     void deleteByRecipientStudentId(@Param("studentId") String studentId);

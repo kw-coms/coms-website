@@ -181,6 +181,16 @@ public class NotificationEmailService {
                 EVENT_PATH + event.getId());
     }
 
+    /** The event is gone: its queued "새 일정" and reminder mail would point at a missing page. */
+    public void cancelClubEvent(Long eventId) {
+        cancelPending(EVENT_PATH + eventId);
+    }
+
+    /** Drops mail still queued for the page at {@code linkPath}, say after that page was deleted. */
+    public void cancelPending(String linkPath) {
+        outbox.skipPendingByLinkPath(linkPath);
+    }
+
     /** Evening before: tells every opted-in member about tomorrow's club events. */
     @Scheduled(cron = "${notification.email.reminder-cron:0 0 18 * * *}", zone = "Asia/Seoul")
     public void enqueueEventReminders() {

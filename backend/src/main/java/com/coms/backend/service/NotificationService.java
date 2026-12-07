@@ -657,6 +657,11 @@ public class NotificationService {
                 "새 공지가 올라왔습니다.\n\n" + notice.getTitle(), "/notices/" + notice.getId());
     }
 
+    /** A deleted notice's queued mail would point at a missing page. */
+    public void cancelNoticeEmails(Long noticeId) {
+        emailService.cancelPending("/notices/" + noticeId);
+    }
+
     @Transactional(readOnly = true)
     public List<NotificationResponse> list(String studentId) {
         return notificationRepository.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(studentId).stream()

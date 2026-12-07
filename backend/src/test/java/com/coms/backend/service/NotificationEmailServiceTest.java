@@ -379,6 +379,22 @@ class NotificationEmailServiceTest {
     }
 
     @Test
+    void cancellingAnEventSkipsOnlyItsQueuedMail() {
+        member("2026990001", true);
+        NotificationEmailService service = service(MORNING, 300);
+        service.enqueue(List.of("2026990001"), Category.EVENT_REMINDER, "내일 일정: 취소", "본문", "/activity-events/7");
+        service.enqueue(List.of("2026990001"), Category.CLUB_EVENT, "새 일정: 취소", "본문", "/activity-events/7");
+        service.enqueue(List.of("2026990001"), Category.CLUB_EVENT, "새 일정: 유지", "본문", "/activity-events/8");
+
+        service.cancelClubEvent(7L);
+
+        assertThat(outbox.findAll()).extracting(NotificationEmail::getLinkPath, NotificationEmail::getStatus)
+                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("/activity-events/7", Status.SKIPPED),
+                        org.assertj.core.groups.Tuple.tuple("/activity-events/7", Status.SKIPPED),
+                        org.assertj.core.groups.Tuple.tuple("/activity-events/8", Status.PENDING));
+    }
+
+    @Test
     void reminderThatComesDueAfterItsEventStartedIsSkipped() {
         member("2026990001", true);
         clubEvents.deleteAll();

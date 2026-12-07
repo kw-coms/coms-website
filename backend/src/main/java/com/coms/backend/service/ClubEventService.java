@@ -339,6 +339,7 @@ public class ClubEventService {
         entryFileRepository.deleteByEntryIdIn(entries.stream().map(ClubEventEntry::getId).toList());
         entryRepository.deleteByClubEventId(id);
         eventRepository.delete(event);
+        notificationEmailService.cancelClubEvent(id);
     }
 
     @Transactional(readOnly = true)

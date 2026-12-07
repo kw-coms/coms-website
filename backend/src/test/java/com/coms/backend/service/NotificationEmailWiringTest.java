@@ -110,6 +110,23 @@ class NotificationEmailWiringTest {
     }
 
     @Test
+    void deletingANoticeCancelsItsQueuedMailButNotOtherNotices() {
+        Member admin = members.findByStudentId(COMMENTER).orElseThrow();
+        admin.setRole(Member.Role.ADMIN);
+        members.save(admin);
+        noticeService.create(COMMENTER, new NoticeRequest("지울 공지", "본문", null, false, null));
+        noticeService.create(COMMENTER, new NoticeRequest("남길 공지", "본문", null, false, null));
+        String deletedPath = outbox.findAll().stream()
+                .filter(row -> row.getSubject().endsWith("지울 공지")).findFirst().orElseThrow().getLinkPath();
+
+        noticeService.delete(COMMENTER, Long.valueOf(deletedPath.substring("/notices/".length())));
+
+        assertThat(outbox.findAll()).allSatisfy(row -> assertThat(row.getStatus()).isEqualTo(
+                row.getLinkPath().equals(deletedPath) ? NotificationEmail.Status.SKIPPED : NotificationEmail.Status.PENDING));
+        assertThat(outbox.findAll()).hasSize(4);
+    }
+
+    @Test
     void withdrawingDeletesTheMembersQueuedMail() {
         notificationService.notifyNoticeCreated(notice("탈퇴 전 공지"));
         assertThat(outbox.findAll()).hasSize(2);
