@@ -14,11 +14,19 @@ function scopeLabel(scope: Scope) {
 // off; the button does it (mail scanners that prefetch links must not unsubscribe anyone).
 export default function EmailUnsubscribe() {
   const [params] = useSearchParams()
-  const token = params.get('token') ?? ''
+  // The token is a credential. Keep it in state and take it out of the address bar right away,
+  // so it does not linger in browser history or leak to other sites in the Referer header.
+  const [token] = useState(() => params.get('token') ?? '')
   const [scope, setScope] = useState<Scope | null>(null)
   const [done, setDone] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(token ? '' : '수신 거부 링크가 올바르지 않습니다.')
+
+  useEffect(() => {
+    if (window.location.search) {
+      window.history.replaceState(window.history.state, '', window.location.pathname)
+    }
+  }, [])
 
   useEffect(() => {
     if (!token) return

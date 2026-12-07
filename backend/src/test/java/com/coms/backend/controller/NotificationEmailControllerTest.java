@@ -49,6 +49,7 @@ class NotificationEmailControllerTest {
     @Autowired NotificationPreferenceRepository preferences;
     @Autowired EmailUnsubscribeTokens tokens;
     @Autowired JwtTokenProvider jwtTokenProvider;
+    private long memberId;
 
     @BeforeEach
     void setUp() {
@@ -60,7 +61,7 @@ class NotificationEmailControllerTest {
         member.setEmail(MEMBER + "@example.com");
         member.setPassword("unused");
         member.setEmailVerified(true);
-        members.save(member);
+        memberId = members.save(member).getId();
     }
 
     @Test
@@ -101,7 +102,7 @@ class NotificationEmailControllerTest {
 
     @Test
     void validTokenShowsThenTurnsOffItsCategoryOnlyAndRepeatsSafely() throws Exception {
-        String token = tokens.issue(MEMBER, Set.of(Category.NOTICE));
+        String token = tokens.issue(memberId, Set.of(Category.NOTICE));
 
         mockMvc.perform(get(UNSUBSCRIBE).param("token", token))
                 .andExpect(status().isOk())
@@ -122,8 +123,30 @@ class NotificationEmailControllerTest {
     }
 
     @Test
+    void theConfirmationPagePostsTheTokenInTheBody() throws Exception {
+        String token = tokens.issue(memberId, Set.of(Category.CLUB_EVENT));
+
+        mockMvc.perform(post(UNSUBSCRIBE).contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .content("token=" + java.net.URLEncoder.encode(token, java.nio.charset.StandardCharsets.UTF_8)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categories[0]").value("새 일정"));
+        assertThat(preferences.findByMemberStudentId(MEMBER).orElseThrow().isEmailEnabled(Category.CLUB_EVENT)).isFalse();
+    }
+
+    @Test
+    void anOldLinkDoesNothingToAnAccountRecreatedWithTheSameStudentId() throws Exception {
+        String oldToken = tokens.issue(memberId, Set.of());
+        members.deleteAll();
+        setUp();
+
+        mockMvc.perform(post(UNSUBSCRIBE).param("token", oldToken)).andExpect(status().isOk());
+
+        assertThat(preferences.findAll()).isEmpty();
+    }
+
+    @Test
     void browserOpeningTheHeaderUrlIsSentToTheConfirmationPage() throws Exception {
-        String token = tokens.issue(MEMBER, Set.of(Category.NOTICE));
+        String token = tokens.issue(memberId, Set.of(Category.NOTICE));
 
         mockMvc.perform(get(UNSUBSCRIBE).param("token", token)
                         .header("Accept", "text/html,application/xhtml+xml,*/*;q=0.8"))
@@ -134,7 +157,7 @@ class NotificationEmailControllerTest {
 
     @Test
     void allTokenTurnsOffEveryEmailCategory() throws Exception {
-        mockMvc.perform(post(UNSUBSCRIBE).param("token", tokens.issue(MEMBER, Set.of())))
+        mockMvc.perform(post(UNSUBSCRIBE).param("token", tokens.issue(memberId, Set.of())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.all").value(true));
 
@@ -146,8 +169,8 @@ class NotificationEmailControllerTest {
 
     @Test
     void tamperedTokenIsRejected() throws Exception {
-        String token = tokens.issue(MEMBER, Set.of(Category.NOTICE));
-        String otherMember = tokens.issue("2026880002", Set.of()).split("\\.")[0];
+        String token = tokens.issue(memberId, Set.of(Category.NOTICE));
+        String otherMember = tokens.issue(memberId + 1, Set.of()).split("\\.")[0];
         String forged = otherMember + "." + token.split("\\.")[1];
 
         mockMvc.perform(post(UNSUBSCRIBE).param("token", forged)).andExpect(status().isBadRequest());
@@ -160,7 +183,7 @@ class NotificationEmailControllerTest {
     void expiredTokenIsGone() throws Exception {
         Instant longAgo = Instant.now().minus(EmailUnsubscribeTokens.TTL).minus(Duration.ofDays(1));
         String expired = new EmailUnsubscribeTokens(SECRET, Clock.fixed(longAgo, ZoneId.of("Asia/Seoul")))
-                .issue(MEMBER, Set.of(Category.NOTICE));
+                .issue(memberId, Set.of(Category.NOTICE));
 
         mockMvc.perform(post(UNSUBSCRIBE).param("token", expired))
                 .andExpect(status().isGone())

@@ -282,11 +282,12 @@ public class NotificationEmailService {
     }
 
     private void turnOff(EmailUnsubscribeTokens.Claims claims) {
-        if (!members.existsByStudentId(claims.studentId())) {
+        String studentId = members.findById(claims.memberId()).map(Member::getStudentId).orElse(null);
+        if (studentId == null) {
             return;
         }
-        NotificationPreference preference = preferences.findByMemberStudentId(claims.studentId())
-                .orElseGet(() -> new NotificationPreference(claims.studentId()));
+        NotificationPreference preference = preferences.findByMemberStudentId(studentId)
+                .orElseGet(() -> new NotificationPreference(studentId));
         claims.categories().forEach(category -> preference.setEmailEnabled(category, false));
         preference.touch();
         preferences.saveAndFlush(preference);
@@ -316,15 +317,14 @@ public class NotificationEmailService {
         NotificationPreference preference = preferences.findByMemberStudentId(studentId).orElse(DEFAULTS);
         // Re-checked at send time: the member may have unsubscribed, changed address or been
         // banned since.
-        String email = members.findByStudentId(studentId)
+        Member recipient = members.findByStudentId(studentId)
                 .filter(Member::isEmailVerified)
+                .filter(member -> member.getEmail() != null && !member.getEmail().isBlank())
                 .filter(member -> !bannedStudents.isBanned(studentId))
-                .map(Member::getEmail)
-                .filter(address -> !address.isBlank())
                 .orElse(null);
         List<NotificationEmail> sendable = new ArrayList<>();
         for (NotificationEmail item : batch) {
-            if (email != null && preference.isEmailEnabled(item.getCategory()) && !reminderIsLate(item, now)) {
+            if (recipient != null && preference.isEmailEnabled(item.getCategory()) && !reminderIsLate(item, now)) {
                 sendable.add(item);
             } else {
                 item.setStatus(Status.SKIPPED);
@@ -335,7 +335,7 @@ public class NotificationEmailService {
             return Delivery.SKIPPED;
         }
         try {
-            mailSender.send(compose(email, studentId, sendable));
+            mailSender.send(compose(recipient, sendable));
         } catch (Exception e) {
             LocalDateTime failedAt = LocalDateTime.now(clock);
             for (NotificationEmail item : sendable) {
@@ -391,10 +391,10 @@ public class NotificationEmailService {
         }
     }
 
-    private MimeMessage compose(String to, String studentId, List<NotificationEmail> items) throws Exception {
+    private MimeMessage compose(Member recipient, List<NotificationEmail> items) throws Exception {
         Set<Category> categories = items.stream().map(NotificationEmail::getCategory)
                 .collect(Collectors.toCollection(() -> EnumSet.noneOf(Category.class)));
-        String categoryToken = tokens.issue(studentId, categories);
+        String categoryToken = tokens.issue(recipient.getId(), categories);
         StringBuilder text = new StringBuilder();
         String subject;
         if (items.getFirst().getCategory().digest()) {
@@ -418,12 +418,12 @@ public class NotificationEmailService {
                 .append("알림 설정 바꾸기: ").append(siteUrl).append("/settings\n")
                 .append(categories.stream().map(Category::label).collect(Collectors.joining("·")))
                 .append(" 메일 끄기: ").append(unsubscribePage(categoryToken)).append('\n')
-                .append("모든 이메일 알림 끄기: ").append(unsubscribePage(tokens.issue(studentId, Set.of()))).append('\n');
+                .append("모든 이메일 알림 끄기: ").append(unsubscribePage(tokens.issue(recipient.getId(), Set.of()))).append('\n');
 
         MimeMessage message = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
         helper.setFrom(new InternetAddress(from, SENDER_NAME, "UTF-8"));
-        helper.setTo(to);
+        helper.setTo(recipient.getEmail());
         helper.setSubject(subject);
         helper.setText(text.toString(), false);
         // RFC 8058 one-click: mail providers POST to this URL with no cookies and no Origin.

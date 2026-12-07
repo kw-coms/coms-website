@@ -340,7 +340,7 @@ class NotificationEmailServiceTest {
                 .when(racing).findByMemberStudentId("2026990001");
         Clock clock = Clock.fixed(MORNING.atZone(KST).toInstant(), KST);
         String token = new EmailUnsubscribeTokens("test-secret-key-with-at-least-32-chars", clock)
-                .issue("2026990001", Set.of(Category.NOTICE));
+                .issue(members.findByStudentId("2026990001").orElseThrow().getId(), Set.of(Category.NOTICE));
 
         EmailUnsubscribeResponse response = service(clock, 300, outbox, racing).unsubscribe(token);
 
