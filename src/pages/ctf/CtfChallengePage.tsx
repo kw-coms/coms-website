@@ -14,6 +14,7 @@ import ClubVote from '../study/exercises/ClubVote'
 import ClubReviews from '../study/exercises/ClubReviews'
 import ProblemReport from '../study/exercises/ProblemReport'
 import { CTF_CATEGORIES, CTF_CATEGORY_GUIDES } from './ctfLabels'
+import { parseServerTime } from './ctfTime'
 import { CTF_MAX_TIER, ctfPath, ctfTierFamily, ctfVoted, filterCtf, parseCtfFilters } from './ctfFilter'
 import '../study/study.css'
 import '../study/exercises/exercises.css'
@@ -61,14 +62,12 @@ function Solvers({ id, studentId, total }: { id: string; studentId: string; tota
     {solvers.isError && <p role="alert">목록을 불러오지 못했습니다. <button type="button" onClick={() => void solvers.refetch()}>다시 시도</button></p>}
     {solvers.isSuccess && list.length === 0 && <p>아직 푼 사람이 없어요. 첫 해결자가 되어 보세요.</p>}
     {list.length > 0 && <ol className="judge-solver-list">{(expanded ? list : list.slice(0, SOLVERS_SHOWN)).map((solver, index) => {
-      // The server sends its local time (KST) without a zone: read it as KST, show it in KST, whatever the browser's zone.
-      const kst = /[zZ]|[+-]\d\d:?\d\d$/.test(solver.solvedAt) ? solver.solvedAt : `${solver.solvedAt.replace(/(\.\d{3})\d+/, '$1')}+09:00`
-      const at = new Date(kst)
+      const { at, iso } = parseServerTime(solver.solvedAt)
       return <li key={`${index}:${solver.name}`} data-first={index === 0 || undefined}>
         <span className="judge-solver-rank">{index + 1}</span>
         <span className="judge-solver-name">{solver.name}</span>
         {index === 0 && <span className="judge-solver-first">첫 해결</span>}
-        {Number.isFinite(at.getTime()) && <time dateTime={kst}>{solvedDate.format(at)}</time>}
+        {Number.isFinite(at.getTime()) && <time dateTime={iso}>{solvedDate.format(at)}</time>}
       </li>
     })}</ol>}
     {list.length > SOLVERS_SHOWN && <button type="button" className="judge-solvers-more" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
