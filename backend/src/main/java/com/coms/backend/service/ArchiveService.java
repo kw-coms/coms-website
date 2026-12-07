@@ -650,9 +650,11 @@ public class ArchiveService {
      */
     private void enforceUploadQuota(Member actor, String ownerStudentId, List<MultipartFile> incoming, long replacedBytes) {
         if (actor.getRole() == Member.Role.ADMIN) return;
+        // The owner's member row lock (held to commit) serializes this check with the owner's other
+        // uploads; without it, parallel requests each saw the same usage and the cap did not hold.
+        // The same row lock guards login/refresh, which wait out the disk copy of one upload.
+        memberRepository.findWithLockByStudentId(ownerStudentId);
         long incomingBytes = incoming.stream().mapToLong(MultipartFile::getSize).sum();
-        // ponytail: unlocked check-then-store, so parallel uploads can overshoot by one batch (<=300MB);
-        // the daily count bounds the burst. Lock the member row if that ever matters.
         if (attachmentRepository.sumFileSizeByUploader(ownerStudentId) - replacedBytes + incomingBytes > memberStorageMaxBytes) {
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,
                     "자료실 저장 한도(회원당 " + memberStorageMaxBytes / (1024 * 1024) + "MB)를 넘습니다. 쓰지 않는 자료를 지운 뒤 다시 올려주세요.");

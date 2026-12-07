@@ -45,7 +45,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @SpringBootTest(properties = {
         "jwt.secret=test-secret-key-with-at-least-32-chars",
         "spring.datasource.url=jdbc:h2:mem:archive-visibility-test;MODE=PostgreSQL;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1",
-        "storage.location=./build/test-uploads/archive-visibility"
+        "storage.location=./build/test-uploads/archive-visibility",
+        // Small enough to reach in a test; the fixtures upload 8-byte files.
+        "coms.archive.member-storage-max-bytes=1000"
 })
 @AutoConfigureMockMvc
 @Transactional
@@ -337,6 +339,29 @@ class ArchiveVisibilityIntegrationTest {
                 .file(new MockMultipartFile("files", "open.pdf", "application/pdf", "%PDF-1.4".getBytes()))
                 .param("title", "외부 공개").param("visibility", "PUBLIC"), uploaderId)).isEqualTo(200);
         assertThat(body(get("/api/files"), null).toString()).contains("외부 공개");
+    }
+
+    @Test
+    void memberStorageCapRefusesTheUploadThatWouldPassItButNotThePresident() throws Exception {
+        long before = files.count();
+        assertThat(status(multipart("/api/files")
+                .file(new MockMultipartFile("files", "first.pdf", "application/pdf", pdfOf(600)))
+                .param("title", "첫 자료"), uploaderId)).isEqualTo(200);
+        assertThat(status(multipart("/api/files")
+                .file(new MockMultipartFile("files", "second.pdf", "application/pdf", pdfOf(600)))
+                .param("title", "한도 초과"), uploaderId)).isEqualTo(413);
+        assertThat(files.count()).isEqualTo(before + 1);
+
+        assertThat(status(multipart("/api/files")
+                .file(new MockMultipartFile("files", "big.pdf", "application/pdf", pdfOf(2000)))
+                .param("title", "회장 자료"), ids.get(Member.Role.ADMIN))).isEqualTo(200);
+        assertThat(files.count()).isEqualTo(before + 2);
+    }
+
+    private static byte[] pdfOf(int size) {
+        byte[] bytes = new byte[size];
+        System.arraycopy("%PDF-1.4".getBytes(), 0, bytes, 0, 8);
+        return bytes;
     }
 
     @Test
