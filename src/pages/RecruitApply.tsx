@@ -23,7 +23,7 @@ const initialForm = {
 }
 
 const inputClass =
-  'w-full rounded-lg border border-black/10 bg-[var(--app-surface)] px-4 py-3 text-[15px] text-[var(--app-text)] outline-none placeholder:text-[var(--app-subtle)] transition focus:ring-2 focus:ring-[var(--app-accent)]/24'
+  'ui-field w-full outline-none placeholder:text-[var(--app-subtle)]'
 const labelClass = 'mb-2 block text-sm font-semibold text-[var(--app-text)]'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -46,7 +46,7 @@ type FieldErrors = Partial<Record<FieldName, string>>
 
 function FieldError({ name, errors }: { name: FieldName; errors: FieldErrors }) {
   if (!errors[name]) return null
-  return <p id={`${name}-error`} className="mt-2 text-sm font-semibold text-red-700">{errors[name]}</p>
+  return <p id={`${name}-error`} className="ui-error mt-2">{errors[name]}</p>
 }
 
 // Ordered review pipeline. ACCEPTED / REJECTED are terminal outcomes shown after 면접.
@@ -164,7 +164,7 @@ function RecruitStatusCheck() {
           )}
 
           {result && (
-            <div className="mt-6 rounded-xl border border-black/10 bg-[var(--app-surface-soft)] p-5">
+            <div className="mt-6 rounded-lg border border-black/10 bg-[var(--app-surface-soft)] p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span
                   className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold ${
@@ -394,7 +394,7 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
           ) : (
           <form onSubmit={handleSubmit} noValidate className="grid gap-5 bg-[var(--app-surface)] p-6 text-[var(--app-text)] sm:p-8">
             {Object.keys(fieldErrors).some((name) => fieldErrors[name as FieldName]) && (
-              <div role="alert" data-testid="error-summary" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+              <div role="alert" data-testid="error-summary" className="ui-error rounded-lg bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-4 py-3">
                 <p className="font-semibold">입력을 확인해 주세요.</p>
                 <ul className="mt-1 list-disc pl-5">
                   {(Object.keys(fieldErrors) as FieldName[]).filter((name) => fieldErrors[name]).map((name) => (
@@ -556,7 +556,7 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
             </div>
 
             {error && (
-              <p className="rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p>
+              <p className="ui-error rounded-lg bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-4 py-3">{error}</p>
             )}
 
             <button

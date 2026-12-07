@@ -29,7 +29,7 @@
 
 /* Form field: one height, padding and radius for every form page. Colors stay with the global field rules (--app-surface, hairline, focus ring). */
 :root .ui-field { min-height: 44px; padding: 10px 14px; border-radius: var(--r-md); font-size: var(--t-body); line-height: 1.4; }
-:root textarea.ui-field { min-height: 0; resize: vertical; }
+:root textarea.ui-field { min-height: 0; }
 
 /* Error text: --verdict-wrong is checked at >= 4.5:1 on surface and surface-soft in both themes, --app-danger is not. */
 :root .ui-error { color: var(--verdict-wrong); font-size: var(--t-ui); font-weight: 600; line-height: 1.5; }

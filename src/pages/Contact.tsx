@@ -2,12 +2,13 @@ import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { HeartHandshake } from 'lucide-react'
 import PageHeading from '../components/PageHeading'
+import ErrorState from '../components/common/ErrorState'
 import { useAuth } from '../contexts/useAuth'
 import { sendAsk } from '../services/askApi'
 import { getPublicSiteSettings } from '../services/siteSettingsApi'
 import '../styles/site-pages.css'
 
-const field = 'mt-2 w-full rounded-lg border border-[var(--app-hairline-strong)] bg-[var(--app-bg)] px-3 py-2.5 text-[var(--app-text)]'
+const field = 'ui-field mt-2 w-full'
 
 export default function Contact() {
   const { user } = useAuth()
@@ -42,10 +43,10 @@ export default function Contact() {
     <PageHeading>협업 제안</PageHeading>
     <p className="mt-4 max-w-xl text-base leading-7 text-[var(--app-muted)]">세미나, 공동 행사, 팀 프로젝트를 함께하고 싶다면 COM’s에 제안해 주세요. 운영진이 확인하고 남겨 주신 이메일로 답변합니다.</p>
     {settings.isPending && <p role="status" className="mt-5 text-sm">제안 접수 상태를 확인하는 중…</p>}
-    {settings.isError && <p role="alert" className="mt-5 text-sm">접수 상태를 확인하지 못했습니다. <button type="button" className="underline" onClick={() => void settings.refetch()}>다시 확인</button></p>}
-    {settings.isSuccess && !enabled && <p role="status" className="mt-5 rounded-lg bg-[var(--app-surface-soft)] p-4 text-sm">지금은 협업 제안을 받지 않고 있습니다.</p>}
+    {settings.isError && <ErrorState className="mt-5" title="접수 상태를 확인하지 못했습니다." onRetry={() => void settings.refetch()} retryLabel="다시 확인" />}
+    {settings.isSuccess && !enabled && <p role="status" className="ui-empty mt-5">지금은 협업 제안을 받지 않고 있습니다.</p>}
     {done ? <div role="status" className="mt-6 rounded-lg bg-[var(--app-accent-soft)] p-5">협업 제안을 보냈습니다. 남겨 주신 이메일로 답변을 드릴게요.</div>
-      : <form onSubmit={submit} aria-label="협업 제안 보내기" className="mt-7 rounded-xl border border-[var(--app-hairline)] bg-[var(--app-surface)] p-5 sm:p-7">
+      : <form onSubmit={submit} aria-label="협업 제안 보내기" className="mt-7 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] p-5 sm:p-7">
         <fieldset disabled={!enabled || pending} className="grid min-w-0 gap-4">
           <legend className="sr-only">제안 내용과 연락처</legend>
           <label className="text-sm font-semibold">제안 제목<input name="title" className={field} required maxLength={100} placeholder="예: 연합 해커톤 공동 기획" /></label>
@@ -59,7 +60,7 @@ export default function Contact() {
           <p className="text-sm text-[var(--app-muted)]">제안과 연락처는 운영진의 확인과 회신에 사용됩니다.</p>
           <button type="submit" className="apple-action-primary min-h-11 justify-self-start px-5 text-sm disabled:opacity-50" disabled={!enabled || pending}>{pending ? '보내는 중…' : '협업 제안 보내기'}</button>
         </fieldset>
-        {error && <p role="alert" className="mt-3 text-sm text-[var(--app-danger)]">{error}</p>}
+        {error && <p role="alert" className="ui-error mt-3">{error}</p>}
       </form>}
   </main></div>
 }
