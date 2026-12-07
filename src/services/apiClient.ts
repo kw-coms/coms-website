@@ -17,9 +17,11 @@ const OPTIONAL_DEV_API_SKIP_KEY = 'kwcoms-dev-api-unavailable'
 const optionalDevApiInFlight = new Map()
 let optionalDevNoticeShown = false
 
-export function apiUrl(path) {
-  const baseUrl = API_BASE_URL.replace(/\/+$/, '')
+export function apiUrl(path, base = API_BASE_URL) {
+  const baseUrl = base.replace(/\/+$/, '')
   const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  // The study code runner is served by nginx on the site itself, never under the backend API base.
+  if (normalizedPath.startsWith('/study/api/')) return normalizedPath
 
   if (baseUrl.endsWith('/api') && normalizedPath.startsWith('/api/')) {
     return `${baseUrl}${normalizedPath.slice('/api'.length)}`
