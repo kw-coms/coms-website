@@ -61,12 +61,9 @@ setMemberSessionOwner('a')
 saveNoticeReadState('a', state, storage, editorEpoch)
 assert.equal(mem.size, 0, 'an earlier session cannot write after signing back in')
 
-// Server rules: edit = author or ADMIN, delete = notice.write permission.
-const authored = { authorStudentId: '2023000002' }
-assert.equal(canEditNotice({ role: 'USER', studentId: '2023000002' }, authored), true)
-assert.equal(canEditNotice({ role: 'OFFICER', studentId: '2020000001' }, authored), false)
-assert.equal(canEditNotice({ role: 'ADMIN', studentId: '2020000001' }, authored), true)
-assert.equal(canEditNotice(null, authored), false)
+// Server rules: edit and delete both need the current notice.write permission.
+assert.equal(canEditNotice(new Set(['notice.write'])), true)
+assert.equal(canEditNotice(new Set()), false)
 assert.equal(canDeleteNotice(new Set(['notice.write'])), true)
 assert.equal(canDeleteNotice(new Set()), false)
 console.log('noticeReads ok')

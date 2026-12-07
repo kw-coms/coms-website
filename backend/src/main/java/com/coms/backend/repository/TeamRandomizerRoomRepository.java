@@ -9,4 +9,6 @@ public interface TeamRandomizerRoomRepository extends JpaRepository<TeamRandomiz
     Optional<TeamRandomizerRoom> findByOwnerStudentIdAndRoomId(String ownerStudentId, String roomId);
 
     void deleteByOwnerStudentId(String ownerStudentId);
+
+    long countByOwnerStudentId(String ownerStudentId);
 }

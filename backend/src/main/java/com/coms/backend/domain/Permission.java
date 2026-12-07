@@ -69,7 +69,7 @@ public enum Permission {
     ARCHIVE_VISIBILITY(
             "archive.visibility",
             "자료실 공개 범위 관리",
-            "임원 전용 또는 지정 회원 공개 범위를 설정할 수 있습니다.",
+            "외부 공개, 임원 전용, 지정 회원 공개 범위를 설정할 수 있습니다.",
             Set.of(Member.Role.VICE_PRESIDENT)
     ),
     SITE_SETTINGS_EDIT(

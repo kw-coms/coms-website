@@ -48,6 +48,13 @@ class UploadSnifferTest {
     }
 
     @Test
+    void gifNeedsItsWholeSixByteSignature() {
+        assertThat(UploadSniffer.imageType("GIF87a".getBytes())).isEqualTo(UploadSniffer.ImageType.GIF);
+        assertThat(UploadSniffer.imageType("GIF8<html>".getBytes())).isNull();
+        assertThat(UploadSniffer.imageType("GIF8".getBytes())).isNull();
+    }
+
+    @Test
     void reportsNoImageForHtmlAndTruncatedContent() {
         assertThat(UploadSniffer.imageType("<html><script>".getBytes())).isNull();
         assertThat(UploadSniffer.imageType(new byte[]{(byte) 0xFF, (byte) 0xD8})).isNull();
@@ -68,8 +75,28 @@ class UploadSnifferTest {
         // No dependable magic for these — rejecting them would break legitimate uploads.
         assertThat(UploadSniffer.matchesExtension("txt", EXECUTABLE)).isTrue();
         assertThat(UploadSniffer.matchesExtension("hwp", EXECUTABLE)).isTrue();
-        assertThat(UploadSniffer.matchesExtension("mp4", EXECUTABLE)).isTrue();
         assertThat(UploadSniffer.matchesExtension(null, EXECUTABLE)).isTrue();
+    }
+
+    @Test
+    void zipBasedOfficeFilesAndVideosMustCarryTheirContainerSignature() {
+        for (String office : new String[]{"docx", "pptx", "XLSX", "hwpx"}) {
+            assertThat(UploadSniffer.matchesExtension(office, EXECUTABLE)).as(office).isFalse();
+            assertThat(UploadSniffer.matchesExtension(office, ZIP)).as(office).isTrue();
+        }
+        byte[] mp4 = {0, 0, 0, 0x18, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm', 0, 0, 0, 0};
+        byte[] mov = {0, 0, 0, 0x14, 'f', 't', 'y', 'p', 'q', 't', ' ', ' ', 0, 0, 0, 0};
+        byte[] webm = {0x1A, 0x45, (byte) 0xDF, (byte) 0xA3, 0, 0, 0, 0, 0, 0, 0, 0};
+        for (String video : new String[]{"mp4", "mov", "webm"}) {
+            assertThat(UploadSniffer.matchesExtension(video, EXECUTABLE)).as(video).isFalse();
+            assertThat(UploadSniffer.matchesExtension(video, "<html><script>alert(1)".getBytes())).as(video).isFalse();
+        }
+        assertThat(UploadSniffer.matchesExtension("mp4", mp4)).isTrue();
+        assertThat(UploadSniffer.matchesExtension("mov", mov)).isTrue();
+        // The brand inside a ftyp box does not always agree with the name; either is a real video.
+        assertThat(UploadSniffer.matchesExtension("mp4", mov)).isTrue();
+        assertThat(UploadSniffer.matchesExtension("mov", mp4)).isTrue();
+        assertThat(UploadSniffer.matchesExtension("webm", webm)).isTrue();
     }
 
     @Test

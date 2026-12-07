@@ -3,6 +3,7 @@ package com.coms.backend.service;
 import com.coms.backend.domain.TeamRandomizerRoom;
 import com.coms.backend.dto.TeamRandomizerRoomSnapshotRequest;
 import com.coms.backend.dto.TeamRandomizerRoomSnapshotResponse;
+import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.TeamRandomizerRoomRepository;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -18,12 +19,17 @@ import java.util.Map;
 @Transactional
 public class TeamRandomizerRoomService {
     private static final int MAX_ITEMS = 300;
+    private static final int MAX_ROOMS_PER_MEMBER = 50;
+    /** All six JSON columns together; a real room is a few KB. */
+    private static final int MAX_SNAPSHOT_CHARS = 1_000_000;
 
     private final TeamRandomizerRoomRepository repository;
+    private final MemberRepository memberRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public TeamRandomizerRoomService(TeamRandomizerRoomRepository repository) {
+    public TeamRandomizerRoomService(TeamRandomizerRoomRepository repository, MemberRepository memberRepository) {
         this.repository = repository;
+        this.memberRepository = memberRepository;
     }
 
     public TeamRandomizerRoomSnapshotResponse saveSnapshot(String ownerStudentId, String pathRoomId, TeamRandomizerRoomSnapshotRequest request) {
@@ -33,19 +39,37 @@ public class TeamRandomizerRoomService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "roomId mismatch");
         }
 
-        TeamRandomizerRoom room = repository.findByOwnerStudentIdAndRoomId(owner, roomId)
-                .orElseGet(TeamRandomizerRoom::new);
+        String participants = writeList(limitStrings(request.participants()));
+        String profiles = writeMap(request.profiles());
+        String roles = writeList(limitStrings(request.roles()));
+        String roleRules = writeMap(request.roleRules());
+        String fairness = writeMap(request.fairness());
+        String histories = writeList(limitObjects(request.histories()));
+        if ((long) participants.length() + profiles.length() + roles.length() + roleRules.length()
+                + fairness.length() + histories.length() > MAX_SNAPSHOT_CHARS) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "TeamMate room snapshot is too large");
+        }
+
+        TeamRandomizerRoom room = repository.findByOwnerStudentIdAndRoomId(owner, roomId).orElse(null);
+        if (room == null) {
+            // Member row lock to commit: the member's parallel first saves take turns, so the count holds.
+            memberRepository.findWithLockByStudentId(owner);
+            if (repository.countByOwnerStudentId(owner) >= MAX_ROOMS_PER_MEMBER) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Too many TeamMate rooms");
+            }
+            room = new TeamRandomizerRoom();
+        }
         room.setOwnerStudentId(owner);
         room.setRoomId(roomId);
         room.setRoomName(clean(request.roomName()));
         room.setOwnerName(clean(request.ownerName()).isBlank() ? owner : clean(request.ownerName()));
         room.setVersion(request.version() == null || request.version() < 1 ? 1 : request.version());
-        room.setParticipantsJson(writeList(limitStrings(request.participants())));
-        room.setProfilesJson(writeMap(request.profiles()));
-        room.setRolesJson(writeList(limitStrings(request.roles())));
-        room.setRoleRulesJson(writeMap(request.roleRules()));
-        room.setFairnessJson(writeMap(request.fairness()));
-        room.setHistoriesJson(writeList(limitObjects(request.histories())));
+        room.setParticipantsJson(participants);
+        room.setProfilesJson(profiles);
+        room.setRolesJson(roles);
+        room.setRoleRulesJson(roleRules);
+        room.setFairnessJson(fairness);
+        room.setHistoriesJson(histories);
         return toResponse(repository.save(room));
     }
 

@@ -146,6 +146,37 @@ class ClubProjectServiceTest {
     }
 
     @Test
+    void ownerTextEditRequeuesAnApprovedProjectButAnUnchangedSaveDoesNot() {
+        saveMember("2099000021");
+        var project = clubProjectService.createForMember("2099000021", "APP", "공개 작품", "소개", null, null);
+        var approve = (Runnable) () -> clubProjectService.review(project.id(),
+                com.coms.backend.domain.ClubProject.ReviewStatus.APPROVED,
+                clubProjectRepository.findById(project.id()).orElseThrow().getVersion());
+        approve.run();
+
+        assertThat(clubProjectService.updateForMember(project.id(), "2099000021", "APP", "공개 작품", "소개", null, null)
+                .reviewStatus()).isEqualTo("APPROVED");
+        for (String[] edit : new String[][]{
+                {null, "바뀐 제목", null, null}, {null, null, "바뀐 소개", null},
+                {null, null, null, "다른 제작자"}, {"WEBSITE", null, null, null}}) {
+            assertThat(clubProjectService.updateForMember(project.id(), "2099000021", edit[0], edit[1], edit[2], edit[3], null)
+                    .reviewStatus()).as(String.join(",", java.util.Arrays.asList(edit))).isEqualTo("PENDING");
+            approve.run();
+        }
+    }
+
+    @Test
+    void memberProjectCountIsCapped() {
+        saveMember("2099000022");
+        for (int i = 0; i < 20; i++) {
+            clubProjectService.createForMember("2099000022", "APP", "작품 " + i, null, null, null);
+        }
+        assertThatThrownBy(() -> clubProjectService.createForMember("2099000022", "APP", "하나 더", null, null, null))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode().value()).isEqualTo(400));
+    }
+
+    @Test
     void ownerImageUploadRequeuesAnApprovedProjectBeforeReturning() {
         saveMember("2099000011");
         var project = clubProjectService.createForMember("2099000011", "APP", "새 이미지 작품", "소개", null, null);

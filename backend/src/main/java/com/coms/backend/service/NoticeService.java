@@ -184,26 +184,21 @@ public class NoticeService {
 
     public NoticeResponse update(String authorStudentId, Long id, NoticeRequest request) {
         Notice notice = getEntity(id);
-        boolean canManageNotice = requireEditable(authorStudentId, notice);
+        requireNoticeWriter(authorStudentId);
         if (request.version() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "공지 버전이 필요합니다. 새로고침 후 다시 시도해주세요.");
         }
         if (notice.getVersion() != request.version()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "다른 요청에서 공지를 변경했습니다. 새로고침 후 다시 시도해주세요.");
         }
-        if (request.publicVisible() != null && request.publicVisible() != notice.isPublicVisible()) {
-            Member editor = memberRepository.findByStudentId(authorStudentId)
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
-            if (!permissionService.has(editor, Permission.NOTICE_WRITE)) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-            }
+        if (request.publicVisible() != null) {
             notice.setPublicVisible(request.publicVisible());
         }
         // Keep the displayed author on edits — previously every edit stomped it with the
         // editor's own name, which silently undid 회장 author overrides.
-        applyRequest(notice, request, notice.getAuthor(), canManageNotice);
+        applyRequest(notice, request, notice.getAuthor());
         richBodyMediaService.syncAttachments(RichBodyMedia.Scope.NOTICE, notice.getId(), notice.getContent(),
-                canManageNotice ? authorStudentId : null, true);
+                authorStudentId, true);
         // Attachment-only edits must also flush a version-checked notice update.
         notice.markEdited();
         repo.flush();
@@ -234,28 +229,24 @@ public class NoticeService {
     }
 
     private void applyRequest(Notice notice, NoticeRequest request, String authorName) {
-        applyRequest(notice, request, authorName, true);
-    }
-
-    private void applyRequest(Notice notice, NoticeRequest request, String authorName, boolean applyPinned) {
         notice.setTitle(request.title());
         notice.setContent(richContentSanitizer.sanitizeContent(request.content()));
         notice.setAuthor(authorName);
-        if (applyPinned) {
-            notice.setPinned(request.pinned());
-        }
+        notice.setPinned(request.pinned());
         notice.setCategory(parseCategory(request.category()));
     }
 
-    private boolean requireEditable(String editorStudentId, Notice notice) {
+    /**
+     * Editing follows the same current notice.write grant as create, pin and delete (ADMIN always
+     * has it). Authorship alone is not enough: a demoted author must not keep editing a notice the
+     * club published, and an officer may edit a notice another officer wrote.
+     */
+    private void requireNoticeWriter(String editorStudentId) {
         Member editor = memberRepository.findByStudentId(editorStudentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
-        boolean owner = notice.getAuthorStudentId() != null && notice.getAuthorStudentId().equals(editor.getStudentId());
-        boolean canManageNotice = permissionService.has(editor, Permission.NOTICE_WRITE);
-        if (!owner && editor.getRole() != Member.Role.ADMIN) {
+        if (!permissionService.has(editor, Permission.NOTICE_WRITE)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
-        return canManageNotice || editor.getRole() == Member.Role.ADMIN;
     }
 
     private Notice.Category parseCategory(String value) {

@@ -162,17 +162,19 @@ public class AuthController {
         // Per-device logout: revoke only the refresh-session family this access token belongs to,
         // so the member's other devices stay signed in. The access token itself is not revocable
         // without bumping the shared token version, so it stays usable until it expires (2h).
-        // The access cookie ("token", path "/") is the one delivered to this endpoint.
-        String accessToken = readCookie(servletRequest, "token");
-        if (accessToken != null && jwtTokenProvider.validateToken(accessToken) && !jwtTokenProvider.isRefreshToken(accessToken)) {
-            String family = jwtTokenProvider.getFamily(accessToken);
-            if (family != null) {
-                refreshSessionService.revokeFamily(family);
-            } else {
-                // Legacy access token with no family — fall back to the old all-devices behavior.
-                authService.revokeAllSessions(jwtTokenProvider.getStudentId(accessToken));
+        // The access cookie ("token", path "/") is the one delivered to this endpoint; the refresh
+        // cookie is scoped to /api/auth/refresh and never arrives here. The access cookie outlives
+        // its JWT, so an expired but genuinely signed token still names the family to revoke —
+        // otherwise logging out after two idle hours left the refresh token alive.
+        jwtTokenProvider.parseAccessTokenIgnoringExpiry(readCookie(servletRequest, "token")).ifPresent(claims -> {
+            if (claims.family() != null) {
+                refreshSessionService.revokeFamily(claims.family());
+            } else if (authService.findTokenVersion(claims.studentId()).equals(java.util.OptionalInt.of(claims.tokenVersion()))) {
+                // Legacy access token with no family: the old all-devices behavior, and only for a
+                // token of the current version, so a token from before a password change ends nothing.
+                authService.revokeAllSessions(claims.studentId());
             }
-        }
+        });
 
         response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("token", "")
                 .httpOnly(true).secure(cookieSecure).sameSite(cookieSameSite)

@@ -38,6 +38,7 @@ public class ClubProjectService {
     private static final long MAX_FILE_BYTES = 200L * 1024 * 1024;
     private static final int MAX_FILES_PER_PROJECT = 10;
     private static final int MAX_IMAGES_PER_PROJECT = 6;
+    private static final int MAX_PROJECTS_PER_MEMBER = 20;
     private static final long MAX_IMAGE_BYTES = 10L * 1024 * 1024;
     // Column widths of club_projects (V54).
     private static final int MAX_TITLE_LENGTH = 120;
@@ -114,8 +115,13 @@ public class ClubProjectService {
 
     public ClubProjectResponse createForMember(String studentId, String category, String title,
                                                String description, String madeBy, String linkUrl) {
-        String name = memberRepository.findByStudentId(studentId)
+        // Row lock to commit: the member's parallel creates take turns, so the count below holds.
+        String name = memberRepository.findWithLockByStudentId(studentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN)).getName();
+        if (repository.countByOwnerStudentId(studentId) >= MAX_PROJECTS_PER_MEMBER) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "작품은 회원당 " + MAX_PROJECTS_PER_MEMBER + "개까지 올릴 수 있습니다.");
+        }
         ClubProjectResponse response = create(category, title, description, null,
                 madeBy == null ? name : madeBy, linkUrl, null, null);
         ClubProject project = get(response.id());
@@ -165,13 +171,18 @@ public class ClubProjectService {
                                                String title, String description, String madeBy, String linkUrl) {
         requireEditor(id, studentId, false);
         ClubProject project = get(id);
-        String previousLink = project.getLinkUrl();
+        List<String> before = publicText(project);
         update(id, category, title, description, null, madeBy, linkUrl, null, null);
-        if (project.getReviewStatus() == ClubProject.ReviewStatus.REJECTED
-                || (linkUrl != null && !Objects.equals(previousLink, project.getLinkUrl()))) {
+        // Anything shown on /apps goes back through review, like a new image or link does.
+        if (project.getReviewStatus() == ClubProject.ReviewStatus.REJECTED || !before.equals(publicText(project))) {
             project.setReviewStatus(ClubProject.ReviewStatus.PENDING);
         }
         return toResponse(repository.saveAndFlush(project), studentId, false);
+    }
+
+    private static List<String> publicText(ClubProject project) {
+        return java.util.Arrays.asList(project.getCategory(), project.getTitle(), project.getDescription(),
+                project.getMadeBy(), project.getLinkUrl());
     }
 
     public ClubProjectResponse update(Long id, String category, String title, String description, String eyebrow,

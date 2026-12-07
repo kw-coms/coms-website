@@ -142,6 +142,10 @@ public class LocalStorageService implements StorageService {
             // ImageIO cannot re-encode WebP, but its metadata lives in separate EXIF / XMP chunks
             // that can be dropped without touching the picture.
             sanitized = stripWebpMetadata(file.getBytes());
+            if (sanitized == null) {
+                // Not a well-formed WebP container: refuse it rather than serve the raw bytes inline.
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 파일을 읽을 수 없습니다.");
+            }
         }
         if (sanitized == null) {
             // ImageIO has no safe re-encoder for this format (GIF) so metadata cannot be
@@ -165,22 +169,23 @@ public class LocalStorageService implements StorageService {
      * (EXIF GPS coordinates, camera/device identifiers, timestamps). The header dimensions are
      * checked before the full decode so an attacker cannot exhaust heap with a small file that
      * expands to a huge pixel buffer (decompression bomb). Returns {@code null} for formats ImageIO
-     * cannot losslessly re-write so the caller can fall back to a raw copy.
+     * cannot losslessly re-write so the caller can fall back to a raw copy; a JPEG/PNG/GIF that does
+     * not decode is rejected instead, and a GIF is decoded only to prove it is one.
      */
     private byte[] stripImageMetadata(MultipartFile file, String contentType) throws IOException {
         String format = reencodeFormat(contentType);
-        if (format == null) {
+        boolean gif = "image/gif".equals(contentType);
+        if (format == null && !gif) {
             return null;
         }
         BufferedImage image;
         try (InputStream in = file.getInputStream();
              ImageInputStream iis = ImageIO.createImageInputStream(in)) {
-            if (iis == null) {
-                return null;
-            }
-            Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+            // A declared JPEG/PNG/GIF that does not decode is not an image: refuse it rather than let
+            // the caller fall back to storing (and later serving inline) the raw bytes.
+            Iterator<ImageReader> readers = iis == null ? java.util.Collections.emptyIterator() : ImageIO.getImageReaders(iis);
             if (!readers.hasNext()) {
-                return null;
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 파일을 읽을 수 없습니다.");
             }
             ImageReader reader = readers.next();
             try {
@@ -190,11 +195,19 @@ public class LocalStorageService implements StorageService {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Image dimensions are too large.");
                 }
                 image = reader.read(0);
+            } catch (javax.imageio.IIOException e) {
+                // A truncated or corrupt picture is bad input, not a storage failure.
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 파일을 읽을 수 없습니다.", e);
             } finally {
                 reader.dispose();
             }
         }
         if (image == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 파일을 읽을 수 없습니다.");
+        }
+        if (gif) {
+            // Decoded and size-checked, so it is a real picture; re-encoding would drop the
+            // animation, so the caller stores it as-is.
             return null;
         }
         if ("jpg".equals(format)) {
@@ -333,7 +346,7 @@ public class LocalStorageService implements StorageService {
      * Drops the EXIF and XMP chunks from a WebP file (RIFF container) without touching the image
      * data, and clears their flags in the VP8X header. Returns the input unchanged when it has no
      * such chunks, and {@code null} when it is not a well-formed WebP container (the caller then
-     * stores it as-is). Package-private for unit testing.
+     * refuses it). Package-private for unit testing.
      */
     static byte[] stripWebpMetadata(byte[] data) {
         if (data == null || data.length < 12 || !fourcc(data, 0, "RIFF") || !fourcc(data, 8, "WEBP")) {

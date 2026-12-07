@@ -15,8 +15,8 @@ import java.util.Locale;
  * upload and reports what the content really is, so callers can reject the mismatch.
  *
  * <p>Only formats with a reliable, unambiguous signature are covered. Extensions we cannot verify
- * (plain text, OLE-based office documents, video containers) are reported as "no opinion" rather
- * than guessed at — a false rejection would break legitimate uploads.
+ * (plain text, OLE-based office documents, AVI/MKV/M4V) are reported as "no opinion" rather than
+ * guessed at — a false rejection would break legitimate uploads.
  */
 final class UploadSniffer {
 
@@ -28,7 +28,8 @@ final class UploadSniffer {
     private static final byte[] PDF = {0x25, 0x50, 0x44, 0x46};             // "%PDF"
     private static final byte[] PNG = {(byte) 0x89, 0x50, 0x4E, 0x47};
     private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};
-    private static final byte[] GIF = {0x47, 0x49, 0x46, 0x38};             // "GIF8" (87a and 89a)
+    private static final byte[] GIF87A = {0x47, 0x49, 0x46, 0x38, 0x37, 0x61}; // "GIF87a"
+    private static final byte[] GIF89A = {0x47, 0x49, 0x46, 0x38, 0x39, 0x61}; // "GIF89a"
     private static final byte[] RIFF = {0x52, 0x49, 0x46, 0x46};            // "RIFF"
     private static final byte[] WEBP = {0x57, 0x45, 0x42, 0x50};            // "WEBP" at offset 8
 
@@ -81,7 +82,7 @@ final class UploadSniffer {
     static ImageType imageType(byte[] header) {
         if (startsWith(header, PNG)) return ImageType.PNG;
         if (startsWith(header, JPEG)) return ImageType.JPEG;
-        if (startsWith(header, GIF)) return ImageType.GIF;
+        if (startsWith(header, GIF87A) || startsWith(header, GIF89A)) return ImageType.GIF;
         if (startsWith(header, RIFF) && regionMatches(header, 8, WEBP)) return ImageType.WEBP;
         return null;
     }
@@ -95,12 +96,15 @@ final class UploadSniffer {
             return true;
         }
         return switch (extension.toLowerCase(Locale.ROOT)) {
-            case "zip" -> isZip(header);
+            case "zip", "docx", "pptx", "xlsx", "hwpx" -> isZip(header);
             case "pdf" -> isPdf(header);
             case "png" -> imageType(header) == ImageType.PNG;
             case "jpg", "jpeg" -> imageType(header) == ImageType.JPEG;
             case "gif" -> imageType(header) == ImageType.GIF;
             case "webp" -> imageType(header) == ImageType.WEBP;
+            // The ftyp brand does not always agree with the name (.mp4 vs .mov); either is a video.
+            case "mp4", "mov" -> matchesVideoType("video/mp4", header) || matchesVideoType("video/quicktime", header);
+            case "webm" -> matchesVideoType("video/webm", header);
             default -> true;
         };
     }

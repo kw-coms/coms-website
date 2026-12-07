@@ -79,7 +79,8 @@ class NoticeConcurrencyTest {
     @Test
     void staleAuthorTransactionCannotRepublishANoticeOrItsMedia() throws Exception {
         memberRepository.save(member(ADMIN, Member.Role.ADMIN));
-        memberRepository.save(member(OWNER, Member.Role.USER));
+        // An officer: editing needs notice.write, and this test is about the stale version.
+        memberRepository.save(member(OWNER, Member.Role.OFFICER));
         var file = richBodyMediaService.upload(RichBodyMedia.Scope.NOTICE, RichBodyMedia.Kind.FILE,
                 new MockMultipartFile("file", "guide.pdf", "application/pdf", "%PDF-1.4 guide".getBytes()), ADMIN);
         String body = "[{\"type\":\"file\",\"fileId\":" + file.getId() + "}]";

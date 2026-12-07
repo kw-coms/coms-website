@@ -12,8 +12,10 @@ import com.coms.backend.repository.ArchiveAttachmentRepository;
 import com.coms.backend.repository.ArchiveFileRepository;
 import com.coms.backend.repository.ArchiveFileVoteRepository;
 import com.coms.backend.repository.MemberRepository;
+import com.coms.backend.security.SlidingWindowRateLimiter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
@@ -28,6 +30,8 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -55,7 +59,7 @@ public class ArchiveService {
             "zip", "jpg", "jpeg", "png", "gif", "webp",
             "mp4", "mov", "avi", "mkv", "webm", "m4v"
     );
-    private static final Set<String> BLOCKED_MIME_TYPES = Set.of(
+    static final Set<String> BLOCKED_MIME_TYPES = Set.of(
             "text/html",
             "application/xhtml+xml",
             "image/svg+xml",
@@ -77,13 +81,17 @@ public class ArchiveService {
     private final PermissionService permissionService;
     private final StudyAccessService studyAccess;
     private final com.coms.backend.repository.StudySessionRepository studySessions;
+    private final long memberStorageMaxBytes;
+    private final SlidingWindowRateLimiter uploadsByMember;
 
     public ArchiveService(ArchiveFileRepository repo, ArchiveAttachmentRepository attachmentRepository,
                           StorageService storage, MemberRepository memberRepository,
                           ArchiveFileVoteRepository voteRepository, RichContentSanitizer richContentSanitizer,
                           AuditLogService auditLogService, RichBodyMediaService richBodyMediaService,
                           PermissionService permissionService, StudyAccessService studyAccess,
-                          com.coms.backend.repository.StudySessionRepository studySessions) {
+                          com.coms.backend.repository.StudySessionRepository studySessions, Clock clock,
+                          @Value("${coms.archive.member-storage-max-bytes:2147483648}") long memberStorageMaxBytes,
+                          @Value("${coms.archive.uploads-per-day:30}") int uploadsPerDay) {
         this.repo = repo;
         this.attachmentRepository = attachmentRepository;
         this.storage = storage;
@@ -95,6 +103,8 @@ public class ArchiveService {
         this.permissionService = permissionService;
         this.studyAccess = studyAccess;
         this.studySessions = studySessions;
+        this.memberStorageMaxBytes = memberStorageMaxBytes;
+        this.uploadsByMember = new SlidingWindowRateLimiter(uploadsPerDay, Duration.ofDays(1), clock);
     }
 
     @Transactional(rollbackFor = IOException.class)
@@ -145,6 +155,7 @@ public class ArchiveService {
             selection = new VisibilitySelection(ArchiveFile.Visibility.GROUP, Set.of());
         }
         validateGroup(files);
+        enforceUploadQuota(member, uploaderStudentId, files, 0, false);
 
         List<String> newStoredNames = new ArrayList<>();
         try {
@@ -153,6 +164,7 @@ public class ArchiveService {
                 newStoredNames.add(storedName);
                 deleteAfterRollback(storedName);
             }
+            enforceUploadQuota(member, uploaderStudentId, files, 0, true);
             MultipartFile primary = files.get(0);
             ArchiveFile entity = new ArchiveFile();
             String fallbackTitle = cleanOriginalFilename(primary);
@@ -208,15 +220,24 @@ public class ArchiveService {
                 && !permissionService.has(editor, Permission.ARCHIVE_EDIT_ANY)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
+        // Before the grant check below, so a study file asking for another scope reads as bad input.
+        if (entity.getStudyGroupId() != null && visibility != null && !"GROUP".equals(visibility))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "스터디 자료는 모임 공개만 가능합니다.");
         VisibilitySelection selection = visibility == null && selectedStudentIds == null ? null
                 : entity.getStudyGroupId() != null && "GROUP".equals(visibility)
                 && (selectedStudentIds == null || selectedStudentIds.isEmpty()) ? null
                 : visibilitySelection(visibility, selectedStudentIds, editor, entity.getVisibility());
-        if (entity.getStudyGroupId() != null && selection != null && selection.visibility() != ArchiveFile.Visibility.GROUP)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "스터디 자료는 모임 공개만 가능합니다.");
         if (selection != null && !Objects.equals(entity.getUploadedBy(), editorStudentId)
                 && !permissionService.has(editor, Permission.ARCHIVE_VISIBILITY)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        // What a PUBLIC file shows is published to the whole internet, so changing it needs the same
+        // grant as publishing. Without it an editor may narrow the file first; it is never narrowed
+        // silently on their behalf.
+        if ((selection == null ? entity.getVisibility() : selection.visibility()) == ArchiveFile.Visibility.PUBLIC
+                && !permissionService.has(editor, Permission.ARCHIVE_VISIBILITY)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "외부 공개 자료를 고치려면 공개 범위 권한이 필요합니다. 회원 공개로 바꾼 뒤 수정해 주세요.");
         }
         ArchiveFile.Category parsedCategory = parseCategory(category);
         String normalizedTitle = normalizeTitle(title);
@@ -230,10 +251,16 @@ public class ArchiveService {
         if (replacements != null && replacements.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "교체할 파일을 선택해주세요.");
         }
+        List<ArchiveAttachment> oldAttachments = attachmentsFor(entity);
+        long replacedBytes = replacements != null
+                ? oldAttachments.stream().mapToLong(ArchiveAttachment::getFileSize).sum()
+                : oldAttachments.stream().filter(a -> a.getPosition() == 0)
+                        .mapToLong(ArchiveAttachment::getFileSize).findFirst()
+                        .orElse(entity.getFileSize() == null ? 0 : entity.getFileSize());
         if (!incoming.isEmpty()) {
             validateGroup(incoming);
+            enforceUploadQuota(editor, entity.getUploadedBy(), incoming, replacedBytes, false);
         }
-        List<ArchiveAttachment> oldAttachments = attachmentsFor(entity);
         List<String> newStoredNames = new ArrayList<>();
         try {
             for (MultipartFile file : incoming) {
@@ -242,6 +269,7 @@ public class ArchiveService {
                 deleteAfterRollback(storedName);
             }
             if (!incoming.isEmpty()) {
+                enforceUploadQuota(editor, entity.getUploadedBy(), incoming, replacedBytes, true);
                 setPrimary(entity, incoming.get(0), newStoredNames.get(0));
                 if (replacements != null) {
                     attachmentRepository.deleteAll(oldAttachments);
@@ -477,8 +505,11 @@ public class ArchiveService {
         }
         if (visibility == ArchiveFile.Visibility.GROUP)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "모임 공개는 스터디 자료 업로드에서만 사용합니다.");
+        // Making a file PUBLIC hosts it for anyone on the internet, so it needs the same grant as
+        // the restricted scopes. Narrowing PUBLIC back to MEMBERS stays open to the uploader.
+        boolean becomesPublic = visibility == ArchiveFile.Visibility.PUBLIC && previousVisibility != ArchiveFile.Visibility.PUBLIC;
         if ((previousVisibility == ArchiveFile.Visibility.OFFICERS || previousVisibility == ArchiveFile.Visibility.SELECTED
-                || visibility == ArchiveFile.Visibility.OFFICERS || visibility == ArchiveFile.Visibility.SELECTED)
+                || visibility == ArchiveFile.Visibility.OFFICERS || visibility == ArchiveFile.Visibility.SELECTED || becomesPublic)
                 && !permissionService.has(actor, Permission.ARCHIVE_VISIBILITY)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
@@ -623,6 +654,43 @@ public class ArchiveService {
         }
     }
 
+    /**
+     * Per-member storage cap (charged to the file's owner) and a daily upload count (charged to
+     * whoever uploads). 회장(ADMIN) is exempt so the operator can always restore material.
+     * Called twice. Before the copy ({@code filesStored} false) an unlocked check refuses an owner
+     * who is already over the cap, so nothing is copied, and the daily slot is spent. After the
+     * copy, before any row insert, the cap is checked again under the owner's member row lock (held
+     * to commit), so the owner's parallel uploads take turns; the lock is not held during the copy,
+     * so the owner's login/refresh, which take the same lock, wait only for the inserts.
+     * A refusal throws, and the caller deletes the files it just stored.
+     */
+    private void enforceUploadQuota(Member actor, String ownerStudentId, List<MultipartFile> incoming,
+                                    long replacedBytes, boolean filesStored) {
+        if (actor.getRole() == Member.Role.ADMIN) return;
+        if (!filesStored) {
+            requireStorageRoom(ownerStudentId, incoming, replacedBytes);
+            if (!uploadsByMember.tryAcquire(actor.getStudentId())) {
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                        "오늘 올릴 수 있는 자료 수를 넘었습니다. 내일 다시 시도해주세요.");
+            }
+            return;
+        }
+        if (memberRepository.findWithLockByStudentId(ownerStudentId).isEmpty()) {
+            // ponytail: a withdrawn member's files keep the uploader id but lose the member row, so
+            // the editor's row is locked instead; two different editors of such files can still race.
+            memberRepository.findWithLockByStudentId(actor.getStudentId());
+        }
+        requireStorageRoom(ownerStudentId, incoming, replacedBytes);
+    }
+
+    private void requireStorageRoom(String ownerStudentId, List<MultipartFile> incoming, long replacedBytes) {
+        long incomingBytes = incoming.stream().mapToLong(MultipartFile::getSize).sum();
+        if (attachmentRepository.sumFileSizeByUploader(ownerStudentId) - replacedBytes + incomingBytes > memberStorageMaxBytes) {
+            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,
+                    "자료실 저장 한도(회원당 " + memberStorageMaxBytes / (1024 * 1024) + "MB)를 넘습니다. 쓰지 않는 자료를 지운 뒤 다시 올려주세요.");
+        }
+    }
+
     private String contentVersion(String storedName) {
         if (storedName == null || storedName.isBlank()) {
             return null;
@@ -763,7 +831,7 @@ public class ArchiveService {
      * parameters (e.g. {@code charset}). This prevents blocklist bypasses such as
      * {@code text/html; charset=utf-8} slipping past an exact-match check.
      */
-    private String baseContentType(String contentType) {
+    static String baseContentType(String contentType) {
         if (contentType == null || contentType.isBlank()) {
             return MediaType.APPLICATION_OCTET_STREAM_VALUE;
         }

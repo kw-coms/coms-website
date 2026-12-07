@@ -82,6 +82,7 @@ public class NoticeController {
         return ResponseEntity.status(HttpStatus.CREATED).body(noticeService.create(authentication.getName(), request));
     }
 
+    @PreAuthorize("@perm.has(authentication,'NOTICE_WRITE')")
     @PutMapping("/{id}")
     public ResponseEntity<NoticeResponse> update(Authentication authentication,
                                                  @PathVariable Long id,

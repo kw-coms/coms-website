@@ -15,7 +15,24 @@ public interface MiniAppDocumentRepository extends JpaRepository<MiniAppDocument
 
     List<MiniAppDocument> findByAppAndOwnerStudentIdOrderByUpdatedAtDesc(String app, String ownerStudentId);
 
-    List<MiniAppDocument> findTop100ByAppAndSharedTrueOrderBySharedAtDesc(String app);
+    /** The public gallery: metadata only, so a page of it never loads every payload. */
+    List<SharedSummary> findTop100ByAppAndSharedTrueOrderBySharedAtDesc(String app);
+
+    long countByOwnerStudentId(String ownerStudentId);
 
     void deleteByOwnerStudentId(String ownerStudentId);
+
+    interface SharedSummary {
+        Long getId();
+        String getApp();
+        String getContentType();
+        String getContentId();
+        String getTitle();
+        String getDescription();
+        String getOwnerName();
+        String getShareSlug();
+        java.time.LocalDateTime getCreatedAt();
+        java.time.LocalDateTime getUpdatedAt();
+        java.time.LocalDateTime getSharedAt();
+    }
 }

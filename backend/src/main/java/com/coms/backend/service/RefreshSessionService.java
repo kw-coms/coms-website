@@ -1,6 +1,7 @@
 package com.coms.backend.service;
 
 import com.coms.backend.domain.RefreshSession;
+import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.RefreshSessionRepository;
 import com.coms.backend.security.JwtTokenProvider;
 import org.slf4j.Logger;
@@ -20,6 +21,10 @@ import java.util.Optional;
  * presented token and issues a new one in the same family, so at most one token per family is live
  * at a time. If a token that was already rotated comes back, the only explanations are theft or a
  * replay — so the entire family is revoked and the device has to log in again.
+ *
+ * <p>Rotation and revocation of a member's sessions take that member's row lock first. A rotation
+ * inserts the next token before it commits, and a revocation running alongside could not see that
+ * row yet and left it live after a logout; with the lock the revocation waits and then sees it.
  */
 @Service
 @Transactional
@@ -54,13 +59,16 @@ public class RefreshSessionService {
     }
 
     private final RefreshSessionRepository refreshSessionRepository;
+    private final MemberRepository memberRepository;
     private final JwtTokenProvider jwtTokenProvider;
     private final Clock clock;
 
     public RefreshSessionService(RefreshSessionRepository refreshSessionRepository,
+                                 MemberRepository memberRepository,
                                  JwtTokenProvider jwtTokenProvider,
                                  Clock clock) {
         this.refreshSessionRepository = refreshSessionRepository;
+        this.memberRepository = memberRepository;
         this.jwtTokenProvider = jwtTokenProvider;
         this.clock = clock;
     }
@@ -77,6 +85,7 @@ public class RefreshSessionService {
         if (jti == null || family == null) {
             return Result.rejected(Outcome.REJECTED);
         }
+        memberRepository.findWithLockByStudentId(studentId);
         LocalDateTime now = LocalDateTime.now(clock);
         Optional<RefreshSession> found = refreshSessionRepository.findByJti(jti);
         if (found.isEmpty()) {
@@ -108,16 +117,23 @@ public class RefreshSessionService {
         return new Result(Outcome.ROTATED, newJti, session.getFamily());
     }
 
-    /** Revokes one device's session. Used by logout. */
+    /**
+     * Revokes one device's session. Used by logout. The member is taken from the family's own rows,
+     * so the caller's token (possibly expired) only has to name the family.
+     */
     public void revokeFamily(String family) {
-        if (family != null) {
-            refreshSessionRepository.revokeFamily(family, LocalDateTime.now(clock));
+        if (family == null) {
+            return;
         }
+        refreshSessionRepository.findFirstByFamily(family)
+                .ifPresent(session -> memberRepository.findWithLockByStudentId(session.getStudentId()));
+        refreshSessionRepository.revokeFamily(family, LocalDateTime.now(clock));
     }
 
     /** Revokes every session of the member — password change, admin password reset, bans. */
     public void revokeAllForStudent(String studentId) {
         if (studentId != null) {
+            memberRepository.findWithLockByStudentId(studentId);
             refreshSessionRepository.revokeAllForStudent(studentId, LocalDateTime.now(clock));
         }
     }

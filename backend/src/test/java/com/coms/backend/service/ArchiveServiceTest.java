@@ -155,16 +155,117 @@ class ArchiveServiceTest {
         ArchiveService failingService = new ArchiveService(files, attachments, failingStorage, members,
                 mock(ArchiveFileVoteRepository.class), mock(RichContentSanitizer.class), mock(AuditLogService.class),
                 mock(RichBodyMediaService.class), mock(PermissionService.class), mock(StudyAccessService.class),
-                mock(com.coms.backend.repository.StudySessionRepository.class));
+                mock(com.coms.backend.repository.StudySessionRepository.class), java.time.Clock.systemUTC(), Long.MAX_VALUE, 1000);
 
         assertThatThrownBy(() -> failingService.uploadGroup("자료", null, "GENERAL",
                 List.of(pdf("first.pdf", "%PDF-1.4 first"), pdf("second.pdf", "%PDF-1.4 second")), "2026123456"))
                 .isInstanceOf(IOException.class).hasMessage("second write failed");
 
         verify(failingStorage).delete("first-stored");
-        verifyNoInteractions(files, attachments);
+        // The unlocked storage-cap read before the copy is the only repository call; nothing was written.
+        verify(attachments).sumFileSizeByUploader("2026123456");
+        org.mockito.Mockito.verifyNoMoreInteractions(attachments);
+        verifyNoInteractions(files);
         assertThat(archiveFileRepository.count()).isZero();
         assertThat(attachmentRepository.count()).isZero();
+    }
+
+    @Test
+    void storageCapIsCheckedUnderTheOwnersLockAfterTheCopyAndTheDailyCountBeforeIt() throws Exception {
+        Member member = new Member();
+        member.setStudentId("2026000077");
+        member.setRole(Member.Role.ASSOCIATE);
+        MemberRepository members = mock(MemberRepository.class);
+        when(members.findByStudentId(member.getStudentId())).thenReturn(Optional.of(member));
+        when(members.findWithLockByStudentId(member.getStudentId())).thenReturn(Optional.of(member));
+        ArchiveAttachmentRepository attachments = mock(ArchiveAttachmentRepository.class);
+        StorageService storage = mock(StorageService.class);
+        when(storage.store(any(MultipartFile.class))).thenReturn("stored-notes");
+        ArchiveService limited = new ArchiveService(mock(ArchiveFileRepository.class), attachments, storage, members,
+                mock(ArchiveFileVoteRepository.class), mock(RichContentSanitizer.class), mock(AuditLogService.class),
+                mock(RichBodyMediaService.class), mock(PermissionService.class), mock(StudyAccessService.class),
+                mock(com.coms.backend.repository.StudySessionRepository.class), java.time.Clock.systemUTC(), 1000, 1);
+        MockMultipartFile file = pdf("notes.pdf", "%PDF-1.4 notes");
+
+        // Room before the copy; a parallel upload of the owner's landed while this one was copying.
+        when(attachments.sumFileSizeByUploader(member.getStudentId())).thenReturn(0L, 1000L - file.getSize() + 1);
+        assertThatThrownBy(() -> limited.uploadGroup("자료", null, "GENERAL", List.of(file), member.getStudentId()))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode().value()).isEqualTo(413));
+        // The copy runs unlocked; the owner's row is locked only for the check, and the refused copy is removed.
+        var order = org.mockito.Mockito.inOrder(storage, members, attachments);
+        order.verify(storage).store(any(MultipartFile.class));
+        order.verify(members).findWithLockByStudentId(member.getStudentId());
+        order.verify(attachments).sumFileSizeByUploader(member.getStudentId());
+        order.verify(storage).delete("stored-notes");
+
+        // The refused upload already spent the day's only slot, so the next one stops before any copy.
+        when(attachments.sumFileSizeByUploader(member.getStudentId())).thenReturn(0L);
+        assertThatThrownBy(() -> limited.uploadGroup("자료", null, "GENERAL", List.of(file), member.getStudentId()))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode().value()).isEqualTo(429));
+        verify(storage, org.mockito.Mockito.times(1)).store(any(MultipartFile.class));
+    }
+
+    @Test
+    void anOwnerAlreadyOverTheCapIsRefusedBeforeAnythingIsCopiedOrCounted() throws Exception {
+        Member member = new Member();
+        member.setStudentId("2026000078");
+        member.setRole(Member.Role.ASSOCIATE);
+        MemberRepository members = mock(MemberRepository.class);
+        when(members.findByStudentId(member.getStudentId())).thenReturn(Optional.of(member));
+        ArchiveAttachmentRepository attachments = mock(ArchiveAttachmentRepository.class);
+        StorageService storage = mock(StorageService.class);
+        when(storage.store(any(MultipartFile.class))).thenThrow(new IOException("disk"));
+        ArchiveService limited = new ArchiveService(mock(ArchiveFileRepository.class), attachments, storage, members,
+                mock(ArchiveFileVoteRepository.class), mock(RichContentSanitizer.class), mock(AuditLogService.class),
+                mock(RichBodyMediaService.class), mock(PermissionService.class), mock(StudyAccessService.class),
+                mock(com.coms.backend.repository.StudySessionRepository.class), java.time.Clock.systemUTC(), 1000, 1);
+        MockMultipartFile file = pdf("notes.pdf", "%PDF-1.4 notes");
+
+        when(attachments.sumFileSizeByUploader(member.getStudentId())).thenReturn(1000L);
+        assertThatThrownBy(() -> limited.uploadGroup("자료", null, "GENERAL", List.of(file), member.getStudentId()))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode().value()).isEqualTo(413));
+        verifyNoInteractions(storage);
+
+        // The refusal did not spend the day's only upload: the next one reaches the copy.
+        when(attachments.sumFileSizeByUploader(member.getStudentId())).thenReturn(0L);
+        assertThatThrownBy(() -> limited.uploadGroup("자료", null, "GENERAL", List.of(file), member.getStudentId()))
+                .isInstanceOf(IOException.class);
+    }
+
+    @Test
+    void editingAWithdrawnMembersFileLocksTheEditorWhenTheOwnerHasNoRow() throws Exception {
+        Member editor = new Member();
+        editor.setStudentId("2026000079");
+        editor.setRole(Member.Role.VICE_PRESIDENT);
+        MemberRepository members = mock(MemberRepository.class);
+        when(members.findByStudentId(editor.getStudentId())).thenReturn(Optional.of(editor));
+        ArchiveFile orphan = new ArchiveFile();
+        orphan.setUploadedBy("2019000001"); // withdrawn: the files stay, the member row is gone
+        orphan.setVisibility(ArchiveFile.Visibility.MEMBERS);
+        ArchiveFileRepository files = mock(ArchiveFileRepository.class);
+        when(files.findByIdForUpdate(5L)).thenReturn(Optional.of(orphan));
+        ArchiveAttachmentRepository attachments = mock(ArchiveAttachmentRepository.class);
+        when(attachments.sumFileSizeByUploader("2019000001")).thenReturn(0L, 1000L);
+        StorageService storage = mock(StorageService.class);
+        when(storage.store(any(MultipartFile.class))).thenReturn("stored-swap");
+        PermissionService permissions = mock(PermissionService.class);
+        when(permissions.has(any(Member.class), any(com.coms.backend.domain.Permission.class))).thenReturn(true);
+        ArchiveService limited = new ArchiveService(files, attachments, storage, members,
+                mock(ArchiveFileVoteRepository.class), mock(RichContentSanitizer.class), mock(AuditLogService.class),
+                mock(RichBodyMediaService.class), permissions, mock(StudyAccessService.class),
+                mock(com.coms.backend.repository.StudySessionRepository.class), java.time.Clock.systemUTC(), 1000, 30);
+
+        assertThatThrownBy(() -> limited.updateGroup(editor.getStudentId(), 5L, "자료", null, "GENERAL",
+                pdf("swap.pdf", "%PDF-1.4 swap"), null))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode().value()).isEqualTo(413));
+        var order = org.mockito.Mockito.inOrder(members, attachments);
+        order.verify(members).findWithLockByStudentId("2019000001");
+        order.verify(members).findWithLockByStudentId(editor.getStudentId());
+        order.verify(attachments).sumFileSizeByUploader("2019000001");
     }
 
     @Test
@@ -326,7 +427,7 @@ class ArchiveServiceTest {
                 mock(StorageService.class), members, mock(ArchiveFileVoteRepository.class),
                 mock(RichContentSanitizer.class), mock(AuditLogService.class),
                 mock(RichBodyMediaService.class), mock(PermissionService.class), mock(StudyAccessService.class),
-                mock(com.coms.backend.repository.StudySessionRepository.class));
+                mock(com.coms.backend.repository.StudySessionRepository.class), java.time.Clock.systemUTC(), Long.MAX_VALUE, 1000);
 
         assertThatThrownBy(() -> service.getAndIncrementView(88L, viewer.getStudentId()))
                 .isInstanceOfSatisfying(ResponseStatusException.class,

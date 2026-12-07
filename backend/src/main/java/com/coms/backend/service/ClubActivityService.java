@@ -17,6 +17,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -226,25 +228,21 @@ public class ClubActivityService {
         if (hasImage) {
             validateImage(image);
             storedImage = storageService.storeImage(image, image.getContentType());
+            deleteUnlessCommitted(storedImage);
             activity.setImageStoredName(storedImage);
             activity.setImageOriginalName(cleanOriginalFilename(image));
             activity.setImageMimeType(image.getContentType());
             activity.setImageSize(image.getSize());
         }
 
-        try {
-            ClubActivity saved = repository.save(activity);
-            // Mirror the legacy single image into the new image table so all images
-            // flow through the same multi-image rendering path.
-            if (storedImage != null) {
-                imageRepository.save(new ClubActivityImage(saved.getId(), storedImage,
-                        activity.getImageOriginalName(), activity.getImageMimeType(), 0));
-            }
-            return toResponse(saved, creatorStudentId);
-        } catch (RuntimeException e) {
-            if (storedImage != null) storageService.delete(storedImage);
-            throw e;
+        ClubActivity saved = repository.save(activity);
+        // Mirror the legacy single image into the new image table so all images
+        // flow through the same multi-image rendering path.
+        if (storedImage != null) {
+            imageRepository.save(new ClubActivityImage(saved.getId(), storedImage,
+                    activity.getImageOriginalName(), activity.getImageMimeType(), 0));
         }
+        return toResponse(saved, creatorStudentId);
     }
 
     @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")
@@ -358,14 +356,16 @@ public class ClubActivityService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "활동 사진은 최대 " + MAX_IMAGES_PER_ACTIVITY + "개까지 업로드할 수 있습니다.");
         }
+        List<MultipartFile> uploads = images.stream().filter(image -> image != null && !image.isEmpty()).toList();
+        // Every image is checked before any is stored, so a bad third file leaves nothing behind.
+        uploads.forEach(this::validateImage);
         int startPos = existing.size();
         List<Long> createdIds = new ArrayList<>();
         int offset = 0;
-        for (MultipartFile image : images) {
-            if (image == null || image.isEmpty()) continue;
-            validateImage(image);
+        for (MultipartFile image : uploads) {
             try {
                 String stored = storageService.storeImage(image, image.getContentType());
+                deleteUnlessCommitted(stored);
                 ClubActivityImage saved = imageRepository.save(new ClubActivityImage(
                         activity.getId(), stored, cleanOriginalFilename(image), image.getContentType(), startPos + offset));
                 createdIds.add(saved.getId());
@@ -408,6 +408,17 @@ public class ClubActivityService {
         if (file.getSize() > MAX_FILE_BYTES) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "첨부 파일은 50MB 이하만 업로드할 수 있습니다.");
         }
+        // Same blocked types, allow-list and content check as the archive.
+        if (ArchiveService.BLOCKED_MIME_TYPES.contains(ArchiveService.baseContentType(file.getContentType()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "보안상 허용되지 않는 파일 형식입니다.");
+        }
+        String extension = StringUtils.getFilenameExtension(cleanOriginalFilename(file));
+        if (extension == null || !ArchiveService.ALLOWED_EXTENSIONS.contains(extension.toLowerCase(Locale.ROOT))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "허용되지 않는 첨부 파일 확장자입니다.");
+        }
+        if (!UploadSniffer.matchesExtension(extension, UploadSniffer.header(file))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "파일 내용이 확장자와 일치하지 않습니다.");
+        }
         List<ClubActivityFile> existing = fileRepository.findByClubActivityIdOrderByPositionAsc(id);
         if (existing.size() >= MAX_FILES_PER_ACTIVITY) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -415,7 +426,11 @@ public class ClubActivityService {
         }
         try {
             String stored = storageService.store(file);
-            String contentType = file.getContentType() == null ? "application/octet-stream" : file.getContentType();
+            deleteUnlessCommitted(stored);
+            // Attachments are always downloads: keep a passive type, within the 100-character column.
+            var safeType = com.coms.backend.web.SafeMediaTypes.forDownload(file.getContentType());
+            String contentType = safeType.getType() + "/" + safeType.getSubtype();
+            if (contentType.length() > 100) contentType = "application/octet-stream";
             ClubActivityFile saved = fileRepository.save(new ClubActivityFile(
                     activity.getId(), stored, cleanOriginalFilename(file), contentType, existing.size()));
             return saved.getId();
@@ -590,6 +605,22 @@ public class ClubActivityService {
         }
         if (image.getSize() > MAX_IMAGE_BYTES) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Activity image must be 20MB or smaller.");
+        }
+        // The declared type is client-supplied; images are served inline, so the bytes must agree.
+        UploadSniffer.ImageType sniffed = UploadSniffer.imageType(UploadSniffer.header(image));
+        if (sniffed == null || !sniffed.mimeType().equals(contentType)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "사진 형식이 파일 내용과 일치하지 않습니다.");
+        }
+    }
+
+    /** A stored blob whose row never commits (later failure, rollback) is removed again. */
+    private void deleteUnlessCommitted(String storedName) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCompletion(int status) {
+                    if (status != STATUS_COMMITTED) storageService.delete(storedName);
+                }
+            });
         }
     }
 
