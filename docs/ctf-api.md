@@ -13,7 +13,7 @@ Challenges are packaged in `backend/src/main/resources/ctf/*.json` and loaded by
 Same shape as the runner's `vote-get` and `vote-put` club actions.
 
 - `GET /api/ctf/challenges/{id}/vote` returns `{ count, median, ownVote, canVote }`. `median` is the rounded mean of the two middle votes when the count is even, and null without votes. `canVote` is true when the caller solved the challenge.
-- `PUT /api/ctf/challenges/{id}/vote` with `{ "tier": 1..31 }` (an integer; fractional values such as 31.9 are refused) returns the same shape. 400 for a tier outside 1..31 (or missing), 403 when the caller has not solved it, 404 for an unknown challenge. Table `ctf_tier_votes`, one vote per member and challenge.
+- `PUT /api/ctf/challenges/{id}/vote` with `{ "tier": 1..20 }` (an integer; fractional values such as 31.9 are refused) returns the same shape. 400 for a tier outside 1..20 (the catalog's top tier) (or missing), 403 when the caller has not solved it, 404 for an unknown challenge. Table `ctf_tier_votes`, one vote per member and challenge.
 
 ## Comments ("후기")
 

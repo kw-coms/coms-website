@@ -106,7 +106,7 @@ public class CtfService {
         requireMember(studentId);
         Number given = request == null ? null : request.tier();
         // A fractional tier such as 31.9 is refused rather than silently rounded down.
-        if (given == null || given.doubleValue() != Math.rint(given.doubleValue()) || given.doubleValue() < 1 || given.doubleValue() > 31)
+        if (given == null || given.doubleValue() != Math.rint(given.doubleValue()) || given.doubleValue() < 1 || given.doubleValue() > CtfCatalog.MAX_TIER)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "난이도를 다시 선택해 주세요.");
         int tier = given.intValue();
         if (!solved(studentId, id))

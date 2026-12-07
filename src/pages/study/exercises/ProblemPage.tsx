@@ -30,7 +30,9 @@ import ProblemAnswer from './ProblemAnswer'
 import ProblemSolvers from './ProblemSolvers'
 import SubmissionsTable from './SubmissionsTable'
 import { SUBMISSIONS_KEY, formatAgo, useSubmissions } from './submissions'
-import ClubVote from './ClubVote'
+import { JudgeVote } from './ClubVote'
+import { JudgeReviews } from './ClubReviews'
+import ProblemReport from './ProblemReport'
 import ProblemLike from './ProblemLike'
 import ClubBattleBanner from './ClubBattleBanner'
 import { catalogStatsQuery, requestJudgeClub } from './clubApi'
@@ -53,8 +55,8 @@ type TournamentRoundContext = TournamentSubmission & {
   problems: { number: number; points: number }[]
 }
 
-export type JudgeView = 'problem' | 'submit' | 'status' | 'solvers' | 'help'
-const JUDGE_VIEWS: readonly string[] = ['submit', 'status', 'solvers', 'help']
+export type JudgeView = 'problem' | 'submit' | 'status' | 'solvers' | 'reviews' | 'help'
+const JUDGE_VIEWS: readonly string[] = ['submit', 'status', 'solvers', 'reviews', 'help']
 // Short wide windows stack too: the editor and results need the height.
 const WIDE_QUERY = '(min-width: 1100px) and (min-height: 640px)'
 const MAX_EXAMPLE_RUNS = 10
@@ -414,10 +416,12 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
   </>
   const favorite = number !== undefined && favorites.enabled
     ? <FavoriteButton active={favorites.has(String(number))} label={`${number}번 ${problem.title}`} onToggle={() => favorites.toggle(String(number))} /> : null
+  const solvedHere = number !== undefined ? (grade?.progress ?? judgeProgress)?.solved.includes(number) ?? solved : solved
+  const report = number !== undefined && !competing ? <ProblemReport label={`알고리즘 ${number}번 ${problem.title}`} /> : null
   const practiceTools = number !== undefined && !competing && <div className="judge-practice-tools">
     <Link className="judge-tools-link" to={`/study/algorithms/problem-sets?problem=${number}`}>문제집에 담기</Link>
     <ProblemLike number={number} />
-    <ClubVote number={number} solved={(grade?.progress ?? judgeProgress)?.solved.includes(number) ?? solved} />
+    <JudgeVote number={number} solved={solvedHere} />
   </div>
   const answer = !competing && Object.keys(problem.solution).length > 0 &&
     <ProblemAnswer key={problem.id} problemId={problem.id} lang={web ? 'html' : lang} web={web} studentId={user.studentId} confirmFirst={!solved && !record?.viewed} />
@@ -447,12 +451,12 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
   if (split && number !== undefined) {
     const leftView = view === 'submit' ? 'problem' : view
     const tabs: [JudgeView, string][] = wide
-      ? [['problem', '문제'], ['status', '내 제출'], ['solvers', '푼 사람'], ['help', '질문']]
-      : [['problem', '문제'], ['submit', '코드'], ['status', '내 제출'], ['solvers', '푼 사람'], ['help', '질문']]
+      ? [['problem', '문제'], ['status', '내 제출'], ['solvers', '푼 사람'], ['reviews', '후기'], ['help', '힌트·질문']]
+      : [['problem', '문제'], ['submit', '코드'], ['status', '내 제출'], ['solvers', '푼 사람'], ['reviews', '후기'], ['help', '힌트·질문']]
     return <main className="study-page ex-page judge-problem" data-split data-view={view}>
       <header className="judge-ws-head">
         <ProblemBackLink studyId={studyId} fromAlgorithms={fromAlgorithms} />
-        <div className="judge-ws-id"><p className="ex-eyebrow">문제 {number}번</p><div className="judge-title-row"><PageHeading>{problem.title}</PageHeading>{favorite}</div>
+        <div className="judge-ws-id"><p className="ex-eyebrow">문제 {number}번</p><div className="judge-title-row"><PageHeading>{problem.title}</PageHeading>{favorite}{report}</div>
           <div className="ex-meta"><JudgeTierBadge problem={problem} stats={catalogStats?.[number]} />{problem.topics.map((topic) => <span key={topic}>{topic}</span>)}</div></div>
       </header>
       <div className="judge-ws">
@@ -470,6 +474,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
             <ProblemSubmissions number={number} />
           </section>}
           {leftView === 'solvers' && <ProblemSolvers number={number} />}
+          {leftView === 'reviews' && <JudgeReviews number={number} studentId={user.studentId} solved={solvedHere} />}
           {leftView === 'help' && <ProblemHelp number={number} title={problem.title} hints={problem.hints} />}
         </div>
         <section id="judge-workspace" className="judge-right ex-workspace" aria-label="코드 작성 및 채점" hidden={!wide && view !== 'submit'}>
@@ -497,7 +502,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
     <ProblemBackLink studyId={studyId} fromAlgorithms={fromAlgorithms} battleLink={battleLink} tournamentLink={tournamentLink} />
     {battleCode && <ClubBattleBanner code={battleCode} />}
     {tournament && <TournamentBanner {...tournament} />}
-    <header className="ex-head"><div><p className="ex-eyebrow">{number === undefined ? '실습 문제' : `문제 ${number}번`}</p><div className="judge-title-row"><PageHeading>{problem.title}</PageHeading>{favorite}</div><div className="ex-meta"><JudgeTierBadge problem={problem} stats={number === undefined ? undefined : catalogStats?.[number]} />{number === undefined && <span>{LEVEL_NAME[problem.level - 1]}</span>}{problem.topics.map((topic) => <span key={topic}>{topic}</span>)}</div></div>
+    <header className="ex-head"><div><p className="ex-eyebrow">{number === undefined ? '실습 문제' : `문제 ${number}번`}</p><div className="judge-title-row"><PageHeading>{problem.title}</PageHeading>{favorite}{report}</div><div className="ex-meta"><JudgeTierBadge problem={problem} stats={number === undefined ? undefined : catalogStats?.[number]} />{number === undefined && <span>{LEVEL_NAME[problem.level - 1]}</span>}{problem.topics.map((topic) => <span key={topic}>{topic}</span>)}</div></div>
     </header>
     {number !== undefined && !web ? <nav className="judge-view-nav" aria-label="문제 화면">
       <button type="button" className="judge-layout-toggle" aria-pressed={separateView} onClick={() => setSeparateView((value) => !value)}>{separateView ? '나란히 보기' : '한 화면씩 보기'}</button>

@@ -73,7 +73,7 @@ class CtfSocialIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"tier\":5}")).andExpect(status().isNotFound());
 
         for (String id : ids) solve(id);
-        for (String bad : new String[]{"{\"tier\":0}", "{\"tier\":32}", "{\"tier\":31.9}", "{\"tier\":4.5}", "{}"}) vote(cookies[0], bad).andExpect(status().isBadRequest());
+        for (String bad : new String[]{"{\"tier\":0}", "{\"tier\":21}", "{\"tier\":31}", "{\"tier\":32}", "{\"tier\":31.9}", "{\"tier\":4.5}", "{}"}) vote(cookies[0], bad).andExpect(status().isBadRequest());
         vote(cookies[0], "{\"tier\":4}").andExpect(jsonPath("$.ownVote").value(4)).andExpect(jsonPath("$.canVote").value(true));
         vote(cookies[0], "{\"tier\":6}").andExpect(jsonPath("$.count").value(1)).andExpect(jsonPath("$.ownVote").value(6));
         vote(cookies[1], "{\"tier\":9}");
@@ -82,7 +82,7 @@ class CtfSocialIntegrationTest {
         vote(cookies[2], "{\"tier\":20}");
         mvc.perform(get("/api/ctf/challenges")).andExpect(jsonPath("$[0].votes").value(3)).andExpect(jsonPath("$[0].votedTier").value(9));
         // Even count: the two middle votes (9 and 20) round to 15.
-        vote(cookies[3], "{\"tier\":31}").andExpect(jsonPath("$.count").value(4)).andExpect(jsonPath("$.median").value(15));
+        vote(cookies[3], "{\"tier\":20}").andExpect(jsonPath("$.count").value(4)).andExpect(jsonPath("$.median").value(15));
         mvc.perform(get("/api/ctf/challenges/{id}", ID).cookie(cookies[0])).andExpect(jsonPath("$.challenge.number").value(7))
                 .andExpect(jsonPath("$.challenge.votedTier").value(15));
     }

@@ -11,7 +11,7 @@ import { getCtfProgress, listCtfChallenges } from '../../services/ctfApi'
 import { JudgePagination } from '../study/exercises/JudgePagination'
 import { JudgeTierBadge } from '../study/exercises/JudgeTierBadge'
 import { CTF_CATEGORIES, CTF_CATEGORY_GUIDES } from './ctfLabels'
-import { CTF_TIER_FAMILIES, ctfPath, filterCtf, parseCtfFilters } from './ctfFilter'
+import { CTF_TIER_FAMILIES, ctfPath, ctfVoted, filterCtf, parseCtfFilters } from './ctfFilter'
 import '../study/study.css'
 import '../study/exercises/exercises.css'
 import '../study/exercises/judge-catalog.css'
@@ -114,7 +114,7 @@ export default function CtfCatalogPage() {
               <Link to={ctfPath(item, search)} className="judge-table-row">
                 <span className="judge-table-number">{item.number ?? '-'}</span>
                 <strong>{item.title}<MemberLock /><small><span className="ctf-row-category">{CTF_CATEGORIES[item.category]} · </span>{item.summary}</small><small className="judge-table-metrics">{item.solvedCount}명 해결 · {item.points}점</small></strong>
-                <JudgeTierBadge problem={{ level: 1, difficultyTier: item.tier ?? 0 }} />
+                <JudgeTierBadge problem={{ level: 1, difficultyTier: item.tier ?? 0 }} stats={ctfVoted(item)} />
                 <span className="judge-table-languages">{CTF_CATEGORIES[item.category]}</span>
                 <span className="judge-table-state" data-solved={done || undefined}>{done ? '해결' : user ? '미해결' : '-'}</span>
               </Link>
