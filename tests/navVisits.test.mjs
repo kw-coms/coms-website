@@ -21,6 +21,13 @@ assert.equal(matchesNavPath('/lab/circuit', '/lab/'), true)
 assert.equal(matchesNavPath('/recruit-notice', '/recruit'), true)
 assert.equal(navPathFor('/activities', paths), '/activities')
 assert.equal(navPathFor('/settings', paths), null)
+// The most specific item wins, whatever the menu order: /study/ctf is its own place, not 스터디 자료.
+const nested = ['/study', '/study/algorithms', '/study/ctf']
+assert.equal(navPathFor('/study/algorithms/12', nested), '/study/algorithms')
+assert.equal(navPathFor('/study/ctf', nested), '/study/ctf')
+assert.equal(navPathFor('/study/ctf', [...nested].reverse()), '/study/ctf')
+assert.equal(navPathFor('/study/arduino', nested), '/study')
+assert.equal(navPathFor('/study/algorithmsX', nested), '/study')
 
 // Stored data is only trusted when it is a map of positive whole numbers.
 assert.deepEqual(parseNavVisits(null), {})
