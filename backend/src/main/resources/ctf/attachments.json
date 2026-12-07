@@ -82,10 +82,10 @@
       },
       {
         "name": "ciphertext.hex",
-        "size": 71,
-        "sha256": "22c67d50e4b7138bedfe46a93dcb06be76da55634c097ce06b5142a5b0427eeb"
+        "size": 79,
+        "sha256": "88a8905c2feb2d1673a8986fca56b6d21b877fc6e7e5e09163c1e57cd8b52613"
       }
     ],
-    "answerDigest": "90ac0813b72ad208914dbce8e8d7345daf38ed3508b9d5b4fdab0bfdf79ac261"
+    "answerDigest": "9f57e834adbbdcc4d6beb27c626b1247a338f8a149965e0cdc182c30a7afef26"
   }
 ]
