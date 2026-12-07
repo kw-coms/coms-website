@@ -80,14 +80,15 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
   const current = catalog.find((item) => item.id === id)
   const parsed = parseCtfFilters(new URLSearchParams(search), true)
   const filtered = filterCtf(catalog, parsed, solvedIds, favorites.ids)
-  // Solving or unstarring the open challenge drops it from a status or favorites filter: keep the rest of the filters.
+  // Solving, unstarring or a vote that moves the tier drops the open challenge from a status, favorites or tier filter: keep the rest of the filters.
   const stays = filtered.some((item) => item.id === id)
-  const order = stays ? filtered : filterCtf(catalog, { ...parsed, status: '', favorites: false }, solvedIds, favorites.ids)
+  const order = stays ? filtered : filterCtf(catalog, { ...parsed, status: '', favorites: false, tier: '' }, solvedIds, favorites.ids)
   const linkSearch = (() => {
     if (stays) return search
     const next = new URLSearchParams(search)
     next.delete('status')
     next.delete('fav')
+    next.delete('tier')
     return next.size ? `?${next}` : ''
   })()
   const at = order.findIndex((item) => item.id === id)
@@ -208,7 +209,7 @@ export default function CtfChallengePage() {
         {summary.number !== undefined && <p className="ex-eyebrow">문제 {summary.number}번</p>}
         <div className="judge-title-row"><PageHeading>{summary.title}</PageHeading>
           {favorites.enabled && <FavoriteButton label={summary.title} active={favorites.has(summary.id)} onToggle={() => favorites.toggle(summary.id)} />}
-          {user && summary.number !== undefined && <ProblemReport label={`CTF ${summary.number}번 ${summary.title}`} />}</div>
+          {user && summary.number !== undefined && <ProblemReport key={summary.id} label={`CTF ${summary.number}번 ${summary.title}`} />}</div>
         <div className="ex-meta"><JudgeTierBadge problem={{ level: 1, difficultyTier: summary.tier ?? 0 }} stats={ctfVoted(summary)} /><span>{CTF_CATEGORIES[summary.category]}</span><span>{summary.points}점</span><span>{summary.solvedCount}명 해결</span></div>
         <p className="ctf-summary">{summary.summary}</p>
       </div>}

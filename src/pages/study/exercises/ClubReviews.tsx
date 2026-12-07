@@ -75,7 +75,7 @@ export default function ClubReviews({ adapter }: { adapter: ReviewAdapter }) {
     {data?.canView && <>
       {data.canPost && <form className="club-reviews-form" onSubmit={(event) => void post(event)}>
         <label htmlFor="club-review-text">후기 쓰기</label>
-        <textarea id="club-review-text" value={content} maxLength={MAX_LENGTH} rows={4} placeholder="풀이 과정이나 막혔던 점, 도움이 된 개념을 남겨 보세요."
+        <textarea id="club-review-text" value={content} maxLength={MAX_LENGTH} rows={4} readOnly={busy} placeholder="풀이 과정이나 막혔던 점, 도움이 된 개념을 남겨 보세요."
           onChange={(event) => setContent(event.target.value)} />
         <div className="club-reviews-foot">
           <span aria-live="off">{content.length}/{MAX_LENGTH}</span>

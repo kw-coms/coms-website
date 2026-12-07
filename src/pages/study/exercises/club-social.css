@@ -30,9 +30,10 @@
 .club-sets-page button:hover:not(:disabled), .club-vote button:hover:not(:disabled) { border-color: var(--app-accent-border); background: var(--app-accent-soft); }
 .club-sets-page button:disabled, .club-vote button:disabled { opacity: .55; cursor: default; }
 .club-sets-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
-.club-sets-actions .club-sets-primary, .club-vote-form button { background: var(--app-accent); color: white; border-color: var(--app-accent); }
+.club-sets-actions .club-sets-primary, .club-vote-form button { background: var(--app-accent); color: var(--app-accent-on); border-color: var(--app-accent); }
+.club-vote-form button:hover:not(:disabled) { background: var(--app-accent-hover); border-color: var(--app-accent-hover); color: var(--app-accent-hover-on); }
 .club-sets-copy { margin-top: 12px; }
-.club-sets-page [role='alert'], .club-vote [role='alert'] { color: #e76c6c; }
+.club-sets-page [role='alert'], .club-vote [role='alert'] { color: color-mix(in srgb, var(--app-danger) 70%, var(--app-text)); }
 
 .club-vote { margin-top: 26px; padding: 22px; }
 .club-vote-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
@@ -59,7 +60,8 @@
 .club-reviews button, .club-report button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--club-line); border-radius: 9px; background: var(--app-surface-soft); color: var(--app-text); cursor: pointer; font-weight: 650; }
 .club-reviews button:hover:not(:disabled), .club-report button:hover:not(:disabled) { border-color: var(--app-accent-border); background: var(--app-accent-soft); }
 .club-reviews button:disabled, .club-report button:disabled { opacity: .55; cursor: default; }
-.club-reviews-foot button[type='submit'], .club-report-actions button[type='submit'] { background: var(--app-accent); border-color: var(--app-accent); color: white; }
+.club-reviews-foot button[type='submit'], .club-report-actions button[type='submit'] { background: var(--app-accent); border-color: var(--app-accent); color: var(--app-accent-on); }
+.club-reviews-foot button[type='submit']:hover:not(:disabled), .club-report-actions button[type='submit']:hover:not(:disabled) { background: var(--app-accent-hover); border-color: var(--app-accent-hover); color: var(--app-accent-hover-on); }
 .club-review-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--club-line); }
 .club-review-list li { padding: 14px 2px; border-bottom: 1px solid var(--club-line); }
 .club-review-list li[data-mine] { background: var(--app-accent-soft); box-shadow: inset 3px 0 0 var(--app-accent); padding-inline: 12px 8px; }
@@ -67,7 +69,7 @@
 .club-review-meta time { color: var(--app-muted); font-size: 13px; }
 .club-review-meta button { margin-left: auto; min-height: 44px; padding: 4px 12px; font-size: 13px; }
 .club-review-list p { margin: 4px 0 0; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
-.club-reviews [role='alert'], .club-report [role='alert'] { color: #e76c6c; }
+.club-reviews [role='alert'], .club-report [role='alert'] { color: color-mix(in srgb, var(--app-danger) 70%, var(--app-text)); }
 
 .club-report-open { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--app-hairline); border-radius: 9px; background: transparent; color: var(--app-muted); cursor: pointer; font: inherit; font-size: 13px; font-weight: 650; }
 .club-report-open:hover { border-color: var(--app-accent-border); color: var(--app-text); }

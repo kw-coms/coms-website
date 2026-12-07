@@ -7,6 +7,9 @@ import './club-social.css'
 // Mirrors the runner's VOTED_TIER_MIN.
 const VOTED_TIER_MIN = 3
 
+// A vote cast before the range was capped can sit above maxTier: treat it as unset.
+const validOwn = (own: number | null, maxTier: number) => own !== null && own >= 1 && own <= maxTier ? String(own) : ''
+
 export type VoteAdapter = {
   /** Changes when the vote must be reloaded: another problem, or the caller just solved it. */
   key: string
@@ -30,24 +33,26 @@ export default function ClubVote({ adapter, maxTier = 31 }: { adapter: VoteAdapt
     const controller = new AbortController()
     void latest.current.load(controller.signal)
       .then((result) => {
+        if (controller.signal.aborted) return
         setVote(result)
-        setSelected(result.ownVote === null ? '' : String(result.ownVote))
+        setSelected(validOwn(result.ownVote, maxTier))
       })
       .catch((cause) => {
         if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : '투표를 불러오지 못했어요.')
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [adapter.key, attempt])
+  }, [adapter.key, attempt, maxTier])
 
   const save = async () => {
-    if (!vote?.canVote || saving || !selected) return
+    const tier = Number(selected)
+    if (!vote?.canVote || saving || !Number.isInteger(tier) || tier < 1 || tier > maxTier) return
     setSaving(true)
     setError('')
     try {
-      const result = await adapter.save(Number(selected))
+      const result = await adapter.save(tier)
       setVote(result)
-      setSelected(result.ownVote === null ? '' : String(result.ownVote))
+      setSelected(validOwn(result.ownVote, maxTier))
       adapter.onSaved?.()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '투표를 저장하지 못했어요.')
@@ -59,7 +64,7 @@ export default function ClubVote({ adapter, maxTier = 31 }: { adapter: VoteAdapt
   return <section className="club-vote" aria-labelledby="club-vote-title">
     <div className="club-vote-head">
       <h2 id="club-vote-title">난이도 투표</h2>
-      {vote && <p role="status">{vote.count}명 참여{vote.median !== null && ` · 중간값 ${judgeTier({ level: 1, difficultyTier: vote.median }).label}`}{vote.count < VOTED_TIER_MIN && ` · ${VOTED_TIER_MIN}명 이상 투표하면 이 값이 문제 난도가 돼요`}</p>}
+      {vote && <p role="status">{vote.count}명 참여{vote.median !== null && ` · 중간값 ${judgeTier({ level: 1, difficultyTier: Math.min(vote.median, maxTier) }).label}`}{vote.count < VOTED_TIER_MIN && ` · ${VOTED_TIER_MIN}명 이상 투표하면 이 값이 문제 난도가 돼요`}</p>}
     </div>
     {loading && <p role="status">투표를 불러오는 중...</p>}
     {error && <p role="alert">{error}</p>}
@@ -72,9 +77,9 @@ export default function ClubVote({ adapter, maxTier = 31 }: { adapter: VoteAdapt
             {Array.from({ length: maxTier }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{judgeTier({ level: 1, difficultyTier: value }).label}</option>)}
           </select>
         </label>
-        <button type="button" onClick={() => void save()} disabled={saving || !selected}>{saving ? '저장 중...' : vote.ownVote === null ? '투표하기' : '투표 변경'}</button>
+        <button type="button" onClick={() => void save()} disabled={saving || !selected}>{saving ? '저장 중...' : vote.ownVote === null || !validOwn(vote.ownVote, maxTier) ? '투표하기' : '투표 변경'}</button>
       </div> : <p>이 문제를 해결하면 난이도에 투표할 수 있어요.</p>}
-      {vote.ownVote !== null && <p>내 투표 {judgeTier({ level: 1, difficultyTier: vote.ownVote }).label}</p>}
+      {validOwn(vote.ownVote, maxTier) !== '' && vote.ownVote !== null && <p>내 투표 {judgeTier({ level: 1, difficultyTier: vote.ownVote }).label}</p>}
     </>}
   </section>
 }

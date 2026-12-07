@@ -50,6 +50,7 @@ async function exerciseReviews(page, store) {
 
 async function exerciseReport(page, prefix, pathPattern) {
   let sent
+  await page.route('**/api/site-settings', (route) => route.fulfill({ json: { askEnabled: true } }))
   await page.route('**/api/ask', async (route) => { sent = route.request().postDataJSON(); await route.fulfill({ status: 204 }) })
   await page.getByRole('button', { name: '오류 신고' }).click()
   const dialog = page.getByRole('dialog', { name: '문제 오류 신고' })
@@ -169,4 +170,65 @@ test('CTF: an out-of-range voted tier lands in the top family and the vote offer
   await expect(page.locator('.judge-table-item .judge-tier')).toContainText('플래티넘 I')
   await page.getByRole('link', { name: '앱 상태 흐름' }).click()
   await expect(page.getByRole('combobox', { name: '체감 난이도' }).locator('option')).toHaveCount(21)
+})
+
+const second = { ...app, id: 'web-session-order', number: 3, title: '세션 기록 읽기', category: 'WEB', tier: 3 }
+
+test('CTF report: the draft does not follow to another problem, Escape returns focus, and the server message of a full review list shows', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  await page.route('**/api/site-settings', (route) => route.fulfill({ json: { askEnabled: true } }))
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: [app, second] }))
+  await page.route('**/api/ctf/progress', (route) => route.fulfill({ json: { solvedIds: [app.id, second.id] } }))
+  await page.route(/\/api\/ctf\/challenges\/[a-z-]+$/, (route) => route.fulfill({ json: {
+    challenge: app, briefing: 'b', hint: 'h', flagFormat: 'COMS{...}', artifacts: [{ name: 'a.txt', content: 'x' }],
+  } }))
+  await page.route(/\/api\/ctf\/challenges\/[a-z-]+\/(vote|solvers)$/, (route) => route.fulfill({ json: { count: 0, median: null, ownVote: null, canVote: true } }))
+  await page.route(/\/comments$/, (route) => route.request().method() === 'POST'
+    ? route.fulfill({ status: 409, json: { message: '이 문제에는 후기를 더 남길 수 없어요.' } })
+    : route.fulfill({ json: { canView: true, canPost: true, total: 0, comments: [] } }))
+  await page.goto('/study/ctf/2')
+  const opener = page.getByRole('button', { name: '오류 신고' })
+  await opener.click()
+  await page.getByRole('dialog').getByRole('textbox').fill('이 문제의 오류 내용')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(opener).toBeFocused()
+  await page.goto('/study/ctf/3')
+  await page.getByRole('button', { name: '오류 신고' }).click()
+  await expect(page.getByRole('dialog').getByRole('textbox')).toHaveValue('')
+  await page.keyboard.press('Escape')
+  await page.goto('/study/ctf/3/reviews')
+  await page.getByRole('textbox', { name: '후기 쓰기' }).fill('후기 내용입니다')
+  await page.getByRole('button', { name: '후기 남기기' }).click()
+  await expect(page.getByRole('alert')).toHaveText('이 문제에는 후기를 더 남길 수 없어요.')
+})
+
+test('report: off by the site setting shows the notice, and an expired session is renewed once', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: [app] }))
+  await page.route('**/api/ctf/progress', (route) => route.fulfill({ json: { solvedIds: [] } }))
+  await page.route('**/api/ctf/challenges/app-state-review', (route) => route.fulfill({ json: {
+    challenge: app, briefing: 'b', hint: 'h', flagFormat: 'COMS{...}', artifacts: [{ name: 'a.txt', content: 'x' }],
+  } }))
+  await page.route('**/api/ctf/challenges/app-state-review/vote', (route) => route.fulfill({ json: { count: 0, median: null, ownVote: null, canVote: false } }))
+  let enabled = false
+  await page.route('**/api/site-settings', (route) => route.fulfill({ json: { askEnabled: enabled } }))
+  await page.goto('/study/ctf/2')
+  await page.getByRole('button', { name: '오류 신고' }).click()
+  await expect(page.getByRole('dialog').getByText('지금은 오류 신고를 받을 수 없어요')).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('textbox')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  enabled = true
+  let asks = 0
+  let refreshes = 0
+  await page.route('**/api/ask', (route) => { asks += 1; return route.fulfill({ status: asks === 1 ? 400 : 204, json: asks === 1 ? { message: 'bad' } : undefined }) })
+  await page.route('**/api/auth/refresh', (route) => { refreshes += 1; return route.fulfill({ status: 200, json: {} }) })
+  await page.reload()
+  await page.getByRole('button', { name: '오류 신고' }).click()
+  await page.getByRole('dialog').getByRole('textbox').fill('만료된 세션에서 보내요')
+  await page.getByRole('button', { name: '신고 보내기' }).click()
+  await expect(page.getByRole('dialog').getByRole('status')).toContainText('신고를 보냈어요')
+  expect([asks, refreshes]).toEqual([2, 1])
 })
