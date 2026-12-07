@@ -155,7 +155,7 @@ public class ArchiveService {
             selection = new VisibilitySelection(ArchiveFile.Visibility.GROUP, Set.of());
         }
         validateGroup(files);
-        enforceUploadQuota(member, uploaderStudentId, files, 0);
+        enforceUploadQuota(member, uploaderStudentId, files, 0, false);
 
         List<String> newStoredNames = new ArrayList<>();
         try {
@@ -164,6 +164,7 @@ public class ArchiveService {
                 newStoredNames.add(storedName);
                 deleteAfterRollback(storedName);
             }
+            enforceUploadQuota(member, uploaderStudentId, files, 0, true);
             MultipartFile primary = files.get(0);
             ArchiveFile entity = new ArchiveFile();
             String fallbackTitle = cleanOriginalFilename(primary);
@@ -243,14 +244,14 @@ public class ArchiveService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "교체할 파일을 선택해주세요.");
         }
         List<ArchiveAttachment> oldAttachments = attachmentsFor(entity);
+        long replacedBytes = replacements != null
+                ? oldAttachments.stream().mapToLong(ArchiveAttachment::getFileSize).sum()
+                : oldAttachments.stream().filter(a -> a.getPosition() == 0)
+                        .mapToLong(ArchiveAttachment::getFileSize).findFirst()
+                        .orElse(entity.getFileSize() == null ? 0 : entity.getFileSize());
         if (!incoming.isEmpty()) {
             validateGroup(incoming);
-            long replacedBytes = replacements != null
-                    ? oldAttachments.stream().mapToLong(ArchiveAttachment::getFileSize).sum()
-                    : oldAttachments.stream().filter(a -> a.getPosition() == 0)
-                            .mapToLong(ArchiveAttachment::getFileSize).findFirst()
-                            .orElse(entity.getFileSize() == null ? 0 : entity.getFileSize());
-            enforceUploadQuota(editor, entity.getUploadedBy(), incoming, replacedBytes);
+            enforceUploadQuota(editor, entity.getUploadedBy(), incoming, replacedBytes, false);
         }
         List<String> newStoredNames = new ArrayList<>();
         try {
@@ -260,6 +261,7 @@ public class ArchiveService {
                 deleteAfterRollback(storedName);
             }
             if (!incoming.isEmpty()) {
+                enforceUploadQuota(editor, entity.getUploadedBy(), incoming, replacedBytes, true);
                 setPrimary(entity, incoming.get(0), newStoredNames.get(0));
                 if (replacements != null) {
                     attachmentRepository.deleteAll(oldAttachments);
@@ -647,21 +649,27 @@ public class ArchiveService {
     /**
      * Per-member storage cap (charged to the file's owner) and a daily upload count (charged to
      * whoever uploads). 회장(ADMIN) is exempt so the operator can always restore material.
+     * Called twice: before the copy ({@code filesStored} false) to spend the daily slot, and after
+     * the copy, before any row insert, to check the cap. The owner's member row lock taken there
+     * (held to commit) makes the owner's parallel uploads take turns, and is not held during the
+     * copy, so the owner's login/refresh, which take the same lock, wait only for the inserts.
+     * A refusal throws, and the caller deletes the files it just stored.
      */
-    private void enforceUploadQuota(Member actor, String ownerStudentId, List<MultipartFile> incoming, long replacedBytes) {
+    private void enforceUploadQuota(Member actor, String ownerStudentId, List<MultipartFile> incoming,
+                                    long replacedBytes, boolean filesStored) {
         if (actor.getRole() == Member.Role.ADMIN) return;
-        // The owner's member row lock (held to commit) serializes this check with the owner's other
-        // uploads; without it, parallel requests each saw the same usage and the cap did not hold.
-        // The same row lock guards login/refresh, which wait out the disk copy of one upload.
+        if (!filesStored) {
+            if (!uploadsByMember.tryAcquire(actor.getStudentId())) {
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                        "오늘 올릴 수 있는 자료 수를 넘었습니다. 내일 다시 시도해주세요.");
+            }
+            return;
+        }
         memberRepository.findWithLockByStudentId(ownerStudentId);
         long incomingBytes = incoming.stream().mapToLong(MultipartFile::getSize).sum();
         if (attachmentRepository.sumFileSizeByUploader(ownerStudentId) - replacedBytes + incomingBytes > memberStorageMaxBytes) {
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,
                     "자료실 저장 한도(회원당 " + memberStorageMaxBytes / (1024 * 1024) + "MB)를 넘습니다. 쓰지 않는 자료를 지운 뒤 다시 올려주세요.");
-        }
-        if (!uploadsByMember.tryAcquire(actor.getStudentId())) {
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                    "오늘 올릴 수 있는 자료 수를 넘었습니다. 내일 다시 시도해주세요.");
         }
     }
 

@@ -162,16 +162,13 @@ class ArchiveServiceTest {
                 .isInstanceOf(IOException.class).hasMessage("second write failed");
 
         verify(failingStorage).delete("first-stored");
-        // The storage-quota read is the only repository call; nothing was written.
-        verify(attachments).sumFileSizeByUploader("2026123456");
-        org.mockito.Mockito.verifyNoMoreInteractions(attachments);
-        verifyNoInteractions(files);
+        verifyNoInteractions(files, attachments);
         assertThat(archiveFileRepository.count()).isZero();
         assertThat(attachmentRepository.count()).isZero();
     }
 
     @Test
-    void memberStorageCapAndDailyUploadCountStopUploadsBeforeAnythingIsStored() throws Exception {
+    void storageCapIsCheckedUnderTheOwnersLockAfterTheCopyAndTheDailyCountBeforeIt() throws Exception {
         Member member = new Member();
         member.setStudentId("2026000077");
         member.setRole(Member.Role.ASSOCIATE);
@@ -179,7 +176,7 @@ class ArchiveServiceTest {
         when(members.findByStudentId(member.getStudentId())).thenReturn(Optional.of(member));
         ArchiveAttachmentRepository attachments = mock(ArchiveAttachmentRepository.class);
         StorageService storage = mock(StorageService.class);
-        when(storage.store(any(MultipartFile.class))).thenThrow(new IOException("disk"));
+        when(storage.store(any(MultipartFile.class))).thenReturn("stored-notes");
         ArchiveService limited = new ArchiveService(mock(ArchiveFileRepository.class), attachments, storage, members,
                 mock(ArchiveFileVoteRepository.class), mock(RichContentSanitizer.class), mock(AuditLogService.class),
                 mock(RichBodyMediaService.class), mock(PermissionService.class), mock(StudyAccessService.class),
@@ -190,11 +187,15 @@ class ArchiveServiceTest {
         assertThatThrownBy(() -> limited.uploadGroup("자료", null, "GENERAL", List.of(file), member.getStudentId()))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         ex -> assertThat(ex.getStatusCode().value()).isEqualTo(413));
-        verifyNoInteractions(storage);
+        // The copy runs unlocked; the owner's row is locked only for the check, and the refused copy is removed.
+        var order = org.mockito.Mockito.inOrder(storage, members, attachments);
+        order.verify(storage).store(any(MultipartFile.class));
+        order.verify(members).findWithLockByStudentId(member.getStudentId());
+        order.verify(attachments).sumFileSizeByUploader(member.getStudentId());
+        order.verify(storage).delete("stored-notes");
 
+        // The refused upload already spent the day's only slot, so the next one stops before any copy.
         when(attachments.sumFileSizeByUploader(member.getStudentId())).thenReturn(0L);
-        assertThatThrownBy(() -> limited.uploadGroup("자료", null, "GENERAL", List.of(file), member.getStudentId()))
-                .isInstanceOf(IOException.class);
         assertThatThrownBy(() -> limited.uploadGroup("자료", null, "GENERAL", List.of(file), member.getStudentId()))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         ex -> assertThat(ex.getStatusCode().value()).isEqualTo(429));

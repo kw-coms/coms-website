@@ -347,15 +347,26 @@ class ArchiveVisibilityIntegrationTest {
         assertThat(status(multipart("/api/files")
                 .file(new MockMultipartFile("files", "first.pdf", "application/pdf", pdfOf(600)))
                 .param("title", "첫 자료"), uploaderId)).isEqualTo(200);
+        long storedBefore = storedFileCount();
         assertThat(status(multipart("/api/files")
                 .file(new MockMultipartFile("files", "second.pdf", "application/pdf", pdfOf(600)))
                 .param("title", "한도 초과"), uploaderId)).isEqualTo(413);
         assertThat(files.count()).isEqualTo(before + 1);
+        // The cap is checked after the copy; the refused file must not stay in the upload folder.
+        assertThat(storedFileCount()).isEqualTo(storedBefore);
 
         assertThat(status(multipart("/api/files")
                 .file(new MockMultipartFile("files", "big.pdf", "application/pdf", pdfOf(2000)))
                 .param("title", "회장 자료"), ids.get(Member.Role.ADMIN))).isEqualTo(200);
         assertThat(files.count()).isEqualTo(before + 2);
+    }
+
+    private static long storedFileCount() throws java.io.IOException {
+        java.nio.file.Path uploads = java.nio.file.Path.of("./build/test-uploads/archive-visibility");
+        java.nio.file.Files.createDirectories(uploads);
+        try (var listing = java.nio.file.Files.walk(uploads)) {
+            return listing.filter(java.nio.file.Files::isRegularFile).count();
+        }
     }
 
     private static byte[] pdfOf(int size) {
