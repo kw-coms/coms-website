@@ -76,6 +76,8 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
   const [pending, setPending] = useState(false)
   const [feedback, setFeedback] = useState('')
   const solvedIds = new Set(progress.data?.solvedIds ?? [])
+  const flagPrefix = detail.data?.flagFormat.match(/^[A-Za-z0-9_]+\{/)?.[0] ?? 'COMS{'
+  const badFormat = flag.trim() !== '' && !(flag.trim().startsWith(flagPrefix) && flag.trim().endsWith('}'))
   const solved = solvedIds.has(id)
   const current = catalog.find((item) => item.id === id)
   const parsed = parseCtfFilters(new URLSearchParams(search), true)
@@ -167,7 +169,8 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
         <form onSubmit={(event) => void submit(event)}>
           <label htmlFor="ctf-flag">찾은 플래그</label>
           <input id="ctf-flag" name="flag" type="text" autoComplete="off" autoCapitalize="off" spellCheck={false}
-            maxLength={90} value={flag} onChange={(event) => setFlag(event.target.value)} placeholder="COMS{...}" />
+            maxLength={90} value={flag} onChange={(event) => setFlag(event.target.value)} placeholder="COMS{...}" aria-describedby={badFormat ? 'ctf-flag-format' : undefined} />
+          {badFormat && <p id="ctf-flag-format" className="ctf-feedback">{`플래그 형식은 ${flagPrefix}...}예요.`}</p>}
           <button type="submit" disabled={pending || !flag.trim()}>{pending ? '확인 중…' : '제출하고 확인'}</button>
         </form>
         <p className="ctf-solver-note">맞히면 이름과 해결 날짜가 동아리원에게 보이는 '푼 사람' 목록에 올라가요.</p>
