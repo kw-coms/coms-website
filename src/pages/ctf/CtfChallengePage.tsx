@@ -43,7 +43,7 @@ function CopyButton({ name, text }: { name: string; text: string }) {
 
 type CtfView = 'problem' | 'solvers' | 'reviews'
 const SOLVERS_SHOWN = 10
-const solvedDate = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' })
+const solvedDate = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'short', day: 'numeric' })
 
 /** Club members who solved the challenge, first solver first. The server sends at most 100 names. */
 function Solvers({ id, studentId, total }: { id: string; studentId: string; total: number }) {
@@ -61,12 +61,14 @@ function Solvers({ id, studentId, total }: { id: string; studentId: string; tota
     {solvers.isError && <p role="alert">목록을 불러오지 못했습니다. <button type="button" onClick={() => void solvers.refetch()}>다시 시도</button></p>}
     {solvers.isSuccess && list.length === 0 && <p>아직 푼 사람이 없어요. 첫 해결자가 되어 보세요.</p>}
     {list.length > 0 && <ol className="judge-solver-list">{(expanded ? list : list.slice(0, SOLVERS_SHOWN)).map((solver, index) => {
-      const at = new Date(solver.solvedAt)
+      // The server sends its local time (KST) without a zone: read it as KST, show it in KST, whatever the browser's zone.
+      const kst = /[zZ]|[+-]\d\d:?\d\d$/.test(solver.solvedAt) ? solver.solvedAt : `${solver.solvedAt.replace(/(\.\d{3})\d+/, '$1')}+09:00`
+      const at = new Date(kst)
       return <li key={`${index}:${solver.name}`} data-first={index === 0 || undefined}>
         <span className="judge-solver-rank">{index + 1}</span>
         <span className="judge-solver-name">{solver.name}</span>
         {index === 0 && <span className="judge-solver-first">첫 해결</span>}
-        {Number.isFinite(at.getTime()) && <time dateTime={solver.solvedAt}>{solvedDate.format(at)}</time>}
+        {Number.isFinite(at.getTime()) && <time dateTime={kst}>{solvedDate.format(at)}</time>}
       </li>
     })}</ol>}
     {list.length > SOLVERS_SHOWN && <button type="button" className="judge-solvers-more" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
