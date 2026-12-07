@@ -1,0 +1,887 @@
+<nav class="toc" aria-label="목차">
+  <div class="toc-title">COM's 로그 분석 스터디</div>
+  <div class="progress"><div id="progress-bar"></div></div>
+  <div class="progress-label" id="progress-label">진도 0 / 8</div>
+  <ol>
+    <li><a href="#purpose">1. 로그의 목적과 윤리</a></li>
+    <li class="sub"><a href="#purpose-why">로그가 답해야 하는 질문</a></li>
+    <li class="sub"><a href="#purpose-privacy">개인정보 최소화: 남기지 말 것과 가릴 것</a></li>
+    <li class="sub"><a href="#purpose-retention">보존 기간, 접근 통제, 무결성</a></li>
+    <li class="sub"><a href="#purpose-ethics">분석하는 사람의 윤리</a></li>
+    <li><a href="#formats">2. 로그 형식 읽기</a></li>
+    <li class="sub"><a href="#formats-syslog">syslog와 auth.log 읽기</a></li>
+    <li class="sub"><a href="#formats-web">웹 서버 접근 로그(combined)</a></li>
+    <li class="sub"><a href="#formats-json">JSON 로그와 구조화 로그</a></li>
+    <li class="sub"><a href="#formats-win">윈도 보안 이벤트 4624 · 4625 · 4688 · 4720</a></li>
+    <li><a href="#cli">3. 명령줄 도구로 집계하기</a></li>
+    <li class="sub"><a href="#cli-grep">grep: 줄 고르기</a></li>
+    <li class="sub"><a href="#cli-awk">awk: 필드로 다루기</a></li>
+    <li class="sub"><a href="#cli-count">sort | uniq -c | sort -nr: 세는 공식</a></li>
+    <li class="sub"><a href="#cli-jq">jq: JSON 로그 다루기</a></li>
+    <li><a href="#timeline">4. 시간대·정렬·타임라인</a></li>
+    <li class="sub"><a href="#timeline-tz">시간대: 같은 순간, 다른 표기</a></li>
+    <li class="sub"><a href="#timeline-skew">시계 오차와 기록 시점</a></li>
+    <li class="sub"><a href="#timeline-build">여러 로그를 합쳐 타임라인 만들기</a></li>
+    <li class="sub"><a href="#timeline-notes">타임라인 표 쓰는 법</a></li>
+    <li><a href="#authattack">5. 인증 공격 탐지</a></li>
+    <li class="sub"><a href="#authattack-brute">무차별 대입(brute force)</a></li>
+    <li class="sub"><a href="#authattack-spray">비밀번호 스프레이와 크리덴셜 스터핑</a></li>
+    <li class="sub"><a href="#authattack-success">성공 직전 실패 패턴과 성공 이후</a></li>
+    <li><a href="#webattack">6. 웹 공격 흔적</a></li>
+    <li class="sub"><a href="#webattack-status">상태 코드 분포로 큰 그림 보기</a></li>
+    <li class="sub"><a href="#webattack-patterns">SQL 인젝션 · 경로 조작 · 스캐너 흔적</a></li>
+    <li class="sub"><a href="#webattack-result">시도인가 성공인가: 크기와 응답 시간</a></li>
+    <li class="sub"><a href="#webattack-rid">요청 ID로 로그 상관 분석</a></li>
+    <li><a href="#pyagg">7. Python으로 집계와 이상치 찾기</a></li>
+    <li class="sub"><a href="#pyagg-parse">한 줄을 사전으로, 그리고 Counter</a></li>
+    <li class="sub"><a href="#pyagg-outlier">분당 요청 수 이상치(MAD)</a></li>
+    <li class="sub"><a href="#pyagg-join">로그끼리 연결하기(request_id 조인)</a></li>
+    <li class="sub"><a href="#pyagg-tips">큰 로그를 다루는 요령</a></li>
+    <li><a href="#detect">8. 탐지 규칙과 사건 정리</a></li>
+    <li class="sub"><a href="#detect-sigma">Sigma: 탐지 규칙을 같은 모양으로 적기</a></li>
+    <li class="sub"><a href="#detect-threshold">임계값 설계와 오탐/미탐 균형</a></li>
+    <li class="sub"><a href="#detect-fp">오탐 다루기</a></li>
+    <li class="sub"><a href="#detect-report">보고서와 사건 정리</a></li>
+  </ol>
+</nav>
+<div class="study-main">
+  <header class="hero">
+    <p class="cine-hud page-crumb">COM'S / 스터디 · LOG ANALYSIS</p>
+    <h1 class="page-title cine-lines"><span class="cine-m"><span>로그 분석: 흔적에서 사건의 순서를 복원하기</span></span></h1>
+    <p>가상의 침해 사건 하나를 따라가며 로그의 형식 읽기, 명령줄 집계, 시간대 맞추기, 인증·웹 공격 탐지, 파이썬 이상치 분석, 탐지 규칙과 보고서 작성까지 배웁니다. 이 페이지의 <b>모든 로그는 합성 자료</b>이고 <b>모든 명령과 결과는 실제로 실행해서 얻은 값</b>입니다. 직접 입력해 같은 결과가 나오는지 확인해 보세요.</p>
+    <div class="chips"><span class="chip">grep · awk · jq</span><span class="chip">UTC · 타임라인</span><span class="chip">인증·웹 공격 탐지</span><span class="chip">Python · Sigma</span></div>
+  </header>
+  <section class="part" id="purpose" data-part="purpose">
+    <h2>1. 로그의 목적과 윤리</h2>
+    <p class="lead">로그는 사건의 증거이자 사람의 기록입니다. 무엇을 남기고, 얼마나 두고, 누가 볼 수 있는지를 먼저 정해야 분석이 안전해집니다.</p>
+    <p>로그는 <b>시스템이 스스로 남긴 일기</b>입니다. 누가 언제 어디서 무엇을 했고 결과가 어땠는지가 줄 단위로 쌓입니다. 분석은 그 일기를 읽고 <b>질문에 답하는 일</b>인데, 일기에는 사람의 흔적이 가득합니다. 그래서 "무엇을 남기는가"와 "누가 얼마나 오래 볼 수 있는가"가 기술만큼 중요합니다. 이 강의의 모든 로그는 합성 자료이고, 주소는 문서용으로 예약된 <code>192.0.2.0/24</code>, <code>198.51.100.0/24</code>, <code>203.0.113.0/24</code>, 도메인은 <code>example.com</code>만 씁니다.</p>
+    <p>앞으로 8개 장에서 하나의 가상 사건을 따라갑니다. 웹 서버 <code>web01</code>(<code>club.example.com</code>)에서 <b>스캐너 → SQL 인젝션 → SSH 무차별 대입 → 관리자 화면 접근</b> 순서로 일이 벌어졌고, 우리는 서버 세 곳의 로그(<code>auth.log</code>, <code>access.log</code>, <code>app.jsonl</code>)로 이 순서를 복원합니다. 맨 먼저 기술이 아니라 <b>태도</b>부터 정합니다.</p>
+
+    <h3 id="purpose-why"><span class="num">1-1</span>로그가 답해야 하는 질문</h3>
+    <p>좋은 분석은 로그를 열기 전에 <b>질문을 먼저 적는 데서</b> 시작합니다. 질문 없이 수만 줄을 훑으면 눈에 띄는 것만 보고 지나칩니다. 로그가 답할 수 있는 질문은 대략 여섯 가지(누가, 언제, 어디서, 무엇을, 어떻게, 결과는)입니다.</p>
+    <p>로그의 용도는 세 가지로 나눠 생각하면 편합니다. <b>운영</b>(장애 원인 찾기, 성능 보기), <b>보안</b>(침해 탐지와 사건 대응), <b>감사</b>(누가 무엇을 바꿨는지 사후 증명). 같은 로그라도 용도에 따라 보존 기간과 접근 권한이 달라집니다.</p>
+    <div class="tip"><b>분석 질문 템플릿</b>"<b>언제부터 언제까지</b>, <b>어느 시스템</b>에서, <b>어떤 행위</b>가 <b>몇 번</b> 있었는가?" 한 문장으로 적히지 않으면 아직 질문이 아닙니다. 예: "12월 7일 09:00~10:00(KST) web01의 SSH 로그인 성공 가운데 직전에 실패가 있던 것은?"</div>
+    <div class="warn"><b>로그는 증거이면서 개인정보입니다</b>IP 주소, 계정 ID, 접속 시각은 사람을 특정할 수 있는 정보가 될 수 있어서 개인정보 보호 법령의 적용 대상이 됩니다. "서버가 남긴 기록일 뿐"이라는 이유로 아무에게나 공유하거나 메신저에 통째로 붙여 넣지 않습니다.</div>
+
+    <h3 id="purpose-privacy"><span class="num">1-2</span>개인정보 최소화: 남기지 말 것과 가릴 것</h3>
+    <p>원칙은 간단합니다. <b>목적에 필요한 만큼만 남기고, 남긴 것은 가려서 공유합니다.</b> 아래 표는 로그에 남기면 안 되는 것(위)과 남기되 신중히 다룰 것(아래)입니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>구분</th><th>항목</th><th>이유와 대안</th></tr>
+      <tr><td>남기지 않는다</td><td>비밀번호, 비밀번호 확인 값</td><td>로그 유출이 곧 계정 유출. 실패 사실만 남기고 값은 버립니다</td></tr>
+      <tr><td>남기지 않는다</td><td>세션 토큰, API 키, <code>Authorization</code> 헤더, 쿠키</td><td>로그를 읽은 사람이 세션을 가로챌 수 있음. 필요하면 앞 4자리만 남깁니다</td></tr>
+      <tr><td>남기지 않는다</td><td>주민등록번호, 카드번호, 계좌번호 등</td><td>수집 자체가 법적 부담. 끝 4자리나 해시만</td></tr>
+      <tr><td>남기지 않는다</td><td>URL 쿼리의 민감 값(<code>?token=…</code>, <code>?password=…</code>)</td><td>접근 로그는 URL을 그대로 적음. 민감 값은 쿼리가 아니라 본문(POST)으로</td></tr>
+      <tr><td>신중히</td><td>IP 주소, 사용자 ID, 이메일</td><td>보안 분석에는 꼭 필요. 접근 권한을 제한하고, 외부 공유 때 가립니다</td></tr>
+      <tr><td>신중히</td><td>요청 본문, 오류 스택 트레이스</td><td>디버깅에 유용하지만 개인 입력이 섞임. 길이·필드를 제한</td></tr>
+    </table></div>
+    <p>로그가 이미 쌓였다면 <b>민감 값이 섞였는지 점검</b>하는 것이 첫 일입니다. 아래는 가상 접근 로그와 앱 로그에서 흔한 위험 문자열을 찾는 명령입니다. 결과는 <b>0이어야 정상</b>입니다.</p>
+<pre class="code" data-run="false">$ grep -ciE 'password=|passwd=|token=|authorization|secret' access.log app.jsonl</pre>
+<pre class="output">access.log:0
+app.jsonl:0</pre>
+    <p>분석 결과를 동아리 채널이나 보고서에 공유할 때는 <b>가린 사본</b>을 씁니다. IP의 마지막 자리와 이메일 앞부분을 가리는 예입니다.</p>
+<pre class="code" data-run="false">$ head -2 access.log | cut -c1-70 | sed -E 's/^([0-9]+\.[0-9]+\.[0-9]+)\.[0-9]+/\1.xxx/'</pre>
+<pre class="output">192.0.2.xxx - - [07/Dec/2026:00:01:10 +0000] "GET / HTTP/1.1" 200 5120 
+192.0.2.xxx - - [07/Dec/2026:00:01:11 +0000] "GET /static/app.js HTTP/1</pre>
+<pre class="code" data-run="false">$ head -2 app.jsonl | sed -E 's/"user":"[^@"]*@/"user":"***@/'</pre>
+<pre class="output">{"ts":"2026-12-07T00:04:50.547Z","level":"INFO","msg":"login ok","request_id":"r3a38","user":"***@example.com","ip":"192.0.2.10"}
+{"ts":"2026-12-07T00:06:10.378Z","level":"ERROR","msg":"sql syntax error near ''3'''","request_id":"r3a93","path":"/products","ip":"203.0.113.50"}</pre>
+
+    <h3 id="purpose-retention"><span class="num">1-3</span>보존 기간, 접근 통제, 무결성</h3>
+    <p>로그는 오래 두면 개인정보 부담이 커지고, 너무 빨리 지우면 사고가 났을 때 근거가 사라집니다. 그래서 <b>보존 기간을 정하고, 접근할 사람을 제한하고, 변조를 막는</b> 세 가지를 같이 설계합니다.</p>
+    <p>법령이나 고시가 서비스 종류에 따라 최소 보존 기간을 정하는 경우가 있습니다(예: 접속 기록을 일정 기간 이상 보관하도록 하는 안전성 확보 조치 기준). 기간은 규모와 서비스마다 다르므로 <b>운영하는 서비스가 해당하는 규정을 확인</b>하고, 동아리 서버라면 운영진이 합의한 기간을 문서로 남깁니다.</p>
+    <div class="tip"><b>로그는 서버 밖에 한 부 더</b>침입자가 서버에 들어오면 가장 먼저 로그를 지우거나 고칩니다. 로그를 <b>실시간으로 다른 서버에 전송</b>(<code>rsyslog</code> 원격 전송, 로그 수집기)해 두면 원본이 지워져도 복사본으로 시간순을 복원할 수 있습니다.</div>
+
+    <h3 id="purpose-ethics"><span class="num">1-4</span>분석하는 사람의 윤리</h3>
+    <ol>
+      <li><b>허가된 로그만 봅니다.</b> 운영진이 분석을 요청했거나 내가 관리하는 시스템의 로그만 열람합니다. 호기심으로 다른 사람의 접속 기록을 찾아보지 않습니다.</li>
+      <li><b>사람이 아니라 행위를 봅니다.</b> "이 IP가 이런 요청을 했다"까지가 로그의 증거입니다. 그 사람이 누구인지, 의도가 무엇인지는 로그만으로 단정하지 않습니다.</li>
+      <li><b>원본은 건드리지 않습니다.</b> 분석은 복사본으로 하고, 원본은 읽기 전용으로 보관하며, 복사본의 해시(<code>shasum -a 256</code>)를 기록해 둡니다.</li>
+      <li><b>최소한만 공유합니다.</b> 보고서에는 결론에 필요한 줄만 인용하고, 개인정보는 가립니다. 사고 대응에 꼭 필요한 사람에게만 전달합니다.</li>
+      <li><b>실습은 합성 자료로 합니다.</b> 실제 운영 서버의 로그를 실습 재료로 쓰거나 외부 서비스에 업로드(온라인 분석 사이트 등)하지 않습니다.</li>
+    </ol>
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 접근 로그에 <code>GET /reset?token=9f8a…</code>가 그대로 남아 있습니다. 무엇이 문제이고 어떻게 고치나요?</summary><span class="ans">URL의 토큰이 로그에 남아 로그를 읽은 사람이 토큰을 쓸 수 있다</span> — 토큰은 URL 쿼리 대신 POST 본문으로 보내고, 이미 남은 로그의 토큰은 만료시키거나 마스킹합니다.</details>
+      <details><summary>Q2. 로그를 동료에게 공유하기 전에 IP의 마지막 자리를 <code>xxx</code>로 가렸더니, 동료가 "같은 사람인지 알 수 없다"고 합니다. 대안은?</summary><span class="ans">키를 섞은 해시(HMAC) 등으로 가명 처리한다</span> — 같은 IP는 같은 가명이 되어 행동을 이어서 볼 수 있고, 원본은 복원할 수 없습니다. 단, 키는 분석 뒤 폐기합니다.</details>
+      <details><summary>Q3. 침입자가 서버의 <code>auth.log</code>를 지웠습니다. 사전에 무엇을 해 두면 시간순을 복원할 수 있었을까요?</summary><span class="ans">로그를 실시간으로 다른 서버에 전송해 둔다</span> — 원격 수집 서버의 복사본은 침입자가 지울 수 없습니다. 보존 기간과 접근 권한도 그 서버에서 따로 관리합니다.</details>
+    </div>
+    <div class="tip"><b>🧩 1장 미니 과제</b>자기 프로젝트(또는 이 사이트 같은 서비스)를 하나 정해 <b>로그 정책 한 장</b>을 작성해 보세요. 로그 종류 3가지에 대해 ①남기는 필드 ②남기지 않는 필드 ③보존 기간 ④열람 권한 ⑤가림 방식을 표로 쓰고, 마지막 줄에 "요청 없이 실제 사용자 로그를 실습에 쓰지 않는다"를 넣습니다. 그다음 합성 로그가 담긴 CTF 문제에서 첫 질문을 하나 적어 풀어 보세요.</div>
+    <p><a href="/study/ctf?category=LOGS">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+    <label class="done-check"><input type="checkbox" data-done="purpose"> 1장 완료</label>
+  </section>
+  <section class="part" id="formats" data-part="formats">
+    <h2>2. 로그 형식 읽기</h2>
+    <p class="lead">syslog, 웹 접근 로그, JSON 로그, 윈도 이벤트는 모양만 다를 뿐 시각, 주체, 행위, 결과를 담습니다. 필드를 정확히 읽는 것이 모든 분석의 바탕입니다.</p>
+    <p>로그를 분석하려면 먼저 <b>줄의 모양</b>을 읽을 수 있어야 합니다. 형식은 만든 프로그램마다 다르지만, 대부분 "시각 + 주체 + 행위 + 결과"의 변형입니다. 이 장에서는 현장에서 가장 자주 만나는 네 가지(syslog 계열, 웹 서버 접근 로그, JSON 로그, 윈도 이벤트)를 같은 사건의 로그로 읽어 봅니다.</p>
+
+    <h3 id="formats-syslog"><span class="num">2-1</span>syslog와 auth.log 읽기</h3>
+    <p>리눅스의 <code>/var/log/auth.log</code>(Debian·Ubuntu 계열, RHEL 계열은 <code>/var/log/secure</code>)에는 로그인과 권한 상승이 기록됩니다. 한 줄은 <b>시각 · 호스트 · 프로그램[PID] · 메시지</b>로 이루어집니다.</p>
+<pre class="code" data-run="false">$ sed -n '5,6p;28,31p' auth.log</pre>
+<pre class="output">Dec  7 09:12:03 web01 sshd[2115]: Failed password for invalid user admin from 203.0.113.50 port 59096 ssh2
+Dec  7 09:12:06 web01 sshd[2116]: Failed password for invalid user admin from 203.0.113.50 port 47035 ssh2
+Dec  7 09:12:52 web01 sshd[2227]: Failed password for deploy from 203.0.113.50 port 56775 ssh2
+Dec  7 09:12:53 web01 sshd[2230]: Failed password for deploy from 203.0.113.50 port 51208 ssh2
+Dec  7 09:12:55 web01 sshd[2237]: Accepted password for deploy from 203.0.113.50 port 56022 ssh2
+Dec  7 09:12:55 web01 sshd[2238]: pam_unix(sshd:session): session opened for user deploy(uid=1003) by (uid=0)</pre>
+<pre class="code" data-run="false">Dec  7 09:12:55 web01 sshd[2237]: Accepted password for deploy from 203.0.113.50 port 56022 ssh2
+└ 시각(연도·시간대 없음)  └호스트 └프로그램[PID]  └ 메시지: 결과 · 방식 · 계정 · 출발지 IP · 포트</pre>
+    <p>syslog 시각에는 <b>연도도 시간대도 없다</b>는 점을 기억하세요(4장에서 다룹니다). 날짜가 한 자리일 때(<code>Dec  7</code>) 공백이 두 칸이라, 필드 번호로 자를 때 <code>awk</code>는 괜찮지만 <code>cut -d' '</code>는 한 칸씩 밀립니다.</p>
+
+    <h3 id="formats-web"><span class="num">2-2</span>웹 서버 접근 로그(combined)</h3>
+    <p>nginx와 Apache가 기본으로 쓰는 <b>combined</b> 형식은 한 요청이 한 줄입니다. 합성 서버는 끝에 응답 시간(<code>rt</code>)과 요청 ID(<code>rid</code>)를 덧붙였습니다.</p>
+<pre class="code" data-run="false">$ grep -m1 'GET /.env' access.log</pre>
+<pre class="output">203.0.113.50 - - [07/Dec/2026:00:05:31 +0000] "GET /.env HTTP/1.1" 404 153 "-" "Mozilla/5.00 (Nikto/2.5.0) (Evasions:None) (Test:Port Check)" rt=0.002 rid=r3a5b</pre>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>필드</th><th>예</th><th>설명</th></tr>
+      <tr><td>remote_addr</td><td><code>203.0.113.50</code></td><td>접속한 쪽 IP. 프록시·CDN 뒤라면 프록시 IP일 수 있음</td></tr>
+      <tr><td>identd, user</td><td><code>- -</code></td><td>대부분 <code>-</code>(사용하지 않음). 기본 인증을 쓰면 사용자명이 들어감</td></tr>
+      <tr><td>time_local</td><td><code>[07/Dec/2026:00:05:31 +0000]</code></td><td><b>요청 처리 시각</b>(초 단위, 오프셋 포함)</td></tr>
+      <tr><td>request</td><td><code>"GET /.env HTTP/1.1"</code></td><td>메서드, 경로(쿼리 포함), 프로토콜</td></tr>
+      <tr><td>status</td><td><code>404</code></td><td>응답 상태 코드</td></tr>
+      <tr><td>bytes</td><td><code>153</code></td><td>응답 본문 크기. 본문이 없으면 <code>-</code> 또는 <code>0</code></td></tr>
+      <tr><td>referer</td><td><code>"-"</code></td><td>이전 페이지. 없으면 <code>-</code></td></tr>
+      <tr><td>user-agent</td><td><code>"Mozilla/5.00 (Nikto/2.5.0)…"</code></td><td>클라이언트 종류. <b>위조 가능</b>하므로 참고만</td></tr>
+      <tr><td>rt, rid</td><td><code>rt=0.002 rid=r3a5b</code></td><td>(커스텀) 응답 시간(초), 요청 ID</td></tr>
+    </table></div>
+    <p>Apache의 같은 형식은 <code>LogFormat "%h %l %u %t \"%r\" %&gt;s %b \"%{Referer}i\" \"%{User-agent}i\"" combined</code>입니다. 이 한 줄을 파이썬으로 뽑아 보겠습니다. 규칙은 간단합니다. <b>큰따옴표로 감싼 필드는 따옴표 안을 통째로 읽고</b>, 대괄호는 대괄호 안을 통째로 읽습니다. 공백으로 단순 분할하지 않는 이유입니다(User-Agent에 공백이 있으니까요).</p>
+<pre class="code"><span class="k">import</span> re
+
+line = <span class="s">'203.0.113.50 - - [07/Dec/2026:00:06:19 +0000] "GET /products?id=3%20UNION%20SELECT%20username,password,NULL%20FROM%20users--%20- HTTP/1.1" 200 2870 "-" "sqlmap/1.7.11#stable (https://sqlmap.org)" rt=0.030 rid=r3aaf'</span>
+
+<span class="c"># 이름 붙은 그룹으로 필드를 뽑는다</span>
+COMBINED = re.compile(
+    <span class="s">r'(?P&lt;ip&gt;\S+) \S+ (?P&lt;user&gt;\S+) \[(?P&lt;time&gt;[^\]]+)\] '</span>
+    <span class="s">r'"(?P&lt;method&gt;\S+) (?P&lt;target&gt;\S+) (?P&lt;proto&gt;HTTP/[\d.]+)" '</span>
+    <span class="s">r'(?P&lt;status&gt;\d{3}) (?P&lt;size&gt;\d+|-) "(?P&lt;referer&gt;[^"]*)" "(?P&lt;ua&gt;[^"]*)"'</span>
+)
+m = COMBINED.match(line)
+<span class="k">for</span> key, value <span class="k">in</span> m.groupdict().items():
+    <span class="p">print</span>(<span class="s">f"{key:&lt;8}{value}"</span>)
+<span class="p">print</span>(<span class="s">"--- 뒤에 붙은 커스텀 필드:"</span>, line[m.end():].strip())</pre>
+<pre class="output">ip      203.0.113.50
+user    -
+time    07/Dec/2026:00:06:19 +0000
+method  GET
+target  /products?id=3%20UNION%20SELECT%20username,password,NULL%20FROM%20users--%20-
+proto   HTTP/1.1
+status  200
+size    2870
+referer -
+ua      sqlmap/1.7.11#stable (https://sqlmap.org)
+--- 뒤에 붙은 커스텀 필드: rt=0.030 rid=r3aaf</pre>
+
+    <h3 id="formats-json"><span class="num">2-3</span>JSON 로그와 구조화 로그</h3>
+    <p>애플리케이션 로그는 점점 <b>한 줄에 JSON 한 개</b>(JSON Lines, <code>.jsonl</code>) 형식으로 남깁니다. 필드 이름이 있어서 정규식 없이 <code>jq</code>나 파이썬 <code>json</code>으로 바로 읽을 수 있습니다.</p>
+<pre class="code" data-run="false">$ sed -n '1,2p' app.jsonl | jq .</pre>
+<pre class="output">{
+  "ts": "2026-12-07T00:04:50.547Z",
+  "level": "INFO",
+  "msg": "login ok",
+  "request_id": "r3a38",
+  "user": "alice@example.com",
+  "ip": "192.0.2.10"
+}
+{
+  "ts": "2026-12-07T00:06:10.378Z",
+  "level": "ERROR",
+  "msg": "sql syntax error near ''3'''",
+  "request_id": "r3a93",
+  "path": "/products",
+  "ip": "203.0.113.50"
+}</pre>
+
+    <h3 id="formats-win"><span class="num">2-4</span>윈도 보안 이벤트 4624 · 4625 · 4688 · 4720</h3>
+    <p>윈도는 텍스트 로그가 아니라 <b>이벤트 ID가 붙은 구조화 레코드</b>를 남깁니다(이벤트 뷰어의 Security 로그). 외울 ID는 몇 개뿐입니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>이벤트 ID</th><th>의미</th><th>핵심 필드</th></tr>
+      <tr><td><b>4624</b></td><td>로그온 성공</td><td>TargetUserName, <b>LogonType</b>, IpAddress</td></tr>
+      <tr><td><b>4625</b></td><td>로그온 실패</td><td>TargetUserName, LogonType, IpAddress, Status/SubStatus</td></tr>
+      <tr><td>4634 / 4647</td><td>로그오프</td><td>세션 길이 계산</td></tr>
+      <tr><td>4648</td><td>명시적 자격 증명으로 로그온 시도</td><td>다른 계정 정보로 접속 시도</td></tr>
+      <tr><td>4672</td><td>특수 권한(관리자급) 로그온</td><td>관리자 로그온 추적</td></tr>
+      <tr><td><b>4688</b></td><td>새 프로세스 생성</td><td>NewProcessName, CommandLine(설정 시), 부모 프로세스</td></tr>
+      <tr><td><b>4720</b></td><td>사용자 계정 생성</td><td>새 계정명, 만든 계정</td></tr>
+      <tr><td>4726 / 4732</td><td>계정 삭제 / 그룹에 구성원 추가</td><td>권한 변경 추적</td></tr>
+      <tr><td>1102</td><td>감사 로그가 지워짐</td><td>그 자체로 강한 경고 신호</td></tr>
+    </table></div>
+    <p>합성 CSV로 줄여 보면 사건의 흐름이 한눈에 보입니다. 실패(4625) 네 번 뒤에 성공(4624), 곧바로 프로세스 생성(4688)과 계정 생성(4720)이 따라옵니다.</p>
+<pre class="code" data-run="false">$ column -s, -t windows.csv | cut -c1-140</pre>
+<pre class="output">time                  event_id  account        source_ip     logon_type  detail
+2026-12-07T00:10:44Z  4625      administrator  203.0.113.50  3           An account failed to log on
+2026-12-07T00:10:46Z  4625      administrator  203.0.113.50  3           An account failed to log on
+2026-12-07T00:10:49Z  4625      backup         203.0.113.50  3           An account failed to log on
+2026-12-07T00:10:52Z  4625      svc_web        203.0.113.50  3           An account failed to log on
+2026-12-07T00:11:03Z  4624      svc_web        203.0.113.50  3           An account was successfully logged on
+2026-12-07T00:11:21Z  4688      svc_web        -             -           NewProcessName=C:\Windows\System32\whoami.exe
+2026-12-07T00:11:40Z  4720      svc_web        -             -           A user account was created: support2</pre>
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. <code>Failed password for invalid user admin</code>와 <code>Failed password for deploy</code>의 차이는?</summary><span class="ans">앞은 서버에 없는 계정, 뒤는 실제로 있는 계정</span> — 공격자가 계정 이름을 맞혀 가고 있는지 판단하는 단서입니다. 윈도에서는 SubStatus <code>0xC0000064</code>(없는 계정)와 <code>0xC000006A</code>(비밀번호 틀림)가 대응합니다.</details>
+      <details><summary>Q2. 접근 로그 한 줄을 공백으로 나누어 <code>$12</code>를 출력했더니 User-Agent의 일부만 나옵니다. 이유는?</summary><span class="ans">User-Agent 안에 공백이 있어 필드 번호가 밀리기 때문</span> — 따옴표 안을 한 필드로 읽는 정규식이나 <code>awk -F'"'</code>로 잘라야 합니다.</details>
+      <details><summary>Q3. 윈도에서 같은 계정에 4625가 4번 나오고 곧바로 4624(LogonType 3)가 나왔습니다. 다음에 어떤 이벤트를 찾아야 하나요?</summary><span class="ans">4688(프로세스 생성), 4720(계정 생성) 같은 성공 후 행동</span> — 로그인 성공 자체보다 그 뒤에 무엇을 했는지가 피해 범위를 정합니다.</details>
+      <details><summary>Q4. JSON 로그의 <code>ts</code>를 <code>Z</code>로 끝나는 ISO 8601로 남기면 좋은 점은?</summary><span class="ans">시간대가 UTC로 명확해 다른 로그와 합칠 때 혼동이 없다</span> — 4장에서 시간대 맞추기를 다룹니다.</details>
+    </div>
+    <div class="tip"><b>🧩 2장 미니 과제</b><code>auth.log</code> 한 줄과 <code>access.log</code> 한 줄을 골라 각각 <b>시각 · 주체 · 행위 · 결과</b>의 4칸 표로 직접 분해해 적어 보세요. 시각 칸에는 시간대(KST/UTC)를 반드시 쓰고, 모르면 "불명"이라고 적습니다. 그다음 로그 형식을 읽는 CTF 문제를 풀어 보세요.</div>
+    <p><a href="/study/ctf?category=LOGS">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+    <label class="done-check"><input type="checkbox" data-done="formats"> 2장 완료</label>
+  </section>
+  <section class="part" id="cli" data-part="cli">
+    <h2>3. 명령줄 도구로 집계하기</h2>
+    <p class="lead">grep, awk, sort | uniq -c, cut, jq만 익혀도 대부분의 "무엇이 몇 번" 질문에 답합니다. 한 단계씩 출력을 확인하며 이어 붙이는 것이 요령입니다.</p>
+    <p>수천 줄부터는 눈으로 읽지 않고 <b>걸러서 세는</b> 도구를 씁니다. 필요한 도구는 많지 않습니다. <code>grep</code>(고르기), <code>awk</code>(필드 다루기), <code>sort | uniq -c</code>(세기), <code>cut</code>(자르기), <code>jq</code>(JSON 읽기). 아래 모든 명령은 <code>data/</code>에 만든 합성 로그에서 <b>실제로 실행한 결과</b>입니다. macOS와 리눅스에서 모두 되도록 POSIX 문법만 썼습니다(<code>uniq -c</code>의 앞 공백 개수만 환경마다 약간 다를 수 있습니다).</p>
+
+    <h3 id="cli-grep"><span class="num">3-1</span>grep: 줄 고르기</h3>
+<pre class="code" data-run="false">$ grep -c 'Failed password' auth.log</pre>
+<pre class="output">41</pre>
+    <p><code>-c</code>는 일치한 <b>줄 수</b>를 셉니다. 일치 줄을 확인하려면 <code>-n</code>(줄 번호), 앞뒤 맥락은 <code>-B</code>(앞), <code>-A</code>(뒤)입니다. 성공 로그인 직전에 무슨 일이 있었는지 봅니다.</p>
+<pre class="code" data-run="false">$ grep -B2 'Accepted password for deploy' auth.log | cut -c1-92</pre>
+<pre class="output">Dec  7 09:12:52 web01 sshd[2227]: Failed password for deploy from 203.0.113.50 port 56775 ss
+Dec  7 09:12:53 web01 sshd[2230]: Failed password for deploy from 203.0.113.50 port 51208 ss
+Dec  7 09:12:55 web01 sshd[2237]: Accepted password for deploy from 203.0.113.50 port 56022 </pre>
+    <p><code>-E</code>는 확장 정규식(<code>|</code>, <code>+</code>), <code>-o</code>는 일치한 부분만 출력, <code>-v</code>는 반대(일치하지 않는 줄), <code>-i</code>는 대소문자 무시입니다. 한 번에 여러 패턴을 찾고, 줄 번호와 함께 보여 줍니다.</p>
+<pre class="code" data-run="false">$ grep -nE 'useradd|sudo' auth.log | cut -c1-100</pre>
+<pre class="output">32:Dec  7 09:13:04 web01 sudo[2240]: deploy : TTY=pts/0 ; PWD=/home/deploy ; USER=root ; COMMAND=/us
+33:Dec  7 09:13:18 web01 useradd[2249]: new user: name=support, UID=1005, GID=1005, home=/home/suppo</pre>
+    <div class="warn"><b>대소문자와 고정 문자열</b><code>grep -c 'failed password' auth.log</code>는 대소문자가 달라 0이 나옵니다. 그래서 정규식 특수문자(<code>.</code> <code>?</code> <code>[</code>)가 든 값은 <code>-F</code>로 글자 그대로 찾습니다. 점이 든 IP도 <code>grep -F '203.0.113.50'</code>이 안전합니다. 그렇지 않으면 <code>203.0.113.5</code>가 <code>203.0.113.50</code>, <code>203.0.113.51</code>…과 섞입니다.</div>
+<pre class="code" data-run="false">$ grep -c 'failed password' auth.log; grep -ci 'failed password' auth.log</pre>
+<pre class="output">0
+41</pre>
+
+    <h3 id="cli-awk"><span class="num">3-2</span>awk: 필드로 다루기</h3>
+    <p><code>awk</code>는 줄을 공백으로 나눠 <code>$1</code>, <code>$2</code>…로 부릅니다. 접근 로그에서 <code>$1</code>은 IP, <code>$7</code>은 경로, <code>$9</code>는 상태 코드, <code>$10</code>은 응답 크기입니다. 조건과 동작은 <code>조건 { 동작 }</code> 모양입니다.</p>
+<pre class="code" data-run="false">$ awk '$9==200 &amp;&amp; $10&gt;40000 {print $1, $7, $10}' access.log</pre>
+<pre class="output">192.0.2.10 /static/app.js 88210
+203.0.113.50 /products?id=3%27%20OR%201=1--%20- 48210
+203.0.113.50 /admin/export?table=users 91000</pre>
+    <p>세 줄이 걸렸습니다. 정상 사용자의 <code>/static/app.js</code>(88210바이트, 자바스크립트라 정상), 공격자의 <code>/products?id=3%27%20OR%201=1--%20-</code>(48210바이트), 공격자의 <code>/admin/export?table=users</code>(91000바이트). 같은 상품 조회가 보통 1500바이트 안팎인데 <b>갑자기 수십 배 큰 응답</b>이 나왔다는 점이 단서입니다. 이유는 6장에서 설명합니다.</p>
+    <p><code>awk</code>는 변수와 배열도 씁니다. 상태 코드가 400 이상인 요청을 IP별로 셉니다. 배열에 쌓고 <code>END</code>에서 한 번에 출력합니다.</p>
+<pre class="code" data-run="false">$ awk '$9&gt;=400 {n[$1]++} END {for (ip in n) print n[ip], ip}' access.log | sort -nr</pre>
+<pre class="output">12 198.51.100.7
+9 203.0.113.50
+1 192.0.2.33
+1 192.0.2.10</pre>
+    <p>User-Agent처럼 <b>공백이 든 필드</b>는 구분자를 따옴표로 바꿉니다. <code>-F'"'</code>이면 접근 로그를 따옴표 기준으로 나눠 <code>$2</code>는 요청, <code>$6</code>은 User-Agent가 됩니다.</p>
+<pre class="code" data-run="false">$ awk -F'"' '{print $6}' access.log | cut -c1-34 | sort | uniq -c | sort -nr</pre>
+<pre class="output">  18 Mozilla/5.0 (Windows NT 10.0; Win6
+  12 python-requests/2.31.0
+   8 Mozilla/5.00 (Nikto/2.5.0) (Evasio
+   5 sqlmap/1.7.11#stable (https://sqlm</pre>
+    <div class="warn"><b>흔한 실수: 필드 번호</b><code>awk '{print $12}' access.log</code>는 User-Agent가 아니라 그 첫 단어(<code>"Mozilla/5.0</code>)만 줍니다. 공백이 든 필드가 끼면 뒤 필드 번호가 모두 밀립니다. 앞쪽 필드(IP·상태 코드)는 공백 분할이 안전하고, 따옴표 안의 값은 <code>-F'"'</code>로 나누세요.</div>
+
+    <h3 id="cli-count"><span class="num">3-3</span>sort | uniq -c | sort -nr: 세는 공식</h3>
+    <p>로그 분석의 80%는 <b>"무엇이 몇 번 나왔는가"</b>이고, 공식은 한 가지입니다. 값을 뽑고, 정렬하고(<code>sort</code>), 같은 것을 세고(<code>uniq -c</code>), 많은 순으로 다시 정렬(<code>sort -nr</code>)합니다.</p>
+<pre class="code" data-run="false">$ grep 'Failed password' auth.log | grep -oE 'from [0-9.]+' | sort | uniq -c | sort -nr</pre>
+<pre class="output">  25 from 203.0.113.50
+  12 from 198.51.100.7
+   3 from 192.0.2.44
+   1 from 192.0.2.21</pre>
+    <p><code>203.0.113.50</code>이 25번, <code>198.51.100.7</code>이 12번, 정상 사용자 쪽은 3번 이하입니다. 이제 "그 IP가 어떤 계정을 노렸는가"로 좁힙니다. <code>sed</code>로 IP와 계정만 남깁니다(<code>invalid user</code>는 있어도 없어도 되게 처리).</p>
+<pre class="code" data-run="false">$ grep 'Failed password' auth.log | sed -E 's/.*Failed password for (invalid user )?([^ ]+) from ([0-9.]+).*/\3 \2/' | sort | uniq -c | sort -nr | head -6</pre>
+<pre class="output">   7 203.0.113.50 deploy
+   6 203.0.113.50 root
+   5 203.0.113.50 admin
+   4 203.0.113.50 ubuntu
+   3 203.0.113.50 test
+   3 192.0.2.44 carol</pre>
+    <div class="warn"><b>흔한 실수: sort 없는 uniq</b><code>uniq</code>는 <b>바로 옆</b> 줄만 비교합니다. 정렬하지 않으면 같은 IP가 흩어져 있어 이렇게 됩니다. IP별 요청 수가 아니라 "연속으로 나온 횟수"가 나옵니다.</div>
+<pre class="code" data-run="false">$ awk '{print $1}' access.log | uniq -c | head -3</pre>
+<pre class="output">   3 192.0.2.10
+   2 192.0.2.21
+   2 192.0.2.33</pre>
+    <div class="warn"><b>흔한 실수: Failed만 세지 않기</b><code>grep -oE 'from [0-9.]+' auth.log</code>처럼 앞에서 <code>Failed password</code>로 거르지 않으면 <b>성공 로그인도 같이 셉니다</b>. 위 숫자와 아래를 비교하세요. <code>203.0.113.50</code>이 25가 아니라 26으로 나옵니다(성공 1번이 섞임).</div>
+<pre class="code" data-run="false">$ grep -oE 'from [0-9.]+ port' auth.log | awk '{print $2}' | sort | uniq -c | sort -nr | head -2</pre>
+<pre class="output">  26 203.0.113.50
+  12 198.51.100.7</pre>
+
+    <h3 id="cli-jq"><span class="num">3-4</span>jq: JSON 로그 다루기</h3>
+    <p><code>jq</code>는 JSON용 <code>awk</code>입니다. <code>select(조건)</code>으로 거르고, <code>-r</code>은 따옴표 없이 값만 출력, <code>@tsv</code>는 탭으로 구분합니다. JSON Lines는 줄마다 하나의 JSON이라 그대로 입력할 수 있습니다.</p>
+<pre class="code" data-run="false">$ jq -r '[.ts[11:19], .level, .msg] | @tsv' app.jsonl | head -4</pre>
+<pre class="output">00:04:50	INFO	login ok
+00:06:10	ERROR	sql syntax error near ''3'''
+00:06:19	WARN	query returned users table columns
+00:15:05	INFO	login ok</pre>
+    <p>경고 이상(WARN)만 골라 메시지별로 세고, IP별 건수도 집계합니다. <code>-s</code>(slurp)는 모든 줄을 하나의 배열로 읽어 <code>group_by</code> 같은 집계를 가능하게 합니다.</p>
+<pre class="code" data-run="false">$ jq -r 'select(.level=="WARN") | .msg' app.jsonl | sort | uniq -c</pre>
+<pre class="output">   1 export users table
+  12 login failed
+   1 query returned users table columns</pre>
+<pre class="code" data-run="false">$ jq -s -c 'group_by(.ip) | map({ip: .[0].ip, n: length})' app.jsonl</pre>
+<pre class="output">[{"ip":"192.0.2.10","n":1},{"ip":"198.51.100.7","n":12},{"ip":"203.0.113.50","n":4}]</pre>
+    <p>공격자 IP의 앱 로그만 시간순으로 뽑으면 사건 요약이 됩니다.</p>
+<pre class="code" data-run="false">$ jq -c 'select(.ip=="203.0.113.50") | {t: .ts[11:19], msg}' app.jsonl</pre>
+<pre class="output">{"t":"00:06:10","msg":"sql syntax error near ''3'''"}
+{"t":"00:06:19","msg":"query returned users table columns"}
+{"t":"00:15:05","msg":"login ok"}
+{"t":"00:15:20","msg":"export users table"}</pre>
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. <code>awk '{print $1}' access.log | uniq -c</code>가 IP별 총 요청 수와 다른 이유는?</summary><span class="ans"><code>uniq</code>는 이웃한 줄만 비교하기 때문</span> — <code>sort</code>를 앞에 붙여야 같은 IP가 모입니다. 그래서 공식이 <code>sort | uniq -c | sort -nr</code>입니다.</details>
+      <details><summary>Q2. <code>auth.log</code>에서 <code>203.0.113.5</code>를 <code>grep</code>했는데 <code>203.0.113.50</code> 줄도 나옵니다. 어떻게 막나요?</summary><span class="ans"><code>grep -F '203.0.113.5 '</code>처럼 글자 그대로(-F) 뒤에 공백이나 경계를 넣어 찾는다</span> — <code>.</code>은 정규식에서 "아무 글자"이고, 접두사가 같은 IP도 일치하기 때문입니다. <code>grep -w</code>도 쓸 수 있습니다.</details>
+      <details><summary>Q3. 401 응답만 IP별로 세는 <code>awk</code> 한 줄을 쓰세요.</summary><span class="ans"><code>awk '$9==401 {n[$1]++} END {for (ip in n) print n[ip], ip}' access.log | sort -nr</code></span> — 상태 코드가 <code>$9</code>, IP가 <code>$1</code>입니다. 조건만 바꿔 쓰면 403, 404도 같은 방식입니다.</details>
+    </div>
+    <div class="tip"><b>🧩 3장 미니 과제</b><code>access.log</code>에서 ①요청이 가장 많은 IP 3개 ②404 응답이 가장 많은 경로 3개 ③<code>/login</code>에 POST한 IP별 요청 수를 각각 한 줄 파이프로 구해 보세요. 각 명령을 한 단계씩 쪼개 <b>중간 출력을 확인</b>한 뒤 이어 붙이고, 결과를 표로 정리합니다. 이어서 <code>sort | uniq -c</code>로 풀리는 CTF 문제를 찾아보세요.</div>
+    <p><a href="/study/ctf?category=LOGS">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+    <label class="done-check"><input type="checkbox" data-done="cli"> 3장 완료</label>
+  </section>
+  <section class="part" id="timeline" data-part="timeline">
+    <h2>4. 시간대·정렬·타임라인</h2>
+    <p class="lead">서로 다른 시간대와 어긋난 시계를 UTC로 맞추고 한 줄로 합쳐야 사건의 순서가 보입니다. 순서가 틀리면 결론도 틀립니다.</p>
+    <p>사건을 설명하는 가장 좋은 방법은 <b>시간순 표(타임라인)</b>입니다. 그런데 서버마다 시간 표기가 다릅니다. 같은 사건인데 <code>09:12:55</code>와 <code>00:12:55</code>가 서로 다른 로그에 나옵니다. 시간대를 맞추지 않고 합치면 순서가 뒤집혀 결론이 틀어집니다.</p>
+
+    <h3 id="timeline-tz"><span class="num">4-1</span>시간대: 같은 순간, 다른 표기</h3>
+    <p>한국 표준시(KST)는 UTC보다 9시간 빠르고(<code>+09:00</code>) 서머타임이 없습니다. 이 사건의 로그는 이렇게 섞여 있습니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>로그</th><th>예</th><th>시간대 정보</th><th>UTC로 바꾸면</th></tr>
+      <tr><td><code>auth.log</code>(syslog)</td><td><code>Dec  7 09:12:55</code></td><td><b>없음</b>(서버 설정이 KST라고 가정)</td><td>00:12:55</td></tr>
+      <tr><td><code>access.log</code>(nginx)</td><td><code>[07/Dec/2026:00:15:05 +0000]</code></td><td>오프셋 <code>+0000</code> 있음</td><td>00:15:05</td></tr>
+      <tr><td><code>app.jsonl</code></td><td><code>2026-12-07T00:15:05.326Z</code></td><td><code>Z</code>(UTC)</td><td>00:15:05.326</td></tr>
+      <tr><td><code>windows.csv</code></td><td><code>2026-12-07T00:11:03Z</code></td><td><code>Z</code>(UTC)</td><td>00:11:03</td></tr>
+    </table></div>
+    <p><b>표기에 시간대가 없는 로그는 "서버가 어떤 시간대로 설정돼 있었는가"를 확인</b>해야 합니다. <code>date</code>나 <code>timedatectl</code>, 서버 설정 문서, 또는 다른 로그와 겹치는 이벤트로 추정합니다. 4-3의 코드가 두 형식을 같은 UTC 시각으로 바꾸는 방법을 보여 줍니다.</p>
+    <div class="warn"><b>흔한 실수 3가지</b>(1) <b>KST와 UTC를 섞어 읽기</b>: 09:12와 00:12를 9시간 떨어진 별개 사건으로 착각합니다. (2) <b>연도 누락</b>: syslog는 연도가 없어 12월 31일과 1월 1일 로그를 합칠 때 순서가 거꾸로 됩니다. 로테이션된 파일 이름(<code>auth.log.1</code>)과 수정 시각으로 연도를 추정합니다. (3) <b>서머타임(DST)</b>: 한국에는 없지만 해외 서버는 연 2회 1시간이 사라지거나 반복됩니다. 이중 시각(2번 나오는 01:30)은 오프셋을 보고 구분합니다.</div>
+
+    <h3 id="timeline-skew"><span class="num">4-2</span>시계 오차와 기록 시점</h3>
+    <p>시간대를 맞춰도 <b>서버 시계 자체</b>가 어긋나 있을 수 있습니다. NTP 동기화가 꺼진 서버는 하루에 몇 초씩 벌어지고, 어긋난 시계는 "공격이 로그인보다 먼저 일어났다" 같은 틀린 인과를 만듭니다. 오차를 가늠하는 가장 쉬운 방법은 <b>두 시스템이 같은 사건을 각자 기록한 쌍</b>을 비교하는 것입니다. 웹 서버의 요청 ID(<code>rid</code>)와 앱 로그의 <code>request_id</code>가 같은 요청입니다.</p>
+<pre class="code"><span class="k">import</span> json, re
+<span class="k">from</span> datetime <span class="k">import</span> datetime, timezone
+<span class="k">from</span> statistics <span class="k">import</span> median
+
+<span class="c"># 같은 요청(rid)을 웹 서버와 앱이 각자 찍은 시각을 비교하면 두 시계의 어긋남을 가늠할 수 있다</span>
+web = {}
+<span class="k">for</span> line <span class="k">in</span> <span class="p">open</span>(<span class="s">"access.log"</span>):
+    m = re.search(<span class="s">r"\[([^\]]+)\].*rid=(\S+)"</span>, line)
+    web[m[<span class="num">2</span>]] = datetime.strptime(m[<span class="num">1</span>], <span class="s">"%d/%b/%Y:%H:%M:%S %z"</span>)
+
+diffs = []
+<span class="k">for</span> line <span class="k">in</span> <span class="p">open</span>(<span class="s">"app.jsonl"</span>):
+    ev = json.loads(line)
+    app_t = datetime.strptime(ev[<span class="s">"ts"</span>], <span class="s">"%Y-%m-%dT%H:%M:%S.%fZ"</span>).replace(tzinfo=timezone.utc)
+    diffs.append((app_t - web[ev[<span class="s">"request_id"</span>]]).total_seconds())
+
+<span class="p">print</span>(<span class="s">f"{len(diffs)}쌍  최소 {min(diffs):+.3f}초  중앙값 {median(diffs):+.3f}초  최대 {max(diffs):+.3f}초"</span>)</pre>
+<pre class="output">17쌍  최소 +0.055초  중앙값 +0.624초  최대 +0.975초</pre>
+    <p>17쌍의 차이가 <b>0.055초~0.975초</b>입니다. 앱 로그가 항상 조금 뒤인데, nginx 시각은 초 단위로 <b>잘라 낸 값</b>이고 앱은 밀리초까지 적기 때문입니다. 즉 1초 이내 차이는 "시계가 어긋남"이 아니라 <b>기록 방식의 차이</b>입니다. 차이가 수십 초나 몇 분으로 일정하게 벌어졌다면 그만큼 시계가 어긋난 것이므로 보정값을 기록하고 한쪽에 더해 줍니다.</p>
+
+    <h3 id="timeline-build"><span class="num">4-3</span>여러 로그를 합쳐 타임라인 만들기</h3>
+    <p>순서는 항상 같습니다. ①각 로그를 <b>(UTC 시각, 출처, 내용)</b> 튜플로 바꾸고 ②한 리스트에 합쳐 ③시각으로 정렬하고 ④의미 있는 줄만 남깁니다. 공격자 IP <code>203.0.113.50</code>의 행적을 세 로그에서 모읍니다.</p>
+<pre class="code"><span class="k">from</span> datetime <span class="k">import</span> datetime, timedelta, timezone
+<span class="k">import</span> json, re
+
+KST = timezone(timedelta(hours=<span class="num">9</span>))
+IP = <span class="s">"203.0.113.50"</span>
+SHOW = (<span class="s">"Accepted"</span>, <span class="s">"useradd"</span>, <span class="s">"sudo"</span>, <span class="s">"POST /login"</span>, <span class="s">"/admin"</span>, <span class="s">"UNION"</span>, <span class="s">"SLEEP"</span>, <span class="s">"export"</span>, <span class="s">"login ok"</span>, <span class="s">"syntax"</span>)
+
+<span class="k">def</span> auth_time(line):
+    m = re.match(<span class="s">r"(\w{3}) +(\d+) (\d\d:\d\d:\d\d) "</span>, line)
+    naive = datetime.strptime(<span class="s">f"2026 {m[1]} {m[2]} {m[3]}"</span>, <span class="s">"%Y %b %d %H:%M:%S"</span>)
+    <span class="k">return</span> naive.replace(tzinfo=KST).astimezone(timezone.utc)
+
+<span class="k">def</span> web_time(line):
+    m = re.search(<span class="s">r"\[([^\]]+)\]"</span>, line)
+    <span class="k">return</span> datetime.strptime(m[<span class="num">1</span>], <span class="s">"%d/%b/%Y:%H:%M:%S %z"</span>).astimezone(timezone.utc)
+
+events = []
+<span class="k">for</span> line <span class="k">in</span> <span class="p">open</span>(<span class="s">"auth.log"</span>):
+    <span class="k">if</span> IP <span class="k">in</span> line <span class="k">or</span> <span class="s">"useradd"</span> <span class="k">in</span> line <span class="k">or</span> <span class="s">"sudo"</span> <span class="k">in</span> line:   <span class="c"># sudo/useradd 줄에는 IP가 없어 키워드로 끌어온다</span>
+        events.append((auth_time(line), <span class="s">"auth"</span>, line[<span class="num">16</span>:].strip()[:<span class="num">72</span>]))
+<span class="k">for</span> line <span class="k">in</span> <span class="p">open</span>(<span class="s">"access.log"</span>):
+    <span class="k">if</span> line.startswith(IP):
+        events.append((web_time(line), <span class="s">"web "</span>, line.split(<span class="s">'"'</span>)[<span class="num">1</span>][:<span class="num">72</span>]))
+<span class="k">for</span> line <span class="k">in</span> <span class="p">open</span>(<span class="s">"app.jsonl"</span>):
+    d = json.loads(line)
+    <span class="k">if</span> d[<span class="s">"ip"</span>] == IP:
+        t = datetime.strptime(d[<span class="s">"ts"</span>], <span class="s">"%Y-%m-%dT%H:%M:%S.%fZ"</span>).replace(tzinfo=timezone.utc)
+        events.append((t, <span class="s">"app "</span>, d[<span class="s">"msg"</span>][:<span class="num">72</span>]))
+
+<span class="k">for</span> t, src, text <span class="k">in</span> <span class="p">sorted</span>(events):
+    <span class="k">if</span> <span class="p">any</span>(k <span class="k">in</span> text <span class="k">for</span> k <span class="k">in</span> SHOW):
+        <span class="p">print</span>(t.strftime(<span class="s">"%H:%M:%S"</span>), src, text)</pre>
+<pre class="output">00:05:32 web  GET /admin HTTP/1.1
+00:06:10 app  sql syntax error near ''3'''
+00:06:12 web  GET /products?id=3%20UNION%20SELECT%20NULL,version(),NULL--%20- HTTP/1.1
+00:06:13 web  GET /products?id=3%20AND%20SLEEP(5)--%20- HTTP/1.1
+00:06:19 web  GET /products?id=3%20UNION%20SELECT%20username,password,NULL%20FROM%20us
+00:12:55 auth web01 sshd[2237]: Accepted password for deploy from 203.0.113.50 port 56
+00:13:04 auth web01 sudo[2240]: deploy : TTY=pts/0 ; PWD=/home/deploy ; USER=root ; CO
+00:13:18 auth web01 useradd[2249]: new user: name=support, UID=1005, GID=1005, home=/h
+00:15:05 web  POST /login HTTP/1.1
+00:15:05 app  login ok
+00:15:09 web  GET /admin HTTP/1.1
+00:15:20 web  GET /admin/export?table=users HTTP/1.1
+00:15:20 app  export users table</pre>
+    <p>이 13줄이 사건의 뼈대입니다. 읽는 순서대로 이야기하면 이렇습니다. 00:06에 앱 로그에 SQL 구문 오류가 남고(<code>id=3'</code>), UNION 질의로 <code>users</code> 테이블의 계정 정보를 읽었습니다. 약 6분 뒤인 00:12:55에 SSH로 <code>deploy</code> 계정이 로그인에 성공하고, 곧 <code>sudo</code>와 <code>useradd</code>가 이어지며, 2분 뒤 같은 계정으로 웹 관리자 화면에서 사용자 목록을 내보냅니다(<code>rows=412</code>).</p>
+
+    <h3 id="timeline-notes"><span class="num">4-4</span>타임라인 표 쓰는 법</h3>
+    <p>보고서용 타임라인은 <b>사실과 해석을 분리</b>합니다. 표에는 로그에서 확인한 사실만 적고, "그래서 이렇게 침투했다"는 해석은 별도 문단에 씁니다. 각 줄에는 근거가 되는 파일과 줄 번호, 신뢰도를 붙입니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>시각(UTC)</th><th>출처</th><th>사실</th><th>신뢰도</th></tr>
+      <tr><td>00:05:31~00:05:34</td><td>access.log</td><td><code>203.0.113.50</code>가 Nikto UA로 <code>/.env</code>, <code>/.git/config</code> 등 8건 요청, 전부 4xx</td><td>높음</td></tr>
+      <tr><td>00:06:10</td><td>access.log, app.jsonl</td><td><code>id=3'</code> 요청 → 500, 앱 로그에 SQL 구문 오류</td><td>높음</td></tr>
+      <tr><td>00:06:11~00:06:19</td><td>access.log, app.jsonl</td><td>UNION SELECT로 <code>users</code> 테이블 조회(앱 로그: 컬럼 반환), 응답 크기 변화</td><td>높음</td></tr>
+      <tr><td>00:10:44~00:11:40</td><td>windows.csv</td><td>win01에서 4625 4건 → 4624 → 4688 → 4720(<code>support2</code> 생성), 출발 IP는 같은 <code>203.0.113.50</code></td><td>높음</td></tr>
+      <tr><td>00:12:03~00:12:53</td><td>auth.log(09:12 KST)</td><td>web01 SSH 실패 25회(admin, test, root, ubuntu, deploy)</td><td>높음</td></tr>
+      <tr><td>00:12:55</td><td>auth.log</td><td><code>deploy</code> 비밀번호 로그인 성공</td><td>높음</td></tr>
+      <tr><td>00:13:04~00:13:18</td><td>auth.log</td><td><code>sudo</code> 실행, <code>support</code> 계정 생성</td><td>중간(IP 없음)</td></tr>
+      <tr><td>00:15:05~00:15:20</td><td>access.log, app.jsonl</td><td><code>deploy@example.com</code>이 웹 로그인 → <code>/admin</code> → 사용자 목록 내보내기 412행</td><td>높음</td></tr>
+      <tr><td>00:30:05~00:32:53</td><td>access.log, auth.log</td><td><code>198.51.100.7</code>이 웹 로그인과 SSH에 계정 12개를 1회씩 시도(스프레이)</td><td>높음</td></tr>
+    </table></div>
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. <code>auth.log</code>의 <code>09:12:55</code>와 <code>access.log</code>의 <code>00:12:55 +0000</code>은 같은 순간일 수 있나요?</summary><span class="ans">예, 서버 시간대가 KST라면 같은 순간</span> — KST는 UTC보다 9시간 빠릅니다. 단, auth.log는 시간대 표기가 없어서 서버 설정으로 확인이 필요합니다.</details>
+      <details><summary>Q2. nginx와 앱 로그의 같은 요청이 항상 0.1~0.9초 차이가 납니다. 서버 시계 오차인가요?</summary><span class="ans">아니요, 초 단위 절삭에 따른 정상 오차</span> — nginx는 소수점 이하를 버립니다. 오차가 수십 초 이상으로 일정할 때 시계 어긋남을 의심합니다.</details>
+    </div>
+    <div class="tip"><b>🧩 4장 미니 과제</b>타임라인 표를 직접 완성해 보세요. ①<code>auth.log</code>, <code>access.log</code>, <code>app.jsonl</code> 세 파일에서 <code>198.51.100.7</code>이 등장하는 첫 줄과 마지막 줄을 UTC로 바꿔 적고 ②두 로그가 같은 요청·시도를 가리키는 쌍을 하나 찾아 시간 차이를 계산한 뒤 ③보고서 한 줄("00:30:05 UTC ~ …")로 작성합니다. 시간대가 맞지 않는 로그를 합치는 문제는 아래에서 연습하세요.</div>
+    <p><a href="/study/ctf?category=LOGS">LOGS 분야 CTF 문제</a>와 <a href="/study/ctf?category=NETWORK">NETWORK 분야 CTF 문제</a>에서 가상 자료 분석하기</p>
+    <label class="done-check"><input type="checkbox" data-done="timeline"> 4장 완료</label>
+  </section>
+  <section class="part" id="authattack" data-part="authattack">
+    <h2>5. 인증 공격 탐지</h2>
+    <p class="lead">무차별 대입, 비밀번호 스프레이, 성공 직전 실패 패턴은 모양이 다릅니다. 모양을 구분하고, 성공 뒤에 무슨 일이 있었는지까지 읽어야 합니다.</p>
+    <p>인증 공격은 로그에 가장 선명하게 남는 사건입니다. 실패가 쌓이고, 어느 순간 성공이 나옵니다. 이 장의 목표는 세 가지입니다. 어떤 <b>모양</b>의 공격인지 구분하고(대입/스프레이), 사람이 만든 정상 실패와 <b>기계가 만든 실패</b>를 구별하고, 성공 로그인 <b>이후</b>의 행동까지 확인하는 것입니다.</p>
+
+    <h3 id="authattack-brute"><span class="num">5-1</span>무차별 대입(brute force)</h3>
+    <p>무차별 대입은 <b>한 계정(또는 소수 계정)에 많은 비밀번호</b>를 짧은 시간에 시도합니다. 로그에서는 한 IP에서 실패가 폭발적으로 늘어납니다. 먼저 IP와 계정별로 셉니다(3장의 공식).</p>
+<pre class="code" data-run="false">$ grep 'Failed password' auth.log | sed -E 's/.*Failed password for (invalid user )?([^ ]+) from ([0-9.]+).*/\3 \2/' | sort | uniq -c | sort -nr | head -7</pre>
+<pre class="output">   7 203.0.113.50 deploy
+   6 203.0.113.50 root
+   5 203.0.113.50 admin
+   4 203.0.113.50 ubuntu
+   3 203.0.113.50 test
+   3 192.0.2.44 carol
+   1 198.51.100.7 lee</pre>
+    <p><code>203.0.113.50</code>이 <code>deploy</code> 7번, <code>root</code> 6번, <code>admin</code> 5번, <code>ubuntu</code> 4번, <code>test</code> 3번을 시도했습니다. <b>흔한 계정 이름을 돌려 가며</b> 두드리는 사전 대입입니다. 이 IP의 시도 간격은 1~3초로 사람이 손으로 입력하기엔 너무 빠르고, 포트 번호는 매번 다릅니다(연결을 새로 맺음). 속도를 숫자로 잡는 방법은 <b>슬라이딩 윈도우</b>입니다. 각 IP의 최근 60초 실패 시각만 큐에 두고 개수를 셉니다.</p>
+<pre class="code"><span class="k">import</span> re
+<span class="k">from</span> collections <span class="k">import</span> defaultdict, deque
+<span class="k">from</span> datetime <span class="k">import</span> datetime
+
+FAIL = re.compile(<span class="s">r"^(\w{3}) +(\d+) (\d\d:\d\d:\d\d) .*Failed password for (?:invalid user )?(\S+) from (\S+)"</span>)
+OK = re.compile(<span class="s">r"^(\w{3}) +(\d+) (\d\d:\d\d:\d\d) .*Accepted \S+ for (\S+) from (\S+)"</span>)
+WINDOW, LIMIT = <span class="num">60</span>, <span class="num">10</span>          <span class="c"># 60초 안에 실패 10번 이상이면 무차별 대입 후보</span>
+
+<span class="k">def</span> ts(m):
+    <span class="k">return</span> datetime.strptime(<span class="s">f"2026 {m[1]} {m[2]} {m[3]}"</span>, <span class="s">"%Y %b %d %H:%M:%S"</span>)
+
+recent = defaultdict(deque)     <span class="c"># IP별로 최근 60초의 실패 시각만 들고 있는다</span>
+flagged = {}
+<span class="k">for</span> line <span class="k">in</span> <span class="p">open</span>(<span class="s">"auth.log"</span>):
+    <span class="k">if</span> m := FAIL.match(line):
+        t, ip = ts(m), m[<span class="num">5</span>]
+        q = recent[ip]
+        q.append(t)
+        <span class="k">while</span> (t - q[<span class="num">0</span>]).total_seconds() &gt; WINDOW:
+            q.popleft()
+        <span class="k">if</span> <span class="p">len</span>(q) &gt;= LIMIT <span class="k">and</span> ip <span class="k">not</span> <span class="k">in</span> flagged:
+            flagged[ip] = t
+            <span class="p">print</span>(<span class="s">f"[경보] {ip} 가 {WINDOW}초 안에 실패 {len(q)}회 ({t:%H:%M:%S})"</span>)
+<span class="p">print</span>(<span class="s">"경보 IP:"</span>, <span class="p">sorted</span>(flagged))</pre>
+<pre class="output">[경보] 203.0.113.50 가 60초 안에 실패 10회 (09:12:23)
+경보 IP: ['203.0.113.50']</pre>
+    <p><code>09:12:23</code>에 윈도우 안 실패가 10번을 넘었습니다. 시작(09:12:03)에서 20초 만에 임계값에 닿은 셈입니다. 실제 서비스라면 이 시점에서 해당 IP를 일시 차단하거나(<code>fail2ban</code> 같은 도구) 경보를 올려야 합니다. 이 로그의 마지막 줄을 보면 <b>경보가 울린 뒤에도 공격이 계속돼</b> 성공까지 갔다는 점이 중요합니다. 탐지는 "알림"에서 끝나지 않고 "조치"까지 연결돼야 합니다.</p>
+
+    <h3 id="authattack-spray"><span class="num">5-2</span>비밀번호 스프레이와 크리덴셜 스터핑</h3>
+    <p>계정 잠금(예: 5회 실패 시 잠금)을 피하려고 <b>한 비밀번호를 많은 계정에 한 번씩</b> 대입하는 것이 비밀번호 스프레이입니다. 로그에서는 <b>한 IP에서 서로 다른 계정이 많고, 계정당 시도는 1~2번</b>입니다.</p>
+<pre class="code" data-run="false">$ grep 'Failed password' auth.log | sed -E 's/.*Failed password for (invalid user )?([^ ]+) from ([0-9.]+).*/\3 \2/' | sort -u | awk '{print $1}' | sort | uniq -c | sort -nr</pre>
+<pre class="output">  12 198.51.100.7
+   5 203.0.113.50
+   1 192.0.2.44
+   1 192.0.2.21</pre>
+    <p>명령은 "IP와 계정 쌍을 중복 제거(<code>sort -u</code>)한 뒤 IP별로 계정 수를 세는 것"입니다. <code>198.51.100.7</code>이 <b>12개 계정</b>을 건드렸지만, 앞의 집계에서 보듯 총 실패도 12번이라 계정당 딱 한 번입니다. 시도 간격도 거의 14초로 일정합니다(<code>09:30:19, 09:30:33, 09:30:47…</code>). 같은 시각에 웹 로그인(<code>POST /login</code>)에서도 401이 14초 간격으로 12번 나왔습니다.</p>
+<pre class="code" data-run="false">$ grep 198.51.100.7 access.log | awk '{print $4, $7, $9}' | head -4</pre>
+<pre class="output">[07/Dec/2026:00:30:05 /login 401
+[07/Dec/2026:00:30:19 /login 401
+[07/Dec/2026:00:30:33 /login 401
+[07/Dec/2026:00:30:47 /login 401</pre>
+    <p>한 시스템이 아니라 <b>SSH와 웹 두 곳에 같은 계정 목록</b>을 시도했다는 사실은 중요한 단서입니다. 앱 로그에는 실패 이유도 남아 있습니다.</p>
+<pre class="code" data-run="false">$ jq -r 'select(.ip=="198.51.100.7") | .reason' app.jsonl | sort | uniq -c</pre>
+<pre class="output">   4 bad_password
+   8 no_such_user</pre>
+    <p>12개 중 <b>4개는 비밀번호만 틀림(계정 존재), 8개는 없는 계정</b>입니다. 공격자가 가져온 목록 중 4개 계정이 실제로 우리 서비스에 있다는 뜻이고, 그 4개(<code>alice</code>, <code>bob</code>, <code>carol</code>, <code>dave</code>)는 비밀번호 변경을 안내해야 합니다.</p>
+    <div class="note"><b>낮고 느린 공격은 임계값에 숨는다</b>14초에 한 번은 "60초에 10번" 규칙을 절대 넘지 못합니다. 앞의 슬라이딩 윈도우 코드는 이 공격을 놓칩니다. 그래서 속도 규칙과 별개로 <b>"한 IP에서 서로 다른 계정 5개 이상"</b> 같은 다양성 규칙이 필요합니다(8장에서 임계값을 비교합니다).</div>
+
+    <h3 id="authattack-success"><span class="num">5-3</span>성공 직전 실패 패턴과 성공 이후</h3>
+    <p>공격이 성공하면 로그에는 <b>실패의 연속 뒤에 같은 (계정, IP)의 성공</b>이 한 줄 나옵니다. 가장 가치 있는 탐지 신호입니다. 실패 횟수를 (IP, 계정) 쌍별로 쌓아 두고, 성공이 나오면 그 값을 확인합니다.</p>
+<pre class="code"><span class="k">import</span> re
+<span class="k">from</span> collections <span class="k">import</span> defaultdict
+
+FAIL = re.compile(<span class="s">r"^(\w{3}) +(\d+) (\d\d:\d\d:\d\d) .*Failed password for (?:invalid user )?(\S+) from (\S+)"</span>)
+OK = re.compile(<span class="s">r"^(\w{3}) +(\d+) (\d\d:\d\d:\d\d) .*Accepted \S+ for (\S+) from (\S+)"</span>)
+
+fails = defaultdict(<span class="p">int</span>)        <span class="c"># (ip, user) -&gt; 성공 전까지 쌓인 실패 수</span>
+users_by_ip = defaultdict(<span class="k">lambda</span>: defaultdict(<span class="p">int</span>))
+<span class="k">for</span> line <span class="k">in</span> <span class="p">open</span>(<span class="s">"auth.log"</span>):
+    <span class="k">if</span> m := FAIL.match(line):
+        ip, user = m[<span class="num">5</span>], m[<span class="num">4</span>]
+        fails[ip, user] += <span class="num">1</span>
+        users_by_ip[ip][user] += <span class="num">1</span>
+    <span class="k">elif</span> m := OK.match(line):
+        ip, user = m[<span class="num">5</span>], m[<span class="num">4</span>]
+        n = fails.pop((ip, user), <span class="num">0</span>)
+        <span class="k">if</span> n &gt;= <span class="num">3</span>:
+            <span class="p">print</span>(<span class="s">f"[성공 직전 실패] {m[3]} {user}@{ip}: 실패 {n}회 뒤 로그인 성공"</span>)
+
+<span class="k">for</span> ip, per_user <span class="k">in</span> users_by_ip.items():
+    <span class="k">if</span> <span class="p">len</span>(per_user) &gt;= <span class="num">5</span> <span class="k">and</span> <span class="p">max</span>(per_user.values()) &lt;= <span class="num">2</span>:
+        <span class="p">print</span>(<span class="s">f"[스프레이 후보] {ip}: 계정 {len(per_user)}개, 계정당 최대 {max(per_user.values())}회"</span>)</pre>
+<pre class="output">[성공 직전 실패] 09:12:55 deploy@203.0.113.50: 실패 7회 뒤 로그인 성공
+[성공 직전 실패] 09:50:41 carol@192.0.2.44: 실패 3회 뒤 로그인 성공
+[스프레이 후보] 198.51.100.7: 계정 12개, 계정당 최대 1회</pre>
+    <p>스프레이 후보 <code>198.51.100.7</code>은 성공 줄이 없어 "성공 직전 실패"에는 안 걸리지만 스프레이 규칙에는 걸립니다. 그런데 <b>두 줄이 걸렸습니다</b>. <code>deploy</code>(7회 후 성공)와 <code>carol</code>(3회 후 성공)입니다. 둘은 같은 규칙에 걸렸지만 성격이 다릅니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>구분</th><th><code>deploy@203.0.113.50</code></th><th><code>carol@192.0.2.44</code></th></tr>
+      <tr><td>실패 횟수</td><td>7회</td><td>3회</td></tr>
+      <tr><td>시도 간격</td><td>1~2초(기계)</td><td>8~12초(사람)</td></tr>
+      <tr><td>그 IP의 다른 실패</td><td>다른 계정 4개(admin, test, root, ubuntu)에도 18회</td><td>없음</td></tr>
+      <tr><td>성공 이후</td><td><code>sudo</code>, <code>useradd</code>(새 계정 생성), 26초 만에 로그아웃</td><td>아무 일 없음</td></tr>
+      <tr><td>출발지</td><td>외부 IP, 처음 보는 주소</td><td>평소에 접속하던 주소(<code>192.0.2.0/24</code>)</td></tr>
+      <tr><td>판단</td><td><b>침해</b></td><td>오타(정상) — 오탐</td></tr>
+    </table></div>
+    <p>로그인 성공 자체보다 <b>성공 뒤 행동</b>이 피해 범위를 정합니다. 성공 줄 뒤 몇 줄을 확인합니다.</p>
+<pre class="code" data-run="false">$ grep -A4 'Accepted password for deploy' auth.log | cut -c1-108</pre>
+<pre class="output">Dec  7 09:12:55 web01 sshd[2237]: Accepted password for deploy from 203.0.113.50 port 56022 ssh2
+Dec  7 09:12:55 web01 sshd[2238]: pam_unix(sshd:session): session opened for user deploy(uid=1003) by (uid=0
+Dec  7 09:13:04 web01 sudo[2240]: deploy : TTY=pts/0 ; PWD=/home/deploy ; USER=root ; COMMAND=/usr/bin/id
+Dec  7 09:13:18 web01 useradd[2249]: new user: name=support, UID=1005, GID=1005, home=/home/support, shell=/
+Dec  7 09:13:21 web01 sshd[2255]: pam_unix(sshd:session): session closed for user deploy</pre>
+    <p>로그인 직후 <code>sudo ... COMMAND=/usr/bin/id</code>로 권한을 확인(공격자의 흔한 첫 행동)하고, 새 계정 <code>support</code>(UID 1005)를 만들었습니다. 계정이 만들어졌다는 것은 <b>비밀번호를 바꾸는 것만으로는 부족하고</b>, 새 계정·SSH 키(<code>~/.ssh/authorized_keys</code>)·예약 작업(<code>cron</code>)까지 점검해야 한다는 뜻입니다.</p>
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 한 IP에서 서로 다른 계정 12개에 각 1번씩 실패가 있습니다. 어떤 공격이며 "60초에 10번" 규칙에 걸릴까요?</summary><span class="ans">비밀번호 스프레이, 걸리지 않을 수 있다</span> — 한 비밀번호를 여러 계정에 대입하며 계정당 시도가 적어 잠금과 속도 규칙을 모두 피합니다. 계정 다양성(서로 다른 계정 수) 규칙이 필요합니다.</details>
+      <details><summary>Q2. <code>deploy</code>와 <code>carol</code> 모두 "실패 3회 이상 뒤 성공"입니다. 침해와 오타를 구분하는 단서 세 가지는?</summary><span class="ans">간격(기계 vs 사람), 그 IP의 다른 계정 실패 여부, 성공 이후 행동(sudo/useradd)</span> — 출발지가 평소 주소인지도 단서입니다. 하나의 신호가 아니라 <b>여러 신호의 조합</b>으로 판단합니다.</details>
+    </div>
+    <div class="tip"><b>🧩 5장 미니 과제</b>합성 <code>auth.log</code>에서 ①IP별 서로 다른 계정 수 ②(IP, 계정)별 실패 후 성공 쌍 ③각 쌍의 시도 간격(초)을 구하는 스크립트를 직접 고쳐 쓰세요. 그다음 "간격의 중앙값이 5초 미만이면 기계" 같은 한 줄 규칙을 추가해 <code>deploy</code>는 잡고 <code>carol</code>은 거르는지 확인합니다. 로그인 실패·성공을 다루는 CTF 문제로 이어서 풀어 보세요.</div>
+    <p><a href="/study/ctf?category=LOGS">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+    <label class="done-check"><input type="checkbox" data-done="authattack"> 5장 완료</label>
+  </section>
+  <section class="part" id="webattack" data-part="webattack">
+    <h2>6. 웹 공격 흔적</h2>
+    <p class="lead">상태 코드, 응답 크기, 경로 패턴, 요청 ID를 함께 읽으면 웹 공격이 시도에 그쳤는지 성공했는지 판단할 수 있습니다.</p>
+    <p>웹 공격은 대부분 <b>요청 줄</b>에 흔적을 남깁니다. 경로와 쿼리, 상태 코드, 응답 크기, User-Agent 네 가지를 함께 읽으면 "시도"와 "성공"을 구분할 수 있습니다. 아래 분석은 모두 합성 <code>access.log</code>이며, 공격 요청을 재현하는 방법이 아니라 <b>방어자가 흔적을 알아보는 법</b>만 다룹니다.</p>
+
+    <h3 id="webattack-status"><span class="num">6-1</span>상태 코드 분포로 큰 그림 보기</h3>
+<pre class="code" data-run="false">$ awk '{print $9}' access.log | sort | uniq -c | sort -nr</pre>
+<pre class="output">  19 200
+  12 401
+   7 404
+   2 400
+   1 500
+   1 403
+   1 304</pre>
+    <p>전체 43건 가운데 4xx·5xx가 23건입니다. 평소 서비스라면 보기 드문 비율입니다. 이제 "누가 오류를 만들었나"를 묻습니다(3장의 awk 배열, 401은 <code>198.51.100.7</code>의 12번 로그인 실패로 이미 5장에서 봤습니다). 공격자 <code>203.0.113.50</code>의 오류만 모아 봅니다.</p>
+<pre class="code" data-run="false">$ awk '$1=="203.0.113.50" &amp;&amp; $9&gt;=400 {print $9, $7}' access.log</pre>
+<pre class="output">404 /.env
+404 /wp-login.php
+404 /phpmyadmin/
+403 /admin
+404 /.git/config
+404 /backup.zip
+400 /static/%2e%2e/%2e%2e/etc/passwd
+400 /download?file=../../../../etc/passwd
+500 /products?id=3'</pre>
+
+    <h3 id="webattack-patterns"><span class="num">6-2</span>SQL 인젝션 · 경로 조작 · 스캐너 흔적</h3>
+    <p>요청 경로는 URL 인코딩(<code>%27</code> = <code>'</code>, <code>%20</code> = 공백)되어 있으므로, <b>먼저 디코딩하고</b> 패턴을 찾습니다. 인코딩된 채로 <code>union select</code>를 <code>grep</code>하면 놓칩니다. 파이썬 한 줄로 디코딩해 파이프에 연결합니다.</p>
+<pre class="code" data-run="false">$ python3 -c 'import sys, urllib.parse as u; [print(u.unquote(l), end="") for l in sys.stdin]' &lt; access.log \
+    | grep -iE "union select|sleep\(|or 1=1|\.\./|etc/passwd" | awk '{print $1, $7, $8, $9}'</pre>
+<pre class="output">203.0.113.50 /static/../../etc/passwd HTTP/1.1" 400
+203.0.113.50 /download?file=../../../../etc/passwd HTTP/1.1" 400
+203.0.113.50 /products?id=3' OR 1=1--
+203.0.113.50 /products?id=3 UNION SELECT
+203.0.113.50 /products?id=3 AND SLEEP(5)--
+203.0.113.50 /products?id=3 UNION SELECT</pre>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>종류</th><th>흔적(디코딩 후)</th><th>비고</th></tr>
+      <tr><td>SQL 인젝션</td><td><code>'</code>, <code>or 1=1</code>, <code>union select</code>, <code>sleep(</code>, <code>--</code></td><td>한 가지 패턴만으로 단정하지 않음. 모양은 다양하고 인코딩을 바꾼 우회도 있음</td></tr>
+      <tr><td>경로 조작</td><td><code>../</code>, <code>%2e%2e/</code>, <code>/etc/passwd</code></td><td><code>%2e%2e</code>는 디코딩해야 <code>..</code>이 됨</td></tr>
+      <tr><td>민감 파일 탐색</td><td><code>/.env</code>, <code>/.git/config</code>, <code>backup.zip</code>, <code>/phpmyadmin/</code></td><td>서비스에 없는 경로를 한 IP가 연달아 요청</td></tr>
+      <tr><td>스캐너·도구 UA</td><td><code>Nikto</code>, <code>sqlmap</code>, <code>python-requests</code>, <code>curl</code></td><td>User-Agent는 위조 가능. 도구 UA는 알려 주는 정보일 뿐</td></tr>
+    </table></div>
+<pre class="code" data-run="false">$ grep -ciE 'nikto|sqlmap' access.log</pre>
+<pre class="output">13</pre>
+    <p>UA에 도구 이름이 든 요청이 13건이지만, 공격자가 UA를 브라우저처럼 바꾸면 사라집니다. 반대로 정상 서비스(모니터링, 검색 엔진)가 <code>python-requests</code> 같은 UA를 쓰기도 합니다. <b>UA는 단서이지 증거가 아니고</b>, 경로·빈도·응답 코드와 함께 봅니다.</p>
+    <div class="warn"><b>오탐과 미탐</b>블로그 글에 "union select 예시"가 들어 있다면 정상 요청이 걸립니다(오탐). 반대로 대소문자·주석·인코딩을 섞은 변형(<code>UnIoN/**/SeLeCt</code>)은 단순 <code>grep</code>에 안 걸립니다(미탐). 그래서 패턴 일치는 <b>후보 목록</b>이고, 이어서 상태 코드·응답 크기·앱 로그로 확인합니다.</div>
+
+    <h3 id="webattack-result"><span class="num">6-3</span>시도인가 성공인가: 크기와 응답 시간</h3>
+    <p>공격 요청이 있었다는 사실과 <b>성공했다는 사실</b>은 다릅니다. 성공 여부는 응답이 말해 줍니다. 정상 상품 조회(<code>/products?id=3</code>)는 항상 약 1500바이트(<code>id=4</code>는 1480)였습니다. sqlmap UA의 다섯 요청을 시각, 상태, 크기, 응답 시간으로 봅니다.</p>
+<pre class="code" data-run="false">$ grep sqlmap access.log | awk '{print substr($4,14,8), $9, $10, $(NF-1)}'</pre>
+<pre class="output">00:06:10 500 1021 rt=0.03
+00:06:11 200 48210 rt=0.03
+00:06:12 200 1620 rt=0.03
+00:06:13 200 1500 rt=5.012
+00:06:19 200 2870 rt=0.03</pre>
+    <p>정리하면 <b>500 → 크기 폭증 → 응답 지연 → users 조회</b>의 순서로 취약점이 있고 실제로 데이터를 읽었다고 판단할 근거가 쌓입니다. 한 요청이 아니라 <b>흐름</b>으로 판단합니다. 크기 변화가 없는 경우에도 응답 시간, 앱 오류 로그, DB 로그를 같이 봐야 합니다.</p>
+
+    <h3 id="webattack-rid"><span class="num">6-4</span>요청 ID로 로그 상관 분석</h3>
+    <p>웹 서버·앱·DB 로그를 시각만으로 맞추면 "같은 순간의 여러 요청"이 뒤섞입니다. <b>요청 ID</b>(<code>X-Request-ID</code>)를 프록시에서 한 번 만들어 모든 계층의 로그에 같은 값으로 남기면, 한 요청의 일생이 한 번에 모입니다. 500 오류가 난 그 요청의 ID를 쓰면 웹 로그와 앱 로그를 동시에 찾습니다.</p>
+<pre class="code" data-run="false">$ grep -h r3a93 access.log app.jsonl | cut -c1-150</pre>
+<pre class="output">203.0.113.50 - - [07/Dec/2026:00:06:10 +0000] "GET /products?id=3' HTTP/1.1" 500 1021 "-" "sqlmap/1.7.11#stable (https://sqlmap.org)" rt=0.03 rid=r3a9
+{"ts":"2026-12-07T00:06:10.378Z","level":"ERROR","msg":"sql syntax error near ''3'''","request_id":"r3a93","path":"/products","ip":"203.0.113.50"}</pre>
+    <p>웹 로그는 "500, 1021바이트, sqlmap UA"를, 앱 로그는 <b>왜</b> 오류였는지(<code>sql syntax error near ''3'''</code>)를 알려 줍니다. 같은 요청이 두 곳에 남은 것을 ID로 확인했으므로 "비슷한 시각의 서로 다른 요청"일 가능성이 없습니다.</p>
+    <div class="warn"><b>요청 ID 흔한 실수</b>(1) 요청 ID가 없음: 계층 간 연결을 시각 근사로 해야 해서 오차가 큼. (2) 클라이언트가 보낸 <code>X-Request-ID</code>를 검증 없이 로그에 기록: 줄바꿈(<code>%0a</code>)을 넣어 <b>가짜 로그 줄</b>을 만드는 로그 위조가 가능합니다. 길이·문자 종류를 제한하고 서버에서 새로 만드는 것이 안전합니다. (3) 사용자에게 요청 ID를 오류 화면에 보여 주지 않음: 문의 때 ID가 있으면 추적이 쉬워집니다.</div>
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 한 IP가 <code>/.env</code>, <code>/wp-login.php</code>, <code>/phpmyadmin/</code>을 1초 간격으로 요청하고 모두 404를 받았습니다. 무엇인가요?</summary><span class="ans">존재 여부를 확인하는 스캐너(정찰)</span> — 정상 사용자는 서비스에 없는 경로를 연달아 요청하지 않습니다. 404 중에 한 건이 403이나 200으로 바뀌면 그 경로가 새 표적이 됩니다.</details>
+      <details><summary>Q2. <code>/products?id=3 UNION SELECT …</code>가 200으로 응답했습니다. 성공했다고 단정할 수 있나요?</summary><span class="ans">아니요, 응답 크기·시간·앱 로그를 함께 확인해야 한다</span> — 200은 "요청이 처리됐다"일 뿐입니다. 평소와 크기가 다른지, 앱 로그에 데이터 조회 흔적이 있는지 봐야 합니다.</details>
+      <details><summary>Q3. <code>grep -i 'union select' access.log</code>가 0건입니다. 공격이 없었다고 볼 수 있나요?</summary><span class="ans">아니요, URL 인코딩 때문에 놓쳤을 수 있다</span> — <code>%20</code>으로 공백이 인코딩돼 있어서 디코딩 후에 찾아야 합니다.</details>
+      <details><summary>Q4. 시간 기반 SQL 인젝션의 흔적은 로그의 어느 필드에서 보이나요?</summary><span class="ans">응답 시간(<code>rt</code>)이 5초처럼 일정하게 길어짐</span> — 본문은 정상인데 지연만 생깁니다. 응답 시간 필드를 로그에 남겨야 이런 공격이 보입니다.</details>
+    </div>
+    <div class="tip"><b>🧩 6장 미니 과제</b><code>access.log</code>에서 <code>/products?id=</code> 요청만 골라 (경로, 상태, 크기, 응답 시간) 표를 만들고, 평소 크기에서 3배 이상 벗어나거나 응답 시간이 1초를 넘는 줄을 표시하세요. 각 줄의 <code>rid</code>로 <code>app.jsonl</code>의 같은 요청을 찾아 "웹이 본 것"과 "앱이 본 것" 두 칸으로 정리합니다. 웹 요청과 네트워크 기록을 함께 읽는 문제는 아래에서 풀어 보세요.</div>
+    <p><a href="/study/ctf?category=LOGS">LOGS 분야 CTF 문제</a>와 <a href="/study/ctf?category=NETWORK">NETWORK 분야 CTF 문제</a>에서 가상 자료 분석하기</p>
+    <label class="done-check"><input type="checkbox" data-done="webattack"> 6장 완료</label>
+  </section>
+  <section class="part" id="pyagg" data-part="pyagg">
+    <h2>7. Python으로 집계와 이상치 찾기</h2>
+    <p class="lead">쉘 파이프로 풀리지 않는 조건은 파이썬으로 파싱하고 집계합니다. 기준선과 이상치, 요청 ID 조인으로 한 줄씩 보는 일에서 벗어납니다.</p>
+    <p>쉘 파이프는 빠르지만 조건이 복잡해지면 읽기 어렵습니다. 파이썬은 <b>파싱 → 집계 → 이상치 → 연결</b>을 코드로 남길 수 있어서, 같은 분석을 다시 돌리거나 동료에게 넘기기 좋습니다. 이 장의 코드는 모두 표준 라이브러리만 쓰며, 합성 로그가 있는 폴더에서 <code>python3 파일명.py</code>로 실행하면 같은 결과가 나옵니다.</p>
+
+    <h3 id="pyagg-parse"><span class="num">7-1</span>한 줄을 사전으로, 그리고 Counter</h3>
+    <p><b>정규식으로 필드를 뽑아 사전(dict)으로 만든 뒤, <code>Counter</code>로 센다</b>가 기본 틀입니다. 모양이 맞지 않는 줄은 버리지 말고 개수를 세어 둡니다(로그 형식이 바뀌었거나 위조된 줄일 수 있습니다).</p>
+<pre class="code"><span class="k">import</span> re
+<span class="k">from</span> collections <span class="k">import</span> Counter
+
+<span class="c"># 합성 nginx 로그: IP ... [시각] "요청" 상태 크기 "referer" "UA" rt=.. rid=..</span>
+LINE = re.compile(<span class="s">r'^(\S+) \S+ \S+ \[([^\]]+)\] "(\S+) (\S+) [^"]*" (\d{3}) (\d+) "[^"]*" "([^"]*)" rt=([\d.]+) rid=(\S+)$'</span>)
+
+rows = []
+bad = <span class="num">0</span>
+<span class="k">for</span> line <span class="k">in</span> <span class="p">open</span>(<span class="s">"access.log"</span>):
+    m = LINE.match(line.rstrip(<span class="s">"\n"</span>))
+    <span class="k">if</span> <span class="k">not</span> m:
+        bad += <span class="num">1</span>          <span class="c"># 모양이 다른 줄은 버리지 말고 세어 둔다</span>
+        <span class="k">continue</span>
+    ip, ts, method, path, status, size, ua, rt, rid = m.groups()
+    rows.append({<span class="s">"ip"</span>: ip, <span class="s">"ts"</span>: ts, <span class="s">"method"</span>: method, <span class="s">"path"</span>: path, <span class="s">"status"</span>: <span class="p">int</span>(status),
+                 <span class="s">"size"</span>: <span class="p">int</span>(size), <span class="s">"ua"</span>: ua, <span class="s">"rt"</span>: <span class="p">float</span>(rt), <span class="s">"rid"</span>: rid})
+
+<span class="p">print</span>(<span class="s">"파싱 성공"</span>, <span class="p">len</span>(rows), <span class="s">"줄 / 실패"</span>, bad, <span class="s">"줄"</span>)
+<span class="p">print</span>(<span class="s">"상태 코드:"</span>, <span class="p">dict</span>(Counter(r[<span class="s">"status"</span>] <span class="k">for</span> r <span class="k">in</span> rows)))
+<span class="p">print</span>(<span class="s">"상위 IP:"</span>, Counter(r[<span class="s">"ip"</span>] <span class="k">for</span> r <span class="k">in</span> rows).most_common(<span class="num">3</span>))
+
+per_ip = {}
+<span class="k">for</span> r <span class="k">in</span> rows:
+    s = per_ip.setdefault(r[<span class="s">"ip"</span>], [<span class="num">0</span>, <span class="num">0</span>])
+    s[<span class="num">0</span>] += <span class="num">1</span>
+    s[<span class="num">1</span>] += r[<span class="s">"status"</span>] &gt;= <span class="num">400</span>
+<span class="k">for</span> ip, (total, err) <span class="k">in</span> <span class="p">sorted</span>(per_ip.items(), key=<span class="k">lambda</span> kv: -kv[<span class="num">1</span>][<span class="num">0</span>]):
+    <span class="p">print</span>(<span class="s">f"{ip:&lt;15} 요청 {total:&gt;2}  오류 {err:&gt;2}  오류율 {err/total:&gt;4.0%}"</span>)</pre>
+<pre class="output">파싱 성공 43 줄 / 실패 0 줄
+상태 코드: {200: 19, 304: 1, 404: 7, 403: 1, 400: 2, 500: 1, 401: 12}
+상위 IP: [('203.0.113.50', 16), ('198.51.100.7', 12), ('192.0.2.10', 6)]
+203.0.113.50    요청 16  오류  9  오류율  56%
+198.51.100.7    요청 12  오류 12  오류율 100%
+192.0.2.10      요청  6  오류  1  오류율  17%
+192.0.2.21      요청  5  오류  0  오류율   0%
+192.0.2.33      요청  4  오류  1  오류율  25%</pre>
+    <p><code>203.0.113.50</code>은 요청 16건 중 9건이 오류, <code>198.51.100.7</code>은 12건 전부 오류(오류율 100%)입니다. 정상 사용자 셋은 오류율이 0~25%입니다. <b>요청 수와 오류율을 함께</b> 보면 "많이 요청하는 사람"과 "계속 실패하는 사람"이 구분됩니다.</p>
+
+    <h3 id="pyagg-outlier"><span class="num">7-2</span>분당 요청 수 이상치(MAD)</h3>
+    <p>이제 시간 축에서 이상치를 찾습니다. 분당 요청 수를 세고, 평균과 표준편차 대신 <b>중앙값과 MAD</b>(중앙값 절대 편차)를 씁니다. 평균은 이상치 하나에 크게 끌려가 기준을 흐리는 반면 중앙값은 거의 움직이지 않습니다. 변형 z-점수는 <code>0.6745 × (x − 중앙값) / MAD</code>이고, 관례적으로 <b>3.5 초과</b>를 이상치로 봅니다.</p>
+<pre class="code"><span class="k">import</span> re
+<span class="k">from</span> collections <span class="k">import</span> Counter
+<span class="k">from</span> statistics <span class="k">import</span> median
+
+<span class="c"># 1분 단위 요청 수. 요청이 있는 분만 센다 (0인 분을 넣으면 중앙값이 0이 되어 기준이 무너진다)</span>
+per_min = Counter()
+<span class="k">for</span> line <span class="k">in</span> <span class="p">open</span>(<span class="s">"access.log"</span>):
+    m = re.search(<span class="s">r"\[\d+/\w+/\d+:(\d\d:\d\d):\d\d "</span>, line)
+    per_min[m[<span class="num">1</span>]] += <span class="num">1</span>
+
+counts = <span class="p">list</span>(per_min.values())
+med = median(counts)
+mad = median(<span class="p">abs</span>(c - med) <span class="k">for</span> c <span class="k">in</span> counts)      <span class="c"># 중앙값 절대 편차</span>
+<span class="p">print</span>(<span class="s">"활동한 분"</span>, <span class="p">len</span>(counts), <span class="s">"중앙값"</span>, med, <span class="s">"MAD"</span>, mad)
+
+<span class="k">for</span> minute, c <span class="k">in</span> <span class="p">sorted</span>(per_min.items()):
+    score = <span class="num">0.6745</span> * (c - med) / mad <span class="k">if</span> mad <span class="k">else</span> <span class="num">0</span>
+    <span class="k">if</span> score &gt; <span class="num">3.5</span>:                              <span class="c"># 관례적인 기준 3.5</span>
+        <span class="p">print</span>(<span class="s">f"{minute}  요청 {c:&gt;2}건  점수 {score:.1f}  &lt;- 이상치"</span>)</pre>
+<pre class="output">활동한 분 16 중앙값 1.5 MAD 0.5
+00:05  요청  9건  점수 10.1  &lt;- 이상치
+00:06  요청  5건  점수 4.7  &lt;- 이상치
+00:31  요청  5건  점수 4.7  &lt;- 이상치</pre>
+    <p>활동한 16개 분 중 00:05(스캐너), 00:06(SQL 인젝션), 00:31(스프레이)이 걸렸습니다. 세 사건의 시각이 앞의 타임라인과 정확히 맞습니다. 코드의 첫 주석이 중요합니다. <b>요청이 0건인 분을 넣으면 중앙값과 MAD가 모두 0이 되어</b> 나눗셈이 불가능하고 기준이 무너집니다. 그래서 요청이 있는 분만 세었습니다. 실제 서비스에서는 "시간대별 기준선"(평일 저녁은 원래 많다)을 따로 두는 편이 좋습니다.</p>
+
+    <h3 id="pyagg-join"><span class="num">7-3</span>로그끼리 연결하기(request_id 조인)</h3>
+    <p>앱 로그의 WARN·ERROR 줄을 골라 같은 <code>request_id</code>를 가진 웹 로그를 사전에서 찾아 붙입니다(<code>web[rid]</code> 조회, 시간이 아니라 키로 연결). 6장에서 손으로 한 작업을 자동화한 것입니다.</p>
+<pre class="code"><span class="k">import</span> json, re
+
+<span class="c"># access.log를 rid로 색인한 뒤, 앱 로그의 request_id로 붙인다</span>
+web = {}
+<span class="k">for</span> line <span class="k">in</span> <span class="p">open</span>(<span class="s">"access.log"</span>):
+    rid = line.rsplit(<span class="s">"rid="</span>, <span class="num">1</span>)[<span class="num">1</span>].strip()
+    web[rid] = line
+
+<span class="k">for</span> line <span class="k">in</span> <span class="p">open</span>(<span class="s">"app.jsonl"</span>):
+    ev = json.loads(line)
+    <span class="k">if</span> ev[<span class="s">"level"</span>] == <span class="s">"INFO"</span>:
+        <span class="k">continue</span>
+    w = web.get(ev[<span class="s">"request_id"</span>])
+    req = re.search(<span class="s">r'"([^"]*)"'</span>, w)[<span class="num">1</span>] <span class="k">if</span> w <span class="k">else</span> <span class="s">"(웹 로그에 없음)"</span>
+    status = re.search(<span class="s">r'" (\d{3}) '</span>, w)[<span class="num">1</span>] <span class="k">if</span> w <span class="k">else</span> <span class="s">"-"</span>
+    <span class="k">if</span> ev[<span class="s">"level"</span>] == <span class="s">"ERROR"</span> <span class="k">or</span> <span class="s">"users"</span> <span class="k">in</span> ev[<span class="s">"msg"</span>]:
+        <span class="p">print</span>(ev[<span class="s">"ts"</span>][<span class="num">11</span>:<span class="num">19</span>], ev[<span class="s">"level"</span>], status, req[:<span class="num">56</span>], <span class="s">"|"</span>, ev[<span class="s">"msg"</span>][:<span class="num">40</span>])</pre>
+<pre class="output">00:06:10 ERROR 500 GET /products?id=3' HTTP/1.1 | sql syntax error near ''3'''
+00:06:19 WARN 200 GET /products?id=3%20UNION%20SELECT%20username,password, | query returned users table columns
+00:15:20 WARN 200 GET /admin/export?table=users HTTP/1.1 | export users table</pre>
+    <p>앱이 "왜"를, 웹이 "어떤 요청이었나"를 알려 줍니다. 사전 조회는 O(1)이므로 수십만 줄에도 빠릅니다. 키가 없는 쪽이면 <code>web.get(...)</code>이 <code>None</code>을 돌려주므로, 연결되지 않는 줄도 "(웹 로그에 없음)"으로 드러납니다. 이것이 <b>로그 수집 누락</b>을 알아채는 방법입니다.</p>
+
+    <h3 id="pyagg-tips"><span class="num">7-4</span>큰 로그를 다루는 요령</h3>
+    <ul>
+      <li><b>스트리밍</b>: <code>f.read()</code>나 <code>readlines()</code> 대신 <code>for line in open(...)</code>으로 한 줄씩 읽고, 메모리에는 집계 결과(Counter)만 둡니다.</li>
+      <li><b>정규식은 한 번만 컴파일</b>하고, 파싱에 실패한 줄 수를 항상 출력해 형식 변경이나 위조 줄을 일찍 알아챕니다. 인코딩이 깨진 파일은 <code>open(..., errors="replace")</code>로 읽습니다.</li>
+      <li><b>CSV는 <code>csv.DictReader</code></b>로 읽습니다(<code>split(",")</code>는 쉼표가 든 값에서 깨집니다). 시각은 처음부터 UTC aware로 통일하고(4장), 스크립트와 입력 파일의 해시를 보고서에 적어 결과를 재현합니다.</li>
+    </ul>
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 분당 요청 수 이상치 계산에서 평균·표준편차 대신 중앙값·MAD를 쓰는 이유는?</summary><span class="ans">이상치 자체가 평균과 표준편차를 끌어올려 기준을 흐리기 때문</span> — 중앙값은 극단값 몇 개에 거의 움직이지 않습니다. 0건인 분을 넣으면 MAD가 0이 되어 쓸 수 없으니 요청이 있는 분만 센다는 점도 기억하세요.</details>
+      <details><summary>Q2. <code>web.get(request_id)</code>가 <code>None</code>인 앱 로그 줄은 무엇을 의미할 수 있나요?</summary><span class="ans">웹 로그 수집 누락, 시간 범위 불일치, 또는 요청 ID 위조</span> — 연결되지 않는 줄을 버리지 말고 별도로 세어 원인을 확인합니다.</details>
+      <details><summary>Q3. 10GB 로그를 <code>readlines()</code>로 읽었더니 프로세스가 죽었습니다. 고치는 방법은?</summary><span class="ans">파일 객체를 <code>for</code>로 한 줄씩 순회하며 Counter에만 누적한다</span> — 메모리에는 집계 결과만 남기고 원본 줄은 보관하지 않습니다.</details>
+    </div>
+    <div class="tip"><b>🧩 7장 미니 과제</b>7-1의 코드를 바탕으로 ①상태 코드 401을 만든 IP 목록 ②요청 간격(초)의 중앙값이 가장 작은 IP ③<code>path</code>의 서로 다른 경로 수가 가장 큰 IP를 출력하는 스크립트를 만드세요. 각 결과를 평소 사용자 3명의 값과 비교해 한 줄 판정(정상/주의/의심)을 붙입니다. 합성 로그를 코드로 분석하는 문제로 이어서 연습합니다.</div>
+    <p><a href="/study/ctf?category=LOGS">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+    <label class="done-check"><input type="checkbox" data-done="pyagg"> 7장 완료</label>
+  </section>
+  <section class="part" id="detect" data-part="detect">
+    <h2>8. 탐지 규칙과 사건 정리</h2>
+    <p class="lead">탐지는 임계값과 오탐을 다루는 일이고, 분석은 보고서로 끝납니다. 규칙을 데이터로 적고, 시험하고, 사실과 추정을 나눠 정리합니다.</p>
+    <p>지금까지는 사람이 로그를 읽었습니다. 이 장에서는 같은 판단을 <b>규칙으로 적어 자동으로</b> 돌리고, 규칙이 너무 시끄럽거나(오탐) 놓치는(미탐) 문제를 다루고, 마지막으로 분석 결과를 <b>보고서</b>로 정리합니다. 분석은 보고서가 읽혀야 끝납니다.</p>
+
+    <h3 id="detect-sigma"><span class="num">8-1</span>Sigma: 탐지 규칙을 같은 모양으로 적기</h3>
+    <p><b>Sigma</b>는 로그 탐지 규칙을 제품에 상관없이 적는 YAML 형식입니다. 규칙 하나가 "어떤 로그에서(<code>logsource</code>), 어떤 조건이면(<code>detection</code>), 어떤 경우는 정상으로 보며(<code>falsepositives</code>), 얼마나 위험한가(<code>level</code>)"를 담습니다. 변환 도구로 각 SIEM의 쿼리로 바꿀 수 있습니다.</p>
+<pre class="code" data-run="false">title: 스캐너 도구 User-Agent
+status: experimental
+description: 알려진 취약점 스캐너 이름이 User-Agent에 들어 있는 웹 요청
+logsource:
+  category: webserver
+detection:
+  selection:
+    c-useragent|contains:
+      - 'nikto'
+      - 'sqlmap'
+  filter_authorized:
+    c-ip: '192.0.2.99'        # 승인된 정기 점검 서버
+  condition: selection and not filter_authorized
+falsepositives:
+  - 승인된 취약점 점검(점검 일정과 IP를 허용 목록에 기록)
+level: medium</pre>
+    <p>규칙은 코드가 아니라 <b>데이터</b>로 두면 검토와 수정이 쉽습니다. 파이썬으로 같은 아이디어를 간단히 구현해 합성 로그에 적용합니다. 규칙은 이름, 검사할 필드, 정규식입니다. 요청 경로는 디코딩해서 검사합니다.</p>
+<pre class="code"><span class="k">import</span> re
+<span class="k">from</span> collections <span class="k">import</span> defaultdict
+<span class="k">from</span> urllib.parse <span class="k">import</span> unquote
+
+<span class="c"># 규칙을 코드가 아니라 데이터로 둔다: 이름, 어느 필드를, 어떤 정규식으로</span>
+RULES = [
+    {<span class="s">"name"</span>: <span class="s">"scanner-ua"</span>,   <span class="s">"field"</span>: <span class="s">"ua"</span>,   <span class="s">"regex"</span>: <span class="s">r"nikto|sqlmap|nmap|masscan"</span>},
+    {<span class="s">"name"</span>: <span class="s">"sqli-keyword"</span>, <span class="s">"field"</span>: <span class="s">"path"</span>, <span class="s">"regex"</span>: <span class="s">r"union\s+select|sleep\(|or\s+1=1|'\s*--"</span>},
+    {<span class="s">"name"</span>: <span class="s">"path-traversal"</span>, <span class="s">"field"</span>: <span class="s">"path"</span>, <span class="s">"regex"</span>: <span class="s">r"\.\./|/etc/passwd"</span>},
+    {<span class="s">"name"</span>: <span class="s">"sensitive-file"</span>, <span class="s">"field"</span>: <span class="s">"path"</span>, <span class="s">"regex"</span>: <span class="s">r"/\.env|/\.git/|backup\.zip"</span>},
+]
+LINE = re.compile(<span class="s">r'^(\S+) \S+ \S+ \[[^\]]+\] "\S+ (\S+) [^"]*" (\d{3}) \d+ "[^"]*" "([^"]*)"'</span>)
+
+hits = defaultdict(<span class="k">lambda</span>: defaultdict(<span class="p">int</span>))
+<span class="k">for</span> line <span class="k">in</span> <span class="p">open</span>(<span class="s">"access.log"</span>):
+    m = LINE.match(line)
+    ev = {<span class="s">"ip"</span>: m[<span class="num">1</span>], <span class="s">"path"</span>: unquote(m[<span class="num">2</span>]).lower(), <span class="s">"status"</span>: <span class="p">int</span>(m[<span class="num">3</span>]), <span class="s">"ua"</span>: m[<span class="num">4</span>].lower()}
+    <span class="k">for</span> rule <span class="k">in</span> RULES:
+        <span class="k">if</span> re.search(rule[<span class="s">"regex"</span>], ev[rule[<span class="s">"field"</span>]]):
+            hits[rule[<span class="s">"name"</span>]][ev[<span class="s">"ip"</span>]] += <span class="num">1</span>
+
+<span class="k">for</span> name, per_ip <span class="k">in</span> hits.items():
+    <span class="p">print</span>(<span class="s">f"{name:&lt;15}"</span>, <span class="p">dict</span>(per_ip))</pre>
+<pre class="output">scanner-ua      {'203.0.113.50': 13}
+sensitive-file  {'203.0.113.50': 3}
+path-traversal  {'203.0.113.50': 2}
+sqli-keyword    {'203.0.113.50': 4}</pre>
+    <p><code>sqli-keyword</code>가 5개 SQL 인젝션 요청 중 <b>4건</b>만 잡았습니다. 첫 요청(<code>id=3'</code>, 따옴표 하나)에는 규칙에 있는 키워드가 없어서 놓쳤습니다. 이 경우 <code>scanner-ua</code> 규칙이 같은 IP에서 따로 잡아 주지만, UA를 바꾸면 놓칩니다. 그래서 규칙은 하나로 끝내지 않고 <b>여러 층(UA, 경로, 상태·크기 이상)을 겹쳐서</b> 둡니다.</p>
+
+    <h3 id="detect-threshold"><span class="num">8-2</span>임계값 설계와 오탐/미탐 균형</h3>
+    <p>"실패 N번"의 N을 어떻게 정할까요? 너무 낮으면 사용자 오타까지 경보가 울리고(오탐), 너무 높으면 천천히 하는 공격을 놓칩니다(미탐). 합성 <code>auth.log</code>에 여러 (창, 임계값) 조합을 적용해 비교합니다. 정상 사용자 <code>carol</code>(192.0.2.44)은 3번 틀리고 성공했고, 스프레이 공격자 <code>198.51.100.7</code>은 14초 간격으로 12번 시도했습니다.</p>
+<pre class="code"><span class="k">import</span> re
+<span class="k">from</span> collections <span class="k">import</span> defaultdict, deque
+<span class="k">from</span> datetime <span class="k">import</span> datetime
+
+FAIL = re.compile(<span class="s">r"^(\w{3}) +(\d+) (\d\d:\d\d:\d\d) .*Failed password for (?:invalid user )?(\S+) from (\S+)"</span>)
+
+events = []                      <span class="c"># (시각, IP, 계정)</span>
+<span class="k">for</span> line <span class="k">in</span> <span class="p">open</span>(<span class="s">"auth.log"</span>):
+    <span class="k">if</span> m := FAIL.match(line):
+        t = datetime.strptime(<span class="s">f"2026 {m[1]} {m[2]} {m[3]}"</span>, <span class="s">"%Y %b %d %H:%M:%S"</span>)
+        events.append((t, m[<span class="num">5</span>], m[<span class="num">4</span>]))
+
+<span class="k">def</span> flagged(window, limit):
+    <span class="s">"""window초 안에 한 IP에서 실패가 limit번 이상이면 그 IP를 돌려준다."""</span>
+    recent, hit = defaultdict(deque), <span class="p">set</span>()
+    <span class="k">for</span> t, ip, _ <span class="k">in</span> events:
+        q = recent[ip]
+        q.append(t)
+        <span class="k">while</span> (t - q[<span class="num">0</span>]).total_seconds() &gt; window:
+            q.popleft()
+        <span class="k">if</span> <span class="p">len</span>(q) &gt;= limit:
+            hit.add(ip)
+    <span class="k">return</span> <span class="p">sorted</span>(hit)
+
+<span class="p">print</span>(<span class="s">f"{'창(초)':&gt;6} {'임계값':&gt;6}  경보 IP"</span>)
+<span class="k">for</span> window, limit <span class="k">in</span> [(<span class="num">60</span>, <span class="num">2</span>), (<span class="num">60</span>, <span class="num">3</span>), (<span class="num">60</span>, <span class="num">5</span>), (<span class="num">60</span>, <span class="num">10</span>), (<span class="num">60</span>, <span class="num">20</span>), (<span class="num">300</span>, <span class="num">10</span>), (<span class="num">300</span>, <span class="num">15</span>)]:
+    <span class="p">print</span>(<span class="s">f"{window:&gt;6} {limit:&gt;6}  {flagged(window, limit)}"</span>)</pre>
+<pre class="output">  창(초)    임계값  경보 IP
+    60      2  ['192.0.2.44', '198.51.100.7', '203.0.113.50']
+    60      3  ['192.0.2.44', '198.51.100.7', '203.0.113.50']
+    60      5  ['198.51.100.7', '203.0.113.50']
+    60     10  ['203.0.113.50']
+    60     20  ['203.0.113.50']
+   300     10  ['198.51.100.7', '203.0.113.50']
+   300     15  ['203.0.113.50']</pre>
+    <p>읽는 법: <b>60초 2~3회</b>는 정상 사용자 <code>192.0.2.44</code>(carol)까지 잡는 <b>오탐</b>이고, <b>60초 10회·20회</b>는 느린 스프레이(<code>198.51.100.7</code>)를 놓치는 <b>미탐</b>입니다. <b>300초 10회</b>는 공격자 둘만 잡고 정상을 건드리지 않아 균형이 좋습니다. 60초 5회는 스프레이를 간신히 잡지만 시도 간격을 조금만 늘리면 빠져나갑니다.</p>
+    <ul>
+      <li><b>기준선에서 시작</b>: 평소 정상 사용자의 최대 실패 횟수(여기서는 3회)보다 충분히 높게, 그러나 공격이 도달하는 값보다는 낮게 잡습니다.</li>
+      <li><b>두 단계로 나눕니다</b>: 60초 10회는 즉시 차단(고신뢰), 300초 10회는 경보만(검토 필요). 한 규칙으로 모든 것을 잡으려 하지 않습니다.</li>
+    </ul>
+
+    <h3 id="detect-fp"><span class="num">8-3</span>오탐 다루기</h3>
+    <p>경보가 "진짜 사고"보다 "늘 보던 잡음"이 많아지면 사람은 경보를 무시합니다(경보 피로). 오탐 하나하나가 진짜 경보를 가립니다. 오탐은 <b>발견 즉시 원인별로 처리</b>합니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>오탐 원인</th><th>예</th><th>처리</th></tr>
+      <tr><td>정상 행동이 규칙과 겹침</td><td>carol이 3번 오타 후 성공</td><td>횟수 외에 간격, 다양성, 성공 후 행동을 조건에 추가</td></tr>
+      <tr><td>승인된 점검·모니터링</td><td>정기 취약점 점검 서버의 UA가 nikto</td><td><code>filter</code>에 점검 서버 IP와 시간대를 허용 목록으로 기록</td></tr>
+      <tr><td>공용 IP(NAT, 프록시)</td><td>동아리실 IP 하나에 수십 명</td><td>IP 외에 계정·세션 단위로 집계, <code>X-Forwarded-For</code> 확인</td></tr>
+      <tr><td>규칙이 너무 넓음</td><td><code>contains 'select'</code>가 블로그 글도 잡음</td><td>패턴을 구체화(<code>union select</code>)하고 상태·크기 조건 추가</td></tr>
+      <tr><td>로그 품질 문제</td><td>시계가 어긋나 순서가 뒤집힘</td><td>NTP 정상화, 4장의 보정</td></tr>
+    </table></div>
+
+    <h3 id="detect-report"><span class="num">8-4</span>보고서와 사건 정리</h3>
+    <p>좋은 보고서는 <b>읽는 사람이 다음 행동을 정할 수 있게</b> 씁니다. 운영진은 상세 로그가 아니라 "무슨 일이었고, 얼마나 나빴고, 지금 안전한가"를 알고 싶어 합니다. 아래는 이번 합성 사건의 보고서 뼈대입니다.</p>
+<pre class="code" data-run="false">제목: web01 인증 정보 탈취 및 무단 로그인 사건 보고
+작성: 2026-12-07 / 작성자: (이름) / 열람: 운영진 한정
+
+1. 요약 (3줄)
+   - 무엇이: 203.0.113.50이 SQL 인젝션으로 users 테이블을 읽고 deploy 계정으로 SSH 로그인
+   - 영향: web01 관리자 화면에서 사용자 412행 내보내기, 계정 support 생성
+   - 현재 상태: IP 차단, deploy 비밀번호 변경, support 삭제 (확인 완료)
+
+2. 타임라인 (UTC, 근거 파일:줄)
+   00:05:31  스캐너 요청 8건 (access.log)
+   00:06:10  SQL 구문 오류 500 (access.log, app.jsonl rid=r3a93)
+   00:06:19  users 테이블 조회 (app.jsonl)
+   00:12:55  deploy SSH 성공, 직전 실패 25회 (auth.log)
+   00:13:18  support 계정 생성 (auth.log)
+   00:15:20  사용자 목록 내보내기 412행 (app.jsonl)
+
+3. 영향 범위: 확인된 것 / 확인하지 못한 것 / 가정한 것을 나누어 적는다
+4. 원인: (사실) 입력이 SQL에 이어 붙음, SSH 비밀번호 인증 허용
+         (추정) 탈취한 해시가 deploy 비밀번호와 같았을 가능성
+5. 조치 (담당자, 기한): 즉시 차단·비밀번호 변경 / 단기 쿼리 바인딩·SSH 키 인증 / 장기 MFA
+6. 한계: 시계 오차 1초 이내, win01 로그는 수집 범위 밖</pre>
+    <ul>
+      <li><b>사실, 추정, 가정을 구분</b>합니다. "로그에 있다"와 "그랬을 것이다"를 같은 문장에 섞지 않습니다.</li>
+      <li><b>확인하지 못한 것</b>을 적습니다. 로그가 없는 시스템(win01)이나 보존 기간 밖은 "없었다"가 아니라 "볼 수 없었다"입니다.</li>
+    </ul>
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 규칙 "60초 안에 실패 10회"가 천천히(15초 간격) 계정 12개를 시도한 스프레이를 놓쳤습니다. 어떤 축의 규칙을 추가하나요?</summary><span class="ans">한 IP에서 서로 다른 계정 수(다양성) 규칙, 또는 더 긴 창(300초)</span> — 속도만으로는 느린 공격을 못 잡습니다. 계정 수, 성공 직전 실패 같은 다른 축을 겹칩니다.</details>
+      <details><summary>Q2. 정기 취약점 점검 때문에 <code>nikto</code> UA 경보가 매주 울립니다. 가장 좋은 처리는?</summary><span class="ans">점검 서버 IP와 시간대를 이유와 만료일과 함께 허용 목록에 넣는다</span> — 규칙을 끄면 진짜 스캐너를 놓칩니다. 허용 목록은 이유와 만료일로 관리합니다.</details>
+      <details><summary>Q3. 보고서에 "win01은 공격받지 않았다"라고 적어도 될까요?</summary><span class="ans">아니요, "win01 로그가 수집 범위 밖이라 확인하지 못했다"로 적는다</span> — 로그가 없는 것과 사건이 없는 것은 다릅니다. 확인하지 못한 것을 명시해야 합니다.</details>
+    </div>
+    <div class="tip"><b>🧩 8장 미니 과제</b>이 강의의 합성 사건으로 <b>1쪽 보고서</b>를 직접 쓰세요. ①3줄 요약 ②UTC 타임라인 6줄(근거 파일 포함) ③영향 범위(확인/미확인/가정) ④즉시·단기·장기 조치를 위 뼈대에 맞춰 채우고, 마지막에 "우리 서버에 적용할 탐지 규칙 2개"(임계값과 오탐 대책 포함)를 적습니다. 마무리로 실제 CTF 문제에서 보고서의 "결론 한 줄"을 써 보세요.</div>
+    <p><a href="/study/ctf?category=LOGS">LOGS 분야 CTF 문제</a>와 <a href="/study/ctf?category=NETWORK">NETWORK 분야 CTF 문제</a>에서 가상 자료 분석하기</p>
+    <label class="done-check"><input type="checkbox" data-done="detect"> 8장 완료</label>
+  </section>
+</div>

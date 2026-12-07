@@ -415,5 +415,243 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
       "id": "misc",
       "title": "13. Misc와 파일 형식·인코딩 읽기"
     }
+  ],
+  "web-hacking": [
+    {
+      "id": "wh_scope",
+      "title": "1. 학습 범위와 윤리"
+    },
+    {
+      "id": "wh_http",
+      "title": "2. HTTP 심화와 프록시로 요청 읽기"
+    },
+    {
+      "id": "wh_auth",
+      "title": "3. 인증·세션·JWT"
+    },
+    {
+      "id": "wh_access",
+      "title": "4. 접근 제어: IDOR와 권한 상승"
+    },
+    {
+      "id": "wh_inject",
+      "title": "5. 인젝션: SQL과 명령 주입"
+    },
+    {
+      "id": "wh_xss",
+      "title": "6. XSS와 CSP"
+    },
+    {
+      "id": "wh_server",
+      "title": "7. SSRF·업로드·경로 조작·CSRF·CORS"
+    },
+    {
+      "id": "wh_defense",
+      "title": "8. 방어 점검과 취약점 보고서"
+    }
+  ],
+  "app-hacking": [
+    {
+      "id": "scope",
+      "title": "1. 학습 범위와 윤리"
+    },
+    {
+      "id": "apk",
+      "title": "2. APK 구조와 AndroidManifest"
+    },
+    {
+      "id": "static",
+      "title": "3. 정적 분석: 디컴파일 결과 읽기"
+    },
+    {
+      "id": "storage",
+      "title": "4. 로컬 저장소"
+    },
+    {
+      "id": "network",
+      "title": "5. 네트워크 보안 설정·인증서 피닝·TLS"
+    },
+    {
+      "id": "dynamic",
+      "title": "6. 동적 분석: 로그캣·후킹·루팅 탐지"
+    },
+    {
+      "id": "obfus",
+      "title": "7. 난독화와 문자열 복원"
+    },
+    {
+      "id": "ios",
+      "title": "8. iOS 개요와 보안 점검 체크리스트"
+    }
+  ],
+  "system-hacking": [
+    {
+      "id": "sh_scope",
+      "title": "1. 학습 범위와 윤리, 실습 환경"
+    },
+    {
+      "id": "sh_linux_perm",
+      "title": "2. 리눅스 권한 모델"
+    },
+    {
+      "id": "sh_misconfig",
+      "title": "3. 권한 경계를 깨는 설정 오류"
+    },
+    {
+      "id": "sh_services",
+      "title": "4. 서비스와 예약 작업 점검"
+    },
+    {
+      "id": "sh_windows",
+      "title": "5. 윈도 권한 모델"
+    },
+    {
+      "id": "sh_kernel",
+      "title": "6. 커널과 패치 관리"
+    },
+    {
+      "id": "sh_detect",
+      "title": "7. 탐지와 로그"
+    },
+    {
+      "id": "sh_harden",
+      "title": "8. 하드닝 체크리스트와 보고서"
+    }
+  ],
+  "pwnable": [
+    {
+      "id": "pw_scope",
+      "title": "1. 학습 범위와 윤리, 실습 환경"
+    },
+    {
+      "id": "pw_memory",
+      "title": "2. 프로세스 메모리 구조"
+    },
+    {
+      "id": "pw_stack",
+      "title": "3. 스택 프레임과 호출 규약"
+    },
+    {
+      "id": "pw_bugs",
+      "title": "4. 메모리 안전성 버그의 종류"
+    },
+    {
+      "id": "pw_mitigation",
+      "title": "5. 완화 기법"
+    },
+    {
+      "id": "reversing",
+      "title": "6. 리버싱 기초"
+    },
+    {
+      "id": "pw_fix",
+      "title": "7. 크래시 분석과 안전한 코드"
+    },
+    {
+      "id": "pw_ctf",
+      "title": "8. CTF 문제 접근법"
+    }
+  ],
+  "log-analysis": [
+    {
+      "id": "purpose",
+      "title": "1. 로그의 목적과 윤리"
+    },
+    {
+      "id": "formats",
+      "title": "2. 로그 형식 읽기"
+    },
+    {
+      "id": "cli",
+      "title": "3. 명령줄 도구로 집계하기"
+    },
+    {
+      "id": "timeline",
+      "title": "4. 시간대·정렬·타임라인"
+    },
+    {
+      "id": "authattack",
+      "title": "5. 인증 공격 탐지"
+    },
+    {
+      "id": "webattack",
+      "title": "6. 웹 공격 흔적"
+    },
+    {
+      "id": "pyagg",
+      "title": "7. Python으로 집계와 이상치 찾기"
+    },
+    {
+      "id": "detect",
+      "title": "8. 탐지 규칙과 사건 정리"
+    }
+  ],
+  "forensics": [
+    {
+      "id": "principles",
+      "title": "1. 포렌식 원칙과 증거 무결성"
+    },
+    {
+      "id": "signatures",
+      "title": "2. 파일 시그니처와 카빙"
+    },
+    {
+      "id": "metadata",
+      "title": "3. 메타데이터: EXIF, 문서 속성, 압축 파일"
+    },
+    {
+      "id": "timeline",
+      "title": "4. 파일 시스템과 타임라인"
+    },
+    {
+      "id": "artifacts",
+      "title": "5. OS와 브라우저 아티팩트"
+    },
+    {
+      "id": "memory",
+      "title": "6. 메모리 포렌식 개념"
+    },
+    {
+      "id": "network",
+      "title": "7. 네트워크와 패킷 포렌식"
+    },
+    {
+      "id": "stego",
+      "title": "8. 스테가노그래피"
+    }
+  ],
+  "misc": [
+    {
+      "id": "approach",
+      "title": "1. MISC 문제를 대하는 법"
+    },
+    {
+      "id": "encoding",
+      "title": "2. 인코딩 알아보기와 되돌리기"
+    },
+    {
+      "id": "cipher",
+      "title": "3. 인코딩 · 암호 · 해시 구별과 고전 암호 퍼즐"
+    },
+    {
+      "id": "fileformat",
+      "title": "4. 파일 형식 읽기: 매직 바이트 · 압축 중첩 · 바이트 순서"
+    },
+    {
+      "id": "automate",
+      "title": "5. Python으로 자동화하기"
+    },
+    {
+      "id": "regex_tables",
+      "title": "6. 정규식 · 데이터 정제 · 여러 표 대조"
+    },
+    {
+      "id": "vm_esolang",
+      "title": "7. 작은 VM과 난해한 언어 읽기"
+    },
+    {
+      "id": "symbols",
+      "title": "8. 기호 체계와 문제 풀이 전략"
+    }
   ]
 }
