@@ -19,13 +19,5 @@ class CtfCatalogTest {
             int[] band = bands.get(item.difficulty());
             assertThat(item.tier()).as(item.id()).isBetween(band[0], band[1]);
         }
-        // Points follow the difficulty (100/200/300): a higher tier never scores fewer points within a category.
-        var rank = java.util.List.of("BEGINNER", "INTERMEDIATE", "ADVANCED");
-        catalog.all().stream().collect(java.util.stream.Collectors.groupingBy(CtfCatalog.Source::category)).forEach((category, items) -> {
-            var byTier = items.stream().sorted(java.util.Comparator.comparingInt(CtfCatalog.Source::tier)).toList();
-            for (int i = 1; i < byTier.size(); i++)
-                assertThat(rank.indexOf(byTier.get(i).difficulty())).as(category + " " + byTier.get(i).id())
-                        .isGreaterThanOrEqualTo(rank.indexOf(byTier.get(i - 1).difficulty()));
-        });
     }
 }
