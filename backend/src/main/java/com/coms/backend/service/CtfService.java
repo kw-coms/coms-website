@@ -194,7 +194,8 @@ public class CtfService {
 
     /** Counts one submission. The controller calls this before {@link #submit}, so a throttled guess never opens a transaction. */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public void acquireSubmission(String studentId) {
+    public void acquireSubmission(String studentId, String id) {
+        required(id); // an unknown challenge is a 404 and costs no quota
         if (submissions.tryAcquire(studentId))
             return;
         // ponytail: the window is one minute, so that is the longest wait; exact time-to-free needs a limiter API.
