@@ -1949,7 +1949,7 @@ hotel line^I$</pre>
       <tr><td>14</td><td><code>frame contains "COMS{"</code></td><td>패킷 어디든 이 바이트열이 있는 것(플래그 사냥)</td></tr>
       <tr><td>15</td><td><code>http.authorization</code></td><td>Authorization 헤더가 있는 요청(평문 HTTP의 인증 정보)</td></tr>
     </table></div>
-    <p>연산자: <code>==</code>, <code>contains</code>(대소문자 구분), <code>matches</code>(정규식), <code>in {80 443}</code>, 조합은 <code>&amp;&amp;</code> <code>||</code> <code>!</code>(또는 <code>and</code> <code>or</code> <code>not</code>)입니다. 특정 주소를 <b>빼고</b> 싶을 때는 <code>!=</code>의 해석이 버전에 따라 다르므로 <code>!(ip.addr == 192.0.2.15)</code> 형태를 씁니다.</p>
+    <p>연산자: <code>==</code>, <code>contains</code>(대소문자 구분), <code>matches</code>(정규식), <code>in {80 443}</code>, 조합은 <code>&amp;&amp;</code> <code>||</code> <code>!</code>(또는 <code>and</code> <code>or</code> <code>not</code>)입니다. 특정 주소를 <b>빼고</b> 싶을 때는 Wireshark 3.6부터 <code>a != b</code>가 <code>!(a == b)</code>와 같은 뜻이 되어 <code>ip.addr != 192.0.2.15</code>는 출발지와 목적지 모두 그 주소가 아닌 패킷만 남깁니다. 3.6보다 오래된 버전에서는 한쪽만 달라도 참이었으므로, 옛 글에 보이는 <code>!(ip.addr == 192.0.2.15)</code> 표기가 어느 버전에서나 같은 결과를 냅니다. "둘 중 하나라도 다르면"은 <code>~=</code>로 씁니다.</p>
 
     <h3 id="wireshark-view"><span class="num">9-2</span>색, 열, Follow Stream, Export Objects</h3>
     <ul>
