@@ -11,6 +11,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -28,6 +29,7 @@ public class CtfCatalog {
     public CtfCatalog() throws IOException {
         ObjectMapper json = new ObjectMapper();
         Map<String, Source> loaded = new LinkedHashMap<>();
+        Set<Integer> numbers = new HashSet<>();
         var resources = new PathMatchingResourcePatternResolver().getResources("classpath*:ctf/*.json");
         Arrays.sort(resources, (left, right) -> left.getFilename().compareTo(right.getFilename()));
         for (var resource : resources) {
@@ -38,6 +40,8 @@ public class CtfCatalog {
                     validate(entry);
                     if (loaded.putIfAbsent(entry.id(), entry) != null)
                         throw new IllegalStateException("Duplicate CTF challenge: " + entry.id());
+                    if (!numbers.add(entry.number()))
+                        throw new IllegalStateException("Duplicate CTF challenge number: " + entry.number());
                 }
             }
         }
@@ -49,12 +53,13 @@ public class CtfCatalog {
 
     public Source get(String id) { return entries.get(id); }
 
-    /** {@code tier} uses the algorithm judge's scale (1 = Bronze V), capped at {@link #MAX_TIER}. */
-    public record Source(String id, String title, String category, String difficulty, Integer tier, String summary,
+    /** {@code number} is the stable, unique public number; {@code tier} uses the algorithm judge's scale (1 = Bronze V), capped at {@link #MAX_TIER}. */
+    public record Source(String id, Integer number, String title, String category, String difficulty, Integer tier, String summary,
                          String briefing, String hint, String flagFormat, List<CtfArtifact> artifacts, String answerDigest) {}
 
     private static void validate(Source item) {
         if (item == null || item.id() == null || !ID.matcher(item.id()).matches()
+                || item.number() == null || item.number() < 1
                 || !CATEGORIES.contains(item.category()) || !DIFFICULTIES.contains(item.difficulty())
                 || item.tier() == null || item.tier() < 1 || item.tier() > MAX_TIER
                 || blank(item.title()) || blank(item.summary()) || blank(item.briefing()) || blank(item.hint())

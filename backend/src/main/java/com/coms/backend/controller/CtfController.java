@@ -44,4 +44,35 @@ public class CtfController {
     public ResponseEntity<CtfVerdict> submitCtfFlag(@PathVariable String id, @RequestBody CtfSubmission flag, Authentication auth) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(ctf.submit(auth.getName(), id, flag));
     }
+
+    @PreAuthorize("hasRole('ASSOCIATE')")
+    @GetMapping("/api/ctf/challenges/{id}/vote")
+    public ResponseEntity<CtfVote> getCtfVote(@PathVariable String id, Authentication auth) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(ctf.vote(auth.getName(), id));
+    }
+
+    @PreAuthorize("hasRole('ASSOCIATE')")
+    @PutMapping("/api/ctf/challenges/{id}/vote")
+    public ResponseEntity<CtfVote> putCtfVote(@PathVariable String id, @RequestBody CtfVoteRequest vote, Authentication auth) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(ctf.putVote(auth.getName(), id, vote));
+    }
+
+    @PreAuthorize("hasRole('ASSOCIATE')")
+    @GetMapping("/api/ctf/challenges/{id}/comments")
+    public ResponseEntity<CtfComments> listCtfComments(@PathVariable String id, Authentication auth) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(ctf.comments(auth.getName(), id));
+    }
+
+    @PreAuthorize("hasRole('ASSOCIATE')")
+    @PostMapping("/api/ctf/challenges/{id}/comments")
+    public ResponseEntity<CtfComment> postCtfComment(@PathVariable String id, @RequestBody CtfCommentRequest comment, Authentication auth) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(ctf.postComment(auth.getName(), id, comment));
+    }
+
+    @PreAuthorize("hasRole('ASSOCIATE')")
+    @DeleteMapping("/api/ctf/challenges/{id}/comments/{commentId}")
+    public ResponseEntity<Void> deleteCtfComment(@PathVariable String id, @PathVariable String commentId, Authentication auth) {
+        ctf.deleteComment(auth.getName(), id, commentId);
+        return ResponseEntity.noContent().build();
+    }
 }

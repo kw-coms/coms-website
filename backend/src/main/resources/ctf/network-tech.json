@@ -1,6 +1,7 @@
 [
   {
     "id": "network-basic-auth-capture",
+    "number": 169,
     "title": "평문으로 지나간 Basic 인증",
     "category": "NETWORK",
     "difficulty": "BEGINNER",
@@ -19,6 +20,7 @@
   },
   {
     "id": "network-ftp-cleartext-login",
+    "number": 170,
     "title": "FTP 평문 세션 복기",
     "category": "NETWORK",
     "difficulty": "BEGINNER",
@@ -37,6 +39,7 @@
   },
   {
     "id": "network-arp-gateway-spoof",
+    "number": 171,
     "title": "게이트웨이를 사칭한 장비",
     "category": "NETWORK",
     "difficulty": "INTERMEDIATE",
@@ -59,6 +62,7 @@
   },
   {
     "id": "network-port-scan-completed",
+    "number": 172,
     "title": "스캔 중 끝까지 이어진 연결",
     "category": "NETWORK",
     "difficulty": "INTERMEDIATE",
@@ -77,6 +81,7 @@
   },
   {
     "id": "network-chunked-export-body",
+    "number": 173,
     "title": "조각나서 도착한 응답 본문",
     "category": "NETWORK",
     "difficulty": "INTERMEDIATE",
@@ -95,6 +100,7 @@
   },
   {
     "id": "network-tcp-reassemble-streams",
+    "number": 174,
     "title": "뒤섞인 TCP 세그먼트 재조립",
     "category": "NETWORK",
     "difficulty": "ADVANCED",
@@ -113,6 +119,7 @@
   },
   {
     "id": "network-dns-base32-exfil",
+    "number": 175,
     "title": "서브도메인에 실려 나간 데이터",
     "category": "NETWORK",
     "difficulty": "ADVANCED",
@@ -131,6 +138,7 @@
   },
   {
     "id": "network-icmp-echo-tunnel",
+    "number": 176,
     "title": "핑 속에 숨은 메시지",
     "category": "NETWORK",
     "difficulty": "ADVANCED",

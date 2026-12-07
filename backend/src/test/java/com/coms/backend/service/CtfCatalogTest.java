@@ -10,6 +10,7 @@ class CtfCatalogTest {
         assertThat(catalog.all()).hasSize(240);
         assertThat(catalog.all().stream().map(CtfCatalog.Source::id)).doesNotHaveDuplicates();
         assertThat(catalog.all().stream().map(CtfCatalog.Source::answerDigest)).doesNotHaveDuplicates();
+        assertThat(catalog.all().stream().map(CtfCatalog.Source::number)).doesNotHaveDuplicates().allSatisfy(number -> assertThat(number).isPositive());
         assertThat(catalog.all().stream().map(CtfCatalog.Source::category).distinct())
                 .containsExactlyInAnyOrder("WEB", "APP", "LOGS", "NETWORK", "FORENSICS", "CRYPTO", "MISC", "REVERSING", "STEGO");
         // Tiers stay inside the band of the authored difficulty, so the badge and the points never disagree.

@@ -1,6 +1,7 @@
 [
   {
     "id": "misc-signature-map",
+    "number": 137,
     "title": "첫 바이트로 형식 찾기",
     "category": "MISC",
     "difficulty": "BEGINNER",
@@ -23,6 +24,7 @@
   },
   {
     "id": "misc-header-order",
+    "number": 138,
     "title": "열 순서 확인",
     "category": "MISC",
     "difficulty": "BEGINNER",
@@ -41,6 +43,7 @@
   },
   {
     "id": "misc-percent-path",
+    "number": 139,
     "title": "주소 표현 읽기",
     "category": "MISC",
     "difficulty": "BEGINNER",
@@ -59,6 +62,7 @@
   },
   {
     "id": "misc-newline-style",
+    "number": 140,
     "title": "줄바꿈 형식 고르기",
     "category": "MISC",
     "difficulty": "BEGINNER",
@@ -77,6 +81,7 @@
   },
   {
     "id": "misc-manifest-join",
+    "number": 141,
     "title": "누락된 자료 찾기",
     "category": "MISC",
     "difficulty": "BEGINNER",
@@ -99,6 +104,7 @@
   },
   {
     "id": "misc-bom-choice",
+    "number": 142,
     "title": "BOM을 제외하고 읽기",
     "category": "MISC",
     "difficulty": "INTERMEDIATE",
@@ -117,6 +123,7 @@
   },
   {
     "id": "misc-quoted-csv",
+    "number": 143,
     "title": "따옴표 안의 쉼표",
     "category": "MISC",
     "difficulty": "INTERMEDIATE",
@@ -135,6 +142,7 @@
   },
   {
     "id": "misc-version-numbers",
+    "number": 144,
     "title": "버전 번호 비교",
     "category": "MISC",
     "difficulty": "INTERMEDIATE",
@@ -153,6 +161,7 @@
   },
   {
     "id": "misc-day-boundary",
+    "number": 145,
     "title": "한국 날짜로 바꾸기",
     "category": "MISC",
     "difficulty": "INTERMEDIATE",
@@ -171,6 +180,7 @@
   },
   {
     "id": "misc-sequence-gap",
+    "number": 146,
     "title": "끊긴 일련번호",
     "category": "MISC",
     "difficulty": "INTERMEDIATE",
@@ -189,6 +199,7 @@
   },
   {
     "id": "misc-json-crossref",
+    "number": 147,
     "title": "JSON 두 필드 연결",
     "category": "MISC",
     "difficulty": "INTERMEDIATE",
@@ -207,6 +218,7 @@
   },
   {
     "id": "misc-revision-join",
+    "number": 148,
     "title": "승인된 차트 선택",
     "category": "MISC",
     "difficulty": "ADVANCED",
@@ -229,6 +241,7 @@
   },
   {
     "id": "misc-byte-order",
+    "number": 149,
     "title": "두 바이트 정수 읽기",
     "category": "MISC",
     "difficulty": "ADVANCED",
@@ -247,6 +260,7 @@
   },
   {
     "id": "misc-dependency-block",
+    "number": 150,
     "title": "선행 항목 추적",
     "category": "MISC",
     "difficulty": "ADVANCED",
@@ -269,6 +283,7 @@
   },
   {
     "id": "misc-latest-record",
+    "number": 151,
     "title": "식별자별 최신 행",
     "category": "MISC",
     "difficulty": "ADVANCED",
@@ -287,6 +302,7 @@
   },
   {
     "id": "misc-interval-window",
+    "number": 152,
     "title": "겹치는 구간 판별",
     "category": "MISC",
     "difficulty": "ADVANCED",

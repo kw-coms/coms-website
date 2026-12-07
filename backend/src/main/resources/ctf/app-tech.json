@@ -1,6 +1,7 @@
 [
   {
     "id": "app-manifest-open-deeplink",
+    "number": 17,
     "title": "누구나 열 수 있는 딥링크",
     "category": "APP",
     "difficulty": "BEGINNER",
@@ -19,6 +20,7 @@
   },
   {
     "id": "app-prefs-recovery-blob",
+    "number": 18,
     "title": "SharedPreferences에 숨은 복구 코드",
     "category": "APP",
     "difficulty": "BEGINNER",
@@ -37,6 +39,7 @@
   },
   {
     "id": "app-xor-unlock-code",
+    "number": 19,
     "title": "디컴파일된 XOR 반복문",
     "category": "APP",
     "difficulty": "INTERMEDIATE",
@@ -55,6 +58,7 @@
   },
   {
     "id": "app-cleartext-release-domain",
+    "number": 20,
     "title": "릴리스에서도 허용된 평문 통신",
     "category": "APP",
     "difficulty": "INTERMEDIATE",
@@ -77,6 +81,7 @@
   },
   {
     "id": "app-rn-string-array",
+    "number": 21,
     "title": "회전된 문자열 배열",
     "category": "APP",
     "difficulty": "INTERMEDIATE",
@@ -95,6 +100,7 @@
   },
   {
     "id": "app-layered-token-factory",
+    "number": 22,
     "title": "겹겹이 가려진 토큰 조립",
     "category": "APP",
     "difficulty": "ADVANCED",
@@ -113,6 +119,7 @@
   },
   {
     "id": "app-ios-ats-weakest-domain",
+    "number": 23,
     "title": "ATS 예외가 가장 느슨한 도메인",
     "category": "APP",
     "difficulty": "ADVANCED",
@@ -131,6 +138,7 @@
   },
   {
     "id": "app-strings-config-fragments",
+    "number": 24,
     "title": "바이너리 문자열 속 흩어진 조각",
     "category": "APP",
     "difficulty": "ADVANCED",

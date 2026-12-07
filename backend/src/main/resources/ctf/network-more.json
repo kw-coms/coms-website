@@ -1,6 +1,7 @@
 [
   {
     "id": "network-dns-cname-owner",
+    "number": 153,
     "title": "서비스 별칭의 주인",
     "category": "NETWORK",
     "difficulty": "BEGINNER",
@@ -23,6 +24,7 @@
   },
   {
     "id": "network-health-port-label",
+    "number": 154,
     "title": "서비스 포트 표시 비교",
     "category": "NETWORK",
     "difficulty": "BEGINNER",
@@ -45,6 +47,7 @@
   },
   {
     "id": "network-tls-expiry-week",
+    "number": 155,
     "title": "만료 일자 정렬",
     "category": "NETWORK",
     "difficulty": "BEGINNER",
@@ -63,6 +66,7 @@
   },
   {
     "id": "network-flow-no-response",
+    "number": 156,
     "title": "응답이 없는 요청",
     "category": "NETWORK",
     "difficulty": "BEGINNER",
@@ -81,6 +85,7 @@
   },
   {
     "id": "network-dns-ttl-check",
+    "number": 157,
     "title": "캐시 TTL 경계",
     "category": "NETWORK",
     "difficulty": "BEGINNER",
@@ -99,6 +104,7 @@
   },
   {
     "id": "network-dns-record-chain",
+    "number": 158,
     "title": "두 번 이어진 DNS 별칭",
     "category": "NETWORK",
     "difficulty": "INTERMEDIATE",
@@ -121,6 +127,7 @@
   },
   {
     "id": "network-dns-expiry-observation",
+    "number": 159,
     "title": "만료된 응답 한 건",
     "category": "NETWORK",
     "difficulty": "INTERMEDIATE",
@@ -143,6 +150,7 @@
   },
   {
     "id": "network-tls-san-coverage",
+    "number": 160,
     "title": "인증서 이름 범위",
     "category": "NETWORK",
     "difficulty": "INTERMEDIATE",
@@ -165,6 +173,7 @@
   },
   {
     "id": "network-flow-retry-join",
+    "number": 161,
     "title": "재전송된 흐름 정리",
     "category": "NETWORK",
     "difficulty": "INTERMEDIATE",
@@ -183,6 +192,7 @@
   },
   {
     "id": "network-tls-chain-state",
+    "number": 162,
     "title": "인증서 체인 상태 합치기",
     "category": "NETWORK",
     "difficulty": "INTERMEDIATE",
@@ -205,6 +215,7 @@
   },
   {
     "id": "network-counter-reset",
+    "number": 163,
     "title": "재시작 후 계수기 계산",
     "category": "NETWORK",
     "difficulty": "INTERMEDIATE",
@@ -227,6 +238,7 @@
   },
   {
     "id": "network-certificate-window-overlap",
+    "number": 164,
     "title": "갱신 구간의 한 서비스",
     "category": "NETWORK",
     "difficulty": "ADVANCED",
@@ -249,6 +261,7 @@
   },
   {
     "id": "network-dns-identity-flow",
+    "number": 165,
     "title": "별칭과 흐름의 연결",
     "category": "NETWORK",
     "difficulty": "ADVANCED",
@@ -275,6 +288,7 @@
   },
   {
     "id": "network-sensor-clock-match",
+    "number": 166,
     "title": "수집원 시각 보정",
     "category": "NETWORK",
     "difficulty": "ADVANCED",
@@ -297,6 +311,7 @@
   },
   {
     "id": "network-routing-change-assessment",
+    "number": 167,
     "title": "경로 변경과 지연 점검",
     "category": "NETWORK",
     "difficulty": "ADVANCED",
@@ -319,6 +334,7 @@
   },
   {
     "id": "network-dns-cache-provenance",
+    "number": 168,
     "title": "캐시와 TLS 관측 묶기",
     "category": "NETWORK",
     "difficulty": "ADVANCED",

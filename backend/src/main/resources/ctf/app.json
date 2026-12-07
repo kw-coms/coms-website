@@ -1,6 +1,7 @@
 [
   {
     "id": "app-permission-review",
+    "number": 25,
     "title": "필요한 권한",
     "category": "APP",
     "difficulty": "BEGINNER",
@@ -23,6 +24,7 @@
   },
   {
     "id": "app-screen-state",
+    "number": 26,
     "title": "화면 복원 상태",
     "category": "APP",
     "difficulty": "BEGINNER",
@@ -45,6 +47,7 @@
   },
   {
     "id": "app-approved-release",
+    "number": 27,
     "title": "승인된 빌드",
     "category": "APP",
     "difficulty": "BEGINNER",
@@ -63,6 +66,7 @@
   },
   {
     "id": "app-offline-queue",
+    "number": 28,
     "title": "중복 없는 동기화",
     "category": "APP",
     "difficulty": "INTERMEDIATE",
@@ -81,6 +85,7 @@
   },
   {
     "id": "app-schema-match",
+    "number": 29,
     "title": "호환되는 저장 형식",
     "category": "APP",
     "difficulty": "INTERMEDIATE",
@@ -103,6 +108,7 @@
   },
   {
     "id": "app-draft-recovery",
+    "number": 30,
     "title": "복원할 초안",
     "category": "APP",
     "difficulty": "INTERMEDIATE",
@@ -121,6 +127,7 @@
   },
   {
     "id": "app-sync-window",
+    "number": 31,
     "title": "계정 전환 시점",
     "category": "APP",
     "difficulty": "ADVANCED",
@@ -147,6 +154,7 @@
   },
   {
     "id": "app-accessibility-check",
+    "number": 32,
     "title": "완료 버튼의 이름",
     "category": "APP",
     "difficulty": "ADVANCED",

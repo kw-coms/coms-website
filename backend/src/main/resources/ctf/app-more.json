@@ -1,6 +1,7 @@
 [
   {
     "id": "app-permission-map",
+    "number": 1,
     "title": "기능과 권한 연결",
     "category": "APP",
     "difficulty": "BEGINNER",
@@ -19,6 +20,7 @@
   },
   {
     "id": "app-local-secret-check",
+    "number": 2,
     "title": "로컬 저장 항목",
     "category": "APP",
     "difficulty": "BEGINNER",
@@ -37,6 +39,7 @@
   },
   {
     "id": "app-offline-ack",
+    "number": 3,
     "title": "오프라인 전송 상태",
     "category": "APP",
     "difficulty": "BEGINNER",
@@ -55,6 +58,7 @@
   },
   {
     "id": "app-backup-visibility",
+    "number": 4,
     "title": "백업 범위 확인",
     "category": "APP",
     "difficulty": "BEGINNER",
@@ -73,6 +77,7 @@
   },
   {
     "id": "app-notification-consent",
+    "number": 5,
     "title": "알림 동의",
     "category": "APP",
     "difficulty": "BEGINNER",
@@ -91,6 +96,7 @@
   },
   {
     "id": "app-manifest-component",
+    "number": 6,
     "title": "매니페스트 범위",
     "category": "APP",
     "difficulty": "INTERMEDIATE",
@@ -109,6 +115,7 @@
   },
   {
     "id": "app-schema-upgrade",
+    "number": 7,
     "title": "데이터 형식 업그레이드",
     "category": "APP",
     "difficulty": "INTERMEDIATE",
@@ -127,6 +134,7 @@
   },
   {
     "id": "app-sync-retry",
+    "number": 8,
     "title": "중복 전송 기록",
     "category": "APP",
     "difficulty": "INTERMEDIATE",
@@ -145,6 +153,7 @@
   },
   {
     "id": "app-screen-restore",
+    "number": 9,
     "title": "화면 상태 복원",
     "category": "APP",
     "difficulty": "INTERMEDIATE",
@@ -163,6 +172,7 @@
   },
   {
     "id": "app-release-gate",
+    "number": 10,
     "title": "앱 배포 게이트",
     "category": "APP",
     "difficulty": "INTERMEDIATE",
@@ -181,6 +191,7 @@
   },
   {
     "id": "app-permission-timeline",
+    "number": 11,
     "title": "권한 변경 시각",
     "category": "APP",
     "difficulty": "INTERMEDIATE",
@@ -199,6 +210,7 @@
   },
   {
     "id": "app-device-queue-join",
+    "number": 12,
     "title": "기기별 대기열",
     "category": "APP",
     "difficulty": "ADVANCED",
@@ -225,6 +237,7 @@
   },
   {
     "id": "app-backup-restore-order",
+    "number": 13,
     "title": "복구 순서",
     "category": "APP",
     "difficulty": "ADVANCED",
@@ -243,6 +256,7 @@
   },
   {
     "id": "app-multi-version-policy",
+    "number": 14,
     "title": "다중 버전 권한",
     "category": "APP",
     "difficulty": "ADVANCED",
@@ -261,6 +275,7 @@
   },
   {
     "id": "app-activity-restore",
+    "number": 15,
     "title": "활동 화면 복원",
     "category": "APP",
     "difficulty": "ADVANCED",
@@ -283,6 +298,7 @@
   },
   {
     "id": "app-consent-revocation",
+    "number": 16,
     "title": "동의 철회 뒤 처리",
     "category": "APP",
     "difficulty": "ADVANCED",
