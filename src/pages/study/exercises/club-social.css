@@ -72,8 +72,9 @@
 .club-report-open { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--app-hairline); border-radius: 9px; background: transparent; color: var(--app-muted); cursor: pointer; font: inherit; font-size: 13px; font-weight: 650; }
 .club-report-open:hover { border-color: var(--app-accent-border); color: var(--app-text); }
 .club-report-open:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
-.club-report { width: min(92vw, 480px); padding: 22px; border: 1px solid var(--app-hairline); border-radius: 16px; background: var(--app-surface); color: var(--app-text); }
+.club-report { margin: auto; width: min(92vw, 480px); max-height: 90dvh; overflow: auto; padding: 22px; border: 1px solid var(--app-hairline); border-radius: 16px; background: var(--app-surface); color: var(--app-text); }
 .club-report::backdrop { background: rgb(0 0 0 / .5); }
 .club-report h2 { margin: 0 0 6px; font-size: 18px; }
 .club-report > p, .club-report-target { margin: 0 0 12px; color: var(--app-muted); font-size: 14px; overflow-wrap: anywhere; }
+.club-report form { margin-bottom: 0; }
 .club-report-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
