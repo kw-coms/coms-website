@@ -199,6 +199,7 @@ public class AdminService {
     }
 
     public MemberResponse updateRole(Long id, RoleUpdateRequest request) {
+        lockAdmins();
         Member member = memberRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         Member.Role newRole;
@@ -216,6 +217,7 @@ public class AdminService {
     }
 
     public DeletedMemberSnapshot deleteMember(Long id) {
+        lockAdmins();
         Member member = memberRepository.findWithLockById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         ensureNotFinalAdmin(member, "마지막 관리자는 삭제할 수 없습니다.");
@@ -226,6 +228,7 @@ public class AdminService {
     }
 
     public DeletedMemberSnapshot deleteByStudentId(String studentId) {
+        lockAdmins();
         Member member = memberRepository.findWithLockByStudentId(studentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         ensureNotFinalAdmin(member, "마지막 관리자는 탈퇴할 수 없습니다.");
@@ -305,6 +308,15 @@ public class AdminService {
     private static String blankToNull(String value) {
         String normalized = normalizeText(value);
         return normalized.isBlank() ? null : normalized;
+    }
+
+    /**
+     * 직급 변경, 회원 삭제, 탈퇴가 대상 행보다 먼저 잡는 공통 잠금. 잠근 뒤에 센 회장 수는 다른
+     * 변경이 커밋한 뒤의 값이라, 서로 다른 회장 둘을 동시에 내려도 마지막 한 명은 남는다.
+     * 언제나 이것을 먼저 잡고 대상 행을 나중에 잡아서, 두 요청이 서로를 기다리지 않는다.
+     */
+    private void lockAdmins() {
+        memberRepository.lockAllByRole(Member.Role.ADMIN);
     }
 
     private void ensureNotFinalAdmin(Member member, String message) {

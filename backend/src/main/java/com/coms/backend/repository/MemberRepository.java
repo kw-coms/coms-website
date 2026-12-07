@@ -40,6 +40,15 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("select m from Member m where m.studentId = :studentId")
     Optional<Member> findWithLockByStudentId(@org.springframework.data.repository.query.Param("studentId") String studentId);
+    /**
+     * 마지막 회장을 지키는 공통 잠금: 회장 행 전부를 id 순서로 잠근다(SELECT ... FOR UPDATE).
+     * 직급 변경, 회원 삭제, 탈퇴가 모두 대상 행보다 먼저 이것을 잡는다. 서로 다른 회장 둘을
+     * 동시에 내리거나 지우면 둘 다 "회장 2명"을 보고 통과해서 회장이 0명이 될 수 있었다.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from Member m where m.role = :role order by m.id")
+    List<Member> lockAllByRole(@Param("role") Member.Role role);
+
     Optional<Member> findByEmail(String email);
     Optional<Member> findByEmailIgnoreCase(String email);
     List<Member> findByStudentIdIn(Collection<String> studentIds);
