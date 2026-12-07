@@ -41,6 +41,20 @@ class ClubActivityServiceTest {
     @Autowired
     private MemberRepository memberRepository;
 
+    // Real 1x1 pictures: the upload path now checks that the bytes are the declared image type.
+    private static final byte[] JPEG = picture("jpg");
+    private static final byte[] PNG = picture("png");
+
+    private static byte[] picture(String format) {
+        try {
+            var out = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_RGB), format, out);
+            return out.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     @BeforeEach
     void setUp() {
         clubActivityRepository.deleteAll();
@@ -54,7 +68,7 @@ class ClubActivityServiceTest {
                 "image",
                 "seminar.jpg",
                 "image/jpeg",
-                "jpg-bytes".getBytes()
+                JPEG
         );
 
         var response = clubActivityService.create(
@@ -240,7 +254,7 @@ class ClubActivityServiceTest {
                 "image",
                 "schedule.jpg",
                 "image/jpeg",
-                "jpg-bytes".getBytes()
+                JPEG
         );
 
         assertThatThrownBy(() -> clubActivityService.create(
@@ -283,8 +297,8 @@ class ClubActivityServiceTest {
                 LocalDate.of(2026, 6, 18), null, "2026123456");
 
         var imageIds = clubActivityService.addImages(activity.id(), java.util.List.of(
-                new MockMultipartFile("images", "a.png", "image/png", "a".getBytes()),
-                new MockMultipartFile("images", "b.png", "image/png", "b".getBytes())
+                new MockMultipartFile("images", "a.png", "image/png", PNG),
+                new MockMultipartFile("images", "b.png", "image/png", PNG)
         ));
         assertThat(imageIds).hasSize(2);
 
@@ -302,6 +316,46 @@ class ClubActivityServiceTest {
         var after = clubActivityService.getAndIncrementView(activity.id(), "2026123456");
         assertThat(after.imageInfos()).hasSize(1);
         assertThat(after.fileInfos()).isEmpty();
+    }
+
+    @Test
+    void disguisedImageAnywhereInABatchIsRejectedBeforeAnyImageIsStored() throws Exception {
+        var activity = clubActivityService.create("ACTIVITY", "SEMINAR", "위장 사진", null,
+                LocalDate.of(2026, 6, 18), null, "2026123456");
+        java.nio.file.Path uploads = java.nio.file.Path.of("./build/test-uploads/club-activity-service");
+        java.nio.file.Files.createDirectories(uploads);
+        long storedBefore;
+        try (var listing = java.nio.file.Files.list(uploads)) { storedBefore = listing.count(); }
+
+        for (MockMultipartFile disguised : java.util.List.of(
+                new MockMultipartFile("images", "x.png", "image/png", "<html><script>alert(1)</script>".getBytes()),
+                new MockMultipartFile("images", "x.gif", "image/gif", PNG))) {
+            assertThatThrownBy(() -> clubActivityService.addImages(activity.id(), java.util.List.of(
+                    new MockMultipartFile("images", "ok.png", "image/png", PNG), disguised)))
+                    .isInstanceOfSatisfying(ResponseStatusException.class,
+                            ex -> assertThat(ex.getStatusCode().value()).isEqualTo(400));
+        }
+
+        try (var listing = java.nio.file.Files.list(uploads)) { assertThat(listing.count()).isEqualTo(storedBefore); }
+        assertThat(clubActivityService.getAndIncrementView(activity.id(), "2026123456").imageInfos()).isEmpty();
+    }
+
+    @Test
+    void attachmentsFollowTheArchiveExtensionAllowListAndContentCheck() throws Exception {
+        var activity = clubActivityService.create("ACTIVITY", "SEMINAR", "첨부 제한", null,
+                LocalDate.of(2026, 6, 18), null, "2026123456");
+        for (MockMultipartFile rejected : java.util.List.of(
+                new MockMultipartFile("file", "page.html", "text/html", "<script>alert(1)</script>".getBytes()),
+                new MockMultipartFile("file", "tool.exe", "application/octet-stream", "MZ".getBytes()),
+                new MockMultipartFile("file", "noext", "application/pdf", "%PDF".getBytes()),
+                new MockMultipartFile("file", "fake.pdf", "application/pdf", "<html></html>".getBytes()))) {
+            assertThatThrownBy(() -> clubActivityService.addFile(activity.id(), rejected))
+                    .as(rejected.getOriginalFilename())
+                    .isInstanceOfSatisfying(ResponseStatusException.class,
+                            ex -> assertThat(ex.getStatusCode().value()).isEqualTo(400));
+        }
+        assertThat(clubActivityService.addFile(activity.id(),
+                new MockMultipartFile("file", "slides.PPTX", "application/octet-stream", "PK".getBytes()))).isNotNull();
     }
 
     @Test
@@ -346,7 +400,7 @@ class ClubActivityServiceTest {
 
     @Test
     void deletingTheCoverImageLeavesNoPointerToTheRemovedFile() throws Exception {
-        MockMultipartFile cover = new MockMultipartFile("image", "cover.jpg", "image/jpeg", "jpg-bytes".getBytes());
+        MockMultipartFile cover = new MockMultipartFile("image", "cover.jpg", "image/jpeg", JPEG);
         var activity = clubActivityService.create("ACTIVITY", "SEMINAR", "표지 삭제", null,
                 LocalDate.of(2026, 6, 18), cover, "2026123456");
         assertThat(activity.imageInfos()).hasSize(1);
@@ -363,11 +417,11 @@ class ClubActivityServiceTest {
 
     @Test
     void deletingAnotherImageKeepsTheCover() throws Exception {
-        MockMultipartFile cover = new MockMultipartFile("image", "cover.jpg", "image/jpeg", "jpg-bytes".getBytes());
+        MockMultipartFile cover = new MockMultipartFile("image", "cover.jpg", "image/jpeg", JPEG);
         var activity = clubActivityService.create("ACTIVITY", "SEMINAR", "표지 유지", null,
                 LocalDate.of(2026, 6, 18), cover, "2026123456");
         var extraIds = clubActivityService.addImages(activity.id(), java.util.List.of(
-                new MockMultipartFile("images", "b.png", "image/png", "b".getBytes())));
+                new MockMultipartFile("images", "b.png", "image/png", PNG)));
 
         clubActivityService.deleteImage(activity.id(), extraIds.get(0));
 

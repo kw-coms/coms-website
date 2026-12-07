@@ -165,7 +165,8 @@ public class LocalStorageService implements StorageService {
      * (EXIF GPS coordinates, camera/device identifiers, timestamps). The header dimensions are
      * checked before the full decode so an attacker cannot exhaust heap with a small file that
      * expands to a huge pixel buffer (decompression bomb). Returns {@code null} for formats ImageIO
-     * cannot losslessly re-write so the caller can fall back to a raw copy.
+     * cannot losslessly re-write so the caller can fall back to a raw copy; a JPEG/PNG that does not
+     * decode is rejected instead.
      */
     private byte[] stripImageMetadata(MultipartFile file, String contentType) throws IOException {
         String format = reencodeFormat(contentType);
@@ -175,12 +176,11 @@ public class LocalStorageService implements StorageService {
         BufferedImage image;
         try (InputStream in = file.getInputStream();
              ImageInputStream iis = ImageIO.createImageInputStream(in)) {
-            if (iis == null) {
-                return null;
-            }
-            Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+            // A declared JPEG/PNG that does not decode is not an image: refuse it rather than let
+            // the caller fall back to storing (and later serving inline) the raw bytes.
+            Iterator<ImageReader> readers = iis == null ? java.util.Collections.emptyIterator() : ImageIO.getImageReaders(iis);
             if (!readers.hasNext()) {
-                return null;
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 파일을 읽을 수 없습니다.");
             }
             ImageReader reader = readers.next();
             try {
@@ -195,7 +195,7 @@ public class LocalStorageService implements StorageService {
             }
         }
         if (image == null) {
-            return null;
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 파일을 읽을 수 없습니다.");
         }
         if ("jpg".equals(format)) {
             // The metadata dropped below includes the tag that says which way is up. Cameras

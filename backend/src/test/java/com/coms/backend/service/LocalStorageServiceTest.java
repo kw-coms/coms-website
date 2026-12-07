@@ -41,6 +41,20 @@ class LocalStorageServiceTest {
     }
 
     @Test
+    void declaredJpegOrPngThatDoesNotDecodeIsRejectedInsteadOfStoredRaw() throws Exception {
+        var storage = new LocalStorageService(uploads.toString());
+        for (String type : new String[]{"image/png", "image/jpeg"}) {
+            var html = new MockMultipartFile("image", "x.png", type, "<html><script>alert(1)</script>".getBytes());
+            assertThatThrownBy(() -> storage.storeImage(html, type))
+                    .isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class,
+                            ex -> assertThat(ex.getStatusCode().value()).isEqualTo(400));
+        }
+        try (var listing = Files.list(uploads)) {
+            assertThat(listing.count()).isZero();
+        }
+    }
+
+    @Test
     void sharedStoreKeepsOriginalFilename() throws Exception {
         var file = new MockMultipartFile("file", "archive.pdf", "application/pdf", new byte[]{1});
         String stored = new LocalStorageService(uploads.toString()).store(file);
