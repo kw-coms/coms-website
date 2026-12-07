@@ -154,3 +154,19 @@ test('CTF catalog: the voted tier shows in the badge and drives the 난이도 fi
   await page.getByRole('combobox', { name: '난이도' }).selectOption('platinum')
   await expect(page.getByRole('link', { name: '앱 상태 흐름' })).toBeVisible()
 })
+
+test('CTF: an out-of-range voted tier lands in the top family and the vote offers only CTF tiers', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: [{ ...app, votes: 3, votedTier: 27 }] }))
+  await page.route('**/api/ctf/progress', (route) => route.fulfill({ json: { solvedIds: [app.id] } }))
+  await page.route('**/api/ctf/challenges/app-state-review', (route) => route.fulfill({ json: {
+    challenge: app, briefing: 'b', hint: 'h', flagFormat: 'COMS{...}', artifacts: [{ name: 'a.txt', content: 'x' }],
+  } }))
+  await page.route('**/api/ctf/challenges/app-state-review/vote', (route) => route.fulfill({ json: { count: 3, median: 18, ownVote: null, canVote: true } }))
+  await page.goto('/study/ctf?tier=platinum')
+  await expect(page.getByRole('link', { name: '앱 상태 흐름' })).toBeVisible()
+  await expect(page.locator('.judge-table-item .judge-tier')).toContainText('플래티넘 I')
+  await page.getByRole('link', { name: '앱 상태 흐름' }).click()
+  await expect(page.getByRole('combobox', { name: '체감 난이도' }).locator('option')).toHaveCount(21)
+})

@@ -11,7 +11,12 @@ export type CtfTierFamily = typeof CTF_TIER_FAMILIES[number][0]
 export type CtfFilters = { query: string; category: CtfCategory | ''; tier: CtfTierFamily | ''; status: CtfStatus; favorites: boolean; sort: CtfSort }
 
 /** The tier members see: the club's vote once it counts, like the algorithm catalog. */
-export const ctfEffectiveTier = (item: CtfSummary) => judgeTier(votedProblem({ level: 1, difficultyTier: item.tier ?? 0 }, item))
+/** Mirrors CtfCatalog.MAX_TIER (Platinum I): votes and medians above it count as this tier. */
+export const CTF_MAX_TIER = 20
+export const ctfEffectiveTier = (item: CtfSummary) => {
+  const voted = item.votedTier ? { votedTier: Math.min(item.votedTier, CTF_MAX_TIER) } : undefined
+  return judgeTier(votedProblem({ level: 1, difficultyTier: item.tier ?? 0 }, voted))
+}
 export const ctfTierFamily = (item: CtfSummary) => ctfEffectiveTier(item).family
 
 /** Reads the catalog URL params; `status` only applies to signed-in members. */

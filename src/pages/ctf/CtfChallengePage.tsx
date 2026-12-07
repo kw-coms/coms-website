@@ -13,7 +13,7 @@ import ClubVote from '../study/exercises/ClubVote'
 import ClubReviews from '../study/exercises/ClubReviews'
 import ProblemReport from '../study/exercises/ProblemReport'
 import { CTF_CATEGORIES } from './ctfLabels'
-import { ctfPath, filterCtf, parseCtfFilters } from './ctfFilter'
+import { CTF_MAX_TIER, ctfPath, filterCtf, parseCtfFilters } from './ctfFilter'
 import '../study/study.css'
 import '../study/exercises/exercises.css'
 import '../study/exercises/problem-workspace.css'
@@ -122,7 +122,7 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
 
   const tabs: [string, string, CtfView][] = [['', '문제', 'problem'], ['/solvers', '푼 사람', 'solvers'], ['/reviews', '후기', 'reviews']]
   const here = current ? ctfPath(current) : ''
-  const vote = <ClubVote adapter={{
+  const vote = <ClubVote maxTier={CTF_MAX_TIER} adapter={{
     key: `${id}:${solved}`,
     load: (signal) => getCtfVote(id, signal),
     save: (tier) => putCtfVote(id, tier),

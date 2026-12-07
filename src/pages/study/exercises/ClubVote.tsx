@@ -6,7 +6,6 @@ import './club-social.css'
 
 // Mirrors the runner's VOTED_TIER_MIN.
 const VOTED_TIER_MIN = 3
-const tiers = Array.from({ length: 31 }, (_, index) => index + 1)
 
 export type VoteAdapter = {
   /** Changes when the vote must be reloaded: another problem, or the caller just solved it. */
@@ -17,7 +16,7 @@ export type VoteAdapter = {
   onSaved?(): void
 }
 
-export default function ClubVote({ adapter }: { adapter: VoteAdapter }) {
+export default function ClubVote({ adapter, maxTier = 31 }: { adapter: VoteAdapter; maxTier?: number }) {
   const [vote, setVote] = useState<ClubVoteView | null>(null)
   const [selected, setSelected] = useState('')
   const [loading, setLoading] = useState(true)
@@ -70,7 +69,7 @@ export default function ClubVote({ adapter }: { adapter: VoteAdapter }) {
         <label>체감 난이도
           <select value={selected} onChange={(event) => setSelected(event.target.value)}>
             <option value="">등급 선택</option>
-            {tiers.map((value) => <option key={value} value={value}>{judgeTier({ level: 1, difficultyTier: value }).label}</option>)}
+            {Array.from({ length: maxTier }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{judgeTier({ level: 1, difficultyTier: value }).label}</option>)}
           </select>
         </label>
         <button type="button" onClick={() => void save()} disabled={saving || !selected}>{saving ? '저장 중...' : vote.ownVote === null ? '투표하기' : '투표 변경'}</button>
