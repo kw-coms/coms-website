@@ -3,7 +3,7 @@
    room. One accent. */
 
 .coms-attend-panel {
-	border-radius: 16px;
+	border-radius: var(--r-lg);
 	border: 1px solid var(--app-hairline);
 	background:
 		radial-gradient(22rem 12rem at 100% 0%, color-mix(in srgb, var(--app-accent) 14%, transparent), transparent 70%),
@@ -35,7 +35,7 @@
 	width: 8px;
 	height: 8px;
 	flex: none;
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: var(--app-accent);
 	box-shadow: 0 0 0 0 color-mix(in srgb, var(--app-accent) 60%, transparent);
 	animation: coms-attend-pulse 1.8s ease-out infinite;
@@ -141,7 +141,7 @@
 	flex: 1;
 	height: 8px;
 	overflow: hidden;
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: color-mix(in srgb, var(--app-text) 10%, transparent);
 }
 

@@ -90,7 +90,7 @@
 .coms-tour-progress span {
 	height: 3px;
 	flex: 1;
-	border-radius: 999px;
+	border-radius: var(--r-pill);
 	background: var(--app-hairline-strong);
 	transition: background-color 240ms ease;
 }
@@ -163,7 +163,7 @@
 	align-items: center;
 	justify-content: center;
 	gap: 0.2rem;
-	border-radius: 999px;
+	border-radius: var(--r-pill);
 	border: 1px solid var(--app-hairline-strong);
 	background: var(--app-surface-soft);
 	padding: 0 0.95rem;
@@ -223,7 +223,7 @@
 .coms-tour-keys kbd {
 	margin-right: 0.2rem;
 	padding: 0.2rem 0.35rem;
-	border-radius: 6px;
+	border-radius: var(--r-sm);
 	border: 1px solid var(--app-hairline-strong);
 	background: var(--app-surface-soft);
 	color: var(--app-muted);

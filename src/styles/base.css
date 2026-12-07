@@ -44,7 +44,7 @@ body {
 
 ::-webkit-scrollbar-thumb {
 	background: rgba(255, 255, 255, 0.2);
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 }
 
 .shape-cut {
@@ -198,7 +198,7 @@ select {
 	align-items: center;
 	justify-content: center;
 	gap: 0.4rem;
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	border: 1px solid var(--app-hairline);
 	background: color-mix(in srgb, var(--app-surface) 72%, transparent);
 	padding: 0 0.9rem;
@@ -253,7 +253,7 @@ select {
 }
 
 .apple-product-panel {
-	border-radius: 8px;
+	border-radius: var(--r-md);
 	border: 1px solid var(--app-hairline);
 	background: color-mix(in srgb, var(--app-surface) 90%, transparent);
 	box-shadow:
@@ -285,7 +285,7 @@ select {
 }
 
 .apple-soft-panel {
-	border-radius: 8px;
+	border-radius: var(--r-md);
 	border: 1px solid var(--app-hairline);
 	background: var(--app-surface);
 	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
@@ -295,7 +295,7 @@ select {
 	max-width: 100%;
 	min-width: 0;
 	overflow: hidden;
-	border-radius: 8px;
+	border-radius: var(--r-md);
 	border: 1px solid var(--app-hairline);
 	background: var(--app-surface);
 	color: var(--app-text);
@@ -326,7 +326,7 @@ select {
 }
 
 .apple-chip {
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	border: 1px solid var(--app-hairline);
 	background: var(--app-surface);
 	color: var(--app-muted);
@@ -367,7 +367,7 @@ select {
 }
 
 .apple-action-primary {
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: var(--app-accent);
 	color: var(--app-accent-on);
 	font-weight: 700;
@@ -380,7 +380,7 @@ select {
 }
 
 .apple-action-secondary {
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	border: 1px solid var(--app-hairline);
 	background: color-mix(in srgb, var(--app-surface) 82%, transparent);
 	color: var(--app-text);
@@ -427,7 +427,7 @@ select {
 	[role="button"].shape-cut,
 	[role="button"].shape-cut-sm {
 		clip-path: none;
-		border-radius: 8px;
+		border-radius: var(--r-md);
 	}
 
 	button:disabled,

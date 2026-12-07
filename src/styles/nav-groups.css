@@ -30,7 +30,7 @@
 .nav-group-btn:focus-visible {
 	outline: 2px solid var(--app-accent);
 	outline-offset: -4px;
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 }
 
 /* The accent underline: current group always, hovered or opened group dimmer. */
@@ -45,7 +45,7 @@
 	bottom: -0.95rem;
 	width: 1rem;
 	height: 2px;
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: var(--app-accent);
 	opacity: 0;
 	transform: translateX(-50%) scaleX(0.3);
@@ -82,7 +82,7 @@
 	gap: 0.4rem;
 	padding: 0 0.4rem 0 0.65rem;
 	border: 1px solid var(--app-hairline);
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	color: var(--app-muted);
 	font-size: 0.75rem;
 	font-weight: 600;
@@ -101,7 +101,7 @@
 
 .nav-search kbd {
 	padding: 0.05rem 0.4rem;
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: var(--app-surface-soft);
 	font-family: inherit;
 	font-size: 0.6875rem;
@@ -189,7 +189,7 @@
 	gap: 0.4rem;
 	padding: 0 0.85rem 0 0.7rem;
 	border: 1px solid var(--app-hairline);
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	color: var(--app-text);
 	font-size: 0.8125rem;
 	font-weight: 600;
@@ -212,7 +212,7 @@
 
 .nav-col {
 	padding: 0.75rem 0.5rem 0.5rem;
-	border-radius: 1rem;
+	border-radius: var(--r-lg);
 	transition: background-color 200ms ease;
 }
 
@@ -351,7 +351,7 @@
 	align-items: center;
 	justify-content: center;
 	margin-right: -0.5rem;
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	color: var(--app-text);
 }
 
@@ -465,7 +465,7 @@
 	align-items: center;
 	justify-content: center;
 	margin: 0 1.25rem;
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: var(--app-accent);
 	color: #fff;
 	font-size: 0.9375rem;

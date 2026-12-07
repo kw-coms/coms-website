@@ -1,6 +1,6 @@
 .activity-category-manager {
 	border: 1px solid var(--app-hairline);
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: var(--app-surface);
 	padding: 1rem;
 	box-shadow: 0 14px 34px rgba(0, 0, 0, 0.05);
@@ -41,7 +41,7 @@
 .activity-category-edit-row input {
 	min-height: 2.75rem;
 	border: 1px solid var(--app-hairline);
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: var(--app-surface-soft);
 	padding: 0.7rem 0.8rem;
 	color: var(--app-text);
@@ -65,7 +65,7 @@
 	justify-content: space-between;
 	gap: 0.75rem;
 	border: 1px solid var(--app-hairline);
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: var(--app-surface-soft);
 	padding: 0.75rem;
 }
@@ -104,7 +104,7 @@
 }
 
 .activity-category-actions button:last-child {
-	color: #dc2626;
+	color: var(--verdict-wrong);
 }
 
 .activity-category-actions button:disabled,
@@ -116,7 +116,7 @@
 	display: block;
 	overflow: hidden;
 	border: 1px solid var(--app-hairline);
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: var(--app-surface);
 	box-shadow: 0 18px 48px rgba(0, 0, 0, 0.06);
 }
@@ -272,7 +272,7 @@
 	max-height: min(86vh, 48rem);
 	overflow: auto;
 	border: 1px solid var(--app-hairline);
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: var(--app-surface);
 	color: var(--app-text);
 	box-shadow: 0 30px 90px rgba(0, 0, 0, 0.28);
@@ -316,7 +316,7 @@
 	align-items: center;
 	justify-content: center;
 	border: 1px solid var(--app-hairline);
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: var(--app-surface-soft);
 	color: var(--app-text);
 	cursor: pointer;
@@ -396,7 +396,7 @@
 	align-items: center;
 	gap: 0.4rem;
 	border: 1px solid var(--app-hairline);
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: var(--app-surface-soft);
 	padding: 0 0.85rem;
 	color: var(--app-muted);
@@ -424,7 +424,7 @@
 .activity-detail-editor-actions button {
 	min-height: 2.35rem;
 	border: 0;
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: var(--app-text);
 	padding: 0 0.95rem;
 	color: var(--app-bg);
@@ -535,7 +535,7 @@
 	align-items: center;
 	gap: 1rem;
 	border: 1px dashed var(--app-hairline-strong);
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: color-mix(in srgb, var(--app-surface) 78%, transparent);
 	padding: 1.25rem;
 	color: var(--app-muted);
@@ -574,7 +574,7 @@
 	align-items: center;
 	gap: 0.45rem;
 	border: 1px solid var(--app-hairline);
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: var(--app-surface);
 	padding: 0.25rem 0.35rem 0.25rem 0.8rem;
 	color: var(--app-muted);
@@ -585,7 +585,7 @@
 	height: 1.75rem;
 	width: 7.7rem;
 	border: 0;
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: var(--app-surface-soft);
 	padding: 0 0.6rem;
 	color: var(--app-text);
@@ -620,7 +620,7 @@
 
 .activity-board-card {
 	border: 1px solid var(--app-hairline);
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: var(--app-surface);
 	padding: 1rem;
 	color: var(--app-text);
@@ -710,7 +710,7 @@
 	grid-column: 1;
 	overflow: hidden;
 	border: 1px solid var(--app-hairline);
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: var(--app-surface);
 }
 
@@ -794,7 +794,7 @@
 	display: grid;
 	gap: 0.75rem;
 	border: 1px solid var(--app-hairline);
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: var(--app-surface);
 	padding: 1rem;
 }
@@ -818,11 +818,11 @@
 }
 
 .activity-admin-composer-error {
-	color: #dc2626;
+	color: var(--verdict-wrong);
 }
 
 .activity-post-mini-badge {
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: var(--app-surface-soft);
 	padding: 0.2rem 0.5rem;
 	color: var(--app-muted);

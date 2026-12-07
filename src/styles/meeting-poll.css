@@ -49,7 +49,7 @@
 	display: block;
 	width: 100%;
 	min-width: 2.9rem;
-	border-radius: 8px;
+	border-radius: var(--r-md);
 	padding: 0.2rem 0.15rem;
 	color: var(--app-text);
 	line-height: 1.25;
@@ -65,7 +65,7 @@ button.coms-meet-time:hover {
 	display: block;
 	min-width: 2.75rem;
 	height: 1.35rem;
-	border-radius: 6px;
+	border-radius: var(--r-sm);
 	padding: 0 0.25rem;
 	color: var(--app-muted);
 	font: 600 0.68rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

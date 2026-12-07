@@ -11,7 +11,7 @@
 .sql-chapter h3 { margin: 0 0 4px; font-size: 15px; }
 .sql-chapter button { min-height: 44px; text-align: left; padding: 8px 12px; border: 1px solid var(--app-hairline); border-radius: 9px; background: var(--app-surface); color: var(--app-text); cursor: pointer; }
 .sql-chapter button[aria-current] { border-color: var(--app-accent); background: var(--app-accent-soft); font-weight: 700; }
-.sql-workspace { align-self: start; min-width: 0; padding: clamp(16px, 3vw, 28px); background: var(--app-surface); border: 1px solid var(--app-hairline); border-radius: 16px; }
+.sql-workspace { align-self: start; min-width: 0; padding: clamp(16px, 3vw, 28px); background: var(--app-surface); border: 1px solid var(--app-hairline); border-radius: var(--r-lg); }
 .sql-workspace h3 { font-size: 23px; margin: 0; }
 .sql-workspace label { display: block; margin: 20px 0 8px; font-weight: 700; }
 .sql-workspace textarea { display: block; width: 100%; min-height: 250px; resize: vertical; padding: 14px; color: var(--app-text); background: var(--app-bg); border: 1px solid var(--app-hairline); border-radius: 10px; font: 14px/1.6 var(--study-mono, monospace); tab-size: 2; }

@@ -59,7 +59,7 @@
 
 .coms-quick-esc,
 .coms-quick-keys kbd {
-	border-radius: 6px;
+	border-radius: var(--r-sm);
 	border: 1px solid var(--app-hairline-strong);
 	background: var(--app-surface-soft);
 	color: var(--app-muted);
@@ -208,7 +208,7 @@
 	flex: none;
 	align-items: center;
 	justify-content: center;
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	color: var(--app-text);
 	transition: background-color 160ms ease;
 }

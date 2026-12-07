@@ -404,7 +404,7 @@
 	gap: 0.3rem;
 	padding: 1.1rem 1.2rem;
 	border: 1px solid var(--app-hairline);
-	border-radius: 1rem;
+	border-radius: var(--r-lg);
 	background: var(--app-surface-soft);
 }
 

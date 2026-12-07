@@ -44,7 +44,7 @@
   align-items: center;
   min-height: 24px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
@@ -62,7 +62,7 @@
   min-height: 40px;
   padding: 0 14px;
   border: 1px solid var(--app-hairline);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 0.875rem;
   background: var(--app-bg);
 }
@@ -74,7 +74,7 @@
   display: grid;
   gap: 6px;
   padding: 16px 18px;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   background: var(--app-surface-soft);
   border: 1px solid transparent;
   min-width: 0;
@@ -89,7 +89,7 @@
 .tp-board table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 0.875rem; }
 .tp-board th, .tp-board td { padding: 10px 12px; border-bottom: 1px solid var(--app-hairline); text-align: left; vertical-align: middle; }
 .tp-board th[scope="row"] { position: sticky; inset-inline-start: 0; background: var(--app-bg); min-width: 120px; }
-.tp-cell { cursor: pointer; border-radius: 999px; }
+.tp-cell { cursor: pointer; border-radius: var(--r-pill); }
 .tp-cell[aria-pressed="true"] .tp-chip { outline: 2px solid var(--app-accent); }
 
 .tp-member-pick { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
@@ -123,7 +123,7 @@
 .md-body li.md-task { list-style: none; margin-left: -1.4em; }
 .md-body li.md-task input { margin-right: 0.35em; vertical-align: -0.1em; accent-color: var(--app-accent); }
 .md-body a { color: var(--app-accent-text); text-decoration: underline; text-underline-offset: 2px; }
-.md-body code { padding: 0.1em 0.35em; border-radius: 6px; background: var(--app-surface-soft); font-size: 0.9em; }
+.md-body code { padding: 0.1em 0.35em; border-radius: var(--r-sm); background: var(--app-surface-soft); font-size: 0.9em; }
 .md-body pre { overflow-x: auto; padding: 12px 14px; border: 1px solid var(--app-hairline); border-radius: 10px; background: var(--app-surface-soft); line-height: 1.6; }
 .md-body pre code { padding: 0; background: none; }
 .md-body blockquote { padding-left: 12px; border-left: 3px solid var(--app-hairline); color: var(--app-muted); }
@@ -131,10 +131,10 @@
 
 .md-editor-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .md-editor-modes { display: inline-flex; padding: 2px; border: 1px solid var(--app-hairline); border-radius: 10px; }
-.md-editor-modes button { min-height: 40px; padding: 0 12px; border-radius: 8px; font-size: 0.875rem; font-weight: 600; color: var(--app-muted); }
+.md-editor-modes button { min-height: 40px; padding: 0 12px; border-radius: var(--r-md); font-size: 0.875rem; font-weight: 600; color: var(--app-muted); }
 .md-editor-modes button[aria-pressed="true"] { background: var(--app-surface-soft); color: var(--app-text); }
 .md-editor-tools { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
-.md-editor-tools button { min-width: 44px; min-height: 44px; padding: 0 10px; border: 1px solid var(--app-hairline); border-radius: 8px; font-size: 0.8125rem; font-weight: 600; color: var(--app-text); }
+.md-editor-tools button { min-width: 44px; min-height: 44px; padding: 0 10px; border: 1px solid var(--app-hairline); border-radius: var(--r-md); font-size: 0.8125rem; font-weight: 600; color: var(--app-text); }
 .md-editor-tools button:hover { background: var(--app-surface-soft); }
 .md-editor-input { margin-top: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.875rem; line-height: 1.6; resize: vertical; }
 .md-editor-preview { min-height: 12rem; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--app-hairline); border-radius: 10px; }

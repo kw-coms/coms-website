@@ -34,7 +34,7 @@
 .study-page .pg-btn[data-pg='run']:hover:not(:disabled) { background: #1a5fd0; }
 .study-page .pg-btn[aria-pressed='true'] { background: #38415c; border-color: #56628a; }
 .study-page .pg-badge {
-  padding: 2px 8px; border-radius: 99px; border: 0;
+  padding: 2px 8px; border-radius: var(--r-pill); border: 0;
   background: rgba(240, 201, 58, .16); color: #f0c93a;
   font: 700 11px var(--apple-font-family);
 }
@@ -77,47 +77,47 @@
 .study-page .pg-small { min-height: 24px; padding: 0 8px; }
 .study-page .pg-out-head .pg-small:first-of-type { margin-left: auto; }
 .study-page .pg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.study-page .pg-chip { padding: 1px 9px; border-radius: 99px; font: 700 12px var(--apple-font-family); background: var(--surface-2); border: 1px solid var(--line); }
+.study-page .pg-chip { padding: 1px 9px; border-radius: var(--r-pill); font: 700 12px var(--apple-font-family); background: var(--surface-2); border: 1px solid var(--line); }
 .study-page .pg-chip.is-ok { color: var(--ok); border-color: currentColor; }
-.study-page .pg-chip.is-bad { color: #c62828; border-color: currentColor; }
+.study-page .pg-chip.is-bad { color: var(--verdict-wrong); border-color: currentColor; }
 .study-page .pg-chip.is-warn { color: var(--warn); border-color: currentColor; }
 .study-page .pg-chip.is-neutral { color: var(--muted); }
-.study-page .pg-history { max-width: 100%; font: 12px var(--apple-font-family); background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
+.study-page .pg-history { max-width: 100%; font: 12px var(--apple-font-family); background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 2px 6px; }
 .study-page .pg-stdin { margin-bottom: 8px; }
 .study-page .pg-stdin label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
 .study-page .pg-stdin textarea {
-  width: 100%; min-height: 64px; resize: vertical; padding: 8px 10px; border-radius: 8px;
+  width: 100%; min-height: 64px; resize: vertical; padding: 8px 10px; border-radius: var(--r-md);
   border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font-size: 14px; line-height: 1.5;
 }
-.study-page .pg-status { margin: 4px 0 8px; padding: 8px 12px; border-radius: 8px; font-size: 13.5px; background: var(--surface-2); border: 1px solid var(--line); }
+.study-page .pg-status { margin: 4px 0 8px; padding: 8px 12px; border-radius: var(--r-md); font-size: 13.5px; background: var(--surface-2); border: 1px solid var(--line); }
 .study-page .pg-status:empty { display: none; }
-.study-page .pg-status.is-error { border-color: #c62828; color: #c62828; }
+.study-page .pg-status.is-error { border-color: var(--verdict-wrong); color: var(--verdict-wrong); }
 .study-page .pg-status a { color: inherit; font-weight: 700; }
 .study-page .pg-out pre.pg-stdout, .study-page .pg-out pre.pg-stderr {
-  margin: 0 0 8px; padding: 10px 12px; border-radius: 8px; overflow: auto; max-height: 320px;
+  margin: 0 0 8px; padding: 10px 12px; border-radius: var(--r-md); overflow: auto; max-height: 320px;
   background: var(--surface-2); border: 1px solid var(--line); color: var(--text);
   font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-all;
 }
-.study-page .pg-out pre.pg-stderr { color: #c62828; border-color: rgba(198, 40, 40, .5); }
+.study-page .pg-out pre.pg-stderr { color: var(--verdict-wrong); border-color: color-mix(in srgb, var(--verdict-wrong) 50%, transparent); }
 .study-page .pg-diags { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
 .study-page .pg-diag {
   display: flex; flex-wrap: wrap; gap: 4px 10px; width: 100%; text-align: left; cursor: pointer;
-  padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
+  padding: 6px 10px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
   font: 13.5px/1.5 var(--apple-font-family);
 }
 .study-page .pg-diag:hover { border-color: var(--accent); }
 .study-page .pg-diag:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.study-page .pg-diag.is-error { border-left: 4px solid #c62828; }
+.study-page .pg-diag.is-error { border-left: 4px solid var(--verdict-wrong); }
 .study-page .pg-diag.is-warning { border-left: 4px solid var(--warn); }
 .study-page .pg-diag-pos { font-weight: 800; text-decoration: underline; white-space: nowrap; }
 .study-page .pg-diag-msg { font-family: var(--study-mono); font-size: 13px; word-break: break-word; }
 .study-page .pg-diag-hint { margin: 2px 0 0 10px; font-size: 13px; color: var(--muted); }
-.study-page .pg-frame { box-sizing: border-box; display: block; width: 100%; height: 240px; border: 1px solid var(--line); border-radius: 8px; background: #fff; margin-bottom: 8px; }
+.study-page .pg-frame { box-sizing: border-box; display: block; width: 100%; height: 240px; border: 1px solid var(--line); border-radius: var(--r-md); background: #fff; margin-bottom: 8px; }
 .study-page .pg-compare { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; margin-top: 4px; }
 .study-page .pg-compare-result { font-size: 13.5px; min-width: 0; flex: 1 1 220px; }
 .study-page .pg-compare-result.is-ok { color: var(--ok); }
-.study-page .pg-compare-result.is-bad { color: #c62828; }
-.study-page .pg-diff { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); color: var(--text); font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow: auto; }
+.study-page .pg-compare-result.is-bad { color: var(--verdict-wrong); }
+.study-page .pg-diff { margin: 6px 0 0; padding: 8px 10px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); color: var(--text); font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow: auto; }
 .study-page .pg-diff-del { background: rgba(198, 40, 40, .14); }
 .study-page .pg-diff-add { background: rgba(31, 138, 76, .16); }
 

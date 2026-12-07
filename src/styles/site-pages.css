@@ -133,7 +133,7 @@
 	grid-auto-columns: minmax(0, 1fr);
 	margin: 0;
 	border: 1px solid var(--app-hairline);
-	border-radius: 16px;
+	border-radius: var(--r-lg);
 	background: color-mix(in srgb, var(--app-surface) 86%, transparent);
 	backdrop-filter: blur(6px);
 }
@@ -186,7 +186,7 @@
 	min-height: 36px;
 	padding: 0 14px;
 	border: 1px solid var(--app-hairline-strong);
-	border-radius: 999px;
+	border-radius: var(--r-pill);
 	background: transparent;
 	color: var(--app-text);
 	font: inherit;
@@ -294,7 +294,7 @@
 	gap: 0 12px;
 	min-height: 0;
 	padding: 20px 20px 18px;
-	border-radius: 16px;
+	border-radius: var(--r-lg);
 	box-shadow: none;
 }
 .app-card-head {
@@ -316,7 +316,7 @@
 	width: 64px;
 	height: 64px;
 	flex: none;
-	border-radius: 6px;
+	border-radius: var(--r-sm);
 	object-fit: cover;
 }
 .app-card-images img:first-child {

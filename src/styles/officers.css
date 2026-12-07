@@ -13,7 +13,7 @@
   min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--app-hairline);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--app-muted);
@@ -41,7 +41,7 @@
   display: grid;
   gap: 10px;
   padding: 16px 18px;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   background: var(--app-surface-soft);
   min-width: 0;
 }
@@ -71,7 +71,7 @@
   align-items: center;
   min-height: 22px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
@@ -121,7 +121,7 @@
   align-items: center;
   min-height: 24px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 0.75rem;
   font-weight: 700;
   background: var(--app-surface);

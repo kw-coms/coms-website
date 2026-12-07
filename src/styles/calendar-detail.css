@@ -37,7 +37,7 @@
 	align-items: center;
 	justify-content: center;
 	border: 1px solid var(--app-hairline);
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: var(--app-surface);
 	color: var(--app-muted);
 	cursor: pointer;
@@ -56,7 +56,7 @@
 	gap: 0.55rem;
 	align-items: flex-start;
 	border: 1px solid var(--app-hairline);
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: var(--app-surface);
 	padding: 0.65rem 0.75rem;
 	transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
@@ -68,7 +68,7 @@
 }
 
 .calendar-day-detail-canceled {
-	background: color-mix(in srgb, #dc2626 6%, var(--app-surface));
+	background: color-mix(in srgb, var(--verdict-wrong) 6%, var(--app-surface));
 }
 
 .calendar-day-detail-selected {
@@ -88,7 +88,7 @@
 	width: 0.5rem;
 	height: 0.5rem;
 	margin-top: 0.35rem;
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: var(--app-accent);
 	flex: 0 0 auto;
 }
@@ -122,7 +122,7 @@
 	display: inline-flex !important;
 	margin-top: 0 !important;
 	border: 1px solid color-mix(in srgb, var(--calendar-event-color, var(--app-accent)) 42%, transparent);
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: color-mix(in srgb, var(--calendar-event-color, var(--app-accent)) 13%, var(--app-surface));
 	padding: 0.12rem 0.45rem;
 	color: var(--app-accent-text) !important;
@@ -142,7 +142,7 @@
 .calendar-exception-editor button {
 	min-height: 2rem;
 	border: 1px solid var(--app-hairline);
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: var(--app-surface-soft);
 	padding: 0 0.75rem;
 	color: var(--app-text);
@@ -152,7 +152,7 @@
 }
 
 .calendar-day-detail-actions button.is-danger {
-	color: #dc2626;
+	color: var(--verdict-wrong);
 }
 
 .calendar-day-detail-actions button:disabled,
@@ -199,7 +199,7 @@
 }
 
 .calendar-day-detail-message.is-error {
-	color: #dc2626;
+	color: var(--verdict-wrong);
 }
 
 /* Recurring (repeating) schedule admin manager */
@@ -249,7 +249,7 @@
 
 .recurring-schedule-item-badge {
 	border: 1px solid color-mix(in srgb, var(--app-accent) 42%, transparent);
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: color-mix(in srgb, var(--app-accent) 13%, var(--app-surface));
 	padding: 0.1rem 0.42rem;
 	color: var(--app-accent-text);
@@ -273,7 +273,7 @@
 
 .recurring-schedule-item-actions button {
 	border: 1px solid var(--app-hairline);
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: var(--app-surface-soft);
 	padding: 0.3rem 0.6rem;
 	font-size: 0.8rem;
@@ -285,7 +285,7 @@
 .recurring-schedule-delete {
 	display: inline-flex;
 	align-items: center;
-	color: #dc2626;
+	color: var(--verdict-wrong);
 }
 
 .recurring-weekday-picker {

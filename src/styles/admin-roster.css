@@ -1,6 +1,6 @@
 .coms-roster-account {
   display: inline-block;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   padding: 0.1rem 0.4rem;
   background: var(--app-accent-soft);
   color: var(--app-accent-text);

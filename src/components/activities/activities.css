@@ -133,7 +133,7 @@
 	gap: 0.4rem;
 	padding: 0.2rem 0.6rem;
 	border: 1px solid var(--app-hairline-strong);
-	border-radius: 999px;
+	border-radius: var(--r-pill);
 	color: var(--app-muted);
 	font-size: 0.78rem;
 	font-weight: 700;
@@ -617,7 +617,7 @@
 .act-progress-track {
 	height: 8px;
 	overflow: hidden;
-	border-radius: 999px;
+	border-radius: var(--r-pill);
 	background: var(--app-hairline);
 }
 
@@ -672,7 +672,7 @@
 	align-items: center;
 	gap: 0.5rem;
 	padding: 0.7rem 1.2rem;
-	border-radius: 999px;
+	border-radius: var(--r-pill);
 	background: var(--app-accent);
 	color: var(--app-bg);
 	font-weight: 700;

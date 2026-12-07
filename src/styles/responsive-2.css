@@ -79,7 +79,7 @@
 	gap: 1rem;
 	align-items: stretch;
 	border: 1px solid var(--app-hairline);
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: var(--app-surface);
 	box-shadow: 0 10px 26px rgb(0 0 0 / 0.05);
 }
@@ -118,7 +118,7 @@
 	display: inline-flex;
 	width: fit-content;
 	align-items: center;
-	border-radius: 999px;
+	border-radius: var(--r-pill);
 	border: 1px solid var(--app-hairline);
 	padding: 0.25rem 0.6rem;
 	background: var(--app-surface-soft);
@@ -153,7 +153,7 @@
 	display: grid;
 	gap: 1rem;
 	border: 1px solid var(--app-hairline);
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: var(--app-surface);
 	padding: 1rem;
 }
@@ -181,7 +181,7 @@
 	min-height: 2.75rem;
 	width: 100%;
 	border: 1px solid var(--app-hairline);
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: var(--app-surface-soft);
 	padding: 0.7rem 0.8rem;
 	color: var(--app-text);
@@ -253,7 +253,7 @@
 	gap: 0.5rem;
 	justify-items: end;
 	border: 1px solid var(--app-hairline);
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: var(--app-surface-soft);
 	padding: 0.9rem;
 	text-align: right;
@@ -292,7 +292,7 @@
 	gap: 0.9rem;
 	align-items: center;
 	border: 1px dashed color-mix(in srgb, var(--app-accent) 32%, var(--app-hairline));
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: color-mix(in srgb, var(--app-accent) 5%, var(--app-surface-soft));
 	padding: 0.8rem 0.9rem;
 	transition:
@@ -357,7 +357,7 @@
 	align-items: center;
 	gap: 0.45rem;
 	border: 1px solid var(--app-hairline);
-	border-radius: 999px;
+	border-radius: var(--r-pill);
 	background: var(--app-surface-soft);
 	padding: 0.65rem 1rem;
 	color: var(--app-accent-text);
@@ -383,7 +383,7 @@
 	display: grid;
 	gap: 0.65rem;
 	border: 1px solid var(--app-hairline);
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: var(--app-surface-soft);
 	padding: 0.75rem;
 }
@@ -478,7 +478,7 @@
 	gap: 1rem;
 	align-items: center;
 	border: 1px solid var(--app-hairline);
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: var(--app-surface);
 	padding: 1rem;
 }
@@ -500,7 +500,7 @@
 	min-height: 3rem;
 	align-items: center;
 	justify-content: center;
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: var(--app-accent-soft);
 	color: var(--app-accent-text);
 	font-size: 1rem;
@@ -530,7 +530,7 @@
 	align-items: center;
 	gap: 0.25rem;
 	border: 1px solid color-mix(in srgb, var(--app-accent) 24%, var(--app-hairline));
-	border-radius: 999px;
+	border-radius: var(--r-pill);
 	background: var(--app-accent-soft);
 	padding: 0.18rem 0.5rem;
 	color: var(--app-accent-text);
@@ -560,7 +560,7 @@
 	align-items: center;
 	gap: 0.2rem;
 	border: 1px solid var(--app-hairline);
-	border-radius: 999px;
+	border-radius: var(--r-pill);
 	background: var(--app-surface-soft);
 	padding: 0.22rem 0.5rem;
 	color: var(--app-muted);
@@ -641,7 +641,7 @@
 	align-items: center;
 	justify-content: center;
 	gap: 0.4rem;
-	border-radius: 999px;
+	border-radius: var(--r-pill);
 	border: 1px solid var(--app-hairline);
 	background: var(--app-surface-soft);
 	padding: 0.55rem 0.85rem;
@@ -663,7 +663,7 @@
 .club-event-toast {
 	margin: 0 1rem 1rem;
 	border: 1px solid color-mix(in srgb, var(--app-accent) 22%, var(--app-hairline));
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 	background: var(--app-accent-soft);
 	padding: 0.75rem 0.9rem;
 	color: var(--app-accent-text);

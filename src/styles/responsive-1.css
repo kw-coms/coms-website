@@ -13,7 +13,7 @@
 .apple-route .shape-cut-sm,
 .apple-route .shape-cut-top {
 	clip-path: none;
-	border-radius: 0.5rem;
+	border-radius: var(--r-md);
 }
 
 .apple-route input,
@@ -510,7 +510,7 @@
 		justify-content: center;
 		min-height: 0.55rem;
 		padding: 0;
-		border-radius: 9999px;
+		border-radius: var(--r-pill);
 		color: transparent;
 	}
 
@@ -629,7 +629,7 @@ body {
 .community-compose-meta,
 .community-compose-actions,
 .community-compose-error {
-	border-radius: 8px;
+	border-radius: var(--r-md);
 	border: 1px solid var(--app-hairline);
 	background: var(--app-surface);
 	padding: 0.75rem;

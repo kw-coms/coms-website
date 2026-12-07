@@ -23,7 +23,7 @@
 .hackathon-scores { min-width: 0; }
 
 .hackathon-status {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 12px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 12px; border-radius: var(--r-pill);
   font-size: 13px; font-weight: 700; white-space: nowrap; border: 1px solid currentColor;
 }
 .hackathon-status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }

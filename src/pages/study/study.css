@@ -51,7 +51,7 @@
   background: var(--surface-2);
   border: 1px solid var(--line);
   padding: 1px 6px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   font-size: 0.88em;
   overflow-wrap: anywhere;
 }
@@ -91,7 +91,7 @@
 .study-page .progress {
   height: 6px;
   background: color-mix(in srgb, var(--app-text) 10%, transparent);
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   overflow: hidden;
   margin: 8px 0 4px;
 }
@@ -99,7 +99,7 @@
   height: 100%;
   width: 0;
   background: var(--app-accent);
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   transition: width .3s;
 }
 .study-page .progress-label {
@@ -186,7 +186,7 @@
   font-size: 13px;
   font-weight: 700;
   padding: 3px 12px;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   border: 1.5px solid;
 }
 .study-page .chip.html {
@@ -342,7 +342,7 @@
 }
 .study-page .bm {
   padding: 10px 20px 20px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
 }
 .study-page .bm-margin {
   background: #f9cc9d55;
@@ -468,7 +468,7 @@
   color: #d5d9e4;
   font-size: 12.5px;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   cursor: pointer;
   font-family: inherit;
 }
@@ -620,7 +620,7 @@
   position: absolute; top: 8px; right: 8px;
   border: 1px solid #3a4157; background: #252b3b; color: #d5d9e4;
   font: 600 12px var(--apple-font-family);
-  padding: 3px 9px; border-radius: 6px; cursor: pointer;
+  padding: 3px 9px; border-radius: var(--r-sm); cursor: pointer;
   opacity: .0; transition: opacity .15s;
 }
 .study-page pre.code:hover .code-copy,
@@ -646,7 +646,7 @@
 .study-hub-lead { color: var(--app-muted); font-size: 16px; line-height: 1.6; margin: 0; max-width: 32em; text-wrap: pretty; }
 .study-overview { display: flex; flex-direction: column; gap: 10px; min-height: 82px; justify-content: flex-end; }
 .study-overview[data-reserve] { min-height: 132px; }
-.study-overview-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; border: 1px solid var(--app-hairline); border-radius: 16px; background: color-mix(in srgb, var(--app-surface) 86%, transparent); backdrop-filter: blur(6px); }
+.study-overview-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; border: 1px solid var(--app-hairline); border-radius: var(--r-lg); background: color-mix(in srgb, var(--app-surface) 86%, transparent); backdrop-filter: blur(6px); }
 .study-overview-stats > div { display: flex; flex-direction: column-reverse; gap: 2px; padding: 14px 16px; min-width: 0; }
 .study-overview-stats > div + div { border-left: 1px solid var(--app-hairline); }
 .study-overview-stats dt { font-size: 12.5px; font-weight: 600; color: var(--app-muted); }
@@ -660,7 +660,7 @@
 .study-algorithm-link { min-height: 48px; margin-bottom: 16px; }
 .study-algorithm-link span { flex: 1; white-space: normal; }
 .study-hub-track-links { display: flex; flex-wrap: wrap; gap: 8px; }
-.study-hub-track-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--app-hairline); border-radius: 999px; color: var(--app-text); font-size: 13px; font-weight: 700; text-decoration: none; }
+.study-hub-track-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--app-hairline); border-radius: var(--r-pill); color: var(--app-text); font-size: 13px; font-weight: 700; text-decoration: none; }
 .study-hub-track-links a:hover, .study-hub-track-links a:focus-visible { border-color: var(--app-accent); background: var(--app-accent-soft); }
 .study-hub-track-links a:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 
@@ -692,7 +692,7 @@
 .study-card-link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
 .study-card-link:focus-visible { outline: none; }
 .study-card:has(.study-card-link:focus-visible), .study-card:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 3px; }
-.study-card-go { pointer-events: none; position: absolute; top: 24px; right: 20px; box-sizing: content-box; padding: 6px; border-radius: 99px; color: var(--app-subtle); transition: transform .18s ease, color .18s ease, background-color .18s ease; }
+.study-card-go { pointer-events: none; position: absolute; top: 24px; right: 20px; box-sizing: content-box; padding: 6px; border-radius: var(--r-pill); color: var(--app-subtle); transition: transform .18s ease, color .18s ease, background-color .18s ease; }
 .study-card:hover, .study-card:has(.study-card-link:focus-visible), .study-card:focus-visible { transform: translateY(-3px); border-color: var(--app-accent-border); box-shadow: 0 14px 32px color-mix(in srgb, var(--app-text) 14%, transparent); }
 .study-card:hover .study-card-go, .study-card:has(.study-card-link:focus-visible) .study-card-go { transform: translateX(2px); color: var(--app-accent-text); background: var(--app-accent-soft); }
 .study-card-sub { font-size: 13px; font-weight: 500; color: var(--app-subtle); }
@@ -740,7 +740,7 @@
 .study-page .circuit-stepper[hidden], .study-page .circuit .cb[hidden] { display: none; }
 .study-page .circuit .cb {
   border: 1px solid var(--line); background: var(--surface); color: var(--text);
-  font: 600 13px var(--apple-font-family); padding: 6px 12px; border-radius: 99px; cursor: pointer; min-height: 34px;
+  font: 600 13px var(--apple-font-family); padding: 6px 12px; border-radius: var(--r-pill); cursor: pointer; min-height: 34px;
   white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
 }
 .study-page .circuit .cb:hover:not(:disabled) { border-color: var(--accent); }
@@ -889,7 +889,7 @@
   margin: 0 0 8px;
   padding: 0 14px;
   border: 1px solid var(--line);
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -909,7 +909,7 @@
   gap: 8px;
   padding: 0 16px;
   border: 1px solid var(--line);
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: var(--surface);
   color: var(--text);
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
@@ -946,7 +946,7 @@
   display: inline-grid;
   place-items: center;
   border: 0;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: transparent;
   color: var(--muted);
   cursor: pointer;
@@ -972,7 +972,7 @@
 .study-page .reader-sheet h3 { margin: 18px 0 8px; font-size: 13px; color: var(--muted); }
 .study-page .reader-sheet-toc ol { list-style: none; margin: 0; padding: 0; }
 .study-page .reader-sheet-toc li { margin: 0; }
-.study-page .reader-sheet-toc a { display: flex; align-items: center; min-height: 44px; padding: 0 8px; border-radius: 8px; color: var(--text); text-decoration: none; }
+.study-page .reader-sheet-toc a { display: flex; align-items: center; min-height: 44px; padding: 0 8px; border-radius: var(--r-md); color: var(--text); text-decoration: none; }
 .study-page .reader-sheet-toc li.sub a { padding-left: 24px; min-height: 40px; font-size: 14px; color: var(--muted); }
 .study-page .reader-sheet-toc a[aria-current] { color: var(--accent-text); font-weight: 700; background: var(--accent-soft); }
 .study-page .reader-seg { display: flex; gap: 8px; }
@@ -990,13 +990,13 @@
 }
 .study-page .reader-seg button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); font-weight: 800; }
 .study-page .reader-keys { margin: 16px 0 0; font-size: 13px; color: var(--muted); }
-.study-page .reader-keys kbd { padding: 1px 7px; border: 1px solid var(--line); border-radius: 6px; font-family: var(--study-mono); }
+.study-page .reader-keys kbd { padding: 1px 7px; border: 1px solid var(--line); border-radius: var(--r-sm); font-family: var(--study-mono); }
 .study-page :is(.reader-fab, .reader-icon, .reader-seg button, .reader-quiz-all, .reader-pager a, .reader-sheet-toc a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (min-width: 901px) {
   .study-page .reader-sheet-toc { display: none; }
   .study-page .reader-fab-narrow { display: none; }
   .study-page .reader-fab-wide { display: inline; }
-  .study-page dialog.reader-sheet { margin: auto; border-radius: 16px; }
+  .study-page dialog.reader-sheet { margin: auto; border-radius: var(--r-lg); }
 }
 @media (max-width: 900px) {
   .study-page .reader-resume { right: 16px; }

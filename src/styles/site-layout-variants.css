@@ -10,7 +10,7 @@
 
 :root[data-site-layout='learn'] .compact-home__learning-link {
   min-height: 72px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: var(--app-accent-soft);
 }
 
@@ -93,7 +93,7 @@
 }
 
 :root[data-site-layout='learn'] .study-card {
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   box-shadow: inset 4px 0 var(--app-accent);
 }
 
@@ -139,7 +139,7 @@
 }
 
 :root[data-site-layout='learn'] .apps-directory .app-card-showcase {
-  border-radius: 6px;
+  border-radius: var(--r-sm);
 }
 
 :root[data-site-layout='works'] .apps-directory .site-head {
@@ -154,7 +154,7 @@
   margin-top: 24px;
   overflow: hidden;
   border: 1px solid var(--app-hairline);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: var(--app-surface);
 }
 
