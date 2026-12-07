@@ -99,7 +99,7 @@ const IntroPlayback = lazy(() => import('./components/common/ComsIntro').then(({
 const FONTS_QUERY_KEY = ['app-shell', 'fonts']
 
 // A judge or CTF problem keeps its workspace (typed code, flag) when only the trailing view segment changes.
-const pageKey = (pathname: string) => pathname.replace(/^(\/study\/(?:algorithms\/[1-9]\d*|ctf\/[^/]+))\/(?:submit|status|solvers|help)$/, '$1')
+const pageKey = (pathname: string) => pathname.replace(/(.)\/$/, '$1').replace(/^(\/study\/(?:algorithms\/[1-9]\d*|ctf\/[^/]+))\/(?:submit|status|solvers|help)$/, '$1')
 
 function App() {
   const { user } = useAuth()
