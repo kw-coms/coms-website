@@ -24,17 +24,24 @@ import java.util.Set;
 @Transactional(readOnly = true)
 public class StudyCourseProgressService {
     private static final Set<String> PRACTICE_IDS = loadPracticeIds();
-    private static final Map<String, Set<String>> CHAPTERS = Map.of(
-            "web", Set.of("start", "html", "css", "js", "project", "next"),
-            "arduino", Set.of("start", "basics", "input", "serial", "analog", "sensor", "modules", "project", "next"),
-            "c", Set.of("start", "anatomy", "types", "branch", "loop", "array", "func", "pointer", "struct", "project", "next"),
-            "java", Set.of("start", "anatomy", "vars", "input", "flow", "array", "method", "class", "inherit", "exception", "project", "next"),
-            "python", Set.of("start", "values", "cond", "loop", "data", "str", "func", "module", "error", "class", "project", "next"),
-            "sql", Set.of("start", "read", "join", "practice", "analysis", "integrity"),
-            "app", Set.of("flow", "state", "data", "check", "navigation", "offline"),
-            "git", Set.of("start", "branch", "review", "recover", "conflict", "release", "review_flow", "conflict_lab", "history", "release_check", "team_handoff", "recovery_plan"),
-            "prompt", Set.of("task", "context", "verify", "privacy", "evaluation", "workflow", "schema", "examples", "revision", "sources", "evaluation_lab", "approval"),
-            "security", Set.of("scope", "web", "access", "operate", "account", "incident", "web_hacking", "app_hacking", "log_analysis", "network_records", "forensics", "crypto_basics", "misc")
+    private static final Map<String, Set<String>> CHAPTERS = Map.ofEntries(
+            Map.entry("web", Set.of("start", "html", "css", "js", "project", "next")),
+            Map.entry("arduino", Set.of("start", "basics", "input", "serial", "analog", "sensor", "modules", "project", "next")),
+            Map.entry("c", Set.of("start", "anatomy", "types", "branch", "loop", "array", "func", "pointer", "struct", "project", "next")),
+            Map.entry("java", Set.of("start", "anatomy", "vars", "input", "flow", "array", "method", "class", "inherit", "exception", "project", "next")),
+            Map.entry("python", Set.of("start", "values", "cond", "loop", "data", "str", "func", "module", "error", "class", "project", "next")),
+            Map.entry("sql", Set.of("start", "read", "join", "practice", "analysis", "integrity")),
+            Map.entry("app", Set.of("flow", "state", "data", "check", "navigation", "offline")),
+            Map.entry("git", Set.of("start", "branch", "review", "recover", "conflict", "release", "review_flow", "conflict_lab", "history", "release_check", "team_handoff", "recovery_plan")),
+            Map.entry("prompt", Set.of("task", "context", "verify", "privacy", "evaluation", "workflow", "schema", "examples", "revision", "sources", "evaluation_lab", "approval")),
+            Map.entry("security", Set.of("scope", "web", "access", "operate", "account", "incident", "web_hacking", "app_hacking", "log_analysis", "network_records", "forensics", "crypto_basics", "misc")),
+            Map.entry("web-hacking", Set.of("wh_scope", "wh_http", "wh_auth", "wh_access", "wh_inject", "wh_xss", "wh_server", "wh_defense")),
+            Map.entry("app-hacking", Set.of("scope", "apk", "static", "storage", "network", "dynamic", "obfus", "ios")),
+            Map.entry("system-hacking", Set.of("sh_scope", "sh_linux_perm", "sh_misconfig", "sh_services", "sh_windows", "sh_kernel", "sh_detect", "sh_harden")),
+            Map.entry("pwnable", Set.of("pw_scope", "pw_memory", "pw_stack", "pw_bugs", "pw_mitigation", "reversing", "pw_fix", "pw_ctf")),
+            Map.entry("log-analysis", Set.of("purpose", "formats", "cli", "timeline", "authattack", "webattack", "pyagg", "detect")),
+            Map.entry("forensics", Set.of("principles", "signatures", "metadata", "timeline", "artifacts", "memory", "network", "stego")),
+            Map.entry("misc", Set.of("approach", "encoding", "cipher", "fileformat", "automate", "regex_tables", "vm_esolang", "symbols"))
     );
 
     private final JdbcClient jdbc;

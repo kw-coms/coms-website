@@ -2665,7 +2665,7 @@ test('quick jump is offered beside the menu button on a phone', async ({ page })
   await dialog.getByRole('combobox', { name: '어디로 갈까요?' }).fill('ㅎㄷ')
   await expect(dialog.getByRole('option')).toHaveText([
     /활동/, /활동 기록/, /사용자 행동과 화면/,
-    /구조화된 결과 요청하기/, /오류를 좁혀 다시 요청하기/, /순서 지키는 신호등/,
+    /구조화된 결과 요청하기/, /오류를 좁혀 다시 요청하기/, /하드닝 체크리스트와 보고서/, /순서 지키는 신호등/,
   ])
   // A tap goes there. The page is for members, so a guest lands on its guide screen (not a redirect).
   await dialog.getByRole('option', { name: /활동 기록/ }).click()
