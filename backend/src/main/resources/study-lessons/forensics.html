@@ -1,7 +1,7 @@
 <nav class="toc" aria-label="목차">
   <div class="toc-title">COM's 디지털 포렌식 스터디</div>
   <div class="progress"><div id="progress-bar"></div></div>
-  <div class="progress-label" id="progress-label">진도 0 / 8</div>
+  <div class="progress-label" id="progress-label">진도 0 / 9</div>
   <ol>
     <li><a href="#principles">1. 포렌식 원칙과 증거 무결성</a></li>
     <li class="sub"><a href="#principles-order">휘발성 순서와 수집 계획</a></li>
@@ -44,13 +44,20 @@
     <li class="sub"><a href="#stego-chunk">청크, 꼬리 데이터, 메타데이터</a></li>
     <li class="sub"><a href="#stego-text">공백과 제로폭 문자</a></li>
     <li class="sub"><a href="#stego-detect">검출 도구와 풀이 순서</a></li>
+    <li><a href="#wireshark">9. Wireshark와 tshark 실전</a></li>
+    <li class="sub"><a href="#wireshark-filters">캡처 필터와 표시 필터, 자주 쓰는 15개</a></li>
+    <li class="sub"><a href="#wireshark-view">색, 열, Follow Stream, Export Objects</a></li>
+    <li class="sub"><a href="#wireshark-stats">Statistics와 Expert Info로 전체 그림 보기</a></li>
+    <li class="sub"><a href="#wireshark-tls">TLS 키 로그로 복호화하기</a></li>
+    <li class="sub"><a href="#wireshark-tshark">GUI 작업과 tshark 대응표</a></li>
+    <li class="sub"><a href="#wireshark-case">CTF 형식 분석 한 번 해 보기</a></li>
   </ol>
 </nav>
 <div class="study-main">
   <header class="hero">
     <p class="cine-hud page-crumb">COM'S / 스터디 · FORENSICS</p>
     <h1 class="page-title cine-lines"><span class="cine-m"><span>디지털 포렌식: 증거를 바꾸지 않고 읽는 법</span></span></h1>
-    <p>증거 무결성과 해시에서 시작해 파일 시그니처·카빙, 메타데이터, 파일 시스템 타임라인, OS·브라우저 아티팩트, 메모리, 패킷, 스테가노그래피까지 직접 만든 합성 자료로 따라가는 입문 자료입니다. 출력은 이 환경에서 실제로 실행한 결과이고, 메모리 장은 예시 출력임을 따로 표시합니다.</p>
+    <p>증거 무결성과 해시에서 시작해 파일 시그니처·카빙, 메타데이터, 파일 시스템 타임라인, OS·브라우저 아티팩트, 메모리, 패킷, 스테가노그래피, Wireshark·tshark 실전까지 직접 만든 합성 자료로 따라가는 입문 자료입니다. 출력은 이 환경에서 실제로 실행한 결과이고, 메모리 장은 예시 출력임을 따로 표시합니다.</p>
     <div class="chips"><span class="chip">무결성·해시</span><span class="chip">시그니처·메타데이터</span><span class="chip">타임라인·아티팩트</span><span class="chip">메모리·패킷·스테가노그래피</span></div>
   </header>
   <section class="part" id="principles" data-part="principles">
@@ -1544,7 +1551,7 @@ $ tshark -r capture.pcap -Y dns -T fields -e frame.time -e dns.qry.name
 $ tshark -r capture.pcap -Y 'tls.handshake.extensions_server_name' \
          -T fields -e ip.dst -e tls.handshake.extensions_server_name
 $ tcpflow -r capture.pcap -o flows                              <span class="c"># 스트림별 파일로 분리</span></pre>
-    <p>Wireshark GUI에서는 <b>Statistics → Conversations</b>(누가 누구와 얼마나), <b>Follow → TCP Stream</b>, <b>File → Export Objects → HTTP</b>가 같은 기능입니다. 표시 필터(<code>http.request</code>, <code>tcp.stream eq 0</code>, <code>dns.qry.name contains "example"</code>)를 입력해 범위를 좁힙니다.</p>
+    <p>필터, 통계, TLS 복호화, tshark 대응표는 <a href="#wireshark">9장 Wireshark와 tshark 실전</a>에서 이어집니다. Wireshark GUI에서는 <b>Statistics → Conversations</b>(누가 누구와 얼마나), <b>Follow → TCP Stream</b>, <b>File → Export Objects → HTTP</b>가 같은 기능입니다. 표시 필터(<code>http.request</code>, <code>tcp.stream eq 0</code>, <code>dns.qry.name contains "example"</code>)를 입력해 범위를 좁힙니다.</p>
     <div class="table-wrap"><table class="ref">
       <tr><th>자주 막히는 점</th><th>원인</th><th>대응</th></tr>
       <tr><td>꺼낸 PNG가 안 열림</td><td>청크 인코딩 줄이 섞였거나, <code>Content-Encoding: gzip</code></td><td>디코딩 후 시그니처 확인</td></tr>
@@ -1906,5 +1913,140 @@ hotel line^I$</pre>
     </div>
     <div class="tip"><b>🧩 8장 미니 과제</b>① 위 LSB 코드에서 메시지를 <b>G 채널</b>에 넣도록 <code>channel</code> 값을 바꾸고, 다른 채널로 읽으면 어떤 값이 나오는지 비교하세요. ② 8-3의 <code>chunk</code> 함수를 이용해 <code>IEND</code> 뒤에 ZIP 바이트를 붙인 PNG를 만들고 <code>unzip -l</code>로 열어 보세요. ③ <a href="/study/ctf?category=STEGO">STEGO 분야의 CTF 문제</a> 하나를 골라 8-5의 순서(메타데이터 → 파일 속 파일 → 이미지 내용)에 따라 풀고, 어느 단계에서 답이 나왔는지 기록합니다. 막히면 <a href="/study/ctf?category=FORENSICS">FORENSICS 분야</a>의 시그니처·카빙 문제로 돌아가 2장을 다시 봅니다.</div>
     <label class="done-check"><input type="checkbox" data-done="stego"> 8장 완료</label>
+  </section>
+
+  <section class="part" id="wireshark" data-part="wireshark">
+    <h2>9. Wireshark와 tshark 실전</h2>
+    <p class="lead">7장이 pcap의 구조와 개념이었다면, 이 장은 <b>Wireshark와 tshark를 실제로 다루는 법</b>입니다. 필터를 쓰는 법, 화면에서 하는 일을 명령줄로 옮기는 법, TLS 복호화, 그리고 CTF 형식의 분석 한 번을 따라갑니다.</p>
+    <p>메뉴 이름은 4.x 계열을 기준으로 하며 버전에 따라 위치가 조금 다를 수 있습니다. 명령과 출력 중 이 환경에서 실행하지 않은 것은 <b>예시</b>라고 표시합니다. 주소는 문서 예시용(<code>192.0.2.x</code>, <code>203.0.113.x</code>)입니다.</p>
+    <div class="warn"><b>캡처는 허가받은 네트워크에서만</b>7장과 같습니다. 내 컴퓨터의 내 트래픽, 직접 만든 실습망, 허가받은 장비 밖에서는 캡처하지 않고, 분석 파일에 비밀번호나 개인 정보가 있으면 필요한 만큼만 보관합니다.</div>
+
+    <h3 id="wireshark-filters"><span class="num">9-1</span>캡처 필터와 표시 필터, 자주 쓰는 15개</h3>
+    <p>Wireshark에는 필터가 두 종류이고 <b>문법도 시점도 다릅니다</b>. 가장 흔한 혼동입니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>구분</th><th>캡처 필터 (BPF)</th><th>표시 필터</th></tr>
+      <tr><td>언제 적용</td><td><b>캡처를 시작할 때</b>. 조건에 안 맞는 패킷은 저장하지 않음</td><td>이미 잡힌 패킷을 <b>보는 중</b>에. 언제든 바꿀 수 있고 파일은 그대로</td></tr>
+      <tr><td>문법</td><td>libpcap(tcpdump와 같음): <code>host 192.0.2.15</code>, <code>tcp port 80</code>, <code>net 192.0.2.0/24</code>, <code>not port 22</code></td><td>Wireshark 고유: <code>ip.addr == 192.0.2.15</code>, <code>http.request</code>, <code>tcp.port == 80</code></td></tr>
+      <tr><td>tshark 옵션</td><td><code>-f "tcp port 80"</code></td><td><code>-Y 'http.request'</code> (파일 읽기 때)</td></tr>
+      <tr><td>쓰임</td><td>파일이 너무 커질 때, 필요한 호스트만 잡을 때. 놓친 패킷은 되돌릴 수 없음</td><td>분석 단계의 거의 모든 작업</td></tr>
+    </table></div>
+    <p>모르는 상태로 처음 캡처할 때는 캡처 필터를 거의 쓰지 않고 넓게 잡은 뒤 표시 필터로 좁히는 것이 안전합니다. 아래는 표시 필터 입력 칸에 쓰는 <b>자주 쓰는 15개</b>입니다. 입력 칸이 초록색이면 문법이 맞고 빨간색이면 틀린 것입니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>#</th><th>표시 필터</th><th>찾는 것</th></tr>
+      <tr><td>1</td><td><code>ip.addr == 192.0.2.15</code></td><td>이 주소가 출발지 또는 목적지인 패킷</td></tr>
+      <tr><td>2</td><td><code>ip.src == 192.0.2.15 &amp;&amp; ip.dst == 203.0.113.50</code></td><td>방향까지 정한 통신(<code>&amp;&amp;</code>는 <code>and</code>)</td></tr>
+      <tr><td>3</td><td><code>tcp.port == 8080</code></td><td>출발·목적 어느 쪽이든 이 TCP 포트</td></tr>
+      <tr><td>4</td><td><code>tcp.stream eq 3</code></td><td>Wireshark가 번호를 붙인 TCP 연결 하나</td></tr>
+      <tr><td>5</td><td><code>http.request.method == "POST"</code></td><td>폼 제출·업로드 요청</td></tr>
+      <tr><td>6</td><td><code>http.response.code &gt;= 400</code></td><td>오류 응답(스캔·공격 시도 단서)</td></tr>
+      <tr><td>7</td><td><code>http.request.uri contains "login"</code></td><td>URI에 문자열이 포함된 요청</td></tr>
+      <tr><td>8</td><td><code>http.host contains "example"</code></td><td>Host 헤더로 대상 사이트 좁히기</td></tr>
+      <tr><td>9</td><td><code>dns.qry.name contains "example"</code></td><td>DNS 질의 이름(터널링·악성 도메인 단서)</td></tr>
+      <tr><td>10</td><td><code>tcp.flags.syn == 1 &amp;&amp; tcp.flags.ack == 0</code></td><td>연결 시도(SYN)만. 포트 스캔 확인</td></tr>
+      <tr><td>11</td><td><code>tcp.analysis.retransmission</code></td><td>재전송된 패킷(품질 문제, 손실)</td></tr>
+      <tr><td>12</td><td><code>tls.handshake.type == 1</code></td><td>TLS ClientHello(연결 시작)</td></tr>
+      <tr><td>13</td><td><code>tls.handshake.extensions_server_name</code></td><td>SNI가 있는 패킷(어느 사이트인지)</td></tr>
+      <tr><td>14</td><td><code>frame contains "COMS{"</code></td><td>패킷 어디든 이 바이트열이 있는 것(플래그 사냥)</td></tr>
+      <tr><td>15</td><td><code>http.authorization</code></td><td>Authorization 헤더가 있는 요청(평문 HTTP의 인증 정보)</td></tr>
+    </table></div>
+    <p>연산자: <code>==</code>, <code>contains</code>(대소문자 구분), <code>matches</code>(정규식), <code>in {80 443}</code>, 조합은 <code>&amp;&amp;</code> <code>||</code> <code>!</code>(또는 <code>and</code> <code>or</code> <code>not</code>)입니다. 특정 주소를 <b>빼고</b> 싶을 때는 <code>!=</code>의 해석이 버전에 따라 다르므로 <code>!(ip.addr == 192.0.2.15)</code> 형태를 씁니다.</p>
+
+    <h3 id="wireshark-view"><span class="num">9-2</span>색, 열, Follow Stream, Export Objects</h3>
+    <ul>
+      <li><b>색칠 규칙</b>: View 메뉴의 Coloring Rules에서 프로토콜별 색(예: TCP 오류는 검은 바탕 빨간 글자)을 확인하고 직접 만들 수 있습니다. 색은 눈에 띄게 할 뿐 판단은 내용으로 합니다.</li>
+      <li><b>열(column) 추가</b>: 패킷 상세 창에서 관심 있는 필드(예: <code>http.host</code>, <code>tls.handshake.extensions_server_name</code>)를 우클릭해 <b>Apply as Column</b>을 고르면 목록에 열이 생깁니다. 시간 열은 View의 시간 표시 형식에서 <b>UTC 날짜·시각</b>으로 바꾸면 로그와 대조하기 쉽습니다.</li>
+      <li><b>Follow Stream</b>: 패킷 하나를 고르고 Analyze → Follow → TCP Stream(HTTP, TLS, UDP 스트림도 있음). 요청(한 색)과 응답(다른 색)이 이어 붙은 글로 보입니다. 아래쪽에서 ASCII, Hex Dump, Raw 보기를 바꾸고 <b>Raw로 저장</b>하면 바이너리가 깨지지 않습니다. 창을 닫으면 필터가 <code>tcp.stream eq N</code>으로 남으니 지우고 다음 스트림으로 갑니다.</li>
+      <li><b>Export Objects</b>: File → Export Objects → HTTP(그 외 SMB, TFTP, IMF 등). 목록에서 파일 이름·크기·종류를 보고 저장합니다. 저장한 파일은 7-3처럼 시그니처와 해시를 확인합니다.</li>
+    </ul>
+
+    <h3 id="wireshark-stats"><span class="num">9-3</span>Statistics와 Expert Info로 전체 그림 보기</h3>
+    <p>패킷을 위에서부터 읽기 전에 <b>통계로 큰 그림</b>을 봅니다. 수천 패킷 중 어디를 먼저 볼지 알려 주기 때문입니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>메뉴 (Statistics 아래)</th><th>보여 주는 것</th><th>읽는 법</th></tr>
+      <tr><td>Capture File Properties</td><td>파일 형식, 시작·끝 시각, 패킷 수, 해시</td><td>7장·1장의 증거 기록(해시, 시간 범위)</td></tr>
+      <tr><td>Protocol Hierarchy</td><td>프로토콜별 패킷·바이트 비율</td><td>예상 밖 프로토콜(예: 평문 FTP, 많은 DNS)이 단서</td></tr>
+      <tr><td>Conversations</td><td>주소 쌍(IP, TCP, UDP 탭)별 패킷·바이트·지속 시간</td><td><b>바이트가 큰 쌍</b>이 전송된 파일이나 유출 후보</td></tr>
+      <tr><td>Endpoints</td><td>주소별 송수신량</td><td>가장 활발한 호스트, 한 곳으로만 보내는 호스트</td></tr>
+      <tr><td>I/O Graphs</td><td>시간당 패킷·바이트 그래프(필터별 선을 겹칠 수 있음)</td><td>일정 간격의 봉우리 = 주기적 접속(7-4의 비콘)</td></tr>
+      <tr><td>(Analyze 메뉴) Expert Information</td><td>재전송, 리셋, 오류 응답 같은 이상 징후 모음</td><td>경고를 맹신하지 않고 목록에서 이상한 흐름을 찾는 출발점으로 사용</td></tr>
+    </table></div>
+
+    <h3 id="wireshark-tls"><span class="num">9-4</span>TLS 키 로그로 복호화하기</h3>
+    <p>TLS 본문은 서버 개인 키만으로는 대부분 풀 수 없고(ECDHE), <b>세션 키 로그</b>가 있으면 풉니다. 내가 제어하는 클라이언트에서 환경 변수 <code>SSLKEYLOGFILE</code>을 지정하면 Firefox, Chrome 같은 브라우저와 일부 라이브러리가 세션 키를 파일에 씁니다.</p>
+<pre class="code" data-run="false"># 키 로그 파일을 지정하고, 같은 터미널에서 브라우저를 실행한다 (리눅스·macOS 예시)
+$ export SSLKEYLOGFILE=$HOME/tls-keys.log
+$ firefox &amp;
+# (실습 사이트에 접속하면서 동시에 캡처: tshark -i 인터페이스 -w capture.pcapng)
+
+# Wireshark: Edit → Preferences → Protocols → TLS → (Pre)-Master-Secret log filename 에 파일 지정
+# tshark로 읽을 때
+$ tshark -r capture.pcapng -o tls.keylog_file:$HOME/tls-keys.log -Y http -T fields -e http.request.full_uri
+
+# 키 로그를 pcapng 안에 넣어 한 파일로 전달하기 (Wireshark 도구 모음의 editcap)
+$ editcap --inject-secrets tls,$HOME/tls-keys.log capture.pcapng decrypted.pcapng</pre>
+    <p>복호화가 되면 TLS 아래에 <b>Decrypted TLS</b> 탭이 생기고 Follow → TLS Stream에서 평문 HTTP가 보입니다. 안 되는 경우의 점검: ① 캡처가 <b>핸드셰이크부터</b> 시작됐는가(중간부터 잡으면 키를 알아도 풀 수 없음) ② 키 로그가 그 연결의 것인가 ③ 옵션 이름(구버전은 <code>ssl.keylog_file</code>). CTF에서 pcap과 키 로그 파일이 함께 주어지면 이 방법입니다. 키 로그에는 세션의 비밀이 들어 있으므로 다룰 때 증거와 같은 수준으로 보관합니다.</p>
+
+    <h3 id="wireshark-tshark"><span class="num">9-5</span>GUI 작업과 tshark 대응표</h3>
+    <p><code>tshark</code>는 Wireshark의 명령줄 판입니다. 큰 파일, 자동화, 서버(화면이 없는 환경)에서 쓰고 결과를 <code>grep</code>·<code>sort</code>·Python으로 이어 처리할 수 있습니다. 아래 명령은 개념을 보이는 예시이며 이 환경에서는 실행하지 않았습니다(tshark가 설치되어 있지 않습니다).</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>GUI 작업</th><th>tshark 명령</th></tr>
+      <tr><td>캡처 필터로 잡기</td><td><code>tshark -i eth0 -f "tcp port 80" -w out.pcapng</code></td></tr>
+      <tr><td>표시 필터</td><td><code>tshark -r f.pcapng -Y 'http.request'</code></td></tr>
+      <tr><td>열 추가(필드 뽑기)</td><td><code>tshark -r f.pcapng -Y http.request -T fields -e frame.number -e ip.src -e http.host -e http.request.uri</code></td></tr>
+      <tr><td>Follow TCP Stream</td><td><code>tshark -r f.pcapng -q -z follow,tcp,ascii,0</code></td></tr>
+      <tr><td>Export Objects → HTTP</td><td><code>tshark -r f.pcapng --export-objects http,outdir</code></td></tr>
+      <tr><td>Protocol Hierarchy</td><td><code>tshark -r f.pcapng -q -z io,phs</code></td></tr>
+      <tr><td>Conversations</td><td><code>tshark -r f.pcapng -q -z conv,tcp</code> (<code>conv,ip</code>, <code>conv,udp</code>도 있음)</td></tr>
+      <tr><td>Endpoints</td><td><code>tshark -r f.pcapng -q -z endpoints,ip</code></td></tr>
+      <tr><td>I/O Graph (표로)</td><td><code>tshark -r f.pcapng -q -z io,stat,10</code> (10초 간격)</td></tr>
+      <tr><td>Expert Information</td><td><code>tshark -r f.pcapng -q -z expert</code></td></tr>
+      <tr><td>Capture File Properties</td><td><code>capinfos f.pcapng</code></td></tr>
+      <tr><td>TLS 복호화</td><td><code>tshark -r f.pcapng -o tls.keylog_file:keys.log ...</code></td></tr>
+    </table></div>
+
+    <h3 id="wireshark-case"><span class="num">9-6</span>CTF 형식 분석 한 번 해 보기</h3>
+    <p>문제: "<code>suspicious.pcapng</code>에서 내부 PC(<code>192.0.2.15</code>)가 외부로 내려받은 파일과 숨겨진 플래그를 찾으시오." 아래는 풀이 흐름이며, <b>출력은 흐름을 보이려고 지어낸 예시 출력</b>입니다(실제 pcap에서 나온 결과가 아닙니다).</p>
+    <p><b>1단계. 큰 그림</b>: Protocol Hierarchy와 Conversations로 어디를 볼지 정합니다.</p>
+<pre class="code" data-run="false">$ capinfos suspicious.pcapng | head -n 6
+$ tshark -r suspicious.pcapng -q -z conv,tcp</pre>
+<pre class="output" data-run="false">(예시 출력)
+TCP Conversations
+                      |       <-      | |       ->      |   Total   |
+192.0.2.15:50421 &lt;-&gt; 203.0.113.50:80     41 kB   ...    52 kB
+192.0.2.15:50433 &lt;-&gt; 203.0.113.50:80     1 kB    ...    2 kB
+192.0.2.15:50511 &lt;-&gt; 198.51.100.7:443    9 kB    ...    11 kB</pre>
+    <p>가장 큰 대화는 <code>203.0.113.50:80</code>입니다. 평문 HTTP이니 내용을 바로 볼 수 있습니다. <code>:443</code> 쪽은 TLS라 키 로그가 없으면 SNI와 양만 봅니다(9-4).</p>
+    <p><b>2단계. HTTP 요청 목록</b>: 어떤 요청이 있었는지 한 줄씩 뽑습니다.</p>
+<pre class="code" data-run="false">$ tshark -r suspicious.pcapng -Y http.request -T fields -e frame.number -e http.request.method -e http.host -e http.request.uri</pre>
+<pre class="output" data-run="false">(예시 출력)
+12   GET   files.example.net   /index.html
+31   GET   files.example.net   /download?id=7
+58   POST  files.example.net   /api/ping</pre>
+    <p><b>3단계. 파일과 본문 꺼내기</b>: <code>/download?id=7</code>의 응답을 Export Objects로 저장하거나 Follow Stream으로 읽고, 7-3과 2장의 방법대로 시그니처(<code>file</code>)와 해시를 확인합니다. 헤더도 읽습니다.</p>
+<pre class="code" data-run="false">$ tshark -r suspicious.pcapng -q -z follow,tcp,ascii,0 | head -n 12</pre>
+<pre class="output" data-run="false">(예시 출력)
+GET /download?id=7 HTTP/1.1
+Host: files.example.net
+
+HTTP/1.1 200 OK
+Content-Type: application/zip
+X-Note: Q09NU3twY2FwX2Zsb3d9
+Content-Length: 1204</pre>
+    <p>응답 헤더의 <code>X-Note</code> 값이 눈에 띕니다. 글자가 Base64 모양이므로 디코딩합니다.</p>
+<pre class="code">import base64
+print(base64.b64decode("Q09NU3twY2FwX2Zsb3d9").decode())</pre>
+<pre class="output">COMS{pcap_flow}</pre>
+    <p>이 디코딩 결과(두 줄)는 이 환경에서 실제로 실행한 것입니다. 플래그를 찾은 뒤에는 <b>풀이 기록</b>에 "어떤 통계로 대상을 좁혔고, 어느 패킷(프레임 번호)의 어느 필드에서 나왔는지"를 적습니다. <code>frame contains "COMS{"</code>처럼 직접 찾는 방법은 Base64처럼 변형된 값에는 맞지 않는다는 점도 함께 적어 둡니다.</p>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 캡처 필터와 표시 필터의 가장 큰 차이는?</summary><span class="ans">캡처 필터는 저장 자체를 거르고(BPF 문법, 되돌릴 수 없음), 표시 필터는 이미 저장된 패킷을 보는 방법만 바꾼다(Wireshark 문법)</span></details>
+      <details><summary>Q2. <code>http.request.method == "POST"</code>와 <code>tcp.flags.syn == 1 &amp;&amp; tcp.flags.ack == 0</code>는 각각 무엇을 찾나요?</summary><span class="ans">POST 요청 / 연결을 시작하는 SYN 패킷</span></details>
+      <details><summary>Q3. Follow Stream으로 본 이진 파일을 글자로 복사해 저장하면 안 되는 이유와 대안은?</summary><span class="ans">바이너리가 깨지기 때문 — Raw로 저장하거나 Export Objects를 쓴다</span></details>
+      <details><summary>Q4. 키 로그 파일이 있는데도 TLS가 복호화되지 않습니다. 확인할 것은?</summary><span class="ans">캡처가 핸드셰이크부터 시작했는지, 키 로그가 그 연결의 것인지, 설정 경로와 옵션 이름이 맞는지</span></details>
+      <details><summary>Q5. Wireshark의 Statistics → Conversations에 해당하는 tshark 옵션은?</summary><span class="ans"><code>-q -z conv,tcp</code> (또는 <code>conv,ip</code>, <code>conv,udp</code>)</span></details>
+    </div>
+    <div class="tip"><b>🧩 9장 미니 과제</b>① 본인 PC에서 <code>tcpdump</code> 또는 Wireshark로 200개 패킷을 캡처해(개인 정보에 주의) 표시 필터 15개 중 5개를 직접 입력해 보세요. ② 실습용 브라우저에 <code>SSLKEYLOGFILE</code>을 설정해 내가 만든 HTTPS 실습 사이트에 접속하고 복호화해 봅니다. ③ <a href="/study/ctf?category=FORENSICS">FORENSICS 분야의 pcap 첨부 문제</a>를 9-6의 순서(통계 → 요청 목록 → 본문)로 풀어 기록합니다.</div>
+    <label class="done-check"><input type="checkbox" data-done="wireshark"> 9장 완료</label>
   </section>
 </div>

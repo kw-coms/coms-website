@@ -7,7 +7,7 @@ import { listStudyGroups } from '../../services/studyGroupApi'
 import { listStudyCourseProgress } from '../../services/studyCourseProgressApi'
 import { groupCounts, GROUPS_KEY } from './groups/studyGroupHelpers'
 import { GroupCards } from './groups/StudyGroupCards'
-import { ArrowRight, CircuitBoard, Code2, Coffee, Cpu, Database, FileSearch, Flag, GitBranch, Globe, LockKeyhole, Puzzle, ScrollText, Server, Smartphone, Sparkles } from 'lucide-react'
+import { ArrowRight, Binary, CircuitBoard, Code2, Coffee, Cpu, Database, FileSearch, Flag, GitBranch, Globe, LockKeyhole, Puzzle, ScrollText, Server, Smartphone, Sparkles } from 'lucide-react'
 import { STUDIES } from './studies'
 import { studyOutline } from './studyOutline'
 import { hasCoursePractice } from './practice/coursePracticeIds'
@@ -35,6 +35,7 @@ const GLYPHS: Record<string, ReactNode> = {
   'app-hacking': <Smartphone size={22} strokeWidth={2} />,
   'system-hacking': <Server size={22} strokeWidth={2} />,
   'pwnable': <Cpu size={22} strokeWidth={2} />,
+  'reversing': <Binary size={22} strokeWidth={2} />,
   'log-analysis': <ScrollText size={22} strokeWidth={2} />,
   'forensics': <FileSearch size={22} strokeWidth={2} />,
   'misc': <Puzzle size={22} strokeWidth={2} />,
@@ -44,7 +45,7 @@ const tracks = [
   { id: 'programming', title: '프로그래밍과 데이터', note: '처음 쓰는 코드부터 데이터를 읽는 방법까지', ids: ['web', 'c', 'java', 'python', 'sql'] },
   { id: 'making', title: '직접 만들기', note: '화면과 회로를 설계하고 결과를 확인해요', ids: ['arduino', 'app'] },
   { id: 'working', title: '함께 만들고 지키기', note: '협업 도구와 AI 사용, 서비스 보안의 기본', ids: ['git', 'prompt', 'security'] },
-  { id: 'security-deep', title: '보안 심화', note: 'CTF 분야별로 공격 원리와 방어를 깊게 파고들어요', ids: ['web-hacking', 'app-hacking', 'system-hacking', 'pwnable', 'log-analysis', 'forensics', 'misc'] },
+  { id: 'security-deep', title: '보안 심화', note: 'CTF 분야별로 공격 원리와 방어를 깊게 파고들어요', ids: ['web-hacking', 'app-hacking', 'system-hacking', 'pwnable', 'reversing', 'log-analysis', 'forensics', 'misc'] },
 ]
 
 /** Problem id prefix -> studies it belongs to. Kept here so the hub can tell, without loading the problem lists, which cards will show a resume link. */

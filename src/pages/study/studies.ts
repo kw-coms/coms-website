@@ -126,6 +126,14 @@ export const STUDIES: Study[] = [
     progressKey: 'coms-pwnable-study-progress',
   },
   {
+    id: 'reversing',
+    title: '리버싱',
+    subtitle: 'x86-64 · Ghidra · IDA · 크랙미',
+    description: '어셈블리 읽기, Ghidra와 IDA Free 정적 분석, gdb·x64dbg 동적 분석으로 크랙미를 푸는 법을 익힙니다.',
+    tags: ['리버싱', 'CTF'],
+    progressKey: 'coms-reversing-study-progress',
+  },
+  {
     id: 'log-analysis',
     title: '로그 분석',
     subtitle: '형식 · 집계 · 탐지',
