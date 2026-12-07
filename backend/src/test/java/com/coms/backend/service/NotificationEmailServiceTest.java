@@ -1,5 +1,6 @@
 package com.coms.backend.service;
 
+import com.coms.backend.domain.BannedStudent;
 import com.coms.backend.domain.ClubEvent;
 import com.coms.backend.domain.Member;
 import com.coms.backend.domain.NotificationEmail;
@@ -7,6 +8,7 @@ import com.coms.backend.domain.NotificationEmail.Category;
 import com.coms.backend.domain.NotificationEmail.Status;
 import com.coms.backend.domain.NotificationPreference;
 import com.coms.backend.dto.NotificationPreferencesResponse;
+import com.coms.backend.repository.BannedStudentRepository;
 import com.coms.backend.repository.ClubEventRepository;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.NotificationEmailRepository;
@@ -57,6 +59,7 @@ class NotificationEmailServiceTest {
     @Autowired NotificationPreferenceRepository preferences;
     @Autowired MemberRepository members;
     @Autowired ClubEventRepository clubEvents;
+    @Autowired BannedStudentRepository bannedStudents;
     @Autowired NotificationService notificationService;
 
     private final JavaMailSender mailSender = mock(JavaMailSender.class);
@@ -66,6 +69,7 @@ class NotificationEmailServiceTest {
         outbox.deleteAll();
         preferences.deleteAll();
         members.deleteAll();
+        bannedStudents.deleteAll();
         when(mailSender.createMimeMessage()).thenAnswer(ignored -> new MimeMessage(Session.getInstance(new Properties())));
     }
 
@@ -229,6 +233,28 @@ class NotificationEmailServiceTest {
     }
 
     @Test
+    void bannedMembersGetNoMailAndABanAfterEnqueueSkipsTheQueuedMail() {
+        member("2026990001", true);
+        member("2026990002", true);
+        member("2026990003", true);
+        bannedStudents.save(new BannedStudent("2026990001", null));
+        bannedStudents.save(new BannedStudent("2026990002", MORNING.minusHours(1)));
+        service(MORNING, 300).enqueue(List.of("2026990001", "2026990002", "2026990003"),
+                Category.NOTICE, "새 공지: 차단", "본문", "/notices/1");
+        assertThat(outbox.findAll()).extracting(NotificationEmail::getRecipientStudentId)
+                .containsExactlyInAnyOrder("2026990002", "2026990003");
+
+        bannedStudents.save(new BannedStudent("2026990003", MORNING.plusDays(1)));
+        service(MORNING, 300).drain();
+
+        ArgumentCaptor<MimeMessage> sent = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender, times(1)).send(sent.capture());
+        assertThat(outbox.findAll()).extracting(NotificationEmail::getRecipientStudentId, NotificationEmail::getStatus)
+                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("2026990002", Status.SENT),
+                        org.assertj.core.groups.Tuple.tuple("2026990003", Status.SKIPPED));
+    }
+
+    @Test
     void purgeDropsRowsOlderThanAWeek() {
         member("2026990001", true);
         service(MORNING.minusDays(8), 300).enqueue(List.of("2026990001"), Category.NOTICE, "옛 공지", "본문", null);
@@ -280,14 +306,16 @@ class NotificationEmailServiceTest {
 
     private NotificationEmailService service(LocalDateTime kst, int dailyCap) {
         Clock clock = Clock.fixed(kst.atZone(KST).toInstant(), KST);
-        return new NotificationEmailService(outbox, preferences, members, clubEvents, mailSender,
+        return new NotificationEmailService(outbox, preferences, members, clubEvents,
+                new BannedStudentService(bannedStudents, clock), mailSender,
                 new EmailUnsubscribeTokens("test-secret-key-with-at-least-32-chars", clock), clock,
                 true, true, dailyCap, "no-reply@coms.example", "https://coms.example/");
     }
 
     private NotificationEmailService disabledService() {
         Clock clock = Clock.fixed(MORNING.atZone(KST).toInstant(), KST);
-        return new NotificationEmailService(outbox, preferences, members, clubEvents, mailSender,
+        return new NotificationEmailService(outbox, preferences, members, clubEvents,
+                new BannedStudentService(bannedStudents, clock), mailSender,
                 new EmailUnsubscribeTokens("test-secret-key-with-at-least-32-chars", clock), clock,
                 false, true, 300, "no-reply@coms.example", "https://coms.example");
     }

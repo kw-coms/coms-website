@@ -48,7 +48,7 @@ import java.util.stream.Collectors;
  *
  * <p>Sending is a no-op unless both {@code mail.enabled} and {@code notification.email.enabled}
  * are on; with either off nothing is enqueued, and {@link #purge()} still clears old rows.
- * Delivery rules: verified addresses only, a global daily cap, no mail during quiet hours
+ * Delivery rules: verified addresses of members not currently banned, a global daily cap, no mail during quiet hours
  * (23:00–08:00 KST), up to {@value #MAX_ATTEMPTS} attempts with backoff, and comment/reply mail
  * bundled into one digest per member per day.
  *
@@ -77,6 +77,7 @@ public class NotificationEmailService {
     private final NotificationPreferenceRepository preferences;
     private final MemberRepository members;
     private final ClubEventRepository clubEvents;
+    private final BannedStudentService bannedStudents;
     private final JavaMailSender mailSender;
     private final EmailUnsubscribeTokens tokens;
     private final Clock clock;
@@ -89,6 +90,7 @@ public class NotificationEmailService {
                                     NotificationPreferenceRepository preferences,
                                     MemberRepository members,
                                     ClubEventRepository clubEvents,
+                                    BannedStudentService bannedStudents,
                                     JavaMailSender mailSender,
                                     EmailUnsubscribeTokens tokens,
                                     Clock clock,
@@ -101,6 +103,7 @@ public class NotificationEmailService {
         this.preferences = preferences;
         this.members = members;
         this.clubEvents = clubEvents;
+        this.bannedStudents = bannedStudents;
         this.mailSender = mailSender;
         this.tokens = tokens;
         this.clock = clock;
@@ -134,7 +137,7 @@ public class NotificationEmailService {
             LocalDateTime due = category.digest() ? nextDigestAt(now) : now;
             String fullSubject = clip(oneLine("[" + SENDER_NAME + "] " + subject), 200);
             String fullBody = clip(body, 1000);
-            List<NotificationEmail> rows = members.findStudentIdsWithVerifiedEmailIn(ids).stream()
+            List<NotificationEmail> rows = members.findStudentIdsWithVerifiedEmailIn(ids, now).stream()
                     .filter(id -> saved.getOrDefault(id, DEFAULTS).isEmailEnabled(category))
                     .map(id -> new NotificationEmail(id, category, fullSubject, fullBody, linkPath, now, due))
                     .toList();
@@ -261,9 +264,11 @@ public class NotificationEmailService {
     private Delivery deliver(List<NotificationEmail> batch, LocalDateTime now) {
         String studentId = batch.getFirst().getRecipientStudentId();
         NotificationPreference preference = preferences.findByMemberStudentId(studentId).orElse(DEFAULTS);
-        // Re-checked at send time: the member may have unsubscribed or changed address since.
+        // Re-checked at send time: the member may have unsubscribed, changed address or been
+        // banned since.
         String email = members.findByStudentId(studentId)
                 .filter(Member::isEmailVerified)
+                .filter(member -> !bannedStudents.isBanned(studentId))
                 .map(Member::getEmail)
                 .filter(address -> !address.isBlank())
                 .orElse(null);
