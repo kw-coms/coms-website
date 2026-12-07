@@ -36,7 +36,7 @@ type DraftProblem = { number: string; points: string }
 type DraftRound = { durationMinutes: string; problems: DraftProblem[] }
 type Draft = {
   title: string; rules: string; startsAt: string; registrationClosesAt: string
-  capacity: number; breakMinutes: string; scoring: TournamentScoring; rounds: DraftRound[]
+  capacity: number; breakMinutes: string; scoring: TournamentScoring | 'legacy'; rounds: DraftRound[]
 }
 const roundsFor = (capacity: number) => Math.ceil(Math.log2(capacity))
 const newRound = (durationMinutes = '20'): DraftRound => ({
@@ -51,7 +51,7 @@ const draftFromEvent = (event: TournamentDetail): Draft => ({
   title: event.title, rules: event.rules, startsAt: seoulInput(event.startsAt),
   registrationClosesAt: event.registrationClosesAt && event.registrationClosesAt !== event.startsAt
     ? seoulInput(event.registrationClosesAt) : '',
-  capacity: event.capacity, breakMinutes: String(event.breakMinutes), scoring: event.scoring === 'partial' ? 'partial' : 'full',
+  capacity: event.capacity, breakMinutes: String(event.breakMinutes), scoring: event.scoring === 'partial' || event.scoring === 'legacy' ? event.scoring : 'full',
   rounds: event.roundsConfig?.map(round => ({
     durationMinutes: String(round.durationMinutes),
     problems: round.problems.map(problem => ({ number: String(problem.number), points: String(problem.points) })),
@@ -98,10 +98,11 @@ function TournamentForm({ event, busy, onSave }: {
       return
     }
     setQueryError('')
+    // A legacy draft stays in its original format (one problem a round, no scoring mode) unless the chair picks a mode.
     onSave({
       title: draft.title.trim(), rules: draft.rules.trim(), startsAt, registrationClosesAt,
-      capacity: draft.capacity, breakMinutes: Number(draft.breakMinutes), scoring: draft.scoring,
-      roundsConfig, durationMinutes: roundsConfig[0].durationMinutes,
+      capacity: draft.capacity, breakMinutes: Number(draft.breakMinutes),
+      ...(draft.scoring === 'legacy' ? {} : { scoring: draft.scoring, roundsConfig }), durationMinutes: roundsConfig[0].durationMinutes,
       problemNumbers: roundsConfig.map(round => round.problems[0].number),
     })
   }
@@ -120,6 +121,7 @@ function TournamentForm({ event, busy, onSave }: {
       }}>{[2, 4, 8, 16, 32, 64].map(n => <option key={n} value={n}>{n}명</option>)}</select></label>
       <label>라운드 사이 휴식 (분)<input type="number" min={0} max={30} value={draft.breakMinutes} onChange={e => setDraft({ ...draft, breakMinutes: e.target.value })} /></label>
       <label>점수 방식<select value={draft.scoring} onChange={e => setDraft({ ...draft, scoring: e.target.value as TournamentScoring })}>
+        {draft.scoring === 'legacy' && <option value="legacy" disabled>기존 방식 (문제당 1점, 통과 테스트 수 비교)</option>}
         <option value="full">정답 문제의 배점 합산</option><option value="partial">통과한 테스트 비율도 점수에 반영</option>
       </select></label>
       <label className="wide">대회 규칙<textarea rows={5} maxLength={2000} value={draft.rules} onChange={e => setDraft({ ...draft, rules: e.target.value })} placeholder="참가 조건과 대회 진행 방식을 알려주세요." /></label>

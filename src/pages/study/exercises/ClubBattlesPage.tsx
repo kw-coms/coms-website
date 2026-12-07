@@ -130,14 +130,17 @@ function BattleContent() {
   useEffect(() => {
     if (!activeCode) return
     // The countdown ticks every second on the local clock; the room is re-read every 3 s, and not while the tab is hidden.
-    const tick = window.setInterval(() => setNow(Date.now()), 1000)
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'hidden') return
+    const refresh = () => {
       void requestJudgeClub<{ battle: BattleView }>({ action: 'battle-get', code: activeCode })
         .then((response) => { setRoom(response.battle); setError(''); if (response.battle.status !== 'waiting') setNotice('') })
         .catch(() => setError('대결 상태를 확인하지 못했어요. 다시 시도해 주세요.'))
-    }, 3000)
-    return () => { window.clearInterval(tick); window.clearInterval(timer) }
+    }
+    const tick = window.setInterval(() => { if (document.visibilityState !== 'hidden') setNow(Date.now()) }, 1000)
+    const timer = window.setInterval(() => { if (document.visibilityState !== 'hidden') refresh() }, 3000)
+    // Coming back to the tab refreshes at once instead of waiting for the next tick.
+    const resume = () => { if (document.visibilityState === 'visible') { setNow(Date.now()); refresh() } }
+    document.addEventListener('visibilitychange', resume)
+    return () => { window.clearInterval(tick); window.clearInterval(timer); document.removeEventListener('visibilitychange', resume) }
   }, [activeCode])
 
   const act = async (body: Record<string, unknown>) => {
@@ -150,12 +153,19 @@ function BattleContent() {
       showRoom(response.battle)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '대결 요청을 처리하지 못했어요.')
+      // The room may have been cancelled or taken meanwhile: look again and drop a preview that can no longer be joined.
+      if (body.action === 'battle-join' && cause instanceof Error && 'status' in cause && (cause.status === 409 || cause.status === 404)) {
+        const again = await requestJudgeClub<{ battle?: BattleView; invite?: BattleInvite }>({ action: 'battle-get', code: String(body.code) }).catch(() => null)
+        if (again?.battle) { setInvite(null); showRoom(again.battle) }
+        else if (again?.invite?.status === 'waiting') setInvite(again.invite)
+        else { setInvite(null); setRoom(null); setSearch({}, { replace: true }) }
+      }
     } finally { setBusy(false) }
   }
 
   const create = () => {
     if (!chosen) {
-      setError('목록에서 문제 번호를 골라 주세요.')
+      setError(sameTitle.length > 1 ? '같은 제목의 문제가 여러 개예요. 문제 번호를 골라 주세요.' : '목록에서 문제 번호를 골라 주세요.')
       return
     }
     void act({ action: 'battle-create', problemNumber: chosen.number, durationMinutes })
@@ -176,9 +186,10 @@ function BattleContent() {
   const found = query ? numberedExercises.filter(({ number, problem }) =>
     String(number).startsWith(query) || problem.title.toLowerCase().includes(query)) : []
   const matches = found.slice(0, 12)
-  // A typed number or exact title picks that problem; so does a search that leaves exactly one.
+  // A typed number picks that problem. A title or a search picks one only when it is unambiguous.
+  const sameTitle = numberedExercises.filter(({ problem }) => problem.title.toLowerCase() === query)
   const chosen = numberedExercises.find(({ number }) => String(number) === query) ??
-    numberedExercises.find(({ problem }) => problem.title.toLowerCase() === query) ?? (found.length === 1 ? found[0] : undefined)
+    (sameTitle.length === 1 ? sameTitle[0] : sameTitle.length === 0 && found.length === 1 ? found[0] : undefined)
 
   return <main className="study-page club-battles">
     <div className="club-battles-inner">

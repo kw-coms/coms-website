@@ -48,7 +48,8 @@ test('private invite joins once, starts the timer, and keeps member identity pri
   const invite = (await f.battles.handle(third, { action: 'battle-get', code: created.code })).invite;
   assert.deepEqual(Object.keys(invite).sort(), ['code', 'createdAt', 'durationMinutes', 'expiresAt', 'problemCount', 'status']);
   assert.equal(invite.status, 'waiting');
-  assert.ok(!JSON.stringify(invite).includes('1100') && !JSON.stringify(invite).includes('host_1'));
+  assert.equal(invite.problemNumber, undefined);
+  assert.ok(!JSON.stringify(invite).includes('host_1'));
   assert.equal((await f.battles.handle(third, { action: 'battle-get', code: created.code })).battle, undefined);
   await assert.rejects(f.battles.handle(host, { action: 'battle-join', code: created.code }), /이미 참가/);
   const joined = await Promise.allSettled([guest, third].map(key => f.battles.handle(key, { action: 'battle-join', code: created.code })));

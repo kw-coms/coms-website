@@ -65,6 +65,9 @@ function validateRecord(value) {
         throw new Error('Invalid judge progress record');
       }
       attemptNumbers.add(entry.number);
+      // Counters of battle/tournament attempts; a damaged pair is dropped and falls back to the submission log.
+      if (!(Number.isSafeInteger(entry.contestAccepted) && entry.contestAccepted >= 0 &&
+            Number.isSafeInteger(entry.contestWrong) && entry.contestWrong >= 0)) { delete entry.contestAccepted; delete entry.contestWrong; }
     }
   }
   // The submission log is a convenience: a damaged entry is dropped instead of costing the member their solved list.
@@ -113,6 +116,15 @@ async function writeRecord(file, record) {
 
 // A solve recorded before solves kept their context: its accepted submissions, when the log still has them, tell
 // whether it was ever solved outside a battle or tournament.
+// Battle and tournament attempts for one problem, counted from the (capped) submission log.
+function contestFromLog(record, number) {
+  const counts = { accepted: 0, wrong: 0 };
+  for (const entry of record.submissions ?? []) {
+    if (entry.number === number && entry.context !== 'practice') counts[entry.verdict === 'accepted' ? 'accepted' : 'wrong']++;
+  }
+  return counts;
+}
+
 function contestOnly(record, number) {
   const accepted = (record.submissions ?? []).filter(entry => entry.number === number && entry.verdict === 'accepted');
   return accepted.length > 0 && accepted.every(entry => entry.context !== 'practice');
@@ -181,12 +193,22 @@ export function createJudgeProgress({ directory, now = Date.now }) {
         else if (solved && context === 'practice' && (first.context || (first.at === undefined && contestOnly(record, number)))) { delete first.context; first.at = now(); }
         if (validMemberName(name)) record.name = name;
         const attempt = (record.attempts ??= []).find(entry => entry.number === number);
+        // The log keeps only the last 200 submissions, so contest attempts are counted on the record itself.
+        if (attempt && attempt.contestAccepted === undefined) {
+          const seeded = contestFromLog(record, number);
+          attempt.contestAccepted = seeded.accepted;
+          attempt.contestWrong = seeded.wrong;
+        }
         if (attempt) {
           const field = solved ? 'accepted' : 'wrong';
           if (!Number.isSafeInteger(attempt[field] + 1)) throw new Error('Judge attempt count exceeded safe range');
           attempt[field]++;
+          if (context !== 'practice') attempt[solved ? 'contestAccepted' : 'contestWrong']++;
         }
-        else record.attempts.push({ number, accepted: Number(solved), wrong: Number(!solved) });
+        else {
+          record.attempts.push({ number, accepted: Number(solved), wrong: Number(!solved),
+            contestAccepted: context !== 'practice' ? Number(solved) : 0, contestWrong: context !== 'practice' ? Number(!solved) : 0 });
+        }
         if (detail) {
           const { lang, verdict, passed, total, timeMs, context } = detail;
           (record.submissions ??= []).push({
@@ -240,18 +262,11 @@ export function createJudgeProgress({ directory, now = Date.now }) {
           if (context || (at === undefined && contestOnly(record, number))) continue;
           (stats[number] ??= { solved: 0, accepted: 0, wrong: 0 }).solved++;
         }
-        const contest = new Map();
-        for (const { number, verdict, context } of record.submissions ?? []) {
-          if (context === 'practice') continue;
-          const value = contest.get(number) ?? { accepted: 0, wrong: 0 };
-          value[verdict === 'accepted' ? 'accepted' : 'wrong']++;
-          contest.set(number, value);
-        }
-        for (const { number, accepted, wrong } of record.attempts ?? []) {
-          const skip = contest.get(number);
+        for (const { number, accepted, wrong, contestAccepted, contestWrong } of record.attempts ?? []) {
+          const skip = contestAccepted === undefined ? contestFromLog(record, number) : { accepted: contestAccepted, wrong: contestWrong };
           const value = stats[number] ??= { solved: 0, accepted: 0, wrong: 0 };
-          value.accepted += Math.max(0, accepted - (skip?.accepted ?? 0));
-          value.wrong += Math.max(0, wrong - (skip?.wrong ?? 0));
+          value.accepted += Math.max(0, accepted - skip.accepted);
+          value.wrong += Math.max(0, wrong - skip.wrong);
         }
       }
       return stats;

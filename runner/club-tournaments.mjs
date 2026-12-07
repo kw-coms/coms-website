@@ -194,7 +194,7 @@ function summary(event, member) {
 }
 
 export function createClubTournaments({ store, numberedProblems, now = Date.now, shuffle = shuffleParticipants }) {
-  if (!store?.read || !store?.update || !numberedProblems || typeof now !== 'function' || typeof shuffle !== 'function') {
+  if (!store?.update || !numberedProblems || typeof now !== 'function' || typeof shuffle !== 'function') {
     throw new TypeError('Tournament store, numbered problems, and clock are required');
   }
   const currentTime = () => {
@@ -225,13 +225,6 @@ export function createClubTournaments({ store, numberedProblems, now = Date.now,
         .sort((a, b) => b.startsAt - a.startsAt).slice(0, MAX_EVENTS)
         .map(event => summary(event, member)) });
       const getOf = state => ({ event: view(eventFor(state, body.id, canManage), member, canManage, time) });
-      // Polling reads write nothing unless a time-based step (bracket draw, round change) actually changed the state.
-      if (body.action === 'tournament-list' || body.action === 'tournament-get') {
-        const state = await store.read();
-        const before = JSON.stringify(state.events);
-        for (const event of state.events) settle(event, time, shuffle);
-        if (JSON.stringify(state.events) === before) return body.action === 'tournament-list' ? listOf(state) : getOf(state);
-      }
       return store.update(state => {
         for (const event of state.events) settle(event, time, shuffle);
         if (body.action === 'tournament-list') return listOf(state);

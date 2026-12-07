@@ -11,8 +11,9 @@ export type TournamentSavePayload = {
   registrationClosesAt: number
   capacity: number
   breakMinutes: number
-  scoring: TournamentScoring
-  roundsConfig: TournamentRoundConfig[]
+  /** Left out, together with roundsConfig, to keep a legacy draft in its original format. */
+  scoring?: TournamentScoring
+  roundsConfig?: TournamentRoundConfig[]
   durationMinutes: number
   problemNumbers: number[]
 }

@@ -272,9 +272,12 @@ export function createRunnerServer({
         }
         // The room can close while this run is judged: the grade is still returned and counts as practice.
         let battleClosed = false;
-        if (judge.solved && body.battleCode) {
-          try { await clubBattles.recordAccepted(key, body.battleCode, body.problemNumber, receivedAt); }
-          catch (error) { if (error instanceof ClubError && error.status === 409) battleClosed = true; else throw error; }
+        if (body.battleCode) {
+          // A correct answer is recorded; a wrong one only re-checks that the room is still open. Both fall back to practice when it closed.
+          try {
+            if (judge.solved) await clubBattles.recordAccepted(key, body.battleCode, body.problemNumber, receivedAt);
+            else await clubBattles.assertSubmission(key, body.battleCode, body.problemNumber, receivedAt);
+          } catch (error) { if (error instanceof ClubError && error.status === 409) battleClosed = true; else throw error; }
         }
         if (body.tournamentId && !judge.compileError) {
           await clubTournaments.recordResult(key, body.tournamentId, body.matchId, body.problemNumber, receivedAt,

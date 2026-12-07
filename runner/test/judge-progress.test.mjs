@@ -223,3 +223,13 @@ test('older records: contest-only solves stay hidden and a damaged file does not
   await progress.recordAttempt('m:legacy-contest', 1100, true, { lang: 'python', verdict: 'accepted', passed: 1, total: 1, timeMs: 3, context: 'practice' });
   assert.deepEqual((await progress.getSolvers(1100)).solvers.find(({ name }) => name === '대회만'), { name: '대회만', solvedAt: Date.parse('2026-12-01T03:00:00Z') });
 });
+
+test('contest attempts stay out of public stats after the submission log rolls over', async t => {
+  const directory = await withDirectory(t);
+  const progress = createJudgeProgress({ directory });
+  await progress.recordAttempt(member, 1100, false, detail({ context: 'battle' }));
+  await progress.recordAttempt(member, 1100, true, detail({ verdict: 'accepted', passed: 3, context: 'battle' }));
+  for (let index = 0; index < 205; index++) await progress.recordAttempt(member, 3000, false, detail());
+  assert.equal((await progress.getSubmissions(member, { number: 1100 })).length, 0, 'the log no longer has the battle entries');
+  assert.deepEqual((await progress.getStats())[1100], { solved: 0, accepted: 0, wrong: 0 });
+});
