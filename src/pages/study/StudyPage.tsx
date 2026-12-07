@@ -15,6 +15,8 @@ import { hasCoursePractice } from './practice/coursePracticeIds'
 import { studyOutline } from './studyOutline'
 import { initStudyPage } from './studyDemos'
 import { initPlayground } from './playground'
+import ReaderControls from './ReaderControls'
+import { useReader, useReaderSettings } from './reader'
 import type { PageLang } from './playground/classify'
 import './study.css'
 import './exercises/exercises.css'
@@ -47,6 +49,8 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
   const navigate = useNavigate()
   const location = useLocation()
   const html = loaded?.id === id ? loaded.html : null
+  const [readerSettings, setReaderSettings] = useReaderSettings()
+  const reader = useReader(layoutRef, !!html, id)
   useCineReveal(html)
   // A fresh { __html } object on every render makes React 19 assign innerHTML again, which would wipe what initStudyPage added (demos, circuits).
   const markup = useMemo(() => (html ? { __html: html } : null), [html])
@@ -164,7 +168,7 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
   }, [html, id, navigate])
 
   return (
-    <div className="study-page cine-root">
+    <div className="study-page cine-root" data-reader-size={readerSettings.size} data-reader-wide={readerSettings.wide || undefined}>
       <div className="study-back">
         <Link to="/study"><ArrowLeft size={14} aria-hidden="true" /> 스터디 목록</Link>
         {hasCoursePractice(id) && <Link className="apple-action-secondary" to={`/study/${id}/practice`}>실습 문제 풀기</Link>}
@@ -174,7 +178,10 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
       </div>}
       {markup ? (
         // Bundled server resource under backend/src/main/resources/study-lessons, never supplied by users.
-        <div ref={layoutRef} className="study-layout" dangerouslySetInnerHTML={markup} />
+        <>
+          <div ref={layoutRef} className="study-layout" dangerouslySetInnerHTML={markup} />
+          <ReaderControls items={reader.items} current={reader.current} settings={readerSettings} onSettings={setReaderSettings} resume={reader.resume} onDismissResume={reader.clearResume} />
+        </>
       ) : (
         <p className="study-loading" role="status">{failed ? '자료를 불러오지 못했습니다. 새로고침해 주세요.' : '불러오는 중...'}</p>
       )}
