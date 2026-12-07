@@ -103,6 +103,13 @@ function readJson(request) {
   });
 }
 
+/** The member's display name, base64url-encoded by nginx from the auth response; null when absent or malformed. */
+function memberName(request) {
+  const encoded = request.headers['x-runner-name'];
+  return typeof encoded === 'string' && /^[A-Za-z0-9_-]{1,256}$/.test(encoded)
+    ? Buffer.from(encoded, 'base64url').toString('utf8') : null;
+}
+
 export function createRunnerServer({
   executor = runCode, healthCheck = runnerHealthy,
   queue = createRunQueue(),
@@ -177,7 +184,18 @@ export function createRunnerServer({
       if (path === '/study/api/club') {
         if (!key.startsWith('m:')) return send(401, { error: 'unauthorized', messageKo: '로그인한 동아리원만 이용할 수 있어요.' });
         const action = body?.action;
-        if (typeof action !== 'string' || !/^(battle|sets|vote|tournament|problem|answer)-[a-z]+$/.test(action)) return send(400, rejected('지원하지 않는 요청이에요.'));
+        if (typeof action !== 'string' || !/^(battle|sets|vote|tournament|problem|answer|progress)-[a-z]+$/.test(action)) return send(400, rejected('지원하지 않는 요청이에요.'));
+        const displayName = memberName(request);
+        // Solves recorded before names were kept get the member's name the next time they use the club pages.
+        if (judgeProgress && displayName) {
+          judgeProgress.rememberName(key, displayName).catch(error => logger({ event: 'error', id, ...errorInfo(error) }));
+        }
+        if (action === 'progress-solvers') {
+          if (!judgeProgress) return send(503, rejected('푼 사람 목록을 잠시 이용할 수 없어요.'));
+          const number = body?.problem;
+          if (!Number.isSafeInteger(number) || number < 1) return send(400, rejected('문제 번호를 확인해 주세요.'));
+          return send(200, await judgeProgress.getSolvers(number));
+        }
         if (action.startsWith('answer-')) {
           if (!clubAnswers) return send(503, rejected('답 보기 기능을 잠시 이용할 수 없어요.'));
           return send(200, await clubAnswers.handle(key, body, { canManage }));
@@ -188,9 +206,6 @@ export function createRunnerServer({
         }
         if (action.startsWith('tournament-')) {
           if (!clubTournaments) return send(503, rejected('대회 기능을 잠시 이용할 수 없어요.'));
-          const encoded = request.headers['x-runner-name'];
-          const displayName = typeof encoded === 'string' && /^[A-Za-z0-9_-]{1,256}$/.test(encoded)
-            ? Buffer.from(encoded, 'base64url').toString('utf8') : null;
           return send(200, await clubTournaments.handle(key, body, { canManage, displayName }));
         }
         const service = action.startsWith('battle-') ? clubBattles : clubSocial;
@@ -260,7 +275,7 @@ export function createRunnerServer({
             lang: body.lang, verdict: submissionVerdict(judge), passed: judge.passed, total: judge.total,
             timeMs: Number.isFinite(judge.timeMs) && judge.timeMs >= 0 ? judge.timeMs : 0,
             context: body.tournamentId ? 'tournament' : body.battleCode ? 'battle' : 'practice',
-          })
+          }, memberName(request))
           : { solved: [], solvedToday: 0, streak: 0 };
         send(200, { judge, progress });
       } else if (result !== null) send(200, result);

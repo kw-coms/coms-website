@@ -150,3 +150,74 @@ test('old files without submissions stay readable and gain history; invalid deta
   await writeFile(file, JSON.stringify({ ...saved, submissions: 'not a list' }));
   assert.deepEqual(await progress.getSubmissions(member), []);
 });
+
+test('solvers list names in solve order, older day-only solves first in their day, and never create records', async t => {
+  const directory = await withDirectory(t);
+  let time = Date.parse('2026-12-01T03:00:00Z');
+  const progress = createJudgeProgress({ directory, now: () => time });
+  assert.deepEqual(await progress.getSolvers(1100), { total: 0, solvers: [] });
+
+  await progress.recordAttempt('m:second', 1100, true, undefined, '둘째');
+  time += 60_000;
+  await progress.recordAttempt('m:third', 1100, false, undefined, '셋째');
+  await progress.recordAttempt('m:third', 1100, true, undefined, '셋째');
+  time += 60_000;
+  await progress.recordAttempt('m:fourth', 1100, true, undefined, ' 공백 ');
+  // A solve stored before solve times and names existed only knows its KST day.
+  const legacy = join(directory, `${createHash('sha256').update('m:legacy').digest('hex')}.json`);
+  await writeFile(legacy, JSON.stringify({ version: 1, solved: [{ number: 1100, day: Math.floor((time + 9 * 3_600_000) / 86_400_000) }] }), { mode: 0o600 });
+
+  const listed = await progress.getSolvers(1100);
+  assert.equal(listed.total, 4);
+  assert.deepEqual(listed.solvers.map(({ name }) => name), [null, '둘째', '셋째', null]);
+  assert.equal(listed.solvers[0].solvedAt, Date.parse('2026-11-30T15:00:00Z'));
+  assert.equal(listed.solvers[1].solvedAt, Date.parse('2026-12-01T03:00:00Z'));
+
+  await progress.rememberName('m:legacy', '예전 회원');
+  await progress.rememberName('m:nobody', '기록 없음');
+  await progress.rememberName('m:second', 'x'.repeat(41));
+  assert.deepEqual((await progress.getSolvers(1100)).solvers.map(({ name }) => name), ['예전 회원', '둘째', '셋째', null]);
+  assert.equal((await readdir(directory)).length, 4);
+  assert.deepEqual(await progress.getSolvers(1101), { total: 0, solvers: [] });
+});
+
+test('a damaged name or solve time is dropped without losing the solved list', async t => {
+  const directory = await withDirectory(t);
+  const progress = createJudgeProgress({ directory, now: () => Date.parse('2026-12-01T03:00:00Z') });
+  const file = join(directory, `${createHash('sha256').update(member).digest('hex')}.json`);
+  await progress.get(member);
+  await writeFile(file, JSON.stringify({ version: 1, name: '\u0007bell', solved: [{ number: 7, day: 20000, at: -1 }] }), { mode: 0o600 });
+  assert.deepEqual((await progress.get(member)).solved, [7]);
+  assert.deepEqual((await progress.getSolvers(7)).solvers, [{ name: null, solvedAt: 20000 * 86_400_000 - 9 * 3_600_000 }]);
+});
+
+test('a battle or tournament solve stays off the solver list until the member solves it in practice', async t => {
+  const directory = await withDirectory(t);
+  let time = Date.parse('2026-12-01T03:00:00Z');
+  const progress = createJudgeProgress({ directory, now: () => time });
+  const detail = context => ({ lang: 'python', verdict: 'accepted', passed: 1, total: 1, timeMs: 5, context });
+  await progress.recordAttempt('m:fighter', 1100, true, detail('tournament'), '대회 참가자');
+  await progress.recordAttempt('m:duelist', 1100, true, detail('battle'), '배틀 참가자');
+  assert.deepEqual(await progress.getSolvers(1100), { total: 0, solvers: [] });
+  assert.deepEqual((await progress.get('m:fighter')).solved, [1100]);
+  time += 3_600_000;
+  await progress.recordAttempt('m:fighter', 1100, true, detail('practice'), '대회 참가자');
+  await progress.recordAttempt('m:duelist', 1100, true, detail('battle'), '배틀 참가자');
+  assert.deepEqual(await progress.getSolvers(1100), { total: 1, solvers: [{ name: '대회 참가자', solvedAt: Date.parse('2026-12-01T04:00:00Z') }] });
+});
+
+test('older records: contest-only solves stay hidden and a damaged file does not hide everyone else', async t => {
+  const directory = await withDirectory(t);
+  const progress = createJudgeProgress({ directory, now: () => Date.parse('2026-12-01T03:00:00Z') });
+  await progress.recordAttempt('m:fresh', 1100, true, undefined, '새 기록');
+  const file = key => join(directory, `${createHash('sha256').update(key).digest('hex')}.json`);
+  const accepted = context => ({ id: 'a1b2c3d4e5f6', number: 1100, lang: 'python', verdict: 'accepted', passed: 1, total: 1, timeMs: 3, context, at: 1 });
+  await writeFile(file('m:legacy-contest'), JSON.stringify({ version: 1, name: '대회만', solved: [{ number: 1100, day: 20000 }], submissions: [accepted('tournament')] }), { mode: 0o600 });
+  await writeFile(file('m:legacy-mixed'), JSON.stringify({ version: 1, name: '연습도', solved: [{ number: 1100, day: 20000 }], submissions: [accepted('battle'), accepted('practice')] }), { mode: 0o600 });
+  await writeFile(file('m:broken'), '{"version":1,"solved":[{"number":"x"}]}', { mode: 0o600 });
+  assert.deepEqual((await progress.getSolvers(1100)).solvers.map(({ name }) => name), ['연습도', '새 기록']);
+  await assert.rejects(progress.getStats(), /Invalid judge progress record/);
+  // Solving it in practice later lists the member at that time, not at the old contest day.
+  await progress.recordAttempt('m:legacy-contest', 1100, true, { lang: 'python', verdict: 'accepted', passed: 1, total: 1, timeMs: 3, context: 'practice' });
+  assert.deepEqual((await progress.getSolvers(1100)).solvers.find(({ name }) => name === '대회만'), { name: '대회만', solvedAt: Date.parse('2026-12-01T03:00:00Z') });
+});

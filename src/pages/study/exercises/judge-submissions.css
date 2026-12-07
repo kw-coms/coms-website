@@ -1,33 +1,6 @@
-/* Problem / submit / my-submissions screens, the all-submissions page, and the submit-environment helpers. */
+/* Submit-environment helpers and the submission tables (per problem and all problems). */
 .judge-title-row { display: flex; align-items: center; gap: 12px; }
 .judge-title-row .page-heading { min-width: 0; }
-.judge-head-actions { display: flex; justify-content: flex-end; }
-.judge-problem a.judge-cta, .judge-problem a.judge-cta:visited { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 28px; border-radius: 12px; background: var(--app-accent); color: var(--app-on-accent, #fff); font-size: 16px; font-weight: 800; text-decoration: none; }
-.judge-problem a.judge-cta:hover { filter: brightness(1.08); }
-.judge-problem a.judge-cta:focus-visible { outline: 3px solid var(--app-accent); outline-offset: 3px; }
-.judge-problem a.judge-cta-end { margin-top: 32px; }
-
-.judge-subnav { display: flex; gap: 4px; max-width: var(--ex-w); margin: 0 auto 12px; padding: 0 24px; border-bottom: 1px solid var(--app-hairline); }
-.judge-subnav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; margin-bottom: -1px; border-bottom: 3px solid transparent; color: var(--app-muted); font-size: 15px; font-weight: 700; text-decoration: none; }
-.judge-subnav a:hover { color: var(--app-text); }
-.judge-subnav a[aria-current='page'] { border-bottom-color: var(--app-accent); color: var(--app-text); }
-.judge-subnav a:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -2px; border-radius: 6px; }
-
-.judge-problem[data-view='problem'] .ex-columns { grid-template-columns: minmax(0, 1fr); }
-.judge-problem[data-view='problem'] .ex-statement > :is(.ex-markdown, .ex-spec, .ex-examples) { max-width: 78ch; }
-.judge-submit-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: var(--ex-w); margin: 0 auto; padding: 0 24px; }
-.judge-submit-grid .ex-workspace { min-width: 0; }
-.judge-statement-side { font-size: 16px; line-height: 1.7; }
-.judge-statement-side .ex-markdown { max-width: none; }
-.judge-statement-side h2 { margin-top: 22px; font-size: 19px; }
-@media (min-width: 1100px) {
-  .judge-submit-grid[data-open] { grid-template-columns: minmax(340px, 0.8fr) minmax(0, 1.2fr); align-items: start; }
-  .judge-submit-grid[data-open] .judge-statement-side { position: sticky; top: calc(var(--apple-nav-height, 44px) + 8px); max-height: calc(100vh - var(--apple-nav-height, 44px) - 24px); overflow: auto; }
-}
-@media (max-width: 1099px) {
-  /* Beats `.judge-problem .ex-statement` in problem-workspace.css so a long statement stays a bounded pane. */
-  .judge-problem .judge-submit-grid .judge-statement-side { max-height: 60vh; overflow: auto; }
-}
 
 .judge-save-status { color: var(--app-muted); font-size: 13px; }
 .judge-problem .judge-editor-tools > button.judge-tools-link { background: transparent; }
@@ -35,9 +8,6 @@
 .judge-problem #judge-code[data-tall] .ex-editor, .judge-problem #judge-code[data-tall] .ex-editor .cm-editor { min-height: 72vh; }
 .judge-problem #judge-code[data-tall] .ex-editor .cm-content { min-height: 70vh; }
 .judge-problem #judge-code[data-tall] .ex-editor .cm-editor { max-height: none; }
-
-.judge-status-view { max-width: var(--ex-w); margin: 0 auto; padding: 0 24px; }
-.judge-status-view h2 { margin: 8px 0 12px; font-size: 22px; }
 
 /* Submission tables (per problem and all problems) */
 .judge-status-page .ex-container { max-width: 1100px; }
@@ -74,11 +44,6 @@
 .judge-sub-pager button:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 
 @media (max-width: 700px) {
-  .judge-subnav { padding: 0 12px; }
-  .judge-subnav a { flex: 1; justify-content: center; padding: 0 8px; }
-  .judge-submit-grid, .judge-status-view { padding: 0 12px; }
-  .judge-head-actions { justify-content: stretch; }
-  .judge-problem a.judge-cta { width: 100%; }
   .judge-sub-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .judge-sub-table, .judge-sub-table tbody, .judge-sub-table tr, .judge-sub-table td { display: block; width: 100%; box-sizing: border-box; }
   .judge-sub-table tr { padding: 8px 0; border-bottom: 1px solid var(--app-hairline); }

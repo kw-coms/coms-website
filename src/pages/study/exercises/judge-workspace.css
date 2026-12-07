@@ -1,0 +1,108 @@
+/* Numbered practice problems: statement and editor in one workspace.
+   >= 1100px: two panes under a compact header, each scrolling on its own.
+   Below: one column with a single tab bar (문제 / 코드 / 내 제출 / 푼 사람 / 질문). */
+.judge-problem[data-split] { --ws-line: var(--app-hairline); --ws-radius: 12px; padding-bottom: 24px; min-height: 0; }
+.judge-ws > [hidden] { display: none; }
+
+.judge-ws-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; padding: 4px 12px 8px; }
+.judge-ws-head > .ex-back { padding: 0; margin: 0; max-width: none; }
+.judge-ws-head .ex-back a { display: inline-flex; align-items: center; min-height: 44px; color: var(--app-muted); font-size: 13px; font-weight: 650; text-decoration: none; white-space: nowrap; }
+.judge-ws-head .ex-back a:hover { color: var(--app-text); }
+.judge-ws-id { display: flex; align-items: baseline; flex: 1 1 280px; gap: 10px; min-width: 0; }
+.judge-ws-id .ex-eyebrow { flex: none; margin: 0; color: var(--app-accent-text); font: 700 13px/1 var(--study-mono); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.judge-ws-id .judge-title-row { min-width: 0; gap: 4px; }
+.judge-problem[data-split] .judge-ws-head h1 { margin: 0; font-size: clamp(18px, 2vw, 22px); font-weight: 800; letter-spacing: -.015em; line-height: 1.3; overflow-wrap: anywhere; }
+.judge-ws-head .ex-meta { margin: 0; }
+
+.judge-ws { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'tabs' 'left' 'right'; padding: 0 12px; }
+.judge-tabs { grid-area: tabs; position: sticky; top: var(--apple-nav-height, 44px); z-index: 3; display: flex; gap: 2px; padding: 0 4px; border: 1px solid var(--ws-line); border-radius: var(--ws-radius) var(--ws-radius) 0 0; background: var(--app-surface-soft); }
+.judge-tabs a { flex: 1 1 0; min-width: 0; display: grid; place-items: center; min-height: 44px; padding: 0 4px; border-bottom: 3px solid transparent; color: var(--app-muted); font-size: 13.5px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.judge-tabs a:hover { color: var(--app-text); }
+.judge-tabs a[aria-current='page'] { border-bottom-color: var(--app-accent); color: var(--app-text); }
+.judge-tabs a:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -3px; border-radius: 6px; }
+
+.judge-left { grid-area: left; min-width: 0; padding: 18px 16px 24px; border: 1px solid var(--ws-line); border-top: 0; border-radius: 0 0 var(--ws-radius) var(--ws-radius); background: var(--app-surface); }
+.judge-left h2 { margin: 0 0 12px; font-size: 18px; }
+.judge-left .ex-statement { position: static; max-height: none; overflow: visible; background: none; font-size: 16px; line-height: 1.75; }
+.judge-left .ex-statement > .ex-markdown { max-width: none; }
+.judge-left .ex-markdown p { margin: 0 0 1em; }
+.judge-left .ex-markdown p:last-child { margin-bottom: 0; }
+.judge-left .ex-statement h2 { margin: 26px 0 10px; font-size: 18px; }
+.judge-left .ex-statement h3 { margin: 0 0 8px; font-size: 15px; }
+.judge-left .ex-spec { border: 0; border-top: 1px solid var(--ws-line); border-radius: 0; margin: 20px 0 0; padding: 4px 0 0; }
+.judge-left .ex-example { padding: 14px 16px; border-radius: 10px; background: var(--app-surface-soft); border-color: var(--ws-line); }
+.judge-left .ex-statement pre { font-size: 14px; line-height: 1.55; }
+.judge-left .judge-practice-tools { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--ws-line); }
+.judge-left .judge-help { margin-top: 0; padding-top: 0; border-top: 0; }
+
+.judge-right { grid-area: right; min-width: 0; margin-top: 12px; border: 1px solid var(--ws-line); border-radius: var(--ws-radius); background: var(--app-surface); overflow: hidden; }
+.judge-code-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 10px; border-bottom: 1px solid var(--ws-line); background: var(--app-surface-soft); }
+.judge-code-head .ex-tabs { margin: 0; gap: 4px; }
+.judge-code-head .ex-tabs > button { min-height: 36px; padding: 4px 12px; border-radius: 8px; font-size: 13px; }
+.judge-code-head .judge-save-status { margin-inline-start: auto; }
+.judge-problem[data-split] .judge-code-head .judge-tools-link { min-height: 44px; padding: 4px 10px; }
+.judge-right .ex-shared { margin: 8px 10px 0; }
+.judge-problem[data-split] .judge-right .ex-editor { height: min(62vh, 520px); min-height: 320px; margin: 0; border-radius: 0; }
+.judge-problem[data-split] .judge-right .ex-editor .cm-editor { height: 100%; min-height: 0; max-height: none; }
+.judge-problem[data-split] .judge-right .ex-editor .cm-content { min-height: 0; }
+
+.judge-code-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 8px 10px; border-top: 1px solid var(--ws-line); background: var(--app-surface-soft); }
+.judge-code-foot .ex-actions { flex: 1 1 auto; margin: 0; gap: 8px; }
+.judge-problem[data-split] .judge-code-foot .ex-actions > button { min-height: 44px; }
+.judge-problem[data-split] .judge-code-foot .ex-actions > button.ex-primary { min-width: 96px; font-size: 15px; }
+.judge-code-foot .ex-shortcuts { display: none; margin: 0; }
+.study-page .judge-code-foot .judge-stdin { flex: 1 0 100%; order: 3; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.judge-stdin > summary, .study-page .judge-stdin[open] > summary { display: flex; align-items: center; min-height: 44px; margin: 0; color: var(--app-muted); font-size: 13px; font-weight: 650; cursor: pointer; }
+.judge-stdin > summary:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; border-radius: 6px; }
+.judge-stdin .ex-stdin { display: block; padding-bottom: 8px; font-size: 13px; }
+
+.judge-out { border-top: 1px solid var(--ws-line); padding: 4px 14px 14px; }
+.judge-out .judge-results-panel { min-height: 0; margin: 0; padding: 4px 0 0; border: 0; }
+.judge-out .judge-result-empty { margin: 8px 0 0; padding: 12px 14px; font-size: 13px; }
+.judge-out .ex-results { margin-top: 10px; min-height: 0; }
+.judge-out .ex-next { padding: 8px 0 0; }
+
+/* 푼 사람 */
+.judge-solvers-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.judge-left .judge-solvers-head h2 { margin: 0; }
+.judge-solvers-total { margin: 0; color: var(--app-muted); font-size: 14px; }
+.judge-solvers-total strong { color: var(--app-text); font: 800 20px var(--study-mono); font-variant-numeric: tabular-nums; }
+.judge-solver-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ws-line); }
+.judge-solver-list li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 48px; padding: 6px 2px; border-bottom: 1px solid var(--ws-line); font-size: 15px; }
+.judge-solver-list li[data-first] { background: var(--app-accent-soft); box-shadow: inset 3px 0 0 var(--app-accent); padding-inline: 10px 8px; }
+.judge-solver-rank { color: var(--app-muted); font: 700 13px var(--study-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.judge-solver-name { min-width: 0; overflow-wrap: anywhere; font-weight: 650; }
+.judge-solver-first { padding: 2px 9px; border: 1px solid var(--app-accent-border); border-radius: 99px; background: var(--app-surface); color: var(--app-accent-text); font-size: 12px; font-weight: 800; white-space: nowrap; }
+.judge-solver-list time { grid-column: 4; color: var(--app-muted); font: 13px var(--study-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.judge-solver-list li:not([data-first]) time { grid-column: 3 / 5; }
+.judge-solvers-more { display: block; width: 100%; margin-top: 14px; min-height: 44px; }
+.judge-solvers-cap { margin: 12px 0 0; color: var(--app-muted); font-size: 13px; }
+.judge-solvers :is(button):focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+
+@media (min-width: 1100px) and (min-height: 640px) {
+  .judge-problem[data-split] { display: flex; flex-direction: column; height: calc(100dvh - var(--apple-nav-height, 44px)); padding-bottom: 0; overflow: hidden; }
+  .judge-ws { flex: 1 1 0; min-height: 0; grid-template-columns: minmax(380px, 44fr) minmax(0, 56fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'tabs right' 'left right'; column-gap: 10px; padding: 0 12px 12px; }
+  .judge-tabs { position: static; padding: 0 8px; }
+  .judge-tabs a { flex: 0 0 auto; padding: 0 16px; }
+  .judge-left { overflow: auto; min-height: 0; padding: 20px 22px 32px; overscroll-behavior: contain; }
+  .judge-right { display: flex; flex-direction: column; margin-top: 0; min-height: 0; }
+  .judge-code { flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; }
+  .judge-problem[data-split] .judge-right .ex-editor { flex: 1 1 0; height: auto; min-height: 0; }
+  .judge-code-foot, .judge-code-head { flex: none; }
+  .judge-code-foot .ex-shortcuts { display: block; order: 2; }
+  .judge-out { flex: 0 1 auto; max-height: 40%; min-height: 96px; overflow: auto; overscroll-behavior: contain; }
+}
+
+@media (max-width: 500px) {
+  .judge-ws-head { padding-inline: 4px; }
+  .judge-ws { padding-inline: 8px; }
+  .judge-left { padding: 16px 14px 24px; }
+  .judge-left .ex-statement { font-size: 17px; line-height: 1.75; }
+  .judge-problem[data-split] .judge-right .ex-editor { min-height: 300px; height: 56vh; }
+  .judge-code-head .judge-save-status { flex: 1 0 100%; margin: 0; order: 3; }
+  .judge-code-foot .ex-actions-gap { display: none; }
+  .judge-solver-list li { grid-template-columns: 28px minmax(0, 1fr) auto; }
+  .judge-solver-list time, .judge-solver-list li:not([data-first]) time { grid-column: 3; }
+  .judge-solver-list li[data-first] .judge-solver-first { grid-column: 2; justify-self: start; }
+  .judge-solver-list li[data-first] time { grid-column: 3; grid-row: 1; }
+}
