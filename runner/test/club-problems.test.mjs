@@ -37,6 +37,7 @@ function memoryStore() {
       return result;
     },
     snapshot: () => structuredClone(state),
+    replace: next => { state = structuredClone(next); },
   };
 }
 
@@ -201,11 +202,11 @@ test('one member cannot fill the shared store: per-member cap, owner delete, adm
   await assert.rejects(problems.handle('m:carol', { action: 'problem-save', draft: big() }), /총 용량/);
   // admin cleanup removes stale drafts only, and only for admins
   await assert.rejects(problems.handle('m:alice', { action: 'problem-cleanup', olderThanDays: 0 }), /관리자만/);
-  await assert.rejects(problems.handle('m:chair', { action: 'problem-cleanup', olderThanDays: -1 }, { canManage: true }), /기간/);
+  await assert.rejects(problems.handle('m:chair', { action: 'problem-cleanup', olderThanDays: 0 }, { canManage: true }), /기간/);
   const before = store.snapshot().proposals.length;
-  const done = await problems.handle('m:chair', { action: 'problem-cleanup', olderThanDays: 0 }, { canManage: true });
-  assert.equal(done.removed, before);
-  assert.equal(store.snapshot().proposals.length, 0);
+  const done = await problems.handle('m:chair', { action: 'problem-cleanup', olderThanDays: 1 }, { canManage: true });
+  assert.equal(done.removed, 0);
+  assert.equal(store.snapshot().proposals.length, before);
 });
 
 test('a pending proposal cannot be deleted by its owner; admin can delete it; published never', async () => {
@@ -216,4 +217,80 @@ test('a pending proposal cannot be deleted by its owner; admin can delete it; pu
   await assert.rejects(problems.handle('m:alice', { action: 'problem-delete', id }), /검토 중/);
   await problems.handle('m:chair', { action: 'problem-delete', id }, { canManage: true });
   assert.equal(store.snapshot().proposals.length, 0);
+});
+
+const DAY = 86_400_000;
+function clocked(store) {
+  let t = 0;
+  const problems = createClubProblems({ store, numberedProblems: {}, now: () => t });
+  return { problems, at: value => { t = value; } };
+}
+
+test('cleanup removes only stale drafts, leaving pending, changes, recent and published proposals', async () => {
+  const store = memoryStore();
+  const { problems, at } = clocked(store);
+  at(0);
+  const staleDraft = (await problems.handle('m:alice', { action: 'problem-save', draft: draft() })).proposal.id;
+  const stalePending = (await problems.handle('m:bob', { action: 'problem-save', draft: draft() })).proposal.id;
+  await problems.handle('m:bob', { action: 'problem-submit', id: stalePending, revision: 0 });
+  const changes = (await problems.handle('m:carol', { action: 'problem-save', draft: draft() })).proposal.id;
+  await problems.handle('m:carol', { action: 'problem-submit', id: changes, revision: 0 });
+  await problems.handle('m:chair', { action: 'problem-return', id: changes, revision: 1, note: '고쳐 주세요' }, { canManage: true });
+  const published = (await problems.handle('m:dave', { action: 'problem-save', draft: draft() })).proposal.id;
+  const state = store.snapshot();
+  state.proposals.find(item => item.id === published).status = 'published';
+  state.proposals.find(item => item.id === published).number = 90_000;
+  store.replace(state);
+  at(40 * DAY);
+  const recent = (await problems.handle('m:erin', { action: 'problem-save', draft: draft() })).proposal.id;
+  const done = await problems.handle('m:chair', { action: 'problem-cleanup', olderThanDays: 30 }, { canManage: true });
+  assert.equal(done.removed, 1);
+  const left = store.snapshot().proposals.map(item => item.id);
+  assert.equal(left.includes(staleDraft), false);
+  for (const id of [stalePending, changes, published, recent]) assert.equal(left.includes(id), true);
+});
+
+test('update path enforces the owner byte quota, also for an admin editing someone else, and delete frees it', async () => {
+  const store = memoryStore();
+  const problems = fixture(store);
+  const big = { ...draft(), reference: { lang: 'python', code: `#${'x'.repeat(60_000)}` } };
+  const ids = [];
+  for (let i = 0; i < 18; i++) ids.push((await problems.handle('m:alice', { action: 'problem-save', draft: draft() })).proposal.id);
+  for (let i = 0; i < 17; i++) {
+    await problems.handle('m:alice', { action: 'problem-save', id: ids[i], revision: 0, draft: big });
+  }
+  // the 18th would push alice past the byte cap
+  await assert.rejects(problems.handle('m:alice', { action: 'problem-save', id: ids[17], revision: 0, draft: big }), /총 용량/);
+  // an admin editing alice's submitted proposal is measured against alice's total, not the admin's own (empty) total
+  await problems.handle('m:alice', { action: 'problem-submit', id: ids[17], revision: 0 });
+  await assert.rejects(problems.handle('m:chair', { action: 'problem-save', id: ids[17], revision: 1, draft: big }, { canManage: true }), /총 용량/);
+  // deleting one of alice's big drafts gives the room back
+  await problems.handle('m:alice', { action: 'problem-delete', id: ids[0] });
+  const edited = await problems.handle('m:chair', { action: 'problem-save', id: ids[17], revision: 1, draft: big }, { canManage: true });
+  assert.equal(edited.proposal.status, 'pending');
+  // count cap on create: 17 open after the delete; three more small ones reach 20, the next is refused
+  for (let i = 0; i < 3; i++) await problems.handle('m:alice', { action: 'problem-save', draft: draft() });
+  await assert.rejects(problems.handle('m:alice', { action: 'problem-save', draft: draft() }), /20개까지/);
+});
+
+test('delete permissions: published 409, someone else\'s draft and pending 404 for members', async () => {
+  const store = memoryStore();
+  const problems = fixture(store);
+  const draftId = (await problems.handle('m:alice', { action: 'problem-save', draft: draft() })).proposal.id;
+  const pendingId = (await problems.handle('m:alice', { action: 'problem-save', draft: draft() })).proposal.id;
+  await problems.handle('m:alice', { action: 'problem-submit', id: pendingId, revision: 0 });
+  const publishedId = (await problems.handle('m:alice', { action: 'problem-save', draft: draft() })).proposal.id;
+  const state = store.snapshot();
+  Object.assign(state.proposals.find(item => item.id === publishedId), { status: 'published', number: 90_000 });
+  store.replace(state);
+  await assert.rejects(problems.handle('m:alice', { action: 'problem-delete', id: publishedId }), error => error.status === 409);
+  await assert.rejects(problems.handle('m:chair', { action: 'problem-delete', id: publishedId }, { canManage: true }), error => error.status === 409);
+  await assert.rejects(problems.handle('m:bob', { action: 'problem-delete', id: draftId }), error => error.status === 404);
+  await assert.rejects(problems.handle('m:bob', { action: 'problem-delete', id: pendingId }), error => error.status === 404);
+  await assert.rejects(problems.handle('m:chair', { action: 'problem-delete', id: draftId }, { canManage: true }), error => error.status === 404);
+  // an admin's own pending proposal can be deleted by the admin
+  const mine = (await problems.handle('m:chair', { action: 'problem-save', draft: draft() }, { canManage: true })).proposal.id;
+  await problems.handle('m:chair', { action: 'problem-submit', id: mine, revision: 0 }, { canManage: true });
+  await problems.handle('m:chair', { action: 'problem-delete', id: mine }, { canManage: true });
+  assert.equal(store.snapshot().proposals.some(item => item.id === mine), false);
 });

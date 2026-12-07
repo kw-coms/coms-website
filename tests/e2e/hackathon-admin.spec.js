@@ -105,6 +105,12 @@ test('without ?event= the admin page opens the newest event, or an empty state w
   await expect(section(page).getByRole('combobox', { name: '관리할 해커톤' })).toHaveValue(String(legacyEvent.id))
   expect(requested).toEqual([String(legacyEvent.id)])
 
+  // an id that is not in the list falls back to the newest event too
+  requested.length = 0
+  await page.goto('/admin?tab=hackathon&event=999')
+  await expect(section(page).getByRole('combobox', { name: '관리할 해커톤' })).toHaveValue(String(legacyEvent.id))
+  expect(requested).not.toContain('999')
+
   await page.route('**/api/admin/hackathon/events', route => route.fulfill({ json: [] }))
   await page.goto('/admin?tab=hackathon')
   await expect(section(page).getByText('아직 해커톤이 없습니다.')).toBeVisible()

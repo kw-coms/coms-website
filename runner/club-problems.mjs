@@ -193,7 +193,7 @@ export function createClubProblems({ store, numberedProblems, now = Date.now }) 
       if (body.action === 'problem-cleanup') {
         if (!canManage) fail(403, '관리자만 오래된 초안을 정리할 수 있어요.');
         const days = body.olderThanDays ?? 30;
-        if (!Number.isSafeInteger(days) || days < 0 || days > 3650) fail(400, '정리할 기간을 확인해 주세요.');
+        if (!Number.isSafeInteger(days) || days < 1 || days > 3650) fail(400, '정리할 기간을 확인해 주세요.');
         return store.update(state => {
           const before = state.proposals.length;
           state.proposals = state.proposals.filter(item => item.status !== 'draft' || item.updatedAt > time - days * DAY_MS);
@@ -205,7 +205,7 @@ export function createClubProblems({ store, numberedProblems, now = Date.now }) 
         return store.update(state => {
           const entry = find(state, body.id, member, canManage);
           if (entry.status === 'published') fail(409, '공개된 문제는 지울 수 없어요.');
-          if (entry.owner === member ? entry.status === 'pending' : !canManage) fail(409, '검토 중인 문제는 지울 수 없어요.');
+          if (entry.status === 'pending' && !canManage) fail(409, '검토 중인 문제는 지울 수 없어요.');
           state.proposals = state.proposals.filter(item => item !== entry);
           return { deleted: true };
         });

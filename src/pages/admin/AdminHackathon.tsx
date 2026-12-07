@@ -69,7 +69,9 @@ export default function AdminHackathon() {
   // Without a valid ?event=, open the newest event; 0 means there is none yet.
   const rank = (item: { year: number; semester: number; id: number }) => (item.year * 10 + item.semester) * 1_000_000 + item.id
   const latest = events.data?.length ? events.data.reduce((best, item) => (rank(item) > rank(best) ? item : best)) : undefined
-  const eventId = params.get('event') !== null && Number.isSafeInteger(requestedId) && requestedId > 0 ? requestedId : latest?.id ?? 0
+  const requestedValid = params.get('event') !== null && Number.isSafeInteger(requestedId) && requestedId > 0
+  // An id that is not in the loaded list (deleted, mistyped) falls back to the newest event as well.
+  const eventId = requestedValid && (!events.data || events.data.some(item => item.id === requestedId)) ? requestedId : latest?.id ?? 0
   const detail = useQuery({ queryKey: ['admin', 'hackathon', 'event', eventId], queryFn: () => getAdminHackathonEvent(eventId), enabled: events.isSuccess && eventId > 0 })
   const reviews = useQuery({ queryKey: ['admin', 'hackathon', 'reviews', eventId], queryFn: () => listEventReviews(eventId), enabled: events.isSuccess && eventId > 0 })
   const [message, setMessage] = useState('')

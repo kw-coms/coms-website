@@ -140,6 +140,15 @@ class HackathonIntegrationTest {
         submitFrom(v4, "still", 43, "Plain Alum").andExpect(status().isConflict());
     }
 
+    @Test
+    void eventRouteAnswersAnUnknownProjectWithNotFoundWhileTheLegacyRouteAnswersBadRequest() throws Exception {
+        String unknown = body("missing-team", 42, "Alum");
+        mvc.perform(post("/api/hackathon/events/1/reviews").header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content(unknown)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/hackathon/reviews").header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content(unknown)).andExpect(status().isBadRequest());
+    }
+
     private ResultActions submitFrom(String ip, String projectId, int generation, String name) throws Exception {
         return mvc.perform(post("/api/hackathon/reviews").header("Origin", ORIGIN)
                 .with(request -> { request.setRemoteAddr(ip); return request; })
