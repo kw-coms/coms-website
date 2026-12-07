@@ -5,7 +5,7 @@ import { asMember, mockOptionalApis } from './visualSupport.js'
 const sha = 'a'.repeat(64)
 const challenge = { id: 'reversing-file-demo', number: 7, title: '내려받는 문제', category: 'REVERSING', difficulty: 'BEGINNER', points: 100, summary: '가상 첨부 파일을 확인합니다.', solvedCount: 0, tier: 3 }
 
-test('a challenge lists its attachments with a download link, hash copy and an executable warning', async ({ page }) => {
+test('a challenge lists its attachments with a download button, hash copy and an executable warning', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await mockOptionalApis(page)
   await asMember(page)
@@ -26,10 +26,12 @@ test('a challenge lists its attachments with a download link, hash copy and an e
   await expect(files.getByText('2.0 KB')).toBeVisible()
   await expect(files.getByText(sha)).toBeVisible()
   await expect(files.getByRole('note')).toContainText('신뢰할 수 없는 환경에서 실행하지 마세요')
-  const link = files.getByRole('link', { name: '내려받기' }).first()
-  await expect(link).toHaveAttribute('href', '/api/ctf/challenges/reversing-file-demo/files/crackme.elf')
-  await expect(link).toHaveAttribute('download', 'crackme.elf')
-  const [download] = await Promise.all([page.waitForEvent('download'), link.click()])
+  const [request, download] = await Promise.all([
+    page.waitForRequest('**/api/ctf/challenges/reversing-file-demo/files/crackme.elf'),
+    page.waitForEvent('download'),
+    files.getByRole('button', { name: 'crackme.elf 내려받기' }).click(),
+  ])
+  expect(request.method()).toBe('GET')
   expect(download.suggestedFilename()).toBe('crackme.elf')
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
   const a11y = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Download } from 'lucide-react'
 import CopyButton from '../pages/study/exercises/CopyButton'
 import './problem-attachments.css'
@@ -12,9 +13,23 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-/** Downloadable files that ship with a problem. `href` builds the download URL, so any problem kind can reuse it. */
-export default function ProblemAttachments({ files, href }: { files: ProblemAttachment[]; href: (name: string) => string }) {
+/** Downloadable files that ship with a problem. `fetchFile` loads one file with the member's session, so any problem kind can reuse it. */
+export default function ProblemAttachments({ files, fetchFile }: { files: ProblemAttachment[]; fetchFile: (name: string) => Promise<Blob> }) {
+  const [error, setError] = useState('')
   if (!files.length) return null
+  async function save(name: string) {
+    setError('')
+    try {
+      const url = URL.createObjectURL(await fetchFile(name))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = name
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : '파일을 내려받지 못했습니다. 다시 시도해 주세요.')
+    }
+  }
   const executable = files.some((file) => EXECUTABLE.test(file.name))
   return <section className="pj-attachments" aria-label="첨부 파일">
     <h3>첨부 파일</h3>
@@ -22,9 +37,10 @@ export default function ProblemAttachments({ files, href }: { files: ProblemAtta
     <ul>{files.map((file) => <li key={file.name}>
       <div className="pj-attachments-main">
         <strong>{file.name}</strong><span>{formatFileSize(file.size)}</span>
-        <a className="pj-attachments-download" href={href(file.name)} download={file.name}><Download size={16} aria-hidden="true" /><span>내려받기</span></a>
+        <button type="button" className="pj-attachments-download" onClick={() => void save(file.name)} aria-label={`${file.name} 내려받기`}><Download size={16} aria-hidden="true" /><span>내려받기</span></button>
       </div>
       <div className="pj-attachments-hash"><span>SHA-256</span><code>{file.sha256}</code><CopyButton name={`${file.name} SHA-256`} text={file.sha256} /></div>
     </li>)}</ul>
+    {error && <p role="alert" className="pj-attachments-warn">{error}</p>}
   </section>
 }

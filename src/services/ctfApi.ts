@@ -1,4 +1,4 @@
-import { request, requestNoContent } from './apiClient'
+import { request, requestBlob, requestNoContent } from './apiClient'
 
 export type CtfCategory = 'WEB' | 'APP' | 'REVERSING' | 'CRYPTO' | 'FORENSICS' | 'NETWORK' | 'LOGS' | 'STEGO' | 'MISC'
 export type CtfDifficulty = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
@@ -34,7 +34,8 @@ export type CtfSubmission = { correct: boolean; firstSolve: boolean }
 
 const base = '/api/ctf/challenges'
 
-export const ctfFileUrl = (id: string, name: string): string => `${base}/${encodeURIComponent(id)}/files/${encodeURIComponent(name)}`
+/** Fetched with the session (and its 401 refresh) rather than a bare link, then saved by the caller. */
+export const downloadCtfFile = (id: string, name: string): Promise<Blob> => requestBlob(`${base}/${encodeURIComponent(id)}/files/${encodeURIComponent(name)}`)
 export const listCtfChallenges = (): Promise<CtfSummary[]> => request(base)
 export const getCtfChallenge = (id: string): Promise<CtfDetail> => request(`${base}/${encodeURIComponent(id)}`)
 export const listCtfSolvers = (id: string): Promise<CtfSolver[]> => request(`${base}/${encodeURIComponent(id)}/solvers`)

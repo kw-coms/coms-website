@@ -8,7 +8,7 @@ name/size/sha256 for each file to paste into the challenge JSON, then the digest
 (sha256 of "<challenge id>\\n<flag>", the way CtfService checks answers).
 Needs Pillow for the PNG.
 """
-import base64, hashlib, os, random, struct, sys
+import re, base64, hashlib, os, random, struct, sys
 from pathlib import Path
 from PIL import Image
 
@@ -24,8 +24,8 @@ def write(challenge, name, data):
 
 def flag(env):
     value = os.environ.get(env)
-    if not value or not value.startswith("COMS{"):
-        sys.exit(f"set {env} to the flag")
+    if not value or not re.fullmatch(r"COMS\{[a-z0-9_]{3,80}\}", value):
+        sys.exit(f"set {env} to a flag matching COMS{{[a-z0-9_]{{3,80}}}}")
     return value
 
 

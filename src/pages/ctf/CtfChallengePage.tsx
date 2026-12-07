@@ -8,7 +8,7 @@ import NotFoundPage from '../../components/NotFoundPage'
 import PageHeading from '../../components/PageHeading'
 import MembersGate, { AuthCheckFailed } from '../../components/MembersGate'
 import { useAuth } from '../../contexts/useAuth'
-import { deleteCtfReview, ctfFileUrl, getCtfChallenge, getCtfProgress, getCtfVote, listCtfChallenges, listCtfReviews, listCtfSolvers, postCtfReview, putCtfVote, submitCtfFlag, type CtfSummary } from '../../services/ctfApi'
+import { deleteCtfReview, downloadCtfFile, getCtfChallenge, getCtfProgress, getCtfVote, listCtfChallenges, listCtfReviews, listCtfSolvers, postCtfReview, putCtfVote, submitCtfFlag, type CtfSummary } from '../../services/ctfApi'
 import { JudgeTierBadge } from '../study/exercises/JudgeTierBadge'
 import ProblemHeader from '../study/exercises/ProblemHeader'
 import ProblemAttachments from '../../components/ProblemAttachments'
@@ -129,7 +129,7 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
       : <article className="pj-statement ctf-brief">
         <section><h2>상황</h2><p className="ctf-briefing">{detail.data.briefing}</p></section>
         <section><h2>분석할 자료</h2>
-          <ProblemAttachments files={detail.data.attachments ?? []} href={(name) => ctfFileUrl(id, name)} />
+          <ProblemAttachments files={detail.data.attachments ?? []} fetchFile={(name) => downloadCtfFile(id, name)} />
           <div className="ctf-artifacts">{detail.data.artifacts.map((artifact) => <section key={artifact.name} className="pj-artifact" aria-label={`${artifact.name} 자료`}>
             <div className="pj-io-head"><h3>{artifact.name}</h3><CopyButton name={artifact.name} text={artifact.content} /></div>
             <pre tabIndex={0}>{artifact.content}</pre>

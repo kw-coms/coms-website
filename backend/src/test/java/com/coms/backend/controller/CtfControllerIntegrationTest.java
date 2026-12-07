@@ -105,11 +105,14 @@ class CtfControllerIntegrationTest {
                 .andExpect(header().string("Content-Disposition", containsString("attachment;")))
                 .andExpect(header().string("Content-Disposition", containsString("filename*=UTF-8''sample.bin")))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
-                .andExpect(header().string("Content-Security-Policy", "sandbox"))
+                .andExpect(header().string("Content-Security-Policy", "sandbox; default-src 'none'; frame-ancestors 'none'"))
                 .andExpect(header().string("Cache-Control", "no-store, private"))
                 .andReturn().getResponse().getContentAsByteArray();
         assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(result)))
                 .isEqualTo(listed.attachments().get(0).sha256());
+        // Other routes keep the page policy.
+        mvc.perform(get("/api/ctf/challenges/{id}", ID).cookie(member))
+                .andExpect(header().string("Content-Security-Policy", containsString("script-src 'self'")));
         mvc.perform(get("/api/ctf/challenges/{id}", ID).cookie(member))
                 .andExpect(jsonPath("$.attachments[0].name").value("sample.bin"))
                 .andExpect(jsonPath("$.attachments[0].sha256").value(listed.attachments().get(0).sha256()));
