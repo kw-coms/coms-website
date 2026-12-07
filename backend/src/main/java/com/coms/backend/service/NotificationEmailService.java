@@ -195,8 +195,17 @@ public class NotificationEmailService {
                             row.getRecipientStudentId(), Status.PENDING, DIGEST_CATEGORIES, now)
                     : List.of(row);
             batch.forEach(item -> handled.add(item.getId()));
-            if (!batch.isEmpty() && deliver(batch, now)) {
-                budget--;
+            if (batch.isEmpty()) {
+                continue;
+            }
+            switch (deliver(batch, now)) {
+                case SENT -> budget--;
+                // SMTP trouble: end this round rather than wait out a timeout for every queued row
+                // while holding one of the two scheduler threads. The next round retries.
+                case FAILED -> {
+                    return;
+                }
+                case SKIPPED -> { }
             }
         }
     }
@@ -243,8 +252,10 @@ public class NotificationEmailService {
         return new EmailUnsubscribeResponse(claims.categories().stream().map(Category::label).toList(), claims.all());
     }
 
-    /** @return true when a mail went out (counts against the daily cap) */
-    private boolean deliver(List<NotificationEmail> batch, LocalDateTime now) {
+    private enum Delivery { SENT, SKIPPED, FAILED }
+
+    /** Only {@link Delivery#SENT} counts against the daily cap. */
+    private Delivery deliver(List<NotificationEmail> batch, LocalDateTime now) {
         String studentId = batch.getFirst().getRecipientStudentId();
         NotificationPreference preference = preferences.findByMemberStudentId(studentId).orElse(DEFAULTS);
         // Re-checked at send time: the member may have unsubscribed or changed address since.
@@ -263,7 +274,7 @@ public class NotificationEmailService {
         }
         if (sendable.isEmpty()) {
             outbox.saveAll(batch);
-            return false;
+            return Delivery.SKIPPED;
         }
         try {
             mailSender.send(compose(email, studentId, sendable));
@@ -273,7 +284,7 @@ public class NotificationEmailService {
                 item.setAttempts(item.getAttempts() + 1);
             }
             outbox.saveAll(batch);
-            return true;
+            return Delivery.SENT;
         } catch (Exception e) {
             for (NotificationEmail item : sendable) {
                 int attempts = item.getAttempts() + 1;
@@ -287,7 +298,7 @@ public class NotificationEmailService {
             outbox.saveAll(batch);
             log.warn("Notification email to {} failed (attempt {} of {})",
                     studentId, sendable.getFirst().getAttempts(), MAX_ATTEMPTS, e);
-            return false;
+            return Delivery.FAILED;
         }
     }
 

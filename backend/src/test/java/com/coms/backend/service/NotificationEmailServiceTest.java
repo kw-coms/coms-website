@@ -201,6 +201,20 @@ class NotificationEmailServiceTest {
     }
 
     @Test
+    void aFailedSendEndsTheRoundSoAnSmtpOutageDoesNotHoldTheSchedulerThread() {
+        member("2026990001", true);
+        member("2026990002", true);
+        doThrow(new MailSendException("smtp down")).when(mailSender).send(any(MimeMessage.class));
+        service(MORNING, 300).enqueue(List.of("2026990001", "2026990002"), Category.NOTICE, "새 공지: 장애", "본문", null);
+
+        service(MORNING, 300).drain();
+
+        verify(mailSender, times(1)).send(any(MimeMessage.class));
+        assertThat(outbox.findAll()).extracting(NotificationEmail::getAttempts).containsExactlyInAnyOrder(1, 0);
+        assertThat(outbox.findAll()).allMatch(row -> row.getStatus() == Status.PENDING);
+    }
+
+    @Test
     void unsubscribingAfterEnqueueSkipsTheQueuedMail() {
         member("2026990001", true);
         service(MORNING, 300).enqueue(List.of("2026990001"), Category.NOTICE, "새 공지: 취소", "본문", "/notices/1");
