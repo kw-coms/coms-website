@@ -257,6 +257,19 @@ class NotificationEmailServiceTest {
     }
 
     @Test
+    void reminderThatComesDueAfterItsEventStartedIsSkipped() {
+        member("2026990001", true);
+        clubEvents.deleteAll();
+        clubEvents.save(event("아침 총회", MORNING.plusDays(1).withHour(9)));
+        service(MORNING.withHour(18), 300).enqueueEventReminders();
+
+        service(MORNING.plusDays(1).withHour(9).withMinute(30), 300).drain();
+
+        verify(mailSender, never()).send(any(MimeMessage.class));
+        assertThat(outbox.findAll()).singleElement().extracting(NotificationEmail::getStatus).isEqualTo(Status.SKIPPED);
+    }
+
+    @Test
     void digestSlotIsTheNextSevenPm() {
         assertThat(NotificationEmailService.nextDigestAt(MORNING)).isEqualTo(MORNING.withHour(19));
         assertThat(NotificationEmailService.nextDigestAt(MORNING.withHour(19)))

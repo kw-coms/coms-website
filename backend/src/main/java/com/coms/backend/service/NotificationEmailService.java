@@ -66,6 +66,7 @@ public class NotificationEmailService {
     private static final int QUIET_END_HOUR = 8;
     private static final LocalTime DIGEST_TIME = LocalTime.of(19, 0);
     private static final String SENDER_NAME = "KW COM's";
+    private static final String EVENT_PATH = "/activity-events/";
     private static final Set<Category> DIGEST_CATEGORIES =
             EnumSet.of(Category.COMMENT_ON_POST, Category.REPLY_ON_COMMENT);
     private static final DateTimeFormatter EVENT_TIME = DateTimeFormatter.ofPattern("M월 d일 (E) HH:mm", Locale.KOREAN);
@@ -149,7 +150,7 @@ public class NotificationEmailService {
         }
         enqueue(members.findAllStudentIds(), Category.CLUB_EVENT, "새 일정: " + event.getTitle(),
                 "새 일정이 잡혔습니다.\n\n" + event.getTitle() + "\n일시: " + EVENT_TIME.format(event.getStartsAt()),
-                "/activity-events/" + event.getId());
+                EVENT_PATH + event.getId());
     }
 
     /** Evening before: tells every opted-in member about tomorrow's club events. */
@@ -168,7 +169,7 @@ public class NotificationEmailService {
         for (ClubEvent event : events) {
             enqueue(everyone, Category.EVENT_REMINDER, "내일 일정: " + event.getTitle(),
                     "내일 일정이 있습니다.\n\n" + event.getTitle() + "\n일시: " + EVENT_TIME.format(event.getStartsAt()),
-                    "/activity-events/" + event.getId());
+                    EVENT_PATH + event.getId());
         }
     }
 
@@ -268,7 +269,7 @@ public class NotificationEmailService {
                 .orElse(null);
         List<NotificationEmail> sendable = new ArrayList<>();
         for (NotificationEmail item : batch) {
-            if (email != null && preference.isEmailEnabled(item.getCategory())) {
+            if (email != null && preference.isEmailEnabled(item.getCategory()) && !reminderIsLate(item, now)) {
                 sendable.add(item);
             } else {
                 item.setStatus(Status.SKIPPED);
@@ -303,6 +304,23 @@ public class NotificationEmailService {
             log.warn("Notification email to {} failed (attempt {} of {})",
                     studentId, sendable.getFirst().getAttempts(), MAX_ATTEMPTS, e);
             return Delivery.FAILED;
+        }
+    }
+
+    /**
+     * A reminder held back by quiet hours or the daily cap can come due after its event began
+     * (or after the event was deleted); "내일 일정" mail would then be wrong, so it is dropped.
+     */
+    private boolean reminderIsLate(NotificationEmail item, LocalDateTime now) {
+        if (item.getCategory() != Category.EVENT_REMINDER || item.getLinkPath() == null
+                || !item.getLinkPath().startsWith(EVENT_PATH)) {
+            return false;
+        }
+        try {
+            long eventId = Long.parseLong(item.getLinkPath().substring(EVENT_PATH.length()));
+            return clubEvents.findById(eventId).map(event -> !event.getStartsAt().isAfter(now)).orElse(true);
+        } catch (NumberFormatException e) {
+            return false;
         }
     }
 
