@@ -428,7 +428,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
         </>}
         {number === undefined &&
           (problem.hints.length > 0 && <section className="ex-hints"><h2>힌트</h2>{problem.hints.slice(0, shownHints).map((hint, index) => <div key={index}><MiniMarkdown text={hint} /></div>)}{shownHints < problem.hints.length && <button type="button" onClick={() => setShownHints((count) => count + 1)}>힌트 하나 보기</button>}</section>)}
-        {!competing && Object.keys(problem.solution).length > 0 && (web || Object.hasOwn(problem.solution, lang)) && <ProblemAnswer key={problem.id} problemId={problem.id} lang={web ? 'html' : lang} web={web} studentId={user.studentId} confirmFirst={!solved && !record?.viewed} />}
+        {!competing && Object.keys(problem.solution).length > 0 && <ProblemAnswer key={problem.id} problemId={problem.id} lang={web ? 'html' : lang} web={web} studentId={user.studentId} confirmFirst={!solved && !record?.viewed} />}
         {split && <Link className="judge-cta judge-cta-end" to={viewTo('submit')}>제출하기</Link>}
       </section>}
       {(!split || view === 'submit') && <section id="judge-workspace" className="ex-panel ex-workspace" aria-label="코드 작성 및 채점" hidden={tabMode && activePanel === 'statement'}>

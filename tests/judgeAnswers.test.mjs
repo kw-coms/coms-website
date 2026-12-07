@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import viteConfig from '../vite.config.js'
 import { ANSWER_SOURCE_FILES, answerSourceExercises, answerSourcePath, buildAnswerBank, stripExerciseAnswers } from '../scripts/exercise-answers.mjs'
 
 const root = new URL('../', import.meta.url)
@@ -41,4 +43,22 @@ test('stripping keeps the solution languages and the examples, and refuses shape
   assert.throws(() => stripExerciseAnswers(`const solution = {}; export default [{ id: 'x', solution }]`, 'x.ts'), /one object literal/)
   assert.throws(() => stripExerciseAnswers(`export default [{ id: 'x', solution: make() }]`, 'x.ts'), /one object literal/)
   assert.throws(() => stripExerciseAnswers(`export default [{ id: 'x', solution: { ...base } }]`, 'x.ts'), /plain properties/)
+  assert.throws(() => stripExerciseAnswers(`export default [{ id: 'x', ...answer }]`, 'x.ts'), /list their fields directly/)
+  assert.throws(() => stripExerciseAnswers(`export default [{ ...common, solution: { c: 'x' } }]`, 'x.ts'), /list their fields directly/)
+  assert.throws(() => stripExerciseAnswers(`export default [{ id: 'x', ['solution']: { c: 'x' } }]`, 'x.ts'), /list their fields directly/)
+  assert.throws(() => stripExerciseAnswers(`export const answer = { solution: { c: 'x' }, explain: 'y' }`, 'x.ts'), /directly on an exercise object/)
+})
+
+test('the Vite config runs the stripper on exactly the answer source files', async () => {
+  const plugin = viteConfig.plugins.flat().find((entry) => entry?.name === 'coms-strip-exercise-answers')
+  assert.ok(plugin, 'plugin registered')
+  assert.equal(plugin.enforce, 'pre')
+  for (const name of ANSWER_SOURCE_FILES) {
+    const path = answerSourcePath(name)
+    const code = readFileSync(new URL(path, root), 'utf8')
+    const id = fileURLToPath(new URL(path, root)).replaceAll('\\', '/')
+    assert.equal(plugin.transform(code, `${id}?v=1`)?.code, stripExerciseAnswers(code, path), name)
+  }
+  const other = fileURLToPath(new URL('src/pages/study/exercises/problems/index.ts', root))
+  assert.equal(plugin.transform('export const solution = 1', other), null)
 })

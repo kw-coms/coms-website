@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { defineConfig } from 'vite'
+import { defineConfig, normalizePath } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
@@ -47,12 +47,13 @@ const analyzePlugins = process.env.ANALYZE
 // nginx.frontend.conf serves $uri.html before falling back to index.html; the app is the same.
 // Reference solutions and explanations stay out of the bundle: the runner serves them to admins and,
 // once an admin publishes one, to members (runner/club-answers.mjs).
-const answerSources = new Set(ANSWER_SOURCE_FILES.map((name) => fileURLToPath(new URL(`./${answerSourcePath(name)}`, import.meta.url))))
+// Vite hands transform() forward-slash ids on every OS, so compare normalized paths (Windows would otherwise miss them).
+const answerSources = new Set(ANSWER_SOURCE_FILES.map((name) => normalizePath(fileURLToPath(new URL(`./${answerSourcePath(name)}`, import.meta.url)))))
 const stripAnswersPlugin = {
   name: 'coms-strip-exercise-answers',
   enforce: 'pre',
   transform(code, id) {
-    const file = id.split('?')[0]
+    const file = normalizePath(id.split('?')[0])
     return answerSources.has(file) ? { code: stripExerciseAnswers(code, file), map: null } : null
   },
 }

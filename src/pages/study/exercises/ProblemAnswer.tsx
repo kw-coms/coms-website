@@ -38,7 +38,8 @@ export default function ProblemAnswer({ problemId, lang, web, studentId, confirm
   const answer = useQuery({
     queryKey: ['judge-answer', studentId, problemId],
     queryFn: ({ signal }) => requestProblemAnswer(problemId, signal),
-    enabled: open && allowed, staleTime: 5 * 60_000, retry: 1,
+    // Ask the runner on every reveal: an admin may have withdrawn the answer since it was last shown.
+    enabled: open && allowed, staleTime: 0, gcTime: 0, retry: false,
   })
   const publish = useMutation({
     mutationFn: (next: boolean) => publishProblemAnswer(problemId, next),

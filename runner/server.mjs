@@ -354,9 +354,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const clubProblems = createClubProblems({ numberedProblems, store: createClubStore({
     directory: clubDirectory, filename: 'problems.json', initial: () => ({ version: 1, proposals: [], nextNumber: 90_000 }),
   }) });
-  const clubAnswers = createClubAnswers({ answers: loadJudgeAnswers(resolvePath('/opt/runner', 'answers.json')), store: createClubStore({
-    directory: clubDirectory, filename: 'answers.json', initial: () => ({ version: 1, published: [] }),
-  }) });
+  // Answers are optional: a broken bank turns off "답 보기" (503) instead of stopping grading.
+  let clubAnswers = null;
+  try {
+    clubAnswers = createClubAnswers({ answers: loadJudgeAnswers(resolvePath('/opt/runner', 'answers.json')), store: createClubStore({
+      directory: clubDirectory, filename: 'answers.json', initial: () => ({ version: 1, published: [] }),
+    }) });
+  } catch (error) { log({ event: 'answers-disabled', ...errorInfo(error) }); }
   await clubProblems.hydrate();
   // A record left behind means the previous process died mid-job (OOM, SIGKILL, crash): blame its client.
   const crashed = inflight?.recover();

@@ -17,7 +17,12 @@ export function stripExerciseAnswers(code, fileName) {
     if (ts.isObjectLiteralExpression(node)) {
       const named = (name) => node.properties.filter((property) => nameOf(property) === name)
       const [solution, ...extra] = named('solution')
-      if (solution && named('id').length) {
+      const hasId = named('id').length > 0
+      // A spread or computed key could bring in a solution this rewrite cannot see: refuse instead of shipping it.
+      const indirect = node.properties.some((property) => ts.isSpreadAssignment(property) || (property.name && ts.isComputedPropertyName(property.name)))
+      if ((solution || hasId) && indirect) throw new Error(`${fileName}: exercise objects must list their fields directly (no spread or computed keys)`)
+      if (solution && !hasId) throw new Error(`${fileName}: a solution must sit directly on an exercise object with an id`)
+      if (solution) {
         if (extra.length || !ts.isPropertyAssignment(solution) || !ts.isObjectLiteralExpression(solution.initializer)) {
           throw new Error(`${fileName}: an exercise's solution must be one object literal`)
         }
