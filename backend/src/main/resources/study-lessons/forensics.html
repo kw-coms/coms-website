@@ -57,7 +57,7 @@
   <header class="hero">
     <p class="cine-hud page-crumb">COM'S / 스터디 · FORENSICS</p>
     <h1 class="page-title cine-lines"><span class="cine-m"><span>디지털 포렌식: 증거를 바꾸지 않고 읽는 법</span></span></h1>
-    <p>증거 무결성과 해시에서 시작해 파일 시그니처·카빙, 메타데이터, 파일 시스템 타임라인, OS·브라우저 아티팩트, 메모리, 패킷, 스테가노그래피, Wireshark·tshark 실전까지 직접 만든 합성 자료로 따라가는 입문 자료입니다. 출력은 이 환경에서 실제로 실행한 결과이고, 메모리 장은 예시 출력임을 따로 표시합니다.</p>
+    <p>증거 무결성과 해시에서 시작해 파일 시그니처·카빙, 메타데이터, 파일 시스템 타임라인, OS·브라우저 아티팩트, 메모리, 패킷, 스테가노그래피, Wireshark·tshark 실전까지 직접 만든 합성 자료로 따라가는 입문 자료입니다. 출력은 이 환경에서 실제로 실행한 결과이고, 메모리 장과 9장의 tshark 출력은 예시 출력임을 따로 표시합니다.</p>
     <div class="chips"><span class="chip">무결성·해시</span><span class="chip">시그니처·메타데이터</span><span class="chip">타임라인·아티팩트</span><span class="chip">메모리·패킷·스테가노그래피</span></div>
   </header>
   <section class="part" id="principles" data-part="principles">
@@ -1571,7 +1571,7 @@ $ tcpflow -r capture.pcap -o flows                              <span class="c">
       <tr><td>인증서(TLS 1.2까지)</td><td>서버 인증서 발급자·유효 기간이 평문. TLS 1.3은 암호화됨</td></tr>
       <tr><td>지문(JA3/JA4)</td><td>ClientHello의 암호 모음·확장 순서를 해시한 값. 같은 클라이언트 프로그램을 식별</td></tr>
     </table></div>
-    <p><b>복호화</b>가 가능한 경우는 한정적입니다. 내가 제어하는 클라이언트에서 브라우저의 <code>SSLKEYLOGFILE</code>에 세션 키를 남기고 그 파일을 Wireshark에 넣으면 해당 캡처를 풀 수 있습니다. 서버의 개인 키만으로는 키 교환에 ECDHE를 쓰는 현대 설정의 트래픽을 풀 수 없습니다. 어느 쪽이든 허가받은 환경에서만 합니다.</p>
+    <p><b>복호화</b>가 가능한 경우는 한정적입니다. 내가 제어하는 클라이언트에서 브라우저의 <code>SSLKEYLOGFILE</code>에 세션 키를 남기고 그 파일을 Wireshark에 넣으면 해당 캡처를 풀 수 있습니다. 서버의 개인 키로 풀 수 있는 것은 RSA 키 교환을 쓰는 TLS 1.2 이하의 연결뿐이고, ECDHE나 TLS 1.3 연결은 서버 개인 키만으로 풀 수 없습니다. 어느 쪽이든 허가받은 환경에서만 합니다.</p>
     <p>위 합성 캡처의 마지막 DNS 질의 <code>mfrggzdf…m4d.t.example.net</code>도 눈여겨볼 만합니다. 이름 앞의 <b>길고 의미 없어 보이는 라벨</b>이 <b>DNS 터널링</b>의 전형적인 모양입니다. DNS 라벨은 최대 63자, 전체 이름은 253자까지라 데이터를 base32 같은 글자 집합으로 바꿔 질의 이름에 실어 보내는 방법이 있습니다. (질의에 TXT 레코드를 쓰는 점도 특징입니다.) 이 이름은 base32 모양으로 직접 지어낸 합성 문자열이라 디코딩해도 의미 있는 내용은 나오지 않으니, 여기서는 모양(긴 라벨, TXT 질의)만 단서로 삼습니다. 다음은 이와 별개로 접속 시각의 규칙성(<b>비콘</b>)을 계산하는 작은 분석입니다.</p>
 <pre class="code"><span class="k">import</span> random
 <span class="k">import</span> statistics
@@ -1919,6 +1919,7 @@ hotel line^I$</pre>
     <h2>9. Wireshark와 tshark 실전</h2>
     <p class="lead">7장이 pcap의 구조와 개념이었다면, 이 장은 <b>Wireshark와 tshark를 실제로 다루는 법</b>입니다. 필터를 쓰는 법, 화면에서 하는 일을 명령줄로 옮기는 법, TLS 복호화, 그리고 CTF 형식의 분석 한 번을 따라갑니다.</p>
     <p>메뉴 이름은 4.x 계열을 기준으로 하며 버전에 따라 위치가 조금 다를 수 있습니다. 명령과 출력 중 이 환경에서 실행하지 않은 것은 <b>예시</b>라고 표시합니다. 주소는 문서 예시용(<code>192.0.2.x</code>, <code>203.0.113.x</code>)입니다.</p>
+    <div class="note"><b>설치와 캡처 권한</b>Wireshark를 설치하면 <code>tshark</code>와 <code>capinfos</code>, <code>editcap</code>도 함께 설치됩니다. 캡처에는 권한이 필요합니다. macOS는 설치 때 ChmodBPF를 함께 설치해야 하고, 리눅스는 설치 때 비루트 사용자에게 캡처를 허용하는 설정(<code>wireshark</code> 그룹, dumpcap 권한)을 하거나 <code>sudo</code>를 쓰며, 윈도는 Npcap이 필요합니다. 캡처할 인터페이스 이름은 <code>tshark -D</code>로 목록을 봅니다. 이미 만들어진 pcap 파일을 읽는 것은 권한이 필요 없습니다.</div>
     <div class="warn"><b>캡처는 허가받은 네트워크에서만</b>7장과 같습니다. 내 컴퓨터의 내 트래픽, 직접 만든 실습망, 허가받은 장비 밖에서는 캡처하지 않고, 분석 파일에 비밀번호나 개인 정보가 있으면 필요한 만큼만 보관합니다.</div>
 
     <h3 id="wireshark-filters"><span class="num">9-1</span>캡처 필터와 표시 필터, 자주 쓰는 15개</h3>
@@ -1972,10 +1973,11 @@ hotel line^I$</pre>
     </table></div>
 
     <h3 id="wireshark-tls"><span class="num">9-4</span>TLS 키 로그로 복호화하기</h3>
-    <p>TLS 본문은 서버 개인 키만으로는 대부분 풀 수 없고(ECDHE), <b>세션 키 로그</b>가 있으면 풉니다. 내가 제어하는 클라이언트에서 환경 변수 <code>SSLKEYLOGFILE</code>을 지정하면 Firefox, Chrome 같은 브라우저와 일부 라이브러리가 세션 키를 파일에 씁니다.</p>
-<pre class="code" data-run="false"># 키 로그 파일을 지정하고, 같은 터미널에서 브라우저를 실행한다 (리눅스·macOS 예시)
+    <p>TLS 본문은 RSA 키 교환(TLS 1.2 이하)이라면 서버 개인 키로 풀 수 있지만, 요즘 대부분인 ECDHE·TLS 1.3 연결은 서버 개인 키로 풀 수 없고 <b>세션 키 로그</b>가 있어야 풉니다. 내가 제어하는 클라이언트에서 환경 변수 <code>SSLKEYLOGFILE</code>을 지정하면 Firefox, Chrome 같은 브라우저와 일부 라이브러리가 세션 키를 파일에 씁니다.</p>
+<pre class="code" data-run="false"># 브라우저를 완전히 종료한 뒤, 키 로그 파일을 지정하고 같은 터미널에서 브라우저를 새로 실행한다
 $ export SSLKEYLOGFILE=$HOME/tls-keys.log
-$ firefox &amp;
+$ firefox &amp;                                   # 리눅스
+$ open -a Firefox --args -no-remote -P 프로필이름   # macOS: firefox 명령이 없으므로 open 사용(앱 경로로 직접 실행해도 됨)
 # (실습 사이트에 접속하면서 동시에 캡처: tshark -i 인터페이스 -w capture.pcapng)
 
 # Wireshark: Edit → Preferences → Protocols → TLS → (Pre)-Master-Secret log filename 에 파일 지정
@@ -2012,18 +2014,19 @@ $ tshark -r suspicious.pcapng -q -z conv,tcp</pre>
 <pre class="output" data-run="false">(예시 출력)
 TCP Conversations
                       |       <-      | |       ->      |   Total   |
-192.0.2.15:50421 &lt;-&gt; 203.0.113.50:80     41 kB   ...    52 kB
-192.0.2.15:50433 &lt;-&gt; 203.0.113.50:80     1 kB    ...    2 kB
-192.0.2.15:50511 &lt;-&gt; 198.51.100.7:443    9 kB    ...    11 kB</pre>
-    <p>가장 큰 대화는 <code>203.0.113.50:80</code>입니다. 평문 HTTP이니 내용을 바로 볼 수 있습니다. <code>:443</code> 쪽은 TLS라 키 로그가 없으면 SNI와 양만 봅니다(9-4).</p>
+192.0.2.15:50421 &lt;-&gt; 203.0.113.50:80     ...    1 kB   (stream 0)
+192.0.2.15:50433 &lt;-&gt; 203.0.113.50:80     ...    2 kB   (stream 1)
+192.0.2.15:50440 &lt;-&gt; 203.0.113.50:80     ...    1 kB   (stream 2)
+192.0.2.15:50511 &lt;-&gt; 198.51.100.7:443    ...    11 kB  (stream 3)</pre>
+    <p>바이트가 가장 큰 대화는 <code>:443</code>(TLS)이지만 키 로그가 없으면 SNI와 양만 볼 수 있습니다(9-4). 평문 HTTP 중에서는 응답이 큰 두 번째 대화(약 2 kB, 1204바이트짜리 파일 하나를 담기에 알맞은 크기)를 먼저 의심합니다.</p>
     <p><b>2단계. HTTP 요청 목록</b>: 어떤 요청이 있었는지 한 줄씩 뽑습니다.</p>
-<pre class="code" data-run="false">$ tshark -r suspicious.pcapng -Y http.request -T fields -e frame.number -e http.request.method -e http.host -e http.request.uri</pre>
+<pre class="code" data-run="false">$ tshark -r suspicious.pcapng -Y http.request -T fields -e frame.number -e tcp.stream -e http.request.method -e http.host -e http.request.uri</pre>
 <pre class="output" data-run="false">(예시 출력)
-12   GET   files.example.net   /index.html
-31   GET   files.example.net   /download?id=7
-58   POST  files.example.net   /api/ping</pre>
-    <p><b>3단계. 파일과 본문 꺼내기</b>: <code>/download?id=7</code>의 응답을 Export Objects로 저장하거나 Follow Stream으로 읽고, 7-3과 2장의 방법대로 시그니처(<code>file</code>)와 해시를 확인합니다. 헤더도 읽습니다.</p>
-<pre class="code" data-run="false">$ tshark -r suspicious.pcapng -q -z follow,tcp,ascii,0 | head -n 12</pre>
+12   0   GET   files.example.net   /index.html
+31   1   GET   files.example.net   /download?id=7
+58   2   POST  files.example.net   /api/ping</pre>
+    <p><b>3단계. 파일과 본문 꺼내기</b>: 2단계 표에서 <code>/download?id=7</code>의 <b>tcp.stream 열이 1</b>입니다(Wireshark에서는 그 패킷을 골라 Follow → TCP Stream을 누르면 같은 번호로 열립니다). 이 스트림의 응답을 Export Objects로 저장하거나 Follow Stream으로 읽고, 7-3과 2장의 방법대로 시그니처(<code>file</code>)와 해시를 확인합니다. 헤더도 읽습니다.</p>
+<pre class="code" data-run="false">$ tshark -r suspicious.pcapng -q -z follow,tcp,ascii,1 | head -n 12</pre>
 <pre class="output" data-run="false">(예시 출력)
 GET /download?id=7 HTTP/1.1
 Host: files.example.net
@@ -2032,7 +2035,7 @@ HTTP/1.1 200 OK
 Content-Type: application/zip
 X-Note: Q09NU3twY2FwX2Zsb3d9
 Content-Length: 1204</pre>
-    <p>응답 헤더의 <code>X-Note</code> 값이 눈에 띕니다. 글자가 Base64 모양이므로 디코딩합니다.</p>
+    <p>응답 헤더의 <code>X-Note</code> 값이 눈에 띕니다. 글자가 Base64 모양이므로 디코딩합니다. 본문(1204바이트)은 Export Objects나 <code>--export-objects http,outdir</code>로 저장한 뒤 <code>file</code>로 ZIP인지 확인하고 <code>unzip -l 파일</code>로 목록을 봅니다. 이 예시에는 ZIP의 실제 내용이 없으므로 그 안을 다루는 단계는 건너뜁니다.</p>
 <pre class="code">import base64
 print(base64.b64decode("Q09NU3twY2FwX2Zsb3d9").decode())</pre>
 <pre class="output">COMS{pcap_flow}</pre>
