@@ -52,6 +52,7 @@ function validateRecord(value) {
     seen.add(entry.number);
     // Solves recorded before solve times were kept only know their day.
     if (entry.at !== undefined && !(Number.isSafeInteger(entry.at) && entry.at >= 0)) delete entry.at;
+    if (entry.context !== undefined && entry.context !== 'battle' && entry.context !== 'tournament') delete entry.context;
   }
   if (value.name !== undefined && !validMemberName(value.name)) delete value.name;
   if (value.attempts !== undefined) {
@@ -157,9 +158,12 @@ export function createJudgeProgress({ directory, now = Date.now }) {
         await ensureDirectory();
         const record = await readRecord(file);
         const day = dayNow();
-        if (solved && !record.solved.some(entry => entry.number === number)) {
-          record.solved.push({ number, day, at: now() });
-        }
+        // A first solve in a battle or tournament stays off the solver list (it would show an opponent's progress
+        // during the match) until the member also solves the problem in practice.
+        const context = detail?.context ?? 'practice';
+        const first = record.solved.find(entry => entry.number === number);
+        if (solved && !first) record.solved.push({ number, day, at: now(), ...(context === 'practice' ? {} : { context }) });
+        else if (solved && context === 'practice') delete first.context;
         if (validMemberName(name)) record.name = name;
         const attempt = (record.attempts ??= []).find(entry => entry.number === number);
         if (attempt) {
@@ -192,12 +196,12 @@ export function createJudgeProgress({ directory, now = Date.now }) {
         await writeRecord(file, record);
       });
     },
-    /** Who solved `number`, first solver first. A solve without a time counts from the start of its KST day. */
+    /** Who solved `number` outside battles and tournaments, first solver first. A solve without a time counts from the start of its KST day. */
     async getSolvers(number) {
       const solvers = [];
       for await (const record of readAll()) {
         const entry = record.solved.find(solve => solve.number === number);
-        if (entry) solvers.push({ name: record.name ?? null, solvedAt: entry.at ?? entry.day * DAY_MS - KST_OFFSET_MS });
+        if (entry && !entry.context) solvers.push({ name: record.name ?? null, solvedAt: entry.at ?? entry.day * DAY_MS - KST_OFFSET_MS });
       }
       solvers.sort((a, b) => a.solvedAt - b.solvedAt);
       return { total: solvers.length, solvers: solvers.slice(0, MAX_SOLVERS) };

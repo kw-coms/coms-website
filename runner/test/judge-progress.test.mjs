@@ -189,3 +189,18 @@ test('a damaged name or solve time is dropped without losing the solved list', a
   assert.deepEqual((await progress.get(member)).solved, [7]);
   assert.deepEqual((await progress.getSolvers(7)).solvers, [{ name: null, solvedAt: 20000 * 86_400_000 - 9 * 3_600_000 }]);
 });
+
+test('a battle or tournament solve stays off the solver list until the member solves it in practice', async t => {
+  const directory = await withDirectory(t);
+  let time = Date.parse('2026-12-01T03:00:00Z');
+  const progress = createJudgeProgress({ directory, now: () => time });
+  const detail = context => ({ lang: 'python', verdict: 'accepted', passed: 1, total: 1, timeMs: 5, context });
+  await progress.recordAttempt('m:fighter', 1100, true, detail('tournament'), '대회 참가자');
+  await progress.recordAttempt('m:duelist', 1100, true, detail('battle'), '배틀 참가자');
+  assert.deepEqual(await progress.getSolvers(1100), { total: 0, solvers: [] });
+  assert.deepEqual((await progress.get('m:fighter')).solved, [1100]);
+  time += 3_600_000;
+  await progress.recordAttempt('m:fighter', 1100, true, detail('practice'), '대회 참가자');
+  await progress.recordAttempt('m:duelist', 1100, true, detail('battle'), '배틀 참가자');
+  assert.deepEqual(await progress.getSolvers(1100), { total: 1, solvers: [{ name: '대회 참가자', solvedAt: Date.parse('2026-12-01T03:00:00Z') }] });
+});
