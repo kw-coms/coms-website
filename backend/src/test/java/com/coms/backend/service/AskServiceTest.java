@@ -88,6 +88,17 @@ class AskServiceTest {
     }
 
     @Test
+    void problemReportUsesItsOwnSubjectAndCarriesTheProblemPath() {
+        var request = new AskRequest("예제 출력이 틀렸어요", "guest@example.com", "Guest", "", "/study/problems/1001",
+                AskRequest.Topic.PROBLEM_REPORT);
+        service(true).send(request, null, "127.0.0.1");
+        ArgumentCaptor<SimpleMailMessage> captured = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(sender).send(captured.capture());
+        assertThat(captured.getValue().getSubject()).startsWith("[COM's 문제 오류 신고]");
+        assertThat(captured.getValue().getText()).contains("문제 오류 신고 페이지: /study/problems/1001", "[문제 오류 신고]");
+    }
+
+    @Test
     void memberDefaultsToAccountMailAndUsesOnlyAccountIdentity() {
         member();
         AskService service = service(true);
