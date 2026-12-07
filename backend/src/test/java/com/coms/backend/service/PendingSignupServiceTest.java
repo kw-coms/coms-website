@@ -691,6 +691,29 @@ class PendingSignupServiceTest {
     }
 
     @Test
+    @DisplayName("a look-alike Unicode email cannot pass as the roster email")
+    void lookalikeUnicodeEmailCannotTakeTheRosterSeat() {
+        EligibleMember eligible = saveEligible("2026123482", "홍길동", "60", "01012345678", Member.Role.USER);
+        eligible.setEmail("kim@gmail.com");
+        eligibleMemberRepository.save(eligible);
+
+        // U+0131 (dotless i) and U+212A (Kelvin sign) both fold onto ASCII letters under Unicode case rules.
+        String[] lookalikes = {"kim@gma\u0131l.com", "\u212Aim@gmail.com", "KIM@GMA\u0130L.COM"};
+        for (int i = 0; i < lookalikes.length; i++) {
+            String email = lookalikes[i];
+            String ip = "198.51.100.6" + i;
+            assertThatThrownBy(() -> service.start(currentStudentRequest("2026123482", email), ip))
+                    .as(email)
+                    .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                        assertThat(ex.getReason()).isEqualTo("이메일은 영문, 숫자, 기호로만 입력해 주세요.");
+                    });
+        }
+        assertThat(pendingRepository.findByStudentId("2026123482")).isEmpty();
+        verify(emailVerificationSender, org.mockito.Mockito.never()).sendVerificationCode(anyString(), anyString());
+    }
+
+    @Test
     @DisplayName("graduate signup also has to use the roster email")
     void graduateSignupMustUseRosterEmail() {
         eligibleMemberService.addGraduateSingle("김졸업", null, "50", "01011112222", null, "grad@example.com", "2015123456", null);

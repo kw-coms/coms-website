@@ -56,6 +56,7 @@ public class EligibleMemberService {
     private static final int MAX_TEXT_LENGTH = 200;
     static final String ROSTER_EMAIL_MISMATCH_MESSAGE =
             "명부에 등록된 이메일로 가입해 주세요. 이메일이 바뀌었다면 운영진에게 알려 주세요.";
+    static final String NON_ASCII_EMAIL_MESSAGE = "이메일은 영문, 숫자, 기호로만 입력해 주세요.";
 
     public EligibleMemberService(EligibleMemberRepository eligibleMemberRepository,
                                   com.coms.backend.repository.BannedStudentRepository bannedStudentRepository,
@@ -161,11 +162,18 @@ public class EligibleMemberService {
         return prepareGraduateSignup(request, normalizedName);
     }
 
-    @Transactional
-    public EligibleMember claimPreparedSignup(long eligibleMemberId, String studentId) {
+    /**
+     * 가입 확인 시점에 명부 행을 잠그고 그 행으로 이메일을 다시 본다. 신청한 뒤 운영진이 명부
+     * 이메일을 고쳤으면 그 이메일이 맞는 값이다. 대조는 행에 무엇을 쓰기 전에 한다.
+     */
+    // confirm() keeps its own writes on a 4xx (noRollbackFor). Without the same rule here a
+    // mismatch crossing this proxy would mark that transaction rollback-only and turn into a 500.
+    @Transactional(noRollbackFor = ResponseStatusException.class)
+    public EligibleMember claimPreparedSignup(long eligibleMemberId, String studentId, String email) {
         String normalizedStudentId = normalize(studentId);
         EligibleMember member = eligibleMemberRepository.findByIdForUpdate(eligibleMemberId)
                 .orElseThrow(() -> invalidRoster());
+        requireRosterEmail(member, email);
         String currentStudentId = normalize(member.getStudentId());
         if (currentStudentId.isBlank()) {
             member.setStudentId(normalizedStudentId);
@@ -214,32 +222,24 @@ public class EligibleMemberService {
     }
 
     /**
-     * 가입 확인 시점에 다시 본다. 신청한 뒤 운영진이 명부 이메일을 고쳤으면 그 이메일이 맞는 값이다.
-     *
-     * @return 명부 행에 이메일이 없으면 true. 이때는 받은 이메일을 대조할 길이 없어서 운영진에게 알린다.
-     */
-    // confirm() keeps its own writes on a 4xx (noRollbackFor). Without the same rule here a
-    // mismatch crossing this proxy would mark that transaction rollback-only and turn into a 500.
-    @Transactional(noRollbackFor = ResponseStatusException.class)
-    public boolean requireRosterEmailForConfirm(long eligibleMemberId, String email) {
-        EligibleMember member = eligibleMemberRepository.findById(eligibleMemberId)
-                .orElseThrow(() -> invalidRoster());
-        requireRosterEmail(member, email);
-        return blank(member.getEmail());
-    }
-
-    /**
      * 명부에 이메일이 있으면 가입 이메일은 그 이메일이어야 한다(대소문자, 앞뒤 공백 무시).
      * 학번과 이름은 남도 알 수 있어서, 예전에는 아무 이메일로 인증만 받으면 남의 명부 자리를
      * 차지할 수 있었다. 명부 이메일은 응답에 싣지 않는다.
+     *
+     * 가입 이메일은 ASCII만 받는다. equalsIgnoreCase와 toLowerCase는 유니코드 대소문자 규칙을 따라
+     * "gmaıl"(U+0131)이나 켈빈 기호 K(U+212A)를 ASCII 글자와 같게 본다. 그러면 다른 도메인의
+     * 메일함으로 인증받고 남의 명부 자리를 가져갈 수 있었다.
      */
     private void requireRosterEmail(EligibleMember member, String email) {
+        String requested = email == null ? "" : email.trim();
+        if (!requested.chars().allMatch(ch -> ch < 0x80)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, NON_ASCII_EMAIL_MESSAGE);
+        }
         String rosterEmail = member.getEmail() == null ? "" : member.getEmail().trim();
         if (rosterEmail.isEmpty()) {
             return;
         }
-        String requested = email == null ? "" : email.trim();
-        if (!rosterEmail.equalsIgnoreCase(requested)) {
+        if (!rosterEmail.toLowerCase(Locale.ROOT).equals(requested.toLowerCase(Locale.ROOT))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, ROSTER_EMAIL_MISMATCH_MESSAGE);
         }
     }

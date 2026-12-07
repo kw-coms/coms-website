@@ -507,7 +507,7 @@ class EligibleMemberServiceTest {
         assertThat(prepared.initialRole()).isEqualTo(Member.Role.USER);
         assertThat(eligibleMemberRepository.findById(prepared.eligibleMemberId()).orElseThrow().getStudentId()).isBlank();
 
-        eligibleMemberService.claimPreparedSignup(prepared.eligibleMemberId(), prepared.studentId());
+        eligibleMemberService.claimPreparedSignup(prepared.eligibleMemberId(), prepared.studentId(), "hong@example.com");
 
         assertThat(eligibleMemberRepository.findById(prepared.eligibleMemberId()).orElseThrow().getStudentId())
                 .isEqualTo(prepared.studentId());

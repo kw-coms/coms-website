@@ -198,11 +198,9 @@ public class PendingSignupService {
         ensureNotBannedWithoutMarkingConfirmRollbackOnly(pending.getStudentId());
         requireMemberStudentIdAvailable(pending.getStudentId());
         requireMemberEmailAvailable(pending.getEmail());
-        boolean rosterEmailMissing = eligibleMemberService.requireRosterEmailForConfirm(
-                pending.getEligibleMember().getId(), pending.getEmail());
-
         EligibleMember eligibleMember = eligibleMemberService.claimPreparedSignup(
-                pending.getEligibleMember().getId(), pending.getStudentId());
+                pending.getEligibleMember().getId(), pending.getStudentId(), pending.getEmail());
+        boolean rosterEmailMissing = eligibleMember.getEmail() == null || eligibleMember.getEmail().isBlank();
 
         Member member = new Member();
         member.setStudentId(pending.getStudentId());
