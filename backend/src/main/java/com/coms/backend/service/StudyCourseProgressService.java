@@ -87,10 +87,12 @@ public class StudyCourseProgressService {
                     String courseId = rs.getString(1);
                     Set<String> chapters = CHAPTERS.get(courseId);
                     if (chapters == null) return row;
-                    int[] done = counts.computeIfAbsent(courseId, ignored -> new int[2]);
-                    boolean chapter = "CHAPTER".equals(rs.getString(2));
-                    if (chapter && chapters.contains(rs.getString(3))) done[0]++;
-                    else if (!chapter && PRACTICE_IDS.contains(rs.getString(3))) done[1]++;
+                    String type = rs.getString(2);
+                    String itemId = rs.getString(3);
+                    // A course whose rows are all retired items is not listed (nor ordered by them) at all.
+                    if ("CHAPTER".equals(type) && chapters.contains(itemId)) counts.computeIfAbsent(courseId, ignored -> new int[2])[0]++;
+                    else if ("PRACTICE".equals(type) && itemId.startsWith(courseId + "-") && PRACTICE_IDS.contains(itemId))
+                        counts.computeIfAbsent(courseId, ignored -> new int[2])[1]++;
                     return row;
                 }).list();
         return counts.entrySet().stream().map(e -> {

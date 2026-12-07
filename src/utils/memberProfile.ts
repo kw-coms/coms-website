@@ -51,21 +51,24 @@ export function profileInitials(name?: string | null) {
 export function isHttpsUrl(value: string) {
   try {
     const url = new URL(value)
-    return url.protocol === 'https:' && Boolean(url.hostname) && !url.username && !url.password
+    return url.protocol === 'https:' && Boolean(url.hostname) && !url.username && !url.password && url.port !== '0'
   } catch {
     return false
   }
 }
 
 export function linkDisplay(value: string) {
+  let label = value
   try {
     const url = new URL(value)
-    // Decoding turns %E2%80%AE back into a direction override; the label drops control and format characters.
-    const path = url.pathname === '/' ? '' : decodeURI(url.pathname).replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\/$/, '')
-    return `${url.hostname.replace(/^www\./, '')}${path}`
-  } catch {
-    return value
-  }
+    let path = url.pathname
+    // A path that does not decode (%FF) is shown encoded rather than dropping back to the raw value.
+    try { path = decodeURI(path) } catch { /* keep it encoded */ }
+    label = `${url.hostname.replace(/^www\./, '')}${path === '/' ? '' : path.replace(/\/$/, '')}`
+  } catch { /* not a URL: the value itself, cleaned below */ }
+  // Decoding turns %E2%80%AE back into a direction override: every label drops control and format
+  // characters and the line and paragraph separators.
+  return label.replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, '')
 }
 
 /** A study badge names its course; the server only knows the course id. */

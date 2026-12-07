@@ -34,6 +34,8 @@ export default function ProfileEditor() {
     queryFn: () => getMemberProfile(studentId),
     enabled: Boolean(studentId),
     retry: false,
+    // The profile page caches this for 30s; the editor starts from what the server holds now (badges come and go).
+    staleTime: 0,
   })
   if (query.isPending) return <p role="status" className="text-sm text-[var(--app-muted)]">프로필을 불러오는 중…</p>
   if (!query.data) return <p role="alert" className="text-sm text-[var(--app-danger)]">프로필을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
@@ -50,9 +52,12 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
   const set = (patch: Partial<ProfileUpdate>) => setDraft((current) => ({ ...current, ...patch }))
   const toggle = (list: string[], value: string) => list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
   const badLink = draft.links.findIndex((link) => !isHttpsUrl(link.url.trim()))
+  // A badge lost since it was featured has no button to clear it, and the server refuses it: it drops out here.
+  const earned = new Set(profile.badges.map((badge) => badge.id))
+  const featured = draft.featuredBadges.filter((id) => earned.has(id))
 
   const save = useMutation({
-    mutationFn: () => updateMyProfile({ ...draft, links: draft.links.map((link) => ({ ...link, url: link.url.trim() })) }),
+    mutationFn: () => updateMyProfile({ ...draft, featuredBadges: featured, links: draft.links.map((link) => ({ ...link, url: link.url.trim() })) }),
     onSuccess: (saved) => {
       queryClient.setQueryData(queryKeys.members.profile(saved.studentId), saved)
       setError('')
@@ -154,17 +159,17 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
 
       <fieldset className={fieldClass}>
         <legend className="sr-only">대표 배지</legend>
-        <p className={labelClass} aria-hidden="true">대표 배지 <span className={counterClass}>{draft.featuredBadges.length}/{MAX_FEATURED_BADGES}</span></p>
+        <p className={labelClass} aria-hidden="true">대표 배지 <span className={counterClass}>{featured.length}/{MAX_FEATURED_BADGES}</span></p>
         {profile.badges.length === 0 ? (
           <p className="text-sm text-[var(--app-muted)]">아직 받은 배지가 없어요. 커뮤니티 활동, CTF 풀이, 강의 완주로 배지를 받을 수 있어요.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {profile.badges.map((badge) => {
-              const active = draft.featuredBadges.includes(badge.id)
+              const active = featured.includes(badge.id)
               return (
                 <button key={badge.id} type="button" aria-pressed={active} className={toggleClass(active)}
-                  disabled={!active && draft.featuredBadges.length >= MAX_FEATURED_BADGES}
-                  onClick={() => set({ featuredBadges: toggle(draft.featuredBadges, badge.id) })}>
+                  disabled={!active && featured.length >= MAX_FEATURED_BADGES}
+                  onClick={() => set({ featuredBadges: toggle(featured, badge.id) })}>
                   {active && <Check size={12} aria-hidden="true" />}{badgeLabel(badge)}
                 </button>
               )

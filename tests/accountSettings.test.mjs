@@ -53,6 +53,8 @@ const MEMBER = {
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
 let profileBodies = []
+let editorBodies = []
+let profileOverrides = {}
 let passwordBodies = []
 let answerPassword = () => new Response(null, { status: 204 })
 let currentMember = MEMBER
@@ -69,11 +71,17 @@ globalThis.fetch = async (url, options = {}) => {
   }
   if (path.startsWith('/api/notifications/preferences')) return json(200, {})
   // The settings page also holds the 프로필 꾸미기 editor, which loads the member's own profile.
+  if (path === '/api/members/me/profile') {
+    const body = JSON.parse(options.body)
+    editorBodies.push(body)
+    return json(200, { studentId: currentMember.studentId, name: currentMember.name, generation: null, mine: true, ...profileOverrides, ...body })
+  }
   if (/^\/api\/members\/[^/]+\/profile$/.test(path)) {
     return json(200, {
       studentId: currentMember.studentId, name: currentMember.name, generation: null, mine: true, headline: '', bio: '',
       interests: [], links: [], color: 'blue', featuredBadges: [], badges: [],
       ctf: { solved: 0, byCategory: {}, recent: [] }, study: { chaptersDone: 0, practicesDone: 0, coursesCompleted: 0, courses: [] },
+      ...profileOverrides,
     })
   }
   return json(200, [])
@@ -106,6 +114,7 @@ async function flush() {
 async function mount(member) {
   currentMember = member
   profileBodies = []
+  editorBodies = []
   passwordBodies = []
   const container = document.createElement('div')
   document.body.appendChild(container)
@@ -152,6 +161,28 @@ for (const interests of ['웹,알고리즘,기타:게임', '웹, 기타: 알고�
   assert.equal(profileBodies.length, 1)
   assert.ok(!('interests' in profileBodies[0]), 'a save leaves the stored interests alone')
   await page.unmount()
+}
+
+// ─── 1b. 프로필 꾸미기 drops a featured badge the member no longer has ─────────
+// The server refuses a badge that is not earned, and the lost one has no button to clear it, so
+// keeping it in the draft would block every later save.
+{
+  profileOverrides = {
+    featuredBadges: ['study:web', 'ctf:1'],
+    badges: [{ id: 'ctf:1', kind: 'CTF', label: 'CTF 실버' }, { id: 'community:veteran', kind: 'COMMUNITY', label: '고참' }],
+  }
+  const page = await mount(MEMBER)
+  const editor = page.container.querySelector('form[aria-label="프로필 꾸미기"]')
+  assert.ok(editor, 'the 프로필 꾸미기 editor is on the settings page')
+  assert.match(editor.textContent, /대표 배지 1\/3/, 'only the badge still held counts')
+  const pressed = [...editor.querySelectorAll('button[aria-pressed="true"]')].map((button) => button.textContent.trim())
+  assert.deepEqual(pressed, ['CTF 실버'])
+
+  await click(buttonByText(editor, '프로필 저장'))
+  assert.equal(editorBodies.length, 1)
+  assert.deepEqual(editorBodies[0].featuredBadges, ['ctf:1'])
+  await page.unmount()
+  profileOverrides = {}
 }
 
 // ─── 2. Password errors render inside the password form ──────────────────────

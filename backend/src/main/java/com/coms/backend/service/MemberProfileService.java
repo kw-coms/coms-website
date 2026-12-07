@@ -191,15 +191,19 @@ public class MemberProfileService {
         if (requested == null) return List.of();
         if (requested.size() > 4) throw badRequest("링크는 4개까지 넣을 수 있습니다.");
         List<Link> links = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
         for (LinkRequest link : requested) {
             if (link == null || link.type() == null || !LINK_HOSTS.containsKey(link.type())) throw badRequest("링크 종류를 골라 주세요.");
             String url = link.url() == null ? "" : link.url().strip();
             if (url.length() > 200) throw badRequest("링크 주소는 200자 이내로 적어 주세요.");
+            // new URI() takes a raw U+202E; a direction override in a link would make its label read backwards.
+            if (CONTROL.matcher(url).find()) throw badRequest("링크 주소가 올바르지 않습니다.");
+            if (!seen.add(url)) throw badRequest("같은 링크를 두 번 넣을 수 없습니다.");
             URI uri;
             try { uri = new URI(url); }
             catch (URISyntaxException e) { throw badRequest("링크 주소가 올바르지 않습니다."); }
             if (!"https".equals(uri.getScheme()) || uri.getRawAuthority() == null || uri.getHost() == null || uri.getRawUserInfo() != null
-                    || uri.getPort() > 65535)
+                    || uri.getPort() == 0 || uri.getPort() > 65535)
                 throw badRequest("링크는 https:// 로 시작하는 주소만 넣을 수 있습니다.");
             Set<String> hosts = LINK_HOSTS.get(link.type());
             if (!hosts.isEmpty() && !hosts.contains(uri.getHost().toLowerCase(Locale.ROOT)))

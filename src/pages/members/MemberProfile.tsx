@@ -128,8 +128,8 @@ function ProfileHeader({ profile }: { profile: Profile }) {
         )}
         {links.length > 0 && (
           <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2" aria-label="링크">
-            {links.map((link) => (
-              <li key={link.url} className="min-w-0">
+            {links.map((link, index) => (
+              <li key={`${link.type}-${index}`} className="min-w-0">
                 <a href={link.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-9 max-w-full items-center gap-1.5 text-sm font-semibold text-[var(--app-accent-text)] underline-offset-2 hover:underline">
                   <ExternalLink size={14} aria-hidden="true" />
                   <span className="text-[var(--app-muted)]">{PROFILE_LINK_TYPES.find((type) => type.value === link.type)?.label ?? '링크'}</span>

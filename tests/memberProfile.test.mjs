@@ -13,12 +13,18 @@ assert.equal(profileInitials(null), '?')
 
 // Only https links become <a href>; the server stores nothing else, this is the second check.
 assert.equal(isHttpsUrl('https://github.com/example'), true)
-for (const url of ['http://example.com', 'javascript:alert(1)', 'data:text/html,x', 'https://user:pw@example.com', 'example.com', '']) {
+for (const url of ['http://example.com', 'javascript:alert(1)', 'data:text/html,x', 'https://user:pw@example.com', 'https://github.com:0/user', 'example.com', '']) {
   assert.equal(isHttpsUrl(url), false, url)
 }
 assert.equal(linkDisplay('https://www.github.com/example/'), 'github.com/example')
 assert.equal(linkDisplay('https://blog.example.com/'), 'blog.example.com')
 assert.equal(linkDisplay('https://blog.example.com/a%E2%80%AEb%00c'), 'blog.example.com/abc', 'decoded control and direction characters are dropped')
+assert.equal(linkDisplay('https://blog.example.com/a%E2%80%A8b'), 'blog.example.com/ab', 'and the line separator')
+// %FF does not decode; the label falls back without letting a direction override through.
+const spoof = linkDisplay('https://evil.com/%FF\u202Emoc.buhtig//')
+assert.ok(spoof.startsWith('evil.com/'), spoof)
+assert.doesNotMatch(spoof, /[\p{Cc}\p{Cf}\u2028\u2029]/u)
+assert.equal(linkDisplay('not a url\u202E\u2028'), 'not a url')
 
 // Eight palette tokens; an unknown token falls back to blue instead of reaching the style attribute.
 assert.equal(Object.keys(PROFILE_COLORS).length, 8)

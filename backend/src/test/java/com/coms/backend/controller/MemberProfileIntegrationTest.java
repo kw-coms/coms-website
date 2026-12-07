@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
 import java.util.List;
 
 import static org.hamcrest.Matchers.contains;
@@ -112,6 +113,12 @@ class MemberProfileIntegrationTest {
             save(owner, body("", "", ok, link("BLOG", url), "blue", ok))
                     .andExpect(status().isBadRequest());
         save(owner, body("", "", ok, link("BLOG", "https://example.com:99999/"), "blue", ok)).andExpect(status().isBadRequest());
+        save(owner, body("", "", ok, link("GITHUB", "https://github.com:0/user"), "blue", ok)).andExpect(status().isBadRequest());
+        // A raw direction override (here behind a %FF that will not decode) would make the label read backwards.
+        for (String url : List.of("https://evil.com/%FF\\u202Emoc.buhtig//", "https://example.com/\\u2066x", "https://example.com/\\u2028x"))
+            save(owner, body("", "", ok, link("OTHER", url), "blue", ok)).andExpect(status().isBadRequest());
+        save(owner, body("", "", ok, "[{\"type\":\"BLOG\",\"url\":\"https://example.com/a\"},{\"type\":\"OTHER\",\"url\":\"https://example.com/a\"}]", "blue", ok))
+                .andExpect(status().isBadRequest());
         // A GitHub link must name github.com itself: not a lookalike host, not userinfo in front of another host, not the
         // trailing-dot form, and not HTTPS:// either, since the scheme is compared exactly.
         for (String url : List.of("https://gitlab.com/example", "https://github.com.evil.com/x", "https://github.com@evil.com/",
@@ -163,6 +170,22 @@ class MemberProfileIntegrationTest {
         members.flush();
 
         assertEquals(0, profileRows(OWNER));
+    }
+
+    @Test void studyCountsOnlyItemsTheCourseStillOffers() throws Exception {
+        String insert = "INSERT INTO study_course_progress (student_id, course_id, item_type, item_id, completed_at) VALUES (:id, :course, :type, :item, :at)";
+        jdbc.sql(insert).param("id", OWNER).param("course", "sql").param("type", "CHAPTER").param("item", "start")
+                .param("at", Timestamp.valueOf("2026-01-01 10:00:00")).update();
+        // Newer rows for git, none of which git offers: a retired chapter, a retired practice, another course's practice.
+        for (String[] row : List.of(new String[]{"CHAPTER", "retired"}, new String[]{"PRACTICE", "git-retired"}, new String[]{"PRACTICE", "app-check-keyboard-check"}))
+            jdbc.sql(insert).param("id", OWNER).param("course", "git").param("type", row[0]).param("item", row[1])
+                    .param("at", Timestamp.valueOf("2026-02-01 10:00:00")).update();
+
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+                .andExpect(jsonPath("$.study.courses.length()").value(1))
+                .andExpect(jsonPath("$.study.courses[0].courseId").value("sql"))
+                .andExpect(jsonPath("$.study.chaptersDone").value(1))
+                .andExpect(jsonPath("$.study.practicesDone").value(0));
     }
 
     @Test void featuredBadgesMustBeEarned() throws Exception {
