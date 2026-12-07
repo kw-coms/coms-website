@@ -420,7 +420,7 @@ function PollView({ id }: { id: string }) {
           <>
             <PageHead title={poll.title} copy={poll.description || `${poll.creatorName} 님이 연 일정 조율입니다.`}>
               {poll.canDelete && (
-                <button type="button" onClick={handleDelete} disabled={deleteMutation.isPending} className="apple-action-secondary inline-flex min-h-10 items-center gap-1.5 px-4 text-sm text-[var(--verdict-wrong)]">
+                <button type="button" onClick={handleDelete} disabled={deleteMutation.isPending} className="apple-action-secondary apple-action-danger inline-flex min-h-10 items-center gap-1.5 px-4 text-sm">
                   <Trash2 size={14} aria-hidden="true" />
                   지우기
                 </button>

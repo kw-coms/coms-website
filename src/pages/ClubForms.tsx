@@ -100,7 +100,7 @@ function FormsList({ studentId }: { studentId: string }) {
     {event && <Link to="/forms?category=HACKATHON" className="mt-2 inline-block text-sm underline">해커톤 양식 전체 보기</Link>}
     {query.isPending && <p role="status" className="mt-5">양식을 불러오는 중…</p>}
     {query.isError && <ErrorState className="mt-5" title="양식을 불러오지 못했습니다." onRetry={() => void query.refetch()} retryLabel="다시 불러오기" />}
-    {visible?.length === 0 && <p className={card + ' mt-6 text-sm'}>이 범위에 접수 중인 양식이나 제출한 응답이 없습니다.</p>}
+    {visible?.length === 0 && <p className="ui-empty mt-6">이 범위에 접수 중인 양식이나 제출한 응답이 없습니다.</p>}
     <ul className="mt-6 grid list-none gap-3 p-0 sm:grid-cols-2">{visible?.map(form => <li key={form.id} className={card}>
       <p className="text-xs font-semibold text-[var(--app-accent-text)]">{FORM_CATEGORIES[form.category]} · {form.open ? '접수 중' : '접수 마감'}{form.submitted ? ' · 응답 제출함' : ''}</p>
       <h2 className="mt-2 break-words text-lg font-bold">{form.title}</h2>

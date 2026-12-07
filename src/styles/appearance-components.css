@@ -44,7 +44,7 @@
 
 	/* Paint the frame inside the existing box to keep card, dialog and list geometry. */
 	& :is(
-		.apple-product-panel, .apple-soft-panel, .apple-board-shell, .coms-card, .coms-timeline-card,
+		.apple-product-panel, .apple-soft-panel, .apple-board-shell, .ui-empty, .coms-card, .coms-timeline-card,
 		.coms-visual, .coms-cta, .compact-home__now, .compact-home__directory,
 		.site-stats, .act-card, .act-founding, .act-live, .act-jump, .act-recruit, .study-card, .study-overview-stats,
 		.study-page nav.toc, .ex-panel, .algorithm-card, .judge-challenge, .club-tournament-card,

@@ -220,7 +220,7 @@ function GatheringCards({ gatherings, label }: { gatherings: Gathering[]; label:
 
 // ---- new gathering ---------------------------------------------------------------
 
-const fieldClass = 'min-h-10 w-full rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] px-3 py-2 text-sm text-[var(--app-text)] outline-none placeholder:text-[var(--app-subtle)]'
+const fieldClass = 'ui-field w-full outline-none'
 const labelClass = 'mb-1 block text-xs font-bold text-[var(--app-text)]'
 
 function CreateGatheringForm({ opportunity, onCancel, onCreated }: { opportunity?: Opportunity; onCancel: () => void; onCreated: (detail: GatheringDetail) => void }) {
@@ -484,7 +484,7 @@ function GatheringView({ id }: { id: string }) {
                     <button type="submit" disabled={busy || noteValue.trim() === (mine?.note ?? '')} className="apple-action-secondary min-h-10 px-4 text-sm disabled:cursor-not-allowed disabled:opacity-50">답 고치기</button>
                   )}
                   {gathering.joined && (
-                    <button type="button" onClick={handleLeave} disabled={busy} className="apple-action-secondary min-h-10 px-4 text-sm text-[var(--verdict-wrong)] disabled:opacity-50">신청 취소</button>
+                    <button type="button" onClick={handleLeave} disabled={busy} className="apple-action-secondary apple-action-danger min-h-10 px-4 text-sm disabled:opacity-50">신청 취소</button>
                   )}
                 </div>
               </form>
@@ -499,7 +499,7 @@ function GatheringView({ id }: { id: string }) {
                   <Download size={13} aria-hidden="true" />
                   명단 내보내기
                 </button>
-                <button type="button" onClick={handleDelete} disabled={deleteMutation.isPending} className="apple-action-secondary inline-flex min-h-9 items-center gap-1.5 px-3 text-xs text-[var(--verdict-wrong)]">
+                <button type="button" onClick={handleDelete} disabled={deleteMutation.isPending} className="apple-action-secondary apple-action-danger inline-flex min-h-9 items-center gap-1.5 px-3 text-xs">
                   <Trash2 size={13} aria-hidden="true" />
                   모임 지우기
                 </button>

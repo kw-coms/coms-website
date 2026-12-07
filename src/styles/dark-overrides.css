@@ -623,7 +623,7 @@
 .apple-route select {
 	background-color: var(--app-surface) !important;
 	color: var(--app-text) !important;
-	border-color: var(--app-hairline) !important;
+	border-color: var(--app-field-border) !important;
 }
 
 .theme-home input:focus,

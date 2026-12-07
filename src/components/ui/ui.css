@@ -28,12 +28,16 @@
 .ui-table tbody tr:last-child > td { border-bottom: 0; }
 
 /* Form field: one height, padding, radius and surface for every form page. Route pages also get the global field rules, which win on color. */
-:root .ui-field { min-height: 44px; padding: 10px 14px; border: 1px solid var(--app-hairline-strong); background-color: var(--app-surface); color: var(--app-text); border-radius: var(--r-md); font-size: var(--t-body); line-height: 1.4; }
-:root textarea.ui-field { min-height: 0; }
+:root .ui-field { padding: 10px 14px; border: 1px solid var(--app-field-border); background-color: var(--app-surface); color: var(--app-text); border-radius: var(--r-md); font-size: var(--t-body); line-height: 1.4; }
+:root .ui-field:not(textarea) { min-height: 44px; }
+:root .ui-field::placeholder { color: var(--app-subtle); opacity: 1; }
 
 /* Error text: --verdict-wrong is checked at >= 4.5:1 on surface and surface-soft in both themes, --app-danger is not. */
-:root .ui-error { color: var(--verdict-wrong); font-size: var(--t-ui); font-weight: 600; line-height: 1.5; }
-:root .ui-error--box { padding: 12px 16px; border-radius: var(--r-md); background: color-mix(in srgb, var(--verdict-wrong) 10%, transparent); }
+:root .ui-error { color: var(--appearance-error-text, var(--verdict-wrong)); font-size: var(--t-ui); font-weight: 600; line-height: 1.5; }
+:root .ui-error--box { padding: 12px 16px; border-radius: var(--r-md); background: color-mix(in srgb, var(--appearance-error-text, var(--verdict-wrong)) 10%, transparent); }
+
+/* Danger variant of the secondary button (cancel, delete): wins over the dark-mode secondary color. */
+:root .apple-action-secondary.apple-action-danger { color: var(--appearance-error-text, var(--verdict-wrong)); }
 
 /* Empty state: a quiet block inside the page, one radius and one tint. */
 :root .ui-empty { padding: 20px; border-radius: var(--r-md); background: var(--app-surface-soft); color: var(--app-muted); font-size: var(--t-ui); line-height: 1.6; }

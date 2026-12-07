@@ -16,7 +16,7 @@ import { useScrollReveal } from '../hooks/useScrollReveal'
 const panelClass =
   'appearance-auth-panel rounded-lg border border-black/10 bg-white/86 p-5 text-[#1d1d1f] shadow-[0_24px_70px_rgba(0,0,0,0.1)] backdrop-blur-xl sm:p-8'
 // Fields and the primary button now draw their own border and pill shape, so the old 1px frame wrapper only adds a square outline.
-const frameClass = 'contents'
+const frameClass = ''
 const inputClass =
   'ui-field w-full min-w-0 outline-none placeholder:text-[var(--app-subtle)]'
 const btnClass =

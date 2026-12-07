@@ -158,14 +158,14 @@ function ProgramPage({ id }: { id: number }) {
         {!myTeam && (user?.role === 'ADMIN'
           ? <p className="ui-empty">회장 계정은 팀에 속해 있지 않습니다. 팀별 제출은 <Link to={`/admin?tab=team-projects&program=${program.id}`} className="font-semibold text-[var(--app-accent-text)] underline">관리 화면의 제출 현황</Link>에서 확인하세요.</p>
           : <p className="ui-empty">아직 배정된 팀이 없습니다. 팀 배정은 운영진이 합니다.</p>)}
-        {myTeam && submissions.isPending && <p role="status">제출 내용을 불러오는 중…</p>}
-        {myTeam && submissions.isError && <p role="alert" className="text-sm">제출 내용을 불러오지 못했습니다. <button type="button" className="underline" onClick={() => submissions.refetch()}>다시 불러오기</button></p>}
+        {myTeam && submissions.isPending && <p role="status" className="ui-empty">제출 내용을 불러오는 중…</p>}
+        {myTeam && submissions.isError && <ErrorState title="제출 내용을 불러오지 못했습니다." onRetry={() => void submissions.refetch()} retryLabel="다시 불러오기" />}
         {myTeam && submissions.data && (submittable.length
           ? <div className="space-y-4">{submittable.map(milestone => <MilestoneSubmission key={milestone.id} now={now} program={program} team={myTeam} milestone={milestone} submission={submissions.data.find(item => item.milestoneId === milestone.id)} />)}</div>
           : <p className="ui-empty">제출을 받는 일정이 아직 없습니다.</p>)}
       </section>
       <section aria-labelledby="tp-teams" className="space-y-4"><h2 id="tp-teams" className="text-xl font-bold">참가 팀 {program.teams.length}팀</h2>
-        {program.teams.length ? <ul className="grid list-none gap-4 p-0 sm:grid-cols-2">{program.teams.map(team => <TeamCard key={team.id} team={team} mine={team.id === program.myTeamId} admin={user?.role === 'ADMIN'} />)}</ul> : <p className="tp-card text-sm">아직 구성된 팀이 없습니다.</p>}
+        {program.teams.length ? <ul className="grid list-none gap-4 p-0 sm:grid-cols-2">{program.teams.map(team => <TeamCard key={team.id} team={team} mine={team.id === program.myTeamId} admin={user?.role === 'ADMIN'} />)}</ul> : <p className="ui-empty">아직 구성된 팀이 없습니다.</p>}
       </section>
     </div>}
   </main></div>
