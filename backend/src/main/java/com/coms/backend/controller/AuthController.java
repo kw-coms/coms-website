@@ -166,15 +166,15 @@ public class AuthController {
         // cookie is scoped to /api/auth/refresh and never arrives here. The access cookie outlives
         // its JWT, so an expired but genuinely signed token still names the family to revoke —
         // otherwise logging out after two idle hours left the refresh token alive.
-        String accessToken = readCookie(servletRequest, "token");
-        String family = accessToken == null ? null : jwtTokenProvider.getAccessFamilyIgnoringExpiry(accessToken);
-        if (family != null) {
-            refreshSessionService.revokeFamily(family);
-        } else if (accessToken != null && jwtTokenProvider.validateToken(accessToken)
-                && !jwtTokenProvider.isRefreshToken(accessToken)) {
-            // Legacy access token with no family — fall back to the old all-devices behavior.
-            authService.revokeAllSessions(jwtTokenProvider.getStudentId(accessToken));
-        }
+        jwtTokenProvider.parseAccessTokenIgnoringExpiry(readCookie(servletRequest, "token")).ifPresent(claims -> {
+            if (claims.family() != null) {
+                refreshSessionService.revokeFamily(claims.family());
+            } else if (authService.findTokenVersion(claims.studentId()).equals(java.util.OptionalInt.of(claims.tokenVersion()))) {
+                // Legacy access token with no family: the old all-devices behavior, and only for a
+                // token of the current version, so a token from before a password change ends nothing.
+                authService.revokeAllSessions(claims.studentId());
+            }
+        });
 
         response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("token", "")
                 .httpOnly(true).secure(cookieSecure).sameSite(cookieSameSite)

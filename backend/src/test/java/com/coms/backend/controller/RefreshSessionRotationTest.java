@@ -207,6 +207,30 @@ class RefreshSessionRotationTest {
     }
 
     @Test
+    void logoutWithAnExpiredLegacyAccessTokenStillEndsTheLegacyRefreshToken() {
+        String legacyRefresh = legacyRefreshToken(STUDENT_ID, 0);
+        // Legacy access tokens (no family) two idle hours later: a genuine one, one signed with
+        // another key, and one from an older token version. Only the genuine one may end sessions.
+        String expired = new JwtTokenProvider(SECRET, -60_000).generateToken(STUDENT_ID, 0);
+        String forged = new JwtTokenProvider("some-other-secret-key-with-32+chars", -60_000).generateToken(STUDENT_ID, 0);
+        String stale = new JwtTokenProvider(SECRET, -60_000).generateToken(STUDENT_ID, 7);
+
+        for (String accessToken : List.of(forged, stale)) {
+            MockHttpServletRequest logout = new MockHttpServletRequest();
+            logout.setCookies(new Cookie("token", accessToken));
+            authController.logout(logout, new MockHttpServletResponse());
+        }
+        assertThat(authService.findTokenVersion(STUDENT_ID)).hasValue(0);
+
+        MockHttpServletRequest logout = new MockHttpServletRequest();
+        logout.setCookies(new Cookie("token", expired));
+        authController.logout(logout, new MockHttpServletResponse());
+
+        assertThat(refresh(legacyRefresh, new MockHttpServletResponse()).getStatusCode())
+                .isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
     void changingThePasswordEndsEverySession() {
         AuthResponse deviceA = login();
         AuthResponse deviceB = login();

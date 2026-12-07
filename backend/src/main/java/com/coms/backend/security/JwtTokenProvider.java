@@ -132,12 +132,15 @@ public class JwtTokenProvider {
     }
 
     /**
-     * The session family of an access token whose signature, issuer and audience check out, even
-     * when it has expired. Only logout uses this: the browser keeps sending the access cookie after
-     * its two hours are up, and that cookie is the one credential logout ever sees. The signature
-     * is verified before expiry, so an expired token still proves which session it came from.
+     * The claims of an access token whose signature, issuer and audience check out, even when it
+     * has expired. Only logout uses this: the browser keeps sending the access cookie after its two
+     * hours are up, and that cookie is the one credential logout ever sees. The signature is
+     * verified before expiry, so an expired token still proves which session it came from.
      */
-    public String getAccessFamilyIgnoringExpiry(String token) {
+    public java.util.Optional<AccessClaims> parseAccessTokenIgnoringExpiry(String token) {
+        if (token == null || token.isBlank()) {
+            return java.util.Optional.empty();
+        }
         Claims claims;
         try {
             claims = parser().parseSignedClaims(token).getPayload();
@@ -146,16 +149,12 @@ public class JwtTokenProvider {
             // Expiry is checked before the required-claim assertions, so repeat them here.
             if (!ISSUER.equals(claims.getIssuer())
                     || claims.getAudience() == null || !claims.getAudience().contains(AUDIENCE)) {
-                return null;
+                return java.util.Optional.empty();
             }
         } catch (JwtException | IllegalArgumentException e) {
-            return null;
+            return java.util.Optional.empty();
         }
-        if ("refresh".equals(claims.get("type"))) {
-            return null;
-        }
-        Object family = claims.get("fam");
-        return family instanceof String s && !s.isBlank() ? s : null;
+        return accessClaims(claims);
     }
 
     public String getStudentId(String token) {
@@ -206,23 +205,26 @@ public class JwtTokenProvider {
             return java.util.Optional.empty();
         }
         try {
-            Claims claims = parser().parseSignedClaims(token).getPayload();
-            if ("refresh".equals(claims.get("type"))) {
-                return java.util.Optional.empty();
-            }
-            String studentId = claims.getSubject();
-            if (studentId == null || studentId.isBlank()) {
-                return java.util.Optional.empty();
-            }
-            Object tv = claims.get("tv");
-            Object fam = claims.get("fam");
-            return java.util.Optional.of(new AccessClaims(
-                    studentId,
-                    tv instanceof Number number ? number.intValue() : 0,
-                    fam instanceof String family && !family.isBlank() ? family : null));
+            return accessClaims(parser().parseSignedClaims(token).getPayload());
         } catch (JwtException | IllegalArgumentException e) {
             return java.util.Optional.empty();
         }
+    }
+
+    private static java.util.Optional<AccessClaims> accessClaims(Claims claims) {
+        if ("refresh".equals(claims.get("type"))) {
+            return java.util.Optional.empty();
+        }
+        String studentId = claims.getSubject();
+        if (studentId == null || studentId.isBlank()) {
+            return java.util.Optional.empty();
+        }
+        Object tv = claims.get("tv");
+        Object fam = claims.get("fam");
+        return java.util.Optional.of(new AccessClaims(
+                studentId,
+                tv instanceof Number number ? number.intValue() : 0,
+                fam instanceof String family && !family.isBlank() ? family : null));
     }
 
     private JwtParser parser() {
