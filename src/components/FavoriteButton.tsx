@@ -1,4 +1,5 @@
 import { Star } from 'lucide-react'
+import './favorite-button.css'
 
 /** A star toggle. `label` names the item so each button reads uniquely, e.g. "SQL 주입 즐겨찾기". */
 export default function FavoriteButton({ active, label, onToggle, className = '' }: {

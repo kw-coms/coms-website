@@ -1,0 +1,5 @@
+.favorite-button { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--app-hairline); border-radius: 12px; background: var(--app-surface); color: var(--app-muted); cursor: pointer; }
+.favorite-button:hover { color: var(--app-text); }
+.favorite-button[aria-pressed="true"] { border-color: color-mix(in srgb, #e0a000 45%, var(--app-hairline)); color: #c98a00; }
+.favorite-button:focus-visible { outline: 3px solid var(--app-accent); outline-offset: 3px; }
+:root[data-theme-mode="dark"] .favorite-button[aria-pressed="true"] { color: #f2c14e; }
