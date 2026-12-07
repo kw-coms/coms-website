@@ -284,17 +284,8 @@ public class NotificationEmailService {
             outbox.saveAll(batch);
             return Delivery.SKIPPED;
         }
-        // At-least-once: the mail goes out before its row is marked sent. If saving that mark
-        // fails (database error, shutdown in between), the row stays PENDING and is sent again.
         try {
             mailSender.send(compose(email, studentId, sendable));
-            for (NotificationEmail item : sendable) {
-                item.setStatus(item == sendable.getFirst() ? Status.SENT : Status.MERGED);
-                item.setSentAt(now);
-                item.setAttempts(item.getAttempts() + 1);
-            }
-            outbox.saveAll(batch);
-            return Delivery.SENT;
         } catch (Exception e) {
             for (NotificationEmail item : sendable) {
                 int attempts = item.getAttempts() + 1;
@@ -310,6 +301,19 @@ public class NotificationEmailService {
                     studentId, sendable.getFirst().getAttempts(), MAX_ATTEMPTS, e);
             return Delivery.FAILED;
         }
+        // At-least-once: the mail is already out. If marking it fails (database error, shutdown
+        // in between), the row stays PENDING and is sent again; it must not count as a failed send.
+        try {
+            for (NotificationEmail item : sendable) {
+                item.setStatus(item == sendable.getFirst() ? Status.SENT : Status.MERGED);
+                item.setSentAt(now);
+                item.setAttempts(item.getAttempts() + 1);
+            }
+            outbox.saveAll(batch);
+        } catch (RuntimeException e) {
+            log.warn("Notification email to {} was sent but not marked sent; it may go out again", studentId, e);
+        }
+        return Delivery.SENT;
     }
 
     /**

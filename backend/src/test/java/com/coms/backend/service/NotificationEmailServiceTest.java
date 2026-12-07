@@ -19,9 +19,11 @@ import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.AdditionalAnswers;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 
@@ -219,6 +221,23 @@ class NotificationEmailServiceTest {
     }
 
     @Test
+    void aSentMailWhoseStatusCannotBeSavedIsNotRetriedAsAFailure() {
+        member("2026990001", true);
+        member("2026990002", true);
+        service(MORNING, 300).enqueue(List.of("2026990001", "2026990002"), Category.NOTICE, "새 공지: 저장 실패", "본문", null);
+        NotificationEmailRepository flaky = mock(NotificationEmailRepository.class, AdditionalAnswers.delegatesTo(outbox));
+        doThrow(new DataAccessResourceFailureException("db down")).when(flaky).saveAll(any());
+
+        service(MORNING, 300, flaky).drain();
+
+        verify(mailSender, times(2)).send(any(MimeMessage.class));
+        assertThat(outbox.findAll()).allSatisfy(row -> {
+            assertThat(row.getStatus()).isEqualTo(Status.PENDING);
+            assertThat(row.getAttempts()).isZero();
+        });
+    }
+
+    @Test
     void unsubscribingAfterEnqueueSkipsTheQueuedMail() {
         member("2026990001", true);
         service(MORNING, 300).enqueue(List.of("2026990001"), Category.NOTICE, "새 공지: 취소", "본문", "/notices/1");
@@ -305,6 +324,10 @@ class NotificationEmailServiceTest {
     }
 
     private NotificationEmailService service(LocalDateTime kst, int dailyCap) {
+        return service(kst, dailyCap, outbox);
+    }
+
+    private NotificationEmailService service(LocalDateTime kst, int dailyCap, NotificationEmailRepository outbox) {
         Clock clock = Clock.fixed(kst.atZone(KST).toInstant(), KST);
         return new NotificationEmailService(outbox, preferences, members, clubEvents,
                 new BannedStudentService(bannedStudents, clock), mailSender,
