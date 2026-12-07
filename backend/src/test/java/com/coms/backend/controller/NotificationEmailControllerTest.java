@@ -26,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -118,6 +119,17 @@ class NotificationEmailControllerTest {
         NotificationPreference after = preferences.findByMemberStudentId(MEMBER).orElseThrow();
         assertThat(after.isEmailEnabled(Category.NOTICE)).isFalse();
         assertThat(after.isEmailEnabled(Category.CLUB_EVENT)).isTrue();
+    }
+
+    @Test
+    void browserOpeningTheHeaderUrlIsSentToTheConfirmationPage() throws Exception {
+        String token = tokens.issue(MEMBER, Set.of(Category.NOTICE));
+
+        mockMvc.perform(get(UNSUBSCRIBE).param("token", token)
+                        .header("Accept", "text/html,application/xhtml+xml,*/*;q=0.8"))
+                .andExpect(status().isFound())
+                .andExpect(header().string("Location", "/notifications/unsubscribe?token=" + token));
+        assertThat(preferences.findByMemberStudentId(MEMBER)).isEmpty();
     }
 
     @Test

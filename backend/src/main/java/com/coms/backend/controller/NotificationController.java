@@ -9,12 +9,17 @@ import com.coms.backend.dto.NotificationSummaryResponse;
 import com.coms.backend.service.NotificationEmailService;
 import com.coms.backend.service.NotificationService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -74,9 +79,21 @@ public class NotificationController {
         return ResponseEntity.ok(INVITE_ACCEPTED);
     }
 
-    /** Public: the signed token in the mail link is the credential. Shows what the link turns off. */
+    /**
+     * Public: the signed token in the mail link is the credential. Shows what the link turns off.
+     * A browser opening the List-Unsubscribe URL directly (mail apps without one-click POST) is
+     * sent to the confirmation page instead of a raw JSON body.
+     */
     @GetMapping("/email/unsubscribe")
-    public ResponseEntity<EmailUnsubscribeResponse> describeEmailUnsubscribe(@RequestParam String token) {
+    public ResponseEntity<EmailUnsubscribeResponse> describeEmailUnsubscribe(
+            @RequestParam String token,
+            @RequestHeader(value = HttpHeaders.ACCEPT, required = false) String accept) {
+        if (accept != null && accept.contains(MediaType.TEXT_HTML_VALUE)) {
+            return ResponseEntity.status(HttpStatus.FOUND)
+                    .location(URI.create("/notifications/unsubscribe?token="
+                            + URLEncoder.encode(token, StandardCharsets.UTF_8)))
+                    .build();
+        }
         return ResponseEntity.ok(notificationEmailService.describeUnsubscribe(token));
     }
 
