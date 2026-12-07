@@ -7,6 +7,7 @@ import com.coms.backend.domain.NotificationEmail;
 import com.coms.backend.domain.NotificationEmail.Category;
 import com.coms.backend.domain.NotificationEmail.Status;
 import com.coms.backend.domain.NotificationPreference;
+import com.coms.backend.dto.EmailUnsubscribeResponse;
 import com.coms.backend.dto.NotificationPreferencesResponse;
 import com.coms.backend.repository.BannedStudentRepository;
 import com.coms.backend.repository.ClubEventRepository;
@@ -33,6 +34,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
@@ -41,6 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -327,6 +330,27 @@ class NotificationEmailServiceTest {
     }
 
     @Test
+    void anUnsubscribeThatLosesTheRaceToCreateThePreferenceRowStillApplies() {
+        member("2026990001", true);
+        // A concurrent request created the row right after this one looked for it.
+        preferences.save(new NotificationPreference("2026990001"));
+        NotificationPreferenceRepository racing = mock(NotificationPreferenceRepository.class, AdditionalAnswers.delegatesTo(preferences));
+        doReturn(Optional.empty())
+                .doAnswer(invocation -> preferences.findByMemberStudentId(invocation.getArgument(0)))
+                .when(racing).findByMemberStudentId("2026990001");
+        Clock clock = Clock.fixed(MORNING.atZone(KST).toInstant(), KST);
+        String token = new EmailUnsubscribeTokens("test-secret-key-with-at-least-32-chars", clock)
+                .issue("2026990001", Set.of(Category.NOTICE));
+
+        EmailUnsubscribeResponse response = service(clock, 300, outbox, racing).unsubscribe(token);
+
+        assertThat(response.categories()).containsExactly("새 공지");
+        verify(racing, times(2)).findByMemberStudentId("2026990001");
+        assertThat(preferences.findAll()).singleElement()
+                .satisfies(saved -> assertThat(saved.isEmailEnabled(Category.NOTICE)).isFalse());
+    }
+
+    @Test
     void purgeDropsRowsOlderThanAWeek() {
         member("2026990001", true);
         service(MORNING.minusDays(8), 300).enqueue(List.of("2026990001"), Category.NOTICE, "옛 공지", "본문", null);
@@ -385,6 +409,11 @@ class NotificationEmailServiceTest {
     }
 
     private NotificationEmailService service(Clock clock, int dailyCap, NotificationEmailRepository outbox) {
+        return service(clock, dailyCap, outbox, preferences);
+    }
+
+    private NotificationEmailService service(Clock clock, int dailyCap, NotificationEmailRepository outbox,
+                                             NotificationPreferenceRepository preferences) {
         return new NotificationEmailService(outbox, preferences, members, clubEvents,
                 new BannedStudentService(bannedStudents, clock), mailSender,
                 new EmailUnsubscribeTokens("test-secret-key-with-at-least-32-chars", clock), transactionManager, clock,

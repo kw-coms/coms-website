@@ -17,6 +17,7 @@ import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -259,14 +260,26 @@ public class NotificationEmailService {
     /** Idempotent: turning off an already-off category, or a deleted member's, just succeeds. */
     public EmailUnsubscribeResponse unsubscribe(String token) {
         EmailUnsubscribeTokens.Claims claims = requireValid(token);
-        if (members.existsByStudentId(claims.studentId())) {
-            NotificationPreference preference = preferences.findByMemberStudentId(claims.studentId())
-                    .orElseGet(() -> new NotificationPreference(claims.studentId()));
-            claims.categories().forEach(category -> preference.setEmailEnabled(category, false));
-            preference.touch();
-            preferences.save(preference);
+        try {
+            newTransaction.executeWithoutResult(status -> turnOff(claims));
+        } catch (DataIntegrityViolationException e) {
+            // The provider's one-click POST and a click on the page can race to create a missing
+            // preference row, and the loser hits the unique key. PostgreSQL aborts the transaction
+            // that hit it, so re-read and apply in a fresh transaction, not inside the failed one.
+            newTransaction.executeWithoutResult(status -> turnOff(claims));
         }
         return toResponse(claims);
+    }
+
+    private void turnOff(EmailUnsubscribeTokens.Claims claims) {
+        if (!members.existsByStudentId(claims.studentId())) {
+            return;
+        }
+        NotificationPreference preference = preferences.findByMemberStudentId(claims.studentId())
+                .orElseGet(() -> new NotificationPreference(claims.studentId()));
+        claims.categories().forEach(category -> preference.setEmailEnabled(category, false));
+        preference.touch();
+        preferences.saveAndFlush(preference);
     }
 
     private EmailUnsubscribeTokens.Claims requireValid(String token) {
