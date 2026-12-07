@@ -4,18 +4,64 @@
   <div class="progress-label" id="progress-label">진도 0 / 13</div>
   <ol>
     <li><a href="#scope">1. 안전한 학습 범위</a></li>
+    <li class="sub"><a href="#scope-roe">허가 범위와 규칙(ROE)</a></li>
+    <li class="sub"><a href="#scope-lab">실습 환경 만들기</a></li>
+    <li class="sub"><a href="#scope-report">책임 있는 제보</a></li>
     <li><a href="#web">2. 웹 요청과 세션</a></li>
+    <li class="sub"><a href="#web-http">HTTP 요청과 응답 해부</a></li>
+    <li class="sub"><a href="#web-cookie">쿠키 속성</a></li>
+    <li class="sub"><a href="#web-session">세션과 토큰</a></li>
     <li><a href="#access">3. 접근 권한 확인</a></li>
+    <li class="sub"><a href="#access-authz">인증과 인가</a></li>
+    <li class="sub"><a href="#access-idor">IDOR / BOLA</a></li>
+    <li class="sub"><a href="#access-least">최소 권한</a></li>
     <li><a href="#operate">4. 로그와 변경 점검</a></li>
+    <li class="sub"><a href="#operate-log">로그에 남길 것과 남기지 말 것</a></li>
+    <li class="sub"><a href="#operate-change">변경 기록과 배포 점검</a></li>
+    <li class="sub"><a href="#operate-headers">보안 헤더</a></li>
     <li><a href="#account">5. 계정과 세션 보호</a></li>
+    <li class="sub"><a href="#account-pw">비밀번호는 어떻게 저장할까</a></li>
+    <li class="sub"><a href="#account-mfa">다단계 인증과 세션 관리</a></li>
+    <li class="sub"><a href="#account-limit">계정 잠금과 레이트 리밋</a></li>
     <li><a href="#incident">6. 이상 징후와 복구 점검</a></li>
+    <li class="sub"><a href="#incident-flow">대응 단계</a></li>
+    <li class="sub"><a href="#incident-timeline">타임라인 기록</a></li>
+    <li class="sub"><a href="#incident-evidence">증거 보존</a></li>
     <li><a href="#web_hacking">7. 웹 해킹 기초와 요청·권한 점검</a></li>
+    <li class="sub"><a href="#web_hacking-owasp">OWASP Top 10 (2021)</a></li>
+    <li class="sub"><a href="#web_hacking-xss">XSS: 이스케이프 전과 후</a></li>
+    <li class="sub"><a href="#web_hacking-sqli">SQL 인젝션과 로그 읽기</a></li>
+    <li class="sub"><a href="#web_hacking-csrf">CSRF와 경로 조작</a></li>
+    <li class="sub"><a href="#web_hacking-ctf">CTF에서 웹 문제 푸는 요령</a></li>
     <li><a href="#app_hacking">8. 앱 해킹 기초와 권한·저장소 점검</a></li>
+    <li class="sub"><a href="#app_hacking-apk">APK 구조 읽기</a></li>
+    <li class="sub"><a href="#app_hacking-manifest">Manifest와 exported 컴포넌트</a></li>
+    <li class="sub"><a href="#app_hacking-storage">저장소와 하드코딩 비밀</a></li>
+    <li class="sub"><a href="#app_hacking-network">네트워크 보안 설정</a></li>
     <li><a href="#log_analysis">9. 로그 분석과 시간대 맞추기</a></li>
+    <li class="sub"><a href="#log_analysis-read">접근 로그와 인증 로그 읽기</a></li>
+    <li class="sub"><a href="#log_analysis-cmd">grep · awk · sort | uniq -c로 집계하기</a></li>
+    <li class="sub"><a href="#log_analysis-time">시간대 맞추기 (UTC ↔ KST)</a></li>
+    <li class="sub"><a href="#log_analysis-brute">무차별 대입 뒤 성공 패턴</a></li>
     <li><a href="#network_records">10. 네트워크 기록과 연결 상태 읽기</a></li>
+    <li class="sub"><a href="#network_records-tcp">TCP 연결과 포트</a></li>
+    <li class="sub"><a href="#network_records-tcpdump">tcpdump와 tshark 출력 읽기</a></li>
+    <li class="sub"><a href="#network_records-dns">DNS와 TLS 단계 구분</a></li>
+    <li class="sub"><a href="#network_records-plain">평문 프로토콜과 포트 스캔 흔적</a></li>
     <li><a href="#forensics">11. 디지털 포렌식의 해시와 증거 순서</a></li>
+    <li class="sub"><a href="#forensics-hash">해시로 무결성 확인</a></li>
+    <li class="sub"><a href="#forensics-custody">증거 보관 연속성과 타임라인</a></li>
+    <li class="sub"><a href="#forensics-magic">파일 시그니처(매직 바이트)</a></li>
     <li><a href="#crypto_basics">12. 암호·해시·서명의 역할 구별</a></li>
+    <li class="sub"><a href="#crypto_basics-compare">인코딩 · 암호화 · 해시 · 서명 비교</a></li>
+    <li class="sub"><a href="#crypto_basics-xor">XOR과 대칭·비대칭 암호</a></li>
+    <li class="sub"><a href="#crypto_basics-hash">해시 충돌 · 레인보 테이블 · 솔트</a></li>
+    <li class="sub"><a href="#crypto_basics-classic">고전 암호: 시저와 비즈네르</a></li>
     <li><a href="#misc">13. Misc와 파일 형식·인코딩 읽기</a></li>
+    <li class="sub"><a href="#misc-encoding">문자 인코딩과 진법 변환</a></li>
+    <li class="sub"><a href="#misc-url">URL 인코딩과 모스 부호</a></li>
+    <li class="sub"><a href="#misc-regex">정규식과 표 정규화</a></li>
+    <li class="sub"><a href="#misc-habit">문제 풀이 기록 습관</a></li>
   </ol>
 </nav>
 <div class="study-main">
@@ -28,20 +74,168 @@
   <section class="part" id="scope" data-part="scope">
     <h2>1. 안전한 학습 범위</h2>
     <p class="lead">보안을 공부할 때는 관찰할 대상과 권한이 먼저입니다. 직접 만든 예제나 허가된 교육 환경에서만 확인하고, 운영 서비스의 사용자 자료를 실습 재료로 삼지 않습니다.</p>
-    <p>보안에는 여러 길이 있습니다. 웹 서비스의 요청·인증, 프로그램의 메모리, 네트워크 운영, 암호의 사용, 로그 분석과 사고 대응은 각각 다른 지식이 필요합니다. 이 강의는 <b>웹 서비스의 방어 설계</b>에서 시작합니다.</p>
+    <p>보안에는 여러 길이 있습니다. 웹 서비스의 요청·인증, 프로그램의 메모리, 네트워크 운영, 암호의 사용, 로그 분석과 사고 대응은 각각 다른 지식이 필요합니다. 이 강의는 <b>웹 서비스의 방어 설계</b>에서 시작해서 CTF 실습실(<code>/study/ctf</code>)의 일곱 분야를 이해하는 데 필요한 이론으로 이어집니다. 이 페이지의 모든 명령과 코드는 <b>합성 자료(직접 만든 가짜 데이터)</b>로 실행해 본 것입니다.</p>
+    <div class="warn"><b>허가 없는 점검은 하지 않습니다</b>남의 서비스·서버·계정·앱을 허가 없이 점검하거나 침입하는 행위는 정보통신망법 등 관련 법률에 따라 처벌 대상이 될 수 있고, 동아리 활동이라는 이유로 면제되지 않습니다. "취약점이 있는지 한 번만 확인해 봤다"도 마찬가지입니다. 이 강의의 모든 실습은 <b>내가 만든 환경, 허가받은 교육 환경, CTF 문제</b> 안에서만 합니다.</div>
+
+    <h3 id="scope-roe"><span class="num">1-1</span>허가 범위와 규칙(ROE)</h3>
+    <p>보안 점검 업계에서는 시작 전에 <b>무엇을, 언제, 어떤 방법으로, 누구의 허가를 받아</b> 점검하는지 문서로 정합니다. 이 합의를 흔히 ROE(Rules of Engagement, 교전 규칙)나 점검 범위 합의서라고 부릅니다. 동아리 스터디에서도 같은 습관을 들이면 사고를 막을 수 있어요.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>확인 항목</th><th>질문</th><th>예시 답</th></tr>
+      <tr><td>대상</td><td>정확히 어떤 주소·서버·앱인가?</td><td><code>lab.example.com</code>(내가 띄운 실습 서버), 192.0.2.10(문서용 주소)</td></tr>
+      <tr><td>제외</td><td>건드리면 안 되는 것은?</td><td>학교 서버, 동아리 운영 사이트, 다른 팀의 환경</td></tr>
+      <tr><td>허가자</td><td>누가 허락했는가? 서면(메시지)으로 남았는가?</td><td>스터디장 + 환경 소유자의 승인 메시지</td></tr>
+      <tr><td>기간</td><td>언제부터 언제까지인가?</td><td>세미나 날 14:00~17:00</td></tr>
+      <tr><td>방법</td><td>허용되는 방법과 금지 방법은?</td><td>수동 요청 확인 허용, 대량 트래픽·서비스 중단 유발 금지</td></tr>
+      <tr><td>자료 처리</td><td>점검 중 본 개인정보는 어떻게 하는가?</td><td>저장·공유하지 않고 즉시 담당자에게 보고</td></tr>
+      <tr><td>연락처</td><td>문제가 생기면 누구에게 알리는가?</td><td>스터디장 연락처, 환경 담당자</td></tr>
+    </table></div>
+    <p>한 항목이라도 답이 "잘 모르겠다"라면 <b>시작하지 않는 것</b>이 규칙입니다. 범위가 애매할 때는 더 넓게 해석하지 말고 허가자에게 묻습니다.</p>
+    <div class="tip"><b>문서용 주소를 쓰는 이유</b>예제에 실제 서비스 주소를 쓰면 누군가 따라 하다가 남의 서버를 건드릴 수 있습니다. 그래서 이 강의는 문서·예제 전용으로 예약된 주소 <code>192.0.2.0/24</code>, <code>198.51.100.0/24</code>, <code>203.0.113.0/24</code>와 <code>example.com</code>, <code>*.test</code> 도메인만 씁니다.</div>
+
+    <h3 id="scope-lab"><span class="num">1-2</span>실습 환경 만들기</h3>
+    <p>"연습할 곳이 없어서 실제 사이트로 해 봤다"는 변명은 통하지 않습니다. 연습장은 직접 만들 수 있어요.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>방법</th><th>설명</th><th>격리 정도</th></tr>
+      <tr><td>내 PC의 로컬 서버</td><td>직접 만든 웹앱을 <code>127.0.0.1</code>에서만 실행</td><td>외부와 단절(루프백)</td></tr>
+      <tr><td>가상 머신(VM)</td><td>VirtualBox·UTM 등에 실습용 리눅스를 설치, 네트워크는 호스트 전용</td><td>호스트와 분리</td></tr>
+      <tr><td>컨테이너</td><td>Docker로 의도적으로 취약하게 만든 연습용 앱을 로컬에서만 실행</td><td>프로세스 단위 분리</td></tr>
+      <tr><td>CTF·교육 플랫폼</td><td>COM'S CTF 실습실, Dreamhack처럼 허가된 문제 환경</td><td>플랫폼이 관리</td></tr>
+    </table></div>
+    <p>로컬에서 서버를 열 때는 <b>밖에서 접속되지 않게</b> 주소를 <code>127.0.0.1</code>로 묶는 것이 기본입니다. <code>0.0.0.0</code>으로 열면 같은 와이파이의 다른 사람도 접속할 수 있습니다.</p>
+<pre class="code">$ python3 -m http.server 8000 --bind 127.0.0.1
+Serving HTTP on 127.0.0.1 port 8000 (http://127.0.0.1:8000/) ...</pre>
+    <p>VM은 작업 전에 <b>스냅샷</b>을 만들어 두면 실수해도 되돌릴 수 있습니다. 실습 중에는 개인 계정(학교 메일, SNS)에 로그인한 브라우저를 같이 쓰지 않는 것이 좋습니다.</p>
+    <div class="note"><b>COM'S CTF 실습실</b>이 사이트의 <code>/study/ctf</code>에는 합성 자료로 만든 문제가 모여 있습니다. 문제 파일은 모두 가상의 로그·표·텍스트이고, 외부 서버를 공격하는 문제는 없습니다. 7~13장은 이 문제들의 분야와 하나씩 연결됩니다.</div>
+
+    <h3 id="scope-report"><span class="num">1-3</span>책임 있는 제보</h3>
+    <p>점검 중이 아니더라도 우연히 취약점이나 노출된 개인정보를 발견할 수 있습니다. 그때의 기본 순서는 다음과 같습니다.</p>
+    <ol>
+      <li><b>멈춥니다.</b> 더 깊이 들어가 보거나 "진짜인지" 확인하려고 다른 계정·자료를 열어 보지 않습니다.</li>
+      <li><b>기록합니다.</b> 발견한 주소, 시각, 화면 상태를 최소한으로 적습니다. 타인의 개인정보는 캡처하지 않거나 가립니다.</li>
+      <li><b>담당자에게 알립니다.</b> 서비스 운영자의 보안 문의 창구, 학교·동아리 운영진 등 공식 경로를 씁니다. 공개 SNS에 먼저 올리지 않습니다.</li>
+      <li><b>세부 재현법은 필요한 사람에게만</b> 전달하고, 고쳐질 때까지 공개하지 않습니다.</li>
+    </ol>
+<pre class="code"><span class="c"># 제보 메시지 예시(합성)</span>
+제목: [보안 제보] 공지 첨부 파일 주소가 로그인 없이 열립니다
+대상: https://club.example.com/notices/12/attachment
+확인 시각: 2026-03-14 10:20 KST
+현상: 로그아웃 상태에서 첨부 파일 주소를 열면 내려받아집니다.
+영향 가능성: 회원 공지 첨부가 외부에 노출될 수 있습니다.
+조치 요청: 첨부 다운로드에도 로그인·권한 확인을 적용해 주세요.
+참고: 다른 자료는 열어 보지 않았고, 내려받은 파일은 삭제했습니다.</pre>
+    <div class="tip"><b>좋은 제보의 모양</b>무엇이(대상) 언제(시각) 어떻게 보였고(현상) 왜 문제인지(영향)를 짧게 씁니다. 공격 과정을 자랑하는 글이 아니라 <b>고칠 사람이 이해하는 글</b>이어야 합니다.</div>
     <p><b>해보기</b> — 동아리 사이트의 공개 소개 페이지와 회원 출석 기록을 떠올려 보세요. 두 자료를 읽을 수 있는 사람이 달라야 하는 이유를 한 문장으로 적어 봅니다.</p>
     <p>추가 읽을거리는 Dreamhack의 <a href="https://dreamhack.io/lecture/units/webhacking-basic-knowledeges" target="_blank" rel="noopener noreferrer">웹 기초 지식</a>입니다. 이 강의는 웹과 HTTP의 개념을 소개합니다. 실습은 해당 플랫폼의 허가된 교육 환경에서 진행하세요.</p>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 친구가 "이 사이트 취약해 보이니 한번 찔러 보자"고 합니다. 가장 먼저 확인할 것은?</summary><span class="ans">그 사이트를 점검해도 된다는 소유자의 허가가 있는지</span> — 허가·범위·기간이 문서로 없으면 시작하지 않습니다. 호기심은 허가가 되지 않습니다.</details>
+      <details><summary>Q2. 예제에 <code>203.0.113.50</code>이나 <code>example.com</code>을 쓰는 이유는?</summary><span class="ans">문서·예제 전용으로 예약된 주소라 실제 서비스와 겹치지 않기 때문</span> — 따라 하는 사람이 남의 서버를 건드리는 사고를 막습니다.</details>
+      <details><summary>Q3. 로컬에서 실습 서버를 열 때 <code>0.0.0.0</code> 대신 <code>127.0.0.1</code>로 묶는 이유는?</summary><span class="ans">같은 네트워크의 다른 기기가 접속하지 못하게 하려고</span> — <code>127.0.0.1</code>은 내 컴퓨터 안에서만 통하는 루프백 주소입니다.</details>
+      <details><summary>Q4. 우연히 열린 개인정보 파일을 발견했습니다. 올바른 행동은?</summary><span class="ans">멈추고, 최소한만 기록하고, 공식 경로로 담당자에게 알린다</span> — 더 열어 보거나 저장·공유하거나 SNS에 먼저 올리면 안 됩니다.</details>
+    </div>
+    <div class="tip"><b>🧩 1장 미니 과제</b>자기만의 <b>점검 범위 합의서</b>를 7행짜리 표(대상·제외·허가자·기간·방법·자료 처리·연락처)로 작성해 보세요. 대상은 "내 PC의 <code>127.0.0.1:8000</code>에서 실행한 실습 서버"로 하고, 마지막에 "범위 밖이면 시작하지 않는다"는 문장을 넣습니다.</div>
     <label class="done-check"><input type="checkbox" data-done="scope"> 1장 완료</label>
   </section>
   <section class="part" id="web" data-part="web">
     <h2>2. 웹 요청과 세션</h2>
     <p class="lead">브라우저는 주소와 요청 방식으로 서버에 자료를 요청합니다. 서버는 상태 코드와 응답 본문으로 결과를 알립니다.</p>
-    <pre><code>GET /activities       → 누구나 볼 수 있는 활동 소개
+<pre><code>GET /activities       → 누구나 볼 수 있는 활동 소개
 GET /my-attendance    → 로그인한 부원의 출석 기록
 POST /attendance      → 로그인한 부원의 출석 제출</code></pre>
     <p>로그인은 사용자가 누구인지 확인하는 과정입니다. 세션 쿠키는 그 확인을 다음 요청에도 이어 줍니다. 화면에 버튼을 감췄다고 서버 요청이 막히는 것은 아니므로, 서버에서 각 요청의 세션과 권한을 확인해야 합니다.</p>
+
+    <h3 id="web-http"><span class="num">2-1</span>HTTP 요청과 응답 해부</h3>
+    <p>HTTP는 글자로 된 규약입니다. 브라우저 개발자 도구의 Network 탭에서 같은 내용을 볼 수 있어요. 아래는 합성 서버 <code>club.example.com</code>에 로그인한 뒤 출석 기록을 요청하는 모습입니다.</p>
+<pre class="output">GET /my-attendance HTTP/1.1
+Host: club.example.com
+Cookie: sid=f3a9c1d27b
+Accept: application/json
+User-Agent: Mozilla/5.0
+
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-store
+Content-Length: 57
+
+{"member":"m-0107","attended":12,"total":14,"rate":0.857}</pre>
+    <ul>
+      <li><b>첫 줄(요청 줄)</b>: 메서드(<code>GET</code>) + 경로(<code>/my-attendance</code>) + 버전.</li>
+      <li><b>헤더</b>: <code>Host</code>(어느 사이트인가), <code>Cookie</code>(내가 누구인가), <code>Accept</code>(원하는 형식).</li>
+      <li><b>빈 줄 뒤가 본문</b>: 요청에도 응답에도 있을 수 있습니다. <code>POST</code>는 보통 본문에 폼 값을 담습니다.</li>
+      <li><b>응답 첫 줄(상태 줄)</b>: 상태 코드 <code>200</code>과 사유 문구 <code>OK</code>.</li>
+    </ul>
+    <p>로그인 요청은 이런 모양입니다. 비밀번호가 본문에 들어가므로 반드시 HTTPS 위에서만 보내야 합니다.</p>
+<pre class="output">POST /login HTTP/1.1
+Host: club.example.com
+Content-Type: application/x-www-form-urlencoded
+Content-Length: 31
+
+username=study01&amp;password=*****
+
+HTTP/1.1 302 Found
+Location: /my-attendance
+Set-Cookie: sid=f3a9c1d27b; Path=/; Secure; HttpOnly; SameSite=Lax</pre>
+    <p>서버가 <code>Set-Cookie</code>로 세션 번호를 주면, 브라우저는 이후 같은 사이트 요청마다 <code>Cookie</code> 헤더로 되돌려 보냅니다. 서버는 그 번호로 "이 요청은 study01"이라고 알아봅니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>메서드</th><th>용도</th><th>본문</th><th>비고</th></tr>
+      <tr><td><code>GET</code></td><td>자료 조회</td><td>보통 없음</td><td>주소에 값이 남음 → 비밀 값을 주소에 넣지 않기</td></tr>
+      <tr><td><code>POST</code></td><td>새 자료 생성·제출</td><td>있음</td><td>로그인, 출석 제출</td></tr>
+      <tr><td><code>PUT</code> / <code>PATCH</code></td><td>자료 전체 / 일부 수정</td><td>있음</td><td>소유자·권한 검사 필수</td></tr>
+      <tr><td><code>DELETE</code></td><td>자료 삭제</td><td>보통 없음</td><td>되돌릴 수 없는 작업은 확인 절차</td></tr>
+    </table></div>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>상태 코드</th><th>뜻</th><th>보안 관점에서 볼 점</th></tr>
+      <tr><td><code>200</code></td><td>성공</td><td>접근하면 안 되는 요청이 200이면 권한 설계 문제</td></tr>
+      <tr><td><code>302</code></td><td>다른 주소로 이동</td><td>로그인 후 이동 주소를 입력값으로 그대로 믿지 않기</td></tr>
+      <tr><td><code>304</code></td><td>캐시 사용</td><td>변경 없음. 공격 징후 아님</td></tr>
+      <tr><td><code>400</code></td><td>잘못된 요청</td><td>이상한 입력을 서버가 걸러낸 흔적일 수 있음</td></tr>
+      <tr><td><code>401</code></td><td>인증 안 됨(로그인 필요)</td><td>짧은 시간에 반복되면 대입 시도 의심</td></tr>
+      <tr><td><code>403</code></td><td>로그인했지만 권한 없음</td><td>배포 직후 급증하면 권한 설정 오류 의심</td></tr>
+      <tr><td><code>404</code></td><td>없는 자료</td><td>존재 여부를 숨기려 403 대신 쓰기도 함</td></tr>
+      <tr><td><code>429</code></td><td>요청이 너무 많음</td><td>레이트 리밋이 동작한 흔적</td></tr>
+      <tr><td><code>500</code></td><td>서버 내부 오류</td><td>특정 입력 직후 500이면 입력 처리 결함 가능성</td></tr>
+      <tr><td><code>503</code></td><td>서비스 일시 불가</td><td>네트워크는 성공, 앱 단계가 실패</td></tr>
+    </table></div>
+    <div class="tip"><b>401과 403 구별</b><code>401</code>은 "누구인지 모르겠다(로그인해라)", <code>403</code>은 "누구인지는 알지만 허용되지 않는다"입니다. 이름이 Unauthorized라 헷갈리지만 실제 의미는 인증 실패에 가깝습니다.</div>
+
+    <h3 id="web-cookie"><span class="num">2-2</span>쿠키 속성</h3>
+    <p>쿠키는 서버가 브라우저에 맡기는 작은 값입니다. 세션 번호를 담은 쿠키가 탈취되면 비밀번호 없이 그 사람 행세를 할 수 있으므로 속성으로 단단히 묶어야 합니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>속성</th><th>의미</th><th>없을 때 위험</th></tr>
+      <tr><td><code>Secure</code></td><td>HTTPS 연결에서만 전송</td><td>평문 HTTP 요청에 쿠키가 실려 중간에서 읽힘</td></tr>
+      <tr><td><code>HttpOnly</code></td><td>자바스크립트로 읽을 수 없음</td><td>XSS가 생기면 세션 쿠키를 훔쳐감</td></tr>
+      <tr><td><code>SameSite=Lax</code> / <code>Strict</code></td><td>다른 사이트에서 시작된 요청에 쿠키를 제한</td><td>CSRF에 이용됨(7장)</td></tr>
+      <tr><td><code>Path</code></td><td>쿠키가 전송되는 경로 범위</td><td>불필요한 경로에도 세션이 실림</td></tr>
+      <tr><td><code>Max-Age</code> / <code>Expires</code></td><td>쿠키 수명</td><td>너무 길면 분실한 기기에서 세션이 오래 유지</td></tr>
+      <tr><td><code>Domain</code></td><td>쿠키를 보낼 도메인 범위</td><td>넓게 지정하면 관련 없는 하위 사이트에도 전송</td></tr>
+    </table></div>
+<pre class="code">Set-Cookie: sid=f3a9c1d27b; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax</pre>
+    <p>한 줄에 세션 쿠키 보호가 모두 들어 있습니다. 개발자 도구 Application(저장소) 탭의 Cookies 목록에서 이 속성들이 켜져 있는지 확인하는 것이 가장 쉬운 점검입니다.</p>
+
+    <h3 id="web-session"><span class="num">2-3</span>세션과 토큰</h3>
+    <p>HTTP는 요청마다 독립이어서 서버가 이전 요청을 기억하지 않습니다. 로그인 상태를 이어 가는 대표 방식이 둘 있습니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>구분</th><th>서버 세션</th><th>토큰(예: JWT)</th></tr>
+      <tr><td>상태 저장 위치</td><td>서버가 세션 표를 가짐, 브라우저는 번호만 보관</td><td>토큰 자체에 정보가 담겨 서버 저장이 적음</td></tr>
+      <tr><td>강제 로그아웃</td><td>서버에서 세션 삭제하면 즉시 종료</td><td>만료 전까지 유효하므로 별도 차단 목록 필요</td></tr>
+      <tr><td>권한 변경 반영</td><td>다음 요청에 즉시 반영하기 쉬움</td><td>토큰 안의 옛 권한이 만료까지 남을 수 있음</td></tr>
+      <tr><td>주로 저장하는 곳</td><td>HttpOnly 쿠키</td><td>쿠키 또는 앱 저장소</td></tr>
+      <tr><td>주의</td><td>세션 고정·탈취</td><td>서명 검증 생략, 토큰 안에 비밀을 넣는 실수</td></tr>
+    </table></div>
+    <div class="warn"><b>토큰은 암호화가 아닙니다</b>JWT의 앞 두 부분은 Base64URL로 <b>인코딩</b>만 되어 있어 누구나 내용을 읽을 수 있습니다(12장). 서명이 위조를 막을 뿐이므로 비밀번호나 개인정보를 토큰 본문에 넣지 않습니다.</div>
     <p>HTTPS는 이동 중인 정보를 보호합니다. 쿠키 설정과 만료, 로그인 해제 후 처리도 중요합니다. 앱은 인증 서버가 잠시 응답하지 않을 때 ‘로그아웃됨’으로 단정하지 말고 다시 시도할 방법을 보여줄 수 있습니다.</p>
     <p><b>확인 질문</b> — 로그인되지 않은 요청을 <code>401</code>로 응답하는 경우와, 로그인은 됐지만 자료를 볼 권한이 없는 요청을 <code>403</code>으로 응답하는 경우를 구별해 보세요.</p>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 로그아웃 상태에서 <code>/my-attendance</code>를 요청했을 때 기대하는 상태 코드는?</summary><span class="ans">401(또는 로그인 화면으로 302)</span> — 누구인지 모르는 요청이므로 인증이 필요하다고 알립니다.</details>
+      <details><summary>Q2. 로그인한 부원 A가 부원 B의 출석 기록을 요청했을 때 기대하는 응답은?</summary><span class="ans">403(또는 존재를 숨기려는 404)</span> — 인증은 됐지만 인가가 안 된 경우입니다. 200이면 권한 설계 문제입니다.</details>
+      <details><summary>Q3. 세션 쿠키에 <code>HttpOnly</code>를 붙이는 이유는?</summary><span class="ans">자바스크립트가 쿠키를 읽지 못하게 해, XSS가 있어도 세션 번호를 훔치기 어렵게 하려고</span> — 완전한 XSS 방어는 아니지만 피해를 줄입니다.</details>
+      <details><summary>Q4. 화면에서 "삭제" 버튼을 숨기면 삭제 권한 검사가 끝난 것일까요?</summary><span class="ans">아닙니다</span> — 버튼은 화면일 뿐이고, 요청은 직접 보낼 수 있습니다. 서버가 요청마다 권한을 확인해야 합니다.</details>
+      <details><summary>Q5. 요청 본문에 비밀번호가 들어가는 <code>POST /login</code>을 HTTP(평문)로 보내면 어떤 문제가 생길까요?</summary><span class="ans">경로 중간에서 비밀번호가 그대로 읽힐 수 있음</span> — 로그인은 반드시 HTTPS에서만 받고, <code>Secure</code> 쿠키를 씁니다.</details>
+    </div>
+    <div class="tip"><b>🧩 2장 미니 과제</b>브라우저 개발자 도구(Network 탭)로 <b>내가 만든 로컬 실습 페이지</b>의 요청 하나를 열어, 요청 줄·헤더 3개·상태 코드·<code>Set-Cookie</code> 속성을 표로 적어 보세요. 쿠키에 <code>Secure</code>, <code>HttpOnly</code>, <code>SameSite</code> 중 빠진 것이 있는지도 적습니다.</div>
     <label class="done-check"><input type="checkbox" data-done="web"> 2장 완료</label>
   </section>
   <section class="part" id="access" data-part="access">
@@ -53,20 +247,145 @@ POST /attendance      → 로그인한 부원의 출석 제출</code></pre>
       <tr><td>회원 공지</td><td>로그인한 회원</td><td>본문·첨부·메신저 미리보기</td></tr>
     </table></div>
     <p>권한을 검사하는 방법은 자료의 소유자와 역할에 따라 달라집니다. 관리자는 필요한 기능에만 접근하고, 일반 부원의 자료는 명단을 아는 것만으로 볼 수 없게 설계합니다.</p>
+
+    <h3 id="access-authz"><span class="num">3-1</span>인증과 인가</h3>
+    <p>두 단어는 자주 섞이지만 질문이 다릅니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>구분</th><th>질문</th><th>실패 시 응답</th><th>예</th></tr>
+      <tr><td>인증(Authentication)</td><td>당신은 누구인가?</td><td><code>401</code></td><td>아이디·비밀번호, 세션, MFA</td></tr>
+      <tr><td>인가(Authorization)</td><td>이 자료에 접근해도 되는가?</td><td><code>403</code>(또는 <code>404</code>)</td><td>내 기록만, 운영진만, 같은 팀만</td></tr>
+    </table></div>
+    <p>인가는 <b>기능 단위</b>(이 API를 쓸 수 있는가)와 <b>자료 단위</b>(이 기록의 주인인가)로 나뉩니다. 많은 사고는 기능 단위만 검사하고 자료 단위를 빠뜨려서 생깁니다. 로그인만 확인하고 "누구의 기록인지"를 안 보는 경우입니다.</p>
+    <div class="note"><b>서버 측 검사 원칙</b>권한 검사는 항상 <b>서버</b>에서, <b>요청마다</b> 합니다. 화면의 버튼 숨김, 앱 내부 조건문, 요청 값에 들어 있는 <code>role=admin</code> 같은 필드는 모두 사용자가 바꿀 수 있는 값이므로 근거가 될 수 없습니다. 판단 근거는 서버가 가진 세션과 DB의 소유 관계뿐입니다.</div>
+
+    <h3 id="access-idor"><span class="num">3-2</span>IDOR / BOLA</h3>
+    <p>IDOR(Insecure Direct Object Reference)는 요청 속 식별자(번호)를 바꾸면 남의 자료가 열리는 결함입니다. API 보안 쪽에서는 같은 문제를 BOLA(Broken Object Level Authorization, 객체 수준 권한 검증 실패)라고 부르며, OWASP Top 10 2021의 A01 Broken Access Control에 속합니다. 합성 요청 기록으로 어떻게 드러나는지 봅니다.</p>
+<pre class="output">로그인: study01 (member id m-0107)
+
+요청 1  GET /api/attendance/m-0107   → 200 {"member":"m-0107","attended":12}
+요청 2  GET /api/attendance/m-0108   → 200 {"member":"m-0108","attended":9}    ← 문제
+요청 3  GET /api/attendance/m-0108   → 403 {"error":"forbidden"}              ← 기대</pre>
+    <p>요청 2는 study01이 <b>다른 부원의 번호</b>로 요청했는데 200이 돌아온 경우입니다. 번호가 순차적이라 추측하기 쉬운 점도 문제를 키우지만, <b>번호를 숨기는 것은 해결이 아닙니다.</b> 서버가 "요청한 사람이 이 기록의 주인(또는 허용된 운영자)인가"를 확인해야 합니다. 서버 코드(Express 형태의 의사 코드)로 비교합니다.</p>
+<pre class="code"><span class="c">// 취약: 로그인만 확인하고 기록의 주인은 확인하지 않는다</span>
+app.get('/api/attendance/:memberId', requireLogin, async (req, res) =&gt; {
+  const row = await db.attendance.findByMember(req.params.memberId);
+  res.json(row);
+});</pre>
+<pre class="code"><span class="c">// 수정: 세션의 사용자와 자료의 주인을 서버에서 대조한다</span>
+app.get('/api/attendance/:memberId', requireLogin, async (req, res) =&gt; {
+  const isOwner = req.session.memberId === req.params.memberId;
+  const isStaff = req.session.roles.includes('STAFF');
+  if (!isOwner &amp;&amp; !isStaff) {
+    return res.status(403).json({ error: 'forbidden' });
+  }
+  res.json(await db.attendance.findByMember(req.params.memberId));
+});</pre>
+    <p>Spring 형태로 쓰면 같은 원칙이 메서드 단위 검사로 나타납니다.</p>
+<pre class="code"><span class="c">// 수정(Spring 의사 코드): 기록의 주인이거나 운영진일 때만 통과</span>
+@PreAuthorize("#memberId == authentication.name or hasRole('STAFF')")
+@GetMapping("/api/attendance/{memberId}")
+public Attendance get(@PathVariable String memberId) {
+    return attendanceService.findByMember(memberId);
+}</pre>
+    <p>더 안전한 설계는 <b>요청에서 주인 번호를 받지 않는 것</b>입니다. <code>GET /api/my-attendance</code>처럼 서버가 세션에서 사용자를 꺼내 쓰면 번호를 바꿔 볼 입구 자체가 없어집니다.</p>
+    <div class="warn"><b>검사 위치를 하나로 모으세요</b>목록 API는 막았는데 상세 API, 엑셀 내보내기, 첨부 다운로드, 검색 결과 미리보기에서 빠뜨리는 사례가 흔합니다. 권한 검사를 공통 함수·미들웨어로 모으고, 새 엔드포인트를 만들 때 "다른 사람 번호로 요청하면?" 테스트를 붙입니다.</div>
+
+    <h3 id="access-least"><span class="num">3-3</span>최소 권한</h3>
+    <p>최소 권한 원칙은 사람·프로그램·계정에 <b>일을 하는 데 필요한 만큼만</b> 권한을 주는 것입니다. 사고가 났을 때 피해 범위가 그 권한까지로 제한되기 때문입니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>대상</th><th>과한 설정</th><th>필요한 만큼</th></tr>
+      <tr><td>동아리 운영진 계정</td><td>모든 임원이 사이트 전체 관리자</td><td>회계는 회계 메뉴, 출석은 출석 메뉴만</td></tr>
+      <tr><td>웹앱의 DB 계정</td><td>DB 전체 관리자 계정으로 접속</td><td>필요한 테이블에 조회·입력·수정만</td></tr>
+      <tr><td>서버 파일 권한</td><td>업로드 폴더 전체 쓰기·실행 허용</td><td>쓰기만 허용, 실행 불가</td></tr>
+      <tr><td>외부 연동 키</td><td>하나의 키로 모든 기능</td><td>기능별 키, 만료·교체 가능</td></tr>
+      <tr><td>퇴임 임원</td><td>계정 권한 그대로 유지</td><td>인수인계 후 즉시 회수</td></tr>
+    </table></div>
+    <p>권한은 한 번 주면 잊히기 쉬워서 <b>정기 점검(분기마다 누가 무엇을 쓸 수 있는지 목록 확인)</b>이 필요합니다. 회원 권한 해제는 서버가 <b>현재 권한을 다시 확인</b>해야 이미 열린 세션에도 적용됩니다(5장).</p>
+    <div class="tip"><b>기본은 거부(deny by default)</b>새 엔드포인트와 새 자료는 "아무도 못 봄"에서 시작하고, 필요한 역할에만 열어 줍니다. 반대로 시작하면 빠뜨린 곳이 곧 노출 지점이 됩니다.</div>
     <p><b>해보기</b> — 새 공지에 파일을 붙일 때 비회원이 제목을 못 보는 규칙을 만들었다면, 다운로드 주소와 카톡 링크 미리보기에는 무엇을 확인해야 할까요?</p>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 요청 <code>GET /api/attendance/m-0108</code>이 m-0107 사용자에게 200을 돌려주면 어떤 결함일까요?</summary><span class="ans">IDOR / BOLA(객체 수준 권한 검증 실패)</span> — 로그인 여부만 보고 자료의 주인을 확인하지 않은 경우입니다.</details>
+      <details><summary>Q2. 번호를 <code>m-0108</code> 대신 긴 무작위 문자열로 바꾸면 IDOR이 해결되나요?</summary><span class="ans">해결되지 않습니다</span> — 추측은 어려워지지만, 유출된 주소로는 여전히 열립니다. 서버의 소유자 검사가 근본 해결입니다.</details>
+      <details><summary>Q3. 인증 실패와 인가 실패에 대응하는 상태 코드를 짝지어 보세요.</summary><span class="ans">인증 실패 401, 인가 실패 403</span> — 누구인지 모르는 것과 알지만 허용되지 않는 것은 다릅니다.</details>
+      <details><summary>Q4. 요청 본문의 <code>"role":"admin"</code> 필드를 믿어도 될까요?</summary><span class="ans">안 됩니다</span> — 클라이언트가 바꿀 수 있는 값입니다. 역할은 서버의 세션·DB에서 읽어야 합니다.</details>
+      <details><summary>Q5. 웹앱이 DB 전체 관리자 계정으로 접속하면 왜 위험한가요?</summary><span class="ans">앱 결함이 생겼을 때 피해가 DB 전체로 퍼지기 때문</span> — 필요한 테이블·동작만 허용한 전용 계정을 씁니다.</details>
+    </div>
+    <div class="tip"><b>🧩 3장 미니 과제</b>가상의 세 자료(공개 소개, 회원 공지, 본인 출석 기록)와 세 사용자(방문자, 다른 회원, 본인)로 <b>3×3 기대 응답 표</b>를 만들고, 칸마다 200/401/403 중 무엇이 맞는지 적으세요. 그다음 목록·상세·첨부 다운로드 중 검사를 빠뜨리기 쉬운 곳을 하나 골라 이유를 쓰세요.</div>
     <label class="done-check"><input type="checkbox" data-done="access"> 3장 완료</label>
   </section>
   <section class="part" id="operate" data-part="operate">
     <h2>4. 로그와 변경 점검</h2>
     <p class="lead">운영 중에는 오류를 알아차리고 복구할 수 있어야 합니다. 로그에는 요청 성공 여부와 시간, 문제를 찾을 만큼의 정보만 남깁니다.</p>
     <p>비밀번호, 세션 토큰, 전체 지원서, 불필요한 학번은 로그에 남기지 않습니다. 공개 자료도 수정 이력이 필요한지 정하고, 새 버전 배포 전에는 실제 화면과 권한 검사 결과를 확인합니다.</p>
+
+    <h3 id="operate-log"><span class="num">4-1</span>로그에 남길 것과 남기지 말 것</h3>
+    <p>로그는 사고가 났을 때 단서가 되지만, 로그 자체가 유출되면 또 하나의 개인정보 창고가 됩니다. 그래서 "무엇이 일어났는지 구별할 만큼만" 남깁니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>항목</th><th>남길까?</th><th>이유 / 대안</th></tr>
+      <tr><td>요청 시각(UTC 또는 오프셋 포함)</td><td>남김</td><td>여러 서버 기록을 맞출 때 필수(9장)</td></tr>
+      <tr><td>요청 경로·메서드·상태 코드</td><td>남김</td><td>무슨 일이 있었는지의 기본</td></tr>
+      <tr><td>요청 식별자(request id)</td><td>남김</td><td>같은 요청을 서버·앱 로그에서 추적</td></tr>
+      <tr><td>사용자 번호(내부 id)</td><td>남김</td><td>누구의 행동인지. 학번·이름 대신 내부 번호</td></tr>
+      <tr><td>접속 IP</td><td>필요 범위만</td><td>이상 징후 탐지용. 보존 기간을 정함</td></tr>
+      <tr><td>비밀번호(성공·실패 불문)</td><td>남기지 않음</td><td>실패 입력에 진짜 비밀번호가 섞여 있음</td></tr>
+      <tr><td>세션 토큰·API 키·쿠키 원문</td><td>남기지 않음</td><td>로그를 본 사람이 세션을 가로챔. 필요하면 앞 4자리 같은 마스킹</td></tr>
+      <tr><td>지원서 본문·연락처·학번</td><td>남기지 않음</td><td>개인정보 최소 수집. 필요하면 존재 여부·길이만</td></tr>
+      <tr><td>예외 스택 트레이스(내부용)</td><td>서버 로그에만</td><td>사용자 화면에는 일반 오류 문구만</td></tr>
+    </table></div>
+    <p>마스킹은 이렇게 보입니다. 아래 합성 로그에서 토큰은 앞 4자리만, 학번은 아예 내부 번호로 대체했습니다.</p>
+<pre class="output">2026-03-14T01:02:16Z INFO  rid=a91f POST /login user=m-0107 status=200 ip=203.0.113.50
+2026-03-14T01:02:20Z INFO  rid=a920 GET  /my-attendance user=m-0107 status=200 sid=f3a9****
+2026-03-14T01:03:02Z WARN  rid=a923 GET  /api/attendance/m-0108 user=m-0107 status=403</pre>
+    <div class="warn"><b>로그 주입을 조심하세요</b>사용자 입력(예: 이름 칸)에 줄바꿈이 들어 있으면 가짜 로그 줄이 만들어질 수 있습니다. 로그에 사용자 입력을 남길 때는 줄바꿈 등 제어 문자를 이스케이프하고, 입력 값은 따옴표로 감싸 한 줄로 기록합니다.</div>
+
+    <h3 id="operate-change"><span class="num">4-2</span>변경 기록과 배포 점검</h3>
+    <p>사고의 상당수는 공격이 아니라 <b>변경</b>에서 시작합니다. 배포·설정 변경·권한 변경을 기록해 두면 "그때 무엇이 바뀌었나"를 바로 대조할 수 있습니다.</p>
+<pre class="output">변경 기록
+2026-03-14 10:00 KST  배포 v1.8.0  담당: 서연  내용: 출석 API 응답에 member 필드 추가
+2026-03-14 10:04 KST  설정 변경     담당: 민준  내용: STAFF 권한 매핑 파일 교체
+2026-03-14 10:09 KST  롤백         담당: 서연  사유: 회원 조회 403 증가</pre>
+    <p>새 버전 배포 전후에는 다음을 확인합니다.</p>
     <ol>
       <li>정상 사용자가 로그인·열람·제출을 할 수 있는지 확인합니다.</li>
       <li>방문자와 다른 회원이 제한된 자료에 접근할 수 없는지 확인합니다.</li>
       <li>실패한 요청 뒤 화면에 오류와 재시도 방법이 있는지 봅니다.</li>
       <li>배포가 실패하면 이전 버전으로 돌아갈 절차를 준비합니다.</li>
     </ol>
+    <div class="tip"><b>변경 기록 한 줄에 담을 것</b>언제(시각·시간대) · 누가 · 무엇을 · 왜 · 어떻게 되돌리는가. 마지막 항목이 비어 있으면 아직 배포할 준비가 안 된 것입니다.</div>
+
+    <h3 id="operate-headers"><span class="num">4-3</span>보안 헤더</h3>
+    <p>응답 헤더 몇 줄로 브라우저의 보호 기능을 켤 수 있습니다. 서버 코드를 크게 바꾸지 않고도 피해를 줄이는 방어층이에요.</p>
+<pre class="output">HTTP/1.1 200 OK
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Cache-Control: no-store</pre>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>헤더</th><th>의미</th><th>막아 주는 것</th></tr>
+      <tr><td><code>Strict-Transport-Security</code> (HSTS)</td><td>이 사이트는 지정 기간 동안 HTTPS로만 접속하라</td><td>HTTP로 내려가는 다운그레이드, 평문 접속</td></tr>
+      <tr><td><code>Content-Security-Policy</code> (CSP)</td><td>스크립트·이미지·프레임을 어디서 불러올지 허용 목록 지정</td><td>XSS 피해 축소, 클릭재킹(<code>frame-ancestors</code>)</td></tr>
+      <tr><td><code>X-Content-Type-Options: nosniff</code></td><td>브라우저가 파일 형식을 멋대로 추측하지 못하게 함</td><td>업로드 파일이 스크립트로 실행되는 경우</td></tr>
+      <tr><td><code>Referrer-Policy</code></td><td>다른 사이트로 이동할 때 보내는 이전 주소 정보 제한</td><td>주소에 든 정보의 외부 유출</td></tr>
+      <tr><td><code>Cache-Control: no-store</code></td><td>민감한 응답을 캐시에 저장하지 않음</td><td>공용 PC에서 로그아웃 후 이전 화면 노출</td></tr>
+    </table></div>
+    <p>헤더가 실제로 나가는지는 터미널에서 합성 로컬 서버에 <code>curl -I</code>로 확인할 수 있습니다(내 서버에만 하세요).</p>
+<pre class="code">$ curl -sI http://127.0.0.1:8000/ | grep -iE 'strict-transport|content-security|nosniff'
+<span class="c"># 아무것도 출력되지 않으면 그 헤더가 설정되지 않은 것이다</span></pre>
+    <div class="warn"><b>헤더는 만능이 아닙니다</b>CSP는 XSS가 생긴 뒤 피해를 줄이는 보조 장치일 뿐이고, 출력 이스케이프(7장)를 대신하지 못합니다. 또 HSTS는 HTTPS가 정상 동작하는 도메인에서만 켜야 합니다. 잘못 켜면 접속 자체가 막힐 수 있어요.</div>
     <p><b>마무리</b> — 가입 공지, 회원 출석, 공개 소개 각각의 독자를 적고, 잘못 공개됐을 때 어디에서 막아야 할지 한 줄씩 적어 보세요.</p>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 로그인 실패 로그에 사용자가 입력한 비밀번호를 남기면 왜 위험한가요?</summary><span class="ans">오타가 섞인 진짜 비밀번호가 그대로 로그에 쌓이기 때문</span> — 로그를 보는 누구나 계정 단서를 얻습니다. 실패 사실과 사용자 번호만 남깁니다.</details>
+      <details><summary>Q2. 로그에서 사용자를 학번 대신 내부 번호(<code>m-0107</code>)로 남기는 이유는?</summary><span class="ans">개인정보 최소 수집·노출을 위해</span> — 사건 추적에는 내부 번호로 충분합니다.</details>
+      <details><summary>Q3. <code>X-Content-Type-Options: nosniff</code>가 막으려는 것은?</summary><span class="ans">브라우저가 파일 형식을 추측해 일반 파일을 스크립트처럼 실행하는 것</span> — 서버가 말한 <code>Content-Type</code>만 따르게 합니다.</details>
+      <details><summary>Q4. CSP만 설정하면 XSS 대응은 끝일까요?</summary><span class="ans">아닙니다</span> — CSP는 보조 방어층입니다. 출력 이스케이프와 입력 검증이 먼저입니다.</details>
+      <details><summary>Q5. 배포 직후 문제가 생길 때 가장 먼저 필요한 준비는?</summary><span class="ans">이전 버전으로 되돌리는(롤백) 절차</span> — 변경 기록에 "어떻게 되돌리는가"를 같이 적습니다.</details>
+    </div>
+    <div class="tip"><b>🧩 4장 미니 과제</b>내 로컬 실습 서버의 응답 헤더를 <code>curl -sI</code>로 확인하고, 위 표의 5가지 보안 헤더 중 빠진 것을 찾아 "어떤 위험이 남는지" 한 줄씩 적으세요. 그다음 로그 한 줄을 골라 남기면 안 되는 값을 마스킹해 다시 써 보세요.</div>
     <label class="done-check"><input type="checkbox" data-done="operate"> 4장 완료</label>
   </section>
   <section class="part" id="account" data-part="account">
@@ -78,108 +397,1078 @@ POST /attendance      → 로그인한 부원의 출석 제출</code></pre>
       <tr><td>비밀번호 재설정</td><td>본인 확인 뒤 변경</td><td>이전 인증 정보 사용 제한</td></tr>
     </table></div>
     <p>세션 쿠키에는 전송과 접근 범위를 제한하는 설정이 필요합니다. 화면의 메뉴가 사라지는지만 확인하지 말고, 서버가 허용되는 사용자와 자료를 다시 검사하는지 테스트합니다. 계정 복구 안내에서는 학번이나 연락처가 다른 사람에게 드러나지 않도록 결과 문구를 점검합니다.</p>
+
+    <h3 id="account-pw"><span class="num">5-1</span>비밀번호는 어떻게 저장할까</h3>
+    <p>서버는 비밀번호를 <b>저장하지 않고, 확인만</b> 할 수 있어야 합니다. DB가 유출되더라도 원래 비밀번호를 알아내기 어렵게 만드는 것이 목표입니다. 저장 방식별 차이를 비교합니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>방식</th><th>저장되는 모양(예)</th><th>DB가 유출되면</th></tr>
+      <tr><td>평문</td><td><code>password</code></td><td>즉시 전부 노출. 같은 비밀번호를 쓰는 다른 사이트도 위험</td></tr>
+      <tr><td>단순 해시(MD5, SHA-256)</td><td><code>5e884898da280471…</code></td><td>해시가 너무 빨라서 흔한 비밀번호는 사전·표 대조로 수 초 만에 복원. 같은 비밀번호는 같은 값</td></tr>
+      <tr><td>솔트 + 단순 해시</td><td><code>salt1 + hash</code></td><td>표 대조는 막지만, 계산이 빨라 무차별 대입은 여전히 빠름</td></tr>
+      <tr><td>솔트 + 느린 해시(bcrypt, scrypt, argon2)</td><td><code>$2b$12$…</code> 형태</td><td>한 번 계산에 일부러 시간·메모리를 써서 대입 비용이 크게 증가</td></tr>
+    </table></div>
+    <p>아래는 실제로 실행한 결과입니다. 같은 <code>password</code>가 단순 해시에서는 항상 같은 값이 나오는 점을 보세요.</p>
+<pre class="code"><span class="k">import</span> hashlib
+<span class="k">for</span> w <span class="k">in</span> [<span class="s">"password"</span>, <span class="s">"password1"</span>]:
+    <span class="p">print</span>(w, hashlib.md5(w.encode()).hexdigest(), hashlib.sha256(w.encode()).hexdigest()[:16])</pre>
+<pre class="output">password 5f4dcc3b5aa765d61d8327deb882cf99 5e884898da280471
+password1 7c6a180b36896a0a8c02787eeafb0e4c 0b14d501a594442a</pre>
+    <p>이제 솔트(사용자마다 다른 무작위 값)와 느린 해시를 같이 쓰는 모습입니다. 표준 라이브러리의 <code>scrypt</code>로 같은 비밀번호를 두 번 저장해 봅니다.</p>
+<pre class="code"><span class="k">import</span> hashlib, os, hmac
+
+<span class="k">def</span> store(pw):
+    salt = os.urandom(<span class="num">16</span>)                           <span class="c"># 사용자마다 새로 만드는 솔트</span>
+    h = hashlib.scrypt(pw.encode(), salt=salt, n=<span class="num">2</span>**<span class="num">14</span>, r=<span class="num">8</span>, p=<span class="num">1</span>, dklen=<span class="num">32</span>)
+    <span class="k">return</span> salt.hex() + <span class="s">"$"</span> + h.hex()               <span class="c"># 솔트는 비밀이 아니므로 같이 저장</span>
+
+<span class="k">def</span> verify(pw, rec):
+    s, h = rec.split(<span class="s">"$"</span>)
+    c = hashlib.scrypt(pw.encode(), salt=bytes.fromhex(s), n=<span class="num">2</span>**<span class="num">14</span>, r=<span class="num">8</span>, p=<span class="num">1</span>, dklen=<span class="num">32</span>)
+    <span class="k">return</span> hmac.compare_digest(c.hex(), h)        <span class="c"># 시간 차이로 새지 않는 비교</span>
+
+a = store(<span class="s">"correct horse"</span>); b = store(<span class="s">"correct horse"</span>)
+<span class="p">print</span>(a == b)
+<span class="p">print</span>(verify(<span class="s">"correct horse"</span>, a), verify(<span class="s">"wrong"</span>, a))</pre>
+<pre class="output">False
+True False</pre>
+    <p>같은 비밀번호인데 <code>a == b</code>가 <code>False</code>입니다. 솔트가 달라서 저장 값이 다르기 때문에, 한 계정의 비밀번호를 알아도 다른 계정이 같은 비밀번호인지 알 수 없고 미리 계산해 둔 표도 쓸 수 없습니다. 실제 서비스에서는 직접 만들지 말고 검증된 라이브러리(bcrypt, argon2 등)를 씁니다.</p>
+    <div class="warn"><b>암호화와 해시를 혼동하지 마세요</b>비밀번호를 "암호화해서 저장"하면 키가 유출될 때 모두 복호화됩니다. 비밀번호는 되돌릴 수 없는 <b>느린 해시</b>로 저장하고, 비밀번호 찾기는 "알려 주기"가 아니라 "재설정"으로 설계합니다. 메일로 원래 비밀번호가 온다면 평문(또는 복호화 가능한 형태)으로 저장하고 있다는 뜻입니다.</div>
+
+    <h3 id="account-mfa"><span class="num">5-2</span>다단계 인증과 세션 관리</h3>
+    <p>비밀번호만으로는 유출·재사용에 약합니다. <b>MFA(다단계 인증)</b>는 "아는 것(비밀번호) + 가진 것(인증 앱·보안 키)"처럼 서로 다른 종류의 증거를 요구합니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>2단계 수단</th><th>장점</th><th>약점</th></tr>
+      <tr><td>인증 앱 코드(TOTP)</td><td>통신망 없이 동작, 무료</td><td>가짜 로그인 화면에 코드를 입력하면 가로채일 수 있음</td></tr>
+      <tr><td>보안 키·패스키</td><td>가짜 사이트에서는 동작하지 않아 피싱에 강함</td><td>분실 대비 복구 수단 필요</td></tr>
+      <tr><td>문자 인증</td><td>쉽고 익숙함</td><td>번호 도용·SIM 교체에 취약. 다른 수단이 없을 때의 보조</td></tr>
+      <tr><td>복구 코드</td><td>기기를 잃어도 복구 가능</td><td>안전하게 보관하지 않으면 우회로가 됨</td></tr>
+    </table></div>
+    <p>로그인 뒤의 세션도 수명과 갱신 규칙이 있어야 합니다.</p>
+    <ul>
+      <li><b>세션 고정(session fixation)</b>: 공격자가 정한 세션 번호를 피해자가 로그인할 때 그대로 쓰게 만드는 문제입니다. 방어는 <b>로그인 성공 직후 세션 번호를 새로 발급</b>하는 것입니다.</li>
+      <li><b>만료</b>: 일정 시간 활동이 없으면 끊는 <b>유휴 만료</b>와, 활동과 무관한 <b>절대 만료</b>를 둘 다 고려합니다.</li>
+      <li><b>로그아웃</b>: 브라우저 쿠키만 지우지 말고 <b>서버의 세션도 삭제</b>합니다.</li>
+      <li><b>민감 작업 재확인</b>: 비밀번호 변경·권한 부여는 비밀번호를 한 번 더 확인합니다.</li>
+      <li><b>비밀번호 변경 시</b>: 다른 기기의 기존 세션을 종료합니다.</li>
+    </ul>
+<pre class="code"><span class="c">// 로그인 성공 직후 세션 번호를 새로 만든다(의사 코드)</span>
+if (verifyPassword(user, input)) {
+  req.session.regenerate(() =&gt; {      <span class="c">// 이전 세션 번호 폐기</span>
+    req.session.memberId = user.id;
+    res.redirect('/my-attendance');
+  });
+}</pre>
+    <div class="tip"><b>MFA의 현실적 시작점</b>동아리 사이트 전체에 한 번에 적용하기 어렵다면 <b>운영진·관리자 계정부터</b> 의무화합니다. 피해 범위가 가장 큰 계정을 먼저 지키는 것이 효율적입니다.</div>
+
+    <h3 id="account-limit"><span class="num">5-3</span>계정 잠금과 레이트 리밋</h3>
+    <p>로그인 창은 누구나 계속 두드릴 수 있는 입구입니다. 짧은 시간에 실패가 반복되면 막아야 합니다. 방법은 둘로 나뉩니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>방법</th><th>기준</th><th>장점</th><th>주의</th></tr>
+      <tr><td>레이트 리밋</td><td>IP·계정별 요청 횟수</td><td>대량 시도 완화</td><td>여러 IP에 분산된 시도는 못 막을 수 있음</td></tr>
+      <tr><td>계정 잠금</td><td>계정별 연속 실패</td><td>한 계정 집중 시도 차단</td><td>남이 일부러 잠가 버릴 수 있음(서비스 방해)</td></tr>
+      <tr><td>점진적 지연</td><td>실패 횟수에 따라 대기 시간 증가</td><td>정상 사용자 불편 적음</td><td>대기 상태를 알림으로 알려야 함</td></tr>
+    </table></div>
+    <p>5회 실패 시 5분 동안 막는 규칙을 짧게 구현하면 이렇게 동작합니다. 직접 돌려 본 결과입니다.</p>
+<pre class="code"><span class="k">from</span> collections <span class="k">import</span> defaultdict
+fails = defaultdict(list)
+
+<span class="k">def</span> attempt(user, ok, now, limit=<span class="num">5</span>, window=<span class="num">300</span>):
+    fails[user] = [t <span class="k">for</span> t <span class="k">in</span> fails[user] <span class="k">if</span> now - t &lt; window]
+    <span class="k">if</span> <span class="p">len</span>(fails[user]) &gt;= limit: <span class="k">return</span> <span class="s">"429 locked"</span>
+    <span class="k">if</span> ok: fails[user].clear(); <span class="k">return</span> <span class="s">"200 ok"</span>
+    fails[user].append(now); <span class="k">return</span> <span class="s">"401 fail"</span>
+
+<span class="k">for</span> i, ok <span class="k">in</span> <span class="p">enumerate</span>([False]*<span class="num">5</span> + [True, True]):
+    <span class="p">print</span>(i + <span class="num">1</span>, attempt(<span class="s">"study"</span>, ok, i))
+<span class="p">print</span>(attempt(<span class="s">"study"</span>, True, <span class="num">400</span>))</pre>
+<pre class="output">1 401 fail
+2 401 fail
+3 401 fail
+4 401 fail
+5 401 fail
+6 429 locked
+7 429 locked
+200 ok</pre>
+    <p>6번째와 7번째 시도는 비밀번호가 맞아도 <code>429</code>로 막혔고, 300초가 지난 뒤에야 <code>200</code>이 됩니다. 이처럼 잠금 중에는 맞는 비밀번호도 거절하는 것이 핵심이지만, 반대로 공격자가 일부러 남의 계정을 잠그는 일이 없도록 "영구 잠금"보다 <b>짧은 대기</b>가 낫습니다.</p>
+    <div class="warn"><b>실패 메시지로 계정 존재를 알려 주지 마세요</b>"없는 아이디입니다"와 "비밀번호가 틀렸습니다"를 구분해 알려 주면 가입자 명단을 추측할 수 있습니다. 로그인 실패와 비밀번호 재설정 안내 문구는 <b>항상 같은 문장</b>("아이디 또는 비밀번호가 올바르지 않습니다")으로 씁니다. 응답 시간 차이로 새지 않는지도 점검 대상입니다.</div>
     <p><b>독립 실습</b> — 스터디 모임장이 역할을 내려놓은 뒤 기존 브라우저에서 출석 명단을 여는 상황을 설계해 보세요. 화면, API, 다운로드 각각의 기대 결과를 적으세요.</p>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 같은 비밀번호를 쓰는 두 사용자의 저장 값이 서로 다르게 보이게 하는 장치는?</summary><span class="ans">솔트(사용자마다 다른 무작위 값)</span> — 같은 비밀번호라도 결과가 달라져 미리 계산한 표를 쓸 수 없습니다.</details>
+      <details><summary>Q2. 비밀번호 저장에 SHA-256 한 번보다 bcrypt·argon2가 낫다고 하는 이유는?</summary><span class="ans">일부러 느리고 자원을 많이 쓰게 설계되어 무차별 대입 비용이 크기 때문</span> — SHA-256은 빠르게 계산하는 용도라 대입에 유리합니다.</details>
+      <details><summary>Q3. 로그인 성공 직후 세션 번호를 새로 발급하는 이유는?</summary><span class="ans">세션 고정 공격을 막기 위해</span> — 로그인 전에 알려진 번호가 로그인 후에도 쓰이지 않게 합니다.</details>
+      <details><summary>Q4. "비밀번호 찾기"를 눌렀더니 원래 비밀번호가 메일로 왔습니다. 무엇이 문제일까요?</summary><span class="ans">서버가 비밀번호를 복원 가능한 형태로 저장하고 있다는 뜻</span> — 재설정 링크 방식이 안전한 설계입니다.</details>
+      <details><summary>Q5. 로그인 실패 시 "없는 아이디입니다"라고 알려 주면 왜 문제일까요?</summary><span class="ans">가입된 아이디를 추측해 알아낼 수 있기 때문</span> — 항상 같은 일반 문구를 씁니다.</details>
+    </div>
+    <div class="tip"><b>🧩 5장 미니 과제</b>위 <code>attempt</code> 함수를 복사해 <b>점진적 지연</b>으로 바꿔 보세요. 실패가 3번을 넘으면 실패 횟수 × 10초 동안 막고, 막힌 동안의 응답 코드를 <code>429</code>로 돌려줍니다. 5번 실패 후 시간별 결과를 표로 적으세요.</div>
     <label class="done-check"><input type="checkbox" data-done="account"> 5장 완료</label>
   </section>
   <section class="part" id="incident" data-part="incident">
     <h2>6. 이상 징후와 복구 점검</h2>
     <p class="lead">방어 운영에서는 이상 징후를 발견했을 때 누가 무엇을 확인할지 미리 정합니다. 로그는 사건을 구별할 만큼 남기되 토큰과 개인 정보를 그대로 저장하지 않습니다.</p>
+
+    <h3 id="incident-flow"><span class="num">6-1</span>대응 단계</h3>
+    <p>사고 대응은 순서가 있습니다. 급할수록 "일단 지우고 다시 켜기"를 하기 쉬운데, 그러면 원인과 증거가 함께 사라집니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>단계</th><th>하는 일</th><th>이 장의 합성 사례(회원 조회 403 급증)</th></tr>
+      <tr><td>1. 탐지</td><td>이상 신호를 알아차림</td><td>10:01 KST부터 회원 조회 403 알림이 연속으로 옴</td></tr>
+      <tr><td>2. 분류</td><td>사건인지, 장애인지, 오탐인지 구분하고 심각도 판단</td><td>같은 시각 배포·설정 변경 기록을 대조 → 권한 설정 변경과 겹침</td></tr>
+      <tr><td>3. 격리</td><td>피해 확산을 막음(증거는 남김)</td><td>문제 설정 적용을 중지, 필요 시 접근 일부 제한</td></tr>
+      <tr><td>4. 제거</td><td>원인을 없앰</td><td>잘못된 권한 매핑 파일 교체를 되돌림</td></tr>
+      <tr><td>5. 복구</td><td>정상 서비스로 되돌리고 확인</td><td>정상 회원 흐름과 제한 자료 접근 결과를 둘 다 점검</td></tr>
+      <tr><td>6. 교훈</td><td>무엇이 부족했는지 기록하고 개선</td><td>권한 설정 변경도 배포 점검 항목에 추가</td></tr>
+    </table></div>
     <ol>
       <li>실패한 로그인과 권한 거부가 평소보다 늘었는지 집계로 확인합니다.</li>
       <li>해당 시간대의 배포·설정 변경과 서비스 장애를 대조합니다.</li>
       <li>담당자에게 보고하고 영향 범위를 평가한 뒤 접근 제한 또는 복구 절차를 실행합니다.</li>
       <li>복구 후 정상 회원 흐름과 제한된 자료의 접근 결과를 다시 확인합니다.</li>
     </ol>
+    <p>사건 하나가 곧 침해는 아닙니다. 배포 실수로 권한이 잘못 풀리거나 잠기는 <b>내부 장애</b>도 같은 절차로 다룹니다. 처음부터 "해킹당했다"고 단정하지 않고, 확인된 사실과 가설을 구분해 적습니다.</p>
+    <div class="note"><b>역할을 미리 정하세요</b>소규모 동아리라도 최소한 <b>누가 판단하는가(총괄), 누가 조치하는가(기술), 누가 알리는가(공지)</b>를 나눠 둡니다. 사고 순간에 처음 정하면 중복 작업과 누락이 생깁니다.</div>
+
+    <h3 id="incident-timeline"><span class="num">6-2</span>타임라인 기록</h3>
+    <p>기록은 사실 위주로, <b>시간대를 명시</b>해 한 줄씩 남깁니다. 나중에 어떤 판단이 어떤 정보 위에서 내려졌는지 복기할 수 있습니다.</p>
+<pre class="output">[사건 타임라인] 회원 조회 403 증가 (시간대: KST)
+10:00  배포 v1.8.0 적용 (서연)                          -- 사실(변경 기록)
+10:01  회원 조회 403 연속 발생 시작                       -- 사실(서버 로그)
+10:03  운영진 문의 접수: "출석 명단이 안 열려요"          -- 사실(문의)
+10:04  STAFF 권한 매핑 파일 교체 이력 확인 (민준)          -- 사실(변경 기록)
+10:06  가설: 매핑 파일 형식 오류로 STAFF 권한이 비어 있음   -- 가설(미확인)
+10:08  이전 매핑 파일로 복구                              -- 조치
+10:09  403 감소 확인, 정상 회원 열람 확인                  -- 사실(로그·테스트)
+10:15  제한 자료에 비회원이 접근 불가함을 재확인            -- 사실(테스트)</pre>
+    <div class="tip"><b>사실과 가설을 줄마다 표시</b>"-- 사실 / -- 가설"만 붙여도 보고서의 품질이 달라집니다. 가설은 나중에 확인되면 사실로 바꾸고, 틀렸다면 틀렸다고 남깁니다.</div>
+
+    <h3 id="incident-evidence"><span class="num">6-3</span>증거 보존</h3>
+    <p>복구가 급해도 분석에 필요한 자료는 <b>먼저 복사해서 보관</b>하고 나서 정리합니다. 원본은 건드리지 않고 사본으로 분석합니다(11장).</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>보존 대상</th><th>방법</th><th>주의</th></tr>
+      <tr><td>서버 로그</td><td>해당 시간대를 사본으로 복사 + 해시 기록</td><td>로그 로테이션으로 사라지기 전에 확보</td></tr>
+      <tr><td>설정·배포 파일</td><td>변경 전·후 버전 둘 다 보관</td><td>덮어쓰기 전에 사본</td></tr>
+      <tr><td>DB 변경 이력</td><td>변경 감사 기록 내보내기</td><td>개인정보는 접근자 제한</td></tr>
+      <tr><td>화면·메시지</td><td>시각이 보이게 캡처</td><td>타인 개인정보는 가림</td></tr>
+    </table></div>
+<pre class="code">$ cp -p access.log evidence/access.log.20260314
+$ shasum -a 256 evidence/access.log.20260314 &gt;&gt; evidence/SHA256SUMS</pre>
+    <div class="warn"><b>증거를 먼저 지우지 마세요</b>서버를 재설치하거나 로그를 정리하면 원인을 영영 못 찾을 수 있습니다. 보고서에는 "확인된 것"과 "확인하지 못한 것(예: 로그가 보존되지 않은 기간)"을 모두 적습니다. 사용자에게 알려야 하는 개인정보 사고라면 담당 기관·학교 규정에 따른 절차를 확인하세요.</div>
     <p>로그는 요청 시간, 결과, 필요한 범위의 식별 정보로 진단하고 보존 기간과 접근자를 정합니다. 한 건의 실패만으로 원인을 단정하지 않고, 확인된 사실과 가설을 구분해 기록합니다.</p>
     <p><b>독립 실습</b> — 배포 직후 회원 자료 요청에서 권한 거부가 늘었다고 가정하세요. 로그 집계, 배포 기록, 정상 사용자 경험에서 무엇을 볼지 세 항목을 정하고 복구 후 통과 조건을 적으세요.</p>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 대응 순서가 맞는 것은? ① 복구 ② 탐지 ③ 격리 ④ 분류 ⑤ 제거 ⑥ 교훈</summary><span class="ans">② → ④ → ③ → ⑤ → ① → ⑥</span> — 탐지, 분류, 격리, 제거, 복구, 교훈 순입니다.</details>
+      <details><summary>Q2. 이상 징후를 발견하고 가장 먼저 서버를 재설치하면 왜 문제인가요?</summary><span class="ans">원인을 찾을 증거(로그·설정)가 함께 사라지기 때문</span> — 증거를 사본으로 보존한 뒤 복구합니다.</details>
+      <details><summary>Q3. 타임라인에 "사실"과 "가설"을 구분해 적는 이유는?</summary><span class="ans">미확인 추측이 확정 결론처럼 퍼지는 것을 막기 위해</span> — 가설은 확인 후 사실로 바꿉니다.</details>
+      <details><summary>Q4. 배포 직후 403이 급증했다면 가장 먼저 대조할 자료는?</summary><span class="ans">같은 시간대의 배포·설정 변경 기록</span> — 공격으로 단정하기 전에 내부 변경을 확인합니다.</details>
+    </div>
+    <div class="tip"><b>🧩 6장 미니 과제</b>이 장의 합성 사례를 바탕으로 <b>직접 만든 가상 사건</b>(예: 첨부 파일이 비회원에게 열림)의 타임라인을 8줄로 쓰세요. 시간대를 표기하고, 줄마다 사실/가설/조치 중 하나를 붙이며, 마지막 줄에 복구 후 통과 조건을 적습니다.</div>
     <label class="done-check"><input type="checkbox" data-done="incident"> 6장 완료</label>
   </section>
   <section class="part" id="web_hacking" data-part="web_hacking">
     <h2>7. 웹 해킹 기초와 요청·권한 점검</h2>
     <p class="lead">웹 요청은 경로, 인증 상태, 자료의 소유자에 따라 결과가 달라집니다. 합성된 요청 기록으로 기대 응답을 분류하며 운영 대상을 시험하지 않습니다.</p>
-    <pre><code>요청 기록 A: 공개 공지, 비회원 → 200
+<pre><code>요청 기록 A: 공개 공지, 비회원 → 200
 요청 기록 B: 회원 자료, 비회원 → 401
 요청 기록 C: 다른 회원의 개인 기록, 로그인 회원 → 403</code></pre>
     <p><b>풀이 확인</b> — 화면에 버튼이 보이지 않는 사실과 서버가 자료를 거절하는 사실은 별도 확인 사항입니다. 기록 C가 200이라면 공개 범위를 재검토해야 합니다.</p>
+    <p>웹 취약점의 공통 뿌리는 하나입니다. <b>사용자가 보낸 값을 서버나 브라우저가 "데이터"가 아니라 "명령"으로 해석하는 순간</b> 문제가 생깁니다. 이 장은 흔한 유형이 코드와 로그에서 어떻게 보이는지, 그리고 어떻게 고치는지를 다룹니다. 실습은 내가 만든 로컬 앱과 CTF 문제에서만 합니다.</p>
+
+    <h3 id="web_hacking-owasp"><span class="num">7-1</span>OWASP Top 10 (2021)</h3>
+    <p>OWASP는 웹 애플리케이션의 대표 위험을 정리한 비영리 단체이고, Top 10은 그중 가장 널리 쓰이는 목록입니다. 아래는 2021년 판의 범주 이름입니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>번호</th><th>범주 (영문)</th><th>한 줄 이해</th></tr>
+      <tr><td>A01</td><td>Broken Access Control</td><td>권한 검사 누락. IDOR, 관리자 기능 노출 (3장)</td></tr>
+      <tr><td>A02</td><td>Cryptographic Failures</td><td>평문 전송·저장, 약한 암호·해시 (12장)</td></tr>
+      <tr><td>A03</td><td>Injection</td><td>입력이 명령·질의로 해석됨. SQL 인젝션, XSS 포함</td></tr>
+      <tr><td>A04</td><td>Insecure Design</td><td>설계 단계의 결함. 레이트 리밋·비즈니스 규칙 부재</td></tr>
+      <tr><td>A05</td><td>Security Misconfiguration</td><td>기본 설정 방치, 불필요한 기능, 보안 헤더 누락</td></tr>
+      <tr><td>A06</td><td>Vulnerable and Outdated Components</td><td>알려진 취약점이 있는 라이브러리·프레임워크 사용</td></tr>
+      <tr><td>A07</td><td>Identification and Authentication Failures</td><td>약한 로그인·세션 관리 (5장)</td></tr>
+      <tr><td>A08</td><td>Software and Data Integrity Failures</td><td>검증 없는 업데이트·배포 파일, 신뢰할 수 없는 데이터 역직렬화</td></tr>
+      <tr><td>A09</td><td>Security Logging and Monitoring Failures</td><td>기록·알림 부족으로 사고를 못 알아챔 (4장)</td></tr>
+      <tr><td>A10</td><td>Server-Side Request Forgery (SSRF)</td><td>서버가 사용자가 준 주소로 내부 자원에 요청하게 됨</td></tr>
+    </table></div>
+    <div class="note"><b>XSS는 어디에 속하나요?</b>2021년 판에서는 XSS가 A03 Injection 안에 합쳐졌습니다(2017년 판에는 별도 항목). 목록은 몇 년마다 바뀌므로 "번호 암기"보다 "어떤 종류의 문제인가"를 이해하는 편이 오래 갑니다.</div>
+
+    <h3 id="web_hacking-xss"><span class="num">7-2</span>XSS: 이스케이프 전과 후</h3>
+    <p>XSS(Cross-Site Scripting)는 사용자가 입력한 값이 <b>HTML·스크립트로 해석되어</b> 다른 사용자의 브라우저에서 실행되는 문제입니다. 게시판 댓글, 이름 표시, 검색어 되돌려 보여 주기에서 자주 나옵니다. 다음은 파이썬 <code>html.escape</code>로 확인한 변환 결과입니다.</p>
+<pre class="code"><span class="k">import</span> html
+<span class="p">print</span>(html.escape(<span class="s">'&lt;script&gt;alert(1)&lt;/script&gt;'</span>))</pre>
+<pre class="output">&amp;lt;script&amp;gt;alert(1)&amp;lt;/script&amp;gt;</pre>
+    <p>출력된 <code>&amp;lt;</code>는 브라우저 화면에서 글자 <code>&lt;</code>로 보이지만 <b>태그로는 해석되지 않습니다.</b> 그래서 입력이 "글자"로만 표시됩니다.</p>
+<pre class="code"><span class="c">// 취약: 입력을 HTML로 끼워 넣는다</span>
+box.innerHTML = '안녕하세요, ' + name;
+
+<span class="c">// 수정: 글자로만 넣는다</span>
+box.textContent = '안녕하세요, ' + name;</pre>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>위치</th><th>방어</th></tr>
+      <tr><td>HTML 본문</td><td><code>&lt; &gt; &amp;</code>를 엔티티로 이스케이프(템플릿 엔진 기본 이스케이프를 끄지 않기)</td></tr>
+      <tr><td>HTML 속성 값</td><td>따옴표까지 이스케이프하고 속성은 항상 따옴표로 감싸기</td></tr>
+      <tr><td>자바스크립트 안</td><td>사용자 값을 스크립트 문자열에 직접 끼우지 않고 JSON으로 전달</td></tr>
+      <tr><td>URL</td><td>스크립트를 실행하게 하는 URL 스킴은 거부, 허용 스킴(http/https)만</td></tr>
+      <tr><td>보조 방어</td><td>CSP, <code>HttpOnly</code> 쿠키(2·4장)</td></tr>
+    </table></div>
+    <p>CSP로 인라인 스크립트를 막는 정책은 이렇게 씁니다. 이스케이프에 실패해도 삽입된 스크립트가 실행되지 않게 하는 두 번째 방어선입니다.</p>
+<pre class="code">Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'</pre>
+    <div class="warn"><b>"위험한 글자 지우기"에 의존하지 마세요</b>특정 단어를 걸러내는 방식은 우회가 계속 나옵니다. <b>출력하는 자리에 맞게 이스케이프</b>하는 것이 원칙이고, 입력 검증은 보조 수단입니다.</div>
+
+    <h3 id="web_hacking-sqli"><span class="num">7-3</span>SQL 인젝션과 로그 읽기</h3>
+    <p>SQL 인젝션은 사용자 입력이 SQL 문장의 <b>구조</b>를 바꾸는 문제입니다. 같은 조회를 문자열 연결과 파라미터 바인딩으로 만들어 합성 DB(<code>sqlite3</code>, 메모리)에 실행한 결과를 비교합니다. <code>members_only=1</code>인 글은 일반 사용자에게 보이면 안 됩니다.</p>
+<pre class="code"><span class="k">import</span> sqlite3
+db = sqlite3.connect(<span class="s">":memory:"</span>)
+db.executescript(<span class="s">"create table notices(id int, title text, members_only int);"</span>
+  <span class="s">"insert into notices values(1,'공개 모집 안내',0),(2,'임원 회의록',1),(3,'세미나 일정',0);"</span>)
+
+<span class="k">def</span> bad(i):   <span class="c"># 취약: 문자열 연결</span>
+    <span class="k">return</span> db.execute(<span class="s">"select id,title from notices where id="</span> + i + <span class="s">" and members_only=0"</span>).fetchall()
+<span class="k">def</span> good(i):  <span class="c"># 수정: 파라미터 바인딩</span>
+    <span class="k">return</span> db.execute(<span class="s">"select id,title from notices where id=? and members_only=0"</span>, (i,)).fetchall()
+
+<span class="p">print</span>(bad(<span class="s">"3"</span>))
+<span class="p">print</span>(bad(<span class="s">"3 OR 1=1 --"</span>))
+<span class="p">print</span>(good(<span class="s">"3 OR 1=1 --"</span>))
+<span class="p">print</span>(good(<span class="num">3</span>))</pre>
+<pre class="output">[(3, '세미나 일정')]
+[(1, '공개 모집 안내'), (2, '임원 회의록'), (3, '세미나 일정')]
+[]
+[(3, '세미나 일정')]</pre>
+    <p>두 번째 줄을 보세요. <code>3 OR 1=1 --</code>이 문장의 구조를 바꿔서 <code>members_only=0</code> 조건이 주석(<code>--</code>) 뒤로 밀려나 <b>임원 회의록(2번)까지</b> 나왔습니다. 세 번째 줄은 바인딩으로 같은 입력을 "그냥 이상한 문자열"로 취급해 아무 것도 찾지 못합니다. 이것이 수정의 핵심입니다.</p>
+<pre class="code"><span class="c">// Java(JDBC) 의사 코드</span>
+<span class="c">// 취약</span>
+stmt.executeQuery("SELECT * FROM notices WHERE id=" + id);
+<span class="c">// 수정</span>
+PreparedStatement ps = conn.prepareStatement("SELECT * FROM notices WHERE id=? AND members_only=0");
+ps.setInt(1, Integer.parseInt(id));</pre>
+    <p>이제 <b>로그에서 알아보는 법</b>입니다. 접근 로그의 주소는 URL 인코딩되어 있어서 그대로는 읽기 어렵습니다. 9장의 합성 접근 로그에서 의심스러운 줄을 뽑아 디코딩합니다.</p>
+<pre class="output">192.0.2.44 - - [14/Mar/2026:01:04:02 +0000] "GET /notices?id=3%27%20OR%201%3D1-- HTTP/1.1" 500 310 "-" "curl/8.4.0"</pre>
+<pre class="code"><span class="k">from</span> urllib.parse <span class="k">import</span> unquote
+<span class="p">print</span>(unquote(<span class="s">"/notices?id=3%27%20OR%201%3D1--"</span>))</pre>
+<pre class="output">/notices?id=3' OR 1=1--</pre>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>인코딩</th><th>글자</th></tr>
+      <tr><td><code>%27</code></td><td><code>'</code> (작은따옴표)</td></tr>
+      <tr><td><code>%20</code></td><td>공백(또는 <code>+</code>)</td></tr>
+      <tr><td><code>%3D</code></td><td><code>=</code></td></tr>
+      <tr><td><code>%2F</code></td><td><code>/</code></td></tr>
+      <tr><td><code>%2E</code></td><td><code>.</code></td></tr>
+    </table></div>
+    <p>이 한 줄에서 읽을 수 있는 것은 <b>"누군가 입력에 SQL 구문을 넣어 보았다"는 시도</b>이고, 응답 상태 <code>500</code>은 "서버가 그 입력을 처리하다 오류가 났다"는 신호입니다. 다만 500만으로 <b>성공했다고 단정하면 안 됩니다.</b> 같은 시간대의 다른 요청, 응답 크기(<code>310</code>)가 정상 응답(<code>1024</code>)과 다른지, DB 오류 로그를 같이 봅니다.</p>
+    <div class="tip"><b>방어 체크리스트</b>① 모든 DB 질의는 바인딩, ② DB 계정은 최소 권한, ③ 오류 상세를 화면에 노출하지 않기, ④ ORM을 써도 문자열을 이어 붙이는 raw 질의는 같은 위험.</div>
+
+    <h3 id="web_hacking-csrf"><span class="num">7-4</span>CSRF와 경로 조작</h3>
+    <p><b>CSRF(Cross-Site Request Forgery)</b>는 로그인한 사용자의 브라우저가 <b>다른 사이트가 시킨 요청</b>을 쿠키와 함께 보내 버리는 문제입니다. 서버 입장에서는 정상 로그인 세션에서 온 요청으로 보입니다. 예를 들어 출석 제출 요청이 쿠키만으로 인정된다면, 공격 페이지가 사용자 모르게 제출 요청을 만들 수 있습니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>방어</th><th>동작</th><th>메모</th></tr>
+      <tr><td><code>SameSite=Lax/Strict</code> 쿠키</td><td>다른 사이트에서 시작된 요청에는 쿠키를 보내지 않음(Lax는 안전한 이동만 예외)</td><td>대부분 브라우저에서 기본 효과. 명시해 두기</td></tr>
+      <tr><td>CSRF 토큰</td><td>폼에 서버가 만든 무작위 값을 넣고 제출 시 대조</td><td>세션과 묶인 값이어야 함</td></tr>
+      <tr><td>상태 변경은 <code>POST</code> 이상</td><td><code>GET</code> 요청으로 삭제·제출 금지</td><td>이미지 태그 하나로도 GET은 보내짐</td></tr>
+      <tr><td><code>Origin</code>/<code>Referer</code> 확인</td><td>요청을 보낸 사이트 확인</td><td>보조 수단</td></tr>
+    </table></div>
+<pre class="code"><span class="c"># 토큰을 세션에 묶어 만들고 비교하는 구조(합성 코드)</span>
+<span class="k">import</span> hmac, hashlib
+SECRET = b<span class="s">"server-secret"</span>
+<span class="k">def</span> csrf_token(session_id):
+    <span class="k">return</span> hmac.new(SECRET, session_id.encode(), hashlib.sha256).hexdigest()
+<span class="k">def</span> check(session_id, token):
+    <span class="k">return</span> hmac.compare_digest(csrf_token(session_id), token)
+<span class="p">print</span>(check(<span class="s">"f3a9c1d27b"</span>, csrf_token(<span class="s">"f3a9c1d27b"</span>)), check(<span class="s">"f3a9c1d27b"</span>, <span class="s">"0"</span>*<span class="num">64</span>))</pre>
+<pre class="output">True False</pre>
+    <p><b>경로 조작(Path Traversal)</b>은 파일 이름을 받는 기능에서 <code>../</code>로 상위 폴더로 올라가 의도하지 않은 파일을 읽는 문제입니다. 합성 접근 로그의 400 응답이 그 흔적입니다.</p>
+<pre class="output">192.0.2.44 - - [14/Mar/2026:01:04:09 +0000] "GET /files?name=..%2F..%2Fetc%2Fpasswd HTTP/1.1" 400 98 "-" "curl/8.4.0"</pre>
+<pre class="code"><span class="k">from</span> pathlib <span class="k">import</span> Path
+base = Path(<span class="s">"/srv/files"</span>).resolve()
+<span class="k">def</span> safe(name):
+    p = (base / name).resolve()                       <span class="c"># ../ 를 해석한 최종 경로</span>
+    <span class="k">return</span> p <span class="k">if</span> p.is_relative_to(base) <span class="k">else</span> None      <span class="c"># 허용 폴더 밖이면 거부</span>
+<span class="p">print</span>(safe(<span class="s">"report.pdf"</span>))
+<span class="p">print</span>(safe(<span class="s">"../../etc/passwd"</span>))</pre>
+<pre class="output">/srv/files/report.pdf
+None</pre>
+    <p>서버가 400을 돌려준 것은 방어가 동작했다는 신호일 수 있지만, 같은 요청 직후 응답 크기가 큰 200이 이어졌는지도 확인해야 합니다. 방어의 핵심은 <b>최종 경로를 계산한 뒤 허용 폴더 안인지 검사</b>하는 것이고, 이름에서 <code>../</code>만 지우는 방식은 인코딩 변형에 뚫리기 쉽습니다.</p>
+
+    <h3 id="web_hacking-ctf"><span class="num">7-5</span>CTF에서 웹 문제 푸는 요령</h3>
+    <p>COM'S의 WEB 문제는 합성된 요청 기록·코드 조각을 주고 <b>어디가 문제인지 분류</b>하게 합니다. 순서는 다음처럼 잡으면 됩니다.</p>
+    <ol>
+      <li><b>요청을 한 줄씩 표로 만듭니다.</b> 메서드, 경로, 로그인 여부, 소유자, 응답 코드.</li>
+      <li><b>기대 응답과 실제 응답을 비교합니다.</b> 어긋나는 줄이 단서입니다.</li>
+      <li><b>인코딩을 풉니다.</b> <code>%XX</code>는 디코딩, 이상한 문자열은 Base64일 수 있습니다(12장).</li>
+      <li><b>분류합니다.</b> 권한(A01)인지, 입력 해석(A03)인지, 설정(A05)인지.</li>
+      <li><b>고치는 방법을 한 줄로 씁니다.</b> 서버 검사, 바인딩, 이스케이프처럼 원인에 맞는 수정.</li>
+    </ol>
+    <div class="warn"><b>선을 넘지 마세요</b>CTF 문제 파일에서 배운 기법을 실제 사이트에 시험하면 안 됩니다. 허가 없는 시도는 7장의 기술이 아니라 1장의 규칙으로 판단합니다.</div>
     <p><b>직접 해보기</b> — 가상의 공개·회원·개인 자료 세 줄을 적고 비회원과 본인, 다른 회원의 기대 응답을 표로 정리하세요.</p>
     <p><a href="/study/security/practice">이 장의 실습 문제 풀기</a></p>
     <p><a href="/study/ctf?category=WEB">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. <code>id=3%27%20OR%201%3D1--</code>을 디코딩하면?</summary><span class="ans">id=3' OR 1=1--</span> — SQL 구조를 바꾸려는 입력 시도입니다.</details>
+      <details><summary>Q2. SQL 인젝션의 근본적인 수정 방법은?</summary><span class="ans">파라미터 바인딩(준비된 질의)</span> — 입력이 SQL 구조가 아니라 값으로만 취급됩니다.</details>
+      <details><summary>Q3. 접근 로그에서 해당 요청이 <code>500</code>이면 인젝션이 성공한 것이라고 확정할 수 있나요?</summary><span class="ans">없습니다</span> — 시도와 오류의 흔적일 뿐입니다. 응답 크기, DB 오류 로그, 이후 요청을 함께 봐야 합니다.</details>
+      <details><summary>Q4. XSS 방어로 가장 먼저 해야 하는 일은?</summary><span class="ans">출력하는 자리에 맞는 이스케이프</span> — CSP·HttpOnly는 보조 방어층입니다.</details>
+      <details><summary>Q5. <code>SameSite=Lax</code>는 어떤 공격을 줄여 주나요?</summary><span class="ans">CSRF</span> — 다른 사이트에서 시작된 요청에 쿠키가 실리지 않게 합니다.</details>
+    </div>
+    <div class="tip"><b>🧩 7장 미니 과제</b>위 SQL 인젝션 예제의 <code>bad()</code>와 <code>good()</code>을 직접 입력해 실행하고, 입력 <code>"1 OR 1=1 --"</code>의 결과를 비교하세요. 이어서 <code>bad()</code>를 바인딩으로 고친 코드를 쓰고, 왜 임원 회의록이 나오지 않는지 한 문장으로 설명합니다.</div>
     <label class="done-check"><input type="checkbox" data-done="web_hacking"> 7장 완료</label>
   </section>
   <section class="part" id="app_hacking" data-part="app_hacking">
     <h2>8. 앱 해킹 기초와 권한·저장소 점검</h2>
     <p class="lead">앱이 요청하는 권한과 기기에 저장하는 값은 기능에 필요한 범위여야 합니다. 가상 권한 명세와 저장 항목을 읽고 불필요한 수집을 찾습니다.</p>
-    <pre><code>가상 스터디 앱: 출석 조회, 공지 열기
+<pre><code>가상 스터디 앱: 출석 조회, 공지 열기
 요청 권한: 알림, 연락처, 위치
 검토: 알림은 선택 기능, 연락처·위치는 현재 기능의 근거 없음</code></pre>
     <p><b>풀이 확인</b> — 권한 사용 목적 설명만으로 서버의 접근 정책을 대신할 수 없습니다. 앱 저장소에도 세션 비밀과 지원서 본문을 오래 남기지 않는 설계가 필요합니다.</p>
+    <p>앱은 사용자의 기기에서 실행되므로 <b>앱 안에 넣은 것은 모두 사용자가 열어 볼 수 있다</b>고 가정해야 합니다. 앱 점검의 기본 질문은 셋입니다. 무엇을 요청하는가(권한), 무엇을 담고 있는가(코드·리소스), 무엇을 남기는가(저장소·통신). 이 장은 안드로이드 앱(APK)을 예로 듭니다.</p>
+
+    <h3 id="app_hacking-apk"><span class="num">8-1</span>APK 구조 읽기</h3>
+    <p>APK는 확장자만 다른 <b>ZIP 파일</b>입니다. 합성으로 만든 연습용 APK(내용은 가짜)의 파일 목록을 <code>unzip -Z1</code>로 보면 구조가 보입니다.</p>
+<pre class="code">$ unzip -Z1 study-demo.apk</pre>
+<pre class="output">resources.arsc
+res/layout/activity_main.xml
+res/xml/network_security_config.xml
+AndroidManifest.xml
+META-INF/MANIFEST.MF
+META-INF/CERT.RSA
+classes.dex</pre>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>항목</th><th>들어 있는 것</th><th>점검 포인트</th></tr>
+      <tr><td><code>AndroidManifest.xml</code></td><td>패키지 이름, 요청 권한, 화면·서비스 등 컴포넌트 선언</td><td>권한 과다, exported 컴포넌트, debuggable·backup 설정</td></tr>
+      <tr><td><code>classes.dex</code></td><td>컴파일된 앱 코드(Dalvik 바이트코드)</td><td>하드코딩된 키·주소, 디버그 코드</td></tr>
+      <tr><td><code>res/</code></td><td>화면 레이아웃, 문자열, 설정 XML</td><td>네트워크 보안 설정, 문자열 안의 비밀 값</td></tr>
+      <tr><td><code>resources.arsc</code></td><td>컴파일된 리소스 테이블</td><td>문자열 리소스</td></tr>
+      <tr><td><code>META-INF/</code></td><td>서명 정보</td><td>배포자 확인, 무결성</td></tr>
+      <tr><td><code>lib/</code> (있을 때)</td><td>네이티브 라이브러리(.so)</td><td>CTF 고급 문제에서 다룸</td></tr>
+    </table></div>
+    <p>실제 점검에서는 도구가 이 파일들을 사람이 읽는 형태로 바꿔 줍니다. 이 강의에서는 이름과 역할만 소개합니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>도구</th><th>하는 일</th></tr>
+      <tr><td><code>apktool</code></td><td>APK를 풀어 Manifest와 리소스를 읽을 수 있는 XML로 복원</td></tr>
+      <tr><td><code>jadx</code></td><td><code>classes.dex</code>를 자바와 비슷한 코드로 되돌려 보여 줌</td></tr>
+      <tr><td><code>adb</code></td><td>내 연습용 에뮬레이터·기기에 앱 설치·로그 확인</td></tr>
+    </table></div>
+    <div class="note"><b>내 앱, 연습 앱에만</b>다른 회사가 배포한 앱을 풀어 보고 서버를 시험하는 것은 허가 범위 밖입니다. 연습은 직접 만든 앱, 오픈소스 연습용 앱, CTF가 제공한 APK로 합니다.</div>
+
+    <h3 id="app_hacking-manifest"><span class="num">8-2</span>Manifest와 exported 컴포넌트</h3>
+    <p>안드로이드 앱은 화면(<code>activity</code>), 백그라운드 작업(<code>service</code>), 방송 수신(<code>receiver</code>), 데이터 공유(<code>provider</code>) 같은 <b>컴포넌트</b>로 이루어집니다. <code>android:exported="true"</code>면 같은 기기의 다른 앱이 그 컴포넌트를 호출할 수 있습니다. 합성 Manifest의 일부를 읽어 보세요.</p>
+<pre class="code">&lt;manifest package="test.coms.studyapp"&gt;
+  &lt;uses-permission android:name="android.permission.POST_NOTIFICATIONS"/&gt;
+  &lt;uses-permission android:name="android.permission.READ_CONTACTS"/&gt;
+  &lt;uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/&gt;
+
+  &lt;application android:debuggable="true" android:allowBackup="true"
+               android:networkSecurityConfig="@xml/network_security_config"&gt;
+    &lt;activity android:name=".MainActivity" android:exported="true"&gt;       <span class="c">&lt;!-- 런처 화면 --&gt;</span>
+      &lt;intent-filter&gt;
+        &lt;action android:name="android.intent.action.MAIN"/&gt;
+        &lt;category android:name="android.intent.category.LAUNCHER"/&gt;
+      &lt;/intent-filter&gt;
+    &lt;/activity&gt;
+    &lt;activity android:name=".AttendanceActivity" android:exported="true"/&gt;  <span class="c">&lt;!-- 출석 화면 --&gt;</span>
+    &lt;provider android:name=".ExportProvider" android:exported="true"
+              android:authorities="test.coms.studyapp.export"/&gt;
+  &lt;/application&gt;
+&lt;/manifest&gt;</pre>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>발견</th><th>왜 문제인가</th><th>수정</th></tr>
+      <tr><td><code>READ_CONTACTS</code>, <code>ACCESS_FINE_LOCATION</code></td><td>출석 조회·공지 열기에 필요 없음. 과한 수집</td><td>기능에 필요한 권한만 요청, 필요한 순간에 요청</td></tr>
+      <tr><td><code>AttendanceActivity</code> exported</td><td>다른 앱이 로그인 확인 없이 출석 화면을 직접 열 수 있음</td><td><code>exported="false"</code>, 화면 안에서도 세션 확인</td></tr>
+      <tr><td><code>ExportProvider</code> exported</td><td>다른 앱이 데이터 공급자에 질의 가능</td><td><code>exported="false"</code> 또는 권한(<code>android:permission</code>) 지정</td></tr>
+      <tr><td><code>debuggable="true"</code></td><td>배포 앱을 디버거로 붙일 수 있음</td><td>릴리스 빌드에서는 false</td></tr>
+      <tr><td><code>allowBackup="true"</code></td><td>앱 데이터가 백업으로 빠져나갈 수 있음</td><td>민감 데이터가 있으면 false 또는 제외 규칙</td></tr>
+    </table></div>
+    <div class="tip"><b>exported 기본값</b>인텐트 필터가 있는 컴포넌트는 최근 안드로이드 버전에서 <code>exported</code>를 명시해야 합니다. "일단 true"로 두지 말고, 외부에서 부를 필요가 있을 때만 켭니다. 그리고 <b>외부에서 부를 수 있는 화면은 입력을 신뢰하지 않습니다.</b></div>
+
+    <h3 id="app_hacking-storage"><span class="num">8-3</span>저장소와 하드코딩 비밀</h3>
+    <p>앱 코드는 도구로 쉽게 읽히므로 <b>코드 안의 비밀 값은 비밀이 아닙니다.</b> 합성 <code>Config.java</code>에서 단서를 찾는 것을 <code>grep</code>으로 해 봅니다.</p>
+<pre class="code"><span class="k">public class</span> Config {
+    <span class="k">static final</span> String API_BASE  = <span class="s">"https://api.example.com"</span>;
+    <span class="k">static final</span> String ADMIN_KEY = <span class="s">"COMS-demo-key-0000"</span>;   <span class="c">// 하드코딩된 관리 키 (문제)</span>
+    <span class="k">static final boolean</span> DEBUG = <span class="k">true</span>;
+}</pre>
+<pre class="code">$ grep -rniE 'key|secret|password|token' Config.java</pre>
+<pre class="output">Config.java:3:    static final String ADMIN_KEY = "COMS-demo-key-0000";</pre>
+    <p>이런 키가 앱 안에 있다면, 서버는 앱을 믿고 관리 기능을 열어 주고 있는 것입니다. 해결은 <b>비밀을 앱에서 빼고 서버에서 사용자별 인증·인가로 처리</b>하는 것입니다. 앱에는 공개되어도 되는 값(서버 주소 등)만 둡니다.</p>
+    <p>기기에 저장하는 값도 같은 눈으로 봅니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>저장 위치</th><th>특징</th><th>무엇을 넣을까</th></tr>
+      <tr><td><code>SharedPreferences</code> (평문 XML)</td><td>앱 전용 폴더의 XML. 루팅·백업·분실 기기에서 읽힐 수 있음</td><td>화면 설정 같은 비민감 값만</td></tr>
+      <tr><td>내부 DB(SQLite)</td><td>평문 파일</td><td>필요한 최소 데이터, 민감 값은 암호화 또는 저장 안 함</td></tr>
+      <tr><td>외부 저장소(공용 폴더)</td><td>다른 앱도 읽을 수 있음</td><td>비민감 파일만</td></tr>
+      <tr><td>안전한 저장(Android Keystore 기반 암호화)</td><td>키가 기기 보안 하드웨어에 묶임</td><td>세션 토큰 등 꼭 필요한 비밀</td></tr>
+      <tr><td>로그(<code>Log.d</code>)</td><td>개발 중 로그가 배포 앱에도 남을 수 있음</td><td>토큰·개인정보는 절대 출력 금지</td></tr>
+    </table></div>
+<pre class="code"><span class="c">&lt;!-- 합성 SharedPreferences 파일: /data/data/test.coms.studyapp/shared_prefs/auth.xml --&gt;</span>
+&lt;map&gt;
+  &lt;string name="member_id"&gt;m-0107&lt;/string&gt;
+  &lt;string name="session_token"&gt;f3a9c1d27b...&lt;/string&gt;   <span class="c">&lt;!-- 문제: 평문 토큰 --&gt;</span>
+  &lt;string name="application_text"&gt;지원 동기: ...&lt;/string&gt; <span class="c">&lt;!-- 문제: 지원서 본문 --&gt;</span>
+&lt;/map&gt;</pre>
+    <div class="warn"><b>앱 종료·로그아웃 뒤 남는 데이터를 정리하세요</b>세션 토큰은 로그아웃 때 삭제하고, 지원서 본문 같은 큰 개인정보는 서버에만 두고 필요할 때 불러옵니다. 그리고 서버는 앱이 보낸 값을 믿지 않습니다(3장).</div>
+
+    <h3 id="app_hacking-network"><span class="num">8-4</span>네트워크 보안 설정</h3>
+    <p>앱의 통신도 설정으로 단단히 할 수 있습니다. <code>res/xml/network_security_config.xml</code>에서 평문 HTTP를 허용하는지 확인합니다.</p>
+<pre class="code"><span class="c">&lt;!-- 취약: 평문 HTTP를 허용 --&gt;</span>
+&lt;network-security-config&gt;
+  &lt;base-config cleartextTrafficPermitted="true"/&gt;
+&lt;/network-security-config&gt;
+
+<span class="c">&lt;!-- 수정: HTTPS만 허용 --&gt;</span>
+&lt;network-security-config&gt;
+  &lt;base-config cleartextTrafficPermitted="false"/&gt;
+&lt;/network-security-config&gt;</pre>
+    <p><code>cleartextTrafficPermitted="true"</code>면 같은 와이파이의 다른 사람이 로그인 요청·토큰을 읽을 수 있는 HTTP 통신이 가능합니다(10장). 또한 인증서 검증을 끄는 코드(모든 인증서를 신뢰), 개발용 도메인 예외를 배포에 남기는 일도 점검 대상입니다.</p>
+    <div class="tip"><b>점검 흐름 요약</b>① Manifest의 권한·exported ② 코드·리소스의 하드코딩 값 ③ 저장소에 남는 값 ④ 네트워크 설정. 네 곳을 표로 만들고 "고치는 방법"을 한 줄씩 적으면 CTF 풀이도 보고서도 됩니다.</div>
     <p><b>직접 해보기</b> — 가상 앱 기능 두 개에 필요한 권한과 저장 항목을 적고, 앱을 종료한 뒤 남아야 할 데이터와 지울 데이터를 구분하세요.</p>
     <p><a href="/study/security/practice">이 장의 실습 문제 풀기</a></p>
     <p><a href="/study/ctf?category=APP">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. APK 파일의 정체는 무엇이고 어떤 명령으로 안의 파일 목록을 볼 수 있나요?</summary><span class="ans">ZIP 압축 파일, <code>unzip -l</code> 또는 <code>unzip -Z1</code></span> — 안에는 Manifest, 코드, 리소스, 서명이 들어 있습니다.</details>
+      <details><summary>Q2. 출석 화면이 <code>exported="true"</code>이고 안에서 로그인 확인을 하지 않으면 어떤 위험이 있나요?</summary><span class="ans">다른 앱이 화면을 직접 열어 인증을 건너뛸 수 있음</span> — 필요 없으면 false, 화면에서도 세션을 확인합니다.</details>
+      <details><summary>Q3. 코드 안에 관리 키를 넣고 "난독화했으니 괜찮다"고 하면 안전할까요?</summary><span class="ans">안전하지 않습니다</span> — 앱은 사용자 기기에 있으므로 값을 복원할 수 있다고 가정해야 합니다. 서버 쪽 인증·인가로 풀어야 합니다.</details>
+      <details><summary>Q4. <code>SharedPreferences</code>에 넣기에 적절한 값은?</summary><span class="ans">화면 테마 같은 비민감 설정</span> — 평문 XML이므로 토큰·개인정보는 피합니다.</details>
+      <details><summary>Q5. <code>cleartextTrafficPermitted="true"</code>의 문제는?</summary><span class="ans">평문 HTTP 통신을 허용해 중간에서 내용이 읽힐 수 있음</span> — false로 두고 HTTPS만 사용합니다.</details>
+    </div>
+    <div class="tip"><b>🧩 8장 미니 과제</b>위 합성 Manifest를 보고 <b>점검 표</b>를 만드세요. 열은 "발견 / 위험 / 수정", 행은 최소 5개입니다. 마지막에 "이 앱의 출석 조회 기능에 꼭 필요한 권한"을 한 줄로 적어 보세요.</div>
     <label class="done-check"><input type="checkbox" data-done="app_hacking"> 8장 완료</label>
   </section>
   <section class="part" id="log_analysis" data-part="log_analysis">
     <h2>9. 로그 분석과 시간대 맞추기</h2>
     <p class="lead">로그는 같은 사건이 여러 서버에 기록될 수 있습니다. 시간대와 요청 식별자를 맞춘 뒤 정상 변경과 오류 신호를 구별합니다.</p>
-    <pre><code>운영 변경 10:00 KST
+<pre><code>운영 변경 10:00 KST
 서버 기록 01:01 UTC: 회원 조회 403
 서버 기록 01:02 UTC: 회원 조회 403
 서버 기록 01:04 UTC: 권한 설정 복구</code></pre>
     <p><b>풀이 확인</b> — 01:01 UTC는 10:01 KST입니다. 권한 거부만으로 원인을 단정하지 말고 같은 시간의 배포·설정 변경과 영향을 함께 확인합니다. 기록에는 토큰 원문을 남기지 않습니다.</p>
+    <p>이 장의 예제는 <b>직접 만든 합성 로그</b> 두 개입니다. 웹 서버 접근 로그(<code>access.log</code>, 시간은 UTC)와 서버의 SSH 인증 로그(<code>auth.log</code>, 시간은 KST)로, 아래 모든 명령은 이 파일에 실제로 실행한 결과입니다. IP는 모두 문서용 주소입니다.</p>
+
+    <h3 id="log_analysis-read"><span class="num">9-1</span>접근 로그와 인증 로그 읽기</h3>
+    <p>nginx의 기본(combined) 접근 로그는 한 줄이 한 요청입니다. 필드는 공백으로 나뉘고, <code>awk</code>에서는 <code>$1</code>, <code>$2</code>…로 부릅니다.</p>
+<pre class="output">198.51.100.7 - - [14/Mar/2026:00:58:01 +0000] "GET /activities HTTP/1.1" 200 5120 "-" "Mozilla/5.0"
+203.0.113.50 - - [14/Mar/2026:01:02:11 +0000] "POST /login HTTP/1.1" 401 112 "-" "python-requests/2.31"
+203.0.113.50 - - [14/Mar/2026:01:02:12 +0000] "POST /login HTTP/1.1" 401 112 "-" "python-requests/2.31"
+203.0.113.50 - - [14/Mar/2026:01:02:13 +0000] "POST /login HTTP/1.1" 401 112 "-" "python-requests/2.31"
+203.0.113.50 - - [14/Mar/2026:01:02:14 +0000] "POST /login HTTP/1.1" 401 112 "-" "python-requests/2.31"
+203.0.113.50 - - [14/Mar/2026:01:02:15 +0000] "POST /login HTTP/1.1" 401 112 "-" "python-requests/2.31"
+203.0.113.50 - - [14/Mar/2026:01:02:16 +0000] "POST /login HTTP/1.1" 200 842 "-" "python-requests/2.31"
+203.0.113.50 - - [14/Mar/2026:01:02:20 +0000] "GET /my-attendance HTTP/1.1" 200 2048 "-" "python-requests/2.31"
+198.51.100.7 - - [14/Mar/2026:01:03:40 +0000] "GET /notices?id=3 HTTP/1.1" 200 1024 "-" "Mozilla/5.0"
+192.0.2.44 - - [14/Mar/2026:01:04:02 +0000] "GET /notices?id=3%27%20OR%201%3D1-- HTTP/1.1" 500 310 "-" "curl/8.4.0"
+192.0.2.44 - - [14/Mar/2026:01:04:09 +0000] "GET /files?name=..%2F..%2Fetc%2Fpasswd HTTP/1.1" 400 98 "-" "curl/8.4.0"
+198.51.100.7 - - [14/Mar/2026:01:05:15 +0000] "GET /activities HTTP/1.1" 200 5120 "-" "Mozilla/5.0"
+198.51.100.23 - - [14/Mar/2026:01:06:30 +0000] "GET /activities HTTP/1.1" 304 0 "-" "Mozilla/5.0"
+192.0.2.44 - - [14/Mar/2026:01:07:01 +0000] "GET /admin HTTP/1.1" 403 150 "-" "curl/8.4.0"</pre>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>awk 필드</th><th>값 예</th><th>의미</th></tr>
+      <tr><td><code>$1</code></td><td>203.0.113.50</td><td>클라이언트 IP</td></tr>
+      <tr><td><code>$4</code></td><td>[14/Mar/2026:01:02:11</td><td>요청 시각(여기서는 +0000, 즉 UTC)</td></tr>
+      <tr><td><code>$6</code> <code>$7</code></td><td>"POST /login</td><td>메서드와 경로(따옴표 주의)</td></tr>
+      <tr><td><code>$9</code></td><td>401</td><td>응답 상태 코드</td></tr>
+      <tr><td><code>$10</code></td><td>112</td><td>응답 크기(바이트)</td></tr>
+      <tr><td><code>$12</code></td><td>"python-requests/2.31"</td><td>클라이언트 프로그램(User-Agent). 위조 가능</td></tr>
+    </table></div>
+    <p>SSH 서버의 인증 로그는 형식이 다릅니다. 시간대 표기가 없고 서버의 지역 시간(여기서는 KST)으로 찍혀 있습니다.</p>
+<pre class="output">Mar 14 10:02:11 lab sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2
+Mar 14 10:02:13 lab sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51124 ssh2
+Mar 14 10:02:15 lab sshd[2105]: Failed password for study from 203.0.113.50 port 51126 ssh2
+Mar 14 10:02:17 lab sshd[2107]: Failed password for study from 203.0.113.50 port 51128 ssh2
+Mar 14 10:02:19 lab sshd[2109]: Accepted password for study from 203.0.113.50 port 51130 ssh2
+Mar 14 10:05:44 lab sshd[2120]: Accepted publickey for mentor from 198.51.100.7 port 40022 ssh2</pre>
+    <div class="note"><b>로그마다 시간대가 다릅니다</b>접근 로그는 <code>+0000</code>이 붙어 있어 UTC임을 알 수 있지만, <code>auth.log</code> 같은 로그는 표기가 없어 서버 설정을 알아야 합니다. 분석 첫 단계는 항상 "이 로그의 시간대는 무엇인가"를 확인하는 것입니다.</div>
+
+    <h3 id="log_analysis-cmd"><span class="num">9-2</span>grep · awk · sort | uniq -c로 집계하기</h3>
+    <p>로그가 수만 줄이면 눈으로 못 봅니다. 세 가지 도구를 파이프로 이어 <b>"무엇이 몇 번"</b>을 셉니다. 자주 쓰는 패턴은 <code>sort | uniq -c | sort -nr</code>입니다(정렬 → 같은 값 세기 → 많은 순).</p>
+<pre class="code">$ awk '{print $1}' access.log | sort | uniq -c | sort -nr</pre>
+<pre class="output">   7 203.0.113.50
+   3 198.51.100.7
+   3 192.0.2.44
+   1 198.51.100.23</pre>
+    <p>상위 IP는 <code>203.0.113.50</code>(7건)입니다. 이제 상태 코드별로 세어 어떤 일이 많았는지 봅니다.</p>
+<pre class="code">$ awk '{print $9}' access.log | sort | uniq -c | sort -nr</pre>
+<pre class="output">   5 401
+   5 200
+   1 500
+   1 403
+   1 400
+   1 304</pre>
+    <p>401이 5번입니다. 어느 주소에서 났는지 좁혀 봅니다.</p>
+<pre class="code">$ awk '$9==401 {print $1}' access.log | sort | uniq -c | sort -nr | head -3</pre>
+<pre class="output">   5 203.0.113.50</pre>
+    <p>401 다섯 번이 모두 한 IP에서 나왔습니다. 오류(400 이상)만 코드별로 세려면 조건을 바꿉니다.</p>
+<pre class="code">$ awk '$9>=400 {print $9}' access.log | sort | uniq -c | sort -nr</pre>
+<pre class="output">   5 401
+   1 500
+   1 403
+   1 400</pre>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>도구</th><th>용도</th><th>예</th></tr>
+      <tr><td><code>grep</code></td><td>패턴이 있는 줄만 고름</td><td><code>grep 'POST /login' access.log</code></td></tr>
+      <tr><td><code>grep -c</code></td><td>줄 수 세기</td><td><code>grep -c 'Failed password' auth.log</code></td></tr>
+      <tr><td><code>grep -oE</code></td><td>일치한 부분만 뽑기(정규식)</td><td><code>grep -oE 'from [0-9.]+'</code></td></tr>
+      <tr><td><code>awk '{print $N}'</code></td><td>N번째 필드 출력, 조건 추가 가능</td><td><code>awk '$9==401'</code></td></tr>
+      <tr><td><code>sort | uniq -c | sort -nr</code></td><td>값별 개수를 많은 순으로</td><td>상위 IP, 상위 경로</td></tr>
+      <tr><td><code>cut -d'?' -f1</code></td><td>구분자로 잘라 일부만</td><td>쿼리 문자열 떼기</td></tr>
+    </table></div>
+    <div class="tip"><b>팁</b>한 번에 긴 파이프를 쓰지 말고 <b>한 단계씩 출력을 확인하며</b> 이어 붙이세요. 틀린 위치를 바로 찾을 수 있습니다. 결과가 이상하면 <code>head</code>로 앞부분만 먼저 봅니다.</div>
+
+    <h3 id="log_analysis-time"><span class="num">9-3</span>시간대 맞추기 (UTC ↔ KST)</h3>
+    <p>한국 표준시(KST)는 UTC보다 <b>9시간 빠릅니다</b>(UTC+9). 서로 다른 로그를 하나의 타임라인으로 합치려면 모두 같은 기준(보통 UTC)으로 바꿉니다. 파이썬으로 접근 로그의 한 시각을 KST로 바꿔 확인합니다.</p>
+<pre class="code"><span class="k">from</span> datetime <span class="k">import</span> datetime, timezone, timedelta
+t = datetime(<span class="num">2026</span>,<span class="num">3</span>,<span class="num">14</span>,<span class="num">1</span>,<span class="num">2</span>,<span class="num">16</span>, tzinfo=timezone.utc)
+<span class="p">print</span>(t.astimezone(timezone(timedelta(hours=<span class="num">9</span>))).isoformat())</pre>
+<pre class="output">2026-03-14T10:02:16+09:00</pre>
+    <p>접근 로그의 <code>01:02:16 UTC</code>가 <code>10:02:16 KST</code>입니다. 이제 두 로그가 같은 사건인지 대조할 수 있습니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>KST</th><th>UTC</th><th>출처</th><th>내용</th></tr>
+      <tr><td>10:02:11</td><td>01:02:11</td><td>웹(access.log)</td><td>203.0.113.50 /login 401 시작</td></tr>
+      <tr><td>10:02:11</td><td>01:02:11</td><td>SSH(auth.log)</td><td>203.0.113.50 존재하지 않는 계정 admin 실패</td></tr>
+      <tr><td>10:02:16</td><td>01:02:16</td><td>웹</td><td>203.0.113.50 /login 200 (5번 실패 후 성공)</td></tr>
+      <tr><td>10:02:19</td><td>01:02:19</td><td>SSH</td><td>203.0.113.50 study 계정 Accepted password</td></tr>
+      <tr><td>10:02:20</td><td>01:02:20</td><td>웹</td><td>203.0.113.50 /my-attendance 200</td></tr>
+    </table></div>
+    <div class="warn"><b>날짜가 바뀌는 경계에 주의</b>UTC 15:00~23:59는 KST로는 다음 날 00:00~08:59입니다. 시각만 바꾸고 날짜를 안 바꾸면 하루가 어긋납니다. 또 학교·동아리 서버가 서머타임이 있는 지역(해외 클라우드)에 있다면 오프셋이 달라질 수 있어 <code>+0000</code> 같은 표기를 반드시 확인하세요.</div>
+
+    <h3 id="log_analysis-brute"><span class="num">9-4</span>무차별 대입 뒤 성공 패턴</h3>
+    <p>"실패가 많다"만으로는 공격인지 오타인지 알 수 없습니다. <b>패턴</b>을 봅니다. 의심스러운 모양은 이렇습니다.</p>
+    <ul>
+      <li>같은 IP에서 <b>짧은 간격</b>(1초)으로 같은 경로에 실패(401)가 반복.</li>
+      <li>실패 직후 <b>성공(200)</b>하고 곧바로 회원 전용 경로 접근.</li>
+      <li>User-Agent가 사람이 쓰는 브라우저가 아닌 스크립트(예: <code>python-requests</code>).</li>
+      <li>SSH 쪽에서도 같은 IP가 <code>invalid user</code>를 번갈아 시도.</li>
+    </ul>
+    <p>이 로그에서 웹 로그인 시도만 시각과 함께 뽑아 보면 모양이 분명해집니다.</p>
+<pre class="code">$ awk '$6=="\"POST" &amp;&amp; $7=="/login" {print $4,$9}' access.log | tr -d '['</pre>
+<pre class="output">14/Mar/2026:01:02:11 401
+14/Mar/2026:01:02:12 401
+14/Mar/2026:01:02:13 401
+14/Mar/2026:01:02:14 401
+14/Mar/2026:01:02:15 401
+14/Mar/2026:01:02:16 200</pre>
+    <p>5초 동안 5번 실패하고 6번째에 성공했으며, 4초 뒤 <code>/my-attendance</code>를 열었습니다. SSH 로그에서도 같은 IP를 세어 봅니다.</p>
+<pre class="code">$ grep 'Failed password' auth.log | grep -oE 'from [0-9.]+' | sort | uniq -c
+$ grep 'Accepted' auth.log</pre>
+<pre class="output">   4 from 203.0.113.50
+Mar 14 10:02:19 lab sshd[2109]: Accepted password for study from 203.0.113.50 port 51130 ssh2
+Mar 14 10:05:44 lab sshd[2120]: Accepted publickey for mentor from 198.51.100.7 port 40022 ssh2</pre>
+    <p>같은 IP가 SSH에서도 4번 실패한 뒤 <code>study</code> 계정으로 비밀번호 로그인에 성공했습니다. 반면 <code>mentor</code>는 비밀번호가 아니라 <code>publickey</code>로 정상 로그인했습니다(성공 방식의 차이도 단서입니다).</p>
+    <div class="note"><b>확정과 추정을 구분하세요</b>로그가 보여 주는 <b>사실</b>은 "203.0.113.50이 5초 안에 401을 5번 받고 이어서 200과 <code>study</code>의 SSH 성공이 있었다"입니다. "그 IP의 주인이 누구인가", "의도가 무엇인가"는 로그만으로 알 수 없습니다. 조치는 해당 계정 비밀번호 재설정·세션 종료·MFA 점검(5장)과 레이트 리밋 도입입니다.</div>
     <p><b>직접 해보기</b> — 가상 서버의 UTC 세 줄을 한국 시간으로 바꾸고, 사실·가능성·다음 확인 항목을 한 줄씩 적으세요.</p>
     <p><a href="/study/security/practice">이 장의 실습 문제 풀기</a></p>
     <p><a href="/study/ctf?category=LOGS">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. <code>01:02:16 +0000</code>은 한국 시간으로 몇 시인가요?</summary><span class="ans">10:02:16</span> — KST는 UTC보다 9시간 빠릅니다.</details>
+      <details><summary>Q2. 상위 IP를 많은 순으로 뽑는 파이프의 뼈대는?</summary><span class="ans"><code>awk '{print $1}' access.log | sort | uniq -c | sort -nr</code></span> — <code>uniq -c</code>는 붙어 있는 같은 줄만 세므로 먼저 <code>sort</code>가 필요합니다.</details>
+      <details><summary>Q3. 접근 로그에서 상태 코드가 들어 있는 awk 필드 번호는?</summary><span class="ans">$9</span> — combined 형식에서 요청 줄 뒤의 첫 숫자입니다. 로그 형식이 다르면 번호도 달라집니다.</details>
+      <details><summary>Q4. 5초 안에 401이 5번, 이어서 200이 나왔습니다. 로그만으로 확정할 수 있는 것과 없는 것을 구분하세요.</summary><span class="ans">확정: 시도와 성공의 순서·시각 / 불가: 시도한 사람과 의도</span> — 사실과 가설을 나눠 기록합니다.</details>
+      <details><summary>Q5. 두 서버의 로그를 합칠 때 가장 먼저 할 일은?</summary><span class="ans">각 로그의 시간대를 확인하고 같은 기준으로 맞추기</span> — 시간대가 다르면 사건 순서가 뒤바뀌어 보입니다.</details>
+    </div>
+    <div class="tip"><b>🧩 9장 미니 과제</b>위 <code>access.log</code>를 직접 만들어(14줄을 복사해 저장) 아래 세 질문의 답을 명령 한 줄씩으로 구하세요. ① 가장 많이 요청한 IP ② 401 이외의 4xx 응답을 받은 IP ③ <code>/login</code> 경로의 성공 횟수. 각 명령과 출력, 그리고 "이상 징후 한 줄 요약"을 적습니다.</div>
     <label class="done-check"><input type="checkbox" data-done="log_analysis"> 9장 완료</label>
   </section>
   <section class="part" id="network_records" data-part="network_records">
     <h2>10. 네트워크 기록과 연결 상태 읽기</h2>
     <p class="lead">DNS, TLS, 연결 기록은 서로 다른 단계의 정보입니다. 가상 모니터링 표에서 이름 조회, 연결, 응답을 순서대로 비교합니다.</p>
-    <pre><code>09:00 DNS study.example → 192.0.2.10
+<pre><code>09:00 DNS study.example → 192.0.2.10
 09:01 TLS 연결 성공
 09:02 HTTP 503
 판정: 이름 조회와 TLS는 성공, 서비스 응답은 실패</code></pre>
     <p><b>풀이 확인</b> — HTTP 503을 DNS 실패라고 적으면 복구 담당이 엉뚱한 단계를 점검합니다. 같은 요청의 시간·호스트·상태를 묶어 설명합니다.</p>
+    <p>웹 페이지 하나가 열리기까지는 <b>이름 조회(DNS) → 연결(TCP) → 암호화 협상(TLS) → 요청·응답(HTTP)</b>이 순서대로 일어납니다. 어느 단계에서 멈췄는지 알면 원인이 절반은 좁혀집니다. 이 장의 패킷 기록은 모두 <b>합성한 텍스트</b>이고, 실제 캡처는 내 실습 환경이나 CTF가 준 파일에서만 합니다.</p>
+
+    <h3 id="network_records-tcp"><span class="num">10-1</span>TCP 연결과 포트</h3>
+    <p>TCP는 데이터를 보내기 전에 <b>3-way handshake</b>로 연결을 맺습니다.</p>
+<pre class="output">클라이언트 192.0.2.10 → 서버 198.51.100.20:443   SYN       "연결하고 싶어요"
+서버 198.51.100.20:443 → 클라이언트           SYN+ACK   "좋아요, 저도 준비됐어요"
+클라이언트 → 서버                              ACK       "확인했어요" → 연결 성립</pre>
+    <p>tcpdump는 이 플래그를 <code>[S]</code>(SYN), <code>[S.]</code>(SYN+ACK), <code>[.]</code>(ACK), <code>[R]</code>/<code>[R.]</code>(RST, 연결 거부·중단), <code>[F.]</code>(FIN, 정상 종료)로 표시합니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>플래그 표시</th><th>의미</th><th>기록에서 읽을 점</th></tr>
+      <tr><td><code>[S]</code></td><td>연결 시도</td><td>누가 어느 포트로 시도하는가</td></tr>
+      <tr><td><code>[S.]</code></td><td>시도 수락(포트가 열려 있음)</td><td>응답이 있으면 그 포트는 서비스 중</td></tr>
+      <tr><td><code>[R.]</code></td><td>연결 거부(포트가 닫힘)</td><td>많이 보이면 존재하지 않는 포트를 두드린 것</td></tr>
+      <tr><td>응답 없음</td><td>방화벽이 버렸거나 서버 다운</td><td>거부와 무응답은 서로 다른 신호</td></tr>
+      <tr><td><code>[F.]</code></td><td>정상 종료</td><td>일반적인 연결 마무리</td></tr>
+    </table></div>
+    <p>포트는 한 서버 안의 서비스 번호입니다. 자주 만나는 포트를 알아 두면 기록을 빨리 읽습니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>포트</th><th>프로토콜</th><th>비고</th></tr>
+      <tr><td>20, 21</td><td>FTP</td><td>평문. 아이디·비밀번호·파일이 그대로 오감</td></tr>
+      <tr><td>22</td><td>SSH</td><td>암호화된 원격 접속</td></tr>
+      <tr><td>23</td><td>Telnet</td><td>평문 원격 접속, 오래된 방식</td></tr>
+      <tr><td>25 / 587</td><td>SMTP</td><td>메일 전송(587은 제출)</td></tr>
+      <tr><td>53</td><td>DNS</td><td>주로 UDP, 큰 응답은 TCP</td></tr>
+      <tr><td>80</td><td>HTTP</td><td>평문 웹</td></tr>
+      <tr><td>443</td><td>HTTPS</td><td>TLS로 암호화된 웹</td></tr>
+      <tr><td>3306</td><td>MySQL</td><td>DB는 외부에 열지 않는 것이 원칙</td></tr>
+      <tr><td>3389</td><td>RDP</td><td>윈도 원격 데스크톱</td></tr>
+    </table></div>
+    <div class="note"><b>포트 번호는 약속일 뿐</b>80번에서 HTTP가 아닌 서비스가 돌 수도, 8080에서 웹이 돌 수도 있습니다. 번호만으로 단정하지 않고 실제 내용으로 확인합니다.</div>
+
+    <h3 id="network_records-tcpdump"><span class="num">10-2</span>tcpdump와 tshark 출력 읽기</h3>
+    <p><code>tcpdump -nn</code>의 <code>-nn</code>은 이름 해석을 끄고 IP와 포트를 숫자로 보여 줍니다. 아래는 연결 한 번을 합성한 출력입니다.</p>
+<pre class="output">09:00:00.100200 IP 192.0.2.10.51514 &gt; 198.51.100.20.443: Flags [S], seq 1000, win 64240, length 0
+09:00:00.112400 IP 198.51.100.20.443 &gt; 192.0.2.10.51514: Flags [S.], seq 2000, ack 1001, win 65535, length 0
+09:00:00.112500 IP 192.0.2.10.51514 &gt; 198.51.100.20.443: Flags [.], ack 2001, win 64240, length 0
+09:00:00.113000 IP 192.0.2.10.51514 &gt; 198.51.100.20.443: Flags [P.], seq 1001:1230, ack 2001, length 229</pre>
+    <ul>
+      <li><code>192.0.2.10.51514</code> — IP와 포트가 점으로 이어져 있습니다. 마지막 숫자가 포트(클라이언트의 임시 포트).</li>
+      <li><code>&gt;</code> — 패킷의 방향(보낸 쪽 &gt; 받는 쪽).</li>
+      <li><code>seq</code>, <code>ack</code> — 순서 번호. SYN-ACK의 <code>ack 1001</code>은 "1000번까지 받았고 다음 1001을 기다린다"는 뜻.</li>
+      <li><code>length 229</code> — 실린 데이터 크기(바이트). 0이면 제어 패킷만.</li>
+    </ul>
+    <p><code>tshark</code>(Wireshark의 명령줄 판)는 같은 정보를 필드로 나눠 보여 줍니다. 출력 한 줄 예(합성)입니다.</p>
+<pre class="output">    1   0.000000 192.0.2.10 → 198.51.100.20 TCP 74 51514 → 443 [SYN] Seq=0 Win=64240 Len=0
+    2   0.012200 198.51.100.20 → 192.0.2.10 TCP 74 443 → 51514 [SYN, ACK] Seq=0 Ack=1 Win=65535 Len=0
+    3   0.012300 192.0.2.10 → 198.51.100.20 TCP 66 51514 → 443 [ACK] Seq=1 Ack=1 Win=64240 Len=0</pre>
+    <div class="tip"><b>어디서 보나요?</b>CTF의 네트워크 문제는 대개 위 같은 <b>텍스트 기록 또는 .pcap 파일</b>을 줍니다. 입문 단계에서는 "누가 누구에게, 어느 포트로, 어떤 순서로"를 표로 옮기는 연습이 가장 중요합니다. 패킷 캡처는 <b>내가 허가받은 네트워크</b>에서만 합니다.</div>
+
+    <h3 id="network_records-dns"><span class="num">10-3</span>DNS와 TLS 단계 구분</h3>
+    <p>DNS는 이름을 주소로 바꿔 주는 전화번호부입니다. 질의와 응답은 <b>같은 번호(id)</b>로 짝지어집니다.</p>
+<pre class="output">09:00:00.050000 IP 192.0.2.10.53012 &gt; 192.0.2.53.53: 4821+ A? study.example.test. (36)
+09:00:00.051200 IP 192.0.2.53.53 &gt; 192.0.2.10.53012: 4821 1/0/0 A 192.0.2.10 (52)</pre>
+    <p><code>4821</code>이 질의 번호이고, <code>A?</code>는 "IPv4 주소를 알려 주세요", 응답의 <code>1/0/0 A 192.0.2.10</code>은 "답 1개, 주소는 192.0.2.10"입니다. 실패는 <code>NXDomain</code>(없는 이름)이나 <code>SERVFAIL</code>로 나타납니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>관찰</th><th>멈춘 단계</th><th>점검 대상</th></tr>
+      <tr><td>DNS 응답 NXDomain</td><td>이름 조회</td><td>도메인 철자, DNS 설정, 만료</td></tr>
+      <tr><td>DNS 성공, SYN에 응답 없음/RST</td><td>TCP 연결</td><td>서버 가동, 방화벽, 포트</td></tr>
+      <tr><td>TCP 성공, TLS 협상 실패</td><td>암호화 협상</td><td>인증서 만료·이름 불일치, 프로토콜 버전</td></tr>
+      <tr><td>TLS 성공, HTTP 503</td><td>애플리케이션</td><td>서버 앱·백엔드 장애</td></tr>
+      <tr><td>HTTP 403 급증</td><td>권한</td><td>배포·권한 설정(4·6장)</td></tr>
+    </table></div>
+    <p>또한 DNS 질의 기록 자체가 단서가 됩니다. 평소 안 쓰던 이상한 도메인을 반복해서 조회하는 기기가 있으면 어떤 프로그램이 통신하려는지 조사할 시작점이 됩니다. 도메인 이름은 <b>서버 이름 표시(SNI)</b>나 DNS에서 암호화 전에 노출되는 경우가 많다는 점도 알아 둡니다.</p>
+
+    <h3 id="network_records-plain"><span class="num">10-4</span>평문 프로토콜과 포트 스캔 흔적</h3>
+    <p>암호화되지 않은 프로토콜은 <b>중간에서 보면 내용이 그대로</b> 보입니다. HTTP Basic 인증은 <code>아이디:비밀번호</code>를 Base64로 <b>인코딩</b>할 뿐입니다(12장). 합성 요청과 디코드 결과입니다.</p>
+<pre class="output">GET /admin HTTP/1.1
+Host: lab.example.test
+Authorization: Basic Y29tczpzdHVkeTIwMjY=</pre>
+<pre class="code">$ printf 'Y29tczpzdHVkeTIwMjY=' | base64 -d</pre>
+<pre class="output">coms:study2026</pre>
+    <p>실제 서비스에 쓰는 비밀번호였다면 이 한 줄로 끝입니다. <b>HTTPS가 아닌 곳에서 인증 정보를 보내면 안 되는 이유</b>입니다. FTP도 같아서 <code>USER</code>, <code>PASS</code> 명령이 평문으로 지나갑니다. 방어는 <b>HTTPS·SSH·SFTP 같은 암호화 프로토콜만 쓰는 것</b>입니다.</p>
+    <p>다음은 <b>포트 스캔의 흔적</b>입니다. 한 IP가 짧은 시간에 서버의 여러 포트로 SYN을 보내고, 열린 포트는 <code>[S.]</code>, 닫힌 포트는 <code>[R.]</code>로 응답받은 기록입니다(합성).</p>
+<pre class="output">09:20:01.000100 IP 192.0.2.44.40001 &gt; 192.0.2.10.21: Flags [S], seq 100, win 1024, length 0
+09:20:01.000150 IP 192.0.2.10.21 &gt; 192.0.2.44.40001: Flags [R.], seq 0, ack 101, win 0, length 0
+09:20:01.000300 IP 192.0.2.44.40002 &gt; 192.0.2.10.22: Flags [S], seq 100, win 1024, length 0
+09:20:01.000350 IP 192.0.2.10.22 &gt; 192.0.2.44.40002: Flags [S.], seq 500, ack 101, win 64240, length 0
+09:20:01.000400 IP 192.0.2.44.40002 &gt; 192.0.2.10.22: Flags [R], seq 101, win 0, length 0
+09:20:01.000500 IP 192.0.2.44.40003 &gt; 192.0.2.10.23: Flags [S], seq 100, win 1024, length 0
+09:20:01.000550 IP 192.0.2.10.23 &gt; 192.0.2.44.40003: Flags [R.], seq 0, ack 101, win 0, length 0
+09:20:01.000700 IP 192.0.2.44.40004 &gt; 192.0.2.10.80: Flags [S], seq 100, win 1024, length 0
+09:20:01.000750 IP 192.0.2.10.80 &gt; 192.0.2.44.40004: Flags [S.], seq 700, ack 101, win 64240, length 0
+09:20:01.000900 IP 192.0.2.44.40005 &gt; 192.0.2.10.443: Flags [S], seq 100, win 1024, length 0
+09:20:01.000950 IP 192.0.2.10.443 &gt; 192.0.2.44.40005: Flags [S.], seq 900, ack 101, win 64240, length 0
+09:20:05.100000 IP 198.51.100.7.50100 &gt; 192.0.2.10.443: Flags [S], seq 10, win 64240, length 0</pre>
+<pre class="code">$ grep 'Flags \[S\],' scan.txt | awk '{print $3}' | sed 's/\.[0-9]*$//' | sort | uniq -c | sort -nr
+$ grep 'Flags \[S\],' scan.txt | grep '192.0.2.44' | awk '{print $5}' | sed 's/:$//; s/.*\.//' | sort -n | tr '\n' ' '</pre>
+<pre class="output">   5 192.0.2.44
+   1 198.51.100.7
+21 22 23 80 443</pre>
+    <p>192.0.2.44가 <b>1초도 안 되는 사이 다섯 개의 서로 다른 포트</b>(21, 22, 23, 80, 443)에 SYN을 보냈습니다. 반면 198.51.100.7은 443 하나로 정상 접속입니다. 한 곳에서 다수 포트로 퍼지는 패턴이 스캔의 전형입니다. 응답 플래그를 보면 서버가 어떤 포트를 열어 두었는지도 드러납니다.</p>
+<pre class="code">$ grep 'Flags \[S\.\]' scan.txt | awk '{print $3}' | sed 's/.*\.//' | sort -n | tr '\n' ' '</pre>
+<pre class="output">22 80 443</pre>
+    <p>열린 포트는 22(SSH), 80(HTTP), 443(HTTPS)입니다. 이 서버에서 <b>꼭 열려 있어야 하는 포트인지</b> 점검하고, 불필요한 것은 방화벽에서 닫습니다. 22번은 키 인증으로만 허용하고 접속 시도 횟수를 제한하는 것이 좋습니다.</p>
+    <div class="warn"><b>스캔은 허가받은 곳에만</b>포트 스캔은 상대 서버에 요청을 보내는 행위입니다. 허가 없이 다른 사람의 서버를 스캔하면 점검이 아니라 침입 시도로 취급될 수 있습니다. 내 VM, 허가된 연습 서버에서만 실행하고, 이 강의는 <b>기록을 읽고 방어하는 법</b>까지만 다룹니다.</div>
     <p><b>직접 해보기</b> — DNS는 성공하지만 TLS 연결이 실패한 가상 기록과 TLS까지 성공했으나 앱이 오류를 보낸 기록을 각각 분류하세요.</p>
     <p><a href="/study/security/practice">이 장의 실습 문제 풀기</a></p>
     <p><a href="/study/ctf?category=NETWORK">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. TCP 3-way handshake의 세 패킷 순서는?</summary><span class="ans">SYN → SYN+ACK → ACK</span> — tcpdump에서는 <code>[S]</code>, <code>[S.]</code>, <code>[.]</code>로 보입니다.</details>
+      <details><summary>Q2. 서버가 <code>Flags [R.]</code>로 응답했다면 해당 포트의 상태는?</summary><span class="ans">닫혀 있음(연결 거부)</span> — 열린 포트는 <code>[S.]</code>로 응답합니다.</details>
+      <details><summary>Q3. DNS는 성공했고 TLS도 성공했는데 HTTP 503이 나왔습니다. 점검할 곳은?</summary><span class="ans">서버 애플리케이션·백엔드</span> — 이름 조회와 암호화 협상은 정상이므로 앞 단계를 점검할 필요가 없습니다.</details>
+      <details><summary>Q4. <code>Authorization: Basic Y29tczpzdHVkeTIwMjY=</code>가 안전하지 않은 이유는?</summary><span class="ans">Base64는 암호화가 아니라 인코딩이라 누구나 <code>coms:study2026</code>으로 복원할 수 있기 때문</span> — HTTPS 위에서만 써야 합니다.</details>
+      <details><summary>Q5. 한 IP가 1초 안에 21, 22, 23, 80, 443 포트에 SYN을 보냈다면 무엇을 의심하나요?</summary><span class="ans">포트 스캔</span> — 다만 사실(여러 포트 시도)과 의도는 구분하고, 방화벽 규칙과 알림을 점검합니다.</details>
+    </div>
+    <div class="tip"><b>🧩 10장 미니 과제</b>위 <code>scan.txt</code> 12줄을 직접 저장하고, 세 질문을 명령으로 구하세요. ① SYN을 가장 많이 보낸 IP ② 서버가 <code>[S.]</code>로 응답한 포트 ③ <code>[R.]</code> 응답을 받은 포트. 그다음 "열려 있어야 하는 포트 목록"을 정해 불필요한 포트를 닫는 규칙을 한 줄 문장으로 적어 보세요.</div>
     <label class="done-check"><input type="checkbox" data-done="network_records"> 10장 완료</label>
   </section>
   <section class="part" id="forensics" data-part="forensics">
     <h2>11. 디지털 포렌식의 해시와 증거 순서</h2>
     <p class="lead">파일 해시는 같은 바이트인지 확인하는 값입니다. 가상 파일 목록의 해시, 수집 시각, 접근 기록을 같이 기록해 원본과 분석본을 구별합니다.</p>
-    <pre><code>파일 A "가상 실습 기록\n" SHA-256 앞 12자리: 929e2955e460
+<pre><code>파일 A "가상 실습 기록\n" SHA-256 앞 12자리: 929e2955e460
 파일 B A의 같은 바이트 복사 SHA-256 앞 12자리: 929e2955e460
 파일 C "가상 실습 기록!\n" SHA-256 앞 12자리: 6a02879b95ea
 판정: A와 B의 요약값이 일치, C는 다시 확인</code></pre>
     <p><b>풀이 확인</b> — 같은 이름의 파일이라도 내용이 같다는 근거가 되지 않습니다. 해시만으로 누가 언제 변경했는지도 결론낼 수 없으므로 보관 기록과 같이 봅니다.</p>
+    <p>디지털 포렌식은 <b>"무슨 일이 있었는지"를 증거로 남기고 설명하는 일</b>입니다. 증거는 한 번 바뀌면 되돌릴 수 없으므로 <b>원본을 건드리지 않고, 수집 과정을 기록하고, 사본으로 분석</b>하는 것이 기본입니다. 이 장의 파일은 모두 직접 만든 합성 파일입니다.</p>
+
+    <h3 id="forensics-hash"><span class="num">11-1</span>해시로 무결성 확인</h3>
+    <p>해시 함수는 파일 내용을 고정 길이 지문으로 바꿉니다. 한 바이트라도 다르면 지문이 크게 달라지고, 같은 바이트면 항상 같습니다. 위의 A·B·C 파일을 실제로 만들어 확인합니다.</p>
+<pre class="code">$ printf '가상 실습 기록\n' &gt; a.txt
+$ cp a.txt b.txt
+$ printf '가상 실습 기록!\n' &gt; c.txt
+$ sha256sum a.txt b.txt c.txt          <span class="c"># 리눅스</span>
+$ shasum -a 256 a.txt b.txt c.txt      <span class="c"># macOS (둘 다 같은 결과)</span></pre>
+<pre class="output">929e2955e46060fc9e2868b04e837e77a6603685b9bf9c711a08f12aabc01084  a.txt
+929e2955e46060fc9e2868b04e837e77a6603685b9bf9c711a08f12aabc01084  b.txt
+6a02879b95ea6fd9af466cf21d0c76cea735efc8f65518e39c4f01113dcf0532  c.txt</pre>
+    <p>a와 b는 같고, 느낌표 하나가 추가된 c는 완전히 다른 값입니다. 해시를 <b>파일에 저장해 두고 나중에 검사</b>하면 변경 여부를 바로 확인할 수 있습니다. 먼저 목록을 만든 뒤 b.txt에 한 줄을 덧붙여 다시 검사해 봅니다.</p>
+<pre class="code">$ shasum -a 256 a.txt b.txt c.txt &gt; SHA256SUMS
+$ shasum -a 256 -c SHA256SUMS
+$ echo '변조' &gt;&gt; b.txt
+$ shasum -a 256 -c SHA256SUMS</pre>
+<pre class="output">a.txt: OK
+b.txt: OK
+c.txt: OK
+a.txt: OK
+b.txt: FAILED
+c.txt: OK
+shasum: WARNING: 1 computed checksum did NOT match</pre>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>해시 알고리즘</th><th>길이</th><th>용도</th></tr>
+      <tr><td>MD5</td><td>128비트(32자 16진수)</td><td>충돌이 만들어져 증거·서명에 부적합. 단순 중복 확인용</td></tr>
+      <tr><td>SHA-1</td><td>160비트(40자)</td><td>충돌 공격 가능. 새 사용은 피함</td></tr>
+      <tr><td>SHA-256</td><td>256비트(64자)</td><td>현재 증거·배포 검증의 기본</td></tr>
+    </table></div>
+    <div class="warn"><b>해시가 말해 주는 것과 못 하는 것</b>해시는 "이 바이트가 그 바이트와 같은가"만 알려 줍니다. 누가 언제 바꿨는지, 원래부터 조작된 파일인지는 알 수 없습니다. 또 <b>해시 값 자체를 파일과 같은 곳에 두면</b> 공격자가 파일과 해시를 함께 바꿀 수 있으니 별도 위치(다른 매체, 공식 공지)에 보관합니다.</div>
+
+    <h3 id="forensics-custody"><span class="num">11-2</span>증거 보관 연속성과 타임라인</h3>
+    <p><b>증거 보관 연속성(chain of custody)</b>은 증거가 수집된 순간부터 지금까지 <b>누가, 언제, 무엇을, 왜</b> 다뤘는지 끊김 없이 적은 기록입니다. 기록이 끊기면 "중간에 바뀌지 않았다"는 증명이 약해집니다. 합성 사례의 기록 표입니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>시각(KST)</th><th>행위자</th><th>행위</th><th>대상 / 해시 앞 12자리</th></tr>
+      <tr><td>2026-03-14 10:20</td><td>서연</td><td>서버에서 로그 복사(수집)</td><td>access.log / 14366b704562…(원본)</td></tr>
+      <tr><td>2026-03-14 10:22</td><td>서연</td><td>해시 계산·기록</td><td>access.log / 14366b704562…</td></tr>
+      <tr><td>2026-03-14 10:40</td><td>민준</td><td>분석용 사본 생성</td><td>access.copy.log / 14366b704562…(일치)</td></tr>
+      <tr><td>2026-03-14 11:05</td><td>민준</td><td>사본 분석, 원본 미접촉</td><td>access.copy.log</td></tr>
+      <tr><td>2026-03-14 11:30</td><td>서연</td><td>원본 보관함에 봉인</td><td>access.log / 14366b704562…</td></tr>
+    </table></div>
+    <ol>
+      <li><b>보존</b>: 원본은 읽기 전용으로 보관하고 작업은 사본에서 합니다.</li>
+      <li><b>해시</b>: 수집 직후 원본과 사본의 해시를 계산해 기록하고 일치를 확인합니다.</li>
+      <li><b>기록</b>: 모든 단계를 시각(시간대 포함)과 함께 적습니다.</li>
+      <li><b>분석</b>: 사본에서만 분석하고 결과(발견한 사실)를 따로 적습니다.</li>
+      <li><b>보고</b>: 확인된 사실, 가설, 확인하지 못한 한계를 구분해 씁니다.</li>
+    </ol>
+    <p>다음으로 <b>타임라인</b>을 만듭니다. 파일의 수정 시각(mtime) 같은 메타데이터와 로그를 하나의 시간 기준으로 정렬하는 작업입니다. 파일 시각은 시간대 변환이 중요합니다. 같은 파일을 KST와 UTC로 본 결과입니다(합성 파일, 이 환경의 값).</p>
+<pre class="code">$ stat -f '%N %z bytes mtime=%Sm' -t '%Y-%m-%d %H:%M:%S' note.txt
+$ TZ=UTC stat -f '%N mtime=%Sm' -t '%Y-%m-%d %H:%M:%S' note.txt</pre>
+<pre class="output">note.txt 12 bytes mtime=2026-12-07 12:16:37
+note.txt mtime=2026-12-07 03:16:37</pre>
+    <p>같은 순간이 시간대에 따라 9시간 차이로 보입니다. (이 예는 macOS의 <code>stat -f</code> 형식이고, 리눅스에서는 <code>stat -c '%n %s bytes mtime=%y' note.txt</code>를 씁니다.) 타임라인에는 항상 <b>시간대를 같이 적습니다</b>(9장).</p>
+    <div class="note"><b>메타데이터는 위조·변경될 수 있습니다</b>파일 시각은 복사할 때 달라지거나 일부러 바뀔 수 있습니다. 해시, 로그, 다른 파일의 시각과 <b>교차 확인</b>해서 신뢰도를 판단합니다.</div>
+
+    <h3 id="forensics-magic"><span class="num">11-3</span>파일 시그니처(매직 바이트)</h3>
+    <p>파일 확장자는 이름일 뿐이라 <code>.txt</code>로 바꿔도 내용은 그대로입니다. 형식을 알아내려면 <b>파일의 맨 앞 몇 바이트(시그니처, 매직 바이트)</b>를 봅니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>형식</th><th>시그니처(16진수)</th><th>ASCII로 보면</th></tr>
+      <tr><td>PNG</td><td><code>89 50 4E 47 0D 0A 1A 0A</code></td><td><code>.PNG....</code></td></tr>
+      <tr><td>JPEG</td><td><code>FF D8 FF</code></td><td>(출력 불가 문자) 뒤에 <code>JFIF</code> 또는 <code>Exif</code></td></tr>
+      <tr><td>GIF</td><td><code>47 49 46 38</code></td><td><code>GIF8</code></td></tr>
+      <tr><td>PDF</td><td><code>25 50 44 46</code></td><td><code>%PDF</code></td></tr>
+      <tr><td>ZIP (docx·xlsx·apk·jar도 해당)</td><td><code>50 4B 03 04</code></td><td><code>PK..</code></td></tr>
+      <tr><td>GZIP</td><td><code>1F 8B</code></td><td>(출력 불가)</td></tr>
+      <tr><td>ELF(리눅스 실행 파일)</td><td><code>7F 45 4C 46</code></td><td><code>.ELF</code></td></tr>
+    </table></div>
+    <p><code>xxd</code>는 파일을 16진수로 보여 줍니다. 왼쪽 숫자는 위치, 가운데는 16진수 바이트, 오른쪽은 ASCII입니다. PNG 헤더만 담은 합성 파일을 <code>evidence_note.txt</code>라는 이름으로 두고 확인합니다.</p>
+<pre class="code">$ xxd evidence_note.txt | head -2
+$ file evidence_note.txt</pre>
+<pre class="output">00000000: 8950 4e47 0d0a 1a0a 0000 000d 4948 4452  .PNG........IHDR
+00000010: 0000 0001 0000 0001 0806 0000 001f 15c4  ................
+evidence_note.txt: PNG image data, 1 x 1, 8-bit/color RGBA, non-interlaced</pre>
+    <p>이름은 텍스트(<code>.txt</code>)인데 첫 바이트가 <code>89 50 4E 47</code>이므로 <b>실제로는 PNG</b>입니다. 다른 파일들도 비교해 봅니다.</p>
+<pre class="code">$ xxd real.zip | head -1 ; file real.zip
+$ xxd r.pdf ; file r.pdf
+$ xxd note.txt ; file note.txt</pre>
+<pre class="output">00000000: 504b 0304 0a00 0000 0000 1362 875d f4e5  PK.........b.]..
+real.zip: Zip archive data, at least v1.0 to extract, compression method=store
+00000000: 2550 4446 2d31 2e37 0a25 e2e3 cfd3 0a    %PDF-1.7.%.....
+r.pdf: PDF document, version 1.7
+00000000: 6865 6c6c 6f2c 2063 6f6d 730a            hello, coms.
+note.txt: ASCII text</pre>
+    <div class="tip"><b>CTF 요령</b>"열리지 않는 파일"을 받으면 ① <code>file</code> ② <code>xxd | head</code>로 시그니처 확인 ③ 확장자를 실제 형식으로 바꿔 열기 ④ <code>strings</code>로 읽을 수 있는 글자 찾기. 이 네 가지만으로 입문 문제 상당수가 풀립니다. ZIP 시그니처 파일이 <code>.docx</code>나 <code>.apk</code>일 수 있다는 점(8장)도 기억하세요.</div>
+    <div class="warn"><b>시그니처도 확정은 아닙니다</b>앞 바이트만 맞춰 놓고 뒤에 다른 내용을 붙일 수도 있습니다. 시그니처는 <b>출발점</b>이고, 파일 전체 구조와 해시, 출처 기록을 함께 판단합니다. 모르는 실행 파일은 내 PC에서 실행하지 말고 격리된 환경에서만 다룹니다(1장).</div>
     <p><b>직접 해보기</b> — 가상 파일 세 개의 크기·시각·요약값을 표로 만들어 어떤 자료를 원본으로 보존할지 설명하세요.</p>
     <p><a href="/study/security/practice">이 장의 실습 문제 풀기</a></p>
     <p><a href="/study/ctf?category=FORENSICS">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 파일 B의 SHA-256이 파일 A와 같다면 알 수 있는 것은?</summary><span class="ans">두 파일의 바이트 내용이 같다</span> — 누가 언제 복사했는지는 별도 기록으로 확인해야 합니다.</details>
+      <details><summary>Q2. 증거 분석을 원본이 아닌 사본에서 하는 이유는?</summary><span class="ans">원본이 바뀌면 증거 가치가 사라지기 때문</span> — 수집 직후 해시로 원본과 사본이 같은지 확인합니다.</details>
+      <details><summary>Q3. 첫 바이트가 <code>89 50 4E 47 0D 0A 1A 0A</code>인 파일의 형식은?</summary><span class="ans">PNG</span> — 확장자가 <code>.txt</code>여도 PNG입니다.</details>
+      <details><summary>Q4. <code>50 4B 03 04</code>로 시작하는 파일 형식 두 가지 이상 말해 보세요.</summary><span class="ans">ZIP, docx, xlsx, apk, jar 등</span> — 모두 ZIP 컨테이너를 씁니다.</details>
+      <details><summary>Q5. 증거 보관 연속성 기록에 꼭 있어야 하는 항목은?</summary><span class="ans">시각(시간대 포함), 행위자, 행위, 대상(해시)</span> — 끊김 없이 이어져야 "중간에 변하지 않았다"를 주장할 수 있습니다.</details>
+    </div>
+    <div class="tip"><b>🧩 11장 미니 과제</b>합성 파일 세 개(<code>a.txt</code>, 내용이 같은 복사본, 한 글자만 다른 파일)를 만들어 <code>shasum -a 256</code>으로 해시를 계산하세요. 목록을 <code>SHA256SUMS</code>로 저장하고 한 파일을 바꿔 <code>-c</code> 검사의 <code>FAILED</code> 출력을 만든 뒤, 증거 보관 기록 표를 3행으로 작성합니다.</div>
     <label class="done-check"><input type="checkbox" data-done="forensics"> 11장 완료</label>
   </section>
   <section class="part" id="crypto_basics" data-part="crypto_basics">
     <h2>12. 암호·해시·서명의 역할 구별</h2>
     <p class="lead">암호화는 허용된 사람이 내용을 읽도록 보호하고, 해시는 바이트 일치 여부 확인에 쓰입니다. 서명은 정해진 키와 검증 절차로 작성자와 무결성을 점검합니다.</p>
-    <pre><code>자료 A: 공개 안내문 → 해시로 전후 내용 비교
+<pre><code>자료 A: 공개 안내문 → 해시로 전후 내용 비교
 자료 B: 회원 명단 → 접근 제한과 암호화 필요
 자료 C: 공식 배포 파일 → 서명 검증과 해시 비교</code></pre>
     <p><b>풀이 확인</b> — 해시만 붙인 회원 명단은 내용이 숨겨지지 않습니다. 인코딩도 비밀 보호가 아니므로 용어를 상황에 맞게 골라야 합니다.</p>
+    <p>입문자가 가장 많이 틀리는 곳이 "이건 암호화일까, 인코딩일까, 해시일까?"입니다. 이름이 비슷해 보여도 <b>목적과 되돌릴 수 있는지</b>가 전혀 다릅니다. 이 장의 코드는 모두 <code>python3</code>로 실행해서 얻은 결과입니다.</p>
+
+    <h3 id="crypto_basics-compare"><span class="num">12-1</span>인코딩 · 암호화 · 해시 · 서명 비교</h3>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>구분</th><th>목적</th><th>키가 필요한가</th><th>되돌릴 수 있나</th><th>예</th></tr>
+      <tr><td>인코딩</td><td>형식 변환(전송·표현)</td><td>없음</td><td>누구나 가능</td><td>Base64, URL 인코딩, 16진수</td></tr>
+      <tr><td>암호화</td><td>기밀성(허가된 사람만 읽기)</td><td>있음</td><td>키가 있으면 가능</td><td>AES, RSA</td></tr>
+      <tr><td>해시</td><td>무결성 확인, 지문</td><td>없음</td><td>불가(일방향)</td><td>SHA-256</td></tr>
+      <tr><td>MAC(HMAC)</td><td>무결성 + 키를 아는 쪽이 만들었는지</td><td>공유 비밀키</td><td>불가</td><td>HMAC-SHA256</td></tr>
+      <tr><td>전자서명</td><td>작성자 확인 + 무결성</td><td>개인키로 서명, 공개키로 검증</td><td>검증만 가능</td><td>RSA·ECDSA·Ed25519 서명</td></tr>
+    </table></div>
+    <p>먼저 <b>Base64가 암호화가 아님</b>을 확인합니다. Base64는 이진 데이터를 글자로 바꾸는 방식이고, 디코드에 키가 필요 없습니다.</p>
+<pre class="code"><span class="k">import</span> base64
+s = <span class="s">"COMS{base64_is_not_crypto}"</span>
+e = base64.b64encode(s.encode()).decode()
+<span class="p">print</span>(e)
+<span class="p">print</span>(base64.b64decode(e).decode())</pre>
+<pre class="output">Q09NU3tiYXNlNjRfaXNfbm90X2NyeXB0b30=
+COMS{base64_is_not_crypto}</pre>
+    <p>터미널에서도 한 줄입니다.</p>
+<pre class="code">$ printf 'Y29tczpzdHVkeTIwMjY=' | base64 -d
+$ echo 'dGVzdA==' | base64 -d</pre>
+<pre class="output">coms:study2026
+test</pre>
+    <div class="tip"><b>Base64를 알아보는 법</b>영문 대소문자·숫자·<code>+</code>·<code>/</code>로만 이루어지고, 길이가 4의 배수이며, 끝에 <code>=</code>가 붙는 경우가 많습니다. 예: <code>Q09NU3...</code>. 이런 문자열은 일단 디코드해 봅니다. JWT 토큰의 앞 두 부분이 같은 방식(Base64URL)이라 내용이 그대로 읽힙니다(2장).</div>
+    <p>해시는 같은 입력에서 항상 같고, 입력이 조금만 달라도 전혀 다른 값이 나옵니다.</p>
+<pre class="code"><span class="k">import</span> hashlib
+<span class="p">print</span>(hashlib.sha256(<span class="s">b"coms"</span>).hexdigest())
+<span class="p">print</span>(hashlib.sha256(<span class="s">b"Coms"</span>).hexdigest())</pre>
+<pre class="output">cd9efaf6b6004e854819d47f9a57dcb0e7c47ffd7f5bc7ef84ba6fbf51a3f601
+ac4c244139039316704176728ca6b77543a052d31cb15c1f365f1f7f3d7dd58d</pre>
+    <p>대문자 하나 차이로 64자리 전체가 달라졌습니다. 서명에 가까운 쪽으로 <b>HMAC</b>을 보면, 비밀키를 아는 사람만 같은 값을 만들 수 있습니다.</p>
+<pre class="code"><span class="k">import</span> hmac, hashlib
+<span class="p">print</span>(hmac.new(<span class="s">b"server-secret"</span>, <span class="s">b"user=7"</span>, hashlib.sha256).hexdigest()[:<span class="num">32</span>])</pre>
+<pre class="output">7d224097e78180cf74b8fa66d35fc36f</pre>
+    <div class="warn"><b>혼동하면 생기는 사고</b>"인코딩했으니 안전하다", "해시로 회원 명단을 보호한다", "토큰에 비밀번호를 Base64로 넣었다" 같은 설계는 모두 보호가 아닙니다. 용도를 먼저 묻고 도구를 고릅니다. 직접 만든 암호 알고리즘도 쓰지 말고 검증된 라이브러리를 씁니다.</div>
+
+    <h3 id="crypto_basics-xor"><span class="num">12-2</span>XOR과 대칭·비대칭 암호</h3>
+    <p>XOR(배타적 논리합)은 두 비트가 다르면 1, 같으면 0입니다. 핵심 성질은 <b>같은 값으로 두 번 XOR하면 원래대로 돌아온다</b>는 것입니다: <code>a ^ k ^ k = a</code>. 많은 대칭 암호의 기본 재료이고 CTF에 자주 나옵니다.</p>
+<pre class="code">a = <span class="num">0b01001000</span>; k = <span class="num">0b00101101</span>
+<span class="p">print</span>(<span class="s">f"{a:08b} {k:08b} {a^k:08b} {a^k^k:08b}"</span>)
+
+msg = b<span class="s">"COMS"</span>; key = <span class="num">0x2a</span>
+ct = <span class="p">bytes</span>(b ^ key <span class="k">for</span> b <span class="k">in</span> msg)
+<span class="p">print</span>(ct.hex(), <span class="p">bytes</span>(b ^ key <span class="k">for</span> b <span class="k">in</span> ct))</pre>
+<pre class="output">01001000 00101101 01100101 01001000
+69656779 b'COMS'</pre>
+    <p>첫 줄에서 원래 값(<code>01001000</code>)이 <code>k</code>와 XOR된 뒤 다시 <code>k</code>와 XOR하면 돌아옵니다. 둘째 줄은 단일 바이트 키 <code>0x2a</code>로 <code>COMS</code>를 가려 <code>69656779</code>가 되고, 같은 키로 복원됩니다. <b>키가 한 바이트</b>(256가지)뿐이면 모두 시도해 볼 수 있어서, 이런 단순 XOR은 암호가 아니라 퍼즐입니다. 진짜 보안에는 <b>무작위이고 메시지만큼 긴 키를 한 번만 쓰는 방식(일회용 패드)</b>만 완전하지만 실용적이지 않아 AES 같은 알고리즘을 씁니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>구분</th><th>대칭키 암호</th><th>비대칭키(공개키) 암호</th></tr>
+      <tr><td>키</td><td>암호화·복호화에 같은 비밀키</td><td>공개키와 개인키 한 쌍</td></tr>
+      <tr><td>속도</td><td>빠름</td><td>느림</td></tr>
+      <tr><td>어려운 점</td><td>키를 안전하게 나누기</td><td>공개키가 진짜인지 확인(인증서)</td></tr>
+      <tr><td>대표 예</td><td>AES</td><td>RSA, ECC</td></tr>
+      <tr><td>쓰임</td><td>데이터 본문 암호화</td><td>키 교환, 전자서명</td></tr>
+    </table></div>
+    <p>실제 HTTPS는 둘을 섞습니다. 처음에 비대칭 방식으로 비밀키를 안전하게 합의하고, 이후 본문은 빠른 대칭 암호로 보냅니다. <b>서명</b>은 반대로 개인키로 만들고 공개키로 검증하므로, 공식 배포 파일의 진위를 확인하는 데 쓰입니다.</p>
+    <div class="note"><b>서명 검증이 해시 비교보다 강한 이유</b>배포 사이트 한 곳에서 파일과 해시를 같이 바꿔 버리면 해시 비교는 속습니다. 서명은 공개키로 검증하므로 개인키를 가진 배포자만 만들 수 있습니다.</div>
+
+    <h3 id="crypto_basics-hash"><span class="num">12-3</span>해시 충돌 · 레인보 테이블 · 솔트</h3>
+    <p>서로 다른 입력이 같은 해시를 내는 것을 <b>충돌</b>이라고 합니다. 모든 해시는 입력 공간이 무한이고 출력이 유한이라 이론상 충돌이 있지만, 좋은 해시는 찾기가 비현실적으로 어렵습니다. MD5와 SHA-1은 실제 충돌이 만들어져 <b>무결성·서명 용도로 쓰지 않습니다</b>(11장).</p>
+    <p>비밀번호의 단순 해시가 약한 이유는 <b>입력이 흔한 단어일 때 미리 계산해 둔 표</b>로 역추적할 수 있어서입니다. 이런 표를 (넓게) 레인보 테이블이라고 부릅니다. 원리를 사전으로 만들어 보면 이렇습니다.</p>
+<pre class="code"><span class="k">import</span> hashlib
+table = {hashlib.sha256(w.encode()).hexdigest(): w
+         <span class="k">for</span> w <span class="k">in</span> [<span class="s">"123456"</span>, <span class="s">"password"</span>, <span class="s">"qwerty"</span>, <span class="s">"coms2026"</span>]}
+<span class="p">print</span>(table.get(hashlib.sha256(b<span class="s">"qwerty"</span>).hexdigest()))</pre>
+<pre class="output">qwerty</pre>
+    <p>유출된 해시가 표에 있으면 원래 비밀번호가 바로 나옵니다. 방어는 <b>솔트</b>입니다. 같은 비밀번호라도 사용자마다 다른 값을 앞에 붙여 해시하므로 결과가 달라집니다.</p>
+<pre class="code"><span class="p">print</span>(hashlib.sha256(b<span class="s">"salt1"</span> + b<span class="s">"password"</span>).hexdigest()[:<span class="num">16</span>],
+      hashlib.sha256(b<span class="s">"salt2"</span> + b<span class="s">"password"</span>).hexdigest()[:<span class="num">16</span>])</pre>
+<pre class="output">edb90f3158fe6bef cb78f79217950697</pre>
+    <p>솔트가 다르면 같은 <code>password</code>도 다른 값이 되어 미리 만든 표가 쓸모없어집니다. 하지만 솔트만으로는 빠른 해시를 계속 대입당하므로, <b>느린 해시</b>(bcrypt, scrypt, argon2)를 함께 씁니다(5장). 느림의 차이는 직접 잴 수 있습니다. 이 환경에서 비밀번호 후보 하나를 검사하는 데 SHA-256은 약 0.27마이크로초, PBKDF2(반복 10만 회)는 약 8.5밀리초가 걸렸습니다. 후보 하나당 비용이 약 3만 배라서 같은 시간에 시도할 수 있는 후보 수가 그만큼 줄어듭니다(측정값은 기기마다 다릅니다).</p>
+    <div class="tip"><b>CTF에서</b>해시 문제는 "원문을 복원하라"는 뜻이 아니라 <b>사전·규칙으로 후보를 만들어 해시가 맞는지 비교</b>하라는 뜻인 경우가 많습니다. 후보를 만들고 해시를 비교하는 코드가 위 <code>table</code>과 같은 구조입니다. 해시 문제의 입력(후보 단어)은 문제에서 합성으로 제공됩니다.</div>
+
+    <h3 id="crypto_basics-classic"><span class="num">12-4</span>고전 암호: 시저와 비즈네르</h3>
+    <p>시저 암호는 알파벳을 일정한 칸만큼 밀어 쓰는 방식입니다. 칸 수(키)가 26가지뿐이라 <b>모두 시도</b>하면 풉니다.</p>
+<pre class="code"><span class="k">def</span> caesar(t, n):
+    <span class="k">return</span> <span class="s">""</span>.join(chr((ord(c)-<span class="num">65</span>+n)%<span class="num">26</span>+<span class="num">65</span>) <span class="k">if</span> c.isupper()
+                   <span class="k">else</span> chr((ord(c)-<span class="num">97</span>+n)%<span class="num">26</span>+<span class="num">97</span>) <span class="k">if</span> c.islower() <span class="k">else</span> c <span class="k">for</span> c <span class="k">in</span> t)
+
+<span class="p">print</span>(caesar(<span class="s">"Hello COMS"</span>, <span class="num">3</span>))
+<span class="p">print</span>(caesar(caesar(<span class="s">"Hello COMS"</span>, <span class="num">3</span>), -<span class="num">3</span>))
+<span class="k">for</span> n <span class="k">in</span> <span class="p">range</span>(<span class="num">4</span>):
+    <span class="p">print</span>(n, caesar(<span class="s">"KHOOR"</span>, -n))</pre>
+<pre class="output">Khoor FRPV
+Hello COMS
+0 KHOOR
+1 JGNNQ
+2 IFMMP
+3 HELLO</pre>
+    <p>KHOOR를 3칸 되돌리자 HELLO가 나왔습니다. 파일에서 의미 있는 단어가 나오는 줄이 정답입니다. ROT13은 13칸 시저로, 한 번 더 적용하면 원래대로 돌아옵니다(알파벳이 26자라서).</p>
+<pre class="code"><span class="k">import</span> codecs
+<span class="p">print</span>(codecs.encode(<span class="s">"COMS"</span>, <span class="s">"rot13"</span>))</pre>
+<pre class="output">PBZF</pre>
+    <p><b>비즈네르 암호</b>는 시저를 키워드의 글자마다 칸 수를 바꿔 가며 적용합니다. 키워드 <code>LEMON</code>은 L=11, E=4, M=12, O=14, N=13칸씩 반복해서 밀라는 뜻입니다. 같은 글자도 위치마다 다르게 암호화되어 단순 빈도 분석이 어렵지만, 키 길이를 알아내면 시저 여러 개로 쪼개 풀 수 있습니다.</p>
+<pre class="code"><span class="k">def</span> vig(t, k, d=<span class="num">1</span>):
+    o = []; i = <span class="num">0</span>
+    <span class="k">for</span> c <span class="k">in</span> t:
+        <span class="k">if</span> c.isalpha():
+            s = (<span class="p">ord</span>(k[i % <span class="p">len</span>(k)]) - <span class="num">65</span>) * d
+            o.append(chr((<span class="p">ord</span>(c) - <span class="num">65</span> + s) % <span class="num">26</span> + <span class="num">65</span>)); i += <span class="num">1</span>
+        <span class="k">else</span>:
+            o.append(c)
+    <span class="k">return</span> <span class="s">""</span>.join(o)
+
+<span class="p">print</span>(vig(<span class="s">"ATTACKATDAWN"</span>, <span class="s">"LEMON"</span>))
+<span class="p">print</span>(vig(vig(<span class="s">"ATTACKATDAWN"</span>, <span class="s">"LEMON"</span>), <span class="s">"LEMON"</span>, -<span class="num">1</span>))</pre>
+<pre class="output">LXFOPVEFRNHR
+ATTACKATDAWN</pre>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>고전 암호</th><th>키 공간</th><th>CTF에서 푸는 감각</th></tr>
+      <tr><td>시저 / ROT13</td><td>26가지</td><td>전부 시도해 의미 있는 단어가 나오는 줄 찾기</td></tr>
+      <tr><td>단순 치환</td><td>26! 가지</td><td>글자 빈도(영어는 E, T, A가 많음)와 단어 모양으로 추정</td></tr>
+      <tr><td>비즈네르</td><td>키 길이에 따라 큼</td><td>키 길이 추정 후 칸마다 시저처럼 풀기, 문제에서 키워드 힌트 제공</td></tr>
+      <tr><td>XOR(단일 바이트)</td><td>256가지</td><td>0~255를 모두 시도해 읽을 수 있는 결과 찾기</td></tr>
+    </table></div>
+    <div class="warn"><b>고전 암호는 연습용</b>시저·비즈네르는 현대 보안에 쓰지 않습니다. CTF의 암호 문제는 "원리를 이해하고 후보를 좁히는" 연습이지, 실제 서비스를 뚫는 방법이 아닙니다. 실제 서비스의 암호화는 검증된 알고리즘과 라이브러리, 올바른 키 관리가 전부입니다.</div>
     <p><b>직접 해보기</b> — 가상 배포 파일과 회원 명단에 적용할 보호를 각각 적고, 어떤 상황에서 해시 확인이 실패했는지 결과 문구를 쓰세요.</p>
     <p><a href="/study/security/practice">이 장의 실습 문제 풀기</a></p>
     <p><a href="/study/ctf?category=CRYPTO">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. <code>Q09NU3tiYXNlNjRfaXNfbm90X2NyeXB0b30=</code>은 무엇을 한 결과일까요? 키가 필요할까요?</summary><span class="ans">Base64 인코딩, 키 필요 없음</span> — 디코드하면 <code>COMS{base64_is_not_crypto}</code>가 나옵니다.</details>
+      <details><summary>Q2. <code>a ^ k ^ k</code>의 결과는?</summary><span class="ans">a</span> — XOR은 같은 값으로 두 번 하면 원래로 돌아옵니다.</details>
+      <details><summary>Q3. 회원 명단을 "SHA-256 해시로 보호한다"는 설계가 잘못된 이유는?</summary><span class="ans">해시는 내용을 숨기는 것이 아니라 일치 여부를 확인하는 도구이기 때문</span> — 명단 자체는 접근 제한과 암호화로 보호합니다.</details>
+      <details><summary>Q4. 같은 비밀번호를 쓰는 두 사용자의 저장 값이 달라지게 만드는 것은? 이것이 막는 공격은?</summary><span class="ans">솔트 / 미리 계산한 해시 표(레인보 테이블) 대조</span> — 느린 해시와 함께 써야 대입 비용도 커집니다.</details>
+      <details><summary>Q5. <code>KHOOR</code>를 3칸 되돌린 시저 복호화 결과는?</summary><span class="ans">HELLO</span> — 키가 26가지뿐이라 전수 시도로도 풀립니다.</details>
+    </div>
+    <div class="tip"><b>🧩 12장 미니 과제</b>내가 정한 한 줄 메시지를 <code>caesar()</code>로 암호화해 친구(또는 내일의 나)에게 주고, 키를 모르는 상태에서 26가지를 모두 출력해 풀어 보세요. 이어서 같은 메시지를 단일 바이트 XOR로 가린 16진수 문자열도 만들어, 256가지 키 중 읽을 수 있는 결과가 나오는 줄을 찾으세요.</div>
     <label class="done-check"><input type="checkbox" data-done="crypto_basics"> 12장 완료</label>
   </section>
   <section class="part" id="misc" data-part="misc">
     <h2>13. Misc와 파일 형식·인코딩 읽기</h2>
     <p class="lead">Misc는 한 분야에 묶이지 않는 작은 증거 문제입니다. 파일의 헤더, 텍스트 인코딩, 표의 키를 읽고 같은 의미의 값을 맞춥니다.</p>
-    <pre><code>가상 표 A: id=07, 이름=세미나
+<pre><code>가상 표 A: id=07, 이름=세미나
 가상 표 B: id=7, 상태=완료
 규칙: id는 숫자로 정규화
 판정: 같은 활동을 가리킴</code></pre>
     <p><b>풀이 확인</b> — 문자열 그대로 비교하면 07과 7을 다른 활동으로 셉니다. 반대로 서로 다른 기록을 이름만으로 합치면 오판이 생깁니다. 문제에 지정된 변환 규칙을 먼저 확인합니다.</p>
+    <p>Misc 문제의 공통점은 <b>"같은 정보가 다른 모양으로 적혀 있다"</b>는 것입니다. 숫자가 16진수일 수도, 글자가 바이트일 수도, 주소가 퍼센트 인코딩일 수도 있습니다. 모양을 알아보고 올바른 도구로 바꾸는 감각을 기릅니다. 코드는 모두 <code>python3</code>로 실행한 결과입니다.</p>
+
+    <h3 id="misc-encoding"><span class="num">13-1</span>문자 인코딩과 진법 변환</h3>
+    <p>컴퓨터는 글자를 숫자(바이트)로 저장하고, 어떤 숫자를 어떤 글자로 볼지는 <b>인코딩</b>이 정합니다. 현재 웹과 대부분의 도구는 UTF-8입니다. 영문 한 글자는 1바이트, 한글 한 글자는 3바이트입니다.</p>
+<pre class="code"><span class="p">print</span>(<span class="s">"COMS"</span>.encode().hex(<span class="s">" "</span>))
+<span class="p">print</span>(<span class="s">"한글"</span>.encode(<span class="s">"utf-8"</span>).hex(<span class="s">" "</span>), <span class="s">"한글"</span>.encode(<span class="s">"euc-kr"</span>).hex(<span class="s">" "</span>))
+<span class="p">print</span>(<span class="p">len</span>(<span class="s">"한글"</span>), <span class="p">len</span>(<span class="s">"한글"</span>.encode(<span class="s">"utf-8"</span>)))
+<span class="p">print</span>(<span class="p">ord</span>(<span class="s">"A"</span>), <span class="p">chr</span>(<span class="num">67</span>), [<span class="p">ord</span>(c) <span class="k">for</span> c <span class="k">in</span> <span class="s">"COMS"</span>])</pre>
+<pre class="output">43 4f 4d 53
+ed 95 9c ea b8 80 c7 d1 b1 db
+2 6
+65 C [67, 79, 77, 83]</pre>
+    <p>둘째 줄을 보세요. 같은 "한글"이 UTF-8에서는 6바이트(<code>ed 95 9c ea b8 80</code>), 오래된 한글 인코딩 EUC-KR에서는 4바이트(<code>c7d1 b1db</code>)입니다. 인코딩을 <b>틀리게 짐작해서 읽으면 글자가 깨집니다</b>(모지바케).</p>
+<pre class="code"><span class="p">print</span>(<span class="s">"한글"</span>.encode(<span class="s">"euc-kr"</span>).decode(<span class="s">"utf-8"</span>, errors=<span class="s">"replace"</span>))
+<span class="p">print</span>(<span class="s">"한글"</span>.encode(<span class="s">"utf-8"</span>).decode(<span class="s">"euc-kr"</span>, errors=<span class="s">"replace"</span>))</pre>
+<pre class="output">�ѱ�
+���湲�</pre>
+    <p>진법 변환도 자주 나옵니다. 같은 수 77을 여러 방법으로 적은 것입니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>진법</th><th>표기(77)</th><th>파이썬</th></tr>
+      <tr><td>10진수</td><td><code>77</code></td><td>그대로</td></tr>
+      <tr><td>2진수</td><td><code>0b1001101</code></td><td><code>bin(77)</code>, <code>int("1001101", 2)</code></td></tr>
+      <tr><td>8진수</td><td><code>0o115</code></td><td><code>oct(77)</code>, <code>int("115", 8)</code></td></tr>
+      <tr><td>16진수</td><td><code>0x4d</code></td><td><code>hex(77)</code>, <code>int("4d", 16)</code></td></tr>
+    </table></div>
+<pre class="code"><span class="p">print</span>(<span class="p">bin</span>(<span class="num">77</span>), <span class="p">oct</span>(<span class="num">77</span>), <span class="p">hex</span>(<span class="num">77</span>), <span class="p">int</span>(<span class="s">"1001101"</span>, <span class="num">2</span>), <span class="p">int</span>(<span class="s">"115"</span>, <span class="num">8</span>), <span class="p">int</span>(<span class="s">"4d"</span>, <span class="num">16</span>))
+<span class="p">print</span>(<span class="p">bytes</span>([<span class="num">0x43</span>, <span class="num">0x4f</span>, <span class="num">0x4d</span>, <span class="num">0x53</span>]).decode())
+<span class="p">print</span>(<span class="p">int</span>(<span class="s">"01000011"</span>, <span class="num">2</span>), <span class="p">chr</span>(<span class="p">int</span>(<span class="s">"01000011"</span>, <span class="num">2</span>)))</pre>
+<pre class="output">0b1001101 0o115 0x4d 77 77 77
+COMS
+67 C</pre>
+    <div class="tip"><b>알아보는 법</b>0~9와 a~f로만 된 짝수 길이 문자열(<code>434f4d53</code>)은 16진수 바이트일 가능성이 큽니다. 0과 1만 8개씩 끊어지면 2진 바이트입니다. 의심되면 <code>bytes.fromhex("434f4d53").decode()</code> 같은 한 줄로 바로 확인하세요.</div>
+
+    <h3 id="misc-url"><span class="num">13-2</span>URL 인코딩과 모스 부호</h3>
+    <p>주소에는 공백이나 한글을 그대로 쓸 수 없어서 <b>퍼센트 인코딩</b>(<code>%XX</code>, XX는 바이트의 16진수)을 씁니다. 7장의 로그 해독에서 본 방식입니다.</p>
+<pre class="code"><span class="k">import</span> urllib.parse <span class="k">as</span> u
+<span class="p">print</span>(u.quote(<span class="s">"동아리 COM'S"</span>))
+<span class="p">print</span>(u.unquote(<span class="s">"%EB%8F%99"</span>))</pre>
+<pre class="output">%EB%8F%99%EC%95%84%EB%A6%AC%20COM%27S
+동</pre>
+    <p>한글 "동"은 UTF-8로 3바이트(<code>EB 8F 99</code>)라 <code>%EB%8F%99</code>가 됩니다. 공백은 <code>%20</code>(또는 폼에서 <code>+</code>), 작은따옴표는 <code>%27</code>입니다.</p>
+    <p>모스 부호는 점(<code>.</code>)과 선(<code>-</code>)의 조합입니다. 문자 사이는 공백, 단어 사이는 더 긴 구분(<code>/</code>)으로 적는 경우가 많습니다. 표를 만들어 풀면 됩니다.</p>
+<pre class="code">mm = {<span class="s">'.-'</span>:<span class="s">'A'</span>, <span class="s">'-.-.'</span>:<span class="s">'C'</span>, <span class="s">'---'</span>:<span class="s">'O'</span>, <span class="s">'--'</span>:<span class="s">'M'</span>, <span class="s">'...'</span>:<span class="s">'S'</span>}
+code = <span class="s">"-.-. --- -- ..."</span>
+<span class="p">print</span>(code.split())
+<span class="p">print</span>(<span class="s">""</span>.join(mm[x] <span class="k">for</span> x <span class="k">in</span> code.split()))</pre>
+<pre class="output">['-.-.', '---', '--', '...']
+COMS</pre>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>생김새</th><th>의심할 인코딩</th><th>시도할 도구</th></tr>
+      <tr><td><code>%EB%8F%99</code></td><td>URL(퍼센트) 인코딩</td><td><code>urllib.parse.unquote</code></td></tr>
+      <tr><td><code>Q09NU3s=</code></td><td>Base64</td><td><code>base64 -d</code></td></tr>
+      <tr><td><code>434f4d53</code></td><td>16진수 바이트</td><td><code>xxd -r -p</code>, <code>bytes.fromhex</code></td></tr>
+      <tr><td><code>01000011 01001111</code></td><td>2진수 바이트</td><td><code>int(x, 2)</code></td></tr>
+      <tr><td><code>-.-. --- -- ...</code></td><td>모스 부호</td><td>표 대조</td></tr>
+      <tr><td><code>PBZF</code> (읽히지 않는 영문)</td><td>시저/ROT13</td><td>12장 전수 시도</td></tr>
+      <tr><td>글자가 <code>�</code>로 깨짐</td><td>인코딩 불일치</td><td>UTF-8 ↔ EUC-KR 바꿔 읽기</td></tr>
+    </table></div>
+    <div class="note"><b>CyberChef 같은 도구</b>인코딩을 여러 번 겹쳐 놓은 문제(예: Base64 → 16진수 → ROT13)는 <b>CyberChef</b> 같은 변환 도구에서 순서를 조립해 풀면 편합니다. 도구에 입력하는 자료는 CTF 문제처럼 공개해도 되는 합성 자료만 쓰고, 실제 개인정보·비밀번호·토큰은 외부 웹 도구에 붙여 넣지 않습니다.</div>
+
+    <h3 id="misc-regex"><span class="num">13-3</span>정규식과 표 정규화</h3>
+    <p>정규식은 글자 패턴을 찾는 도구입니다. 긴 로그·텍스트에서 필요한 값만 뽑을 때 씁니다. 합성 로그에서 사용자 번호, 시각, 플래그 모양을 뽑아 봅니다.</p>
+<pre class="code"><span class="k">import</span> re
+log = <span class="s">"2026-03-14 01:02:16 login ok user=m-0107 ip=203.0.113.50\n2026-03-14 01:03:02 denied user=m-0107 ip=203.0.113.50"</span>
+<span class="p">print</span>(re.findall(<span class="s">r"user=(m-\d+)"</span>, log))
+<span class="p">print</span>(re.findall(<span class="s">r"\d{2}:\d{2}:\d{2}"</span>, log))
+<span class="p">print</span>(re.search(<span class="s">r"denied.*"</span>, log).group())
+<span class="p">print</span>(re.findall(<span class="s">r"COMS\{[^}]*\}"</span>, <span class="s">"x COMS{a_b} y COMS{c}"</span>))</pre>
+<pre class="output">['m-0107', 'm-0107']
+['01:02:16', '01:03:02']
+denied user=m-0107 ip=203.0.113.50
+['COMS{a_b}', 'COMS{c}']</pre>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>패턴</th><th>뜻</th></tr>
+      <tr><td><code>\d</code> / <code>\d+</code></td><td>숫자 한 글자 / 하나 이상</td></tr>
+      <tr><td><code>\w</code></td><td>글자·숫자·밑줄</td></tr>
+      <tr><td><code>.</code> / <code>.*</code></td><td>아무 글자 한 개 / 줄 끝까지</td></tr>
+      <tr><td><code>[^}]*</code></td><td><code>}</code>가 아닌 글자의 연속</td></tr>
+      <tr><td><code>( )</code></td><td>괄호 안만 뽑기(그룹)</td></tr>
+      <tr><td><code>\{ \}</code></td><td>중괄호 글자 자체(이스케이프)</td></tr>
+    </table></div>
+    <p>이제 Misc의 대표 유형인 <b>표 정규화</b>입니다. 문서 첫머리의 두 가상 표를 합칩니다. 문자열 그대로는 <code>"07"</code>과 <code>"7"</code>이 다르므로 숫자로 바꿔서 대조합니다.</p>
+<pre class="code"><span class="k">import</span> csv, io
+a = <span class="s">"id,이름\n07,세미나\n12,스터디\n"</span>
+b = <span class="s">"id,상태\n7,완료\n12,진행\n99,미정\n"</span>
+A = {<span class="p">int</span>(r[<span class="s">'id'</span>]): r[<span class="s">'이름'</span>] <span class="k">for</span> r <span class="k">in</span> csv.DictReader(io.StringIO(a))}
+B = {<span class="p">int</span>(r[<span class="s">'id'</span>]): r[<span class="s">'상태'</span>] <span class="k">for</span> r <span class="k">in</span> csv.DictReader(io.StringIO(b))}
+<span class="k">for</span> k <span class="k">in</span> <span class="p">sorted</span>(B):
+    <span class="p">print</span>(k, A.get(k, <span class="s">'(없음)'</span>), B[k])
+<span class="p">print</span>(<span class="s">"07"</span> == <span class="s">"7"</span>, <span class="p">int</span>(<span class="s">"07"</span>) == <span class="p">int</span>(<span class="s">"7"</span>))</pre>
+<pre class="output">7 세미나 완료
+12 스터디 진행
+99 (없음) 미정
+False True</pre>
+    <p>7번은 연결되고, 99번은 표 A에 없어 <b>연결할 수 없는 행</b>으로 남습니다. "없음"을 억지로 채우지 않고 따로 표시하는 것이 정확한 처리입니다.</p>
+    <div class="warn"><b>정규화는 문제가 지정한 규칙대로</b>앞의 0을 지우는 처리가 항상 옳은 것은 아닙니다(예: 우편번호 <code>01234</code>는 문자열). 문제에 적힌 변환 규칙을 먼저 읽고, 규칙에 없는 가정은 하지 않습니다. 두 기록을 이름만으로 합치는 일도 오판의 흔한 원인입니다.</div>
+
+    <h3 id="misc-habit"><span class="num">13-4</span>문제 풀이 기록 습관</h3>
+    <p>CTF 풀이는 <b>정답을 맞히는 것보다 과정을 남기는 것</b>이 실력이 됩니다. 같은 유형을 다음에 만났을 때 처음부터 다시 생각하지 않아도 되기 때문입니다. 한 문제당 아래 칸만 채워도 충분합니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>항목</th><th>예시</th></tr>
+      <tr><td>문제·분야</td><td>LOGS-03 / 로그 분석</td></tr>
+      <tr><td>받은 자료</td><td>access.log 14줄, 시간은 UTC</td></tr>
+      <tr><td>처음 관찰</td><td>401이 5번, 이어서 200</td></tr>
+      <tr><td>시도한 것</td><td><code>awk '$9==401'</code>로 IP 집계 → 한 IP에 집중</td></tr>
+      <tr><td>막힌 곳 / 실수</td><td>시간대를 UTC로 착각해 KST와 어긋남</td></tr>
+      <tr><td>풀이 한 줄</td><td>같은 IP의 연속 실패 후 성공 시각 = 정답 형식의 값</td></tr>
+      <tr><td>다음에 쓸 도구·패턴</td><td><code>sort | uniq -c | sort -nr</code></td></tr>
+    </table></div>
+    <div class="tip"><b>습관 세 가지</b>① 막힌 지점에서 <b>시도한 방법을 지우지 말고</b> 적어 둡니다. ② 풀고 나면 <b>고치는 방법(방어)</b>을 한 줄 덧붙입니다. 공격 지식이 아니라 방어 지식이 남는 습관입니다. ③ 정답(플래그)은 다른 사람에게 바로 알려 주지 않고, 힌트와 접근법을 나눕니다.</div>
     <p><b>직접 해보기</b> — 가상 CSV 세 줄에서 숫자 ID를 정규화해 연결하고, 연결할 수 없는 행을 하나 만들어 그 이유를 적으세요.</p>
     <p><a href="/study/security/practice">이 장의 실습 문제 풀기</a></p>
     <p><a href="/study/ctf?category=MISC">관련 CTF 문제에서 가상 자료 분석하기</a></p>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 한글 "한" 한 글자는 UTF-8로 몇 바이트이고 어떤 값인가요?</summary><span class="ans">3바이트, <code>ed 95 9c</code></span> — 영문은 1바이트, 한글은 보통 3바이트입니다.</details>
+      <details><summary>Q2. <code>%EB%8F%99</code>는 무엇이고 어떻게 풀까요?</summary><span class="ans">URL 퍼센트 인코딩, <code>urllib.parse.unquote</code> → "동"</span> — <code>%XX</code>는 바이트의 16진수입니다.</details>
+      <details><summary>Q3. 2진수 <code>01000011</code>은 어떤 글자일까요?</summary><span class="ans">C</span> — 10진수 67이고 ASCII에서 대문자 C입니다.</details>
+      <details><summary>Q4. 표 A의 <code>id=07</code>과 표 B의 <code>id=7</code>을 연결하려면?</summary><span class="ans">두 값을 숫자로 정규화한 뒤 비교</span> — 문자열 그대로는 다릅니다. 단, 문제가 지정한 규칙을 먼저 확인합니다.</details>
+      <details><summary>Q5. 글자가 <code>�</code>로 깨져 나올 때 가장 먼저 의심할 것은?</summary><span class="ans">인코딩 불일치(예: EUC-KR을 UTF-8로 읽음)</span> — 다른 인코딩으로 바꿔 읽어 봅니다.</details>
+    </div>
+    <div class="tip"><b>🧩 13장 미니 과제</b>"COMS"라는 단어를 ① 16진수 바이트 ② 2진수 8비트 ③ Base64 ④ 모스 부호 ⑤ URL 인코딩 세 글자 이상 포함 문장으로 각각 바꿔 적고, 파이썬 한 줄씩으로 원래대로 되돌린 결과를 표로 정리하세요. 마지막에 이 문제의 풀이 기록(7칸 표)을 작성합니다.</div>
     <label class="done-check"><input type="checkbox" data-done="misc"> 13장 완료</label>
   </section>
 </div>

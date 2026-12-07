@@ -5,6 +5,7 @@
   <div class="progress-label" id="progress-label">진도 0 / 5</div>
   <ol>
     <li><a href="#start">0. 시작하기</a></li>
+    <li class="sub"><a href="#start-folder">폴더 구조와 파일 이름</a></li>
     <li><a href="#html">1. HTML — 뼈대</a></li>
     <li class="sub"><a href="#html-tag">태그란?</a></li>
     <li class="sub"><a href="#html-skeleton">기본 뼈대</a></li>
@@ -13,6 +14,9 @@
     <li class="sub"><a href="#html-list">목록 · 표</a></li>
     <li class="sub"><a href="#html-layout">구역 나누기</a></li>
     <li class="sub"><a href="#html-form">입력 받기</a></li>
+    <li class="sub"><a href="#html-semantic">시맨틱 태그</a></li>
+    <li class="sub"><a href="#html-validate">폼 입력 검증</a></li>
+    <li class="sub"><a href="#html-a11y">접근성 · alt</a></li>
     <li><a href="#css">2. CSS — 꾸미기</a></li>
     <li class="sub"><a href="#css-basic">문법과 연결</a></li>
     <li class="sub"><a href="#css-selector">선택자</a></li>
@@ -20,6 +24,11 @@
     <li class="sub"><a href="#css-box">박스 모델</a></li>
     <li class="sub"><a href="#css-flex">Flexbox 배치</a></li>
     <li class="sub"><a href="#css-hover">hover · 반응형</a></li>
+    <li class="sub"><a href="#css-grid">Grid 배치</a></li>
+    <li class="sub"><a href="#css-responsive">미디어 쿼리</a></li>
+    <li class="sub"><a href="#css-var">CSS 변수</a></li>
+    <li class="sub"><a href="#css-specificity">선택자 우선순위</a></li>
+    <li class="sub"><a href="#css-mistakes">레이아웃 실수</a></li>
     <li><a href="#js">3. JavaScript — 동작</a></li>
     <li class="sub"><a href="#js-start">연결과 콘솔</a></li>
     <li class="sub"><a href="#js-var">변수와 자료형</a></li>
@@ -27,8 +36,19 @@
     <li class="sub"><a href="#js-func">함수</a></li>
     <li class="sub"><a href="#js-dom">DOM 조작</a></li>
     <li class="sub"><a href="#js-event">이벤트</a></li>
+    <li class="sub"><a href="#js-delegate">이벤트 위임</a></li>
+    <li class="sub"><a href="#js-array">배열 메서드</a></li>
+    <li class="sub"><a href="#js-template">템플릿 리터럴</a></li>
+    <li class="sub"><a href="#js-async">fetch · async/await</a></li>
+    <li class="sub"><a href="#js-storage">localStorage</a></li>
+    <li class="sub"><a href="#js-errors">자주 만나는 오류</a></li>
     <li><a href="#project">4. 실습: 할 일 목록</a></li>
+    <li class="sub"><a href="#project-steps">단계별 체크리스트</a></li>
+    <li class="sub"><a href="#project-extend">확장 과제</a></li>
     <li><a href="#next">5. 막힐 때 · 다음 단계</a></li>
+    <li class="sub"><a href="#next-devtools">개발자 도구 디버깅</a></li>
+    <li class="sub"><a href="#next-deploy">GitHub Pages 배포</a></li>
+    <li class="sub"><a href="#next-path">다음 학습 경로</a></li>
   </ol>
 </nav>
 
@@ -78,6 +98,30 @@
 <textarea data-lang="html"><h1>안녕하세요, COM's!</h1>
 <p>제 첫 웹페이지입니다.</p></textarea>
   </div>
+
+  <h3 id="start-folder">폴더 구조와 파일 이름 규칙</h3>
+  <p>처음부터 파일을 정리해두면 나중에 경로 오류로 고생하지 않습니다. 이 스터디에서 만들 폴더는 아래 모양을 기본으로 합니다.</p>
+<pre class="code" data-run="false">my-web/
+├─ index.html      <span class="c">← 첫 화면. 주소만 치면 서버가 가장 먼저 찾는 이름</span>
+├─ style.css       <span class="c">← 2장에서 만드는 CSS</span>
+├─ script.js       <span class="c">← 3장에서 만드는 JavaScript</span>
+└─ images/
+   └─ photo.jpg    <span class="c">← 사진은 폴더로 따로 모으기</span></pre>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>파일</th><th>맡는 일</th><th>HTML에서 연결하는 법</th></tr>
+    <tr><td><code>index.html</code></td><td>내용과 구조</td><td>브라우저가 직접 엽니다</td></tr>
+    <tr><td><code>style.css</code></td><td>모양과 배치</td><td><code>&lt;link rel="stylesheet" href="style.css"&gt;</code></td></tr>
+    <tr><td><code>script.js</code></td><td>동작</td><td><code>&lt;script src="script.js"&gt;&lt;/script&gt;</code></td></tr>
+  </table></div>
+  <div class="warn"><b>파일 이름 규칙</b>영어 소문자와 숫자, 하이픈(<code>-</code>)만 쓰세요. 공백과 한글, 대문자는 피합니다. <code>My Photo.JPG</code>를 <code>my-photo.jpg</code>라고 적으면 내 컴퓨터에서는 열리는 경우가 있어도, 대소문자를 구분하는 서버(GitHub Pages 등)에 올리면 이미지가 사라집니다.</div>
+
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. 웹 서버가 주소만 입력했을 때 가장 먼저 보여주는 파일 이름은?</summary><span class="ans">index.html</span> — 폴더의 대표 페이지 이름입니다.</details>
+    <details><summary>Q2. HTML, CSS, JavaScript 세 가지는 각각 무엇을 정하나요?</summary><span class="ans">HTML은 구조(무엇이 있는지), CSS는 모양(어떻게 보이는지), JavaScript는 동작(어떻게 움직이는지)</span> — 집으로 치면 뼈대, 인테리어, 전기입니다.</details>
+    <details><summary>Q3. 파일 이름을 <code>My Photo.JPG</code>로 두면 안 좋은 이유는?</summary><span class="ans">공백·한글·대문자가 섞이면 경로를 적을 때 오타가 나기 쉽고, 대소문자를 구분하는 서버에서는 파일을 못 찾습니다.</span> <code>my-photo.jpg</code>처럼 소문자와 하이픈을 씁니다.</details>
+  </div>
+  <div class="tip"><b>🧩 0장 미니 과제</b><code>my-web</code> 폴더에 <code>index.html</code>을 만들고 본문에 내 이름을 쓴 뒤 Live Server로 열어보세요. 그 상태에서 <code>F12</code>를 눌러 개발자 도구를 열고, Console 탭이 비어 있는지(빨간 오류가 없는지) 확인하면 성공입니다.</div>
 
   <label class="done-check"><input type="checkbox" data-done="start"> 0장 완료!</label>
 </section>
@@ -151,7 +195,7 @@
     <li><code>alt</code>: 이미지가 안 뜰 때 나오는 글, 시각장애인용 화면 읽기 프로그램이 읽어주는 글. 꼭 쓰는 습관을 들이세요.</li>
     <li><code>width</code>: 이미지 너비(픽셀).</li>
   </ul>
-  <div class="demo" data-height="330" data-hint="width 값을 바꿔보고, src를 일부러 틀리게 써서 alt 글자가 나오는지 보세요.">
+  <div class="demo" data-height="330" data-hint="width 값을 바꿔보고, src를 일부러 틀리게 써서 alt 글자가 나오는지 보세요. 링크는 예제 상자 안에서는 열리지 않으니 내 컴퓨터의 HTML 파일에서 눌러 보세요.">
 <textarea data-lang="html"><p>
   <a href="https://coms.kw.ac.kr" target="_blank">COM's 홈페이지 (새 탭)</a>
 </p>
@@ -266,14 +310,124 @@
 <button>지원하기</button></textarea>
   </div>
 
+  <h3 id="html-semantic"><span class="num">1-8</span>시맨틱 태그로 페이지 짜기</h3>
+  <p>1-6의 header · nav · main · section · footer에 <code>&lt;article&gt;</code>과 <code>&lt;aside&gt;</code>를 더하면 대부분의 사이트 구조를 표현할 수 있습니다. 모양은 <code>div</code>와 똑같이 보여도, <b>이름표가 있으면</b> 화면 읽기 프로그램이 "메뉴로 건너뛰기"를 하고 검색엔진도 어디가 핵심인지 압니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>태그</th><th>쓰는 곳</th><th>기억할 점</th></tr>
+    <tr><td><code>&lt;header&gt;</code></td><td>페이지(또는 section) 맨 위 머리말</td><td>로고·제목이 들어갑니다. section 안에도 쓸 수 있어요.</td></tr>
+    <tr><td><code>&lt;nav&gt;</code></td><td>주요 메뉴 링크 모음</td><td>링크가 있다고 전부 nav는 아닙니다. 사이트의 큰 메뉴만.</td></tr>
+    <tr><td><code>&lt;main&gt;</code></td><td>페이지의 핵심 내용</td><td>한 페이지에 <b>하나만</b>.</td></tr>
+    <tr><td><code>&lt;section&gt;</code></td><td>제목이 있는 한 주제 묶음</td><td>보통 안에 <code>h2</code>가 있습니다.</td></tr>
+    <tr><td><code>&lt;article&gt;</code></td><td>따로 떼어내도 말이 되는 글 (게시글, 카드, 댓글)</td><td>목록의 한 칸 한 칸에 잘 어울립니다.</td></tr>
+    <tr><td><code>&lt;aside&gt;</code></td><td>본문 옆 곁다리 (관련 글, 광고, 사이드바)</td><td>없어도 본문 이해에는 지장이 없는 내용.</td></tr>
+    <tr><td><code>&lt;footer&gt;</code></td><td>맨 아래 (연락처, 저작권)</td><td>section 안에도 쓸 수 있어요.</td></tr>
+  </table></div>
+<pre class="code" data-run="false"><span class="k">&lt;body&gt;</span>
+  <span class="k">&lt;header&gt;</span> 로고 <span class="k">&lt;nav&gt;</span> 메뉴 <span class="k">&lt;/nav&gt;</span> <span class="k">&lt;/header&gt;</span>
+  <span class="k">&lt;main&gt;</span>
+    <span class="k">&lt;section&gt;</span>
+      <span class="k">&lt;h2&gt;</span>공지<span class="k">&lt;/h2&gt;</span>
+      <span class="k">&lt;article&gt;</span> 공지 한 건 <span class="k">&lt;/article&gt;</span>
+      <span class="k">&lt;article&gt;</span> 공지 한 건 <span class="k">&lt;/article&gt;</span>
+    <span class="k">&lt;/section&gt;</span>
+    <span class="k">&lt;aside&gt;</span> 관련 링크 <span class="k">&lt;/aside&gt;</span>
+  <span class="k">&lt;/main&gt;</span>
+  <span class="k">&lt;footer&gt;</span> 연락처 <span class="k">&lt;/footer&gt;</span>
+<span class="k">&lt;/body&gt;</span></pre>
+  <div class="demo" data-height="330" data-hint="article을 하나 더 복사해서 붙이고, aside의 글을 바꿔보세요. CSS 탭은 구역 경계를 보이게 한 것입니다.">
+<textarea data-lang="html"><main>
+  <section>
+    <h2>COM's 공지</h2>
+    <article>
+      <h3>신입 부원 모집</h3>
+      <p>3월 첫째 주까지 지원할 수 있습니다.</p>
+    </article>
+    <article>
+      <h3>웹 스터디 시작</h3>
+      <p>매주 수요일 저녁 7시에 모입니다.</p>
+    </article>
+  </section>
+  <aside>
+    <h3>관련 링크</h3>
+    <p>스터디 신청은 지원하기 메뉴에서 합니다.</p>
+  </aside>
+</main></textarea>
+<textarea data-lang="css">main, section, article, aside {
+  border: 2px dashed #999;
+  padding: 8px;
+  margin: 8px;
+}
+aside { background: #f4f6fb; }</textarea>
+  </div>
+  <div class="warn"><b>제목 순서를 지키세요</b><code>h1</code>은 페이지에 하나, 그 아래는 <code>h2 → h3</code> 순서로 내려갑니다. 글자 크기가 마음에 안 든다고 <code>h4</code>를 먼저 쓰면 구조가 깨집니다. 크기는 CSS로 바꾸세요.</div>
+
+  <h3 id="html-validate"><span class="num">1-9</span>폼 입력 검증 속성</h3>
+  <p>HTML만으로도 "빈 칸이면 안 됨", "이메일 모양이어야 함" 같은 검사를 할 수 있습니다. 검사를 통과하지 못하면 브라우저가 제출을 멈추고 안내 말풍선을 띄웁니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>속성</th><th>예시</th><th>뜻</th></tr>
+    <tr><td><code>required</code></td><td><code>&lt;input required&gt;</code></td><td>비워두면 제출 불가</td></tr>
+    <tr><td><code>type="email"</code></td><td><code>&lt;input type="email"&gt;</code></td><td>@가 들어간 이메일 모양만 허용. 휴대폰에서는 이메일용 키보드가 뜸</td></tr>
+    <tr><td><code>minlength</code> / <code>maxlength</code></td><td><code>minlength="2" maxlength="10"</code></td><td>글자 수 제한</td></tr>
+    <tr><td><code>min</code> / <code>max</code></td><td><code>type="number" min="1" max="4"</code></td><td>숫자 범위</td></tr>
+    <tr><td><code>pattern</code></td><td><code>pattern="[0-9]{10}"</code></td><td>정규식 모양 검사 (예: 숫자 10자리). <code>title</code>에 안내 문구를 함께 씁니다.</td></tr>
+    <tr><td><code>placeholder</code></td><td><code>placeholder="홍길동"</code></td><td>입력 예시. 입력을 시작하면 사라지므로 이름표(label)를 대신하지 못합니다.</td></tr>
+  </table></div>
+  <div class="demo" data-height="440" data-hint="모두 비워두고, 그다음 이메일에 'abc'만 쓰고, 학번에 9자리만 써서 가입을 눌러보세요. 모두 통과하면 아래에 결과가 나옵니다.">
+<textarea data-lang="html"><form id="join">
+  <p><label for="f-name">이름 (2~10자)</label><br>
+  <input id="f-name" name="name" required minlength="2" maxlength="10"></p>
+  <p><label for="f-email">이메일</label><br>
+  <input id="f-email" name="email" type="email" required placeholder="you@kw.ac.kr"></p>
+  <p><label for="f-id">학번 (숫자 10자리)</label><br>
+  <input id="f-id" name="sid" required pattern="[0-9]{10}" title="숫자 10자리를 입력하세요"></p>
+  <p><label for="f-year">학년 (1~4)</label><br>
+  <input id="f-year" name="year" type="number" min="1" max="4" value="1"></p>
+  <button type="submit">가입</button>
+</form>
+<p id="result"></p></textarea>
+<textarea data-lang="js">const form = document.querySelector("#join");
+const result = document.querySelector("#result");
+
+form.addEventListener("submit", function (event) {
+  event.preventDefault();   // 검증을 통과했을 때만 이 줄에 도착합니다
+  const data = new FormData(form);
+  result.textContent = `${data.get("name")}님 가입 완료 (${data.get("email")})`;
+});</textarea>
+  </div>
+  <div class="warn"><b>브라우저 검사만 믿지 마세요</b>이 검사는 사용자를 돕는 장치일 뿐, 개발자 도구로 쉽게 지울 수 있습니다. 진짜 서비스에서는 서버에서도 반드시 다시 검사해야 합니다.</div>
+
+  <h3 id="html-a11y"><span class="num">1-10</span>접근성: label 연결과 alt 작성법</h3>
+  <p>접근성은 시각장애인, 키보드만 쓰는 사람, 느린 인터넷 환경 등 <b>누구나</b> 페이지를 쓸 수 있게 하는 일입니다. HTML만 정확히 써도 절반은 해결됩니다.</p>
+  <ul>
+    <li><b>label 연결</b>: <code>&lt;label for="x"&gt;</code>의 <code>for</code>와 입력칸의 <code>id="x"</code>를 같게 합니다. 읽어주는 프로그램이 입력칸의 이름을 알려주고, 글자를 눌러도 입력칸이 선택돼 터치하기 쉬워집니다. 입력칸을 label 안에 넣어 감싸는 방법도 됩니다.</li>
+    <li><b>글자 없는 버튼</b>: 아이콘만 있는 버튼에는 <code>aria-label="검색"</code>처럼 이름을 붙입니다.</li>
+    <li><b>alt는 "사진을 못 보는 사람에게 말로 설명한다면"</b>이라는 기준으로 씁니다.</li>
+  </ul>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>상황</th><th>나쁜 alt</th><th>좋은 alt</th></tr>
+    <tr><td>공원에서 달리는 강아지 사진</td><td><code>alt="image"</code></td><td><code>alt="공원에서 공을 물고 달리는 갈색 강아지"</code></td></tr>
+    <tr><td>집 모양 아이콘 링크</td><td><code>alt="아이콘"</code></td><td><code>alt="홈으로 가기"</code> (그림이 아니라 <b>하는 일</b>)</td></tr>
+    <tr><td>꾸미기용 구분선</td><td><code>alt="구분선 그림"</code></td><td><code>alt=""</code> (비워두면 읽지 않고 건너뜀)</td></tr>
+    <tr><td>지원자 수 그래프</td><td><code>alt="그래프"</code></td><td><code>alt="3월부터 6월까지 지원자가 12명에서 40명으로 늘었다"</code></td></tr>
+  </table></div>
+  <div class="demo" data-height="200" data-hint="src가 일부러 틀려서 그림 대신 alt 글자가 보입니다. alt를 바꿔보고, 아래 버튼은 글자가 없는데도 이름이 있는 상태입니다.">
+<textarea data-lang="html"><img src="없는-사진.jpg" alt="공원에서 공을 물고 달리는 갈색 강아지" width="260">
+<p>
+  <button aria-label="검색">🔍</button>
+  <label><input type="checkbox"> 알림 받기</label>
+</p></textarea>
+  </div>
+  <div class="tip"><b>키보드로 써보기</b>마우스를 치우고 <code>Tab</code> 키만으로 링크와 입력칸을 오갈 수 있는지 확인해보세요. 순서가 이상하거나 어디에 커서가 있는지 안 보이면 구조를 고칠 곳입니다.</div>
+
   <div class="quiz">
     <h4>✅ 확인 문제</h4>
     <details><summary>Q1. 화면에 실제로 보이는 내용은 &lt;head&gt;와 &lt;body&gt; 중 어디에 써야 할까요?</summary><span class="ans">&lt;body&gt;</span> — head에는 제목(탭 이름), 글자 인코딩 같은 설정만 들어갑니다.</details>
     <details><summary>Q2. 이미지가 안 뜰 때 대신 보이는 글을 정하는 속성은?</summary><span class="ans">alt</span> — <code>&lt;img src="..." alt="설명"&gt;</code></details>
     <details><summary>Q3. 다음 코드의 잘못된 점은? <code>&lt;p&gt;안녕 &lt;strong&gt;반가워&lt;/p&gt;&lt;/strong&gt;</code></summary><span class="ans">닫는 순서가 틀렸습니다.</span> 나중에 연 strong을 먼저 닫아야 해요: <code>&lt;p&gt;안녕 &lt;strong&gt;반가워&lt;/strong&gt;&lt;/p&gt;</code></details>
     <details><summary>Q4. 번호가 붙는 목록을 만드는 태그는 ul과 ol 중 무엇일까요?</summary><span class="ans">ol</span> (ordered list). ul은 점 목록입니다.</details>
+    <details><summary>Q5. 입력칸에 "비워두면 제출 불가"와 "이메일 모양만 허용"을 각각 걸려면?</summary><span class="ans"><code>required</code>와 <code>type="email"</code></span> — <code>&lt;input type="email" required&gt;</code>. 단, 서버에서도 다시 검사해야 합니다. 장식용 이미지의 alt는 <code>alt=""</code>로 비워두는 것이 올바릅니다.</details>
   </div>
-  <div class="tip"><b>🧩 1장 미니 과제</b>내 컴퓨터에 <code>index.html</code>을 만들고 "자기소개 페이지"를 만들어보세요. 조건: 제목(h1), 사진 1장, 좋아하는 것 목록(ul), 내 깃허브나 SNS 링크 1개.</div>
+  <div class="tip"><b>🧩 1장 미니 과제</b>내 컴퓨터에 <code>index.html</code>을 만들고 "자기소개 페이지"를 만들어보세요. 조건: 제목(h1), 사진 1장, 좋아하는 것 목록(ul), 내 깃허브나 SNS 링크 1개. 도전: 시맨틱 태그(header · main · footer)로 구역을 나누고, 방명록 폼(이름 required, 이메일 type=email)을 하나 넣어보세요.</div>
 
   <label class="done-check"><input type="checkbox" data-done="html"> 1장 HTML 완료!</label>
 </section>
@@ -387,6 +541,19 @@ p {
       </div>
     </div>
   </div>
+<pre class="code" data-run="false">┌───────────────── margin (바깥 여백) ─────────────────┐
+│  ┌────────────── border (테두리) ──────────────┐   │
+│  │  ┌─────────── padding (안쪽 여백) ───────┐  │   │
+│  │  │                                       │  │   │
+│  │  │        content (글자, 이미지)         │  │   │
+│  │  │                                       │  │   │
+│  │  └───────────────────────────────────────┘  │   │
+│  └─────────────────────────────────────────────┘   │
+└─────────────────────────────────────────────────────┘
+
+<span class="c">width: 200px; padding: 20px; border: 3px solid; 일 때</span>
+<span class="c">기본(content-box) : 200 + 20×2 + 3×2 = 246px 차지  ← width는 content만</span>
+<span class="c">border-box        : 200px 차지 (content는 200 − 40 − 6 = 154px)</span></pre>
 <pre class="code"><span class="k">.card</span> {
   <span class="p">padding</span>: <span class="s">20px</span>;              <span class="c">← 네 방향 모두 20px</span>
   <span class="p">padding</span>: <span class="s">10px 20px</span>;         <span class="c">← 위아래 10px, 좌우 20px</span>
@@ -479,6 +646,38 @@ p {
 }</textarea>
   </div>
 
+  <p><b>자식(아이템)에 쓰는 속성</b>도 있습니다. 카드 여러 장을 공간에 맞춰 늘이고 줄이는 데 씁니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>속성 (자식에 씀)</th><th>뜻</th></tr>
+    <tr><td><code>flex: 1</code></td><td>남는 공간을 똑같이 나눠 차지. 형제가 모두 <code>flex: 1</code>이면 같은 너비.</td></tr>
+    <tr><td><code>flex: 1 1 140px</code></td><td>늘어날 수 있고(1) 줄어들 수 있고(1) 기본 너비는 140px. <code>flex-wrap: wrap</code>과 함께 쓰면 좁을 때 아래 줄로 넘어감.</td></tr>
+    <tr><td><code>align-self</code></td><td>이 아이템만 세로 정렬을 다르게 (<code>flex-end</code> 등)</td></tr>
+    <tr><td><code>order</code></td><td>HTML 순서를 바꾸지 않고 화면 순서만 바꿈 (숫자가 작을수록 앞)</td></tr>
+  </table></div>
+  <div class="demo" data-height="260" data-hint="카드 개수를 늘려보고, flex-basis(140px)를 200px로 바꿔서 한 줄에 몇 장이 들어가는지 보세요. flex-wrap: wrap;을 지우면 어떻게 될까요?">
+<textarea data-lang="html"><div class="cards">
+  <div class="card">스터디</div>
+  <div class="card">프로젝트</div>
+  <div class="card">해커톤</div>
+  <div class="card">MT</div>
+  <div class="card">세미나</div>
+</div></textarea>
+<textarea data-lang="css">.cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.card {
+  flex: 1 1 140px;   /* 늘어나고, 줄어들고, 기본 140px */
+  background: #e8eefc;
+  border: 2px solid #2b59c3;
+  border-radius: 10px;
+  padding: 18px;
+  text-align: center;
+  font-weight: bold;
+}</textarea>
+  </div>
+
   <h3 id="css-hover"><span class="num">2-6</span>마우스 반응(hover)과 반응형</h3>
   <p>선택자 뒤에 <code>:hover</code>를 붙이면 <b>마우스를 올렸을 때만</b> 적용되는 스타일이 됩니다. <code>transition</code>을 주면 변화가 부드럽게 일어납니다.</p>
   <p><b>반응형</b>은 화면 크기에 따라 디자인을 바꾸는 것입니다. <code>@media (max-width: 600px) { }</code> 안에 쓴 규칙은 화면 너비가 600px 이하일 때만 적용됩니다.</p>
@@ -507,14 +706,185 @@ p {
 }</textarea>
   </div>
 
+  <h3 id="css-grid"><span class="num">2-7</span>Grid: 행과 열로 배치하기</h3>
+  <p>Flexbox가 <b>한 줄</b>(가로 또는 세로)을 정리한다면, <b>Grid</b>는 <b>행과 열을 동시에</b> 다룹니다. 갤러리, 대시보드, 전체 페이지 틀에 잘 맞습니다. Flexbox처럼 <b>부모</b>에 <code>display: grid</code>를 주고 시작합니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>속성</th><th>예시</th><th>뜻</th></tr>
+    <tr><td><code>display: grid</code></td><td></td><td>부모를 격자로 만듦</td></tr>
+    <tr><td><code>grid-template-columns</code></td><td><code>1fr 1fr 1fr</code> 또는 <code>repeat(3, 1fr)</code></td><td>열 3개를 같은 비율로 (<code>fr</code>은 남는 공간의 몫)</td></tr>
+    <tr><td><code>grid-template-columns</code></td><td><code>repeat(auto-fit, minmax(140px, 1fr))</code></td><td>한 칸 최소 140px, 들어가는 만큼 자동으로 열을 만듦 (반응형 갤러리의 정석)</td></tr>
+    <tr><td><code>gap</code></td><td><code>12px</code></td><td>칸 사이 간격</td></tr>
+    <tr><td><code>grid-column</code></td><td><code>1 / -1</code> 또는 <code>span 2</code></td><td>한 아이템이 여러 열을 차지</td></tr>
+  </table></div>
+  <div class="demo" data-height="300" data-hint="repeat(3, 1fr)를 repeat(2, 1fr)로 바꿔보세요. .wide의 span 3을 span 2로도 바꿔보세요.">
+<textarea data-lang="html"><div class="grid">
+  <div class="cell wide">전체 폭 제목 (3칸)</div>
+  <div class="cell">1</div>
+  <div class="cell">2</div>
+  <div class="cell">3</div>
+  <div class="cell">4</div>
+  <div class="cell">5</div>
+  <div class="cell">6</div>
+</div></textarea>
+<textarea data-lang="css">.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.cell {
+  background: #2b59c3;
+  color: white;
+  padding: 18px;
+  text-align: center;
+  border-radius: 8px;
+}
+.wide {
+  grid-column: span 3;
+  background: #183a8a;
+}</textarea>
+  </div>
+  <div class="tip"><b>Flex와 Grid 고르는 법</b>메뉴처럼 <b>한 방향으로 나열</b>하면 Flexbox, 카드 갤러리처럼 <b>행과 열을 맞추면</b> Grid입니다. 둘을 섞어 써도 됩니다. 큰 틀은 Grid, 그 안의 메뉴는 Flexbox.</div>
+
+  <h3 id="css-responsive"><span class="num">2-8</span>반응형 디자인과 미디어 쿼리</h3>
+  <p>같은 페이지가 휴대폰, 태블릿, 데스크톱에서 모두 보기 좋게 하는 것이 <b>반응형 디자인</b>입니다. 준비물은 둘입니다.</p>
+  <ol>
+    <li>HTML head의 <code>&lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;</code> (0장 뼈대에 들어있던 그 줄). 없으면 휴대폰이 데스크톱 화면을 축소해서 보여줍니다.</li>
+    <li>CSS의 <b>미디어 쿼리</b>: <code>@media (조건) { 규칙 }</code>. 조건이 맞을 때만 안의 규칙이 켜집니다.</li>
+  </ol>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>조건</th><th>뜻</th><th>자주 쓰는 기준 너비</th></tr>
+    <tr><td><code>(max-width: 600px)</code></td><td>화면이 600px <b>이하</b>일 때</td><td>휴대폰: ~600px</td></tr>
+    <tr><td><code>(min-width: 768px)</code></td><td>화면이 768px <b>이상</b>일 때</td><td>태블릿: 768px~</td></tr>
+    <tr><td><code>(min-width: 1024px)</code></td><td>화면이 1024px 이상일 때</td><td>데스크톱: 1024px~</td></tr>
+  </table></div>
+  <p>요령은 <b>작은 화면을 기본으로 쓰고</b>, 넓어질 때 <code>min-width</code>로 규칙을 추가하는 것입니다(모바일 우선). 아래 예제는 기본 1열, 넓은 화면에서 3열이 됩니다.</p>
+  <div class="demo" data-height="260" data-hint="min-width: 600px를 5000px로 바꾸면 항상 1열이 되고, 0px로 바꾸면 항상 3열이 됩니다. 실제 사이트에서는 개발자 도구(F12)의 휴대폰 아이콘으로 폭을 바꿔 확인합니다.">
+<textarea data-lang="html"><div class="layout">
+  <div class="box">소개</div>
+  <div class="box">활동</div>
+  <div class="box">지원</div>
+</div>
+<p class="note">넓은 화면: 3열 / 좁은 화면: 1열</p></textarea>
+<textarea data-lang="css">.layout {
+  display: grid;
+  grid-template-columns: 1fr;   /* 기본: 1열 (모바일) */
+  gap: 10px;
+}
+.box {
+  background: #e8eefc;
+  border: 2px solid #2b59c3;
+  padding: 20px;
+  text-align: center;
+  border-radius: 8px;
+}
+
+@media (min-width: 600px) {
+  .layout {
+    grid-template-columns: repeat(3, 1fr);   /* 넓으면 3열 */
+  }
+}</textarea>
+  </div>
+  <div class="warn"><b>가로 스크롤이 생긴다면</b>고정 너비(<code>width: 800px</code>)가 화면보다 넓어서입니다. <code>max-width</code>와 <code>%</code>를 쓰고, 이미지에는 <code>img { max-width: 100%; height: auto; }</code>를 넣어두세요.</div>
+
+  <h3 id="css-var"><span class="num">2-9</span>CSS 변수로 색과 간격 한곳에서 관리하기</h3>
+  <p>같은 파란색을 열 군데에 쓰고 있는데 바꾸려면 열 군데를 다 고쳐야 할까요? <b>CSS 변수</b>(사용자 지정 속성)는 값을 한 번만 정의하고 여러 곳에서 불러 씁니다. 이름은 <code>--</code>로 시작하고, 꺼낼 때는 <code>var(--이름)</code>입니다.</p>
+<pre class="code" data-run="false" data-lang="css"><span class="k">:root</span> {                         <span class="c">← :root = 문서 전체. 모든 요소가 쓸 수 있음</span>
+  <span class="p">--main</span>: <span class="s">#2b59c3</span>;
+  <span class="p">--radius</span>: <span class="s">10px</span>;
+}
+<span class="k">.btn</span> {
+  <span class="p">background</span>: <span class="s">var(--main)</span>;
+  <span class="p">border-radius</span>: <span class="s">var(--radius)</span>;
+  <span class="p">color</span>: <span class="s">var(--text, white)</span>;   <span class="c">← 두 번째 값은 변수가 없을 때 쓸 기본값</span>
+}</pre>
+  <p>변수는 <b>범위</b>를 가집니다. 부모에서 값을 다시 정하면 그 안의 자식들만 바뀌므로, 다크 모드나 테마 바꾸기에 딱 맞습니다.</p>
+  <div class="demo" data-height="220" data-hint="'테마 바꾸기'를 눌러보세요. CSS의 .dark 규칙은 변수 값만 바꿉니다. --main을 다른 색 코드로 바꿔보세요.">
+<textarea data-lang="html"><div class="theme" id="theme">
+  <h3>COM's 웹 스터디</h3>
+  <p>변수 몇 개로 색이 한 번에 바뀝니다.</p>
+  <button id="toggle">테마 바꾸기</button>
+</div></textarea>
+<textarea data-lang="css">:root {
+  --bg: #ffffff;
+  --text: #1d1d1f;
+  --main: #2b59c3;
+}
+.dark {
+  --bg: #1d1d1f;
+  --text: #f5f5f7;
+  --main: #8fb0ff;
+}
+.theme {
+  background: var(--bg);
+  color: var(--text);
+  padding: 16px;
+  border: 2px solid var(--main);
+  border-radius: 12px;
+}
+.theme h3 { color: var(--main); margin-top: 0; }
+button {
+  background: var(--main);
+  color: var(--bg);
+  border: none;
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+}</textarea>
+<textarea data-lang="js">const theme = document.querySelector("#theme");
+document.querySelector("#toggle").addEventListener("click", function () {
+  theme.classList.toggle("dark");
+});</textarea>
+  </div>
+
+  <h3 id="css-specificity"><span class="num">2-10</span>선택자 우선순위(명시도)</h3>
+  <p>같은 요소에 규칙 여러 개가 부딪치면 <b>더 구체적인 선택자</b>가 이기고, 구체성이 같으면 <b>나중에 쓴 규칙</b>이 이깁니다. 구체성은 아래 점수를 더해서 비교합니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>종류</th><th>예</th><th>점수</th></tr>
+    <tr><td>인라인 스타일</td><td><code>style="color: red"</code></td><td>1000</td></tr>
+    <tr><td>아이디 선택자</td><td><code>#logo</code></td><td>100</td></tr>
+    <tr><td>클래스 · 속성 · 가상 클래스</td><td><code>.card</code>, <code>[type="text"]</code>, <code>:hover</code></td><td>10</td></tr>
+    <tr><td>태그 · 가상 요소</td><td><code>p</code>, <code>a</code>, <code>::before</code></td><td>1</td></tr>
+    <tr><td>전체 선택자</td><td><code>*</code></td><td>0</td></tr>
+  </table></div>
+  <p>예: <code>nav a.active</code> = 1 + 1 + 10 = <b>12</b>, <code>#menu a</code> = 100 + 1 = <b>101</b>, <code>.menu .item.on</code> = 10 + 10 + 10 = <b>30</b>. 점수가 큰 쪽이 이깁니다. 아래 예제에서 문단은 무슨 색일까요? 먼저 예상한 뒤 실행해보세요.</p>
+  <div class="demo" data-height="170" data-hint="색을 예상한 뒤 확인하세요. 정답은 #special(100점)입니다. #special 규칙을 지우면 .note(10점), 그것도 지우면 p(1점)가 이깁니다.">
+<textarea data-lang="html"><p id="special" class="note">이 문단은 무슨 색일까요?</p></textarea>
+<textarea data-lang="css">p {
+  color: gray;       /* 1점 */
+}
+.note {
+  color: blue;       /* 10점 */
+}
+#special {
+  color: crimson;    /* 100점 */
+}
+p {
+  color: green;      /* 1점이지만 나중에 쓰였음 → 그래도 100점을 못 이김 */
+}</textarea>
+  </div>
+  <div class="warn"><b>!important는 마지막 수단</b><code>color: red !important;</code>는 점수 계산을 무시하고 이기지만, 이걸 하나 쓰면 다른 규칙으로 덮을 수 없어서 점점 더 많은 !important가 필요해집니다. 선택자를 구체적으로 쓰거나 규칙 순서를 바꿔서 해결하는 게 정석입니다. 한 요소를 꾸밀 때 <code>#id</code>를 남발하지 말고 class 위주로 쓰면 점수 싸움이 줄어듭니다.</div>
+
+  <h3 id="css-mistakes"><span class="num">2-11</span>레이아웃에서 자주 하는 실수</h3>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>증상</th><th>원인</th><th>해결</th></tr>
+    <tr><td>자식들이 가로로 안 놓여요</td><td><code>display: flex</code>를 자식에 줌</td><td><b>부모</b>에 줍니다.</td></tr>
+    <tr><td>width를 줬는데 더 넓어요</td><td>padding·border가 더해짐 (content-box)</td><td><code>* { box-sizing: border-box; }</code></td></tr>
+    <tr><td>휴대폰에서 가로 스크롤이 생겨요</td><td>고정 px 너비, 큰 이미지</td><td><code>max-width: 100%</code>, 미디어 쿼리</td></tr>
+    <tr><td>가운데 정렬이 안 돼요</td><td><code>text-align: center</code>는 글자용</td><td>상자는 <code>margin: 0 auto</code> + 너비 지정, 또는 flex의 <code>justify-content: center</code></td></tr>
+    <tr><td>위아래 margin이 합쳐져요</td><td>인접한 위·아래 margin은 큰 쪽 하나로 합쳐짐(마진 겹침)</td><td>한쪽에만 margin을 주거나 <code>gap</code> 사용</td></tr>
+    <tr><td>스타일이 안 먹어요</td><td>선택자 오타, <code>.</code> <code>#</code> 누락, 더 강한 규칙에 덮임</td><td>F12 Elements에서 취소선 그어진 규칙 확인</td></tr>
+  </table></div>
+  <div class="warn"><b>position: absolute를 레이아웃에 쓰지 마세요</b>화면 어디에 놓을지 숫자로 정해버리면 창 크기가 바뀔 때 겹치거나 사라집니다. 배치는 Flexbox와 Grid로 하고, absolute는 배지·닫기 버튼처럼 부모 위에 얹는 작은 요소에만 쓰세요(부모에 <code>position: relative</code>를 함께).</div>
+
   <div class="quiz">
     <h4>✅ 확인 문제</h4>
     <details><summary>Q1. <code>&lt;div class="menu"&gt;</code>를 꾸미려면 CSS 선택자를 어떻게 써야 할까요?</summary><span class="ans">.menu</span> — 클래스는 점(.)으로 시작합니다. id였다면 #menu.</details>
     <details><summary>Q2. 테두리와 내용 사이의 안쪽 여백은 margin과 padding 중 무엇일까요?</summary><span class="ans">padding</span> — margin은 테두리 바깥, 다른 요소와의 거리입니다.</details>
     <details><summary>Q3. 세 개의 div를 가로로 나란히 놓으려면 어디에 무엇을 써야 할까요?</summary><span class="ans">세 div를 감싸는 부모에 display: flex;</span> — 자식이 아니라 부모에 씁니다.</details>
     <details><summary>Q4. 다음 CSS가 동작하지 않는 이유는? <code>.title { color: red }  .title { font-size 20px; }</code></summary><span class="ans">font-size 뒤에 콜론(:)이 빠졌습니다.</span> <code>font-size: 20px;</code> (참고로 마지막 속성의 세미콜론은 생략해도 동작하지만, 항상 쓰는 습관이 좋습니다.)</details>
+    <details><summary>Q5. <code>&lt;button id="go" class="btn"&gt;</code>에 <code>.btn { color: blue }</code>와 <code>#go { color: red }</code>가 둘 다 있습니다. 글자색은?</summary><span class="ans">빨강</span> — id(100점)가 class(10점)보다 구체적이라 이깁니다. 같은 값을 변수로 쓰려면 <code>:root { --main: ... }</code>를 정의하고 <code>var(--main)</code>으로 꺼냅니다.</details>
   </div>
-  <div class="tip"><b>🧩 2장 미니 과제</b>1장에서 만든 자기소개 페이지에 <code>style.css</code>를 연결해서 꾸며보세요. 조건: 상단에 Flexbox 메뉴, 내용은 카드 모양(padding + border-radius), 버튼 또는 링크에 hover 효과.</div>
+  <div class="tip"><b>🧩 2장 미니 과제</b>1장에서 만든 자기소개 페이지에 <code>style.css</code>를 연결해서 꾸며보세요. 조건: 상단에 Flexbox 메뉴, 내용은 카드 모양(padding + border-radius), 버튼 또는 링크에 hover 효과. 도전: 색은 CSS 변수로 정의하고, 화면이 600px 이하일 때 카드가 세로 한 줄로 쌓이게 미디어 쿼리를 넣어보세요.</div>
 
   <label class="done-check"><input type="checkbox" data-done="css"> 2장 CSS 완료!</label>
 </section>
@@ -699,6 +1069,28 @@ list.appendChild(newItem);</textarea>
   </div>
   <div class="tip"><b>스타일은 class로 바꾸는 게 좋아요</b><code>style.color</code>로 하나하나 바꾸는 것보다, CSS에 미리 class를 만들어두고 JS에서는 <code>classList</code>로 붙였다 뗐다 하는 쪽이 관리하기 쉽습니다. 디자인은 CSS, 동작은 JS로 역할을 나누는 거예요.</div>
 
+  <p>같은 class를 가진 요소가 여럿이면 <code>querySelectorAll</code>로 한꺼번에 찾고 <code>forEach</code>로 하나씩 처리합니다. 속성 값은 <code>setAttribute</code>/<code>getAttribute</code>로 읽고 씁니다.</p>
+  <div class="demo" data-height="170" data-hint="forEach 안에서 item.style.color를 바꿔보세요. 링크 주소를 다른 곳으로 바꿔 콘솔에 출력해보세요.">
+<textarea data-lang="html"><ul>
+  <li class="item">사과</li>
+  <li class="item">배</li>
+  <li class="item">포도</li>
+</ul>
+<a id="link" href="#">COM's</a></textarea>
+<textarea data-lang="js">const items = document.querySelectorAll(".item");
+console.log("찾은 개수:", items.length);
+
+items.forEach(function (item, index) {
+  item.textContent = `${index + 1}번: ${item.textContent}`;
+});
+items[0].style.color = "tomato";
+
+const link = document.querySelector("#link");
+link.setAttribute("href", "https://coms.kw.ac.kr");
+console.log(link.getAttribute("href"));</textarea>
+  </div>
+  <div class="warn"><b>innerHTML과 textContent</b><code>textContent</code>는 넣은 값을 <b>글자 그대로</b> 보여주지만, <code>innerHTML</code>은 값을 <b>HTML로 해석</b>합니다. 사용자가 입력한 글을 <code>innerHTML</code>에 넣으면 악성 스크립트가 실행될 수 있어(XSS) 위험합니다. 사용자 입력은 항상 <code>textContent</code>로 넣으세요.</div>
+
   <h3 id="js-event"><span class="num">3-6</span>이벤트: 클릭하면 반응하게 만들기</h3>
   <p>지금까지의 JS는 페이지가 열리자마자 한 번 실행되고 끝났습니다. <b>이벤트</b>를 쓰면 "사용자가 ~하면 이 함수를 실행해라"라고 예약할 수 있습니다.</p>
 <pre class="code">요소.<span class="p">addEventListener</span>(<span class="s">"click"</span>, <span class="k">function</span> () {
@@ -747,13 +1139,281 @@ btn.addEventListener("click", function () {
 });</textarea>
   </div>
 
+  <h3 id="js-delegate"><span class="num">3-7</span>이벤트 객체, preventDefault, 이벤트 위임</h3>
+  <p>이벤트 함수는 <b>이벤트 객체</b>를 매개변수로 받습니다(보통 <code>event</code>나 <code>e</code>). 어떤 일이 일어났는지에 대한 정보가 들어 있습니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>코드</th><th>뜻</th></tr>
+    <tr><td><code>event.target</code></td><td>실제로 클릭된(이벤트가 시작된) 요소</td></tr>
+    <tr><td><code>event.key</code></td><td>keydown 이벤트에서 누른 키 (<code>"Enter"</code>, <code>"a"</code>)</td></tr>
+    <tr><td><code>event.preventDefault()</code></td><td>브라우저의 <b>기본 동작</b>을 막음 (링크 이동, 폼 제출 후 새로고침)</td></tr>
+    <tr><td><code>요소.closest("선택자")</code></td><td>자기 자신이나 가까운 조상 중 선택자에 맞는 요소를 찾음</td></tr>
+    <tr><td><code>요소.dataset.id</code></td><td>HTML의 <code>data-id="3"</code> 값 (항상 글자로 나옴)</td></tr>
+  </table></div>
+  <div class="demo" data-height="170" data-hint="링크를 눌러도 이동하지 않습니다. preventDefault 줄을 지우면 어떻게 되는지 보세요. 입력칸에서 아무 키나 눌러보세요.">
+<textarea data-lang="html"><a id="blocked" href="https://coms.kw.ac.kr">눌러도 이동하지 않는 링크</a>
+<p><input id="key-input" placeholder="아무 키나 눌러보세요"></p>
+<p id="msg">여기에 결과가 나옵니다</p></textarea>
+<textarea data-lang="js">const link = document.querySelector("#blocked");
+const keyInput = document.querySelector("#key-input");
+const msg = document.querySelector("#msg");
+
+link.addEventListener("click", function (event) {
+  event.preventDefault();   // 링크의 기본 동작(이동)을 막음
+  msg.textContent = `이동을 막았습니다 (${event.type} 이벤트)`;
+});
+
+keyInput.addEventListener("keydown", function (event) {
+  msg.textContent = `누른 키: ${event.key}`;
+});</textarea>
+  </div>
+  <p>할 일 목록처럼 항목이 <b>나중에 계속 생기는</b> 경우, 항목마다 리스너를 다는 대신 <b>부모 하나에만</b> 달아도 됩니다. 클릭은 안쪽에서 시작해 부모로 올라가는 성질(버블링)이 있어서, 부모가 <code>event.target</code>으로 "누가 눌렸는지" 알 수 있습니다. 이것이 <b>이벤트 위임</b>입니다.</p>
+  <div class="demo" data-height="250" data-hint="항목 추가를 누른 뒤 새 항목도 클릭해보세요. 리스너는 ul에 한 번만 달았는데도 새 항목까지 동작합니다.">
+<textarea data-lang="html"><ul id="menu">
+  <li data-id="1">스터디</li>
+  <li data-id="2">프로젝트</li>
+</ul>
+<button id="add">항목 추가</button>
+<p id="log">클릭한 항목: 없음</p></textarea>
+<textarea data-lang="css">li { cursor: pointer; padding: 4px 8px; }
+li.on { background: #dfe8ff; font-weight: bold; }</textarea>
+<textarea data-lang="js">const menu = document.querySelector("#menu");
+const log = document.querySelector("#log");
+let nextId = 3;
+
+// 리스너는 부모(ul) 하나에만!
+menu.addEventListener("click", function (event) {
+  const li = event.target.closest("li");
+  if (!li) return;                 // li 바깥(빈 곳)을 눌렀다면 무시
+  li.classList.toggle("on");
+  log.textContent = `클릭한 항목: ${li.textContent} (id ${li.dataset.id})`;
+});
+
+document.querySelector("#add").addEventListener("click", function () {
+  const li = document.createElement("li");
+  li.dataset.id = nextId;
+  li.textContent = `새 항목 ${nextId}`;
+  menu.appendChild(li);
+  nextId++;
+});</textarea>
+  </div>
+
+  <h3 id="js-array"><span class="num">3-8</span>배열 메서드: map · filter · find</h3>
+  <p>배열을 <code>for</code>문으로 돌면서 새 배열을 만드는 일은 너무 흔해서, 짧게 쓰는 도구가 있습니다. 모두 <b>원래 배열은 바꾸지 않고</b> 결과를 돌려줍니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>메서드</th><th>하는 일</th><th>돌려주는 것</th></tr>
+    <tr><td><code>map(함수)</code></td><td>모든 항목을 변환</td><td>같은 길이의 새 배열</td></tr>
+    <tr><td><code>filter(함수)</code></td><td>조건이 true인 항목만 걸러냄</td><td>더 짧아진 새 배열 (없으면 <code>[]</code>)</td></tr>
+    <tr><td><code>find(함수)</code></td><td>조건에 맞는 <b>첫 번째</b> 항목 찾기</td><td>그 항목 하나 (없으면 <code>undefined</code>)</td></tr>
+    <tr><td><code>forEach(함수)</code></td><td>하나씩 꺼내 실행만 함</td><td>없음 (undefined)</td></tr>
+    <tr><td><code>reduce(함수, 시작값)</code></td><td>전부 합쳐서 값 하나로 (합계 등)</td><td>값 하나</td></tr>
+    <tr><td><code>includes(값)</code></td><td>들어있는지 확인</td><td>true / false</td></tr>
+  </table></div>
+  <div class="demo" data-height="40" data-hint="gen이 62인 사람만 골라보고, 이름 길이가 2글자인 사람만 filter로 걸러보세요. find에서 없는 이름을 찾으면 어떤 값이 나오나요?">
+<textarea data-lang="html"><p>콘솔을 확인하세요 ↓</p></textarea>
+<textarea data-lang="js">const members = [
+  { name: "민수", gen: 60, major: "컴정공" },
+  { name: "지은", gen: 61, major: "소프트" },
+  { name: "도윤", gen: 61, major: "컴정공" },
+  { name: "서연", gen: 62, major: "정보융합" },
+];
+
+const names = members.map((m) => m.name);     // 이름만 뽑기
+console.log(names);
+
+const gen61 = members.filter((m) => m.gen === 61);   // 조건에 맞는 것만
+console.log(gen61.length, gen61.map((m) => m.name));
+
+console.log(members.find((m) => m.name === "서연"));     // 객체 하나
+console.log(members.find((m) => m.name === "없는사람")); // undefined
+
+const total = members.reduce((sum, m) => sum + m.gen, 0);
+console.log("평균 기수:", total / members.length);
+
+const sorted = [...members].sort((a, b) => b.gen - a.gen);   // 복사본을 정렬
+console.log(sorted.map((m) => m.name).join(", "));
+console.log(names.includes("지은"));</textarea>
+  </div>
+  <div class="tip"><b>화살표 함수 읽기</b><code>(m) =&gt; m.gen === 61</code>은 "m을 받아서 m.gen === 61의 결과를 돌려주는 함수"입니다. 줄이 한 줄이면 <code>{ }</code>와 <code>return</code>을 생략할 수 있어요. <code>sort</code>는 원본을 바꾸기 때문에 <code>[...배열]</code>로 복사한 뒤 정렬했습니다.</div>
+
+  <h3 id="js-template"><span class="num">3-9</span>템플릿 리터럴로 글자와 HTML 만들기</h3>
+  <p>백틱(<code>`</code>)으로 감싼 글자는 <code>${식}</code>을 넣을 수 있고, 여러 줄도 그대로 쓸 수 있습니다. <code>"안녕 " + name + "님"</code>처럼 따옴표와 <code>+</code>를 번갈아 쓰는 것보다 훨씬 읽기 쉽습니다. 배열의 <code>map</code>과 <code>join("")</code>을 같이 쓰면 목록 HTML을 한 번에 만들 수 있습니다.</p>
+  <div class="demo" data-height="230" data-hint="members에 한 명을 더 추가해보세요. 목록이 자동으로 늘어납니다. #roster 줄의 innerHTML을 textContent로 바꾸면 어떻게 보이나요?">
+<textarea data-lang="html"><h3>COM's 부원</h3>
+<ul id="roster"></ul>
+<p id="count"></p></textarea>
+<textarea data-lang="js">const members = [
+  { name: "민수", gen: 60 },
+  { name: "지은", gen: 61 },
+  { name: "도윤", gen: 61 },
+];
+
+// 데이터는 우리가 직접 쓴 값이라 innerHTML에 넣어도 안전함
+const html = members
+  .map((m) => `<li><b>${m.name}</b> · ${m.gen}기</li>`)
+  .join("");
+
+document.querySelector("#roster").innerHTML = html;
+document.querySelector("#count").textContent = `총 ${members.length}명`;</textarea>
+  </div>
+  <div class="warn"><b>사용자가 입력한 값은 innerHTML 금지</b>위 예제는 코드에 적어둔 데이터라서 괜찮습니다. 입력칸에서 받은 글이나 서버에서 온 글을 이런 식으로 <code>innerHTML</code>에 넣으면 악성 코드가 실행될 수 있습니다. 그럴 땐 <code>createElement</code> + <code>textContent</code>로 만드세요(할 일 목록 실습처럼).</div>
+
+  <h3 id="js-async"><span class="num">3-10</span>비동기: fetch · async/await · try/catch</h3>
+  <p>서버에서 데이터를 받아오는 일은 시간이 걸립니다. 그동안 페이지가 멈추면 안 되니, JS는 <b>"요청을 보내놓고 다음 줄부터 계속 실행"</b>하다가 응답이 오면 그때 이어서 처리합니다. 이것이 <b>비동기</b>입니다.</p>
+<pre class="code"><span class="k">console</span>.log(<span class="s">"1"</span>);
+<span class="k">setTimeout</span>(() =&gt; console.log(<span class="s">"2 (0.5초 뒤)"</span>), <span class="s">500</span>);
+console.log(<span class="s">"3"</span>);
+<span class="c">// 출력 순서: 1, 3, 2 ← 코드 순서와 다릅니다</span></pre>
+  <p>데이터를 받아올 때는 <code>fetch</code>를 씁니다. <code>fetch</code>는 <b>Promise</b>(나중에 도착할 값의 약속)를 돌려주고, <code>async</code> 함수 안에서 <code>await</code>를 붙이면 "도착할 때까지 이 줄에서 기다린다"는 뜻이 됩니다.</p>
+<pre class="code" data-run="false"><span class="k">async function</span> loadMembers() {
+  <span class="k">try</span> {
+    <span class="k">const</span> response = <span class="k">await</span> fetch(<span class="s">"members.json"</span>);   <span class="c">← 같은 폴더의 JSON 파일 (내 컴퓨터에서 Live Server로 실행)</span>
+    <span class="k">if</span> (!response.ok) {                              <span class="c">← 404, 500 같은 실패 응답은 직접 확인</span>
+      <span class="k">throw new</span> Error(<span class="s">`요청 실패: ${response.status}`</span>);
+    }
+    <span class="k">const</span> members = <span class="k">await</span> response.json();         <span class="c">← JSON 글자를 JS 객체로 변환 (이것도 await)</span>
+    console.log(members);
+  } <span class="k">catch</span> (error) {
+    console.log(<span class="s">"불러오지 못했습니다:"</span>, error.message);   <span class="c">← 네트워크 끊김, 형식 오류 모두 여기로</span>
+  }
+}
+loadMembers();</pre>
+  <p>이 페이지의 예제 상자는 외부 서버에 접속하지 않으므로, 아래는 <b>0.3초 뒤에 응답하는 가짜 fetch</b>로 같은 흐름을 연습합니다. 성공과 실패(404)를 모두 보세요.</p>
+  <div class="demo" data-height="40" data-hint="'/nothing.json' 호출이 404 오류로 catch에 가는 흐름을 확인하세요. 맨 아래 'await' 줄들의 순서도 바꿔보세요.">
+<textarea data-lang="html"><p>콘솔을 확인하세요 ↓</p></textarea>
+<textarea data-lang="js">// 서버 대신 쓰는 가짜 fetch: 0.3초 뒤에 응답을 돌려줍니다
+function fakeFetch(url) {
+  return new Promise(function (resolve) {
+    setTimeout(function () {
+      if (url === "/members.json") {
+        const body = '[{"name":"민수","gen":60},{"name":"지은","gen":61}]';
+        resolve({ ok: true, status: 200, json: async () => JSON.parse(body) });
+      } else {
+        resolve({ ok: false, status: 404, json: async () => ({}) });
+      }
+    }, 300);
+  });
+}
+
+async function loadMembers(url) {
+  try {
+    const response = await fakeFetch(url);
+    if (!response.ok) {
+      throw new Error(`요청 실패: ${response.status}`);
+    }
+    const members = await response.json();
+    console.log(url, "받은 개수:", members.length);
+    members.forEach((m) => console.log(" -", m.name, m.gen));
+  } catch (error) {
+    console.log(url, "오류:", error.message);
+  } finally {
+    console.log(url, "처리 끝");
+  }
+}
+
+async function main() {
+  console.log("1. 시작");
+  await loadMembers("/members.json");
+  await loadMembers("/nothing.json");
+  console.log("2. 모두 끝");
+}
+main();
+console.log("(main 호출 직후) main이 await로 기다리는 동안 이 줄이 먼저 실행됩니다");</textarea>
+  </div>
+  <div class="tip"><b>JSON이란?</b>데이터를 글자로 주고받는 약속입니다. JS 객체와 거의 같지만 <b>키에도 큰따옴표</b>가 필요하고 주석이 없습니다. <code>JSON.parse("글자")</code>는 글자를 객체로, <code>JSON.stringify(객체)</code>는 객체를 글자로 바꿉니다. 외부 API를 쓸 때는 주소와 응답 형식을 문서에서 확인하고, 인증 키는 절대 공개 저장소에 올리지 마세요.</div>
+
+  <h3 id="js-storage"><span class="num">3-11</span>localStorage로 저장하고 복원하기</h3>
+  <p><code>localStorage</code>는 브라우저에 <b>글자</b>를 저장해두는 작은 창고입니다. 새로고침하거나 브라우저를 껐다 켜도 남아 있습니다. 같은 주소(사이트)끼리만 공유됩니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>코드</th><th>뜻</th></tr>
+    <tr><td><code>localStorage.setItem("키", "값")</code></td><td>저장 (같은 키면 덮어씀)</td></tr>
+    <tr><td><code>localStorage.getItem("키")</code></td><td>꺼내기. 없으면 <code>null</code></td></tr>
+    <tr><td><code>localStorage.removeItem("키")</code></td><td>하나 지우기</td></tr>
+    <tr><td><code>JSON.stringify(값)</code> / <code>JSON.parse(글자)</code></td><td>배열·객체를 글자로 바꿔 저장 / 다시 되돌리기</td></tr>
+  </table></div>
+<pre class="code" data-run="false"><span class="c">// 복원: 글자 → 배열 (처음 방문이면 null이라서 || [] 로 대비)</span>
+<span class="k">const</span> todos = JSON.parse(localStorage.getItem(<span class="s">"todos"</span>)) || [];
+
+<span class="c">// 저장: 배열 → 글자 (todos를 바꿀 때마다 호출)</span>
+localStorage.setItem(<span class="s">"todos"</span>, JSON.stringify(todos));</pre>
+  <p>이 페이지의 예제 상자는 보안상 <code>localStorage</code>가 막혀 있어서, 저장소와 같은 방식(글자만 저장)으로 동작하는 흉내 객체로 변환 과정을 연습합니다. 내 컴퓨터에서는 위 두 줄을 그대로 쓰면 됩니다.</p>
+  <div class="demo" data-height="40" data-hint="마지막 두 줄의 결과가 왜 '51'과 6인지 생각해보세요. 저장하면 숫자도 글자가 됩니다.">
+<textarea data-lang="html"><p>콘솔을 확인하세요 ↓</p></textarea>
+<textarea data-lang="js">// localStorage처럼 글자만 저장하는 흉내
+const storage = {
+  data: {},
+  setItem(key, value) { this.data[key] = String(value); },
+  getItem(key) { return key in this.data ? this.data[key] : null; },
+};
+
+const todos = [
+  { text: "HTML 복습", done: true },
+  { text: "CSS 과제", done: false },
+];
+
+storage.setItem("todos", JSON.stringify(todos));
+console.log(storage.getItem("todos"));            // 글자 하나로 저장됨
+console.log(typeof storage.getItem("todos"));     // string
+
+const restored = JSON.parse(storage.getItem("todos"));
+console.log(restored[0].text, restored.length);   // 객체로 복원
+
+console.log(JSON.parse(storage.getItem("없는키") || "[]"));   // 처음 방문: 빈 배열
+
+storage.setItem("n", 5);
+console.log(storage.getItem("n") + 1);            // "51" (글자 이어붙이기)
+console.log(Number(storage.getItem("n")) + 1);    // 6</textarea>
+  </div>
+  <div class="warn"><b>저장소에 넣으면 안 되는 것</b>localStorage는 누구나 개발자 도구(Application 탭)에서 읽고 고칠 수 있습니다. 비밀번호, 토큰, 개인정보는 넣지 마세요. 용량도 보통 5MB 정도로 작습니다.</div>
+
+  <h3 id="js-errors"><span class="num">3-12</span>자주 만나는 오류와 undefined · null</h3>
+  <p>오류 메시지는 <b>무엇이 문제인지 알려주는 단서</b>입니다. 콘솔의 빨간 줄에서 파일 이름과 줄 번호를 먼저 확인하세요.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>오류 메시지</th><th>뜻과 흔한 원인</th></tr>
+    <tr><td><code>Cannot read properties of null (reading 'addEventListener')</code></td><td>querySelector가 요소를 못 찾아 <code>null</code>. 선택자 오타(<code>#</code> <code>.</code> 누락), script가 요소보다 위에 있음</td></tr>
+    <tr><td><code>Cannot read properties of undefined (reading 'name')</code></td><td>배열 범위 밖(<code>arr[5]</code>)이거나 <code>find</code>가 못 찾음. 값이 있는지 먼저 확인</td></tr>
+    <tr><td><code>x is not defined</code></td><td>변수·함수 이름 오타, 선언하기 전에 사용, 범위(중괄호) 밖에서 사용</td></tr>
+    <tr><td><code>Assignment to constant variable.</code></td><td><code>const</code>에 다시 값을 넣음. 바뀔 값이면 <code>let</code></td></tr>
+    <tr><td><code>x is not a function</code></td><td>함수가 아닌 것에 <code>()</code>를 붙임. 같은 이름을 변수와 함수에 둘 다 썼는지 확인</td></tr>
+    <tr><td><code>Unexpected token</code></td><td>괄호·따옴표 짝이 안 맞음, JSON 형식 오류</td></tr>
+  </table></div>
+  <p><code>?.</code>(옵셔널 체이닝)은 값이 <code>null</code>/<code>undefined</code>면 오류 대신 <code>undefined</code>를 돌려주고, <code>??</code>는 그럴 때 쓸 기본값을 정합니다. 그리고 <b>비동기에서 <code>await</code>를 빠뜨리는 실수</b>도 아주 흔합니다.</p>
+  <div class="demo" data-height="40" data-hint="wait(100) 앞의 await를 빼면 값이 아니라 Promise가 나옵니다. member.contact에 객체를 넣어 ?.가 어떻게 동작하는지 보세요.">
+<textarea data-lang="html"><p>콘솔을 확인하세요 ↓</p></textarea>
+<textarea data-lang="js">const member = { name: "민수", contact: null };
+console.log(member.contact?.email);                    // undefined (오류 없음)
+console.log(member.contact?.email ?? "이메일 없음");   // 기본값
+
+const list = [];
+console.log(list[0]?.name ?? "비어 있음");
+
+try {
+  member.contact.email;                       // null의 속성 읽기 → 오류
+} catch (e) {
+  console.log(e.name + ": " + e.message);
+}
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(() => resolve("완료"), ms));
+}
+async function main() {
+  const wrong = wait(100);          // await를 빠뜨림
+  console.log(wrong);               // 값이 아니라 Promise
+  const right = await wait(100);
+  console.log(right);               // 완료
+}
+main();</textarea>
+  </div>
+  <div class="warn"><b>"어제는 됐는데 오늘은 안 돼요"의 단골 원인</b>① 저장하지 않음 ② 브라우저 캐시(강력 새로고침 <code>Ctrl+Shift+R</code>) ③ 파일 이름·경로 오타 ④ 콘솔 오류 때문에 그 아래 코드가 전부 실행되지 않음. 첫 번째 빨간 오류부터 고치세요. 뒤의 오류는 앞의 오류 때문에 따라 나온 경우가 많습니다.</div>
+
   <div class="quiz">
     <h4>✅ 확인 문제</h4>
     <details><summary>Q1. 나중에 값을 바꿀 변수는 const와 let 중 무엇으로 만들어야 할까요?</summary><span class="ans">let</span> — const로 만든 변수에 다시 값을 넣으면 오류가 납니다.</details>
     <details><summary>Q2. <code>const arr = ["a", "b", "c"];</code>에서 "b"를 꺼내는 코드는?</summary><span class="ans">arr[1]</span> — 배열은 0번부터 셉니다.</details>
     <details><summary>Q3. id가 <code>submit</code>인 버튼을 JS에서 찾는 코드는?</summary><span class="ans">document.querySelector("#submit")</span> — CSS 선택자처럼 #을 붙입니다.</details>
     <details><summary>Q4. 버튼을 눌러도 아무 반응이 없고, 콘솔에 <code>Cannot read properties of null</code>이라는 오류가 뜹니다. 가장 흔한 원인 두 가지는?</summary><span class="ans">① querySelector의 선택자가 틀려서 요소를 못 찾음 (# 이나 . 빠뜨림, 오타) ② script 태그가 HTML 요소보다 위에 있어서 요소가 만들어지기 전에 실행됨.</span> null은 "찾은 게 없다"는 뜻입니다.</details>
+    <details><summary>Q5. 배열 <code>nums = [1, 2, 3, 4]</code>에서 짝수만 골라 새 배열로 만드는 메서드는? 그리고 <code>fetch</code>의 결과를 기다리려면 함수 앞뒤에 무엇이 필요한가요?</summary><span class="ans"><code>nums.filter((n) =&gt; n % 2 === 0)</code> → <code>[2, 4]</code>. 함수에는 <code>async</code>, 기다릴 줄에는 <code>await</code></span> — <code>await</code>를 빠뜨리면 값이 아니라 Promise가 나옵니다.</details>
   </div>
+  <div class="tip"><b>🧩 3장 미니 과제</b>이름 입력칸과 "추가" 버튼, 빈 목록 <code>&lt;ul&gt;</code>을 만드세요. 조건: ① 버튼을 누르면 목록에 이름이 추가된다 ② 빈 칸은 추가하지 않는다 ③ 목록 항목을 클릭하면 사라진다(이벤트 위임으로). 추가로 이름이 3명 이상 쌓이면 "N명 모였어요!"를 템플릿 리터럴로 출력해보세요.</div>
 
   <label class="done-check"><input type="checkbox" data-done="js"> 3장 JavaScript 완료!</label>
 </section>
@@ -763,20 +1423,41 @@ btn.addEventListener("click", function () {
   <h2>4. 종합 실습: 할 일 목록 만들기</h2>
   <p class="lead">지금까지 배운 HTML · CSS · JS를 모두 써서 실제로 동작하는 작은 앱을 만듭니다.</p>
 
-  <h3>만들 것</h3>
+  <h3 id="project-goal">만들 것</h3>
   <ul>
     <li>입력칸에 할 일을 쓰고 <b>추가</b>를 누르면 목록에 생긴다.</li>
     <li>할 일 글자를 클릭하면 <b>완료 표시</b>(취소선)가 됐다 풀렸다 한다.</li>
     <li><b>삭제</b> 버튼을 누르면 사라진다.</li>
   </ul>
 
-  <h3>단계별 생각하기</h3>
+  <h3 id="project-think">단계별 생각하기</h3>
   <ol>
     <li><b>HTML</b>: 제목, 입력칸, 추가 버튼, 그리고 할 일이 들어갈 빈 목록 <code>&lt;ul&gt;</code>을 만든다. 목록 항목은 JS가 만들 거라 비워둔다.</li>
     <li><b>CSS</b>: 가운데 카드 모양으로, 입력칸과 버튼은 Flexbox로 나란히. 완료된 항목에 붙일 <code>.done</code> 클래스(취소선)를 미리 만들어둔다.</li>
     <li><b>JS</b>: 추가 버튼에 click 이벤트 → 입력값을 꺼내서 → <code>li</code>를 만들고 → 목록에 붙인다. 만들 때 글자 클릭(완료)과 삭제 버튼 이벤트도 같이 달아준다.</li>
   </ol>
 
+  <h3 id="project-steps">만들기 체크리스트: 마크업 → 스타일 → 추가 → 삭제 → 저장</h3>
+  <p>한 번에 다 쓰지 말고 <b>단계마다 브라우저에서 확인</b>하면서 쌓아 올리세요. 어디서 깨졌는지 바로 알 수 있습니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>단계</th><th>할 일</th><th>이렇게 보이면 성공</th></tr>
+    <tr><td><b>1. 마크업</b></td><td><code>index.html</code>에 제목, 입력칸(<code>id</code>), 추가 버튼, 빈 <code>&lt;ul&gt;</code></td><td>꾸밈은 없어도 입력칸과 버튼이 보인다</td></tr>
+    <tr><td><b>2. 스타일</b></td><td><code>style.css</code>: 카드, Flexbox 입력 줄, <code>.done</code> 취소선, <code>box-sizing</code></td><td>카드 모양이 가운데에 뜨고, 입력칸이 남는 폭을 채운다</td></tr>
+    <tr><td><b>3. 추가</b></td><td><code>script.js</code>: 요소 찾기 → 클릭 이벤트 → <code>createElement</code> → <code>appendChild</code></td><td>글을 쓰고 추가하면 목록에 생기고, 빈 칸은 막힌다</td></tr>
+    <tr><td><b>4. 삭제 · 완료</b></td><td>삭제 버튼 <code>li.remove()</code>, 글자 클릭 <code>classList.toggle("done")</code></td><td>삭제하면 사라지고, 클릭하면 취소선이 켜졌다 꺼진다</td></tr>
+    <tr><td><b>5. 저장</b></td><td>할 일을 배열로 관리하고 바뀔 때마다 <code>localStorage</code>에 저장, 시작할 때 복원</td><td>새로고침해도 목록이 그대로 남는다</td></tr>
+  </table></div>
+  <p><b>완성 점검</b> 아래 항목을 하나씩 직접 눌러보며 확인하세요.</p>
+  <ul>
+    <li>☐ 빈 칸이나 공백만 쓰고 추가하면 아무것도 추가되지 않는다</li>
+    <li>☐ 추가한 뒤 입력칸이 비워지고 커서가 다시 입력칸에 있다</li>
+    <li>☐ 같은 글을 두 번 추가해도 각각 따로 삭제·완료할 수 있다</li>
+    <li>☐ 항목이 20개여도 레이아웃이 깨지지 않는다 (긴 글 포함)</li>
+    <li>☐ 콘솔(F12)에 빨간 오류가 없다</li>
+  </ul>
+  <div class="tip"><b>막히면 이 순서로</b>① 콘솔의 빨간 오류 읽기 ② 오류 줄 위에 <code>console.log(변수)</code>로 값 확인 ③ Elements 탭에서 요소가 실제로 생겼는지 확인 ④ 직전 단계로 되돌려 어디서부터 안 되는지 찾기.</div>
+
+  <h3 id="project-code">완성 코드 (직접 고쳐보세요)</h3>
   <div class="demo" data-height="380" data-hint="CSS 탭 내용을 전부 지워보세요. 꾸밈 없는 HTML 뼈대만 남은 모습을 볼 수 있습니다. (되돌리기로 복구)">
 <textarea data-lang="html"><div class="app">
   <h1>📝 할 일 목록</h1>
@@ -907,14 +1588,14 @@ function addTodo() {
 addBtn.addEventListener("click", addTodo);</textarea>
   </div>
 
-  <h3>코드에서 짚고 넘어갈 점</h3>
+  <h3 id="project-points">코드에서 짚고 넘어갈 점</h3>
   <ul>
     <li><code>addBtn.addEventListener("click", addTodo)</code>에서 <code>addTodo</code> 뒤에 괄호 <code>()</code>가 <b>없습니다</b>. 괄호를 붙이면 "지금 바로 실행"이 되어버리고, 빼면 "클릭할 때 실행할 함수는 이거야"라고 <b>넘겨주는</b> 것이 됩니다.</li>
     <li><code>return;</code>은 함수를 그 자리에서 끝냅니다. 빈 칸일 때 아래 코드가 실행되지 않게 막는 역할이에요.</li>
     <li>완료 표시는 JS가 직접 취소선을 그리지 않고, <code>done</code> 클래스만 붙였다 뗍니다. 모양은 CSS가 담당합니다.</li>
   </ul>
 
-  <h3>🚀 도전 과제</h3>
+  <h3 id="project-challenge">🚀 도전 과제</h3>
   <p>위 예제 상자에서 직접 코드를 고쳐서 기능을 추가해보세요. 막히면 힌트를 열어보세요.</p>
   <details><summary>도전 1. Enter 키를 눌러도 추가되게 하기</summary>입력칸에 <code>keydown</code> 이벤트를 달고, 눌린 키가 Enter인지 확인합니다.
 <pre class="code" data-run="false">input.addEventListener(<span class="s">"keydown"</span>, <span class="k">function</span> (event) {
@@ -930,7 +1611,192 @@ addBtn.addEventListener("click", addTodo);</textarea>
 }</pre></details>
   <details><summary>도전 3. 새로고침해도 목록이 남아있게 하기 (어려움)</summary>브라우저의 <code>localStorage</code>에 저장합니다. 할 일 목록을 배열로 관리하고, 바뀔 때마다 <code>localStorage.setItem("todos", JSON.stringify(배열))</code>로 저장, 페이지가 열릴 때 <code>JSON.parse(localStorage.getItem("todos"))</code>로 불러와서 다시 그립니다. "localStorage 사용법"으로 검색해보세요. (이 페이지의 예제 상자 안에서는 보안상 동작하지 않으니 내 컴퓨터에서 해보세요.)</details>
 
-  <h3>✍️ 자유 연습장</h3>
+  <h3 id="project-extend">확장 과제: 필터, 완료 개수, 저장</h3>
+  <p>기본 버전은 화면(DOM)이 곧 데이터였습니다. 기능이 늘어나면 <b>데이터는 배열로 따로 두고</b>, 배열이 바뀔 때마다 <code>render()</code> 함수로 화면을 다시 그리는 방식이 훨씬 다루기 쉽습니다. 아래 확장판은 다음을 추가했습니다.</p>
+  <ul>
+    <li><b>전체 / 진행 중 / 완료</b> 필터 버튼 (<code>filter</code> 메서드)</li>
+    <li>"남은 할 일 N개 / 전체 M개" 표시</li>
+    <li>폼 제출(Enter 키 포함)으로 추가, 이벤트 위임으로 삭제·완료</li>
+    <li><code>localStorage</code>로 저장·복원 (예제 상자에서는 저장이 막혀 있어서 오류가 나지 않도록 <code>try/catch</code>로 감쌌습니다. 내 컴퓨터에서는 새로고침해도 남습니다.)</li>
+  </ul>
+  <div class="demo" data-height="470" data-hint="필터 버튼을 눌러보세요. render() 안의 filter 조건을 읽고, '모두 삭제' 버튼을 직접 추가해보세요(힌트: todos = []; save(); render();).">
+<textarea data-lang="html"><div class="app">
+  <h1>📝 할 일 목록 (확장판)</h1>
+
+  <form class="input-row" id="todo-form">
+    <input id="todo-input" type="text" placeholder="할 일을 입력하세요">
+    <button id="add-btn" type="submit">추가</button>
+  </form>
+
+  <div class="filters">
+    <button type="button" data-filter="all" class="on">전체</button>
+    <button type="button" data-filter="active">진행 중</button>
+    <button type="button" data-filter="done">완료</button>
+  </div>
+
+  <ul id="todo-list"></ul>
+  <p id="remain"></p>
+</div></textarea>
+<textarea data-lang="css">* { box-sizing: border-box; }
+
+body { background: #f0f3fa; font-family: sans-serif; }
+
+.app {
+  max-width: 400px;
+  margin: 20px auto;
+  background: white;
+  padding: 24px;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+h1 { margin-top: 0; font-size: 22px; }
+
+.input-row { display: flex; gap: 8px; }
+
+#todo-input {
+  flex: 1;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+#add-btn {
+  padding: 10px 16px;
+  background: #2b59c3;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.filters { display: flex; gap: 6px; margin: 12px 0 4px; }
+.filters button {
+  padding: 4px 12px;
+  background: #eef1f8;
+  border: 1px solid #ccd3e6;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.filters button.on { background: #2b59c3; color: white; border-color: #2b59c3; }
+
+#todo-list { list-style: none; padding: 0; }
+
+#todo-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 4px;
+  border-bottom: 1px solid #eee;
+}
+#todo-list li span { cursor: pointer; }
+#todo-list li.done span { text-decoration: line-through; color: #aaa; }
+
+.del { background: none; border: none; color: #d33; cursor: pointer; }
+#remain { color: #666; font-size: 14px; }</textarea>
+<textarea data-lang="js">const form = document.querySelector("#todo-form");
+const input = document.querySelector("#todo-input");
+const list = document.querySelector("#todo-list");
+const remain = document.querySelector("#remain");
+const filters = document.querySelector(".filters");
+
+// 저장소를 쓸 수 없는 환경에서도 오류 없이 동작하도록 try/catch로 감쌈
+function load() {
+  try {
+    return JSON.parse(localStorage.getItem("todos")) || [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function save() {
+  try {
+    localStorage.setItem("todos", JSON.stringify(todos));
+  } catch (error) {
+    // 저장할 수 없으면 이번 방문 동안만 메모리에 둠
+  }
+}
+
+let todos = load();   // [{ id, text, done }, ...]
+let filter = "all";
+let nextId = todos.length ? Math.max(...todos.map((t) => t.id)) + 1 : 1;
+
+// 데이터(todos)를 보고 화면을 처음부터 다시 그리는 함수
+function render() {
+  list.textContent = "";
+
+  const visible = todos.filter(function (todo) {
+    if (filter === "active") return !todo.done;
+    if (filter === "done") return todo.done;
+    return true;
+  });
+
+  visible.forEach(function (todo) {
+    const li = document.createElement("li");
+    li.dataset.id = todo.id;
+    if (todo.done) li.classList.add("done");
+
+    const span = document.createElement("span");
+    span.textContent = todo.text;
+
+    const del = document.createElement("button");
+    del.textContent = "삭제";
+    del.className = "del";
+
+    li.append(span, del);
+    list.appendChild(li);
+  });
+
+  const left = todos.filter((t) => !t.done).length;
+  remain.textContent = `남은 할 일 ${left}개 / 전체 ${todos.length}개`;
+}
+
+form.addEventListener("submit", function (event) {
+  event.preventDefault();
+  const text = input.value.trim();
+  if (text === "") return;
+  todos.push({ id: nextId++, text: text, done: false });
+  input.value = "";
+  save();
+  render();
+});
+
+// 이벤트 위임: ul 하나에만 달아도 나중에 생긴 항목까지 처리됨
+list.addEventListener("click", function (event) {
+  const li = event.target.closest("li");
+  if (!li) return;
+  const id = Number(li.dataset.id);
+
+  if (event.target.classList.contains("del")) {
+    todos = todos.filter((t) => t.id !== id);
+  } else {
+    const todo = todos.find((t) => t.id === id);
+    todo.done = !todo.done;
+  }
+  save();
+  render();
+});
+
+filters.addEventListener("click", function (event) {
+  const btn = event.target.closest("button");
+  if (!btn) return;
+  filter = btn.dataset.filter;
+  filters.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === btn));
+  render();
+});
+
+render();</textarea>
+  </div>
+  <div class="note"><b>왜 id를 붙였나요?</b>글자만으로는 같은 글을 두 번 넣었을 때 어느 쪽을 지울지 알 수 없습니다. 항목마다 고유한 <code>id</code>를 두고 <code>li.dataset.id</code>에 심어두면 클릭된 항목을 정확히 찾을 수 있습니다. dataset 값은 글자이므로 <code>Number()</code>로 바꿔 비교했습니다.</div>
+  <p><b>더 해볼 만한 확장</b></p>
+  <ul>
+    <li>완료된 항목만 한 번에 지우는 "완료 항목 삭제" 버튼</li>
+    <li>항목 더블클릭으로 글 수정하기</li>
+    <li>마감일(<code>type="date"</code>)을 같이 저장하고 날짜순으로 정렬하기</li>
+  </ul>
+
+  <h3 id="project-free">✍️ 자유 연습장</h3>
   <p>빈 상자입니다. 배운 걸 마음대로 써보세요.</p>
   <div class="demo" data-height="220">
 <textarea data-lang="html"></textarea>
@@ -938,7 +1804,7 @@ addBtn.addEventListener("click", addTodo);</textarea>
 <textarea data-lang="js"></textarea>
   </div>
 
-  <h3>응용: 키보드로 쓰는 이름 목록</h3>
+  <h3 id="project-form">응용: 키보드로 쓰는 이름 목록</h3>
   <p>할 일 목록의 <code>click</code> 처리에 익숙해졌다면 폼 제출을 써 봅시다. 입력칸에 이름을 쓰고 Enter를 누르면 목록에 한 명씩 추가합니다. 비어 있는 이름은 추가하지 않고 입력칸에 초점을 둡니다.</p>
   <pre class="example-code">&lt;form id="names-form"&gt;
   &lt;label for="name"&gt;이름&lt;/label&gt;
@@ -964,6 +1830,16 @@ addBtn.addEventListener("click", addTodo);</textarea>
   <p><b>직접 확인</b> <code> 민지 </code>를 입력하고 Enter를 누르면 목록에 <code>민지</code>가 한 번 나타납니다. 빈칸 제출은 브라우저의 <code>required</code> 검사에서 멈춥니다. 공백만 입력했다면 코드의 <code>trim()</code> 검사에서 멈춥니다. 버튼을 연달아 눌렀을 때 한 번의 제출에 항목이 하나만 추가되는지 확인하세요.</p>
   <div class="tip"><b>막히면</b> <code>preventDefault()</code>가 없으면 페이지가 다시 열리고, <code>innerHTML</code>에 입력값을 넣으면 글자를 HTML로 해석할 수 있습니다. <code>textContent</code>를 유지하고 <a href="/study/web/practice">웹 실습 문제</a>에서 폼과 DOM 문제로 넘어가세요.</div>
 
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. 추가 버튼에 <code>addBtn.addEventListener("click", addTodo())</code>라고 쓰면 어떤 일이 생길까요?</summary><span class="ans">클릭하기도 전에 페이지가 열리자마자 <code>addTodo</code>가 한 번 실행됩니다.</span> 괄호를 빼고 함수를 "넘겨줘야" 클릭할 때 실행됩니다.</details>
+    <details><summary>Q2. 완료 표시(취소선)를 JS가 직접 그리지 않고 <code>done</code> 클래스만 붙였다 떼는 이유는?</summary><span class="ans">모양은 CSS, 동작은 JS가 맡도록 역할을 나누기 위해서입니다.</span> 디자인을 바꿀 때 JS를 건드리지 않아도 됩니다.</details>
+    <details><summary>Q3. 새로고침해도 할 일이 남게 하려면 무엇에 어떤 형태로 저장해야 하나요?</summary><span class="ans"><code>localStorage</code>에 <code>JSON.stringify</code>로 만든 글자로 저장</span>하고, 시작할 때 <code>JSON.parse(localStorage.getItem("todos")) || []</code>로 복원합니다.</details>
+    <details><summary>Q4. 목록 항목이 나중에 계속 생기는데 삭제 버튼마다 리스너를 달고 싶지 않다면?</summary><span class="ans">부모 <code>ul</code>에 리스너 하나를 달고 <code>event.target.closest("li")</code>로 항목을 찾습니다(이벤트 위임).</span></details>
+    <details><summary>Q5. 입력값 앞뒤의 공백을 없애고, 공백만 입력된 경우를 걸러내는 코드는?</summary><span class="ans"><code>const text = input.value.trim(); if (text === "") return;</code></span></details>
+  </div>
+  <div class="tip"><b>🧩 4장 미니 과제</b>확장판을 바탕으로 나만의 변형을 만드세요. 예: "공부 시간 기록장"(항목에 분 단위 시간을 같이 저장하고 합계 표시), "장보기 목록"(완료 항목 한 번에 삭제). 조건: 새 기능 1개 이상, <code>localStorage</code> 저장, 화면이 600px 이하일 때도 깨지지 않기. 완성하면 다음 장의 방법으로 GitHub Pages에 올려보세요.</div>
+
   <label class="done-check"><input type="checkbox" data-done="project"> 4장 실습 완료!</label>
 </section>
 
@@ -971,7 +1847,7 @@ addBtn.addEventListener("click", addTodo);</textarea>
 <section class="part" id="next">
   <h2>5. 막힐 때 · 다음 단계</h2>
 
-  <h3>자주 하는 실수 체크리스트</h3>
+  <h3 id="next-mistakes">자주 하는 실수 체크리스트</h3>
   <div class="table-wrap"><table class="ref">
     <tr><th>증상</th><th>확인할 것</th></tr>
     <tr><td>한글이 깨져요</td><td><code>&lt;meta charset="UTF-8"&gt;</code>가 head에 있는지</td></tr>
@@ -981,27 +1857,84 @@ addBtn.addEventListener("click", addTodo);</textarea>
     <tr><td>수정했는데 그대로예요</td><td>저장(<code>Ctrl+S</code>)했는지, 새로고침했는지 (Live Server는 자동)</td></tr>
   </table></div>
 
-  <h3>개발자 도구(F12) 활용</h3>
+  <h3 id="next-devtools">개발자 도구(F12)로 디버깅하기</h3>
   <ul>
     <li><b>Elements</b> 탭: 아무 웹사이트나 열고 <code>F12</code> → 왼쪽 위 화살표 아이콘 → 요소를 클릭하면 그 부분의 HTML과 CSS가 보입니다. 오른쪽 스타일 값을 직접 고쳐볼 수도 있어요. (새로고침하면 원래대로 돌아가니 안심하세요.) 마음에 드는 사이트가 어떻게 만들어졌는지 훔쳐보는 게 최고의 공부입니다.</li>
     <li><b>Console</b> 탭: JS 오류가 빨간 글씨로 나오고, 몇 번째 줄인지 알려줍니다. 오류 메시지를 그대로 검색하면 대부분 답이 나와요.</li>
     <li>왼쪽 위 휴대폰 모양 아이콘: 모바일 화면에서 어떻게 보이는지 확인.</li>
   </ul>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>탭</th><th>이럴 때 씁니다</th><th>이렇게 확인</th></tr>
+    <tr><td><b>Elements</b></td><td>스타일이 왜 안 먹는지, 요소가 실제로 만들어졌는지</td><td>요소 선택 → 오른쪽 Styles에서 <b>취소선이 그어진 규칙</b>은 다른 규칙에 덮인 것. 값을 직접 고쳐 즉시 실험.</td></tr>
+    <tr><td><b>Console</b></td><td>JS 오류, <code>console.log</code> 출력, 코드 한 줄 즉석 실행</td><td>빨간 줄의 파일명:줄번호 클릭 → 해당 코드로 이동. <code>document.querySelector("#id")</code>를 직접 쳐서 요소가 잡히는지 확인.</td></tr>
+    <tr><td><b>Network</b></td><td>이미지·CSS·JS 파일이 불러와졌는지, fetch 요청이 성공했는지</td><td>새로고침 후 목록에서 <b>빨간 404</b>를 찾기. 클릭하면 요청 주소와 응답 내용이 보임. 경로 오타·대소문자 확인.</td></tr>
+    <tr><td><b>Sources</b></td><td>코드 실행을 한 줄씩 따라가며 변수 값 보기</td><td>줄 번호를 눌러 <b>중단점(breakpoint)</b>을 걸고 새로고침 → 멈춘 곳에서 변수에 마우스를 올림.</td></tr>
+    <tr><td><b>Application</b></td><td>localStorage에 저장된 값 확인·삭제</td><td>왼쪽 Local Storage → 사이트 선택 → 키와 값 목록. 우클릭으로 삭제.</td></tr>
+  </table></div>
+  <p><b>디버깅은 이 순서로</b></p>
+  <ol>
+    <li><b>재현</b>: 어떻게 하면 문제가 생기는지 정확히 적는다 (어떤 버튼, 어떤 입력).</li>
+    <li><b>Console</b>의 첫 번째 빨간 오류를 읽는다. 없다면 코드가 아예 실행되지 않은 것(파일 연결, 경로 문제 → Network).</li>
+    <li><code>console.log(변수)</code>로 값이 예상과 같은지 단계마다 확인한다. 어느 줄부터 달라지는지 좁힌다.</li>
+    <li><b>Elements</b>로 요소와 스타일이 예상대로인지 확인한다.</li>
+    <li>그래도 모르겠다면 오류 메시지 전체를 검색하거나, <b>작게 줄인 코드</b>로 질문한다.</li>
+  </ol>
+<pre class="code" data-run="false"><span class="c">// Console 탭에 직접 입력해보기 (Enter로 실행)</span>
+document.title                              <span class="c">← 탭 제목 보기</span>
+document.querySelector("h1").textContent    <span class="c">← 첫 h1의 글자 보기</span>
+document.querySelector("h1").style.color = "tomato"   <span class="c">← 즉석에서 색 바꿔보기 (새로고침하면 원래대로)</span></pre>
 
-  <h3>참고 자료</h3>
+  <h3 id="next-deploy">배포: GitHub Pages로 내 페이지 공개하기</h3>
+  <p>HTML · CSS · JS만으로 만든 정적 페이지는 <b>GitHub Pages</b>에 무료로 올릴 수 있습니다. 주소는 <code>https://내아이디.github.io/저장소이름/</code> 형태가 됩니다.</p>
+  <ol>
+    <li>GitHub에 가입하고 새 저장소(repository)를 만듭니다. 이름은 <code>my-web</code>처럼 소문자 영어, 공개(Public)로 설정.</li>
+    <li>내 <code>my-web</code> 폴더에서 아래 명령으로 저장소에 올립니다. 저장소 주소는 GitHub 화면에 나온 것을 씁니다.</li>
+  </ol>
+<pre class="code" data-run="false">git init
+git add .
+git commit -m "첫 웹페이지"
+git branch -M main
+git remote add origin https://github.com/내아이디/my-web.git
+git push -u origin main</pre>
+  <ol start="3">
+    <li>저장소의 <b>Settings → Pages</b>에서 Source를 <b>Deploy from a branch</b>, 브랜치를 <code>main</code>, 폴더를 <code>/ (root)</code>로 두고 저장합니다.</li>
+    <li>1~2분 뒤 같은 화면에 주소가 나타납니다. 열어서 내 페이지가 보이면 배포 완료입니다. 이후에는 <code>git add .</code> → <code>git commit</code> → <code>git push</code>를 하면 수정이 반영됩니다.</li>
+  </ol>
+  <div class="warn"><b>배포 후에 깨진다면</b>① 파일 이름과 경로의 <b>대소문자</b>가 다르다 (내 컴퓨터에서는 되던 것) ② 첫 화면 파일 이름이 <code>index.html</code>이 아니다 ③ 이미지 경로를 <code>C:\...</code>처럼 내 컴퓨터 기준으로 썼다. Network 탭에서 404를 찾아보세요. 또한 비밀번호·API 키·개인 연락처는 공개 저장소에 올리면 누구나 볼 수 있으니 절대 넣지 마세요.</div>
+
+  <h3 id="next-links">참고 자료</h3>
   <ul>
     <li><a href="https://developer.mozilla.org/ko/docs/Learn" target="_blank">MDN 웹 문서</a> — 웹 개발의 공식 사전. "MDN + 궁금한 것"으로 검색하는 습관을 들이세요.</li>
     <li><a href="https://flexboxfroggy.com/#ko" target="_blank">Flexbox Froggy</a> — 개구리를 옮기며 Flexbox를 익히는 게임.</li>
     <li><a href="https://ko.javascript.info/" target="_blank">모던 JavaScript 튜토리얼</a> — JS를 더 깊게 공부할 때.</li>
   </ul>
 
-  <h3>다음에 배우면 좋은 것</h3>
+  <h3 id="next-path">다음에 배우면 좋은 것 · 학습 경로</h3>
   <ol>
     <li><b>Git &amp; GitHub</b> — 코드 저장과 협업. <b>GitHub Pages</b>로 만든 페이지를 무료로 인터넷에 올릴 수 있습니다.</li>
     <li><b>CSS Grid · 반응형 디자인</b> — 더 복잡한 레이아웃.</li>
     <li><b>fetch / API</b> — 날씨, 영화 정보 같은 외부 데이터를 가져와 화면에 보여주기.</li>
     <li><b>React 등 프레임워크</b> — 큰 웹 서비스를 효율적으로 만드는 도구. 기초 JS가 탄탄해진 뒤에 시작하세요.</li>
   </ol>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>단계</th><th>주제</th><th>목표</th></tr>
+    <tr><td>1</td><td>이 스터디 복습 + 웹 실습 문제</td><td>폼, DOM, 이벤트를 코드 없이 손으로 쓸 수 있다</td></tr>
+    <tr><td>2</td><td>Git &amp; GitHub</td><td>코드 기록과 협업, Pages 배포를 익숙하게</td></tr>
+    <tr><td>3</td><td>CSS Grid · 반응형 심화, 접근성</td><td>디자인 시안을 반응형 페이지로 옮긴다</td></tr>
+    <tr><td>4</td><td>JavaScript 심화 (모듈, 비동기, API 연동)</td><td>외부 API로 날씨·영화 정보 화면을 만든다</td></tr>
+    <tr><td>5</td><td>React 같은 프레임워크 · 백엔드 기초</td><td>서버와 DB가 있는 작은 서비스를 만든다</td></tr>
+  </table></div>
+  <div class="tip"><b>공부 요령</b>새로운 것을 배울 때마다 <b>작은 결과물 하나</b>를 만드세요. 투두 앱 다음엔 날씨 앱, 그다음엔 내 포트폴리오 사이트처럼 점점 키우면 됩니다. 막히면 오류 메시지를 복사해서 검색하고, 그래도 안 되면 COM's 스터디 시간에 코드를 들고 와서 물어보세요.</div>
+
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. 이미지가 안 뜰 때 파일 요청이 실패(404)했는지는 개발자 도구의 어느 탭에서 확인하나요?</summary><span class="ans">Network 탭</span> — 새로고침 후 빨간 404 항목의 주소를 보고 경로·대소문자를 확인합니다.</details>
+    <details><summary>Q2. Elements 탭에서 CSS 값을 고쳤는데 새로고침하니 원래대로 돌아왔습니다. 왜일까요?</summary><span class="ans">개발자 도구는 화면에서만 임시로 고치는 도구라서, 내 파일은 바뀌지 않기 때문입니다.</span> 마음에 드는 값을 찾으면 직접 CSS 파일에 옮겨 적고 저장해야 합니다.</details>
+    <details><summary>Q3. GitHub Pages가 주소만 열었을 때 첫 화면으로 보여주는 파일 이름은?</summary><span class="ans">index.html</span> — 이 이름이 아니면 404가 납니다.</details>
+    <details><summary>Q4. 콘솔에 오류가 여러 줄 떴습니다. 어디부터 고쳐야 할까요?</summary><span class="ans">가장 위(처음 발생한) 오류부터</span> — 뒤의 오류는 앞의 오류 때문에 따라 나온 경우가 많습니다.</details>
+  </div>
+  <div class="tip"><b>🧩 5장 미니 과제</b>1장 미니 과제의 자기소개 페이지(또는 4장의 할 일 목록)를 GitHub Pages로 배포하고 주소를 스터디원에게 공유하세요. 배포 뒤 F12 → Network 탭에서 모든 파일이 200으로 불러와지는지, Console에 오류가 없는지 확인하면 완료입니다.</div>
+
 
   <footer>COM's 웹 기초 스터디 · 광운대학교 중앙 컴퓨터 학술동아리 COM's</footer>
 </section>
