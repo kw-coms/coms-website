@@ -72,7 +72,7 @@ test('member filters, reads artifacts, submits and restores solved state', async
   await expect(page.getByText('✓ 해결한 문제')).toBeVisible()
   await page.locator('.ctf-back').click()
   await expect(page.getByLabel('분야')).toHaveValue('APP')
-  await page.getByLabel('상태').selectOption('solved')
+  await page.locator('.ctf-filters label', { hasText: '상태' }).locator('select').selectOption('solved')
   await expect(page.getByRole('link', { name: app.title })).toBeVisible()
   await expect(page.getByRole('link', { name: web.title })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
@@ -80,19 +80,19 @@ test('member filters, reads artifacts, submits and restores solved state', async
 
 test('catalog reveals more challenges and preserves that place after opening one', async ({ page }) => {
   await mockOptionalApis(page)
-  const challenges = Array.from({ length: 20 }, (_, index) => ({
+  const challenges = Array.from({ length: 30 }, (_, index) => ({
     ...web, id: `web-${index + 1}`, title: `기록 ${index + 1}`, solvedCount: index,
   }))
   await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: challenges }))
   await page.goto('/study/ctf')
-  await expect(page.locator('.ctf-card')).toHaveCount(16)
+  await expect(page.locator('.ctf-card')).toHaveCount(24)
   await page.getByRole('button', { name: '문제 더 보기' }).click()
-  await expect(page.locator('.ctf-card')).toHaveCount(20)
-  await expect(page).toHaveURL(/shown=32/)
-  await page.getByRole('link', { name: '기록 20', exact: true }).click()
-  await expect(page).toHaveURL(/shown=32/)
+  await expect(page.locator('.ctf-card')).toHaveCount(30)
+  await expect(page).toHaveURL(/shown=48/)
+  await page.getByRole('link', { name: '기록 30', exact: true }).click()
+  await expect(page).toHaveURL(/shown=48/)
   await page.locator('.ctf-back').click()
-  await expect(page).toHaveURL(/shown=32/)
-  await expect(page.locator('.ctf-card')).toHaveCount(20)
-  await expect(page.getByRole('status').filter({ hasText: '20개 문제 · 20개 표시' })).toBeVisible()
+  await expect(page).toHaveURL(/shown=48/)
+  await expect(page.locator('.ctf-card')).toHaveCount(30)
+  await expect(page.getByRole('status').filter({ hasText: '30개 문제 · 30개 표시' })).toBeVisible()
 })
