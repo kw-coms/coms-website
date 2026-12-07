@@ -48,7 +48,8 @@ public class MiniAppDocumentService {
         MiniAppDocument document = repository.findByAppAndContentTypeAndOwnerStudentIdAndContentId(cleanApp, cleanType, owner, cleanContentId)
                 .orElse(null);
         if (document == null) {
-            // ponytail: unlocked count, so parallel first saves can pass the cap by a few rows.
+            // Member row lock to commit: the member's parallel first saves take turns, so the count holds.
+            memberRepository.findWithLockByStudentId(owner);
             if (repository.countByOwnerStudentId(owner) >= MAX_DOCUMENTS_PER_MEMBER) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                         "미니앱 문서는 회원당 " + MAX_DOCUMENTS_PER_MEMBER + "개까지 저장할 수 있습니다.");

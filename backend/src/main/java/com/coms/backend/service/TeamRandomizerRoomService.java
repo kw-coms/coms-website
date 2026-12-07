@@ -3,6 +3,7 @@ package com.coms.backend.service;
 import com.coms.backend.domain.TeamRandomizerRoom;
 import com.coms.backend.dto.TeamRandomizerRoomSnapshotRequest;
 import com.coms.backend.dto.TeamRandomizerRoomSnapshotResponse;
+import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.TeamRandomizerRoomRepository;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -23,10 +24,12 @@ public class TeamRandomizerRoomService {
     private static final int MAX_SNAPSHOT_CHARS = 1_000_000;
 
     private final TeamRandomizerRoomRepository repository;
+    private final MemberRepository memberRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public TeamRandomizerRoomService(TeamRandomizerRoomRepository repository) {
+    public TeamRandomizerRoomService(TeamRandomizerRoomRepository repository, MemberRepository memberRepository) {
         this.repository = repository;
+        this.memberRepository = memberRepository;
     }
 
     public TeamRandomizerRoomSnapshotResponse saveSnapshot(String ownerStudentId, String pathRoomId, TeamRandomizerRoomSnapshotRequest request) {
@@ -49,7 +52,8 @@ public class TeamRandomizerRoomService {
 
         TeamRandomizerRoom room = repository.findByOwnerStudentIdAndRoomId(owner, roomId).orElse(null);
         if (room == null) {
-            // ponytail: unlocked count, so parallel first saves can pass the cap by a few rows.
+            // Member row lock to commit: the member's parallel first saves take turns, so the count holds.
+            memberRepository.findWithLockByStudentId(owner);
             if (repository.countByOwnerStudentId(owner) >= MAX_ROOMS_PER_MEMBER) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Too many TeamMate rooms");
             }

@@ -35,7 +35,7 @@ public abstract class StudyConcurrencyDatabase {
     @AfterAll
     static void cleanPostgresSchema(@Autowired DataSource dataSource, @Autowired Environment environment) {
         String schema = environment.getProperty("spring.flyway.default-schema");
-        if (schema != null && schema.matches("(study_|attendance_)[a-z_]+_[a-f0-9]{8}")) {
+        if (schema != null && schema.matches("(study_|attendance_|member_cap_)[a-z_]+_[a-f0-9]{8}")) {
             Flyway.configure().dataSource(dataSource).defaultSchema(schema).cleanDisabled(false).load().clean();
         }
     }
