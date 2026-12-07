@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Clock;
@@ -177,6 +178,26 @@ class NotificationEmailControllerTest {
         mockMvc.perform(get(UNSUBSCRIBE).param("token", token + "x")).andExpect(status().isBadRequest());
         mockMvc.perform(get(UNSUBSCRIBE).param("token", "garbage")).andExpect(status().isBadRequest());
         assertThat(preferences.findAll()).isEmpty();
+    }
+
+    @Test
+    void oneAddressRunsOutOfUnsubscribeRequestsWithoutBlockingOthers() throws Exception {
+        String token = tokens.issue(memberId, Set.of(Category.NOTICE));
+        for (int i = 0; i < 30; i++) {
+            mockMvc.perform(get(UNSUBSCRIBE).param("token", token).with(from("203.0.113.9"))).andExpect(status().isOk());
+        }
+
+        mockMvc.perform(post(UNSUBSCRIBE).param("token", token).with(from("203.0.113.9")))
+                .andExpect(status().isTooManyRequests());
+        mockMvc.perform(post(UNSUBSCRIBE).param("token", token).with(from("203.0.113.10")))
+                .andExpect(status().isOk());
+    }
+
+    private static RequestPostProcessor from(String address) {
+        return request -> {
+            request.setRemoteAddr(address);
+            return request;
+        };
     }
 
     @Test
