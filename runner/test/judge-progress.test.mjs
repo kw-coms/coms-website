@@ -233,3 +233,23 @@ test('contest attempts stay out of public stats after the submission log rolls o
   assert.equal((await progress.getSubmissions(member, { number: 1100 })).length, 0, 'the log no longer has the battle entries');
   assert.deepEqual((await progress.getStats())[1100], { solved: 0, accepted: 0, wrong: 0 });
 });
+
+test('a member profile shows practice solves, newest first, and hides contest-only ones and damaged files', async t => {
+  const directory = await withDirectory(t);
+  let time = Date.parse('2026-12-01T03:00:00Z');
+  const progress = createJudgeProgress({ directory, now: () => time });
+  const detail = context => ({ lang: 'python', verdict: 'accepted', passed: 1, total: 1, timeMs: 5, context });
+  assert.deepEqual(await progress.getMemberSolves('nobody'), { solved: [], recent: [] });
+  await progress.recordAttempt('m:2026000001', 1200, true, detail('practice'));
+  time += 60_000;
+  await progress.recordAttempt('m:2026000001', 1100, true, detail('practice'));
+  await progress.recordAttempt('m:2026000001', 1300, true, detail('tournament'));
+  assert.deepEqual(await progress.getMemberSolves('2026000001'), {
+    solved: [1100, 1200],
+    recent: [{ number: 1100, at: time }, { number: 1200, at: time - 60_000 }],
+  });
+  await writeFile(join(directory, `${createHash('sha256').update('m:broken').digest('hex')}.json`), '{"version":1,"solved":[{"number":"x"}]}', { mode: 0o600 });
+  assert.deepEqual(await progress.getMemberSolves('broken'), { solved: [], recent: [] });
+  assert.equal((await readdir(directory)).length, 2, 'reading a profile never creates a record');
+  await assert.rejects(progress.getMemberSolves('../x'), TypeError);
+});
