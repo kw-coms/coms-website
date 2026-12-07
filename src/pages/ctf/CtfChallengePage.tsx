@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import FavoriteButton from '../../components/FavoriteButton'
 import { useFavorites } from '../../hooks/useFavorites'
+import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import PageHeading from '../../components/PageHeading'
 import MembersGate, { AuthCheckFailed } from '../../components/MembersGate'
 import { useAuth } from '../../contexts/useAuth'
@@ -197,6 +198,7 @@ export default function CtfChallengePage() {
   // `ref` is the challenge number, or the old string id.
   const summary = (/^\d+$/.test(ref) ? catalog.data?.find((item) => item.number === Number(ref)) : undefined) ?? catalog.data?.find((item) => item.id === ref)
   const tab: CtfView = view === 'solvers' || view === 'reviews' ? view : 'problem'
+  useDocumentTitle(summary?.title)
   if (summary && summary.number !== undefined && ref !== String(summary.number)) {
     return <Navigate replace to={`${ctfPath(summary)}${tab === 'problem' ? '' : `/${tab}`}${location.search}`} />
   }
