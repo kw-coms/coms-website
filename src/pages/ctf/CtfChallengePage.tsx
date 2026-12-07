@@ -13,7 +13,7 @@ import ClubVote from '../study/exercises/ClubVote'
 import ClubReviews from '../study/exercises/ClubReviews'
 import ProblemReport from '../study/exercises/ProblemReport'
 import { CTF_CATEGORIES } from './ctfLabels'
-import { CTF_MAX_TIER, ctfPath, filterCtf, parseCtfFilters } from './ctfFilter'
+import { CTF_MAX_TIER, ctfPath, ctfVoted, filterCtf, parseCtfFilters } from './ctfFilter'
 import '../study/study.css'
 import '../study/exercises/exercises.css'
 import '../study/exercises/problem-workspace.css'
@@ -176,7 +176,7 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
       </nav>
       {related.length > 0 && <section className="ctf-related" aria-labelledby="ctf-related-h">
         <h3 id="ctf-related-h">같은 분야 다른 문제</h3>
-        <ul>{related.map((item) => <li key={item.id}><Link to={open(item)}>{item.title}</Link><small>{solvedIds.has(item.id) ? '✓ ' : ''}<JudgeTierBadge problem={{ level: 1, difficultyTier: item.tier ?? 0 }} stats={item} /></small></li>)}</ul>
+        <ul>{related.map((item) => <li key={item.id}><Link to={open(item)}>{item.title}</Link><small>{solvedIds.has(item.id) ? '✓ ' : ''}<JudgeTierBadge problem={{ level: 1, difficultyTier: item.tier ?? 0 }} stats={ctfVoted(item)} /></small></li>)}</ul>
       </section>}
     </aside>
   </div>
@@ -209,7 +209,7 @@ export default function CtfChallengePage() {
         <div className="judge-title-row"><PageHeading>{summary.title}</PageHeading>
           {favorites.enabled && <FavoriteButton label={summary.title} active={favorites.has(summary.id)} onToggle={() => favorites.toggle(summary.id)} />}
           {user && summary.number !== undefined && <ProblemReport label={`CTF ${summary.number}번 ${summary.title}`} />}</div>
-        <div className="ex-meta"><JudgeTierBadge problem={{ level: 1, difficultyTier: summary.tier ?? 0 }} stats={summary} /><span>{CTF_CATEGORIES[summary.category]}</span><span>{summary.points}점</span><span>{summary.solvedCount}명 해결</span></div>
+        <div className="ex-meta"><JudgeTierBadge problem={{ level: 1, difficultyTier: summary.tier ?? 0 }} stats={ctfVoted(summary)} /><span>{CTF_CATEGORIES[summary.category]}</span><span>{summary.points}점</span><span>{summary.solvedCount}명 해결</span></div>
         <p className="ctf-summary">{summary.summary}</p>
       </div>}
     </header>
