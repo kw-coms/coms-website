@@ -177,7 +177,8 @@ export function createJudgeProgress({ directory, now = Date.now }) {
         const first = record.solved.find(entry => entry.number === number);
         if (solved && !first) record.solved.push({ number, day, at: now(), ...(context === 'practice' ? {} : { context }) });
         // Listed from now on: the time shown is the practice solve, not the earlier match.
-        else if (solved && context === 'practice' && first.context) { delete first.context; first.at = now(); }
+        // An older contest-only solve (no time, only contest acceptances) counts from this practice solve as well.
+        else if (solved && context === 'practice' && (first.context || (first.at === undefined && contestOnly(record, number)))) { delete first.context; first.at = now(); }
         if (validMemberName(name)) record.name = name;
         const attempt = (record.attempts ??= []).find(entry => entry.number === number);
         if (attempt) {
@@ -221,7 +222,7 @@ export function createJudgeProgress({ directory, now = Date.now }) {
         if (!entry || entry.context || (entry.at === undefined && contestOnly(record, number))) continue;
         solvers.push({ name: record.name ?? null, solvedAt: entry.at ?? entry.day * DAY_MS - KST_OFFSET_MS });
       }
-      solvers.sort((a, b) => a.solvedAt - b.solvedAt || String(a.name).localeCompare(String(b.name)));
+      solvers.sort((a, b) => a.solvedAt - b.solvedAt || String(a.name).localeCompare(String(b.name), 'ko'));
       return { total: solvers.length, solvers: solvers.slice(0, MAX_SOLVERS) };
     },
     async getSubmissions(key, { number } = {}) {

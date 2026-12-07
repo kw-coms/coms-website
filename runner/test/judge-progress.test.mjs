@@ -161,6 +161,7 @@ test('solvers list names in solve order, older day-only solves first in their da
   time += 60_000;
   await progress.recordAttempt('m:third', 1100, false, undefined, '셋째');
   await progress.recordAttempt('m:third', 1100, true, undefined, '셋째');
+  time += 60_000;
   await progress.recordAttempt('m:fourth', 1100, true, undefined, ' 공백 ');
   // A solve stored before solve times and names existed only knows its KST day.
   const legacy = join(directory, `${createHash('sha256').update('m:legacy').digest('hex')}.json`);
@@ -216,4 +217,7 @@ test('older records: contest-only solves stay hidden and a damaged file does not
   await writeFile(file('m:broken'), '{"version":1,"solved":[{"number":"x"}]}', { mode: 0o600 });
   assert.deepEqual((await progress.getSolvers(1100)).solvers.map(({ name }) => name), ['연습도', '새 기록']);
   await assert.rejects(progress.getStats(), /Invalid judge progress record/);
+  // Solving it in practice later lists the member at that time, not at the old contest day.
+  await progress.recordAttempt('m:legacy-contest', 1100, true, { lang: 'python', verdict: 'accepted', passed: 1, total: 1, timeMs: 3, context: 'practice' });
+  assert.deepEqual((await progress.getSolvers(1100)).solvers.find(({ name }) => name === '대회만'), { name: '대회만', solvedAt: Date.parse('2026-12-01T03:00:00Z') });
 });
