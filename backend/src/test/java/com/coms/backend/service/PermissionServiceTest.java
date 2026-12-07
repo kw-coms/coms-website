@@ -199,6 +199,24 @@ class PermissionServiceTest {
         verify(repository, times(1)).findById(id);
     }
 
+    @Test
+    void everyCacheSwapInstallsANewMapEvenWhenTheCacheIsAlreadyEmpty() throws Exception {
+        // cacheSingle's compare-and-set goes by identity. Map.of() is one shared instance, so an
+        // invalidate on a cold cache used to put back the very same object, and an in-flight insert
+        // whose generation check had already passed would then cache the allow that was just revoked.
+        Field field = PermissionService.class.getDeclaredField("cacheRef");
+        field.setAccessible(true);
+        AtomicReference<?> cacheRef = (AtomicReference<?>) field.get(service);
+        Object cold = cacheRef.get();
+
+        service.invalidate();
+        Object afterFirst = cacheRef.get();
+        service.invalidate();
+
+        assertThat(afterFirst).isNotSameAs(cold);
+        assertThat(cacheRef.get()).isNotSameAs(afterFirst);
+    }
+
     private Map<Member.Role, Set<Permission>> fullMatrix(boolean allowed) {
         EnumMap<Member.Role, Set<Permission>> matrix = new EnumMap<>(Member.Role.class);
         for (Member.Role role : PermissionService.editableRoles()) {

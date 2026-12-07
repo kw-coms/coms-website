@@ -27,6 +27,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -169,7 +170,10 @@ public class PermissionService {
 
     private void swapCache(Map<RolePermissionId, Boolean> entries) {
         cacheGeneration.incrementAndGet();
-        cacheRef.set(entries);
+        // Always a new instance. The compare-and-set in cacheSingle goes by identity, and Map.of() /
+        // Map.copyOf(empty) hand back one shared empty map: an empty-to-empty swap (invalidate on a
+        // cold cache) would look like no swap at all and let an old allow through.
+        cacheRef.set(Collections.unmodifiableMap(new HashMap<>(entries)));
     }
 
     /**
