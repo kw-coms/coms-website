@@ -10,6 +10,8 @@ import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.MemberPermissionOverrideRepository;
 import com.coms.backend.repository.RolePermissionRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 
 import java.lang.reflect.Field;
@@ -215,6 +217,31 @@ class PermissionServiceTest {
 
         assertThat(afterFirst).isNotSameAs(cold);
         assertThat(cacheRef.get()).isNotSameAs(afterFirst);
+    }
+
+    @Test
+    void aGrantWhoseAfterCommitRunsLateDoesNotUndoTheRevokeThatCommittedAfterIt() {
+        when(repository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TransactionSynchronization grantCommitted = afterCommitOf(() -> service.replace(fullMatrix(true), "admin", null));
+        TransactionSynchronization revokeCommitted = afterCommitOf(() -> service.replace(fullMatrix(false), "admin", null));
+
+        // The grant committed first, but its thread reaches the cache only after the revoke's did.
+        revokeCommitted.afterCommit();
+        grantCommitted.afterCommit();
+
+        assertThat(service.allows(Member.Role.USER, Permission.ARCHIVE_DELETE)).isFalse();
+    }
+
+    /** Runs {@code save} as if inside a transaction and hands back the callback it registered. */
+    private static TransactionSynchronization afterCommitOf(Runnable save) {
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            save.run();
+            return TransactionSynchronizationManager.getSynchronizations().getFirst();
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 
     private Map<Member.Role, Set<Permission>> fullMatrix(boolean allowed) {

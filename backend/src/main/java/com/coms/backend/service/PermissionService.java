@@ -77,6 +77,13 @@ public class PermissionService {
      */
     private final AtomicLong cacheGeneration = new AtomicLong();
 
+    /**
+     * Matrix saves are numbered while they hold the row lock, so the numbers follow commit order.
+     * Their after-commit swaps can still run out of order; one older than the last applied is dropped.
+     */
+    private final AtomicLong matrixSaveSequence = new AtomicLong();
+    private long lastAppliedMatrixSave;
+
     public PermissionService(RolePermissionRepository repository,
                              MemberRepository memberRepository,
                              MemberPermissionOverrideRepository overrideRepository,
@@ -288,6 +295,7 @@ public class PermissionService {
             throw new ResponseStatusException(CONFLICT, "다른 관리자가 먼저 저장했습니다. 새로 고침 후 다시 시도해주세요.");
         }
         Map<Member.Role, Set<Permission>> previous = currentAllowed(lockedRows);
+        long saveSequence = matrixSaveSequence.incrementAndGet();
         // Truncated to microseconds: PostgreSQL/H2 TIMESTAMP columns round-trip at microsecond
         // precision, so a nanosecond-precision LocalDateTime.now() would never compare equal to the
         // value a later expectedUpdatedAt reads back from the database.
@@ -310,7 +318,7 @@ public class PermissionService {
 
         Iterable<RolePermission> saved = repository.saveAll(rows);
         List<RolePermission> savedRows = iterableToList(saved);
-        refreshCacheAfterCommit(refreshed);
+        refreshCacheAfterCommit(saveSequence, refreshed);
         auditReplacement(previous, allowed, updatedBy);
         return matrixFromRows(savedRows);
     }
@@ -331,18 +339,28 @@ public class PermissionService {
      * happens immediately, matching the old behaviour. Either way the swap is a single
      * {@link AtomicReference#set}, so no reader ever observes an empty or partially-refreshed map.
      */
-    private void refreshCacheAfterCommit(Map<RolePermissionId, Boolean> refreshed) {
+    private void refreshCacheAfterCommit(long saveSequence, Map<RolePermissionId, Boolean> refreshed) {
         Map<RolePermissionId, Boolean> snapshot = Map.copyOf(refreshed);
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    swapCache(snapshot);
+                    applyMatrixSave(saveSequence, snapshot);
                 }
             });
         } else {
-            swapCache(snapshot);
+            applyMatrixSave(saveSequence, snapshot);
         }
+    }
+
+    // A save that committed first can reach its after-commit swap after a later save already
+    // swapped in its own matrix. Applying it then would bring back what the later save revoked.
+    private synchronized void applyMatrixSave(long saveSequence, Map<RolePermissionId, Boolean> snapshot) {
+        if (saveSequence <= lastAppliedMatrixSave) {
+            return;
+        }
+        lastAppliedMatrixSave = saveSequence;
+        swapCache(snapshot);
     }
 
     private LocalDateTime maxUpdatedAt(List<RolePermission> rows) {
