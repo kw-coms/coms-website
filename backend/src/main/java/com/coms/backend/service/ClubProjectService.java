@@ -10,6 +10,8 @@ import com.coms.backend.repository.ClubProjectCommentRepository;
 import com.coms.backend.repository.ClubProjectRepository;
 import com.coms.backend.repository.ClubProjectImageRepository;
 import com.coms.backend.repository.MemberRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -33,6 +35,8 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 public class ClubProjectService {
+
+    private static final Logger log = LoggerFactory.getLogger(ClubProjectService.class);
 
     // Distributables (apk/zip and similar). Generous limit so app/game builds fit.
     private static final long MAX_FILE_BYTES = 200L * 1024 * 1024;
@@ -373,10 +377,20 @@ public class ClubProjectService {
     private void deleteAfterCommit(String storedName) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override public void afterCommit() { storageService.delete(storedName); }
+                @Override public void afterCommit() { deleteStoredFile(storedName); }
             });
         } else {
+            deleteStoredFile(storedName);
+        }
+    }
+
+    // The rows are already committed by now. A file that cannot be removed is only logged: throwing
+    // would turn a finished deletion into a 500 and skip the remaining files.
+    private void deleteStoredFile(String storedName) {
+        try {
             storageService.delete(storedName);
+        } catch (RuntimeException e) {
+            log.warn("Could not delete stored project file {}", storedName, e);
         }
     }
 
