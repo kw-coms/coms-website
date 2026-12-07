@@ -64,11 +64,14 @@ function MaterialEditor({ eventId, project, busy, save }: { eventId: number; pro
 export default function AdminHackathon() {
   const client = useQueryClient()
   const [params, setParams] = useSearchParams()
-  const requestedId = Number(params.get('event') ?? 1)
-  const eventId = Number.isSafeInteger(requestedId) && requestedId > 0 ? requestedId : 1
+  const requestedId = Number(params.get('event'))
   const events = useQuery({ queryKey: ['admin', 'hackathon', 'events'], queryFn: listAdminHackathonEvents })
-  const detail = useQuery({ queryKey: ['admin', 'hackathon', 'event', eventId], queryFn: () => getAdminHackathonEvent(eventId), enabled: events.isSuccess })
-  const reviews = useQuery({ queryKey: ['admin', 'hackathon', 'reviews', eventId], queryFn: () => listEventReviews(eventId), enabled: events.isSuccess })
+  // Without a valid ?event=, open the newest event; 0 means there is none yet.
+  const rank = (item: { year: number; semester: number; id: number }) => (item.year * 10 + item.semester) * 1_000_000 + item.id
+  const latest = events.data?.length ? events.data.reduce((best, item) => (rank(item) > rank(best) ? item : best)) : undefined
+  const eventId = params.get('event') !== null && Number.isSafeInteger(requestedId) && requestedId > 0 ? requestedId : latest?.id ?? 0
+  const detail = useQuery({ queryKey: ['admin', 'hackathon', 'event', eventId], queryFn: () => getAdminHackathonEvent(eventId), enabled: events.isSuccess && eventId > 0 })
+  const reviews = useQuery({ queryKey: ['admin', 'hackathon', 'reviews', eventId], queryFn: () => listEventReviews(eventId), enabled: events.isSuccess && eventId > 0 })
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [formError, setFormError] = useState('')
@@ -121,7 +124,8 @@ export default function AdminHackathon() {
     {newEvent && <EventEditor busy={pending} error={formError} save={payload => act(async () => { const created = await createHackathonEvent(payload); setParams(previous => { previous.set('event', String(created.id)); return previous }); setNewEvent(false) }, '해커톤 초안을 만들었습니다.', true)} />}
     {message && <p role="status" className="text-sm">{message}</p>}
     {error && <p role="alert" className="text-sm text-[var(--verdict-wrong)]">{error}</p>}
-    {detail.isPending && <p role="status">행사 내용을 불러오는 중…</p>}
+    {eventId === 0 && <p role="status">아직 해커톤이 없습니다. 위의 ‘새 해커톤 작성’으로 첫 행사를 만들어 주세요.</p>}
+    {eventId > 0 && detail.isPending && <p role="status">행사 내용을 불러오는 중…</p>}
     {detail.isError && <p role="alert">행사를 불러오지 못했습니다. <button type="button" className={actionClass} onClick={() => detail.refetch()}>다시 불러오기</button></p>}
     {event && <div key={event.id} className="space-y-6">
       <div className="flex flex-wrap items-center gap-3"><strong>{event.published ? '공개 중' : '초안'} · {event.open ? '평가 접수 중' : '평가 마감'}</strong>

@@ -93,3 +93,20 @@ test('saving an event refreshes the public archive and detail instead of serving
   await goTo('/hackathon/3')
   await expect(page.getByRole('heading', { name: '2025년 2학기 해커톤 (수정)', level: 1 })).toBeVisible()
 })
+
+test('without ?event= the admin page opens the newest event, or an empty state when there is none', async ({ page }) => {
+  // The newest event (2026-2) has the lower id, so neither "id 1" nor "highest id" passes by luck.
+  const state = { event: { ...legacyEvent }, resultsCalls: [], saved: [] }
+  await mockAdminEvents(page, state)
+  await page.route('**/api/admin/hackathon/events', route => route.fulfill({ json: [adminSummary(doneEvent), adminSummary(legacyEvent)] }))
+  const requested = []
+  page.on('request', request => { const match = /\/api\/admin\/hackathon\/events\/(\d+)$/.exec(request.url()); if (match) requested.push(match[1]) })
+  await page.goto('/admin?tab=hackathon')
+  await expect(section(page).getByRole('combobox', { name: '관리할 해커톤' })).toHaveValue(String(legacyEvent.id))
+  expect(requested).toEqual([String(legacyEvent.id)])
+
+  await page.route('**/api/admin/hackathon/events', route => route.fulfill({ json: [] }))
+  await page.goto('/admin?tab=hackathon')
+  await expect(section(page).getByText('아직 해커톤이 없습니다.')).toBeVisible()
+  await expect(section(page).getByRole('alert')).toHaveCount(0)
+})
