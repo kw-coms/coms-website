@@ -6,6 +6,7 @@ import com.coms.backend.domain.Member;
 import com.coms.backend.domain.Notice;
 import com.coms.backend.domain.NotificationEmail;
 import com.coms.backend.domain.NotificationEmail.Category;
+import com.coms.backend.dto.NoticeRequest;
 import com.coms.backend.dto.NotificationPreferencesRequest;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.NotificationEmailRepository;
@@ -17,8 +18,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The email channel switched on, through the real Spring wiring: where notifications are created,
@@ -41,6 +44,9 @@ class NotificationEmailWiringTest {
     @Autowired NotificationPreferenceRepository preferences;
     @Autowired NotificationEmailRepository outbox;
     @Autowired MemberRepository members;
+    @Autowired NoticeService noticeService;
+    @Autowired AdminService adminService;
+    @Autowired TransactionTemplate transactionTemplate;
     @MockitoBean JavaMailSender mailSender;
 
     @BeforeEach
@@ -66,6 +72,53 @@ class NotificationEmailWiringTest {
         assertThat(outbox.findAll()).filteredOn(row -> row.getRecipientStudentId().equals(AUTHOR))
                 .extracting(NotificationEmail::getCategory)
                 .containsExactlyInAnyOrder(Category.NOTICE, Category.COMMENT_ON_POST);
+    }
+
+    @Test
+    void rolledBackCommentLeavesNoQueuedMail() {
+        commentEmailOn();
+
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(status -> {
+            notificationService.notifyPostComment(post(), comment());
+            throw new IllegalStateException("comment save failed");
+        })).isInstanceOf(IllegalStateException.class);
+        assertThat(outbox.findAll()).isEmpty();
+
+        transactionTemplate.executeWithoutResult(status -> notificationService.notifyPostComment(post(), comment()));
+        assertThat(outbox.findAll()).singleElement().extracting(NotificationEmail::getCategory)
+                .isEqualTo(Category.COMMENT_ON_POST);
+    }
+
+    @Test
+    void creatingANoticeQueuesMailForVerifiedMembers() {
+        Member admin = members.findByStudentId(COMMENTER).orElseThrow();
+        admin.setRole(Member.Role.ADMIN);
+        members.save(admin);
+
+        noticeService.create(COMMENTER, new NoticeRequest("정기 총회", "본문", null, false, null));
+
+        assertThat(outbox.findAll()).extracting(NotificationEmail::getRecipientStudentId)
+                .containsExactlyInAnyOrder(AUTHOR, COMMENTER);
+        assertThat(outbox.findAll()).allSatisfy(row -> {
+            assertThat(row.getSubject()).isEqualTo("[KW COM's] 새 공지: 정기 총회");
+            assertThat(row.getLinkPath()).startsWith("/notices/");
+        });
+    }
+
+    @Test
+    void withdrawingDeletesTheMembersQueuedMail() {
+        notificationService.notifyNoticeCreated(notice("탈퇴 전 공지"));
+        assertThat(outbox.findAll()).hasSize(2);
+
+        adminService.deleteByStudentId(AUTHOR);
+
+        assertThat(outbox.findAll()).extracting(NotificationEmail::getRecipientStudentId).containsExactly(COMMENTER);
+    }
+
+    private void commentEmailOn() {
+        notificationService.updatePreferences(AUTHOR, new NotificationPreferencesRequest(
+                true, true, true, true, true, true, true,
+                null, null, null, true, null, null));
     }
 
     private Notice notice(String title) {
