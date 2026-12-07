@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {
   isPollPast,
+  isSlotIndex,
   sortPollsForList,
   bestRanges,
   countsPerSlot,
@@ -117,5 +118,13 @@ assert.deepEqual(
   ], '2026-10-10').map((entry) => entry.id),
   [3, 5, 1, 4, 2],
 )
+
+// A focus index left over from a longer poll must not index past the next poll's dates.
+const slotGrid = { dates: ['2026-10-14', '2026-10-15'], startMinute: 540, endMinute: 600, slotMinutes: 30 }
+assert.equal(isSlotIndex(slotGrid, 0), true)
+assert.equal(isSlotIndex(slotGrid, 3), true)
+assert.equal(isSlotIndex(slotGrid, 4), false)
+assert.equal(isSlotIndex(slotGrid, -1), false)
+assert.equal(isSlotIndex({ ...slotGrid, dates: [] }, 0), false)
 
 console.log('meeting poll contract passed')
