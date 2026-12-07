@@ -34,6 +34,26 @@ public class NotificationPreference {
     @Column(nullable = false)
     private boolean recruitApplication = true;
 
+    // Email channel, per category. Defaults mirror V143: notices and club schedule on,
+    // comment/reply digests and moderation results off.
+    @Column(nullable = false)
+    private boolean emailNotice = true;
+
+    @Column(nullable = false)
+    private boolean emailClubEvent = true;
+
+    @Column(nullable = false)
+    private boolean emailEventReminder = true;
+
+    @Column(nullable = false)
+    private boolean emailCommentOnPost = false;
+
+    @Column(nullable = false)
+    private boolean emailReplyOnComment = false;
+
+    @Column(nullable = false)
+    private boolean emailModeration = false;
+
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -61,6 +81,28 @@ public class NotificationPreference {
             // Moderation alert for 부회장+ recipients only — always on, no opt-out toggle.
             case COMMUNITY_REPORT -> true;
         };
+    }
+
+    public boolean isEmailEnabled(NotificationEmail.Category category) {
+        return switch (category) {
+            case NOTICE -> emailNotice;
+            case CLUB_EVENT -> emailClubEvent;
+            case EVENT_REMINDER -> emailEventReminder;
+            case COMMENT_ON_POST -> emailCommentOnPost;
+            case REPLY_ON_COMMENT -> emailReplyOnComment;
+            case MODERATION -> emailModeration;
+        };
+    }
+
+    public void setEmailEnabled(NotificationEmail.Category category, boolean enabled) {
+        switch (category) {
+            case NOTICE -> emailNotice = enabled;
+            case CLUB_EVENT -> emailClubEvent = enabled;
+            case EVENT_REMINDER -> emailEventReminder = enabled;
+            case COMMENT_ON_POST -> emailCommentOnPost = enabled;
+            case REPLY_ON_COMMENT -> emailReplyOnComment = enabled;
+            case MODERATION -> emailModeration = enabled;
+        }
     }
 
     public Long getId() { return id; }

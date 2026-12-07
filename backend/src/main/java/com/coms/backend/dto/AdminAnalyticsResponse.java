@@ -18,7 +18,9 @@ public record AdminAnalyticsResponse(
         List<StatusCount> recruitApplicationsByStatus,
         long communityReportsOpen,
         long communityReportsResolved,
-        List<MonthlyCount> recruitApplicationsByMonth
+        List<MonthlyCount> recruitApplicationsByMonth,
+        /** Notification email outbox: SENT and FAILED over the last 24h, QUEUED = all still pending. */
+        List<StatusCount> notificationEmailsLast24h
 ) {
     public record StatusCount(String key, long count) {
     }

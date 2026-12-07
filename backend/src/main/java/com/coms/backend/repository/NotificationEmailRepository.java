@@ -1,0 +1,56 @@
+package com.coms.backend.repository;
+
+import com.coms.backend.domain.NotificationEmail;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
+
+public interface NotificationEmailRepository extends JpaRepository<NotificationEmail, Long> {
+
+    List<NotificationEmail> findTop50ByStatusAndNextAttemptAtLessThanEqualOrderByIdAsc(
+            NotificationEmail.Status status, LocalDateTime now);
+
+    List<NotificationEmail> findByRecipientStudentIdAndStatusAndCategoryInAndNextAttemptAtLessThanEqualOrderByIdAsc(
+            String recipientStudentId, NotificationEmail.Status status,
+            Collection<NotificationEmail.Category> categories, LocalDateTime now);
+
+    long countByStatusAndSentAtGreaterThanEqual(NotificationEmail.Status status, LocalDateTime since);
+
+    long countByStatus(NotificationEmail.Status status);
+
+    long countByStatusAndCreatedAtGreaterThanEqual(NotificationEmail.Status status, LocalDateTime since);
+
+    @Transactional
+    @Modifying
+    @Query("delete from NotificationEmail e where e.createdAt < :cutoff")
+    int deleteCreatedBefore(@Param("cutoff") LocalDateTime cutoff);
+
+    /**
+     * Writes a row's delivery state by id. Unlike {@code save} (a merge), a row deleted meanwhile,
+     * say because its member withdrew, stays deleted: the update just touches nothing.
+     */
+    @Transactional
+    @Modifying
+    @Query("update NotificationEmail e set e.status = :status, e.attempts = :attempts,"
+            + " e.nextAttemptAt = :nextAttemptAt, e.sentAt = :sentAt where e.id = :id")
+    int updateDelivery(@Param("id") Long id, @Param("status") NotificationEmail.Status status,
+                       @Param("attempts") int attempts, @Param("nextAttemptAt") LocalDateTime nextAttemptAt,
+                       @Param("sentAt") LocalDateTime sentAt);
+
+    /** Joins the caller's transaction, so the cancel commits with the deletion that caused it. */
+    @Transactional
+    @Modifying
+    @Query("update NotificationEmail e set e.status = com.coms.backend.domain.NotificationEmail.Status.SKIPPED"
+            + " where e.linkPath = :linkPath and e.status = com.coms.backend.domain.NotificationEmail.Status.PENDING")
+    int skipPendingByLinkPath(@Param("linkPath") String linkPath);
+
+    @Modifying
+    @Query("delete from NotificationEmail e where e.recipientStudentId = :studentId")
+    void deleteByRecipientStudentId(@Param("studentId") String studentId);
+}

@@ -1,5 +1,6 @@
 package com.coms.backend.dto;
 
+import com.coms.backend.domain.NotificationEmail;
 import com.coms.backend.domain.NotificationPreference;
 
 public record NotificationPreferencesResponse(
@@ -9,7 +10,13 @@ public record NotificationPreferencesResponse(
         boolean externalInvite,
         boolean communityPostRestored,
         boolean communityPostDeleted,
-        boolean recruitApplication
+        boolean recruitApplication,
+        boolean emailNotice,
+        boolean emailClubEvent,
+        boolean emailEventReminder,
+        boolean emailCommentOnPost,
+        boolean emailReplyOnComment,
+        boolean emailModeration
 ) {
     public static NotificationPreferencesResponse from(NotificationPreference preference) {
         return new NotificationPreferencesResponse(
@@ -19,7 +26,13 @@ public record NotificationPreferencesResponse(
                 preference.isExternalInvite(),
                 preference.isCommunityPostRestored(),
                 preference.isCommunityPostDeleted(),
-                preference.isRecruitApplication()
+                preference.isRecruitApplication(),
+                preference.isEmailEnabled(NotificationEmail.Category.NOTICE),
+                preference.isEmailEnabled(NotificationEmail.Category.CLUB_EVENT),
+                preference.isEmailEnabled(NotificationEmail.Category.EVENT_REMINDER),
+                preference.isEmailEnabled(NotificationEmail.Category.COMMENT_ON_POST),
+                preference.isEmailEnabled(NotificationEmail.Category.REPLY_ON_COMMENT),
+                preference.isEmailEnabled(NotificationEmail.Category.MODERATION)
         );
     }
 }

@@ -96,6 +96,9 @@ public class SecurityConfig {
                         "/api/auth/email-verification/request-signup", "/api/auth/email-verification/confirm-signup",
                         "/api/auth/password-reset/request", "/api/auth/password-reset/confirm").permitAll();
                 auth.requestMatchers("/api/integrations/**").hasRole("INTEGRATION");
+                // Email unsubscribe links: the signed token is the credential (no session in a mail client).
+                auth.requestMatchers(HttpMethod.GET, "/api/notifications/email/unsubscribe").permitAll();
+                auth.requestMatchers(HttpMethod.POST, "/api/notifications/email/unsubscribe").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/companion/me").authenticated();
                 auth.requestMatchers(HttpMethod.POST, "/api/recruit/apply", "/api/recruit/status").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/site-settings").permitAll();

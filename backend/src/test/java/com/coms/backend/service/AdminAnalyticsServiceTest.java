@@ -2,6 +2,7 @@ package com.coms.backend.service;
 
 import com.coms.backend.domain.CommunityPostReport;
 import com.coms.backend.domain.Member;
+import com.coms.backend.domain.NotificationEmail;
 import com.coms.backend.domain.RecruitApplication;
 import com.coms.backend.dto.AdminAnalyticsResponse;
 import com.coms.backend.repository.ArchiveFileRepository;
@@ -12,6 +13,7 @@ import com.coms.backend.repository.CommunityPostReportRepository;
 import com.coms.backend.repository.CommunityPostRepository;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.NoticeRepository;
+import com.coms.backend.repository.NotificationEmailRepository;
 import com.coms.backend.repository.RecruitApplicationRepository;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +26,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -42,11 +46,12 @@ class AdminAnalyticsServiceTest {
     private final ClubActivityRepository clubActivityRepository = mock(ClubActivityRepository.class);
     private final ClubEventRepository clubEventRepository = mock(ClubEventRepository.class);
     private final ArchiveFileRepository archiveFileRepository = mock(ArchiveFileRepository.class);
+    private final NotificationEmailRepository notificationEmailRepository = mock(NotificationEmailRepository.class);
 
     private final AdminAnalyticsService service = new AdminAnalyticsService(
             memberRepository, noticeRepository, communityPostRepository, communityCommentRepository,
             communityPostReportRepository, recruitApplicationRepository, clubActivityRepository,
-            clubEventRepository, archiveFileRepository, clock);
+            clubEventRepository, archiveFileRepository, notificationEmailRepository, clock);
 
     @Test
     void buildAnalyticsReturnsTotalsAndGroupedCounts() {
@@ -131,12 +136,26 @@ class AdminAnalyticsServiceTest {
     }
 
     @Test
+    void queuedEmailCountsEveryPendingRowNotJustTheLastDay() {
+        when(recruitApplicationRepository.findSubmittedAtSince(any())).thenReturn(List.of());
+        when(notificationEmailRepository.countByStatusAndSentAtGreaterThanEqual(eq(NotificationEmail.Status.SENT), any()))
+                .thenReturn(4L);
+        when(notificationEmailRepository.countByStatusAndCreatedAtGreaterThanEqual(eq(NotificationEmail.Status.FAILED), any()))
+                .thenReturn(1L);
+        when(notificationEmailRepository.countByStatus(NotificationEmail.Status.PENDING)).thenReturn(9L);
+
+        assertThat(service.buildAnalytics().notificationEmailsLast24h())
+                .extracting(AdminAnalyticsResponse.StatusCount::key, AdminAnalyticsResponse.StatusCount::count)
+                .containsExactly(tuple("SENT", 4L), tuple("FAILED", 1L), tuple("QUEUED", 9L));
+    }
+
+    @Test
     void monthlySeriesUsesSeoulDateAtUtcMonthBoundary() {
         Clock boundaryClock = Clock.fixed(Instant.parse("2026-11-30T15:30:00Z"), SEOUL);
         AdminAnalyticsService boundaryService = new AdminAnalyticsService(
                 memberRepository, noticeRepository, communityPostRepository, communityCommentRepository,
                 communityPostReportRepository, recruitApplicationRepository, clubActivityRepository,
-                clubEventRepository, archiveFileRepository, boundaryClock);
+                clubEventRepository, archiveFileRepository, mock(NotificationEmailRepository.class), boundaryClock);
 
         when(recruitApplicationRepository.findSubmittedAtSince(any())).thenReturn(List.of());
 

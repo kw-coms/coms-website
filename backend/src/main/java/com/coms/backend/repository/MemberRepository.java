@@ -52,6 +52,14 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     @org.springframework.data.jpa.repository.Query("select m.studentId from Member m where m.studentId is not null")
     List<String> findAllStudentIds();
 
+    // Email notifications go only to addresses marked verified: confirmed by code at signup, or
+    // set by an admin who created the account (that path skips the code check). Members under a
+    // ban that has not expired by {@code now} get no mail.
+    @Query("select m.studentId from Member m where m.studentId in :ids and m.emailVerified = true and m.email is not null and m.email <> ''"
+            + " and not exists (select b.id from BannedStudent b where b.studentId = m.studentId and (b.expiresAt is null or b.expiresAt > :now))")
+    List<String> findStudentIdsWithVerifiedEmailIn(@Param("ids") Collection<String> studentIds,
+                                                    @Param("now") java.time.LocalDateTime now);
+
     @org.springframework.data.jpa.repository.Query("select m.studentId from Member m where m.studentId is not null and m.role in :roles")
     List<String> findStudentIdsByRoleIn(@org.springframework.data.repository.query.Param("roles") java.util.Collection<Member.Role> roles);
     long countByRole(Member.Role role);

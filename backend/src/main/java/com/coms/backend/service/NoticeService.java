@@ -224,6 +224,7 @@ public class NoticeService {
         Notice notice = getEntity(id);
         richBodyMediaService.detachAttachments(RichBodyMedia.Scope.NOTICE, id, authorStudentId);
         repo.delete(notice);
+        notificationService.cancelNoticeEmails(id);
         auditLogService.record(authorStudentId, "NOTICE_DELETE", "NOTICE", String.valueOf(id), "title=" + notice.getTitle(), null);
     }
 

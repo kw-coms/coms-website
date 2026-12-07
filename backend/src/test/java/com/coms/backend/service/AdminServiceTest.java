@@ -15,6 +15,7 @@ import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.MiniAppDocumentRepository;
 import com.coms.backend.repository.MobilePushTokenRepository;
 import com.coms.backend.repository.NoticeVoteRepository;
+import com.coms.backend.repository.NotificationEmailRepository;
 import com.coms.backend.repository.NotificationPreferenceRepository;
 import com.coms.backend.repository.NotificationRepository;
 import com.coms.backend.repository.RecruitApplicationRepository;
@@ -71,6 +72,7 @@ class AdminServiceTest {
             mock(ArchiveFileVoteRepository.class),
             mock(NotificationRepository.class),
             mock(NotificationPreferenceRepository.class),
+            mock(NotificationEmailRepository.class),
             mock(MobilePushTokenRepository.class),
             mock(MiniAppDocumentRepository.class),
             mock(TeamRandomizerRoomRepository.class),
