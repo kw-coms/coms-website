@@ -13,7 +13,7 @@ import { JudgeTierBadge } from '../study/exercises/JudgeTierBadge'
 import ClubVote from '../study/exercises/ClubVote'
 import ClubReviews from '../study/exercises/ClubReviews'
 import ProblemReport from '../study/exercises/ProblemReport'
-import { CTF_CATEGORIES } from './ctfLabels'
+import { CTF_CATEGORIES, CTF_CATEGORY_GUIDES } from './ctfLabels'
 import { CTF_MAX_TIER, ctfPath, ctfTierFamily, ctfVoted, filterCtf, parseCtfFilters } from './ctfFilter'
 import '../study/study.css'
 import '../study/exercises/exercises.css'
@@ -224,7 +224,7 @@ export default function CtfChallengePage() {
           {favorites.enabled && <FavoriteButton label={summary.title} active={favorites.has(summary.id)} onToggle={() => favorites.toggle(summary.id)} />}
           {user && summary.number !== undefined && <ProblemReport key={summary.id} label={`CTF ${summary.number}번 ${summary.title}`} />}</div>
         <div className="ex-meta"><JudgeTierBadge problem={{ level: 1, difficultyTier: summary.tier ?? 0 }} stats={ctfVoted(summary)} /><span>{CTF_CATEGORIES[summary.category]}</span><span>{summary.points}점</span><span>{summary.solvedCount}명 해결</span></div>
-        <p className="ctf-summary">{summary.summary}</p>
+        <p className="ctf-summary">{summary.summary}{CTF_CATEGORY_GUIDES[summary.category].lesson && <> <Link to={CTF_CATEGORY_GUIDES[summary.category].lesson!} className="underline">관련 강의</Link></>}</p>
       </div>}
     </header>
     {state && <div className="ctf-state-wrap">{state}</div>}
