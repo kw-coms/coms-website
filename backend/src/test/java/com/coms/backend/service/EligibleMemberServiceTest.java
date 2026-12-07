@@ -31,6 +31,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -627,6 +628,42 @@ class EligibleMemberServiceTest {
 
         assertThat(eligibleMemberRepository.findByVerificationKey("김철수|2018")).isPresent();
         assertThat(eligibleMemberRepository.findByVerificationKey("홍길동|2019")).isEmpty();
+    }
+
+    @Test
+    void adminUpdateRejectsAChangedStudentIdThatIsNotTenDigits() {
+        eligibleMemberService.addSingle("2026990102", "가상회원", "60", null);
+        var member = eligibleMemberRepository.findByStudentId("2026990102").orElseThrow();
+
+        for (String invalid : List.of("202699010", "20269901021", "2026a90102")) {
+            assertThatThrownBy(() -> eligibleMemberService.updateEligibleMember(
+                    member.getId(), invalid, "가상회원", "60", null, null))
+                    .as(invalid)
+                    .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                        assertThat(ex.getReason()).isEqualTo("학번은 숫자 10자리여야 합니다.");
+                    });
+        }
+        assertThat(eligibleMemberRepository.findById(member.getId()).orElseThrow().getStudentId())
+                .isEqualTo("2026990102");
+
+        eligibleMemberService.updateEligibleMember(member.getId(), " 2026990103 ", "가상회원", "60", null, null);
+        assertThat(eligibleMemberRepository.findById(member.getId()).orElseThrow().getStudentId())
+                .isEqualTo("2026990103");
+    }
+
+    @Test
+    void adminUpdateKeepsALegacyIdentifierThatIsSentBackUnchanged() {
+        // 예전 경로로 들어간 행. 학번 칸을 그대로 둔 채 다른 칸만 고쳐도 저장되어야 한다.
+        EligibleMember legacy = new EligibleMember();
+        legacy.setStudentId("201912345");
+        legacy.setName("옛회원");
+        legacy.setGeneration("53");
+        EligibleMember saved = eligibleMemberRepository.save(legacy);
+
+        eligibleMemberService.updateEligibleMember(saved.getId(), "201912345", "옛회원", "53", "01012345678", null);
+
+        assertThat(eligibleMemberRepository.findById(saved.getId()).orElseThrow().getPhone()).isEqualTo("01012345678");
     }
 
     @Test
