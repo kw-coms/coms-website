@@ -55,6 +55,20 @@ class LocalStorageServiceTest {
     }
 
     @Test
+    void declaredWebpThatIsNotAWellFormedContainerIsRejectedInsteadOfStoredRaw() throws Exception {
+        var storage = new LocalStorageService(uploads.toString());
+        // Passes the RIFF/WEBP signature check, then claims a size the file does not have.
+        byte[] fake = "RIFF\u00ff\u00ff\u00ff\u007fWEBP<html><script>alert(1)</script>".getBytes(StandardCharsets.ISO_8859_1);
+        var file = new MockMultipartFile("image", "x.webp", "image/webp", fake);
+        assertThatThrownBy(() -> storage.storeImage(file, "image/webp"))
+                .isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode().value()).isEqualTo(400));
+        try (var listing = Files.list(uploads)) {
+            assertThat(listing.count()).isZero();
+        }
+    }
+
+    @Test
     void sharedStoreKeepsOriginalFilename() throws Exception {
         var file = new MockMultipartFile("file", "archive.pdf", "application/pdf", new byte[]{1});
         String stored = new LocalStorageService(uploads.toString()).store(file);

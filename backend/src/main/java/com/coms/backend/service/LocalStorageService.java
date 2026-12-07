@@ -142,6 +142,10 @@ public class LocalStorageService implements StorageService {
             // ImageIO cannot re-encode WebP, but its metadata lives in separate EXIF / XMP chunks
             // that can be dropped without touching the picture.
             sanitized = stripWebpMetadata(file.getBytes());
+            if (sanitized == null) {
+                // Not a well-formed WebP container: refuse it rather than serve the raw bytes inline.
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 파일을 읽을 수 없습니다.");
+            }
         }
         if (sanitized == null) {
             // ImageIO has no safe re-encoder for this format (GIF) so metadata cannot be
@@ -336,7 +340,7 @@ public class LocalStorageService implements StorageService {
      * Drops the EXIF and XMP chunks from a WebP file (RIFF container) without touching the image
      * data, and clears their flags in the VP8X header. Returns the input unchanged when it has no
      * such chunks, and {@code null} when it is not a well-formed WebP container (the caller then
-     * stores it as-is). Package-private for unit testing.
+     * refuses it). Package-private for unit testing.
      */
     static byte[] stripWebpMetadata(byte[] data) {
         if (data == null || data.length < 12 || !fourcc(data, 0, "RIFF") || !fourcc(data, 8, "WEBP")) {
