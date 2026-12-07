@@ -78,3 +78,5 @@
 .club-report > p, .club-report-target { margin: 0 0 12px; color: var(--app-muted); font-size: 14px; overflow-wrap: anywhere; }
 .club-report form { margin-bottom: 0; }
 .club-report-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+/* .study-page textarea sets the code font; reviews and reports are prose. */
+.study-page :is(.club-reviews, .club-report) textarea { font-family: inherit; }
