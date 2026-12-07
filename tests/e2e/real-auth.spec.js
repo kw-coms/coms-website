@@ -38,7 +38,8 @@ test.describe('real backend auth', () => {
     })
     expect(login.status()).toBe(200)
     const title = `구간 합 질문 ${Date.now()}`
-    await page.goto('/study/algorithms/1100')
+    // Questions live on the problem's 질문 tab.
+    await page.goto('/study/algorithms/1100/help')
     await page.getByRole('button', { name: '질문 보기' }).click()
     await page.getByLabel('질문 제목').fill(title)
     await page.getByLabel('질문 내용').fill('앞 구간의 누적 합을 어디에서 빼야 할까요?')
