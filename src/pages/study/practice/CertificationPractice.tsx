@@ -80,6 +80,19 @@ function StudyMaterial({ track }: { track: CertificationTrack }) {
     <div className="cert-sections">{track.sections.map((section) => <article key={section.id} id={`cert-${section.id}`}>
       <h2>{section.title}</h2>
       <p>{section.concept}</p>
+      {section.keyPoints && section.keyPoints.length > 0 && <>
+        <h3>핵심 정리</h3>
+        <ul className="cert-keypoints">{section.keyPoints.map((point) => <li key={point}>{point}</li>)}</ul>
+      </>}
+      {section.table && <div className="cert-table-wrap" role="region" aria-label={`${section.table.caption} (가로로 스크롤)`} tabIndex={0}>
+        <table className="cert-table">
+          <caption>{section.table.caption}</caption>
+          <thead><tr>{section.table.head.map((cell) => <th key={cell} scope="col">{cell}</th>)}</tr></thead>
+          <tbody>{section.table.rows.map((row) => <tr key={row.join('|')}>{row.map((cell, cellIndex) => cellIndex === 0
+            ? <th key={cell} scope="row">{cell}</th>
+            : <td key={`${cellIndex}-${cell}`}>{cell}</td>)}</tr>)}</tbody>
+        </table>
+      </div>}
       <h3>예제로 확인</h3><p>{section.workedExample}</p>
       <h3>자주 틀리는 지점</h3><p>{section.commonMistake}</p>
     </article>)}</div>
