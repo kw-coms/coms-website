@@ -161,3 +161,20 @@ test('failed reference grading blocks publication and concurrent publish uses on
   assert.equal(store.snapshot().nextNumber, 90_001);
   assert.deepEqual(Object.keys(bank), ['90000']);
 });
+
+test('an admin saving another member\'s pending proposal keeps it pending and can still publish it', async () => {
+  const store = memoryStore();
+  const problems = fixture(store);
+  const created = (await problems.handle('m:alice', { action: 'problem-save', draft: draft() })).proposal;
+  const submitted = (await problems.handle('m:alice', { action: 'problem-submit', id: created.id, revision: created.revision })).proposal;
+  const edited = (await problems.handle('m:chair', { action: 'problem-save', id: submitted.id, revision: submitted.revision,
+    draft: { ...draft(), title: '고친 제목' } }, { canManage: true })).proposal;
+  assert.equal(edited.status, 'pending');
+  assert.equal(edited.owned, false);
+  assert.equal((await problems.handle('m:chair', { action: 'problem-get', id: edited.id }, { canManage: true })).proposal.draft.title, '고친 제목');
+  assert.equal((await problems.handle('m:chair', { action: 'problem-list' }, { canManage: true })).proposals.length, 1);
+  const { id, revision } = await problems.verification('m:chair', edited.id, { canManage: true });
+  await problems.finishVerification('m:chair', id, revision, { passed: 6, total: 6, solved: true }, { canManage: true });
+  const published = (await problems.handle('m:chair', { action: 'problem-publish', id, revision }, { canManage: true })).proposal;
+  assert.equal(published.status, 'published');
+});

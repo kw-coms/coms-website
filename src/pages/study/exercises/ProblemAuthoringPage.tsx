@@ -46,8 +46,8 @@ function ProblemForm({ draft, setDraft, readonly }: {
       <div className="authoring-section-head"><div><h3>문제 설명</h3><p>회원이 문제를 읽고 입출력 조건을 이해할 수 있게 작성하세요.</p></div></div>
       <label>문제 제목<input value={draft.title} maxLength={80} onChange={(event) => setDraft({ ...draft, title: event.target.value })} placeholder="예: 두 수의 합" /></label>
       <label>문제 내용<textarea value={draft.statement} maxLength={10_000} rows={8} onChange={(event) => setDraft({ ...draft, statement: event.target.value })} placeholder="무엇을 구해야 하는지 설명하세요." /></label>
-      <div className="authoring-two-column"><label>입력 설명<textarea value={draft.inputSpec} maxLength={3_000} rows={4} onChange={(event) => setDraft({ ...draft, inputSpec: event.target.value })} placeholder="값의 범위와 형식을 설명하세요." /></label>
-        <label>출력 설명<textarea value={draft.outputSpec} maxLength={3_000} rows={4} onChange={(event) => setDraft({ ...draft, outputSpec: event.target.value })} placeholder="출력할 값과 형식을 설명하세요." /></label></div>
+      <div className="authoring-two-column"><label>입력 설명<textarea value={draft.inputSpec} maxLength={2_000} rows={4} onChange={(event) => setDraft({ ...draft, inputSpec: event.target.value })} placeholder="값의 범위와 형식을 설명하세요." /></label>
+        <label>출력 설명<textarea value={draft.outputSpec} maxLength={2_000} rows={4} onChange={(event) => setDraft({ ...draft, outputSpec: event.target.value })} placeholder="출력할 값과 형식을 설명하세요." /></label></div>
       <div className="authoring-two-column"><label>예상 난이도<select value={draft.difficultyTier} onChange={(event) => setDraft({ ...draft, difficultyTier: Number(event.target.value) })}>{Array.from({ length: 32 }, (_, index) => <option value={index} key={index}>{judgeTier({ level: 1, difficultyTier: index }).label}</option>)}</select></label>
         <label>주제 태그<input value={topicsText} onChange={(event) => {
           setTopicsText(event.target.value)
