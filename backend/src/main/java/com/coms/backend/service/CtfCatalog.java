@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 
 @Component
 public class CtfCatalog {
-    private static final Set<String> CATEGORIES = Set.of("WEB", "APP", "LOGS", "NETWORK", "FORENSICS", "CRYPTO", "MISC");
+    private static final Set<String> CATEGORIES = Set.of("WEB", "APP", "REVERSING", "CRYPTO", "FORENSICS", "NETWORK", "LOGS", "STEGO", "MISC");
     private static final Set<String> DIFFICULTIES = Set.of("BEGINNER", "INTERMEDIATE", "ADVANCED");
     private static final Pattern ID = Pattern.compile("[a-z][a-z0-9-]{2,79}");
     private static final Pattern DIGEST = Pattern.compile("[0-9a-f]{64}");

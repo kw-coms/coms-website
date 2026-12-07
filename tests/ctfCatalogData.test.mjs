@@ -12,9 +12,11 @@ const packs = [...sections.flatMap((section) => [
   { section, file: `${section}.json`, expected: starterLevels },
   { section, file: `${section}-more.json`, expected: expandedLevels },
 ]), { section: 'misc', file: 'misc.json', expected: expandedLevels },
-  ...[...sections, 'misc'].map((section) => ({ section, file: `${section}-tech.json`, expected: techniqueLevels }))]
+  ...[...sections, 'misc'].map((section) => ({ section, file: `${section}-tech.json`, expected: techniqueLevels })),
+  // Reversing and steganography started as their own categories with one balanced pack each.
+  ...['reversing', 'stego'].map((section) => ({ section, file: `${section}.json`, expected: { BEGINNER: 4, INTERMEDIATE: 4, ADVANCED: 4 } }))]
 
-test('the seven CTF categories preserve the first packs and add unique digest-only challenges', () => {
+test('the CTF categories preserve the first packs and add unique digest-only challenges', () => {
   assert.deepEqual(readdirSync(directory).filter((file) => file.endsWith('.json')).sort(), packs.map((pack) => pack.file).sort())
   const ids = new Set()
   const titles = new Set()
@@ -50,7 +52,7 @@ test('the seven CTF categories preserve the first packs and add unique digest-on
     }
     assert.deepEqual(levels, expected, file)
   }
-  assert.equal(ids.size, 216)
+  assert.equal(ids.size, 240)
 })
 
 test('CTF and course progress keep distinct OpenAPI response schemas', () => {
