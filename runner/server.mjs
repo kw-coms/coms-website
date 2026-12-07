@@ -13,6 +13,7 @@ import { ClubError, createClubStore } from './club-store.mjs';
 import { createClubBattles } from './club-battles.mjs';
 import { createClubSocial } from './club-social.mjs';
 import { createClubAnswers, loadJudgeAnswers } from './club-answers.mjs';
+import { createClubComments } from './club-comments.mjs';
 import { createClubTournaments } from './club-tournaments.mjs';
 import { createClubProblems } from './club-problems.mjs';
 
@@ -121,7 +122,7 @@ export function createRunnerServer({
   denyList = { has: () => false },
   inflight = { begin() {}, end() {} },
   numberedProblems = {}, judgeProgress = null,
-  clubBattles = null, clubSocial = null, clubTournaments = null, clubProblems = null, clubAnswers = null,
+  clubBattles = null, clubSocial = null, clubTournaments = null, clubProblems = null, clubAnswers = null, clubComments = null,
 } = {}) {
   const heldKeys = new Set();
   const server = createServer({ maxHeaderSize: 16 * 1024 }, async (request, response) => {
@@ -184,7 +185,7 @@ export function createRunnerServer({
       if (path === '/study/api/club') {
         if (!key.startsWith('m:')) return send(401, { error: 'unauthorized', messageKo: '로그인한 동아리원만 이용할 수 있어요.' });
         const action = body?.action;
-        if (typeof action !== 'string' || !/^(battle|sets|vote|tournament|problem|answer|progress)-[a-z]+$/.test(action)) return send(400, rejected('지원하지 않는 요청이에요.'));
+        if (typeof action !== 'string' || !/^(battle|sets|vote|tournament|problem|answer|comment|progress)-[a-z]+$/.test(action)) return send(400, rejected('지원하지 않는 요청이에요.'));
         const displayName = memberName(request);
         // Solves recorded before names were kept get the member's name the next time they use the club pages.
         if (judgeProgress && displayName) {
@@ -199,6 +200,10 @@ export function createRunnerServer({
         if (action.startsWith('answer-')) {
           if (!clubAnswers) return send(503, rejected('답 보기 기능을 잠시 이용할 수 없어요.'));
           return send(200, await clubAnswers.handle(key, body, { canManage }));
+        }
+        if (action.startsWith('comment-')) {
+          if (!clubComments) return send(503, rejected('후기 기능을 잠시 이용할 수 없어요.'));
+          return send(200, await clubComments.handle(key, body, { canManage, displayName }));
         }
         if (action.startsWith('problem-')) {
           if (!clubProblems) return send(503, rejected('문제 관리 기능을 잠시 이용할 수 없어요.'));
@@ -369,6 +374,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const clubProblems = createClubProblems({ numberedProblems, store: createClubStore({
     directory: clubDirectory, filename: 'problems.json', initial: () => ({ version: 1, proposals: [], nextNumber: 90_000 }),
   }) });
+  const clubComments = createClubComments({ numberedProblems, judgeProgress, store: createClubStore({
+    directory: clubDirectory, filename: 'comments.json', initial: () => ({ version: 1, comments: [] }),
+  }) });
   // Answers are optional: a broken bank turns off "답 보기" (503) instead of stopping grading.
   let clubAnswers = null;
   try {
@@ -384,7 +392,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     log({ event: 'recovered-inflight', client: keyHash(crashed.clientKey), jobId: crashed.jobId, startedAt: crashed.startedAt });
   }
   server = createRunnerServer({
-    denyList, inflight, numberedProblems, judgeProgress, clubBattles, clubSocial, clubTournaments, clubProblems, clubAnswers,
+    denyList, inflight, numberedProblems, judgeProgress, clubBattles, clubSocial, clubTournaments, clubProblems, clubAnswers, clubComments,
     onFatal({ key } = {}) {
       if (exiting) return;
       exiting = true;
