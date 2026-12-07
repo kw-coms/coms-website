@@ -58,7 +58,7 @@ test('the CTF categories preserve the first packs and add unique digest-only cha
   assert.equal(withFiles.length, 4)
   for (const exercise of withFiles) {
     const { id, title, category, answerDigest, attachments } = exercise
-    assert.match(id, new RegExp(`^${category.toLowerCase()}-[a-z0-9-]+$`))
+    assert.ok(id.startsWith(`${category.toLowerCase()}-`) && /^[a-z0-9-]+$/.test(id), id)
     assert.equal(ids.has(id) || titles.has(title) || digests.has(answerDigest), false, id)
     ids.add(id); titles.add(title); digests.add(answerDigest)
     assert.match(answerDigest, /^[0-9a-f]{64}$/)
