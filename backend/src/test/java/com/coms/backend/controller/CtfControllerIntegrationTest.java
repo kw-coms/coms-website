@@ -2,6 +2,7 @@ package com.coms.backend.controller;
 
 import com.coms.backend.domain.Member;
 import com.coms.backend.dto.CtfDto.CtfArtifact;
+import com.coms.backend.dto.CtfDto.CtfAttachment;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.security.JwtTokenProvider;
 import com.coms.backend.service.CtfCatalog;
@@ -84,6 +85,40 @@ class CtfControllerIntegrationTest {
                 .andExpect(content().string(not(containsString("answerDigest"))))
                 .andExpect(content().string(not(containsString(FLAG))));
         mvc.perform(get("/api/ctf/challenges/missing").cookie(member)).andExpect(status().isNotFound());
+    }
+
+    @Test void attachmentDownloadIsMemberOnlyExactMatchAndNeverInline() throws Exception {
+        var source = fixture();
+        byte[] expected = java.nio.file.Files.readAllBytes(java.nio.file.Path.of("src/test/resources/ctf/files/web-sample-record/sample.bin"));
+        var listed = new CtfCatalog.Source(ID, 1, source.title(), source.category(), source.difficulty(), source.tier(), source.summary(),
+                source.briefing(), source.hint(), source.flagFormat(), source.artifacts(), source.answerDigest(),
+                List.of(new CtfAttachment("sample.bin", expected.length, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(expected)))));
+        when(catalog.get(ID)).thenReturn(listed);
+        when(catalog.get("web-other-record")).thenReturn(new CtfCatalog.Source("web-other-record", 2, "다른 문제", "WEB", "BEGINNER", 3, "요약", "설명", "힌트", "COMS{...}",
+                source.artifacts(), source.answerDigest(), List.of(new CtfAttachment("other.bin", 5, "0".repeat(64)))));
+
+        mvc.perform(get("/api/ctf/challenges/{id}/files/{name}", ID, "sample.bin")).andExpect(status().isUnauthorized());
+        Cookie member = member("2099000051", Member.Role.ASSOCIATE);
+        var result = mvc.perform(get("/api/ctf/challenges/{id}/files/{name}", ID, "sample.bin").cookie(member))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "application/octet-stream"))
+                .andExpect(header().string("Content-Disposition", containsString("attachment;")))
+                .andExpect(header().string("Content-Disposition", containsString("filename*=UTF-8''sample.bin")))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("Content-Security-Policy", "sandbox"))
+                .andExpect(header().string("Cache-Control", "no-store, private"))
+                .andReturn().getResponse().getContentAsByteArray();
+        assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(result)))
+                .isEqualTo(listed.attachments().get(0).sha256());
+        mvc.perform(get("/api/ctf/challenges/{id}", ID).cookie(member))
+                .andExpect(jsonPath("$.attachments[0].name").value("sample.bin"))
+                .andExpect(jsonPath("$.attachments[0].sha256").value(listed.attachments().get(0).sha256()));
+
+        // Only a name in this challenge's own list resolves: traversal, encoded traversal and another challenge's file all miss.
+        for (String name : List.of("missing.bin", "other.bin", "..", "%2e%2e", "..%2f..%2fapplication.properties", "sample.bin%00", "sample.bin%2f..%2fsample.bin", "SAMPLE.BIN", "sample.bin/"))
+            mvc.perform(get("/api/ctf/challenges/" + ID + "/files/" + name).cookie(member)).andExpect(result2 -> assertThat(result2.getResponse().getStatus()).as(name).isIn(400, 404));
+        mvc.perform(get("/api/ctf/challenges/{id}/files/{name}", ID, "other.bin").cookie(member)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/ctf/challenges/{id}/files/{name}", "missing", "sample.bin").cookie(member)).andExpect(status().isNotFound());
     }
 
     @Test void memberSolveIsAccountScopedAndRetriesAreIdempotent() throws Exception {
