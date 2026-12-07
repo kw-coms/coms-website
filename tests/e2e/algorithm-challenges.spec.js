@@ -61,7 +61,7 @@ test('member submission uses the study editor and persists a solved daily proble
   })
   await page.goto('/study/algorithms')
   const daily = page.getByRole('region', { name: '오늘의 문제' })
-  await expect(daily.getByText(problem.title)).toBeVisible()
+  await expect(daily.getByRole('heading', { name: problem.title })).toBeVisible()
   await page.screenshot({ path: info.outputPath('algorithms-desktop.png') })
   await daily.getByRole('link', { name: /문제 풀기/ }).click()
   await page.getByRole('link', { name: '제출하기' }).click()

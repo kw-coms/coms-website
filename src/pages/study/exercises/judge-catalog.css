@@ -35,7 +35,7 @@
 .judge-challenge-top span { display: block; color: var(--app-muted); font-size: 13px; }
 .judge-challenge-body { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
 .judge-challenge-body b { color: var(--app-muted); font: 600 14px var(--study-mono); font-variant-numeric: tabular-nums; }
-.judge-challenge-body strong { font-size: 16px; font-weight: 600; }
+.judge-challenge-body .judge-challenge-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; }
 .judge-challenge-bottom { display: contents; }
 .judge-challenge-bottom a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--app-text); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .judge-solved { color: var(--verdict-ok); font-size: 14px; font-weight: 700; }

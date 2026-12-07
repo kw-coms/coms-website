@@ -30,10 +30,14 @@ test('문제 → 제출하기 → 제출 lands on 채점 현황, shows 채점 �
   await page.getByRole('button', { name: '제출', exact: true }).click()
   await expect(page).toHaveURL(/\/study\/algorithms\/1100\/status$/)
   const table = page.getByRole('table')
+  // Focus lands on the status heading, not on body.
+  await expect(page.getByRole('heading', { name: '내 제출' })).toBeFocused()
+  await expect(page.locator('[data-verdict-announcement]')).toHaveText('')
   await expect(table.getByRole('status')).toHaveText('채점 중')
   await expect(page.getByRole('navigation', { name: '문제 메뉴' }).getByRole('link', { name: '채점 현황' })).toHaveAttribute('aria-current', 'page')
   release()
   await expect(table.getByText('틀렸습니다')).toBeVisible()
+  await expect(page.locator('[data-verdict-announcement]')).toHaveText('틀렸습니다, 1/3 통과')
   await expect(table.getByText('채점 중')).toHaveCount(0)
   await expect(table.getByText('1/3 통과')).toBeVisible()
   // The one that did not pass opens by itself. Private cases show only the verdict per case, never the expected output.
@@ -43,6 +47,14 @@ test('문제 → 제출하기 → 제출 lands on 채점 현황, shows 채점 �
   // The rail on 문제 shows the same verdict and links to 채점 현황.
   await page.getByRole('navigation', { name: '문제 메뉴' }).getByRole('link', { name: '문제', exact: true }).click()
   await expect(rail.getByRole('link', { name: /틀렸습니다/ })).toHaveAttribute('href', '/study/algorithms/1100/status')
+})
+
+test('an unknown CTF view is a 404 like the algorithm side', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: [] }))
+  await page.goto('/study/ctf/2/foo')
+  await expect(page.getByRole('heading', { name: /찾을 수 없|404/ }).first()).toBeVisible()
 })
 
 test('a submission that fails to start reports it on 채점 현황 without a row', async ({ page }) => {

@@ -34,7 +34,7 @@ test('a published member problem appears under its COM’s number and submits th
   await page.getByRole('link', { name: '제출하기' }).click()
   await page.locator('.ex-editor .cm-content').fill('print(int(input()) * 2)')
   await page.getByRole('button', { name: '제출', exact: true }).click()
-  await expect(page.getByText('6/6 통과')).toBeVisible()
+  await expect(page.getByText('6/6 통과', { exact: true })).toBeVisible()
   expect(submitted).toMatchObject({ problemNumber: number, code: 'print(int(input()) * 2)' })
   expect(submitted).not.toHaveProperty('tests')
 })

@@ -138,14 +138,14 @@
 .pj-table tbody tr:not(.pj-detail):not([data-pending]) { cursor: pointer; }
 .pj-table tbody tr:not(.pj-detail):hover { background: var(--app-surface-soft); }
 .pj-table tr[data-open] > td { border-bottom-color: transparent; }
-.pj-table button.pj-sub-id { min-height: 0; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--app-text); font: 600 15px var(--study-mono); text-decoration: underline dotted; text-underline-offset: 4px; }
+.pj-table button.pj-sub-id { min-height: 24px; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--app-text); font: 600 15px var(--study-mono); text-decoration: underline dotted; text-underline-offset: 4px; }
 .pj-table .pj-sub-id:is(span) { font: 600 15px var(--study-mono); color: var(--app-muted); }
 .pj-table td time small { font-family: var(--study-mono); }
 .pj-detail > td { padding: 4px 16px 20px 16px; background: var(--app-surface-soft); }
 .pj-detail > td > div { display: grid; gap: 12px; max-width: 760px; }
 .pj-detail p { margin: 0; }
 .pj-diagnostics { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.pj-diagnostics button { display: block; min-height: 0; padding: 0; border: 0; background: none; color: var(--app-text); font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.pj-diagnostics button { display: block; min-height: 24px; padding: 0; border: 0; background: none; color: var(--app-text); font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .pj-diagnostics small { display: block; color: var(--app-muted); font-size: 14px; }
 
 /* 푼 사람, 후기, 힌트·질문 share the reading column */

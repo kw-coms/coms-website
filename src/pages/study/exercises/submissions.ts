@@ -48,14 +48,7 @@ export function verdictOfGrade(grade: GradeReport): SubmissionVerdict {
 export const SUBMISSIONS_KEY = 'judge-submissions'
 
 /** My submissions, newest first; a missing endpoint (404) reads as "no records yet". */
-export function useSubmissions(problem?: number) {
-  const { user } = useAuth()
-  return useQuery({
-    queryKey: [SUBMISSIONS_KEY, sessionGeneration(), problem ?? 'all'],
-    enabled: Boolean(user),
-    retry: false,
-    staleTime: 0,
-    queryFn: async ({ signal }): Promise<Submission[]> => {
+export async function fetchSubmissions(problem: number | undefined, signal?: AbortSignal): Promise<Submission[]> {
       const query = problem === undefined ? 'view=submissions' : `view=submissions&problem=${problem}`
       const generation = sessionGeneration()
       const attempt = () => fetch(`/study/api/progress?${query}`, { credentials: 'same-origin', cache: 'no-store', signal })
@@ -65,7 +58,16 @@ export function useSubmissions(problem?: number) {
       if (response.status === 404) return []
       if (!response.ok) throw new Error('제출 기록을 불러오지 못했어요.')
       return readSubmissions(await response.json())
-    },
+}
+
+export function useSubmissions(problem?: number) {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: [SUBMISSIONS_KEY, sessionGeneration(), problem ?? 'all'],
+    enabled: Boolean(user),
+    retry: false,
+    staleTime: 0,
+    queryFn: ({ signal }) => fetchSubmissions(problem, signal),
   })
 }
 

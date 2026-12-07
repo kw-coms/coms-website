@@ -1,10 +1,10 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { GradeReport, MappedDiagnostic } from './grade'
 import { CaseDetails, OutputBox } from './ProblemParts'
 import VerdictBadge from './VerdictBadge'
-import { SUBMISSION_CONTEXTS, formatAgo, formatKst, langName, useSubmissions, verdictOfGrade, type Submission, type SubmissionVerdict } from './submissions'
+import { SUBMISSION_CONTEXTS, SUBMISSION_VERDICTS, formatAgo, formatKst, langName, useSubmissions, verdictOfGrade, type Submission, type SubmissionVerdict } from './submissions'
 
 /** A submission made on this screen: pending until the grade comes back, then it carries the grade's details. */
 export type Attempt = {
@@ -45,7 +45,8 @@ export default function ProblemStatus({ number, attempt, onDiagnostic, notice }:
   const query = useSubmissions(number)
   const server = (query.data ?? []).filter((row) => row.number === number)
   // Server times and this browser's clock can differ a little: without the old ids, a row from just before the submit still counts.
-  const mine = attempt?.state === 'done' ? server.find((row) => attempt.knownIds ? !attempt.knownIds.includes(row.id) : row.at >= attempt.at - 30_000) : undefined
+  // While the table is being refreshed it may still be the old one: do not pair the result with a row yet.
+  const mine = attempt?.state === 'done' && !query.isFetching ? server.find((row) => attempt.knownIds ? !attempt.knownIds.includes(row.id) : row.at >= attempt.at - 30_000) : undefined
   const rows: Row[] = server.map((row) => ({
     key: row.id, label: shortId(row.id), verdict: row.verdict, passed: row.passed, total: row.total, timeMs: row.timeMs, lang: row.lang, at: row.at, context: row.context,
     grade: row === mine ? attempt?.grade : undefined,
@@ -67,9 +68,14 @@ export default function ProblemStatus({ number, attempt, onDiagnostic, notice }:
     <RefreshCw size={15} aria-hidden="true" />{query.isFetching ? '불러오는 중' : '새로고침'}
   </button>
 
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { heading.current?.focus() }, [attempt?.key])
+  const finalGrade = attempt?.state === 'done' ? attempt.grade : undefined
+  const announcement = finalGrade ? `${finalGrade.compileError ? '컴파일 에러' : SUBMISSION_VERDICTS[verdictOfGrade(finalGrade)]}${finalGrade.total > 0 ? `, ${finalGrade.passed}/${finalGrade.total} 통과` : ''}` : ''
   return <section className="pj-status" aria-labelledby="pj-status-title">
+    <p className="sr-only" role="status" aria-live="polite" data-verdict-announcement>{announcement}</p>
     <div className="pj-status-head">
-      <h2 id="pj-status-title">내 제출</h2>
+      <h2 id="pj-status-title" ref={heading} tabIndex={-1}>내 제출</h2>
       <div>{refresh}<Link className="pj-quiet-link" to="/study/algorithms/status">전체 채점 현황</Link></div>
     </div>
     {notice}

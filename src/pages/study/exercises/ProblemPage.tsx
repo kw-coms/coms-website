@@ -36,7 +36,7 @@ import ProblemHelp from './ProblemHelp'
 import ProblemAnswer from './ProblemAnswer'
 import ProblemSolvers from './ProblemSolvers'
 import SubmissionsTable from './SubmissionsTable'
-import { SUBMISSIONS_KEY, useSubmissions, verdictOfGrade, type Submission } from './submissions'
+import { SUBMISSIONS_KEY, fetchSubmissions, useSubmissions, verdictOfGrade } from './submissions'
 import { JudgeVote } from './ClubVote'
 import { JudgeReviews } from './ClubReviews'
 import ProblemReport from './ProblemReport'
@@ -218,6 +218,21 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
     return () => window.clearInterval(timer)
   }, [countdown])
   useEffect(() => { if (grade) summaryRef.current?.focus() }, [grade])
+  // Coming back to 제출 after a submission: mark the failing lines again once the editor is there.
+  const lastGrade = attempt?.grade
+  useEffect(() => {
+    if (!split || view !== 'submit' || !lastGrade) return
+    const marks = lastGrade.diagnostics.filter((item) => item.source === 'student')
+    if (!marks.length) return
+    let tries = 0
+    let frame = 0
+    const apply = () => {
+      if (editorRef.current) editorRef.current.setDiagnostics(marks)
+      else if (tries++ < 60) frame = window.requestAnimationFrame(apply)
+    }
+    frame = window.requestAnimationFrame(apply)
+    return () => window.cancelAnimationFrame(frame)
+  }, [split, view, lastGrade])
 
   const updateCode = (value: string) => {
     codeRef.current = { ...codeRef.current, [lang]: value }
@@ -289,9 +304,13 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
     const key = Date.now()
     const endAttempt = (patch: Partial<Attempt>) => setAttempt((current) => current?.key === key ? { ...current, ...patch } : current)
     if (split && number !== undefined) {
-      const tables = queryClient.getQueriesData<Submission[]>({ queryKey: [SUBMISSIONS_KEY] }).filter(([, rows]) => rows !== undefined)
-      setAttempt({ key, at: key, lang, knownIds: tables.length ? tables.flatMap(([, rows]) => rows ?? []).map((row) => row.id) : null, state: 'pending' })
+      setAttempt({ key, at: key, lang, knownIds: null, state: 'pending' })
       navigate({ pathname: `${numberedProblemPath(number)}/status`, search: location.search })
+      // The ids on the server just before this run: only a row that is not among them can be this submission.
+      try {
+        const before = await fetchSubmissions(number, controller.signal)
+        setAttempt((current) => current?.key === key ? { ...current, knownIds: before.map((row) => row.id) } : current)
+      } catch { /* the 30 second time window is the fallback */ }
     }
     try {
       const result = await gradeExercise(problem, lang, codeRef.current[lang] ?? '', controller.signal, number, battleCode, tournament)

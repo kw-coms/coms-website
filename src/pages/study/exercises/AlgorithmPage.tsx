@@ -155,7 +155,7 @@ export default function AlgorithmPage() {
           const solved = solvedNumbers.has(number)
           return <section key={id} className="judge-challenge" data-kind={id} aria-labelledby={`algorithm-${id}`}>
             <div className="judge-challenge-top"><h2 id={`algorithm-${id}`}>{label}</h2><span>{dates}</span></div>
-            <div className="judge-challenge-body"><b>{number}</b><strong>{problem.title}</strong><JudgeTierBadge problem={problem} stats={catalogStats?.[number]} /></div>
+            <div className="judge-challenge-body"><b>{number}</b><h3 className="judge-challenge-title">{problem.title}</h3><JudgeTierBadge problem={problem} stats={catalogStats?.[number]} /></div>
             <div className="judge-challenge-bottom">
               {solved ? <span className="judge-solved">해결 완료</span> : <span />}
               <Link to={numberedProblemPath(number)}>{solved ? '다시 풀기' : '문제 풀기'} <MemberLock /></Link>
