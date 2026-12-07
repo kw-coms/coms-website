@@ -1,4 +1,4 @@
-import type { CtfCategory, CtfDifficulty } from '../../services/ctfApi'
+import type { CtfCategory } from '../../services/ctfApi'
 
 export const CTF_CATEGORIES: Record<CtfCategory, string> = {
   WEB: '웹 해킹', APP: '앱 해킹', REVERSING: '리버싱',
@@ -17,7 +17,4 @@ export const CTF_CATEGORY_GUIDES: Record<CtfCategory, { summary: string; lesson?
   LOGS: { summary: '로그인과 접근 기록을 대조해 이벤트의 시간 순서를 맞춥니다.', lesson: '/study/security#log_analysis' },
   STEGO: { summary: '글자, 공백, 픽셀 값 속에 숨긴 메시지를 찾아 꺼냅니다.' },
   MISC: { summary: '파일 형식, 문자 인코딩, 서로 다른 표의 값을 분석합니다.', lesson: '/study/security#misc' },
-}
-export const CTF_DIFFICULTIES: Record<CtfDifficulty, string> = {
-  BEGINNER: '입문', INTERMEDIATE: '중급', ADVANCED: '심화',
 }

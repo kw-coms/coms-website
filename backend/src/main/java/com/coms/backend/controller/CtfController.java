@@ -28,6 +28,12 @@ public class CtfController {
     }
 
     @PreAuthorize("hasRole('ASSOCIATE')")
+    @GetMapping("/api/ctf/challenges/{id}/solvers")
+    public ResponseEntity<List<CtfSolver>> listCtfSolvers(@PathVariable String id) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(ctf.solvers(id));
+    }
+
+    @PreAuthorize("hasRole('ASSOCIATE')")
     @GetMapping("/api/ctf/progress")
     public ResponseEntity<CtfProgress> getMyCtfProgress(Authentication auth) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(ctf.progress(auth.getName()));

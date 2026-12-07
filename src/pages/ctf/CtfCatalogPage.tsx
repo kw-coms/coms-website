@@ -7,8 +7,9 @@ import { useFavorites } from '../../hooks/useFavorites'
 import PageHeading from '../../components/PageHeading'
 import { useAuth } from '../../contexts/useAuth'
 import { getCtfProgress, listCtfChallenges } from '../../services/ctfApi'
-import { CTF_CATEGORIES, CTF_CATEGORY_GUIDES, CTF_DIFFICULTIES } from './ctfLabels'
-import { filterCtf, parseCtfFilters } from './ctfFilter'
+import { JudgeTierBadge } from '../study/exercises/JudgeTierBadge'
+import { CTF_CATEGORIES, CTF_CATEGORY_GUIDES } from './ctfLabels'
+import { CTF_TIER_FAMILIES, ctfTierFamily, filterCtf, parseCtfFilters } from './ctfFilter'
 import './ctf.css'
 
 const PAGE_SIZE = 24
@@ -17,7 +18,7 @@ export default function CtfCatalogPage() {
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
   const favorites = useFavorites('ctf', user ? String(user.studentId) : null)
-  const { query, category, difficulty, status, sort } = parseCtfFilters(params, Boolean(user))
+  const { query, category, tier, status, sort } = parseCtfFilters(params, Boolean(user))
   const categoryGuide = category ? CTF_CATEGORY_GUIDES[category] : null
   const shown = Number(params.get('shown'))
   const limit = Number.isSafeInteger(shown) && shown > PAGE_SIZE ? shown : PAGE_SIZE
@@ -36,7 +37,7 @@ export default function CtfCatalogPage() {
   })
   const solved = useMemo(() => new Set(progress.data?.solvedIds ?? []), [progress.data])
   const all = challenges.data ?? []
-  const rows = filterCtf(all, { query, category, difficulty, status, sort }, solved, favorites.ids)
+  const rows = filterCtf(all, { query, category, tier, status, sort }, solved, favorites.ids)
   const solvedTotal = all.filter((item) => solved.has(item.id)).length
   const score = all.reduce((sum, item) => sum + (solved.has(item.id) ? item.points : 0), 0)
   const stats = (match: (item: (typeof all)[number]) => boolean) => {
@@ -72,10 +73,10 @@ export default function CtfCatalogPage() {
           </ul>
         </nav>
         <section className="ctf-side-card ctf-diffs" aria-labelledby="ctf-side-diff">
-          <h2 id="ctf-side-diff">난이도별</h2>
-          <ul>{Object.entries(CTF_DIFFICULTIES).map(([id, title]) => {
-            const group = stats((item) => item.difficulty === id)
-            return <li key={id}><span>{title}</span><small>{user && progress.isSuccess ? `${group.done}/${group.total}` : group.total}</small></li>
+          <h2 id="ctf-side-diff">티어별</h2>
+          <ul>{CTF_TIER_FAMILIES.map(([id, title]) => {
+            const group = stats((item) => ctfTierFamily(item) === id)
+            return <li key={id}><span className="judge-tier" data-family={id}>{title}</span><small>{user && progress.isSuccess ? `${group.done}/${group.total}` : group.total}</small></li>
           })}</ul>
         </section>
       </aside>
@@ -83,9 +84,9 @@ export default function CtfCatalogPage() {
         <div className="ctf-filters">
           <label className="ctf-search">문제 검색<input type="search" value={query} onChange={(event) => change('q', event.target.value)} placeholder="제목 또는 주제" /></label>
           <label className="ctf-cat-select">분야<select value={category} onChange={(event) => change('category', event.target.value)}><option value="">전체</option>{Object.entries(CTF_CATEGORIES).map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></label>
-          <label>난이도<select value={difficulty} onChange={(event) => change('difficulty', event.target.value)}><option value="">전체</option>{Object.entries(CTF_DIFFICULTIES).map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></label>
+          <label>티어<select value={tier} onChange={(event) => change('tier', event.target.value)}><option value="">전체</option>{CTF_TIER_FAMILIES.map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></label>
           {user && <label>상태<select value={status} disabled={!progress.isSuccess} onChange={(event) => change('status', event.target.value)}><option value="">전체</option><option value="unsolved">미해결</option><option value="solved">해결</option><option value="favorite">즐겨찾기</option></select></label>}
-          <label>정렬<select value={sort} onChange={(event) => change('sort', event.target.value)}><option value="recommended">입문부터</option><option value="points">높은 점수순</option><option value="solved">해결자 많은 순</option></select></label>
+          <label>정렬<select value={sort} onChange={(event) => change('sort', event.target.value)}><option value="recommended">쉬운 순</option><option value="points">높은 점수순</option><option value="solved">해결자 많은 순</option></select></label>
         </div>
         {categoryGuide && <p className="ctf-count">{categoryGuide.summary} {categoryGuide.lesson && <Link to={categoryGuide.lesson} className="underline">관련 강의</Link>}</p>}
         {challenges.isPending && <p role="status" className="ctf-state">문제를 불러오는 중…</p>}
@@ -94,7 +95,7 @@ export default function CtfCatalogPage() {
         {challenges.isSuccess && <p role="status" className="ctf-count">{rows.length}개 문제 · {Math.min(rows.length, limit)}개 표시</p>}
         {challenges.isSuccess && rows.length === 0 && <p className="ctf-state">{status === 'favorite' ? '즐겨찾기한 문제가 없습니다. 카드의 별을 눌러 추가해 보세요.' : '조건에 맞는 문제가 없습니다. 필터를 바꿔 보세요.'}</p>}
         <ul className="ctf-list">{rows.slice(0, limit).map((item) => <li key={item.id} className="ctf-card">
-          <div className="ctf-card-meta"><span>{CTF_CATEGORIES[item.category]}</span><span>{CTF_DIFFICULTIES[item.difficulty]}</span><span>{item.points}점</span></div>
+          <div className="ctf-card-meta"><JudgeTierBadge problem={{ level: 1, difficultyTier: item.tier ?? 0 }} /><span>{CTF_CATEGORIES[item.category]}</span><span>{item.points}점</span></div>
           <h2><Link to={`/study/ctf/${encodeURIComponent(item.id)}${params.size ? `?${params}` : ''}`}>{item.title}</Link></h2>
           <p>{item.summary}</p>
           <div className="ctf-card-foot"><span>{solved.has(item.id) ? '✓ 해결' : user ? '도전 가능' : '문제 소개 보기'}</span><span>{item.solvedCount}명 해결</span><ArrowRight size={16} aria-hidden="true" /></div>

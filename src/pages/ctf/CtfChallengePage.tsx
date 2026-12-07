@@ -7,8 +7,9 @@ import { useFavorites } from '../../hooks/useFavorites'
 import PageHeading from '../../components/PageHeading'
 import MembersGate, { AuthCheckFailed } from '../../components/MembersGate'
 import { useAuth } from '../../contexts/useAuth'
-import { getCtfChallenge, getCtfProgress, listCtfChallenges, submitCtfFlag, type CtfSummary } from '../../services/ctfApi'
-import { CTF_CATEGORIES, CTF_DIFFICULTIES } from './ctfLabels'
+import { getCtfChallenge, getCtfProgress, listCtfChallenges, listCtfSolvers, submitCtfFlag, type CtfSummary } from '../../services/ctfApi'
+import { JudgeTierBadge } from '../study/exercises/JudgeTierBadge'
+import { CTF_CATEGORIES } from './ctfLabels'
 import { filterCtf, parseCtfFilters } from './ctfFilter'
 import './ctf.css'
 
@@ -23,6 +24,34 @@ function CopyButton({ name, text }: { name: string; text: string }) {
     </button>
     <span role="status" className="ctf-copy-status">{state === 'done' ? '복사했습니다' : state === 'failed' ? '복사하지 못했습니다' : ''}</span>
   </>
+}
+
+const SOLVERS_SHOWN = 10
+const solvedDate = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' })
+
+/** Club members who solved the challenge, first solver first. The server sends at most 100 names. */
+function Solvers({ id, studentId, total }: { id: string; studentId: string; total: number }) {
+  const solvers = useQuery({ queryKey: ['ctf', 'solvers', studentId, id], queryFn: () => listCtfSolvers(id) })
+  const [expanded, setExpanded] = useState(false)
+  const list = solvers.data ?? []
+  // The catalog count can be up to a refetch behind the list fetched just now.
+  const count = Math.max(total, list.length)
+  return <section className="ctf-solvers" aria-labelledby="ctf-solvers-h">
+    <h3 id="ctf-solvers-h">푼 사람 <small>{count}명</small></h3>
+    {solvers.isPending && <p role="status">불러오는 중…</p>}
+    {solvers.isError && <p role="alert">목록을 불러오지 못했습니다. <button type="button" onClick={() => void solvers.refetch()}>다시 시도</button></p>}
+    {solvers.isSuccess && list.length === 0 && <p>아직 푼 사람이 없어요. 첫 해결자가 되어 보세요.</p>}
+    {list.length > 0 && <ol>{(expanded ? list : list.slice(0, SOLVERS_SHOWN)).map((solver, index) => {
+      const at = new Date(solver.solvedAt)
+      return <li key={`${index}:${solver.name}`}>
+        <span className="ctf-solver-rank">{index === 0 ? '첫 해결' : `${index + 1}`}</span>
+        <span className="ctf-solver-name">{solver.name}</span>
+        {Number.isFinite(at.getTime()) && <time dateTime={solver.solvedAt}>{solvedDate.format(at)}</time>}
+      </li>
+    })}</ol>}
+    {list.length > SOLVERS_SHOWN && <button type="button" className="ctf-solvers-more" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
+      {expanded ? '접기' : list.length < count ? `먼저 푼 ${list.length}명 보기` : `${list.length}명 모두 보기`}</button>}
+  </section>
 }
 
 function MemberChallenge({ id, studentId, catalog, search }: { id: string; studentId: string; catalog: CtfSummary[]; search: string }) {
@@ -44,7 +73,7 @@ function MemberChallenge({ id, studentId, catalog, search }: { id: string; stude
   const prev = at > 0 ? order[at - 1] : undefined
   const next = at >= 0 ? order[at + 1] : undefined
   const related = catalog.filter((item) => item.category === current?.category && item.id !== id)
-    .sort((a, b) => Number(solvedIds.has(a.id)) - Number(solvedIds.has(b.id)) || a.points - b.points || a.id.localeCompare(b.id)).slice(0, 5)
+    .sort((a, b) => Number(solvedIds.has(a.id)) - Number(solvedIds.has(b.id)) || Math.abs(a.tier - (current?.tier ?? 0)) - Math.abs(b.tier - (current?.tier ?? 0)) || a.id.localeCompare(b.id)).slice(0, 5)
   const open = (item: CtfSummary) => `/study/ctf/${encodeURIComponent(item.id)}${search}`
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -59,6 +88,7 @@ function MemberChallenge({ id, studentId, catalog, search }: { id: string; stude
         setFlag('')
         await client.invalidateQueries({ queryKey: progressKey })
         await client.invalidateQueries({ queryKey: ['ctf', 'challenges'] })
+        await client.invalidateQueries({ queryKey: ['ctf', 'solvers', studentId, id] })
       } else {
         setFeedback('플래그가 맞지 않습니다. 자료의 단서를 다시 확인해 보세요.')
       }
@@ -95,14 +125,16 @@ function MemberChallenge({ id, studentId, catalog, search }: { id: string; stude
           maxLength={90} value={flag} onChange={(event) => setFlag(event.target.value)} placeholder="COMS{...}" />
         <button type="submit" disabled={pending || !flag.trim()}>{pending ? '확인 중…' : '제출하고 확인'}</button>
       </form>
+      <p className="ctf-solver-note">맞히면 이름과 해결 날짜가 동아리원에게 보이는 '푼 사람' 목록에 올라가요.</p>
       {feedback && <p role="status" className="ctf-feedback">{feedback}</p>}
+      <Solvers id={id} studentId={studentId} total={current?.solvedCount ?? 0} />
       <nav className="ctf-step" aria-label="이전·다음 문제">
         {prev ? <Link to={open(prev)} rel="prev"><small>← 이전 문제</small><span>{prev.title}</span></Link> : <span className="ctf-step-off" aria-hidden="true" />}
         {next ? <Link to={open(next)} rel="next"><small>다음 문제 →</small><span>{next.title}</span></Link> : <span className="ctf-step-off" aria-hidden="true" />}
       </nav>
       {related.length > 0 && <section className="ctf-related" aria-labelledby="ctf-related-h">
         <h3 id="ctf-related-h">같은 분야 다른 문제</h3>
-        <ul>{related.map((item) => <li key={item.id}><Link to={open(item)}>{item.title}</Link><small>{solvedIds.has(item.id) ? '✓ ' : ''}{item.points}점</small></li>)}</ul>
+        <ul>{related.map((item) => <li key={item.id}><Link to={open(item)}>{item.title}</Link><small>{solvedIds.has(item.id) ? '✓ ' : ''}<JudgeTierBadge problem={{ level: 1, difficultyTier: item.tier ?? 0 }} /></small></li>)}</ul>
       </section>}
     </aside>
   </div>
@@ -120,7 +152,7 @@ export default function CtfChallengePage() {
     {catalog.isError && <p role="alert" className="ctf-state">문제를 불러오지 못했습니다. <button type="button" onClick={() => void catalog.refetch()}>다시 시도</button></p>}
     {catalog.isSuccess && !summary && <div className="ctf-state"><PageHeading>문제를 찾을 수 없어요</PageHeading><Link to={`/study/ctf${location.search}`}>목록으로 돌아가기</Link></div>}
     {summary && <>
-      <header className="ctf-detail-head"><div className="ctf-card-meta"><span>{CTF_CATEGORIES[summary.category]}</span><span>{CTF_DIFFICULTIES[summary.difficulty]}</span><span>{summary.points}점</span><span>{summary.solvedCount}명 해결</span></div>
+      <header className="ctf-detail-head"><div className="ctf-card-meta"><JudgeTierBadge problem={{ level: 1, difficultyTier: summary.tier ?? 0 }} /><span>{CTF_CATEGORIES[summary.category]}</span><span>{summary.points}점</span><span>{summary.solvedCount}명 해결</span></div>
         <PageHeading>{summary.title}</PageHeading><p>{summary.summary}</p></header>
       {loading ? <p role="status" className="ctf-state">회원 상태를 확인하는 중…</p>
         : user ? <MemberChallenge key={`${user.studentId}:${id}`} id={id} studentId={String(user.studentId)} catalog={catalog.data ?? []} search={location.search} />

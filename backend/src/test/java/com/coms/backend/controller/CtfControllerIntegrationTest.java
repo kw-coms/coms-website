@@ -66,7 +66,9 @@ class CtfControllerIntegrationTest {
                 .andExpect(jsonPath("$[0].id").value(ID))
                 .andExpect(jsonPath("$[0].points").value(100))
                 .andExpect(jsonPath("$[0].solvedCount").value(0))
+                .andExpect(jsonPath("$[0].tier").value(3))
                 .andExpect(content().string(not(containsString("answerDigest"))));
+        mvc.perform(get("/api/ctf/challenges/{id}/solvers", ID)).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/ctf/challenges/{id}", ID)).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/ctf/progress")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/ctf/challenges/{id}/submissions", ID).header("Origin", ORIGIN)
@@ -110,6 +112,15 @@ class CtfControllerIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.solvedIds").isEmpty());
         mvc.perform(get("/api/ctf/challenges"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].solvedCount").value(1));
+        // Other members see who solved it by name, never by student id.
+        mvc.perform(get("/api/ctf/challenges/{id}/solvers", ID).cookie(other))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", containsString("no-store")))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].name").value("가상 회원"))
+                .andExpect(jsonPath("$[0].solvedAt").isNotEmpty())
+                .andExpect(content().string(not(containsString("2099000032"))));
+        mvc.perform(get("/api/ctf/challenges/missing/solvers").cookie(other)).andExpect(status().isNotFound());
         assertThat(jdbc.sql("SELECT COUNT(*) FROM ctf_solves WHERE student_id = :id")
                 .param("id", "2099000032").query(Integer.class).single()).isEqualTo(1);
         members.delete(members.findByStudentId("2099000032").orElseThrow());
@@ -175,7 +186,7 @@ class CtfControllerIntegrationTest {
     private CtfCatalog.Source fixture() throws Exception {
         String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                 .digest((ID + "\n" + FLAG).getBytes(StandardCharsets.UTF_8)));
-        return new CtfCatalog.Source(ID, "가상 기록 찾기", "WEB", "BEGINNER", "공개 기록에서 단서를 읽습니다.",
+        return new CtfCatalog.Source(ID, "가상 기록 찾기", "WEB", "BEGINNER", 3, "공개 기록에서 단서를 읽습니다.",
                 "가상 활동 기록의 표시를 확인하세요.", "표시된 상태를 보세요.", "COMS{...}",
                 List.of(new CtfArtifact("example.txt", "synthetic example")), digest);
     }
