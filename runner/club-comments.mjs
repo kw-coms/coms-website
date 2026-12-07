@@ -3,6 +3,7 @@ import { ClubError, clubMemberId } from './club-store.mjs';
 import { validMemberName } from './judge-progress.mjs';
 
 const MAX_PER_PROBLEM = 500;
+const MAX_PER_MEMBER_PER_PROBLEM = 20;
 const MAX_RETURNED = 200;
 const MAX_LENGTH = 1000;
 const BURST = 5;
@@ -50,13 +51,14 @@ export function createClubComments({ store, numberedProblems, judgeProgress, now
             if (state.comments.filter(entry => entry.member === member && at - entry.at < BURST_MS).length >= BURST) {
               throw new ClubError(429, '후기를 너무 빨리 남기고 있어요. 잠시 후 다시 시도해 주세요.');
             }
+            const live = state.comments.filter(item => item.problemNumber === number);
+            if (live.length >= MAX_PER_PROBLEM) throw new ClubError(409, '이 문제의 후기가 가득 찼어요. 관리자에게 문의해 주세요.');
+            if (live.filter(item => item.member === member).length >= MAX_PER_MEMBER_PER_PROBLEM) {
+              throw new ClubError(409, '한 문제에는 후기를 20개까지 남길 수 있어요. 이전 후기를 지우고 다시 남겨 주세요.');
+            }
             const entry = { id: randomUUID(), problemNumber: number, member, content, at,
               ...(validMemberName(displayName) ? { name: displayName } : {}) };
             state.comments.push(entry);
-            const mine = state.comments.filter(item => item.problemNumber === number);
-            for (const old of mine.slice(0, Math.max(0, mine.length - MAX_PER_PROBLEM))) {
-              state.comments.splice(state.comments.indexOf(old), 1);
-            }
             return view(entry, member);
           });
         }

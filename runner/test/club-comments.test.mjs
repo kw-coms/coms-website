@@ -73,6 +73,39 @@ test('delete is for the author or an admin, and posts are rate limited', async t
   await comments.handle(bob, { action: 'comment-post', problemNumber: 1001, content: '다시' });
 });
 
+test('a full problem or a member at the cap refuses new posts and never evicts anyone else', async t => {
+  const { comments, clock } = await fixture(t);
+  const post = (key, content) => comments.handle(key, { action: 'comment-post', problemNumber: 1001, content });
+  const kept = await post(bob, '지워지면 안 되는 글');
+  for (let i = 0; i < 20; i += 1) {
+    clock.value += 61_000;
+    await post(alice, `글 ${i}`);
+  }
+  await assert.rejects(post(alice, '스무 하나'), error => error.status === 409 && /20개/.test(error.message));
+  const listed = await comments.handle(bob, { action: 'comment-list', problemNumber: 1001 });
+  assert.equal(listed.total, 21);
+  assert.ok(listed.comments.some(entry => entry.id === kept.id));
+  // Free one slot, and the member can post again.
+  await comments.handle(alice, { action: 'comment-delete', problemNumber: 1001, id: (await comments.handle(alice, { action: 'comment-list', problemNumber: 1001 })).comments.find(entry => entry.mine).id });
+  await post(alice, '다시');
+});
+
+test('a problem that holds 500 comments refuses more and keeps every existing one', async t => {
+  const { comments, directory } = await fixture(t);
+  const store = createClubStore({ directory, filename: 'comments.json', initial: () => ({ version: 1, comments: [] }) });
+  await store.update(state => {
+    for (let i = 0; i < 500; i += 1) {
+      state.comments.push({ id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, problemNumber: 1001,
+        member: `other-${i % 50}`, content: `글 ${i}`, at: i });
+    }
+  });
+  await assert.rejects(comments.handle(alice, { action: 'comment-post', problemNumber: 1001, content: '501' }),
+    error => error.status === 409 && /가득/.test(error.message));
+  assert.equal((await comments.handle(alice, { action: 'comment-list', problemNumber: 1001 })).total, 500);
+  // Another problem is unaffected.
+  await comments.handle(alice, { action: 'comment-post', problemNumber: 1002, content: 'ok' }, { canManage: true });
+});
+
 test('club action reaches the comment service, and answers 503 without one', async t => {
   const { comments } = await fixture(t);
   const make = options => createRunnerServer({ trustProxy: true, numberedProblems: bank, logger() {}, ...options });
