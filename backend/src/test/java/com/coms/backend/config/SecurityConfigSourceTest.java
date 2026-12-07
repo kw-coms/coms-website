@@ -35,8 +35,8 @@ class SecurityConfigSourceTest {
         assertThat(source).contains(guestNoticeReads, memberNoticeReads);
         assertThat(source.indexOf(guestNoticeReads)).isLessThan(source.indexOf(memberNoticeReads));
         assertThat(source).doesNotContain("auth.requestMatchers(HttpMethod.GET, \"/api/notices\", \"/api/notices/**\").permitAll()");
-        // 공지 내용 수정은 회장 또는 명시 작성자(owner) 서비스 게이트 — URL 규칙은
-        // 로그인 경계까지만 낮춘다. 익명 요청은 여전히 못 들어온다.
+        // 공지 변경은 컨트롤러의 notice.write 게이트가 막는다 — URL 규칙은 로그인 경계까지만
+        // 낮춘다. 익명 요청은 여전히 못 들어온다.
         assertThat(source).contains("auth.requestMatchers(HttpMethod.POST, \"/api/notices\").authenticated()");
         assertThat(source).contains("auth.requestMatchers(HttpMethod.PATCH, \"/api/notices/*/pin\").authenticated()");
         assertThat(source).contains("auth.requestMatchers(HttpMethod.PUT, \"/api/notices/**\").authenticated()");
@@ -44,7 +44,7 @@ class SecurityConfigSourceTest {
         assertThat(source).doesNotContain("\"/api/notices\").permitAll()");
         String noticeController = controller("NoticeController.java");
         assertThat(noticeController.split("@PreAuthorize\\(\"@perm.has\\(authentication,'NOTICE_WRITE'\\)\"\\)", -1))
-                .hasSize(4); // create, pin, delete; update is service-level owner-or-president
+                .hasSize(5); // create, update, pin, delete
         assertThat(source).contains("auth.requestMatchers(HttpMethod.POST, \"/api/files\").authenticated()");
         // Archive mutations require authentication; service checks ownership and split grants.
         assertThat(source).contains("auth.requestMatchers(HttpMethod.DELETE, \"/api/files/**\").authenticated()");

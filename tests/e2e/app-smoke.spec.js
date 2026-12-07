@@ -128,25 +128,40 @@ test('archive non-owner vice president cannot see the content edit action', asyn
   await expect(page.getByRole('button', { name: '수정', exact: true })).toHaveCount(0)
 })
 
-test('notice author can edit after reassignment but cannot pin or delete', async ({ page }) => {
+test('notice author without notice write cannot edit, pin or delete', async ({ page }) => {
   await mockAdminApis(page)
   const notice = { id: 913, version: 0, title: '이관된 공지', content: '기존 본문', category: 'GENERAL', author: '회원', authorStudentId: 'owner', pinned: true, createdAt: '2026-09-01T00:00:00' }
-  let edited = null
   await signInHint(page)
   await page.route('**/api/auth/me', route => route.fulfill({ json: { studentId: 'owner', name: '회원', role: 'USER', emailVerified: true } }))
   await page.route('**/api/permissions/me', route => route.fulfill({ json: { role: 'USER', permissions: [] } }))
   await page.route('**/api/notices', route => route.fulfill({ json: [notice] }))
-  await page.route('**/api/notices/913', async route => {
+  await page.route('**/api/notices/913', route => route.fulfill({ json: notice }))
+  await page.goto('/notices/913')
+  await expect(page.getByRole('heading', { name: '이관된 공지', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '수정', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '고정 해제', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '삭제', exact: true })).toHaveCount(0)
+})
+
+test('notice write permission can edit another authors notice', async ({ page }) => {
+  await mockAdminApis(page)
+  const notice = { id: 914, version: 0, title: '다른 회원의 공지', content: '기존 본문', category: 'GENERAL', author: '다른 회원', authorStudentId: 'owner', pinned: true, createdAt: '2026-09-01T00:00:00' }
+  let edited = null
+  await signInHint(page)
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { studentId: 'vp', name: '부회장', role: 'VICE_PRESIDENT', emailVerified: true } }))
+  await page.route('**/api/permissions/me', route => route.fulfill({ json: { role: 'VICE_PRESIDENT', permissions: ['notice.write'] } }))
+  await page.route('**/api/notices', route => route.fulfill({ json: [notice] }))
+  await page.route('**/api/notices/914', async route => {
     if (route.request().method() === 'PUT') {
       edited = route.request().postDataJSON()
       return route.fulfill({ json: { ...notice, ...edited } })
     }
     return route.fulfill({ json: notice })
   })
-  await page.goto('/notices/913')
-  await expect(page.getByRole('button', { name: '수정', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: '고정 해제', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: '삭제', exact: true })).toHaveCount(0)
+  await page.goto('/notices/914')
+  await expect(page.getByRole('heading', { name: '다른 회원의 공지', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '고정 해제', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '삭제', exact: true })).toBeVisible()
   await page.getByRole('button', { name: '수정', exact: true }).click()
   await page.getByPlaceholder('제목', { exact: true }).fill('수정된 공지 제목')
   // The editor is a lazy chunk; the title input becoming visible does not imply its API is ready.
@@ -155,21 +170,6 @@ test('notice author can edit after reassignment but cannot pin or delete', async
   await expect.poll(() => edited?.title).toBe('수정된 공지 제목')
   expect(edited.pinned).toBe(true)
   expect(edited.version).toBe(0)
-})
-
-test('notice write permission does not expose another authors edit action', async ({ page }) => {
-  await mockAdminApis(page)
-  const notice = { id: 914, title: '다른 회원의 공지', content: '본문', category: 'GENERAL', author: '다른 회원', authorStudentId: 'owner', pinned: false, createdAt: '2026-09-01T00:00:00' }
-  await signInHint(page)
-  await page.route('**/api/auth/me', route => route.fulfill({ json: { studentId: 'vp', name: '부회장', role: 'VICE_PRESIDENT', emailVerified: true } }))
-  await page.route('**/api/permissions/me', route => route.fulfill({ json: { role: 'VICE_PRESIDENT', permissions: ['notice.write'] } }))
-  await page.route('**/api/notices', route => route.fulfill({ json: [notice] }))
-  await page.route('**/api/notices/914', route => route.fulfill({ json: notice }))
-  await page.goto('/notices/914')
-  await expect(page.getByRole('heading', { name: '다른 회원의 공지', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: '수정', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: '고정', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: '삭제', exact: true })).toBeVisible()
 })
 
 test('notice editor sends its loaded version and only changes visibility explicitly', async ({ page }) => {

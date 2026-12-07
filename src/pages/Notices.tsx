@@ -875,14 +875,14 @@ function NoticeBoard() {
                 </button>
               )}
               {editingAuthor && canManageSensitiveAdmin(user?.role) && <AuthorChangeDialog name={selectedNotice.author} allowMemberSelection onClose={() => setEditingAuthor(false)} onSave={handleAuthorEdit} />}
-              {(isAdmin || canEditNotice(user, selectedNotice)) && (
+              {isAdmin && (
                 <>
                   {isAdmin &&
                   <button type="button" onClick={handlePinSelected} disabled={pinning} className="inline-flex min-h-12 items-center justify-center gap-1 rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-2 text-sm font-bold disabled:opacity-50 max-md:col-span-2 sm:min-h-0">
                     {selectedNotice.pinned ? <PinOff size={14} /> : <Pin size={14} />}
                     {selectedNotice.pinned ? '고정 해제' : '고정'}
                   </button>}
-                  {canEditNotice(user, selectedNotice) && <button type="button" onClick={() => setMode('edit')} className="inline-flex min-h-12 items-center justify-center gap-1 rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-2 text-sm font-bold sm:min-h-0">
+                  {canEditNotice(permissions) && <button type="button" onClick={() => setMode('edit')} className="inline-flex min-h-12 items-center justify-center gap-1 rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-2 text-sm font-bold sm:min-h-0">
                     <Pencil size={14} />
                     수정
                   </button>}

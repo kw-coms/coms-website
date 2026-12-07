@@ -113,19 +113,27 @@ class NoticeServiceTest {
     }
 
     @Test
-    void noticeWritePermissionDoesNotAllowEditingAnotherAuthorsContent() {
+    void noticeWriterCanEditAnotherAuthorsNoticeAndAttachTheirOwnMedia() {
         var notice = noticeService.create("2026123000", new NoticeRequest("원본", "원본 내용", null, false, "GENERAL"));
+        long version = notice.version();
+        int next = 0;
         for (Member.Role role : java.util.List.of(Member.Role.OFFICER, Member.Role.VICE_PRESIDENT)) {
-            Member editor = user("2026999999", "운영진");
+            Member editor = user("202699999" + next++, "운영진");
             editor.setRole(role);
             memberRepository.save(editor);
-            assertThatThrownBy(() -> noticeService.update(editor.getStudentId(), notice.id(),
-                    new NoticeRequest("변경", "변경 내용", null, false, "GENERAL", null, notice.version())))
-                    .isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class,
-                            ex -> assertThat(ex.getStatusCode().value()).isEqualTo(403));
-            memberRepository.delete(editor);
+            var pending = richBodyMediaService.upload(RichBodyMedia.Scope.NOTICE, RichBodyMedia.Kind.FILE,
+                    new MockMultipartFile("file", "guide.pdf", "application/pdf", "%PDF-1.4 guide".getBytes()),
+                    editor.getStudentId());
+            String body = "[{\"type\":\"file\",\"fileId\":" + pending.getId() + "}]";
+
+            var edited = noticeService.update(editor.getStudentId(), notice.id(),
+                    new NoticeRequest("변경 " + role, body, null, false, "GENERAL", null, version));
+
+            version = edited.version();
+            assertThat(edited.title()).isEqualTo("변경 " + role);
+            // The editor's own pending upload is attached, so the real actor reached syncAttachments.
+            assertThat(richBodyMediaRepository.findById(pending.getId()).orElseThrow().getOwnerId()).isEqualTo(notice.id());
         }
-        assertThat(noticeRepository.findById(notice.id()).orElseThrow().getTitle()).isEqualTo("원본");
     }
 
     @Test
@@ -293,21 +301,16 @@ class NoticeServiceTest {
     }
 
     @Test
-    void reassignedOwnerCanEditContentButCannotChangePinnedStateWithoutNoticeWrite() {
+    void authorWithoutNoticeWriteCannotEditTheirOwnNotice() {
         memberRepository.save(user("2026000001", "선택회원"));
         var notice = noticeService.create("2026123000", new NoticeRequest("공지", "내용", null, false, null));
         var reassigned = noticeService.updateAuthor("2026123000", notice.id(), null, "2026000001");
 
-        var updated = noticeService.update(
-                "2026000001",
-                notice.id(),
-                new NoticeRequest("회원 수정", "회원 수정 내용", null, true, "PROMOTION", null, reassigned.version())
-        );
-
-        assertThat(updated.title()).isEqualTo("회원 수정");
-        assertThat(updated.content()).isEqualTo("회원 수정 내용");
-        assertThat(updated.category()).isEqualTo("PROMOTION");
-        assertThat(updated.pinned()).isFalse();
+        assertThatThrownBy(() -> noticeService.update("2026000001", notice.id(),
+                new NoticeRequest("회원 수정", "회원 수정 내용", null, true, "PROMOTION", null, reassigned.version())))
+                .isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode().value()).isEqualTo(403));
+        assertThat(noticeRepository.findById(notice.id()).orElseThrow().getTitle()).isEqualTo("공지");
     }
 
     @Test
@@ -322,7 +325,7 @@ class NoticeServiceTest {
         assertThatThrownBy(() -> noticeService.update("2026000001", notice.id(),
                 new NoticeRequest("수정", body, null, false, "GENERAL", null, reassigned.version())))
                 .isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class,
-                        ex -> assertThat(ex.getStatusCode().value()).isEqualTo(400));
+                        ex -> assertThat(ex.getStatusCode().value()).isEqualTo(403));
         assertThat(richBodyMediaRepository.findById(pending.getId()).orElseThrow().getOwnerId()).isNull();
     }
 
