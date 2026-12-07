@@ -14,6 +14,7 @@ import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.MiniAppDocumentRepository;
 import com.coms.backend.repository.MobilePushTokenRepository;
 import com.coms.backend.repository.NoticeVoteRepository;
+import com.coms.backend.repository.NotificationEmailRepository;
 import com.coms.backend.repository.NotificationPreferenceRepository;
 import com.coms.backend.repository.NotificationRepository;
 import com.coms.backend.repository.RecruitApplicationRepository;
@@ -56,6 +57,7 @@ public class AdminService {
     private final ArchiveFileVoteRepository archiveFileVoteRepository;
     private final NotificationRepository notificationRepository;
     private final NotificationPreferenceRepository notificationPreferenceRepository;
+    private final NotificationEmailRepository notificationEmailRepository;
     private final MobilePushTokenRepository mobilePushTokenRepository;
     private final MiniAppDocumentRepository miniAppDocumentRepository;
     private final TeamRandomizerRoomRepository teamRandomizerRoomRepository;
@@ -74,6 +76,7 @@ public class AdminService {
                         ClubEventVoteRepository clubEventVoteRepository, ClubEventRsvpRepository clubEventRsvpRepository,
                         ArchiveFileVoteRepository archiveFileVoteRepository, NotificationRepository notificationRepository,
                         NotificationPreferenceRepository notificationPreferenceRepository,
+                        NotificationEmailRepository notificationEmailRepository,
                         MobilePushTokenRepository mobilePushTokenRepository, MiniAppDocumentRepository miniAppDocumentRepository,
                         TeamRandomizerRoomRepository teamRandomizerRoomRepository,
                         RecruitApplicationRepository recruitApplicationRepository,
@@ -95,6 +98,7 @@ public class AdminService {
         this.archiveFileVoteRepository = archiveFileVoteRepository;
         this.notificationRepository = notificationRepository;
         this.notificationPreferenceRepository = notificationPreferenceRepository;
+        this.notificationEmailRepository = notificationEmailRepository;
         this.mobilePushTokenRepository = mobilePushTokenRepository;
         this.miniAppDocumentRepository = miniAppDocumentRepository;
         this.teamRandomizerRoomRepository = teamRandomizerRoomRepository;
@@ -247,6 +251,7 @@ public class AdminService {
         archiveFileVoteRepository.deleteByStudentId(studentId);
         notificationRepository.deleteByRecipientStudentId(studentId);
         notificationPreferenceRepository.deleteByMemberStudentId(studentId);
+        notificationEmailRepository.deleteByRecipientStudentId(studentId);
         mobilePushTokenRepository.deleteByMemberStudentId(studentId);
         miniAppDocumentRepository.deleteByOwnerStudentId(studentId);
         teamRandomizerRoomRepository.deleteByOwnerStudentId(studentId);
