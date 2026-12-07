@@ -74,15 +74,24 @@ function MemberChallenge({ id, studentId, catalog, search, solversView, favorite
   const solvedIds = new Set(progress.data?.solvedIds ?? [])
   const solved = solvedIds.has(id)
   const current = catalog.find((item) => item.id === id)
-  const filtered = filterCtf(catalog, parseCtfFilters(new URLSearchParams(search), true), solvedIds, favorites.ids)
-  // Solving or unstarring the open challenge drops it from a status filter: step through the whole catalog then.
-  const order = filtered.some((item) => item.id === id) ? filtered : filterCtf(catalog, parseCtfFilters(new URLSearchParams(), true), solvedIds, favorites.ids)
+  const parsed = parseCtfFilters(new URLSearchParams(search), true)
+  const filtered = filterCtf(catalog, parsed, solvedIds, favorites.ids)
+  // Solving or unstarring the open challenge drops it from a status or favorites filter: keep the rest of the filters.
+  const stays = filtered.some((item) => item.id === id)
+  const order = stays ? filtered : filterCtf(catalog, { ...parsed, status: '', favorites: false }, solvedIds, favorites.ids)
+  const linkSearch = (() => {
+    if (stays) return search
+    const next = new URLSearchParams(search)
+    next.delete('status')
+    next.delete('fav')
+    return next.size ? `?${next}` : ''
+  })()
   const at = order.findIndex((item) => item.id === id)
   const prev = at > 0 ? order[at - 1] : undefined
   const next = at >= 0 ? order[at + 1] : undefined
   const related = catalog.filter((item) => item.category === current?.category && item.id !== id)
     .sort((a, b) => Number(solvedIds.has(a.id)) - Number(solvedIds.has(b.id)) || Math.abs(a.tier - (current?.tier ?? 0)) - Math.abs(b.tier - (current?.tier ?? 0)) || a.id.localeCompare(b.id)).slice(0, 5)
-  const open = (item: CtfSummary) => ctfPath(item, search)
+  const open = (item: CtfSummary) => ctfPath(item, linkSearch)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

@@ -29,17 +29,21 @@ export function parseCtfFilters(params: URLSearchParams, signedIn: boolean): Ctf
 }
 
 export function filterCtf(items: readonly CtfSummary[], f: CtfFilters, solved: ReadonlySet<string>, favorites: readonly string[]): CtfSummary[] {
-  const term = f.query.trim().toLocaleLowerCase('ko-KR')
+  const term = f.query.trim().replace(/^#/, '').toLocaleLowerCase('ko-KR')
+  const exactNumber = /^\d+$/.test(term) && items.some((item) => String(item.number) === term)
+  // An old backend sends no numbers: the default order is then the easy-first one.
+  const sort = f.sort === 'number' && !items.some((item) => item.number !== undefined) ? 'recommended' : f.sort
+  const numberMatch = (item: CtfSummary) => item.number !== undefined && (exactNumber ? String(item.number) === term : String(item.number).startsWith(term))
   return items.filter((item) =>
     (!f.category || item.category === f.category) &&
     (!f.tier || ctfTierFamily(item) === f.tier) &&
     (f.status !== 'solved' && f.status !== 'unsolved' || solved.has(item.id) === (f.status === 'solved')) &&
     (!f.favorites || favorites.includes(item.id)) &&
-    (!term || `${item.title} ${item.summary} ${CTF_CATEGORIES[item.category]}`.toLocaleLowerCase('ko-KR').includes(term)),
+    (!term || numberMatch(item) || `${item.title} ${item.summary} ${CTF_CATEGORIES[item.category]}`.toLocaleLowerCase('ko-KR').includes(term)),
   ).sort((a, b) => {
-    if (f.sort === 'points') return b.points - a.points || b.tier - a.tier || a.id.localeCompare(b.id)
-    if (f.sort === 'solved') return b.solvedCount - a.solvedCount || a.id.localeCompare(b.id)
-    if (f.sort === 'recommended') return a.tier - b.tier || a.points - b.points || a.id.localeCompare(b.id)
+    if (sort === 'points') return b.points - a.points || b.tier - a.tier || a.id.localeCompare(b.id)
+    if (sort === 'solved') return b.solvedCount - a.solvedCount || a.id.localeCompare(b.id)
+    if (sort === 'recommended') return a.tier - b.tier || a.points - b.points || a.id.localeCompare(b.id)
     return (a.number ?? Infinity) - (b.number ?? Infinity) || a.id.localeCompare(b.id)
   })
 }

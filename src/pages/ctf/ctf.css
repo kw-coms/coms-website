@@ -43,15 +43,15 @@
 .ctf-problem .ctf-answer label { display: block; font-size: 13px; font-weight: 800; }
 .ctf-problem .ctf-answer form { display: grid; gap: 10px; margin-top: 16px; }
 .ctf-problem .ctf-answer input { width: 100%; min-height: 46px; padding: 9px 12px; border: 1px solid var(--ws-line); border-radius: 10px; background: var(--app-surface); color: var(--app-text); font: inherit; font-size: 15px; }
-.ctf-problem .ctf-answer input:focus-visible, .ctf-answer button:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+.ctf-problem .ctf-answer input:focus-visible, .ctf-problem .ctf-answer button:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 .ctf-problem .ctf-answer form button { min-height: 46px; border: 0; border-radius: 10px; background: var(--app-accent); color: var(--app-accent-on); font-weight: 800; cursor: pointer; }
 .ctf-problem .ctf-answer form button:disabled { opacity: .55; cursor: default; }
-.ctf-problem .ctf-answer .ctf-solved, .ctf-answer .ctf-feedback { color: var(--app-accent-text); font-weight: 700; }
+.ctf-problem .ctf-answer .ctf-solved, .ctf-problem .ctf-answer .ctf-feedback { color: var(--app-accent-text); font-weight: 700; }
 .ctf-problem .ctf-solver-note { margin: 10px 0 0; color: var(--app-muted); font-size: 12px; line-height: 1.5; }
 .ctf-problem .ctf-step { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 22px; }
 .ctf-problem .ctf-step a { display: grid; gap: 2px; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--ws-line); border-radius: 10px; color: var(--app-text); text-decoration: none; }
 .ctf-problem .ctf-step a:hover { border-color: var(--app-accent); }
-.ctf-problem .ctf-step a:focus-visible, .ctf-related a:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+.ctf-problem .ctf-step a:focus-visible, .ctf-problem .ctf-related a:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 .ctf-problem .ctf-step a:last-child { text-align: right; }
 .ctf-problem .ctf-step small { color: var(--app-muted); font-size: 12px; font-weight: 700; }
 .ctf-problem .ctf-step a span { overflow: hidden; font-size: 13px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
