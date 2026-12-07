@@ -80,3 +80,12 @@ export function gradeNumberedOutput(problem, output) {
     timeMs: output.timeMs ?? 0,
   };
 }
+
+const FAILURE_VERDICTS = { timeout: 'timeout', runtime: 'runtime', truncated: 'truncated', wrong: 'wrong' };
+
+export function submissionVerdict(judge) {
+  if (judge.compileError) return 'compile';
+  if (judge.solved) return 'accepted';
+  const first = judge.verdicts.find(verdict => verdict !== 'correct' && verdict !== 'skipped');
+  return FAILURE_VERDICTS[first] ?? 'wrong';
+}

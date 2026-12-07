@@ -5,6 +5,26 @@ import { join } from 'node:path';
 const DAY_MS = 86_400_000;
 const KST_OFFSET_MS = 9 * 3_600_000;
 const pending = new Map();
+const MAX_SUBMISSIONS = 200;
+const VERDICTS = new Set(['accepted', 'wrong', 'timeout', 'runtime', 'truncated', 'compile']);
+const CONTEXTS = new Set(['practice', 'battle', 'tournament']);
+
+function validDetail(detail) {
+  return detail && typeof detail === 'object' && !Array.isArray(detail) &&
+    typeof detail.lang === 'string' && /^[a-z0-9+#-]{1,16}$/.test(detail.lang) &&
+    VERDICTS.has(detail.verdict) && CONTEXTS.has(detail.context) &&
+    Number.isSafeInteger(detail.passed) && detail.passed >= 0 &&
+    Number.isSafeInteger(detail.total) && detail.total >= detail.passed &&
+    typeof detail.timeMs === 'number' && Number.isFinite(detail.timeMs) && detail.timeMs >= 0 &&
+    Number.isSafeInteger(Math.round(detail.timeMs));
+}
+
+function validSubmission(entry) {
+  return validDetail(entry) && Number.isSafeInteger(entry.timeMs) &&
+    typeof entry.id === 'string' && /^[0-9a-f]{12}$/.test(entry.id) &&
+    Number.isSafeInteger(entry.number) && entry.number >= 1 &&
+    Number.isSafeInteger(entry.at) && entry.at >= 0;
+}
 
 function memberFile(directory, key) {
   if (typeof key !== 'string' || !/^m:[A-Za-z0-9_-]{1,64}$/.test(key)) {
@@ -36,6 +56,10 @@ function validateRecord(value) {
       }
       attemptNumbers.add(entry.number);
     }
+  }
+  if (value.submissions !== undefined &&
+      (!Array.isArray(value.submissions) || !value.submissions.every(validSubmission))) {
+    throw new Error('Invalid judge progress record');
   }
   return value;
 }
@@ -99,10 +123,11 @@ export function createJudgeProgress({ directory, now = Date.now }) {
     async recordSolved(key, number) {
       return this.recordAttempt(key, number, true);
     },
-    async recordAttempt(key, number, solved) {
+    async recordAttempt(key, number, solved, detail) {
       const file = memberFile(directory, key);
       if (!Number.isSafeInteger(number) || number < 1) throw new TypeError('A positive problem number is required');
       if (typeof solved !== 'boolean') throw new TypeError('A grading result is required');
+      if (detail !== undefined && !validDetail(detail)) throw new TypeError('Invalid submission detail');
       const previous = pending.get(file) ?? Promise.resolve();
       const work = previous.then(async () => {
         await ensureDirectory();
@@ -118,6 +143,14 @@ export function createJudgeProgress({ directory, now = Date.now }) {
           attempt[field]++;
         }
         else record.attempts.push({ number, accepted: Number(solved), wrong: Number(!solved) });
+        if (detail) {
+          const { lang, verdict, passed, total, timeMs, context } = detail;
+          (record.submissions ??= []).push({
+            id: randomUUID().replaceAll('-', '').slice(0, 12), number, lang, verdict, passed, total,
+            timeMs: Math.round(timeMs), context, at: now(),
+          });
+          if (record.submissions.length > MAX_SUBMISSIONS) record.submissions.splice(0, record.submissions.length - MAX_SUBMISSIONS);
+        }
         await writeRecord(file, record);
         return summary(record, day);
       });
@@ -125,6 +158,13 @@ export function createJudgeProgress({ directory, now = Date.now }) {
       pending.set(file, settled);
       try { return await work; }
       finally { if (pending.get(file) === settled) pending.delete(file); }
+    },
+    async getSubmissions(key, { number } = {}) {
+      const file = memberFile(directory, key);
+      await pending.get(file);
+      await ensureDirectory();
+      const { submissions = [] } = await readRecord(file);
+      return submissions.filter(entry => number === undefined || entry.number === number).reverse();
     },
     async getStats() {
       await Promise.all(pending.values());
