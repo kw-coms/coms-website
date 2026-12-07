@@ -1,9 +1,18 @@
 import type { ChoiceQuestion } from './bank'
 
+export interface CertificationExample {
+  problem: string
+  solution: string
+}
+
 export interface CertificationSection {
   id: string
   title: string
   concept: string
+  /** Paragraphs that take the concept further, one string per paragraph. */
+  deepDive?: string[]
+  /** Exam-style examples; the solution stays folded until the reader opens it. */
+  examples?: CertificationExample[]
   workedExample: string
   commonMistake: string
   keyPoints?: string[]
