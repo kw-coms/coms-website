@@ -1,5 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Check, Copy } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import FavoriteButton from '../../components/FavoriteButton'
@@ -10,6 +9,8 @@ import MembersGate, { AuthCheckFailed } from '../../components/MembersGate'
 import { useAuth } from '../../contexts/useAuth'
 import { deleteCtfReview, getCtfChallenge, getCtfProgress, getCtfVote, listCtfChallenges, listCtfReviews, listCtfSolvers, postCtfReview, putCtfVote, submitCtfFlag, type CtfSummary } from '../../services/ctfApi'
 import { JudgeTierBadge } from '../study/exercises/JudgeTierBadge'
+import ProblemHeader from '../study/exercises/ProblemHeader'
+import CopyButton from '../study/exercises/CopyButton'
 import ClubVote from '../study/exercises/ClubVote'
 import ClubReviews from '../study/exercises/ClubReviews'
 import ProblemReport from '../study/exercises/ProblemReport'
@@ -18,29 +19,10 @@ import { parseServerTime } from './ctfTime'
 import { CTF_MAX_TIER, ctfPath, ctfTierFamily, ctfVoted, filterCtf, parseCtfFilters } from './ctfFilter'
 import '../study/study.css'
 import '../study/exercises/exercises.css'
-import '../study/exercises/problem-workspace.css'
 import '../study/exercises/judge-submissions.css'
 import '../study/exercises/judge-workspace.css'
+import '../study/exercises/problem-page.css'
 import './ctf.css'
-
-function CopyButton({ name, text }: { name: string; text: string }) {
-  const [state, setState] = useState<'' | 'done' | 'failed'>('')
-  // The check mark and the status text go back after a moment.
-  useEffect(() => {
-    if (!state) return undefined
-    const timer = window.setTimeout(() => setState(''), 2000)
-    return () => window.clearTimeout(timer)
-  }, [state])
-  async function copy() {
-    try { await navigator.clipboard.writeText(text); setState('done') } catch { setState('failed') }
-  }
-  return <>
-    <button type="button" className="ctf-copy" onClick={() => void copy()} aria-label={`${name} 복사`}>
-      {state === 'done' ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}<span>복사</span>
-    </button>
-    <span role="status" className="ctf-copy-status">{state === 'done' ? '복사했습니다' : state === 'failed' ? '복사하지 못했습니다' : ''}</span>
-  </>
-}
 
 type CtfView = 'problem' | 'solvers' | 'reviews'
 const SOLVERS_SHOWN = 10
@@ -106,8 +88,6 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
   const at = order.findIndex((item) => item.id === id)
   const prev = at > 0 ? order[at - 1] : undefined
   const next = at >= 0 ? order[at + 1] : undefined
-  const related = catalog.filter((item) => item.category === current?.category && item.id !== id)
-    .sort((a, b) => Number(solvedIds.has(a.id)) - Number(solvedIds.has(b.id)) || Math.abs(a.tier - (current?.tier ?? 0)) - Math.abs(b.tier - (current?.tier ?? 0)) || a.id.localeCompare(b.id)).slice(0, 5)
   const open = (item: CtfSummary) => ctfPath(item, linkSearch)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -133,7 +113,6 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
     }
   }
 
-  const tabs: [string, string, CtfView][] = [['', '문제', 'problem'], ['/solvers', '푼 사람', 'solvers'], ['/reviews', '후기', 'reviews']]
   const here = current ? ctfPath(current) : ''
   const vote = <ClubVote maxTier={CTF_MAX_TIER} adapter={{
     key: `${id}:${solved}`,
@@ -142,57 +121,54 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
     // The catalog badge uses the median once enough members voted; drop a list request that may have read the old votes.
     onSaved: () => void client.cancelQueries({ queryKey: ['ctf', 'challenges'] }).then(() => client.invalidateQueries({ queryKey: ['ctf', 'challenges'] })),
   }} />
-  const left = view === 'solvers' ? <Solvers id={id} studentId={studentId} total={current?.solvedCount ?? 0} />
+  const lesson = current ? CTF_CATEGORY_GUIDES[current.category].lesson : undefined
+  const statement = detail.isPending ? <p role="status" className="ctf-state">문제 자료를 불러오는 중…</p>
+    : detail.isError ? <p role="alert" className="ctf-state">문제 자료를 불러오지 못했습니다. <button type="button" onClick={() => void detail.refetch()}>다시 시도</button></p>
+      : <article className="pj-statement ctf-brief">
+        <section><h2>상황</h2><p className="ctf-briefing">{detail.data.briefing}</p></section>
+        <section><h2>분석할 자료</h2>
+          <div className="ctf-artifacts">{detail.data.artifacts.map((artifact) => <section key={artifact.name} className="pj-artifact" aria-label={`${artifact.name} 자료`}>
+            <div className="pj-io-head"><h3>{artifact.name}</h3><CopyButton name={artifact.name} text={artifact.content} /></div>
+            <pre tabIndex={0}>{artifact.content}</pre>
+          </section>)}</div>
+        </section>
+        <details className="ctf-hint"><summary>힌트 보기</summary><p>{detail.data.hint}</p></details>
+      </article>
+  const answer = <aside className="pj-rail ctf-answer" aria-label="플래그 제출">
+    <h2>플래그 제출</h2>
+    {detail.isSuccess && <>
+      <p className="ctf-format">{detail.data.flagFormat}</p>
+      {progress.isError && <p role="alert">해결 기록을 불러오지 못했습니다. <button type="button" onClick={() => void progress.refetch()}>다시 시도</button></p>}
+      <form onSubmit={(event) => void submit(event)}>
+        <label htmlFor="ctf-flag">찾은 플래그</label>
+        <input id="ctf-flag" name="flag" type="text" autoComplete="off" autoCapitalize="off" spellCheck={false}
+          maxLength={90} value={flag} onChange={(event) => setFlag(event.target.value)} placeholder="COMS{...}" aria-describedby={badFormat ? 'ctf-flag-format' : undefined} />
+        {badFormat && <p id="ctf-flag-format" className="ctf-feedback">{`플래그 형식은 ${flagPrefix}...}예요.`}</p>}
+        <button type="submit" className="pj-primary" disabled={pending || !flag.trim()}>{pending ? '확인 중…' : '제출하고 확인'}</button>
+      </form>
+      {feedback && <p role="status" className="ctf-feedback">{feedback}</p>}
+      <dl className="pj-facts"><div><dt>내 상태</dt><dd data-solved={solved || undefined} role={solved ? 'status' : undefined}>{solved ? '해결' : '미해결'}</dd></div></dl>
+      <p className="ctf-solver-note">맞히면 이름과 해결 날짜가 동아리원에게 보이는 '푼 사람' 목록에 올라가요.</p>
+    </>}
+    <nav className="ctf-step" aria-label="이전·다음 문제">
+      {prev ? <Link to={open(prev)} rel="prev"><small>← 이전 문제</small><span>{prev.title}</span></Link> : <span className="ctf-step-off" aria-hidden="true" />}
+      {next ? <Link to={open(next)} rel="next"><small>다음 문제 →</small><span>{next.title}</span></Link> : <span className="ctf-step-off" aria-hidden="true" />}
+    </nav>
+    {vote}
+    {lesson && <p className="pj-lesson"><Link to={lesson}>관련 강의 보기</Link></p>}
+  </aside>
+  const main = view === 'solvers' ? <Solvers id={id} studentId={studentId} total={current?.solvedCount ?? 0} />
     : view === 'reviews' ? <ClubReviews adapter={{
       key: ['ctf', 'reviews', studentId, id, solved],
       list: (signal) => listCtfReviews(id, signal),
       post: (content) => postCtfReview(id, content),
       remove: (commentId) => deleteCtfReview(id, commentId),
     }} />
-    : detail.isPending ? <p role="status" className="ctf-state">문제 자료를 불러오는 중…</p>
-      : detail.isError ? <p role="alert" className="ctf-state">문제 자료를 불러오지 못했습니다. <button type="button" onClick={() => void detail.refetch()}>다시 시도</button></p>
-        : <article className="ctf-brief">
-          <h2>상황</h2>
-          <p className="ctf-briefing">{detail.data.briefing}</p>
-          <h2>분석할 자료</h2>
-          <div className="ctf-artifacts">{detail.data.artifacts.map((artifact) => <section key={artifact.name} className="ctf-artifact" aria-label={`${artifact.name} 자료`}>
-            <div className="ctf-artifact-head"><h3>{artifact.name}</h3><CopyButton name={artifact.name} text={artifact.content} /></div>
-            <pre tabIndex={0}>{artifact.content}</pre>
-          </section>)}</div>
-          <details className="ctf-hint"><summary>힌트 보기</summary><p>{detail.data.hint}</p></details>
-          {vote}
-        </article>
+      : statement
 
-  return <div className="judge-ws ctf-ws">
-    <nav className="judge-tabs" aria-label="문제 메뉴">
-      {tabs.map(([suffix, label, target]) => <Link key={label} to={`${here}${suffix}${search}`} aria-current={target === view ? 'page' : undefined}>{label}</Link>)}
-    </nav>
-    <div className="judge-left">{left}</div>
-    <aside className="judge-right ctf-answer" aria-label="플래그 제출">
-      <h2>플래그 제출</h2>
-      {detail.isSuccess && <>
-        <p>{detail.data.flagFormat}</p>
-        {progress.isError && <p role="alert">해결 기록을 불러오지 못했습니다. <button type="button" onClick={() => void progress.refetch()}>다시 시도</button></p>}
-        {solved && <p className="ctf-solved" role="status">✓ 해결한 문제</p>}
-        <form onSubmit={(event) => void submit(event)}>
-          <label htmlFor="ctf-flag">찾은 플래그</label>
-          <input id="ctf-flag" name="flag" type="text" autoComplete="off" autoCapitalize="off" spellCheck={false}
-            maxLength={90} value={flag} onChange={(event) => setFlag(event.target.value)} placeholder="COMS{...}" aria-describedby={badFormat ? 'ctf-flag-format' : undefined} />
-          {badFormat && <p id="ctf-flag-format" className="ctf-feedback">{`플래그 형식은 ${flagPrefix}...}예요.`}</p>}
-          <button type="submit" disabled={pending || !flag.trim()}>{pending ? '확인 중…' : '제출하고 확인'}</button>
-        </form>
-        <p className="ctf-solver-note">맞히면 이름과 해결 날짜가 동아리원에게 보이는 '푼 사람' 목록에 올라가요.</p>
-        {feedback && <p role="status" className="ctf-feedback">{feedback}</p>}
-      </>}
-      <nav className="ctf-step" aria-label="이전·다음 문제">
-        {prev ? <Link to={open(prev)} rel="prev"><small>← 이전 문제</small><span>{prev.title}</span></Link> : <span className="ctf-step-off" aria-hidden="true" />}
-        {next ? <Link to={open(next)} rel="next"><small>다음 문제 →</small><span>{next.title}</span></Link> : <span className="ctf-step-off" aria-hidden="true" />}
-      </nav>
-      {related.length > 0 && <section className="ctf-related" aria-labelledby="ctf-related-h">
-        <h3 id="ctf-related-h">같은 분야 다른 문제</h3>
-        <ul>{related.map((item) => <li key={item.id}><Link to={open(item)}>{item.title}</Link><small>{solvedIds.has(item.id) ? '✓ ' : ''}<JudgeTierBadge problem={{ level: 1, difficultyTier: item.tier ?? 0 }} stats={ctfVoted(item)} /></small></li>)}</ul>
-      </section>}
-    </aside>
+  return <div className="pj-body" data-view={view}>
+    <div className="pj-main">{main}</div>
+    {view === 'problem' && answer}
   </div>
 }
 
@@ -216,18 +192,15 @@ export default function CtfChallengePage() {
         : loading ? <p role="status" className="ctf-state">회원 상태를 확인하는 중…</p>
           : user ? null
             : authError ? <AuthCheckFailed /> : <MembersGate heading="h2" title="문제 자료는 동아리원만 볼 수 있어요">로그인하면 자료를 분석하고 플래그를 제출할 수 있어요.</MembersGate>
-  return <main className="study-page ex-page judge-problem ctf-problem" data-split data-view={tab}>
-    <header className="judge-ws-head">
-      <nav className="ex-back"><Link to={listLink} className="ctf-back">← CTF 문제실</Link></nav>
-      {summary && <div className="judge-ws-id">
-        {summary.number !== undefined && <p className="ex-eyebrow">문제 {summary.number}번</p>}
-        <div className="judge-title-row"><PageHeading>{summary.title}</PageHeading>
-          {favorites.enabled && <FavoriteButton label={summary.title} active={favorites.has(summary.id)} onToggle={() => favorites.toggle(summary.id)} />}
-          {user && summary.number !== undefined && <ProblemReport key={summary.id} label={`CTF ${summary.number}번 ${summary.title}`} />}</div>
-        <div className="ex-meta"><JudgeTierBadge problem={{ level: 1, difficultyTier: summary.tier ?? 0 }} stats={ctfVoted(summary)} /><span>{CTF_CATEGORIES[summary.category]}</span><span>{summary.points}점</span><span>{summary.solvedCount}명 해결</span></div>
-        <p className="ctf-summary">{summary.summary}{CTF_CATEGORY_GUIDES[summary.category].lesson && <> <Link to={CTF_CATEGORY_GUIDES[summary.category].lesson!} className="underline">관련 강의</Link></>}</p>
-      </div>}
-    </header>
+  const tabs: [string, string, CtfView][] = [['', '문제', 'problem'], ['/solvers', '푼 사람', 'solvers'], ['/reviews', '후기', 'reviews']]
+  return <main className="study-page ex-page pj ctf-problem" data-view={tab}>
+    {summary ? <ProblemHeader backTo={listLink} backLabel="CTF 문제실" number={summary.number} title={summary.title} family={ctfTierFamily(summary)}
+      badge={<JudgeTierBadge problem={{ level: 1, difficultyTier: summary.tier ?? 0 }} stats={ctfVoted(summary)} />}
+      chips={[CTF_CATEGORIES[summary.category]]} facts={[`${summary.solvedCount}명 해결`]}
+      actions={<>{favorites.enabled && <FavoriteButton label={summary.title} active={favorites.has(summary.id)} onToggle={() => favorites.toggle(summary.id)} />}
+        {user && summary.number !== undefined && <ProblemReport key={summary.id} label={`CTF ${summary.number}번 ${summary.title}`} />}</>}
+      tabs={tabs.map(([suffix, label, target]) => ({ to: `${ctfPath(summary)}${suffix}${location.search}`, label, current: target === tab }))} />
+      : <div className="pj-head"><Link className="pj-back ctf-back" to={listLink}>← CTF 문제실</Link></div>}
     {state && <div className="ctf-state-wrap">{state}</div>}
     {summary && user && !loading && <MemberChallenge key={`${user.studentId}:${summary.id}`} id={summary.id} studentId={String(user.studentId)} catalog={catalog.data ?? []} search={location.search} view={tab} favorites={favorites} />}
   </main>
