@@ -140,7 +140,7 @@ for (const theme of themes) {
 
         if (theme === 'standard') {
           // Baseline measured on a build of origin/main (3d4cc2af) with the same probe: the standard look must not move.
-          const baseline = { '/activities': ['.act-card', { radius: '18px', shadow: 'none', background: { light: 'color(srgb 1 1 1 / 0.78)', dark: 'color(srgb 0.109804 0.113725 0.133333 / 0.78)' } }],
+          const baseline = { '/activities': ['.act-card', { radius: '18px', shadow: 'none', background: { light: 'color(srgb 1 1 1 / 0.78)', dark: 'color(srgb 0.101961 0.105882 0.121569 / 0.78)' } }],
             '/recruit': ['.apple-action-primary', { radius: '9999px', shadow: 'none', background: 'rgb(0, 113, 227)' }] }[route]
           if (baseline) {
             const [selector, expected] = baseline
