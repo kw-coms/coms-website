@@ -47,6 +47,10 @@ for (const part of [
   /proxy_pass http:\/\/unix:\/run\/coms-study\/run\.sock:\/study\/api\/club;/,
 ]) assert.match(club, part)
 assert.doesNotMatch(club, /limit_req zone=study_pre/)
+// Campus NAT: many members share one address, each tab polls every 3 s.
+assert.match(nginx, /zone=study_club_ip:10m rate=900r\/m;/)
+assert.match(club, /limit_req zone=study_club_ip burst=100 nodelay;/)
+assert.match(run, /limit_conn study_pre_ip_conn 16;/)
 assert.match(block('location @study_rate_limited {'), /return 429 .*"error":"rate-limited".*messageKo/)
 for (const named of ['location @study_unauthorized {', 'location @study_rate_limited {', 'location ^~ /study/api/ {']) {
   assert.match(block(named), /security-headers-common\.conf/, `${named} sends the shared security headers (nosniff, HSTS)`)
