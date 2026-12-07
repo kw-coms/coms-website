@@ -790,7 +790,7 @@ const engineerExtraQuestions: ChoiceQuestion[] = [
 export const engineer: CertificationTrack = {
   id: 'engineer', title: '정보처리기사', provider: '한국산업인력공단',
   officialUrl: 'https://www.q-net.or.kr/crf005.do?id=crf00503s02&jmCd=1320',
-  examNote: '필기 5과목(소프트웨어 설계·소프트웨어 개발·데이터베이스 구축·프로그래밍 언어 활용·정보시스템 구축관리) 100문항, 매 과목 40점 이상·평균 60점 이상이 합격 기준으로 안내됩니다(한국산업인력공단 Q-Net, 문항 수·시간은 공고 확인). 2027년 시행분부터 출제기준 개정이 예고되어 있어 과목·문항 수가 달라질 수 있으니 응시 회차의 Q-Net 공고를 확인하세요. 출제기준의 적용 연도는 공식 페이지에서 확인하고, 아래 문제는 COM’s 원본입니다.',
+  examNote: '필기 5과목(소프트웨어 설계·소프트웨어 개발·데이터베이스 구축·프로그래밍 언어 활용·정보시스템 구축관리) 100문항, 매 과목 40점 이상·평균 60점 이상이 합격 기준으로 안내됩니다(한국산업인력공단 Q-Net, 문항 수·시간은 공고 확인). 2026년까지는 이 구성으로 150분이고, 2027년 1회부터는 새 출제기준(2027.1.1~2029.12.31)에 따라 필기가 4과목 80문항(과목당 20문항) 120분으로 바뀝니다. 소프트웨어 설계 과목의 내용은 소프트웨어 개발 과목으로 합쳐지고, 실기 범위는 그대로입니다. 과목별 세부 항목은 Q-Net 출제기준 원문으로 확인하세요. 아래 문제는 COM’s 원본입니다.',
   sections: engineerSections,
   questions: [...engineerStarterQuestions, ...engineerExtraQuestions],
   practicals: [
