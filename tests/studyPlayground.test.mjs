@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { JSDOM } from 'jsdom'
 import { classifyBlock, initialCode, stripAnnotations, needsStdin, applyTemplate } from '../src/pages/study/playground/classify.ts'
+import { ctfLinkFor } from '../src/pages/study/exercises/ctfLink.ts'
 import { compareOutput, normalizeOutput } from '../src/pages/study/playground/compare.ts'
 import { createStore, saveBlock, restoreBlock, blockKey, encodeShareHash, decodeShareHash, SHARE_MAX_CHARS } from '../src/pages/study/playground/storage.ts'
 import { buildLabScene, encodeLabShare, labLink } from '../src/pages/study/playground/labShare.ts'
@@ -36,8 +37,8 @@ assert.equal(table, readFileSync(snapshot, 'utf8'),
 console.log('runnable blocks per page:', JSON.stringify(counts))
 assert.ok(counts.c.runnable >= 40 && counts.python.runnable >= 40 && counts.java.runnable >= 20)
 
-// The runnable-block count of every mixed lesson, from the real HTML (99 in all; reviewers compare this number).
-const MIXED = { 'web-hacking': 14, 'app-hacking': 12, 'system-hacking': 1, pwnable: 1, 'log-analysis': 10, forensics: 19, misc: 42 }
+// The runnable-block count of every mixed lesson, from the real HTML (103 in all, reversing included).
+const MIXED = { 'web-hacking': 14, 'app-hacking': 12, 'system-hacking': 1, pwnable: 1, 'log-analysis': 10, forensics: 20, misc: 42, reversing: 3 }
 let mixedTotal = 0
 for (const [page, expected] of Object.entries(MIXED)) {
   const doc = new JSDOM(readFileSync(resolve(root, `backend/src/main/resources/study-lessons/${page}.html`), 'utf8')).window.document
@@ -45,7 +46,9 @@ for (const [page, expected] of Object.entries(MIXED)) {
   assert.equal(runnable, expected, `${page}: runnable block count changed`)
   mixedTotal += runnable
 }
-assert.equal(mixedTotal, 99)
+assert.equal(mixedTotal, 103)
+// The reversing lesson's hero button goes to its CTF category, and its Python blocks run.
+assert.deepEqual(ctfLinkFor('reversing'), { to: '/study/ctf?category=REVERSING', label: '리버싱' })
 
 // ---------- 2. classification rules ----------
 const c = (page, code, attrs) => classifyBlock(page, code, attrs)
