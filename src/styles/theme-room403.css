@@ -1,0 +1,60 @@
+/* 403호 sits after the shared preset rules: it joins the blueprint page structure, then drafts it in
+   single hairlines, mono annotations and one red-pencil accent. Loaded last so these win ties. */
+:root[data-appearance-theme='room403'] {
+	--preset-line: color-mix(in srgb, var(--app-text) 8%, transparent);
+	--site-theme-rule: var(--app-hairline-strong);
+	--site-theme-fill: var(--app-surface-soft);
+	--appearance-focus: var(--app-accent);
+
+	& .apple-global-nav .apple-topbar {
+		border-bottom-style: solid;
+		border-bottom-width: 1px;
+		background: var(--app-bg) !important;
+	}
+
+	& :is(.apple-board-hero, .apps-directory .site-head, .coms-inner-page :is(.apple-board-hero, .study-hub-head)) {
+		border-block-end: 1px solid var(--app-hairline-strong);
+		background: var(--app-surface);
+	}
+
+	& .about-story__activities h2 {
+		border-block-end: 1px solid var(--app-hairline-strong);
+	}
+
+	& .apple-footer-surface {
+		background: var(--app-bg);
+	}
+
+	/* Flat drafting sheet instead of the accent wash and soft 24px card. */
+	& .compact-home__hero {
+		border-color: var(--app-hairline-strong);
+		border-radius: var(--appearance-card-radius);
+		background: var(--app-surface);
+	}
+
+	& .apple-footer-surface .apple-footer-directory {
+		outline: 0;
+		border-inline: 0;
+		border-block: 1px solid var(--app-hairline-strong);
+		background: transparent;
+	}
+
+	& :is(.apple-board-hero, .apps-directory-toolbar, .apps-directory .apps-group) {
+		background-image: none;
+	}
+
+	/* Annotations: numbers, dates, counts and tabular labels read as drawing notes. */
+	& :is(.act-date, .study-card-sub, .site-stats-label, .page-crumb, .apple-eyebrow, .site-head-eyebrow) {
+		font-family: var(--appearance-font-mono);
+		letter-spacing: 0.03em;
+	}
+
+	& :is(.page-crumb, .apple-eyebrow, .site-head-eyebrow, .scene-kicker, .coms-eyebrow, .coms-card-eyebrow, .act-kind, .act-subhead) {
+		color: var(--app-subtle);
+	}
+}
+
+/* Space held while the lazy 403호 hero chunk loads, so the page below does not jump. */
+.room403-hero-fallback {
+	min-height: min(58vw, 38rem);
+}
