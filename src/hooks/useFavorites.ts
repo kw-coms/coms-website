@@ -36,7 +36,11 @@ function subscribe(listener: () => void) {
   if (listeners.size === 1 && typeof window !== 'undefined') window.addEventListener('storage', onStorage)
   return () => {
     listeners.delete(listener)
-    if (listeners.size === 0 && typeof window !== 'undefined') window.removeEventListener('storage', onStorage)
+    if (listeners.size === 0 && typeof window !== 'undefined') {
+      window.removeEventListener('storage', onStorage)
+      // Nobody hears storage events now, so another tab may change a list: read it again next time.
+      cache.clear()
+    }
   }
 }
 

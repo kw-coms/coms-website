@@ -37,7 +37,9 @@ function MemberChallenge({ id, studentId, catalog, search }: { id: string; stude
   const solvedIds = new Set(progress.data?.solvedIds ?? [])
   const solved = solvedIds.has(id)
   const current = catalog.find((item) => item.id === id)
-  const order = filterCtf(catalog, parseCtfFilters(new URLSearchParams(search), true), solvedIds, favorites.ids)
+  const filtered = filterCtf(catalog, parseCtfFilters(new URLSearchParams(search), true), solvedIds, favorites.ids)
+  // Solving or unstarring the open challenge drops it from a status filter: step through the whole catalog then.
+  const order = filtered.some((item) => item.id === id) ? filtered : filterCtf(catalog, parseCtfFilters(new URLSearchParams(), true), solvedIds, favorites.ids)
   const at = order.findIndex((item) => item.id === id)
   const prev = at > 0 ? order[at - 1] : undefined
   const next = at >= 0 ? order[at + 1] : undefined
