@@ -111,6 +111,9 @@ function StudyMaterial({ track }: { track: CertificationTrack }) {
 
 export function CertificationPractice({ trackId }: { trackId?: string }) {
   const [tab, setTab] = useState<'material' | 'written' | 'practical'>('material')
+  // A practice tab stays mounted once opened (just hidden), so going back to 학습 자료 does not reset the quiz to question 1.
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
+  const open = (next: 'material' | 'written' | 'practical') => { setTab(next); setOpened((current) => new Set(current).add(next)) }
   const load = trackId ? certificationLoaders[trackId] : undefined
   const loaded = useQuery({ queryKey: ['certification-track', trackId], queryFn: () => load!(), enabled: Boolean(load), staleTime: Infinity, retry: 1 })
   const track = loaded.data
@@ -127,13 +130,13 @@ export function CertificationPractice({ trackId }: { trackId?: string }) {
     <Link className="cert-back" to="/study/certifications">← 자격증 목록</Link>
     <header><h2>{track.title}</h2><p>{track.examNote}</p><a href={track.officialUrl} target="_blank" rel="noopener noreferrer">시행기관 안내 보기 ↗</a></header>
     <nav className="cert-tabs" aria-label="자격증 학습 단계">
-      <button type="button" aria-current={tab === 'material' ? 'page' : undefined} onClick={() => setTab('material')}>학습 자료</button>
-      <button type="button" aria-current={tab === 'written' ? 'page' : undefined} onClick={() => setTab('written')}>필기 연습</button>
-      <button type="button" aria-current={tab === 'practical' ? 'page' : undefined} onClick={() => setTab('practical')}>실무 연습</button>
+      <button type="button" aria-current={tab === 'material' ? 'page' : undefined} onClick={() => open('material')}>학습 자료</button>
+      <button type="button" aria-current={tab === 'written' ? 'page' : undefined} onClick={() => open('written')}>필기 연습</button>
+      <button type="button" aria-current={tab === 'practical' ? 'page' : undefined} onClick={() => open('practical')}>실무 연습</button>
     </nav>
     {tab === 'material' && <StudyMaterial track={track} />}
-    {tab === 'written' && <WrittenPractice key={track.id} track={track} />}
-    {tab === 'practical' && <PracticalPractice key={track.id} track={track} />}
+    {opened.has('written') && <div hidden={tab !== 'written'}><WrittenPractice key={track.id} track={track} /></div>}
+    {opened.has('practical') && <div hidden={tab !== 'practical'}><PracticalPractice key={track.id} track={track} /></div>}
   </div>
 }
 
