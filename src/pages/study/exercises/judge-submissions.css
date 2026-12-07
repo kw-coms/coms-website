@@ -32,12 +32,6 @@
 .judge-sub-table td small { display: block; margin-top: 2px; color: var(--app-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .judge-sub-table td a { color: var(--app-text); font-weight: 650; }
 .judge-sub-table td a:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
-.judge-badge { display: inline-block; padding: 3px 10px; border-radius: 99px; border: 1px solid currentColor; font-size: 13px; font-weight: 750; white-space: nowrap; }
-.judge-badge[data-verdict='accepted'] { color: var(--ok); }
-.judge-badge[data-verdict='wrong'], .judge-badge[data-verdict='runtime'] { color: var(--warn); }
-.judge-badge[data-verdict='timeout'], .judge-badge[data-verdict='truncated'] { color: #b45309; }
-.judge-badge[data-verdict='compile'] { color: var(--app-muted); }
-:root[data-theme-mode='dark'] .judge-badge[data-verdict='timeout'], :root[data-theme-mode='dark'] .judge-badge[data-verdict='truncated'] { color: #f2b45e; }
 .judge-sub-pager { display: flex; justify-content: center; align-items: center; gap: 12px; padding-top: 20px; font-variant-numeric: tabular-nums; }
 .judge-sub-pager button { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--app-hairline); border-radius: 9px; background: var(--app-surface); color: var(--app-text); }
 .judge-sub-pager button:disabled { opacity: .4; }
