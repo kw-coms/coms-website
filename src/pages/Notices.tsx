@@ -255,8 +255,8 @@ function NoticeEditor({ initialNotice, defaultCategory, onCancel, onSave }: Noti
   return (
     <div className="apple-soft-panel space-y-3 p-4 sm:space-y-4 sm:p-5">
       {pendingDraft && <DraftConflictNotice savedAt={pendingDraft.savedAt} updatedAt={typeof initialNotice?.updatedAt === 'string' ? initialNotice.updatedAt : null} onApply={() => applyDraft(pendingDraft)} onKeep={keepCurrent} />}
-      {draft.saveFailed && <p role="alert" className="text-xs font-semibold text-red-500">임시 저장하지 못했어요. 저장 공간이 부족하거나 막혀 있습니다. 이 페이지를 떠나면 작성한 내용이 사라질 수 있어요.</p>}
-      {draft.sessionEnded && <p role="alert" className="text-sm font-semibold">다른 탭에서 로그인 상태가 변경되었습니다. 다시 로그인해주세요.</p>}
+      {draft.saveFailed && <p role="alert" className="ui-error">임시 저장하지 못했어요. 저장 공간이 부족하거나 막혀 있습니다. 이 페이지를 떠나면 작성한 내용이 사라질 수 있어요.</p>}
+      {draft.sessionEnded && <p role="alert" className="ui-error">다른 탭에서 로그인 상태가 변경되었습니다. 다시 로그인해주세요.</p>}
       {restored && <DraftNotice onDiscard={discardDraft} />}
       <fieldset disabled={Boolean(pendingDraft) || draft.sessionEnded} inert={Boolean(pendingDraft) || draft.sessionEnded} className="min-w-0 space-y-3 sm:space-y-4">
       <input

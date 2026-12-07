@@ -303,7 +303,7 @@ export default function CommunityListView({
           </div>
         </div>
       </div>
-      {error && <p className="mx-5 mt-5 rounded-lg border border-red-300/30 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 sm:mx-7">{error}</p>}
+      {error && <p className="mx-5 mt-5 ui-error ui-error--box sm:mx-7">{error}</p>}
       <div className="community-mobile-posts m-4 space-y-3 md:hidden">
         {loading && (
           <SkeletonGroup label="게시글을 불러오는 중">

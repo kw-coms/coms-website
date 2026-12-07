@@ -55,7 +55,7 @@ export default function CommunityBookmarks({ onBack }: { onBack: () => void }) {
         </div>
 
         {error && (
-          <p className="mx-4 mt-4 rounded-lg border border-red-300/30 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 sm:mx-8">
+          <p className="mx-4 mt-4 ui-error ui-error--box sm:mx-8">
             {error?.message || '스크랩한 글을 불러오지 못했습니다.'}
           </p>
         )}

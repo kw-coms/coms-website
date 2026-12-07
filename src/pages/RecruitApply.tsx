@@ -394,7 +394,7 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
           ) : (
           <form onSubmit={handleSubmit} noValidate className="grid gap-5 bg-[var(--app-surface)] p-6 text-[var(--app-text)] sm:p-8">
             {Object.keys(fieldErrors).some((name) => fieldErrors[name as FieldName]) && (
-              <div role="alert" data-testid="error-summary" className="ui-error rounded-lg bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-4 py-3">
+              <div role="alert" data-testid="error-summary" className="ui-error ui-error--box">
                 <p className="font-semibold">입력을 확인해 주세요.</p>
                 <ul className="mt-1 list-disc pl-5">
                   {(Object.keys(fieldErrors) as FieldName[]).filter((name) => fieldErrors[name]).map((name) => (
@@ -556,7 +556,7 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
             </div>
 
             {error && (
-              <p className="ui-error rounded-lg bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-4 py-3">{error}</p>
+              <p className="ui-error ui-error--box">{error}</p>
             )}
 
             <button

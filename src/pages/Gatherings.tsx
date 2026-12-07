@@ -122,7 +122,7 @@ function GatheringList() {
 
         {creating && linkedOpportunityId !== null && linkedOpportunityQuery.isLoading && <p role="status" className="p-4">일정을 불러오는 중...</p>}
         {creating && linkedOpportunityId !== null && linkedOpportunityQuery.isError && <ErrorState message="일정을 불러오지 못했습니다." onRetry={() => linkedOpportunityQuery.refetch()} />}
-        {creating && linkedOpportunityId !== null && linkedOpportunityQuery.isSuccess && !opportunity && <p role="alert" className="p-4">게시 중인 일정을 찾을 수 없어요.</p>}
+        {creating && linkedOpportunityId !== null && linkedOpportunityQuery.isSuccess && !opportunity && <p role="alert" className="ui-empty m-4">게시 중인 일정을 찾을 수 없어요.</p>}
         {creating && (linkedOpportunityId === null || opportunity) && (
           <div className="border-b border-[var(--app-hairline)] p-4 sm:p-6">
             <CreateGatheringForm opportunity={opportunity} onCancel={() => setCreating(false)} onCreated={(detail) => navigate(`/gatherings/${detail.gathering.id}`)} />
@@ -280,7 +280,7 @@ function CreateGatheringForm({ opportunity, onCancel, onCreated }: { opportunity
         <input id="gatheringNoteLabel" value={noteLabel} onChange={(event) => setNoteLabel(event.target.value)} maxLength={40} placeholder="예: 티셔츠 사이즈, 하고 싶은 주제" className={fieldClass} />
         <p className="mt-1 text-xs text-[var(--app-muted)]">답은 연 사람과 답한 본인에게만 보입니다.</p>
       </div>
-      {error && <p role="alert" className="text-sm font-semibold text-red-600 sm:col-span-2 dark:text-red-300">{error}</p>}
+      {error && <p role="alert" className="ui-error sm:col-span-2">{error}</p>}
       <div className="flex justify-end gap-2 sm:col-span-2">
         <button type="button" onClick={onCancel} className="apple-action-secondary min-h-10 px-4 text-sm">취소</button>
         <button type="submit" disabled={mutation.isPending} className="apple-action-primary min-h-10 px-5 text-sm disabled:cursor-not-allowed disabled:opacity-60">
@@ -484,7 +484,7 @@ function GatheringView({ id }: { id: string }) {
                     <button type="submit" disabled={busy || noteValue.trim() === (mine?.note ?? '')} className="apple-action-secondary min-h-10 px-4 text-sm disabled:cursor-not-allowed disabled:opacity-50">답 고치기</button>
                   )}
                   {gathering.joined && (
-                    <button type="button" onClick={handleLeave} disabled={busy} className="apple-action-secondary min-h-10 px-4 text-sm text-red-600 disabled:opacity-50 dark:text-red-300">신청 취소</button>
+                    <button type="button" onClick={handleLeave} disabled={busy} className="apple-action-secondary min-h-10 px-4 text-sm text-[var(--verdict-wrong)] disabled:opacity-50">신청 취소</button>
                   )}
                 </div>
               </form>
@@ -499,7 +499,7 @@ function GatheringView({ id }: { id: string }) {
                   <Download size={13} aria-hidden="true" />
                   명단 내보내기
                 </button>
-                <button type="button" onClick={handleDelete} disabled={deleteMutation.isPending} className="apple-action-secondary inline-flex min-h-9 items-center gap-1.5 px-3 text-xs text-red-600 dark:text-red-300">
+                <button type="button" onClick={handleDelete} disabled={deleteMutation.isPending} className="apple-action-secondary inline-flex min-h-9 items-center gap-1.5 px-3 text-xs text-[var(--verdict-wrong)]">
                   <Trash2 size={13} aria-hidden="true" />
                   모임 지우기
                 </button>

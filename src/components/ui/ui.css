@@ -33,6 +33,7 @@
 
 /* Error text: --verdict-wrong is checked at >= 4.5:1 on surface and surface-soft in both themes, --app-danger is not. */
 :root .ui-error { color: var(--verdict-wrong); font-size: var(--t-ui); font-weight: 600; line-height: 1.5; }
+:root .ui-error--box { padding: 12px 16px; border-radius: var(--r-md); background: color-mix(in srgb, var(--verdict-wrong) 10%, transparent); }
 
 /* Empty state: a quiet block inside the page, one radius and one tint. */
 :root .ui-empty { padding: 20px; border-radius: var(--r-md); background: var(--app-surface-soft); color: var(--app-muted); font-size: var(--t-ui); line-height: 1.6; }

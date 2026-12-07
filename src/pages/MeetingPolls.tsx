@@ -229,7 +229,7 @@ function CreatePollForm({ onCancel, onCreated }: { onCancel: () => void; onCreat
     const next = new Date(month.year, month.month + delta, 1)
     setMonth({ year: next.getFullYear(), month: next.getMonth() })
   }
-  const inputClass = 'w-full rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] px-3 py-2.5 text-sm text-[var(--app-text)] outline-none placeholder:text-[var(--app-subtle)]'
+  const inputClass = 'ui-field w-full outline-none placeholder:text-[var(--app-subtle)]'
 
   return (
     <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" aria-label="새 일정 조율">
@@ -256,7 +256,7 @@ function CreatePollForm({ onCancel, onCreated }: { onCancel: () => void; onCreat
             </select>
           </div>
         </div>
-        {error && <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-600 dark:text-red-300">{error}</p>}
+        {error && <p role="alert" className="ui-error ui-error--box">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <button type="submit" disabled={mutation.isPending} className="apple-action-primary min-h-10 px-5 text-sm disabled:cursor-not-allowed disabled:opacity-60">
             {mutation.isPending ? '만드는 중...' : '만들기'}
@@ -420,7 +420,7 @@ function PollView({ id }: { id: string }) {
           <>
             <PageHead title={poll.title} copy={poll.description || `${poll.creatorName} 님이 연 일정 조율입니다.`}>
               {poll.canDelete && (
-                <button type="button" onClick={handleDelete} disabled={deleteMutation.isPending} className="apple-action-secondary inline-flex min-h-10 items-center gap-1.5 px-4 text-sm text-red-600 dark:text-red-300">
+                <button type="button" onClick={handleDelete} disabled={deleteMutation.isPending} className="apple-action-secondary inline-flex min-h-10 items-center gap-1.5 px-4 text-sm text-[var(--verdict-wrong)]">
                   <Trash2 size={14} aria-hidden="true" />
                   지우기
                 </button>
@@ -711,7 +711,7 @@ function BestTimes({ poll, participants, onRegister, busy = false }: {
       ) : (
         <ol className="mt-3 space-y-2">
           {ranges.map((range, index) => (
-            <li key={`${range.date}-${range.startMinute}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-3 text-sm">
+            <li key={`${range.date}-${range.startMinute}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-3 text-sm">
               <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--app-accent-soft)] text-xs font-bold text-[var(--app-accent-text)]">{index + 1}</span>
               <span className="font-bold text-[var(--app-text)]">{formatPollDate(range.date)}</span>
               <span className="font-semibold text-[var(--app-text)]">{formatMinute(range.startMinute)} ~ {formatMinute(range.endMinute)}</span>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import PageHeading from '../components/PageHeading'
+import ErrorState from '../components/common/ErrorState'
 import ExternalOpportunityGatherings from '../features/opportunities/ExternalOpportunityGatherings'
 import { OpportunityDates, OpportunitySourceLink, OpportunityStatusBadges } from '../features/opportunities/OpportunityDetails'
 import {
@@ -150,8 +151,8 @@ export default function ExternalOpportunities() {
         className="apps-chip">함께 갈 사람 모집 중</button>}
     </div>
     {list.isPending && <p role="status" className="mt-6">공개 일정을 불러오는 중…</p>}
-    {list.isError && <p role="alert" className="mt-6">공개 일정을 불러오지 못했습니다. <button type="button" onClick={() => void list.refetch()} className="underline">다시 불러오기</button></p>}
-    {list.isSuccess && visible.length === 0 && <p role="status" className="mt-6 rounded-xl bg-[var(--app-surface-soft)] p-5">{phase || term || region || mode || recruiting || deadline ? '조건에 맞는 공개 일정이 없습니다.' : '이 종류에 공개된 일정이 없습니다.'}</p>}
+    {list.isError && <ErrorState className="mt-6" title="공개 일정을 불러오지 못했습니다." onRetry={() => void list.refetch()} retryLabel="다시 불러오기" />}
+    {list.isSuccess && visible.length === 0 && <p role="status" className="ui-empty mt-6">{phase || term || region || mode || recruiting || deadline ? '조건에 맞는 공개 일정이 없습니다.' : '이 종류에 공개된 일정이 없습니다.'}</p>}
     {visible.length > 0 && <ul className="mt-4 grid list-none gap-3 p-0 sm:grid-cols-2">
         {visible.map(item => {
           const next = opportunityNextLabel(item, now)
@@ -159,7 +160,7 @@ export default function ExternalOpportunities() {
           const publishedTime = Date.parse(item.publishedAt ?? '')
           const comparing = dateComparison === item.id
           const sameDate = comparing ? (list.data ?? []).filter(other => other.id !== item.id && sharesEventDate(item, other)) : []
-          return <li key={item.id} id={`opportunity-${item.id}`} className="flex min-w-0 flex-col rounded-xl border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] p-5">
+          return <li key={item.id} id={`opportunity-${item.id}`} className="flex min-w-0 flex-col rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] p-5">
           {item.relatedSources?.map(source => <span key={source.id} id={`opportunity-${source.id}`} aria-hidden="true" />)}
           <div className="flex flex-wrap items-center gap-1.5">
             <span className={badge}>{OPPORTUNITY_CATEGORIES[item.category]}</span>
