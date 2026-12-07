@@ -181,7 +181,8 @@ test('without challenge numbers the catalog and detail still work by id', async 
   await expect(page).toHaveURL(/\/study\/ctf\/app-state-review$/)
   await expect(page.getByText('번호 없는 문제입니다.')).toBeVisible()
   await expect(page.getByText(/문제 \d+번/)).toHaveCount(0)
-  await expect(page.getByRole('navigation', { name: '이전·다음 문제' }).getByRole('link', { name: /이전 문제/ })).toHaveAttribute('href', '/study/ctf/web-session-order')
+  // Without numbers the default order falls back to the id, so the app challenge comes first.
+  await expect(page.getByRole('navigation', { name: '이전·다음 문제' }).getByRole('link', { name: /다음 문제/ })).toHaveAttribute('href', '/study/ctf/web-session-order')
 })
 
 test('the CTF workspace is centered with a capped width on a 1920px window', async ({ page }) => {
@@ -226,4 +227,35 @@ test('catalog and workspace do not overflow on a phone', async ({ page }) => {
   await page.getByRole('link', { name: /앱 상태 흐름/ }).click()
   await expect(page.getByLabel('찾은 플래그')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+})
+
+test('the catalog defaults to number order and filters favorites with the same checkbox as the algorithm list', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  const items = [
+    { ...web, id: 'c', number: 3, title: '셋째', tier: 9 },
+    { ...web, id: 'a', number: 1, title: '첫째', tier: 12 },
+    { ...web, id: 'b', number: 2, title: '둘째', tier: 1 },
+  ]
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: items }))
+  await page.route('**/api/ctf/progress', (route) => route.fulfill({ json: { solvedIds: [] } }))
+  await page.goto('/study/ctf')
+  await expect(page.locator('.judge-table-number')).toHaveText(['1', '2', '3'])
+  await expect(page.getByLabel('정렬')).toHaveValue('number')
+  await expect(page.getByRole('button', { name: '초기화' })).toHaveCount(0)
+  await page.getByLabel('정렬').selectOption('recommended')
+  await expect(page.locator('.judge-table-number')).toHaveText(['2', '3', '1'])
+  await page.getByLabel('정렬').selectOption('number')
+  await expect(page.locator('.judge-catalog-filters select option', { hasText: /^즐겨찾기$/ })).toHaveCount(0)
+  await page.locator('.judge-table-item', { hasText: '둘째' }).getByRole('button', { name: /즐겨찾기/ }).click()
+  await page.getByLabel(/즐겨찾기만/).click()
+  await expect(page).toHaveURL(/fav=1/)
+  await expect(page.locator('.judge-table-item')).toHaveCount(1)
+  await expect(page.getByLabel(/즐겨찾기만 \(1\)/)).toBeChecked()
+  // An old status=favorite link becomes the checkbox.
+  await page.goto('/study/ctf?status=favorite')
+  await expect(page).toHaveURL(/fav=1/)
+  await expect(page).not.toHaveURL(/status=/)
+  await expect(page.getByLabel(/즐겨찾기만/)).toBeChecked()
+  await expect(page.locator('.judge-table-item')).toHaveCount(1)
 })

@@ -23,7 +23,7 @@ export default function CtfCatalogPage() {
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
   const favorites = useFavorites('ctf', user ? String(user.studentId) : null)
-  const { query, category, tier, status, sort } = parseCtfFilters(params, Boolean(user))
+  const { query, category, tier, status, favorites: onlyFavorites, sort } = parseCtfFilters(params, Boolean(user))
   const categoryGuide = category ? CTF_CATEGORY_GUIDES[category] : null
   const rawPage = Number(params.get('page'))
   const requestedPage = Number.isSafeInteger(rawPage) && rawPage >= 1 ? rawPage : 1
@@ -34,10 +34,15 @@ export default function CtfCatalogPage() {
     if (key !== 'page') next.delete('page')
     return next
   }, { replace: true })
-  // Links from the old "더 보기" list carry `shown`; the numbered pages ignore it.
+  // Old links: `shown` came from the "더 보기" list, `status=favorite` from before the 즐겨찾기만 checkbox.
   useEffect(() => {
-    if (!params.has('shown')) return
-    setParams((current) => { const next = new URLSearchParams(current); next.delete('shown'); return next }, { replace: true })
+    if (!params.has('shown') && params.get('status') !== 'favorite') return
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      next.delete('shown')
+      if (next.get('status') === 'favorite') { next.delete('status'); next.set('fav', '1') }
+      return next
+    }, { replace: true })
   }, [params, setParams])
   const challenges = useQuery({ queryKey: ['ctf', 'challenges'], queryFn: listCtfChallenges })
   const progress = useQuery({
@@ -47,11 +52,11 @@ export default function CtfCatalogPage() {
   })
   const solved = useMemo(() => new Set(progress.data?.solvedIds ?? []), [progress.data])
   const all = challenges.data ?? []
-  const visible = filterCtf(all, { query, category, tier, status, sort }, solved, favorites.ids)
+  const visible = filterCtf(all, { query, category, tier, status, favorites: onlyFavorites, sort }, solved, favorites.ids)
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
   const page = Math.min(requestedPage, pageCount)
   const rows = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-  const hasFilters = Boolean(query || category || tier || status || sort !== 'recommended')
+  const hasFilters = Boolean(query || category || tier || status || onlyFavorites || sort !== 'number')
   const solvedTotal = all.filter((item) => solved.has(item.id)).length
   const score = all.reduce((sum, item) => sum + (solved.has(item.id) ? item.points : 0), 0)
   const showProgress = Boolean(user) && progress.isSuccess
@@ -96,8 +101,9 @@ export default function CtfCatalogPage() {
             <option value="">전체 티어</option>
             {CTF_TIER_FAMILIES.map(([id, title]) => <option key={id} value={id}>{title} ({count((item) => ctfTierFamily(item) === id)})</option>)}
           </select></label>
-          {user ? <label>상태<select value={status} disabled={!progress.isSuccess} onChange={(event) => change('status', event.target.value)}><option value="">전체 상태</option><option value="unsolved">미해결</option><option value="solved">해결</option><option value="favorite">즐겨찾기</option></select></label> : <span className="ctf-filter-gap" aria-hidden="true" />}
-          <label>정렬<select value={sort} onChange={(event) => change('sort', event.target.value)}><option value="recommended">쉬운 순</option><option value="number">문제 번호순</option><option value="points">높은 점수순</option><option value="solved">해결자 많은 순</option></select></label>
+          {user ? <label>상태<select value={status} disabled={!progress.isSuccess} onChange={(event) => change('status', event.target.value)}><option value="">전체 상태</option><option value="unsolved">미해결</option><option value="solved">해결</option></select></label> : <span className="ctf-filter-gap" aria-hidden="true" />}
+          <label>정렬<select value={sort} onChange={(event) => change('sort', event.target.value)}><option value="number">문제 번호순</option><option value="recommended">쉬운 순</option><option value="points">높은 점수순</option><option value="solved">해결자 많은 순</option></select></label>
+          {favorites.enabled && <label className="judge-fav-filter"><input type="checkbox" checked={onlyFavorites} onChange={(event) => change('fav', event.target.checked ? '1' : '')} />즐겨찾기만 ({favorites.ids.length})</label>}
           {hasFilters && <button type="button" className="judge-filter-reset" onClick={() => setParams({}, { replace: true })}><RotateCcw size={14} aria-hidden="true" />초기화</button>}
         </div>
         {categoryGuide && <p className="judge-result-count">{categoryGuide.summary} {categoryGuide.lesson && <Link to={categoryGuide.lesson} className="underline">관련 강의</Link>}</p>}
@@ -120,7 +126,7 @@ export default function CtfCatalogPage() {
               {favorites.enabled && <FavoriteButton className="judge-row-star" active={favorites.has(item.id)} label={item.title} onToggle={() => favorites.toggle(item.id)} />}
             </li>
           })}
-        </ul> : <div className="judge-empty"><p>{status === 'favorite' ? '즐겨찾기한 문제가 없습니다. 목록의 별을 눌러 추가해 보세요.' : '조건에 맞는 문제가 없습니다. 필터를 바꿔 보세요.'}</p>{hasFilters && <button type="button" onClick={() => setParams({}, { replace: true })}>조건 초기화</button>}</div>)}
+        </ul> : <div className="judge-empty"><p>{onlyFavorites ? '즐겨찾기한 문제가 없습니다. 목록의 별을 눌러 추가해 보세요.' : '조건에 맞는 문제가 없습니다. 필터를 바꿔 보세요.'}</p>{hasFilters && <button type="button" onClick={() => setParams({}, { replace: true })}>조건 초기화</button>}</div>)}
         <JudgePagination page={page} pageCount={pageCount} label="문제 목록 페이지" onPage={(next) => change('page', String(next))} />
       </section>
     </div>

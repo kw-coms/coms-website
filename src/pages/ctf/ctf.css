@@ -67,6 +67,7 @@
 .ctf-problem .ctf-solvers [role='alert'] button { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--app-accent-text); font-weight: 750; text-decoration: underline; cursor: pointer; }
 
 @media (max-width: 640px) { .ctf-problem .judge-ws-head > .ex-back { flex: 1 0 100%; } }
+.ctf-problem .judge-ws-head { align-items: flex-start; }
 
 /* Wide: briefing/artifacts scroll on the left, the flag panel stays on the right. */
 @media (min-width: 1100px) and (min-height: 640px) {
