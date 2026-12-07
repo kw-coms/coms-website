@@ -96,6 +96,42 @@ class AdminLastAdminConcurrencyTest {
         assertThat(memberRepository.countByRole(Member.Role.ADMIN)).isEqualTo(1);
     }
 
+    @Test
+    @DisplayName("a role change waits on its target before it takes any admin row, so it cannot deadlock")
+    void roleChangeTakesItsTargetInIdOrderWithTheAdmins() throws Exception {
+        // agy's case: member U (lower id) has just become an admin, and another admin change
+        // locks U then the older admin A in id order while this role change on U is in flight.
+        memberRepository.deleteAll();
+        Member target = saveAdmin("2020000010");
+        target.setRole(Member.Role.USER);
+        target = memberRepository.save(target);
+        Member admin = saveAdmin("2020000011");
+        Long targetId = target.getId();
+        Long adminId = admin.getId();
+        assertThat(targetId).isLessThan(adminId);
+
+        CountDownLatch targetLocked = new CountDownLatch(1);
+        Future<?> idOrdered = pool.submit(() -> transactionTemplate.executeWithoutResult(status -> {
+            memberRepository.findWithLockById(targetId).orElseThrow();
+            targetLocked.countDown();
+            try {
+                Thread.sleep(300);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+            memberRepository.findWithLockById(adminId).orElseThrow();
+        }));
+        assertThat(targetLocked.await(10, TimeUnit.SECONDS)).isTrue();
+        Future<?> roleChange = pool.submit(() ->
+                adminService.updateRole(targetId, new RoleUpdateRequest("VICE_PRESIDENT")));
+
+        // Taking the admin rows first and the target later, the role change held A while waiting
+        // for U, and the id-ordered transaction held U while waiting for A.
+        idOrdered.get(10, TimeUnit.SECONDS);
+        roleChange.get(10, TimeUnit.SECONDS);
+        assertThat(memberRepository.findById(targetId).orElseThrow().getRole()).isEqualTo(Member.Role.VICE_PRESIDENT);
+    }
+
     /**
      * Runs {@code held} in a transaction that stays open until {@code other} has finished (without
      * the fix) or for 300 ms while {@code other} waits on the lock (with it), then commits.
