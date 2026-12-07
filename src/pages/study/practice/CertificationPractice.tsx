@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import type { ChoiceQuestion } from './bank'
 import type { CertificationTrack } from './certificationTypes'
-import { certificationTracks } from './certificationCatalog'
+import { certificationCards } from './certificationDirectory'
+import { certificationLoaders } from './certificationLoaders'
 import { matchesPracticalAnswer } from './certificationAnswers'
 import './certification.css'
 import './practice.css'
@@ -109,14 +111,18 @@ function StudyMaterial({ track }: { track: CertificationTrack }) {
 
 export function CertificationPractice({ trackId }: { trackId?: string }) {
   const [tab, setTab] = useState<'material' | 'written' | 'practical'>('material')
-  const track = trackId ? certificationTracks[trackId] : undefined
-  if (trackId && !track) return <p role="alert">해당 자격증 자료를 찾지 못했습니다. <Link to="/study/certifications">목록 보기</Link></p>
-  if (!track) return <div className="cert-catalog">
+  const load = trackId ? certificationLoaders[trackId] : undefined
+  const loaded = useQuery({ queryKey: ['certification-track', trackId], queryFn: () => load!(), enabled: Boolean(load), staleTime: Infinity, retry: 1 })
+  const track = loaded.data
+  if (trackId && !load) return <p role="alert">해당 자격증 자료를 찾지 못했습니다. <Link to="/study/certifications">목록 보기</Link></p>
+  if (!trackId) return <div className="cert-catalog">
     <p>자격증을 골라 과목별 자료를 읽고, 필기와 실무형 문제를 풀어 보세요.</p>
-    <ul>{Object.values(certificationTracks).map((item) => <li key={item.id}>
-      <Link to={`/study/certifications/${item.id}`}><strong>{item.title}</strong><span>{item.provider} · 필기 {item.questions.length}문제 · 실무 {item.practicals.length}문제</span></Link>
+    <ul>{certificationCards.map((item) => <li key={item.id}>
+      <Link to={`/study/certifications/${item.id}`}><strong>{item.title}</strong><span>{item.provider} · {item.focus}</span></Link>
     </li>)}</ul>
   </div>
+  if (loaded.isError) return <p role="alert">자격증 자료를 불러오지 못했습니다. <button type="button" onClick={() => void loaded.refetch()}>다시 시도</button></p>
+  if (!track) return <p role="status" className="cert-loading">자격증 자료를 불러오는 중…</p>
   return <div className="cert-course">
     <Link className="cert-back" to="/study/certifications">← 자격증 목록</Link>
     <header><h2>{track.title}</h2><p>{track.examNote}</p><a href={track.officialUrl} target="_blank" rel="noopener noreferrer">시행기관 안내 보기 ↗</a></header>
