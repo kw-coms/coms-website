@@ -43,6 +43,14 @@ public class Member {
     @Column(name = "token_version", nullable = false)
     private int tokenVersion = 0;
 
+    // A save from a stale copy (an admin screen, a password change) fails with a 409 instead of
+    // writing back an old role, password or token version. Profile and login writes go through
+    // targeted updates in MemberRepository and never carry those columns. The default lets
+    // ddl-auto=update (dev) add the column to a table that already has rows; V144 matches it.
+    @Version
+    @Column(nullable = false, columnDefinition = "BIGINT NOT NULL DEFAULT 0")
+    private long version;
+
     private String department;
 
     // 기수 — entered at signup / editable by 회장; NOT derived from studentId

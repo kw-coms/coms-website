@@ -4,6 +4,7 @@ import com.coms.backend.domain.Member;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -62,6 +63,32 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
     @org.springframework.data.jpa.repository.Query("select m.studentId from Member m where m.studentId is not null and m.role in :roles")
     List<String> findStudentIdsByRoleIn(@org.springframework.data.repository.query.Param("roles") java.util.Collection<Member.Role> roles);
+    /**
+     * 프로필 화면이 바꾸는 칸만 쓴다. 예전에는 읽어 둔 Member 전체를 저장해서, 그 사이 운영진이
+     * 바꾼 직급·비밀번호·토큰 버전을 옛 값으로 되돌렸다. version 을 올려서, 이보다 먼저 읽어 둔
+     * 전체 저장(운영진 화면 등)은 낙관적 잠금으로 막힌다.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("update Member m set m.phone = :phone, m.aspiration = :aspiration, m.interests = :interests, "
+            + "m.selectedFontId = :selectedFontId, m.selectedBuiltinFontKey = :selectedBuiltinFontKey, "
+            + "m.version = m.version + 1 where m.id = :id")
+    int updateProfileColumns(@Param("id") Long id,
+                             @Param("phone") String phone,
+                             @Param("aspiration") String aspiration,
+                             @Param("interests") String interests,
+                             @Param("selectedFontId") Long selectedFontId,
+                             @Param("selectedBuiltinFontKey") String selectedBuiltinFontKey);
+
+    /**
+     * 로그인 기록만 쓴다. version 은 올리지 않는다: 로그인은 잦아서, 올리면 그 사이 운영진이
+     * 저장한 직급 변경이 매번 충돌로 튕긴다. 이 두 칸은 옛 값으로 덮여도 해가 없다.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("update Member m set m.lastLoginAt = :lastLoginAt, m.lastLoginIp = :lastLoginIp where m.id = :id")
+    int updateLastLogin(@Param("id") Long id,
+                        @Param("lastLoginAt") java.time.LocalDateTime lastLoginAt,
+                        @Param("lastLoginIp") String lastLoginIp);
+
     long countByRole(Member.Role role);
     boolean existsByRole(Member.Role role);
     boolean existsByStudentId(String studentId);

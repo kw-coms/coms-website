@@ -154,9 +154,7 @@ public class AuthService implements UserDetailsService {
         }
 
         try {
-            member.setLastLoginAt(LocalDateTime.now(clock));
-            member.setLastLoginIp(clientIp);
-            memberRepository.save(member);
+            memberRepository.updateLastLogin(member.getId(), LocalDateTime.now(clock), clientIp);
         } catch (Exception ignored) {
             // audit write failure must not block login
         }
@@ -358,19 +356,16 @@ public class AuthService implements UserDetailsService {
 
     public MemberResponse updateProfile(String studentId, UpdateProfileRequest request) {
         bannedStudentService.ensureNotBanned(studentId);
-        Member member = memberRepository.findByStudentId(studentId)
+        // Locked so two profile saves (font in one tab, phone in another) see each other's values.
+        Member member = memberRepository.findWithLockByStudentId(studentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         // Only what the client sent is changed (see UpdateProfileRequest): a screen that saves
         // just the font must not erase the phone number, and the other way round.
-        if (request.hasPhone()) {
-            member.setPhone(normalizeNullable(request.getPhone()));
-        }
-        if (request.hasAspiration()) {
-            member.setAspiration(normalizeNullable(request.getAspiration()));
-        }
-        if (request.hasInterests()) {
-            member.setInterests(normalizeNullable(request.getInterests()));
-        }
+        String phone = request.hasPhone() ? normalizeNullable(request.getPhone()) : member.getPhone();
+        String aspiration = request.hasAspiration() ? normalizeNullable(request.getAspiration()) : member.getAspiration();
+        String interests = request.hasInterests() ? normalizeNullable(request.getInterests()) : member.getInterests();
+        Long selectedFontId = member.getSelectedFontId();
+        String selectedBuiltinFontKey = member.getSelectedBuiltinFontKey();
         if (request.hasFontChoice()) {
             if (request.getSelectedFontId() != null && request.getSelectedBuiltinFontKey() != null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose only one font preference.");
@@ -381,10 +376,14 @@ public class AuthService implements UserDetailsService {
             if (!fontService.isSelectableBuiltIn(request.getSelectedBuiltinFontKey())) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Built-in font is not available.");
             }
-            member.setSelectedFontId(request.getSelectedFontId());
-            member.setSelectedBuiltinFontKey(request.getSelectedBuiltinFontKey());
+            selectedFontId = request.getSelectedFontId();
+            selectedBuiltinFontKey = request.getSelectedBuiltinFontKey();
         }
-        memberRepository.save(member);
+        // Only the profile columns. Saving the whole entity wrote back the role, password and
+        // token version this request read, undoing an admin demotion or password reset that
+        // committed in between.
+        memberRepository.updateProfileColumns(member.getId(), phone, aspiration, interests,
+                selectedFontId, selectedBuiltinFontKey);
         return new MemberResponse(
                 member.getId(),
                 member.getStudentId(),
@@ -393,12 +392,12 @@ public class AuthService implements UserDetailsService {
                 member.isEmailVerified(),
                 member.getDepartment(),
                 member.getGeneration(),
-                member.getPhone(),
+                phone,
                 member.getRole().name(),
-                member.getAspiration(),
-                member.getInterests(),
-                member.getSelectedFontId(),
-                member.getSelectedBuiltinFontKey()
+                aspiration,
+                interests,
+                selectedFontId,
+                selectedBuiltinFontKey
         );
     }
 
