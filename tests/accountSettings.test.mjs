@@ -5,6 +5,7 @@ import * as nodeModule from 'node:module'
 import { act, createElement, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { AuthContext } from '../src/contexts/useAuth.ts'
 import { ToastHost } from '../src/components/common/Toast.tsx'
@@ -52,6 +53,8 @@ const MEMBER = {
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
 let profileBodies = []
+let editorBodies = []
+let profileOverrides = {}
 let passwordBodies = []
 let answerPassword = () => new Response(null, { status: 204 })
 let currentMember = MEMBER
@@ -67,6 +70,20 @@ globalThis.fetch = async (url, options = {}) => {
     return answerPassword()
   }
   if (path.startsWith('/api/notifications/preferences')) return json(200, {})
+  // The settings page also holds the 프로필 꾸미기 editor, which loads the member's own profile.
+  if (path === '/api/members/me/profile') {
+    const body = JSON.parse(options.body)
+    editorBodies.push(body)
+    return json(200, { studentId: currentMember.studentId, name: currentMember.name, generation: null, mine: true, ...profileOverrides, ...body })
+  }
+  if (/^\/api\/members\/[^/]+\/profile$/.test(path)) {
+    return json(200, {
+      studentId: currentMember.studentId, name: currentMember.name, generation: null, mine: true, headline: '', bio: '',
+      interests: [], links: [], color: 'blue', featuredBadges: [], badges: [],
+      ctf: { solved: 0, byCategory: {}, recent: [] }, study: { chaptersDone: 0, practicesDone: 0, coursesCompleted: 0, courses: [] },
+      ...profileOverrides,
+    })
+  }
   return json(200, [])
 }
 
@@ -97,11 +114,13 @@ async function flush() {
 async function mount(member) {
   currentMember = member
   profileBodies = []
+  editorBodies = []
   passwordBodies = []
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
-  await act(async () => { root.render(createElement(MemoryRouter, { initialEntries: ['/settings'] }, createElement(Harness, { member }))) })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  await act(async () => { root.render(createElement(QueryClientProvider, { client }, createElement(MemoryRouter, { initialEntries: ['/settings'] }, createElement(Harness, { member })))) })
   await flush()
   return {
     container,
@@ -113,7 +132,6 @@ async function mount(member) {
 }
 
 const buttonByText = (scope, text) => [...scope.querySelectorAll('button')].find((button) => button.textContent.trim() === text)
-const chip = (scope, label) => [...scope.querySelectorAll('button[aria-pressed]')].find((button) => button.textContent.trim() === label)
 
 async function click(element) {
   assert.ok(element, 'element to click exists')
@@ -129,45 +147,42 @@ async function type(input, value) {
   })
 }
 
-// ─── 1. Saving the profile leaves untouched interests exactly as stored ──────
-{
-  const page = await mount(MEMBER)
-  assert.equal(chip(page.container, '알고리즘')?.getAttribute('aria-pressed'), 'true', 'a signup option shows as its own chip')
-  assert.equal(chip(page.container, '웹')?.getAttribute('aria-pressed'), 'true')
-  assert.equal(chip(page.container, '기타')?.getAttribute('aria-pressed'), 'true')
-  assert.equal(page.container.querySelector('input[aria-label="기타 관심 분야"]')?.value, '게임')
+// ─── 1. 회원 정보 has no interest editor and never sends interests ────────────
+// Interests are picked once, under 프로필 꾸미기. What signup stored stays on the server as it is,
+// an older build's format included, so a phone or font save must not carry the field at all.
+for (const interests of ['웹,알고리즘,기타:게임', '웹, 기타: 알고리즘 / 디자인']) {
+  const page = await mount({ ...MEMBER, interests })
+  const form = buttonByText(page.container, '회원 정보 저장').closest('form')
+  assert.equal(form.querySelectorAll('button[aria-pressed]').length, 0, '회원 정보 shows no interest chips')
+  assert.equal(page.container.querySelector('input[aria-label="기타 관심 분야"]'), null)
+  assert.doesNotMatch(form.textContent, /관심 분야/)
 
   await click(buttonByText(page.container, '회원 정보 저장'))
   assert.equal(profileBodies.length, 1)
-  assert.equal(profileBodies[0].interests, '웹,알고리즘,기타:게임')
-
-  // Edited: written back in the signup format.
-  await click(chip(page.container, '앱'))
-  await click(buttonByText(page.container, '회원 정보 저장'))
-  assert.equal(profileBodies[1].interests, '웹,알고리즘,기타:게임,앱')
+  assert.ok(!('interests' in profileBodies[0]), 'a save leaves the stored interests alone')
   await page.unmount()
 }
 
-// A value an older build of this page wrote is not "fixed up" behind the member's back either.
+// ─── 1b. 프로필 꾸미기 drops a featured badge the member no longer has ─────────
+// The server refuses a badge that is not earned, and the lost one has no button to clear it, so
+// keeping it in the draft would block every later save.
 {
-  const legacy = { ...MEMBER, interests: '웹, 기타: 알고리즘 / 디자인' }
-  const page = await mount(legacy)
-  await click(buttonByText(page.container, '회원 정보 저장'))
-  assert.equal(profileBodies[0].interests, '웹, 기타: 알고리즘 / 디자인')
-  await page.unmount()
-}
+  profileOverrides = {
+    featuredBadges: ['study:web', 'ctf:1'],
+    badges: [{ id: 'ctf:1', kind: 'CTF', label: 'CTF 실버' }, { id: 'community:veteran', kind: 'COMMUNITY', label: '고참' }],
+  }
+  const page = await mount(MEMBER)
+  const editor = page.container.querySelector('form[aria-label="프로필 꾸미기"]')
+  assert.ok(editor, 'the 프로필 꾸미기 editor is on the settings page')
+  assert.match(editor.textContent, /대표 배지 1\/3/, 'only the badge still held counts')
+  const pressed = [...editor.querySelectorAll('button[aria-pressed="true"]')].map((button) => button.textContent.trim())
+  assert.deepEqual(pressed, ['CTF 실버'])
 
-// 기타 with nothing typed is dropped rather than stored as a dangling "기타:".
-{
-  const page = await mount({ ...MEMBER, interests: '웹' })
-  await click(chip(page.container, '기타'))
-  await click(buttonByText(page.container, '회원 정보 저장'))
-  assert.equal(profileBodies[0].interests, '웹')
-  await click(chip(page.container, '웹'))
-  await click(chip(page.container, '기타'))
-  await click(buttonByText(page.container, '회원 정보 저장'))
-  assert.equal(profileBodies[1].interests, null)
+  await click(buttonByText(editor, '프로필 저장'))
+  assert.equal(editorBodies.length, 1)
+  assert.deepEqual(editorBodies[0].featuredBadges, ['ctf:1'])
   await page.unmount()
+  profileOverrides = {}
 }
 
 // ─── 2. Password errors render inside the password form ──────────────────────

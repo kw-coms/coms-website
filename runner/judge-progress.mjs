@@ -9,6 +9,7 @@ const MAX_SUBMISSIONS = 200;
 const VERDICTS = new Set(['accepted', 'wrong', 'timeout', 'runtime', 'truncated', 'compile']);
 const CONTEXTS = new Set(['practice', 'battle', 'tournament']);
 const MAX_SOLVERS = 100;
+const MAX_RECENT = 10;
 
 /** A member's display name as nginx forwards it; anything else is not stored. */
 export function validMemberName(name) {
@@ -246,6 +247,25 @@ export function createJudgeProgress({ directory, now = Date.now }) {
       }
       solvers.sort((a, b) => a.solvedAt - b.solvedAt || String(a.name).localeCompare(String(b.name), 'ko'));
       return { total: solvers.length, solvers: solvers.slice(0, MAX_SOLVERS) };
+    },
+    /**
+     * What another member's profile shows: the problems `memberId` solved outside battles and tournaments (the same
+     * solves getSolvers lists under their name) and the ten most recent of them. Never code, submissions or attempts.
+     */
+    async getMemberSolves(memberId) {
+      const file = memberFile(directory, `m:${memberId}`);
+      await pending.get(file);
+      await ensureDirectory();
+      let record;
+      try { record = await readRecord(file); }
+      catch (error) { if (error instanceof SyntaxError || /^Invalid judge progress/.test(error.message)) return { solved: [], recent: [] }; throw error; }
+      const visible = record.solved
+        .filter(entry => !entry.context && !(entry.at === undefined && contestOnly(record, entry.number)))
+        .map(entry => ({ number: entry.number, at: entry.at ?? entry.day * DAY_MS - KST_OFFSET_MS }));
+      return {
+        solved: visible.map(entry => entry.number).sort((a, b) => a - b),
+        recent: visible.sort((a, b) => b.at - a.at || a.number - b.number).slice(0, MAX_RECENT),
+      };
     },
     async getSubmissions(key, { number } = {}) {
       const file = memberFile(directory, key);

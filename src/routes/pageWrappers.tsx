@@ -1,8 +1,9 @@
 import { lazy, useEffect } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { Navigate, useNavigate, useLocation, useParams } from 'react-router-dom'
 import { useAuth } from '../contexts/useAuth'
 import { companionReturnTo } from './companionReturnTo'
 import PageShell from '../components/PageShell'
+import { memberProfilePath } from '../utils/memberProfile'
 import { scrollToTopInstant } from '../utils/themeColors'
 
 const Archive = lazy(() => import('../pages/Archive'))
@@ -13,7 +14,7 @@ const Gatherings = lazy(() => import('../pages/Gatherings'))
 const Admin = lazy(() => import('../pages/Admin'))
 const Community = lazy(() => import('../pages/Community'))
 const CommunityBookmarks = lazy(() => import('../pages/community/CommunityBookmarks'))
-const CommunityMemberProfile = lazy(() => import('../pages/community/CommunityMemberProfile'))
+const MemberProfile = lazy(() => import('../pages/members/MemberProfile'))
 const ChangePassword = lazy(() => import('../pages/ChangePassword'))
 const RecruitApply = lazy(() => import('../pages/RecruitApply'))
 const RecruitNotice = lazy(() => import('../pages/RecruitNotice'))
@@ -132,13 +133,18 @@ export function CommunityBookmarksPage() {
   )
 }
 
-export function CommunityMemberProfilePage() {
-  const navigate = useNavigate()
+export function MemberProfilePage() {
   return (
     <PageShell wide full>
-      <CommunityMemberProfile onBack={() => navigate('/community')} />
+      <MemberProfile />
     </PageShell>
   )
+}
+
+/** The profile used to live under the community; old links and bookmarks land on the site-wide page. */
+export function LegacyMemberProfileRedirect() {
+  const { studentId = '' } = useParams()
+  return <Navigate to={memberProfilePath(studentId)} replace />
 }
 
 export function AdminPage() {
@@ -153,7 +159,7 @@ export function AdminPage() {
 export function SettingsPage() {
   const navigate = useNavigate()
   return (
-    <PageShell>
+    <PageShell wide>
       <ChangePassword onBack={() => navigate('/')} />
     </PageShell>
   )

@@ -75,6 +75,32 @@ public class StudyCourseProgressService {
                 .toList();
     }
 
+    /**
+     * Per-course counts for a member profile, the course worked on most recently first. Only lessons and practices
+     * the course still offers count, so a retired chapter cannot push a course past complete.
+     */
+    public List<CourseSummary> summary(String studentId) {
+        Map<String, int[]> counts = new LinkedHashMap<>();
+        jdbc.sql("SELECT course_id, item_type, item_id FROM study_course_progress WHERE student_id = :studentId ORDER BY completed_at DESC, id DESC")
+                .param("studentId", studentId)
+                .query((rs, row) -> {
+                    String courseId = rs.getString(1);
+                    Set<String> chapters = CHAPTERS.get(courseId);
+                    if (chapters == null) return row;
+                    String type = rs.getString(2);
+                    String itemId = rs.getString(3);
+                    // A course whose rows are all retired items is not listed (nor ordered by them) at all.
+                    if ("CHAPTER".equals(type) && chapters.contains(itemId)) counts.computeIfAbsent(courseId, ignored -> new int[2])[0]++;
+                    else if ("PRACTICE".equals(type) && itemId.startsWith(courseId + "-") && PRACTICE_IDS.contains(itemId))
+                        counts.computeIfAbsent(courseId, ignored -> new int[2])[1]++;
+                    return row;
+                }).list();
+        return counts.entrySet().stream().map(e -> {
+            int total = CHAPTERS.get(e.getKey()).size();
+            return new CourseSummary(e.getKey(), e.getValue()[0], total, e.getValue()[1], e.getValue()[0] >= total);
+        }).toList();
+    }
+
     public Progress get(String studentId, String courseId) {
         groups.requireMember(studentId);
         requireCourse(courseId);

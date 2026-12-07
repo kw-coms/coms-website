@@ -1,0 +1,26 @@
+/* Member profile: styles only this page needs, kept beside it so the shared shell is untouched. */
+
+/* A profile is a list-width page (DESIGN.md --w-list, 1200px). PageShell's `wide` caps its column
+   at 1152px and, with `full`, leaves it at the left of the main box; widen and centre only this
+   page. Drop this rule once PageShell takes width="list". */
+.apple-page-shell-main > div:has(> .member-profile) {
+	max-width: 75rem;
+	margin-inline: auto;
+}
+
+/* Tier colours come from the judge's own .judge-tier palette (light and dark), not from here:
+   the bar segments and legend dots only swap its outlined badge look for a solid fill. */
+.member-tier-bar .judge-tier,
+.member-tier-dot.judge-tier {
+	display: block;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: currentColor;
+}
+.member-tier-dot.judge-tier {
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	border-radius: 9999px;
+}

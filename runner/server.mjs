@@ -198,6 +198,12 @@ export function createRunnerServer({
           if (!Number.isSafeInteger(number) || number < 1) return send(400, rejected('문제 번호를 확인해 주세요.'));
           return send(200, await judgeProgress.getSolvers(number));
         }
+        if (action === 'progress-member') {
+          if (!judgeProgress) return send(503, rejected('풀이 기록을 잠시 이용할 수 없어요.'));
+          const member = body?.studentId;
+          if (typeof member !== 'string' || !CLIENT_KEY.test(member)) return send(400, rejected('회원을 확인해 주세요.'));
+          return send(200, await judgeProgress.getMemberSolves(member));
+        }
         if (action.startsWith('answer-')) {
           if (!clubAnswers) return send(503, rejected('답 보기 기능을 잠시 이용할 수 없어요.'));
           return send(200, await clubAnswers.handle(key, body, { canManage }));
