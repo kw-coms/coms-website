@@ -12,6 +12,7 @@ import com.coms.backend.repository.CommunityPostReportRepository;
 import com.coms.backend.repository.CommunityPostRepository;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.NoticeRepository;
+import com.coms.backend.repository.NotificationEmailRepository;
 import com.coms.backend.repository.RecruitApplicationRepository;
 import org.junit.jupiter.api.Test;
 
@@ -46,7 +47,7 @@ class AdminAnalyticsServiceTest {
     private final AdminAnalyticsService service = new AdminAnalyticsService(
             memberRepository, noticeRepository, communityPostRepository, communityCommentRepository,
             communityPostReportRepository, recruitApplicationRepository, clubActivityRepository,
-            clubEventRepository, archiveFileRepository, clock);
+            clubEventRepository, archiveFileRepository, mock(NotificationEmailRepository.class), clock);
 
     @Test
     void buildAnalyticsReturnsTotalsAndGroupedCounts() {
@@ -136,7 +137,7 @@ class AdminAnalyticsServiceTest {
         AdminAnalyticsService boundaryService = new AdminAnalyticsService(
                 memberRepository, noticeRepository, communityPostRepository, communityCommentRepository,
                 communityPostReportRepository, recruitApplicationRepository, clubActivityRepository,
-                clubEventRepository, archiveFileRepository, boundaryClock);
+                clubEventRepository, archiveFileRepository, mock(NotificationEmailRepository.class), boundaryClock);
 
         when(recruitApplicationRepository.findSubmittedAtSince(any())).thenReturn(List.of());
 

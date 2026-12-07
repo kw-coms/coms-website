@@ -11,7 +11,9 @@ import com.coms.backend.repository.CommunityCommentRepository;
 import com.coms.backend.repository.CommunityPostReportRepository;
 import com.coms.backend.repository.CommunityPostRepository;
 import com.coms.backend.repository.MemberRepository;
+import com.coms.backend.domain.NotificationEmail;
 import com.coms.backend.repository.NoticeRepository;
+import com.coms.backend.repository.NotificationEmailRepository;
 import com.coms.backend.repository.RecruitApplicationRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,6 +52,7 @@ public class AdminAnalyticsService {
     private final ClubActivityRepository clubActivityRepository;
     private final ClubEventRepository clubEventRepository;
     private final ArchiveFileRepository archiveFileRepository;
+    private final NotificationEmailRepository notificationEmailRepository;
     private final Clock clock;
 
     public AdminAnalyticsService(MemberRepository memberRepository,
@@ -61,6 +64,7 @@ public class AdminAnalyticsService {
                                  ClubActivityRepository clubActivityRepository,
                                  ClubEventRepository clubEventRepository,
                                  ArchiveFileRepository archiveFileRepository,
+                                 NotificationEmailRepository notificationEmailRepository,
                                  Clock clock) {
         this.memberRepository = memberRepository;
         this.noticeRepository = noticeRepository;
@@ -71,6 +75,7 @@ public class AdminAnalyticsService {
         this.clubActivityRepository = clubActivityRepository;
         this.clubEventRepository = clubEventRepository;
         this.archiveFileRepository = archiveFileRepository;
+        this.notificationEmailRepository = notificationEmailRepository;
         this.clock = clock;
     }
 
@@ -102,8 +107,21 @@ public class AdminAnalyticsService {
                 recruitByStatus,
                 reportsOpen,
                 reportsResolved,
-                recruitApplicationsByMonth()
+                recruitApplicationsByMonth(),
+                notificationEmailsLast24h()
         );
+    }
+
+    /** Mails sent, rows that gave up after retries, and rows still waiting — over the last 24 hours. */
+    private List<AdminAnalyticsResponse.StatusCount> notificationEmailsLast24h() {
+        LocalDateTime since = LocalDateTime.now(clock).minusHours(24);
+        return List.of(
+                new AdminAnalyticsResponse.StatusCount("SENT", notificationEmailRepository
+                        .countByStatusAndSentAtGreaterThanEqual(NotificationEmail.Status.SENT, since)),
+                new AdminAnalyticsResponse.StatusCount("FAILED", notificationEmailRepository
+                        .countByStatusAndCreatedAtGreaterThanEqual(NotificationEmail.Status.FAILED, since)),
+                new AdminAnalyticsResponse.StatusCount("QUEUED", notificationEmailRepository
+                        .countByStatusAndCreatedAtGreaterThanEqual(NotificationEmail.Status.PENDING, since)));
     }
 
     private List<AdminAnalyticsResponse.MonthlyCount> recruitApplicationsByMonth() {
