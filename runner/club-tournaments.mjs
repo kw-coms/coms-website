@@ -34,8 +34,9 @@ function matchFor(event, matchId) {
   return { round, match };
 }
 
+// A match with nobody in it has nothing to play: it is closed on creation instead of idling for the whole round.
 function makeMatch(players) {
-  return { id: randomId(), players, winner: null, result: null, records: {} };
+  return { id: randomId(), players, winner: null, result: players.some(Boolean) ? null : 'no-score', records: {} };
 }
 
 function roundSettings(event, index) {
@@ -112,7 +113,7 @@ function settle(event, time, shuffle) {
   }
   while (event.status === 'running') {
     const round = event.rounds.at(-1);
-    if (time < round.endsAt + GRACE_MS) break;
+    if (time < round.endsAt + GRACE_MS && !round.matches.every(match => match.result)) break;
     for (const match of round.matches) {
       if (match.result) continue;
       match.winner = chooseWinner(match, round, event);
@@ -220,13 +221,13 @@ export function createClubTournaments({ store, numberedProblems, now = Date.now,
         fail(400, '대회 요청을 확인해 주세요.');
       }
       const time = currentTime();
+      const listOf = state => ({ events: state.events.filter(event => canManage || event.published)
+        .sort((a, b) => b.startsAt - a.startsAt).slice(0, MAX_EVENTS)
+        .map(event => summary(event, member)) });
+      const getOf = state => ({ event: view(eventFor(state, body.id, canManage), member, canManage, time) });
       return store.update(state => {
         for (const event of state.events) settle(event, time, shuffle);
-        if (body.action === 'tournament-list') {
-          return { events: state.events.filter(event => canManage || event.published)
-            .sort((a, b) => b.startsAt - a.startsAt).slice(0, MAX_EVENTS)
-            .map(event => summary(event, member)) };
-        }
+        if (body.action === 'tournament-list') return listOf(state);
         if (body.action === 'tournament-save') {
           if (!canManage) fail(403, '회장만 대회를 관리할 수 있어요.');
           const title = typeof body.title === 'string' ? body.title.trim() : '';
@@ -289,10 +290,11 @@ export function createClubTournaments({ store, numberedProblems, now = Date.now,
           return { event: view(event, member, canManage, time) };
         }
         const event = eventFor(state, body.id, canManage);
-        if (body.action === 'tournament-get') return { event: view(event, member, canManage, time) };
+        if (body.action === 'tournament-get') return getOf(state);
         if (body.action === 'tournament-publish') {
           if (!canManage) fail(403, '회장만 대회를 관리할 수 있어요.');
-          if (event.status !== 'draft' || event.startsAt <= time) fail(409, '공개할 수 없는 대회예요.');
+          // Opening registration after its own deadline would publish an event nobody can join.
+          if (event.status !== 'draft' || event.startsAt <= time || (event.registrationClosesAt ?? event.startsAt) <= time) fail(409, '공개할 수 없는 대회예요.');
           event.status = 'registration';
           event.published = true;
         } else if (body.action === 'tournament-cancel') {

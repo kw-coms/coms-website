@@ -15,6 +15,16 @@ export interface BattleView {
   result: 'win' | 'loss' | 'draw' | 'unsolved' | null
 }
 
+/** What someone who has not joined yet may see of a waiting room: no problem, no members. */
+export interface BattleInvite {
+  code: string
+  status: BattleView['status']
+  durationMinutes: number
+  problemCount: number
+  createdAt: number
+  expiresAt: number
+}
+
 export interface ClubSetView {
   id: string
   title: string

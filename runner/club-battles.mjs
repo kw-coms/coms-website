@@ -64,6 +64,12 @@ function view(room, member) {
   };
 }
 
+// What a not-yet-participant of a waiting room may see: no problem number, no member identity.
+const inviteView = room => ({
+  code: room.code, status: room.status, durationMinutes: room.durationMinutes, problemCount: 1, createdAt: room.createdAt,
+  expiresAt: room.createdAt + WAIT_MS,
+});
+
 function roomFor(state, code) {
   if (typeof code !== 'string' || !ROOM_CODE.test(code)) fail(400, '올바른 배틀 초대 코드를 입력해 주세요.');
   const room = state.rooms.find(entry => entry.code === code);
@@ -104,14 +110,23 @@ export function createClubBattles({ store, numberedProblems, now = Date.now }) {
       const member = clubMemberId(key);
       const time = currentTime();
       if (!body || typeof body !== 'object' || Array.isArray(body)) fail(400, '배틀 요청을 확인해 주세요.');
-      return store.update(state => {
-        settleAll(state, time, body.action === 'battle-create' ? MAX_ROOMS - 1 : MAX_ROOMS);
+      // Polling reads settle time-based transitions in memory only; the next write persists them.
+      if (body.action === 'battle-list' || body.action === 'battle-get') {
+        const state = await store.read();
+        settleAll(state, time);
         if (body.action === 'battle-list') {
           const rooms = state.rooms.filter(room => memberOf(room, member))
             .sort((a, b) => b.createdAt - a.createdAt)
             .slice(0, MAX_HISTORY);
           return { battles: rooms.map(room => view(room, member)) };
         }
+        const room = roomFor(state, body.code);
+        if (memberOf(room, member)) return { battle: view(room, member) };
+        if (room.status === 'waiting') return { invite: inviteView(room) };
+        fail(403, '참가한 배틀만 볼 수 있어요.');
+      }
+      return store.update(state => {
+        settleAll(state, time, body.action === 'battle-create' ? MAX_ROOMS - 1 : MAX_ROOMS);
         if (body.action === 'battle-create') {
           const { problemNumber, durationMinutes } = body;
           if (!Number.isSafeInteger(problemNumber) || !Object.hasOwn(numberedProblems, problemNumber) ||
@@ -145,7 +160,6 @@ export function createClubBattles({ store, numberedProblems, now = Date.now }) {
           return { battle: view(room, member) };
         }
         if (!memberOf(room, member)) fail(403, '참가한 배틀만 볼 수 있어요.');
-        if (body.action === 'battle-get') return { battle: view(room, member) };
         if (body.action === 'battle-cancel') {
           if (room.status !== 'waiting' || room.host !== member) fail(409, '대기 중인 배틀의 방장만 취소할 수 있어요.');
           room.status = 'cancelled';

@@ -164,8 +164,11 @@ export function createClubProblems({ store, numberedProblems, now = Date.now }) 
             if (proposal.status === 'published') fail(409, '공개된 문제는 수정할 수 없어요.');
             if (proposal.status === 'pending' && !canManage) fail(409, '검토 중인 문제는 수정할 수 없어요.');
             proposal.draft = draft;
-            proposal.status = 'draft';
-            proposal.note = '';
+            // An admin editing someone else's proposal keeps it in review (pending/changes) so it stays manageable.
+            if (proposal.owner === member) {
+              proposal.status = 'draft';
+              proposal.note = '';
+            }
             proposal.verification = null;
             proposal.revision += 1;
             proposal.updatedAt = time;

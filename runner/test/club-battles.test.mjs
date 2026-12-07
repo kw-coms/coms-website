@@ -44,12 +44,20 @@ test('private invite joins once, starts the timer, and keeps member identity pri
   assert.equal(created.startedAt, null);
   assert.ok(!JSON.stringify(created).includes('host_1'));
   assert.deepEqual((await f.battles.handle(third, { action: 'battle-list' })).battles, []);
-  await assert.rejects(f.battles.handle(third, { action: 'battle-get', code: created.code }), /참가한 배틀/);
+  // A not-yet-participant opening the invite link sees the public summary only.
+  const invite = (await f.battles.handle(third, { action: 'battle-get', code: created.code })).invite;
+  assert.deepEqual(Object.keys(invite).sort(), ['code', 'createdAt', 'durationMinutes', 'expiresAt', 'problemCount', 'status']);
+  assert.equal(invite.status, 'waiting');
+  assert.equal(invite.problemNumber, undefined);
+  assert.ok(!JSON.stringify(invite).includes('host_1'));
+  assert.equal((await f.battles.handle(third, { action: 'battle-get', code: created.code })).battle, undefined);
   await assert.rejects(f.battles.handle(host, { action: 'battle-join', code: created.code }), /이미 참가/);
   const joined = await Promise.allSettled([guest, third].map(key => f.battles.handle(key, { action: 'battle-join', code: created.code })));
   assert.equal(joined.filter(row => row.status === 'fulfilled').length, 1);
   assert.equal(joined.filter(row => row.status === 'rejected').length, 1);
   const participant = joined[0].status === 'fulfilled' ? guest : third;
+  // Once the room has started it is private again.
+  await assert.rejects(f.battles.handle(participant === guest ? third : guest, { action: 'battle-get', code: created.code }), /참가한 배틀/);
   const active = (await f.battles.handle(participant, { action: 'battle-get', code: created.code })).battle;
   assert.equal(active.status, 'active');
   assert.equal(active.endsAt, base + 600_000);
@@ -181,13 +189,24 @@ test('room retention removes old closed history and capacity rejects additional 
     hostAcceptedAt: null, guestAcceptedAt: null,
   });
   const closed = makeFixture({ version: 1, rooms: Array.from({ length: 1001 }, (_, index) => room(index, 'cancelled')) });
+  // Reading never writes: retention is persisted by the next write.
   await closed.battles.handle(host, { action: 'battle-list' });
-  assert.equal(closed.state().rooms.length, 1000);
-  assert.equal(closed.state().rooms[0].createdAt, base + 1);
+  assert.equal(closed.state().rooms.length, 1001);
   const replacement = await closed.battles.handle(host, { action: 'battle-create', problemNumber: 1100, durationMinutes: 10 });
   assert.equal(replacement.battle.status, 'waiting');
   assert.equal(closed.state().rooms.length, 1000);
   assert.equal(closed.state().rooms[0].createdAt, base + 2);
   const full = makeFixture({ version: 1, rooms: Array.from({ length: 1000 }, (_, index) => room(index, 'active')) });
   await assert.rejects(full.battles.handle(host, { action: 'battle-create', problemNumber: 1100, durationMinutes: 10 }), /더 만들 수 없어요/);
+});
+
+test('polling reads never write, but still report time-based transitions', async () => {
+  const f = makeFixture();
+  const code = (await f.battles.handle(host, { action: 'battle-create', problemNumber: 1100, durationMinutes: 10 })).battle.code;
+  await f.battles.handle(guest, { action: 'battle-join', code });
+  const before = JSON.stringify(f.state());
+  f.advance(600_000 + 61_000);
+  assert.equal((await f.battles.handle(host, { action: 'battle-get', code })).battle.status, 'expired');
+  assert.equal((await f.battles.handle(host, { action: 'battle-list' })).battles[0].status, 'expired');
+  assert.equal(JSON.stringify(f.state()), before);
 });
