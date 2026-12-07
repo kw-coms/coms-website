@@ -178,3 +178,42 @@ test('an admin saving another member\'s pending proposal keeps it pending and ca
   const published = (await problems.handle('m:chair', { action: 'problem-publish', id, revision }, { canManage: true })).proposal;
   assert.equal(published.status, 'published');
 });
+
+test('one member cannot fill the shared store: per-member cap, owner delete, admin cleanup', async () => {
+  const store = memoryStore();
+  const problems = fixture(store);
+  const ids = [];
+  for (let i = 0; i < 20; i++) {
+    const d = draft();
+    d.title = `문제 ${i}`;
+    ids.push((await problems.handle('m:alice', { action: 'problem-save', draft: d })).proposal.id);
+  }
+  await assert.rejects(problems.handle('m:alice', { action: 'problem-save', draft: draft() }), /20개까지/);
+  // another member is not locked out
+  await problems.handle('m:bob', { action: 'problem-save', draft: draft() });
+  // others cannot delete; owner can, freeing a slot
+  await assert.rejects(problems.handle('m:bob', { action: 'problem-delete', id: ids[0] }), /찾을 수 없어요/);
+  await problems.handle('m:alice', { action: 'problem-delete', id: ids[0] });
+  await problems.handle('m:alice', { action: 'problem-save', draft: draft() });
+  // byte cap: a draft near the 64 KiB code limit hits the total cap before the count cap
+  const big = () => ({ ...draft(), reference: { lang: 'python', code: `#${'x'.repeat(60_000)}` } });
+  for (let i = 0; i < 17; i++) await problems.handle('m:carol', { action: 'problem-save', draft: big() });
+  await assert.rejects(problems.handle('m:carol', { action: 'problem-save', draft: big() }), /총 용량/);
+  // admin cleanup removes stale drafts only, and only for admins
+  await assert.rejects(problems.handle('m:alice', { action: 'problem-cleanup', olderThanDays: 0 }), /관리자만/);
+  await assert.rejects(problems.handle('m:chair', { action: 'problem-cleanup', olderThanDays: -1 }, { canManage: true }), /기간/);
+  const before = store.snapshot().proposals.length;
+  const done = await problems.handle('m:chair', { action: 'problem-cleanup', olderThanDays: 0 }, { canManage: true });
+  assert.equal(done.removed, before);
+  assert.equal(store.snapshot().proposals.length, 0);
+});
+
+test('a pending proposal cannot be deleted by its owner; admin can delete it; published never', async () => {
+  const store = memoryStore();
+  const problems = fixture(store);
+  const { id } = (await problems.handle('m:alice', { action: 'problem-save', draft: draft() })).proposal;
+  await problems.handle('m:alice', { action: 'problem-submit', id, revision: 0 });
+  await assert.rejects(problems.handle('m:alice', { action: 'problem-delete', id }), /검토 중/);
+  await problems.handle('m:chair', { action: 'problem-delete', id }, { canManage: true });
+  assert.equal(store.snapshot().proposals.length, 0);
+});

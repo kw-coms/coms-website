@@ -8,6 +8,9 @@ const MAX_INPUT_BYTES = 16 * 1024;
 const MAX_OUTPUT_BYTES = 8 * 1024;
 const MAX_ALL_INPUT_BYTES = 32 * 1024;
 const MAX_PROPOSALS = 500;
+const MAX_OPEN_PER_MEMBER = 20;
+const MAX_OPEN_BYTES_PER_MEMBER = 1024 * 1024;
+const DAY_MS = 86_400_000;
 const fail = (status, message) => { throw new ClubError(status, message); };
 const bytes = value => Buffer.byteLength(value, 'utf8');
 const cleanText = (value, max) => typeof value === 'string' && value.trim().length <= max ? value.trim() : null;
@@ -46,6 +49,14 @@ function validateDraft(value) {
     tests: value.tests.map(({ stdin, expected }) => ({ stdin, expected })),
     reference: { lang: value.reference.lang, code: value.reference.code }, compare: value.compare,
   };
+}
+
+// A member's unpublished proposals (draft/changes/pending) are capped so one member cannot fill the shared store.
+function requireOpenQuota(state, member, draft, except) {
+  const open = state.proposals.filter(item => item.owner === member && item.status !== 'published' && item !== except);
+  if (open.length >= MAX_OPEN_PER_MEMBER && !except) fail(429, `작성 중인 문제는 ${MAX_OPEN_PER_MEMBER}개까지 둘 수 있어요. 안 쓰는 문제를 지워 주세요.`);
+  const used = open.reduce((sum, item) => sum + bytes(JSON.stringify(item.draft)), 0);
+  if (used + bytes(JSON.stringify(draft)) > MAX_OPEN_BYTES_PER_MEMBER) fail(429, '작성 중인 문제의 총 용량이 너무 커요. 안 쓰는 문제를 지워 주세요.');
 }
 
 function requireId(id) {
@@ -155,6 +166,7 @@ export function createClubProblems({ store, numberedProblems, now = Date.now }) 
           let proposal;
           if (body.id === undefined) {
             if (state.proposals.length >= MAX_PROPOSALS) fail(507, '문제 제안 저장 공간이 가득 찼어요.');
+            requireOpenQuota(state, member, draft);
             proposal = { id: randomBytes(12).toString('hex'), owner: member, status: 'draft', revision: 0,
               number: null, updatedAt: time, note: '', verification: null, draft };
             state.proposals.push(proposal);
@@ -163,6 +175,7 @@ export function createClubProblems({ store, numberedProblems, now = Date.now }) 
             requireRevision(proposal, body.revision);
             if (proposal.status === 'published') fail(409, '공개된 문제는 수정할 수 없어요.');
             if (proposal.status === 'pending' && !canManage) fail(409, '검토 중인 문제는 수정할 수 없어요.');
+            requireOpenQuota(state, proposal.owner, draft, proposal);
             proposal.draft = draft;
             // An admin editing someone else's proposal keeps it in review (pending/changes) so it stays manageable.
             if (proposal.owner === member) {
@@ -176,6 +189,26 @@ export function createClubProblems({ store, numberedProblems, now = Date.now }) 
           return { proposal: detail(proposal, member) };
         });
         return { proposal };
+      }
+      if (body.action === 'problem-cleanup') {
+        if (!canManage) fail(403, '관리자만 오래된 초안을 정리할 수 있어요.');
+        const days = body.olderThanDays ?? 30;
+        if (!Number.isSafeInteger(days) || days < 0 || days > 3650) fail(400, '정리할 기간을 확인해 주세요.');
+        return store.update(state => {
+          const before = state.proposals.length;
+          state.proposals = state.proposals.filter(item => item.status !== 'draft' || item.updatedAt > time - days * DAY_MS);
+          return { removed: before - state.proposals.length };
+        });
+      }
+      if (body.action === 'problem-delete') {
+        requireId(body.id);
+        return store.update(state => {
+          const entry = find(state, body.id, member, canManage);
+          if (entry.status === 'published') fail(409, '공개된 문제는 지울 수 없어요.');
+          if (entry.owner === member ? entry.status === 'pending' : !canManage) fail(409, '검토 중인 문제는 지울 수 없어요.');
+          state.proposals = state.proposals.filter(item => item !== entry);
+          return { deleted: true };
+        });
       }
       let published;
       const { proposal } = await store.update(state => {
