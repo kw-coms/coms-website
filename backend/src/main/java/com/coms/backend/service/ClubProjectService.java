@@ -115,7 +115,8 @@ public class ClubProjectService {
 
     public ClubProjectResponse createForMember(String studentId, String category, String title,
                                                String description, String madeBy, String linkUrl) {
-        String name = memberRepository.findByStudentId(studentId)
+        // Row lock to commit: the member's parallel creates take turns, so the count below holds.
+        String name = memberRepository.findWithLockByStudentId(studentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN)).getName();
         if (repository.countByOwnerStudentId(studentId) >= MAX_PROJECTS_PER_MEMBER) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
