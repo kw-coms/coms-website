@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { mockActivityTimeline, mockAdminApis, mockOptionalApis } from './visualSupport.js'
 
 const routes = ['/', '/activities', '/study', '/recruit', '/login', '/admin?tab=files']
-const themes = ['standard', 'terminal', 'retro', 'blueprint']
+const themes = ['standard', 'terminal', 'retro', 'blueprint', 'room403']
 const modes = ['light', 'dark']
 
 // Resolve semantic tokens in the browser, so color-mix() and user accents are measured after cascading.
@@ -96,7 +96,7 @@ for (const theme of themes) {
         }[route]
         if (cardSelector && theme !== 'standard') {
           const card = page.locator(`#main-content ${cardSelector}`).first()
-          await expect(card).toHaveCSS('border-top-left-radius', { terminal: '0px', retro: '4px', blueprint: '2px' }[theme])
+          await expect(card).toHaveCSS('border-top-left-radius', { terminal: '0px', retro: '4px', blueprint: '2px', room403: '2px' }[theme])
           await expect(card).toHaveCSS('box-shadow', theme === 'retro' ? /0px 0px 0px 2px inset.*3px 3px 0px/ : /0px 0px 0px 1px inset/)
         }
 
@@ -202,7 +202,7 @@ test('dark presets keep their own board backdrop', async ({ page }) => {
     }))
   }
   const standard = await paint('standard')
-  for (const theme of ['terminal', 'retro', 'blueprint']) {
+  for (const theme of ['terminal', 'retro', 'blueprint', 'room403']) {
     await page.context().clearCookies()
     const preset = await paint(theme)
     expect(standard.shell, 'standard dark backdrop is the dot grid').toContain('circle')

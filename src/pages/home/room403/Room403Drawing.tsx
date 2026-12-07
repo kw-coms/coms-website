@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ZONES, type ZoneId } from './zones'
 
 // Isometric plan of the club room (복지관 403호). The geometry is a port of the approved D1 prototype:
 // 10m x 6.5m room, walls 2.6 high, one unit = 1m. Zones are tagged with data-z so the hero can dim
@@ -12,10 +13,9 @@ const H = 2.6
 const WT = 0.25
 const K = Math.sqrt(3) / 2
 
-export type ZoneId = 'board' | 'circuit' | 'study' | 'project' | 'events' | 'door' | 'problem'
 type Pt3 = [number, number, number]
 
-export const P = (x: number, y: number, z = 0): [number, number] => [+(OX + (x - y) * K * S).toFixed(1), +(OY + (x + y) * 0.5 * S - z * S).toFixed(1)]
+const P = (x: number, y: number, z = 0): [number, number] => [+(OX + (x - y) * K * S).toFixed(1), +(OY + (x + y) * 0.5 * S - z * S).toFixed(1)]
 const pts = (a: [number, number][]) => a.map((p) => p.join(',')).join(' ')
 const poly = (key: string, quad: Pt3[], cls: string, fill?: string) => <polygon key={key} points={pts(quad.map((q) => P(...q)))} className={cls} fill={fill} />
 const ln = (key: string, a: Pt3, b: Pt3, cls: string) => {
@@ -36,19 +36,6 @@ function box(key: string, x: number, y: number, z: number, dx: number, dy: numbe
 
 const bw = (x1: number, x2: number, z1: number, z2: number): Pt3[] => [[x1, 0, z1], [x2, 0, z1], [x2, 0, z2], [x1, 0, z2]]
 const lw = (y1: number, y2: number, z1: number, z2: number): Pt3[] => [[0, y1, z1], [0, y2, z1], [0, y2, z2], [0, y1, z2]]
-
-export type ZoneGeometry = { id: ZoneId; n: string; name: string; anchor: Pt3; lab: { x: number; y: number; side: 'r' | 'l' | 't' } }
-
-// anchor = where the number marker sits; lab = label box origin on the 1200x660 sheet.
-export const ZONES: ZoneGeometry[] = [
-  { id: 'board', n: '01', name: '게시판 벽', anchor: [0, 3.2, 1.6], lab: { x: 24, y: 196, side: 'r' } },
-  { id: 'circuit', n: '02', name: '회로 실습대', anchor: [2, 5.5, 0.9], lab: { x: 24, y: 332, side: 'r' } },
-  { id: 'study', n: '03', name: '스터디 테이블', anchor: [5.1, 3.15, 0.75], lab: { x: 24, y: 470, side: 'r' } },
-  { id: 'project', n: '04', name: '프로젝트 작업대', anchor: [4.5, 0, 1.7], lab: { x: 574, y: 10, side: 't' } },
-  { id: 'events', n: '05', name: '행사 달력', anchor: [7.75, 0, 1.5], lab: { x: 912, y: 140, side: 'l' } },
-  { id: 'door', n: '06', name: '출입문 · 모집', anchor: [9.45, 0, 1.0], lab: { x: 912, y: 250, side: 'l' } },
-  { id: 'problem', n: '07', name: '문제 풀이석', anchor: [8.4, 4.9, 0.75], lab: { x: 912, y: 376, side: 'l' } },
-]
 
 type Props = {
   active: ZoneId | null

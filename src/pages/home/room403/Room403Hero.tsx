@@ -4,7 +4,8 @@ import { ArrowRight } from 'lucide-react'
 import { projectDetails } from '../../../data/homeContent'
 import type { SiteSettings } from '../../../services/siteSettingsApi'
 import { isFullPageLink } from '../../../utils/fullPageLink'
-import Room403Drawing, { ZONES, type ZoneId } from './Room403Drawing'
+import Room403Drawing from './Room403Drawing'
+import { ZONES, type ZoneId } from './zones'
 import './room403.css'
 
 type Props = {
