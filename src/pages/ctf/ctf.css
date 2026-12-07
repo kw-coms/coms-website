@@ -1,133 +1,77 @@
-.ctf-page { min-height: 100vh; padding: calc(var(--apple-nav-height, 44px) + env(safe-area-inset-top) + 22px) 0 72px; background: var(--app-bg); color: var(--app-text); }
-.ctf-page *, .ctf-page *::before, .ctf-page *::after { box-sizing: border-box; }
-.ctf-shell { width: min(1440px, calc(100% - 48px)); margin-inline: auto; }
-.ctf-back { display: inline-block; min-height: 44px; padding-block: 10px; color: var(--app-accent-text); font-size: 14px; font-weight: 700; }
-.ctf-head { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 24px; padding: 22px 0 28px; border-bottom: 1px solid var(--app-hairline); }
-.ctf-intro, .ctf-detail-head > p { margin: 12px 0 0; color: var(--app-muted); line-height: 1.6; }
-.ctf-progress { display: grid; gap: 2px; min-width: 130px; padding: 16px 18px; border-radius: 16px; background: var(--app-accent-soft); }
-.ctf-progress strong { font-size: 28px; line-height: 1; }
-.ctf-progress span { color: var(--app-muted); font-size: 12px; }
-.ctf-filters { display: grid; grid-template-columns: minmax(180px, 2fr) repeat(4, minmax(100px, 1fr)); gap: 12px; padding: 0 0 10px; }
-.ctf-filters label, .ctf-answer label { display: grid; gap: 7px; min-width: 0; font-size: 13px; font-weight: 800; }
-.ctf-filters :is(input, select), .ctf-answer input { width: 100%; min-height: 46px; min-width: 0; padding: 9px 12px; border: 1px solid var(--app-hairline); border-radius: 11px; background: var(--app-surface); color: var(--app-text); font: inherit; font-size: 15px; }
-.ctf-filters :is(input, select):focus-visible, .ctf-answer :is(input, button):focus-visible, .ctf-hint summary:focus-visible, .ctf-artifact pre:focus-visible, .ctf-card a:focus-visible { outline: 3px solid var(--app-accent); outline-offset: 3px; }
-.ctf-count { margin: 12px 0 14px; color: var(--app-muted); font-size: 13px; }
-.ctf-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
-.ctf-card { position: relative; display: flex; min-width: 0; flex-direction: column; gap: 13px; padding: 20px; border: 1px solid var(--app-hairline); border-radius: 17px; background: var(--app-surface); }
-.ctf-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.ctf-card-meta span { padding: 4px 8px; border-radius: 8px; background: var(--app-surface-soft); color: var(--app-muted); font-size: 12px; font-weight: 700; }
-.ctf-card h2 { margin: 0; padding-right: 40px; font-size: 18px; line-height: 1.35; }
-.ctf-card-meta { padding-right: 40px; }
-.ctf-card-star { position: absolute; top: 10px; right: 10px; }
-.ctf-card h2 a { color: inherit; text-decoration: none; }
-.ctf-card h2 a:hover, .ctf-card h2 a:focus-visible { color: var(--app-accent-text); text-decoration: underline; text-underline-offset: 4px; }
-.ctf-card > p { flex: 1; margin: 0; color: var(--app-muted); font-size: 14px; line-height: 1.55; }
-.ctf-card-foot { display: flex; align-items: center; gap: 10px; padding-top: 13px; border-top: 1px solid var(--app-hairline); color: var(--app-muted); font-size: 12px; font-weight: 700; }
-.ctf-card-foot span:first-child { color: var(--app-accent-text); }
-.ctf-card-foot svg { margin-left: auto; }
-.ctf-state { padding: 24px; border: 1px solid var(--app-hairline); border-radius: 13px; background: var(--app-surface); }
+/* CTF reuses the algorithm judge's catalog table (judge-catalog.css) and problem workspace (judge-workspace.css).
+   Only what is specific to CTF lives here. */
+
+/* Catalog */
+.ctf-catalog .judge-achievements progress { flex: 1 1 160px; min-width: 120px; max-width: 360px; height: 8px; margin-left: auto; accent-color: var(--app-accent); }
+.ctf-catalog .ctf-row-category { display: none; }
+.ctf-catalog .judge-table-row strong small:not(.judge-table-metrics) { text-overflow: ellipsis; }
+.ctf-state { margin: 0 0 12px; padding: 20px 22px; border: 1px solid var(--app-hairline); border-radius: 12px; background: var(--app-surface); }
 .ctf-state button, .ctf-state a { color: var(--app-accent-text); text-decoration: underline; }
-.ctf-more { display: block; min-height: 46px; margin: 24px auto 0; padding: 9px 24px; border: 1px solid var(--app-hairline); border-radius: 11px; background: var(--app-surface); color: var(--app-text); font-weight: 750; cursor: pointer; }
-.ctf-more:focus-visible { outline: 3px solid var(--app-accent); outline-offset: 3px; }
-.ctf-detail-head { margin: 20px 0 30px; padding-bottom: 22px; border-bottom: 1px solid var(--app-hairline); }
-.ctf-detail-head .page-heading { margin-top: 12px; }
-.ctf-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); align-items: start; gap: 20px; }
-.ctf-brief, .ctf-answer { min-width: 0; padding: clamp(18px, 3vw, 28px); border: 1px solid var(--app-hairline); border-radius: 18px; background: var(--app-surface); }
-.ctf-brief h2, .ctf-answer h2 { margin: 0 0 12px; font-size: 20px; }
-.ctf-brief h2:not(:first-of-type) { margin-top: 32px; }
-.ctf-briefing { margin: 0; white-space: pre-wrap; line-height: 1.7; }
-.ctf-artifacts { display: grid; gap: 12px; }
-.ctf-artifact { min-width: 0; overflow: hidden; border: 1px solid var(--app-hairline); border-radius: 12px; }
-.ctf-artifact-head { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 14px; background: var(--app-surface-soft); }
-.ctf-artifact h3 { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; font-size: 14px; }
-.ctf-artifact pre { margin: 0; max-height: 60vh; overflow: auto; padding: 16px; white-space: pre; font-size: 13px; line-height: 1.55; }
-.ctf-hint { margin-top: 24px; padding: 12px 16px; border: 1px solid var(--app-hairline); border-radius: 10px; }
-.ctf-hint summary { cursor: pointer; font-weight: 700; }
-.ctf-hint p { margin: 10px 0 0; line-height: 1.6; }
-.ctf-answer { position: sticky; top: calc(var(--apple-nav-height, 44px) + 16px); max-height: calc(100vh - var(--apple-nav-height, 44px) - 32px); overflow-y: auto; }
-.ctf-answer > p { color: var(--app-muted); line-height: 1.6; }
-.ctf-answer form { display: grid; gap: 14px; margin-top: 20px; }
-.ctf-answer form button { min-height: 46px; border: 0; border-radius: 11px; background: var(--app-accent); color: var(--app-accent-on); font-weight: 800; }
-.ctf-answer form button:disabled { opacity: .55; }
-.ctf-answer .ctf-solved, .ctf-feedback { color: var(--app-accent-text); font-weight: 700; }
-/* sidebar + grid */
-.ctf-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); align-items: start; gap: 28px; padding-top: 22px; }
-.ctf-main { min-width: 0; }
-.ctf-side { position: sticky; top: calc(var(--apple-nav-height, 44px) + 16px); display: grid; gap: 14px; max-height: calc(100vh - var(--apple-nav-height, 44px) - 32px); overflow-y: auto; }
-.ctf-side-card { padding: 16px; border: 1px solid var(--app-hairline); border-radius: 16px; background: var(--app-surface); }
-.ctf-side-card h2 { margin: 0 0 10px; font-size: 13px; color: var(--app-muted); }
-.ctf-side-card ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.ctf-side-big { margin: 0; font-size: 15px; } .ctf-side-big strong { font-size: 28px; }
-.ctf-side-sub { margin: 4px 0 10px; color: var(--app-muted); font-size: 13px; }
-.ctf-side progress { width: 100%; height: 8px; accent-color: var(--app-accent); }
-.ctf-cat { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 11px; background: transparent; color: var(--app-text); font: inherit; font-size: 14px; font-weight: 700; text-align: left; cursor: pointer; }
-.ctf-cat:hover { background: var(--app-surface-soft); }
-.ctf-cat[aria-pressed="true"] { background: var(--app-accent-soft); color: var(--app-accent-text); }
-.ctf-cat small, .ctf-diffs small { color: var(--app-muted); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ctf-cat:focus-visible, .ctf-copy:focus-visible, .ctf-step a:focus-visible, .ctf-related a:focus-visible, .ctf-more:focus-visible, .ctf-state :is(a, button):focus-visible { outline: 3px solid var(--app-accent); outline-offset: 2px; }
-.ctf-diffs li { display: flex; justify-content: space-between; padding: 6px 12px; font-size: 14px; font-weight: 700; }
-.ctf-progress { display: none; }
-@media (max-width: 1023px) {
-  .ctf-progress { display: grid; }
-  .ctf-layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 16px; }
-  .ctf-side { position: static; max-height: none; overflow: visible; display: block; }
-  .ctf-side > :not(.ctf-cats) { display: none; }
-  .ctf-cats { padding: 0; border: 0; background: none; }
-  .ctf-cats h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .ctf-cats ul { display: flex; gap: 8px; margin-bottom: 14px; padding-bottom: 6px; overflow-x: auto; scrollbar-width: thin; }
-  .ctf-cats li { flex: none; }
-  .ctf-cat { width: auto; border: 1px solid var(--app-hairline); background: var(--app-surface); white-space: nowrap; }
-  .ctf-cat[aria-pressed="true"] { border-color: var(--app-accent); }
+.ctf-state :is(a, button):focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+@media (max-width: 980px) {
+  .ctf-catalog .ctf-row-category { display: inline; }
+  .ctf-filter-gap { display: none; }
 }
-@media (min-width: 1024px) { .ctf-filters .ctf-cat-select { display: none; } .ctf-filters { grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(100px, 1fr)); } }
-@media (max-width: 1023px) and (min-width: 851px) { .ctf-filters { grid-template-columns: minmax(180px, 2fr) repeat(4, minmax(100px, 1fr)); } }
-/* challenge aside */
-.ctf-answer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; } .ctf-answer-head h2 { margin: 0; }
-.ctf-copy { display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--app-accent-text); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
-.ctf-copy:hover { background: var(--app-accent-soft); }
-.ctf-copy-status { color: var(--app-muted); font-size: 12px; }
-.ctf-copy-status:empty { display: none; }
-.ctf-step { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 20px; }
-.ctf-step a { display: grid; gap: 2px; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--app-hairline); border-radius: 11px; color: var(--app-text); text-decoration: none; }
-.ctf-step a:hover { border-color: var(--app-accent); }
-.ctf-step a:last-child { text-align: right; }
-.ctf-step small { color: var(--app-muted); font-size: 12px; font-weight: 700; }
-.ctf-step a span { overflow: hidden; font-size: 13px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
-.ctf-related { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--app-hairline); }
-.ctf-related h3 { margin: 0 0 6px; font-size: 14px; }
-.ctf-related ul { margin: 0; padding: 0; list-style: none; }
-.ctf-related li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ctf-related a { display: flex; align-items: center; flex: 1; min-width: 0; min-height: 44px; color: var(--app-accent-text); font-size: 14px; font-weight: 700; }
-.ctf-related small { flex: none; color: var(--app-muted); font-size: 12px; }
-@media (max-width: 850px) { .ctf-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ctf-search { grid-column: 1 / -1; } .ctf-detail-grid { grid-template-columns: 1fr; } .ctf-answer { position: static; max-height: none; overflow: visible; } }
-@media (max-width: 580px) { .ctf-shell { width: min(1440px, calc(100% - 32px)); } .ctf-head { padding: 12px 0 18px; } .ctf-list { grid-template-columns: 1fr; } .ctf-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ctf-card { padding: 18px; } }
-@media (prefers-reduced-motion: reduce) { .ctf-page *, .ctf-page *::before, .ctf-page *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
-/* Tier badges sit in the meta row without the chip background. */
-.ctf-card-meta .judge-tier, .ctf-related .judge-tier, .ctf-diffs .judge-tier { padding: 2px 7px; background: transparent; }
-.ctf-solver-note { margin: 10px 0 0; color: var(--app-muted); font-size: 12px; line-height: 1.5; }
-.ctf-solvers { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--app-hairline); }
-.ctf-solvers h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; font-size: 16px; }
-.ctf-solvers h3 small { color: var(--app-muted); font-size: 13px; font-weight: 700; }
-.ctf-solvers > p { margin: 0; color: var(--app-muted); font-size: 14px; line-height: 1.55; }
-.ctf-solvers ol { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.ctf-solvers li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 34px; font-size: 14px; }
-.ctf-solver-rank { color: var(--app-muted); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.ctf-solvers li:first-child .ctf-solver-rank { color: var(--app-accent-text); }
-.ctf-solver-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.ctf-solvers time { color: var(--app-muted); font-size: 12px; }
-.ctf-solvers-more, .ctf-solvers [role='alert'] button { min-height: 44px; margin-top: 8px; padding: 0 4px; border: 0; background: transparent; color: var(--app-accent-text); font-weight: 750; text-decoration: underline; cursor: pointer; }
-.ctf-solvers-more:focus-visible, .ctf-solvers button:focus-visible { outline: 3px solid var(--app-accent); outline-offset: 3px; }
+/* Problem workspace: same shell as the algorithm problem, the flag panel where the editor sits. */
+.ctf-problem .ctf-summary { flex: 1 0 100%; margin: 2px 0 0; color: var(--app-muted); font-size: 14px; line-height: 1.55; }
+.ctf-problem .ctf-state-wrap { width: 100%; max-width: var(--ws-max, 1440px); margin-inline: auto; padding: 8px 12px; }
+.ctf-problem .ex-meta > span:not(.judge-tier) { padding: 2px 8px; border-radius: 6px; background: var(--app-surface-soft); }
 
-/* Wide screens: the catalog reads as a table of rows (tier, title and summary, solvers, star) like a wargame list. */
-@media (min-width: 900px) {
-  .ctf-list { grid-template-columns: minmax(0, 1fr); gap: 0; overflow: hidden; border: 1px solid var(--app-hairline); border-radius: 16px; background: var(--app-surface); }
-  .ctf-card { display: grid; grid-template-columns: 150px minmax(0, 1fr) 210px 44px; grid-template-areas: 'meta title foot star' 'meta desc foot star'; align-items: center; column-gap: 18px; row-gap: 4px; padding: 14px 18px; border: 0; border-bottom: 1px solid var(--app-hairline); border-radius: 0; background: transparent; }
-  .ctf-card:last-child { border-bottom: 0; }
-  .ctf-card:hover { background: var(--app-surface-soft); }
-  .ctf-card .ctf-card-meta { grid-area: meta; flex-direction: column; align-items: flex-start; gap: 4px; padding-right: 0; }
-  .ctf-card h2 { grid-area: title; padding-right: 0; font-size: 16px; }
-  .ctf-card > p { grid-area: desc; font-size: 13px; }
-  .ctf-card-foot { grid-area: foot; justify-content: flex-end; min-width: 0; padding-top: 0; border-top: 0; white-space: nowrap; }
-  .ctf-card-star { position: static; grid-area: star; }
+.ctf-problem .ctf-brief h2 { margin: 0 0 12px; font-size: 18px; line-height: 1.35; font-weight: 800; }
+.ctf-problem .ctf-brief h2:not(:first-of-type) { margin-top: 30px; }
+.ctf-problem .ctf-briefing { max-width: 72ch; margin: 0; white-space: pre-wrap; font-size: 16px; line-height: 1.75; overflow-wrap: anywhere; }
+.ctf-problem .ctf-artifacts { display: grid; gap: 12px; }
+.ctf-problem .ctf-artifact { min-width: 0; overflow: hidden; border: 1px solid var(--ws-line); border-radius: 10px; }
+.ctf-problem .ctf-artifact-head { display: flex; align-items: center; gap: 8px; padding: 2px 4px 2px 14px; background: var(--app-surface-soft); }
+.ctf-problem .ctf-artifact h3 { flex: 1; min-width: 0; margin: 0; padding: 0; line-height: 1.4; overflow-wrap: anywhere; font-size: 14px; }
+.ctf-problem .ctf-artifact pre { margin: 0; max-height: 60vh; overflow: auto; padding: 16px; white-space: pre; font-size: 13px; line-height: 1.55; }
+.ctf-problem .ctf-artifact pre:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -2px; }
+.ctf-problem .ctf-hint { margin-top: 24px; padding: 4px 16px; border: 1px solid var(--ws-line); border-radius: 10px; }
+.ctf-problem .ctf-hint summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 700; }
+.ctf-problem .ctf-hint summary:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; border-radius: 6px; }
+.ctf-problem .ctf-hint p { margin: 0 0 12px; line-height: 1.6; }
+.ctf-problem .ctf-copy { display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--app-accent-text); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.ctf-problem .ctf-copy:hover { background: var(--app-accent-soft); }
+.ctf-problem .ctf-copy:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+.ctf-problem .ctf-copy-status { color: var(--app-muted); font-size: 12px; }
+.ctf-problem .ctf-copy-status:empty { display: none; }
+
+.ctf-problem .ctf-answer { padding: 16px 18px 20px; }
+.ctf-problem .ctf-answer h2 { margin: 0 0 10px; font-size: 18px; line-height: 1.35; font-weight: 800; }
+.ctf-problem .ctf-answer > p { color: var(--app-muted); line-height: 1.6; }
+.ctf-problem .ctf-answer label { display: block; font-size: 13px; font-weight: 800; }
+.ctf-problem .ctf-answer form { display: grid; gap: 10px; margin-top: 16px; }
+.ctf-problem .ctf-answer input { width: 100%; min-height: 46px; padding: 9px 12px; border: 1px solid var(--ws-line); border-radius: 10px; background: var(--app-surface); color: var(--app-text); font: inherit; font-size: 15px; }
+.ctf-problem .ctf-answer input:focus-visible, .ctf-problem .ctf-answer button:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+.ctf-problem .ctf-answer form button { min-height: 46px; border: 0; border-radius: 10px; background: var(--app-accent); color: var(--app-accent-on); font-weight: 800; cursor: pointer; }
+.ctf-problem .ctf-answer form button:disabled { opacity: .55; cursor: default; }
+.ctf-problem .ctf-answer .ctf-solved, .ctf-problem .ctf-answer .ctf-feedback { color: var(--app-accent-text); font-weight: 700; }
+.ctf-problem .ctf-solver-note { margin: 10px 0 0; color: var(--app-muted); font-size: 12px; line-height: 1.5; }
+.ctf-problem .ctf-step { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 22px; }
+.ctf-problem .ctf-step a { display: grid; gap: 2px; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--ws-line); border-radius: 10px; color: var(--app-text); text-decoration: none; }
+.ctf-problem .ctf-step a:hover { border-color: var(--app-accent); }
+.ctf-problem .ctf-step a:focus-visible, .ctf-problem .ctf-related a:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+.ctf-problem .ctf-step a:last-child { text-align: right; }
+.ctf-problem .ctf-step small { color: var(--app-muted); font-size: 12px; font-weight: 700; }
+.ctf-problem .ctf-step a span { overflow: hidden; font-size: 13px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+.ctf-problem .ctf-related { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--ws-line); }
+.ctf-problem .ctf-related h3 { margin: 0 0 4px; padding: 0; font-size: 14px; }
+.ctf-problem .ctf-related ul { margin: 0; padding: 0; list-style: none; }
+.ctf-problem .ctf-related li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ctf-problem .ctf-related a { text-decoration: none; display: flex; align-items: center; flex: 1; min-width: 0; min-height: 44px; color: var(--app-accent-text); font-size: 14px; font-weight: 700; }
+.ctf-problem .ctf-related small { flex: none; color: var(--app-muted); font-size: 12px; }
+.ctf-problem .ctf-related .judge-tier { padding: 2px 7px; background: transparent; }
+
+.ctf-problem .ctf-solvers > p { margin: 0; color: var(--app-muted); font-size: 14px; line-height: 1.55; }
+.ctf-problem .ctf-solvers [role='alert'] button { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--app-accent-text); font-weight: 750; text-decoration: underline; cursor: pointer; }
+
+@media (max-width: 640px) { .ctf-problem .judge-ws-head > .ex-back { flex: 1 0 100%; } }
+.ctf-problem .judge-ws-head { align-items: flex-start; }
+
+/* Wide: briefing/artifacts scroll on the left, the flag panel stays on the right. */
+@media (min-width: 1100px) and (min-height: 640px) {
+  .judge-problem[data-split] .judge-ws.ctf-ws { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); }
+  .ctf-problem .ctf-ws .judge-right { display: block; overflow: auto; overscroll-behavior: contain; }
 }
+@media (prefers-reduced-motion: reduce) { .ctf-problem *, .ctf-catalog * { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }

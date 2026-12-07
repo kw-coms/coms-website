@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { asMember, mockOptionalApis, trackRequests } from './visualSupport.js'
 
-const web = { id: 'web-session-order', title: '세션 기록 읽기', category: 'WEB', difficulty: 'BEGINNER', points: 100, summary: '가상 요청 기록을 순서대로 확인합니다.', solvedCount: 2, tier: 3 }
-const app = { id: 'app-state-review', title: '앱 상태 흐름', category: 'APP', difficulty: 'ADVANCED', points: 300, summary: '가상 앱 이벤트를 비교합니다.', solvedCount: 0, tier: 14 }
+const web = { id: 'web-session-order', number: 1, title: '세션 기록 읽기', category: 'WEB', difficulty: 'BEGINNER', points: 100, summary: '가상 요청 기록을 순서대로 확인합니다.', solvedCount: 2, tier: 3 }
+const app = { id: 'app-state-review', number: 2, title: '앱 상태 흐름', category: 'APP', difficulty: 'ADVANCED', points: 300, summary: '가상 앱 이벤트를 비교합니다.', solvedCount: 0, tier: 14 }
 
 test('guest browses CTF categories without requesting member challenge data', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
@@ -12,18 +12,18 @@ test('guest browses CTF categories without requesting member challenge data', as
   const privateRequests = trackRequests(page, /\/api\/ctf\/(progress|challenges\/[^/]+(?:\/submissions)?)/)
   await page.goto('/study/ctf')
   await expect(page.getByRole('heading', { name: 'CTF 문제실', exact: true })).toBeVisible()
-  await expect(page.getByRole('status').filter({ hasText: '2개 문제 · 2개 표시' })).toBeVisible()
-  await page.getByRole('combobox', { name: '티어' }).selectOption('gold')
+  await expect(page.getByRole('status').filter({ hasText: '2개 문제' })).toBeVisible()
+  await page.getByRole('combobox', { name: '난이도' }).selectOption('gold')
   await expect(page.getByRole('link', { name: '앱 상태 흐름' })).toBeVisible()
-  await expect(page.locator('.ctf-card').first().locator('.judge-tier')).toHaveText('골드 II')
+  await expect(page.locator('.judge-table-item').first().locator('.judge-tier')).toHaveText('골드 II')
   await expect(page.getByRole('link', { name: '세션 기록 읽기' })).toHaveCount(0)
-  await page.getByRole('combobox', { name: '티어' }).selectOption('')
+  await page.getByRole('combobox', { name: '난이도' }).selectOption('')
   await page.getByLabel('분야').selectOption('APP')
   await expect(page.getByRole('link', { name: '앱 상태 흐름' })).toBeVisible()
   await expect(page.getByRole('link', { name: '세션 기록 읽기' })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
   await page.getByRole('link', { name: '앱 상태 흐름' }).click()
-  await expect(page).toHaveURL(/category=APP/)
+  await expect(page).toHaveURL(/\/study\/ctf\/2\?category=APP/)
   await expect(page.locator('[data-members-gate]')).toBeVisible()
   const guestA11y = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
   expect(guestA11y.violations.filter((item) => ['serious', 'critical'].includes(item.impact))).toEqual([])
@@ -60,8 +60,9 @@ test('member filters, reads artifacts, submits and restores solved state', async
   await page.getByLabel('분야').selectOption('APP')
   await page.getByLabel('정렬').selectOption('points')
   await page.getByRole('link', { name: app.title }).click()
-  await expect(page).toHaveURL(/category=APP/)
+  await expect(page).toHaveURL(/\/study\/ctf\/2\?.*category=APP/)
   await expect(page.getByRole('heading', { name: app.title })).toBeVisible()
+  await expect(page.getByText('문제 2번')).toBeVisible()
   await expect(page.getByRole('region', { name: 'timeline.txt 자료' }).locator('pre')).toContainText('2. review')
   await page.locator('.ctf-artifact pre').focus()
   await expect(page.locator('.ctf-artifact pre')).toBeFocused()
@@ -72,41 +73,241 @@ test('member filters, reads artifacts, submits and restores solved state', async
   await page.getByLabel('찾은 플래그').fill('COMS{incorrect}')
   await page.getByRole('button', { name: '제출하고 확인' }).click()
   await expect(page.getByRole('status').filter({ hasText: '플래그가 맞지 않습니다.' })).toBeVisible()
-  await page.getByLabel('찾은 플래그').fill('COMS{review}')
+  const tabs = page.getByRole('navigation', { name: '문제 메뉴' })
+  await tabs.getByRole('link', { name: '푼 사람' }).click()
   await expect(page.locator('.ctf-solvers')).toContainText('아직 푼 사람이 없어요')
+  await tabs.getByRole('link', { name: '문제', exact: true }).click()
+  // Each route change remounts the page, so wait for the problem tab before typing.
+  await expect(page).not.toHaveURL(/solvers/)
+  await expect(page.getByRole('region', { name: 'timeline.txt 자료' })).toBeVisible()
+  await page.getByLabel('찾은 플래그').fill('COMS{review}')
   await page.getByRole('button', { name: '제출하고 확인' }).click()
   await expect(page.getByText('✓ 해결한 문제')).toBeVisible()
   expect(submissions).toBe(2)
-  // The solver list refreshes after the first solve, the first name marked as the first solve.
+  // The 푼 사람 tab refreshes after the first solve, the first name marked as the first solve.
+  await page.getByRole('navigation', { name: '문제 메뉴' }).getByRole('link', { name: '푼 사람' }).click()
+  await expect(page).toHaveURL(/\/study\/ctf\/2\/solvers\?/)
   const solvers = page.getByRole('region', { name: /푼 사람/ })
   await expect(solvers.getByRole('listitem')).toHaveCount(1)
   await expect(solvers.getByRole('listitem').first()).toContainText('첫 해결')
   await expect(solvers.getByRole('listitem').first()).toContainText('가상 회원')
+  await page.getByRole('navigation', { name: '문제 메뉴' }).getByRole('link', { name: '문제', exact: true }).click()
   await page.reload()
   await expect(page.getByText('✓ 해결한 문제')).toBeVisible()
   await page.locator('.ctf-back').click()
   await expect(page.getByLabel('분야')).toHaveValue('APP')
-  await page.locator('.ctf-filters label', { hasText: '상태' }).locator('select').selectOption('solved')
+  await page.locator('.judge-catalog-filters label', { hasText: '해결 상태' }).locator('select').selectOption('solved')
   await expect(page.getByRole('link', { name: app.title })).toBeVisible()
   await expect(page.getByRole('link', { name: web.title })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
 })
 
-test('catalog reveals more challenges and preserves that place after opening one', async ({ page }) => {
+test('catalog pages by number, keeps the page after opening a row, and ignores the old shown param', async ({ page }) => {
   await mockOptionalApis(page)
   const challenges = Array.from({ length: 30 }, (_, index) => ({
-    ...web, id: `web-${index + 1}`, title: `기록 ${index + 1}`, solvedCount: index,
+    ...web, id: `web-${index + 1}`, number: index + 1, title: `기록 ${index + 1}`, solvedCount: index,
   }))
   await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: challenges }))
-  await page.goto('/study/ctf')
-  await expect(page.locator('.ctf-card')).toHaveCount(24)
-  await page.getByRole('button', { name: '문제 더 보기' }).click()
-  await expect(page.locator('.ctf-card')).toHaveCount(30)
-  await expect(page).toHaveURL(/shown=48/)
-  await page.getByRole('link', { name: '기록 30', exact: true }).click()
-  await expect(page).toHaveURL(/shown=48/)
+  await page.goto('/study/ctf?sort=number&shown=48')
+  await expect(page.locator('.judge-table-item')).toHaveCount(24)
+  await expect(page).not.toHaveURL(/shown=/)
+  await expect(page.getByRole('button', { name: '문제 더 보기' })).toHaveCount(0)
+  const pages = page.getByRole('navigation', { name: '문제 목록 페이지' })
+  await expect(pages.getByRole('button', { name: '1', exact: true })).toHaveAttribute('aria-current', 'page')
+  await pages.getByRole('button', { name: '2', exact: true }).click()
+  await expect(page).toHaveURL(/page=2/)
+  await expect(page.locator('.judge-table-item')).toHaveCount(6)
+  await expect(page.locator('.judge-table-number').first()).toHaveText('25')
+  await page.getByRole('link', { name: /기록 30/ }).click()
+  await expect(page).toHaveURL(/\/study\/ctf\/30\?.*page=2/)
   await page.locator('.ctf-back').click()
-  await expect(page).toHaveURL(/shown=48/)
-  await expect(page.locator('.ctf-card')).toHaveCount(30)
-  await expect(page.getByRole('status').filter({ hasText: '30개 문제 · 30개 표시' })).toBeVisible()
+  await expect(page).toHaveURL(/page=2/)
+  await expect(page.locator('.judge-table-item')).toHaveCount(6)
+  // Changing a filter returns to the first page.
+  await page.getByRole('searchbox', { name: '문제 검색' }).fill('기록')
+  await expect(page).not.toHaveURL(/page=/)
+  await expect(page).toHaveURL(/sort=number/)
+})
+
+test('the whole catalog row opens the challenge, not just the title', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: [web, app] }))
+  await page.route('**/api/ctf/progress', (route) => route.fulfill({ json: { solvedIds: [] } }))
+  await page.goto('/study/ctf')
+  const row = page.locator('.judge-table-item', { hasText: app.title })
+  await expect(row.locator('a.judge-table-row')).toContainText('0명 해결')
+  await expect(row.locator('a.judge-table-row')).toContainText('300점')
+  await row.locator('.judge-table-number').click()
+  await expect(page).toHaveURL(/\/study\/ctf\/2$/)
+  await page.goBack()
+  // The star is a separate control: starring does not open the row.
+  await row.getByRole('button', { name: /즐겨찾기/ }).click()
+  await expect(page).toHaveURL(/\/study\/ctf$/)
+  await expect(row.getByRole('button', { name: /즐겨찾기/ })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('a challenge opens by number, and an old id URL redirects to its number', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  const detailUrls = []
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: [web, app] }))
+  await page.route('**/api/ctf/progress', (route) => route.fulfill({ json: { solvedIds: [] } }))
+  await page.route('**/api/ctf/challenges/*/solvers', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/ctf/challenges/app-state-review', (route) => {
+    detailUrls.push(route.request().url())
+    return route.fulfill({ json: { challenge: app, briefing: '번호로 연 문제입니다.', hint: '힌트', flagFormat: 'COMS{...}', artifacts: [] } })
+  })
+  await page.goto('/study/ctf/2')
+  await expect(page.getByRole('heading', { name: app.title })).toBeVisible()
+  await expect(page.getByText('번호로 연 문제입니다.')).toBeVisible()
+  expect(detailUrls.length).toBeGreaterThan(0)
+  expect(detailUrls.every((url) => url.endsWith('/api/ctf/challenges/app-state-review'))).toBe(true)
+
+  await page.goto('/study/ctf/app-state-review?category=APP')
+  await expect(page).toHaveURL(/\/study\/ctf\/2\?category=APP$/)
+  await expect(page.getByRole('heading', { name: app.title })).toBeVisible()
+  await page.goto('/study/ctf/app-state-review/solvers?tier=gold')
+  await expect(page).toHaveURL(/\/study\/ctf\/2\/solvers\?tier=gold$/)
+  await expect(page.getByRole('region', { name: /푼 사람/ })).toBeVisible()
+})
+
+test('without challenge numbers the catalog and detail still work by id', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  const old = [web, app].map((item) => ({ ...item, number: undefined }))
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: old }))
+  await page.route('**/api/ctf/progress', (route) => route.fulfill({ json: { solvedIds: [] } }))
+  await page.route('**/api/ctf/challenges/*/solvers', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/ctf/challenges/app-state-review', (route) => route.fulfill({ json: {
+    challenge: old[1], briefing: '번호 없는 문제입니다.', hint: '힌트', flagFormat: 'COMS{...}', artifacts: [],
+  } }))
+  await page.goto('/study/ctf')
+  await expect(page.locator('a.judge-table-row', { hasText: app.title })).toHaveAttribute('href', '/study/ctf/app-state-review')
+  await page.getByRole('link', { name: /앱 상태 흐름/ }).click()
+  await expect(page).toHaveURL(/\/study\/ctf\/app-state-review$/)
+  await expect(page.getByText('번호 없는 문제입니다.')).toBeVisible()
+  await expect(page.getByText(/문제 \d+번/)).toHaveCount(0)
+  // Without numbers the default order stays easy-first: the Bronze web challenge precedes the Gold app one.
+  await expect(page.getByRole('navigation', { name: '이전·다음 문제' }).getByRole('link', { name: /이전 문제/ })).toHaveAttribute('href', '/study/ctf/web-session-order')
+})
+
+test('the CTF workspace is centered with a capped width on a 1920px window', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await mockOptionalApis(page)
+  await asMember(page)
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: [web, app] }))
+  await page.route('**/api/ctf/progress', (route) => route.fulfill({ json: { solvedIds: [] } }))
+  await page.route('**/api/ctf/challenges/*/solvers', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/ctf/challenges/app-state-review', (route) => route.fulfill({ json: {
+    challenge: app, briefing: '가상 앱 상태를 확인하세요.', hint: '힌트', flagFormat: 'COMS{...}', artifacts: [{ name: 'a.txt', content: 'x' }],
+  } }))
+  await page.goto('/study/ctf/2')
+  const ws = page.locator('.judge-ws')
+  await expect(page.getByRole('complementary', { name: '플래그 제출' })).toBeVisible()
+  const box = await ws.boundingBox()
+  expect(box.width).toBeLessThanOrEqual(1480)
+  expect(Math.abs(box.x - (1920 - box.x - box.width))).toBeLessThanOrEqual(2)
+  // The flag panel sits to the right of the briefing, level with it.
+  const left = await page.locator('.judge-left').boundingBox()
+  const right = await page.getByRole('complementary', { name: '플래그 제출' }).boundingBox()
+  expect(right.x).toBeGreaterThan(left.x + left.width - 1)
+  expect(Math.abs(right.y - left.y)).toBeLessThan(60)
+  // Tier, category and points sit beside the title in the header.
+  const title = await page.getByRole('heading', { name: app.title }).boundingBox()
+  const tier = await page.locator('.judge-ws-head .judge-tier').boundingBox()
+  expect(tier.x - (title.x + title.width)).toBeLessThan(160)
+})
+
+test('catalog and workspace do not overflow on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await mockOptionalApis(page)
+  await asMember(page)
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: [web, app] }))
+  await page.route('**/api/ctf/progress', (route) => route.fulfill({ json: { solvedIds: [] } }))
+  await page.route('**/api/ctf/challenges/*/solvers', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/ctf/challenges/app-state-review', (route) => route.fulfill({ json: {
+    challenge: app, briefing: '가상 앱 상태를 확인하세요.', hint: '힌트', flagFormat: 'COMS{...}', artifacts: [{ name: 'a.txt', content: 'x'.repeat(300) }],
+  } }))
+  await page.goto('/study/ctf')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+  await page.getByRole('link', { name: /앱 상태 흐름/ }).click()
+  await expect(page.getByLabel('찾은 플래그')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+})
+
+test('the catalog defaults to number order and filters favorites with the same checkbox as the algorithm list', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  const items = [
+    { ...web, id: 'c', number: 3, title: '셋째', tier: 9 },
+    { ...web, id: 'a', number: 1, title: '첫째', tier: 12 },
+    { ...web, id: 'b', number: 2, title: '둘째', tier: 1 },
+  ]
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: items }))
+  await page.route('**/api/ctf/progress', (route) => route.fulfill({ json: { solvedIds: [] } }))
+  await page.goto('/study/ctf')
+  await expect(page.locator('.judge-table-number')).toHaveText(['1', '2', '3'])
+  await expect(page.getByLabel('정렬')).toHaveValue('number')
+  await expect(page.getByRole('button', { name: '초기화' })).toHaveCount(0)
+  await page.getByLabel('정렬').selectOption('recommended')
+  await expect(page.locator('.judge-table-number')).toHaveText(['2', '3', '1'])
+  await page.getByLabel('정렬').selectOption('number')
+  await expect(page.locator('.judge-catalog-filters select option', { hasText: /^즐겨찾기$/ })).toHaveCount(0)
+  await page.locator('.judge-table-item', { hasText: '둘째' }).getByRole('button', { name: /즐겨찾기/ }).click()
+  await page.getByLabel(/즐겨찾기만/).click()
+  await expect(page).toHaveURL(/fav=1/)
+  await expect(page.locator('.judge-table-item')).toHaveCount(1)
+  await expect(page.getByLabel(/즐겨찾기만 \(1\)/)).toBeChecked()
+  // An old status=favorite link becomes the checkbox.
+  await page.goto('/study/ctf?status=favorite')
+  await expect(page).toHaveURL(/fav=1/)
+  await expect(page).not.toHaveURL(/status=/)
+  await expect(page.getByLabel(/즐겨찾기만/)).toBeChecked()
+  await expect(page.locator('.judge-table-item')).toHaveCount(1)
+})
+
+test('prev/next keep category, tier and sort after solving drops the challenge from a status filter', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  const solved = new Set()
+  const items = [
+    { ...web, id: 'w1', number: 1, title: '웹 하나' },
+    { ...app, id: 'a1', number: 2, title: '앱 하나' },
+    { ...app, id: 'a2', number: 3, title: '앱 둘' },
+    { ...web, id: 'w2', number: 4, title: '웹 둘' },
+    { ...app, id: 'a3', number: 5, title: '앱 셋' },
+  ]
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: items }))
+  await page.route('**/api/ctf/progress', (route) => route.fulfill({ json: { solvedIds: [...solved] } }))
+  await page.route('**/api/ctf/challenges/*/solvers', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/ctf/challenges/a2', (route) => route.fulfill({ json: {
+    challenge: items[2], briefing: '둘', hint: '힌트', flagFormat: 'COMS{...}', artifacts: [],
+  } }))
+  await page.route('**/api/ctf/challenges/a2/submissions', (route) => { solved.add('a2'); return route.fulfill({ json: { correct: true, firstSolve: true } }) })
+  await page.goto('/study/ctf/3?category=APP&status=unsolved')
+  const step = page.getByRole('navigation', { name: '이전·다음 문제' })
+  await expect(step.getByRole('link', { name: /다음 문제/ })).toHaveAttribute('href', '/study/ctf/5?category=APP&status=unsolved')
+  await page.getByLabel('찾은 플래그').fill('COMS{x}')
+  await page.getByRole('button', { name: '제출하고 확인' }).click()
+  await expect(page.getByText('✓ 해결한 문제')).toBeVisible()
+  // The solved challenge left the unsolved filter, but the next link stays inside APP, without the status filter.
+  await expect(step.getByRole('link', { name: /다음 문제/ })).toHaveAttribute('href', '/study/ctf/5?category=APP')
+  await expect(step.getByRole('link', { name: /이전 문제/ })).toHaveAttribute('href', '/study/ctf/2?category=APP')
+})
+
+test('the catalog search matches the number by prefix', async ({ page }) => {
+  await mockOptionalApis(page)
+  const items = [2, 10, 11, 12].map((number) => ({ ...web, id: `n${number}`, number, title: `문제 ${'가나다라'[[2, 10, 11, 12].indexOf(number)]}` }))
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: items }))
+  await page.goto('/study/ctf')
+  const search = page.getByRole('searchbox', { name: '문제 검색' })
+  await expect(search).toHaveAttribute('placeholder', '번호, 제목, 주제')
+  await search.fill('1')
+  await expect(page.locator('.judge-table-number')).toHaveText(['10', '11', '12'])
+  await search.fill('#10')
+  await expect(page.locator('.judge-table-number')).toHaveText(['10'])
+  // Like the algorithm list, an exact number match wins over prefix matches.
+  await search.fill('2')
+  await expect(page.locator('.judge-table-number')).toHaveText(['2'])
 })

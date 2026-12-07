@@ -4,6 +4,8 @@ export type CtfCategory = 'WEB' | 'APP' | 'REVERSING' | 'CRYPTO' | 'FORENSICS' |
 export type CtfDifficulty = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
 export type CtfSummary = {
   id: string
+  /** Stable 1..N number shown as "문제 N번". Missing while the backend predates numbering: links fall back to the id. */
+  number?: number
   title: string
   category: CtfCategory
   difficulty: CtfDifficulty

@@ -337,3 +337,21 @@ test('mobile diagnostics return to the editor and a busy run keeps its countdown
   await expect(page.locator('#judge-results')).toContainText('실행 대기 중')
   await expect(page.locator('#judge-results')).toContainText('2초 후 다시 시도할 수 있어요.')
 })
+
+test('the split workspace stays centered at a capped width on large windows, with the tier beside the title', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  for (const width of [1440, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 1000 })
+    await page.goto('/study/algorithms/1100')
+    await expect(page.locator('.judge-ws')).toBeVisible()
+    const ws = await page.locator('.judge-ws').boundingBox()
+    expect(ws.width).toBeLessThanOrEqual(1480)
+    expect(Math.abs(ws.x - (width - ws.x - ws.width))).toBeLessThanOrEqual(2)
+    const statement = await page.locator('.judge-left .ex-statement').boundingBox()
+    expect(statement.width).toBeLessThanOrEqual(700)
+    const title = await page.locator('.judge-ws-head h1').boundingBox()
+    const tier = await page.locator('.judge-ws-head .judge-tier').boundingBox()
+    expect(tier.x - (title.x + title.width)).toBeLessThan(160)
+  }
+})

@@ -254,7 +254,7 @@ function App() {
         <Route path="/study/algorithms/status" element={<AlgorithmStatusPage />} />
         <Route path="/study/algorithms/:problemNumber/:view?" element={<ProblemPage />} />
         <Route path="/study/ctf" element={<CtfCatalogPage />} />
-        <Route path="/study/ctf/:id" element={<CtfChallengePage />} />
+        <Route path="/study/ctf/:ref/:view?" element={<CtfChallengePage />} />
         <Route path="/study/certifications" element={<CertificationPracticePage />} />
         <Route path="/study/certifications/:track" element={<CertificationPracticePage />} />
         <Route path="/study/:id" element={<StudyPage />} />
