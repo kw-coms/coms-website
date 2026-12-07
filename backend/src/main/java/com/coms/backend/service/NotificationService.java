@@ -237,9 +237,9 @@ public class NotificationService {
                 && isCategoryEnabled(post.getAuthorStudentId(), Notification.Type.COMMENT_ON_POST)) {
             sendPush(post.getAuthorStudentId(), "새 댓글", message,
                     Map.of("type", "COMMENT_ON_POST", "postId", String.valueOf(post.getId())));
-            emailService.enqueue(Set.of(post.getAuthorStudentId()), NotificationEmail.Category.COMMENT_ON_POST,
-                    "새 댓글", message, "/community/" + post.getId());
         }
+        emailIfDifferent(post.getAuthorStudentId(), comment.getStudentId(), NotificationEmail.Category.COMMENT_ON_POST,
+                "새 댓글", message, "/community/" + post.getId());
     }
 
     public void notifyCommentReply(CommunityPost post, CommunityComment parent, CommunityComment reply) {
@@ -261,15 +261,15 @@ public class NotificationService {
                 && isCategoryEnabled(parent.getStudentId(), Notification.Type.REPLY_ON_COMMENT)) {
             sendPush(parent.getStudentId(), "새 답글", message,
                     Map.of("type", "REPLY_ON_COMMENT", "postId", String.valueOf(post.getId())));
-            emailService.enqueue(Set.of(parent.getStudentId()), NotificationEmail.Category.REPLY_ON_COMMENT,
-                    "새 답글", message, "/community/" + post.getId());
         }
+        emailIfDifferent(parent.getStudentId(), reply.getStudentId(), NotificationEmail.Category.REPLY_ON_COMMENT,
+                "새 답글", message, "/community/" + post.getId());
     }
 
     public void notifyPostRestored(CommunityPost post, String adminStudentId, String adminName) {
         String actorName = adminName == null || adminName.isBlank() ? "관리자" : adminName;
         String message = actorName + "님이 삭제 보관함에서 \"" + post.getTitle() + "\" 글을 복원했습니다.";
-        if (createIfDifferent(
+        createIfDifferent(
                 post.getAuthorStudentId(),
                 adminStudentId,
                 Notification.Type.COMMUNITY_POST_RESTORED,
@@ -277,10 +277,9 @@ public class NotificationService {
                 null,
                 null,
                 message
-        )) {
-            emailService.enqueue(Set.of(post.getAuthorStudentId()), NotificationEmail.Category.MODERATION,
-                    "내 글이 복원되었습니다", message, "/community/" + post.getId());
-        }
+        );
+        emailIfDifferent(post.getAuthorStudentId(), adminStudentId, NotificationEmail.Category.MODERATION,
+                "내 글이 복원되었습니다", message, "/community/" + post.getId());
     }
 
     public void notifyPostDeleted(DeletedCommunityPost snapshot, String actorStudentId, String actorName) {
@@ -289,7 +288,7 @@ public class NotificationService {
                 ? "삭제 사유가 기록되지 않았습니다."
                 : snapshot.getDeletionReason();
         String message = moderatorName + "님이 \"" + snapshot.getTitle() + "\" 글을 삭제했습니다. 사유: " + reason;
-        if (createIfDifferent(
+        createIfDifferent(
                 snapshot.getAuthorStudentId(),
                 actorStudentId,
                 Notification.Type.COMMUNITY_POST_DELETED,
@@ -297,10 +296,9 @@ public class NotificationService {
                 null,
                 null,
                 message
-        )) {
-            emailService.enqueue(Set.of(snapshot.getAuthorStudentId()), NotificationEmail.Category.MODERATION,
-                    "내 글이 삭제되었습니다", message, null);
-        }
+        );
+        emailIfDifferent(snapshot.getAuthorStudentId(), actorStudentId, NotificationEmail.Category.MODERATION,
+                "내 글이 삭제되었습니다", message, null);
     }
 
     public Notification notifyExternalInvite(String recipientStudentId,
@@ -654,7 +652,8 @@ public class NotificationService {
         for (String studentId : recipients) {
             sendPush(studentId, "새 공지", message, data);
         }
-        emailService.enqueue(recipients, NotificationEmail.Category.NOTICE, message,
+        // Email has its own per-category preference, independent of the in-app one above.
+        emailService.enqueue(allStudentIds, NotificationEmail.Category.NOTICE, message,
                 "새 공지가 올라왔습니다.\n\n" + notice.getTitle(), "/notices/" + notice.getId());
     }
 
@@ -687,39 +686,49 @@ public class NotificationService {
                 .forEach(Notification::markRead);
     }
 
-    private boolean createIfDifferent(String recipientStudentId,
-                                      String actorStudentId,
-                                      Notification.Type type,
-                                      Long postId,
-                                      Long commentId,
-                                      Long noticeId,
-                                      String message) {
-        return createIfDifferent(recipientStudentId, actorStudentId, false, type, postId, commentId, noticeId, message);
+    private void createIfDifferent(String recipientStudentId,
+                                   String actorStudentId,
+                                   Notification.Type type,
+                                   Long postId,
+                                   Long commentId,
+                                   Long noticeId,
+                                   String message) {
+        createIfDifferent(recipientStudentId, actorStudentId, false, type, postId, commentId, noticeId, message);
     }
 
     /**
      * @param hideActor the actor decides whether a notification is due (nobody is notified of
      *                  their own action) but is not stored with it — for activity whose author
      *                  must stay unknown to the recipient.
-     * @return whether a notification was saved
      */
-    private boolean createIfDifferent(String recipientStudentId,
-                                      String actorStudentId,
-                                      boolean hideActor,
-                                      Notification.Type type,
-                                      Long postId,
-                                      Long commentId,
-                                      Long noticeId,
-                                      String message) {
+    private void createIfDifferent(String recipientStudentId,
+                                   String actorStudentId,
+                                   boolean hideActor,
+                                   Notification.Type type,
+                                   Long postId,
+                                   Long commentId,
+                                   Long noticeId,
+                                   String message) {
         if (recipientStudentId == null || recipientStudentId.equals(actorStudentId)) {
-            return false;
+            return;
         }
         if (!isCategoryEnabled(recipientStudentId, type)) {
-            return false;
+            return;
         }
         notificationRepository.save(build(recipientStudentId, hideActor ? null : actorStudentId,
                 type, postId, commentId, noticeId, message));
-        return true;
+    }
+
+    /**
+     * Email follows its own per-category preference (checked in the email service), not the
+     * in-app one: a member can turn in-app notices off and still get mail. Only the
+     * "nobody is told about their own action" rule is shared.
+     */
+    private void emailIfDifferent(String recipientStudentId, String actorStudentId, NotificationEmail.Category category,
+                                  String subject, String message, String linkPath) {
+        if (recipientStudentId != null && !recipientStudentId.equals(actorStudentId)) {
+            emailService.enqueue(Set.of(recipientStudentId), category, subject, message, linkPath);
+        }
     }
 
     private Notification build(String recipientStudentId,
