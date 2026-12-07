@@ -1,5 +1,6 @@
 import PageHeading from '../components/PageHeading'
 import { useEffect, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import {
   changePassword,
   confirmEmailVerification,
@@ -18,7 +19,6 @@ import {
   unsubscribeFromPush,
 } from '../services/webPush'
 import { useAuth } from '../contexts/useAuth'
-import { getLogoAsset } from '../utils/logoAssets'
 import { showToast } from '../components/common/Toast'
 import { PASSWORD_PATTERN, PASSWORD_MESSAGE, PASSWORD_TOO_LONG_MESSAGE, isPasswordTooLong } from '../utils/passwordPolicy'
 import { getClubRoom } from '../services/siteSettingsApi'
@@ -40,10 +40,10 @@ const SETTINGS_LINKS = [
 const INTEREST_OPTIONS = ['웹', '앱', '보안', '알고리즘', '아두이노', '디자인']
 
 function choiceButtonClass(active) {
-  return `min-h-11 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+  return `min-h-11 rounded-full border px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] ${
     active
-      ? 'bg-[var(--app-accent)] text-white'
-      : 'border border-black/10 bg-[var(--app-surface-soft)] text-[var(--app-text)] hover:bg-white'
+      ? 'border-[var(--app-accent-border)] bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]'
+      : 'border-[var(--app-hairline)] bg-[var(--app-surface-soft)] text-[var(--app-text)] hover:border-[var(--app-accent-border)]'
   }`
 }
 
@@ -113,7 +113,7 @@ function InterestsSelector({ selected, onChange, otherText, onOtherChange, input
       </div>
       {hasOther && (
         <div className="space-y-1">
-          <p className="text-xs font-semibold text-[var(--theme-body-muted)]/80">기타 관심 분야</p>
+          <p className="text-xs font-semibold text-[var(--app-muted)]">기타 관심 분야</p>
           <div className={frameClass}>
             <input
               aria-label="기타 관심 분야"
@@ -160,12 +160,12 @@ function NotificationToggle({ checked, onChange, label, description, disabled }:
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]/40 disabled:cursor-wait disabled:opacity-60 ${
-          checked ? 'bg-[var(--app-accent)]' : 'bg-black/20'
+        className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]/40 disabled:cursor-not-allowed disabled:opacity-45 ${
+          checked ? 'bg-[var(--app-accent)]' : 'bg-[var(--app-hairline-strong)]'
         }`}
       >
         <span
-          className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+          className={`inline-block h-5 w-5 transform rounded-full bg-[var(--app-surface-elevated)] ring-1 ring-[var(--app-hairline)] transition ${
             checked ? 'translate-x-5' : 'translate-x-1'
           }`}
         />
@@ -269,7 +269,7 @@ function ClubRoomSection({ cardClass, helperTextClass }: { cardClass: string; he
     <div className={`${cardClass}`}>
       <h3 className="text-base font-bold">동아리방</h3>
       <p className={helperTextClass}>동아리방 출입 비밀번호는 회원에게만 표시됩니다. 외부에 공유하지 마세요.</p>
-      {error && <p className="mt-2 text-sm font-semibold text-red-500">{error}</p>}
+      {error && <p className="mt-2 text-sm font-semibold text-[var(--app-danger)]">{error}</p>}
       {!error && doorCode !== null && (
         doorCode === '' ? (
           <p className="mt-3 text-sm font-semibold text-[var(--app-subtle)]">아직 등록된 비밀번호가 없습니다.</p>
@@ -281,7 +281,7 @@ function ClubRoomSection({ cardClass, helperTextClass }: { cardClass: string; he
             <button
               type="button"
               onClick={() => setRevealed((value) => !value)}
-              className="rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface)] px-3 py-1.5 text-xs font-bold text-[var(--app-muted)] transition hover:text-[var(--app-text)]"
+              className="apple-action-secondary inline-flex h-9 items-center px-3.5 text-[13px]"
             >
               {revealed ? '가리기' : '보기'}
             </button>
@@ -328,7 +328,7 @@ function NotificationPreferencesSection({ cardClass, helperTextClass, primaryBtn
   }
 
   return (
-    <form onSubmit={handleSubmit} className={`${cardClass} space-y-4`}>
+    <form onSubmit={handleSubmit} className={`${cardClass} space-y-5`}>
       <div>
         <h3 className="text-base font-bold">알림 설정</h3>
         <p className={helperTextClass}>받고 싶은 알림 종류를 선택할 수 있습니다. 끈 항목은 더 이상 받지 않습니다.</p>
@@ -337,7 +337,7 @@ function NotificationPreferencesSection({ cardClass, helperTextClass, primaryBtn
       <PushNotificationCard helperTextClass={helperTextClass} />
 
       {loading && <p className={helperTextClass}>알림 설정을 불러오는 중...</p>}
-      {loadError && <p className="text-sm text-red-500">{loadError}</p>}
+      {loadError && <p className="text-sm text-[var(--app-danger)]">{loadError}</p>}
 
       {!loading && !loadError && prefs && (
         <>
@@ -436,15 +436,19 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
     { label: '공백 없음', ok: newPassword.length > 0 && !/\s/.test(newPassword) },
   ]
 
-  const panelClass = 'rounded-lg border border-black/10 bg-white/88 p-5 text-[var(--app-text)] shadow-[0_24px_70px_rgba(0,0,0,0.1)] backdrop-blur-xl sm:p-8'
-  const frameClass = 'rounded-lg bg-black/10 p-px'
-  const inputClass = 'w-full rounded-lg bg-white px-4 py-3 text-[var(--app-text)] outline-none placeholder:text-[var(--app-subtle)] transition focus:ring-2 focus:ring-[var(--app-accent)]/24'
-  const textareaClass = `${inputClass} min-h-28 resize-y leading-6`
-  const btnClass = 'rounded-lg border border-black/10 bg-white px-4 py-2.5 font-semibold text-[var(--app-text)] shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition hover:bg-[var(--app-surface-soft)] disabled:cursor-wait disabled:opacity-60'
-  const primaryBtnClass = 'rounded-lg bg-[var(--app-accent)] px-4 py-2.5 font-semibold text-white shadow-[0_10px_28px_rgba(0,113,227,0.22)] transition hover:bg-[var(--app-accent-hover)] disabled:cursor-wait disabled:opacity-60'
-  const cardClass = 'rounded-lg border border-black/10 bg-[var(--app-surface-soft)] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.05)] sm:p-5'
-  const fieldCardClass = 'rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] p-3'
-  const helperTextClass = 'text-xs leading-5 text-[var(--app-subtle)]'
+  // DESIGN.md: inputs 44 high r8 with a 1px line (16px text on phones), pill buttons 44 high 14/700,
+  // cards r8 with a 1px line and 20 inside, no shadows; --app-* tokens only so dark mode needs no overrides.
+  const frameClass = 'min-w-0'
+  const controlClass = 'w-full rounded-lg border border-[var(--app-hairline-strong)] bg-[var(--app-surface)] px-3 text-base text-[var(--app-text)] outline-none placeholder:text-[var(--app-subtle)] transition focus:border-[var(--app-accent)] focus:ring-2 focus:ring-[var(--app-accent-border)] disabled:cursor-not-allowed disabled:bg-[var(--app-surface-soft)] disabled:text-[var(--app-muted)] sm:text-sm'
+  const inputClass = `h-11 ${controlClass}`
+  const textareaClass = `min-h-30 resize-y py-2.5 leading-relaxed ${controlClass}`
+  const btnClass = 'apple-action-secondary inline-flex h-11 items-center justify-center px-5 text-sm disabled:cursor-not-allowed disabled:opacity-45'
+  const primaryBtnClass = 'apple-action-primary inline-flex h-11 items-center justify-center px-5 text-sm disabled:cursor-not-allowed disabled:opacity-45'
+  const cardClass = 'rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] p-5 text-[var(--app-text)]'
+  const fieldCardClass = 'min-w-0'
+  const helperTextClass = 'text-[13px] leading-5 text-[var(--app-muted)]'
+  // Tool-page title. `!` because the shared .page-heading > h1.page-title rule sits outside Tailwind's layers.
+  const titleClass = 'text-[length:clamp(1.75rem,3vw,2.75rem)]! leading-[1.2]! font-bold'
   const miniAppProfiles = [
     {
       key: 'worldcup',
@@ -575,26 +579,17 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-center sm:justify-start">
-        <button
-          type="button"
-          onClick={onBack}
-          className="rounded-full border border-black/10 bg-white/80 px-4 py-2 text-sm font-semibold text-[var(--app-text)] shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition hover:bg-white"
-        >
-          돌아가기
-        </button>
-      </div>
+    // A form page: 960px wide (DESIGN.md --w-form), the page header on the page itself, not in a panel.
+    <div className="mx-auto w-full max-w-240">
+      <button type="button" onClick={onBack} className="apple-action-secondary inline-flex h-9 items-center gap-1.5 px-3.5 text-[13px]">
+        <ArrowLeft size={16} aria-hidden="true" />돌아가기
+      </button>
 
-      <div className="rounded-lg bg-white/70 p-px shadow-[0_24px_70px_rgba(0,0,0,0.1)]">
-        <section className={panelClass}>
-          <div className="mb-5 flex flex-col items-center gap-3 text-center sm:mb-6 sm:flex-row sm:items-center sm:gap-4 sm:text-left">
-            <img src={getLogoAsset('COMs_logo_vec')} alt="KW COM's" className="h-10 w-10 flex-shrink-0 object-contain sm:h-12 sm:w-12" />
-            <div className="min-w-0">
-              <PageHeading className="text-lg font-bold leading-snug sm:text-xl">계정 설정</PageHeading>
-              <p className="text-sm leading-5 text-[var(--theme-body-muted)]/85">회원 정보, 이메일 인증, 비밀번호를 관리합니다.</p>
-            </div>
-          </div>
+        <section className="mt-6 text-[var(--app-text)]">
+          <header className="mb-8">
+            <PageHeading className={titleClass}>계정 설정</PageHeading>
+            <p className="mt-3 text-lg leading-relaxed text-[var(--app-muted)]">회원 정보, 이메일 인증, 비밀번호를 관리합니다.</p>
+          </header>
 
           {/* Phones keep the single column; from 1024px the section list stays beside the content. */}
           <div className="lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-10">
@@ -602,7 +597,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
             <ul className="sticky top-24 mt-4 space-y-1">
               {SETTINGS_LINKS.map(([id, label]) => (
                 <li key={id}>
-                  <a href={`#${id}`} className="block rounded-lg px-3 py-2 text-sm font-semibold text-[var(--app-muted)] transition hover:bg-[var(--app-surface-soft)] hover:text-[var(--app-text)]">{label}</a>
+                  <a href={`#${id}`} className="flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold text-[var(--app-muted)] transition hover:bg-[var(--app-surface-soft)] hover:text-[var(--app-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]">{label}</a>
                 </li>
               ))}
             </ul>
@@ -610,7 +605,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
           <div className="min-w-0">
 
           <SettingsSection id="settings-profile" title="회원 정보">
-          <form onSubmit={handleProfileSubmit} className={`${cardClass} space-y-4`}>
+          <form onSubmit={handleProfileSubmit} className={`${cardClass} space-y-5`}>
             <div>
               <h3 className="text-base font-bold">회원 정보</h3>
               <p className={helperTextClass}>연락처와 관심 분야, 사이트 글꼴을 바꿀 수 있습니다.</p>
@@ -618,13 +613,13 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className={fieldCardClass}>
-                <label className="mb-2 block text-sm text-[var(--theme-body-muted)]/90">이름</label>
+                <label className="mb-1.5 block text-sm font-semibold text-[var(--app-text)]">이름</label>
                 <div className={frameClass}>
                   <input value={user?.name || ''} className={inputClass} disabled />
                 </div>
               </div>
               <div className={fieldCardClass}>
-                <label className="mb-2 block text-sm text-[var(--theme-body-muted)]/90">학번</label>
+                <label className="mb-1.5 block text-sm font-semibold text-[var(--app-text)]">학번</label>
                 <div className={frameClass}>
                   <input value={user?.studentId || ''} className={inputClass} disabled />
                 </div>
@@ -632,7 +627,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
             </div>
 
             <div className={fieldCardClass}>
-              <label className="mb-2 block text-sm text-[var(--theme-body-muted)]/90">전화번호</label>
+              <label className="mb-1.5 block text-sm font-semibold text-[var(--app-text)]">전화번호</label>
               <div className={frameClass}>
                 <input
                   value={profileForm.phone}
@@ -646,8 +641,8 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
             </div>
 
             <div className={fieldCardClass}>
-              <label className="mb-2 block text-sm text-[var(--theme-body-muted)]/90">
-                관심 분야 <span className="font-normal text-[var(--theme-body-muted)]">(복수 선택 가능)</span>
+              <label className="mb-1.5 block text-sm font-semibold text-[var(--app-text)]">
+                관심 분야 <span className="font-normal text-[var(--app-muted)]">(복수 선택 가능)</span>
               </label>
               <InterestsSelector
                 selected={selectedInterests}
@@ -660,7 +655,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
             </div>
 
             <div className={fieldCardClass}>
-              <label htmlFor="account-font-select" className="mb-2 block text-sm text-[var(--theme-body-muted)]/90">사이트 폰트</label>
+              <label htmlFor="account-font-select" className="mb-1.5 block text-sm font-semibold text-[var(--app-text)]">사이트 폰트</label>
               <div className={frameClass}>
                 <select
                   id="account-font-select"
@@ -676,7 +671,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
               </div>
               <p
                 data-testid="account-font-preview"
-                className="mt-3 rounded-lg border border-black/10 bg-white px-4 py-3 text-base text-[var(--app-text)]"
+                className="mt-3 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-4 py-3 text-base text-[var(--app-text)]"
                 style={{ fontFamily: fontFamilyValue(selectedFont) }}
               >
                 한글 English 123 · 선택한 폰트 미리보기
@@ -684,7 +679,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
             </div>
 
             <div className={fieldCardClass}>
-              <label className="mb-2 block text-sm text-[var(--theme-body-muted)]/90">포부</label>
+              <label className="mb-1.5 block text-sm font-semibold text-[var(--app-text)]">포부</label>
               <div className={frameClass}>
                 <textarea
                   value={profileForm.aspiration}
@@ -697,7 +692,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
             </div>
 
             {profileMessage && <div className="text-sm text-[var(--app-accent-text)]">{profileMessage}</div>}
-            {profileError && <div role="alert" className="text-sm text-red-500">{profileError}</div>}
+            {profileError && <div role="alert" className="text-sm text-[var(--app-danger)]">{profileError}</div>}
 
             <button type="submit" className={primaryBtnClass} disabled={loadingAction === 'profile'}>
               {loadingAction === 'profile' ? '저장 중...' : '회원 정보 저장'}
@@ -727,10 +722,10 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
             <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h3 className="font-semibold">이메일 인증</h3>
-                <p className="text-sm text-[var(--theme-body-muted)]/85">{user?.email || '-'}</p>
+                <p className="text-sm text-[var(--app-muted)]">{user?.email || '-'}</p>
                 <p className={helperTextClass}>인증이 필요한 기능을 쓰기 전에 이메일 상태를 확인합니다.</p>
               </div>
-              <span className={`rounded-full px-3 py-1 text-xs font-semibold ${user?.emailVerified ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]' : 'bg-amber-100 text-amber-800'}`}>
+              <span className={`inline-flex h-6 w-fit items-center rounded-full border px-2.5 text-xs font-semibold ${user?.emailVerified ? 'border-[var(--app-accent-border)] bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]' : 'border-[var(--app-danger)] text-[var(--app-danger)]'}`}>
                 {user?.emailVerified ? '인증 완료' : '미인증'}
               </span>
             </div>
@@ -757,18 +752,18 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
             )}
 
             {emailMessage && <div className="mt-3 text-sm text-[var(--app-accent-text)]">{emailMessage}</div>}
-            {emailError && <div role="alert" className="mt-3 text-sm text-red-500">{emailError}</div>}
+            {emailError && <div role="alert" className="mt-3 text-sm text-[var(--app-danger)]">{emailError}</div>}
           </div>
           </SettingsSection>
 
           <SettingsSection id="settings-password" title="비밀번호">
-          <form onSubmit={handlePasswordSubmit} className={`${cardClass} space-y-4`}>
+          <form onSubmit={handlePasswordSubmit} className={`${cardClass} space-y-5`}>
             <div>
               <h3 className="font-semibold">비밀번호 변경</h3>
               <p className={helperTextClass}>변경하면 이 기기를 포함한 모든 기기에서 로그아웃되며, 새 비밀번호로 다시 로그인해야 합니다.</p>
             </div>
             <div className={fieldCardClass}>
-              <label className="mb-2 block text-sm text-[var(--theme-body-muted)]/90">현재 비밀번호</label>
+              <label className="mb-1.5 block text-sm font-semibold text-[var(--app-text)]">현재 비밀번호</label>
               <div className={frameClass}>
                 <input
                   type="password"
@@ -783,7 +778,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className={fieldCardClass}>
-                <label className="mb-2 block text-sm text-[var(--theme-body-muted)]/90">새 비밀번호</label>
+                <label className="mb-1.5 block text-sm font-semibold text-[var(--app-text)]">새 비밀번호</label>
                 <div className={frameClass}>
                   <input
                     type="password"
@@ -796,7 +791,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
                 </div>
               </div>
               <div className={fieldCardClass}>
-                <label className="mb-2 block text-sm text-[var(--theme-body-muted)]/90">새 비밀번호 확인</label>
+                <label className="mb-1.5 block text-sm font-semibold text-[var(--app-text)]">새 비밀번호 확인</label>
                 <div className={frameClass}>
                   <input
                     type="password"
@@ -810,14 +805,14 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
               </div>
             </div>
 
-            <div className="rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] p-3">
-              <p className="mb-2 text-xs font-bold text-[var(--theme-body-muted)]/85">비밀번호 조건</p>
+            <div className="rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] p-3">
+              <p className="mb-2 text-xs font-semibold text-[var(--app-muted)]">비밀번호 조건</p>
               <div className="flex flex-wrap gap-2">
                 {passwordChecks.map((check) => (
                   <span
                     key={check.label}
-                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                      check.ok ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]' : 'bg-white/64 text-[var(--theme-body-muted)]'
+                    className={`inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold ${
+                      check.ok ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]' : 'bg-[var(--app-surface-soft)] text-[var(--app-muted)]'
                     }`}
                   >
                     {check.ok ? '✓ ' : ''}{check.label}
@@ -826,7 +821,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
               </div>
             </div>
 
-            {passwordError && <div role="alert" className="text-sm text-red-500">{passwordError}</div>}
+            {passwordError && <div role="alert" className="text-sm text-[var(--app-danger)]">{passwordError}</div>}
 
             <button type="submit" className={btnClass} disabled={loadingAction === 'password'}>
               {loadingAction === 'password' ? '변경 중...' : '비밀번호 변경'}
@@ -854,14 +849,14 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
                     href={profile.href}
                     target="_blank"
                     rel="noreferrer"
-                    className="rounded-lg border border-black/10 bg-white/72 p-4 text-left shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition hover:-translate-y-0.5 hover:bg-white"
+                    className="rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] p-4 text-left transition hover:border-[var(--app-accent-border)]"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <p className="text-sm font-bold text-[var(--app-accent-text)]">{profile.label}</p>
                         <p className="mt-1 text-xs font-semibold leading-5 text-[var(--app-subtle)]">{profile.description}</p>
                       </div>
-                      <span className="rounded-full bg-[var(--app-accent-soft)] px-2.5 py-1 text-xs font-bold text-[var(--app-accent-text)]">
+                      <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-[var(--app-accent-soft)] px-2.5 text-xs font-semibold text-[var(--app-accent-text)]">
                         {profile.documents.length}개
                       </span>
                     </div>
@@ -887,7 +882,6 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
           </div>
 
         </section>
-      </div>
     </div>
   )
 }
