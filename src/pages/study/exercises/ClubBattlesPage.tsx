@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Clock3, Copy, Swords, Trophy } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import PageHeading from '../../../components/PageHeading'
@@ -91,6 +91,7 @@ function BattleContent() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const carriedError = useRef('')
   const [now, setNow] = useState(Date.now)
 
   const showRoom = useCallback((value: BattleView) => {
@@ -103,7 +104,9 @@ function BattleContent() {
     const controller = new AbortController()
     const load = async () => {
       setLoading(true)
-      setError('')
+      // A join error survives the URL change that dismisses the invite preview.
+      setError(carriedError.current)
+      carriedError.current = ''
       try {
         if (requestedCode) {
           if (!roomCode(requestedCode)) throw new Error('초대 코드는 영문·숫자 12자리예요.')
@@ -158,7 +161,7 @@ function BattleContent() {
         const again = await requestJudgeClub<{ battle?: BattleView; invite?: BattleInvite }>({ action: 'battle-get', code: String(body.code) }).catch(() => null)
         if (again?.battle) { setInvite(null); showRoom(again.battle) }
         else if (again?.invite?.status === 'waiting') setInvite(again.invite)
-        else { setInvite(null); setRoom(null); setSearch({}, { replace: true }) }
+        else { carriedError.current = cause.message; setInvite(null); setRoom(null); setSearch({}, { replace: true }) }
       }
     } finally { setBusy(false) }
   }

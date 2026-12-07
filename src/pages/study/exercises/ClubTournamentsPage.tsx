@@ -69,6 +69,7 @@ function TournamentForm({ event, busy, onSave }: {
   const [draft, setDraft] = useState<Draft>(() => event ? draftFromEvent(event) : emptyDraft())
   const [queryError, setQueryError] = useState('')
   const roundCount = roundsFor(draft.capacity)
+  const legacy = draft.scoring === 'legacy'
   const problemTitle = (number: string) => catalog.find(entry => String(entry.number) === number)?.problem.title
   const updateRound = (index: number, value: DraftRound) => setDraft(current => ({
     ...current, rounds: current.rounds.map((round, at) => at === index ? value : round),
@@ -129,13 +130,14 @@ function TournamentForm({ event, busy, onSave }: {
     <div className="club-tournament-section-head">
       <h3>라운드별 문제</h3>
       <p>라운드마다 경기 시간과 문제·배점을 정하세요. 참가자가 적으면 마지막 라운드 구성을 사용합니다.</p>
+      {legacy && <p role="note">기존 방식은 라운드마다 문제 1개와 같은 시간만 저장돼요. 다른 점수 방식을 고르면 모든 설정을 쓸 수 있어요.</p>}
       <Link to="/study/algorithms/authoring">새 문제 만들기 또는 문제 등록 요청</Link>
     </div>
     <div className="club-tournament-round-editor">
       {draft.rounds.slice(0, roundCount).map((round, roundIndex) => <section key={roundIndex} className="club-tournament-round-config" aria-label={roundIndex === roundCount - 1 ? '결승 설정' : String(roundIndex + 1) + '라운드 설정'}>
         <div className="club-tournament-round-config-head">
           <h4>{roundIndex === roundCount - 1 ? '결승' : String(roundIndex + 1) + '라운드'}</h4>
-          <label>경기 시간 (분)<input type="number" min={1} max={180} value={round.durationMinutes} onChange={e => updateRound(roundIndex, { ...round, durationMinutes: e.target.value })} /></label>
+          <label>경기 시간 (분)<input type="number" min={1} max={180} disabled={legacy && roundIndex > 0} value={legacy && roundIndex > 0 ? draft.rounds[0].durationMinutes : round.durationMinutes} onChange={e => updateRound(roundIndex, { ...round, durationMinutes: e.target.value })} /></label>
         </div>
         <div className="club-tournament-problem-grid">
           {round.problems.map((problem, problemIndex) => <div key={problemIndex} className="club-tournament-problem-row">
@@ -147,7 +149,7 @@ function TournamentForm({ event, busy, onSave }: {
               }} placeholder="번호로 검색" />
               {problemTitle(problem.number) && <small>{problemTitle(problem.number)}</small>}
             </label>
-            <label>배점<input type="number" min={1} max={1000} value={problem.points} onChange={e => {
+            <label>배점<input type="number" min={1} max={1000} disabled={legacy} value={problem.points} onChange={e => {
               const next = [...round.problems]
               next[problemIndex] = { ...problem, points: e.target.value }
               updateRound(roundIndex, { ...round, problems: next })
@@ -167,7 +169,7 @@ function TournamentForm({ event, busy, onSave }: {
             </div>
           </div>)}
         </div>
-        <button type="button" disabled={round.problems.length >= 12} onClick={() => updateRound(roundIndex, { ...round, problems: [...round.problems, { number: '', points: '100' }] })}><Plus size={16} aria-hidden="true" />문제 추가</button>
+        <button type="button" disabled={legacy || round.problems.length >= 12} onClick={() => updateRound(roundIndex, { ...round, problems: [...round.problems, { number: '', points: '100' }] })}><Plus size={16} aria-hidden="true" />문제 추가</button>
       </section>)}
       <datalist id="club-tournament-problems">{catalog.map(({ number, problem }) => <option key={number} value={number}>{problem.title}</option>)}</datalist>
     </div>
