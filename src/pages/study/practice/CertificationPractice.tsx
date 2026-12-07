@@ -75,11 +75,12 @@ function PracticalPractice({ track }: { track: CertificationTrack }) {
 }
 
 function StudyMaterial({ track }: { track: CertificationTrack }) {
-  return <section className="cert-panel" aria-label="학습 자료">
+  return <section className="cert-panel cert-material" aria-label="학습 자료">
     <nav className="cert-toc" aria-label="과목 목차">{track.sections.map((section) => <a key={section.id} href={`#cert-${section.id}`}>{section.title}</a>)}</nav>
     <div className="cert-sections">{track.sections.map((section) => <article key={section.id} id={`cert-${section.id}`}>
       <h2>{section.title}</h2>
       <p>{section.concept}</p>
+      {section.deepDive?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
       {section.keyPoints && section.keyPoints.length > 0 && <>
         <h3>핵심 정리</h3>
         <ul className="cert-keypoints">{section.keyPoints.map((point) => <li key={point}>{point}</li>)}</ul>
@@ -93,6 +94,13 @@ function StudyMaterial({ track }: { track: CertificationTrack }) {
             : <td key={`${cellIndex}-${cell}`}>{cell}</td>)}</tr>)}</tbody>
         </table>
       </div>}
+      {section.examples && section.examples.length > 0 && <>
+        <h3>기출 유형 예제</h3>
+        <ol className="cert-examples">{section.examples.map((example) => <li key={example.problem}>
+          <p>{example.problem}</p>
+          <details><summary>풀이 보기</summary><p className="cert-solution">{example.solution}</p></details>
+        </li>)}</ol>
+      </>}
       <h3>예제로 확인</h3><p>{section.workedExample}</p>
       <h3>자주 틀리는 지점</h3><p>{section.commonMistake}</p>
     </article>)}</div>

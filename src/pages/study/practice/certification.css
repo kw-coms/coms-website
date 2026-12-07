@@ -21,6 +21,14 @@
 .cert-sections h2, .cert-practical h2 { margin: 0 0 12px; font-size: 21px; }
 .cert-sections h3 { margin: 22px 0 6px; font-size: 15px; }
 .cert-sections p, .cert-practical p { margin: 0; line-height: 1.7; }
+.cert-sections h2 + p ~ p { margin-top: 12px; }
+.cert-examples { margin: 0; padding-left: 1.4em; display: grid; gap: 12px; }
+.cert-examples li { padding: 12px 14px; border-radius: 12px; background: var(--app-surface-soft); }
+.cert-examples li::marker { color: var(--app-accent-text); font-weight: 750; }
+.cert-examples details { margin-top: 8px; }
+.cert-examples summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--app-accent-text); font-weight: 750; }
+.cert-examples summary:focus-visible { outline: 3px solid var(--app-accent); outline-offset: 3px; }
+.cert-solution { white-space: pre-line; }
 .cert-practicals { display: grid; gap: 16px; margin-top: 20px; }
 .cert-practical pre { overflow-x: auto; margin: 16px 0; padding: 16px; border-radius: 10px; background: var(--app-surface-soft); white-space: pre-wrap; word-break: break-word; font-size: 14px; }
 .cert-practical form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-top: 18px; }
@@ -39,4 +47,10 @@
 .cert-table th, .cert-table td { padding: 9px 14px; text-align: left; vertical-align: top; border-top: 1px solid var(--app-hairline); }
 .cert-table thead th { background: var(--app-accent-soft); color: var(--app-accent-text); font-weight: 750; white-space: nowrap; }
 .cert-table tbody th { font-weight: 700; color: var(--app-text); white-space: nowrap; }
+@media (min-width: 1024px) {
+  .cert-course { width: min(100% - 48px, 1180px); }
+  .cert-course > .cert-panel:not(.cert-material) { max-width: 880px; }
+  .cert-material { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+  .cert-material .cert-toc { position: sticky; top: 90px; flex-direction: column; flex-wrap: nowrap; max-height: calc(100vh - 110px); overflow-y: auto; margin: 0; }
+}
 @media (max-width: 640px) { .cert-catalog ul { grid-template-columns: 1fr; } .cert-practical form { grid-template-columns: 1fr; } .cert-table { font-size: 13px; } .cert-table th, .cert-table td { padding: 8px 10px; } }

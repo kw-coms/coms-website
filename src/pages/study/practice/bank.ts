@@ -1,3 +1,5 @@
+import { sqldStarterQuestions } from './certs/sqld'
+import { engineerStarterQuestions } from './certs/engineer'
 export interface ChoiceQuestion {
   id: string
   chapter: string
@@ -221,26 +223,6 @@ export const courseQuestions: Record<string, ChoiceQuestion[]> = Object.fromEntr
 )
 
 export const certificationQuestions: Record<string, { title: string; questions: ChoiceQuestion[] }> = {
-  sqld: {
-    title: 'SQLD 기초 개념 연습',
-    questions: [
-      { id: 'sqld-key', chapter: '데이터 모델링의 이해', prompt: '회원 테이블에서 각 회원을 안정적으로 구별하려면 어떤 열이 적절할까요?', choices: ['고유 회원 ID', '이름만', '가입 월만'], answer: 0, explanation: '이름은 중복될 수 있으므로 고유 식별자를 사용합니다.' },
-      { id: 'sqld-fk', chapter: '데이터 모델링의 이해', prompt: '출석 기록이 존재하는 회원만 가리키게 하려면?', choices: ['회원 ID 외래키', '자유 텍스트 이름', '작성 시각만'], answer: 0, explanation: '외래키는 참조 대상 회원의 존재를 확인합니다.' },
-      { id: 'sqld-join', chapter: 'SQL 활용', prompt: '출석이 없는 회원도 전체 목록에 표시하려면?', choices: ['회원에서 출석으로 LEFT JOIN', '출석에서 회원으로 INNER JOIN만', '출석 테이블만 조회'], answer: 0, explanation: 'LEFT JOIN은 왼쪽 회원의 행을 보존합니다.' },
-      { id: 'sqld-count', chapter: 'SQL 기본', prompt: '모임별 출석 인원을 계산할 때 사용할 집계 함수는?', choices: ['COUNT', 'ORDER BY', 'LIMIT'], answer: 0, explanation: 'COUNT는 조건에 맞는 행 수를 셉니다.' },
-      { id: 'sqld-null', chapter: 'SQL 활용', prompt: 'LEFT JOIN 결과에 출석 기록이 없는 회원은 출석 열이 무엇으로 나타날까요?', choices: ['NULL', '항상 0', '항상 빈 문자열'], answer: 0, explanation: '매칭된 행이 없으면 오른쪽 테이블의 값은 NULL입니다.' },
-      { id: 'sqld-unique', chapter: '데이터 모델링의 이해', prompt: '같은 회원이 같은 모임에 출석 기록을 두 번 남기지 않게 하려면?', choices: ['모임 ID와 회원 ID의 UNIQUE 제약', '날짜를 제목에 추가', '화면에서 버튼만 숨기기'], answer: 0, explanation: '데이터베이스의 유일성 제약이 중복 기록을 막습니다.' },
-    ],
-  },
-  engineer: {
-    title: '정보처리기사 기초 개념 연습',
-    questions: [
-      { id: 'engineer-test', chapter: '소프트웨어 개발', prompt: '출석 저장 기능을 변경했습니다. 기존 로그인 흐름이 그대로 동작하는지 확인하는 검사는?', choices: ['회귀 검사', '아이콘 교체', '데이터 삭제'], answer: 0, explanation: '회귀 검사는 변경으로 기존 기능이 깨졌는지 확인합니다.' },
-      { id: 'engineer-requirement', chapter: '소프트웨어 설계', prompt: '“출석 버튼을 누르면 결과를 알려준다”를 검증 가능한 요구로 만들려면?', choices: ['성공·실패 응답의 화면과 조건을 적는다', '문장을 더 길게만 쓴다', '버튼 색만 정한다'], answer: 0, explanation: '입력, 결과, 실패 상태를 정의하면 검증할 수 있습니다.' },
-      { id: 'engineer-pk', chapter: '데이터베이스 구축', prompt: '관계형 테이블의 한 행을 고유하게 식별하는 제약은?', choices: ['기본키', '정렬 순서', '주석'], answer: 0, explanation: '기본키는 행의 고유 식별에 사용합니다.' },
-      { id: 'engineer-transaction', chapter: '데이터베이스 구축', prompt: '출석과 참석 인원 갱신을 함께 처리하다 두 번째 단계가 실패했습니다. 필요한 성질은?', choices: ['전체를 원래 상태로 되돌리는 원자성', '오류를 무시하고 계속 진행', '임의의 숫자를 출력'], answer: 0, explanation: '트랜잭션의 원자성은 일부 단계만 적용된 상태를 막습니다.' },
-      { id: 'engineer-auth', chapter: '정보시스템 구축관리', prompt: '회원 전용 자료의 접근 권한을 어디서 최종 확인해야 하나요?', choices: ['서버의 요청 처리', '화면의 숨김 처리만', '공유 링크의 길이'], answer: 0, explanation: '권한은 서버가 매 요청에서 확인해야 합니다.' },
-      { id: 'engineer-log', chapter: '정보시스템 구축관리', prompt: '운영 로그에 남기기에 적절한 정보는?', choices: ['요청 시간과 처리 결과', '세션 비밀 값', '지원서 전문'], answer: 0, explanation: '문제 해결에 필요한 최소 정보만 기록합니다.' },
-    ],
-  },
+  sqld: { title: 'SQLD 기초 개념 연습', questions: sqldStarterQuestions },
+  engineer: { title: '정보처리기사 기초 개념 연습', questions: engineerStarterQuestions },
 }
