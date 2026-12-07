@@ -28,11 +28,13 @@ import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Properties;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -137,6 +139,32 @@ class NotificationEmailServiceTest {
                 "새 공지 메일 끄기: https://coms.example/notifications/unsubscribe?token=",
                 "모든 이메일 알림 끄기: https://coms.example/notifications/unsubscribe?token=");
         assertThat(outbox.findAll()).singleElement().extracting(NotificationEmail::getStatus).isEqualTo(Status.SENT);
+    }
+
+    @Test
+    void aRoundThatRunsIntoQuietHoursStopsAndStampsTheActualSendTime() {
+        member("2026990001", true);
+        member("2026990002", true);
+        LocalDateTime start = MORNING.withHour(22).withMinute(59).withSecond(30);
+        LocalDateTime afterSend = MORNING.withHour(23).withMinute(0).withSecond(10);
+        service(start, 300).enqueue(List.of("2026990001", "2026990002"), Category.NOTICE, "새 공지: 늦은 밤", "본문", null);
+        AtomicReference<Instant> time = new AtomicReference<>(start.atZone(KST).toInstant());
+        Clock moving = new Clock() {
+            @Override public ZoneId getZone() { return KST; }
+            @Override public Clock withZone(ZoneId zone) { return this; }
+            @Override public Instant instant() { return time.get(); }
+        };
+        doAnswer(ignored -> {
+            time.set(afterSend.atZone(KST).toInstant());
+            return null;
+        }).when(mailSender).send(any(MimeMessage.class));
+
+        service(moving, 300, outbox).drain();
+
+        verify(mailSender, times(1)).send(any(MimeMessage.class));
+        assertThat(outbox.findAll()).extracting(NotificationEmail::getStatus, NotificationEmail::getSentAt)
+                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple(Status.SENT, afterSend),
+                        org.assertj.core.groups.Tuple.tuple(Status.PENDING, null));
     }
 
     @Test
@@ -351,7 +379,10 @@ class NotificationEmailServiceTest {
     }
 
     private NotificationEmailService service(LocalDateTime kst, int dailyCap, NotificationEmailRepository outbox) {
-        Clock clock = Clock.fixed(kst.atZone(KST).toInstant(), KST);
+        return service(Clock.fixed(kst.atZone(KST).toInstant(), KST), dailyCap, outbox);
+    }
+
+    private NotificationEmailService service(Clock clock, int dailyCap, NotificationEmailRepository outbox) {
         return new NotificationEmailService(outbox, preferences, members, clubEvents,
                 new BannedStudentService(bannedStudents, clock), mailSender,
                 new EmailUnsubscribeTokens("test-secret-key-with-at-least-32-chars", clock), clock,

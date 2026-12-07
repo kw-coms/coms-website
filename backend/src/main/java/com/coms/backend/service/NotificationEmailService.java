@@ -183,14 +183,17 @@ public class NotificationEmailService {
         if (!enabled) {
             return;
         }
-        LocalDateTime now = LocalDateTime.now(clock);
-        if (isQuietHours(now)) {
+        LocalDateTime start = LocalDateTime.now(clock);
+        if (isQuietHours(start)) {
             return;
         }
-        long budget = dailyCap - outbox.countByStatusAndSentAtGreaterThanEqual(Status.SENT, now.toLocalDate().atStartOfDay());
+        long budget = dailyCap - outbox.countByStatusAndSentAtGreaterThanEqual(Status.SENT, start.toLocalDate().atStartOfDay());
         Set<Long> handled = new HashSet<>();
-        for (NotificationEmail row : outbox.findTop50ByStatusAndNextAttemptAtLessThanEqualOrderByIdAsc(Status.PENDING, now)) {
-            if (budget <= 0) {
+        for (NotificationEmail row : outbox.findTop50ByStatusAndNextAttemptAtLessThanEqualOrderByIdAsc(Status.PENDING, start)) {
+            // Each send can take seconds, so a round can run into quiet hours: look at the clock
+            // again for every mail. Quiet hours start before midnight, so the cap's day holds too.
+            LocalDateTime now = LocalDateTime.now(clock);
+            if (budget <= 0 || isQuietHours(now)) {
                 return;
             }
             if (!handled.add(row.getId())) {
@@ -287,13 +290,14 @@ public class NotificationEmailService {
         try {
             mailSender.send(compose(email, studentId, sendable));
         } catch (Exception e) {
+            LocalDateTime failedAt = LocalDateTime.now(clock);
             for (NotificationEmail item : sendable) {
                 int attempts = item.getAttempts() + 1;
                 item.setAttempts(attempts);
                 if (attempts >= MAX_ATTEMPTS) {
                     item.setStatus(Status.FAILED);
                 } else {
-                    item.setNextAttemptAt(now.plus(RETRY_BASE.multipliedBy(1L << (attempts - 1))));
+                    item.setNextAttemptAt(failedAt.plus(RETRY_BASE.multipliedBy(1L << (attempts - 1))));
                 }
             }
             store(batch);
@@ -303,10 +307,11 @@ public class NotificationEmailService {
         }
         // At-least-once: the mail is already out. If marking it fails (database error, shutdown
         // in between), the row stays PENDING and is sent again; it must not count as a failed send.
+        LocalDateTime sentAt = LocalDateTime.now(clock);
         try {
             for (NotificationEmail item : sendable) {
                 item.setStatus(item == sendable.getFirst() ? Status.SENT : Status.MERGED);
-                item.setSentAt(now);
+                item.setSentAt(sentAt);
                 item.setAttempts(item.getAttempts() + 1);
             }
             store(batch);
