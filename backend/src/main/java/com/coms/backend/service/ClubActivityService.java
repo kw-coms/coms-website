@@ -228,25 +228,21 @@ public class ClubActivityService {
         if (hasImage) {
             validateImage(image);
             storedImage = storageService.storeImage(image, image.getContentType());
+            deleteUnlessCommitted(storedImage);
             activity.setImageStoredName(storedImage);
             activity.setImageOriginalName(cleanOriginalFilename(image));
             activity.setImageMimeType(image.getContentType());
             activity.setImageSize(image.getSize());
         }
 
-        try {
-            ClubActivity saved = repository.save(activity);
-            // Mirror the legacy single image into the new image table so all images
-            // flow through the same multi-image rendering path.
-            if (storedImage != null) {
-                imageRepository.save(new ClubActivityImage(saved.getId(), storedImage,
-                        activity.getImageOriginalName(), activity.getImageMimeType(), 0));
-            }
-            return toResponse(saved, creatorStudentId);
-        } catch (RuntimeException e) {
-            if (storedImage != null) storageService.delete(storedImage);
-            throw e;
+        ClubActivity saved = repository.save(activity);
+        // Mirror the legacy single image into the new image table so all images
+        // flow through the same multi-image rendering path.
+        if (storedImage != null) {
+            imageRepository.save(new ClubActivityImage(saved.getId(), storedImage,
+                    activity.getImageOriginalName(), activity.getImageMimeType(), 0));
         }
+        return toResponse(saved, creatorStudentId);
     }
 
     @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")

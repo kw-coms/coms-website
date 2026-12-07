@@ -341,6 +341,35 @@ class ClubActivityServiceTest {
     }
 
     @Test
+    // Outside the test transaction, so the service's own transaction rolls back and its cleanup runs.
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
+    void batchThatFailsWhileStoringRemovesTheImagesItAlreadyStored() throws Exception {
+        var activity = clubActivityService.create("ACTIVITY", "SEMINAR", "저장 중 실패", null,
+                LocalDate.of(2026, 6, 18), null, "2026123456");
+        java.nio.file.Path uploads = java.nio.file.Path.of("./build/test-uploads/club-activity-service");
+        java.nio.file.Files.createDirectories(uploads);
+        long storedBefore;
+        try (var listing = java.nio.file.Files.list(uploads)) { storedBefore = listing.count(); }
+        // PNG signature and the start of the header chunk, then nothing: passes the sniff, fails to decode.
+        byte[] truncated = java.util.Arrays.copyOf(PNG, 16);
+
+        try {
+            assertThatThrownBy(() -> clubActivityService.addImages(activity.id(), java.util.List.of(
+                    new MockMultipartFile("images", "ok.png", "image/png", PNG),
+                    new MockMultipartFile("images", "cut.png", "image/png", truncated))))
+                    .isInstanceOfSatisfying(ResponseStatusException.class,
+                            ex -> assertThat(ex.getStatusCode().value()).isEqualTo(400));
+
+            try (var listing = java.nio.file.Files.list(uploads)) { assertThat(listing.count()).isEqualTo(storedBefore); }
+            assertThat(clubActivityService.getAndIncrementView(activity.id(), "2026123456").imageInfos()).isEmpty();
+        } finally {
+            // Nothing here rolls back: remove what setUp and this test committed.
+            clubActivityRepository.deleteById(activity.id());
+            memberRepository.deleteAll();
+        }
+    }
+
+    @Test
     void attachmentsFollowTheArchiveExtensionAllowListAndContentCheck() throws Exception {
         var activity = clubActivityService.create("ACTIVITY", "SEMINAR", "첨부 제한", null,
                 LocalDate.of(2026, 6, 18), null, "2026123456");

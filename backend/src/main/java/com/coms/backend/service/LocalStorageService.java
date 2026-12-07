@@ -190,6 +190,9 @@ public class LocalStorageService implements StorageService {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Image dimensions are too large.");
                 }
                 image = reader.read(0);
+            } catch (javax.imageio.IIOException e) {
+                // A truncated or corrupt picture is bad input, not a storage failure.
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 파일을 읽을 수 없습니다.", e);
             } finally {
                 reader.dispose();
             }
