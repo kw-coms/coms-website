@@ -110,8 +110,10 @@ public class NotificationEmailService {
     }
 
     /**
-     * Queues one mail per recipient who has a verified email and this category turned on. Never
-     * throws: like push, email is a side effect that must not fail the action that caused it.
+     * Queues one mail per recipient who has a verified email and this category turned on. Like
+     * push, email is a side effect, so errors are logged and not rethrown. That does not fully
+     * isolate the caller: the repository calls join the caller's transaction, and a database error
+     * inside one of them still marks that transaction rollback-only.
      *
      * @param subject plain text; the {@code [KW COM's]} prefix is added here
      * @param linkPath site-relative path of the page the mail points to, or null
@@ -276,6 +278,8 @@ public class NotificationEmailService {
             outbox.saveAll(batch);
             return Delivery.SKIPPED;
         }
+        // At-least-once: the mail goes out before its row is marked sent. If saving that mark
+        // fails (database error, shutdown in between), the row stays PENDING and is sent again.
         try {
             mailSender.send(compose(email, studentId, sendable));
             for (NotificationEmail item : sendable) {
