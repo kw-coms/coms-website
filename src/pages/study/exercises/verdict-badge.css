@@ -1,0 +1,16 @@
+
+/* Verdicts */
+.judge-badge { display: inline-flex; align-items: center; gap: 7px; color: var(--verdict-compile); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.judge-badge::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.judge-badge[data-verdict='accepted'] { color: var(--verdict-ok); }
+.judge-badge[data-verdict='wrong'] { color: var(--verdict-wrong); }
+.judge-badge[data-verdict='timeout'], .judge-badge[data-verdict='truncated'] { color: var(--verdict-limit); }
+.judge-badge[data-verdict='runtime'] { color: var(--verdict-runtime); }
+.judge-badge[data-verdict='compile'] { color: var(--verdict-compile); }
+.judge-badge[data-verdict='pending'] { color: var(--verdict-pending); }
+.judge-badge[data-verdict='pending']::before { background: transparent; box-shadow: inset 0 0 0 2px currentColor; }
+@media (prefers-reduced-motion: no-preference) {
+  .judge-badge[data-verdict='pending']::before { animation: pj-breathe 1.8s ease-in-out infinite; }
+}
+@keyframes pj-breathe { 50% { opacity: .2; } }
+

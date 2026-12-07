@@ -2,10 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../../contexts/useAuth'
 import { renewSessionAfter401, sessionGeneration } from '../../../services/apiClient'
 import { LANG_NAMES, type ExLang } from './types'
+import type { GradeReport } from './grade'
 
 export const SUBMISSION_VERDICTS = {
-  accepted: '맞았습니다', wrong: '틀렸습니다', timeout: '시간 초과', runtime: '런타임 에러', truncated: '출력 초과', compile: '컴파일 에러',
+  accepted: '맞았습니다!!', wrong: '틀렸습니다', timeout: '시간 초과', runtime: '런타임 에러', truncated: '출력 초과', compile: '컴파일 에러',
 } as const
+/** The local-only state of a submission still being graded; the server never sends it. */
+export const PENDING_LABEL = '채점 중'
 export type SubmissionVerdict = keyof typeof SUBMISSION_VERDICTS
 export const SUBMISSION_CONTEXTS = { practice: '연습', battle: '배틀', tournament: '대회' } as const
 export type SubmissionContext = keyof typeof SUBMISSION_CONTEXTS
@@ -32,6 +35,14 @@ export function readSubmissions(value: unknown): Submission[] {
       context: isContext(row.context) ? row.context : 'practice', at,
     }]
   })
+}
+
+/** The verdict a graded run gets in the submissions table: the first case that did not pass decides. */
+export function verdictOfGrade(grade: GradeReport): SubmissionVerdict {
+  if (grade.compileError) return 'compile'
+  if (grade.solved) return 'accepted'
+  const failed = grade.cases.find((test) => test.verdict !== 'correct')?.verdict
+  return failed === 'timeout' || failed === 'runtime' || failed === 'truncated' ? failed : 'wrong'
 }
 
 export const SUBMISSIONS_KEY = 'judge-submissions'
