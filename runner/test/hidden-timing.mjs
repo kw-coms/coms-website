@@ -17,7 +17,7 @@ for (const file of process.argv.slice(2)) {
   if (!problem || !bank) throw new Error(`${file}: no hidden cases for problem ${number}`);
   const visible = problem.cases.length;
   const output = await runCode({ lang, code: buildNumberedCode(problem, lang, readFileSync(file, 'utf8')), tests: problem.cases.map(entry => entry.stdin), judge: {
-    hidden: bank.inputs(),
+    hiddenCount: bank.cases.length, hidden: () => bank.inputs(),
     accept: (index, stdout) => index < visible ? matchesOutput(stdout, problem.cases[index].expected, problem.compare)
       : outputDigest(stdout, problem.compare) === bank.cases[index - visible].sha256,
   } });

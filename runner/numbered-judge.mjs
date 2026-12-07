@@ -29,7 +29,15 @@ export function normalizeOutput(text, mode = 'tokens') {
   if (mode !== 'tokens') throw new Error('Hidden cases support only tokens and lines comparison');
   return text.trim().split(/\s+/u).filter(Boolean).join(' ');
 }
-export const outputDigest = (text, mode = 'tokens') => createHash('sha256').update(normalizeOutput(text, mode)).digest('hex');
+// Same digest as hashing normalizeOutput(text, mode), without building the token array and joined copy of a
+// hidden case's output (up to 4 MiB): tokens are hashed one by one with the single spaces between them.
+export function outputDigest(text, mode = 'tokens') {
+  const hash = createHash('sha256');
+  if (mode !== 'tokens') return hash.update(normalizeOutput(text, mode)).digest('hex');
+  let first = true;
+  for (const [token] of text.matchAll(/\S+/gu)) { hash.update(first ? token : ` ${token}`); first = false; }
+  return hash.digest('hex');
+}
 
 export function loadNumberedProblems(file) {
   const bank = JSON.parse(readFileSync(file, 'utf8'));

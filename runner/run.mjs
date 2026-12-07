@@ -345,19 +345,20 @@ export async function runCode({ lang, code, stdin = '', tests, judge }, {
       : invoke('/opt/java/openjdk/bin/java', ['-Xmx192m', '-Xss1m', '-XX:MaxMetaspaceSize=96m', ...jvm, '-cp', '.', className], 'run', overrides);
     if (!multi) return response(await run(), 'run');
     // Compilation is outside the shared run budget; inter-case reaping is inside it.
-    // judge (bank submissions only, never from a client): accept(index, stdout) grades each case here. Its hidden
-    // inputs run after the visible cases only when all of those passed, stop at the first failure and return
-    // { passed } instead of any output.
-    const hidden = judge?.hidden ?? [], count = tests.length + hidden.length, results = [];
-    let runStarted = now(), budget = RUN_WALL_MS, failed = false;
+    // judge (bank submissions only, never from a client): accept(index, stdout) grades each case here. Its
+    // hiddenCount cases run after the visible cases only when all of those passed (hidden() makes their inputs
+    // then, once), stop at the first failure and return { passed } instead of any output.
+    const count = tests.length + (judge?.hiddenCount ?? 0), results = [];
+    let runStarted = now(), budget = RUN_WALL_MS, failed = false, hidden;
     for (let index = 0; index < count; index++) {
       const isHidden = index >= tests.length;
       if (isHidden && failed) {
         results.push(...Array.from({ length: count - index }, () => ({ skipped: true })));
         break;
       }
+      // The cleanup before the first hidden case counts against the hidden budget.
+      if (index === tests.length) { runStarted = now(); budget = HIDDEN_WALL_MS; hidden = judge.hidden(); }
       if (index > 0) await cleanBetween();
-      if (index === tests.length) { runStarted = now(); budget = HIDDEN_WALL_MS; }
       const remaining = budget - (now() - runStarted);
       if (remaining < 250) {
         results.push(...Array.from({ length: count - index }, () => ({ skipped: true })));

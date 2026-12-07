@@ -39,6 +39,10 @@ test('the hidden-case digest matches exactly when the study comparison does', ()
     }
   }
   assert.equal(normalizeOutput(' 1\n 2 \n'), '1 2');
+  // The streamed tokens digest equals the digest of the normalized text, whitespace of every kind included.
+  for (const text of ['', ' \n\t', '42', ' 1\n 2 \n', '\uFEFFa\u00a0b\u2028c\r\nd\u3000', 'x'.repeat(70_000) + ' y']) {
+    assert.equal(outputDigest(text), sha256(normalizeOutput(text)), JSON.stringify(text.slice(0, 20)));
+  }
   assert.equal(outputDigest('1 2'), outputDigest('1 2', undefined));
   assert.throws(() => normalizeOutput('1', { float: 0.001 }), /only tokens and lines/);
 });
@@ -108,19 +112,19 @@ function request(server, body) {
 }
 
 // The real runCode loop and grading with a fake process stage: `program(stdin)` plays the submitted solution.
-async function submit(t, program, { stage = {} } = {}) {
-  const { load } = await fixture(t);
+async function submit(t, program, { stage = {}, recipe, body = { lang: 'python', code: 'print(sum)', problemNumber: 1100 }, ...options } = {}) {
+  const { load } = await fixture(t, { recipe });
   const hiddenCases = await load();
   const calls = [];
   const server = createRunnerServer({
-    trustProxy: true, numberedProblems: { 1100: visible }, hiddenCases, logger() {},
+    logger() {}, ...options, trustProxy: true, numberedProblems: { 1100: visible }, hiddenCases,
     queue: { submit: work => work() }, limiter: { take: () => true, close() {} },
     executor: body => { calls.push(body); return runCode(body, { cleanup: async () => {}, clearIpc: async () => {},
       executor: async (command, args, options) => ({ stdout: program(options.stdin), stderr: `PRIVATE STDERR ${options.stdin.slice(0, 20)}`,
         exitCode: 0, signal: null, timedOut: false, truncated: false, ...stage[options.stdin.length > 1000 ? 'big' : 'small'] }) }); },
   });
   t.after(() => server.close());
-  const response = await request(server, { lang: 'python', code: 'print(sum)', problemNumber: 1100 });
+  const response = await request(server, body);
   return { ...response, calls };
 }
 
@@ -130,7 +134,45 @@ test('a correct solution passes the visible and hidden cases', async t => {
   assert.deepEqual(payload.judge, { passed: 3, total: 3, solved: true, verdicts: ['correct', 'correct', 'correct'], diagnostics: [],
     compileError: false, stderr: '', timeMs: payload.judge.timeMs, hiddenCount: 2 });
   assert.deepEqual(calls[0].tests, [visible.cases[0].stdin]);
-  assert.deepEqual(calls[0].judge.hidden, [inputOf(1, 3), inputOf(2, 50000)]);
+  assert.equal(calls[0].judge.hiddenCount, 2);
+  assert.deepEqual(calls[0].judge.hidden(), [inputOf(1, 3), inputOf(2, 50000)]);
+});
+
+test('a judge sent with a numbered submission is ignored: the bank supplies the hidden cases', async t => {
+  const { status, payload, calls } = await submit(t, sumOf, { body: { lang: 'python', code: 'print(sum)', problemNumber: 1100,
+    judge: { hiddenCount: 0, hidden: ['client input'], accept: true } } });
+  assert.equal(status, 200);
+  assert.equal(payload.judge.hiddenCount, 2);
+  assert.equal(calls[0].judge.hiddenCount, 2);
+  assert.equal(typeof calls[0].judge.accept, 'function');
+  assert.deepEqual(calls[0].judge.hidden(), [inputOf(1, 3), inputOf(2, 50000)]);
+});
+
+test('a club proposal being verified runs without hidden cases', async t => {
+  const finished = [];
+  const clubProblems = {
+    verification: async () => ({ id: 'p1', revision: 1, lang: 'python', code: 'print(sum)', problem: visible }),
+    finishVerification: async (key, id, revision, judge) => { finished.push(judge); return { id }; },
+  };
+  const { status, payload, calls } = await submit(t, sumOf, { clubProblems,
+    body: { action: 'problem-verify', authoringId: 'a'.repeat(24) } });
+  assert.equal(status, 200, JSON.stringify(payload));
+  assert.equal(calls[0].judge, undefined);
+  assert.deepEqual(payload.judge.verdicts, ['correct']);
+  assert.equal(payload.judge.hiddenCount, undefined);
+  assert.equal(finished.length, 1);
+});
+
+test('a recipe that no longer reproduces the bank fails the submission (500) without recording it', async t => {
+  const attempts = [];
+  const judgeProgress = { recordAttempt: async (...args) => { attempts.push(args); return { solved: [], solvedToday: 0, streak: 0 }; } };
+  const events = [];
+  const { status, payload, calls } = await submit(t, sumOf, { recipe: RECIPE.replace('* 7', '* 8'), judgeProgress, logger: event => events.push(event) });
+  assert.equal(status, 500);
+  assert.match(events.find(event => event.event === 'error')?.message ?? '', /input differs from the bank/);
+  assert.equal(payload.error, 'rejected');
+  assert.equal(calls.length, 1);
+  assert.deepEqual(attempts, []);
 });
 
 test('a hidden wrong answer or timeout reports its case without the input or any output', async t => {

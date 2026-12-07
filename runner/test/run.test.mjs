@@ -311,7 +311,7 @@ test('hidden cases run after passing visible cases with their own budget, limits
     let time = 0;
     const calls = [], accepted = [];
     const r = await runCode({ lang, code: lang === 'java' ? 'class Main {}' : '', tests: ['v1', 'v2'], judge: {
-      hidden: ['h1', 'h2'], accept: (index, stdout) => { accepted.push([index, stdout]); return true; },
+      hiddenCount: 2, hidden: () => ['h1', 'h2'], accept: (index, stdout) => { accepted.push([index, stdout]); return true; },
     } }, {
       now: () => time, cleanup: async () => {}, clearIpc: async () => {},
       // The visible cases use up almost all of their 10 s; the hidden ones still get a fresh budget.
@@ -333,15 +333,21 @@ test('hidden cases run after passing visible cases with their own budget, limits
 });
 
 test('hidden cases are skipped after a failed visible case and stop at the first hidden failure', async () => {
-  const run = async (fails, executorResult = () => success) => {
+  const run = async (fails, executorResult = () => success, lang = 'python') => {
     const ran = [];
-    const r = await runCode({ lang: 'python', code: '', tests: ['v1', 'v2'], judge: {
-      hidden: ['h1', 'h2', 'h3'], accept: (index) => !fails.includes(index),
+    let generated = 0;
+    const r = await runCode({ lang, code: '', tests: ['v1', 'v2'], judge: {
+      hiddenCount: 3, hidden: () => { generated++; return ['h1', 'h2', 'h3']; }, accept: (index) => !fails.includes(index),
     } }, { cleanup: async () => {}, clearIpc: async () => {},
-      executor: async (command, args, options) => { ran.push(options.stdin); return { ...success, ...executorResult(options.stdin) }; } });
-    return { ran, results: r.results };
+      executor: async (command, args, options) => { ran.push(options.stdin); return { ...success, ...executorResult(options.stdin, options) }; } });
+    return { ran, results: r.results, generated, compiled: r.stage };
   };
+  // Inputs are made once, only when the first hidden case is about to run.
+  assert.equal((await run([])).generated, 1);
+  const compileError = await run([], (stdin, options) => options.stage === 'compile' ? { exitCode: 1, stderr: 'main.c:1:1: error: x' } : {}, 'c');
+  assert.deepEqual([compileError.compiled, compileError.generated, compileError.ran], ['compile', 0, ['']]); // only the compiler ran
   const wrongVisible = await run([0]);
+  assert.equal(wrongVisible.generated, 0);
   assert.deepEqual(wrongVisible.ran, ['v1', 'v2']);
   assert.deepEqual(wrongVisible.results.slice(2), [{ skipped: true }, { skipped: true }, { skipped: true }]);
   const wrongHidden = await run([3]);
@@ -361,12 +367,12 @@ test('hidden cases are skipped after a failed visible case and stop at the first
 test('the hidden budget skips the rest once less than 250 ms remains', async () => {
   let time = 0;
   const walls = [];
-  const r = await runCode({ lang: 'python', code: '', tests: ['v'], judge: { hidden: ['h1', 'h2', 'h3', 'h4', 'h5'], accept: () => true } }, {
+  const r = await runCode({ lang: 'python', code: '', tests: ['v'], judge: { hiddenCount: 5, hidden: () => ['h1', 'h2', 'h3', 'h4', 'h5'], accept: () => true } }, {
     now: () => time, cleanup: async () => { time += 50; }, clearIpc: async () => {},
     executor: async (command, args, options) => { walls.push(options.timeoutMs); time += options.stdin === 'v' ? 10 : 2900; return success; },
   });
-  // The hidden budget starts after the cleanup before the first hidden case; each case costs 2900 + 50 ms of it.
-  assert.deepEqual(walls, [4000, 6000, 6000, 4100, 1150]);
+  // The hidden budget includes the cleanup before the first hidden case; each case costs 50 + 2900 ms of it.
+  assert.deepEqual(walls, [4000, 6000, 6000, 4050, 1100]);
   assert.equal(r.results.length, 6);
   assert.deepEqual(r.results[5], { skipped: true });
 });

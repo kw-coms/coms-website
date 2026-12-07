@@ -258,7 +258,8 @@ export function createRunnerServer({
             code: buildNumberedCode(numbered, body.lang, body.code),
             tests: numbered.cases.map(entry => entry.stdin),
             ...(hidden ? { judge: {
-              hidden: hidden.inputs(),
+              hiddenCount: hidden.cases.length,
+              hidden: () => hidden.inputs(),
               accept: (index, stdout) => index < numbered.cases.length
                 ? matchesOutput(stdout, numbered.cases[index].expected, numbered.compare)
                 : outputDigest(stdout, numbered.compare) === hidden.cases[index - numbered.cases.length].sha256,

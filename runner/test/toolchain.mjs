@@ -112,7 +112,7 @@ test('hidden cases: inputs regenerate here; linear Python passes, quadratic Pyth
   for (const number of hidden.numbers()) hidden.get(number).inputs();
   assert.equal((await readdir('/opt/runner/case-gens')).some(name => name.includes('.ref.')), false, 'no reference solution in the image');
   const problem = problems[16010], bank = hidden.get(16010), visible = problem.cases.length;
-  const judge = { hidden: bank.inputs(), accept: (index, stdout) => index < visible
+  const judge = { hiddenCount: bank.cases.length, hidden: () => bank.inputs(), accept: (index, stdout) => index < visible
     ? matchesOutput(stdout, problem.cases[index].expected, problem.compare)
     : outputDigest(stdout, problem.compare) === bank.cases[index - visible].sha256 };
   const grade = async code => gradeNumberedOutput(problem, await runCode({ lang: 'python', code, tests: problem.cases.map(entry => entry.stdin), judge }), bank.cases.length);
