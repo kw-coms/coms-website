@@ -35,7 +35,6 @@ public class CtfService {
     static final int MAX_COMMENTS_PER_CHALLENGE = 500;
     static final int MAX_COMMENTS_PER_MEMBER = 20;
     private static final Pattern CONTROL = Pattern.compile("[\\x00-\\x09\\x0B-\\x1F\\x7F-\\x9F]");
-    private static final Pattern EDGE_SPACE = Pattern.compile("^[\\s\\p{Z}\\uFEFF]+|[\\s\\p{Z}\\uFEFF]+$");
     private static final Pattern FLAG = Pattern.compile("COMS\\{[a-z0-9_]{3,80}}");
     private final CtfCatalog catalog;
     private final JdbcClient jdbc;
@@ -144,7 +143,9 @@ public class CtfService {
     public CtfComment postComment(String studentId, String id, CtfCommentRequest request) {
         required(id);
         var member = requireMember(studentId);
-        String content = request == null || request.content() == null ? "" : EDGE_SPACE.matcher(request.content()).replaceAll("");
+        String raw = request == null || request.content() == null ? "" : request.content();
+        // Bound the raw size before any scan so a huge body cannot burn CPU; the trim itself is linear.
+        String content = raw.length() > MAX_COMMENT_LENGTH * 4 ? raw : trimEdges(raw);
         if (content.isEmpty() || content.length() > MAX_COMMENT_LENGTH || CONTROL.matcher(content).find())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "후기는 1자 이상 1000자 이하로, 제어 문자 없이 적어 주세요.");
         if (!canDiscuss(member, id))
@@ -281,5 +282,17 @@ public class CtfService {
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("SHA-256 is unavailable", impossible);
         }
+    }
+
+    /** Drops leading and trailing whitespace, Unicode space separators (NBSP, U+3000) and BOM, matching JS trim(). */
+    static String trimEdges(String value) {
+        int start = 0, end = value.length();
+        while (start < end && isEdgeSpace(value.charAt(start))) start++;
+        while (end > start && isEdgeSpace(value.charAt(end - 1))) end--;
+        return value.substring(start, end);
+    }
+
+    private static boolean isEdgeSpace(char c) {
+        return Character.isWhitespace(c) || Character.isSpaceChar(c) || c == '\uFEFF';
     }
 }
