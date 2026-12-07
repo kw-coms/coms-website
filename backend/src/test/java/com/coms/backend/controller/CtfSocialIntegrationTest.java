@@ -73,7 +73,7 @@ class CtfSocialIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"tier\":5}")).andExpect(status().isNotFound());
 
         for (String id : ids) solve(id);
-        for (String bad : new String[]{"{\"tier\":0}", "{\"tier\":32}", "{}"}) vote(cookies[0], bad).andExpect(status().isBadRequest());
+        for (String bad : new String[]{"{\"tier\":0}", "{\"tier\":32}", "{\"tier\":31.9}", "{\"tier\":4.5}", "{}"}) vote(cookies[0], bad).andExpect(status().isBadRequest());
         vote(cookies[0], "{\"tier\":4}").andExpect(jsonPath("$.ownVote").value(4)).andExpect(jsonPath("$.canVote").value(true));
         vote(cookies[0], "{\"tier\":6}").andExpect(jsonPath("$.count").value(1)).andExpect(jsonPath("$.ownVote").value(6));
         vote(cookies[1], "{\"tier\":9}");
@@ -95,7 +95,7 @@ class CtfSocialIntegrationTest {
         solve("2099000112");
 
         comment(outsider, "{\"content\":\"hi\"}").andExpect(status().isForbidden());
-        for (String bad : new String[]{"{\"content\":\"  \"}", "{}", "{\"content\":\"a\\u0000b\"}", "{\"content\":\"" + "x".repeat(1001) + "\"}"})
+        for (String bad : new String[]{"{\"content\":\"  \"}", "{\"content\":\"\\u3000\\u3000\"}", "{\"content\":\"a\\u0085b\"}", "{}", "{\"content\":\"a\\u0000b\"}", "{\"content\":\"" + "x".repeat(1001) + "\"}"})
             comment(solver, bad).andExpect(status().isBadRequest());
         String created = comment(solver, "{\"content\":\"  좋은 문제\\n두 줄  \"}").andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").value("좋은 문제\n두 줄")).andExpect(jsonPath("$.mine").value(true))
@@ -115,6 +115,11 @@ class CtfSocialIntegrationTest {
 
         mvc.perform(delete("/api/ctf/challenges/{id}/comments/{c}", ID, commentId).cookie(other).header("Origin", ORIGIN)).andExpect(status().isForbidden());
         mvc.perform(delete("/api/ctf/challenges/{id}/comments/{c}", ID, "999999").cookie(other).header("Origin", ORIGIN)).andExpect(status().isNotFound());
+        var elsewhere = fixture();
+        when(catalog.get("web-other-record")).thenReturn(new CtfCatalog.Source("web-other-record", 8, elsewhere.title(), elsewhere.category(),
+                elsewhere.difficulty(), elsewhere.tier(), elsewhere.summary(), elsewhere.briefing(), elsewhere.hint(), elsewhere.flagFormat(),
+                elsewhere.artifacts(), elsewhere.answerDigest()));
+        mvc.perform(delete("/api/ctf/challenges/{id}/comments/{c}", "web-other-record", commentId).cookie(admin).header("Origin", ORIGIN)).andExpect(status().isNotFound());
         mvc.perform(delete("/api/ctf/challenges/{id}/comments/{c}", ID, "abc").cookie(other).header("Origin", ORIGIN)).andExpect(status().isNotFound());
         mvc.perform(delete("/api/ctf/challenges/{id}/comments/{c}", ID, commentId).cookie(admin).header("Origin", ORIGIN)).andExpect(status().isNoContent());
         mvc.perform(get("/api/ctf/challenges/{id}/comments", ID).cookie(other)).andExpect(jsonPath("$.total").value(1));

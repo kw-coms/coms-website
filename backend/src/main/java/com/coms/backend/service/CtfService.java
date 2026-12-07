@@ -34,8 +34,8 @@ public class CtfService {
     static final int MAX_COMMENT_LENGTH = 1000;
     static final int MAX_COMMENTS_PER_CHALLENGE = 500;
     static final int MAX_COMMENTS_PER_MEMBER = 20;
-    private static final int MAX_COMMENTS_RETURNED = 200;
-    private static final Pattern CONTROL = Pattern.compile("[\\p{Cntrl}&&[^\\n]]");
+    private static final Pattern CONTROL = Pattern.compile("[\\x00-\\x09\\x0B-\\x1F\\x7F-\\x9F]");
+    private static final Pattern EDGE_SPACE = Pattern.compile("^[\\s\\p{Z}\\uFEFF]+|[\\s\\p{Z}\\uFEFF]+$");
     private static final Pattern FLAG = Pattern.compile("COMS\\{[a-z0-9_]{3,80}}");
     private final CtfCatalog catalog;
     private final JdbcClient jdbc;
@@ -63,7 +63,11 @@ public class CtfService {
                     return row;
                 }).list();
         Map<String, List<Integer>> votes = new HashMap<>();
-        jdbc.sql("SELECT challenge_id, tier FROM ctf_tier_votes ORDER BY challenge_id, tier")
+        // Only challenges that show a voted tier are read; the public list must not scan every vote row.
+        jdbc.sql("""
+                SELECT challenge_id, tier FROM ctf_tier_votes
+                WHERE challenge_id IN (SELECT challenge_id FROM ctf_tier_votes GROUP BY challenge_id HAVING COUNT(*) >= :min)
+                ORDER BY challenge_id, tier""").param("min", VOTED_TIER_MIN)
                 .query((rs, row) -> {
                     votes.computeIfAbsent(rs.getString(1), key -> new ArrayList<>()).add(rs.getInt(2));
                     return row;
@@ -101,9 +105,11 @@ public class CtfService {
     public CtfVote putVote(String studentId, String id, CtfVoteRequest request) {
         required(id);
         requireMember(studentId);
-        Integer tier = request == null ? null : request.tier();
-        if (tier == null || tier < 1 || tier > 31)
+        Number given = request == null ? null : request.tier();
+        // A fractional tier such as 31.9 is refused rather than silently rounded down.
+        if (given == null || given.doubleValue() != Math.rint(given.doubleValue()) || given.doubleValue() < 1 || given.doubleValue() > 31)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "난이도를 다시 선택해 주세요.");
+        int tier = given.intValue();
         if (!solved(studentId, id))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "이 문제를 해결한 회원만 투표할 수 있어요.");
         // Account lock serializes this member's writes, so update-then-insert cannot collide on the key.
@@ -126,7 +132,7 @@ public class CtfService {
                 SELECT c.id, m.name, c.content, c.created_at, c.student_id
                 FROM ctf_comments c JOIN members m ON m.student_id = c.student_id
                 WHERE c.challenge_id = :id ORDER BY c.id DESC LIMIT :limit""")
-                .param("id", id).param("limit", MAX_COMMENTS_RETURNED)
+                .param("id", id).param("limit", MAX_COMMENTS_PER_CHALLENGE)
                 .query((rs, row) -> new CtfComment(rs.getString(1), rs.getString(2), rs.getString(3),
                         rs.getTimestamp(4).getTime(), studentId.equals(rs.getString(5)))).list();
         var oldestFirst = new ArrayList<>(newestFirst);
@@ -138,7 +144,7 @@ public class CtfService {
     public CtfComment postComment(String studentId, String id, CtfCommentRequest request) {
         required(id);
         var member = requireMember(studentId);
-        String content = request == null || request.content() == null ? "" : request.content().trim();
+        String content = request == null || request.content() == null ? "" : EDGE_SPACE.matcher(request.content()).replaceAll("");
         if (content.isEmpty() || content.length() > MAX_COMMENT_LENGTH || CONTROL.matcher(content).find())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "후기는 1자 이상 1000자 이하로, 제어 문자 없이 적어 주세요.");
         if (!canDiscuss(member, id))
@@ -148,6 +154,8 @@ public class CtfService {
         // Account lock serializes this member's posts so the per-member cap cannot be raced past.
         members.findWithLockByStudentId(studentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        // ponytail: the per-challenge cap is soft (concurrent posts by different members can exceed it by a few);
+        // add a per-challenge lock if it ever matters. The per-member cap is exact under the account lock.
         // Caps refuse the new post; an existing comment is never removed to make room.
         if (count("SELECT COUNT(*) FROM ctf_comments WHERE challenge_id = :id", id, null) >= MAX_COMMENTS_PER_CHALLENGE)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이 문제의 후기가 가득 찼어요. 관리자에게 문의해 주세요.");

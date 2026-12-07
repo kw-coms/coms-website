@@ -30,7 +30,7 @@ public final class CtfDto {
 
     public record CtfVote(int count, Integer median, Integer ownVote, boolean canVote) {}
 
-    public record CtfVoteRequest(Integer tier) {}
+    public record CtfVoteRequest(Number tier) {}
 
     /** {@code at} is epoch milliseconds; {@code name} is the author's display name. */
     public record CtfComment(String id, String name, String content, long at, boolean mine) {}
