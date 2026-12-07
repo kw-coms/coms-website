@@ -125,3 +125,16 @@ export function buildDeletedPostTimeline(record) {
   }
   return events
 }
+
+/**
+ * 답글 입력창이 본문 앞에 붙이는 태그. 익명 게시판에서 운영진은 authorName 으로 실명을 받으므로,
+ * 모두에게 보이는 이름(mentionName)만 쓴다. 익명 게시판에서 그 값이 없으면 태그하지 않는다.
+ */
+export function replyMentionFor(
+  comment: { authorName?: unknown; mentionName?: unknown } | null | undefined,
+  isAnonymous: boolean,
+) {
+  const name = isAnonymous ? comment?.mentionName : (comment?.mentionName ?? comment?.authorName)
+  const trimmed = typeof name === 'string' ? name.trim() : ''
+  return trimmed ? `@${trimmed}` : ''
+}

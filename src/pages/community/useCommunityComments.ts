@@ -6,6 +6,7 @@ import {
 } from '../../services/communityApi'
 import { showToast } from '../../components/common/Toast'
 import { confirmDialog } from '../../components/common/ConfirmDialog'
+import { replyMentionFor as replyMentionLabel } from '../../utils/communityExperience'
 
 export const MAX_COMMENT_LENGTH = 1000
 
@@ -67,10 +68,7 @@ export function useCommunityComments({
     )))
   }
 
-  const replyMentionFor = (comment) => {
-    const name = comment?.authorName?.trim()
-    return name ? `@${name}` : ''
-  }
+  const replyMentionFor = (comment) => replyMentionLabel(comment, isAnonymousDetail)
 
   const buildReplyContent = (parentId) => {
     const body = replyInput.trim()
