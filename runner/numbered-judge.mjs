@@ -29,10 +29,23 @@ export function normalizeOutput(text, mode = 'tokens') {
   if (mode !== 'tokens') throw new Error('Hidden cases support only tokens and lines comparison');
   return text.trim().split(/\s+/u).filter(Boolean).join(' ');
 }
-// Same digest as hashing normalizeOutput(text, mode), without building the token array and joined copy of a
-// hidden case's output (up to 4 MiB): tokens are hashed one by one with the single spaces between them.
+// Same digest as hashing normalizeOutput(text, mode), without building the normalized copy of a hidden case's
+// output (up to 4 MiB): tokens are hashed one by one with the single spaces between them, and lines mode
+// normalizes 64 Ki-character pieces (a whole 4 MiB run of '\r' replaced at once costs hundreds of MiB).
 export function outputDigest(text, mode = 'tokens') {
   const hash = createHash('sha256');
+  if (mode === 'lines') {
+    // The one final '\n' that normalizeOutput drops comes from a final '\r\n', '\r' or '\n'.
+    const end = text.endsWith('\r\n') ? text.length - 2 : /[\r\n]$/.test(text) ? text.length - 1 : text.length;
+    for (let start = 0; start < end;) {
+      let stop = Math.min(start + 65_536, end);
+      // Never split a '\r\n' pair or a surrogate pair (each piece is UTF-8 encoded on its own).
+      if (stop < end && (text[stop - 1] === '\r' && text[stop] === '\n' || /[\ud800-\udbff]/.test(text[stop - 1]))) stop++;
+      hash.update(text.slice(start, stop).replace(/\r\n?/g, '\n'));
+      start = stop;
+    }
+    return hash.digest('hex');
+  }
   if (mode !== 'tokens') return hash.update(normalizeOutput(text, mode)).digest('hex');
   let first = true;
   for (const [token] of text.matchAll(/\S+/gu)) { hash.update(first ? token : ` ${token}`); first = false; }

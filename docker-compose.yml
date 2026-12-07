@@ -217,7 +217,7 @@ services:
       fs.mqueue.queues_max: "16"
       fs.mqueue.msg_max: "10"
       fs.mqueue.msgsize_max: "8192"
-    stop_grace_period: 25s
+    stop_grace_period: 35s
     environment:
       LISTEN_SOCKET: /run/coms-study/run.sock
       DENYLIST_FILE: /var/lib/coms-study/denylist.json

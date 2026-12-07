@@ -77,11 +77,11 @@ export async function loadHiddenCases(bankFile, recipeDir, numberedProblems) {
           if (inputs) { cache.delete(number); cache.set(number, inputs); return inputs; }
           inputs = generateInputs(found.recipe, found.recipe.cases, found.entries);
           cache.set(number, inputs);
-          cachedBytes += inputs.reduce((sum, input) => sum + input.length, 0);
+          cachedBytes += inputs.reduce((sum, input) => sum + Buffer.byteLength(input), 0);
           for (const [key, value] of cache) {
             if (cachedBytes <= CACHE_BYTES || key === number) break;
             cache.delete(key);
-            cachedBytes -= value.reduce((sum, input) => sum + input.length, 0);
+            cachedBytes -= value.reduce((sum, input) => sum + Buffer.byteLength(input), 0);
           }
           return inputs;
         },

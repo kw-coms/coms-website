@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { access, readFile } from 'node:fs/promises';
-import { executeStage, runCode, stageLimits, MAX_OUTPUT_BYTES, HIDDEN_OUTPUT_BYTES } from '../run.mjs';
+import { executeStage, runCode, stageLimits, MAX_OUTPUT_BYTES, HIDDEN_OUTPUT_BYTES, CASE_OUTPUT_BYTES } from '../run.mjs';
 
 function fakeProcess(action) {
   const child = new EventEmitter();
@@ -140,11 +140,23 @@ test('invalid UTF8 and path redaction remain byte bounded', async () => {
   assert.equal(r.truncated, true);
 });
 
+test('stderr has its own cap: a hidden case keeps 4 MiB of stdout but only 8 KiB of stderr', async () => {
+  const big = fakeProcess(c => { c.stdout.write(Buffer.alloc(HIDDEN_OUTPUT_BYTES, 49)); c.stderr.write(Buffer.alloc(100)); finish(c); });
+  const kept = await executeStage('program', [], { ...big, cwd: '/tmp/work', lang: 'c', stage: 'run', maxOutputBytes: HIDDEN_OUTPUT_BYTES, maxStderrBytes: CASE_OUTPUT_BYTES });
+  assert.equal(kept.stdout.length, HIDDEN_OUTPUT_BYTES); assert.equal(kept.truncated, false);
+  const noisy = fakeProcess(c => { c.stderr.write(Buffer.alloc(CASE_OUTPUT_BYTES + 1, 255)); finish(c); });
+  const cut = await executeStage('program', [], { ...noisy, cwd: '/tmp/work', lang: 'c', stage: 'run', maxOutputBytes: HIDDEN_OUTPUT_BYTES, maxStderrBytes: CASE_OUTPUT_BYTES });
+  assert.equal(cut.truncated, true); assert.ok(Buffer.byteLength(cut.stderr) <= CASE_OUTPUT_BYTES);
+});
+
 test('CPU polling catches an ignored SIGXCPU without classifying unrelated SIGKILL as timeout', async () => {
   let poll;
   const fake = fakeProcess(async c => { await poll(); finish(c, null, 'SIGKILL'); });
-  const r = await executeStage('program', [], { ...fake, cwd: '/tmp/work', lang: 'c', stage: 'run', cpuSeconds: async () => 3.1, setIntervalImpl: fn => { poll = fn; return 1; }, clearIntervalImpl() {} });
+  const polled = [];
+  const r = await executeStage('program', [], { ...fake, cwd: '/tmp/work', lang: 'c', stage: 'run', cpuSeconds: async (...args) => { polled.push(args); return 3.1; }, setIntervalImpl: fn => { poll = fn; return 1; }, clearIntervalImpl() {} });
   assert.equal(r.timedOut, true);
+  // The poll gets a per-run map so job-wide readings can keep every pid's highest CPU time.
+  assert.ok(polled[0][1] instanceof Map);
   const killed = fakeProcess(c => finish(c, null, 'SIGKILL'));
   const other = await executeStage('program', [], { ...killed, cwd: '/tmp/work', lang: 'c', stage: 'run' });
   assert.equal(other.timedOut, false);
@@ -321,8 +333,9 @@ test('hidden cases run after passing visible cases with their own budget, limits
         return { ...success, stdout: `out ${options.stdin}`, stderr: 'PRIVATE STDERR' };
       },
     });
-    const runs = calls.map(x => [x.stdin, x.cpuLimit, x.timeoutMs, x.maxOutputBytes]);
-    assert.deepEqual(runs.slice(2), [['h1', cpu, cpu * 2000, HIDDEN_OUTPUT_BYTES], ['h2', cpu, cpu * 2000, HIDDEN_OUTPUT_BYTES]], lang);
+    const runs = calls.map(x => [x.stdin, x.cpuLimit, x.timeoutMs, x.maxOutputBytes, x.maxStderrBytes]);
+    const limits = [cpu, cpu * 1000 + 1000, HIDDEN_OUTPUT_BYTES, CASE_OUTPUT_BYTES];
+    assert.deepEqual(runs.slice(2), [['h1', ...limits], ['h2', ...limits]], lang);
     assert.deepEqual(accepted, [[0, 'out v1'], [1, 'out v2'], [2, 'out h1'], [3, 'out h2']]);
     assert.deepEqual(r.results.slice(2), [
       { exitCode: 0, signal: null, timedOut: false, truncated: false, timeMs: 100, passed: true },
@@ -371,8 +384,8 @@ test('the hidden budget skips the rest once less than 250 ms remains', async () 
     now: () => time, cleanup: async () => { time += 50; }, clearIpc: async () => {},
     executor: async (command, args, options) => { walls.push(options.timeoutMs); time += options.stdin === 'v' ? 10 : 2900; return success; },
   });
-  // The hidden budget includes the cleanup before the first hidden case; each case costs 50 + 2900 ms of it.
-  assert.deepEqual(walls, [4000, 6000, 6000, 4050, 1100]);
+  // The 5 s hidden budget includes the cleanup before the first hidden case; each case costs 50 + 2900 ms of it.
+  assert.deepEqual(walls, [4000, 4000, 2000]);
   assert.equal(r.results.length, 6);
-  assert.deepEqual(r.results[5], { skipped: true });
+  assert.deepEqual(r.results.slice(3), [{ skipped: true }, { skipped: true }, { skipped: true }]);
 });

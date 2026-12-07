@@ -43,6 +43,13 @@ test('the hidden-case digest matches exactly when the study comparison does', ()
   for (const text of ['', ' \n\t', '42', ' 1\n 2 \n', '\uFEFFa\u00a0b\u2028c\r\nd\u3000', 'x'.repeat(70_000) + ' y']) {
     assert.equal(outputDigest(text), sha256(normalizeOutput(text)), JSON.stringify(text.slice(0, 20)));
   }
+  // Lines mode is hashed in 65,536-character pieces: '\r\n' and surrogate pairs straddling a piece edge, runs of
+  // '\r' and every kind of final line break give the digest of the whole normalized text.
+  const edge = 'x'.repeat(65_535);
+  for (const text of ['', '\n', '\r', '\r\n', '\n\n', '\r\r\n', 'a\r\nb\r', 'a\n\r', edge + '\r\nb', edge + '\r', edge + '\r\n',
+    edge + '\u{1F600}b\n', 'x'.repeat(65_536) + '\r\n', '\r'.repeat(200_000), 'line\r\n'.repeat(30_000) + 'end']) {
+    assert.equal(outputDigest(text, 'lines'), sha256(normalizeOutput(text, 'lines')), JSON.stringify([text.length, text.slice(-8)]));
+  }
   assert.equal(outputDigest('1 2'), outputDigest('1 2', undefined));
   assert.throws(() => normalizeOutput('1', { float: 0.001 }), /only tokens and lines/);
 });

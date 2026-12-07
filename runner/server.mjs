@@ -319,7 +319,7 @@ export function createRunnerServer({
   server.requestTimeout = 10_000;
   server.headersTimeout = 10_000;
   server.keepAliveTimeout = 5000;
-  // Worst case: 15 s queue wait + compile 15 s + run 10 s + hidden cases 10 s + cleanup < 55 s. The frontend nginx
+  // Worst case: 20 s queue wait + compile 15 s + run 10 s + hidden cases 5 s + cleanup < 55 s. The frontend nginx
   // proxy_read_timeout must be ~58 s (the host default of 60 s is fine).
   server.timeout = 58_000;
   server.maxConnections = 128;
@@ -426,7 +426,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     },
   });
   listenRunner(server).catch(error => { console.error(error.message); process.exitCode = 1; });
-  const shutdown = () => { inflight?.end(); server.close(); setTimeout(() => process.exit(0), 25_000).unref(); };
+  const shutdown = () => { inflight?.end(); server.close(); setTimeout(() => process.exit(0), 35_000).unref(); };
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);
 }
