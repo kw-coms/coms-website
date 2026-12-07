@@ -1,4 +1,4 @@
-import { request } from './apiClient'
+import { request, requestNoContent } from './apiClient'
 
 export type CtfCategory = 'WEB' | 'APP' | 'REVERSING' | 'CRYPTO' | 'FORENSICS' | 'NETWORK' | 'LOGS' | 'STEGO' | 'MISC'
 export type CtfDifficulty = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
@@ -14,6 +14,9 @@ export type CtfSummary = {
   solvedCount: number
   /** The algorithm judge's scale: 1 = Bronze V … 30 = Ruby I. */
   tier: number
+  /** Present once enough members voted: the vote count and the median tier that replaces `tier`. */
+  votes?: number
+  votedTier?: number
 }
 /** `solvedAt` is the server's local time (KST) without a zone, as the other club APIs send it. */
 export type CtfSolver = { name: string; solvedAt: string }
@@ -35,3 +38,15 @@ export const listCtfSolvers = (id: string): Promise<CtfSolver[]> => request(`${b
 export const getCtfProgress = (): Promise<CtfProgress> => request('/api/ctf/progress')
 export const submitCtfFlag = (id: string, flag: string): Promise<CtfSubmission> =>
   request(`${base}/${encodeURIComponent(id)}/submissions`, { method: 'POST', body: JSON.stringify({ flag }) })
+
+export type CtfVote = { count: number; median: number | null; ownVote: number | null; canVote: boolean }
+export const getCtfVote = (id: string, signal?: AbortSignal): Promise<CtfVote> => request(`${base}/${encodeURIComponent(id)}/vote`, { signal })
+export const putCtfVote = (id: string, tier: number): Promise<CtfVote> =>
+  request(`${base}/${encodeURIComponent(id)}/vote`, { method: 'PUT', body: JSON.stringify({ tier }) })
+
+export type CtfReviewList = { canView: boolean; canPost: boolean; total: number; comments: Array<{ id: string; name: string | null; content: string; at: number; mine: boolean }> }
+export const listCtfReviews = (id: string, signal?: AbortSignal): Promise<CtfReviewList> => request(`${base}/${encodeURIComponent(id)}/comments`, { signal })
+export const postCtfReview = (id: string, content: string): Promise<unknown> =>
+  request(`${base}/${encodeURIComponent(id)}/comments`, { method: 'POST', body: JSON.stringify({ content }) })
+export const deleteCtfReview = (id: string, commentId: string): Promise<void> =>
+  requestNoContent(`${base}/${encodeURIComponent(id)}/comments/${encodeURIComponent(commentId)}`, { method: 'DELETE' })

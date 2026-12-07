@@ -7,8 +7,11 @@ import { useFavorites } from '../../hooks/useFavorites'
 import PageHeading from '../../components/PageHeading'
 import MembersGate, { AuthCheckFailed } from '../../components/MembersGate'
 import { useAuth } from '../../contexts/useAuth'
-import { getCtfChallenge, getCtfProgress, listCtfChallenges, listCtfSolvers, submitCtfFlag, type CtfSummary } from '../../services/ctfApi'
+import { deleteCtfReview, getCtfChallenge, getCtfProgress, getCtfVote, listCtfChallenges, listCtfReviews, listCtfSolvers, postCtfReview, putCtfVote, submitCtfFlag, type CtfSummary } from '../../services/ctfApi'
 import { JudgeTierBadge } from '../study/exercises/JudgeTierBadge'
+import ClubVote from '../study/exercises/ClubVote'
+import ClubReviews from '../study/exercises/ClubReviews'
+import ProblemReport from '../study/exercises/ProblemReport'
 import { CTF_CATEGORIES } from './ctfLabels'
 import { ctfPath, filterCtf, parseCtfFilters } from './ctfFilter'
 import '../study/study.css'
@@ -31,6 +34,7 @@ function CopyButton({ name, text }: { name: string; text: string }) {
   </>
 }
 
+type CtfView = 'problem' | 'solvers' | 'reviews'
 const SOLVERS_SHOWN = 10
 const solvedDate = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' })
 
@@ -63,7 +67,7 @@ function Solvers({ id, studentId, total }: { id: string; studentId: string; tota
   </section>
 }
 
-function MemberChallenge({ id, studentId, catalog, search, solversView, favorites }: { id: string; studentId: string; catalog: CtfSummary[]; search: string; solversView: boolean; favorites: ReturnType<typeof useFavorites> }) {
+function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { id: string; studentId: string; catalog: CtfSummary[]; search: string; view: CtfView; favorites: ReturnType<typeof useFavorites> }) {
   const client = useQueryClient()
   const detail = useQuery({ queryKey: ['ctf', 'challenge', studentId, id], queryFn: () => getCtfChallenge(id), retry: false })
   const progressKey = ['ctf', 'progress', studentId]
@@ -116,9 +120,22 @@ function MemberChallenge({ id, studentId, catalog, search, solversView, favorite
     }
   }
 
-  const tabs: [string, string][] = [['', '문제'], ['/solvers', '푼 사람']]
+  const tabs: [string, string, CtfView][] = [['', '문제', 'problem'], ['/solvers', '푼 사람', 'solvers'], ['/reviews', '후기', 'reviews']]
   const here = current ? ctfPath(current) : ''
-  const left = solversView ? <Solvers id={id} studentId={studentId} total={current?.solvedCount ?? 0} />
+  const vote = <ClubVote adapter={{
+    key: `${id}:${solved}`,
+    load: (signal) => getCtfVote(id, signal),
+    save: (tier) => putCtfVote(id, tier),
+    // The catalog badge uses the median once enough members voted; drop a list request that may have read the old votes.
+    onSaved: () => void client.cancelQueries({ queryKey: ['ctf', 'challenges'] }).then(() => client.invalidateQueries({ queryKey: ['ctf', 'challenges'] })),
+  }} />
+  const left = view === 'solvers' ? <Solvers id={id} studentId={studentId} total={current?.solvedCount ?? 0} />
+    : view === 'reviews' ? <ClubReviews adapter={{
+      key: ['ctf', 'reviews', studentId, id, solved],
+      list: (signal) => listCtfReviews(id, signal),
+      post: (content) => postCtfReview(id, content),
+      remove: (commentId) => deleteCtfReview(id, commentId),
+    }} />
     : detail.isPending ? <p role="status" className="ctf-state">문제 자료를 불러오는 중…</p>
       : detail.isError ? <p role="alert" className="ctf-state">문제 자료를 불러오지 못했습니다. <button type="button" onClick={() => void detail.refetch()}>다시 시도</button></p>
         : <article className="ctf-brief">
@@ -130,11 +147,12 @@ function MemberChallenge({ id, studentId, catalog, search, solversView, favorite
             <pre tabIndex={0}>{artifact.content}</pre>
           </section>)}</div>
           <details className="ctf-hint"><summary>힌트 보기</summary><p>{detail.data.hint}</p></details>
+          {vote}
         </article>
 
   return <div className="judge-ws ctf-ws">
     <nav className="judge-tabs" aria-label="문제 메뉴">
-      {tabs.map(([suffix, label]) => <Link key={label} to={`${here}${suffix}${search}`} aria-current={(suffix === '/solvers') === solversView ? 'page' : undefined}>{label}</Link>)}
+      {tabs.map(([suffix, label, target]) => <Link key={label} to={`${here}${suffix}${search}`} aria-current={target === view ? 'page' : undefined}>{label}</Link>)}
     </nav>
     <div className="judge-left">{left}</div>
     <aside className="judge-right ctf-answer" aria-label="플래그 제출">
@@ -158,7 +176,7 @@ function MemberChallenge({ id, studentId, catalog, search, solversView, favorite
       </nav>
       {related.length > 0 && <section className="ctf-related" aria-labelledby="ctf-related-h">
         <h3 id="ctf-related-h">같은 분야 다른 문제</h3>
-        <ul>{related.map((item) => <li key={item.id}><Link to={open(item)}>{item.title}</Link><small>{solvedIds.has(item.id) ? '✓ ' : ''}<JudgeTierBadge problem={{ level: 1, difficultyTier: item.tier ?? 0 }} /></small></li>)}</ul>
+        <ul>{related.map((item) => <li key={item.id}><Link to={open(item)}>{item.title}</Link><small>{solvedIds.has(item.id) ? '✓ ' : ''}<JudgeTierBadge problem={{ level: 1, difficultyTier: item.tier ?? 0 }} stats={item} /></small></li>)}</ul>
       </section>}
     </aside>
   </div>
@@ -172,9 +190,9 @@ export default function CtfChallengePage() {
   const catalog = useQuery({ queryKey: ['ctf', 'challenges'], queryFn: listCtfChallenges })
   // `ref` is the challenge number, or the old string id.
   const summary = (/^\d+$/.test(ref) ? catalog.data?.find((item) => item.number === Number(ref)) : undefined) ?? catalog.data?.find((item) => item.id === ref)
-  const solversView = view === 'solvers'
+  const tab: CtfView = view === 'solvers' || view === 'reviews' ? view : 'problem'
   if (summary && summary.number !== undefined && ref !== String(summary.number)) {
-    return <Navigate replace to={`${ctfPath(summary)}${solversView ? '/solvers' : ''}${location.search}`} />
+    return <Navigate replace to={`${ctfPath(summary)}${tab === 'problem' ? '' : `/${tab}`}${location.search}`} />
   }
   const listLink = `/study/ctf${location.search}`
   const state = catalog.isPending ? <p role="status" className="ctf-state">문제를 불러오는 중…</p>
@@ -183,18 +201,19 @@ export default function CtfChallengePage() {
         : loading ? <p role="status" className="ctf-state">회원 상태를 확인하는 중…</p>
           : user ? null
             : authError ? <AuthCheckFailed /> : <MembersGate heading="h2" title="문제 자료는 동아리원만 볼 수 있어요">로그인하면 자료를 분석하고 플래그를 제출할 수 있어요.</MembersGate>
-  return <main className="study-page ex-page judge-problem ctf-problem" data-split data-view={solversView ? 'solvers' : 'problem'}>
+  return <main className="study-page ex-page judge-problem ctf-problem" data-split data-view={tab}>
     <header className="judge-ws-head">
       <nav className="ex-back"><Link to={listLink} className="ctf-back">← CTF 문제실</Link></nav>
       {summary && <div className="judge-ws-id">
         {summary.number !== undefined && <p className="ex-eyebrow">문제 {summary.number}번</p>}
         <div className="judge-title-row"><PageHeading>{summary.title}</PageHeading>
-          {favorites.enabled && <FavoriteButton label={summary.title} active={favorites.has(summary.id)} onToggle={() => favorites.toggle(summary.id)} />}</div>
-        <div className="ex-meta"><JudgeTierBadge problem={{ level: 1, difficultyTier: summary.tier ?? 0 }} /><span>{CTF_CATEGORIES[summary.category]}</span><span>{summary.points}점</span><span>{summary.solvedCount}명 해결</span></div>
+          {favorites.enabled && <FavoriteButton label={summary.title} active={favorites.has(summary.id)} onToggle={() => favorites.toggle(summary.id)} />}
+          {user && summary.number !== undefined && <ProblemReport label={`CTF ${summary.number}번 ${summary.title}`} />}</div>
+        <div className="ex-meta"><JudgeTierBadge problem={{ level: 1, difficultyTier: summary.tier ?? 0 }} stats={summary} /><span>{CTF_CATEGORIES[summary.category]}</span><span>{summary.points}점</span><span>{summary.solvedCount}명 해결</span></div>
         <p className="ctf-summary">{summary.summary}</p>
       </div>}
     </header>
     {state && <div className="ctf-state-wrap">{state}</div>}
-    {summary && user && !loading && <MemberChallenge key={`${user.studentId}:${summary.id}`} id={summary.id} studentId={String(user.studentId)} catalog={catalog.data ?? []} search={location.search} solversView={solversView} favorites={favorites} />}
+    {summary && user && !loading && <MemberChallenge key={`${user.studentId}:${summary.id}`} id={summary.id} studentId={String(user.studentId)} catalog={catalog.data ?? []} search={location.search} view={tab} favorites={favorites} />}
   </main>
 }

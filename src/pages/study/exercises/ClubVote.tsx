@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { requestJudgeClub, type ClubVoteView } from './clubApi'
 import { judgeTier } from './judgeTiers'
@@ -8,17 +8,28 @@ import './club-social.css'
 const VOTED_TIER_MIN = 3
 const tiers = Array.from({ length: 31 }, (_, index) => index + 1)
 
-export default function ClubVote({ number, solved }: { number: number; solved?: boolean }) {
+export type VoteAdapter = {
+  /** Changes when the vote must be reloaded: another problem, or the caller just solved it. */
+  key: string
+  load(signal: AbortSignal): Promise<ClubVoteView>
+  save(tier: number): Promise<ClubVoteView>
+  /** Runs after a saved vote, to refresh the catalog's voted tier. */
+  onSaved?(): void
+}
+
+export default function ClubVote({ adapter }: { adapter: VoteAdapter }) {
   const [vote, setVote] = useState<ClubVoteView | null>(null)
   const [selected, setSelected] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const queryClient = useQueryClient()
+  const [attempt, setAttempt] = useState(0)
+  const latest = useRef(adapter)
+  useEffect(() => { latest.current = adapter })
 
   useEffect(() => {
     const controller = new AbortController()
-    void requestJudgeClub<ClubVoteView>({ action: 'vote-get', problemNumber: number }, controller.signal)
+    void latest.current.load(controller.signal)
       .then((result) => {
         setVote(result)
         setSelected(result.ownVote === null ? '' : String(result.ownVote))
@@ -28,19 +39,17 @@ export default function ClubVote({ number, solved }: { number: number; solved?: 
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [number, solved])
+  }, [adapter.key, attempt])
 
   const save = async () => {
     if (!vote?.canVote || saving || !selected) return
     setSaving(true)
     setError('')
     try {
-      const result = await requestJudgeClub<ClubVoteView>({ action: 'vote-put', problemNumber: number, tier: Number(selected) })
+      const result = await adapter.save(Number(selected))
       setVote(result)
       setSelected(result.ownVote === null ? '' : String(result.ownVote))
-      // The catalog and header use the median once enough members voted.
-      // A stats request still in flight may have read the votes before this one.
-      void queryClient.cancelQueries({ queryKey: ['judge-catalog-stats'] }).then(() => queryClient.invalidateQueries({ queryKey: ['judge-catalog-stats'] }))
+      adapter.onSaved?.()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '투표를 저장하지 못했어요.')
     } finally {
@@ -55,7 +64,7 @@ export default function ClubVote({ number, solved }: { number: number; solved?: 
     </div>
     {loading && <p role="status">투표를 불러오는 중...</p>}
     {error && <p role="alert">{error}</p>}
-    {!loading && error && <button type="button" onClick={() => { setVote(null); setLoading(true); setError(''); void requestJudgeClub<ClubVoteView>({ action: 'vote-get', problemNumber: number }).then((result) => { setVote(result); setSelected(result.ownVote === null ? '' : String(result.ownVote)) }).catch((cause) => setError(cause instanceof Error ? cause.message : '투표를 불러오지 못했어요.')).finally(() => setLoading(false)) }}>다시 시도</button>}
+    {!loading && error && <button type="button" onClick={() => { setVote(null); setLoading(true); setError(''); setAttempt((value) => value + 1) }}>다시 시도</button>}
     {vote && <>
       {vote.canVote ? <div className="club-vote-form">
         <label>체감 난이도
@@ -69,4 +78,17 @@ export default function ClubVote({ number, solved }: { number: number; solved?: 
       {vote.ownVote !== null && <p>내 투표 {judgeTier({ level: 1, difficultyTier: vote.ownVote }).label}</p>}
     </>}
   </section>
+}
+
+/** The algorithm judge's vote: the runner's vote-get / vote-put actions. */
+export function JudgeVote({ number, solved }: { number: number; solved?: boolean }) {
+  const queryClient = useQueryClient()
+  return <ClubVote adapter={{
+    key: `${number}:${solved}`,
+    load: (signal) => requestJudgeClub<ClubVoteView>({ action: 'vote-get', problemNumber: number }, signal),
+    save: (tier) => requestJudgeClub<ClubVoteView>({ action: 'vote-put', problemNumber: number, tier }),
+    // The catalog and header use the median once enough members voted.
+    // A stats request still in flight may have read the votes before this one.
+    onSaved: () => void queryClient.cancelQueries({ queryKey: ['judge-catalog-stats'] }).then(() => queryClient.invalidateQueries({ queryKey: ['judge-catalog-stats'] })),
+  }} />
 }

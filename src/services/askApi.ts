@@ -6,7 +6,7 @@ export type AskPayload = {
   name?: string
   honeypot: string
   pagePath: string
-  topic?: 'QUESTION' | 'COLLABORATION'
+  topic?: 'QUESTION' | 'COLLABORATION' | 'PROBLEM_REPORT'
 }
 
 export function sendAsk(payload: AskPayload): Promise<void> {
