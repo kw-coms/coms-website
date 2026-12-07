@@ -218,19 +218,20 @@ test('keeps the last 5 runs of a block', async ({ page }) => {
 test('HTML/JS blocks run in the real sandbox iframe and show console output without the server runner', async ({ page }) => {
   const calls = await mockRun(page, () => ({ json: OK }))
   await openStudy(page, 'web')
-  // block 10: JS ("const school ... let score ..."), edited to log
-  await openEditor(page, 10)
-  await replaceCode(page, 10, 'console.log("안녕", 1 + 1)\nconsole.warn("조심")\nnotDefined()\n')
-  await runBtn(page, 10).click()
-  const out = page.locator('#code-10 .pg-out')
+  // block 14: JS ("const school ... let score ..."), edited to log.
+  // Indexes follow tests/fixtures/study-playground-blocks.tsv (web#14, web#1).
+  await openEditor(page, 14)
+  await replaceCode(page, 14, 'console.log("안녕", 1 + 1)\nconsole.warn("조심")\nnotDefined()\n')
+  await runBtn(page, 14).click()
+  const out = page.locator('#code-14 .pg-out')
   await expect(out.locator('.pg-stdout')).toContainText('안녕 2')
   await expect(out.locator('.pg-stdout')).toContainText('[경고] 조심')
   await expect(out.locator('.pg-stderr')).toContainText('notDefined')
-  // block 0: an HTML fragment renders in the preview frame
-  await runBtn(page, 0).click()
-  await expect(page.locator('#code-0 iframe').contentFrame().getByText('안녕하세요')).toBeVisible()
+  // block 1: an HTML fragment renders in the preview frame
+  await runBtn(page, 1).click()
+  await expect(page.locator('#code-1 iframe').contentFrame().getByText('안녕하세요')).toBeVisible()
   expect(calls).toHaveLength(0) // never touched the server runner
-  expect(await page.locator('#code-0 iframe').getAttribute('sandbox')).toBe('allow-scripts allow-modals')
+  expect(await page.locator('#code-1 iframe').getAttribute('sandbox')).toBe('allow-scripts allow-modals')
 })
 
 test('Arduino sketch opens in the Circuit Lab with a share link holding only the default UNO and the code', async ({ page, context }) => {

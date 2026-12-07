@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { asMember, mockOptionalApis } from './visualSupport.js'
+import { certificationTracks } from '../../src/pages/study/practice/certificationCatalog.ts'
 
 test('course practice checks answers and restores completed questions from account progress', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
@@ -40,6 +41,7 @@ test('course practice checks answers and restores completed questions from accou
 })
 
 test('certification practice reveals an explanation, scores the session and retries', async ({ page }) => {
+  const total = certificationTracks.sqld.questions.length
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await mockOptionalApis(page)
@@ -49,22 +51,22 @@ test('certification practice reveals an explanation, scores the session and retr
   await expect(page.locator('.cert-catalog li')).toHaveCount(10)
   await page.getByRole('link', { name: /SQLD/ }).click()
   await page.getByRole('button', { name: '필기 연습' }).click()
-  await expect(page.getByText('1 / 18 · 데이터 모델')).toBeVisible()
+  await expect(page.getByText(`1 / ${total} · 데이터 모델`)).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.getByRole('radio', { name: '고유 회원 ID' }).check()
   await page.getByRole('button', { name: '답 확인' }).click()
   await expect(page.getByRole('status').filter({ hasText: '정답이에요' })).toContainText('이름은 중복')
   await page.getByRole('button', { name: '다음 문제' }).click()
-  await expect(page.getByText('2 / 18 · 데이터 모델')).toBeVisible()
-  for (let question = 2; question <= 18; question++) {
+  await expect(page.getByText(`2 / ${total} · 데이터 모델`)).toBeVisible()
+  for (let question = 2; question <= total; question++) {
     await page.locator('.study-practice-question input[type="radio"]').first().check()
     await page.getByRole('button', { name: '답 확인' }).click()
-    await page.getByRole('button', { name: question === 18 ? '결과 보기' : '다음 문제' }).click()
+    await page.getByRole('button', { name: question === total ? '결과 보기' : '다음 문제' }).click()
   }
-  await expect(page.locator('.study-practice-finish')).toContainText(/\d+ \/ 18개 정답/)
-  await expect(page.locator('.study-practice-finish li')).toHaveCount(18)
+  await expect(page.locator('.study-practice-finish')).toContainText(new RegExp(`\\d+ / ${total}개 정답`))
+  await expect(page.locator('.study-practice-finish li')).toHaveCount(total)
   await page.getByRole('button', { name: '다시 풀기' }).click()
-  await expect(page.getByText('1 / 18 · 데이터 모델')).toBeVisible()
+  await expect(page.getByText(`1 / ${total} · 데이터 모델`)).toBeVisible()
 })
 
 test('guest sees member access guidance for course and certification practice', async ({ page }) => {
