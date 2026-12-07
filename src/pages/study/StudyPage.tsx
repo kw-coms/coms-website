@@ -170,7 +170,7 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
   return (
     <div className="study-page cine-root" data-reader-size={readerSettings.size} data-reader-wide={readerSettings.wide || undefined}>
       <div className="study-back">
-        <Link to="/study"><ArrowLeft size={14} aria-hidden="true" /> 스터디 목록</Link>
+        <Link to="/study"><ArrowLeft size={14} aria-hidden="true" /> 스터디 자료</Link>
         {hasCoursePractice(id) && <Link className="apple-action-secondary" to={`/study/${id}/practice`}>실습 문제 풀기</Link>}
       </div>
       {legacy.length > 0 && <div className="study-progress-controls">
@@ -201,7 +201,7 @@ function StudyGuest({ id }: { id: string }) {
   return (
     <div className="study-page">
       <div className="study-back">
-        <Link to="/study"><ArrowLeft size={14} aria-hidden="true" /> 스터디 목록</Link>
+        <Link to="/study"><ArrowLeft size={14} aria-hidden="true" /> 스터디 자료</Link>
       </div>
       <div className="mx-auto max-w-2xl px-4 py-6">
         <PageHeading className="text-3xl font-bold text-[var(--app-text)]">{study.title}</PageHeading>

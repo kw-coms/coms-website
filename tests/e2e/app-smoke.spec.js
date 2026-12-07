@@ -5837,7 +5837,7 @@ test.describe('arduino study circuits', () => {
     await page.goto('/study/arduino')
     for (const id of ['led-blink', 'cds-night']) await circuit(page, id).scrollIntoViewIfNeeded()
     await expect(circuit(page, 'cds-night')).toHaveClass(/is-live/)
-    await page.getByRole('link', { name: /스터디 목록/ }).click()
+    await page.locator('.study-back').getByRole('link', { name: /스터디 자료/ }).click()
     await expect(page.locator('figure.circuit')).toHaveCount(0)
     await page.locator('a[href="/study/arduino"]').first().click()
     await expect(page.locator('figure.circuit[data-circuit]')).toHaveCount(14)
@@ -5848,7 +5848,7 @@ test.describe('arduino study circuits', () => {
     for (const id of ['led-blink', 'cds-night']) await expect(circuit(page, id).locator('svg.circuit-svg')).toHaveCount(1)
     await expect(page.locator('figure.circuit-live, svg.circuit-svg')).toHaveCount(await page.locator('svg.circuit-svg').count())
     // unmounting restores the static page: nothing left behind on the table rows or the figures
-    await page.getByRole('link', { name: /스터디 목록/ }).click()
+    await page.locator('.study-back').getByRole('link', { name: /스터디 자료/ }).click()
     await page.locator('a[href="/study/arduino"]').first().click()
     await expect(page.locator('figure.circuit[data-circuit]')).toHaveCount(14)
     // a second visit renders exactly one set of chrome per figure and one scene per reached figure

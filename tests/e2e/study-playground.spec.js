@@ -673,7 +673,7 @@ test('toolbar space is reserved and leaving the page removes everything it added
   expect(metrics.barBottom).toBeLessThanOrEqual(metrics.padTop)
   const total = await page.locator('pre.code').count()
   expect(await page.locator('.pg-stage').count()).toBe(total)
-  await page.getByRole('link', { name: /스터디 목록/ }).click()
+  await page.locator('.study-back').getByRole('link', { name: /스터디 자료/ }).click()
   await expect(page.locator('.pg-stage')).toHaveCount(0)
   await page.goto('/study/java')
   expect(await page.locator('.pg-stage').count()).toBe(await page.locator('pre.code').count())
