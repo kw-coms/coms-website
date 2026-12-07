@@ -25,9 +25,11 @@ import { getClubRoom } from '../services/siteSettingsApi'
 import { canSeeClubRoom } from '../utils/roleAccess'
 import { usePermissions } from '../contexts/usePermissions'
 import SettingsSection from '../components/common/SettingsSection'
+import ProfileEditor from './members/ProfileEditor'
 const OTHER_INTEREST = '기타'
 const SETTINGS_LINKS = [
-  ['settings-profile', '프로필'],
+  ['settings-profile', '회원 정보'],
+  ['settings-customize', '프로필 꾸미기'],
   ['settings-notifications', '알림'],
   ['settings-email', '이메일'],
   ['settings-password', '비밀번호'],
@@ -594,13 +596,20 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
             </div>
           </div>
 
-          <nav aria-label="설정 바로가기" className="mb-2 hidden flex-wrap gap-2 lg:flex">
-            {SETTINGS_LINKS.map(([id, label]) => (
-              <a key={id} href={`#${id}`} className="apple-chip px-3 py-1.5 text-sm font-semibold">{label}</a>
-            ))}
+          {/* Phones keep the single column; from 1024px the section list stays beside the content. */}
+          <div className="lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-10">
+          <nav aria-label="설정 바로가기" className="hidden lg:block">
+            <ul className="sticky top-24 mt-4 space-y-1">
+              {SETTINGS_LINKS.map(([id, label]) => (
+                <li key={id}>
+                  <a href={`#${id}`} className="block rounded-lg px-3 py-2 text-sm font-semibold text-[var(--app-muted)] transition hover:bg-[var(--app-surface-soft)] hover:text-[var(--app-text)]">{label}</a>
+                </li>
+              ))}
+            </ul>
           </nav>
+          <div className="min-w-0">
 
-          <SettingsSection id="settings-profile" title="프로필">
+          <SettingsSection id="settings-profile" title="회원 정보">
           <form onSubmit={handleProfileSubmit} className={`${cardClass} space-y-4`}>
             <div>
               <h3 className="text-base font-bold">회원 정보</h3>
@@ -697,6 +706,12 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
           {canSeeClubRoom(permissions) && (
             <ClubRoomSection cardClass={cardClass} helperTextClass={helperTextClass} />
           )}
+          </SettingsSection>
+
+          <SettingsSection id="settings-customize" title="프로필 꾸미기">
+            <div className={cardClass}>
+              <ProfileEditor />
+            </div>
           </SettingsSection>
 
           <SettingsSection id="settings-notifications" title="알림">
@@ -868,6 +883,8 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
           </div>
 
           </SettingsSection>
+          </div>
+          </div>
 
         </section>
       </div>
