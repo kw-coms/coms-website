@@ -3,7 +3,7 @@
 
 The flags are never stored in the repo: pass each one in the environment when running, e.g.
   CTF_FLAG_PCAP='COMS{...}' CTF_FLAG_PNG=... CTF_FLAG_LOG=... CTF_FLAG_XOR=... python3 backend/ctf-gen/gen_files.py
-Everything else is seeded, so the same flags give byte-identical files. The script prints
+The PCAP, PNG and log are seeded, so the same flags give byte-identical files; the crypto key is random (see xor()). The script prints
 name/size/sha256 for each file to paste into the challenge JSON, then the digest of each flag
 (sha256 of "<challenge id>\\n<flag>", the way CtfService checks answers).
 Needs Pillow for the PNG.
@@ -139,7 +139,9 @@ print(cipher.hex())
 
 
 def xor(flag_text):
-    key = hashlib.sha256(b"coms-ctf-attachments-xor").digest()[:4]
+    # The key is random and never stored; a rerun gets a new ciphertext unless CTF_XOR_KEY (8 hex chars) pins it.
+    key = bytes.fromhex(os.environ["CTF_XOR_KEY"]) if os.environ.get("CTF_XOR_KEY") else os.urandom(4)
+    assert len(key) == 4
     data = flag_text.encode()
     return bytes(byte ^ key[i % 4] for i, byte in enumerate(data)).hex().encode() + b"\n"
 
