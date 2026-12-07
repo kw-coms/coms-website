@@ -9,6 +9,15 @@ export const MAX_OUTPUT_BYTES = 64 * 1024;
 export const CASE_OUTPUT_BYTES = 8 * 1024;
 export const COMPILE_WALL_MS = 15_000;
 export const RUN_WALL_MS = 10_000;
+// Generated (hidden) bank cases only: their own shared budget after the visible cases, a per-case CPU limit of
+// 1 s scaled by how much slower each runtime is (Java pays JVM start-up; Python and the jitless Node
+// interpreter run plain loops several times slower) with a wall clock 1 s above it, and room for outputs of
+// 10^5-element answers. Compile 15 s + run 10 s + hidden 5 s keeps one job near the 20 s queue wait.
+export const HIDDEN_WALL_MS = 5_000;
+export const HIDDEN_CPU_SECONDS = { c: 1, cpp: 1, java: 2, python: 3, javascript: 3 };
+export const HIDDEN_OUTPUT_BYTES = 4 * 1024 * 1024;
+// Compiled programs and classes are each below the 8 MiB file-size limit; the archive adds headers and the source.
+const PRISTINE_BYTES = 16 * 1024 * 1024;
 let poisoned = false;
 export const runnerHealthy = () => !poisoned;
 let active = false;
@@ -19,6 +28,17 @@ async function readCpuSeconds(pid) {
   // Fields after comm (which can itself contain spaces and parentheses) start at 3.
   const fields = stat.slice(stat.lastIndexOf(')') + 2).trim().split(/\s+/);
   return fields.slice(11, 15).reduce((sum, value) => sum + Number(value), 0) / CLOCK_TICKS;
+}
+// A run's CPU is that of every job process, not only its root: children that are never waited for never reach the
+// root's cutime/cstime. Each pid keeps its highest reading, so processes that exit still count.
+// ponytail: a child that is waited for also lands in its parent's cutime and counts twice (stricter, never looser);
+// track parent pids if a legitimate multi-process solution ever needs the exact figure.
+async function jobCpuSeconds(pid, seen) {
+  for (const job of await jobPids()) {
+    try { seen.set(job, Math.max(seen.get(job) ?? 0, await readCpuSeconds(job))); }
+    catch (error) { if (error.code !== 'ENOENT' && error.code !== 'ESRCH') throw error; }
+  }
+  return [...seen.values()].reduce((sum, value) => sum + value, 0);
 }
 
 // Jobs run as a dedicated uid/gid that owns nothing but /jobs and its own IPC objects.
@@ -32,10 +52,12 @@ const CLEAN_ENV = { PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' };
 // Helper that must run AS the job uid (file wipe, IPC removal, workspace creation). Asynchronous with a hard
 // deadline and SIGKILL, so a stopped or wedged helper can never block the event loop; a timeout rejects
 // (the callers treat that as a cleanup failure). The supervisor kills every job process BEFORE using it.
-export function asJob(command, args = [], { input = '', timeoutMs = 10_000 } = {}) {
+// bytes > 0: stdout is returned as a Buffer of at most that many bytes (more rejects) instead of capped text.
+export function asJob(command, args = [], { input = '', timeoutMs = 10_000, bytes = 0 } = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn('/usr/bin/setpriv', [...JOB_PRIV, '--', command, ...args], { env: CLEAN_ENV, shell: false, stdio: ['pipe', 'pipe', 'pipe'] });
-    let out = '', err = '', settled = false, timedOut = false;
+    let out = '', err = '', settled = false, timedOut = false, size = 0;
+    const chunks = [];
     const finish = fn => { if (settled) return; settled = true; clearTimeout(timer); clearTimeout(backstop); fn(); };
     let backstop;
     const timer = setTimeout(() => {
@@ -44,13 +66,16 @@ export function asJob(command, args = [], { input = '', timeoutMs = 10_000 } = {
       backstop = setTimeout(() => finish(() => { child.stdout.destroy(); child.stderr.destroy(); reject(Object.assign(new Error(`${command} timed out`), { timedOut: true })); }), 1000);
     }, timeoutMs);
     for (const [stream, sink] of [[child.stdout, chunk => { if (out.length < 65_536) out += chunk; }], [child.stderr, chunk => { if (err.length < 4096) err += chunk; }]]) {
-      stream.setEncoding('utf8'); stream.on('data', sink); stream.on('error', () => {});
+      if (bytes && stream === child.stdout) stream.on('data', chunk => { size += chunk.length; if (size <= bytes) chunks.push(chunk); });
+      else { stream.setEncoding('utf8'); stream.on('data', sink); }
+      stream.on('error', () => {});
     }
     child.stdin.on('error', () => {});
     child.stdin.end(input);
     child.once('error', error => finish(() => reject(error)));
     child.once('close', (code, signal) => finish(() => {
-      if (code === 0 && !timedOut) resolve(out);
+      if (code === 0 && !timedOut && size > bytes) reject(new Error(`${command} wrote more than ${bytes} bytes`));
+      else if (code === 0 && !timedOut) resolve(bytes ? Buffer.concat(chunks) : out);
       else reject(Object.assign(new Error(timedOut ? `${command} timed out` : `${command} failed (${code ?? signal}): ${err.replace(/[\x00-\x1f]/g, ' ').slice(0, 200)}`), { timedOut, code }));
     }));
   });
@@ -198,10 +223,12 @@ export async function wipeJobFiles({ run = asJob, readdirImpl = readdir, dirs = 
 export function executeStage(command, args, {
   cwd, stdin = '', lang, stage, spawnImpl = spawn, killImpl = process.kill.bind(process),
   setTimeoutImpl = setTimeout, clearTimeoutImpl = clearTimeout,
-  setIntervalImpl = setInterval, clearIntervalImpl = clearInterval, cpuSeconds = readCpuSeconds,
+  setIntervalImpl = setInterval, clearIntervalImpl = clearInterval,
+  // Compilers wait for their own children, so the root's cutime covers them; a submitted program may not.
+  cpuSeconds = stage === 'compile' ? readCpuSeconds : jobCpuSeconds,
   timeoutMs = stage === 'compile' ? COMPILE_WALL_MS : RUN_WALL_MS,
   cpuLimit = stage === 'compile' ? 10 : lang === 'java' ? 6 : 3,
-  maxOutputBytes = MAX_OUTPUT_BYTES,
+  maxOutputBytes = MAX_OUTPUT_BYTES, maxStderrBytes = maxOutputBytes,
 } = {}) {
   return new Promise((resolve, reject) => {
     // cwd is entered by `env -C` after the uid switch: the 0700 job dir is unreadable to the server.
@@ -228,13 +255,14 @@ export function executeStage(command, args, {
     };
     const timer = setTimeoutImpl(() => { timedOut = true; stop(); }, timeoutMs);
     let cpuLimitReached = false;
+    const seen = new Map();
     // An ignored SIGXCPU ends in SIGKILL, otherwise indistinguishable from OOM.
     // Observe CPU usage during the one-second soft/hard gap; also stop promptly
     // at the soft budget instead of allowing a handler to evade it.
     const cpuTimer = setIntervalImpl(async () => {
       if (!child.pid || settled) return;
       try {
-        if (await cpuSeconds(child.pid) >= cpuLimit && !settled) {
+        if (await cpuSeconds(child.pid, seen) >= cpuLimit && !settled) {
           cpuLimitReached = true; timedOut = true; stop();
         }
       } catch { /* /proc may disappear on exit; kernel prlimit remains enforced. */ }
@@ -244,7 +272,7 @@ export function executeStage(command, args, {
       child[stream].on('data', chunk => {
         if (truncated || settled) return;
         const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-        const remaining = maxOutputBytes - sizes[stream];
+        const remaining = (stream === 'stdout' ? maxOutputBytes : maxStderrBytes) - sizes[stream];
         buffers[stream].push(bytes.subarray(0, remaining));
         sizes[stream] += Math.min(bytes.length, remaining);
         if (bytes.length > remaining) { truncated = true; stop(); }
@@ -260,7 +288,7 @@ export function executeStage(command, args, {
       if (settled) return;
       settled = true; clearTimeoutImpl(timer); clearIntervalImpl(cpuTimer); killGroup();
       const out = decodeBounded(Buffer.concat(buffers.stdout), maxOutputBytes);
-      const err = decodeBounded(Buffer.concat(buffers.stderr), maxOutputBytes);
+      const err = decodeBounded(Buffer.concat(buffers.stderr), maxStderrBytes);
       resolve({ stdout: out.text, stderr: err.text,
         exitCode, signal: signal || null, timedOut: timedOut || cpuLimitReached || signal === 'SIGXCPU', truncated: truncated || out.truncated || err.truncated });
     });
@@ -268,7 +296,7 @@ export function executeStage(command, args, {
   });
 }
 
-export async function runCode({ lang, code, stdin = '', tests }, {
+export async function runCode({ lang, code, stdin = '', tests, judge }, {
   executor = executeStage, cleanup = killJobProcesses,
   clearIpc = cleanup === killJobProcesses ? clearSystemVIpc : async () => {}, tempRoot = '/tmp', now = () => performance.now(),
 } = {}) {
@@ -281,9 +309,18 @@ export async function runCode({ lang, code, stdin = '', tests }, {
   active = true;
   const started = now();
   const multi = tests !== undefined;
+  // Multi-case jobs in the container: the workspace right after compilation, as a tar archive held by the server.
+  let pristine = null;
   const cleanBetween = async () => {
-    try { await cleanup(); await clearIpc(); }
-    catch (error) { poisoned = true; throw error; }
+    try {
+      await cleanup(); await clearIpc();
+      // Nothing one case writes (workspace, /jobs, /dev/shm, /dev/mqueue) reaches the next: wipe everything the job
+      // uid owns and unpack the compiled workspace again, as the job uid, into the same path.
+      if (pristine) {
+        await wipeJobFiles();
+        await asJob('/bin/sh', ['-c', 'umask 077; mkdir "$1" && tar -C "$1" -xf -', 'sh', work], { input: pristine, timeoutMs: 15_000 });
+      }
+    } catch (error) { poisoned = true; throw error; }
   };
   let work;
   try {
@@ -338,23 +375,47 @@ export async function runCode({ lang, code, stdin = '', tests }, {
       : lang === 'javascript' ? invoke('/usr/local/bin/node', ['--permission', '--jitless', '--max-old-space-size=128', 'main.js'], 'run', overrides)
       : invoke('/opt/java/openjdk/bin/java', ['-Xmx192m', '-Xss1m', '-XX:MaxMetaspaceSize=96m', ...jvm, '-cp', '.', className], 'run', overrides);
     if (!multi) return response(await run(), 'run');
+    // Every process is gone (none was started, or the compiler's were reaped above), so this is the compiled state.
+    if (real) pristine = await asJob('/usr/bin/tar', ['-C', work, '-cf', '-', '.'], { bytes: PRISTINE_BYTES, timeoutMs: 15_000 });
     // Compilation is outside the shared run budget; inter-case reaping is inside it.
-    const runStarted = now(), results = [];
-    for (let index = 0; index < tests.length; index++) {
+    // judge (bank submissions only, never from a client): accept(index, stdout) grades each case here. Its
+    // hiddenCount cases run after the visible cases only when all of those passed (hidden() makes their inputs
+    // then, once), stop at the first failure and return { passed } instead of any output.
+    const count = tests.length + (judge?.hiddenCount ?? 0), results = [];
+    let runStarted = now(), budget = RUN_WALL_MS, failed = false, hidden;
+    for (let index = 0; index < count; index++) {
+      const isHidden = index >= tests.length;
+      if (isHidden && failed) {
+        results.push(...Array.from({ length: count - index }, () => ({ skipped: true })));
+        break;
+      }
+      // The cleanup before the first hidden case counts against the hidden budget; the inputs are made after it.
+      if (index === tests.length) { runStarted = now(); budget = HIDDEN_WALL_MS; }
       if (index > 0) await cleanBetween();
-      const remaining = RUN_WALL_MS - (now() - runStarted);
+      if (index === tests.length) hidden = judge.hidden();
+      const remaining = budget - (now() - runStarted);
       if (remaining < 250) {
-        results.push(...tests.slice(index).map(() => ({ skipped: true })));
+        results.push(...Array.from({ length: count - index }, () => ({ skipped: true })));
         break;
       }
       const caseStarted = now();
-      const result = await run({ stdin: tests[index], timeoutMs: Math.min(remaining, 4000),
-        cpuLimit: lang === 'java' ? 4 : 2, maxOutputBytes: CASE_OUTPUT_BYTES });
+      const result = await run(isHidden
+        ? { stdin: hidden[index - tests.length], timeoutMs: Math.min(remaining, HIDDEN_CPU_SECONDS[lang] * 1000 + 1000),
+          cpuLimit: HIDDEN_CPU_SECONDS[lang], maxOutputBytes: HIDDEN_OUTPUT_BYTES, maxStderrBytes: CASE_OUTPUT_BYTES }
+        : { stdin: tests[index], timeoutMs: Math.min(remaining, 4000), cpuLimit: lang === 'java' ? 4 : 2, maxOutputBytes: CASE_OUTPUT_BYTES });
+      const timeMs = Math.max(0, Math.round(now() - caseStarted));
+      const ran = !result.timedOut && !result.truncated && result.exitCode === 0 && !result.signal;
+      if (isHidden) {
+        const passed = ran && judge.accept(index, result.stdout);
+        results.push({ exitCode: result.exitCode, signal: result.signal, timedOut: result.timedOut, truncated: result.truncated, timeMs, passed });
+        failed ||= !passed;
+        continue;
+      }
       const out = boundCaseOutput(stripPaths(result.stdout, { tempDir: work, redactSystemPaths: false }));
       const err = boundCaseOutput(stripPaths(result.stderr, { tempDir: work }));
       results.push({ stdout: out.text, stderr: err.text, exitCode: result.exitCode, signal: result.signal,
-        timedOut: result.timedOut, truncated: result.truncated || out.truncated || err.truncated,
-        timeMs: Math.max(0, Math.round(now() - caseStarted)) });
+        timedOut: result.timedOut, truncated: result.truncated || out.truncated || err.truncated, timeMs });
+      if (judge) failed ||= !(ran && !out.truncated && !err.truncated && judge.accept(index, out.text));
     }
     const stderr = boundCaseOutput(stripPaths(compile?.stderr ?? '', { tempDir: work })).text;
     return { ok: true, stage: 'run', stderr, diagnostics: caseDiagnostics(stderr, { lang, tempDir: work }),

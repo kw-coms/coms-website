@@ -4,7 +4,7 @@ import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
-import { buildNumberedCode, gradeNumberedOutput, loadNumberedProblems } from '../numbered-judge.mjs';
+import { buildNumberedCode, gradeNumberedOutput, loadNumberedProblems, submissionVerdict } from '../numbered-judge.mjs';
 import { createRunnerServer, validateRequest } from '../server.mjs';
 
 const problem = {
@@ -153,4 +153,22 @@ test('submissionVerdict derives one verdict per grading result', async () => {
     [judge(['mystery']), 'wrong'],
   ];
   for (const [input, expected] of table) assert.equal(submissionVerdict(input), expected, JSON.stringify(input));
+});
+
+test('hidden case results follow the visible ones and grade by their in-job pass flag only', () => {
+  const hiddenRun = (passed, extra = {}) => ({ exitCode: 0, signal: null, timedOut: false, truncated: false, timeMs: 5, passed, ...extra });
+  const graded = gradeNumberedOutput(problem, { ...success, results: [...success.results, hiddenRun(true), hiddenRun(false), { skipped: true }] }, 3);
+  assert.deepEqual(graded.verdicts, ['correct', 'correct', 'correct', 'wrong', 'skipped']);
+  assert.equal(graded.passed, 3); assert.equal(graded.total, 5); assert.equal(graded.solved, false); assert.equal(graded.hiddenCount, 3);
+  assert.equal(submissionVerdict(graded), 'wrong');
+  // A hidden run never carries output; one that claims an output without the pass flag is still wrong.
+  assert.deepEqual(gradeNumberedOutput(problem, { ...success, results: [...success.results, { ...hiddenRun(undefined), stdout: 'PRIVATE ANSWER A\n' }] }, 1).verdicts.at(-1), 'wrong');
+  const timeout = gradeNumberedOutput(problem, { ...success, results: [...success.results, hiddenRun(true), hiddenRun(false, { timedOut: true, exitCode: null, signal: 'SIGKILL' })] }, 2);
+  assert.deepEqual(timeout.verdicts.slice(2), ['correct', 'timeout']);
+  assert.equal(submissionVerdict(timeout), 'timeout');
+  const solved = gradeNumberedOutput(problem, { ...success, results: [...success.results, hiddenRun(true)] }, 1);
+  assert.equal(solved.solved, true); assert.equal(submissionVerdict(solved), 'accepted');
+  assert.throws(() => gradeNumberedOutput(problem, success, 1), /Incomplete/);
+  assert.equal(gradeNumberedOutput(problem, { stage: 'compile', stderr: 'x', diagnostics: [], timeMs: 1 }, 2).total, 4);
+  assert.equal('hiddenCount' in gradeNumberedOutput(problem, success), false);
 });

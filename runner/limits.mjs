@@ -58,8 +58,8 @@ export function createRateLimiter({ limit = 10, windowMs = 60_000, now = Date.no
 
 export const QUEUE_TIMEOUT = Symbol('queue-timeout');
 // One job at a time. A request that cannot start within maxWaitMs resolves QUEUE_TIMEOUT so the
-// whole request (wait + compile 15 s + run 10 s + cleanup) stays well under the proxy's 60 s.
-export function createRunQueue({ maxWaitMs = 25_000, setTimeoutImpl = setTimeout, clearTimeoutImpl = clearTimeout } = {}) {
+// whole request (wait + compile 15 s + run 10 s + hidden cases 5 s + cleanup) stays well under the proxy's 60 s.
+export function createRunQueue({ maxWaitMs = 20_000, setTimeoutImpl = setTimeout, clearTimeoutImpl = clearTimeout } = {}) {
   let active = 0;
   const waiting = [];
   function start(job, resolve, reject) {

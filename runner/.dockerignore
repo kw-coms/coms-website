@@ -3,3 +3,5 @@ coverage
 *.log
 *.sock
 .DS_Store
+# Reference solutions of the hidden cases are authoring material: never in the image.
+case-gens/*.ref.*

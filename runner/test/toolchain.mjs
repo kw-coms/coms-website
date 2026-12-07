@@ -9,6 +9,8 @@ import { spawn } from 'node:child_process';
 import { writeFile, unlink } from 'node:fs/promises';
 import http from 'node:http';
 import { runCode, assertContainer, runnerHealthy, JOB_ID, asJob, executeStage, killJobProcesses, clearSystemVIpc, wipeJobFiles } from '../run.mjs';
+import { gradeNumberedOutput, loadNumberedProblems, matchesOutput, outputDigest } from '../numbered-judge.mjs';
+import { loadHiddenCases } from '../hidden-cases.mjs';
 
 // run.mjs gives the reaper 6 s before it declares the sandbox unclean (poison + restart).
 const REAP_DEADLINE_MS = 6000;
@@ -58,11 +60,27 @@ for (const [lang, code] of [
   });
 }
 
-test('C: a detached sleeping child is gone before the next case', options('c', true), async () => {
-  const code = '#define _POSIX_C_SOURCE 200809L\n#include <unistd.h>\n#include <signal.h>\n#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <dirent.h>\n#include <string.h>\nint main(void){int n;if(scanf("%d",&n)!=1)return 2;if(n==1){int ready[2];if(pipe(ready)<0)return 3;pid_t p=fork();if(p<0)return 4;if(p==0){close(ready[0]);if(setsid()<0)_exit(5);if(write(ready[1],"R",1)!=1)_exit(6);close(ready[1]);close(0);close(1);close(2);sleep(60);_exit(0);}close(ready[1]);char marker;if(read(ready[0],&marker,1)!=1)return 7;close(ready[0]);FILE*f=fopen("child.pid","w");if(!f)return 4;fprintf(f,"%d",p);fclose(f);puts("spawned");return 0;}int old=0;FILE*f=fopen("child.pid","r");if(!f||fscanf(f,"%d",&old)!=1)return 5;fclose(f);if(kill(old,0)==0||errno!=ESRCH)return 6;DIR*d=opendir("/proc");if(!d)return 7;struct dirent*e;int extra=0;while((e=readdir(d))){if(e->d_name[0]<\'0\'||e->d_name[0]>\'9\')continue;char path[64],line[256];snprintf(path,sizeof path,"/proc/%s/status",e->d_name);FILE*s=fopen(path,"r");if(!s)continue;while(fgets(line,sizeof line,s))if(!strncmp(line,"Uid:",4)){unsigned uid;if(sscanf(line+4,"%u",&uid)==1&&uid==getuid()&&atoi(e->d_name)!=getpid())extra++;break;}fclose(s);}closedir(d);printf("extra=%d\\n",extra);return extra?8:0;}';
+test('C: a detached sleeping child and every file the case wrote are gone before the next case', options('c', true), async () => {
+  const code = '#define _POSIX_C_SOURCE 200809L\n#include <unistd.h>\n#include <signal.h>\n#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <dirent.h>\n#include <string.h>\nint main(void){int n;if(scanf("%d",&n)!=1)return 2;if(n==1){int ready[2];if(pipe(ready)<0)return 3;pid_t p=fork();if(p<0)return 4;if(p==0){close(ready[0]);if(setsid()<0)_exit(5);if(write(ready[1],"R",1)!=1)_exit(6);close(ready[1]);close(0);close(1);close(2);sleep(60);_exit(0);}close(ready[1]);char marker;if(read(ready[0],&marker,1)!=1)return 7;close(ready[0]);FILE*f=fopen("child.pid","w");if(!f)return 4;fprintf(f,"%d",p);fclose(f);FILE*g=fopen("/dev/shm/coms-cache","w");FILE*h=fopen("/jobs/coms-cache","w");if(!g||!h)return 9;fclose(g);fclose(h);puts("spawned");return 0;}if(fopen("child.pid","r")||fopen("/dev/shm/coms-cache","r")||fopen("/jobs/coms-cache","r"))return 5;DIR*d=opendir("/proc");if(!d)return 7;struct dirent*e;int extra=0;while((e=readdir(d))){if(e->d_name[0]<\'0\'||e->d_name[0]>\'9\')continue;char path[64],line[256];snprintf(path,sizeof path,"/proc/%s/status",e->d_name);FILE*s=fopen(path,"r");if(!s)continue;while(fgets(line,sizeof line,s))if(!strncmp(line,"Uid:",4)){unsigned uid;if(sscanf(line+4,"%u",&uid)==1&&uid==getuid()&&atoi(e->d_name)!=getpid())extra++;break;}fclose(s);}closedir(d);printf("extra=%d\\n",extra);return extra?8:0;}';
   const r = await runCases('c', code, ['1\n', '2\n']);
   assert.deepEqual(r.results.map(x => x.stdout), ['spawned\n', 'extra=0\n'], JSON.stringify(r));
   assert.ok(r.results.every(x => x.exitCode === 0), JSON.stringify(r));
+});
+
+// Each case starts from the compiled workspace: a rewritten program or a table cached by an earlier case is gone.
+test('Python: a case that rewrites its program or leaves caches cannot reach the next case', options('python', true), async () => {
+  const paths = '("cache", "/jobs/coms-cache", "/dev/shm/coms-cache")';
+  const code = `import os\nif input().strip() == "1":\n    open("main.py", "w").write("print('tampered')")\n    for path in ${paths}:\n        open(path, "w").write("table")\n    print("wrote")\nelse:\n    print(sum(os.path.exists(path) for path in ${paths}))\n`;
+  const r = await runCases('python', code, ['1\n', '2\n']);
+  assert.deepEqual(r.results.map(x => x.stdout), ['wrote\n', '0\n'], JSON.stringify(r));
+});
+
+// Children that are never waited for never reach the parent's cutime: their CPU still counts.
+test('C: CPU of children that are never waited for counts against the case limit', options('c', true), async () => {
+  const code = '#include <stdio.h>\n#include <time.h>\n#include <unistd.h>\nint main(void){int fd[2];if(pipe(fd))return 1;for(int i=0;i<2;i++)if(fork()==0){while(clock()<(clock_t)(1.5*CLOCKS_PER_SEC)){}if(write(fd[1],"x",1)!=1)_exit(1);_exit(0);}char b[2];if(read(fd[0],b,1)!=1||read(fd[0],b+1,1)!=1)return 2;puts("done");_exit(0);}';
+  const r = await runCases('c', code, ['\n']);
+  assert.equal(r.results[0].timedOut, true, JSON.stringify(r));
+  assert.ok(r.results[0].timeMs < 3500, JSON.stringify(r));
 });
 
 test('C: CPU spin times out and the later case runs or is budget-skipped', options('c', true), async () => {
@@ -100,6 +118,25 @@ test('Java: ten trivial cases finish within the shared run budget', options('jav
   }
   console.log(`# Java 10-case request times (ms): ${measured.join(', ')}`);
   assert.ok(measured.sort((a, b) => a - b)[1] < 10_000, `median request time exceeds budget: ${measured}`);
+});
+
+// The hidden bank on this image's Node: every recorded input regenerates, and through the real limits a stack
+// solution passes the 10^5-bar histogram cases while the quadratic expansion times out.
+test('hidden cases: inputs regenerate here; linear Python passes, quadratic Python times out', options('python'), async () => {
+  const problems = loadNumberedProblems('/opt/runner/numbered-problems.json');
+  const hidden = await loadHiddenCases('/opt/runner/numbered-hidden.json', '/opt/runner/case-gens', problems);
+  for (const number of hidden.numbers()) hidden.get(number).inputs();
+  assert.equal((await readdir('/opt/runner/case-gens')).some(name => name.includes('.ref.')), false, 'no reference solution in the image');
+  const problem = problems[16010], bank = hidden.get(16010), visible = problem.cases.length;
+  const judge = { hiddenCount: bank.cases.length, hidden: () => bank.inputs(), accept: (index, stdout) => index < visible
+    ? matchesOutput(stdout, problem.cases[index].expected, problem.compare)
+    : outputDigest(stdout, problem.compare) === bank.cases[index - visible].sha256 };
+  const grade = async code => gradeNumberedOutput(problem, await runCode({ lang: 'python', code, tests: problem.cases.map(entry => entry.stdin), judge }), bank.cases.length);
+  const linear = await grade('import sys\nd=sys.stdin.buffer.read().split();n=int(d[0]);h=list(map(int,d[1:n+1]))+[0];s=[];b=0\nfor i,x in enumerate(h):\n    st=i\n    while s and s[-1][1]>=x:\n        st,t=s.pop();b=max(b,t*(i-st))\n    s.append((st,x))\nprint(b)');
+  assert.equal(linear.solved, true, JSON.stringify(linear));
+  const quadratic = await grade('import sys\nd=sys.stdin.buffer.read().split();n=int(d[0]);h=list(map(int,d[1:n+1]));b=0\nfor i in range(n):\n    l=r=i\n    while l>0 and h[l-1]>=h[i]: l-=1\n    while r<n-1 and h[r+1]>=h[i]: r+=1\n    b=max(b,h[i]*(r-l+1))\nprint(b)');
+  assert.equal(quadratic.solved, false);
+  assert.ok(quadratic.verdicts.slice(visible).includes('timeout'), JSON.stringify(quadratic.verdicts));
 });
 
 test('C: real compiler error with source diagnostic', options('c'), async () => {
