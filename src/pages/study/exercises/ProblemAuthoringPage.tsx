@@ -146,6 +146,18 @@ function AuthoringWorkspace({ canManage }: { canManage: boolean }) {
     } catch (cause) { setError(cause instanceof Error ? cause.message : '요청을 처리하지 못했어요.') }
     finally { setBusy(false) }
   }
+  const canDelete = Boolean(selected && selected.status !== 'published' && (canManage || (selected.owned && selected.status !== 'pending')))
+  const removeSelected = async () => {
+    if (!selected || !window.confirm(`'${selected.title}' 문제를 지울까요? 되돌릴 수 없어요.`)) return
+    setBusy(true); setError(''); setMessage('')
+    try {
+      await authoringAction({ action: 'problem-delete', id: selected.id, revision: selected.revision })
+      setList((before) => before.filter((item) => item.id !== selected.id))
+      setSelected(null); setDraft(emptyProblemDraft()); setDirty(false); setVerification(null)
+      setMessage('문제를 지웠습니다.')
+    } catch (cause) { setError(cause instanceof Error ? cause.message : '문제를 지우지 못했어요.') }
+    finally { setBusy(false) }
+  }
   const save = () => {
     if (!draft.title.trim() || !draft.statement.trim() || !draft.reference.code.trim() ||
         draft.examples.length < 1 || draft.examples.length > 3 || draft.tests.length < 5 || draft.tests.length > 7 || draft.examples.length + draft.tests.length > 10) {
@@ -206,6 +218,7 @@ function AuthoringWorkspace({ canManage }: { canManage: boolean }) {
               {editable && <button type="button" className="authoring-primary" disabled={busy} onClick={save}><Check size={16} aria-hidden="true" />{selected ? '변경 저장' : '초안 저장'}</button>}
               {canVerify && <button type="button" className="authoring-outline" disabled={busy} onClick={() => void verify()}><FlaskConical size={16} aria-hidden="true" />기준 코드 검증</button>}
               {selected && selected.owned && selected.status !== 'published' && selected.status !== 'pending' && !canManage && <button type="button" className="authoring-outline" disabled={busy || dirty} onClick={() => void act({ action: 'problem-submit', id: selected.id, revision: selected.revision })}><Send size={16} aria-hidden="true" />검토 요청</button>}
+              {canDelete && <button type="button" className="authoring-outline" disabled={busy} onClick={() => void removeSelected()}><Trash2 size={16} aria-hidden="true" />삭제</button>}
               {selected && canManage && selected.status !== 'published' && (selected.status === 'pending' || selected.owned) && <button type="button" className="authoring-primary" disabled={busy || dirty || !selected.verified} onClick={() => void act({ action: 'problem-publish', id: selected.id, revision: selected.revision })}>번호 부여하고 공개</button>}
             </div>
             {selected && canManage && selected.status === 'pending' && <div className="authoring-return"><label>수정 요청 내용<textarea rows={3} value={note} onChange={(event) => setNote(event.target.value)} placeholder="어떤 부분을 고치면 되는지 작성해 주세요." /></label><button type="button" disabled={busy || !note.trim()} onClick={() => void act({ action: 'problem-return', id: selected.id, revision: selected.revision, note: note.trim() })}>수정 요청 보내기</button></div>}

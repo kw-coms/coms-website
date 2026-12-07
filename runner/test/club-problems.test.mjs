@@ -193,8 +193,8 @@ test('one member cannot fill the shared store: per-member cap, owner delete, adm
   // another member is not locked out
   await problems.handle('m:bob', { action: 'problem-save', draft: draft() });
   // others cannot delete; owner can, freeing a slot
-  await assert.rejects(problems.handle('m:bob', { action: 'problem-delete', id: ids[0] }), /찾을 수 없어요/);
-  await problems.handle('m:alice', { action: 'problem-delete', id: ids[0] });
+  await assert.rejects(problems.handle('m:bob', { action: 'problem-delete', id: ids[0], revision: 0 }), /찾을 수 없어요/);
+  await problems.handle('m:alice', { action: 'problem-delete', id: ids[0], revision: 0 });
   await problems.handle('m:alice', { action: 'problem-save', draft: draft() });
   // byte cap: a draft near the 64 KiB code limit hits the total cap before the count cap
   const big = () => ({ ...draft(), reference: { lang: 'python', code: `#${'x'.repeat(60_000)}` } });
@@ -214,8 +214,8 @@ test('a pending proposal cannot be deleted by its owner; admin can delete it; pu
   const problems = fixture(store);
   const { id } = (await problems.handle('m:alice', { action: 'problem-save', draft: draft() })).proposal;
   await problems.handle('m:alice', { action: 'problem-submit', id, revision: 0 });
-  await assert.rejects(problems.handle('m:alice', { action: 'problem-delete', id }), /검토 중/);
-  await problems.handle('m:chair', { action: 'problem-delete', id }, { canManage: true });
+  await assert.rejects(problems.handle('m:alice', { action: 'problem-delete', id, revision: 1 }), /검토 중/);
+  await problems.handle('m:chair', { action: 'problem-delete', id, revision: 1 }, { canManage: true });
   assert.equal(store.snapshot().proposals.length, 0);
 });
 
@@ -265,7 +265,7 @@ test('update path enforces the owner byte quota, also for an admin editing someo
   await problems.handle('m:alice', { action: 'problem-submit', id: ids[17], revision: 0 });
   await assert.rejects(problems.handle('m:chair', { action: 'problem-save', id: ids[17], revision: 1, draft: big }, { canManage: true }), /총 용량/);
   // deleting one of alice's big drafts gives the room back
-  await problems.handle('m:alice', { action: 'problem-delete', id: ids[0] });
+  await problems.handle('m:alice', { action: 'problem-delete', id: ids[0], revision: 1 });
   const edited = await problems.handle('m:chair', { action: 'problem-save', id: ids[17], revision: 1, draft: big }, { canManage: true });
   assert.equal(edited.proposal.status, 'pending');
   // count cap on create: 17 open after the delete; three more small ones reach 20, the next is refused
@@ -283,14 +283,35 @@ test('delete permissions: published 409, someone else\'s draft and pending 404 f
   const state = store.snapshot();
   Object.assign(state.proposals.find(item => item.id === publishedId), { status: 'published', number: 90_000 });
   store.replace(state);
-  await assert.rejects(problems.handle('m:alice', { action: 'problem-delete', id: publishedId }), error => error.status === 409);
-  await assert.rejects(problems.handle('m:chair', { action: 'problem-delete', id: publishedId }, { canManage: true }), error => error.status === 409);
-  await assert.rejects(problems.handle('m:bob', { action: 'problem-delete', id: draftId }), error => error.status === 404);
-  await assert.rejects(problems.handle('m:bob', { action: 'problem-delete', id: pendingId }), error => error.status === 404);
-  await assert.rejects(problems.handle('m:chair', { action: 'problem-delete', id: draftId }, { canManage: true }), error => error.status === 404);
+  await assert.rejects(problems.handle('m:alice', { action: 'problem-delete', id: publishedId, revision: 0 }), error => error.status === 409);
+  await assert.rejects(problems.handle('m:chair', { action: 'problem-delete', id: publishedId, revision: 0 }, { canManage: true }), error => error.status === 409);
+  await assert.rejects(problems.handle('m:bob', { action: 'problem-delete', id: draftId, revision: 0 }), error => error.status === 404);
+  await assert.rejects(problems.handle('m:bob', { action: 'problem-delete', id: pendingId, revision: 1 }), error => error.status === 404);
+  await assert.rejects(problems.handle('m:chair', { action: 'problem-delete', id: draftId, revision: 0 }, { canManage: true }), error => error.status === 404);
   // an admin's own pending proposal can be deleted by the admin
   const mine = (await problems.handle('m:chair', { action: 'problem-save', draft: draft() }, { canManage: true })).proposal.id;
   await problems.handle('m:chair', { action: 'problem-submit', id: mine, revision: 0 }, { canManage: true });
-  await problems.handle('m:chair', { action: 'problem-delete', id: mine }, { canManage: true });
+  await problems.handle('m:chair', { action: 'problem-delete', id: mine, revision: 1 }, { canManage: true });
   assert.equal(store.snapshot().proposals.some(item => item.id === mine), false);
+});
+
+test('delete and shrinking edits: a stale revision cannot delete, and an oversized draft may shrink', async () => {
+  const store = memoryStore();
+  const problems = fixture(store);
+  const { id } = (await problems.handle('m:alice', { action: 'problem-save', draft: draft() })).proposal;
+  await problems.handle('m:alice', { action: 'problem-save', id, revision: 0, draft: { ...draft(), title: '고침' } });
+  await assert.rejects(problems.handle('m:alice', { action: 'problem-delete', id, revision: 0 }), error => error.status === 409);
+  assert.equal(store.snapshot().proposals.length, 1);
+  await problems.handle('m:alice', { action: 'problem-delete', id, revision: 1 });
+  assert.equal(store.snapshot().proposals.length, 0);
+
+  // drafts stored before the byte cap existed (over 1 MiB in total) can still be edited when the edit does not grow them
+  const huge = (await problems.handle('m:bob', { action: 'problem-save', draft: draft() })).proposal.id;
+  const other = (await problems.handle('m:bob', { action: 'problem-save', draft: draft() })).proposal.id;
+  const state = store.snapshot();
+  state.proposals.find(item => item.id === huge).draft.statement = 'x'.repeat(1_100_000);
+  store.replace(state);
+  await problems.handle('m:bob', { action: 'problem-save', id: other, revision: 0, draft: draft() });
+  await assert.rejects(problems.handle('m:bob', { action: 'problem-save', id: other, revision: 1, draft: { ...draft(), statement: 'y'.repeat(5_000) } }), /총 용량/);
+  await problems.handle('m:bob', { action: 'problem-save', id: huge, revision: 0, draft: draft() });
 });

@@ -55,6 +55,8 @@ function validateDraft(value) {
 function requireOpenQuota(state, member, draft, except) {
   const open = state.proposals.filter(item => item.owner === member && item.status !== 'published' && item !== except);
   if (open.length >= MAX_OPEN_PER_MEMBER && !except) fail(429, `작성 중인 문제는 ${MAX_OPEN_PER_MEMBER}개까지 둘 수 있어요. 안 쓰는 문제를 지워 주세요.`);
+  // An already-oversized draft may still be edited if the edit does not make it bigger.
+  if (except && bytes(JSON.stringify(draft)) <= bytes(JSON.stringify(except.draft))) return;
   const used = open.reduce((sum, item) => sum + bytes(JSON.stringify(item.draft)), 0);
   if (used + bytes(JSON.stringify(draft)) > MAX_OPEN_BYTES_PER_MEMBER) fail(429, '작성 중인 문제의 총 용량이 너무 커요. 안 쓰는 문제를 지워 주세요.');
 }
@@ -204,6 +206,7 @@ export function createClubProblems({ store, numberedProblems, now = Date.now }) 
         requireId(body.id);
         return store.update(state => {
           const entry = find(state, body.id, member, canManage);
+          requireRevision(entry, body.revision);
           if (entry.status === 'published') fail(409, '공개된 문제는 지울 수 없어요.');
           if (entry.status === 'pending' && !canManage) fail(409, '검토 중인 문제는 지울 수 없어요.');
           state.proposals = state.proposals.filter(item => item !== entry);

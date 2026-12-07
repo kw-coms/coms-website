@@ -135,3 +135,24 @@ test('a failed reference run shows the judge reason in Korean', async ({ page })
   await page.getByRole('button', { name: '기준 코드 검증' }).click()
   await expect(page.getByRole('alert')).toHaveText('다른 화면에서 수정된 문제예요. 새로고침한 뒤 다시 시도해 주세요.')
 })
+
+test('a member can delete a draft from the list with its current revision', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  let items = [proposal()]
+  const deletes = []
+  await page.route('**/study/api/club', (route) => {
+    const body = route.request().postDataJSON()
+    if (body.action === 'problem-list') return route.fulfill({ json: { proposals: items } })
+    if (body.action === 'problem-get') return route.fulfill({ json: { proposal: items[0] } })
+    if (body.action === 'problem-delete') { deletes.push(body); items = []; return route.fulfill({ json: { deleted: true } }) }
+    throw Error(`Unexpected action ${body.action}`)
+  })
+  page.on('dialog', (dialog) => dialog.accept())
+  await page.goto('/study/algorithms/authoring')
+  await page.getByRole('button', { name: /새로운 합 문제/ }).click()
+  await page.getByRole('button', { name: '삭제' }).click()
+  await expect(page.getByText('문제를 지웠습니다.')).toBeVisible()
+  await expect(page.getByRole('button', { name: /새로운 합 문제/ })).toHaveCount(0)
+  expect(deletes).toEqual([{ action: 'problem-delete', id, revision: 0 }])
+})
