@@ -57,10 +57,15 @@ public class HackathonService {
     }
 
     public String submit(HackathonReviewRequest request, String clientIp, String reviewerStudentId) {
-        return submit(1L, request, clientIp, reviewerStudentId);
+        return submit(1L, request, clientIp, reviewerStudentId, true);
     }
 
     public String submit(Long eventId, HackathonReviewRequest request, String rawClientIp, String reviewerStudentId) {
+        return submit(eventId, request, rawClientIp, reviewerStudentId, false);
+    }
+
+    // The original single-event endpoint (POST /reviews) answers an unknown project with 400; event-scoped routes answer 404.
+    private String submit(Long eventId, HackathonReviewRequest request, String rawClientIp, String reviewerStudentId, boolean legacyRoute) {
         String clientIp = ClientIpResolver.bucket(rawClientIp);
         if (request == null || request.projectId() == null) throw invalid();
         HackathonEvent visible = events.findById(eventId).orElseThrow(HackathonService::notFound);
@@ -69,7 +74,7 @@ public class HackathonService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "비회원 평가는 허용되지 않습니다.");
         }
         if (!projects.existsByEventIdAndIdAndPublishedTrue(eventId, request.projectId())) {
-            if (eventId == 1L) throw invalid();
+            if (legacyRoute) throw invalid();
             throw notFound();
         }
         int generation = checkedInt(request.generation(), 1, currentGeneration(clock));

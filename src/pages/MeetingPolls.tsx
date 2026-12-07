@@ -24,6 +24,7 @@ import {
   normalizeSlots,
   paintRectangle,
   shortPollDate,
+  isSlotIndex,
   slotsPerDay,
   summarizeDates,
   timeOptions,
@@ -61,7 +62,7 @@ const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토']
 
 export default function MeetingPolls() {
   const { id } = useParams()
-  return id ? <PollView id={id} /> : <PollList />
+  return id ? <PollView key={id} id={id} /> : <PollList />
 }
 
 function PageHead({ title, copy, children }: { title: string; copy: string; children?: React.ReactNode }) {
@@ -677,7 +678,7 @@ function GroupGrid({ poll, participants, focusIndex, onFocus }: {
 
 function SlotInfo({ poll, participants, index }: { poll: MeetingPollSummary; participants: MeetingPollParticipant[]; index: number | null }) {
   const perDay = slotsPerDay(poll)
-  if (index === null || perDay === 0) {
+  if (index === null || !isSlotIndex(poll, index)) {
     return <p className="coms-meet-info" role="status">칸을 고르면 그 시간에 되는 사람이 여기에 보입니다.</p>
   }
   const day = Math.floor(index / perDay)

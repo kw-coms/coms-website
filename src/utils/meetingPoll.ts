@@ -37,6 +37,11 @@ export function slotsPerDay(grid: Grid): number {
   return Math.max(0, Math.floor((grid.endMinute - grid.startMinute) / (grid.slotMinutes || SLOT_MINUTES)))
 }
 
+/** True when `index` is a real slot of the grid (a stale index from another poll is not). */
+export function isSlotIndex(grid: Grid, index: number): boolean {
+  return Number.isInteger(index) && index >= 0 && index < totalSlots(grid)
+}
+
 export function totalSlots(grid: Grid): number {
   return grid.dates.length * slotsPerDay(grid)
 }

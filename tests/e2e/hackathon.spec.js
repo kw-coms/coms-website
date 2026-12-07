@@ -88,7 +88,7 @@ for (const width of [390, 1280]) {
       reviews = reviews.filter((item) => item.id !== id)
       return route.fulfill({ status: 204 })
     })
-    await page.goto('/admin?tab=hackathon')
+    await page.goto('/admin?tab=hackathon&event=1')
     const section = page.getByRole('region', { name: '해커톤 평가 관리' })
     const totals = section.locator('tbody tr').filter({ hasText: 'wargether' })
     await expect(totals.locator('td').nth(3)).toHaveText('75.00점')
