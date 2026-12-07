@@ -67,6 +67,15 @@ try {
   }
   assert.equal((await gradeExercise(exercise, 'c', 'code')).kind, 'graded')
   assert.deepEqual(paths, ['/study/api/run', '/api/auth/refresh', '/study/api/run'])
+  // A bank problem's verdicts end with its generated hidden cases; the count arrives without any case data.
+  const judge = { passed: 2, total: 3, solved: false, verdicts: ['correct', 'correct', 'timeout'], diagnostics: [], compileError: false, stderr: '', timeMs: 5 }
+  for (const [hiddenCount, expected] of [[1, 1], [4, undefined], [0, undefined], ['1', undefined]]) {
+    globalThis.fetch = async () => new Response(JSON.stringify({ judge: { ...judge, hiddenCount } }), { status: 200 })
+    const numbered = await gradeExercise(exercise, 'c', 'code', undefined, 1001)
+    assert.equal(numbered.kind, 'graded')
+    assert.equal(numbered.grade.hiddenCount, expected, String(hiddenCount))
+    assert.deepEqual(numbered.grade.cases.map((row) => row.verdict), ['correct', 'correct', 'timeout'])
+  }
   globalThis.fetch = async () => assert.fail('invalid batch should not reach the network')
   assert.equal((await runTests('c', '', [])).kind, 'rejected')
   assert.equal((await runTests('c', '', ['x'.repeat(17 * 1024)])).kind, 'rejected')

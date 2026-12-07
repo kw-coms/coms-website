@@ -51,6 +51,8 @@ With `tests`, the runner compiles C, C++, or Java once and runs cases in request
 
 Submit a numbered problem with `lang`, `code`, and an integer `problemNumber`. Omit `stdin` and `tests`. The runner selects the stored cases and assembles any function harness. A response contains `judge` with `passed`, `total`, `solved`, `verdicts`, `diagnostics`, `compileError`, `stderr`, and `timeMs`. Cases return verdicts without input or expected output. The runner records a first solve only when every case passes.
 
+Some bank problems also have generated hidden cases ([docs/judge-hidden-cases.md](judge-hidden-cases.md)). Their verdicts follow the visible ones in `verdicts`, `total` and `passed` count them, and `judge.hiddenCount` (present only then) says how many of the last verdicts they are. They run only when every visible case passed and stop at the first failure (the rest are `skipped`), so the first failing hidden case reads like "숨은 테스트 3에서 시간 초과". The response never carries their input, output or stderr.
+
 Authenticated `GET /study/api/progress` returns `solved` (problem numbers), `solvedToday`, and `streak` for the authenticated member. Dates use Korean standard time. First solves are stored in the existing runner state volume. A numbered submission also returns the member's latest `progress`. The achievement-sharing control shares a summary and problem link.
 
 ### Club problem features
@@ -92,11 +94,11 @@ All error bodies are JSON with a Korean `messageKo`; `Content-Type: application/
 | 405 | `{ "error": "rejected", "messageKo" }` | non-POST on `/study/api/run` (`Allow: POST`) | – |
 | 429 | `{ "error": "rate-limited", "messageKo" }` | more than the per-member limit (default **10 runs/min per member**) | 60 |
 | 429 | `{ "error": "rate-limited", "messageKo" }` | member deny-listed for 15 min after making the runner crash or fail cleanup | remaining seconds (≤ 900) |
-| 429 | `{ "error": "busy", "messageKo" }` | queue full (8 waiting), the member already has a request in flight (1 per member), or the job could not start within 25 s of queueing | 20 |
+| 429 | `{ "error": "busy", "messageKo" }` | queue full (8 waiting), the member already has a request in flight (1 per member), or the job could not start within 15 s of queueing | 20 |
 | 500 | `{ "error": "rejected", "messageKo" }` | unexpected server error | – |
 | 503 | `{ "error": "unavailable", "messageKo" }` | sandbox cleanup failed; the runner exits and the container restarts | 30 |
 
-A request always ends within ~55 s (≤ 25 s queue wait + compile ≤ 15 s + run ≤ 10 s + cleanup), so the frontend nginx `proxy_read_timeout` should be ~58 s.
+A request always ends within ~55 s (≤ 15 s queue wait + compile ≤ 15 s + run ≤ 10 s + hidden cases ≤ 10 s + cleanup), so the frontend nginx `proxy_read_timeout` should be ~58 s.
 
 ## `GET /study/api/health` (internal only)
 Used by the container healthcheck over the unix socket; do **not** expose it through the public nginx. `200 {"ok":true}` when healthy, `503 {"ok":false}` once cleanup has failed.

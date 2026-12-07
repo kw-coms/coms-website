@@ -32,6 +32,8 @@ export interface GradeReport {
   stderr: string
   timeMs: number
   privateCases?: true
+  /** Bank problems only: the last hiddenCount cases are generated hidden tests (no input or output is ever sent). */
+  hiddenCount?: number
   progress?: JudgeProgress
   /** The battle ended while this was graded: the grade is real but the battle did not count it. */
   battleClosed?: true
@@ -111,6 +113,8 @@ export async function gradeExercise(exercise: Exercise, lang: ExLang, studentCod
         return { index, verdict, label: VERDICT_LABEL[verdict], input: '', expected: '', actual: '', stderr: '', diff: [], timeMs: 0 }
       }),
       privateCases: true, progress: readJudgeProgress(result.data.progress) ?? undefined,
+      ...(typeof judge.hiddenCount === 'number' && Number.isSafeInteger(judge.hiddenCount) && judge.hiddenCount > 0 &&
+        judge.hiddenCount <= judge.verdicts.length ? { hiddenCount: judge.hiddenCount } : {}),
       ...(result.data.battleClosed === true ? { battleClosed: true } : {}),
     } }
   }
