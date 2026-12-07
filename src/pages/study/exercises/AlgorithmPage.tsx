@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, CalendarDays, CalendarRange, ExternalLink, FilePlus2, FolderOpen, RotateCcw, Settings2, Share2, Swords, Trophy } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarDays, History, CalendarRange, ExternalLink, FilePlus2, FolderOpen, RotateCcw, Settings2, Share2, Swords, Trophy } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import MemberLock from '../../../components/MemberLock'
 import PageHeading from '../../../components/PageHeading'
 import { useAuth } from '../../../contexts/useAuth'
+import { useFavorites } from '../../../hooks/useFavorites'
+import FavoriteButton from '../../../components/FavoriteButton'
 import { sessionGeneration } from '../../../services/apiClient'
 import { algorithmChallenges } from './algorithmChallenges'
 import { useJudgeProgress, shareJudgeResult } from './judgeProgress'
@@ -41,6 +43,7 @@ export default function AlgorithmPage() {
   const location = useLocation()
   const verified = useJudgeProgress(Boolean(user))
   const saved = useProgress()
+  const favorites = useFavorites('algorithm', user ? String(user.studentId) : null)
   const [now, setNow] = useState(Date.now)
   const [shareMessage, setShareMessage] = useState('')
   const [search, setSearch] = useSearchParams()
@@ -50,6 +53,7 @@ export default function AlgorithmPage() {
   const tier = TIER_VALUES.has(search.get('tier') ?? '') ? search.get('tier') ?? '' : ''
   const language = LANG_VALUES.includes(search.get('lang') ?? '') ? search.get('lang') ?? '' : ''
   const status = STATUS_VALUES.has(search.get('status') ?? '') ? search.get('status') ?? '' : ''
+  const onlyFavorites = favorites.enabled && search.get('fav') === '1'
   const requestedSort = SORT_VALUES.find((value) => value === search.get('sort')) ?? 'number'
   const sort = !user && MEMBER_SORTS.has(requestedSort) ? 'number' : requestedSort
   const rawPage = Number(search.get('page'))
@@ -60,6 +64,7 @@ export default function AlgorithmPage() {
     (!tier || judgeTier(problem).family === tier || String(judgeTier(problem).value) === tier) &&
     (!language || problem.langs.some((lang) => lang === language)) &&
     (!status || solvedNumbers.has(number) === (status === 'solved')) &&
+    (!onlyFavorites || favorites.has(String(number))) &&
     (!term || (exactNumber ? String(number) === term : String(number).startsWith(term)) || problem.title.toLocaleLowerCase('ko-KR').includes(term) ||
       problem.topics.some((topic) => topic.toLocaleLowerCase('ko-KR').includes(term))),
   ).sort((left, right) => {
@@ -85,8 +90,8 @@ export default function AlgorithmPage() {
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
   const page = Math.min(requestedPage, pageCount)
   const rows = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-  const hasFilters = Boolean(query || tier || language || status || sort !== 'number')
-  const changeFilter = (key: 'q' | 'tier' | 'lang' | 'status' | 'sort' | 'page', value: string) => {
+  const hasFilters = Boolean(query || tier || language || status || onlyFavorites || sort !== 'number')
+  const changeFilter = (key: 'q' | 'tier' | 'lang' | 'status' | 'fav' | 'sort' | 'page', value: string) => {
     setSearch((current) => {
       const next = new URLSearchParams(current)
       if (value) next.set(key, value)
@@ -124,6 +129,7 @@ export default function AlgorithmPage() {
       <nav className="judge-catalog-back" aria-label="알고리즘 메뉴">
         <Link to="/study"><ArrowLeft size={16} aria-hidden="true" />스터디 자료</Link>
         {user && <div className="judge-catalog-actions">
+          <Link to="/study/algorithms/status"><History size={16} aria-hidden="true" />내 제출 현황</Link>
           <Link to="/study/algorithms/battles"><Swords size={16} aria-hidden="true" />친선 배틀</Link>
           <Link to="/study/algorithms/tournaments"><Trophy size={16} aria-hidden="true" />알고리즘 대회</Link>
           <Link to="/study/algorithms/problem-sets"><FolderOpen size={16} aria-hidden="true" />문제집</Link>
@@ -197,6 +203,7 @@ export default function AlgorithmPage() {
             <option value="easy">쉬운 난이도순</option><option value="hard">어려운 난이도순</option>
             {user && <><option value="solved">푼 사람 많은 순</option><option value="correct">정답률 높은 순</option><option value="wrong">오답률 높은 순</option><option value="likes">좋아요 많은 순</option></>}
           </select></label>
+          {favorites.enabled && <label className="judge-fav-filter"><input type="checkbox" checked={onlyFavorites} onChange={(event) => changeFilter('fav', event.target.checked ? '1' : '')} />즐겨찾기만 ({favorites.ids.length})</label>}
           {hasFilters && <button type="button" className="judge-filter-reset" onClick={() => setSearch({}, { replace: true })}><RotateCcw size={14} aria-hidden="true" />초기화</button>}
         </div>
         <p className="judge-result-count" role="status">{visible.length.toLocaleString('ko-KR')}개 문제{user && catalogStats && ' · 정답률·오답률은 기록 시작 이후 제출 기준'}</p>
@@ -209,7 +216,7 @@ export default function AlgorithmPage() {
             const stats = catalogStats?.[number]
             const attempts = (stats?.accepted ?? 0) + (stats?.wrong ?? 0)
             const correctRate = attempts ? Math.round(100 * (stats?.accepted ?? 0) / attempts) : null
-            return <li key={number}>
+            return <li key={number} className="judge-table-item">
               <Link to={numberedProblemPath(number, language)} className="judge-table-row">
                 <span className="judge-table-number">{number}</span>
                 <strong>{problem.title}<MemberLock /><small>{problem.sourceId ? 'DailyCoding · ' : ''}{problem.topics.slice(0, 2).join(' · ')}</small>{user && catalogStats && <small className="judge-table-metrics">{stats?.solved ?? 0}명 해결 · {correctRate === null ? '정답률 집계 전' : `정답 ${correctRate}% · 오답 ${100 - correctRate}%`} · 좋아요 {stats?.likes ?? 0}</small>}</strong>
@@ -217,6 +224,7 @@ export default function AlgorithmPage() {
                 <span className="judge-table-languages">{problem.langs.map((lang) => LANG_NAMES[lang]).join(' · ')}</span>
                 <span className="judge-table-state" data-solved={solved || undefined}>{solved ? '해결' : state === 'new' ? '미시도' : state}</span>
               </Link>
+              {favorites.enabled && <FavoriteButton className="judge-row-star" active={favorites.has(String(number))} label={`${number}번 ${problem.title}`} onToggle={() => favorites.toggle(String(number))} />}
             </li>
           })}
         </ul> : <div className="judge-empty"><p>일치하는 문제가 없습니다.</p><button type="button" onClick={() => setSearch({}, { replace: true })}>조건 초기화</button></div>}

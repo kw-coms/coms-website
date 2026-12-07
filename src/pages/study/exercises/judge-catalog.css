@@ -117,3 +117,10 @@
   .judge-table-row .judge-tier { grid-area: tier; }
   .judge-table-state { grid-area: state; }
 }
+
+.judge-table-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 8px; padding-right: 10px; }
+.judge-table:has(.judge-row-star) .judge-table-head { padding-right: 80px; }
+.judge-catalog-filters .judge-fav-filter { display: inline-flex; align-items: center; gap: 8px; min-height: 47px; color: var(--app-text); font-size: 13px; white-space: nowrap; }
+.judge-catalog-filters .judge-fav-filter input { width: 20px; height: 20px; margin: 0; padding: 0; accent-color: var(--app-accent); }
+.judge-catalog-filters .judge-fav-filter:has(input:focus-visible) { outline: 2px solid var(--app-accent); outline-offset: 2px; border-radius: 8px; }
+@media (max-width: 650px) { .judge-table-item { padding-right: 4px; } }
