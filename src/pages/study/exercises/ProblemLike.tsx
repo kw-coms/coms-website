@@ -18,6 +18,8 @@ export default function ProblemLike({ number }: { number: number }) {
     setError('')
     try {
       const result = await requestJudgeClub<{ likes: number; liked: boolean }>({ action: 'vote-like', problemNumber: number, liked: !stats?.liked })
+      // A stats refresh already in flight (e.g. after a vote) read the old like; drop it so it cannot undo this one.
+      await queryClient.cancelQueries({ queryKey })
       queryClient.setQueryData<CatalogStatsResponse>(queryKey, (current) => current && ({
         stats: { ...current.stats, [number]: { solved: 0, accepted: 0, wrong: 0, ...current.stats[number], ...result } },
       }))
