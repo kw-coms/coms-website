@@ -408,7 +408,10 @@ public class ClubActivityService {
         if (file.getSize() > MAX_FILE_BYTES) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "첨부 파일은 50MB 이하만 업로드할 수 있습니다.");
         }
-        // Same allow-list and content check as the archive.
+        // Same blocked types, allow-list and content check as the archive.
+        if (ArchiveService.BLOCKED_MIME_TYPES.contains(ArchiveService.baseContentType(file.getContentType()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "보안상 허용되지 않는 파일 형식입니다.");
+        }
         String extension = StringUtils.getFilenameExtension(cleanOriginalFilename(file));
         if (extension == null || !ArchiveService.ALLOWED_EXTENSIONS.contains(extension.toLowerCase(Locale.ROOT))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "허용되지 않는 첨부 파일 확장자입니다.");
@@ -424,7 +427,10 @@ public class ClubActivityService {
         try {
             String stored = storageService.store(file);
             deleteUnlessCommitted(stored);
-            String contentType = file.getContentType() == null ? "application/octet-stream" : file.getContentType();
+            // Attachments are always downloads: keep a passive type, within the 100-character column.
+            var safeType = com.coms.backend.web.SafeMediaTypes.forDownload(file.getContentType());
+            String contentType = safeType.getType() + "/" + safeType.getSubtype();
+            if (contentType.length() > 100) contentType = "application/octet-stream";
             ClubActivityFile saved = fileRepository.save(new ClubActivityFile(
                     activity.getId(), stored, cleanOriginalFilename(file), contentType, existing.size()));
             return saved.getId();

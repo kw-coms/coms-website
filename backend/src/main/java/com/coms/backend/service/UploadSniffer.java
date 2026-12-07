@@ -15,8 +15,8 @@ import java.util.Locale;
  * upload and reports what the content really is, so callers can reject the mismatch.
  *
  * <p>Only formats with a reliable, unambiguous signature are covered. Extensions we cannot verify
- * (plain text, OLE-based office documents, video containers) are reported as "no opinion" rather
- * than guessed at — a false rejection would break legitimate uploads.
+ * (plain text, OLE-based office documents, AVI/MKV/M4V) are reported as "no opinion" rather than
+ * guessed at — a false rejection would break legitimate uploads.
  */
 final class UploadSniffer {
 
@@ -96,12 +96,15 @@ final class UploadSniffer {
             return true;
         }
         return switch (extension.toLowerCase(Locale.ROOT)) {
-            case "zip" -> isZip(header);
+            case "zip", "docx", "pptx", "xlsx", "hwpx" -> isZip(header);
             case "pdf" -> isPdf(header);
             case "png" -> imageType(header) == ImageType.PNG;
             case "jpg", "jpeg" -> imageType(header) == ImageType.JPEG;
             case "gif" -> imageType(header) == ImageType.GIF;
             case "webp" -> imageType(header) == ImageType.WEBP;
+            // The ftyp brand does not always agree with the name (.mp4 vs .mov); either is a video.
+            case "mp4", "mov" -> matchesVideoType("video/mp4", header) || matchesVideoType("video/quicktime", header);
+            case "webm" -> matchesVideoType("video/webm", header);
             default -> true;
         };
     }

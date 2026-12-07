@@ -59,7 +59,7 @@ public class ArchiveService {
             "zip", "jpg", "jpeg", "png", "gif", "webp",
             "mp4", "mov", "avi", "mkv", "webm", "m4v"
     );
-    private static final Set<String> BLOCKED_MIME_TYPES = Set.of(
+    static final Set<String> BLOCKED_MIME_TYPES = Set.of(
             "text/html",
             "application/xhtml+xml",
             "image/svg+xml",
@@ -821,7 +821,7 @@ public class ArchiveService {
      * parameters (e.g. {@code charset}). This prevents blocklist bypasses such as
      * {@code text/html; charset=utf-8} slipping past an exact-match check.
      */
-    private String baseContentType(String contentType) {
+    static String baseContentType(String contentType) {
         if (contentType == null || contentType.isBlank()) {
             return MediaType.APPLICATION_OCTET_STREAM_VALUE;
         }

@@ -36,6 +36,9 @@ class ClubActivityServiceTest {
     private ClubActivityRepository clubActivityRepository;
 
     @Autowired
+    private com.coms.backend.repository.ClubActivityFileRepository clubActivityFileRepository;
+
+    @Autowired
     private RecurringScheduleService recurringScheduleService;
 
     @Autowired
@@ -377,15 +380,26 @@ class ClubActivityServiceTest {
                 new MockMultipartFile("file", "page.html", "text/html", "<script>alert(1)</script>".getBytes()),
                 new MockMultipartFile("file", "tool.exe", "application/octet-stream", "MZ".getBytes()),
                 new MockMultipartFile("file", "noext", "application/pdf", "%PDF".getBytes()),
-                new MockMultipartFile("file", "fake.pdf", "application/pdf", "<html></html>".getBytes()))) {
+                new MockMultipartFile("file", "fake.pdf", "application/pdf", "<html></html>".getBytes()),
+                new MockMultipartFile("file", "fake.docx", "application/octet-stream", "MZ".getBytes()),
+                new MockMultipartFile("file", "clip.mp4", "video/mp4", "<html></html>".getBytes()),
+                new MockMultipartFile("file", "notes.txt", "text/html; charset=utf-8", "<script>alert(1)</script>".getBytes()))) {
             assertThatThrownBy(() -> clubActivityService.addFile(activity.id(), rejected))
                     .as(rejected.getOriginalFilename())
                     .isInstanceOfSatisfying(ResponseStatusException.class,
                             ex -> assertThat(ex.getStatusCode().value()).isEqualTo(400));
         }
         assertThat(clubActivityService.addFile(activity.id(),
-                new MockMultipartFile("file", "slides.PPTX", "application/octet-stream", "PK".getBytes()))).isNotNull();
+                new MockMultipartFile("file", "slides.PPTX", "application/octet-stream", ZIP_HEADER))).isNotNull();
+
+        // The stored type is the passive download type, within the 100-character column.
+        Long saved = clubActivityService.addFile(activity.id(),
+                new MockMultipartFile("file", "data.csv", "text/csv; x=" + "y".repeat(150), "a,b".getBytes()));
+        assertThat(clubActivityFileRepository.findById(saved).orElseThrow().getMimeType()).isEqualTo("text/csv");
     }
+
+    /** A local file entry: what every real .pptx/.docx/.xlsx begins with. */
+    private static final byte[] ZIP_HEADER = {0x50, 0x4B, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00};
 
     @Test
     void updatesActivityFieldsPreservingViewsAndAuthor() throws Exception {
