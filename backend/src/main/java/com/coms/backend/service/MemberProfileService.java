@@ -47,9 +47,10 @@ public class MemberProfileService {
             "OTHER", Set.of());
     private static final String[] TIER_FAMILIES = {"브론즈", "실버", "골드", "플래티넘", "다이아몬드", "루비"};
     private static final int RECENT_CTF = 5;
-    // Control characters (a newline is kept only in the bio) and the bidi overrides that can make text read backwards.
-    private static final Pattern CONTROL = Pattern.compile("[\\p{Cc}\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]");
-    private static final Pattern BIO_CONTROL = Pattern.compile("[[\\p{Cc}&&[^\\n]]\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]");
+    // Control characters (a newline is kept only in the bio), the bidi marks and overrides that can make text read
+    // backwards (U+061C included), and U+2028/U+2029, which break a line without being a newline.
+    private static final Pattern CONTROL = Pattern.compile("[\\p{Cc}\\u061C\\u200E\\u200F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]");
+    private static final Pattern BIO_CONTROL = Pattern.compile("[[\\p{Cc}&&[^\\n]]\\u061C\\u200E\\u200F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]");
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final TypeReference<List<String>> STRINGS = new TypeReference<>() {};
     private static final TypeReference<List<Link>> LINKS = new TypeReference<>() {};
@@ -197,7 +198,8 @@ public class MemberProfileService {
             URI uri;
             try { uri = new URI(url); }
             catch (URISyntaxException e) { throw badRequest("링크 주소가 올바르지 않습니다."); }
-            if (!"https".equals(uri.getScheme()) || uri.getRawAuthority() == null || uri.getHost() == null || uri.getRawUserInfo() != null)
+            if (!"https".equals(uri.getScheme()) || uri.getRawAuthority() == null || uri.getHost() == null || uri.getRawUserInfo() != null
+                    || uri.getPort() > 65535)
                 throw badRequest("링크는 https:// 로 시작하는 주소만 넣을 수 있습니다.");
             Set<String> hosts = LINK_HOSTS.get(link.type());
             if (!hosts.isEmpty() && !hosts.contains(uri.getHost().toLowerCase(Locale.ROOT)))

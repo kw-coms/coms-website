@@ -18,6 +18,7 @@ for (const url of ['http://example.com', 'javascript:alert(1)', 'data:text/html,
 }
 assert.equal(linkDisplay('https://www.github.com/example/'), 'github.com/example')
 assert.equal(linkDisplay('https://blog.example.com/'), 'blog.example.com')
+assert.equal(linkDisplay('https://blog.example.com/a%E2%80%AEb%00c'), 'blog.example.com/abc', 'decoded control and direction characters are dropped')
 
 // Eight palette tokens; an unknown token falls back to blue instead of reaching the style attribute.
 assert.equal(Object.keys(PROFILE_COLORS).length, 8)

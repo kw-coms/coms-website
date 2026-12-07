@@ -4,6 +4,7 @@ import com.coms.backend.domain.Member;
 import com.coms.backend.dto.CtfDto.CtfArtifact;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.security.JwtTokenProvider;
+import com.coms.backend.service.AdminService;
 import com.coms.backend.service.CtfCatalog;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,6 +49,7 @@ class MemberProfileIntegrationTest {
     @Autowired MemberRepository members;
     @Autowired JwtTokenProvider tokens;
     @Autowired JdbcClient jdbc;
+    @Autowired AdminService admin;
     @MockitoBean CtfCatalog catalog;
 
     Cookie owner;
@@ -109,7 +111,12 @@ class MemberProfileIntegrationTest {
                 "example.com", "https://exa mple.com", "https://example.com/" + "a".repeat(200)))
             save(owner, body("", "", ok, link("BLOG", url), "blue", ok))
                     .andExpect(status().isBadRequest());
-        save(owner, body("", "", ok, link("GITHUB", "https://gitlab.com/example"), "blue", ok)).andExpect(status().isBadRequest());
+        save(owner, body("", "", ok, link("BLOG", "https://example.com:99999/"), "blue", ok)).andExpect(status().isBadRequest());
+        // A GitHub link must name github.com itself: not a lookalike host, not userinfo in front of another host, not the
+        // trailing-dot form, and not HTTPS:// either, since the scheme is compared exactly.
+        for (String url : List.of("https://gitlab.com/example", "https://github.com.evil.com/x", "https://github.com@evil.com/",
+                "https://github.com./x", "HTTPS://github.com/x"))
+            save(owner, body("", "", ok, link("GITHUB", url), "blue", ok)).andExpect(status().isBadRequest());
         save(owner, body("", "", ok, link("BOJ", "https://evil.example/solved.ac"), "blue", ok)).andExpect(status().isBadRequest());
         save(owner, body("", "", ok, link("FACEBOOK", "https://facebook.com/x"), "blue", ok)).andExpect(status().isBadRequest());
         String five = "[" + String.join(",", List.of(1, 2, 3, 4, 5).stream()
@@ -122,7 +129,7 @@ class MemberProfileIntegrationTest {
     }
 
     @Test void cleansControlAndDirectionCharactersButKeepsMarkupAsText() throws Exception {
-        save(owner, body("한 줄\\u0007  소개\\u202E", "<script>alert(1)</script>\\r\\n\\n\\n\\n둘째 줄", "[]", "[]", "blue", "[]"))
+        save(owner, body("한 줄\\u2028\\u0007  소\\u061C개\\u202E", "<script>alert(1)</script>\\r\\n\\n\\n\\n둘째\\u2029 줄", "[]", "[]", "blue", "[]"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.headline").value("한 줄 소개"))
                 .andExpect(jsonPath("$.bio").value("<script>alert(1)</script>\n\n둘째 줄"));
@@ -146,6 +153,16 @@ class MemberProfileIntegrationTest {
         save(owner, body("", "", "[]", "[]", "blue", "[]")).andExpect(status().isOk()).andExpect(jsonPath("$.interests.length()").value(0));
         mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other)).andExpect(jsonPath("$.interests.length()").value(0));
         assertEquals("웹,아두이노,기타:게임,요리", members.findByStudentId(OWNER).orElseThrow().getInterests());
+    }
+
+    @Test void withdrawalRemovesTheProfile() throws Exception {
+        save(owner, body("반가워요", "", "[\"웹\"]", "[]", "teal", "[]")).andExpect(status().isOk());
+        assertEquals(1, profileRows(OWNER));
+
+        admin.deleteByStudentId(OWNER);
+        members.flush();
+
+        assertEquals(0, profileRows(OWNER));
     }
 
     @Test void featuredBadgesMustBeEarned() throws Exception {
@@ -177,6 +194,10 @@ class MemberProfileIntegrationTest {
         save(owner, body("", "", "[]", "[]", "blue", "[\"study:sql\",\"study:sql\"]")).andExpect(status().isBadRequest());
         // The other member has none of the owner's badges.
         save(other, body("", "", "[]", "[]", "blue", "[\"ctf:1\"]")).andExpect(status().isBadRequest());
+    }
+
+    private long profileRows(String studentId) {
+        return jdbc.sql("SELECT COUNT(*) FROM member_profiles WHERE student_id = :id").param("id", studentId).query(Long.class).single();
     }
 
     private ResultActions save(Cookie who, String json) throws Exception {

@@ -60,7 +60,8 @@ export function isHttpsUrl(value: string) {
 export function linkDisplay(value: string) {
   try {
     const url = new URL(value)
-    const path = url.pathname === '/' ? '' : decodeURI(url.pathname).replace(/\/$/, '')
+    // Decoding turns %E2%80%AE back into a direction override; the label drops control and format characters.
+    const path = url.pathname === '/' ? '' : decodeURI(url.pathname).replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\/$/, '')
     return `${url.hostname.replace(/^www\./, '')}${path}`
   } catch {
     return value
