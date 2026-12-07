@@ -657,23 +657,33 @@ public class ArchiveService {
     /**
      * Per-member storage cap (charged to the file's owner) and a daily upload count (charged to
      * whoever uploads). 회장(ADMIN) is exempt so the operator can always restore material.
-     * Called twice: before the copy ({@code filesStored} false) to spend the daily slot, and after
-     * the copy, before any row insert, to check the cap. The owner's member row lock taken there
-     * (held to commit) makes the owner's parallel uploads take turns, and is not held during the
-     * copy, so the owner's login/refresh, which take the same lock, wait only for the inserts.
+     * Called twice. Before the copy ({@code filesStored} false) an unlocked check refuses an owner
+     * who is already over the cap, so nothing is copied, and the daily slot is spent. After the
+     * copy, before any row insert, the cap is checked again under the owner's member row lock (held
+     * to commit), so the owner's parallel uploads take turns; the lock is not held during the copy,
+     * so the owner's login/refresh, which take the same lock, wait only for the inserts.
      * A refusal throws, and the caller deletes the files it just stored.
      */
     private void enforceUploadQuota(Member actor, String ownerStudentId, List<MultipartFile> incoming,
                                     long replacedBytes, boolean filesStored) {
         if (actor.getRole() == Member.Role.ADMIN) return;
         if (!filesStored) {
+            requireStorageRoom(ownerStudentId, incoming, replacedBytes);
             if (!uploadsByMember.tryAcquire(actor.getStudentId())) {
                 throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
                         "오늘 올릴 수 있는 자료 수를 넘었습니다. 내일 다시 시도해주세요.");
             }
             return;
         }
-        memberRepository.findWithLockByStudentId(ownerStudentId);
+        if (memberRepository.findWithLockByStudentId(ownerStudentId).isEmpty()) {
+            // ponytail: a withdrawn member's files keep the uploader id but lose the member row, so
+            // the editor's row is locked instead; two different editors of such files can still race.
+            memberRepository.findWithLockByStudentId(actor.getStudentId());
+        }
+        requireStorageRoom(ownerStudentId, incoming, replacedBytes);
+    }
+
+    private void requireStorageRoom(String ownerStudentId, List<MultipartFile> incoming, long replacedBytes) {
         long incomingBytes = incoming.stream().mapToLong(MultipartFile::getSize).sum();
         if (attachmentRepository.sumFileSizeByUploader(ownerStudentId) - replacedBytes + incomingBytes > memberStorageMaxBytes) {
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,

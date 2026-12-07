@@ -352,7 +352,7 @@ class ArchiveVisibilityIntegrationTest {
                 .file(new MockMultipartFile("files", "second.pdf", "application/pdf", pdfOf(600)))
                 .param("title", "한도 초과"), uploaderId)).isEqualTo(413);
         assertThat(files.count()).isEqualTo(before + 1);
-        // The cap is checked after the copy; the refused file must not stay in the upload folder.
+        // Whether refused before the copy or after it, the refused file must not stay in the upload folder.
         assertThat(storedFileCount()).isEqualTo(storedBefore);
 
         assertThat(status(multipart("/api/files")
