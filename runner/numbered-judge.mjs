@@ -80,3 +80,14 @@ export function gradeNumberedOutput(problem, output) {
     timeMs: output.timeMs ?? 0,
   };
 }
+
+const FAILURE_VERDICTS = { timeout: 'timeout', runtime: 'runtime', truncated: 'truncated', wrong: 'wrong' };
+
+export function submissionVerdict(judge) {
+  if (judge.compileError) return 'compile';
+  if (judge.solved) return 'accepted';
+  const first = judge.verdicts.find(verdict => verdict !== 'correct' && verdict !== 'skipped');
+  // Every case that ran passed, but the shared time budget ran out before the rest: that is a time limit, not a wrong answer.
+  if (first === undefined && judge.verdicts.includes('skipped')) return 'timeout';
+  return FAILURE_VERDICTS[first] ?? 'wrong';
+}

@@ -56,8 +56,13 @@ const paths = [...app.matchAll(/<Route path="([^"*]+)"/g)].map((match) => match[
 assert.ok(paths.length >= 20, 'expected to read the route table from App.tsx')
 for (const path of paths) {
   // /study/:id is labelled from the study registry, so the sample needs a real id.
-  const sample = path.replace('/study/:id', '/study/web').replace(/:[A-Za-z]+/g, '1')
+  const sample = path.replace('/study/:id', '/study/web').replace(/\/:[A-Za-z]+\?/g, '').replace(/:[A-Za-z]+/g, '1')
   assert.notEqual(routeLabel(sample), null, `route ${path} needs a document title in src/routes/pageTitles.ts`)
 }
+
+assert.equal(routeLabel('/study/algorithms/1100/submit'), '문제 1100번')
+assert.equal(routeLabel('/study/algorithms/1100/status'), '문제 1100번')
+assert.equal(routeLabel('/study/algorithms/status'), '내 제출 현황')
+assert.equal(routeLabel('/study/algorithms/1100/other'), null)
 
 console.log('page titles contract passed')

@@ -319,3 +319,43 @@ test('a request refused for its headers does not use up the member run budget', 
   assert.equal((await post({ 'content-type': 'application/json' })).status, 429);
   await new Promise(resolve => runner.close(resolve));
 });
+
+test('progress submissions: judged runs are recorded with context, verification is not, endpoint auth and 400s', async t => {
+  const { mkdtemp, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { createJudgeProgress } = await import('../judge-progress.mjs');
+  const directory = await mkdtemp(join(tmpdir(), 'coms-server-progress-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const judgeProgress = createJudgeProgress({ directory: join(directory, 'p') });
+  const numberedProblems = { 1100: { langs: ['python'], cases: [{ stdin: '', expected: '1' }, { stdin: '', expected: '2' }] } };
+  let stdout = '1\n';
+  const executor = async () => ({ ok: true, stage: 'run', timeMs: 7.4, diagnostics: [], results: [
+    { stdout: '1\n', exitCode: 0, signal: null, timedOut: false, truncated: false },
+    { stdout, exitCode: 0, signal: null, timedOut: false, truncated: false }] });
+  const server = createRunnerServer({ trustProxy: true, logger() {}, limiter: { take: () => true, close() {} }, executor, numberedProblems, judgeProgress });
+  if (!await listenOrSkip(t, server)) return;
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}/study/api`;
+  const run = body => fetch(`${base}/run`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-runner-client': 'alice' }, body: JSON.stringify(body) });
+  const history = (query, member = 'alice') => fetch(`${base}/progress${query}`, { headers: member ? { 'x-runner-client': member } : {} });
+  assert.equal((await run({ lang: 'python', code: 'x', problemNumber: 1100 })).status, 200);
+  stdout = '2\n';
+  assert.equal((await run({ lang: 'python', code: 'x', problemNumber: 1100 })).status, 200);
+  const body = await (await history('?view=submissions')).json();
+  assert.deepEqual(body.submissions.map(entry => [entry.verdict, entry.passed, entry.total, entry.context, entry.lang, entry.number, entry.timeMs]),
+    [['accepted', 2, 2, 'practice', 'python', 1100, 7], ['wrong', 1, 2, 'practice', 'python', 1100, 7]]);
+  assert.deepEqual(Object.keys(body.submissions[0]).sort(), ['at', 'context', 'id', 'lang', 'number', 'passed', 'timeMs', 'total', 'verdict']);
+  assert.equal((await (await history('?view=submissions&problem=1100')).json()).submissions.length, 2);
+  assert.deepEqual(await (await history('?view=submissions&problem=1')).json(), { submissions: [] });
+  assert.deepEqual(await (await history('?view=submissions', 'bob')).json(), { submissions: [] });
+  const summary = await (await history('')).json();
+  assert.deepEqual(summary, { solved: [1100], solvedToday: 1, streak: 1 });
+  for (const query of ['?view=other', '?problem=1100', '?view=submissions&problem=0', '?view=submissions&problem=abc',
+    '?view=submissions&problem=-1', '?view=submissions&problem=1.5', '?view=submissions&problem=99999999999999999999', '?view=submissions&problem=']) {
+    const response = await history(query);
+    assert.equal(response.status, 400, query);
+    assert.equal((await response.json()).error, 'rejected');
+  }
+  assert.equal((await history('?view=submissions', null)).status, 401);
+});

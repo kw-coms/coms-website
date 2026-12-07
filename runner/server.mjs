@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { basename, resolve as resolvePath, sep } from 'node:path';
 import { runCode, runnerHealthy } from './run.mjs';
 import { createRunQueue, createRateLimiter, createDenyList, createInflight, normalizeIp, QUEUE_TIMEOUT } from './limits.mjs';
-import { buildNumberedCode, gradeNumberedOutput, loadNumberedProblems } from './numbered-judge.mjs';
+import { buildNumberedCode, gradeNumberedOutput, submissionVerdict, loadNumberedProblems } from './numbered-judge.mjs';
 import { createJudgeProgress } from './judge-progress.mjs';
 import { ClubError, createClubStore } from './club-store.mjs';
 import { createClubBattles } from './club-battles.mjs';
@@ -147,6 +147,16 @@ export function createRunnerServer({
         return send(429, { error: 'rate-limited', messageKo: '이 계정에서 실행기를 불안정하게 만든 요청이 있어 잠시 실행이 제한돼요. 잠시 후 다시 시도해 주세요.' });
       }
       if (path === '/study/api/progress') {
+        const query = new URL(request.url, 'http://runner').searchParams;
+        if ([...query.keys()].length) {
+          const problem = query.get('problem');
+          if (query.get('view') !== 'submissions' || (problem !== null && !(/^[1-9]\d{0,15}$/.test(problem) && Number.isSafeInteger(Number(problem))))) {
+            return send(400, rejected('조회할 제출 기록을 확인해 주세요.'));
+          }
+          return send(200, { submissions: judgeProgress && key.startsWith('m:')
+            ? await judgeProgress.getSubmissions(key, problem === null ? {} : { number: Number(problem) })
+            : [] });
+        }
         return send(200, judgeProgress && key.startsWith('m:')
           ? await judgeProgress.get(key)
           : { solved: [], solvedToday: 0, streak: 0 });
@@ -241,7 +251,11 @@ export function createRunnerServer({
             { passed: judge.passed, total: judge.total, solved: judge.solved });
         }
         const progress = judgeProgress && key.startsWith('m:')
-          ? await judgeProgress.recordAttempt(key, body.problemNumber, judge.solved)
+          ? await judgeProgress.recordAttempt(key, body.problemNumber, judge.solved, {
+            lang: body.lang, verdict: submissionVerdict(judge), passed: judge.passed, total: judge.total,
+            timeMs: Number.isFinite(judge.timeMs) && judge.timeMs >= 0 ? judge.timeMs : 0,
+            context: body.tournamentId ? 'tournament' : body.battleCode ? 'battle' : 'practice',
+          })
           : { solved: [], solvedToday: 0, streak: 0 };
         send(200, { judge, progress });
       } else if (result !== null) send(200, result);

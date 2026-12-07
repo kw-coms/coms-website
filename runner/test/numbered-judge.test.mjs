@@ -136,3 +136,21 @@ test('numbered submissions use server cases, member isolation and only verified 
   assert.equal(calls.length, 2);
   server.close();
 });
+
+test('submissionVerdict derives one verdict per grading result', async () => {
+  const { submissionVerdict } = await import('../numbered-judge.mjs');
+  const judge = (verdicts, extra = {}) => ({ verdicts, solved: verdicts.length > 0 && verdicts.every(v => v === 'correct'), compileError: false, ...extra });
+  const table = [
+    [judge([], { compileError: true }), 'compile'],
+    [judge(['correct', 'correct']), 'accepted'],
+    [judge(['correct', 'wrong', 'timeout']), 'wrong'],
+    [judge(['correct', 'timeout', 'wrong']), 'timeout'],
+    [judge(['skipped', 'runtime']), 'runtime'],
+    [judge(['truncated', 'wrong']), 'truncated'],
+    // Skipped cases come only from the shared run budget running out (run.mjs), so they read as a time limit.
+    [judge(['correct', 'skipped']), 'timeout'],
+    [judge([]), 'wrong'],
+    [judge(['mystery']), 'wrong'],
+  ];
+  for (const [input, expected] of table) assert.equal(submissionVerdict(input), expected, JSON.stringify(input));
+});

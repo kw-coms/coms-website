@@ -93,3 +93,60 @@ test('invalid input and damaged records fail without replacing existing data', a
   await writeFile(file, JSON.stringify(duplicate));
   await assert.rejects(progress.getStats(), /Invalid judge progress record/);
 });
+
+const detail = (extra = {}) => ({ lang: 'python', verdict: 'wrong', passed: 1, total: 3, timeMs: 12.6, context: 'practice', ...extra });
+
+test('submission history: newest first, filter, cap 200, rounding, and aggregates unchanged', async t => {
+  const directory = await withDirectory(t);
+  let time = 1_000_000;
+  const progress = createJudgeProgress({ directory, now: () => time++ });
+  assert.deepEqual(await progress.getSubmissions(member), []);
+  await progress.recordAttempt(member, 1100, false, detail());
+  await progress.recordAttempt(member, 1101, true, detail({ verdict: 'accepted', passed: 3, context: 'battle', lang: 'c++' }));
+  await progress.recordAttempt(member, 1100, false); // no detail: counts but no history entry
+  const all = await progress.getSubmissions(member);
+  assert.deepEqual(all.map(entry => entry.number), [1101, 1100]);
+  assert.match(all[0].id, /^[0-9a-f]{12}$/);
+  assert.equal(all[1].timeMs, 13);
+  assert.ok(all[1].at >= 1_000_000 && all[0].at > all[1].at);
+  assert.deepEqual(Object.keys(all[0]).sort(), ['at', 'context', 'id', 'lang', 'number', 'passed', 'timeMs', 'total', 'verdict']);
+  assert.deepEqual((await progress.getSubmissions(member, { number: 1100 })).map(entry => entry.number), [1100]);
+  assert.deepEqual(await progress.getSubmissions(member, { number: 9 }), []);
+  assert.deepEqual(await progress.getSubmissions('m:other'), []);
+  assert.deepEqual((await progress.getStats())[1100], { solved: 0, accepted: 0, wrong: 2 });
+  for (let index = 0; index < 205; index++) await progress.recordAttempt(member, 3000 + index, false, detail());
+  const capped = await progress.getSubmissions(member);
+  assert.equal(capped.length, 200);
+  assert.equal(capped[0].number, 3204);
+  assert.equal(capped.at(-1).number, 3005);
+  assert.equal(new Set(capped.map(entry => entry.id)).size, 200);
+});
+
+test('old files without submissions stay readable and gain history; invalid detail leaves the file untouched', async t => {
+  const directory = await withDirectory(t);
+  const progress = createJudgeProgress({ directory });
+  const file = join(directory, `${createHash('sha256').update(member).digest('hex')}.json`);
+  await progress.recordSolved(member, 1100);
+  const before = await readFile(file, 'utf8');
+  assert.equal('submissions' in JSON.parse(before), false);
+  assert.deepEqual(await progress.getSubmissions(member), []);
+  const bad = [null, [], 'x', detail({ lang: 'Python' }), detail({ lang: '' }), detail({ lang: 'x'.repeat(17) }), detail({ lang: 5 }),
+    detail({ verdict: 'correct' }), detail({ context: 'other' }), detail({ passed: -1 }), detail({ passed: 4 }), detail({ passed: 1.5 }),
+    detail({ total: 2 ** 60 }), detail({ timeMs: -1 }), detail({ timeMs: Infinity }), detail({ timeMs: NaN }), detail({ timeMs: '5' })];
+  for (const value of bad) {
+    await assert.rejects(progress.recordAttempt(member, 1100, false, value), TypeError, JSON.stringify(value));
+    assert.equal(await readFile(file, 'utf8'), before);
+  }
+  await progress.recordAttempt(member, 1100, false, detail());
+  assert.equal((await progress.getSubmissions(member)).length, 1);
+  const saved = JSON.parse(await readFile(file, 'utf8'));
+  saved.submissions[0].verdict = 'bogus';
+  await writeFile(file, JSON.stringify(saved));
+  // A damaged log entry is dropped; the member keeps their attempts and can keep submitting.
+  assert.deepEqual(await progress.getSubmissions(member), []);
+  assert.equal((await progress.get(member)).solved.length, saved.solved.length);
+  await progress.recordAttempt(member, 1100, true, detail({ verdict: 'accepted', passed: 3 }));
+  assert.deepEqual((await progress.getSubmissions(member)).map(entry => entry.verdict), ['accepted']);
+  await writeFile(file, JSON.stringify({ ...saved, submissions: 'not a list' }));
+  assert.deepEqual(await progress.getSubmissions(member), []);
+});

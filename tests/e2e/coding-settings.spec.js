@@ -73,9 +73,9 @@ test('guests see the member guide instead of template controls', async ({ page }
 test('the settings link returns to the same problem and language', async ({ page }) => {
   await mockOptionalApis(page)
   await asMember(page)
-  await page.goto('/study/algorithms/11001?lang=cpp')
+  await page.goto('/study/algorithms/11001/submit?lang=cpp')
   await page.getByRole('link', { name: '코딩 설정' }).click()
   await expect(page).toHaveURL(/\/study\/algorithms\/settings$/)
   await page.getByRole('link', { name: '문제로 돌아가기' }).click()
-  await expect(page).toHaveURL(/\/study\/algorithms\/11001\?lang=cpp$/)
+  await expect(page).toHaveURL(/\/study\/algorithms\/11001\/submit\?lang=cpp$/)
 })
