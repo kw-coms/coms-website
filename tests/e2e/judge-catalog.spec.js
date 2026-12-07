@@ -87,6 +87,7 @@ test('a member can like a numbered problem and see the saved state', async ({ pa
   let liked = false
   await page.route('**/study/api/club', (route) => {
     const body = route.request().postDataJSON()
+    if (body.action === 'answer-list') return route.fulfill({ json: { published: [], canManage: false } })
     if (body.action === 'vote-like') {
       liked = body.liked
       return route.fulfill({ json: { likes: liked ? 3 : 2, liked } })

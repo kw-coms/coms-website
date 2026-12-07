@@ -8,6 +8,12 @@ const pending = new Map();
 const MAX_SUBMISSIONS = 200;
 const VERDICTS = new Set(['accepted', 'wrong', 'timeout', 'runtime', 'truncated', 'compile']);
 const CONTEXTS = new Set(['practice', 'battle', 'tournament']);
+const MAX_SOLVERS = 100;
+
+/** A member's display name as nginx forwards it; anything else is not stored. */
+export function validMemberName(name) {
+  return typeof name === 'string' && name.length <= 40 && name.trim() === name && /^[^\p{Cc}\p{Cf}]+$/u.test(name);
+}
 
 function validDetail(detail) {
   return detail && typeof detail === 'object' && !Array.isArray(detail) &&
@@ -44,7 +50,10 @@ function validateRecord(value) {
       throw new Error('Invalid judge progress record');
     }
     seen.add(entry.number);
+    // Solves recorded before solve times were kept only know their day.
+    if (entry.at !== undefined && !(Number.isSafeInteger(entry.at) && entry.at >= 0)) delete entry.at;
   }
+  if (value.name !== undefined && !validMemberName(value.name)) delete value.name;
   if (value.attempts !== undefined) {
     if (!Array.isArray(value.attempts)) throw new Error('Invalid judge progress record');
     const attemptNumbers = new Set();
@@ -113,6 +122,21 @@ export function createJudgeProgress({ directory, now = Date.now }) {
     const directoryStat = await lstat(directory);
     if (!directoryStat.isDirectory() || directoryStat.mode & 0o077) throw new Error('Judge progress directory must be private');
   };
+  // One read-modify-write at a time per member file.
+  const serialize = async (file, task) => {
+    const work = (pending.get(file) ?? Promise.resolve()).then(task);
+    const settled = work.catch(() => {});
+    pending.set(file, settled);
+    try { return await work; }
+    finally { if (pending.get(file) === settled) pending.delete(file); }
+  };
+  const readAll = async function* () {
+    await Promise.all(pending.values());
+    await ensureDirectory();
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      if (entry.isFile() && /^[a-f0-9]{64}\.json$/.test(entry.name)) yield readRecord(join(directory, entry.name));
+    }
+  };
   return {
     async get(key) {
       const file = memberFile(directory, key);
@@ -123,19 +147,20 @@ export function createJudgeProgress({ directory, now = Date.now }) {
     async recordSolved(key, number) {
       return this.recordAttempt(key, number, true);
     },
-    async recordAttempt(key, number, solved, detail) {
+    /** `name` (optional) is the member's current display name, kept for the solver list. */
+    async recordAttempt(key, number, solved, detail, name) {
       const file = memberFile(directory, key);
       if (!Number.isSafeInteger(number) || number < 1) throw new TypeError('A positive problem number is required');
       if (typeof solved !== 'boolean') throw new TypeError('A grading result is required');
       if (detail !== undefined && !validDetail(detail)) throw new TypeError('Invalid submission detail');
-      const previous = pending.get(file) ?? Promise.resolve();
-      const work = previous.then(async () => {
+      return serialize(file, async () => {
         await ensureDirectory();
         const record = await readRecord(file);
         const day = dayNow();
         if (solved && !record.solved.some(entry => entry.number === number)) {
-          record.solved.push({ number, day });
+          record.solved.push({ number, day, at: now() });
         }
+        if (validMemberName(name)) record.name = name;
         const attempt = (record.attempts ??= []).find(entry => entry.number === number);
         if (attempt) {
           const field = solved ? 'accepted' : 'wrong';
@@ -154,10 +179,28 @@ export function createJudgeProgress({ directory, now = Date.now }) {
         await writeRecord(file, record);
         return summary(record, day);
       });
-      const settled = work.catch(() => {});
-      pending.set(file, settled);
-      try { return await work; }
-      finally { if (pending.get(file) === settled) pending.delete(file); }
+    },
+    /** Keeps the member's display name current, so solves from before names were stored get one. Never creates a record. */
+    async rememberName(key, name) {
+      const file = memberFile(directory, key);
+      if (!validMemberName(name)) return;
+      await serialize(file, async () => {
+        await ensureDirectory();
+        const record = await readRecord(file);
+        if (record.name === name || (!record.solved.length && !record.attempts?.length)) return;
+        record.name = name;
+        await writeRecord(file, record);
+      });
+    },
+    /** Who solved `number`, first solver first. A solve without a time counts from the start of its KST day. */
+    async getSolvers(number) {
+      const solvers = [];
+      for await (const record of readAll()) {
+        const entry = record.solved.find(solve => solve.number === number);
+        if (entry) solvers.push({ name: record.name ?? null, solvedAt: entry.at ?? entry.day * DAY_MS - KST_OFFSET_MS });
+      }
+      solvers.sort((a, b) => a.solvedAt - b.solvedAt);
+      return { total: solvers.length, solvers: solvers.slice(0, MAX_SOLVERS) };
     },
     async getSubmissions(key, { number } = {}) {
       const file = memberFile(directory, key);
@@ -167,12 +210,8 @@ export function createJudgeProgress({ directory, now = Date.now }) {
       return submissions.filter(entry => number === undefined || entry.number === number).reverse();
     },
     async getStats() {
-      await Promise.all(pending.values());
-      await ensureDirectory();
       const stats = {};
-      for (const entry of await readdir(directory, { withFileTypes: true })) {
-        if (!entry.isFile() || !/^[a-f0-9]{64}\.json$/.test(entry.name)) continue;
-        const record = await readRecord(join(directory, entry.name));
+      for await (const record of readAll()) {
         for (const { number } of record.solved) (stats[number] ??= { solved: 0, accepted: 0, wrong: 0 }).solved++;
         for (const { number, accepted, wrong } of record.attempts ?? []) {
           const value = stats[number] ??= { solved: 0, accepted: 0, wrong: 0 };

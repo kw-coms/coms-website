@@ -71,6 +71,8 @@ Reference answers of the built-in exercises are not in the web build: the Vite p
 - `answer-get` with `problem` returns `{ problem, solution, explain, published }` to an admin, or to a member once the answer is published. Otherwise it answers 403; an unknown id answers 404.
 - `answer-publish` with `problem` and a boolean `published` is admin-only (`X-Runner-Role: ADMIN`). Published ids are kept in `club/answers.json` in the runner state volume.
 
+`progress-solvers` with a numbered `problem` returns `{ total, solvers: [{ name, solvedAt }] }`, first solver first and at most 100. nginx forwards the member's display name (`X-Runner-Name`) on `/study/api/run` and `/study/api/club`. The runner keeps it in the member's progress record with each new solve time. A solve recorded before that has only its KST day, so it counts from the start of that day. Its name stays `null` until the member next uses a club page.
+
 `scripts/gen-numbered-judge.mjs` regenerates the runner bank after edits to COM’s study problems. To refresh the archive, pass the trusted DailyCoding catalog module from [`2b4fe3c9`](https://github.com/choijunhuk/dailycoding-final/blob/2b4fe3c9e93f3b7a05a5a9da6c80c2603f37c323/dailycoding-server/src/shared/problemCatalog.js). The browser archive contains statements and public examples. The runner image carries the separate case bank. Repository readers can inspect the source cases, so the practice results are not an anti-cheat guarantee for contests.
 
 ### Errors

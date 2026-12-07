@@ -15,7 +15,7 @@ test('numbered problem hints open in order and discussion stays on the same prob
       { id: 12, category: 'GENERAL', title: '[문제 11001번] 일반 게시판 글' },
     ] })
   })
-  await page.goto('/study/algorithms/11001')
+  await page.goto('/study/algorithms/11001/help')
   const help = page.locator('#judge-help')
   await expect(help).toBeVisible()
   expect(listCalls).toBe(0)
@@ -43,7 +43,7 @@ test('a written question uses the existing QUESTION board and escapes its conten
     await route.fulfill({ status: 201, json: { id: 777, title: created.title, category: 'QUESTION' } })
   })
   await page.route('**/api/community/posts/777', (route) => route.fulfill({ json: { id: 777, title: '[문제 11001번] 입력 질문', category: 'QUESTION' } }))
-  await page.goto('/study/algorithms/11001')
+  await page.goto('/study/algorithms/11001/help')
   const help = page.locator('#judge-help')
   await help.getByRole('button', { name: '질문 보기' }).click()
   await expect(help.getByText('아직 이 문제의 질문이 없어요.')).toBeVisible()
