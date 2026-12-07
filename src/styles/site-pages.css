@@ -20,6 +20,13 @@
 	overflow-wrap: anywhere;
 	text-wrap: pretty;
 }
+/* Auth and settings cards are 290-450px wide: the 64px page title wraps there, so they take a card-title size (the classes on the h1 never won against the rule above). */
+.appearance-auth-panel .page-heading > h1.page-title,
+.account-settings-panel .page-heading > h1.page-title {
+	font-size: clamp(1.5rem, 4vw, 1.75rem);
+	line-height: 1.25;
+	letter-spacing: -0.02em;
+}
 .page-heading > h1.apple-detail-title {
 	font-size: calc(clamp(2.25rem, 4.6vw, 4rem) * var(--apple-title-fit, 1));
 }

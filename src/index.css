@@ -26,6 +26,7 @@
 @import "./styles/meeting-poll.css";
 @import "./styles/attendance.css";
 @import "./styles/polish-misc.css";
+@import "./components/ui/ui.css";
 @import "./styles/nav-groups.css";
 @import "./styles/appearance-themes.css";
 @import "./styles/home-theme-layouts.css";
