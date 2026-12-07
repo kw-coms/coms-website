@@ -1,7 +1,8 @@
 import { RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { numberedProblemPath } from './problemNumbers'
-import { formatAgo, langName, formatKst, SUBMISSION_CONTEXTS, SUBMISSION_VERDICTS, type Submission, type useSubmissions } from './submissions'
+import VerdictBadge from './VerdictBadge'
+import { formatAgo, langName, formatKst, SUBMISSION_CONTEXTS, type Submission, type useSubmissions } from './submissions'
 
 type SubmissionsQuery = ReturnType<typeof useSubmissions>
 
@@ -25,7 +26,7 @@ export default function SubmissionsTable({ query, rows, titles, caption, emptyTe
         <tbody>{rows.map((row) => <tr key={row.id}>
           <td data-label="제출 시각"><time dateTime={new Date(row.at).toISOString()}>{formatAgo(row.at)}<small>{formatKst(row.at)}</small></time></td>
           {titles && <td data-label="문제"><Link to={numberedProblemPath(row.number)}>{row.number}번{titles(row.number) ? ` ${titles(row.number)}` : ''}</Link></td>}
-          <td data-label="결과"><span className="judge-badge" data-verdict={row.verdict}>{SUBMISSION_VERDICTS[row.verdict]}</span>{row.total > 0 && <small>통과 {row.passed}/{row.total}</small>}</td>
+          <td data-label="결과"><VerdictBadge verdict={row.verdict} />{row.total > 0 && <small>{row.passed}/{row.total} 통과</small>}</td>
           <td data-label="언어">{langName(row.lang)}</td>
           <td data-label="실행 시간">{row.timeMs === null ? '-' : `${row.timeMs}ms`}</td>
           <td data-label="구분">{SUBMISSION_CONTEXTS[row.context]}</td>

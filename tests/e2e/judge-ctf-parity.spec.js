@@ -129,8 +129,8 @@ test('CTF: 난이도 투표 refreshes the list tier, 후기 mirrors the algorith
   await voting.getByRole('button', { name: '투표하기' }).click()
   await expect(voting.getByText('내 투표 플래티넘 III')).toBeVisible()
   expect(puts).toEqual([{ tier: 18 }])
-  await expect(page.locator('.judge-ws-id .judge-tier')).toContainText('플래티넘 III')
-  await expect(page.locator('.judge-ws-id .judge-tier')).toContainText('투표')
+  await expect(page.locator('.pj-head .judge-tier')).toContainText('플래티넘 III')
+  await expect(page.locator('.pj-head .judge-tier')).toContainText('투표')
   expect(listCalls).toBeGreaterThan(before)
 
   store.solver = false
@@ -254,7 +254,7 @@ test('CTF: solving from an unsolved + gold list keeps the gold filter for prev/n
   await expect(step.getByRole('link', { name: /이전 문제/ })).toHaveAttribute('href', /\/study\/ctf\/2\?.*tier=gold/)
   await page.getByLabel('찾은 플래그').fill('COMS{x}')
   await page.getByRole('button', { name: '제출하고 확인' }).click()
-  await expect(page.getByText('✓ 해결한 문제')).toBeVisible()
+  await expect(page.getByRole('complementary', { name: '플래그 제출' }).getByText('해결', { exact: true })).toBeVisible()
   // Neighbours stay inside gold (the silver 3 is skipped) while the status filter is gone.
   const prev = await step.getByRole('link', { name: /이전 문제/ }).getAttribute('href')
   const next = await step.getByRole('link', { name: /다음 문제/ }).getAttribute('href')

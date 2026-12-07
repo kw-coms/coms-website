@@ -2,10 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../../contexts/useAuth'
 import { renewSessionAfter401, sessionGeneration } from '../../../services/apiClient'
 import { LANG_NAMES, type ExLang } from './types'
+import type { GradeReport } from './grade'
 
 export const SUBMISSION_VERDICTS = {
-  accepted: '맞았습니다', wrong: '틀렸습니다', timeout: '시간 초과', runtime: '런타임 에러', truncated: '출력 초과', compile: '컴파일 에러',
+  accepted: '맞았습니다!!', wrong: '틀렸습니다', timeout: '시간 초과', runtime: '런타임 에러', truncated: '출력 초과', compile: '컴파일 에러',
 } as const
+/** The local-only state of a submission still being graded; the server never sends it. */
+export const PENDING_LABEL = '채점 중'
 export type SubmissionVerdict = keyof typeof SUBMISSION_VERDICTS
 export const SUBMISSION_CONTEXTS = { practice: '연습', battle: '배틀', tournament: '대회' } as const
 export type SubmissionContext = keyof typeof SUBMISSION_CONTEXTS
@@ -34,17 +37,18 @@ export function readSubmissions(value: unknown): Submission[] {
   })
 }
 
+/** The verdict a graded run gets in the submissions table: the first case that did not pass decides. */
+export function verdictOfGrade(grade: GradeReport): SubmissionVerdict {
+  if (grade.compileError) return 'compile'
+  if (grade.solved) return 'accepted'
+  const failed = grade.cases.find((test) => test.verdict !== 'correct')?.verdict
+  return failed === 'timeout' || failed === 'runtime' || failed === 'truncated' ? failed : 'wrong'
+}
+
 export const SUBMISSIONS_KEY = 'judge-submissions'
 
 /** My submissions, newest first; a missing endpoint (404) reads as "no records yet". */
-export function useSubmissions(problem?: number) {
-  const { user } = useAuth()
-  return useQuery({
-    queryKey: [SUBMISSIONS_KEY, sessionGeneration(), problem ?? 'all'],
-    enabled: Boolean(user),
-    retry: false,
-    staleTime: 0,
-    queryFn: async ({ signal }): Promise<Submission[]> => {
+export async function fetchSubmissions(problem: number | undefined, signal?: AbortSignal): Promise<Submission[]> {
       const query = problem === undefined ? 'view=submissions' : `view=submissions&problem=${problem}`
       const generation = sessionGeneration()
       const attempt = () => fetch(`/study/api/progress?${query}`, { credentials: 'same-origin', cache: 'no-store', signal })
@@ -54,7 +58,16 @@ export function useSubmissions(problem?: number) {
       if (response.status === 404) return []
       if (!response.ok) throw new Error('제출 기록을 불러오지 못했어요.')
       return readSubmissions(await response.json())
-    },
+}
+
+export function useSubmissions(problem?: number) {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: [SUBMISSIONS_KEY, sessionGeneration(), problem ?? 'all'],
+    enabled: Boolean(user),
+    retry: false,
+    staleTime: 0,
+    queryFn: ({ signal }) => fetchSubmissions(problem, signal),
   })
 }
 

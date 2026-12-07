@@ -1,5 +1,10 @@
 
 :root {
+	/* Scales shared by the ui primitives (DESIGN.md) */
+	--r-sm: 6px; --r-md: 8px; --r-lg: 16px; --r-xl: 24px; --r-pill: 9999px;
+	--w-read: 720px; --w-form: 960px; --w-list: 1200px;
+	--t-caption: 12px; --t-small: 13px; --t-ui: 14px; --t-body: 16px; --t-lede: 18px; --t-h2: 22px;
+
 	color-scheme: light;
 	--apple-font-family: 'Pretendard Variable', 'Pretendard Fallback Latin', 'Pretendard Fallback Apple', 'Pretendard Fallback Noto', 'Pretendard Fallback Malgun', 'Pretendard Fallback WenQuanYi', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Apple SD Gothic Neo', 'Segoe UI', 'Malgun Gothic', sans-serif;
 	font-family: var(--apple-font-family);
@@ -19,6 +24,13 @@
 	--app-accent-soft: #e8f3ff;
 	--app-accent-text: #0066cc;
 	--app-accent-border: color-mix(in srgb, var(--app-accent) 42%, transparent);
+	/* Judge verdicts: text colors, each >= 4.5:1 on --app-surface and --app-surface-soft (checked in both themes). */
+	--verdict-ok: #17703a;
+	--verdict-wrong: #c4261d;
+	--verdict-limit: #8f5200;
+	--verdict-runtime: #6b3fc4;
+	--verdict-compile: #4a5a6e;
+	--verdict-pending: var(--app-accent-text);
 	/* Brand tokens alias the accent for now: dark-overrides.css has long remapped
 	   the raw navy hex utilities to the accent in BOTH themes, so the painted UI
 	   never showed real navy. Point these at actual brand values to rebrand. */
@@ -63,6 +75,11 @@
 	--app-accent-soft: rgba(41, 151, 255, 0.1);
 	--app-accent-text: #6cb6ff;
 	--app-accent-border: color-mix(in srgb, var(--app-accent) 42%, transparent);
+	--verdict-ok: #5fd68f;
+	--verdict-wrong: #ff8077;
+	--verdict-limit: #f2b84b;
+	--verdict-runtime: #b79cff;
+	--verdict-compile: #a3b3c6;
 	--app-danger: #ff453a;
 	--theme-bg: var(--app-bg);
 	--theme-text: var(--app-text);
