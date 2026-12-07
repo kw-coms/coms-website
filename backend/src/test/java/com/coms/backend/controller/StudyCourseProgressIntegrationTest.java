@@ -104,6 +104,23 @@ class StudyCourseProgressIntegrationTest {
                 .andExpect(jsonPath("$.practices.length()").value(1));
     }
 
+    @Test void courseListPutsTheMostRecentlyWorkedCourseFirst() throws Exception {
+        // Alphabetical order would put app before sql; the course touched last comes first instead.
+        mvc.perform(put("/api/study-progress/app/practices/app-flow-attendee-route").cookie(cookie(MEMBER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"completed\":true}")).andExpect(status().isOk());
+        mvc.perform(put("/api/study-progress/sql/chapters/start").cookie(cookie(MEMBER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"completed\":true}")).andExpect(status().isOk());
+        mvc.perform(get("/api/study-progress").cookie(cookie(MEMBER)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].courseId").value("sql"))
+                .andExpect(jsonPath("$[0].chapters[0]").value("start"))
+                .andExpect(jsonPath("$[1].courseId").value("app"))
+                .andExpect(jsonPath("$[1].practices[0]").value("app-flow-attendee-route"));
+        jdbc.sql("UPDATE study_course_progress SET completed_at = DATEADD('DAY', -1, CURRENT_TIMESTAMP) WHERE student_id = :id AND course_id = 'sql'")
+                .param("id", MEMBER).update();
+        mvc.perform(get("/api/study-progress").cookie(cookie(MEMBER)))
+                .andExpect(jsonPath("$[0].courseId").value("app")).andExpect(jsonPath("$[1].courseId").value("sql"));
+    }
+
     @Test void groupLeaderSeesOnlyApprovedCurrentRosterAndAccountDeletionPurgesProgress() throws Exception {
         StudyGroup group = new StudyGroup();
         group.setName("SQL 모임");

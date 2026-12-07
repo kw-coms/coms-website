@@ -47,7 +47,7 @@ export const SQL_EXERCISES: SqlExercise[] = [
   },
   {
     id: 'sql-join-people', chapter: 'join', title: '웹 세미나 참가 코드',
-    task: '웹 세미나에 연결된 participant_code를 코드 오름차순으로 조회하세요.',
+    task: '웹 세미나에 연결된 participant_code를 코드 오름차순으로 조회하세요. 같은 코드가 여러 번 출석했으면 출석 기록마다 한 행씩 모두 나와야 하므로 중복을 없애지 마세요.',
     starter: 'SELECT t.participant_code\nFROM attendance AS t\n-- activity와 연결하고 웹 세미나를 찾아 보세요',
     solution: "SELECT t.participant_code FROM attendance AS t JOIN activity AS a ON a.id = t.activity_id WHERE a.name = '웹 세미나' ORDER BY t.participant_code",
     explanation: '활동 이름은 activity에, 참가 코드는 attendance에 있으므로 id로 두 표를 연결합니다.',

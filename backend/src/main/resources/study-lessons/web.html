@@ -2,7 +2,7 @@
 <nav class="toc" aria-label="목차">
   <div class="toc-title">COM's 웹 기초 스터디</div>
   <div class="progress"><div id="progress-bar"></div></div>
-  <div class="progress-label" id="progress-label">진도 0 / 5</div>
+  <div class="progress-label" id="progress-label">진도 0 / 6</div>
   <ol>
     <li><a href="#start">0. 시작하기</a></li>
     <li class="sub"><a href="#start-folder">폴더 구조와 파일 이름</a></li>
@@ -197,7 +197,7 @@
   </ul>
   <div class="demo" data-height="330" data-hint="width 값을 바꿔보고, src를 일부러 틀리게 써서 alt 글자가 나오는지 보세요. 링크는 예제 상자 안에서는 열리지 않으니 내 컴퓨터의 HTML 파일에서 눌러 보세요.">
 <textarea data-lang="html"><p>
-  <a href="https://coms.kw.ac.kr" target="_blank">COM's 홈페이지 (새 탭)</a>
+  <a href="https://coms.kw.ac.kr" target="_blank" rel="noopener noreferrer">COM's 홈페이지 (새 탭)</a>
 </p>
 <p>
   <a href="https://developer.mozilla.org/ko/">MDN 웹 문서</a>
@@ -1844,7 +1844,7 @@ render();</textarea>
 </section>
 
 <!-- =============================== 5. 다음 단계 =============================== -->
-<section class="part" id="next">
+<section class="part" id="next" data-part="next">
   <h2>5. 막힐 때 · 다음 단계</h2>
 
   <h3 id="next-mistakes">자주 하는 실수 체크리스트</h3>
@@ -1904,9 +1904,9 @@ git push -u origin main</pre>
 
   <h3 id="next-links">참고 자료</h3>
   <ul>
-    <li><a href="https://developer.mozilla.org/ko/docs/Learn" target="_blank">MDN 웹 문서</a> — 웹 개발의 공식 사전. "MDN + 궁금한 것"으로 검색하는 습관을 들이세요.</li>
-    <li><a href="https://flexboxfroggy.com/#ko" target="_blank">Flexbox Froggy</a> — 개구리를 옮기며 Flexbox를 익히는 게임.</li>
-    <li><a href="https://ko.javascript.info/" target="_blank">모던 JavaScript 튜토리얼</a> — JS를 더 깊게 공부할 때.</li>
+    <li><a href="https://developer.mozilla.org/ko/docs/Learn" target="_blank" rel="noopener noreferrer">MDN 웹 문서</a> — 웹 개발의 공식 사전. "MDN + 궁금한 것"으로 검색하는 습관을 들이세요.</li>
+    <li><a href="https://flexboxfroggy.com/#ko" target="_blank" rel="noopener noreferrer">Flexbox Froggy</a> — 개구리를 옮기며 Flexbox를 익히는 게임.</li>
+    <li><a href="https://ko.javascript.info/" target="_blank" rel="noopener noreferrer">모던 JavaScript 튜토리얼</a> — JS를 더 깊게 공부할 때.</li>
   </ul>
 
   <h3 id="next-path">다음에 배우면 좋은 것 · 학습 경로</h3>
@@ -1935,6 +1935,8 @@ git push -u origin main</pre>
   </div>
   <div class="tip"><b>🧩 5장 미니 과제</b>1장 미니 과제의 자기소개 페이지(또는 4장의 할 일 목록)를 GitHub Pages로 배포하고 주소를 스터디원에게 공유하세요. 배포 뒤 F12 → Network 탭에서 모든 파일이 200으로 불러와지는지, Console에 오류가 없는지 확인하면 완료입니다.</div>
 
+
+  <label class="done-check"><input type="checkbox" data-done="next"> 5장 완료!</label>
 
   <footer>COM's 웹 기초 스터디 · 광운대학교 중앙 컴퓨터 학술동아리 COM's</footer>
 </section>

@@ -77,3 +77,28 @@ test('every certification track is deep enough to study from', () => {
     }
   }
 })
+
+test('short answers ignore case and spacing only where case carries no meaning', () => {
+  const find = (id) => Object.values(certificationTracks).flatMap((track) => track.practicals).find((practical) => practical.id === id)
+  const prepared = find('se-sqli-fix')
+  assert.equal(matchesPracticalAnswer(prepared, 'preparedstatement'), true)
+  assert.equal(matchesPracticalAnswer(prepared, '  PREPAREDSTATEMENT '), true)
+  assert.equal(matchesPracticalAnswer(prepared, 'Statement'), false)
+  const ipv6 = find('network2-p17')
+  assert.equal(matchesPracticalAnswer(ipv6, '2001:DB8::1'), true)
+  assert.equal(matchesPracticalAnswer(ipv6, '2001:db8:0:0:0:0:0:1'), false, 'a different notation is not the shortest form')
+  assert.equal(matchesPracticalAnswer(find('network2-p22'), 'No   Shutdown'), true)
+  // The prompt asks for the iptables target in capitals, and iptables itself rejects "-j drop".
+  assert.equal(matchesPracticalAnswer(find('se-iptables-practice'), 'DROP'), true)
+  assert.equal(matchesPracticalAnswer(find('se-iptables-practice'), 'drop'), false)
+  assert.equal(matchesPracticalAnswer(find('sec-ind-p11'), 'drop'), true, 'accepted spelling')
+  // tar: the f flag takes the next word as the archive name, so -xvfz is not -xvzf.
+  const tar = find('linux2-p23')
+  assert.equal(matchesPracticalAnswer(tar, 'tar -xvzf backup.tar.gz'), true)
+  assert.equal(matchesPracticalAnswer(tar, 'tar  -xvzf   backup.tar.gz'), true)
+  assert.equal(matchesPracticalAnswer(tar, 'tar -xvfz backup.tar.gz'), false)
+  assert.equal(matchesPracticalAnswer(tar, 'TAR -XVZF backup.tar.gz'), false, 'command flags are case-sensitive')
+  // Program output and decoded text keep their case.
+  assert.equal(matchesPracticalAnswer(find('se-base64-practice'), 'secure2026'), false)
+  assert.equal(matchesPracticalAnswer(find('engineer-java-poly-practice'), 'child p'), false)
+})

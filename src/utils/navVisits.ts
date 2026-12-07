@@ -16,9 +16,13 @@ export function matchesNavPath(pathname: string, itemPath: string): boolean {
   return pathname === base || pathname.startsWith(`${base}/`) || pathname.startsWith(`${base}-`)
 }
 
-/** The item path that `pathname` belongs to, or null. */
+/** The item path that `pathname` belongs to (the longest match, so /study/ctf is not /study), or null. */
 export function navPathFor(pathname: string, itemPaths: string[]): string | null {
-  return itemPaths.find((path) => matchesNavPath(pathname, path)) ?? null
+  let best: string | null = null
+  for (const path of itemPaths) {
+    if (matchesNavPath(pathname, path) && (best === null || path.length > best.length)) best = path
+  }
+  return best
 }
 
 /** Reads what is stored; anything that is not a map of non-negative whole numbers is dropped. */

@@ -12,7 +12,7 @@ export default function CertificationPracticePage() {
   const { track } = useParams()
   const { user, loading, authError } = useAuth()
   return <div className="study-page"><div className="study-practice-shell">
-    <Link to="/study">← 스터디 목록</Link>
+    <Link to="/study">← 스터디 자료</Link>
     <PageHeading>자격증 스터디</PageHeading>
     {loading ? <p role="status">회원 상태를 확인하는 중…</p>
       : user ? <Suspense fallback={<p role="status">자료를 불러오는 중…</p>}><CertificationPractice key={`${user.studentId}:${track ?? ''}`} trackId={track} /></Suspense>

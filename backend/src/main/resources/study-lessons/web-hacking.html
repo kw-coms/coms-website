@@ -84,7 +84,7 @@
       <tr><td>직접 만든 장난감 앱</td><td>이 강의의 코드를 조금 고쳐 로컬 서버로 띄우기</td><td><code>127.0.0.1</code>에만 바인딩</td></tr>
       <tr><td>교육용 취약 앱 컨테이너</td><td>OWASP Juice Shop, DVWA처럼 일부러 취약하게 만든 공개 연습 앱</td><td>포트를 <code>127.0.0.1</code>로만 공개</td></tr>
       <tr><td>가상 머신(VM)</td><td>호스트 전용 네트워크의 실습용 리눅스, 작업 전 스냅샷</td><td>개인 계정으로 로그인한 브라우저와 분리</td></tr>
-      <tr><td>CTF·교육 플랫폼</td><td>COM'S CTF 실습실, Dreamhack 등 허가된 문제</td><td>플랫폼 규칙 준수</td></tr>
+      <tr><td>CTF·교육 플랫폼</td><td>COM'S CTF 문제실, Dreamhack 등 허가된 문제</td><td>플랫폼 규칙 준수</td></tr>
     </table></div>
     <p>컨테이너를 띄울 때 포트 앞에 <code>127.0.0.1</code>을 붙이면 같은 네트워크의 다른 사람이 내 연습 앱에 접속하지 못합니다. 연습 앱은 <b>일부러 취약</b>하므로 외부에 열어 두면 내 PC가 공격 발판이 될 수 있습니다.</p>
 <pre class="code" data-run="false">$ docker run --rm -p 127.0.0.1:3000:3000 bkimminich/juice-shop

@@ -12,6 +12,8 @@ import Dots from './Dots'
 import MemberLock from '../../../components/MemberLock'
 import { chapterOf, chapters, problemStatus, recommendProblem } from './navigation'
 import { exercisePath, numberedProblemNumber } from './problemNumbers'
+import { studyOutline } from '../studyOutline'
+import { ctfLinkFor } from './ctfLink'
 import { hasCoursePractice } from '../practice/coursePracticeIds'
 import '../study.css'
 import './exercises.css'
@@ -57,6 +59,9 @@ function ExerciseCatalog({ id }: { id: string }) {
   if (!study) return <NotFoundPage />
   const problems = exercisesFor(id)
   const solved = problems.filter((p) => progress[p.id]?.solved).length
+  // The lesson's own chapter titles already carry their numbers ("0. 시작하기"), so show them as written.
+  const chapterTitle = (slug: string) => studyOutline[id]?.find((c) => c.id === slug)?.title ?? slug
+  const ctf = ctfLinkFor(id)
   const next = recommendProblem(problems, id, progress, courseProgress.data?.chapters ?? [])
   const nextNumber = next ? numberedProblemNumber(next.id) : undefined
   const topics = [...new Set(problems.flatMap((p) => p.topics))]
@@ -66,17 +71,20 @@ function ExerciseCatalog({ id }: { id: string }) {
     <Link to={`/study/${id}`}>← {study.title} 자료</Link>
     <header className="ex-head"><div className="ex-head-copy"><PageHeading>{study.title} 실습 문제</PageHeading>
       <p>{id === 'arduino' ? 'Circuit Lab에서 회로를 만들고 미션에 도전해 보세요.' : '직접 코드를 작성하고, 테스트를 통과하며 한 걸음씩 익혀 보세요.'}</p></div>
-      {id !== 'arduino' && <div className="ex-progress"><label htmlFor="exercise-progress"><b>{solved}</b> / {problems.length} 해결</label><progress id="exercise-progress" value={solved} max={problems.length || 1} /></div>}
+      {id !== 'arduino' && problems.length > 0 && <div className="ex-progress"><label htmlFor="exercise-progress"><b>{solved}</b> / {problems.length} 해결</label><progress id="exercise-progress" value={solved} max={problems.length || 1} /></div>}
     </header>
-    {id === 'arduino' ? <ul className="ex-list">{labMissions.map((mission) => <li key={mission.id}><a className="ex-row" href={missionUrl(mission.id)}><strong>{mission.title}</strong><Dots level={mission.level} /><span className="ex-go">Circuit Lab →</span></a></li>)}</ul> : <>
+    {id === 'arduino' ? <ul className="ex-list">{labMissions.map((mission) => <li key={mission.id}><a className="ex-row" href={missionUrl(mission.id)}><strong>{mission.title}</strong><Dots level={mission.level} /><span className="ex-go">Circuit Lab →</span></a></li>)}</ul> : problems.length === 0 ? <div className="ex-empty">
+      <p>이 강의에는 아직 실습 문제가 없어요.{ctf ? ` 대신 CTF 문제실의 ${ctf.label} 문제를 풀어 볼 수 있어요.` : ' 강의 자료를 읽으며 직접 해 보세요.'}</p>
+      <p>{ctf && <><Link to={ctf.to}>CTF 문제 풀기 →</Link>{' · '}</>}<Link to={`/study/${id}`}>{study.title} 자료로 돌아가기 →</Link></p>
+    </div> : <>
       {next && <aside className="ex-recommend"><p>다음 문제 추천</p><Link to={exercisePath(id, next.id)}><strong>{nextNumber === undefined ? next.title : `${nextNumber}번 · ${next.title}`}</strong> · 난이도 {next.level} →</Link></aside>}
       <div className="ex-filters" aria-label="문제 필터">
-        <label>장<select value={chapter} onChange={(e) => setChapter(e.target.value)}><option value="">전체 장</option>{(chapters[id] ?? []).filter((c) => problems.some((p) => chapterOf(p, id) === c)).map((c) => <option key={c} value={c}>{chapters[id].indexOf(c) + 1}장 · {c}</option>)}</select></label>
+        <label>장<select value={chapter} onChange={(e) => setChapter(e.target.value)}><option value="">전체 장</option>{(chapters[id] ?? []).filter((c) => problems.some((p) => chapterOf(p, id) === c)).map((c) => <option key={c} value={c}>{chapterTitle(c)}</option>)}</select></label>
         <label>주제<select value={topic} onChange={(e) => setTopic(e.target.value)}><option value="">전체 주제</option>{topics.map((t) => <option key={t}>{t}</option>)}</select></label>
         <label>난이도<select value={level} onChange={(e) => setLevel(e.target.value)}><option value="">전체 난이도</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
         <label>상태<select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">전체 상태</option>{STATUS_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
       </div>
-      {chapter && <button type="button" className="ex-filter-chip" onClick={() => setChapter('')} aria-label={`장 필터 해제: ${chapter}`}>장: {chapter} ×</button>}
+      {chapter && <button type="button" className="ex-filter-chip" onClick={() => setChapter('')} aria-label={`장 필터 해제: ${chapterTitle(chapter)}`}>장: {chapterTitle(chapter)} ×</button>}
       <p role="status">{visible.length}개 문제</p>
       <ul className="ex-list"><li className="ex-list-head" aria-hidden="true"><span>문제</span><span>난이도</span><span>주제</span>{mixedLangs && <span>언어</span>}<span>상태</span></li>{visible.map((p) => { const state = stateOf(progress[p.id]); const number = numberedProblemNumber(p.id); return <li key={p.id}><Link className="ex-row" data-lang={mixedLangs || undefined} to={exercisePath(id, p.id)}><strong>{number === undefined ? p.title : `${number}번 · ${p.title}`} <MemberLock /></strong><Dots level={p.level} /><span className="ex-topics">{p.topics.join(' · ')}</span>{mixedLangs && <span className="ex-lang">{('langs' in p ? p.langs.map((l) => LANG_LABEL[l] ?? l) : ['HTML', 'CSS', 'JS']).join(' / ')}</span>}<span className="ex-state" data-state={state.key}>{state.key === 'new' ? <span className="ex-sr">{state.label}</span> : state.label}</span></Link></li> })}</ul>
       {visible.length === 0 && <p className="ex-empty">{problems.length ? '조건에 맞는 문제가 없어요. 필터를 바꿔 보세요.' : '실습 문제를 준비하고 있어요.'}</p>}

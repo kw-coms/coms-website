@@ -3,6 +3,9 @@ import { selectInlineProblems } from './selection'
 import { readProgress } from './progress'
 import { chapterOf, problemStatus } from './navigation'
 import { exercisePath, numberedProblemNumber } from './problemNumbers'
+import { labMissions } from './labMissions'
+import { ctfLinkFor } from './ctfLink'
+import { hasCoursePractice } from '../practice/coursePracticeIds'
 
 /** Append owned DOM only: the trusted lesson HTML and its demos stay untouched. */
 export function initExerciseLinks(root: HTMLElement, studyId: string, navigate: (path: string) => void) {
@@ -30,15 +33,28 @@ export function initExerciseLinks(root: HTMLElement, studyId: string, navigate: 
   }
   const progress = readProgress()
   const header = root.querySelector('.hero')
-  if (header) {
-    const solved = problems.filter((p) => progress[p.id]?.solved).length
-    const noun = studyId === 'arduino' ? '실습 미션 10개' : `실습 문제 ${problems.length}개`
-    const hint = solved ? ` · ${solved}개 해결` : ''
-    const a = link(`/study/${studyId}/practice`, 'ex-cta', `직접 풀고 자동 채점받기, ${noun}${hint}`)
-    a.append(el('strong', undefined, '직접 풀고 자동 채점받기'), el('span', 'ex-cta-sub', noun + hint), el('span', 'ex-arrow', '→'))
+  let disposed = false
+  const addCta = (href: string, title: string, noun: string, hint = '') => {
+    if (!header || disposed) return
+    const a = link(href, 'ex-cta', `${title}, ${noun}${hint}`)
+    a.append(el('strong', undefined, title), el('span', 'ex-cta-sub', noun + hint), el('span', 'ex-arrow', '→'))
     a.lastElementChild?.setAttribute('aria-hidden', 'true')
     header.append(a)
     owned.push(a)
+  }
+  if (header) {
+    const solved = problems.filter((p) => progress[p.id]?.solved).length
+    const hint = solved ? ` · ${solved}개 해결` : ''
+    const ctf = ctfLinkFor(studyId)
+    if (problems.length) addCta(`/study/${studyId}/practice`, '직접 풀고 자동 채점받기', `실습 문제 ${problems.length}개`, hint)
+    else if (studyId === 'arduino') addCta(`/study/${studyId}/practice`, '직접 풀고 자동 채점받기', `실습 미션 ${labMissions.length}개`)
+    else if (hasCoursePractice(studyId)) {
+      // The question banks are large: load them only for the count.
+      void Promise.all([import('../practice/bank'), import('../practice/sqlBank')]).then(([{ courseQuestions }, { SQL_EXERCISES }]) => {
+        const count = (courseQuestions[studyId]?.length ?? 0) + (studyId === 'sql' ? SQL_EXERCISES.length : 0)
+        if (count) addCta(`/study/${studyId}/practice`, '직접 풀고 자동 채점받기', `실습 문제 ${count}개`)
+      }).catch(() => { /* chunk failed to load: the lesson simply has no practice button */ })
+    } else if (ctf) addCta(ctf.to, 'CTF 문제 풀기', `CTF 문제실 · ${ctf.label}`)
   }
   for (const section of root.querySelectorAll<HTMLElement>('section[id]')) {
     const matches = problems.filter((p) => chapterOf(p, studyId) === section.id)
@@ -72,5 +88,5 @@ export function initExerciseLinks(root: HTMLElement, studyId: string, navigate: 
     section.append(card)
     owned.push(card)
   }
-  return () => { listeners.forEach((remove) => remove()); owned.forEach((node) => node.remove()) }
+  return () => { disposed = true; listeners.forEach((remove) => remove()); owned.forEach((node) => node.remove()) }
 }

@@ -98,7 +98,7 @@
       <details><summary>Q3. 폐기용 VM에 개인 공유 폴더를 연결하면 어떤 경계가 약해집니까?</summary><span class="ans">게스트와 호스트 데이터 사이의 격리입니다.</span> 게스트에 부여된 쓰기 권한이 호스트 파일에 영향을 줄 수 있습니다.</details>
       <details><summary>Q4. 권한 감사 기록에 필요한 세 가지는 무엇입니까?</summary><span class="ans">주체, 객체, 동작입니다.</span> 주체 이름과 경로만 쓰면 읽기·변경·실행 중 무엇이 허용되는지 판단할 수 없습니다.</details>
     </div>
-    <div class="tip"><b>🧩 1장 미니 과제</b>합성 VM 두 대의 범위 합의서를 작성합니다. 허용 작업과 중단 조건을 각각 두 줄 적습니다. <a href="/study/ctf?category=MISC">CTF 실습실의 MISC 목록</a>에서 한 문제를 열고, 설명에서 허용하는 대상과 제출해야 할 결과를 합의서와 같은 형식으로 정리합니다.</div>
+    <div class="tip"><b>🧩 1장 미니 과제</b>합성 VM 두 대의 범위 합의서를 작성합니다. 허용 작업과 중단 조건을 각각 두 줄 적습니다. <a href="/study/ctf?category=MISC">CTF 문제실의 MISC 목록</a>에서 한 문제를 열고, 설명에서 허용하는 대상과 제출해야 할 결과를 합의서와 같은 형식으로 정리합니다.</div>
     <label class="done-check"><input type="checkbox" data-done="sh_scope"> 1장 완료</label>
   </section>
   <section class="part" id="sh_linux_perm" data-part="sh_linux_perm">
@@ -169,7 +169,7 @@ other::---</pre>
       <details><summary>Q3. <code>getcap</code>의 <code>=ep</code>만 보고 실행 중인 프로세스가 권능을 가졌다고 확정할 수 있습니까?</summary><span class="ans">파일 속성으로 기록하고 실행 중 프로세스의 <code>CapEff</code>와 실행 제약을 확인합니다.</span></details>
       <details><summary>Q4. <code>user:learner:rw-</code>에 <code>mask::r--</code>가 적용되면 쓰기가 허용됩니까?</summary><span class="ans">유효 권한은 <code>r--</code>입니다.</span></details>
     </div>
-    <div class="tip"><b>🧩 2장 미니 과제</b>합성 출력의 파일과 조상 디렉터리를 측정 대상으로 삼아 <code>svc-report</code>, <code>learner</code>, 그룹에 속하지 않는 사용자에 대해 목록 보기·읽기·내용 수정·이름 변경의 권한표를 만듭니다. <a href="/study/ctf?category=MISC">CTF 실습실의 MISC 목록</a>에서 파일 메타데이터를 읽는 문제를 골라 관찰 사실과 해석을 두 열로 기록합니다.</div>
+    <div class="tip"><b>🧩 2장 미니 과제</b>합성 출력의 파일과 조상 디렉터리를 측정 대상으로 삼아 <code>svc-report</code>, <code>learner</code>, 그룹에 속하지 않는 사용자에 대해 목록 보기·읽기·내용 수정·이름 변경의 권한표를 만듭니다. <a href="/study/ctf?category=MISC">CTF 문제실의 MISC 목록</a>에서 파일 메타데이터를 읽는 문제를 골라 관찰 사실과 해석을 두 열로 기록합니다.</div>
     <label class="done-check"><input type="checkbox" data-done="sh_linux_perm"> 2장 완료</label>
   </section>
   <section class="part" id="sh_misconfig" data-part="sh_misconfig">
@@ -248,7 +248,7 @@ drwxr-xr-x 3 root       root       4096 Nov 20 17:59 /srv/coms-lab/config
       <details><summary>Q3. cron 정의에 기타 쓰기가 보이면 언제 실행됐는지도 알 수 있습니까?</summary><span class="ans">정의의 취약한 모드만 확인한 상태입니다.</span> 로딩 또는 거부 이력과 실행 로그를 살핍니다.</details>
       <details><summary>Q4. 비밀 파일 접근 권한을 바로잡은 뒤 어떤 검토가 필요합니까?</summary><span class="ans">기존 공개 가능성과 자격 증명 교체, 다른 사본, 생성·배포 정책을 확인합니다.</span></details>
     </div>
-    <div class="tip"><b>🧩 3장 미니 과제</b>합성 출력에서 SUID, PATH·스크립트, sudo, 예약·서비스, 비밀 파일을 한 행씩 골라 주체·객체·증거·조치·남은 불확실성을 적습니다. <a href="/study/ctf?category=MISC">CTF 실습실의 MISC 목록</a>에서 설정 판독형 문제 하나를 고르고, 단서와 결론을 구분해 같은 표에 옮깁니다.</div>
+    <div class="tip"><b>🧩 3장 미니 과제</b>합성 출력에서 SUID, PATH·스크립트, sudo, 예약·서비스, 비밀 파일을 한 행씩 골라 주체·객체·증거·조치·남은 불확실성을 적습니다. <a href="/study/ctf?category=MISC">CTF 문제실의 MISC 목록</a>에서 설정 판독형 문제 하나를 고르고, 단서와 결론을 구분해 같은 표에 옮깁니다.</div>
     <label class="done-check"><input type="checkbox" data-done="sh_misconfig"> 3장 완료</label>
   </section>
   <section class="part" id="sh_services" data-part="sh_services">
@@ -340,7 +340,7 @@ PrivateTmp=yes</pre>
       <details><summary>Q3. 모든 인터페이스의 리스닝 소켓이 보이면 외부 접속도 허용됩니까?</summary><span class="ans">바인딩만 관찰했습니다.</span> 방화벽·프록시·라우팅 정책도 확인합니다.</details>
       <details><summary>Q4. 작업 실패 여부는 타이머의 최근 트리거만으로 판정할 수 있습니까?</summary><span class="ans">서비스 종료 상태와 산출물까지 확인합니다.</span></details>
     </div>
-    <div class="tip"><b>🧩 4장 미니 과제</b>합성 타이머에서 실행 계정과 결과 경로까지 화살표로 연결합니다. 각 단계에 정상 신호와 실패 신호를 하나씩 적고, <a href="/study/ctf?category=LOGS">CTF 실습실의 LOGS 목록</a>에서 시간순으로 기록을 읽는 문제를 골라 같은 방식으로 단서를 정리합니다.</div>
+    <div class="tip"><b>🧩 4장 미니 과제</b>합성 타이머에서 실행 계정과 결과 경로까지 화살표로 연결합니다. 각 단계에 정상 신호와 실패 신호를 하나씩 적고, <a href="/study/ctf?category=LOGS">CTF 문제실의 LOGS 목록</a>에서 시간순으로 기록을 읽는 문제를 골라 같은 방식으로 단서를 정리합니다.</div>
     <label class="done-check"><input type="checkbox" data-done="sh_services"> 4장 완료</label>
   </section>
   <section class="part" id="sh_windows" data-part="sh_windows">
@@ -421,7 +421,7 @@ WorkingDirectory : C:\Lab Apps\Report Tools</pre>
       <details><summary>Q3. 경로에 공백이 있는 서비스에서 큰따옴표로 감쌀 범위는 어디입니까?</summary><span class="ans">실행 파일의 전체 경로입니다.</span> 뒤의 인수는 실행 파일 경로와 구분합니다.</details>
       <details><summary>Q4. 예약 작업의 <code>Highest</code>만 보고 작업의 실효 권한을 알 수 있습니까?</summary><span class="ans">실행 주체의 계정과 가능한 토큰, 액션 경로를 함께 봅니다.</span></details>
     </div>
-    <div class="tip"><b>🧩 5장 미니 과제</b>합성 서비스와 예약 작업 각각에 대해 정의를 바꿀 수 있는 주체, 실제 실행 주체, 파일 경로를 수정할 수 있는 주체를 표로 나눕니다. 빠진 관찰 항목을 표시한 뒤 <a href="/study/ctf?category=FORENSICS">CTF 실습실의 FORENSICS 목록</a>에서 윈도 아티팩트나 파일 권한 기록을 읽는 문제를 골라 증거 위치를 적습니다.</div>
+    <div class="tip"><b>🧩 5장 미니 과제</b>합성 서비스와 예약 작업 각각에 대해 정의를 바꿀 수 있는 주체, 실제 실행 주체, 파일 경로를 수정할 수 있는 주체를 표로 나눕니다. 빠진 관찰 항목을 표시한 뒤 <a href="/study/ctf?category=FORENSICS">CTF 문제실의 FORENSICS 목록</a>에서 윈도 아티팩트나 파일 권한 기록을 읽는 문제를 골라 증거 위치를 적습니다.</div>
     <label class="done-check"><input type="checkbox" data-done="sh_windows"> 5장 완료</label>
   </section>
   <section class="part" id="sh_kernel" data-part="sh_kernel">
@@ -472,7 +472,7 @@ Get-HotFix | Select-Object HotFixID, InstalledOn</pre>
       <details><summary>Q2. 상위 프로젝트 버전 번호가 낮으면 수정이 없다고 볼 수 있습니까?</summary><span class="ans">배포판 공지와 정확한 패키지 리비전을 봅니다.</span> 기존 버전에 백포트가 적용될 수 있습니다.</details>
       <details><summary>Q3. 커널 패치 이후 어떤 증거로 완료를 판단합니까?</summary><span class="ans">실행 중인 수정 버전 또는 승인된 라이브 패치 상태와 필수 기능 점검 결과를 함께 남깁니다.</span></details>
     </div>
-    <div class="tip"><b>🧩 6장 미니 과제</b>합성 인벤토리를 근거로 판단, 담당자, 조치 기한, 재검증 조건을 한 줄씩 적습니다. <a href="/study/ctf?category=FORENSICS">CTF 실습실의 FORENSICS 목록</a>에서 시스템 또는 파일의 버전 단서를 읽는 문제를 골라 관찰된 버전과 별도로 확인할 판단 근거를 정리합니다.</div>
+    <div class="tip"><b>🧩 6장 미니 과제</b>합성 인벤토리를 근거로 판단, 담당자, 조치 기한, 재검증 조건을 한 줄씩 적습니다. <a href="/study/ctf?category=FORENSICS">CTF 문제실의 FORENSICS 목록</a>에서 시스템 또는 파일의 버전 단서를 읽는 문제를 골라 관찰된 버전과 별도로 확인할 판단 근거를 정리합니다.</div>
     <label class="done-check"><input type="checkbox" data-done="sh_kernel"> 6장 완료</label>
   </section>
   <section class="part" id="sh_detect" data-part="sh_detect">
@@ -595,7 +595,7 @@ print(f"검토 후보 {review}건 / 관심 목록 밖 {other}건 / 형식 오류
       <details><summary>Q3. 감사 검색에 결과가 없을 때 무엇을 점검합니까?</summary><span class="ans">규칙과 보존 범위, 조회 권한, 누락 상태를 확인합니다.</span></details>
       <details><summary>Q4. 스캐너가 형식 오류를 별도로 집계하는 이유는 무엇입니까?</summary><span class="ans">파싱할 수 없었던 자료를 정상 분류와 구분해 수집 품질을 확인하기 위해서입니다.</span></details>
     </div>
-    <div class="tip"><b>🧩 7장 미니 과제</b>합성 입력에서 정상 JSON인 관심 목록 밖의 행과 필드 하나가 빠진 행을 한 줄씩 추가합니다. 실행 전에 집계를 예측하고 실제 결과와 비교합니다. <a href="/study/ctf?category=LOGS">CTF 실습실의 LOGS 목록</a>에서 문제 하나를 골라 관찰한 사건, 연결에 쓴 키, 남은 불확실성을 한 줄씩 적습니다.</div>
+    <div class="tip"><b>🧩 7장 미니 과제</b>합성 입력에서 정상 JSON인 관심 목록 밖의 행과 필드 하나가 빠진 행을 한 줄씩 추가합니다. 실행 전에 집계를 예측하고 실제 결과와 비교합니다. <a href="/study/ctf?category=LOGS">CTF 문제실의 LOGS 목록</a>에서 문제 하나를 골라 관찰한 사건, 연결에 쓴 키, 남은 불확실성을 한 줄씩 적습니다.</div>
     <label class="done-check"><input type="checkbox" data-done="sh_detect"> 7장 완료</label>
   </section>
   <section class="part" id="sh_harden" data-part="sh_harden">
@@ -662,7 +662,7 @@ R-03: 코드 경로 권한과 서비스 정의를 배포 기준에 포함해 회
       <details><summary>Q2. 서비스가 정상 동작하면 최소 권한 조치는 완료된 것입니까?</summary><span class="ans">업무 동작과 제한할 동작을 각각 검증합니다.</span> 경로와 ACL, 실행 계정의 유효 권한도 확인합니다.</details>
       <details><summary>Q3. 수정 티켓이 닫혔을 때 보고서에 무엇을 추가합니까?</summary><span class="ans">수정 후 재점검 시각, 사용한 증거, 확인 결과와 남은 조건을 추가합니다.</span></details>
     </div>
-    <div class="tip"><b>🧩 8장 미니 과제</b>3장의 합성 사례 하나를 골라 제목, 근거, 영향, 조치 담당과 기한, 재검증 조건이 있는 보고서를 작성합니다. <a href="/study/ctf?category=FORENSICS">CTF 실습실의 FORENSICS 목록</a>에서도 풀이 하나를 같은 형식으로 쓰고 관찰과 추론이 분리되어 있는지 읽어 봅니다.</div>
+    <div class="tip"><b>🧩 8장 미니 과제</b>3장의 합성 사례 하나를 골라 제목, 근거, 영향, 조치 담당과 기한, 재검증 조건이 있는 보고서를 작성합니다. <a href="/study/ctf?category=FORENSICS">CTF 문제실의 FORENSICS 목록</a>에서도 풀이 하나를 같은 형식으로 쓰고 관찰과 추론이 분리되어 있는지 읽어 봅니다.</div>
     <label class="done-check"><input type="checkbox" data-done="sh_harden"> 8장 완료</label>
   </section>
 </div>

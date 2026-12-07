@@ -13,7 +13,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -55,11 +57,22 @@ public class StudyCourseProgressService {
         this.groups = groups;
     }
 
+    /** Every course the student has started, the one worked on most recently first ("강의 이어가기" takes the first). */
     public List<Progress> list(String studentId) {
         groups.requireMember(studentId);
-        List<String> ids = jdbc.sql("SELECT DISTINCT course_id FROM study_course_progress WHERE student_id = :studentId ORDER BY course_id")
-                .param("studentId", studentId).query(String.class).list();
-        return ids.stream().map(id -> read(studentId, id)).toList();
+        record Row(String courseId, String type, String itemId, Timestamp at, long id) {}
+        List<Row> rows = jdbc.sql("SELECT course_id, item_type, item_id, completed_at, id FROM study_course_progress WHERE student_id = :studentId ORDER BY completed_at, id")
+                .param("studentId", studentId)
+                .query((rs, n) -> new Row(rs.getString(1), rs.getString(2), rs.getString(3), rs.getTimestamp(4), rs.getLong(5))).list();
+        Map<String, List<Row>> byCourse = new LinkedHashMap<>();
+        for (Row row : rows) byCourse.computeIfAbsent(row.courseId(), ignored -> new ArrayList<>()).add(row);
+        return byCourse.entrySet().stream()
+                // Rows are ordered by completion, so the last one of a course is its latest activity.
+                .sorted(Comparator.<Map.Entry<String, List<Row>>, Timestamp>comparing(e -> e.getValue().getLast().at()).reversed()
+                        .thenComparing(Comparator.<Map.Entry<String, List<Row>>, Long>comparing(e -> e.getValue().getLast().id()).reversed())
+                        .thenComparing(Map.Entry::getKey))
+                .map(e -> toProgress(e.getKey(), e.getValue().stream().map(r -> new String[]{r.type(), r.itemId()}).toList()))
+                .toList();
     }
 
     public Progress get(String studentId, String courseId) {
@@ -135,14 +148,16 @@ public class StudyCourseProgressService {
     }
 
     private Progress read(String studentId, String courseId) {
+        List<String[]> items = jdbc.sql("SELECT item_type, item_id FROM study_course_progress WHERE student_id = :studentId AND course_id = :courseId ORDER BY completed_at, id")
+                .param("studentId", studentId).param("courseId", courseId)
+                .query((rs, row) -> new String[]{rs.getString(1), rs.getString(2)}).list();
+        return toProgress(courseId, items);
+    }
+
+    private static Progress toProgress(String courseId, List<String[]> items) {
         List<String> chapters = new ArrayList<>();
         List<String> practices = new ArrayList<>();
-        jdbc.sql("SELECT item_type, item_id FROM study_course_progress WHERE student_id = :studentId AND course_id = :courseId ORDER BY completed_at, id")
-                .param("studentId", studentId).param("courseId", courseId)
-                .query((rs, row) -> {
-                    ("CHAPTER".equals(rs.getString(1)) ? chapters : practices).add(rs.getString(2));
-                    return row;
-                }).list();
+        for (String[] item : items) ("CHAPTER".equals(item[0]) ? chapters : practices).add(item[1]);
         return new Progress(courseId, List.copyOf(chapters), List.copyOf(practices));
     }
 

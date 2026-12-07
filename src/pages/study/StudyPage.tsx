@@ -156,6 +156,22 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
   // "직접 해보기": editors, runners and per-block saves for the code blocks. The login redirect returns to the same block.
   useEffect(() => (html && layoutRef.current ? initPlayground(layoutRef.current, { pageId: id as PageLang, onLogin: (hash) => goLogin.current(hash) }) : undefined), [html, id])
 
+  // Links to other /study pages inside the lesson go through the router instead of reloading the app. Modified and middle clicks keep the browser's behaviour.
+  useEffect(() => {
+    const root = layoutRef.current
+    if (!html || !root) return
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const anchor = (event.target as Element).closest<HTMLAnchorElement>('a[href]')
+      if (!anchor || !root.contains(anchor) || (anchor.target && anchor.target !== '_self') || anchor.hasAttribute('download')) return
+      if (anchor.getAttribute('href')?.startsWith('#') || anchor.origin !== window.location.origin || !/^\/study(\/|$)/.test(anchor.pathname)) return
+      event.preventDefault()
+      navigate(`${anchor.pathname}${anchor.search}${anchor.hash}`)
+    }
+    root.addEventListener('click', onClick)
+    return () => root.removeEventListener('click', onClick)
+  }, [html, navigate])
+
   useEffect(() => {
     if (!html || !layoutRef.current) return
     let disposed = false
@@ -170,7 +186,7 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
   return (
     <div className="study-page cine-root" data-reader-size={readerSettings.size} data-reader-wide={readerSettings.wide || undefined}>
       <div className="study-back">
-        <Link to="/study"><ArrowLeft size={14} aria-hidden="true" /> 스터디 목록</Link>
+        <Link to="/study"><ArrowLeft size={14} aria-hidden="true" /> 스터디 자료</Link>
         {hasCoursePractice(id) && <Link className="apple-action-secondary" to={`/study/${id}/practice`}>실습 문제 풀기</Link>}
       </div>
       {legacy.length > 0 && <div className="study-progress-controls">
@@ -201,7 +217,7 @@ function StudyGuest({ id }: { id: string }) {
   return (
     <div className="study-page">
       <div className="study-back">
-        <Link to="/study"><ArrowLeft size={14} aria-hidden="true" /> 스터디 목록</Link>
+        <Link to="/study"><ArrowLeft size={14} aria-hidden="true" /> 스터디 자료</Link>
       </div>
       <div className="mx-auto max-w-2xl px-4 py-6">
         <PageHeading className="text-3xl font-bold text-[var(--app-text)]">{study.title}</PageHeading>

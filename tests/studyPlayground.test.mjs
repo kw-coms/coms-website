@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { JSDOM } from 'jsdom'
 import { classifyBlock, initialCode, stripAnnotations, needsStdin, applyTemplate } from '../src/pages/study/playground/classify.ts'
+import { ctfLinkFor } from '../src/pages/study/exercises/ctfLink.ts'
 import { compareOutput, normalizeOutput } from '../src/pages/study/playground/compare.ts'
 import { createStore, saveBlock, restoreBlock, blockKey, encodeShareHash, decodeShareHash, SHARE_MAX_CHARS } from '../src/pages/study/playground/storage.ts'
 import { buildLabScene, encodeLabShare, labLink } from '../src/pages/study/playground/labShare.ts'
@@ -36,6 +37,19 @@ assert.equal(table, readFileSync(snapshot, 'utf8'),
 console.log('runnable blocks per page:', JSON.stringify(counts))
 assert.ok(counts.c.runnable >= 40 && counts.python.runnable >= 40 && counts.java.runnable >= 20)
 
+// The runnable-block count of every mixed lesson, from the real HTML (103 in all, reversing included).
+const MIXED = { 'web-hacking': 14, 'app-hacking': 12, 'system-hacking': 1, pwnable: 1, 'log-analysis': 10, forensics: 20, misc: 42, reversing: 3 }
+let mixedTotal = 0
+for (const [page, expected] of Object.entries(MIXED)) {
+  const doc = new JSDOM(readFileSync(resolve(root, `backend/src/main/resources/study-lessons/${page}.html`), 'utf8')).window.document
+  const runnable = [...doc.querySelectorAll('pre.code')].filter((pre) => classifyBlock(page, pre.textContent, { run: pre.getAttribute('data-run'), template: pre.getAttribute('data-template'), lang: pre.getAttribute('data-lang') }).run).length
+  assert.equal(runnable, expected, `${page}: runnable block count changed`)
+  mixedTotal += runnable
+}
+assert.equal(mixedTotal, 103)
+// The reversing lesson's hero button goes to its CTF category, and its Python blocks run.
+assert.deepEqual(ctfLinkFor('reversing'), { to: '/study/ctf?category=REVERSING', label: '리버싱' })
+
 // ---------- 2. classification rules ----------
 const c = (page, code, attrs) => classifyBlock(page, code, attrs)
 assert.equal(c('c', '#include <stdio.h>\nint main(void) { return 0; }').run, true)
@@ -57,6 +71,21 @@ assert.equal(c('web', 'document.querySelector("a")').run, false, 'DOM snippets p
 assert.equal(c('web', 'h1 {\n  color: red;\n}').run, false)
 assert.equal(c('arduino', 'void setup() {}\nvoid loop() {}').run, true)
 assert.equal(c('arduino', 'pinMode(2, INPUT);').run, false)
+// Security lessons mix Python with shell, HTTP and logs: only the Python blocks run.
+assert.deepEqual([c('web-hacking', 'import hashlib\nprint(hashlib.md5(b"a").hexdigest())').run, c('web-hacking', 'import hashlib').lang], [true, 'python'])
+assert.equal(c('misc', 'def shift(text, k):\n    return text').run, true)
+assert.equal(c('forensics', 'NOTES = {"a": 1}').run, true, 'a first line that is an assignment reads as Python')
+assert.deepEqual([c('log-analysis', '$ grep failed auth.log').run, c('log-analysis', '$ grep failed auth.log').lang], [false, 'shell'])
+assert.equal(c('web-hacking', 'GET /admin HTTP/1.1\nHost: club.example.com').run, false)
+assert.equal(c('app-hacking', 'import os', { run: 'false' }).run, false, 'data-run=false still wins')
+// Only the first code line decides: heredocs, pseudo-code and YAML around a Python-looking line are not Python.
+assert.equal(c('forensics', 'cat > a.py <<EOF\nimport os\nEOF\npython3 a.py').run, false, 'heredoc')
+assert.equal(c('log-analysis', 'for each request in log:\n    count it').run, false, 'pseudo-code loop')
+assert.equal(c('web-hacking', 'if the cookie has no Secure flag:\n    report it').run, false, 'pseudo-code condition')
+assert.equal(c('app-hacking', 'steps:\n  - run: a\n  else:\n    - b').run, false, 'YAML else')
+assert.equal(c('misc', '# 주석\nfor i, x in enumerate(items):\n    print(i, x)').run, true, 'comment lines before the code are skipped')
+assert.equal(c('misc', 'if x in seen and not done:\n    pass').run, true)
+assert.equal(c('security', 'import os').run, false, 'lessons outside the mixed set keep their old behaviour')
 assert.equal(needsStdin('c', 'scanf("%d", &n);'), true)
 assert.equal(needsStdin('c', 'printf("scanf");'), false, 'scanf inside a string is not input')
 assert.equal(needsStdin('java', 'Scanner sc = new Scanner(System.in);'), true)

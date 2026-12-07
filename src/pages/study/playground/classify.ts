@@ -105,8 +105,29 @@ const NEEDS_STDIN: Record<string, RegExp> = {
 }
 export const needsStdin = (lang: BlockLang, code: string) => !!NEEDS_STDIN[lang]?.test(stripLiterals(code, lang))
 
-function pageDefault(page: PageLang): BlockLang | null {
-  return page === 'web' ? null : page
+/** Lessons whose blocks are a mix of Python, shell, HTTP and logs: the language is sniffed per block. */
+const MIXED_PAGES = new Set<string>(['web-hacking', 'app-hacking', 'system-hacking', 'pwnable', 'log-analysis', 'forensics', 'misc', 'reversing'])
+function pageDefault(page: string): BlockLang | null {
+  return page === 'web' || MIXED_PAGES.has(page) ? null : (page as BlockLang)
+}
+
+/** A condition with two bare words in a row ("the cookie has no Secure flag") is prose, not Python. */
+const isProse = (condition: string) => /\b[A-Za-z_]\w*\s+[A-Za-z_]\w*\b/.test(condition.replace(/(["'])(?:\\.|(?!\1).)*\1/g, '0').replace(/\b(and|or|not|in|is|if|else|lambda)\b/g, '+'))
+
+/** Only a block whose first code line starts like Python is runnable on a mixed page; the rest stays shell or text. */
+function sniffMixed(code: string): BlockLang {
+  const t = code.trim()
+  if (/^#!.*python/.test(t)) return 'python'
+  const first = t.split('\n').find((line) => line.trim() && !line.trim().startsWith('#')) ?? ''
+  if (first.includes('<<')) return 'text'
+  if (SHELL_START.test(first)) return 'shell'
+  const line = first.trim()
+  const block = /^(?:async\s+)?(?:for|while|if|with)\s+(.+):$/.exec(line)
+  const loop = /^for\s+([\w\s,()]+?)\s+in\s+(.+):$/.exec(line)
+  const python = /^(import [\w.]+(\s+as \w+)?(,\s*[\w.]+)*|from [\w.]+ import [\w*, ()]+|(async\s+)?def \w+\(.*\)\s*(->.*)?:|class \w+(\(.*\))?:|print\(.*|[A-Za-z_]\w*(\s*,\s*[A-Za-z_]\w*)*\s=\s.*)$/.test(line)
+    || (loop !== null && !/\s/.test(loop[1].replace(/\s*,\s*/g, ',').trim()) && !isProse(loop[2]))
+    || (block !== null && !line.startsWith('for ') && !isProse(block[1]))
+  return python ? 'python' : 'text'
 }
 
 /** Language of a web block by sniffing; pseudo code / annotated blocks come back as 'text'. */
@@ -122,11 +143,11 @@ function decide(lang: BlockLang, run: boolean, reason: string, template: Templat
   return { lang, run, template, strip, reason: strip ? `${reason}+annotations-stripped` : reason, stdin: run && needsStdin(lang, code) }
 }
 
-export function classifyBlock(page: PageLang, code: string, attrs: BlockAttrs = {}): BlockDecision {
+export function classifyBlock(page: PageLang | string, code: string, attrs: BlockAttrs = {}): BlockDecision {
   const forced = attrs.lang as BlockLang | null | undefined
   const annotated = ANNOTATION.test(code)
   const body = (annotated ? stripAnnotations(code) : code).replace(/\s+$/, '')
-  let lang: BlockLang = forced || pageDefault(page) || sniffWeb(body)
+  let lang: BlockLang = forced || pageDefault(page) || (page === 'web' ? sniffWeb(body) : sniffMixed(body))
   const template = (attrs.template as TemplateName | null | undefined) || null
   const override = attrs.run === 'false' ? false : attrs.run === 'true' ? true : null
   const forceRun = override === true
