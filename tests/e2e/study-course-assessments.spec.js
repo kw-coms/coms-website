@@ -42,6 +42,9 @@ test('course practice checks answers and restores completed questions from accou
 
 test('certification practice reveals an explanation, scores the session and retries', async ({ page }) => {
   const total = certificationTracks.sqld.questions.length
+  // Like the count, the first question's chapter and explanation come from the track data.
+  const [first] = certificationTracks.sqld.questions
+  const chapterOf = (index) => certificationTracks.sqld.questions[index].chapter
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await mockOptionalApis(page)
@@ -51,13 +54,13 @@ test('certification practice reveals an explanation, scores the session and retr
   await expect(page.locator('.cert-catalog li')).toHaveCount(10)
   await page.getByRole('link', { name: /SQLD/ }).click()
   await page.getByRole('button', { name: '필기 연습' }).click()
-  await expect(page.getByText(`1 / ${total} · 데이터 모델`)).toBeVisible()
+  await expect(page.getByText(`1 / ${total} · ${chapterOf(0)}`)).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.getByRole('radio', { name: '고유 회원 ID' }).check()
+  await page.getByRole('radio', { name: first.choices[first.answer], exact: true }).check()
   await page.getByRole('button', { name: '답 확인' }).click()
-  await expect(page.getByRole('status').filter({ hasText: '정답이에요' })).toContainText('이름은 중복')
+  await expect(page.getByRole('status').filter({ hasText: '정답이에요' })).toContainText(first.explanation.slice(0, 20))
   await page.getByRole('button', { name: '다음 문제' }).click()
-  await expect(page.getByText(`2 / ${total} · 데이터 모델`)).toBeVisible()
+  await expect(page.getByText(`2 / ${total} · ${chapterOf(1)}`)).toBeVisible()
   for (let question = 2; question <= total; question++) {
     await page.locator('.study-practice-question input[type="radio"]').first().check()
     await page.getByRole('button', { name: '답 확인' }).click()
@@ -66,7 +69,7 @@ test('certification practice reveals an explanation, scores the session and retr
   await expect(page.locator('.study-practice-finish')).toContainText(new RegExp(`\\d+ / ${total}개 정답`))
   await expect(page.locator('.study-practice-finish li')).toHaveCount(total)
   await page.getByRole('button', { name: '다시 풀기' }).click()
-  await expect(page.getByText(`1 / ${total} · 데이터 모델`)).toBeVisible()
+  await expect(page.getByText(`1 / ${total} · ${chapterOf(0)}`)).toBeVisible()
 })
 
 test('guest sees member access guidance for course and certification practice', async ({ page }) => {
