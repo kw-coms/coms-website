@@ -22,6 +22,11 @@ export function judgeTier(problem: JudgeTierProblem) {
   return { label: `${family.name} ${grade}`, family: family.key, value: tier, estimated: inferred }
 }
 
+/** The club's vote, once it counts, stands in for the problem's own tier. */
+export function votedProblem<T extends JudgeTierProblem>(problem: T, stats?: { votedTier?: number }): T {
+  return stats?.votedTier ? { ...problem, difficultyTier: stats.votedTier } : problem
+}
+
 export const JUDGE_TIER_FAMILIES = [
   { value: 'unrated', label: '미평가' },
   ...families.map(({ name, key }) => ({ value: key, label: name })),

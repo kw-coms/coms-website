@@ -1,4 +1,4 @@
-import { request, type ApiError } from '../../../services/apiClient'
+import { request, sessionGeneration, type ApiError } from '../../../services/apiClient'
 
 export interface BattleView {
   code: string
@@ -37,6 +37,9 @@ export interface CatalogProblemStats {
   wrong: number
   likes?: number
   liked?: boolean
+  /** Present once enough verified solvers voted: their median replaces the problem's own tier. */
+  votes?: number
+  votedTier?: number
 }
 
 export type CatalogStatsResponse = { stats: Record<number, CatalogProblemStats> }
@@ -65,10 +68,20 @@ export async function requestCatalogStats(signal?: AbortSignal): Promise<Catalog
         const stats = value as CatalogProblemStats
         return ![stats.solved, stats.accepted, stats.wrong].every((count) => Number.isSafeInteger(count) && count >= 0) ||
           (stats.likes !== undefined && (!Number.isSafeInteger(stats.likes) || stats.likes < 0)) ||
-          (stats.liked !== undefined && typeof stats.liked !== 'boolean')
+          (stats.liked !== undefined && typeof stats.liked !== 'boolean') ||
+          (stats.votedTier !== undefined && (!Number.isInteger(stats.votedTier) || stats.votedTier < 1 || stats.votedTier > 31 ||
+            !Number.isSafeInteger(stats.votes) || (stats.votes ?? 0) < 1))
       })) throw new Error('문제 통계 응답을 확인하지 못했습니다.')
   return response as CatalogStatsResponse
 }
+
+/** One cache entry for the catalog, the problem header and the like button. */
+export const catalogStatsQuery = () => ({
+  queryKey: ['judge-catalog-stats', sessionGeneration()],
+  queryFn: ({ signal }: { signal?: AbortSignal }) => requestCatalogStats(signal),
+  staleTime: 30_000,
+  retry: false,
+})
 
 /** Which reference answers members may open; admins may open and publish every one. */
 export interface AnswerAccess { published: string[]; canManage: boolean }

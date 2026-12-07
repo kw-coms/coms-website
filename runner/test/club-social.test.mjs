@@ -7,8 +7,8 @@ import { createClubSocial } from '../club-social.mjs';
 import { createClubStore } from '../club-store.mjs';
 
 const bank = { 1001: { langs: ['python'] }, 1002: { langs: ['python'] }, 1003: { langs: ['python'] } };
-const alice = 'm:alice', bob = 'm:bob', charlie = 'm:charlie';
-const progress = new Map([[alice, [1001, 1002]], [bob, [1001]], [charlie, []]]);
+const alice = 'm:alice', bob = 'm:bob', charlie = 'm:charlie', dana = 'm:dana', erin = 'm:erin';
+const progress = new Map([[alice, [1001, 1002]], [bob, [1001]], [charlie, []], [dana, [1001]], [erin, [1001]]]);
 const clone = data => structuredClone(data);
 
 function fixture() {
@@ -114,4 +114,25 @@ test('shared sets and votes survive a fresh module instance with private file st
   assert.deepEqual((await reopened.handle(alice, { action: 'vote-stats' })).stats[1001],
     { solved: 0, accepted: 0, wrong: 0, likes: 1, liked: true });
   await assert.rejects(reopened.handle('ip:visitor', { action: 'sets-list' }), /로그인한 동아리원/);
+});
+
+test('the catalog takes the vote median as the tier once three verified members voted', async () => {
+  const social = fixture();
+  await social.handle(alice, { action: 'vote-put', problemNumber: 1001, tier: 12 });
+  await social.handle(bob, { action: 'vote-put', problemNumber: 1001, tier: 18 });
+  await social.handle(alice, { action: 'vote-put', problemNumber: 1002, tier: 7 });
+  const two = (await social.handle(alice, { action: 'vote-stats' })).stats;
+  assert.equal(two[1001].votedTier, undefined);
+  assert.equal(two[1002], undefined);
+  await social.handle(dana, { action: 'vote-put', problemNumber: 1001, tier: 11 });
+  assert.deepEqual((await social.handle(charlie, { action: 'vote-stats' })).stats[1001],
+    { solved: 2, accepted: 3, wrong: 1, votes: 3, votedTier: 12 });
+  await social.handle(dana, { action: 'vote-put', problemNumber: 1001, tier: 20 });
+  assert.equal((await social.handle(charlie, { action: 'vote-stats' })).stats[1001].votedTier, 18);
+  // Four votes 11, 12, 18, 20 → halfway between 12 and 18.
+  await social.handle(dana, { action: 'vote-put', problemNumber: 1001, tier: 11 });
+  await social.handle(alice, { action: 'vote-put', problemNumber: 1001, tier: 20 });
+  await social.handle(erin, { action: 'vote-put', problemNumber: 1001, tier: 12 });
+  assert.deepEqual((await social.handle(charlie, { action: 'vote-stats' })).stats[1001],
+    { solved: 2, accepted: 3, wrong: 1, votes: 4, votedTier: 15 });
 });

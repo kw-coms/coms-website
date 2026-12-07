@@ -1,18 +1,13 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Heart } from 'lucide-react'
-import { sessionGeneration } from '../../../services/apiClient'
-import { requestCatalogStats, requestJudgeClub, type CatalogStatsResponse } from './clubApi'
+import { catalogStatsQuery, requestJudgeClub, type CatalogStatsResponse } from './clubApi'
 
 export default function ProblemLike({ number }: { number: number }) {
   const queryClient = useQueryClient()
-  const queryKey = ['judge-catalog-stats', sessionGeneration()]
-  const { data, isError, refetch } = useQuery({
-    queryKey,
-    queryFn: ({ signal }) => requestCatalogStats(signal),
-    staleTime: 30_000,
-    retry: false,
-  })
+  const statsQuery = catalogStatsQuery()
+  const { queryKey } = statsQuery
+  const { data, isError, refetch } = useQuery(statsQuery)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const stats = data?.stats[number]
@@ -23,6 +18,8 @@ export default function ProblemLike({ number }: { number: number }) {
     setError('')
     try {
       const result = await requestJudgeClub<{ likes: number; liked: boolean }>({ action: 'vote-like', problemNumber: number, liked: !stats?.liked })
+      // A stats refresh already in flight (e.g. after a vote) read the old like; drop it so it cannot undo this one.
+      await queryClient.cancelQueries({ queryKey })
       queryClient.setQueryData<CatalogStatsResponse>(queryKey, (current) => current && ({
         stats: { ...current.stats, [number]: { solved: 0, accepted: 0, wrong: 0, ...current.stats[number], ...result } },
       }))

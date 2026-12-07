@@ -3,6 +3,11 @@ import { ClubError, clubMemberId } from './club-store.mjs';
 
 const MAX_SETS = 20;
 const MAX_PROBLEMS = 40;
+// With this many verified votes, the median replaces the problem's own difficulty in the catalog.
+export const VOTED_TIER_MIN = 3;
+// Round between the two middle votes when the count is even.
+const medianOf = sorted => sorted.length
+  ? Math.round((sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.floor(sorted.length / 2)]) / 2) : null;
 const SET_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function createClubSocial({ store, numberedProblems, judgeProgress, now = Date.now }) {
@@ -28,8 +33,7 @@ export function createClubSocial({ store, numberedProblems, judgeProgress, now =
     const verified = await judgeProgress.get(key);
     return {
       count: values.length,
-      // Round between the two middle votes when the count is even.
-      median: values.length ? Math.round((values[Math.floor((values.length - 1) / 2)] + values[Math.floor(values.length / 2)]) / 2) : null,
+      median: medianOf(values),
       ownVote,
       canVote: verified.solved.includes(number),
     };
@@ -111,6 +115,18 @@ export function createClubSocial({ store, numberedProblems, judgeProgress, now =
           const value = stats[like.problemNumber] ??= { solved: 0, accepted: 0, wrong: 0 };
           value.likes = (value.likes ?? 0) + 1;
           if (like.member === member) value.liked = true;
+        }
+        const votes = new Map();
+        for (const { problemNumber, tier } of state.votes) {
+          const tiers = votes.get(problemNumber);
+          if (tiers) tiers.push(tier);
+          else votes.set(problemNumber, [tier]);
+        }
+        for (const [problemNumber, tiers] of votes) {
+          if (tiers.length < VOTED_TIER_MIN) continue;
+          const value = stats[problemNumber] ??= { solved: 0, accepted: 0, wrong: 0 };
+          value.votes = tiers.length;
+          value.votedTier = medianOf(tiers.sort((a, b) => a - b));
         }
         return { stats };
       }

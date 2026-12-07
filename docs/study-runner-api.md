@@ -55,7 +55,7 @@ Authenticated `GET /study/api/progress` returns `solved` (problem numbers), `sol
 
 ### Club problem features
 
-Authenticated `POST /study/api/club` accepts an `action` for private `battle-*` rooms, `sets-*` problem collections, and `vote-*` difficulty votes. nginx supplies the member identity. The runner stores room, collection, and vote state in its existing private state volume. Only the collection owner can edit sharing, and only members with a verified solve can vote on that problem.
+Authenticated `POST /study/api/club` accepts an `action` for private `battle-*` rooms, `sets-*` problem collections, and `vote-*` difficulty votes. nginx supplies the member identity. The runner stores room, collection, and vote state in its existing private state volume. Only the collection owner can edit sharing, and only members with a verified solve can vote on that problem. `vote-stats` adds `votes` and `votedTier` (the median vote, rounded between the middle two) to a problem once at least three members have voted, and the catalog and problem header then show that tier in place of the problem's own.
 
 Attach a `battleCode` to a numbered submission to enter it in a live room. The runner checks the participant, problem number, and server receipt time before queuing. An accepted result records that receipt time for the room. A result from a submission received within the match can arrive during the settling window. Battle drafts stay separate from practice drafts.
 

@@ -127,3 +127,21 @@ test('algorithm favorites: star in the catalog and the problem header, and a fav
   await page.getByRole('button', { name: /^1100번 .* 즐겨찾기$/ }).click()
   await expect(page.getByRole('button', { name: /^1100번 .* 즐겨찾기$/ })).toHaveAttribute('aria-pressed', 'false')
 })
+
+test('three verified votes replace the tier in the catalog filter and the problem header', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  await page.route('**/study/api/club', (route) => {
+    const { action } = route.request().postDataJSON()
+    if (action === 'vote-stats') return route.fulfill({ json: { stats: { 1100: { solved: 3, accepted: 3, wrong: 0, votes: 3, votedTier: 21 } } } })
+    if (action === 'answer-list') return route.fulfill({ json: { published: [], canManage: false } })
+    if (action === 'vote-get') return route.fulfill({ json: { count: 3, median: 21, ownVote: null, canVote: false } })
+    return route.fulfill({ json: { problems: [] } })
+  })
+  await page.goto('/study/algorithms?tier=diamond&q=1100')
+  const list = page.getByRole('region', { name: '전체 문제' })
+  await expect(list.locator('.judge-table-row')).toHaveCount(1)
+  await expect(list.getByLabel('동아리 투표 3명 중간값 다이아몬드 V')).toContainText('투표')
+  await page.goto('/study/algorithms/1100')
+  await expect(page.locator('.judge-ws-head').getByLabel('동아리 투표 3명 중간값 다이아몬드 V')).toBeVisible()
+})
