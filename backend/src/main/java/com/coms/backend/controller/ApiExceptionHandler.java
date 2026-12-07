@@ -56,9 +56,9 @@ public class ApiExceptionHandler {
         if (ex.getReason() == null) {
             // No intentional user-facing reason: send an empty body so the frontend applies its
             // own status-specific copy (e.g. the generic session-expired text for 401).
-            return ResponseEntity.status(ex.getStatusCode()).build();
+            return ResponseEntity.status(ex.getStatusCode()).headers(ex.getHeaders()).build();
         }
-        return ResponseEntity.status(ex.getStatusCode()).body(Map.of("message", ex.getReason()));
+        return ResponseEntity.status(ex.getStatusCode()).headers(ex.getHeaders()).body(Map.of("message", ex.getReason()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

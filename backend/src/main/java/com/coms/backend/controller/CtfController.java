@@ -42,6 +42,7 @@ public class CtfController {
     @PreAuthorize("hasRole('ASSOCIATE')")
     @PostMapping("/api/ctf/challenges/{id}/submissions")
     public ResponseEntity<CtfVerdict> submitCtfFlag(@PathVariable String id, @RequestBody CtfSubmission flag, Authentication auth) {
+        ctf.acquireSubmission(auth.getName());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(ctf.submit(auth.getName(), id, flag));
     }
 

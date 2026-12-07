@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpHeaders;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -190,12 +192,25 @@ public class CtfService {
                 .param("studentId", studentId).query(String.class).list());
     }
 
+    /** Counts one submission. The controller calls this before {@link #submit}, so a throttled guess never opens a transaction. */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public void acquireSubmission(String studentId) {
+        if (submissions.tryAcquire(studentId))
+            return;
+        // ponytail: the window is one minute, so that is the longest wait; exact time-to-free needs a limiter API.
+        throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "제출이 많습니다. 잠시 후 다시 시도해주세요.") {
+            @Override public HttpHeaders getHeaders() {
+                var headers = new HttpHeaders();
+                headers.set(HttpHeaders.RETRY_AFTER, "60");
+                return headers;
+            }
+        };
+    }
+
     @Transactional
     public CtfVerdict submit(String studentId, String id, CtfSubmission submission) {
         var item = required(id);
         requireMember(studentId);
-        if (!submissions.tryAcquire(studentId))
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "제출이 많습니다. 잠시 후 다시 시도해주세요.");
         String candidate = submission == null || submission.flag() == null ? "" : submission.flag().trim();
         if (!FLAG.matcher(candidate).matches()) return new CtfVerdict(false, false);
         boolean correct = MessageDigest.isEqual(digest(id, candidate), HexFormat.of().parseHex(item.answerDigest()));

@@ -168,7 +168,7 @@ class CtfControllerIntegrationTest {
         mvc.perform(post("/api/ctf/challenges/{id}/submissions", ID).cookie(account)
                 .header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"flag\":\"COMS{wrong}\"}"))
-                .andExpect(status().isTooManyRequests());
+                .andExpect(status().isTooManyRequests()).andExpect(header().string("Retry-After", "60"));
     }
 
     private Cookie member(String studentId, Member.Role role) {
