@@ -80,6 +80,8 @@ export default function NotificationButton({ alignLeft = false, variant = 'icon'
       navigate('/admin?tab=community')
     } else if (item.type === 'RECRUIT_APPLICATION') {
       navigate('/admin?tab=recruit')
+    } else if (item.type === 'SIGNUP_WITHOUT_ROSTER_EMAIL') {
+      navigate('/admin?tab=members')
     } else if (item.noticeId) {
       navigate(`/notices/${item.noticeId}`)
     } else if (item.postId) {

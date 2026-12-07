@@ -80,6 +80,8 @@ public class NotificationPreference {
             case RECRUIT_APPLICATION -> recruitApplication;
             // Moderation alert for 부회장+ recipients only — always on, no opt-out toggle.
             case COMMUNITY_REPORT -> true;
+            // 회장에게만 가는 가입 확인 알림. 끌 수 없다.
+            case SIGNUP_WITHOUT_ROSTER_EMAIL -> true;
         };
     }
 

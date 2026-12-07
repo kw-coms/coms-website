@@ -53,6 +53,7 @@ public class PendingSignupService {
     private final BannedStudentRepository bannedStudentRepository;
     private final AuditLogService auditLogService;
     private final PendingSignupCleanup cleanup;
+    private final NotificationService notificationService;
     private final TransactionTemplate transactionTemplate;
     private final EntityManager entityManager;
     private final Clock clock;
@@ -70,6 +71,7 @@ public class PendingSignupService {
                                 BannedStudentRepository bannedStudentRepository,
                                 AuditLogService auditLogService,
                                 PendingSignupCleanup cleanup,
+                                NotificationService notificationService,
                                 org.springframework.transaction.PlatformTransactionManager transactionManager,
                                 EntityManager entityManager,
                                 Clock clock) {
@@ -82,6 +84,7 @@ public class PendingSignupService {
         this.bannedStudentRepository = bannedStudentRepository;
         this.auditLogService = auditLogService;
         this.cleanup = cleanup;
+        this.notificationService = notificationService;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.transactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.entityManager = entityManager;
@@ -195,6 +198,8 @@ public class PendingSignupService {
         ensureNotBannedWithoutMarkingConfirmRollbackOnly(pending.getStudentId());
         requireMemberStudentIdAvailable(pending.getStudentId());
         requireMemberEmailAvailable(pending.getEmail());
+        boolean rosterEmailMissing = eligibleMemberService.requireRosterEmailForConfirm(
+                pending.getEligibleMember().getId(), pending.getEmail());
 
         EligibleMember eligibleMember = eligibleMemberService.claimPreparedSignup(
                 pending.getEligibleMember().getId(), pending.getStudentId());
@@ -215,6 +220,11 @@ public class PendingSignupService {
         pendingSignupRepository.delete(pending);
         auditLogService.record(pending.getStudentId(), "SIGNUP_EMAIL_VERIFIED_MEMBER_CREATE",
                 "MEMBER", pending.getStudentId(), null, null);
+        // 회원에게 승인 대기 상태가 없어서 가입은 그대로 받고, 대조할 이메일이 없었다는 것만 회장에게 알린다.
+        if (rosterEmailMissing) {
+            notificationService.notifySignupWithoutRosterEmail(
+                    member.getName(), member.getStudentId(), member.getEmail());
+        }
         return true;
     }
 

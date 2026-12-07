@@ -559,6 +559,34 @@ public class NotificationService {
     }
 
     /**
+     * 명부에 이메일이 없는 행으로 누가 가입하면 회장에게 알린다. 그런 가입은 학번(졸업생은 이름과
+     * 기수)만 맞으면 되므로, 남의 정보를 아는 사람이 대신 가입한 것인지 운영진이 확인할 수 있게 한다.
+     * 가입 트랜잭션 안에서 돌고, 알림이 실패해도 가입은 그대로 둔다. 푸시에는 이메일을 싣지 않는다.
+     */
+    public void notifySignupWithoutRosterEmail(String name, String studentId, String email) {
+        try {
+            String message = "명부에 이메일이 없는 회원이 가입했어요: " + name + "/" + studentId + "/" + email;
+            List<String> adminIds = memberRepository.findByRole(Member.Role.ADMIN).stream()
+                    .map(Member::getStudentId)
+                    .filter(Objects::nonNull)
+                    .toList();
+            if (adminIds.isEmpty()) {
+                return;
+            }
+            notificationRepository.saveAll(adminIds.stream()
+                    .map(adminId -> build(adminId, null, Notification.Type.SIGNUP_WITHOUT_ROSTER_EMAIL,
+                            null, null, null, message))
+                    .toList());
+            String pushBody = "명부에 이메일이 없는 회원이 가입했어요: " + name + "(" + studentId + ")";
+            for (String adminId : adminIds) {
+                sendPush(adminId, "가입 확인 필요", pushBody, Map.of("type", "SIGNUP_WITHOUT_ROSTER_EMAIL"));
+            }
+        } catch (RuntimeException e) {
+            log.warn("Signup-without-roster-email alert failed for {} (signup kept)", studentId, e);
+        }
+    }
+
+    /**
      * Moderation alert: a new community report notifies 부회장(VICE_PRESIDENT)
      * 이상 so the queue doesn't rely on someone happening to open the admin
      * panel. Carries the postId so tapping lands on the reported post.

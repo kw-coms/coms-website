@@ -54,6 +54,8 @@ public class EligibleMemberService {
     private static final long MAX_IMPORT_FILE_BYTES = 5L * 1024 * 1024;
     private static final int MAX_IMPORT_ROWS = 5_000;
     private static final int MAX_TEXT_LENGTH = 200;
+    static final String ROSTER_EMAIL_MISMATCH_MESSAGE =
+            "명부에 등록된 이메일로 가입해 주세요. 이메일이 바뀌었다면 운영진에게 알려 주세요.";
 
     public EligibleMemberService(EligibleMemberRepository eligibleMemberRepository,
                                   com.coms.backend.repository.BannedStudentRepository bannedStudentRepository,
@@ -188,6 +190,7 @@ public class EligibleMemberService {
         if (!member.getName().equals(normalizedName)) {
             throw invalidRoster();
         }
+        requireRosterEmail(member, request.email());
         return preparedSignup(member, normalizedStudentId);
     }
 
@@ -202,11 +205,43 @@ public class EligibleMemberService {
         }
 
         EligibleMember member = matches.getFirst();
+        requireRosterEmail(member, request.email());
         String accountId = normalize(member.getStudentId());
         if (accountId.isBlank()) {
             accountId = generateGraduateAccountId(member);
         }
         return preparedSignup(member, accountId);
+    }
+
+    /**
+     * 가입 확인 시점에 다시 본다. 신청한 뒤 운영진이 명부 이메일을 고쳤으면 그 이메일이 맞는 값이다.
+     *
+     * @return 명부 행에 이메일이 없으면 true. 이때는 받은 이메일을 대조할 길이 없어서 운영진에게 알린다.
+     */
+    // confirm() keeps its own writes on a 4xx (noRollbackFor). Without the same rule here a
+    // mismatch crossing this proxy would mark that transaction rollback-only and turn into a 500.
+    @Transactional(noRollbackFor = ResponseStatusException.class)
+    public boolean requireRosterEmailForConfirm(long eligibleMemberId, String email) {
+        EligibleMember member = eligibleMemberRepository.findById(eligibleMemberId)
+                .orElseThrow(() -> invalidRoster());
+        requireRosterEmail(member, email);
+        return blank(member.getEmail());
+    }
+
+    /**
+     * 명부에 이메일이 있으면 가입 이메일은 그 이메일이어야 한다(대소문자, 앞뒤 공백 무시).
+     * 학번과 이름은 남도 알 수 있어서, 예전에는 아무 이메일로 인증만 받으면 남의 명부 자리를
+     * 차지할 수 있었다. 명부 이메일은 응답에 싣지 않는다.
+     */
+    private void requireRosterEmail(EligibleMember member, String email) {
+        String rosterEmail = member.getEmail() == null ? "" : member.getEmail().trim();
+        if (rosterEmail.isEmpty()) {
+            return;
+        }
+        String requested = email == null ? "" : email.trim();
+        if (!rosterEmail.equalsIgnoreCase(requested)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, ROSTER_EMAIL_MISMATCH_MESSAGE);
+        }
     }
 
     private PreparedSignup preparedSignup(EligibleMember member, String studentId) {
