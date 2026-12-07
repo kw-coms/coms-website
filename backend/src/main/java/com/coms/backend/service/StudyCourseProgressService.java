@@ -35,12 +35,13 @@ public class StudyCourseProgressService {
             Map.entry("git", Set.of("start", "branch", "review", "recover", "conflict", "release", "review_flow", "conflict_lab", "history", "release_check", "team_handoff", "recovery_plan")),
             Map.entry("prompt", Set.of("task", "context", "verify", "privacy", "evaluation", "workflow", "schema", "examples", "revision", "sources", "evaluation_lab", "approval")),
             Map.entry("security", Set.of("scope", "web", "access", "operate", "account", "incident", "web_hacking", "app_hacking", "log_analysis", "network_records", "forensics", "crypto_basics", "misc")),
-            Map.entry("web-hacking", Set.of("wh_scope", "wh_http", "wh_auth", "wh_access", "wh_inject", "wh_xss", "wh_server", "wh_defense")),
+            Map.entry("web-hacking", Set.of("wh_scope", "wh_http", "wh_auth", "wh_access", "wh_inject", "wh_xss", "wh_server", "wh_defense", "wh_burp")),
             Map.entry("app-hacking", Set.of("scope", "apk", "static", "storage", "network", "dynamic", "obfus", "ios")),
             Map.entry("system-hacking", Set.of("sh_scope", "sh_linux_perm", "sh_misconfig", "sh_services", "sh_windows", "sh_kernel", "sh_detect", "sh_harden")),
             Map.entry("pwnable", Set.of("pw_scope", "pw_memory", "pw_stack", "pw_bugs", "pw_mitigation", "reversing", "pw_fix", "pw_ctf")),
+            Map.entry("reversing", Set.of("rv_scope", "rv_x86", "rv_ghidra", "rv_ida", "rv_dynamic", "rv_crackme", "rv_patterns", "rv_checklist")),
             Map.entry("log-analysis", Set.of("purpose", "formats", "cli", "timeline", "authattack", "webattack", "pyagg", "detect")),
-            Map.entry("forensics", Set.of("principles", "signatures", "metadata", "timeline", "artifacts", "memory", "network", "stego")),
+            Map.entry("forensics", Set.of("principles", "signatures", "metadata", "timeline", "artifacts", "memory", "network", "stego", "wireshark")),
             Map.entry("misc", Set.of("approach", "encoding", "cipher", "fileformat", "automate", "regex_tables", "vm_esolang", "symbols"))
     );
 

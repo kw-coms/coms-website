@@ -10,7 +10,7 @@ export const CTF_CATEGORIES: Record<CtfCategory, string> = {
 export const CTF_CATEGORY_GUIDES: Record<CtfCategory, { summary: string; lesson?: string }> = {
   WEB: { summary: 'HTTP 요청과 응답, 세션, 권한 적용 기록을 점검합니다.', lesson: '/study/web-hacking' },
   APP: { summary: '앱 권한 선언, 로컬 저장소, 배포 구성을 점검합니다.', lesson: '/study/app-hacking' },
-  REVERSING: { summary: '디스어셈블리, 바이트코드, 난독화된 코드를 읽고 프로그램이 하는 일을 거꾸로 밝혀냅니다.', lesson: '/study/pwnable#reversing' },
+  REVERSING: { summary: '디스어셈블리, 바이트코드, 난독화된 코드를 읽고 프로그램이 하는 일을 거꾸로 밝혀냅니다.', lesson: '/study/reversing' },
   CRYPTO: { summary: '고전 암호부터 현대 암호의 잘못된 사용까지, 키와 평문을 되찾습니다.', lesson: '/study/security#crypto_basics' },
   FORENSICS: { summary: '파일 해시, 메타데이터와 타임라인을 비교해 증거를 정리합니다.', lesson: '/study/forensics' },
   NETWORK: { summary: 'DNS, TLS, 패킷과 네트워크 흐름 기록을 해석합니다.', lesson: '/study/security#network_records' },

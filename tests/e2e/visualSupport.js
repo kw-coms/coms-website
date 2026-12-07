@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 
-const lessonIds = new Set(['web', 'arduino', 'c', 'java', 'python', 'sql', 'app', 'git', 'prompt', 'security', 'web-hacking', 'app-hacking', 'system-hacking', 'pwnable', 'log-analysis', 'forensics', 'misc'])
+const lessonIds = new Set(['web', 'arduino', 'c', 'java', 'python', 'sql', 'app', 'git', 'prompt', 'security', 'web-hacking', 'app-hacking', 'system-hacking', 'pwnable', 'reversing', 'log-analysis', 'forensics', 'misc'])
 
 /** The members-only guide a guest gets on a RequireAuth route: shown in place (no redirect), with the login link and the recruit link. */
 export async function expectMembersGate(page, path) {

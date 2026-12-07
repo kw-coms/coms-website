@@ -448,6 +448,10 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
     {
       "id": "wh_defense",
       "title": "8. 방어 점검과 취약점 보고서"
+    },
+    {
+      "id": "wh_burp",
+      "title": "9. Burp Suite 실전 사용법"
     }
   ],
   "app-hacking": [
@@ -552,6 +556,40 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
       "title": "8. CTF 문제 접근법"
     }
   ],
+  "reversing": [
+    {
+      "id": "rv_scope",
+      "title": "1. 리버싱이란, 그리고 어디까지 해도 되는가"
+    },
+    {
+      "id": "rv_x86",
+      "title": "2. x86-64 어셈블리 읽기 기초"
+    },
+    {
+      "id": "rv_ghidra",
+      "title": "3. Ghidra로 정적 분석하기"
+    },
+    {
+      "id": "rv_ida",
+      "title": "4. IDA Free로 같은 작업하기"
+    },
+    {
+      "id": "rv_dynamic",
+      "title": "5. 동적 분석 기초: 실행하면서 보기"
+    },
+    {
+      "id": "rv_crackme",
+      "title": "6. 크랙미 풀이 따라가기: 소스에서 키까지"
+    },
+    {
+      "id": "rv_patterns",
+      "title": "7. CTF에서 자주 만나는 패턴"
+    },
+    {
+      "id": "rv_checklist",
+      "title": "8. 풀이 체크리스트와 마무리"
+    }
+  ],
   "log-analysis": [
     {
       "id": "purpose",
@@ -618,6 +656,10 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
     {
       "id": "stego",
       "title": "8. 스테가노그래피"
+    },
+    {
+      "id": "wireshark",
+      "title": "9. Wireshark와 tshark 실전"
     }
   ],
   "misc": [
