@@ -291,7 +291,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
     if (result.kind !== 'output' && result.kind !== 'graded') { setMessage(result.messageKo ?? `${kind === 'run' ? '실행' : '채점'}에 실패했어요.`); return false }
     setMessage(''); setNeedsLogin(false); return true
   }
-  const run = useCallback(async () => {
+  const run = useCallback(async (input = stdin) => {
     if (web || busy || countdown) return
     setActivePanel('results')
     setRunningKind('run')
@@ -300,7 +300,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
     const controller = new AbortController(); abortRef.current = controller
     try {
       const code = buildProgram(problem, lang, codeRef.current[lang] ?? '')
-      const result = await runRemote(lang, code, stdin, controller.signal)
+      const result = await runRemote(lang, code, input, controller.signal)
       if (!finish('run', result)) return
       if (result.kind === 'output') {
         setSingle(result.output)
@@ -415,7 +415,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
   const statementCore = <>
     <MiniMarkdown text={problem.statement} />
     {!web && <>{problem.inputSpec && <section className="ex-spec"><h2>입력</h2><MiniMarkdown text={problem.inputSpec} /></section>}{problem.outputSpec && <section className="ex-spec"><h2>출력</h2><MiniMarkdown text={problem.outputSpec} /></section>}
-      <section className="ex-examples"><h2>예제</h2>{problem.examples.map((example, index) => <div className="ex-example" key={index}><h3>예제 {index + 1}</h3><OutputBox title="입력" value={example.stdin} /><button type="button" onClick={() => void navigator.clipboard.writeText(example.stdin)}>입력 복사</button><OutputBox title="출력" value={example.expected} /><button type="button" onClick={() => void navigator.clipboard.writeText(example.expected)}>출력 복사</button>{example.explain && <p>{example.explain}</p>}</div>)}</section></>}
+      <section className="ex-examples"><h2>예제</h2>{problem.examples.map((example, index) => <div className="ex-example" key={index}><h3>예제 {index + 1}</h3><OutputBox title="입력" value={example.stdin} /><button type="button" onClick={() => void navigator.clipboard.writeText(example.stdin)}>입력 복사</button><button type="button" onClick={() => { setStdin(example.stdin); void run(example.stdin) }} disabled={busy || countdown > 0}>이 입력으로 실행</button><OutputBox title="출력" value={example.expected} /><button type="button" onClick={() => void navigator.clipboard.writeText(example.expected)}>출력 복사</button>{example.explain && <p>{example.explain}</p>}</div>)}</section></>}
   </>
   const favorite = number !== undefined && favorites.enabled
     ? <FavoriteButton active={favorites.has(String(number))} label={`${number}번 ${problem.title}`} onToggle={() => favorites.toggle(String(number))} /> : null
