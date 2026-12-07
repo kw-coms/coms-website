@@ -57,9 +57,9 @@ function validateRecord(value) {
       attemptNumbers.add(entry.number);
     }
   }
-  if (value.submissions !== undefined &&
-      (!Array.isArray(value.submissions) || !value.submissions.every(validSubmission))) {
-    throw new Error('Invalid judge progress record');
+  // The submission log is a convenience: a damaged entry is dropped instead of costing the member their solved list.
+  if (value.submissions !== undefined) {
+    value.submissions = Array.isArray(value.submissions) ? value.submissions.filter(validSubmission) : [];
   }
   return value;
 }

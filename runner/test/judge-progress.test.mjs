@@ -142,6 +142,11 @@ test('old files without submissions stay readable and gain history; invalid deta
   const saved = JSON.parse(await readFile(file, 'utf8'));
   saved.submissions[0].verdict = 'bogus';
   await writeFile(file, JSON.stringify(saved));
-  await assert.rejects(progress.getSubmissions(member), /Invalid judge progress record/);
-  await assert.rejects(progress.get(member), /Invalid judge progress record/);
+  // A damaged log entry is dropped; the member keeps their attempts and can keep submitting.
+  assert.deepEqual(await progress.getSubmissions(member), []);
+  assert.equal((await progress.get(member)).solved.length, saved.solved.length);
+  await progress.recordAttempt(member, 1100, true, detail({ verdict: 'accepted', passed: 3 }));
+  assert.deepEqual((await progress.getSubmissions(member)).map(entry => entry.verdict), ['accepted']);
+  await writeFile(file, JSON.stringify({ ...saved, submissions: 'not a list' }));
+  assert.deepEqual(await progress.getSubmissions(member), []);
 });

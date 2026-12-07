@@ -188,6 +188,11 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
   // Practice problems with a number get separate 문제 / 제출 / 내 제출 screens; battles, tournaments and course exercises keep one page.
   const split = number !== undefined && !web && !competing
   const favorites = useFavorites('algorithm', String(user.studentId))
+  // Links from before the split (#judge-workspace, #judge-results, shared code #pg=…) still open the editor.
+  useEffect(() => {
+    if (!split || view !== 'problem' || !/^#(?:judge-workspace|judge-results|pg=)/.test(location.hash)) return
+    navigate({ pathname: `${numberedProblemPath(number ?? 0)}/submit`, search: location.search, hash: location.hash }, { replace: true })
+  }, [split, view, number, location.search, location.hash, navigate])
   const [narrowView, setNarrowView] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches)
   const [separateView, setSeparateView] = useState(false)
   const [activePanel, setActivePanel] = useState<'statement' | 'code' | 'results'>(() =>

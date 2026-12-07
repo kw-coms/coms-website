@@ -24,7 +24,7 @@ export function readSubmissions(value: unknown): Submission[] {
   if (!Array.isArray(rows)) return []
   return rows.flatMap((row: Record<string, unknown> | null) => {
     const at = typeof row?.at === 'number' ? row.at : Date.parse(String(row?.at))
-    if (!row || !Number.isSafeInteger(row.number) || !isVerdict(row.verdict) || !Number.isFinite(at)) return []
+    if (!row || !Number.isSafeInteger(row.number) || !isVerdict(row.verdict) || !Number.isFinite(new Date(at).getTime())) return []
     return [{
       id: String(row.id ?? `${row.number}-${at}`), number: row.number as number, lang: typeof row.lang === 'string' ? row.lang : '',
       verdict: row.verdict, passed: Number.isFinite(row.passed) ? Number(row.passed) : 0, total: Number.isFinite(row.total) ? Number(row.total) : 0,
