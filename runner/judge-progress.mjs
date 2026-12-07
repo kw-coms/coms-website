@@ -232,14 +232,26 @@ export function createJudgeProgress({ directory, now = Date.now }) {
       const { submissions = [] } = await readRecord(file);
       return submissions.filter(entry => number === undefined || entry.number === number).reverse();
     },
+    /** Counts for vote-stats. Like getSolvers, battle and tournament activity is left out so a running match shows no progress. */
     async getStats() {
       const stats = {};
-      for await (const record of readAll()) {
-        for (const { number } of record.solved) (stats[number] ??= { solved: 0, accepted: 0, wrong: 0 }).solved++;
+      for await (const record of readAll({ skipDamaged: true })) {
+        for (const { number, context, at } of record.solved) {
+          if (context || (at === undefined && contestOnly(record, number))) continue;
+          (stats[number] ??= { solved: 0, accepted: 0, wrong: 0 }).solved++;
+        }
+        const contest = new Map();
+        for (const { number, verdict, context } of record.submissions ?? []) {
+          if (context === 'practice') continue;
+          const value = contest.get(number) ?? { accepted: 0, wrong: 0 };
+          value[verdict === 'accepted' ? 'accepted' : 'wrong']++;
+          contest.set(number, value);
+        }
         for (const { number, accepted, wrong } of record.attempts ?? []) {
+          const skip = contest.get(number);
           const value = stats[number] ??= { solved: 0, accepted: 0, wrong: 0 };
-          value.accepted += accepted;
-          value.wrong += wrong;
+          value.accepted += Math.max(0, accepted - (skip?.accepted ?? 0));
+          value.wrong += Math.max(0, wrong - (skip?.wrong ?? 0));
         }
       }
       return stats;

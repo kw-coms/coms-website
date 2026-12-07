@@ -91,7 +91,8 @@ test('invalid input and damaged records fail without replacing existing data', a
     { number: 1100, accepted: 1, wrong: 0 }, { number: 1100, accepted: 0, wrong: 1 },
   ] };
   await writeFile(file, JSON.stringify(duplicate));
-  await assert.rejects(progress.getStats(), /Invalid judge progress record/);
+  // vote-stats is read by other members: one damaged file is skipped, not a 500.
+  assert.deepEqual(await progress.getStats(), {});
 });
 
 const detail = (extra = {}) => ({ lang: 'python', verdict: 'wrong', passed: 1, total: 3, timeMs: 12.6, context: 'practice', ...extra });
@@ -216,7 +217,8 @@ test('older records: contest-only solves stay hidden and a damaged file does not
   await writeFile(file('m:legacy-mixed'), JSON.stringify({ version: 1, name: '연습도', solved: [{ number: 1100, day: 20000 }], submissions: [accepted('battle'), accepted('practice')] }), { mode: 0o600 });
   await writeFile(file('m:broken'), '{"version":1,"solved":[{"number":"x"}]}', { mode: 0o600 });
   assert.deepEqual((await progress.getSolvers(1100)).solvers.map(({ name }) => name), ['연습도', '새 기록']);
-  await assert.rejects(progress.getStats(), /Invalid judge progress record/);
+  // Stats follow the same rules: contest-only solves are not counted and the damaged file is skipped.
+  assert.equal((await progress.getStats())[1100].solved, 2);
   // Solving it in practice later lists the member at that time, not at the old contest day.
   await progress.recordAttempt('m:legacy-contest', 1100, true, { lang: 'python', verdict: 'accepted', passed: 1, total: 1, timeMs: 3, context: 'practice' });
   assert.deepEqual((await progress.getSolvers(1100)).solvers.find(({ name }) => name === '대회만'), { name: '대회만', solvedAt: Date.parse('2026-12-01T03:00:00Z') });

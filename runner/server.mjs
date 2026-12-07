@@ -270,7 +270,12 @@ export function createRunnerServer({
           const proposal = await clubProblems.finishVerification(key, verification.id, verification.revision, judge, { canManage });
           return send(200, { proposal, judge });
         }
-        if (judge.solved && body.battleCode) await clubBattles.recordAccepted(key, body.battleCode, body.problemNumber, receivedAt);
+        // The room can close while this run is judged: the grade is still returned and counts as practice.
+        let battleClosed = false;
+        if (judge.solved && body.battleCode) {
+          try { await clubBattles.recordAccepted(key, body.battleCode, body.problemNumber, receivedAt); }
+          catch (error) { if (error instanceof ClubError && error.status === 409) battleClosed = true; else throw error; }
+        }
         if (body.tournamentId && !judge.compileError) {
           await clubTournaments.recordResult(key, body.tournamentId, body.matchId, body.problemNumber, receivedAt,
             { passed: judge.passed, total: judge.total, solved: judge.solved });
@@ -279,10 +284,10 @@ export function createRunnerServer({
           ? await judgeProgress.recordAttempt(key, body.problemNumber, judge.solved, {
             lang: body.lang, verdict: submissionVerdict(judge), passed: judge.passed, total: judge.total,
             timeMs: Number.isFinite(judge.timeMs) && judge.timeMs >= 0 ? judge.timeMs : 0,
-            context: body.tournamentId ? 'tournament' : body.battleCode ? 'battle' : 'practice',
+            context: body.tournamentId ? 'tournament' : body.battleCode && !battleClosed ? 'battle' : 'practice',
           }, memberName(request))
           : { solved: [], solvedToday: 0, streak: 0 };
-        send(200, { judge, progress });
+        send(200, battleClosed ? { judge, progress, battleClosed } : { judge, progress });
       } else if (result !== null) send(200, result);
     } catch (error) {
       if (error instanceof ClubError) return send(error.status, rejected(error.message));
