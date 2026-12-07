@@ -26,12 +26,15 @@ export type CtfDetail = {
   hint: string
   flagFormat: string
   artifacts: Array<{ name: string; content: string }>
+  /** Absent on a backend that predates attachments. */
+  attachments?: Array<{ name: string; size: number; sha256: string }>
 }
 export type CtfProgress = { solvedIds: string[] }
 export type CtfSubmission = { correct: boolean; firstSolve: boolean }
 
 const base = '/api/ctf/challenges'
 
+export const ctfFileUrl = (id: string, name: string): string => `${base}/${encodeURIComponent(id)}/files/${encodeURIComponent(name)}`
 export const listCtfChallenges = (): Promise<CtfSummary[]> => request(base)
 export const getCtfChallenge = (id: string): Promise<CtfDetail> => request(`${base}/${encodeURIComponent(id)}`)
 export const listCtfSolvers = (id: string): Promise<CtfSolver[]> => request(`${base}/${encodeURIComponent(id)}/solvers`)
