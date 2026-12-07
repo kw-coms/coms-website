@@ -85,7 +85,7 @@ export default function AdminAppCategories({ categories, onChanged }: {
         </button>
       </form>
 
-      {error && <p className="mt-2 text-xs font-semibold text-red-600">{error}</p>}
+      {error && <p className="mt-2 text-xs font-semibold text-[var(--verdict-wrong)]">{error}</p>}
 
       <ul className="mt-3 flex flex-col gap-2">
         {categories.map((category) => (
@@ -132,7 +132,7 @@ export default function AdminAppCategories({ categories, onChanged }: {
                     type="button"
                     onClick={() => removeCategory(category)}
                     disabled={busy}
-                    className="text-xs font-semibold text-red-500 hover:underline disabled:opacity-50"
+                    className="text-xs font-semibold text-[var(--verdict-wrong)] hover:underline disabled:opacity-50"
                   >
                     삭제
                   </button>

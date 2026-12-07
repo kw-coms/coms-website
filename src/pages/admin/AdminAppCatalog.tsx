@@ -277,7 +277,7 @@ export default function AdminAppCatalog() {
                     setForm((prev) => ({ ...prev, files: [] }))
                     if (fileInputRef.current) fileInputRef.current.value = ''
                   }}
-                  className="text-xs font-semibold text-red-500 hover:underline"
+                  className="text-xs font-semibold text-[var(--verdict-wrong)] hover:underline"
                 >
                   전체 삭제
                 </button>
@@ -321,7 +321,7 @@ export default function AdminAppCatalog() {
           </button>
         </div>
         {notice && <p className="mt-2 text-xs font-semibold text-[var(--app-accent-text)]">{notice}</p>}
-        {error && <p className="mt-2 text-xs font-semibold text-red-600">{error}</p>}
+        {error && <p className="mt-2 text-xs font-semibold text-[var(--verdict-wrong)]">{error}</p>}
       </form>
 
       {loading ? (

@@ -93,7 +93,7 @@ export default function Sponsors() {
       )}
 
       {groups.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[var(--app-hairline)] px-5 py-12 text-center text-sm font-semibold text-[var(--app-muted)]">
+        <p className="ui-empty py-12 text-center font-semibold">
           아직 등록된 후원자가 없습니다.
         </p>
       ) : (
@@ -112,7 +112,7 @@ export default function Sponsors() {
       <HowToSection howTo={settings.howToSection} />
 
       {settings.thankYouMessage && (
-        <p className="mx-auto flex max-w-xl items-center justify-center gap-3 rounded-2xl border border-[var(--app-hairline)] bg-[color-mix(in_srgb,var(--sponsor-accent)_8%,var(--app-surface))] px-5 py-4 text-center text-[15px] font-semibold leading-7 text-[var(--app-text)]">
+        <p className="mx-auto flex max-w-xl items-center justify-center gap-3 rounded-lg border border-[var(--app-hairline)] bg-[color-mix(in_srgb,var(--sponsor-accent)_8%,var(--app-surface))] px-5 py-4 text-center text-[15px] font-semibold leading-7 text-[var(--app-text)]">
           <HeartHandshake size={18} className="shrink-0 text-[var(--sponsor-accent-text)]" aria-hidden="true" />
           {settings.thankYouMessage}
         </p>
@@ -142,7 +142,7 @@ function SponsorHero({ title, subtitle, bannerUrl, counts }: {
         )}
       </div>
       {bannerUrl && (
-        <img src={bannerUrl} alt="" aria-hidden="true" className="mt-8 aspect-[16/5] w-full rounded-3xl border border-[var(--app-hairline)] object-cover" />
+        <img src={bannerUrl} alt="" aria-hidden="true" className="mt-8 aspect-[16/5] w-full rounded-lg border border-[var(--app-hairline)] object-cover" />
       )}
     </header>
   )
@@ -202,13 +202,13 @@ function SponsorCard({ sponsor, layout }: {
   const href = !sponsor.anonymous && sponsor.linkUrl && isSafeUrl(sponsor.linkUrl) ? sponsor.linkUrl : ''
 
   return (
-    <article className={`flex h-full gap-4 rounded-2xl border border-[var(--app-hairline)] bg-[var(--app-surface)] p-4 transition hover:border-[color-mix(in_srgb,var(--sponsor-accent)_50%,var(--app-hairline))] ${layout === 'list' ? 'items-center' : 'flex-col items-start sm:p-5'}`}>
+    <article className={`flex h-full gap-4 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] p-4 transition hover:border-[color-mix(in_srgb,var(--sponsor-accent)_50%,var(--app-hairline))] ${layout === 'list' ? 'items-center' : 'flex-col items-start sm:p-5'}`}>
       {logoUrl && (
         <img
           src={logoUrl}
           alt={`${name} 로고`}
           loading="lazy"
-          className="size-14 shrink-0 rounded-xl border border-[var(--app-hairline)] bg-white object-contain p-1.5"
+          className="size-14 shrink-0 rounded-lg border border-[var(--app-hairline)] bg-white object-contain p-1.5"
         />
       )}
       <div className="min-w-0 flex-1">
@@ -243,7 +243,7 @@ function HowToSection({ howTo }: { howTo: { title: string; bodyHtml: string; con
   const contactHref = howTo.contactLink && isSafeUrl(howTo.contactLink) ? howTo.contactLink : ''
 
   return (
-    <section className="rounded-2xl border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-5 py-6 sm:px-7">
+    <section className="rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-5 py-6 sm:px-7">
       <h2 className="text-lg font-bold text-[var(--app-text)]">{howTo.title}</h2>
       {howTo.bodyHtml && (
         <div className="mt-3 text-[14px] font-medium leading-7 text-[var(--app-muted)]">
@@ -253,7 +253,7 @@ function HowToSection({ howTo }: { howTo: { title: string; bodyHtml: string; con
         </div>
       )}
       {howTo.bankNote && (
-        <p className="mt-3 rounded-xl border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-3 text-[13px] font-semibold text-[var(--app-text)]">
+        <p className="mt-3 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-3 text-[13px] font-semibold text-[var(--app-text)]">
           {howTo.bankNote}
         </p>
       )}

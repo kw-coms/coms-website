@@ -119,7 +119,7 @@ function ClubRoomAdminCard() {
       )}
       {loadError && (
         <div role="alert" className="mt-3">
-          <p className="text-sm font-semibold text-red-600">{loadError}</p>
+          <p className="text-sm font-semibold text-[var(--verdict-wrong)]">{loadError}</p>
           <p className="mt-1 text-xs leading-5 text-[var(--theme-body-muted)]">
             현재 비밀번호를 불러오지 못한 상태에서 저장하면 기존 비밀번호가 지워질 수 있어 저장을 막았습니다.
           </p>
@@ -324,7 +324,7 @@ export default function AdminSiteSettings() {
           </label>
         </div>
 
-        {error && <p className="mt-3 text-sm font-semibold text-red-600">{error}</p>}
+        {error && <p className="mt-3 text-sm font-semibold text-[var(--verdict-wrong)]">{error}</p>}
         <button type="submit" disabled={saving} className="shape-cut-sm mt-4 bg-[var(--theme-text)] px-4 py-2 text-sm font-semibold text-[var(--theme-bg)] disabled:opacity-50">
           {saving ? '게시 중...' : '게시하기'}
         </button>

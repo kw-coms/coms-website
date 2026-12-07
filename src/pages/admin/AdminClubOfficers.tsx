@@ -97,7 +97,7 @@ function OfficerRow({ officer, index, count, term, busy, act }: { officer: Admin
       {officer.eligibleMemberId
         ? <button type="button" className={actionClass} disabled={busy} onClick={() => act(() => linkOfficer(officer.id, null), `${officer.name} 님의 명부 연결을 풀었습니다.`)}>{officer.name} 연결 해제</button>
         : <button type="button" className={actionClass} aria-expanded={linking} onClick={() => setLinking((value) => !value)}>{officer.name} 명부 연결</button>}
-      <button type="button" className={`${actionClass} text-[var(--app-danger)]`} disabled={busy} onClick={remove}>{officer.name} 삭제</button>
+      <button type="button" className={`${actionClass} text-[var(--verdict-wrong)]`} disabled={busy} onClick={remove}>{officer.name} 삭제</button>
     </div>
     {linking && !officer.eligibleMemberId && <RosterPicker officer={officer} busy={busy} act={act} close={() => setLinking(false)} />}
   </li>
@@ -154,7 +154,7 @@ function TermCard({ term, busy, act }: { term: AdminTerm; busy: boolean; act: Ac
         <div className="min-w-0"><h4 className="text-lg font-bold"><span className="text-[var(--app-accent-text)]">{term.label}</span> <span className="text-sm font-semibold text-[var(--app-muted)]">{term.year}년{term.note ? ` · ${term.note}` : ''}</span></h4></div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={actionClass} onClick={() => setEditing(true)}>{term.label} 편집</button>
-          <button type="button" className={`${actionClass} text-[var(--app-danger)]`} disabled={busy} onClick={remove}>{term.label} 삭제</button>
+          <button type="button" className={`${actionClass} text-[var(--verdict-wrong)]`} disabled={busy} onClick={remove}>{term.label} 삭제</button>
         </div>
       </div>}
     {term.officers.length === 0 && <p className="text-sm text-[var(--app-muted)]">아직 등록된 임원이 없습니다.</p>}
@@ -227,7 +227,7 @@ export default function AdminClubOfficers() {
       <Link to="/officers" className={actionClass}>회원용 페이지</Link>
     </div>
     {message && <p role="status" className="text-sm">{message}</p>}
-    {error && <p role="alert" className="text-sm text-[var(--app-danger)]">{error}</p>}
+    {error && <p role="alert" className="text-sm text-[var(--verdict-wrong)]">{error}</p>}
     <BulkPaste terms={terms.data} busy={pending} act={act} />
     <section aria-labelledby="of-terms-title" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">

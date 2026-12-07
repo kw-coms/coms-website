@@ -46,7 +46,7 @@ export default function SettingsSection({ id, title, children, needsAction = '' 
         className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-1 py-2 text-[22px] font-bold leading-[1.3] text-[var(--app-text)] marker:content-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] [&::-webkit-details-marker]:hidden">
         <span className="flex items-center gap-2">
           {title}
-          {needsAction && <span className="inline-flex h-6 items-center rounded-full border border-[var(--app-danger)] px-2.5 text-xs font-semibold text-[var(--app-danger)]">{needsAction}</span>}
+          {needsAction && <span className="inline-flex h-6 items-center rounded-full border border-[var(--verdict-wrong)] px-2.5 text-xs font-semibold text-[var(--verdict-wrong)]">{needsAction}</span>}
         </span>
         <ChevronDown size={18} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180" />
       </summary>

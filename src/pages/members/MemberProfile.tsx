@@ -20,7 +20,7 @@ import ProfileAvatar from './ProfileAvatar'
 import './members.css'
 
 // DESIGN.md values: panels r16 + 1px line + 24 inside, chips 24 high 12/600 pill, buttons 44 high 14/700 pill.
-const panelClass = 'min-w-0 rounded-2xl border border-[var(--app-hairline)] bg-[var(--app-surface)] p-5 sm:p-6'
+const panelClass = 'min-w-0 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] p-5 sm:p-6'
 const chipClass = 'inline-flex h-6 items-center gap-1 rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-2.5 text-xs font-semibold text-[var(--app-text)]'
 const accentChipClass = 'inline-flex h-6 items-center gap-1 rounded-full border border-[var(--app-accent-border)] bg-[var(--app-accent-soft)] px-2.5 text-xs font-semibold text-[var(--app-accent-text)]'
 const primaryButtonClass = 'apple-action-primary inline-flex h-11 shrink-0 items-center justify-center gap-2 px-5 text-sm'
@@ -161,7 +161,7 @@ function Section({ title, icon, summary, children }: { title: string; icon: Reac
 }
 
 function Count({ value, unit }: { value: number; unit: string }) {
-  return <p className="text-sm text-[var(--app-muted)]"><span className="text-2xl font-bold tabular-nums text-[var(--app-text)]">{value.toLocaleString('ko-KR')}</span> {unit}</p>
+  return <p className="ui-error"><span className="text-2xl font-bold tabular-nums text-[var(--app-text)]">{value.toLocaleString('ko-KR')}</span> {unit}</p>
 }
 
 // DESIGN.md EmptyState: the situation in one line and, on your own profile, the one next step.
@@ -196,7 +196,7 @@ function AlgorithmSection({ studentId, mine }: { studentId: string; mine: boolea
   return (
     <Section title="알고리즘" icon={<Code2 size={17} aria-hidden="true" />} summary={solvesQuery.isSuccess && <Count value={solved.length} unit="문제 해결" />}>
       {solvesQuery.isPending && <Skeleton className="h-24 w-full" />}
-      {solvesQuery.isError && <p className="text-sm text-[var(--app-muted)]">풀이 기록을 불러오지 못했습니다.</p>}
+      {solvesQuery.isError && <p className="ui-error">풀이 기록을 불러오지 못했습니다.</p>}
       {solvesQuery.isSuccess && solved.length === 0 && (
         <Empty mine={mine} text="아직 푼 문제가 없어요." action="알고리즘 문제 풀러 가기" to="/study/algorithms" />
       )}
@@ -277,7 +277,7 @@ function StudySection({ profile }: { profile: Profile }) {
   const { study, mine } = profile
   return (
     <Section title="스터디" icon={<BookOpen size={17} aria-hidden="true" />}
-      summary={<p className="text-sm text-[var(--app-muted)]">강의 <span className="text-2xl font-bold tabular-nums text-[var(--app-text)]">{study.chaptersDone}</span>장 · 완주 <span className="text-2xl font-bold tabular-nums text-[var(--app-text)]">{study.coursesCompleted}</span>과목</p>}>
+      summary={<p className="ui-error">강의 <span className="text-2xl font-bold tabular-nums text-[var(--app-text)]">{study.chaptersDone}</span>장 · 완주 <span className="text-2xl font-bold tabular-nums text-[var(--app-text)]">{study.coursesCompleted}</span>과목</p>}>
       {study.courses.length === 0 ? (
         <Empty mine={mine} text="아직 들은 강의가 없어요." action="스터디 강의 보러 가기" to="/study" />
       ) : (
@@ -325,7 +325,7 @@ function CommunitySection({ studentId }: { studentId: string }) {
         </span>
       )}>
       {reputationQuery.isPending && <Skeleton className="h-20 w-full" />}
-      {reputationQuery.isError && <p className="text-sm text-[var(--app-muted)]">평판 정보를 불러오지 못했습니다.</p>}
+      {reputationQuery.isError && <p className="ui-error">평판 정보를 불러오지 못했습니다.</p>}
       {reputation && (
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           {stats.map((item) => (
@@ -355,7 +355,7 @@ function PostsSection({ studentId, mine }: { studentId: string; mine: boolean })
   return (
     <Section title="작성한 글" icon={<FileText size={17} aria-hidden="true" />}>
       {postsQuery.isPending && <Skeleton className="h-16 w-full" />}
-      {postsQuery.isError && <p className="text-sm text-[var(--app-muted)]">{postsQuery.error?.message || '작성한 글을 불러오지 못했습니다.'}</p>}
+      {postsQuery.isError && <p className="ui-error">{postsQuery.error?.message || '작성한 글을 불러오지 못했습니다.'}</p>}
       {postsQuery.isSuccess && posts.length === 0 && (
         <Empty mine={mine} text="아직 쓴 글이 없어요." action="커뮤니티에 글 쓰러 가기" to="/community" />
       )}

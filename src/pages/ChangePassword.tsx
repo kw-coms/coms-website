@@ -173,7 +173,7 @@ function ClubRoomSection({ cardClass, helperTextClass }: { cardClass: string; he
     <div className={`${cardClass}`}>
       <h3 className="text-base font-bold">동아리방</h3>
       <p className={helperTextClass}>동아리방 출입 비밀번호는 회원에게만 표시됩니다. 외부에 공유하지 마세요.</p>
-      {error && <p className="mt-2 text-sm font-semibold text-[var(--app-danger)]">{error}</p>}
+      {error && <p className="ui-error mt-2">{error}</p>}
       {!error && doorCode !== null && (
         doorCode === '' ? (
           <p className="mt-3 text-sm font-semibold text-[var(--app-subtle)]">아직 등록된 비밀번호가 없습니다.</p>
@@ -241,7 +241,7 @@ function NotificationPreferencesSection({ cardClass, helperTextClass, primaryBtn
       <PushNotificationCard helperTextClass={helperTextClass} />
 
       {loading && <p className={helperTextClass}>알림 설정을 불러오는 중...</p>}
-      {loadError && <p className="text-sm text-[var(--app-danger)]">{loadError}</p>}
+      {loadError && <p className="ui-error">{loadError}</p>}
 
       {!loading && !loadError && prefs && (
         <>
@@ -338,9 +338,9 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
   // DESIGN.md: inputs 44 high r8 with a 1px line (16px text on phones), pill buttons 44 high 14/700,
   // cards r8 with a 1px line and 20 inside, no shadows; --app-* tokens only so dark mode needs no overrides.
   const frameClass = 'min-w-0'
-  const controlClass = 'w-full rounded-lg border border-[var(--app-hairline-strong)] bg-[var(--app-surface)] px-3 text-base text-[var(--app-text)] outline-none placeholder:text-[var(--app-subtle)] transition focus:border-[var(--app-accent)] focus:ring-2 focus:ring-[var(--app-accent-border)] disabled:cursor-not-allowed disabled:bg-[var(--app-surface-soft)] disabled:text-[var(--app-muted)] sm:text-sm'
-  const inputClass = `h-11 ${controlClass}`
-  const textareaClass = `min-h-30 resize-y py-2.5 leading-relaxed ${controlClass}`
+  const controlClass = 'ui-field w-full'
+  const inputClass = controlClass
+  const textareaClass = `min-h-30 resize-y leading-relaxed ${controlClass}`
   const btnClass = 'apple-action-secondary inline-flex h-11 items-center justify-center px-5 text-sm disabled:cursor-not-allowed disabled:opacity-45'
   const primaryBtnClass = 'apple-action-primary inline-flex h-11 items-center justify-center px-5 text-sm disabled:cursor-not-allowed disabled:opacity-45'
   const cardClass = 'rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] p-5 text-[var(--app-text)]'
@@ -572,7 +572,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
             </div>
 
             {profileMessage && <div className="text-sm text-[var(--app-accent-text)]">{profileMessage}</div>}
-            {profileError && <div role="alert" className="text-sm text-[var(--app-danger)]">{profileError}</div>}
+            {profileError && <div role="alert" className="ui-error">{profileError}</div>}
 
             <button type="submit" className={primaryBtnClass} disabled={loadingAction === 'profile'}>
               {loadingAction === 'profile' ? '저장 중...' : '회원 정보 저장'}
@@ -605,7 +605,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
                 <p className="text-sm text-[var(--app-muted)]">{user?.email || '-'}</p>
                 <p className={helperTextClass}>인증이 필요한 기능을 쓰기 전에 이메일 상태를 확인합니다.</p>
               </div>
-              <span className={`inline-flex h-6 w-fit items-center rounded-full border px-2.5 text-xs font-semibold ${user?.emailVerified ? 'border-[var(--app-accent-border)] bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]' : 'border-[var(--app-danger)] text-[var(--app-danger)]'}`}>
+              <span className={`inline-flex h-6 w-fit items-center rounded-full border px-2.5 text-xs font-semibold ${user?.emailVerified ? 'border-[var(--app-accent-border)] bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]' : 'border-[var(--verdict-wrong)] text-[var(--verdict-wrong)]'}`}>
                 {user?.emailVerified ? '인증 완료' : '미인증'}
               </span>
             </div>
@@ -632,7 +632,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
             )}
 
             {emailMessage && <div className="mt-3 text-sm text-[var(--app-accent-text)]">{emailMessage}</div>}
-            {emailError && <div role="alert" className="mt-3 text-sm text-[var(--app-danger)]">{emailError}</div>}
+            {emailError && <div role="alert" className="ui-error mt-3">{emailError}</div>}
           </div>
           </SettingsSection>
 
@@ -701,7 +701,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
               </div>
             </div>
 
-            {passwordError && <div role="alert" className="text-sm text-[var(--app-danger)]">{passwordError}</div>}
+            {passwordError && <div role="alert" className="ui-error">{passwordError}</div>}
 
             <button type="submit" className={btnClass} disabled={loadingAction === 'password'}>
               {loadingAction === 'password' ? '변경 중...' : '비밀번호 변경'}

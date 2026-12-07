@@ -88,7 +88,7 @@ function FormEditor({ initial, eventId, category, schemaLocked, studyOnly, onSav
     </fieldset>
     <button disabled={pending || Boolean(stale)} className="apple-action-primary min-h-11 justify-self-start px-4 text-sm disabled:opacity-50">{pending ? '저장 중…' : '양식 저장'}</button>
     {stale && <p role="alert" className="text-sm">양식이 변경되었습니다. 편집을 닫았다가 다시 열어 주세요.</p>}
-    {error && <p role="alert" className="text-sm text-[var(--app-danger)]">{error}</p>}
+    {error && <p role="alert" className="text-sm text-[var(--verdict-wrong)]">{error}</p>}
   </form>
 }
 
@@ -164,7 +164,7 @@ export default function AdminClubForms() {
       <button type="button" className={action} onClick={() => { setEditor(editor === 'new' ? null : 'new'); setNotice(''); setError('') }}>{editor === 'new' ? '작성 닫기' : '새 양식 만들기'}</button>
     </div>
     {notice && <p role="status" className="text-sm">{notice}</p>}
-    {error && <p role="alert" className="text-sm text-[var(--app-danger)]">{error}</p>}
+    {error && <p role="alert" className="text-sm text-[var(--verdict-wrong)]">{error}</p>}
     {editor === 'new' && <FormEditor key="new" eventId={eventId} category={category} schemaLocked={false} studyOnly={studyOnly} onSaved={saved} />}
     {list.isPending && <p role="status">양식을 불러오는 중…</p>}
     {list.isError && <p role="alert">양식을 불러오지 못했습니다. <button type="button" className="underline" onClick={() => void list.refetch()}>다시 불러오기</button></p>}

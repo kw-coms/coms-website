@@ -121,7 +121,7 @@ export default function AdminFiles() {
       </div>
       {!loading && <p className="text-xs text-[var(--app-subtle)]">{visibleFiles.length}개 자료</p>}
       {loading ? <SkeletonGroup label="파일 목록을 불러오는 중"><div className="space-y-2">{Array.from({ length: 3 }).map((_, index) => <div key={index} className="apple-soft-panel p-4"><Skeleton className="h-5 w-44" /><Skeleton className="mt-2 h-4 w-28" /></div>)}</div></SkeletonGroup>
-        : error ? <div role="alert" className="apple-soft-panel p-4 text-sm text-red-700">{error}<button type="button" onClick={() => void loadFiles()} className={`${ACTION_CLASS} ml-3`}>다시 시도</button></div>
+        : error ? <div role="alert" className="apple-soft-panel p-4 text-sm text-[var(--verdict-wrong)]">{error}<button type="button" onClick={() => void loadFiles()} className={`${ACTION_CLASS} ml-3`}>다시 시도</button></div>
         : visibleFiles.length === 0 ? <p className="apple-soft-panel p-5 text-sm text-[var(--app-muted)]">{files.length ? '검색 조건에 맞는 자료가 없습니다.' : '등록된 파일이 없습니다.'}</p>
         : <div className="space-y-2">{visibleFiles.map((file) => {
           const Icon = ICONS[archiveFileType(file)]
@@ -138,7 +138,7 @@ export default function AdminFiles() {
               <div className="flex flex-wrap gap-2 sm:justify-end">
                 {canEditArchive(user, file, can(PERMISSIONS.archiveEditAny) ? [PERMISSIONS.archiveEditAny] : []) && <button type="button" onClick={() => setEditingFile(file)} className={ACTION_CLASS}>수정</button>}
                 {can(PERMISSIONS.archiveAuthorChange) && <button type="button" onClick={() => setAuthorFile(file)} className={ACTION_CLASS}>작성자 변경</button>}
-                {(owns || can(PERMISSIONS.archiveDelete)) && <button type="button" onClick={() => void handleDelete(file.id)} className={`${ACTION_CLASS} text-red-700`}>삭제</button>}
+                {(owns || can(PERMISSIONS.archiveDelete)) && <button type="button" onClick={() => void handleDelete(file.id)} className={`${ACTION_CLASS} text-[var(--verdict-wrong)]`}>삭제</button>}
               </div>
             </div>
             {canChange && <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--app-hairline)] pt-3">
@@ -154,7 +154,7 @@ export default function AdminFiles() {
             {selectedFile?.id === file.id && <div className="mt-3 space-y-2 rounded-lg border border-[var(--app-hairline)] p-3">
               <label className="text-xs font-bold text-[var(--app-subtle)]">공개할 회원 검색<input value={memberQuery} onChange={(event) => setMemberQuery(event.target.value)} placeholder="이름 또는 학번" className={`${FILTER_CLASS} mt-2 block w-full`} /></label>
               <div className="max-h-48 overflow-y-auto">{memberResults.map((member) => <label key={member.studentId} className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={selectedIds.includes(member.studentId)} onChange={(event) => setSelectedIds((ids) => event.target.checked ? [...ids, member.studentId] : ids.filter((id) => id !== member.studentId))} />{member.name} · {member.studentId}</label>)}</div>
-              {memberSearchError && <p role="alert" className="text-xs text-red-600">회원 검색에 실패했습니다. <button type="button" onClick={() => setMemberSearchNonce((value) => value + 1)} className="min-h-11 underline">다시 시도</button></p>}
+              {memberSearchError && <p role="alert" className="text-xs text-[var(--verdict-wrong)]">회원 검색에 실패했습니다. <button type="button" onClick={() => setMemberSearchNonce((value) => value + 1)} className="min-h-11 underline">다시 시도</button></p>}
               <p className="break-all text-xs text-[var(--app-muted)]">선택: {selectedIds.join(', ') || '없음'}</p>
               <div className="flex gap-2"><button type="button" disabled={savingVisibility || selectedIds.length === 0} onClick={() => void changeVisibility(file, 'SELECTED', selectedIds)} className={ACTION_CLASS}>저장</button><button type="button" onClick={() => setSelectedFile(null)} className={ACTION_CLASS}>취소</button></div>
             </div>}

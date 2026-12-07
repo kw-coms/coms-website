@@ -143,7 +143,7 @@ export function WriteForm({ onCancel, onSave, initialFile }: {
                 </label>
               ))}
             </div>
-            {memberSearchError && <p role="alert" className="mt-2 text-xs text-red-600">회원 검색에 실패했습니다. <button type="button" onClick={() => setMemberSearchNonce((value) => value + 1)} className="min-h-11 underline">다시 시도</button></p>}
+            {memberSearchError && <p role="alert" className="ui-error mt-2">회원 검색에 실패했습니다. <button type="button" onClick={() => setMemberSearchNonce((value) => value + 1)} className="min-h-11 underline">다시 시도</button></p>}
             {selectedStudentIds.length > 0 && <p className="mt-2 break-all text-xs text-[var(--app-muted)]">선택: {selectedStudentIds.join(', ')}</p>}
           </div>
         )}
@@ -217,7 +217,7 @@ export function WriteForm({ onCancel, onSave, initialFile }: {
         )}
       </div>
 
-      {error && <p className="text-sm font-semibold text-red-500">{error}</p>}
+      {error && <p className="ui-error">{error}</p>}
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
         <button
           type="submit"

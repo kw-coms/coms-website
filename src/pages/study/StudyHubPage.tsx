@@ -145,7 +145,7 @@ export default function StudyHubPage() {
         <section className="study-hub-groups" aria-labelledby="study-groups-title">
           <div className="study-hub-groups-head"><div><h2 id="study-groups-title">스터디 모임</h2><p>함께 배우고 출석과 자료를 한곳에서 확인하세요.</p></div><Link className="apple-action-secondary" to="/study/groups">모임 전체 보기</Link></div>
           {groups.isPending && <p role="status">모임을 불러오는 중…</p>}
-          {groups.isError && <p role="alert">모임을 불러오지 못했습니다. <button type="button" className="study-group-link-button" onClick={() => void groups.refetch()}>다시 시도</button></p>}
+          {groups.isError && <p role="alert" className="ui-error">모임을 불러오지 못했습니다. <button type="button" className="study-group-link-button" onClick={() => void groups.refetch()}>다시 시도</button></p>}
           {groups.data && <><div className="study-group-counts"><span>진행 중 {groupCounts(groups.data).ACTIVE}</span><span>모집 중 {groupCounts(groups.data).RECRUITING}</span>{user && <span>제안 {groupCounts(groups.data).PROPOSED}</span>}</div><GroupCards groups={groups.data.slice(0, 3)} /></>}
           {user && user.role !== 'ASSOCIATE' && <Link className="apple-action-primary study-hub-propose" to="/study/groups?propose=1">스터디 제안하기</Link>}
         </section>

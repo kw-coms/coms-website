@@ -6,7 +6,7 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 0.25rem;
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	border: 1px solid transparent;
 	padding: 0.15rem 0.55rem;
 	font-size: 0.69rem;
@@ -44,7 +44,7 @@
 	width: clamp(6rem, 40vw, 11rem);
 	height: 8px;
 	overflow: hidden;
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: color-mix(in srgb, var(--app-text) 10%, transparent);
 }
 
@@ -63,7 +63,7 @@
 
 .coms-gather-panel {
 	align-self: start;
-	border-radius: 16px;
+	border-radius: var(--r-lg);
 	border: 1px solid var(--app-hairline);
 	background:
 		radial-gradient(22rem 12rem at 100% 0%, color-mix(in srgb, var(--app-accent) 14%, transparent), transparent 70%),
@@ -101,7 +101,7 @@
 	height: 1.7rem;
 	flex: none;
 	place-items: center;
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: var(--app-surface-soft);
 	color: var(--app-muted);
 	font: 800 0.72rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

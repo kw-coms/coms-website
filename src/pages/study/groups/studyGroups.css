@@ -9,7 +9,7 @@
 .study-group-actions button, .study-groups-page button, .study-groups-page select { min-height: 44px; }
 .study-groups-page button { padding-inline: 14px; }
 .study-group-counts { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0; }
-.study-group-counts span, .study-group-state { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 99px; background: var(--app-accent-soft); color: var(--app-accent-text); font-size: 13px; font-weight: 700; }
+.study-group-counts span, .study-group-state { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: var(--r-pill); background: var(--app-accent-soft); color: var(--app-accent-text); font-size: 13px; font-weight: 700; }
 .study-group-sort { display: flex; gap: 10px; align-items: center; width: max-content; max-width: 100%; margin: 12px 0; }
 .study-group-sort select, .study-groups-page input, .study-groups-page textarea, .study-groups-page select { border: 1px solid var(--app-hairline); border-radius: 10px; background: var(--app-surface); color: var(--app-text); padding: 10px 12px; min-width: 0; }
 .study-groups-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; }
@@ -29,7 +29,6 @@
 .study-group-form input, .study-group-form textarea, .study-group-form select { width: 100%; font-weight: 400; }
 .study-group-form small { color: var(--app-muted); font-weight: 400; }
 .study-group-form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.study-group-error { color: var(--app-danger, #b42318); }
 .study-group-tabs { position: relative; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--app-hairline); margin-bottom: 20px; }
 .study-group-tabs::-webkit-scrollbar { display: none; }
 .study-group-tabs button { flex: 1 0 auto; white-space: nowrap; background: transparent; color: var(--app-muted); border-bottom: 2px solid transparent; border-radius: 0; font-weight: 650; }
@@ -46,12 +45,12 @@
 .study-group-interest-slots legend { font-weight: 700; margin-bottom: 8px; }
 .study-group-interest-slots > div { display: grid; grid-template-columns: 24px repeat(4, minmax(44px, 1fr)); gap: 4px; align-items: center; text-align: center; }
 .study-group-interest-slots > div:first-of-type { color: var(--app-muted); font-size: 13px; }
-.study-group-interest-slots button { display: grid; place-items: center; padding: 0; background: var(--app-bg); border: 1px solid var(--app-hairline); border-radius: 8px; }
+.study-group-interest-slots button { display: grid; place-items: center; padding: 0; background: var(--app-bg); border: 1px solid var(--app-hairline); border-radius: var(--r-md); }
 .study-group-interest-slots button[aria-pressed="true"] { background: var(--app-accent-soft); color: var(--app-accent-text); border-color: var(--app-accent); }
 .study-group-bars { display: grid; gap: 7px; }
 .study-group-bars h3 { margin: 16px 0 4px; font-weight: 700; }
 .study-group-bar { display: grid; grid-template-columns: minmax(90px, 170px) minmax(0, 1fr) 32px; gap: 8px; align-items: center; font-size: 13px; }
-.study-group-bar > div { height: 8px; border-radius: 99px; background: var(--app-accent-soft); overflow: hidden; }
+.study-group-bar > div { height: 8px; border-radius: var(--r-pill); background: var(--app-accent-soft); overflow: hidden; }
 .study-group-bar i { display: block; height: 100%; background: var(--app-accent); }
 .study-group-round-head, .study-group-split { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .study-group-round-head h3 { font-size: 19px; font-weight: 750; }

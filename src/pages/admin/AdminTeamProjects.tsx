@@ -133,7 +133,7 @@ function Milestones({ program, act, busy }: { program: TeamProjectDetail; act: A
             <button type="button" className="tp-icon-button" aria-label={`${milestone.title} 위로`} disabled={busy || index === 0} onClick={() => move(index, -1)}><ArrowUp size={16} aria-hidden="true" /></button>
             <button type="button" className="tp-icon-button" aria-label={`${milestone.title} 아래로`} disabled={busy || index === program.milestones.length - 1} onClick={() => move(index, 1)}><ArrowDown size={16} aria-hidden="true" /></button>
             <button type="button" className={actionClass} onClick={() => setEditing(milestone.id)}>{milestone.title} 편집</button>
-            <button type="button" className={`${actionClass} text-[var(--app-danger)]`} disabled={busy} onClick={() => remove(milestone)}>삭제</button>
+            <button type="button" className={`${actionClass} text-[var(--verdict-wrong)]`} disabled={busy} onClick={() => remove(milestone)}>삭제</button>
           </div>
         </>}
     </li>)}</ol>
@@ -157,7 +157,7 @@ function MemberPicker({ team, program, busy, act }: { team: Team; program: TeamP
   return <div className="space-y-2">
     <ListSearch value={query} onChange={setQuery} label={`${team.name} 팀원 검색`} placeholder="이름·기수·학번으로 회원 검색" />
     {addError && <p role="alert" className="tp-field-error">{addError}</p>}
-    {people.isError && <p role="alert" className="text-sm text-[var(--app-danger)]">회원 목록을 불러오지 못했습니다.</p>}
+    {people.isError && <p role="alert" className="text-sm text-[var(--verdict-wrong)]">회원 목록을 불러오지 못했습니다.</p>}
     {query.trim() && people.data && matches.length === 0 && <p className="text-sm text-[var(--app-muted)]">일치하는 회원이 없습니다.</p>}
     {matches.length > 0 && <ul className="tp-member-pick" aria-label="검색 결과">{matches.map(person => {
       const elsewhere = assigned.get(person.studentId)
@@ -192,7 +192,7 @@ function TeamEditor({ program, team, busy, act }: { program: TeamProjectDetail; 
       <label className="text-sm font-semibold">소개 (선택)<textarea maxLength={2000} rows={2} className="tp-input mt-2" value={draft.intro} onChange={event => setDraft({ ...draft, intro: event.target.value })} /></label>
       {formError && <p role="alert" className="tp-field-error">{formError}</p>}
       <div className="flex flex-wrap gap-2"><button disabled={busy || !draft.name.trim()} className={team ? actionClass : primaryClass}>{team ? '팀 정보 저장' : '팀 만들기'}</button>
-        {team && <button type="button" disabled={busy} className={`${actionClass} text-[var(--app-danger)]`} onClick={removeTeam}>{team.name} 팀 삭제</button>}</div>
+        {team && <button type="button" disabled={busy} className={`${actionClass} text-[var(--verdict-wrong)]`} onClick={removeTeam}>{team.name} 팀 삭제</button>}</div>
     </form>
     {team && <div className="space-y-3">
       <h4 className="text-sm font-bold">팀원 {team.members.length}명</h4>
@@ -237,7 +237,7 @@ function BoardSubmission({ programId, team, milestone, act, busy }: { programId:
   return <article className="tp-card space-y-3" aria-label={`${team.name} ${milestone.title} 제출 내용`} aria-live="polite">
     <h4 className="font-bold">{team.name} · {milestone.title}</h4>
     {submissions.isPending && <p role="status" className="text-sm">불러오는 중…</p>}
-    {submissions.isError && <p role="alert" className="text-sm text-[var(--app-danger)]">제출 내용을 불러오지 못했습니다.</p>}
+    {submissions.isError && <p role="alert" className="text-sm text-[var(--verdict-wrong)]">제출 내용을 불러오지 못했습니다.</p>}
     {submissions.data && (submission ? <>
       <SubmissionView submission={submission} />
       <SubmissionTimingForm key={`${submission.id}:${submission.timing}`} programId={programId} submission={submission} act={act} busy={busy} />
@@ -255,7 +255,7 @@ function Board({ programId, act, busy }: { programId: number; act: Act; busy: bo
   return <section aria-labelledby="tp-admin-board" className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-2"><h3 id="tp-admin-board" className="text-lg font-bold">제출 현황</h3><button type="button" className={actionClass} onClick={() => board.refetch()}>새로고침</button></div>
     {board.isPending && <p role="status">불러오는 중…</p>}
-    {board.isError && <p role="alert" className="text-sm text-[var(--app-danger)]">제출 현황을 불러오지 못했습니다.</p>}
+    {board.isError && <p role="alert" className="text-sm text-[var(--verdict-wrong)]">제출 현황을 불러오지 못했습니다.</p>}
     {data && (data.milestones.length === 0 || data.teams.length === 0
       ? <p className="text-sm text-[var(--app-muted)]">제출을 받는 일정과 팀이 있어야 현황이 표시됩니다.</p>
       : <div role="region" aria-label="팀별 제출 현황" tabIndex={0} className="tp-board"><table>
@@ -316,7 +316,7 @@ export default function AdminTeamProjects() {
       catch (cause) { onError(errorText(cause)); return false } finally { setPending(false) }
     }} />}
     {message && <p role="status" className="text-sm">{message}</p>}
-    {error && <p role="alert" className="text-sm text-[var(--app-danger)]">{error}</p>}
+    {error && <p role="alert" className="text-sm text-[var(--verdict-wrong)]">{error}</p>}
     {programs.data.length === 0 && !creating && <p className="tp-card text-sm">아직 팀프가 없습니다. 새 팀프를 만들어 일정과 팀을 등록하세요.</p>}
     {detail.isPending && programId > 0 && <p role="status">불러오는 중…</p>}
     {detail.isError && <p role="alert">팀프를 불러오지 못했습니다. <button className={actionClass} onClick={() => detail.refetch()}>다시 불러오기</button></p>}
@@ -329,7 +329,7 @@ export default function AdminTeamProjects() {
         <TeamEditor program={program} busy={pending} act={act} />
       </section>
       <Board programId={program.id} act={act} busy={pending} />
-      <div className="border-t border-[var(--app-hairline)] pt-4"><button type="button" disabled={pending} className={`${actionClass} text-[var(--app-danger)]`} onClick={removeProgram}>이 팀프 삭제</button></div>
+      <div className="border-t border-[var(--app-hairline)] pt-4"><button type="button" disabled={pending} className={`${actionClass} text-[var(--verdict-wrong)]`} onClick={removeProgram}>이 팀프 삭제</button></div>
     </div>}
   </section>
 }

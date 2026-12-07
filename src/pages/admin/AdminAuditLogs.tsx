@@ -194,7 +194,7 @@ export default function AdminAuditLogs({ formatDateTime }: { formatDateTime: (va
       </div>
 
       {cacheMessage && <p className="shape-cut-sm bg-[var(--app-accent-soft)] px-4 py-3 text-sm font-semibold text-[var(--app-accent-text)]">{cacheMessage}</p>}
-      {cacheError && <p className="shape-cut-sm bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-700">{cacheError}</p>}
+      {cacheError && <p className="shape-cut-sm bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-4 py-3 text-sm font-semibold text-[var(--verdict-wrong)]">{cacheError}</p>}
       {loading && (
         <SkeletonGroup label="로그를 불러오는 중">
           <div className="overflow-hidden rounded-lg border border-[var(--app-hairline)]">
@@ -210,7 +210,7 @@ export default function AdminAuditLogs({ formatDateTime }: { formatDateTime: (va
           </div>
         </SkeletonGroup>
       )}
-      {error && <p className="shape-cut-sm bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-700">{error}</p>}
+      {error && <p className="shape-cut-sm bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-4 py-3 text-sm font-semibold text-[var(--verdict-wrong)]">{error}</p>}
       {!loading && !error && logs.length === 0 && (
         <p className="text-sm text-[var(--theme-body-muted)]">저장된 로그가 없습니다.</p>
       )}

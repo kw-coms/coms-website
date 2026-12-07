@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowUpRight, Download } from 'lucide-react'
 import PageHeading from '../components/PageHeading'
+import ErrorState from '../components/common/ErrorState'
 import WorkComments from '../components/apps/WorkComments'
 import WorkMetrics from '../components/apps/WorkMetrics'
 import { useAuth } from '../contexts/useAuth'
@@ -75,7 +76,7 @@ function WorkDetail({ workId }: { workId: number }) {
       <div className="site-page-inner max-w-4xl">
         <Link to="/apps" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--app-accent-text)] underline"><ArrowLeft size={16} aria-hidden="true" />작품 목록으로</Link>
         {loadState === 'loading' && <p role="status" className="mt-8 text-[var(--app-muted)]">작품을 불러오는 중...</p>}
-        {loadState === 'error' && <div role="alert" className="mt-8 flex flex-wrap items-center gap-3 text-sm text-[var(--app-muted)]">작품을 불러오지 못했습니다.<button type="button" className="apple-action-secondary min-h-11 px-4" onClick={() => { setLoadState('loading'); setAttempt((value) => value + 1) }}>다시 불러오기</button></div>}
+        {loadState === 'error' && <ErrorState className="mt-8" title="작품을 불러오지 못했습니다." onRetry={() => { setLoadState('loading'); setAttempt((value) => value + 1) }} retryLabel="다시 불러오기" />}
         {loadState === 'ready' && work && (
           <>
             <div className="mt-5"><PageHeading>{work.title}</PageHeading></div>
@@ -87,12 +88,12 @@ function WorkDetail({ workId }: { workId: number }) {
                 <button type="button" aria-pressed={Boolean(work.likedByMe)} disabled={likePending} onClick={like} className="apple-action-secondary min-h-11 px-4 text-sm">{likePending ? '저장 중…' : work.likedByMe ? '추천 취소' : '추천하기'}</button>
               ) : !authLoading && <Link to="/login" state={{ from: location }} className="font-semibold text-[var(--app-accent-text)] underline">추천하려면 로그인</Link>}
             </div>
-            {likeError && <p role="alert" className="mt-3 text-sm text-[var(--app-danger)]">{likeError}</p>}
+            {likeError && <p role="alert" className="ui-error mt-3">{likeError}</p>}
             {link && <div className="flex flex-wrap items-baseline gap-3"><a href={link} target="_blank" rel="noreferrer" className="apple-action-primary mt-6 inline-flex min-h-11 items-center gap-2 px-5 text-sm">작품 열기 <ArrowUpRight size={16} aria-hidden="true" /></a><span className="break-all text-sm text-[var(--app-muted)]">{projectAddressLabel(work.linkUrl)}</span></div>}
             {images.length > 0 && <section aria-label="작품 사진" className="mt-7 grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3">
               {images.map(({ id, href }, index) => (
                 <a key={id} href={href} target="_blank" rel="noreferrer" aria-label={`${work.title} 사진 ${index + 1} 크게 보기`}
-                  className={`min-w-0 overflow-hidden rounded-xl border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] ${index === 0 ? 'col-span-full aspect-video' : 'aspect-[4/3]'}`}>
+                  className={`min-w-0 overflow-hidden rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] ${index === 0 ? 'col-span-full aspect-video' : 'aspect-[4/3]'}`}>
                   <img src={href} alt={`${work.title} 사진 ${index + 1}`} loading={index === 0 ? 'eager' : 'lazy'} decoding="async"
                     className="block size-full object-contain" />
                 </a>

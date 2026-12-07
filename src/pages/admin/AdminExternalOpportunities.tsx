@@ -91,7 +91,7 @@ function CollectionPanel() {
       <button type="button" className={action} disabled={!state.data?.enabled || state.data.running || run.isPending}
         onClick={() => run.mutate()}>{run.isPending ? '수집 요청 중…' : '지금 수집'}</button>
     </div>
-    {run.isError && <p role="alert" className="mt-3 text-sm text-[var(--app-danger)]">{run.error.message}</p>}
+    {run.isError && <p role="alert" className="mt-3 text-sm text-[var(--verdict-wrong)]">{run.error.message}</p>}
     {state.data && <div className="mt-3 border-t border-[var(--app-hairline)] pt-3">
       <label className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
         <input type="checkbox" checked={state.data.autoApproval ?? false} disabled={approval.isPending}
@@ -102,7 +102,7 @@ function CollectionPanel() {
         위비티 등 지정 출처에서 날짜가 확인된 새 공고를 자동 공개합니다.
       </p>
       {approval.isPending && <p role="status" className={muted}>자동 승인 설정을 저장하는 중…</p>}
-      {approval.isError && <p role="alert" className="text-sm text-[var(--app-danger)]">{approval.error.message}</p>}
+      {approval.isError && <p role="alert" className="text-sm text-[var(--verdict-wrong)]">{approval.error.message}</p>}
     </div>}
     {Boolean(state.data?.sources.length) && <ul className="mt-3 grid list-none gap-x-5 gap-y-2 border-t border-[var(--app-hairline)] pt-3 text-sm sm:grid-cols-2">
       {state.data?.sources.map(source => <li key={source.key} className="flex min-w-0 flex-wrap justify-between gap-x-3">
@@ -213,7 +213,7 @@ function ReviewEditor({ item, onCancel, onDone }: {
       </div>
     </fieldset>
     {request.isPending && <p role="status" className={muted}>변경 사항을 저장하는 중…</p>}
-    {request.isError && <p role="alert" className="text-sm text-[var(--app-danger)]">{request.error.message}</p>}
+    {request.isError && <p role="alert" className="text-sm text-[var(--verdict-wrong)]">{request.error.message}</p>}
   </form>
 }
 
@@ -277,7 +277,7 @@ export default function AdminExternalOpportunities() {
         공개 목록과 겹치는 대기 공고만 제외합니다. 일괄 자동 승인은 위비티 등 지정 출처의 날짜가 확인된 대기 공고에 적용합니다.
       </p>
       {queue.isPending && <p role="status" className={muted}>대기 공고를 처리하는 중…</p>}
-      {queue.isError && <p role="alert" className="text-sm text-[var(--app-danger)]">{queue.error.message}</p>}
+      {queue.isError && <p role="alert" className="text-sm text-[var(--verdict-wrong)]">{queue.error.message}</p>}
     </div>}
     {message && <p role="status" className={muted}>{message}</p>}
     {list.isPending && <p role="status" className={muted}>공고를 불러오는 중…</p>}

@@ -71,7 +71,7 @@
 	width: 2.25rem;
 	height: 2.25rem;
 	place-items: center;
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	border: 1px solid var(--app-hairline);
 	background: var(--app-surface);
 	color: var(--app-text);
@@ -139,7 +139,7 @@
 }
 
 .coms-draw-chip {
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	border: 1px solid var(--app-hairline);
 	background: var(--app-surface-soft);
 	padding: 0.2rem 0.65rem;
@@ -174,7 +174,7 @@
 	height: 1.7rem;
 	flex: none;
 	place-items: center;
-	border-radius: 9999px;
+	border-radius: var(--r-pill);
 	background: var(--app-accent);
 	color: #fff;
 	font: 800 0.75rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

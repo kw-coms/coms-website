@@ -105,7 +105,7 @@ export default function ReportPostDialog({ onClose, onSubmit }: {
             className="mt-1 w-full rounded border border-[var(--app-hairline)] bg-[var(--app-surface)] px-2 py-2 text-sm text-[var(--theme-body-dark)]"
           />
         </label>
-        {error && <p className="mt-2 text-sm font-semibold text-red-700">{error}</p>}
+        {error && <p className="ui-error mt-2">{error}</p>}
         <div className="coms-confirm-actions">
           <button type="button" className="coms-confirm-cancel" onClick={onClose} disabled={submitting}>
             취소

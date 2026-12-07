@@ -2,6 +2,7 @@ import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type React
 import { Link, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
+import ErrorState from '../../../components/common/ErrorState'
 import PageHeading from '../../../components/PageHeading'
 import MemberLink from '../../../components/MemberLink'
 import { useAuth } from '../../../contexts/useAuth'
@@ -84,7 +85,7 @@ function InterestPanel({ group, refresh }: { group: GroupView; refresh: () => vo
       </fieldset>
       <label className="study-group-field">수준 <select value={level ?? ''} onChange={event => setLevel(event.target.value ? event.target.value as Interest['level'] : undefined)}><option value="">선택 안 함</option>{Object.entries(levelLabels).map(([key, value]) => <option key={key} value={key}>{value}</option>)}</select></label>
     </>}
-    {action.error && <p role="alert" className="study-group-error">{action.error}</p>}
+    {action.error && <p role="alert" className="ui-error">{action.error}</p>}
     <div className="study-group-bars"><h3>관심 수준</h3>{interestBars(summary.levels, summary.total).map(item => <div className="study-group-bar" key={item.key}><span>{levelLabels[item.key as keyof typeof levelLabels] ?? item.key}</span><div><i style={{ width: `${item.width}%` }} /></div><b>{item.count}</b></div>)}
       <h3>선호 시간</h3>{interestBars(summary.slots, summary.total).map(item => <div className="study-group-bar" key={item.key}><span>{slotLabel(item.key)}</span><div><i style={{ width: `${item.width}%` }} /></div><b>{item.count}</b></div>)}
     </div>
@@ -101,7 +102,7 @@ function IntroTab({ group, refresh }: { group: GroupView; refresh: () => void })
       {canJoin && <Button disabled={action.busy} onClick={() => void action.run(() => joinStudyGroup(group.id))}>참여 신청</Button>}
       {group.myMembership?.status === 'PENDING' && <p>참여 승인을 기다리는 중입니다.</p>}
       {group.myMembership?.status === 'APPROVED' && <p>이 스터디에 참여 중입니다.</p>}
-      {action.error && <p role="alert" className="study-group-error">{action.error}</p>}
+      {action.error && <p role="alert" className="ui-error">{action.error}</p>}
     </section>
     <InterestPanel group={group} refresh={refresh} />
     <div className="study-group-related"><Link to="/meet">모임 날짜 투표</Link><Link to="/gatherings">자유 모임</Link></div>
@@ -148,11 +149,11 @@ function RoundCard({ group, session, canEditRounds, refresh }: { group: GroupVie
       <button className="apple-action-primary" disabled={action.busy}>저장</button>
     </form>}
     {session.attendanceOpen && group.myMembership?.status === 'APPROVED' && <form className="study-group-checkin" onSubmit={event => { event.preventDefault(); void action.run(() => checkInToAttendance(code, { studyGroupId: group.id, studySessionId: session.id }).then(refreshRoster)) }}><label>코드 입력 <input inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={code} onChange={event => setCode(event.target.value.replace(/\D/g, ''))} required aria-label="출석 코드" /></label><button className="apple-action-primary" disabled={action.busy}>출석하기</button></form>}
-    {action.error && <p role="alert" className="study-group-error">{action.error}</p>}
+    {action.error && <p role="alert" className="ui-error">{action.error}</p>}
     {rosterQuery.isPending && <p role="status">출석 명단을 불러오는 중…</p>}
-    {rosterQuery.isError && <p role="alert">출석 명단을 불러오지 못했습니다.</p>}
+    {rosterQuery.isError && <p role="alert" className="ui-error">출석 명단을 불러오지 못했습니다.</p>}
     {rosterQuery.isSuccess && <div className="study-group-roster"><h4>이번 출석 · {roster.filter(row => row.status === 'PRESENT' || row.status === 'LATE').length}명</h4>{roster.map(row => <div key={row.studentId} className="study-group-roster-row"><span>{row.name}</span><span>{row.status === 'PRESENT' ? '출석' : row.status === 'LATE' ? '지각' : row.status === 'ABSENT' ? '결석' : '미기록'}{row.checkedAt ? ` · ${row.checkedAt.slice(11, 16)}` : ''}{row.source === 'MANUAL' && group.manager ? ' · 수동' : ''}</span>{group.manager && row.approvedMember && <select aria-label={`${row.name} 출석 상태`} value={row.status ?? ''} disabled={mark.busy} onChange={event => void mark.run(() => markStudyAttendance(group.id, session.id, row.studentId, event.target.value as 'PRESENT' | 'ABSENT' | 'LATE'))}><option value="" disabled>미기록</option><option value="PRESENT">출석</option><option value="LATE">지각</option><option value="ABSENT">결석</option></select>}</div>)}</div>}
-    {mark.error && <p role="alert" className="study-group-error">{mark.error}</p>}
+    {mark.error && <p role="alert" className="ui-error">{mark.error}</p>}
   </article>
 }
 
@@ -167,8 +168,8 @@ function RoundsTab({ group, refresh }: { group: GroupView; refresh: () => void }
   const canEditRounds = group.manager && (group.status === 'RECRUITING' || group.status === 'ACTIVE')
   if (!group.manager && group.myMembership?.status !== 'APPROVED') return <section className={cardClass}>참여가 승인되면 회차와 출석 명단을 볼 수 있습니다.</section>
   return <div className="study-group-stack">
-    {canEditRounds && <form className="study-group-form" onSubmit={create}><h2>회차 만들기</h2><label>날짜 <input type="date" required value={draft.date} onChange={event => setDraft({ ...draft, date: event.target.value })} /></label><label>주제 <input required maxLength={120} value={draft.topic} onChange={event => setDraft({ ...draft, topic: event.target.value })} /></label><label>메모 <textarea value={draft.notes} onChange={event => setDraft({ ...draft, notes: event.target.value })} /></label><button className="apple-action-primary" disabled={action.busy}>회차 추가</button>{action.error && <p role="alert" className="study-group-error">{action.error}</p>}</form>}
-    {query.isPending && <p role="status">회차를 불러오는 중…</p>}{query.isError && <p role="alert">회차를 불러오지 못했습니다. <button onClick={() => void query.refetch()}>다시 시도</button></p>}
+    {canEditRounds && <form className="study-group-form" onSubmit={create}><h2>회차 만들기</h2><label>날짜 <input type="date" required value={draft.date} onChange={event => setDraft({ ...draft, date: event.target.value })} /></label><label>주제 <input required maxLength={120} value={draft.topic} onChange={event => setDraft({ ...draft, topic: event.target.value })} /></label><label>메모 <textarea value={draft.notes} onChange={event => setDraft({ ...draft, notes: event.target.value })} /></label><button className="apple-action-primary" disabled={action.busy}>회차 추가</button>{action.error && <p role="alert" className="ui-error">{action.error}</p>}</form>}
+    {query.isPending && <p role="status">회차를 불러오는 중…</p>}{query.isError && <ErrorState title="회차를 불러오지 못했습니다." onRetry={() => void query.refetch()} />}
     {query.isSuccess && query.data.length === 0 && <section className={cardClass}>아직 등록된 회차가 없습니다.</section>}
     {query.data?.map(session => <RoundCard key={session.id} group={group} session={session} canEditRounds={canEditRounds} refresh={() => { void query.refetch(); void ratesQuery.refetch() }} />)}
     {group.manager && <section className={cardClass}><div className="study-group-split"><h2>멤버별 출석률</h2><Button secondary disabled={action.busy} onClick={() => void csv()}>CSV 다운로드</Button></div>{ratesQuery.isPending && <p role="status">출석률을 불러오는 중…</p>}{ratesQuery.isError && <p role="alert">출석률을 불러오지 못했습니다.</p>}{ratesQuery.data?.map((row: RateRow) => <div className="study-group-rate" key={row.studentId}><span>{row.name}</span><span>{row.attended}/{row.eligible}회 · {attendancePercent(row)}%</span></div>)}</section>}
@@ -190,9 +191,9 @@ function MaterialsTab({ group }: { group: GroupView }) {
   async function download(item: Material) { await action.run(async () => { const blob = await requestBlob(`/api/files/${item.id}/download`); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = item.originalName || item.title; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000) }) }
   if (!allowed) return <section className={cardClass}>참여가 승인되면 스터디 자료를 볼 수 있습니다.</section>
   return <div className="study-group-stack"><section className={cardClass}><div className="study-group-split"><h2>스터디 자료</h2><label>회차 <select value={round} onChange={event => setRound(Number(event.target.value))}><option value={0}>전체</option>{sessions.data?.map(session => <option key={session.id} value={session.id}>{session.roundNo}회 · {session.topic}</option>)}</select></label></div>
-    {query.isPending && <p role="status">자료를 불러오는 중…</p>}{query.isError && <p role="alert">자료를 불러오지 못했습니다. <button onClick={() => void query.refetch()}>다시 시도</button></p>}{query.isSuccess && query.data.length === 0 && <p>등록된 자료가 없습니다.</p>}
+    {query.isPending && <p role="status">자료를 불러오는 중…</p>}{query.isError && <ErrorState title="자료를 불러오지 못했습니다." onRetry={() => void query.refetch()} />}{query.isSuccess && query.data.length === 0 && <p>등록된 자료가 없습니다.</p>}
     <ul className="study-group-materials">{query.data?.map(item => <li key={item.id}><div><strong>{item.title}</strong>{item.description && <p>{item.description}</p>}</div><Button secondary disabled={action.busy} onClick={() => void download(item)}>다운로드</Button></li>)}</ul></section>
-    <form className="study-group-form" onSubmit={submit}><h2>자료 올리기</h2><label>제목 <input required maxLength={120} value={title} onChange={event => setTitle(event.target.value)} /></label><label>설명 <textarea value={description} onChange={event => setDescription(event.target.value)} /></label><label>파일 <input ref={fileInput} type="file" required onChange={event => setFile(event.target.files?.[0] ?? null)} /></label><button className="apple-action-primary" disabled={action.busy || !file}>자료 올리기</button>{action.error && <p role="alert" className="study-group-error">{action.error}</p>}</form>
+    <form className="study-group-form" onSubmit={submit}><h2>자료 올리기</h2><label>제목 <input required maxLength={120} value={title} onChange={event => setTitle(event.target.value)} /></label><label>설명 <textarea value={description} onChange={event => setDescription(event.target.value)} /></label><label>파일 <input ref={fileInput} type="file" required onChange={event => setFile(event.target.files?.[0] ?? null)} /></label><button className="apple-action-primary" disabled={action.busy || !file}>자료 올리기</button>{action.error && <p role="alert" className="ui-error">{action.error}</p>}</form>
   </div>
 }
 
@@ -203,11 +204,11 @@ function MembersTab({ group, refresh }: { group: GroupView; refresh: () => void 
   const action = useAction(() => { void query.refetch(); refresh() })
   const [leaderId, setLeaderId] = useState('')
   if (!group.manager && group.myMembership?.status !== 'APPROVED') return <section className={cardClass}>참여가 승인되면 멤버 목록을 볼 수 있습니다.</section>
-  return <section className={cardClass}><h2>멤버</h2>{query.isPending && <p role="status">멤버를 불러오는 중…</p>}{query.isError && <p role="alert">멤버 목록을 불러오지 못했습니다.</p>}
+  return <section className={cardClass}><h2>멤버</h2>{query.isPending && <p role="status">멤버를 불러오는 중…</p>}{query.isError && <p role="alert" className="ui-error">멤버 목록을 불러오지 못했습니다.</p>}
     {query.data?.filter(member => group.manager || member.status === 'APPROVED').map((member: Membership) => <div className="study-group-member" key={member.studentId}><span><strong><MemberLink studentId={member.studentId} name={member.name} /></strong> · {member.role === 'LEADER' ? '리더' : member.status === 'PENDING' ? '승인 대기' : '멤버'}</span>{group.manager && member.role !== 'LEADER' && <span className="study-group-actions">{member.status === 'PENDING' && <><Button disabled={action.busy} onClick={() => void action.run(() => decideStudyMember(group.id, member.studentId, true))}>승인</Button><Button secondary disabled={action.busy} onClick={() => void action.run(() => decideStudyMember(group.id, member.studentId, false))}>거절</Button></>}{member.status === 'APPROVED' && <Button secondary disabled={action.busy} onClick={() => void action.run(() => removeStudyMember(group.id, member.studentId))}>내보내기</Button>}</span>}</div>)}
     {can('activity.write') && <form className="study-group-inline" onSubmit={event => { event.preventDefault(); void action.run(() => replaceStudyLeader(group.id, leaderId)) }}><label>리더 바꾸기 <input required list="study-leader-options" value={leaderId} onChange={event => setLeaderId(event.target.value)} placeholder="정회원 학번" /></label><datalist id="study-leader-options">{query.data?.filter(member => member.status === 'APPROVED' && member.role !== 'LEADER').map(member => <option key={member.studentId} value={member.studentId} label={member.name} />)}</datalist><button className="apple-action-secondary" disabled={action.busy || !leaderId}>변경</button></form>}
     {group.myMembership && group.myMembership.studentId === user?.studentId && group.myMembership.role !== 'LEADER' && <Button secondary disabled={action.busy} onClick={() => void action.run(() => leaveStudyGroup(group.id))}>스터디 나가기</Button>}
-    {action.error && <p role="alert" className="study-group-error">{action.error}</p>}
+    {action.error && <p role="alert" className="ui-error">{action.error}</p>}
   </section>
 }
 
@@ -251,7 +252,7 @@ function ManageTab({ group, refresh }: { group: GroupView; refresh: () => void }
       </div>
     </form> : <section className={cardClass}><Button secondary disabled={action.busy} onClick={startEdit}>스터디 정보 수정</Button></section>}
     <section className={cardClass}><h2>운영 상태</h2><p>현재 {statusLabel(group.status)}</p><div className="study-group-actions">{group.status === 'PROPOSED' && can('activity.write') && <Button disabled={action.busy} onClick={() => void action.run(() => approveStudyGroup(group.id))}>제안 승인 · 모집 시작</Button>}{group.status === 'RECRUITING' && <Button disabled={action.busy} onClick={() => void action.run(() => startStudyGroup(group.id))}>진행 시작</Button>}{group.status !== 'ENDED' && can('activity.write') && <Button secondary disabled={action.busy} onClick={() => void action.run(() => endStudyGroup(group.id))}>스터디 종료</Button>}</div></section>
-    {action.error && <p role="alert" className="study-group-error">{action.error}</p>}
+    {action.error && <p role="alert" className="ui-error">{action.error}</p>}
   </div>
 }
 
@@ -282,7 +283,7 @@ export default function StudyGroupPage() {
   const refresh = () => { void client.invalidateQueries({ queryKey: ['study', id] }); void client.invalidateQueries({ queryKey: ['study-groups'] }) }
   if (!Number.isSafeInteger(id) || id <= 0) return <main className="study-groups-page"><p>스터디 주소가 올바르지 않습니다.</p></main>
   return <main className="study-groups-page"><div className="study-groups-inner"><Link to="/study/groups" className="study-group-back">← 스터디 모임</Link>
-    {query.isPending && <p role="status">스터디를 불러오는 중…</p>}{query.isError && <p role="alert">스터디를 불러오지 못했습니다. <button onClick={() => void query.refetch()}>다시 시도</button></p>}
+    {query.isPending && <p role="status">스터디를 불러오는 중…</p>}{query.isError && <ErrorState title="스터디를 불러오지 못했습니다." onRetry={() => void query.refetch()} />}
     {query.data && <><header className="study-groups-head"><div><span className="study-group-state">{statusLabel(query.data.status)}</span><PageHeading>{query.data.name}</PageHeading><p>{query.data.topicTags.join(' · ')} · {query.data.schedule || '일정 협의 중'}</p></div></header>
       <div className="study-group-tabs" role="tablist" aria-label="스터디 메뉴" onKeyDown={handleTabKey}>
         {visibleTabs.map((item, index) => <button key={item} id={`${tabsId}-${index}`} type="button" role="tab"

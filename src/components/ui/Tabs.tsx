@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import './ui.css'
 
 export type TabItem = { to: string; label: string; current: boolean }
 

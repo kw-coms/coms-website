@@ -65,7 +65,7 @@ export function EmailVerifyStep({ studentId, email, onDone }: {
   }
 
   const inputClass =
-    'w-full rounded-lg border border-black/10 bg-white px-4 py-3 text-[15px] text-[#1d1d1f] outline-none placeholder:text-[var(--app-subtle)] transition focus:ring-2 focus:ring-[var(--app-accent)]/24'
+    'ui-field w-full min-w-0 placeholder:text-[var(--app-subtle)]'
 
   return (
     <div className="space-y-5">
@@ -95,13 +95,13 @@ export function EmailVerifyStep({ studentId, email, onDone }: {
         </div>
 
         {error && (
-          <p className="rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p>
+          <p className="ui-error ui-error--box">{error}</p>
         )}
 
         <button
           type="submit"
           disabled={verifying || code.length !== 6}
-          className="w-full rounded-lg bg-[var(--app-accent)] px-4 py-3 text-base font-semibold text-white transition hover:bg-[var(--app-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+          className="apple-action-primary inline-flex min-h-12 w-full items-center justify-center px-4 text-base disabled:cursor-not-allowed disabled:opacity-60"
         >
           {verifying ? '인증 중...' : '인증 완료'}
         </button>

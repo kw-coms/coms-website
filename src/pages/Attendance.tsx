@@ -101,7 +101,7 @@ export default function Attendance() {
             {attended.length > 0 && (
               <ul className="mt-3 space-y-2" aria-label="내 출석 기록">
                 {attended.map((session) => (
-                  <li key={session.id} className="flex items-center gap-3 rounded-xl border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-3 text-sm">
+                  <li key={session.id} className="flex items-center gap-3 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-3 text-sm">
                     <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--app-accent)] text-white"><Check size={13} strokeWidth={3} aria-hidden="true" /></span>
                     <span className="min-w-0 flex-1 truncate font-bold text-[var(--app-text)]">{session.title}</span>
                     <span className="shrink-0 text-xs font-semibold text-[var(--app-muted)]">{formatAttendanceTime(session.openedAt)}</span>
@@ -164,7 +164,7 @@ function CheckInPanel({ openSessions, loaded, onChecked }: {
       <button type="submit" disabled={mutation.isPending || code.length !== 4} className="apple-action-primary min-h-11 w-full px-5 text-sm disabled:cursor-not-allowed disabled:opacity-50">
         {mutation.isPending ? '확인 중...' : '출석하기'}
       </button>
-      <p role="status" className={`mt-3 min-h-5 text-sm font-semibold ${result?.tone === 'error' ? 'text-red-600 dark:text-red-300' : 'text-[var(--app-accent-text)]'}`}>
+      <p role="status" className={`mt-3 min-h-5 text-sm font-semibold ${result?.tone === 'error' ? 'text-[var(--verdict-wrong)]' : 'text-[var(--app-accent-text)]'}`}>
         {result?.text}
       </p>
       {/* What can be checked in to right now, so nobody types a code into nothing. */}
@@ -234,7 +234,7 @@ function ManagerPanel({ sessions, openSessions, receivedAt, onChanged }: {
     if (!(await confirmDialog({ message: `"${session.title}" 출석과 ${session.attendeeCount}명의 기록을 지울까요?`, tone: 'danger' }))) return
     deleteMutation.mutate(session.id)
   }
-  const inputClass = 'min-h-10 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] px-3 py-2 text-sm text-[var(--app-text)] outline-none placeholder:text-[var(--app-subtle)]'
+  const inputClass = 'ui-field'
 
   return (
     <div className="border-t border-[var(--app-hairline)] p-4 sm:p-6">
@@ -262,7 +262,7 @@ function ManagerPanel({ sessions, openSessions, receivedAt, onChanged }: {
           {openMutation.isPending ? '여는 중...' : '출석 열기'}
         </button>
       </form>
-      {error && <p role="alert" className="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">{error}</p>}
+      {error && <p role="alert" className="ui-error mt-2">{error}</p>}
 
       {openSessions.length > 0 && (
         <ul className={`mt-5 grid gap-3 ${openSessions.length > 1 ? 'md:grid-cols-2' : ''}`}>
@@ -283,14 +283,14 @@ function ManagerPanel({ sessions, openSessions, receivedAt, onChanged }: {
       {pastSessions.length === 0 ? (
         <p className="mt-2 text-sm text-[var(--app-muted)]">마감된 출석이 아직 없습니다.</p>
       ) : (
-        <ul className="mt-2 divide-y divide-[var(--app-hairline)] rounded-xl border border-[var(--app-hairline)]" aria-label="지난 출석">
+        <ul className="mt-2 divide-y divide-[var(--app-hairline)] rounded-lg border border-[var(--app-hairline)]" aria-label="지난 출석">
           {pastSessions.map((session) => (
             <li key={session.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
               <span className="min-w-0 flex-1 basis-full truncate font-bold text-[var(--app-text)] sm:basis-0">{session.title}</span>
               <span className="mr-auto text-xs font-semibold text-[var(--app-muted)] sm:mr-0">{formatAttendanceTime(session.openedAt)} · {session.openedByName}</span>
               <span className="text-xs font-bold text-[var(--app-accent-text)]">{session.attendeeCount}명</span>
               <button type="button" onClick={() => setRosterId(session.id)} className="text-xs font-semibold text-[var(--app-accent-text)] hover:underline">명단</button>
-              <button type="button" onClick={() => handleDelete(session)} aria-label={`${session.title} 지우기`} className="text-red-500 hover:text-red-400">
+              <button type="button" onClick={() => handleDelete(session)} aria-label={`${session.title} 지우기`} className="text-[var(--verdict-wrong)] hover:opacity-80">
                 <Trash2 size={14} aria-hidden="true" />
               </button>
             </li>
@@ -372,7 +372,7 @@ function AttendeeList({ id, onClose }: { id: number; onClose: () => void }) {
   const detailQuery = useQuery({ queryKey: ['attendance', 'session', id], queryFn: () => getAttendanceSession(id), refetchInterval: 5000 })
   const detail = detailQuery.data
   return (
-    <section className="mt-5 rounded-xl border border-[var(--app-hairline)] bg-[var(--app-surface)] p-4" aria-label="출석한 사람">
+    <section className="mt-5 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] p-4" aria-label="출석한 사람">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-bold text-[var(--app-text)]">
           {detail ? `${detail.session.title} · ${detail.attendees.length}명` : '출석한 사람'}
@@ -380,7 +380,7 @@ function AttendeeList({ id, onClose }: { id: number; onClose: () => void }) {
         <button type="button" onClick={onClose} className="apple-action-secondary min-h-8 px-3 text-xs">닫기</button>
       </div>
       {detailQuery.isLoading && <p className="mt-3 text-sm text-[var(--app-muted)]">불러오는 중...</p>}
-      {detailQuery.isError && <p role="alert" className="mt-3 text-sm font-semibold text-red-600 dark:text-red-300">{(detailQuery.error as Error)?.message || '명단을 불러오지 못했습니다.'}</p>}
+      {detailQuery.isError && <p role="alert" className="ui-error mt-3">{(detailQuery.error as Error)?.message || '명단을 불러오지 못했습니다.'}</p>}
       {detail && detail.attendees.length === 0 && <p className="mt-3 text-sm text-[var(--app-muted)]">아직 출석한 사람이 없습니다.</p>}
       {detail && detail.attendees.length > 0 && (
         <ol className="mt-3 flex flex-wrap gap-2">
@@ -450,7 +450,7 @@ function SummaryPanel() {
           CSV 내보내기
         </button>
       </div>
-      <div className="mt-3 max-h-[28rem] overflow-auto rounded-xl border border-[var(--app-hairline)]">
+      <div className="mt-3 max-h-[28rem] overflow-auto rounded-lg border border-[var(--app-hairline)]">
         <table className="w-full min-w-[18rem] text-left text-sm">
           <thead className="sticky top-0 z-[1] bg-[var(--app-surface)] text-xs font-semibold text-[var(--app-muted)]">
             <tr>

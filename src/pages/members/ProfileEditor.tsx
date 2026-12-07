@@ -17,9 +17,9 @@ import ProfileAvatar from './ProfileAvatar'
 const fieldClass = 'min-w-0'
 const labelClass = 'mb-1.5 flex items-baseline justify-between gap-3 text-sm font-semibold text-[var(--app-text)]'
 const counterClass = 'text-[13px] font-normal tabular-nums text-[var(--app-subtle)]'
-const controlClass = 'w-full rounded-lg border border-[var(--app-hairline-strong)] bg-[var(--app-surface)] px-3 text-base text-[var(--app-text)] outline-none placeholder:text-[var(--app-subtle)] focus:border-[var(--app-accent)] focus:ring-2 focus:ring-[var(--app-accent-border)] sm:text-sm'
-const inputClass = `h-11 ${controlClass}`
-const textareaClass = `min-h-30 resize-y py-2.5 leading-relaxed ${controlClass}`
+const controlClass = 'ui-field w-full'
+const inputClass = controlClass
+const textareaClass = `min-h-30 resize-y leading-relaxed ${controlClass}`
 const secondarySmallClass = 'apple-action-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3.5 text-[13px]'
 const toggleClass = (active: boolean) => `inline-flex h-8 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] disabled:cursor-not-allowed disabled:opacity-45 ${active
   ? 'border-[var(--app-accent-border)] bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]'
@@ -38,7 +38,7 @@ export default function ProfileEditor() {
     staleTime: 0,
   })
   if (query.isPending) return <p role="status" className="text-sm text-[var(--app-muted)]">프로필을 불러오는 중…</p>
-  if (!query.data) return <p role="alert" className="text-sm text-[var(--app-danger)]">프로필을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
+  if (!query.data) return <p role="alert" className="ui-error">프로필을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
   return <EditorForm profile={query.data} />
 }
 
@@ -178,7 +178,7 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
         )}
       </fieldset>
 
-      {error && <p role="alert" className="flex items-center gap-1.5 text-[13px] text-[var(--app-danger)]"><AlertCircle size={14} aria-hidden="true" />{error}</p>}
+      {error && <p role="alert" className="ui-error flex items-center gap-1.5"><AlertCircle size={14} aria-hidden="true" />{error}</p>}
       <button type="submit" disabled={save.isPending} aria-busy={save.isPending}
         className="apple-action-primary inline-flex h-11 items-center justify-center gap-2 px-5 text-sm disabled:cursor-not-allowed disabled:opacity-45">
         {save.isPending && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}프로필 저장

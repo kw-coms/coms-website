@@ -1,7 +1,7 @@
 .of-page { max-width: 880px; }
 .of-card {
   padding: clamp(16px, 3.5vw, 28px);
-  border-radius: 20px;
+  border-radius: var(--r-md);
   background: var(--app-surface-soft);
   min-width: 0;
 }
@@ -13,7 +13,7 @@
   min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--app-hairline);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--app-muted);
@@ -41,7 +41,7 @@
   display: grid;
   gap: 10px;
   padding: 16px 18px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: var(--app-surface-soft);
   min-width: 0;
 }
@@ -71,7 +71,7 @@
   align-items: center;
   min-height: 22px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
@@ -121,7 +121,7 @@
   align-items: center;
   min-height: 24px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 0.75rem;
   font-weight: 700;
   background: var(--app-surface);
@@ -129,8 +129,8 @@
   border: 1px solid var(--app-hairline);
 }
 .of-chip[data-tone="accent"] { background: var(--app-accent-soft); color: var(--app-accent-text); border-color: transparent; }
-.of-error { color: var(--app-danger); font-size: 0.875rem; }
-.of-admin-term { display: grid; gap: 14px; padding: clamp(14px, 3vw, 22px); border-radius: 18px; background: var(--app-surface-soft); min-width: 0; }
+.of-error { color: var(--verdict-wrong); font-size: 0.875rem; }
+.of-admin-term { display: grid; gap: 14px; padding: clamp(14px, 3vw, 22px); border-radius: var(--r-md); background: var(--app-surface-soft); min-width: 0; }
 .of-officers { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .of-officer { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--app-hairline); border-radius: 12px; background: var(--app-bg); min-width: 0; }
 .of-add { display: grid; grid-template-columns: 8rem minmax(0, 1fr) auto; gap: 12px; align-items: end; }
@@ -138,7 +138,7 @@
 .of-picker { display: grid; gap: 10px; padding-top: 4px; }
 .of-pick-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .of-pick-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px; border: 1px solid var(--app-hairline); border-radius: 12px; min-width: 0; }
-.of-issues { padding: 12px 14px; border: 1px solid var(--app-danger); border-radius: 12px; color: var(--app-danger); font-size: 0.875rem; }
+.of-issues { padding: 12px 14px; border: 1px solid var(--verdict-wrong); border-radius: 12px; color: var(--verdict-wrong); font-size: 0.875rem; }
 .of-issues ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 .of-issues code { display: block; margin-top: 2px; color: var(--app-muted); overflow-wrap: anywhere; white-space: pre-wrap; }
 .of-table { overflow-x: auto; }

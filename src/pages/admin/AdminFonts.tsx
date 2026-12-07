@@ -88,7 +88,7 @@ export default function AdminFonts() {
           </button>
         </div>
         <p className="mt-2 text-xs text-[var(--theme-body-muted)]">woff, woff2 우선 지원. ttf, otf도 허용하며 최대 2MB입니다.</p>
-        {error && <p className="mt-2 text-sm font-semibold text-red-600">{error}</p>}
+        {error && <p className="mt-2 text-sm font-semibold text-[var(--verdict-wrong)]">{error}</p>}
       </form>
 
       <p className="rounded-lg border border-[var(--app-hairline)] bg-black/5 px-4 py-3 text-xs leading-5 text-[var(--theme-body-muted)]">

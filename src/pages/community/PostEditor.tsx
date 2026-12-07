@@ -237,7 +237,7 @@ function PostEditorForm({ initialPost, onCancel, onSave, user }: PostEditorProps
   return (
     <>
       {pendingDraft && <DraftConflictNotice savedAt={pendingDraft.savedAt} updatedAt={typeof initialPost?.updatedAt === 'string' ? initialPost.updatedAt : null} onApply={() => applyDraft(pendingDraft)} onKeep={keepCurrent} className="mx-4 mt-4 sm:mx-5" />}
-      {draft.saveFailed && <p role="alert" className="mx-4 mt-4 text-xs font-semibold text-red-500 sm:mx-5">임시 저장하지 못했어요. 저장 공간이 부족하거나 막혀 있습니다. 이 페이지를 떠나면 작성한 내용이 사라질 수 있어요.</p>}
+      {draft.saveFailed && <p role="alert" className="ui-error mx-4 mt-4 sm:mx-5">임시 저장하지 못했어요. 저장 공간이 부족하거나 막혀 있습니다. 이 페이지를 떠나면 작성한 내용이 사라질 수 있어요.</p>}
       {draft.sessionEnded && <p role="alert" className="mx-4 mt-4 text-sm font-semibold">다른 탭에서 로그인 상태가 변경되었습니다. 다시 로그인해주세요.</p>}
       {restored && <DraftNotice onDiscard={discardDraft} className="mx-4 mt-4 sm:mx-5" />}
     <form onSubmit={submit} className="community-compose-form min-w-0">
@@ -282,7 +282,7 @@ function PostEditorForm({ initialPost, onCancel, onSave, user }: PostEditorProps
         />
       </div>
 
-      {error && <p role="alert" className="community-compose-error order-5 text-sm font-semibold text-red-500 lg:col-start-2">{error}</p>}
+      {error && <p role="alert" className="ui-error community-compose-error order-5 lg:col-start-2">{error}</p>}
       {pendingPost && !saving && (
         <p className="order-5 text-xs font-semibold text-[var(--app-muted)] lg:col-start-2">
           첨부 업로드가 끝나지 않았습니다. &lsquo;글 등록&rsquo;을 다시 누르면 이어서 올리고, 취소하면 등록을 되돌립니다.

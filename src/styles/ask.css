@@ -12,7 +12,7 @@
   min-width: 44px;
   padding: 0 1rem;
   border: 1px solid var(--app-hairline-strong);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--app-surface-elevated);
   color: var(--app-text);
   font-size: 0.85rem;

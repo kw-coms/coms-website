@@ -487,7 +487,7 @@ export default function AdminRoster() {
           </button>
         </form>
         {addResult && <p className="mt-2 text-xs font-semibold text-[var(--app-accent-text)]">{addResult}</p>}
-        {addError && <p className="mt-2 text-xs font-semibold text-red-600">{addError}</p>}
+        {addError && <p className="mt-2 text-xs font-semibold text-[var(--verdict-wrong)]">{addError}</p>}
       </div>
 
       <div className="rounded-lg border border-[var(--app-hairline)] bg-black/5 p-4">
@@ -519,7 +519,7 @@ export default function AdminRoster() {
             </div>
           </SkeletonGroup>
         )}
-        {rosterError && <p className="mt-4 shape-cut-sm bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-700">{rosterError}</p>}
+        {rosterError && <p className="mt-4 shape-cut-sm bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-4 py-3 text-sm font-semibold text-[var(--verdict-wrong)]">{rosterError}</p>}
         {!loadingRoster && !rosterError && roster.length === 0 && (
           <p className="mt-4 text-sm text-[var(--theme-body-muted)]">등록된 명부가 없습니다.</p>
         )}
@@ -661,10 +661,10 @@ export default function AdminRoster() {
                               </button>
                             </div>
                           )}
-                          {applyError?.id === member.id && <p role="alert" className="mb-2 text-xs text-red-600">{applyError.message}</p>}
+                          {applyError?.id === member.id && <p role="alert" className="mb-2 text-xs text-[var(--verdict-wrong)]">{applyError.message}</p>}
                           <div className="flex gap-3">
                             <button type="button" onClick={() => startEdit(member)} className="text-xs font-semibold text-blue-500 hover:underline">편집</button>
-                            <button type="button" onClick={() => handleDelete(member)} className="text-xs font-semibold text-red-500 hover:underline">삭제</button>
+                            <button type="button" onClick={() => handleDelete(member)} className="text-xs font-semibold text-[var(--verdict-wrong)] hover:underline">삭제</button>
                           </div>
                         </td>
                       </>
@@ -709,7 +709,7 @@ export default function AdminRoster() {
           </p>
         )}
         {error && (
-          <p className="mt-3 shape-cut-sm bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-700">
+          <p className="mt-3 shape-cut-sm bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-4 py-3 text-sm font-semibold text-[var(--verdict-wrong)]">
             {error}
           </p>
         )}
