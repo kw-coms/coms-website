@@ -17,6 +17,8 @@ for (const visibility of ['PUBLIC', 'MEMBERS', 'OFFICERS', 'SELECTED', 'GROUP'])
   for (const granted of [false, true]) {
     rows = [{ id: 1, title: '내 자료', originalName: 'own.txt', uploadedBy: 'owner', visibility, selectedStudentIds: [], uploadedAt: '2026-11-24T00:00:00' }]
     const mayChange = visibility !== 'GROUP' && (granted || visibility === 'PUBLIC' || visibility === 'MEMBERS')
+    // Widening to PUBLIC needs the grant; an ungranted owner may only keep it or narrow it.
+    const mayPublish = mayChange && (granted || visibility === 'PUBLIC')
     await act(async () => {
       root.render(h(AuthContext.Provider, { value: {
         user: { studentId: 'owner', role: 'USER' }, loading: false,
@@ -24,15 +26,17 @@ for (const visibility of ['PUBLIC', 'MEMBERS', 'OFFICERS', 'SELECTED', 'GROUP'])
       } }, h(AdminFiles, { key: `${visibility}:${granted}` })))
       await new Promise(setImmediate)
     })
-    assert.equal(!!host.querySelector('select[aria-label="내 자료 공개 범위"]'), mayChange,
-      `admin visibility control: ${visibility}, grant=${granted}`)
+    const select = host.querySelector('select[aria-label="내 자료 공개 범위"]')
+    assert.equal(!!select, mayChange, `admin visibility control: ${visibility}, grant=${granted}`)
+    if (select) assert.equal(select.querySelector('option[value="PUBLIC"]').disabled, !mayPublish,
+      `admin public option: ${visibility}, grant=${granted}`)
     await act(async () => {
       [...host.querySelectorAll('button')].find(button => button.textContent === '수정').click()
       await new Promise(setImmediate)
     })
     const publicChoice = host.querySelector('input[type="radio"][value="PUBLIC"]')
     assert.ok(publicChoice, 'the owner can still open the metadata editor')
-    assert.equal(publicChoice.disabled, !mayChange,
+    assert.equal(publicChoice.disabled, !mayPublish,
       `form visibility control: ${visibility}, grant=${granted}`)
     assert.equal(!!host.querySelector('input[type="radio"][value="GROUP"]'), visibility === 'GROUP',
       'only existing study materials display the fixed group audience')

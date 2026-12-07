@@ -323,7 +323,24 @@ class ArchiveVisibilityIntegrationTest {
     }
 
     @Test
-    void uploaderWithoutGrantCanOnlySwitchBetweenPublicAndMembers() throws Exception {
+    void publishingANewUploadToEveryoneNeedsTheVisibilityGrant() throws Exception {
+        var upload = multipart("/api/files")
+                .file(new MockMultipartFile("files", "open.pdf", "application/pdf", "%PDF-1.4".getBytes()))
+                .param("title", "외부 공개 시도").param("visibility", "PUBLIC");
+        long before = files.count();
+        assertThat(status(upload, uploaderId)).isEqualTo(403);
+        assertThat(files.count()).isEqualTo(before);
+
+        overrides.saveAndFlush(new MemberPermissionOverride(uploaderId, Permission.ARCHIVE_VISIBILITY,
+                MemberPermissionOverride.Effect.GRANT, ids.get(Member.Role.ADMIN)));
+        assertThat(status(multipart("/api/files")
+                .file(new MockMultipartFile("files", "open.pdf", "application/pdf", "%PDF-1.4".getBytes()))
+                .param("title", "외부 공개").param("visibility", "PUBLIC"), uploaderId)).isEqualTo(200);
+        assertThat(body(get("/api/files"), null).toString()).contains("외부 공개");
+    }
+
+    @Test
+    void uploaderWithoutGrantCanOnlyNarrowPublicOrMembersToMembers() throws Exception {
         for (boolean put : List.of(false, true)) {
             for (ArchiveFile.Visibility from : List.of(ArchiveFile.Visibility.PUBLIC, ArchiveFile.Visibility.MEMBERS,
                     ArchiveFile.Visibility.OFFICERS, ArchiveFile.Visibility.SELECTED)) {
@@ -331,8 +348,9 @@ class ArchiveVisibilityIntegrationTest {
                         ArchiveFile.Visibility.OFFICERS, ArchiveFile.Visibility.SELECTED)) {
                     Long id = upload("transition", from, uploaderId,
                             from == ArchiveFile.Visibility.SELECTED ? Set.of(chosenId) : Set.of());
+                    // Widening to PUBLIC needs the grant; keeping PUBLIC or narrowing to MEMBERS does not.
                     boolean basic = (from == ArchiveFile.Visibility.PUBLIC || from == ArchiveFile.Visibility.MEMBERS)
-                            && (to == ArchiveFile.Visibility.PUBLIC || to == ArchiveFile.Visibility.MEMBERS);
+                            && (to == ArchiveFile.Visibility.MEMBERS || to == from);
                     assertThat(changeVisibility(id, to, uploaderId, put))
                             .as("%s %s -> %s", put ? "PUT" : "PATCH", from, to).isEqualTo(basic ? 200 : 403);
                     assertThat(files.findById(id).orElseThrow().getVisibility()).isEqualTo(basic ? to : from);

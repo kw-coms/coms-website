@@ -155,16 +155,50 @@ class ArchiveServiceTest {
         ArchiveService failingService = new ArchiveService(files, attachments, failingStorage, members,
                 mock(ArchiveFileVoteRepository.class), mock(RichContentSanitizer.class), mock(AuditLogService.class),
                 mock(RichBodyMediaService.class), mock(PermissionService.class), mock(StudyAccessService.class),
-                mock(com.coms.backend.repository.StudySessionRepository.class));
+                mock(com.coms.backend.repository.StudySessionRepository.class), java.time.Clock.systemUTC(), Long.MAX_VALUE, 1000);
 
         assertThatThrownBy(() -> failingService.uploadGroup("자료", null, "GENERAL",
                 List.of(pdf("first.pdf", "%PDF-1.4 first"), pdf("second.pdf", "%PDF-1.4 second")), "2026123456"))
                 .isInstanceOf(IOException.class).hasMessage("second write failed");
 
         verify(failingStorage).delete("first-stored");
-        verifyNoInteractions(files, attachments);
+        // The storage-quota read is the only repository call; nothing was written.
+        verify(attachments).sumFileSizeByUploader("2026123456");
+        org.mockito.Mockito.verifyNoMoreInteractions(attachments);
+        verifyNoInteractions(files);
         assertThat(archiveFileRepository.count()).isZero();
         assertThat(attachmentRepository.count()).isZero();
+    }
+
+    @Test
+    void memberStorageCapAndDailyUploadCountStopUploadsBeforeAnythingIsStored() throws Exception {
+        Member member = new Member();
+        member.setStudentId("2026000077");
+        member.setRole(Member.Role.ASSOCIATE);
+        MemberRepository members = mock(MemberRepository.class);
+        when(members.findByStudentId(member.getStudentId())).thenReturn(Optional.of(member));
+        ArchiveAttachmentRepository attachments = mock(ArchiveAttachmentRepository.class);
+        StorageService storage = mock(StorageService.class);
+        when(storage.store(any(MultipartFile.class))).thenThrow(new IOException("disk"));
+        ArchiveService limited = new ArchiveService(mock(ArchiveFileRepository.class), attachments, storage, members,
+                mock(ArchiveFileVoteRepository.class), mock(RichContentSanitizer.class), mock(AuditLogService.class),
+                mock(RichBodyMediaService.class), mock(PermissionService.class), mock(StudyAccessService.class),
+                mock(com.coms.backend.repository.StudySessionRepository.class), java.time.Clock.systemUTC(), 1000, 1);
+        MockMultipartFile file = pdf("notes.pdf", "%PDF-1.4 notes");
+
+        when(attachments.sumFileSizeByUploader(member.getStudentId())).thenReturn(1000L - file.getSize() + 1);
+        assertThatThrownBy(() -> limited.uploadGroup("자료", null, "GENERAL", List.of(file), member.getStudentId()))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode().value()).isEqualTo(413));
+        verifyNoInteractions(storage);
+
+        when(attachments.sumFileSizeByUploader(member.getStudentId())).thenReturn(0L);
+        assertThatThrownBy(() -> limited.uploadGroup("자료", null, "GENERAL", List.of(file), member.getStudentId()))
+                .isInstanceOf(IOException.class);
+        assertThatThrownBy(() -> limited.uploadGroup("자료", null, "GENERAL", List.of(file), member.getStudentId()))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode().value()).isEqualTo(429));
+        verify(storage, org.mockito.Mockito.times(1)).store(any(MultipartFile.class));
     }
 
     @Test
@@ -326,7 +360,7 @@ class ArchiveServiceTest {
                 mock(StorageService.class), members, mock(ArchiveFileVoteRepository.class),
                 mock(RichContentSanitizer.class), mock(AuditLogService.class),
                 mock(RichBodyMediaService.class), mock(PermissionService.class), mock(StudyAccessService.class),
-                mock(com.coms.backend.repository.StudySessionRepository.class));
+                mock(com.coms.backend.repository.StudySessionRepository.class), java.time.Clock.systemUTC(), Long.MAX_VALUE, 1000);
 
         assertThatThrownBy(() -> service.getAndIncrementView(88L, viewer.getStudentId()))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
