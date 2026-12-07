@@ -8,6 +8,7 @@ import { sentryVitePlugin } from '@sentry/vite-plugin'
 import { visualizer } from 'rollup-plugin-visualizer'
 import { VitePWA } from 'vite-plugin-pwa'
 import { PUBLIC_PAGE_META, renderPublicPageHtml } from './src/routes/publicPageMeta.ts'
+import { ANSWER_SOURCE_FILES, answerSourcePath, stripExerciseAnswers } from './scripts/exercise-answers.mjs'
 
 const pkg = JSON.parse(readFileSync(fileURLToPath(new URL('./package.json', import.meta.url)), 'utf8'))
 
@@ -44,6 +45,18 @@ const analyzePlugins = process.env.ANALYZE
 // One HTML file per public page (dist/recruit.html, ...) carrying that page's title,
 // description and canonical URL, so a shared link previews the page instead of the home page.
 // nginx.frontend.conf serves $uri.html before falling back to index.html; the app is the same.
+// Reference solutions and explanations stay out of the bundle: the runner serves them to admins and,
+// once an admin publishes one, to members (runner/club-answers.mjs).
+const answerSources = new Set(ANSWER_SOURCE_FILES.map((name) => fileURLToPath(new URL(`./${answerSourcePath(name)}`, import.meta.url))))
+const stripAnswersPlugin = {
+  name: 'coms-strip-exercise-answers',
+  enforce: 'pre',
+  transform(code, id) {
+    const file = id.split('?')[0]
+    return answerSources.has(file) ? { code: stripExerciseAnswers(code, file), map: null } : null
+  },
+}
+
 const publicPageHtmlPlugin = {
   name: 'coms-public-page-html',
   apply: 'build',
@@ -136,7 +149,7 @@ const pwaPlugin = VitePWA(pwaOptions)
 
 export default defineConfig({
   // sentryVitePlugin must come AFTER react/tailwind so it sees the final build output.
-  plugins: [react(), tailwindcss(), pwaPlugin, publicPageHtmlPlugin, ...sentryPlugins, ...analyzePlugins],
+  plugins: [stripAnswersPlugin, react(), tailwindcss(), pwaPlugin, publicPageHtmlPlugin, ...sentryPlugins, ...analyzePlugins],
   define: {
     __STUDY_EXERCISE_FIXTURES__: JSON.stringify(process.env.STUDY_EXERCISE_FIXTURES === '1'),
     __APP_VERSION__: JSON.stringify(pkg.version || '0.0.0'),

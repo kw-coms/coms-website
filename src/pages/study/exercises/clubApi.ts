@@ -69,3 +69,13 @@ export async function requestCatalogStats(signal?: AbortSignal): Promise<Catalog
       })) throw new Error('문제 통계 응답을 확인하지 못했습니다.')
   return response as CatalogStatsResponse
 }
+
+/** Which reference answers members may open; admins may open and publish every one. */
+export interface AnswerAccess { published: string[]; canManage: boolean }
+export interface ProblemAnswerView { problem: string; solution: Record<string, string>; explain: string; published: boolean }
+
+export const requestAnswerAccess = (signal?: AbortSignal) => requestJudgeClub<AnswerAccess>({ action: 'answer-list' }, signal)
+export const requestProblemAnswer = (problem: string, signal?: AbortSignal) =>
+  requestJudgeClub<ProblemAnswerView>({ action: 'answer-get', problem }, signal)
+export const publishProblemAnswer = (problem: string, published: boolean) =>
+  requestJudgeClub<{ problem: string; published: boolean }>({ action: 'answer-publish', problem, published })

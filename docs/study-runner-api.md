@@ -65,6 +65,12 @@ New tournament configurations can specify 1–12 weighted problems and a duratio
 
 The authenticated `problem-*` club actions manage drafts, review and the published catalog. `problem-catalog` returns the numbered problem statement and examples. To verify a saved draft, send `{ "action": "problem-verify", "authoringId": "…" }` to `/study/api/run`. The runner executes the stored reference against the stored examples and private cases, using its regular queue. Publication assigns a durable COM’s number once the current draft passes and the president publishes it. Case inputs and expected outputs stay in the private state volume.
 
+Reference answers of the built-in exercises are not in the web build: the Vite plugin in `vite.config.js` empties each exercise's `solution` (keeping its language keys) and `explain`. `scripts/gen-judge-answers.mjs` writes them to `runner/answers.json`, and `tests/judgeAnswers.test.mjs` fails when that file is stale or a stripped bundle still holds an answer. The `answer-*` club actions serve them:
+
+- `answer-list` returns `{ published: [exercise id], canManage }`.
+- `answer-get` with `problem` returns `{ problem, solution, explain, published }` to an admin, or to a member once the answer is published. Otherwise it answers 403; an unknown id answers 404.
+- `answer-publish` with `problem` and a boolean `published` is admin-only (`X-Runner-Role: ADMIN`). Published ids are kept in `club/answers.json` in the runner state volume.
+
 `scripts/gen-numbered-judge.mjs` regenerates the runner bank after edits to COM’s study problems. To refresh the archive, pass the trusted DailyCoding catalog module from [`2b4fe3c9`](https://github.com/choijunhuk/dailycoding-final/blob/2b4fe3c9e93f3b7a05a5a9da6c80c2603f37c323/dailycoding-server/src/shared/problemCatalog.js). The browser archive contains statements and public examples. The runner image carries the separate case bank. Repository readers can inspect the source cases, so the practice results are not an anti-cheat guarantee for contests.
 
 ### Errors

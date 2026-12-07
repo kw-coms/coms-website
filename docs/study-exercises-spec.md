@@ -32,8 +32,8 @@ export interface Exercise {
   mode: 'stdio' | 'function' // function: the student writes only a function/class; the harness supplies main
   harness?: Partial<Record<ExLang, string>> // function mode: full program containing the line `/*@USER@*/` (C/Java) or `#@USER@` (Python) replaced by the student's code
   starter: Partial<Record<ExLang, string>>  // what the editor starts with (function signature, or a near-empty main for stdio)
-  solution: Partial<Record<ExLang, string>> // reference; shown only after solving or after "답 보기"
-  explain: string            // solution explanation (mini-markdown), shown with the solution
+  solution: Partial<Record<ExLang, string>> // reference; stripped from the build, served by the runner (admins, or members once published)
+  explain: string            // solution explanation (mini-markdown), stripped and served with the solution
   hints: string[]            // 1–3, revealed one at a time
   compare?: 'tokens' | 'lines' | { float: number } // default 'tokens' (whitespace-insensitive), float: abs/rel tolerance per numeric token
 }

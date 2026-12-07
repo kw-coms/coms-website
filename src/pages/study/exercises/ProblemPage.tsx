@@ -20,12 +20,13 @@ import { runTests } from './api'
 import { MiniMarkdown } from './markdown'
 import { exercisesFor, findExercise, findNumberedExercise } from './problems'
 import { exercisePath, numberedProblemPath } from './problemNumbers'
-import { flushSaves, markOpened, markViewed, readProgress, recordAttempt, saveCode, scheduleSaveCode, useProgress } from './progress'
+import { flushSaves, markOpened, readProgress, recordAttempt, saveCode, scheduleSaveCode, useProgress } from './progress'
 import { LANG_NAMES, type ExLang, type Exercise, type WebExercise } from './types'
 import { numberedLanguages } from './judgeLanguages'
 import WebWorkspace from './WebWorkspace'
 import { JudgeTierBadge } from './JudgeTierBadge'
 import ProblemHelp from './ProblemHelp'
+import ProblemAnswer from './ProblemAnswer'
 import SubmissionsTable from './SubmissionsTable'
 import { SUBMISSIONS_KEY, formatAgo, useSubmissions } from './submissions'
 import ClubVote from './ClubVote'
@@ -82,20 +83,6 @@ function CodePane({ lang, initial, appearance, editorRef, onChange, onRun, onSub
   }, [lang, editorRef])
   useEffect(() => { editorRef.current?.setAppearance(appearance) }, [appearance, editorRef])
   return <div ref={host} className="ex-editor" />
-}
-
-function SolutionEditor({ lang, code }: { lang: BlockLang; code: string }) {
-  const host = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    let disposed = false
-    let editor: PgEditor | null = null
-    if (host.current) void createEditor({
-      parent: host.current, lang, doc: code, label: '참고 답안', readOnly: true,
-      onChange: () => {}, onRun: () => {},
-    }).then((instance) => { if (disposed) instance.destroy(); else editor = instance })
-    return () => { disposed = true; editor?.destroy() }
-  }, [lang, code])
-  return <div ref={host} className="ex-editor ex-solution-editor" />
 }
 
 function OutputBox({ title, value }: { title: string; value: string }) {
@@ -225,7 +212,6 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
   })
   const [stdin, setStdin] = useState(web ? '' : problem.examples[0]?.stdin ?? '')
   const [shownHints, setShownHints] = useState(0)
-  const [showSolution, setShowSolution] = useState(false)
   const [busy, setBusy] = useState(false)
   const [runningKind, setRunningKind] = useState<'run' | 'grade' | 'examples'>('run')
   const [exampleReport, setExampleReport] = useState<GradeReport | null>(null)
@@ -347,11 +333,6 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
     } catch (error) { if (!controller.signal.aborted) setMessage(error instanceof Error ? error.message : '채점에 실패했어요.') }
     finally { setBusy(false); abortRef.current = null }
   }, [web, busy, countdown, canSubmit, problem, lang, number, battleCode, tournament, queryClient])
-  const revealSolution = () => {
-    if (!solved && !record?.viewed && !window.confirm('스스로 풀어 보는 게 실력이 늘어요. 그래도 볼까요?')) return
-    markViewed(problem.id)
-    setShowSolution(true)
-  }
   const reset = () => {
     if (web || busy || !window.confirm('코드를 처음 상태로 되돌릴까요?')) return
     const starter = problemStarter(problem, lang, settings)
@@ -447,7 +428,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
         </>}
         {number === undefined &&
           (problem.hints.length > 0 && <section className="ex-hints"><h2>힌트</h2>{problem.hints.slice(0, shownHints).map((hint, index) => <div key={index}><MiniMarkdown text={hint} /></div>)}{shownHints < problem.hints.length && <button type="button" onClick={() => setShownHints((count) => count + 1)}>힌트 하나 보기</button>}</section>)}
-        {!competing && (web || problem.solution[lang]) && <section className="ex-solution"><button type="button" onClick={revealSolution}>답 보기</button>{showSolution && <div><h2>참고 답안</h2>{web ? <><h3>HTML</h3><SolutionEditor lang="html" code={problem.solution.html} /><h3>CSS</h3><SolutionEditor lang="css" code={problem.solution.css} /><h3>JavaScript</h3><SolutionEditor lang="js" code={problem.solution.js} /></> : <SolutionEditor lang={lang} code={problem.solution[lang] ?? ''} />}{problem.explain && <MiniMarkdown text={problem.explain} />}</div>}</section>}
+        {!competing && Object.keys(problem.solution).length > 0 && (web || Object.hasOwn(problem.solution, lang)) && <ProblemAnswer key={problem.id} problemId={problem.id} lang={web ? 'html' : lang} web={web} studentId={user.studentId} confirmFirst={!solved && !record?.viewed} />}
         {split && <Link className="judge-cta judge-cta-end" to={viewTo('submit')}>제출하기</Link>}
       </section>}
       {(!split || view === 'submit') && <section id="judge-workspace" className="ex-panel ex-workspace" aria-label="코드 작성 및 채점" hidden={tabMode && activePanel === 'statement'}>

@@ -1,0 +1,904 @@
+{
+ "version": 1,
+ "answers": {
+  "advanced-all-cities": {
+   "solution": {
+    "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), m = sc.nextInt();\n        boolean[][] road = new boolean[n][n];\n        for (int i = 0; i < m; i++) road[sc.nextInt() - 1][sc.nextInt() - 1] = true;\n        int states = 1 << n, mod = 1000000007;\n        int[][] ways = new int[states][n];\n        ways[1][0] = 1;\n        for (int mask = 1; mask < states; mask += 2) {\n            for (int last = 0; last < n; last++) {\n                int count = ways[mask][last];\n                if (count == 0) continue;\n                for (int next = 0; next < n; next++) {\n                    if ((mask & (1 << next)) != 0 || !road[last][next]) continue;\n                    int destination = mask | (1 << next);\n                    ways[destination][next] = (int)(((long)ways[destination][next] + count) % mod);\n                }\n            }\n        }\n        System.out.println(ways[states - 1][n - 1]);\n    }\n}\n",
+    "python": "import sys\ndata = list(map(int, sys.stdin.buffer.read().split()))\nn, m = data[:2]\nneighbors = [0] * n\nfor i in range(2, 2 + 2 * m, 2):\n    neighbors[data[i] - 1] |= 1 << (data[i + 1] - 1)\nstates = 1 << n\nmod = 1000000007\nways = [[0] * n for _ in range(states)]\nways[1][0] = 1\nfor mask in range(1, states, 2):\n    for last, count in enumerate(ways[mask]):\n        if not count:\n            continue\n        options = neighbors[last] & ~mask\n        while options:\n            bit = options & -options\n            options -= bit\n            nxt = bit.bit_length() - 1\n            destination = mask | bit\n            ways[destination][nxt] = (ways[destination][nxt] + count) % mod\nprint(ways[-1][-1])\n"
+   },
+   "explain": "`dp[방문 집합][마지막 도시]`에 경로 수를 저장합니다. 1에서 시작해 현재 도시에서 방문하지 않은 다음 도시로 전이합니다. 전체 도시를 방문하고 마지막이 N인 상태가 답입니다."
+  },
+  "advanced-one-free-road": {
+   "solution": {
+    "java": "import java.util.*;\npublic class Main {\n    static class Road {\n        int to, cost;\n        Road(int to, int cost) { this.to = to; this.cost = cost; }\n    }\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), m = sc.nextInt();\n        List<Road>[] graph = new ArrayList[n + 1];\n        for (int i = 1; i <= n; i++) graph[i] = new ArrayList<>();\n        for (int i = 0; i < m; i++) {\n            int u = sc.nextInt(), v = sc.nextInt(), w = sc.nextInt();\n            graph[u].add(new Road(v, w));\n            graph[v].add(new Road(u, w));\n        }\n        long[][] dist = new long[n + 1][2];\n        for (long[] row : dist) Arrays.fill(row, Long.MAX_VALUE);\n        PriorityQueue<long[]> queue = new PriorityQueue<>(Comparator.comparingLong(a -> a[0]));\n        dist[1][0] = 0;\n        queue.add(new long[]{0, 1, 0});\n        while (!queue.isEmpty()) {\n            long[] state = queue.remove();\n            long cost = state[0];\n            int city = (int) state[1], used = (int) state[2];\n            if (cost != dist[city][used]) continue;\n            for (Road road : graph[city]) {\n                long paid = cost + road.cost;\n                if (paid < dist[road.to][used]) {\n                    dist[road.to][used] = paid;\n                    queue.add(new long[]{paid, road.to, used});\n                }\n                if (used == 0 && cost < dist[road.to][1]) {\n                    dist[road.to][1] = cost;\n                    queue.add(new long[]{cost, road.to, 1});\n                }\n            }\n        }\n        long best = Math.min(dist[n][0], dist[n][1]);\n        System.out.println(best == Long.MAX_VALUE ? -1 : best);\n    }\n}\n",
+    "python": "import heapq\nimport sys\ndata = list(map(int, sys.stdin.buffer.read().split()))\nn, m = data[:2]\ngraph = [[] for _ in range(n + 1)]\nfor i in range(2, 2 + 3 * m, 3):\n    u, v, w = data[i:i + 3]\n    graph[u].append((v, w))\n    graph[v].append((u, w))\ninf = 10**30\ndist = [[inf, inf] for _ in range(n + 1)]\ndist[1][0] = 0\nqueue = [(0, 1, 0)]\nwhile queue:\n    cost, city, used = heapq.heappop(queue)\n    if cost != dist[city][used]:\n        continue\n    for neighbor, fee in graph[city]:\n        paid = cost + fee\n        if paid < dist[neighbor][used]:\n            dist[neighbor][used] = paid\n            heapq.heappush(queue, (paid, neighbor, used))\n        if not used and cost < dist[neighbor][1]:\n            dist[neighbor][1] = cost\n            heapq.heappush(queue, (cost, neighbor, 1))\nanswer = min(dist[n])\nprint(-1 if answer == inf else answer)\n"
+   },
+   "explain": "도시와 통행권 사용 여부를 한 상태로 보는 다익스트라를 실행합니다. 통행권이 없는 상태에서는 다음 도로의 요금을 내고, 있는 상태에서는 내거나 0으로 처리하는 두 선택이 있습니다."
+  },
+  "advanced-range-minimum": {
+   "solution": {
+    "java": "import java.io.*;\nimport java.util.*;\npublic class Main {\n    static long[] tree, lazy, values;\n    static void build(int node, int left, int right) {\n        if (left == right) { tree[node] = values[left]; return; }\n        int mid = (left + right) / 2;\n        build(node * 2, left, mid);\n        build(node * 2 + 1, mid + 1, right);\n        tree[node] = Math.min(tree[node * 2], tree[node * 2 + 1]);\n    }\n    static void push(int node) {\n        if (lazy[node] == 0) return;\n        for (int child : new int[]{node * 2, node * 2 + 1}) {\n            tree[child] += lazy[node];\n            lazy[child] += lazy[node];\n        }\n        lazy[node] = 0;\n    }\n    static void add(int node, int left, int right, int from, int to, long delta) {\n        if (to < left || right < from) return;\n        if (from <= left && right <= to) {\n            tree[node] += delta;\n            lazy[node] += delta;\n            return;\n        }\n        push(node);\n        int mid = (left + right) / 2;\n        add(node * 2, left, mid, from, to, delta);\n        add(node * 2 + 1, mid + 1, right, from, to, delta);\n        tree[node] = Math.min(tree[node * 2], tree[node * 2 + 1]);\n    }\n    static long minimum(int node, int left, int right, int from, int to) {\n        if (to < left || right < from) return Long.MAX_VALUE;\n        if (from <= left && right <= to) return tree[node];\n        push(node);\n        int mid = (left + right) / 2;\n        return Math.min(minimum(node * 2, left, mid, from, to),\n                minimum(node * 2 + 1, mid + 1, right, from, to));\n    }\n    public static void main(String[] args) throws Exception {\n        FastScanner sc = new FastScanner(System.in);\n        int n = sc.nextInt(), q = sc.nextInt();\n        values = new long[n + 1];\n        for (int i = 1; i <= n; i++) values[i] = sc.nextLong();\n        tree = new long[4 * n + 4]; lazy = new long[4 * n + 4];\n        build(1, 1, n);\n        StringBuilder out = new StringBuilder();\n        for (int i = 0; i < q; i++) {\n            int kind = sc.nextInt(), l = sc.nextInt(), r = sc.nextInt();\n            if (kind == 1) add(1, 1, n, l, r, sc.nextLong());\n            else out.append(minimum(1, 1, n, l, r)).append('\\n');\n        }\n        System.out.print(out);\n    }\n    static class FastScanner {\n        private final InputStream in;\n        private final byte[] buffer = new byte[1 << 16];\n        private int pointer, length;\n        FastScanner(InputStream in) { this.in = in; }\n        int read() throws IOException {\n            if (pointer >= length) { length = in.read(buffer); pointer = 0; if (length < 0) return -1; }\n            return buffer[pointer++];\n        }\n        long nextLong() throws IOException {\n            int c; do { c = read(); } while (c <= 32 && c >= 0);\n            long sign = 1; if (c == '-') { sign = -1; c = read(); }\n            long result = 0;\n            while (c > 32) { result = result * 10 + c - '0'; c = read(); }\n            return result * sign;\n        }\n        int nextInt() throws IOException { return (int) nextLong(); }\n    }\n}\n",
+    "python": "import sys\ndata = list(map(int, sys.stdin.buffer.read().split()))\niterator = iter(data)\nn, q = next(iterator), next(iterator)\nvalues = [next(iterator) for _ in range(n)]\ntree = [0] * (4 * n + 4)\nlazy = [0] * (4 * n + 4)\ndef build(node, left, right):\n    if left == right:\n        tree[node] = values[left - 1]\n        return\n    mid = (left + right) // 2\n    build(node * 2, left, mid)\n    build(node * 2 + 1, mid + 1, right)\n    tree[node] = min(tree[node * 2], tree[node * 2 + 1])\ndef push(node):\n    if lazy[node]:\n        for child in (node * 2, node * 2 + 1):\n            tree[child] += lazy[node]\n            lazy[child] += lazy[node]\n        lazy[node] = 0\ndef add(node, left, right, start, end, delta):\n    if end < left or right < start:\n        return\n    if start <= left and right <= end:\n        tree[node] += delta\n        lazy[node] += delta\n        return\n    push(node)\n    mid = (left + right) // 2\n    add(node * 2, left, mid, start, end, delta)\n    add(node * 2 + 1, mid + 1, right, start, end, delta)\n    tree[node] = min(tree[node * 2], tree[node * 2 + 1])\ndef minimum(node, left, right, start, end):\n    if end < left or right < start:\n        return 10**30\n    if start <= left and right <= end:\n        return tree[node]\n    push(node)\n    mid = (left + right) // 2\n    return min(minimum(node * 2, left, mid, start, end),\n               minimum(node * 2 + 1, mid + 1, right, start, end))\nbuild(1, 1, n)\nanswer = []\nfor _ in range(q):\n    kind = next(iterator)\n    left, right = next(iterator), next(iterator)\n    if kind == 1:\n        add(1, 1, n, left, right, next(iterator))\n    else:\n        answer.append(str(minimum(1, 1, n, left, right)))\nsys.stdout.write('\\n'.join(answer))\n"
+   },
+   "explain": "최솟값 세그먼트 트리에 구간 더하기를 지연시켜 저장합니다. 완전히 포함된 노드는 최소값과 지연값만 바꾸고, 부분적으로 겹친 노드는 값을 자식에게 전파한 뒤 재귀합니다."
+  },
+  "c-anatomy-main": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    printf(\"%d\\n%d\\n\", n, n);\n    return 0;\n}"
+   },
+   "explain": "`#include`로 입출력 함수를 준비하고, `main`의 중괄호 안에 읽기와 출력 명령을 순서대로 둡니다."
+  },
+  "c-anatomy-next": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    printf(\"%d\\n%d\\n\", n, n + 1);\n    return 0;\n}"
+   },
+   "explain": "프로그램이 문장을 순서대로 실행하므로 입력받은 번호를 사용해 두 줄을 만들 수 있습니다."
+  },
+  "c-array-first-last": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int n, values[20];\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; ++i) scanf(\"%d\", &values[i]);\n    printf(\"%d %d\\n\", values[0], values[n - 1]);\n    return 0;\n}"
+   },
+   "explain": "C 배열은 0번부터 시작하므로 마지막 위치는 `n-1`입니다."
+  },
+  "c-eight-bits": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    unsigned n;\n    scanf(\"%u\", &n);\n    for (int bit = 7; bit >= 0; --bit) {\n        // 오른쪽으로 옮긴 뒤 마지막 한 비트만 남깁니다.\n        putchar((char)('0' + ((n >> bit) & 1u)));\n    }\n    putchar('\\n');\n    return 0;\n}"
+   },
+   "explain": "`n >> bit`로 살펴볼 비트를 맨 오른쪽으로 옮기고, `& 1u`로 그 비트만 꺼냅니다."
+  },
+  "c-malloc-reverse": {
+   "solution": {
+    "c": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    int *values = malloc((size_t)n * sizeof *values);\n    if (!values) return 1;\n    for (int i = 0; i < n; ++i) scanf(\"%d\", &values[i]);\n    for (int i = n - 1; i >= 0; --i) printf(\"%s%d\", i == n - 1 ? \"\" : \" \", values[i]);\n    putchar('\\n');\n    free(values); // 사용이 끝난 동적 메모리를 반환합니다.\n    return 0;\n}"
+   },
+   "explain": "`malloc` 결과를 검사한 다음 입력을 저장합니다. 마지막 원소부터 출력하고, 더 쓰지 않는 메모리는 `free`합니다."
+  },
+  "c-matrix-product": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int r, k, c, a[4][4], b[4][4];\n    scanf(\"%d %d %d\", &r, &k, &c);\n    for (int i = 0; i < r; ++i) for (int j = 0; j < k; ++j) scanf(\"%d\", &a[i][j]);\n    for (int i = 0; i < k; ++i) for (int j = 0; j < c; ++j) scanf(\"%d\", &b[i][j]);\n    for (int i = 0; i < r; ++i) {\n        for (int j = 0; j < c; ++j) {\n            int sum = 0;\n            for (int p = 0; p < k; ++p) sum += a[i][p] * b[p][j];\n            printf(\"%s%d\", j ? \" \" : \"\", sum);\n        }\n        putchar('\\n');\n    }\n    return 0;\n}"
+   },
+   "explain": "결과의 행과 열을 정한 뒤, 공통 차원 `k`를 따라 곱을 누적합니다."
+  },
+  "c-matrix-transpose": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int r, c, a[5][5];\n    scanf(\"%d %d\", &r, &c);\n    for (int i = 0; i < r; ++i)\n        for (int j = 0; j < c; ++j) scanf(\"%d\", &a[i][j]);\n    // 열을 먼저 고르면 전치 행렬의 행이 됩니다.\n    for (int j = 0; j < c; ++j) {\n        for (int i = 0; i < r; ++i) printf(\"%s%d\", i ? \" \" : \"\", a[i][j]);\n        putchar('\\n');\n    }\n    return 0;\n}"
+   },
+   "explain": "출력할 때 바깥 반복문을 원래 행렬의 열에, 안쪽 반복문을 행에 둡니다."
+  },
+  "c-point-distance": {
+   "solution": {
+    "c": "double point_distance(struct Point a, struct Point b) {\n    double dx = (double)a.x - b.x;\n    double dy = (double)a.y - b.y;\n    return sqrt(dx * dx + dy * dy);\n}"
+   },
+   "explain": "각 점의 `x`, `y` 멤버를 꺼내 차이를 구한 뒤 피타고라스 정리를 적용합니다."
+  },
+  "c-pointer-array-sum": {
+   "solution": {
+    "c": "int pointer_sum(const int *values, int n) {\n    int sum = 0;\n    for (const int *p = values; p < values + n; ++p) {\n        sum += *p;\n    }\n    return sum;\n}"
+   },
+   "explain": "포인터 `p`를 첫 원소에서 시작해 하나씩 증가시키면 다음 원소를 가리킵니다."
+  },
+  "c-pointer-read-value": {
+   "solution": {
+    "c": "int read_score(const int *score) {\n    return *score;\n}"
+   },
+   "explain": "`*score`는 포인터가 가리키는 곳에 저장된 값입니다."
+  },
+  "c-pointer-string-length": {
+   "solution": {
+    "c": "int text_length(const char *text) {\n    const char *p = text;\n    while (*p != '\\0') ++p;\n    return (int)(p - text);\n}"
+   },
+   "explain": "널 문자에 도달한 포인터에서 시작 포인터를 빼면 문자 수가 됩니다."
+  },
+  "c-pointer-swap": {
+   "solution": {
+    "c": "void swap(int *a, int *b) {\n    int temp = *a;\n    *a = *b;\n    *b = temp;\n}"
+   },
+   "explain": "`*a`와 `*b`는 포인터가 가리키는 실제 변수입니다. 임시 변수에 한 값을 보관해야 덮어쓰지 않습니다."
+  },
+  "c-project-ticket-balance": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int total, a, b;\n    scanf(\"%d %d %d\", &total, &a, &b);\n    total -= a;\n    total -= b;\n    printf(\"%d\\n\", total);\n    return 0;\n}"
+   },
+   "explain": "시작 수량을 변수에 저장하고 각 팀에 배부할 때마다 차례로 뺍니다."
+  },
+  "c-start-badge": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    printf(\"번호: %d\\n\", n);\n    return 0;\n}"
+   },
+   "explain": "`scanf`로 정수를 읽고 `printf`의 `%d` 자리에 값을 넣습니다."
+  },
+  "c-start-greeting": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    char name[21];\n    scanf(\"%20s\", name);\n    printf(\"Hello, %s!\\n\", name);\n    return 0;\n}"
+   },
+   "explain": "문자열은 문자 배열에 읽고 `%s`로 출력합니다."
+  },
+  "c-struct-name-score": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nstruct Student { char name[21]; int score; };\n\nint main(void) {\n    struct Student student;\n    scanf(\"%20s %d\", student.name, &student.score);\n    printf(\"%s: %d\\n\", student.name, student.score);\n    return 0;\n}"
+   },
+   "explain": "관련된 두 값을 구조체 멤버로 묶고 `.` 연산자로 각각 꺼냅니다."
+  },
+  "c-student-report": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nstruct Student { char name[21]; int score; };\n\nint main(void) {\n    int n;\n    struct Student students[20];\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; ++i) scanf(\"%20s %d\", students[i].name, &students[i].score);\n    int best = 0;\n    for (int i = 1; i < n; ++i) {\n        if (students[i].score > students[best].score) best = i;\n    }\n    printf(\"%s %d\\n\", students[best].name, students[best].score);\n    return 0;\n}"
+   },
+   "explain": "이름과 점수를 같은 구조체에 담아 함께 관리합니다. `>`일 때만 최고 기록을 바꾸면 동점에서는 먼저 입력된 학생이 남습니다."
+  },
+  "c-uppercase-array": {
+   "solution": {
+    "c": "void make_upper(char word[]) {\n    for (int i = 0; word[i] != '\\0'; ++i) {\n        if (word[i] >= 'a' && word[i] <= 'z') {\n            word[i] = (char)(word[i] - 'a' + 'A');\n        }\n    }\n}"
+   },
+   "explain": "배열을 널 문자까지 순회하고, 영문 소문자 범위의 문자만 대응하는 대문자로 바꿉니다."
+  },
+  "core-above-average": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    int n, a[100], sum = 0, count = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) { scanf(\"%d\", &a[i]); sum += a[i]; }\n    for (int i = 0; i < n; i++) if (a[i] * n > sum) count++;\n    printf(\"%d\\n\", count);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), sum = 0, count = 0;\n        int[] a = new int[n];\n        for (int i = 0; i < n; i++) { a[i] = sc.nextInt(); sum += a[i]; }\n        for (int value : a) if (value * n > sum) count++;\n        System.out.println(count);\n    }\n}\n",
+    "python": "n = int(input())\na = []\ntotal = 0\nfor _ in range(n):\n    value = int(input())\n    a.append(value)\n    total += value\ncount = 0\nfor value in a:\n    if value * n > total:\n        count += 1\nprint(count)\n"
+   },
+   "explain": "먼저 전체 합을 구하고 값을 다시 확인합니다. `점수 × 개수 > 합계`이면 평균보다 높으므로 소수 계산이 필요 없습니다."
+  },
+  "core-admission-fee": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int age;\n    scanf(\"%d\", &age);\n    if (age<=12) puts(\"5000\"); else if (age>=65) puts(\"7000\"); else puts(\"10000\");\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int age=sc.nextInt();\n        if (age<=12) System.out.println(5000);\n        else if (age>=65) System.out.println(7000);\n        else System.out.println(10000);\n    }\n}\n",
+    "python": "age = int(input())\nif age <= 12:\n    print(5000)\nelif age >= 65:\n    print(7000)\nelse:\n    print(10000)\n"
+   },
+   "explain": "어린이 구간, 시니어 구간, 나머지 구간으로 나눕니다."
+  },
+  "core-binary-search": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    int n, x, a[100];\n    scanf(\"%d%d\", &n, &x);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    int l = 0, r = n - 1;\n    while (l <= r) {\n        int m = l + (r - l) / 2;\n        if (a[m] == x) {\n            printf(\"%d\\n\", m);\n            return 0;\n        }\n        if (a[m] < x)\n            l = m + 1;\n        else\n            r = m - 1;\n    }\n    puts(\"-1\");\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), x = sc.nextInt();\n        int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        int l = 0, r = n - 1;\n        while (l <= r) {\n            int m = l + (r - l) / 2;\n            if (a[m] == x) {\n                System.out.println(m);\n                return;\n            }\n            if (a[m] < x)\n                l = m + 1;\n            else\n                r = m - 1;\n        }\n        System.out.println(-1);\n    }\n}\n",
+    "python": "n=int(input())\nx=int(input())\na=[int(input()) for _ in range(n)]\nl,r=0,n-1\nanswer=-1\nwhile l<=r:\n    m=(l+r)//2\n    if a[m]==x:\n        answer=m\n        break\n    if a[m]<x:\n        l=m+1\n    else:\n        r=m-1\nprint(answer)\n"
+   },
+   "explain": "가운데 값이 목표보다 작으면 왼쪽 절반은 버리고, 크면 오른쪽 절반을 버립니다. 범위가 뒤집히면 없습니다."
+  },
+  "core-bubble-swap-count": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    int n, a[30], count = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    for (int end = n - 1; end > 0; end--)\n        for (int i = 0; i < end; i++)\n            if (a[i] > a[i + 1]) {\n                int t = a[i];\n                a[i] = a[i + 1];\n                a[i + 1] = t;\n                count++;\n            }\n    printf(\"%d\\n\", count);\n    for (int i = 0; i < n; i++) printf(i ? \" %d\" : \"%d\", a[i]);\n    puts(\"\");\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), count = 0;\n        int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        for (int end = n - 1; end > 0; end--)\n            for (int i = 0; i < end; i++)\n                if (a[i] > a[i + 1]) {\n                    int t = a[i];\n                    a[i] = a[i + 1];\n                    a[i + 1] = t;\n                    count++;\n                }\n        System.out.println(count);\n        for (int i = 0; i < n; i++) {\n            if (i > 0)\n                System.out.print(\" \");\n            System.out.print(a[i]);\n        }\n        System.out.println();\n    }\n}\n",
+    "python": "n=int(input())\na=[int(input()) for _ in range(n)]\ncount=0\nfor end in range(n-1,0,-1):\n    for i in range(end):\n        if a[i]>a[i+1]:\n            a[i],a[i+1]=a[i+1],a[i]\n            count+=1\nprint(count)\nprint(*a)\n"
+   },
+   "explain": "인접한 두 수를 비교해 왼쪽이 더 클 때만 교환합니다. 한 바퀴마다 가장 큰 수가 끝으로 갑니다."
+  },
+  "core-clamp-temperature": {
+   "solution": {
+    "c": "int clamp(int x, int low, int high) {\n    if (x < low) return low;\n    if (x > high) return high;\n    return x;\n}\n",
+    "java": "    static int clamp(int x, int low, int high) {\n        if (x < low)\n            return low;\n        if (x > high)\n            return high;\n        return x;\n    }\n",
+    "python": "def clamp(x, low, high):\n    if x < low:\n        return low\n    if x > high:\n        return high\n    return x\n"
+   },
+   "explain": "하한보다 작으면 하한을, 상한보다 크면 상한을 반환합니다. 그 외에는 원래 값입니다."
+  },
+  "core-count-digits-function": {
+   "solution": {
+    "c": "int count_digits(int n) {\n    int count = 1;\n    while (n >= 10) {\n        n /= 10;\n        count++;\n    }\n    return count;\n}\n",
+    "java": "    static int countDigits(int n) {\n        int count = 1;\n        while (n >= 10) {\n            n /= 10;\n            count++;\n        }\n        return count;\n    }\n",
+    "python": "def count_digits(n):\n    count = 1\n    while n >= 10:\n        n //= 10\n        count += 1\n    return count\n"
+   },
+   "explain": "0이면 한 자리입니다. 그 외에는 10으로 나눈 몫이 0이 될 때까지 반복하며 횟수를 셉니다."
+  },
+  "core-countdown": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i=n; i>=0; i--) printf(\"%d\\n\", i);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n=sc.nextInt();\n        for (int i=n; i>=0; i--) System.out.println(i);\n    }\n}\n",
+    "python": "n = int(input())\nfor i in range(n, -1, -1):\n    print(i)\n"
+   },
+   "explain": "시작값을 `n`, 종료값을 0으로 두고 1씩 줄입니다."
+  },
+  "core-digit-sum": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int n, sum=0;\n    scanf(\"%d\", &n);\n    while (n>0) { sum+=n%10; n/=10; }\n    printf(\"%d\\n\", sum);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n=sc.nextInt(), sum=0;\n        while (n>0) { sum+=n%10; n/=10; }\n        System.out.println(sum);\n    }\n}\n",
+    "python": "n = int(input())\ntotal = 0\nwhile n > 0:\n    total += n % 10\n    n //= 10\nprint(total)\n"
+   },
+   "explain": "10으로 나눈 나머지가 마지막 자리입니다. 10으로 나눈 몫으로 다음 자리를 준비합니다."
+  },
+  "core-divisor-count": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int n, count=0;\n    scanf(\"%d\", &n);\n    for (int d=1; d<=n; d++) if (n%d==0) count++;\n    printf(\"%d\\n\", count);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n=sc.nextInt(), count=0;\n        for (int d=1; d<=n; d++) if (n%d==0) count++;\n        System.out.println(count);\n    }\n}\n",
+    "python": "n = int(input())\ncount = 0\nfor d in range(1, n+1):\n    if n % d == 0:\n        count += 1\nprint(count)\n"
+   },
+   "explain": "1부터 `n`까지 후보로 나누어 보고 나머지가 0인 경우만 셉니다."
+  },
+  "core-elevator-distance": {
+   "solution": {
+    "c": "#include <stdio.h>\n#include <stdlib.h>\nint main(void) {\n    int n, a[20], used[20] = {0}, floor = 1, total = 0;\n    scanf(\"%d%d\", &floor, &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    if (n == 0) puts(\"EMPTY\");\n    for (int k = 0; k < n; k++) {\n        int best = -1;\n        for (int i = 0; i < n; i++)\n            if (!used[i] && (best < 0 || abs(a[i] - floor) < abs(a[best] - floor) ||\n                             (abs(a[i] - floor) == abs(a[best] - floor) && a[i] < a[best])))\n                best = i;\n        total += abs(a[best] - floor);\n        floor = a[best];\n        used[best] = 1;\n        printf(k ? \" %d\" : \"%d\", floor);\n    }\n    if (n) puts(\"\");\n    printf(\"%d\\n\", total);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int floor = sc.nextInt(), n = sc.nextInt(), total = 0;\n        int[] a = new int[n];\n        boolean[] used = new boolean[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        if (n == 0)\n            System.out.println(\"EMPTY\");\n        for (int k = 0; k < n; k++) {\n            int best = -1;\n            for (int i = 0; i < n; i++)\n                if (!used[i]\n                    && (best < 0 || Math.abs(a[i] - floor) < Math.abs(a[best] - floor)\n                        || (Math.abs(a[i] - floor) == Math.abs(a[best] - floor) && a[i] < a[best])))\n                    best = i;\n            total += Math.abs(a[best] - floor);\n            floor = a[best];\n            used[best] = true;\n            if (k > 0)\n                System.out.print(\" \");\n            System.out.print(floor);\n        }\n        if (n > 0)\n            System.out.println();\n        System.out.println(total);\n    }\n}\n",
+    "python": "floor=int(input())\nn=int(input())\na=[int(input()) for _ in range(n)]\nused=[False]*n\ntotal=0\norder=[]\nfor _ in range(n):\n    best=None\n    for i in range(n):\n        if not used[i] and (best is None or abs(a[i]-floor)<abs(a[best]-floor) or (abs(a[i]-floor)==abs(a[best]-floor) and a[i]<a[best])):\n            best=i\n    total+=abs(a[best]-floor)\n    floor=a[best]\n    used[best]=True\n    order.append(floor)\nprint(*order) if order else print(\"EMPTY\")\nprint(total)\n"
+   },
+   "explain": "매 단계에서 아직 처리하지 않은 요청을 모두 비교합니다. 거리 최소를 고르고 동점이면 층 번호가 낮은 것을 골라 방문 표시와 이동 거리를 갱신합니다."
+  },
+  "core-even-odd": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    printf(\"%s\\n\", n%2==0 ? \"EVEN\" : \"ODD\");\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        System.out.println(n%2==0 ? \"EVEN\" : \"ODD\");\n    }\n}\n",
+    "python": "n = int(input())\nprint(\"EVEN\" if n%2 == 0 else \"ODD\")\n"
+   },
+   "explain": "`n % 2 == 0`이면 짝수입니다. 음수에도 같은 판별을 쓸 수 있습니다."
+  },
+  "core-factorial": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int n, product=1;\n    scanf(\"%d\", &n);\n    for (int i=2; i<=n; i++) product*=i;\n    printf(\"%d\\n\", product);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n=sc.nextInt(), product=1;\n        for (int i=2; i<=n; i++) product*=i;\n        System.out.println(product);\n    }\n}\n",
+    "python": "n = int(input())\nproduct = 1\nfor i in range(2, n+1):\n    product *= i\nprint(product)\n"
+   },
+   "explain": "곱셈 누적 변수는 1로 시작합니다. `n=0`이면 반복하지 않아 그대로 1입니다."
+  },
+  "core-factorial-recursive": {
+   "solution": {
+    "c": "#include <stdio.h>\nint factorial(int n) { return n <= 1 ? 1 : n * factorial(n - 1); }\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    printf(\"%d\\n\", factorial(n));\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\npublic class Main {\n    static int factorial(int n) {\n        return n <= 1 ? 1 : n * factorial(n - 1);\n    }\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        System.out.println(factorial(sc.nextInt()));\n    }\n}\n",
+    "python": "def factorial(n):\n    if n <= 1:\n        return 1\n    return n * factorial(n - 1)\nprint(factorial(int(input())))\n"
+   },
+   "explain": "`n <= 1`일 때 1을 반환하는 종료 조건을 두고, 나머지는 `n * factorial(n-1)`로 연결합니다."
+  },
+  "core-first-maximum": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    int n, value, best = -101, position = 0;\n    scanf(\"%d\", &n);\n    for (int i = 1; i <= n; i++) {\n        scanf(\"%d\", &value);\n        if (value > best) { best = value; position = i; }\n    }\n    printf(\"%d %d\\n\", best, position);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), best = -101, position = 0;\n        for (int i = 1; i <= n; i++) {\n            int value = sc.nextInt();\n            if (value > best) { best = value; position = i; }\n        }\n        System.out.println(best + \" \" + position);\n    }\n}\n",
+    "python": "n = int(input())\nbest = -101\nposition = 0\nfor i in range(1, n + 1):\n    value = int(input())\n    if value > best:\n        best = value\n        position = i\nprint(best, position)\n"
+   },
+   "explain": "현재 최고점보다 **클 때만** 점수와 자리를 갱신하면 동점에서는 앞자리가 남습니다. 점수를 하나씩 읽으며 처리할 수 있습니다."
+  },
+  "core-gcd": {
+   "solution": {
+    "c": "int gcd(int a, int b) {\n    while (b != 0) {\n        int t = a % b;\n        a = b;\n        b = t;\n    }\n    return a;\n}\n",
+    "java": "    static int gcd(int a, int b) {\n        while (b != 0) {\n            int t = a % b;\n            a = b;\n            b = t;\n        }\n        return a;\n    }\n",
+    "python": "def gcd(a, b):\n    while b != 0:\n        a, b = b, a % b\n    return a\n"
+   },
+   "explain": "나머지를 이용해 `(a,b)`를 `(b,a%b)`로 바꾸면 최대공약수가 보존돼요. `b=0`에서 멈춥니다."
+  },
+  "core-grade-bands": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int s;\n    scanf(\"%d\", &s);\n    if (s>=90) puts(\"A\"); else if (s>=80) puts(\"B\"); else if (s>=70) puts(\"C\"); else puts(\"D\");\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int s=sc.nextInt();\n        if (s>=90) System.out.println(\"A\");\n        else if (s>=80) System.out.println(\"B\");\n        else if (s>=70) System.out.println(\"C\");\n        else System.out.println(\"D\");\n    }\n}\n",
+    "python": "s = int(input())\nif s >= 90:\n    print(\"A\")\nelif s >= 80:\n    print(\"B\")\nelif s >= 70:\n    print(\"C\")\nelse:\n    print(\"D\")\n"
+   },
+   "explain": "높은 점수 구간부터 검사하면 앞 구간에 걸리지 않은 값은 다음 구간으로 내려갑니다."
+  },
+  "core-hanoi-move-count": {
+   "solution": {
+    "c": "#include <stdio.h>\nint moves(int n) { return n == 0 ? 0 : 2 * moves(n - 1) + 1; }\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    printf(\"%d\\n\", moves(n));\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\npublic class Main {\n    static int moves(int n) {\n        return n == 0 ? 0 : 2 * moves(n - 1) + 1;\n    }\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        System.out.println(moves(sc.nextInt()));\n    }\n}\n",
+    "python": "def moves(n):\n    if n == 0:\n        return 0\n    return 2 * moves(n - 1) + 1\nprint(moves(int(input())))\n"
+   },
+   "explain": "`n=0`에서 멈춥니다. `n`개는 `n-1`개를 두 번 옮기고 가장 큰 것 한 번을 더 옮깁니다."
+  },
+  "core-integer-power": {
+   "solution": {
+    "c": "int power(int a, int b) {\n    int result = 1;\n    for (int i = 0; i < b; i++) result *= a;\n    return result;\n}\n",
+    "java": "    static int power(int a, int b) {\n        int result = 1;\n        for (int i = 0; i < b; i++) result *= a;\n        return result;\n    }\n",
+    "python": "def power(a, b):\n    result = 1\n    for _ in range(b):\n        result *= a\n    return result\n"
+   },
+   "explain": "결과를 1에서 시작해 밑을 정확히 `b`번 곱하면 됩니다."
+  },
+  "core-inventory-ledger": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    int stock[3], n, rejected = 0;\n    for (int i = 0; i < 3; i++) scanf(\"%d\", &stock[i]);\n    scanf(\"%d\", &n);\n    for (int k = 0; k < n; k++) {\n        int d[3], ok = 1;\n        for (int i = 0; i < 3; i++) {\n            scanf(\"%d\", &d[i]);\n            if (stock[i] + d[i] < 0) ok = 0;\n        }\n        if (ok) {\n            for (int i = 0; i < 3; i++) stock[i] += d[i];\n        } else\n            rejected++;\n    }\n    printf(\"%d %d %d %d\\n\", stock[0], stock[1], stock[2], rejected);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int[] stock = new int[3];\n        for (int i = 0; i < 3; i++) stock[i] = sc.nextInt();\n        int n = sc.nextInt(), rejected = 0;\n        for (int k = 0; k < n; k++) {\n            int[] d = new int[3];\n            boolean ok = true;\n            for (int i = 0; i < 3; i++) {\n                d[i] = sc.nextInt();\n                if (stock[i] + d[i] < 0)\n                    ok = false;\n            }\n            if (ok) {\n                for (int i = 0; i < 3; i++) stock[i] += d[i];\n            } else\n                rejected++;\n        }\n        System.out.println(stock[0] + \" \" + stock[1] + \" \" + stock[2] + \" \" + rejected);\n    }\n}\n",
+    "python": "stock=list(map(int,input().split()))\nn=int(input())\nrejected=0\nfor _ in range(n):\n    d=list(map(int,input().split()))\n    if any(stock[i]+d[i]<0 for i in range(3)):\n        rejected+=1\n    else:\n        for i in range(3):\n            stock[i]+=d[i]\nprint(*stock,rejected)\n"
+   },
+   "explain": "주문을 읽은 뒤 세 품목 모두 적용 가능한지 먼저 확인합니다. 하나라도 부족하면 거절 횟수만 늘리고, 가능할 때만 세 재고를 함께 갱신합니다."
+  },
+  "core-largest-three": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int a,b,c;\n    scanf(\"%d%d%d\", &a,&b,&c);\n    int best=a;\n    if (b>best) best=b;\n    if (c>best) best=c;\n    printf(\"%d\\n\", best);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int a=sc.nextInt(), b=sc.nextInt(), c=sc.nextInt();\n        int best=a;\n        if (b>best) best=b;\n        if (c>best) best=c;\n        System.out.println(best);\n    }\n}\n",
+    "python": "a = int(input())\nb = int(input())\nc = int(input())\nbest = a\nif b > best:\n    best = b\nif c > best:\n    best = c\nprint(best)\n"
+   },
+   "explain": "첫 값을 임시 최댓값으로 두고 남은 두 값을 비교합니다. 음수만 있어도 작동합니다."
+  },
+  "core-leap-year": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int y;\n    scanf(\"%d\", &y);\n    puts((y%400==0 || (y%4==0 && y%100!=0)) ? \"LEAP\" : \"COMMON\");\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int y=sc.nextInt();\n        System.out.println((y%400==0 || (y%4==0 && y%100!=0)) ? \"LEAP\" : \"COMMON\");\n    }\n}\n",
+    "python": "y = int(input())\nprint(\"LEAP\" if y%400 == 0 or (y%4 == 0 and y%100 != 0) else \"COMMON\")\n"
+   },
+   "explain": "400의 배수 조건을 먼저 포함하고, 100의 배수 예외를 4의 배수 분기에 적용합니다."
+  },
+  "core-merge-sorted-rows": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    int n, m, a[30], b[30];\n    scanf(\"%d%d\", &n, &m);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    for (int j = 0; j < m; j++) scanf(\"%d\", &b[j]);\n    if (n + m == 0) {\n        puts(\"EMPTY\");\n        return 0;\n    }\n    int i = 0, j = 0, k = 0;\n    while (i < n || j < m) {\n        int x;\n        if (j == m || (i < n && a[i] <= b[j]))\n            x = a[i++];\n        else\n            x = b[j++];\n        printf(k++ ? \" %d\" : \"%d\", x);\n    }\n    puts(\"\");\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), m = sc.nextInt();\n        int[] a = new int[n], b = new int[m];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        for (int i = 0; i < m; i++) b[i] = sc.nextInt();\n        if (n + m == 0) {\n            System.out.println(\"EMPTY\");\n            return;\n        }\n        int i = 0, j = 0, k = 0;\n        while (i < n || j < m) {\n            int x;\n            if (j == m || (i < n && a[i] <= b[j]))\n                x = a[i++];\n            else\n                x = b[j++];\n            if (k++ > 0)\n                System.out.print(\" \");\n            System.out.print(x);\n        }\n        System.out.println();\n    }\n}\n",
+    "python": "n=int(input())\nm=int(input())\na=[int(input()) for _ in range(n)]\nb=[int(input()) for _ in range(m)]\nif n+m==0:\n    print(\"EMPTY\")\nelse:\n    i=j=0\n    result=[]\n    while i<n or j<m:\n        if j==m or (i<n and a[i]<=b[j]):\n            result.append(a[i])\n            i+=1\n        else:\n            result.append(b[j])\n            j+=1\n    print(*result)\n"
+   },
+   "explain": "각 줄의 현재 위치를 따로 기억하고 더 작은 값을 결과에 넣습니다. 한 줄이 끝나면 나머지를 그대로 이어 붙입니다."
+  },
+  "core-minutes-clock": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int m;\n    scanf(\"%d\", &m);\n    printf(\"%d %d\\n\", m/60, m%60);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int m = sc.nextInt();\n        System.out.println((m/60) + \" \" + (m%60));\n    }\n}\n",
+    "python": "m = int(input())\nprint(m//60, m%60)\n"
+   },
+   "explain": "`60`으로 나눈 몫이 시간, 나머지가 분입니다."
+  },
+  "core-palindrome-word": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    char s[31];\n    int n = 0, ok = 1;\n    scanf(\"%30s\", s);\n    while (s[n] != '\\0') n++;\n    for (int i = 0; i < n / 2; i++) if (s[i] != s[n - 1 - i]) ok = 0;\n    puts(ok ? \"YES\" : \"NO\");\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String s = sc.next();\n        boolean ok = true;\n        for (int i = 0; i < s.length() / 2; i++) {\n            if (s.charAt(i) != s.charAt(s.length() - 1 - i)) ok = false;\n        }\n        System.out.println(ok ? \"YES\" : \"NO\");\n    }\n}\n",
+    "python": "s = input()\nprint(\"YES\" if s == s[::-1] else \"NO\")\n"
+   },
+   "explain": "양 끝 글자를 하나씩 안쪽으로 비교합니다. Java에서 글자 수는 `s.length()`, i번째 글자는 `s.charAt(i)`로 얻습니다."
+  },
+  "core-prime-check": {
+   "solution": {
+    "c": "int is_prime(int n) {\n    if (n < 2) return 0;\n    for (int i = 2; i * i <= n; i++)\n        if (n % i == 0) return 0;\n    return 1;\n}\n",
+    "java": "    static int isPrime(int n) {\n        if (n < 2)\n            return 0;\n        for (int i = 2; i * i <= n; i++)\n            if (n % i == 0)\n                return 0;\n        return 1;\n    }\n",
+    "python": "def is_prime(n):\n    if n < 2:\n        return 0\n    for i in range(2, n + 1):\n        if i * i > n:\n            break\n        if n % i == 0:\n            return 0\n    return 1\n"
+   },
+   "explain": "2 미만은 바로 제외합니다. 2부터 `i*i ≤ n`인 약수까지만 확인하면 충분해요."
+  },
+  "core-rectangle": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int w, h;\n    scanf(\"%d%d\", &w, &h);\n    printf(\"%d\\n%d\\n\", 2*(w+h), w*h);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int w = sc.nextInt(), h = sc.nextInt();\n        System.out.println(2*(w+h));\n        System.out.println(w*h);\n    }\n}\n",
+    "python": "w = int(input())\nh = int(input())\nprint(2*(w+h))\nprint(w*h)\n"
+   },
+   "explain": "둘레는 `(가로+세로)×2`, 넓이는 `가로×세로`입니다."
+  },
+  "core-reverse-notes": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    int n, a[20];\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    for (int i = n - 1; i >= 0; i--) printf(\"%d%c\", a[i], i ? ' ' : '\\n');\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        for (int i = n - 1; i >= 0; i--) {\n            System.out.print(a[i]);\n            System.out.print(i == 0 ? \"\\n\" : \" \");\n        }\n    }\n}\n",
+    "python": "n = int(input())\na = []\nfor _ in range(n):\n    a.append(int(input()))\nfor i in range(n - 1, -1, -1):\n    print(a[i], end=\"\\n\" if i == 0 else \" \")\n"
+   },
+   "explain": "마지막 인덱스 `n-1`부터 0까지 거꾸로 순회합니다. Python은 슬라이스 `[::-1]`을 써도 됩니다."
+  },
+  "core-rotate-right": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    int n, a[20];\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    printf(\"%d\", a[n - 1]);\n    for (int i = 0; i < n - 1; i++) printf(\" %d\", a[i]);\n    printf(\"\\n\");\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        System.out.print(a[n - 1]);\n        for (int i = 0; i < n - 1; i++) System.out.print(\" \" + a[i]);\n        System.out.println();\n    }\n}\n",
+    "python": "n = int(input())\na = []\nfor _ in range(n):\n    a.append(int(input()))\nprint(a[n - 1], end=\"\")\nfor i in range(n - 1):\n    print(\" \" + str(a[i]), end=\"\")\nprint()\n"
+   },
+   "explain": "마지막 값을 먼저 출력하고 0번부터 `n-2`번까지 차례로 출력합니다. 한 사람만 있어도 그대로 유지됩니다."
+  },
+  "core-running-total": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int n, sum=0;\n    scanf(\"%d\", &n);\n    for (int day=1; day<=n; day++) sum+=day;\n    printf(\"%d\\n\", sum);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n=sc.nextInt(), sum=0;\n        for (int day=1; day<=n; day++) sum+=day;\n        System.out.println(sum);\n    }\n}\n",
+    "python": "n = int(input())\ntotal = 0\nfor day in range(1, n+1):\n    total += day\nprint(total)\n"
+   },
+   "explain": "합계 변수를 0으로 시작해 1부터 `n`까지 누적합니다."
+  },
+  "core-score-raise": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int s, b;\n    scanf(\"%d%d\", &s, &b);\n    printf(\"%d\\n\", s+b);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int s = sc.nextInt(), b = sc.nextInt();\n        System.out.println(s+b);\n    }\n}\n",
+    "python": "s = int(input())\nb = int(input())\nprint(s+b)\n"
+   },
+   "explain": "보너스가 음수여도 덧셈 하나로 처리됩니다."
+  },
+  "core-stair-stars": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int row=1; row<=n; row++) {\n        for (int col=0; col<row; col++) putchar('*');\n        putchar('\\n');\n    }\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n=sc.nextInt();\n        for (int row=1; row<=n; row++) {\n            for (int col=0; col<row; col++) System.out.print(\"*\");\n            System.out.println();\n        }\n    }\n}\n",
+    "python": "n = int(input())\nfor row in range(1, n+1):\n    for col in range(row):\n        print(\"*\", end=\"\")\n    print()\n"
+   },
+   "explain": "바깥 반복이 줄 번호, 안쪽 반복이 그 줄의 별 개수를 결정합니다."
+  },
+  "core-sticker-packs": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int n, k;\n    scanf(\"%d%d\", &n, &k);\n    printf(\"%d %d\\n\", n/k, n%k);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), k = sc.nextInt();\n        System.out.println((n/k) + \" \" + (n%k));\n    }\n}\n",
+    "python": "n = int(input())\nk = int(input())\nprint(n//k, n%k)\n"
+   },
+   "explain": "정수 나눗셈의 몫은 완성된 묶음 수, 나머지는 남은 장수입니다."
+  },
+  "core-sum-difference": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int a, b;\n    scanf(\"%d%d\", &a, &b);\n    printf(\"%d\\n%d\\n\", a+b, a-b);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int a = sc.nextInt(), b = sc.nextInt();\n        System.out.println(a+b);\n        System.out.println(a-b);\n    }\n}\n",
+    "python": "a = int(input())\nb = int(input())\nprint(a+b)\nprint(a-b)\n"
+   },
+   "explain": "두 값을 각각 변수에 저장하고 `+`와 `-`를 적용합니다."
+  },
+  "core-target-count": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    int n, target, count = 0, a[30];\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    scanf(\"%d\", &target);\n    for (int i = 0; i < n; i++) if (a[i] == target) count++;\n    printf(\"%d\\n\", count);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        int target = sc.nextInt(), count = 0;\n        for (int x : a) if (x == target) count++;\n        System.out.println(count);\n    }\n}\n",
+    "python": "n = int(input())\na = []\nfor _ in range(n):\n    a.append(int(input()))\ntarget = int(input())\ncount = 0\nfor value in a:\n    if value == target:\n        count += 1\nprint(count)\n"
+   },
+   "explain": "값을 모두 읽은 다음 목표값과 하나씩 비교합니다. 같은 값이 나올 때마다 개수를 1 늘립니다."
+  },
+  "core-temperature-sign": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int t;\n    scanf(\"%d\", &t);\n    if (t<0) puts(\"COLD\"); else if (t>0) puts(\"WARM\"); else puts(\"ZERO\");\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int t = sc.nextInt();\n        if (t<0) System.out.println(\"COLD\");\n        else if (t>0) System.out.println(\"WARM\");\n        else System.out.println(\"ZERO\");\n    }\n}\n",
+    "python": "t = int(input())\nif t < 0:\n    print(\"COLD\")\nelif t > 0:\n    print(\"WARM\")\nelse:\n    print(\"ZERO\")\n"
+   },
+   "explain": "0보다 작은지, 큰지, 어느 쪽도 아닌지 차례로 확인합니다."
+  },
+  "core-three-day-total": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int a, b, c;\n    scanf(\"%d%d%d\", &a, &b, &c);\n    printf(\"%d\\n\", a+b+c);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int a = sc.nextInt(), b = sc.nextInt(), c = sc.nextInt();\n        System.out.println(a+b+c);\n    }\n}\n",
+    "python": "a = int(input())\nb = int(input())\nc = int(input())\nprint(a+b+c)\n"
+   },
+   "explain": "세 변수에 하루씩 저장한 뒤 합합니다."
+  },
+  "core-times-table": {
+   "solution": {
+    "c": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i=1; i<=9; i++) printf(\"%d x %d = %d\\n\", n, i, n*i);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n=sc.nextInt();\n        for (int i=1; i<=9; i++) System.out.println(n+\" x \"+i+\" = \"+(n*i));\n    }\n}\n",
+    "python": "n = int(input())\nfor i in range(1, 10):\n    print(n, \"x\", i, \"=\", n*i)\n"
+   },
+   "explain": "`i`를 1부터 9까지 바꾸며 같은 출력 문장을 반복합니다."
+  },
+  "core-vending-change": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    int coin[4] = {500, 100, 50, 10}, stock[4], n;\n    for (int i = 0; i < 4; i++) scanf(\"%d\", &stock[i]);\n    scanf(\"%d\", &n);\n    for (int k = 0; k < n; k++) {\n        int price, paid, use[4], remain;\n        scanf(\"%d%d\", &price, &paid);\n        remain = paid - price;\n        for (int i = 0; i < 4; i++) {\n            use[i] = remain / coin[i];\n            if (use[i] > stock[i]) use[i] = stock[i];\n            remain -= use[i] * coin[i];\n        }\n        if (remain) {\n            puts(\"FAIL\");\n        } else {\n            printf(\"OK\");\n            for (int i = 0; i < 4; i++) {\n                printf(\" %d\", use[i]);\n                stock[i] -= use[i];\n            }\n            puts(\"\");\n        }\n    }\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int[] coin = {500, 100, 50, 10}, stock = new int[4];\n        for (int i = 0; i < 4; i++) stock[i] = sc.nextInt();\n        int n = sc.nextInt();\n        for (int k = 0; k < n; k++) {\n            int price = sc.nextInt(), paid = sc.nextInt(), remain = paid - price;\n            int[] use = new int[4];\n            for (int i = 0; i < 4; i++) {\n                use[i] = Math.min(remain / coin[i], stock[i]);\n                remain -= use[i] * coin[i];\n            }\n            if (remain > 0) {\n                System.out.println(\"FAIL\");\n            } else {\n                System.out.print(\"OK\");\n                for (int i = 0; i < 4; i++) {\n                    System.out.print(\" \" + use[i]);\n                    stock[i] -= use[i];\n                }\n                System.out.println();\n            }\n        }\n    }\n}\n",
+    "python": "coin=[500,100,50,10]\nstock=list(map(int,input().split()))\nn=int(input())\nfor _ in range(n):\n    price,paid=map(int,input().split())\n    remain=paid-price\n    used=[]\n    for i in range(4):\n        take=min(remain//coin[i],stock[i])\n        used.append(take)\n        remain-=take*coin[i]\n    if remain:\n        print(\"FAIL\")\n    else:\n        print(\"OK\",*used)\n        for i in range(4):\n            stock[i]-=used[i]\n"
+   },
+   "explain": "각 요청마다 남은 금액으로 큰 동전부터 임시로 고릅니다. 10원까지 처리한 뒤에도 금액이 남으면 실패로 처리하고 재고를 보존합니다."
+  },
+  "core-vowel-counter": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    char s[101];\n    int count = 0;\n    scanf(\"%100s\", s);\n    for (int i = 0; s[i] != '\\0'; i++) {\n        char ch = s[i];\n        if (ch >= 'A' && ch <= 'Z') ch += 'a' - 'A';\n        if (ch == 'a' || ch == 'e' || ch == 'i' || ch == 'o' || ch == 'u') count++;\n    }\n    printf(\"%d\\n\", count);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String s = sc.next().toLowerCase();\n        int count = 0;\n        for (int i = 0; i < s.length(); i++) {\n            char ch = s.charAt(i);\n            if (ch == 'a' || ch == 'e' || ch == 'i' || ch == 'o' || ch == 'u') count++;\n        }\n        System.out.println(count);\n    }\n}\n",
+    "python": "s = input().lower()\ncount = 0\nfor ch in s:\n    if ch in \"aeiou\":\n        count += 1\nprint(count)\n"
+   },
+   "explain": "대소문자를 같은 글자로 바꾼 뒤 모음 다섯 글자와 비교합니다. Java의 `toLowerCase()`가 소문자 문자열을 만듭니다."
+  },
+  "core-word-spaces": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    char s[102];\n    int count = 0, in_word = 0;\n    fgets(s, sizeof(s), stdin);\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] == ' ' || s[i] == '\\n') in_word = 0;\n        else if (!in_word) { count++; in_word = 1; }\n    }\n    printf(\"%d\\n\", count);\n    return 0;\n}\n",
+    "java": "import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String s = sc.nextLine();\n        int count = 0;\n        boolean inWord = false;\n        for (int i = 0; i < s.length(); i++) {\n            if (s.charAt(i) == ' ') inWord = false;\n            else if (!inWord) { count++; inWord = true; }\n        }\n        System.out.println(count);\n    }\n}\n",
+    "python": "s = input()\nprint(len(s.split()))\n"
+   },
+   "explain": "공백 뒤에서 새 글자를 만날 때마다 새 단어가 시작됩니다. Python의 `split()`은 연속 공백을 한 구분자로 다룹니다."
+  },
+  "dc-balanced-paren": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    char text[1001];\n    int balance = 0, valid = 1;\n    scanf(\"%1000s\", text);\n    for (int i = 0; text[i]; i++) {\n        balance += text[i] == '(' ? 1 : -1;\n        if (balance < 0) valid = 0;\n    }\n    puts(valid && balance == 0 ? \"YES\" : \"NO\");\n    return 0;\n}\n",
+    "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String text = sc.next();\n        int balance = 0;\n        boolean valid = true;\n        for (int i = 0; i < text.length(); i++) {\n            balance += text.charAt(i) == '(' ? 1 : -1;\n            if (balance < 0) valid = false;\n        }\n        System.out.println(valid && balance == 0 ? \"YES\" : \"NO\");\n    }\n}\n",
+    "python": "text = input().strip()\nbalance = 0\nvalid = True\nfor char in text:\n    balance += 1 if char == '(' else -1\n    if balance < 0:\n        valid = False\nprint('YES' if valid and balance == 0 else 'NO')\n"
+   },
+   "explain": "왼쪽부터 여는 괄호는 +1, 닫는 괄호는 −1로 셉니다. 중간에 음수가 되지 않고 끝에 0이면 올바릅니다."
+  },
+  "dc-coin-min": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    int n, target, coins[20], best[1001];\n    scanf(\"%d%d\", &n, &target);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &coins[i]);\n    best[0] = 0;\n    for (int amount = 1; amount <= target; amount++) {\n        best[amount] = target + 1;\n        for (int i = 0; i < n; i++)\n            if (coins[i] <= amount && best[amount - coins[i]] + 1 < best[amount])\n                best[amount] = best[amount - coins[i]] + 1;\n    }\n    printf(\"%d\\n\", best[target] <= target ? best[target] : -1);\n    return 0;\n}\n",
+    "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), target = sc.nextInt();\n        int[] coins = new int[n], best = new int[target + 1];\n        for (int i = 0; i < n; i++) coins[i] = sc.nextInt();\n        Arrays.fill(best, target + 1);\n        best[0] = 0;\n        for (int amount = 1; amount <= target; amount++)\n            for (int coin : coins)\n                if (coin <= amount) best[amount] = Math.min(best[amount], best[amount - coin] + 1);\n        System.out.println(best[target] <= target ? best[target] : -1);\n    }\n}\n",
+    "python": "import sys\ndata = list(map(int, sys.stdin.buffer.read().split()))\nn, target = data[:2]\ncoins = data[2:2+n]\nbest = [target + 1] * (target + 1)\nbest[0] = 0\nfor amount in range(1, target + 1):\n    for coin in coins:\n        if coin <= amount:\n            best[amount] = min(best[amount], best[amount-coin] + 1)\nprint(best[target] if best[target] <= target else -1)\n"
+   },
+   "explain": "dp[금액]에 최소 동전 수를 저장합니다. 모든 동전 종류를 확인하며 더 작은 금액의 답에 1을 더합니다."
+  },
+  "dc-graph-components": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    int v, e, graph[101][101] = {{0}}, seen[101] = {0};\n    int queue[101], groups = 0;\n    scanf(\"%d%d\", &v, &e);\n    for (int i = 0; i < e; i++) {\n        int a, b;\n        scanf(\"%d%d\", &a, &b);\n        graph[a][b] = graph[b][a] = 1;\n    }\n    for (int start = 1; start <= v; start++) {\n        if (seen[start]) continue;\n        groups++;\n        int front = 0, back = 0;\n        queue[back++] = start;\n        seen[start] = 1;\n        while (front < back) {\n            int at = queue[front++];\n            for (int next = 1; next <= v; next++) {\n                if (graph[at][next] && !seen[next]) {\n                    seen[next] = 1;\n                    queue[back++] = next;\n                }\n            }\n        }\n    }\n    printf(\"%d\\n\", groups);\n    return 0;\n}\n",
+    "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int v = sc.nextInt(), e = sc.nextInt(), groups = 0;\n        boolean[][] graph = new boolean[v + 1][v + 1];\n        boolean[] seen = new boolean[v + 1];\n        for (int i = 0; i < e; i++) {\n            int a = sc.nextInt(), b = sc.nextInt();\n            graph[a][b] = graph[b][a] = true;\n        }\n        for (int start = 1; start <= v; start++) {\n            if (seen[start]) continue;\n            groups++;\n            ArrayDeque<Integer> queue = new ArrayDeque<>();\n            queue.add(start);\n            seen[start] = true;\n            while (!queue.isEmpty()) {\n                int at = queue.remove();\n                for (int next = 1; next <= v; next++) {\n                    if (graph[at][next] && !seen[next]) {\n                        seen[next] = true;\n                        queue.add(next);\n                    }\n                }\n            }\n        }\n        System.out.println(groups);\n    }\n}\n",
+    "python": "from collections import deque\nimport sys\ndata = list(map(int, sys.stdin.buffer.read().split()))\nv, e = data[:2]\ngraph = [[] for _ in range(v + 1)]\nfor k in range(e):\n    a, b = data[2 + 2 * k:4 + 2 * k]\n    graph[a].append(b)\n    graph[b].append(a)\nseen = set()\ngroups = 0\nfor start in range(1, v + 1):\n    if start in seen:\n        continue\n    groups += 1\n    seen.add(start)\n    queue = deque([start])\n    while queue:\n        at = queue.popleft()\n        for neighbor in graph[at]:\n            if neighbor not in seen:\n                seen.add(neighbor)\n                queue.append(neighbor)\nprint(groups)\n"
+   },
+   "explain": "아직 방문하지 않은 번호를 발견할 때마다 모임 수를 늘리고, 그 번호부터 탐색하여 이어진 모든 번호를 방문 처리합니다."
+  },
+  "dc-grid-reach": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    int n, m, front = 0, back = 0, count = 0;\n    char grid[30][31];\n    int seen[30][30] = {0}, qr[900], qc[900];\n    int dr[4] = {-1, 1, 0, 0}, dc[4] = {0, 0, -1, 1};\n    scanf(\"%d%d\", &n, &m);\n    for (int r = 0; r < n; r++) scanf(\"%30s\", grid[r]);\n    if (grid[0][0] == '1') { seen[0][0] = 1; qr[back] = 0; qc[back++] = 0; }\n    while (front < back) {\n        int r = qr[front], c = qc[front++];\n        count++;\n        for (int k = 0; k < 4; k++) {\n            int nr = r + dr[k], nc = c + dc[k];\n            if (nr >= 0 && nr < n && nc >= 0 && nc < m && !seen[nr][nc] && grid[nr][nc] == '1') {\n                seen[nr][nc] = 1; qr[back] = nr; qc[back++] = nc;\n            }\n        }\n    }\n    printf(\"%d\\n\", count);\n    return 0;\n}\n",
+    "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), m = sc.nextInt(), count = 0;\n        char[][] grid = new char[n][];\n        for (int r = 0; r < n; r++) grid[r] = sc.next().toCharArray();\n        boolean[][] seen = new boolean[n][m];\n        ArrayDeque<int[]> queue = new ArrayDeque<>();\n        if (grid[0][0] == '1') { seen[0][0] = true; queue.add(new int[]{0, 0}); }\n        int[] dr = {-1, 1, 0, 0}, dc = {0, 0, -1, 1};\n        while (!queue.isEmpty()) {\n            int[] pos = queue.remove();\n            count++;\n            for (int k = 0; k < 4; k++) {\n                int r = pos[0] + dr[k], c = pos[1] + dc[k];\n                if (r >= 0 && r < n && c >= 0 && c < m && !seen[r][c] && grid[r][c] == '1') {\n                    seen[r][c] = true;\n                    queue.add(new int[]{r, c});\n                }\n            }\n        }\n        System.out.println(count);\n    }\n}\n",
+    "python": "from collections import deque\nn, m = map(int, input().split())\ngrid = [input().strip() for _ in range(n)]\nseen = {(0, 0)} if grid[0][0] == '1' else set()\nqueue = deque(seen)\nwhile queue:\n    r, c = queue.popleft()\n    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):\n        nr, nc = r + dr, c + dc\n        if 0 <= nr < n and 0 <= nc < m and grid[nr][nc] == '1' and (nr, nc) not in seen:\n            seen.add((nr, nc))\n            queue.append((nr, nc))\nprint(len(seen))\n"
+   },
+   "explain": "방문 배열을 두고 시작 칸부터 너비 우선 탐색합니다. 한 번 방문한 칸만 세므로 중복되지 않습니다."
+  },
+  "dc-interval-merge": {
+   "solution": {
+    "c": "#include <stdio.h>\n#include <stdlib.h>\ntypedef struct { int left, right; } Interval;\nint compare(const void *a, const void *b) {\n    const Interval *x = a, *y = b;\n    return (x->left > y->left) - (x->left < y->left);\n}\nint main(void) {\n    int n, count = 0, end = 0;\n    Interval intervals[1000];\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d%d\", &intervals[i].left, &intervals[i].right);\n    qsort(intervals, n, sizeof(Interval), compare);\n    for (int i = 0; i < n; i++) {\n        if (count == 0 || intervals[i].left > end) {\n            count++;\n            end = intervals[i].right;\n        } else if (intervals[i].right > end) end = intervals[i].right;\n    }\n    printf(\"%d\\n\", count);\n    return 0;\n}\n",
+    "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), count = 0, end = 0;\n        int[][] intervals = new int[n][2];\n        for (int i = 0; i < n; i++) {\n            intervals[i][0] = sc.nextInt();\n            intervals[i][1] = sc.nextInt();\n        }\n        Arrays.sort(intervals, Comparator.comparingInt(a -> a[0]));\n        for (int[] interval : intervals) {\n            if (count == 0 || interval[0] > end) {\n                count++;\n                end = interval[1];\n            } else end = Math.max(end, interval[1]);\n        }\n        System.out.println(count);\n    }\n}\n",
+    "python": "import sys\ndata = list(map(int, sys.stdin.buffer.read().split()))\nn = data[0]\nintervals = sorted((data[i], data[i+1]) for i in range(1, 1+2*n, 2))\ncount = 0\nend = None\nfor left, right in intervals:\n    if end is None or left > end:\n        count += 1\n        end = right\n    else:\n        end = max(end, right)\nprint(count)\n"
+   },
+   "explain": "시작 위치로 정렬하면 앞 구간의 오른쪽 끝만 기억하면 됩니다. 새 구간이 겹치면 끝을 늘립니다."
+  },
+  "dc-knapsack": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    int n, w, dp[1001] = {0};\n    scanf(\"%d%d\", &n, &w);\n    for (int i = 0; i < n; i++) {\n        int weight, value;\n        scanf(\"%d%d\", &weight, &value);\n        for (int cap = w; cap >= weight; cap--) {\n            int candidate = dp[cap - weight] + value;\n            if (candidate > dp[cap]) dp[cap] = candidate;\n        }\n    }\n    printf(\"%d\\n\", dp[w]);\n    return 0;\n}\n",
+    "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), w = sc.nextInt();\n        int[] dp = new int[w + 1];\n        for (int i = 0; i < n; i++) {\n            int weight = sc.nextInt(), value = sc.nextInt();\n            for (int cap = w; cap >= weight; cap--)\n                dp[cap] = Math.max(dp[cap], dp[cap - weight] + value);\n        }\n        System.out.println(dp[w]);\n    }\n}\n",
+    "python": "n, capacity = map(int, input().split())\ndp = [0] * (capacity + 1)\nfor _ in range(n):\n    weight, value = map(int, input().split())\n    for cap in range(capacity, weight - 1, -1):\n        dp[cap] = max(dp[cap], dp[cap - weight] + value)\nprint(dp[capacity])\n"
+   },
+   "explain": "용량별 최대 가치를 저장하고 각 물건을 읽을 때 용량을 큰 값부터 갱신하면 같은 물건이 두 번 선택되지 않습니다."
+  },
+  "dc-lis-length": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    int n, values[1000], length[1000], best = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &values[i]);\n    for (int i = 0; i < n; i++) {\n        length[i] = 1;\n        for (int j = 0; j < i; j++)\n            if (values[j] < values[i] && length[j] + 1 > length[i])\n                length[i] = length[j] + 1;\n        if (length[i] > best) best = length[i];\n    }\n    printf(\"%d\\n\", best);\n    return 0;\n}\n",
+    "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), best = 0;\n        int[] values = new int[n], length = new int[n];\n        for (int i = 0; i < n; i++) values[i] = sc.nextInt();\n        for (int i = 0; i < n; i++) {\n            length[i] = 1;\n            for (int j = 0; j < i; j++)\n                if (values[j] < values[i]) length[i] = Math.max(length[i], length[j] + 1);\n            best = Math.max(best, length[i]);\n        }\n        System.out.println(best);\n    }\n}\n",
+    "python": "import sys\ndata = list(map(int, sys.stdin.buffer.read().split()))\nvalues = data[1:1+data[0]]\nlengths = [1] * len(values)\nfor i in range(len(values)):\n    for j in range(i):\n        if values[j] < values[i]:\n            lengths[i] = max(lengths[i], lengths[j] + 1)\nprint(max(lengths))\n"
+   },
+   "explain": "dp[i]를 i번째 원소로 끝나는 최장 길이로 두고, 더 작은 이전 원소의 길이에 1을 더합니다."
+  },
+  "dc-max-subarray": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    int n, value;\n    long long current, best;\n    scanf(\"%d%d\", &n, &value);\n    current = best = value;\n    for (int i = 1; i < n; i++) {\n        scanf(\"%d\", &value);\n        current = current + value > value ? current + value : value;\n        if (current > best) best = current;\n    }\n    printf(\"%lld\\n\", best);\n    return 0;\n}\n",
+    "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        long current = sc.nextLong(), best = current;\n        for (int i = 1; i < n; i++) {\n            long value = sc.nextLong();\n            current = Math.max(value, current + value);\n            best = Math.max(best, current);\n        }\n        System.out.println(best);\n    }\n}\n",
+    "python": "import sys\nvalues = list(map(int, sys.stdin.buffer.read().split()))\ncurrent = best = values[1]\nfor value in values[2:]:\n    current = max(value, current + value)\n    best = max(best, current)\nprint(best)\n"
+   },
+   "explain": "각 위치에서 끝나는 최대 구간 합은 이전 구간에 이어 붙이는 경우와 현재 수에서 새로 시작하는 경우 중 큰 값입니다."
+  },
+  "dc-pair-target": {
+   "solution": {
+    "c": "#include <stdio.h>\n#include <stdlib.h>\nint compare(const void *a, const void *b) {\n    int x = *(const int *)a, y = *(const int *)b;\n    return (x > y) - (x < y);\n}\nint main(void) {\n    int n, target, values[2000];\n    scanf(\"%d%d\", &n, &target);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &values[i]);\n    qsort(values, n, sizeof(int), compare);\n    int left = 0, right = n - 1;\n    while (left < right) {\n        int sum = values[left] + values[right];\n        if (sum == target) { puts(\"YES\"); return 0; }\n        if (sum < target) left++;\n        else right--;\n    }\n    puts(\"NO\");\n    return 0;\n}\n",
+    "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), target = sc.nextInt();\n        int[] values = new int[n];\n        for (int i = 0; i < n; i++) values[i] = sc.nextInt();\n        Arrays.sort(values);\n        int left = 0, right = n - 1;\n        while (left < right) {\n            int sum = values[left] + values[right];\n            if (sum == target) { System.out.println(\"YES\"); return; }\n            if (sum < target) left++;\n            else right--;\n        }\n        System.out.println(\"NO\");\n    }\n}\n",
+    "python": "import sys\ndata = list(map(int, sys.stdin.buffer.read().split()))\nn, target = data[:2]\nvalues = sorted(data[2:2+n])\nleft, right = 0, n-1\nwhile left < right:\n    total = values[left] + values[right]\n    if total == target:\n        print('YES')\n        break\n    if total < target:\n        left += 1\n    else:\n        right -= 1\nelse:\n    print('NO')\n"
+   },
+   "explain": "오름차순 정렬 후 양 끝에서 시작합니다. 합이 작으면 왼쪽을, 크면 오른쪽을 옮깁니다."
+  },
+  "dc-range-sum": {
+   "solution": {
+    "c": "#include <stdio.h>\nint main(void) {\n    int n, q, left, right;\n    scanf(\"%d%d\", &n, &q);\n    long long prefix[100001] = {0};\n    for (int i = 1; i <= n; i++) {\n        long long value;\n        scanf(\"%lld\", &value);\n        prefix[i] = prefix[i - 1] + value;\n    }\n    while (q--) {\n        scanf(\"%d%d\", &left, &right);\n        printf(\"%lld\\n\", prefix[right] - prefix[left - 1]);\n    }\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), q = sc.nextInt();\n        long[] prefix = new long[n + 1];\n        for (int i = 1; i <= n; i++) prefix[i] = prefix[i - 1] + sc.nextLong();\n        StringBuilder result = new StringBuilder();\n        while (q-- > 0) {\n            int left = sc.nextInt(), right = sc.nextInt();\n            result.append(prefix[right] - prefix[left - 1]).append('\\n');\n        }\n        System.out.print(result);\n    }\n}\n",
+    "python": "import sys\nvalues = list(map(int, sys.stdin.buffer.read().split()))\nn, q = values[:2]\nprefix = [0]\nfor value in values[2:2+n]:\n    prefix.append(prefix[-1] + value)\nanswers = []\nfor i in range(2+n, 2+n+2*q, 2):\n    left, right = values[i:i+2]\n    answers.append(str(prefix[right] - prefix[left-1]))\nprint('\\n'.join(answers))\n"
+   },
+   "explain": "prefix[i]를 처음 i개 원소의 합으로 두면 L..R의 합은 prefix[R] − prefix[L−1]입니다."
+  },
+  "dc-shortest-path": {
+   "solution": {
+    "c": "#include <stdio.h>\n#define INF 1000000000\nint main(void) {\n    int v, e, weight[101][101], dist[101], done[101] = {0};\n    scanf(\"%d%d\", &v, &e);\n    for (int a = 1; a <= v; a++) {\n        dist[a] = INF;\n        for (int b = 1; b <= v; b++) weight[a][b] = INF;\n    }\n    dist[1] = 0;\n    for (int i = 0; i < e; i++) {\n        int a, b, cost;\n        scanf(\"%d%d%d\", &a, &b, &cost);\n        if (cost < weight[a][b]) weight[a][b] = cost;\n    }\n    for (int i = 1; i <= v; i++) {\n        int at = 0;\n        for (int x = 1; x <= v; x++)\n            if (!done[x] && (at == 0 || dist[x] < dist[at])) at = x;\n        if (at == 0 || dist[at] == INF) break;\n        done[at] = 1;\n        for (int next = 1; next <= v; next++)\n            if (weight[at][next] != INF && dist[at] + weight[at][next] < dist[next])\n                dist[next] = dist[at] + weight[at][next];\n    }\n    printf(\"%d\\n\", dist[v] == INF ? -1 : dist[v]);\n    return 0;\n}\n",
+    "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int v = sc.nextInt(), e = sc.nextInt();\n        final int inf = 1000000000;\n        int[][] weight = new int[v + 1][v + 1];\n        int[] dist = new int[v + 1];\n        boolean[] done = new boolean[v + 1];\n        Arrays.fill(dist, inf);\n        for (int i = 1; i <= v; i++) Arrays.fill(weight[i], inf);\n        dist[1] = 0;\n        for (int i = 0; i < e; i++) {\n            int a = sc.nextInt(), b = sc.nextInt(), cost = sc.nextInt();\n            weight[a][b] = Math.min(weight[a][b], cost);\n        }\n        for (int i = 1; i <= v; i++) {\n            int at = -1;\n            for (int x = 1; x <= v; x++)\n                if (!done[x] && (at == -1 || dist[x] < dist[at])) at = x;\n            if (at == -1 || dist[at] == inf) break;\n            done[at] = true;\n            for (int next = 1; next <= v; next++)\n                if (weight[at][next] != inf)\n                    dist[next] = Math.min(dist[next], dist[at] + weight[at][next]);\n        }\n        System.out.println(dist[v] == inf ? -1 : dist[v]);\n    }\n}\n",
+    "python": "import heapq\nimport sys\ndata = list(map(int, sys.stdin.buffer.read().split()))\nv, e = data[:2]\ngraph = [[] for _ in range(v + 1)]\nfor k in range(e):\n    a, b, cost = data[2 + 3 * k:5 + 3 * k]\n    graph[a].append((b, cost))\ninf = 10**18\ndist = [inf] * (v + 1)\ndist[1] = 0\nheap = [(0, 1)]\nwhile heap:\n    cost, at = heapq.heappop(heap)\n    if cost != dist[at]:\n        continue\n    for next, edge_cost in graph[at]:\n        candidate = cost + edge_cost\n        if candidate < dist[next]:\n            dist[next] = candidate\n            heapq.heappush(heap, (candidate, next))\nprint(-1 if dist[v] == inf else dist[v])\n"
+   },
+   "explain": "아직 확정하지 않은 지점 중 시작점에서의 거리가 가장 짧은 곳을 차례로 선택해 경로를 갱신합니다. 양의 비용이므로 다익스트라 알고리즘이 적용됩니다."
+  },
+  "dc-zero-sum-subarray": {
+   "solution": {
+    "c": "#include <stdio.h>\n#include <stdlib.h>\nstatic int compare(const void *a, const void *b) {\n    long long x = *(const long long *)a, y = *(const long long *)b;\n    return (x > y) - (x < y);\n}\nint main(void) {\n    int n, value;\n    long long prefix[10001] = {0};\n    scanf(\"%d\", &n);\n    for (int i = 1; i <= n; i++) {\n        scanf(\"%d\", &value);\n        prefix[i] = prefix[i - 1] + value;\n    }\n    qsort(prefix, n + 1, sizeof(long long), compare);\n    for (int i = 1; i <= n; i++) {\n        if (prefix[i] == prefix[i - 1]) { puts(\"YES\"); return 0; }\n    }\n    puts(\"NO\");\n    return 0;\n}\n",
+    "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        long prefix = 0;\n        Set<Long> seen = new HashSet<>();\n        seen.add(0L);\n        for (int i = 0; i < n; i++) {\n            prefix += sc.nextLong();\n            if (!seen.add(prefix)) { System.out.println(\"YES\"); return; }\n        }\n        System.out.println(\"NO\");\n    }\n}\n",
+    "python": "import sys\nvalues = list(map(int, sys.stdin.buffer.read().split()))\nseen = {0}\nprefix = 0\nfor value in values[1:]:\n    prefix += value\n    if prefix in seen:\n        print('YES')\n        break\n    seen.add(prefix)\nelse:\n    print('NO')\n"
+   },
+   "explain": "누적 합이 0이 되거나 이미 본 누적 합과 다시 같아지면 그 사이 구간의 합은 0입니다."
+  },
+  "java-anatomy-print-parts": {
+   "solution": {
+    "java": "import java.util.Scanner;\npublic class Main {\n  public static void main(String[] args) {\n    Scanner sc = new Scanner(System.in);\n    System.out.print(\"참가자 \");\n    System.out.println(sc.nextInt());\n  }\n}"
+   },
+   "explain": "`print`는 줄바꿈 없이 문구를 쓰고 `println`은 번호 뒤에서 줄을 바꿉니다."
+  },
+  "java-anatomy-two-lines": {
+   "solution": {
+    "java": "import java.util.Scanner;\npublic class Main {\n  public static void main(String[] args) {\n    Scanner sc = new Scanner(System.in);\n    String activity = sc.next();\n    System.out.println(\"START\");\n    System.out.println(activity);\n  }\n}"
+   },
+   "explain": "자바는 `main` 안의 문장을 위에서 아래로 실행합니다."
+  },
+  "java-array-first": {
+   "solution": {
+    "java": "import java.util.Scanner;\npublic class Main {\n  public static void main(String[] args) {\n    Scanner sc = new Scanner(System.in);\n    int n = sc.nextInt();\n    int[] numbers = new int[n];\n    for (int i = 0; i < n; i++) numbers[i] = sc.nextInt();\n    System.out.println(numbers[0]);\n  }\n}"
+   },
+   "explain": "배열의 인덱스는 0부터 시작하므로 첫 값은 `numbers[0]`입니다."
+  },
+  "java-bank-account": {
+   "solution": {
+    "java": "class Account {\n  private int balance;\n  Account(int initial) { balance = initial; }\n  void deposit(int amount) { balance += amount; }\n  void withdraw(int amount) {\n    // 잔액이 부족하면 아무것도 변경하지 않는다.\n    if (amount <= balance) balance -= amount;\n  }\n  int getBalance() { return balance; }\n}"
+   },
+   "explain": "잔액은 필드로 감추고, 메서드가 유효한 변화만 허용합니다."
+  },
+  "java-class-name-card": {
+   "solution": {
+    "java": "class NameCard {\n  private String value;\n  NameCard(String name) { value = name; }\n  String name() { return value; }\n}"
+   },
+   "explain": "객체의 필드는 생성자로 받은 값을 이후 메서드 호출까지 기억합니다."
+  },
+  "java-delivery-interface": {
+   "solution": {
+    "java": "class BikeFee implements DeliveryFee {\n  public int cost(int distance) { return distance * 2; }\n}\nclass CarFee implements DeliveryFee {\n  public int cost(int distance) { return 5 + distance * 3; }\n}"
+   },
+   "explain": "두 클래스가 같은 `cost` 약속을 지키므로 호출부는 방식에 관계없이 계산할 수 있습니다."
+  },
+  "java-exception-fallback": {
+   "solution": {
+    "java": "class ItemLookup {\n  static String find(int index) {\n    String[] items = {\"노트\", \"펜\", \"가방\"};\n    try {\n      return items[index];\n    } catch (ArrayIndexOutOfBoundsException e) {\n      return \"없음\";\n    }\n  }\n}"
+   },
+   "explain": "유효한 인덱스는 배열 값을 반환하고, 범위를 벗어난 접근만 예외 처리합니다."
+  },
+  "java-inherit-greeting": {
+   "solution": {
+    "java": "class ClubGreeting extends Greeting {\n  @Override String message(String name) { return name + \"님, 환영합니다\"; }\n}"
+   },
+   "explain": "부모형 변수로 호출해도 실제 자식 객체의 재정의한 메서드가 실행됩니다."
+  },
+  "java-project-ticket-balance": {
+   "solution": {
+    "java": "import java.util.Scanner;\npublic class Main {\n  public static void main(String[] args) {\n    Scanner sc = new Scanner(System.in);\n    int count = sc.nextInt(), price = sc.nextInt(), cost = sc.nextInt();\n    int revenue = count * price;\n    System.out.println(revenue - cost);\n  }\n}"
+   },
+   "explain": "장수와 가격으로 수입을 먼저 계산한 뒤 행사 비용을 차감합니다."
+  },
+  "java-rectangle-class": {
+   "solution": {
+    "java": "class Rectangle {\n  private int width, height;\n  Rectangle(int width, int height) { this.width = width; this.height = height; }\n  int area() { return width * height; }\n  int perimeter() { return 2 * (width + height); }\n}"
+   },
+   "explain": "생성자는 치수를 필드에 저장하고 두 메서드는 그 필드를 읽어 계산합니다."
+  },
+  "java-safe-integer": {
+   "solution": {
+    "java": "class SafeInteger {\n  static String twice(String input) {\n    try {\n      int value = Integer.parseInt(input);\n      // 문제에서 정한 입력 범위도 함께 확인한다.\n      if (Math.abs((long) value) > 10000) return \"오류\";\n      return String.valueOf(value * 2);\n    } catch (NumberFormatException e) {\n      return \"오류\";\n    }\n  }\n}"
+   },
+   "explain": "`parseInt`가 실패하면 `NumberFormatException`이 발생합니다. 숫자로 바뀌어도 허용 범위를 확인합니다."
+  },
+  "java-season-enum": {
+   "solution": {
+    "java": "enum Season {\n  SPRING(\"봄\"), SUMMER(\"여름\"), AUTUMN(\"가을\"), WINTER(\"겨울\");\n  private final String label;\n  Season(String label) { this.label = label; }\n  String korean() { return label; }\n}"
+   },
+   "explain": "각 enum 상수에 한국어 이름을 저장해 두면 조건문 없이 대응하는 이름을 돌려줄 수 있습니다."
+  },
+  "java-shape-polymorphism": {
+   "solution": {
+    "java": "class Shape { int area() { return 0; } }\nclass Square extends Shape {\n  private int side;\n  Square(int side) { this.side = side; }\n  @Override int area() { return side * side; }\n}\nclass Triangle extends Shape {\n  private int base, height;\n  Triangle(int base, int height) { this.base = base; this.height = height; }\n  @Override int area() { return base * height / 2; }\n}"
+   },
+   "explain": "`Shape` 변수는 서로 다른 자식 객체를 담고, 호출된 `area()`는 실제 객체의 구현을 따릅니다."
+  },
+  "java-start-name": {
+   "solution": {
+    "java": "import java.util.Scanner;\npublic class Main {\n  public static void main(String[] args) {\n    Scanner sc = new Scanner(System.in);\n    String name = sc.next();\n    System.out.println(\"Hello, \" + name + \"!\");\n  }\n}"
+   },
+   "explain": "`main`에서 이름을 읽고 문자열을 이어 붙여 출력합니다."
+  },
+  "java-start-number": {
+   "solution": {
+    "java": "import java.util.Scanner;\npublic class Main {\n  public static void main(String[] args) {\n    Scanner sc = new Scanner(System.in);\n    int number = sc.nextInt();\n    System.out.println(\"번호: \" + number);\n  }\n}"
+   },
+   "explain": "`nextInt()`로 정수를 읽은 뒤 문자열과 이어 붙입니다."
+  },
+  "java-stringbuilder-chain": {
+   "solution": {
+    "java": "class NameTag {\n  static String join(String[] names) {\n    StringBuilder result = new StringBuilder();\n    for (int i = 0; i < names.length; i++) {\n      if (i > 0) result.append('-');\n      result.append(names[i]);\n    }\n    return result.toString();\n  }\n}"
+   },
+   "explain": "두 번째 이름부터 앞에 구분자를 넣으면 마지막에 불필요한 하이픈이 남지 않습니다."
+  },
+  "java-student-tostring": {
+   "solution": {
+    "java": "class StudentCard {\n  private String name; private int score;\n  StudentCard(String name, int score) { this.name = name; this.score = score; }\n  @Override public String toString() { return name + \":\" + score + \"점\"; }\n}"
+   },
+   "explain": "`println(객체)`는 객체의 `toString()` 결과를 출력합니다."
+  },
+  "java-unique-list": {
+   "solution": {
+    "java": "class UniqueList {\n  static String distinct(int[] numbers) {\n    ArrayList<Integer> seen = new ArrayList<>();\n    for (int number : numbers) {\n      if (!seen.contains(number)) seen.add(number);\n    }\n    StringJoiner result = new StringJoiner(\" \");\n    for (int number : seen) result.add(String.valueOf(number));\n    return result.toString();\n  }\n}"
+   },
+   "explain": "목록에 없는 번호만 추가하면 첫 등장 순서가 보존됩니다."
+  },
+  "java-vars-score": {
+   "solution": {
+    "java": "import java.util.Scanner;\npublic class Main {\n  public static void main(String[] args) {\n    Scanner sc = new Scanner(System.in);\n    int score = sc.nextInt();\n    int bonus = sc.nextInt();\n    int total = score + bonus;\n    System.out.println(total);\n  }\n}"
+   },
+   "explain": "입력값과 계산 결과를 각각 `int` 변수에 저장합니다."
+  },
+  "java-vars-ticket": {
+   "solution": {
+    "java": "import java.util.Scanner;\npublic class Main {\n  public static void main(String[] args) {\n    Scanner sc = new Scanner(System.in);\n    int regularCount = sc.nextInt(), studentCount = sc.nextInt();\n    int regularPrice = sc.nextInt(), studentPrice = sc.nextInt();\n    System.out.println(regularCount * regularPrice + studentCount * studentPrice);\n  }\n}"
+   },
+   "explain": "종류별 장수에 가격을 곱한 뒤 두 금액을 합합니다."
+  },
+  "java-word-hashmap": {
+   "solution": {
+    "java": "class WordCounter {\n  static int count(String[] words, String target) {\n    Map<String, Integer> counts = new HashMap<>();\n    for (String word : words) counts.put(word, counts.getOrDefault(word, 0) + 1);\n    return counts.getOrDefault(target, 0);\n  }\n}"
+   },
+   "explain": "`getOrDefault`로 아직 없는 단어를 0회로 취급해 빈도를 누적합니다."
+  },
+  "py-class-label": {
+   "solution": {
+    "python": "class NameTag:\n    def __init__(self, name):\n        self.name = name\n\n    def label(self):\n        return self.name + \" 회원\"\n"
+   },
+   "explain": "생성자에서 `self.name`에 저장한 값은 같은 객체의 `label()`에서도 사용할 수 있습니다."
+  },
+  "py-clean-tags": {
+   "solution": {
+    "python": "line = input()\ntags = [part.strip() for part in line.split(\",\")]\ntags = [tag for tag in tags if tag]\nprint(\" / \".join(tags))\n"
+   },
+   "explain": "`split(\",\")`로 조각을 만든 뒤 각 조각에 `strip()`을 적용합니다. 빈 문자열을 제외하고 `join()`으로 다시 이어 붙입니다."
+  },
+  "py-counter-class": {
+   "solution": {
+    "python": "class Counter:\n    def __init__(self, start):\n        self.count = start\n\n    def add(self, amount):\n        self.count += amount\n\n    def value(self):\n        return self.count\n"
+   },
+   "explain": "`self.count`는 객체마다 별도로 저장되는 상태입니다. `add`가 그 상태를 바꾸므로 다음 호출에서도 값이 유지됩니다."
+  },
+  "py-data-first-last": {
+   "solution": {
+    "python": "n = int(input())\nitems = input().split()\nprint(items[0], items[-1])\n"
+   },
+   "explain": "리스트의 인덱스 `0`은 첫 항목, `-1`은 마지막 항목을 가리킵니다."
+  },
+  "py-error-number": {
+   "solution": {
+    "python": "text = input()\ntry:\n    print(int(text) + 1)\nexcept ValueError:\n    print(\"입력 오류\")\n"
+   },
+   "explain": "`int(text)`가 숫자가 아닌 문자열에서 `ValueError`를 일으키므로 그 예외를 잡아 안내합니다."
+  },
+  "py-even-squares": {
+   "solution": {
+    "python": "def even_squares(numbers):\n    # 조건문을 뒤에 붙이면 짝수만 결과에 남습니다.\n    return [number * number for number in numbers if number % 2 == 0]\n"
+   },
+   "explain": "리스트 컴프리헨션의 마지막 `if`가 홀수를 걸러 냅니다. 음수도 나머지가 0이면 짝수입니다."
+  },
+  "py-module-ceiling": {
+   "solution": {
+    "python": "import math\n\nn, k = map(int, input().split())\nprint(math.ceil(n / k))\n"
+   },
+   "explain": "`import math`로 표준 라이브러리를 불러오고, `math.ceil(n / k)`로 나눗셈 결과를 올립니다."
+  },
+  "py-module-square-root": {
+   "solution": {
+    "python": "import math\n\nn = int(input())\nside = math.isqrt(n)\nprint(side, n - side * side)\n"
+   },
+   "explain": "`math.isqrt(n)`은 제곱이 `n`을 넘지 않는 가장 큰 정수를 돌려줍니다. 남은 칸은 전체에서 사용한 제곱 칸을 뺍니다."
+  },
+  "py-project-stock": {
+   "solution": {
+    "python": "stock, n = map(int, input().split())\nignored = 0\nfor _ in range(n):\n    action, amount_text = input().split()\n    amount = int(amount_text)\n    if action == \"IN\":\n        stock += amount\n    elif amount <= stock:\n        stock -= amount\n    else:\n        ignored += 1\nprint(stock, ignored)\n"
+   },
+   "explain": "요청을 입력 순서대로 처리합니다. 출고할 수 있는 양이면 빼고, 부족하면 재고는 그대로 두고 무시 횟수만 늘립니다."
+  },
+  "py-project-ticket-total": {
+   "solution": {
+    "python": "regular_count, regular_price = map(int, input().split())\ndiscount_count, discount_price = map(int, input().split())\nprint(regular_count * regular_price + discount_count * discount_price)\nprint(regular_count + discount_count)\n"
+   },
+   "explain": "종류별 `장수 × 가격`을 합산하고, 별도로 장수끼리 더합니다."
+  },
+  "py-safe-division": {
+   "solution": {
+    "python": "first, second = input().split()\ntry:\n    print(int(first) // int(second))\nexcept (ValueError, ZeroDivisionError):\n    print(\"오류\")\n"
+   },
+   "explain": "`int()`는 잘못된 숫자에 `ValueError`를, 0으로 나누는 연산은 `ZeroDivisionError`를 일으킵니다. 두 예외를 함께 잡습니다."
+  },
+  "py-set-common": {
+   "solution": {
+    "python": "def common_members(first, second):\n    # 집합의 교집합은 양쪽에 있는 원소만 남깁니다.\n    return set(first) & set(second)\n"
+   },
+   "explain": "두 리스트를 집합으로 바꾸면 중복이 제거됩니다. `&`는 교집합 연산입니다."
+  },
+  "py-slice-last-three": {
+   "solution": {
+    "python": "def recent_three(items):\n    # 뒤에서 앞으로 세 칸만 이동합니다.\n    return items[::-1][:3]\n"
+   },
+   "explain": "`items[::-1]`은 전체를 뒤집고, 이어서 `[:3]`으로 최대 세 항목을 가져옵니다."
+  },
+  "py-sort-score-name": {
+   "solution": {
+    "python": "def rank_students(records):\n    # 음수 점수를 키로 쓰면 큰 점수가 먼저 옵니다.\n    return sorted(records, key=lambda item: (-item[1], item[0]))\n"
+   },
+   "explain": "정렬 키 `(음수 점수, 이름)`은 점수 내림차순과 이름 오름차순을 한 번에 표현합니다."
+  },
+  "py-start-greeting": {
+   "solution": {
+    "python": "name = input()\nprint(f\"{name}님, 안녕하세요!\")\n"
+   },
+   "explain": "`input()`의 결과를 이름 변수에 저장한 뒤 `print()`로 정해진 문장에 넣습니다."
+  },
+  "py-start-two-lines": {
+   "solution": {
+    "python": "event = input()\nprint(\"행사:\", event)\nprint(\"참가를 환영합니다\")\n"
+   },
+   "explain": "입력을 읽은 뒤 두 번의 `print()`를 위에서 아래 순서로 실행합니다."
+  },
+  "py-str-uppercase": {
+   "solution": {
+    "python": "name = input()\nprint(name.upper())\n"
+   },
+   "explain": "`upper()`는 영문 소문자만 대문자로 바꾼 새 문자열을 만듭니다."
+  },
+  "py-tuple-midpoint": {
+   "solution": {
+    "python": "def midpoint(first, second):\n    x1, y1 = first\n    x2, y2 = second\n    return ((x1 + x2) / 2, (y1 + y2) / 2)\n"
+   },
+   "explain": "각 튜플을 x와 y로 나눈 뒤 같은 축끼리 평균을 구합니다."
+  },
+  "py-word-count": {
+   "solution": {
+    "python": "def count_words(words):\n    counts = {}\n    for word in words:\n        key = word.lower()\n        counts[key] = counts.get(key, 0) + 1\n    return counts\n"
+   },
+   "explain": "`lower()`로 표기를 통일한 다음, `dict.get(key, 0)`으로 첫 등장과 이후 등장을 함께 처리합니다."
+  },
+  "py-zip-attendance": {
+   "solution": {
+    "python": "def passing_rows(names, scores):\n    result = []\n    for number, (name, score) in enumerate(zip(names, scores), start=1):\n        if score >= 60:\n            result.append(f\"{number}:{name}\")\n    return result\n"
+   },
+   "explain": "`zip`은 이름과 점수를 짝짓고, `enumerate(..., start=1)`은 원래 위치의 번호를 줍니다. 조건을 만족할 때만 결과에 넣습니다."
+  },
+  "web-css-accent": {
+   "solution": {
+    "html": "<p class=\"notice\">다음 주에 만나요</p>",
+    "css": ".notice { color: #2b59c3; background-color: #f0f3fa; }"
+   },
+   "explain": "클래스 선택자는 점으로 시작합니다. 브라우저의 계산된 색은 `rgb(...)` 형태로 확인합니다."
+  },
+  "web-css-box": {
+   "solution": {
+    "html": "<div class=\"card\"><h2>이번 주 스터디</h2></div>",
+    "css": ".card { padding: 16px; border: 2px solid #2b59c3; }"
+   },
+   "explain": "`padding`은 내용과 테두리 사이의 여백입니다. 한 값을 주면 네 방향에 모두 적용됩니다."
+  },
+  "web-css-center": {
+   "solution": {
+    "html": "<div class=\"panel\"><p>시작할 준비 완료</p></div>",
+    "css": ".panel { min-height: 100px; display: flex; justify-content: center; align-items: center; }"
+   },
+   "explain": "가로 방향 Flexbox에서 `justify-content`는 가로, `align-items`는 세로 정렬을 맡습니다."
+  },
+  "web-css-flex": {
+   "solution": {
+    "html": "<nav class=\"menu\"><a href=\"#study\">스터디</a><a href=\"#archive\">자료실</a></nav>",
+    "css": ".menu { display: flex; flex-direction: row; gap: 12px; }"
+   },
+   "explain": "부모에 `display: flex`를 주면 자식이 가로로 놓입니다. `gap`은 자식 사이 간격입니다."
+  },
+  "web-css-selector": {
+   "solution": {
+    "html": "<ul><li class=\"done\">예습</li><li>복습</li></ul>",
+    "css": "li.done { text-decoration: line-through; }"
+   },
+   "explain": "`li.done`은 `done` 클래스를 가진 목록 항목만 선택합니다."
+  },
+  "web-html-form": {
+   "solution": {
+    "html": "<form>\n  <label for=\"member-name\">이름</label>\n  <input id=\"member-name\" type=\"text\">\n  <button type=\"submit\">신청</button>\n</form>"
+   },
+   "explain": "`for`와 `id`를 연결하면 이름 글자를 눌러도 입력칸에 초점이 갑니다. 제출 버튼은 양식 안에 둡니다."
+  },
+  "web-html-headings": {
+   "solution": {
+    "html": "<h1>COM's 스터디</h1>\n<h2>이번 주 모임</h2>"
+   },
+   "explain": "큰 제목에는 `h1`, 그 아래 단계에는 `h2`를 사용합니다. 글자가 커 보이는지만으로 제목의 의미가 정해지지는 않습니다."
+  },
+  "web-html-link": {
+   "solution": {
+    "html": "<a href=\"/archive\">자료실 열기</a>"
+   },
+   "explain": "링크는 `a` 태그와 `href` 속성으로 목적지를 함께 표현합니다."
+  },
+  "web-html-list": {
+   "solution": {
+    "html": "<ul>\n  <li>노트북</li>\n  <li>충전기</li>\n  <li>필기구</li>\n</ul>"
+   },
+   "explain": "관련 항목은 `ul`로 묶고, 각 항목을 `li`로 표시합니다."
+  },
+  "web-js-console": {
+   "solution": {
+    "html": "<p>콘솔을 확인하세요</p>",
+    "js": "console.log(\"안녕하세요, COM's!\");"
+   },
+   "explain": "`console.log`는 브라우저 콘솔에 값을 출력합니다. 학습용 실행기는 그 로그를 모아 검사합니다."
+  },
+  "web-js-counter": {
+   "solution": {
+    "html": "<button id=\"plus\">+1</button><span id=\"count\">0</span>",
+    "js": "let count = 0;\ndocument.querySelector('#plus').addEventListener('click', () => {\n  count += 1;\n  document.querySelector('#count').textContent = String(count);\n});"
+   },
+   "explain": "이벤트 리스너는 클릭할 때마다 호출됩니다. 바뀌는 숫자는 `let`으로 보관합니다."
+  },
+  "web-js-dom-list": {
+   "solution": {
+    "html": "<ul id=\"topics\"><li>HTML</li><li>CSS</li></ul>",
+    "js": "const item = document.createElement('li');\nitem.textContent = 'JavaScript';\ndocument.querySelector('#topics').appendChild(item);"
+   },
+   "explain": "`createElement`로 목록 항목을 만들고 부모에 `appendChild`하면 마지막에 붙습니다."
+  },
+  "web-js-greeting": {
+   "solution": {
+    "html": "<input id=\"name\"><button id=\"greet\">인사</button><p id=\"message\"></p>",
+    "js": "document.querySelector('#greet').addEventListener('click', () => {\n  const name = document.querySelector('#name').value.trim();\n  document.querySelector('#message').textContent = name ? `${name}님, 반가워요!` : '이름을 입력하세요';\n});"
+   },
+   "explain": "입력값은 `value`로 읽고 `trim()`으로 앞뒤 공백을 없앱니다. 빈 문자열도 별도로 처리합니다."
+  },
+  "web-js-score": {
+   "solution": {
+    "html": "<p id=\"score\">75</p><p id=\"result\">대기</p>",
+    "js": "const score = Number(document.querySelector('#score').textContent);\ndocument.querySelector('#result').textContent = score >= 60 ? '합격' : '재도전';"
+   },
+   "explain": "DOM에서 읽은 글자를 `Number`로 바꾼 뒤 조건에 따라 결과 문장을 선택합니다."
+  },
+  "web-js-todo": {
+   "solution": {
+    "html": "<input id=\"todo\"><button id=\"add\">추가</button><ul id=\"list\"></ul>",
+    "js": "const input = document.querySelector('#todo');\nconst list = document.querySelector('#list');\ndocument.querySelector('#add').addEventListener('click', () => {\n  const text = input.value.trim();\n  if (!text) return;\n  const li = document.createElement('li');\n  const label = document.createElement('span');\n  label.textContent = text;\n  const remove = document.createElement('button');\n  remove.textContent = '삭제';\n  remove.addEventListener('click', () => li.remove());\n  li.append(label, remove);\n  list.appendChild(li);\n  input.value = '';\n});"
+   },
+   "explain": "새 항목을 만들 때 그 항목을 지울 버튼의 이벤트도 함께 연결합니다. 버튼의 콜백은 자신이 속한 `li`를 제거합니다."
+  },
+  "web-project-attendance": {
+   "solution": {
+    "html": "<h1>출석 확인</h1><button id=\"check\">확인</button><p id=\"status\">대기</p>",
+    "js": "document.querySelector('#check').addEventListener('click', () => { document.querySelector('#status').textContent = '출석 완료'; });"
+   },
+   "explain": "HTML로 제목과 상태 문단을 준비하고, 버튼의 클릭 이벤트에서 상태 문단의 글자를 바꿉니다."
+  }
+ }
+}
