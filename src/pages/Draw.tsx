@@ -372,7 +372,7 @@ function ImportPanel({ onPick }: { onPick: (names: string[]) => void }) {
       <div>
         <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[var(--app-text)]"><UsersRound size={13} aria-hidden="true" />모임 신청자</p>
         {gatherings.isLoading && <p className="text-xs text-[var(--app-muted)]">불러오는 중...</p>}
-        {gatherings.isError && <p role="alert" className="text-xs font-semibold text-red-600 dark:text-red-300">모임 목록을 불러오지 못했습니다.</p>}
+        {gatherings.isError && <p role="alert" className="ui-error">모임 목록을 불러오지 못했습니다.</p>}
         {gatherings.isSuccess && (gatherings.data.length === 0
           ? <p className="text-xs text-[var(--app-muted)]">신청을 받은 모임이 없습니다.</p>
           : (
@@ -392,7 +392,7 @@ function ImportPanel({ onPick }: { onPick: (names: string[]) => void }) {
         <div>
           <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[var(--app-text)]"><Users size={13} aria-hidden="true" />출석한 사람</p>
           {sessions.isLoading && <p className="text-xs text-[var(--app-muted)]">불러오는 중...</p>}
-          {sessions.isError && <p role="alert" className="text-xs font-semibold text-red-600 dark:text-red-300">출석 목록을 불러오지 못했습니다.</p>}
+          {sessions.isError && <p role="alert" className="ui-error">출석 목록을 불러오지 못했습니다.</p>}
           {sessions.isSuccess && (sessions.data.length === 0
             ? <p className="text-xs text-[var(--app-muted)]">출석 기록이 없습니다.</p>
             : (
