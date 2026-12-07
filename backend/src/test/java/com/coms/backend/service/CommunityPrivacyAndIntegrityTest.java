@@ -169,6 +169,33 @@ class CommunityPrivacyAndIntegrityTest {
     }
 
     @Test
+    void memberCannotProbeAnonymousParticipantsByTaggingRealNames() {
+        var post = anonymousPost();
+        var comment = communityService.addComment(post.id(), COMMENTER,
+                new CommunityCommentRequest("익명 댓글", null, "지나가던"), "118.235.1.2");
+
+        // A member who guesses a hidden participant's real name gets exactly what a random name gets.
+        var hiddenName = communityService.addComment(post.id(), OTHER,
+                new CommunityCommentRequest("@댓글러 맞죠?", comment.id(), "구경꾼"), "118.235.3.3");
+        var randomName = communityService.addComment(post.id(), OTHER,
+                new CommunityCommentRequest("@아무개 맞죠?", comment.id(), "구경꾼"), "118.235.3.3");
+        assertThat(hiddenName.content()).isEqualTo("@댓글러 맞죠?");
+        assertThat(randomName.content()).isEqualTo("@아무개 맞죠?");
+        assertThat(hiddenName).usingRecursiveComparison()
+                .ignoringFields("id", "content", "createdAt", "updatedAt")
+                .isEqualTo(randomName);
+        var edited = communityService.updateComment(post.id(), randomName.id(), OTHER,
+                new CommunityCommentRequest("@글쓴이 맞죠?", null));
+        assertThat(edited.content()).isEqualTo("@글쓴이 맞죠?");
+
+        // The same text from a moderator, who is shown real names, is refused.
+        assertThatThrownBy(() -> communityService.addComment(post.id(), MODERATOR,
+                new CommunityCommentRequest("@댓글러 맞죠?", comment.id(), "운영진"), "118.235.9.9"))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+    }
+
+    @Test
     void realNameMentionsStayAllowedOnNamedBoards() {
         var post = communityService.create(AUTHOR, new CommunityPostRequest("공개 글", "내용", "GENERAL", false), null);
         var comment = communityService.addComment(post.id(), COMMENTER, new CommunityCommentRequest("댓글", null));

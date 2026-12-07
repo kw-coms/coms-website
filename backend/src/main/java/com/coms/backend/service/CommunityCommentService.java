@@ -115,7 +115,6 @@ class CommunityCommentService {
         access.requireVisible(member, post);
         String content = textService.normalizeBounded(request.content(), "댓글", MAX_COMMENT_LENGTH);
         textService.rejectUnsafeText(content);
-        rejectHiddenRealNameMention(post, content);
         CommunityComment parent = null;
         int depth = 0;
         if (request.parentCommentId() != null) {
@@ -137,6 +136,7 @@ class CommunityCommentService {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
                     "댓글은 1분에 최대 " + MAX_COMMENTS_PER_MINUTE + "개까지 작성할 수 있습니다.");
         }
+        rejectHiddenRealNameMention(member, post, content);
         CommunityComment comment = new CommunityComment(postId, studentId, member.getName(), content, request.parentCommentId(), depth);
         comment.setCreatedAt(now);
         comment.setUpdatedAt(now);
@@ -167,7 +167,7 @@ class CommunityCommentService {
         }
         String content = textService.normalizeBounded(request.content(), "댓글", MAX_COMMENT_LENGTH);
         textService.rejectUnsafeText(content);
-        rejectHiddenRealNameMention(post, content);
+        rejectHiddenRealNameMention(member, post, content);
         comment.markEdited(content, LocalDateTime.now(clock));
         CommunityComment saved = commentRepository.save(comment);
         auditLogService.record(member.getStudentId(), "COMMUNITY_COMMENT_UPDATE", "COMMUNITY_COMMENT", String.valueOf(saved.getId()),
@@ -227,9 +227,14 @@ class CommunityCommentService {
      * 운영진은 댓글 목록에서 실명을 받는데, 답글 입력창이 그 실명을 "@실명"으로 본문 앞에 붙여서
      * 공개 본문에 실명이 실렸다. 거부가 잘라 내기보다 단순하고, 쓴 사람이 무엇이 빠졌는지 안다.
      * 공개 익명 이름(실명과 같은 글자로 지었을 수 있다)으로 건 태그는 먼저 걷어 내고 본다.
+     *
+     * 운영진에게만 적용한다. 실명을 받는 사람만 실수로 실명을 흘릴 수 있고, 일반 회원에게 이 검사를
+     * 하면 "@이름"이 거부되는지로 그 사람이 이 글의 숨은 참여자인지 알아낼 수 있다. 그래서 일반
+     * 회원의 댓글은 숨은 신원에 따라 결과가 달라지는 검사를 하나도 거치지 않는다. 다른 검사(분당
+     * 작성 수 등)는 모두 이보다 먼저 한다.
      */
-    private void rejectHiddenRealNameMention(CommunityPost post, String content) {
-        if (!access.isAnonymous(post) || content.indexOf('@') < 0) {
+    private void rejectHiddenRealNameMention(Member caller, CommunityPost post, String content) {
+        if (!access.isModerator(caller) || !access.isAnonymous(post) || content.indexOf('@') < 0) {
             return;
         }
         String withoutPublicLabels = content.replace(
