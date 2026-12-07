@@ -13,6 +13,8 @@ public interface RefreshSessionRepository extends JpaRepository<RefreshSession, 
 
     Optional<RefreshSession> findByJti(String jti);
 
+    Optional<RefreshSession> findFirstByFamily(String family);
+
     /** True while the family still has an unrevoked token, i.e. the device has not logged out. */
     boolean existsByFamilyAndRevokedAtIsNull(String family);
 
