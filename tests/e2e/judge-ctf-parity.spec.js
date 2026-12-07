@@ -1,0 +1,156 @@
+import { expect, test } from '@playwright/test'
+import { asMember, mockOptionalApis } from './visualSupport.js'
+
+test.use({ reducedMotion: 'reduce' })
+
+const app = { id: 'app-state-review', number: 2, title: '앱 상태 흐름', category: 'APP', difficulty: 'ADVANCED', points: 300, summary: '가상 앱 이벤트를 비교합니다.', solvedCount: 1, tier: 14 }
+
+/** An in-memory 후기 store with the shape both the runner and the CTF backend return. */
+function reviewStore() {
+  const store = { solver: false, comments: [{ id: 'c-other', name: '다른 회원', content: '표를 먼저 정리했어요.', at: 1_765_000_000_000, mine: false }], posts: [], deletes: [] }
+  store.list = () => store.solver
+    ? { canView: true, canPost: true, total: store.comments.length, comments: store.comments }
+    : { canView: false, canPost: false, total: store.comments.length, comments: [] }
+  store.post = (content) => {
+    store.posts.push(content)
+    store.comments.push({ id: `c-${store.posts.length}`, name: '홍길동', content, at: 1_765_100_000_000 + store.posts.length, mine: true })
+  }
+  store.remove = (id) => { store.deletes.push(id); store.comments = store.comments.filter((item) => item.id !== id) }
+  return store
+}
+
+async function exerciseReviews(page, store) {
+  const tabs = page.getByRole('navigation', { name: '문제 메뉴' })
+  await tabs.getByRole('link', { name: '후기', exact: true }).click()
+  const reviews = page.getByRole('region', { name: '후기' })
+  await expect(reviews.getByText('이 문제를 해결하면 후기 1개를 볼 수 있어요.')).toBeVisible()
+  await expect(reviews.getByRole('listitem')).toHaveCount(0)
+  await expect(reviews.getByRole('textbox')).toHaveCount(0)
+  store.solver = true
+  await page.reload()
+  await expect(reviews.getByRole('listitem')).toHaveCount(1)
+  await expect(reviews.getByRole('button', { name: '내 후기 삭제' })).toHaveCount(0)
+  await reviews.getByRole('textbox', { name: '후기 쓰기' }).fill('함수를 나누니 쉬웠어요')
+  await expect(reviews.getByText('12/1000')).toBeVisible()
+  await reviews.getByRole('button', { name: '후기 남기기' }).click()
+  await expect(reviews.getByRole('listitem')).toHaveCount(2)
+  // Newest first, and only the author's own review has a delete button.
+  await expect(reviews.getByRole('listitem').first()).toContainText('함수를 나누니 쉬웠어요')
+  expect(store.posts).toEqual(['함수를 나누니 쉬웠어요'])
+  await expect(reviews.getByRole('button', { name: '내 후기 삭제' })).toHaveCount(1)
+  page.once('dialog', (dialog) => { expect(dialog.message()).toContain('삭제'); void dialog.dismiss() })
+  await reviews.getByRole('button', { name: '내 후기 삭제' }).click()
+  await expect(reviews.getByRole('listitem')).toHaveCount(2)
+  expect(store.deletes).toEqual([])
+  page.once('dialog', (dialog) => void dialog.accept())
+  await reviews.getByRole('button', { name: '내 후기 삭제' }).click()
+  await expect(reviews.getByRole('listitem')).toHaveCount(1)
+  expect(store.deletes).toEqual(['c-1'])
+}
+
+async function exerciseReport(page, prefix, pathPattern) {
+  let sent
+  await page.route('**/api/ask', async (route) => { sent = route.request().postDataJSON(); await route.fulfill({ status: 204 }) })
+  await page.getByRole('button', { name: '오류 신고' }).click()
+  const dialog = page.getByRole('dialog', { name: '문제 오류 신고' })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('textbox', { name: '어떤 오류인가요?' }).fill('짧')
+  await dialog.getByRole('button', { name: '신고 보내기' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('5자 이상')
+  expect(sent).toBeUndefined()
+  await dialog.getByRole('textbox', { name: '어떤 오류인가요?' }).fill('예제 출력이 설명과 달라요.')
+  await dialog.getByRole('button', { name: '신고 보내기' }).click()
+  await expect(dialog.getByRole('status')).toContainText('신고를 보냈어요')
+  expect(sent.topic).toBe('PROBLEM_REPORT')
+  expect(sent.question).toBe(`${prefix} 예제 출력이 설명과 달라요.`)
+  expect(sent.pagePath).toMatch(pathPattern)
+  expect(sent.pagePath.length).toBeLessThanOrEqual(200)
+  expect(sent.honeypot).toBe('')
+  await dialog.getByRole('button', { name: '닫기' }).click()
+  await expect(dialog).toBeHidden()
+}
+
+test('algorithm: 후기 is locked until solved, then posts and deletes, and 오류 신고 sends PROBLEM_REPORT', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  const store = reviewStore()
+  await page.route('**/study/api/club', (route) => {
+    const body = route.request().postDataJSON()
+    if (body.action === 'comment-list') return route.fulfill({ json: store.list() })
+    if (body.action === 'comment-post') { store.post(body.content); return route.fulfill({ json: { id: 'x' } }) }
+    if (body.action === 'comment-delete') { store.remove(body.id); return route.fulfill({ json: { ok: true } }) }
+    if (body.action === 'vote-stats') return route.fulfill({ json: { stats: {} } })
+    return route.fulfill({ json: {} })
+  })
+  await page.goto('/study/algorithms/1001')
+  await exerciseReviews(page, store)
+  await page.getByRole('navigation', { name: '문제 메뉴' }).getByRole('link', { name: '문제', exact: true }).click()
+  await expect(page.locator('#judge-statement')).toBeVisible()
+  const title = await page.getByRole('heading', { level: 1 }).innerText()
+  await exerciseReport(page, `[알고리즘 1001번 ${title}]`, /^\/study\/algorithms\/1001(\/|$)/)
+})
+
+test('CTF: 난이도 투표 refreshes the list tier, 후기 mirrors the algorithm, and 오류 신고 sends PROBLEM_REPORT', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  const store = reviewStore()
+  let challenge = { ...app }
+  let listCalls = 0
+  let vote = { count: 2, median: 14, ownVote: null, canVote: false }
+  const puts = []
+  await page.route('**/api/ctf/challenges', (route) => { listCalls += 1; return route.fulfill({ json: [challenge] }) })
+  await page.route('**/api/ctf/progress', (route) => route.fulfill({ json: { solvedIds: store.solver ? [app.id] : [] } }))
+  await page.route('**/api/ctf/challenges/app-state-review', (route) => route.fulfill({ json: {
+    challenge, briefing: '가상 앱 상태를 확인하세요.', hint: '로그의 첫 행을 보세요.', flagFormat: 'COMS{...}', artifacts: [{ name: 'timeline.txt', content: '1. login' }],
+  } }))
+  await page.route('**/api/ctf/challenges/app-state-review/vote', (route) => {
+    if (route.request().method() === 'PUT') {
+      puts.push(route.request().postDataJSON())
+      vote = { count: 3, median: 18, ownVote: puts.at(-1).tier, canVote: true }
+      challenge = { ...app, votes: 3, votedTier: 18 }
+    }
+    return route.fulfill({ json: vote })
+  })
+  await page.route('**/api/ctf/challenges/app-state-review/comments', (route) => {
+    if (route.request().method() === 'POST') { store.post(route.request().postDataJSON().content); return route.fulfill({ status: 201, json: { id: 'x' } }) }
+    return route.fulfill({ json: store.list() })
+  })
+  await page.route('**/api/ctf/challenges/app-state-review/comments/*', (route) => { store.remove(route.request().url().split('/').pop()); return route.fulfill({ status: 204 }) })
+
+  await page.goto('/study/ctf/2')
+  const voting = page.getByRole('region', { name: '난이도 투표' })
+  await expect(voting.getByText('이 문제를 해결하면 난이도에 투표할 수 있어요.')).toBeVisible()
+  store.solver = true
+  vote = { ...vote, canVote: true }
+  await page.reload()
+  await voting.getByRole('combobox', { name: '체감 난이도' }).selectOption('18')
+  const before = listCalls
+  await voting.getByRole('button', { name: '투표하기' }).click()
+  await expect(voting.getByText('내 투표 플래티넘 III')).toBeVisible()
+  expect(puts).toEqual([{ tier: 18 }])
+  await expect(page.locator('.judge-ws-id .judge-tier')).toContainText('플래티넘 III')
+  await expect(page.locator('.judge-ws-id .judge-tier')).toContainText('투표')
+  expect(listCalls).toBeGreaterThan(before)
+
+  store.solver = false
+  await page.reload()
+  await exerciseReviews(page, store)
+  await expect(page).toHaveURL(/\/study\/ctf\/2\/reviews/)
+  await page.getByRole('navigation', { name: '문제 메뉴' }).getByRole('link', { name: '문제', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'timeline.txt 자료' })).toBeVisible()
+  await exerciseReport(page, '[CTF 2번 앱 상태 흐름]', /^\/study\/ctf\/2$/)
+  await expect(page.getByRole('navigation', { name: '문제 메뉴' }).getByRole('link')).toHaveText(['문제', '푼 사람', '후기'])
+})
+
+test('CTF catalog: the voted tier shows in the badge and drives the 난이도 filter', async ({ page }) => {
+  await mockOptionalApis(page)
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: [{ ...app, votes: 3, votedTier: 18 }] }))
+  await page.goto('/study/ctf')
+  const badge = page.locator('.judge-table-item .judge-tier')
+  await expect(badge).toContainText('플래티넘 III')
+  await expect(badge).toContainText('투표')
+  await page.getByRole('combobox', { name: '난이도' }).selectOption('gold')
+  await expect(page.getByRole('link', { name: '앱 상태 흐름' })).toHaveCount(0)
+  await page.getByRole('combobox', { name: '난이도' }).selectOption('platinum')
+  await expect(page.getByRole('link', { name: '앱 상태 흐름' })).toBeVisible()
+})
