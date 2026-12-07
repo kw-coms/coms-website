@@ -6,7 +6,7 @@ import { JSDOM } from 'jsdom'
 import { sampleExercises, sampleWebExercises } from '../src/pages/study/exercises/__fixtures__/sample.ts'
 import { exercisesFor, findExercise, exerciseCounts } from '../src/pages/study/exercises/problems/index.ts'
 import { MiniMarkdown } from '../src/pages/study/exercises/markdown.tsx'
-import { PROGRESS_KEY, readProgress, saveCode, scheduleSaveCode, flushSaves, recordAttempt, markViewed, markOpened, useProgress } from '../src/pages/study/exercises/progress.ts'
+import { PROGRESS_KEY, readProgress, saveCode, scheduleSaveCode, flushSaves, recordAttempt, markViewed, markOpened, useProgress, setProgressOwner } from '../src/pages/study/exercises/progress.ts'
 import { labMissions, missionUrl } from '../src/pages/study/exercises/labMissions.ts'
 
 const dom = new JSDOM('', { url: 'https://example.test/' })
@@ -122,3 +122,19 @@ test('Arduino mission list uses the requested IDs and full-page destination', ()
     assert.equal(missionUrl(id), `/lab/#mission=${id}`)
   }
 })
+
+test('progress is kept per member and the shared entry moves to the first member', () => {
+  localStorage.clear()
+  setProgressOwner(null)
+  localStorage.setItem(PROGRESS_KEY, JSON.stringify({ old: { solved: true, tries: 1, lastAt: 1, code: {}, solvedLangs: [] } }))
+  setProgressOwner(7)
+  assert.equal(readProgress().old.solved, true)
+  assert.equal(localStorage.getItem(PROGRESS_KEY), null)
+  recordAttempt('mine', 'c', true)
+  setProgressOwner(8)
+  assert.deepEqual(readProgress(), {})
+  setProgressOwner(7)
+  assert.ok(readProgress().mine.solved && readProgress().old.solved)
+  setProgressOwner(null)
+}
+)

@@ -10,6 +10,7 @@ import { buildAuthLoadError, isLoggedOutAuthError } from './authErrors'
 import { AuthContext } from './useAuth'
 import { clearMemberDrafts } from '../utils/editorDraft'
 import { clearNoticeReadState } from '../utils/noticeReads'
+import { setProgressOwner } from '../pages/study/exercises/progress'
 import { beginMemberLogout, cancelMemberLogout, finishMemberLogout, isMemberSessionCurrent, setMemberSessionOwner } from '../utils/memberSession'
 import { forgetDrawStorage } from '../utils/draw'
 import { defaultPermissionsForRole } from '../utils/roleAccess'
@@ -40,6 +41,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
     if (freshLogin) setPermissionsNonce((value) => value + 1)
     setMemberSessionOwner(next?.studentId, freshLogin)
+    setProgressOwner(next?.studentId)
     userRef.current = next
     setUserState(next)
   }, [])
