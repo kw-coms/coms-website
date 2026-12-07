@@ -32,7 +32,8 @@ ENV NODE_ENV=production RUNNER_CONTAINER=1 PORT=8788 \
 WORKDIR /app
 COPY --chown=root:root *.mjs package.json ./
 COPY --chown=root:root numbered-problems.json /opt/runner/numbered-problems.json
-RUN chmod 0600 /opt/runner/numbered-problems.json
+COPY --chown=root:root answers.json /opt/runner/answers.json
+RUN chmod 0600 /opt/runner/numbered-problems.json /opt/runner/answers.json
 # test/ stays in the image on purpose: the toolchain/attack suite runs inside this exact image.
 COPY --chown=root:root test ./test
 # No USER: the server starts as container-root and the compose/run flags leave it only

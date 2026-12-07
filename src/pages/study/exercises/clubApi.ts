@@ -69,3 +69,27 @@ export async function requestCatalogStats(signal?: AbortSignal): Promise<Catalog
       })) throw new Error('문제 통계 응답을 확인하지 못했습니다.')
   return response as CatalogStatsResponse
 }
+
+/** Which reference answers members may open; admins may open and publish every one. */
+export interface AnswerAccess { published: string[]; canManage: boolean }
+export interface ProblemAnswerView { problem: string; solution: Record<string, string>; explain: string; published: boolean }
+
+const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+
+export async function requestAnswerAccess(signal?: AbortSignal): Promise<AnswerAccess> {
+  const response = await requestJudgeClub<unknown>({ action: 'answer-list' }, signal)
+  if (!isRecord(response) || typeof response.canManage !== 'boolean' || !Array.isArray(response.published) ||
+      response.published.some((id) => typeof id !== 'string')) throw new Error('답 공개 정보를 확인하지 못했어요.')
+  return response as unknown as AnswerAccess
+}
+
+export async function requestProblemAnswer(problem: string, signal?: AbortSignal): Promise<ProblemAnswerView> {
+  const response = await requestJudgeClub<unknown>({ action: 'answer-get', problem }, signal)
+  if (!isRecord(response) || response.problem !== problem || typeof response.explain !== 'string' || typeof response.published !== 'boolean' ||
+      !isRecord(response.solution) || Object.values(response.solution).some((code) => typeof code !== 'string')) {
+    throw new Error('참고 답안을 확인하지 못했어요.')
+  }
+  return response as unknown as ProblemAnswerView
+}
+export const publishProblemAnswer = (problem: string, published: boolean) =>
+  requestJudgeClub<{ problem: string; published: boolean }>({ action: 'answer-publish', problem, published })

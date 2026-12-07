@@ -12,6 +12,7 @@ import { createJudgeProgress } from './judge-progress.mjs';
 import { ClubError, createClubStore } from './club-store.mjs';
 import { createClubBattles } from './club-battles.mjs';
 import { createClubSocial } from './club-social.mjs';
+import { createClubAnswers, loadJudgeAnswers } from './club-answers.mjs';
 import { createClubTournaments } from './club-tournaments.mjs';
 import { createClubProblems } from './club-problems.mjs';
 
@@ -113,7 +114,7 @@ export function createRunnerServer({
   denyList = { has: () => false },
   inflight = { begin() {}, end() {} },
   numberedProblems = {}, judgeProgress = null,
-  clubBattles = null, clubSocial = null, clubTournaments = null, clubProblems = null,
+  clubBattles = null, clubSocial = null, clubTournaments = null, clubProblems = null, clubAnswers = null,
 } = {}) {
   const heldKeys = new Set();
   const server = createServer({ maxHeaderSize: 16 * 1024 }, async (request, response) => {
@@ -176,7 +177,11 @@ export function createRunnerServer({
       if (path === '/study/api/club') {
         if (!key.startsWith('m:')) return send(401, { error: 'unauthorized', messageKo: '로그인한 동아리원만 이용할 수 있어요.' });
         const action = body?.action;
-        if (typeof action !== 'string' || !/^(battle|sets|vote|tournament|problem)-[a-z]+$/.test(action)) return send(400, rejected('지원하지 않는 요청이에요.'));
+        if (typeof action !== 'string' || !/^(battle|sets|vote|tournament|problem|answer)-[a-z]+$/.test(action)) return send(400, rejected('지원하지 않는 요청이에요.'));
+        if (action.startsWith('answer-')) {
+          if (!clubAnswers) return send(503, rejected('답 보기 기능을 잠시 이용할 수 없어요.'));
+          return send(200, await clubAnswers.handle(key, body, { canManage }));
+        }
         if (action.startsWith('problem-')) {
           if (!clubProblems) return send(503, rejected('문제 관리 기능을 잠시 이용할 수 없어요.'));
           return send(200, await clubProblems.handle(key, body, { canManage }));
@@ -349,6 +354,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const clubProblems = createClubProblems({ numberedProblems, store: createClubStore({
     directory: clubDirectory, filename: 'problems.json', initial: () => ({ version: 1, proposals: [], nextNumber: 90_000 }),
   }) });
+  // Answers are optional: a broken bank turns off "답 보기" (503) instead of stopping grading.
+  let clubAnswers = null;
+  try {
+    clubAnswers = createClubAnswers({ answers: loadJudgeAnswers(resolvePath('/opt/runner', 'answers.json')), store: createClubStore({
+      directory: clubDirectory, filename: 'answers.json', initial: () => ({ version: 1, published: [] }),
+    }) });
+  } catch (error) { log({ event: 'answers-disabled', ...errorInfo(error) }); }
   await clubProblems.hydrate();
   // A record left behind means the previous process died mid-job (OOM, SIGKILL, crash): blame its client.
   const crashed = inflight?.recover();
@@ -357,7 +369,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     log({ event: 'recovered-inflight', client: keyHash(crashed.clientKey), jobId: crashed.jobId, startedAt: crashed.startedAt });
   }
   server = createRunnerServer({
-    denyList, inflight, numberedProblems, judgeProgress, clubBattles, clubSocial, clubTournaments, clubProblems,
+    denyList, inflight, numberedProblems, judgeProgress, clubBattles, clubSocial, clubTournaments, clubProblems, clubAnswers,
     onFatal({ key } = {}) {
       if (exiting) return;
       exiting = true;
