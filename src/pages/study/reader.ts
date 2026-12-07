@@ -32,7 +32,7 @@ const navOffset = () => (parseFloat(getComputedStyle(document.documentElement).g
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function isTyping(target: EventTarget | null) {
-  return target instanceof HTMLElement && !!target.closest('input, textarea, select, [contenteditable], .cm-editor, dialog[open]')
+  return target instanceof HTMLElement && !!target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), .cm-editor, dialog[open]')
 }
 
 /**
@@ -101,7 +101,7 @@ export function useReader(rootRef: RefObject<HTMLElement | null>, ready: boolean
       })
       quiz.addEventListener('toggle', sync, true)
       sync()
-      quiz.insertBefore(button, answers[0])
+      answers[0].before(button)
       cleanups.push(() => { quiz.removeEventListener('toggle', sync, true); button.remove() })
     })
 
