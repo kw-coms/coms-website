@@ -139,7 +139,7 @@ for (const theme of themes) {
         }
 
         if (theme === 'standard') {
-          // Baseline measured on a build of origin/main (3d4cc2af) with the same probe: the standard look must not move.
+          // Baseline measured on origin/main (3d4cc2af) with the same probe. Only the dark act-card surface moved, with the --app-surface token (#1c1d22 -> #1a1b1f); the radii, shadows and button stay put.
           const baseline = { '/activities': ['.act-card', { radius: '18px', shadow: 'none', background: { light: 'color(srgb 1 1 1 / 0.78)', dark: 'color(srgb 0.101961 0.105882 0.121569 / 0.78)' } }],
             '/recruit': ['.apple-action-primary', { radius: '9999px', shadow: 'none', background: 'rgb(0, 113, 227)' }] }[route]
           if (baseline) {
@@ -178,3 +178,34 @@ for (const theme of themes) {
     }
   }
 }
+
+// The dark "no accent haze" override is for the standard look only: a preset in dark mode keeps
+// painting its own board backdrop (appearance-themes.css), not the standard dot grid.
+test('dark presets keep their own board backdrop', async ({ page }) => {
+  test.setTimeout(90_000)
+  const paint = async (theme) => {
+    await page.addInitScript(({ appearance }) => {
+      localStorage.setItem('kwcoms-appearance-theme:v1', appearance)
+      localStorage.setItem('kwcoms-theme-mode:v2', 'dark')
+      localStorage.setItem('kwcoms-intro-style:v1', 'off')
+      sessionStorage.setItem('coms.intro.played:v1', '1')
+    }, { appearance: theme })
+    await mockOptionalApis(page)
+    await page.route('**/api/site-settings', (request) => request.fulfill({ json: {} }))
+    await page.route('**/api/files', (request) => request.fulfill({ json: [] }))
+    await page.goto('/recruit')
+    await expect(page.locator('html')).toHaveAttribute('data-appearance-theme', theme)
+    await expect(page.locator('.apple-board-shell').first()).toBeVisible()
+    return page.evaluate(() => ({
+      shell: getComputedStyle(document.querySelector('.coms-page-backdrop')).backgroundImage,
+      hero: getComputedStyle(document.querySelector('.apple-board-hero')).backgroundImage,
+    }))
+  }
+  const standard = await paint('standard')
+  for (const theme of ['terminal', 'retro', 'blueprint']) {
+    await page.context().clearCookies()
+    const preset = await paint(theme)
+    expect(standard.shell, 'standard dark backdrop is the dot grid').toContain('circle')
+    expect(preset.shell, `${theme} page backdrop`).not.toContain('circle')
+  }
+})

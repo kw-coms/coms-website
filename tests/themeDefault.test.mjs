@@ -26,9 +26,9 @@ assert.equal(getStoredThemeMode(), 'dark', 'an unknown value falls back to the d
 // ─── the page ships in the same state, so the first paint is not a white flash ─
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
 assert.match(html, /<html lang="ko" data-theme-mode="dark">/)
-assert.match(html, /<meta name="theme-color" content="#0f1115" \/>/)
+assert.match(html, /<meta name="theme-color" content="#101114" \/>/)
 const manifest = JSON.parse(readFileSync(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8'))
-assert.equal(manifest.background_color, '#0f1115')
-assert.equal(manifest.theme_color, '#0f1115')
+assert.equal(manifest.background_color, '#101114')
+assert.equal(manifest.theme_color, '#101114')
 
 console.log('theme default contract passed')

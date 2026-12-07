@@ -118,11 +118,11 @@ export default function LegacyIntroCanvas({ onDone }: { onDone: () => void }) {
     const RAMP = " .,:;irs20A#@"
     const MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace'
     // Read theme tokens each frame so a changed accent reaches the boot scene.
-    let C_BG = '#f5f5f7'
+    let C_BG = '#f4f5f8'
     let C_INK = '#1d1d1f'
     let C_ACCENT = '#0071e3'
     let C_SOFT = '#e8f3ff'
-    let C_MUTED = '#606063'
+    let C_MUTED = '#55565b'
     const readTheme = () => {
       const cs = getComputedStyle(document.documentElement)
       const t = (name: string, fb: string) => cs.getPropertyValue(name).trim() || fb
