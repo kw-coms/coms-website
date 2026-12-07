@@ -24,6 +24,7 @@ public class MiniAppDocumentService {
     private static final Set<String> ALLOWED_APPS = Set.of("worldcup", "tier");
     private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of("template", "result");
     private static final int MAX_PAYLOAD_CHARS = 1_000_000;
+    private static final int MAX_DOCUMENTS_PER_MEMBER = 50;
     private static final char[] SLUG_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789".toCharArray();
 
     private final MiniAppDocumentRepository repository;
@@ -45,7 +46,15 @@ public class MiniAppDocumentService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
 
         MiniAppDocument document = repository.findByAppAndContentTypeAndOwnerStudentIdAndContentId(cleanApp, cleanType, owner, cleanContentId)
-                .orElseGet(MiniAppDocument::new);
+                .orElse(null);
+        if (document == null) {
+            // ponytail: unlocked count, so parallel first saves can pass the cap by a few rows.
+            if (repository.countByOwnerStudentId(owner) >= MAX_DOCUMENTS_PER_MEMBER) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "미니앱 문서는 회원당 " + MAX_DOCUMENTS_PER_MEMBER + "개까지 저장할 수 있습니다.");
+            }
+            document = new MiniAppDocument();
+        }
         document.setApp(cleanApp);
         document.setContentType(cleanType);
         document.setContentId(cleanContentId);
@@ -57,7 +66,7 @@ public class MiniAppDocumentService {
         if (Boolean.TRUE.equals(request.shared())) {
             markShared(document);
         }
-        return toResponse(repository.save(document));
+        return toResponse(repository.save(document), true);
     }
 
     @Transactional(readOnly = true)
@@ -65,28 +74,33 @@ public class MiniAppDocumentService {
         String owner = requireText(ownerStudentId, "Owner required", 50);
         String cleanApp = requireAllowed(app, ALLOWED_APPS, "Invalid mini app");
         return repository.findByAppAndOwnerStudentIdOrderByUpdatedAtDesc(cleanApp, owner).stream()
-                .map(this::toResponse)
+                .map(document -> toResponse(document, true))
                 .toList();
     }
 
     public MiniAppDocumentResponse shareDocument(String ownerStudentId, String app, String contentType, String contentId) {
         MiniAppDocument document = findOwnerDocument(ownerStudentId, app, contentType, contentId);
         markShared(document);
-        return toResponse(repository.save(document));
+        return toResponse(repository.save(document), true);
     }
 
     public MiniAppDocumentResponse unshareDocument(String ownerStudentId, String app, String contentType, String contentId) {
         MiniAppDocument document = findOwnerDocument(ownerStudentId, app, contentType, contentId);
         document.setShared(false);
         document.setSharedAt(null);
-        return toResponse(repository.save(document));
+        return toResponse(repository.save(document), true);
     }
 
     @Transactional(readOnly = true)
     public java.util.List<MiniAppDocumentResponse> listSharedDocuments(String app) {
         String cleanApp = requireAllowed(app, ALLOWED_APPS, "Invalid mini app");
+        // Gallery cards only: open one with getSharedDocument to get its payload.
         return repository.findTop100ByAppAndSharedTrueOrderBySharedAtDesc(cleanApp).stream()
-                .map(this::toResponse)
+                .map(summary -> new MiniAppDocumentResponse(summary.getId(), summary.getApp(), summary.getContentType(),
+                        summary.getContentId(), summary.getTitle(), summary.getDescription(), null,
+                        summary.getOwnerName(), true, summary.getShareSlug(),
+                        "/" + summary.getApp() + "/shared/" + summary.getShareSlug(), null,
+                        summary.getCreatedAt(), summary.getUpdatedAt(), summary.getSharedAt()))
                 .toList();
     }
 
@@ -95,7 +109,7 @@ public class MiniAppDocumentService {
         String cleanApp = requireAllowed(app, ALLOWED_APPS, "Invalid mini app");
         String slug = requireText(shareSlug, "shareSlug required", 80);
         return repository.findByAppAndShareSlugAndSharedTrue(cleanApp, slug)
-                .map(this::toResponse)
+                .map(document -> toResponse(document, false))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Shared document not found"));
     }
 
@@ -132,7 +146,8 @@ public class MiniAppDocumentService {
         throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create share link");
     }
 
-    private MiniAppDocumentResponse toResponse(MiniAppDocument document) {
+    /** Shared views go to other members, so they carry the owner's name but not their student id. */
+    private MiniAppDocumentResponse toResponse(MiniAppDocument document, boolean forOwner) {
         return new MiniAppDocumentResponse(
                 document.getId(),
                 document.getApp(),
@@ -140,7 +155,7 @@ public class MiniAppDocumentService {
                 document.getContentId(),
                 document.getTitle(),
                 document.getDescription(),
-                document.getOwnerStudentId(),
+                forOwner ? document.getOwnerStudentId() : null,
                 document.getOwnerName(),
                 document.isShared(),
                 document.getShareSlug(),

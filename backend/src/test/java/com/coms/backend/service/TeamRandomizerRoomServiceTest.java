@@ -80,6 +80,31 @@ class TeamRandomizerRoomServiceTest {
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
     }
 
+    @Test
+    void rejectsOversizedSnapshotsAndNewRoomsPastTheMemberCap() {
+        TeamRandomizerRoomSnapshotRequest huge = new TeamRandomizerRoomSnapshotRequest(1, "room-a", "큰 방", null, null,
+                List.of(), Map.of("blob", "x".repeat(1_000_001)), List.of(), Map.of(), Map.of(), List.of());
+        assertThatThrownBy(() -> service.saveSnapshot("20250001", "room-a", huge))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+        assertThat(repository.count()).isZero();
+
+        for (int i = 0; i < 50; i++) {
+            service.saveSnapshot("20250001", "room-" + i, room("room-" + i));
+        }
+        assertThatThrownBy(() -> service.saveSnapshot("20250001", "room-50", room("room-50")))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+        // Saving an existing room again is an update, not a new room.
+        assertThat(service.saveSnapshot("20250001", "room-0", room("room-0")).roomId()).isEqualTo("room-0");
+        assertThat(service.saveSnapshot("20250002", "room-50", room("room-50")).roomId()).isEqualTo("room-50");
+    }
+
+    private static TeamRandomizerRoomSnapshotRequest room(String roomId) {
+        return new TeamRandomizerRoomSnapshotRequest(1, roomId, "방", null, null,
+                List.of(), Map.of(), List.of(), Map.of(), Map.of(), List.of());
+    }
+
     private TeamRandomizerRoomSnapshotRequest sampleRequest() {
         return new TeamRandomizerRoomSnapshotRequest(
                 1,

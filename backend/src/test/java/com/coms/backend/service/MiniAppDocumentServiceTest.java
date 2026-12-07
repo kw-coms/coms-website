@@ -86,6 +86,32 @@ class MiniAppDocumentServiceTest {
     }
 
     @Test
+    void sharedGalleryListsMetadataOnlyAndSharedViewsHideTheOwnerStudentId() {
+        MiniAppDocumentResponse shared = service.saveProfileDocument("20250001", "tier", "result", "tier-a", sampleRequest(true));
+
+        MiniAppDocumentResponse card = service.listSharedDocuments("tier").getFirst();
+        assertThat(card.payload()).isNull();
+        assertThat(card.ownerStudentId()).isNull();
+        assertThat(card.ownerName()).isEqualTo("홍길동");
+        assertThat(card.shareUrl()).isEqualTo(shared.shareUrl());
+
+        MiniAppDocumentResponse opened = service.getSharedDocument("tier", shared.shareSlug());
+        assertThat(opened.payload()).containsEntry("templateTitle", "개발 언어 티어표");
+        assertThat(opened.ownerStudentId()).isNull();
+    }
+
+    @Test
+    void capsNewDocumentsPerMemberButKeepsUpdatingExistingOnes() {
+        for (int i = 0; i < 50; i++) {
+            service.saveProfileDocument("20250001", i % 2 == 0 ? "tier" : "worldcup", "result", "doc-" + i, sampleRequest(false));
+        }
+        assertThatThrownBy(() -> service.saveProfileDocument("20250001", "tier", "result", "doc-50", sampleRequest(false)))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+        assertThat(service.saveProfileDocument("20250001", "tier", "result", "doc-0", sampleRequest(true)).shared()).isTrue();
+    }
+
+    @Test
     void rejectsUnknownMiniApp() {
         assertThatThrownBy(() -> service.saveProfileDocument("20250001", "unknown", "result", "x", sampleRequest(false)))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
