@@ -714,6 +714,39 @@ class PendingSignupServiceTest {
     }
 
     @Test
+    @DisplayName("signup start answers a registered member's 학번 the same whatever email is tried")
+    void signupStartDoesNotRevealARegisteredMembersRosterEmail() {
+        EligibleMember eligible = saveEligible("2026123483", "홍길동", "60", "01012345678", Member.Role.USER);
+        eligible.setEmail("hong@example.com");
+        eligibleMemberRepository.save(eligible);
+        saveMember("2026123483", "hong@example.com");
+        SignupRequest valid = currentStudentRequest("2026123483", "hong@example.com");
+
+        int ip = 70;
+        for (String email : List.of("hong@example.com", "guess@example.com")) {
+            String firstIp = "198.51.100." + ip;
+            String secondIp = "198.51.100." + (ip + 1);
+            SignupRequest noInterests = new SignupRequest(valid.studentId(), valid.name(), null, null, email,
+                    valid.password(), valid.department(), valid.generation(), valid.phone(), valid.aspiration(),
+                    "", valid.signupType());
+            assertThatThrownBy(() -> service.start(noInterests, firstIp))
+                    .as(email)
+                    .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                        assertThat(ex.getReason()).isEqualTo("재학생은 관심 분야를 입력해주세요.");
+                    });
+            assertThatThrownBy(() -> service.start(currentStudentRequest("2026123483", email), secondIp))
+                    .as(email)
+                    .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                        assertThat(ex.getReason()).isEqualTo("이미 가입된 계정입니다.");
+                    });
+            ip += 2;
+        }
+        verify(emailVerificationSender, org.mockito.Mockito.never()).sendVerificationCode(anyString(), anyString());
+    }
+
+    @Test
     @DisplayName("graduate signup also has to use the roster email")
     void graduateSignupMustUseRosterEmail() {
         eligibleMemberService.addGraduateSingle("김졸업", null, "50", "01011112222", null, "grad@example.com", "2015123456", null);

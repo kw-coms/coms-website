@@ -198,7 +198,6 @@ public class EligibleMemberService {
         if (!member.getName().equals(normalizedName)) {
             throw invalidRoster();
         }
-        requireRosterEmail(member, request.email());
         return preparedSignup(member, normalizedStudentId);
     }
 
@@ -213,12 +212,20 @@ public class EligibleMemberService {
         }
 
         EligibleMember member = matches.getFirst();
-        requireRosterEmail(member, request.email());
         String accountId = normalize(member.getStudentId());
         if (accountId.isBlank()) {
             accountId = generateGraduateAccountId(member);
         }
         return preparedSignup(member, accountId);
+    }
+
+    /**
+     * 가입 시작에서 쓴다. PendingSignupService가 이미 가입한 학번인지 먼저 본 다음에 부른다.
+     */
+    public void requireRosterEmailForSignup(long eligibleMemberId, String email) {
+        EligibleMember member = eligibleMemberRepository.findById(eligibleMemberId)
+                .orElseThrow(() -> invalidRoster());
+        requireRosterEmail(member, email);
     }
 
     /**

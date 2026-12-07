@@ -101,10 +101,15 @@ public class PendingSignupService {
                 pendingSend = transactionTemplate.execute(status -> {
                     String signupType = resolveSignupType(request);
                     validateSignupType(request, signupType);
-                    EligibleMemberService.PreparedSignup prepared = eligibleMemberService.prepareSignup(request);
+                    // Order matters. Checks that depend only on the form come first, and an account
+                    // that already exists is answered 409 before its roster email is compared: the
+                    // other way round, 403 against 400/409 told a caller whether a guessed email was
+                    // a registered member's private roster email.
                     validateCurrentProfile(request, signupType);
+                    EligibleMemberService.PreparedSignup prepared = eligibleMemberService.prepareSignup(request);
                     bannedStudentService.ensureNotBanned(prepared.studentId());
                     requireMemberStudentIdAvailable(prepared.studentId());
+                    eligibleMemberService.requireRosterEmailForSignup(prepared.eligibleMemberId(), request.email());
                     deleteExpiredPendingEmailConflicts(normalizedEmail, prepared.studentId());
                     requireEmailAvailableForStart(normalizedEmail, prepared.studentId());
 

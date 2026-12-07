@@ -561,7 +561,9 @@ public class NotificationService {
     /**
      * 명부에 이메일이 없는 행으로 누가 가입하면 회장에게 알린다. 그런 가입은 학번(졸업생은 이름과
      * 기수)만 맞으면 되므로, 남의 정보를 아는 사람이 대신 가입한 것인지 운영진이 확인할 수 있게 한다.
-     * 가입 트랜잭션 안에서 돌고, 알림이 실패해도 가입은 그대로 둔다. 푸시에는 이메일을 싣지 않는다.
+     * 가입 트랜잭션 안에서 돈다(notifyCommunityReport와 같은 이유로 새 트랜잭션을 열지 않는다).
+     * 여기서 잡는 실패로는 가입이 취소되지 않는다. DB 오류는 같은 트랜잭션이라 가입과 함께
+     * 롤백된다. 푸시에는 이메일을 싣지 않는다.
      */
     public void notifySignupWithoutRosterEmail(String name, String studentId, String email) {
         try {
@@ -582,7 +584,7 @@ public class NotificationService {
                 sendPush(adminId, "가입 확인 필요", pushBody, Map.of("type", "SIGNUP_WITHOUT_ROSTER_EMAIL"));
             }
         } catch (RuntimeException e) {
-            log.warn("Signup-without-roster-email alert failed for {} (signup kept)", studentId, e);
+            log.warn("Signup-without-roster-email alert failed for {} (alert skipped)", studentId, e);
         }
     }
 
