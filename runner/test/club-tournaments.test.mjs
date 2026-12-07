@@ -406,3 +406,36 @@ test('a full-score round gives no points for partial cases and ends unresolved w
   assert.equal(ended.rounds[0].matches[0].result, 'no-score');
   assert.deepEqual(ended.rounds[0].matches[0].scores, [0, 0]);
 });
+
+test('a next-round match with nobody in it closes at once instead of idling for the round', async () => {
+  const f = fixture();
+  const id = await published(f);
+  await enter(f, id, 4);
+  f.advance(30_000);
+  const first = (await f.tournaments.handle(members[0], { action: 'tournament-get', id })).event;
+  f.until(first.rounds[0].endsAt + 60_000);
+  const done = (await f.tournaments.handle(members[0], { action: 'tournament-get', id })).event;
+  assert.equal(done.rounds[1].matches[0].result, 'no-score');
+  assert.equal(done.rounds[1].matches[0].canSubmit, false);
+  assert.equal(done.status, 'finished');
+  assert.equal(done.champion, null);
+});
+
+test('scoring is public, publishing after the registration deadline is refused, and reads write nothing', async () => {
+  const f = fixture();
+  const config = { ...form(4), capacity: 2, scoring: 'full', registrationClosesAt: start + 15_000,
+    roundsConfig: [{ durationMinutes: 7, problems: [{ number: 1001, points: 10 }] }] };
+  delete config.problemNumbers;
+  const id = (await f.tournaments.handle(president, config, asPresident)).event.id;
+  const other = (await f.tournaments.handle(president, config, asPresident)).event.id;
+  await f.tournaments.handle(president, { action: 'tournament-publish', id: other }, asPresident);
+  f.until(start + 20_000);
+  await assert.rejects(f.tournaments.handle(president, { action: 'tournament-publish', id }, asPresident), /공개할 수 없는/);
+  const seen = (await f.tournaments.handle(members[0], { action: 'tournament-get', id: other })).event;
+  assert.equal(seen.roundsConfig, null);
+  assert.equal(seen.scoring, 'full');
+  const before = JSON.stringify(f.state());
+  await f.tournaments.handle(members[0], { action: 'tournament-get', id: other });
+  await f.tournaments.handle(members[0], { action: 'tournament-list' });
+  assert.equal(JSON.stringify(f.state()), before);
+});
