@@ -42,7 +42,8 @@
   color-scheme: light;
 }
 :root[data-theme-mode='dark'] .judge-zone,
-.judge-zone .zone-island {
+.judge-zone .zone-island,
+.judge-zone :is(.pj-example, .pj-statement, .pj-artifact) pre {
   --app-bg: #0b0c0f;
   --app-surface: #141519;
   --app-surface-soft: #1b1c21;
@@ -69,8 +70,14 @@
   --verdict-pending: #ff6fdf;
   color-scheme: dark;
 }
-/* An island keeps its own background and ink even inside the light page. */
-.judge-zone .zone-island { background: var(--app-surface); color: var(--app-text); }
+/* An island keeps its own background and ink even inside the light page. The study page copies --app-* into its
+   own --surface, --text ... on <main>, so the island has to copy its (dark) values again for what sits inside it. */
+.judge-zone .zone-island {
+  --bg: var(--app-bg); --surface: var(--app-surface); --surface-2: var(--app-surface-soft); --text: var(--app-text);
+  --muted: var(--app-muted); --line: var(--app-hairline); --accent: var(--app-accent); --accent-soft: var(--app-accent-soft);
+  --accent-text: var(--app-accent-text);
+  background: var(--app-surface); color: var(--app-text);
+}
 
 /* Numbers, code and verdict data in mono. Titles and prose stay in the site font. */
 .judge-zone .judge-table-number, .judge-zone .judge-table-solvers, .judge-zone .judge-table-rate,
@@ -78,3 +85,12 @@
 .judge-zone .judge-badge, .judge-zone .ui-table td, .judge-zone .pm-cnt { font-family: var(--zone-mono); font-variant-numeric: tabular-nums; }
 .judge-zone .judge-table-title { font-family: inherit; }
 .judge-zone pre, .judge-zone code, .judge-zone kbd, .judge-zone textarea { font-family: var(--zone-mono); }
+
+/* Reserved room for the lazy parts, so the page does not jump when they arrive. */
+.judge-zone .pm-hold { min-height: 280px; margin-bottom: 40px; }
+.judge-zone .judge-live { margin: 0 0 40px; }
+.judge-zone .judge-live-hold { min-height: 520px; }
+.judge-zone .judge-titlebar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; }
+.judge-zone .pm-fold { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--app-muted); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.judge-zone .pm-fold:hover { color: var(--app-text); }
+.judge-zone .pm-fold:focus-visible { outline: 2px solid var(--zone-acc, var(--app-accent)); outline-offset: 2px; border-radius: 4px; }

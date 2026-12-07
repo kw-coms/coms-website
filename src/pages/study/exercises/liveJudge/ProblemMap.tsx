@@ -1,17 +1,18 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type FocusEvent } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type FocusEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../../../../contexts/useAuth'
 import { useQuery } from '@tanstack/react-query'
 import { JudgeTierBadge } from '../JudgeTierBadge'
-import { listCtfChallenges, type CtfCategory } from '../../../../services/ctfApi'
+import { listCtfChallenges, type CtfCategory, type CtfSummary } from '../../../../services/ctfApi'
 import { CTF_CATEGORIES } from '../../../ctf/ctfLabels'
-import { LIVE_PROBLEM_NUMBER } from './judgeCases'
 import { brightness, buildCtfCells, loadAlgorithmCells, type AlgorithmCell, type CtfCell, type MapCell } from './problemMapData'
 import { useInView } from './useInView'
+import { storeView, useFreshSolved, useMapView, type MapView } from './problemMapView'
 import './problem-map.css'
 
 type Tip = { cell: MapCell; prefix: string; left: number; top: number }
 
-const Grid = memo(function Grid({ cells, dimmed, label, kind }: { cells: MapCell[]; dimmed: boolean[]; label: string; kind: 'a' | 'c' }) {
+const Grid = memo(function Grid({ cells, dimmed, label, kind, solved, fresh, liveNumber }: { cells: MapCell[]; dimmed: boolean[]; label: string; kind: 'a' | 'c'; solved: ReadonlySet<string>; fresh: ReadonlySet<string>; liveNumber?: number }) {
   return (
     <div className="pm-grid" role="group" aria-label={label} data-kind={kind}>
       {cells.map((cell, i) => (
@@ -21,7 +22,8 @@ const Grid = memo(function Grid({ cells, dimmed, label, kind }: { cells: MapCell
           data-i={i}
           tabIndex={i === 0 ? 0 : -1}
           aria-label={cell.label}
-          className={`pm-cell pm-l${brightness(cell.tier)}${'number' in cell && cell.number === LIVE_PROBLEM_NUMBER ? ' pm-live' : ''}${dimmed[i] ? ' pm-off' : ''}`}
+          className={`pm-cell pm-l${brightness(cell.tier)}${liveNumber !== undefined && 'number' in cell && cell.number === liveNumber ? ' pm-live' : ''}${solved.has(cell.key) ? ' pm-done' : ''}${fresh.has(cell.key) ? ' pm-fresh' : ''}${dimmed[i] ? ' pm-off' : ''}`}
+          style={{ '--i': i } as CSSProperties}
         />
       ))}
     </div>
@@ -29,9 +31,7 @@ const Grid = memo(function Grid({ cells, dimmed, label, kind }: { cells: MapCell
 })
 
 /** Chips that dim every cell outside one group. Pressing the active chip, or "전체", clears it. */
-function Block<T extends MapCell>({ title, unit, cells, groups, matches, kind, prefixOf, gridLabel, filterLabel, setTip }: {
-  title: string
-  unit: string
+function Block<T extends MapCell>({ cells, groups, matches, kind, prefixOf, gridLabel, filterLabel, setTip, view, solved, fresh, liveNumber }: {
   cells: T[]
   groups: { name: string; count: number }[]
   matches: (cell: T, group: number) => boolean
@@ -40,8 +40,16 @@ function Block<T extends MapCell>({ title, unit, cells, groups, matches, kind, p
   gridLabel: string
   filterLabel: string
   setTip: (tip: Tip | null) => void
+  view: MapView
+  solved: ReadonlySet<string>
+  fresh: ReadonlySet<string>
+  liveNumber?: number
 }) {
   const [selected, setSelected] = useState(-1)
+  // In the tilted view a hand on the board lays it flat so the cell under the pointer can be read and hit.
+  const [touched, setTouched] = useState(false)
+  const [rise, setRise] = useState(true)
+  useEffect(() => { const timer = window.setTimeout(() => setRise(false), 1800); return () => window.clearTimeout(timer) }, [])
   const root = useRef<HTMLDivElement | null>(null)
   const dimmed = useMemo(() => cells.map((cell) => selected >= 0 && !matches(cell, selected)), [cells, selected, matches])
   const shown = dimmed.filter((off) => !off).length
@@ -73,6 +81,7 @@ function Block<T extends MapCell>({ title, unit, cells, groups, matches, kind, p
     else if (event.key === 'Escape') setTip(null)
   }
   const onFocus = (event: FocusEvent) => {
+    setTouched(true)
     const el = event.target as HTMLElement
     if (!el.classList.contains('pm-cell')) return
     const list = links()
@@ -85,10 +94,12 @@ function Block<T extends MapCell>({ title, unit, cells, groups, matches, kind, p
     const el = (event.target as HTMLElement).closest<HTMLElement>('.pm-cell')
     if (el) show(el)
   }
+  const leave = () => { setTip(null); setTouched(false) }
 
   return (
-    <div className="pm-block" ref={root} data-kind={kind} onKeyDown={onKeyDown} onFocus={onFocus} onBlur={() => setTip(null)} onPointerOver={onOver} onPointerLeave={() => setTip(null)}>
-      <div className="pm-mh"><h3>{title}</h3><code className="pm-cnt">{selected < 0 ? `${cells.length}${unit}` : `${shown} / ${cells.length}${unit}`}</code></div>
+    <div className="pm-block" ref={root} data-kind={kind} data-view={view} data-flat={view === 'flat' || touched || undefined} data-rise={rise || undefined}
+      onKeyDown={onKeyDown} onFocus={onFocus} onBlur={(event) => { setTip(null); if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setTouched(false) }}
+      onPointerEnter={() => setTouched(true)} onPointerOver={onOver} onPointerLeave={leave}>
       <div className="pm-fchips" role="group" aria-label={filterLabel}>
         <button type="button" className="pm-chip" aria-pressed={selected < 0} onClick={() => setSelected(-1)}>전체</button>
         {groups.map((group, j) => (
@@ -96,8 +107,11 @@ function Block<T extends MapCell>({ title, unit, cells, groups, matches, kind, p
             {group.name}<small>{group.count}</small>
           </button>
         ))}
+        <code className="pm-cnt">{selected < 0 ? `${cells.length}문제` : `${shown} / ${cells.length}문제`}</code>
       </div>
-      <Grid cells={cells} dimmed={dimmed} label={gridLabel} kind={kind} />
+      <div className="pm-gridbox">
+        <Grid cells={cells} dimmed={dimmed} label={gridLabel} kind={kind} solved={solved} fresh={fresh} liveNumber={liveNumber} />
+      </div>
     </div>
   )
 }
@@ -117,11 +131,36 @@ function Tooltip({ tip }: { tip: Tip | null }) {
   )
 }
 
-export default function ProblemMap() {
+function ViewToggle({ view }: { view: MapView }) {
+  return (
+    <div className="pm-view" role="group" aria-label="지도 보기 방식">
+      {([['flat', '평면'], ['tilt', '입체']] as const).map(([value, label]) => (
+        <button key={value} type="button" aria-pressed={view === value} onClick={() => storeView(value)}>{label}</button>
+      ))}
+    </div>
+  )
+}
+
+type Props = {
+  kind: 'algorithm' | 'ctf'
+  /** Cell keys the member has solved (`a<number>` or `c<id>`). Absent for visitors. */
+  solved?: ReadonlySet<string>
+  /** True once `solved` is the member's real record, not a placeholder. */
+  solvedReady?: boolean
+  /** The problem the visitor's live judge runs; its cell is marked. */
+  liveNumber?: number
+}
+
+const NONE: ReadonlySet<string> = new Set()
+
+export default function ProblemMap({ kind, solved = NONE, solvedReady = false, liveNumber }: Props) {
+  const { user } = useAuth()
+  const member = Boolean(user)
   const section = useRef<HTMLElement | null>(null)
   const near = useInView(section, '400px 0px')
-  const algorithms = useQuery({ queryKey: ['home', 'problem-map'], queryFn: loadAlgorithmCells, enabled: near, staleTime: Infinity })
-  const ctf = useQuery({ queryKey: ['ctf', 'challenges'], queryFn: listCtfChallenges, enabled: near })
+  const { view, forcedFlat } = useMapView(member)
+  const algorithms = useQuery({ queryKey: ['problem-map', 'algorithms'], queryFn: loadAlgorithmCells, enabled: near && kind === 'algorithm', staleTime: Infinity })
+  const ctf = useQuery<CtfSummary[]>({ queryKey: ['ctf', 'challenges'], queryFn: listCtfChallenges, enabled: near && kind === 'ctf' })
   const [tip, setTip] = useState<Tip | null>(null)
   const hideTip = useCallback((next: Tip | null) => setTip(next), [])
   useEffect(() => {
@@ -137,38 +176,41 @@ export default function ProblemMap() {
   const algorithmGroups = useMemo(() => (algorithms.data
     ? algorithms.data.topics.map((name, t) => ({ name, count: algorithms.data.cells.filter((cell) => cell.topics.includes(t)).length }))
     : []), [algorithms.data])
-
   const matchAlgorithm = useCallback((cell: AlgorithmCell, group: number) => cell.topics.includes(group), [])
   const matchCtf = useCallback((cell: CtfCell, group: number) => cell.category === ctfGroups.keys[group], [ctfGroups])
-  const total = algorithms.data?.cells.length
+  const loaded = kind === 'algorithm' ? Boolean(algorithms.data) : ctfCells.length > 0
+  const fresh = useFreshSolved(kind, user ? String(user.studentId) : null, solved, member && solvedReady && loaded)
+  const failed = kind === 'algorithm' ? algorithms.isError : ctf.isError
+  const lit = loaded ? (kind === 'algorithm' ? algorithms.data!.cells : ctfCells).filter((cell) => solved.has(cell.key)).length : 0
 
   return (
-    <section ref={section} id="problem-map" className="pm" aria-labelledby="pm-title">
-      <div className="pm-sh">
-        <h2 id="pm-title">{total !== undefined ? <><span>{total}</span>개{ctfCells.length ? <>와 <span>{ctfCells.length}</span>개</> : ''}, 올라와 있는 문제 전부.</> : '올라와 있는 문제 전부.'}</h2>
-        <p>한 칸이 한 문제입니다. 칸에 마우스를 올리거나 Tab으로 들어와 방향키로 훑어 보세요. 누르면 그 문제로 갑니다.</p>
+    <section ref={section} id="problem-map" className="pm" data-kind={kind} aria-labelledby="pm-title">
+      <div className="pm-head">
+        <h2 id="pm-title">문제 지도</h2>
+        <p className="pm-legend">
+          <span>쉬움</span>
+          <span className="pm-sw" aria-hidden="true"><i className="pm-l0" /><i className="pm-l1" /><i className="pm-l2" /><i className="pm-l3" /><i className="pm-l4" /></span>
+          <span>어려움</span>
+          {member && solvedReady && <span className="pm-key"><i className="pm-done" aria-hidden="true" />푼 문제 <code>{lit}</code></span>}
+          {liveNumber !== undefined && !member && <span className="pm-key"><i className="pm-live" aria-hidden="true" />위에서 채점한 {liveNumber}번</span>}
+        </p>
+        {!forcedFlat && <ViewToggle view={view} />}
       </div>
-      <p className="pm-legend">
-        <span>쉬움</span>
-        <span className="pm-sw" aria-hidden="true"><i className="pm-l0" /><i className="pm-l1" /><i className="pm-l2" /><i className="pm-l3" /><i className="pm-l4" /></span>
-        <span>어려움</span>
-        <span className="pm-live-key" aria-hidden="true"><i />위에서 채점한 {LIVE_PROBLEM_NUMBER}번</span>
-      </p>
-      <div className="pm-maps" aria-busy={near && algorithms.isPending}>
-        {algorithms.data && (
+      <div className="pm-maps" aria-busy={near && !loaded && !failed}>
+        {kind === 'algorithm' && algorithms.data && (
           <Block<AlgorithmCell>
-            title="알고리즘" unit="문제" kind="a" cells={algorithms.data.cells} groups={algorithmGroups} matches={matchAlgorithm}
+            cells={algorithms.data.cells} groups={algorithmGroups} matches={matchAlgorithm} kind="a" view={view} solved={solved} fresh={fresh} liveNumber={liveNumber}
             prefixOf={(cell) => String(cell.number)} gridLabel="알고리즘 문제 지도" filterLabel="알고리즘 주제로 거르기" setTip={hideTip}
           />
         )}
-        {ctfCells.length > 0 && (
+        {kind === 'ctf' && ctfCells.length > 0 && (
           <Block<CtfCell>
-            title="CTF" unit="문제" kind="c" cells={ctfCells} groups={ctfGroups.groups} matches={matchCtf}
+            cells={ctfCells} groups={ctfGroups.groups} matches={matchCtf} kind="c" view={view} solved={solved} fresh={fresh}
             prefixOf={(cell) => CTF_CATEGORIES[cell.category]} gridLabel="CTF 문제 지도" filterLabel="CTF 분야로 거르기" setTip={hideTip}
           />
         )}
-        {algorithms.isError && <p className="pm-fail">문제 지도를 불러오지 못했습니다. 새로 고침해 주세요.</p>}
-        {!algorithms.data && !algorithms.isError && <div className="pm-skeleton" aria-hidden="true" />}
+        {failed && <p className="pm-fail">문제 지도를 불러오지 못했습니다. 새로 고침해 주세요.</p>}
+        {!loaded && !failed && <div className="pm-skeleton" aria-hidden="true" />}
       </div>
       <Tooltip tip={tip} />
     </section>

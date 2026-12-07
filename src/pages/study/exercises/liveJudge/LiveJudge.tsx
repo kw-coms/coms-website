@@ -231,7 +231,7 @@ export default function LiveJudge() {
 
   return (
     <section className="lj-section" aria-label="브라우저 채점기">
-    <figure className="lj" ref={card} aria-label={`브라우저 안에서 실제로 돌아가는 채점기. ${LIVE_PROBLEM_NUMBER}번 ${problem?.title ?? ''} JavaScript 풀이를 고쳐서 제출할 수 있습니다`}>
+    <figure className="lj zone-island" ref={card} aria-label={`브라우저 안에서 실제로 돌아가는 채점기. ${LIVE_PROBLEM_NUMBER}번 ${problem?.title ?? ''} JavaScript 풀이를 고쳐서 제출할 수 있습니다`}>
       <div className="lj-bar">
         <code className="lj-tab">solution.js</code>
         <Link className="lj-prob" to={numberedProblemPath(LIVE_PROBLEM_NUMBER)}>
