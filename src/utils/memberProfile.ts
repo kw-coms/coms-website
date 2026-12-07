@@ -21,6 +21,8 @@ export const PROFILE_LINK_TYPES = [
 ] as const
 
 // Tailwind's 700 shades: white initials on each keep at least 4.5:1, and the circle still reads on the dark theme.
+// The one place with raw colours on purpose: these are the member's own pick, stored by name on the
+// server and the same in both themes, not site chrome, so they do not follow the --app-* tokens.
 export const PROFILE_COLORS: Record<string, { label: string; value: string }> = {
   blue: { label: '파랑', value: '#1d4ed8' },
   sky: { label: '하늘', value: '#0369a1' },

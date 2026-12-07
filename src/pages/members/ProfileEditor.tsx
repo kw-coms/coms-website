@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Plus, Trash2 } from 'lucide-react'
+import { AlertCircle, Check, Loader2, Plus, Trash2 } from 'lucide-react'
 import { useAuth } from '../../contexts/useAuth'
 import { showToast } from '../../components/common/Toast'
 import { getMemberProfile, updateMyProfile, type MemberProfile, type ProfileLinkType, type ProfileUpdate } from '../../services/memberProfileApi'
@@ -12,13 +12,18 @@ import {
 } from '../../utils/memberProfile'
 import ProfileAvatar from './ProfileAvatar'
 
-const fieldClass = 'rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] p-3 sm:p-4'
-const labelClass = 'mb-2 flex items-baseline justify-between gap-3 text-sm font-semibold text-[var(--app-text)]'
-const counterClass = 'text-xs font-semibold text-[var(--app-subtle)]'
-const inputClass = 'w-full rounded-lg border border-[var(--app-hairline-strong)] bg-[var(--app-surface)] px-3 py-2.5 text-[var(--app-text)] outline-none placeholder:text-[var(--app-subtle)] focus:border-[var(--app-accent)] focus:ring-2 focus:ring-[var(--app-accent)]/24'
-const toggleClass = (active: boolean) => `inline-flex min-h-9 items-center gap-1 rounded-full border px-3 py-1.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 ${active
-  ? 'border-[var(--app-accent)] bg-[var(--app-accent)] text-[var(--app-accent-on,#fff)]'
-  : 'border-[var(--app-hairline-strong)] bg-[var(--app-surface)] text-[var(--app-text)] hover:border-[var(--app-accent-border)]'}`
+// DESIGN.md FormField: label 14/600 above, 6 to the input, inputs 44 high r8 with a 1px line
+// (16px text on phones so iOS does not zoom), fields 20 apart; toggles are 32-high filter chips.
+const fieldClass = 'min-w-0'
+const labelClass = 'mb-1.5 flex items-baseline justify-between gap-3 text-sm font-semibold text-[var(--app-text)]'
+const counterClass = 'text-[13px] font-normal tabular-nums text-[var(--app-subtle)]'
+const controlClass = 'w-full rounded-lg border border-[var(--app-hairline-strong)] bg-[var(--app-surface)] px-3 text-base text-[var(--app-text)] outline-none placeholder:text-[var(--app-subtle)] focus:border-[var(--app-accent)] focus:ring-2 focus:ring-[var(--app-accent-border)] sm:text-sm'
+const inputClass = `h-11 ${controlClass}`
+const textareaClass = `min-h-30 resize-y py-2.5 leading-relaxed ${controlClass}`
+const secondarySmallClass = 'apple-action-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3.5 text-[13px]'
+const toggleClass = (active: boolean) => `inline-flex h-8 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] disabled:cursor-not-allowed disabled:opacity-45 ${active
+  ? 'border-[var(--app-accent-border)] bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]'
+  : 'border-[var(--app-hairline)] bg-[var(--app-surface-soft)] text-[var(--app-text)] hover:border-[var(--app-accent-border)]'}`
 
 /** "프로필 꾸미기": the signed-in member's own profile. Lives in /settings; the profile page links here. */
 export default function ProfileEditor() {
@@ -31,7 +36,7 @@ export default function ProfileEditor() {
     retry: false,
   })
   if (query.isPending) return <p role="status" className="text-sm text-[var(--app-muted)]">프로필을 불러오는 중…</p>
-  if (!query.data) return <p role="alert" className="text-sm text-red-500">프로필을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
+  if (!query.data) return <p role="alert" className="text-sm text-[var(--app-danger)]">프로필을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
   return <EditorForm profile={query.data} />
 }
 
@@ -62,14 +67,14 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4" aria-label="프로필 꾸미기">
+    <form onSubmit={submit} className="space-y-5" aria-label="프로필 꾸미기">
       <div className="flex flex-wrap items-center gap-4">
         <ProfileAvatar name={profile.name} color={draft.color} />
         <div className="min-w-0">
-          <p className="font-bold text-[var(--app-text)]">{profile.name}</p>
-          <p className="text-xs leading-5 text-[var(--app-subtle)]">회원들이 보는 내 프로필을 꾸밉니다. 사진 대신 이름 글자와 프로필 색으로 보여요.</p>
+          <p className="text-base font-bold text-[var(--app-text)]">{profile.name}</p>
+          <p className="text-[13px] leading-snug text-[var(--app-muted)]">회원들이 보는 내 프로필을 꾸밉니다. 사진 대신 이름 글자와 프로필 색으로 보여요.</p>
         </div>
-        <Link to={memberProfilePath(profile.studentId)} className="apple-action-secondary ml-auto inline-flex px-4 py-2 text-sm">내 프로필 보기</Link>
+        <Link to={memberProfilePath(profile.studentId)} className={`${secondarySmallClass} ml-auto`}>내 프로필 보기</Link>
       </div>
 
       <div className={fieldClass}>
@@ -81,7 +86,7 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
       <div className={fieldClass}>
         <label htmlFor="profile-bio" className={labelClass}>자기소개 <span className={counterClass}>{draft.bio.length}/{BIO_MAX}</span></label>
         <textarea id="profile-bio" value={draft.bio} maxLength={BIO_MAX} rows={5} onChange={(event) => set({ bio: event.target.value })}
-          placeholder="하고 있는 일, 같이 하고 싶은 것을 자유롭게 적어 주세요. 글자 그대로 보여요." className={`${inputClass} min-h-32 resize-y leading-6`} />
+          placeholder="하고 있는 일, 같이 하고 싶은 것을 자유롭게 적어 주세요. 글자 그대로 보여요." className={textareaClass} />
       </div>
 
       <fieldset className={fieldClass}>
@@ -94,7 +99,7 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
               <button key={interest} type="button" aria-pressed={active} className={toggleClass(active)}
                 disabled={!active && draft.interests.length >= MAX_INTERESTS}
                 onClick={() => set({ interests: toggle(draft.interests, interest) })}>
-                {active && <Check size={14} aria-hidden="true" />}{interest}
+                {active && <Check size={12} aria-hidden="true" />}{interest}
               </button>
             )
           })}
@@ -114,10 +119,10 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
                   {PROFILE_LINK_TYPES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
                 <input aria-label={`${index + 1}번째 링크 주소`} aria-invalid={index === badLink && link.url !== ''} value={link.url} maxLength={200} inputMode="url"
-                  placeholder={type.placeholder} onChange={(event) => update({ url: event.target.value })} className={`${inputClass} min-w-0 flex-1`} />
+                  placeholder={type.placeholder} onChange={(event) => update({ url: event.target.value })} className={`${inputClass} min-w-0 sm:flex-1`} />
                 <button type="button" onClick={() => set({ links: draft.links.filter((_, i) => i !== index) })}
-                  className="apple-action-secondary inline-flex min-h-11 items-center justify-center gap-1 px-3 text-sm" aria-label={`${index + 1}번째 링크 지우기`}>
-                  <Trash2 size={15} aria-hidden="true" /><span className="sm:sr-only">지우기</span>
+                  className="apple-action-secondary inline-flex h-11 shrink-0 items-center justify-center gap-2 px-5 text-sm sm:w-11 sm:px-0" aria-label={`${index + 1}번째 링크 지우기`}>
+                  <Trash2 size={16} aria-hidden="true" /><span className="sm:sr-only">지우기</span>
                 </button>
               </div>
             )
@@ -125,8 +130,8 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
         </div>
         {draft.links.length < MAX_LINKS && (
           <button type="button" onClick={() => set({ links: [...draft.links, { type: 'GITHUB', url: '' }] })}
-            className="apple-action-secondary mt-2 inline-flex items-center gap-1 px-3 py-2 text-sm">
-            <Plus size={15} aria-hidden="true" />링크 추가
+            className={`${secondarySmallClass} mt-2`}>
+            <Plus size={16} aria-hidden="true" />링크 추가
           </button>
         )}
       </fieldset>
@@ -160,7 +165,7 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
                 <button key={badge.id} type="button" aria-pressed={active} className={toggleClass(active)}
                   disabled={!active && draft.featuredBadges.length >= MAX_FEATURED_BADGES}
                   onClick={() => set({ featuredBadges: toggle(draft.featuredBadges, badge.id) })}>
-                  {active && <Check size={14} aria-hidden="true" />}{badgeLabel(badge)}
+                  {active && <Check size={12} aria-hidden="true" />}{badgeLabel(badge)}
                 </button>
               )
             })}
@@ -168,10 +173,10 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
         )}
       </fieldset>
 
-      {error && <p role="alert" className="text-sm font-semibold text-red-500">{error}</p>}
-      <button type="submit" disabled={save.isPending}
-        className="rounded-lg bg-[var(--app-accent)] px-4 py-2.5 font-semibold text-white transition hover:bg-[var(--app-accent-hover)] disabled:cursor-wait disabled:opacity-60">
-        {save.isPending ? '저장 중...' : '프로필 저장'}
+      {error && <p role="alert" className="flex items-center gap-1.5 text-[13px] text-[var(--app-danger)]"><AlertCircle size={14} aria-hidden="true" />{error}</p>}
+      <button type="submit" disabled={save.isPending} aria-busy={save.isPending}
+        className="apple-action-primary inline-flex h-11 items-center justify-center gap-2 px-5 text-sm disabled:cursor-not-allowed disabled:opacity-45">
+        {save.isPending && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}프로필 저장
       </button>
     </form>
   )
