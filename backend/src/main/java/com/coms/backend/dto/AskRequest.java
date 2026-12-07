@@ -11,7 +11,7 @@ public record AskRequest(
         @NotBlank @Size(max = 200) String pagePath,
         Topic topic
 ) {
-    public enum Topic { QUESTION, COLLABORATION }
+    public enum Topic { QUESTION, COLLABORATION, PROBLEM_REPORT }
 
     public AskRequest(String question, String replyEmail, String name, String honeypot, String pagePath) {
         this(question, replyEmail, name, honeypot, pagePath, Topic.QUESTION);

@@ -1,6 +1,7 @@
 [
   {
     "id": "stego-acrostic-notice",
+    "number": 197,
     "title": "행 첫머리를 따라 읽는 공지",
     "category": "STEGO",
     "difficulty": "BEGINNER",
@@ -19,6 +20,7 @@
   },
   {
     "id": "stego-trailing-whitespace",
+    "number": 198,
     "title": "줄 끝 공백과 탭",
     "category": "STEGO",
     "difficulty": "BEGINNER",
@@ -37,6 +39,7 @@
   },
   {
     "id": "stego-css-camouflage",
+    "number": 199,
     "title": "배경과 같은 색의 글자",
     "category": "STEGO",
     "difficulty": "BEGINNER",
@@ -55,6 +58,7 @@
   },
   {
     "id": "stego-spectrogram-grid",
+    "number": 200,
     "title": "텍스트 스펙트로그램의 열",
     "category": "STEGO",
     "difficulty": "BEGINNER",
@@ -73,6 +77,7 @@
   },
   {
     "id": "stego-zero-width-hexdump",
+    "number": 201,
     "title": "보이지 않는 문자들의 덤프",
     "category": "STEGO",
     "difficulty": "INTERMEDIATE",
@@ -91,6 +96,7 @@
   },
   {
     "id": "stego-lsb-pixel-table",
+    "number": 202,
     "title": "픽셀 값의 가장 낮은 비트",
     "category": "STEGO",
     "difficulty": "INTERMEDIATE",
@@ -109,6 +115,7 @@
   },
   {
     "id": "stego-homoglyph-codepoints",
+    "number": 203,
     "title": "똑같이 생긴 다른 글자",
     "category": "STEGO",
     "difficulty": "INTERMEDIATE",
@@ -127,6 +134,7 @@
   },
   {
     "id": "stego-synonym-bits",
+    "number": 204,
     "title": "동의어로 고른 0과 1",
     "category": "STEGO",
     "difficulty": "INTERMEDIATE",
@@ -149,6 +157,7 @@
   },
   {
     "id": "stego-png-ztxt-chunk",
+    "number": 205,
     "title": "PNG 청크 속 압축된 메모",
     "category": "STEGO",
     "difficulty": "ADVANCED",
@@ -167,6 +176,7 @@
   },
   {
     "id": "stego-bmp-palette-rank",
+    "number": 206,
     "title": "팔레트 밝기 순서로 읽는 BMP",
     "category": "STEGO",
     "difficulty": "ADVANCED",
@@ -185,6 +195,7 @@
   },
   {
     "id": "stego-base64-padding-bits",
+    "number": 207,
     "title": "Base64 패딩에 숨은 비트",
     "category": "STEGO",
     "difficulty": "ADVANCED",
@@ -203,6 +214,7 @@
   },
   {
     "id": "stego-ihdr-crc-height",
+    "number": 208,
     "title": "CRC가 알려 준 진짜 높이",
     "category": "STEGO",
     "difficulty": "ADVANCED",

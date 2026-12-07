@@ -1,6 +1,7 @@
 [
   {
     "id": "logs-unexpected-review",
+    "number": 121,
     "title": "검토 시각 찾기",
     "category": "LOGS",
     "difficulty": "BEGINNER",
@@ -23,6 +24,7 @@
   },
   {
     "id": "logs-missing-heartbeat",
+    "number": 122,
     "title": "누락된 상태 보고",
     "category": "LOGS",
     "difficulty": "BEGINNER",
@@ -41,6 +43,7 @@
   },
   {
     "id": "logs-file-difference",
+    "number": 123,
     "title": "파일 목록 무결성",
     "category": "LOGS",
     "difficulty": "BEGINNER",
@@ -63,6 +66,7 @@
   },
   {
     "id": "logs-utc-conversion",
+    "number": 124,
     "title": "시차가 다른 기록",
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
@@ -85,6 +89,7 @@
   },
   {
     "id": "logs-trace-correlation",
+    "number": 125,
     "title": "같은 요청의 기록",
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
@@ -107,6 +112,7 @@
   },
   {
     "id": "logs-review-window",
+    "number": 126,
     "title": "검토 시간대의 변경",
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
@@ -129,6 +135,7 @@
   },
   {
     "id": "logs-session-sequence",
+    "number": 127,
     "title": "종료 뒤의 세션 기록",
     "category": "LOGS",
     "difficulty": "ADVANCED",
@@ -151,6 +158,7 @@
   },
   {
     "id": "logs-alert-dedup",
+    "number": 128,
     "title": "중복 알림을 접은 뒤",
     "category": "LOGS",
     "difficulty": "ADVANCED",

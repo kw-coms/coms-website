@@ -1,6 +1,7 @@
 [
   {
     "id": "crypto-ascii-pairs",
+    "number": 33,
     "title": "16진수 표찰 읽기",
     "category": "CRYPTO",
     "difficulty": "BEGINNER",
@@ -19,6 +20,7 @@
   },
   {
     "id": "crypto-base64-notebook",
+    "number": 34,
     "title": "Base64 메모",
     "category": "CRYPTO",
     "difficulty": "BEGINNER",
@@ -37,6 +39,7 @@
   },
   {
     "id": "crypto-rot13-banner",
+    "number": 35,
     "title": "ROT13 현수막",
     "category": "CRYPTO",
     "difficulty": "BEGINNER",
@@ -55,6 +58,7 @@
   },
   {
     "id": "crypto-decimal-label",
+    "number": 36,
     "title": "십진 문자 코드",
     "category": "CRYPTO",
     "difficulty": "BEGINNER",
@@ -73,6 +77,7 @@
   },
   {
     "id": "crypto-binary-label",
+    "number": 37,
     "title": "이진 문자 코드",
     "category": "CRYPTO",
     "difficulty": "BEGINNER",
@@ -91,6 +96,7 @@
   },
   {
     "id": "crypto-caesar-five",
+    "number": 38,
     "title": "다섯 칸 옮긴 이름",
     "category": "CRYPTO",
     "difficulty": "INTERMEDIATE",
@@ -109,6 +115,7 @@
   },
   {
     "id": "crypto-alphabet-mirror",
+    "number": 39,
     "title": "거울 알파벳",
     "category": "CRYPTO",
     "difficulty": "INTERMEDIATE",
@@ -127,6 +134,7 @@
   },
   {
     "id": "crypto-numbered-letters",
+    "number": 40,
     "title": "알파벳 자리값",
     "category": "CRYPTO",
     "difficulty": "INTERMEDIATE",
@@ -145,6 +153,7 @@
   },
   {
     "id": "crypto-reversed-lines",
+    "number": 41,
     "title": "거꾸로 놓인 두 줄",
     "category": "CRYPTO",
     "difficulty": "INTERMEDIATE",
@@ -163,6 +172,7 @@
   },
   {
     "id": "crypto-paired-swap",
+    "number": 42,
     "title": "두 글자씩 바꾼 조각",
     "category": "CRYPTO",
     "difficulty": "INTERMEDIATE",
@@ -181,6 +191,7 @@
   },
   {
     "id": "crypto-toy-xor",
+    "number": 43,
     "title": "장난감 XOR 표",
     "category": "CRYPTO",
     "difficulty": "INTERMEDIATE",
@@ -199,6 +210,7 @@
   },
   {
     "id": "crypto-position-shift",
+    "number": 44,
     "title": "자리별 이동값",
     "category": "CRYPTO",
     "difficulty": "ADVANCED",
@@ -217,6 +229,7 @@
   },
   {
     "id": "crypto-vigenere-demo",
+    "number": 45,
     "title": "반복 키 표",
     "category": "CRYPTO",
     "difficulty": "ADVANCED",
@@ -235,6 +248,7 @@
   },
   {
     "id": "crypto-affine-demo",
+    "number": 46,
     "title": "일차식 표찰",
     "category": "CRYPTO",
     "difficulty": "ADVANCED",
@@ -253,6 +267,7 @@
   },
   {
     "id": "crypto-digest-candidates",
+    "number": 47,
     "title": "후보 해시 맞추기",
     "category": "CRYPTO",
     "difficulty": "ADVANCED",
@@ -275,6 +290,7 @@
   },
   {
     "id": "crypto-toy-checksum",
+    "number": 48,
     "title": "간단한 검사식",
     "category": "CRYPTO",
     "difficulty": "ADVANCED",

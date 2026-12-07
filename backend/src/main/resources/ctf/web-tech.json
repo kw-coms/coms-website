@@ -1,6 +1,7 @@
 [
   {
     "id": "web-robots-trail",
+    "number": 225,
     "title": "robots 파일이 가리키는 폴더",
     "category": "WEB",
     "difficulty": "BEGINNER",
@@ -23,6 +24,7 @@
   },
   {
     "id": "web-jwt-claim-read",
+    "number": 226,
     "title": "토큰 안에 적힌 권한",
     "category": "WEB",
     "difficulty": "BEGINNER",
@@ -41,6 +43,7 @@
   },
   {
     "id": "web-idor-compare",
+    "number": 227,
     "title": "남의 청구서가 열린 요청",
     "category": "WEB",
     "difficulty": "INTERMEDIATE",
@@ -63,6 +66,7 @@
   },
   {
     "id": "web-sqli-encoded-log",
+    "number": 228,
     "title": "두 번 인코딩된 검색어",
     "category": "WEB",
     "difficulty": "INTERMEDIATE",
@@ -81,6 +85,7 @@
   },
   {
     "id": "web-jwt-alg-none",
+    "number": 229,
     "title": "서명 없이 통과한 토큰",
     "category": "WEB",
     "difficulty": "INTERMEDIATE",
@@ -99,6 +104,7 @@
   },
   {
     "id": "web-sourcemap-staff-route",
+    "number": 230,
     "title": "소스맵에 남은 원본 코드",
     "category": "WEB",
     "difficulty": "ADVANCED",
@@ -121,6 +127,7 @@
   },
   {
     "id": "web-cors-reflect-audit",
+    "number": 231,
     "title": "자격 증명까지 반사하는 CORS",
     "category": "WEB",
     "difficulty": "ADVANCED",
@@ -139,6 +146,7 @@
   },
   {
     "id": "web-open-redirect-userinfo",
+    "number": 232,
     "title": "믿을 수 있는 주소처럼 보이는 리다이렉트",
     "category": "WEB",
     "difficulty": "ADVANCED",

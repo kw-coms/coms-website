@@ -1,6 +1,7 @@
 [
   {
     "id": "forensics-signature-extension",
+    "number": 65,
     "title": "확장자와 실제 형식",
     "category": "FORENSICS",
     "difficulty": "BEGINNER",
@@ -23,6 +24,7 @@
   },
   {
     "id": "forensics-stable-copy",
+    "number": 66,
     "title": "크기까지 같은 복사본",
     "category": "FORENSICS",
     "difficulty": "BEGINNER",
@@ -45,6 +47,7 @@
   },
   {
     "id": "forensics-late-complete",
+    "number": 67,
     "title": "마지막 완료 보고",
     "category": "FORENSICS",
     "difficulty": "BEGINNER",
@@ -63,6 +66,7 @@
   },
   {
     "id": "forensics-missing-sequence",
+    "number": 68,
     "title": "빠진 봉인 번호",
     "category": "FORENSICS",
     "difficulty": "BEGINNER",
@@ -85,6 +89,7 @@
   },
   {
     "id": "forensics-duplicate-upload",
+    "number": 69,
     "title": "중복 업로드 묶기",
     "category": "FORENSICS",
     "difficulty": "BEGINNER",
@@ -103,6 +108,7 @@
   },
   {
     "id": "forensics-checksum-tail",
+    "number": 70,
     "title": "검사값이 다른 한 줄",
     "category": "FORENSICS",
     "difficulty": "INTERMEDIATE",
@@ -121,6 +127,7 @@
   },
   {
     "id": "forensics-timezone-pair",
+    "number": 71,
     "title": "서로 다른 시간대의 같은 순간",
     "category": "FORENSICS",
     "difficulty": "INTERMEDIATE",
@@ -143,6 +150,7 @@
   },
   {
     "id": "forensics-declared-media",
+    "number": 72,
     "title": "선언 형식과 머리말",
     "category": "FORENSICS",
     "difficulty": "INTERMEDIATE",
@@ -161,6 +169,7 @@
   },
   {
     "id": "forensics-split-provenance",
+    "number": 73,
     "title": "분리된 보관 기록 연결",
     "category": "FORENSICS",
     "difficulty": "INTERMEDIATE",
@@ -183,6 +192,7 @@
   },
   {
     "id": "forensics-revised-note",
+    "number": 74,
     "title": "최종 승인된 수정본",
     "category": "FORENSICS",
     "difficulty": "INTERMEDIATE",
@@ -201,6 +211,7 @@
   },
   {
     "id": "forensics-paired-fragments",
+    "number": 75,
     "title": "연속 조각 복원",
     "category": "FORENSICS",
     "difficulty": "INTERMEDIATE",
@@ -219,6 +230,7 @@
   },
   {
     "id": "forensics-two-ledgers",
+    "number": 76,
     "title": "서로 다른 장부의 공통 항목",
     "category": "FORENSICS",
     "difficulty": "ADVANCED",
@@ -241,6 +253,7 @@
   },
   {
     "id": "forensics-quorum-copy",
+    "number": 77,
     "title": "세 복사본의 다수 의견",
     "category": "FORENSICS",
     "difficulty": "ADVANCED",
@@ -259,6 +272,7 @@
   },
   {
     "id": "forensics-timeline-window",
+    "number": 78,
     "title": "시간 창 안의 흔적",
     "category": "FORENSICS",
     "difficulty": "ADVANCED",
@@ -277,6 +291,7 @@
   },
   {
     "id": "forensics-metadata-drift",
+    "number": 79,
     "title": "메타데이터 변화 추적",
     "category": "FORENSICS",
     "difficulty": "ADVANCED",
@@ -299,6 +314,7 @@
   },
   {
     "id": "forensics-handoff-chain",
+    "number": 80,
     "title": "연결된 인수인계",
     "category": "FORENSICS",
     "difficulty": "ADVANCED",

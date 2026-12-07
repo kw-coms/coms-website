@@ -111,7 +111,8 @@ public class AskService {
             globalDailyLimit.record(siteKey);
         }
 
-        String topic = request.topic() == AskRequest.Topic.COLLABORATION ? "협업 제안" : "질문";
+        String topic = request.topic() == AskRequest.Topic.COLLABORATION ? "협업 제안"
+                : request.topic() == AskRequest.Topic.PROBLEM_REPORT ? "문제 오류 신고" : "질문";
         String title = question.codePoints()
                 .filter(codePoint -> !Character.isISOControl(codePoint))
                 .limit(40)

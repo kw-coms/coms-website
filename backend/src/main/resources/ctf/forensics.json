@@ -1,6 +1,7 @@
 [
   {
     "id": "forensics-poster-manifest",
+    "number": 89,
     "title": "포스터 원본 확인",
     "category": "FORENSICS",
     "difficulty": "BEGINNER",
@@ -23,6 +24,7 @@
   },
   {
     "id": "forensics-export-order",
+    "number": 90,
     "title": "백업 완료 순서",
     "category": "FORENSICS",
     "difficulty": "BEGINNER",
@@ -41,6 +43,7 @@
   },
   {
     "id": "forensics-copy-source",
+    "number": 91,
     "title": "복사본의 출처",
     "category": "FORENSICS",
     "difficulty": "BEGINNER",
@@ -63,6 +66,7 @@
   },
   {
     "id": "forensics-checksum-ledger",
+    "number": 92,
     "title": "이동 중 바뀐 기록",
     "category": "FORENSICS",
     "difficulty": "INTERMEDIATE",
@@ -81,6 +85,7 @@
   },
   {
     "id": "forensics-file-pair",
+    "number": 93,
     "title": "같은 이름의 다른 내용",
     "category": "FORENSICS",
     "difficulty": "INTERMEDIATE",
@@ -103,6 +108,7 @@
   },
   {
     "id": "forensics-fragment-rebuild",
+    "number": 94,
     "title": "분할된 메모 복원",
     "category": "FORENSICS",
     "difficulty": "INTERMEDIATE",
@@ -121,6 +127,7 @@
   },
   {
     "id": "forensics-review-chain",
+    "number": 95,
     "title": "검토 체인의 확정본",
     "category": "FORENSICS",
     "difficulty": "ADVANCED",
@@ -139,6 +146,7 @@
   },
   {
     "id": "forensics-day-boundary",
+    "number": 96,
     "title": "자정 넘은 작업 기록",
     "category": "FORENSICS",
     "difficulty": "ADVANCED",

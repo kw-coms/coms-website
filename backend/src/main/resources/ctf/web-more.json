@@ -1,6 +1,7 @@
 [
   {
     "id": "web-cookie-attributes",
+    "number": 209,
     "title": "쿠키 설정 점검",
     "category": "WEB",
     "difficulty": "BEGINNER",
@@ -19,6 +20,7 @@
   },
   {
     "id": "web-response-type",
+    "number": 210,
     "title": "응답 형식 확인",
     "category": "WEB",
     "difficulty": "BEGINNER",
@@ -37,6 +39,7 @@
   },
   {
     "id": "web-role-visibility",
+    "number": 211,
     "title": "문서 공개 범위",
     "category": "WEB",
     "difficulty": "BEGINNER",
@@ -55,6 +58,7 @@
   },
   {
     "id": "web-redirect-canonical",
+    "number": 212,
     "title": "정식 링크 찾기",
     "category": "WEB",
     "difficulty": "BEGINNER",
@@ -73,6 +77,7 @@
   },
   {
     "id": "web-private-cache",
+    "number": 213,
     "title": "개인 화면의 캐시",
     "category": "WEB",
     "difficulty": "BEGINNER",
@@ -91,6 +96,7 @@
   },
   {
     "id": "web-consent-then-display",
+    "number": 214,
     "title": "동의 후 공개",
     "category": "WEB",
     "difficulty": "INTERMEDIATE",
@@ -113,6 +119,7 @@
   },
   {
     "id": "web-review-window",
+    "number": 215,
     "title": "검토 완료 시각",
     "category": "WEB",
     "difficulty": "INTERMEDIATE",
@@ -135,6 +142,7 @@
   },
   {
     "id": "web-latency-budget",
+    "number": 216,
     "title": "응답 지연 예산",
     "category": "WEB",
     "difficulty": "INTERMEDIATE",
@@ -153,6 +161,7 @@
   },
   {
     "id": "web-notice-retention",
+    "number": 217,
     "title": "공지 보관 기한",
     "category": "WEB",
     "difficulty": "INTERMEDIATE",
@@ -171,6 +180,7 @@
   },
   {
     "id": "web-snapshot-scope",
+    "number": 218,
     "title": "미리보기 범위",
     "category": "WEB",
     "difficulty": "INTERMEDIATE",
@@ -189,6 +199,7 @@
   },
   {
     "id": "web-session-expiry",
+    "number": 219,
     "title": "세션 만료와 검증",
     "category": "WEB",
     "difficulty": "INTERMEDIATE",
@@ -207,6 +218,7 @@
   },
   {
     "id": "web-three-way-publication",
+    "number": 220,
     "title": "공개 승인 연결",
     "category": "WEB",
     "difficulty": "ADVANCED",
@@ -233,6 +245,7 @@
   },
   {
     "id": "web-timezone-release",
+    "number": 221,
     "title": "현지 날짜 검토",
     "category": "WEB",
     "difficulty": "ADVANCED",
@@ -251,6 +264,7 @@
   },
   {
     "id": "web-version-policy",
+    "number": 222,
     "title": "문서 버전 검토",
     "category": "WEB",
     "difficulty": "ADVANCED",
@@ -269,6 +283,7 @@
   },
   {
     "id": "web-multi-cache-audit",
+    "number": 223,
     "title": "캐시 대상 분리",
     "category": "WEB",
     "difficulty": "ADVANCED",
@@ -287,6 +302,7 @@
   },
   {
     "id": "web-approval-timeline",
+    "number": 224,
     "title": "승인 취소 시각",
     "category": "WEB",
     "difficulty": "ADVANCED",

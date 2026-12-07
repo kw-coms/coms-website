@@ -1,6 +1,7 @@
 [
   {
     "id": "network-dns-window",
+    "number": 177,
     "title": "이름 확인 기록",
     "category": "NETWORK",
     "difficulty": "BEGINNER",
@@ -19,6 +20,7 @@
   },
   {
     "id": "network-certificate-date",
+    "number": 178,
     "title": "먼저 갱신할 인증서",
     "category": "NETWORK",
     "difficulty": "BEGINNER",
@@ -37,6 +39,7 @@
   },
   {
     "id": "network-reply-gap",
+    "number": 179,
     "title": "응답이 없는 흐름",
     "category": "NETWORK",
     "difficulty": "BEGINNER",
@@ -55,6 +58,7 @@
   },
   {
     "id": "network-cache-expiry",
+    "number": 180,
     "title": "만료된 DNS 캐시",
     "category": "NETWORK",
     "difficulty": "INTERMEDIATE",
@@ -73,6 +77,7 @@
   },
   {
     "id": "network-counters",
+    "number": 181,
     "title": "계수기 초기화 확인",
     "category": "NETWORK",
     "difficulty": "INTERMEDIATE",
@@ -95,6 +100,7 @@
   },
   {
     "id": "network-clock-correction",
+    "number": 182,
     "title": "서로 다른 시계",
     "category": "NETWORK",
     "difficulty": "INTERMEDIATE",
@@ -117,6 +123,7 @@
   },
   {
     "id": "network-resolver-chain",
+    "number": 183,
     "title": "연결된 세 기록",
     "category": "NETWORK",
     "difficulty": "ADVANCED",
@@ -143,6 +150,7 @@
   },
   {
     "id": "network-outage-interval",
+    "number": 184,
     "title": "장애 구간 교집합",
     "category": "NETWORK",
     "difficulty": "ADVANCED",

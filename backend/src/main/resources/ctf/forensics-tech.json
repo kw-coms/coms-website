@@ -1,6 +1,7 @@
 [
   {
     "id": "forensics-png-trailer",
+    "number": 81,
     "title": "PNG 끝 뒤에 붙은 것",
     "category": "FORENSICS",
     "difficulty": "BEGINNER",
@@ -19,6 +20,7 @@
   },
   {
     "id": "forensics-magic-mismatch",
+    "number": 82,
     "title": "이름과 속이 다른 파일",
     "category": "FORENSICS",
     "difficulty": "BEGINNER",
@@ -37,6 +39,7 @@
   },
   {
     "id": "forensics-exif-gps",
+    "number": 83,
     "title": "사진에 남은 위치",
     "category": "FORENSICS",
     "difficulty": "INTERMEDIATE",
@@ -55,6 +58,7 @@
   },
   {
     "id": "forensics-chrome-webkit",
+    "number": 84,
     "title": "WebKit 시각으로 찾은 방문",
     "category": "FORENSICS",
     "difficulty": "INTERMEDIATE",
@@ -73,6 +77,7 @@
   },
   {
     "id": "forensics-mactime-deleted",
+    "number": 85,
     "title": "만들고 곧바로 지운 파일",
     "category": "FORENSICS",
     "difficulty": "INTERMEDIATE",
@@ -91,6 +96,7 @@
   },
   {
     "id": "forensics-zip-directory",
+    "number": 86,
     "title": "중앙 디렉터리를 따라가며",
     "category": "FORENSICS",
     "difficulty": "ADVANCED",
@@ -109,6 +115,7 @@
   },
   {
     "id": "forensics-bash-replay",
+    "number": 87,
     "title": "명령 기록으로 되살린 키",
     "category": "FORENSICS",
     "difficulty": "ADVANCED",
@@ -127,6 +134,7 @@
   },
   {
     "id": "forensics-memory-envars",
+    "number": 88,
     "title": "메모리에 흩어진 환경 변수",
     "category": "FORENSICS",
     "difficulty": "ADVANCED",

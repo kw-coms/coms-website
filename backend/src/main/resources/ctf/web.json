@@ -1,6 +1,7 @@
 [
   {
     "id": "web-public-card",
+    "number": 233,
     "title": "공개 카드 찾기",
     "category": "WEB",
     "difficulty": "BEGINNER",
@@ -19,6 +20,7 @@
   },
   {
     "id": "web-cache-policy",
+    "number": 234,
     "title": "캐시 규칙 고르기",
     "category": "WEB",
     "difficulty": "BEGINNER",
@@ -37,6 +39,7 @@
   },
   {
     "id": "web-status-note",
+    "number": 235,
     "title": "상태 코드 기록",
     "category": "WEB",
     "difficulty": "BEGINNER",
@@ -55,6 +58,7 @@
   },
   {
     "id": "web-review-lag",
+    "number": 236,
     "title": "게시 시각의 차이",
     "category": "WEB",
     "difficulty": "INTERMEDIATE",
@@ -73,6 +77,7 @@
   },
   {
     "id": "web-review-owner",
+    "number": 237,
     "title": "검토 큐의 주인",
     "category": "WEB",
     "difficulty": "INTERMEDIATE",
@@ -95,6 +100,7 @@
   },
   {
     "id": "web-date-conversion",
+    "number": 238,
     "title": "행사 시작 시각",
     "category": "WEB",
     "difficulty": "INTERMEDIATE",
@@ -113,6 +119,7 @@
   },
   {
     "id": "web-export-review",
+    "number": 239,
     "title": "내보내기 범위 감사",
     "category": "WEB",
     "difficulty": "ADVANCED",
@@ -135,6 +142,7 @@
   },
   {
     "id": "web-revision-audit",
+    "number": 240,
     "title": "서로 맞는 버전",
     "category": "WEB",
     "difficulty": "ADVANCED",

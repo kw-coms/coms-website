@@ -1,6 +1,7 @@
 [
   {
     "id": "reversing-py-dis-keycheck",
+    "number": 185,
     "title": "dis가 보여 준 검사 함수",
     "category": "REVERSING",
     "difficulty": "BEGINNER",
@@ -19,6 +20,7 @@
   },
   {
     "id": "reversing-asm-xor-single",
+    "number": 186,
     "title": "상수 하나로 뒤집힌 키",
     "category": "REVERSING",
     "difficulty": "BEGINNER",
@@ -37,6 +39,7 @@
   },
   {
     "id": "reversing-nm-call-order",
+    "number": 187,
     "title": "심볼 표가 알려 주는 호출 순서",
     "category": "REVERSING",
     "difficulty": "BEGINNER",
@@ -59,6 +62,7 @@
   },
   {
     "id": "reversing-smali-index-shift",
+    "number": 188,
     "title": "인덱스만큼 밀린 smali 문자열",
     "category": "REVERSING",
     "difficulty": "BEGINNER",
@@ -77,6 +81,7 @@
   },
   {
     "id": "reversing-js-array-rotate",
+    "number": 189,
     "title": "회전하는 문자열 배열",
     "category": "REVERSING",
     "difficulty": "INTERMEDIATE",
@@ -95,6 +100,7 @@
   },
   {
     "id": "reversing-javap-mul-mask",
+    "number": 190,
     "title": "javap 속 곱셈과 마스크",
     "category": "REVERSING",
     "difficulty": "INTERMEDIATE",
@@ -113,6 +119,7 @@
   },
   {
     "id": "reversing-crc-small-space",
+    "number": 191,
     "title": "해시가 가리키는 작은 후보군",
     "category": "REVERSING",
     "difficulty": "INTERMEDIATE",
@@ -131,6 +138,7 @@
   },
   {
     "id": "reversing-il-reverse-xor",
+    "number": 192,
     "title": "뒤집고 XOR하는 IL 검사",
     "category": "REVERSING",
     "difficulty": "INTERMEDIATE",
@@ -149,6 +157,7 @@
   },
   {
     "id": "reversing-vm-bytecode",
+    "number": 193,
     "title": "작은 VM이 돌리는 검사 프로그램",
     "category": "REVERSING",
     "difficulty": "ADVANCED",
@@ -171,6 +180,7 @@
   },
   {
     "id": "reversing-cff-chain",
+    "number": 194,
     "title": "평탄화된 제어 흐름 속 연쇄 합",
     "category": "REVERSING",
     "difficulty": "ADVANCED",
@@ -189,6 +199,7 @@
   },
   {
     "id": "reversing-antidebug-table",
+    "number": 195,
     "title": "디버거를 알아보는 두 개의 표",
     "category": "REVERSING",
     "difficulty": "ADVANCED",
@@ -207,6 +218,7 @@
   },
   {
     "id": "reversing-asm-rol-table",
+    "number": 196,
     "title": "회전과 표가 섞인 어셈블리 루프",
     "category": "REVERSING",
     "difficulty": "ADVANCED",

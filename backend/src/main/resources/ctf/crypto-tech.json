@@ -1,6 +1,7 @@
 [
   {
     "id": "crypto-layer-peel",
+    "number": 49,
     "title": "세 겹으로 싼 전문",
     "category": "CRYPTO",
     "difficulty": "BEGINNER",
@@ -19,6 +20,7 @@
   },
   {
     "id": "crypto-base-zoo",
+    "number": 50,
     "title": "인코딩 동물원",
     "category": "CRYPTO",
     "difficulty": "BEGINNER",
@@ -37,6 +39,7 @@
   },
   {
     "id": "crypto-xor-single-byte",
+    "number": 51,
     "title": "열쇠를 잃은 XOR",
     "category": "CRYPTO",
     "difficulty": "INTERMEDIATE",
@@ -55,6 +58,7 @@
   },
   {
     "id": "crypto-rail-fence",
+    "number": 52,
     "title": "네 줄로 접은 지그재그",
     "category": "CRYPTO",
     "difficulty": "INTERMEDIATE",
@@ -73,6 +77,7 @@
   },
   {
     "id": "crypto-salted-hash",
+    "number": 53,
     "title": "소금 친 해시 맞추기",
     "category": "CRYPTO",
     "difficulty": "INTERMEDIATE",
@@ -95,6 +100,7 @@
   },
   {
     "id": "crypto-rsa-fermat",
+    "number": 54,
     "title": "너무 가까운 소수",
     "category": "CRYPTO",
     "difficulty": "ADVANCED",
@@ -113,6 +119,7 @@
   },
   {
     "id": "crypto-keystream-reuse",
+    "number": 55,
     "title": "재사용된 키 스트림",
     "category": "CRYPTO",
     "difficulty": "ADVANCED",
@@ -139,6 +146,7 @@
   },
   {
     "id": "crypto-columnar-brute",
+    "number": 56,
     "title": "열 순서를 모르는 전치 암호",
     "category": "CRYPTO",
     "difficulty": "ADVANCED",

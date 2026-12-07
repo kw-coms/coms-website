@@ -1,6 +1,7 @@
 [
   {
     "id": "logs-first-unsigned-release",
+    "number": 97,
     "title": "서명 없는 배포 기록",
     "category": "LOGS",
     "difficulty": "BEGINNER",
@@ -23,6 +24,7 @@
   },
   {
     "id": "logs-session-order",
+    "number": 98,
     "title": "세션 이벤트의 순서",
     "category": "LOGS",
     "difficulty": "BEGINNER",
@@ -41,6 +43,7 @@
   },
   {
     "id": "logs-owner-mismatch",
+    "number": 99,
     "title": "소유자 불일치",
     "category": "LOGS",
     "difficulty": "BEGINNER",
@@ -63,6 +66,7 @@
   },
   {
     "id": "logs-stale-report",
+    "number": 100,
     "title": "오래된 상태 보고",
     "category": "LOGS",
     "difficulty": "BEGINNER",
@@ -81,6 +85,7 @@
   },
   {
     "id": "logs-missing-audit-pair",
+    "number": 101,
     "title": "쌍이 없는 감사 기록",
     "category": "LOGS",
     "difficulty": "BEGINNER",
@@ -99,6 +104,7 @@
   },
   {
     "id": "logs-utc-kst-review",
+    "number": 102,
     "title": "한국 시간으로 이어 보기",
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
@@ -121,6 +127,7 @@
   },
   {
     "id": "logs-last-effective-grant",
+    "number": 103,
     "title": "마지막 권한 변경 반영",
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
@@ -139,6 +146,7 @@
   },
   {
     "id": "logs-dedupe-client-events",
+    "number": 104,
     "title": "중복 메시지 제거",
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
@@ -157,6 +165,7 @@
   },
   {
     "id": "logs-interval-boundary",
+    "number": 105,
     "title": "승인 구간의 끝",
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
@@ -179,6 +188,7 @@
   },
   {
     "id": "logs-trace-tail",
+    "number": 106,
     "title": "상태가 갈린 추적",
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
@@ -201,6 +211,7 @@
   },
   {
     "id": "logs-latency-outlier",
+    "number": 107,
     "title": "반복 측정의 중앙값",
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
@@ -219,6 +230,7 @@
   },
   {
     "id": "logs-reviewed-unobserved",
+    "number": 108,
     "title": "승인됐지만 확인되지 않은 변경",
     "category": "LOGS",
     "difficulty": "ADVANCED",
@@ -245,6 +257,7 @@
   },
   {
     "id": "logs-identity-chain",
+    "number": 109,
     "title": "서로 다른 계정 이름 합치기",
     "category": "LOGS",
     "difficulty": "ADVANCED",
@@ -267,6 +280,7 @@
   },
   {
     "id": "logs-replay-gap",
+    "number": 110,
     "title": "재시도 로그와 최종 결과",
     "category": "LOGS",
     "difficulty": "ADVANCED",
@@ -289,6 +303,7 @@
   },
   {
     "id": "logs-windowed-failure-rate",
+    "number": 111,
     "title": "시간창의 실패 비율",
     "category": "LOGS",
     "difficulty": "ADVANCED",
@@ -307,6 +322,7 @@
   },
   {
     "id": "logs-clock-skew-provenance",
+    "number": 112,
     "title": "보정된 감사 시각",
     "category": "LOGS",
     "difficulty": "ADVANCED",

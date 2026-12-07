@@ -1,6 +1,7 @@
 [
   {
     "id": "logs-ssh-bruteforce-success",
+    "number": 113,
     "title": "무차별 대입 끝에 열린 계정",
     "category": "LOGS",
     "difficulty": "BEGINNER",
@@ -23,6 +24,7 @@
   },
   {
     "id": "logs-cron-encoded-persistence",
+    "number": 114,
     "title": "크론에 심긴 인코딩 명령",
     "category": "LOGS",
     "difficulty": "BEGINNER",
@@ -41,6 +43,7 @@
   },
   {
     "id": "logs-windows-rdp-account-created",
+    "number": 115,
     "title": "무차별 대입 뒤 만들어진 계정",
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
@@ -59,6 +62,7 @@
   },
   {
     "id": "logs-timezone-audit-order",
+    "number": 116,
     "title": "시간대가 다른 두 로그의 순서",
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
@@ -81,6 +85,7 @@
   },
   {
     "id": "logs-request-id-error-cause",
+    "number": 117,
     "title": "요청 ID로 이어 붙인 오류 원인",
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
@@ -103,6 +108,7 @@
   },
   {
     "id": "logs-powershell-encoded-office",
+    "number": 118,
     "title": "문서 프로그램이 띄운 PowerShell",
     "category": "LOGS",
     "difficulty": "ADVANCED",
@@ -121,6 +127,7 @@
   },
   {
     "id": "logs-blind-sqli-extract",
+    "number": 119,
     "title": "응답 크기로 읽은 값",
     "category": "LOGS",
     "difficulty": "ADVANCED",
@@ -139,6 +146,7 @@
   },
   {
     "id": "logs-beacon-user-agent-interval",
+    "number": 120,
     "title": "일정한 간격으로 찾아오는 클라이언트",
     "category": "LOGS",
     "difficulty": "ADVANCED",
