@@ -123,16 +123,17 @@ test('Arduino mission list uses the requested IDs and full-page destination', ()
   }
 })
 
-test('progress is kept per member and the shared entry moves to the first member', () => {
+test('progress is kept per member and the shared entry is copied to each new member', () => {
   localStorage.clear()
   setProgressOwner(null)
   localStorage.setItem(PROGRESS_KEY, JSON.stringify({ old: { solved: true, tries: 1, lastAt: 1, code: {}, solvedLangs: [] } }))
   setProgressOwner(7)
   assert.equal(readProgress().old.solved, true)
-  assert.equal(localStorage.getItem(PROGRESS_KEY), null)
+  assert.ok(localStorage.getItem(PROGRESS_KEY))
   recordAttempt('mine', 'c', true)
   setProgressOwner(8)
-  assert.deepEqual(readProgress(), {})
+  assert.deepEqual(Object.keys(readProgress()), ['old'])
+  assert.equal(readProgress().mine, undefined)
   setProgressOwner(7)
   assert.ok(readProgress().mine.solved && readProgress().old.solved)
   setProgressOwner(null)

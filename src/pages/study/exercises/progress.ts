@@ -60,7 +60,7 @@ export function readProgress(): ProgressMap {
 
 function notify() { for (const listener of listeners) listener() }
 
-/** Switches to a member's progress (null = signed out). The shared pre-per-member entry moves to the first member who loads it. */
+/** Switches to a member's progress (null = signed out). A member without an entry yet is seeded with a copy of the shared pre-per-member one, which stays in place. */
 export function setProgressOwner(next: string | number | null | undefined): void {
   const id = next === null || next === undefined ? null : String(next)
   if (id === owner) return
@@ -73,7 +73,6 @@ export function setProgressOwner(next: string | number | null | undefined): void
     const legacy = handle?.getItem(PROGRESS_KEY)
     if (handle && id && legacy !== null && legacy !== undefined && handle.getItem(own) === null) {
       handle.setItem(own, legacy)
-      handle.removeItem(PROGRESS_KEY)
     }
   } catch { /* an unreadable store starts empty */ }
   snapshot = null
