@@ -667,6 +667,26 @@ class EligibleMemberServiceTest {
     }
 
     @Test
+    void adminUpdateOfALegacyRowKeepsItsAdmissionYearAndVerificationKey() {
+        EligibleMember legacy = new EligibleMember();
+        legacy.setStudentId("201912345");
+        legacy.setName("옛회원");
+        legacy.setGeneration("53");
+        legacy.setAdmissionYear(2019);
+        legacy.setVerificationKey("옛회원|2019");
+        EligibleMember saved = eligibleMemberRepository.save(legacy);
+
+        eligibleMemberService.updateEligibleMember(saved.getId(), "201912345", "옛회원", "53", "01012345678", null);
+
+        EligibleMember updated = eligibleMemberRepository.findById(saved.getId()).orElseThrow();
+        assertThat(updated.getStudentId()).isEqualTo("201912345");
+        assertThat(updated.getAdmissionYear()).isEqualTo(2019);
+        assertThat(updated.getVerificationKey()).isEqualTo("옛회원|2019");
+        assertThat(updated.getGeneration()).isEqualTo("53");
+        assertThat(updated.getPhone()).isEqualTo("01012345678");
+    }
+
+    @Test
     void adminAddNormalizesDepartmentAndUpdateCanClearIt() {
         eligibleMemberService.addSingle(
                 "2026990101", "가상회원", "60", null, "  컴퓨터정보공학부  ", Member.Role.USER);

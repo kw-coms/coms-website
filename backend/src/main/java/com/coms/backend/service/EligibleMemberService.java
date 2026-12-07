@@ -699,11 +699,14 @@ public class EligibleMemberService {
         EligibleMember member = eligibleMemberRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "명부에서 해당 항목을 찾을 수 없습니다."));
         String normalizedStudentId = normalize(studentId);
-        if (!normalizedStudentId.isBlank()) {
+        boolean studentIdChanged = !normalizedStudentId.equals(normalize(member.getStudentId()));
+        // 그대로 다시 보낸 옛 식별자(10자리가 아님)는 학번을 다시 적용하지 않는다. 적용하면 그
+        // 식별자에서 입학년도를 뽑지 못해 저장된 입학년도와 졸업생 인증 키가 지워졌다.
+        boolean unchangedLegacyId = !studentIdChanged && !STUDENT_ID_PATTERN.matcher(normalizedStudentId).matches();
+        if (!normalizedStudentId.isBlank() && !unchangedLegacyId) {
             // 추가 경로와 같은 10자리 검사. 학번을 바꿀 때만 본다: 그대로 다시 보내는 옛 식별자는
             // 고칠 길이 없으니 받아 둔다. 9자리가 들어가면 그 행으로는 가입할 수 없었다.
-            if (!normalizedStudentId.equals(normalize(member.getStudentId()))
-                    && !STUDENT_ID_PATTERN.matcher(normalizedStudentId).matches()) {
+            if (studentIdChanged && !STUDENT_ID_PATTERN.matcher(normalizedStudentId).matches()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "학번은 숫자 10자리여야 합니다.");
             }
             applyExactStudentIdentity(member, normalizedStudentId, name, generation);
