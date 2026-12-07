@@ -162,16 +162,18 @@ public class AuthController {
         // Per-device logout: revoke only the refresh-session family this access token belongs to,
         // so the member's other devices stay signed in. The access token itself is not revocable
         // without bumping the shared token version, so it stays usable until it expires (2h).
-        // The access cookie ("token", path "/") is the one delivered to this endpoint.
+        // The access cookie ("token", path "/") is the one delivered to this endpoint; the refresh
+        // cookie is scoped to /api/auth/refresh and never arrives here. The access cookie outlives
+        // its JWT, so an expired but genuinely signed token still names the family to revoke —
+        // otherwise logging out after two idle hours left the refresh token alive.
         String accessToken = readCookie(servletRequest, "token");
-        if (accessToken != null && jwtTokenProvider.validateToken(accessToken) && !jwtTokenProvider.isRefreshToken(accessToken)) {
-            String family = jwtTokenProvider.getFamily(accessToken);
-            if (family != null) {
-                refreshSessionService.revokeFamily(family);
-            } else {
-                // Legacy access token with no family — fall back to the old all-devices behavior.
-                authService.revokeAllSessions(jwtTokenProvider.getStudentId(accessToken));
-            }
+        String family = accessToken == null ? null : jwtTokenProvider.getAccessFamilyIgnoringExpiry(accessToken);
+        if (family != null) {
+            refreshSessionService.revokeFamily(family);
+        } else if (accessToken != null && jwtTokenProvider.validateToken(accessToken)
+                && !jwtTokenProvider.isRefreshToken(accessToken)) {
+            // Legacy access token with no family — fall back to the old all-devices behavior.
+            authService.revokeAllSessions(jwtTokenProvider.getStudentId(accessToken));
         }
 
         response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("token", "")
