@@ -281,7 +281,7 @@ public class NotificationEmailService {
             }
         }
         if (sendable.isEmpty()) {
-            outbox.saveAll(batch);
+            store(batch);
             return Delivery.SKIPPED;
         }
         try {
@@ -296,7 +296,7 @@ public class NotificationEmailService {
                     item.setNextAttemptAt(now.plus(RETRY_BASE.multipliedBy(1L << (attempts - 1))));
                 }
             }
-            outbox.saveAll(batch);
+            store(batch);
             log.warn("Notification email to {} failed (attempt {} of {})",
                     studentId, sendable.getFirst().getAttempts(), MAX_ATTEMPTS, e);
             return Delivery.FAILED;
@@ -309,11 +309,17 @@ public class NotificationEmailService {
                 item.setSentAt(now);
                 item.setAttempts(item.getAttempts() + 1);
             }
-            outbox.saveAll(batch);
+            store(batch);
         } catch (RuntimeException e) {
             log.warn("Notification email to {} was sent but not marked sent; it may go out again", studentId, e);
         }
         return Delivery.SENT;
+    }
+
+    private void store(List<NotificationEmail> rows) {
+        for (NotificationEmail row : rows) {
+            outbox.updateDelivery(row.getId(), row.getStatus(), row.getAttempts(), row.getNextAttemptAt(), row.getSentAt());
+        }
     }
 
     /**

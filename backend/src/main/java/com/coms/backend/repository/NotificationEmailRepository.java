@@ -31,6 +31,18 @@ public interface NotificationEmailRepository extends JpaRepository<NotificationE
     @Query("delete from NotificationEmail e where e.createdAt < :cutoff")
     int deleteCreatedBefore(@Param("cutoff") LocalDateTime cutoff);
 
+    /**
+     * Writes a row's delivery state by id. Unlike {@code save} (a merge), a row deleted meanwhile,
+     * say because its member withdrew, stays deleted: the update just touches nothing.
+     */
+    @Transactional
+    @Modifying
+    @Query("update NotificationEmail e set e.status = :status, e.attempts = :attempts,"
+            + " e.nextAttemptAt = :nextAttemptAt, e.sentAt = :sentAt where e.id = :id")
+    int updateDelivery(@Param("id") Long id, @Param("status") NotificationEmail.Status status,
+                       @Param("attempts") int attempts, @Param("nextAttemptAt") LocalDateTime nextAttemptAt,
+                       @Param("sentAt") LocalDateTime sentAt);
+
     @Modifying
     @Query("delete from NotificationEmail e where e.recipientStudentId = :studentId")
     void deleteByRecipientStudentId(@Param("studentId") String studentId);

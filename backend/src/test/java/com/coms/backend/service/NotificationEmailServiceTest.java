@@ -36,6 +36,8 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -226,7 +228,8 @@ class NotificationEmailServiceTest {
         member("2026990002", true);
         service(MORNING, 300).enqueue(List.of("2026990001", "2026990002"), Category.NOTICE, "새 공지: 저장 실패", "본문", null);
         NotificationEmailRepository flaky = mock(NotificationEmailRepository.class, AdditionalAnswers.delegatesTo(outbox));
-        doThrow(new DataAccessResourceFailureException("db down")).when(flaky).saveAll(any());
+        doThrow(new DataAccessResourceFailureException("db down")).when(flaky)
+                .updateDelivery(any(), any(), anyInt(), any(), any());
 
         service(MORNING, 300, flaky).drain();
 
@@ -235,6 +238,26 @@ class NotificationEmailServiceTest {
             assertThat(row.getStatus()).isEqualTo(Status.PENDING);
             assertThat(row.getAttempts()).isZero();
         });
+    }
+
+    @Test
+    void aRowDeletedWhileTheRoundRunsIsNotWrittenBack() {
+        member("2026990001", true);
+        service(MORNING, 300).enqueue(List.of("2026990001"), Category.NOTICE, "새 공지: 탈퇴", "본문", null);
+        NotificationEmailRepository racing = mock(NotificationEmailRepository.class, AdditionalAnswers.delegatesTo(outbox));
+        doAnswer(invocation -> {
+            List<NotificationEmail> due = outbox.findTop50ByStatusAndNextAttemptAtLessThanEqualOrderByIdAsc(
+                    invocation.getArgument(0), invocation.getArgument(1));
+            // The member withdraws between the read and the write: their rows and account go.
+            outbox.deleteAll();
+            members.deleteAll();
+            return due;
+        }).when(racing).findTop50ByStatusAndNextAttemptAtLessThanEqualOrderByIdAsc(any(), any());
+
+        service(MORNING, 300, racing).drain();
+
+        verify(mailSender, never()).send(any(MimeMessage.class));
+        assertThat(outbox.findAll()).isEmpty();
     }
 
     @Test
