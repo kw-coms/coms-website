@@ -65,7 +65,7 @@ export function EmailVerifyStep({ studentId, email, onDone }: {
   }
 
   const inputClass =
-    'ui-field w-full min-w-0 outline-none placeholder:text-[var(--app-subtle)]'
+    'ui-field w-full min-w-0 placeholder:text-[var(--app-subtle)]'
 
   return (
     <div className="space-y-5">

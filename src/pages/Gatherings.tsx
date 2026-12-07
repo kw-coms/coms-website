@@ -220,7 +220,7 @@ function GatheringCards({ gatherings, label }: { gatherings: Gathering[]; label:
 
 // ---- new gathering ---------------------------------------------------------------
 
-const fieldClass = 'ui-field w-full outline-none'
+const fieldClass = 'ui-field w-full'
 const labelClass = 'mb-1 block text-xs font-bold text-[var(--app-text)]'
 
 function CreateGatheringForm({ opportunity, onCancel, onCreated }: { opportunity?: Opportunity; onCancel: () => void; onCreated: (detail: GatheringDetail) => void }) {
@@ -526,7 +526,7 @@ function GatheringView({ id }: { id: string }) {
                       {participant.note && <span className="mt-0.5 block break-words text-xs text-[var(--app-muted)]">{participant.note}</span>}
                     </span>
                     {gathering.canManage && !participant.mine && (
-                      <button type="button" onClick={() => handleRemove(participant.id, participant.name)} disabled={removeMutation.isPending} className="shrink-0 text-xs font-semibold text-[var(--app-muted)] hover:text-red-500" aria-label={`${participant.name} 님을 명단에서 빼기`}>
+                      <button type="button" onClick={() => handleRemove(participant.id, participant.name)} disabled={removeMutation.isPending} className="shrink-0 text-xs font-semibold text-[var(--app-muted)] hover:text-[var(--verdict-wrong)]" aria-label={`${participant.name} 님을 명단에서 빼기`}>
                         빼기
                       </button>
                     )}

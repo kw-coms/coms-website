@@ -2,7 +2,7 @@
 :root {
 	/* Scales shared by the ui primitives (DESIGN.md) */
 	--r-sm: 6px; --r-md: 8px; --r-lg: 16px; --r-xl: 24px; --r-pill: 9999px;
-	--app-field-border: color-mix(in srgb, var(--app-text) 45%, transparent);
+	--app-field-border: color-mix(in srgb, var(--app-text) 55%, transparent);
 	--w-read: 720px; --w-form: 960px; --w-list: 1200px;
 	--t-caption: 12px; --t-small: 13px; --t-ui: 14px; --t-body: 16px; --t-lede: 18px; --t-h2: 22px;
 

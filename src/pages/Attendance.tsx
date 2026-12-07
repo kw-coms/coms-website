@@ -234,7 +234,7 @@ function ManagerPanel({ sessions, openSessions, receivedAt, onChanged }: {
     if (!(await confirmDialog({ message: `"${session.title}" 출석과 ${session.attendeeCount}명의 기록을 지울까요?`, tone: 'danger' }))) return
     deleteMutation.mutate(session.id)
   }
-  const inputClass = 'ui-field outline-none'
+  const inputClass = 'ui-field'
 
   return (
     <div className="border-t border-[var(--app-hairline)] p-4 sm:p-6">

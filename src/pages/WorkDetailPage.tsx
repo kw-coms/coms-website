@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowUpRight, Download } from 'lucide-react'
 import PageHeading from '../components/PageHeading'
+import ErrorState from '../components/common/ErrorState'
 import WorkComments from '../components/apps/WorkComments'
 import WorkMetrics from '../components/apps/WorkMetrics'
 import { useAuth } from '../contexts/useAuth'
@@ -75,7 +76,7 @@ function WorkDetail({ workId }: { workId: number }) {
       <div className="site-page-inner max-w-4xl">
         <Link to="/apps" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--app-accent-text)] underline"><ArrowLeft size={16} aria-hidden="true" />작품 목록으로</Link>
         {loadState === 'loading' && <p role="status" className="mt-8 text-[var(--app-muted)]">작품을 불러오는 중...</p>}
-        {loadState === 'error' && <div role="alert" className="mt-8 flex flex-wrap items-center gap-3 text-sm text-[var(--app-muted)]">작품을 불러오지 못했습니다.<button type="button" className="apple-action-secondary min-h-11 px-4" onClick={() => { setLoadState('loading'); setAttempt((value) => value + 1) }}>다시 불러오기</button></div>}
+        {loadState === 'error' && <ErrorState className="mt-8" title="작품을 불러오지 못했습니다." onRetry={() => { setLoadState('loading'); setAttempt((value) => value + 1) }} retryLabel="다시 불러오기" />}
         {loadState === 'ready' && work && (
           <>
             <div className="mt-5"><PageHeading>{work.title}</PageHeading></div>

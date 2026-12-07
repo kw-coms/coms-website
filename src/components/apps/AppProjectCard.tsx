@@ -118,7 +118,7 @@ export default function AppProjectCard({
       <div className="app-card-foot">
         {notAnswering && (
           <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--app-hairline-strong)] px-2.5 py-0.5 text-xs font-bold text-[var(--app-text)]">
-            <span className="size-1.5 rounded-full bg-[var(--app-danger)]" aria-hidden="true" />
+            <span className="size-1.5 rounded-full bg-[var(--verdict-wrong)]" aria-hidden="true" />
             지금 응답 없음
           </span>
         )}

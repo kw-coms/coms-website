@@ -27,17 +27,25 @@
 .ui-table td { padding: 12px 16px; border-bottom: 1px solid var(--app-hairline); vertical-align: middle; }
 .ui-table tbody tr:last-child > td { border-bottom: 0; }
 
-/* Form field: one height, padding, radius and surface for every form page. Route pages also get the global field rules, which win on color. */
-:root .ui-field { padding: 10px 14px; border: 1px solid var(--app-field-border); background-color: var(--app-surface); color: var(--app-text); border-radius: var(--r-md); font-size: var(--t-body); line-height: 1.4; }
-:root .ui-field:not(textarea) { min-height: 44px; }
+/* Form field, error and empty state. Size and type live in the components layer so Tailwind utilities on the element (text-2xl, py-12, min-h-28) still win; color, border and radius stay
+   unlayered so page rules such as `.apple-board-shell p` and the global field rules cannot repaint them. Border is --app-field-border, >= 3:1 on --app-surface (WCAG 1.4.11). */
+@layer components {
+  .ui-field { padding: 10px 14px; font-size: var(--t-body); line-height: 1.4; }
+  .ui-field:not(textarea) { min-height: 44px; }
+  .ui-error { font-size: var(--t-ui); font-weight: 600; line-height: 1.5; }
+  .ui-error--box { padding: 12px 16px; }
+  .ui-empty { padding: 20px; font-size: var(--t-ui); line-height: 1.6; }
+}
+:root .ui-field { border: 1px solid var(--app-field-border); background-color: var(--app-surface); color: var(--app-text); border-radius: var(--r-md); }
 :root .ui-field::placeholder { color: var(--app-subtle); opacity: 1; }
+:root .ui-field:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 
-/* Error text: --verdict-wrong is checked at >= 4.5:1 on surface and surface-soft in both themes, --app-danger is not. */
-:root .ui-error { color: var(--appearance-error-text, var(--verdict-wrong)); font-size: var(--t-ui); font-weight: 600; line-height: 1.5; }
-:root .ui-error--box { padding: 12px 16px; border-radius: var(--r-md); background: color-mix(in srgb, var(--appearance-error-text, var(--verdict-wrong)) 10%, transparent); }
+/* --verdict-wrong is checked at >= 4.5:1 on surface and surface-soft in both themes, --app-danger is not; presets bring their own --appearance-error-text. */
+:root .ui-error { color: var(--appearance-error-text, var(--verdict-wrong)); }
+:root .ui-error--box { border-radius: var(--r-md); background: color-mix(in srgb, var(--appearance-error-text, var(--verdict-wrong)) 10%, transparent); }
 
 /* Danger variant of the secondary button (cancel, delete): wins over the dark-mode secondary color. */
 :root .apple-action-secondary.apple-action-danger { color: var(--appearance-error-text, var(--verdict-wrong)); }
 
 /* Empty state: a quiet block inside the page, one radius and one tint. */
-:root .ui-empty { padding: 20px; border-radius: var(--r-md); background: var(--app-surface-soft); color: var(--app-muted); font-size: var(--t-ui); line-height: 1.6; }
+:root .ui-empty { border-radius: var(--r-md); background: var(--app-surface-soft); color: var(--app-muted); }

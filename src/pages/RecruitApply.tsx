@@ -23,7 +23,7 @@ const initialForm = {
 }
 
 const inputClass =
-  'ui-field w-full outline-none placeholder:text-[var(--app-subtle)]'
+  'ui-field w-full placeholder:text-[var(--app-subtle)]'
 const labelClass = 'mb-2 block text-sm font-semibold text-[var(--app-text)]'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/

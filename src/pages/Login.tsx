@@ -18,7 +18,7 @@ const panelClass =
 // Fields and the primary button now draw their own border and pill shape, so the old 1px frame wrapper only adds a square outline.
 const frameClass = ''
 const inputClass =
-  'ui-field w-full min-w-0 outline-none placeholder:text-[var(--app-subtle)]'
+  'ui-field w-full min-w-0 placeholder:text-[var(--app-subtle)]'
 const btnClass =
   'apple-action-primary flex min-h-12 w-full items-center justify-center gap-2 px-4 text-base disabled:cursor-not-allowed disabled:opacity-60'
 const linkButtonClass =

@@ -76,7 +76,7 @@ export default function AdminClubAppendix() {
         className="apple-action-primary mt-4 inline-flex min-h-11 items-center gap-2 px-5 text-sm disabled:opacity-50">
         <FileDown size={15} aria-hidden="true" />{create.isPending ? '만드는 중…' : '부록 문서 만들기'}
       </button>
-      {create.isError && <p role="alert" className="mt-3 text-sm text-[var(--app-danger)]">{create.error.message}</p>}
+      {create.isError && <p role="alert" className="mt-3 text-sm text-[var(--verdict-wrong)]">{create.error.message}</p>}
     </div>
     <form className={panel} onSubmit={(event) => { event.preventDefault(); void handleSave() }}>
       <label className="block space-y-2 text-sm font-semibold">회칙
@@ -89,7 +89,7 @@ export default function AdminClubAppendix() {
       {bylaws.isError && <p role="alert" className="mt-2 text-sm">회칙을 불러오지 못했습니다. <button type="button" className="underline" onClick={() => void bylaws.refetch()}>다시 불러오기</button></p>}
       <button type="submit" disabled={!dirty || save.isPending}
         className="apple-action-secondary mt-4 inline-flex min-h-11 items-center px-4 text-sm disabled:opacity-50">{save.isPending ? '저장 중…' : '회칙 저장'}</button>
-      {save.isError && <p role="alert" className="mt-3 text-sm text-[var(--app-danger)]">{save.error.message}</p>}
+      {save.isError && <p role="alert" className="mt-3 text-sm text-[var(--verdict-wrong)]">{save.error.message}</p>}
     </form>
   </section>
 }

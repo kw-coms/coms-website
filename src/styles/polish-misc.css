@@ -678,7 +678,7 @@
 }
 .coms-error-state svg {
 	flex-shrink: 0;
-	color: var(--app-danger);
+	color: var(--verdict-wrong);
 }
 .coms-error-state h3 {
 	margin: 0;

@@ -23,9 +23,9 @@ const TWO_DIGIT_PATTERN = /^\d{2}$/
 const GENERATION_PATTERN = /^\d{1,3}$/
 
 const inputClass =
-  'ui-field w-full min-w-0 outline-none placeholder:text-[var(--app-subtle)]'
+  'ui-field w-full min-w-0 placeholder:text-[var(--app-subtle)]'
 const textareaClass =
-  'ui-field w-full min-w-0 resize-none outline-none placeholder:text-[var(--app-subtle)]'
+  'ui-field w-full min-w-0 resize-none placeholder:text-[var(--app-subtle)]'
 const labelClass = 'mb-2 block text-sm font-semibold text-[var(--app-text)]'
 const fieldGridClass = 'grid min-w-0 gap-3 sm:gap-4 md:grid-cols-2'
 

@@ -229,7 +229,7 @@ function CreatePollForm({ onCancel, onCreated }: { onCancel: () => void; onCreat
     const next = new Date(month.year, month.month + delta, 1)
     setMonth({ year: next.getFullYear(), month: next.getMonth() })
   }
-  const inputClass = 'ui-field w-full outline-none placeholder:text-[var(--app-subtle)]'
+  const inputClass = 'ui-field w-full placeholder:text-[var(--app-subtle)]'
 
   return (
     <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" aria-label="새 일정 조율">

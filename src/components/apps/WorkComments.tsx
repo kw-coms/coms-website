@@ -109,7 +109,7 @@ export default function WorkComments({ workId, onCountChange }: { workId: number
       {loadState === 'loading' && <p role="status" className="mt-4 text-sm text-[var(--app-muted)]">댓글을 불러오는 중...</p>}
       {loadState === 'error' && <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 text-sm text-[var(--app-muted)]">댓글을 불러오지 못했습니다.<button type="button" className="apple-action-secondary min-h-11 px-4" onClick={() => { setLoadState('loading'); setAttempt((value) => value + 1) }}>다시 불러오기</button></div>}
       {loadState === 'ready' && comments.length === 0 && <p className="mt-4 text-sm text-[var(--app-muted)]">첫 댓글을 남겨 보세요.</p>}
-      {error && <p role="alert" className="mt-3 text-sm text-[var(--app-danger)]">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-[var(--verdict-wrong)]">{error}</p>}
 
       {loadState === 'ready' && (
         <ol className="mt-5 space-y-3">
@@ -130,7 +130,7 @@ export default function WorkComments({ workId, onCountChange }: { workId: number
                 <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
                   {user && <button type="button" disabled={Boolean(pending)} onClick={() => setReplyTo(replyTo === comment.id ? null : comment.id)} className="min-h-11 px-2 text-[var(--app-accent-text)]">답글</button>}
                   {user && comment.editable && editingId !== comment.id && <button type="button" disabled={Boolean(pending)} onClick={() => { setEditingId(comment.id); setEditDraft(comment.content) }} className="min-h-11 px-2 text-[var(--app-muted)]">수정</button>}
-                  {user && comment.deletable && <button type="button" disabled={Boolean(pending)} onClick={() => remove(comment.id)} className="min-h-11 px-2 text-[var(--app-danger)]">삭제</button>}
+                  {user && comment.deletable && <button type="button" disabled={Boolean(pending)} onClick={() => remove(comment.id)} className="min-h-11 px-2 text-[var(--verdict-wrong)]">삭제</button>}
                 </div>
                 {user && replyTo === comment.id && (
                   <form aria-label={`${comment.authorName}에게 답글`} onSubmit={(event) => { event.preventDefault(); create(comment.id) }} className="mt-2 grid gap-2">
