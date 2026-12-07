@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 const supported = new Set(['c', 'cpp', 'java', 'python', 'javascript']);
 const inputBytes = value => Buffer.byteLength(value, 'utf8');
 
 // Match the existing study grader's tokens, lines and finite-float comparison rules.
-function matchesOutput(actual, expected, mode = 'tokens') {
+export function matchesOutput(actual, expected, mode = 'tokens') {
   if (mode === 'lines') {
     const lines = text => text.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n');
     return JSON.stringify(lines(actual)) === JSON.stringify(lines(expected));
@@ -20,6 +21,15 @@ function matchesOutput(actual, expected, mode = 'tokens') {
       && Math.abs(value - target) <= mode.float * Math.max(1, Math.abs(target));
   });
 }
+
+// The canonical text two outputs share exactly when matchesOutput says they match (tokens and lines modes;
+// float tolerance has no canonical form). Hidden cases store only the SHA-256 of this text.
+export function normalizeOutput(text, mode = 'tokens') {
+  if (mode === 'lines') return text.replace(/\r\n?/g, '\n').replace(/\n$/, '');
+  if (mode !== 'tokens') throw new Error('Hidden cases support only tokens and lines comparison');
+  return text.trim().split(/\s+/u).filter(Boolean).join(' ');
+}
+export const outputDigest = (text, mode = 'tokens') => createHash('sha256').update(normalizeOutput(text, mode)).digest('hex');
 
 export function loadNumberedProblems(file) {
   const bank = JSON.parse(readFileSync(file, 'utf8'));
@@ -55,29 +65,34 @@ export function buildNumberedCode(problem, lang, code) {
   return harness.replace(marker, () => code);
 }
 
-export function gradeNumberedOutput(problem, output) {
+// `hidden` generated cases follow the visible ones in output.results. Their run carries `passed` (the output
+// digest matched, decided inside the job) instead of any output, so nothing about them can reach the response.
+export function gradeNumberedOutput(problem, output, hidden = 0) {
   const compileError = output.stage === 'compile';
-  if (!compileError && (!Array.isArray(output.results) || output.results.length !== problem.cases.length)) {
+  const total = problem.cases.length + hidden;
+  if (!compileError && (!Array.isArray(output.results) || output.results.length !== total)) {
     throw new Error('Incomplete numbered judge result');
   }
-  const verdicts = compileError ? [] : problem.cases.map((entry, index) => {
-    const run = output.results[index];
+  const verdicts = compileError ? [] : output.results.map((run, index) => {
     if (!run || run.skipped) return 'skipped';
     if (run.timedOut) return 'timeout';
     if (run.truncated) return 'truncated';
     if (run.exitCode !== 0 || run.signal) return 'runtime';
-    return matchesOutput(run.stdout ?? '', entry.expected, problem.compare) ? 'correct' : 'wrong';
+    if (index >= problem.cases.length) return run.passed === true ? 'correct' : 'wrong';
+    return matchesOutput(run.stdout ?? '', problem.cases[index].expected, problem.compare) ? 'correct' : 'wrong';
   });
   const passed = verdicts.filter(verdict => verdict === 'correct').length;
   return {
     passed,
-    total: problem.cases.length,
-    solved: !compileError && passed === problem.cases.length,
+    total,
+    solved: !compileError && passed === total,
     verdicts,
     diagnostics: compileError ? output.diagnostics ?? [] : [],
     compileError,
     stderr: compileError ? output.stderr ?? '' : '',
     timeMs: output.timeMs ?? 0,
+    // The last hiddenCount verdicts belong to hidden cases (shown as "숨은 테스트 k", never with data).
+    ...(hidden ? { hiddenCount: hidden } : {}),
   };
 }
 

@@ -7,7 +7,8 @@ import { pathToFileURL } from 'node:url';
 import { basename, resolve as resolvePath, sep } from 'node:path';
 import { runCode, runnerHealthy } from './run.mjs';
 import { createRunQueue, createRateLimiter, createDenyList, createInflight, normalizeIp, QUEUE_TIMEOUT } from './limits.mjs';
-import { buildNumberedCode, gradeNumberedOutput, submissionVerdict, loadNumberedProblems } from './numbered-judge.mjs';
+import { buildNumberedCode, gradeNumberedOutput, submissionVerdict, loadNumberedProblems, matchesOutput, outputDigest } from './numbered-judge.mjs';
+import { loadHiddenCases } from './hidden-cases.mjs';
 import { createJudgeProgress } from './judge-progress.mjs';
 import { ClubError, createClubStore } from './club-store.mjs';
 import { createClubBattles } from './club-battles.mjs';
@@ -121,7 +122,7 @@ export function createRunnerServer({
   onFatal = () => {},
   denyList = { has: () => false },
   inflight = { begin() {}, end() {} },
-  numberedProblems = {}, judgeProgress = null,
+  numberedProblems = {}, hiddenCases = null, judgeProgress = null,
   clubBattles = null, clubSocial = null, clubTournaments = null, clubProblems = null, clubAnswers = null, clubComments = null,
 } = {}) {
   const heldKeys = new Set();
@@ -234,6 +235,8 @@ export function createRunnerServer({
       if (Object.hasOwn(body, 'problemNumber') && (!numbered || !numbered.langs.includes(body.lang))) {
         return send(400, rejected('해당 번호의 문제나 언어를 찾을 수 없어요.'));
       }
+      // Generated cases belong to the bank's numbers only, never to a club proposal being verified.
+      const hidden = numbered && !verification ? hiddenCases?.get(body.problemNumber) : undefined;
       const receivedAt = Date.now();
       if (body.battleCode) {
         if (!clubBattles) return send(503, rejected('배틀 제출을 잠시 이용할 수 없어요.'));
@@ -254,6 +257,12 @@ export function createRunnerServer({
             lang: body.lang,
             code: buildNumberedCode(numbered, body.lang, body.code),
             tests: numbered.cases.map(entry => entry.stdin),
+            ...(hidden ? { judge: {
+              hidden: hidden.inputs(),
+              accept: (index, stdout) => index < numbered.cases.length
+                ? matchesOutput(stdout, numbered.cases[index].expected, numbered.compare)
+                : outputDigest(stdout, numbered.compare) === hidden.cases[index - numbered.cases.length].sha256,
+            } } : {}),
           });
           return await executor(Object.hasOwn(body, 'tests')
             ? { lang: body.lang, code: body.code, tests: body.tests }
@@ -265,7 +274,7 @@ export function createRunnerServer({
       const result = await pending;
       if (result === QUEUE_TIMEOUT) { response.setHeader('Retry-After', '20'); return send(429, { error: 'busy', messageKo: '실행 대기열이 길어 시간 안에 시작하지 못했어요. 잠시 후 다시 시도해 주세요.' }); }
       if (result !== null && numbered) {
-        const judge = gradeNumberedOutput(numbered, result);
+        const judge = gradeNumberedOutput(numbered, result, hidden?.cases.length ?? 0);
         if (verification) {
           const proposal = await clubProblems.finishVerification(key, verification.id, verification.revision, judge, { canManage });
           return send(200, { proposal, judge });
@@ -309,7 +318,7 @@ export function createRunnerServer({
   server.requestTimeout = 10_000;
   server.headersTimeout = 10_000;
   server.keepAliveTimeout = 5000;
-  // Worst case: 25 s queue wait + compile 15 s + run 10 s + cleanup < 55 s. The frontend nginx
+  // Worst case: 15 s queue wait + compile 15 s + run 10 s + hidden cases 10 s + cleanup < 55 s. The frontend nginx
   // proxy_read_timeout must be ~58 s (the host default of 60 s is fine).
   server.timeout = 58_000;
   server.maxConnections = 128;
@@ -368,6 +377,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const denyList = denyFile ? createDenyList({ file: denyFile, fs: fsSync, logger: log }) : undefined;
   const inflight = denyFile ? createInflight({ file: resolvePath(STATE_DIR, 'inflight.json'), fs: fsSync, logger: log }) : undefined;
   const numberedProblems = loadNumberedProblems(resolvePath('/opt/runner', 'numbered-problems.json'));
+  const hiddenCases = await loadHiddenCases(resolvePath('/opt/runner', 'numbered-hidden.json'), resolvePath('/opt/runner', 'case-gens'), numberedProblems);
   const judgeProgress = createJudgeProgress({ directory: resolvePath(STATE_DIR, 'judge-progress') });
   const clubDirectory = resolvePath(STATE_DIR, 'club');
   const clubBattles = createClubBattles({ numberedProblems, store: createClubStore({
@@ -401,7 +411,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     log({ event: 'recovered-inflight', client: keyHash(crashed.clientKey), jobId: crashed.jobId, startedAt: crashed.startedAt });
   }
   server = createRunnerServer({
-    denyList, inflight, numberedProblems, judgeProgress, clubBattles, clubSocial, clubTournaments, clubProblems, clubAnswers, clubComments,
+    denyList, inflight, numberedProblems, hiddenCases, judgeProgress, clubBattles, clubSocial, clubTournaments, clubProblems, clubAnswers, clubComments,
     onFatal({ key } = {}) {
       if (exiting) return;
       exiting = true;

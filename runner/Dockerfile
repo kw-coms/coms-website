@@ -33,7 +33,12 @@ WORKDIR /app
 COPY --chown=root:root *.mjs package.json ./
 COPY --chown=root:root numbered-problems.json /opt/runner/numbered-problems.json
 COPY --chown=root:root answers.json /opt/runner/answers.json
-RUN chmod 0600 /opt/runner/numbered-problems.json /opt/runner/answers.json
+# Hidden-case recipes and fingerprints. The reference solutions (case-gens/*.ref.*) are kept out by .dockerignore.
+COPY --chown=root:root numbered-hidden.json /opt/runner/numbered-hidden.json
+COPY --chown=root:root case-gens /opt/runner/case-gens
+RUN chmod 0600 /opt/runner/numbered-problems.json /opt/runner/answers.json /opt/runner/numbered-hidden.json \
+    && chmod -R go-rwx /opt/runner/case-gens \
+    && ! find /opt/runner/case-gens -name '*.ref.*' | grep -q .
 # test/ stays in the image on purpose: the toolchain/attack suite runs inside this exact image.
 COPY --chown=root:root test ./test
 # No USER: the server starts as container-root and the compose/run flags leave it only

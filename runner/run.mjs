@@ -9,6 +9,12 @@ export const MAX_OUTPUT_BYTES = 64 * 1024;
 export const CASE_OUTPUT_BYTES = 8 * 1024;
 export const COMPILE_WALL_MS = 15_000;
 export const RUN_WALL_MS = 10_000;
+// Generated (hidden) bank cases only: their own shared budget after the visible cases, a per-case CPU limit of
+// 1 s scaled by how much slower each runtime is (Java pays JVM start-up; Python and the jitless Node
+// interpreter run plain loops several times slower), and room for outputs of 10^5-element answers.
+export const HIDDEN_WALL_MS = 10_000;
+export const HIDDEN_CPU_SECONDS = { c: 1, cpp: 1, java: 2, python: 3, javascript: 3 };
+export const HIDDEN_OUTPUT_BYTES = 4 * 1024 * 1024;
 let poisoned = false;
 export const runnerHealthy = () => !poisoned;
 let active = false;
@@ -268,7 +274,7 @@ export function executeStage(command, args, {
   });
 }
 
-export async function runCode({ lang, code, stdin = '', tests }, {
+export async function runCode({ lang, code, stdin = '', tests, judge }, {
   executor = executeStage, cleanup = killJobProcesses,
   clearIpc = cleanup === killJobProcesses ? clearSystemVIpc : async () => {}, tempRoot = '/tmp', now = () => performance.now(),
 } = {}) {
@@ -339,22 +345,42 @@ export async function runCode({ lang, code, stdin = '', tests }, {
       : invoke('/opt/java/openjdk/bin/java', ['-Xmx192m', '-Xss1m', '-XX:MaxMetaspaceSize=96m', ...jvm, '-cp', '.', className], 'run', overrides);
     if (!multi) return response(await run(), 'run');
     // Compilation is outside the shared run budget; inter-case reaping is inside it.
-    const runStarted = now(), results = [];
-    for (let index = 0; index < tests.length; index++) {
+    // judge (bank submissions only, never from a client): accept(index, stdout) grades each case here. Its hidden
+    // inputs run after the visible cases only when all of those passed, stop at the first failure and return
+    // { passed } instead of any output.
+    const hidden = judge?.hidden ?? [], count = tests.length + hidden.length, results = [];
+    let runStarted = now(), budget = RUN_WALL_MS, failed = false;
+    for (let index = 0; index < count; index++) {
+      const isHidden = index >= tests.length;
+      if (isHidden && failed) {
+        results.push(...Array.from({ length: count - index }, () => ({ skipped: true })));
+        break;
+      }
       if (index > 0) await cleanBetween();
-      const remaining = RUN_WALL_MS - (now() - runStarted);
+      if (index === tests.length) { runStarted = now(); budget = HIDDEN_WALL_MS; }
+      const remaining = budget - (now() - runStarted);
       if (remaining < 250) {
-        results.push(...tests.slice(index).map(() => ({ skipped: true })));
+        results.push(...Array.from({ length: count - index }, () => ({ skipped: true })));
         break;
       }
       const caseStarted = now();
-      const result = await run({ stdin: tests[index], timeoutMs: Math.min(remaining, 4000),
-        cpuLimit: lang === 'java' ? 4 : 2, maxOutputBytes: CASE_OUTPUT_BYTES });
+      const result = await run(isHidden
+        ? { stdin: hidden[index - tests.length], timeoutMs: Math.min(remaining, HIDDEN_CPU_SECONDS[lang] * 2000),
+          cpuLimit: HIDDEN_CPU_SECONDS[lang], maxOutputBytes: HIDDEN_OUTPUT_BYTES }
+        : { stdin: tests[index], timeoutMs: Math.min(remaining, 4000), cpuLimit: lang === 'java' ? 4 : 2, maxOutputBytes: CASE_OUTPUT_BYTES });
+      const timeMs = Math.max(0, Math.round(now() - caseStarted));
+      const ran = !result.timedOut && !result.truncated && result.exitCode === 0 && !result.signal;
+      if (isHidden) {
+        const passed = ran && judge.accept(index, result.stdout);
+        results.push({ exitCode: result.exitCode, signal: result.signal, timedOut: result.timedOut, truncated: result.truncated, timeMs, passed });
+        failed ||= !passed;
+        continue;
+      }
       const out = boundCaseOutput(stripPaths(result.stdout, { tempDir: work, redactSystemPaths: false }));
       const err = boundCaseOutput(stripPaths(result.stderr, { tempDir: work }));
       results.push({ stdout: out.text, stderr: err.text, exitCode: result.exitCode, signal: result.signal,
-        timedOut: result.timedOut, truncated: result.truncated || out.truncated || err.truncated,
-        timeMs: Math.max(0, Math.round(now() - caseStarted)) });
+        timedOut: result.timedOut, truncated: result.truncated || out.truncated || err.truncated, timeMs });
+      if (judge) failed ||= !(ran && !out.truncated && !err.truncated && judge.accept(index, out.text));
     }
     const stderr = boundCaseOutput(stripPaths(compile?.stderr ?? '', { tempDir: work })).text;
     return { ok: true, stage: 'run', stderr, diagnostics: caseDiagnostics(stderr, { lang, tempDir: work }),
