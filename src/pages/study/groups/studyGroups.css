@@ -29,7 +29,6 @@
 .study-group-form input, .study-group-form textarea, .study-group-form select { width: 100%; font-weight: 400; }
 .study-group-form small { color: var(--app-muted); font-weight: 400; }
 .study-group-form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.study-group-error { color: var(--app-danger, #b42318); }
 .study-group-tabs { position: relative; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--app-hairline); margin-bottom: 20px; }
 .study-group-tabs::-webkit-scrollbar { display: none; }
 .study-group-tabs button { flex: 1 0 auto; white-space: nowrap; background: transparent; color: var(--app-muted); border-bottom: 2px solid transparent; border-radius: 0; font-weight: 650; }

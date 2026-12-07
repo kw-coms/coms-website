@@ -40,7 +40,7 @@ function ProposalForm({ onCreated, onCancel, direct }: { onCreated: (id: number)
       <label>정원 <input type="number" min="1" value={value.capacity ?? ''} onChange={event => setValue({ ...value, capacity: event.target.value ? Number(event.target.value) : null })} placeholder="제한 없음" /></label>
     </div>
     {direct && <label>리더 학번 <input required={user?.role === 'ASSOCIATE'} value={value.leaderStudentId ?? ''} onChange={event => setValue({ ...value, leaderStudentId: event.target.value })} placeholder={user?.role === 'ASSOCIATE' ? '정회원 학번 입력' : '비워 두면 본인'} /><small>정회원만 리더가 될 수 있습니다.</small></label>}
-    {error && <p role="alert" className="study-group-error">{error}</p>}
+    {error && <p role="alert" className="ui-error">{error}</p>}
     <div className="study-group-actions"><button disabled={pending} className="apple-action-primary" type="submit">{pending ? '저장 중…' : direct ? '모임 만들기' : '제안 등록'}</button><button className="apple-action-secondary" type="button" onClick={onCancel}>취소</button></div>
   </form>
 }
@@ -73,8 +73,8 @@ export default function StudyGroupsPage() {
       <div className="study-group-counts"><span>진행 중 {counts.ACTIVE}</span><span>모집 중 {counts.RECRUITING}</span>{user && <span>제안 {counts.PROPOSED}</span>}</div>
       {user && <label className="study-group-sort">정렬 <select value={sort} onChange={event => setSort(event.target.value)}><option value="">최근순</option><option value="interest">관심 많은 순</option></select></label>}
       {query.isPending && <p role="status">스터디를 불러오는 중…</p>}
-      {query.isError && <p role="alert">스터디 목록을 불러오지 못했습니다. <button className="study-group-link-button" onClick={() => void query.refetch()}>다시 시도</button></p>}
-      {query.isSuccess && groups.length === 0 && <p>아직 스터디 모임이 없습니다.</p>}
+      {query.isError && <p role="alert" className="ui-error">스터디 목록을 불러오지 못했습니다. <button className="study-group-link-button" onClick={() => void query.refetch()}>다시 시도</button></p>}
+      {query.isSuccess && groups.length === 0 && <p className="ui-empty">아직 스터디 모임이 없습니다.</p>}
       <GroupCards groups={groups} />
       <div className="study-group-related"><Link to="/gatherings">자유 모임 보기</Link><Link to="/meet">모임 일정 투표 보기</Link></div>
     </div>

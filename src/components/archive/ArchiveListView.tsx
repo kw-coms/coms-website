@@ -85,7 +85,7 @@ export function ArchiveListView({
       )}
 
       {error && (
-        <div className="mx-5 mt-5 flex flex-col gap-3 rounded-lg border border-red-300/30 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 sm:mx-7 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-5 mt-5 flex flex-col gap-3 ui-error ui-error--box sm:mx-7 sm:flex-row sm:items-center sm:justify-between">
           <span>{error}</span>
           <button
             type="button"

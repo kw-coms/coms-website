@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import PageHeading from '../components/PageHeading'
+import ErrorState from '../components/common/ErrorState'
 import HackathonStatusBadge from '../features/hackathon/HackathonStatusBadge'
 import { formatPeriod, semesterLabel } from '../features/hackathon/hackathon'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -39,8 +40,8 @@ export default function HackathonArchive() {
       <Link to="/opportunities?category=HACKATHON" className="apple-action-secondary inline-flex min-h-11 items-center px-4 text-sm">외부 해커톤 일정</Link>
     </div>
     {events.isPending && <p role="status" className="mt-6">해커톤 기록을 불러오는 중…</p>}
-    {events.isError && <p role="alert" className="mt-6">해커톤 기록을 불러오지 못했습니다. <button type="button" className="underline" onClick={() => events.refetch()}>다시 불러오기</button></p>}
-    {events.isSuccess && list.length === 0 && <p className="mt-6 rounded-xl bg-[var(--app-surface-soft)] p-5">아직 공개된 해커톤이 없습니다.</p>}
+    {events.isError && <ErrorState className="mt-6" title="해커톤 기록을 불러오지 못했습니다." onRetry={() => void events.refetch()} retryLabel="다시 불러오기" />}
+    {events.isSuccess && list.length === 0 && <p className="ui-empty mt-6">아직 공개된 해커톤이 없습니다.</p>}
     {evaluating.length > 0 && <section aria-labelledby="hackathon-now" className="mt-8">
       <h2 id="hackathon-now" className="text-lg font-bold">지금 평가할 수 있어요</h2>
       <div className="mt-3 grid gap-4">{evaluating.map(event => <EventCard key={event.id} event={event} now />)}</div>
