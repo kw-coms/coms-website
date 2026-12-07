@@ -51,7 +51,10 @@ export default function ProblemAnswer({ problemId, lang, web, studentId, confirm
   if (access.isError) {
     return <section className="ex-solution"><p role="status">답 공개 여부를 확인하지 못했어요. <button type="button" onClick={() => void access.refetch()}>다시 시도</button></p></section>
   }
-  if (!allowed) return <section className="ex-solution"><p className="ex-solution-note">참고 답안은 관리자가 공개하면 볼 수 있어요.</p></section>
+  if (!allowed) {
+    return <section className="ex-solution"><p className="ex-solution-note">참고 답안은 관리자가 공개하면 볼 수 있어요.{' '}
+      <button type="button" disabled={access.isFetching} onClick={() => void access.refetch()}>공개됐는지 다시 확인</button></p></section>
+  }
 
   const published = access.data.published.includes(problemId)
   const reveal = () => {

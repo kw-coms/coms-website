@@ -41,6 +41,10 @@ test('a member sees only a notice until an admin publishes the answer', async ({
   await expect(page.getByText('참고 답안은 관리자가 공개하면 볼 수 있어요.')).toBeVisible()
   await expect(page.getByRole('button', { name: '답 보기' })).toHaveCount(0)
   expect(state.requests.some((body) => body.action === 'answer-get')).toBe(false)
+  // Published while the page stays open: the member can recheck without reloading.
+  state.published = [ID]
+  await page.getByRole('button', { name: '공개됐는지 다시 확인' }).click()
+  await expect(page.getByRole('button', { name: '답 보기' })).toBeVisible()
 })
 
 test('a member opens a published answer after confirming', async ({ page }) => {
@@ -70,5 +74,5 @@ test('a malformed answer response shows a retry instead of breaking the page', a
   await page.route('**/study/api/club', (route) => route.fulfill({ json: { problems: [] } }))
   await page.goto(PROBLEM)
   await expect(page.getByText('답 공개 여부를 확인하지 못했어요.')).toBeVisible()
-  await expect(page.getByRole('button', { name: '다시 시도' })).toBeVisible()
+  await expect(page.locator('.ex-solution').getByRole('button', { name: '다시 시도' })).toBeVisible()
 })
