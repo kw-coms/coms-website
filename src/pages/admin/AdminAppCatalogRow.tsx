@@ -158,7 +158,7 @@ export default function AdminAppCatalogRow({ item, categories, linkState = null,
         </div>
         <div className="flex shrink-0 items-center gap-3">
           {item.reviewStatus !== 'APPROVED' && <button type="button" disabled={busy} onClick={() => review('APPROVED')} className="text-xs font-semibold text-[var(--app-accent-text)]">승인</button>}
-          {item.reviewStatus !== 'REJECTED' && <button type="button" disabled={busy} onClick={() => review('REJECTED')} className="text-xs font-semibold text-red-500">반려</button>}
+          {item.reviewStatus !== 'REJECTED' && <button type="button" disabled={busy} onClick={() => review('REJECTED')} className="text-xs font-semibold text-[var(--verdict-wrong)]">반려</button>}
           {item.reviewStatus === 'APPROVED' && <button type="button" disabled={busy} onClick={() => review('PENDING')} className="text-xs font-semibold text-[var(--theme-body-muted)]">공개 중단</button>}
           <button
             type="button"
@@ -170,14 +170,14 @@ export default function AdminAppCatalogRow({ item, categories, linkState = null,
           <button
             type="button"
             onClick={() => onDelete(item)}
-            className="text-xs font-semibold text-red-500 transition hover:underline"
+            className="text-xs font-semibold text-[var(--verdict-wrong)] transition hover:underline"
           >
             삭제
           </button>
         </div>
       </div>
 
-      {rowError && <p role="alert" className="mt-2 text-xs font-semibold text-red-600">{rowError}</p>}
+      {rowError && <p role="alert" className="mt-2 text-xs font-semibold text-[var(--verdict-wrong)]">{rowError}</p>}
 
       <div className="mt-3" data-testid={`admin-app-preview-${item.id}`}>
         <AppProjectCard
@@ -268,7 +268,7 @@ export default function AdminAppCatalogRow({ item, categories, linkState = null,
                     type="button"
                     onClick={() => removeFile(file.id)}
                     disabled={busy}
-                    className="font-semibold text-red-500 hover:underline disabled:opacity-50"
+                    className="font-semibold text-[var(--verdict-wrong)] hover:underline disabled:opacity-50"
                   >
                     삭제
                   </button>

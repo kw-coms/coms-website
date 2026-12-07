@@ -203,7 +203,7 @@ export default function AdminActivityRow({ item, categories, onDelete, onUpdated
           <button
             type="button"
             onClick={() => onDelete(item)}
-            className="text-xs font-semibold text-red-500 transition hover:underline"
+            className="text-xs font-semibold text-[var(--verdict-wrong)] transition hover:underline"
           >
             삭제
           </button>
@@ -315,7 +315,7 @@ export default function AdminActivityRow({ item, categories, onDelete, onUpdated
                       type="button"
                       onClick={() => removeFile(file.id)}
                       disabled={busy}
-                      className="font-semibold text-red-500 hover:underline disabled:opacity-50"
+                      className="font-semibold text-[var(--verdict-wrong)] hover:underline disabled:opacity-50"
                     >
                       삭제
                     </button>
@@ -332,7 +332,7 @@ export default function AdminActivityRow({ item, categories, onDelete, onUpdated
             </div>
           )}
 
-          {rowError && <p className="text-xs font-semibold text-red-600 md:col-span-2">{rowError}</p>}
+          {rowError && <p className="text-xs font-semibold text-[var(--verdict-wrong)] md:col-span-2">{rowError}</p>}
 
           <div className="flex items-center gap-2 md:col-span-2">
             <button

@@ -247,7 +247,7 @@ export default function AdminRecruitApplications({ applications, loading, error,
           </div>
         </SkeletonGroup>
       )}
-      {error && <p role="alert" className="shape-cut-sm bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-700">{error}</p>}
+      {error && <p role="alert" className="shape-cut-sm bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-4 py-3 text-sm font-semibold text-[var(--verdict-wrong)]">{error}</p>}
       {!loading && !error && applications.length === 0 && (
         <p className="text-sm text-[var(--theme-body-muted)]">아직 접수된 지원서가 없습니다.</p>
       )}
@@ -417,7 +417,7 @@ function SaveStatus({ name, state, onUndo }: {
           )}
         </>
       )}
-      {state?.kind === 'failed' && <span className="text-red-700">저장하지 못했습니다. {state.message}</span>}
+      {state?.kind === 'failed' && <span className="text-[var(--verdict-wrong)]">저장하지 못했습니다. {state.message}</span>}
     </p>
   )
 }

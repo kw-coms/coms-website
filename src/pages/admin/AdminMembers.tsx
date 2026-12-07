@@ -288,7 +288,7 @@ export default function AdminMembers({ currentUser }: { currentUser: { studentId
             </div>
           </div>
 
-          {createError && <p role="alert" className="rounded bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{createError}</p>}
+          {createError && <p role="alert" className="rounded bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-3 py-2 text-sm font-semibold text-[var(--verdict-wrong)]">{createError}</p>}
         </form>
       )}
     </section>
@@ -415,7 +415,7 @@ export default function AdminMembers({ currentUser }: { currentUser: { studentId
                       type="button"
                       disabled={fetching}
                       onClick={() => handleDelete(member)}
-                      className="text-xs font-semibold text-red-500 transition hover:underline"
+                      className="text-xs font-semibold text-[var(--verdict-wrong)] transition hover:underline"
                     >
                       삭제
                     </button>

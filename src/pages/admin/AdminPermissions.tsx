@@ -321,7 +321,7 @@ function MemberPermissions({ permissions, roleGrants, refreshPermissions }: {
         }} placeholder="이름 또는 학번" label="개인별 권한 회원 검색" />
       </div>
       {searching && <p role="status" className="text-sm text-[var(--theme-body-muted)]">회원 검색 중…</p>}
-      {searchError && <p role="alert" className="text-sm text-red-600">{searchError}</p>}
+      {searchError && <p role="alert" className="text-sm text-[var(--verdict-wrong)]">{searchError}</p>}
       {query.trim() && !searching && !searchError && matches.length === 0 && <p className="text-sm text-[var(--theme-body-muted)]">검색 결과가 없습니다.</p>}
       {matches.length > 0 && <ul className="max-h-56 space-y-1 overflow-y-auto" aria-label="회원 검색 결과">
         {matches.map((member) => <li key={member.studentId}>
@@ -333,7 +333,7 @@ function MemberPermissions({ permissions, roleGrants, refreshPermissions }: {
       <div>
         <h3 className="text-sm font-bold text-[var(--theme-body-dark)]">개인 설정이 있는 회원</h3>
         {listLoading && <p role="status" className="mt-2 text-sm text-[var(--theme-body-muted)]">목록을 불러오는 중…</p>}
-        {listError && <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-red-600" role="alert">{listError}
+        {listError && <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[var(--verdict-wrong)]" role="alert">{listError}
           <button type="button" onClick={() => { setListLoading(true); setListNonce((value) => value + 1) }} className="min-h-11 rounded-lg border border-[var(--app-hairline)] px-3 text-[var(--theme-body-dark)]">다시 시도</button>
         </div>}
         {!listLoading && !listError && overrideMembers.length === 0 && <p className="mt-2 text-sm text-[var(--theme-body-muted)]">개인 설정이 없습니다.</p>}
@@ -347,7 +347,7 @@ function MemberPermissions({ permissions, roleGrants, refreshPermissions }: {
       </div>
       {selectedId && <div className="space-y-3 rounded-xl border border-[var(--app-hairline)] bg-white/60 p-4">
         {detailLoading && <p role="status" className="text-sm text-[var(--theme-body-muted)]">회원 권한을 불러오는 중…</p>}
-        {detailError && <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-600">{detailError}
+        {detailError && <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-[var(--verdict-wrong)]">{detailError}
           <button type="button" onClick={() => { setDetailLoading(true); setDetailNonce((value) => value + 1) }} className="min-h-11 rounded-lg border border-[var(--app-hairline)] px-3 text-[var(--theme-body-dark)]">다시 시도</button>
         </div>}
         {detail && !detailLoading && !detailError && <>

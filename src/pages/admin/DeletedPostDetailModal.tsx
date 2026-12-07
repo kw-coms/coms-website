@@ -155,7 +155,7 @@ export default function DeletedPostDetailModal({ post, onClose, onRestore, resto
               <span>조회 {Number(full.viewCount || 0).toLocaleString('ko-KR')}</span>
             </div>
 
-            {error && <p className="mt-3 shape-cut-sm bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-700">{error}</p>}
+            {error && <p className="mt-3 shape-cut-sm bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-3 py-2 text-xs font-semibold text-[var(--verdict-wrong)]">{error}</p>}
             {loading && (
               <SkeletonGroup label="원문을 불러오는 중">
                 <div className="mt-3 space-y-2">

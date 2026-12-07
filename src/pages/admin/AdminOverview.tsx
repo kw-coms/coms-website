@@ -70,13 +70,13 @@ export default function AdminOverview({ recruitApplications, recruitLoading, rec
       )}
 
       {!loading && recruitError && (
-        <div role="alert" className="shape-cut-sm flex flex-wrap items-center justify-between gap-2 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-700">
+        <div role="alert" className="shape-cut-sm flex flex-wrap items-center justify-between gap-2 bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-4 py-3 text-sm font-semibold text-[var(--verdict-wrong)]">
           <span>지원서 현황을 불러오지 못했습니다. {recruitError}</span>
           <button type="button" onClick={onReloadRecruit} className="apple-action-secondary min-h-10 px-3 text-xs">다시 시도</button>
         </div>
       )}
       {!loading && analyticsError && (
-        <div role="alert" className="shape-cut-sm flex flex-wrap items-center justify-between gap-2 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-700">
+        <div role="alert" className="shape-cut-sm flex flex-wrap items-center justify-between gap-2 bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-4 py-3 text-sm font-semibold text-[var(--verdict-wrong)]">
           <span>커뮤니티 신고 현황을 불러오지 못했습니다. {analyticsError}</span>
           <button type="button" onClick={() => refetch()} className="apple-action-secondary min-h-10 px-3 text-xs">다시 시도</button>
         </div>

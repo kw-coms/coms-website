@@ -101,7 +101,7 @@ export default function AdminCommunityReports({ formatDateTime }: { formatDateTi
           </div>
         </SkeletonGroup>
       )}
-      {error && <p className="shape-cut-sm bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-700">{error}</p>}
+      {error && <p className="shape-cut-sm bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-4 py-3 text-sm font-semibold text-[var(--verdict-wrong)]">{error}</p>}
       {!loading && !error && reports.length === 0 && (
         <p className="text-sm text-[var(--theme-body-muted)]">처리 대기 중인 신고가 없습니다.</p>
       )}
