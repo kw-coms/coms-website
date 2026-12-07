@@ -9,6 +9,8 @@ import { spawn } from 'node:child_process';
 import { writeFile, unlink } from 'node:fs/promises';
 import http from 'node:http';
 import { runCode, assertContainer, runnerHealthy, JOB_ID, asJob, executeStage, killJobProcesses, clearSystemVIpc, wipeJobFiles } from '../run.mjs';
+import { gradeNumberedOutput, loadNumberedProblems, matchesOutput, outputDigest } from '../numbered-judge.mjs';
+import { loadHiddenCases } from '../hidden-cases.mjs';
 
 // run.mjs gives the reaper 6 s before it declares the sandbox unclean (poison + restart).
 const REAP_DEADLINE_MS = 6000;
@@ -100,6 +102,25 @@ test('Java: ten trivial cases finish within the shared run budget', options('jav
   }
   console.log(`# Java 10-case request times (ms): ${measured.join(', ')}`);
   assert.ok(measured.sort((a, b) => a - b)[1] < 10_000, `median request time exceeds budget: ${measured}`);
+});
+
+// The hidden bank on this image's Node: every recorded input regenerates, and through the real limits a stack
+// solution passes the 10^5-bar histogram cases while the quadratic expansion times out.
+test('hidden cases: inputs regenerate here; linear Python passes, quadratic Python times out', options('python'), async () => {
+  const problems = loadNumberedProblems('/opt/runner/numbered-problems.json');
+  const hidden = await loadHiddenCases('/opt/runner/numbered-hidden.json', '/opt/runner/case-gens', problems);
+  for (const number of hidden.numbers()) hidden.get(number).inputs();
+  assert.equal((await readdir('/opt/runner/case-gens')).some(name => name.includes('.ref.')), false, 'no reference solution in the image');
+  const problem = problems[16010], bank = hidden.get(16010), visible = problem.cases.length;
+  const judge = { hidden: bank.inputs(), accept: (index, stdout) => index < visible
+    ? matchesOutput(stdout, problem.cases[index].expected, problem.compare)
+    : outputDigest(stdout, problem.compare) === bank.cases[index - visible].sha256 };
+  const grade = async code => gradeNumberedOutput(problem, await runCode({ lang: 'python', code, tests: problem.cases.map(entry => entry.stdin), judge }), bank.cases.length);
+  const linear = await grade('import sys\nd=sys.stdin.buffer.read().split();n=int(d[0]);h=list(map(int,d[1:n+1]))+[0];s=[];b=0\nfor i,x in enumerate(h):\n    st=i\n    while s and s[-1][1]>=x:\n        st,t=s.pop();b=max(b,t*(i-st))\n    s.append((st,x))\nprint(b)');
+  assert.equal(linear.solved, true, JSON.stringify(linear));
+  const quadratic = await grade('import sys\nd=sys.stdin.buffer.read().split();n=int(d[0]);h=list(map(int,d[1:n+1]));b=0\nfor i in range(n):\n    l=r=i\n    while l>0 and h[l-1]>=h[i]: l-=1\n    while r<n-1 and h[r+1]>=h[i]: r+=1\n    b=max(b,h[i]*(r-l+1))\nprint(b)');
+  assert.equal(quadratic.solved, false);
+  assert.ok(quadratic.verdicts.slice(visible).includes('timeout'), JSON.stringify(quadratic.verdicts));
 });
 
 test('C: real compiler error with source diagnostic', options('c'), async () => {
