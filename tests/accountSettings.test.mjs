@@ -5,6 +5,7 @@ import * as nodeModule from 'node:module'
 import { act, createElement, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { AuthContext } from '../src/contexts/useAuth.ts'
 import { ToastHost } from '../src/components/common/Toast.tsx'
@@ -67,6 +68,14 @@ globalThis.fetch = async (url, options = {}) => {
     return answerPassword()
   }
   if (path.startsWith('/api/notifications/preferences')) return json(200, {})
+  // The settings page also holds the 프로필 꾸미기 editor, which loads the member's own profile.
+  if (/^\/api\/members\/[^/]+\/profile$/.test(path)) {
+    return json(200, {
+      studentId: currentMember.studentId, name: currentMember.name, generation: null, mine: true, headline: '', bio: '',
+      interests: [], links: [], color: 'blue', featuredBadges: [], badges: [],
+      ctf: { solved: 0, byCategory: {}, recent: [] }, study: { chaptersDone: 0, practicesDone: 0, coursesCompleted: 0, courses: [] },
+    })
+  }
   return json(200, [])
 }
 
@@ -101,7 +110,8 @@ async function mount(member) {
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
-  await act(async () => { root.render(createElement(MemoryRouter, { initialEntries: ['/settings'] }, createElement(Harness, { member }))) })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  await act(async () => { root.render(createElement(QueryClientProvider, { client }, createElement(MemoryRouter, { initialEntries: ['/settings'] }, createElement(Harness, { member })))) })
   await flush()
   return {
     container,
