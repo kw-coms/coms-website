@@ -19,8 +19,11 @@ public final class CtfDto {
 
     public record CtfArtifact(String name, String content) {}
 
+    /** A downloadable file shipped with a challenge; {@code size} is bytes and {@code sha256} is lowercase hex. */
+    public record CtfAttachment(String name, long size, String sha256) {}
+
     public record CtfDetail(CtfSummary challenge, String briefing, String hint, String flagFormat,
-                         List<CtfArtifact> artifacts) {}
+                         List<CtfArtifact> artifacts, List<CtfAttachment> attachments) {}
 
     public record CtfProgress(List<String> solvedIds) {}
 

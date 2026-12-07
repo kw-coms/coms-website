@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CtfCatalogTest {
     @Test void loadsEveryAuthoredChallengeWithUniqueIdsAndDigests() throws Exception {
         var catalog = new CtfCatalog();
-        assertThat(catalog.all()).hasSize(240);
+        assertThat(catalog.all()).hasSize(244);
         assertThat(catalog.all().stream().map(CtfCatalog.Source::id)).doesNotHaveDuplicates();
         assertThat(catalog.all().stream().map(CtfCatalog.Source::answerDigest)).doesNotHaveDuplicates();
         assertThat(catalog.all().stream().map(CtfCatalog.Source::number)).doesNotHaveDuplicates().allSatisfy(number -> assertThat(number).isPositive());
@@ -27,5 +27,19 @@ class CtfCatalogTest {
                 assertThat(rank.indexOf(byTier.get(i).difficulty())).as(category + " " + byTier.get(i).id())
                         .isGreaterThanOrEqualTo(rank.indexOf(byTier.get(i - 1).difficulty()));
         });
+    }
+
+    /** Load itself verifies every listed file (present, size, SHA-256, within 5 MB); this also rejects files nobody lists. */
+    @Test void everyPackagedAttachmentIsListedAndWithinTheLimit() throws Exception {
+        var catalog = new CtfCatalog();
+        var listed = catalog.all().stream().flatMap(item -> item.attachments().stream().map(file -> item.id() + "/" + file.name()))
+                .collect(java.util.stream.Collectors.toSet());
+        assertThat(listed).hasSizeGreaterThanOrEqualTo(5);
+        var root = java.nio.file.Path.of("src/main/resources/ctf/files");
+        try (var files = java.nio.file.Files.walk(root)) {
+            assertThat(files.filter(java.nio.file.Files::isRegularFile).map(path -> root.relativize(path).toString()))
+                    .containsExactlyInAnyOrderElementsOf(listed);
+        }
+        catalog.all().forEach(item -> item.attachments().forEach(file -> assertThat(file.size()).isLessThanOrEqualTo(5L * 1024 * 1024)));
     }
 }

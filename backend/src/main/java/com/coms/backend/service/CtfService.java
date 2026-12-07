@@ -5,6 +5,8 @@ import com.coms.backend.domain.Permission;
 import com.coms.backend.dto.CtfDto.*;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.security.SlidingWindowRateLimiter;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -80,7 +82,18 @@ public class CtfService {
         var item = required(id);
         int solved = jdbc.sql("SELECT COUNT(*) FROM ctf_solves WHERE challenge_id = :id")
                 .param("id", id).query(Integer.class).single();
-        return new CtfDetail(summary(item, solved, tiers(id)), item.briefing(), item.hint(), item.flagFormat(), item.artifacts());
+        return new CtfDetail(summary(item, solved, tiers(id)), item.briefing(), item.hint(), item.flagFormat(), item.artifacts(), item.attachments());
+    }
+
+    /** A listed attachment, streamed from the classpath. Only a name in the challenge's own list resolves, so no request text reaches the lookup. */
+    public record Download(Resource resource, long size) {}
+
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public Download attachment(String id, String name) {
+        var item = required(id);
+        var file = item.attachments().stream().filter(candidate -> candidate.name().equals(name)).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return new Download(new ClassPathResource("ctf/files/" + item.id() + "/" + file.name()), file.size());
     }
 
     /**

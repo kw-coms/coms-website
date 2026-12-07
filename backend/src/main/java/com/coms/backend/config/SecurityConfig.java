@@ -220,8 +220,12 @@ public class SecurityConfig {
                 .xssProtection(xss -> {})
                 .addHeaderWriter((request, response) -> {
                     // Browser PDF viewers need their own script/style context; omit the HTML CSP only for this resource.
+                    // CTF attachment downloads keep the sandbox policy they set; errors always get the page policy.
+                    String uri = request.getRequestURI();
+                    boolean ctfDownload = response.getStatus() < 400 && response.getHeader("Content-Security-Policy") != null
+                            && uri.matches("^/api/ctf/challenges/[^/]+/files/[^/]+$");
                     if (response.getStatus() >= 400
-                            || !request.getRequestURI().matches("^/api/hackathon/events/[0-9]+/materials/[0-9]+/inline\\.pdf$")) {
+                            || (!ctfDownload && !uri.matches("^/api/hackathon/events/[0-9]+/materials/[0-9]+/inline\\.pdf$"))) {
                         response.setHeader("Content-Security-Policy",
                                 "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
                                 + "img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; "

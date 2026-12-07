@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
 
@@ -17,7 +18,7 @@ const packs = [...sections.flatMap((section) => [
   ...['reversing', 'stego'].map((section) => ({ section, file: `${section}.json`, expected: { BEGINNER: 4, INTERMEDIATE: 4, ADVANCED: 4 } }))]
 
 test('the CTF categories preserve the first packs and add unique digest-only challenges', () => {
-  assert.deepEqual(readdirSync(directory).filter((file) => file.endsWith('.json')).sort(), packs.map((pack) => pack.file).sort())
+  assert.deepEqual(readdirSync(directory).filter((file) => file.endsWith('.json')).sort(), [...packs.map((pack) => pack.file), 'attachments.json'].sort())
   const ids = new Set()
   const titles = new Set()
   const digests = new Set()
@@ -52,7 +53,25 @@ test('the CTF categories preserve the first packs and add unique digest-only cha
     }
     assert.deepEqual(levels, expected, file)
   }
-  assert.equal(ids.size, 240)
+  // Challenges that ship downloadable files: statements carry no artifact text, and every listed file is checked byte for byte.
+  const withFiles = JSON.parse(readFileSync(new URL('attachments.json', directory), 'utf8'))
+  assert.equal(withFiles.length, 4)
+  for (const exercise of withFiles) {
+    const { id, title, category, answerDigest, attachments } = exercise
+    assert.ok(id.startsWith(`${category.toLowerCase()}-`) && /^[a-z0-9-]+$/.test(id), id)
+    assert.equal(ids.has(id) || titles.has(title) || digests.has(answerDigest), false, id)
+    ids.add(id); titles.add(title); digests.add(answerDigest)
+    assert.match(answerDigest, /^[0-9a-f]{64}$/)
+    assert.ok(attachments.length > 0, id)
+    for (const { name, size, sha256 } of attachments) {
+      assert.match(name, /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/)
+      assert.ok(size > 0 && size <= 5 * 1024 * 1024, `${id}/${name}`)
+      const bytes = readFileSync(new URL(`files/${id}/${name}`, directory))
+      assert.equal(bytes.length, size, `${id}/${name}`)
+      assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256, `${id}/${name}`)
+    }
+  }
+  assert.equal(ids.size, 244)
 })
 
 test('CTF and course progress keep distinct OpenAPI response schemas', () => {

@@ -3,11 +3,16 @@ package com.coms.backend.controller;
 import com.coms.backend.dto.CtfDto.*;
 import com.coms.backend.service.CtfService;
 import org.springframework.http.CacheControl;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @RestController
@@ -25,6 +30,21 @@ public class CtfController {
     @GetMapping("/api/ctf/challenges/{id}")
     public ResponseEntity<CtfDetail> getCtfChallenge(@PathVariable String id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(ctf.challenge(id));
+    }
+
+    /** Always a download, never rendered: a file is the club's challenge data and must not run in the site's origin. */
+    @PreAuthorize("hasRole('ASSOCIATE')")
+    @GetMapping("/api/ctf/challenges/{id}/files/{name}")
+    public ResponseEntity<Resource> downloadCtfFile(@PathVariable String id, @PathVariable String name) {
+        var file = ctf.attachment(id, name);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(name, StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .header("Content-Security-Policy", "sandbox; default-src 'none'; frame-ancestors 'none'")
+                .cacheControl(CacheControl.noStore().cachePrivate())
+                .contentLength(file.size())
+                .body(file.resource());
     }
 
     @PreAuthorize("hasRole('ASSOCIATE')")
