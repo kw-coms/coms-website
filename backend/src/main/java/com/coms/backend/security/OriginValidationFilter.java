@@ -36,7 +36,8 @@ public class OriginValidationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
-        if (isIntegrationPath(request) || isSafeMethod(request.getMethod()) || hasTrustedOriginEvidence(request)) {
+        if (isIntegrationPath(request) || isEmailUnsubscribePath(request)
+                || isSafeMethod(request.getMethod()) || hasTrustedOriginEvidence(request)) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -47,6 +48,15 @@ public class OriginValidationFilter extends OncePerRequestFilter {
     private static boolean isIntegrationPath(HttpServletRequest request) {
         String path = request.getRequestURI();
         return path != null && path.startsWith("/api/integrations/");
+    }
+
+    /**
+     * RFC 8058 one-click unsubscribe: the mail provider POSTs from its own servers, with no Origin
+     * and no cookies. Safe without an Origin check because the request carries its own signed
+     * token and never relies on ambient credentials.
+     */
+    private static boolean isEmailUnsubscribePath(HttpServletRequest request) {
+        return "/api/notifications/email/unsubscribe".equals(request.getRequestURI());
     }
 
     private boolean hasTrustedOriginEvidence(HttpServletRequest request) {

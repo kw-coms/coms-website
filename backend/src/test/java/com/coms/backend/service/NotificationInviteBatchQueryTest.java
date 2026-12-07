@@ -31,12 +31,13 @@ class NotificationInviteBatchQueryTest {
     @Mock EmailVerificationSender mail;
     @Mock PushNotificationSender push;
     @Mock PermissionService permissions;
+    @Mock NotificationEmailService email;
 
     @Test
     void membershipAndPreferencesAreLoadedOncePerBatch() {
         NotificationService service = new NotificationService(notifications, preferences, members, eligibleMembers,
                 mail, push, "example.test", Runnable::run, permissions,
-                Clock.fixed(Instant.parse("2026-11-30T15:30:00Z"), ZoneId.of("Asia/Seoul")));
+                Clock.fixed(Instant.parse("2026-11-30T15:30:00Z"), ZoneId.of("Asia/Seoul")), email);
         Member sender = new Member();
         sender.setStudentId("sender");
         sender.setName("Sender");

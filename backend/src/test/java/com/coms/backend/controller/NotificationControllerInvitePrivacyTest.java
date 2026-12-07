@@ -24,7 +24,7 @@ class NotificationControllerInvitePrivacyTest {
         when(service.notifyExternalInviteFromMember("sender", unknownRequest))
                 .thenReturn(new NotificationService.ExternalInviteBatchResult(0, 1));
 
-        var controller = new NotificationController(service);
+        var controller = new NotificationController(service, mock(com.coms.backend.service.NotificationEmailService.class));
         var authentication = new UsernamePasswordAuthenticationToken("sender", null);
         var knownResponse = controller.sendExternalInvite(authentication, "XMLHttpRequest", knownRequest);
         var unknownResponse = controller.sendExternalInvite(authentication, "XMLHttpRequest", unknownRequest);

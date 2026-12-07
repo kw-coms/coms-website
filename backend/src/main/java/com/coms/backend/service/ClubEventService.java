@@ -55,6 +55,7 @@ public class ClubEventService {
     private final ClubEventRsvpRepository rsvpRepository;
     private final MemberRepository memberRepository;
     private final StorageService storageService;
+    private final NotificationEmailService notificationEmailService;
     private final Clock clock;
 
     public ClubEventService(ClubEventRepository eventRepository,
@@ -64,6 +65,7 @@ public class ClubEventService {
                             ClubEventRsvpRepository rsvpRepository,
                             MemberRepository memberRepository,
                             StorageService storageService,
+                            NotificationEmailService notificationEmailService,
                             Clock clock) {
         this.eventRepository = eventRepository;
         this.entryRepository = entryRepository;
@@ -72,6 +74,7 @@ public class ClubEventService {
         this.rsvpRepository = rsvpRepository;
         this.memberRepository = memberRepository;
         this.storageService = storageService;
+        this.notificationEmailService = notificationEmailService;
         this.clock = clock;
     }
 
@@ -125,7 +128,9 @@ public class ClubEventService {
         event.setCreatedByName(member.getName());
         event.setCreatedAt(LocalDateTime.now(clock));
         event.setUpdatedAt(LocalDateTime.now(clock));
-        return toResponse(eventRepository.save(event), List.of(), Map.of(), List.of(), List.of(), creatorStudentId);
+        ClubEvent saved = eventRepository.save(event);
+        notificationEmailService.enqueueClubEvent(saved);
+        return toResponse(saved, List.of(), Map.of(), List.of(), List.of(), creatorStudentId);
     }
 
     @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")

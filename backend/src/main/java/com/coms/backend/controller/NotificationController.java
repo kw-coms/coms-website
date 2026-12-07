@@ -1,10 +1,12 @@
 package com.coms.backend.controller;
 
+import com.coms.backend.dto.EmailUnsubscribeResponse;
 import com.coms.backend.dto.MemberExternalInviteRequest;
 import com.coms.backend.dto.NotificationPreferencesRequest;
 import com.coms.backend.dto.NotificationPreferencesResponse;
 import com.coms.backend.dto.NotificationResponse;
 import com.coms.backend.dto.NotificationSummaryResponse;
+import com.coms.backend.service.NotificationEmailService;
 import com.coms.backend.service.NotificationService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -21,9 +23,12 @@ import java.util.Map;
 public class NotificationController {
     private static final Map<String, Boolean> INVITE_ACCEPTED = Map.of("accepted", true);
     private final NotificationService notificationService;
+    private final NotificationEmailService notificationEmailService;
 
-    public NotificationController(NotificationService notificationService) {
+    public NotificationController(NotificationService notificationService,
+                                  NotificationEmailService notificationEmailService) {
         this.notificationService = notificationService;
+        this.notificationEmailService = notificationEmailService;
     }
 
     @GetMapping
@@ -67,5 +72,17 @@ public class NotificationController {
         }
         notificationService.notifyExternalInviteFromMember(authentication.getName(), request);
         return ResponseEntity.ok(INVITE_ACCEPTED);
+    }
+
+    /** Public: the signed token in the mail link is the credential. Shows what the link turns off. */
+    @GetMapping("/email/unsubscribe")
+    public ResponseEntity<EmailUnsubscribeResponse> describeEmailUnsubscribe(@RequestParam String token) {
+        return ResponseEntity.ok(notificationEmailService.describeUnsubscribe(token));
+    }
+
+    /** Public, idempotent. Also the RFC 8058 one-click target named in the List-Unsubscribe header. */
+    @PostMapping("/email/unsubscribe")
+    public ResponseEntity<EmailUnsubscribeResponse> emailUnsubscribe(@RequestParam String token) {
+        return ResponseEntity.ok(notificationEmailService.unsubscribe(token));
     }
 }

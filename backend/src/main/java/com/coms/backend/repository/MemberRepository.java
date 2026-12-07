@@ -52,6 +52,10 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     @org.springframework.data.jpa.repository.Query("select m.studentId from Member m where m.studentId is not null")
     List<String> findAllStudentIds();
 
+    // Email notifications go only to addresses the member proved they own.
+    @org.springframework.data.jpa.repository.Query("select m.studentId from Member m where m.studentId in :ids and m.emailVerified = true and m.email is not null and m.email <> ''")
+    List<String> findStudentIdsWithVerifiedEmailIn(@org.springframework.data.repository.query.Param("ids") Collection<String> studentIds);
+
     @org.springframework.data.jpa.repository.Query("select m.studentId from Member m where m.studentId is not null and m.role in :roles")
     List<String> findStudentIdsByRoleIn(@org.springframework.data.repository.query.Param("roles") java.util.Collection<Member.Role> roles);
     long countByRole(Member.Role role);

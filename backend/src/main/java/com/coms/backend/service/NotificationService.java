@@ -5,6 +5,7 @@ import com.coms.backend.domain.CommunityPost;
 import com.coms.backend.domain.DeletedCommunityPost;
 import com.coms.backend.domain.Member;
 import com.coms.backend.domain.Notification;
+import com.coms.backend.domain.NotificationEmail;
 import com.coms.backend.domain.NotificationPreference;
 import com.coms.backend.domain.Notice;
 import com.coms.backend.dto.MemberExternalInviteRequest;
@@ -66,6 +67,7 @@ public class NotificationService {
     private final EligibleMemberRepository eligibleMemberRepository;
     private final EmailVerificationSender mailSender;
     private final PushNotificationSender pushNotificationSender;
+    private final NotificationEmailService emailService;
     private final org.springframework.core.task.TaskExecutor pushExecutor;
     private final PermissionService permissionService;
     private final Clock clock;
@@ -81,7 +83,8 @@ public class NotificationService {
                                PushNotificationSender pushNotificationSender,
                                @Value("${notification.external-invite.allowed-hosts:coms.kw.ac.kr}") String allowedHosts,
                                @org.springframework.beans.factory.annotation.Qualifier("pushExecutor") org.springframework.core.task.TaskExecutor pushExecutor,
-                               PermissionService permissionService, Clock clock) {
+                               PermissionService permissionService, Clock clock,
+                               NotificationEmailService emailService) {
         this.notificationRepository = notificationRepository;
         this.notificationPreferenceRepository = notificationPreferenceRepository;
         this.memberRepository = memberRepository;
@@ -92,6 +95,7 @@ public class NotificationService {
         this.pushExecutor = pushExecutor;
         this.permissionService = permissionService;
         this.clock = clock;
+        this.emailService = emailService;
     }
 
     /**
@@ -147,8 +151,21 @@ public class NotificationService {
         preference.setCommunityPostRestored(request.communityPostRestored());
         preference.setCommunityPostDeleted(request.communityPostDeleted());
         preference.setRecruitApplication(request.recruitApplication());
+        setEmailIfPresent(preference, NotificationEmail.Category.NOTICE, request.emailNotice());
+        setEmailIfPresent(preference, NotificationEmail.Category.CLUB_EVENT, request.emailClubEvent());
+        setEmailIfPresent(preference, NotificationEmail.Category.EVENT_REMINDER, request.emailEventReminder());
+        setEmailIfPresent(preference, NotificationEmail.Category.COMMENT_ON_POST, request.emailCommentOnPost());
+        setEmailIfPresent(preference, NotificationEmail.Category.REPLY_ON_COMMENT, request.emailReplyOnComment());
+        setEmailIfPresent(preference, NotificationEmail.Category.MODERATION, request.emailModeration());
         preference.touch();
         return NotificationPreferencesResponse.from(notificationPreferenceRepository.save(preference));
+    }
+
+    /** Old clients omit the email fields; a missing field keeps the saved value. */
+    private static void setEmailIfPresent(NotificationPreference preference, NotificationEmail.Category category, Boolean value) {
+        if (value != null) {
+            preference.setEmailEnabled(category, value);
+        }
     }
 
     /**
@@ -220,6 +237,8 @@ public class NotificationService {
                 && isCategoryEnabled(post.getAuthorStudentId(), Notification.Type.COMMENT_ON_POST)) {
             sendPush(post.getAuthorStudentId(), "새 댓글", message,
                     Map.of("type", "COMMENT_ON_POST", "postId", String.valueOf(post.getId())));
+            emailService.enqueue(Set.of(post.getAuthorStudentId()), NotificationEmail.Category.COMMENT_ON_POST,
+                    "새 댓글", message, "/community/" + post.getId());
         }
     }
 
@@ -242,20 +261,26 @@ public class NotificationService {
                 && isCategoryEnabled(parent.getStudentId(), Notification.Type.REPLY_ON_COMMENT)) {
             sendPush(parent.getStudentId(), "새 답글", message,
                     Map.of("type", "REPLY_ON_COMMENT", "postId", String.valueOf(post.getId())));
+            emailService.enqueue(Set.of(parent.getStudentId()), NotificationEmail.Category.REPLY_ON_COMMENT,
+                    "새 답글", message, "/community/" + post.getId());
         }
     }
 
     public void notifyPostRestored(CommunityPost post, String adminStudentId, String adminName) {
         String actorName = adminName == null || adminName.isBlank() ? "관리자" : adminName;
-        createIfDifferent(
+        String message = actorName + "님이 삭제 보관함에서 \"" + post.getTitle() + "\" 글을 복원했습니다.";
+        if (createIfDifferent(
                 post.getAuthorStudentId(),
                 adminStudentId,
                 Notification.Type.COMMUNITY_POST_RESTORED,
                 post.getId(),
                 null,
                 null,
-                actorName + "님이 삭제 보관함에서 \"" + post.getTitle() + "\" 글을 복원했습니다."
-        );
+                message
+        )) {
+            emailService.enqueue(Set.of(post.getAuthorStudentId()), NotificationEmail.Category.MODERATION,
+                    "내 글이 복원되었습니다", message, "/community/" + post.getId());
+        }
     }
 
     public void notifyPostDeleted(DeletedCommunityPost snapshot, String actorStudentId, String actorName) {
@@ -263,15 +288,19 @@ public class NotificationService {
         String reason = snapshot.getDeletionReason() == null || snapshot.getDeletionReason().isBlank()
                 ? "삭제 사유가 기록되지 않았습니다."
                 : snapshot.getDeletionReason();
-        createIfDifferent(
+        String message = moderatorName + "님이 \"" + snapshot.getTitle() + "\" 글을 삭제했습니다. 사유: " + reason;
+        if (createIfDifferent(
                 snapshot.getAuthorStudentId(),
                 actorStudentId,
                 Notification.Type.COMMUNITY_POST_DELETED,
                 null,
                 null,
                 null,
-                moderatorName + "님이 \"" + snapshot.getTitle() + "\" 글을 삭제했습니다. 사유: " + reason
-        );
+                message
+        )) {
+            emailService.enqueue(Set.of(snapshot.getAuthorStudentId()), NotificationEmail.Category.MODERATION,
+                    "내 글이 삭제되었습니다", message, null);
+        }
     }
 
     public Notification notifyExternalInvite(String recipientStudentId,
@@ -625,6 +654,8 @@ public class NotificationService {
         for (String studentId : recipients) {
             sendPush(studentId, "새 공지", message, data);
         }
+        emailService.enqueue(recipients, NotificationEmail.Category.NOTICE, message,
+                "새 공지가 올라왔습니다.\n\n" + notice.getTitle(), "/notices/" + notice.getId());
     }
 
     @Transactional(readOnly = true)
@@ -656,37 +687,39 @@ public class NotificationService {
                 .forEach(Notification::markRead);
     }
 
-    private void createIfDifferent(String recipientStudentId,
-                                   String actorStudentId,
-                                   Notification.Type type,
-                                   Long postId,
-                                   Long commentId,
-                                   Long noticeId,
-                                   String message) {
-        createIfDifferent(recipientStudentId, actorStudentId, false, type, postId, commentId, noticeId, message);
+    private boolean createIfDifferent(String recipientStudentId,
+                                      String actorStudentId,
+                                      Notification.Type type,
+                                      Long postId,
+                                      Long commentId,
+                                      Long noticeId,
+                                      String message) {
+        return createIfDifferent(recipientStudentId, actorStudentId, false, type, postId, commentId, noticeId, message);
     }
 
     /**
      * @param hideActor the actor decides whether a notification is due (nobody is notified of
      *                  their own action) but is not stored with it — for activity whose author
      *                  must stay unknown to the recipient.
+     * @return whether a notification was saved
      */
-    private void createIfDifferent(String recipientStudentId,
-                                   String actorStudentId,
-                                   boolean hideActor,
-                                   Notification.Type type,
-                                   Long postId,
-                                   Long commentId,
-                                   Long noticeId,
-                                   String message) {
+    private boolean createIfDifferent(String recipientStudentId,
+                                      String actorStudentId,
+                                      boolean hideActor,
+                                      Notification.Type type,
+                                      Long postId,
+                                      Long commentId,
+                                      Long noticeId,
+                                      String message) {
         if (recipientStudentId == null || recipientStudentId.equals(actorStudentId)) {
-            return;
+            return false;
         }
         if (!isCategoryEnabled(recipientStudentId, type)) {
-            return;
+            return false;
         }
         notificationRepository.save(build(recipientStudentId, hideActor ? null : actorStudentId,
                 type, postId, commentId, noticeId, message));
+        return true;
     }
 
     private Notification build(String recipientStudentId,
