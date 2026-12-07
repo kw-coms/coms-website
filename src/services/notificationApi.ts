@@ -26,3 +26,15 @@ export async function updateNotificationPreferences(preferences) {
     body: JSON.stringify(preferences),
   })
 }
+
+// Email unsubscribe links carry a signed token, so these calls need no session.
+export async function describeEmailUnsubscribe(token: string) {
+  return request(`/api/notifications/email/unsubscribe?token=${encodeURIComponent(token)}`, { credentials: 'omit' })
+}
+
+export async function confirmEmailUnsubscribe(token: string) {
+  return request(`/api/notifications/email/unsubscribe?token=${encodeURIComponent(token)}`, {
+    method: 'POST',
+    credentials: 'omit',
+  })
+}
