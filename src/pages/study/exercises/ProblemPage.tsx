@@ -55,7 +55,8 @@ type TournamentRoundContext = TournamentSubmission & {
 
 export type JudgeView = 'problem' | 'submit' | 'status' | 'solvers' | 'help'
 const JUDGE_VIEWS: readonly string[] = ['submit', 'status', 'solvers', 'help']
-const WIDE_QUERY = '(min-width: 1100px)'
+// Short wide windows stack too: the editor and results need the height.
+const WIDE_QUERY = '(min-width: 1100px) and (min-height: 640px)'
 const MAX_EXAMPLE_RUNS = 10
 
 type ProblemProps = { studyId: string; problem: Exercise | WebExercise; fromAlgorithms: boolean; number?: number; view: JudgeView }
@@ -371,7 +372,9 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
     const index = langs.indexOf(lang)
     const hash = encodeShareHash(index, codeRef.current[lang] ?? '')
     if (!hash) { setMessage('공유할 코드가 너무 길어요.'); return }
-    const url = `${window.location.origin}${location.pathname}${location.search}${hash}`
+    // A numbered problem's link always opens the editor view, whichever tab the sender is on.
+    const path = split ? `${numberedProblemPath(number ?? 0)}/submit` : location.pathname
+    const url = `${window.location.origin}${path}${location.search}${hash}`
     if (!navigator.clipboard) { setMessage('링크를 복사하지 못했어요.'); return }
     void navigator.clipboard.writeText(url).then(() => { history.replaceState(history.state, '', hash); setMessage('공유 링크를 복사했어요.') }).catch(() => setMessage('링크를 복사하지 못했어요.'))
   }

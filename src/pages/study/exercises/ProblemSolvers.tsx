@@ -6,6 +6,8 @@ import { requestProblemSolvers } from './clubApi'
 const SHOWN = 20
 const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' })
 const formatDay = (at: number) => day.format(at).replaceAll('-', '.')
+// A damaged record must not take the tab down: a time outside Date's range is shown as unknown.
+const validTime = (at: unknown): at is number => typeof at === 'number' && Number.isFinite(new Date(at).getTime())
 
 /** Members who solved this problem, first solver first. */
 export default function ProblemSolvers({ number }: { number: number }) {
@@ -30,11 +32,11 @@ export default function ProblemSolvers({ number }: { number: number }) {
       ? <p role="status" className="judge-sub-note">아직 푼 사람이 없어요. 첫 번째가 되어 보세요.</p>
       : <>
         <ol className="judge-solver-list">
-          {rows.map((solver, index) => <li key={index} data-first={index === 0 || undefined}>
+          {rows.map((solver, index) => <li key={`${index}:${solver.solvedAt}:${solver.name}`} data-first={index === 0 || undefined}>
             <span className="judge-solver-rank">{index + 1}</span>
             <span className="judge-solver-name">{solver.name ?? '이름 미확인 회원'}</span>
             {index === 0 && <span className="judge-solver-first">첫 해결</span>}
-            <time dateTime={new Date(solver.solvedAt).toISOString()}>{formatDay(solver.solvedAt)}</time>
+            {validTime(solver.solvedAt) ? <time dateTime={new Date(solver.solvedAt).toISOString()}>{formatDay(solver.solvedAt)}</time> : <span>날짜 모름</span>}
           </li>)}
         </ol>
         {solvers.length > SHOWN && !showAll && <button type="button" className="judge-solvers-more" onClick={() => setShowAll(true)}>모두 보기 ({solvers.length}명)</button>}

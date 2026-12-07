@@ -111,6 +111,13 @@ async function writeRecord(file, record) {
   }
 }
 
+// A solve recorded before solves kept their context: its accepted submissions, when the log still has them, tell
+// whether it was ever solved outside a battle or tournament.
+function contestOnly(record, number) {
+  const accepted = (record.submissions ?? []).filter(entry => entry.number === number && entry.verdict === 'accepted');
+  return accepted.length > 0 && accepted.every(entry => entry.context !== 'practice');
+}
+
 export function createJudgeProgress({ directory, now = Date.now }) {
   if (typeof directory !== 'string' || !directory) throw new TypeError('Progress directory is required');
   const dayNow = () => {
@@ -131,13 +138,19 @@ export function createJudgeProgress({ directory, now = Date.now }) {
     try { return await work; }
     finally { if (pending.get(file) === settled) pending.delete(file); }
   };
-  const readAll = async function* () {
+  // `skipDamaged`: a list other members see must not fail because one member's file is damaged.
+  const readAll = async function* ({ skipDamaged = false } = {}) {
     await Promise.all(pending.values());
     await ensureDirectory();
     for (const entry of await readdir(directory, { withFileTypes: true })) {
-      if (entry.isFile() && /^[a-f0-9]{64}\.json$/.test(entry.name)) yield readRecord(join(directory, entry.name));
+      if (!entry.isFile() || !/^[a-f0-9]{64}\.json$/.test(entry.name)) continue;
+      let record;
+      try { record = await readRecord(join(directory, entry.name)); }
+      catch (error) { if (skipDamaged && (error instanceof SyntaxError || /^Invalid judge progress/.test(error.message))) continue; throw error; }
+      yield record;
     }
   };
+  const knownNames = new Map();
   return {
     async get(key) {
       const file = memberFile(directory, key);
@@ -163,7 +176,8 @@ export function createJudgeProgress({ directory, now = Date.now }) {
         const context = detail?.context ?? 'practice';
         const first = record.solved.find(entry => entry.number === number);
         if (solved && !first) record.solved.push({ number, day, at: now(), ...(context === 'practice' ? {} : { context }) });
-        else if (solved && context === 'practice') delete first.context;
+        // Listed from now on: the time shown is the practice solve, not the earlier match.
+        else if (solved && context === 'practice' && first.context) { delete first.context; first.at = now(); }
         if (validMemberName(name)) record.name = name;
         const attempt = (record.attempts ??= []).find(entry => entry.number === number);
         if (attempt) {
@@ -187,23 +201,27 @@ export function createJudgeProgress({ directory, now = Date.now }) {
     /** Keeps the member's display name current, so solves from before names were stored get one. Never creates a record. */
     async rememberName(key, name) {
       const file = memberFile(directory, key);
-      if (!validMemberName(name)) return;
+      if (!validMemberName(name) || knownNames.get(key) === name) return;
       await serialize(file, async () => {
         await ensureDirectory();
         const record = await readRecord(file);
-        if (record.name === name || (!record.solved.length && !record.attempts?.length)) return;
-        record.name = name;
-        await writeRecord(file, record);
+        if (!record.solved.length && !record.attempts?.length) return;
+        if (record.name !== name) {
+          record.name = name;
+          await writeRecord(file, record);
+        }
+        knownNames.set(key, name);
       });
     },
     /** Who solved `number` outside battles and tournaments, first solver first. A solve without a time counts from the start of its KST day. */
     async getSolvers(number) {
       const solvers = [];
-      for await (const record of readAll()) {
+      for await (const record of readAll({ skipDamaged: true })) {
         const entry = record.solved.find(solve => solve.number === number);
-        if (entry && !entry.context) solvers.push({ name: record.name ?? null, solvedAt: entry.at ?? entry.day * DAY_MS - KST_OFFSET_MS });
+        if (!entry || entry.context || (entry.at === undefined && contestOnly(record, number))) continue;
+        solvers.push({ name: record.name ?? null, solvedAt: entry.at ?? entry.day * DAY_MS - KST_OFFSET_MS });
       }
-      solvers.sort((a, b) => a.solvedAt - b.solvedAt);
+      solvers.sort((a, b) => a.solvedAt - b.solvedAt || String(a.name).localeCompare(String(b.name)));
       return { total: solvers.length, solvers: solvers.slice(0, MAX_SOLVERS) };
     },
     async getSubmissions(key, { number } = {}) {
