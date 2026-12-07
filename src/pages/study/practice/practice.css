@@ -17,7 +17,7 @@
 .study-practice-question button:disabled { opacity: .55; cursor: not-allowed; }
 .study-practice-question :is(button, input):focus-visible, .study-practice-finish button:focus-visible, .study-practice-select select:focus-visible { outline: 3px solid var(--app-accent); outline-offset: 3px; }
 .study-practice-correct, .study-practice-incorrect { margin: 16px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--app-accent-soft); line-height: 1.6; }
-.study-practice-incorrect { background: var(--app-warning-soft, #fff3df); }
+.study-practice-incorrect { background: color-mix(in srgb, var(--app-danger) 14%, var(--app-surface)); color: var(--app-text); }
 .study-practice-done, .study-practice-step { color: var(--app-muted); font-weight: 700; }
 .study-practice-finish ol { display: grid; gap: 12px; padding-left: 24px; }
 .study-practice-finish li p { margin: 4px 0; line-height: 1.5; }
