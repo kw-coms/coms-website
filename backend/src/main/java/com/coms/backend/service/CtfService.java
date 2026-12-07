@@ -53,6 +53,16 @@ public class CtfService {
         return new CtfDetail(summary(item, solved), item.briefing(), item.hint(), item.flagFormat(), item.artifacts());
     }
 
+    /** First solvers first; capped because the list is a leaderboard, not an export. */
+    public List<CtfSolver> solvers(String id) {
+        required(id);
+        return jdbc.sql("""
+                SELECT m.name, s.solved_at FROM ctf_solves s JOIN members m ON m.student_id = s.student_id
+                WHERE s.challenge_id = :id ORDER BY s.solved_at, s.id LIMIT 100""")
+                .param("id", id)
+                .query((rs, row) -> new CtfSolver(rs.getString(1), rs.getTimestamp(2).toLocalDateTime())).list();
+    }
+
     public CtfProgress progress(String studentId) {
         requireMember(studentId);
         return new CtfProgress(jdbc.sql("SELECT challenge_id FROM ctf_solves WHERE student_id = :studentId ORDER BY solved_at, id")
@@ -101,7 +111,7 @@ public class CtfService {
             case "ADVANCED" -> 300;
             default -> throw new IllegalStateException("Unknown CTF difficulty");
         };
-        return new CtfSummary(item.id(), item.title(), item.category(), item.difficulty(), points, item.summary(), solvedCount);
+        return new CtfSummary(item.id(), item.title(), item.category(), item.difficulty(), points, item.summary(), solvedCount, item.tier());
     }
 
     static byte[] digest(String id, String flag) {

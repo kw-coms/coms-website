@@ -47,12 +47,14 @@ public class CtfCatalog {
 
     public Source get(String id) { return entries.get(id); }
 
-    public record Source(String id, String title, String category, String difficulty, String summary,
+    /** {@code tier} uses the algorithm judge's scale: 1 = Bronze V … 30 = Ruby I. */
+    public record Source(String id, String title, String category, String difficulty, Integer tier, String summary,
                          String briefing, String hint, String flagFormat, List<CtfArtifact> artifacts, String answerDigest) {}
 
     private static void validate(Source item) {
         if (item == null || item.id() == null || !ID.matcher(item.id()).matches()
                 || !CATEGORIES.contains(item.category()) || !DIFFICULTIES.contains(item.difficulty())
+                || item.tier() == null || item.tier() < 1 || item.tier() > 30
                 || blank(item.title()) || blank(item.summary()) || blank(item.briefing()) || blank(item.hint())
                 || blank(item.flagFormat()) || item.artifacts() == null || item.artifacts().isEmpty()
                 || item.artifacts().stream().anyMatch(artifact -> artifact == null || blank(artifact.name()) || blank(artifact.content()))

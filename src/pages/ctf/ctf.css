@@ -102,3 +102,31 @@
 @media (max-width: 850px) { .ctf-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ctf-search { grid-column: 1 / -1; } .ctf-detail-grid { grid-template-columns: 1fr; } .ctf-answer { position: static; max-height: none; overflow: visible; } }
 @media (max-width: 580px) { .ctf-shell { width: min(1440px, calc(100% - 32px)); } .ctf-head { padding: 12px 0 18px; } .ctf-list { grid-template-columns: 1fr; } .ctf-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ctf-card { padding: 18px; } }
 @media (prefers-reduced-motion: reduce) { .ctf-page *, .ctf-page *::before, .ctf-page *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* Tier badges sit in the meta row without the chip background. */
+.ctf-card-meta .judge-tier, .ctf-related .judge-tier, .ctf-diffs .judge-tier { padding: 2px 7px; background: transparent; }
+.ctf-solvers { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--app-hairline); }
+.ctf-solvers h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; font-size: 16px; }
+.ctf-solvers h3 small { color: var(--app-muted); font-size: 13px; font-weight: 700; }
+.ctf-solvers > p { margin: 0; color: var(--app-muted); font-size: 14px; line-height: 1.55; }
+.ctf-solvers ol { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.ctf-solvers li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 34px; font-size: 14px; }
+.ctf-solver-rank { color: var(--app-muted); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ctf-solvers li:first-child .ctf-solver-rank { color: var(--app-accent-text); }
+.ctf-solver-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.ctf-solvers time { color: var(--app-muted); font-size: 12px; }
+.ctf-solvers-more, .ctf-solvers [role='alert'] button { min-height: 44px; margin-top: 8px; padding: 0 4px; border: 0; background: transparent; color: var(--app-accent-text); font-weight: 750; text-decoration: underline; cursor: pointer; }
+.ctf-solvers-more:focus-visible, .ctf-solvers button:focus-visible { outline: 3px solid var(--app-accent); outline-offset: 3px; }
+
+/* Wide screens: the catalog reads as a table of rows (tier, title and summary, solvers, star) like a wargame list. */
+@media (min-width: 900px) {
+  .ctf-list { grid-template-columns: minmax(0, 1fr); gap: 0; overflow: hidden; border: 1px solid var(--app-hairline); border-radius: 16px; background: var(--app-surface); }
+  .ctf-card { display: grid; grid-template-columns: 150px minmax(0, 1fr) 170px 44px; grid-template-areas: 'meta title foot star' 'meta desc foot star'; align-items: center; column-gap: 18px; row-gap: 4px; padding: 14px 18px; border: 0; border-bottom: 1px solid var(--app-hairline); border-radius: 0; background: transparent; }
+  .ctf-card:last-child { border-bottom: 0; }
+  .ctf-card:hover { background: var(--app-surface-soft); }
+  .ctf-card-meta { grid-area: meta; flex-direction: column; align-items: flex-start; gap: 4px; padding-right: 0; }
+  .ctf-card h2 { grid-area: title; padding-right: 0; font-size: 16px; }
+  .ctf-card > p { grid-area: desc; font-size: 13px; }
+  .ctf-card-foot { grid-area: foot; justify-content: flex-end; padding-top: 0; border-top: 0; }
+  .ctf-card-star { position: static; grid-area: star; }
+}

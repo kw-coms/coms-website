@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { asMember, mockOptionalApis, trackRequests } from './visualSupport.js'
 
-const web = { id: 'web-session-order', title: '세션 기록 읽기', category: 'WEB', difficulty: 'BEGINNER', points: 100, summary: '가상 요청 기록을 순서대로 확인합니다.', solvedCount: 2 }
-const app = { id: 'app-state-review', title: '앱 상태 흐름', category: 'APP', difficulty: 'ADVANCED', points: 300, summary: '가상 앱 이벤트를 비교합니다.', solvedCount: 0 }
+const web = { id: 'web-session-order', title: '세션 기록 읽기', category: 'WEB', difficulty: 'BEGINNER', points: 100, summary: '가상 요청 기록을 순서대로 확인합니다.', solvedCount: 2, tier: 3 }
+const app = { id: 'app-state-review', title: '앱 상태 흐름', category: 'APP', difficulty: 'ADVANCED', points: 300, summary: '가상 앱 이벤트를 비교합니다.', solvedCount: 0, tier: 14 }
 
 test('guest browses CTF categories without requesting member challenge data', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
@@ -13,6 +13,11 @@ test('guest browses CTF categories without requesting member challenge data', as
   await page.goto('/study/ctf')
   await expect(page.getByRole('heading', { name: 'CTF 문제실', exact: true })).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: '2개 문제 · 2개 표시' })).toBeVisible()
+  await page.getByRole('combobox', { name: '티어' }).selectOption('gold')
+  await expect(page.getByRole('link', { name: '앱 상태 흐름' })).toBeVisible()
+  await expect(page.locator('.ctf-card').first().locator('.judge-tier')).toHaveText('골드 II')
+  await expect(page.getByRole('link', { name: '세션 기록 읽기' })).toHaveCount(0)
+  await page.getByRole('combobox', { name: '티어' }).selectOption('')
   await page.getByLabel('분야').selectOption('APP')
   await expect(page.getByRole('link', { name: '앱 상태 흐름' })).toBeVisible()
   await expect(page.getByRole('link', { name: '세션 기록 읽기' })).toHaveCount(0)
@@ -40,6 +45,9 @@ test('member filters, reads artifacts, submits and restores solved state', async
     challenge: app, briefing: '가상 앱 상태를 확인하세요.', hint: '로그의 첫 행을 보세요.', flagFormat: 'COMS{...}',
     artifacts: [{ name: 'timeline.txt', content: '1. login\n2. review' }],
   } }))
+  await page.route('**/api/ctf/challenges/app-state-review/solvers', (route) => route.fulfill({
+    json: solved.size ? [{ name: '가상 회원', solvedAt: '2026-12-07T17:00:00' }] : [],
+  }))
   await page.route('**/api/ctf/challenges/app-state-review/submissions', (route) => {
     submissions += 1
     const firstSolve = !solved.has(app.id)
@@ -65,9 +73,15 @@ test('member filters, reads artifacts, submits and restores solved state', async
   await page.getByRole('button', { name: '제출하고 확인' }).click()
   await expect(page.getByRole('status').filter({ hasText: '플래그가 맞지 않습니다.' })).toBeVisible()
   await page.getByLabel('찾은 플래그').fill('COMS{review}')
+  await expect(page.locator('.ctf-solvers')).toContainText('아직 푼 사람이 없어요')
   await page.getByRole('button', { name: '제출하고 확인' }).click()
   await expect(page.getByText('✓ 해결한 문제')).toBeVisible()
   expect(submissions).toBe(2)
+  // The solver list refreshes after the first solve, the first name marked as the first solve.
+  const solvers = page.getByRole('region', { name: /푼 사람/ })
+  await expect(solvers.getByRole('listitem')).toHaveCount(1)
+  await expect(solvers.getByRole('listitem').first()).toContainText('첫 해결')
+  await expect(solvers.getByRole('listitem').first()).toContainText('가상 회원')
   await page.reload()
   await expect(page.getByText('✓ 해결한 문제')).toBeVisible()
   await page.locator('.ctf-back').click()
