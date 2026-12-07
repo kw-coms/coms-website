@@ -178,7 +178,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
   // Practice problems with a number get separate 문제 / 제출 / 내 제출 screens; battles, tournaments and course exercises keep one page.
   const split = number !== undefined && !web && !competing
   const favorites = useFavorites('algorithm', String(user.studentId))
-  const catalogStats = useQuery({ ...catalogStatsQuery(), enabled: split }).data?.stats
+  const catalogStats = useQuery({ ...catalogStatsQuery(), enabled: number !== undefined }).data?.stats
   // Wide screens show statement and editor together; narrow ones have one tab bar with a 코드 tab (the submit route).
   const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia(WIDE_QUERY).matches)
   useEffect(() => {
@@ -497,7 +497,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
     <ProblemBackLink studyId={studyId} fromAlgorithms={fromAlgorithms} battleLink={battleLink} tournamentLink={tournamentLink} />
     {battleCode && <ClubBattleBanner code={battleCode} />}
     {tournament && <TournamentBanner {...tournament} />}
-    <header className="ex-head"><div><p className="ex-eyebrow">{number === undefined ? '실습 문제' : `문제 ${number}번`}</p><div className="judge-title-row"><PageHeading>{problem.title}</PageHeading>{favorite}</div><div className="ex-meta"><JudgeTierBadge problem={problem} />{number === undefined && <span>{LEVEL_NAME[problem.level - 1]}</span>}{problem.topics.map((topic) => <span key={topic}>{topic}</span>)}</div></div>
+    <header className="ex-head"><div><p className="ex-eyebrow">{number === undefined ? '실습 문제' : `문제 ${number}번`}</p><div className="judge-title-row"><PageHeading>{problem.title}</PageHeading>{favorite}</div><div className="ex-meta"><JudgeTierBadge problem={problem} stats={number === undefined ? undefined : catalogStats?.[number]} />{number === undefined && <span>{LEVEL_NAME[problem.level - 1]}</span>}{problem.topics.map((topic) => <span key={topic}>{topic}</span>)}</div></div>
     </header>
     {number !== undefined && !web ? <nav className="judge-view-nav" aria-label="문제 화면">
       <button type="button" className="judge-layout-toggle" aria-pressed={separateView} onClick={() => setSeparateView((value) => !value)}>{separateView ? '나란히 보기' : '한 화면씩 보기'}</button>

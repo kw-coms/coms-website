@@ -39,7 +39,8 @@ export default function ClubVote({ number, solved }: { number: number; solved?: 
       setVote(result)
       setSelected(result.ownVote === null ? '' : String(result.ownVote))
       // The catalog and header use the median once enough members voted.
-      void queryClient.invalidateQueries({ queryKey: ['judge-catalog-stats'] })
+      // A stats request still in flight may have read the votes before this one.
+      void queryClient.cancelQueries({ queryKey: ['judge-catalog-stats'] }).then(() => queryClient.invalidateQueries({ queryKey: ['judge-catalog-stats'] }))
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '투표를 저장하지 못했어요.')
     } finally {

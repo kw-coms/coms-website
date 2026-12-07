@@ -7,8 +7,8 @@ import { createClubSocial } from '../club-social.mjs';
 import { createClubStore } from '../club-store.mjs';
 
 const bank = { 1001: { langs: ['python'] }, 1002: { langs: ['python'] }, 1003: { langs: ['python'] } };
-const alice = 'm:alice', bob = 'm:bob', charlie = 'm:charlie', dana = 'm:dana';
-const progress = new Map([[alice, [1001, 1002]], [bob, [1001]], [charlie, []], [dana, [1001]]]);
+const alice = 'm:alice', bob = 'm:bob', charlie = 'm:charlie', dana = 'm:dana', erin = 'm:erin';
+const progress = new Map([[alice, [1001, 1002]], [bob, [1001]], [charlie, []], [dana, [1001]], [erin, [1001]]]);
 const clone = data => structuredClone(data);
 
 function fixture() {
@@ -129,4 +129,10 @@ test('the catalog takes the vote median as the tier once three verified members 
     { solved: 2, accepted: 3, wrong: 1, votes: 3, votedTier: 12 });
   await social.handle(dana, { action: 'vote-put', problemNumber: 1001, tier: 20 });
   assert.equal((await social.handle(charlie, { action: 'vote-stats' })).stats[1001].votedTier, 18);
+  // Four votes 11, 12, 18, 20 → halfway between 12 and 18.
+  await social.handle(dana, { action: 'vote-put', problemNumber: 1001, tier: 11 });
+  await social.handle(alice, { action: 'vote-put', problemNumber: 1001, tier: 20 });
+  await social.handle(erin, { action: 'vote-put', problemNumber: 1001, tier: 12 });
+  assert.deepEqual((await social.handle(charlie, { action: 'vote-stats' })).stats[1001],
+    { solved: 2, accepted: 3, wrong: 1, votes: 4, votedTier: 15 });
 });

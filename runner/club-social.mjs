@@ -117,7 +117,11 @@ export function createClubSocial({ store, numberedProblems, judgeProgress, now =
           if (like.member === member) value.liked = true;
         }
         const votes = new Map();
-        for (const { problemNumber, tier } of state.votes) votes.set(problemNumber, [...votes.get(problemNumber) ?? [], tier]);
+        for (const { problemNumber, tier } of state.votes) {
+          const tiers = votes.get(problemNumber);
+          if (tiers) tiers.push(tier);
+          else votes.set(problemNumber, [tier]);
+        }
         for (const [problemNumber, tiers] of votes) {
           if (tiers.length < VOTED_TIER_MIN) continue;
           const value = stats[problemNumber] ??= { solved: 0, accepted: 0, wrong: 0 };
