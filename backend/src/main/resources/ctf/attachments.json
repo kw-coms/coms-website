@@ -1,0 +1,91 @@
+[
+  {
+    "id": "forensics-pcap-notes",
+    "number": 241,
+    "title": "패킷 속에 남은 메모",
+    "category": "FORENSICS",
+    "difficulty": "INTERMEDIATE",
+    "tier": 6,
+    "summary": "캡처 파일 속 HTTP 요청에서 숨은 메모를 찾습니다.",
+    "briefing": "동아리 서버로 향하는 네트워크 트래픽을 캡처했습니다. capture.pcap을 내려받아 Wireshark나 tcpdump로 열어 보세요. 한 회원이 메모 API에 글을 여러 번 올렸는데, 그중 하나에 백업 키가 적혀 있습니다. 그 백업 키를 COMS{...} 형태로 제출하세요.",
+    "hint": "요청 본문은 한 번 인코딩되어 있습니다. POST 요청의 note 값을 모두 디코딩해 보세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
+    "artifacts": [],
+    "attachments": [
+      {
+        "name": "capture.pcap",
+        "size": 1915,
+        "sha256": "80fb8b34604535d0383814d4bfd3681b4aa000b3a83f1687563055f151f3d2fe"
+      }
+    ],
+    "answerDigest": "8dd4e00394c947310a393d20ea370513c0103c9ad574be85d62824ddd6aa9599"
+  },
+  {
+    "id": "stego-red-lsb",
+    "number": 242,
+    "title": "포스터에 숨은 한 줄",
+    "category": "STEGO",
+    "difficulty": "INTERMEDIATE",
+    "tier": 8,
+    "summary": "그림 파일 빨간색 채널의 최하위 비트에서 문구를 읽어 냅니다.",
+    "briefing": "행사 포스터 poster.png를 내려받았습니다. 눈으로는 평범한 그라데이션이지만, 왼쪽 위 픽셀부터 가로 방향으로 한 줄씩 읽으며 각 픽셀 빨간색(R) 값의 최하위 비트를 모으면 문구가 나옵니다. 숨은 문구가 곧 플래그입니다.",
+    "hint": "처음 16비트는 뒤따르는 글자 수(바이트, 빅 엔디언)입니다. 그 뒤로 8비트씩 끊어 글자로 바꾸세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
+    "artifacts": [],
+    "attachments": [
+      {
+        "name": "poster.png",
+        "size": 103513,
+        "sha256": "2734e2dd14f313922e3ef8b43016e34e60ea737c1305b618571bce0b37d2d901"
+      }
+    ],
+    "answerDigest": "2d901caac46294c5db83e408fa77c2243d4de3e4f0a3203481c5fed88e668fb6"
+  },
+  {
+    "id": "logs-internal-export",
+    "number": 243,
+    "title": "차단을 뚫은 단 한 번의 요청",
+    "category": "LOGS",
+    "difficulty": "INTERMEDIATE",
+    "tier": 7,
+    "summary": "접근 로그에서 수상한 주소가 마지막에 성공시킨 요청을 찾습니다.",
+    "briefing": "웹 서버 접근 로그 access.log에서 평소와 달리 존재하지 않는 경로를 연달아 요청한 주소가 하나 있습니다. 그 주소가 탐색 끝에 상태 코드 200으로 성공한 요청의 ticket 값은 base64로 인코딩되어 있습니다. 디코딩한 값을 제출하세요.",
+    "hint": "상태 코드 404를 가장 많이 받은 주소를 찾은 뒤, 그 주소의 200 응답만 보세요. 다른 사용자의 ticket 값은 관계없습니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
+    "artifacts": [],
+    "attachments": [
+      {
+        "name": "access.log",
+        "size": 228808,
+        "sha256": "1beb709ac29a0af302fd8d2981d5b7f150478ce74a88814ecd9995d4b5b5bd11"
+      }
+    ],
+    "answerDigest": "d5fabd74cf4ae3d6bb9aa591d900595ce7bc279ac409271445bd1538967b53df"
+  },
+  {
+    "id": "crypto-short-key-xor",
+    "number": 244,
+    "title": "짧은 열쇠로 잠근 문장",
+    "category": "CRYPTO",
+    "difficulty": "INTERMEDIATE",
+    "tier": 6,
+    "summary": "네 바이트 키로 반복 XOR한 암호문을 알려진 접두어로 풉니다.",
+    "briefing": "encrypt.py는 플래그를 네 바이트 열쇠로 반복해서 XOR한 뒤 16진수로 출력합니다. 열쇠는 저장하지 않았고, 출력 결과가 ciphertext.hex에 있습니다. 열쇠를 알아내 원래 플래그를 복원하세요.",
+    "hint": "플래그는 항상 COMS{ 로 시작합니다. 앞 네 글자를 암호문과 XOR하면 열쇠가 나옵니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
+    "artifacts": [],
+    "attachments": [
+      {
+        "name": "encrypt.py",
+        "size": 215,
+        "sha256": "8f22413ed4da73df3c3829103399fb7b92cb17de5d7761c7678662d5a805e539"
+      },
+      {
+        "name": "ciphertext.hex",
+        "size": 71,
+        "sha256": "52f3583677e8454afdd1dbe8d1a586688d92ebaffebecc1c855a0bac213d8000"
+      }
+    ],
+    "answerDigest": "90ac0813b72ad208914dbce8e8d7345daf38ed3508b9d5b4fdab0bfdf79ac261"
+  }
+]
