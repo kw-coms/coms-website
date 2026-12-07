@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { requestJudgeClub, type ClubVoteView } from './clubApi'
 import { judgeTier } from './judgeTiers'
 import './club-social.css'
 
+// Mirrors the runner's VOTED_TIER_MIN.
+const VOTED_TIER_MIN = 3
 const tiers = Array.from({ length: 31 }, (_, index) => index + 1)
 
 export default function ClubVote({ number, solved }: { number: number; solved?: boolean }) {
@@ -11,6 +14,7 @@ export default function ClubVote({ number, solved }: { number: number; solved?: 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     const controller = new AbortController()
@@ -34,6 +38,8 @@ export default function ClubVote({ number, solved }: { number: number; solved?: 
       const result = await requestJudgeClub<ClubVoteView>({ action: 'vote-put', problemNumber: number, tier: Number(selected) })
       setVote(result)
       setSelected(result.ownVote === null ? '' : String(result.ownVote))
+      // The catalog and header use the median once enough members voted.
+      void queryClient.invalidateQueries({ queryKey: ['judge-catalog-stats'] })
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '투표를 저장하지 못했어요.')
     } finally {
@@ -44,7 +50,7 @@ export default function ClubVote({ number, solved }: { number: number; solved?: 
   return <section className="club-vote" aria-labelledby="club-vote-title">
     <div className="club-vote-head">
       <h2 id="club-vote-title">난이도 투표</h2>
-      {vote && <p role="status">{vote.count}명 참여{vote.median !== null && ` · 중간값 ${judgeTier({ level: 1, difficultyTier: vote.median }).label}`}</p>}
+      {vote && <p role="status">{vote.count}명 참여{vote.median !== null && ` · 중간값 ${judgeTier({ level: 1, difficultyTier: vote.median }).label}`}{vote.count < VOTED_TIER_MIN && ` · ${VOTED_TIER_MIN}명 이상 투표하면 이 값이 문제 난도가 돼요`}</p>}
     </div>
     {loading && <p role="status">투표를 불러오는 중...</p>}
     {error && <p role="alert">{error}</p>}

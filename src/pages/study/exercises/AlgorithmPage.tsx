@@ -7,15 +7,14 @@ import PageHeading from '../../../components/PageHeading'
 import { useAuth } from '../../../contexts/useAuth'
 import { useFavorites } from '../../../hooks/useFavorites'
 import FavoriteButton from '../../../components/FavoriteButton'
-import { sessionGeneration } from '../../../services/apiClient'
 import { algorithmChallenges } from './algorithmChallenges'
 import { useJudgeProgress, shareJudgeResult } from './judgeProgress'
 import { JudgeTierBadge } from './JudgeTierBadge'
-import { JUDGE_TIER_FAMILIES, judgeTier } from './judgeTiers'
+import { JUDGE_TIER_FAMILIES, judgeTier, votedProblem } from './judgeTiers'
 import { problemStatus } from './navigation'
 import { numberedProblemNumber, numberedProblemPath } from './problemNumbers'
 import { useNumberedCatalog } from './useNumberedCatalog'
-import { requestCatalogStats } from './clubApi'
+import { catalogStatsQuery } from './clubApi'
 import { useProgress } from './progress'
 import { LANG_NAMES } from './types'
 import '../study.css'
@@ -32,14 +31,9 @@ const MEMBER_SORTS = new Set(['solved', 'correct', 'wrong', 'likes'])
 export default function AlgorithmPage() {
   const { user } = useAuth()
   const numberedExercises = useNumberedCatalog()
-  const statsQuery = useQuery({
-    queryKey: ['judge-catalog-stats', sessionGeneration()],
-    queryFn: ({ signal }) => requestCatalogStats(signal),
-    enabled: Boolean(user),
-    staleTime: 30_000,
-    retry: false,
-  })
+  const statsQuery = useQuery({ ...catalogStatsQuery(), enabled: Boolean(user) })
   const catalogStats = statsQuery.data?.stats
+  const tierOf = (problem: Parameters<typeof judgeTier>[0], number: number) => judgeTier(votedProblem(problem, catalogStats?.[number]))
   const location = useLocation()
   const verified = useJudgeProgress(Boolean(user))
   const saved = useProgress()
@@ -61,7 +55,7 @@ export default function AlgorithmPage() {
   const solvedNumbers = new Set(verified?.solved ?? numberedExercises.filter(({ problem }) => saved[problem.id]?.solved).map(({ number }) => number))
   const exactNumber = /^\d+$/.test(term) && numberedExercises.some(({ number }) => String(number) === term)
   const visible = numberedExercises.filter(({ problem, number }) =>
-    (!tier || judgeTier(problem).family === tier || String(judgeTier(problem).value) === tier) &&
+    (!tier || tierOf(problem, number).family === tier || String(tierOf(problem, number).value) === tier) &&
     (!language || problem.langs.some((lang) => lang === language)) &&
     (!status || solvedNumbers.has(number) === (status === 'solved')) &&
     (!onlyFavorites || favorites.has(String(number))) &&
@@ -75,8 +69,8 @@ export default function AlgorithmPage() {
     let order = 0
     if (sort === 'recent') order = right.number - left.number
     if (sort === 'title') order = left.problem.title.localeCompare(right.problem.title, 'ko-KR')
-    if (sort === 'easy') order = (judgeTier(left.problem).value || 32) - (judgeTier(right.problem).value || 32)
-    if (sort === 'hard') order = judgeTier(right.problem).value - judgeTier(left.problem).value
+    if (sort === 'easy') order = (tierOf(left.problem, left.number).value || 32) - (tierOf(right.problem, right.number).value || 32)
+    if (sort === 'hard') order = tierOf(right.problem, right.number).value - tierOf(left.problem, left.number).value
     if (sort === 'solved') order = (b?.solved ?? 0) - (a?.solved ?? 0)
     if (sort === 'correct') order = acceptance(b) - acceptance(a)
     if (sort === 'wrong') {
@@ -170,7 +164,7 @@ export default function AlgorithmPage() {
             <div className="judge-challenge-top"><h2 id={`algorithm-${id}`}><Icon size={18} aria-hidden="true" />{label}</h2><span>{dates}</span></div>
             <p className="judge-challenge-number">{number}번</p>
             <h3>{problem.title}</h3>
-            <div className="judge-challenge-meta"><JudgeTierBadge problem={problem} /><span>{problem.topics.join(' · ')}</span></div>
+            <div className="judge-challenge-meta"><JudgeTierBadge problem={problem} stats={catalogStats?.[number]} /><span>{problem.topics.join(' · ')}</span></div>
             <div className="judge-challenge-bottom">
               <Link to={numberedProblemPath(number)}>{solved ? '다시 풀기' : '문제 풀기'} <MemberLock /><ArrowRight size={17} aria-hidden="true" /></Link>
               {solved && <span className="judge-solved">해결 완료</span>}
@@ -220,7 +214,7 @@ export default function AlgorithmPage() {
               <Link to={numberedProblemPath(number, language)} className="judge-table-row">
                 <span className="judge-table-number">{number}</span>
                 <strong>{problem.title}<MemberLock /><small>{problem.sourceId ? 'DailyCoding · ' : ''}{problem.topics.slice(0, 2).join(' · ')}</small>{user && catalogStats && <small className="judge-table-metrics">{stats?.solved ?? 0}명 해결 · {correctRate === null ? '정답률 집계 전' : `정답 ${correctRate}% · 오답 ${100 - correctRate}%`} · 좋아요 {stats?.likes ?? 0}</small>}</strong>
-                <JudgeTierBadge problem={problem} />
+                <JudgeTierBadge problem={problem} stats={stats} />
                 <span className="judge-table-languages">{problem.langs.map((lang) => LANG_NAMES[lang]).join(' · ')}</span>
                 <span className="judge-table-state" data-solved={solved || undefined}>{solved ? '해결' : state === 'new' ? '미시도' : state}</span>
               </Link>

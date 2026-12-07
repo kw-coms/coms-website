@@ -1,18 +1,13 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Heart } from 'lucide-react'
-import { sessionGeneration } from '../../../services/apiClient'
-import { requestCatalogStats, requestJudgeClub, type CatalogStatsResponse } from './clubApi'
+import { catalogStatsQuery, requestJudgeClub, type CatalogStatsResponse } from './clubApi'
 
 export default function ProblemLike({ number }: { number: number }) {
   const queryClient = useQueryClient()
-  const queryKey = ['judge-catalog-stats', sessionGeneration()]
-  const { data, isError, refetch } = useQuery({
-    queryKey,
-    queryFn: ({ signal }) => requestCatalogStats(signal),
-    staleTime: 30_000,
-    retry: false,
-  })
+  const statsQuery = catalogStatsQuery()
+  const { queryKey } = statsQuery
+  const { data, isError, refetch } = useQuery(statsQuery)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const stats = data?.stats[number]
