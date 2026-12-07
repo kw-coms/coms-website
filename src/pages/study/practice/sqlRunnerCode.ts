@@ -50,10 +50,22 @@ def count_steps():
 connection.set_progress_handler(count_steps, 1000)
 connection.setlimit(sqlite3.SQLITE_LIMIT_SQL_LENGTH, 2048)
 
+def without_leading_comments(query):
+    text = query.lstrip()
+    while True:
+        if text.startswith('--'):
+            newline = text.find('\n')
+            text = '' if newline < 0 else text[newline + 1:].lstrip()
+        elif text.startswith('/*'):
+            end = text.find('*/')
+            text = '' if end < 0 else text[end + 2:].lstrip()
+        else:
+            return text
+
 def rows_for(query):
     if len(query.encode('utf-8')) > 2048:
         raise ValueError('쿼리는 2KB 이하로 작성해 주세요.')
-    if not query.lstrip().lower().startswith(('select', 'with')):
+    if not without_leading_comments(query).lower().startswith(('select', 'with')):
         raise ValueError('SELECT 또는 WITH 조회 쿼리만 실행할 수 있어요.')
     rows = connection.execute(query).fetchmany(41)
     if len(rows) > 40:

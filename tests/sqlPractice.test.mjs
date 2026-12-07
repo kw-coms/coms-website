@@ -63,3 +63,23 @@ test('the result shows the data set that actually failed', async () => {
     globalThis.fetch = previous
   }
 })
+
+test('leading comments do not stop a SELECT or WITH query from running', () => {
+  const reference = 'SELECT id FROM activity ORDER BY id'
+  for (const query of [
+    `-- 모든 활동\n${reference}`,
+    `/* 번호순 */ ${reference}`,
+    `  -- 첫 줄\n  /* 둘째 */\n-- 셋째\nWITH a AS (SELECT id FROM activity) SELECT id FROM a ORDER BY id`,
+  ]) assert.equal(evaluate(query, reference).passed, true, query)
+  for (const query of ['-- 주석만', '/* 닫히지 않은 주석 SELECT 1', `-- 주석\nDELETE FROM activity`]) {
+    assert.equal(evaluate(query, reference).passed, false, query)
+  }
+  assert.match(evaluate('-- 주석만', reference).error, /SELECT 또는 WITH/)
+})
+
+test('the join practice says duplicates are expected, so DISTINCT is the wrong answer', () => {
+  const join = SQL_EXERCISES.find(({ id }) => id === 'sql-join-people')
+  assert.match(join.task, /중복을 없애지 마세요/)
+  const distinct = join.solution.replace('SELECT t.participant_code', 'SELECT DISTINCT t.participant_code')
+  assert.equal(evaluate(distinct, join.solution).passed, false)
+})
