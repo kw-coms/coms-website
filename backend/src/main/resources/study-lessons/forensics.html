@@ -1977,7 +1977,7 @@ hotel line^I$</pre>
 <pre class="code" data-run="false"># 브라우저를 완전히 종료한 뒤, 키 로그 파일을 지정하고 같은 터미널에서 브라우저를 새로 실행한다
 $ export SSLKEYLOGFILE=$HOME/tls-keys.log
 $ firefox &amp;                                   # 리눅스
-$ open -a Firefox --args -no-remote -P 프로필이름   # macOS: firefox 명령이 없으므로 open 사용(앱 경로로 직접 실행해도 됨)
+$ /Applications/Firefox.app/Contents/MacOS/firefox -no-remote -P 프로필이름 &amp;   # macOS: 앱 경로로 직접 실행해야 환경 변수가 전달됨(open -a로 띄우면 SSLKEYLOGFILE이 빠짐)
 # (실습 사이트에 접속하면서 동시에 캡처: tshark -i 인터페이스 -w capture.pcapng)
 
 # Wireshark: Edit → Preferences → Protocols → TLS → (Pre)-Master-Secret log filename 에 파일 지정
