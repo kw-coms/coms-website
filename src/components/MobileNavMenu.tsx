@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Compass, LogOut, X } from 'lucide-react'
+import { Compass, LogOut, UserRound, X } from 'lucide-react'
 import { getLogoAsset } from '../utils/logoAssets'
 import { useAuth } from '../contexts/useAuth'
 import { usePermissions } from '../contexts/usePermissions'
@@ -9,6 +9,7 @@ import { useModalFocus } from '../hooks/useModalFocus'
 import { startSiteTour } from './tour/tourState'
 import NotificationButton from './NotificationButton'
 import MemberLock from './MemberLock'
+import { memberProfilePath } from '../utils/memberProfile'
 
 type Props = {
   /** Paths of the most visited items; empty until the visitor has enough visits. */
@@ -100,6 +101,10 @@ export default function MobileNavMenu({ frequent, activePath, onGo, onLogout, on
                 <span className="flex size-5 items-center justify-center rounded-full bg-black/10 text-[10px] font-black">{user.name?.[0] ?? '?'}</span>
                 <span>{user.name}</span>
                 <span className="ml-auto text-xs text-[var(--app-muted)]">계정 설정</span>
+              </button>
+              <button type="button" onClick={() => onGo(memberProfilePath(user.studentId))} className="apple-mobile-menu-item">
+                <UserRound size={15} aria-hidden="true" />
+                <span>내 프로필</span>
               </button>
               {canAccessOperationsPanel(permissions) && (
                 <button type="button" onClick={() => onGo('/admin')} className="apple-mobile-menu-item apple-mobile-menu-item-warning">

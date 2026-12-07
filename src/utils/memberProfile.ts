@@ -1,0 +1,73 @@
+// Choices of the member profile editor. The backend (MemberProfileService) holds the same lists and is the one
+// that decides; these only drive the form and the display.
+import { findStudy } from '../pages/study/studies.ts'
+
+export function memberProfilePath(studentId: string) {
+  return `/members/${encodeURIComponent(studentId)}`
+}
+
+export const PROFILE_INTERESTS = ['알고리즘', '웹', '앱', '보안', 'CTF', '리버싱', '포렌식', 'AI', '게임', '임베디드', '디자인', '인프라']
+export const MAX_INTERESTS = 5
+export const MAX_LINKS = 4
+export const MAX_FEATURED_BADGES = 3
+export const HEADLINE_MAX = 60
+export const BIO_MAX = 500
+
+export const PROFILE_LINK_TYPES = [
+  { value: 'GITHUB', label: 'GitHub', placeholder: 'https://github.com/아이디' },
+  { value: 'BLOG', label: '블로그', placeholder: 'https://' },
+  { value: 'BOJ', label: '백준/solved.ac', placeholder: 'https://solved.ac/profile/아이디' },
+  { value: 'OTHER', label: '기타', placeholder: 'https://' },
+] as const
+
+// Tailwind's 700 shades: white initials on each keep at least 4.5:1, and the circle still reads on the dark theme.
+export const PROFILE_COLORS: Record<string, { label: string; value: string }> = {
+  blue: { label: '파랑', value: '#1d4ed8' },
+  sky: { label: '하늘', value: '#0369a1' },
+  teal: { label: '청록', value: '#0f766e' },
+  green: { label: '초록', value: '#15803d' },
+  amber: { label: '호박', value: '#b45309' },
+  rose: { label: '장미', value: '#be123c' },
+  violet: { label: '보라', value: '#6d28d9' },
+  slate: { label: '먹', value: '#334155' },
+}
+
+export function profileColor(token?: string | null) {
+  return (PROFILE_COLORS[token ?? ''] ?? PROFILE_COLORS.blue).value
+}
+
+/** A Korean name shows its given name (the last two syllables); other names their first letters. */
+export function profileInitials(name?: string | null) {
+  const trimmed = (name ?? '').trim()
+  if (!trimmed) return '?'
+  if (/^[가-힣]+$/.test(trimmed)) return trimmed.length >= 3 ? trimmed.slice(-2) : trimmed
+  const words = trimmed.split(/\s+/).filter(Boolean)
+  return words.slice(0, 2).map((word) => [...word][0]).join('').toUpperCase()
+}
+
+/** The server only stores https links; this repeats the check before a link becomes an <a href>. */
+export function isHttpsUrl(value: string) {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && Boolean(url.hostname) && !url.username && !url.password
+  } catch {
+    return false
+  }
+}
+
+export function linkDisplay(value: string) {
+  try {
+    const url = new URL(value)
+    const path = url.pathname === '/' ? '' : decodeURI(url.pathname).replace(/\/$/, '')
+    return `${url.hostname.replace(/^www\./, '')}${path}`
+  } catch {
+    return value
+  }
+}
+
+/** A study badge names its course; the server only knows the course id. */
+export function badgeLabel(badge: { id: string; kind: string; label: string }) {
+  if (badge.kind !== 'STUDY') return badge.label
+  const study = findStudy(badge.id.slice('study:'.length))
+  return study ? `${study.title} 완주` : badge.label
+}

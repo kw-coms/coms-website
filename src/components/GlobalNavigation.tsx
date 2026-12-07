@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useLocation, type NavigateOptions, type To } from 'react-router-dom'
-import { ChevronDown, LogOut, Menu, Search } from 'lucide-react'
+import { ChevronDown, LogOut, Menu, Search, UserRound } from 'lucide-react'
 import { getLogoAsset } from '../utils/logoAssets'
 import { useAuth } from '../contexts/useAuth'
 import { navGroups, type NavItem } from '../data/homeContent'
@@ -8,6 +8,7 @@ import { scrollToTopInstant } from '../utils/themeColors'
 import { isFullPageLink } from '../utils/fullPageLink'
 import { countNavVisit, frequentNavPaths, navPathFor, readNavVisits } from '../utils/navVisits'
 import NotificationButton from './NotificationButton'
+import { memberProfilePath } from '../utils/memberProfile'
 import MemberLock from './MemberLock'
 import MobileNavMenu from './MobileNavMenu'
 import { openQuickSearch } from '../utils/quickSearch'
@@ -413,6 +414,15 @@ export default function GlobalNavigation() {
           <div className="hidden items-center gap-1 lg:flex lg:justify-self-end">
             <QuickSearchPill />
             <NotificationButton />
+            <button
+              type="button"
+              onClick={() => goPageTop(memberProfilePath(user.studentId))}
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-[var(--app-muted)] transition hover:bg-black/5 hover:text-[var(--app-text)]"
+              title="내 프로필"
+              aria-label="내 프로필"
+            >
+              <UserRound size={15} aria-hidden="true" />
+            </button>
             <button
               type="button"
               onClick={() => goPageTop('/settings')}

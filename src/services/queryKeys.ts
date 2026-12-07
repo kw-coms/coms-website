@@ -11,6 +11,11 @@ export const queryKeys = {
     byAuthor: (studentId) => [...queryKeys.community.all, 'by-author', String(studentId)],
     reputation: (studentId) => [...queryKeys.community.all, 'reputation', String(studentId)],
   },
+  members: {
+    all: ['members'],
+    profile: (studentId) => [...queryKeys.members.all, 'profile', String(studentId)],
+    solves: (studentId) => [...queryKeys.members.all, 'solves', String(studentId)],
+  },
   permissions: {
     all: ['permissions'],
     mine: () => [...queryKeys.permissions.all, 'me'],
