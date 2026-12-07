@@ -74,12 +74,12 @@ test('member filters, reads artifacts, submits and restores solved state', async
   await page.getByRole('button', { name: '제출하고 확인' }).click()
   await expect(page.getByRole('status').filter({ hasText: '플래그가 맞지 않습니다.' })).toBeVisible()
   const tabs = page.getByRole('navigation', { name: '문제 메뉴' })
+  await page.getByLabel('찾은 플래그').fill('COMS{draft}')
   await tabs.getByRole('link', { name: '푼 사람' }).click()
   await expect(page.locator('.ctf-solvers')).toContainText('아직 푼 사람이 없어요')
   await tabs.getByRole('link', { name: '문제', exact: true }).click()
-  // Each route change remounts the page, so wait for the problem tab before typing.
-  await expect(page).not.toHaveURL(/solvers/)
-  await expect(page.getByRole('region', { name: 'timeline.txt 자료' })).toBeVisible()
+  // Switching the view tab keeps the workspace mounted: the typed flag survives.
+  await expect(page.getByLabel('찾은 플래그')).toHaveValue('COMS{draft}')
   await page.getByLabel('찾은 플래그').fill('COMS{review}')
   await page.getByRole('button', { name: '제출하고 확인' }).click()
   await expect(page.getByText('✓ 해결한 문제')).toBeVisible()

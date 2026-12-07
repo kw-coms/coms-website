@@ -13,6 +13,10 @@ export interface ProgressEntry {
 }
 export type ProgressMap = Record<string, ProgressEntry>
 
+// Each member keeps their own entry in this browser: `PROGRESS_KEY:<studentId>`. Signed out, the plain key is used.
+let owner: string | null = null
+const storageKey = () => (owner ? `${PROGRESS_KEY}:${owner}` : PROGRESS_KEY)
+
 const empty: ProgressMap = {}
 let snapshot: ProgressMap | null = null
 let persistenceFailed = false
@@ -28,7 +32,7 @@ export function readProgress(): ProgressMap {
     if (persistenceFailed) return snapshot ?? {}
     const handle = storage()
     if (!handle) return snapshot ?? {}
-    const raw = handle.getItem(PROGRESS_KEY)
+    const raw = handle.getItem(storageKey())
     const parsed: unknown = raw ? JSON.parse(raw) : {}
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
     const result: ProgressMap = {}
@@ -55,11 +59,31 @@ export function readProgress(): ProgressMap {
 }
 
 function notify() { for (const listener of listeners) listener() }
+
+/** Switches to a member's progress (null = signed out). A member without an entry yet is seeded with a copy of the shared pre-per-member one, which stays in place. */
+export function setProgressOwner(next: string | number | null | undefined): void {
+  const id = next === null || next === undefined ? null : String(next)
+  if (id === owner) return
+  flushSaves()
+  owner = id
+  persistenceFailed = false
+  try {
+    const handle = storage()
+    const own = id ? `${PROGRESS_KEY}:${id}` : ''
+    const legacy = handle?.getItem(PROGRESS_KEY)
+    if (handle && id && legacy !== null && legacy !== undefined && handle.getItem(own) === null) {
+      handle.setItem(own, legacy)
+    }
+  } catch { /* an unreadable store starts empty */ }
+  snapshot = null
+  notify()
+}
+
 function write(next: ProgressMap) {
   snapshot = next
   try {
     const handle = storage()
-    if (handle) { handle.setItem(PROGRESS_KEY, JSON.stringify(next)); persistenceFailed = false }
+    if (handle) { handle.setItem(storageKey(), JSON.stringify(next)); persistenceFailed = false }
     else persistenceFailed = true
   } catch { persistenceFailed = true }
   notify()
@@ -122,7 +146,7 @@ function subscribe(listener: () => void) {
   }
 }
 function onStorage(event: StorageEvent) {
-  if (event.key !== PROGRESS_KEY && event.key !== null) return
+  if (event.key !== null && event.key !== storageKey()) return
   persistenceFailed = false
   snapshot = readProgress()
   notify()

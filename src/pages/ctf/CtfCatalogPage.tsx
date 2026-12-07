@@ -60,6 +60,8 @@ export default function CtfCatalogPage() {
   const solvedTotal = all.filter((item) => solved.has(item.id)).length
   const score = all.reduce((sum, item) => sum + (solved.has(item.id) ? item.points : 0), 0)
   const showProgress = Boolean(user) && progress.isSuccess
+  // A solved/unsolved filter has nothing to compare with until the member's progress arrives.
+  const statusPending = Boolean(user && status && progress.isPending)
   const search = params.size ? `?${params}` : ''
 
   return <main className="study-page ex-page judge-catalog ctf-catalog">
@@ -102,11 +104,11 @@ export default function CtfCatalogPage() {
           {hasFilters && <button type="button" className="judge-filter-reset" onClick={() => setParams({}, { replace: true })}><RotateCcw size={14} aria-hidden="true" />초기화</button>}
         </div>
         {categoryGuide && <p className="judge-result-count">{categoryGuide.summary} {categoryGuide.lesson && <Link to={categoryGuide.lesson} className="underline">관련 강의</Link>}</p>}
-        {challenges.isPending && <p role="status" className="ctf-state">문제를 불러오는 중…</p>}
+        {(challenges.isPending || statusPending) && <p role="status" className="ctf-state">문제를 불러오는 중…</p>}
         {challenges.isError && <p role="alert" className="ctf-state">문제를 불러오지 못했습니다. <button type="button" onClick={() => void challenges.refetch()}>다시 시도</button></p>}
         {user && progress.isError && <p role="alert" className="ctf-state">해결 기록을 불러오지 못했습니다. <button type="button" onClick={() => void progress.refetch()}>다시 시도</button></p>}
-        {challenges.isSuccess && <p className="judge-result-count" role="status">{visible.length.toLocaleString('ko-KR')}개 문제</p>}
-        {challenges.isSuccess && (rows.length > 0 ? <ul className="judge-table">
+        {challenges.isSuccess && !statusPending && <p className="judge-result-count" role="status">{visible.length.toLocaleString('ko-KR')}개 문제</p>}
+        {challenges.isSuccess && !statusPending && (rows.length > 0 ? <ul className="judge-table">
           <li className="judge-table-head" aria-hidden="true"><span>번호</span><span>문제</span><span>난이도</span><span>분야</span><span>상태</span></li>
           {rows.map((item) => {
             const done = solved.has(item.id)
@@ -116,7 +118,7 @@ export default function CtfCatalogPage() {
                 <strong>{item.title}<MemberLock /><small><span className="ctf-row-category">{CTF_CATEGORIES[item.category]} · </span>{item.summary}</small><small className="judge-table-metrics">{item.solvedCount}명 해결 · {item.points}점</small></strong>
                 <JudgeTierBadge problem={{ level: 1, difficultyTier: item.tier ?? 0 }} stats={ctfVoted(item)} />
                 <span className="judge-table-languages">{CTF_CATEGORIES[item.category]}</span>
-                <span className="judge-table-state" data-solved={done || undefined}>{done ? '해결' : user ? '미해결' : '-'}</span>
+                <span className="judge-table-state" data-solved={done || undefined}>{done ? '해결' : showProgress ? '미해결' : '-'}</span>
               </Link>
               {favorites.enabled && <FavoriteButton className="judge-row-star" active={favorites.has(item.id)} label={item.number === undefined ? item.title : `${item.number}번 ${item.title}`} onToggle={() => favorites.toggle(item.id)} />}
             </li>

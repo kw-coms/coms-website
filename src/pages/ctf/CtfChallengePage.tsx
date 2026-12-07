@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import FavoriteButton from '../../components/FavoriteButton'
 import { useFavorites } from '../../hooks/useFavorites'
+import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import PageHeading from '../../components/PageHeading'
 import MembersGate, { AuthCheckFailed } from '../../components/MembersGate'
 import { useAuth } from '../../contexts/useAuth'
@@ -12,7 +13,8 @@ import { JudgeTierBadge } from '../study/exercises/JudgeTierBadge'
 import ClubVote from '../study/exercises/ClubVote'
 import ClubReviews from '../study/exercises/ClubReviews'
 import ProblemReport from '../study/exercises/ProblemReport'
-import { CTF_CATEGORIES } from './ctfLabels'
+import { CTF_CATEGORIES, CTF_CATEGORY_GUIDES } from './ctfLabels'
+import { parseServerTime } from './ctfTime'
 import { CTF_MAX_TIER, ctfPath, ctfTierFamily, ctfVoted, filterCtf, parseCtfFilters } from './ctfFilter'
 import '../study/study.css'
 import '../study/exercises/exercises.css'
@@ -23,6 +25,12 @@ import './ctf.css'
 
 function CopyButton({ name, text }: { name: string; text: string }) {
   const [state, setState] = useState<'' | 'done' | 'failed'>('')
+  // The check mark and the status text go back after a moment.
+  useEffect(() => {
+    if (!state) return undefined
+    const timer = window.setTimeout(() => setState(''), 2000)
+    return () => window.clearTimeout(timer)
+  }, [state])
   async function copy() {
     try { await navigator.clipboard.writeText(text); setState('done') } catch { setState('failed') }
   }
@@ -36,7 +44,7 @@ function CopyButton({ name, text }: { name: string; text: string }) {
 
 type CtfView = 'problem' | 'solvers' | 'reviews'
 const SOLVERS_SHOWN = 10
-const solvedDate = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' })
+const solvedDate = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'short', day: 'numeric' })
 
 /** Club members who solved the challenge, first solver first. The server sends at most 100 names. */
 function Solvers({ id, studentId, total }: { id: string; studentId: string; total: number }) {
@@ -54,12 +62,12 @@ function Solvers({ id, studentId, total }: { id: string; studentId: string; tota
     {solvers.isError && <p role="alert">목록을 불러오지 못했습니다. <button type="button" onClick={() => void solvers.refetch()}>다시 시도</button></p>}
     {solvers.isSuccess && list.length === 0 && <p>아직 푼 사람이 없어요. 첫 해결자가 되어 보세요.</p>}
     {list.length > 0 && <ol className="judge-solver-list">{(expanded ? list : list.slice(0, SOLVERS_SHOWN)).map((solver, index) => {
-      const at = new Date(solver.solvedAt)
+      const { at, iso } = parseServerTime(solver.solvedAt)
       return <li key={`${index}:${solver.name}`} data-first={index === 0 || undefined}>
         <span className="judge-solver-rank">{index + 1}</span>
         <span className="judge-solver-name">{solver.name}</span>
         {index === 0 && <span className="judge-solver-first">첫 해결</span>}
-        {Number.isFinite(at.getTime()) && <time dateTime={solver.solvedAt}>{solvedDate.format(at)}</time>}
+        {Number.isFinite(at.getTime()) && <time dateTime={iso}>{solvedDate.format(at)}</time>}
       </li>
     })}</ol>}
     {list.length > SOLVERS_SHOWN && <button type="button" className="judge-solvers-more" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
@@ -76,6 +84,8 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
   const [pending, setPending] = useState(false)
   const [feedback, setFeedback] = useState('')
   const solvedIds = new Set(progress.data?.solvedIds ?? [])
+  const flagPrefix = detail.data?.flagFormat.match(/^[A-Za-z0-9_]+\{/)?.[0] ?? 'COMS{'
+  const badFormat = flag.trim() !== '' && !(flag.trim().startsWith(flagPrefix) && flag.trim().endsWith('}'))
   const solved = solvedIds.has(id)
   const current = catalog.find((item) => item.id === id)
   const parsed = parseCtfFilters(new URLSearchParams(search), true)
@@ -167,7 +177,8 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
         <form onSubmit={(event) => void submit(event)}>
           <label htmlFor="ctf-flag">찾은 플래그</label>
           <input id="ctf-flag" name="flag" type="text" autoComplete="off" autoCapitalize="off" spellCheck={false}
-            maxLength={90} value={flag} onChange={(event) => setFlag(event.target.value)} placeholder="COMS{...}" />
+            maxLength={90} value={flag} onChange={(event) => setFlag(event.target.value)} placeholder="COMS{...}" aria-describedby={badFormat ? 'ctf-flag-format' : undefined} />
+          {badFormat && <p id="ctf-flag-format" className="ctf-feedback">{`플래그 형식은 ${flagPrefix}...}예요.`}</p>}
           <button type="submit" disabled={pending || !flag.trim()}>{pending ? '확인 중…' : '제출하고 확인'}</button>
         </form>
         <p className="ctf-solver-note">맞히면 이름과 해결 날짜가 동아리원에게 보이는 '푼 사람' 목록에 올라가요.</p>
@@ -194,6 +205,7 @@ export default function CtfChallengePage() {
   // `ref` is the challenge number, or the old string id.
   const summary = (/^\d+$/.test(ref) ? catalog.data?.find((item) => item.number === Number(ref)) : undefined) ?? catalog.data?.find((item) => item.id === ref)
   const tab: CtfView = view === 'solvers' || view === 'reviews' ? view : 'problem'
+  useDocumentTitle(summary?.title)
   if (summary && summary.number !== undefined && ref !== String(summary.number)) {
     return <Navigate replace to={`${ctfPath(summary)}${tab === 'problem' ? '' : `/${tab}`}${location.search}`} />
   }
@@ -213,7 +225,7 @@ export default function CtfChallengePage() {
           {favorites.enabled && <FavoriteButton label={summary.title} active={favorites.has(summary.id)} onToggle={() => favorites.toggle(summary.id)} />}
           {user && summary.number !== undefined && <ProblemReport key={summary.id} label={`CTF ${summary.number}번 ${summary.title}`} />}</div>
         <div className="ex-meta"><JudgeTierBadge problem={{ level: 1, difficultyTier: summary.tier ?? 0 }} stats={ctfVoted(summary)} /><span>{CTF_CATEGORIES[summary.category]}</span><span>{summary.points}점</span><span>{summary.solvedCount}명 해결</span></div>
-        <p className="ctf-summary">{summary.summary}</p>
+        <p className="ctf-summary">{summary.summary}{CTF_CATEGORY_GUIDES[summary.category].lesson && <> <Link to={CTF_CATEGORY_GUIDES[summary.category].lesson!} className="underline">관련 강의</Link></>}</p>
       </div>}
     </header>
     {state && <div className="ctf-state-wrap">{state}</div>}

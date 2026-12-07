@@ -120,6 +120,7 @@
 .ex-page :is(.ex-markdown, .ex-statement) ol { list-style: decimal; padding-left: 24px; }
 .ex-hints, .ex-solution { margin-top: 24px; }
 .ex-results { min-height: 80px; margin-top: 18px; overflow-wrap: anywhere; }
+.ex-results .ex-diag-hint { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
 .ex-results summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
 .ex-results :is(h2,h3)[tabindex='-1']:focus { outline: 2px solid var(--accent); outline-offset: 4px; }
 .ex-page .ex-success { color: var(--ok); }

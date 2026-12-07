@@ -10,6 +10,7 @@ import { buildAuthLoadError, isLoggedOutAuthError } from './authErrors'
 import { AuthContext } from './useAuth'
 import { clearMemberDrafts } from '../utils/editorDraft'
 import { clearNoticeReadState } from '../utils/noticeReads'
+import { setProgressOwner } from '../pages/study/exercises/progress'
 import { beginMemberLogout, cancelMemberLogout, finishMemberLogout, isMemberSessionCurrent, setMemberSessionOwner } from '../utils/memberSession'
 import { forgetDrawStorage } from '../utils/draw'
 import { defaultPermissionsForRole } from '../utils/roleAccess'
@@ -40,6 +41,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
     if (freshLogin) setPermissionsNonce((value) => value + 1)
     setMemberSessionOwner(next?.studentId, freshLogin)
+    setProgressOwner(next?.studentId)
     userRef.current = next
     setUserState(next)
   }, [])
@@ -215,7 +217,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       showToast({ message: '로그아웃하지 못했습니다. 아직 로그인된 상태이니 잠시 후 다시 시도해주세요.', tone: 'error' })
       return false
     }
-    // A deliberate logout on a shared browser leaves nothing of this member behind. A session that
+    // A deliberate logout on a shared browser clears this member's drafts and session data, except the
+    // per-member exercise progress (`coms-study-exercises:v1:<id>`), which stays for their next sign-in. A session that
     // merely expired keeps its drafts so the member can sign back in and finish the post.
     finishMemberLogout()
     clearMemberDrafts(owner)

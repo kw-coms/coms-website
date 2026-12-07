@@ -168,7 +168,12 @@ class CtfControllerIntegrationTest {
         mvc.perform(post("/api/ctf/challenges/{id}/submissions", ID).cookie(account)
                 .header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"flag\":\"COMS{wrong}\"}"))
-                .andExpect(status().isTooManyRequests());
+                .andExpect(status().isTooManyRequests()).andExpect(header().string("Retry-After", "60"));
+        // An unknown challenge is a 404 even while the quota is spent: it is checked first.
+        mvc.perform(post("/api/ctf/challenges/{id}/submissions", "missing").cookie(account)
+                .header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"flag\":\"COMS{wrong}\"}"))
+                .andExpect(status().isNotFound());
     }
 
     private Cookie member(String studentId, Member.Role role) {

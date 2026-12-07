@@ -7,7 +7,7 @@
     "difficulty": "BEGINNER",
     "tier": 4,
     "summary": "파이썬 바이트코드 목록에서 검사 함수가 기대하는 입력을 거꾸로 계산합니다.",
-    "briefing": "check.py.dis는 키 검사 함수 check를 python3 -m dis로 풀어 낸 결과입니다. check(key)가 True를 돌려주는 key는 정확히 하나입니다. 길이 비교, 글자마다 더하는 값, 비교 대상 숫자 목록을 읽어 key를 복원하고 COMS{ } 안에 넣어 제출하세요.",
+    "briefing": "check.py.dis는 키 검사 함수 check를 python3 -m dis로 풀어 낸 결과입니다. check(key)가 True를 돌려주는 key는 정확히 하나입니다. 길이 비교, 글자마다 더하는 값, 비교 대상 숫자 목록을 읽어 key를 복원하고 COMS{...} 안에 넣어 제출하세요.",
     "hint": "ord(c) + 3 결과가 숫자 목록과 같아야 하므로, 목록의 각 값에서 3을 빼서 chr()로 바꾸면 됩니다.",
     "flagFormat": "COMS{key} (소문자, 숫자, 밑줄)",
     "artifacts": [
@@ -24,9 +24,9 @@
     "title": "상수 하나로 뒤집힌 키",
     "category": "REVERSING",
     "difficulty": "BEGINNER",
-    "tier": 6,
+    "tier": 4,
     "summary": "x86-64 어셈블리의 XOR 루프와 .byte 표에서 허용되는 입력을 계산합니다.",
-    "briefing": "check.s는 문자열 검사 함수 check(rdi = 입력 문자열)의 x86-64 어셈블리(Intel 문법)입니다. 함수가 1을 돌려주는 입력은 정확히 하나입니다. 반복 횟수, 입력 글자에 적용되는 연산, check.tbl 표의 값을 읽어 입력 문자열을 복원하고 COMS{ } 안에 넣어 제출하세요.",
+    "briefing": "check.s는 문자열 검사 함수 check(rdi = 입력 문자열)의 x86-64 어셈블리(Intel 문법)입니다. 함수가 1을 돌려주는 입력은 정확히 하나입니다. 반복 횟수, 입력 글자에 적용되는 연산, check.tbl 표의 값을 읽어 입력 문자열을 복원하고 COMS{...} 안에 넣어 제출하세요.",
     "hint": "입력 글자와 상수를 xor한 값이 표의 값과 같아야 합니다. xor은 같은 상수로 한 번 더 하면 원래 값으로 돌아옵니다. 10진수로 적힌 상수에 주의하세요.",
     "flagFormat": "COMS{key} (소문자, 숫자, 밑줄)",
     "artifacts": [
@@ -43,9 +43,9 @@
     "title": "심볼 표가 알려 주는 호출 순서",
     "category": "REVERSING",
     "difficulty": "BEGINNER",
-    "tier": 7,
+    "tier": 4,
     "summary": "Go 스타일 심볼 목록과 호출 표(포인터 배열)를 대조해 함수 호출 순서를 읽어 냅니다.",
-    "briefing": "stripped되지 않은 Go 바이너리의 심볼 목록(symbols.txt, 주소 순)과 main.callTable 영역의 덤프(calltable.hex)가 있습니다. main.verify는 callTable에 적힌 8바이트 리틀 엔디언 주소를 처음부터 0이 나올 때까지 순서대로 호출합니다. 호출되는 main.seg_<이름> 함수들의 <이름>을 호출 순서대로 밑줄(_)로 이어 COMS{ } 안에 넣어 제출하세요.",
+    "briefing": "stripped되지 않은 Go 바이너리의 심볼 목록(symbols.txt, 주소 순)과 main.callTable 영역의 덤프(calltable.hex)가 있습니다. main.verify는 callTable에 적힌 8바이트 리틀 엔디언 주소를 처음부터 0이 나올 때까지 순서대로 호출합니다. 호출되는 main.seg_<이름> 함수들의 <이름>을 호출 순서대로 밑줄(_)로 이어 COMS{...} 안에 넣어 제출하세요.",
     "hint": "덤프의 8바이트는 리틀 엔디언입니다. 바이트를 뒤집어 읽어 symbols.txt의 주소와 맞춰 보세요. 표에 없는 seg_ 함수는 호출되지 않습니다.",
     "flagFormat": "COMS{이름_이름_이름_이름} (소문자)",
     "artifacts": [
@@ -66,9 +66,9 @@
     "title": "인덱스만큼 밀린 smali 문자열",
     "category": "REVERSING",
     "difficulty": "BEGINNER",
-    "tier": 5,
+    "tier": 4,
     "summary": "안드로이드 smali 검사 메서드에서 글자 위치에 따라 달라지는 비교를 거꾸로 계산합니다.",
-    "briefing": "KeyCheck.smali는 앱의 라이선스 키 검사 메서드입니다. check(input)가 true를 돌려주는 input은 정확히 하나입니다. const-string에 들어 있는 문자열과 루프 안의 산술 연산(v3은 글자 위치)을 읽어 input을 복원하고 COMS{ } 안에 넣어 제출하세요.",
+    "briefing": "KeyCheck.smali는 앱의 라이선스 키 검사 메서드입니다. check(input)가 true를 돌려주는 input은 정확히 하나입니다. const-string에 들어 있는 문자열과 루프 안의 산술 연산(v3은 글자 위치)을 읽어 input을 복원하고 COMS{...} 안에 넣어 제출하세요.",
     "hint": "input의 i번째 글자에서 i를 뺀 값이 const-string의 i번째 글자와 같아야 합니다. 각 글자에 i를 더하면 input이 나옵니다.",
     "flagFormat": "COMS{input} (소문자, 숫자, 밑줄)",
     "artifacts": [
@@ -87,7 +87,7 @@
     "difficulty": "INTERMEDIATE",
     "tier": 9,
     "summary": "문자열 배열 회전과 16진 이스케이프로 가려진 자바스크립트 검사 함수를 풀어 읽습니다.",
-    "briefing": "obfuscated.js는 문자열 배열 회전 방식으로 난독화된 키 검사 함수입니다. check(입력)이 true를 돌려주는 입력은 정확히 하나입니다. 배열이 몇 번 회전하는지, 조회 함수가 인덱스에서 무엇을 빼는지, 마지막 비교가 어떤 조각을 어떤 순서로 이어 붙이는지 따라가며 입력을 복원하고 COMS{ } 안에 넣어 제출하세요.",
+    "briefing": "obfuscated.js는 문자열 배열 회전 방식으로 난독화된 키 검사 함수입니다. check(입력)이 true를 돌려주는 입력은 정확히 하나입니다. 배열이 몇 번 회전하는지, 조회 함수가 인덱스에서 무엇을 빼는지, 마지막 비교가 어떤 조각을 어떤 순서로 이어 붙이는지 따라가며 입력을 복원하고 COMS{...} 안에 넣어 제출하세요.",
     "hint": "맨 위 배열은 회전하기 전 상태입니다. 회전 횟수만큼 앞의 요소를 뒤로 보내 배열을 맞춘 뒤, 조회 함수의 오프셋을 빼서 인덱스를 계산하세요. 비교 대상은 입력을 뒤집은 값입니다.",
     "flagFormat": "COMS{input} (소문자, 숫자, 밑줄)",
     "artifacts": [
@@ -104,9 +104,9 @@
     "title": "javap 속 곱셈과 마스크",
     "category": "REVERSING",
     "difficulty": "INTERMEDIATE",
-    "tier": 10,
+    "tier": 9,
     "summary": "JVM 바이트코드에서 배열 초기화와 곱셈·마스크 연산을 읽어 허용 입력을 계산합니다.",
-    "briefing": "KeyCheck.javap은 javap -c -p로 뽑은 check(String) 메서드의 JVM 바이트코드입니다. check가 true를 돌려주는 입력은 정확히 하나이며, 소문자·숫자·밑줄만으로 이루어져 있습니다. 배열 t의 값(iastore 앞의 상수), 길이 검사, 루프 안의 산술 연산을 읽어 입력을 복원하고 COMS{ } 안에 넣어 제출하세요.",
+    "briefing": "KeyCheck.javap은 javap -c -p로 뽑은 check(String) 메서드의 JVM 바이트코드입니다. check가 true를 돌려주는 입력은 정확히 하나이며, 소문자·숫자·밑줄만으로 이루어져 있습니다. 배열 t의 값(iastore 앞의 상수), 길이 검사, 루프 안의 산술 연산을 읽어 입력을 복원하고 COMS{...} 안에 넣어 제출하세요.",
     "hint": "글자 코드 c와 위치 i에 대해 (c*7+i) & 255가 t[i]와 같습니다. 허용 문자가 많지 않으니 문자마다 하나씩 대입해 보는 것이 가장 빠릅니다. i는 0부터 시작합니다.",
     "flagFormat": "COMS{input} (소문자, 숫자, 밑줄)",
     "artifacts": [
@@ -125,7 +125,7 @@
     "difficulty": "INTERMEDIATE",
     "tier": 8,
     "summary": "CRC32와 합계 검사로 가려진 라이선스 코드를 작은 후보 공간에서 전수 탐색해 찾습니다.",
-    "briefing": "license_check.py는 동아리 연습 서버의 라이선스 코드 검사 함수입니다. check(code)가 True를 돌려주는 코드는 정확히 하나입니다. 코드의 형식은 단어-숫자네자리이고, 단어는 WORDS 목록 중 하나입니다. 가능한 코드를 모두 만들어 검사 조건을 통과하는 것을 찾으세요. 제출할 때는 코드의 하이픈(-)을 밑줄(_)로 바꿔 COMS{ } 안에 넣습니다.",
+    "briefing": "license_check.py는 동아리 연습 서버의 라이선스 코드 검사 함수입니다. check(code)가 True를 돌려주는 코드는 정확히 하나입니다. 코드의 형식은 단어-숫자네자리이고, 단어는 WORDS 목록 중 하나입니다. 가능한 코드를 모두 만들어 검사 조건을 통과하는 것을 찾으세요. 제출할 때는 코드의 하이픈(-)을 밑줄(_)로 바꿔 COMS{...} 안에 넣습니다.",
     "hint": "후보는 8개 단어와 0000부터 9999까지 숫자의 조합 8만 개뿐입니다. 파이썬으로 같은 조건을 그대로 돌리면 몇 초 안에 끝납니다.",
     "flagFormat": "COMS{단어_숫자네자리}",
     "artifacts": [
@@ -142,9 +142,9 @@
     "title": "뒤집고 XOR하는 IL 검사",
     "category": "REVERSING",
     "difficulty": "INTERMEDIATE",
-    "tier": 12,
+    "tier": 9,
     "summary": ".NET IL 목록에서 배열 뒤집기, 반복 키 XOR, 정적 데이터 표를 읽어 입력을 복원합니다.",
-    "briefing": "Verify.il은 ildasm으로 뽑은 Verify(string) 메서드와 정적 데이터 영역입니다. Verify가 true를 돌려주는 입력은 정확히 하나입니다. 입력이 어떻게 변형된 뒤 어떤 배열과 비교되는지(뒤집기, 키 문자열 사용 방식, 정수 배열 데이터의 바이트 순서)를 따라가 입력을 복원하고 COMS{ } 안에 넣어 제출하세요.",
+    "briefing": "Verify.il은 ildasm으로 뽑은 Verify(string) 메서드와 정적 데이터 영역입니다. Verify가 true를 돌려주는 입력은 정확히 하나입니다. 입력이 어떻게 변형된 뒤 어떤 배열과 비교되는지(뒤집기, 키 문자열 사용 방식, 정수 배열 데이터의 바이트 순서)를 따라가 입력을 복원하고 COMS{...} 안에 넣어 제출하세요.",
     "hint": "bytearray는 4바이트씩 리틀 엔디언 정수입니다. 각 정수를 키 문자열의 (인덱스 & 3)번째 글자와 xor한 뒤 이어 붙이면 뒤집힌 입력이 나옵니다. 한 번 더 뒤집으세요.",
     "flagFormat": "COMS{input} (소문자, 숫자, 밑줄)",
     "artifacts": [
@@ -163,7 +163,7 @@
     "difficulty": "ADVANCED",
     "tier": 17,
     "summary": "직접 만든 스택 VM의 인터프리터 소스와 바이트코드 덤프에서 검사 로직을 해석해 입력을 복원합니다.",
-    "briefing": "tinyvm.py는 연습용 스택 VM 인터프리터이고, program.hex는 이 VM이 실행하는 검사 프로그램(바이트코드)의 덤프입니다. run(code, data)가 14를 돌려주는 14바이트 입력이 정확히 하나 있습니다. 명령 정의 표를 보고 프로그램을 글자 단위로 해석해 입력 문자열을 복원한 뒤 COMS{ } 안에 넣어 제출하세요.",
+    "briefing": "tinyvm.py는 연습용 스택 VM 인터프리터이고, program.hex는 이 VM이 실행하는 검사 프로그램(바이트코드)의 덤프입니다. run(code, data)가 14를 돌려주는 14바이트 입력이 정확히 하나 있습니다. 명령 정의 표를 보고 프로그램을 글자 단위로 해석해 입력 문자열을 복원한 뒤 COMS{...} 안에 넣어 제출하세요.",
     "hint": "프로그램은 입력 글자마다 같은 형태(LOAD, PUSH, XOR, ROL, PUSH, ADD, PUSH, ASSERT_EQ)의 13바이트 블록이 반복됩니다. 블록 안의 연산을 거꾸로 적용하거나, run이 돌려주는 통과 횟수를 이용해 글자를 하나씩 맞춰 나갈 수 있습니다.",
     "flagFormat": "COMS{input} (소문자, 숫자, 밑줄)",
     "artifacts": [
@@ -186,7 +186,7 @@
     "difficulty": "ADVANCED",
     "tier": 15,
     "summary": "switch 상태 머신으로 평탄화된 C 함수를 상태 전이 순서대로 읽어 연쇄 조건을 풀어 냅니다.",
-    "briefing": "flat.c는 제어 흐름 평탄화(control flow flattening)가 적용된 키 검사 함수입니다. check가 1을 돌려주는 입력은 정확히 하나입니다. st 값이 어떤 순서로 바뀌는지 따라가며 실제 검사가 무엇인지 정리한 뒤, 입력 문자열을 복원해 COMS{ } 안에 넣어 제출하세요.",
+    "briefing": "flat.c는 제어 흐름 평탄화(control flow flattening)가 적용된 키 검사 함수입니다. check가 1을 돌려주는 입력은 정확히 하나입니다. st 값이 어떤 순서로 바뀌는지 따라가며 실제 검사가 무엇인지 정리한 뒤, 입력 문자열을 복원해 COMS{...} 안에 넣어 제출하세요.",
     "hint": "상태 전이를 적어 보면 실제 동작은 평범한 반복문입니다. 첫 글자는 직접 비교하고, 이후에는 인접한 두 글자의 합이 표의 값과 같아야 합니다. 앞 글자를 알면 다음 글자가 정해집니다.",
     "flagFormat": "COMS{input} (소문자, 숫자, 밑줄)",
     "artifacts": [
@@ -205,7 +205,7 @@
     "difficulty": "ADVANCED",
     "tier": 16,
     "summary": "ptrace 결과로 비교 표를 바꿔치는 검사 함수에서 디버거 없이 실행할 때 쓰이는 진짜 표를 찾아 냅니다.",
-    "briefing": "check.s는 입력 검사 함수 check(rdi = 입력 문자열)의 x86-64 어셈블리(Intel 문법)입니다. 이 함수는 ptrace를 호출해 디버거가 붙어 있는지 확인하고 그 결과에 따라 서로 다른 비교 표를 고릅니다. 디버거 없이 정상 실행했을 때 1을 돌려주는 입력은 정확히 하나입니다. 어느 표가 쓰이는지 분기를 읽어 입력을 복원하고 COMS{ } 안에 넣어 제출하세요. 디버거를 붙여 실행했을 때 통과하는 입력은 정답이 아닙니다.",
+    "briefing": "check.s는 입력 검사 함수 check(rdi = 입력 문자열)의 x86-64 어셈블리(Intel 문법)입니다. 이 함수는 ptrace를 호출해 디버거가 붙어 있는지 확인하고 그 결과에 따라 서로 다른 비교 표를 고릅니다. 디버거 없이 정상 실행했을 때 1을 돌려주는 입력은 정확히 하나입니다. 어느 표가 쓰이는지 분기를 읽어 입력을 복원하고 COMS{...} 안에 넣어 제출하세요. 디버거를 붙여 실행했을 때 통과하는 입력은 정답이 아닙니다.",
     "hint": "ptrace(PTRACE_TRACEME)는 이미 추적 중이면 -1을 돌려줍니다. cmp rax, -1 바로 뒤의 mov와 cmove가 어느 표의 주소를 어느 조건에서 고르는지 따져 보세요. 비교 전에 입력 글자는 위치에 따라 바뀌는 값과 xor됩니다.",
     "flagFormat": "COMS{input} (소문자, 숫자, 밑줄)",
     "artifacts": [
@@ -224,7 +224,7 @@
     "difficulty": "ADVANCED",
     "tier": 14,
     "summary": "컴파일러가 최적화한 x86-64 루프에서 회전, 덧셈, 표 XOR 순서를 읽어 입력을 복원합니다.",
-    "briefing": "check.s는 -O1으로 최적화된 입력 검사 함수 check(rdi = 입력 문자열)의 x86-64 어셈블리(Intel 문법)입니다. 1을 돌려주는 입력은 정확히 하나입니다. 루프 안에서 입력 글자가 어떤 순서로 변형되는지(회전, 덧셈, 표와의 xor)와 마지막 비교값을 읽어 입력을 복원하고 COMS{ } 안에 넣어 제출하세요. 변형은 모두 8비트 단위로 이루어집니다.",
+    "briefing": "check.s는 -O1으로 최적화된 입력 검사 함수 check(rdi = 입력 문자열)의 x86-64 어셈블리(Intel 문법)입니다. 1을 돌려주는 입력은 정확히 하나입니다. 루프 안에서 입력 글자가 어떤 순서로 변형되는지(회전, 덧셈, 표와의 xor)와 마지막 비교값을 읽어 입력을 복원하고 COMS{...} 안에 넣어 제출하세요. 변형은 모두 8비트 단위로 이루어집니다.",
     "hint": "정방향 순서는 rol dl, n, 그 결과에 인덱스 rcx 더하기, 표 값과 xor, 마지막에 상수와 비교입니다. 비교 상수는 음수로 표시되어 있으니 8비트로 바꿔 읽으세요. 역방향으로 xor, 뺄셈, 오른쪽 회전을 적용하면 됩니다.",
     "flagFormat": "COMS{input} (소문자, 숫자, 밑줄)",
     "artifacts": [

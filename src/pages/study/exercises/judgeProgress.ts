@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../../contexts/useAuth'
-import { sessionGeneration } from '../../../services/apiClient'
+import { renewSessionAfter401, sessionGeneration } from '../../../services/apiClient'
 import { numberedProblemPath } from './problemNumbers'
 
 export interface JudgeProgress { solved: number[]; solvedToday: number; streak: number }
@@ -22,7 +22,11 @@ export function useJudgeProgress(enabled: boolean): JudgeProgress | null {
     staleTime: 0,
     refetchOnMount: 'always',
     queryFn: async ({ signal }) => {
-      const response = await fetch('/study/api/progress', { credentials: 'same-origin', cache: 'no-store', signal })
+      const generation = sessionGeneration()
+      const attempt = () => fetch('/study/api/progress', { credentials: 'same-origin', cache: 'no-store', signal })
+      let response = await attempt()
+      // An expired access cookie with a live refresh cookie: renew once and retry.
+      if (response.status === 401 && await renewSessionAfter401(generation) === 'refreshed') response = await attempt()
       return response.ok ? readJudgeProgress(await response.json()) : null
     },
   })

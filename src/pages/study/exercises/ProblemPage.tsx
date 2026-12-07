@@ -291,7 +291,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
     if (result.kind !== 'output' && result.kind !== 'graded') { setMessage(result.messageKo ?? `${kind === 'run' ? '실행' : '채점'}에 실패했어요.`); return false }
     setMessage(''); setNeedsLogin(false); return true
   }
-  const run = useCallback(async () => {
+  const run = useCallback(async (input = stdin) => {
     if (web || busy || countdown) return
     setActivePanel('results')
     setRunningKind('run')
@@ -300,7 +300,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
     const controller = new AbortController(); abortRef.current = controller
     try {
       const code = buildProgram(problem, lang, codeRef.current[lang] ?? '')
-      const result = await runRemote(lang, code, stdin, controller.signal)
+      const result = await runRemote(lang, code, input, controller.signal)
       if (!finish('run', result)) return
       if (result.kind === 'output') {
         setSingle(result.output)
@@ -344,7 +344,10 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
         if (number !== undefined) {
           void queryClient.invalidateQueries({ queryKey: ['judge-catalog-stats'] })
           void queryClient.invalidateQueries({ queryKey: [SUBMISSIONS_KEY] })
-          if (result.grade.solved) void queryClient.invalidateQueries({ queryKey: ['judge-solvers', user.studentId, number] })
+          if (result.grade.solved) {
+            void queryClient.invalidateQueries({ queryKey: ['judge-solvers', user.studentId, number] })
+            void queryClient.invalidateQueries({ queryKey: ['judge-progress'] })
+          }
         }
         editorRef.current?.setDiagnostics(result.grade.diagnostics.filter((diagnostic) => diagnostic.source === 'student'))
         recordAttempt(problem.id, lang, result.grade.solved)
@@ -412,7 +415,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
   const statementCore = <>
     <MiniMarkdown text={problem.statement} />
     {!web && <>{problem.inputSpec && <section className="ex-spec"><h2>입력</h2><MiniMarkdown text={problem.inputSpec} /></section>}{problem.outputSpec && <section className="ex-spec"><h2>출력</h2><MiniMarkdown text={problem.outputSpec} /></section>}
-      <section className="ex-examples"><h2>예제</h2>{problem.examples.map((example, index) => <div className="ex-example" key={index}><h3>예제 {index + 1}</h3><OutputBox title="입력" value={example.stdin} /><button type="button" onClick={() => void navigator.clipboard.writeText(example.stdin)}>입력 복사</button><OutputBox title="출력" value={example.expected} /><button type="button" onClick={() => void navigator.clipboard.writeText(example.expected)}>출력 복사</button>{example.explain && <p>{example.explain}</p>}</div>)}</section></>}
+      <section className="ex-examples"><h2>예제</h2>{problem.examples.map((example, index) => <div className="ex-example" key={index}><h3>예제 {index + 1}</h3><OutputBox title="입력" value={example.stdin} /><button type="button" onClick={() => void navigator.clipboard.writeText(example.stdin)}>입력 복사</button><button type="button" onClick={() => { setStdin(example.stdin); if (split && !wide && view !== 'submit') navigate(viewTo('submit')); void run(example.stdin) }} disabled={busy || countdown > 0}>이 입력으로 실행</button><OutputBox title="출력" value={example.expected} /><button type="button" onClick={() => void navigator.clipboard.writeText(example.expected)}>출력 복사</button>{example.explain && <p>{example.explain}</p>}</div>)}</section></>}
   </>
   const favorite = number !== undefined && favorites.enabled
     ? <FavoriteButton active={favorites.has(String(number))} label={`${number}번 ${problem.title}`} onToggle={() => favorites.toggle(String(number))} /> : null
@@ -436,9 +439,9 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
     {!busy && !message && !single && !grade && !exampleReport && <p className="judge-result-empty">실행하거나 제출하면 결과가 여기에 표시됩니다.</p>}
     {busy && <p role="status">{runningKind === 'grade' ? '채점 중...' : runningKind === 'examples' ? '예제를 실행하는 중...' : '실행 중...'}</p>}
     {message && <div className="ex-busy" role={needsLogin ? 'alert' : 'status'}><p>{message}{countdown > 0 && ` ${countdown}초 후 다시 시도할 수 있어요.`}</p>{needsLogin && <button type="button" onClick={login}>로그인하러 가기</button>}</div>}
-    {single && <div className="ex-results" role="status"><h2>{single.stage === 'compile' && !single.ok ? '컴파일 오류' : single.timedOut ? '시간 초과' : single.exitCode ? '실행 오류' : '실행 결과'}</h2><OutputBox title="출력" value={single.stdout} />{single.stderr && <OutputBox title="오류 출력" value={single.stderr} />}{mapDiagnostics(single.diagnostics, problem, lang, currentCode).map((diagnostic, index) => <button key={index} type="button" onClick={() => focusDiagnostic(diagnostic)}>{diagnostic.source === 'harness' ? '채점 코드' : `${diagnostic.line}번째 줄`}: {diagnostic.message}</button>)}</div>}
-    {exampleReport && <div className="ex-results" aria-live="polite" data-example-results><div className={`ex-summary${exampleReport.solved ? ' ex-success' : ''}`} role="status"><h2>{exampleReport.compileError ? '컴파일 에러' : `예제 ${exampleReport.passed}/${exampleReport.total} 통과`}</h2>{problem.examples.length > MAX_EXAMPLE_RUNS && <p>예제가 많아 앞의 {MAX_EXAMPLE_RUNS}개만 실행했어요.</p>}</div>{exampleReport.compileError && <OutputBox title="컴파일 오류" value={exampleReport.stderr} />}{exampleReport.diagnostics.map((diagnostic, index) => <button key={index} type="button" onClick={() => focusDiagnostic(diagnostic)}>{diagnostic.source === 'harness' ? '채점 코드' : `${diagnostic.line}번째 줄`}: {diagnostic.message}</button>)}<CaseDetails cases={exampleReport.cases} label="예제" /></div>}
-    {grade && <div className="ex-results" aria-live="polite"><div ref={summaryRef} tabIndex={-1} data-ex-result-summary className={`ex-summary${grade.solved ? ' ex-success' : ''}`} role="status"><h2>{grade.compileError ? '컴파일 에러' : `${grade.passed}/${grade.total} 통과`}</h2>{grade.solved && <p>문제를 해결했어요!</p>}{grade.progress && <p>누적 {grade.progress.solved.length}문제 해결{grade.progress.streak > 0 && ` · ${grade.progress.streak}일 연속 풀이`}</p>}{split && <p><Link className="judge-tools-link" to={viewTo('status')}>내 제출에서 보기</Link></p>}</div>{grade.compileError && <OutputBox title="컴파일 오류" value={grade.stderr} />}{grade.diagnostics.map((diagnostic, index) => <button key={index} type="button" onClick={() => focusDiagnostic(diagnostic)}>{diagnostic.source === 'harness' ? '채점 코드' : `${diagnostic.line}번째 줄`}: {diagnostic.message}</button>)}{grade.privateCases
+    {single && <div className="ex-results" role="status"><h2>{single.stage === 'compile' && !single.ok ? '컴파일 오류' : single.timedOut ? '시간 초과' : single.exitCode ? '실행 오류' : '실행 결과'}</h2><OutputBox title="출력" value={single.stdout} />{single.stderr && <OutputBox title="오류 출력" value={single.stderr} />}{mapDiagnostics(single.diagnostics, problem, lang, currentCode).map((diagnostic, index) => <button key={index} type="button" onClick={() => focusDiagnostic(diagnostic)}>{diagnostic.source === 'harness' ? '채점 코드' : `${diagnostic.line}번째 줄`}: {diagnostic.message}{diagnostic.hintKo && <small className="ex-diag-hint">힌트: {diagnostic.hintKo}</small>}</button>)}</div>}
+    {exampleReport && <div className="ex-results" aria-live="polite" data-example-results><div className={`ex-summary${exampleReport.solved ? ' ex-success' : ''}`} role="status"><h2>{exampleReport.compileError ? '컴파일 에러' : `예제 ${exampleReport.passed}/${exampleReport.total} 통과`}</h2>{problem.examples.length > MAX_EXAMPLE_RUNS && <p>예제가 많아 앞의 {MAX_EXAMPLE_RUNS}개만 실행했어요.</p>}</div>{exampleReport.compileError && <OutputBox title="컴파일 오류" value={exampleReport.stderr} />}{exampleReport.diagnostics.map((diagnostic, index) => <button key={index} type="button" onClick={() => focusDiagnostic(diagnostic)}>{diagnostic.source === 'harness' ? '채점 코드' : `${diagnostic.line}번째 줄`}: {diagnostic.message}{diagnostic.hintKo && <small className="ex-diag-hint">힌트: {diagnostic.hintKo}</small>}</button>)}<CaseDetails cases={exampleReport.cases} label="예제" /></div>}
+    {grade && <div className="ex-results" aria-live="polite"><div ref={summaryRef} tabIndex={-1} data-ex-result-summary className={`ex-summary${grade.solved ? ' ex-success' : ''}`} role="status"><h2>{grade.compileError ? '컴파일 에러' : `${grade.passed}/${grade.total} 통과`}</h2>{grade.solved && <p>문제를 해결했어요!</p>}{grade.progress && <p>누적 {grade.progress.solved.length}문제 해결{grade.progress.streak > 0 && ` · ${grade.progress.streak}일 연속 풀이`}</p>}{split && <p><Link className="judge-tools-link" to={viewTo('status')}>내 제출에서 보기</Link></p>}</div>{grade.compileError && <OutputBox title="컴파일 오류" value={grade.stderr} />}{grade.diagnostics.map((diagnostic, index) => <button key={index} type="button" onClick={() => focusDiagnostic(diagnostic)}>{diagnostic.source === 'harness' ? '채점 코드' : `${diagnostic.line}번째 줄`}: {diagnostic.message}{diagnostic.hintKo && <small className="ex-diag-hint">힌트: {diagnostic.hintKo}</small>}</button>)}{grade.privateCases
       ? <ol className="judge-verdict-list">{grade.cases.map((test) => <li key={test.index} data-result={test.verdict}>테스트 {test.index + 1}<strong>{test.label}</strong></li>)}</ol>
       : <CaseDetails cases={grade.cases} label="테스트" />}
     </div>}

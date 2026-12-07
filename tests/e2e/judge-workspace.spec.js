@@ -355,3 +355,19 @@ test('the split workspace stays centered at a capped width on large windows, wit
     expect(tier.x - (title.x + title.width)).toBeLessThan(160)
   }
 })
+
+test('"이 입력으로 실행" on a narrow statement tab opens the code tab and shows the result', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  let stdin
+  await page.route('**/study/api/run', (route) => {
+    stdin = route.request().postDataJSON().stdin
+    return route.fulfill({ json: { ok: true, stage: 'run', stdout: '42\n', stderr: '', exitCode: 0, diagnostics: [], timeMs: 3 } })
+  })
+  await page.goto('/study/algorithms/1100')
+  await page.getByRole('button', { name: '이 입력으로 실행' }).first().click()
+  await expect(page).toHaveURL(/\/study\/algorithms\/1100\/submit/)
+  await expect(page.locator('#judge-results')).toContainText('42')
+  expect(stdin).toBeTruthy()
+})

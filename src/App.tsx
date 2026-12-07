@@ -98,6 +98,9 @@ const IntroPlayback = lazy(() => import('./components/common/ComsIntro').then(({
 
 const FONTS_QUERY_KEY = ['app-shell', 'fonts']
 
+// A judge or CTF problem keeps its workspace (typed code, flag) when only the trailing view segment changes.
+const pageKey = (pathname: string) => pathname.replace(/(.)\/$/, '$1').replace(/^(\/study\/(?:algorithms\/[1-9]\d*|ctf\/[^/]+))\/(?:submit|status|solvers|reviews|help)$/, '$1')
+
 function App() {
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -224,7 +227,7 @@ function App() {
       {(introPreview || (location.pathname === '/' && introStyle !== 'off')) && <IntroPlayback home={location.pathname === '/'} introStyle={introStyle} preview={introPreview} onComplete={finishIntroPreview} />}
       <ScrollToTop />
       <GlobalNavigation />
-      <div key={location.pathname} id="main-content" tabIndex={-1} className={`coms-page-enter${location.pathname === '/' ? '' : ' coms-inner-page'}`}>
+      <div key={pageKey(location.pathname)} id="main-content" tabIndex={-1} className={`coms-page-enter${location.pathname === '/' ? '' : ' coms-inner-page'}`}>
       <RouteErrorBoundary>
       <Routes location={location}>
         <Route path="/" element={<HomeView />} />
