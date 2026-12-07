@@ -13,6 +13,8 @@ import com.coms.backend.repository.ClubEventRepository;
 import com.coms.backend.repository.ClubEventRsvpRepository;
 import com.coms.backend.repository.ClubEventVoteRepository;
 import com.coms.backend.repository.MemberRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.Resource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -41,6 +43,7 @@ import java.util.stream.Collectors;
 @Transactional
 public class ClubEventService {
 
+    private static final Logger log = LoggerFactory.getLogger(ClubEventService.class);
     private static final long MAX_ENTRY_FILE_BYTES = 50L * 1024 * 1024;
     private static final int MAX_TITLE_LENGTH = 150;
     private static final int MAX_DESCRIPTION_LENGTH = 2_000;
@@ -601,10 +604,20 @@ public class ClubEventService {
     private void deleteAfterCommit(String storedName) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override public void afterCommit() { storageService.delete(storedName); }
+                @Override public void afterCommit() { deleteStoredFile(storedName); }
             });
         } else {
+            deleteStoredFile(storedName);
+        }
+    }
+
+    // The rows are already committed by now. A file that cannot be removed is only logged: throwing
+    // would turn a finished deletion into a 500 and skip the remaining files.
+    private void deleteStoredFile(String storedName) {
+        try {
             storageService.delete(storedName);
+        } catch (RuntimeException e) {
+            log.warn("Could not delete stored event file {}", storedName, e);
         }
     }
 }

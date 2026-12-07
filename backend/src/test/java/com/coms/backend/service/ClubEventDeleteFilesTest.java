@@ -1,6 +1,7 @@
 package com.coms.backend.service;
 
 import com.coms.backend.domain.ClubEvent;
+import com.coms.backend.domain.ClubEventEntryFile;
 import com.coms.backend.domain.Member;
 import com.coms.backend.repository.ClubEventEntryFileRepository;
 import com.coms.backend.repository.ClubEventEntryRepository;
@@ -120,13 +121,32 @@ class ClubEventDeleteFilesTest {
         verify(storageService).delete(stored);
     }
 
-    private com.coms.backend.dto.ClubEventResponse eventWithEntry() throws Exception {
+    @Test
+    void aFileThatCannotBeRemovedDoesNotFailTheCommittedDeletionOrSkipTheRest() throws Exception {
+        var event = eventWithEntry("spring.pdf", "summer.pdf");
+        Long entryId = entryRepository.findByClubEventIdOrderByPositionAscCreatedAtAsc(event.id()).get(0).getId();
+        List<String> stored = entryFileRepository.findByEntryIdOrderByPositionAsc(entryId).stream()
+                .map(ClubEventEntryFile::getStoredName).toList();
+        assertThat(stored).hasSize(2);
+        clearInvocations(storageService);
+        doThrow(new IllegalStateException("disk went away")).when(storageService).delete(stored.get(0));
+
+        clubEventService.deleteEvent(event.id());
+
+        assertThat(clubEventRepository.findById(event.id())).isEmpty();
+        verify(storageService).delete(stored.get(1));
+    }
+
+    private com.coms.backend.dto.ClubEventResponse eventWithEntry(String... filenames) throws Exception {
         LocalDateTime now = LocalDateTime.now(clock);
         var event = clubEventService.createEvent("회지 인기투표", null,
                 now.minusHours(1), now.plusDays(1), "2026123456");
-        clubEventService.addEntry(event.id(), "봄호", "편집팀", null, null, null, null, null,
-                List.of(new MockMultipartFile("file", "spring.pdf", "application/pdf", "%PDF-event".getBytes())),
-                "2026123456");
+        List<org.springframework.web.multipart.MultipartFile> files = java.util.Arrays.stream(
+                        filenames.length == 0 ? new String[]{"spring.pdf"} : filenames)
+                .map(name -> (org.springframework.web.multipart.MultipartFile) new MockMultipartFile(
+                        "file", name, "application/pdf", "%PDF-event".getBytes()))
+                .toList();
+        clubEventService.addEntry(event.id(), "봄호", "편집팀", null, null, null, null, null, files, "2026123456");
         return event;
     }
 
