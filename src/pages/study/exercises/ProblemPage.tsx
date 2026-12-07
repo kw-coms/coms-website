@@ -344,7 +344,10 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
         if (number !== undefined) {
           void queryClient.invalidateQueries({ queryKey: ['judge-catalog-stats'] })
           void queryClient.invalidateQueries({ queryKey: [SUBMISSIONS_KEY] })
-          if (result.grade.solved) void queryClient.invalidateQueries({ queryKey: ['judge-solvers', user.studentId, number] })
+          if (result.grade.solved) {
+            void queryClient.invalidateQueries({ queryKey: ['judge-solvers', user.studentId, number] })
+            void queryClient.invalidateQueries({ queryKey: ['judge-progress'] })
+          }
         }
         editorRef.current?.setDiagnostics(result.grade.diagnostics.filter((diagnostic) => diagnostic.source === 'student'))
         recordAttempt(problem.id, lang, result.grade.solved)
