@@ -1,7 +1,7 @@
 .tp-page { max-width: 960px; }
 .tp-card {
   padding: clamp(16px, 3.5vw, 28px);
-  border-radius: 20px;
+  border-radius: var(--r-md);
   background: var(--app-surface-soft);
   min-width: 0;
 }

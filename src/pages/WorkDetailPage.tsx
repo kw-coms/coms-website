@@ -87,12 +87,12 @@ function WorkDetail({ workId }: { workId: number }) {
                 <button type="button" aria-pressed={Boolean(work.likedByMe)} disabled={likePending} onClick={like} className="apple-action-secondary min-h-11 px-4 text-sm">{likePending ? '저장 중…' : work.likedByMe ? '추천 취소' : '추천하기'}</button>
               ) : !authLoading && <Link to="/login" state={{ from: location }} className="font-semibold text-[var(--app-accent-text)] underline">추천하려면 로그인</Link>}
             </div>
-            {likeError && <p role="alert" className="mt-3 text-sm text-[var(--app-danger)]">{likeError}</p>}
+            {likeError && <p role="alert" className="ui-error mt-3">{likeError}</p>}
             {link && <div className="flex flex-wrap items-baseline gap-3"><a href={link} target="_blank" rel="noreferrer" className="apple-action-primary mt-6 inline-flex min-h-11 items-center gap-2 px-5 text-sm">작품 열기 <ArrowUpRight size={16} aria-hidden="true" /></a><span className="break-all text-sm text-[var(--app-muted)]">{projectAddressLabel(work.linkUrl)}</span></div>}
             {images.length > 0 && <section aria-label="작품 사진" className="mt-7 grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3">
               {images.map(({ id, href }, index) => (
                 <a key={id} href={href} target="_blank" rel="noreferrer" aria-label={`${work.title} 사진 ${index + 1} 크게 보기`}
-                  className={`min-w-0 overflow-hidden rounded-xl border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] ${index === 0 ? 'col-span-full aspect-video' : 'aspect-[4/3]'}`}>
+                  className={`min-w-0 overflow-hidden rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] ${index === 0 ? 'col-span-full aspect-video' : 'aspect-[4/3]'}`}>
                   <img src={href} alt={`${work.title} 사진 ${index + 1}`} loading={index === 0 ? 'eager' : 'lazy'} decoding="async"
                     className="block size-full object-contain" />
                 </a>
