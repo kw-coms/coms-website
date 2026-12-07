@@ -194,7 +194,9 @@ test('CTF report: the draft does not follow to another problem, Escape returns f
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(opener).toBeFocused()
-  await page.goto('/study/ctf/3')
+  // In-app navigation keeps the page mounted: only the key on the report resets the draft.
+  await page.getByRole('navigation', { name: '이전·다음 문제' }).getByRole('link', { name: /다음 문제/ }).click()
+  await expect(page).toHaveURL(/\/study\/ctf\/3/)
   await page.getByRole('button', { name: '오류 신고' }).click()
   await expect(page.getByRole('dialog').getByRole('textbox')).toHaveValue('')
   await page.keyboard.press('Escape')
@@ -231,4 +233,35 @@ test('report: off by the site setting shows the notice, and an expired session i
   await page.getByRole('button', { name: '신고 보내기' }).click()
   await expect(page.getByRole('dialog').getByRole('status')).toContainText('신고를 보냈어요')
   expect([asks, refreshes]).toEqual([2, 1])
+})
+
+test('CTF: solving from an unsolved + gold list keeps the gold filter for prev/next', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  const gold = (id, number) => ({ ...app, id, number, title: `골드 ${number}`, tier: 14 })
+  const silver = { ...app, id: 'silver-3', number: 3, title: '실버 3', tier: 8 }
+  const items = [gold('g-2', 2), silver, gold('g-4', 4), gold('g-5', 5)]
+  let solved = false
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: items }))
+  await page.route('**/api/ctf/progress', (route) => route.fulfill({ json: { solvedIds: solved ? ['g-4'] : [] } }))
+  await page.route(/\/api\/ctf\/challenges\/[a-z0-9-]+$/, (route) => route.fulfill({ json: {
+    challenge: items[0], briefing: 'b', hint: 'h', flagFormat: 'COMS{...}', artifacts: [{ name: 'a.txt', content: 'x' }],
+  } }))
+  await page.route(/\/api\/ctf\/challenges\/[a-z0-9-]+\/(vote|solvers)$/, (route) => route.fulfill({ json: { count: 0, median: null, ownVote: null, canVote: false } }))
+  await page.route('**/api/ctf/challenges/g-4/submissions', (route) => { solved = true; return route.fulfill({ json: { correct: true, firstSolve: true } }) })
+  await page.goto('/study/ctf/4?status=unsolved&tier=gold')
+  const step = page.getByRole('navigation', { name: '이전·다음 문제' })
+  await expect(step.getByRole('link', { name: /이전 문제/ })).toHaveAttribute('href', /\/study\/ctf\/2\?.*tier=gold/)
+  await page.getByLabel('찾은 플래그').fill('COMS{x}')
+  await page.getByRole('button', { name: '제출하고 확인' }).click()
+  await expect(page.getByText('✓ 해결한 문제')).toBeVisible()
+  // Neighbours stay inside gold (the silver 3 is skipped) while the status filter is gone.
+  const prev = await step.getByRole('link', { name: /이전 문제/ }).getAttribute('href')
+  const next = await step.getByRole('link', { name: /다음 문제/ }).getAttribute('href')
+  expect(prev).toMatch(/^\/study\/ctf\/2\?/)
+  expect(next).toMatch(/^\/study\/ctf\/5\?/)
+  for (const href of [prev, next]) {
+    expect(href).toContain('tier=gold')
+    expect(href).not.toContain('status=')
+  }
 })

@@ -13,7 +13,7 @@ import ClubVote from '../study/exercises/ClubVote'
 import ClubReviews from '../study/exercises/ClubReviews'
 import ProblemReport from '../study/exercises/ProblemReport'
 import { CTF_CATEGORIES } from './ctfLabels'
-import { CTF_MAX_TIER, ctfPath, ctfVoted, filterCtf, parseCtfFilters } from './ctfFilter'
+import { CTF_MAX_TIER, ctfPath, ctfTierFamily, ctfVoted, filterCtf, parseCtfFilters } from './ctfFilter'
 import '../study/study.css'
 import '../study/exercises/exercises.css'
 import '../study/exercises/problem-workspace.css'
@@ -82,13 +82,15 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
   const filtered = filterCtf(catalog, parsed, solvedIds, favorites.ids)
   // Solving, unstarring or a vote that moves the tier drops the open challenge from a status, favorites or tier filter: keep the rest of the filters.
   const stays = filtered.some((item) => item.id === id)
-  const order = stays ? filtered : filterCtf(catalog, { ...parsed, status: '', favorites: false, tier: '' }, solvedIds, favorites.ids)
+  // The tier filter goes only when the open challenge no longer belongs to the chosen tier family.
+  const dropTier = Boolean(parsed.tier) && (!current || ctfTierFamily(current) !== parsed.tier)
+  const order = stays ? filtered : filterCtf(catalog, { ...parsed, status: '', favorites: false, tier: dropTier ? '' : parsed.tier }, solvedIds, favorites.ids)
   const linkSearch = (() => {
     if (stays) return search
     const next = new URLSearchParams(search)
     next.delete('status')
     next.delete('fav')
-    next.delete('tier')
+    if (dropTier) next.delete('tier')
     return next.size ? `?${next}` : ''
   })()
   const at = order.findIndex((item) => item.id === id)

@@ -18,11 +18,12 @@ export default function ProblemReport({ label }: { label: string }) {
   const [done, setDone] = useState(false)
   const settings = useQuery({ queryKey: ['site-settings', 'public'], queryFn: getPublicSiteSettings })
   // Only a loaded "off" blocks the form; a failed settings request still lets the server answer.
-  const unavailable = settings.data !== undefined && !settings.data.askEnabled
+  const unavailable = settings.data !== undefined && !settings.data.askEnabled && !settings.isFetching
   const prefix = `[${label}] `
 
   const close = () => dialog.current?.close()
-  const open = () => { setDone(false); setError(''); dialog.current?.showModal() }
+  // A cached "off" may be stale: ask again each time the dialog opens.
+  const open = () => { setDone(false); setError(''); dialog.current?.showModal(); void settings.refetch() }
   const post = async (payload: AskPayload) => {
     const generation = sessionGeneration()
     try {
