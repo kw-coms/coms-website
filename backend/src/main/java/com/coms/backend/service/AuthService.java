@@ -285,7 +285,10 @@ public class AuthService implements UserDetailsService {
             return;
         }
 
-        findPasswordResetMember(studentId, normalizedEmail)
+        // Locked: a second request for the same account waits here, then sees the first one's
+        // cooldown and returns quietly. Unlocked, both sent a mail and the later commit failed on
+        // the version column with a 409 that only an existing account could produce.
+        lockPasswordResetMember(studentId, normalizedEmail)
                 .filter(member -> !bannedStudentService.isBanned(member.getStudentId()))
                 .ifPresent(member -> {
                     if (isPasswordResetResendOnCooldown(member)) {
@@ -325,8 +328,7 @@ public class AuthService implements UserDetailsService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "인증 정보가 올바르지 않습니다.");
         }
 
-        Member member = findPasswordResetMember(studentId, normalizedEmail)
-                .flatMap(found -> memberRepository.findWithLockById(found.getId()))
+        Member member = lockPasswordResetMember(studentId, normalizedEmail)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "인증 정보가 올바르지 않습니다."));
         bannedStudentService.ensureNotBanned(member.getStudentId());
 
@@ -411,7 +413,7 @@ public class AuthService implements UserDetailsService {
 
     public boolean requestEmailVerification(String studentId) {
         bannedStudentService.ensureNotBanned(studentId);
-        Member member = memberRepository.findByStudentId(studentId)
+        Member member = memberRepository.findWithLockByStudentId(studentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (member.isEmailVerified()) {
             return true;
@@ -430,8 +432,7 @@ public class AuthService implements UserDetailsService {
     // Invalid-code attempts and expiry cleanup must survive the 400 response.
     @Transactional(noRollbackFor = ResponseStatusException.class)
     public boolean confirmEmailVerification(String studentId, String code) {
-        Member member = findMemberByIdentifier(studentId)
-                .flatMap(found -> memberRepository.findWithLockById(found.getId()))
+        Member member = lockMemberByIdentifier(studentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         bannedStudentService.ensureNotBanned(member.getStudentId());
 
@@ -533,13 +534,26 @@ public class AuthService implements UserDetailsService {
         return member.getEmail() != null && member.getEmail().equalsIgnoreCase(email);
     }
 
-    private java.util.Optional<Member> findPasswordResetMember(String studentId, String email) {
+    // Code requests and confirms lock the member on the first read. Reading it unlocked first and
+    // locking it by id afterwards kept the unlocked copy in the persistence context: a confirm
+    // that waited on another one went on with the old attempt count, and with the version column
+    // it failed with a 409 instead.
+    private java.util.Optional<Member> lockPasswordResetMember(String studentId, String email) {
         String normalizedStudentId = normalizeNullable(studentId);
         if (normalizedStudentId != null) {
-            return memberRepository.findByStudentId(normalizedStudentId)
+            return memberRepository.findWithLockByStudentId(normalizedStudentId)
                     .filter(member -> emailMatches(member, email));
         }
-        return memberRepository.findByEmailIgnoreCase(email);
+        return memberRepository.findWithLockByEmailIgnoreCase(email);
+    }
+
+    private java.util.Optional<Member> lockMemberByIdentifier(String identifier) {
+        String normalized = normalizeNullable(identifier);
+        if (normalized == null) {
+            return java.util.Optional.empty();
+        }
+        return memberRepository.findWithLockByStudentId(normalized)
+                .or(() -> memberRepository.findWithLockByEmailIgnoreCase(normalized));
     }
 
     private String newSixDigitCode() {
