@@ -169,18 +169,19 @@ public class LocalStorageService implements StorageService {
      * (EXIF GPS coordinates, camera/device identifiers, timestamps). The header dimensions are
      * checked before the full decode so an attacker cannot exhaust heap with a small file that
      * expands to a huge pixel buffer (decompression bomb). Returns {@code null} for formats ImageIO
-     * cannot losslessly re-write so the caller can fall back to a raw copy; a JPEG/PNG that does not
-     * decode is rejected instead.
+     * cannot losslessly re-write so the caller can fall back to a raw copy; a JPEG/PNG/GIF that does
+     * not decode is rejected instead, and a GIF is decoded only to prove it is one.
      */
     private byte[] stripImageMetadata(MultipartFile file, String contentType) throws IOException {
         String format = reencodeFormat(contentType);
-        if (format == null) {
+        boolean gif = "image/gif".equals(contentType);
+        if (format == null && !gif) {
             return null;
         }
         BufferedImage image;
         try (InputStream in = file.getInputStream();
              ImageInputStream iis = ImageIO.createImageInputStream(in)) {
-            // A declared JPEG/PNG that does not decode is not an image: refuse it rather than let
+            // A declared JPEG/PNG/GIF that does not decode is not an image: refuse it rather than let
             // the caller fall back to storing (and later serving inline) the raw bytes.
             Iterator<ImageReader> readers = iis == null ? java.util.Collections.emptyIterator() : ImageIO.getImageReaders(iis);
             if (!readers.hasNext()) {
@@ -203,6 +204,11 @@ public class LocalStorageService implements StorageService {
         }
         if (image == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 파일을 읽을 수 없습니다.");
+        }
+        if (gif) {
+            // Decoded and size-checked, so it is a real picture; re-encoding would drop the
+            // animation, so the caller stores it as-is.
+            return null;
         }
         if ("jpg".equals(format)) {
             // The metadata dropped below includes the tag that says which way is up. Cameras

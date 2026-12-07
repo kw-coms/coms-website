@@ -31,7 +31,7 @@ class LocalStorageServiceTest {
     @Test
     void storedNameUsesOnlyUuidAndValidatedExtensionEvenForLongClientName() throws Exception {
         String longName = "한".repeat(200) + ".html";
-        var file = new MockMultipartFile("image", longName, "image/gif", "GIF89a".getBytes(StandardCharsets.US_ASCII));
+        var file = new MockMultipartFile("image", longName, "image/gif", gif());
         var storage = new LocalStorageService(uploads.toString());
 
         String stored = storage.storeImage(file, "image/gif", "gif");
@@ -66,6 +66,34 @@ class LocalStorageServiceTest {
         try (var listing = Files.list(uploads)) {
             assertThat(listing.count()).isZero();
         }
+    }
+
+    @Test
+    void declaredGifMustDecodeWithinThePixelLimitBeforeItIsStoredAsIs() throws Exception {
+        var storage = new LocalStorageService(uploads.toString());
+        byte[] garbage = "GIF89a<html><script>alert(1)</script>".getBytes(StandardCharsets.US_ASCII);
+        // A frame that says 65535 x 65535: about 4.3 billion pixels from a few dozen bytes.
+        byte[] huge = {'G', 'I', 'F', '8', '9', 'a', (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, 0, 0, 0,
+                0x2C, 0, 0, 0, 0, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, 0, 2, 2, 0x4C, 0x01, 0, 0x3B};
+        for (byte[] bytes : new byte[][]{garbage, huge}) {
+            var file = new MockMultipartFile("image", "x.gif", "image/gif", bytes);
+            assertThatThrownBy(() -> storage.storeImage(file, "image/gif"))
+                    .isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class,
+                            ex -> assertThat(ex.getStatusCode().value()).isEqualTo(400));
+        }
+        try (var listing = Files.list(uploads)) {
+            assertThat(listing.count()).isZero();
+        }
+
+        byte[] real = gif();
+        String stored = storage.storeImage(new MockMultipartFile("image", "ok.gif", "image/gif", real), "image/gif");
+        assertThat(Files.readAllBytes(uploads.resolve(stored))).isEqualTo(real);
+    }
+
+    private static byte[] gif() throws IOException {
+        var out = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB), "gif", out);
+        return out.toByteArray();
     }
 
     @Test

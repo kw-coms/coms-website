@@ -28,7 +28,8 @@ final class UploadSniffer {
     private static final byte[] PDF = {0x25, 0x50, 0x44, 0x46};             // "%PDF"
     private static final byte[] PNG = {(byte) 0x89, 0x50, 0x4E, 0x47};
     private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};
-    private static final byte[] GIF = {0x47, 0x49, 0x46, 0x38};             // "GIF8" (87a and 89a)
+    private static final byte[] GIF87A = {0x47, 0x49, 0x46, 0x38, 0x37, 0x61}; // "GIF87a"
+    private static final byte[] GIF89A = {0x47, 0x49, 0x46, 0x38, 0x39, 0x61}; // "GIF89a"
     private static final byte[] RIFF = {0x52, 0x49, 0x46, 0x46};            // "RIFF"
     private static final byte[] WEBP = {0x57, 0x45, 0x42, 0x50};            // "WEBP" at offset 8
 
@@ -81,7 +82,7 @@ final class UploadSniffer {
     static ImageType imageType(byte[] header) {
         if (startsWith(header, PNG)) return ImageType.PNG;
         if (startsWith(header, JPEG)) return ImageType.JPEG;
-        if (startsWith(header, GIF)) return ImageType.GIF;
+        if (startsWith(header, GIF87A) || startsWith(header, GIF89A)) return ImageType.GIF;
         if (startsWith(header, RIFF) && regionMatches(header, 8, WEBP)) return ImageType.WEBP;
         return null;
     }

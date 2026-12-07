@@ -48,6 +48,13 @@ class UploadSnifferTest {
     }
 
     @Test
+    void gifNeedsItsWholeSixByteSignature() {
+        assertThat(UploadSniffer.imageType("GIF87a".getBytes())).isEqualTo(UploadSniffer.ImageType.GIF);
+        assertThat(UploadSniffer.imageType("GIF8<html>".getBytes())).isNull();
+        assertThat(UploadSniffer.imageType("GIF8".getBytes())).isNull();
+    }
+
+    @Test
     void reportsNoImageForHtmlAndTruncatedContent() {
         assertThat(UploadSniffer.imageType("<html><script>".getBytes())).isNull();
         assertThat(UploadSniffer.imageType(new byte[]{(byte) 0xFF, (byte) 0xD8})).isNull();
