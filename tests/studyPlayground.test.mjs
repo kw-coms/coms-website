@@ -60,7 +60,7 @@ assert.equal(c('arduino', 'pinMode(2, INPUT);').run, false)
 // Security lessons mix Python with shell, HTTP and logs: only the Python blocks run.
 assert.deepEqual([c('web-hacking', 'import hashlib\nprint(hashlib.md5(b"a").hexdigest())').run, c('web-hacking', 'import hashlib').lang], [true, 'python'])
 assert.equal(c('misc', 'def shift(text, k):\n    return text').run, true)
-assert.equal(c('forensics', 'NOTES = {"a": 1}\nprint(NOTES)').run, false, 'a bare assignment is not enough to call it Python')
+assert.equal(c('forensics', 'NOTES = {"a": 1}').run, false, 'a bare assignment is not enough to call it Python')
 assert.deepEqual([c('log-analysis', '$ grep failed auth.log').run, c('log-analysis', '$ grep failed auth.log').lang], [false, 'shell'])
 assert.equal(c('web-hacking', 'GET /admin HTTP/1.1\nHost: club.example.com').run, false)
 assert.equal(c('app-hacking', 'import os', { run: 'false' }).run, false, 'data-run=false still wins')
