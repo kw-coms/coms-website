@@ -1,17 +1,17 @@
 import { useEffect, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, RotateCcw } from 'lucide-react'
+import { ArrowLeft, Check, RotateCcw } from 'lucide-react'
 import FavoriteButton from '../../components/FavoriteButton'
 import MemberLock from '../../components/MemberLock'
 import { useFavorites } from '../../hooks/useFavorites'
-import PageHeading from '../../components/PageHeading'
 import { useAuth } from '../../contexts/useAuth'
 import { getCtfProgress, listCtfChallenges } from '../../services/ctfApi'
 import { JudgePagination } from '../study/exercises/JudgePagination'
 import { JudgeTierBadge } from '../study/exercises/JudgeTierBadge'
+import { TierProgress } from '../study/exercises/TierProgress'
 import { CTF_CATEGORIES, CTF_CATEGORY_GUIDES } from './ctfLabels'
-import { CTF_TIER_FAMILIES, ctfPath, ctfVoted, filterCtf, parseCtfFilters } from './ctfFilter'
+import { CTF_TIER_FAMILIES, ctfPath, ctfTierFamily, ctfVoted, filterCtf, parseCtfFilters } from './ctfFilter'
 import '../study/study.css'
 import '../study/exercises/exercises.css'
 import '../study/exercises/judge-catalog.css'
@@ -58,7 +58,10 @@ export default function CtfCatalogPage() {
   const rows = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const hasFilters = Boolean(query || category || tier || status || onlyFavorites || sort !== 'number')
   const solvedTotal = all.filter((item) => solved.has(item.id)).length
-  const score = all.reduce((sum, item) => sum + (solved.has(item.id) ? item.points : 0), 0)
+  const familyCounts = CTF_TIER_FAMILIES.map(([family, label]) => {
+    const inFamily = all.filter((item) => ctfTierFamily(item) === family)
+    return { family, label, total: inFamily.length, solved: inFamily.filter((item) => solved.has(item.id)).length }
+  })
   const showProgress = Boolean(user) && progress.isSuccess
   // A solved/unsolved filter has nothing to compare with until the member's progress arrives.
   const statusPending = Boolean(user && status && progress.isPending)
@@ -69,37 +72,24 @@ export default function CtfCatalogPage() {
       <nav className="judge-catalog-back" aria-label="CTF 메뉴">
         <Link to="/study"><ArrowLeft size={16} aria-hidden="true" />스터디 자료</Link>
       </nav>
-      <header className="judge-catalog-hero">
-        <div>
-          <PageHeading>CTF 문제실</PageHeading>
-          <p>자료에서 플래그를 찾아 제출하세요.</p>
-        </div>
-        <div className="judge-catalog-tally" aria-live="polite">
-          <span>등록 문제</span>
-          <strong>{all.length.toLocaleString('ko-KR')}</strong>
-        </div>
-      </header>
+      <h1 className="judge-catalog-title">CTF 문제실</h1>
 
-      {showProgress && <section className="judge-achievements" aria-label="내 문제 풀이 기록">
-        <div><strong>{solvedTotal}</strong><span>해결한 문제</span></div>
-        <div><strong>{score}</strong><span>점수 합계</span></div>
-        <progress value={solvedTotal} max={Math.max(all.length, 1)} aria-label="전체 해결 비율" />
-      </section>}
+      {showProgress && <TierProgress items={familyCounts} summary={solvedTotal ? `${solvedTotal}문제를 풀었어요. 전체 ${all.length}문제 중 ${all.length - solvedTotal}문제가 남았어요.` : '아직 푼 문제가 없어요. 자료에서 플래그를 찾아 제출해 보세요.'} />}
 
       <section className="judge-catalog-list" aria-labelledby="ctf-list">
-        <div className="judge-list-heading"><h2 id="ctf-list">전체 문제</h2></div>
+        <h2 id="ctf-list" className="sr-only">전체 문제</h2>
         <div className="judge-catalog-filters" role="group" aria-label="CTF 문제 필터">
-          <label className="judge-search">문제 검색<input type="search" value={query} onChange={(event) => change('q', event.target.value)} placeholder="번호, 제목, 주제" /></label>
-          <label>난이도<select value={tier} onChange={(event) => change('tier', event.target.value)}>
+          <label className="judge-search"><span className="sr-only">문제 검색</span><input type="search" value={query} onChange={(event) => change('q', event.target.value)} placeholder="번호, 제목, 주제" /></label>
+          <label><span className="sr-only">난이도</span><select value={tier} onChange={(event) => change('tier', event.target.value)}>
             <option value="">전체 난이도</option>
             {CTF_TIER_FAMILIES.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
           </select></label>
-          <label>분야<select value={category} onChange={(event) => change('category', event.target.value)}>
+          <label><span className="sr-only">분야</span><select value={category} onChange={(event) => change('category', event.target.value)}>
             <option value="">전체 분야</option>
             {Object.entries(CTF_CATEGORIES).map(([id, title]) => <option key={id} value={id}>{title}</option>)}
           </select></label>
-          {user ? <label>해결 상태<select value={status} disabled={!progress.isSuccess} onChange={(event) => change('status', event.target.value)}><option value="">전체 상태</option><option value="solved">해결</option><option value="unsolved">미해결</option></select></label> : <span className="ctf-filter-gap" aria-hidden="true" />}
-          <label>정렬<select value={sort} onChange={(event) => change('sort', event.target.value)}><option value="number">문제 번호순</option><option value="recommended">쉬운 난이도순</option><option value="points">높은 점수순</option><option value="solved">푼 사람 많은 순</option></select></label>
+          {user ? <label><span className="sr-only">해결 상태</span><select value={status} disabled={!progress.isSuccess} onChange={(event) => change('status', event.target.value)}><option value="">전체 상태</option><option value="solved">해결</option><option value="unsolved">미해결</option></select></label> : <span className="ctf-filter-gap" aria-hidden="true" />}
+          <label><span className="sr-only">정렬</span><select value={sort} onChange={(event) => change('sort', event.target.value)}><option value="number">문제 번호순</option><option value="recommended">쉬운 난이도순</option><option value="solved">푼 사람 많은 순</option></select></label>
           {favorites.enabled && <label className="judge-fav-filter"><input type="checkbox" checked={onlyFavorites} onChange={(event) => change('fav', event.target.checked ? '1' : '')} />즐겨찾기만 ({favorites.ids.length})</label>}
           {hasFilters && <button type="button" className="judge-filter-reset" onClick={() => setParams({}, { replace: true })}><RotateCcw size={14} aria-hidden="true" />초기화</button>}
         </div>
@@ -109,16 +99,16 @@ export default function CtfCatalogPage() {
         {user && progress.isError && <p role="alert" className="ctf-state">해결 기록을 불러오지 못했습니다. <button type="button" onClick={() => void progress.refetch()}>다시 시도</button></p>}
         {challenges.isSuccess && !statusPending && <p className="judge-result-count" role="status">{visible.length.toLocaleString('ko-KR')}개 문제</p>}
         {challenges.isSuccess && !statusPending && (rows.length > 0 ? <ul className="judge-table">
-          <li className="judge-table-head" aria-hidden="true"><span>번호</span><span>문제</span><span>난이도</span><span>분야</span><span>상태</span></li>
+          <li className="judge-table-head" aria-hidden="true"><span /><span>번호</span><span>제목</span><span>난이도</span><span>해결</span></li>
           {rows.map((item) => {
             const done = solved.has(item.id)
             return <li key={item.id} className="judge-table-item">
               <Link to={ctfPath(item, search)} className="judge-table-row">
+                <span className="judge-table-state" data-solved={done || undefined}>{done ? <Check size={18} aria-hidden="true" /> : null}<span className="sr-only">{done ? '해결' : showProgress ? '미해결' : ''}</span></span>
                 <span className="judge-table-number">{item.number ?? '-'}</span>
-                <strong>{item.title}<MemberLock /><small><span className="ctf-row-category">{CTF_CATEGORIES[item.category]} · </span>{item.summary}</small><small className="judge-table-metrics">{item.solvedCount}명 해결 · {item.points}점</small></strong>
+                <strong><span className="judge-table-title">{item.title}</span><MemberLock /><span className="judge-table-chips"><i>{CTF_CATEGORIES[item.category]}</i></span></strong>
                 <JudgeTierBadge problem={{ level: 1, difficultyTier: item.tier ?? 0 }} stats={ctfVoted(item)} />
-                <span className="judge-table-languages">{CTF_CATEGORIES[item.category]}</span>
-                <span className="judge-table-state" data-solved={done || undefined}>{done ? '해결' : showProgress ? '미해결' : '-'}</span>
+                <span className="judge-table-solvers">{item.solvedCount}명</span>
               </Link>
               {favorites.enabled && <FavoriteButton className="judge-row-star" active={favorites.has(item.id)} label={item.number === undefined ? item.title : `${item.number}번 ${item.title}`} onToggle={() => favorites.toggle(item.id)} />}
             </li>

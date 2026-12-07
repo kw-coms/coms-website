@@ -4,7 +4,7 @@ import { CTF_CATEGORIES } from './ctfLabels'
 
 export type CtfStatus = '' | 'solved' | 'unsolved'
 /** `number` is the default, like the algorithm catalog; `recommended` is the easy-first order. */
-export type CtfSort = 'recommended' | 'number' | 'points' | 'solved'
+export type CtfSort = 'recommended' | 'number' | 'solved'
 /** The tier families the catalog spans; CtfCatalog.MAX_TIER keeps every challenge at Platinum I or below. */
 export const CTF_TIER_FAMILIES = [['bronze', '브론즈'], ['silver', '실버'], ['gold', '골드'], ['platinum', '플래티넘']] as const
 export type CtfTierFamily = typeof CTF_TIER_FAMILIES[number][0]
@@ -30,7 +30,8 @@ export function parseCtfFilters(params: URLSearchParams, signedIn: boolean): Ctf
     tier: CTF_TIER_FAMILIES.some(([key]) => key === tier) ? tier as CtfTierFamily : '',
     status: signedIn && (status === 'solved' || status === 'unsolved') ? status : '',
     favorites: signedIn && params.get('fav') === '1',
-    sort: sort === 'points' || sort === 'solved' || sort === 'recommended' ? sort : 'number',
+    // An old `?sort=points` link falls back to the number order: points are no longer shown.
+    sort: sort === 'solved' || sort === 'recommended' ? sort : 'number',
   }
 }
 
@@ -47,9 +48,8 @@ export function filterCtf(items: readonly CtfSummary[], f: CtfFilters, solved: R
     (!f.favorites || favorites.includes(item.id)) &&
     (!term || numberMatch(item) || `${item.title} ${item.summary} ${CTF_CATEGORIES[item.category]}`.toLocaleLowerCase('ko-KR').includes(term) || (!/^\d+$/.test(term) && item.id.toLocaleLowerCase('ko-KR').includes(term))),
   ).sort((a, b) => {
-    if (sort === 'points') return b.points - a.points || ctfEffectiveTier(b).value - ctfEffectiveTier(a).value || a.id.localeCompare(b.id)
     if (sort === 'solved') return b.solvedCount - a.solvedCount || a.id.localeCompare(b.id)
-    if (sort === 'recommended') return ctfEffectiveTier(a).value - ctfEffectiveTier(b).value || a.points - b.points || a.id.localeCompare(b.id)
+    if (sort === 'recommended') return ctfEffectiveTier(a).value - ctfEffectiveTier(b).value || a.id.localeCompare(b.id)
     return (a.number ?? Infinity) - (b.number ?? Infinity) || a.id.localeCompare(b.id)
   })
 }
