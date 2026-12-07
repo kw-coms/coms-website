@@ -157,7 +157,7 @@ True</pre>
 <p>인코딩은 <b>비밀을 지키려는 것이 아니라 모양을 바꾸는 것</b>입니다. 키가 없으니 "푸는" 것이 아니라 "알아보고 되돌리는" 것입니다. 이 장의 목표는 문자열을 보고 <b>몇 초 안에 후보를 2~3개로 줄이는 눈</b>입니다.</p>
 
 <h3 id="encoding-base"><span class="num">2-1</span>Base 계열: 64, 32, 16, 85, 58</h3>
-<p>같은 13바이트 <code>COMS{base_zoo}</code>를 여러 방식으로 인코딩해서 나란히 놓아 봅니다. 글자 집합(알파벳)과 끝의 <code>=</code>가 방식을 알려 줍니다.</p>
+<p>같은 14바이트 <code>COMS{base_zoo}</code>를 여러 방식으로 인코딩해서 나란히 놓아 봅니다. 글자 집합(알파벳)과 끝의 <code>=</code>가 방식을 알려 줍니다.</p>
 <pre class="code"><span class="k">import</span> base64
 
 data = <span class="s">b"COMS{base_zoo}"</span>
@@ -179,11 +179,11 @@ base85 : Lr+apdtza8WnX%4Z+!</pre>
   <tr><td>Base64 URL-safe</td><td><code>A-Za-z0-9-_</code></td><td><code>=</code> 생략 가능</td><td>4의 배수(패딩 포함)</td><td><code>+</code> <code>/</code> 대신 <code>-</code> <code>_</code></td></tr>
   <tr><td>Base32</td><td><code>A-Z2-7</code></td><td><code>=</code> 최대 6개</td><td>8의 배수</td><td><b>대문자와 숫자 2~7만</b></td></tr>
   <tr><td>Base16(hex)</td><td><code>0-9A-F</code></td><td>없음</td><td>짝수</td><td>숫자와 A~F만</td></tr>
-  <tr><td>Ascii85</td><td><code>!</code>~<code>u</code> 94종</td><td>없음</td><td>5글자 → 4바이트</td><td>기호가 마구 섞임, 때로 <code>&lt;~ ~&gt;</code></td></tr>
+  <tr><td>Ascii85</td><td><code>!</code>~<code>u</code> 85종</td><td>없음</td><td>5글자 → 4바이트</td><td>기호가 마구 섞임, 때로 <code>&lt;~ ~&gt;</code></td></tr>
   <tr><td>Base85(b85)</td><td>숫자·영문·기호 85종</td><td>없음</td><td>5글자 → 4바이트</td><td><code>{</code>, <code>}</code>, <code>~</code> 등이 보임</td></tr>
   <tr><td>Base58</td><td>Base64에서 <code>0 O I l + /</code> 제거</td><td>없음</td><td>정해진 길이 없음</td><td>비트코인 주소 모양</td></tr>
 </table></div>
-<p>패딩 <code>=</code>은 "원래 바이트 수가 3의 배수가 아니었다"는 흔적입니다. 3바이트가 4글자로 바뀌니, 남는 바이트가 1개면 <code>==</code>, 2개면 <code>=</code>이 붙습니다.</p>
+<p>Base64의 패딩 <code>=</code>은 "원래 바이트 수가 3의 배수가 아니었다"는 흔적입니다. 3바이트가 4글자로 바뀌니, 남는 바이트가 1개면 <code>==</code>, 2개면 <code>=</code>이 붙습니다.</p>
 <p>Base58은 표준 라이브러리에 없어서 직접 구현해야 합니다. 큰 정수를 58진법으로 바꾸는 것뿐입니다. 이런 "없으면 만든다" 감각이 MISC의 핵심입니다.</p>
 <pre class="code">ALPHA = <span class="s">"123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"</span>
 
@@ -291,15 +291,15 @@ COMS</pre>
     <span class="k">if</span> <span class="s">"%"</span> <span class="k">in</span> s: c.append(<span class="s">"URL 인코딩"</span>)
     <span class="k">if</span> re.fullmatch(<span class="s">r"(?:[0-9a-fA-F]{2})+"</span>, s): c.append(<span class="s">"hex"</span>)
     <span class="k">if</span> re.fullmatch(<span class="s">r"[A-Z2-7]+=*"</span>, s) <span class="k">and</span> len(s) % <span class="num">8</span> == <span class="num">0</span>: c.append(<span class="s">"base32"</span>)
-    <span class="k">if</span> re.fullmatch(<span class="s">r"[A-Za-z0-9+/]+=*"</span>, s) <span class="k">and</span> len(s) % <span class="num">4</span> == <span class="num">0</span>: c.append(<span class="s">"base64"</span>)
+    <span class="k">if</span> re.fullmatch(<span class="s">r"[A-Za-z0-9+/]+={0,2}"</span>, s) <span class="k">and</span> len(s) % <span class="num">4</span> == <span class="num">0</span>: c.append(<span class="s">"base64"</span>)
     <span class="k">if</span> re.search(<span class="s">r"&amp;#?\w+;"</span>, s): c.append(<span class="s">"HTML 엔티티"</span>)
     <span class="k">if</span> re.fullmatch(<span class="s">r"[01 ]+"</span>, s): c.append(<span class="s">"2진수"</span>)
     <span class="k">return</span> c <span class="k">or</span> [<span class="s">"모르겠음: 길이/글자 집합 다시 관찰"</span>]
 
-<span class="k">for</span> t <span class="k">in</span> [<span class="s">"Q09NU3tndWVzc30="</span>, <span class="s">"KNHU2ZJ3M5SXG5BTH4======"</span>, <span class="s">"434f4d537b7d"</span>, <span class="s">"%43%4f%4d%53"</span>, <span class="s">"&amp;#67;&amp;#79;"</span>, <span class="s">"01000011 01001111"</span>]:
+<span class="k">for</span> t <span class="k">in</span> [<span class="s">"Q09NU3tndWVzc30="</span>, <span class="s">"INHU2U33M52WK43TPU======"</span>, <span class="s">"434f4d537b7d"</span>, <span class="s">"%43%4f%4d%53"</span>, <span class="s">"&amp;#67;&amp;#79;"</span>, <span class="s">"01000011 01001111"</span>]:
     print(<span class="s">f"{t[:24]:26}"</span>, guess(t))</pre>
 <pre class="output">Q09NU3tndWVzc30=           ['base64']
-KNHU2ZJ3M5SXG5BTH4======   ['base32', 'base64']
+INHU2U33M52WK43TPU======   ['base32']
 434f4d537b7d               ['hex', 'base64']
 %43%4f%4d%53               ['URL 인코딩']
 &amp;#67;&amp;#79;                 ['HTML 엔티티']
@@ -309,7 +309,7 @@ KNHU2ZJ3M5SXG5BTH4======   ['base32', 'base64']
 <p><a href="/study/ctf?category=MISC">MISC 문제 풀어 보기</a></p>
 <div class="quiz">
   <h4>✅ 확인 문제</h4>
-  <details><summary>Q1. <code>KNHU2ZJ3M5SXG5BTH4======</code>처럼 대문자와 <code>2</code>~<code>7</code> 숫자만 있고 끝이 <code>=</code>으로 채워진 문자열은?</summary><span class="ans">Base32</span> — Base32의 알파벳은 <code>A-Z</code>와 <code>2-7</code>입니다. 길이를 8의 배수로 맞추려고 <code>=</code>로 채웁니다.</details>
+  <details><summary>Q1. <code>INHU2U33M52WK43TPU======</code>처럼 대문자와 <code>2</code>~<code>7</code> 숫자만 있고 끝이 <code>=</code>으로 채워진 문자열은?</summary><span class="ans">Base32</span> — Base32의 알파벳은 <code>A-Z</code>와 <code>2-7</code>입니다. 길이를 8의 배수로 맞추려고 <code>=</code>로 채웁니다.</details>
   <details><summary>Q2. Base64 문자열 끝에 <code>==</code>가 붙은 이유는?</summary><span class="ans">원래 바이트 수를 3으로 나눈 나머지가 1이라서</span> — 남는 바이트 1개는 글자 2개로 표현되고, 4글자를 맞추려고 <code>=</code> 2개가 붙습니다. 나머지가 2면 <code>=</code> 1개입니다.</details>
   <details><summary>Q3. "한"이 화면에서 똑같은데 <code>==</code> 비교가 <code>False</code>입니다. 가장 먼저 의심할 것은?</summary><span class="ans">NFC/NFD 정규화 차이(또는 보이지 않는 글자)</span> — <code>unicodedata.normalize('NFC', s)</code>로 맞춘 뒤 비교하고, <code>ascii(s)</code>로 숨은 글자를 찾습니다.</details>
   <details><summary>Q4. <code>%2543</code>을 한 번 <code>unquote</code>하면 <code>%43</code>이 됩니다. 어떻게 해야 하나요?</summary><span class="ans">읽히는 글자(<code>C</code>)가 나올 때까지 한 번 더 풉니다</span> — 인코딩이 이중으로 걸린 경우입니다. 반복 디코딩은 5장에서 자동화합니다.</details>
@@ -512,7 +512,7 @@ the WXCF PeetD eBeLE thCLDdaE eBenZnO Zn the AXd XaF tA GLaWtZWe GCKKXeD. neU Pe
   <tr><td>XZ</td><td><code>FD 37 7A 58 5A 00</code></td><td><code>.7zXZ.</code></td><td></td></tr>
   <tr><td>PDF</td><td><code>25 50 44 46 2D</code></td><td><code>%PDF-</code></td><td>끝에 <code>%%EOF</code></td></tr>
   <tr><td>ELF(리눅스 실행 파일)</td><td><code>7F 45 4C 46</code></td><td><code>.ELF</code></td><td></td></tr>
-  <tr><td>7z</td><td><code>37 7A BC AF 27 1C</code></td><td><code>7z....</code></td><td></td></tr>
+  <tr><td>7z</td><td><code>37 7A BC AF 27 1C</code></td><td><code>7z..'.</code></td><td></td></tr>
 </table></div>
 <p>먼저 1×1짜리 작은 PNG를 직접 만들고, <code>xxd</code>와 <code>file</code>로 읽어 봅니다.</p>
 <pre class="code"><span class="k">import</span> struct, zlib
@@ -714,7 +714,7 @@ start = combined.find(<span class="s">b"PK\x03\x04"</span>)
         <span class="k">return</span> bytes.fromhex(s)
 
 <span class="k">def</span> d_b64(s):
-    <span class="k">if</span> re.fullmatch(<span class="s">r"[A-Za-z0-9+/]+=*"</span>, s) <span class="k">and</span> len(s) % <span class="num">4</span> == <span class="num">0</span>:
+    <span class="k">if</span> re.fullmatch(<span class="s">r"[A-Za-z0-9+/]+={0,2}"</span>, s) <span class="k">and</span> len(s) % <span class="num">4</span> == <span class="num">0</span>:
         <span class="k">try</span>:
             <span class="k">return</span> base64.b64decode(s, validate=<span class="k">True</span>)
         <span class="k">except</span> binascii.Error:
@@ -1008,7 +1008,7 @@ grep -n '/login' access.log</pre>
   <details><summary>Q1. <code>re.findall(r"COMS\{.*\}", "COMS{a} COMS{b}")</code>의 결과가 하나의 긴 문자열로 나옵니다. 왜일까요?</summary><span class="ans"><code>.*</code>가 탐욕적이라 마지막 <code>}</code>까지 최대한 길게 일치하기 때문</span> — <code>.*?</code>(비탐욕) 또는 <code>[^}]*</code>를 쓰면 각각 <code>COMS{a}</code>, <code>COMS{b}</code>로 나뉩니다.</details>
   <details><summary>Q2. <code>m-0007</code>과 <code>7</code>을 같은 번호로 보려면?</summary><span class="ans">숫자만 남겨(<code>re.sub(r"\D", "", s)</code>) <code>int</code>로 바꾼다</span> — 단, 문제가 "앞의 0도 구별한다"고 한다면 문자열 그대로 비교해야 합니다. 규칙은 문제가 정합니다.</details>
   <details><summary>Q3. 명단에는 있지만 회비 목록에는 없는 사람을 구하는 연산은?</summary><span class="ans">차집합 <code>set(roster) - set(paid)</code></span> — 반대 방향(<code>paid - roster</code>)은 "낸 사람 중 명단에 없는 사람"으로 질문이 달라집니다.</details>
-  <details><summary>Q4. <code>sort -u</code>나 <code>uniq -c</code>를 쓸 때 <code>sort</code>를 먼저 해야 하는 이유는?</summary><span class="ans"><code>uniq</code>가 이웃한 같은 줄만 합치기 때문</span> — 정렬하지 않으면 떨어져 있는 같은 값이 서로 다른 줄로 남습니다.</details>
+  <details><summary>Q4. <code>uniq</code>나 <code>uniq -c</code>를 쓸 때 <code>sort</code>를 먼저 해야 하는 이유는? (<code>sort -u</code>는 스스로 정렬하므로 해당하지 않습니다)</summary><span class="ans"><code>uniq</code>가 이웃한 같은 줄만 합치기 때문</span> — 정렬하지 않으면 떨어져 있는 같은 값이 서로 다른 줄로 남습니다.</details>
 </div>
 <div class="tip"><b>🧩 6장 미니 과제</b>위의 가상 <code>access.log</code>에서 <b>연속 로그인 실패(401) 뒤 성공(200)한 사용자</b>를 찾는 파이썬 스크립트를 짜 보세요. 정규식으로 사용자·시각·상태를 뽑고, 사용자별로 시각 순서대로 따라가며 판단합니다. 결과는 <code>COMS{사용자ID}</code> 형식으로 출력합니다. 그다음 <a href="/study/ctf?category=MISC">MISC 연습 문제</a>에서 표 대조형 문제를 하나 풀고, 풀이 기록에 정제한 항목을 적어 두세요.</div>
     <label class="done-check"><input type="checkbox" data-done="regex_tables"> 6장 완료</label>
@@ -1102,7 +1102,7 @@ COMS{bf_ok}</pre>
         steps += <span class="num">1</span>
         <span class="k">if</span> steps &gt; max_steps:
             <span class="k">raise</span> RuntimeError(<span class="s">"단계 상한 초과"</span>)
-        op = code[pc]
+        op, cur = code[pc], pc
         <span class="k">if</span> op == <span class="num">0x00</span>: <span class="k">break</span>
         <span class="k">elif</span> op == <span class="num">0x01</span>: stack.append(code[pc + <span class="num">1</span>]); pc += <span class="num">1</span>
         <span class="k">elif</span> op == <span class="num">0x02</span>: b, a = stack.pop(), stack.pop(); stack.append((a + b) &amp; <span class="num">0xff</span>)
@@ -1114,7 +1114,7 @@ COMS{bf_ok}</pre>
             target = code[pc + <span class="num">1</span>]; pc += <span class="num">1</span>
             <span class="k">if</span> stack.pop() != <span class="num">0</span>: pc = target - <span class="num">1</span>
         <span class="k">else</span>: <span class="k">raise</span> ValueError(<span class="s">f"모르는 명령 {op:#x} @ {pc}"</span>)
-        <span class="k">if</span> trace: print(<span class="s">f"pc={pc:03d} stack={stack}"</span>)
+        <span class="k">if</span> trace: print(<span class="s">f"pc={cur:03d} stack={stack}"</span>)
         pc += <span class="num">1</span>
     <span class="k">return</span> <span class="s">""</span>.join(out)
 
@@ -1136,8 +1136,8 @@ print(run(loop))</pre>
 <p>Brainfuck 외에도 <b>겉모양만으로 알아볼 수 있는</b> 난해 언어가 여럿 있습니다. 알아보면 "그 언어의 인터프리터"를 찾거나 직접 만들면 됩니다.</p>
 <div class="table-wrap"><table class="ref">
   <tr><th>겉모양</th><th>언어</th><th>풀이</th></tr>
-  <tr><td><code>Ook. Ook? Ook!</code>만 가득</td><td>Ook!</td><td>Brainfuck 명령으로 1:1 치환(아래)</td></tr>
-  <tr><td><code>[]()!+</code>만 사용</td><td>JSFuck</td><td>자바스크립트의 "문자 조합". 실행하면 결과가 나옴</td></tr>
+  <tr><td><code>Ook. Ook? Ook!</code>만 가득</td><td>Ook!</td><td>Ook 쌍이 Brainfuck 명령 하나입니다: <code>Ook. Ook?</code>=<code>&gt;</code>, <code>Ook? Ook.</code>=<code>&lt;</code>, <code>Ook. Ook.</code>=<code>+</code>, <code>Ook! Ook!</code>=<code>-</code>, <code>Ook! Ook.</code>=<code>.</code>, <code>Ook. Ook!</code>=<code>,</code>, <code>Ook! Ook?</code>=<code>[</code>, <code>Ook? Ook!</code>=<code>]</code></td></tr>
+  <tr><td><code>[]()!+</code>만 사용</td><td>JSFuck</td><td>자바스크립트의 "문자 조합". 출처를 모르는 코드는 실행하지 말고 디코더나 격리된 환경(1장)에서 풀어 봅니다</td></tr>
   <tr><td>공백, 탭, 줄바꿈만 있음(눈에 안 보임)</td><td>Whitespace</td><td><code>cat -vet</code>이나 <code>xxd</code>로 보이게 한 뒤 인터프리터</td></tr>
   <tr><td><code>&gt;&lt;^v</code>와 숫자가 2차원으로 배치</td><td>Befunge</td><td>프로그램이 격자 위를 이동</td></tr>
   <tr><td>픽셀 색 블록</td><td>Piet</td><td>이미지 해석기(STEGO와 경계)</td></tr>
@@ -1162,7 +1162,7 @@ print(run(loop))</pre>
   <details><summary>Q3. 스택 VM에서 <code>PUSH 3, PUSH 4, SUB</code>를 실행하면 스택에 남는 값은?</summary><span class="ans">255 (3 − 4를 0~255로 되감김) 또는 정의된 규칙에 따른 값</span> — <code>SUB</code>가 "아래 − 위"인지 "위 − 아래"인지, 되감김을 하는지는 명령 표가 정합니다. 표를 먼저 읽으세요.</details>
   <details><summary>Q4. <code>Ook. Ook? Ook! Ook!</code> 같은 텍스트를 받았습니다. 첫 시도는?</summary><span class="ans">Brainfuck으로 1:1 치환해서 인터프리터에 돌린다</span> — Ook!은 단어 두 개가 Brainfuck 명령 하나인 언어입니다.</details>
 </div>
-<div class="tip"><b>🧩 7장 미니 과제</b>자기 이름이나 구호(영문 10자 이내)를 출력하는 Brainfuck 프로그램을 7장의 <code>bf_gen</code> 방식으로 직접 만들고, 인터프리터로 확인하세요. 그다음 7장의 VM에 <code>MUL</code>(곱셈) 명령을 하나 추가하고 <code>PUSH 6 PUSH 7 MUL PRINT</code>로 <code>*</code>(42)가 나오는지 확인합니다. 마지막으로 <a href="/study/ctf?category=MISC">MISC 연습 문제</a>에서 난해 언어나 VM 문제를 하나 풀어 보세요.</div>
+<div class="tip"><b>🧩 7장 미니 과제</b>자기 이름이나 구호(영문 10자 이내)를 출력하는 Brainfuck 프로그램을 7-2의 Brainfuck 규칙으로 직접 만들고(칸 값을 <code>+</code>로 문자 코드까지 올린 뒤 <code>.</code>로 출력), 인터프리터로 확인하세요. 그다음 7장의 VM에 <code>MUL</code>(곱셈) 명령을 하나 추가하고 <code>PUSH 6 PUSH 7 MUL PRINT</code>로 <code>*</code>(42)가 나오는지 확인합니다. 마지막으로 <a href="/study/ctf?category=MISC">MISC 연습 문제</a>에서 난해 언어나 VM 문제를 하나 풀어 보세요.</div>
     <label class="done-check"><input type="checkbox" data-done="vm_esolang"> 7장 완료</label>
   </section>
   <section class="part" id="symbols" data-part="symbols">
@@ -1323,20 +1323,20 @@ COMS</pre>
     <span class="k">try</span>:
         t = b.decode(<span class="s">"utf-8"</span>).strip()
     <span class="k">except</span> UnicodeDecodeError:
-        <span class="k">return</span> tips + [<span class="s">f"텍스트 아님, 엔트로피 {entropy(b):.1f}: 압축/암호/난수 의심"</span>]
+        <span class="k">return</span> tips + [<span class="s">f"텍스트 아님, 엔트로피 {entropy(b):.1f}: "</span> + (<span class="s">"압축/암호/난수 의심"</span> <span class="k">if</span> entropy(b) &gt;= <span class="num">7</span> <span class="k">else</span> <span class="s">"구조가 있는 바이너리, 4장"</span>)]
     <span class="k">if</span> re.fullmatch(<span class="s">r"[+\-&lt;&gt;\[\].,\s]+"</span>, t) <span class="k">and</span> re.search(<span class="s">r"[+&lt;&gt;\[\]]"</span>, t): tips.append(<span class="s">"Brainfuck: 7장"</span>)
     <span class="k">if</span> re.fullmatch(<span class="s">r"[.\-/\s]+"</span>, t): tips.append(<span class="s">"모스 부호: 8장"</span>)
     <span class="k">if</span> any(<span class="s">"\u2800"</span> &lt;= ch &lt;= <span class="s">"\u28ff"</span> <span class="k">for</span> ch <span class="k">in</span> t): tips.append(<span class="s">"점자 유니코드: 8장"</span>)
     <span class="k">if</span> any(ch <span class="k">in</span> t <span class="k">for</span> ch <span class="k">in</span> <span class="s">"\u200b\u200c"</span>): tips.append(<span class="s">"보이지 않는 글자: 2장"</span>)
-    <span class="k">if</span> re.fullmatch(<span class="s">r"[A-Za-z0-9+/]+=*"</span>, t) <span class="k">and</span> len(t) % <span class="num">4</span> == <span class="num">0</span>: tips.append(<span class="s">"Base64 후보: 2장"</span>)
+    <span class="k">if</span> re.fullmatch(<span class="s">r"[A-Za-z0-9+/]+={0,2}"</span>, t) <span class="k">and</span> len(t) % <span class="num">4</span> == <span class="num">0</span>: tips.append(<span class="s">"Base64 후보: 2장"</span>)
     <span class="k">if</span> re.fullmatch(<span class="s">r"(?:[0-9a-fA-F]{2})+"</span>, t): tips.append(<span class="s">"hex 후보: 2장"</span>)
-    <span class="k">if</span> len(t) <span class="k">in</span> (<span class="num">32</span>, <span class="num">40</span>, <span class="num">64</span>) <span class="k">and</span> re.fullmatch(<span class="s">r"[0-9a-f]+"</span>, t): tips.append(<span class="s">f"해시 길이 {len(t)}: 3장"</span>)
+    <span class="k">if</span> len(t) <span class="k">in</span> (<span class="num">32</span>, <span class="num">40</span>, <span class="num">64</span>, <span class="num">128</span>) <span class="k">and</span> re.fullmatch(<span class="s">r"[0-9a-fA-F]+"</span>, t): tips.append(<span class="s">f"해시 길이 {len(t)}: 3장"</span>)
     <span class="k">return</span> tips <span class="k">or</span> [<span class="s">"단서 없음: 길이, 반복, 글자 종류를 다시 관찰 (1장)"</span>]
 
 <span class="k">for</span> s <span class="k">in</span> [<span class="s">b"\x89PNG\r\n...."</span>, <span class="s">b"Q09NU3t0cmlhZ2V9"</span>, <span class="s">b"++++++++[&gt;++++++++&lt;-]&gt;+."</span>,
           <span class="s">"-.-. --- -- ..."</span>.encode(), <span class="s">"⠉⠕⠍⠎"</span>.encode(), bytes(range(<span class="num">256</span>)) * <span class="num">4</span>, <span class="s">b"hello team"</span>]:
     print(s[:<span class="num">16</span>], <span class="s">"-&gt;"</span>, triage(s))</pre>
-<pre class="output">b'\x89PNG\r\n....' -&gt; ['파일 형식 PNG: 4장', '텍스트 아님, 엔트로피 2.5: 압축/암호/난수 의심']
+<pre class="output">b'\x89PNG\r\n....' -&gt; ['파일 형식 PNG: 4장', '텍스트 아님, 엔트로피 2.5: 구조가 있는 바이너리, 4장']
 b'Q09NU3t0cmlhZ2V9' -&gt; ['Base64 후보: 2장']
 b'++++++++[&gt;++++++' -&gt; ['Brainfuck: 7장']
 b'-.-. --- -- ...' -&gt; ['모스 부호: 8장']
@@ -1360,7 +1360,7 @@ b'hello team' -&gt; ['단서 없음: 길이, 반복, 글자 종류를 다시 관
   <details><summary>Q3. EAN-13 값 하나가 <code>?</code>로 지워졌습니다. 어떻게 복구하나요?</summary><span class="ans">가능한 숫자 0~9를 넣어 보며 검사 숫자 규칙을 만족하는 것을 고른다</span> — 검사 숫자 때문에 한 자리가 지워졌을 때 보통 하나로 정해집니다.</details>
   <details><summary>Q4. QR 코드 이미지가 앱에서 읽히지 않습니다. 가장 먼저 해 볼 만한 두 가지는?</summary><span class="ans">색이 반전됐는지 확인하고, 둘레에 흰 여백을 덧붙이기</span> — 그 밖에 파인더 패턴 복원, 크기 확대, 회전/거울상 확인이 있습니다. 오류 정정 덕분에 일부 훼손은 괜찮습니다.</details>
 </div>
-<div class="tip"><b>🧩 8장 미니 과제</b>8장의 <code>triage()</code> 함수에 자기가 만나는 유형 두 가지(예: 베이컨, 이모지 치환)를 더해 확장하고, 직접 만든 합성 자료 10개에 돌려 어떤 판정이 나오는지 표로 정리하세요. 그다음 <a href="/study/ctf?category=MISC">MISC</a>, <a href="/study/ctf?category=CRYPTO">CRYPTO</a>, <a href="/study/ctf?category=STEGO">STEGO</a> 연습 문제를 각각 하나씩 풀고, 풀이 기록 7칸(자료·관찰·시도·실수·풀이 한 줄·다음에 쓸 패턴)을 남기세요.</div>
+<div class="tip"><b>🧩 8장 미니 과제</b>8장의 <code>triage()</code> 함수에 자기가 만나는 유형 두 가지(예: 베이컨, 이모지 치환)를 더해 확장하고, 직접 만든 합성 자료 10개에 돌려 어떤 판정이 나오는지 표로 정리하세요. 그다음 <a href="/study/ctf?category=MISC">MISC</a>, <a href="/study/ctf?category=CRYPTO">CRYPTO</a>, <a href="/study/ctf?category=STEGO">STEGO</a> 연습 문제를 각각 하나씩 풀고, 풀이 기록 6칸(자료·관찰·시도·실수·풀이 한 줄·다음에 쓸 패턴)을 남기세요.</div>
     <label class="done-check"><input type="checkbox" data-done="symbols"> 8장 완료</label>
   </section>
 </div>

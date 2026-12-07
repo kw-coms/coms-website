@@ -221,8 +221,9 @@ app = root.find(<span class="s">"application"</span>)
 
 <span class="p">print</span>(<span class="s">"package:"</span>, root.get(<span class="s">"package"</span>))
 <span class="k">for</span> flag <span class="k">in</span> (<span class="s">"debuggable"</span>, <span class="s">"allowBackup"</span>, <span class="s">"usesCleartextTraffic"</span>):
-    <span class="k">if</span> app.get(NS + flag) == <span class="s">"true"</span>:
-        <span class="p">print</span>(<span class="s">"FLAG  "</span>, flag, <span class="s">"= true"</span>)
+    val = app.get(NS + flag)
+    <span class="k">if</span> val == <span class="s">"true"</span> <span class="k">or</span> (flag == <span class="s">"allowBackup"</span> <span class="k">and</span> val <span class="k">is</span> <span class="k">None</span>):   <span class="c"># allowBackup은 생략하면 기본값 true</span>
+        <span class="p">print</span>(<span class="s">"FLAG  "</span>, flag, <span class="s">"= true"</span> <span class="k">if</span> val <span class="k">else</span> <span class="s">"(기본값 true)"</span>)
 
 <span class="k">for</span> perm <span class="k">in</span> root.findall(<span class="s">"uses-permission"</span>):
     name = perm.get(NS + <span class="s">"name"</span>).split(<span class="s">"."</span>)[-<span class="num">1</span>]
@@ -235,7 +236,9 @@ app = root.find(<span class="s">"application"</span>)
         has_filter = comp.find(<span class="s">"intent-filter"</span>) <span class="k">is</span> <span class="k">not</span> <span class="k">None</span>
         launcher = <span class="p">any</span>(c.get(NS + <span class="s">"name"</span>) == <span class="s">"android.intent.category.LAUNCHER"</span>
                        <span class="k">for</span> c <span class="k">in</span> comp.iter(<span class="s">"category"</span>))
-        <span class="k">if</span> exported <span class="k">and</span> <span class="k">not</span> launcher:
+        browsable = <span class="p">any</span>(c.get(NS + <span class="s">"name"</span>) == <span class="s">"android.intent.category.BROWSABLE"</span>
+                        <span class="k">for</span> c <span class="k">in</span> comp.iter(<span class="s">"category"</span>))
+        <span class="k">if</span> exported <span class="k">and</span> (<span class="k">not</span> launcher <span class="k">or</span> browsable):   <span class="c"># 런처 화면이어도 딥링크로 열리면 점검</span>
             <span class="p">print</span>(<span class="s">"EXPORT"</span>, kind, comp.get(NS + <span class="s">"name"</span>), <span class="s">"| 필터 있음"</span> <span class="k">if</span> has_filter <span class="k">else</span> <span class="s">"| 필터 없음"</span>)</pre>
 <pre class="output">package: com.example.studydemo
 FLAG   debuggable = true
@@ -270,15 +273,18 @@ EXPORT provider .ExportProvider | 필터 없음</pre>
     <p><b>커스텀 스킴</b>(<code>studydemo://notice?id=3</code>)은 누구나 같은 스킴을 등록할 수 있어 다른 앱이 가로챌 수 있습니다. <b>App Links</b>는 HTTPS 주소의 인텐트 필터에 <code>android:autoVerify="true"</code>를 두고 서버의 <code>/.well-known/assetlinks.json</code>에 패키지명과 서명 지문을 올려 도메인 소유를 검증합니다.</p>
     <p>딥링크로 받은 값은 웹의 쿼리 문자열과 같습니다. 특히 <code>redirect</code>, <code>url</code>, <code>next</code> 같은 주소 파라미터를 앱의 웹뷰가 그대로 열면 문제가 생깁니다. 다음은 자바 의사 코드의 취약점과 수정, 그리고 <b>검증 코드가 틀리기 쉬운 지점</b>을 파이썬으로 비교한 결과입니다.</p>
 <pre class="code" data-run="false"><span class="c">// 취약: 딥링크의 url 값을 검증 없이 웹뷰에 로드</span>
-Uri data = getIntent().getData();             <span class="c">// studydemo://open?url=...</span>
-String target = data.getQueryParameter(<span class="s">"url"</span>);
+Uri data = getIntent().getData();             <span class="c">// studydemo://notice?url=...</span>
+String target = (data == null) ? <span class="k">null</span> : data.getQueryParameter(<span class="s">"url"</span>);
 webView.loadUrl(target);
 
 <span class="c">// 수정: 허용 호스트(https)만 통과시키고, 파싱한 결과로 검증</span>
+if (target == null) { finish(); return; }
 Uri u = Uri.parse(target);
 boolean ok = <span class="s">"https"</span>.equals(u.getScheme())
-        &amp;&amp; <span class="s">"app.study.test"</span>.equals(u.getHost());
-if (ok) webView.loadUrl(target); else finish();</pre>
+        &amp;&amp; <span class="s">"app.study.test"</span>.equals(u.getHost())
+        &amp;&amp; u.getUserInfo() == null
+        &amp;&amp; !target.contains(<span class="s">"\\"</span>);                <span class="c">// 백슬래시: 앱과 웹뷰가 호스트를 다르게 읽는 틈</span>
+if (ok) webView.loadUrl(u.toString()); else finish();</pre>
 <pre class="code"><span class="k">from</span> urllib.parse <span class="k">import</span> urlparse
 
 ALLOWED = <span class="s">"https://app.study.test"</span>
@@ -465,7 +471,7 @@ https://api.lab.study.test/v1        -</pre>
       <tr><th>위치</th><th>접근</th><th>넣을 것</th></tr>
       <tr><td><code>shared_prefs/</code>, <code>databases/</code> (<code>/data/data/com.example.studydemo/</code> 아래)</td><td>앱 전용이지만 평문 XML·SQLite</td><td>최소한의 설정. 토큰·개인정보 금지</td></tr>
       <tr><td><code>files/</code>, <code>cache/</code></td><td>앱 전용, 캐시는 시스템이 지움</td><td>내려받은 파일. 민감 응답 캐시 금지</td></tr>
-      <tr><td>외부 저장소, Downloads 등</td><td>다른 앱도 읽을 수 있음</td><td>민감 자료 금지</td></tr>
+      <tr><td>외부 저장소, Downloads 등 공용 영역</td><td>다른 앱도 읽을 수 있음(Android 10 이상은 범위 지정 저장소로 앱 전용 영역이 보호되지만, 공용 영역은 여전히 공유)</td><td>민감 자료 금지</td></tr>
       <tr><td>Keystore</td><td>키를 꺼낼 수 없게 보관</td><td>암호화 키</td></tr>
     </table></div>
     <div class="note"><b>내부 저장소를 읽을 수 있는 경우</b>① 내 앱 ② 루팅된 기기 ③ debuggable 앱의 <code>run-as</code> ④ 허용된 백업 ⑤ 분실 기기 덤프. "내부 저장소니까 안전하다"는 ②~⑤에 대비하지 못합니다.</div>
@@ -537,7 +543,7 @@ VACUUM 후, 파일 안에 토큰: False</pre>
     <p>이 실험은 <code>secure_delete</code>가 꺼진 파이썬 SQLite 기본 설정에서 한 것입니다. 안드로이드 기기의 SQLite 설정은 다를 수 있으므로 "삭제했으니 없다"고 가정하지 말고, <b>처음부터 민감한 값을 DB에 쓰지 않는 것</b>이 가장 안전합니다. 꼭 저장해야 한다면 열 단위 암호화나 SQLCipher 같은 DB 전체 암호화를 검토하고, 키는 Keystore로 보호합니다.</p>
 
     <h3 id="storage-files"><span class="num">4-4</span>파일과 경로 검증</h3>
-    <p>앱이 인텐트로 받은 파일 이름을 그대로 경로에 붙이면 <code>../</code>로 앱 폴더 밖의 파일을 가리킬 수 있습니다(경로 조작). <code>FileProvider</code>나 콘텐츠 공급자가 외부에서 받은 이름을 열 때 특히 조심합니다. 수정은 정규화한 경로(<code>File.getCanonicalPath()</code>)가 기준 폴더 안에 있는지 확인하고 아니면 거부하는 것입니다. 다른 앱에 파일을 건넬 때는 <code>file://</code> 대신 <code>FileProvider</code>가 만든 <code>content://</code> URI에 <b>임시 읽기 권한</b>만 줍니다. 외부 저장소는 "누구나 읽을 수 있는 곳"으로 취급합니다.</p>
+    <p>앱이 인텐트로 받은 파일 이름을 그대로 경로에 붙이면 <code>../</code>로 앱 폴더 밖의 파일을 가리킬 수 있습니다(경로 조작). <code>FileProvider</code>나 콘텐츠 공급자가 외부에서 받은 이름을 열 때 특히 조심합니다. 수정은 정규화한 경로(<code>File.getCanonicalPath()</code>)가 기준 폴더 안에 있는지 확인하고 아니면 거부하는 것입니다. 이때 문자열 <code>startsWith(base)</code>만 쓰면 이름이 비슷한 형제 폴더(<code>files_secret</code>)가 통과하므로 <code>base + File.separator</code>로 비교하거나 <code>Path.startsWith()</code>를 씁니다. 다른 앱에 파일을 건넬 때는 <code>file://</code> 대신 <code>FileProvider</code>가 만든 <code>content://</code> URI에 <b>임시 읽기 권한</b>만 줍니다. 외부 저장소는 "누구나 읽을 수 있는 곳"으로 취급합니다.</p>
 
     <h3 id="storage-keystore"><span class="num">4-5</span>Android Keystore</h3>
     <p>Keystore는 암호화 <b>키를 앱 코드가 직접 가지지 않게</b> 하는 시스템 서비스입니다. 앱은 "이 키로 이 데이터를 암호화해 달라"고 요청만 하고, 키 바이트는 꺼낼 수 없습니다(하드웨어 보안 모듈이나 TEE에 보관하는 기기가 많고, 일부 기기는 StrongBox를 지원). 생체·화면 잠금 인증을 요구하는 키도 만들 수 있습니다. 아래는 개념을 보여 주는 Kotlin 예시이며, 에뮬레이터 앱에서 실행하는 코드라 이 페이지에서 실행되지 않습니다.</p>
@@ -548,7 +554,9 @@ val spec = KeyGenParameterSpec.Builder(
     .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
     .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
     .setKeySize(256)
-    .setUserAuthenticationRequired(true)      <span class="c">// 잠금 해제·생체 인증 뒤에만 사용</span>
+    .setUserAuthenticationRequired(true)      <span class="c">// 인증 없이는 사용 불가</span>
+    .setUserAuthenticationParameters(300, KeyProperties.AUTH_DEVICE_CREDENTIAL <span class="k">or</span> KeyProperties.AUTH_BIOMETRIC_STRONG)
+                                              <span class="c">// 최근 300초 안에 인증했을 때만 사용(API 30+). 이 설정 없이 인증을 요구하면 BiometricPrompt의 CryptoObject로 매번 인증해야 하고, 아니면 doFinal에서 예외가 납니다</span>
     .build()
 KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, <span class="s">"AndroidKeyStore"</span>)
     .apply { init(spec) }.generateKey()
@@ -605,7 +613,7 @@ val iv = cipher.iv   <span class="c">// 복호화 때 GCMParameterSpec(128, iv)�
     <p>문제는 둘입니다. 평문 HTTP를 허용(<code>cleartextTrafficPermitted="true"</code>)해 로그인 요청이 읽힐 수 있고, 릴리스에서도 <code>user</code> 인증서를 신뢰(<code>&lt;certificates src="user"/&gt;</code>)해 사용자 기기에 설치된 임의의 CA(악성 앱이나 사용자를 속여 설치한 CA)가 서버 행세를 할 수 있습니다. 반면 <code>debug-overrides</code>는 <b>앱이 debuggable일 때만 적용</b>되므로 개발 중 내 프록시 인증서를 신뢰하는 용도로는 적절합니다.</p>
 
     <h3 id="network-config"><span class="num">5-2</span>안전한 설정과 자동 점검</h3>
-    <p>수정안은 평문을 막고, 시스템 CA만 신뢰하며, 내 API 도메인에는 핀(pin-set)을 겁니다. <code>debug-overrides</code>에는 <b>trust-anchors만 허용</b>되고 평문 허용 같은 다른 설정은 넣을 수 없습니다. 이 기능은 디버그 빌드에서만 켜집니다.</p>
+    <p>수정안은 평문을 막고, 시스템 CA만 신뢰하며, 내 API 도메인에는 핀(pin-set)을 겁니다. <code>debug-overrides</code>에는 <b>trust-anchors만 허용</b>되고 평문 허용 같은 다른 설정은 넣을 수 없습니다. 이 기능은 디버그 빌드에서만 켜집니다. 1장의 <code>http://10.0.2.2:8000</code> 같은 개발용 평문 예외는 릴리스 설정에 넣지 말고, 디버그 소스셋(<code>src/debug/res/xml/network_security_config.xml</code>)에서만 <code>&lt;domain-config cleartextTrafficPermitted="true"&gt;&lt;domain&gt;10.0.2.2&lt;/domain&gt;&lt;/domain-config&gt;</code>처럼 그 주소 하나에 허용합니다. 이렇게 하면 릴리스 빌드에는 평문 예외가 들어가지 않습니다.</p>
 <pre class="code" data-run="false">&lt;?xml version=<span class="s">"1.0"</span> encoding=<span class="s">"utf-8"</span>?&gt;
 &lt;network-security-config&gt;
     &lt;base-config cleartextTrafficPermitted=<span class="s">"false"</span>&gt;
@@ -693,6 +701,7 @@ HttpsURLConnection.setDefaultHostnameVerifier((host, session) -&gt; true); <span
 <span class="c">// 수정: 기본 검증을 그대로 쓰고, 필요하면 핀만 추가한다 (OkHttp 예시)</span>
 CertificatePinner pinner = new CertificatePinner.Builder()
     .add(<span class="s">"api.lab.study.test"</span>, <span class="s">"sha256/k3LpJ5Xn0yQ8a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p="</span>)
+    .add(<span class="s">"api.lab.study.test"</span>, <span class="s">"sha256/Z9yX8wV7uT6sR5qP4oN3mL2kJ1iH0gF9eD8cB7aA6zY="</span>)   <span class="c">// 백업 핀</span>
     .build();
 OkHttpClient client = new OkHttpClient.Builder().certificatePinner(pinner).build();</pre>
     <p>코드에서는 <code>checkServerTrusted</code>가 비어 있는 <code>X509TrustManager</code>, 항상 true를 돌려주는 <code>HostnameVerifier</code>, 웹뷰 <code>onReceivedSslError</code>의 <code>proceed()</code>, 하드코딩된 <code>http://</code> 주소, URL 쿼리에 붙인 토큰을 찾습니다. 수정은 삭제하고 기본 검증을 쓰는 것이며, 토큰은 <code>Authorization</code> 헤더로 보냅니다.</p>
@@ -749,6 +758,7 @@ RULES = [
     <h3 id="dynamic-hook"><span class="num">6-3</span>후킹(런타임 계측)의 개념</h3>
     <p>후킹은 실행 중인 프로세스에 끼어들어 <b>함수 호출을 관찰하거나 동작을 바꾸는</b> 기법입니다. Frida 같은 계측 도구가 대표적이고 디버깅, 성능 측정, 취약점 연구, 그리고 악용에 모두 쓰입니다. 원리는 간단합니다. 앱 프로세스 안에 작은 런타임이 들어가 "이 메서드가 불리면 내 함수를 먼저 실행하라"고 등록합니다. 아래는 <b>내가 만든 디버그 앱</b>에서 호출만 기록하는 가장 단순한 계측 스켈레톤입니다. 값을 바꾸지 않고 비밀번호도 출력하지 않습니다.</p>
 <pre class="code" data-run="false"><span class="c">// Frida 스크립트 개념 예시 (내 디버그 앱 com.example.studydemo, 에뮬레이터에서만)</span>
+<span class="c">// 참고: Frida 17부터는 Java 브리지가 기본으로 번들되지 않아 frida-java-bridge를 따로 불러와야 할 수 있습니다(버전별 문서 확인)</span>
 Java.perform(function () {
     var Login = Java.use(<span class="s">"com.example.studydemo.LoginActivity"</span>);
     Login.onLoginClick.implementation = function (id, pw) {
@@ -904,7 +914,7 @@ K = <span class="p">bytes</span>.fromhex(enc.<span class="p">hex</span>())
     </ul>
     <p>그럼 난독화는 가치가 없을까요? 아닙니다. <b>가짜 앱 제작을 번거롭게 하고, 자동화된 스캐너의 정확도를 낮추고, 앱 크기를 줄이기 때문에</b> 릴리스에는 켭니다. 다만 "보안 경계"가 아니라 "수고를 늘리는 층"으로 쓰면서 서버 쪽 방어를 먼저 설계합니다. R8 설정에서 흔한 실수를 아래에 모았습니다.</p>
     <ul>
-      <li><code>-keep class com.example.**</code>처럼 너무 넓게 유지하면 난독화가 사실상 꺼집니다. 리플렉션·직렬화에 필요한 것만 유지합니다.</li>
+      <li><code>-keep class com.example.** { *; }</code>처럼 너무 넓게 유지하면 클래스·메서드·필드 이름이 그대로 남아 난독화가 사실상 꺼집니다. 리플렉션·직렬화에 필요한 것만 유지합니다.</li>
       <li>mapping.txt를 보관하지 않으면 출시 앱의 크래시를 읽을 수 없습니다. 릴리스마다 CI에서 보관합니다.</li>
       <li>난독화 후 릴리스 빌드로 테스트하지 않으면 리플렉션 호출이 깨집니다.</li>
     </ul>
@@ -912,7 +922,7 @@ K = <span class="p">bytes</span>.fromhex(enc.<span class="p">hex</span>())
       <h4>✅ 확인 문제</h4>
       <details><summary>Q1. R8 난독화가 바꾸지 않는 것 두 가지를 고르면?</summary><span class="ans">문자열 상수와 프레임워크 호출 이름</span> — 이 둘이 남아 있어서 URL, 키, 호출 흐름에서 단서를 찾을 수 있습니다.</details>
       <details><summary>Q2. <code>mapping.txt</code>는 무엇에 쓰나요?</summary><span class="ans">난독화된 이름을 원래 이름으로 되돌려 크래시 로그를 읽는 데</span> — 공개하거나 앱에 넣으면 안 됩니다.</details>
-      <details><summary>Q3. 한 글자 키로 XOR한 문자열을 복원하는 데 필요한 시도 횟수는 최대 몇 번인가요?</summary><span class="ans">256번</span> — 알려진 단어가 나오는 키를 고르면 되므로 사실상 즉시 풀립니다.</details>
+      <details><summary>Q3. 1바이트 키로 XOR한 문자열을 복원하는 데 필요한 시도 횟수는 최대 몇 번인가요?</summary><span class="ans">256번</span> — 알려진 단어가 나오는 키를 고르면 되므로 사실상 즉시 풀립니다.</details>
     </div>
     <div class="tip"><b>🧩 7장 미니 과제</b><b>XOR 복원 연습:</b> 본인이 정한 가짜 문자열(예: <code>"LAB-sample-token"</code>)을 키 <code>0x21</code>로 XOR해 16진수로 출력하고, 그 16진수만 보고 같은 키로 복원하는 파이썬 두 줄을 작성하세요. 이어서 "난독화를 켜도 서버에서 고쳐야 하는 것" 3가지를 적습니다. 관련 연습은 <a href="/study/ctf?category=APP">/study/ctf?category=APP</a>의 문자열 복원 유형입니다.</div>
     <label class="done-check"><input type="checkbox" data-done="obfus"> 7장 완료</label>
@@ -931,21 +941,35 @@ K = <span class="p">bytes</span>.fromhex(enc.<span class="p">hex</span>())
   _CodeSignature/CodeResources   <span class="c"> # 코드 서명</span>
   Assets.car, Base.lproj/        <span class="c"> # 리소스</span>
   Frameworks/NetKit.framework/   <span class="c"> # 포함된 프레임워크</span></pre>
-    <p>대응 관계는 이렇습니다. <code>AndroidManifest.xml</code>은 <code>Info.plist</code>와 entitlements, <code>classes.dex</code>는 Mach-O 실행 파일(Swift/Objective-C가 네이티브로 컴파일됨), <code>META-INF/</code>는 <code>_CodeSignature/</code>와 <code>embedded.mobileprovision</code>, Keystore는 Keychain입니다.</p>
+    <p>대응 관계는 이렇습니다. <code>AndroidManifest.xml</code>은 <code>Info.plist</code>와 entitlements, <code>classes.dex</code>는 Mach-O 실행 파일(Swift/Objective-C가 네이티브로 컴파일됨), <code>META-INF/</code>는 <code>_CodeSignature/</code>와 <code>embedded.mobileprovision</code>, Android Keystore(키를 꺼낼 수 없게 보관, iOS의 Secure Enclave·Keychain 키 보관에 해당)와 iOS Keychain(토큰·비밀번호 같은 비밀 값 저장)은 역할이 완전히 같지는 않지만 비밀을 OS 보호 영역에 두는 대응 장치입니다.</p>
 
     <h3 id="ios-plist"><span class="num">8-2</span>Info.plist 읽기와 자동 점검</h3>
-    <p><code>Info.plist</code>는 XML(또는 바이너리) 속성 목록입니다. 합성 파일(<code>Info.plist</code>로 저장)의 핵심 키에서 URL 스킴, ATS(App Transport Security) 설정, 권한 설명, 백그라운드 모드를 읽습니다.</p>
-<pre class="code" data-run="false"><span class="c">&lt;!-- Info.plist 일부 (합성) --&gt;</span>
-&lt;key&gt;CFBundleURLTypes&lt;/key&gt;   <span class="c">&lt;!-- URL 스킴: studydemo:// --&gt;</span>
-&lt;key&gt;NSAppTransportSecurity&lt;/key&gt;
+    <p><code>Info.plist</code>는 XML(또는 바이너리) 속성 목록입니다. 아래 합성 파일(점검에 필요한 키만 남겼고, <code>Info.plist</code>로 저장)의 핵심 키에서 URL 스킴, ATS(App Transport Security) 설정, 권한 설명, 백그라운드 모드를 읽습니다.</p>
+<pre class="code" data-run="false">&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;plist version="1.0"&gt;
 &lt;dict&gt;
-    &lt;key&gt;NSAllowsArbitraryLoads&lt;/key&gt;&lt;true/&gt;
-    &lt;key&gt;NSExceptionDomains&lt;/key&gt;
-    &lt;dict&gt;&lt;key&gt;legacy.lab.study.test&lt;/key&gt;
-        &lt;dict&gt;&lt;key&gt;NSExceptionAllowsInsecureHTTPLoads&lt;/key&gt;&lt;true/&gt;&lt;/dict&gt;&lt;/dict&gt;
+    &lt;key&gt;CFBundleIdentifier&lt;/key&gt;&lt;string&gt;com.example.studydemo&lt;/string&gt;
+    &lt;key&gt;CFBundleURLTypes&lt;/key&gt;       <span class="c">&lt;!-- URL 스킴: studydemo:// --&gt;</span>
+    &lt;array&gt;&lt;dict&gt;
+        &lt;key&gt;CFBundleURLSchemes&lt;/key&gt;
+        &lt;array&gt;&lt;string&gt;studydemo&lt;/string&gt;&lt;/array&gt;
+    &lt;/dict&gt;&lt;/array&gt;
+    &lt;key&gt;NSAppTransportSecurity&lt;/key&gt;
+    &lt;dict&gt;
+        &lt;key&gt;NSAllowsArbitraryLoads&lt;/key&gt;&lt;true/&gt;
+        &lt;key&gt;NSExceptionDomains&lt;/key&gt;
+        &lt;dict&gt;&lt;key&gt;legacy.lab.study.test&lt;/key&gt;
+            &lt;dict&gt;
+                &lt;key&gt;NSExceptionAllowsInsecureHTTPLoads&lt;/key&gt;&lt;true/&gt;
+                &lt;key&gt;NSIncludesSubdomains&lt;/key&gt;&lt;true/&gt;
+            &lt;/dict&gt;
+        &lt;/dict&gt;
+    &lt;/dict&gt;
+    &lt;key&gt;UIBackgroundModes&lt;/key&gt;
+    &lt;array&gt;&lt;string&gt;fetch&lt;/string&gt;&lt;string&gt;location&lt;/string&gt;&lt;/array&gt;
+    &lt;key&gt;NSContactsUsageDescription&lt;/key&gt;&lt;string&gt;연락처&lt;/string&gt;
 &lt;/dict&gt;
-&lt;key&gt;UIBackgroundModes&lt;/key&gt;   <span class="c">&lt;!-- fetch, location --&gt;</span>
-&lt;key&gt;NSContactsUsageDescription&lt;/key&gt;&lt;string&gt;연락처&lt;/string&gt;</pre>
+&lt;/plist&gt;</pre>
     <p>아래 스크립트는 파일을 읽으므로 내 PC에서 실행합니다.</p>
 <pre class="code" data-run="false"><span class="k">import</span> plistlib
 
@@ -988,15 +1012,16 @@ URL 스킴  : ['studydemo']
 UserDefaults.standard.set(token, forKey: <span class="s">"session_token"</span>)
 
 <span class="c">// 수정: Keychain에 저장, 이 기기 밖으로 나가지 않게 제한</span>
-let query: [String: Any] = [
+let key: [String: Any] = [                      <span class="c">// 항목을 식별하는 키만 담은 질의</span>
     kSecClass as String: kSecClassGenericPassword,
-    kSecAttrAccount as String: <span class="s">"session_token"</span>,
-    kSecValueData as String: Data(token.utf8),
-    kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+    kSecAttrAccount as String: <span class="s">"session_token"</span>
 ]
-SecItemDelete(query as CFDictionary)           <span class="c">// 기존 항목 제거 후</span>
-let status = SecItemAdd(query as CFDictionary, nil)
-assert(status == errSecSuccess)</pre>
+SecItemDelete(key as CFDictionary)             <span class="c">// 기존 항목 제거 후(없어도 괜찮음)</span>
+var item = key
+item[kSecValueData as String] = Data(token.utf8)
+item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+let status = SecItemAdd(item as CFDictionary, nil)
+<span class="k">guard</span> status == errSecSuccess <span class="k">else</span> { <span class="c">/* 실패를 기록하고 사용자에게 재시도 안내 */</span> <span class="k">return</span> }</pre>
     <div class="note"><b>재설치 주의</b>Keychain 항목은 앱을 지워도 남는 경우가 있어 재설치 뒤 이전 로그인이 복원될 수 있습니다. 첫 실행 때 이전 세션을 정리합니다.</div>
 
     <h3 id="ios-link"><span class="num">8-4</span>URL 스킴과 Universal Links</h3>
@@ -1008,7 +1033,7 @@ assert(status == errSecSuccess)</pre>
       <tr><th>MASVS 영역</th><th>묻는 질문</th><th>이 강의</th></tr>
       <tr><td>MASVS-STORAGE</td><td>민감 데이터를 기기에 안전하게 저장하나?</td><td>4장, 8-3</td></tr>
       <tr><td>MASVS-CRYPTO</td><td>암호를 올바르게 쓰나? 키는 어디에 있나?</td><td>4장(Keystore), 7장(문자열 암호화의 한계)</td></tr>
-      <tr><td>MASVS-AUTH</td><td>사용자·세션을 안전하게 인증하고 서버에서 인가하나?</td><td>2장(딥링크 입력), 6장(서버 판단)</td></tr>
+      <tr><td>MASVS-AUTH</td><td>사용자·세션을 안전하게 인증하고 서버에서 인가하나?</td><td>4장(토큰 저장), 6장(서버 판단)</td></tr>
       <tr><td>MASVS-NETWORK</td><td>통신을 TLS로 보호하고 인증서를 올바르게 검증하나?</td><td>5장, 8-2</td></tr>
       <tr><td>MASVS-PLATFORM</td><td>OS 기능(권한, IPC, 웹뷰, 딥링크)을 안전하게 쓰나?</td><td>2장</td></tr>
       <tr><td>MASVS-CODE</td><td>코드 품질·의존성, 입력 검증, 디버그 코드 제거</td><td>3장</td></tr>

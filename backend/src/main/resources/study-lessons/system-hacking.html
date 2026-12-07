@@ -56,7 +56,7 @@
     <h3 id="sh_scope-law"><span class="num">1-1</span>허가와 법, 점검 범위 합의</h3>
     <p>점검 대상은 <b>내가 소유하고 관리하는 장비, 주최자가 지정한 CTF 서버, 책임 있는 관리자에게 서면 허가를 받은 시스템</b>으로 한정합니다. 공동으로 쓰는 동아리 서버에서 계정을 보유한 사실은 운영체제 설정을 감사할 권한을 뜻하지 않습니다. CTF에서도 허용 범위는 문제에 지정된 인스턴스와 시간입니다. 점수판, 다른 팀 인스턴스, 학교 네트워크는 별도 허가가 필요합니다.</p>
     <div class="warn"><b>법과 허가 범위를 먼저 확인합니다</b>대한민국 정보통신망법 제48조 제1항은 정당한 접근권한이 없거나 허용된 접근권한을 넘은 정보통신망 침입을 금지합니다. 계정 접근과 관리자 작업은 범위가 다릅니다. 승인 문서에 적힌 방법과 중단 조건을 지키고, 범위가 불명확하면 해당 작업을 보류합니다.</div>
-    <p>점검 범위 합의(ROE, Rules of Engagement)는 넓은 허락을 구체적인 작업으로 바꿉니다. 아래 표의 주소는 RFC 5737의 문서용 대역에 속하며 호스트 이름도 설명용입니다. 이 강의에 나오는 이름과 주소는 표기 예시로만 사용합니다.</p>
+    <p>점검 범위 합의(ROE, Rules of Engagement)는 넓은 허락을 구체적인 작업으로 바꿉니다. 아래 표의 호스트 이름은 RFC 2606의 예약 도메인(<code>example.com</code>)이며, 이후 장의 IP 주소는 RFC 5737의 문서용 대역입니다. 이 강의에 나오는 이름과 주소는 표기 예시로만 사용합니다.</p>
     <div class="table-wrap"><table class="ref">
       <tr><th>합의 항목</th><th>작성 예시(합성)</th><th>다시 확인할 조건</th></tr>
       <tr><td>대상·제외</td><td><code>audit-linux.example.com</code>과 <code>audit-win.example.com</code>의 동아리 실습 VM 두 대. 호스트 OS와 공유 저장소 제외</td><td>호스트 이름이나 VM 식별자가 승인 목록과 다를 때</td></tr>
@@ -123,7 +123,7 @@ drwxr-x--- 2 svc-report labreaders 4096 Nov 20 18:09 /srv/coms-lab/reports
       <tr><td><code>w</code> (2)</td><td>내용을 바꿀 수 있습니다.</td><td><code>x</code>와 함께 경로 항목을 생성·삭제·이름 변경할 수 있습니다. sticky bit 같은 추가 조건도 확인합니다.</td></tr>
       <tr><td><code>x</code> (1)</td><td>파일 실행을 허용하는 조건 중 하나입니다.</td><td>알고 있는 이름을 경로에서 탐색합니다. 상위 디렉터리마다 이 권한이 필요합니다.</td></tr>
     </table></div>
-    <p>합성 서비스 계정 <code>svc-report</code>와 <code>learner</code>는 <code>labreaders</code> 구성원입니다. <code>learner</code>는 그룹 탐색 권한으로 요약을 읽을 수 있으며, 표시된 두 디렉터리와 파일에 쓰기 권한이 없습니다. 아직 확인하지 않은 <code>/srv</code>의 탐색 권한은 읽기 판정의 조건으로 남깁니다.</p>
+    <p><code>id</code> 출력에서 <code>learner</code>는 <code>labreaders</code> 구성원입니다. <code>svc-report</code>는 파일 소유자일 뿐이며, 그 계정의 그룹 소속은 <code>id svc-report</code>로 따로 확인해야 합니다. <code>learner</code>는 그룹 탐색 권한으로 요약을 읽을 수 있으며, 표시된 두 디렉터리와 파일에 쓰기 권한이 없습니다. 아직 확인하지 않은 <code>/srv</code>의 탐색 권한은 읽기 판정의 조건으로 남깁니다.</p>
 
     <h3 id="sh_linux_perm-modes"><span class="num">2-2</span>umask와 특수 비트</h3>
     <p><code>umask</code>는 파일을 만들 때 요청 모드에서 허용하지 않을 비트를 가립니다. 일반 파일 생성 요청이 <code>0666</code>, 디렉터리 생성 요청이 <code>0777</code>이고 상위 디렉터리에 기본 ACL이 없다고 가정합니다. <code>0027</code>을 적용하면 각각 <code>0640</code>, <code>0750</code>입니다. 산술 뺄셈보다 <code>요청 모드 &amp; ~마스크</code>로 이해하면, 요청에 없던 권한이 추가되지 않는다는 점이 드러납니다. 이미 존재하는 파일의 모드는 그대로 유지됩니다.</p>
@@ -195,7 +195,7 @@ namei -l -- /srv/coms-lab/bin/report-check</pre>
 작업 PATH: /srv/coms-lab/shared-bin:/srv/coms-lab/bin:/usr/bin
 drwxrwxr-x 2 root labwriters 4096 Nov 20 18:05 /srv/coms-lab/shared-bin
 -rwxrwxr-x 1 root labwriters  184 Nov 20 18:06 /srv/coms-lab/bin/report-format
-uid=1102(learner) gid=1102(learner) groups=1102(learner),1202(labwriters)</pre>
+uid=1102(learner) gid=1102(learner) groups=1102(learner),1201(labreaders),1202(labwriters)</pre>
     <p>대화형 터미널에 보이는 <code>PATH</code>와 이 작업의 환경은 다를 수 있습니다. 작업 선언에서 환경을 읽고 각 디렉터리를 <code>namei -l</code>과 <code>getfacl</code>로 확인합니다. 복구 순서는 필요 없는 관리자 실행을 줄이고, 신뢰된 절대 경로를 지정하고, 실행 계정과 운영자가 아닌 주체에게 코드 경로 쓰기를 허용하지 않도록 배포 권한을 조정하는 것입니다. 실행 주체가 써야 하는 결과 디렉터리를 별도로 둡니다.</p>
     <div class="warn"><b>근거를 얻기 위해 파일을 바꿀 필요는 없습니다</b>경로, 권한, 그룹, 소비자 설정을 연결해 보고합니다. 위험 후보를 실행하거나 작업 디렉터리에 실험용 실행 파일을 넣는 절차는 감사 증거에 필요하지 않습니다.</div>
 
@@ -222,7 +222,7 @@ User learner may run the following commands on audit-linux:
 <pre class="output"># 합성 메타데이터, 그룹/기타 쓰기 기준 검토
 -rw-rw-rw- 1 root root        89 Nov 20 18:07 /etc/cron.d/coms-report
 -rw-rw-rw- 1 root root       215 Nov 20 18:08 /etc/systemd/system/coms-report.service
--rwxrwxrwx 1 root root       431 Nov 20 18:08 /srv/coms-lab/jobs/daily-summary
+-rwxrwxrwx 1 root root       431 Nov 20 18:08 /srv/coms-lab/bin/daily-summary
 -rw-r----- 1 root svc-report  61 Nov 20 18:08 /srv/coms-lab/config/report.env
 $ systemctl show coms-report.service -p FragmentPath -p DropInPaths -p User
 FragmentPath=/etc/systemd/system/coms-report.service
@@ -309,10 +309,10 @@ Unit=coms-report.service</pre>
 <pre class="code" data-run="false">ss -4 -lntup
 systemctl list-sockets --all
 systemctl status coms-report-listener.service --no-pager</pre>
-<pre class="output"># 합성 ss 출력 발췌, IPv4 와일드카드는 *로 표기
+<pre class="output"># 합성 ss 출력 발췌, IPv4 와일드카드는 0.0.0.0으로 표기
 Netid State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process
-tcp   LISTEN 0      128                *:8081            *:*   users:(("report-listener",pid=824,fd=3))
-tcp   LISTEN 0      128       192.0.2.24:9443            *:*   users:(("report-status",pid=903,fd=4))</pre>
+tcp   LISTEN 0      128          0.0.0.0:8081      0.0.0.0:*   users:(("report-listener",pid=824,fd=3))
+tcp   LISTEN 0      128       192.0.2.24:9443      0.0.0.0:*   users:(("report-status",pid=903,fd=4))</pre>
     <p>합성 IPv4 출력에서 8081은 모든 로컬 주소에, 9443은 지정 주소인 <code>192.0.2.24</code>에 바인드되어 있습니다. IPv6 소켓은 IPv4도 처리하는지 설정을 확인합니다. 프로세스 열이 비어 있으면 조회 권한과 관리자 PID 자료를 대조합니다. 소켓 활성화 방식에서는 서비스가 유휴 상태여도 매니저가 소켓을 열어 둘 수 있습니다.</p>
 
     <h3 id="sh_services-hardening"><span class="num">4-4</span>서비스 격리와 재검증</h3>
@@ -321,6 +321,7 @@ tcp   LISTEN 0      128       192.0.2.24:9443            *:*   users:(("report-s
 Type=oneshot
 User=svc-report
 Group=svc-report
+PrivateNetwork=yes
 ExecStart=/srv/coms-lab/bin/daily-summary
 StateDirectory=coms-report
 UMask=0027
@@ -382,6 +383,7 @@ C:\Lab Apps\Report Tools\report.exe
   Select-Object Name, StartName, State, StartMode, PathName
 sc.exe qc ComsReport
 sc.exe sdshow ComsReport
+icacls 'C:\'
 icacls 'C:\Lab Apps'
 icacls 'C:\Lab Apps\Report Tools'
 icacls 'C:\Lab Apps\Report Tools\report.exe'</pre>
@@ -391,7 +393,7 @@ SERVICE_START_NAME : LocalSystem
 
 # 검토한 수정안, 실행 파일 부분만 큰따옴표로 감쌉니다.
 BINARY_PATH_NAME   : "C:\Lab Apps\Report Tools\report.exe" --service</pre>
-    <p>공백이 포함된 실행 파일 경로를 큰따옴표로 구분하지 않으면 윈도가 실행 파일과 인수의 경계를 다르게 해석할 수 있습니다. 이런 경우 서비스가 다른 파일을 시작할 가능성이 생깁니다. 높은 권한의 서비스 계정, 해당 경로와 관련 디렉터리에 대한 낮은 권한 주체의 쓰기 여부, 기동 방식 등을 함께 조사해 영향을 평가합니다. 합성 사례의 <code>LocalSystem</code>은 강한 로컬 권한을 가지므로 업무에 필요한지 우선 확인합니다.</p>
+    <p>공백이 포함된 실행 파일 경로를 큰따옴표로 구분하지 않으면 윈도가 실행 파일과 인수의 경계를 다르게 해석할 수 있습니다. 위 합성 경로는 앞쪽부터 <code>C:\Lab.exe</code>, <code>C:\Lab Apps\Report.exe</code>, <code>C:\Lab Apps\Report Tools\report.exe</code> 순으로 후보가 되므로, 점검할 디렉터리는 <code>C:\</code>와 <code>C:\Lab Apps</code>의 쓰기 권한까지 포함합니다. 이런 경우 서비스가 다른 파일을 시작할 가능성이 생깁니다. 높은 권한의 서비스 계정, 해당 경로와 관련 디렉터리에 대한 낮은 권한 주체의 쓰기 여부, 기동 방식 등을 함께 조사해 영향을 평가합니다. 합성 사례의 <code>LocalSystem</code>은 강한 로컬 권한을 가지므로 업무에 필요한지 우선 확인합니다.</p>
     <p><code>sc.exe sdshow</code> 결과는 일반적으로 SDDL(보안 설명자 정의 언어) 형식입니다. 서비스 개체에 대해 열거·시작·중지·설정 변경을 각각 어떤 SID에게 위임했는지 권한 매핑에 따라 검토합니다. 파일 ACL은 <code>icacls</code>로 별도 조사합니다. 수정안은 실행 파일 경계를 명시하고 일반 계정의 실행 경로 변경 권한을 제한하며, 가능하면 전용 실행 계정으로 낮추는 것입니다. 변경 검증에는 설정 재조회와 승인된 기동 점검을 포함합니다.</p>
 
     <h3 id="sh_windows-tasks"><span class="num">5-4</span>예약 작업의 실행 주체와 동작</h3>
@@ -506,6 +508,7 @@ ausearch -k coms_config --start today -i</pre>
       <tr><td>4672</td><td>새 로그온에 특수 권한이 할당됩니다.</td><td>계정·Logon ID·권한 목록을 봅니다. 시스템 계정의 정상 로그온도 포함될 수 있습니다.</td></tr>
       <tr><td>4688</td><td>새 프로세스가 만들어집니다.</td><td>실행 이미지·부모 프로세스·토큰 정보를 봅니다. 명령줄은 별도 정책이 설정된 환경에서 기록될 수 있습니다.</td></tr>
       <tr><td>4697</td><td>서비스가 설치됩니다.</td><td>서비스 이름·이미지 경로·실행 계정을 승인된 배포 변경과 대조합니다.</td></tr>
+      <tr><td>7045</td><td>새 서비스가 설치됩니다(System 로그, 서비스 제어 관리자 기록).</td><td>4697은 감사 정책을 켜야 남지만 7045는 기본으로 남는 경우가 많습니다. 서비스 이름·이미지 경로·계정을 같이 대조합니다.</td></tr>
       <tr><td>4698</td><td>예약 작업이 만들어집니다.</td><td>작업 이름과 정의의 실행 주체·동작을 봅니다. 실제 실행 기록은 별도로 확인합니다.</td></tr>
       <tr><td>4720</td><td>사용자 계정이 생성됩니다.</td><td>생성자와 대상 계정의 SID를 구분하고 승인된 발급 기록을 확인합니다.</td></tr>
       <tr><td>4732</td><td>보안 사용 로컬 그룹에 구성원이 추가됩니다.</td><td>추가된 구성원 SID와 대상 그룹 SID를 봅니다. 로컬 Administrators인지 별도 확인합니다.</td></tr>

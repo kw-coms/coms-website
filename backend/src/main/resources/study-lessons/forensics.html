@@ -64,7 +64,7 @@
     <div class="table-wrap"><table class="ref">
       <tr><th>순서</th><th>증거</th><th>사라지는 때</th><th>예</th></tr>
       <tr><td>1</td><td>CPU 레지스터, 캐시</td><td>수 나노초~밀리초</td><td>(실무에서는 거의 수집 불가)</td></tr>
-      <tr><td>2</td><td>메모리, 라우팅·ARP 표, 프로세스 표, 네트워크 연결</td><td>전원 차단·재부팅</td><td>RAM 덤프, <code>netstat</code> 결과</td></tr>
+      <tr><td>2</td><td>메모리, 라우팅·ARP 표, 프로세스 표, 네트워크 연결</td><td>전원 차단·재부팅</td><td>RAM 덤프, <code>netstat</code>·<code>ss</code> 결과</td></tr>
       <tr><td>3</td><td>임시 파일 시스템</td><td>재부팅</td><td><code>/tmp</code>, 스왑</td></tr>
       <tr><td>4</td><td>디스크</td><td>덮어쓰기·삭제</td><td>디스크 이미지</td></tr>
       <tr><td>5</td><td>원격 로그·모니터링 자료</td><td>보관 주기(일~월)</td><td>방화벽·서버 로그</td></tr>
@@ -131,7 +131,7 @@ diff = <span class="p">bin</span>(<span class="p">int</span>(orig[<span class="n
       <tr><td>SHA-1</td><td>160비트(40자)</td><td>2017년에 실제 충돌이 공개됨(SHAttered)</td><td>예전 기록과 맞출 때 병기</td></tr>
       <tr><td>SHA-256</td><td>256비트(64자)</td><td>알려진 충돌 없음</td><td>새로 기록하는 증거 해시의 기본값</td></tr>
     </table></div>
-    <div class="warn"><b>충돌이 있다는 것의 의미</b>충돌(collision)은 "내용이 다른데 해시가 같은 두 파일"입니다. MD5·SHA-1은 공격자가 이런 쌍을 일부러 만들 수 있어서, 악의적 조작이 문제인 증거에는 부족합니다. 단, 이미 가진 파일과 같은 해시의 <b>다른</b> 파일을 만드는 것(원상 공격)은 아직 현실적이지 않습니다. 그래서 오래된 MD5 기록은 "사고로 인한 훼손 확인"에는 쓸 수 있지만, 새 증거는 SHA-256으로 기록하는 것이 기본입니다.</div>
+    <div class="warn"><b>충돌이 있다는 것의 의미</b>충돌(collision)은 "내용이 다른데 해시가 같은 두 파일"입니다. MD5·SHA-1은 공격자가 이런 쌍을 일부러 만들 수 있어서, 악의적 조작이 문제인 증거에는 부족합니다. 단, 이미 가진 파일과 같은 해시의 <b>다른</b> 파일을 만드는 것(제2원상 공격)은 아직 현실적이지 않습니다. 그래서 오래된 MD5 기록은 "사고로 인한 훼손 확인"에는 쓸 수 있지만, 새 증거는 SHA-256으로 기록하는 것이 기본입니다.</div>
     <div class="tip"><b>해시가 말해 주는 것과 못 하는 것</b>해시는 "이 바이트가 그 바이트와 같은가"만 답합니다. 누가 언제 만들고 바꿨는지, 처음부터 위조된 파일인지는 알 수 없습니다. 또 해시 값을 증거 파일과 같은 곳에 두면 공격자가 함께 바꿀 수 있으니, <b>해시는 다른 매체나 공식 기록</b>에 따로 둡니다.</div>
 
     <h3 id="principles-image"><span class="num">1-3</span>쓰기 방지와 디스크 이미징</h3>
@@ -143,7 +143,7 @@ diff = <span class="p">bin</span>(<span class="p">int</span>(orig[<span class="n
       <tr><td>소프트웨어 읽기 전용</td><td>리눅스 <code>blockdev --setro</code>, <code>mount -o ro,noload</code>; macOS <code>hdiutil attach -readonly -nomount</code></td><td>운영체제가 몰래 쓰는 일이 없는지 확인해야 함. ext4는 <code>noload</code>를 줘야 저널을 재생(쓰기)하지 않음</td></tr>
       <tr><td>읽기 전용 스위치</td><td>SD 카드·일부 USB의 물리 스위치</td><td>스위치를 못 믿는 매체도 있음</td></tr>
     </table></div>
-    <p>이미지는 보통 <code>dd</code>나 <code>dcfldd</code>, <code>ewfacquire</code>(E01 형식), FTK Imager로 만듭니다. 아래는 실제 장치 대신 6만 5536바이트짜리 가짜 "USB"(<code>usb.raw</code>)를 만들어 <code>dd</code> 이미징을 해 본 결과입니다. 실제 장치에서는 <code>if=/dev/…</code>에 장치 파일을 넣고, <b>출력 파일을 원본이 아닌 다른 디스크에</b> 둡니다.</p>
+    <p>이미지는 보통 <code>dd</code>나 <code>dc3dd</code>·<code>ddrescue</code>(<code>dcfldd</code>는 개발이 멈춤), <code>ewfacquire</code>(E01 형식), FTK Imager로 만듭니다. 아래는 실제 장치 대신 6만 5536바이트짜리 가짜 "USB"(<code>usb.raw</code>)를 만들어 <code>dd</code> 이미징을 해 본 결과입니다. 실제 장치에서는 <code>if=/dev/…</code>에 장치 파일을 넣고, <b>출력 파일을 원본이 아닌 다른 디스크에</b> 둡니다.</p>
 <pre class="code" data-run="false">$ yes 'COMS-SYNTH-SECTOR' | head -c 65536 &gt; usb.raw
 $ dd if=usb.raw of=usb.dd bs=4096 conv=noerror,sync 2&gt;&amp;1 | head -n 2
 $ shasum -a 256 usb.raw usb.dd
@@ -234,7 +234,7 @@ log[<span class="num">1</span>][<span class="s">"action"</span>] = <span class="
     <p>자주 만나는 시그니처를 표로 정리합니다. 16진수(hex) 값이고, 오프셋(위치)이 0이면 파일의 첫 바이트부터입니다.</p>
     <div class="table-wrap"><table class="ref">
       <tr><th>형식</th><th>시그니처(16진수)</th><th>ASCII로 보면</th><th>끝(트레일러)</th></tr>
-      <tr><td>PNG</td><td><code>89 50 4E 47 0D 0A 1A 0A</code></td><td><code>.PNG....</code></td><td><code>49 45 4E 44 AE 42 60 82</code> (IEND 청크 + CRC)</td></tr>
+      <tr><td>PNG</td><td><code>89 50 4E 47 0D 0A 1A 0A</code></td><td><code>.PNG....</code></td><td><code>49 45 4E 44 AE 42 60 82</code> (IEND 청크 이름 + CRC)</td></tr>
       <tr><td>JPEG</td><td><code>FF D8 FF</code> (뒤에 <code>E0</code> JFIF 또는 <code>E1</code> Exif)</td><td>출력 불가 + <code>JFIF</code>/<code>Exif</code></td><td><code>FF D9</code></td></tr>
       <tr><td>GIF</td><td><code>47 49 46 38 37 61</code> 또는 <code>…39 61</code></td><td><code>GIF87a</code> / <code>GIF89a</code></td><td><code>3B</code></td></tr>
       <tr><td>PDF</td><td><code>25 50 44 46 2D</code></td><td><code>%PDF-</code></td><td><code>%%EOF</code></td></tr>
@@ -513,7 +513,7 @@ GPSLongitude                    : 126.978
       <li><code>GPSLatitude/Longitude</code>: <b>도·분·초 세 개의 분수</b>로 저장되고 <code>N/S</code>, <code>E/W</code> 참조 값이 방향을 정합니다. 서쪽 경도와 남쪽 위도는 음수로 바꿔 지도 도구에 넣습니다. <code>-n</code>은 도구가 계산한 십진수(37.5665, 126.978)를 보여 줍니다.</li>
       <li><code>-all= -o clean.jpg</code>로 메타데이터를 모두 없앤 사본을 만들었더니 크기가 1261바이트에서 931바이트로 줄었고 <code>Make</code>와 GPS도 비었습니다. 올릴 사진에서 위치를 지우는 방어 쪽 사용법입니다.</li>
     </ul>
-    <p>도구가 없을 때도 읽을 수 있도록, 바이트에서 직접 풀어 보는 코드도 해 봅니다. 합성 EXIF가 든 184바이트짜리 JPEG 조각을 16진수로 실어 두었으니 TIFF 머리글의 <b>엔디언</b>을 읽고, IFD(항목 표)를 따라 가서 GPS 분수를 십진수로 바꿉니다.</p>
+    <p>도구가 없을 때도 읽을 수 있도록, 바이트에서 직접 풀어 보는 코드도 해 봅니다. 합성 EXIF가 든 184바이트짜리 JPEG 조각을 16진수로 실어 두었으니 TIFF 머리글의 <b>엔디언</b>을 읽고, IFD(항목 표)를 따라 가서 GPS 분수를 십진수로 바꿉니다. 코드의 <code>read_ifd</code>는 이 샘플이 빅 엔디언(<code>MM</code>)이라 <code>&gt;</code>로 고정했으며, <code>II</code> 파일이면 모든 <code>&gt;</code>를 <code>&lt;</code>로 바꿔야 합니다.</p>
 <pre class="code"><span class="k">import</span> struct
 
 SIZE = {<span class="num">1</span>: <span class="num">1</span>, <span class="num">2</span>: <span class="num">1</span>, <span class="num">3</span>: <span class="num">2</span>, <span class="num">4</span>: <span class="num">4</span>, <span class="num">5</span>: <span class="num">8</span>}      <span class="c"># BYTE, ASCII, SHORT, LONG, RATIONAL(분자/분모 2개)</span>
@@ -600,7 +600,7 @@ CreateDate                      : 2026:03:10 01:00:00Z
 ModifyDate                      : 2026:03:14 01:20:00Z
 Application                     : ExampleWriter
 Company                         : COMS Club</pre>
-    <p>이 문서는 서연이 2026-03-10 UTC 01:00(KST 10:00)에 만들고 민준이 2026-03-14 UTC 01:20(KST 10:20)에 마지막으로 저장했다고 말합니다. <code>revision</code>은 저장 횟수에 가깝고, <code>TotalTime</code>은 편집한 분 단위 시간(95분)입니다. 여기서 시각 뒤의 <code>Z</code>는 UTC라는 표시이므로 한국 시각은 +9시간입니다. 위 <code>unzip -l</code>의 <code>10:20</code>은 ZIP 안 파일의 MS-DOS 시각이라 시간대 정보가 없다는 점이 다릅니다(3-3).</p>
+    <p>이 문서는 서연이 2026-03-10 UTC 01:00(KST 10:00)에 만들고 민준이 2026-03-14 UTC 01:20(KST 10:20)에 마지막으로 저장했다고 말합니다. <code>revision</code>은 저장 횟수에 가깝고, <code>app.xml</code>의 <code>TotalTime</code>(ExifTool에서는 <code>TotalEditTime</code>)은 편집한 분 단위 시간입니다. 위 명령 출력에는 넣지 않았으니 실제 파일에서는 <code>-TotalEditTime</code>을 더해 확인합니다. 여기서 시각 뒤의 <code>Z</code>는 UTC라는 표시이므로 한국 시각은 +9시간입니다. 위 <code>unzip -l</code>의 <code>10:20</code>은 ZIP 안 파일의 MS-DOS 시각이라 시간대 정보가 없다는 점이 다릅니다(3-3).</p>
     <p>PDF는 두 곳에 정보가 있습니다. 문서 끝 쪽 <b>Info 딕셔너리</b>(<code>/Author</code>, <code>/Creator</code>, <code>/Producer</code>, <code>/CreationDate</code>)와 XML로 된 <b>XMP</b> 패킷입니다. 날짜는 <code>D:20260310100000+09'00'</code> 같은 고유 형식입니다.</p>
 <pre class="code" data-run="false">$ exiftool -s -Title -Author -Creator -Producer -CreateDate -ModifyDate budget.pdf
 $ grep -a -o '/Author ([^)]*)' budget.pdf
@@ -807,7 +807,7 @@ gone[<span class="num">0</span>] = <span class="num">0xE5</span>                
 <pre class="code" data-run="false">$ fls -r -m / image.dd &gt; body.txt           <span class="c"># 파일 시스템 전체의 MACB를 본문 파일로</span>
 $ mactime -b body.txt -z Asia/Seoul 2026-03-14..2026-03-15 &gt; timeline.txt
 $ mactime -b body.txt -d -z UTC &gt; timeline.csv      <span class="c"># 스프레드시트용 CSV</span>
-$ log2timeline.py plaso.dump image.dd              <span class="c"># 로그·레지스트리·브라우저까지 합치는 Plaso</span></pre>
+$ log2timeline.py --storage-file plaso.dump image.dd              <span class="c"># 로그·레지스트리·브라우저까지 합치는 Plaso</span></pre>
     <p>도구가 만드는 형식을 이해하려고, 합성 침해 사고의 본문 파일을 직접 읽어 같은 모양의 표로 바꿔 봅니다. 사건은 <b>"메일로 받은 압축 파일을 열자 스크립트가 /tmp에 생기고 로그인 설정이 바뀌었다"</b>입니다. 본문 파일의 시각은 유닉스 초이고, 출력은 KST로 바꿨습니다. 한 줄의 4글자 <code>macb</code>는 해당 시각에 어떤 시각이 일치했는지(없으면 <code>.</code>)입니다.</p>
 <pre class="code"><span class="k">from</span> datetime <span class="k">import</span> datetime, timedelta, timezone
 
@@ -921,7 +921,7 @@ FILETIME 예: 134179248000000000 -&gt; Unix 초 1773451200</pre>
       <details><summary>Q3. FAT 디렉터리 항목의 첫 바이트가 <code>E5</code>입니다. 무슨 뜻이고 무엇이 남나요?</summary><span class="ans">삭제된 항목이며 첫 글자 외의 이름, 시작 클러스터, 크기, 시각이 남는다</span> — 해당 클러스터가 덮어써지기 전이면 내용도 읽을 수 있습니다.</details>
       <details><summary>Q4. NTFS FILETIME 정수 <code>134179248000000000</code>은 몇 시일까요?</summary><span class="ans">2026-03-14 01:20:00 UTC (KST 10:20)</span> — 1601-01-01부터 100나노초 단위이므로 1천만으로 나누고 11644473600초를 빼면 유닉스 시각 1773451200입니다.</details>
     </div>
-    <div class="tip"><b>🧩 4장 미니 과제</b>① 본인 PC의 연습용 폴더에 파일 몇 개를 만들고 <code>stat</code>으로 M·A·C·B를 기록한 뒤, 파일 하나를 <code>touch -t</code>로 과거로 돌려 ctime만 변하지 않는 것을 확인하세요. ② 위 <code>BODY</code>에 한 줄을 추가해(예: 10:22:00에 <code>~/.ssh/authorized_keys</code> 수정) 사건 흐름을 한 줄 더 해석해 보세요. ③ <a href="/study/ctf?category=FORENSICS">FORENSICS 분야의 CTF 문제</a>에서 시각 정보가 나오는 문제를 하나 골라 UTC와 KST 두 가지 시각으로 타임라인을 적습니다.</div>
+    <div class="tip"><b>🧩 4장 미니 과제</b>① 본인 PC의 연습용 폴더에 파일 몇 개를 만들고 <code>stat</code>으로 M·A·C·B를 기록한 뒤, 파일 하나를 <code>touch -t</code>로 과거로 돌린 뒤, mtime·atime은 과거로 가지만 ctime은 <b>현재 시각으로 갱신되는</b> 것을 확인하세요. ② 위 <code>BODY</code>에 한 줄을 추가해(예: 10:22:00에 <code>~/.ssh/authorized_keys</code> 수정) 사건 흐름을 한 줄 더 해석해 보세요. ③ <a href="/study/ctf?category=FORENSICS">FORENSICS 분야의 CTF 문제</a>에서 시각 정보가 나오는 문제를 하나 골라 UTC와 KST 두 가지 시각으로 타임라인을 적습니다.</div>
     <label class="done-check"><input type="checkbox" data-done="timeline"> 4장 완료</label>
   </section>
   <section class="part" id="artifacts" data-part="artifacts">
@@ -1016,7 +1016,7 @@ $ sqlite3 -readonly History ".schema urls"</pre>
 3   13417925210000000  2026-03-14 10:26:50  1  https://files.example.net/share/9f3a
 4   13417925500000000  2026-03-14 10:31:40  8  https://mail.example.org/inbox      
 CREATE TABLE urls(id INTEGER PRIMARY KEY, url LONGVARCHAR, title LONGVARCHAR, visit_count INTEGER DEFAULT 0 NOT NULL, typed_count INTEGER DEFAULT 0 NOT NULL, last_visit_time INTEGER NOT NULL, hidden INTEGER DEFAULT 0 NOT NULL);</pre>
-    <p><code>last_visit_time</code>의 <code>13417924800000000</code>은 이상한 숫자처럼 보이지만, <b>WebKit 시간</b>입니다. 1601-01-01 00:00 UTC부터 <b>마이크로초</b> 단위로 센 값이라 유닉스 시각 1970년과 <code>11644473600</code>초 차이가 납니다. 쿼리의 <code>/1000000-11644473600</code>이 이 보정이고, <code>'localtime'</code>이 시간대(KST) 변환입니다. 브라우저·운영체제마다 쓰는 시계가 다르므로 한자리에 모아 둡니다.</p>
+    <p><code>last_visit_time</code>의 <code>13417924800000000</code>은 이상한 숫자처럼 보이지만, <b>WebKit 시간</b>입니다. 1601-01-01 00:00 UTC부터 <b>마이크로초</b> 단위로 센 값이라 유닉스 시각 1970년과 <code>11644473600</code>초 차이가 납니다. 쿼리의 <code>/1000000-11644473600</code>이 이 보정이고, <code>'localtime'</code>이 실행 환경의 시간대로 바꿉니다(KST로 고정하려면 <code>'+9 hours'</code>). 브라우저·운영체제마다 쓰는 시계가 다르므로 한자리에 모아 둡니다.</p>
 <pre class="code"><span class="k">from</span> datetime <span class="k">import</span> datetime, timedelta, timezone
 
 UTC = timezone.utc
@@ -1107,10 +1107,10 @@ Unix 초 - WebKit 차이: 1970 vs 1601 = 11644473600초 ( 134774 일 )
       <li><b>레지스트리(Registry)</b>: 설정 데이터베이스로 <code>NTUSER.DAT</code>(사용자별), <code>SYSTEM</code>, <code>SOFTWARE</code>, <code>SAM</code>, <code>SECURITY</code>, <code>UsrClass.dat</code> 같은 <b>하이브(hive)</b> 파일에 저장됩니다. 각 키에는 <b>마지막 쓰기 시각</b>(FILETIME)이 붙습니다.</li>
       <li><b>UserAssist</b>(<code>NTUSER.DAT</code>): 탐색기로 실행한 프로그램의 실행 횟수와 마지막 시각. 이름이 <b>ROT13</b>으로 가려져 있습니다.</li>
       <li><b>Run 키</b>: <code>HKCU\Software\Microsoft\Windows\CurrentVersion\Run</code>, <code>HKLM\…\Run</code>. 로그인 때 자동 실행할 프로그램을 적는 곳이라 지속성 확인 1순위입니다.</li>
-      <li><b>ShimCache(AppCompatCache)·Amcache</b>: 실행 후보가 된 프로그램 경로와 파일 수정 시각(ShimCache), 프로그램의 SHA-1·최초 실행 시각(Amcache). 실행 자체의 증거인지 존재 증거인지 구분해서 씁니다.</li>
+      <li><b>ShimCache(AppCompatCache)·Amcache</b>: 실행 후보가 된 프로그램 경로와 파일 수정 시각(ShimCache), 프로그램의 SHA-1·파일 경로와 항목 기록 시각(Amcache, 실행하지 않은 파일도 남을 수 있어 최초 실행 시각으로 단정하지 않습니다). 실행 자체의 증거인지 존재 증거인지 구분해서 씁니다.</li>
       <li><b>이벤트 로그(<code>*.evtx</code>)</b>: 보안 로그 4624(로그온 성공), 4625(실패), 4688(프로세스 생성, 감사 설정 필요), 4720(계정 생성), 1102(감사 로그 삭제), 시스템 로그 7045(서비스 설치), 104(시스템 로그 삭제). 이 숫자는 외워 두면 도구 출력이 빨리 읽힙니다.</li>
     </ul>
-    <p>구조를 직접 느껴 보도록 ROT13 해독과 프리패치 머리글, 하이브·EVTX 시그니처를 코드로 확인합니다. (프리패치 샘플은 구조를 보이려고 직접 만든 20바이트짜리 머리글이고, Windows 10 이상은 <code>MAM</code> 압축 헤더라 도구로 먼저 풀어야 합니다.)</p>
+    <p>구조를 직접 느껴 보도록 ROT13 해독과 프리패치 머리글, 하이브·EVTX 시그니처를 코드로 확인합니다. (프리패치 샘플은 구조를 보이려고 직접 만든 76바이트짜리 머리글(고정 16바이트 + 파일 이름 60바이트)이고, Windows 10 이상은 <code>MAM</code> 압축 헤더라 도구로 먼저 풀어야 합니다.)</p>
 <pre class="code"><span class="k">import</span> codecs
 <span class="k">import</span> struct
 
@@ -1125,7 +1125,7 @@ Unix 초 - WebKit 차이: 1970 vs 1601 = 11644473600초 ( 134774 일 )
         <span class="k">return</span> <span class="s">"Windows 10/11의 압축된(.pf) 파일 (MAM 헤더). 풀어야 SCCA가 보인다"</span>
     version = struct.unpack_from(<span class="s">"&lt;I"</span>, blob, <span class="num">0</span>)[<span class="num">0</span>]
     name = blob[<span class="num">16</span>:<span class="num">16</span> + <span class="num">60</span>].decode(<span class="s">"utf-16-le"</span>).split(<span class="s">"\0"</span>)[<span class="num">0</span>]
-    kind = {<span class="num">17</span>: <span class="s">"XP"</span>, <span class="num">23</span>: <span class="s">"Vista/7"</span>, <span class="num">26</span>: <span class="s">"8/8.1"</span>, <span class="num">30</span>: <span class="s">"10/11"</span>}.get(version, <span class="s">"?"</span>)
+    kind = {<span class="num">17</span>: <span class="s">"XP"</span>, <span class="num">23</span>: <span class="s">"Vista/7"</span>, <span class="num">26</span>: <span class="s">"8/8.1"</span>, <span class="num">30</span>: <span class="s">"10"</span>, <span class="num">31</span>: <span class="s">"11"</span>}.get(version, <span class="s">"?"</span>)
     <span class="k">return</span> <span class="s">f"{blob[4:8].decode()} 버전 {version}({kind}) 실행 파일 {name}"</span>
 
 
@@ -1148,7 +1148,7 @@ Windows 10/11의 압축된(.pf) 파일 (MAM 헤더). 풀어야 SCCA가 보인다
       <details><summary>Q3. 프리패치 파일이 있다는 사실이 증명하는 것과 증명하지 못하는 것을 말해 보세요.</summary><span class="ans">그 프로그램이 이 PC에서 실행되었다는 것은 증명하지만, 누가 실행했는지는 증명하지 못한다</span> — 사용자 계정은 다른 아티팩트(이벤트 로그, UserAssist)와 맞춰 봅니다.</details>
       <details><summary>Q4. UserAssist에 <code>P:\Hfref\…\hcqngre.rkr</code>처럼 알아보기 어려운 이름이 있습니다. 어떻게 읽나요?</summary><span class="ans">ROT13으로 해독한다</span> — 알파벳을 13칸 밀면 <code>C:\Users\…\updater.exe</code>가 됩니다.</details>
     </div>
-    <div class="tip"><b>🧩 5장 미니 과제</b>① 본인의 학습용 계정에서 <code>HISTTIMEFORMAT='%F %T '</code>를 설정하고 명령 몇 개를 실행한 뒤 <code>.bash_history</code>의 <code>#초</code> 줄을 위 파이썬으로 시각 변환해 보세요. ② 위 <code>CLOCKS</code>에 <b>Java/안드로이드 밀리초</b>와 <b>.NET Ticks</b>(0001-01-01부터 100ns)를 추가하고 같은 순간을 계산합니다. ③ <a href="/study/ctf?category=FORENSICS">FORENSICS 분야의 CTF 문제</a> 중 시각 숫자가 나오는 문제를 하나 골라 어느 시계인지 판별한 근거를 적습니다.</div>
+    <div class="tip"><b>🧩 5장 미니 과제</b>① 본인의 학습용 계정에서 <code>HISTTIMEFORMAT='%F %T '</code>를 설정하고 명령 몇 개를 실행한 뒤 <code>.bash_history</code>의 <code>#초</code> 줄을 위 파이썬으로 시각 변환해 보세요. ② 위 <code>CLOCKS</code>에 <b>.NET Ticks</b>(0001-01-01부터 100ns)와 <b>HFS+ 초</b>(1904-01-01부터 초)를 추가하고 같은 순간을 계산합니다. ③ <a href="/study/ctf?category=FORENSICS">FORENSICS 분야의 CTF 문제</a> 중 시각 숫자가 나오는 문제를 하나 골라 어느 시계인지 판별한 근거를 적습니다.</div>
     <label class="done-check"><input type="checkbox" data-done="artifacts"> 5장 완료</label>
   </section>
   <section class="part" id="memory" data-part="memory">
@@ -1336,7 +1336,7 @@ explorer.exe (PID 3120, 00:59:40 UTC)
 - 낯선 프로세스 이름 svch0st.exe (PID 4460): 정상 이름 svchost.exe와 한 글자 차이
 - lsass.exe 개수: 1 (정상은 1개)</pre>
     <p>이 점검으로 <code>WINWORD.EXE → cmd.exe → powershell.exe → svch0st.exe</code> 사슬과 위장 이름이 드러납니다. 위의 netscan 표와 합치면 <b>PID 4460이 203.0.113.50:443에 ESTABLISHED</b>로 붙어 있습니다. 이 한 줄로 "언제(01:21:15 UTC = KST 10:21:15) 누가 어디로 접속했는가"의 가설이 세워지고, 4·5장의 타임라인·히스토리 시각과도 맞춰 볼 수 있습니다. (이 장의 윈도 사건은 같은 시간대에 맞춘 별개의 합성 예시입니다.)</p>
-    <div class="tip"><b>의심 → 추출 → 확인</b>수상한 프로세스를 찾았다면 ① <code>windows.malfind</code>로 실행 가능한 의심 영역을 찾고 ② <code>windows.dumpfiles</code>·<code>procdump</code>로 실행 파일을 꺼내 ③ 해시를 계산해 해시 평판 조회나 격리된 샌드박스 분석으로 넘깁니다. 파일 자체를 외부 서비스에 올리기 전에는 사건 정보가 유출되지 않는지 먼저 확인합니다. 꺼낸 파일은 <b>실행하지 않고</b> 격리 환경에서만 다룹니다(1장).</div>
+    <div class="tip"><b>의심 → 추출 → 확인</b>수상한 프로세스를 찾았다면 ① <code>windows.malfind</code>로 실행 가능한 의심 영역을 찾고 ② <code>windows.dumpfiles</code>나 <code>windows.pslist --pid &lt;PID&gt; --dump</code>로 실행 파일을 꺼내 ③ 해시를 계산해 해시 평판 조회나 격리된 샌드박스 분석으로 넘깁니다. 파일 자체를 외부 서비스에 올리기 전에는 사건 정보가 유출되지 않는지 먼저 확인합니다. 꺼낸 파일은 <b>실행하지 않고</b> 격리 환경에서만 다룹니다(1장).</div>
 
     <h3 id="memory-limit"><span class="num">6-4</span>메모리 증거의 한계</h3>
     <ul>
@@ -1484,7 +1484,7 @@ streams, pos, no = {}, <span class="num">24</span>, <span class="num">0</span>
     <span class="p">print</span>(<span class="s">f"스트림 {key[0]}:{key[1]} -&gt; {key[2]}:{key[3]}  조각 {len(segs)}개 -&gt; {len(blob)}바이트"</span>)
     <span class="k">if</span> blob.startswith(<span class="s">b"HTTP/"</span>):
         head, _, content = blob.partition(<span class="s">b"\r\n\r\n"</span>)
-        <span class="p">print</span>(<span class="s">"   HTTP 응답:"</span>, head.split(<span class="s">b"\r\n"</span>)[<span class="num">0</span>].decode(), <span class="s">"|"</span>, head.split(<span class="s">b"\r\n"</span>)[<span class="num">2</span>].decode())
+        <span class="p">print</span>(<span class="s">"   HTTP 응답:"</span>, head.split(<span class="s">b"\r\n"</span>)[<span class="num">0</span>].decode(errors="replace"), <span class="s">"|"</span>, head.split(<span class="s">b"\r\n"</span>)[<span class="num">2</span>].decode(errors="replace"))
         <span class="p">print</span>(<span class="s">"   본문"</span>, <span class="p">len</span>(content), <span class="s">"바이트, 시그니처"</span>, content[:<span class="num">8</span>].<span class="p">hex</span>(<span class="s">" "</span>), <span class="s">"sha256"</span>, hashlib.sha256(content).hexdigest()[:<span class="num">16</span>])
     <span class="k">elif</span> blob.startswith(<span class="s">b"GET "</span>):
         <span class="p">print</span>(<span class="s">"   HTTP 요청:"</span>, blob.split(<span class="s">b"\r\n"</span>)[<span class="num">0</span>].decode(), <span class="s">"| Host:"</span>, blob.split(<span class="s">b"\r\n"</span>)[<span class="num">1</span>].decode()[<span class="num">6</span>:])
@@ -1605,7 +1605,7 @@ summarize(<span class="s">"사람 접속"</span>, human)</pre>
       <details><summary>Q3. HTTPS 트래픽에서 본문을 읽을 수 없는데도 접속한 사이트 이름을 알 수 있는 이유는?</summary><span class="ans">DNS 질의와 TLS ClientHello의 SNI가 평문이기 때문</span> — DoH/DoT나 ECH를 쓰면 이 단서도 숨겨집니다.</details>
       <details><summary>Q4. 일정한 주기(예: 60초)로 같은 목적지에 접속하는 호스트가 있습니다. 바로 악성이라고 판정해도 될까요?</summary><span class="ans">아니오, 의심 단서일 뿐이다</span> — 소프트웨어 업데이트나 시계 동기화도 주기적입니다. 목적지, 전송량, 프로세스와 함께 판단합니다.</details>
     </div>
-    <div class="tip"><b>🧩 7장 미니 과제</b>① 본인 PC에서 <code>tcpdump -i 인터페이스 -w my.pcap -c 200</code>(관리자 권한)으로 200개 패킷을 캡처해 <code>tcpdump -nn -r my.pcap</code>으로 읽고 DNS 질의를 모두 적어 보세요. 개인 계정 정보가 들어갈 수 있으니 사본은 만들지 말고 분석 후 삭제합니다. ② 위 코드의 재조립 부분에서 <code>segs</code>의 한 조각(<code>seq=5058</code>)을 일부러 빼고 실행해 <code>!!</code> 누락 경고와 본문 길이 불일치가 나오는지 확인하세요. ③ <a href="/study/ctf?category=FORENSICS">FORENSICS 분야의 CTF 문제</a> 중 pcap 첨부 문제를 풀고, Follow Stream과 Export Objects 중 어느 쪽이 더 편했는지 기록합니다.</div>
+    <div class="tip"><b>🧩 7장 미니 과제</b>① 본인 PC에서 <code>tcpdump -i 인터페이스 -w my.pcap -c 200</code>(관리자 권한)으로 200개 패킷을 캡처해 <code>tcpdump -nn -r my.pcap</code>으로 읽고 DNS 질의를 모두 적어 보세요. 개인 계정 정보가 들어갈 수 있으니 사본은 만들지 말고 분석 후 삭제합니다. ② 위 코드의 재조립 부분에서 <code>streams</code>에 넣는 조각 중 <code>seq=5115</code>인 것을 일부러 빼고 실행해 본문 길이(49바이트)가 <code>Content-Length: 104</code>와 맞지 않는 것을 확인하세요. 가운데 조각(<code>seq=5058</code>)을 빼면 헤더가 끊겨 <code>!!</code> 누락 경고가 나오지만 응답 헤더 해석이 깨진 글자로 보입니다. ③ <a href="/study/ctf?category=FORENSICS">FORENSICS 분야의 CTF 문제</a> 중 pcap 첨부 문제를 풀고, Follow Stream과 Export Objects 중 어느 쪽이 더 편했는지 기록합니다.</div>
     <label class="done-check"><input type="checkbox" data-done="network"> 7장 완료</label>
   </section>
   <section class="part" id="stego" data-part="stego">
@@ -1818,10 +1818,10 @@ COMS{zip_after_the_jpeg_end}
       <li><b>제로폭 문자(zero-width characters)</b>: 화면에서 폭이 0이라 안 보이는 유니코드 글자입니다. U+200B(ZERO WIDTH SPACE), U+200C(ZERO WIDTH NON-JOINER), U+200D(ZERO WIDTH JOINER), U+FEFF(BOM, ZERO WIDTH NO-BREAK SPACE). 두 글자를 0/1로 정해 문장 사이에 끼웁니다. UTF-8에서는 <code>E2 80 8B</code>, <code>E2 80 8C</code>, <code>E2 80 8D</code>, <code>EF BB BF</code>로 저장됩니다.</li>
       <li><b>줄 끝 공백과 탭</b>: 줄 끝에 공백·탭을 붙여 비트를 만드는 방식입니다. 에디터는 줄 끝 공백을 보여 주지 않습니다. (SNOW 같은 도구가 이 방식입니다.)</li>
     </ul>
-    <p>직접 만들고 되찾는 코드입니다. 눈에 보이는 글자 수와 실제 글자 수가 다르다는 점, <code>ascii()</code>로 출력하면 숨은 글자가 <code>​</code> 모양으로 드러난다는 점을 확인하세요.</p>
+    <p>직접 만들고 되찾는 코드입니다. 눈에 보이는 글자 수와 실제 글자 수가 다르다는 점, <code>ascii()</code>로 출력하면 숨은 글자가 <code>\u200b</code> 모양으로 드러난다는 점을 확인하세요.</p>
 <pre class="code"><span class="k">import</span> unicodedata
 
-BIT0, BIT1 = <span class="s">"​"</span>, <span class="s">"‌"</span>                       <span class="c"># 폭이 0인 글자 두 개를 비트 0/1로 쓴다</span>
+BIT0, BIT1 = <span class="s">"\u200b"</span>, <span class="s">"\u200c"</span>                       <span class="c"># 폭이 0인 글자 두 개를 비트 0/1로 쓴다</span>
 cover = <span class="s">"동아리 정기 모임은 금요일 6시입니다."</span>
 secret = <span class="s">"ok"</span>
 bits = <span class="s">""</span>.join(<span class="s">f"{b:08b}"</span> <span class="k">for</span> b <span class="k">in</span> secret.encode())
@@ -1866,7 +1866,7 @@ hotel line^I$</pre>
     <div class="tip"><b>텍스트 파일이 이상할 때의 점검</b>① <code>wc -m</code>(글자 수)와 <code>wc -c</code>(바이트 수)가 한국어를 감안해도 안 맞는지 ② <code>xxd</code>로 <code>E2 80 8B</code> 같은 패턴 ③ 줄 끝 공백 ④ 한글·영문이 섞인 단어의 <b>동형 글자</b>(예: 키릴 문자 <code>а</code>가 라틴 <code>a</code>로 보이는 경우). 복사해서 붙여 넣으면 일부는 사라지므로, 원본 파일을 바이트로 봅니다.</div>
 
     <h3 id="stego-detect"><span class="num">8-5</span>검출 도구와 풀이 순서</h3>
-    <p>숨은 데이터를 찾는 일을 <b>스테갈 분석(steganalysis)</b>이라고 합니다. 모든 방법을 한 도구로 잡을 수는 없으므로 파일 형식에 맞는 도구를 순서대로 씁니다.</p>
+    <p>숨은 데이터를 찾는 일을 <b>스테그분석(steganalysis)</b>이라고 합니다. 모든 방법을 한 도구로 잡을 수는 없으므로 파일 형식에 맞는 도구를 순서대로 씁니다.</p>
     <div class="table-wrap"><table class="ref">
       <tr><th>도구</th><th>용도</th><th>비고</th></tr>
       <tr><td><code>file</code>, <code>xxd</code>, <code>strings</code></td><td>형식 판별, 헤더·끝부분, 읽을 수 있는 글자</td><td>항상 첫 단계</td></tr>
@@ -1904,7 +1904,7 @@ hotel line^I$</pre>
       <details><summary>Q3. 텍스트 파일의 글자 수가 눈에 보이는 것보다 많습니다. 어떤 가능성을 확인하나요?</summary><span class="ans">제로폭 문자(U+200B, U+200C 등)가 숨어 있을 가능성</span> — <code>xxd</code>로 <code>E2 80 8B</code> 같은 바이트 패턴을 찾거나 코드로 유니코드 범주(Cf)를 검사합니다.</details>
       <details><summary>Q4. <code>holiday.jpg</code>가 이미지로도 열리고 <code>unzip</code>으로도 열립니다. 어떻게 가능한가요?</summary><span class="ans">JPEG 끝 마커(FF D9) 뒤에 ZIP을 이어 붙인 폴리글롯이기 때문</span> — 이미지 뷰어는 앞부분을, unzip은 파일 끝의 중앙 디렉터리를 읽어 서로 방해하지 않습니다.</details>
     </div>
-    <div class="tip"><b>🧩 8장 미니 과제</b>① 위 LSB 코드에서 메시지를 <b>G 채널</b>에 넣도록 <code>channel</code> 값을 바꾸고, 다른 채널로 읽으면 어떤 값이 나오는지 비교하세요. ② <code>g_chunk</code>의 코드를 바꿔 <code>IEND</code> 뒤에 ZIP 바이트를 붙인 PNG를 만들고 <code>unzip -l</code>로 열어 보세요. ③ <a href="/study/ctf?category=STEGO">STEGO 분야의 CTF 문제</a> 하나를 골라 8-5의 순서(메타데이터 → 파일 속 파일 → 이미지 내용)에 따라 풀고, 어느 단계에서 답이 나왔는지 기록합니다. 막히면 <a href="/study/ctf?category=FORENSICS">FORENSICS 분야</a>의 시그니처·카빙 문제로 돌아가 2장을 다시 봅니다.</div>
+    <div class="tip"><b>🧩 8장 미니 과제</b>① 위 LSB 코드에서 메시지를 <b>G 채널</b>에 넣도록 <code>channel</code> 값을 바꾸고, 다른 채널로 읽으면 어떤 값이 나오는지 비교하세요. ② 8-3의 <code>chunk</code> 함수를 이용해 <code>IEND</code> 뒤에 ZIP 바이트를 붙인 PNG를 만들고 <code>unzip -l</code>로 열어 보세요. ③ <a href="/study/ctf?category=STEGO">STEGO 분야의 CTF 문제</a> 하나를 골라 8-5의 순서(메타데이터 → 파일 속 파일 → 이미지 내용)에 따라 풀고, 어느 단계에서 답이 나왔는지 기록합니다. 막히면 <a href="/study/ctf?category=FORENSICS">FORENSICS 분야</a>의 시그니처·카빙 문제로 돌아가 2장을 다시 봅니다.</div>
     <label class="done-check"><input type="checkbox" data-done="stego"> 8장 완료</label>
   </section>
 </div>

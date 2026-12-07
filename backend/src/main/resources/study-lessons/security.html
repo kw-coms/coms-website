@@ -235,7 +235,7 @@ Set-Cookie: sid=f3a9c1d27b; Path=/; Secure; HttpOnly; SameSite=Lax</pre>
       <details><summary>Q4. 화면에서 "삭제" 버튼을 숨기면 삭제 권한 검사가 끝난 것일까요?</summary><span class="ans">아닙니다</span> — 버튼은 화면일 뿐이고, 요청은 직접 보낼 수 있습니다. 서버가 요청마다 권한을 확인해야 합니다.</details>
       <details><summary>Q5. 요청 본문에 비밀번호가 들어가는 <code>POST /login</code>을 HTTP(평문)로 보내면 어떤 문제가 생길까요?</summary><span class="ans">경로 중간에서 비밀번호가 그대로 읽힐 수 있음</span> — 로그인은 반드시 HTTPS에서만 받고, <code>Secure</code> 쿠키를 씁니다.</details>
     </div>
-    <div class="tip"><b>🧩 2장 미니 과제</b>브라우저 개발자 도구(Network 탭)로 <b>내가 만든 로컬 실습 페이지</b>의 요청 하나를 열어, 요청 줄·헤더 3개·상태 코드·<code>Set-Cookie</code> 속성을 표로 적어 보세요. 쿠키에 <code>Secure</code>, <code>HttpOnly</code>, <code>SameSite</code> 중 빠진 것이 있는지도 적습니다.</div>
+    <div class="tip"><b>🧩 2장 미니 과제</b>브라우저 개발자 도구(Network 탭)로 <b>내가 만든 로컬 실습 페이지</b>의 요청 하나를 열어, 요청 줄·헤더 3개·상태 코드·<code>Set-Cookie</code> 속성을 표로 적어 보세요. 쿠키에 <code>Secure</code>, <code>HttpOnly</code>, <code>SameSite</code> 중 빠진 것이 있는지도 적습니다. (<code>python3 -m http.server</code>는 <code>Set-Cookie</code>를 보내지 않으므로, 로그인 응답에 쿠키를 내려 주는 허가된 실습 환경이나 직접 만든 간단한 서버로 확인합니다.)</div>
     <label class="done-check"><input type="checkbox" data-done="web"> 2장 완료</label>
   </section>
   <section class="part" id="access" data-part="access">
@@ -281,7 +281,7 @@ app.get('/api/attendance/:memberId', requireLogin, async (req, res) =&gt; {
   res.json(await db.attendance.findByMember(req.params.memberId));
 });</pre>
     <p>Spring 형태로 쓰면 같은 원칙이 메서드 단위 검사로 나타납니다.</p>
-<pre class="code"><span class="c">// 수정(Spring 의사 코드): 기록의 주인이거나 운영진일 때만 통과</span>
+<pre class="code"><span class="c">// 수정(Spring 의사 코드): 기록의 주인이거나 운영진일 때만 통과 (authentication.name이 회원 번호라고 가정)</span>
 @PreAuthorize("#memberId == authentication.name or hasRole('STAFF')")
 @GetMapping("/api/attendance/{memberId}")
 public Attendance get(@PathVariable String memberId) {
@@ -343,9 +343,9 @@ public Attendance get(@PathVariable String memberId) {
     <h3 id="operate-change"><span class="num">4-2</span>변경 기록과 배포 점검</h3>
     <p>사고의 상당수는 공격이 아니라 <b>변경</b>에서 시작합니다. 배포·설정 변경·권한 변경을 기록해 두면 "그때 무엇이 바뀌었나"를 바로 대조할 수 있습니다.</p>
 <pre class="output">변경 기록
-2026-03-14 10:00 KST  배포 v1.8.0  담당: 서연  내용: 출석 API 응답에 member 필드 추가
-2026-03-14 10:04 KST  설정 변경     담당: 민준  내용: STAFF 권한 매핑 파일 교체
-2026-03-14 10:09 KST  롤백         담당: 서연  사유: 회원 조회 403 증가</pre>
+2026-03-14 09:50 KST  배포 v1.8.0  담당: 서연  내용: 출석 API 응답에 member 필드 추가
+2026-03-14 10:00 KST  설정 변경     담당: 민준  내용: STAFF 권한 매핑 파일 교체
+2026-03-14 10:08 KST  롤백         담당: 서연  사유: 회원 조회 403 증가</pre>
     <p>새 버전 배포 전후에는 다음을 확인합니다.</p>
     <ol>
       <li>정상 사용자가 로그인·열람·제출을 할 수 있는지 확인합니다.</li>
@@ -461,14 +461,14 @@ if (verifyPassword(user, input)) {
     <div class="tip"><b>MFA의 현실적 시작점</b>동아리 사이트 전체에 한 번에 적용하기 어렵다면 <b>운영진·관리자 계정부터</b> 의무화합니다. 피해 범위가 가장 큰 계정을 먼저 지키는 것이 효율적입니다.</div>
 
     <h3 id="account-limit"><span class="num">5-3</span>계정 잠금과 레이트 리밋</h3>
-    <p>로그인 창은 누구나 계속 두드릴 수 있는 입구입니다. 짧은 시간에 실패가 반복되면 막아야 합니다. 방법은 둘로 나뉩니다.</p>
+    <p>로그인 창은 누구나 계속 두드릴 수 있는 입구입니다. 짧은 시간에 실패가 반복되면 막아야 합니다. 방법은 크게 세 가지입니다.</p>
     <div class="table-wrap"><table class="ref">
       <tr><th>방법</th><th>기준</th><th>장점</th><th>주의</th></tr>
       <tr><td>레이트 리밋</td><td>IP·계정별 요청 횟수</td><td>대량 시도 완화</td><td>여러 IP에 분산된 시도는 못 막을 수 있음</td></tr>
       <tr><td>계정 잠금</td><td>계정별 연속 실패</td><td>한 계정 집중 시도 차단</td><td>남이 일부러 잠가 버릴 수 있음(서비스 방해)</td></tr>
       <tr><td>점진적 지연</td><td>실패 횟수에 따라 대기 시간 증가</td><td>정상 사용자 불편 적음</td><td>대기 상태를 알림으로 알려야 함</td></tr>
     </table></div>
-    <p>5회 실패 시 5분 동안 막는 규칙을 짧게 구현하면 이렇게 동작합니다. 직접 돌려 본 결과입니다.</p>
+    <p>최근 5분(300초) 안에 실패가 5번 쌓이면 막는 규칙(슬라이딩 윈도우)을 짧게 구현하면 이렇게 동작합니다. 직접 돌려 본 결과입니다.</p>
 <pre class="code"><span class="k">from</span> collections <span class="k">import</span> defaultdict
 fails = defaultdict(list)
 
@@ -531,7 +531,8 @@ fails = defaultdict(list)
     <h3 id="incident-timeline"><span class="num">6-2</span>타임라인 기록</h3>
     <p>기록은 사실 위주로, <b>시간대를 명시</b>해 한 줄씩 남깁니다. 나중에 어떤 판단이 어떤 정보 위에서 내려졌는지 복기할 수 있습니다.</p>
 <pre class="output">[사건 타임라인] 회원 조회 403 증가 (시간대: KST)
-10:00  배포 v1.8.0 적용 (서연)                          -- 사실(변경 기록)
+09:50  배포 v1.8.0 적용 (서연)                          -- 사실(변경 기록)
+10:00  STAFF 권한 매핑 파일 교체 (민준)                   -- 사실(변경 기록)
 10:01  회원 조회 403 연속 발생 시작                       -- 사실(서버 로그)
 10:03  운영진 문의 접수: "출석 명단이 안 열려요"          -- 사실(문의)
 10:04  STAFF 권한 매핑 파일 교체 이력 확인 (민준)          -- 사실(변경 기록)
@@ -576,7 +577,7 @@ $ shasum -a 256 evidence/access.log.20260314 &gt;&gt; evidence/SHA256SUMS</pre>
     <p>웹 취약점의 공통 뿌리는 하나입니다. <b>사용자가 보낸 값을 서버나 브라우저가 "데이터"가 아니라 "명령"으로 해석하는 순간</b> 문제가 생깁니다. 이 장은 흔한 유형이 코드와 로그에서 어떻게 보이는지, 그리고 어떻게 고치는지를 다룹니다. 실습은 내가 만든 로컬 앱과 CTF 문제에서만 합니다.</p>
 
     <h3 id="web_hacking-owasp"><span class="num">7-1</span>OWASP Top 10 (2021)</h3>
-    <p>OWASP는 웹 애플리케이션의 대표 위험을 정리한 비영리 단체이고, Top 10은 그중 가장 널리 쓰이는 목록입니다. 아래는 2021년 판의 범주 이름입니다.</p>
+    <p>OWASP는 웹 애플리케이션의 대표 위험을 정리한 비영리 단체이고, Top 10은 그중 가장 널리 쓰이는 목록입니다. 아래는 2021년 판의 범주 이름입니다. 2025년 개정판이 공개되어 항목이 일부 바뀌었습니다(예: 공급망 관련 항목 신설, SSRF가 접근 제어 항목에 통합). 학습·시험 때는 해당 연도의 공식 문서로 번호를 다시 확인하세요.</p>
     <div class="table-wrap"><table class="ref">
       <tr><th>번호</th><th>범주 (영문)</th><th>한 줄 이해</th></tr>
       <tr><td>A01</td><td>Broken Access Control</td><td>권한 검사 누락. IDOR, 관리자 기능 노출 (3장)</td></tr>
@@ -753,7 +754,8 @@ classes.dex</pre>
 
     <h3 id="app_hacking-manifest"><span class="num">8-2</span>Manifest와 exported 컴포넌트</h3>
     <p>안드로이드 앱은 화면(<code>activity</code>), 백그라운드 작업(<code>service</code>), 방송 수신(<code>receiver</code>), 데이터 공유(<code>provider</code>) 같은 <b>컴포넌트</b>로 이루어집니다. <code>android:exported="true"</code>면 같은 기기의 다른 앱이 그 컴포넌트를 호출할 수 있습니다. 합성 Manifest의 일부를 읽어 보세요.</p>
-<pre class="code">&lt;manifest package="test.coms.studyapp"&gt;
+<pre class="code">&lt;manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          package="test.coms.studyapp"&gt;
   &lt;uses-permission android:name="android.permission.POST_NOTIFICATIONS"/&gt;
   &lt;uses-permission android:name="android.permission.READ_CONTACTS"/&gt;
   &lt;uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/&gt;
@@ -777,9 +779,9 @@ classes.dex</pre>
       <tr><td><code>AttendanceActivity</code> exported</td><td>다른 앱이 로그인 확인 없이 출석 화면을 직접 열 수 있음</td><td><code>exported="false"</code>, 화면 안에서도 세션 확인</td></tr>
       <tr><td><code>ExportProvider</code> exported</td><td>다른 앱이 데이터 공급자에 질의 가능</td><td><code>exported="false"</code> 또는 권한(<code>android:permission</code>) 지정</td></tr>
       <tr><td><code>debuggable="true"</code></td><td>배포 앱을 디버거로 붙일 수 있음</td><td>릴리스 빌드에서는 false</td></tr>
-      <tr><td><code>allowBackup="true"</code></td><td>앱 데이터가 백업으로 빠져나갈 수 있음</td><td>민감 데이터가 있으면 false 또는 제외 규칙</td></tr>
+      <tr><td><code>allowBackup="true"</code></td><td>앱 데이터가 백업으로 빠져나갈 수 있음</td><td>민감 데이터가 있으면 false 또는 제외 규칙(Android 12 이상은 <code>dataExtractionRules</code>로 클라우드 백업·기기 간 전송을 나눠 제어)</td></tr>
     </table></div>
-    <div class="tip"><b>exported 기본값</b>인텐트 필터가 있는 컴포넌트는 최근 안드로이드 버전에서 <code>exported</code>를 명시해야 합니다. "일단 true"로 두지 말고, 외부에서 부를 필요가 있을 때만 켭니다. 그리고 <b>외부에서 부를 수 있는 화면은 입력을 신뢰하지 않습니다.</b></div>
+    <div class="tip"><b>exported 기본값</b>인텐트 필터가 있는 컴포넌트는 최근 안드로이드 버전에서 <code>exported</code>를 명시해야 합니다. "일단 true"로 두지 말고, 외부에서 부를 필요가 있을 때만 켭니다. 그리고 <b>외부에서 부를 수 있는 화면은 입력을 신뢰하지 않습니다.</b> 참고로 API 28(Android 9) 이상을 대상으로 하는 앱은 평문 HTTP가 기본으로 막혀 있어, <code>true</code>는 일부러 켜는 예외입니다.</div>
 
     <h3 id="app_hacking-storage"><span class="num">8-3</span>저장소와 하드코딩 비밀</h3>
     <p>앱 코드는 도구로 쉽게 읽히므로 <b>코드 안의 비밀 값은 비밀이 아닙니다.</b> 합성 <code>Config.java</code>에서 단서를 찾는 것을 <code>grep</code>으로 해 봅니다.</p>
@@ -788,8 +790,8 @@ classes.dex</pre>
     <span class="k">static final</span> String ADMIN_KEY = <span class="s">"COMS-demo-key-0000"</span>;   <span class="c">// 하드코딩된 관리 키 (문제)</span>
     <span class="k">static final boolean</span> DEBUG = <span class="k">true</span>;
 }</pre>
-<pre class="code">$ grep -rniE 'key|secret|password|token' Config.java</pre>
-<pre class="output">Config.java:3:    static final String ADMIN_KEY = "COMS-demo-key-0000";</pre>
+<pre class="code">$ grep -nHiE 'key|secret|password|token' Config.java</pre>
+<pre class="output">Config.java:3:    static final String ADMIN_KEY = "COMS-demo-key-0000";   // 하드코딩된 관리 키 (문제)</pre>
     <p>이런 키가 앱 안에 있다면, 서버는 앱을 믿고 관리 기능을 열어 주고 있는 것입니다. 해결은 <b>비밀을 앱에서 빼고 서버에서 사용자별 인증·인가로 처리</b>하는 것입니다. 앱에는 공개되어도 되는 값(서버 주소 등)만 둡니다.</p>
     <p>기기에 저장하는 값도 같은 눈으로 봅니다.</p>
     <div class="table-wrap"><table class="ref">
@@ -842,7 +844,7 @@ classes.dex</pre>
 <pre><code>운영 변경 10:00 KST
 서버 기록 01:01 UTC: 회원 조회 403
 서버 기록 01:02 UTC: 회원 조회 403
-서버 기록 01:04 UTC: 권한 설정 복구</code></pre>
+서버 기록 01:08 UTC: 권한 설정 복구</code></pre>
     <p><b>풀이 확인</b> — 01:01 UTC는 10:01 KST입니다. 권한 거부만으로 원인을 단정하지 말고 같은 시간의 배포·설정 변경과 영향을 함께 확인합니다. 기록에는 토큰 원문을 남기지 않습니다.</p>
     <p>이 장의 예제는 <b>직접 만든 합성 로그</b> 두 개입니다. 웹 서버 접근 로그(<code>access.log</code>, 시간은 UTC)와 서버의 SSH 인증 로그(<code>auth.log</code>, 시간은 KST)로, 아래 모든 명령은 이 파일에 실제로 실행한 결과입니다. IP는 모두 문서용 주소입니다.</p>
 
@@ -986,14 +988,14 @@ Mar 14 10:05:44 lab sshd[2120]: Accepted publickey for mentor from 198.51.100.7 
 <pre class="output">클라이언트 192.0.2.10 → 서버 198.51.100.20:443   SYN       "연결하고 싶어요"
 서버 198.51.100.20:443 → 클라이언트           SYN+ACK   "좋아요, 저도 준비됐어요"
 클라이언트 → 서버                              ACK       "확인했어요" → 연결 성립</pre>
-    <p>tcpdump는 이 플래그를 <code>[S]</code>(SYN), <code>[S.]</code>(SYN+ACK), <code>[.]</code>(ACK), <code>[R]</code>/<code>[R.]</code>(RST, 연결 거부·중단), <code>[F.]</code>(FIN, 정상 종료)로 표시합니다.</p>
+    <p>tcpdump는 이 플래그를 <code>[S]</code>(SYN), <code>[S.]</code>(SYN+ACK), <code>[.]</code>(ACK), <code>[R]</code>/<code>[R.]</code>(RST, 연결 거부·중단), <code>[F.]</code>(FIN+ACK, 정상 종료), <code>[P.]</code>(PSH+ACK, 데이터 전달)로 표시합니다. 점(<code>.</code>)은 ACK가 함께 켜졌다는 뜻입니다.</p>
     <div class="table-wrap"><table class="ref">
       <tr><th>플래그 표시</th><th>의미</th><th>기록에서 읽을 점</th></tr>
       <tr><td><code>[S]</code></td><td>연결 시도</td><td>누가 어느 포트로 시도하는가</td></tr>
       <tr><td><code>[S.]</code></td><td>시도 수락(포트가 열려 있음)</td><td>응답이 있으면 그 포트는 서비스 중</td></tr>
       <tr><td><code>[R.]</code></td><td>연결 거부(포트가 닫힘)</td><td>많이 보이면 존재하지 않는 포트를 두드린 것</td></tr>
       <tr><td>응답 없음</td><td>방화벽이 버렸거나 서버 다운</td><td>거부와 무응답은 서로 다른 신호</td></tr>
-      <tr><td><code>[F.]</code></td><td>정상 종료</td><td>일반적인 연결 마무리</td></tr>
+      <tr><td><code>[F.]</code></td><td>정상 종료(FIN+ACK)</td><td>일반적인 연결 마무리</td></tr>
     </table></div>
     <p>포트는 한 서버 안의 서비스 번호입니다. 자주 만나는 포트를 알아 두면 기록을 빨리 읽습니다.</p>
     <div class="table-wrap"><table class="ref">
@@ -1031,7 +1033,7 @@ Mar 14 10:05:44 lab sshd[2120]: Accepted publickey for mentor from 198.51.100.7 
     <h3 id="network_records-dns"><span class="num">10-3</span>DNS와 TLS 단계 구분</h3>
     <p>DNS는 이름을 주소로 바꿔 주는 전화번호부입니다. 질의와 응답은 <b>같은 번호(id)</b>로 짝지어집니다.</p>
 <pre class="output">09:00:00.050000 IP 192.0.2.10.53012 &gt; 192.0.2.53.53: 4821+ A? study.example.test. (36)
-09:00:00.051200 IP 192.0.2.53.53 &gt; 192.0.2.10.53012: 4821 1/0/0 A 192.0.2.10 (52)</pre>
+09:00:00.051200 IP 192.0.2.53.53 &gt; 192.0.2.10.53012: 4821 1/0/0 A 198.51.100.20 (52)</pre>
     <p><code>4821</code>이 질의 번호이고, <code>A?</code>는 "IPv4 주소를 알려 주세요", 응답의 <code>1/0/0 A 192.0.2.10</code>은 "답 1개, 주소는 192.0.2.10"입니다. 실패는 <code>NXDomain</code>(없는 이름)이나 <code>SERVFAIL</code>로 나타납니다.</p>
     <div class="table-wrap"><table class="ref">
       <tr><th>관찰</th><th>멈춘 단계</th><th>점검 대상</th></tr>
@@ -1277,7 +1279,7 @@ table = {hashlib.sha256(w.encode()).hexdigest(): w
 <pre class="code"><span class="p">print</span>(hashlib.sha256(b<span class="s">"salt1"</span> + b<span class="s">"password"</span>).hexdigest()[:<span class="num">16</span>],
       hashlib.sha256(b<span class="s">"salt2"</span> + b<span class="s">"password"</span>).hexdigest()[:<span class="num">16</span>])</pre>
 <pre class="output">edb90f3158fe6bef cb78f79217950697</pre>
-    <p>솔트가 다르면 같은 <code>password</code>도 다른 값이 되어 미리 만든 표가 쓸모없어집니다. 하지만 솔트만으로는 빠른 해시를 계속 대입당하므로, <b>느린 해시</b>(bcrypt, scrypt, argon2)를 함께 씁니다(5장). 느림의 차이는 직접 잴 수 있습니다. 이 환경에서 비밀번호 후보 하나를 검사하는 데 SHA-256은 약 0.27마이크로초, PBKDF2(반복 10만 회)는 약 8.5밀리초가 걸렸습니다. 후보 하나당 비용이 약 3만 배라서 같은 시간에 시도할 수 있는 후보 수가 그만큼 줄어듭니다(측정값은 기기마다 다릅니다).</p>
+    <p>솔트가 다르면 같은 <code>password</code>도 다른 값이 되어 미리 만든 표가 쓸모없어집니다. 하지만 솔트만으로는 빠른 해시를 계속 대입당하므로, <b>느린 해시</b>(bcrypt, scrypt, argon2)를 함께 씁니다(5장). 느림의 차이는 직접 잴 수 있습니다. 이 환경에서 비밀번호 후보 하나를 검사하는 데 SHA-256은 약 0.27마이크로초, PBKDF2(반복 10만 회)는 약 8.5밀리초가 걸렸습니다. 후보 하나당 비용이 약 3만 배라서 같은 시간에 시도할 수 있는 후보 수가 그만큼 줄어듭니다(측정값은 기기마다 다릅니다). 참고로 OWASP의 현행 권고는 Argon2id를 우선하고, PBKDF2를 쓴다면 HMAC-SHA256 기준 반복 횟수를 약 60만 회 이상으로 두라는 것이라 실서비스에서는 이 예제의 10만 회보다 높게 잡습니다.</p>
     <div class="tip"><b>CTF에서</b>해시 문제는 "원문을 복원하라"는 뜻이 아니라 <b>사전·규칙으로 후보를 만들어 해시가 맞는지 비교</b>하라는 뜻인 경우가 많습니다. 후보를 만들고 해시를 비교하는 코드가 위 <code>table</code>과 같은 구조입니다. 해시 문제의 입력(후보 단어)은 문제에서 합성으로 제공됩니다.</div>
 
     <h3 id="crypto_basics-classic"><span class="num">12-4</span>고전 암호: 시저와 비즈네르</h3>
@@ -1304,7 +1306,7 @@ Hello COMS
 <pre class="code"><span class="k">def</span> vig(t, k, d=<span class="num">1</span>):
     o = []; i = <span class="num">0</span>
     <span class="k">for</span> c <span class="k">in</span> t:
-        <span class="k">if</span> c.isalpha():
+        <span class="k">if</span> <span class="s">"A"</span> &lt;= c &lt;= <span class="s">"Z"</span>:
             s = (<span class="p">ord</span>(k[i % <span class="p">len</span>(k)]) - <span class="num">65</span>) * d
             o.append(chr((<span class="p">ord</span>(c) - <span class="num">65</span> + s) % <span class="num">26</span> + <span class="num">65</span>)); i += <span class="num">1</span>
         <span class="k">else</span>:
@@ -1422,7 +1424,7 @@ denied user=m-0107 ip=203.0.113.50
       <tr><th>패턴</th><th>뜻</th></tr>
       <tr><td><code>\d</code> / <code>\d+</code></td><td>숫자 한 글자 / 하나 이상</td></tr>
       <tr><td><code>\w</code></td><td>글자·숫자·밑줄</td></tr>
-      <tr><td><code>.</code> / <code>.*</code></td><td>아무 글자 한 개 / 줄 끝까지</td></tr>
+      <tr><td><code>.</code> / <code>.*</code></td><td>줄바꿈을 뺀 아무 글자 한 개 / 줄 끝까지</td></tr>
       <tr><td><code>[^}]*</code></td><td><code>}</code>가 아닌 글자의 연속</td></tr>
       <tr><td><code>( )</code></td><td>괄호 안만 뽑기(그룹)</td></tr>
       <tr><td><code>\{ \}</code></td><td>중괄호 글자 자체(이스케이프)</td></tr>
@@ -1451,7 +1453,7 @@ False True</pre>
       <tr><td>받은 자료</td><td>access.log 14줄, 시간은 UTC</td></tr>
       <tr><td>처음 관찰</td><td>401이 5번, 이어서 200</td></tr>
       <tr><td>시도한 것</td><td><code>awk '$9==401'</code>로 IP 집계 → 한 IP에 집중</td></tr>
-      <tr><td>막힌 곳 / 실수</td><td>시간대를 UTC로 착각해 KST와 어긋남</td></tr>
+      <tr><td>막힌 곳 / 실수</td><td>UTC 기록을 KST로 착각해 시각이 9시간 어긋남</td></tr>
       <tr><td>풀이 한 줄</td><td>같은 IP의 연속 실패 후 성공 시각 = 정답 형식의 값</td></tr>
       <tr><td>다음에 쓸 도구·패턴</td><td><code>sort | uniq -c | sort -nr</code></td></tr>
     </table></div>
