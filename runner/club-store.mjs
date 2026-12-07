@@ -3,7 +3,7 @@ import { constants } from 'node:fs';
 import { lstat, mkdir, open, rename, unlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const MAX_STATE_BYTES = 4 * 1024 * 1024;
+const DEFAULT_MAX_STATE_BYTES = 4 * 1024 * 1024;
 const pending = new Map();
 
 export class ClubError extends Error {
@@ -19,8 +19,8 @@ export function clubMemberId(key) {
 }
 
 /** The runner is the only writer of the private state volume. Serialize writes per file. */
-export function createClubStore({ directory, filename, initial }) {
-  if (!/^[a-z-]+\.json$/.test(filename) || typeof initial !== 'function') throw new TypeError('Invalid club store');
+export function createClubStore({ directory, filename, initial, maxBytes = DEFAULT_MAX_STATE_BYTES }) {
+  if (!/^[a-z-]+\.json$/.test(filename) || typeof initial !== 'function' || !Number.isSafeInteger(maxBytes) || maxBytes < 1) throw new TypeError('Invalid club store');
   const root = resolve(directory);
   const file = resolve(root, filename);
   const schema = initial();
@@ -37,7 +37,7 @@ export function createClubStore({ directory, filename, initial }) {
     try {
       handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW);
       const entry = await handle.stat();
-      if (!entry.isFile() || entry.mode & 0o077 || entry.size > MAX_STATE_BYTES) throw new Error('Invalid club state file');
+      if (!entry.isFile() || entry.mode & 0o077 || entry.size > maxBytes) throw new Error('Invalid club state file');
       const state = JSON.parse(await handle.readFile('utf8'));
       if (!state || state.version !== schema.version || Object.keys(schema).some(key => Array.isArray(schema[key]) && !Array.isArray(state[key]))) {
         throw new Error('Invalid club state data');
@@ -50,7 +50,7 @@ export function createClubStore({ directory, filename, initial }) {
   }
 
   async function writeState(data) {
-    if (Buffer.byteLength(data) > MAX_STATE_BYTES) throw new ClubError(507, '저장 공간을 사용할 수 없어요.');
+    if (Buffer.byteLength(data) > maxBytes) throw new ClubError(507, '저장 공간을 사용할 수 없어요.');
     const temporary = `${file}.${randomUUID()}.tmp`;
     let handle;
     try {

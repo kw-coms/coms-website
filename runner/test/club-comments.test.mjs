@@ -67,10 +67,43 @@ test('delete is for the author or an admin, and posts are rate limited', async t
   const other = await comments.handle(bob, { action: 'comment-post', problemNumber: 1001, content: '남의 글' });
   assert.deepEqual(await del(carol, other.id, { canManage: true }), { deleted: true });
 
-  for (let i = 0; i < 5; i += 1) await comments.handle(bob, { action: 'comment-post', problemNumber: 1001, content: `글 ${i}` });
+  for (let i = 0; i < 4; i += 1) await comments.handle(bob, { action: 'comment-post', problemNumber: 1001, content: `글 ${i}` });
   await assert.rejects(comments.handle(bob, { action: 'comment-post', problemNumber: 1001, content: '여섯 번째' }), error => error.status === 429);
   clock.value += 61_000;
   await comments.handle(bob, { action: 'comment-post', problemNumber: 1001, content: '다시' });
+});
+
+test('deleting a comment does not reset the post rate limit, and another problem id is a 404', async t => {
+  const { comments } = await fixture(t);
+  solved.set(bob, [1001, 1002]);
+  t.after(() => solved.set(bob, [1001]));
+  const post = (number = 1001) => comments.handle(bob, { action: 'comment-post', problemNumber: number, content: '글' });
+  const first = await post();
+  for (let i = 0; i < 4; i += 1) await post();
+  await comments.handle(bob, { action: 'comment-delete', problemNumber: 1001, id: first.id });
+  await assert.rejects(post(), error => error.status === 429);
+  const other = await comments.handle(alice, { action: 'comment-post', problemNumber: 1001, content: '다른 글' });
+  await assert.rejects(comments.handle(alice, { action: 'comment-delete', problemNumber: 1002, id: other.id }), error => error.status === 404);
+});
+
+test('a problem returns all of its comments, not just the latest 200', async t => {
+  const { comments, directory } = await fixture(t);
+  const store = createClubStore({ directory, filename: 'comments.json', initial: () => ({ version: 1, comments: [] }) });
+  await store.update(state => {
+    for (let i = 0; i < 300; i += 1) {
+      state.comments.push({ id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, problemNumber: 1001, member: `o${i}`, content: 'x', at: i });
+    }
+  });
+  assert.equal((await comments.handle(alice, { action: 'comment-list', problemNumber: 1001 })).comments.length, 300);
+});
+
+test('a club store refuses to write past its maxBytes', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'coms-store-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const store = createClubStore({ directory, filename: 'tiny.json', initial: () => ({ version: 1, items: [] }), maxBytes: 100 });
+  await store.update(state => { state.items.push('a'); });
+  await assert.rejects(store.update(state => { state.items.push('x'.repeat(200)); }), error => error.status === 507);
+  assert.deepEqual((await store.read()).items, ['a']);
 });
 
 test('a full problem or a member at the cap refuses new posts and never evicts anyone else', async t => {

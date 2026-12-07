@@ -4,7 +4,6 @@ import { validMemberName } from './judge-progress.mjs';
 
 const MAX_PER_PROBLEM = 500;
 const MAX_PER_MEMBER_PER_PROBLEM = 20;
-const MAX_RETURNED = 200;
 const MAX_LENGTH = 1000;
 const BURST = 5;
 const BURST_MS = 60_000;
@@ -13,7 +12,8 @@ const COMMENT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 /**
  * Solver-only comments ("후기"), shared by the algorithm and CTF pages through one response shape.
- * State: { version, comments: [{ id, problemNumber, member, name, content, at }] }.
+ * State: { version, comments: [{ id, problemNumber, member, name, content, at }], recentPosts?: [{ member, at }] }.
+ * recentPosts outlives deletion, so deleting a comment does not reset the post-rate limit.
  */
 export function createClubComments({ store, numberedProblems, judgeProgress, now = Date.now }) {
   const requireProblem = number => {
@@ -27,7 +27,7 @@ export function createClubComments({ store, numberedProblems, judgeProgress, now
   const listView = (state, number, member, allowed) => {
     const all = state.comments.filter(entry => entry.problemNumber === number).sort((a, b) => a.at - b.at);
     return { canView: allowed, canPost: allowed, total: all.length,
-      comments: allowed ? all.slice(-MAX_RETURNED).map(entry => view(entry, member)) : [] };
+      comments: allowed ? all.map(entry => view(entry, member)) : [] };
   };
   const mayAccess = async (key, number, canManage) =>
     canManage || (await judgeProgress.get(key)).solved.includes(number);
@@ -48,9 +48,11 @@ export function createClubComments({ store, numberedProblems, judgeProgress, now
           if (!await mayAccess(key, number, canManage)) throw new ClubError(403, '이 문제를 해결한 회원만 후기를 남길 수 있어요.');
           return store.update(state => {
             const at = now();
-            if (state.comments.filter(entry => entry.member === member && at - entry.at < BURST_MS).length >= BURST) {
+            const recent = (state.recentPosts ??= []).filter(post => at - post.at < BURST_MS);
+            if (recent.filter(post => post.member === member).length >= BURST) {
               throw new ClubError(429, '후기를 너무 빨리 남기고 있어요. 잠시 후 다시 시도해 주세요.');
             }
+            state.recentPosts = recent;
             const live = state.comments.filter(item => item.problemNumber === number);
             if (live.length >= MAX_PER_PROBLEM) throw new ClubError(409, '이 문제의 후기가 가득 찼어요. 관리자에게 문의해 주세요.');
             if (live.filter(item => item.member === member).length >= MAX_PER_MEMBER_PER_PROBLEM) {
@@ -59,6 +61,7 @@ export function createClubComments({ store, numberedProblems, judgeProgress, now
             const entry = { id: randomUUID(), problemNumber: number, member, content, at,
               ...(validMemberName(displayName) ? { name: displayName } : {}) };
             state.comments.push(entry);
+            recent.push({ member, at });
             return view(entry, member);
           });
         }
