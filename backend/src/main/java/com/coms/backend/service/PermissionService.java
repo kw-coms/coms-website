@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
@@ -67,6 +68,13 @@ public class PermissionService {
      * permission would read as a cache miss and fall through to the enum default, i.e. fail open).
      */
     private final AtomicReference<Map<RolePermissionId, Boolean>> cacheRef = new AtomicReference<>(Map.of());
+
+    /**
+     * Goes up before every whole-matrix swap (a matrix save, {@link #invalidate()}). A lazy
+     * single-entry insert lands only if the generation it saw before its database read is still
+     * current, so a slow read that started before a revoke cannot put the old allow back after it.
+     */
+    private final AtomicLong cacheGeneration = new AtomicLong();
 
     public PermissionService(RolePermissionRepository repository,
                              MemberRepository memberRepository,
@@ -127,24 +135,41 @@ public class PermissionService {
         if (cached != null) {
             return cached;
         }
+        long readGeneration = cacheGeneration.get();
         return repository.findById(id)
                 .map(row -> {
-                    cacheSingle(id, row.isAllowed());
+                    cacheSingle(readGeneration, id, row.isAllowed());
                     return row.isAllowed();
                 })
                 .orElse(false);
     }
 
     /**
-     * Copy-on-write insert of a single lazily-resolved entry. Losing a concurrent insert here just
-     * costs the next caller an extra repository lookup — it can never resurrect a stale/removed
-     * permission, since {@link #replace(Map, String, LocalDateTime)} and {@link #invalidate()} both
-     * swap the whole reference afterward.
+     * Copy-on-write insert of a single lazily-resolved entry, only while the generation read before
+     * the database lookup is still current. A swap in between (a revoke) means the value may be the
+     * allow that was just removed, so it is dropped; the next caller reads the database again.
+     *
+     * <p>Order matters: the map is read before the generation is checked, and {@link #swapCache}
+     * bumps the generation before it sets the map. If the swap lands after the check, the
+     * compare-and-set below fails because the map changed, and the retry sees the new generation.
      */
-    private void cacheSingle(RolePermissionId id, boolean allowed) {
-        Map<RolePermissionId, Boolean> next = new HashMap<>(cacheRef.get());
-        next.put(id, allowed);
-        cacheRef.set(Map.copyOf(next));
+    private void cacheSingle(long readGeneration, RolePermissionId id, boolean allowed) {
+        while (true) {
+            Map<RolePermissionId, Boolean> current = cacheRef.get();
+            if (cacheGeneration.get() != readGeneration) {
+                return;
+            }
+            Map<RolePermissionId, Boolean> next = new HashMap<>(current);
+            next.put(id, allowed);
+            if (cacheRef.compareAndSet(current, Map.copyOf(next))) {
+                return;
+            }
+        }
+    }
+
+    private void swapCache(Map<RolePermissionId, Boolean> entries) {
+        cacheGeneration.incrementAndGet();
+        cacheRef.set(entries);
     }
 
     /**
@@ -292,7 +317,7 @@ public class PermissionService {
      * forces a fresh DB read for role permission checks.
      */
     public void invalidate() {
-        cacheRef.set(Map.of());
+        swapCache(Map.of());
     }
 
     /**
@@ -308,11 +333,11 @@ public class PermissionService {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    cacheRef.set(snapshot);
+                    swapCache(snapshot);
                 }
             });
         } else {
-            cacheRef.set(snapshot);
+            swapCache(snapshot);
         }
     }
 
