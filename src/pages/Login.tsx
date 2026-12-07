@@ -17,9 +17,9 @@ const panelClass =
   'appearance-auth-panel rounded-lg border border-black/10 bg-white/86 p-5 text-[#1d1d1f] shadow-[0_24px_70px_rgba(0,0,0,0.1)] backdrop-blur-xl sm:p-8'
 const frameClass = 'rounded-lg bg-black/10 p-px'
 const inputClass =
-  'w-full rounded-lg bg-white px-4 py-3 text-[#1d1d1f] outline-none placeholder:text-[var(--app-subtle)] transition focus:ring-2 focus:ring-[var(--app-accent)]/24'
+  'ui-field w-full min-w-0 outline-none placeholder:text-[var(--app-subtle)]'
 const btnClass =
-  'flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--app-accent)] px-4 py-3 font-semibold text-white transition hover:bg-[var(--app-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60'
+  'apple-action-primary flex min-h-12 w-full items-center justify-center gap-2 px-4 text-base disabled:cursor-not-allowed disabled:opacity-60'
 const linkButtonClass =
   'w-full rounded-full border border-black/10 bg-white/70 px-4 py-2 text-center font-semibold text-[var(--app-accent-text)] transition hover:bg-white sm:w-auto sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:text-left'
 
@@ -287,7 +287,7 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
 
           {isVerifyStep ? (
             <div className="space-y-4" data-reveal style={{ '--reveal-delay': '160ms' } as React.CSSProperties}>
-              {verifyError && <div role="alert" className="text-sm text-red-500">{verifyError}</div>}
+              {verifyError && <div role="alert" className="ui-error">{verifyError}</div>}
               <EmailVerifyStep studentId={verifyStudentId} onDone={handleVerified} />
             </div>
           ) : isResetStep ? (
@@ -340,7 +340,7 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
               )}
 
               {resetMessage && <div role="status" className="text-sm text-[var(--app-accent-text)]">{resetMessage}</div>}
-              {resetError && <div role="alert" className="text-sm text-red-500">{resetError}</div>}
+              {resetError && <div role="alert" className="ui-error">{resetError}</div>}
 
               <ActionButton icon={resetRequested ? KeyRound : Mail} loading={resetLoading}>
                 {resetLoading ? '처리 중...' : resetRequested ? '비밀번호 재설정' : '인증코드 받기'}
@@ -398,7 +398,7 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
               </label>
 
               {notice && <div role="status" className="text-sm text-[var(--app-accent-text)]">{notice}</div>}
-              {error && <div role="alert" className="text-sm text-red-500">{error}</div>}
+              {error && <div role="alert" className="ui-error">{error}</div>}
 
               <ActionButton icon={LogIn} loading={loading}>
                 {loading ? '로그인 중...' : '로그인'}

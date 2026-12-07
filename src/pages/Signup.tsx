@@ -23,9 +23,9 @@ const TWO_DIGIT_PATTERN = /^\d{2}$/
 const GENERATION_PATTERN = /^\d{1,3}$/
 
 const inputClass =
-  'w-full min-h-12 min-w-0 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-3 text-base text-[var(--app-text)] outline-none placeholder:text-[var(--app-subtle)] transition focus:ring-2 focus:ring-[var(--app-accent)]/24'
+  'ui-field w-full min-w-0 outline-none placeholder:text-[var(--app-subtle)]'
 const textareaClass =
-  'w-full min-w-0 rounded-lg resize-none border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-3 text-base text-[var(--app-text)] outline-none placeholder:text-[var(--app-subtle)] transition focus:ring-2 focus:ring-[var(--app-accent)]/24'
+  'ui-field w-full min-w-0 resize-none outline-none placeholder:text-[var(--app-subtle)]'
 const labelClass = 'mb-2 block text-sm font-semibold text-[var(--app-text)]'
 const fieldGridClass = 'grid min-w-0 gap-3 sm:gap-4 md:grid-cols-2'
 
@@ -443,7 +443,7 @@ export default function Signup({ onBack }: { onBack: () => void }) {
                 </div>
               )}
 
-              {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p>}
+              {error && <p role="alert" className="ui-error ui-error--box">{error}</p>}
 
               <button
                 type="submit"
