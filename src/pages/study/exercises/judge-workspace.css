@@ -8,7 +8,7 @@
 .judge-solver-list li[data-first] { padding-inline: 10px 8px; background: color-mix(in srgb, var(--app-text) 5%, transparent); box-shadow: inset 3px 0 0 var(--app-text); }
 .judge-solver-rank { color: var(--app-muted); font: 700 13px var(--study-mono); font-variant-numeric: tabular-nums; text-align: right; }
 .judge-solver-name { min-width: 0; overflow-wrap: anywhere; font-weight: 650; }
-.judge-solver-first { padding: 1px 9px; border-radius: 99px; background: color-mix(in srgb, var(--app-text) 8%, transparent); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.judge-solver-first { padding: 1px 9px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--app-text) 8%, transparent); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .judge-solver-list time { grid-column: 4; color: var(--app-muted); font: 13px var(--study-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .judge-solver-list li:not([data-first]) time { grid-column: 3 / 5; }
 .judge-solvers-more { display: block; width: 100%; margin-top: 14px; min-height: 44px; }

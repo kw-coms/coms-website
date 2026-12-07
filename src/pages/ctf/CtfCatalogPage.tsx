@@ -1,3 +1,4 @@
+import Chip from '../../components/ui/Chip'
 import { useEffect, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -106,7 +107,7 @@ export default function CtfCatalogPage() {
               <Link to={ctfPath(item, search)} className="judge-table-row">
                 <span className="judge-table-state" data-solved={done || undefined}>{done ? <Check size={18} aria-hidden="true" /> : null}<span className="sr-only">{done ? '해결' : showProgress ? '미해결' : ''}</span></span>
                 <span className="judge-table-number">{item.number ?? '-'}</span>
-                <strong><span className="judge-table-title">{item.title}</span><MemberLock /><span className="judge-table-chips"><i>{CTF_CATEGORIES[item.category]}</i></span></strong>
+                <strong><span className="judge-table-title">{item.title}</span><MemberLock /><span className="judge-table-chips"><Chip>{CTF_CATEGORIES[item.category]}</Chip></span></strong>
                 <JudgeTierBadge problem={{ level: 1, difficultyTier: item.tier ?? 0 }} stats={ctfVoted(item)} />
                 <span className="judge-table-solvers">{item.solvedCount}명</span>
               </Link>

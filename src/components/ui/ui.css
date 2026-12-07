@@ -1,0 +1,28 @@
+/* Shared primitives: button, chip, tabs, table. Tokens only, so light and dark follow --app-*. `:root` lifts specificity over page-level button/link rules. */
+:root .ui-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border: 1px solid transparent; border-radius: var(--r-pill); background: var(--app-surface); color: var(--app-text); font-family: inherit; font-size: var(--t-ui); font-weight: 700; line-height: 1; text-decoration: none; white-space: nowrap; cursor: pointer; }
+:root .ui-btn--sm { min-height: 36px; padding: 0 14px; font-size: var(--t-small); font-weight: 600; }
+:root .ui-btn--block { display: flex; width: 100%; }
+:root .ui-btn--primary { background: var(--app-accent); color: var(--app-accent-on); }
+:root .ui-btn--primary:hover:not(:disabled) { background: var(--app-accent-hover); color: var(--app-accent-hover-on); }
+:root .ui-btn--secondary { border-color: var(--app-hairline-strong); }
+:root .ui-btn--secondary:hover:not(:disabled) { background: var(--app-surface-soft); }
+:root .ui-btn--quiet { background: transparent; color: var(--app-accent-text); }
+:root .ui-btn--quiet:hover:not(:disabled) { background: var(--app-accent-soft); }
+:root .ui-btn:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+:root .ui-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+:root .ui-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border: 1px solid var(--app-hairline); border-radius: var(--r-pill); background: color-mix(in srgb, var(--app-text) 6%, transparent); color: var(--app-text); font-size: var(--t-caption); font-weight: 600; line-height: 1; white-space: nowrap; }
+
+.ui-tabs { border-bottom: 1px solid var(--app-hairline); }
+.ui-tabs > div { display: flex; overflow-x: auto; scrollbar-width: none; }
+.ui-tabs > div::-webkit-scrollbar { display: none; }
+:root .ui-tabs a { display: inline-flex; align-items: center; flex: none; height: 44px; margin-bottom: -1px; padding: 0 16px; border-bottom: 2px solid transparent; color: var(--app-muted); font-size: var(--t-ui); font-weight: 600; text-decoration: none; white-space: nowrap; }
+:root .ui-tabs a:hover { color: var(--app-text); }
+:root .ui-tabs a[aria-current='page'] { border-bottom-color: var(--app-accent); color: var(--app-text); }
+:root .ui-tabs a:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -4px; border-radius: var(--r-sm); }
+
+.ui-table-wrap { overflow-x: auto; border: 1px solid var(--app-hairline); border-radius: var(--r-md); background: var(--app-surface); }
+.ui-table { width: 100%; border-collapse: collapse; font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
+.ui-table th { height: 40px; padding: 0 16px; border-bottom: 1px solid var(--app-hairline-strong); color: var(--app-subtle, var(--app-muted)); font-size: var(--t-caption); font-weight: 600; text-align: left; white-space: nowrap; }
+.ui-table td { padding: 12px 16px; border-bottom: 1px solid var(--app-hairline); vertical-align: middle; }
+.ui-table tbody tr:last-child > td { border-bottom: 0; }

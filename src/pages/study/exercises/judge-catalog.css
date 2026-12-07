@@ -1,11 +1,11 @@
 /* Catalogs of the algorithm judge and of CTF: one look. A title, 내 진행, one row of filters, a table, numbered pages. */
 .judge-catalog { --judge-line: var(--app-hairline-strong); min-height: 100vh; }
-.judge-catalog .ex-container { max-width: 1200px; padding: 8px 24px 96px; }
+.judge-catalog .ex-container { max-width: var(--w-list); padding: 8px 24px 96px; }
 .judge-catalog-back { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 16px; }
 .judge-catalog-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0 16px; }
 .judge-catalog-back a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; color: var(--app-muted); font-size: 14px; font-weight: 600; text-decoration: none; }
 .judge-catalog-back a:hover { color: var(--app-text); }
-.judge-catalog-title { margin: 16px 0 28px; font-size: 32px; font-weight: 700; line-height: 40px; letter-spacing: -.02em; }
+.judge-catalog-title { margin: 16px 0 28px; font-size: clamp(1.75rem, 3vw, 2.75rem); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
 
 /* 내 진행 */
 .judge-progress { margin: 0 0 40px; }
@@ -14,7 +14,7 @@
 .judge-progress-label { display: flex; justify-content: flex-start; gap: 8px; margin-bottom: 8px; color: var(--app-muted); font-size: 13px; line-height: 20px; white-space: nowrap; }
 .judge-progress-label b { color: var(--app-text); font-weight: 700; font-variant-numeric: tabular-nums; }
 .judge-progress-label > span { font-variant-numeric: tabular-nums; }
-.judge-progress-track { display: block; height: 16px; overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--seg) 22%, var(--app-surface)); }
+.judge-progress-track { display: block; height: 16px; overflow: hidden; border-radius: var(--r-pill); background: color-mix(in srgb, var(--seg) 22%, var(--app-surface)); }
 .judge-progress-track > span { display: block; height: 100%; background: var(--seg); }
 .judge-progress-bar li { --seg: var(--app-muted); }
 .judge-progress-bar li[data-family='bronze'] { --seg: #c78960; }
@@ -41,8 +41,8 @@
 .judge-solved { color: var(--verdict-ok); font-size: 14px; font-weight: 700; }
 .judge-schedule { margin: 8px 0 48px; color: var(--app-muted); font-size: 13px; }
 
-.judge-tier { display: inline-flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 750; line-height: 1.55; white-space: nowrap; border: 1px solid currentColor; }
-.judge-tier small { font-size: 10px; font-weight: 650; }
+.judge-tier { display: inline-flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; padding: 3px 8px; border-radius: var(--r-sm); font-size: 12px; font-weight: 750; line-height: 1.55; white-space: nowrap; border: 1px solid currentColor; }
+.judge-tier small { font-size: var(--t-caption); font-weight: 650; }
 .judge-tier[data-family='unrated'] { color: var(--app-muted); }
 .judge-tier[data-family='bronze'] { color: #c78960; }
 .judge-tier[data-family='silver'] { color: #a8b8ce; }
@@ -63,16 +63,16 @@
 /* Filters: one row */
 .judge-catalog-filters { display: grid; grid-template-columns: minmax(200px, 2fr) repeat(4, minmax(104px, 1fr)) auto auto; gap: 8px; align-items: center; }
 .judge-catalog-filters label { display: block; min-width: 0; }
-.judge-catalog-filters :is(input, select) { display: block; width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--app-hairline-strong); border-radius: 8px; color: var(--app-text); background: var(--app-surface); font-size: 14px; }
+.judge-catalog-filters :is(input, select) { display: block; width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--app-hairline-strong); border-radius: var(--r-md); color: var(--app-text); background: var(--app-surface); font-size: 14px; }
 .judge-catalog-filters :is(input, select):focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 .judge-catalog-filters .judge-filter-reset { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--app-muted); font-weight: 600; white-space: nowrap; }
 .judge-catalog-filters .judge-fav-filter { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--app-text); font-size: 14px; white-space: nowrap; }
 .judge-catalog-filters .judge-fav-filter input { width: 20px; height: 20px; margin: 0; padding: 0; accent-color: var(--app-accent); }
-.judge-catalog-filters .judge-fav-filter:has(input:focus-visible) { outline: 2px solid var(--app-accent); outline-offset: 2px; border-radius: 8px; }
+.judge-catalog-filters .judge-fav-filter:has(input:focus-visible) { outline: 2px solid var(--app-accent); outline-offset: 2px; border-radius: var(--r-md); }
 .judge-result-count { margin: 16px 0 8px; color: var(--app-muted); font-size: 14px; }
 
 /* The table: status, number, title with chips, tier, solvers, acceptance. The whole row is one link. */
-.judge-table { --judge-cols: 40px 64px minmax(0, 1fr) 112px 88px; list-style: none; padding: 0; margin: 0; border: 1px solid var(--app-hairline); border-radius: 8px; overflow: hidden; background: var(--app-surface); }
+.judge-table { --judge-cols: 40px 64px minmax(0, 1fr) 112px 88px; list-style: none; padding: 0; margin: 0; border: 1px solid var(--app-hairline); border-radius: var(--r-md); overflow: hidden; background: var(--app-surface); }
 .judge-table[data-rate] { --judge-cols: 40px 64px minmax(0, 1fr) 112px 88px 72px; }
 .judge-table > li + li { border-top: 1px solid var(--app-hairline); }
 .judge-table-head, .judge-table-row { display: grid; grid-template-columns: var(--judge-cols); align-items: center; gap: 12px; }
@@ -85,16 +85,15 @@
 .study-page.judge-catalog .judge-table li a.judge-table-row strong { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; color: var(--app-text); font-size: 16px; font-weight: 600; line-height: 1.4; }
 .judge-table-title { overflow-wrap: anywhere; }
 .judge-table-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.judge-table-chips i { padding: 0 8px; border-radius: 99px; background: color-mix(in srgb, var(--app-text) 7%, transparent); color: var(--app-text); font-size: 12px; font-style: normal; font-weight: 500; line-height: 20px; }
 .judge-table-solvers, .judge-table-rate { color: var(--app-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .judge-table-state { display: inline-grid; place-items: center; width: 24px; height: 24px; color: var(--verdict-ok); }
 .judge-table .judge-row-star:not([aria-pressed='true']) { border-color: transparent; background: transparent; }
-.judge-empty { padding: 56px 22px; border: 1px solid var(--app-hairline); border-radius: 8px; text-align: center; }
+.judge-empty { padding: 56px 22px; border: 1px solid var(--app-hairline); border-radius: var(--r-md); text-align: center; }
 .judge-empty p { margin: 0 0 16px; color: var(--app-muted); }
 .judge-table-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 4px; padding-right: 8px; }
 .judge-table:has(.judge-row-star) .judge-table-head { padding-right: 76px; }
 .judge-pagination { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; padding-top: 26px; }
-.judge-pagination button { display: inline-grid; place-items: center; min-width: 40px; height: 40px; padding: 0 9px; border: 1px solid var(--judge-line); border-radius: 8px; background: var(--app-surface); }
+.judge-pagination button { display: inline-grid; place-items: center; min-width: 40px; height: 40px; padding: 0 9px; border: 1px solid var(--judge-line); border-radius: var(--r-md); background: var(--app-surface); }
 .judge-pagination button[aria-current='page'] { background: var(--app-accent-soft); border-color: var(--app-accent); font-weight: 800; }
 .judge-pagination button:disabled { opacity: .4; }
 

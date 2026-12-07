@@ -76,8 +76,8 @@ export default function ProblemStatus({ number, attempt, onDiagnostic, notice }:
     {query.isPending && !attempt ? <p role="status" className="judge-sub-note">제출 기록을 불러오는 중입니다.</p>
       : query.isError && rows.length === 0 ? <p role="alert" className="judge-sub-note">제출 기록을 불러오지 못했어요.</p>
         : rows.length === 0 ? <p role="status" className="judge-sub-note">아직 기록이 없어요. 제출하면 여기에 쌓여요.</p>
-          : <div className="pj-table-wrap" tabIndex={0} role="region" aria-label="이 문제의 내 제출 목록">
-            <table className="pj-table">
+          : <div className="pj-table-wrap ui-table-wrap" tabIndex={0} role="region" aria-label="이 문제의 내 제출 목록">
+            <table className="pj-table ui-table">
               <caption className="sr-only">이 문제의 내 제출 목록</caption>
               <thead><tr><th scope="col">제출 번호</th><th scope="col">결과</th><th scope="col">시간</th><th scope="col">언어</th><th scope="col">제출한 시각</th></tr></thead>
               <tbody>{rows.map((row) => {

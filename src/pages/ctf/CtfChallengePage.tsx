@@ -144,7 +144,7 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
         <input id="ctf-flag" name="flag" type="text" autoComplete="off" autoCapitalize="off" spellCheck={false}
           maxLength={90} value={flag} onChange={(event) => setFlag(event.target.value)} placeholder="COMS{...}" aria-describedby={badFormat ? 'ctf-flag-format' : undefined} />
         {badFormat && <p id="ctf-flag-format" className="ctf-feedback">{`플래그 형식은 ${flagPrefix}...}예요.`}</p>}
-        <button type="submit" className="pj-primary" disabled={pending || !flag.trim()}>{pending ? '확인 중…' : '제출하고 확인'}</button>
+        <button type="submit" className="ui-btn ui-btn--primary ui-btn--block" disabled={pending || !flag.trim()}>{pending ? '확인 중…' : '제출하고 확인'}</button>
       </form>
       {feedback && <p role="status" className="ctf-feedback">{feedback}</p>}
       <dl className="pj-facts"><div><dt>내 상태</dt><dd data-solved={solved || undefined} role={solved ? 'status' : undefined}>{solved ? '해결' : '미해결'}</dd></div></dl>

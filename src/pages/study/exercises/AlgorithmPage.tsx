@@ -1,3 +1,4 @@
+import Chip from '../../../components/ui/Chip'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Check, ExternalLink, FilePlus2, FolderOpen, History, RotateCcw, Settings2, Share2, Swords, Trophy } from 'lucide-react'
@@ -203,7 +204,7 @@ export default function AlgorithmPage() {
               <Link to={numberedProblemPath(number, language)} className="judge-table-row">
                 <span className="judge-table-state" data-solved={solved || undefined}>{solved ? <Check size={18} aria-hidden="true" /> : null}<span className="sr-only">{solved ? '해결' : '미해결'}</span></span>
                 <span className="judge-table-number">{number}</span>
-                <strong><span className="judge-table-title">{problem.title}</span><MemberLock />{problem.topics.length > 0 && <span className="judge-table-chips">{problem.topics.slice(0, 3).map((topic) => <i key={topic}>{topic}</i>)}</span>}</strong>
+                <strong><span className="judge-table-title">{problem.title}</span><MemberLock />{problem.topics.length > 0 && <span className="judge-table-chips">{problem.topics.slice(0, 3).map((topic) => <Chip key={topic}>{topic}</Chip>)}</span>}</strong>
                 <JudgeTierBadge problem={problem} stats={stats} />
                 <span className="judge-table-solvers">{user && stats ? `${stats.solved}명` : '-'}</span>
                 <span className="judge-table-rate">{correctRate === null ? '-' : `${correctRate}%`}</span>

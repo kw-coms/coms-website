@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import Chip from '../../../components/ui/Chip'
+import Tabs from '../../../components/ui/Tabs'
 import './problem-page.css'
 
 export type HeaderTab = { to: string; label: string; current: boolean }
@@ -24,14 +26,12 @@ export default function ProblemHeader({ backTo, backLabel, number, title, family
     </div>
     <div className="pj-meta">
       {badge}
-      {chips.length > 0 && <ul className="pj-chips" aria-label="분류">{chips.map((chip) => <li key={chip}>{chip}</li>)}</ul>}
+      {chips.length > 0 && <ul className="pj-chips" aria-label="분류">{chips.map((chip) => <li key={chip}><Chip>{chip}</Chip></li>)}</ul>}
       {facts.map((fact) => <span key={fact}>{fact}</span>)}
     </div>
     <div className="pj-rule" aria-hidden="true" />
     </header>
     {/* Outside the header so it can stay stuck while the page scrolls. */}
-    <nav className="pj-tabs" aria-label="문제 메뉴" data-family={family}>
-      <div>{tabs.map((tab) => <Link key={tab.label} to={tab.to} aria-current={tab.current ? 'page' : undefined}>{tab.label}</Link>)}</div>
-    </nav>
+    <Tabs className="pj-tabs" label="문제 메뉴" items={tabs} data-family={family} />
   </>
 }

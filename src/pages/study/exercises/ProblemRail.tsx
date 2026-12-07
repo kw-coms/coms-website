@@ -11,7 +11,7 @@ export default function ProblemRail({ submitTo, statusTo, solved, latest, lesson
   children?: ReactNode
 }) {
   return <aside className="pj-rail" aria-label="풀이 현황">
-    <Link className="pj-primary" to={submitTo}>제출하기</Link>
+    <Link className="ui-btn ui-btn--primary ui-btn--block" to={submitTo}>제출하기</Link>
     <dl className="pj-facts">
       <div><dt>내 상태</dt><dd data-solved={solved || undefined}>{solved ? '해결' : '미해결'}</dd></div>
       <div><dt>최근 결과</dt><dd>{latest ? <Link to={statusTo}><VerdictBadge verdict={latest} /></Link> : <Link to={statusTo}>제출 기록 없음</Link>}</dd></div>
