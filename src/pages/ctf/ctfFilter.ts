@@ -45,7 +45,7 @@ export function filterCtf(items: readonly CtfSummary[], f: CtfFilters, solved: R
     (!f.tier || ctfTierFamily(item) === f.tier) &&
     (f.status !== 'solved' && f.status !== 'unsolved' || solved.has(item.id) === (f.status === 'solved')) &&
     (!f.favorites || favorites.includes(item.id)) &&
-    (!term || numberMatch(item) || `${item.title} ${item.summary} ${CTF_CATEGORIES[item.category]}`.toLocaleLowerCase('ko-KR').includes(term)),
+    (!term || numberMatch(item) || `${item.title} ${item.summary} ${CTF_CATEGORIES[item.category]} ${item.id}`.toLocaleLowerCase('ko-KR').includes(term)),
   ).sort((a, b) => {
     if (sort === 'points') return b.points - a.points || ctfEffectiveTier(b).value - ctfEffectiveTier(a).value || a.id.localeCompare(b.id)
     if (sort === 'solved') return b.solvedCount - a.solvedCount || a.id.localeCompare(b.id)
