@@ -33,6 +33,8 @@ export interface GradeReport {
   timeMs: number
   privateCases?: true
   progress?: JudgeProgress
+  /** The battle ended while this was graded: the grade is real but the battle did not count it. */
+  battleClosed?: true
 }
 export type GradeResult = { kind: 'graded'; grade: GradeReport } | Exclude<TestsResult, { kind: 'output' }>
 
@@ -109,6 +111,7 @@ export async function gradeExercise(exercise: Exercise, lang: ExLang, studentCod
         return { index, verdict, label: VERDICT_LABEL[verdict], input: '', expected: '', actual: '', stderr: '', diff: [], timeMs: 0 }
       }),
       privateCases: true, progress: readJudgeProgress(result.data.progress) ?? undefined,
+      ...(result.data.battleClosed === true ? { battleClosed: true } : {}),
     } }
   }
   let code: string

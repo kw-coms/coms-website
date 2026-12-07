@@ -25,7 +25,7 @@ export interface TournamentSummary {
   durationMinutes: number
   breakMinutes: number
   registrationClosesAt?: number
-  scoring?: TournamentScoring
+  scoring?: TournamentScoring | 'legacy'
   status: TournamentStatus
   participantCount: number
   registered: boolean

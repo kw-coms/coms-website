@@ -51,7 +51,7 @@ const draftFromEvent = (event: TournamentDetail): Draft => ({
   title: event.title, rules: event.rules, startsAt: seoulInput(event.startsAt),
   registrationClosesAt: event.registrationClosesAt && event.registrationClosesAt !== event.startsAt
     ? seoulInput(event.registrationClosesAt) : '',
-  capacity: event.capacity, breakMinutes: String(event.breakMinutes), scoring: event.scoring ?? 'full',
+  capacity: event.capacity, breakMinutes: String(event.breakMinutes), scoring: event.scoring === 'partial' ? 'partial' : 'full',
   rounds: event.roundsConfig?.map(round => ({
     durationMinutes: String(round.durationMinutes),
     problems: round.problems.map(problem => ({ number: String(problem.number), points: String(problem.points) })),
@@ -330,7 +330,7 @@ function TournamentDetailPage({ id, canManage }: { id: string; canManage: boolea
             <div className="club-tournament-matches">{round.matches.map(match => <article key={match.id} className="club-tournament-match" data-status={match.status}>
               <div className="club-tournament-match-top"><span>경기 {match.number}</span><small>{matchLabel[match.status]}</small></div>
               <div className="club-tournament-players">{match.players.map((player, index) => <span key={index} data-winner={match.winnerSlot === index}>{player ?? '대기'}</span>)}</div>
-              {match.result && <small className="club-tournament-result">{match.result === 'score' && !event.roundsConfig ? '통과한 테스트' : resultLabel[match.result]}</small>}
+              {match.result && <small className="club-tournament-result">{match.result === 'score' && event.scoring === 'legacy' ? '통과한 테스트' : resultLabel[match.result]}</small>}
               {match.scores && <p className="club-tournament-scores">획득 점수 {match.scores[0]} : {match.scores[1]}</p>}
               {match.canSubmit && visibleProblems(round)?.map(problem =>
                 <Link key={problem.number} to={'/study/algorithms/' + problem.number + '?tournament=' + event.id + '&match=' + match.id} className="club-tournament-primary">{problem.number}번 문제 풀기{problem.points !== null && ' · ' + problem.points + '점'} <ArrowRight size={15} aria-hidden="true" /></Link>)}

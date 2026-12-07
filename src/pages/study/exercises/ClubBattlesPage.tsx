@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import PageHeading from '../../../components/PageHeading'
 import MembersGate, { AuthCheckFailed } from '../../../components/MembersGate'
 import { useAuth } from '../../../contexts/useAuth'
-import { requestJudgeClub, type BattleView } from './clubApi'
+import { requestJudgeClub, type BattleInvite, type BattleView } from './clubApi'
 import { JudgeTierBadge } from './JudgeTierBadge'
 import { useNumberedCatalog } from './useNumberedCatalog'
 import '../study.css'
@@ -28,6 +28,7 @@ function BattleRoom({ room, now, busy, onCancel, onCopy }: {
   const match = useNumberedCatalog().find(({ number }) => number === room.problemNumber)
   const title = match?.problem.title ?? `문제 ${room.problemNumber}번`
   const result = room.result && { win: '승리', loss: '패배', draw: '무승부', unsolved: '미해결' }[room.result]
+  const closed = !ongoing(room.status)
   const status = {
     waiting: '친구를 기다리는 중', active: '대결 진행 중', settling: '결과 확인 중',
     finished: '대결 종료', expired: '초대 기간 종료', cancelled: '취소됨',
@@ -44,8 +45,8 @@ function BattleRoom({ room, now, busy, onCancel, onCopy }: {
       {result && <strong className="club-battle-outcome" data-result={room.result}>{result}</strong>}
     </div>
     <div className="club-battle-players">
-      <div><span>나</span><strong>{room.yourAcceptedAt ? '정답 제출 완료' : room.status === 'active' ? '풀이 중' : '대기 중'}</strong></div>
-      <div><span>친구</span><strong>{room.opponentAcceptedAt ? '정답 제출 완료' : room.opponentJoined ? '풀이 중' : '입장 전'}</strong></div>
+      <div><span>나</span><strong>{room.yourAcceptedAt ? '정답 제출 완료' : closed ? '미해결' : room.status === 'active' ? '풀이 중' : room.status === 'settling' ? '결과 확인 중' : '대기 중'}</strong></div>
+      <div><span>친구</span><strong>{room.opponentAcceptedAt ? '정답 제출 완료' : closed ? (room.opponentJoined ? '미해결' : '입장하지 않음') : room.opponentJoined ? '풀이 중' : '입장 전'}</strong></div>
     </div>
     {room.status === 'waiting' && <div className="club-battle-invite">
       <span>초대 코드 <strong>{room.code}</strong></span>
@@ -60,6 +61,22 @@ function BattleRoom({ room, now, busy, onCancel, onCopy }: {
   </section>
 }
 
+function InvitePreview({ invite, busy, onJoin }: { invite: BattleInvite; busy: boolean; onJoin(): void }) {
+  return <section className="club-battle-room" aria-labelledby="club-battle-invite-title">
+    <div className="club-battle-room-heading">
+      <div>
+        <p className="club-battle-status" role="status">친구가 대결에 초대했어요</p>
+        <h2 id="club-battle-invite-title">초대 코드 {invite.code}</h2>
+        <p>{invite.problemCount}문제 · {invite.durationMinutes}분 대결 · 문제는 대결이 시작되면 공개돼요</p>
+      </div>
+    </div>
+    <div className="club-battle-room-actions">
+      <button type="button" className="club-battle-primary" disabled={busy} onClick={onJoin}>대결 참가 <ArrowRight size={16} aria-hidden="true" /></button>
+    </div>
+    <p className="club-battle-note">참가하면 바로 제한 시간이 시작됩니다.</p>
+  </section>
+}
+
 function BattleContent() {
   const numberedExercises = useNumberedCatalog()
   const [search, setSearch] = useSearchParams()
@@ -68,6 +85,7 @@ function BattleContent() {
   const [problemQuery, setProblemQuery] = useState('')
   const [durationMinutes, setDurationMinutes] = useState(15)
   const [room, setRoom] = useState<BattleView | null>(null)
+  const [invite, setInvite] = useState<BattleInvite | null>(null)
   const [history, setHistory] = useState<BattleView[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -89,8 +107,8 @@ function BattleContent() {
       try {
         if (requestedCode) {
           if (!roomCode(requestedCode)) throw new Error('초대 코드는 영문·숫자 12자리예요.')
-          const response = await requestJudgeClub<{ battle: BattleView }>({ action: 'battle-get', code: requestedCode }, controller.signal)
-          if (!controller.signal.aborted) setRoom(response.battle)
+          const response = await requestJudgeClub<{ battle?: BattleView; invite?: BattleInvite }>({ action: 'battle-get', code: requestedCode }, controller.signal)
+          if (!controller.signal.aborted) { setRoom(response.battle ?? null); setInvite(response.battle ? null : response.invite ?? null) }
         } else {
           const response = await requestJudgeClub<{ battles: BattleView[] }>({ action: 'battle-list' }, controller.signal)
           if (!controller.signal.aborted) {
@@ -111,13 +129,15 @@ function BattleContent() {
   const activeCode = room && ongoing(room.status) ? room.code : null
   useEffect(() => {
     if (!activeCode) return
+    // The countdown ticks every second on the local clock; the room is re-read every 3 s, and not while the tab is hidden.
+    const tick = window.setInterval(() => setNow(Date.now()), 1000)
     const timer = window.setInterval(() => {
-      setNow(Date.now())
+      if (document.visibilityState === 'hidden') return
       void requestJudgeClub<{ battle: BattleView }>({ action: 'battle-get', code: activeCode })
         .then((response) => { setRoom(response.battle); setError(''); if (response.battle.status !== 'waiting') setNotice('') })
         .catch(() => setError('대결 상태를 확인하지 못했어요. 다시 시도해 주세요.'))
     }, 3000)
-    return () => window.clearInterval(timer)
+    return () => { window.clearInterval(tick); window.clearInterval(timer) }
   }, [activeCode])
 
   const act = async (body: Record<string, unknown>) => {
@@ -126,6 +146,7 @@ function BattleContent() {
     setNotice('')
     try {
       const response = await requestJudgeClub<{ battle: BattleView }>(body)
+      setInvite(null)
       showRoom(response.battle)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '대결 요청을 처리하지 못했어요.')
@@ -133,12 +154,11 @@ function BattleContent() {
   }
 
   const create = () => {
-    const number = Number(problemQuery.trim())
-    if (!Number.isSafeInteger(number) || !numberedExercises.some(({ number: id }) => id === number)) {
+    if (!chosen) {
       setError('목록에서 문제 번호를 골라 주세요.')
       return
     }
-    void act({ action: 'battle-create', problemNumber: number, durationMinutes })
+    void act({ action: 'battle-create', problemNumber: chosen.number, durationMinutes })
   }
   const join = () => {
     const requested = code.trim().toUpperCase()
@@ -152,9 +172,13 @@ function BattleContent() {
       setNotice('초대 링크를 복사했습니다.')
     } catch { setError('초대 링크를 복사하지 못했어요.') }
   }
-  const matches = problemQuery.trim() ? numberedExercises.filter(({ number, problem }) =>
-    String(number).startsWith(problemQuery.trim()) || problem.title.includes(problemQuery.trim())).slice(0, 12) : []
-  const chosen = numberedExercises.find(({ number }) => String(number) === problemQuery.trim())
+  const query = problemQuery.trim().toLowerCase()
+  const found = query ? numberedExercises.filter(({ number, problem }) =>
+    String(number).startsWith(query) || problem.title.toLowerCase().includes(query)) : []
+  const matches = found.slice(0, 12)
+  // A typed number or exact title picks that problem; so does a search that leaves exactly one.
+  const chosen = numberedExercises.find(({ number }) => String(number) === query) ??
+    numberedExercises.find(({ problem }) => problem.title.toLowerCase() === query) ?? (found.length === 1 ? found[0] : undefined)
 
   return <main className="study-page club-battles">
     <div className="club-battles-inner">
@@ -165,7 +189,9 @@ function BattleContent() {
       <header className="club-battles-heading"><PageHeading>친구와 문제 대결</PageHeading><p>같은 문제를 시간 안에 풀고, 먼저 정답을 낸 사람이 이깁니다.</p></header>
       {error && <div className="club-battle-alert" role="alert"><p>{error}</p><button type="button" onClick={() => window.location.reload()}>다시 불러오기</button></div>}
       {notice && <p role="status" className="club-battle-notice">{notice}</p>}
-      {loading ? <p role="status">대결 정보를 불러오는 중...</p> : room && ongoing(room.status)
+      {loading ? <p role="status">대결 정보를 불러오는 중...</p> : !room && invite
+        ? <InvitePreview invite={invite} busy={busy} onJoin={() => void act({ action: 'battle-join', code: invite.code })} />
+        : room && ongoing(room.status)
         ? <BattleRoom room={room} now={now} busy={busy} onCancel={() => void act({ action: 'battle-cancel', code: room.code })} onCopy={() => void copy()} />
         : <div className="club-battles-entry">
           <section aria-labelledby="battle-create-title">

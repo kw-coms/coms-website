@@ -13,7 +13,7 @@ export default function ClubBattleBanner({ code }: { code: string }) {
   const query = useQuery({
     queryKey: ['judge-battle', sessionGeneration(), code],
     queryFn: ({ signal }) => requestJudgeClub<{ battle: BattleView }>({ action: 'battle-get', code }, signal),
-    refetchInterval: (state) => ['waiting', 'active', 'settling'].includes(state.state.data?.battle.status ?? '') ? 3_000 : false,
+    refetchInterval: (state) => ['waiting', 'active', 'settling'].includes(state.state.data?.battle?.status ?? '') ? 3_000 : false,
     retry: false,
   })
   const battle = query.data?.battle

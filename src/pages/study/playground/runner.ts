@@ -144,6 +144,10 @@ export async function postRun(body: { lang: RunLang; code: string; stdin?: strin
       }
     }
     if (res.status === 400 || res.status === 413) return { kind: 'rejected', messageKo: typeof data?.messageKo === 'string' ? data.messageKo : '요청 본문은 112 KB 이하여야 해요.' }
+    // The runner explains a closed battle (409) or an unavailable feature (503) itself: show its message.
+    if ((res.status === 409 || res.status === 503) && typeof data?.messageKo === 'string') {
+      return { kind: res.status === 409 ? 'rejected' : 'network', messageKo: data.messageKo }
+    }
     if (!res.ok || !data) return { kind: 'network', messageKo: '실행 서버가 응답하지 않아요. 잠시 뒤에 다시 시도해 주세요.' }
     return { kind: 'output', data }
   } catch (e) {
