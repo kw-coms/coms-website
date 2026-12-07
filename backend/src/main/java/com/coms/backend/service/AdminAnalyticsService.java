@@ -112,7 +112,7 @@ public class AdminAnalyticsService {
         );
     }
 
-    /** Mails sent, rows that gave up after retries, and rows still waiting — over the last 24 hours. */
+    /** Mails sent and rows that gave up after retries over the last 24 hours, plus every row still waiting. */
     private List<AdminAnalyticsResponse.StatusCount> notificationEmailsLast24h() {
         LocalDateTime since = LocalDateTime.now(clock).minusHours(24);
         return List.of(
@@ -121,7 +121,7 @@ public class AdminAnalyticsService {
                 new AdminAnalyticsResponse.StatusCount("FAILED", notificationEmailRepository
                         .countByStatusAndCreatedAtGreaterThanEqual(NotificationEmail.Status.FAILED, since)),
                 new AdminAnalyticsResponse.StatusCount("QUEUED", notificationEmailRepository
-                        .countByStatusAndCreatedAtGreaterThanEqual(NotificationEmail.Status.PENDING, since)));
+                        .countByStatus(NotificationEmail.Status.PENDING)));
     }
 
     private List<AdminAnalyticsResponse.MonthlyCount> recruitApplicationsByMonth() {
