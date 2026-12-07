@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
@@ -24,6 +24,12 @@ import './ctf.css'
 
 function CopyButton({ name, text }: { name: string; text: string }) {
   const [state, setState] = useState<'' | 'done' | 'failed'>('')
+  // The check mark and the status text go back after a moment.
+  useEffect(() => {
+    if (!state) return undefined
+    const timer = window.setTimeout(() => setState(''), 2000)
+    return () => window.clearTimeout(timer)
+  }, [state])
   async function copy() {
     try { await navigator.clipboard.writeText(text); setState('done') } catch { setState('failed') }
   }
