@@ -15,11 +15,29 @@ type Question = {
 
 const MAX_QUESTION_LENGTH = 4000
 
+function readDraft(key: string): { title: string; body: string } {
+  try {
+    const value: unknown = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+    if (value && typeof value === 'object' && typeof (value as { title?: unknown }).title === 'string' && typeof (value as { body?: unknown }).body === 'string') return value as { title: string; body: string }
+  } catch { /* storage blocked or damaged: start empty */ }
+  return { title: '', body: '' }
+}
+function writeDraft(key: string, draft: { title: string; body: string }) {
+  try {
+    if (draft.title || draft.body) sessionStorage.setItem(key, JSON.stringify(draft))
+    else sessionStorage.removeItem(key)
+  } catch { /* the draft then lives only while this section is open */ }
+}
+
 export default function ProblemHelp({ number, title, hints }: { number: number; title: string; hints: string[] }) {
   const [open, setOpen] = useState(false)
   const [shownHints, setShownHints] = useState(0)
-  const [questionTitle, setQuestionTitle] = useState('')
-  const [questionBody, setQuestionBody] = useState('')
+  // The draft survives switching to 제출 / 내 제출 and back (that unmounts this section) for the rest of the visit.
+  const draftKey = `coms-question-draft:${number}`
+  const [questionTitle, setQuestionTitleState] = useState(() => readDraft(draftKey).title)
+  const [questionBody, setQuestionBodyState] = useState(() => readDraft(draftKey).body)
+  const setQuestionTitle = (title: string) => { setQuestionTitleState(title); writeDraft(draftKey, { title, body: questionBody }) }
+  const setQuestionBody = (body: string) => { setQuestionBodyState(body); writeDraft(draftKey, { title: questionTitle, body }) }
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const queryClient = useQueryClient()
@@ -51,6 +69,7 @@ export default function ProblemHelp({ number, title, hints }: { number: number; 
       const content = JSON.stringify([{ type: 'text', content: `${escapeHtml(body).replace(/\n/g, '<br>')}<br><br><a href="${escapeHtml(problemUrl)}">문제 ${number}번으로 돌아가기</a>` }])
       const saved = await createCommunityPost({ title: prefix + heading, content, category: 'QUESTION' }) as { id?: number }
       if (!Number.isSafeInteger(saved?.id) || !saved.id) throw new Error('작성한 질문을 열 수 없어요.')
+      writeDraft(draftKey, { title: '', body: '' })
       await queryClient.invalidateQueries({ queryKey })
       navigate(`/community/${saved.id}`)
     } catch (cause) {

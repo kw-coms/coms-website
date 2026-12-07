@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../../contexts/useAuth'
-import { sessionGeneration } from '../../../services/apiClient'
+import { renewSessionAfter401, sessionGeneration } from '../../../services/apiClient'
 import { LANG_NAMES, type ExLang } from './types'
 
 export const SUBMISSION_VERDICTS = {
@@ -46,7 +46,11 @@ export function useSubmissions(problem?: number) {
     staleTime: 0,
     queryFn: async ({ signal }): Promise<Submission[]> => {
       const query = problem === undefined ? 'view=submissions' : `view=submissions&problem=${problem}`
-      const response = await fetch(`/study/api/progress?${query}`, { credentials: 'same-origin', cache: 'no-store', signal })
+      const generation = sessionGeneration()
+      const attempt = () => fetch(`/study/api/progress?${query}`, { credentials: 'same-origin', cache: 'no-store', signal })
+      let response = await attempt()
+      // An expired access cookie with a live refresh cookie: renew once, as the run requests do.
+      if (response.status === 401 && await renewSessionAfter401(generation) === 'refreshed') response = await attempt()
       if (response.status === 404) return []
       if (!response.ok) throw new Error('제출 기록을 불러오지 못했어요.')
       return readSubmissions(await response.json())

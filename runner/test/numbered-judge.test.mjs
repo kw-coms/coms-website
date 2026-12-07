@@ -147,7 +147,8 @@ test('submissionVerdict derives one verdict per grading result', async () => {
     [judge(['correct', 'timeout', 'wrong']), 'timeout'],
     [judge(['skipped', 'runtime']), 'runtime'],
     [judge(['truncated', 'wrong']), 'truncated'],
-    [judge(['correct', 'skipped']), 'wrong'],
+    // Skipped cases come only from the shared run budget running out (run.mjs), so they read as a time limit.
+    [judge(['correct', 'skipped']), 'timeout'],
     [judge([]), 'wrong'],
     [judge(['mystery']), 'wrong'],
   ];

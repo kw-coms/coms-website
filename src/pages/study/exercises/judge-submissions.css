@@ -25,7 +25,8 @@
   .judge-submit-grid[data-open] .judge-statement-side { position: sticky; top: calc(var(--apple-nav-height, 44px) + 8px); max-height: calc(100vh - var(--apple-nav-height, 44px) - 24px); overflow: auto; }
 }
 @media (max-width: 1099px) {
-  .judge-statement-side { max-height: 60vh; overflow: auto; }
+  /* Beats `.judge-problem .ex-statement` in problem-workspace.css so a long statement stays a bounded pane. */
+  .judge-problem .judge-submit-grid .judge-statement-side { max-height: 60vh; overflow: auto; }
 }
 
 .judge-save-status { color: var(--app-muted); font-size: 13px; }

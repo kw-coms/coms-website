@@ -193,6 +193,12 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
     if (!split || view !== 'problem' || !/^#(?:judge-workspace|judge-results|pg=)/.test(location.hash)) return
     navigate({ pathname: `${numberedProblemPath(number ?? 0)}/submit`, search: location.search, hash: location.hash }, { replace: true })
   }, [split, view, number, location.search, location.hash, navigate])
+  // A router Link does not scroll to its fragment, and ScrollToTop sends a new path to the top: bring the section in once the view mounts.
+  useEffect(() => {
+    if (!split || !/^#judge-(?:help|results)$/.test(location.hash)) return
+    const frame = window.requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' }))
+    return () => window.cancelAnimationFrame(frame)
+  }, [split, view, location.hash])
   const [narrowView, setNarrowView] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches)
   const [separateView, setSeparateView] = useState(false)
   const [activePanel, setActivePanel] = useState<'statement' | 'code' | 'results'>(() =>
