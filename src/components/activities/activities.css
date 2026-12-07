@@ -334,7 +334,7 @@
 }
 
 .act-guest-note a:hover {
-	color: var(--app-accent);
+	color: var(--app-accent-text);
 }
 
 .act-guest-note a:focus-visible {

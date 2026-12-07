@@ -156,7 +156,7 @@ function App() {
       : []
     for (const [property, value] of Object.entries(getAccentTokens(accentColor, mode, accentStrength, surfaces))) root.style.setProperty(property, value)
     const chromeColor = appearanceTheme === 'standard'
-      ? (mode === 'dark' ? '#0f1115' : '#ffffff')
+      ? (mode === 'dark' ? '#101114' : '#ffffff')
       : surfaces[0]
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', chromeColor)
 

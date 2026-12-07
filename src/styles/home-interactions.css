@@ -300,7 +300,7 @@ html.coms-booted:root[data-theme-mode='dark'] .coms-cinema-title {
 	border-radius: 0.5rem;
 	border: 1px solid var(--app-hairline);
 	background: var(--app-surface);
-	color: var(--app-accent);
+	color: var(--app-accent-text);
 	font-size: 0.85rem;
 	font-weight: 700;
 	text-decoration: none;

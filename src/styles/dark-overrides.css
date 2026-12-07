@@ -1,7 +1,7 @@
 :root[data-theme-mode='dark'] .home-hero-surface {
 	background-image:
-		linear-gradient(180deg, color-mix(in srgb, var(--app-surface) 42%, transparent), color-mix(in srgb, var(--app-accent-soft) 45%, transparent) 48%, color-mix(in srgb, var(--app-bg) 92%, transparent)),
-		linear-gradient(90deg, transparent 0, color-mix(in srgb, var(--app-accent-soft) 34%, transparent) 50%, transparent 100%);
+		linear-gradient(180deg, color-mix(in srgb, var(--app-surface) 42%, transparent), color-mix(in srgb, rgba(41, 151, 255, 0.16) 45%, transparent) 48%, color-mix(in srgb, var(--app-bg) 92%, transparent)),
+		linear-gradient(90deg, transparent 0, color-mix(in srgb, rgba(41, 151, 255, 0.16) 34%, transparent) 50%, transparent 100%);
 }
 
 :root[data-theme-mode='dark'] .theme-home img[alt*="KW COM"],
@@ -720,3 +720,24 @@
 	box-shadow: var(--legacy-surface-shadow, 0 24px 70px rgba(0, 0, 0, 0.38)) !important;
 }
 
+
+/* ===== Dark: no accent haze on routed pages ================================ */
+/* The washes in site-decor.css tint the page with the accent. On the near-black ground that
+   mixes to a navy fog, and surfaces stop separating from it. Routed pages keep only the dot
+   grid; the home hero (.home-hero-surface above) keeps its own treatment. The terminal/retro/blueprint presets paint their own hero and
+   backdrop (appearance-themes.css), so they are excluded. */
+:root[data-theme-mode='dark']:where(:not([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'])) .apple-route .coms-page-backdrop,
+:root[data-theme-mode='dark']:where(:not([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'])) .apple-route .apple-board-shell,
+:root[data-theme-mode='dark']:where(:not([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'])) .apple-route .activity-proof-section,
+:root[data-theme-mode='dark']:where(:not([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'])) .apple-route .club-event-section,
+:root[data-theme-mode='dark']:where(:not([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'])) .apple-route .club-calendar-section {
+	background-image: radial-gradient(circle, color-mix(in srgb, var(--app-text) 9%, transparent) 1px, transparent 1.4px);
+	background-size: 23px 23px;
+	background-repeat: repeat;
+}
+
+:root[data-theme-mode='dark']:where(:not([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'])) .apple-route .apple-board-hero,
+:root[data-theme-mode='dark']:where(:not([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'])) .apple-route .club-event-hero,
+:root[data-theme-mode='dark']:where(:not([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'])) .apple-route .apple-control-strip .apple-soft-panel.group {
+	background: var(--app-surface);
+}
