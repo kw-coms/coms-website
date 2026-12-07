@@ -4,117 +4,718 @@
   <div class="progress-label" id="progress-label">진도 0 / 6</div>
   <ol>
     <li><a href="#flow">1. 사용자 행동과 화면</a></li>
+    <li class="sub"><a href="#flow-scenario">시나리오에서 화면 뽑기</a></li>
+    <li class="sub"><a href="#flow-map">화면 흐름도</a></li>
+    <li class="sub"><a href="#flow-data">화면별 데이터와 와이어프레임</a></li>
     <li><a href="#state">2. 상태와 입력</a></li>
+    <li class="sub"><a href="#state-kinds">상태의 세 종류</a></li>
+    <li class="sub"><a href="#state-validate">입력 검증</a></li>
+    <li class="sub"><a href="#state-submit">제출 상태와 중복 제출 방지</a></li>
     <li><a href="#data">3. 데이터와 오류</a></li>
+    <li class="sub"><a href="#data-four">로딩 · 성공 · 빈 결과 · 오류</a></li>
+    <li class="sub"><a href="#data-http">HTTP 상태와 사용자 메시지</a></li>
+    <li class="sub"><a href="#data-timeout">타임아웃</a></li>
     <li><a href="#check">4. 작은 앱 검증하기</a></li>
+    <li class="sub"><a href="#check-manual">수동 테스트 시나리오</a></li>
+    <li class="sub"><a href="#check-unit">순수 함수 단위 테스트</a></li>
+    <li class="sub"><a href="#check-a11y">접근성과 화면 크기</a></li>
     <li><a href="#navigation">5. 이동과 상태 복원</a></li>
+    <li class="sub"><a href="#nav-route">주소와 경로 파라미터</a></li>
+    <li class="sub"><a href="#nav-draft">입력 중인 폼 임시 저장</a></li>
+    <li class="sub"><a href="#nav-deeplink">딥링크와 뒤로 가기</a></li>
     <li><a href="#offline">6. 불확실한 요청 처리</a></li>
+    <li class="sub"><a href="#off-retry">재시도와 지수 백오프</a></li>
+    <li class="sub"><a href="#off-idem">멱등성 키</a></li>
+    <li class="sub"><a href="#off-stale">늦은 응답이 화면을 덮어쓰는 문제</a></li>
+    <li class="sub"><a href="#off-optimistic">낙관적 업데이트와 롤백</a></li>
   </ol>
 </nav>
 <div class="study-main">
   <header class="hero">
     <p class="cine-hud page-crumb">COM'S / 스터디 · APP 101</p>
     <h1 class="page-title cine-lines"><span class="cine-m"><span>작은 앱을 화면부터 설계하기</span></span></h1>
-    <p>모바일 앱의 화면을 구상하고 버튼·상태·데이터가 연결되는 흐름을 만듭니다. 특정 프레임워크를 설치하기 전에 기획과 동작을 먼저 익힙니다.</p>
-    <div class="chips"><span class="chip">모바일</span><span class="chip">화면 설계</span></div>
+    <p>모바일 앱의 화면을 구상하고 버튼·상태·데이터가 연결되는 흐름을 만듭니다. 특정 프레임워크를 설치하기 전에 기획과 동작을 먼저 익힙니다. 이 페이지는 <b>‘동아리 행사 신청 앱’ 하나</b>를 장마다 조금씩 키워 가고, 실행 가능한 코드는 모두 <b>Node.js로 직접 돌려 본 결과</b>를 함께 보여줍니다.</p>
+    <div class="chips"><span class="chip">모바일</span><span class="chip">화면 설계</span><span class="chip">상태 · 입력 검증</span><span class="chip">오류 · 재시도</span></div>
   </header>
+
   <section class="part" id="flow" data-part="flow">
     <h2>1. 사용자 행동과 화면</h2>
-    <p class="lead">앱을 시작할 때는 기능 목록보다 사용자의 한 가지 목표를 적습니다. 예를 들어 ‘오늘 세미나에 출석했는지 확인한다’가 목표라면 필요한 화면이 적어집니다.</p>
+    <p class="lead">앱을 시작할 때는 기능 목록보다 사용자의 한 가지 목표를 적습니다. 이 페이지에서 만들 앱의 목표는 ‘동아리 행사를 찾아 신청하고, 당일에 출석을 확인한다’입니다. 목표가 하나로 정해지면 필요한 화면이 놀랄 만큼 적어집니다.</p>
+
+    <h3 id="flow-scenario"><span class="num">1-1</span>시나리오에서 화면 뽑기</h3>
+    <p>화면부터 그리지 말고 사용자가 하는 행동을 <b>문장</b>으로 먼저 씁니다. 문장 하나가 대개 화면 하나 또는 화면 안의 동작 하나가 됩니다.</p>
     <ol>
-      <li>홈에는 오늘 세미나의 이름과 시간, 출석 상태가 보입니다.</li>
-      <li>‘출석하기’를 누르면 코드를 입력하는 화면으로 이동합니다.</li>
-      <li>제출 후 성공 또는 오류가 같은 화면에서 설명됩니다.</li>
+      <li>회원이 앱을 열면 <b>이번 달 행사 목록</b>이 보입니다.</li>
+      <li>행사를 누르면 날짜·장소·남은 자리를 보여주는 <b>행사 상세</b>로 갑니다.</li>
+      <li>‘신청하기’를 누르면 이름·학번·참가 인원을 적는 <b>신청서</b>가 열립니다.</li>
+      <li>제출하면 성공 또는 오류가 같은 흐름 안에서 설명되고, 성공하면 <b>신청 완료</b> 화면이 나옵니다.</li>
+      <li>행사 당일에는 같은 앱에서 코드를 입력해 출석을 확인합니다.</li>
     </ol>
-    <p>세 화면 각각에 ‘어디서 왔고, 다음에 무엇을 할 수 있는가’를 한 줄로 씁니다. 뒤로가기 후 입력 내용이 사라지는지, 출석 중복 제출이 가능한지도 이때 결정합니다.</p>
-    <p><b>해보기</b> — 스터디 신청 앱을 만든다면 첫 화면에서 ‘모임 탐색’과 ‘내 신청 확인’ 중 무엇을 먼저 보여줄지 정하고 이유를 적어 보세요.</p>
+    <p>문장마다 ‘어디서 왔고, 다음에 무엇을 할 수 있는가’를 한 줄로 적어 둡니다. 뒤로가기 후 입력 내용이 사라지는지, 같은 행사를 두 번 신청할 수 있는지도 이때 결정해야 나중에 코드를 뜯어고치지 않습니다.</p>
+    <div class="tip"><b>기능이 아니라 목표로 시작하기</b>‘검색, 알림, 프로필, 설정’ 같은 기능 목록부터 쓰면 화면이 끝없이 늘어납니다. “이 앱으로 사용자가 끝내고 싶은 일은 무엇인가”를 한 문장으로 쓰고, 그 문장에 도움이 되지 않는 화면은 일단 빼 두세요.</div>
+
+    <h3 id="flow-map"><span class="num">1-2</span>화면 흐름도</h3>
+    <p>화면 목록이 나오면 <b>어느 화면에서 어느 화면으로 갈 수 있는지</b>를 텍스트 다이어그램으로 그립니다. 종이나 디자인 도구가 없어도 코드 상자 하나로 충분합니다.</p>
+    <pre class="code">[행사 목록] ──행사 선택──▶ [행사 상세] ──신청하기──▶ [신청서]
+     ▲                       │                        │
+     │                       └──◀ 뒤로 ───────────────┤
+     │                                                │ 제출 성공
+     └────────── 목록으로 ◀──────── [신청 완료] ◀─────┘</pre>
+    <p>흐름도는 코드로도 옮길 수 있습니다. 화면과 이동을 객체로 적어 두면 “없는 화면으로 가는 버튼”이나 “아무 데서도 갈 수 없는 화면”을 실행 한 번으로 찾을 수 있습니다.</p>
+<pre class="code"><span class="k">const</span> screens = {
+  home:   { title: <span class="s">'행사 목록'</span>, next: [<span class="s">'detail'</span>] },
+  detail: { title: <span class="s">'행사 상세'</span>, next: [<span class="s">'home'</span>, <span class="s">'apply'</span>] },
+  apply:  { title: <span class="s">'신청서'</span>, next: [<span class="s">'detail'</span>, <span class="s">'done'</span>] },
+  done:   { title: <span class="s">'신청 완료'</span>, next: [<span class="s">'home'</span>] },
+  help:   { title: <span class="s">'도움말'</span>, next: [<span class="s">'home'</span>] }
+};
+
+<span class="k">for</span> (<span class="k">const</span> [id, screen] <span class="k">of</span> <span class="p">Object</span>.entries(screens)) {
+  <span class="k">for</span> (<span class="k">const</span> target <span class="k">of</span> screen.next) {
+    <span class="k">if</span> (!screens[target]) <span class="p">console</span>.log(<span class="s">`${id} -&gt; ${target}: 없는 화면`</span>);
+  }
+}
+
+<span class="k">const</span> reachable = <span class="k">new</span> <span class="p">Set</span>([<span class="s">'home'</span>]);
+<span class="k">for</span> (<span class="k">const</span> id <span class="k">of</span> reachable) {
+  screens[id].next.forEach((target) =&gt; reachable.add(target));
+}
+<span class="k">const</span> lost = <span class="p">Object</span>.keys(screens).filter((id) =&gt; !reachable.has(id));
+<span class="p">console</span>.log(<span class="s">'도달 가능한 화면:'</span>, [...reachable].join(<span class="s">', '</span>));
+<span class="p">console</span>.log(<span class="s">'홈에서 갈 수 없는 화면:'</span>, lost.join(<span class="s">', '</span>) || <span class="s">'없음'</span>);</pre>
+<pre class="output">도달 가능한 화면: home, detail, apply, done
+홈에서 갈 수 없는 화면: help</pre>
+    <p>도움말(<code>help</code>) 화면은 홈으로 돌아가는 길만 있고 거기로 가는 길은 없습니다. 흐름도를 코드로 적으면 이런 누락이 눈에 띕니다.</p>
+    <div class="warn"><b>막다른 화면을 만들지 마세요</b>모든 화면에는 ‘다음에 할 수 있는 일’이나 ‘돌아갈 길’이 하나 이상 있어야 합니다. 오류 화면, 성공 화면, 빈 화면이 특히 자주 막다른 길이 됩니다.</div>
+
+    <h3 id="flow-data"><span class="num">1-3</span>화면별 데이터와 와이어프레임</h3>
+    <p>각 화면이 <b>무엇을 보여주고 무엇을 입력받는지</b>를 표로 정리하면 API와 상태 설계가 저절로 따라옵니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>화면</th><th>보여줄 데이터</th><th>입력</th><th>데이터의 주인</th></tr>
+      <tr><td>행사 목록</td><td>행사 이름, 날짜, 남은 자리</td><td>없음 (선택만)</td><td>서버</td></tr>
+      <tr><td>행사 상세</td><td>장소, 설명, 신청 마감, 내 신청 여부</td><td>없음</td><td>서버</td></tr>
+      <tr><td>신청서</td><td>선택한 행사 이름</td><td>이름, 학번, 참가 인원</td><td>입력값은 앱, 확정은 서버</td></tr>
+      <tr><td>신청 완료</td><td>신청 번호, 행사 일정</td><td>없음</td><td>서버 응답</td></tr>
+    </table></div>
+    <p>표를 다 채웠다면 가장 복잡한 화면의 <b>와이어프레임</b>을 글자로 그려 봅니다. 색과 글꼴은 나중 문제이고, 어떤 요소가 어디에 있는지가 핵심입니다.</p>
+    <pre class="code">┌────────────────────────────┐
+│ ← 신청하기                  │
+│ 신입생 환영회 · 3월 14일    │
+│                            │
+│ 이름                       │
+│ [____________________]     │
+│ 학번 (숫자 8자리)          │
+│ [____________________]     │
+│ 참가 인원   ( 1 ) ( 2 )    │
+│                            │
+│ ⚠ 오류 메시지가 있으면 여기 │
+│ [      신청하기      ]     │
+└────────────────────────────┘</pre>
+    <div class="note"><b>개인정보는 적게</b>학번이나 연락처는 화면에 꼭 필요할 때만 보여주고, 공유 로그와 스크린샷에는 넣지 않습니다. 데이터 표를 만들 때 ‘정말 이 화면에 필요한가’를 칸마다 물어보세요.</div>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 화면을 그리기 전에 가장 먼저 적어야 하는 것은 무엇인가요?</summary><span class="ans">사용자의 목표 한 문장</span> — 기능 목록이 아니라 “무엇을 끝내고 싶은가”를 먼저 적어야 필요한 화면만 남습니다.</details>
+      <details><summary>Q2. 흐름도에서 어디서도 이동할 수 없는 화면이 발견됐다면 무엇을 해야 하나요?</summary><span class="ans">연결을 추가하거나 화면을 삭제</span> — 홈에서 갈 수 없는 화면은 사용자가 영원히 못 보는 화면입니다. 필요하면 이동 경로를 만들고, 필요 없으면 지웁니다.</details>
+      <details><summary>Q3. 신청서 화면에서 ‘데이터의 주인’이 앱과 서버로 나뉘는 이유는?</summary><span class="ans">입력 중인 값은 앱이, 확정된 신청 기록은 서버가 갖기 때문</span> — 버튼을 눌렀다는 사실이 아니라 서버가 받아 줬다는 응답이 신청의 기준입니다.</details>
+      <details><summary>Q4. 와이어프레임에 색과 글꼴을 정하지 않는 이유는?</summary><span class="ans">구조 확인이 목적이라서</span> — 요소의 위치와 순서가 맞는지 먼저 확인하고, 꾸미기는 구조가 확정된 뒤에 합니다.</details>
+    </div>
+    <div class="tip"><b>🧩 1장 미니 과제</b>스터디 신청 앱을 만든다고 가정하고 <b>시나리오 5문장 → 화면 목록 → 흐름도(텍스트) → 화면별 데이터 표</b>를 순서대로 적어 보세요. 첫 화면에 ‘모임 탐색’과 ‘내 신청 확인’ 중 무엇을 둘지 정하고 이유를 한 줄 덧붙입니다. 흐름도는 <code>screens.js</code>처럼 객체로도 옮겨, 고립된 화면이 없는지 실행해 확인하세요.</div>
     <label class="done-check"><input type="checkbox" data-done="flow"> 1장 완료</label>
   </section>
+
   <section class="part" id="state" data-part="state">
     <h2>2. 상태와 입력</h2>
-    <p class="lead">화면 상태는 사용자가 지금 무엇을 할 수 있는지 결정합니다. 같은 버튼도 제출 전, 처리 중, 성공 후에 동작이 다릅니다.</p>
-    <pre><code>const attendance = {
-  code: '',
-  status: 'idle', // idle | saving | saved | error
-  message: ''
-};</code></pre>
-    <p>코드를 입력할 때는 <code>code</code>만 바뀝니다. 제출 직후 <code>saving</code>으로 바꾸고 버튼을 잠시 비활성화합니다. 서버가 성공을 확인하면 <code>saved</code>, 실패하면 <code>error</code>와 설명을 보여줍니다.</p>
-    <p>입력칸에는 이름이 필요합니다. 오류는 색만 바꾸지 말고 텍스트로 알려줍니다. 화면을 읽는 사람도 ‘코드가 틀렸어요’ 또는 ‘연결이 끊겼어요’를 구분해야 다시 시도할 수 있습니다.</p>
-    <p><b>확인 질문</b> — 사용자가 제출 버튼을 두 번 빠르게 눌렀다면 어떤 상태에서 두 번째 요청을 막을까요? 첫 번째 요청의 성공 여부는 언제 확정되나요?</p>
+    <p class="lead">화면 상태는 사용자가 지금 무엇을 할 수 있는지 결정합니다. 같은 ‘신청하기’ 버튼도 입력 전, 처리 중, 성공 후에 동작이 다릅니다. 이 장에서는 신청서 화면의 상태를 정리하고, 잘못된 입력과 두 번 누르기를 코드로 막아 봅니다.</p>
+
+    <h3 id="state-kinds"><span class="num">2-1</span>상태의 세 종류</h3>
+    <p>‘상태’라는 말이 모호해지는 이유는 성격이 다른 값을 한 덩어리로 부르기 때문입니다. 세 가지로 나누어 보면 어디에 두고 누가 책임질지 분명해집니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>종류</th><th>신청 앱의 예</th><th>사라져도 되나?</th><th>기준(출처)</th></tr>
+      <tr><td>입력값</td><td>이름, 학번, 참가 인원</td><td>잠깐은 괜찮지만 사용자가 아쉬워함</td><td>입력 칸 → 앱 상태</td></tr>
+      <tr><td>서버 데이터</td><td>행사 목록, 남은 자리, 신청 완료 여부</td><td>안 됨. 서버에서 다시 읽으면 됨</td><td>서버 응답</td></tr>
+      <tr><td>UI 상태</td><td>처리 중, 오류 메시지, 펼친 설명</td><td>사라져도 됨</td><td>앱 상태</td></tr>
+    </table></div>
+    <p>같은 사실을 두 곳에 저장하지 않는 것이 <b>단일 출처</b> 원칙입니다. ‘신청 완료’ 여부를 앱 변수에도 두고 서버에도 두면 둘이 어긋나는 순간 어느 쪽이 맞는지 알 수 없습니다. 서버가 확정한 값은 서버에서 읽어 오고, 앱은 그 사본을 잠시 들고 있을 뿐이라고 생각하세요.</p>
+    <p>더 나아가 <b>다른 값에서 계산할 수 있는 값은 저장하지 않습니다.</b> 남은 자리는 <code>정원 - 신청자 수</code>로 언제든 구할 수 있으므로 별도 변수로 두면 갱신을 빼먹는 순간 거짓 숫자가 됩니다.</p>
+    <pre class="code"><span class="c">// 저장하지 말고 필요할 때 계산한다 (파생 상태)</span>
+<span class="k">const</span> remaining = event.capacity - event.registered;
+<span class="k">const</span> isFull = remaining &lt;= <span class="num">0</span>;
+<span class="k">const</span> canApply = !isFull &amp;&amp; !event.alreadyApplied;</pre>
+    <div class="tip"><b>상태를 줄이는 질문</b>새 변수를 만들기 전에 “이 값을 이미 있는 값으로 계산할 수 있나?”를 먼저 묻습니다. 계산할 수 있다면 변수가 아니라 함수나 식으로 둡니다.</div>
+
+    <h3 id="state-validate"><span class="num">2-2</span>입력 검증</h3>
+    <p>검증은 <b>필수 · 길이 · 형식</b> 세 가지를 순서대로 봅니다. 아래 함수는 입력값을 받아 <b>필드별 오류 문장</b>을 담은 객체를 돌려줍니다. 오류가 없으면 빈 객체입니다. 화면 코드와 분리된 순수 함수라서 4장에서 그대로 테스트합니다.</p>
+<pre class="code"><span class="k">function</span> validateApply({ name, studentId, seats }) {
+  <span class="k">const</span> errors = {};
+  <span class="k">const</span> trimmed = name.trim();
+  <span class="k">if</span> (!trimmed) errors.name = <span class="s">'이름을 입력해 주세요.'</span>;
+  <span class="k">else</span> <span class="k">if</span> (trimmed.length &gt; <span class="num">20</span>) errors.name = <span class="s">'이름은 20자 이하로 적어 주세요.'</span>;
+  <span class="k">if</span> (!<span class="s">/^\d{8}$/</span>.test(studentId)) errors.studentId = <span class="s">'학번은 숫자 8자리예요.'</span>;
+  <span class="k">if</span> (!<span class="p">Number</span>.isInteger(seats) || seats &lt; <span class="num">1</span> || seats &gt; <span class="num">2</span>) {
+    errors.seats = <span class="s">'참가 인원은 1명 또는 2명만 선택할 수 있어요.'</span>;
+  }
+  <span class="k">return</span> errors;
+}
+
+<span class="k">function</span> canSubmit(state) {
+  <span class="k">return</span> state.status !== <span class="s">'saving'</span> &amp;&amp; <span class="p">Object</span>.keys(validateApply(state.form)).length === <span class="num">0</span>;
+}
+
+<span class="k">async</span> <span class="k">function</span> submit(state, send) {
+  <span class="k">if</span> (!canSubmit(state)) <span class="k">return</span> <span class="s">'blocked'</span>;
+  state.status = <span class="s">'saving'</span>;
+  <span class="k">try</span> {
+    <span class="k">await</span> send(state.form);
+    state.status = <span class="s">'saved'</span>;
+  } <span class="k">catch</span> {
+    state.status = <span class="s">'error'</span>;
+  }
+  <span class="k">return</span> state.status;
+}
+
+module.exports = { validateApply, canSubmit, submit };</pre>
+    <p>메시지는 “잘못된 입력입니다” 대신 <b>무엇을 어떻게 고치면 되는지</b> 적습니다. 오류는 색만 바꾸지 말고 텍스트로도 알려야 화면을 읽는 사람도 구분할 수 있습니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>검사</th><th>대상</th><th>규칙</th><th>실패 시 메시지</th></tr>
+      <tr><td>필수</td><td>이름</td><td>공백만 있으면 안 됨</td><td>이름을 입력해 주세요.</td></tr>
+      <tr><td>길이</td><td>이름</td><td>20자 이하</td><td>이름은 20자 이하로 적어 주세요.</td></tr>
+      <tr><td>형식</td><td>학번</td><td>숫자 8자리</td><td>학번은 숫자 8자리예요.</td></tr>
+      <tr><td>범위</td><td>참가 인원</td><td>정수 1 또는 2</td><td>참가 인원은 1명 또는 2명만 선택할 수 있어요.</td></tr>
+    </table></div>
+    <div class="warn"><b>앱 검증은 친절일 뿐 보안이 아닙니다</b>앱에서 막아도 요청은 다른 도구로 직접 보낼 수 있습니다. 서버는 같은 규칙을 반드시 다시 검사해야 합니다. 앱 검증의 역할은 사용자가 요청을 보내기 전에 빨리 고치게 돕는 것입니다.</div>
+
+    <h3 id="state-submit"><span class="num">2-3</span>제출 상태와 중복 제출 방지</h3>
+    <p>제출 버튼의 상태는 <code>idle</code>(대기) → <code>saving</code>(처리 중) → <code>saved</code>(성공) 또는 <code>error</code>(실패)로 흘러갑니다. 이 값을 하나의 <code>status</code>로 두면 “처리 중에는 버튼 비활성화”와 “처리 중에는 두 번째 요청 거부”를 같은 조건으로 처리할 수 있습니다. 위 코드의 <code>canSubmit</code>과 <code>submit</code>이 그 역할입니다. 빠르게 두 번 누른 상황을 재현해 보겠습니다.</p>
+<pre class="code"><span class="k">const</span> { validateApply, submit } = <span class="k">require</span>(<span class="s">'./apply.js'</span>);
+
+<span class="k">const</span> state = {
+  form: { name: <span class="s">'  김코엠 '</span>, studentId: <span class="s">'20240001'</span>, seats: <span class="num">1</span> },
+  status: <span class="s">'idle'</span>
+};
+<span class="k">const</span> send = () =&gt; <span class="k">new</span> <span class="p">Promise</span>((resolve) =&gt; <span class="p">setTimeout</span>(resolve, <span class="num">30</span>));
+
+<span class="p">console</span>.log(validateApply({ name: <span class="s">''</span>, studentId: <span class="s">'2024'</span>, seats: <span class="num">3</span> }));
+
+(<span class="k">async</span> () =&gt; {
+  <span class="k">const</span> first = submit(state, send);   <span class="c">// 첫 번째 클릭</span>
+  <span class="k">const</span> second = submit(state, send);  <span class="c">// 곧바로 두 번째 클릭</span>
+  <span class="p">console</span>.log(<span class="k">await</span> first, <span class="k">await</span> second, state.status);
+})();</pre>
+<pre class="output">{
+  name: '이름을 입력해 주세요.',
+  studentId: '학번은 숫자 8자리예요.',
+  seats: '참가 인원은 1명 또는 2명만 선택할 수 있어요.'
+}
+saved blocked saved</pre>
+    <p>첫 요청은 <code>saved</code>가 되었고 두 번째 클릭은 요청을 보내지 않고 <code>blocked</code>로 끝났습니다. 버튼의 <code>disabled</code>는 보기 좋게 막아 줄 뿐이고, <b>실제 방어선은 함수 안의 <code>status</code> 검사</b>입니다.</p>
+    <div class="warn"><b>버튼만 비활성화하면 부족합니다</b>키보드의 Enter, 느린 화면 갱신, 같은 폼의 다른 진입점으로 요청이 두 번 나갈 수 있습니다. 제출 함수 맨 앞에서 상태를 검사하세요. 그래도 새로고침이나 네트워크 문제로 생기는 중복은 6장의 멱등성 키로 막습니다.</div>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 이름, 서버에서 받은 행사 목록, ‘처리 중’ 표시는 각각 어떤 종류의 상태인가요?</summary><span class="ans">입력값, 서버 데이터, UI 상태</span> — 종류에 따라 사라져도 되는지, 기준이 어디인지가 달라집니다.</details>
+      <details><summary>Q2. 남은 자리 수를 따로 저장하지 않고 계산하라고 하는 이유는?</summary><span class="ans">저장하면 갱신을 빼먹어 어긋나기 때문</span> — <code>정원 - 신청자 수</code>로 항상 같은 답이 나오는 값은 변수가 아니라 식으로 둡니다.</details>
+      <details><summary>Q3. 학번 <code>"2024000a"</code>와 <code>"202400012"</code>는 <code>validateApply</code>를 통과할까요?</summary><span class="ans">둘 다 통과하지 못함</span> — <code>/^\d{8}$/</code>는 숫자만, 정확히 8자리여야 합니다. 앞의 값은 문자가 섞였고 뒤의 값은 9자리입니다.</details>
+      <details><summary>Q4. 버튼을 <code>disabled</code>로 만들었는데도 제출 함수 안에서 <code>status</code>를 다시 검사하는 이유는?</summary><span class="ans">Enter 키 등 다른 경로로도 호출되기 때문</span> — 화면 요소는 방어선이 될 수 없고, 로직 안의 검사가 최종 방어선입니다.</details>
+      <details><summary>Q5. 앱에서 입력 검증을 했다면 서버 검증은 생략해도 될까요?</summary><span class="ans">아니요</span> — 앱을 거치지 않고 요청을 보낼 수 있으므로 서버는 같은 규칙을 다시 검사해야 합니다.</details>
+    </div>
+    <div class="tip"><b>🧩 2장 미니 과제</b><code>validateApply</code>에 ‘동반 참가자 이름’ 필드를 추가해 보세요. 참가 인원이 2일 때만 필수이고, 1일 때는 비어 있어도 됩니다. 추가한 규칙을 <code>state-demo.js</code>처럼 두세 가지 입력으로 실행해 오류 객체가 기대대로 나오는지 확인합니다.</div>
     <label class="done-check"><input type="checkbox" data-done="state"> 2장 완료</label>
   </section>
+
   <section class="part" id="data" data-part="data">
     <h2>3. 데이터와 오류</h2>
-    <p class="lead">앱의 임시 입력과 서버의 확정 기록을 구별합니다. 출석 완료 여부는 화면에서 버튼을 누른 사실보다 서버의 응답이 기준입니다.</p>
-    <pre><code>async function submitAttendance(code) {
-  const response = await fetch('/api/attendance/check-in', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ code })
+    <p class="lead">앱의 임시 입력과 서버의 확정 기록을 구별합니다. 행사 목록을 불러오는 화면은 네트워크 때문에 <b>로딩 · 성공 · 빈 결과 · 오류</b> 네 가지 얼굴을 가집니다. 이 중 하나라도 빠지면 사용자는 빈 화면 앞에서 기다리기만 합니다.</p>
+
+    <h3 id="data-four"><span class="num">3-1</span>로딩 · 성공 · 빈 결과 · 오류</h3>
+    <p>요청 함수가 <b>네 상태 중 하나를 값으로 돌려주도록</b> 만들면 화면 코드는 상태에 따라 그리기만 하면 됩니다. 아래 <code>loadEvents</code>는 <code>fetch</code>를 인자로 받아서 실제 서버 없이도 실험할 수 있습니다. 로딩 상태는 요청을 시작할 때 화면이 직접 표시합니다.</p>
+<pre class="code"><span class="k">function</span> messageFor(status) {
+  <span class="k">if</span> (status === <span class="num">401</span>) <span class="k">return</span> <span class="s">'로그인이 만료됐어요. 다시 로그인해 주세요.'</span>;
+  <span class="k">if</span> (status === <span class="num">403</span>) <span class="k">return</span> <span class="s">'이 행사는 회원만 볼 수 있어요.'</span>;
+  <span class="k">if</span> (status === <span class="num">404</span>) <span class="k">return</span> <span class="s">'행사를 찾을 수 없어요. 목록에서 다시 선택해 주세요.'</span>;
+  <span class="k">if</span> (status === <span class="num">429</span>) <span class="k">return</span> <span class="s">'요청이 너무 많아요. 잠시 뒤에 다시 시도해 주세요.'</span>;
+  <span class="k">if</span> (status &gt;= <span class="num">500</span>) <span class="k">return</span> <span class="s">'서버에 문제가 생겼어요. 잠시 뒤에 다시 시도해 주세요.'</span>;
+  <span class="k">return</span> <span class="s">'요청을 처리하지 못했어요.'</span>;
+}
+
+<span class="k">function</span> isEventList(body) {
+  <span class="k">return</span> (
+    body !== <span class="k">null</span> &amp;&amp;
+    <span class="k">typeof</span> body === <span class="s">'object'</span> &amp;&amp;
+    <span class="p">Array</span>.isArray(body.items) &amp;&amp;
+    body.items.every((e) =&gt; <span class="p">Number</span>.isInteger(e.id) &amp;&amp; <span class="k">typeof</span> e.title === <span class="s">'string'</span>)
+  );
+}
+
+<span class="k">async</span> <span class="k">function</span> loadEvents(fetchImpl) {
+  <span class="k">let</span> res;
+  <span class="k">try</span> {
+    res = <span class="k">await</span> fetchImpl(<span class="s">'/api/events'</span>);
+  } <span class="k">catch</span> {
+    <span class="k">return</span> { status: <span class="s">'error'</span>, message: <span class="s">'연결이 끊겼어요. 네트워크를 확인해 주세요.'</span> };
+  }
+  <span class="k">if</span> (!res.ok) <span class="k">return</span> { status: <span class="s">'error'</span>, message: messageFor(res.status) };
+
+  <span class="k">let</span> body;
+  <span class="k">try</span> {
+    body = <span class="k">await</span> res.json();
+  } <span class="k">catch</span> {
+    <span class="k">return</span> { status: <span class="s">'error'</span>, message: <span class="s">'서버 응답을 읽지 못했어요.'</span> };
+  }
+  <span class="k">if</span> (!isEventList(body)) <span class="k">return</span> { status: <span class="s">'error'</span>, message: <span class="s">'서버 응답 형식이 달라요.'</span> };
+  <span class="k">if</span> (body.items.length === <span class="num">0</span>) <span class="k">return</span> { status: <span class="s">'empty'</span> };
+  <span class="k">return</span> { status: <span class="s">'success'</span>, items: body.items };
+}
+
+module.exports = { loadEvents, messageFor, isEventList };</pre>
+    <p>실제 <code>fetch</code> 대신 가짜 함수를 넣어 다섯 가지 상황을 돌려 봅니다. <code>Response</code>는 Node 18 이상에 기본 포함되어 있습니다.</p>
+<pre class="code"><span class="k">const</span> { loadEvents } = <span class="k">require</span>(<span class="s">'./events.js'</span>);
+
+<span class="k">const</span> json = (body, status = <span class="num">200</span>) =&gt; <span class="k">async</span> () =&gt;
+  <span class="k">new</span> <span class="p">Response</span>(<span class="p">JSON</span>.stringify(body), { status });
+
+<span class="k">const</span> cases = {
+  <span class="s">'정상'</span>: json({ items: [{ id: <span class="num">1</span>, title: <span class="s">'신입생 환영회'</span> }] }),
+  <span class="s">'빈 목록'</span>: json({ items: [] }),
+  <span class="s">'서버 오류'</span>: json({}, <span class="num">503</span>),
+  <span class="s">'형식 불일치'</span>: json({ items: [{ id: <span class="s">'1'</span> }] }),
+  <span class="s">'연결 끊김'</span>: <span class="k">async</span> () =&gt; { <span class="k">throw</span> <span class="k">new</span> TypeError(<span class="s">'fetch failed'</span>); }
+};
+
+(<span class="k">async</span> () =&gt; {
+  <span class="k">for</span> (<span class="k">const</span> [label, fakeFetch] <span class="k">of</span> <span class="p">Object</span>.entries(cases)) {
+    <span class="k">const</span> result = <span class="k">await</span> loadEvents(fakeFetch);
+    <span class="p">console</span>.log(label, <span class="s">'→'</span>, result.status, result.message ?? <span class="s">''</span>);
+  }
+})();</pre>
+<pre class="output">정상 → success 
+빈 목록 → empty 
+서버 오류 → error 서버에 문제가 생겼어요. 잠시 뒤에 다시 시도해 주세요.
+형식 불일치 → error 서버 응답 형식이 달라요.
+연결 끊김 → error 연결이 끊겼어요. 네트워크를 확인해 주세요.</pre>
+    <p>핵심은 <code>res.ok</code> 검사입니다. <code>fetch</code>는 서버가 404나 500으로 답해도 <b>예외를 던지지 않고</b> 정상 반환합니다. 예외는 연결이 끊기는 것처럼 요청 자체가 실패할 때만 나옵니다. 그래서 ‘연결 실패’와 ‘서버가 거절함’을 따로 처리해야 합니다.</p>
+    <div class="warn"><b>빈 결과는 오류가 아닙니다</b>행사가 하나도 없을 때 “오류가 발생했어요”를 보여주면 사용자는 앱이 고장났다고 믿습니다. “이번 달에는 예정된 행사가 없어요”처럼 <b>정상이지만 비어 있음</b>을 알려 주고, 다음에 할 수 있는 일(지난 행사 보기 등)을 하나 제안하세요.</div>
+
+    <h3 id="data-http"><span class="num">3-2</span>HTTP 상태와 사용자 메시지</h3>
+    <p>서버가 돌려주는 숫자 코드는 사용자에게 보여줄 문장이 아닙니다. 코드마다 <b>사용자가 할 수 있는 다음 행동</b>이 다르므로 그에 맞춰 문장을 정합니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>상태 코드</th><th>뜻</th><th>사용자에게 보일 문장</th><th>다음 행동</th></tr>
+      <tr><td>400</td><td>요청 형식이 틀림</td><td>입력한 내용을 확인해 주세요.</td><td>입력 수정</td></tr>
+      <tr><td>401</td><td>로그인 필요·만료</td><td>로그인이 만료됐어요.</td><td>다시 로그인</td></tr>
+      <tr><td>403</td><td>권한 없음</td><td>이 행사는 회원만 볼 수 있어요.</td><td>돌아가기</td></tr>
+      <tr><td>404</td><td>대상이 없음</td><td>행사를 찾을 수 없어요.</td><td>목록으로</td></tr>
+      <tr><td>409</td><td>충돌(이미 신청 등)</td><td>이미 신청한 행사예요.</td><td>내 신청 보기</td></tr>
+      <tr><td>429</td><td>요청이 너무 많음</td><td>잠시 뒤에 다시 시도해 주세요.</td><td>기다렸다 재시도</td></tr>
+      <tr><td>500~599</td><td>서버 문제</td><td>서버에 문제가 생겼어요.</td><td>재시도</td></tr>
+    </table></div>
+    <p>또 하나, 서버가 돌려준 <b>JSON의 모양을 믿지 않는 습관</b>이 필요합니다. 위 <code>isEventList</code>가 그 예입니다. <code>items</code>가 배열인지, 각 항목에 <code>id</code>와 <code>title</code>이 있는지 확인하지 않으면 서버가 조금만 바뀌어도 화면 한가운데서 <code>undefined</code> 오류가 터집니다. 형식이 다르면 “응답 형식이 달라요”처럼 <b>알아볼 수 있는 오류</b>로 바꿔 보여줍니다.</p>
+    <div class="note"><b>메시지에 내부 사정을 싣지 마세요</b>서버의 예외 문장, SQL, 파일 경로 같은 내부 정보는 사용자에게도 공격자에게도 보여주지 않습니다. 사용자용 문장은 앱이 정하고, 자세한 원인은 로그로 남깁니다.</div>
+
+    <h3 id="data-timeout"><span class="num">3-3</span>타임아웃</h3>
+    <p>응답이 영영 오지 않는 요청은 오류보다 나쁩니다. 로딩 표시가 끝없이 돌기 때문입니다. <code>fetch</code>에는 기본 타임아웃이 없으므로 <code>AbortController</code>로 직접 만들어야 합니다.</p>
+<pre class="code"><span class="k">async</span> <span class="k">function</span> fetchWithTimeout(url, ms, fetchImpl = <span class="p">fetch</span>) {
+  <span class="k">const</span> controller = <span class="k">new</span> <span class="p">AbortController</span>();
+  <span class="k">const</span> timer = <span class="p">setTimeout</span>(() =&gt; controller.abort(), ms);
+  <span class="k">try</span> {
+    <span class="k">return</span> <span class="k">await</span> fetchImpl(url, { signal: controller.signal });
+  } <span class="k">finally</span> {
+    <span class="p">clearTimeout</span>(timer);
+  }
+}
+
+<span class="c">// 응답이 오지 않는 가짜 서버: abort 신호가 오면 AbortError로 끝난다.</span>
+<span class="k">const</span> hanging = (url, { signal }) =&gt;
+  <span class="k">new</span> <span class="p">Promise</span>((resolve, reject) =&gt; {
+    signal.addEventListener(<span class="s">'abort'</span>, () =&gt; {
+      reject(<span class="k">new</span> <span class="p">DOMException</span>(<span class="s">'aborted'</span>, <span class="s">'AbortError'</span>));
+    });
   });
-  if (!response.ok) throw new Error('출석 결과를 확인하지 못했어요.');
-  return response.json();
-}</code></pre>
-    <p>위 코드는 요청과 응답의 모양을 보여주는 예시입니다. 실제 서비스의 주소·인증·입력 규칙은 별도 API 계약을 확인합니다. 네트워크가 끊기면 성공으로 표시하지 않고, 재시도 전에 최신 상태를 다시 읽어 중복 처리를 피합니다.</p>
-    <p>학번이나 연락처 같은 개인 정보는 화면에 꼭 필요할 때만 보여주고, 공유 로그나 스크린샷에는 넣지 않습니다.</p>
+
+(<span class="k">async</span> () =&gt; {
+  <span class="k">const</span> started = <span class="p">Date</span>.now();
+  <span class="k">try</span> {
+    <span class="k">await</span> fetchWithTimeout(<span class="s">'/api/events'</span>, <span class="num">100</span>, hanging);
+  } <span class="k">catch</span> (e) {
+    <span class="k">const</span> elapsed = <span class="p">Date</span>.now() - started;
+    <span class="p">console</span>.log(e.name, elapsed &gt;= <span class="num">100</span> &amp;&amp; elapsed &lt; <span class="num">300</span> ? <span class="s">'(약 0.1초 뒤 중단)'</span> : elapsed);
+  }
+})();</pre>
+<pre class="output">AbortError (약 0.1초 뒤 중단)</pre>
+    <p>시간이 지나면 <code>abort()</code>가 호출되어 요청이 <code>AbortError</code>로 끝납니다. 이 오류는 “연결 끊김”과 구분해 “시간이 오래 걸려요. 다시 시도해 주세요”라고 보여주는 편이 친절합니다. <code>finally</code>에서 타이머를 지워야 성공한 요청의 타이머가 나중에 쓸데없이 터지지 않습니다.</p>
+    <div class="tip"><b>화면을 떠날 때도 abort</b>사용자가 다른 화면으로 이동했다면 이전 화면의 요청은 의미가 없습니다. 같은 <code>AbortController</code>를 화면 이탈 시점에 중단하면 불필요한 요청과 늦은 응답 문제(6장)를 함께 줄일 수 있습니다.</div>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 서버가 404로 답했을 때 <code>await fetch(...)</code>는 예외를 던질까요?</summary><span class="ans">던지지 않음</span> — 요청 자체가 실패한 경우(연결 끊김 등)에만 예외가 납니다. 404·500은 <code>res.ok === false</code>로 확인해야 합니다.</details>
+      <details><summary>Q2. 행사 목록이 빈 배열일 때 어떤 상태로 처리해야 하나요?</summary><span class="ans">‘빈 결과’(empty)</span> — 오류가 아니라 정상이므로 안내 문장과 다음 행동을 보여줍니다.</details>
+      <details><summary>Q3. 409 응답이 왔다면 어떤 사용자 메시지가 어울릴까요?</summary><span class="ans">“이미 신청한 행사예요” 같은 충돌 안내</span> — 같은 요청을 반복해도 결과가 같으므로 재시도 버튼보다 ‘내 신청 보기’ 같은 다른 길을 제안합니다.</details>
+      <details><summary>Q4. JSON 응답의 모양을 검사하지 않으면 어떤 일이 생기나요?</summary><span class="ans">화면 그리는 중 undefined 오류</span> — 형식이 달라진 응답이 그대로 화면 코드로 들어가 원인을 찾기 어려운 오류가 납니다.</details>
+      <details><summary>Q5. 타임아웃 코드에서 <code>finally { clearTimeout(timer) }</code>가 필요한 이유는?</summary><span class="ans">성공한 뒤 타이머가 남아 abort를 부르지 않게 하려고</span> — 이미 끝난 요청의 타이머가 살아 있으면 불필요한 중단이나 메모리 낭비가 생깁니다.</details>
+    </div>
+    <div class="tip"><b>🧩 3장 미니 과제</b><code>events-demo.js</code>에 ‘200이지만 본문이 JSON이 아님’ 경우(<code>new Response('&lt;html&gt;', { status: 200 })</code>)를 추가해 <code>서버 응답을 읽지 못했어요.</code>가 나오는지 확인하세요. 그리고 404일 때 ‘목록으로’ 버튼을 보여줘야 하는지, ‘다시 시도’ 버튼을 보여줘야 하는지 이유와 함께 한 줄로 적습니다.</div>
     <label class="done-check"><input type="checkbox" data-done="data"> 3장 완료</label>
   </section>
+
   <section class="part" id="check" data-part="check">
     <h2>4. 작은 앱 검증하기</h2>
-    <p class="lead">화면을 만들었다면 정상 흐름과 실패 흐름을 같은 비중으로 확인합니다.</p>
-    <ol>
-      <li>좁은 휴대폰 화면에서 제목·입력칸·결과가 가로로 잘리지 않는지 봅니다.</li>
-      <li>키보드만 사용해 입력, 제출, 오류 확인, 다시 시도를 할 수 있는지 봅니다.</li>
-      <li>느린 연결과 잘못된 코드를 넣었을 때 어떤 문장이 보이는지 확인합니다.</li>
-      <li>앱을 닫았다 열었을 때 서버가 확정한 출석 상태가 다시 보이는지 확인합니다.</li>
-    </ol>
-    <p><b>실습 결과</b> — 네 화면 상태를 종이 또는 디자인 도구에 그려 보세요. 같은 ‘출석하기’ 화면이 대기, 처리 중, 성공, 오류에서 어떻게 달라지는지 설명할 수 있으면 이 장을 마쳤습니다.</p>
+    <p class="lead">화면을 만들었다면 정상 흐름과 실패 흐름을 같은 비중으로 확인합니다. 사람이 눈으로 확인할 것(시나리오, 접근성, 화면 크기)과 컴퓨터가 반복해서 확인할 것(순수 함수 테스트)을 나누면 둘 다 가벼워집니다.</p>
+
+    <h3 id="check-manual"><span class="num">4-1</span>수동 테스트 시나리오</h3>
+    <p>“대충 눌러 보기”는 같은 곳만 반복해서 누르게 만듭니다. 시나리오를 <b>표로 적어</b> 두면 빠뜨린 곳이 보입니다. 정상 흐름 한 줄에 실패 흐름 서너 줄이 붙는 것이 보통입니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>#</th><th>상황</th><th>조작</th><th>기대 결과</th></tr>
+      <tr><td>1</td><td>정상</td><td>올바른 값으로 신청</td><td>‘신청 완료’ 화면, 목록의 남은 자리 1 감소</td></tr>
+      <tr><td>2</td><td>빈 이름</td><td>이름을 비우고 제출</td><td>이름 칸 아래 오류 문장, 요청 안 나감</td></tr>
+      <tr><td>3</td><td>느린 연결</td><td>네트워크를 느리게 하고 제출</td><td>버튼 잠김, ‘처리 중’ 표시</td></tr>
+      <tr><td>4</td><td>연결 끊김</td><td>비행기 모드에서 제출</td><td>입력 유지, ‘연결이 끊겼어요’ 안내</td></tr>
+      <tr><td>5</td><td>연타</td><td>제출 버튼을 빠르게 3번</td><td>요청 한 번만 전송</td></tr>
+      <tr><td>6</td><td>자리 없음</td><td>마지막 자리가 먼저 찬 뒤 제출</td><td>‘자리가 없어요’ 안내, 입력 유지</td></tr>
+      <tr><td>7</td><td>앱 재시작</td><td>신청 후 앱을 닫았다 열기</td><td>서버가 확정한 신청 상태가 다시 보임</td></tr>
+    </table></div>
+    <p><b>경계값</b>은 오류가 가장 자주 숨는 곳입니다. 이름 20자와 21자, 학번 7·8·9자리, 참가 인원 0·1·2·3처럼 ‘규칙의 양쪽 끝’을 항상 함께 시험하세요.</p>
+    <div class="warn"><b>정상 흐름만 확인하고 끝내지 마세요</b>앱이 느려지고 끊기는 건 예외가 아니라 일상입니다. 위 표에서 3~6번은 건너뛰기 쉽지만 사용자는 실제로 이 상황에서 가장 많이 막힙니다.</div>
+
+    <h3 id="check-unit"><span class="num">4-2</span>순수 함수 단위 테스트</h3>
+    <p>입력이 같으면 항상 출력이 같고 화면·네트워크에 닿지 않는 함수를 <b>순수 함수</b>라고 합니다. 2장의 <code>validateApply</code>와 <code>canSubmit</code>이 그렇습니다. 이런 함수는 테스트가 쉽습니다. Node.js에는 <code>node:test</code>와 <code>node:assert</code>가 내장되어 있어 따로 설치할 것이 없습니다.</p>
+<pre class="code"><span class="k">const</span> test = <span class="k">require</span>(<span class="s">'node:test'</span>);
+<span class="k">const</span> assert = <span class="k">require</span>(<span class="s">'node:assert'</span>);
+<span class="k">const</span> { validateApply, canSubmit } = <span class="k">require</span>(<span class="s">'./apply.js'</span>);
+
+<span class="k">const</span> ok = { name: <span class="s">'김코엠'</span>, studentId: <span class="s">'20240001'</span>, seats: <span class="num">1</span> };
+
+test(<span class="s">'올바른 입력은 오류가 없다'</span>, () =&gt; {
+  assert.deepStrictEqual(validateApply(ok), {});
+});
+
+test(<span class="s">'이름은 공백만 있으면 안 되고 20자까지만 허용한다'</span>, () =&gt; {
+  assert.ok(validateApply({ ...ok, name: <span class="s">'   '</span> }).name);
+  assert.deepStrictEqual(validateApply({ ...ok, name: <span class="s">'a'</span>.repeat(<span class="num">20</span>) }), {});
+  assert.ok(validateApply({ ...ok, name: <span class="s">'a'</span>.repeat(<span class="num">21</span>) }).name);
+});
+
+test(<span class="s">'학번은 정확히 8자리 숫자만 허용한다'</span>, () =&gt; {
+  assert.ok(validateApply({ ...ok, studentId: <span class="s">'2024000'</span> }).studentId);
+  assert.ok(validateApply({ ...ok, studentId: <span class="s">'202400012'</span> }).studentId);
+  assert.ok(validateApply({ ...ok, studentId: <span class="s">'2024000a'</span> }).studentId);
+});
+
+test(<span class="s">'참가 인원 경계값은 1과 2'</span>, () =&gt; {
+  assert.ok(validateApply({ ...ok, seats: <span class="num">0</span> }).seats);
+  assert.deepStrictEqual(validateApply({ ...ok, seats: <span class="num">2</span> }), {});
+  assert.ok(validateApply({ ...ok, seats: <span class="num">3</span> }).seats);
+});
+
+test(<span class="s">'저장 중에는 다시 제출할 수 없다'</span>, () =&gt; {
+  assert.strictEqual(canSubmit({ form: ok, status: <span class="s">'idle'</span> }), <span class="k">true</span>);
+  assert.strictEqual(canSubmit({ form: ok, status: <span class="s">'saving'</span> }), <span class="k">false</span>);
+});</pre>
+    <p><code>apply.js</code>와 같은 폴더에 두고 <code>node --test</code>로 실행합니다. 아래 출력은 핵심 줄만 남긴 것입니다(일부 줄 생략).</p>
+<pre class="output">✔ 올바른 입력은 오류가 없다
+✔ 이름은 공백만 있으면 안 되고 20자까지만 허용한다
+✔ 학번은 정확히 8자리 숫자만 허용한다
+✔ 참가 인원 경계값은 1과 2
+✔ 저장 중에는 다시 제출할 수 없다
+ℹ tests 5
+ℹ pass 5
+ℹ fail 0</pre>
+    <p>테스트는 ‘규칙의 설명서’ 역할도 합니다. 나중에 이름 길이 제한을 30자로 바꾼다면 20자·21자 경계 테스트가 실패해서 바꿔야 할 곳을 알려 줍니다. 실패하는 테스트를 지우거나 기대값을 결과에 맞춰 고치지 말고, 규칙이 정말 바뀐 것인지 먼저 확인하세요.</p>
+    <div class="note"><b>무엇을 테스트할까</b>화면 모양을 테스트하기보다 <b>규칙이 있는 곳</b>, 곧 검증·계산·상태 전환을 먼저 테스트합니다. 순수 함수로 분리해 둘수록 테스트가 쉬워집니다. 이것이 2장에서 검증 함수를 화면 코드와 떼어 놓은 이유입니다.</div>
+
+    <h3 id="check-a11y"><span class="num">4-3</span>접근성과 화면 크기</h3>
+    <p>접근성은 특별한 사람을 위한 추가 기능이 아니라 <b>모든 사람이 같은 앱을 쓸 수 있게 하는 기본기</b>입니다. 밝은 야외에서 화면을 보거나 한 손으로 조작하는 상황에서는 누구나 접근성 혜택을 받습니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>점검 항목</th><th>기준</th><th>확인 방법</th></tr>
+      <tr><td>입력 칸 레이블</td><td>모든 칸에 눈에 보이는 이름</td><td>placeholder만 있는 칸이 없는지 확인</td></tr>
+      <tr><td>오류 표시</td><td>색과 함께 텍스트로 전달</td><td>화면을 흑백으로 바꿔도 구분되는지</td></tr>
+      <tr><td>글자 대비</td><td>본문 4.5 : 1 이상</td><td>대비 검사 도구로 측정</td></tr>
+      <tr><td>터치 영역</td><td>44pt(iOS) / 48dp(Android) 이상 권장 (WCAG 2.2 최소 기준은 24×24 CSS px)</td><td>작은 아이콘 버튼의 실제 눌리는 영역 확인</td></tr>
+      <tr><td>키보드 조작</td><td>Tab으로 입력 · 제출 · 오류 확인 가능</td><td>마우스 없이 신청까지 끝내 보기</td></tr>
+      <tr><td>화면 크기</td><td>가로 스크롤 없이 내용이 보임</td><td>작은 폭(320px)과 큰 폭(768px 이상)에서 확인</td></tr>
+    </table></div>
+    <p>화면 크기는 휴대폰 한 대로만 보면 속기 쉽습니다. 좁은 화면에서는 제목·입력 칸·결과가 가로로 잘리지 않는지, 글자 크기를 키웠을 때 버튼이 가려지지 않는지, 큰 화면에서는 입력 칸이 쓸데없이 길게 늘어나지 않는지 봅니다.</p>
+    <div class="tip"><b>한 손 엄지 시험</b>화면 아래쪽 절반만 엄지로 닿는다고 생각하고 가장 자주 쓰는 버튼(신청하기)을 눌러 보세요. 위쪽 구석에 있으면 위치를 바꿀 이유가 됩니다.</div>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 수동 테스트 표에 실패 흐름을 여러 줄 넣는 이유는?</summary><span class="ans">실제 사용 중 막히는 곳이 대부분 실패 흐름이라서</span> — 느린 연결, 끊김, 연타, 자리 없음은 사용자가 자주 만나는 일상입니다.</details>
+      <details><summary>Q2. 이름 길이 제한이 20자일 때 반드시 시험해야 하는 값 두 개는?</summary><span class="ans">20자와 21자</span> — 경계값에서 ‘이하/미만’ 같은 비교 연산자 실수가 가장 자주 드러납니다.</details>
+      <details><summary>Q3. 순수 함수가 테스트하기 쉬운 이유는?</summary><span class="ans">같은 입력이 항상 같은 출력을 내고 외부에 의존하지 않기 때문</span> — 서버나 화면 없이 값만 넣고 결과를 비교하면 됩니다.</details>
+      <details><summary>Q4. placeholder만 있는 입력 칸이 문제인 이유는?</summary><span class="ans">입력을 시작하면 이름이 사라지고 화면 읽기 도구가 못 읽을 수 있음</span> — 눈에 보이는 레이블을 칸 바깥에 두어야 합니다.</details>
+      <details><summary>Q5. 테스트가 실패할 때 해서는 안 되는 일은?</summary><span class="ans">테스트를 지우거나 기대값을 결과에 맞춰 고치는 것</span> — 실패는 코드나 규칙에 문제가 있다는 신호입니다. 규칙이 정말 바뀐 경우에만 테스트를 고칩니다.</details>
+    </div>
+    <div class="tip"><b>🧩 4장 미니 과제</b><code>apply.test.js</code>에 ‘이름 앞뒤 공백은 무시한다’는 테스트를 추가하세요. <code>'  김코엠  '</code>은 통과하고 <code>' '.repeat(5)</code>는 실패해야 합니다. 네 화면 상태(대기, 처리 중, 성공, 오류)를 종이나 디자인 도구에 그려서 같은 ‘신청하기’ 화면이 어떻게 달라지는지 설명할 수 있으면 이 장을 마친 것입니다.</div>
     <label class="done-check"><input type="checkbox" data-done="check"> 4장 완료</label>
   </section>
+
   <section class="part" id="navigation" data-part="navigation">
     <h2>5. 이동과 상태 복원</h2>
-    <p class="lead">화면을 오가더라도 사용자가 선택한 모임과 아직 제출하지 않은 입력을 잃지 않게 합니다. 홈 → 모임 상세 → 출석 입력 → 결과라는 이동 경로를 먼저 적어 보세요.</p>
-    <div class="table-wrap"><table class="ref"><tr><th>상태</th><th>다시 열었을 때</th><th>근거</th></tr>
-      <tr><td>선택한 모임</td><td>같은 모임 상세로 돌아갈 수 있음</td><td>모임 ID를 주소나 화면 상태에 보존</td></tr>
-      <tr><td>미제출 출석 코드</td><td>같은 화면 안에서 돌아올 때 유지</td><td>화면이 살아 있는 동안 입력 상태 유지</td></tr>
-      <tr><td>출석 완료</td><td>서버에서 다시 확인</td><td>확정 기록은 서버 응답이 기준</td></tr>
+    <p class="lead">화면을 오가더라도 사용자가 선택한 행사와 아직 제출하지 않은 입력을 잃지 않게 합니다. 홈 → 행사 상세 → 신청서 → 완료라는 이동 경로를 먼저 적고, ‘어떤 정보를 어디에 두어야 새로고침과 뒤로 가기에서 살아남는가’를 정리합니다.</p>
+
+    <h3 id="nav-route"><span class="num">5-1</span>주소와 경로 파라미터</h3>
+    <p>화면마다 <b>주소(경로)</b>를 주면 ‘지금 어디에 있는가’가 한 줄 문자열로 표현됩니다. 주소에는 화면 이름과 함께 <b>어느 행사인지</b>를 나타내는 파라미터가 들어갑니다. 주소를 해석하고 만드는 함수는 순수 함수로 두면 테스트하기 쉽습니다.</p>
+<pre class="code"><span class="k">function</span> parseRoute(hash) {
+  <span class="k">if</span> (hash === <span class="s">''</span> || hash === <span class="s">'#/'</span>) <span class="k">return</span> { name: <span class="s">'home'</span> };
+  <span class="k">const</span> m = <span class="s">/^#\/events\/(\d+)(\/apply)?$/</span>.exec(hash);
+  <span class="k">if</span> (!m) <span class="k">return</span> { name: <span class="s">'notFound'</span> };
+  <span class="k">return</span> { name: m[<span class="num">2</span>] ? <span class="s">'apply'</span> : <span class="s">'detail'</span>, eventId: <span class="p">Number</span>(m[<span class="num">1</span>]) };
+}
+
+<span class="k">function</span> buildHash(route) {
+  <span class="k">if</span> (route.name === <span class="s">'detail'</span>) <span class="k">return</span> <span class="s">`#/events/${route.eventId}`</span>;
+  <span class="k">if</span> (route.name === <span class="s">'apply'</span>) <span class="k">return</span> <span class="s">`#/events/${route.eventId}/apply`</span>;
+  <span class="k">return</span> <span class="s">'#/'</span>;
+}
+
+<span class="k">for</span> (<span class="k">const</span> hash <span class="k">of</span> [<span class="s">''</span>, <span class="s">'#/events/42'</span>, <span class="s">'#/events/42/apply'</span>, <span class="s">'#/events/abc'</span>]) {
+  <span class="k">const</span> route = parseRoute(hash);
+  <span class="p">console</span>.log(<span class="p">JSON</span>.stringify(hash).padEnd(<span class="num">22</span>), route.name, route.eventId ?? <span class="s">''</span>, buildHash(route));
+}</pre>
+<pre class="output">""                     home  #/
+"#/events/42"          detail 42 #/events/42
+"#/events/42/apply"    apply 42 #/events/42/apply
+"#/events/abc"         notFound  #/</pre>
+    <p>모르는 주소를 받았을 때 예외를 던지지 않고 <code>notFound</code>를 돌려주는 것이 중요합니다. 사용자가 주소를 잘못 입력하거나 오래된 링크를 열어도 앱이 죽지 않고 “화면을 찾을 수 없어요” 안내와 홈으로 가는 길을 보여줄 수 있습니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>상태</th><th>다시 열었을 때</th><th>어디에 두나</th></tr>
+      <tr><td>선택한 행사</td><td>같은 행사 상세로 돌아감</td><td>주소의 행사 ID</td></tr>
+      <tr><td>미제출 입력(이름, 인원)</td><td>이어서 입력 가능</td><td>임시 저장(아래 5-2)</td></tr>
+      <tr><td>신청 완료 여부</td><td>서버에서 다시 확인</td><td>서버 (주소에 넣지 않음)</td></tr>
+      <tr><td>학번, 출석 코드 같은 민감값</td><td>다시 입력</td><td>저장하지 않음</td></tr>
     </table></div>
-    <p>뒤로 가기와 새로고침은 서로 다릅니다. 새로고침 후 입력 코드 보존이 꼭 필요한지 결정하고, 민감한 코드라면 주소나 영구 저장소에 넣지 않습니다. 사용자에게 버려질 입력이 있다면 이동 전에 설명합니다.</p>
-    <p><b>독립 실습</b> — 출석 코드를 입력하고 모임 상세로 돌아갔다가 다시 입력 화면을 여는 흐름을 그리세요. 모임 ID, 입력 코드, 출석 완료 상태의 저장 위치와 새로고침 후 동작을 각각 설명합니다.</p>
+    <div class="warn"><b>주소에 민감한 값을 넣지 마세요</b>주소는 공유되고, 기록되고, 화면 캡처에 찍힙니다. 행사 ID처럼 누가 봐도 괜찮은 값만 넣고, 학번이나 출석 코드는 넣지 않습니다.</div>
+
+    <h3 id="nav-draft"><span class="num">5-2</span>입력 중인 폼 임시 저장</h3>
+    <p>신청서를 쓰다 전화를 받거나 앱이 백그라운드에서 종료되면 입력이 사라집니다. 입력이 조금 길다면 <b>입력 중인 폼을 임시 저장했다가 되살리는</b> 것이 친절합니다. 웹이라면 <code>sessionStorage</code>(탭을 닫으면 사라짐), 앱 환경이라면 비슷한 키-값 저장소를 씁니다. 아래 코드는 <code>getItem</code>·<code>setItem</code>·<code>removeItem</code> 세 함수만 있으면 어디서든 같게 동작하도록 저장소를 인자로 받습니다.</p>
+<pre class="code"><span class="k">const</span> KEY = (eventId) =&gt; <span class="s">`apply-draft:${eventId}`</span>;
+
+<span class="k">function</span> saveDraft(storage, eventId, form) {
+  <span class="c">// 학번처럼 민감한 값은 임시 저장에서 뺀다.</span>
+  <span class="k">const</span> { name, seats } = form;
+  storage.setItem(KEY(eventId), <span class="p">JSON</span>.stringify({ name, seats }));
+}
+
+<span class="k">function</span> restoreDraft(storage, eventId) {
+  <span class="k">const</span> raw = storage.getItem(KEY(eventId));
+  <span class="k">if</span> (raw === <span class="k">null</span>) <span class="k">return</span> <span class="k">null</span>;
+  <span class="k">try</span> {
+    <span class="k">const</span> d = <span class="p">JSON</span>.parse(raw);
+    <span class="k">if</span> (<span class="k">typeof</span> d.name === <span class="s">'string'</span> &amp;&amp; <span class="p">Number</span>.isInteger(d.seats)) <span class="k">return</span> d;
+  } <span class="k">catch</span> {
+    <span class="c">// 깨진 JSON은 아래에서 지운다.</span>
+  }
+  storage.removeItem(KEY(eventId));
+  <span class="k">return</span> <span class="k">null</span>;
+}
+
+<span class="c">// 브라우저의 sessionStorage 대신 쓰는 가짜 저장소</span>
+<span class="k">const</span> store = <span class="k">new</span> <span class="p">Map</span>();
+<span class="k">const</span> storage = {
+  getItem: (k) =&gt; (store.has(k) ? store.get(k) : <span class="k">null</span>),
+  setItem: (k, v) =&gt; store.set(k, <span class="p">String</span>(v)),
+  removeItem: (k) =&gt; store.delete(k)
+};
+
+saveDraft(storage, <span class="num">42</span>, { name: <span class="s">'김코엠'</span>, studentId: <span class="s">'20240001'</span>, seats: <span class="num">2</span> });
+<span class="p">console</span>.log(store.get(<span class="s">'apply-draft:42'</span>));
+<span class="p">console</span>.log(restoreDraft(storage, <span class="num">42</span>));
+<span class="p">console</span>.log(restoreDraft(storage, <span class="num">7</span>));
+storage.setItem(<span class="s">'apply-draft:9'</span>, <span class="s">'{깨진 값'</span>);
+<span class="p">console</span>.log(restoreDraft(storage, <span class="num">9</span>), storage.getItem(<span class="s">'apply-draft:9'</span>));</pre>
+<pre class="output">{"name":"김코엠","seats":2}
+{ name: '김코엠', seats: 2 }
+null
+null null</pre>
+    <p>세 가지를 지켰습니다. 첫째, <b>행사별로 키를 분리</b>해 다른 행사의 입력과 섞이지 않습니다. 둘째, <b>학번은 저장하지 않습니다.</b> 셋째, 저장된 값이 <b>깨졌거나 모양이 다르면 지우고 빈 폼으로</b> 시작합니다. 저장소의 값도 서버 응답처럼 믿지 않는 입력입니다.</p>
+    <div class="tip"><b>언제 지울까</b>제출이 성공하면 임시 저장을 즉시 지웁니다. 지우지 않으면 다음에 같은 행사 신청서를 열었을 때 이미 끝난 입력이 되살아납니다. 일정 시간(예: 하루)이 지난 임시 저장은 버리는 규칙도 흔히 씁니다.</div>
+
+    <h3 id="nav-deeplink"><span class="num">5-3</span>딥링크와 뒤로 가기</h3>
+    <p><b>딥링크</b>는 앱의 첫 화면이 아니라 <b>특정 화면으로 바로 들어가는 주소</b>입니다. 동아리 단톡방에 <code>#/events/42</code> 같은 링크를 올리면 누르는 사람이 곧장 해당 행사 상세에 도착합니다. 딥링크가 생기면 두 가지를 반드시 생각해야 합니다.</p>
+    <ul>
+      <li><b>중간 화면을 건너뛴 상태에서도 동작해야 합니다.</b> 행사 목록을 거치지 않았으므로 목록 데이터는 없습니다. 상세 화면은 주소의 ID만으로 서버에서 데이터를 읽어 와야 합니다.</li>
+      <li><b>로그인이나 권한이 필요할 수 있습니다.</b> 로그인이 필요하면 로그인 후 원래 주소로 되돌려 보내야 합니다.</li>
+    </ul>
+    <p><b>뒤로 가기</b>는 새로고침과 다릅니다. 뒤로 가기는 이전 화면의 상태가 살아 있을 수 있지만, 새로고침은 메모리의 상태를 모두 버립니다. 그래서 새로고침 후에도 살아남아야 하는 값(행사 ID, 임시 저장 입력)과 다시 읽어도 되는 값(서버 데이터)을 구분해 두어야 합니다. 신청서에서 ‘뒤로’를 눌렀을 때 입력이 있다면 “작성 중인 내용이 사라져요. 나갈까요?”처럼 이동 전에 알려 주는 것도 방법입니다.</p>
+    <div class="note"><b>없어진 행사의 딥링크</b>삭제된 행사의 링크를 누르면 서버가 404를 돌려줍니다. 3장의 404 메시지를 보여주고 목록으로 가는 버튼을 두면 막다른 화면이 되지 않습니다.</div>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. <code>parseRoute('#/events/abc')</code>는 무엇을 돌려주나요?</summary><span class="ans"><code>{ name: 'notFound' }</code></span> — 행사 ID는 숫자여야 하므로 정규식에 맞지 않아 알 수 없는 주소로 처리합니다.</details>
+      <details><summary>Q2. 임시 저장에 학번을 넣지 않은 이유는?</summary><span class="ans">민감한 개인정보라서</span> — 저장소는 오래 남거나 다른 곳에서 읽힐 수 있으므로 꼭 필요하지 않은 민감값은 저장하지 않습니다.</details>
+      <details><summary>Q3. 저장된 임시 값이 깨진 JSON이라면 어떻게 처리했나요?</summary><span class="ans">지우고 null을 돌려줌</span> — 앱이 오류로 멈추지 않고 빈 폼으로 시작하게 합니다.</details>
+      <details><summary>Q4. 딥링크로 상세 화면에 들어왔을 때 목록 데이터가 없는 문제는 어떻게 풀까요?</summary><span class="ans">주소의 ID로 서버에서 직접 읽어 옴</span> — 화면은 이전 화면이 남긴 데이터에 의존하지 않고 자기 데이터를 스스로 가져와야 합니다.</details>
+    </div>
+    <div class="tip"><b>🧩 5장 미니 과제</b><code>route.js</code>에 <code>#/events/42/done</code>(신청 완료) 경로를 추가하고 <code>buildHash</code>도 맞춰 고치세요. 그리고 출석 코드를 입력하다 모임 상세로 돌아갔다가 다시 입력 화면을 여는 흐름을 그려, 행사 ID · 입력 코드 · 출석 완료 상태가 각각 어디에 저장되고 새로고침 후 어떻게 되는지 표로 적어 보세요.</div>
     <label class="done-check"><input type="checkbox" data-done="navigation"> 5장 완료</label>
   </section>
+
   <section class="part" id="offline" data-part="offline">
     <h2>6. 불확실한 요청 처리</h2>
-    <p class="lead">전송 도중 연결이 끊기면 서버가 출석을 처리했는지 앱이 모를 수 있습니다. 성공 표시나 중복 재전송을 서두르기 전에 현재 기록을 다시 조회합니다.</p>
+    <p class="lead">전송 도중 연결이 끊기면 서버가 신청을 처리했는지 앱이 모를 수 있습니다. 성공 표시나 중복 재전송을 서두르기 전에 ‘모른다’는 상태를 인정하고, 안전하게 다시 보내거나 현재 기록을 다시 조회하는 방법을 정합니다.</p>
     <ol>
       <li>제출 중에는 버튼을 잠시 잠그고 “확인 중”이라고 표시합니다.</li>
-      <li>응답이 끊기면 “처리 여부를 확인하고 있어요”라고 알리고 출석 상태를 다시 조회합니다.</li>
+      <li>응답이 끊기면 “처리 여부를 확인하고 있어요”라고 알리고 신청 상태를 다시 조회합니다.</li>
       <li>서버에 완료 기록이 있으면 성공 상태로, 없으면 입력을 유지한 채 다시 시도할 수 있게 합니다.</li>
     </ol>
-    <p>서버가 같은 출석을 여러 번 받아도 하나의 결과로 처리하도록 계약을 정하면 재시도가 더 안전합니다. 앱은 사용자에게 성공과 실패를 추측해 보여주지 않습니다.</p>
-    <p><b>독립 실습</b> — 응답이 끊긴 뒤 서버 조회가 “출석 완료”, “기록 없음”, “조회도 실패”로 돌아온 세 경우의 문구와 버튼 상태를 각각 적으세요. 마지막 경우에는 확정 결과를 표시하지 않고 다시 확인할 길을 남깁니다.</p>
-    <h3>검증 사례 · 늦은 응답이 현재 화면을 덮어쓰는 문제</h3>
-    <p>사용자가 웹 모임을 보고 곧바로 앱 모임으로 이동했습니다. 앱 모임 응답이 먼저 오고, 웹 응답이 뒤늦게 와도 앱 모임 상세를 유지해야 합니다. 아래 코드는 네트워크 없이 두 응답의 순서를 재현합니다.</p>
-    <pre><code>let latestRequest = 0;
-let screen = { name: '', phase: '대기', detail: '' };
 
-function requestActivity(name) {
-  screen = { name, phase: '불러오는 중', detail: '' };
-  return ++latestRequest;
+    <h3 id="off-retry"><span class="num">6-1</span>재시도와 지수 백오프</h3>
+    <p>일시적인 실패는 잠시 뒤 다시 하면 성공하는 경우가 많습니다. 그러나 곧바로, 계속 재시도하면 이미 힘든 서버를 더 괴롭힙니다. <b>지수 백오프</b>는 실패할 때마다 기다리는 시간을 두 배로 늘리는 방법입니다(500ms → 1초 → 2초). 또한 <b>재시도해도 소용없는 오류는 다시 보내지 않습니다.</b></p>
+<pre class="code"><span class="k">const</span> sleep = (ms) =&gt; <span class="k">new</span> <span class="p">Promise</span>((resolve) =&gt; <span class="p">setTimeout</span>(resolve, ms));
+
+<span class="k">function</span> shouldRetry(error) {
+  <span class="k">if</span> (error.status === undefined) {
+    <span class="c">// status 없는 오류: 네트워크 실패(fetch의 TypeError)와 타임아웃(AbortError)만 재시도</span>
+    <span class="k">return</span> error <span class="k">instanceof</span> <span class="p">TypeError</span> || error.name === <span class="s">'AbortError'</span>;
+  }
+  <span class="k">return</span> error.status === <span class="num">408</span> || error.status === <span class="num">429</span> || error.status &gt;= <span class="num">500</span>; <span class="c">// 그 밖의 4xx는 재시도해도 같다</span>
 }
 
-function receiveActivity(requestId, detail) {
-  if (requestId !== latestRequest) return;
-  screen = { ...screen, phase: '완료', detail };
+<span class="k">async</span> <span class="k">function</span> withRetry(task, { retries = <span class="num">3</span>, baseMs = <span class="num">500</span>, wait = sleep } = {}) {
+  <span class="k">for</span> (<span class="k">let</span> attempt = <span class="num">0</span>; ; attempt++) {
+    <span class="k">try</span> {
+      <span class="k">return</span> <span class="k">await</span> task(attempt);
+    } <span class="k">catch</span> (error) {
+      <span class="k">if</span> (attempt &gt;= retries || !shouldRetry(error)) <span class="k">throw</span> error;
+      <span class="k">const</span> delay = baseMs * <span class="num">2</span> ** attempt; <span class="c">// 500, 1000, 2000 ...</span>
+      <span class="p">console</span>.log(<span class="s">`${attempt + 1}번째 실패, ${delay}ms 뒤 재시도`</span>);
+      <span class="k">await</span> wait(delay);
+    }
+  }
 }
 
-const web = requestActivity('웹 모임');
-const app = requestActivity('앱 모임');
-receiveActivity(app, '수요일 18시');
-receiveActivity(web, '화요일 17시');
-console.log(screen.name, screen.phase, screen.detail);</code></pre>
-    <p>결과는 <code>앱 모임 완료 수요일 18시</code>입니다. 조건 검사 한 줄을 빼면 모임 이름과 상세 일정이 어긋납니다.</p>
-    <p><b>점검 순서</b> — 두 응답을 반대 순서로 호출해도 최종 일정이 같은지 확인하세요. 실패 응답을 구현할 때도 현재 요청인지 확인한 뒤 오류 상태를 표시하세요. <a href="/study/app/practice">앱 실습</a>에서 화면 전환과 불확실한 요청 문제를 이어서 풀 수 있습니다.</p>
+<span class="c">// 데모: 앞의 두 번은 503, 세 번째에 성공. 실제로 기다리지 않도록 wait를 바꿔 끼운다.</span>
+(<span class="k">async</span> () =&gt; {
+  <span class="k">const</span> result = <span class="k">await</span> withRetry(
+    <span class="k">async</span> (attempt) =&gt; {
+      <span class="k">if</span> (attempt &lt; <span class="num">2</span>) <span class="k">throw</span> <span class="p">Object</span>.assign(<span class="k">new</span> Error(<span class="s">'busy'</span>), { status: <span class="num">503</span> });
+      <span class="k">return</span> <span class="s">'신청 완료'</span>;
+    },
+    { wait: <span class="k">async</span> () =&gt; {} }
+  );
+  <span class="p">console</span>.log(result);
+
+  <span class="k">await</span> withRetry(<span class="k">async</span> () =&gt; { <span class="k">throw</span> <span class="p">Object</span>.assign(<span class="k">new</span> Error(<span class="s">'bad'</span>), { status: <span class="num">400</span> }); })
+    .<span class="k">catch</span>((e) =&gt; <span class="p">console</span>.log(<span class="s">'재시도 없이 종료:'</span>, e.status));
+})();</pre>
+<pre class="output">1번째 실패, 500ms 뒤 재시도
+2번째 실패, 1000ms 뒤 재시도
+신청 완료
+재시도 없이 종료: 400</pre>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>오류</th><th>재시도?</th><th>이유</th></tr>
+      <tr><td>연결 끊김·타임아웃</td><td>한다</td><td>일시적일 가능성이 큼</td></tr>
+      <tr><td>408, 429, 5xx</td><td>한다 (간격을 늘려서)</td><td>서버가 바쁘거나 잠깐 문제</td></tr>
+      <tr><td>400, 403, 404, 409</td><td>안 한다</td><td>같은 요청은 같은 답을 받음</td></tr>
+      <tr><td>코드 실수(status 없는 ReferenceError 등)</td><td>안 한다</td><td>몇 번을 보내도 같은 버그가 난다</td></tr>
+    </table></div>
+    <div class="warn"><b>무한 재시도 금지</b>횟수 상한이 없으면 서버가 복구돼도 앱이 계속 폭주합니다. 최대 횟수를 정하고, 한계에 닿으면 사용자에게 “다시 시도” 버튼을 돌려줍니다. 실제 서비스에서는 기다림에 약간의 무작위 값(지터)을 더해 많은 기기가 동시에 재시도하지 않게 합니다.</div>
+
+    <h3 id="off-idem"><span class="num">6-2</span>멱등성 키</h3>
+    <p>재시도에는 위험이 있습니다. 첫 요청이 사실은 처리됐는데 <b>응답만 유실</b>됐다면, 재시도는 같은 신청을 한 번 더 만듭니다. 이를 막으려면 요청마다 고유한 <b>멱등성 키</b>(idempotency key)를 붙입니다. 서버는 같은 키가 다시 오면 새로 처리하지 않고 처음 결과를 돌려줍니다.</p>
+<pre class="code"><span class="c">// 가짜 서버: 같은 Idempotency-Key는 한 번만 처리하고, 같은 결과를 돌려준다.</span>
+<span class="k">const</span> processed = <span class="k">new</span> <span class="p">Map</span>();
+<span class="k">let</span> registrations = <span class="num">0</span>;
+
+<span class="k">function</span> serverApply(key, form) {
+  <span class="k">if</span> (processed.has(key)) <span class="k">return</span> processed.get(key);
+  registrations += <span class="num">1</span>;
+  <span class="k">const</span> result = { id: registrations, name: form.name };
+  processed.set(key, result);
+  <span class="k">return</span> result;
+}
+
+<span class="c">// 앱: 폼 하나당 키를 한 번만 만들고, 재시도에도 같은 키를 쓴다.</span>
+<span class="k">const</span> key = <span class="s">'apply-42-'</span> + <span class="s">'a1b2c3'</span>; <span class="c">// 실제로는 crypto.randomUUID()</span>
+<span class="k">const</span> form = { name: <span class="s">'김코엠'</span> };
+
+serverApply(key, form);              <span class="c">// 첫 요청: 처리됐지만 응답이 유실됐다고 가정</span>
+<span class="k">const</span> retry = serverApply(key, form); <span class="c">// 앱이 같은 키로 다시 보냄</span>
+<span class="p">console</span>.log(<span class="s">'재시도 결과:'</span>, retry, <span class="s">'/ 실제 등록 수:'</span>, registrations);
+
+serverApply(<span class="s">'apply-42-'</span> + <span class="s">'zzz999'</span>, form); <span class="c">// 키를 새로 만들면 중복 등록</span>
+<span class="p">console</span>.log(<span class="s">'키를 바꿔 다시 보냈을 때 등록 수:'</span>, registrations);</pre>
+<pre class="output">재시도 결과: { id: 1, name: '김코엠' } / 실제 등록 수: 1
+키를 바꿔 다시 보냈을 때 등록 수: 2</pre>
+    <p>핵심 규칙은 <b>키를 요청이 아니라 ‘사용자의 한 번의 의도’에 묶는다</b>는 것입니다. 신청서를 제출하려는 순간 키를 한 번 만들고, 재시도에는 같은 키를 씁니다. 사용자가 입력을 바꿔 새로 제출하면 새 키를 만듭니다. 마지막 줄처럼 재시도마다 키를 새로 만들면 방어가 아무 소용이 없습니다. 실제 앱에서는 <code>crypto.randomUUID()</code>로 키를 만듭니다.</p>
+    <div class="note"><b>서버와의 약속</b>멱등성 키는 앱 혼자 지킬 수 없습니다. 서버가 키를 받아 중복을 걸러 주는 API 계약이 있어야 합니다. 계약이 없다면 재시도 전에 ‘내 신청 목록’을 다시 조회해 이미 신청됐는지 확인하는 방법을 씁니다.</div>
+
+    <h3 id="off-stale"><span class="num">6-3</span>늦은 응답이 화면을 덮어쓰는 문제</h3>
+    <p>사용자가 웹 모임을 보고 곧바로 앱 모임으로 이동했습니다. 앱 모임 응답이 먼저 오고, 웹 응답이 뒤늦게 와도 앱 모임 상세를 유지해야 합니다. 아래 코드는 네트워크 없이 두 응답의 순서를 재현합니다. <b>요청 번호</b>로 최신 요청만 반영하는 방식에 실패 응답 처리를 더했습니다.</p>
+<pre class="code"><span class="k">let</span> latestRequest = <span class="num">0</span>;
+<span class="k">let</span> screen = { name: <span class="s">''</span>, phase: <span class="s">'대기'</span>, detail: <span class="s">''</span> };
+
+<span class="k">function</span> requestActivity(name) {
+  screen = { name, phase: <span class="s">'불러오는 중'</span>, detail: <span class="s">''</span> };
+  <span class="k">return</span> ++latestRequest;
+}
+
+<span class="k">function</span> receiveActivity(requestId, detail) {
+  <span class="k">if</span> (requestId !== latestRequest) <span class="k">return</span>;
+  screen = { ...screen, phase: <span class="s">'완료'</span>, detail };
+}
+
+<span class="k">function</span> failActivity(requestId, message) {
+  <span class="k">if</span> (requestId !== latestRequest) <span class="k">return</span>;
+  screen = { ...screen, phase: <span class="s">'오류'</span>, detail: message };
+}
+
+<span class="k">const</span> web = requestActivity(<span class="s">'웹 모임'</span>);
+<span class="k">const</span> app = requestActivity(<span class="s">'앱 모임'</span>);
+receiveActivity(app, <span class="s">'수요일 18시'</span>);
+receiveActivity(web, <span class="s">'화요일 17시'</span>);
+<span class="p">console</span>.log(screen.name, screen.phase, screen.detail);
+
+failActivity(web, <span class="s">'시간 초과'</span>);
+<span class="p">console</span>.log(screen.name, screen.phase, screen.detail);</pre>
+<pre class="output">앱 모임 완료 수요일 18시
+앱 모임 완료 수요일 18시</pre>
+    <p>첫 줄은 <code>앱 모임 완료 수요일 18시</code>입니다. 현재 요청 번호와 다른 응답은 성공이든 실패든 무시하므로, 늦게 온 웹 모임의 ‘시간 초과’ 오류도 앱 모임 화면을 건드리지 못했습니다. 조건 검사 한 줄을 빼면 모임 이름과 상세 일정이 어긋납니다.</p>
+    <p><b>점검 순서</b> — 두 응답을 반대 순서로 호출해도 최종 일정이 같은지 확인하세요. 실패 응답을 구현할 때도 현재 요청인지 확인한 뒤 오류 상태를 표시하세요. 3장에서 배운 <code>AbortController</code>로 이전 요청을 아예 중단하는 방법도 함께 쓸 수 있습니다. <a href="/study/app/practice">앱 실습</a>에서 화면 전환과 불확실한 요청 문제를 이어서 풀 수 있습니다.</p>
+    <div class="warn"><b>성공만 막고 실패는 빼먹는 실수</b>늦은 응답 방어를 성공 처리에만 넣으면, 이전 화면의 실패가 늦게 도착해 현재 화면에 오류를 띄웁니다. 성공과 실패 모두 같은 조건으로 거르세요.</div>
+
+    <h3 id="off-optimistic"><span class="num">6-4</span>낙관적 업데이트와 롤백</h3>
+    <p>‘관심 있음’ 버튼처럼 실패가 드물고 가벼운 동작은 서버 응답을 기다리지 않고 <b>먼저 화면을 바꾸는</b> 방식이 있습니다. 이것이 <b>낙관적 업데이트</b>입니다. 반응이 즉각적이라 앱이 빠르게 느껴지지만, 실패하면 <b>원래대로 되돌리는 롤백</b>이 반드시 필요합니다. 그래서 바꾸기 전에 되돌릴 값을 기억해 둡니다.</p>
+<pre class="code"><span class="k">const</span> state = { events: [{ id: <span class="num">1</span>, title: <span class="s">'신입생 환영회'</span>, interested: <span class="k">false</span>, count: <span class="num">10</span> }] };
+
+<span class="k">async</span> <span class="k">function</span> toggleInterest(id, send) {
+  <span class="k">const</span> event = state.events.find((e) =&gt; e.id === id);
+  <span class="k">const</span> before = { interested: event.interested, count: event.count }; <span class="c">// 되돌릴 값</span>
+  event.interested = !event.interested;                                <span class="c">// 먼저 화면을 바꾼다</span>
+  event.count += event.interested ? <span class="num">1</span> : -<span class="num">1</span>;
+  <span class="k">try</span> {
+    <span class="k">await</span> send(id, event.interested);
+  } <span class="k">catch</span> {
+    <span class="p">Object</span>.assign(event, before);                                      <span class="c">// 실패하면 롤백</span>
+    <span class="k">return</span> <span class="s">'실패: 원래대로 돌렸어요'</span>;
+  }
+  <span class="k">return</span> <span class="s">'저장됨'</span>;
+}
+
+(<span class="k">async</span> () =&gt; {
+  <span class="k">const</span> e = state.events[<span class="num">0</span>];
+  <span class="p">console</span>.log(<span class="k">await</span> toggleInterest(<span class="num">1</span>, <span class="k">async</span> () =&gt; {}), e.interested, e.count);
+  <span class="p">console</span>.log(<span class="k">await</span> toggleInterest(<span class="num">1</span>, <span class="k">async</span> () =&gt; { <span class="k">throw</span> <span class="k">new</span> Error(<span class="s">'offline'</span>); }), e.interested, e.count);
+})();</pre>
+<pre class="output">저장됨 true 11
+실패: 원래대로 돌렸어요 true 11</pre>
+    <p>두 번째 호출은 서버가 실패했으므로 상태가 ‘관심 없음’으로 바뀌었다가 다시 처음 값(<code>true</code>, 11)으로 돌아왔습니다. 롤백하면서 사용자에게 “저장하지 못했어요”라고 알리는 것도 잊지 마세요.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>동작</th><th>방식</th><th>이유</th></tr>
+      <tr><td>관심 표시, 좋아요</td><td>낙관적 업데이트</td><td>가볍고 실패해도 피해가 작음</td></tr>
+      <tr><td>행사 신청, 결제</td><td>서버 확정을 기다림</td><td>잘못 보여주면 신뢰를 잃음</td></tr>
+      <tr><td>출석 확인</td><td>서버 확정을 기다림</td><td>기록이 걸려 있고 중복이 위험함</td></tr>
+    </table></div>
+    <div class="warn"><b>신청에는 낙관적 업데이트를 쓰지 마세요</b>“신청 완료”를 먼저 보여준 뒤 실패하면 사용자는 신청된 줄 알고 행사 당일에 옵니다. 중요한 기록은 서버가 확정한 뒤에 성공을 보여줍니다.</div>
+    <p><b>독립 실습</b> — 응답이 끊긴 뒤 서버 조회가 “신청 완료”, “기록 없음”, “조회도 실패”로 돌아온 세 경우의 문구와 버튼 상태를 각각 적으세요. 마지막 경우에는 확정 결과를 표시하지 않고 다시 확인할 길을 남깁니다.</p>
+
+    <div class="quiz">
+      <h4>✅ 확인 문제</h4>
+      <details><summary>Q1. 재시도 간격을 500ms, 1000ms, 2000ms로 늘리는 방식의 이름은?</summary><span class="ans">지수 백오프</span> — 실패할 때마다 대기 시간을 두 배로 늘려 서버에 숨 쉴 틈을 줍니다.</details>
+      <details><summary>Q2. 400 응답을 받았을 때 재시도해야 할까요?</summary><span class="ans">아니요</span> — 요청 자체가 잘못되어 같은 요청은 같은 오류를 받습니다. 사용자가 입력을 고치게 합니다.</details>
+      <details><summary>Q3. 응답이 유실되어 재시도했는데 신청이 두 건 생기지 않게 하는 방법은?</summary><span class="ans">멱등성 키를 붙여 재시도에도 같은 키를 쓴다</span> — 서버가 같은 키의 요청을 한 번만 처리하고 처음 결과를 돌려줍니다.</details>
+      <details><summary>Q4. 늦게 도착한 이전 요청의 오류 응답도 걸러야 하는 이유는?</summary><span class="ans">현재 화면에 엉뚱한 오류가 뜨기 때문</span> — 성공과 실패 모두 ‘현재 요청인가’를 검사해야 합니다.</details>
+      <details><summary>Q5. 낙관적 업데이트에서 실패할 때를 대비해 바꾸기 전에 해 두어야 하는 일은?</summary><span class="ans">되돌릴 이전 값을 저장</span> — 이전 값이 있어야 실패 시 정확히 원래대로 롤백할 수 있습니다.</details>
+    </div>
+    <div class="tip"><b>🧩 6장 미니 과제</b><code>retry.js</code>의 <code>withRetry</code>에 무작위 지터를 더해 보세요. 대기 시간을 <code>delay</code>에서 <code>delay * (0.5 + Math.random() * 0.5)</code>로 바꾸고, 테스트에서는 난수 함수를 인자로 받아 항상 같은 값이 나오게 합니다. 그리고 <code>stale.js</code>에서 두 응답을 반대 순서로 호출해도 최종 화면이 같은지 확인하세요.</div>
     <label class="done-check"><input type="checkbox" data-done="offline"> 6장 완료</label>
   </section>
 </div>

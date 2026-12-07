@@ -1,20 +1,29 @@
-web#0	RUN	html			html-fragment+annotations-stripped	<p>안녕하세요</p>
-web#1	RUN	html			html-fragment+annotations-stripped	<a href="https://coms.kw.ac.kr">COM's 홈페이지</a>
-web#2	---	html			override:data-run=false	<!-- 올바름 -->
-web#3	RUN	html			full-document+annotations-stripped	<!DOCTYPE html>                 ← "이 파일은 HTML입니다
-web#4	---	html			override:data-run=false	<a href="이동할 주소">클릭할 글자</a>
-web#5	---	css			css-needs-html	h1 {                ← 선택자: 누구를? (모든 h1을)
-web#6	---	html			override:data-run=false	<!-- 1. 태그에 직접 (inline) : 간단하지만 관리가 어려움 -->
-web#7	---	css			css-needs-html	.card {
-web#8	---	css			css-needs-html	* { box-sizing: border-box; }   ← * 는 "모든 요소"
-web#9	---	html			override:data-run=false	<body>
-web#10	RUN	js			script+annotations-stripped	const school = "광운대";   ← const: 한 번 넣으면 바꿀 수 없음
-web#11	---	js			korean-placeholder-outside-strings	if (조건) {
-web#12	---	js			override:data-run=false	for (let i = 0; i < 5; i++) {   ← i를 0부터 시작, 5보다
-web#13	---	js			korean-placeholder-outside-strings	function 함수이름(매개변수) {   ← 만들기 (정의)
-web#14	---	js			korean-placeholder-outside-strings	요소.addEventListener("click", function () {
-web#15	---	js			override:data-run=false	input.addEventListener("keydown", function (even
-web#16	---	js			needs-dom (use the demo box above)	function updateRemain() {
+web#0	---	text			override:data-run=false	my-web/
+web#1	RUN	html			html-fragment+annotations-stripped	<p>안녕하세요</p>
+web#2	RUN	html			html-fragment+annotations-stripped	<a href="https://coms.kw.ac.kr">COM's 홈페이지</a>
+web#3	---	html			override:data-run=false	<!-- 올바름 -->
+web#4	RUN	html			full-document+annotations-stripped	<!DOCTYPE html>                 ← "이 파일은 HTML입니다
+web#5	---	html			override:data-run=false	<a href="이동할 주소">클릭할 글자</a>
+web#6	---	html			override:data-run=false	<body>
+web#7	---	css			css-needs-html	h1 {                ← 선택자: 누구를? (모든 h1을)
+web#8	---	html			override:data-run=false	<!-- 1. 태그에 직접 (inline) : 간단하지만 관리가 어려움 -->
+web#9	---	text			override:data-run=false	┌───────────────── margin (바깥 여백) ──────────────
+web#10	---	css			css-needs-html	.card {
+web#11	---	css			css-needs-html	* { box-sizing: border-box; }   ← * 는 "모든 요소"
+web#12	---	css			override:data-run=false	:root {                         ← :root = 문서 전체.
+web#13	---	html			override:data-run=false	<body>
+web#14	RUN	js			script+annotations-stripped	const school = "광운대";   ← const: 한 번 넣으면 바꿀 수 없음
+web#15	---	js			korean-placeholder-outside-strings	if (조건) {
+web#16	---	js			override:data-run=false	for (let i = 0; i < 5; i++) {   ← i를 0부터 시작, 5보다
+web#17	---	js			korean-placeholder-outside-strings	function 함수이름(매개변수) {   ← 만들기 (정의)
+web#18	---	js			korean-placeholder-outside-strings	요소.addEventListener("click", function () {
+web#19	RUN	js			script+annotations-stripped	console.log("1");
+web#20	---	js			override:data-run=false	async function loadMembers() {
+web#21	---	js			override:data-run=false	// 복원: 글자 → 배열 (처음 방문이면 null이라서 || [] 로 대비)
+web#22	---	js			override:data-run=false	input.addEventListener("keydown", function (even
+web#23	---	js			needs-dom (use the demo box above)	function updateRemain() {
+web#24	---	js			override:data-run=false	// Console 탭에 직접 입력해보기 (Enter로 실행)
+web#25	---	text			override:data-run=false	git init
 c#0	RUN	c			complete-program	#include <stdio.h>
 c#1	---	shell			shell-commands	# 컴파일: hello.c를 읽어서 hello라는 실행 파일을 만든다 (-o 는 출력 
 c#2	---	shell			shell-commands	gcc -std=c11 -Wall -Wextra hello.c -o hello

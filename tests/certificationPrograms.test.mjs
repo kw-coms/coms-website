@@ -39,6 +39,10 @@ test('written and hands-on answers match the worked source data', () => {
   assert.equal(matchesPracticalAnswer(formula, ' =if( B2 >= 80, "통과", "재학습" ) '), true)
   assert.equal(matchesPracticalAnswer(formula, '=IF(B2>=70,"통과","재학습")'), false)
   assert.equal(matchesPracticalAnswer(formula, '=IF(B2>=80,"통 과","재학습")'), false)
+  const round = computer2.practicals.find(({ id }) => id === 'com2-round-practice')
+  for (const variant of ['=ROUND(SUM(B2:B6)/5,1)', ' =round( sum(B2:B6) / 5 , 1 ) ']) assert.equal(matchesPracticalAnswer(round, variant), true, variant)
+  const sumif = computer1.practicals.find(({ id }) => id === 'com1-formula')
+  assert.equal(matchesPracticalAnswer(sumif, '=SUMIF(B2:B5,"웹",C2:C5)'), true)
   const linuxPath = certificationTracks['linux-2'].practicals.find(({ id }) => id === 'linux2-p1')
   assert.equal(matchesPracticalAnswer(linuxPath, linuxPath.answer.toUpperCase()), false)
   assert.equal(matchesPracticalAnswer(linuxPath, linuxPath.answer.replace('guide', 'gui de')), false)
@@ -48,5 +52,28 @@ test('written and hands-on answers match the worked source data', () => {
   for (const track of Object.values(certificationTracks)) for (const practical of track.practicals) {
     assert.equal(matchesPracticalAnswer(practical, practical.answer), true, practical.id)
     for (const accepted of practical.accepted ?? []) assert.equal(matchesPracticalAnswer(practical, accepted), true, practical.id)
+  }
+})
+
+test('every certification track is deep enough to study from', () => {
+  const ids = new Set()
+  for (const track of Object.values(certificationTracks)) {
+    assert.ok(track.questions.length >= 25, `${track.id} questions`)
+    assert.ok(track.practicals.length >= 6, `${track.id} practicals`)
+    for (const question of track.questions) {
+      assert.ok(Number.isInteger(question.answer) && question.answer >= 0 && question.answer < question.choices.length, question.id)
+      assert.equal(new Set(question.choices).size, question.choices.length, question.id)
+    }
+    for (const item of [...track.questions, ...track.practicals]) {
+      assert.equal(ids.has(item.id), false, `duplicate id ${item.id}`)
+      ids.add(item.id)
+    }
+    for (const section of track.sections) {
+      assert.ok((section.keyPoints?.length ?? 0) >= 4, `${track.id}/${section.id} keyPoints`)
+      if (section.table) {
+        assert.ok(section.table.caption && section.table.head.length >= 2 && section.table.rows.length >= 2, `${track.id}/${section.id} table`)
+        for (const row of section.table.rows) assert.equal(row.length, section.table.head.length, `${track.id}/${section.id} table row`)
+      }
+    }
   }
 })

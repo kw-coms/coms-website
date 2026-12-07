@@ -1,19 +1,11 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { asMember, mockOptionalApis } from './visualSupport.js'
+import { certificationTracks } from '../../src/pages/study/practice/certificationCatalog.ts'
 
-const tracks = [
-  ['sqld', 'SQLD', 18],
-  ['engineer', '정보처리기사', 18],
-  ['computer-2', '컴퓨터활용능력 2급', 18],
-  ['computer-1', '컴퓨터활용능력 1급', 18],
-  ['security-engineer', '정보보안기사', 18],
-  ['it-technician', '프로그래밍기능사 (구 정보처리기능사)', 12],
-  ['it-industrial', '정보처리산업기사', 12],
-  ['security-industrial', '정보보안산업기사', 12],
-  ['network-2', '네트워크관리사 2급', 12],
-  ['linux-2', '리눅스마스터 2급', 12],
-]
+// Counts come from the track data so adding questions or practical tasks
+// never needs a second edit here; the UI must still show every one of them.
+const tracks = Object.values(certificationTracks)
 
 test('each certification has distinct study material, written practice and practical work', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
@@ -23,14 +15,14 @@ test('each certification has distinct study material, written practice and pract
   await page.goto('/study/certifications')
   await expect(page.locator('.cert-catalog li')).toHaveCount(tracks.length)
 
-  for (const [id, title, questions] of tracks) {
+  for (const { id, title, questions, practicals } of tracks) {
     await page.goto(`/study/certifications/${id}`)
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
     await expect(page.getByRole('region', { name: '학습 자료' }).locator('.cert-sections article').first()).toBeVisible()
     await page.getByRole('button', { name: '필기 연습' }).click()
-    await expect(page.locator('.study-practice-step')).toContainText(`1 / ${questions}`)
+    await expect(page.locator('.study-practice-step')).toContainText(`1 / ${questions.length}`)
     await page.getByRole('button', { name: '실무 연습' }).click()
-    await expect(page.locator('.cert-practical')).toHaveCount(3)
+    await expect(page.locator('.cert-practical')).toHaveCount(practicals.length)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), id).toBe(0)
   }
 })

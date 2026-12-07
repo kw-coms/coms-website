@@ -6,6 +6,8 @@ export interface CertificationSection {
   concept: string
   workedExample: string
   commonMistake: string
+  keyPoints?: string[]
+  table?: { caption: string; head: string[]; rows: string[][] }
 }
 
 export interface CertificationPractical {

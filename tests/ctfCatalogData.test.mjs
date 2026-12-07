@@ -6,10 +6,13 @@ const directory = new URL('../backend/src/main/resources/ctf/', import.meta.url)
 const sections = ['app', 'crypto', 'forensics', 'logs', 'network', 'web']
 const starterLevels = { BEGINNER: 3, INTERMEDIATE: 3, ADVANCED: 2 }
 const expandedLevels = { BEGINNER: 5, INTERMEDIATE: 6, ADVANCED: 5 }
+// Technique packs: each challenge needs a real analysis step (decode, reassemble, correlate), not a row filter.
+const techniqueLevels = { BEGINNER: 2, INTERMEDIATE: 3, ADVANCED: 3 }
 const packs = [...sections.flatMap((section) => [
   { section, file: `${section}.json`, expected: starterLevels },
   { section, file: `${section}-more.json`, expected: expandedLevels },
-]), { section: 'misc', file: 'misc.json', expected: expandedLevels }]
+]), { section: 'misc', file: 'misc.json', expected: expandedLevels },
+  ...[...sections, 'misc'].map((section) => ({ section, file: `${section}-tech.json`, expected: techniqueLevels }))]
 
 test('the seven CTF categories preserve the first packs and add unique digest-only challenges', () => {
   assert.deepEqual(readdirSync(directory).filter((file) => file.endsWith('.json')).sort(), packs.map((pack) => pack.file).sort())
@@ -47,7 +50,7 @@ test('the seven CTF categories preserve the first packs and add unique digest-on
     }
     assert.deepEqual(levels, expected, file)
   }
-  assert.equal(ids.size, 160)
+  assert.equal(ids.size, 216)
 })
 
 test('CTF and course progress keep distinct OpenAPI response schemas', () => {

@@ -4,163 +4,1306 @@
   <div class="progress-label" id="progress-label">진도 0 / 6</div>
   <ol>
     <li><a href="#start">1. 표와 행 이해하기</a></li>
+    <li class="sub"><a href="#st-table">표, 행, 열</a></li>
+    <li class="sub"><a href="#st-types">자료형과 제약 조건</a></li>
+    <li class="sub"><a href="#st-setup">예제 데이터베이스 한 번에 만들기</a></li>
+    <li class="sub"><a href="#st-first">첫 조회와 NOT NULL·CHECK 체험</a></li>
     <li><a href="#read">2. 필요한 행 찾기</a></li>
+    <li class="sub"><a href="#rd-select">SELECT, 별칭, DISTINCT</a></li>
+    <li class="sub"><a href="#rd-where">WHERE로 행 거르기</a></li>
+    <li class="sub"><a href="#rd-null">NULL: 값이 없다는 표시</a></li>
+    <li class="sub"><a href="#rd-order">ORDER BY, LIMIT, OFFSET</a></li>
+    <li class="sub"><a href="#rd-group">집계, GROUP BY, HAVING</a></li>
     <li><a href="#join">3. 두 표 연결하기</a></li>
+    <li class="sub"><a href="#jn-basic">INNER JOIN과 LEFT JOIN</a></li>
+    <li class="sub"><a href="#jn-multi">세 표 조인과 자기 자신과의 조인</a></li>
+    <li class="sub"><a href="#jn-dup">조인 뒤 중복 집계 함정</a></li>
+    <li class="sub"><a href="#jn-sub">서브쿼리: IN, EXISTS, 스칼라</a></li>
+    <li class="sub"><a href="#jn-cte">CTE(WITH)로 단계 나누기</a></li>
     <li><a href="#practice">4. 점검하고 응용하기</a></li>
+    <li class="sub"><a href="#pr-insert">INSERT로 행 추가하기</a></li>
+    <li class="sub"><a href="#pr-safe">UPDATE와 DELETE는 SELECT로 먼저 확인</a></li>
+    <li class="sub"><a href="#pr-tx">트랜잭션: BEGIN, COMMIT, ROLLBACK</a></li>
+    <li class="sub"><a href="#pr-exam">시험형 SQL 연습</a></li>
     <li><a href="#analysis">5. 요약 결과 검증하기</a></li>
+    <li class="sub"><a href="#an-window">윈도 함수 기초</a></li>
+    <li class="sub"><a href="#an-case">CASE WHEN으로 분류하고 조건부 집계하기</a></li>
+    <li class="sub"><a href="#an-date">날짜 다루기: 월별 집계와 날짜 계산</a></li>
+    <li class="sub"><a href="#an-verify">결과 검증하기</a></li>
+    <li class="sub"><a href="#an-case-study">검증 사례: 출석자가 0명인 행 살리기</a></li>
     <li><a href="#integrity">6. 잘못된 기록 막기</a></li>
+    <li class="sub"><a href="#ig-fk">외래키와 ON DELETE 정책</a></li>
+    <li class="sub"><a href="#ig-unique">UNIQUE로 중복 출석 막기</a></li>
+    <li class="sub"><a href="#ig-index">인덱스와 EXPLAIN 읽기</a></li>
+    <li class="sub"><a href="#ig-inject">SQL 인젝션과 파라미터 바인딩</a></li>
+    <li class="sub"><a href="#ig-norm">정규화 감각: 1NF부터 3NF까지</a></li>
   </ol>
 </nav>
 <div class="study-main">
   <header class="hero">
     <p class="cine-hud page-crumb">COM'S / 스터디 · SQL 101</p>
     <h1 class="page-title cine-lines"><span class="cine-m"><span>SQL로 동아리 기록 읽기</span></span></h1>
-    <p>활동 목록에서 원하는 정보만 찾는 작은 예제를 따라가며 표, 필터, 집계, 연결을 배웁니다. 코드는 SQLite나 PostgreSQL의 연습용 데이터베이스에서 실행할 수 있습니다.</p>
-    <div class="chips"><span class="chip">SQL</span><span class="chip">데이터</span></div>
+    <p>활동 목록과 출석 기록을 다루는 작은 예제를 따라가며 표, 필터, 집계, 연결, 변경, 검증, 무결성까지 배웁니다. 코드는 SQLite(DB Browser, <code>sqlite3</code>)나 PostgreSQL의 연습용 데이터베이스에서 실행할 수 있고, 두 곳의 차이는 그때그때 표시합니다. 이 페이지의 <b>모든 결과는 실제로 실행해서 얻은 값</b>입니다. 눈으로만 읽지 말고 꼭 직접 입력해 보세요.</p>
+    <div class="chips"><span class="chip">SQL</span><span class="chip">SELECT · JOIN</span><span class="chip">집계 · 윈도 함수</span><span class="chip">트랜잭션 · 인덱스</span></div>
   </header>
   <section class="part" id="start" data-part="start">
     <h2>1. 표와 행 이해하기</h2>
-    <p class="lead">표에는 같은 종류의 기록이 행으로 쌓입니다. 아래는 사람 정보가 없는 가상의 동아리 활동 표입니다.</p>
-    <pre><code>CREATE TABLE activity (
-  id INTEGER PRIMARY KEY,
-  name TEXT NOT NULL,
-  held_on DATE NOT NULL,
-  kind TEXT NOT NULL
+    <p class="lead">데이터베이스는 표(table)의 모음이고, 표에는 같은 종류의 기록이 행(row)으로 쌓입니다. 이 장에서 이 강의 내내 쓸 가상의 동아리 활동 데이터베이스를 한 번 만들어 둡니다. 사람 정보는 없고, 참가자는 <code>A</code>, <code>B</code> 같은 코드로만 나타냅니다.</p>
+    <p>실습 환경은 둘 중 하나면 충분합니다. <b>SQLite</b>(<a href="https://sqlitebrowser.org/" target="_blank" rel="noopener noreferrer">DB Browser for SQLite</a>를 설치하거나 터미널에서 <code>sqlite3 club.db</code>)가 가장 가볍고, <b>PostgreSQL</b>도 거의 같은 문법으로 따라올 수 있습니다. 두 곳이 다른 부분은 그때그때 표시합니다. 이 페이지의 모든 결과는 SQLite 3.50에서 실제로 실행해 얻은 값입니다.</p>
+<h3 id="st-table"><span class="num">1-1</span>표, 행, 열</h3>
+<p>엑셀 시트를 떠올리면 됩니다. 표 하나는 “활동”이나 “출석”처럼 한 가지 대상을 담고, 그 표의 <b>열(column)</b>은 이름·날짜처럼 항목을, <b>행(row)</b>은 실제 기록 한 건을 나타냅니다.</p>
+<div class="table-wrap"><table class="ref">
+    <tr><th>용어</th><th>뜻</th><th>이 강의의 예</th></tr>
+    <tr><td>표 (table)</td><td>같은 종류의 기록을 모아 둔 단위</td><td><code>activity</code>(활동), <code>member</code>(참가자 코드), <code>attendance</code>(출석)</td></tr>
+    <tr><td>열 (column)</td><td>기록의 한 항목. 이름과 자료형이 있다</td><td><code>name</code>, <code>held_on</code>, <code>kind</code></td></tr>
+    <tr><td>행 (row)</td><td>기록 한 건</td><td><code>(1, '웹 세미나', '2026-12-02', …)</code></td></tr>
+    <tr><td>기본 키 (PRIMARY KEY)</td><td>행을 구분하는 고유 값</td><td><code>activity.id</code>, <code>member.code</code></td></tr>
+    <tr><td>외래키 (FOREIGN KEY)</td><td>다른 표의 기본 키를 가리키는 열</td><td><code>attendance.activity_id</code> → <code>activity.id</code></td></tr>
+    </table></div>
+<div class="tip"><b>표를 나누는 이유</b>출석 표에 활동 이름을 그대로 적으면 이름을 고칠 때 수십 줄을 함께 고쳐야 하고, 하나라도 빠지면 기록이 어긋납니다. 활동 정보는 <code>activity</code>에 한 번만 적고, 출석은 활동 <b>번호</b>만 참조하는 것이 기본 원칙입니다. 6장의 정규화에서 다시 다룹니다.</div>
+<h3 id="st-types"><span class="num">1-2</span>자료형과 제약 조건</h3>
+<p>열에는 값의 종류(자료형)와 “이런 값만 들어올 수 있다”는 규칙(제약 조건)을 함께 정합니다. 규칙을 데이터베이스에 두면 어떤 프로그램이 접속해도 잘못된 값이 들어오지 못합니다.</p>
+<div class="table-wrap"><table class="ref">
+    <tr><th>제약 조건</th><th>하는 일</th><th>어긴 값을 넣으면</th></tr>
+    <tr><td><code>PRIMARY KEY</code></td><td>행을 구분하는 고유 값. 중복 불가. 표준 SQL·PostgreSQL은 NULL도 불가지만, SQLite는 <code>INTEGER PRIMARY KEY</code>가 아니면 NULL을 허용하므로 <code>NOT NULL</code>을 직접 붙입니다(<code>INTEGER PRIMARY KEY</code>는 비우면 자동 번호)</td><td>거부됨</td></tr>
+    <tr><td><code>NOT NULL</code></td><td>값이 비어 있는 기록을 막는다</td><td>거부됨</td></tr>
+    <tr><td><code>UNIQUE</code></td><td>같은 값(또는 값의 조합)이 두 번 들어오지 못하게 한다</td><td>거부됨</td></tr>
+    <tr><td><code>CHECK (조건)</code></td><td>값이 조건을 만족해야 한다. 예: <code>grade BETWEEN 1 AND 4</code></td><td>거부됨</td></tr>
+    <tr><td><code>DEFAULT 값</code></td><td>값을 안 주면 쓰는 기본값</td><td>(거부가 아니라 채워 줌)</td></tr>
+    <tr><td><code>REFERENCES 표(열)</code></td><td>다른 표에 실제로 있는 값만 허용(외래키)</td><td>거부됨 (SQLite는 PRAGMA 필요)</td></tr>
+    </table></div>
+<div class="table-wrap"><table class="ref">
+    <tr><th>자료형</th><th>쓰임</th><th>SQLite</th><th>PostgreSQL</th></tr>
+    <tr><td>정수</td><td>번호, 학년, 정원</td><td><code>INTEGER</code></td><td><code>INTEGER</code>, <code>BIGINT</code></td></tr>
+    <tr><td>문자열</td><td>이름, 종류, 코드</td><td><code>TEXT</code></td><td><code>TEXT</code>, <code>VARCHAR(n)</code></td></tr>
+    <tr><td>날짜</td><td>개최일, 가입일</td><td><code>DATE</code> 선언 + <code>'YYYY-MM-DD'</code> 텍스트로 저장</td><td>진짜 <code>DATE</code> 타입</td></tr>
+    <tr><td>자동 번호</td><td>새 행의 id</td><td><code>INTEGER PRIMARY KEY</code></td><td><code>INTEGER GENERATED ALWAYS AS IDENTITY</code></td></tr>
+    </table></div>
+<div class="warn"><b>SQLite는 자료형에 느슨합니다</b>SQLite는 열 자료형을 “권장”으로만 취급해서 <code>INTEGER</code> 열에 글자를 넣어도 들어갈 수 있습니다. 그래서 <code>CHECK</code>와 <code>NOT NULL</code>로 직접 막아 두는 습관이 중요합니다. 날짜도 텍스트이므로 항상 <code>YYYY-MM-DD</code> 형식으로 넣어야 정렬과 비교가 맞습니다. <code>2026-9-5</code>처럼 쓰면 문자열 순서가 틀어집니다.</div>
+<h3 id="st-setup"><span class="num">1-3</span>예제 데이터베이스 한 번에 만들기</h3>
+<p>아래 스크립트를 통째로 복사해 실행하세요. DB Browser에서는 “SQL 실행” 탭에 붙여넣고 실행, <code>sqlite3</code>에서는 그대로 붙여넣으면 됩니다. 맨 앞의 <code>DROP TABLE IF EXISTS</code> 덕분에 몇 번을 다시 실행해도 처음 상태로 돌아옵니다. 실습하다 데이터가 꼬이면 이 스크립트를 다시 돌리세요.</p>
+<pre class="code"><span class="k">PRAGMA</span> foreign_keys = <span class="k">ON</span>;
+
+<span class="k">DROP</span> <span class="k">TABLE</span> <span class="k">IF</span> <span class="k">EXISTS</span> attendance;
+<span class="k">DROP</span> <span class="k">TABLE</span> <span class="k">IF</span> <span class="k">EXISTS</span> member;
+<span class="k">DROP</span> <span class="k">TABLE</span> <span class="k">IF</span> <span class="k">EXISTS</span> activity;
+
+<span class="k">CREATE</span> <span class="k">TABLE</span> activity (
+  id       <span class="k">INTEGER</span> <span class="k">PRIMARY</span> <span class="k">KEY</span>,
+  name     <span class="k">TEXT</span>    <span class="k">NOT</span> <span class="k">NULL</span>,
+  held_on  DATE    <span class="k">NOT</span> <span class="k">NULL</span>,
+  kind     <span class="k">TEXT</span>    <span class="k">NOT</span> <span class="k">NULL</span>,
+  place    <span class="k">TEXT</span>,
+  capacity <span class="k">INTEGER</span> <span class="k">CHECK</span> (capacity <span class="k">IS</span> <span class="k">NULL</span> <span class="k">OR</span> capacity &gt; 0)
 );
-INSERT INTO activity (id, name, held_on, kind) VALUES
-  (1, '웹 세미나', '2026-12-02', '세미나'),
-  (2, '앱 제작', '2026-12-05', '프로젝트'),
-  (3, '보안 기초', '2026-12-09', '세미나');</code></pre>
-    <p><code>PRIMARY KEY</code>는 행을 구분하는 고유 번호입니다. <code>NOT NULL</code>은 값이 빠진 기록을 막습니다. 이름이나 날짜를 바꿀 수 있어도 <code>id</code>가 같으면 같은 기록으로 찾을 수 있습니다.</p>
-    <p><b>직접 확인</b> — 세 번째 활동의 이름을 바꿔도 id 3은 유지됩니다. 날짜를 텍스트로 넣어 쓰는 데이터베이스라면 일정한 <code>YYYY-MM-DD</code> 형식을 지키세요.</p>
-    <label class="done-check"><input type="checkbox" data-done="start"> 1장 완료</label>
+
+<span class="k">CREATE</span> <span class="k">TABLE</span> member (
+  code      <span class="k">TEXT</span> <span class="k">NOT</span> <span class="k">NULL</span> <span class="k">PRIMARY</span> <span class="k">KEY</span>,
+  grade     <span class="k">INTEGER</span> <span class="k">NOT</span> <span class="k">NULL</span> <span class="k">CHECK</span> (grade <span class="k">BETWEEN</span> 1 <span class="k">AND</span> 4),
+  track     <span class="k">TEXT</span>,
+  joined_on DATE <span class="k">NOT</span> <span class="k">NULL</span>
+);
+
+<span class="k">CREATE</span> <span class="k">TABLE</span> attendance (
+  id          <span class="k">INTEGER</span> <span class="k">PRIMARY</span> <span class="k">KEY</span>,
+  activity_id <span class="k">INTEGER</span> <span class="k">NOT</span> <span class="k">NULL</span> <span class="k">REFERENCES</span> activity(id),
+  member_code <span class="k">TEXT</span>    <span class="k">NOT</span> <span class="k">NULL</span> <span class="k">REFERENCES</span> member(code),
+  status      <span class="k">TEXT</span>    <span class="k">NOT</span> <span class="k">NULL</span> <span class="k">DEFAULT</span> <span class="s">'present'</span>
+              <span class="k">CHECK</span> (status <span class="k">IN</span> (<span class="s">'present'</span>, <span class="s">'late'</span>, <span class="s">'absent'</span>)),
+  <span class="k">UNIQUE</span> (activity_id, member_code)
+);
+
+<span class="k">INSERT</span> <span class="k">INTO</span> activity (id, name, held_on, kind, place, capacity) <span class="k">VALUES</span>
+  (1, <span class="s">'웹 세미나'</span>,      <span class="s">'2026-12-02'</span>, <span class="s">'세미나'</span>,   <span class="s">'301호'</span>, 30),
+  (2, <span class="s">'앱 제작'</span>,        <span class="s">'2026-12-05'</span>, <span class="s">'프로젝트'</span>, <span class="k">NULL</span>,    <span class="k">NULL</span>),
+  (3, <span class="s">'보안 기초'</span>,      <span class="s">'2026-12-09'</span>, <span class="s">'세미나'</span>,   <span class="s">'301호'</span>, 30),
+  (4, <span class="s">'SQL 스터디'</span>,     <span class="s">'2026-12-09'</span>, <span class="s">'스터디'</span>,   <span class="s">'동아리방'</span>, 8),
+  (5, <span class="s">'알고리즘 스터디'</span>, <span class="s">'2026-12-12'</span>, <span class="s">'스터디'</span>,   <span class="s">'동아리방'</span>, 8),
+  (6, <span class="s">'해커톤'</span>,         <span class="s">'2026-12-19'</span>, <span class="s">'프로젝트'</span>, <span class="s">'대강당'</span>, 40),
+  (7, <span class="s">'CTF 연습'</span>,       <span class="s">'2027-01-06'</span>, <span class="s">'세미나'</span>,   <span class="k">NULL</span>,    30),
+  (8, <span class="s">'총회'</span>,           <span class="s">'2027-01-10'</span>, <span class="s">'행사'</span>,     <span class="s">'대강당'</span>, <span class="k">NULL</span>);
+
+<span class="k">INSERT</span> <span class="k">INTO</span> member (code, grade, track, joined_on) <span class="k">VALUES</span>
+  (<span class="s">'A'</span>, 1, <span class="s">'웹'</span>,  <span class="s">'2026-03-02'</span>),
+  (<span class="s">'B'</span>, 2, <span class="s">'보안'</span>, <span class="s">'2025-03-04'</span>),
+  (<span class="s">'C'</span>, 2, <span class="s">'웹'</span>,  <span class="s">'2025-09-01'</span>),
+  (<span class="s">'D'</span>, 3, <span class="s">'앱'</span>,  <span class="s">'2024-03-05'</span>),
+  (<span class="s">'E'</span>, 1, <span class="s">'보안'</span>, <span class="s">'2026-09-01'</span>),
+  (<span class="s">'F'</span>, 3, <span class="s">'웹'</span>,  <span class="s">'2024-09-02'</span>),
+  (<span class="s">'G'</span>, 4, <span class="s">'앱'</span>,  <span class="s">'2023-03-06'</span>),
+  (<span class="s">'H'</span>, 1, <span class="k">NULL</span>,  <span class="s">'2026-11-16'</span>);
+
+<span class="k">INSERT</span> <span class="k">INTO</span> attendance (id, activity_id, member_code, status) <span class="k">VALUES</span>
+  (1, 1, <span class="s">'A'</span>, <span class="s">'present'</span>), (2, 1, <span class="s">'B'</span>, <span class="s">'present'</span>),
+  (3, 1, <span class="s">'C'</span>, <span class="s">'late'</span>),    (4, 1, <span class="s">'D'</span>, <span class="s">'absent'</span>),
+  (5, 3, <span class="s">'A'</span>, <span class="s">'present'</span>), (6, 3, <span class="s">'B'</span>, <span class="s">'present'</span>), (7, 3, <span class="s">'E'</span>, <span class="s">'present'</span>),
+  (8, 4, <span class="s">'A'</span>, <span class="s">'present'</span>), (9, 4, <span class="s">'C'</span>, <span class="s">'present'</span>), (10, 4, <span class="s">'F'</span>, <span class="s">'late'</span>),
+  (11, 5, <span class="s">'B'</span>, <span class="s">'present'</span>), (12, 5, <span class="s">'C'</span>, <span class="s">'present'</span>),
+  (13, 5, <span class="s">'D'</span>, <span class="s">'present'</span>), (14, 5, <span class="s">'G'</span>, <span class="s">'present'</span>),
+  (15, 6, <span class="s">'A'</span>, <span class="s">'present'</span>), (16, 6, <span class="s">'D'</span>, <span class="s">'present'</span>),
+  (17, 6, <span class="s">'G'</span>, <span class="s">'present'</span>), (18, 6, <span class="s">'H'</span>, <span class="s">'late'</span>);</pre>
+<pre class="code"><span class="k">SELECT</span> COUNT(*) <span class="k">AS</span> activities <span class="k">FROM</span> activity;
+<span class="k">SELECT</span> COUNT(*) <span class="k">AS</span> members <span class="k">FROM</span> member;
+<span class="k">SELECT</span> COUNT(*) <span class="k">AS</span> attendances <span class="k">FROM</span> attendance;</pre>
+<pre class="output">activities
+----------
+8
+
+members
+-------
+8
+
+attendances
+-----------
+18</pre>
+<p>활동 8건, 참가자 코드 8개, 출석 기록 18건이 나오면 준비 끝입니다. 눈여겨볼 점이 몇 가지 있습니다.</p>
+    <ul>
+      <li><b>일부러 넣은 빈 값(NULL)</b>: 앱 제작·CTF 연습의 <code>place</code>, 앱 제작·총회의 <code>capacity</code>, 참가자 H의 <code>track</code>. 2장에서 NULL을 다룰 때 씁니다.</li>
+      <li><b>같은 날 두 활동</b>: 2026-12-09에 보안 기초와 SQL 스터디가 있어서 정렬 기준 하나만으로는 순서가 정해지지 않는 경우를 연습합니다.</li>
+      <li><b>출석이 없는 활동</b>: 앱 제작, CTF 연습, 총회. 3장의 LEFT JOIN에서 핵심이 됩니다.</li>
+      <li><code>attendance</code>의 <code>UNIQUE (activity_id, member_code)</code>는 같은 사람이 같은 활동에 두 번 출석하는 것을 막습니다(6장).</li>
+    </ul>
+<div class="note"><b>PostgreSQL로 따라 할 때</b><code>PRAGMA</code> 줄은 지우세요(PostgreSQL은 외래키를 항상 검사합니다). <code>DROP TABLE</code>은 <code>DROP TABLE IF EXISTS attendance, member, activity;</code>로 한 줄에 쓸 수 있고, 나머지 <code>CREATE TABLE</code>/<code>INSERT</code> 문은 그대로 동작합니다. <code>held_on</code>에 넣은 문자열은 PostgreSQL이 날짜로 변환해 저장합니다.</div>
+<h3 id="st-first"><span class="num">1-4</span>첫 조회와 NOT NULL·CHECK 체험</h3>
+<p><code>SELECT *</code>는 표의 모든 열을 보여 줍니다. 처음 표를 열어 볼 때만 쓰고, 실제 쿼리에서는 필요한 열 이름을 적는 것이 좋습니다(2장).</p>
+<pre class="code"><span class="k">SELECT</span> * <span class="k">FROM</span> activity;</pre>
+<pre class="output">id  name             held_on     kind      place     capacity
+--  ---------------  ----------  --------  --------  --------
+1   웹 세미나        2026-12-02  세미나    301호     30
+2   앱 제작          2026-12-05  프로젝트
+3   보안 기초        2026-12-09  세미나    301호     30
+4   SQL 스터디       2026-12-09  스터디    동아리방  8
+5   알고리즘 스터디  2026-12-12  스터디    동아리방  8
+6   해커톤           2026-12-19  프로젝트  대강당    40
+7   CTF 연습         2027-01-06  세미나              30
+8   총회             2027-01-10  행사      대강당</pre>
+<p>이번에는 일부러 규칙을 어겨 봅니다. 데이터베이스가 어떤 메시지로 거부하는지 보는 것이 목적입니다(SQLite 메시지입니다).</p>
+<pre class="code"><span class="k">INSERT</span> <span class="k">INTO</span> activity (id, name, held_on, kind) <span class="k">VALUES</span> (9, <span class="k">NULL</span>, <span class="s">'2027-01-20'</span>, <span class="s">'세미나'</span>);
+<span class="k">INSERT</span> <span class="k">INTO</span> member (code, grade, track, joined_on) <span class="k">VALUES</span> (<span class="s">'Z'</span>, 7, <span class="s">'웹'</span>, <span class="s">'2026-03-02'</span>);
+<span class="k">INSERT</span> <span class="k">INTO</span> activity (id, name, held_on, kind) <span class="k">VALUES</span> (1, <span class="s">'중복 번호'</span>, <span class="s">'2027-01-20'</span>, <span class="s">'세미나'</span>);</pre>
+<pre class="output">Error: NOT NULL constraint failed: activity.name
+
+Error: CHECK constraint failed: grade BETWEEN 1 AND 4
+
+Error: UNIQUE constraint failed: activity.id</pre>
+<p>세 문장 모두 실패합니다. 이름이 비어 있고(NOT NULL), 학년 7이 범위를 벗어나고(CHECK), 이미 있는 id 1을 다시 썼기 때문입니다. 실패한 문장은 아무 행도 만들지 않으므로 데이터는 그대로입니다.</p>
+<div class="warn"><b>흔한 실수</b><code>INSERT</code>에서 값 개수가 열 개수와 다르거나, 날짜를 따옴표 없이 쓰면 오류가 납니다. 문자열은 작은따옴표(<code>'웹'</code>)로 감쌉니다. 큰따옴표는 SQL 표준에서 <b>열·표 이름</b>을 감싸는 용도라서 문자열에 쓰면 SQLite에서는 우연히 되기도 하고 PostgreSQL에서는 오류가 납니다. 문자열 안의 작은따옴표는 두 번 겹쳐 씁니다(<code>'COM''S'</code>).</div>
+<div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. <code>PRIMARY KEY</code>와 <code>UNIQUE</code>의 차이를 한 가지만 말해 보세요.</summary><span class="ans">표당 하나 vs 여러 개 가능</span> — 기본 키는 표마다 하나이고 NULL이 안 됩니다(표준 SQL·PostgreSQL 기준. SQLite는 <code>INTEGER PRIMARY KEY</code>가 아니면 <code>NOT NULL</code>을 직접 붙여야 합니다). <code>UNIQUE</code>는 여러 열에 걸 수 있고, 규칙상 한 표에 여러 개를 둘 수 있습니다(DB에 따라 NULL 허용 방식은 다릅니다).</details>
+    <details><summary>Q2. <code>held_on DATE NOT NULL</code> 열에 <code>'2026-9-5'</code>를 넣으면 SQLite에서 어떻게 될까요?</summary><span class="ans">그냥 들어간다 — 하지만 정렬이 틀어진다</span> — SQLite는 날짜를 텍스트로 저장하고 형식을 검사하지 않습니다. <code>'2026-9-5'</code>는 <code>'2026-12-02'</code>보다 큰 문자열로 취급되어 순서가 어긋납니다. 항상 <code>YYYY-MM-DD</code>로 쓰세요.</details>
+    <details><summary>Q3. 출석 표에 활동 이름을 직접 적지 않고 <code>activity_id</code>만 두는 이유는?</summary><span class="ans">이름을 한 곳에서만 관리하려고</span> — 이름이 바뀌어도 <code>activity</code> 한 행만 고치면 모든 출석 기록이 새 이름으로 이어집니다. 값이 어긋날 수 없습니다.</details>
+    <details><summary>Q4. <code>status TEXT NOT NULL DEFAULT 'present'</code> 열에 값을 주지 않고 행을 넣으면 값은?</summary><span class="ans"><code>'present'</code></span> — <code>DEFAULT</code>가 빈자리를 채웁니다. 단, <code>NULL</code>을 명시적으로 넣으면 NOT NULL 때문에 거부됩니다.</details>
+  </div>
+<div class="tip"><b>🧩 1장 미니 과제</b><code>club.db</code>에 위 스크립트를 실행한 뒤, 새 활동 하나(id 9, 이름 ‘회고’, 2027-01-17, 종류 ‘행사’)를 <code>INSERT</code>하고 <code>SELECT * FROM activity;</code>로 9행이 보이는지 확인하세요. 그다음 <code>kind</code>를 비워서 한 번 더 넣어 오류 메시지를 읽어 보세요. 마지막에 스크립트를 다시 실행해 처음 상태로 돌아오는지도 확인합니다.</div>
+<label class="done-check"><input type="checkbox" data-done="start"> 1장 완료</label>
   </section>
   <section class="part" id="read" data-part="read">
     <h2>2. 필요한 행 찾기</h2>
-    <p class="lead"><code>SELECT</code>는 읽을 열을, <code>WHERE</code>는 남길 행을 고릅니다. <code>ORDER BY</code>가 없으면 순서는 보장되지 않습니다.</p>
-    <pre><code>SELECT name, held_on
-FROM activity
-WHERE kind = '세미나' AND held_on &gt;= '2026-12-01'
-ORDER BY held_on ASC, id ASC;</code></pre>
-    <p>결과는 웹 세미나와 보안 기초 두 행입니다. 날짜가 같은 경우까지 일정하게 보려면 고유 번호를 두 번째 정렬 기준으로 둡니다.</p>
-    <pre><code>SELECT kind, COUNT(*) AS activity_count
-FROM activity
-GROUP BY kind
-ORDER BY activity_count DESC, kind ASC;</code></pre>
-    <p><code>GROUP BY</code>는 같은 종류의 행을 묶습니다. 이 데이터에서는 세미나 2건, 프로젝트 1건입니다. 인원 수를 알고 싶다면 활동 행의 수를 세지 말고 참가 기록을 따로 세어야 합니다.</p>
-    <p><b>해보기</b> — 프로젝트만 찾아 날짜 내림차순으로 정렬해 보세요. 답은 <code>WHERE kind = '프로젝트' ORDER BY held_on DESC, id DESC</code>입니다.</p>
-    <label class="done-check"><input type="checkbox" data-done="read"> 2장 완료</label>
+    <p class="lead"><code>SELECT</code>는 읽을 열을, <code>WHERE</code>는 남길 행을, <code>ORDER BY</code>는 순서를 고릅니다. 그리고 <code>GROUP BY</code>로 묶어 세면 “종류별 몇 건” 같은 요약이 됩니다. 이 장의 모든 예제는 1장의 스크립트로 만든 데이터를 그대로 씁니다.</p>
+<h3 id="rd-select"><span class="num">2-1</span>SELECT, 별칭, DISTINCT</h3>
+<p>기본 모양은 <code>SELECT 열 FROM 표</code>입니다. 열 이름 뒤에 <code>AS 별칭</code>을 붙이면 결과 열의 이름을 바꿀 수 있고, 열에 계산이나 문자열 연결(<code>||</code>)을 넣을 수도 있습니다.</p>
+<pre class="code"><span class="k">SELECT</span> name, held_on <span class="k">FROM</span> activity;</pre>
+<pre class="output">name             held_on
+---------------  ----------
+웹 세미나        2026-12-02
+앱 제작          2026-12-05
+보안 기초        2026-12-09
+SQL 스터디       2026-12-09
+알고리즘 스터디  2026-12-12
+해커톤           2026-12-19
+CTF 연습         2027-01-06
+총회             2027-01-10</pre>
+<pre class="code"><span class="k">SELECT</span> id, name || <span class="s">' ('</span> || kind || <span class="s">')'</span> <span class="k">AS</span> title
+<span class="k">FROM</span> activity
+<span class="k">ORDER</span> <span class="k">BY</span> id
+<span class="k">LIMIT</span> 3;</pre>
+<pre class="output">id  title
+--  ------------------
+1   웹 세미나 (세미나)
+2   앱 제작 (프로젝트)
+3   보안 기초 (세미나)</pre>
+<p><code>DISTINCT</code>는 결과에서 완전히 같은 행을 하나로 줄입니다. 어떤 종류의 활동이 있는지만 알고 싶을 때 씁니다.</p>
+<pre class="code"><span class="k">SELECT</span> <span class="k">DISTINCT</span> kind <span class="k">FROM</span> activity <span class="k">ORDER</span> <span class="k">BY</span> kind;</pre>
+<pre class="output">kind
+--------
+세미나
+스터디
+프로젝트
+행사</pre>
+<div class="tip"><b>SELECT * 는 탐색용</b>구조를 처음 볼 때는 <code>SELECT *</code>가 편하지만, 프로그램이나 보고서에 넣는 쿼리는 필요한 열만 적으세요. 나중에 열이 추가돼도 결과 모양이 바뀌지 않고, 읽는 사람도 무엇을 쓰는지 알 수 있습니다.</div>
+<h3 id="rd-where"><span class="num">2-2</span>WHERE로 행 거르기</h3>
+<p><code>WHERE</code> 뒤의 조건이 참인 행만 남습니다. 비교 연산자(<code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&gt;=</code> …)와 <code>AND</code>/<code>OR</code>/<code>NOT</code>으로 조건을 만들고, 자주 쓰는 패턴은 아래 연산자가 줄여 줍니다.</p>
+<div class="table-wrap"><table class="ref">
+    <tr><th>연산자</th><th>뜻</th><th>예</th></tr>
+    <tr><td><code>=</code>, <code>&lt;&gt;</code> (또는 <code>!=</code>)</td><td>같다 / 다르다. SQL의 같음은 <code>=</code> 하나입니다</td><td><code>kind = '세미나'</code></td></tr>
+    <tr><td><code>IN (…)</code></td><td>목록 중 하나와 같다</td><td><code>kind IN ('스터디', '프로젝트')</code></td></tr>
+    <tr><td><code>BETWEEN a AND b</code></td><td>a 이상 b 이하 (양 끝 포함)</td><td><code>held_on BETWEEN '2026-12-05' AND '2026-12-12'</code></td></tr>
+    <tr><td><code>LIKE</code></td><td>패턴 비교. <code>%</code>는 아무 글자 여러 개, <code>_</code>는 한 글자</td><td><code>name LIKE '%스터디'</code></td></tr>
+    <tr><td><code>IS NULL</code></td><td>비어 있는지 검사 (다음 절)</td><td><code>place IS NULL</code></td></tr>
+    </table></div>
+<p>먼저 원래 예제입니다. 세미나 중 12월 이후 것을 날짜순으로 봅니다.</p>
+<pre class="code"><span class="k">SELECT</span> name, held_on
+<span class="k">FROM</span> activity
+<span class="k">WHERE</span> kind = <span class="s">'세미나'</span> <span class="k">AND</span> held_on &gt;= <span class="s">'2026-12-01'</span>
+<span class="k">ORDER</span> <span class="k">BY</span> held_on <span class="k">ASC</span>, id <span class="k">ASC</span>;</pre>
+<pre class="output">name       held_on
+---------  ----------
+웹 세미나  2026-12-02
+보안 기초  2026-12-09
+CTF 연습   2027-01-06</pre>
+<pre class="code"><span class="k">SELECT</span> name, kind <span class="k">FROM</span> activity <span class="k">WHERE</span> kind <span class="k">IN</span> (<span class="s">'스터디'</span>, <span class="s">'프로젝트'</span>) <span class="k">ORDER</span> <span class="k">BY</span> id;</pre>
+<pre class="output">name             kind
+---------------  --------
+앱 제작          프로젝트
+SQL 스터디       스터디
+알고리즘 스터디  스터디
+해커톤           프로젝트</pre>
+<pre class="code"><span class="k">SELECT</span> name, held_on <span class="k">FROM</span> activity
+<span class="k">WHERE</span> held_on <span class="k">BETWEEN</span> <span class="s">'2026-12-05'</span> <span class="k">AND</span> <span class="s">'2026-12-12'</span>
+<span class="k">ORDER</span> <span class="k">BY</span> held_on, id;</pre>
+<pre class="output">name             held_on
+---------------  ----------
+앱 제작          2026-12-05
+보안 기초        2026-12-09
+SQL 스터디       2026-12-09
+알고리즘 스터디  2026-12-12</pre>
+<pre class="code"><span class="k">SELECT</span> name <span class="k">FROM</span> activity <span class="k">WHERE</span> name <span class="k">LIKE</span> <span class="s">'%스터디'</span> <span class="k">ORDER</span> <span class="k">BY</span> id;</pre>
+<pre class="output">name
+---------------
+SQL 스터디
+알고리즘 스터디</pre>
+<p><code>AND</code>가 <code>OR</code>보다 먼저 계산됩니다. 아래 두 쿼리는 괄호 하나 차이로 결과가 달라집니다. 읽는 사람이 헷갈리지 않게 섞어 쓸 때는 항상 괄호를 칩니다. 결과 상자의 위쪽이 A(5건), 아래쪽이 B(2건)입니다.</p>
+<pre class="code"><span class="c">-- A: 세미나 전부 + (스터디 중 동아리방에서 한 것)</span>
+<span class="k">SELECT</span> name <span class="k">FROM</span> activity
+<span class="k">WHERE</span> kind = <span class="s">'세미나'</span> <span class="k">OR</span> kind = <span class="s">'스터디'</span> <span class="k">AND</span> place = <span class="s">'동아리방'</span>
+<span class="k">ORDER</span> <span class="k">BY</span> id;
+
+<span class="c">-- B: (세미나 또는 스터디) 중 동아리방에서 한 것</span>
+<span class="k">SELECT</span> name <span class="k">FROM</span> activity
+<span class="k">WHERE</span> (kind = <span class="s">'세미나'</span> <span class="k">OR</span> kind = <span class="s">'스터디'</span>) <span class="k">AND</span> place = <span class="s">'동아리방'</span>
+<span class="k">ORDER</span> <span class="k">BY</span> id;</pre>
+<pre class="output">name
+---------------
+웹 세미나
+보안 기초
+SQL 스터디
+알고리즘 스터디
+CTF 연습
+
+name
+---------------
+SQL 스터디
+알고리즘 스터디</pre>
+<div class="warn"><b>LIKE와 대소문자</b>SQLite의 <code>LIKE</code>는 영문 대소문자를 구분하지 않지만 PostgreSQL은 구분합니다(대소문자 무시는 <code>ILIKE</code>). 또 <code>LIKE '%스터디%'</code>처럼 앞에 <code>%</code>가 오면 인덱스를 못 쓰므로 큰 표에서는 느려질 수 있습니다.</div>
+<h3 id="rd-null"><span class="num">2-3</span>NULL: 값이 없다는 표시</h3>
+<p><code>NULL</code>은 0도 빈 문자열도 아닌 “값을 모른다/없다”입니다. 그래서 어떤 값과 비교해도 참이 아니라 <b>알 수 없음(unknown)</b>이 되고, <code>WHERE</code>는 참인 행만 남기므로 그 행은 사라집니다. 같은지 검사할 때는 <code>=</code>가 아니라 <code>IS NULL</code>/<code>IS NOT NULL</code>을 씁니다. (<code>sqlite3</code>는 NULL을 빈 칸으로 보여 줍니다.)</p>
+<pre class="code"><span class="k">SELECT</span> name <span class="k">FROM</span> activity <span class="k">WHERE</span> place = <span class="k">NULL</span>;
+
+<span class="k">SELECT</span> name <span class="k">FROM</span> activity <span class="k">WHERE</span> place <span class="k">IS</span> <span class="k">NULL</span> <span class="k">ORDER</span> <span class="k">BY</span> id;</pre>
+<pre class="output">(결과 행 없음)
+
+name
+--------
+앱 제작
+CTF 연습</pre>
+<p>더 조용한 함정은 “아닌 것”을 찾을 때입니다. 301호가 아닌 활동을 찾으면 장소가 비어 있는 행(앱 제작, CTF 연습)은 비교 결과가 unknown이라서 빠집니다. 두 번째 쿼리처럼 <code>OR place IS NULL</code>을 붙이면 돌아옵니다.</p>
+<pre class="code"><span class="k">SELECT</span> name, place <span class="k">FROM</span> activity <span class="k">WHERE</span> place &lt;&gt; <span class="s">'301호'</span> <span class="k">ORDER</span> <span class="k">BY</span> id;</pre>
+<pre class="output">name             place
+---------------  --------
+SQL 스터디       동아리방
+알고리즘 스터디  동아리방
+해커톤           대강당
+총회             대강당</pre>
+<pre class="code"><span class="k">SELECT</span> name, place <span class="k">FROM</span> activity
+<span class="k">WHERE</span> place &lt;&gt; <span class="s">'301호'</span> <span class="k">OR</span> place <span class="k">IS</span> <span class="k">NULL</span>
+<span class="k">ORDER</span> <span class="k">BY</span> id;</pre>
+<pre class="output">name             place
+---------------  --------
+앱 제작
+SQL 스터디       동아리방
+알고리즘 스터디  동아리방
+해커톤           대강당
+CTF 연습
+총회             대강당</pre>
+<p>화면에 빈칸 대신 기본 문구를 보여 주려면 <code>COALESCE(값, 대체값)</code>를 씁니다. 첫 번째로 NULL이 아닌 값을 돌려줍니다.</p>
+<pre class="code"><span class="k">SELECT</span> name, COALESCE(place, <span class="s">'미정'</span>) <span class="k">AS</span> place <span class="k">FROM</span> activity <span class="k">ORDER</span> <span class="k">BY</span> id;</pre>
+<pre class="output">name             place
+---------------  --------
+웹 세미나        301호
+앱 제작          미정
+보안 기초        301호
+SQL 스터디       동아리방
+알고리즘 스터디  동아리방
+해커톤           대강당
+CTF 연습         미정
+총회             대강당</pre>
+<div class="tip"><b>집계 함수는 NULL을 건너뜁니다</b><code>COUNT(*)</code>는 행 수를, <code>COUNT(열)</code>은 그 열이 NULL이 아닌 행 수를 셉니다. <code>AVG(capacity)</code>도 NULL인 행은 분모에서 빠집니다. 다음 절에서 직접 확인합니다.</div>
+<h3 id="rd-order"><span class="num">2-4</span>ORDER BY, LIMIT, OFFSET</h3>
+<p>정렬은 <code>ORDER BY</code>로만 보장됩니다. 쓰지 않으면 같은 쿼리도 순서가 바뀔 수 있다고 생각하세요. 기준을 여러 개 쓰면 앞 기준이 같을 때만 뒤 기준이 적용되고, 각 기준마다 <code>ASC</code>(기본)·<code>DESC</code>를 따로 줍니다. 같은 날 열린 보안 기초(id 3)와 SQL 스터디(id 4)가 좋은 연습입니다. 아래는 최근 순이고, 같은 날이면 id가 큰 쪽이 먼저 나옵니다.</p>
+<pre class="code"><span class="k">SELECT</span> name, kind, held_on <span class="k">FROM</span> activity
+<span class="k">ORDER</span> <span class="k">BY</span> held_on <span class="k">DESC</span>, id <span class="k">DESC</span>;</pre>
+<pre class="output">name             kind      held_on
+---------------  --------  ----------
+총회             행사      2027-01-10
+CTF 연습         세미나    2027-01-06
+해커톤           프로젝트  2026-12-19
+알고리즘 스터디  스터디    2026-12-12
+SQL 스터디       스터디    2026-12-09
+보안 기초        세미나    2026-12-09
+앱 제작          프로젝트  2026-12-05
+웹 세미나        세미나    2026-12-02</pre>
+<p><code>LIMIT n</code>은 앞의 n행만, <code>OFFSET m</code>은 앞 m행을 건너뜁니다. “가장 최근 세미나 하나”나 페이지 나누기에 씁니다. <code>LIMIT</code>는 반드시 <code>ORDER BY</code>와 함께 써야 의미가 있습니다.</p>
+<pre class="code"><span class="c">-- 가장 최근 세미나 하나</span>
+<span class="k">SELECT</span> name <span class="k">FROM</span> activity
+<span class="k">WHERE</span> kind = <span class="s">'세미나'</span>
+<span class="k">ORDER</span> <span class="k">BY</span> held_on <span class="k">DESC</span>, id <span class="k">DESC</span>
+<span class="k">LIMIT</span> 1;
+
+<span class="c">-- 한 페이지 3건, 둘째 페이지</span>
+<span class="k">SELECT</span> id, name <span class="k">FROM</span> activity <span class="k">ORDER</span> <span class="k">BY</span> id <span class="k">LIMIT</span> 3 <span class="k">OFFSET</span> 3;</pre>
+<pre class="output">name
+--------
+CTF 연습
+
+id  name
+--  ---------------
+4   SQL 스터디
+5   알고리즘 스터디
+6   해커톤</pre>
+<div class="warn"><b>NULL이 정렬에서 어디에 오는지는 DB마다 다릅니다</b>SQLite는 오름차순에서 NULL을 맨 앞에, PostgreSQL은 맨 뒤에 둡니다. 어느 쪽에서도 같은 결과가 필요하면 <code>ORDER BY capacity IS NULL, capacity</code>처럼 NULL 여부를 먼저 정렬 기준으로 쓰거나, PostgreSQL에서는 <code>NULLS LAST</code>를 씁니다. 또 <code>OFFSET</code>이 아주 커지면 건너뛴 행을 모두 읽어야 해서 느려집니다.</div>
+<h3 id="rd-group"><span class="num">2-5</span>집계, GROUP BY, HAVING</h3>
+<p>집계 함수는 여러 행을 값 하나로 줄입니다. <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>가 기본입니다. <code>capacity</code>에는 NULL이 두 개 있으니 함수별로 어떻게 다른지 보세요.</p>
+<pre class="code"><span class="k">SELECT</span> COUNT(*) <span class="k">AS</span> rows_total,
+       COUNT(capacity) <span class="k">AS</span> with_capacity,
+       SUM(capacity) <span class="k">AS</span> total,
+       MIN(capacity) <span class="k">AS</span> smallest,
+       MAX(capacity) <span class="k">AS</span> largest,
+       ROUND(AVG(capacity), 1) <span class="k">AS</span> average
+<span class="k">FROM</span> activity;</pre>
+<pre class="output">rows_total  with_capacity  total  smallest  largest  average
+----------  -------------  -----  --------  -------  -------
+8           6              146    8         40       24.3</pre>
+<p>평균은 146 ÷ 6 = 24.3입니다. NULL을 0으로 보고 8로 나눈 18.25가 아닙니다. 집계 함수 6개가 한 줄을 돌려준 것에 주목하세요. <code>GROUP BY</code>를 붙이면 같은 값끼리 묶어 묶음마다 한 줄씩 돌려줍니다.</p>
+<pre class="code"><span class="k">SELECT</span> kind, COUNT(*) <span class="k">AS</span> activity_count
+<span class="k">FROM</span> activity
+<span class="k">GROUP</span> <span class="k">BY</span> kind
+<span class="k">ORDER</span> <span class="k">BY</span> activity_count <span class="k">DESC</span>, kind <span class="k">ASC</span>;</pre>
+<pre class="output">kind      activity_count
+--------  --------------
+세미나    3
+스터디    2
+프로젝트  2
+행사      1</pre>
+<p>묶은 결과를 다시 거를 때는 <code>HAVING</code>입니다. <code>WHERE</code>는 묶기 전의 원본 행을, <code>HAVING</code>은 묶은 뒤의 집계 결과를 거릅니다.</p>
+<pre class="code"><span class="c">-- 활동이 2건 이상인 종류</span>
+<span class="k">SELECT</span> kind, COUNT(*) <span class="k">AS</span> total
+<span class="k">FROM</span> activity
+<span class="k">GROUP</span> <span class="k">BY</span> kind
+<span class="k">HAVING</span> COUNT(*) &gt;= 2
+<span class="k">ORDER</span> <span class="k">BY</span> kind;
+
+<span class="c">-- 12월 9일 이후 활동만 묶어서 세기 (WHERE는 묶기 전)</span>
+<span class="k">SELECT</span> kind, COUNT(*) <span class="k">AS</span> total
+<span class="k">FROM</span> activity
+<span class="k">WHERE</span> held_on &gt;= <span class="s">'2026-12-09'</span>
+<span class="k">GROUP</span> <span class="k">BY</span> kind
+<span class="k">ORDER</span> <span class="k">BY</span> kind;</pre>
+<pre class="output">kind      total
+--------  -----
+세미나    3
+스터디    2
+프로젝트  2
+
+kind      total
+--------  -----
+세미나    2
+스터디    2
+프로젝트  1
+행사      1</pre>
+<p>쿼리를 쓴 순서와 DB가 실행하는 순서는 다릅니다. 이 순서를 알면 “왜 WHERE에서 집계 함수를 못 쓰지?” 같은 질문이 저절로 풀립니다.</p>
+<div class="table-wrap"><table class="ref">
+    <tr><th>실행 순서</th><th>절</th><th>하는 일</th><th>여기서 쓸 수 있는 것</th></tr>
+    <tr><td>1</td><td><code>FROM</code> (+ <code>JOIN</code>)</td><td>대상 표를 정한다</td><td>표 이름, 별칭</td></tr>
+    <tr><td>2</td><td><code>WHERE</code></td><td>원본 행을 거른다</td><td>열, 비교. 집계 함수·SELECT 별칭은 아직 없음</td></tr>
+    <tr><td>3</td><td><code>GROUP BY</code></td><td>행을 묶는다</td><td>열, 식</td></tr>
+    <tr><td>4</td><td><code>HAVING</code></td><td>묶음을 거른다</td><td>집계 함수, 묶은 열</td></tr>
+    <tr><td>5</td><td><code>SELECT</code></td><td>결과 열을 계산한다 (별칭이 여기서 생김)</td><td>열, 집계, 식</td></tr>
+    <tr><td>6</td><td><code>ORDER BY</code></td><td>정렬한다</td><td>SELECT 별칭 사용 가능</td></tr>
+    <tr><td>7</td><td><code>LIMIT</code>/<code>OFFSET</code></td><td>앞쪽만 자른다</td><td>숫자</td></tr>
+    </table></div>
+<div class="warn"><b>GROUP BY에 없는 열을 SELECT하면</b>묶은 뒤에는 한 묶음에 행이 여러 개라서, <code>kind</code>로 묶으면서 <code>name</code>을 같이 고르면 어느 행의 이름을 보여야 할지 모호합니다. PostgreSQL은 오류를 내지만 SQLite는 조용히 아무 행의 값이나 골라 줍니다(SQLite 3.50에서는 세미나 묶음에 ‘웹 세미나’가 나왔지만 보장은 없습니다). 별칭을 <code>WHERE</code>에서 쓰는 것도 SQLite는 봐주지만 PostgreSQL은 오류입니다. SQLite에서 되더라도 표준에 맞게 쓰세요.</div>
+<pre class="code"><span class="k">SELECT</span> kind, name, COUNT(*) <span class="k">FROM</span> activity <span class="k">GROUP</span> <span class="k">BY</span> kind;</pre>
+<div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. <code>WHERE place = NULL</code>이 결과를 돌려주지 않는 이유와 고치는 방법은?</summary><span class="ans">NULL과의 비교는 unknown — <code>IS NULL</code>로 고친다</span> — <code>=</code> 비교는 NULL이 끼면 참이 되지 않습니다. <code>WHERE place IS NULL</code>로 쓰면 앱 제작, CTF 연습이 나옵니다.</details>
+    <details><summary>Q2. <code>SELECT COUNT(capacity) FROM activity;</code>의 결과는 8일까요, 6일까요?</summary><span class="ans">6</span> — <code>COUNT(열)</code>은 NULL이 아닌 값만 셉니다. 앱 제작과 총회의 capacity가 NULL이라 6입니다. 전체 행 수는 <code>COUNT(*)</code>입니다.</details>
+    <details><summary>Q3. 스터디와 프로젝트 중 12월에 열린 활동 수를 종류별로 세려면 조건을 <code>WHERE</code>와 <code>HAVING</code> 중 어디에 둘까요?</summary><span class="ans"><code>WHERE</code></span> — 종류와 날짜는 묶기 전 원본 행의 조건이므로 <code>WHERE kind IN (...) AND held_on &lt; '2027-01-01'</code>으로 거른 뒤 <code>GROUP BY kind</code>를 합니다. HAVING은 집계 결과에 대한 조건에만 씁니다.</details>
+    <details><summary>Q4. <code>ORDER BY held_on DESC LIMIT 1</code>은 같은 날 활동이 둘일 때 안전할까요?</summary><span class="ans">안전하지 않다</span> — 같은 날짜 안의 순서가 정해지지 않으므로 실행할 때마다 다른 행이 나올 수 있습니다. <code>, id DESC</code> 같은 두 번째 기준을 꼭 넣으세요.</details>
+    <details><summary>Q5. <code>kind = '세미나' OR kind = '스터디' AND place = '동아리방'</code>에서 먼저 계산되는 부분은?</summary><span class="ans"><code>kind = '스터디' AND place = '동아리방'</code></span> — <code>AND</code>가 <code>OR</code>보다 우선합니다. 의도가 다르면 괄호로 묶어 순서를 명시합니다.</details>
+  </div>
+<div class="tip"><b>🧩 2장 미니 과제</b>다음 요구를 쿼리 한 개씩으로 작성해 보세요. ① 장소가 정해지지 않은 활동의 이름과 날짜(날짜순) ② 정원이 있는 활동 중 정원이 큰 순서로 상위 3개의 이름과 정원 ③ 종류별 활동 수 중 2건 이상인 종류. 결과를 손으로 먼저 예상한 뒤 실행해 비교하세요.</div>
+<label class="done-check"><input type="checkbox" data-done="read"> 2장 완료</label>
   </section>
   <section class="part" id="join" data-part="join">
     <h2>3. 두 표 연결하기</h2>
-    <p class="lead">출석을 활동 표의 이름으로 저장하면 이름을 고칠 때 두 표가 어긋날 수 있습니다. 활동 번호를 참조하면 연결이 유지됩니다.</p>
-    <pre><code>CREATE TABLE attendance (
-  id INTEGER PRIMARY KEY,
-  activity_id INTEGER NOT NULL REFERENCES activity(id),
-  participant_code TEXT NOT NULL
-);
-INSERT INTO attendance (id, activity_id, participant_code) VALUES
-  (1, 1, 'A'), (2, 1, 'B'), (3, 3, 'C');
+    <p class="lead">출석을 활동 이름으로 저장하면 이름을 고칠 때 두 표가 어긋날 수 있어서, 활동 번호를 참조하도록 표를 나눴습니다. 나눈 표를 다시 이어 붙여 읽는 도구가 <code>JOIN</code>입니다. 어떤 행이 살아남고 몇 번 세어지는지를 항상 의식하는 것이 이 장의 핵심입니다.</p>
+<h3 id="jn-basic"><span class="num">3-1</span>INNER JOIN과 LEFT JOIN</h3>
+<p><code>JOIN … ON 조건</code>은 두 표의 행을 조건이 맞는 것끼리 짝지어 줍니다. 표마다 <code>a</code>, <code>t</code> 같은 짧은 별칭을 붙이고 열 앞에 <code>a.name</code>처럼 어느 표의 열인지 적으면 읽기 쉽고 이름이 겹쳐도 안전합니다. 먼저 INNER JOIN(그냥 <code>JOIN</code>)입니다. 짝이 없는 행은 결과에서 사라집니다.</p>
+<pre class="code"><span class="k">SELECT</span> a.name, t.member_code, t.status
+<span class="k">FROM</span> activity <span class="k">AS</span> a
+<span class="k">JOIN</span> attendance <span class="k">AS</span> t <span class="k">ON</span> t.activity_id = a.id
+<span class="k">WHERE</span> a.id <span class="k">IN</span> (1, 2)
+<span class="k">ORDER</span> <span class="k">BY</span> a.id, t.id;</pre>
+<pre class="output">name       member_code  status
+---------  -----------  -------
+웹 세미나  A            present
+웹 세미나  B            present
+웹 세미나  C            late
+웹 세미나  D            absent</pre>
+<p>활동 2(앱 제작)는 출석 기록이 없어서 INNER JOIN 결과에 없습니다. <code>LEFT JOIN</code>은 왼쪽 표(<code>FROM</code> 쪽)의 행을 모두 남기고, 짝이 없으면 오른쪽 열을 NULL로 채웁니다.</p>
+<pre class="code"><span class="k">SELECT</span> a.name, t.member_code, t.status
+<span class="k">FROM</span> activity <span class="k">AS</span> a
+<span class="k">LEFT</span> <span class="k">JOIN</span> attendance <span class="k">AS</span> t <span class="k">ON</span> t.activity_id = a.id
+<span class="k">WHERE</span> a.id <span class="k">IN</span> (1, 2)
+<span class="k">ORDER</span> <span class="k">BY</span> a.id, t.id;</pre>
+<pre class="output">name       member_code  status
+---------  -----------  -------
+웹 세미나  A            present
+웹 세미나  B            present
+웹 세미나  C            late
+웹 세미나  D            absent
+앱 제작</pre>
+<div class="table-wrap"><table class="ref">
+    <tr><th>종류</th><th>왼쪽에 짝이 없는 행</th><th>오른쪽에 짝이 없는 행</th><th>주로 쓰는 때</th></tr>
+    <tr><td><code>JOIN</code> / <code>INNER JOIN</code></td><td>버린다</td><td>버린다</td><td>양쪽에 모두 있는 것만 볼 때</td></tr>
+    <tr><td><code>LEFT JOIN</code></td><td><b>남긴다</b> (오른쪽 열은 NULL)</td><td>버린다</td><td>“없는 것”까지 포함해 세거나 찾을 때</td></tr>
+    <tr><td><code>RIGHT</code>/<code>FULL JOIN</code></td><td>(RIGHT는 반대, FULL은 양쪽 다 남긴다)</td><td></td><td>SQLite 3.39 이상, PostgreSQL에서 지원. 대부분 LEFT의 순서를 바꿔 해결</td></tr>
+    </table></div>
+<p>활동별 참가 인원을 세는 쿼리입니다. 출석이 없는 활동도 0으로 보이게 하려면 <code>LEFT JOIN</code>을 쓰고, 오른쪽 표의 열을 센다는 점이 중요합니다.</p>
+<pre class="code"><span class="k">SELECT</span> a.name,
+       COUNT(t.id) <span class="k">AS</span> participants,
+       COUNT(*)    <span class="k">AS</span> wrong_count
+<span class="k">FROM</span> activity <span class="k">AS</span> a
+<span class="k">LEFT</span> <span class="k">JOIN</span> attendance <span class="k">AS</span> t <span class="k">ON</span> t.activity_id = a.id
+<span class="k">GROUP</span> <span class="k">BY</span> a.id, a.name
+<span class="k">ORDER</span> <span class="k">BY</span> a.id;</pre>
+<pre class="output">name             participants  wrong_count
+---------------  ------------  -----------
+웹 세미나        4             4
+앱 제작          0             1
+보안 기초        3             3
+SQL 스터디       3             3
+알고리즘 스터디  4             4
+해커톤           4             4
+CTF 연습         0             1
+총회             0             1</pre>
+<p><code>COUNT(t.id)</code>는 짝이 없어 NULL이 된 행을 세지 않아서 앱 제작·CTF 연습·총회가 0이 됩니다. <code>COUNT(*)</code>는 짝이 없어도 결과에 남은 행 하나를 1로 세어 틀립니다. 이 차이가 이 강의에서 가장 자주 나오는 함정입니다. (여기의 ‘참가 인원’은 출석 기록 수이고, 결석(<code>absent</code>)도 포함됩니다. 어떤 상태를 세는지는 5장에서 다시 정합니다.)</p>
+<div class="warn"><b>LEFT JOIN인데 행이 사라졌다면</b><code>LEFT JOIN</code> 뒤에 오른쪽 표의 열로 <code>WHERE t.status = 'present'</code>를 걸면, 짝이 없는 행(오른쪽 열이 NULL)이 조건에서 탈락해 INNER JOIN과 똑같아집니다. 오른쪽 표의 조건은 <code>ON t.activity_id = a.id AND t.status = 'present'</code>처럼 <b>ON 안에</b> 씁니다. 5장의 검증 사례에서 실제로 확인합니다.</div>
+<div class="tip"><b>개인 정보가 들어가는 표라면</b>여기의 참가자 코드는 이해를 돕는 가상 값입니다. 실제 이름·연락처가 있는 표는 접근 권한을 따로 두고, 통계에는 코드나 집계 결과만 내보내세요.</div>
+<h3 id="jn-multi"><span class="num">3-2</span>세 표 조인과 자기 자신과의 조인</h3>
+<p>JOIN은 이어서 계속 붙일 수 있습니다. 출석 표를 가운데 두고 활동과 참가자 정보를 모두 가져옵니다. 해커톤(활동 6)의 출석을 이름과 학년과 함께 봅니다.</p>
+<pre class="code"><span class="k">SELECT</span> a.name, m.code, m.grade, t.status
+<span class="k">FROM</span> attendance <span class="k">AS</span> t
+<span class="k">JOIN</span> activity   <span class="k">AS</span> a <span class="k">ON</span> a.id   = t.activity_id
+<span class="k">JOIN</span> member     <span class="k">AS</span> m <span class="k">ON</span> m.code = t.member_code
+<span class="k">WHERE</span> a.id = 6
+<span class="k">ORDER</span> <span class="k">BY</span> m.code;</pre>
+<pre class="output">name    code  grade  status
+------  ----  -----  -------
+해커톤  A     1      present
+해커톤  D     3      present
+해커톤  G     4      present
+해커톤  H     1      late</pre>
+<p>같은 표를 두 번 쓰는 <b>자기 조인(self join)</b>도 있습니다. 표에 다른 별칭을 붙여 둘로 보면 됩니다. 같은 트랙의 참가자 쌍을 찾는데, <code>x.code &lt; y.code</code>로 (A,C)와 (C,A)가 중복되거나 자기 자신과 짝이 되는 것을 막습니다. 트랙이 NULL인 H는 <code>=</code> 비교가 참이 되지 않아 빠집니다.</p>
+<pre class="code"><span class="k">SELECT</span> x.track, x.code <span class="k">AS</span> member_1, y.code <span class="k">AS</span> member_2
+<span class="k">FROM</span> member <span class="k">AS</span> x
+<span class="k">JOIN</span> member <span class="k">AS</span> y <span class="k">ON</span> y.track = x.track <span class="k">AND</span> x.code &lt; y.code
+<span class="k">ORDER</span> <span class="k">BY</span> x.track, x.code, y.code;</pre>
+<pre class="output">track  member_1  member_2
+-----  --------  --------
+보안   B         E
+앱     D         G
+웹     A         C
+웹     A         F
+웹     C         F</pre>
+<p>같은 날 열린 활동 쌍도 같은 방법으로 찾을 수 있습니다.</p>
+<pre class="code"><span class="k">SELECT</span> x.name <span class="k">AS</span> first_activity, y.name <span class="k">AS</span> second_activity, x.held_on
+<span class="k">FROM</span> activity <span class="k">AS</span> x
+<span class="k">JOIN</span> activity <span class="k">AS</span> y <span class="k">ON</span> y.held_on = x.held_on <span class="k">AND</span> x.id &lt; y.id;</pre>
+<pre class="output">first_activity  second_activity  held_on
+--------------  ---------------  ----------
+보안 기초       SQL 스터디       2026-12-09</pre>
+<h3 id="jn-dup"><span class="num">3-3</span>조인 뒤 중복 집계 함정</h3>
+<p>한 행이 여러 행과 짝지어지는 다대일·일대다 조인에서는 조인 결과의 행 수가 늘어납니다. 그 상태에서 <code>COUNT(*)</code>나 <code>SUM</code>을 쓰면 원래 표의 값이 여러 번 세어집니다. 첫 예: 트랙별로 “몇 명이 출석했나”를 세는데, 참가자 한 명이 여러 활동에 출석하므로 행 수가 사람 수보다 많습니다.</p>
+<pre class="code"><span class="k">SELECT</span> m.track,
+       COUNT(*)             <span class="k">AS</span> attendance_rows,
+       COUNT(<span class="k">DISTINCT</span> m.code) <span class="k">AS</span> people
+<span class="k">FROM</span> member <span class="k">AS</span> m
+<span class="k">JOIN</span> attendance <span class="k">AS</span> t <span class="k">ON</span> t.member_code = m.code
+<span class="k">GROUP</span> <span class="k">BY</span> m.track
+<span class="k">ORDER</span> <span class="k">BY</span> m.track;</pre>
+<pre class="output">track  attendance_rows  people
+-----  ---------------  ------
+       1                1
+보안   4                2
+앱     5                2
+웹     8                3</pre>
+<p>웹 트랙은 출석 기록이 8건이지만 사람은 A, C, F 3명입니다. <code>COUNT(DISTINCT 열)</code>이 중복을 없애고 셉니다. 맨 위 빈 줄은 트랙이 NULL인 H의 그룹입니다.</p>
+<p>합계는 더 위험합니다. 활동 정원의 합을 구하는데 출석 표를 조인하면, 정원이 출석 기록 수만큼 반복해서 더해집니다.</p>
+<pre class="code"><span class="k">SELECT</span> SUM(capacity) <span class="k">AS</span> right_total <span class="k">FROM</span> activity;
 
-SELECT a.name, COUNT(t.id) AS participants
-FROM activity AS a
-LEFT JOIN attendance AS t ON t.activity_id = a.id
-GROUP BY a.id, a.name
-ORDER BY a.id;</code></pre>
-    <p><code>LEFT JOIN</code>을 쓰면 출석이 없는 ‘앱 제작’도 결과에 남고, <code>COUNT(t.id)</code>가 0이 됩니다. <code>COUNT(*)</code>를 쓰면 연결된 행이 없는 활동도 1로 셀 수 있어 숫자가 틀립니다.</p>
-    <p>실제 개인 정보가 들어가는 표는 별도 접근 권한이 필요합니다. 여기의 참가 코드는 이해를 돕기 위한 가상 값입니다.</p>
-    <label class="done-check"><input type="checkbox" data-done="join"> 3장 완료</label>
+<span class="k">SELECT</span> SUM(a.capacity) <span class="k">AS</span> inflated_total
+<span class="k">FROM</span> activity <span class="k">AS</span> a
+<span class="k">JOIN</span> attendance <span class="k">AS</span> t <span class="k">ON</span> t.activity_id = a.id;</pre>
+<pre class="output">right_total
+-----------
+146
+
+inflated_total
+--------------
+426</pre>
+<div class="warn"><b>조인 뒤 SUM/COUNT가 커졌다면</b>원래 표의 값(정원, 금액)을 합산할 때는 조인하기 전에 집계하거나, 조인이 필요 없는 쿼리로 나눕니다. 센다면 <code>COUNT(DISTINCT 기본키)</code>를 쓰고, 합산 결과가 눈에 띄게 크면 조인 한 줄 때문에 행이 늘었는지부터 의심하세요. 가장 좋은 점검은 <b>조인 전후의 행 수를 비교</b>하는 것입니다.</div>
+<h3 id="jn-sub"><span class="num">3-4</span>서브쿼리: IN, EXISTS, 스칼라</h3>
+<p>쿼리 안에 괄호로 쿼리를 넣을 수 있습니다. 쓰임새는 세 가지입니다. ① 값 목록을 만드는 <code>IN (SELECT …)</code>, ② 존재 여부를 묻는 <code>EXISTS</code>, ③ 값 하나를 돌려주는 <b>스칼라 서브쿼리</b>.</p>
+<pre class="code"><span class="c">-- 지각(late)한 적이 있는 참가자</span>
+<span class="k">SELECT</span> code <span class="k">FROM</span> member
+<span class="k">WHERE</span> code <span class="k">IN</span> (<span class="k">SELECT</span> member_code <span class="k">FROM</span> attendance <span class="k">WHERE</span> status = <span class="s">'late'</span>)
+<span class="k">ORDER</span> <span class="k">BY</span> code;</pre>
+<pre class="output">code
+----
+C
+F
+H</pre>
+<pre class="code"><span class="c">-- 출석 기록이 하나도 없는 활동 (NOT EXISTS)</span>
+<span class="k">SELECT</span> a.name <span class="k">FROM</span> activity <span class="k">AS</span> a
+<span class="k">WHERE</span> <span class="k">NOT</span> <span class="k">EXISTS</span> (<span class="k">SELECT</span> 1 <span class="k">FROM</span> attendance <span class="k">AS</span> t <span class="k">WHERE</span> t.activity_id = a.id)
+<span class="k">ORDER</span> <span class="k">BY</span> a.id;</pre>
+<pre class="output">name
+--------
+앱 제작
+CTF 연습
+총회</pre>
+<p><code>EXISTS</code> 안의 서브쿼리는 바깥 행(<code>a.id</code>)을 참조하는 <b>상관 서브쿼리</b>입니다. 바깥 행마다 한 번씩 “짝이 있나?”를 묻는 셈이라, 앞의 LEFT JOIN + <code>HAVING COUNT(t.id) = 0</code> 방식과 같은 답을 줍니다. 스칼라 서브쿼리는 SELECT 목록이나 비교 오른쪽에 둡니다.</p>
+<pre class="code"><span class="k">SELECT</span> name, capacity
+<span class="k">FROM</span> activity
+<span class="k">WHERE</span> capacity &gt; (<span class="k">SELECT</span> AVG(capacity) <span class="k">FROM</span> activity)
+<span class="k">ORDER</span> <span class="k">BY</span> id;</pre>
+<pre class="output">name       capacity
+---------  --------
+웹 세미나  30
+보안 기초  30
+해커톤     40
+CTF 연습   30</pre>
+<pre class="code"><span class="k">SELECT</span> a.name,
+       (<span class="k">SELECT</span> COUNT(*) <span class="k">FROM</span> attendance <span class="k">AS</span> t <span class="k">WHERE</span> t.activity_id = a.id) <span class="k">AS</span> attended
+<span class="k">FROM</span> activity <span class="k">AS</span> a
+<span class="k">ORDER</span> <span class="k">BY</span> a.id;</pre>
+<pre class="output">name             attended
+---------------  --------
+웹 세미나        4
+앱 제작          0
+보안 기초        3
+SQL 스터디       3
+알고리즘 스터디  4
+해커톤           4
+CTF 연습         0
+총회             0</pre>
+<div class="warn"><b>NOT IN과 NULL</b><code>x NOT IN (1, 3, NULL)</code>은 “1도 아니고 3도 아니고 NULL도 아니다”인데 NULL과 비교한 결과가 unknown이라 <b>모든 행이 탈락</b>합니다. 서브쿼리 결과에 NULL이 한 개라도 섞이면 <code>NOT IN</code>이 빈 결과를 돌려줍니다. NULL 가능성이 있는 열에는 <code>NOT EXISTS</code>를 쓰세요.</div>
+<pre class="code"><span class="k">SELECT</span> id <span class="k">FROM</span> activity <span class="k">WHERE</span> id <span class="k">NOT</span> <span class="k">IN</span> (1, 3, <span class="k">NULL</span>);</pre>
+<pre class="output">(결과 행 없음)</pre>
+<h3 id="jn-cte"><span class="num">3-5</span>CTE(WITH)로 단계 나누기</h3>
+<p>복잡한 집계는 <code>WITH 이름 AS (…)</code>로 중간 결과에 이름을 붙여 단계별로 나누면 읽기 쉽습니다. 아래는 활동별 서로 다른 참가자 수를 먼저 구하고 활동 표에 이어 붙입니다. <code>COALESCE</code>가 출석 없는 활동을 0으로 바꿉니다. <code>COUNT(DISTINCT …)</code>는 같은 참가 코드가 여러 번 기록돼도 한 명으로 셉니다. 실제 서비스에서는 그 코드가 사람을 안정적으로 구분하는지도 검토해야 합니다.</p>
+<pre class="code"><span class="k">WITH</span> headcount <span class="k">AS</span> (
+  <span class="k">SELECT</span> activity_id, COUNT(<span class="k">DISTINCT</span> member_code) <span class="k">AS</span> people
+  <span class="k">FROM</span> attendance
+  <span class="k">GROUP</span> <span class="k">BY</span> activity_id
+)
+<span class="k">SELECT</span> a.name, COALESCE(h.people, 0) <span class="k">AS</span> people
+<span class="k">FROM</span> activity <span class="k">AS</span> a
+<span class="k">LEFT</span> <span class="k">JOIN</span> headcount <span class="k">AS</span> h <span class="k">ON</span> h.activity_id = a.id
+<span class="k">ORDER</span> <span class="k">BY</span> a.id;</pre>
+<pre class="output">name             people
+---------------  ------
+웹 세미나        4
+앱 제작          0
+보안 기초        3
+SQL 스터디       3
+알고리즘 스터디  4
+해커톤           4
+CTF 연습         0
+총회             0</pre>
+<p>CTE는 여러 개를 쉼표로 이어 쓸 수 있고, 뒤의 CTE가 앞의 CTE를 읽을 수 있습니다. 정원이 있는 활동의 <b>참석률</b>을 구해 봅니다.</p>
+<pre class="code"><span class="k">WITH</span> headcount <span class="k">AS</span> (
+  <span class="k">SELECT</span> activity_id, COUNT(*) <span class="k">AS</span> people
+  <span class="k">FROM</span> attendance
+  <span class="k">GROUP</span> <span class="k">BY</span> activity_id
+), rate <span class="k">AS</span> (
+  <span class="k">SELECT</span> a.name, h.people, a.capacity,
+         ROUND(100.0 * h.people / a.capacity, 1) <span class="k">AS</span> pct
+  <span class="k">FROM</span> activity <span class="k">AS</span> a
+  <span class="k">JOIN</span> headcount <span class="k">AS</span> h <span class="k">ON</span> h.activity_id = a.id
+  <span class="k">WHERE</span> a.capacity <span class="k">IS</span> <span class="k">NOT</span> <span class="k">NULL</span>
+)
+<span class="k">SELECT</span> name, people, capacity, pct <span class="k">FROM</span> rate
+<span class="k">ORDER</span> <span class="k">BY</span> pct <span class="k">DESC</span>, name;</pre>
+<pre class="output">name             people  capacity  pct
+---------------  ------  --------  ----
+알고리즘 스터디  4       8         50.0
+SQL 스터디       3       8         37.5
+웹 세미나        4       30        13.3
+보안 기초        3       30        10.0
+해커톤           4       40        10.0</pre>
+<div class="tip"><b>100.0을 곱하는 이유</b>정수끼리 나누면 SQLite와 PostgreSQL 모두 소수점 아래를 버립니다(<code>3/8</code>은 0). 앞에 <code>100.0</code>처럼 소수를 곱하면 실수 나눗셈이 됩니다.</div>
+<div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. <code>INNER JOIN</code>과 <code>LEFT JOIN</code>의 가장 큰 차이는?</summary><span class="ans">짝 없는 왼쪽 행의 처리</span> — INNER는 짝이 없는 행을 버리고, LEFT는 남기며 오른쪽 열을 NULL로 채웁니다. “없는 것”을 포함해 세려면 LEFT입니다.</details>
+    <details><summary>Q2. 앱 제작(출석 0건)을 포함해 활동별 출석 수를 셀 때 <code>COUNT(*)</code>가 틀리는 이유는?</summary><span class="ans">짝이 없어도 결과 행 1줄이 남기 때문</span> — LEFT JOIN 결과에는 앱 제작이 NULL 열을 달고 1행 남아 있어 <code>COUNT(*)</code>는 1이 됩니다. <code>COUNT(t.id)</code>는 NULL을 건너뛰어 0입니다.</details>
+    <details><summary>Q3. 웹 트랙의 출석 기록은 8건인데 <code>COUNT(DISTINCT m.code)</code>는 3입니다. 왜 다를까요?</summary><span class="ans">한 사람이 여러 활동에 출석했기 때문</span> — 조인으로 사람×활동 행이 만들어져 사람 수보다 행이 많습니다. 사람 수가 필요하면 DISTINCT로 줄여 셉니다.</details>
+    <details><summary>Q4. <code>WHERE id NOT IN (SELECT activity_id FROM attendance)</code>가 갑자기 빈 결과를 낸다면 의심할 것은?</summary><span class="ans">서브쿼리 결과의 NULL</span> — NOT IN 목록에 NULL이 하나라도 있으면 모든 행이 탈락합니다. <code>NOT EXISTS</code>로 바꾸거나 서브쿼리에 <code>WHERE activity_id IS NOT NULL</code>을 붙입니다.</details>
+    <details><summary>Q5. 자기 조인에서 <code>x.code &lt; y.code</code>를 쓰는 이유는?</summary><span class="ans">자기 자신과의 짝과 (A,C)/(C,A) 중복을 막으려고</span> — <code>&lt;</code> 하나로 두 문제가 동시에 사라집니다. <code>&lt;&gt;</code>를 쓰면 쌍이 두 번 나옵니다.</details>
+  </div>
+<div class="tip"><b>🧩 3장 미니 과제</b>① 출석한 적이 있는(present 또는 late) 활동의 이름과 서로 다른 참가자 수를 많은 순으로 구하세요. ② 학년별로 출석 기록이 몇 건인지 세 표를 조인해 구하세요(<code>member</code>와 <code>attendance</code> 조인). ③ 지각(late)이 한 번도 없는 활동의 이름을 <code>NOT EXISTS</code>로 구하세요. 각각 결과를 먼저 손으로 예상해 보세요.</div>
+<label class="done-check"><input type="checkbox" data-done="join"> 3장 완료</label>
   </section>
   <section class="part" id="practice" data-part="practice">
     <h2>4. 점검하고 응용하기</h2>
-    <p class="lead">활동별 출석 인원을 공개하려면 먼저 무엇을 ‘출석’으로 셀지 정하고, 빈 활동과 중복 기록을 어떻게 다룰지 확인합니다.</p>
+    <p class="lead">읽기와 달리 <code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code>는 데이터를 실제로 바꿉니다. 이 장에서는 바꾸기 전에 대상을 먼저 눈으로 확인하는 습관, 여러 변경을 한 묶음으로 취소할 수 있는 트랜잭션, 그리고 시험에 나올 만한 연습 문제를 다룹니다.</p>
+    <div class="note"><b>깨끗한 DB에서 시작하세요</b>이 장의 예제는 1장 설정 스크립트를 새로 실행한 깨끗한 DB에서 시작하고, 위에서 아래로 차례로 실행했을 때 출력과 같게 맞춰 두었습니다. 데이터를 바꾸는 예제는 <code>BEGIN</code> … <code>ROLLBACK</code>으로 감싸 두어서, 실행해도 다음 예제는 처음 상태에서 이어집니다.</div>
+<h3 id="pr-insert"><span class="num">4-1</span>INSERT로 행 추가하기</h3>
+<p><code>INSERT INTO 표 (열, …) VALUES (값, …)</code>에서 <b>열 이름을 반드시 적으세요</b>. 열 이름을 생략하면 표의 열 순서가 바뀌거나 열이 추가될 때 값이 엉뚱한 열에 들어갑니다. 값을 주지 않은 열은 <code>DEFAULT</code>나 NULL이 됩니다. SQLite의 <code>INTEGER PRIMARY KEY</code>는 id를 생략하면 다음 번호가 자동으로 붙습니다(PostgreSQL은 <code>GENERATED … AS IDENTITY</code>로 만든 표에서 그렇습니다).</p>
+<pre class="code"><span class="k">BEGIN</span>;
+<span class="k">INSERT</span> <span class="k">INTO</span> activity (id, name, held_on, kind, place, capacity)
+<span class="k">VALUES</span> (9, <span class="s">'회고'</span>, <span class="s">'2027-01-17'</span>, <span class="s">'행사'</span>, <span class="s">'301호'</span>, 20);
+
+<span class="k">INSERT</span> <span class="k">INTO</span> attendance (activity_id, member_code) <span class="k">VALUES</span> (6, <span class="s">'B'</span>);
+
+<span class="k">SELECT</span> id, activity_id, member_code, status
+<span class="k">FROM</span> attendance
+<span class="k">WHERE</span> id &gt; 18;
+
+<span class="k">SELECT</span> id, name, held_on <span class="k">FROM</span> activity <span class="k">WHERE</span> id = 9;
+<span class="k">ROLLBACK</span>;</pre>
+<pre class="output">id  activity_id  member_code  status
+--  -----------  -----------  -------
+19  6            B            present
+
+id  name  held_on
+--  ----  ----------
+9   회고  2027-01-17</pre>
+<p><code>status</code>를 적지 않았는데 <code>present</code>가 들어갔습니다(DEFAULT). 마지막 <code>ROLLBACK</code>으로 두 행은 다시 사라지므로 다음 예제는 원래 데이터로 이어집니다. 다른 표의 조회 결과를 그대로 넣는 <code>INSERT … SELECT</code>도 가능합니다. 백업 표를 만들거나 데이터를 옮길 때 씁니다.</p>
+<h3 id="pr-safe"><span class="num">4-2</span>UPDATE와 DELETE는 SELECT로 먼저 확인</h3>
+<p>수정·삭제의 안전한 순서는 항상 같습니다. 아래 예제는 <code>BEGIN</code> … <code>ROLLBACK</code> 안에서 실행해 데이터를 바꾸지 않고 결과만 확인합니다(트랜잭션은 다음 절에서 설명합니다).</p>
     <ol>
-      <li>읽기 작업은 작은 가상 데이터에서 실행하고 결과 행을 손으로 예상해 봅니다.</li>
-      <li>수정 작업에는 대상 조건을 먼저 조회합니다. <code>UPDATE</code>나 <code>DELETE</code>를 실행할 때 <code>WHERE</code>를 확인합니다.</li>
-      <li>동시에 수정할 수 있는 자료라면 데이터베이스 제약과 트랜잭션으로 일관성을 지킵니다.</li>
+      <li>같은 <code>WHERE</code>로 <code>SELECT</code>를 먼저 실행해 <b>대상 행</b>이 의도한 것인지, 몇 건인지 봅니다.</li>
+      <li><code>SELECT</code>를 <code>UPDATE</code>/<code>DELETE</code>로 바꾸되 <code>WHERE</code>는 그대로 둡니다.</li>
+      <li>실행 후 영향받은 행 수를 확인하고(<code>SELECT changes();</code>, PostgreSQL은 <code>UPDATE 1</code> 같은 결과 줄), 다시 <code>SELECT</code>로 결과를 봅니다.</li>
     </ol>
-    <p><b>확인 질문</b> — 출석이 없는 활동을 포함할 때 왜 <code>LEFT JOIN</code>과 <code>COUNT(t.id)</code>를 함께 쓰나요? 앞 절의 ‘앱 제작’ 행이 0명으로 나오는지를 기준으로 답해 보세요.</p>
-    <h3>시험형 SQL 연습</h3>
-    <p>1장과 3장의 예제 데이터를 만든 뒤 쿼리를 작성하고, 결과를 아래 풀이와 비교해 보세요.</p>
+    <p>앱 제작의 장소를 정하는 예입니다.</p>
+<pre class="code"><span class="k">BEGIN</span>;
+<span class="c">-- 1) 대상 확인</span>
+<span class="k">SELECT</span> id, name, place <span class="k">FROM</span> activity <span class="k">WHERE</span> id = 2;
+
+<span class="c">-- 2) 수정</span>
+<span class="k">UPDATE</span> activity <span class="k">SET</span> place = <span class="s">'302호'</span> <span class="k">WHERE</span> id = 2;
+<span class="k">SELECT</span> changes() <span class="k">AS</span> rows_changed;
+
+<span class="c">-- 3) 결과 확인</span>
+<span class="k">SELECT</span> id, name, place <span class="k">FROM</span> activity <span class="k">WHERE</span> id = 2;
+<span class="k">ROLLBACK</span>;</pre>
+<pre class="output">id  name     place
+--  -------  -----
+2   앱 제작
+
+rows_changed
+------------
+1
+
+id  name     place
+--  -------  -----
+2   앱 제작  302호</pre>
+<p>삭제도 같습니다. 출석 한 건을 삭제하고, 이어서 출석 기록이 있는 활동을 지워 봅니다. 외래키가 켜져 있으면 데이터베이스가 막아 줍니다.</p>
+<pre class="code"><span class="k">BEGIN</span>;
+<span class="k">SELECT</span> id, activity_id, member_code <span class="k">FROM</span> attendance <span class="k">WHERE</span> id = 18;
+<span class="k">DELETE</span> <span class="k">FROM</span> attendance <span class="k">WHERE</span> id = 18;
+<span class="k">SELECT</span> COUNT(*) <span class="k">AS</span> attendances <span class="k">FROM</span> attendance;
+
+<span class="k">DELETE</span> <span class="k">FROM</span> activity <span class="k">WHERE</span> id = 1;
+
+<span class="k">DELETE</span> <span class="k">FROM</span> activity <span class="k">WHERE</span> id = 2;
+<span class="k">SELECT</span> COUNT(*) <span class="k">AS</span> activities <span class="k">FROM</span> activity;
+<span class="k">ROLLBACK</span>;</pre>
+<pre class="output">id  activity_id  member_code
+--  -----------  -----------
+18  6            H
+
+attendances
+-----------
+17
+
+Error: FOREIGN KEY constraint failed
+
+activities
+----------
+7</pre>
+<p>마지막 두 문장에서 활동 1(출석 4건이 참조)은 <code>FOREIGN KEY constraint failed</code>로 거부되고, 아무도 참조하지 않는 활동 2는 지워져 7건이 남습니다. 6장에서 외래키의 삭제 정책을 더 다룹니다.</p>
+<div class="warn"><b>WHERE를 빼먹은 UPDATE/DELETE</b><code>UPDATE attendance SET status = 'absent';</code>처럼 <code>WHERE</code>가 없으면 <b>표의 모든 행</b>이 바뀝니다. 실행 전에 다시 읽고, 가능하면 다음 절의 트랜잭션 안에서 실행하세요. 많이 쓰이는 습관은 쿼리를 <code>WHERE</code> 줄부터 먼저 쓰고 앞부분을 나중에 붙이는 것입니다. 데이터베이스 도구에 따라서는 WHERE 없는 수정 앞에서 경고를 띄우는 안전 모드를 켤 수 있습니다.</div>
+<div class="tip"><b>점검 순서</b>읽기 작업은 작은 가상 데이터에서 실행하고 결과 행을 손으로 예상해 봅니다. 수정 작업에는 대상 조건을 먼저 조회하고, 실행 직후 <code>COUNT</code>로 전체 행 수가 예상과 같은지도 봅니다.</div>
+<h3 id="pr-tx"><span class="num">4-3</span>트랜잭션: BEGIN, COMMIT, ROLLBACK</h3>
+<p>트랜잭션은 여러 문장을 <b>전부 성공하거나 전부 없던 일로</b> 만드는 묶음입니다. <code>BEGIN</code>으로 시작하고, 마음에 들면 <code>COMMIT</code>(확정), 아니면 <code>ROLLBACK</code>(취소)합니다. 실수로 모든 행을 바꾼 상황을 되돌려 봅니다.</p>
+<pre class="code"><span class="k">BEGIN</span>;
+<span class="k">UPDATE</span> attendance <span class="k">SET</span> status = <span class="s">'absent'</span>;   <span class="c">-- WHERE를 빼먹었다!</span>
+<span class="k">SELECT</span> status, COUNT(*) <span class="k">AS</span> n <span class="k">FROM</span> attendance <span class="k">GROUP</span> <span class="k">BY</span> status;
+<span class="k">ROLLBACK</span>;
+
+<span class="k">SELECT</span> status, COUNT(*) <span class="k">AS</span> n <span class="k">FROM</span> attendance <span class="k">GROUP</span> <span class="k">BY</span> status <span class="k">ORDER</span> <span class="k">BY</span> status;</pre>
+<pre class="output">status  n
+------  --
+absent  18
+
+status   n
+-------  --
+absent   1
+late     3
+present  14</pre>
+<p>첫 결과는 “전부 absent 18건”이라는 사고 상황이고, <code>ROLLBACK</code> 뒤의 두 번째 결과는 원래 상태입니다. 두 번째 쓰임새는 <b>여러 단계가 함께 성공해야 하는 작업</b>입니다. 새 활동과 그 활동의 첫 출석을 함께 넣는데 두 번째 문장이 잘못된 참가자 코드 때문에 실패하는 경우입니다.</p>
+<pre class="code"><span class="k">BEGIN</span>;
+<span class="k">INSERT</span> <span class="k">INTO</span> activity (id, name, held_on, kind) <span class="k">VALUES</span> (9, <span class="s">'회고'</span>, <span class="s">'2027-01-17'</span>, <span class="s">'행사'</span>);
+<span class="k">INSERT</span> <span class="k">INTO</span> attendance (activity_id, member_code) <span class="k">VALUES</span> (9, <span class="s">'Z'</span>);
+<span class="k">ROLLBACK</span>;
+
+<span class="k">SELECT</span> COUNT(*) <span class="k">AS</span> new_activity <span class="k">FROM</span> activity <span class="k">WHERE</span> id = 9;</pre>
+<pre class="output">Error: FOREIGN KEY constraint failed
+
+new_activity
+------------
+0</pre>
+<p>두 번째 INSERT가 외래키 오류로 실패한 뒤 <code>ROLLBACK</code>하면 첫 INSERT까지 없던 일이 되어 <code>new_activity</code>는 0입니다. 반쯤만 들어간 상태가 남지 않는 것이 트랜잭션의 가치입니다.</p>
+<div class="table-wrap"><table class="ref">
+    <tr><th>명령</th><th>하는 일</th><th>비고</th></tr>
+    <tr><td><code>BEGIN</code></td><td>트랜잭션 시작</td><td>PostgreSQL은 <code>BEGIN</code> 또는 <code>START TRANSACTION</code></td></tr>
+    <tr><td><code>COMMIT</code></td><td>변경을 확정(영구 저장)</td><td>확정 뒤에는 ROLLBACK으로 못 되돌린다</td></tr>
+    <tr><td><code>ROLLBACK</code></td><td>BEGIN 이후의 변경을 모두 취소</td><td></td></tr>
+    <tr><td><code>SAVEPOINT 이름</code></td><td>트랜잭션 중간 저장 지점</td><td><code>ROLLBACK TO 이름</code>으로 거기까지만 취소</td></tr>
+    </table></div>
+<div class="note"><b>도구별 동작 차이</b><code>sqlite3</code> 터미널과 <code>psql</code>은 BEGIN을 쓰지 않으면 문장마다 자동 확정(autocommit)됩니다. DB Browser for SQLite는 변경을 임시로 쌓아 두었다가 <b>‘변경사항 쓰기(Write Changes)’</b>를 눌러야 파일에 저장됩니다. Python <code>sqlite3</code>의 <code>conn.commit()</code>을 빠뜨리면 프로그램이 끝날 때 변경이 사라집니다. 같은 SQL이라도 도구가 트랜잭션을 다루는 방식이 다릅니다.</div>
+<h3 id="pr-exam"><span class="num">4-4</span>시험형 SQL 연습</h3>
+<p>1장 스크립트로 만든 데이터를 처음 상태로 두고 풀어 보세요. 먼저 쿼리를 직접 쓰고, 결과를 예상한 다음, 아래 풀이와 비교하세요. 풀이는 한 가지 예시이며 같은 결과를 내는 다른 쿼리도 정답입니다. 정렬 지시가 없는 문제는 결과 행의 순서보다 내용이 중요합니다.</p>
     <ol>
       <li>
         가장 최근 세미나의 이름 한 개를 조회하세요. 날짜가 같으면 <code>id</code>가 큰 행을 고릅니다.
-        <details><summary>풀이와 결과</summary><pre><code>SELECT name FROM activity
-WHERE kind = '세미나'
-ORDER BY held_on DESC, id DESC
-LIMIT 1;</code></pre><p>보안 기초</p></details>
+        <details><summary>풀이와 결과</summary><pre class="code"><span class="k">SELECT</span> name <span class="k">FROM</span> activity
+<span class="k">WHERE</span> kind = <span class="s">'세미나'</span>
+<span class="k">ORDER</span> <span class="k">BY</span> held_on <span class="k">DESC</span>, id <span class="k">DESC</span>
+<span class="k">LIMIT</span> 1;</pre>
+<pre class="output">name
+--------
+CTF 연습</pre></details>
       </li>
       <li>
         활동이 두 건 이상 있는 종류와 건수를 조회하세요.
-        <details><summary>풀이와 결과</summary><pre><code>SELECT kind, COUNT(*) AS total
-FROM activity
-GROUP BY kind
-HAVING COUNT(*) &gt;= 2;</code></pre><p>세미나, 2건. 원본 행은 <code>WHERE</code>, 묶은 결과는 <code>HAVING</code>으로 거릅니다.</p></details>
+        <details><summary>풀이와 결과</summary><pre class="code"><span class="k">SELECT</span> kind, COUNT(*) <span class="k">AS</span> total
+<span class="k">FROM</span> activity
+<span class="k">GROUP</span> <span class="k">BY</span> kind
+<span class="k">HAVING</span> COUNT(*) &gt;= 2
+<span class="k">ORDER</span> <span class="k">BY</span> kind;</pre>
+<pre class="output">kind      total
+--------  -----
+세미나    3
+스터디    2
+프로젝트  2</pre><p>원본 행은 <code>WHERE</code>, 묶은 결과는 <code>HAVING</code>으로 거릅니다.</p></details>
       </li>
       <li>
         출석 기록이 한 건도 없는 활동을 찾으세요.
-        <details><summary>풀이와 결과</summary><pre><code>SELECT a.name
-FROM activity AS a
-LEFT JOIN attendance AS t ON t.activity_id = a.id
-GROUP BY a.id, a.name
-HAVING COUNT(t.id) = 0;</code></pre><p>앱 제작</p></details>
+        <details><summary>풀이와 결과</summary><pre class="code"><span class="k">SELECT</span> a.name
+<span class="k">FROM</span> activity <span class="k">AS</span> a
+<span class="k">LEFT</span> <span class="k">JOIN</span> attendance <span class="k">AS</span> t <span class="k">ON</span> t.activity_id = a.id
+<span class="k">GROUP</span> <span class="k">BY</span> a.id, a.name
+<span class="k">HAVING</span> COUNT(t.id) = 0
+<span class="k">ORDER</span> <span class="k">BY</span> a.id;</pre>
+<pre class="output">name
+--------
+앱 제작
+CTF 연습
+총회</pre><p><code>NOT EXISTS</code>로 써도 같은 결과입니다.</p></details>
+      </li>
+      <li>
+        참가자 코드별로 실제 출석(<code>present</code> 또는 <code>late</code>) 횟수를 구하고, 3회 이상인 코드만 많은 순으로 보이세요.
+        <details><summary>풀이와 결과</summary><pre class="code"><span class="k">SELECT</span> member_code, COUNT(*) <span class="k">AS</span> times
+<span class="k">FROM</span> attendance
+<span class="k">WHERE</span> status <span class="k">IN</span> (<span class="s">'present'</span>, <span class="s">'late'</span>)
+<span class="k">GROUP</span> <span class="k">BY</span> member_code
+<span class="k">HAVING</span> COUNT(*) &gt;= 3
+<span class="k">ORDER</span> <span class="k">BY</span> times <span class="k">DESC</span>, member_code;</pre>
+<pre class="output">member_code  times
+-----------  -----
+A            4
+B            3
+C            3</pre><p>결석(<code>absent</code>)은 <code>WHERE</code>에서 먼저 뺍니다. 그래야 D의 3건 중 결석 1건이 빠진 2건으로 세어져 목록에서 제외됩니다.</p></details>
+      </li>
+      <li>
+        지각(<code>late</code>) 기록이 있는 활동의 이름과 지각 인원을 보이세요.
+        <details><summary>풀이와 결과</summary><pre class="code"><span class="k">SELECT</span> a.name, COUNT(*) <span class="k">AS</span> late_count
+<span class="k">FROM</span> activity <span class="k">AS</span> a
+<span class="k">JOIN</span> attendance <span class="k">AS</span> t <span class="k">ON</span> t.activity_id = a.id
+<span class="k">WHERE</span> t.status = <span class="s">'late'</span>
+<span class="k">GROUP</span> <span class="k">BY</span> a.id, a.name
+<span class="k">ORDER</span> <span class="k">BY</span> a.id;</pre>
+<pre class="output">name        late_count
+----------  ----------
+웹 세미나   1
+SQL 스터디  1
+해커톤      1</pre></details>
+      </li>
+      <li>
+        종류별 평균 정원을 소수 첫째 자리까지 구하고, 정원 정보가 하나도 없는 종류는 ‘정보 없음’으로 보이세요.
+        <details><summary>풀이와 결과</summary><pre class="code"><span class="k">SELECT</span> kind,
+       COALESCE(<span class="k">CAST</span>(ROUND(AVG(capacity), 1) <span class="k">AS</span> <span class="k">TEXT</span>), <span class="s">'정보 없음'</span>) <span class="k">AS</span> avg_capacity
+<span class="k">FROM</span> activity
+<span class="k">GROUP</span> <span class="k">BY</span> kind
+<span class="k">ORDER</span> <span class="k">BY</span> kind;</pre>
+<pre class="output">kind      avg_capacity
+--------  ------------
+세미나    30.0
+스터디    8.0
+프로젝트  40.0
+행사      정보 없음</pre><p><code>AVG</code>는 NULL을 건너뛰므로 프로젝트는 해커톤 하나(40)로 평균이 계산되고, 행사는 모두 NULL이라 결과가 NULL입니다.</p></details>
+      </li>
+      <li>
+        4학년 참가자가 출석한 적이 있는 활동의 이름을 중복 없이 날짜순으로 보이세요.
+        <details><summary>풀이와 결과</summary><pre class="code"><span class="k">SELECT</span> <span class="k">DISTINCT</span> a.name, a.held_on
+<span class="k">FROM</span> activity <span class="k">AS</span> a
+<span class="k">JOIN</span> attendance <span class="k">AS</span> t <span class="k">ON</span> t.activity_id = a.id
+<span class="k">JOIN</span> member <span class="k">AS</span> m <span class="k">ON</span> m.code = t.member_code
+<span class="k">WHERE</span> m.grade = 4
+<span class="k">ORDER</span> <span class="k">BY</span> a.held_on, a.name;</pre>
+<pre class="output">name             held_on
+---------------  ----------
+알고리즘 스터디  2026-12-12
+해커톤           2026-12-19</pre><p><code>DISTINCT</code>가 없으면 한 활동에 4학년이 둘 이상 출석했을 때 중복 행이 나올 수 있습니다.</p></details>
       </li>
     </ol>
-    <label class="done-check"><input type="checkbox" data-done="practice"> 4장 완료</label>
+<div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. <code>UPDATE</code> 쿼리를 실행하기 전에 같은 <code>WHERE</code>로 <code>SELECT</code>를 먼저 돌리는 이유는?</summary><span class="ans">대상 행과 건수를 미리 확인하려고</span> — WHERE가 틀리면 엉뚱한 행이 바뀌거나 전부 바뀝니다. SELECT로 본 행 수가 곧 바뀔 행 수입니다.</details>
+    <details><summary>Q2. <code>BEGIN</code> 이후 <code>COMMIT</code> 없이 <code>ROLLBACK</code>하면 변경은 어떻게 되나요?</summary><span class="ans">BEGIN 이후의 변경이 모두 취소된다</span> — 트랜잭션 안의 INSERT/UPDATE/DELETE가 한꺼번에 사라집니다.</details>
+    <details><summary>Q3. <code>INSERT INTO attendance VALUES (6, 'B')</code>처럼 열 이름을 생략하면 왜 위험한가요?</summary><span class="ans">열 순서·개수가 바뀌면 값이 엉뚱한 열에 들어가거나 오류</span> — 이 문장은 열이 4개(id, activity_id, member_code, status)인데 값이 2개라 오류입니다. 열 이름을 항상 적으면 표 구조가 바뀌어도 안전합니다.</details>
+    <details><summary>Q4. <code>DELETE FROM activity WHERE id = 1;</code>이 거부되는 이유는?</summary><span class="ans">출석 표가 활동 1을 참조하고 있어서(외래키)</span> — 참조되는 행을 지우면 출석 기록이 존재하지 않는 활동을 가리키게 되므로 데이터베이스가 막습니다.</details>
+  </div>
+<div class="tip"><b>🧩 4장 미니 과제</b>새 활동 ‘정리 세션’(id 10, 2027-01-24, 종류 ‘스터디’)을 트랜잭션 안에서 넣고, 참가자 A와 B의 출석을 함께 넣은 뒤 <code>COMMIT</code>하세요. 이어서 같은 트랜잭션 방식으로 참가자 코드 ‘Q’의 출석을 넣어 실패시킨 뒤 <code>ROLLBACK</code>하고 모두 되돌아갔는지 <code>COUNT(*)</code>로 확인하세요. 마지막으로 ‘정리 세션’의 정원을 12로 수정하되, SELECT로 대상 1건을 먼저 확인하세요.</div>
+<label class="done-check"><input type="checkbox" data-done="practice"> 4장 완료</label>
   </section>
   <section class="part" id="analysis" data-part="analysis">
     <h2>5. 요약 결과 검증하기</h2>
-    <p class="lead">여러 표를 연결한 뒤에는 어떤 행을 세는지 먼저 확인합니다. <code>WITH</code>로 중간 결과에 이름을 붙이면 집계의 근거를 읽기 쉽습니다.</p>
-    <p>앞 장의 <code>activity</code>와 <code>attendance</code>를 만든 뒤 실행하세요. <code>COUNT(DISTINCT ...)</code>는 같은 참가 코드가 여러 번 기록돼도 한 명으로 셉니다. 실제 서비스에서는 그 코드가 사람을 안정적으로 식별하는지도 검토해야 합니다.</p>
-    <pre><code>WITH headcount AS (
-  SELECT activity_id, COUNT(DISTINCT participant_code) AS people
-  FROM attendance
-  GROUP BY activity_id
+    <p class="lead">숫자를 만드는 쿼리는 틀려도 오류가 나지 않고 그럴듯한 숫자를 돌려줍니다. 그래서 요약을 만들 때는 계산 도구(윈도 함수, <code>CASE</code>, 날짜 함수)를 익히는 것만큼, 만든 결과를 <b>검증하는 방법</b>이 중요합니다. 이 장의 예제는 앞 장의 <code>activity</code>, <code>member</code>, <code>attendance</code> 데이터를 그대로 씁니다.</p>
+    <div class="note"><b>깨끗한 DB에서 시작하세요</b>이 장의 예제는 1장 설정 스크립트를 새로 실행한 깨끗한 DB에서 시작하고, 위에서 아래로 차례로 실행했을 때 출력과 같게 맞춰 두었습니다. 5-4의 경계 데이터 예제는 <code>BEGIN</code> … <code>ROLLBACK</code>으로 감싸 두었습니다.</div>
+<h3 id="an-window"><span class="num">5-1</span>윈도 함수 기초</h3>
+<p><code>GROUP BY</code>는 행을 묶어 줄이지만, <b>윈도 함수</b>는 행을 그대로 두고 옆에 계산 열을 붙입니다. 모양은 <code>함수() OVER (PARTITION BY … ORDER BY …)</code>입니다. <code>PARTITION BY</code>는 그룹을 나누고(생략하면 전체가 한 그룹), <code>ORDER BY</code>는 그룹 안의 순서를 정합니다. SQLite 3.25 이상과 PostgreSQL에서 쓸 수 있습니다.</p>
+<div class="table-wrap"><table class="ref">
+    <tr><th>함수</th><th>하는 일</th><th>동점일 때</th></tr>
+    <tr><td><code>ROW_NUMBER()</code></td><td>1, 2, 3, … 순번</td><td>동점도 서로 다른 번호 (ORDER BY에 id 같은 기준을 더해야 안정적)</td></tr>
+    <tr><td><code>RANK()</code></td><td>순위</td><td>같은 순위를 주고 다음 순위를 건너뜀 (1, 2, 2, 2, 5)</td></tr>
+    <tr><td><code>DENSE_RANK()</code></td><td>촘촘한 순위</td><td>같은 순위를 주고 건너뛰지 않음 (1, 2, 2, 2, 3)</td></tr>
+    <tr><td><code>SUM(열) OVER (ORDER BY …)</code></td><td>누적 합계</td><td>ORDER BY 값이 같은 행끼리는 한꺼번에 합산됨 → 기준에 id를 더해 순서를 확정</td></tr>
+    <tr><td><code>LAG(열)</code>/<code>LEAD(열)</code></td><td>이전/다음 행의 값</td><td>첫/마지막 행은 NULL</td></tr>
+    </table></div>
+<p>정원이 있는 활동의 순위를 세 함수로 비교합니다. 정원 30이 세 개 겹치는 구간을 보세요.</p>
+<pre class="code"><span class="k">SELECT</span> name, capacity,
+       <span class="k">ROW_NUMBER</span>() <span class="k">OVER</span> (<span class="k">ORDER</span> <span class="k">BY</span> capacity <span class="k">DESC</span>, id) <span class="k">AS</span> rn,
+       <span class="k">RANK</span>()       <span class="k">OVER</span> (<span class="k">ORDER</span> <span class="k">BY</span> capacity <span class="k">DESC</span>)     <span class="k">AS</span> rk,
+       <span class="k">DENSE_RANK</span>() <span class="k">OVER</span> (<span class="k">ORDER</span> <span class="k">BY</span> capacity <span class="k">DESC</span>)     <span class="k">AS</span> drk
+<span class="k">FROM</span> activity
+<span class="k">WHERE</span> capacity <span class="k">IS</span> <span class="k">NOT</span> <span class="k">NULL</span>
+<span class="k">ORDER</span> <span class="k">BY</span> capacity <span class="k">DESC</span>, id;</pre>
+<pre class="output">name             capacity  rn  rk  drk
+---------------  --------  --  --  ---
+해커톤           40        1   1   1
+웹 세미나        30        2   2   2
+보안 기초        30        3   2   2
+CTF 연습         30        4   2   2
+SQL 스터디       8         5   5   3
+알고리즘 스터디  8         6   5   3</pre>
+<p>누적 합계도 같은 방식입니다. 날짜순으로 출석 기록이 얼마나 쌓였는지 봅니다. <code>ORDER BY</code>에 날짜가 같은 두 활동(보안 기초, SQL 스터디)의 순서를 id로 확정했습니다.</p>
+<pre class="code"><span class="k">WITH</span> headcount <span class="k">AS</span> (
+  <span class="k">SELECT</span> activity_id, COUNT(*) <span class="k">AS</span> people
+  <span class="k">FROM</span> attendance
+  <span class="k">GROUP</span> <span class="k">BY</span> activity_id
 )
-SELECT a.name, COALESCE(h.people, 0) AS people
-FROM activity AS a
-LEFT JOIN headcount AS h ON h.activity_id = a.id
-ORDER BY a.id;</code></pre>
-    <p>결과는 웹 세미나 2명, 앱 제작 0명, 보안 기초 1명입니다. <code>LEFT JOIN</code>은 출석이 없는 활동도 남기고, <code>COALESCE</code>는 비어 있는 수를 0으로 표시합니다.</p>
-    <p><b>독립 실습</b> — 두 명 이상 출석한 활동의 이름을 조회하세요. 먼저 <code>headcount</code>의 활동별 수를 확인하고, 바깥 쿼리에 <code>WHERE h.people &gt;= 2</code>를 추가해 '웹 세미나'만 남는지 봅니다.</p>
-    <h3>검증 사례 · 출석자가 0명인 행 살리기</h3>
-    <p>활동별 출석자 표에서 취소한 사람은 제외합니다. 취소만 있는 활동과 출석 기록 자체가 없는 활동은 표에 0명으로 남겨야 합니다.</p>
-    <pre><code>WITH activity(id, name) AS (
-  VALUES (1, '웹'), (2, '앱'), (3, 'SQL')
-), attendance(activity_id, status) AS (
-  VALUES (1, 'present'), (1, 'cancelled'), (2, 'cancelled')
+<span class="k">SELECT</span> a.name, h.people,
+       SUM(h.people) <span class="k">OVER</span> (<span class="k">ORDER</span> <span class="k">BY</span> a.held_on, a.id) <span class="k">AS</span> running_total
+<span class="k">FROM</span> activity <span class="k">AS</span> a
+<span class="k">JOIN</span> headcount <span class="k">AS</span> h <span class="k">ON</span> h.activity_id = a.id
+<span class="k">ORDER</span> <span class="k">BY</span> a.held_on, a.id;</pre>
+<pre class="output">name             people  running_total
+---------------  ------  -------------
+웹 세미나        4       4
+보안 기초        3       7
+SQL 스터디       3       10
+알고리즘 스터디  4       14
+해커톤           4       18</pre>
+<p><code>PARTITION BY</code>를 쓰면 그룹마다 따로 순번을 매깁니다. 아래는 참가자마다 출석한(present/late) 활동을 날짜순으로 번호 매긴 뒤 <b>1번만</b> 남겨 “첫 출석”을 찾습니다. 윈도 함수 결과는 <code>WHERE</code>에서 바로 쓸 수 없어서 CTE나 서브쿼리로 한 번 감쌉니다.</p>
+<pre class="code"><span class="k">WITH</span> ranked <span class="k">AS</span> (
+  <span class="k">SELECT</span> t.member_code, a.name, a.held_on,
+         <span class="k">ROW_NUMBER</span>() <span class="k">OVER</span> (
+           <span class="k">PARTITION</span> <span class="k">BY</span> t.member_code
+           <span class="k">ORDER</span> <span class="k">BY</span> a.held_on, a.id
+         ) <span class="k">AS</span> rn
+  <span class="k">FROM</span> attendance <span class="k">AS</span> t
+  <span class="k">JOIN</span> activity <span class="k">AS</span> a <span class="k">ON</span> a.id = t.activity_id
+  <span class="k">WHERE</span> t.status <span class="k">IN</span> (<span class="s">'present'</span>, <span class="s">'late'</span>)
 )
-SELECT a.name, COUNT(t.activity_id) AS present_count
-FROM activity AS a
-LEFT JOIN attendance AS t
-  ON t.activity_id = a.id AND t.status = 'present'
-GROUP BY a.id, a.name
-ORDER BY a.id;</code></pre>
-    <p>결과는 <code>웹 1</code>, <code>앱 0</code>, <code>SQL 0</code>입니다. <code>ON</code>에서 조건을 걸면 출석한 행만 의미 있게 연결하고 활동은 유지합니다. 조건을 <code>WHERE</code>로 옮기면 0명인 두 행이 사라집니다.</p>
+<span class="k">SELECT</span> member_code, name <span class="k">AS</span> first_activity, held_on
+<span class="k">FROM</span> ranked
+<span class="k">WHERE</span> rn = 1
+<span class="k">ORDER</span> <span class="k">BY</span> member_code;</pre>
+<pre class="output">member_code  first_activity   held_on
+-----------  ---------------  ----------
+A            웹 세미나        2026-12-02
+B            웹 세미나        2026-12-02
+C            웹 세미나        2026-12-02
+D            알고리즘 스터디  2026-12-12
+E            보안 기초        2026-12-09
+F            SQL 스터디       2026-12-09
+G            알고리즘 스터디  2026-12-12
+H            해커톤           2026-12-19</pre>
+<div class="warn"><b>윈도 함수는 WHERE에 못 씁니다</b>실행 순서에서 윈도 함수는 <code>WHERE</code>보다 뒤에 계산되므로 <code>WHERE ROW_NUMBER() OVER (…) = 1</code>은 오류입니다. 위처럼 한 겹 감싼 바깥 쿼리에서 거릅니다. 또 <code>SUM(…) OVER (ORDER BY 날짜)</code>에서 날짜가 같은 행이 있으면 그 행들이 한꺼번에 더해져 누적값이 건너뛰는 것처럼 보입니다. 동점이 생길 수 있는 열만 정렬 기준으로 쓰지 마세요.</div>
+<h3 id="an-case"><span class="num">5-2</span>CASE WHEN으로 분류하고 조건부 집계하기</h3>
+<p><code>CASE WHEN 조건 THEN 값 … ELSE 값 END</code>는 SQL의 if–else입니다. 위에서부터 처음 참인 분기의 값을 돌려주고, 아무것도 맞지 않으면 <code>ELSE</code>(생략하면 NULL)입니다.</p>
+<pre class="code"><span class="k">SELECT</span> name, capacity,
+       <span class="k">CASE</span>
+         <span class="k">WHEN</span> capacity <span class="k">IS</span> <span class="k">NULL</span> <span class="k">THEN</span> <span class="s">'미정'</span>
+         <span class="k">WHEN</span> capacity &gt;= 30   <span class="k">THEN</span> <span class="s">'대형'</span>
+         <span class="k">ELSE</span> <span class="s">'소형'</span>
+       <span class="k">END</span> <span class="k">AS</span> size
+<span class="k">FROM</span> activity
+<span class="k">ORDER</span> <span class="k">BY</span> id;</pre>
+<pre class="output">name             capacity  size
+---------------  --------  ----
+웹 세미나        30        대형
+앱 제작                    미정
+보안 기초        30        대형
+SQL 스터디       8         소형
+알고리즘 스터디  8         소형
+해커톤           40        대형
+CTF 연습         30        대형
+총회                       미정</pre>
+<p><code>CASE</code>를 집계 함수 안에 넣으면 한 번의 조회로 상태별 건수를 가로로 펼칠 수 있습니다(조건부 집계). 출석이 없는 활동도 0으로 남기려고 <code>LEFT JOIN</code>과 함께 씁니다. 짝이 없는 행은 <code>t.status</code>가 NULL이라 어느 <code>WHEN</code>에도 맞지 않고 <code>ELSE 0</code>이 됩니다.</p>
+<pre class="code"><span class="k">SELECT</span> a.name,
+       SUM(<span class="k">CASE</span> <span class="k">WHEN</span> t.status = <span class="s">'present'</span> <span class="k">THEN</span> 1 <span class="k">ELSE</span> 0 <span class="k">END</span>) <span class="k">AS</span> present_cnt,
+       SUM(<span class="k">CASE</span> <span class="k">WHEN</span> t.status = <span class="s">'late'</span>    <span class="k">THEN</span> 1 <span class="k">ELSE</span> 0 <span class="k">END</span>) <span class="k">AS</span> late_cnt,
+       SUM(<span class="k">CASE</span> <span class="k">WHEN</span> t.status = <span class="s">'absent'</span>  <span class="k">THEN</span> 1 <span class="k">ELSE</span> 0 <span class="k">END</span>) <span class="k">AS</span> absent_cnt
+<span class="k">FROM</span> activity <span class="k">AS</span> a
+<span class="k">LEFT</span> <span class="k">JOIN</span> attendance <span class="k">AS</span> t <span class="k">ON</span> t.activity_id = a.id
+<span class="k">GROUP</span> <span class="k">BY</span> a.id, a.name
+<span class="k">ORDER</span> <span class="k">BY</span> a.id;</pre>
+<pre class="output">name             present_cnt  late_cnt  absent_cnt
+---------------  -----------  --------  ----------
+웹 세미나        2            1         1
+앱 제작          0            0         0
+보안 기초        3            0         0
+SQL 스터디       2            1         0
+알고리즘 스터디  4            0         0
+해커톤           3            1         0
+CTF 연습         0            0         0
+총회             0            0         0</pre>
+<div class="tip"><b>순서에 주의</b><code>CASE</code>는 위에서부터 평가합니다. <code>WHEN capacity &gt;= 30</code>을 <code>IS NULL</code> 검사보다 위에 두면 NULL 행이 어느 분기에도 안 걸리고 <code>ELSE</code>(소형)로 빠집니다. 더 좁은 조건이나 NULL 검사를 먼저 쓰세요.</div>
+<h3 id="an-date"><span class="num">5-3</span>날짜 다루기: 월별 집계와 날짜 계산</h3>
+<p>월별·주별 요약은 날짜에서 연-월 부분만 떼어 <code>GROUP BY</code>하면 됩니다. 이 부분은 데이터베이스마다 함수가 달라서 같은 목적의 함수 이름을 비교해 두는 것이 좋습니다.</p>
+<div class="table-wrap"><table class="ref">
+    <tr><th>하고 싶은 일</th><th>SQLite</th><th>PostgreSQL</th></tr>
+    <tr><td>연-월 문자열</td><td><code>strftime('%Y-%m', held_on)</code></td><td><code>to_char(held_on, 'YYYY-MM')</code></td></tr>
+    <tr><td>월 첫날로 내림</td><td><code>date(held_on, 'start of month')</code></td><td><code>date_trunc('month', held_on)</code></td></tr>
+    <tr><td>7일 뒤</td><td><code>date(held_on, '+7 days')</code></td><td><code>held_on + 7</code> 또는 <code>+ INTERVAL '7 days'</code></td></tr>
+    <tr><td>날짜 차이(일)</td><td><code>julianday(b) - julianday(a)</code></td><td><code>b - a</code> (둘 다 DATE일 때)</td></tr>
+    <tr><td>요일 (0=일요일)</td><td><code>strftime('%w', held_on)</code></td><td><code>EXTRACT(DOW FROM held_on)</code></td></tr>
+    <tr><td>오늘 날짜</td><td><code>date('now')</code></td><td><code>CURRENT_DATE</code></td></tr>
+    </table></div>
+<pre class="code"><span class="k">SELECT</span> strftime(<span class="s">'%Y-%m'</span>, held_on) <span class="k">AS</span> month,
+       COUNT(*) <span class="k">AS</span> activities
+<span class="k">FROM</span> activity
+<span class="k">GROUP</span> <span class="k">BY</span> strftime(<span class="s">'%Y-%m'</span>, held_on)
+<span class="k">ORDER</span> <span class="k">BY</span> month;</pre>
+<pre class="output">month    activities
+-------  ----------
+2026-12  6
+2027-01  2</pre>
+<pre class="code"><span class="k">SELECT</span> name, held_on,
+       date(held_on, <span class="s">'+7 days'</span>) <span class="k">AS</span> next_week,
+       <span class="k">CAST</span>(julianday(held_on) - julianday(<span class="s">'2026-12-02'</span>) <span class="k">AS</span> <span class="k">INTEGER</span>) <span class="k">AS</span> days_since_first
+<span class="k">FROM</span> activity
+<span class="k">ORDER</span> <span class="k">BY</span> id
+<span class="k">LIMIT</span> 4;</pre>
+<pre class="output">name        held_on     next_week   days_since_first
+----------  ----------  ----------  ----------------
+웹 세미나   2026-12-02  2026-12-09  0
+앱 제작     2026-12-05  2026-12-12  3
+보안 기초   2026-12-09  2026-12-16  7
+SQL 스터디  2026-12-09  2026-12-16  7</pre>
+<div class="warn"><b>날짜 문자열이 틀리면 조용히 NULL</b>SQLite의 날짜 함수는 형식이 맞지 않으면(예: <code>'2026-12-9'</code>) 오류 없이 NULL을 돌려줍니다. 그러면 월별 집계에서 그 행이 NULL 그룹으로 빠집니다. 집계가 이상할 때는 <code>WHERE date(held_on) IS NULL</code>로 잘못된 날짜가 있는지 먼저 찾아보세요. “오늘 이후” 같은 조건은 실행하는 날마다 결과가 달라지므로 테스트·검증에는 날짜를 고정해서 쓰는 편이 낫습니다.</div>
+<h3 id="an-verify"><span class="num">5-4</span>결과 검증하기</h3>
+<p>쿼리가 오류 없이 끝났다고 맞는 것은 아닙니다. 다음 네 가지를 습관으로 만드세요.</p>
+    <ol>
+      <li><b>손으로 기대값 계산</b>: 작은 데이터에서 직접 답을 구해 쿼리 결과와 비교합니다. 활동 1의 출석은 A 출석, B 출석, C 지각, D 결석이므로 present 2, late 1, absent 1이어야 합니다. 위 5-2 표의 웹 세미나 행과 같은가요?</li>
+      <li><b>합계 맞춰 보기</b>: 그룹별 숫자를 모두 더하면 전체 숫자와 같아야 합니다. 다르면 조인이나 필터에서 행이 사라졌거나 늘어난 것입니다.</li>
+      <li><b>행 수 비교</b>: 활동 수(8)와 결과 행 수를 비교합니다. LEFT JOIN으로 남겨야 할 행이 사라졌는지 한눈에 보입니다.</li>
+      <li><b>경계 데이터 넣어 보기</b>: 월말·월초, 같은 날짜, NULL, 정원 0 같은 극단 값을 일부러 넣고 쿼리가 맞게 동작하는지 봅니다.</li>
+    </ol>
+<pre class="code"><span class="k">WITH</span> per_activity <span class="k">AS</span> (
+  <span class="k">SELECT</span> a.id, COUNT(t.id) <span class="k">AS</span> participants
+  <span class="k">FROM</span> activity <span class="k">AS</span> a
+  <span class="k">LEFT</span> <span class="k">JOIN</span> attendance <span class="k">AS</span> t <span class="k">ON</span> t.activity_id = a.id
+  <span class="k">GROUP</span> <span class="k">BY</span> a.id
+)
+<span class="k">SELECT</span> (<span class="k">SELECT</span> COUNT(*) <span class="k">FROM</span> per_activity) <span class="k">AS</span> result_rows,
+       (<span class="k">SELECT</span> COUNT(*) <span class="k">FROM</span> activity)     <span class="k">AS</span> activity_rows,
+       (<span class="k">SELECT</span> SUM(participants) <span class="k">FROM</span> per_activity) <span class="k">AS</span> grouped_total,
+       (<span class="k">SELECT</span> COUNT(*) <span class="k">FROM</span> attendance)   <span class="k">AS</span> table_total;</pre>
+<pre class="output">result_rows  activity_rows  grouped_total  table_total
+-----------  -------------  -------------  -----------
+8            8              18             18</pre>
+<p>네 숫자가 8, 8, 18, 18로 맞아야 합니다. 이제 경계 데이터를 넣어 월별 집계가 맞는지 봅니다. 12월 마지막 날과 1월 첫날에 활동을 하나씩 추가합니다.</p>
+<pre class="code"><span class="k">BEGIN</span>;
+<span class="k">INSERT</span> <span class="k">INTO</span> activity (id, name, held_on, kind) <span class="k">VALUES</span>
+  (9,  <span class="s">'송년회'</span>, <span class="s">'2026-12-31'</span>, <span class="s">'행사'</span>),
+  (10, <span class="s">'신년회'</span>, <span class="s">'2027-01-01'</span>, <span class="s">'행사'</span>);
+
+<span class="k">SELECT</span> strftime(<span class="s">'%Y-%m'</span>, held_on) <span class="k">AS</span> month, COUNT(*) <span class="k">AS</span> activities
+<span class="k">FROM</span> activity
+<span class="k">GROUP</span> <span class="k">BY</span> strftime(<span class="s">'%Y-%m'</span>, held_on)
+<span class="k">ORDER</span> <span class="k">BY</span> month;
+<span class="k">ROLLBACK</span>;</pre>
+<pre class="output">month    activities
+-------  ----------
+2026-12  7
+2027-01  3</pre>
+<p>12월 7건(기존 6 + 송년회), 1월 3건(기존 2 + 신년회)으로 갈라지면 맞습니다. 이 사례에서 <code>held_on</code>을 <code>'2027-01-01 00:00'</code>처럼 시간이 붙은 문자열로 넣었다면 <code>= '2027-01-01'</code> 비교가 실패했을 것입니다. 경계 데이터는 이런 문제를 미리 드러냅니다.</p>
+<h3 id="an-case-study"><span class="num">5-5</span>검증 사례: 출석자가 0명인 행 살리기</h3>
+<p>활동별 출석자 표에서 취소한 사람은 제외합니다. 취소만 있는 활동과 출석 기록 자체가 없는 활동은 표에 0명으로 남겨야 합니다. 아래는 별도 표 없이 <code>VALUES</code>로 만든 자체 데이터입니다.</p>
+<pre class="code"><span class="k">WITH</span> activity(id, name) <span class="k">AS</span> (
+  <span class="k">VALUES</span> (1, <span class="s">'웹'</span>), (2, <span class="s">'앱'</span>), (3, <span class="s">'SQL'</span>)
+), attendance(activity_id, status) <span class="k">AS</span> (
+  <span class="k">VALUES</span> (1, <span class="s">'present'</span>), (1, <span class="s">'cancelled'</span>), (2, <span class="s">'cancelled'</span>)
+)
+<span class="k">SELECT</span> a.name, COUNT(t.activity_id) <span class="k">AS</span> present_count
+<span class="k">FROM</span> activity <span class="k">AS</span> a
+<span class="k">LEFT</span> <span class="k">JOIN</span> attendance <span class="k">AS</span> t
+  <span class="k">ON</span> t.activity_id = a.id <span class="k">AND</span> t.status = <span class="s">'present'</span>
+<span class="k">GROUP</span> <span class="k">BY</span> a.id, a.name
+<span class="k">ORDER</span> <span class="k">BY</span> a.id;</pre>
+<pre class="output">name  present_count
+----  -------------
+웹    1
+앱    0
+SQL   0</pre>
+<p>결과는 <code>웹 1</code>, <code>앱 0</code>, <code>SQL 0</code>입니다. <code>ON</code>에서 조건을 걸면 출석한 행만 의미 있게 연결하고 활동은 유지합니다. 같은 조건을 <code>WHERE</code>로 옮기면 어떻게 되는지 확인해 보세요.</p>
+<pre class="code"><span class="k">WITH</span> activity(id, name) <span class="k">AS</span> (
+  <span class="k">VALUES</span> (1, <span class="s">'웹'</span>), (2, <span class="s">'앱'</span>), (3, <span class="s">'SQL'</span>)
+), attendance(activity_id, status) <span class="k">AS</span> (
+  <span class="k">VALUES</span> (1, <span class="s">'present'</span>), (1, <span class="s">'cancelled'</span>), (2, <span class="s">'cancelled'</span>)
+)
+<span class="k">SELECT</span> a.name, COUNT(t.activity_id) <span class="k">AS</span> present_count
+<span class="k">FROM</span> activity <span class="k">AS</span> a
+<span class="k">LEFT</span> <span class="k">JOIN</span> attendance <span class="k">AS</span> t <span class="k">ON</span> t.activity_id = a.id
+<span class="k">WHERE</span> t.status = <span class="s">'present'</span>
+<span class="k">GROUP</span> <span class="k">BY</span> a.id, a.name
+<span class="k">ORDER</span> <span class="k">BY</span> a.id;</pre>
+<pre class="output">name  present_count
+----  -------------
+웹    1</pre>
+<p>0명인 앱과 SQL이 결과에서 사라졌습니다. <code>WHERE</code>는 LEFT JOIN 뒤에 실행되어 NULL 행을 탈락시키기 때문입니다.</p>
     <p><b>점검 순서</b> — 활동 수와 결과 행 수를 먼저 비교하세요. <code>COUNT(*)</code>로 바꿨을 때 없는 출석이 1로 보이는지 확인한 뒤, <a href="/study/sql/practice">SQL 실습</a>의 활동별 출석 문제로 이어가세요.</p>
-    <label class="done-check"><input type="checkbox" data-done="analysis"> 5장 완료</label>
+<div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. <code>RANK()</code>와 <code>DENSE_RANK()</code>는 동점이 있을 때 어떻게 다른가요?</summary><span class="ans">RANK는 순위를 건너뛰고 DENSE_RANK는 안 건너뛴다</span> — 1, 2, 2, 2 다음이 RANK는 5, DENSE_RANK는 3입니다. 등수 표를 만들 때 어느 쪽이 필요한지 정해야 합니다.</details>
+    <details><summary>Q2. 각 참가자의 “가장 먼저 출석한 활동”을 구할 때 <code>ROW_NUMBER() … = 1</code>을 어디에서 거르나요?</summary><span class="ans">CTE/서브쿼리로 감싼 바깥 쿼리의 WHERE</span> — 윈도 함수는 WHERE보다 늦게 계산되므로 한 겹 감싼 뒤 <code>WHERE rn = 1</code>로 거릅니다.</details>
+    <details><summary>Q3. 12월 31일 활동이 1월 집계에 들어가 있다면 가장 먼저 무엇을 의심해야 하나요?</summary><span class="ans">날짜 형식/시간대(문자열에 시간이 붙었는지, UTC 변환이 있었는지)</span> — 날짜 열 값의 형식과 시간대 변환을 확인합니다. <code>SELECT held_on FROM activity WHERE held_on LIKE '2026-12-31%'</code>처럼 실제 값을 봅니다.</details>
+    <details><summary>Q4. 그룹별 합계들을 더했더니 전체 건수(18)보다 큽니다. 어디가 틀렸을까요?</summary><span class="ans">조인 때문에 행이 늘어났을 가능성</span> — 다대일 조인 뒤 합산하면 같은 행이 여러 번 더해집니다. 조인 전후의 행 수를 비교하고, 센다면 <code>COUNT(DISTINCT …)</code>를 고려하세요.</details>
+  </div>
+<div class="tip"><b>🧩 5장 미니 과제</b>① 활동별로 출석(present·late)과 결석의 비율(%)을 한 줄에 보이는 쿼리를 <code>CASE</code>로 만들어 보세요(출석 기록이 없는 활동은 비율을 NULL로 둡니다. 0으로 나누기에 주의). ② 날짜순으로 활동에 1, 2, 3… 번호를 붙이되 같은 날짜는 id가 작은 쪽이 먼저가 되게 하세요. ③ 경계 데이터(정원이 정확히 평균과 같은 활동, 같은 날 세 번째 활동)를 하나씩 추가해 앞 쿼리들이 여전히 맞는지 확인하세요. 결과를 손으로 먼저 계산해 비교합니다.</div>
+<label class="done-check"><input type="checkbox" data-done="analysis"> 5장 완료</label>
   </section>
   <section class="part" id="integrity" data-part="integrity">
     <h2>6. 잘못된 기록 막기</h2>
-    <p class="lead">중복을 조회에서 숨기는 것보다 저장 시점에 막는 편이 안전합니다. 활동 번호의 유효성과 동일한 참가자의 중복 출석을 데이터베이스가 확인하게 합니다.</p>
-    <p>새 SQLite 연습 데이터베이스에서 차례로 실행하세요. SQLite는 연결마다 외래키 검사를 켜야 합니다.</p>
-    <pre><code>PRAGMA foreign_keys = ON;
-CREATE TABLE activity_log (
-  id INTEGER PRIMARY KEY,
-  name TEXT NOT NULL
+    <p class="lead">중복이나 존재하지 않는 활동을 쿼리에서 숨기는 것보다 저장 시점에 막는 편이 안전합니다. 이 장에서는 외래키와 <code>UNIQUE</code>로 데이터베이스가 직접 검사하게 하고, 인덱스로 조회를 빠르게 하며, 프로그램에서 SQL을 안전하게 쓰는 법과 표를 어떻게 나누면 좋은지까지 정리합니다.</p>
+    <div class="note"><b>깨끗한 DB에서 시작하세요</b>이 장의 예제는 1장 설정 스크립트를 새로 실행한 깨끗한 DB에서 시작하고, 위에서 아래로 차례로 실행했을 때 출력과 같게 맞춰 두었습니다. 6-1의 외래키 해제 실험은 끝에서 정리하고, 이후 6-2~6-4의 건수는 그 정리가 끝난 상태를 기준으로 합니다.</div>
+<h3 id="ig-fk"><span class="num">6-1</span>외래키와 ON DELETE 정책</h3>
+<p>외래키(<code>REFERENCES</code>)는 “이 값은 저 표에 실제로 있어야 한다”는 규칙입니다. <b>SQLite는 연결할 때마다 <code>PRAGMA foreign_keys = ON;</code>을 실행해야 검사합니다</b>(PostgreSQL은 항상 검사). 꺼져 있으면 존재하지 않는 활동 번호도 그냥 들어갑니다.</p>
+<pre class="code"><span class="k">INSERT</span> <span class="k">INTO</span> attendance (activity_id, member_code) <span class="k">VALUES</span> (99, <span class="s">'A'</span>);</pre>
+<pre class="output">Error: FOREIGN KEY constraint failed</pre>
+<p>스크립트가 켜 둔 상태에서는 위처럼 거부됩니다. 끈 상태에서는 어떻게 되는지, 그리고 이미 들어간 <b>고아 행</b>(부모가 없는 행)은 어떻게 찾는지 봅니다. 고아 행 찾기는 <code>LEFT JOIN … WHERE 부모.id IS NULL</code> 패턴입니다.</p>
+<pre class="code"><span class="k">PRAGMA</span> foreign_keys = OFF;
+<span class="k">INSERT</span> <span class="k">INTO</span> attendance (activity_id, member_code) <span class="k">VALUES</span> (99, <span class="s">'A'</span>);
+
+<span class="k">SELECT</span> t.id, t.activity_id
+<span class="k">FROM</span> attendance <span class="k">AS</span> t
+<span class="k">LEFT</span> <span class="k">JOIN</span> activity <span class="k">AS</span> a <span class="k">ON</span> a.id = t.activity_id
+<span class="k">WHERE</span> a.id <span class="k">IS</span> <span class="k">NULL</span>;
+
+<span class="c">-- 실험 정리: 고아 행을 지우고 검사를 다시 켠다</span>
+<span class="k">DELETE</span> <span class="k">FROM</span> attendance <span class="k">WHERE</span> activity_id = 99;
+<span class="k">PRAGMA</span> foreign_keys = <span class="k">ON</span>;</pre>
+<pre class="output">id  activity_id
+--  -----------
+19  99</pre>
+<p>부모 행을 지우거나 id를 바꿀 때 자식 행을 어떻게 할지는 <code>ON DELETE</code> 정책으로 정합니다.</p>
+<div class="table-wrap"><table class="ref">
+    <tr><th>정책</th><th>부모를 지우면</th><th>쓰임</th></tr>
+    <tr><td><code>NO ACTION</code> (기본) / <code>RESTRICT</code></td><td>자식이 있으면 삭제를 거부</td><td>기록을 함부로 지우면 안 될 때. 출석처럼 이력이 중요한 표</td></tr>
+    <tr><td><code>CASCADE</code></td><td>자식 행도 함께 삭제</td><td>부모 없이는 의미가 없는 자식. 위험하니 신중히</td></tr>
+    <tr><td><code>SET NULL</code></td><td>자식의 외래키 열을 NULL로</td><td>자식 열이 NULL을 허용할 때. “담당자 없음” 같은 관계</td></tr>
+    <tr><td><code>SET DEFAULT</code></td><td>자식의 외래키 열을 기본값으로</td><td>드물게 사용</td></tr>
+    </table></div>
+<p>아래는 활동을 지우면 그 출석이 함께 지워지도록 <code>CASCADE</code>를 건 작은 실험용 표입니다. 기본 키를 두 열로 잡은 <code>PRIMARY KEY (activity_id, participant_code)</code>가 같은 사람의 중복 출석도 막습니다.</p>
+<pre class="code"><span class="k">PRAGMA</span> foreign_keys = <span class="k">ON</span>;
+<span class="k">CREATE</span> <span class="k">TABLE</span> activity_log (
+  id   <span class="k">INTEGER</span> <span class="k">PRIMARY</span> <span class="k">KEY</span>,
+  name <span class="k">TEXT</span> <span class="k">NOT</span> <span class="k">NULL</span>
 );
-CREATE TABLE check_in (
-  activity_id INTEGER NOT NULL REFERENCES activity_log(id),
-  participant_code TEXT NOT NULL,
-  PRIMARY KEY (activity_id, participant_code)
+<span class="k">CREATE</span> <span class="k">TABLE</span> check_in (
+  activity_id      <span class="k">INTEGER</span> <span class="k">NOT</span> <span class="k">NULL</span> <span class="k">REFERENCES</span> activity_log(id) <span class="k">ON</span> <span class="k">DELETE</span> <span class="k">CASCADE</span>,
+  participant_code <span class="k">TEXT</span> <span class="k">NOT</span> <span class="k">NULL</span>,
+  <span class="k">PRIMARY</span> <span class="k">KEY</span> (activity_id, participant_code)
 );
-INSERT INTO activity_log VALUES (1, 'SQL 스터디');
-BEGIN;
-INSERT INTO check_in VALUES (1, 'A');
-COMMIT;
-SELECT * FROM check_in;</code></pre>
-    <p>조회 결과는 한 행입니다. 같은 <code>(1, 'A')</code>를 다시 넣으면 기본 키가 거부하고, 없는 활동 번호를 넣으면 외래키가 거부합니다. 여러 기록을 한 번에 바꾸는 경우에는 함께 성공하거나 되돌아가도록 트랜잭션을 설계합니다.</p>
-    <p><b>독립 실습</b> — 참가 코드 B가 활동 1에 출석하는 기록과 활동 99에 출석하는 기록을 각각 시도하세요. 조회 결과에 유효한 출석만 남는지 확인합니다.</p>
-    <label class="done-check"><input type="checkbox" data-done="integrity"> 6장 완료</label>
+<span class="k">INSERT</span> <span class="k">INTO</span> activity_log <span class="k">VALUES</span> (1, <span class="s">'SQL 스터디'</span>), (2, <span class="s">'웹 세미나'</span>);
+<span class="k">INSERT</span> <span class="k">INTO</span> check_in <span class="k">VALUES</span> (1, <span class="s">'A'</span>), (1, <span class="s">'B'</span>), (2, <span class="s">'A'</span>);
+
+<span class="k">INSERT</span> <span class="k">INTO</span> check_in <span class="k">VALUES</span> (1, <span class="s">'A'</span>);
+<span class="k">INSERT</span> <span class="k">INTO</span> check_in <span class="k">VALUES</span> (99, <span class="s">'A'</span>);
+
+<span class="k">DELETE</span> <span class="k">FROM</span> activity_log <span class="k">WHERE</span> id = 1;
+<span class="k">SELECT</span> * <span class="k">FROM</span> check_in;</pre>
+<pre class="output">Error: UNIQUE constraint failed: check_in.activity_id, check_in.participant_code
+
+Error: FOREIGN KEY constraint failed
+
+activity_id  participant_code
+-----------  ----------------
+2            A</pre>
+<p>같은 <code>(1, 'A')</code>를 다시 넣으면 기본 키가, 없는 활동 99를 넣으면 외래키가 거부합니다. 활동 1을 지우자 그 출석 두 건이 함께 사라지고 활동 2의 출석만 남습니다. <code>ON DELETE CASCADE</code>를 빼면 같은 DELETE가 <code>FOREIGN KEY constraint failed</code>로 거부됩니다.</p>
+<div class="warn"><b>CASCADE는 사고 범위를 키웁니다</b><code>CASCADE</code>가 걸린 부모 행을 지우면 자식 행이 연쇄로 사라지고, 되돌리려면 백업뿐입니다. 이력을 남겨야 하는 표에는 기본 정책(거부)을 쓰고, 지워야 할 때는 지우는 대신 <code>cancelled_at</code> 같은 열로 “취소됨”만 표시하는 방법(소프트 삭제)도 있습니다. SQLite에서 PRAGMA를 빼먹으면 이 모든 정책이 동작하지 않는다는 점도 잊지 마세요.</div>
+<h3 id="ig-unique"><span class="num">6-2</span>UNIQUE로 중복 출석 막기</h3>
+<p>1장 스크립트의 <code>attendance</code>에는 <code>UNIQUE (activity_id, member_code)</code>가 있어서 같은 사람이 같은 활동에 두 번 출석하는 것을 막습니다. 조회에서 <code>DISTINCT</code>로 숨기는 대신 저장 단계에서 막으니, 어떤 프로그램이 접속해도 같은 규칙이 적용됩니다.</p>
+<pre class="code"><span class="k">INSERT</span> <span class="k">INTO</span> attendance (activity_id, member_code) <span class="k">VALUES</span> (1, <span class="s">'A'</span>);</pre>
+<pre class="output">Error: UNIQUE constraint failed: attendance.activity_id, attendance.member_code</pre>
+<p>그런데 “이미 있으면 상태만 갱신하고, 없으면 새로 넣기”가 필요한 때가 많습니다. 이럴 때 오류를 잡아 다시 시도하는 대신 <b>UPSERT</b>(<code>ON CONFLICT</code>)를 씁니다. SQLite 3.24 이상과 PostgreSQL이 같은 문법을 지원합니다.</p>
+<pre class="code"><span class="k">INSERT</span> <span class="k">INTO</span> attendance (activity_id, member_code, status)
+<span class="k">VALUES</span> (1, <span class="s">'A'</span>, <span class="s">'late'</span>)
+<span class="k">ON</span> CONFLICT (activity_id, member_code)
+DO <span class="k">UPDATE</span> <span class="k">SET</span> status = excluded.status;
+
+<span class="k">SELECT</span> id, member_code, status
+<span class="k">FROM</span> attendance
+<span class="k">WHERE</span> activity_id = 1
+<span class="k">ORDER</span> <span class="k">BY</span> id;</pre>
+<pre class="output">id  member_code  status
+--  -----------  -------
+1   A            late
+2   B            present
+3   C            late
+4   D            absent</pre>
+<p><code>excluded</code>는 “넣으려다 충돌한 새 행”입니다. 기존 행(id 1)이 그대로 있고 상태만 <code>late</code>로 바뀌었습니다. 아무것도 바꾸지 않고 조용히 넘기려면 <code>DO NOTHING</code>을 씁니다.</p>
+<p>제약이 없는 표(예: 엑셀에서 가져온 임시 표)에 이미 중복이 들어 있는지는 <code>GROUP BY … HAVING COUNT(*) &gt; 1</code>로 찾습니다. 제약을 나중에 추가하려면 이 중복을 먼저 정리해야 합니다.</p>
+<pre class="code"><span class="k">CREATE</span> <span class="k">TABLE</span> raw_import (activity_id <span class="k">INTEGER</span>, member_code <span class="k">TEXT</span>);
+<span class="k">INSERT</span> <span class="k">INTO</span> raw_import <span class="k">VALUES</span> (1, <span class="s">'A'</span>), (1, <span class="s">'B'</span>), (1, <span class="s">'A'</span>), (3, <span class="s">'E'</span>);
+
+<span class="k">SELECT</span> activity_id, member_code, COUNT(*) <span class="k">AS</span> copies
+<span class="k">FROM</span> raw_import
+<span class="k">GROUP</span> <span class="k">BY</span> activity_id, member_code
+<span class="k">HAVING</span> COUNT(*) &gt; 1;</pre>
+<pre class="output">activity_id  member_code  copies
+-----------  -----------  ------
+1            A            2</pre>
+<div class="tip"><b>제약은 앱 코드의 보험입니다</b>프로그램에서 “이미 출석했는지 먼저 조회하고 없으면 삽입”하는 방식은 두 요청이 동시에 오면 둘 다 통과합니다. 마지막 방어선은 항상 <code>UNIQUE</code> 제약입니다. 프로그램은 거부 오류를 받아 “이미 처리되었습니다”로 바꿔 보여 주면 됩니다.</div>
+<h3 id="ig-index"><span class="num">6-3</span>인덱스와 EXPLAIN 읽기</h3>
+<p>인덱스는 책 뒤의 색인처럼 특정 열의 값을 빨리 찾게 해 주는 별도 구조입니다. 인덱스가 없으면 DB는 표의 모든 행을 훑습니다(SCAN). 어떻게 실행할지는 <code>EXPLAIN QUERY PLAN</code>(SQLite) 또는 <code>EXPLAIN</code>(PostgreSQL) 앞에 붙여서 봅니다. 쿼리를 실제로 실행하지 않고 계획만 보여 줍니다.</p>
+<pre class="code"><span class="k">EXPLAIN</span> <span class="k">QUERY</span> <span class="k">PLAN</span> <span class="k">SELECT</span> * <span class="k">FROM</span> attendance <span class="k">WHERE</span> member_code = <span class="s">'A'</span>;</pre>
+<pre class="output">QUERY PLAN
+`--SCAN attendance</pre>
+<p><code>SCAN attendance</code>는 모든 행을 읽는다는 뜻입니다. 활동 번호로 찾을 때는 어떨까요? <code>UNIQUE (activity_id, member_code)</code>가 인덱스를 자동으로 만들어 줍니다.</p>
+<pre class="code"><span class="k">EXPLAIN</span> <span class="k">QUERY</span> <span class="k">PLAN</span> <span class="k">SELECT</span> * <span class="k">FROM</span> attendance <span class="k">WHERE</span> activity_id = 1;</pre>
+<pre class="output">QUERY PLAN
+`--SEARCH attendance USING INDEX sqlite_autoindex_attendance_1 (activity_id=?)</pre>
+<p><code>SEARCH … USING INDEX … (activity_id=?)</code>는 인덱스로 바로 찾는다는 뜻입니다. 복합 인덱스는 <b>맨 앞 열부터</b>만 쓸 수 있어서, 두 번째 열인 <code>member_code</code>로만 찾는 앞의 쿼리는 이 인덱스를 쓰지 못했습니다. <code>member_code</code>로 자주 찾는다면 인덱스를 따로 만듭니다.</p>
+<pre class="code"><span class="k">CREATE</span> <span class="k">INDEX</span> idx_attendance_member <span class="k">ON</span> attendance(member_code);</pre>
+<pre class="code"><span class="k">EXPLAIN</span> <span class="k">QUERY</span> <span class="k">PLAN</span> <span class="k">SELECT</span> * <span class="k">FROM</span> attendance <span class="k">WHERE</span> member_code = <span class="s">'A'</span>;</pre>
+<pre class="output">QUERY PLAN
+`--SEARCH attendance USING INDEX idx_attendance_member (member_code=?)</pre>
+<p>인덱스를 만든 뒤에는 같은 쿼리가 <code>SEARCH … USING INDEX idx_attendance_member</code>로 바뀝니다.</p>
+<div class="table-wrap"><table class="ref">
+    <tr><th>계획에 나오는 말</th><th>뜻</th><th>SQLite / PostgreSQL</th></tr>
+    <tr><td><code>SCAN 표</code></td><td>표 전체를 훑는다</td><td>PostgreSQL: <code>Seq Scan on 표</code></td></tr>
+    <tr><td><code>SEARCH 표 USING INDEX 이름 (열=?)</code></td><td>인덱스로 해당 행을 바로 찾는다</td><td>PostgreSQL: <code>Index Scan using 이름</code></td></tr>
+    <tr><td><code>USING INTEGER PRIMARY KEY (rowid=?)</code></td><td>기본 키로 바로 찾는다</td><td>PostgreSQL: 기본 키 인덱스 스캔</td></tr>
+    <tr><td><code>COVERING INDEX</code></td><td>표를 안 읽고 인덱스만으로 답을 낸다</td><td>PostgreSQL: <code>Index Only Scan</code></td></tr>
+    </table></div>
+<div class="warn"><b>인덱스를 많이 만들면 좋은 것은 아닙니다</b>인덱스는 저장 공간을 차지하고 <code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code>를 느리게 합니다. 행이 수십 건인 표에서는 이득이 거의 없고, PostgreSQL은 작은 표에서는 인덱스가 있어도 일부러 순차 스캔을 고릅니다. <code>WHERE</code>/<code>JOIN</code>/<code>ORDER BY</code>에 자주 쓰이는 열에만 만들고, <code>WHERE strftime('%Y', held_on) = '2026'</code>처럼 열에 함수를 씌우거나 <code>LIKE '%스터디'</code>처럼 앞에 <code>%</code>를 붙이면 일반 인덱스를 못 쓴다는 점을 기억하세요.</div>
+<h3 id="ig-inject"><span class="num">6-4</span>SQL 인젝션과 파라미터 바인딩</h3>
+<p>프로그램이 사용자 입력을 SQL 문자열에 <b>이어 붙이면</b> 입력의 일부가 SQL 문법으로 해석될 수 있습니다. 이것이 SQL 인젝션입니다. 입력에 작은따옴표와 <code>OR '1'='1'</code>을 넣는 것만으로 조건이 항상 참이 되어 다른 사람의 기록까지 읽힙니다. 해결책은 SQL과 값을 분리해서 DB 드라이버에 넘기는 <b>파라미터 바인딩</b>입니다. 값 자리에 <code>?</code>를 쓰고 값은 따로 넘깁니다. 아래 Python 코드는 이 페이지의 DB를 <code>club.db</code>로 만들어 두고 실제로 실행한 결과입니다.</p>
+<pre class="code">import sqlite3
+
+conn = sqlite3.connect("club.db")
+code = "x' OR '1'='1"        # 사용자가 입력창에 이렇게 적었다고 가정
+
+# 나쁜 예: 입력을 SQL 문자열에 이어 붙임
+sql = f"SELECT activity_id FROM attendance WHERE member_code = '{code}'"
+print(sql)
+print("나쁜 예:", len(conn.execute(sql).fetchall()), "건")
+
+# 좋은 예: ? 자리표시자에 값을 따로 넘김
+rows = conn.execute(
+    "SELECT activity_id FROM attendance WHERE member_code = ?", (code,)
+).fetchall()
+print("좋은 예:", len(rows), "건")
+
+rows = conn.execute(
+    "SELECT activity_id FROM attendance WHERE member_code = ?", ("A",)
+).fetchall()
+print("정상 코드 A:", len(rows), "건")</pre>
+<pre class="output">SELECT activity_id FROM attendance WHERE member_code = 'x' OR '1'='1'
+나쁜 예: 18 건
+좋은 예: 0 건
+정상 코드 A: 4 건</pre>
+<p>이어 붙인 쿼리는 <code>WHERE member_code = 'x' OR '1'='1'</code>이 되어 모든 출석 18건을 돌려줬고, 바인딩한 쿼리는 입력 전체를 하나의 값(코드)으로만 취급해 0건을 돌려줬습니다. 정상 입력 A는 4건입니다. (Python <code>sqlite3</code>는 <code>execute</code> 한 번에 문장 하나만 허용해서 <code>; DROP TABLE …</code> 같은 이어 붙이기는 막아 주지만, 위처럼 조건을 바꾸는 공격은 막지 못합니다. 여러 문장을 허용하는 드라이버에서는 더 위험합니다.)</p>
+<div class="table-wrap"><table class="ref">
+    <tr><th>드라이버</th><th>자리표시자 문법</th><th>예</th></tr>
+    <tr><td>Python <code>sqlite3</code></td><td><code>?</code> 또는 <code>:이름</code></td><td><code>execute("… WHERE code = ?", (code,))</code></td></tr>
+    <tr><td>Python <code>psycopg</code> (PostgreSQL)</td><td><code>%s</code></td><td><code>execute("… WHERE code = %s", (code,))</code></td></tr>
+    <tr><td>JDBC (Java)</td><td><code>?</code> (PreparedStatement)</td><td><code>ps.setString(1, code)</code></td></tr>
+    </table></div>
+<div class="warn"><b>바인딩이 되지 않는 곳</b>자리표시자는 <b>값</b>에만 쓸 수 있고, 표 이름·열 이름·<code>ORDER BY</code> 방향(<code>ASC/DESC</code>)에는 쓸 수 없습니다. 정렬 기준을 사용자가 고르게 해야 한다면 입력을 그대로 SQL에 넣지 말고 <code>{"date": "held_on", "name": "name"}</code> 같은 허용 목록(화이트리스트)에서 골라 쓰세요. 그리고 파이썬의 f-string이나 <code>+</code>, <code>%</code> 포맷은 SQL을 만드는 데 쓰지 않습니다.</div>
+<div class="tip"><b>검증이 아니라 분리가 해법</b>따옴표를 지워 주는 “문자 치환”은 우회법이 계속 나와서 믿을 수 없습니다. SQL 구조와 값을 분리하는 것이 확실한 방어입니다. 그리고 웹앱의 DB 계정에는 필요한 표의 필요한 권한만 주세요(예: 조회 전용 계정).</div>
+<h3 id="ig-norm"><span class="num">6-5</span>정규화 감각: 1NF부터 3NF까지</h3>
+<p>정규화는 같은 정보를 여러 곳에 중복해 적지 않도록 표를 나누는 원칙입니다. 중복이 있으면 고칠 때 한 곳을 빼먹어 값이 어긋나는 <b>이상 현상</b>이 생깁니다. 암기보다 “이 열이 무엇에 의존하는가?”를 묻는 감각이 중요합니다.</p>
+<div class="table-wrap"><table class="ref">
+    <tr><th>단계</th><th>규칙</th><th>어긴 예 (동아리)</th><th>고친 모양</th></tr>
+    <tr><td>1NF</td><td>한 칸에는 값 하나. 목록·반복 열 금지</td><td><code>participants = 'A,B,C,D'</code></td><td>참가자마다 한 행씩 <code>attendance</code> 표로</td></tr>
+    <tr><td>2NF</td><td>키의 일부에만 의존하는 열 금지 (복합 키일 때)</td><td><code>attendance(activity_id, member_code, activity_name)</code>에서 이름은 activity_id에만 의존</td><td>이름은 <code>activity</code> 표에만 둔다</td></tr>
+    <tr><td>3NF</td><td>키가 아닌 열이 다른 키가 아닌 열에 의존하면 안 됨</td><td><code>member(code, track, track_room)</code>에서 방은 트랙에 의존</td><td><code>track(name, room)</code> 표를 분리</td></tr>
+    </table></div>
+<p>1NF를 어기면 쿼리가 얼마나 괴로워지는지 봅니다. 참가자 목록을 한 칸에 문자열로 저장한 표에서 인원수를 세려면 구분자를 세는 꼼수가 필요하고, 한 사람이 어느 활동에 갔는지 찾기도 어렵습니다.</p>
+<pre class="code"><span class="k">CREATE</span> <span class="k">TABLE</span> bad_activity (name <span class="k">TEXT</span>, participants <span class="k">TEXT</span>);
+<span class="k">INSERT</span> <span class="k">INTO</span> bad_activity <span class="k">VALUES</span>
+  (<span class="s">'웹 세미나'</span>, <span class="s">'A,B,C,D'</span>),
+  (<span class="s">'SQL 스터디'</span>, <span class="s">'A,C,F'</span>);
+
+<span class="k">SELECT</span> name,
+       LENGTH(participants) - LENGTH(REPLACE(participants, <span class="s">','</span>, <span class="s">''</span>)) + 1 <span class="k">AS</span> people
+<span class="k">FROM</span> bad_activity;</pre>
+<pre class="output">name        people
+----------  ------
+웹 세미나   4
+SQL 스터디  3</pre>
+<p>이 꼼수는 구분자 개수에만 의존하고 제약도 외래키도 걸 수 없습니다. 이 강의의 <code>attendance</code>처럼 한 행에 한 번의 출석을 두면 <code>COUNT(*)</code> 한 줄로 끝나고 <code>UNIQUE</code>와 외래키도 걸 수 있습니다.</p>
+<div class="note"><b>정규화가 항상 정답은 아닙니다</b>읽기만 하는 대형 통계 표에서는 조인을 줄이려고 일부러 중복을 허용(반정규화)하기도 합니다. 하지만 그것은 “정규화를 이해한 뒤의 선택”입니다. 처음 설계는 3NF를 기준으로 하고, 느려진 곳이 측정으로 확인될 때만 되돌리세요.</div>
+<div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. SQLite에서 외래키 검사를 켜려면 어떻게 하나요?</summary><span class="ans"><code>PRAGMA foreign_keys = ON;</code>을 연결마다 실행</span> — 기본값은 꺼짐이며 연결(세션)마다 설정해야 합니다. DB Browser는 설정 화면에 같은 옵션이 있습니다. PostgreSQL은 항상 검사합니다.</details>
+    <details><summary>Q2. <code>ON DELETE CASCADE</code>가 걸린 부모 행을 지우면 자식은?</summary><span class="ans">함께 삭제된다</span> — 연쇄 삭제는 되돌리기 어려우므로 이력 표에는 기본 정책(거부)을 쓰는 것이 안전합니다.</details>
+    <details><summary>Q3. <code>UNIQUE (activity_id, member_code)</code>가 막는 것은?</summary><span class="ans">같은 참가자가 같은 활동에 두 번 출석하는 것</span> — 각 열 값이 중복되는 것이 아니라 <b>두 열의 조합</b>이 같은 행을 막습니다. 다른 활동에 같은 참가자가 출석하는 것은 허용됩니다.</details>
+    <details><summary>Q4. <code>member_code</code>만으로 조회하는 쿼리가 <code>(activity_id, member_code)</code> 복합 인덱스를 쓰지 못하는 이유는?</summary><span class="ans">복합 인덱스는 맨 앞 열부터만 쓸 수 있어서</span> — 앞 열이 조건에 없으면 인덱스의 정렬 순서를 이용할 수 없습니다. 이 열만을 위한 인덱스를 따로 만들어야 합니다.</details>
+    <details><summary>Q5. SQL 인젝션을 막는 가장 확실한 방법은?</summary><span class="ans">파라미터 바인딩(자리표시자) 사용</span> — SQL 구조와 값을 분리해 넘기면 입력이 SQL 문법으로 해석되지 않습니다. 표·열 이름은 바인딩이 안 되므로 허용 목록으로 고릅니다.</details>
+  </div>
+<div class="tip"><b>🧩 6장 미니 과제</b>① 존재하지 않는 활동 번호(예: 99)나 참가자 코드(예: Q)로 출석을 넣어 외래키 오류를 직접 내 보고 메시지를 읽어 보세요. ② 위 UPSERT로 참가자 H의 활동 6 출석을 <code>present</code>로 바꾸고 결과를 확인하세요. ③ <code>EXPLAIN QUERY PLAN</code>으로 <code>SELECT * FROM member WHERE track = '웹'</code>의 계획을 본 뒤 <code>track</code> 인덱스를 만들고 계획이 어떻게 바뀌는지 비교하세요. ④ 위 Python 예제를 f-string 방식과 <code>?</code> 방식 모두 작성해 입력 <code>x' OR '1'='1</code>에서 차이를 확인하세요.</div>
+<label class="done-check"><input type="checkbox" data-done="integrity"> 6장 완료</label>
   </section>
 </div>
