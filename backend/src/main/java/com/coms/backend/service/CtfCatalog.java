@@ -18,6 +18,8 @@ import java.util.regex.Pattern;
 public class CtfCatalog {
     private static final Set<String> CATEGORIES = Set.of("WEB", "APP", "REVERSING", "CRYPTO", "FORENSICS", "NETWORK", "LOGS", "STEGO", "MISC");
     private static final Set<String> DIFFICULTIES = Set.of("BEGINNER", "INTERMEDIATE", "ADVANCED");
+    /** Platinum I: the catalog's filters list Bronze through Platinum, so a higher tier would fall out of every filter. */
+    static final int MAX_TIER = 20;
     private static final Pattern ID = Pattern.compile("[a-z][a-z0-9-]{2,79}");
     private static final Pattern DIGEST = Pattern.compile("[0-9a-f]{64}");
 
@@ -47,14 +49,14 @@ public class CtfCatalog {
 
     public Source get(String id) { return entries.get(id); }
 
-    /** {@code tier} uses the algorithm judge's scale: 1 = Bronze V … 30 = Ruby I. */
+    /** {@code tier} uses the algorithm judge's scale (1 = Bronze V), capped at {@link #MAX_TIER}. */
     public record Source(String id, String title, String category, String difficulty, Integer tier, String summary,
                          String briefing, String hint, String flagFormat, List<CtfArtifact> artifacts, String answerDigest) {}
 
     private static void validate(Source item) {
         if (item == null || item.id() == null || !ID.matcher(item.id()).matches()
                 || !CATEGORIES.contains(item.category()) || !DIFFICULTIES.contains(item.difficulty())
-                || item.tier() == null || item.tier() < 1 || item.tier() > 30
+                || item.tier() == null || item.tier() < 1 || item.tier() > MAX_TIER
                 || blank(item.title()) || blank(item.summary()) || blank(item.briefing()) || blank(item.hint())
                 || blank(item.flagFormat()) || item.artifacts() == null || item.artifacts().isEmpty()
                 || item.artifacts().stream().anyMatch(artifact -> artifact == null || blank(artifact.name()) || blank(artifact.content()))

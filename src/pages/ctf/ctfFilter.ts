@@ -4,7 +4,7 @@ import { CTF_CATEGORIES } from './ctfLabels'
 
 export type CtfStatus = '' | 'solved' | 'unsolved' | 'favorite'
 export type CtfSort = 'recommended' | 'points' | 'solved'
-/** The tier families the catalog spans; the authored bands stop at Platinum. */
+/** The tier families the catalog spans; CtfCatalog.MAX_TIER keeps every challenge at Platinum I or below. */
 export const CTF_TIER_FAMILIES = [['bronze', '브론즈'], ['silver', '실버'], ['gold', '골드'], ['platinum', '플래티넘']] as const
 export type CtfTierFamily = typeof CTF_TIER_FAMILIES[number][0]
 export type CtfFilters = { query: string; category: CtfCategory | ''; tier: CtfTierFamily | ''; status: CtfStatus; sort: CtfSort }

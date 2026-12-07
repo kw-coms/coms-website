@@ -53,12 +53,15 @@ public class CtfService {
         return new CtfDetail(summary(item, solved), item.briefing(), item.hint(), item.flagFormat(), item.artifacts());
     }
 
-    /** First solvers first; capped because the list is a leaderboard, not an export. */
+    /**
+     * First solvers first, by insert order: solved_at is the transaction start, so a solve that waited on a lock
+     * could carry an earlier time. Capped because the list is a leaderboard, not an export.
+     */
     public List<CtfSolver> solvers(String id) {
         required(id);
         return jdbc.sql("""
                 SELECT m.name, s.solved_at FROM ctf_solves s JOIN members m ON m.student_id = s.student_id
-                WHERE s.challenge_id = :id ORDER BY s.solved_at, s.id LIMIT 100""")
+                WHERE s.challenge_id = :id ORDER BY s.id LIMIT 100""")
                 .param("id", id)
                 .query((rs, row) -> new CtfSolver(rs.getString(1), rs.getTimestamp(2).toLocalDateTime())).list();
     }

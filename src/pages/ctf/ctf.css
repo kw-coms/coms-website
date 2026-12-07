@@ -105,6 +105,7 @@
 
 /* Tier badges sit in the meta row without the chip background. */
 .ctf-card-meta .judge-tier, .ctf-related .judge-tier, .ctf-diffs .judge-tier { padding: 2px 7px; background: transparent; }
+.ctf-solver-note { margin: 10px 0 0; color: var(--app-muted); font-size: 12px; line-height: 1.5; }
 .ctf-solvers { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--app-hairline); }
 .ctf-solvers h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; font-size: 16px; }
 .ctf-solvers h3 small { color: var(--app-muted); font-size: 13px; font-weight: 700; }
@@ -121,12 +122,12 @@
 /* Wide screens: the catalog reads as a table of rows (tier, title and summary, solvers, star) like a wargame list. */
 @media (min-width: 900px) {
   .ctf-list { grid-template-columns: minmax(0, 1fr); gap: 0; overflow: hidden; border: 1px solid var(--app-hairline); border-radius: 16px; background: var(--app-surface); }
-  .ctf-card { display: grid; grid-template-columns: 150px minmax(0, 1fr) 170px 44px; grid-template-areas: 'meta title foot star' 'meta desc foot star'; align-items: center; column-gap: 18px; row-gap: 4px; padding: 14px 18px; border: 0; border-bottom: 1px solid var(--app-hairline); border-radius: 0; background: transparent; }
+  .ctf-card { display: grid; grid-template-columns: 150px minmax(0, 1fr) 210px 44px; grid-template-areas: 'meta title foot star' 'meta desc foot star'; align-items: center; column-gap: 18px; row-gap: 4px; padding: 14px 18px; border: 0; border-bottom: 1px solid var(--app-hairline); border-radius: 0; background: transparent; }
   .ctf-card:last-child { border-bottom: 0; }
   .ctf-card:hover { background: var(--app-surface-soft); }
-  .ctf-card-meta { grid-area: meta; flex-direction: column; align-items: flex-start; gap: 4px; padding-right: 0; }
+  .ctf-card .ctf-card-meta { grid-area: meta; flex-direction: column; align-items: flex-start; gap: 4px; padding-right: 0; }
   .ctf-card h2 { grid-area: title; padding-right: 0; font-size: 16px; }
   .ctf-card > p { grid-area: desc; font-size: 13px; }
-  .ctf-card-foot { grid-area: foot; justify-content: flex-end; padding-top: 0; border-top: 0; }
+  .ctf-card-foot { grid-area: foot; justify-content: flex-end; min-width: 0; padding-top: 0; border-top: 0; white-space: nowrap; }
   .ctf-card-star { position: static; grid-area: star; }
 }

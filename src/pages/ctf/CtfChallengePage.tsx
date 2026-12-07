@@ -34,8 +34,10 @@ function Solvers({ id, studentId, total }: { id: string; studentId: string; tota
   const solvers = useQuery({ queryKey: ['ctf', 'solvers', studentId, id], queryFn: () => listCtfSolvers(id) })
   const [expanded, setExpanded] = useState(false)
   const list = solvers.data ?? []
+  // The catalog count can be up to a refetch behind the list fetched just now.
+  const count = Math.max(total, list.length)
   return <section className="ctf-solvers" aria-labelledby="ctf-solvers-h">
-    <h3 id="ctf-solvers-h">푼 사람 <small>{total}명</small></h3>
+    <h3 id="ctf-solvers-h">푼 사람 <small>{count}명</small></h3>
     {solvers.isPending && <p role="status">불러오는 중…</p>}
     {solvers.isError && <p role="alert">목록을 불러오지 못했습니다. <button type="button" onClick={() => void solvers.refetch()}>다시 시도</button></p>}
     {solvers.isSuccess && list.length === 0 && <p>아직 푼 사람이 없어요. 첫 해결자가 되어 보세요.</p>}
@@ -48,7 +50,7 @@ function Solvers({ id, studentId, total }: { id: string; studentId: string; tota
       </li>
     })}</ol>}
     {list.length > SOLVERS_SHOWN && <button type="button" className="ctf-solvers-more" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
-      {expanded ? '접기' : `${list.length}명 모두 보기`}</button>}
+      {expanded ? '접기' : list.length < count ? `먼저 푼 ${list.length}명 보기` : `${list.length}명 모두 보기`}</button>}
   </section>
 }
 
@@ -123,6 +125,7 @@ function MemberChallenge({ id, studentId, catalog, search }: { id: string; stude
           maxLength={90} value={flag} onChange={(event) => setFlag(event.target.value)} placeholder="COMS{...}" />
         <button type="submit" disabled={pending || !flag.trim()}>{pending ? '확인 중…' : '제출하고 확인'}</button>
       </form>
+      <p className="ctf-solver-note">맞히면 이름과 해결 날짜가 동아리원에게 보이는 '푼 사람' 목록에 올라가요.</p>
       {feedback && <p role="status" className="ctf-feedback">{feedback}</p>}
       <Solvers id={id} studentId={studentId} total={current?.solvedCount ?? 0} />
       <nav className="ctf-step" aria-label="이전·다음 문제">
