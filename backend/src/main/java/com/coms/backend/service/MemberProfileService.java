@@ -35,6 +35,8 @@ import java.util.regex.Pattern;
 @Transactional(readOnly = true)
 public class MemberProfileService {
     public static final List<String> INTERESTS = List.of("알고리즘", "웹", "앱", "보안", "CTF", "리버싱", "포렌식", "AI", "게임", "임베디드", "디자인", "인프라");
+    /** Signup choices that name a profile interest by another word ("아두이노" is embedded work). */
+    private static final Map<String, String> SIGNUP_ALIASES = Map.of("아두이노", "임베디드");
     public static final Set<String> COLORS = Set.of("blue", "sky", "teal", "green", "amber", "rose", "violet", "slate");
     static final String DEFAULT_COLOR = "blue";
     /** Allowed hosts per link type; an empty set takes any https host. */
@@ -79,12 +81,32 @@ public class MemberProfileService {
         Row row = jdbc.sql("SELECT headline, bio, interests, links, color, featured_badges FROM member_profiles WHERE student_id = :studentId")
                 .param("studentId", studentId)
                 .query((rs, n) -> new Row(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6)))
-                .optional().orElse(new Row("", "", "[]", "[]", DEFAULT_COLOR, "[]"));
+                .optional().orElse(null);
+        // Until the member saves a profile, it starts from the interests they picked at signup. Once saved, the saved
+        // list stands, an emptied one included, so a member can clear what signup filled in.
+        List<String> interests = row == null ? signupInterests(target.getInterests()) : read(row.interests(), STRINGS);
+        if (row == null) row = new Row("", "", "[]", "[]", DEFAULT_COLOR, "[]");
         // A badge lost since it was featured (the catalog changed, a course gained a chapter) quietly drops out.
         List<String> featured = read(row.featured(), STRINGS).stream().filter(earned::contains).toList();
         return new Profile(target.getStudentId(), target.getName(), target.getGeneration(), studentId.equals(viewerId),
-                row.headline(), row.bio(), read(row.interests(), STRINGS), read(row.links(), LINKS),
+                row.headline(), row.bio(), interests, read(row.links(), LINKS),
                 COLORS.contains(row.color()) ? row.color() : DEFAULT_COLOR, featured, badges, ctf.summary(), progress);
+    }
+
+    /**
+     * The signup form stores interests as "웹,앱,기타:게임" (older builds wrote "기타: 알고리즘 / 디자인"). Keeps those that
+     * name one of the profile's interests, in order and at most five; anything else is dropped.
+     */
+    static List<String> signupInterests(String stored) {
+        if (stored == null) return List.of();
+        Set<String> picked = new LinkedHashSet<>();
+        for (String item : stored.split("[,/]")) {
+            String value = item.strip();
+            if (value.startsWith("기타:")) value = value.substring("기타:".length()).strip();
+            value = SIGNUP_ALIASES.getOrDefault(value, value);
+            if (INTERESTS.contains(value)) picked.add(value);
+        }
+        return picked.stream().limit(5).toList();
     }
 
     @Transactional

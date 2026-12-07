@@ -20,7 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -124,6 +126,26 @@ class MemberProfileIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.headline").value("한 줄 소개"))
                 .andExpect(jsonPath("$.bio").value("<script>alert(1)</script>\n\n둘째 줄"));
+    }
+
+    @Test void anUnsavedProfileStartsFromTheInterestsPickedAtSignup() throws Exception {
+        Member signedUp = members.findByStudentId(OWNER).orElseThrow();
+        signedUp.setInterests("웹,아두이노,기타:게임,요리");
+        members.saveAndFlush(signedUp);
+        Member legacy = members.findByStudentId(OTHER).orElseThrow();
+        legacy.setInterests("웹, 기타: 알고리즘 / 디자인");
+        members.saveAndFlush(legacy);
+
+        // 아두이노 is the profile's 임베디드; a 기타 value counts when it names a profile interest; 요리 is not one.
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+                .andExpect(jsonPath("$.interests", contains("웹", "임베디드", "게임")));
+        mvc.perform(get("/api/members/{id}/profile", OTHER).cookie(owner))
+                .andExpect(jsonPath("$.interests", contains("웹", "알고리즘", "디자인")));
+
+        // Once saved, the profile's own list stands, an emptied one included; the signup value is left as stored.
+        save(owner, body("", "", "[]", "[]", "blue", "[]")).andExpect(status().isOk()).andExpect(jsonPath("$.interests.length()").value(0));
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other)).andExpect(jsonPath("$.interests.length()").value(0));
+        assertEquals("웹,아두이노,기타:게임,요리", members.findByStudentId(OWNER).orElseThrow().getInterests());
     }
 
     @Test void featuredBadgesMustBeEarned() throws Exception {

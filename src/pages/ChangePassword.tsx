@@ -26,7 +26,6 @@ import { canSeeClubRoom } from '../utils/roleAccess'
 import { usePermissions } from '../contexts/usePermissions'
 import SettingsSection from '../components/common/SettingsSection'
 import ProfileEditor from './members/ProfileEditor'
-const OTHER_INTEREST = '기타'
 const SETTINGS_LINKS = [
   ['settings-profile', '회원 정보'],
   ['settings-customize', '프로필 꾸미기'],
@@ -35,101 +34,6 @@ const SETTINGS_LINKS = [
   ['settings-password', '비밀번호'],
   ['settings-miniapps', '미니앱 저장공간'],
 ]
-// Same list as the signup form. This one had fallen behind it, so an interest picked at signup
-// (알고리즘, 아두이노, 디자인) came back here as free-text 기타.
-const INTEREST_OPTIONS = ['웹', '앱', '보안', '알고리즘', '아두이노', '디자인']
-
-function choiceButtonClass(active) {
-  return `min-h-11 rounded-full border px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] ${
-    active
-      ? 'border-[var(--app-accent-border)] bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]'
-      : 'border-[var(--app-hairline)] bg-[var(--app-surface-soft)] text-[var(--app-text)] hover:border-[var(--app-accent-border)]'
-  }`
-}
-
-function parseInterests(value) {
-  const selected = []
-  const custom = []
-
-  String(value || '')
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean)
-    .forEach((item) => {
-      if (INTEREST_OPTIONS.includes(item)) {
-        if (!selected.includes(item)) selected.push(item)
-        return
-      }
-
-      const otherValue = item.startsWith(`${OTHER_INTEREST}:`)
-        ? item.slice(`${OTHER_INTEREST}:`.length).trim()
-        : item
-      if (otherValue) custom.push(otherValue)
-    })
-
-  if (custom.length > 0) selected.push(OTHER_INTEREST)
-  return { selected, other: custom.join(' / ') }
-}
-
-// The shape the signup form stores ("웹,앱,기타:게임"), which the member admin screen parses.
-function serializeInterests(selected, other) {
-  return selected
-    .map((interest) => (interest === OTHER_INTEREST ? other.trim() && `${OTHER_INTEREST}:${other.trim()}` : interest))
-    .filter(Boolean)
-    .join(',')
-}
-
-function InterestsSelector({ selected, onChange, otherText, onOtherChange, inputClass, frameClass }: {
-  selected: string[]
-  onChange: (next: string[]) => void
-  otherText: string
-  onOtherChange: (value: string) => void
-  inputClass: string
-  frameClass: string
-}) {
-  const toggle = (option) => {
-    const next = selected.includes(option)
-      ? selected.filter((item) => item !== option)
-      : [...selected, option]
-    onChange(next)
-  }
-
-  const hasOther = selected.includes(OTHER_INTEREST)
-
-  return (
-    <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-4 sm:flex sm:flex-wrap">
-        {[...INTEREST_OPTIONS, OTHER_INTEREST].map((option) => (
-          <button
-            key={option}
-            type="button"
-            onClick={() => toggle(option)}
-            aria-pressed={selected.includes(option)}
-            className={choiceButtonClass(selected.includes(option))}
-          >
-            {option}
-          </button>
-        ))}
-      </div>
-      {hasOther && (
-        <div className="space-y-1">
-          <p className="text-xs font-semibold text-[var(--app-muted)]">기타 관심 분야</p>
-          <div className={frameClass}>
-            <input
-              aria-label="기타 관심 분야"
-              value={otherText}
-              onChange={(event) => onOtherChange(event.target.value)}
-              placeholder="기타 관심 분야를 입력하세요"
-              maxLength={100}
-              className={inputClass}
-            />
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
-
 const NOTIFICATION_CATEGORIES = [
   { key: 'commentOnPost', label: '내 글의 새 댓글', description: '내가 쓴 게시글에 댓글이 달리면 알려드립니다.' },
   { key: 'replyOnComment', label: '내 댓글의 답글', description: '내가 쓴 댓글에 답글이 달리면 알려드립니다.' },
@@ -373,8 +277,6 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [profileMessage, setProfileMessage] = useState('')
   const [emailMessage, setEmailMessage] = useState('')
-  const [interestDraft, setInterestDraft] = useState(null)
-  const [otherInterestDraft, setOtherInterestDraft] = useState(null)
   // One error per card, shown beside the button that caused it: the page is several screens
   // long, and a single banner at the top was off-screen for the e-mail and password forms.
   const [profileError, setProfileError] = useState('')
@@ -413,9 +315,6 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
     return () => { mounted = false }
   }, [user?.studentId])
 
-  const parsedInterests = parseInterests(user?.interests)
-  const selectedInterests = interestDraft ?? parsedInterests.selected
-  const otherInterest = otherInterestDraft ?? parsedInterests.other
   const profileForm = {
     phone: profileDraft.phone ?? user?.phone ?? '',
     aspiration: profileDraft.aspiration ?? user?.aspiration ?? '',
@@ -479,15 +378,12 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
     resetMessages()
     setLoadingAction('profile')
 
-    // Interests the member did not touch go back exactly as stored. Rebuilding them from the
-    // chips rewrote the saved value on every unrelated save (a font change, a phone number).
-    const interestsEdited = interestDraft !== null || otherInterestDraft !== null
-
     try {
       const updated = await updateProfile({
         phone: profileForm.phone.trim() || null,
         aspiration: profileForm.aspiration.trim() || null,
-        interests: (interestsEdited ? serializeInterests(selectedInterests, otherInterest) : user?.interests) || null,
+        // Interests are not sent: the server keeps what signup stored, and the profile's own
+        // interests are edited under 프로필 꾸미기.
         selectedFontId: profileForm.selectedFontValue && !String(profileForm.selectedFontValue).startsWith('b:')
           ? Number(profileForm.selectedFontValue)
           : null,
@@ -497,8 +393,6 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
       })
       setUser(updated)
       setProfileDraft({})
-      setInterestDraft(null)
-      setOtherInterestDraft(null)
       setProfileMessage('회원 정보가 저장되었습니다.')
       showToast({ message: '회원 정보가 저장되었습니다.', tone: 'success' })
     } catch (err) {
@@ -608,7 +502,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
           <form onSubmit={handleProfileSubmit} className={`${cardClass} space-y-5`}>
             <div>
               <h3 className="text-base font-bold">회원 정보</h3>
-              <p className={helperTextClass}>연락처와 관심 분야, 사이트 글꼴을 바꿀 수 있습니다.</p>
+              <p className={helperTextClass}>연락처와 사이트 글꼴을 바꿀 수 있습니다.</p>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -638,20 +532,6 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
                   className={inputClass}
                 />
               </div>
-            </div>
-
-            <div className={fieldCardClass}>
-              <label className="mb-1.5 block text-sm font-semibold text-[var(--app-text)]">
-                관심 분야 <span className="font-normal text-[var(--app-muted)]">(복수 선택 가능)</span>
-              </label>
-              <InterestsSelector
-                selected={selectedInterests}
-                onChange={setInterestDraft}
-                otherText={otherInterest}
-                onOtherChange={setOtherInterestDraft}
-                inputClass={inputClass}
-                frameClass={frameClass}
-              />
             </div>
 
             <div className={fieldCardClass}>

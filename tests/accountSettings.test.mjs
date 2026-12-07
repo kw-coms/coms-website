@@ -123,7 +123,6 @@ async function mount(member) {
 }
 
 const buttonByText = (scope, text) => [...scope.querySelectorAll('button')].find((button) => button.textContent.trim() === text)
-const chip = (scope, label) => [...scope.querySelectorAll('button[aria-pressed]')].find((button) => button.textContent.trim() === label)
 
 async function click(element) {
   assert.ok(element, 'element to click exists')
@@ -139,44 +138,19 @@ async function type(input, value) {
   })
 }
 
-// ─── 1. Saving the profile leaves untouched interests exactly as stored ──────
-{
-  const page = await mount(MEMBER)
-  assert.equal(chip(page.container, '알고리즘')?.getAttribute('aria-pressed'), 'true', 'a signup option shows as its own chip')
-  assert.equal(chip(page.container, '웹')?.getAttribute('aria-pressed'), 'true')
-  assert.equal(chip(page.container, '기타')?.getAttribute('aria-pressed'), 'true')
-  assert.equal(page.container.querySelector('input[aria-label="기타 관심 분야"]')?.value, '게임')
+// ─── 1. 회원 정보 has no interest editor and never sends interests ────────────
+// Interests are picked once, under 프로필 꾸미기. What signup stored stays on the server as it is,
+// an older build's format included, so a phone or font save must not carry the field at all.
+for (const interests of ['웹,알고리즘,기타:게임', '웹, 기타: 알고리즘 / 디자인']) {
+  const page = await mount({ ...MEMBER, interests })
+  const form = buttonByText(page.container, '회원 정보 저장').closest('form')
+  assert.equal(form.querySelectorAll('button[aria-pressed]').length, 0, '회원 정보 shows no interest chips')
+  assert.equal(page.container.querySelector('input[aria-label="기타 관심 분야"]'), null)
+  assert.doesNotMatch(form.textContent, /관심 분야/)
 
   await click(buttonByText(page.container, '회원 정보 저장'))
   assert.equal(profileBodies.length, 1)
-  assert.equal(profileBodies[0].interests, '웹,알고리즘,기타:게임')
-
-  // Edited: written back in the signup format.
-  await click(chip(page.container, '앱'))
-  await click(buttonByText(page.container, '회원 정보 저장'))
-  assert.equal(profileBodies[1].interests, '웹,알고리즘,기타:게임,앱')
-  await page.unmount()
-}
-
-// A value an older build of this page wrote is not "fixed up" behind the member's back either.
-{
-  const legacy = { ...MEMBER, interests: '웹, 기타: 알고리즘 / 디자인' }
-  const page = await mount(legacy)
-  await click(buttonByText(page.container, '회원 정보 저장'))
-  assert.equal(profileBodies[0].interests, '웹, 기타: 알고리즘 / 디자인')
-  await page.unmount()
-}
-
-// 기타 with nothing typed is dropped rather than stored as a dangling "기타:".
-{
-  const page = await mount({ ...MEMBER, interests: '웹' })
-  await click(chip(page.container, '기타'))
-  await click(buttonByText(page.container, '회원 정보 저장'))
-  assert.equal(profileBodies[0].interests, '웹')
-  await click(chip(page.container, '웹'))
-  await click(chip(page.container, '기타'))
-  await click(buttonByText(page.container, '회원 정보 저장'))
-  assert.equal(profileBodies[1].interests, null)
+  assert.ok(!('interests' in profileBodies[0]), 'a save leaves the stored interests alone')
   await page.unmount()
 }
 
