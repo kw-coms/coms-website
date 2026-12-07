@@ -53,7 +53,7 @@ export function initExerciseLinks(root: HTMLElement, studyId: string, navigate: 
       void Promise.all([import('../practice/bank'), import('../practice/sqlBank')]).then(([{ courseQuestions }, { SQL_EXERCISES }]) => {
         const count = (courseQuestions[studyId]?.length ?? 0) + (studyId === 'sql' ? SQL_EXERCISES.length : 0)
         if (count) addCta(`/study/${studyId}/practice`, '직접 풀고 자동 채점받기', `실습 문제 ${count}개`)
-      })
+      }).catch(() => { /* chunk failed to load: the lesson simply has no practice button */ })
     } else if (ctf) addCta(ctf.to, 'CTF 문제 풀기', `CTF 문제실 · ${ctf.label}`)
   }
   for (const section of root.querySelectorAll<HTMLElement>('section[id]')) {

@@ -57,7 +57,7 @@ def without_leading_comments(query):
             newline = text.find('\n')
             text = '' if newline < 0 else text[newline + 1:].lstrip()
         elif text.startswith('/*'):
-            end = text.find('*/')
+            end = text.find('*/', 2)
             text = '' if end < 0 else text[end + 2:].lstrip()
         else:
             return text

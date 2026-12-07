@@ -111,13 +111,23 @@ function pageDefault(page: string): BlockLang | null {
   return page === 'web' || MIXED_PAGES.has(page) ? null : (page as BlockLang)
 }
 
-/** Only a block that reads as Python is runnable on a mixed page; the rest stays shell or text. */
+/** A condition with two bare words in a row ("the cookie has no Secure flag") is prose, not Python. */
+const isProse = (condition: string) => /\b[A-Za-z_]\w*\s+[A-Za-z_]\w*\b/.test(condition.replace(/(["'])(?:\\.|(?!\1).)*\1/g, '0').replace(/\b(and|or|not|in|is|if|else|lambda)\b/g, '+'))
+
+/** Only a block whose first code line starts like Python is runnable on a mixed page; the rest stays shell or text. */
 function sniffMixed(code: string): BlockLang {
   const t = code.trim()
   if (/^#!.*python/.test(t)) return 'python'
-  const py = /^\s*(import [\w.]+(\s+as \w+)?(,\s*[\w.]+)*\s*$|from [\w.]+ import [\w*, ()]+$|def \w+\(.*\)\s*(->.*)?:|class \w+(\(.*\))?:|print\(|(for|while|if|elif|with) .*:\s*$|(try|else|finally):\s*$|except\b.*:\s*$)/m
-  if (py.test(t) && !/^\s*(GET|POST|PUT|DELETE|HEAD) \S+ HTTP\//m.test(t)) return 'python'
-  return SHELL_START.test(t) && !t.startsWith('#') ? 'shell' : 'text'
+  const first = t.split('\n').find((line) => line.trim() && !line.trim().startsWith('#')) ?? ''
+  if (first.includes('<<')) return 'text'
+  if (SHELL_START.test(first)) return 'shell'
+  const line = first.trim()
+  const block = /^(?:async\s+)?(?:for|while|if|with)\s+(.+):$/.exec(line)
+  const loop = /^for\s+([\w\s,()]+?)\s+in\s+(.+):$/.exec(line)
+  const python = /^(import [\w.]+(\s+as \w+)?(,\s*[\w.]+)*|from [\w.]+ import [\w*, ()]+|(async\s+)?def \w+\(.*\)\s*(->.*)?:|class \w+(\(.*\))?:|print\(.*|[A-Za-z_]\w*(\s*,\s*[A-Za-z_]\w*)*\s=\s.*)$/.test(line)
+    || (loop !== null && !/\s/.test(loop[1].replace(/\s*,\s*/g, ',').trim()) && !isProse(loop[2]))
+    || (block !== null && !line.startsWith('for ') && !isProse(block[1]))
+  return python ? 'python' : 'text'
 }
 
 /** Language of a web block by sniffing; pseudo code / annotated blocks come back as 'text'. */

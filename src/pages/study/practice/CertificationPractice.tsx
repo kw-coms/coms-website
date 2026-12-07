@@ -14,7 +14,7 @@ function choicesFor(question: ChoiceQuestion) {
   return question.choices.map((choice, index) => ({ choice, index })).map((_, index, all) => all[(index + offset) % all.length])
 }
 
-function WrittenPractice({ track }: { track: CertificationTrack }) {
+function WrittenPractice({ track, hidden }: { track: CertificationTrack; hidden: boolean }) {
   const [index, setIndex] = useState(0)
   const [selected, setSelected] = useState<number | null>(null)
   const [answers, setAnswers] = useState<number[]>([])
@@ -24,7 +24,7 @@ function WrittenPractice({ track }: { track: CertificationTrack }) {
   const score = answers.filter((answer, i) => answer === track.questions[i].answer).length
   const reset = () => { setIndex(0); setSelected(null); setAnswers([]) }
 
-  return <section className="cert-panel" aria-label="필기 연습">
+  return <section className="cert-panel" aria-label="필기 연습" hidden={hidden}>
     <p>COM’s 원본 필기 연습 {track.questions.length}문제입니다. 답을 확인하고 해설을 읽어 보세요.</p>
     {finished ? <div className="study-practice-finish" role="status">
       <h2>{score} / {track.questions.length}개 정답</h2>
@@ -52,10 +52,10 @@ function WrittenPractice({ track }: { track: CertificationTrack }) {
   </section>
 }
 
-function PracticalPractice({ track }: { track: CertificationTrack }) {
+function PracticalPractice({ track, hidden }: { track: CertificationTrack; hidden: boolean }) {
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [checked, setChecked] = useState<Record<string, boolean>>({})
-  return <section className="cert-panel" aria-label="실무 연습">
+  return <section className="cert-panel" aria-label="실무 연습" hidden={hidden}>
     <p>실제 프로그램을 흉내 낸 화면 대신 작은 원본 자료를 직접 계산하고 판단합니다. 결과를 입력하면 이유를 확인할 수 있습니다.</p>
     <div className="cert-practicals">{track.practicals.map((problem) => <article key={problem.id} className="cert-practical">
       <h2>{problem.title}</h2>
@@ -135,8 +135,8 @@ export function CertificationPractice({ trackId }: { trackId?: string }) {
       <button type="button" aria-current={tab === 'practical' ? 'page' : undefined} onClick={() => open('practical')}>실무 연습</button>
     </nav>
     {tab === 'material' && <StudyMaterial track={track} />}
-    {opened.has('written') && <div hidden={tab !== 'written'}><WrittenPractice key={track.id} track={track} /></div>}
-    {opened.has('practical') && <div hidden={tab !== 'practical'}><PracticalPractice key={track.id} track={track} /></div>}
+    {opened.has('written') && <WrittenPractice key={track.id} track={track} hidden={tab !== 'written'} />}
+    {opened.has('practical') && <PracticalPractice key={track.id} track={track} hidden={tab !== 'practical'} />}
   </div>
 }
 

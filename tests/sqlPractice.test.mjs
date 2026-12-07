@@ -74,6 +74,7 @@ test('leading comments do not stop a SELECT or WITH query from running', () => {
   for (const query of ['-- 주석만', '/* 닫히지 않은 주석 SELECT 1', `-- 주석\nDELETE FROM activity`]) {
     assert.equal(evaluate(query, reference).passed, false, query)
   }
+  assert.equal(evaluate(`/*/ ${reference}`, reference).passed, false, '/*/ does not close itself')
   assert.match(evaluate('-- 주석만', reference).error, /SELECT 또는 WITH/)
 })
 
