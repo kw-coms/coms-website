@@ -105,8 +105,19 @@ const NEEDS_STDIN: Record<string, RegExp> = {
 }
 export const needsStdin = (lang: BlockLang, code: string) => !!NEEDS_STDIN[lang]?.test(stripLiterals(code, lang))
 
-function pageDefault(page: PageLang): BlockLang | null {
-  return page === 'web' ? null : page
+/** Lessons whose blocks are a mix of Python, shell, HTTP and logs: the language is sniffed per block. */
+const MIXED_PAGES = new Set<string>(['web-hacking', 'app-hacking', 'system-hacking', 'pwnable', 'log-analysis', 'forensics', 'misc', 'reversing'])
+function pageDefault(page: string): BlockLang | null {
+  return page === 'web' || MIXED_PAGES.has(page) ? null : (page as BlockLang)
+}
+
+/** Only a block that reads as Python is runnable on a mixed page; the rest stays shell or text. */
+function sniffMixed(code: string): BlockLang {
+  const t = code.trim()
+  if (/^#!.*python/.test(t)) return 'python'
+  const py = /^\s*(import [\w.]+(\s+as \w+)?(,\s*[\w.]+)*\s*$|from [\w.]+ import [\w*, ()]+$|def \w+\(.*\)\s*(->.*)?:|class \w+(\(.*\))?:|print\(|(for|while|if|elif|with) .*:\s*$|(try|else|finally):\s*$|except\b.*:\s*$)/m
+  if (py.test(t) && !/^\s*(GET|POST|PUT|DELETE|HEAD) \S+ HTTP\//m.test(t)) return 'python'
+  return SHELL_START.test(t) && !t.startsWith('#') ? 'shell' : 'text'
 }
 
 /** Language of a web block by sniffing; pseudo code / annotated blocks come back as 'text'. */
@@ -122,11 +133,11 @@ function decide(lang: BlockLang, run: boolean, reason: string, template: Templat
   return { lang, run, template, strip, reason: strip ? `${reason}+annotations-stripped` : reason, stdin: run && needsStdin(lang, code) }
 }
 
-export function classifyBlock(page: PageLang, code: string, attrs: BlockAttrs = {}): BlockDecision {
+export function classifyBlock(page: PageLang | string, code: string, attrs: BlockAttrs = {}): BlockDecision {
   const forced = attrs.lang as BlockLang | null | undefined
   const annotated = ANNOTATION.test(code)
   const body = (annotated ? stripAnnotations(code) : code).replace(/\s+$/, '')
-  let lang: BlockLang = forced || pageDefault(page) || sniffWeb(body)
+  let lang: BlockLang = forced || pageDefault(page) || (page === 'web' ? sniffWeb(body) : sniffMixed(body))
   const template = (attrs.template as TemplateName | null | undefined) || null
   const override = attrs.run === 'false' ? false : attrs.run === 'true' ? true : null
   const forceRun = override === true
