@@ -22,6 +22,11 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
@@ -43,8 +48,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Email channel for notifications. Callers enqueue rows into the outbox inside their own
- * transaction; {@link #drain()} sends them later, so mail goes out only after the action commits.
+ * Email channel for notifications. Rows reach the outbox only after the caller's transaction
+ * commits; {@link #drain()} sends them later.
  *
  * <p>Sending is a no-op unless both {@code mail.enabled} and {@code notification.email.enabled}
  * are on; with either off nothing is enqueued, and {@link #purge()} still clears old rows.
@@ -80,6 +85,7 @@ public class NotificationEmailService {
     private final BannedStudentService bannedStudents;
     private final JavaMailSender mailSender;
     private final EmailUnsubscribeTokens tokens;
+    private final TransactionTemplate newTransaction;
     private final Clock clock;
     private final boolean enabled;
     private final int dailyCap;
@@ -93,6 +99,7 @@ public class NotificationEmailService {
                                     BannedStudentService bannedStudents,
                                     JavaMailSender mailSender,
                                     EmailUnsubscribeTokens tokens,
+                                    PlatformTransactionManager transactionManager,
                                     Clock clock,
                                     @Value("${mail.enabled:false}") boolean mailEnabled,
                                     @Value("${notification.email.enabled:false}") boolean channelEnabled,
@@ -106,6 +113,8 @@ public class NotificationEmailService {
         this.bannedStudents = bannedStudents;
         this.mailSender = mailSender;
         this.tokens = tokens;
+        this.newTransaction = new TransactionTemplate(transactionManager);
+        this.newTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.clock = clock;
         this.enabled = mailEnabled && channelEnabled;
         this.dailyCap = dailyCap;
@@ -115,9 +124,9 @@ public class NotificationEmailService {
 
     /**
      * Queues one mail per recipient who has a verified email and this category turned on. Like
-     * push, email is a side effect, so errors are logged and not rethrown. That does not fully
-     * isolate the caller: the repository calls join the caller's transaction, and a database error
-     * inside one of them still marks that transaction rollback-only.
+     * push, email is a side effect: inside a transaction the rows are written after it commits,
+     * in a short transaction of their own, so a rolled-back action sends no mail and an outbox
+     * error can neither roll the action back nor reach the caller (it is logged).
      *
      * @param subject plain text; the {@code [KW COM's]} prefix is added here
      * @param linkPath site-relative path of the page the mail points to, or null
@@ -126,22 +135,37 @@ public class NotificationEmailService {
         if (!enabled || recipients == null || recipients.isEmpty()) {
             return;
         }
+        Set<String> ids = recipients.stream().filter(Objects::nonNull).collect(Collectors.toSet());
+        if (ids.isEmpty()) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    write(ids, category, subject, body, linkPath);
+                }
+            });
+            return;
+        }
+        write(ids, category, subject, body, linkPath);
+    }
+
+    private void write(Set<String> ids, Category category, String subject, String body, String linkPath) {
         try {
-            Set<String> ids = recipients.stream().filter(Objects::nonNull).collect(Collectors.toSet());
-            if (ids.isEmpty()) {
-                return;
-            }
-            Map<String, NotificationPreference> saved = preferences.findByMemberStudentIdIn(ids).stream()
-                    .collect(Collectors.toMap(NotificationPreference::getMemberStudentId, Function.identity()));
-            LocalDateTime now = LocalDateTime.now(clock);
-            LocalDateTime due = category.digest() ? nextDigestAt(now) : now;
-            String fullSubject = clip(oneLine("[" + SENDER_NAME + "] " + subject), 200);
-            String fullBody = clip(body, 1000);
-            List<NotificationEmail> rows = members.findStudentIdsWithVerifiedEmailIn(ids, now).stream()
-                    .filter(id -> saved.getOrDefault(id, DEFAULTS).isEmailEnabled(category))
-                    .map(id -> new NotificationEmail(id, category, fullSubject, fullBody, linkPath, now, due))
-                    .toList();
-            outbox.saveAll(rows);
+            newTransaction.executeWithoutResult(status -> {
+                Map<String, NotificationPreference> saved = preferences.findByMemberStudentIdIn(ids).stream()
+                        .collect(Collectors.toMap(NotificationPreference::getMemberStudentId, Function.identity()));
+                LocalDateTime now = LocalDateTime.now(clock);
+                LocalDateTime due = category.digest() ? nextDigestAt(now) : now;
+                String fullSubject = clip(oneLine("[" + SENDER_NAME + "] " + subject), 200);
+                String fullBody = clip(body, 1000);
+                List<NotificationEmail> rows = members.findStudentIdsWithVerifiedEmailIn(ids, now).stream()
+                        .filter(id -> saved.getOrDefault(id, DEFAULTS).isEmailEnabled(category))
+                        .map(id -> new NotificationEmail(id, category, fullSubject, fullBody, linkPath, now, due))
+                        .toList();
+                outbox.saveAll(rows);
+            });
         } catch (RuntimeException e) {
             log.warn("Notification email enqueue for {} failed (ignored)", category, e);
         }

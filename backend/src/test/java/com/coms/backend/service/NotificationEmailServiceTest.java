@@ -26,6 +26,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -66,6 +67,7 @@ class NotificationEmailServiceTest {
     @Autowired MemberRepository members;
     @Autowired ClubEventRepository clubEvents;
     @Autowired BannedStudentRepository bannedStudents;
+    @Autowired PlatformTransactionManager transactionManager;
     @Autowired NotificationService notificationService;
 
     private final JavaMailSender mailSender = mock(JavaMailSender.class);
@@ -385,7 +387,7 @@ class NotificationEmailServiceTest {
     private NotificationEmailService service(Clock clock, int dailyCap, NotificationEmailRepository outbox) {
         return new NotificationEmailService(outbox, preferences, members, clubEvents,
                 new BannedStudentService(bannedStudents, clock), mailSender,
-                new EmailUnsubscribeTokens("test-secret-key-with-at-least-32-chars", clock), clock,
+                new EmailUnsubscribeTokens("test-secret-key-with-at-least-32-chars", clock), transactionManager, clock,
                 true, true, dailyCap, "no-reply@coms.example", "https://coms.example/");
     }
 
@@ -393,7 +395,7 @@ class NotificationEmailServiceTest {
         Clock clock = Clock.fixed(MORNING.atZone(KST).toInstant(), KST);
         return new NotificationEmailService(outbox, preferences, members, clubEvents,
                 new BannedStudentService(bannedStudents, clock), mailSender,
-                new EmailUnsubscribeTokens("test-secret-key-with-at-least-32-chars", clock), clock,
+                new EmailUnsubscribeTokens("test-secret-key-with-at-least-32-chars", clock), transactionManager, clock,
                 false, true, 300, "no-reply@coms.example", "https://coms.example");
     }
 

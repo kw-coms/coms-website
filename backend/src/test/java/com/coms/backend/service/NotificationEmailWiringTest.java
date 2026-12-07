@@ -84,7 +84,11 @@ class NotificationEmailWiringTest {
         })).isInstanceOf(IllegalStateException.class);
         assertThat(outbox.findAll()).isEmpty();
 
-        transactionTemplate.executeWithoutResult(status -> notificationService.notifyPostComment(post(), comment()));
+        transactionTemplate.executeWithoutResult(status -> {
+            notificationService.notifyPostComment(post(), comment());
+            // Queued after commit in a transaction of its own, so not even this one sees it yet.
+            assertThat(outbox.findAll()).isEmpty();
+        });
         assertThat(outbox.findAll()).singleElement().extracting(NotificationEmail::getCategory)
                 .isEqualTo(Category.COMMENT_ON_POST);
     }
