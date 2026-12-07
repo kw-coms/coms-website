@@ -1,0 +1,185 @@
+package com.coms.backend.controller;
+
+import com.coms.backend.domain.Member;
+import com.coms.backend.dto.CtfDto.CtfArtifact;
+import com.coms.backend.repository.MemberRepository;
+import com.coms.backend.security.JwtTokenProvider;
+import com.coms.backend.service.CtfCatalog;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest(properties = {
+        "jwt.secret=test-secret-key-with-at-least-32-chars",
+        "cors.allowed-origins=https://coms.kw.ac.kr",
+        "spring.datasource.url=jdbc:h2:mem:member-profile-test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
+        "spring.sql.init.schema-locations=classpath:db/migration/V120__club_forms.sql,classpath:db/migration/V121__external_opportunities.sql,classpath:db/migration/V136__opportunity_auto_approval.sql,classpath:db/init/attendance_code_lock.sql,classpath:db/migration/V139__ctf_solves.sql,classpath:db/migration/V142__member_profiles.sql",
+        "storage.location=./build/test-uploads/member-profile"
+})
+@AutoConfigureMockMvc
+@Transactional
+class MemberProfileIntegrationTest {
+    private static final String ORIGIN = "https://coms.kw.ac.kr";
+    private static final String OWNER = "2099000041";
+    private static final String OTHER = "2099000042";
+
+    @Autowired MockMvc mvc;
+    @Autowired MemberRepository members;
+    @Autowired JwtTokenProvider tokens;
+    @Autowired JdbcClient jdbc;
+    @MockitoBean CtfCatalog catalog;
+
+    Cookie owner;
+    Cookie other;
+
+    @BeforeEach void members() {
+        owner = member(OWNER, "프로필 주인", Member.Role.USER);
+        other = member(OTHER, "다른 회원", Member.Role.ASSOCIATE);
+    }
+
+    @Test void onlyMembersReadAndNoOneEditsAnotherProfile() throws Exception {
+        mvc.perform(get("/api/members/{id}/profile", OWNER)).andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/members/me/profile").header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", containsString("private")))
+                .andExpect(jsonPath("$.name").value("프로필 주인"))
+                .andExpect(jsonPath("$.mine").value(false))
+                .andExpect(jsonPath("$.headline").value(""))
+                .andExpect(jsonPath("$.color").value("blue"))
+                .andExpect(jsonPath("$.ctf.solved").value(0))
+                .andExpect(jsonPath("$.study.coursesCompleted").value(0));
+        mvc.perform(get("/api/members/{id}/profile", "2099999999").cookie(other)).andExpect(status().isNotFound());
+
+        save(owner, body("반가워요", "알고리즘을 좋아합니다.", "[\"알고리즘\",\"CTF\"]",
+                "[{\"type\":\"GITHUB\",\"url\":\"https://github.com/example\"}]", "teal", "[]"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mine").value(true))
+                .andExpect(jsonPath("$.headline").value("반가워요"));
+
+        // The edit path has no student id in it: another member's PUT lands on their own profile, never on the owner's.
+        save(other, body("다른 사람", "", "[]", "[]", "rose", "[]")).andExpect(status().isOk());
+        mvc.perform(put("/api/members/{id}/profile", OWNER).cookie(other).header("Origin", ORIGIN)
+                        .contentType(MediaType.APPLICATION_JSON).content(body("가로채기", "", "[]", "[]", "rose", "[]")))
+                .andExpect(status().isMethodNotAllowed());
+
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+                .andExpect(jsonPath("$.headline").value("반가워요"))
+                .andExpect(jsonPath("$.bio").value("알고리즘을 좋아합니다."))
+                .andExpect(jsonPath("$.interests[1]").value("CTF"))
+                .andExpect(jsonPath("$.links[0].url").value("https://github.com/example"))
+                .andExpect(jsonPath("$.color").value("teal"));
+        mvc.perform(get("/api/members/{id}/profile", OTHER).cookie(owner))
+                .andExpect(jsonPath("$.headline").value("다른 사람"))
+                .andExpect(jsonPath("$.color").value("rose"));
+    }
+
+    @Test void refusesTooLongTextBadLinksAndUnknownChoices() throws Exception {
+        String ok = "[]";
+        save(owner, body("가".repeat(61), "", ok, ok, "blue", ok)).andExpect(status().isBadRequest());
+        save(owner, body("", "가".repeat(501), ok, ok, "blue", ok)).andExpect(status().isBadRequest());
+        save(owner, body("", "", "[\"알고리즘\",\"웹\",\"앱\",\"보안\",\"CTF\",\"AI\"]", ok, "blue", ok)).andExpect(status().isBadRequest());
+        save(owner, body("", "", "[\"요리\"]", ok, "blue", ok)).andExpect(status().isBadRequest());
+        save(owner, body("", "", "[\"웹\",\"웹\"]", ok, "blue", ok)).andExpect(status().isBadRequest());
+        save(owner, body("", "", ok, ok, "#ff0000", ok)).andExpect(status().isBadRequest());
+        for (String url : List.of("http://example.com", "javascript:alert(1)", "https://", "ftp://example.com", "https://user:pw@example.com/",
+                "example.com", "https://exa mple.com", "https://example.com/" + "a".repeat(200)))
+            save(owner, body("", "", ok, link("BLOG", url), "blue", ok))
+                    .andExpect(status().isBadRequest());
+        save(owner, body("", "", ok, link("GITHUB", "https://gitlab.com/example"), "blue", ok)).andExpect(status().isBadRequest());
+        save(owner, body("", "", ok, link("BOJ", "https://evil.example/solved.ac"), "blue", ok)).andExpect(status().isBadRequest());
+        save(owner, body("", "", ok, link("FACEBOOK", "https://facebook.com/x"), "blue", ok)).andExpect(status().isBadRequest());
+        String five = "[" + String.join(",", List.of(1, 2, 3, 4, 5).stream()
+                .map(n -> "{\"type\":\"OTHER\",\"url\":\"https://example.com/" + n + "\"}").toList()) + "]";
+        save(owner, body("", "", ok, five, "blue", ok)).andExpect(status().isBadRequest());
+
+        save(owner, body("", "", ok, "[{\"type\":\"BOJ\",\"url\":\"https://solved.ac/profile/example\"},{\"type\":\"BLOG\",\"url\":\"https://blog.example.com/글\"}]", "blue", ok))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.links.length()").value(2));
+    }
+
+    @Test void cleansControlAndDirectionCharactersButKeepsMarkupAsText() throws Exception {
+        save(owner, body("한 줄\\u0007  소개\\u202E", "<script>alert(1)</script>\\r\\n\\n\\n\\n둘째 줄", "[]", "[]", "blue", "[]"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.headline").value("한 줄 소개"))
+                .andExpect(jsonPath("$.bio").value("<script>alert(1)</script>\n\n둘째 줄"));
+    }
+
+    @Test void featuredBadgesMustBeEarned() throws Exception {
+        for (String spoof : List.of("[\"community:veteran\"]", "[\"ctf:0\"]", "[\"study:sql\"]", "[\"anything\"]"))
+            save(owner, body("", "", "[]", "[]", "blue", spoof)).andExpect(status().isBadRequest());
+
+        var challenge = new CtfCatalog.Source("web-sample-record", 7, "가상 기록 찾기", "WEB", "BEGINNER", 8, "요약", "설명", "힌트", "COMS{...}",
+                List.of(new CtfArtifact("example.txt", "synthetic example")), "0".repeat(64));
+        when(catalog.get("web-sample-record")).thenReturn(challenge);
+        jdbc.sql("INSERT INTO ctf_solves (student_id, challenge_id) VALUES (:id, 'web-sample-record')").param("id", OWNER).update();
+        for (String chapter : List.of("start", "read", "join", "practice", "analysis", "integrity"))
+            jdbc.sql("INSERT INTO study_course_progress (student_id, course_id, item_type, item_id, completed_at) VALUES (:id, 'sql', 'CHAPTER', :chapter, CURRENT_TIMESTAMP)")
+                    .param("id", OWNER).param("chapter", chapter).update();
+
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+                .andExpect(jsonPath("$.ctf.solved").value(1))
+                .andExpect(jsonPath("$.ctf.byCategory.WEB").value(1))
+                .andExpect(jsonPath("$.ctf.recent[0].number").value(7))
+                .andExpect(jsonPath("$.study.chaptersDone").value(6))
+                .andExpect(jsonPath("$.study.coursesCompleted").value(1))
+                .andExpect(jsonPath("$.study.courses[0].courseId").value("sql"))
+                .andExpect(jsonPath("$.badges[?(@.id == 'ctf:1')].label").value("CTF 실버"))
+                .andExpect(jsonPath("$.badges[?(@.id == 'study:sql')].kind").value("STUDY"));
+
+        save(owner, body("", "", "[]", "[]", "blue", "[\"study:sql\",\"ctf:1\"]"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.featuredBadges[0]").value("study:sql"))
+                .andExpect(jsonPath("$.featuredBadges[1]").value("ctf:1"));
+        save(owner, body("", "", "[]", "[]", "blue", "[\"study:sql\",\"study:sql\"]")).andExpect(status().isBadRequest());
+        // The other member has none of the owner's badges.
+        save(other, body("", "", "[]", "[]", "blue", "[\"ctf:1\"]")).andExpect(status().isBadRequest());
+    }
+
+    private ResultActions save(Cookie who, String json) throws Exception {
+        return mvc.perform(put("/api/members/me/profile").cookie(who).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private static String body(String headline, String bio, String interests, String links, String color, String featured) {
+        return "{\"headline\":\"" + headline + "\",\"bio\":\"" + bio + "\",\"interests\":" + interests + ",\"links\":" + links
+                + ",\"color\":\"" + color + "\",\"featuredBadges\":" + featured + "}";
+    }
+
+    private static String link(String type, String url) {
+        return "[{\"type\":\"" + type + "\",\"url\":\"" + url + "\"}]";
+    }
+
+    private Cookie member(String studentId, String name, Member.Role role) {
+        Member member = new Member();
+        member.setStudentId(studentId);
+        member.setName(name);
+        member.setEmail(studentId + "@example.invalid");
+        member.setPassword("unused");
+        member.setRole(role);
+        member.setEmailVerified(true);
+        members.saveAndFlush(member);
+        return new Cookie("token", tokens.generateToken(studentId, 0));
+    }
+}
