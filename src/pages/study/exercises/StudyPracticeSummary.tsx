@@ -33,13 +33,18 @@ export function StudyHubOverview({ reserveResume }: { reserveResume: boolean }) 
   const progress = useProgress()
   let total = 0
   let solved = 0
+  // A shared problem is indexed once per language: count it once.
+  const seen = new Set<string>()
   let last: { studyId: string; studyTitle: string; id: string; title: string; at: number } | null = null
   for (const study of STUDIES) {
     for (const p of problemIndex) {
       if (p.study !== study.id) continue
-      total += 1
       const entry = progress[p.id]
-      if (entry?.solved) solved += 1
+      if (!seen.has(p.id)) {
+        seen.add(p.id)
+        total += 1
+        if (entry?.solved) solved += 1
+      }
       if (entry?.lastAt && (!last || entry.lastAt > last.at)) last = { studyId: study.id, studyTitle: study.title, id: p.id, title: p.title, at: entry.lastAt }
     }
   }
