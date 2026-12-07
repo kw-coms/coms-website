@@ -11,6 +11,7 @@ import { ArrowRight, CircuitBoard, Code2, Coffee, Database, Flag, GitBranch, Loc
 import { STUDIES } from './studies'
 import { studyOutline } from './studyOutline'
 import { hasCoursePractice } from './practice/coursePracticeIds'
+import { certificationCards } from './practice/certificationDirectory'
 import { studyProgressKey } from './progress/useCourseProgress'
 import { readProgress } from './exercises/progress'
 import './study.css'
@@ -86,11 +87,9 @@ export default function StudyHubPage() {
         <Link to="/study/ctf" className="study-overview-resume study-algorithm-link">
           <Flag size={18} aria-hidden="true" /><span><b>CTF 문제실</b> 문제 자료 분석 · 플래그 제출</span><ArrowRight size={16} aria-hidden="true" />
         </Link>
-        <Link to="/study/certifications" className="study-overview-resume study-algorithm-link">
-          <Code2 size={18} aria-hidden="true" /><span><b>자격증 스터디</b> 10개 종목 · 필기 · 실무 연습</span><ArrowRight size={16} aria-hidden="true" />
-        </Link>
         <nav className="study-hub-track-links" aria-label="스터디 분야">
           {tracks.map((track) => <a key={track.id} href={`#study-track-${track.id}`}>{track.title}</a>)}
+          <a href="#study-track-certifications">자격증 준비</a>
         </nav>
         {tracks.map((track) => <section key={track.id} className="study-hub-track" aria-labelledby={`study-track-${track.id}`}>
           <div className="study-hub-track-head"><h2 id={`study-track-${track.id}`}>{track.title}</h2><p>{track.note}</p></div>
@@ -117,6 +116,23 @@ export default function StudyHubPage() {
             )
           })}</ul>
         </section>)}
+        <section className="study-hub-track" aria-labelledby="study-track-certifications">
+          <div className="study-hub-track-head study-hub-groups-head">
+            <div><h2 id="study-track-certifications">자격증 준비</h2><p>시험 과목별 정리를 읽고 필기·실무형 문제로 확인해요</p></div>
+            <Link className="apple-action-secondary" to="/study/certifications">자격증 전체 보기</Link>
+          </div>
+          <ul className="study-hub-grid">{certificationCards.map((card) => <li key={card.id} className="study-card">
+            <span className="study-card-head">
+              <span className="study-tile" aria-hidden="true"><span className="study-glyph-text">{card.mark}</span></span>
+              <span className="study-card-titles">
+                <h3 className="study-card-title"><Link to={`/study/certifications/${card.id}`} className="study-card-link">{card.title}</Link></h3>
+                <span className="study-card-sub">{card.provider}</span>
+              </span>
+            </span>
+            <ArrowRight className="study-card-go" size={16} aria-hidden="true" />
+            <span className="study-card-desc">{card.focus}</span>
+          </li>)}</ul>
+        </section>
         <section className="study-hub-groups" aria-labelledby="study-groups-title">
           <div className="study-hub-groups-head"><div><h2 id="study-groups-title">스터디 모임</h2><p>함께 배우고 출석과 자료를 한곳에서 확인하세요.</p></div><Link className="apple-action-secondary" to="/study/groups">모임 전체 보기</Link></div>
           {groups.isPending && <p role="status">모임을 불러오는 중…</p>}
