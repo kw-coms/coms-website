@@ -376,6 +376,33 @@ class ArchiveVisibilityIntegrationTest {
     }
 
     @Test
+    void changingWhatAPublicFileShowsNeedsTheVisibilityGrantEvenWhenItStaysPublic() throws Exception {
+        // Path A: the owner without the grant (never given, or revoked since) leaves visibility out.
+        Long own = upload("own public", ArchiveFile.Visibility.PUBLIC, uploaderId, Set.of());
+        assertThat(status(editPublic(own).file(new MockMultipartFile("files", "swap.pdf", "application/pdf",
+                "%PDF-1.4 swapped".getBytes())), uploaderId)).isEqualTo(403);
+        assertThat(status(editPublic(own).param("description", "<p>바꾼 본문</p>"), uploaderId)).isEqualTo(403);
+        // Path B: someone who may edit any file, but not set visibility, on another member's public file.
+        String editor = "2026110012";
+        saveMember(editor, Member.Role.USER);
+        overrides.saveAndFlush(new MemberPermissionOverride(editor, Permission.ARCHIVE_EDIT_ANY,
+                MemberPermissionOverride.Effect.GRANT, ids.get(Member.Role.ADMIN)));
+        assertThat(status(editPublic(publicId).param("description", "<p>바꾼 본문</p>"), editor)).isEqualTo(403);
+        assertThat(files.findById(own).orElseThrow().getDescription()).isNull();
+        assertThat(files.findById(publicId).orElseThrow().getDescription()).isNull();
+
+        // Narrowing first keeps the owner's file editable; nothing is narrowed silently.
+        assertThat(status(editPublic(own).param("visibility", "MEMBERS").param("description", "<p>바꾼 본문</p>"),
+                uploaderId)).isEqualTo(200);
+        assertThat(files.findById(own).orElseThrow().getVisibility()).isEqualTo(ArchiveFile.Visibility.MEMBERS);
+    }
+
+    private org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder editPublic(Long id) {
+        return multipart(org.springframework.http.HttpMethod.PUT, "/api/files/" + id)
+                .param("title", "own public").param("category", "GENERAL");
+    }
+
+    @Test
     void uploaderWithoutGrantCanOnlyNarrowPublicOrMembersToMembers() throws Exception {
         for (boolean put : List.of(false, true)) {
             for (ArchiveFile.Visibility from : List.of(ArchiveFile.Visibility.PUBLIC, ArchiveFile.Visibility.MEMBERS,
@@ -385,8 +412,10 @@ class ArchiveVisibilityIntegrationTest {
                     Long id = upload("transition", from, uploaderId,
                             from == ArchiveFile.Visibility.SELECTED ? Set.of(chosenId) : Set.of());
                     // Widening to PUBLIC needs the grant; keeping PUBLIC or narrowing to MEMBERS does not.
+                    // A PUT also rewrites the title, and changing a file that stays PUBLIC needs the grant.
                     boolean basic = (from == ArchiveFile.Visibility.PUBLIC || from == ArchiveFile.Visibility.MEMBERS)
-                            && (to == ArchiveFile.Visibility.MEMBERS || to == from);
+                            && (to == ArchiveFile.Visibility.MEMBERS || to == from)
+                            && !(put && to == ArchiveFile.Visibility.PUBLIC);
                     assertThat(changeVisibility(id, to, uploaderId, put))
                             .as("%s %s -> %s", put ? "PUT" : "PATCH", from, to).isEqualTo(basic ? 200 : 403);
                     assertThat(files.findById(id).orElseThrow().getVisibility()).isEqualTo(basic ? to : from);

@@ -231,6 +231,14 @@ public class ArchiveService {
                 && !permissionService.has(editor, Permission.ARCHIVE_VISIBILITY)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
+        // What a PUBLIC file shows is published to the whole internet, so changing it needs the same
+        // grant as publishing. Without it an editor may narrow the file first; it is never narrowed
+        // silently on their behalf.
+        if ((selection == null ? entity.getVisibility() : selection.visibility()) == ArchiveFile.Visibility.PUBLIC
+                && !permissionService.has(editor, Permission.ARCHIVE_VISIBILITY)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "외부 공개 자료를 고치려면 공개 범위 권한이 필요합니다. 회원 공개로 바꾼 뒤 수정해 주세요.");
+        }
         ArchiveFile.Category parsedCategory = parseCategory(category);
         String normalizedTitle = normalizeTitle(title);
         String cleanedDescription = sanitizeDescription(description);

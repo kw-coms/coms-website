@@ -36,7 +36,9 @@ for (const visibility of ['PUBLIC', 'MEMBERS', 'OFFICERS', 'SELECTED', 'GROUP'])
     })
     const publicChoice = host.querySelector('input[type="radio"][value="PUBLIC"]')
     assert.ok(publicChoice, 'the owner can still open the metadata editor')
-    assert.equal(publicChoice.disabled, !mayPublish,
+    // The form also saves the title, body and files, and changing what a PUBLIC file shows needs the
+    // grant; an ungranted owner must narrow it to save.
+    assert.equal(publicChoice.disabled, !(mayChange && granted),
       `form visibility control: ${visibility}, grant=${granted}`)
     assert.equal(!!host.querySelector('input[type="radio"][value="GROUP"]'), visibility === 'GROUP',
       'only existing study materials display the fixed group audience')
