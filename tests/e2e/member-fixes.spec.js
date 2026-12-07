@@ -275,36 +275,32 @@ test.describe('notices', () => {
     await expect(latest.locator('[data-notice-new]')).toContainText('새 글')
   })
 
-  test('an author sees 수정 but not 삭제; an officer with notice.write sees 삭제 but not 수정 on others', async ({ page }) => {
+  // Editing and deleting a notice both follow notice.write now; being its author grants neither.
+  test('an author without notice.write sees neither 수정 nor 삭제', async ({ page }) => {
     await noticesAsMember(page, { studentId: 'staff' })
+    await page.goto('/notices/2')
+    await expect(page.getByRole('heading', { name: '이번 주 최신 공지' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '수정', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: '삭제', exact: true })).toHaveCount(0)
+  })
+
+  test('an officer with notice.write can edit and delete another author\'s notice', async ({ page }) => {
+    await noticesAsMember(page, { role: 'OFFICER', studentId: 'someone-else', permissions: ['notice.write'] })
     let updated = null
+    let deleted = false
     await page.route('**/api/notices/2', (route) => {
+      if (route.request().method() === 'DELETE') { deleted = true; return route.fulfill({ status: 204 }) }
       if (route.request().method() === 'PUT') updated = route.request().postDataJSON()
       return route.fulfill({ json: { ...noticeRows[1], ...updated } })
     })
     await page.goto('/notices/2')
-    await expect(page.getByRole('heading', { name: '이번 주 최신 공지' })).toBeVisible()
-    await expect(page.getByRole('button', { name: '수정', exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: '삭제', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: '삭제', exact: true })).toBeVisible()
     await page.getByRole('button', { name: '수정', exact: true }).click()
     await expect(page.locator('[contenteditable="true"]').last()).toContainText('이번 주 최신 공지 본문')
-    await page.getByPlaceholder('제목', { exact: true }).fill('작성자가 고친 공지')
+    await page.getByPlaceholder('제목', { exact: true }).fill('임원이 고친 공지')
     await page.getByRole('button', { name: '저장', exact: true }).click()
-    await expect.poll(() => updated?.title).toBe('작성자가 고친 공지')
-    await expect(page.getByRole('heading', { name: '작성자가 고친 공지' })).toBeVisible()
-    await expect(page.getByRole('button', { name: '삭제', exact: true })).toHaveCount(0)
-  })
-
-  test('an officer with notice.write can delete but not edit another author\'s notice', async ({ page }) => {
-    await noticesAsMember(page, { role: 'OFFICER', studentId: 'someone-else', permissions: ['notice.write'] })
-    let deleted = false
-    await page.route('**/api/notices/2', (route) => {
-      if (route.request().method() === 'DELETE') { deleted = true; return route.fulfill({ status: 204 }) }
-      return route.fulfill({ json: noticeRows[1] })
-    })
-    await page.goto('/notices/2')
-    await expect(page.getByRole('button', { name: '삭제', exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: '수정', exact: true })).toHaveCount(0)
+    await expect.poll(() => updated?.title).toBe('임원이 고친 공지')
+    await expect(page.getByRole('heading', { name: '임원이 고친 공지' })).toBeVisible()
     await page.getByRole('button', { name: '삭제', exact: true }).click()
     await page.getByRole('dialog', { name: '공지사항을 삭제하시겠습니까?' }).getByRole('button', { name: '확인', exact: true }).click()
     await expect.poll(() => deleted).toBe(true)
@@ -558,7 +554,7 @@ test.describe('editor drafts', () => {
   })
 
   test('cancelling an edited notice asks once and returns to its detail', async ({ page }) => {
-    await noticesAsMember(page, { studentId: 'staff' })
+    await noticesAsMember(page, { role: 'OFFICER', studentId: 'staff', permissions: ['notice.write'] })
     await page.goto('/notices/2')
     await page.getByRole('button', { name: '수정', exact: true }).click()
     await expect(page.locator('[contenteditable="true"]').last()).toBeVisible()
@@ -805,7 +801,7 @@ test.describe('review fixes', () => {
   })
 
   test('a draft older than the server copy is offered, not applied; either choice works', async ({ page }) => {
-    await noticesAsMember(page, { studentId: 'staff' })
+    await noticesAsMember(page, { role: 'OFFICER', studentId: 'staff', permissions: ['notice.write'] })
     const edited = { ...noticeRows[1], updatedAt: '2026-06-10T09:00:00' }
     await page.route('**/api/notices/2', (route) => route.fulfill({ json: edited }))
     await page.addInitScript(() => {
@@ -832,7 +828,7 @@ test.describe('review fixes', () => {
   })
 
   test('choosing 현재 내용 유지 discards the old draft', async ({ page }) => {
-    await noticesAsMember(page, { studentId: 'staff' })
+    await noticesAsMember(page, { role: 'OFFICER', studentId: 'staff', permissions: ['notice.write'] })
     await page.route('**/api/notices/2', (route) => route.fulfill({ json: { ...noticeRows[1], updatedAt: '2026-06-10T09:00:00' } }))
     await page.addInitScript(() => {
       localStorage.setItem('kwcoms-draft:v1:staff:notice:2', JSON.stringify({ title: '오래된 임시 제목', category: 'GENERAL', anonymousName: '', content: '', savedAt: new Date('2026-06-02T09:00:00').getTime() }))
@@ -1114,7 +1110,7 @@ test.describe('review regressions', () => {
   })
 
   test('review regression: notice autosave keeps R1 as its base after server R2', async ({ page }) => {
-    await noticesAsMember(page, { studentId: 'staff' })
+    await noticesAsMember(page, { role: 'OFFICER', studentId: 'staff', permissions: ['notice.write'] })
     const edited = { ...noticeRows[1], title: 'R1 서버 공지', content: '<p>R1 본문</p>', updatedAt: '2026-11-01T09:00:00' }
     await page.route('**/api/notices/2', (route) => route.fulfill({ json: edited }))
     await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'))
