@@ -49,7 +49,7 @@
 .judge-zone .pm-cell.pm-live:hover, .judge-zone .pm-cell.pm-live:focus-visible, .judge-zone .pm-cell.pm-done:hover, .judge-zone .pm-cell.pm-done:focus-visible { outline-color: var(--zone-acc, var(--app-accent)); }
 
 /* A cell solved since the member's last visit lights once. */
-@keyframes pm-pulse { 0% { box-shadow: 0 0 0 0 var(--zone-acc, #ff4fd8); filter: brightness(1.6); } 100% { box-shadow: 0 0 0 9px transparent; filter: none; } }
+@keyframes pm-pulse { 0% { box-shadow: 0 0 0 0 var(--zone-acc, var(--app-accent)); filter: brightness(1.6); } 100% { box-shadow: 0 0 0 9px transparent; filter: none; } }
 .judge-zone .pm-cell.pm-fresh { animation: pm-pulse 1.6s ease-out 1 .4s backwards; }
 
 .judge-zone .pm-tip { position: fixed; z-index: 60; max-width: 300px; padding: 9px 12px; border: 1px solid var(--app-hairline-strong); border-radius: 8px; background: var(--app-surface-elevated); box-shadow: 0 10px 30px -10px rgb(0 0 0 / .45); color: var(--app-text); font-size: 13px; font-weight: 600; line-height: 1.5; opacity: 0; pointer-events: none; transition: opacity .12s; }
