@@ -6,7 +6,7 @@ import { showToast } from '../../components/common/Toast'
 import { blockRoom, bookRoom, cancelRoomBooking, getRoomSchedule, unblockRoom, type RoomBlock, type RoomBooking } from '../../services/bookingApi'
 import {
   addDays, addMinutes, CLOSE_HOUR, currentSlot, dayLabel, endTimesFrom, halfHours, lengthsFrom, OPEN_HOUR, seoulToday, timeOf, VIEW_AHEAD_DAYS,
-  VIEW_BACK_DAYS, weekday, weekStart,
+  minutesBetween, scheduleFrom, VIEW_BACK_DAYS, weekday, weekStart,
 } from '../../utils/bookingTime'
 
 const TIMES = halfHours(OPEN_HOUR, CLOSE_HOUR)
@@ -20,11 +20,13 @@ export default function RoomTab({ manager }: { manager: boolean }) {
   const [pick, setPick] = useState<string | null>(null)
   const [minutes, setMinutes] = useState(60)
   const [purpose, setPurpose] = useState('')
-  const query = useQuery({ queryKey: ['booking', 'room', from], queryFn: () => getRoomSchedule(from) })
+  const reqFrom = scheduleFrom(from, today, manager)
+  const reqDays = 7 - minutesBetween(from, reqFrom) / 1440
+  const query = useQuery({ queryKey: ['booking', 'room', reqFrom, reqDays], queryFn: () => getRoomSchedule(reqFrom, reqDays) })
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(from, i)), [from])
   const nowSlot = currentSlot()
   // Members may look back a week at most; nobody looks more than two months ahead (the server answers 400 beyond that).
-  const canGoBack = manager || addDays(from, -7) >= addDays(today, -VIEW_BACK_DAYS)
+  const canGoBack = manager || addDays(from, -1) >= addDays(today, -VIEW_BACK_DAYS)
   const canGoForward = addDays(from, 7) <= addDays(today, VIEW_AHEAD_DAYS)
   const lengths = pick ? lengthsFrom(pick) : []
   const length = lengths.includes(minutes) ? minutes : lengths[lengths.length - 1] ?? 30

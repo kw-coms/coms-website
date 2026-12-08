@@ -17,7 +17,7 @@ public interface EquipmentLoanRepository extends JpaRepository<EquipmentLoan, Lo
 
     List<EquipmentLoan> findByStatusInOrderByRequestedAtDesc(Collection<EquipmentLoan.Status> statuses);
 
-    List<EquipmentLoan> findTop50ByStatusInOrderByRequestedAtDesc(Collection<EquipmentLoan.Status> statuses);
+    List<EquipmentLoan> findTop50ByStatusInOrderByClosedAtDesc(Collection<EquipmentLoan.Status> statuses);
 
     List<EquipmentLoan> findByEquipmentIdAndStatus(Long equipmentId, EquipmentLoan.Status status);
 

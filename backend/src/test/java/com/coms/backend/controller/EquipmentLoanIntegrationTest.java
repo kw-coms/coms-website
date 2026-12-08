@@ -340,10 +340,12 @@ class EquipmentLoanIntegrationTest extends StudyConcurrencyDatabase {
         for (int i = 0; i < 60; i++) {
             EquipmentLoan l = new EquipmentLoan(id, borrower.getId(), today().minusDays(5), today().minusDays(4), "", LocalDateTime.now(clock).minusMinutes(i));
             l.setStatus(EquipmentLoan.Status.RETURNED);
-            l.setClosedAt(LocalDateTime.now(clock));
+            l.setClosedAt(LocalDateTime.now(clock).minusDays(1));
             finished.add(l);
         }
         loanRepository.saveAll(finished);
+        // Requested long ago but returned just now: still among the latest finished.
+        long justReturned = saveLoan(id, borrower.getId(), today().minusDays(300), today().minusDays(290), EquipmentLoan.Status.RETURNED, LocalDateTime.now(clock));
         String body = mockMvc.perform(get("/api/equipment/loans").cookie(cookie(OFFICER))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         var rows = objectMapper.readTree(body);
@@ -351,6 +353,9 @@ class EquipmentLoanIntegrationTest extends StudyConcurrencyDatabase {
         boolean found = false;
         for (var row : rows) if (row.get("id").asLong() == oldOpen) found = true;
         assertThat(found).isTrue();
+        boolean returnedShown = false;
+        for (var row : rows) if (row.get("id").asLong() == justReturned) returnedShown = true;
+        assertThat(returnedShown).isTrue();
     }
 
     private long saveLoan(Long equipmentId, Long memberId, LocalDate start, LocalDate due, EquipmentLoan.Status status, LocalDateTime closedAt) {

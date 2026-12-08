@@ -38,6 +38,12 @@ export const weekday = (day: string) => (new Date(utcOf(day)).getUTCDay() + 6) %
 /** The Monday of the week holding `day`. */
 export const weekStart = (day: string) => addDays(day, -weekday(day))
 
+/** First day to ask the server for: members may not look back past VIEW_BACK_DAYS, so the first days of an old week are cut. */
+export const scheduleFrom = (week: string, today: string, manager: boolean) => {
+  const earliest = addDays(today, -VIEW_BACK_DAYS)
+  return manager || week >= earliest ? week : earliest
+}
+
 /** Half-hour starts from `first` to just before `last` (24-hour clock). */
 export function halfHours(first: number, last: number): string[] {
   const out: string[] = []

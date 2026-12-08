@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { addDays, addMinutes, currentSlot, endTimesFrom, halfHours, lengthsFrom, seoulMinute, seoulToday, weekStart, weekday } from '../src/utils/bookingTime.ts'
+import { addDays, addMinutes, currentSlot, endTimesFrom, halfHours, lengthsFrom, scheduleFrom, seoulMinute, seoulToday, weekStart, weekday } from '../src/utils/bookingTime.ts'
 
 assert.equal(addMinutes('2026-12-09T23:30', 60), '2026-12-10T00:30')
 // Weeks start on Monday: Wed 2026-12-09 and Sun 2026-12-13 share a week; Mon 12-14 starts the next.
@@ -25,4 +25,8 @@ assert.deepEqual(endTimesFrom('21:30'), ['22:00'])
 assert.deepEqual(endTimesFrom('18:00'), ['18:30', '19:00', '19:30', '20:00', '20:30', '21:00'])
 // Nothing fits beyond the 14-day booking horizon.
 assert.deepEqual(lengthsFrom('2026-12-30T10:00', early), [])
+// Tuesday 12-08: last Sunday 12-06 sits in the week of 12-01, which a member may open but only from 12-01 on (today-7).
+assert.equal(scheduleFrom('2026-12-01', '2026-12-08', false), '2026-12-01')
+assert.equal(scheduleFrom('2026-11-30', '2026-12-08', false), '2026-12-01')
+assert.equal(scheduleFrom('2026-11-30', '2026-12-08', true), '2026-11-30')
 console.log('bookingTime ok')

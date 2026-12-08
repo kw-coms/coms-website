@@ -130,7 +130,7 @@ public class EquipmentService {
     @Transactional(readOnly = true)
     public List<BookingDto.Loan> all(String studentId) {
         List<EquipmentLoan> list = new ArrayList<>(loans.findByStatusInOrderByRequestedAtDesc(OPEN));
-        list.addAll(loans.findTop50ByStatusInOrderByRequestedAtDesc(FINISHED));
+        list.addAll(loans.findTop50ByStatusInOrderByClosedAtDesc(FINISHED));
         return views(list, true, requireMember(studentId).getId());
     }
 

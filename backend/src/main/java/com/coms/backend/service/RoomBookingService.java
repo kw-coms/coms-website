@@ -32,6 +32,7 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 public class RoomBookingService {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(RoomBookingService.class);
     static final int STEP_MINUTES = 30;
     static final Duration MAX_LENGTH = Duration.ofHours(3);
     static final int MAX_DAYS_AHEAD = 14;
@@ -125,7 +126,13 @@ public class RoomBookingService {
         if (!owner) {
             Long ownerId = booking.getMemberId();
             String message = "운영진이 예약을 취소했습니다: " + booking.getStartAt().toLocalDate() + " " + booking.getStartAt().toLocalTime();
-            AfterCommit.run(() -> members.findById(ownerId).ifPresent(m -> notifications.notifyBooking(m.getStudentId(), message)));
+            AfterCommit.run(() -> {
+                try {
+                    members.findById(ownerId).ifPresent(m -> notifications.notifyBooking(m.getStudentId(), message));
+                } catch (RuntimeException ex) {
+                    log.warn("Booking cancel notification failed for member {}", ownerId, ex);
+                }
+            });
         }
     }
 
