@@ -41,29 +41,36 @@ test.describe('external contests on the calendar', () => {
 
     const chip = page.getByTestId('calendar-external-toggle')
     await expect(chip).toHaveAttribute('aria-pressed', 'true')
-    const event = page.locator('.club-calendar-event-external').first()
+    const event = page.locator('.cal-event-external').first()
     await expect(event).toContainText('Codeforces Round 9999')
-    await expect(event.locator('.club-calendar-event-source')).toHaveText('CF')
+    await expect(event.locator('.calendar-source-badge')).toHaveText('CF')
     // Outlined, not filled.
     expect(await event.evaluate((el) => getComputedStyle(el).backgroundColor)).toMatch(/rgba\(0, 0, 0, 0\)|transparent/)
 
-    await event.click()
-    const detail = page.locator('.calendar-day-detail')
-    await expect(detail).toContainText('KST')
-    await expect(detail).toContainText('2시간 진행')
-    await expect(detail).toContainText('외부 대회 · CF')
-    const link = detail.getByRole('link', { name: /대회 페이지 열기/ })
+    // Today is the open day, so its agenda lists the contest with Seoul time, length and the link.
+    const row = page.getByTestId('calendar-agenda').locator('.cal-row-external').first()
+    await expect(row).toContainText('Codeforces Round 9999')
+    await expect(row).toContainText('KST')
+    await expect(row).toContainText('2시간 진행')
+    await expect(row).toContainText('외부 대회 · CF')
+    const link = row.getByRole('link', { name: /대회 페이지 열기/ })
     await expect(link).toHaveAttribute('href', 'https://codeforces.com/contest/9999')
     await expect(link).toHaveAttribute('rel', /noopener/)
     // Club-schedule admin actions are not offered for an outside contest.
-    await expect(detail.getByRole('button', { name: /날짜 일정/ })).toHaveCount(0)
+    await expect(row.getByRole('button', { name: /날짜 일정/ })).toHaveCount(0)
+
+    // The category filter narrows the overlay.
+    await page.getByTestId('calendar-external-category').selectOption('CTF')
+    await expect(page.locator('.cal-event-external')).toHaveCount(0)
+    await page.getByTestId('calendar-external-category').selectOption('ALGORITHM')
+    await expect(page.locator('.cal-event-external')).toHaveCount(1)
 
     await chip.click()
     await expect(chip).toHaveAttribute('aria-pressed', 'false')
-    await expect(page.locator('.club-calendar-event-external')).toHaveCount(0)
+    await expect(page.locator('.cal-event-external')).toHaveCount(0)
     await page.reload()
     await expect(page.getByTestId('calendar-external-toggle')).toHaveAttribute('aria-pressed', 'false')
-    await expect(page.locator('.club-calendar-event-external')).toHaveCount(0)
+    await expect(page.locator('.cal-event-external')).toHaveCount(0)
     expect(requests).toBeGreaterThan(0)
   })
 
@@ -72,7 +79,7 @@ test.describe('external contests on the calendar', () => {
     await page.route('**/api/contests/external**', (route) => route.fulfill({ status: 500, json: { message: 'x' } }))
     await page.goto('/monthly-calendar')
     await expect(page.getByText('외부 대회 일정을 불러오지 못했습니다')).toBeVisible()
-    await expect(page.locator('.club-calendar-grid')).toBeVisible()
+    await expect(page.locator('.cal-grid')).toBeVisible()
   })
 
   test('the calendar subscribe panel can add ?external=1 to the feed addresses', async ({ page }) => {
@@ -314,7 +321,7 @@ test.describe('phone width', () => {
     await mockAdminApis(page)
     await page.route('**/api/contests/external**', (route) => route.fulfill({ json: [{ source: 'CTFTIME', title: '아주 긴 이름의 국제 CTF 대회 2026 Finals Qualifier Round', startAt: new Date().toISOString(), endAt: new Date(Date.now() + 50 * 3_600_000).toISOString(), url: 'https://ctftime.org/event/1/', category: 'CTF' }] }))
     await page.goto('/monthly-calendar')
-    await expect(page.locator('.club-calendar-event-external').first()).toBeVisible()
+    await expect(page.locator('.cal-event-external').first()).toBeVisible()
     await expectNoHorizontalScroll(page)
     await expect(page.getByTestId('calendar-external-toggle')).toBeVisible()
     const chipBox = await page.getByTestId('calendar-external-toggle').boundingBox()

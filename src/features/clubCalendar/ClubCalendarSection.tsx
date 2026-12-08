@@ -636,7 +636,11 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
             <span className="cal-export-long" aria-hidden="true">캘린더 내보내기 (.ics)</span>
             <span className="cal-export-short" aria-hidden="true">내보내기</span>
           </button>
-          {user && (
+        </div>
+        </div>
+
+        {user && (
+          <div className="calendar-external-bar" role="group" aria-label="외부 대회">
             <button
               type="button"
               onClick={toggleExternal}
@@ -649,8 +653,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
               외부 대회
               {showExternal && contestsQuery.isSuccess && <span className="calendar-external-chip-count">{externalContests.length}</span>}
             </button>
-          )}
-          {user && showExternal && (
+          {showExternal && (
             <label>
               <span>대회 분야</span>
               <select value={externalCategory} onChange={(event) => changeExternalCategory(event.target.value)} aria-label="외부 대회 분야" data-testid="calendar-external-category">
@@ -660,9 +663,8 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
               </select>
             </label>
           )}
-        </div>
-        </div>
-
+          </div>
+        )}
         {user && showExternal && contestsQuery.isError && (
           <p role="status" className="mt-2 text-sm text-[var(--app-muted)]">외부 대회 일정을 불러오지 못했습니다. 동아리 일정은 그대로 볼 수 있어요.</p>
         )}
