@@ -3282,11 +3282,15 @@ test('signed-in members see real activity records and schedule events', async ({
 
   await page.goto('/monthly-calendar')
   await expect(page.locator('.cal-event').filter({ hasText: '운영진 등록 회의' })).toBeVisible()
+  await page.getByRole('button', { name: '20일 일정 보기', exact: true }).click()
+  await expect(page.getByTestId('calendar-agenda')).toContainText('운영진 등록 회의')
   await expect(page.getByText('다음 해 프로젝트 발표회')).toHaveCount(0)
   await page.getByLabel('년도 선택').fill('2027')
   await page.getByLabel('월 선택', { exact: true }).selectOption({ label: '7월' })
   await expect(page.locator('.club-calendar-title').getByText('2027년 7월')).toBeVisible()
   await expect(page.locator('.cal-event').filter({ hasText: '다음 해 프로젝트 발표회' })).toBeVisible()
+  await page.getByRole('button', { name: '15일 일정 보기', exact: true }).click()
+  await expect(page.getByTestId('calendar-agenda')).toContainText('다음 해 프로젝트 발표회')
   await expect(page.getByText('운영진 등록 회의')).toHaveCount(0)
   await expect(page.getByText('로그인 하세요')).toHaveCount(0)
 })
@@ -3381,6 +3385,8 @@ test('admin can add a schedule directly from the monthly calendar', async ({ pag
 
   await page.goto('/monthly-calendar')
   await expect(page.locator('.cal-event').filter({ hasText: '수정 전 회의' })).toBeVisible()
+  await page.getByRole('button', { name: '11일 일정 보기', exact: true }).click()
+  await expect(page.getByTestId('calendar-agenda')).toContainText('수정 전 회의')
 
   await page.getByLabel('일정 제목').fill('캘린더 직접 등록 회의')
   await page.getByLabel('시작일').fill('2026-06-24')

@@ -730,7 +730,9 @@ test.describe('phone layouts', () => {
     await page.goto('/monthly-calendar')
     await page.getByRole('button', { name: '6일 일정 보기', exact: true }).click()
     await expect(page.getByTestId('calendar-agenda')).toBeVisible()
-    await expect(page.locator('.calendar-month-summary, .club-calendar-mobile-agenda')).toHaveCount(0)
+    // One agenda for the picked day, and the event is a row there once, not again in a second list.
+    await expect(page.getByTestId('calendar-agenda')).toHaveCount(1)
+    await expect(page.getByTestId('calendar-agenda').locator('.cal-row').filter({ hasText: '정기 회의' })).toHaveCount(1)
     await expect(page.locator('.cal-row').filter({ hasText: '정기 회의' })).toHaveCount(1)
   })
 

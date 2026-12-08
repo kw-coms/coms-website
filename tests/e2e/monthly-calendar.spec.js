@@ -234,3 +234,48 @@ test('today is picked on open, and a past day never lists past events as still t
   await expect(left).toContainText('동계 MT')
   await expect(left).not.toContainText('알고리즘 모의고사')
 })
+
+test('the panel never says the day is empty while events load or after they fail to load', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.clock.setFixedTime(new Date('2026-12-15T10:00:00+09:00'))
+  await mockOptionalApis(page)
+  await asMember(page)
+  let release
+  const gate = new Promise((resolve) => { release = resolve })
+  await page.route('**/api/club-activities', async (route) => {
+    await gate
+    await route.fulfill({ status: 500, json: { message: 'boom' } })
+  })
+  await page.route('**/api/club-activities/schedule**', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/club-activities/categories', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/permissions/me', (route) => route.fulfill({ json: { role: 'USER', permissions: [] } }))
+  await page.addInitScript(() => window.sessionStorage.setItem('coms.intro.played:v1', '1'))
+  await page.goto('/monthly-calendar')
+  const panel = page.getByTestId('calendar-agenda')
+  await expect(panel).toContainText('일정을 불러오는 중입니다.')
+  await expect(panel).not.toContainText('이 날은 일정이 없어요')
+  release()
+  await expect(panel).toContainText('서버 오류가 발생했습니다')
+  await expect(panel).not.toContainText('이 날은 일정이 없어요')
+})
+
+test('a range that began last month and is still going is listed once under what is left', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open(page, [sched(20, '겨울 캠프', '2026-11-28', { endDate: '2026-12-20' })], [])
+  const left = page.getByTestId('calendar-agenda').getByRole('region', { name: '이번 달 남은 일정' })
+  await expect(left.locator('.cal-row').filter({ hasText: '겨울 캠프' })).toHaveCount(1)
+})
+
+test('days with events say how many in an accessible description; the name stays the same', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open(page, busy, weekly)
+  await expect(page.getByRole('button', { name: '15일 일정 보기', exact: true })).toHaveAccessibleDescription('일정 4개')
+  await expect(page.getByRole('button', { name: '14일 일정 보기', exact: true })).toHaveAccessibleDescription('')
+})
+
+test('at 320px the nav row and controls do not overflow sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await open(page, busy, weekly)
+  await expect(page.getByRole('button', { name: '15일 일정 보기' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
