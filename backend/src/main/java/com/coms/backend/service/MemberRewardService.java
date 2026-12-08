@@ -17,15 +17,18 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -123,7 +126,8 @@ public class MemberRewardService {
 
     private record State(boolean unlocked, LocalDateTime at, RewardProgress progress) {}
 
-    public record ImageFile(Resource resource, long lastModifiedMillis) {}
+    /** Uploaded art and its stored name, which is new with every upload and so serves as the ETag. */
+    public record ImageFile(Resource resource, String name) {}
 
     private final JdbcClient jdbc;
     private final MemberRepository members;
@@ -137,11 +141,12 @@ public class MemberRewardService {
     private final StorageService storage;
     private final AlbumImageProcessor images;
     private final Clock clock;
+    private final TransactionTemplate transaction;
 
     public MemberRewardService(JdbcClient jdbc, MemberRepository members, CustomRewardRepository customs, RewardGrantRepository grants,
                                CommunityReputationService reputations, StudyCourseProgressService study, CtfCatalog catalog,
                                HackathonEventService hackathons, NotificationService notifications, StorageService storage,
-                               AlbumImageProcessor images, Clock clock) {
+                               AlbumImageProcessor images, Clock clock, PlatformTransactionManager transactionManager) {
         this.jdbc = jdbc;
         this.members = members;
         this.customs = customs;
@@ -154,6 +159,7 @@ public class MemberRewardService {
         this.storage = storage;
         this.images = images;
         this.clock = clock;
+        this.transaction = new TransactionTemplate(transactionManager);
     }
 
     /** Every reward with its state for {@code studentId}: badges first, then backgrounds, each built-in before custom. */
@@ -361,24 +367,31 @@ public class MemberRewardService {
         return view(customs.saveAndFlush(custom), 0);
     }
 
-    /** Uploaded art replaces the built-in one: a badge keeps its centre square (256 px), a background its whole frame. */
-    @Transactional
+    /**
+     * Uploaded art replaces the built-in one: a badge keeps its centre square (256 px), a background its whole frame.
+     * The image is processed before the transaction (the processor may wait for a slot); then the reward row is locked
+     * before the old name is read, so two replacements or a replacement and a delete cannot lose a file.
+     */
+    @Transactional(propagation = Propagation.SUPPORTS)
     public MemberRewardDto.CustomReward setImage(Long id, MultipartFile file) {
-        CustomReward custom = customs.findById(id).orElseThrow(MemberRewardService::notFound);
+        String type = customs.findById(id).orElseThrow(MemberRewardService::notFound).getType();
         String tooBig = "그림은 5MB 이하만 올릴 수 있습니다.";
-        byte[] jpeg = custom.getType().equals("BADGE")
+        byte[] jpeg = type.equals("BADGE")
                 ? images.squares(file, MAX_ART_BYTES, tooBig, 256).getFirst()
                 : images.fitted(file, MAX_ART_BYTES, tooBig, 1600);
-        String old = custom.getImageName();
-        custom.setImageName(StoredFiles.store(storage, FILE_PREFIX, List.of(jpeg)).getFirst());
-        if (old != null) StoredFiles.deleteAfterCommit(storage, List.of(old));
-        return view(customs.saveAndFlush(custom), grants.findByRewardIdOrderByGrantedAtDescIdDesc(id).size());
+        return transaction.execute(status -> {
+            CustomReward custom = customs.findWithLockById(id).orElseThrow(MemberRewardService::notFound);
+            String old = custom.getImageName();
+            custom.setImageName(StoredFiles.store(storage, FILE_PREFIX, List.of(jpeg)).getFirst());
+            if (old != null) StoredFiles.deleteAfterCommit(storage, List.of(old));
+            return view(customs.saveAndFlush(custom), grants.findByRewardIdOrderByGrantedAtDescIdDesc(id).size());
+        });
     }
 
     /** The reward and every grant of it go; members who equipped it fall back on read. */
     @Transactional
     public void delete(Long id) {
-        CustomReward custom = customs.findById(id).orElseThrow(MemberRewardService::notFound);
+        CustomReward custom = customs.findWithLockById(id).orElseThrow(MemberRewardService::notFound);
         grants.deleteByRewardId(id);
         customs.delete(custom);
         if (custom.getImageName() != null) StoredFiles.deleteAfterCommit(storage, List.of(custom.getImageName()));
@@ -434,7 +447,13 @@ public class MemberRewardService {
     public ImageFile image(Long id) {
         CustomReward custom = customs.findById(id).orElseThrow(MemberRewardService::notFound);
         if (custom.getImageName() == null) throw notFound();
-        return new ImageFile(storage.load(custom.getImageName()), custom.getCreatedAt().atZone(ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli());
+        return new ImageFile(storage.load(custom.getImageName()), custom.getImageName());
+    }
+
+    /** Art files no reward row points at, once a day old. */
+    @Scheduled(cron = "${coms.retention.profile-orphans-cron:0 40 4 * * *}", zone = "Asia/Seoul")
+    public int sweepOrphanFiles() {
+        return StoredFiles.sweepOrphans(storage, FILE_PREFIX, new HashSet<>(customs.allImageNames()));
     }
 
     /** Withdrawal: the member's grants go (custom rewards they made stay, they belong to the club). */

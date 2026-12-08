@@ -53,6 +53,21 @@ final class StoredFiles {
         }
     }
 
+    /**
+     * Removes {@code prefix} files no row points at once they are a day old (a failed delete, a rollback whose cleanup
+     * did not run, a crash); younger ones may belong to an upload that is still committing. Returns how many went.
+     */
+    static int sweepOrphans(StorageService storage, String prefix, java.util.Set<String> referenced) {
+        int removed = 0;
+        for (String name : storage.listOlderThan(prefix, java.time.Duration.ofDays(1))) {
+            if (referenced.contains(name)) continue;
+            deleteQuietly(storage, name);
+            removed++;
+        }
+        if (removed > 0) log.info("Removed {} orphaned {}* files", removed, prefix);
+        return removed;
+    }
+
     private static void deleteQuietly(StorageService storage, String name) {
         try {
             storage.delete(name);

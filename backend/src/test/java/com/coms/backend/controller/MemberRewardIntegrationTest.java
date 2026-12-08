@@ -7,6 +7,9 @@ import com.coms.backend.repository.NotificationRepository;
 import com.coms.backend.security.JwtTokenProvider;
 import com.coms.backend.service.AdminService;
 import com.coms.backend.service.CtfCatalog;
+import com.coms.backend.service.MemberAvatarService;
+import com.coms.backend.service.MemberRewardService;
+import com.coms.backend.service.StorageService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,6 +47,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -61,6 +65,7 @@ class MemberRewardIntegrationTest {
     private static final String OWNER = "2099000051";
     private static final String OTHER = "2099000052";
     private static final String OFFICER = "2099000053";
+    private static final java.nio.file.Path STORAGE = java.nio.file.Path.of("./build/test-uploads/member-rewards");
 
     @Autowired MockMvc mvc;
     @Autowired MemberRepository members;
@@ -68,6 +73,9 @@ class MemberRewardIntegrationTest {
     @Autowired JwtTokenProvider tokens;
     @Autowired JdbcClient jdbc;
     @Autowired AdminService admin;
+    @Autowired StorageService storage;
+    @Autowired MemberAvatarService avatarService;
+    @Autowired MemberRewardService rewardService;
     @MockitoBean CtfCatalog catalog;
 
     Cookie owner;
@@ -236,8 +244,7 @@ class MemberRewardIntegrationTest {
 
     @Test void uploadedArtIsReencodedAndServedToMembersOnly() throws Exception {
         Long id = createReward("BADGE", "특별상", "badge:contest:special");
-        mvc.perform(multipart("/api/admin/rewards/{id}/image", id).file(new MockMultipartFile("file", "art.png", "image/png", png(300, 200)))
-                        .cookie(officer).header("Origin", ORIGIN))
+        uploadArt(id, new MockMultipartFile("file", "art.png", "image/png", png(300, 200)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.imageUrl", startsWith("/api/rewards/" + id + "/image?v=")));
         mvc.perform(get("/api/rewards/{id}/image", id)).andExpect(status().isUnauthorized());
@@ -247,10 +254,58 @@ class MemberRewardIntegrationTest {
         BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(art));
         assertEquals(200, decoded.getWidth());
         assertEquals(200, decoded.getHeight());
+
+        // Revalidation follows the upload, not the reward: the same art is 304, replaced art is sent again.
+        String eTag = mvc.perform(get("/api/rewards/{id}/image", id).cookie(other)).andReturn().getResponse().getHeader("ETag");
+        mvc.perform(get("/api/rewards/{id}/image", id).cookie(other).header("If-None-Match", eTag)).andExpect(status().isNotModified());
+        uploadArt(id, new MockMultipartFile("file", "art.png", "image/png", png(240, 240))).andExpect(status().isOk());
+        mvc.perform(get("/api/rewards/{id}/image", id).cookie(other).header("If-None-Match", eTag))
+                .andExpect(status().isOk())
+                .andExpect(header().string("ETag", org.hamcrest.Matchers.not(eTag)));
+    }
+
+    @Test void uploadsDeclaringNoLengthOrMoreThanOnePhotoAreRefusedBeforeTheyAreRead() throws Exception {
+        Long id = createReward("BADGE", "특별상", "badge:contest:special");
+        // MockMvc sends no Content-Length for a multipart body unless one is set.
+        mvc.perform(multipart("/api/members/me/avatar").file(new MockMultipartFile("file", "me.png", "image/png", png(10, 10)))
+                .cookie(owner).header("Origin", ORIGIN)).andExpect(status().isLengthRequired());
+        mvc.perform(multipart("/api/admin/rewards/{id}/image", id).file(new MockMultipartFile("file", "a.png", "image/png", png(10, 10)))
+                .cookie(officer).header("Origin", ORIGIN)).andExpect(status().isLengthRequired());
+        byte[] declared = new byte[6 * 1024 * 1024 + 1];
+        mvc.perform(multipart("/api/members/me/avatar").file(new MockMultipartFile("file", "me.png", "image/png", png(10, 10)))
+                .cookie(owner).header("Origin", ORIGIN).with(r -> { r.setContent(declared); return r; })).andExpect(status().is(413));
+        // Art is for operators who manage activities; a member is turned away before the body is read.
+        mvc.perform(multipart("/api/admin/rewards/{id}/image", id).file(new MockMultipartFile("file", "a.png", "image/png", png(10, 10)))
+                .cookie(owner).header("Origin", ORIGIN).with(r -> { r.setContent(new byte[1024]); return r; })).andExpect(status().isForbidden());
+    }
+
+    @Test void filesNoRowPointsAtAreSweptOnceADayOld() throws Exception {
+        uploadAvatar(owner, new MockMultipartFile("file", "me.png", "image/png", png(200, 200))).andExpect(status().isOk());
+        Long id = createReward("BADGE", "특별상", "badge:contest:special");
+        uploadArt(id, new MockMultipartFile("file", "art.png", "image/png", png(100, 100))).andExpect(status().isOk());
+        List<String> kept = new java.util.ArrayList<>(jdbc.sql("SELECT small_name FROM member_avatars").query(String.class).list());
+        kept.addAll(jdbc.sql("SELECT large_name FROM member_avatars").query(String.class).list());
+        kept.addAll(jdbc.sql("SELECT image_name FROM custom_rewards").query(String.class).list());
+        String orphanPhoto = storage.storeBytes(png(10, 10), "jpg", "avatar-");
+        String orphanArt = storage.storeBytes(png(10, 10), "jpg", "reward-");
+        String fresh = storage.storeBytes(png(10, 10), "jpg", "avatar-");
+        java.nio.file.attribute.FileTime old = java.nio.file.attribute.FileTime.from(java.time.Instant.now().minus(java.time.Duration.ofDays(2)));
+        for (String name : List.of(orphanPhoto, orphanArt, kept.get(0), kept.get(1), kept.get(2)))
+            java.nio.file.Files.setLastModifiedTime(STORAGE.resolve(name), old);
+
+        avatarService.sweepOrphanFiles();
+        rewardService.sweepOrphanFiles();
+
+        assertTrue(java.nio.file.Files.notExists(STORAGE.resolve(orphanPhoto)));
+        assertTrue(java.nio.file.Files.notExists(STORAGE.resolve(orphanArt)));
+        for (String name : kept) assertTrue(java.nio.file.Files.exists(STORAGE.resolve(name)), name);
+        assertTrue(java.nio.file.Files.exists(STORAGE.resolve(fresh)), "a file younger than a day may still be committing");
+        storage.delete(fresh);
     }
 
     @Test void aPhotoIsCroppedToTwoSquaresReplacedRemovedAndValidated() throws Exception {
-        mvc.perform(multipart("/api/members/me/avatar").file(new MockMultipartFile("file", "me.png", "image/png", png(800, 500))).header("Origin", ORIGIN))
+        mvc.perform(multipart("/api/members/me/avatar").file(new MockMultipartFile("file", "me.png", "image/png", png(800, 500))).header("Origin", ORIGIN)
+                        .with(r -> { r.setContent(new byte[1024]); return r; }))
                 .andExpect(status().isUnauthorized());
         uploadAvatar(owner, new MockMultipartFile("file", "me.png", "image/png", png(800, 500)))
                 .andExpect(status().isOk())
@@ -319,8 +374,15 @@ class MemberRewardIntegrationTest {
                 .content("{\"featuredBadges\":" + featured + ",\"background\":" + (background == null ? "null" : "\"" + background + "\"") + "}"));
     }
 
+    // MockMvc does not compute a multipart Content-Length; a browser always sends one, and the upload filter needs it.
     private ResultActions uploadAvatar(Cookie who, MockMultipartFile file) throws Exception {
-        return mvc.perform(multipart("/api/members/me/avatar").file(file).cookie(who).header("Origin", ORIGIN));
+        return mvc.perform(multipart("/api/members/me/avatar").file(file).cookie(who).header("Origin", ORIGIN)
+                .with(r -> { r.setContent(new byte[1024]); return r; }));
+    }
+
+    private ResultActions uploadArt(Long id, MockMultipartFile file) throws Exception {
+        return mvc.perform(multipart("/api/admin/rewards/{id}/image", id).file(file).cookie(officer).header("Origin", ORIGIN)
+                .with(r -> { r.setContent(new byte[1024]); return r; }));
     }
 
     private static byte[] png(int width, int height) throws Exception {
