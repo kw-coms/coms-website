@@ -32,18 +32,6 @@
 		padding: clamp(12px, 2vw, 20px);
 	}
 
-	& .compact-home__recruit-line {
-		margin: 0;
-		font-family: var(--appearance-font-mono);
-		font-size: 0.85rem;
-		color: var(--app-muted);
-	}
-
-	& .compact-home__recruit-line strong {
-		margin-inline-end: 0.5em;
-		color: var(--app-text);
-	}
-
 	& .compact-home__hero--solo .compact-home__now {
 		border: 0;
 		/* The shared preset frame rule is more specific than this selector. */
@@ -87,9 +75,40 @@
 	& :is(.page-crumb, .apple-eyebrow, .site-head-eyebrow, .scene-kicker, .coms-eyebrow, .coms-card-eyebrow, .act-kind, .act-subhead) {
 		color: var(--app-subtle);
 	}
-}
 
-/* Space held while the lazy 403호 hero chunk loads, so the page below does not jump. */
-.room403-hero-fallback {
-	min-height: min(58vw, 38rem);
+	/* Space held while the lazy 403호 hero chunk loads, so the page below does not jump. */
+	& .room403-hero-fallback {
+		min-height: min(58vw, 38rem);
+	}
+
+	/* Scroll layout: the hero is the first scene, so it clears the fixed header itself. */
+	& .scenes-main .room403-hero {
+		padding: calc(var(--apple-nav-height, 56px) + 1.5rem) 1.5rem 0;
+	}
+
+	/* Study hub: notices are neutral rows with a single accent bar, not tinted bands. */
+	& .study-algorithm-link {
+		border: 1px solid var(--app-hairline-strong);
+		border-inline-start: 3px solid var(--app-accent);
+		background: var(--app-surface);
+		box-shadow: none;
+	}
+
+	& .ctf-state {
+		border-color: transparent;
+		border-radius: var(--appearance-card-radius);
+		box-shadow: var(--appearance-card-frame);
+	}
+
+	/* The login text links lose their border below the sm breakpoint only; the shared control shadow must follow. */
+	@media (min-width: 640px) {
+		& :is(a, button).border.sm\:border-0 {
+			box-shadow: none !important;
+		}
+	}
+
+	/* A small centred heading would sit on its own section rule and get underlined. */
+	& .appearance-auth-panel .page-heading {
+		background: none;
+	}
 }

@@ -1,12 +1,12 @@
-import type { ReactNode } from 'react'
-import { ZONES, type ZoneId } from './zones'
+import type { MouseEvent, ReactNode } from 'react'
+import { ROUTES, ZONES, type ZoneId } from './zones'
 
 // Isometric plan of the club room (복지관 403호). The geometry is a port of the approved D1 prototype:
 // 10m x 6.5m room, walls 2.6 high, one unit = 1m. Zones are tagged with data-z so the hero can dim
 // everything but the active one.
 const S = 40
 const OX = 500
-const OY = 150
+const OY = 175
 const W = 10
 const D = 6.5
 const H = 2.6
@@ -40,11 +40,12 @@ const lw = (y1: number, y2: number, z1: number, z2: number): Pt3[] => [[0, y1, z
 type Props = {
   active: ZoneId | null
   mobile: boolean
+  recruiting: boolean
   onZone: (id: ZoneId | null) => void
   onOpen: (id: ZoneId) => void
 }
 
-export default function Room403Drawing({ active, mobile, onZone, onOpen }: Props) {
+export default function Room403Drawing({ active, mobile, recruiting, onZone, onOpen }: Props) {
   const z = (id: ZoneId) => `r4-z${active === id ? ' on' : ''}`
   const grid: ReactNode[] = []
   for (let i = 1; i < W; i++) {
@@ -59,7 +60,13 @@ export default function Room403Drawing({ active, mobile, onZone, onOpen }: Props
   }
 
   // Zone art is hoverable (pointer convenience); the labelled links are the keyboard path.
-  const hot = (id: ZoneId) => ({ 'data-z': id, onMouseEnter: () => onZone(id), onMouseLeave: () => onZone(null), onClick: () => onOpen(id) })
+  // Real anchors, so middle-click and Cmd+click open a new tab; a plain click stays in the app.
+  const go = (id: ZoneId) => (event: MouseEvent) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    onOpen(id)
+  }
+  const zone = (id: ZoneId) => ({ className: z(id), 'data-z': id, href: ROUTES[id], tabIndex: -1, onMouseEnter: () => onZone(id), onMouseLeave: () => onZone(null), onClick: go(id) })
 
   const cols: [number, number][] = [[1.1, 0.95], [2.15, 1.0], [3.25, 0.9], [4.3, 1.0]]
   const rows: [number, number][] = [[1.55, 0.62], [0.95, 0.5]]
@@ -84,7 +91,7 @@ export default function Room403Drawing({ active, mobile, onZone, onOpen }: Props
   // Furniture is painted back to front.
   const furniture: ReactNode = (
     <>
-      <g key="project" className={z('project')} {...hot('project')}>
+      <a key="project" {...zone('project')}>
         {[[2.3, 1.85], [4.3, 1.85]].map(([x, w]) => (
           <g key={x}>
             {box('d', x, 0.05, 0, w, 0.8, 0.75)}
@@ -95,14 +102,14 @@ export default function Room403Drawing({ active, mobile, onZone, onOpen }: Props
         {box('d3', 6.3, 0.05, 0, 0.9, 0.8, 0.75)}
         {box('m3', 6.5, 0.12, 0.75, 0.55, 0.06, 0.38)}
         {box('c3', 6.55, 1.1, 0, 0.45, 0.45, 0.45)}
-      </g>
-      <g key="study" className={z('study')} {...hot('study')}>
+      </a>
+      <a key="study" {...zone('study')}>
         {box('t', 3.6, 2.35, 0, 3.0, 1.6, 0.75)}
         {[3.9, 4.7, 5.5].map((x) => <g key={x}>{box('a', x, 1.8, 0, 0.42, 0.42, 0.45)}{box('b', x, 4.1, 0, 0.42, 0.42, 0.45)}</g>)}
         {box('l', 3.05, 2.95, 0, 0.42, 0.42, 0.45)}
         {box('r', 6.8, 2.95, 0, 0.42, 0.42, 0.45)}
-      </g>
-      <g key="problem" className={z('problem')} {...hot('problem')}>
+      </a>
+      <a key="problem" {...zone('problem')}>
         {[3.55, 5.2].map((y) => (
           <g key={y}>
             {box('d', 7.2, y, 0, 2.4, 0.7, 0.75)}
@@ -110,14 +117,14 @@ export default function Room403Drawing({ active, mobile, onZone, onOpen }: Props
             {[7.5, 8.6].map((x) => box(`s${x}`, x, y + 0.95, 0, 0.42, 0.42, 0.45))}
           </g>
         ))}
-      </g>
-      <g key="circuit" className={z('circuit')} {...hot('circuit')}>
+      </a>
+      <a key="circuit" {...zone('circuit')}>
         {box('b', 0.7, 5.05, 0, 2.7, 0.8, 0.9)}
         {box('p1', 0.95, 5.2, 0.9, 0.9, 0.5, 0.04)}
         {box('p2', 2.0, 5.25, 0.9, 0.55, 0.4, 0.04)}
         {box('p3', 2.75, 5.2, 0.9, 0.45, 0.5, 0.04)}
         {[1.0, 2.2].map((x) => box(`s${x}`, x, 6.0, 0, 0.38, 0.38, 0.5))}
-      </g>
+      </a>
     </>
   )
 
@@ -129,8 +136,7 @@ export default function Room403Drawing({ active, mobile, onZone, onOpen }: Props
   const tn = P(W + 0.9, D / 2)
 
   return (
-    <svg className={`r4-dw${active ? ' hz' : ''}${mobile ? ' mob' : ''}`} viewBox={mobile ? '240 28 640 480' : '0 0 1200 660'} role="img"
-      aria-label="복지관 403호 도면. 구역 이름을 누르면 해당 활동으로 이동합니다.">
+    <svg className={`r4-dw${active ? ' hz' : ''}${mobile ? ' mob' : ''}`} viewBox={mobile ? '240 40 640 480' : '0 0 1200 660'} aria-hidden="true">
       <defs>
         <pattern id="r4-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <line x1="0" y1="0" x2="0" y2="5" className="r4-hatch-line" />
@@ -142,29 +148,29 @@ export default function Room403Drawing({ active, mobile, onZone, onOpen }: Props
         {box('wall-n', -WT, -WT, 0, W + WT, WT, H, 'poche')}
         {box('wall-w', -WT, 0, 0, WT, D, H, 'poche')}
 
-        <g className={z('project')} {...hot('project')}>
+        <a {...zone('project')}>
           {poly('w', bw(2.4, 6.9, 1.05, 2.25), 'r4-glass')}
           {[3.9, 5.4].map((x) => ln(`wm${x}`, [x, 0, 1.05], [x, 0, 2.25], 'r4-thin'))}
           {ln('wh', [2.4, 0, 1.65], [6.9, 0, 1.65], 'r4-thin')}
-        </g>
+        </a>
 
-        <g className={z('events')} {...hot('events')}>
+        <a {...zone('events')}>
           {poly('cal', bw(7.2, 8.4, 1.0, 2.0), 'r4-ln')}
           {calendarLines}
           {poly('today', bw(7.2 + 0.8, 7.2 + 1.0, 1.2, 1.4), 'r4-acc')}
           {poly('head', bw(7.2, 8.4, 1.8, 2.0), 'r4-ln r4-side')}
-        </g>
+        </a>
 
-        <g className={z('door')} {...hot('door')}>
+        <a {...zone('door')}>
           {poly('leaf', bw(9.0, 9.9, 0, 2.1), 'r4-acc')}
           {ln('sw', [9.9, 0, 0], [9.9, 0.9, 0], 'r4-accl')}
           <polyline points={pts(arc)} className="r4-thin r4-accl r4-dash" />
-        </g>
+        </a>
 
-        <g className={z('board')} {...hot('board')}>
+        <a {...zone('board')}>
           {poly('frame', lw(0.9, 5.5, 0.85, 2.3), 'r4-ln')}
           {notes}
-        </g>
+        </a>
 
         {furniture}
 
@@ -200,11 +206,13 @@ export default function Room403Drawing({ active, mobile, onZone, onOpen }: Props
           return (
             <g key={zone.id}>
               {!mobile && <line x1={ax} y1={ay} x2={tx} y2={ty} className={`r4-leader${on ? ' on' : ''}`} />}
-              <g className={`r4-mk${on ? ' on' : ''}`} transform={`translate(${ax} ${ay})`} onMouseEnter={() => onZone(zone.id)} onMouseLeave={() => onZone(null)} onClick={() => onOpen(zone.id)}>
-                <circle r="9" />
-                <text>{zone.n.slice(1)}</text>
-                {zone.id === 'door' && <circle r="9" className="r4-pulse" />}
-              </g>
+              <a href={ROUTES[zone.id]} tabIndex={-1} onClick={go(zone.id)} onMouseEnter={() => onZone(zone.id)} onMouseLeave={() => onZone(null)}>
+                <g className={`r4-mk${on ? ' on' : ''}`} transform={`translate(${ax} ${ay})`}>
+                  <circle r="9" />
+                  <text>{zone.n.slice(1)}</text>
+                  {zone.id === 'door' && recruiting && <circle r="9" className="r4-pulse" />}
+                </g>
+              </a>
             </g>
           )
         })}

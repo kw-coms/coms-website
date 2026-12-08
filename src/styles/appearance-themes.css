@@ -237,7 +237,7 @@
 	--theme-glow-violet: #9aa5a0;
 	--preset-ink: color-mix(in srgb, var(--app-text) 74%, var(--app-bg));
 	--preset-board: #16191b;
-	--preset-signal: #ff7c5e;
+	--preset-signal: #ff9a52;
 	--preset-corner: 2px;
 	--preset-pattern:
 		linear-gradient(var(--preset-line) 1px, transparent 1px) 0 0 / 24px 24px,
@@ -258,8 +258,8 @@
 	--app-surface-soft: #121516;
 	--app-surface-elevated: #1d2124;
 	--app-text: #e8eae6;
-	--app-muted: #a3aaa7;
-	--app-subtle: #8a9290;
+	--app-muted: #b6bdba;
+	--app-subtle: #a6aeab;
 	--theme-glow-violet: #5d6664;
 	--preset-ink: color-mix(in srgb, var(--app-text) 66%, var(--app-bg));
 	--preset-pattern: radial-gradient(circle, var(--preset-line) 1.1px, transparent 1.5px) 0 0 / 24px 24px;

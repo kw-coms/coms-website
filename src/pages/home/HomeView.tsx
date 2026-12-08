@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useLocation, type NavigateOptions, type To } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, CalendarDays } from 'lucide-react'
@@ -26,9 +26,8 @@ import { useHomeLayout } from '../../utils/homeLayout'
 import { useSiteLayout } from '../../utils/siteLayout'
 import { useAppearanceTheme } from '../../utils/useAppearanceTheme'
 import CompactHome from './CompactHome'
+import Room403Slot from './room403/Room403Slot'
 
-// The 403호 theme swaps the visitor hero for a drawing of the club room; other themes never fetch it.
-const Room403Hero = lazy(() => import('./room403/Room403Hero'))
 
 const LATEST_NOTICE_QUERY_KEY = ['app-shell', 'latest-notice']
 const SITE_SETTINGS_QUERY_KEY = ['site-settings', 'public']
@@ -182,13 +181,12 @@ export default function HomeView() {
   }
   const dividerNames: Record<SceneKey, string> = { opening: 'COM\'s', members: member ? 'Today' : 'Members', about: 'About', activities: 'Activities', projects: 'Projects', recruit: 'Recruit' }
 
-  const roomHero = (
-    <Suspense fallback={<section id="opening" data-scene="opening" className="room403-hero-fallback" aria-hidden="true" />}>
-      <Room403Hero key="opening" settings={siteSettings} activity={activity} recentActivity={recentActivity} />
-    </Suspense>
+  // The 403호 theme swaps the visitor hero for a drawing of the club room (code loads on demand).
+  const roomHero = (anchor: boolean) => (
+    <Room403Slot settings={siteSettings} settingsLoaded={siteSettingsQuery.isSuccess} activity={activity} recentActivity={recentActivity} recruitAnchor={anchor} />
   )
   const scenes: Record<SceneKey, ReactNode> = {
-    opening: !member && drawingHero ? roomHero : (
+    opening: !member && drawingHero ? roomHero(false) : (
       <Opening
         key="opening"
         title={siteSettings.homeHeroTitle}
@@ -209,7 +207,7 @@ export default function HomeView() {
   }
 
   if (homeLayout === 'compact') return (
-    <CompactHome member={member} latestNotice={latestNotice} settings={siteSettings} activity={activity} recentActivity={recentActivity} drawingHero={!member && drawingHero ? roomHero : undefined} />
+    <CompactHome member={member} latestNotice={latestNotice} settings={siteSettings} activity={activity} recentActivity={recentActivity} drawingHero={!member && drawingHero ? roomHero(true) : undefined} />
   )
 
   return (

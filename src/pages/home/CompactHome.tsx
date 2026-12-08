@@ -57,7 +57,7 @@ type Props = {
   settings: SiteSettings
   activity: { title: string; days: number; live: boolean } | null
   recentActivity: { title: string; date: string } | null
-  // The 403호 theme brings its own title block, so the intro keeps only the recruit notice.
+  // The 403호 theme brings its own title block and recruit links.
   drawingHero?: ReactNode
 }
 
@@ -92,10 +92,8 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
     }
   }, [hash])
 
-  // The drawing hero already carries the recruit button, so here it is a single line.
-  const intro = drawingHero ? (
-    !member && <p id="recruit" className="compact-home__recruit-line"><strong>{settings.recruitCohort} {settings.recruitmentStatus}</strong> {settings.recruitmentPeriod}</p>
-  ) : (
+  // The drawing hero carries the recruit button and the #recruit anchor itself.
+  const intro = drawingHero ? null : (
     <header id="opening" className="compact-home__intro">
       <h1>{settings.homeHeroTitle}</h1>
       <p>{settings.homeHeroCopy}</p>
