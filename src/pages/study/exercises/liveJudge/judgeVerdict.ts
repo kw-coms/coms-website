@@ -7,7 +7,8 @@ export type Verdict =
   | { kind: 'wa'; passed: number; total: number; caseNo: number; expected: string; got: string }
   | { kind: 'tle'; passed: number; total: number; caseNo: number }
   | { kind: 'ole'; passed: number; total: number; caseNo: number }
-  | { kind: 're'; passed: number; total: number; caseNo: number | null; message: string }
+  /** `infra`: the isolated runner itself failed, which is not the visitor's runtime error. */
+  | { kind: 're'; passed: number; total: number; caseNo: number | null; message: string; infra?: true }
   | { kind: 'ce'; message: string }
 
 export const VERDICT_LABEL: Record<Verdict['kind'], string> = {
@@ -18,6 +19,9 @@ export const VERDICT_LABEL: Record<Verdict['kind'], string> = {
   re: '런타임 에러',
   ce: '컴파일 에러',
 }
+
+/** The word shown for a verdict. */
+export const verdictLabel = (verdict: Verdict): string => (verdict.kind === 're' && verdict.infra ? '격리 실행기 오류' : VERDICT_LABEL[verdict.kind])
 
 export const tokens = (text: string): string[] => text.trim().split(/\s+/).filter(Boolean)
 

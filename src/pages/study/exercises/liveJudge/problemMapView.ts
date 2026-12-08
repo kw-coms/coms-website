@@ -7,13 +7,20 @@ export type { MapView }
 const listeners = new Set<() => void>()
 // Kept in memory as well: when storage refuses the write (private mode) the choice still works for this page.
 let remembered: MapView | null = null
-const read = () => { try { return localStorage.getItem(VIEW_KEY) ?? remembered } catch { return remembered } }
+// The in-memory choice wins over what storage holds, so a write that failed still shows.
+const read = () => { if (remembered) return remembered; try { return localStorage.getItem(VIEW_KEY) } catch { return null } }
 export const storeView = (view: MapView) => {
   remembered = view
   try { localStorage.setItem(VIEW_KEY, view) } catch { /* see above */ }
   listeners.forEach((fn) => fn())
 }
-const subscribe = (fn: () => void) => { listeners.add(fn); window.addEventListener('storage', fn); return () => { listeners.delete(fn); window.removeEventListener('storage', fn) } }
+const subscribe = (fn: () => void) => {
+  // Another tab changed the stored choice: that is the newer word.
+  const onStorage = () => { remembered = null; fn() }
+  listeners.add(fn)
+  window.addEventListener('storage', onStorage)
+  return () => { listeners.delete(fn); window.removeEventListener('storage', onStorage) }
+}
 
 const NARROW = '(max-width: 640px)'
 function useNarrow() {

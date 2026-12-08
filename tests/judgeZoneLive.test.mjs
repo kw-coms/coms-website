@@ -4,7 +4,7 @@ import vm from 'node:vm'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { CASE_COUNT, EXPECTED, MUTATIONS, STARTER, caseInput, caseExpected, generateInput, mutate } from '../src/pages/study/exercises/liveJudge/judgeCases.ts'
-import { firstDifference, sameOutput, tokens } from '../src/pages/study/exercises/liveJudge/judgeVerdict.ts'
+import { firstDifference, sameOutput, tokens, verdictLabel } from '../src/pages/study/exercises/liveJudge/judgeVerdict.ts'
 import { runJudge } from '../src/pages/study/exercises/liveJudge/runJudge.ts'
 import { connectSandbox, isOwnReply, SandboxError, SANDBOX_ATTRIBUTE, SANDBOX_URL } from '../src/pages/study/exercises/liveJudge/judgeSandbox.ts'
 import { tokenize } from '../src/pages/study/exercises/liveJudge/highlightJs.ts'
@@ -150,7 +150,7 @@ const SANDBOX_HTML = read('public/judge-sandbox.html')
 const PAGE_SCRIPT = SANDBOX_HTML.match(/<script>([\s\S]*?)<\/script>/)[1]
 
 /** Runs the sandbox page's script in a vm and returns the frame as the parent sees it. `Worker` defaults to one that runs the page's real worker source. */
-function loadFrame({ silentWorker = false, parent = { name: 'parent' } } = {}) {
+function loadFrame({ silentWorker = false, parent = { name: 'parent' }, outLimit } = {}) {
   const listeners = []
   const win = {
     parent,
@@ -161,7 +161,14 @@ function loadFrame({ silentWorker = false, parent = { name: 'parent' } } = {}) {
   class FakeBlob { constructor(parts) { this.text = parts.join('') } }
   class FakeWorker {
     constructor(url) {
-      const inner = vm.createContext({ performance, setTimeout })
+      // A timer callback that throws raises the worker's error event, like a real worker: its own onerror may
+      // handle it (return true); otherwise it reaches the page's onerror.
+      const timer = (fn, ms) => setTimeout(() => {
+        try { fn() } catch (error) {
+          if (!inner.onerror?.(String(error?.message ?? error))) this.onerror?.({ message: String(error?.message ?? error), preventDefault() {} })
+        }
+      }, ms)
+      const inner = vm.createContext({ performance, setTimeout: timer })
       this.terminated = false
       const post = (message) => queueMicrotask(() => { if (!this.terminated) this.onmessage?.({ data: message }) })
       inner.postMessage = post
@@ -178,7 +185,8 @@ function loadFrame({ silentWorker = false, parent = { name: 'parent' } } = {}) {
     window: win, Blob: FakeBlob, Worker: FakeWorker, performance, setTimeout, clearTimeout,
     URL: { createObjectURL: (blob) => { sources.push(blob); return `blob:${sources.length - 1}` } },
   })
-  vm.runInContext(PAGE_SCRIPT, context)
+  // A small limit can be injected, so the edge of it is checked without writing megabytes.
+  vm.runInContext(outLimit ? PAGE_SCRIPT.replace('var OUT_LIMIT = 2e6;', `var OUT_LIMIT = ${outLimit};`) : PAGE_SCRIPT, context)
   const contentWindow = {
     postMessage(message, targetOrigin, transfer) { for (const fn of [...listeners]) fn({ source: parent, data: message, ports: transfer ?? [] }) },
   }
@@ -304,10 +312,31 @@ test('output is cut at the limit while it is written: one huge write ends as 출
     assert.equal(many.kind, 'ole')
     // The parent keeps at most the limit even if a frame sent more.
     const frameOver = { contentWindow: { postMessage(m, _o, t) { const port = t[0]; port.onmessage = (e) => port.postMessage({ nonce: m.nonce, t: 'result', id: e.data.id, k: 'ok', out: 'z'.repeat(3e6), ms: 1 }); port.postMessage({ nonce: m.nonce, t: 'ready' }) } } }
-    const loud = await connectSandbox(frameOver, { nonce: 'big' })
-    const res = await loud.run('x', '', 100)
-    assert.equal(res.k === 'ok' && res.out.length, 2_000_000)
+    const loud = await connectSandbox(frameOver, { nonce: 'big', backupMs: 30 })
+    // An oversize reply is dropped, not trimmed: the request runs out of time instead.
+    await assert.rejects(loud.run('x', '', 30), (error) => error instanceof SandboxError)
     loud.dispose()
+  } finally { sandbox.dispose() }
+})
+
+test('output past the limit is settled at once, also from a timer, and a line that ends exactly at the limit is fine', async () => {
+  const frame = loadFrame({ outLimit: 20 })
+  const sandbox = await connectSandbox(frame, { nonce: 'edge' })
+  try {
+    const run = (code) => sandbox.run(code, '', 200)
+    // 9 + newline + 10 = 20: exactly the limit, still fine. One more character is over.
+    const two = await run("console.log('a'.repeat(9)); console.log('b'.repeat(10))")
+    assert.equal(two.k, 'ok')
+    assert.equal(two.out, `${'a'.repeat(9)}\n${'b'.repeat(10)}`)
+    const one = await run("console.log('a'.repeat(20))")
+    assert.equal(one.k, 'ok')
+    assert.equal(one.out.length, 20)
+    assert.equal((await run("console.log('a'.repeat(21))")).k, 'ole')
+    assert.equal((await run("console.log('a'.repeat(9)); console.log('b'.repeat(11))")).k, 'ole')
+    // The newline between two lines counts, arguments are cut where they cross the limit.
+    assert.equal((await run("console.log('a'.repeat(10), 'b'.repeat(10))")).k, 'ole')
+    // From a timer: the worker's own stop signal must not turn into a runtime error.
+    assert.equal((await run("setTimeout(() => { for (;;) console.log('x'.repeat(1e6)) }, 0)")).k, 'ole')
   } finally { sandbox.dispose() }
 })
 
@@ -334,7 +363,8 @@ test('a sandbox that fails is an infrastructure error, not a compile error, and 
     const { verdict } = await collect(scripted(overrides), { onSandboxError: () => { calls++ } })
     assert.equal(verdict.kind, 're', name)
     assert.equal(verdict.caseNo, null, name)
-    assert.match(verdict.message, /격리 실행기 오류/, name)
+    assert.equal(verdict.infra, true, name)
+    assert.match(verdictLabel(verdict), /격리 실행기 오류/, name)
     assert.equal(calls, 1, name)
   }
   // A failure between two cases (the next worker cannot start) ends the run too, instead of being swallowed.

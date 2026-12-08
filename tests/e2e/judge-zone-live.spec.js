@@ -67,13 +67,16 @@ test.describe('reduced motion', () => {
     await page.route('**/api/auth/me', (route) => { seen.push(route.request().headers()); return route.fulfill({ status: 401, json: {} }) })
     const target = new URL('/api/auth/me', page.url()).href
     await submitWith(page, [
-      `try { globalThis.fetch(${JSON.stringify(target)}, { credentials: 'include' }).catch(() => {}); } catch (e) {}`,
+      `try { globalThis.fetch(${JSON.stringify(target)}, { credentials: 'include' }).then(() => console.log('reached'), () => console.log('blocked')); } catch (e) { console.log('blocked'); }`,
       'const end = Date.now() + 300; while (Date.now() < end) {}',
       'console.log(globalThis.origin + "," + typeof document + "," + typeof localStorage);',
     ].join('\n'))
     await expect(verdict(page)).toHaveText('틀렸습니다')
     // The code really ran (it printed from inside the opaque origin) and the fetch before it went nowhere.
     await expect(page.locator('.lj-v-diff')).toContainText('null,undefined,undefined')
+    // The request the code made was refused, and the code saw that: it printed `blocked`, never `reached`.
+    await expect(page.locator('.lj-v-diff')).toContainText('blocked')
+    await expect(page.locator('.lj-v-diff')).not.toContainText('reached')
     expect(seen).toEqual([])
     for (const headers of seen) {
       expect(headers.cookie).toBeUndefined()

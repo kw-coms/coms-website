@@ -8,7 +8,7 @@ import CodeEditor from './CodeEditor'
 import { CASE_COUNT, LIVE_PROBLEM_NUMBER, STARTER, mutate, type MutationKey } from './judgeCases'
 import { connectSandbox, SANDBOX_ATTRIBUTE, SANDBOX_URL, type JudgeSandbox } from './judgeSandbox'
 import { runJudge, type JudgeEvent } from './runJudge'
-import { firstDifference, tokens, TIME_LIMIT_MS, VERDICT_LABEL, type Verdict } from './judgeVerdict'
+import { firstDifference, tokens, TIME_LIMIT_MS, verdictLabel, VERDICT_LABEL, type Verdict } from './judgeVerdict'
 import { useInView } from './useInView'
 import './live-judge.css'
 
@@ -69,7 +69,7 @@ function VerdictView({ verdict }: { verdict: Verdict | null }) {
   const word = (
     <div className="lj-v-word" data-v={verdict.kind}>
       {verdict.kind === 'ac' ? <Check size={32} strokeWidth={3} aria-hidden="true" /> : <X size={28} strokeWidth={3} aria-hidden="true" />}
-      {VERDICT_LABEL[verdict.kind]}
+      {verdictLabel(verdict)}
     </div>
   )
   switch (verdict.kind) {
@@ -150,10 +150,11 @@ export default function LiveJudge() {
 
   const getSandbox = useCallback(() => {
     if (!sandbox.current) {
+      let timer = 0
       const attempt = Promise.race([
         loadedRef.current.promise,
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('격리 실행기 화면을 불러오지 못했습니다')), 6000)),
-      ]).then(() => {
+        new Promise<never>((_, reject) => { timer = window.setTimeout(() => reject(new Error('격리 실행기 화면을 불러오지 못했습니다')), 6000) }),
+      ]).finally(() => window.clearTimeout(timer)).then(() => {
         if (!frame.current) throw new Error('격리 실행기 화면이 없습니다')
         return connectSandbox(frame.current)
       })
@@ -188,10 +189,10 @@ export default function LiveJudge() {
     try {
       let box: JudgeSandbox
       try { box = await getSandbox() } catch (error) {
-        const verdict: Verdict = { kind: 're', passed: 0, total: CASE_COUNT, caseNo: null, message: `격리 실행기를 시작하지 못했습니다: ${(error as Error).message}` }
+        const verdict: Verdict = { kind: 're', passed: 0, total: CASE_COUNT, caseNo: null, message: (error as Error).message, infra: true }
         dispatch({ stage: 'sandbox', state: 'bad' })
         dispatch({ stage: 'verdict', verdict })
-        setAnnounce(VERDICT_LABEL.re)
+        setAnnounce(verdictLabel(verdict))
         return
       }
       const verdict = await runJudge({
@@ -201,7 +202,7 @@ export default function LiveJudge() {
         hold: calmRef.current ? undefined : hold,
         onSandboxError: resetSandbox,
       })
-      if (alive.current) setAnnounce(verdict.kind === 'wa' ? `${VERDICT_LABEL.wa}, 케이스 ${verdict.caseNo}` : VERDICT_LABEL[verdict.kind])
+      if (alive.current) setAnnounce(verdict.kind === 'wa' ? `${VERDICT_LABEL.wa}, 케이스 ${verdict.caseNo}` : verdictLabel(verdict))
     } finally {
       busy.current = false
     }

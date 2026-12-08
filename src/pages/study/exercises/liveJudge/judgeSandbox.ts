@@ -118,7 +118,8 @@ export function connectSandbox(frame: Frame, options: { nonce?: string; readyTim
         return r.ok === true ? { ok: true, ms: ms(r.ms) } : { ok: false, message: text(r.message ?? '구문 오류', ERR_LIMIT) }
       },
       async prepare() {
-        const r = await ask({ t: 'prepare' }, 'prepared', backupMs)
+        // A slow device may need the whole start-up time to get a worker going.
+        const r = await ask({ t: 'prepare' }, 'prepared', Math.max(backupMs, readyTimeoutMs))
         if (r.ok !== true) throw new SandboxError('격리 실행기의 작업자를 시작하지 못했습니다')
         return ms(r.ms)
       },
@@ -134,11 +135,15 @@ export function connectSandbox(frame: Frame, options: { nonce?: string; readyTim
     }
 
     // What a reply of each type must look like before the request accepts it.
+    const time = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0
+    const short = (value: unknown, limit: number) => typeof value === 'string' && value.length <= limit
     const wellFormed = (data: Reply): boolean => {
-      if (data.t === 'compiled') return typeof data.ok === 'boolean'
-      if (data.t === 'prepared') return typeof data.ok === 'boolean'
-      if (data.t === 'result') return typeof data.k === 'string' && ['ok', 'tle', 'ole', 'ce', 're'].includes(data.k) && (data.k !== 'ok' || typeof data.out === 'string')
-      return false
+      if (data.t === 'compiled') return data.ok === true ? time(data.ms) : data.ok === false && short(data.message, ERR_LIMIT)
+      if (data.t === 'prepared') return data.ok === true ? time(data.ms) : data.ok === false
+      if (data.t !== 'result') return false
+      if (data.k === 'ok') return short(data.out, OUT_LIMIT) && time(data.ms)
+      if (data.k === 'ce' || data.k === 're') return short(data.err, ERR_LIMIT)
+      return data.k === 'tle' || data.k === 'ole'
     }
 
     win.postMessage({ t: 'coms-judge-init', nonce }, '*', [channel.port2])

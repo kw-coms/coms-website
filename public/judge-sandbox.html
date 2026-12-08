@@ -24,8 +24,12 @@
   // Body of the worker: reads one {code, stdin}, runs it with input() and console.log, posts the outcome.
   function workerMain(PARAMS, OUT_LIMIT, ERR_LIMIT) {
     postMessage('ready');
+    var over = false;
+    var send = postMessage;
+    // Output past the limit is settled the moment it happens (see log). An error thrown later to stop the code,
+    // from a timer say, must not reach the page as a runtime error.
+    onerror = function () { return over; };
     onmessage = function (e) {
-      var send = postMessage;
       var cut = function (text) { return String(text).slice(0, ERR_LIMIT); };
       var fn;
       try {
@@ -36,17 +40,27 @@
         return;
       }
       var lines = String(e.data.stdin).split('\n');
-      var p = 0, size = 0, over = false, out = [];
+      var p = 0, size = 0, out = [];
       var STOP = { stop: true };
       var input = function () { return p < lines.length ? lines[p++] : undefined; };
       var log = function () {
-        var s = Array.prototype.map.call(arguments, String).join(' ');
-        var room = OUT_LIMIT - size;
-        // Cut at the limit before keeping anything, so one huge write cannot get past it.
-        if (s.length + 1 > room) { s = s.slice(0, Math.max(0, room - 1)); over = true; }
-        size += s.length + 1;
-        out.push(s);
         if (over) throw STOP;
+        // Room left for this line, counting the newline that joins it to the earlier ones. A line that ends exactly
+        // at the limit is fine. Arguments are added one by one, so nothing past the limit is ever put together.
+        var sep = out.length ? 1 : 0;
+        var room = OUT_LIMIT - size - sep;
+        var line = '';
+        if (room < 0) over = true;
+        else {
+          for (var k = 0; k < arguments.length; k++) {
+            var piece = (k ? ' ' : '') + String(arguments[k]);
+            if (line.length + piece.length > room) { line += piece.slice(0, Math.max(0, room - line.length)); over = true; break; }
+            line += piece;
+          }
+        }
+        size += sep + line.length;
+        out.push(line);
+        if (over) { send({ ok: false, over: true }); throw STOP; }
       };
       var con = { log: log, info: log, warn: function () {}, error: function () {}, debug: function () {} };
       try {
@@ -54,13 +68,9 @@
         fn(input, con);
         var ms = performance.now() - t0;
         // One turn of the event loop first, so output written by setTimeout(..., 0) is counted too.
-        setTimeout(function () {
-          if (over) send({ ok: false, over: true });
-          else send({ ok: true, out: out.join('\n'), ms: ms });
-        }, 0);
+        setTimeout(function () { if (!over) send({ ok: true, out: out.join('\n'), ms: ms }); }, 0);
       } catch (err) {
-        if (over) send({ ok: false, over: true });
-        else send({ ok: false, err: cut((err && err.message) || err) });
+        if (!over) send({ ok: false, err: cut((err && err.message) || err) });
       }
     };
   }
@@ -87,7 +97,6 @@
     port.postMessage(data);
   }
 
-  var finite = function (n) { n = Number(n); return isFinite(n) && n >= 0 ? n : 0; };
   var cutErr = function (text) { return String(text).slice(0, ERR_LIMIT); };
 
   function compile(id, code) {
@@ -126,10 +135,10 @@
       h.w.onmessage = function (e) {
         var d = e.data;
         if (!d || typeof d !== 'object') return;
-        if (d.ok === true && typeof d.out === 'string') fin({ k: 'ok', out: d.out.slice(0, OUT_LIMIT), ms: finite(d.ms) });
+        // Values are checked, not converted: a message of the wrong shape is dropped and the time limit settles the run.
+        if (d.ok === true && typeof d.out === 'string' && d.out.length <= OUT_LIMIT && typeof d.ms === 'number' && isFinite(d.ms) && d.ms >= 0) fin({ k: 'ok', out: d.out, ms: d.ms });
         else if (d.ok === false && d.over === true) fin({ k: 'ole' });
-        else if (d.ok === false && d.ce === true) fin({ k: 'ce', err: cutErr(d.err) });
-        else if (d.ok === false) fin({ k: 're', err: cutErr(d.err) });
+        else if (d.ok === false && typeof d.err === 'string' && d.err.length <= ERR_LIMIT) fin({ k: d.ce === true ? 'ce' : 're', err: d.err });
       };
       h.w.postMessage({ code: code, stdin: stdin });
     }, function (err) { fin({ k: 're', err: cutErr(err.message) }); });

@@ -38,7 +38,7 @@ export async function runJudge({ sandbox, code, onEvent, hold, now = () => perfo
     if (stage === 'compile') onEvent({ stage: 'compile', state: 'bad' })
     onEvent({ stage: 'sandbox', state: 'bad' })
     skipFrom(from)
-    return finish({ kind: 're', passed, total: CASE_COUNT, caseNo: null, message: `격리 실행기 오류: ${error.message}` })
+    return finish({ kind: 're', passed, total: CASE_COUNT, caseNo: null, message: error.message, infra: true })
   }
 
   let compiled: CompileResult
