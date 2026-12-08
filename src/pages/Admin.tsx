@@ -22,6 +22,7 @@ import AdminOverview from './admin/AdminOverview'
 import AdminTabNav from './admin/AdminTabNav'
 import { ADMIN_TABS } from './admin/adminTabs'
 import AdminSiteSettings from './admin/AdminSiteSettings'
+import AdminRecruitAlerts from './admin/AdminRecruitAlerts'
 import AdminSponsors from './admin/AdminSponsors'
 import AdminHackathon from './admin/AdminHackathon'
 import AdminTeamProjects from './admin/AdminTeamProjects'
@@ -195,6 +196,7 @@ export default function Admin({ onBack }: { onBack: () => void }) {
                 formatDateTime={formatDateTime}
               />
             )}
+            {isSensitiveAdmin && resolvedActiveTab === 'recruit' && <AdminRecruitAlerts />}
             {isSensitiveAdmin && resolvedActiveTab === 'roster' && <AdminRoster />}
             {isSensitiveAdmin && resolvedActiveTab === 'dues' && <AdminDues />}
             {canManageContent(permissions) && resolvedActiveTab === 'activities' && <AdminActivities />}
