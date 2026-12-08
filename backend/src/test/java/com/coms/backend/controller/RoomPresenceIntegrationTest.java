@@ -59,6 +59,7 @@ class RoomPresenceIntegrationTest {
     @Autowired private RoomPresencePrefRepository prefs;
     @Autowired private BannedStudentRepository bannedStudents;
     @Autowired private RoomPresenceService service;
+    @Autowired private com.coms.backend.service.AdminService admin;
     @Autowired private JwtTokenProvider jwtTokenProvider;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -184,11 +185,28 @@ class RoomPresenceIntegrationTest {
     }
 
     @Test
+    void removingAMemberDeletesTheirStaysAndNamePreference() throws Exception {
+        String code = rotate();
+        checkIn(MEMBER, code).andExpect(status().isOk());
+        checkIn(OTHER, code).andExpect(status().isOk());
+        mockMvc.perform(put("/api/room/preference").cookie(cookie(MEMBER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"hideName\":true}")).andExpect(status().isOk());
+        Long memberId = id(MEMBER);
+        admin.deleteByStudentId(MEMBER);
+        assertThat(presences.findAll()).extracting(RoomPresence::getMemberId).containsExactly(id(OTHER));
+        assertThat(prefs.findById(memberId)).isEmpty();
+    }
+
+    @Test
     void recordsOlderThanThirtyDaysAreDeleted() {
-        presences.save(new RoomPresence(MEMBER, LocalDateTime.now().minusDays(31)));
-        presences.save(new RoomPresence(MEMBER, LocalDateTime.now().minusDays(29)));
+        presences.save(new RoomPresence(id(MEMBER), LocalDateTime.now().minusDays(31)));
+        presences.save(new RoomPresence(id(MEMBER), LocalDateTime.now().minusDays(29)));
         assertThat(service.purgeOld()).isEqualTo(1);
         assertThat(presences.count()).isEqualTo(1);
+    }
+
+    private Long id(String studentId) {
+        return memberRepository.findByStudentId(studentId).orElseThrow().getId();
     }
 
     private String rotate() throws Exception {

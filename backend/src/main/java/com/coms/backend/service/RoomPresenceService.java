@@ -69,16 +69,16 @@ public class RoomPresenceService {
         Member me = requireMember(studentId);
         LocalDateTime now = LocalDateTime.now(clock);
         List<RoomPresence> active = presences.findByLeftAtIsNullAndCheckedInAtAfterOrderByCheckedInAtAsc(now.minus(STAY));
-        Map<String, Member> byId = members.findByStudentIdIn(active.stream().map(RoomPresence::getStudentId).toList())
-                .stream().collect(Collectors.toMap(Member::getStudentId, Function.identity()));
-        Map<String, Boolean> hidden = prefs.findByStudentIdIn(byId.keySet()).stream()
-                .collect(Collectors.toMap(RoomPresencePref::getStudentId, RoomPresencePref::isHideName));
+        Map<Long, Member> byId = members.findAllById(active.stream().map(RoomPresence::getMemberId).toList())
+                .stream().collect(Collectors.toMap(Member::getId, Function.identity()));
+        Map<Long, Boolean> hidden = prefs.findByMemberIdIn(byId.keySet()).stream()
+                .collect(Collectors.toMap(RoomPresencePref::getMemberId, RoomPresencePref::isHideName));
         List<RoomPresenceDto.Person> people = active.stream()
-                .filter(p -> byId.containsKey(p.getStudentId()) && !banned.isBanned(p.getStudentId()))
-                .map(p -> new RoomPresenceDto.Person(Boolean.TRUE.equals(hidden.get(p.getStudentId())) ? ANONYMOUS_NAME : displayName(byId.get(p.getStudentId()))))
+                .filter(p -> byId.containsKey(p.getMemberId()) && !banned.isBanned(byId.get(p.getMemberId()).getStudentId()))
+                .map(p -> new RoomPresenceDto.Person(Boolean.TRUE.equals(hidden.get(p.getMemberId())) ? ANONYMOUS_NAME : displayName(byId.get(p.getMemberId()))))
                 .toList();
-        RoomPresence mine = active.stream().filter(p -> p.getStudentId().equals(studentId)).findFirst().orElse(null);
-        boolean hideName = prefs.findById(studentId).map(RoomPresencePref::isHideName).orElse(false);
+        RoomPresence mine = active.stream().filter(p -> p.getMemberId().equals(me.getId())).findFirst().orElse(null);
+        boolean hideName = prefs.findById(me.getId()).map(RoomPresencePref::isHideName).orElse(false);
         return new RoomPresenceDto.Snapshot(people.size(), people, mine != null, mine == null ? null : mine.getCheckedInAt(),
                 hideName, me.getRole().isAtLeast(Member.Role.USER));
     }
@@ -97,9 +97,9 @@ public class RoomPresenceService {
         }
         LocalDateTime now = LocalDateTime.now(clock);
         // One open stay per member: a second scan renews it instead of adding a row.
-        List<RoomPresence> open = presences.findByStudentIdAndLeftAtIsNull(studentId);
+        List<RoomPresence> open = presences.findByMemberIdAndLeftAtIsNull(member.getId());
         if (open.isEmpty()) {
-            presences.save(new RoomPresence(studentId, now));
+            presences.save(new RoomPresence(member.getId(), now));
         } else {
             open.get(0).setCheckedInAt(now);
             open.stream().skip(1).forEach(stale -> stale.setLeftAt(now));
@@ -108,15 +108,15 @@ public class RoomPresenceService {
     }
 
     public RoomPresenceDto.Snapshot checkOut(String studentId) {
-        requireMember(studentId);
+        Member member = requireMember(studentId);
         LocalDateTime now = LocalDateTime.now(clock);
-        presences.findByStudentIdAndLeftAtIsNull(studentId).forEach(p -> p.setLeftAt(now));
+        presences.findByMemberIdAndLeftAtIsNull(member.getId()).forEach(p -> p.setLeftAt(now));
         return snapshot(studentId);
     }
 
     public RoomPresenceDto.Snapshot setHideName(String studentId, boolean hideName) {
-        requireMember(studentId);
-        RoomPresencePref pref = prefs.findById(studentId).orElseGet(() -> new RoomPresencePref(studentId, hideName));
+        Member member = requireMember(studentId);
+        RoomPresencePref pref = prefs.findById(member.getId()).orElseGet(() -> new RoomPresencePref(member.getId(), hideName));
         pref.setHideName(hideName);
         prefs.save(pref);
         return snapshot(studentId);
@@ -142,6 +142,12 @@ public class RoomPresenceService {
         row.setRotatedByStudentId(studentId);
         codes.save(row);
         return new RoomPresenceDto.RotatedCode(plain, now);
+    }
+
+    /** Part of removing a member: their stays and their name preference go with them. */
+    public void deleteDataForMember(Long memberId) {
+        presences.deleteByMemberId(memberId);
+        prefs.deleteById(memberId);
     }
 
     /** Nightly: stays older than the retention window hold nothing anyone needs. */

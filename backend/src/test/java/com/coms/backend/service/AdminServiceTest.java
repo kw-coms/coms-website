@@ -81,6 +81,7 @@ class AdminServiceTest {
             mock(RefreshSessionService.class),
             mock(MeetingPollService.class),
             mock(AttendanceService.class),
+            mock(RoomPresenceService.class),
             mock(GatheringService.class),
             mock(ClubProjectSocialService.class),
             studyGroupService,

@@ -10,20 +10,20 @@ import jakarta.persistence.Table;
 @Table(name = "room_presence_pref")
 public class RoomPresencePref {
     @Id
-    @Column(name = "student_id", length = 50)
-    private String studentId;
+    @Column(name = "member_id")
+    private Long memberId;
 
     @Column(name = "hide_name", nullable = false)
     private boolean hideName;
 
     protected RoomPresencePref() {}
 
-    public RoomPresencePref(String studentId, boolean hideName) {
-        this.studentId = studentId;
+    public RoomPresencePref(Long memberId, boolean hideName) {
+        this.memberId = memberId;
         this.hideName = hideName;
     }
 
-    public String getStudentId() { return studentId; }
+    public Long getMemberId() { return memberId; }
     public boolean isHideName() { return hideName; }
     public void setHideName(boolean hideName) { this.hideName = hideName; }
 }

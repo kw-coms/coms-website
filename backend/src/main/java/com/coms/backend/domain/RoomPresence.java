@@ -17,8 +17,8 @@ public class RoomPresence {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "student_id", nullable = false, length = 50)
-    private String studentId;
+    @Column(name = "member_id", nullable = false)
+    private Long memberId;
 
     @Column(name = "checked_in_at", nullable = false)
     private LocalDateTime checkedInAt;
@@ -28,13 +28,13 @@ public class RoomPresence {
 
     protected RoomPresence() {}
 
-    public RoomPresence(String studentId, LocalDateTime checkedInAt) {
-        this.studentId = studentId;
+    public RoomPresence(Long memberId, LocalDateTime checkedInAt) {
+        this.memberId = memberId;
         this.checkedInAt = checkedInAt;
     }
 
     public Long getId() { return id; }
-    public String getStudentId() { return studentId; }
+    public Long getMemberId() { return memberId; }
     public LocalDateTime getCheckedInAt() { return checkedInAt; }
     public void setCheckedInAt(LocalDateTime checkedInAt) { this.checkedInAt = checkedInAt; }
     public LocalDateTime getLeftAt() { return leftAt; }

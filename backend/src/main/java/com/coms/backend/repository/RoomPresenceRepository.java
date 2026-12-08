@@ -14,9 +14,13 @@ public interface RoomPresenceRepository extends JpaRepository<RoomPresence, Long
     /** Stays that have not been ended by hand and started after {@code since} (the timeout edge). */
     List<RoomPresence> findByLeftAtIsNullAndCheckedInAtAfterOrderByCheckedInAtAsc(LocalDateTime since);
 
-    Optional<RoomPresence> findFirstByStudentIdAndLeftAtIsNullAndCheckedInAtAfterOrderByCheckedInAtDesc(String studentId, LocalDateTime since);
+    Optional<RoomPresence> findFirstByMemberIdAndLeftAtIsNullAndCheckedInAtAfterOrderByCheckedInAtDesc(Long memberId, LocalDateTime since);
 
-    List<RoomPresence> findByStudentIdAndLeftAtIsNull(String studentId);
+    List<RoomPresence> findByMemberIdAndLeftAtIsNull(Long memberId);
+
+    @Modifying
+    @Query("delete from RoomPresence p where p.memberId = :memberId")
+    void deleteByMemberId(@Param("memberId") Long memberId);
 
     @Modifying
     @Query("delete from RoomPresence p where p.checkedInAt < :cutoff")
