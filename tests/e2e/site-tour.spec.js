@@ -6,11 +6,8 @@ import { mockAdminApis, mockOptionalApis, signInHint } from './visualSupport.js'
 // depend on how fast the worker installs. The tour does not depend on the worker: keep it off here.
 test.use({ serviceWorkers: 'block' })
 
-// Members get a first-visit tour. Anyone can start a tour from the footer, quick jump or mobile menu.
-//
-// Self-starting is off in automated browsers (navigator.webdriver) so it cannot cover other
-// specs' pages; these tests switch it back on with the same localStorage key the app reads.
-const FORCE_AUTO = 'coms.tour.force-auto:v1'
+// The tour never starts by itself (members found an automatic tour in the way). Anyone starts it
+// from the footer, quick jump or mobile menu.
 
 const tour = (page) => page.locator('[data-site-tour][role="dialog"]')
 const readyTour = (page) => expect(page.locator('.coms-tour')).toHaveAttribute('data-tour-ready', 'true')
@@ -20,7 +17,6 @@ const TOUR_CHUNK = /\/(assets\/)?TourOverlay[-.].*\.(js|css)|\/TourOverlay\.(tsx
 const footerStart = (page) => page.getByRole('button', { name: '튜토리얼 시작' })
 
 const skipIntro = (page) => page.addInitScript(() => window.sessionStorage.setItem('coms.intro.played:v1', '1'))
-const forceAuto = (page) => page.addInitScript((key) => window.localStorage.setItem(key, '1'), FORCE_AUTO)
 
 const asMember = async (page) => {
   await mockAdminApis(page)
@@ -28,8 +24,7 @@ const asMember = async (page) => {
   await page.route('**/api/auth/me', (route) => route.fulfill({ json: { id: 5, studentId: '2023000002', name: '홍길동', role: 'USER', emailVerified: true } }))
 }
 
-// "The tour does not start": wait out more than the auto-start's three 300 ms polls and see that
-// no tour dialog appears. Bounded, and it waits on the dialog itself rather than on a bare timer.
+// "The tour does not start": wait a while and see that no tour dialog appears. Bounded, and it waits on the dialog itself rather than on a bare timer.
 const neverAppears = async (page, ms = 2500) => {
   const appeared = await tour(page).waitFor({ state: 'visible', timeout: ms }).then(() => true, () => false)
   expect(appeared).toBe(false)
@@ -46,7 +41,6 @@ test.describe('starting', () => {
   test('leaves the first guest visit clear and still opens from the footer', async ({ page }) => {
     await mockOptionalApis(page)
     await skipIntro(page)
-    await forceAuto(page)
     await page.goto('/')
     await homeSettled(page)
     await neverAppears(page)
@@ -61,56 +55,17 @@ test.describe('starting', () => {
   test('never starts by itself on a deep link', async ({ page }) => {
     await asMember(page)
     await skipIntro(page)
-    await forceAuto(page)
     await page.goto('/about')
     await homeSettled(page)
     await neverAppears(page)
   })
 
-  test('does not start by itself in an automated browser unless asked to', async ({ page }) => {
+  test('never starts by itself for a signed-in member on the home page, also after a reload', async ({ page }) => {
     await asMember(page)
     await skipIntro(page)
     await page.goto('/')
     await homeSettled(page)
     await neverAppears(page)
-  })
-
-  test('self-start waits while a dialog is open, then starts', async ({ page }) => {
-    await asMember(page)
-    await skipIntro(page)
-    await forceAuto(page)
-    // A modal that is there from the first paint, as an open confirmation would be.
-    await page.addInitScript(() => {
-      document.addEventListener('DOMContentLoaded', () => {
-        const modal = document.createElement('div')
-        modal.id = 'fake-modal'
-        modal.setAttribute('role', 'dialog')
-        modal.setAttribute('aria-modal', 'true')
-        modal.setAttribute('aria-label', '확인')
-        document.body.appendChild(modal)
-      })
-    })
-    await page.goto('/')
-    await homeSettled(page)
-    await neverAppears(page)
-    await page.evaluate(() => document.getElementById('fake-modal')?.remove())
-    await expect(tour(page)).toBeVisible({ timeout: 10_000 })
-  })
-
-  test('a reload does not start it again when localStorage cannot be written', async ({ page }) => {
-    await asMember(page)
-    await skipIntro(page)
-    await forceAuto(page)
-    await page.addInitScript(() => {
-      const setItem = Storage.prototype.setItem
-      Storage.prototype.setItem = function (key, value) {
-        if (this === window.localStorage && String(key).startsWith('coms.tour.')) throw new Error('QuotaExceededError')
-        return setItem.call(this, key, value)
-      }
-    })
-    await page.goto('/')
-    await expect(tour(page)).toBeVisible({ timeout: 10_000 })
-    await page.keyboard.press('Escape')
     await page.reload()
     await homeSettled(page)
     await neverAppears(page)
@@ -130,7 +85,7 @@ test.describe('starting', () => {
     await expect(page.getByRole('dialog', { name: '빠른 이동' })).toBeVisible()
   })
 
-  test('a failed chunk load does not use up the tour: the next start retries and opens it', async ({ page }) => {
+  test('after a failed chunk load the next start retries and opens it', async ({ page }) => {
     await mockOptionalApis(page)
     await skipIntro(page)
     let aborted = 0
@@ -142,13 +97,9 @@ test.describe('starting', () => {
     await footerStart(page).click()
     await neverAppears(page, 1500)
     expect(aborted).toBeGreaterThan(0)
-    // The tour was not marked seen by the failed attempt.
-    expect(await page.evaluate(() => window.localStorage.getItem('coms.tour.guest.seen:v1'))).toBeNull()
     await page.unroute(TOUR_CHUNK)
     await footerStart(page).click()
     await expect(tour(page)).toBeVisible({ timeout: 10_000 })
-    // Now it is seen.
-    expect(await page.evaluate(() => window.localStorage.getItem('coms.tour.guest.seen:v1'))).toBe('1')
   })
 
   test('starts from the footer, and Esc gives focus back to the button', async ({ page }) => {
@@ -344,12 +295,12 @@ test.describe('guest tour', () => {
 })
 
 test.describe('member tour', () => {
-  test('starts by itself after login even if the guest tour was seen, and ends on account settings', async ({ page }) => {
+  test('a member starts it from the footer and it ends on account settings', async ({ page }) => {
     await asMember(page)
     await skipIntro(page)
-    await forceAuto(page)
-    await page.addInitScript(() => window.localStorage.setItem('coms.tour.guest.seen:v1', '1'))
     await page.goto('/')
+    await homeSettled(page)
+    await footerStart(page).click()
     const card = tour(page)
     await expect(card).toBeVisible({ timeout: 10_000 })
     await expect(card).toContainText('공지사항')
@@ -366,11 +317,6 @@ test.describe('member tour', () => {
     await expect(page.locator('.coms-tour-spot')).not.toHaveClass(/is-none/)
     await page.getByRole('button', { name: '완료' }).click()
     await expect(card).toHaveCount(0)
-
-    // Seen as a member now: not again.
-    await page.reload()
-    await homeSettled(page)
-    await neverAppears(page)
   })
 
   test('the footer step scrolls "화면 설정" into view and lights it', async ({ page }) => {
