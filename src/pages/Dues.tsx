@@ -92,7 +92,7 @@ function PeriodCard({ item, open, collapsible }: { item: DuesMine; open: boolean
           <DuesStatusChip status={item.status} />
         </header>
         <dl className="grid grid-cols-2 gap-3 text-sm">
-          <div><dt className="text-[var(--app-muted)]">금액</dt><dd className="text-lg font-bold tabular-nums">{won(item.amount)}</dd></div>
+          <div><dt className="text-[var(--app-muted)]">금액</dt><dd className="text-lg font-bold tabular-nums">{won(item.status === 'PAID' && item.paidAmount != null ? item.paidAmount : item.amount)}</dd></div>
           <div><dt className="text-[var(--app-muted)]">납부 기한</dt>
             <dd className="font-bold tabular-nums">{item.dueDate}
               {(item.status === 'UNPAID' || item.status === 'REPORTED') && <span className="ml-1.5 text-[var(--app-accent-text)]">{dayCount(item.dueDate)}</span>}</dd></div>
