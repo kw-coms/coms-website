@@ -43,6 +43,7 @@ import { CLUB_ACTIVITIES_QUERY_KEY } from '../shared/homeUi'
 import { usePermissions } from '../contexts/usePermissions'
 import { canManageContent } from '../utils/roleAccess'
 import { useAuth } from '../contexts/useAuth'
+import { clearPrivateGroupQueries } from './study/groups/studyGroupHelpers'
 import { showToast } from '../components/common/Toast'
 import { confirmDialog } from '../components/common/ConfirmDialog'
 import ErrorState from '../components/common/ErrorState'
@@ -345,6 +346,8 @@ function PollView({ id }: { id: string }) {
     if (status === 403 || status === 404) {
       setRevoked(true)
       queryClient.removeQueries({ queryKey: pollKey(id, viewerId) })
+      // Same cleanup as leaving: the rest of that group's private data goes too.
+      if (poll?.studyGroupId != null) clearPrivateGroupQueries(queryClient, poll.studyGroupId)
       return
     }
     if (status === 409) {
