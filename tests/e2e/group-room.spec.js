@@ -11,23 +11,33 @@ const notices = [
 ]
 const msg = (id, body, extra = {}) => ({ id, authorStudentId: 'L', authorName: '리더', body, deleted: false, createdAt: '2026-12-08T09:0' + id + ':00', ...extra })
 
+// The mock server stamps each message with a `seq` (its commit position); a delete turns it into a tombstone with a new seq.
+let nextSeq = 1000
+const stamp = (item) => { item.seq = ++nextSeq; return item }
+const tombstone = (item) => stamp(Object.assign(item, { deleted: true, body: null, authorName: null, authorStudentId: null }))
+const wire = (item) => { const copy = { ...item }; delete copy.seq; return copy }
+
 async function setup(page, group, messages = []) {
+  messages.forEach((item, index) => { item.seq = item.seq ?? index + 1 })
   await mockOptionalApis(page)
   await asMember(page)
   const posted = []
   await page.route('**/api/study-groups?kind=CLUB', (route) => route.fulfill({ json: [{ ...group, unreadCount: 2 }] }))
   await page.route('**/api/study-groups/55', (route) => route.fulfill({ json: group }))
-  await page.route('**/api/study-groups/55/notices', (route) => route.fulfill({ json: notices }))
+  await page.route('**/api/study-groups/55/notices', (route) => route.fulfill({ json: { pinned: notices.filter((n) => n.pinned), notices: notices.filter((n) => !n.pinned), hasMore: false } }))
   await page.route(/\/api\/study-groups\/55\/messages/, (route) => {
     if (route.request().method() === 'POST') {
       const body = route.request().postDataJSON().body
       const created = msg(10 + posted.length, body, { authorStudentId: studentId, authorName: '홍길동' })
       posted.push(body)
+      stamp(created)
       messages.push(created)
-      return route.fulfill({ status: 201, json: created })
+      return route.fulfill({ status: 201, json: wire(created) })
     }
-    const after = Number(new URL(route.request().url()).searchParams.get('after') ?? 0)
-    return route.fulfill({ json: { messages: messages.filter((item) => item.id > after), deletedIds: messages.filter((item) => item.deleted).map((item) => item.id), cursor: '2026-12-08T09:00:00' } })
+    const since = new URL(route.request().url()).searchParams.get('since')
+    const top = Math.max(0, ...messages.map((item) => item.seq))
+    const rows = since === null ? messages : messages.filter((item) => item.seq > Number(since)).sort((a, b) => a.seq - b.seq)
+    return route.fulfill({ json: { messages: rows.map(wire), cursor: since === null ? top : (rows.at(-1)?.seq ?? Number(since)), hasMore: false } })
   })
   return posted
 }
@@ -63,7 +73,7 @@ test('chat polls for newer messages while open', async ({ page }) => {
   await page.getByRole('tab', { name: /^대화/ }).click()
   const log = page.getByRole('log', { name: '대화 내용' })
   await expect(log).toContainText('첫 메시지')
-  messages.push(msg(2, '새로 온 메시지'))
+  messages.push(stamp(msg(2, '새로 온 메시지')))
   await expect(log).toContainText('새로 온 메시지', { timeout: 8000 })
 })
 
@@ -74,7 +84,7 @@ test('a message another member deleted turns into the deleted notice on the next
   await page.getByRole('tab', { name: /^대화/ }).click()
   const log = page.getByRole('log', { name: '대화 내용' })
   await expect(log).toContainText('곧 지워질 글')
-  messages[0].deleted = true
+  tombstone(messages[0])
   await expect(log).toContainText('삭제된 메시지입니다', { timeout: 8000 })
   await expect(log).not.toContainText('곧 지워질 글')
 })
@@ -105,4 +115,34 @@ test('the 소모임 room fits a 390px phone and passes axe', async ({ page }) =>
       expect(results.violations.filter((v) => ['serious', 'critical'].includes(v.impact)).map((v) => v.id), `${path} ${tab}`).toEqual([])
     }
   }
+})
+
+test('a message that was never seen and a tombstone for it leave no hole, and an own post does not skip a teammate message', async ({ page }) => {
+  const messages = [msg(1, '첫 메시지')]
+  await setup(page, approved, messages)
+  await page.goto('/groups/55')
+  await page.getByRole('tab', { name: /^대화/ }).click()
+  const log = page.getByRole('log', { name: '대화 내용' })
+  await expect(log).toContainText('첫 메시지')
+  // a teammate posts (id 5) and the page sends its own message (id 10) before the next poll
+  messages.push(stamp(msg(5, '동료 메시지')))
+  await page.getByRole('textbox', { name: '메시지' }).fill('내 메시지')
+  await page.getByRole('button', { name: '보내기' }).click()
+  await expect(log).toContainText('내 메시지')
+  await expect(log).toContainText('동료 메시지', { timeout: 8000 })
+  const order = await log.locator('.group-chat-body').allTextContents()
+  expect(order).toEqual(['첫 메시지', '동료 메시지', '내 메시지'])
+})
+
+test('losing the group clears the open chat and stops polling', async ({ page }) => {
+  const messages = [msg(1, '비밀 대화')]
+  await setup(page, approved, messages)
+  await page.goto('/groups/55')
+  await page.getByRole('tab', { name: /^대화/ }).click()
+  const log = page.getByRole('log', { name: '대화 내용' })
+  await expect(log).toContainText('비밀 대화')
+  await page.unroute(/\/api\/study-groups\/55\/messages/)
+  await page.route(/\/api\/study-groups\/55\/messages/, (route) => route.fulfill({ status: 404, json: { message: '모임을 찾을 수 없습니다.' } }))
+  await expect(log).toContainText('더 이상 이 대화방을 볼 수 없습니다', { timeout: 8000 })
+  await expect(log).not.toContainText('비밀 대화')
 })

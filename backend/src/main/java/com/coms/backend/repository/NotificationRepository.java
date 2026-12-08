@@ -7,6 +7,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
+    /** Copies of a group notice fanned out to other members' inboxes (the link carries the notice id). */
+    void deleteByTypeAndAcceptUrl(Notification.Type type, String acceptUrl);
+
     List<Notification> findTop30ByRecipientStudentIdOrderByCreatedAtDesc(String recipientStudentId);
     List<Notification> findByRecipientStudentIdAndReadAtIsNull(String recipientStudentId);
     long countByRecipientStudentIdAndReadAtIsNull(String recipientStudentId);

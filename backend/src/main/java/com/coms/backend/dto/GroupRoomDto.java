@@ -13,11 +13,13 @@ public final class GroupRoomDto {
     @Schema(name = "GroupNoticeView")
     public record NoticeView(Long id, String title, String body, boolean pinned, String authorStudentId,
                              String authorName, LocalDateTime createdAt, LocalDateTime updatedAt) {}
+    @Schema(name = "GroupNoticePage", description = "pinned: all pinned notices (up to 20); notices: unpinned, newest first, continue with before=<last id>")
+    public record NoticePage(List<NoticeView> pinned, List<NoticeView> notices, boolean hasMore) {}
     @Schema(name = "GroupMessageWrite")
     public record MessageWrite(@NotBlank @Size(max = 1000) String body) {}
-    @Schema(name = "GroupMessagePage", description = "deletedIds: messages deleted at or after the request's `since`; send `cursor` back as `since` on the next poll")
-    public record MessagePage(List<MessageView> messages, List<Long> deletedIds, LocalDateTime cursor) {}
-    @Schema(name = "GroupMessageView", description = "body is null when deleted is true")
+    @Schema(name = "GroupMessagePage", description = "since=<seq> returns new messages and deletion tombstones in commit order; send `cursor` back as `since`. No cursor on a `before` page.")
+    public record MessagePage(List<MessageView> messages, Long cursor, boolean hasMore) {}
+    @Schema(name = "GroupMessageView", description = "A tombstone has deleted=true, no body and no author")
     public record MessageView(Long id, String authorStudentId, String authorName, String body,
                               boolean deleted, LocalDateTime createdAt) {}
 }

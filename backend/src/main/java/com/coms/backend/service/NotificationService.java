@@ -649,8 +649,22 @@ public class NotificationService {
         }
     }
 
+    /** Like {@link #notifyStudyMembers} but with an explicit link (a CLUB notice links straight to /groups/{id}). */
+    public void notifyStudyMembersAt(Set<String> studentIds, String actorStudentId, String url, String message) {
+        Map<String, NotificationPreference> preferences = preferencesByStudentId(studentIds);
+        for (String studentId : studentIds) {
+            if (!studentId.equals(actorStudentId)
+                    && isCategoryEnabled(preferences, studentId, Notification.Type.STUDY_ACTIVITY)) {
+                saveStudyNotificationAt(studentId, actorStudentId, url, message);
+            }
+        }
+    }
+
     private void saveStudyNotification(String recipientStudentId, String actorStudentId, Long groupId, String message) {
-        String url = "/study/groups/" + groupId;
+        saveStudyNotificationAt(recipientStudentId, actorStudentId, "/study/groups/" + groupId, message);
+    }
+
+    private void saveStudyNotificationAt(String recipientStudentId, String actorStudentId, String url, String message) {
         Notification notification = build(recipientStudentId, actorStudentId, Notification.Type.STUDY_ACTIVITY,
                 null, null, null, message);
         notification.setAcceptUrl(url);

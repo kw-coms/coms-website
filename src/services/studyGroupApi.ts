@@ -59,14 +59,16 @@ export const uploadStudyMaterial = (groupId: number, data: { title: string; desc
 
 export type GroupNotice = { id: number; title: string; body: string; pinned: boolean; authorStudentId: string | null; authorName: string; createdAt: string; updatedAt: string }
 export type NoticeWrite = { title: string; body: string; pinned: boolean }
-export type GroupMessage = { id: number; authorStudentId: string; authorName: string; body: string | null; deleted: boolean; createdAt: string }
-export const listGroupNotices = (id: number): Promise<GroupNotice[]> => request(`${groupPath(id)}/notices`)
+export type GroupMessage = { id: number; authorStudentId: string | null; authorName: string | null; body: string | null; deleted: boolean; createdAt: string }
+export type NoticePage = { pinned: GroupNotice[]; notices: GroupNotice[]; hasMore: boolean }
+export const listGroupNotices = (id: number, before?: number): Promise<NoticePage> => request(`${groupPath(id)}/notices${before ? `?before=${before}` : ''}`)
 export const createGroupNotice = (id: number, data: NoticeWrite): Promise<GroupNotice> => request(`${groupPath(id)}/notices`, { method: 'POST', body: JSON.stringify(data) })
 export const updateGroupNotice = (id: number, noticeId: number, data: NoticeWrite): Promise<GroupNotice> => request(`${groupPath(id)}/notices/${noticeId}`, { method: 'PUT', body: JSON.stringify(data) })
 export const deleteGroupNotice = (id: number, noticeId: number): Promise<void> => requestNoContent(`${groupPath(id)}/notices/${noticeId}`, { method: 'DELETE' })
-export type MessagePage = { messages: GroupMessage[]; deletedIds: number[]; cursor: string }
-export const listGroupMessages = (id: number, cursor: { after?: number; before?: number; since?: string } = {}): Promise<MessagePage> => {
-  const query = cursor.after ? `?after=${cursor.after}${cursor.since ? `&since=${encodeURIComponent(cursor.since)}` : ''}` : cursor.before ? `?before=${cursor.before}` : ''
+/** A tombstone has deleted=true, no body and no author. `cursor` is the poll position (absent on a `before` page). */
+export type MessagePage = { messages: GroupMessage[]; cursor: number | null; hasMore: boolean }
+export const listGroupMessages = (id: number, cursor: { since?: number; before?: number } = {}): Promise<MessagePage> => {
+  const query = cursor.since != null ? `?since=${cursor.since}` : cursor.before ? `?before=${cursor.before}` : ''
   return request(`${groupPath(id)}/messages${query}`)
 }
 export const postGroupMessage = (id: number, body: string): Promise<GroupMessage> => request(`${groupPath(id)}/messages`, { method: 'POST', body: JSON.stringify({ body }) })

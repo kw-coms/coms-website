@@ -36,7 +36,7 @@ function ProposalForm({ onCreated, onCancel, direct, kind, noun }: { onCreated: 
       <label>일정 <input value={value.schedule} onChange={event => setValue({ ...value, schedule: event.target.value })} placeholder="매주 화 19:00" /></label>
     </div>
     <div className="study-group-form-pair">
-      <label>장소 또는 온라인 <input value={value.place} onChange={event => setValue({ ...value, place: event.target.value })} placeholder="동아리방 / 온라인" /></label>
+      <label>장소 <input value={value.place} onChange={event => setValue({ ...value, place: event.target.value })} placeholder="동아리방" /></label>
       <label>정원 <input type="number" min="1" value={value.capacity ?? ''} onChange={event => setValue({ ...value, capacity: event.target.value ? Number(event.target.value) : null })} placeholder="제한 없음" /></label>
     </div>
     {direct && <label>리더 학번 <input required={user?.role === 'ASSOCIATE'} value={value.leaderStudentId ?? ''} onChange={event => setValue({ ...value, leaderStudentId: event.target.value })} placeholder={user?.role === 'ASSOCIATE' ? '정회원 학번 입력' : '비워 두면 본인'} /><small>정회원만 리더가 될 수 있습니다.</small></label>}

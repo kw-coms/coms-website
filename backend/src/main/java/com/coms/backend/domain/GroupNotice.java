@@ -9,7 +9,7 @@ import java.time.ZoneId;
 public class GroupNotice {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
     @Column(name = "group_id", nullable = false) private Long groupId;
-    @Column(name = "author_student_id", length = 50) private String authorStudentId;
+    @Column(name = "author_member_id", nullable = false) private Long authorMemberId;
     @Column(nullable = false, length = 120) private String title;
     @Column(nullable = false, columnDefinition = "TEXT") private String body;
     @Column(nullable = false) private boolean pinned;
@@ -18,8 +18,8 @@ public class GroupNotice {
     public Long getId() { return id; }
     public Long getGroupId() { return groupId; }
     public void setGroupId(Long value) { groupId = value; }
-    public String getAuthorStudentId() { return authorStudentId; }
-    public void setAuthorStudentId(String value) { authorStudentId = value; }
+    public Long getAuthorMemberId() { return authorMemberId; }
+    public void setAuthorMemberId(Long value) { authorMemberId = value; }
     public String getTitle() { return title; }
     public void setTitle(String value) { title = value; }
     public String getBody() { return body; }

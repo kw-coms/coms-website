@@ -48,7 +48,8 @@ public class StudyGroupService {
 
     @Transactional(readOnly = true)
     public List<Card> list(String actorId, String sort, StudyGroup.Kind kind) {
-        boolean signedIn = actorId != null && members.existsByStudentId(actorId);
+        Member actor = actorId == null ? null : members.findByStudentId(actorId).orElse(null);
+        boolean signedIn = actor != null;
         List<StudyGroup> visible = groups.findAllByOrderByCreatedAtDescIdDesc().stream()
                 .filter(g -> g.getKind() == kind)
                 .filter(g -> signedIn || g.getStatus() == StudyGroup.Status.RECRUITING || g.getStatus() == StudyGroup.Status.ACTIVE)
@@ -56,7 +57,8 @@ public class StudyGroupService {
         Map<String, String> names = names(visible.stream().map(StudyGroup::getLeaderStudentId).filter(Objects::nonNull).toList());
         Set<Long> joined = signedIn ? memberships.findByStudentIdAndStatus(actorId, StudyGroupMember.Status.APPROVED).stream()
                 .map(StudyGroupMember::getGroupId).collect(Collectors.toSet()) : Set.of();
-        List<Card> result = visible.stream().map(g -> card(g, names, signedIn, joined.contains(g.getId()) ? room.unread(g.getId(), actorId) : null)).toList();
+        Map<Long, Long> unread = room.unreadCounts(actor, joined);
+        List<Card> result = visible.stream().map(g -> card(g, names, signedIn, joined.contains(g.getId()) && actor.getRole().isAtLeast(Member.Role.USER) ? unread.getOrDefault(g.getId(), 0L) : null)).toList();
         if (!signedIn || !"interest".equals(sort)) return result;
         return result.stream().sorted(Comparator.comparingLong((Card c) -> c.interestCount() == null ? 0 : c.interestCount()).reversed().thenComparing(Card::id)).toList();
     }
@@ -74,7 +76,7 @@ public class StudyGroupService {
                 group.getCapacity(), group.getStatus(), group.getCreatedBy(), group.getCreatedAt(), group.getUpdatedAt(),
                 summary.total(), summary, membership == null ? null : memberView(membership, name(actorId)),
                 own == null ? null : new InterestOwn(slots(own.getPreferredSlots()), own.getLevel()), manager, group.getVersion(),
-                group.getKind(), access.canReadMaterials(id, actorId) ? room.unread(id, actorId) : null);
+                group.getKind(), access.isApprovedMember(id, actorId) ? room.unreadCounts(members.findByStudentId(actorId).orElse(null), List.of(id)).getOrDefault(id, 0L) : null);
     }
 
     public View create(Write write, String actorId, boolean direct) {

@@ -77,6 +77,18 @@ public class StudyAccessService {
         return isApprovedMember(groupId, studentId) || isManager(groupId, studentId);
     }
 
+    /**
+     * Chat and notices: the leader and APPROVED members of USER rank or above, nobody else. An officer who
+     * is not a member gets the same 404 as a stranger (officers moderate by hiding or ending the group).
+     */
+    public Member requireRoomMember(Long groupId, String studentId) {
+        Member actor = studentId == null ? null : accounts.findByStudentId(studentId).orElse(null);
+        boolean ok = actor != null && actor.getRole().isAtLeast(Member.Role.USER) && groups.existsById(groupId)
+                && members.findByGroupIdAndStudentId(groupId, studentId).map(row -> row.getStatus() == StudyGroupMember.Status.APPROVED).orElse(false);
+        if (!ok) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "모임을 찾을 수 없습니다.");
+        return actor;
+    }
+
     public StudyGroup requireParticipant(Long groupId, String studentId) {
         StudyGroup group = requireGroup(groupId);
         if (!canReadMaterials(groupId, studentId)) throw participantOnly();

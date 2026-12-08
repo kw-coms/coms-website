@@ -40,6 +40,7 @@ class GroupRoomIntegrationTest {
     private static final String OUTSIDER = "2026120804";
     private static final String OFFICER = "2026120805";
     private static final String SPAMMER = "2026120806";
+    private static final String NOTE = "{\"title\":\"첫 모임\",\"body\":\"금요일 7시\",\"pinned\":true}";
     @Autowired MockMvc mvc;
     @Autowired JwtTokenProvider tokens;
     @Autowired MemberRepository members;
@@ -48,6 +49,7 @@ class GroupRoomIntegrationTest {
     @Autowired com.coms.backend.repository.GroupReadStateRepository reads;
     @Autowired com.coms.backend.repository.GroupNoticeRepository notices;
     @Autowired com.coms.backend.service.GroupRoomService rooms;
+    @Autowired com.coms.backend.repository.StudyGroupRepository groups;
     @Autowired com.coms.backend.service.StudyGroupService studies;
     private final ObjectMapper json = new ObjectMapper();
 
@@ -71,52 +73,84 @@ class GroupRoomIntegrationTest {
                 .andExpect(jsonPath("$[0].kind").value("CLUB"));
     }
 
-    @Test void onlyApprovedMembersAndOfficersCanReadOrPostChat() throws Exception {
+    @Test void onlyLeaderAndApprovedMembersCanReadOrPostEvenOfficersAreNotFound() throws Exception {
         long id = create("CLUB");
         join(id, MEMBER, true);
         join(id, PENDING, false);
         mvc.perform(get(messages(id))).andExpect(status().isUnauthorized());
-        for (String denied : new String[] {PENDING, OUTSIDER}) {
-            mvc.perform(get(messages(id)).cookie(cookie(denied))).andExpect(status().isForbidden());
-            say(id, denied, "hi").andExpect(status().isForbidden());
-            mvc.perform(get("/api/study-groups/{id}/notices", id).cookie(cookie(denied))).andExpect(status().isForbidden());
+        for (String denied : new String[] {PENDING, OUTSIDER, OFFICER}) {
+            mvc.perform(get(messages(id)).cookie(cookie(denied))).andExpect(status().isNotFound());
+            say(id, denied, "hi").andExpect(status().isNotFound());
+            mvc.perform(get("/api/study-groups/{id}/notices", id).cookie(cookie(denied))).andExpect(status().isNotFound());
+            mvc.perform(post("/api/study-groups/{id}/notices", id).cookie(cookie(denied)).header("Origin", ORIGIN)
+                    .contentType(MediaType.APPLICATION_JSON).content(NOTE)).andExpect(status().isNotFound());
         }
         say(id, MEMBER, "안녕하세요").andExpect(status().isCreated());
         say(id, LEADER, "반갑습니다").andExpect(status().isCreated());
-        say(id, OFFICER, "운영진입니다").andExpect(status().isCreated());
-        mvc.perform(get(messages(id)).cookie(cookie(OFFICER))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.messages.length()").value(3));
-        // a removed member loses access immediately
+        mvc.perform(get(messages(id)).cookie(cookie(MEMBER))).andExpect(status().isOk()).andExpect(jsonPath("$.messages.length()").value(2));
+        // a removed member loses access immediately, with the same 404 as a stranger
         mvc.perform(delete("/api/study-groups/{id}/members/{sid}", id, MEMBER).cookie(cookie(LEADER)).header("Origin", ORIGIN))
                 .andExpect(status().isNoContent());
-        mvc.perform(get(messages(id)).cookie(cookie(MEMBER))).andExpect(status().isForbidden());
-        say(id, MEMBER, "hi").andExpect(status().isForbidden());
+        mvc.perform(get(messages(id)).cookie(cookie(MEMBER))).andExpect(status().isNotFound());
+        say(id, MEMBER, "hi").andExpect(status().isNotFound());
+        // a member who leaves, too
+        join(id, SPAMMER, true);
+        mvc.perform(delete("/api/study-groups/{id}/members/me", id).cookie(cookie(SPAMMER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
+        mvc.perform(get(messages(id)).cookie(cookie(SPAMMER))).andExpect(status().isNotFound());
     }
 
-    @Test void chatPagesWithCursorsKeepsNewlinesAndTracksUnread() throws Exception {
+    @Test void aDemotedMemberGetsNoRoomAccessUnreadCountOrNoticeNotification() throws Exception {
+        long id = create("CLUB");
+        join(id, MEMBER, true);
+        seed(id, LEADER, "리더 글");
+        mvc.perform(get("/api/study-groups").param("kind", "CLUB").cookie(cookie(MEMBER))).andExpect(jsonPath("$[0].unreadCount").value(1));
+        Member demoted = members.findByStudentId(MEMBER).orElseThrow();
+        demoted.setRole(Member.Role.ASSOCIATE);
+        members.saveAndFlush(demoted);
+        mvc.perform(get("/api/study-groups").param("kind", "CLUB").cookie(cookie(MEMBER))).andExpect(jsonPath("$[0].unreadCount").doesNotExist());
+        mvc.perform(get(messages(id)).cookie(cookie(MEMBER))).andExpect(status().isNotFound());
+        notice(id, LEADER, NOTE).andExpect(status().isCreated());
+        assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(MEMBER).stream().filter(n -> n.getAcceptUrl() != null && n.getAcceptUrl().contains("?notice="))).isEmpty();
+    }
+
+    @Test void chatPagesBySeqKeepsNewlinesAndTracksUnread() throws Exception {
         long id = create("STUDY");
         join(id, MEMBER, true);
-        for (int i = 1; i <= 55; i++) seed(id, "m" + i);
-        seed(id, "<b>줄1</b>\n줄2");
-        mvc.perform(get("/api/study-groups/{id}", id).cookie(cookie(MEMBER)))
-                .andExpect(jsonPath("$.unreadCount").value(56));
-        mvc.perform(get("/api/study-groups").cookie(cookie(MEMBER)))
-                .andExpect(jsonPath("$[0].unreadCount").value(56));
-        JsonNode latest = body(mvc.perform(get(messages(id)).cookie(cookie(MEMBER))).andExpect(status().isOk())).get("messages");
+        for (int i = 1; i <= 55; i++) seed(id, LEADER, "m" + i);
+        seed(id, LEADER, "<b>줄1</b>\n줄2");
+        mvc.perform(get("/api/study-groups/{id}", id).cookie(cookie(MEMBER))).andExpect(jsonPath("$.unreadCount").value(56));
+        mvc.perform(get("/api/study-groups").cookie(cookie(MEMBER))).andExpect(jsonPath("$[0].unreadCount").value(56));
+        JsonNode first = body(mvc.perform(get(messages(id)).cookie(cookie(MEMBER))).andExpect(status().isOk()));
+        JsonNode latest = first.get("messages");
         assertThat(latest).hasSize(50);
+        assertThat(first.get("hasMore").asBoolean()).isTrue();
         assertThat(latest.get(49).get("body").asText()).isEqualTo("<b>줄1</b>\n줄2");
         assertThat(latest.get(0).get("body").asText()).isEqualTo("m7");
         mvc.perform(get("/api/study-groups/{id}", id).cookie(cookie(MEMBER))).andExpect(jsonPath("$.unreadCount").value(0));
         long oldest = latest.get(0).get("id").asLong();
-        JsonNode older = body(mvc.perform(get(messages(id)).param("before", String.valueOf(oldest)).cookie(cookie(MEMBER)))).get("messages");
-        assertThat(older).hasSize(6);
-        assertThat(older.get(0).get("body").asText()).isEqualTo("m1");
-        long newest = latest.get(49).get("id").asLong();
-        seed(id, "new");
-        JsonNode newer = body(mvc.perform(get(messages(id)).param("after", String.valueOf(newest)).cookie(cookie(MEMBER)))).get("messages");
-        assertThat(newer).hasSize(1);
-        assertThat(newer.get(0).get("body").asText()).isEqualTo("new");
-        assertThat(body(mvc.perform(get(messages(id)).param("after", newer.get(0).get("id").asText()).cookie(cookie(MEMBER)))).get("messages")).isEmpty();
+        JsonNode older = body(mvc.perform(get(messages(id)).param("before", String.valueOf(oldest)).cookie(cookie(MEMBER))));
+        assertThat(older.get("messages")).hasSize(6);
+        assertThat(older.get("hasMore").asBoolean()).isFalse();
+        assertThat(older.get("messages").get(0).get("body").asText()).isEqualTo("m1");
+        seed(id, LEADER, "new");
+        JsonNode poll = body(mvc.perform(get(messages(id)).param("since", first.get("cursor").asText()).cookie(cookie(MEMBER))));
+        assertThat(poll.get("messages")).hasSize(1);
+        assertThat(poll.get("messages").get(0).get("body").asText()).isEqualTo("new");
+        String cursor = poll.get("cursor").asText();
+        JsonNode empty = body(mvc.perform(get(messages(id)).param("since", cursor).cookie(cookie(MEMBER))));
+        assertThat(empty.get("messages")).isEmpty();
+        assertThat(empty.get("cursor").asText()).isEqualTo(cursor);
+    }
+
+    @Test void postingNeverMovesTheReadPositionPastUndeliveredMessages() throws Exception {
+        long id = create("CLUB");
+        join(id, MEMBER, true);
+        seed(id, LEADER, "a");
+        seed(id, LEADER, "b");
+        say(id, MEMBER, "내 글").andExpect(status().isCreated());
+        assertThat(rooms.unreadCounts(members.findByStudentId(MEMBER).orElseThrow(), java.util.List.of(id)).get(id)).isEqualTo(2L);
+        mvc.perform(get(messages(id)).cookie(cookie(MEMBER))).andExpect(status().isOk());
+        assertThat(rooms.unreadCounts(members.findByStudentId(MEMBER).orElseThrow(), java.util.List.of(id))).isEmpty();
     }
 
     @Test void softDeleteByAuthorOrManagerOnlyAndEndedGroupIsReadOnly() throws Exception {
@@ -129,7 +163,8 @@ class GroupRoomIntegrationTest {
         mvc.perform(delete(messages(id) + "/{m}", mine).cookie(cookie(MEMBER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
         mvc.perform(delete(messages(id) + "/{m}", other).cookie(cookie(LEADER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
         mvc.perform(get(messages(id)).cookie(cookie(OUTSIDER))).andExpect(jsonPath("$.messages[0].deleted").value(true))
-                .andExpect(jsonPath("$.messages[0].body").doesNotExist()).andExpect(jsonPath("$.messages[1].deleted").value(true));
+                .andExpect(jsonPath("$.messages[0].body").doesNotExist()).andExpect(jsonPath("$.messages[0].authorName").doesNotExist())
+                .andExpect(jsonPath("$.messages[1].deleted").value(true));
         mvc.perform(post("/api/study-groups/{id}/end", id).cookie(cookie(OFFICER)).header("Origin", ORIGIN)).andExpect(status().isOk());
         say(id, MEMBER, "late").andExpect(status().isConflict());
         mvc.perform(get(messages(id)).cookie(cookie(MEMBER))).andExpect(status().isOk());
@@ -140,74 +175,97 @@ class GroupRoomIntegrationTest {
         join(id, SPAMMER, true);
         join(id, OUTSIDER, true);
         say(id, SPAMMER, "  ").andExpect(status().isBadRequest());
+        say(id, SPAMMER, "\u200B\u200D \uFEFF").andExpect(status().isBadRequest());
         say(id, SPAMMER, "x".repeat(1001)).andExpect(status().isBadRequest());
         for (int i = 0; i < 20; i++) say(id, SPAMMER, "s" + i).andExpect(status().isCreated());
         say(id, SPAMMER, "too many").andExpect(status().isTooManyRequests());
         say(id, OUTSIDER, "others unaffected").andExpect(status().isCreated());
     }
 
-    @Test void noticesAreManagerWritableMemberReadableAndNotifyApprovedMembers() throws Exception {
-        long id = create("CLUB");
-        join(id, MEMBER, true);
-        join(id, PENDING, false);
-        String note = "{\"title\":\"첫 모임\",\"body\":\"금요일 7시\",\"pinned\":true}";
-        mvc.perform(post("/api/study-groups/{id}/notices", id).cookie(cookie(MEMBER)).header("Origin", ORIGIN)
-                .contentType(MediaType.APPLICATION_JSON).content(note)).andExpect(status().isForbidden());
-        long noticeId = body(mvc.perform(post("/api/study-groups/{id}/notices", id).cookie(cookie(LEADER)).header("Origin", ORIGIN)
-                .contentType(MediaType.APPLICATION_JSON).content(note)).andExpect(status().isCreated())).get("id").asLong();
-        mvc.perform(post("/api/study-groups/{id}/notices", id).cookie(cookie(OFFICER)).header("Origin", ORIGIN)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"일반\",\"body\":\"내용\",\"pinned\":false}"))
-                .andExpect(status().isCreated());
+    @Test void noticesAreLeaderWritableMemberReadablePagedAndLinkToTheRoom() throws Exception {
+        long club = create("CLUB");
+        long study = create("STUDY");
+        join(club, MEMBER, true);
+        join(club, PENDING, false);
+        join(study, MEMBER, true);
+        notice(club, MEMBER, NOTE).andExpect(status().isForbidden());
+        long noticeId = body(notice(club, LEADER, NOTE).andExpect(status().isCreated())).get("id").asLong();
+        notice(study, LEADER, NOTE).andExpect(status().isCreated());
+        notice(club, LEADER, "{\"title\":\"일반\",\"body\":\"내용\",\"pinned\":false}").andExpect(status().isCreated());
         assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(MEMBER))
-                .anyMatch(n -> n.getType() == Notification.Type.STUDY_ACTIVITY && n.getMessage().contains("첫 모임"));
-        assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(PENDING)).isEmpty();
-        assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(LEADER)
-                .stream().filter(n -> n.getMessage().contains("첫 모임"))).isEmpty();
-        mvc.perform(get("/api/study-groups/{id}/notices", id).cookie(cookie(MEMBER))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2)).andExpect(jsonPath("$[0].pinned").value(true));
-        mvc.perform(put("/api/study-groups/{id}/notices/{n}", id, noticeId).cookie(cookie(LEADER)).header("Origin", ORIGIN)
+                .anyMatch(n -> ("/groups/" + club + "?notice=" + noticeId).equals(n.getAcceptUrl()))
+                .anyMatch(n -> n.getAcceptUrl() != null && n.getAcceptUrl().startsWith("/study/groups/" + study + "?notice="));
+        assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(PENDING).stream().filter(n -> n.getAcceptUrl() != null && n.getAcceptUrl().contains("?notice="))).isEmpty();
+        assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(LEADER).stream().filter(n -> n.getAcceptUrl() != null && n.getAcceptUrl().contains("?notice="))).isEmpty();
+        mvc.perform(get("/api/study-groups/{id}/notices", club).cookie(cookie(MEMBER))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.pinned.length()").value(1)).andExpect(jsonPath("$.pinned[0].id").value(noticeId))
+                .andExpect(jsonPath("$.notices.length()").value(1)).andExpect(jsonPath("$.hasMore").value(false));
+        mvc.perform(put("/api/study-groups/{id}/notices/{n}", club, noticeId).cookie(cookie(LEADER)).header("Origin", ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"수정\",\"body\":\"본문\",\"pinned\":false}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("수정"));
-        mvc.perform(delete("/api/study-groups/{id}/notices/{n}", id, noticeId).cookie(cookie(MEMBER)).header("Origin", ORIGIN))
-                .andExpect(status().isForbidden());
-        mvc.perform(delete("/api/study-groups/{id}/notices/{n}", id, noticeId).cookie(cookie(LEADER)).header("Origin", ORIGIN))
-                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/study-groups/{id}/notices/{n}", club, noticeId).cookie(cookie(MEMBER)).header("Origin", ORIGIN)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/study-groups/{id}/notices/{n}", club, noticeId).cookie(cookie(LEADER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
+        // the copies in other inboxes go with the notice
+        assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(MEMBER))
+                .noneMatch(n -> ("/groups/" + club + "?notice=" + noticeId).equals(n.getAcceptUrl()));
     }
 
-    @Test void memberPurgeDeletesRoomDataAndReadMarksDoNotPassToAReusedStudentId() throws Exception {
+    @Test void noticeListPagesAndCreationIsRateLimited() throws Exception {
         long id = create("CLUB");
         join(id, MEMBER, true);
-        seed(id, "리더 글");
-        say(id, MEMBER, "내 글").andExpect(status().isCreated());
-        mvc.perform(post("/api/study-groups/{id}/notices", id).cookie(cookie(MEMBER)).header("Origin", ORIGIN)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"t\",\"body\":\"b\",\"pinned\":false}")).andExpect(status().isForbidden());
-        mvc.perform(post("/api/study-groups/{id}/notices", id).cookie(cookie(LEADER)).header("Origin", ORIGIN)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"리더 공지\",\"body\":\"b\",\"pinned\":false}")).andExpect(status().isCreated());
-        mvc.perform(get(messages(id)).cookie(cookie(MEMBER))).andExpect(status().isOk());
+        for (int i = 1; i <= 5; i++) notice(id, LEADER, "{\"title\":\"n" + i + "\",\"body\":\"b\",\"pinned\":false}").andExpect(status().isCreated());
+        notice(id, LEADER, NOTE).andExpect(status().isTooManyRequests());
+        JsonNode firstPage = body(mvc.perform(get("/api/study-groups/{id}/notices", id).param("limit", "2").cookie(cookie(MEMBER))));
+        assertThat(firstPage.get("notices")).hasSize(2);
+        assertThat(firstPage.get("hasMore").asBoolean()).isTrue();
+        assertThat(firstPage.get("notices").get(0).get("title").asText()).isEqualTo("n5");
+        long last = firstPage.get("notices").get(1).get("id").asLong();
+        JsonNode next = body(mvc.perform(get("/api/study-groups/{id}/notices", id).param("limit", "2").param("before", String.valueOf(last)).cookie(cookie(MEMBER))));
+        assertThat(next.get("notices").get(0).get("title").asText()).isEqualTo("n3");
+        assertThat(next.get("pinned")).isEmpty();
+    }
+
+    @Test void memberPurgeLeavesTombstonesAndReadMarksDoNotPassToAReusedStudentId() throws Exception {
+        long id = create("CLUB");
+        join(id, MEMBER, true);
+        join(id, OUTSIDER, true);
+        seed(id, LEADER, "리더 글");
+        long mine = messageId(say(id, MEMBER, "내 글"));
+        notice(id, LEADER, NOTE).andExpect(status().isCreated());
+        JsonNode before = body(mvc.perform(get(messages(id)).cookie(cookie(OUTSIDER))));
+        String cursor = before.get("cursor").asText();
+        assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(MEMBER)).isNotEmpty();
         studies.deleteDataForMember(MEMBER);
         studies.deleteDataForMember(LEADER);
-        assertThat(messageRows.findAll().stream().filter(m -> m.getGroupId() == id)).isEmpty();
-        assertThat(reads.findAll().stream().filter(r -> r.getGroupId() == id)).isEmpty();
+        assertThat(reads.findAll().stream().filter(r -> r.getGroupId() == id && r.getMemberId().equals(memberId(MEMBER)))).isEmpty();
         assertThat(notices.findAll().stream().filter(n -> n.getGroupId() == id)).isEmpty();
-        // same student id signs up again: no inherited read position
+        assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(OUTSIDER).stream().filter(n -> n.getAcceptUrl() != null && n.getAcceptUrl().contains("?notice="))).isEmpty();
+        var rows = messageRows.findAll().stream().filter(m -> m.getGroupId() == id).toList();
+        assertThat(rows).hasSize(2).allMatch(m -> m.getBody().isEmpty() && m.getDeletedAt() != null && m.getAuthorMemberId() == null);
+        // other members' open rooms receive the tombstones through the normal poll
+        JsonNode poll = body(mvc.perform(get(messages(id)).param("since", cursor).cookie(cookie(OUTSIDER))));
+        assertThat(poll.get("messages")).hasSize(2); // the leader's message was purged too
+        for (JsonNode message : poll.get("messages")) assertThat(message.get("deleted").asBoolean()).isTrue();
+        assertThat(poll.get("messages").findValuesAsText("id")).contains(String.valueOf(mine));
+        // same student id signs up again: a message at or below the old read position is still unread
         members.delete(members.findByStudentId(MEMBER).orElseThrow());
         members.flush();
         save(MEMBER, Member.Role.USER);
-        seed(id, "새 글");
-        assertThat(rooms.unread(id, MEMBER)).isEqualTo(1);
+        seed(id, OUTSIDER, "옛 글");
+        assertThat(rooms.unreadCounts(members.findByStudentId(MEMBER).orElseThrow(), java.util.List.of(id)).get(id)).isEqualTo(1L);
     }
 
-    @Test void pollReportsMessagesDeletedSinceTheCursor() throws Exception {
+    @Test void pollDeliversDeletionAsATombstoneInCommitOrder() throws Exception {
         long id = create("CLUB");
         join(id, MEMBER, true);
         long first = messageId(say(id, MEMBER, "지울 글"));
         say(id, MEMBER, "남길 글").andExpect(status().isCreated());
         String cursor = body(mvc.perform(get(messages(id)).cookie(cookie(LEADER)))).get("cursor").asText();
-        mvc.perform(get(messages(id)).param("after", "999999").param("since", cursor).cookie(cookie(LEADER)))
-                .andExpect(jsonPath("$.deletedIds.length()").value(0));
+        assertThat(body(mvc.perform(get(messages(id)).param("since", cursor).cookie(cookie(LEADER)))).get("messages")).isEmpty();
         mvc.perform(delete(messages(id) + "/{m}", first).cookie(cookie(LEADER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
-        mvc.perform(get(messages(id)).param("after", "999999").param("since", cursor).cookie(cookie(LEADER)))
-                .andExpect(jsonPath("$.deletedIds[0]").value(first)).andExpect(jsonPath("$.deletedIds.length()").value(1));
+        mvc.perform(get(messages(id)).param("since", cursor).cookie(cookie(LEADER)))
+                .andExpect(jsonPath("$.messages.length()").value(1)).andExpect(jsonPath("$.messages[0].id").value(first))
+                .andExpect(jsonPath("$.messages[0].deleted").value(true)).andExpect(jsonPath("$.messages[0].body").doesNotExist());
     }
 
     @Test void clubGroupsHaveNoStudyOnlyApisButStudyGroupsKeepThem() throws Exception {
@@ -229,13 +287,22 @@ class GroupRoomIntegrationTest {
         mvc.perform(get("/api/files").param("studyGroupId", String.valueOf(club)).cookie(cookie(MEMBER))).andExpect(status().isNotFound());
     }
 
-    private void seed(long id, String text) {
+    private void seed(long id, String author, String text) {
         var row = new com.coms.backend.domain.GroupMessage();
         row.setGroupId(id);
-        row.setAuthorStudentId(LEADER);
+        row.setAuthorMemberId(memberId(author));
         row.setBody(text);
+        groups.bumpRoomSeq(id);
+        row.setChangedSeq(groups.roomSeq(id));
         row.setCreatedAt(java.time.LocalDateTime.now());
         messageRows.saveAndFlush(row);
+    }
+
+    private Long memberId(String studentId) { return members.findByStudentId(studentId).orElseThrow().getId(); }
+
+    private ResultActions notice(long id, String as, String content) throws Exception {
+        return mvc.perform(post("/api/study-groups/{id}/notices", id).cookie(cookie(as)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content(content));
     }
 
     private String messages(long id) { return "/api/study-groups/" + id + "/messages"; }

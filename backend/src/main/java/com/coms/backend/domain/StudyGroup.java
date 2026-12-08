@@ -26,6 +26,8 @@ public class StudyGroup {
     @Column(name = "created_at", nullable = false) private LocalDateTime createdAt = LocalDateTime.now(SEOUL);
     @Column(name = "updated_at", nullable = false) private LocalDateTime updatedAt = createdAt;
     @Version @Column(nullable = false) private long version;
+    // Read-only here: bumped by a native update so chat traffic never bumps @Version (which edit forms compare).
+    @Column(name = "room_seq", nullable = false, insertable = false, updatable = false, columnDefinition = "BIGINT NOT NULL DEFAULT 0") private long roomSeq;
     @PreUpdate void touch() { updatedAt = LocalDateTime.now(SEOUL); }
     public Long getId() { return id; }
     public String getName() { return name; }
@@ -53,4 +55,5 @@ public class StudyGroup {
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public long getVersion() { return version; }
+    public long getRoomSeq() { return roomSeq; }
 }
