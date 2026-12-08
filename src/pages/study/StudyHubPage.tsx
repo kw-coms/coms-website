@@ -1,5 +1,5 @@
 import PageHeading from '../../components/PageHeading'
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../contexts/useAuth'
@@ -15,7 +15,9 @@ import { certificationCards } from './practice/certificationDirectory'
 import { studyProgressKey } from './progress/useCourseProgress'
 import { readProgress } from './exercises/progress'
 import './study.css'
+import './roadmap/roadmap.css'
 
+const StudyRoadmap = lazy(() => import('./roadmap/StudyRoadmap'))
 const StudyPracticeSummary = lazy(() => import('./exercises/StudyPracticeSummary'))
 const StudyHubOverview = lazy(() => import('./exercises/StudyPracticeSummary').then((m) => ({ default: m.StudyHubOverview })))
 
@@ -61,6 +63,9 @@ function studiesWithResume() {
   return ids
 }
 
+const VIEW_KEY = 'coms-study-hub-view'
+const readView = () => { try { return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'map' } catch { return 'map' } }
+
 export default function StudyHubPage() {
   // Decided before the lazy summaries arrive, so each card reserves its "이어서 풀기" row only when it will be shown.
   const { user } = useAuth()
@@ -71,6 +76,10 @@ export default function StudyHubPage() {
     id: entry.courseId,
     section: studyOutline[entry.courseId]?.find((chapter) => !entry.chapters.includes(chapter.id)),
   })).find((entry) => entry.section)
+  // Guests (and a failed fetch) get the map without progress; a member whose rows are still loading sees it unmarked until they arrive.
+  const roadmapProgress = !user || progress.isError ? null : Object.fromEntries((progress.data ?? []).map((entry) => [entry.courseId, entry.chapters]))
+  const [view, setView] = useState<'map' | 'list'>(readView)
+  const chooseView = (next: 'map' | 'list') => { setView(next); try { localStorage.setItem(VIEW_KEY, next) } catch { /* private mode: the choice just is not remembered */ } }
   const groups = useQuery({ queryKey: [...GROUPS_KEY, user?.studentId], queryFn: () => listStudyGroups() })
   const resumable = studiesWithResume()
   const hasProgress = resumable.size > 0
@@ -88,6 +97,16 @@ export default function StudyHubPage() {
         {nextChapter?.section && <Link className="study-overview-resume" to={`/study/${nextChapter.id}#${nextChapter.section.id}`}>
           <ArrowRight size={18} aria-hidden="true" /><span><b>강의 이어가기</b> {STUDIES.find((study) => study.id === nextChapter.id)?.title} · {nextChapter.section.title}</span>
         </Link>}
+        <section className="rm-section" aria-labelledby="study-roadmap-title">
+          <div className="rm-section-head">
+            <div><h2 id="study-roadmap-title">스터디 지도</h2><p>선으로 이어진 순서대로 가면 돼요. 과정을 누르면 자세히 볼 수 있어요.</p></div>
+            <div className="rm-seg" role="group" aria-label="보기 방식">
+              <button type="button" aria-pressed={view === 'map'} onClick={() => chooseView('map')}>지도</button>
+              <button type="button" aria-pressed={view === 'list'} onClick={() => chooseView('list')}>목록</button>
+            </div>
+          </div>
+          {view === 'map' && <Suspense fallback={<div className="rm"><div className="rm-stage" aria-hidden="true" /></div>}><StudyRoadmap progress={roadmapProgress} /></Suspense>}
+        </section>
         <Link to="/study/algorithms" className="study-overview-resume study-algorithm-link">
           <Code2 size={18} aria-hidden="true" />
           <span><b>알고리즘 문제</b> 오늘의 문제 · 주간 문제</span>
