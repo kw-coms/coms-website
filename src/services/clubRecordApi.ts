@@ -98,7 +98,7 @@ export const COHORTS_KEY = ['club-cohorts']
 // The revision lets the server answer with a cache that never expires: a new photo has a new address.
 const imageQuery = (thumb: boolean, rev?: number | null) => [thumb ? 'thumb=true' : '', rev ? `v=${rev}` : ''].filter(Boolean).join('&')
 export const recordPhotoUrl = (id: number, thumb = false, rev?: number | null) => apiUrl(`/api/records/${id}/photo?${imageQuery(thumb, rev)}`)
-export const cohortCoverUrl = (generation: string, thumb = false, rev?: number | null) => apiUrl(`/api/cohorts/${generation}/cover?${imageQuery(thumb, rev)}`)
+export const cohortCoverUrl = (generation: string, thumb = false, rev?: number | null) => apiUrl(`/api/cohorts/${encodeURIComponent(generation)}/cover?${imageQuery(thumb, rev)}`)
 
 export const getRecordOverview = (): Promise<RecordOverview> => request('/api/records')
 export const listManagedRecords = (): Promise<ClubRecord[]> => request('/api/records/manage')
@@ -126,15 +126,15 @@ export function uploadRecordPhoto(id: number, file: File): Promise<ClubRecord> {
 export const removeRecordPhoto = (id: number): Promise<ClubRecord> => request(`/api/records/${id}/photo`, { method: 'DELETE' })
 
 export const listCohorts = (): Promise<CohortCard[]> => request('/api/cohorts')
-export const getCohort = (generation: string): Promise<CohortDetail> => request(`/api/cohorts/${generation}`)
+export const getCohort = (generation: string): Promise<CohortDetail> => request(`/api/cohorts/${encodeURIComponent(generation)}`)
 export const updateCohort = (generation: string, payload: { summary: string; year: number | null }): Promise<CohortCard> =>
-  request(`/api/cohorts/${generation}`, { method: 'PUT', body: JSON.stringify(payload) })
+  request(`/api/cohorts/${encodeURIComponent(generation)}`, { method: 'PUT', body: JSON.stringify(payload) })
 
 export function uploadCohortCover(generation: string, file: File): Promise<CohortCard> {
   const body = new FormData()
   body.append('file', file)
-  return request(`/api/cohorts/${generation}/cover`, { method: 'POST', body })
+  return request(`/api/cohorts/${encodeURIComponent(generation)}/cover`, { method: 'POST', body })
 }
 
 export const removeCohortCover = (generation: string): Promise<CohortCard> =>
-  request(`/api/cohorts/${generation}/cover`, { method: 'DELETE' })
+  request(`/api/cohorts/${encodeURIComponent(generation)}/cover`, { method: 'DELETE' })

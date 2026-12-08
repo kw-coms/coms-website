@@ -64,16 +64,16 @@ function CohortList() {
             <ul className="cohort-grid" aria-label="기수 목록">
               {cohorts.map((card) => (
                 <li key={card.generation}>
-                  <Link to={`/cohorts/${card.generation}`} className="cohort-card">
+                  <Link to={`/cohorts/${encodeURIComponent(card.generation)}`} className="cohort-card" aria-labelledby={`cohort-title-${card.generation}`}>
                     <span className="cohort-cover">
                       {card.hasCover && <img src={cohortCoverUrl(card.generation, true, card.coverRev)} alt="" loading="lazy" decoding="async" width={480} height={240} />}
-                      <span className="cohort-gen">{card.generation}<small>기</small></span>
+                      <span className="cohort-gen" id={`cohort-title-${card.generation}`}>{card.generation}<small>기</small></span>
                     </span>
-                    <span className="cohort-body">
+                    <div className="cohort-body">
                       {card.year && <span className="cohort-year">{card.year}년</span>}
                       {card.summary && <span className="cohort-summary">{card.summary}</span>}
                       <Numbers card={card} />
-                    </span>
+                    </div>
                   </Link>
                 </li>
               ))}

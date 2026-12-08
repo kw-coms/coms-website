@@ -134,11 +134,11 @@ function RecordsPanel() {
         {rows.map((record) => (
           <RecordCard key={record.id} record={record} showStatus>
             <div className="record-actions">
-              {record.status === 'PENDING' && <button type="button" onClick={() => review.mutate({ record, approve: true })} disabled={review.isPending} className={action}><Check size={14} aria-hidden="true" /> 승인</button>}
-              {record.status === 'PENDING' && <button type="button" onClick={() => review.mutate({ record, approve: false })} disabled={review.isPending} className={action}><X size={14} aria-hidden="true" /> 반려</button>}
-              <button type="button" onClick={() => setEditing(record)} className={action}><Pencil size={14} aria-hidden="true" /> 수정</button>
-              {record.hasPhoto && <button type="button" onClick={() => removePhoto.mutate(record)} className={action}><ImageOff size={14} aria-hidden="true" /> 사진 빼기</button>}
-              <button type="button" onClick={() => remove(record)} className={action}><Trash2 size={14} aria-hidden="true" /> 삭제</button>
+              {record.status === 'PENDING' && <button type="button" onClick={() => review.mutate({ record, approve: true })} disabled={review.isPending} className={action} aria-label={`${record.title} 승인`}><Check size={14} aria-hidden="true" /> 승인</button>}
+              {record.status === 'PENDING' && <button type="button" onClick={() => review.mutate({ record, approve: false })} disabled={review.isPending} className={action} aria-label={`${record.title} 반려`}><X size={14} aria-hidden="true" /> 반려</button>}
+              <button type="button" onClick={() => setEditing(record)} className={action} aria-label={`${record.title} 수정`}><Pencil size={14} aria-hidden="true" /> 수정</button>
+              {record.hasPhoto && <button type="button" onClick={() => removePhoto.mutate(record)} className={action} aria-label={`${record.title} 사진 빼기`}><ImageOff size={14} aria-hidden="true" /> 사진 빼기</button>}
+              <button type="button" onClick={() => remove(record)} className={action} aria-label={`${record.title} 삭제`}><Trash2 size={14} aria-hidden="true" /> 삭제</button>
             </div>
           </RecordCard>
         ))}
