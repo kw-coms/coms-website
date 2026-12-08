@@ -75,6 +75,8 @@ public class AdminService {
     private final StudyGroupService studyGroupService;
     private final DuesService duesService;
     private final ClubProjectSocialService clubProjectSocialService;
+    private final MemberRewardService memberRewardService;
+    private final MemberAvatarService memberAvatarService;
     private AlbumService albumService;
 
     private final CalendarFeedTokenRepository calendarFeedTokenRepository;
@@ -100,7 +102,9 @@ public class AdminService {
                         ClubProjectSocialService clubProjectSocialService,
                         StudyGroupService studyGroupService,
                         CalendarFeedTokenRepository calendarFeedTokenRepository,
-                        DuesService duesService) {
+                        DuesService duesService,
+                        MemberRewardService memberRewardService,
+                        MemberAvatarService memberAvatarService) {
         this.memberRepository = memberRepository;
         this.calendarFeedTokenRepository = calendarFeedTokenRepository;
         this.eligibleMemberService = eligibleMemberService;
@@ -129,6 +133,8 @@ public class AdminService {
         this.studyGroupService = studyGroupService;
         this.duesService = duesService;
         this.clubProjectSocialService = clubProjectSocialService;
+        this.memberRewardService = memberRewardService;
+        this.memberAvatarService = memberAvatarService;
     }
 
     // Setter injection keeps the constructor stable (tests build this service by hand).
@@ -312,6 +318,9 @@ public class AdminService {
         // 장비 대여 신청과 403호 예약: 회원 PK에 묶여 있다.
         equipmentService.deleteDataForMember(memberId);
         roomBookingService.deleteDataForMember(memberId);
+        // 프로필 사진 파일과 받은 보상(대회·행사 지급분). 운영진이 만든 보상 자체는 동아리 것이라 남는다.
+        memberAvatarService.remove(studentId);
+        memberRewardService.deleteDataForMember(studentId);
         // 지원서에는 이름/연락처/이메일이 그대로 남고, 로그인 실패 기록에는 학번과 IP 가 남는다.
         // 둘 다 감사 기록이 아니라 개인정보이므로 탈퇴 시 함께 지운다.
         recruitApplicationRepository.deleteByStudentId(studentId);

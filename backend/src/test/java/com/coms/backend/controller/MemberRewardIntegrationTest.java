@@ -1,0 +1,348 @@
+package com.coms.backend.controller;
+
+import com.coms.backend.domain.Member;
+import com.coms.backend.domain.Notification;
+import com.coms.backend.repository.MemberRepository;
+import com.coms.backend.repository.NotificationRepository;
+import com.coms.backend.security.JwtTokenProvider;
+import com.coms.backend.service.AdminService;
+import com.coms.backend.service.CtfCatalog;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
+
+import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.startsWith;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest(properties = {
+        "jwt.secret=test-secret-key-with-at-least-32-chars",
+        "cors.allowed-origins=https://coms.kw.ac.kr",
+        "spring.datasource.url=jdbc:h2:mem:member-reward-test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
+        "spring.sql.init.schema-locations=classpath:db/migration/V120__club_forms.sql,classpath:db/migration/V121__external_opportunities.sql,classpath:db/migration/V136__opportunity_auto_approval.sql,classpath:db/init/attendance_code_lock.sql,classpath:db/migration/V139__ctf_solves.sql,classpath:db/migration/V142__member_profiles.sql,classpath:db/migration/V154__member_rewards.sql",
+        "storage.location=./build/test-uploads/member-rewards"
+})
+@AutoConfigureMockMvc
+@Transactional
+class MemberRewardIntegrationTest {
+    private static final String ORIGIN = "https://coms.kw.ac.kr";
+    private static final String OWNER = "2099000051";
+    private static final String OTHER = "2099000052";
+    private static final String OFFICER = "2099000053";
+
+    @Autowired MockMvc mvc;
+    @Autowired MemberRepository members;
+    @Autowired NotificationRepository notifications;
+    @Autowired JwtTokenProvider tokens;
+    @Autowired JdbcClient jdbc;
+    @Autowired AdminService admin;
+    @MockitoBean CtfCatalog catalog;
+
+    Cookie owner;
+    Cookie other;
+    Cookie officer;
+
+    @BeforeEach void members() {
+        owner = member(OWNER, "보상 주인", Member.Role.USER);
+        other = member(OTHER, "다른 회원", Member.Role.ASSOCIATE);
+        officer = member(OFFICER, "운영진", Member.Role.OFFICER);
+    }
+
+    @Test void aNewMemberHasOnlyTheFreeBackgroundsAndSeesHowFarEachRewardIs() throws Exception {
+        mvc.perform(get("/api/members/me/rewards")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/members/me/rewards").cookie(owner))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.background").value("bg:plain"))
+                .andExpect(jsonPath("$.featuredBadges.length()").value(0))
+                .andExpect(jsonPath("$.rewards[?(@.unlocked == true)].id", org.hamcrest.Matchers.containsInAnyOrder("bg:plain", "bg:grid", "bg:dots")))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'attendance:10')].progress.target").value(10))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'attendance:10')].progress.current").value(0))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'ctf:0')].artKey").value("badge:ctf:bronze"))
+                // The CTF catalog stops at Platinum I, so no badge is offered that no challenge could unlock.
+                .andExpect(jsonPath("$.rewards[?(@.id == 'ctf:4')]").isEmpty())
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:aurora')].unlock").value("AUTO"));
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+                .andExpect(jsonPath("$.background.id").value("bg:plain"))
+                .andExpect(jsonPath("$.avatar").value(nullValue()))
+                .andExpect(jsonPath("$.badges.length()").value(0));
+    }
+
+    @Test void activityUnlocksBadgesAndBackgroundsWithTheirDates() throws Exception {
+        var gold = new CtfCatalog.Source("web-gold", 9, "골드 문제", "WEB", "ADVANCED", 12, "요약", "설명", "힌트", "COMS{...}", List.of(), "0".repeat(64));
+        when(catalog.get(anyString())).thenReturn(null);
+        when(catalog.get("web-gold")).thenReturn(gold);
+        jdbc.sql("INSERT INTO ctf_solves (student_id, challenge_id, solved_at) VALUES (:id, 'web-gold', :at)")
+                .param("id", OWNER).param("at", Timestamp.valueOf("2026-03-01 21:00:00")).update();
+        // Seven days in a row of study (one of them the CTF solve's day), then a gap.
+        for (int day = 2; day <= 7; day++)
+            jdbc.sql("INSERT INTO study_course_progress (student_id, course_id, item_type, item_id, completed_at) VALUES (:id, 'sql', 'CHAPTER', :item, :at)")
+                    .param("id", OWNER).param("item", List.of("start", "read", "join", "practice", "analysis", "integrity").get(day - 2))
+                    .param("at", Timestamp.valueOf("2026-03-0" + day + " 10:00:00")).update();
+        for (int i = 1; i <= 11; i++)
+            jdbc.sql("INSERT INTO attendance_records (session_id, student_id, member_name, checked_at, status, source) VALUES (:session, :id, '보상 주인', :at, :status, 'CODE')")
+                    .param("session", 1000 + i).param("id", OWNER).param("at", Timestamp.valueOf(LocalDateTime.of(2026, 4, i, 19, 0)))
+                    .param("status", i == 5 ? "ABSENT" : "PRESENT").update();
+
+        mvc.perform(get("/api/members/me/rewards").cookie(owner))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'ctf:2')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'ctf:2')].unlockedAt").value("2026-03-01T21:00:00"))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'ctf:3')].unlocked").value(false))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:constellation')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'streak:7')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'streak:7')].unlockedAt").value("2026-03-07T00:00:00"))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'streak:30')].progress.current").value(7))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'study:sql')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'study-count:3')].progress.current").value(1))
+                // An absence is not a check-in: ten of the eleven count, the tenth on 4/11.
+                .andExpect(jsonPath("$.rewards[?(@.id == 'attendance:10')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'attendance:10')].unlockedAt").value("2026-04-11T19:00:00"))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:topo')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'attendance:30')].progress.current").value(10));
+
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+                .andExpect(jsonPath("$.badges[?(@.id == 'ctf:2')].label").value("CTF 골드"))
+                .andExpect(jsonPath("$.badges[?(@.id == 'ctf:2')].rarity").value("EPIC"))
+                .andExpect(jsonPath("$.badges[?(@.id == 'streak:7')].artKey").value("badge:streak:7"))
+                .andExpect(jsonPath("$.badges[?(@.id == 'attendance:10')].kind").value("ATTENDANCE"));
+    }
+
+    @Test void aMemberOnAPublishedHackathonTeamHasTheParticipantBadge() throws Exception {
+        Long memberId = members.findByStudentId(OWNER).orElseThrow().getId();
+        jdbc.sql("""
+                INSERT INTO hackathon_events (title, event_year, semester, theme, introduction, rules, published, open, allow_guest_reviews, results_published)
+                VALUES ('봄 해커톤', 2026, 1, '', '', '', TRUE, FALSE, FALSE, FALSE)""").update();
+        Long eventId = jdbc.sql("SELECT id FROM hackathon_events WHERE title = '봄 해커톤'").query(Long.class).single();
+        jdbc.sql("""
+                INSERT INTO hackathon_projects (id, event_id, title, author, description, position, published, version)
+                VALUES ('team-one', :event, '작품', '팀', '설명', 1, TRUE, 0)""").param("event", eventId).update();
+        jdbc.sql("INSERT INTO hackathon_project_members (project_id, member_id) VALUES ('team-one', :member)").param("member", memberId).update();
+
+        mvc.perform(get("/api/members/me/rewards").cookie(owner))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'hackathon:participant')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:blueprint')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'hackathon:winner')].unlocked").value(false));
+    }
+
+    @Test void equipTakesOnlyUnlockedRewardsUpToThreeBadgesAndOneBackground() throws Exception {
+        equip(owner, "[]", "bg:grid").andExpect(status().isOk()).andExpect(jsonPath("$.background").value("bg:grid"));
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+                .andExpect(jsonPath("$.background.id").value("bg:grid"))
+                .andExpect(jsonPath("$.background.artKey").value("bg:grid"));
+        // Locked, unknown, a badge as a background, a background as a badge, duplicates and a fourth badge are refused.
+        equip(owner, "[]", "bg:aurora").andExpect(status().isBadRequest());
+        equip(owner, "[]", "bg:nothing").andExpect(status().isBadRequest());
+        equip(owner, "[]", "ctf:0").andExpect(status().isBadRequest());
+        equip(owner, "[\"bg:dots\"]", "bg:plain").andExpect(status().isBadRequest());
+        equip(owner, "[\"ctf:0\"]", "bg:plain").andExpect(status().isBadRequest());
+
+        Long badge = createReward("BADGE", "교내 대회 금상", "badge:contest:gold");
+        List<Long> more = List.of(createReward("BADGE", "은상", "badge:contest:silver"), createReward("BADGE", "동상", "badge:contest:bronze"),
+                createReward("BADGE", "특별상", "badge:contest:special"));
+        for (Long id : List.of(badge, more.get(0), more.get(1), more.get(2)))
+            grant(id, "[\"" + OWNER + "\"]", "2026 교내 대회").andExpect(status().isOk());
+        String four = "[\"custom:" + badge + "\",\"custom:" + more.get(0) + "\",\"custom:" + more.get(1) + "\",\"custom:" + more.get(2) + "\"]";
+        equip(owner, four, "bg:plain").andExpect(status().isBadRequest());
+        equip(owner, "[\"custom:" + badge + "\",\"custom:" + badge + "\"]", "bg:plain").andExpect(status().isBadRequest());
+        equip(owner, "[\"custom:" + more.get(2) + "\",\"custom:" + badge + "\"]", null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.featuredBadges[0]").value("custom:" + more.get(2)))
+                .andExpect(jsonPath("$.background").value("bg:plain"));
+        // Someone else holds none of them.
+        equip(other, "[\"custom:" + badge + "\"]", "bg:plain").andExpect(status().isBadRequest());
+    }
+
+    @Test void onlyOperatorsWhoManageActivitiesMakeGrantAndRevokeRewards() throws Exception {
+        String create = "{\"type\":\"BADGE\",\"name\":\"금상\",\"description\":\"\",\"rarity\":\"EPIC\",\"artKey\":\"badge:contest:gold\"}";
+        for (Cookie who : List.of(owner, other)) {
+            mvc.perform(get("/api/admin/rewards").cookie(who)).andExpect(status().isForbidden());
+            mvc.perform(post("/api/admin/rewards").cookie(who).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(create))
+                    .andExpect(status().isForbidden());
+        }
+        mvc.perform(get("/api/admin/rewards")).andExpect(status().isUnauthorized());
+        Long id = createReward("BACKGROUND", "대회 금상 배경", "bg:contest-gold");
+        for (Cookie who : List.of(owner, other)) {
+            mvc.perform(post("/api/admin/rewards/{id}/grants", id).cookie(who).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"studentIds\":[\"" + OWNER + "\"],\"reason\":\"셀프\"}")).andExpect(status().isForbidden());
+            mvc.perform(delete("/api/admin/rewards/{id}/grants/{sid}", id, OWNER).cookie(who).header("Origin", ORIGIN)).andExpect(status().isForbidden());
+            mvc.perform(delete("/api/admin/rewards/{id}", id).cookie(who).header("Origin", ORIGIN)).andExpect(status().isForbidden());
+        }
+        // An art key of the other type, an unknown rarity and an empty name are refused.
+        for (String bad : List.of("{\"type\":\"BADGE\",\"name\":\"x\",\"rarity\":\"EPIC\",\"artKey\":\"bg:contest-gold\"}",
+                "{\"type\":\"BADGE\",\"name\":\"x\",\"rarity\":\"MYTHIC\",\"artKey\":\"badge:contest:gold\"}",
+                "{\"type\":\"TITLE\",\"name\":\"x\",\"rarity\":\"EPIC\",\"artKey\":\"badge:contest:gold\"}",
+                "{\"type\":\"BADGE\",\"name\":\" \",\"rarity\":\"EPIC\",\"artKey\":\"badge:contest:gold\"}"))
+            mvc.perform(post("/api/admin/rewards").cookie(officer).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(bad))
+                    .andExpect(status().isBadRequest());
+
+        grant(id, "[\"" + OWNER + "\",\"2099999999\"]", "2026 봄 해커톤 1위")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.granted[0]").value(OWNER))
+                .andExpect(jsonPath("$.unknown[0]").value("2099999999"));
+        grant(id, "[\"" + OWNER + "\"]", "").andExpect(jsonPath("$.alreadyHeld[0]").value(OWNER));
+        Notification note = notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(OWNER).getFirst();
+        assertEquals("/rewards", note.getAcceptUrl());
+        assertTrue(note.getMessage().contains("대회 금상 배경"));
+        mvc.perform(get("/api/admin/rewards").cookie(officer)).andExpect(jsonPath("$[0].holders").value(1));
+        mvc.perform(get("/api/admin/rewards/{id}/grants", id).cookie(officer))
+                .andExpect(jsonPath("$[0].studentId").value(OWNER))
+                .andExpect(jsonPath("$[0].name").value("보상 주인"))
+                .andExpect(jsonPath("$[0].reason").value("2026 봄 해커톤 1위"));
+
+        mvc.perform(get("/api/members/me/rewards").cookie(owner))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'custom:" + id + "')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'custom:" + id + "')].source").value("2026 봄 해커톤 1위"));
+        equip(owner, "[]", "custom:" + id).andExpect(status().isOk());
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other)).andExpect(jsonPath("$.background.artKey").value("bg:contest-gold"));
+
+        // Revoked: the profile falls back to the plain background on its own.
+        mvc.perform(delete("/api/admin/rewards/{id}/grants/{sid}", id, OWNER).cookie(officer).header("Origin", ORIGIN)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other)).andExpect(jsonPath("$.background.id").value("bg:plain"));
+        mvc.perform(delete("/api/admin/rewards/{id}/grants/{sid}", id, OWNER).cookie(officer).header("Origin", ORIGIN)).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/admin/rewards/{id}", id).cookie(officer).header("Origin", ORIGIN)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/admin/rewards").cookie(officer)).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test void uploadedArtIsReencodedAndServedToMembersOnly() throws Exception {
+        Long id = createReward("BADGE", "특별상", "badge:contest:special");
+        mvc.perform(multipart("/api/admin/rewards/{id}/image", id).file(new MockMultipartFile("file", "art.png", "image/png", png(300, 200)))
+                        .cookie(officer).header("Origin", ORIGIN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imageUrl", startsWith("/api/rewards/" + id + "/image?v=")));
+        mvc.perform(get("/api/rewards/{id}/image", id)).andExpect(status().isUnauthorized());
+        byte[] art = mvc.perform(get("/api/rewards/{id}/image", id).cookie(other))
+                .andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_JPEG))
+                .andReturn().getResponse().getContentAsByteArray();
+        BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(art));
+        assertEquals(200, decoded.getWidth());
+        assertEquals(200, decoded.getHeight());
+    }
+
+    @Test void aPhotoIsCroppedToTwoSquaresReplacedRemovedAndValidated() throws Exception {
+        mvc.perform(multipart("/api/members/me/avatar").file(new MockMultipartFile("file", "me.png", "image/png", png(800, 500))).header("Origin", ORIGIN))
+                .andExpect(status().isUnauthorized());
+        uploadAvatar(owner, new MockMultipartFile("file", "me.png", "image/png", png(800, 500)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.small", containsString("size=96")))
+                .andExpect(jsonPath("$.large", containsString("size=400")));
+        String large = com.jayway.jsonpath.JsonPath.read(mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+                .andExpect(jsonPath("$.avatar.small", startsWith("/api/members/" + OWNER + "/avatar?v=")))
+                .andReturn().getResponse().getContentAsString(), "$.avatar.large");
+        for (int[] size : new int[][]{{96, 96}, {400, 400}}) {
+            byte[] jpeg = mvc.perform(get("/api/members/{id}/avatar", OWNER).param("size", String.valueOf(size[0])).cookie(other))
+                    .andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_JPEG))
+                    .andReturn().getResponse().getContentAsByteArray();
+            BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(jpeg));
+            assertEquals(size[1], decoded.getWidth());
+            assertEquals(size[1], decoded.getHeight());
+        }
+        mvc.perform(get("/api/members/{id}/avatar", OWNER)).andExpect(status().isUnauthorized());
+
+        // Replacing gives a new address, so no browser keeps the old photo.
+        String replaced = com.jayway.jsonpath.JsonPath.read(uploadAvatar(owner, new MockMultipartFile("file", "me.png", "image/png", png(400, 400)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.large");
+        assertTrue(!replaced.equals(large));
+
+        // A GIF, a file whose bytes are not an image, an empty file and a file over 5MB are refused.
+        uploadAvatar(owner, new MockMultipartFile("file", "a.gif", "image/gif", "GIF89a....".getBytes())).andExpect(status().isBadRequest());
+        uploadAvatar(owner, new MockMultipartFile("file", "a.png", "image/png", "<svg onload=alert(1)>".getBytes())).andExpect(status().isBadRequest());
+        uploadAvatar(owner, new MockMultipartFile("file", "a.png", "image/png", new byte[0])).andExpect(status().isBadRequest());
+        byte[] big = new byte[5 * 1024 * 1024 + 1];
+        System.arraycopy(png(10, 10), 0, big, 0, png(10, 10).length);
+        uploadAvatar(owner, new MockMultipartFile("file", "big.png", "image/png", big)).andExpect(status().isBadRequest());
+
+        mvc.perform(delete("/api/members/me/avatar").cookie(owner).header("Origin", ORIGIN)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other)).andExpect(jsonPath("$.avatar").value(nullValue()));
+        mvc.perform(get("/api/members/{id}/avatar", OWNER).cookie(other)).andExpect(status().isNotFound());
+    }
+
+    @Test void withdrawalRemovesThePhotoAndHeldRewards() throws Exception {
+        uploadAvatar(owner, new MockMultipartFile("file", "me.png", "image/png", png(200, 200))).andExpect(status().isOk());
+        Long id = createReward("BADGE", "금상", "badge:contest:gold");
+        grant(id, "[\"" + OWNER + "\",\"" + OTHER + "\"]", "").andExpect(status().isOk());
+
+        admin.deleteByStudentId(OWNER);
+        members.flush();
+
+        assertEquals(0L, jdbc.sql("SELECT COUNT(*) FROM member_avatars WHERE student_id = :id").param("id", OWNER).query(Long.class).single());
+        assertEquals(0L, jdbc.sql("SELECT COUNT(*) FROM reward_grants WHERE student_id = :id").param("id", OWNER).query(Long.class).single());
+        assertEquals(1L, jdbc.sql("SELECT COUNT(*) FROM reward_grants WHERE student_id = :id").param("id", OTHER).query(Long.class).single());
+        assertEquals(1L, jdbc.sql("SELECT COUNT(*) FROM custom_rewards").query(Long.class).single());
+    }
+
+    private Long createReward(String type, String name, String artKey) throws Exception {
+        String json = mvc.perform(post("/api/admin/rewards").cookie(officer).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"" + type + "\",\"name\":\"" + name + "\",\"description\":\"대회 상\",\"rarity\":\"EPIC\",\"artKey\":\"" + artKey + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return ((Number) com.jayway.jsonpath.JsonPath.read(json, "$.id")).longValue();
+    }
+
+    private ResultActions grant(Long id, String studentIds, String reason) throws Exception {
+        return mvc.perform(post("/api/admin/rewards/{id}/grants", id).cookie(officer).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"studentIds\":" + studentIds + ",\"reason\":\"" + reason + "\"}"));
+    }
+
+    private ResultActions equip(Cookie who, String featured, String background) throws Exception {
+        return mvc.perform(put("/api/members/me/rewards/equip").cookie(who).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"featuredBadges\":" + featured + ",\"background\":" + (background == null ? "null" : "\"" + background + "\"") + "}"));
+    }
+
+    private ResultActions uploadAvatar(Cookie who, MockMultipartFile file) throws Exception {
+        return mvc.perform(multipart("/api/members/me/avatar").file(file).cookie(who).header("Origin", ORIGIN));
+    }
+
+    private static byte[] png(int width, int height) throws Exception {
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = image.createGraphics();
+        g.setColor(Color.ORANGE);
+        g.fillRect(0, 0, width / 2, height);
+        g.dispose();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", out);
+        return out.toByteArray();
+    }
+
+    private Cookie member(String studentId, String name, Member.Role role) {
+        Member member = new Member();
+        member.setStudentId(studentId);
+        member.setName(name);
+        member.setEmail(studentId + "@example.invalid");
+        member.setPassword("unused");
+        member.setRole(role);
+        member.setEmailVerified(true);
+        members.saveAndFlush(member);
+        return new Cookie("token", tokens.generateToken(studentId, 0));
+    }
+}

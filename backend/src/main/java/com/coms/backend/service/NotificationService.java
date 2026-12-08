@@ -731,6 +731,16 @@ public class NotificationService {
         sendPush(recipientStudentId, "예약·대여 알림", fitMessage(message), Map.of("type", "STUDY_ACTIVITY", "url", "/booking"));
     }
 
+    /** A contest or event reward an operator handed out; it opens the member's rewards page. Follows the activity preference. */
+    public void notifyRewardGranted(String recipientStudentId, String actorStudentId, String rewardName, String reason) {
+        if (recipientStudentId == null || !isCategoryEnabled(recipientStudentId, Notification.Type.STUDY_ACTIVITY)) return;
+        String message = "'" + rewardName + "' 보상을 받았어요." + (reason == null || reason.isBlank() ? "" : " " + reason);
+        Notification notification = build(recipientStudentId, actorStudentId, Notification.Type.STUDY_ACTIVITY, null, null, null, fitMessage(message));
+        notification.setAcceptUrl("/rewards");
+        notificationRepository.save(notification);
+        sendPush(recipientStudentId, "새 보상", fitMessage(message), Map.of("type", "STUDY_ACTIVITY", "url", "/rewards"));
+    }
+
     private void saveStudyNotification(String recipientStudentId, String actorStudentId, Long groupId, String message) {
         saveStudyNotificationAt(recipientStudentId, actorStudentId, "/study/groups/" + groupId, message);
     }
