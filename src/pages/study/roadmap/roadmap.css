@@ -1,16 +1,17 @@
 /* /study roadmap map. Tokens only (--app-*, --appearance-*), so light, dark and the appearance presets follow. One accent: the site accent. */
+.rm-section--list { margin-bottom: 4px !important; }
 .rm-section { --rm-bleed: clamp(0px, (100vw - 1080px) / 2 - 24px, 100px); margin: 0 calc(-1 * var(--rm-bleed)) 36px; }
-.study-hub-track[hidden], .study-hub-track-links[hidden] { display: none; }
+.study-hub-track[hidden], .study-hub-track-links[hidden], .study-hub [role='tabpanel'][hidden] { display: none; }
 /* The head lines up with the 1080px page column even though the map breaks out wider. */
 .rm-section-head { padding-inline: var(--rm-bleed); }
 .rm-skip { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .rm-skip:focus-visible { position: static; display: inline-block; width: auto; height: auto; margin: 0 var(--rm-bleed) 10px; clip-path: none; padding: 8px 14px; border-radius: var(--appearance-control-radius, 12px); background: var(--app-surface-elevated); border: 2px solid var(--app-accent); color: var(--app-text); font-weight: 700; }
-.rm-section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 14px; }
+.rm-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 8px; }
 .rm-section-head h2 { margin: 0; font-size: var(--t-h2); font-weight: 800; letter-spacing: -.01em; }
 .rm-section-head p { margin: 2px 0 0; color: var(--app-muted); font-size: var(--t-ui); }
 .rm-seg { display: inline-flex; padding: 3px; border-radius: var(--appearance-control-radius, 12px); background: var(--app-surface-soft); border: 1px solid var(--app-hairline); }
 .rm-seg button { min-height: 40px; padding: 0 18px; border: 0; border-radius: var(--appearance-control-radius, 9px); background: none; color: var(--app-muted); font: inherit; font-size: var(--t-ui); font-weight: 700; cursor: pointer; }
-.rm-seg button[aria-pressed='true'] { background: var(--app-surface-elevated); color: var(--app-text); box-shadow: 0 0 0 1px var(--app-hairline), 0 1px 2px rgba(0, 0, 0, .08); }
+.rm-seg button[aria-selected='true'] { background: var(--app-surface-elevated); color: var(--app-text); box-shadow: 0 0 0 1px var(--app-hairline), 0 1px 2px rgba(0, 0, 0, .08); }
 .rm-seg button:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 1px; }
 
 .rm {
@@ -21,7 +22,7 @@
 }
 :root[data-theme-mode='dark'] .rm { --rm-glow: color-mix(in srgb, var(--app-accent) 14%, transparent); --rm-dot: color-mix(in srgb, var(--app-text) 8%, transparent); --rm-shadow: rgba(0, 0, 0, .55); }
 
-.rm-stage { position: relative; height: clamp(540px, calc(100vh - 150px), 860px); overflow: hidden; border: 1px solid var(--app-hairline); border-radius: var(--appearance-card-radius, 22px);
+.rm-stage { position: relative; height: clamp(360px, calc(100svh - 520px), 760px); overflow: hidden; border: 1px solid var(--app-hairline); border-radius: var(--appearance-card-radius, 22px);
   background: radial-gradient(ellipse 55% 60% at 50% 50%, var(--rm-glow), transparent 70%), radial-gradient(var(--rm-dot) 1.2px, transparent 1.4px) 0 0 / 22px 22px, var(--app-surface); }
 .rm-svg { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .rm-svg.rm-panning { cursor: grabbing; }

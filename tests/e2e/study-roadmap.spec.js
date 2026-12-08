@@ -24,12 +24,12 @@ test.describe('desktop map', () => {
 
   test('a guest gets the map without progress, focus on a track, and a course panel that opens a study', async ({ page }) => {
     await page.goto('/study')
-    await expect(page.getByRole('heading', { name: '스터디 지도' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: '지도', exact: true })).toHaveAttribute('aria-selected', 'true')
     await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
     await expect(page.locator('.rm-next, .rm-finished, .rm-rg, .rm-done-dot, .rm-center-prog')).toHaveCount(0)
     await expect(page.getByText('로그인하면 내 진도가 표시돼요')).toBeVisible()
-    // The page list stays under the map.
-    await expect(page.locator('#main-content .study-card').first()).toBeVisible()
+    // The course list is the other tab: one at a time.
+    await expect(page.locator('#main-content .study-card').first()).toBeHidden()
 
     await page.getByRole('button', { name: /^보안 분야/ }).click()
     await expect(page.locator('.rm-node.rm-dim').first()).toBeAttached()
@@ -121,7 +121,7 @@ test.describe('desktop map', () => {
     await page.getByRole('button', { name: '축소' }).click()
     await expect.poll(async () => (await viewOf(page)).k).toBeLessThan(k2)
     await page.getByRole('button', { name: '전체 보기', exact: true }).click()
-    await expect.poll(async () => (await viewOf(page)).k).toBeCloseTo(k0, 1)
+    await expect.poll(async () => (await viewOf(page)).k).toBeLessThanOrEqual(k0)
   })
 
   test('a drag pans the map in the drag direction but does not open the node it ends on', async ({ page }) => {
@@ -129,7 +129,7 @@ test.describe('desktop map', () => {
     await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
     await page.locator('.rm-stage').scrollIntoViewIfNeeded()
     const before = await viewOf(page)
-    const target = await node(page, '웹 기초').boundingBox()
+    const target = await node(page, '개발').boundingBox()
     await page.mouse.move(target.x + 20, target.y + 20)
     await page.mouse.down()
     await page.mouse.move(target.x + 140, target.y + 80, { steps: 6 })
@@ -169,13 +169,13 @@ test.describe('desktop map', () => {
     expect(await walkedEdges(page)).toEqual(['hub:dev', 'hub:security', 'root:web', 'web>web-hacking'])
     await expect(page.getByText('로그인하면 내 진도가 표시돼요')).toHaveCount(0)
 
-    await page.getByRole('button', { name: '목록', exact: true }).click()
+    await page.getByRole('tab', { name: '과목 목록', exact: true }).click()
     await expect(page.locator('.rm-stage')).toHaveCount(0)
     await expect(page.locator('#main-content .study-card').first()).toBeVisible()
     await page.reload()
     await expect(page.locator('.rm-stage')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: '목록', exact: true })).toHaveAttribute('aria-pressed', 'true')
-    await page.getByRole('button', { name: '지도', exact: true }).click()
+    await expect(page.getByRole('tab', { name: '과목 목록', exact: true })).toHaveAttribute('aria-selected', 'true')
+    await page.getByRole('tab', { name: '지도', exact: true }).click()
     await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
   })
 
@@ -217,7 +217,7 @@ test.describe('desktop map', () => {
     await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
     await expect(page.locator('.rm-rg, .rm-done-dot, .rm-center-prog')).toHaveCount(0)
     await expect(page.getByText('로그인하면 내 진도가 표시돼요')).toHaveCount(0)
-    await expect(page.locator('#main-content .study-card').first()).toBeVisible()
+    await expect(page.locator('#main-content .study-card').first()).toBeHidden()
     healthy = true
     await alert.getByRole('button', { name: '다시 시도' }).click()
     await expect(page.locator('.rm-node.rm-finished')).toHaveCount(1)
@@ -230,16 +230,16 @@ test.describe('desktop map', () => {
     await page.goto('/study')
     await expect(page.getByRole('alert').filter({ hasText: '내 진도를 불러오지 못했어요' })).toBeVisible()
     await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
-    await expect(page.locator('#main-content .study-card').first()).toBeVisible()
+    await expect(page.locator('#main-content .study-card').first()).toBeHidden()
   })
 
   test('a progress list with null rows or rows without chapters does not break the page', async ({ page }) => {
     await asMember(page)
     await progressRoute(page, [null, { courseId: 'web' }, { courseId: 'git', chapters: null }, { courseId: 'web', chapters: web, practices: [] }])
     await page.goto('/study')
-    await expect(page.getByRole('heading', { name: '스터디 지도' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: '지도', exact: true })).toHaveAttribute('aria-selected', 'true')
     await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
-    await expect(page.locator('#main-content .study-card').first()).toBeVisible()
+    await expect(page.locator('#main-content .study-card').first()).toBeHidden()
     await expect(page.locator('.rm-node.rm-finished')).toHaveCount(1)
   })
 
@@ -260,9 +260,9 @@ test.describe('desktop map', () => {
     await page.goto('/study')
     await expect(page.getByRole('alert').filter({ hasText: '지도를 불러오지 못했습니다' })).toBeVisible()
     await expect(page.getByRole('button', { name: '새로고침' })).toBeVisible()
-    await expect(page.getByRole('button', { name: '목록', exact: true })).toBeVisible()
-    await expect(page.locator('#main-content .study-card').first()).toBeVisible()
+    await expect(page.getByRole('tab', { name: '과목 목록', exact: true })).toBeVisible()
     await page.getByRole('button', { name: '목록으로 보기' }).click()
+    await expect(page.locator('#main-content .study-card').first()).toBeVisible()
     await expect(page.getByRole('alert').filter({ hasText: '지도를 불러오지 못했습니다' })).toHaveCount(0)
   })
 })
@@ -321,11 +321,14 @@ test.describe('768px', () => {
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
 
-  test('the card list is the default, and the tree replaces it instead of repeating it', async ({ page }) => {
+  test('the map tab (the tree on a phone) is the default, and the list is the other tab instead of a repeat', async ({ page }) => {
     await page.goto('/study')
+    await expect(page.getByTestId('roadmap-tree')).toBeVisible()
+    await expect(page.locator('#main-content .study-card').first()).toBeHidden()
+    await page.getByRole('tab', { name: '과목 목록', exact: true }).click()
     await expect(page.locator('#main-content .study-card').first()).toBeVisible()
     await expect(page.getByTestId('roadmap-tree')).toHaveCount(0)
-    await page.getByRole('button', { name: '지도', exact: true }).click()
+    await page.getByRole('tab', { name: '지도', exact: true }).click()
     await expect(page.getByTestId('roadmap-tree')).toBeVisible()
     await expect(page.locator('.study-hub-track[aria-labelledby="study-track-security-deep"]')).toBeHidden()
     await expect(page.locator('#main-content .study-card').first()).toBeHidden()
@@ -334,17 +337,16 @@ test.describe('phone', () => {
     await expect(page.locator('.rm-row-ring, .rm-rg-bg')).toHaveCount(0) // a guest has no progress to draw
   })
 
-  test('a link to one track shows the list even when the map view is saved', async ({ page }) => {
+  test('a link to one track opens the list tab even when the map tab is saved', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('coms-study-hub-view', 'map'))
     await page.goto('/study#study-track-security-deep')
     await expect(page.locator('#study-track-security-deep')).toBeVisible()
-    await expect(page.getByTestId('roadmap-tree')).toBeVisible()
+    await expect(page.getByRole('tab', { name: '과목 목록', exact: true })).toHaveAttribute('aria-selected', 'true')
     await expect.poll(() => page.evaluate(() => { const r = document.getElementById('study-track-security-deep').getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight })).toBe(true)
   })
 
   test('the tree opens a bottom sheet that traps focus, returns it, and nothing scrolls sideways', async ({ page }) => {
     await page.goto('/study')
-    await page.getByRole('button', { name: '지도', exact: true }).click()
     await expect(page.getByTestId('roadmap-tree')).toBeVisible()
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
     const rows = page.locator('.rm-row')
@@ -371,7 +373,6 @@ test.describe('phone', () => {
 
   test('the skip link jumps to the course list', async ({ page }) => {
     await page.goto('/study')
-    await page.getByRole('button', { name: '지도', exact: true }).click()
     await page.getByRole('link', { name: '강의 목록으로 이동' }).focus()
     await page.keyboard.press('Enter')
     await expect(page.locator('#main-content .study-card').first()).toBeVisible()
@@ -402,5 +403,26 @@ test.describe('first-sight reveal', () => {
     await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
     expect(await page.locator('.rm-node').first().evaluate((el) => el.getAnimations().length)).toBe(0)
     expect(await page.locator('.rm-vp.rm-pre').count()).toBe(0)
+  })
+})
+
+test.describe('study tabs', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test('arrow keys move between the tabs, the choice is remembered, and the map stage ends inside the first screen', async ({ page }) => {
+    await page.goto('/study')
+    const map = page.getByRole('tab', { name: '지도', exact: true })
+    await expect(page.locator('.rm-stage')).toBeVisible()
+    await page.waitForTimeout(300)
+    const box = await page.locator('.rm-stage').boundingBox()
+    expect(box.y + box.height).toBeLessThanOrEqual(900)
+    await map.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(page.getByRole('tab', { name: '과목 목록', exact: true })).toBeFocused()
+    await expect(page.locator('#main-content .study-card').first()).toBeVisible()
+    await expect(page.locator('.rm-stage')).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByRole('tab', { name: '과목 목록', exact: true })).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('Home')
   })
 })

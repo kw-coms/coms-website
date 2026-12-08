@@ -641,7 +641,7 @@
 .study-hub-inner { max-width: 1080px; margin: 0 auto; }
 
 /* Head: title and lead on the left, real totals (and a way back to the last problem) on the right. */
-.study-hub-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 24px 48px; align-items: center; margin-bottom: 36px; }
+.study-hub-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 24px 48px; align-items: center; margin-bottom: 24px; }
 .study-hub h1 { font-size: clamp(34px, 5.4vw, 52px); line-height: 1.15; font-weight: 900; letter-spacing: -.02em; margin: 0 0 12px; }
 .study-hub-lead { color: var(--app-muted); font-size: 16px; line-height: 1.6; margin: 0; max-width: 32em; text-wrap: pretty; }
 .study-overview { display: flex; flex-direction: column; gap: 10px; min-height: 82px; justify-content: flex-end; }
@@ -1001,3 +1001,8 @@
 @media (max-width: 900px) {
   .study-page .reader-resume { right: 16px; }
 }
+
+.study-hub-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.study-hub-quick .study-overview-resume { min-height: 48px; }
+.study-hub-quick .study-overview-resume span { flex: 1; white-space: normal; }
+@media (max-width: 640px) { .study-hub-quick { grid-template-columns: 1fr; gap: 8px; } }

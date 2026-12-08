@@ -138,6 +138,8 @@ export default function StudyRoadmap({ status, progress, onRetry }: Props) {
   const view = useRef({ x: 0, y: 0, k: 1 })
   const fitted = useRef(false)
 const fitK = useRef(1)
+  /** False until the visitor moves or zooms the map: until then a resize recentres the first view instead of fitting everything. */
+  const touched = useRef(false)
   const lastFocus = useRef<Element | null>(null)
   const restoring = useRef(false)
   const overall = overallPercent(progress)
@@ -174,6 +176,7 @@ const fitK = useRef(1)
     apply(animate)
   }, [apply])
   const zoomAt = useCallback((factor: number, cx: number, cy: number, animate?: boolean) => {
+    touched.current = true
     const v = view.current
     const k = Math.max(MIN_SCALE, Math.min(MAX_SCALE, v.k * factor))
     const f = k / v.k
@@ -200,12 +203,41 @@ const fitK = useRef(1)
   useEffect(() => () => window.cancelAnimationFrame(frame.current), [])
   const centre = () => { const r = svgRef.current!.getBoundingClientRect(); return [r.width / 2, r.height / 2] as const }
 
+  /** First view: the centre node in the middle of the stage at a readable size; the rest is reached by dragging and zooming. */
+  const home = useCallback((animate: boolean) => {
+    const rect = svgRef.current?.getBoundingClientRect()
+    if (!rect || !rect.width) return
+    const b = bounds(allKeys)
+    const halfW = Math.max(Math.abs(b.x0), Math.abs(b.x1))
+    const halfH = Math.max(Math.abs(b.y0), Math.abs(b.y1))
+    const k = Math.max(MIN_FIT, Math.min((rect.width / 2 - 26) / halfW, (rect.height / 2 - 26) / halfH, 1.4))
+    view.current = { k, x: rect.width / 2, y: rect.height / 2 }
+    fitted.current = true
+    fitK.current = k
+    apply(animate)
+  }, [apply])
   const rightPad = sheet ? 0 : PANEL_W
   const refit = useCallback((animate: boolean) => {
     if (selected) fit([...chainOf(selected)], animate, 60, rightPad, MIN_FIT)
     else if (focusTrack) fit(trackFit(focusTrack), animate, 50)
+    else if (!touched.current) home(animate)
     else fit(allKeys, animate)
-  }, [fit, focusTrack, selected, rightPad])
+  }, [fit, home, focusTrack, selected, rightPad])
+  // The stage ends inside the first screen: its height is what is left below the stage's own top (the page header above it varies).
+  useLayoutEffect(() => {
+    const stage = stageRef.current
+    if (phone || !stage) return
+    const size = () => {
+      const top = stage.getBoundingClientRect().top + window.scrollY
+      const h = Math.round(Math.min(760, Math.max(360, window.innerHeight - top - 16)))
+      if (stage.style.height !== `${h}px`) stage.style.height = `${h}px`
+    }
+    size()
+    window.addEventListener('resize', size)
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(size)
+    observer?.observe(document.documentElement)
+    return () => { window.removeEventListener('resize', size); observer?.disconnect() }
+  }, [phone])
   // First sight of the map in this session: hold it hidden (visually) until it scrolls into view, then unfold it once.
   useLayoutEffect(() => {
     const stage = stageRef.current
@@ -275,6 +307,7 @@ const fitK = useRef(1)
     setFocusTrack(null)
     setSelected(null)
     setAnnouncement('전체 지도를 보여 줍니다')
+    touched.current = true
     window.requestAnimationFrame(() => fit(allKeys, true))
   }, [fit])
   const closePanel = useCallback(() => {
@@ -336,6 +369,7 @@ const fitK = useRef(1)
     if (event.pointerType === 'mouse' && event.button !== 0) return
     pointers.current.set(event.pointerId, [event.clientX, event.clientY])
     vpRef.current?.classList.remove('rm-anim')
+    touched.current = true
     rectCache.current = null
     if (pointers.current.size === 1) { drag.current = { x: event.clientX, y: event.clientY, vx: view.current.x, vy: view.current.y }; moved.current = 0 }
     if (pointers.current.size === 2) startPinch()
