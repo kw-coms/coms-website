@@ -222,18 +222,20 @@ public class MemberRewardService {
 
     @Transactional
     public MemberRewardDto.Rewards equip(String studentId, MemberRewardDto.EquipRequest request) {
-        members.findWithLockByStudentId(studentId)
+        Member member = members.findWithLockByStudentId(studentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
         if (request == null) throw badRequest("고를 배지와 배경을 보내 주세요.");
         List<Reward> all = rewards(studentId, studentId);
         List<String> featured = featured(request.featuredBadges(), unlocked(all, "BADGE"));
         String background = request.background() == null || request.background().isBlank() ? DEFAULT_BACKGROUND : request.background();
         if (!unlocked(all, "BACKGROUND").contains(background)) throw badRequest("가지고 있는 배경만 고를 수 있습니다.");
-        var params = Map.<String, Object>of("studentId", studentId, "featured", write(featured), "background", background);
+        // A first profile row starts from the interests picked at signup, as the profile shows them until one is saved.
+        var params = Map.<String, Object>of("studentId", studentId, "featured", write(featured), "background", background,
+                "interests", write(MemberProfileService.signupInterests(member.getInterests())));
         int updated = jdbc.sql("UPDATE member_profiles SET featured_badges = :featured, background = :background, updated_at = CURRENT_TIMESTAMP WHERE student_id = :studentId")
                 .params(params).update();
         if (updated == 0)
-            jdbc.sql("INSERT INTO member_profiles (student_id, featured_badges, background) VALUES (:studentId, :featured, :background)")
+            jdbc.sql("INSERT INTO member_profiles (student_id, interests, featured_badges, background) VALUES (:studentId, :interests, :featured, :background)")
                     .params(params).update();
         return new MemberRewardDto.Rewards(all, featured, background);
     }

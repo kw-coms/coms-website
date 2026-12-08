@@ -162,6 +162,16 @@ class MemberRewardIntegrationTest {
                 .andExpect(jsonPath("$.rewards[?(@.id == 'hackathon:winner')].unlocked").value(false));
     }
 
+    @Test void aFirstEquipKeepsTheInterestsChosenAtSignup() throws Exception {
+        Member member = members.findByStudentId(OWNER).orElseThrow();
+        member.setInterests("웹,보안,기타:게임");
+        members.saveAndFlush(member);
+        equip(owner, "[]", "bg:grid").andExpect(status().isOk());
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+                .andExpect(jsonPath("$.interests", org.hamcrest.Matchers.contains("웹", "보안", "게임")))
+                .andExpect(jsonPath("$.background.id").value("bg:grid"));
+    }
+
     @Test void equipTakesOnlyUnlockedRewardsUpToThreeBadgesAndOneBackground() throws Exception {
         equip(owner, "[]", "bg:grid").andExpect(status().isOk()).andExpect(jsonPath("$.background").value("bg:grid"));
         mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
