@@ -14,6 +14,7 @@ const Login = lazy(() => import('../pages/Login'))
 const Signup = lazy(() => import('../pages/Signup'))
 const Notices = lazy(() => import('../pages/Notices'))
 const Gatherings = lazy(() => import('../pages/Gatherings'))
+const Albums = lazy(() => import('../pages/Albums'))
 const Admin = lazy(() => import('../pages/Admin'))
 const Community = lazy(() => import('../pages/Community'))
 const CommunityBookmarks = lazy(() => import('../pages/community/CommunityBookmarks'))
@@ -75,6 +76,14 @@ export function GatheringsPage() {
   return (
     <PageShell wide full>
       <Gatherings />
+    </PageShell>
+  )
+}
+
+export function AlbumsPage() {
+  return (
+    <PageShell wide full>
+      <Albums />
     </PageShell>
   )
 }

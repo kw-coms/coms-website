@@ -12,6 +12,7 @@ const panel = (page) => page.locator('#nav-panel')
 const ROUTES = [
   ['동아리', '소개', '/about'],
   ['동아리', '활동', '/activities'],
+  ['동아리', '사진첩', '/albums'],
   ['배움', '스터디 자료', '/study'],
   ['배움', '알고리즘 문제', '/study/algorithms'],
   ['배움', 'CTF 문제실', '/study/ctf'],
