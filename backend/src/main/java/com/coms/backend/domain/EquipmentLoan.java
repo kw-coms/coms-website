@@ -25,7 +25,8 @@ public class EquipmentLoan {
     @Column(name = "equipment_id", nullable = false)
     private Long equipmentId;
 
-    @Column(name = "member_id", nullable = false)
+    /** Null once the borrower's account is gone while the unit is still out. */
+    @Column(name = "member_id")
     private Long memberId;
 
     @Column(name = "start_date", nullable = false)
@@ -49,6 +50,9 @@ public class EquipmentLoan {
 
     @Column(name = "returned_at")
     private LocalDateTime returnedAt;
+
+    @Column(name = "closed_at")
+    private LocalDateTime closedAt;
 
     @Column(name = "overdue_notified_on")
     private LocalDate overdueNotifiedOn;
@@ -77,6 +81,8 @@ public class EquipmentLoan {
     public void setDecidedAt(LocalDateTime decidedAt) { this.decidedAt = decidedAt; }
     public LocalDateTime getReturnedAt() { return returnedAt; }
     public void setReturnedAt(LocalDateTime returnedAt) { this.returnedAt = returnedAt; }
+    public LocalDateTime getClosedAt() { return closedAt; }
+    public void setClosedAt(LocalDateTime closedAt) { this.closedAt = closedAt; }
     public LocalDate getOverdueNotifiedOn() { return overdueNotifiedOn; }
     public void setOverdueNotifiedOn(LocalDate overdueNotifiedOn) { this.overdueNotifiedOn = overdueNotifiedOn; }
 }

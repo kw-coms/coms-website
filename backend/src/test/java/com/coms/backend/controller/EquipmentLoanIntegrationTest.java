@@ -1,9 +1,11 @@
 package com.coms.backend.controller;
 
+import com.coms.backend.config.StudyConcurrencyDatabase;
 import com.coms.backend.domain.Equipment;
 import com.coms.backend.domain.EquipmentLoan;
 import com.coms.backend.domain.Member;
 import com.coms.backend.domain.Notification;
+import com.coms.backend.dto.BookingDto;
 import com.coms.backend.repository.EquipmentLoanRepository;
 import com.coms.backend.repository.EquipmentRepository;
 import com.coms.backend.repository.MemberRepository;
@@ -20,11 +22,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -46,17 +51,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "jwt.secret=test-secret-key-with-at-least-32-chars",
         "cors.allowed-origins=https://coms.kw.ac.kr",
-        "spring.datasource.url=jdbc:h2:mem:equipment-test;MODE=PostgreSQL;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1",
         "storage.location=./build/test-uploads/equipment"
 })
 @AutoConfigureMockMvc
-class EquipmentLoanIntegrationTest {
+class EquipmentLoanIntegrationTest extends StudyConcurrencyDatabase {
+    @DynamicPropertySource
+    static void database(DynamicPropertyRegistry registry) {
+        StudyConcurrencyDatabase.configure(registry, "booking_equipment");
+    }
+
     private static final String ORIGIN = "https://coms.kw.ac.kr";
     private static final String OFFICER = "2026000061";
     private static final String MEMBER = "2026000062";
     private static final String OTHER = "2026000063";
     private static final String ASSOCIATE = "2026000064";
+    private static final String VICE = "2026000065";
 
+    @Autowired private Clock clock;
     @Autowired private MockMvc mockMvc;
     @Autowired private MemberRepository memberRepository;
     @Autowired private EquipmentRepository equipmentRepository;
@@ -75,6 +86,11 @@ class EquipmentLoanIntegrationTest {
         memberRepository.save(member(MEMBER, "부원", Member.Role.USER));
         memberRepository.save(member(OTHER, "다른부원", Member.Role.USER));
         memberRepository.save(member(ASSOCIATE, "준회원", Member.Role.ASSOCIATE));
+        memberRepository.save(member(VICE, "부회장", Member.Role.VICE_PRESIDENT));
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(clock);
     }
 
     @AfterEach
@@ -99,7 +115,7 @@ class EquipmentLoanIntegrationTest {
     @Test
     void onlyFullMembersMayAskAndTheRulesOnDatesHold() throws Exception {
         Long id = item(1);
-        LocalDate today = LocalDate.now();
+        LocalDate today = today();
         loan(ASSOCIATE, id, today, today.plusDays(1)).andExpect(status().isForbidden());
         loan(MEMBER, id, today.minusDays(1), today).andExpect(status().isBadRequest());
         loan(MEMBER, id, today.plusDays(3), today.plusDays(2)).andExpect(status().isBadRequest());
@@ -112,82 +128,251 @@ class EquipmentLoanIntegrationTest {
     }
 
     @Test
+    void officersAndAboveManageLoansAndAMemberWithoutThatRoleCannot() throws Exception {
+        Long id = item(1);
+        long loan = loanId(MEMBER, id, today().plusDays(1), today().plusDays(2));
+        decide(MEMBER, loan, "approve").andExpect(status().isForbidden());
+        decide(ASSOCIATE, loan, "approve").andExpect(status().isForbidden());
+        post("/api/equipment", ASSOCIATE, "{\"name\":\"x\",\"quantity\":1}").andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/equipment/loans").cookie(cookie(MEMBER))).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/equipment/loans").cookie(cookie(VICE))).andExpect(status().isOk());
+        decide(VICE, loan, "approve").andExpect(status().isOk());
+    }
+
+    @Test
+    void startMustBeWithin14DaysAndAtMostThreeOpenRequestsPerMember() throws Exception {
+        Long id = item(5);
+        loan(MEMBER, id, today().plusDays(15), today().plusDays(16)).andExpect(status().isBadRequest());
+        loan(MEMBER, id, today().plusDays(14), today().plusDays(14)).andExpect(status().isCreated());
+        loanId(MEMBER, id, today(), today());
+        loanId(MEMBER, id, today(), today());
+        loan(MEMBER, id, today(), today()).andExpect(status().isConflict());
+        loan(OTHER, id, today(), today()).andExpect(status().isCreated());
+    }
+
+    @Test
+    void fourRequestsAtOnceFromOneMemberKeepTheCapOfThree() throws Exception {
+        List<Long> items = List.of(item(1), item(1), item(1), item(1));
+        List<Callable<Integer>> tasks = new ArrayList<>();
+        for (Long item : items) tasks.add(() -> requestDirect(MEMBER, item));
+        List<Integer> results = runTogether(tasks);
+        assertThat(results.stream().filter(code -> code == 200)).hasSize(3);
+        assertThat(results.stream().filter(code -> code == 409)).hasSize(1);
+        assertThat(loanRepository.count()).isEqualTo(3);
+    }
+
+    @Test
+    void approvalChecksTheBusiestDayNotTheSumOfOverlaps() throws Exception {
+        Long id = item(2);
+        LocalDate d1 = today().plusDays(1);
+        LocalDate d2 = today().plusDays(2);
+        decide(OFFICER, loanId(MEMBER, id, d1, d1), "approve").andExpect(status().isOk());
+        decide(OFFICER, loanId(OTHER, id, d2, d2), "approve").andExpect(status().isOk());
+        // One unit is free on each of the two days, so a loan spanning both fits.
+        decide(OFFICER, loanId(MEMBER, id, d1, d2), "approve").andExpect(status().isOk());
+        // Now both days are full.
+        decide(OFFICER, loanId(OTHER, id, d1, d1), "approve").andExpect(status().isConflict());
+    }
+
+    @Test
     void approvalStopsAtTheStockForOverlappingDaysButNotForOtherDays() throws Exception {
         Long id = item(1);
-        LocalDate today = LocalDate.now();
-        long first = loanId(MEMBER, id, today.plusDays(1), today.plusDays(3));
-        long clash = loanId(OTHER, id, today.plusDays(3), today.plusDays(5));
-        long later = loanId(OTHER, id, today.plusDays(4), today.plusDays(6));
-        decide(MEMBER, first, "approve").andExpect(status().isForbidden());
+        long first = loanId(MEMBER, id, today().plusDays(1), today().plusDays(3));
+        long clash = loanId(OTHER, id, today().plusDays(3), today().plusDays(5));
+        long later = loanId(OTHER, id, today().plusDays(4), today().plusDays(6));
         decide(OFFICER, first, "approve").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));
         decide(OFFICER, clash, "approve").andExpect(status().isConflict());
         decide(OFFICER, first, "return").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RETURNED"));
         decide(OFFICER, clash, "approve").andExpect(status().isOk());
         decide(OFFICER, later, "approve").andExpect(status().isConflict());
         decide(OFFICER, later, "reject").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REJECTED"));
-        // The borrower hears about decisions.
         assertThat(notificationRepository.findAll()).extracting(Notification::getRecipientStudentId).contains(MEMBER, OTHER);
     }
 
     @Test
     void twoApprovalsRacingForTheLastUnitLetExactlyOneThrough() throws Exception {
         Long id = item(1);
-        LocalDate today = LocalDate.now();
-        long a = loanId(MEMBER, id, today.plusDays(1), today.plusDays(2));
-        long b = loanId(OTHER, id, today.plusDays(1), today.plusDays(2));
-        List<Callable<Integer>> tasks = List.of(() -> approve(a), () -> approve(b));
-        List<Integer> results = runTogether(tasks);
+        long a = loanId(MEMBER, id, today().plusDays(1), today().plusDays(2));
+        long b = loanId(OTHER, id, today().plusDays(1), today().plusDays(2));
+        List<Integer> results = runTogether(List.of(() -> approve(a), () -> approve(b)));
         assertThat(results).containsExactlyInAnyOrder(200, 409);
         assertThat(loanRepository.findAll().stream().filter(l -> l.getStatus() == EquipmentLoan.Status.APPROVED)).hasSize(1);
+    }
+
+    @Test
+    void cancelAndApproveRacingEndInOneConsistentState() throws Exception {
+        Long id = item(1);
+        long loan = loanId(MEMBER, id, today().plusDays(1), today().plusDays(2));
+        List<Integer> results = runTogether(List.of(() -> approve(loan), () -> {
+            try {
+                service.cancel(MEMBER, loan);
+                return 200;
+            } catch (ResponseStatusException e) {
+                return e.getStatusCode().value();
+            }
+        }));
+        assertThat(results).containsExactlyInAnyOrder(200, 409);
+        EquipmentLoan after = loanRepository.findById(loan).orElseThrow();
+        assertThat(after.getStatus()).isIn(EquipmentLoan.Status.APPROVED, EquipmentLoan.Status.CANCELLED);
+        // The 200 belongs to whichever status won.
+        assertThat(results.get(0) == 200).isEqualTo(after.getStatus() == EquipmentLoan.Status.APPROVED);
+    }
+
+    @Test
+    void rejectAndApproveRacingEndInOneConsistentState() throws Exception {
+        Long id = item(1);
+        long loan = loanId(MEMBER, id, today().plusDays(1), today().plusDays(2));
+        List<Integer> results = runTogether(List.of(() -> approve(loan), () -> {
+            try {
+                service.reject(OFFICER, loan);
+                return 200;
+            } catch (ResponseStatusException e) {
+                return e.getStatusCode().value();
+            }
+        }));
+        assertThat(results).containsExactlyInAnyOrder(200, 409);
+        EquipmentLoan after = loanRepository.findById(loan).orElseThrow();
+        assertThat(results.get(0) == 200).isEqualTo(after.getStatus() == EquipmentLoan.Status.APPROVED);
+    }
+
+    @Test
+    void anotherMembersLoanIdLooksLikeAMissingOne() throws Exception {
+        Long id = item(1);
+        long loan = loanId(MEMBER, id, today(), today());
+        decide(OTHER, loan, "cancel").andExpect(status().isNotFound());
+        decide(OTHER, loan + 1000, "cancel").andExpect(status().isNotFound());
+        decide(MEMBER, loan, "cancel").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
     }
 
     @Test
     void anOverdueLoanShowsAsLateAndIsRemindedOncePerDay() throws Exception {
         Long id = item(2);
         Member borrower = memberRepository.findByStudentId(MEMBER).orElseThrow();
-        EquipmentLoan late = new EquipmentLoan(id, borrower.getId(), LocalDate.now().minusDays(10), LocalDate.now().minusDays(2), "", LocalDateTime.now().minusDays(11));
-        late.setStatus(EquipmentLoan.Status.APPROVED);
-        loanRepository.save(late);
+        saveLoan(id, borrower.getId(), today().minusDays(10), today().minusDays(2), EquipmentLoan.Status.APPROVED, null);
         mockMvc.perform(get("/api/equipment/loans/mine").cookie(cookie(MEMBER))).andExpect(jsonPath("$[0].overdue").value(true));
         assertThat(service.notifyOverdue()).isEqualTo(1);
         assertThat(service.notifyOverdue()).isZero();
         assertThat(notificationRepository.findAll()).filteredOn(n -> MEMBER.equals(n.getRecipientStudentId())).hasSize(1);
-        // The late unit still counts against the stock for new days.
         assertThat(service.list().get(0).freeNow()).isEqualTo(1);
     }
 
     @Test
-    void removingAMemberDeletesTheirLoanRequests() throws Exception {
-        Long id = item(3);
-        LocalDate today = LocalDate.now();
-        loanId(MEMBER, id, today, today.plusDays(1));
-        loanId(OTHER, id, today, today.plusDays(1));
-        adminService.deleteByStudentId(MEMBER);
-        assertThat(loanRepository.findAll()).hasSize(1);
-        assertThat(memberRepository.findByStudentId(OTHER).orElseThrow().getId()).isEqualTo(loanRepository.findAll().get(0).getMemberId());
-    }
-
-    @Test
-    void finishedLoansPastRetentionAreDeletedButAnUnreturnedOneStays() {
+    void theOverdueJobNeverRevertsAReturnAndTwoRunsSendOneNote() throws Exception {
         Long id = item(1);
         Member borrower = memberRepository.findByStudentId(MEMBER).orElseThrow();
-        EquipmentLoan old = new EquipmentLoan(id, borrower.getId(), LocalDate.now().minusDays(200), LocalDate.now().minusDays(190), "", LocalDateTime.now().minusDays(201));
-        old.setStatus(EquipmentLoan.Status.RETURNED);
-        EquipmentLoan out = new EquipmentLoan(id, borrower.getId(), LocalDate.now().minusDays(200), LocalDate.now().minusDays(190), "", LocalDateTime.now().minusDays(201));
-        out.setStatus(EquipmentLoan.Status.APPROVED);
-        loanRepository.saveAll(List.of(old, out));
-        assertThat(service.purgeOld()).isEqualTo(1);
-        assertThat(loanRepository.findAll()).extracting(EquipmentLoan::getStatus).containsExactly(EquipmentLoan.Status.APPROVED);
+        long loanId = saveLoan(id, borrower.getId(), today().minusDays(10), today().minusDays(2), EquipmentLoan.Status.APPROVED, null);
+        // The job picks the loan up, then an officer returns it before the job claims it: the claim must find nothing to take.
+        assertThat(loanRepository.findOverdueIds(today())).containsExactly(loanId);
+        service.markReturned(OFFICER, loanId);
+        assertThat(loanRepository.claimOverdueNotice(loanId, today())).isZero();
+        EquipmentLoan after = loanRepository.findById(loanId).orElseThrow();
+        assertThat(after.getStatus()).isEqualTo(EquipmentLoan.Status.RETURNED);
+        assertThat(after.getReturnedAt()).isNotNull();
+        assertThat(notificationRepository.findAll()).filteredOn(n -> MEMBER.equals(n.getRecipientStudentId())).isEmpty();
+
+        long second = saveLoan(id, borrower.getId(), today().minusDays(10), today().minusDays(2), EquipmentLoan.Status.APPROVED, null);
+        List<Integer> sent = runTogether(List.of(() -> service.notifyOverdue(), () -> service.notifyOverdue()));
+        assertThat(sent.stream().mapToInt(Integer::intValue).sum()).isEqualTo(1);
+        assertThat(loanRepository.findById(second).orElseThrow().getStatus()).isEqualTo(EquipmentLoan.Status.APPROVED);
+        assertThat(notificationRepository.findAll()).filteredOn(n -> MEMBER.equals(n.getRecipientStudentId())).hasSize(1);
     }
 
     @Test
-    void equipmentWithOpenLoansCannotBeDeleted() throws Exception {
+    void stockCannotBeLoweredBelowWhatApprovedLoansNeed() throws Exception {
+        Long id = item(2);
+        LocalDate d = today().plusDays(1);
+        decide(OFFICER, loanId(MEMBER, id, d, d.plusDays(1)), "approve").andExpect(status().isOk());
+        decide(OFFICER, loanId(OTHER, id, d, d.plusDays(1)), "approve").andExpect(status().isOk());
+        putItem(id, "{\"quantity\":1}").andExpect(status().isConflict());
+        assertThat(equipmentRepository.findById(id).orElseThrow().getQuantity()).isEqualTo(2);
+        putItem(id, "{\"quantity\":3}").andExpect(status().isOk());
+        // Sending only the changed field leaves the others as they are.
+        putItem(id, "{\"available\":false}").andExpect(status().isOk()).andExpect(jsonPath("$.quantity").value(3)).andExpect(jsonPath("$.name").value("노트북"));
+    }
+
+    @Test
+    void aWithdrawnMemberKeepsTheUnreturnedUnitInStockButLosesRequestsAndHistory() throws Exception {
         Long id = item(1);
-        loanId(MEMBER, id, LocalDate.now(), LocalDate.now().plusDays(1));
-        mockMvc.perform(delete("/api/equipment/{id}", id).cookie(cookie(OFFICER)).header("Origin", ORIGIN)).andExpect(status().isConflict());
-        mockMvc.perform(put("/api/equipment/{id}", id).cookie(cookie(OFFICER)).header("Origin", ORIGIN)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"노트북2\",\"quantity\":3,\"available\":true}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.quantity").value(3));
+        Member borrower = memberRepository.findByStudentId(MEMBER).orElseThrow();
+        long out = saveLoan(id, borrower.getId(), today().minusDays(1), today().plusDays(3), EquipmentLoan.Status.APPROVED, null);
+        saveLoan(id, borrower.getId(), today().plusDays(5), today().plusDays(6), EquipmentLoan.Status.REQUESTED, null);
+        saveLoan(id, borrower.getId(), today().minusDays(30), today().minusDays(28), EquipmentLoan.Status.RETURNED, LocalDateTime.now(clock).minusDays(28));
+        adminService.deleteByStudentId(MEMBER);
+        assertThat(loanRepository.findAll()).hasSize(1);
+        EquipmentLoan kept = loanRepository.findById(out).orElseThrow();
+        assertThat(kept.getMemberId()).isNull();
+        assertThat(service.list().get(0).freeNow()).isZero();
+        mockMvc.perform(get("/api/equipment/loans").cookie(cookie(OFFICER))).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].memberName").value("탈퇴 회원 · 미반납"));
+        decide(OFFICER, out, "return").andExpect(status().isOk());
+        assertThat(service.list().get(0).freeNow()).isEqualTo(1);
+    }
+
+    @Test
+    void retentionCountsFromWhenALoanEndedAndAnUnreturnedOneStays() {
+        Long id = item(1);
+        Member borrower = memberRepository.findByStudentId(MEMBER).orElseThrow();
+        // Returned an hour ago after being 190 days overdue: kept. Ended 200 days ago: removed.
+        long recent = saveLoan(id, borrower.getId(), today().minusDays(200), today().minusDays(190), EquipmentLoan.Status.RETURNED, LocalDateTime.now(clock).minusHours(1));
+        saveLoan(id, borrower.getId(), today().minusDays(210), today().minusDays(205), EquipmentLoan.Status.RETURNED, LocalDateTime.now(clock).minusDays(200));
+        saveLoan(id, borrower.getId(), today().minusDays(210), today().minusDays(205), EquipmentLoan.Status.REJECTED, LocalDateTime.now(clock).minusDays(200));
+        long out = saveLoan(id, borrower.getId(), today().minusDays(200), today().minusDays(190), EquipmentLoan.Status.APPROVED, null);
+        assertThat(service.purgeOld()).isEqualTo(2);
+        assertThat(loanRepository.findAll()).extracting(EquipmentLoan::getId).containsExactlyInAnyOrder(recent, out);
+    }
+
+    @Test
+    void equipmentWithAnyLoanRecordCannotBeDeletedButAnUnusedOneCan() throws Exception {
+        Long used = item(1);
+        Long unused = item(1);
+        Member borrower = memberRepository.findByStudentId(MEMBER).orElseThrow();
+        saveLoan(used, borrower.getId(), today().minusDays(5), today().minusDays(4), EquipmentLoan.Status.RETURNED, LocalDateTime.now(clock).minusDays(4));
+        mockMvc.perform(delete("/api/equipment/{id}", used).cookie(cookie(OFFICER)).header("Origin", ORIGIN)).andExpect(status().isConflict());
+        mockMvc.perform(delete("/api/equipment/{id}", unused).cookie(cookie(OFFICER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void theManagerListKeepsEveryOpenLoanAndOnlyTheLatestFinishedOnes() throws Exception {
+        Long id = item(1);
+        Member borrower = memberRepository.findByStudentId(MEMBER).orElseThrow();
+        long oldOpen = saveLoan(id, borrower.getId(), today().minusDays(400), today().minusDays(390), EquipmentLoan.Status.APPROVED, null);
+        List<EquipmentLoan> finished = new ArrayList<>();
+        for (int i = 0; i < 60; i++) {
+            EquipmentLoan l = new EquipmentLoan(id, borrower.getId(), today().minusDays(5), today().minusDays(4), "", LocalDateTime.now(clock).minusMinutes(i));
+            l.setStatus(EquipmentLoan.Status.RETURNED);
+            l.setClosedAt(LocalDateTime.now(clock));
+            finished.add(l);
+        }
+        loanRepository.saveAll(finished);
+        String body = mockMvc.perform(get("/api/equipment/loans").cookie(cookie(OFFICER))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        var rows = objectMapper.readTree(body);
+        assertThat(rows.size()).isEqualTo(51);
+        boolean found = false;
+        for (var row : rows) if (row.get("id").asLong() == oldOpen) found = true;
+        assertThat(found).isTrue();
+    }
+
+    private long saveLoan(Long equipmentId, Long memberId, LocalDate start, LocalDate due, EquipmentLoan.Status status, LocalDateTime closedAt) {
+        EquipmentLoan l = new EquipmentLoan(equipmentId, memberId, start, due, "", LocalDateTime.now(clock).minusDays(300));
+        l.setStatus(status);
+        l.setClosedAt(closedAt);
+        if (status == EquipmentLoan.Status.RETURNED) l.setReturnedAt(closedAt);
+        return loanRepository.save(l).getId();
+    }
+
+    private ResultActions putItem(Long id, String json) throws Exception {
+        return mockMvc.perform(put("/api/equipment/{id}", id).cookie(cookie(OFFICER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private int requestDirect(String who, Long equipmentId) {
+        try {
+            service.request(who, new BookingDto.LoanRequest(equipmentId, today(), today(), ""));
+            return 200;
+        } catch (ResponseStatusException e) {
+            return e.getStatusCode().value();
+        }
     }
 
     private int approve(long loanId) {
@@ -212,7 +397,7 @@ class EquipmentLoanIntegrationTest {
     }
 
     private Long item(int quantity) {
-        return equipmentRepository.save(new Equipment("노트북", "", quantity, true, LocalDateTime.now())).getId();
+        return equipmentRepository.save(new Equipment("노트북", "", quantity, true, LocalDateTime.now(clock))).getId();
     }
 
     private ResultActions loan(String who, Long equipmentId, LocalDate start, LocalDate due) throws Exception {

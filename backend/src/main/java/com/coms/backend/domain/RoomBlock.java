@@ -9,7 +9,7 @@ import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
 
-/** A stretch of time the club room cannot be booked (a regular meeting, maintenance). */
+/** A stretch of time (no creator is kept: nothing personal) the club room cannot be booked (a regular meeting, maintenance). */
 @Entity
 @Table(name = "room_blocks")
 public class RoomBlock {
@@ -26,19 +26,15 @@ public class RoomBlock {
     @Column(nullable = false, length = 100)
     private String reason = "";
 
-    @Column(name = "created_by_name", nullable = false, length = 100)
-    private String createdByName = "";
-
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
     protected RoomBlock() {}
 
-    public RoomBlock(LocalDateTime startAt, LocalDateTime endAt, String reason, String createdByName, LocalDateTime createdAt) {
+    public RoomBlock(LocalDateTime startAt, LocalDateTime endAt, String reason, LocalDateTime createdAt) {
         this.startAt = startAt;
         this.endAt = endAt;
         this.reason = reason;
-        this.createdByName = createdByName;
         this.createdAt = createdAt;
     }
 

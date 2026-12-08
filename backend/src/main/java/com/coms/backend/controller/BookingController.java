@@ -1,9 +1,7 @@
 package com.coms.backend.controller;
 
-import com.coms.backend.domain.Permission;
 import com.coms.backend.dto.BookingDto;
 import com.coms.backend.service.EquipmentService;
-import com.coms.backend.service.PermissionService;
 import com.coms.backend.service.RoomBookingService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,19 +25,23 @@ import java.util.List;
  * Equipment loans and club-room bookings. Every route needs a signed-in member (the security
  * configuration ends in authenticated()), so a visitor gets 401 and no data. Asking to borrow and
  * booking need a full member (checked in the service); registering equipment, deciding loans,
- * blocking times and cancelling other people's bookings need the right to write club activities.
+ * blocking times and cancelling other people's bookings need the officer role or above.
  */
 @RestController
 @RequestMapping("/api")
 public class BookingController {
     private final EquipmentService equipment;
     private final RoomBookingService rooms;
-    private final PermissionService permissions;
 
-    public BookingController(EquipmentService equipment, RoomBookingService rooms, PermissionService permissions) {
+    public BookingController(EquipmentService equipment, RoomBookingService rooms) {
         this.equipment = equipment;
         this.rooms = rooms;
-        this.permissions = permissions;
+    }
+
+    /** Booking and loan management is for officers and above (not the activity-writing grant). */
+    private static boolean isManager(Authentication authentication) {
+        return authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_OFFICER")
+                || a.getAuthority().equals("ROLE_VICE_PRESIDENT") || a.getAuthority().equals("ROLE_ADMIN"));
     }
 
     @GetMapping("/equipment")
@@ -47,19 +49,19 @@ public class BookingController {
         return equipment.list();
     }
 
-    @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")
+    @PreAuthorize("hasRole('OFFICER')")
     @PostMapping("/equipment")
     public ResponseEntity<BookingDto.EquipmentItem> createEquipment(@RequestBody BookingDto.EquipmentRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(equipment.create(request));
     }
 
-    @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")
+    @PreAuthorize("hasRole('OFFICER')")
     @PutMapping("/equipment/{id}")
     public BookingDto.EquipmentItem updateEquipment(@PathVariable Long id, @RequestBody BookingDto.EquipmentRequest request) {
         return equipment.update(id, request);
     }
 
-    @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")
+    @PreAuthorize("hasRole('OFFICER')")
     @DeleteMapping("/equipment/{id}")
     public ResponseEntity<Void> deleteEquipment(@PathVariable Long id) {
         equipment.delete(id);
@@ -81,25 +83,25 @@ public class BookingController {
         return equipment.cancel(authentication.getName(), id);
     }
 
-    @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")
+    @PreAuthorize("hasRole('OFFICER')")
     @GetMapping("/equipment/loans")
     public List<BookingDto.Loan> allLoans(Authentication authentication) {
         return equipment.all(authentication.getName());
     }
 
-    @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")
+    @PreAuthorize("hasRole('OFFICER')")
     @PostMapping("/equipment/loans/{id}/approve")
     public BookingDto.Loan approve(@PathVariable Long id, Authentication authentication) {
         return equipment.approve(authentication.getName(), id);
     }
 
-    @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")
+    @PreAuthorize("hasRole('OFFICER')")
     @PostMapping("/equipment/loans/{id}/reject")
     public BookingDto.Loan reject(@PathVariable Long id, Authentication authentication) {
         return equipment.reject(authentication.getName(), id);
     }
 
-    @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")
+    @PreAuthorize("hasRole('OFFICER')")
     @PostMapping("/equipment/loans/{id}/return")
     public BookingDto.Loan markReturned(@PathVariable Long id, Authentication authentication) {
         return equipment.markReturned(authentication.getName(), id);
@@ -108,7 +110,7 @@ public class BookingController {
     @GetMapping("/room-bookings")
     public BookingDto.Schedule schedule(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                         @RequestParam(defaultValue = "7") int days, Authentication authentication) {
-        return rooms.schedule(authentication.getName(), from, days);
+        return rooms.schedule(authentication.getName(), from, days, isManager(authentication));
     }
 
     @PostMapping("/room-bookings")
@@ -118,17 +120,17 @@ public class BookingController {
 
     @DeleteMapping("/room-bookings/{id}")
     public ResponseEntity<Void> cancelBooking(@PathVariable Long id, Authentication authentication) {
-        rooms.cancel(authentication.getName(), id, permissions.has(authentication, Permission.ACTIVITY_WRITE));
+        rooms.cancel(authentication.getName(), id, isManager(authentication));
         return ResponseEntity.noContent().build();
     }
 
-    @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")
+    @PreAuthorize("hasRole('OFFICER')")
     @PostMapping("/room-blocks")
     public ResponseEntity<BookingDto.Block> block(@RequestBody BookingDto.BlockRequest request, Authentication authentication) {
         return ResponseEntity.status(HttpStatus.CREATED).body(rooms.block(authentication.getName(), request));
     }
 
-    @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")
+    @PreAuthorize("hasRole('OFFICER')")
     @DeleteMapping("/room-blocks/{id}")
     public ResponseEntity<Void> unblock(@PathVariable Long id) {
         rooms.unblock(id);

@@ -1,5 +1,6 @@
 package com.coms.backend.controller;
 
+import com.coms.backend.config.StudyConcurrencyDatabase;
 import com.coms.backend.domain.Member;
 import com.coms.backend.domain.RoomBooking;
 import com.coms.backend.repository.MemberRepository;
@@ -19,11 +20,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -45,17 +50,24 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "jwt.secret=test-secret-key-with-at-least-32-chars",
         "cors.allowed-origins=https://coms.kw.ac.kr",
-        "spring.datasource.url=jdbc:h2:mem:booking-test;MODE=PostgreSQL;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1",
         "storage.location=./build/test-uploads/booking"
 })
 @AutoConfigureMockMvc
-class RoomBookingIntegrationTest {
+class RoomBookingIntegrationTest extends StudyConcurrencyDatabase {
+    @DynamicPropertySource
+    static void database(DynamicPropertyRegistry registry) {
+        StudyConcurrencyDatabase.configure(registry, "booking_room");
+    }
+
     private static final String ORIGIN = "https://coms.kw.ac.kr";
     private static final String OFFICER = "2026000071";
     private static final String MEMBER = "2026000072";
     private static final String OTHER = "2026000073";
     private static final String ASSOCIATE = "2026000074";
+    private static final String VICE = "2026000075";
 
+    @Autowired private Clock clock;
+    @Autowired private JdbcTemplate jdbc;
     @Autowired private MockMvc mockMvc;
     @Autowired private MemberRepository memberRepository;
     @Autowired private RoomBookingRepository bookingRepository;
@@ -66,16 +78,17 @@ class RoomBookingIntegrationTest {
     @Autowired private JwtTokenProvider jwtTokenProvider;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final LocalDate day = LocalDate.now().plusDays(2);
+    private LocalDate day;
 
     @BeforeEach
     void setUp() {
-        service.ensureGate();
+        day = LocalDate.now(clock).plusDays(2);
         clean();
         memberRepository.save(member(OFFICER, "운영진", Member.Role.OFFICER));
         memberRepository.save(member(MEMBER, "부원", Member.Role.USER));
         memberRepository.save(member(OTHER, "다른부원", Member.Role.USER));
         memberRepository.save(member(ASSOCIATE, "준회원", Member.Role.ASSOCIATE));
+        memberRepository.save(member(VICE, "부회장", Member.Role.VICE_PRESIDENT));
     }
 
     @AfterEach
@@ -115,9 +128,9 @@ class RoomBookingIntegrationTest {
         book(MEMBER, at(10, 0), at(10, 0), "").andExpect(status().isBadRequest());
         book(MEMBER, at(10, 0), at(13, 30), "").andExpect(status().isBadRequest());
         book(MEMBER, at(10, 0), at(13, 0), "").andExpect(status().isCreated());
-        book(MEMBER, LocalDateTime.now().minusDays(1).withMinute(0).withSecond(0).withNano(0), LocalDateTime.now().minusDays(1).plusHours(1).withMinute(0).withSecond(0).withNano(0), "")
+        book(MEMBER, LocalDate.now(clock).minusDays(1).atTime(10, 0), LocalDate.now(clock).minusDays(1).atTime(11, 0), "")
                 .andExpect(status().isBadRequest());
-        LocalDateTime far = LocalDate.now().plusDays(15).atTime(10, 0);
+        LocalDateTime far = LocalDate.now(clock).plusDays(15).atTime(10, 0);
         book(MEMBER, far, far.plusHours(1), "").andExpect(status().isBadRequest());
         book(MEMBER, "x".repeat(61)).andExpect(status().isBadRequest());
         // Three upcoming at most.
@@ -179,9 +192,117 @@ class RoomBookingIntegrationTest {
         adminService.deleteByStudentId(MEMBER);
         assertThat(bookingRepository.findAll()).hasSize(1);
         Long other = memberRepository.findByStudentId(OTHER).orElseThrow().getId();
-        bookingRepository.save(new RoomBooking(other, LocalDateTime.now().minusDays(200), LocalDateTime.now().minusDays(200).plusHours(1), "", LocalDateTime.now().minusDays(201)));
+        bookingRepository.save(new RoomBooking(other, LocalDateTime.now(clock).minusDays(200), LocalDateTime.now(clock).minusDays(200).plusHours(1), "", LocalDateTime.now(clock).minusDays(201)));
         assertThat(service.purgeOld()).isEqualTo(1);
         assertThat(bookingRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void theMigrationSeedsTheGateRowBeforeAnyServiceCodeRuns() {
+        // The test schema is built by Hibernate on H2 and by Flyway on PostgreSQL; the row must exist either way.
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM room_booking_gate", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void bookingsAndBlocksStayInsideOperatingHoursOnOneDay() throws Exception {
+        book(MEMBER, at(8, 30), at(9, 30), "").andExpect(status().isBadRequest());
+        book(MEMBER, at(21, 30), at(22, 30), "").andExpect(status().isBadRequest());
+        book(MEMBER, at(21, 30), day.plusDays(1).atTime(0, 30), "").andExpect(status().isBadRequest());
+        book(MEMBER, at(21, 30), at(22, 0), "").andExpect(status().isCreated());
+        book(OTHER, at(9, 0), at(12, 0), "").andExpect(status().isCreated());
+        blockPost(OFFICER, at(8, 0), at(10, 0), "").andExpect(status().isBadRequest());
+        blockPost(OFFICER, at(21, 0), at(22, 30), "").andExpect(status().isBadRequest());
+        blockPost(OFFICER, at(21, 0), day.plusDays(1).atTime(9, 0), "").andExpect(status().isBadRequest());
+        blockPost(OFFICER, at(12, 0), at(15, 30), "").andExpect(status().isBadRequest());
+        blockPost(OFFICER, at(12, 0), at(15, 0), "").andExpect(status().isCreated());
+    }
+
+    @Test
+    void officersAndAboveManageTheRoomAndOtherRolesCannot() throws Exception {
+        blockPost(MEMBER, at(18, 0), at(19, 0), "").andExpect(status().isForbidden());
+        blockPost(ASSOCIATE, at(18, 0), at(19, 0), "").andExpect(status().isForbidden());
+        blockPost(VICE, at(18, 0), at(19, 0), "").andExpect(status().isCreated());
+        book(MEMBER, at(10, 0), at(11, 0), "").andExpect(status().isCreated());
+        Long id = bookingRepository.findAll().get(0).getId();
+        mockMvc.perform(delete("/api/room-bookings/{id}", id).cookie(cookie(VICE)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void pastBookingsShowNamesOnlyToTheOwnerAndManagersAndAssociatesNeverSeeNames() throws Exception {
+        LocalDate past = LocalDate.now(clock).minusDays(2);
+        Long owner = memberRepository.findByStudentId(MEMBER).orElseThrow().getId();
+        bookingRepository.save(new RoomBooking(owner, past.atTime(10, 0), past.atTime(11, 0), "지난 스터디", LocalDateTime.now(clock).minusDays(5)));
+        book(MEMBER, at(10, 0), at(11, 0), "다음 스터디").andExpect(status().isCreated());
+        String from = past.toString();
+        var asOther = schedule(OTHER, from, 7);
+        assertThat(asOther.get("bookings").get(0).get("name").isNull()).isTrue();
+        assertThat(asOther.get("bookings").get(0).get("purpose").asText()).isEmpty();
+        assertThat(asOther.get("bookings").get(1).get("name").asText()).isEqualTo("부원");
+        assertThat(asOther.get("bookings").get(1).get("purpose").asText()).isEqualTo("다음 스터디");
+        assertThat(schedule(MEMBER, from, 7).get("bookings").get(0).get("name").asText()).isEqualTo("부원");
+        assertThat(schedule(OFFICER, from, 7).get("bookings").get(0).get("purpose").asText()).isEqualTo("지난 스터디");
+        var asAssociate = schedule(ASSOCIATE, from, 7);
+        assertThat(asAssociate.get("bookings").size()).isEqualTo(2);
+        for (var b : asAssociate.get("bookings")) {
+            assertThat(b.get("name").isNull()).isTrue();
+            assertThat(b.get("purpose").asText()).isEmpty();
+        }
+    }
+
+    @Test
+    void theViewRangeIsBoundedForMembersAndEverythingOutOfRangeIs400() throws Exception {
+        LocalDate today = LocalDate.now(clock);
+        mockMvc.perform(get("/api/room-bookings").param("from", today.minusDays(7).toString()).cookie(cookie(MEMBER))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/room-bookings").param("from", today.minusDays(8).toString()).cookie(cookie(MEMBER))).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/room-bookings").param("from", today.minusDays(60).toString()).cookie(cookie(OFFICER))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/room-bookings").param("from", "9999-12-31").cookie(cookie(OFFICER))).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/room-bookings").param("from", "0001-01-01").cookie(cookie(OFFICER))).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/room-bookings").param("from", today.toString()).param("days", "0").cookie(cookie(MEMBER))).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/room-bookings").param("from", today.toString()).param("days", "2147483647").cookie(cookie(MEMBER))).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aMemberCannotCancelABookingThatHasStartedButAnOfficerCan() throws Exception {
+        Long owner = memberRepository.findByStudentId(MEMBER).orElseThrow().getId();
+        LocalDateTime now = LocalDateTime.now(clock);
+        Long started = bookingRepository.save(new RoomBooking(owner, now.minusMinutes(30), now.plusMinutes(30), "", now.minusHours(2))).getId();
+        mockMvc.perform(delete("/api/room-bookings/{id}", started).cookie(cookie(MEMBER)).header("Origin", ORIGIN)).andExpect(status().isConflict());
+        assertThat(bookingRepository.findById(started)).isPresent();
+        mockMvc.perform(delete("/api/room-bookings/{id}", started).cookie(cookie(OFFICER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
+        assertThat(bookingRepository.findById(started)).isEmpty();
+    }
+
+    @Test
+    void fourBookingsAtOnceFromOneMemberKeepTheCapOfThree() throws Exception {
+        List<Callable<Integer>> tasks = new ArrayList<>();
+        for (int i = 1; i <= 4; i++) {
+            LocalDateTime start = day.plusDays(i).atTime(10, 0);
+            tasks.add(() -> bookDirect(MEMBER, start, start.plusHours(1)));
+        }
+        List<Integer> results = runTogether(tasks);
+        assertThat(results.stream().filter(code -> code == 201)).hasSize(3);
+        assertThat(results.stream().filter(code -> code == 400)).hasSize(1);
+        assertThat(bookingRepository.count()).isEqualTo(3);
+    }
+
+    @Test
+    void aBlockAndABookingForTheSameTimeLetExactlyOneThrough() throws Exception {
+        List<Integer> results = runTogether(List.of(() -> bookDirect(MEMBER, at(14, 0), at(15, 0)), () -> {
+            try {
+                service.block(OFFICER, new BookingDto.BlockRequest(at(14, 0), at(15, 0), "행사"));
+                return 201;
+            } catch (ResponseStatusException e) {
+                return e.getStatusCode().value();
+            }
+        }));
+        assertThat(results).containsExactlyInAnyOrder(201, 409);
+        assertThat(bookingRepository.count() + blockRepository.count()).isEqualTo(1);
+    }
+
+    private com.fasterxml.jackson.databind.JsonNode schedule(String who, String from, int days) throws Exception {
+        String body = mockMvc.perform(get("/api/room-bookings").param("from", from).param("days", String.valueOf(days)).cookie(cookie(who)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        return objectMapper.readTree(body);
     }
 
     private int bookDirect(String who, LocalDateTime start, LocalDateTime end) {

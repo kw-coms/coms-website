@@ -722,6 +722,7 @@ public class NotificationService {
     }
 
     /** A system note about equipment loans or room bookings; it opens /booking. Follows the same preference as other activity notes. */
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void notifyBooking(String recipientStudentId, String message) {
         if (recipientStudentId == null || !isCategoryEnabled(recipientStudentId, Notification.Type.STUDY_ACTIVITY)) return;
         Notification notification = build(recipientStudentId, null, Notification.Type.STUDY_ACTIVITY, null, null, null, message);
