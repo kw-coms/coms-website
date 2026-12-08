@@ -5,6 +5,7 @@ import { linkify } from '../../utils/linkify'
 type Comment = {
   id: string | number
   authorName?: string
+  mentionName?: string
   content?: string
   createdAt?: string
   updatedAt?: string

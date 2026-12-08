@@ -4,6 +4,7 @@ import com.coms.backend.domain.Member;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -39,6 +40,26 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("select m from Member m where m.studentId = :studentId")
     Optional<Member> findWithLockByStudentId(@org.springframework.data.repository.query.Param("studentId") String studentId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select m from Member m where upper(m.email) = upper(:email)")
+    Optional<Member> findWithLockByEmailIgnoreCase(@org.springframework.data.repository.query.Param("email") String email);
+    /**
+     * 마지막 회장을 지키는 공통 잠금: 회장 행 전부와 대상 행을 한 문장에서 id 순서로 잠근다
+     * (SELECT ... FOR UPDATE). 직급 변경, 회원 삭제, 탈퇴가 모두 이것으로 시작한다. 서로 다른 회장
+     * 둘을 동시에 내리거나 지우면 둘 다 "회장 2명"을 보고 통과해서 회장이 0명이 될 수 있었다.
+     * 대상 행을 따로 나중에 잠그면, 회장 행을 먼저 쥔 요청과 대상 행을 먼저 쥔 요청이 서로를
+     * 기다릴 수 있었다(AB-BA). 모두 id 순서로 한 번에 잡으므로 그런 순환이 생기지 않는다.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from Member m where m.role = :role or m.id = :id order by m.id")
+    List<Member> lockRoleAndMember(@Param("role") Member.Role role, @Param("id") Long id);
+
+    /** {@link #lockRoleAndMember}와 같고, 대상을 학번으로 찾는다(탈퇴). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from Member m where m.role = :role or m.studentId = :studentId order by m.id")
+    List<Member> lockRoleAndStudent(@Param("role") Member.Role role, @Param("studentId") String studentId);
+
     Optional<Member> findByEmail(String email);
     Optional<Member> findByEmailIgnoreCase(String email);
     List<Member> findByStudentIdIn(Collection<String> studentIds);
@@ -62,6 +83,32 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
     @org.springframework.data.jpa.repository.Query("select m.studentId from Member m where m.studentId is not null and m.role in :roles")
     List<String> findStudentIdsByRoleIn(@org.springframework.data.repository.query.Param("roles") java.util.Collection<Member.Role> roles);
+    /**
+     * 프로필 화면이 바꾸는 칸만 쓴다. 예전에는 읽어 둔 Member 전체를 저장해서, 그 사이 운영진이
+     * 바꾼 직급·비밀번호·토큰 버전을 옛 값으로 되돌렸다. version 을 올려서, 이보다 먼저 읽어 둔
+     * 전체 저장(운영진 화면 등)은 낙관적 잠금으로 막힌다.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("update Member m set m.phone = :phone, m.aspiration = :aspiration, m.interests = :interests, "
+            + "m.selectedFontId = :selectedFontId, m.selectedBuiltinFontKey = :selectedBuiltinFontKey, "
+            + "m.version = m.version + 1 where m.id = :id")
+    int updateProfileColumns(@Param("id") Long id,
+                             @Param("phone") String phone,
+                             @Param("aspiration") String aspiration,
+                             @Param("interests") String interests,
+                             @Param("selectedFontId") Long selectedFontId,
+                             @Param("selectedBuiltinFontKey") String selectedBuiltinFontKey);
+
+    /**
+     * 로그인 기록만 쓴다. version 은 올리지 않는다: 로그인은 잦아서, 올리면 그 사이 운영진이
+     * 저장한 직급 변경이 매번 충돌로 튕긴다. 이 두 칸은 옛 값으로 덮여도 해가 없다.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("update Member m set m.lastLoginAt = :lastLoginAt, m.lastLoginIp = :lastLoginIp where m.id = :id")
+    int updateLastLogin(@Param("id") Long id,
+                        @Param("lastLoginAt") java.time.LocalDateTime lastLoginAt,
+                        @Param("lastLoginIp") String lastLoginIp);
+
     long countByRole(Member.Role role);
     boolean existsByRole(Member.Role role);
     boolean existsByStudentId(String studentId);

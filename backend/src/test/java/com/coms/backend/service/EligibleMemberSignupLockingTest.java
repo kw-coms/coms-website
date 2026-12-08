@@ -33,7 +33,7 @@ class EligibleMemberSignupLockingTest {
 
     @Test
     void claimPreparedSignupHasExplicitWriteTransactionOutsideTestTransaction() throws Exception {
-        Method method = EligibleMemberService.class.getMethod("claimPreparedSignup", long.class, String.class);
+        Method method = EligibleMemberService.class.getMethod("claimPreparedSignup", long.class, String.class, String.class);
 
         assertThat(method.getAnnotation(Transactional.class))
                 .as("claimPreparedSignup must open its own write transaction when caller has none")
@@ -46,7 +46,7 @@ class EligibleMemberSignupLockingTest {
         member.setGeneration("53");
         EligibleMember saved = eligibleMemberRepository.save(member);
 
-        eligibleMemberService.claimPreparedSignup(saved.getId(), "G2019-" + saved.getId());
+        eligibleMemberService.claimPreparedSignup(saved.getId(), "G2019-" + saved.getId(), "hong@example.com");
 
         assertThat(eligibleMemberRepository.findById(saved.getId()).orElseThrow().getStudentId())
                 .isEqualTo("G2019-" + saved.getId());

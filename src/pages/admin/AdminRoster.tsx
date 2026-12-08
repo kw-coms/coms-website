@@ -242,9 +242,16 @@ export default function AdminRoster() {
 
   const handleEditSave = async (id) => {
     if (!editForm.name.trim()) return
+    const original = editOriginalRef.current
+    // 추가할 때와 같은 10자리 검사. 서버와 같이 학번을 바꿀 때만 보고, 손대지 않은 옛 식별자는 둔다.
+    const draftStudentId = editForm.studentId.trim()
+    const originalStudentId = GRADUATE_ACCOUNT_ID.test(original?.studentId || '') ? '' : (original?.studentId || '')
+    if (draftStudentId && draftStudentId !== originalStudentId && !/^\d{10}$/.test(draftStudentId)) {
+      showToast({ message: '학번은 숫자 10자리여야 합니다.', tone: 'error' })
+      return
+    }
     setEditSaving(true)
     try {
-      const original = editOriginalRef.current
       await updateEligibleMember(
         id,
         original?.studentIdFromAccount && editForm.studentId.trim() === original.studentId ? null : editForm.studentId.trim() || null,

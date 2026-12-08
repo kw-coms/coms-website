@@ -10,6 +10,8 @@ import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.MemberPermissionOverrideRepository;
 import com.coms.backend.repository.RolePermissionRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 
 import java.lang.reflect.Field;
@@ -24,6 +26,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -162,6 +169,79 @@ class PermissionServiceTest {
         assertThat(sawEmptyOrPartial.get())
                 .as("a concurrent reader must never see an empty or partially-refreshed cache snapshot")
                 .isFalse();
+    }
+
+    @Test
+    void slowReadThatStartedBeforeARevokeDoesNotCacheTheOldAllow() throws Exception {
+        RolePermissionId id = new RolePermissionId(Member.Role.USER, Permission.ARCHIVE_DELETE);
+        CountDownLatch readStarted = new CountDownLatch(1);
+        CountDownLatch revokeApplied = new CountDownLatch(1);
+        when(repository.findById(id)).thenAnswer(invocation -> {
+            readStarted.countDown();
+            revokeApplied.await(5, TimeUnit.SECONDS);
+            // The row as it was when the read began, before the revoke committed.
+            return Optional.of(row(Member.Role.USER, Permission.ARCHIVE_DELETE, true, "before"));
+        });
+        when(repository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ExecutorService checker = Executors.newSingleThreadExecutor();
+        try {
+            Future<Boolean> inFlight = checker.submit(() -> service.allows(Member.Role.USER, Permission.ARCHIVE_DELETE));
+            assertThat(readStarted.await(5, TimeUnit.SECONDS)).isTrue();
+            service.replace(fullMatrix(false), "admin", null);
+            revokeApplied.countDown();
+            // The check that was already in flight answers with what it read.
+            assertThat(inFlight.get(5, TimeUnit.SECONDS)).isTrue();
+        } finally {
+            checker.shutdownNow();
+        }
+
+        // But it must not have put that allow into the cache after the revoke.
+        assertThat(service.allows(Member.Role.USER, Permission.ARCHIVE_DELETE)).isFalse();
+        verify(repository, times(1)).findById(id);
+    }
+
+    @Test
+    void everyCacheSwapInstallsANewMapEvenWhenTheCacheIsAlreadyEmpty() throws Exception {
+        // cacheSingle's compare-and-set goes by identity. Map.of() is one shared instance, so an
+        // invalidate on a cold cache used to put back the very same object, and an in-flight insert
+        // whose generation check had already passed would then cache the allow that was just revoked.
+        Field field = PermissionService.class.getDeclaredField("cacheRef");
+        field.setAccessible(true);
+        AtomicReference<?> cacheRef = (AtomicReference<?>) field.get(service);
+        Object cold = cacheRef.get();
+
+        service.invalidate();
+        Object afterFirst = cacheRef.get();
+        service.invalidate();
+
+        assertThat(afterFirst).isNotSameAs(cold);
+        assertThat(cacheRef.get()).isNotSameAs(afterFirst);
+    }
+
+    @Test
+    void aGrantWhoseAfterCommitRunsLateDoesNotUndoTheRevokeThatCommittedAfterIt() {
+        when(repository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TransactionSynchronization grantCommitted = afterCommitOf(() -> service.replace(fullMatrix(true), "admin", null));
+        TransactionSynchronization revokeCommitted = afterCommitOf(() -> service.replace(fullMatrix(false), "admin", null));
+
+        // The grant committed first, but its thread reaches the cache only after the revoke's did.
+        revokeCommitted.afterCommit();
+        grantCommitted.afterCommit();
+
+        assertThat(service.allows(Member.Role.USER, Permission.ARCHIVE_DELETE)).isFalse();
+    }
+
+    /** Runs {@code save} as if inside a transaction and hands back the callback it registered. */
+    private static TransactionSynchronization afterCommitOf(Runnable save) {
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            save.run();
+            return TransactionSynchronizationManager.getSynchronizations().getFirst();
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 
     private Map<Member.Role, Set<Permission>> fullMatrix(boolean allowed) {

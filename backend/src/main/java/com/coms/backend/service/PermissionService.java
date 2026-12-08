@@ -27,6 +27,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -37,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
@@ -67,6 +69,20 @@ public class PermissionService {
      * permission would read as a cache miss and fall through to the enum default, i.e. fail open).
      */
     private final AtomicReference<Map<RolePermissionId, Boolean>> cacheRef = new AtomicReference<>(Map.of());
+
+    /**
+     * Goes up before every whole-matrix swap (a matrix save, {@link #invalidate()}). A lazy
+     * single-entry insert lands only if the generation it saw before its database read is still
+     * current, so a slow read that started before a revoke cannot put the old allow back after it.
+     */
+    private final AtomicLong cacheGeneration = new AtomicLong();
+
+    /**
+     * Matrix saves are numbered while they hold the row lock, so the numbers follow commit order.
+     * Their after-commit swaps can still run out of order; one older than the last applied is dropped.
+     */
+    private final AtomicLong matrixSaveSequence = new AtomicLong();
+    private long lastAppliedMatrixSave;
 
     public PermissionService(RolePermissionRepository repository,
                              MemberRepository memberRepository,
@@ -127,24 +143,44 @@ public class PermissionService {
         if (cached != null) {
             return cached;
         }
+        long readGeneration = cacheGeneration.get();
         return repository.findById(id)
                 .map(row -> {
-                    cacheSingle(id, row.isAllowed());
+                    cacheSingle(readGeneration, id, row.isAllowed());
                     return row.isAllowed();
                 })
                 .orElse(false);
     }
 
     /**
-     * Copy-on-write insert of a single lazily-resolved entry. Losing a concurrent insert here just
-     * costs the next caller an extra repository lookup — it can never resurrect a stale/removed
-     * permission, since {@link #replace(Map, String, LocalDateTime)} and {@link #invalidate()} both
-     * swap the whole reference afterward.
+     * Copy-on-write insert of a single lazily-resolved entry, only while the generation read before
+     * the database lookup is still current. A swap in between (a revoke) means the value may be the
+     * allow that was just removed, so it is dropped; the next caller reads the database again.
+     *
+     * <p>Order matters: the map is read before the generation is checked, and {@link #swapCache}
+     * bumps the generation before it sets the map. If the swap lands after the check, the
+     * compare-and-set below fails because the map changed, and the retry sees the new generation.
      */
-    private void cacheSingle(RolePermissionId id, boolean allowed) {
-        Map<RolePermissionId, Boolean> next = new HashMap<>(cacheRef.get());
-        next.put(id, allowed);
-        cacheRef.set(Map.copyOf(next));
+    private void cacheSingle(long readGeneration, RolePermissionId id, boolean allowed) {
+        while (true) {
+            Map<RolePermissionId, Boolean> current = cacheRef.get();
+            if (cacheGeneration.get() != readGeneration) {
+                return;
+            }
+            Map<RolePermissionId, Boolean> next = new HashMap<>(current);
+            next.put(id, allowed);
+            if (cacheRef.compareAndSet(current, Map.copyOf(next))) {
+                return;
+            }
+        }
+    }
+
+    private void swapCache(Map<RolePermissionId, Boolean> entries) {
+        cacheGeneration.incrementAndGet();
+        // Always a new instance. The compare-and-set in cacheSingle goes by identity, and Map.of() /
+        // Map.copyOf(empty) hand back one shared empty map: an empty-to-empty swap (invalidate on a
+        // cold cache) would look like no swap at all and let an old allow through.
+        cacheRef.set(Collections.unmodifiableMap(new HashMap<>(entries)));
     }
 
     /**
@@ -259,6 +295,7 @@ public class PermissionService {
             throw new ResponseStatusException(CONFLICT, "다른 관리자가 먼저 저장했습니다. 새로 고침 후 다시 시도해주세요.");
         }
         Map<Member.Role, Set<Permission>> previous = currentAllowed(lockedRows);
+        long saveSequence = matrixSaveSequence.incrementAndGet();
         // Truncated to microseconds: PostgreSQL/H2 TIMESTAMP columns round-trip at microsecond
         // precision, so a nanosecond-precision LocalDateTime.now() would never compare equal to the
         // value a later expectedUpdatedAt reads back from the database.
@@ -281,7 +318,7 @@ public class PermissionService {
 
         Iterable<RolePermission> saved = repository.saveAll(rows);
         List<RolePermission> savedRows = iterableToList(saved);
-        refreshCacheAfterCommit(refreshed);
+        refreshCacheAfterCommit(saveSequence, refreshed);
         auditReplacement(previous, allowed, updatedBy);
         return matrixFromRows(savedRows);
     }
@@ -292,7 +329,7 @@ public class PermissionService {
      * forces a fresh DB read for role permission checks.
      */
     public void invalidate() {
-        cacheRef.set(Map.of());
+        swapCache(Map.of());
     }
 
     /**
@@ -302,18 +339,28 @@ public class PermissionService {
      * happens immediately, matching the old behaviour. Either way the swap is a single
      * {@link AtomicReference#set}, so no reader ever observes an empty or partially-refreshed map.
      */
-    private void refreshCacheAfterCommit(Map<RolePermissionId, Boolean> refreshed) {
+    private void refreshCacheAfterCommit(long saveSequence, Map<RolePermissionId, Boolean> refreshed) {
         Map<RolePermissionId, Boolean> snapshot = Map.copyOf(refreshed);
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    cacheRef.set(snapshot);
+                    applyMatrixSave(saveSequence, snapshot);
                 }
             });
         } else {
-            cacheRef.set(snapshot);
+            applyMatrixSave(saveSequence, snapshot);
         }
+    }
+
+    // A save that committed first can reach its after-commit swap after a later save already
+    // swapped in its own matrix. Applying it then would bring back what the later save revoked.
+    private synchronized void applyMatrixSave(long saveSequence, Map<RolePermissionId, Boolean> snapshot) {
+        if (saveSequence <= lastAppliedMatrixSave) {
+            return;
+        }
+        lastAppliedMatrixSave = saveSequence;
+        swapCache(snapshot);
     }
 
     private LocalDateTime maxUpdatedAt(List<RolePermission> rows) {

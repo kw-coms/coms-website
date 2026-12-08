@@ -54,6 +54,9 @@ public class EligibleMemberService {
     private static final long MAX_IMPORT_FILE_BYTES = 5L * 1024 * 1024;
     private static final int MAX_IMPORT_ROWS = 5_000;
     private static final int MAX_TEXT_LENGTH = 200;
+    static final String ROSTER_EMAIL_MISMATCH_MESSAGE =
+            "명부에 등록된 이메일로 가입해 주세요. 이메일이 바뀌었다면 운영진에게 알려 주세요.";
+    static final String NON_ASCII_EMAIL_MESSAGE = "이메일은 영문, 숫자, 기호로만 입력해 주세요.";
 
     public EligibleMemberService(EligibleMemberRepository eligibleMemberRepository,
                                   com.coms.backend.repository.BannedStudentRepository bannedStudentRepository,
@@ -159,11 +162,18 @@ public class EligibleMemberService {
         return prepareGraduateSignup(request, normalizedName);
     }
 
-    @Transactional
-    public EligibleMember claimPreparedSignup(long eligibleMemberId, String studentId) {
+    /**
+     * 가입 확인 시점에 명부 행을 잠그고 그 행으로 이메일을 다시 본다. 신청한 뒤 운영진이 명부
+     * 이메일을 고쳤으면 그 이메일이 맞는 값이다. 대조는 행에 무엇을 쓰기 전에 한다.
+     */
+    // confirm() keeps its own writes on a 4xx (noRollbackFor). Without the same rule here a
+    // mismatch crossing this proxy would mark that transaction rollback-only and turn into a 500.
+    @Transactional(noRollbackFor = ResponseStatusException.class)
+    public EligibleMember claimPreparedSignup(long eligibleMemberId, String studentId, String email) {
         String normalizedStudentId = normalize(studentId);
         EligibleMember member = eligibleMemberRepository.findByIdForUpdate(eligibleMemberId)
                 .orElseThrow(() -> invalidRoster());
+        requireRosterEmail(member, email);
         String currentStudentId = normalize(member.getStudentId());
         if (currentStudentId.isBlank()) {
             member.setStudentId(normalizedStudentId);
@@ -207,6 +217,38 @@ public class EligibleMemberService {
             accountId = generateGraduateAccountId(member);
         }
         return preparedSignup(member, accountId);
+    }
+
+    /**
+     * 가입 시작에서 쓴다. PendingSignupService가 이미 가입한 학번인지 먼저 본 다음에 부른다.
+     */
+    public void requireRosterEmailForSignup(long eligibleMemberId, String email) {
+        EligibleMember member = eligibleMemberRepository.findById(eligibleMemberId)
+                .orElseThrow(() -> invalidRoster());
+        requireRosterEmail(member, email);
+    }
+
+    /**
+     * 명부에 이메일이 있으면 가입 이메일은 그 이메일이어야 한다(대소문자, 앞뒤 공백 무시).
+     * 학번과 이름은 남도 알 수 있어서, 예전에는 아무 이메일로 인증만 받으면 남의 명부 자리를
+     * 차지할 수 있었다. 명부 이메일은 응답에 싣지 않는다.
+     *
+     * 가입 이메일은 ASCII만 받는다. equalsIgnoreCase와 toLowerCase는 유니코드 대소문자 규칙을 따라
+     * "gmaıl"(U+0131)이나 켈빈 기호 K(U+212A)를 ASCII 글자와 같게 본다. 그러면 다른 도메인의
+     * 메일함으로 인증받고 남의 명부 자리를 가져갈 수 있었다.
+     */
+    private void requireRosterEmail(EligibleMember member, String email) {
+        String requested = email == null ? "" : email.trim();
+        if (!requested.chars().allMatch(ch -> ch < 0x80)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, NON_ASCII_EMAIL_MESSAGE);
+        }
+        String rosterEmail = member.getEmail() == null ? "" : member.getEmail().trim();
+        if (rosterEmail.isEmpty()) {
+            return;
+        }
+        if (!rosterEmail.toLowerCase(Locale.ROOT).equals(requested.toLowerCase(Locale.ROOT))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, ROSTER_EMAIL_MISMATCH_MESSAGE);
+        }
     }
 
     private PreparedSignup preparedSignup(EligibleMember member, String studentId) {
@@ -657,7 +699,16 @@ public class EligibleMemberService {
         EligibleMember member = eligibleMemberRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "명부에서 해당 항목을 찾을 수 없습니다."));
         String normalizedStudentId = normalize(studentId);
-        if (!normalizedStudentId.isBlank()) {
+        boolean studentIdChanged = !normalizedStudentId.equals(normalize(member.getStudentId()));
+        // 그대로 다시 보낸 옛 식별자(10자리가 아님)는 학번을 다시 적용하지 않는다. 적용하면 그
+        // 식별자에서 입학년도를 뽑지 못해 저장된 입학년도와 졸업생 인증 키가 지워졌다.
+        boolean unchangedLegacyId = !studentIdChanged && !STUDENT_ID_PATTERN.matcher(normalizedStudentId).matches();
+        if (!normalizedStudentId.isBlank() && !unchangedLegacyId) {
+            // 추가 경로와 같은 10자리 검사. 학번을 바꿀 때만 본다: 그대로 다시 보내는 옛 식별자는
+            // 고칠 길이 없으니 받아 둔다. 9자리가 들어가면 그 행으로는 가입할 수 없었다.
+            if (studentIdChanged && !STUDENT_ID_PATTERN.matcher(normalizedStudentId).matches()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "학번은 숫자 10자리여야 합니다.");
+            }
             applyExactStudentIdentity(member, normalizedStudentId, name, generation);
         } else {
             member.setName(normalize(name));

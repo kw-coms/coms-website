@@ -8,6 +8,8 @@ import com.coms.backend.repository.ClubProjectRepository;
 import com.coms.backend.repository.MemberRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionSynchronizationUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
@@ -46,5 +48,37 @@ class ClubProjectImageCleanupTest {
         assertThatThrownBy(() -> service.addImages(10L, List.of(upload, upload), null, true))
                 .isInstanceOf(ResponseStatusException.class);
         verify(storage).delete("first-blob");
+    }
+
+    @Test
+    void aBlobThatCannotBeRemovedAfterCommitDoesNotFailTheDeletionOrSkipTheRest() throws Exception {
+        ClubProjectRepository projects = mock(ClubProjectRepository.class);
+        ClubProjectImageRepository images = mock(ClubProjectImageRepository.class);
+        ClubProjectFileRepository files = mock(ClubProjectFileRepository.class);
+        StorageService storage = mock(StorageService.class);
+        when(projects.findById(10L)).thenReturn(Optional.of(new ClubProject()));
+        ClubProjectImage first = mock(ClubProjectImage.class);
+        ClubProjectImage second = mock(ClubProjectImage.class);
+        when(first.getStoredName()).thenReturn("first-blob");
+        when(second.getStoredName()).thenReturn("second-blob");
+        when(images.findByClubProjectIdOrderByPositionAsc(10L)).thenReturn(List.of(first, second));
+        when(files.findByClubProjectIdOrderByPositionAsc(10L)).thenReturn(List.of());
+        doThrow(new IllegalStateException("disk went away")).when(storage).delete("first-blob");
+        ClubProjectService service = new ClubProjectService(projects, files,
+                images, mock(com.coms.backend.repository.ClubProjectLikeRepository.class),
+                mock(com.coms.backend.repository.ClubProjectCommentRepository.class),
+                mock(MemberRepository.class), mock(ClubProjectCategoryService.class), storage,
+                mock(CommunityTextService.class));
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.delete(10L);
+            // What the transaction manager does once the rows are committed.
+            TransactionSynchronizationUtils.triggerAfterCommit();
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+
+        verify(storage).delete("second-blob");
     }
 }

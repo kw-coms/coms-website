@@ -136,6 +136,78 @@ class CommunityPrivacyAndIntegrityTest {
     }
 
     @Test
+    void moderatorReplyOnAnonymousBoardTagsThePublicLabelAndTheServerRejectsRealNames() {
+        var post = anonymousPost();
+        var comment = communityService.addComment(post.id(), COMMENTER,
+                new CommunityCommentRequest("익명 댓글", null, "지나가던"), "118.235.1.2");
+
+        // Moderators still see who wrote it, but the name the reply box tags is the public one.
+        var moderatorView = communityService.listComments(post.id(), MODERATOR).get(0);
+        assertThat(moderatorView.authorName()).isEqualTo("60기 댓글러");
+        assertThat(moderatorView.mentionName()).startsWith("지나가던(").doesNotContain("댓글러");
+        assertThat(communityService.listComments(post.id(), OTHER).get(0).mentionName())
+                .isEqualTo(moderatorView.mentionName());
+
+        for (String realNameMention : List.of("@60기 댓글러 확인했습니다", "@댓글러 확인했습니다", "확인했어요 @반고닉 @글쓴이")) {
+            assertThatThrownBy(() -> communityService.addComment(post.id(), MODERATOR,
+                    new CommunityCommentRequest(realNameMention, comment.id(), "운영진"), "118.235.9.9"))
+                    .as(realNameMention)
+                    .isInstanceOfSatisfying(ResponseStatusException.class,
+                            ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+        }
+        var reply = communityService.addComment(post.id(), MODERATOR,
+                new CommunityCommentRequest("@" + moderatorView.mentionName() + " 확인했습니다", comment.id(), "운영진"),
+                "118.235.9.9");
+        assertThat(reply.content()).doesNotContain("댓글러");
+        assertThat(reply.mentionName()).startsWith("운영진(").doesNotContain("부회장");
+
+        // Editing the reply cannot slip the real name in either.
+        assertThatThrownBy(() -> communityService.updateComment(post.id(), reply.id(), MODERATOR,
+                new CommunityCommentRequest("@댓글러 확인했습니다", null)))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+    }
+
+    @Test
+    void memberCannotProbeAnonymousParticipantsByTaggingRealNames() {
+        var post = anonymousPost();
+        var comment = communityService.addComment(post.id(), COMMENTER,
+                new CommunityCommentRequest("익명 댓글", null, "지나가던"), "118.235.1.2");
+
+        // A member who guesses a hidden participant's real name gets exactly what a random name gets.
+        var hiddenName = communityService.addComment(post.id(), OTHER,
+                new CommunityCommentRequest("@댓글러 맞죠?", comment.id(), "구경꾼"), "118.235.3.3");
+        var randomName = communityService.addComment(post.id(), OTHER,
+                new CommunityCommentRequest("@아무개 맞죠?", comment.id(), "구경꾼"), "118.235.3.3");
+        assertThat(hiddenName.content()).isEqualTo("@댓글러 맞죠?");
+        assertThat(randomName.content()).isEqualTo("@아무개 맞죠?");
+        assertThat(hiddenName).usingRecursiveComparison()
+                .ignoringFields("id", "content", "createdAt", "updatedAt")
+                .isEqualTo(randomName);
+        var edited = communityService.updateComment(post.id(), randomName.id(), OTHER,
+                new CommunityCommentRequest("@글쓴이 맞죠?", null));
+        assertThat(edited.content()).isEqualTo("@글쓴이 맞죠?");
+
+        // The same text from a moderator, who is shown real names, is refused.
+        assertThatThrownBy(() -> communityService.addComment(post.id(), MODERATOR,
+                new CommunityCommentRequest("@댓글러 맞죠?", comment.id(), "운영진"), "118.235.9.9"))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+    }
+
+    @Test
+    void realNameMentionsStayAllowedOnNamedBoards() {
+        var post = communityService.create(AUTHOR, new CommunityPostRequest("공개 글", "내용", "GENERAL", false), null);
+        var comment = communityService.addComment(post.id(), COMMENTER, new CommunityCommentRequest("댓글", null));
+
+        var reply = communityService.addComment(post.id(), MODERATOR,
+                new CommunityCommentRequest("@60기 댓글러 확인했습니다", comment.id()));
+
+        assertThat(reply.content()).isEqualTo("@60기 댓글러 확인했습니다");
+        assertThat(communityService.listComments(post.id(), OTHER).get(0).mentionName()).isEqualTo("60기 댓글러");
+    }
+
+    @Test
     void commentNotificationsOnNamedBoardsStillSayWhoCommented() {
         var post = communityService.create(AUTHOR, new CommunityPostRequest("공개 글", "내용", "GENERAL", false), null);
 

@@ -199,6 +199,7 @@ public class AdminService {
     }
 
     public MemberResponse updateRole(Long id, RoleUpdateRequest request) {
+        memberRepository.lockRoleAndMember(Member.Role.ADMIN, id);
         Member member = memberRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         Member.Role newRole;
@@ -216,6 +217,7 @@ public class AdminService {
     }
 
     public DeletedMemberSnapshot deleteMember(Long id) {
+        memberRepository.lockRoleAndMember(Member.Role.ADMIN, id);
         Member member = memberRepository.findWithLockById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         ensureNotFinalAdmin(member, "마지막 관리자는 삭제할 수 없습니다.");
@@ -226,6 +228,7 @@ public class AdminService {
     }
 
     public DeletedMemberSnapshot deleteByStudentId(String studentId) {
+        memberRepository.lockRoleAndStudent(Member.Role.ADMIN, studentId);
         Member member = memberRepository.findWithLockByStudentId(studentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         ensureNotFinalAdmin(member, "마지막 관리자는 탈퇴할 수 없습니다.");

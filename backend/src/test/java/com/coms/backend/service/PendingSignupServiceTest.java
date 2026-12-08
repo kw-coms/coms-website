@@ -2,6 +2,7 @@ package com.coms.backend.service;
 
 import com.coms.backend.domain.EligibleMember;
 import com.coms.backend.domain.Member;
+import com.coms.backend.domain.Notification;
 import com.coms.backend.domain.PendingSignup;
 import com.coms.backend.dto.AuthResponse;
 import com.coms.backend.dto.SignupRequest;
@@ -9,6 +10,7 @@ import com.coms.backend.repository.AuditLogRepository;
 import com.coms.backend.repository.BannedStudentRepository;
 import com.coms.backend.repository.EligibleMemberRepository;
 import com.coms.backend.repository.MemberRepository;
+import com.coms.backend.repository.NotificationRepository;
 import com.coms.backend.repository.PendingSignupRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -83,6 +85,9 @@ class PendingSignupServiceTest {
     private AuditLogRepository auditLogRepository;
 
     @Autowired
+    private NotificationRepository notificationRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -90,6 +95,9 @@ class PendingSignupServiceTest {
 
     @Autowired
     private PendingSignupCleanup cleanup;
+
+    @Autowired
+    private NotificationService notificationService;
 
     @Autowired
     private PlatformTransactionManager transactionManager;
@@ -492,6 +500,7 @@ class PendingSignupServiceTest {
                 bannedStudentRepository,
                 auditLogService,
                 cleanup,
+                notificationService,
                 transactionManager,
                 entityManager,
                 clock
@@ -657,6 +666,144 @@ class PendingSignupServiceTest {
                 new SignupRequest("2015123456", "김졸업", null, null, "grad-id@example.com", "Password1!", "컴퓨터공학과",
                         null, "01099998888", null, null, "GRADUATE"), "198.51.100.43");
         assertThat(byStudentId.studentId()).isEqualTo("2015123456");
+    }
+
+    @Test
+    @DisplayName("a roster row with an email only accepts that email, ignoring case and spaces")
+    void rosterEmailMustMatchSignupEmail() {
+        EligibleMember eligible = saveEligible("2026123480", "홍길동", "60", "01012345678", Member.Role.USER);
+        eligible.setEmail("hong@example.com");
+        eligibleMemberRepository.save(eligible);
+
+        assertThatThrownBy(() -> service.start(currentStudentRequest("2026123480", "attacker@example.com"), "198.51.100.50"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+                    assertThat(ex.getReason())
+                            .isEqualTo("명부에 등록된 이메일로 가입해 주세요. 이메일이 바뀌었다면 운영진에게 알려 주세요.")
+                            .doesNotContain("hong");
+                });
+        assertThat(pendingRepository.findByStudentId("2026123480")).isEmpty();
+        verify(emailVerificationSender, org.mockito.Mockito.never()).sendVerificationCode(anyString(), anyString());
+
+        AuthResponse started = service.start(currentStudentRequest("2026123480", "  HONG@Example.com "), "198.51.100.51");
+        assertThat(service.confirm(started.studentId(), sentCode())).isTrue();
+        assertThat(memberRepository.findByStudentId("2026123480").orElseThrow().getEmail()).isEqualTo("HONG@Example.com");
+    }
+
+    @Test
+    @DisplayName("a look-alike Unicode email cannot pass as the roster email")
+    void lookalikeUnicodeEmailCannotTakeTheRosterSeat() {
+        EligibleMember eligible = saveEligible("2026123482", "홍길동", "60", "01012345678", Member.Role.USER);
+        eligible.setEmail("kim@gmail.com");
+        eligibleMemberRepository.save(eligible);
+
+        // U+0131 (dotless i) and U+212A (Kelvin sign) both fold onto ASCII letters under Unicode case rules.
+        String[] lookalikes = {"kim@gma\u0131l.com", "\u212Aim@gmail.com", "KIM@GMA\u0130L.COM"};
+        for (int i = 0; i < lookalikes.length; i++) {
+            String email = lookalikes[i];
+            String ip = "198.51.100.6" + i;
+            assertThatThrownBy(() -> service.start(currentStudentRequest("2026123482", email), ip))
+                    .as(email)
+                    .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                        assertThat(ex.getReason()).isEqualTo("이메일은 영문, 숫자, 기호로만 입력해 주세요.");
+                    });
+        }
+        assertThat(pendingRepository.findByStudentId("2026123482")).isEmpty();
+        verify(emailVerificationSender, org.mockito.Mockito.never()).sendVerificationCode(anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("signup start answers a registered member's 학번 the same whatever email is tried")
+    void signupStartDoesNotRevealARegisteredMembersRosterEmail() {
+        EligibleMember eligible = saveEligible("2026123483", "홍길동", "60", "01012345678", Member.Role.USER);
+        eligible.setEmail("hong@example.com");
+        eligibleMemberRepository.save(eligible);
+        saveMember("2026123483", "hong@example.com");
+        SignupRequest valid = currentStudentRequest("2026123483", "hong@example.com");
+
+        int ip = 70;
+        for (String email : List.of("hong@example.com", "guess@example.com")) {
+            String firstIp = "198.51.100." + ip;
+            String secondIp = "198.51.100." + (ip + 1);
+            SignupRequest noInterests = new SignupRequest(valid.studentId(), valid.name(), null, null, email,
+                    valid.password(), valid.department(), valid.generation(), valid.phone(), valid.aspiration(),
+                    "", valid.signupType());
+            assertThatThrownBy(() -> service.start(noInterests, firstIp))
+                    .as(email)
+                    .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                        assertThat(ex.getReason()).isEqualTo("재학생은 관심 분야를 입력해주세요.");
+                    });
+            assertThatThrownBy(() -> service.start(currentStudentRequest("2026123483", email), secondIp))
+                    .as(email)
+                    .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                        assertThat(ex.getReason()).isEqualTo("이미 가입된 계정입니다.");
+                    });
+            ip += 2;
+        }
+        verify(emailVerificationSender, org.mockito.Mockito.never()).sendVerificationCode(anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("graduate signup also has to use the roster email")
+    void graduateSignupMustUseRosterEmail() {
+        eligibleMemberService.addGraduateSingle("김졸업", null, "50", "01011112222", null, "grad@example.com", "2015123456", null);
+
+        assertThatThrownBy(() -> service.start(
+                graduateRequest("김졸업", "GENERATION", "50", "other@example.com", "01099998888"), "198.51.100.52"))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+        assertThat(pendingRepository.findAll()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("confirm rechecks the roster email in case an officer changed it after the code was sent")
+    void confirmRejectsWhenRosterEmailChangedAfterStart() {
+        EligibleMember eligible = saveEligible("2026123481", "홍길동", "60", "01012345678", Member.Role.USER);
+        eligible.setEmail("old@example.com");
+        eligibleMemberRepository.save(eligible);
+        AuthResponse started = service.start(currentStudentRequest("2026123481", "old@example.com"), "198.51.100.53");
+        String code = sentCode();
+
+        EligibleMember changed = eligibleMemberRepository.findById(eligible.getId()).orElseThrow();
+        changed.setEmail("new@example.com");
+        eligibleMemberRepository.save(changed);
+
+        assertThatThrownBy(() -> service.confirm(started.studentId(), code))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+        assertThat(memberRepository.findByStudentId("2026123481")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("signup through a roster row without an email alerts every 회장, and one with an email does not")
+    void signupWithoutRosterEmailAlertsAdmins() {
+        notificationRepository.deleteAll();
+        Member admin = saveMember("2020000001", "admin@example.com");
+        admin.setRole(Member.Role.ADMIN);
+        memberRepository.save(admin);
+        saveEligible("2026123482", "홍길동", "60", "01012345678", Member.Role.USER);
+
+        AuthResponse started = service.start(currentStudentRequest("2026123482", "noroster@example.com"), "198.51.100.54");
+        assertThat(service.confirm(started.studentId(), sentCode())).isTrue();
+
+        List<Notification> alerts = notificationRepository.findAll();
+        assertThat(alerts).singleElement().satisfies(alert -> {
+            assertThat(alert.getRecipientStudentId()).isEqualTo("2020000001");
+            assertThat(alert.getType()).isEqualTo(Notification.Type.SIGNUP_WITHOUT_ROSTER_EMAIL);
+            assertThat(alert.getMessage())
+                    .isEqualTo("명부에 이메일이 없는 회원이 가입했어요: 홍길동/2026123482/noroster@example.com");
+        });
+
+        notificationRepository.deleteAll();
+        EligibleMember withEmail = saveEligible("2026123483", "홍길동", "60", "01012345678", Member.Role.USER);
+        withEmail.setEmail("roster@example.com");
+        eligibleMemberRepository.save(withEmail);
+        AuthResponse second = service.start(currentStudentRequest("2026123483", "roster@example.com"), "198.51.100.55");
+        assertThat(service.confirm(second.studentId(), sentCode())).isTrue();
+        assertThat(notificationRepository.findAll()).isEmpty();
     }
 
     private EligibleMember saveEligible(String studentId, String name, String generation, String phone, Member.Role role) {
