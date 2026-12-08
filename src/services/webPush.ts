@@ -1,109 +1,82 @@
-import { getMobileAppConfig, registerPushToken } from './pushApi'
+import { request, requestNoContent } from './apiClient'
 
-// Web push wiring for the Firebase Cloud Messaging backend.
-//
-// The browser can only produce an FCM registration token (the one shape the
-// backend's POST /api/mobile/v1/push-tokens accepts) through the Firebase Web
-// SDK, which needs a Firebase web app config plus a Web Push VAPID key. The
-// backend supplies neither, so those values must arrive out-of-band via build
-// env. When any are absent the whole feature is treated as unavailable and the
-// UI hides itself — nothing here runs, and no Firebase code is loaded.
+// Standard Web Push (RFC 8030/8291/8292): the browser's own push service delivers messages that
+// our server signs with its VAPID key, so no Firebase or other third-party account is involved.
+// The service worker side lives in public/push-listener.js.
 
-export interface FirebasePushConfig {
-  apiKey: string
-  projectId: string
-  appId: string
-  messagingSenderId: string
-  vapidKey: string
+export type PushUiState = 'unsupported' | 'ios-install' | 'denied' | 'on' | 'off'
+
+export interface PushEnvironment {
+  supported: boolean
+  ios: boolean
+  standalone: boolean
+  permission: NotificationPermission | 'unsupported'
+  subscribed: boolean
 }
 
-const DEVICE_ID_STORAGE_KEY = 'coms.push.deviceId'
-
-function readEnv(key: string): string {
-  const value = (import.meta.env as Record<string, string | undefined>)[key]
-  return typeof value === 'string' ? value.trim() : ''
+// What the settings control should show. iOS Safari only exposes push to a site that was added to
+// the home screen, so there an unsupported browser gets an install hint instead of a dead end.
+export function resolvePushState(env: PushEnvironment): PushUiState {
+  if (!env.supported) return env.ios && !env.standalone ? 'ios-install' : 'unsupported'
+  if (env.permission === 'denied') return 'denied'
+  return env.subscribed && env.permission === 'granted' ? 'on' : 'off'
 }
 
-export function getFirebasePushConfig(): FirebasePushConfig | null {
-  const config: FirebasePushConfig = {
-    apiKey: readEnv('VITE_FIREBASE_API_KEY'),
-    projectId: readEnv('VITE_FIREBASE_PROJECT_ID'),
-    appId: readEnv('VITE_FIREBASE_APP_ID'),
-    messagingSenderId: readEnv('VITE_FIREBASE_MESSAGING_SENDER_ID'),
-    vapidKey: readEnv('VITE_FIREBASE_VAPID_KEY'),
-  }
-  const complete = Object.values(config).every((entry) => entry.length > 0)
-  return complete ? config : null
-}
-
-// True only when the browser can run push AND the Firebase web config is
-// present. Callers gate the entire UI on this so an unconfigured deploy shows
-// nothing rather than a dead toggle.
 export function isPushSupported(): boolean {
   return (
     typeof navigator !== 'undefined' &&
-    'serviceWorker' in navigator &&
     typeof window !== 'undefined' &&
-    'Notification' in window &&
-    'PushManager' in window
+    'serviceWorker' in navigator &&
+    'PushManager' in window &&
+    'Notification' in window
   )
 }
 
-export function isPushConfigured(): boolean {
-  return getFirebasePushConfig() !== null
+function isIos(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 }
 
-export function isPushAvailable(): boolean {
-  return isPushSupported() && isPushConfigured()
+function isStandalone(): boolean {
+  if (typeof window === 'undefined') return false
+  const nav = navigator as Navigator & { standalone?: boolean }
+  return nav.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches === true
 }
 
-export type PushPermission = 'default' | 'granted' | 'denied' | 'unsupported'
-
-export function getPushPermission(): PushPermission {
-  if (!isPushSupported()) return 'unsupported'
-  return Notification.permission
-}
-
-// The backend has no per-device unregister endpoint, so a stable client id lets
-// re-subscribes upsert the same row instead of accumulating token rows.
-function getDeviceId(): string {
+async function currentSubscription(): Promise<PushSubscription | null> {
+  if (!isPushSupported()) return null
   try {
-    const existing = window.localStorage.getItem(DEVICE_ID_STORAGE_KEY)
-    if (existing) return existing
-    const generated =
-      typeof crypto !== 'undefined' && 'randomUUID' in crypto
-        ? crypto.randomUUID()
-        : `web-${Date.now()}-${Math.random().toString(36).slice(2)}`
-    window.localStorage.setItem(DEVICE_ID_STORAGE_KEY, generated)
-    return generated
+    // `ready` never settles when no service worker is registered (dev builds), so do not wait forever.
+    const registration = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+    ])
+    return registration ? await registration.pushManager.getSubscription() : null
   } catch {
-    return 'web'
+    return null
   }
 }
 
-// Loaded lazily and only when config is present, so the Firebase SDK never
-// enters the default bundle and an unconfigured build never resolves it. The
-// variable specifier plus the vite-ignore hint keep the bundler from trying to
-// pre-resolve a dependency that an unconfigured project has not installed.
-async function acquireFcmToken(config: FirebasePushConfig): Promise<string> {
-  const appModuleSpecifier = 'firebase/app'
-  const messagingModuleSpecifier = 'firebase/messaging'
-  const [appModule, messagingModule] = await Promise.all([
-    import(/* @vite-ignore */ appModuleSpecifier),
-    import(/* @vite-ignore */ messagingModuleSpecifier),
-  ])
-  const { initializeApp, getApps, getApp } = appModule
-  const { getMessaging, getToken } = messagingModule
+export async function readPushEnvironment(): Promise<PushEnvironment> {
+  const supported = isPushSupported()
+  return {
+    supported,
+    ios: isIos(),
+    standalone: isStandalone(),
+    permission: supported ? Notification.permission : 'unsupported',
+    subscribed: supported ? (await currentSubscription()) !== null : false,
+  }
+}
 
-  const app = getApps().length > 0 ? getApp() : initializeApp(config)
-  const messaging = getMessaging(app)
-  const registration = await navigator.serviceWorker.ready
-  const token = await getToken(messaging, {
-    vapidKey: config.vapidKey,
-    serviceWorkerRegistration: registration,
-  })
-  if (!token) throw new Error('푸시 토큰을 발급받지 못했습니다.')
-  return token
+function toServerKeys(subscription: PushSubscription) {
+  const json = subscription.toJSON()
+  return { endpoint: json.endpoint, keys: { p256dh: json.keys?.p256dh, auth: json.keys?.auth } }
+}
+
+function applicationServerKey(publicKey: string): Uint8Array {
+  const padded = publicKey.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(publicKey.length / 4) * 4, '=')
+  const raw = atob(padded)
+  return Uint8Array.from(raw, (char) => char.charCodeAt(0))
 }
 
 export type PushSubscribeResult =
@@ -112,12 +85,10 @@ export type PushSubscribeResult =
   | { status: 'unavailable' }
   | { status: 'error'; message: string }
 
-// Must be invoked from an explicit user gesture — Notification.requestPermission
-// only resolves to a real prompt inside one. Never call this on load.
+// Must be invoked from an explicit user gesture: Notification.requestPermission only shows a real
+// prompt inside one. Never call this on load.
 export async function subscribeToPush(): Promise<PushSubscribeResult> {
-  const config = getFirebasePushConfig()
-  if (!isPushSupported() || !config) return { status: 'unavailable' }
-
+  if (!isPushSupported()) return { status: 'unavailable' }
   let permission: NotificationPermission
   try {
     permission = await Notification.requestPermission()
@@ -126,43 +97,54 @@ export async function subscribeToPush(): Promise<PushSubscribeResult> {
   }
   if (permission !== 'granted') return { status: 'denied' }
 
+  let created: PushSubscription | null = null
   try {
-    const token = await acquireFcmToken(config)
-    await registerPushToken({ token, platform: 'web', deviceId: getDeviceId() })
+    const { publicKey } = (await request('/api/web-push/public-key')) as { publicKey: string }
+    const registration = await navigator.serviceWorker.ready
+    const existing = await registration.pushManager.getSubscription()
+    const subscription = existing ?? await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: applicationServerKey(publicKey) as BufferSource,
+    })
+    if (!existing) created = subscription
+    await requestNoContent('/api/web-push/subscriptions', {
+      method: 'POST',
+      body: JSON.stringify(toServerKeys(subscription)),
+    })
     return { status: 'subscribed' }
   } catch (err) {
-    const message = err instanceof Error ? err.message : '푸시 알림을 켜지 못했습니다.'
+    // Keep the browser and the server in agreement: no half-registered device.
+    await created?.unsubscribe().catch(() => false)
+    const message = err instanceof Error && err.message ? err.message : '알림을 켜지 못했습니다. 잠시 뒤 다시 시도해 주세요.'
     return { status: 'error', message }
   }
 }
 
-// Best-effort local teardown. The backend keeps the token (no unregister
-// endpoint) but deleting the FCM token stops delivery to this browser.
 export async function unsubscribeFromPush(): Promise<void> {
-  const config = getFirebasePushConfig()
-  if (!config) return
+  const subscription = await currentSubscription()
+  if (!subscription) return
   try {
-    const messagingModuleSpecifier = 'firebase/messaging'
-    const messagingModule = await import(/* @vite-ignore */ messagingModuleSpecifier)
-    const appModuleSpecifier = 'firebase/app'
-    const appModule = await import(/* @vite-ignore */ appModuleSpecifier)
-    const { getApps, getApp } = appModule
-    const { getMessaging, deleteToken } = messagingModule
-    if (getApps().length === 0) return
-    await deleteToken(getMessaging(getApp()))
+    await requestNoContent('/api/web-push/subscriptions', {
+      method: 'DELETE',
+      body: JSON.stringify({ endpoint: subscription.endpoint }),
+    })
   } catch {
-    // Nothing actionable — the local token is gone or was never issued.
+    // The server prunes a dead endpoint on its next send; the device still stops below.
   }
+  await subscription.unsubscribe().catch(() => false)
 }
 
-// Secondary server-side gate: even a client-configured build should hide push
-// when ops has not turned it on. Resilient — availability failing closed means
-// the caller simply keeps the feature hidden.
-export async function isPushEnabledOnServer(): Promise<boolean> {
+// An already-subscribed browser is registered again on settings load, so a device that was last
+// used by another account (or whose row was pruned) is bound to whoever is signed in now.
+export async function rebindExistingSubscription(): Promise<void> {
+  const subscription = await currentSubscription()
+  if (!subscription || Notification.permission !== 'granted') return
   try {
-    const config = await getMobileAppConfig()
-    return config.pushEnabled !== false
+    await requestNoContent('/api/web-push/subscriptions', {
+      method: 'POST',
+      body: JSON.stringify(toServerKeys(subscription)),
+    })
   } catch {
-    return false
+    // Best effort.
   }
 }
