@@ -145,6 +145,31 @@ test.describe('recruiting mode drives the public wording', () => {
   })
 })
 
+test('a 409 on submit shows the server message, keeps the answers, and flips the page to closed', async ({ page }) => {
+  let current = settings()
+  await mockVisitor(page, current)
+  await page.route('**/api/site-settings', (route) => route.fulfill({ json: current }))
+  await page.route('**/api/recruit/apply', (route) => {
+    current = settings({ recruitMode: 'CLOSED' })
+    return route.fulfill({ status: 409, json: { message: '지금은 모집 기간이 아닙니다.' } })
+  })
+  await page.goto('/recruit')
+  await page.locator('#name').fill('홍길동')
+  await page.locator('#studentId').fill('2026000001')
+  await page.locator('#department').fill('컴퓨터정보공학부')
+  await page.locator('#phone').fill('010-1234-5678')
+  await page.locator('#email').fill('a@example.com')
+  await page.locator('#motive').fill('배우고 싶어요')
+  await page.locator('#expectation').fill('성장하고 싶어요')
+  await page.getByRole('checkbox', { name: /개인정보 수집·이용에 동의/ }).check()
+  await page.getByRole('button', { name: /지원서 제출|제출하기/ }).click()
+
+  const closed = page.getByTestId('recruit-closed')
+  await expect(closed.getByRole('alert')).toContainText('지금은 모집 기간이 아닙니다.')
+  await expect(page.getByTestId('recruit-alert')).toBeVisible()
+  await expect(page.locator('#motive')).toHaveCount(0)
+})
+
 test.describe('recruit alert sign-up', () => {
   test.beforeEach(async ({ page }) => {
     await mockVisitor(page, settings({ recruitMode: 'CLOSED' }))
