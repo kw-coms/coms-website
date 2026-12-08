@@ -10,11 +10,13 @@ public class StudyGroup {
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
     public enum Status { PROPOSED, RECRUITING, ACTIVE, ENDED }
+    public enum Kind { STUDY, CLUB }
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
     @Column(nullable = false, length = 120) private String name;
     @Column(columnDefinition = "TEXT") private String description;
     @Column(name = "topic_tags", length = 500) private String topicTags;
     @Column(name = "leader_student_id", length = 50) private String leaderStudentId;
+    @Enumerated(EnumType.STRING) @Column(nullable = false, length = 10) private Kind kind = Kind.STUDY;
     @Column(nullable = false, length = 40) private String term;
     @Column(name = "schedule_text", length = 200) private String schedule;
     @Column(length = 200) private String place;
@@ -34,6 +36,8 @@ public class StudyGroup {
     public void setTopicTags(String value) { topicTags = value; }
     public String getLeaderStudentId() { return leaderStudentId; }
     public void setLeaderStudentId(String value) { leaderStudentId = value; }
+    public Kind getKind() { return kind; }
+    public void setKind(Kind value) { kind = value; }
     public String getTerm() { return term; }
     public void setTerm(String value) { term = value; }
     public String getSchedule() { return schedule; }
