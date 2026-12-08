@@ -66,6 +66,7 @@ export default function ClubRecords() {
               <p className="apple-copy mt-3 max-w-2xl break-words text-base sm:text-lg">대회와 공모전에서 우리가 남긴 결과를 해마다 모았어요.</p>
             </div>
             <div className="flex flex-wrap gap-2 max-md:w-full">
+              <Link to="/cohorts" className="apple-action-secondary inline-flex min-h-11 items-center justify-center px-5 text-sm max-md:flex-1">기수 아카이브</Link>
               {staff && <Link to="/admin?tab=club-records" className="apple-action-secondary inline-flex min-h-11 items-center justify-center px-5 text-sm max-md:flex-1">운영 화면</Link>}
               {canSubmit && (
                 <button type="button" onClick={() => setSubmitting((open) => !open)} aria-expanded={submitting}

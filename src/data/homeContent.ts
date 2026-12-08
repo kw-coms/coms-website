@@ -21,7 +21,6 @@ import {
   Users,
   Crown,
   Trophy,
-  Archive,
   type LucideIcon,
 } from 'lucide-react'
 import { ActivityCategory } from '../contract/enums'
@@ -497,7 +496,6 @@ export const navGroups: NavGroup[] = [
       { id: 'activities', label: '활동', sub: 'Activities', path: '/activities', icon: Sparkles, keywords: '세미나·스터디' },
       { id: 'albums', label: '사진첩', sub: 'Albums', path: '/albums', icon: Images, keywords: '사진 앨범 행사 MT 해커톤' },
       { id: 'records', label: '수상 기록', sub: 'Records', path: '/records', icon: Trophy, keywords: '수상 대회 입상 메달 ICPC UCPC SCPC CTF 해커톤 공모전 기록' },
-      { id: 'cohorts', label: '기수 아카이브', sub: 'Cohorts', path: '/cohorts', icon: Archive, keywords: '기수 학기 역대 회원 연혁 히스토리' },
       { id: 'projects', label: '프로젝트', sub: 'Projects', path: '/projects', icon: CircuitBoard, keywords: '실전 제작' },
       { id: 'booking', label: '예약·대여', sub: 'Booking', path: '/booking', icon: CalendarClock, auth: true, keywords: '403호 동아리방 예약 장비 대여 노트북 빌리기' },
       { id: 'contact', label: '협업 제안', sub: 'Collaborate', path: '/contact', icon: HeartHandshake, keywords: '문의 공동 행사 연합' },

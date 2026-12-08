@@ -14,7 +14,6 @@ const ROUTES = [
   ['동아리', '활동', '/activities'],
   ['동아리', '사진첩', '/albums'],
   ['동아리', '수상 기록', '/records'],
-  ['동아리', '기수 아카이브', '/cohorts'],
   ['배움', '스터디 자료', '/study'],
   ['배움', '알고리즘 문제', '/study/algorithms'],
   ['배움', 'CTF 문제실', '/study/ctf'],
@@ -51,7 +50,7 @@ test('member and tool destinations keep their order under task headings across m
 
   const footer = page.getByRole('navigation', { name: '사이트맵' })
   await expect(footer.locator('.nav-footer-subsection')).toHaveText(['소식·자료', '동아리 활동', '모임 준비', '활동 운영', '부원 작품'])
-  await expect(footer.getByRole('link')).toHaveCount(31)
+  await expect(footer.getByRole('link')).toHaveCount(30)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: '메뉴 열기' }).click()
