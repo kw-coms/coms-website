@@ -899,3 +899,48 @@
 	cursor: pointer;
 }
 
+
+/* 외부 대회: 동아리 일정과 구분되도록 채우지 않고 윤곽선만 두는 조용한 스타일. 색은 회원이 고른 강조색을 따른다. */
+.calendar-external-chip {
+	display: inline-flex;
+	min-height: 2.75rem;
+	align-items: center;
+	gap: 0.4rem;
+	border: 1px dashed var(--app-hairline);
+	border-radius: var(--r-pill);
+	background: transparent;
+	padding: 0.25rem 0.95rem;
+	color: var(--app-muted);
+	font-size: 0.82rem;
+	font-weight: 800;
+	cursor: pointer;
+}
+
+.calendar-external-chip.is-on {
+	border-style: solid;
+	border-color: color-mix(in srgb, var(--app-accent) 55%, var(--app-hairline));
+	background: color-mix(in srgb, var(--app-accent) 8%, var(--app-surface));
+	color: var(--app-text);
+}
+
+.calendar-external-chip-count {
+	min-width: 1.2rem;
+	border-radius: var(--r-pill);
+	background: color-mix(in srgb, var(--app-accent) 16%, var(--app-surface));
+	padding: 0 0.35rem;
+	font-size: 0.72rem;
+	text-align: center;
+}
+
+.calendar-external-link {
+	display: inline-flex;
+	min-height: 2.25rem;
+	align-items: center;
+	gap: 0.3rem;
+	margin-top: 0.35rem;
+	color: var(--app-accent-text);
+	font-size: 0.8rem;
+	font-weight: 800;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}

@@ -1,9 +1,11 @@
 import PageHeading from '../../components/PageHeading'
 import { useState, useSyncExternalStore } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { confirmDialog } from '../../components/common/ConfirmDialog'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Download } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, ExternalLink, Trophy } from 'lucide-react'
+import { listExternalContests } from '../../services/contestApi'
 import {
   deleteClubActivity,
   deleteRecurringScheduleException,
@@ -22,6 +24,7 @@ import { calendarWeekdays, calendarMonthOptions } from '../../data/homeContent'
 import {
   SCHEDULE_OCCURRENCES_QUERY_KEY,
   buildCalendarMonth,
+  formatActivityDate,
   parseLocalDate,
   useClubActivities,
   useScheduleOccurrences,
@@ -46,6 +49,16 @@ function usePhone() {
   )
 }
 
+const EXTERNAL_PREF_KEY = 'coms:calendar:external-contests'
+const EXTERNAL_CATEGORY_KEY = 'coms:calendar:external-category'
+const readExternalPref = () => {
+  try { return localStorage.getItem(EXTERNAL_PREF_KEY) !== 'off' } catch { return true }
+}
+const readExternalCategory = () => {
+  try { const value = localStorage.getItem(EXTERNAL_CATEGORY_KEY); return value === 'ALGORITHM' || value === 'CTF' ? value : 'ALL' } catch { return 'ALL' }
+}
+const KST_MS = 9 * 3_600_000
+
 const WEEKDAY_SHORT = ['일', '월', '화', '수', '목', '금', '토']
 const WEEKDAY_LONG = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일']
 
@@ -69,6 +82,31 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
   const [exceptionEditor, setExceptionEditor] = useState(null)
   const [exceptionSaving, setExceptionSaving] = useState(false)
 
+  const [showExternal, setShowExternal] = useState(readExternalPref)
+  const [externalCategory, setExternalCategory] = useState(readExternalCategory)
+  const toggleExternal = () => {
+    const next = !showExternal
+    setShowExternal(next)
+    try { localStorage.setItem(EXTERNAL_PREF_KEY, next ? 'on' : 'off') } catch { /* private mode: the choice just lasts this visit */ }
+  }
+  const changeExternalCategory = (value: string) => {
+    setExternalCategory(value)
+    try { localStorage.setItem(EXTERNAL_CATEGORY_KEY, value) } catch { /* private mode: the choice just lasts this visit */ }
+  }
+  // The month in Seoul time (the contests are UTC instants), so a contest at 01:00 KST on the 1st is found.
+  const monthFrom = new Date(Date.UTC(selectedYear, selectedMonth, 1) - KST_MS).toISOString()
+  const monthTo = new Date(Date.UTC(selectedYear, selectedMonth + 1, 1) - KST_MS).toISOString()
+  const contestsQuery = useQuery({
+    queryKey: ['external-contests', monthFrom],
+    queryFn: () => listExternalContests(monthFrom, monthTo),
+    enabled: Boolean(user) && showExternal,
+    staleTime: 5 * 60_000,
+    retry: 1,
+  })
+  const externalContests = user && showExternal
+    ? (contestsQuery.data ?? []).filter((contest) => externalCategory === 'ALL' || contest.category === externalCategory)
+    : []
+
   const occurrences = useScheduleOccurrences(selectedYear, selectedMonth)
   const scheduleItems = (user ? records || [] : []).filter((item) => item.kind === 'SCHEDULE' && item.eventDate)
   const calendarMonth = buildCalendarMonth(new Date(selectedYear, selectedMonth, 1))
@@ -76,6 +114,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
     calendarMonth,
     scheduleItems,
     recurringOccurrences: user ? occurrences : [],
+    externalContests,
   })
   const hasAnyEvent = Object.values(eventsByDay).some((list) => Array.isArray(list) && list.length > 0)
   const isLocked = !authLoading && !user
@@ -297,6 +336,12 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
 
   // One quiet line under a row's title, from what the event actually has.
   const eventSubtitle = (event) => {
+    if (event.external) {
+      const when = event.range && event.startDate !== event.endDate
+        ? `${formatActivityDate(event.startDate)} ~ ${formatActivityDate(event.endDate)}`
+        : ''
+      return ['외부 대회', event.sourceLabel, `${event.duration} 진행`, when].filter(Boolean).join(' · ')
+    }
     const first = parseLocalDate(event.startDate)
     const last = parseLocalDate(event.endDate)
     const range = event.range && first && last && event.startDate !== event.endDate
@@ -310,6 +355,14 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
     && event.startTime <= nowHhmm && nowHhmm < event.endTime
 
   const renderTime = (event) => {
+    if (event.external) {
+      return (
+        <>
+          <strong>{event.startTime}</strong>
+          <span>KST</span>
+        </>
+      )
+    }
     if (!event.startTime) return <strong>종일</strong>
     const deadline = !event.endTime && event.startTime >= '23:00'
     return (
@@ -323,7 +376,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
   const renderAgendaRow = (event, { manage = false } = {}) => (
     <li
       key={`agenda-${event.id}`}
-      className={`cal-row ${event.canceled ? 'cal-row-canceled' : ''}`}
+      className={`cal-row ${event.external ? 'cal-row-external' : ''} ${event.canceled ? 'cal-row-canceled' : ''}`}
       style={event.colorHex ? { '--calendar-event-color': event.colorHex } as React.CSSProperties : undefined}
     >
       <div className="cal-row-time">{renderTime(event)}</div>
@@ -334,13 +387,19 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
         </p>
         {eventSubtitle(event) && <p className="cal-row-sub">{eventSubtitle(event)}</p>}
         {event.description && <p className="cal-row-desc">{event.description}</p>}
-        {manage && isAdmin && !event.recurring && (
+        {event.external && (
+          <a href={event.url} target="_blank" rel="noopener noreferrer" className="calendar-external-link">
+            <ExternalLink size={13} aria-hidden="true" />
+            대회 페이지 열기 (새 탭)
+          </a>
+        )}
+        {manage && isAdmin && !event.recurring && !event.external && (
           <div className="cal-row-actions">
             <button type="button" onClick={() => startDateEdit(event)}>날짜 일정 수정 시작</button>
             <button type="button" className="is-danger" onClick={() => deleteDateSchedule(event)}>날짜 일정 삭제</button>
           </div>
         )}
-        {manage && isAdmin && event.recurring && (
+        {manage && isAdmin && event.recurring && !event.external && (
           <div className="cal-row-actions">
             {!event.canceled && (
               <button type="button" onClick={() => cancelRecurringOccurrence(event)} disabled={exceptionSaving}>이번 일정 취소</button>
@@ -384,7 +443,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
     // showTitle day) so each event becomes a single VEVENT.
     const events = Object.values(eventsByDay)
       .flatMap((dayEvents) => (Array.isArray(dayEvents) ? dayEvents : []))
-      .filter((event) => !event.canceled && !(event.range && !event.showTitle))
+      .filter((event) => !event.external && !event.canceled && !(event.range && !event.showTitle))
 
     if (events.length === 0) {
       showToast({ message: '내보낼 일정이 없습니다.', tone: 'default' })
@@ -483,9 +542,10 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
             {visible.map((event) => (
               <span
                 key={event.id}
-                className={`cal-event ${event.range ? `cal-event-range cal-event-range-${event.segment}` : ''} ${event.range && column === 0 && event.segment !== 'start' ? 'cal-event-wrap' : ''} ${event.recurring ? 'cal-event-recurring' : ''} ${event.canceled ? 'cal-event-canceled' : ''}`}
+                className={`cal-event ${event.external ? 'cal-event-external' : ''} ${event.range ? `cal-event-range cal-event-range-${event.segment}` : ''} ${event.range && column === 0 && event.segment !== 'start' ? 'cal-event-wrap' : ''} ${event.recurring ? 'cal-event-recurring' : ''} ${event.canceled ? 'cal-event-canceled' : ''}`}
                 style={event.colorHex ? { '--calendar-event-color': event.colorHex } as React.CSSProperties : undefined}
               >
+                {event.external && event.showTitle && <b className="calendar-source-badge">{event.sourceLabel}</b>}
                 {event.showTitle || (event.range && column === 0) ? event.title : ''}
               </span>
             ))}
@@ -576,8 +636,36 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
             <span className="cal-export-long" aria-hidden="true">캘린더 내보내기 (.ics)</span>
             <span className="cal-export-short" aria-hidden="true">내보내기</span>
           </button>
+          {user && (
+            <button
+              type="button"
+              onClick={toggleExternal}
+              aria-pressed={showExternal}
+              data-testid="calendar-external-toggle"
+              title="Codeforces·CTFtime의 예정 대회를 달력에 겹쳐 보여줍니다"
+              className={`calendar-external-chip ${showExternal ? 'is-on' : ''}`}
+            >
+              <Trophy size={14} aria-hidden="true" />
+              외부 대회
+              {showExternal && contestsQuery.isSuccess && <span className="calendar-external-chip-count">{externalContests.length}</span>}
+            </button>
+          )}
+          {user && showExternal && (
+            <label>
+              <span>대회 분야</span>
+              <select value={externalCategory} onChange={(event) => changeExternalCategory(event.target.value)} aria-label="외부 대회 분야" data-testid="calendar-external-category">
+                <option value="ALL">전체</option>
+                <option value="ALGORITHM">알고리즘</option>
+                <option value="CTF">CTF</option>
+              </select>
+            </label>
+          )}
         </div>
         </div>
+
+        {user && showExternal && contestsQuery.isError && (
+          <p role="status" className="mt-2 text-sm text-[var(--app-muted)]">외부 대회 일정을 불러오지 못했습니다. 동아리 일정은 그대로 볼 수 있어요.</p>
+        )}
 
         <CalendarSubscribePanel loggedIn={Boolean(user)} />
 

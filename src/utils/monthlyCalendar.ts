@@ -101,10 +101,76 @@ interface RecurringOccurrence {
   canceled?: boolean
 }
 
-export function buildCalendarDayEvents({ calendarMonth, scheduleItems = [], recurringOccurrences = [] }: {
+interface ExternalContestInput {
+  source: string
+  title: string
+  startAt: string
+  endAt: string
+  url: string
+}
+
+// External contests come as UTC instants; the club shows Seoul time. Shifting by the fixed +9h and
+// reading the UTC fields gives the Seoul date and clock without depending on the browser's zone.
+const KST_OFFSET_MS = 9 * 3_600_000
+export function kstParts(iso: string) {
+  const text = new Date(Date.parse(iso) + KST_OFFSET_MS).toISOString()
+  return { date: text.slice(0, 10), time: text.slice(11, 16) }
+}
+
+export const CONTEST_SOURCE_LABEL: Record<string, string> = { CODEFORCES: 'CF', CTFTIME: 'CTF', ATCODER: 'AC' }
+
+/** "2시간", "1일 6시간", "45분". */
+export function formatContestDuration(startAt: string, endAt: string) {
+  const minutes = Math.max(0, Math.round((Date.parse(endAt) - Date.parse(startAt)) / 60_000))
+  const days = Math.floor(minutes / 1440)
+  const hours = Math.floor((minutes % 1440) / 60)
+  const rest = minutes % 60
+  return [days && `${days}일`, hours && `${hours}시간`, !days && rest && `${rest}분`].filter(Boolean).join(' ') || '0분'
+}
+
+function addExternalContests(eventsByDay, contests: ExternalContestInput[], calendarMonth: CalendarMonth) {
+  contests.forEach((contest) => {
+    const start = kstParts(contest.startAt)
+    const end = kstParts(contest.endAt)
+    const startDate = parseLocalDate(start.date)
+    const endDate = parseLocalDate(end.date)
+    if (!startDate || !endDate) return
+    const clamped = clampRange(startDate, endDate, calendarMonth)
+    if (!clamped) return
+    const duration = formatContestDuration(contest.startAt, contest.endAt)
+    const sourceLabel = CONTEST_SOURCE_LABEL[contest.source] || contest.source
+    for (let date = new Date(clamped.visibleStart); date <= clamped.visibleEnd; date.setDate(date.getDate() + 1)) {
+      const current = new Date(date)
+      const dateKey = toLocalDateString(current)
+      pushDay(eventsByDay, current, {
+        sourceType: 'external',
+        external: true,
+        id: `external-${contest.source}-${contest.url}-${dateKey}`,
+        title: contest.title,
+        date: dateKey,
+        startDate: toLocalDateString(startDate),
+        endDate: toLocalDateString(endDate),
+        startTime: start.time,
+        endTime: end.time,
+        timeLabel: `KST ${formatTimeLabel(start.time, end.time)}`,
+        duration,
+        sourceLabel,
+        url: contest.url,
+        colorHex: '',
+        recurring: false,
+        range: startDate.getTime() !== endDate.getTime(),
+        segment: segmentFor(current, startDate, endDate),
+        showTitle: current.getTime() === clamped.visibleStart.getTime(),
+      })
+    }
+  })
+}
+
+export function buildCalendarDayEvents({ calendarMonth, scheduleItems = [], recurringOccurrences = [], externalContests = [] }: {
   calendarMonth: CalendarMonth
   scheduleItems?: ScheduleItem[]
   recurringOccurrences?: RecurringOccurrence[]
+  externalContests?: ExternalContestInput[]
 }) {
   const eventsByDay = {}
 
@@ -169,6 +235,8 @@ export function buildCalendarDayEvents({ calendarMonth, scheduleItems = [], recu
       showTitle: true,
     })
   })
+
+  addExternalContests(eventsByDay, externalContests, calendarMonth)
 
   return sortDayEvents(eventsByDay)
 }
