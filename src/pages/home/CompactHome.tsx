@@ -7,6 +7,7 @@ import { navGroups } from '../../data/homeContent'
 import type { SiteSettings } from '../../services/siteSettingsApi'
 import { isFullPageLink } from '../../utils/fullPageLink'
 import { useSiteLayout } from '../../utils/siteLayout'
+import { recruitState } from '../../utils/recruitState'
 import './compact-home.css'
 
 const navItems = navGroups.flatMap((group) => group.items)
@@ -102,10 +103,10 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
 
       {!member && (
         <div id="recruit" className="compact-home__recruit">
-          <p className="compact-home__status">{settings.recruitCohort} {settings.recruitmentStatus}</p>
+          <p className="compact-home__status">{settings.recruitCohort} {recruitState(settings).label}</p>
           <p className="compact-home__period">{settings.recruitmentPeriod}</p>
           <div className="compact-home__actions">
-            <Link className="compact-home__primary" to="/recruit">지원하기 <ArrowRight size={17} aria-hidden="true" /></Link>
+            <Link className="compact-home__primary" to="/recruit">{recruitState(settings).canApply ? '지원하기' : '모집 알림 받기'} <ArrowRight size={17} aria-hidden="true" /></Link>
             <Link className="compact-home__secondary" to="/recruit-notice">모집 공지</Link>
           </div>
         </div>

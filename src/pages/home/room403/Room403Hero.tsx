@@ -7,6 +7,7 @@ import { isFullPageLink } from '../../../utils/fullPageLink'
 import { useRoomPresence } from '../../../hooks/useRoomPresence'
 import Room403Drawing from './Room403Drawing'
 import { ZONES, routesFor, zoneName, type ZoneId } from './zones'
+import { recruitState } from '../../../utils/recruitState'
 import './room403.css'
 
 type Props = {
@@ -39,8 +40,9 @@ function termLabel() {
 
 // The door shows "열림" only when the public settings loaded and say recruiting is on.
 function isRecruitOpen(settings: SiteSettings, loaded: boolean) {
-  const status = settings.recruitmentStatus
-  return loaded && /모집\s*중|상시/.test(status) && !/마감|종료/.test(status)
+  const state = recruitState(settings)
+  if (state.phase === 'legacy') return loaded && /모집\s*중|상시/.test(settings.recruitmentStatus) && !/마감|종료/.test(settings.recruitmentStatus)
+  return loaded && state.canApply
 }
 
 // Only what the public site already knows is shown live (recruit settings, the activity timeline,
@@ -61,7 +63,7 @@ function zoneCopy(id: ZoneId, { settings, activity, recentActivity, member }: Pr
       return { line: '활동 일정과 기록', meta: '세미나 · 행사 · 해커톤' }
     case 'door':
       if (member) return { line: '403호 예약 · 장비 대여', meta: '예약·대여 · 회원 도구' }
-      return { line: `${settings.recruitCohort} ${settings.recruitmentStatus}`, meta: `회비 ${settings.recruitFee} · ${settings.recruitRoom}` }
+      return { line: `${settings.recruitCohort} ${recruitState(settings).label}`, meta: `회비 ${settings.recruitFee} · ${settings.recruitRoom}` }
     default:
       return { line: '알고리즘 문제와 CTF', meta: '코드를 제출하면 바로 채점' }
   }
@@ -109,7 +111,8 @@ export default function Room403Hero(props: Props) {
     onFocus: () => setFocused(id),
     onBlur: () => setFocused((current) => (current === id ? null : current)),
   })
-  const apply = `${settings.recruitCohort} 모집`
+  const canApply = recruitState(settings).canApply
+  const apply = canApply ? `${settings.recruitCohort} 모집` : `${settings.recruitCohort} 모집 알림`
 
   return (
     <div className="r4-wrap">
@@ -141,7 +144,7 @@ export default function Room403Hero(props: Props) {
                 <div className="r4-r"><span>연혁</span><span>{FOUNDED_YEAR}년 창립 · {years}주년</span></div>
                 <div className="r4-r"><span>학기</span><span>{year}학년도 {term}학기</span></div>
                 <div className="r4-cta-row">
-                  <Link className="r4-cta" to={member ? '/study/groups' : '/recruit'}>{member ? '스터디 모임' : apply} <span>{member ? '찾아보기 →' : '지원서 →'}</span></Link>
+                  <Link className="r4-cta" to={member ? '/study/groups' : '/recruit'}>{member ? '스터디 모임' : apply} <span>{member ? '찾아보기 →' : canApply ? '지원서 →' : '신청 →'}</span></Link>
                   <Link className="r4-notice" to={member ? '/notices' : '/recruit-notice'}>{member ? '공지' : '모집 공지'}</Link>
                 </div>
                 {!member && <p className="r4-period">모집 기간 {settings.recruitmentPeriod}</p>}
@@ -153,7 +156,7 @@ export default function Room403Hero(props: Props) {
       {mobile && (
         <>
           <div className="r4-mtb">
-            <Link className="r4-btn" to={member ? '/study/groups' : '/recruit'}>{member ? '스터디 모임 찾아보기' : `${apply} · 지원하기`} <ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link className="r4-btn" to={member ? '/study/groups' : '/recruit'}>{member ? '스터디 모임 찾아보기' : `${apply} · ${canApply ? '지원하기' : '알림 받기'}`} <ArrowRight size={16} aria-hidden="true" /></Link>
             <Link className="r4-btn-sub" to={member ? '/notices' : '/recruit-notice'}>{member ? '공지' : '모집 공지'}</Link>
             {!member && <p className="r4-period">모집 기간 {settings.recruitmentPeriod}</p>}
           </div>

@@ -1,4 +1,5 @@
 import { request, requestOptional } from './apiClient'
+import type { RecruitMode } from '../utils/recruitState'
 
 // 동아리방 출입 비밀번호 — 회원(USER) 이상 전용 endpoint.
 export function getClubRoom(): Promise<{ doorCode: string }> {
@@ -29,6 +30,12 @@ export type SiteSettings = {
   homeHeroCopy: string
   contactLinks: SiteSettingsContactLink[]
   askEnabled: boolean
+  // Left out by payloads from before the recruit mode existed; recruitState() then reads the status text.
+  recruitMode?: RecruitMode
+  // Seoul date-time without a zone, e.g. "2026-12-20T09:00:00".
+  recruitStartAt?: string | null
+  recruitEndAt?: string | null
+  recruitApplyUrl: string
 }
 
 export type AdminSiteSettings = SiteSettings & { askInboxEmail: string }
@@ -45,6 +52,7 @@ export const defaultSiteSettings: SiteSettings = {
   homeHeroCopy: '배우고, 만들고, 성장하는 광운대학교 컴퓨터 학술동아리.',
   contactLinks: [{ label: 'Mail', href: 'mailto:kwcoms69@gmail.com' }],
   askEnabled: false,
+  recruitApplyUrl: '',
 }
 
 export const defaultAdminSiteSettings: AdminSiteSettings = { ...defaultSiteSettings, askInboxEmail: '' }
@@ -64,6 +72,10 @@ function cleanLinks(value: unknown): SiteSettingsContactLink[] {
   return links.length > 0 ? links : defaultSiteSettings.contactLinks
 }
 
+function isRecruitMode(value: unknown): value is RecruitMode {
+  return value === 'ALWAYS_OPEN' || value === 'PERIOD' || value === 'CLOSED'
+}
+
 export function normalizeSiteSettings(value: Partial<SiteSettings> | null | undefined): SiteSettings {
   return {
     semesterLabel: clean(value?.semesterLabel) || defaultSiteSettings.semesterLabel,
@@ -77,6 +89,10 @@ export function normalizeSiteSettings(value: Partial<SiteSettings> | null | unde
     homeHeroCopy: clean(value?.homeHeroCopy) || defaultSiteSettings.homeHeroCopy,
     contactLinks: cleanLinks(value?.contactLinks),
     askEnabled: value?.askEnabled === true,
+    recruitMode: isRecruitMode(value?.recruitMode) ? value.recruitMode : undefined,
+    recruitStartAt: clean(value?.recruitStartAt) || null,
+    recruitEndAt: clean(value?.recruitEndAt) || null,
+    recruitApplyUrl: clean(value?.recruitApplyUrl),
   }
 }
 
