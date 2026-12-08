@@ -80,6 +80,8 @@ interface ScheduleItem {
   kind?: string
   id?: string | number
   title?: string
+  description?: string
+  categoryName?: string
   eventDate?: string | null
   endDate?: string | null
   startTime?: string
@@ -124,6 +126,9 @@ export function buildCalendarDayEvents({ calendarMonth, scheduleItems = [], recu
           sourceType: 'date',
           id: `schedule-${item.id}-${dateKey}`,
           title: item.title,
+          // Only what the activity has, so the day panel never prints an empty line.
+          ...(item.description ? { description: item.description } : {}),
+          ...(item.categoryName ? { categoryName: item.categoryName } : {}),
           date: dateKey,
           startDate: toLocalDateString(startDate),
           endDate: toLocalDateString(endDate),
@@ -174,29 +179,4 @@ export function visibleDayEvents(events, limit = 3) {
     visible: list.slice(0, limit),
     overflowCount: Math.max(0, list.length - limit),
   }
-}
-
-export function buildMonthEventSummary({ eventsByDay = {}, calendarMonth, today = new Date(), limit = 3 }) {
-  const todayKey = toLocalDateString(today)
-  const seen = new Set()
-  const events = Object.values(eventsByDay)
-    .flatMap((dayEvents) => Array.isArray(dayEvents) ? dayEvents : [])
-    .filter((event) => {
-      if (!event?.date) return false
-      if (event.date < todayKey) return false
-      if (event.range && !event.showTitle) return false
-      const key = `${event.sourceType || 'event'}-${event.activityId || event.recurringScheduleId || event.id}-${event.date}`
-      if (seen.has(key)) return false
-      seen.add(key)
-      return true
-    })
-    .sort((a, b) => {
-      const byDate = (a.date || '').localeCompare(b.date || '')
-      if (byDate !== 0) return byDate
-      const byTime = (a.startTime || '').localeCompare(b.startTime || '')
-      if (byTime !== 0) return byTime
-      return (a.title || '').localeCompare(b.title || '')
-    })
-
-  return events.slice(0, limit)
 }

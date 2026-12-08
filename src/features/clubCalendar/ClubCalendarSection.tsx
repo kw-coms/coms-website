@@ -1,9 +1,9 @@
 import PageHeading from '../../components/PageHeading'
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { confirmDialog } from '../../components/common/ConfirmDialog'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, Download, Repeat, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download } from 'lucide-react'
 import {
   deleteClubActivity,
   deleteRecurringScheduleException,
@@ -13,7 +13,6 @@ import {
   CALENDAR_MAX_YEAR,
   CALENDAR_MIN_YEAR,
   buildCalendarDayEvents,
-  buildMonthEventSummary,
   parseCalendarYear,
   visibleDayEvents,
 } from '../../utils/monthlyCalendar'
@@ -23,7 +22,6 @@ import { calendarWeekdays, calendarMonthOptions } from '../../data/homeContent'
 import {
   SCHEDULE_OCCURRENCES_QUERY_KEY,
   buildCalendarMonth,
-  formatActivityDate,
   parseLocalDate,
   useClubActivities,
   useScheduleOccurrences,
@@ -31,21 +29,40 @@ import {
 import { CalendarScheduleComposer } from './CalendarScheduleComposer'
 import { CalendarSubscribePanel } from './CalendarSubscribePanel'
 import { canManageContent } from '../../utils/roleAccess'
+import { seoulMinute } from '../../utils/bookingTime'
 import { usePermissions } from '../../contexts/usePermissions'
+
+const PHONE_QUERY = '(max-width: 759px)'
+// Phones open a day under its week; wider screens keep it in a panel beside the grid.
+function usePhone() {
+  return useSyncExternalStore(
+    (notify) => {
+      const query = window.matchMedia(PHONE_QUERY)
+      query.addEventListener('change', notify)
+      return () => query.removeEventListener('change', notify)
+    },
+    () => window.matchMedia(PHONE_QUERY).matches,
+    () => false,
+  )
+}
+
+const WEEKDAY_SHORT = ['일', '월', '화', '수', '목', '금', '토']
+const WEEKDAY_LONG = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일']
 
 function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
   const navigate = useNavigate()
+  const phone = usePhone()
   const queryClient = useQueryClient()
   const { user, authLoading, records, loading, loadError, prependActivity, mergeActivity, removeActivity } = useClubActivities('일정을 불러오지 못했습니다.')
   const { permissions } = usePermissions()
-  const initialCalendarDate = new Date()
+  // Opens on the club's (Seoul) month, whatever the browser's time zone.
+  const [initialYear, initialMonth] = seoulMinute().split('-').map(Number)
   const error = loadError
-  const [selectedYear, setSelectedYear] = useState(initialCalendarDate.getFullYear())
+  const [selectedYear, setSelectedYear] = useState(initialYear)
   // What is typed in the year box while it is not a usable year yet; null shows selectedYear.
   const [yearDraft, setYearDraft] = useState<string | null>(null)
-  const [selectedMonth, setSelectedMonth] = useState(initialCalendarDate.getMonth())
+  const [selectedMonth, setSelectedMonth] = useState(initialMonth - 1)
   const [selectedDay, setSelectedDay] = useState(null)
-  const [selectedEventId, setSelectedEventId] = useState(null)
   const [editingDateSchedule, setEditingDateSchedule] = useState(null)
   const [calendarNotice, setCalendarNotice] = useState('')
   const [calendarActionError, setCalendarActionError] = useState('')
@@ -66,14 +83,50 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
   // On its own page (/monthly-calendar) this is the only page-level heading, so it is the
   // <h1>; embedded in the home page (compact), which has its own <h1>, it stays an <h2>.
   const Heading = compact ? 'h2' : PageHeading
-  const selectedDayEvents = selectedDay ? eventsByDay[selectedDay] || [] : []
-  const activeSelectedEventId = selectedDayEvents.some((event) => event.id === selectedEventId) ? selectedEventId : null
-  const monthSummary = buildMonthEventSummary({
-    eventsByDay,
-    calendarMonth,
-    today: new Date(),
-    limit: 3,
-  })
+  const MonthHeading = compact ? 'h3' : 'h2'
+  // The club runs on Seoul time: "today" and "진행 중" must not follow the browser's own time zone.
+  const [seoulDay, nowHhmm] = seoulMinute().split('T')
+  const [nowYear, nowMonth, nowDate] = seoulDay.split('-').map(Number)
+  const todayDay = nowYear === selectedYear && nowMonth - 1 === selectedMonth ? nowDate : null
+  // The panel always shows a day: the one picked, else today when the month is on screen, else the 1st.
+  const activeDay = selectedDay ?? todayDay ?? 1
+  const activeDayEvents = eventsByDay[activeDay] || []
+  const activeDate = new Date(selectedYear, selectedMonth, activeDay)
+  const isActiveToday = todayDay === activeDay
+  const prevMonthLength = new Date(selectedYear, selectedMonth, 0).getDate()
+  // A multi-day event is one line in "remaining" lists: only the first day that passes `keep`
+  // counts, so a range that began before the month (or before today) is still listed once.
+  // A range already in the picked day's panel is not listed again under a later day.
+  const groupsWhere = (keep) => {
+    const seenRanges = new Set(activeDayEvents.filter((event) => event.range).map((event) => event.activityId))
+    return calendarMonth.days
+      .filter(keep)
+      .map((day) => ({
+        day,
+        events: (eventsByDay[day] || []).filter((event) => {
+          if (!event.range) return true
+          if (seenRanges.has(event.activityId)) return false
+          seenRanges.add(event.activityId)
+          return true
+        }),
+      }))
+      .filter((group) => group.events.length > 0)
+  }
+  // "Left this month" counts from today, whatever day is picked, so picking a past day never
+  // lists past events as still to come. A past month has nothing left; a later month, all of it.
+  const monthIndex = selectedYear * 12 + selectedMonth
+  const nowMonthIndex = nowYear * 12 + nowMonth - 1
+  const leftFrom = monthIndex < nowMonthIndex ? Infinity : (todayDay ?? 1)
+  const remainingGroups = groupsWhere((day) => day >= leftFrom && day !== activeDay)
+  // The empty-day shortcut points at the next event after the picked day.
+  const nextGroup = groupsWhere((day) => day > activeDay)[0]
+  const dayKey = `${selectedYear}-${selectedMonth}-${activeDay}`
+
+  const clearDayMessages = () => {
+    setCalendarNotice('')
+    setCalendarActionError('')
+    setExceptionEditor(null)
+  }
 
   const updateSelectedYear = (value) => {
     const nextYear = parseCalendarYear(value)
@@ -82,19 +135,44 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
     // ("2" became 2000, the next digit 2100), so a year could not be typed at all.
     setYearDraft(nextYear === null ? value : null)
     if (nextYear === null) return
+    clearDayMessages()
     setSelectedDay(null)
-    setSelectedEventId(null)
     setSelectedYear(nextYear)
   }
 
-  const selectCalendarDay = (day) => {
-    setSelectedDay(day)
-    setSelectedEventId(null)
+  // Previous / next month, rolling the year over, inside the years the calendar supports.
+  const goToMonth = (offset: number) => {
+    const target = new Date(selectedYear, selectedMonth + offset, 1)
+    if (target.getFullYear() < CALENDAR_MIN_YEAR || target.getFullYear() > CALENDAR_MAX_YEAR) return
+    setYearDraft(null)
+    clearDayMessages()
+    setSelectedDay(null)
+    setSelectedYear(target.getFullYear())
+    setSelectedMonth(target.getMonth())
   }
 
-  const selectCalendarEvent = (day, event) => {
+  const goToToday = () => {
+    setYearDraft(null)
+    setSelectedYear(nowYear)
+    setSelectedMonth(nowMonth - 1)
+    setSelectedDay(nowDate)
+  }
+
+  // Arrow keys move between the day numbers (a week per row); Tab still reaches every event.
+  const moveBetweenDays = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement
+    const current = Number(target.dataset?.day)
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key]
+    if (!current || !step) return
+    const next = current + step
+    if (next < 1 || next > calendarMonth.days.length) return
+    event.preventDefault()
+    event.currentTarget.querySelector<HTMLElement>(`[data-day="${next}"]`)?.focus()
+  }
+
+  const selectCalendarDay = (day) => {
+    if (day !== activeDay) clearDayMessages()
     setSelectedDay(day)
-    setSelectedEventId(event.id)
   }
 
   const refreshOccurrences = () => {
@@ -105,10 +183,10 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
     prependActivity(created)
     const createdDate = parseLocalDate(created.eventDate)
     if (createdDate) {
+      setYearDraft(null)
       setSelectedYear(createdDate.getFullYear())
       setSelectedMonth(createdDate.getMonth())
       setSelectedDay(createdDate.getDate())
-      setSelectedEventId(null)
     }
   }
 
@@ -117,10 +195,10 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
     setEditingDateSchedule(null)
     const updatedDate = parseLocalDate(updated.eventDate)
     if (updatedDate) {
+      setYearDraft(null)
       setSelectedYear(updatedDate.getFullYear())
       setSelectedMonth(updatedDate.getMonth())
       setSelectedDay(updatedDate.getDate())
-      setSelectedEventId(null)
     }
   }
 
@@ -141,7 +219,6 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
       await deleteClubActivity(event.activityId)
       removeActivity(event.activityId)
       setEditingDateSchedule(null)
-      setSelectedEventId(null)
       setCalendarNotice('날짜 일정을 삭제했습니다.')
     } catch (err) {
       setCalendarActionError(err.message || '날짜 일정을 삭제하지 못했습니다.')
@@ -218,12 +295,88 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
     }
   }
 
-  const eventMeta = (event) => {
-    const rangeLabel = event.range && event.startDate !== event.endDate
-      ? `${formatActivityDate(event.startDate)} ~ ${formatActivityDate(event.endDate)}`
-      : formatActivityDate(event.date)
-    return [rangeLabel, event.timeLabel, event.canceled ? '취소됨' : '', event.recurring ? '정기 모임' : '날짜 일정'].filter(Boolean).join(' · ')
+  // One quiet line under a row's title, from what the event actually has.
+  const eventSubtitle = (event) => {
+    const first = parseLocalDate(event.startDate)
+    const last = parseLocalDate(event.endDate)
+    const range = event.range && first && last && event.startDate !== event.endDate
+      ? `${first.getMonth() + 1}월 ${first.getDate()}일 ~ ${first.getMonth() === last.getMonth() ? '' : `${last.getMonth() + 1}월 `}${last.getDate()}일`
+      : ''
+    const weekly = event.recurring ? `매주 ${WEEKDAY_SHORT[parseLocalDate(event.date)?.getDay() ?? 0]}` : ''
+    return [event.location, event.categoryName, weekly, range, event.canceled ? '취소됨' : ''].filter(Boolean).join(' · ')
   }
+
+  const isOngoing = (event) => isActiveToday && !event.canceled && Boolean(event.startTime && event.endTime)
+    && event.startTime <= nowHhmm && nowHhmm < event.endTime
+
+  const renderTime = (event) => {
+    if (!event.startTime) return <strong>종일</strong>
+    const deadline = !event.endTime && event.startTime >= '23:00'
+    return (
+      <>
+        <strong>{event.startTime}</strong>
+        {event.endTime ? <span>{event.endTime}</span> : deadline ? <span>마감</span> : null}
+      </>
+    )
+  }
+
+  const renderAgendaRow = (event, { manage = false } = {}) => (
+    <li
+      key={`agenda-${event.id}`}
+      className={`cal-row ${event.canceled ? 'cal-row-canceled' : ''}`}
+      style={event.colorHex ? { '--calendar-event-color': event.colorHex } as React.CSSProperties : undefined}
+    >
+      <div className="cal-row-time">{renderTime(event)}</div>
+      <div className="cal-row-body">
+        <p className="cal-row-title">
+          <strong>{event.title}</strong>
+          {isOngoing(event) && <span className="cal-row-now">진행 중</span>}
+        </p>
+        {eventSubtitle(event) && <p className="cal-row-sub">{eventSubtitle(event)}</p>}
+        {event.description && <p className="cal-row-desc">{event.description}</p>}
+        {manage && isAdmin && !event.recurring && (
+          <div className="cal-row-actions">
+            <button type="button" onClick={() => startDateEdit(event)}>날짜 일정 수정 시작</button>
+            <button type="button" className="is-danger" onClick={() => deleteDateSchedule(event)}>날짜 일정 삭제</button>
+          </div>
+        )}
+        {manage && isAdmin && event.recurring && (
+          <div className="cal-row-actions">
+            {!event.canceled && (
+              <button type="button" onClick={() => cancelRecurringOccurrence(event)} disabled={exceptionSaving}>이번 일정 취소</button>
+            )}
+            <button type="button" onClick={() => startExceptionEdit(event)} disabled={exceptionSaving}>시간 변경</button>
+            {(event.exceptionId || event.canceled) && (
+              <button type="button" className="is-danger" onClick={() => clearRecurringException(event)} disabled={exceptionSaving}>예외 해제</button>
+            )}
+          </div>
+        )}
+        {manage && exceptionEditor?.eventId === event.id && (
+          <div className="calendar-exception-editor">
+            <label>
+              <span>예외 시작 시간</span>
+              <input
+                type="time"
+                value={exceptionEditor.startTime}
+                onChange={(changeEvent) => setExceptionEditor((prev) => ({ ...prev, startTime: changeEvent.target.value }))}
+              />
+            </label>
+            <label>
+              <span>예외 종료 시간</span>
+              <input
+                type="time"
+                value={exceptionEditor.endTime}
+                onChange={(changeEvent) => setExceptionEditor((prev) => ({ ...prev, endTime: changeEvent.target.value }))}
+              />
+            </label>
+            <button type="button" onClick={() => saveExceptionEdit(event)} disabled={exceptionSaving}>
+              시간 변경 저장
+            </button>
+          </div>
+        )}
+      </div>
+    </li>
+  )
 
   const exportCalendarIcs = () => {
     // Flatten the visible month, dropping canceled occurrences and the
@@ -251,24 +404,138 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
     showToast({ message: `${calendarMonth.title} 일정 ${events.length}개를 .ics로 내보냈습니다.`, tone: 'success' })
   }
 
+  const renderDayPanel = (expanded: boolean) => {
+    return (
+      <div className="cal-panel-body" key={dayKey}>
+        <header className="cal-panel-head">
+          <span className="cal-panel-day">{activeDay}</span>
+          <span className="cal-panel-meta">
+            {WEEKDAY_LONG[activeDate.getDay()]}{activeDayEvents.length > 0 ? ` · 일정 ${activeDayEvents.length}개` : ''}
+          </span>
+        </header>
+        <div className="cal-panel-scroll" tabIndex={expanded ? undefined : 0} role={expanded ? undefined : 'group'} aria-label={expanded ? undefined : '선택한 날의 일정과 이번 달 남은 일정'}>
+        <div className="cal-panel-days">
+          {activeDayEvents.length > 0 ? (
+            <ul className="cal-rows">{activeDayEvents.map((event) => renderAgendaRow(event, { manage: true }))}</ul>
+          ) : loading ? (
+            <div className="cal-panel-empty"><p>일정을 불러오는 중입니다.</p></div>
+          ) : error ? (
+            <div className="cal-panel-empty"><p>{error}</p></div>
+          ) : (
+            <div className="cal-panel-empty">
+              <p>이 날은 일정이 없어요</p>
+              {nextGroup && (
+                <button type="button" onClick={() => selectCalendarDay(nextGroup.day)}>
+                  다음 일정: {selectedMonth + 1}월 {nextGroup.day}일 {nextGroup.events[0].title}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        {!expanded && remainingGroups.length > 0 && (
+          <section className="cal-remaining" aria-label="이번 달 남은 일정">
+            <h3>이번 달 남은 일정</h3>
+            {remainingGroups.map((group) => (
+              <div key={group.day} className="cal-remaining-group">
+                <h4>{selectedMonth + 1}월 {group.day}일 {WEEKDAY_SHORT[new Date(selectedYear, selectedMonth, group.day).getDay()]}</h4>
+                <ul className="cal-rows">{group.events.map((event) => renderAgendaRow(event))}</ul>
+              </div>
+            ))}
+          </section>
+        )}
+        </div>
+        {(calendarNotice || calendarActionError) && (
+          <p className={`calendar-day-detail-message ${calendarActionError ? 'is-error' : ''}`}>
+            {calendarActionError || calendarNotice}
+          </p>
+        )}
+      </div>
+    )
+  }
+
+  const gridCells = [
+    ...Array.from({ length: calendarMonth.leadingBlanks }, (_, index) => (
+      <div key={`leading-${index}`} className="cal-day cal-day-outside" aria-hidden="true">
+        <span className="cal-day-number">{prevMonthLength - calendarMonth.leadingBlanks + index + 1}</span>
+      </div>
+    )),
+    ...calendarMonth.days.map((day) => {
+      const dayEvents = eventsByDay[day] || []
+      const { visible, overflowCount } = visibleDayEvents(dayEvents, 2)
+      const column = (calendarMonth.leadingBlanks + day - 1) % 7
+      const isSelected = !compact && !isLocked && activeDay === day
+      return (
+        <div key={day} className={`cal-day ${dayEvents.length ? 'cal-day-active' : ''} ${dayEvents.length > 2 ? 'cal-day-many' : ''} ${isSelected ? 'cal-day-selected' : ''} ${todayDay === day ? 'cal-day-today' : ''} ${column >= 5 ? 'cal-day-weekend' : ''}`}>
+          <button
+            type="button"
+            className="cal-day-number"
+            onClick={() => (compact ? navigate('/monthly-calendar') : isLocked ? undefined : selectCalendarDay(day))}
+            aria-label={`${day}일 일정 보기`}
+            aria-describedby={dayEvents.length > 0 ? `cal-day-count-${day}` : undefined}
+            aria-pressed={compact ? undefined : isSelected}
+            aria-current={todayDay === day ? 'date' : undefined}
+            data-day={day}
+          >
+            {day}
+          </button>
+          {dayEvents.length > 0 && <span id={`cal-day-count-${day}`} className="sr-only">일정 {dayEvents.length}개</span>}
+          <div className="cal-events" aria-hidden="true">
+            {visible.map((event) => (
+              <span
+                key={event.id}
+                className={`cal-event ${event.range ? `cal-event-range cal-event-range-${event.segment}` : ''} ${event.range && column === 0 && event.segment !== 'start' ? 'cal-event-wrap' : ''} ${event.recurring ? 'cal-event-recurring' : ''} ${event.canceled ? 'cal-event-canceled' : ''}`}
+                style={event.colorHex ? { '--calendar-event-color': event.colorHex } as React.CSSProperties : undefined}
+              >
+                {event.showTitle || (event.range && column === 0) ? event.title : ''}
+              </span>
+            ))}
+            {overflowCount > 0 && !compact && <span className="cal-day-more">+{overflowCount}</span>}
+          </div>
+          {dayEvents.length > 2 && <span className="cal-day-count" aria-hidden="true">{dayEvents.length}</span>}
+        </div>
+      )
+    }),
+    ...Array.from({ length: calendarMonth.trailingBlanks }, (_, index) => (
+      <div key={`trailing-${index}`} className="cal-day cal-day-outside" aria-hidden="true">
+        <span className="cal-day-number">{index + 1}</span>
+      </div>
+    )),
+  ]
+  if (phone && !compact && !isLocked) {
+    const activeIndex = calendarMonth.leadingBlanks + activeDay - 1
+    gridCells.splice((Math.floor(activeIndex / 7) + 1) * 7, 0, (
+      <section
+        key="expanded-day"
+        className="cal-expand"
+        aria-label="선택한 날짜의 일정"
+        data-testid="calendar-agenda"
+        style={{ '--cal-col': activeIndex % 7 } as React.CSSProperties}
+      >
+        {renderDayPanel(true)}
+      </section>
+    ))
+  }
+
   return (
     <section id="monthly-calendar" className={`club-calendar-section ${compact ? 'club-calendar-section-compact' : ''} scroll-mt-24 bg-[var(--app-surface-soft)] px-5 py-12 sm:py-16`}>
       <div className="mx-auto max-w-7xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="coms-icon coms-board-icon" aria-hidden="true"><CalendarDays size={22} strokeWidth={2} /></span>
             {compact && <p className="apple-eyebrow">Monthly calendar</p>}
             <Heading className="apple-display mt-3 text-4xl sm:text-5xl">동아리 일정 캘린더</Heading>
             <p className="apple-copy mt-4 max-w-2xl text-lg">
               공지사항 목록만으로 놓치기 쉬운 정기 회의, 세미나, 스터디, 발표, 모집 마감, MT/행사를 월별 흐름으로 확인합니다.
             </p>
           </div>
-          <div className="club-calendar-title">
-            <CalendarDays size={18} aria-hidden="true" />
-            <span>{calendarMonth.title}</span>
-          </div>
         </div>
-        <div className="club-calendar-controls mt-5" aria-label="달력 년도와 월 선택">
+        <div className="club-calendar-toolbar mt-6">
+          <div className="club-calendar-nav" role="group" aria-label="달 이동">
+            <button type="button" onClick={() => goToMonth(-1)} aria-label="이전 달"><ChevronLeft size={18} aria-hidden="true" /></button>
+            <MonthHeading className="club-calendar-title" aria-live="polite">{calendarMonth.title}</MonthHeading>
+            <button type="button" onClick={() => goToMonth(1)} aria-label="다음 달"><ChevronRight size={18} aria-hidden="true" /></button>
+            <button type="button" className="club-calendar-today-button" onClick={goToToday}>오늘</button>
+          </div>
+        <div className="club-calendar-controls" aria-label="달력 년도와 월 선택">
           <label>
             <span>년도</span>
             <input
@@ -287,8 +554,8 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
             <select
               value={selectedMonth}
               onChange={(event) => {
+                clearDayMessages()
                 setSelectedDay(null)
-                setSelectedEventId(null)
                 setSelectedMonth(Number(event.target.value))
               }}
               aria-label="월 선택"
@@ -301,12 +568,15 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
           <button
             type="button"
             onClick={exportCalendarIcs}
+            aria-label="캘린더 내보내기 (.ics)"
             disabled={isLocked || !hasAnyEvent}
             className="apple-action-secondary inline-flex min-h-10 items-center justify-center gap-2 px-4 text-sm disabled:opacity-50"
           >
             <Download size={15} aria-hidden="true" />
-            캘린더 내보내기 (.ics)
+            <span className="cal-export-long" aria-hidden="true">캘린더 내보내기 (.ics)</span>
+            <span className="cal-export-short" aria-hidden="true">내보내기</span>
           </button>
+        </div>
         </div>
 
         <CalendarSubscribePanel loggedIn={Boolean(user)} />
@@ -321,180 +591,28 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
           />
         )}
 
-        {!isLocked && monthSummary.length > 0 && (
-          <div className="calendar-month-summary mt-6" data-testid="calendar-month-summary">
-            <div>
-              <p>이번 달 예정 일정 {monthSummary.length}개</p>
-              <span>{calendarMonth.title}에서 먼저 확인할 일정입니다.</span>
-            </div>
-            <ul>
-              {monthSummary.map((event) => (
-                <li key={`summary-${event.id}`}>
-                  <strong>{event.title}</strong>
-                  <span>{eventMeta(event)}</span>
-                </li>
+        <div className="cal-layout mt-4">
+          <div className="cal-board">
+            <div className="cal-weekdays" aria-hidden="true">
+              {calendarWeekdays.map((weekday) => (
+                <span key={weekday}>{weekday}</span>
               ))}
-            </ul>
+            </div>
+            <div className="cal-grid" onKeyDown={moveBetweenDays}>
+              {gridCells}
+            </div>
           </div>
-        )}
 
-        <div className="club-calendar-shell mt-8">
-          {!isLocked && monthSummary.length > 0 && (
-            <div className="club-calendar-mobile-agenda" data-testid="calendar-mobile-agenda">
-              <div>
-                <strong>모바일 일정 요약</strong>
-                <span>{calendarMonth.title} 일정 {monthSummary.length}개</span>
-              </div>
-              <ul>
-                {monthSummary.map((event) => (
-                  <li key={`mobile-summary-${event.id}`}>
-                    <span>{parseLocalDate(event.date)?.getDate()}일</span>
-                    <strong>{event.title}</strong>
-                    <em>{eventMeta(event)}</em>
-                  </li>
-                ))}
-              </ul>
+          {!compact && !isLocked && !phone && (
+            <div className="cal-panel-slot">
+              <aside className="cal-panel" aria-label="선택한 날짜의 일정" data-testid="calendar-agenda">
+                {renderDayPanel(false)}
+              </aside>
             </div>
           )}
-          <div className="club-calendar-weekdays" aria-hidden="true">
-            {calendarWeekdays.map((weekday) => (
-              <span key={weekday}>{weekday}</span>
-            ))}
-          </div>
-          <div className="club-calendar-grid">
-            {Array.from({ length: calendarMonth.leadingBlanks }, (_, index) => (
-              <div key={`leading-${index}`} className="club-calendar-day club-calendar-day-empty" aria-hidden="true" />
-            ))}
-            {calendarMonth.days.map((day) => {
-              const dayEvents = eventsByDay[day] || []
-              const { visible, overflowCount } = visibleDayEvents(dayEvents, 3)
-              return (
-                <div key={day} className={`club-calendar-day ${dayEvents.length ? 'club-calendar-day-active' : ''} ${selectedDay === day ? 'club-calendar-day-selected' : ''}`}>
-                  <button
-                    type="button"
-                    className="club-calendar-day-number"
-                    onClick={() => selectCalendarDay(day)}
-                    aria-label={`${day}일 일정 보기`}
-                    aria-pressed={selectedDay === day}
-                  >
-                    {day}
-                  </button>
-                  {selectedDay === day && <span className="club-calendar-day-selected-label" aria-hidden="true">선택한 날짜</span>}
-                  <div className="club-calendar-events">
-                    {visible.map((event) => (
-                      <button
-                        type="button"
-                        key={event.id}
-                        className={`club-calendar-event ${event.range ? `club-calendar-event-range club-calendar-event-range-${event.segment}` : ''} ${event.recurring ? 'club-calendar-event-recurring' : ''} ${event.canceled ? 'club-calendar-event-canceled' : ''} ${activeSelectedEventId === event.id ? 'club-calendar-event-selected' : ''}`}
-                        title={[event.title, eventMeta(event)].filter(Boolean).join(' · ')}
-                        onClick={() => selectCalendarEvent(day, event)}
-                        aria-pressed={activeSelectedEventId === event.id}
-                        style={event.colorHex ? { '--calendar-event-color': event.colorHex } as React.CSSProperties : undefined}
-                      >
-                        {event.recurring && <Repeat size={11} aria-label="반복 일정" className="club-calendar-event-icon" />}
-                        <span className="club-calendar-event-title">{event.showTitle ? event.title : ''}</span>
-                        {event.showTitle && event.timeLabel && (
-                          <span className="club-calendar-event-meta">{event.timeLabel}</span>
-                        )}
-                        {event.showTitle && event.canceled && (
-                          <span className="club-calendar-event-badge">취소됨</span>
-                        )}
-                        {activeSelectedEventId === event.id && (
-                          <span className="club-calendar-event-selected-mark" aria-hidden="true">선택됨</span>
-                        )}
-                      </button>
-                    ))}
-                    {overflowCount > 0 && (
-                      <button type="button" className="club-calendar-event-overflow" onClick={() => selectCalendarDay(day)}>
-                        +{overflowCount}개
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-            {Array.from({ length: calendarMonth.trailingBlanks }, (_, index) => (
-              <div key={`trailing-${index}`} className="club-calendar-day club-calendar-day-empty" aria-hidden="true" />
-            ))}
-          </div>
-          {selectedDay && selectedDayEvents.length > 0 && (
-            <div className="calendar-day-detail">
-              <div className="calendar-day-detail-header">
-                <div>
-                  <strong>{calendarMonth.title} {selectedDay}일</strong>
-                  <span>{selectedDayEvents.length}개 일정</span>
-                </div>
-                <button type="button" onClick={() => { setSelectedDay(null); setSelectedEventId(null) }} aria-label="선택한 날짜 닫기">
-                  <X size={15} aria-hidden="true" />
-                </button>
-              </div>
-              <ul>
-                {selectedDayEvents.map((event) => (
-                  <li
-                    key={`detail-${event.id}`}
-                    className={`${event.canceled ? 'calendar-day-detail-canceled' : ''} ${activeSelectedEventId === event.id ? 'calendar-day-detail-selected' : ''}`}
-                    style={event.colorHex ? { '--calendar-event-color': event.colorHex } as React.CSSProperties : undefined}
-                  >
-                    <span className="calendar-day-detail-dot" aria-hidden="true" />
-                    <div>
-                      <div className="calendar-day-detail-title-row">
-                        <strong>{event.title}</strong>
-                        {activeSelectedEventId === event.id && (
-                          <span className="calendar-day-detail-selected-badge">선택한 일정</span>
-                        )}
-                      </div>
-                      <span>{eventMeta(event)}</span>
-                      {isAdmin && !event.recurring && (
-                        <div className="calendar-day-detail-actions">
-                          <button type="button" onClick={() => startDateEdit(event)}>날짜 일정 수정 시작</button>
-                          <button type="button" className="is-danger" onClick={() => deleteDateSchedule(event)}>날짜 일정 삭제</button>
-                        </div>
-                      )}
-                      {isAdmin && event.recurring && (
-                        <div className="calendar-day-detail-actions">
-                          {!event.canceled && (
-                            <button type="button" onClick={() => cancelRecurringOccurrence(event)} disabled={exceptionSaving}>이번 일정 취소</button>
-                          )}
-                          <button type="button" onClick={() => startExceptionEdit(event)} disabled={exceptionSaving}>시간 변경</button>
-                          {(event.exceptionId || event.canceled) && (
-                            <button type="button" className="is-danger" onClick={() => clearRecurringException(event)} disabled={exceptionSaving}>예외 해제</button>
-                          )}
-                        </div>
-                      )}
-                      {exceptionEditor?.eventId === event.id && (
-                        <div className="calendar-exception-editor">
-                          <label>
-                            <span>예외 시작 시간</span>
-                            <input
-                              type="time"
-                              value={exceptionEditor.startTime}
-                              onChange={(changeEvent) => setExceptionEditor((prev) => ({ ...prev, startTime: changeEvent.target.value }))}
-                            />
-                          </label>
-                          <label>
-                            <span>예외 종료 시간</span>
-                            <input
-                              type="time"
-                              value={exceptionEditor.endTime}
-                              onChange={(changeEvent) => setExceptionEditor((prev) => ({ ...prev, endTime: changeEvent.target.value }))}
-                            />
-                          </label>
-                          <button type="button" onClick={() => saveExceptionEdit(event)} disabled={exceptionSaving}>
-                            시간 변경 저장
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              {(calendarNotice || calendarActionError) && (
-                <p className={`calendar-day-detail-message ${calendarActionError ? 'is-error' : ''}`}>
-                  {calendarActionError || calendarNotice}
-                </p>
-              )}
-            </div>
-          )}
+        </div>
+
+        <div className="club-calendar-shell-status mt-4">
           {(authLoading || loading) && (
             <div className="calendar-empty-state">
               동아리 일정을 불러오는 중입니다.
@@ -514,7 +632,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
               {error}
             </div>
           )}
-          {!isLocked && !loading && !error && !hasAnyEvent && (
+          {compact && !isLocked && !loading && !error && !hasAnyEvent && (
             <div className="calendar-empty-state">
               등록된 일정이 없습니다. 실제 정기 회의, 세미나, 스터디, 프로젝트 발표, 모집 마감, MT/행사 일정이 추가되면 캘린더에 표시됩니다.
             </div>
