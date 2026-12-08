@@ -16,6 +16,8 @@ const MIN_FIT = 0.55
 /** The whole-map fit may shrink to whatever the container needs. */
 const ALL_FIT = 0.2
 const PANEL_W = 380
+/** Height of the legend plate along the bottom of the stage, plus its gap. */
+const INFO_H = 52
 const lite = () => document.documentElement.dataset.perf === 'lite'
 const reducedMotion = () => lite() || window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const circumference = (r: number) => 2 * Math.PI * r
@@ -140,6 +142,10 @@ export default function StudyRoadmap({ status, progress, onRetry }: Props) {
 const fitK = useRef(1)
   /** False until the visitor moves or zooms the map: until then a resize recentres the first view instead of fitting everything. */
   const touched = useRef(false)
+  const [hint, setHint] = useState(false)
+  const hinted = useRef(false)
+  /** The drag and zoom hint shows for two seconds the first time the pointer enters the stage; it stays in the page for assistive tech. */
+  const showHint = () => { if (hinted.current) return; hinted.current = true; setHint(true); window.setTimeout(() => setHint(false), 2000) }
   const lastFocus = useRef<Element | null>(null)
   const restoring = useRef(false)
   const overall = overallPercent(progress)
@@ -210,8 +216,10 @@ const fitK = useRef(1)
     const b = bounds(allKeys)
     const halfW = Math.max(Math.abs(b.x0), Math.abs(b.x1))
     const halfH = Math.max(Math.abs(b.y0), Math.abs(b.y1))
-    const k = Math.max(MIN_FIT, Math.min((rect.width / 2 - 26) / halfW, (rect.height / 2 - 26) / halfH, 1.4))
-    view.current = { k, x: rect.width / 2, y: rect.height / 2 }
+    // The legend plate sits along the bottom edge: its height is kept free so no node starts under it.
+    const usable = rect.height - INFO_H
+    const k = Math.max(MIN_FIT, Math.min((rect.width / 2 - 26) / halfW, (usable / 2 - 20) / halfH, 1.4))
+    view.current = { k, x: rect.width / 2, y: usable / 2 }
     fitted.current = true
     fitK.current = k
     apply(animate)
@@ -500,7 +508,7 @@ const fitK = useRef(1)
 
   return (
     <div className="rm">
-      <div className="rm-stage" ref={stageRef} role="group" aria-label="스터디 로드맵 지도. Tab 키로 이동하고 Enter 키로 엽니다.">
+      <div className="rm-stage" ref={stageRef} onPointerEnter={showHint} aria-describedby="rm-hint-text" role="group" aria-label="스터디 로드맵 지도. Tab 키로 이동하고 Enter 키로 엽니다.">
         <svg ref={svgRef} className={panning ? 'rm-svg rm-panning' : 'rm-svg'} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onClick={onClick} onKeyDown={onKeyDown} onFocus={onFocus}>
           <defs>
             <marker id="rm-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path className="rm-mk" d="M0 1 L9 5 L0 9z" /></marker>
@@ -580,8 +588,8 @@ const fitK = useRef(1)
             <span><i className="rm-lg-hot" />선택한 길</span>
             {anyNext && <span><i className="rm-lg-next" />다음 추천</span>}
           </div>
-          <span className="rm-hint">드래그로 이동 · Ctrl(⌘)+휠 또는 두 손가락으로 확대</span>
         </div>
+        <span id="rm-hint-text" className={hint ? 'rm-hint rm-hint--on' : 'rm-hint'}>드래그로 이동 · Ctrl(⌘)+휠 또는 두 손가락으로 확대</span>
         {!sheet && panel}
       </div>
       {live}

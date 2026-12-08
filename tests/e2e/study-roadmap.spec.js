@@ -121,7 +121,7 @@ test.describe('desktop map', () => {
     await page.getByRole('button', { name: '축소' }).click()
     await expect.poll(async () => (await viewOf(page)).k).toBeLessThan(k2)
     await page.getByRole('button', { name: '전체 보기', exact: true }).click()
-    await expect.poll(async () => (await viewOf(page)).k).toBeLessThanOrEqual(k0 * 1.1)
+    await expect.poll(async () => (await viewOf(page)).k).toBeLessThanOrEqual(k0 * 1.25)
   })
 
   test('a drag pans the map in the drag direction but does not open the node it ends on', async ({ page }) => {
