@@ -107,11 +107,6 @@ export default function Room403Hero(props: Props) {
   return (
     <section id="opening" data-scene="opening" className="room403-hero" aria-label={settings.homeHeroTitle}>
       <div className="r4-wrap">
-        <div className="r4-mtitle">
-          <div className="r4-eb">광운대학교 컴퓨터 학술동아리 · {settings.recruitRoom}</div>
-          <h1>{title}</h1>
-          <p>{settings.homeHeroCopy}</p>
-        </div>
         <div className="r4-sheet">
           <div className="r4-ticks-t" aria-hidden="true">{[1, 2, 3, 4, 5, 6].map((n) => <span key={n}>{n}</span>)}</div>
           <div className="r4-ticks-l" aria-hidden="true">{['A', 'B', 'C', 'D'].map((n) => <span key={n}>{n}</span>)}</div>
