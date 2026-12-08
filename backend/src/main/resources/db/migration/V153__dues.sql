@@ -21,6 +21,8 @@ CREATE TABLE dues_records (
     memo VARCHAR(500),
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_dues_record UNIQUE (period_id, member_id),
-    CONSTRAINT ck_dues_status CHECK (status IN ('UNPAID', 'PAID', 'EXEMPT'))
+    CONSTRAINT ck_dues_status CHECK (status IN ('UNPAID', 'PAID', 'EXEMPT')),
+    -- A payment date exists exactly when the row is PAID.
+    CONSTRAINT ck_dues_paid_on CHECK ((status = 'PAID' AND paid_on IS NOT NULL) OR (status <> 'PAID' AND paid_on IS NULL))
 );
 CREATE INDEX idx_dues_records_member ON dues_records(member_id);

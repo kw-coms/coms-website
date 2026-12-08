@@ -57,11 +57,11 @@ public class DuesController {
 
     @PostMapping("/api/admin/dues/periods/{id}/targets")
     @PreAuthorize("hasRole('ADMIN')")
-    public PeriodDetail addTargets(@PathVariable Long id, @Valid @RequestBody TargetWrite write, Authentication auth) { return dues.addTargets(id, write, auth.getName()); }
+    public PeriodDetail addTargets(@PathVariable Long id, @Valid @RequestBody AddTargets write, Authentication auth) { return dues.addTargets(id, write, auth.getName()); }
 
     @PostMapping("/api/admin/dues/periods/{id}/targets/remove")
     @PreAuthorize("hasRole('ADMIN')")
-    public PeriodDetail removeTargets(@PathVariable Long id, @Valid @RequestBody TargetWrite write, Authentication auth) { return dues.removeTargets(id, write, auth.getName()); }
+    public PeriodDetail removeTargets(@PathVariable Long id, @Valid @RequestBody RemoveTargets write, Authentication auth) { return dues.removeTargets(id, write, auth.getName()); }
 
     @PostMapping("/api/admin/dues/periods/{id}/remind")
     @PreAuthorize("hasRole('ADMIN')")
@@ -73,8 +73,8 @@ public class DuesController {
 
     @GetMapping(value = "/api/admin/dues/periods/{id}/export.csv", produces = "text/csv")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<byte[]> export(@PathVariable Long id) {
-        byte[] bytes = ("﻿" + dues.csv(id)).getBytes(StandardCharsets.UTF_8);
+    public ResponseEntity<byte[]> export(@PathVariable Long id, Authentication auth) {
+        byte[] bytes = ("﻿" + dues.csv(id, auth.getName())).getBytes(StandardCharsets.UTF_8);
         return ResponseEntity.ok().contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"dues-" + id + ".csv\"").body(bytes);
     }

@@ -16,18 +16,20 @@ public final class DuesDto {
     @Schema(name = "DuesPeriodSummary")
     public record PeriodSummary(Long id, String name, int amount, LocalDate dueDate, String guideText,
                                 long paid, long unpaid, long exempt, LocalDate lastRemindedOn) {}
-    @Schema(name = "DuesRecordView", description = "Staff only: carries the student id and the memo")
-    public record RecordView(String studentId, String name, Member.Role role, DuesRecord.Status status, LocalDate paidOn,
-                             String memo, LocalDateTime updatedAt) {}
+    @Schema(name = "DuesRecordView", description = "Staff only. `id` is the period-scoped record id that edits and removals must send.")
+    public record RecordView(Long id, Long memberId, String studentId, String name, Member.Role role, DuesRecord.Status status,
+                             LocalDate paidOn, String memo, LocalDateTime updatedAt) {}
     @Schema(name = "DuesPeriodDetail")
     public record PeriodDetail(PeriodSummary period, List<RecordView> records) {}
-    @Schema(name = "DuesCandidate")
-    public record Candidate(String studentId, String name, Member.Role role) {}
-    @Schema(name = "DuesBulkWrite", description = "memo: null keeps, blank clears")
-    public record BulkWrite(@NotEmpty @Size(max = 500) List<@NotBlank String> studentIds, @NotNull DuesRecord.Status status,
-                            LocalDate paidOn, @Size(max = 500) String memo) {}
-    @Schema(name = "DuesTargetWrite")
-    public record TargetWrite(@NotEmpty @Size(max = 500) List<@NotBlank String> studentIds) {}
+    @Schema(name = "DuesCandidate", description = "eligible: USER rank or above (a member who joined the full-member tier after the period was made)")
+    public record Candidate(Long memberId, String studentId, String name, Member.Role role, boolean eligible) {}
+    @Schema(name = "DuesBulkWrite", description = "paidOn blank keeps an existing payment date. memo blank keeps memos; clearMemo wipes them")
+    public record BulkWrite(@NotEmpty @Size(max = 500) List<@NotNull Long> recordIds, @NotNull DuesRecord.Status status,
+                            LocalDate paidOn, @Size(max = 500) String memo, Boolean clearMemo) {}
+    @Schema(name = "DuesAddTargets")
+    public record AddTargets(@NotEmpty @Size(max = 500) List<@NotNull Long> memberIds) {}
+    @Schema(name = "DuesRemoveTargets")
+    public record RemoveTargets(@NotEmpty @Size(max = 500) List<@NotNull Long> recordIds) {}
     @Schema(name = "DuesReminderResult")
     public record ReminderResult(int sent) {}
     @Schema(name = "DuesHistoryView")

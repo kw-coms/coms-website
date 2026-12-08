@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+// Only changed columns are written, so a period edit never writes an old last_reminded_on back.
+@org.hibernate.annotations.DynamicUpdate
 @Entity
 @Table(name = "dues_periods")
 public class DuesPeriod {
@@ -25,6 +27,7 @@ public class DuesPeriod {
     public String getGuideText() { return guideText; }
     public void setGuideText(String value) { guideText = value; }
     public LocalDate getLastRemindedOn() { return lastRemindedOn; }
+    public void setLastRemindedOn(LocalDate value) { lastRemindedOn = value; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime value) { createdAt = value; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

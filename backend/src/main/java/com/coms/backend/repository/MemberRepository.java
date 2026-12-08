@@ -60,6 +60,11 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     @Query("select m from Member m where m.role = :role or m.studentId = :studentId order by m.id")
     List<Member> lockRoleAndStudent(@Param("role") Member.Role role, @Param("studentId") String studentId);
 
+    /** Locks several members in one statement in id order, the same order the account-purge lock uses. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from Member m where m.id in :ids order by m.id")
+    List<Member> lockAllByIdIn(@Param("ids") Collection<Long> ids);
+
     Optional<Member> findByEmail(String email);
     Optional<Member> findByEmailIgnoreCase(String email);
     List<Member> findByStudentIdIn(Collection<String> studentIds);
