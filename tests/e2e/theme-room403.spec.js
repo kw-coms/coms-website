@@ -139,3 +139,13 @@ test('admin-length title, copy and an unbroken activity title do not cover the f
     }
   }
 })
+
+test('opening /#recruit directly puts the apply button in view, on desktop and phone', async ({ page }) => {
+  await useTheme(page, 'room403')
+  for (const [width, height, sel] of [[1440, 900, '.r4-cta'], [390, 844, '.r4-btn']]) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/#recruit')
+    await expect(page.locator(sel)).toBeInViewport()
+    await expect(page.locator('.r4-period').first()).toContainText('모집 기간')
+  }
+})

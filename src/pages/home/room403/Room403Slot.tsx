@@ -13,9 +13,11 @@ type Props = {
   recruitAnchor?: boolean
 }
 
-export default function Room403Slot({ settings, ...rest }: Props) {
+export default function Room403Slot({ settings, recruitAnchor, ...rest }: Props) {
   return (
     <section id="opening" data-scene="opening" className="room403-hero" aria-label={settings.homeHeroTitle}>
+      {/* Mounted at once, so /#recruit scrolls even while the hero chunk is still loading. */}
+      {recruitAnchor && <span id="recruit" className="r4-anchor" />}
       <Suspense fallback={<div className="room403-hero-fallback" aria-hidden="true" />}>
         <Room403Hero settings={settings} {...rest} />
       </Suspense>

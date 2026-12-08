@@ -258,8 +258,8 @@
 	--app-surface-soft: #121516;
 	--app-surface-elevated: #1d2124;
 	--app-text: #e8eae6;
-	--app-muted: #b6bdba;
-	--app-subtle: #a6aeab;
+	--app-muted: #cdd2cf;
+	--app-subtle: #c2c8c5;
 	--theme-glow-violet: #5d6664;
 	--preset-ink: color-mix(in srgb, var(--app-text) 66%, var(--app-bg));
 	--preset-pattern: radial-gradient(circle, var(--preset-line) 1.1px, transparent 1.5px) 0 0 / 24px 24px;

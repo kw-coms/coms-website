@@ -33,7 +33,7 @@
 .room403-hero .r4-mono { font-family: var(--r-mono); }
 .room403-hero :focus-visible { outline: 2px solid var(--r-acc-ink); outline-offset: 2px; }
 
-.r4-wrap { scroll-margin-top: calc(var(--apple-nav-height, 56px) + 12px); }
+.r4-period { margin: 0; padding: 0.5em 0.8em; border-top: 1px solid var(--r-line2); font: 500 0.85em var(--r-mono); color: var(--r-sub); }
 .r4-sheet { position: relative; border: 1px solid var(--r-edge); background: var(--r-paper); container-type: inline-size; }
 .r4-sheet::before { content: ''; position: absolute; inset: 6px; border: 1px solid var(--r-line2); pointer-events: none; }
 .r4-ticks-t, .r4-ticks-l { position: absolute; display: flex; font: 500 9px/1 var(--r-mono); color: var(--r-faint); pointer-events: none; letter-spacing: 0.1em; }
@@ -91,7 +91,7 @@
 .r4-mk text { font: 600 9px var(--r-mono); fill: var(--r-ink); text-anchor: middle; dominant-baseline: central; }
 .r4-mk.on circle { fill: var(--r-acc); stroke: var(--r-acc); }
 .r4-mk.on text { fill: var(--r-on); }
-.r4-mk .r4-pulse { fill: none; stroke: var(--r-acc); stroke-width: 1; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: r4-pl 2.4s ease-out infinite; }
+.r4-mk .r4-pulse { fill: none; stroke: var(--r-acc); stroke-width: 1; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: r4-pl 2.4s ease-out 3; }
 @keyframes r4-pl { 0% { opacity: 0.7; transform: scale(1); } 100% { opacity: 0; transform: scale(2.4); } }
 
 .r4-z { transition: opacity 0.2s; cursor: pointer; }
@@ -126,6 +126,8 @@
 	.r4-stage { display: flex; flex-direction: column; aspect-ratio: auto; }
 	.r4-stage > svg { position: static; height: auto; aspect-ratio: 640 / 480; }
 	.r4-title { position: static; order: -1; width: auto; padding: 1.1rem 1rem 0.5rem; }
+	.r4-title h1, .r4-title p { display: block; overflow: visible; }
+	.r4-period { flex: 1 0 100%; border-top: 0; padding: 0; }
 	.r4-title h1 { margin: 6px 0 0; font-size: max(30px, calc(46px * var(--fit, 1))); }
 	.r4-title p { margin: 8px 0 0; font-size: 14px; }
 	.r4-eb { font-size: 11px; }

@@ -13,7 +13,6 @@ type Props = {
   settingsLoaded: boolean
   activity: { title: string; days: number; live: boolean } | null
   recentActivity: { title: string; date: string } | null
-  recruitAnchor?: boolean
 }
 
 const FOUNDED_YEAR = 1969
@@ -71,7 +70,7 @@ function ZoneLink({ id, ...rest }: { id: ZoneId } & Omit<ComponentProps<typeof L
 }
 
 export default function Room403Hero(props: Props) {
-  const { settings, recruitAnchor } = props
+  const { settings } = props
   const navigate = useNavigate()
   const mobile = useMobile()
   const [hovered, setHovered] = useState<ZoneId | null>(null)
@@ -107,7 +106,7 @@ export default function Room403Hero(props: Props) {
   const apply = `${settings.recruitCohort} 모집`
 
   return (
-    <div className="r4-wrap" id={recruitAnchor ? 'recruit' : undefined}>
+    <div className="r4-wrap">
       <div className="r4-sheet">
         {!mobile && <div className="r4-ticks-t" aria-hidden="true">{[1, 2, 3, 4, 5, 6].map((n) => <span key={n}>{n}</span>)}</div>}
         {!mobile && <div className="r4-ticks-l" aria-hidden="true">{['A', 'B', 'C', 'D'].map((n) => <span key={n}>{n}</span>)}</div>}
@@ -139,6 +138,7 @@ export default function Room403Hero(props: Props) {
                   <Link className="r4-cta" to="/recruit">{apply} <span>지원서 →</span></Link>
                   <Link className="r4-notice" to="/recruit-notice">모집 공지</Link>
                 </div>
+                <p className="r4-period">모집 기간 {settings.recruitmentPeriod}</p>
               </div>
             </>
           )}
@@ -149,6 +149,7 @@ export default function Room403Hero(props: Props) {
           <div className="r4-mtb">
             <Link className="r4-btn" to="/recruit">{apply} · 지원하기 <ArrowRight size={16} aria-hidden="true" /></Link>
             <Link className="r4-btn-sub" to="/recruit-notice">모집 공지</Link>
+            <p className="r4-period">모집 기간 {settings.recruitmentPeriod}</p>
           </div>
           <nav className="r4-list" aria-label="403호 구역 목록">
             {ZONES.map((zone) => (

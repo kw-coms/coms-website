@@ -87,7 +87,7 @@
 	}
 
 	/* Study hub: notices are neutral rows with a single accent bar, not tinted bands. */
-	& .study-algorithm-link {
+	& .study-overview-resume {
 		border: 1px solid var(--app-hairline-strong);
 		border-inline-start: 3px solid var(--app-accent);
 		background: var(--app-surface);
@@ -110,5 +110,11 @@
 	/* A small centred heading would sit on its own section rule and get underlined. */
 	& .appearance-auth-panel .page-heading {
 		background: none;
+	}
+
+	/* Always loaded (the hero chunk is lazy), so /#recruit lands below the fixed header. */
+	& .r4-anchor {
+		display: block;
+		scroll-margin-top: calc(var(--apple-nav-height, 56px) + 12px);
 	}
 }
