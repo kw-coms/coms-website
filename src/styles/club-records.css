@@ -1,0 +1,133 @@
+/* ===== 수상 기록 · 기수 아카이브 ============================================== */
+/* Medal colours are the medals' own, not the accent: gold, silver and bronze mean those things. */
+
+.record-medal { --medal: var(--app-muted); display: inline-flex; color: var(--medal); }
+.record-medal.is-gold { --medal: #b7791f; }
+.record-medal.is-silver { --medal: #6b7280; }
+.record-medal.is-bronze { --medal: #a0522d; }
+:root[data-theme-mode='dark'] .record-medal.is-gold { --medal: #f2c14e; }
+:root[data-theme-mode='dark'] .record-medal.is-silver { --medal: #cbd5e1; }
+:root[data-theme-mode='dark'] .record-medal.is-bronze { --medal: #d9915f; }
+
+/* Highlight strip */
+.record-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
+.record-stats > div { display: grid; gap: 0.15rem; padding: 0.7rem 0.9rem; border: 1px solid var(--app-hairline); border-radius: var(--r-md, 8px); background: var(--app-surface-soft); }
+.record-stats dt { font-size: 0.75rem; color: var(--app-muted); }
+.record-stats dd { margin: 0; font-size: 1.6rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--app-text); }
+.record-stats dd small { margin-left: 0.15rem; font-size: 0.8rem; font-weight: 600; color: var(--app-muted); }
+.record-stat-medals { grid-column: 1 / -1; }
+.record-stat-medals dd { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 1rem; font-weight: 700; }
+.record-stat-medals dd span { display: inline-flex; align-items: center; gap: 0.3rem; }
+@media (min-width: 640px) {
+	.record-stats { grid-template-columns: 1fr 1fr 2fr; }
+	.record-stat-medals { grid-column: auto; }
+}
+
+/* Filters and search */
+.record-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.record-filters { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.record-filter { min-height: 2.75rem; padding: 0 0.85rem; border: 1px solid var(--app-hairline); border-radius: var(--r-pill, 9999px); background: transparent; color: var(--app-text); font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.record-filter:hover { border-color: var(--app-hairline-strong); }
+.record-filter.is-active { border-color: var(--app-accent); background: var(--app-accent-soft); color: var(--app-accent-text); }
+.record-filter:focus-visible, .record-icon-button:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+.record-search { display: flex; align-items: center; gap: 0.45rem; min-height: 2.5rem; padding: 0 0.75rem; border: 1px solid var(--app-field-border); border-radius: var(--r-md, 8px); color: var(--app-muted); }
+.record-search input { min-width: 0; width: 12rem; border: 0; outline: 0; background: transparent; color: var(--app-text); font-size: 0.9rem; }
+.record-search:focus-within { border-color: var(--app-accent); }
+@media (max-width: 639px) { .record-search { width: 100%; } .record-search input { width: 100%; } }
+
+/* Year groups and cards */
+.record-year-title { display: flex; align-items: baseline; gap: 0.5rem; margin: 0 0 0.5rem; font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.record-year-title small { font-size: 0.78rem; font-weight: 600; color: var(--app-muted); }
+.record-mine h2 { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 800; }
+.record-list { display: grid; gap: 0.5rem; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .record-list { grid-template-columns: 1fr 1fr; } }
+
+.record-card { display: flex; gap: 0.75rem; min-width: 0; padding: 0.7rem; border: 1px solid var(--app-hairline); border-radius: var(--r-md, 8px); background: var(--app-surface); }
+.record-thumb { display: flex; flex: none; align-items: center; justify-content: center; width: 4.25rem; height: 4.25rem; overflow: hidden; border-radius: var(--r-md, 8px); background: var(--app-surface-soft); color: var(--app-muted); }
+.record-thumb a, .record-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.record-card.is-gold .record-thumb { color: #b7791f; }
+.record-card.is-silver .record-thumb { color: #6b7280; }
+.record-card.is-bronze .record-thumb { color: #a0522d; }
+.record-body { display: grid; flex: 1; gap: 0.2rem; min-width: 0; align-content: start; }
+.record-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+.record-title { margin: 0; overflow-wrap: anywhere; font-size: 0.98rem; font-weight: 800; line-height: 1.3; }
+.record-link { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; margin: -0.6rem -0.6rem 0 0; border-radius: var(--r-md, 8px); color: var(--app-muted); }
+.record-link:hover { color: var(--app-accent-text); }
+.record-award { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0; font-size: 0.88rem; }
+.record-chip { padding: 0 0.5rem; border: 1px solid var(--app-hairline); border-radius: var(--r-pill, 9999px); font-size: 0.7rem; font-weight: 700; line-height: 1.5; color: var(--app-muted); }
+.record-chip.is-status-pending { border-color: var(--app-accent); color: var(--app-accent-text); }
+.record-chip.is-status-rejected { color: var(--app-text); text-decoration: line-through; }
+.record-meta { display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; margin: 0; font-size: 0.78rem; color: var(--app-muted); font-variant-numeric: tabular-nums; }
+.record-members { display: flex; flex-wrap: wrap; gap: 0.2rem 0.4rem; margin: 0.1rem 0 0; padding: 0; list-style: none; font-size: 0.8rem; }
+.record-members li:not(:last-child)::after { content: ","; margin-left: 0.05rem; color: var(--app-muted); }
+.record-members a { color: var(--app-accent-text); text-decoration: none; }
+.record-members a:hover { text-decoration: underline; }
+.record-reject { margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--app-muted); }
+.record-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+.record-back { display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.85rem; color: var(--app-muted); text-decoration: none; }
+.record-back:hover { color: var(--app-accent-text); }
+
+/* Form */
+.record-form { display: grid; gap: 0.7rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.record-lock { display: contents; margin: 0; padding: 0; border: 0; }
+.record-photo-only { font-weight: 700; color: var(--app-accent-text); }
+.record-field { display: grid; gap: 0.25rem; min-width: 0; margin: 0; padding: 0; border: 0; font-size: 0.85rem; }
+.record-field > span, .record-field > legend { font-weight: 700; }
+.record-field small { font-weight: 400; color: var(--app-muted); }
+.record-field.is-wide, .record-form-actions { grid-column: 1 / -1; }
+.record-team-row { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 2.75rem; gap: 0.4rem; margin-bottom: 0.4rem; }
+.record-icon-button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; border: 1px solid var(--app-hairline); border-radius: var(--r-md, 8px); background: transparent; color: var(--app-muted); cursor: pointer; }
+.record-add-row { display: inline-flex; align-items: center; gap: 0.3rem; justify-self: start; min-height: 2.5rem; padding: 0 0.7rem; border: 1px dashed var(--app-hairline-strong); border-radius: var(--r-md, 8px); background: transparent; color: var(--app-muted); font-size: 0.82rem; cursor: pointer; }
+.record-form-actions { display: flex; gap: 0.5rem; }
+.record-error { color: var(--app-text); font-weight: 700; }
+@media (max-width: 639px) {
+	.record-form { grid-template-columns: 1fr; }
+	.record-team-row { grid-template-columns: 5.5rem minmax(0, 1fr) 2.75rem; }
+	.record-form-actions > * { flex: 1; }
+}
+
+/* Member profile block */
+.member-awards { display: grid; gap: 0.5rem; padding: 0.8rem 0.9rem; border: 1px solid var(--app-hairline); border-radius: var(--r-md, 8px); background: var(--app-surface); }
+.member-awards-title { display: flex; align-items: center; gap: 0.35rem; margin: 0; font-size: 0.9rem; font-weight: 800; }
+.member-awards-title span { font-size: 0.75rem; font-weight: 600; color: var(--app-muted); }
+.member-awards-list { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.member-awards-list li { display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-size: 0.85rem; }
+.member-awards-main { display: grid; flex: 1; min-width: 0; }
+.member-awards-main strong { overflow-wrap: anywhere; }
+.member-awards-main span, .member-awards-meta { font-size: 0.75rem; color: var(--app-muted); }
+.member-awards-meta { flex: none; font-variant-numeric: tabular-nums; }
+.member-awards-more { justify-self: start; font-size: 0.8rem; color: var(--app-accent-text); }
+
+/* Cohort archive */
+.cohort-grid { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+.cohort-card { display: grid; height: 100%; overflow: hidden; border: 1px solid var(--app-hairline); border-radius: var(--r-lg, 16px); background: var(--app-surface); color: var(--app-text); text-decoration: none; }
+.cohort-card:hover { border-color: var(--app-hairline-strong); }
+.cohort-card:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+.cohort-cover { position: relative; display: flex; align-items: flex-end; min-height: 5.5rem; overflow: hidden; background: var(--app-accent-soft); color: var(--app-accent-text); }
+.cohort-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cohort-gen { position: relative; z-index: 1; margin: 0.6rem 0.9rem; font-size: 2.1rem; font-weight: 900; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.cohort-gen small { margin-left: 0.1rem; font-size: 1rem; font-weight: 700; }
+.cohort-cover img + .cohort-gen { padding: 0.15rem 0.55rem; border-radius: var(--r-md, 8px); background: var(--app-surface); color: var(--app-text); }
+.cohort-body { display: grid; gap: 0.45rem; padding: 0.75rem 0.9rem 0.9rem; }
+.cohort-year { font-size: 0.75rem; font-weight: 700; color: var(--app-muted); }
+.cohort-summary { font-size: 0.85rem; line-height: 1.45; color: var(--app-muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cohort-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.2rem, 1fr)); gap: 0.4rem; margin: 0; }
+.cohort-numbers > div { display: grid; gap: 0.1rem; padding: 0.4rem 0.5rem; border-radius: var(--r-md, 8px); background: var(--app-surface-soft); }
+.cohort-numbers dt { font-size: 0.68rem; color: var(--app-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cohort-numbers dd { margin: 0; font-size: 1.3rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cohort-hero-photo { display: block; width: 100%; max-height: 20rem; object-fit: cover; border-radius: var(--r-lg, 16px); }
+.cohort-section h2 { display: flex; align-items: baseline; gap: 0.5rem; margin: 0 0 0.5rem; font-size: 1.05rem; font-weight: 800; }
+.cohort-section h2 small { font-size: 0.75rem; font-weight: 600; color: var(--app-muted); }
+.cohort-highlights { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+.cohort-highlights a { display: grid; gap: 0.1rem; padding: 0.55rem 0.75rem; border: 1px solid var(--app-hairline); border-radius: var(--r-md, 8px); color: var(--app-text); text-decoration: none; }
+.cohort-highlights a:hover { border-color: var(--app-hairline-strong); }
+.cohort-highlights span { font-size: 0.75rem; color: var(--app-muted); }
+
+/* Cohort admin */
+.cohort-admin-list { display: grid; gap: 0.6rem; }
+.cohort-admin { display: grid; gap: 0.7rem; grid-template-columns: 10rem minmax(0, 1fr); padding: 0.8rem; border: 1px solid var(--app-hairline); border-radius: var(--r-md, 8px); background: var(--app-surface-soft); }
+.cohort-admin-cover { display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-md, 8px); background: var(--app-accent-soft); color: var(--app-accent-text); font-weight: 800; }
+.cohort-admin-cover img { width: 100%; height: 100%; object-fit: cover; }
+.cohort-admin-fields { display: grid; gap: 0.5rem; min-width: 0; }
+.cohort-admin-fields small { font-weight: 400; color: var(--app-muted); }
+@media (max-width: 639px) { .cohort-admin { grid-template-columns: 1fr; } }

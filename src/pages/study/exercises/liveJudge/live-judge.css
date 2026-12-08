@@ -15,7 +15,7 @@
 .judge-zone .lj-prob code { font-weight: 600; }
 .judge-zone .lj-right { display: flex; align-items: center; gap: 14px; margin-left: auto; padding: 0 10px 0 18px; color: var(--app-muted); font-size: 13px; }
 .judge-zone .lj-submit { display: inline-flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 7px; background: var(--app-accent); color: var(--app-accent-on); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-.judge-zone .lj-submit kbd { font: inherit; font-size: 11px; font-weight: 500; opacity: .75; }
+.judge-zone .lj-submit kbd { font: inherit; font-size: 11px; font-weight: 500; }
 .judge-zone .lj-submit:hover:not(:disabled) { background: var(--app-accent-hover); color: var(--app-accent-hover-on, var(--app-accent-on)); }
 .judge-zone .lj-submit:disabled { opacity: .55; cursor: default; }
 

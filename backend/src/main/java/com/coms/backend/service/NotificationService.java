@@ -731,6 +731,16 @@ public class NotificationService {
         sendPush(recipientStudentId, "예약·대여 알림", fitMessage(message), Map.of("type", "STUDY_ACTIVITY", "url", "/booking"));
     }
 
+    /** The result of a member's 수상 기록 submission; it follows the same preference as other activity notes and opens /records. */
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    public void notifyRecord(String recipientStudentId, String message) {
+        if (recipientStudentId == null || !isCategoryEnabled(recipientStudentId, Notification.Type.STUDY_ACTIVITY)) return;
+        Notification notification = build(recipientStudentId, null, Notification.Type.STUDY_ACTIVITY, null, null, null, message);
+        notification.setAcceptUrl("/records");
+        notificationRepository.save(notification);
+        sendPush(recipientStudentId, "수상 기록", fitMessage(message), Map.of("type", "STUDY_ACTIVITY", "url", "/records"));
+    }
+
     private void saveStudyNotification(String recipientStudentId, String actorStudentId, Long groupId, String message) {
         saveStudyNotificationAt(recipientStudentId, actorStudentId, "/study/groups/" + groupId, message);
     }

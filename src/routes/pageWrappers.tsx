@@ -15,6 +15,8 @@ const Signup = lazy(() => import('../pages/Signup'))
 const Notices = lazy(() => import('../pages/Notices'))
 const Gatherings = lazy(() => import('../pages/Gatherings'))
 const Albums = lazy(() => import('../pages/Albums'))
+const ClubRecords = lazy(() => import('../pages/ClubRecords'))
+const ClubCohorts = lazy(() => import('../pages/ClubCohorts'))
 const Admin = lazy(() => import('../pages/Admin'))
 const Community = lazy(() => import('../pages/Community'))
 const CommunityBookmarks = lazy(() => import('../pages/community/CommunityBookmarks'))
@@ -84,6 +86,22 @@ export function AlbumsPage() {
   return (
     <PageShell wide full>
       <Albums />
+    </PageShell>
+  )
+}
+
+export function ClubRecordsPage() {
+  return (
+    <PageShell wide full>
+      <ClubRecords />
+    </PageShell>
+  )
+}
+
+export function ClubCohortsPage() {
+  return (
+    <PageShell wide full>
+      <ClubCohorts />
     </PageShell>
   )
 }

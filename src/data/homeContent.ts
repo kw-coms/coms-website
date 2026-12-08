@@ -20,6 +20,7 @@ import {
   MessagesSquare,
   Users,
   Crown,
+  Trophy,
   type LucideIcon,
 } from 'lucide-react'
 import { ActivityCategory } from '../contract/enums'
@@ -494,6 +495,7 @@ export const navGroups: NavGroup[] = [
       { id: 'officers', label: '역대 회장단', sub: 'Officers', path: '/officers', icon: Crown, auth: true, keywords: '회장 부회장 회장단 역대 임원 임기 대 기수' },
       { id: 'activities', label: '활동', sub: 'Activities', path: '/activities', icon: Sparkles, keywords: '세미나·스터디' },
       { id: 'albums', label: '사진첩', sub: 'Albums', path: '/albums', icon: Images, keywords: '사진 앨범 행사 MT 해커톤' },
+      { id: 'records', label: '수상 기록', sub: 'Records', path: '/records', icon: Trophy, keywords: '수상 대회 입상 메달 ICPC UCPC SCPC CTF 해커톤 공모전 기록' },
       { id: 'projects', label: '프로젝트', sub: 'Projects', path: '/projects', icon: CircuitBoard, keywords: '실전 제작' },
       { id: 'booking', label: '예약·대여', sub: 'Booking', path: '/booking', icon: CalendarClock, auth: true, keywords: '403호 동아리방 예약 장비 대여 노트북 빌리기' },
       { id: 'contact', label: '협업 제안', sub: 'Collaborate', path: '/contact', icon: HeartHandshake, keywords: '문의 공동 행사 연합' },

@@ -137,6 +137,10 @@ public class SecurityConfig {
                 // 역대 회장단: 공지와 같은 독자(로그인한 회원). 쓰기는 /api/admin/** ADMIN 경계.
                 // Albums: visitors may read public ones; AlbumService answers 401 for a private album.
                 auth.requestMatchers(HttpMethod.GET, "/api/albums", "/api/albums/**").permitAll();
+                // 수상 기록과 기수 아카이브: 목록과 사진은 방문자도 본다. 나머지 /api/records/** 는 로그인한 회원이고,
+                // 운영진인지는 ClubRecordService / ClubCohortService 가 판정한다.
+                auth.requestMatchers(HttpMethod.GET, "/api/records", "/api/records/*/photo").permitAll();
+                auth.requestMatchers(HttpMethod.GET, "/api/cohorts", "/api/cohorts/*", "/api/cohorts/*/cover").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/club-officers").authenticated();
                 auth.requestMatchers(HttpMethod.POST, "/api/notices/*/vote").authenticated();
                 // notice.write — 컨트롤러의 @perm.has 가 실제 게이트.
