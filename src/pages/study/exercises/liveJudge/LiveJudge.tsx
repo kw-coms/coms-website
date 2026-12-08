@@ -13,7 +13,7 @@ import { useInView } from './useInView'
 import './live-judge.css'
 
 type StageState = 'idle' | 'run' | 'ok' | 'bad' | 'skip'
-type CaseState = 'idle' | 'run' | 'ok' | 'bad' | 'tle' | 're' | 'skip'
+type CaseState = 'idle' | 'run' | 'ok' | 'bad' | 'tle' | 'ole' | 're' | 'skip'
 type Panel = { compile: StageState; compileMs?: number; sandbox: StageState; sandboxMs?: number; cases: { state: CaseState; ms?: number }[]; verdict: Verdict | null; running: boolean }
 type Action = JudgeEvent | { stage: 'reset' } | { stage: 'start' }
 
@@ -37,6 +37,7 @@ const caseText = (c: { state: CaseState; ms?: number }) => {
     case 'ok': return `${fmtMs(c.ms ?? 0)} ms`
     case 'bad': return 'WA'
     case 'tle': return `> ${TIME_LIMIT_MS}`
+    case 'ole': return 'OLE'
     case 're': return 'RE'
     default: return '—'
   }
@@ -51,7 +52,8 @@ const stageText = (state: StageState, ms?: number, running = '') => {
 const clip = (text: string, n = 56) => (text.length > n ? `${text.slice(0, n)}…` : text)
 
 function DiffLine({ label, text, at }: { label: string; text: string; at: number }) {
-  const parts = tokens(text)
+  // The verdict already keeps only the start of a long output; cut again so a huge string never reaches the splitter.
+  const parts = tokens(text.slice(0, 4000))
   return (
     <>
       <dt>{label}</dt>
@@ -78,6 +80,7 @@ function VerdictView({ verdict }: { verdict: Verdict | null }) {
         <div className="lj-v-meta"><div>케이스 <b>{verdict.caseNo}</b></div><div>통과 <b>{verdict.passed} / {verdict.total}</b></div></div></>
     }
     case 'tle': return <>{word}<p className="lj-v-msg">케이스 {verdict.caseNo}: {TIME_LIMIT_MS.toLocaleString('ko-KR')} ms 안에 끝나지 않아 실행기를 강제로 종료했습니다.</p><div className="lj-v-meta"><div>통과 <b>{verdict.passed} / {verdict.total}</b></div></div></>
+    case 'ole': return <>{word}<p className="lj-v-msg">케이스 {verdict.caseNo}: 출력이 너무 길어 실행을 멈췄습니다.</p><div className="lj-v-meta"><div>통과 <b>{verdict.passed} / {verdict.total}</b></div></div></>
     case 're': return <>{word}<p className="lj-v-msg">{verdict.message}</p><div className="lj-v-meta">{verdict.caseNo !== null && <div>케이스 <b>{verdict.caseNo}</b></div>}<div>통과 <b>{verdict.passed} / {verdict.total}</b></div></div></>
     case 'ce': return <>{word}<p className="lj-v-msg">{verdict.message}</p></>
   }
@@ -130,7 +133,10 @@ export default function LiveJudge() {
   })
   useEffect(() => {
     alive.current = true
-    return () => { alive.current = false }
+    return () => {
+      alive.current = false
+      void sandbox.current?.then((box) => box.dispose(), () => undefined)
+    }
   }, [])
 
   // The problem's own title, tier and statement, read from the same data the problem page uses.
@@ -146,9 +152,9 @@ export default function LiveJudge() {
     if (!sandbox.current) {
       const attempt = Promise.race([
         loaded.current.promise,
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('sandbox page did not load')), 6000)),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('격리 실행기 화면을 불러오지 못했습니다')), 6000)),
       ]).then(() => {
-        if (!frame.current) throw new Error('sandbox frame is gone')
+        if (!frame.current) throw new Error('격리 실행기 화면이 없습니다')
         return connectSandbox(frame.current)
       })
       sandbox.current = attempt
@@ -162,6 +168,15 @@ export default function LiveJudge() {
       })
     }
     return sandbox.current
+  }, [loaded])
+
+  /** The sandbox failed mid-run: close it and put a fresh frame in for the next submission. */
+  const resetSandbox = useCallback(() => {
+    const dead = sandbox.current
+    sandbox.current = null
+    loaded.current = deferred()
+    void dead?.then((box) => box.dispose(), () => undefined)
+    if (alive.current) setFrameKey((k) => k + 1)
   }, [loaded])
 
   const submit = useCallback(async (source?: string) => {
@@ -184,6 +199,7 @@ export default function LiveJudge() {
         code: text,
         onEvent: (event) => { if (alive.current) dispatch(event) },
         hold: calmRef.current ? undefined : hold,
+        onSandboxError: resetSandbox,
       })
       if (alive.current) setAnnounce(verdict.kind === 'wa' ? `${VERDICT_LABEL.wa}, 케이스 ${verdict.caseNo}` : VERDICT_LABEL[verdict.kind])
     } finally {
@@ -281,7 +297,7 @@ export default function LiveJudge() {
               <code className="lj-st">{panel.sandbox === 'run' && <i className="lj-spin" aria-hidden="true" />}{stageText(panel.sandbox, panel.sandboxMs, '격리 중')}</code>
               <span className="lj-chips"><span>격리된 iframe</span><span>케이스마다 새 Worker</span><span>{TIME_LIMIT_MS.toLocaleString('ko-KR')} ms 제한</span></span>
             </li>
-            <li data-s={panel.verdict ? (panel.cases.some((c) => c.state === 'bad' || c.state === 'tle' || c.state === 're') ? 'bad' : panel.compile === 'bad' ? 'skip' : 'ok') : panel.cases.some((c) => c.state !== 'idle') ? 'run' : 'idle'}>
+            <li data-s={panel.verdict ? (panel.cases.some((c) => c.state === 'bad' || c.state === 'tle' || c.state === 'ole' || c.state === 're') ? 'bad' : panel.compile === 'bad' ? 'skip' : 'ok') : panel.cases.some((c) => c.state !== 'idle') ? 'run' : 'idle'}>
               <code className="lj-no">03</code><span className="lj-nm">테스트 케이스</span>
               <code className="lj-st">{panel.cases.filter((c) => c.state === 'ok').length} / {CASE_COUNT}</code>
               <div className="lj-cases">

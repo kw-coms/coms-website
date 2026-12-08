@@ -6,6 +6,7 @@ export type Verdict =
   | { kind: 'ac'; passed: number; total: number; maxMs: number; sumMs: number }
   | { kind: 'wa'; passed: number; total: number; caseNo: number; expected: string; got: string }
   | { kind: 'tle'; passed: number; total: number; caseNo: number }
+  | { kind: 'ole'; passed: number; total: number; caseNo: number }
   | { kind: 're'; passed: number; total: number; caseNo: number | null; message: string }
   | { kind: 'ce'; message: string }
 
@@ -13,6 +14,7 @@ export const VERDICT_LABEL: Record<Verdict['kind'], string> = {
   ac: '맞았습니다',
   wa: '틀렸습니다',
   tle: '시간 초과',
+  ole: '출력 초과',
   re: '런타임 에러',
   ce: '컴파일 에러',
 }

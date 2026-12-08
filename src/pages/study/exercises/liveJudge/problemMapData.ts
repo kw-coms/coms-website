@@ -3,7 +3,7 @@ import type { CtfCategory, CtfSummary } from '../../../../services/ctfApi'
 import { ctfPath } from '../../../ctf/ctfFilter'
 import { numberedProblemPath } from '../problemNumbers'
 
-// The data behind the home page's problem map: every numbered algorithm problem the app lists, and every CTF
+// The data behind the problem map of the algorithm hub and the CTF catalog: every numbered algorithm problem the app lists, and every CTF
 // challenge the public catalog API returns. Nothing here is typed by hand.
 
 export type MapCell = { key: string; title: string; tier: number; to: string; label: string }

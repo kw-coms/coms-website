@@ -70,8 +70,8 @@
 .judge-zone .lj-cc[data-c='ok'] i { color: var(--verdict-ok); }
 .judge-zone .lj-cc[data-c='bad'] { border-color: var(--verdict-wrong); }
 .judge-zone .lj-cc[data-c='bad'] i { color: var(--verdict-wrong); }
-.judge-zone .lj-cc[data-c='tle'] { border-color: var(--verdict-limit); }
-.judge-zone .lj-cc[data-c='tle'] i { color: var(--verdict-limit); }
+.judge-zone .lj-cc[data-c='tle'], .judge-zone .lj-cc[data-c='ole'] { border-color: var(--verdict-limit); }
+.judge-zone .lj-cc[data-c='tle'] i, .judge-zone .lj-cc[data-c='ole'] i { color: var(--verdict-limit); }
 .judge-zone .lj-cc[data-c='re'] { border-color: var(--verdict-runtime); }
 .judge-zone .lj-cc[data-c='re'] i { color: var(--verdict-runtime); }
 .judge-zone .lj-cc[data-c='skip'] { opacity: .5; }
@@ -82,7 +82,7 @@
 .judge-zone .lj-v-word svg { flex: none; }
 .judge-zone .lj-v-word[data-v='ac'] { color: var(--verdict-ok); }
 .judge-zone .lj-v-word[data-v='wa'] { color: var(--verdict-wrong); }
-.judge-zone .lj-v-word[data-v='tle'] { color: var(--verdict-limit); }
+.judge-zone .lj-v-word[data-v='tle'], .judge-zone .lj-v-word[data-v='ole'] { color: var(--verdict-limit); }
 .judge-zone .lj-v-word[data-v='re'] { color: var(--verdict-runtime); }
 .judge-zone .lj-v-word[data-v='ce'] { color: var(--verdict-compile); }
 .judge-zone .lj-v-meta { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 10px 0 0; color: var(--app-muted); font-size: 13px; }

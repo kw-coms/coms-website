@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>judge sandbox</title>
 <script>
-// Runs the visitor-typed JavaScript of the home page's live judge (src/pages/home/liveJudge).
+// Runs the visitor-typed JavaScript of the algorithm hub's live judge (src/pages/study/exercises/liveJudge).
 // Served with its own CSP that includes `sandbox allow-scripts` (nginx.frontend.conf), so this document has an
 // opaque origin even when opened top-level: no cookies, storage or same-origin fetch. The parent embeds it with
 // <iframe sandbox="allow-scripts"> and hands over one MessageChannel port; every later message uses that port
@@ -12,39 +12,66 @@
 (function () {
   'use strict';
 
+  var MAX_LIMIT = 5000;
+  var MAX_CODE = 20000;      // characters of visitor code
+  var MAX_STDIN = 2e6;       // characters of input for one case
+  var OUT_LIMIT = 2e6;       // characters of output a run may write
+  var ERR_LIMIT = 300;       // characters of an error message
+  // The one list of names the visitor's code is given or shadowed. Compile check and run build the function the same
+  // way from it, so `const self = 1` is a syntax error in both or in neither.
+  var PARAMS = ['input', 'console', 'self', 'postMessage', 'fetch', 'XMLHttpRequest', 'importScripts', 'WebSocket'];
+
   // Body of the worker: reads one {code, stdin}, runs it with input() and console.log, posts the outcome.
-  function workerMain() {
+  function workerMain(PARAMS, OUT_LIMIT, ERR_LIMIT) {
     postMessage('ready');
     onmessage = function (e) {
+      var send = postMessage;
+      var cut = function (text) { return String(text).slice(0, ERR_LIMIT); };
+      var fn;
+      try {
+        // Network and messaging globals are shadowed as a courtesy; the real barrier is the CSP and the opaque origin.
+        fn = Function.apply(null, PARAMS.concat([String(e.data.code)]));
+      } catch (err) {
+        send({ ok: false, ce: true, err: cut((err && err.name ? err.name + ': ' : '') + ((err && err.message) || err)) });
+        return;
+      }
       var lines = String(e.data.stdin).split('\n');
-      var p = 0, size = 0, out = [];
+      var p = 0, size = 0, over = false, out = [];
+      var STOP = { stop: true };
       var input = function () { return p < lines.length ? lines[p++] : undefined; };
       var log = function () {
         var s = Array.prototype.map.call(arguments, String).join(' ');
-        if (size < 2e6) { size += s.length + 1; out.push(s); }
+        var room = OUT_LIMIT - size;
+        // Cut at the limit before keeping anything, so one huge write cannot get past it.
+        if (s.length + 1 > room) { s = s.slice(0, Math.max(0, room - 1)); over = true; }
+        size += s.length + 1;
+        out.push(s);
+        if (over) throw STOP;
       };
       var con = { log: log, info: log, warn: function () {}, error: function () {}, debug: function () {} };
-      var send = postMessage;
       try {
-        // Network and messaging globals are shadowed as a courtesy; the real barrier is the CSP and the opaque origin.
-        var fn = new Function('input', 'console', 'self', 'postMessage', 'fetch', 'XMLHttpRequest', 'importScripts', 'WebSocket', String(e.data.code));
         var t0 = performance.now();
         fn(input, con);
-        send({ ok: true, out: out.join('\n'), ms: performance.now() - t0 });
+        var ms = performance.now() - t0;
+        // One turn of the event loop first, so output written by setTimeout(..., 0) is counted too.
+        setTimeout(function () {
+          if (over) send({ ok: false, over: true });
+          else send({ ok: true, out: out.join('\n'), ms: ms });
+        }, 0);
       } catch (err) {
-        send({ ok: false, err: String((err && err.message) || err) });
+        if (over) send({ ok: false, over: true });
+        else send({ ok: false, err: cut((err && err.message) || err) });
       }
     };
   }
 
-  var MAX_LIMIT = 5000;
   var blobUrl = null;
   var port = null;
   var nonce = '';
   var spare = null;
 
   function spawn() {
-    if (!blobUrl) blobUrl = URL.createObjectURL(new Blob(['(' + workerMain.toString() + ')()'], { type: 'text/javascript' }));
+    if (!blobUrl) blobUrl = URL.createObjectURL(new Blob(['(' + workerMain.toString() + ')(' + JSON.stringify(PARAMS) + ',' + OUT_LIMIT + ',' + ERR_LIMIT + ')'], { type: 'text/javascript' }));
     var w = new Worker(blobUrl);
     var h = { w: w, t0: performance.now(), ms: 0 };
     h.ready = new Promise(function (resolve, reject) {
@@ -60,10 +87,14 @@
     port.postMessage(data);
   }
 
+  var finite = function (n) { n = Number(n); return isFinite(n) && n >= 0 ? n : 0; };
+  var cutErr = function (text) { return String(text).slice(0, ERR_LIMIT); };
+
   function compile(id, code) {
     var t0 = performance.now();
-    try { new Function('input', 'console', code); reply(id, { t: 'compiled', ok: true, ms: performance.now() - t0 }); }
-    catch (err) { reply(id, { t: 'compiled', ok: false, message: String(err && err.name ? err.name + ': ' + err.message : err) }); }
+    if (code.length > MAX_CODE) { reply(id, { t: 'compiled', ok: false, message: '코드가 너무 깁니다 (최대 ' + MAX_CODE.toLocaleString('en-US') + '자).' }); return; }
+    try { Function.apply(null, PARAMS.concat([code])); reply(id, { t: 'compiled', ok: true, ms: performance.now() - t0 }); }
+    catch (err) { reply(id, { t: 'compiled', ok: false, message: cutErr(err && err.name ? err.name + ': ' + err.message : err) }); }
   }
 
   function prepare(id) {
@@ -72,7 +103,7 @@
     spare = h;
     h.ready.then(
       function () { reply(id, { t: 'prepared', ok: true, ms: h.ms }); },
-      function (err) { reply(id, { t: 'prepared', ok: false, message: String(err.message) }); }
+      function (err) { reply(id, { t: 'prepared', ok: false, message: cutErr(err.message) }); }
     );
   }
 
@@ -91,23 +122,28 @@
     }
     h.ready.then(function () {
       timer = setTimeout(function () { fin({ k: 'tle' }); }, limit);
-      h.w.onerror = function (ev) { if (ev.preventDefault) ev.preventDefault(); fin({ k: 're', err: ev.message || 'worker error' }); };
+      h.w.onerror = function (ev) { if (ev.preventDefault) ev.preventDefault(); fin({ k: 're', err: cutErr(ev.message || 'worker error') }); };
       h.w.onmessage = function (e) {
         var d = e.data;
-        if (d && d.ok === true) fin({ k: 'ok', out: String(d.out), ms: Number(d.ms) || 0 });
-        else if (d && d.ok === false) fin({ k: 're', err: String(d.err) });
+        if (!d || typeof d !== 'object') return;
+        if (d.ok === true && typeof d.out === 'string') fin({ k: 'ok', out: d.out.slice(0, OUT_LIMIT), ms: finite(d.ms) });
+        else if (d.ok === false && d.over === true) fin({ k: 'ole' });
+        else if (d.ok === false && d.ce === true) fin({ k: 'ce', err: cutErr(d.err) });
+        else if (d.ok === false) fin({ k: 're', err: cutErr(d.err) });
       };
       h.w.postMessage({ code: code, stdin: stdin });
-    }, function (err) { fin({ k: 're', err: String(err.message) }); });
+    }, function (err) { fin({ k: 're', err: cutErr(err.message) }); });
   }
 
   function onPort(e) {
     var d = e.data;
-    if (!d || d.nonce !== nonce || typeof d.id !== 'number') return;
+    if (!d || d.nonce !== nonce || !Number.isSafeInteger(d.id)) return;
     if (d.t === 'compile' && typeof d.code === 'string') compile(d.id, d.code);
     else if (d.t === 'prepare') prepare(d.id);
     else if (d.t === 'run' && typeof d.code === 'string' && typeof d.stdin === 'string') {
-      run(d.id, d.code, d.stdin, Math.min(MAX_LIMIT, Math.max(1, Number(d.limit) || 1000)));
+      if (d.code.length > MAX_CODE) reply(d.id, { t: 'result', k: 'ce', err: 'SyntaxError: code too long' });
+      else if (d.stdin.length > MAX_STDIN) reply(d.id, { t: 'result', k: 're', err: 'input too long' });
+      else run(d.id, d.code, d.stdin, Math.min(MAX_LIMIT, Math.max(1, Number(d.limit) || 1000)));
     }
   }
 

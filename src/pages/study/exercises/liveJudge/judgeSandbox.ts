@@ -12,11 +12,20 @@
 // reach it; a forged or stale message on the port is dropped by the nonce and request-id checks below.
 
 export const SANDBOX_URL = '/judge-sandbox.html'
-/** Attribute value of the frame. Never add allow-same-origin: tests/homeLiveJudge.test.mjs fails on it. */
+/** Attribute value of the frame. Never add allow-same-origin: tests/judgeZoneLive.test.mjs fails on it. */
 export const SANDBOX_ATTRIBUTE = 'allow-scripts'
 
+/** The sandbox itself failed (no answer, closed, nonsense reply), as opposed to the visitor's code failing. */
+export class SandboxError extends Error {
+  constructor(message = '격리 실행기가 응답하지 않습니다') { super(message); this.name = 'SandboxError' }
+}
+
+/** Longest output, error text and compile message the parent keeps from a reply, whatever the frame sent. */
+export const OUT_LIMIT = 2_000_000
+export const ERR_LIMIT = 300
+
 export type CompileResult = { ok: true; ms: number } | { ok: false; message: string }
-export type RunResult = { k: 'ok'; out: string; ms: number } | { k: 'tle' } | { k: 're'; err: string }
+export type RunResult = { k: 'ok'; out: string; ms: number } | { k: 'tle' } | { k: 'ole' } | { k: 'ce'; err: string } | { k: 're'; err: string }
 
 export type JudgeSandbox = {
   compile(code: string): Promise<CompileResult>
@@ -33,6 +42,8 @@ type Request =
 
 type Reply = Record<string, unknown> & { nonce: string; t: string; id?: number }
 
+const ms = (value: unknown) => { const n = Number(value); return Number.isFinite(n) && n >= 0 ? n : 0 }
+const text = (value: unknown, limit: number) => (typeof value === 'string' ? value : String(value ?? '')).slice(0, limit)
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
 /** True for a message on our port that carries our nonce. Anything else is ignored. */
@@ -50,7 +61,8 @@ type Frame = { contentWindow: { postMessage(message: unknown, targetOrigin: stri
 
 /**
  * Hands the frame its port and waits for `ready`. `backupMs` is how long any one request may take beyond its own
- * limit before the sandbox counts as dead (the page then reloads the frame).
+ * limit before the sandbox counts as dead: the request fails with a SandboxError and the client closes. The caller
+ * then drops this client and the page puts a fresh frame in for the next submission.
  */
 export function connectSandbox(frame: Frame, options: { nonce?: string; readyTimeoutMs?: number; backupMs?: number } = {}): Promise<JudgeSandbox> {
   const nonce = options.nonce ?? newNonce()
@@ -58,19 +70,19 @@ export function connectSandbox(frame: Frame, options: { nonce?: string; readyTim
   const backupMs = options.backupMs ?? 4000
   return new Promise((resolve, reject) => {
     const win = frame.contentWindow
-    if (!win) { reject(new Error('sandbox frame has no window')); return }
+    if (!win) { reject(new SandboxError('격리 실행기 화면이 없습니다')); return }
     const channel = new MessageChannel()
-    const pending = new Map<number, { settle: (reply: Reply) => void; fail: (error: Error) => void; timer: ReturnType<typeof setTimeout> }>()
+    const pending = new Map<number, { type: string; settle: (reply: Reply) => void; fail: (error: Error) => void; timer: ReturnType<typeof setTimeout> }>()
     let nextId = 1
     let ready = false
     let dead = false
     const dispose = () => {
       dead = true
       channel.port1.close()
-      pending.forEach((entry) => { clearTimeout(entry.timer); entry.fail(new Error('sandbox closed')) })
+      pending.forEach((entry) => { clearTimeout(entry.timer); entry.fail(new SandboxError('격리 실행기가 닫혔습니다')) })
       pending.clear()
     }
-    const startup = setTimeout(() => { if (!ready) { dispose(); reject(new Error('sandbox did not answer')) } }, readyTimeoutMs)
+    const startup = setTimeout(() => { if (!ready) { dispose(); reject(new SandboxError('격리 실행기가 응답하지 않습니다')) } }, readyTimeoutMs)
 
     channel.port1.onmessage = (event: MessageEvent) => {
       const data: unknown = event.data
@@ -81,39 +93,52 @@ export function connectSandbox(frame: Frame, options: { nonce?: string; readyTim
         resolve(client)
         return
       }
-      if (typeof data.id !== 'number') return
+      if (typeof data.id !== 'number' || !Number.isSafeInteger(data.id)) return
       const entry = pending.get(data.id)
-      if (!entry) return
+      // Only the reply type this request waits for, with fields of the right type, ends the wait. The timer stays
+      // until then, so a malformed reply cannot cancel the time-out.
+      if (!entry || data.t !== entry.type || !wellFormed(data)) return
       pending.delete(data.id)
       clearTimeout(entry.timer)
       entry.settle(data)
     }
 
-    const ask = (request: Request, waitMs: number): Promise<Reply> => new Promise<Reply>((settle, fail) => {
-      if (dead) { fail(new Error('sandbox closed')); return }
+    const ask = (request: Request, type: Reply['t'], waitMs: number): Promise<Reply> => new Promise<Reply>((settle, fail) => {
+      if (dead) { fail(new SandboxError('격리 실행기가 닫혔습니다')); return }
       const id = nextId++
-      const timer = setTimeout(() => { pending.delete(id); fail(new Error('sandbox timeout')) }, waitMs)
-      pending.set(id, { settle, fail, timer })
+      // A request that runs out of time means the frame is gone or stuck: fail it and close the port and the other timers.
+      const timer = setTimeout(() => { fail(new SandboxError()); dispose() }, waitMs)
+      pending.set(id, { type, settle, fail, timer })
       channel.port1.postMessage({ ...request, nonce, id })
     })
 
     const client: JudgeSandbox = {
       async compile(code) {
-        const r = await ask({ t: 'compile', code }, backupMs)
-        return r.ok === true ? { ok: true, ms: Number(r.ms) || 0 } : { ok: false, message: String(r.message ?? '구문 오류') }
+        const r = await ask({ t: 'compile', code }, 'compiled', backupMs)
+        return r.ok === true ? { ok: true, ms: ms(r.ms) } : { ok: false, message: text(r.message ?? '구문 오류', ERR_LIMIT) }
       },
       async prepare() {
-        const r = await ask({ t: 'prepare' }, backupMs)
-        if (r.ok !== true) throw new Error(String(r.message ?? 'worker failed'))
-        return Number(r.ms) || 0
+        const r = await ask({ t: 'prepare' }, 'prepared', backupMs)
+        if (r.ok !== true) throw new SandboxError('격리 실행기의 작업자를 시작하지 못했습니다')
+        return ms(r.ms)
       },
       async run(code, stdin, limitMs) {
-        const r = await ask({ t: 'run', code, stdin, limit: limitMs }, limitMs + backupMs)
-        if (r.k === 'ok') return { k: 'ok', out: String(r.out ?? ''), ms: Number(r.ms) || 0 }
+        const r = await ask({ t: 'run', code, stdin, limit: limitMs }, 'result', limitMs + backupMs)
+        if (r.k === 'ok') return { k: 'ok', out: text(r.out, OUT_LIMIT), ms: ms(r.ms) }
         if (r.k === 'tle') return { k: 'tle' }
-        return { k: 're', err: String(r.err ?? '실행 오류') }
+        if (r.k === 'ole') return { k: 'ole' }
+        if (r.k === 'ce') return { k: 'ce', err: text(r.err ?? '구문 오류', ERR_LIMIT) }
+        return { k: 're', err: text(r.err ?? '실행 오류', ERR_LIMIT) }
       },
       dispose,
+    }
+
+    // What a reply of each type must look like before the request accepts it.
+    const wellFormed = (data: Reply): boolean => {
+      if (data.t === 'compiled') return typeof data.ok === 'boolean'
+      if (data.t === 'prepared') return typeof data.ok === 'boolean'
+      if (data.t === 'result') return typeof data.k === 'string' && ['ok', 'tle', 'ole', 'ce', 're'].includes(data.k) && (data.k !== 'ok' || typeof data.out === 'string')
+      return false
     }
 
     win.postMessage({ t: 'coms-judge-init', nonce }, '*', [channel.port2])

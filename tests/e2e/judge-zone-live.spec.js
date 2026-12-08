@@ -56,8 +56,12 @@ test.describe('reduced motion', () => {
     await expect(frame).toHaveAttribute('sandbox', 'allow-scripts')
     await expect(frame).toHaveAttribute('src', '/judge-sandbox.html')
     expect(await frame.getAttribute('srcdoc')).toBeNull()
-    // The visitor code reaches for the site's API from inside the sandbox. Even where the request leaves
-    // (this preview server sends no CSP), it comes from an opaque origin: no cookies, `Origin: null`.
+    // The sandbox page carries the production policy here too (vite dev and preview send the nginx headers).
+    const policy = await page.request.get('/judge-sandbox.html')
+    expect(policy.headers()['content-security-policy']).toMatch(/^sandbox allow-scripts;.*connect-src 'none'/)
+    expect(policy.headers()['x-content-type-options']).toBe('nosniff')
+    // The visitor code reaches for the site's API from inside the sandbox. Under that policy the request never
+    // leaves; should it ever, it would come from an opaque origin: no cookies, `Origin: null`.
     await page.context().addCookies([{ name: 'session', value: 'secret', url: page.url() }])
     const seen = []
     await page.route('**/api/auth/me', (route) => { seen.push(route.request().headers()); return route.fulfill({ status: 401, json: {} }) })
@@ -65,10 +69,12 @@ test.describe('reduced motion', () => {
     await submitWith(page, [
       `try { globalThis.fetch(${JSON.stringify(target)}, { credentials: 'include' }).catch(() => {}); } catch (e) {}`,
       'const end = Date.now() + 300; while (Date.now() < end) {}',
-      'console.log(typeof document + "," + typeof localStorage);',
+      'console.log(globalThis.origin + "," + typeof document + "," + typeof localStorage);',
     ].join('\n'))
     await expect(verdict(page)).toHaveText('틀렸습니다')
-    await expect(page.locator('.lj-v-diff')).toContainText('undefined,undefined')
+    // The code really ran (it printed from inside the opaque origin) and the fetch before it went nowhere.
+    await expect(page.locator('.lj-v-diff')).toContainText('null,undefined,undefined')
+    expect(seen).toEqual([])
     for (const headers of seen) {
       expect(headers.cookie).toBeUndefined()
       expect(headers.origin ?? 'null').toBe('null')

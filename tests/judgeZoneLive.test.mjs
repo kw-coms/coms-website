@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { CASE_COUNT, EXPECTED, MUTATIONS, STARTER, caseInput, caseExpected, generateInput, mutate } from '../src/pages/study/exercises/liveJudge/judgeCases.ts'
 import { firstDifference, sameOutput, tokens } from '../src/pages/study/exercises/liveJudge/judgeVerdict.ts'
 import { runJudge } from '../src/pages/study/exercises/liveJudge/runJudge.ts'
-import { connectSandbox, isOwnReply, SANDBOX_ATTRIBUTE, SANDBOX_URL } from '../src/pages/study/exercises/liveJudge/judgeSandbox.ts'
+import { connectSandbox, isOwnReply, SandboxError, SANDBOX_ATTRIBUTE, SANDBOX_URL } from '../src/pages/study/exercises/liveJudge/judgeSandbox.ts'
 import { tokenize } from '../src/pages/study/exercises/liveJudge/highlightJs.ts'
 import { brightness, buildAlgorithmCells, buildCtfCells, topTopics } from '../src/pages/study/exercises/liveJudge/problemMapData.ts'
 import { freshSince, resolveView, VIEW_KEY } from '../src/pages/study/exercises/liveJudge/mapViewRules.ts'
@@ -288,8 +288,103 @@ test('the parent ignores replies that carry the wrong nonce or an unknown reques
 
 test('a sandbox that never answers is reported, not waited for', async () => {
   const frame = { contentWindow: { postMessage(_m, _o, transfer) { transfer[0].onmessage = () => {} } } }
-  await assert.rejects(connectSandbox(frame, { readyTimeoutMs: 30 }), /did not answer/)
-  await assert.rejects(connectSandbox({ contentWindow: null }), /no window/)
+  await assert.rejects(connectSandbox(frame, { readyTimeoutMs: 30 }), /응답하지 않습니다/)
+  await assert.rejects(connectSandbox({ contentWindow: null }), /화면이 없습니다/)
+})
+
+// ---- output limit, infrastructure failures, one way of building the function, strict replies -----------------
+
+test('output is cut at the limit while it is written: one huge write ends as 출력 초과', async () => {
+  const frame = loadFrame()
+  const sandbox = await connectSandbox(frame, { nonce: 'ole' })
+  try {
+    const one = await runJudge({ sandbox, code: "console.log('x '.repeat(5e6))", onEvent() {} })
+    assert.deepEqual(one, { kind: 'ole', passed: 0, total: 10, caseNo: 1 })
+    const many = await runJudge({ sandbox, code: "for (let i = 0; i < 1e6; i++) console.log('y'.repeat(100))", onEvent() {} })
+    assert.equal(many.kind, 'ole')
+    // The parent keeps at most the limit even if a frame sent more.
+    const frameOver = { contentWindow: { postMessage(m, _o, t) { const port = t[0]; port.onmessage = (e) => port.postMessage({ nonce: m.nonce, t: 'result', id: e.data.id, k: 'ok', out: 'z'.repeat(3e6), ms: 1 }); port.postMessage({ nonce: m.nonce, t: 'ready' }) } } }
+    const loud = await connectSandbox(frameOver, { nonce: 'big' })
+    const res = await loud.run('x', '', 100)
+    assert.equal(res.k === 'ok' && res.out.length, 2_000_000)
+    loud.dispose()
+  } finally { sandbox.dispose() }
+})
+
+test('code and error text have size limits', async () => {
+  const frame = loadFrame()
+  const sandbox = await connectSandbox(frame, { nonce: 'cap' })
+  try {
+    const long = await sandbox.compile(`const a = ${'1'.repeat(30000)}`)
+    assert.equal(long.ok, false)
+    assert.match(long.message, /너무 깁니다/)
+    const verdict = await runJudge({ sandbox, code: `throw new Error('${'e'.repeat(5000)}')`, onEvent() {} })
+    assert.equal(verdict.kind, 're')
+    assert.ok(verdict.message.length <= 300)
+  } finally { sandbox.dispose() }
+})
+
+test('a sandbox that fails is an infrastructure error, not a compile error, and asks for a fresh frame', async () => {
+  for (const [name, overrides] of [
+    ['compile', { compile: async () => { throw new SandboxError() } }],
+    ['prepare', { prepare: async () => { throw new SandboxError() } }],
+    ['run', { run: async () => { throw new SandboxError() } }],
+  ]) {
+    let calls = 0
+    const { verdict } = await collect(scripted(overrides), { onSandboxError: () => { calls++ } })
+    assert.equal(verdict.kind, 're', name)
+    assert.equal(verdict.caseNo, null, name)
+    assert.match(verdict.message, /격리 실행기 오류/, name)
+    assert.equal(calls, 1, name)
+  }
+  // A failure between two cases (the next worker cannot start) ends the run too, instead of being swallowed.
+  let prepares = 0
+  const { verdict } = await collect(scripted({ prepare: async () => { if (++prepares > 1) throw new SandboxError(); return 3 } }))
+  assert.equal(verdict.kind, 're')
+  assert.equal(verdict.passed, 1)
+  // The visitor's own mistakes keep their verdicts and never ask for a new frame.
+  let asked = 0
+  const ce = await collect(scripted({ compile: async () => ({ ok: false, message: 'SyntaxError: x' }) }), { onSandboxError: () => { asked++ } })
+  assert.equal(ce.verdict.kind, 'ce')
+  assert.equal(asked, 0)
+})
+
+test('a request that times out closes the sandbox and the next request fails at once', async () => {
+  const silent = { contentWindow: { postMessage(m, _o, t) { t[0].onmessage = () => {}; t[0].postMessage({ nonce: m.nonce, t: 'ready' }) } } }
+  const sandbox = await connectSandbox(silent, { nonce: 'quiet', backupMs: 30 })
+  await assert.rejects(sandbox.compile('x'), (error) => error instanceof SandboxError)
+  const start = Date.now()
+  await assert.rejects(sandbox.prepare(), (error) => error instanceof SandboxError)
+  assert.ok(Date.now() - start < 25, 'a closed sandbox answers immediately')
+})
+
+test('the function is built the same way when checking and running: const self is a compile error in both', async () => {
+  const frame = loadFrame()
+  const sandbox = await connectSandbox(frame, { nonce: 'same' })
+  try {
+    const code = 'const self = 1\nconsole.log(self)'
+    assert.equal((await sandbox.compile(code)).ok, false)
+    // A syntax error the worker meets by itself is a compile error too, not a runtime error.
+    assert.deepEqual(await sandbox.run(code, '', 100).then((r) => r.k), 'ce')
+    const verdict = await runJudge({ sandbox: { ...sandbox, compile: async () => ({ ok: true, ms: 0 }) }, code, onEvent() {} })
+    assert.equal(verdict.kind, 'ce')
+  } finally { sandbox.dispose() }
+})
+
+test('replies must be of the type the request waits for and well-formed; the time-out is not cancelled by junk', async () => {
+  const replies = (id, nonce) => [
+    { nonce, t: 'prepared', id, ok: true, ms: 1 },
+    { nonce, t: 'compiled', id, ok: 'yes' },
+    { nonce, t: 'compiled', id: 1.5, ok: true },
+    { nonce, t: 'compiled', id, ok: true, ms: 7 },
+  ]
+  const frame = { contentWindow: { postMessage(m, _o, t) { const port = t[0]; port.onmessage = (e) => { for (const r of replies(e.data.id, m.nonce)) port.postMessage(r) }; port.postMessage({ nonce: m.nonce, t: 'ready' }) } } }
+  const sandbox = await connectSandbox(frame, { nonce: 'strict', backupMs: 200 })
+  assert.deepEqual(await sandbox.compile('x'), { ok: true, ms: 7 })
+  sandbox.dispose()
+  const junkOnly = { contentWindow: { postMessage(m, _o, t) { const port = t[0]; port.onmessage = (e) => port.postMessage({ nonce: m.nonce, t: 'compiled', id: e.data.id, ok: 'yes' }); port.postMessage({ nonce: m.nonce, t: 'ready' }) } } }
+  const stuck = await connectSandbox(junkOnly, { nonce: 'junk', backupMs: 40 })
+  await assert.rejects(stuck.compile('x'), (error) => error instanceof SandboxError)
 })
 
 // ---- the sandbox contract: visitor code never gets the site's origin ---------------------------------------
@@ -342,6 +437,14 @@ test('nginx serves the sandbox page with its own sandboxed CSP and leaves the si
 })
 
 // ---- the map's data ----------------------------------------------------------------------------------------
+
+test('vite dev and preview send the sandbox page the same CSP as nginx', () => {
+  const nginx = read('nginx.frontend.conf').match(/location = \/judge-sandbox\.html \{[\s\S]*?Content-Security-Policy "([^"]+)"/)[1]
+  const vite = read('vite.config.js').match(/JUDGE_SANDBOX_CSP = "([^"]+)"/)[1]
+  assert.equal(vite, nginx)
+  assert.match(read('vite.config.js'), /configurePreviewServer: judgeSandboxHeaders/)
+  assert.match(read('.github/workflows/ci.yml'), /judge-sandbox\.html \| grep -i "content-security-policy: sandbox allow-scripts"/)
+})
 
 test('the map lists every numbered problem the judge runs', () => {
   const runnerNumbers = Object.keys(JSON.parse(read('runner/numbered-problems.json'))).map(Number).sort((a, b) => a - b)

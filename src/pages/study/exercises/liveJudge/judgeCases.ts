@@ -1,6 +1,6 @@
-// The ten cases and the starter solution of the home page's live judge (12002 가장 긴 증가하는 부분 수열).
+// The ten cases and the starter solution of the algorithm hub's live judge (12002 가장 긴 증가하는 부분 수열).
 // Inputs are small literals plus two seeded random cases, so no large JSON ships with the page.
-// EXPECTED is checked against an independent O(N^2) reference in tests/homeLiveJudge.test.mjs.
+// EXPECTED is checked against an independent O(N^2) reference in tests/judgeZoneLive.test.mjs.
 
 /** Problem number shown on the card. Title, tier and statement come from the app's own problem data. */
 export const LIVE_PROBLEM_NUMBER = 12002
