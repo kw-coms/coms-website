@@ -1,11 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
 import PageHeading from '../components/PageHeading'
+import { useAuth } from '../contexts/useAuth'
 import { DUES_STATUS_LABEL, getMyDues } from '../services/duesApi'
 
 /** 회원 본인의 회비 현황. 서버가 본인 행만 돌려주므로 다른 회원 정보는 화면에 올 수 없다. */
 export default function Dues({ onBack }: { onBack: () => void }) {
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['dues', 'me'], queryFn: getMyDues })
+  const { user } = useAuth()
+  // Keyed by the signed-in member and held until that id is known, so another account in the same tab never sees these rows.
+  const memberId = user?.id
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['dues', 'me', memberId], queryFn: getMyDues, enabled: memberId != null })
   return (
     <section className="mx-auto w-full max-w-2xl space-y-5 px-1 py-6">
       <button type="button" onClick={onBack} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--app-muted)]">

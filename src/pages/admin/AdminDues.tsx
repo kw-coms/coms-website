@@ -43,25 +43,26 @@ function PeriodForm({ period, onDone }: { period?: DuesPeriod; onDone: () => voi
 
 function PeriodPanel({ period }: { period: DuesPeriod }) {
   const queryClient = useQueryClient()
-  const [selected, setSelected] = useState<string[]>([])
+  const [selected, setSelected] = useState<number[]>([])
   const [status, setStatus] = useState<DuesStatus>('PAID')
   const [paidOn, setPaidOn] = useState('')
   const [memo, setMemo] = useState('')
+  const [clearMemo, setClearMemo] = useState(false)
   const [editing, setEditing] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const detail = useQuery({ queryKey: ['dues', 'detail', period.id], queryFn: () => getDuesDetail(period.id) })
   const history = useQuery({ queryKey: ['dues', 'history', period.id], queryFn: () => getDuesHistory(period.id), enabled: showHistory })
   const candidates = useQuery({ queryKey: ['dues', 'candidates', period.id], queryFn: () => listDuesCandidates(period.id) })
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['dues'] })
-  const run = <T,>(fn: () => Promise<T>, ok: string) => ({ mutationFn: fn, onSuccess: () => { refresh(); showToast(ok) }, onError: (error: unknown) => showToast(message(error)) })
-  const apply = useMutation(run(() => updateDuesRecords(period.id, { studentIds: selected, status, paidOn: status === 'PAID' && paidOn ? paidOn : null, memo: memo || null }), '변경했습니다.'))
+  const run = <T,>(fn: () => Promise<T>, ok: string) => ({ mutationFn: fn, onSuccess: () => { refresh(); showToast(ok) }, onError: (error: unknown) => { setSelected([]); refresh(); showToast(message(error)) } })
+  const apply = useMutation(run(() => updateDuesRecords(period.id, { recordIds: selected, status, paidOn: status === 'PAID' && paidOn ? paidOn : null, memo: clearMemo ? null : memo || null, clearMemo }), '변경했습니다.'))
   const remove = useMutation(run(() => removeDuesTargets(period.id, selected), '대상에서 뺐습니다.'))
-  const add = useMutation(run(async () => addDuesTargets(period.id, [pick]), '대상에 더했습니다.'))
+  const add = useMutation(run(async () => addDuesTargets(period.id, [Number(pick)]), '대상에 더했습니다.'))
   const remind = useMutation({ mutationFn: () => remindDues(period.id), onSuccess: (r) => { refresh(); showToast(`미납자 ${r.sent}명에게 알렸습니다.`) }, onError: (e) => showToast(message(e)) })
   const drop = useMutation(run(() => deleteDuesPeriod(period.id), '기간을 지웠습니다.'))
   const [pick, setPick] = useState('')
   const records = detail.data?.records ?? []
-  const toggle = (id: string) => setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  const toggle = (id: number) => setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
   const download = async () => {
     try {
       const url = URL.createObjectURL(await exportDuesCsv(period.id))
@@ -88,8 +89,10 @@ function PeriodPanel({ period }: { period: DuesPeriod }) {
           <select className={input} value={status} onChange={(e) => setStatus(e.target.value as DuesStatus)}>
             {(Object.keys(DUES_STATUS_LABEL) as DuesStatus[]).map((s) => <option key={s} value={s}>{DUES_STATUS_LABEL[s]}</option>)}
           </select></label>
-        {status === 'PAID' && <label className="grid gap-1 text-xs font-semibold">납부일(비우면 오늘)<input className={input} type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} /></label>}
-        <label className="grid gap-1 text-xs font-semibold">메모(운영진만 봄)<input className={input} maxLength={500} value={memo} onChange={(e) => setMemo(e.target.value)} /></label>
+        {status === 'PAID' && <label className="grid gap-1 text-xs font-semibold">납부일(비우면 기존 납부일, 없으면 오늘)<input className={input} type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} /></label>}
+        <label className="grid gap-1 text-xs font-semibold">메모(운영진만 봄)<input className={input} maxLength={500} value={memo} disabled={clearMemo} onChange={(e) => setMemo(e.target.value)} /></label>
+        <label className="flex min-h-11 items-center gap-2 text-xs font-semibold"><input type="checkbox" className="h-5 w-5" checked={clearMemo} onChange={(e) => setClearMemo(e.target.checked)} />메모 지우기</label>
+        <p className="basis-full text-xs text-[var(--app-muted)]">메모를 적으면 선택한 모든 회원의 기존 메모를 덮어씁니다. 비워 두면 메모는 그대로입니다.</p>
         <button type="button" className={button} disabled={selected.length === 0 || apply.isPending} onClick={() => apply.mutate()}>선택 {selected.length}명 적용</button>
         <button type="button" className={button} disabled={selected.length === 0 || remove.isPending} onClick={() => remove.mutate()}>대상에서 빼기</button>
       </div>
@@ -97,7 +100,12 @@ function PeriodPanel({ period }: { period: DuesPeriod }) {
         <label className="grid gap-1 text-xs font-semibold">대상에 더하기
           <select className={input} value={pick} onChange={(e) => setPick(e.target.value)}>
             <option value="">회원 선택</option>
-            {(candidates.data ?? []).map((c) => <option key={c.studentId} value={c.studentId}>{c.name} ({c.studentId})</option>)}
+            {(candidates.data ?? []).some((c) => c.eligible) && <optgroup label="기간 생성 후 정회원이 된 회원">
+              {(candidates.data ?? []).filter((c) => c.eligible).map((c) => <option key={c.memberId} value={c.memberId}>{c.name} ({c.studentId})</option>)}
+            </optgroup>}
+            {(candidates.data ?? []).some((c) => !c.eligible) && <optgroup label="정회원이 아닌 회원">
+              {(candidates.data ?? []).filter((c) => !c.eligible).map((c) => <option key={c.memberId} value={c.memberId}>{c.name} ({c.studentId})</option>)}
+            </optgroup>}
           </select></label>
         <button type="button" className={button} disabled={!pick || add.isPending} onClick={() => add.mutate()}>더하기</button>
       </div>
@@ -107,8 +115,8 @@ function PeriodPanel({ period }: { period: DuesPeriod }) {
           <thead><tr><th scope="col" className="w-10 py-2"><span className="sr-only">선택</span></th><th scope="col">이름</th><th scope="col">상태</th><th scope="col">납부일</th><th scope="col">메모</th></tr></thead>
           <tbody>
             {records.map((r) => (
-              <tr key={r.studentId} className="border-t border-[var(--app-hairline)]">
-                <td className="py-1"><input type="checkbox" className="h-5 w-5" aria-label={`${r.name} 선택`} checked={selected.includes(r.studentId)} onChange={() => toggle(r.studentId)} /></td>
+              <tr key={r.id} className="border-t border-[var(--app-hairline)]">
+                <td className="py-1"><input type="checkbox" className="h-5 w-5" aria-label={`${r.name} 선택`} checked={selected.includes(r.id)} onChange={() => toggle(r.id)} /></td>
                 <td>{r.name} <span className="text-xs text-[var(--app-muted)]">{r.studentId}</span></td>
                 <td>{DUES_STATUS_LABEL[r.status]}</td><td>{r.paidOn ?? '-'}</td><td className="break-words">{r.memo ?? ''}</td>
               </tr>
