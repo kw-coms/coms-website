@@ -75,6 +75,7 @@ public class AdminService {
     private final StudyGroupService studyGroupService;
     private final DuesService duesService;
     private final ClubProjectSocialService clubProjectSocialService;
+    private AlbumService albumService;
 
     private final CalendarFeedTokenRepository calendarFeedTokenRepository;
 
@@ -128,6 +129,12 @@ public class AdminService {
         this.studyGroupService = studyGroupService;
         this.duesService = duesService;
         this.clubProjectSocialService = clubProjectSocialService;
+    }
+
+    // Setter injection keeps the constructor stable (tests build this service by hand).
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setAlbumService(AlbumService albumService) {
+        this.albumService = albumService;
     }
 
     @Transactional(readOnly = true)
@@ -270,6 +277,10 @@ public class AdminService {
      */
     private void purgePersonalDataForMember(Long memberId, String studentId) {
         communityService.deleteCommunityDataForMember(studentId);
+        if (albumService != null) {
+            // Photos hang off the member's primary key; the member row is deleted right after this.
+            memberRepository.findByStudentId(studentId).ifPresent(member -> albumService.deleteByUploader(member.getId()));
+        }
         clubProjectSocialService.deleteDataForMember(studentId);
         noticeVoteRepository.deleteByStudentId(studentId);
         clubActivityVoteRepository.deleteByStudentId(studentId);

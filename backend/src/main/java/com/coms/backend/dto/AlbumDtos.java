@@ -1,0 +1,37 @@
+package com.coms.backend.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+public final class AlbumDtos {
+
+    private AlbumDtos() {
+    }
+
+    public record CreateRequest(@Size(max = 120) String title, @Size(max = 500) String description, Long activityId,
+                                Boolean publicAlbum) {
+    }
+
+    public record UpdateRequest(@NotBlank @Size(max = 120) String title, @Size(max = 500) String description,
+                                boolean publicAlbum) {
+    }
+
+    public record Summary(Long id, String title, String description, Long activityId, boolean publicAlbum,
+                          int photoCount, Long coverPhotoId, LocalDateTime createdAt) {
+    }
+
+    public record Photo(Long id, String uploaderName, LocalDateTime createdAt, int width, int height, boolean mine) {
+    }
+
+    public record Detail(Summary album, List<Photo> photos, boolean canUpload, boolean canManage) {
+    }
+
+    public record Rejected(String filename, String message) {
+    }
+
+    public record UploadResult(List<Photo> uploaded, List<Rejected> rejected) {
+    }
+}

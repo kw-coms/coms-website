@@ -118,6 +118,17 @@ public class LocalStorageService implements StorageService {
     }
 
     @Override
+    public String storeBytes(byte[] data, String extension) throws IOException {
+        if (extension == null || !extension.matches("[A-Za-z0-9]{1,10}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid file extension.");
+        }
+        ensureRoomFor(data.length);
+        String stored = UUID.randomUUID() + "." + extension.toLowerCase(java.util.Locale.ROOT);
+        Files.write(root.resolve(stored).normalize(), data);
+        return stored;
+    }
+
+    @Override
     public String storeImage(MultipartFile file, String contentType) throws IOException {
         return storeImageInternal(file, contentType, null);
     }

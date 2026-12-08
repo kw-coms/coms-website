@@ -23,6 +23,9 @@ public interface StorageService {
     /** Store a validated rich-body image with a canonical extension. */
     String storeImage(MultipartFile file, String contentType, String extension) throws IOException;
 
+    /** Store bytes the server produced itself (already validated and re-encoded), under a random name. */
+    String storeBytes(byte[] data, String extension) throws IOException;
+
     Resource load(String storedName);
     void delete(String storedName);
 }
