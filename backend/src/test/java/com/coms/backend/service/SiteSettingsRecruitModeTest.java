@@ -74,4 +74,24 @@ class SiteSettingsRecruitModeTest {
         assertThatThrownBy(() -> service.publish(request("ALWAYS_OPEN", null, null, "mailto:a@example.com")))
                 .isInstanceOf(ResponseStatusException.class);
     }
+
+    @Test
+    void applicationsAreAcceptedOnlyAlwaysOrInsideThePeriodStartInclusiveEndExclusive() {
+        LocalDateTime start = LocalDateTime.of(2026, 12, 20, 9, 0);
+        LocalDateTime end = LocalDateTime.of(2026, 12, 27, 18, 0);
+        // 설정 행이 없으면 기존 동작대로 받는다.
+        assertThat(service.acceptingApplications(start)).isTrue();
+
+        service.publish(request("ALWAYS_OPEN", null, null, null));
+        assertThat(service.acceptingApplications(start.minusYears(1))).isTrue();
+
+        service.publish(request("PERIOD", start, end, null));
+        assertThat(service.acceptingApplications(start.minusSeconds(1))).isFalse();
+        assertThat(service.acceptingApplications(start)).isTrue();
+        assertThat(service.acceptingApplications(end.minusSeconds(1))).isTrue();
+        assertThat(service.acceptingApplications(end)).isFalse();
+
+        service.publish(request("CLOSED", null, null, null));
+        assertThat(service.acceptingApplications(start.plusDays(1))).isFalse();
+    }
 }

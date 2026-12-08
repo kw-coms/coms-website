@@ -135,6 +135,15 @@ public class SiteSettingsService {
         };
     }
 
+    /**
+     * 서버가 지원서 제출을 받아도 되는 때인가. 설정 행이 아직 없으면 기존 동작(상시)대로 받는다.
+     * 기간 모드의 경계는 서울 시각 기준 시작 포함, 마감 미포함이다([start, end)). {@link #recruitingNow}와 같다.
+     */
+    @Transactional(readOnly = true)
+    public boolean acceptingApplications(java.time.LocalDateTime nowKst) {
+        return siteSettingsRepository.findById(SINGLETON_ID).isEmpty() || recruitingNow(nowKst);
+    }
+
     private SiteSettings createDefaults() {
         SiteSettings settings = new SiteSettings();
         settings.setId(SINGLETON_ID);
