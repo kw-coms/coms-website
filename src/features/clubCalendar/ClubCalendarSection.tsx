@@ -29,6 +29,7 @@ import {
 import { CalendarScheduleComposer } from './CalendarScheduleComposer'
 import { CalendarSubscribePanel } from './CalendarSubscribePanel'
 import { canManageContent } from '../../utils/roleAccess'
+import { seoulMinute } from '../../utils/bookingTime'
 import { usePermissions } from '../../contexts/usePermissions'
 
 const PHONE_QUERY = '(max-width: 759px)'
@@ -54,12 +55,13 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
   const queryClient = useQueryClient()
   const { user, authLoading, records, loading, loadError, prependActivity, mergeActivity, removeActivity } = useClubActivities('일정을 불러오지 못했습니다.')
   const { permissions } = usePermissions()
-  const initialCalendarDate = new Date()
+  // Opens on the club's (Seoul) month, whatever the browser's time zone.
+  const [initialYear, initialMonth] = seoulMinute().split('-').map(Number)
   const error = loadError
-  const [selectedYear, setSelectedYear] = useState(initialCalendarDate.getFullYear())
+  const [selectedYear, setSelectedYear] = useState(initialYear)
   // What is typed in the year box while it is not a usable year yet; null shows selectedYear.
   const [yearDraft, setYearDraft] = useState<string | null>(null)
-  const [selectedMonth, setSelectedMonth] = useState(initialCalendarDate.getMonth())
+  const [selectedMonth, setSelectedMonth] = useState(initialMonth - 1)
   const [selectedDay, setSelectedDay] = useState(null)
   const [editingDateSchedule, setEditingDateSchedule] = useState(null)
   const [calendarNotice, setCalendarNotice] = useState('')
@@ -82,14 +84,15 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
   // <h1>; embedded in the home page (compact), which has its own <h1>, it stays an <h2>.
   const Heading = compact ? 'h2' : PageHeading
   const MonthHeading = compact ? 'h3' : 'h2'
-  const now = new Date()
-  const todayDay = now.getFullYear() === selectedYear && now.getMonth() === selectedMonth ? now.getDate() : null
+  // The club runs on Seoul time: "today" and "진행 중" must not follow the browser's own time zone.
+  const [seoulDay, nowHhmm] = seoulMinute().split('T')
+  const [nowYear, nowMonth, nowDate] = seoulDay.split('-').map(Number)
+  const todayDay = nowYear === selectedYear && nowMonth - 1 === selectedMonth ? nowDate : null
   // The panel always shows a day: the one picked, else today when the month is on screen, else the 1st.
   const activeDay = selectedDay ?? todayDay ?? 1
   const activeDayEvents = eventsByDay[activeDay] || []
   const activeDate = new Date(selectedYear, selectedMonth, activeDay)
   const isActiveToday = todayDay === activeDay
-  const nowHhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
   const prevMonthLength = new Date(selectedYear, selectedMonth, 0).getDate()
   // A multi-day event is one line in "remaining" lists: only the first day that passes `keep`
   // counts, so a range that began before the month (or before today) is still listed once.
@@ -112,7 +115,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
   // "Left this month" counts from today, whatever day is picked, so picking a past day never
   // lists past events as still to come. A past month has nothing left; a later month, all of it.
   const monthIndex = selectedYear * 12 + selectedMonth
-  const nowMonthIndex = now.getFullYear() * 12 + now.getMonth()
+  const nowMonthIndex = nowYear * 12 + nowMonth - 1
   const leftFrom = monthIndex < nowMonthIndex ? Infinity : (todayDay ?? 1)
   const remainingGroups = groupsWhere((day) => day >= leftFrom && day !== activeDay)
   // The empty-day shortcut points at the next event after the picked day.
@@ -150,9 +153,9 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
 
   const goToToday = () => {
     setYearDraft(null)
-    setSelectedYear(now.getFullYear())
-    setSelectedMonth(now.getMonth())
-    setSelectedDay(now.getDate())
+    setSelectedYear(nowYear)
+    setSelectedMonth(nowMonth - 1)
+    setSelectedDay(nowDate)
   }
 
   // Arrow keys move between the day numbers (a week per row); Tab still reaches every event.
