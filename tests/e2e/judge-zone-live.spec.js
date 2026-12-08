@@ -276,15 +276,19 @@ test.describe('the map view and who gets what', () => {
     const requested = []
     page.on('request', (request) => requested.push(request.url()))
     await page.goto(HUB)
-    // Folded by default: the list keeps its place and nothing of the map is fetched.
-    await expect(page.getByRole('button', { name: '문제 지도 펼치기' })).toHaveAttribute('aria-expanded', 'false')
-    await expect(page.locator('#problem-map .pm-cell')).toHaveCount(0)
-    await page.getByRole('button', { name: '문제 지도 펼치기' }).click()
+    // Open by default for members too; folding it is the reader's choice and is remembered.
+    await expect(page.getByRole('button', { name: '문제 지도 접기' })).toHaveAttribute('aria-expanded', 'true')
     await expect(cells(page).first()).toBeAttached({ timeout: 15_000 })
     await expect(page.locator('#problem-map .pm-block')).toHaveAttribute('data-view', 'flat')
     await expect(page.locator('#problem-map .pm-cell.pm-done')).toHaveCount(2)
     await expect(page.locator('.lj')).toHaveCount(0)
     expect(requested.filter((url) => /LiveJudge|judge-sandbox/.test(url))).toEqual([])
+    // Folding sticks across a reload.
+    await page.getByRole('button', { name: '문제 지도 접기' }).click()
+    await expect(page.locator('#problem-map .pm-cell')).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByRole('button', { name: '문제 지도 펼치기' })).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.locator('#problem-map .pm-cell')).toHaveCount(0)
   })
 
   test('the community page keeps the site colors: the zone tokens do not leak', async ({ page }) => {

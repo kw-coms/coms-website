@@ -62,7 +62,7 @@ export default function AlgorithmPage() {
   const rawPage = Number(search.get('page'))
   const requestedPage = Number.isSafeInteger(rawPage) && rawPage >= 1 ? rawPage : 1
   const solvedNumbers = new Set(verified?.solved ?? numberedExercises.filter(({ problem }) => saved[problem.id]?.solved).map(({ number }) => number))
-  const [mapOpen, toggleMap] = useMapOpen(Boolean(user))
+  const [mapOpen, toggleMap] = useMapOpen()
   const solvedSignature = [...solvedNumbers].join(',')
   const solvedKeys = useMemo(() => new Set(solvedSignature ? solvedSignature.split(',').map((number) => `a${number}`) : []), [solvedSignature])
   const exactNumber = /^\d+$/.test(term) && numberedExercises.some(({ number }) => String(number) === term)

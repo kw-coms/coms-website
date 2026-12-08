@@ -57,7 +57,7 @@ export default function CtfCatalogPage() {
   })
   const solved = useMemo(() => new Set(progress.data?.solvedIds ?? []), [progress.data])
   const all = challenges.data ?? []
-  const [mapOpen, toggleMap] = useMapOpen(Boolean(user))
+  const [mapOpen, toggleMap] = useMapOpen()
   const solvedKeys = useMemo(() => new Set([...solved].map((id) => `c${id}`)), [solved])
   const visible = filterCtf(all, { query, category, tier, status, favorites: onlyFavorites, sort }, solved, favorites.ids)
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
