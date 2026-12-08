@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { AlertCircle, ImagePlus, Loader2, Trash2, ZoomIn } from 'lucide-react'
+import { AlertCircle, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ImagePlus, Loader2, Trash2, ZoomIn } from 'lucide-react'
 import { showToast } from '../../components/common/Toast'
 import { confirmDialog } from '../../components/common/ConfirmDialog'
 import { removeMyAvatar, uploadMyAvatar, type MemberProfile } from '../../services/memberProfileApi'
@@ -13,6 +13,15 @@ const OUTPUT = 800
 const MAX_FILE_BYTES = 15 * 1024 * 1024
 const smallButton = 'apple-action-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3.5 text-[13px] disabled:cursor-not-allowed disabled:opacity-45'
 const primarySmall = 'apple-action-primary inline-flex h-9 items-center justify-center gap-1.5 px-3.5 text-[13px] disabled:cursor-not-allowed disabled:opacity-45'
+const nudgeButton = 'apple-action-secondary inline-flex size-11 items-center justify-center'
+// Each step moves the square 8 preview pixels; the arrow keys on the preview do the same.
+const STEP = 8
+const NUDGES = [
+  { label: '자를 위치 왼쪽으로', icon: ArrowLeft, key: 'ArrowLeft', dx: STEP, dy: 0 },
+  { label: '자를 위치 위로', icon: ArrowUp, key: 'ArrowUp', dx: 0, dy: STEP },
+  { label: '자를 위치 아래로', icon: ArrowDown, key: 'ArrowDown', dx: 0, dy: -STEP },
+  { label: '자를 위치 오른쪽으로', icon: ArrowRight, key: 'ArrowRight', dx: -STEP, dy: 0 },
+] as const
 
 type Picked = { url: string; image: HTMLImageElement; zoom: number; centerX: number; centerY: number }
 
@@ -25,6 +34,7 @@ export default function AvatarEditor({ profile, color }: { profile: MemberProfil
   const queryClient = useQueryClient()
   const input = useRef<HTMLInputElement>(null)
   const drag = useRef<{ x: number; y: number } | null>(null)
+  const hintId = useId()
   const [picked, setPicked] = useState<Picked | null>(null)
   const [error, setError] = useState('')
   // The preview's blob address lives as long as that photo is picked (zooming and moving keep it).
@@ -86,10 +96,10 @@ export default function AvatarEditor({ profile, color }: { profile: MemberProfil
     drag.current = { x: event.clientX, y: event.clientY }
   }
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step = { ArrowLeft: [8, 0], ArrowRight: [-8, 0], ArrowUp: [0, 8], ArrowDown: [0, -8] }[event.key]
-    if (!step) return
+    const nudge = NUDGES.find((item) => item.key === event.key)
+    if (!nudge) return
     event.preventDefault()
-    move(step[0], step[1])
+    move(nudge.dx, nudge.dy)
   }
 
   const busy = upload.isPending || remove.isPending
@@ -115,8 +125,8 @@ export default function AvatarEditor({ profile, color }: { profile: MemberProfil
       </div>
 
       {picked && crop && (
-        <div className="mt-3 flex flex-wrap items-end gap-4 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] p-3" role="group" aria-label="사진 자르기">
-          <div tabIndex={0} role="img" aria-label="자를 위치 미리보기. 끌거나 화살표 키로 옮겨요."
+        <div className="mt-3 flex flex-wrap items-end gap-4 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] p-3" role="group" aria-label="사진 자르기" aria-describedby={hintId}>
+          <div tabIndex={0} role="img" aria-label="자를 위치 미리보기" aria-describedby={hintId}
             onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}
             onKeyDown={onKeyDown}
             className="relative shrink-0 cursor-grab touch-none overflow-hidden rounded-full bg-[var(--app-surface)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] active:cursor-grabbing"
@@ -128,6 +138,14 @@ export default function AvatarEditor({ profile, color }: { profile: MemberProfil
               }} />
           </div>
           <div className="flex min-w-48 flex-1 flex-col gap-3">
+            <p id={hintId} className="text-[13px] leading-snug text-[var(--app-muted)]">사진을 끌거나, 미리보기를 고른 뒤 화살표 키로 옮겨요. 아래 버튼으로도 옮길 수 있어요.</p>
+            <div className="flex gap-1" role="group" aria-label="자를 위치 옮기기">
+              {NUDGES.map(({ label, icon: Icon, dx, dy }) => (
+                <button key={label} type="button" className={nudgeButton} aria-label={label} title={label} onClick={() => move(dx, dy)}>
+                  <Icon size={16} aria-hidden="true" />
+                </button>
+              ))}
+            </div>
             <label className="flex items-center gap-2 text-[13px] font-semibold text-[var(--app-text)]">
               <ZoomIn size={15} aria-hidden="true" />확대
               <input type="range" min={1} max={4} step={0.05} value={picked.zoom} aria-label="사진 확대"

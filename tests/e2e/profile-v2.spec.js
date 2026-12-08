@@ -118,10 +118,18 @@ test('another member: cover from the equipped background, photo, link icons, fea
   await expect(page.getByRole('link', { name: '티스토리: example.tistory.com' })).toBeVisible()
   await expect(page.getByRole('link', { name: '백준/solved.ac: solved.ac/profile/example' })).toBeVisible()
   for (const link of await links.all()) await expect(link.locator('svg')).toHaveCount(1)
+  // Each icon link is a 44px target.
+  const target = await links.first().boundingBox()
+  expect([target.width, target.height]).toEqual([44, 44])
 
   const featured = page.getByRole('list', { name: '대표 배지' })
-  await expect(featured.getByRole('listitem')).toHaveText(['교내 해킹대회 금상', 'CTF 골드'])
-  await expect(featured.locator('[data-art-key="badge:contest:gold"]')).toBeVisible()
+  // Each emblem names its rarity to a screen reader and on hover, and its ring says it without colour.
+  await expect(featured.getByRole('listitem')).toHaveText(['전설 등급교내 해킹대회 금상', '영웅 등급CTF 골드'])
+  const gold = featured.locator('[data-art-key="badge:contest:gold"]')
+  await expect(gold).toBeVisible()
+  await expect(gold).toHaveAttribute('title', '전설 등급')
+  const rings = await featured.locator('[data-art-key] > [aria-hidden="true"]').evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).borderTopStyle + ' ' + getComputedStyle(node).borderTopWidth))
+  expect(rings).toEqual(['double 4px', 'solid 3px'])
 
   const stats = page.getByRole('definition')
   await expect(page.getByLabel('활동 요약')).toContainText('알고리즘 해결')
@@ -174,7 +182,15 @@ test('editor: frame and upload a photo, then save eight kinds of links in the or
   const crop = editor.getByRole('group', { name: '사진 자르기' })
   await expect(crop.getByRole('img', { name: /자를 위치 미리보기/ })).toBeVisible()
   await crop.getByLabel('사진 확대').fill('2')
+  await expect(crop).toHaveAccessibleDescription(/화살표 키/)
   await crop.getByRole('img', { name: /자를 위치 미리보기/ }).press('ArrowLeft')
+  // The same moves as buttons, for anyone who cannot drag or reach the arrow keys.
+  for (const name of ['자를 위치 왼쪽으로', '자를 위치 위로', '자를 위치 아래로', '자를 위치 오른쪽으로']) {
+    const nudge = crop.getByRole('button', { name })
+    await expect(nudge).toBeVisible()
+    expect((await nudge.boundingBox()).width).toBe(44)
+  }
+  await crop.getByRole('button', { name: '자를 위치 왼쪽으로' }).click()
   await shot(editor, 'editor')
   await crop.getByRole('button', { name: '이 사진으로 저장' }).click()
   await expect(page.getByText('프로필 사진을 바꿨어요.')).toBeVisible()
