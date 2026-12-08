@@ -377,3 +377,30 @@ test.describe('phone', () => {
     await expect(page.locator('#main-content .study-card').first()).toBeVisible()
   })
 })
+
+test.describe('first-sight reveal', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test('reduced motion shows every node at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/study')
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-vp.rm-pre')).toHaveCount(0)
+    await expect.poll(() => page.locator('.rm-node').evaluateAll((els) => els.every((el) => el.getAnimations().length === 0 && getComputedStyle(el).opacity === '1'))).toBe(true)
+  })
+
+  test('with motion every node ends visible and clickable, and a reload in the same session does not replay it', async ({ page }) => {
+    await page.goto('/study')
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await page.waitForTimeout(2000)
+    await expect(page.locator('.rm-vp.rm-pre')).toHaveCount(0)
+    await expect.poll(() => page.locator('.rm-node').evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === '1'))).toBe(true)
+    await page.getByRole('button', { name: /^보안 분야/ }).click()
+    await expect(page.locator('.rm-node.rm-dim').first()).toBeAttached()
+    expect(await page.evaluate(() => sessionStorage.getItem('coms.studymap.revealed:v1'))).toBe('1')
+    await page.reload()
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    expect(await page.locator('.rm-node').first().evaluate((el) => el.getAnimations().length)).toBe(0)
+    expect(await page.locator('.rm-vp.rm-pre').count()).toBe(0)
+  })
+})

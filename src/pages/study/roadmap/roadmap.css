@@ -168,3 +168,6 @@ dialog.rm-panel--sheet::backdrop { background: rgba(0, 0, 0, .45); }
 }
 
 .rm-tree { padding-bottom: 76px; } /* room for the floating ask button below the last row */
+
+/* First-sight reveal: held hidden until revealMap.ts takes over (visual only, nodes stay in the accessibility tree). */
+.rm-vp.rm-pre .rm-node, .rm-vp.rm-pre .rm-edge, .rm-vp.rm-pre .rm-guide { opacity: 0; }

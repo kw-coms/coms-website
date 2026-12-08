@@ -7,6 +7,7 @@ import {
   isNextUp, isStarted, isWalked, overallCounts, overallPercent, parentsOf, percentOf, pos, reasonOf, totalOf, trackOf, tracks, type RoadmapProgress, type RoadmapStatus,
 } from './roadmapModel'
 import { PHONE_QUERY, SHEET_QUERY, useMedia } from './useMedia'
+import { alreadyRevealed, playReveal, PRE } from './revealMap'
 
 const MIN_SCALE = 0.3
 const MAX_SCALE = 2.6
@@ -205,6 +206,30 @@ const fitK = useRef(1)
     else if (focusTrack) fit(trackFit(focusTrack), animate, 50)
     else fit(allKeys, animate)
   }, [fit, focusTrack, selected, rightPad])
+  // First sight of the map in this session: hold it hidden (visually) until it scrolls into view, then unfold it once.
+  useLayoutEffect(() => {
+    const stage = stageRef.current
+    const vp = vpRef.current
+    if (phone || !stage || !vp || alreadyRevealed() || reducedMotion() || typeof IntersectionObserver === 'undefined') return
+    let finish: (() => void) | null = null
+    const root = stage.closest('.rm') ?? stage
+    const skip = () => finish?.()
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      observer.disconnect()
+      if (document.hidden) { vp.classList.remove(PRE); return }
+      finish = playReveal(vp)
+      for (const type of ['pointerdown', 'wheel', 'keydown']) root.addEventListener(type, skip, { once: true, passive: true })
+    }, { threshold: 0.25 })
+    vp.classList.add(PRE)
+    observer.observe(stage)
+    return () => {
+      observer.disconnect()
+      finish?.()
+      vp.classList.remove(PRE)
+      for (const type of ['pointerdown', 'wheel', 'keydown']) root.removeEventListener(type, skip)
+    }
+  }, [phone])
   const refitRef = useRef(refit)
   useLayoutEffect(() => { refitRef.current = refit })
   useLayoutEffect(() => { if (!phone) refit(false) }, [phone]) // eslint-disable-line react-hooks/exhaustive-deps
