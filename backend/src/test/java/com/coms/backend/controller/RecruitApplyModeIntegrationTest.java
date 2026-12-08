@@ -65,7 +65,7 @@ class RecruitApplyModeIntegrationTest {
 
     @Test
     void periodAcceptsOnlyInsideTheWindowInSeoulTime() throws Exception {
-        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDateTime now = LocalDateTime.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MINUTES);
         mode("PERIOD", now.plusDays(1), now.plusDays(2));
         rejected();
 

@@ -17,6 +17,11 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Flow;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -40,6 +45,10 @@ public class ExternalContestService {
     static final URI CODEFORCES = URI.create("https://codeforces.com/api/contest.list");
     static final int MAX_BYTES = 4 * 1024 * 1024;
     static final int CTF_WINDOW_DAYS = 60;
+    /** 헤더부터 본문 끝까지 합친 상한. 본문이 멈춰도 이 시간 뒤에는 포기한다. */
+    static final long EXCHANGE_TIMEOUT_SECONDS = 20;
+    static final long MAX_DURATION_DAYS = 30;
+    static final long MAX_DRIFT_DAYS = 730;
 
     /** 한 번 받아오는 일. 테스트에서는 네트워크 없이 바꿔 끼운다. */
     @FunctionalInterface
@@ -151,15 +160,19 @@ public class ExternalContestService {
         if (!"OK".equals(doc.path("status").asText()) || !result.isArray()) throw new IOException("Codeforces response has an invalid shape");
         List<Parsed> out = new ArrayList<>();
         for (JsonNode c : result) {
-            if (!"BEFORE".equals(c.path("phase").asText())) continue;
-            long id = c.path("id").asLong(-1);
-            long start = c.path("startTimeSeconds").asLong(-1);
-            long duration = c.path("durationSeconds").asLong(-1);
-            String name = clean(c.path("name").asText(""), 200);
-            if (id < 1 || start <= 0 || duration <= 0 || name.isEmpty()) continue;
-            Instant startAt = Instant.ofEpochSecond(start);
-            if (startAt.isBefore(now)) continue;
-            out.add(new Parsed(Long.toString(id), name, startAt, startAt.plusSeconds(duration), "https://codeforces.com/contest/" + id));
+            try {
+                if (!"BEFORE".equals(c.path("phase").asText())) continue;
+                long id = c.path("id").asLong(-1);
+                long start = c.path("startTimeSeconds").asLong(-1);
+                long duration = c.path("durationSeconds").asLong(-1);
+                String name = clean(c.path("name").asText(""), 200);
+                if (id < 1 || start <= 0 || duration <= 0 || name.isEmpty()) continue;
+                Instant startAt = Instant.ofEpochSecond(start);
+                if (startAt.isBefore(now) || !withinDrift(startAt, now)) continue;
+                out.add(new Parsed(Long.toString(id), name, startAt, capEnd(startAt, startAt.plusSeconds(duration)), "https://codeforces.com/contest/" + id));
+            } catch (RuntimeException badItem) {
+                // 이상한 항목 하나가 나머지를 막지 않는다.
+            }
         }
         return out;
     }
@@ -168,22 +181,31 @@ public class ExternalContestService {
         if (!doc.isArray()) throw new IOException("CTFtime response has an invalid shape");
         List<Parsed> out = new ArrayList<>();
         for (JsonNode e : doc) {
-            long id = e.path("id").asLong(-1);
-            String title = clean(e.path("title").asText(""), 200);
-            if (id < 1 || title.isEmpty()) continue;
-            Instant start;
-            Instant finish;
             try {
-                start = OffsetDateTime.parse(e.path("start").asText()).toInstant();
-                finish = OffsetDateTime.parse(e.path("finish").asText()).toInstant();
-            } catch (RuntimeException badDate) {
-                continue;
+                long id = e.path("id").asLong(-1);
+                String title = clean(e.path("title").asText(""), 200);
+                if (id < 1 || title.isEmpty()) continue;
+                Instant start = OffsetDateTime.parse(e.path("start").asText()).toInstant();
+                Instant finish = OffsetDateTime.parse(e.path("finish").asText()).toInstant();
+                if (!finish.isAfter(start) || finish.isBefore(now) || !withinDrift(start, now) || !withinDrift(finish, now)) continue;
+                // 외부 응답의 주소는 CTFtime 이벤트 페이지만 쓴다(주최 측 임의 URL 은 쓰지 않는다).
+                out.add(new Parsed(Long.toString(id), title, start, capEnd(start, finish), "https://ctftime.org/event/" + id + "/"));
+            } catch (RuntimeException badItem) {
+                // 날짜 형식이 틀린 항목 등은 건너뛴다.
             }
-            if (!finish.isAfter(start) || finish.isBefore(now)) continue;
-            // 외부 응답의 주소는 CTFtime 이벤트 페이지만 쓴다(주최 측 임의 URL 은 쓰지 않는다).
-            out.add(new Parsed(Long.toString(id), title, start, finish, "https://ctftime.org/event/" + id + "/"));
         }
         return out;
+    }
+
+    /** 지금 기준 ±2년 안의 시각만 믿는다(말도 안 되는 날짜가 달력을 어지럽히지 않게). */
+    private static boolean withinDrift(Instant at, Instant now) {
+        return at.isAfter(now.minus(Duration.ofDays(MAX_DRIFT_DAYS))) && at.isBefore(now.plus(Duration.ofDays(MAX_DRIFT_DAYS)));
+    }
+
+    /** 대회 길이는 최대 30일로 자른다. */
+    private static Instant capEnd(Instant start, Instant end) {
+        Instant cap = start.plus(Duration.ofDays(MAX_DURATION_DAYS));
+        return end.isAfter(cap) ? cap : end;
     }
 
     private static String clean(String value, int max) {
@@ -192,20 +214,59 @@ public class ExternalContestService {
     }
 
     private static Fetcher httpFetcher() {
+        return httpFetcher(EXCHANGE_TIMEOUT_SECONDS);
+    }
+
+    /** 테스트에서 짧은 제한으로 본문 멈춤을 확인할 수 있게 시간을 받는다. */
+    static Fetcher httpFetcher(long timeoutSeconds) {
         HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
                 .followRedirects(HttpClient.Redirect.NEVER).build();
         return uri -> {
-            HttpRequest request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(15))
+            HttpRequest request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(timeoutSeconds))
                     // CTFtime 은 기본 클라이언트 이름(curl 등)을 막는다.
                     .header("User-Agent", "COMsClubSite/1.0 (+https://coms.kw.ac.kr)")
-                    .header("Accept", "application/json").GET().build();
-            HttpResponse<java.io.InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
-            try (java.io.InputStream body = response.body()) {
-                if (response.statusCode() != 200) throw new IOException("HTTP " + response.statusCode());
-                byte[] bytes = body.readNBytes(MAX_BYTES + 1);
-                if (bytes.length > MAX_BYTES) throw new IOException("response too large");
-                return new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+                    .header("Accept", "application/json").header("Accept-Encoding", "identity").GET().build();
+            // 요청 timeout 은 헤더까지만 덮는다. 본문이 멈추는 경우까지 끝에서 끝까지 같은 시간 안에 끊는다.
+            CompletableFuture<HttpResponse<byte[]>> exchange = http.sendAsync(request, info -> new LimitedBody());
+            HttpResponse<byte[]> response;
+            try {
+                response = exchange.get(timeoutSeconds, TimeUnit.SECONDS);
+            } catch (TimeoutException | ExecutionException failed) {
+                exchange.cancel(true);
+                throw new IOException("external contest fetch failed: " + failed.getClass().getSimpleName());
+            } catch (InterruptedException interrupted) {
+                exchange.cancel(true);
+                throw interrupted;
             }
+            if (response.statusCode() != 200) throw new IOException("HTTP " + response.statusCode());
+            return new String(response.body(), java.nio.charset.StandardCharsets.UTF_8);
         };
+    }
+
+    private static final class LimitedBody implements HttpResponse.BodySubscriber<byte[]> {
+        private final CompletableFuture<byte[]> result = new CompletableFuture<>();
+        private final java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        private Flow.Subscription subscription;
+
+        @Override public java.util.concurrent.CompletionStage<byte[]> getBody() { return result; }
+        @Override public void onSubscribe(Flow.Subscription subscription) {
+            this.subscription = subscription;
+            subscription.request(1);
+        }
+        @Override public void onNext(List<java.nio.ByteBuffer> buffers) {
+            for (var buffer : buffers) {
+                if (bytes.size() + buffer.remaining() > MAX_BYTES) {
+                    subscription.cancel();
+                    result.completeExceptionally(new IOException("response too large"));
+                    return;
+                }
+                byte[] chunk = new byte[buffer.remaining()];
+                buffer.get(chunk);
+                bytes.writeBytes(chunk);
+            }
+            subscription.request(1);
+        }
+        @Override public void onError(Throwable failure) { result.completeExceptionally(failure); }
+        @Override public void onComplete() { result.complete(bytes.toByteArray()); }
     }
 }

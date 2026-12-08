@@ -1,11 +1,13 @@
 -- 외부 대회 일정(Codeforces·CTFtime)과 모집 모드·모집 알림 신청·모집 FAQ.
 
--- 모집 상태를 문구에서 추측하던 것을 관리자 설정으로 바꾼다. 지금은 상시 모집이라 ALWAYS_OPEN 으로 둔다.
+-- 모집 상태를 문구에서 추측하던 것을 관리자 설정으로 바꾼다. 기존 문구가 마감·종료를 뜻하면(옛 출입문 판정과 같은 기준) CLOSED, 나머지는 상시 모집이라 ALWAYS_OPEN 으로 옮긴다.
 ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS recruit_mode VARCHAR(20) NOT NULL DEFAULT 'ALWAYS_OPEN';
 ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS recruit_start_at TIMESTAMP;
 ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS recruit_end_at TIMESTAMP;
 ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS recruit_apply_url VARCHAR(240) NOT NULL DEFAULT '';
-UPDATE site_settings SET recruit_mode = 'ALWAYS_OPEN';
+UPDATE site_settings SET recruit_mode = CASE
+    WHEN recruitment_status LIKE '%마감%' OR recruitment_status LIKE '%종료%' THEN 'CLOSED'
+    ELSE 'ALWAYS_OPEN' END;
 
 CREATE TABLE IF NOT EXISTS external_contests (
     id BIGSERIAL PRIMARY KEY,
@@ -21,7 +23,7 @@ CREATE TABLE IF NOT EXISTS external_contests (
 );
 CREATE INDEX IF NOT EXISTS idx_external_contests_start ON external_contests(start_at);
 
--- 방문자 이메일(개인정보). 확인 전 신청은 3일, 확인된 신청은 1년 뒤 지운다.
+-- 방문자 이메일(개인정보). 확인 전 신청은 3일, 확인된 신청은 모집 알림을 보낸 뒤 또는 늦어도 1년 뒤 지운다.
 CREATE TABLE IF NOT EXISTS recruit_alert_subscribers (
     id BIGSERIAL PRIMARY KEY,
     email VARCHAR(254) NOT NULL,
@@ -31,6 +33,11 @@ CREATE TABLE IF NOT EXISTS recruit_alert_subscribers (
     unsubscribe_token VARCHAR(64) NOT NULL,
     created_at TIMESTAMP NOT NULL,
     last_confirm_sent_at TIMESTAMP,
+    -- 확인 메일은 요청 안에서 보내지 않고 이 표시를 보고 스케줄러가 보낸다(재시도 횟수·다음 시도 시각 포함).
+    confirm_mail_pending BOOLEAN NOT NULL DEFAULT FALSE,
+    confirm_mail_attempts INT NOT NULL DEFAULT 0,
+    confirm_mail_next_at TIMESTAMP,
+    confirm_token_issued_at TIMESTAMP,
     confirmed_at TIMESTAMP,
     notified_at TIMESTAMP,
     CONSTRAINT uk_recruit_alert_email UNIQUE (email),

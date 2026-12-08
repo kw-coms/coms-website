@@ -7,6 +7,7 @@ import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -26,8 +27,8 @@ import java.util.Locale;
 
 /**
  * 모집 알림 신청(방문자, 로그인 없음). 이중 확인: 신청하면 확인 메일을 보내고, 확인 링크를 눌러야 알림 대상이 된다.
- * 모집이 열려 있고 메일이 켜져 있으면 확인된 신청자에게 한 번씩만 알리고 notifiedAt 을 남긴다.
- * 이메일은 개인정보라 로그에는 가려서만 남기고, 신청 1년 뒤(확인 안 한 신청은 3일 뒤) 지운다.
+ * 모집이 열려 있고 메일이 켜져 있으면 확인된 신청자에게 한 번 알리고 그 행을 지운다.
+ * 이메일은 개인정보라 로그에는 가려서만 남기고, 알림을 보낸 뒤(안 보냈어도 신청 1년, 확인 안 한 신청은 3일 뒤) 지운다.
  */
 @Service
 public class RecruitAlertService {
@@ -35,11 +36,18 @@ public class RecruitAlertService {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final String SENDER_NAME = "KW COM's";
     private static final Duration CONFIRM_RESEND_GAP = Duration.ofMinutes(10);
+    /** 확인 링크가 살아 있는 기간. 지나면 확인 시점에 거절한다(정리 작업이 아직 안 돌았어도). */
+    static final Duration CONFIRM_TOKEN_TTL = Duration.ofDays(3);
+    /** 확인 메일 전체 상한(시간당). 넘으면 다음 시간대까지 기다린다. API 응답은 달라지지 않는다. */
+    static final int CONFIRM_MAILS_PER_HOUR = 60;
+    static final int CONFIRM_MAX_ATTEMPTS = 5;
     private static final int BATCH = 100;
 
+    @io.swagger.v3.oas.annotations.media.Schema(name = "RecruitAlertRow")
     public record Row(Long id, String email, String name, boolean confirmed,
                       LocalDateTime createdAt, LocalDateTime confirmedAt, LocalDateTime notifiedAt) {}
 
+    @io.swagger.v3.oas.annotations.media.Schema(name = "RecruitAlertListing")
     public record Listing(long count, long confirmedCount, List<Row> items) {}
 
     private final RecruitAlertSubscriberRepository repository;
@@ -71,37 +79,69 @@ public class RecruitAlertService {
         this.retentionDays = retentionDays;
     }
 
-    /** 신청한 주소가 이미 있어도, 확인 대기 중이어도 같은 응답을 준다(주소 존재 여부를 알려주지 않는다). */
-    @Transactional
+    /**
+     * 신청을 받는다. 요청 안에서는 행과 "확인 메일 대기" 표시만 쓰고 메일은 보내지 않는다(스케줄러가 보낸다).
+     * 그래서 새 주소·이미 있는 주소·확인된 주소·동시에 온 요청 모두 같은 응답과 비슷한 시간이 걸린다.
+     * 이미 있는 행의 이름이나 발송 상태는 바꾸지 않는다: 메일 소유를 증명하지 않은 요청이 남의 신청을 건드리면 안 된다.
+     * 메일 기능이 꺼져 있으면 누구에게나 같은 503 이다(설정 문제라 어떤 주소의 존재도 드러내지 않는다).
+     */
     public void subscribe(String rawEmail, String rawName, boolean consent) {
+        if (!mailEnabled) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "지금은 모집 알림을 받을 수 없습니다.");
         if (!consent) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "개인정보 수집·이용에 동의해주세요.");
         String email = normalizeEmail(rawEmail);
         String name = cleanName(rawName);
         LocalDateTime now = LocalDateTime.now(clock);
         RecruitAlertSubscriber row = repository.findByEmail(email).orElse(null);
         if (row == null) {
-            row = repository.save(new RecruitAlertSubscriber(email, name, newToken(), newToken(), now));
-        } else if (row.isConfirmed()) {
-            // 메일 소유를 증명하지 않은 요청이 기존 신청(이름·발송 상태)을 바꾸지 못하게 한다.
+            try {
+                repository.save(new RecruitAlertSubscriber(email, name, newToken(), newToken(), now));
+            } catch (DataIntegrityViolationException raced) {
+                // 같은 주소가 동시에 들어왔다. 먼저 저장된 쪽이 이긴다.
+            }
             return;
-        } else {
-            if (row.getLastConfirmSentAt() != null && row.getLastConfirmSentAt().isAfter(now.minus(CONFIRM_RESEND_GAP))) return;
-            if (row.getConfirmToken() == null) row.setConfirmToken(newToken());
         }
-        if (sendConfirmation(row)) row.setLastConfirmSentAt(now);
+        if (row.isConfirmed()) return;
+        boolean expired = row.getConfirmTokenIssuedAt() == null || !row.getConfirmTokenIssuedAt().plus(CONFIRM_TOKEN_TTL).isAfter(now);
+        boolean resendDue = row.getLastConfirmSentAt() == null || !row.getLastConfirmSentAt().isAfter(now.minus(CONFIRM_RESEND_GAP));
+        if (expired) row.reissueConfirmToken(newToken(), now);
+        if (!expired && (row.isConfirmMailPending() || !resendDue)) return;
+        row.queueConfirmMail(now);
+        repository.save(row);
     }
 
+    /** 대기 중인 확인 메일을 보낸다. 시간당 상한을 넘기면 남겨 두고, 실패하면 백오프로 다시 시도하다 그만둔다. */
+    @Scheduled(cron = "${coms.recruit-alerts.confirm-mail-cron:0 * * * * *}", zone = "Asia/Seoul")
+    public int sendPendingConfirmations() {
+        if (!mailEnabled) return 0;
+        LocalDateTime now = LocalDateTime.now(clock);
+        long room = CONFIRM_MAILS_PER_HOUR - repository.countByLastConfirmSentAtAfter(now.minusHours(1));
+        if (room <= 0) return 0;
+        int sent = 0;
+        for (RecruitAlertSubscriber s : repository.findPendingConfirmations(now, PageRequest.of(0, (int) Math.min(BATCH, room)))) {
+            try {
+                sendConfirmation(s);
+                s.confirmMailSent(now);
+                sent++;
+            } catch (Exception failed) {
+                s.confirmMailFailed(now, CONFIRM_MAX_ATTEMPTS);
+                log.warn("Recruit alert confirmation failed for {} ({})", mask(s.getEmail()), failed.getClass().getSimpleName());
+            }
+            repository.save(s);
+        }
+        return sent;
+    }
+
+    /** 확인한다. 이미 확인된 링크는 성공으로 본다(메일 스캐너가 먼저 열어도 괜찮게). 3일이 지난 링크는 거절한다. */
     @Transactional
     public void confirm(String token) {
         RecruitAlertSubscriber row = token == null || token.isBlank() ? null : repository.findByConfirmToken(token).orElse(null);
-        if (row == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "확인 링크가 올바르지 않거나 이미 사용되었습니다.");
-        row.confirm(LocalDateTime.now(clock));
-    }
-
-    /** 수신 거부 링크가 가리키는 신청이 있는지만 확인한다(아무것도 바꾸지 않는다). */
-    @Transactional(readOnly = true)
-    public boolean exists(String unsubscribeToken) {
-        return unsubscribeToken != null && !unsubscribeToken.isBlank() && repository.findByUnsubscribeToken(unsubscribeToken).isPresent();
+        if (row == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "확인 링크가 올바르지 않습니다.");
+        if (row.isConfirmed()) return;
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (row.getConfirmTokenIssuedAt() == null || !row.getConfirmTokenIssuedAt().plus(CONFIRM_TOKEN_TTL).isAfter(now)) {
+            throw new ResponseStatusException(HttpStatus.GONE, "확인 링크가 만료되었습니다. 모집 알림을 다시 신청해주세요.");
+        }
+        row.confirm(now);
     }
 
     /** 신청 자체를 지운다(개인정보 삭제). 이미 지워졌어도 성공으로 본다. */
@@ -126,10 +166,10 @@ public class RecruitAlertService {
         return true;
     }
 
-    /** CSV(UTF-8, 엑셀용 BOM 없이). 셀이 =,+,-,@ 로 시작하면 수식으로 열리지 않게 앞에 ' 를 붙인다. */
+    /** CSV(UTF-8, 엑셀이 한글을 알아보도록 BOM 을 붙인다. 다른 내보내기와 같다). 셀이 =,+,-,@ 로 시작하면 수식으로 열리지 않게 앞에 ' 를 붙인다. */
     @Transactional(readOnly = true)
     public String csv() {
-        StringBuilder out = new StringBuilder("이메일,이름,확인됨,신청일,확인일,알림 발송일\r\n");
+        StringBuilder out = new StringBuilder("\uFEFF이메일,이름,확인됨,신청일,확인일,알림 발송일\r\n");
         for (Row r : list().items()) {
             out.append(cell(r.email())).append(',').append(cell(r.name())).append(',')
                     .append(r.confirmed() ? "Y" : "N").append(',')
@@ -154,11 +194,11 @@ public class RecruitAlertService {
         for (RecruitAlertSubscriber s : repository.findByConfirmedTrueAndNotifiedAtIsNullOrderByIdAsc(PageRequest.of(0, BATCH))) {
             try {
                 sendOpenNotice(s);
-                s.setNotifiedAt(now);
-                repository.save(s);
+                // 한 번 알리면 목적이 끝났으니 이메일을 바로 지운다(다음 모집은 새로 신청).
+                repository.delete(s);
                 sent++;
             } catch (Exception failed) {
-                // notifiedAt 을 남기지 않아 다음 주기에 다시 시도한다.
+                // 행을 지우지 않아 다음 주기에 다시 시도한다.
                 log.warn("Recruit alert mail failed for {} ({})", mask(s.getEmail()), failed.getClass().getSimpleName());
             }
         }
@@ -176,40 +216,28 @@ public class RecruitAlertService {
         return removed;
     }
 
-    private boolean sendConfirmation(RecruitAlertSubscriber s) {
-        if (!mailEnabled) {
-            log.info("Recruit alert confirmation not sent for {} (mail disabled); stays unconfirmed", mask(s.getEmail()));
-            return false;
-        }
-        try {
-            String text = "COM's 모집 알림을 신청하셨습니다.\n\n아래 링크를 눌러 신청을 확인해주세요. 확인하기 전에는 알림 메일을 보내지 않습니다.\n"
-                    + siteUrl + "/recruit-alerts/confirm?token=" + s.getConfirmToken() + "\n\n"
-                    + "직접 신청하지 않으셨다면 이 메일을 무시하세요. 3일 안에 신청이 자동으로 지워집니다.\n";
-            send(s, "모집 알림 신청을 확인해주세요", text, false);
-            return true;
-        } catch (Exception failed) {
-            log.warn("Recruit alert confirmation failed for {} ({})", mask(s.getEmail()), failed.getClass().getSimpleName());
-            return false;
-        }
+    private void sendConfirmation(RecruitAlertSubscriber s) throws Exception {
+        // 토큰은 주소의 #조각(fragment)에 둔다: 서버·프록시 로그에 남지 않고, 페이지가 읽어 POST 본문으로 보낸다.
+        String text = "COM's 모집 알림을 신청하셨습니다.\n\n아래 링크를 열어 '신청 확인' 버튼을 눌러주세요. 확인하기 전에는 알림 메일을 보내지 않습니다.\n"
+                + siteUrl + "/recruit/alerts/confirm#t=" + s.getConfirmToken() + "\n\n"
+                + "직접 신청하지 않으셨다면 이 메일을 무시하세요. 3일 안에 신청이 자동으로 지워집니다.\n"
+                + "신청을 바로 삭제하려면: " + siteUrl + "/recruit/alerts/unsubscribe#t=" + s.getUnsubscribeToken() + "\n";
+        send(s, "모집 알림 신청을 확인해주세요", text);
     }
 
     private void sendOpenNotice(RecruitAlertSubscriber s) throws Exception {
         String text = "COM's 모집이 시작되었습니다.\n\n지원 안내와 지원서: " + siteUrl + "/recruit\n\n--\n"
-                + "이 메일은 한 번만 보냅니다. 알림 신청 삭제: " + siteUrl + "/recruit-alerts/unsubscribe?token=" + s.getUnsubscribeToken() + "\n";
-        send(s, "COM's 모집이 시작되었습니다", text, true);
+                + "이 메일은 한 번만 보내며, 보낸 뒤 알림 신청 정보(이메일·이름)는 지웁니다.\n";
+        send(s, "COM's 모집이 시작되었습니다", text);
     }
 
-    private void send(RecruitAlertSubscriber s, String subject, String text, boolean unsubscribeHeader) throws Exception {
+    private void send(RecruitAlertSubscriber s, String subject, String text) throws Exception {
         MimeMessage message = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
         helper.setFrom(new InternetAddress(from, SENDER_NAME, "UTF-8"));
         helper.setTo(s.getEmail());
         helper.setSubject("[" + SENDER_NAME + "] " + subject);
         helper.setText(text, false);
-        if (unsubscribeHeader) {
-            message.setHeader("List-Unsubscribe", "<" + siteUrl + "/api/recruit-alerts/unsubscribe?token=" + s.getUnsubscribeToken() + ">");
-            message.setHeader("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
-        }
         mailSender.send(message);
     }
 

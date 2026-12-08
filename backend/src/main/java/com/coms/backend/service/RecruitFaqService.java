@@ -10,6 +10,7 @@ import java.util.List;
 
 @Service
 public class RecruitFaqService {
+    @io.swagger.v3.oas.annotations.media.Schema(name = "RecruitFaqItem")
     public record Item(String question, String answer) {}
 
     private final RecruitFaqItemRepository repository;

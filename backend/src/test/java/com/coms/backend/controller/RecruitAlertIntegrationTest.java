@@ -21,6 +21,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "jwt.secret=test-secret-key-with-at-least-32-chars",
         "cors.allowed-origins=https://coms.kw.ac.kr",
+        "mail.enabled=true",
+        "coms.recruit-alerts.confirm-mail-cron=-",
         "spring.datasource.url=jdbc:h2:mem:recruit-alert-it;MODE=PostgreSQL;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1"
 })
 @AutoConfigureMockMvc
@@ -28,12 +30,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class RecruitAlertIntegrationTest {
     private static final String ORIGIN = "https://coms.kw.ac.kr";
 
+    private static int nextClient = 1;
+    private final String client = "10.9." + (nextClient / 250) + "." + (nextClient++ % 250 + 1);
+
     @Autowired MockMvc mvc;
     @Autowired RecruitAlertSubscriberRepository repository;
     @Autowired RecruitFaqService faq;
 
+    // 컨트롤러의 IP 제한은 인스턴스 하나를 모든 테스트가 쓰므로, 테스트마다 다른 접속 주소로 보낸다.
+    private org.springframework.test.web.servlet.request.RequestPostProcessor fromClient() {
+        return request -> { request.setRemoteAddr(client); return request; };
+    }
+
     private org.springframework.test.web.servlet.ResultActions subscribe(String body) throws Exception {
-        return mvc.perform(post("/api/recruit-alerts").header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(body));
+        return mvc.perform(post("/api/recruit-alerts").with(fromClient()).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     @Test
@@ -53,21 +63,43 @@ class RecruitAlertIntegrationTest {
     }
 
     @Test
-    void confirmAndUnsubscribeWorkByTokenWithoutLogin() throws Exception {
+    void theResponseIsIdenticalForNewExistingAndConfirmedAddresses() throws Exception {
+        String body = "{\"email\":\"same@example.com\",\"consent\":true}";
+        String fresh = subscribe(body).andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
+        String existing = subscribe(body).andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
+        var row = repository.findByEmail("same@example.com").orElseThrow();
+        mvc.perform(post("/api/recruit-alerts/confirm").with(fromClient()).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"" + row.getConfirmToken() + "\"}")).andExpect(status().isOk());
+        String confirmed = subscribe(body).andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
+        assertThat(existing).isEqualTo(fresh);
+        assertThat(confirmed).isEqualTo(fresh).contains("몇 분 안에 도착합니다");
+        assertThat(repository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void confirmAndUnsubscribeTakeTheTokenInTheBodyWithoutLogin() throws Exception {
         subscribe("{\"email\":\"v@example.com\",\"consent\":true}").andExpect(status().isAccepted());
         var row = repository.findByEmail("v@example.com").orElseThrow();
+        String confirm = "/api/recruit-alerts/confirm";
+        String unsub = "/api/recruit-alerts/unsubscribe";
 
-        String confirmToken = row.getConfirmToken();
-        mvc.perform(post("/api/recruit-alerts/confirm").header("Origin", ORIGIN).param("token", "wrong")).andExpect(status().isNotFound());
-        mvc.perform(post("/api/recruit-alerts/confirm").header("Origin", ORIGIN).param("token", confirmToken)).andExpect(status().isOk());
-        mvc.perform(post("/api/recruit-alerts/confirm").header("Origin", ORIGIN).param("token", confirmToken)).andExpect(status().isNotFound());
+        postToken(confirm, "wrong").andExpect(status().isNotFound());
+        postToken(confirm, row.getConfirmToken()).andExpect(status().isOk());
+        // 이미 확인된 링크를 다시 눌러도 성공이다.
+        postToken(confirm, row.getConfirmToken()).andExpect(status().isOk());
+        // 쿼리스트링 토큰은 받지 않는다.
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(confirm).header("Origin", ORIGIN).param("token", row.getConfirmToken()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(unsub).param("token", row.getUnsubscribeToken())).andExpect(status().is4xxClientError());
 
-        mvc.perform(get("/api/recruit-alerts/unsubscribe").param("token", row.getUnsubscribeToken())).andExpect(status().isOk());
         assertThat(repository.count()).isEqualTo(1);
-        // 메일 서비스의 원클릭은 Origin 없이 POST 한다.
-        mvc.perform(post("/api/recruit-alerts/unsubscribe").param("token", row.getUnsubscribeToken())).andExpect(status().isOk());
+        postToken(unsub, row.getUnsubscribeToken()).andExpect(status().isOk());
         assertThat(repository.count()).isZero();
-        mvc.perform(get("/api/recruit-alerts/unsubscribe").param("token", row.getUnsubscribeToken())).andExpect(status().isNotFound());
+        postToken(unsub, row.getUnsubscribeToken()).andExpect(status().isOk());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions postToken(String path, String token) throws Exception {
+        return mvc.perform(post(path).with(fromClient()).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"" + token + "\"}"));
     }
 
     @Test
@@ -114,6 +146,9 @@ class RecruitAlertIntegrationTest {
                 .andExpect(status().isForbidden());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/admin/recruit-faq")
                 .header("Origin", ORIGIN).with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON).content("{\"items\":[]}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/admin/recruit-faq")
+                .header("Origin", ORIGIN).with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON).content("{\"items\":[null]}"))
                 .andExpect(status().isBadRequest());
     }
 }

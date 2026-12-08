@@ -94,4 +94,18 @@ class SiteSettingsRecruitModeTest {
         service.publish(request("CLOSED", null, null, null));
         assertThat(service.acceptingApplications(start.plusDays(1))).isFalse();
     }
+
+    @Test
+    void recruitPeriodsMustBeWholeMinutesAndAMissingRowCountsAsOpenInOnePlace() {
+        LocalDateTime start = LocalDateTime.of(2026, 12, 20, 9, 0);
+        LocalDateTime end = LocalDateTime.of(2026, 12, 27, 18, 0);
+        // 설정 행이 없으면 알림 발송과 지원서 접수가 같은 답(열림)을 한다.
+        assertThat(repository.count()).isZero();
+        assertThat(service.recruitingNow(start)).isTrue();
+        assertThat(service.acceptingApplications(start)).isEqualTo(service.recruitingNow(start));
+        assertThatThrownBy(() -> service.publish(request("PERIOD", start.withSecond(30), end, null)))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode().value()).isEqualTo(400));
+        assertThatThrownBy(() -> service.publish(request("PERIOD", start, end.withNano(1), null))).isInstanceOf(ResponseStatusException.class);
+
+    }
 }

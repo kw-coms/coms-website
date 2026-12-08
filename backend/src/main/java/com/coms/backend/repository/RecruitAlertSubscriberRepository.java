@@ -21,6 +21,12 @@ public interface RecruitAlertSubscriberRepository extends JpaRepository<RecruitA
 
     List<RecruitAlertSubscriber> findAllByOrderByIdDesc();
 
+    @Query("select s from RecruitAlertSubscriber s where s.confirmed = false and s.confirmMailPending = true "
+            + "and (s.confirmMailNextAt is null or s.confirmMailNextAt <= :now) order by s.id")
+    List<RecruitAlertSubscriber> findPendingConfirmations(LocalDateTime now, Pageable page);
+
+    long countByLastConfirmSentAtAfter(LocalDateTime since);
+
     @Modifying
     @Query("delete from RecruitAlertSubscriber s where s.createdAt < :cutoff or (s.confirmed = false and s.createdAt < :unconfirmedCutoff)")
     int purge(LocalDateTime cutoff, LocalDateTime unconfirmedCutoff);

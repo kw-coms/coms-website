@@ -107,6 +107,12 @@ public class SiteSettingsService {
             settings.setRecruitApplyUrl(url);
         }
         if (request.recruitMode() == null) return;
+        // 시작·끝은 분 단위만 받는다(관리자 입력창이 분 단위). 초가 있으면 경계가 화면과 어긋난다.
+        for (var at : new java.time.LocalDateTime[] {request.recruitStartAt(), request.recruitEndAt()}) {
+            if (at != null && (at.getSecond() != 0 || at.getNano() != 0)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "모집 기간은 분 단위로 입력해주세요.");
+            }
+        }
         if ("PERIOD".equals(request.recruitMode())) {
             if (request.recruitStartAt() == null || request.recruitEndAt() == null
                     || !request.recruitEndAt().isAfter(request.recruitStartAt())) {
@@ -122,11 +128,14 @@ public class SiteSettingsService {
         settings.setRecruitMode(request.recruitMode());
     }
 
-    /** 지금 지원을 받는 중인가: 상시이거나, 기간 모드이고 시작~끝 사이. 알림 메일 발송 시점 판단에 쓴다. */
+    /**
+     * 지금 지원을 받는 중인가: 상시이거나, 기간 모드이고 시작 이상 끝 미만(서울 시각, [start, end)).
+     * 설정 행이 아직 없으면 새 행의 기본값(ALWAYS_OPEN)과 같게 연 것으로 본다. 알림 발송과 지원서 접수가 모두 이 한 곳을 따른다.
+     */
     @Transactional(readOnly = true)
     public boolean recruitingNow(java.time.LocalDateTime nowKst) {
         SiteSettings s = siteSettingsRepository.findById(SINGLETON_ID).orElse(null);
-        if (s == null) return false;
+        if (s == null) return true;
         return switch (s.getRecruitMode()) {
             case "ALWAYS_OPEN" -> true;
             case "PERIOD" -> s.getRecruitStartAt() != null && s.getRecruitEndAt() != null
@@ -135,13 +144,10 @@ public class SiteSettingsService {
         };
     }
 
-    /**
-     * 서버가 지원서 제출을 받아도 되는 때인가. 설정 행이 아직 없으면 기존 동작(상시)대로 받는다.
-     * 기간 모드의 경계는 서울 시각 기준 시작 포함, 마감 미포함이다([start, end)). {@link #recruitingNow}와 같다.
-     */
+    /** 서버가 지원서 제출을 받아도 되는 때인가. {@link #recruitingNow}와 같은 기준이다. */
     @Transactional(readOnly = true)
     public boolean acceptingApplications(java.time.LocalDateTime nowKst) {
-        return siteSettingsRepository.findById(SINGLETON_ID).isEmpty() || recruitingNow(nowKst);
+        return recruitingNow(nowKst);
     }
 
     private SiteSettings createDefaults() {

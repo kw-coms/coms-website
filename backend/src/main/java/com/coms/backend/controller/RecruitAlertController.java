@@ -8,6 +8,7 @@ import com.coms.backend.service.RecruitFaqService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.CacheControl;
@@ -32,10 +33,16 @@ public class RecruitAlertController {
     static final int IP_LIMIT_PER_HOUR = 10;
     static final int EMAIL_LIMIT_PER_HOUR = 3;
 
+    @io.swagger.v3.oas.annotations.media.Schema(name = "RecruitAlertSubscribeRequest")
     public record SubscribeRequest(@NotBlank @Size(max = 254) String email, @Size(max = 60) String name, boolean consent) {}
 
-    public record FaqRequest(@NotEmpty @Size(max = 20) List<@Valid FaqEntry> items) {}
+    @io.swagger.v3.oas.annotations.media.Schema(name = "RecruitFaqRequest")
+    public record FaqRequest(@NotEmpty @Size(max = 20) List<@NotNull @Valid FaqEntry> items) {}
 
+    @io.swagger.v3.oas.annotations.media.Schema(name = "RecruitAlertTokenRequest")
+    public record TokenRequest(@NotBlank @Size(max = 100) String token) {}
+
+    @io.swagger.v3.oas.annotations.media.Schema(name = "RecruitFaqEntry")
     public record FaqEntry(@NotBlank @Size(max = 200) String question, @NotBlank @Size(max = 1000) String answer) {}
 
     private final RecruitAlertService alerts;
@@ -64,28 +71,22 @@ public class RecruitAlertController {
             throw tooMany();
         }
         alerts.subscribe(request.email(), request.name(), request.consent());
-        return ResponseEntity.accepted().body(Map.of("message", "확인 메일을 보냈습니다. 메일의 링크를 눌러 신청을 마쳐주세요."));
+        return ResponseEntity.accepted().body(Map.of("message", "확인 메일을 보냈습니다. 몇 분 안에 도착합니다."));
     }
 
+    /** 토큰은 주소의 #조각에서 페이지가 읽어 본문으로 보낸다(URL 에 두지 않는다). 버튼을 눌렀을 때만 온다. */
     @PostMapping("/api/recruit-alerts/confirm")
-    public ResponseEntity<Map<String, String>> confirm(@RequestParam String token, HttpServletRequest http) {
+    public ResponseEntity<Map<String, String>> confirm(@Valid @RequestBody TokenRequest request, HttpServletRequest http) {
         limitTokens(http);
-        alerts.confirm(token);
+        alerts.confirm(request.token());
         return ResponseEntity.ok(Map.of("message", "모집 알림 신청이 확인되었습니다."));
     }
 
-    @GetMapping("/api/recruit-alerts/unsubscribe")
-    public ResponseEntity<Map<String, Boolean>> describeUnsubscribe(@RequestParam String token, HttpServletRequest http) {
-        limitTokens(http);
-        if (!alerts.exists(token)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "이미 삭제되었거나 올바르지 않은 링크입니다.");
-        return ResponseEntity.ok(Map.of("active", true));
-    }
-
-    /** 메일 서비스의 원클릭 수신 거부(POST)도 같은 곳으로 온다. 멱등. */
+    /** 멱등: 이미 지워졌어도 성공이다. */
     @PostMapping("/api/recruit-alerts/unsubscribe")
-    public ResponseEntity<Map<String, String>> unsubscribe(@RequestParam String token, HttpServletRequest http) {
+    public ResponseEntity<Map<String, String>> unsubscribe(@Valid @RequestBody TokenRequest request, HttpServletRequest http) {
         limitTokens(http);
-        alerts.unsubscribe(token);
+        alerts.unsubscribe(request.token());
         return ResponseEntity.ok(Map.of("message", "모집 알림 신청을 삭제했습니다."));
     }
 

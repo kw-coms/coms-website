@@ -57,7 +57,7 @@ public class OriginValidationFilter extends OncePerRequestFilter {
      */
     private static boolean isEmailUnsubscribePath(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return "/api/notifications/email/unsubscribe".equals(path) || "/api/recruit-alerts/unsubscribe".equals(path);
+        return "/api/notifications/email/unsubscribe".equals(path);
     }
 
     private boolean hasTrustedOriginEvidence(HttpServletRequest request) {

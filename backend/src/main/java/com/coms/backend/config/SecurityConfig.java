@@ -104,7 +104,6 @@ public class SecurityConfig {
                 auth.requestMatchers(HttpMethod.GET, "/api/site-settings", "/api/recruit/faq", "/api/contests/external").permitAll();
                 // 모집 알림(방문자): 확인·수신 거부 링크의 토큰이 자격이다.
                 auth.requestMatchers(HttpMethod.POST, "/api/recruit-alerts", "/api/recruit-alerts/confirm", "/api/recruit-alerts/unsubscribe").permitAll();
-                auth.requestMatchers(HttpMethod.GET, "/api/recruit-alerts/unsubscribe").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/opportunities").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/study-groups").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/ctf/challenges").permitAll();
