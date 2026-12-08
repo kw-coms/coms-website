@@ -102,7 +102,7 @@
 .ex-editor .cm-content { min-height: 220px; }
 .ex-actions, .ex-web-actions { margin: 12px 0; align-items: center; }
 .ex-actions-gap { flex: 1 1 0; }
-.ex-page button.ex-primary { background: var(--app-accent); border-color: var(--app-accent); color: #fff; padding-inline: 20px; }
+.ex-page button.ex-primary { background: var(--app-accent); border-color: var(--app-accent); color: var(--app-accent-on); padding-inline: 20px; }
 @supports (color: oklch(from red l c h)) { .ex-page button.ex-primary { color: oklch(from var(--app-accent) clamp(0, (0.6 - l) * 1000, 1) 0 0); } }
 .ex-page button.ex-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--app-accent) 86%, #000); }
 .ex-page button.ex-quiet { background: transparent; border-color: transparent; color: var(--app-muted); font-weight: 600; }

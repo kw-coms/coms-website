@@ -19,7 +19,7 @@
 .judge-help form { display: grid; gap: 14px; margin-top: 20px; }
 .judge-help form label { display: grid; gap: 7px; font-size: 14px; font-weight: 650; }
 .judge-help form :is(input, textarea) { width: 100%; padding: 10px 12px; border: 1px solid var(--app-hairline); border-radius: 9px; background: var(--app-surface); color: var(--app-text); font-size: 15px; font-weight: 400; }
-.judge-help form button { justify-self: start; margin-top: 0; background: var(--app-accent); color: white; }
+.judge-help form button { justify-self: start; margin-top: 0; background: var(--app-accent); color: var(--app-accent-on); }
 .judge-help [role='alert'] { color: var(--warn); }
 .judge-help :is(button, a, input, textarea):focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 @media (max-width: 500px) { .judge-help-discussion-head { flex-wrap: wrap; } }

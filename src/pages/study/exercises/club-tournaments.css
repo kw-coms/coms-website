@@ -7,7 +7,7 @@
 .club-tournaments-heading p { display: flex; align-items: center; gap: 8px; color: var(--app-muted); }
 .club-tournament-toolbar, .club-tournament-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0; }
 .club-tournaments button, .club-tournaments .club-tournament-primary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 9px 15px; border: 1px solid var(--app-hairline); border-radius: 9px; color: var(--app-text); background: var(--app-surface-soft); font-weight: 700; text-decoration: none; cursor: pointer; }
-.club-tournaments .club-tournament-primary { background: var(--app-accent); border-color: var(--app-accent); color: white; }
+.club-tournaments .club-tournament-primary { background: var(--app-accent); border-color: var(--app-accent); color: var(--app-accent-on); }
 .club-tournaments button:hover:not(:disabled) { border-color: var(--app-accent-border); }
 .club-tournaments button:disabled { opacity: .55; cursor: default; }
 .club-tournaments :is(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--app-accent); outline-offset: 3px; }
