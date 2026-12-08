@@ -5,7 +5,7 @@
    small marks only (--zone-acc); code and consoles stay dark islands (.zone-island). */
 
 .judge-zone {
-  --zone-mono: 'IBM Plex Mono', var(--study-mono, ui-monospace), ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --zone-mono: var(--study-mono, ui-monospace), ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   /* light */
   --app-bg: #e9ebf0;
   --app-surface: #f6f7f9;
@@ -79,10 +79,10 @@
   background: var(--app-surface); color: var(--app-text);
 }
 
-/* Numbers, code and verdict data in mono. Titles and prose stay in the site font. */
+/* Numbers keep the site font with tabular figures; only code and the editor are mono. */
 .judge-zone .judge-table-number, .judge-zone .judge-table-solvers, .judge-zone .judge-table-rate,
 .judge-zone .judge-challenge-body b, .judge-zone .pj-number, .judge-zone .judge-result-count, .judge-zone .judge-progress-label b,
-.judge-zone .judge-badge, .judge-zone .ui-table td, .judge-zone .pm-cnt { font-family: var(--zone-mono); font-variant-numeric: tabular-nums; }
+.judge-zone .judge-badge, .judge-zone .ui-table td, .judge-zone .pm-cnt { font-variant-numeric: tabular-nums; }
 .judge-zone .judge-table-title { font-family: inherit; }
 .judge-zone pre, .judge-zone code, .judge-zone kbd, .judge-zone textarea { font-family: var(--zone-mono); }
 
@@ -103,4 +103,4 @@
 :root .judge-zone .zone-island .judge-tier[data-family='diamond'] { color: #75b8e8; }
 :root .judge-zone .zone-island .judge-tier[data-family='ruby'] { color: #f085ac; }
 :root .judge-zone .zone-island .judge-tier[data-family='master'] { color: #cdadff; }
-.judge-zone td[data-label='실행 시간'], .judge-zone td[data-label='제출 시각'] small, .judge-zone td[data-label='제출 시각'] time { font-family: var(--zone-mono); font-variant-numeric: tabular-nums; }
+.judge-zone td[data-label='실행 시간'], .judge-zone td[data-label='제출 시각'] small, .judge-zone td[data-label='제출 시각'] time { font-variant-numeric: tabular-nums; }

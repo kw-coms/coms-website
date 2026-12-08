@@ -23,7 +23,6 @@ const Grid = memo(function Grid({ cells, dimmed, label, kind, solved, fresh, liv
           tabIndex={i === 0 ? 0 : -1}
           aria-label={cell.label}
           className={`pm-cell pm-l${brightness(cell.tier)}${liveNumber !== undefined && 'number' in cell && cell.number === liveNumber ? ' pm-live' : ''}${solved.has(cell.key) ? ' pm-done' : ''}${fresh.has(cell.key) ? ' pm-fresh' : ''}${dimmed[i] ? ' pm-off' : ''}`}
-          style={{ '--i': i } as CSSProperties}
         />
       ))}
     </div>
@@ -48,8 +47,10 @@ function Block<T extends MapCell>({ cells, groups, matches, kind, prefixOf, grid
   const [selected, setSelected] = useState(-1)
   // In the tilted view a hand on the board lays it flat so the cell under the pointer can be read and hit.
   const [touched, setTouched] = useState(false)
-  const [rise, setRise] = useState(true)
-  useEffect(() => { const timer = window.setTimeout(() => setRise(false), 1800); return () => window.clearTimeout(timer) }, [])
+  const touchedNow = useRef(false)
+  const flatSince = useRef(0)
+  const showTimer = useRef(0)
+  useEffect(() => () => window.clearTimeout(showTimer.current), [])
   const root = useRef<HTMLDivElement | null>(null)
   const dimmed = useMemo(() => cells.map((cell) => selected >= 0 && !matches(cell, selected)), [cells, selected, matches])
   const shown = dimmed.filter((off) => !off).length
@@ -60,6 +61,14 @@ function Block<T extends MapCell>({ cells, groups, matches, kind, prefixOf, grid
     if (!cell) return
     const r = el.getBoundingClientRect()
     setTip({ cell, prefix: prefixOf(cell), left: r.left + r.width / 2, top: r.top })
+  }
+  /** The board lies flat once per visit to the block; a tooltip waits for that, so it is not put on a cell that is still moving. */
+  const lay = () => { if (!touchedNow.current) { touchedNow.current = true; flatSince.current = Date.now(); setTouched(true) } }
+  const showWhenFlat = (el: HTMLElement) => {
+    window.clearTimeout(showTimer.current)
+    const wait = view === 'tilt' ? 650 - (Date.now() - flatSince.current) : 0
+    if (wait > 0) showTimer.current = window.setTimeout(() => show(el), wait)
+    else show(el)
   }
   const links = () => Array.from(root.current?.querySelectorAll<HTMLAnchorElement>('.pm-cell') ?? [])
   const go = (list: HTMLAnchorElement[], to: number) => {
@@ -81,25 +90,26 @@ function Block<T extends MapCell>({ cells, groups, matches, kind, prefixOf, grid
     else if (event.key === 'Escape') setTip(null)
   }
   const onFocus = (event: FocusEvent) => {
-    setTouched(true)
+    // Keyboard focus lays the board flat too; the tooltip waits for it, so it is not placed on the leaning cell.
+    lay()
     const el = event.target as HTMLElement
     if (!el.classList.contains('pm-cell')) return
     const list = links()
     list[current.current].tabIndex = -1
     current.current = list.indexOf(el as HTMLAnchorElement)
     el.tabIndex = 0
-    show(el)
+    showWhenFlat(el)
   }
   const onOver = (event: PointerEvent) => {
     const el = (event.target as HTMLElement).closest<HTMLElement>('.pm-cell')
-    if (el) show(el)
+    if (el) showWhenFlat(el)
   }
-  const leave = () => { setTip(null); setTouched(false) }
+  const leave = () => { window.clearTimeout(showTimer.current); setTip(null); touchedNow.current = false; setTouched(false) }
 
   return (
-    <div className="pm-block" ref={root} data-kind={kind} data-view={view} data-flat={view === 'flat' || touched || undefined} data-rise={rise || undefined}
-      onKeyDown={onKeyDown} onFocus={onFocus} onBlur={(event) => { setTip(null); if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setTouched(false) }}
-      onPointerEnter={() => setTouched(true)} onPointerOver={onOver} onPointerLeave={leave}>
+    <div className="pm-block" ref={root} data-kind={kind} data-view={view} data-flat={view === 'flat' || touched || undefined} style={{ '--n': cells.length } as CSSProperties}
+      onKeyDown={onKeyDown} onFocus={onFocus} onBlur={(event) => { window.clearTimeout(showTimer.current); setTip(null); if (!event.currentTarget.contains(event.relatedTarget as Node | null)) { touchedNow.current = false; setTouched(false) } }}
+      onPointerEnter={lay} onPointerOver={onOver} onPointerLeave={leave}>
       <div className="pm-fchips" role="group" aria-label={filterLabel}>
         <button type="button" className="pm-chip" aria-pressed={selected < 0} onClick={() => setSelected(-1)}>전체</button>
         {groups.map((group, j) => (
