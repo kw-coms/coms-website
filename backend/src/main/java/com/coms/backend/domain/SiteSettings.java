@@ -33,6 +33,19 @@ public class SiteSettings {
     @Column(name = "recruit_headline", nullable = false, length = 120, columnDefinition = "VARCHAR(120) NOT NULL DEFAULT '지금 60기 상시 모집 중'")
     private String recruitHeadline = "지금 60기 상시 모집 중";
 
+    // 모집 상태는 문구가 아니라 이 모드로 정한다. PERIOD 의 시작·끝은 한국 시간(KST) 그대로 저장한다.
+    @Column(name = "recruit_mode", nullable = false, length = 20, columnDefinition = "VARCHAR(20) NOT NULL DEFAULT 'ALWAYS_OPEN'")
+    private String recruitMode = "ALWAYS_OPEN";
+
+    @Column(name = "recruit_start_at")
+    private LocalDateTime recruitStartAt;
+
+    @Column(name = "recruit_end_at")
+    private LocalDateTime recruitEndAt;
+
+    @Column(name = "recruit_apply_url", nullable = false, length = 240, columnDefinition = "VARCHAR(240) NOT NULL DEFAULT ''")
+    private String recruitApplyUrl = "";
+
     @Column(name = "home_hero_title", nullable = false, length = 120)
     private String homeHeroTitle;
 
@@ -89,6 +102,14 @@ public class SiteSettings {
     public void setRecruitFee(String recruitFee) { this.recruitFee = recruitFee; }
     public String getRecruitRoom() { return recruitRoom; }
     public void setRecruitRoom(String recruitRoom) { this.recruitRoom = recruitRoom; }
+    public String getRecruitMode() { return recruitMode; }
+    public void setRecruitMode(String recruitMode) { this.recruitMode = recruitMode; }
+    public LocalDateTime getRecruitStartAt() { return recruitStartAt; }
+    public void setRecruitStartAt(LocalDateTime recruitStartAt) { this.recruitStartAt = recruitStartAt; }
+    public LocalDateTime getRecruitEndAt() { return recruitEndAt; }
+    public void setRecruitEndAt(LocalDateTime recruitEndAt) { this.recruitEndAt = recruitEndAt; }
+    public String getRecruitApplyUrl() { return recruitApplyUrl; }
+    public void setRecruitApplyUrl(String recruitApplyUrl) { this.recruitApplyUrl = recruitApplyUrl; }
     public String getRecruitHeadline() { return recruitHeadline; }
     public void setRecruitHeadline(String recruitHeadline) { this.recruitHeadline = recruitHeadline; }
     public String getHomeHeroTitle() { return homeHeroTitle; }

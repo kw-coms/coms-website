@@ -78,6 +78,7 @@ public class SiteSettingsService {
         if (request.recruitFee() != null) settings.setRecruitFee(required(request.recruitFee(), "Recruit fee is required."));
         if (request.recruitRoom() != null) settings.setRecruitRoom(required(request.recruitRoom(), "Recruit room is required."));
         if (request.recruitHeadline() != null) settings.setRecruitHeadline(required(request.recruitHeadline(), "Recruit headline is required."));
+        applyRecruitMode(settings, request);
         settings.setHomeHeroTitle(required(request.homeHeroTitle(), "Home hero title is required."));
         settings.setHomeHeroCopy(required(request.homeHeroCopy(), "Home hero copy is required."));
         settings.setContactLinksJson(writeContactLinks(normalizeContactLinks(request.contactLinks())));
@@ -91,6 +92,47 @@ public class SiteSettingsService {
             settings.setAskInboxEmail(inbox);
         }
         return toAdminResponse(siteSettingsRepository.save(settings));
+    }
+
+    /** 모드를 보내지 않으면 지금 값을 그대로 둔다. PERIOD 는 시작·끝이 있고 끝이 시작보다 늦어야 한다. */
+    private void applyRecruitMode(SiteSettings settings, SiteSettingsRequest request) {
+        if (request.recruitApplyUrl() != null) {
+            String url = request.recruitApplyUrl().trim();
+            if (!url.isEmpty()) {
+                validatedContactHref(url);
+                if (url.regionMatches(true, 0, "mailto:", 0, 7)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "지원 링크는 http 또는 https 주소여야 합니다.");
+                }
+            }
+            settings.setRecruitApplyUrl(url);
+        }
+        if (request.recruitMode() == null) return;
+        if ("PERIOD".equals(request.recruitMode())) {
+            if (request.recruitStartAt() == null || request.recruitEndAt() == null
+                    || !request.recruitEndAt().isAfter(request.recruitStartAt())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "모집 기간의 시작과 끝을 확인해주세요.");
+            }
+            settings.setRecruitStartAt(request.recruitStartAt());
+            settings.setRecruitEndAt(request.recruitEndAt());
+        } else if (request.recruitStartAt() != null && request.recruitEndAt() != null) {
+            // 상시·마감 모드에서도 입력해 둔 기간은 보존한다(다시 PERIOD 로 바꿀 때 쓴다).
+            settings.setRecruitStartAt(request.recruitStartAt());
+            settings.setRecruitEndAt(request.recruitEndAt());
+        }
+        settings.setRecruitMode(request.recruitMode());
+    }
+
+    /** 지금 지원을 받는 중인가: 상시이거나, 기간 모드이고 시작~끝 사이. 알림 메일 발송 시점 판단에 쓴다. */
+    @Transactional(readOnly = true)
+    public boolean recruitingNow(java.time.LocalDateTime nowKst) {
+        SiteSettings s = siteSettingsRepository.findById(SINGLETON_ID).orElse(null);
+        if (s == null) return false;
+        return switch (s.getRecruitMode()) {
+            case "ALWAYS_OPEN" -> true;
+            case "PERIOD" -> s.getRecruitStartAt() != null && s.getRecruitEndAt() != null
+                    && !nowKst.isBefore(s.getRecruitStartAt()) && nowKst.isBefore(s.getRecruitEndAt());
+            default -> false;
+        };
     }
 
     private SiteSettings createDefaults() {
@@ -120,7 +162,9 @@ public class SiteSettingsService {
                 readContactLinks(settings.getContactLinksJson()),
                 settings.getCreatedAt(),
                 settings.getUpdatedAt(),
-                mailEnabled && !settings.getAskInboxEmail().isBlank()
+                mailEnabled && !settings.getAskInboxEmail().isBlank(),
+                settings.getRecruitMode(), settings.getRecruitStartAt(), settings.getRecruitEndAt(),
+                settings.getRecruitApplyUrl()
         );
     }
 
@@ -131,7 +175,9 @@ public class SiteSettingsService {
                 publicFields.recruitmentPeriod(), publicFields.recruitCohort(), publicFields.recruitFee(),
                 publicFields.recruitRoom(), publicFields.recruitHeadline(), publicFields.homeHeroTitle(), publicFields.homeHeroCopy(),
                 publicFields.contactLinks(), publicFields.createdAt(), publicFields.updatedAt(),
-                publicFields.askEnabled(), settings.getAskInboxEmail()
+                publicFields.askEnabled(), settings.getAskInboxEmail(),
+                publicFields.recruitMode(), publicFields.recruitStartAt(), publicFields.recruitEndAt(),
+                publicFields.recruitApplyUrl()
         );
     }
 
