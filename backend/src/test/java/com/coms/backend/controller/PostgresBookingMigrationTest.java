@@ -9,7 +9,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** V152 on a real PostgreSQL schema: the seeded lock row, the row checks, and what member removal does to loans. */
+/** V151 on a real PostgreSQL schema: the seeded lock row, the row checks, and what member removal does to loans. */
 @EnabledIfEnvironmentVariable(named = "COMS_PG_TEST_URL", matches = ".+")
 class PostgresBookingMigrationTest {
     @Test
