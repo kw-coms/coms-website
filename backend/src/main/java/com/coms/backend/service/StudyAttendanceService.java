@@ -49,14 +49,17 @@ public class StudyAttendanceService {
     public List<StudyAttendanceDto.Session> list(Long groupId, String actor) {
         StudyGroup group = access.requireStudy(groupId);
         boolean manager = access.requireParticipantAndCheckManager(group, actor);
-        return sessions.findByGroupIdOrderByRoundNoAsc(groupId).stream().map(round -> view(round, group, manager)).toList();
+        Set<Long> linked = groupEvents.findByGroupIdAndStudySessionIdIsNotNull(groupId).stream().map(GroupEvent::getStudySessionId).collect(Collectors.toSet());
+        boolean member = access.isApprovedMember(groupId, actor);
+        return sessions.findByGroupIdOrderByRoundNoAsc(groupId).stream().filter(round -> member || !linked.contains(round.getId()))
+                .map(round -> view(round, group, manager)).toList();
     }
 
     @Transactional(readOnly = true)
     public StudyAttendanceDto.Session get(Long groupId, Long sessionId, String actor) {
         StudyGroup group = access.requireStudy(groupId);
         boolean manager = access.requireParticipantAndCheckManager(group, actor);
-        return view(require(groupId, sessionId), group, manager);
+        return view(require(groupId, sessionId, actor), group, manager);
     }
 
     public StudyAttendanceDto.Session create(Long groupId, StudyAttendanceDto.Write write, String actor) {
@@ -71,7 +74,11 @@ public class StudyAttendanceService {
 
     public StudyAttendanceDto.Session edit(Long groupId, Long sessionId, StudyAttendanceDto.Write write, String actor) {
         StudyGroup group = lockGroupForRoundChanges(groupId, actor);
-        StudySession session = require(groupId, sessionId);
+        StudySession session = require(groupId, sessionId, actor);
+        // Editing also rewrites the confirmed meeting, so only the current leader may do it.
+        if (!groupEvents.findByStudySessionId(sessionId).isEmpty() && !access.isLeader(groupId, actor)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "확정된 모임 회차는 리더만 고칠 수 있습니다.");
+        }
         if (write.version() == null || write.version() != session.getVersion()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "회차 정보가 변경되었습니다. 새로고침한 뒤 다시 수정해 주세요.");
         }
@@ -90,7 +97,7 @@ public class StudyAttendanceService {
 
     public StudyAttendanceDto.Session open(Long groupId, Long sessionId, StudyAttendanceDto.Open request, String actor) {
         StudyGroup group = lockGroupForRoundChanges(groupId, actor);
-        StudySession round = require(groupId, sessionId);
+        StudySession round = require(groupId, sessionId, actor);
         requireAttendanceDate(round);
         attendance.openStudy(round.getId(), attendanceTitle(group, round), request.minutes(), actor);
         Set<String> studentIds = access.approvedMembers(groupId).stream()
@@ -102,7 +109,7 @@ public class StudyAttendanceService {
     public StudyAttendanceDto.Session close(Long groupId, Long sessionId, String actor) {
         access.lockGroup(groupId);
         StudyGroup group = access.requireManager(groupId, actor);
-        StudySession round = require(groupId, sessionId);
+        StudySession round = require(groupId, sessionId, actor);
         AttendanceSession session = attendanceSessions.findByStudySessionId(round.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "열린 출석이 없습니다."));
         if (session.isOpenAt(LocalDateTime.now(clock))) session.setClosedAt(LocalDateTime.now(clock));
@@ -113,7 +120,7 @@ public class StudyAttendanceService {
                                           StudyAttendanceDto.Mark mark, String actor) {
         StudyGroup group = access.lockGroup(groupId);
         access.requireManager(groupId, actor);
-        StudySession round = require(groupId, sessionId);
+        StudySession round = require(groupId, sessionId, actor);
         requireAttendanceDate(round);
         if (!access.isApprovedMember(groupId, studentId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "승인된 스터디 멤버만 출석 처리할 수 있습니다.");
@@ -136,7 +143,7 @@ public class StudyAttendanceService {
     public StudyAttendanceDto.Roster roster(Long groupId, Long sessionId, String actor) {
         access.requireStudy(groupId);
         access.requireParticipant(groupId, actor);
-        StudySession round = require(groupId, sessionId);
+        StudySession round = require(groupId, sessionId, actor);
         Optional<AttendanceSession> check = attendanceSessions.findByStudySessionId(round.getId());
         Map<String, AttendanceRecord> recorded = check.map(s -> records.findBySessionIdOrderByCheckedAtAscIdAsc(s.getId()).stream()
                 .collect(Collectors.toMap(AttendanceRecord::getStudentId, r -> r)))
@@ -221,9 +228,14 @@ public class StudyAttendanceService {
         return group;
     }
 
-    private StudySession require(Long groupId, Long id) {
-        return sessions.findByIdAndGroupId(id, groupId)
+    /** A round that a confirmed meeting is tied to has the meeting's visibility: leader and approved full members only, 404 for anyone else. */
+    private StudySession require(Long groupId, Long id, String actor) {
+        StudySession round = sessions.findByIdAndGroupId(id, groupId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "스터디 회차를 찾을 수 없습니다."));
+        if (!groupEvents.findByStudySessionId(id).isEmpty() && !access.isApprovedMember(groupId, actor)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "스터디 회차를 찾을 수 없습니다.");
+        }
+        return round;
     }
 
     private void requireAttendanceDate(StudySession round) {

@@ -53,6 +53,7 @@ public class GroupScheduleService {
     public MeetingPollDetailResponse createPoll(Long groupId, MeetingPollRequest request, String actor) {
         StudyGroup group = access.requireLeader(groupId, actor);
         if (group.getStatus() == StudyGroup.Status.ENDED) throw conflict("종료된 모임입니다.");
+        if (group.getStatus() == StudyGroup.Status.PROPOSED) throw conflict("승인되어 모집이 시작된 뒤에 날짜 투표를 만들 수 있습니다.");
         return polls.createForGroup(groupId, request, actor);
     }
 

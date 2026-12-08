@@ -14,4 +14,5 @@ public interface GroupEventRepository extends JpaRepository<GroupEvent, Long> {
     @org.springframework.data.jpa.repository.Query("select e.sourcePollId from GroupEvent e where e.sourcePollId in :ids")
     java.util.List<Long> confirmedPollIds(@org.springframework.data.repository.query.Param("ids") java.util.Collection<Long> ids);
     java.util.List<GroupEvent> findByStudySessionId(Long studySessionId);
+    java.util.List<GroupEvent> findByGroupIdAndStudySessionIdIsNotNull(Long groupId);
 }

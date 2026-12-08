@@ -369,6 +369,33 @@ class GroupCustomPollIntegrationTest {
                 .andExpect(jsonPath("$[0].title").value("옮긴 회차"));
     }
 
+    @Test void aRoundTiedToAConfirmedMeetingIsHiddenFromAndLockedAgainstOutsideOfficers() throws Exception {
+        long id = id(open(OFFICER, "STUDY", true, "{\"leaderStudentId\":\"" + LEADER + "\",\"joinMode\":\"OPEN\"}"));
+        LocalDate day = LocalDate.now().plusDays(2);
+        long poll = body(mvc.perform(post("/api/study-groups/{id}/polls", id).cookie(cookie(LEADER)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"1회차\",\"dates\":[\"" + day + "\"],\"startMinute\":600,\"endMinute\":720}")).andExpect(status().isCreated())).get("poll").get("id").asLong();
+        mvc.perform(post("/api/study-groups/{id}/polls/{p}/confirm", id, poll).cookie(cookie(LEADER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"" + day + "\",\"startMinute\":630}")).andExpect(status().isCreated());
+        JsonNode round = body(mvc.perform(get("/api/study-groups/{id}/sessions", id).cookie(cookie(LEADER)))).get(0);
+        long rid = round.get("id").asLong();
+        String edit = "{\"date\":\"" + day + "\",\"topic\":\"바꿈\",\"version\":" + round.get("version").asLong() + "}";
+
+        mvc.perform(get("/api/study-groups/{id}/sessions", id).cookie(cookie(OFFICER))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/study-groups/{id}/sessions/{s}", id, rid).cookie(cookie(OFFICER))).andExpect(status().isNotFound());
+        mvc.perform(put("/api/study-groups/{id}/sessions/{s}", id, rid).cookie(cookie(OFFICER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content(edit)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/study-groups/{id}/events", id).cookie(cookie(LEADER))).andExpect(jsonPath("$[0].title").value("1회차"));
+        mvc.perform(put("/api/study-groups/{id}/sessions/{s}", id, rid).cookie(cookie(LEADER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content(edit)).andExpect(status().isOk());
+    }
+
+    @Test void aProposedStudyCannotOpenADatePollYet() throws Exception {
+        long id = id(open(LEADER, "STUDY", false, "{}"));
+        mvc.perform(post("/api/study-groups/{id}/polls", id).cookie(cookie(LEADER)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"x\",\"dates\":[\"" + LocalDate.now().plusDays(2) + "\"],\"startMinute\":600,\"endMinute\":720}"))
+                .andExpect(status().isConflict());
+    }
+
     private ResultActions open(String as, String kind, boolean direct, String extra) throws Exception {
         return mvc.perform(post("/api/study-groups").param("direct", String.valueOf(direct)).cookie(cookie(as)).header("Origin", ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON).content(write(kind, extra)));
