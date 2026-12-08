@@ -157,6 +157,7 @@ public class NotificationService {
         setEmailIfPresent(preference, NotificationEmail.Category.COMMENT_ON_POST, request.emailCommentOnPost());
         setEmailIfPresent(preference, NotificationEmail.Category.REPLY_ON_COMMENT, request.emailReplyOnComment());
         setEmailIfPresent(preference, NotificationEmail.Category.MODERATION, request.emailModeration());
+        setEmailIfPresent(preference, NotificationEmail.Category.WEEKLY_DIGEST, request.emailWeeklyDigest());
         preference.touch();
         return NotificationPreferencesResponse.from(notificationPreferenceRepository.save(preference));
     }

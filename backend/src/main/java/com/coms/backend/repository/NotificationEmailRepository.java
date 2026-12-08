@@ -22,6 +22,8 @@ public interface NotificationEmailRepository extends JpaRepository<NotificationE
 
     long countByStatusAndSentAtGreaterThanEqual(NotificationEmail.Status status, LocalDateTime since);
 
+    boolean existsByDedupeKey(String dedupeKey);
+
     long countByStatus(NotificationEmail.Status status);
 
     long countByStatusAndCreatedAtGreaterThanEqual(NotificationEmail.Status status, LocalDateTime since);

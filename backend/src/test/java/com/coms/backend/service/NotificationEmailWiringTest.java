@@ -63,7 +63,7 @@ class NotificationEmailWiringTest {
     void emailFollowsItsOwnPreferenceEvenWithInAppNotificationsOff() {
         notificationService.updatePreferences(AUTHOR, new NotificationPreferencesRequest(
                 false, true, false, true, true, true, true,
-                null, null, null, true, null, null));
+                null, null, null, true, null, null, null));
 
         notificationService.notifyNoticeCreated(notice("총회 안내"));
         notificationService.notifyPostComment(post(), comment());
@@ -139,7 +139,7 @@ class NotificationEmailWiringTest {
     private void commentEmailOn() {
         notificationService.updatePreferences(AUTHOR, new NotificationPreferencesRequest(
                 true, true, true, true, true, true, true,
-                null, null, null, true, null, null));
+                null, null, null, true, null, null, null));
     }
 
     private Notice notice(String title) {

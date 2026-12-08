@@ -19,13 +19,14 @@ public record NotificationPreferencesRequest(
         Boolean emailEventReminder,
         Boolean emailCommentOnPost,
         Boolean emailReplyOnComment,
-        Boolean emailModeration
+        Boolean emailModeration,
+        Boolean emailWeeklyDigest
 ) {
     /** In-app fields only, as sent by clients that predate the email channel. */
     public NotificationPreferencesRequest(Boolean commentOnPost, Boolean replyOnComment, Boolean noticeCreated,
                                           Boolean externalInvite, Boolean communityPostRestored,
                                           Boolean communityPostDeleted, Boolean recruitApplication) {
         this(commentOnPost, replyOnComment, noticeCreated, externalInvite, communityPostRestored,
-                communityPostDeleted, recruitApplication, null, null, null, null, null, null);
+                communityPostDeleted, recruitApplication, null, null, null, null, null, null, null);
     }
 }

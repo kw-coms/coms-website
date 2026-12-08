@@ -133,6 +133,26 @@ public class NotificationEmailService {
      * @param linkPath site-relative path of the page the mail points to, or null
      */
     public void enqueue(Collection<String> recipients, Category category, String subject, String body, String linkPath) {
+        enqueue(recipients, category, subject, body, linkPath, null);
+    }
+
+    /** True when mail is switched on at all (mail.enabled and notification.email.enabled). */
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    /**
+     * Like {@link #enqueue} for one recipient, but queues nothing if a row with the same
+     * {@code dedupeKey} already exists. The unique index on the key settles a race between two
+     * backend instances: the loser's insert fails and is logged, never sent twice.
+     */
+    public void enqueueOnce(String recipient, Category category, String subject, String body, String linkPath,
+                            String dedupeKey) {
+        enqueue(List.of(recipient), category, subject, body, linkPath, dedupeKey);
+    }
+
+    private void enqueue(Collection<String> recipients, Category category, String subject, String body,
+                         String linkPath, String dedupeKey) {
         if (!enabled || recipients == null || recipients.isEmpty()) {
             return;
         }
@@ -144,15 +164,19 @@ public class NotificationEmailService {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    write(ids, category, subject, body, linkPath);
+                    write(ids, category, subject, body, linkPath, dedupeKey);
                 }
             });
             return;
         }
-        write(ids, category, subject, body, linkPath);
+        write(ids, category, subject, body, linkPath, dedupeKey);
     }
 
-    private void write(Set<String> ids, Category category, String subject, String body, String linkPath) {
+    private void write(Set<String> ids, Category category, String subject, String body, String linkPath,
+                       String dedupeKey) {
+        if (dedupeKey != null && outbox.existsByDedupeKey(dedupeKey)) {
+            return;
+        }
         try {
             newTransaction.executeWithoutResult(status -> {
                 Map<String, NotificationPreference> saved = preferences.findByMemberStudentIdIn(ids).stream()
@@ -164,6 +188,7 @@ public class NotificationEmailService {
                 List<NotificationEmail> rows = members.findStudentIdsWithVerifiedEmailIn(ids, now).stream()
                         .filter(id -> saved.getOrDefault(id, DEFAULTS).isEmailEnabled(category))
                         .map(id -> new NotificationEmail(id, category, fullSubject, fullBody, linkPath, now, due))
+                        .peek(row -> row.setDedupeKey(dedupeKey))
                         .toList();
                 outbox.saveAll(rows);
             });
