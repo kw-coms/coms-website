@@ -1,13 +1,15 @@
 package com.coms.backend.service;
 
-import com.coms.backend.dto.WeeklyDigestResponse;
+import com.coms.backend.dto.WeeklyDigestSection;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * One block of the weekly digest. To add a block (say small groups), declare another
  * {@code WeeklyDigestSource} bean in {@link WeeklyDigestSources}; the page and the mail pick it up
- * in bean order.
+ * in bean order. A block that is the same for every member should be a
+ * {@link SharedWeeklyDigestSource}: the mail run builds those once, not once per member.
  */
 @FunctionalInterface
 public interface WeeklyDigestSource {
@@ -20,7 +22,16 @@ public interface WeeklyDigestSource {
         }
     }
 
-    record Context(String studentId, LocalDate today, Week week) {}
+    /** {@code studentId} is null while a shared block is built. */
+    record Context(String studentId, LocalDateTime now, Week week) {
+        public LocalDate today() {
+            return now.toLocalDate();
+        }
+    }
 
-    WeeklyDigestResponse.Section load(Context context);
+    WeeklyDigestSection load(Context context);
+
+    /** Same content for every member (it must not read {@code studentId}). */
+    @FunctionalInterface
+    interface Shared extends WeeklyDigestSource {}
 }

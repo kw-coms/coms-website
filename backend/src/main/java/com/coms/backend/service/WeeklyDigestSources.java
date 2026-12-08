@@ -4,8 +4,8 @@ import com.coms.backend.domain.ClubActivity;
 import com.coms.backend.domain.StudyGroup;
 import com.coms.backend.domain.StudyGroupMember;
 import com.coms.backend.dto.ScheduleOccurrenceResponse;
-import com.coms.backend.dto.WeeklyDigestResponse.Item;
-import com.coms.backend.dto.WeeklyDigestResponse.Section;
+import com.coms.backend.dto.WeeklyDigestItem;
+import com.coms.backend.dto.WeeklyDigestSection;
 import com.coms.backend.repository.ClubActivityRepository;
 import com.coms.backend.repository.NoticeRepository;
 import com.coms.backend.repository.StudyGroupMemberRepository;
@@ -43,68 +43,66 @@ public class WeeklyDigestSources {
 
     @Bean
     @Order(1)
-    WeeklyDigestSource weeklySchedule(ClubActivityRepository activities, RecurringScheduleService recurring) {
+    WeeklyDigestSource.Shared weeklySchedule(ClubActivityRepository activities, RecurringScheduleService recurring) {
         return ctx -> {
             List<Row> rows = new ArrayList<>();
-            for (ClubActivity a : activities.findAllByOrderByEventDateDescCreatedAtDesc()) {
-                if (a.getKind() != ClubActivity.Kind.SCHEDULE || a.getEventDate() == null) continue;
-                LocalDate end = a.getEndDate() == null ? a.getEventDate() : a.getEndDate();
-                if (a.getEventDate().isAfter(ctx.week().end()) || end.isBefore(ctx.week().start())) continue;
+            for (ClubActivity a : activities.findScheduleOverlapping(ctx.week().start(), ctx.week().end())) {
                 LocalDate shown = a.getEventDate().isBefore(ctx.week().start()) ? ctx.week().start() : a.getEventDate();
-                rows.add(new Row(shown, a.getStartTime(), new Item(a.getTitle(), when(shown, a.getStartTime()), "/monthly-calendar")));
+                rows.add(new Row(shown, a.getStartTime(), new WeeklyDigestItem(a.getTitle(), when(shown, a.getStartTime()), null, "/monthly-calendar")));
             }
             for (YearMonth ym = YearMonth.from(ctx.week().start()); !ym.isAfter(YearMonth.from(ctx.week().end())); ym = ym.plusMonths(1)) {
                 for (ScheduleOccurrenceResponse o : recurring.occurrencesForMonth(ym.getYear(), ym.getMonthValue())) {
                     if (o.canceled() || o.date().isBefore(ctx.week().start()) || o.date().isAfter(ctx.week().end())) continue;
                     LocalTime start = parseTime(o.startTime());
-                    rows.add(new Row(o.date(), start, new Item(o.title(), when(o.date(), start), "/monthly-calendar")));
+                    rows.add(new Row(o.date(), start, new WeeklyDigestItem(o.title(), when(o.date(), start), null, "/monthly-calendar")));
                 }
             }
             rows.sort(Comparator.comparing(Row::date).thenComparing(Row::time, Comparator.nullsFirst(Comparator.naturalOrder())));
-            return new Section("schedule", "이번 주 일정", rows.stream().map(Row::item).toList());
+            return new WeeklyDigestSection("schedule", "이번 주 일정", rows.stream().map(Row::item).toList());
         };
     }
 
     @Bean
     @Order(2)
-    WeeklyDigestSource weeklyNotices(NoticeRepository notices) {
-        return ctx -> new Section("notices", "지난 7일의 새 공지",
-                notices.findByCreatedAtGreaterThanEqualOrderByCreatedAtDescIdDesc(ctx.today().minusDays(7).atStartOfDay())
+    WeeklyDigestSource.Shared weeklyNotices(NoticeRepository notices) {
+        return ctx -> new WeeklyDigestSection("notices", "지난 7일의 새 공지",
+                notices.findByCreatedAtGreaterThanEqualOrderByCreatedAtDescIdDesc(ctx.now().minusDays(7))
                         .stream()
-                        .map(n -> new Item(n.getTitle(), DAY.format(n.getCreatedAt()), "/notices/" + n.getId()))
+                        .map(n -> new WeeklyDigestItem(n.getTitle(), DAY.format(n.getCreatedAt()), null, "/notices/" + n.getId()))
                         .toList());
     }
 
     @Bean
     @Order(3)
     WeeklyDigestSource weeklyStudySessions(StudyGroupMemberRepository memberships, StudyGroupRepository groups,
-                                           StudySessionRepository sessions) {
+                                           StudySessionRepository sessions, StudyAccessService studyAccess) {
         return ctx -> {
             List<Long> groupIds = memberships.findByStudentIdAndStatus(ctx.studentId(), StudyGroupMember.Status.APPROVED)
-                    .stream().map(StudyGroupMember::getGroupId).distinct().toList();
-            if (groupIds.isEmpty()) return new Section("study", "내 스터디 이번 주 회차", List.of());
+                    .stream().map(StudyGroupMember::getGroupId).distinct()
+                    // Same rule as the site: an APPROVED row and a role that may use study groups.
+                    .filter(id -> studyAccess.isApprovedMember(id, ctx.studentId())).toList();
+            if (groupIds.isEmpty()) return new WeeklyDigestSection("study", "내 스터디 이번 주 회차", List.of());
             Map<Long, StudyGroup> byId = groups.findAllById(groupIds).stream()
                     .collect(Collectors.toMap(StudyGroup::getId, Function.identity()));
-            List<Item> items = sessions.findByGroupIdIn(groupIds).stream()
-                    .filter(s -> byId.containsKey(s.getGroupId())
-                            && !s.getDate().isBefore(ctx.week().start()) && !s.getDate().isAfter(ctx.week().end()))
-                    .sorted(Comparator.comparing(com.coms.backend.domain.StudySession::getDate))
-                    .map(s -> new Item("[" + byId.get(s.getGroupId()).getName() + "] " + s.getRoundNo() + "회차 " + s.getTopic(),
-                            DAY.format(s.getDate()), "/study/groups/" + s.getGroupId()))
+            List<WeeklyDigestItem> items = sessions.findByGroupIdInAndDateBetweenOrderByDateAscRoundNoAsc(
+                            groupIds, ctx.week().start(), ctx.week().end()).stream()
+                    .filter(s -> byId.containsKey(s.getGroupId()))
+                    .map(s -> new WeeklyDigestItem("[" + byId.get(s.getGroupId()).getName() + "] " + s.getRoundNo() + "회차",
+                            DAY.format(s.getDate()), s.getTopic() == null || s.getTopic().isBlank() ? null : s.getTopic(),
+                            "/study/groups/" + s.getGroupId()))
                     .toList();
-            return new Section("study", "내 스터디 이번 주 회차", items);
+            return new WeeklyDigestSection("study", "내 스터디 이번 주 회차", items);
         };
     }
 
     @Bean
     @Order(4)
-    WeeklyDigestSource weeklyRecruiting(StudyGroupRepository groups) {
-        return ctx -> new Section("recruiting", "모집 중인 스터디",
-                groups.findAllByOrderByCreatedAtDescIdDesc().stream()
-                        .filter(g -> g.getStatus() == StudyGroup.Status.RECRUITING)
-                        .map(g -> new Item(g.getName(), null, "/study/groups/" + g.getId()))
+    WeeklyDigestSource.Shared weeklyRecruiting(StudyGroupRepository groups) {
+        return ctx -> new WeeklyDigestSection("recruiting", "모집 중인 스터디",
+                groups.findByStatusOrderByCreatedAtDescIdDesc(StudyGroup.Status.RECRUITING).stream()
+                        .map(g -> new WeeklyDigestItem(g.getName(), null, null, "/study/groups/" + g.getId()))
                         .toList());
     }
 
-    private record Row(LocalDate date, LocalTime time, Item item) {}
+    private record Row(LocalDate date, LocalTime time, WeeklyDigestItem item) {}
 }

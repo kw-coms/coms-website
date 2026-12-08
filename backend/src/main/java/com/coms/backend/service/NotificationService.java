@@ -144,13 +144,13 @@ public class NotificationService {
         }
         NotificationPreference preference = notificationPreferenceRepository.findByMemberStudentId(memberStudentId)
                 .orElseGet(() -> new NotificationPreference(memberStudentId));
-        preference.setCommentOnPost(request.commentOnPost());
-        preference.setReplyOnComment(request.replyOnComment());
-        preference.setNoticeCreated(request.noticeCreated());
-        preference.setExternalInvite(request.externalInvite());
-        preference.setCommunityPostRestored(request.communityPostRestored());
-        preference.setCommunityPostDeleted(request.communityPostDeleted());
-        preference.setRecruitApplication(request.recruitApplication());
+        if (request.commentOnPost() != null) preference.setCommentOnPost(request.commentOnPost());
+        if (request.replyOnComment() != null) preference.setReplyOnComment(request.replyOnComment());
+        if (request.noticeCreated() != null) preference.setNoticeCreated(request.noticeCreated());
+        if (request.externalInvite() != null) preference.setExternalInvite(request.externalInvite());
+        if (request.communityPostRestored() != null) preference.setCommunityPostRestored(request.communityPostRestored());
+        if (request.communityPostDeleted() != null) preference.setCommunityPostDeleted(request.communityPostDeleted());
+        if (request.recruitApplication() != null) preference.setRecruitApplication(request.recruitApplication());
         setEmailIfPresent(preference, NotificationEmail.Category.NOTICE, request.emailNotice());
         setEmailIfPresent(preference, NotificationEmail.Category.CLUB_EVENT, request.emailClubEvent());
         setEmailIfPresent(preference, NotificationEmail.Category.EVENT_REMINDER, request.emailEventReminder());

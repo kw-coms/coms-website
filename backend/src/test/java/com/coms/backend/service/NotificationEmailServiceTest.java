@@ -267,10 +267,13 @@ class NotificationEmailServiceTest {
         service(MORNING, 300, flaky).drain();
 
         verify(mailSender, times(2)).send(any(MimeMessage.class));
+        // Still claimed: the claim lapses after its lease and the row is sent again, uncounted as a failure.
         assertThat(outbox.findAll()).allSatisfy(row -> {
-            assertThat(row.getStatus()).isEqualTo(Status.PENDING);
+            assertThat(row.getStatus()).isEqualTo(Status.SENDING);
             assertThat(row.getAttempts()).isZero();
         });
+        outbox.releaseExpiredClaims(MORNING.plusMinutes(11));
+        assertThat(outbox.findAll()).allSatisfy(row -> assertThat(row.getStatus()).isEqualTo(Status.PENDING));
     }
 
     @Test

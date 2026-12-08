@@ -36,6 +36,8 @@ public class NotificationEmail {
 
     public enum Status {
         PENDING,
+        /** Claimed by one backend instance for sending; a claim that is never finished expires. */
+        SENDING,
         SENT,
         /** Sent inside another row's digest mail; not counted again against the daily cap. */
         MERGED,

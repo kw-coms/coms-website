@@ -1,19 +1,18 @@
 package com.coms.backend.dto;
 
-import jakarta.validation.constraints.NotNull;
-
 /**
- * The email fields are optional: a client built before the email channel omits them, and a
- * missing field leaves that email preference as it is instead of failing validation.
+ * Every field is optional and a missing one leaves that preference as it is. A client sends only
+ * what the member changed, so saving from a tab opened earlier cannot undo a change made since
+ * (an unsubscribe link, another tab).
  */
 public record NotificationPreferencesRequest(
-        @NotNull Boolean commentOnPost,
-        @NotNull Boolean replyOnComment,
-        @NotNull Boolean noticeCreated,
-        @NotNull Boolean externalInvite,
-        @NotNull Boolean communityPostRestored,
-        @NotNull Boolean communityPostDeleted,
-        @NotNull Boolean recruitApplication,
+        Boolean commentOnPost,
+        Boolean replyOnComment,
+        Boolean noticeCreated,
+        Boolean externalInvite,
+        Boolean communityPostRestored,
+        Boolean communityPostDeleted,
+        Boolean recruitApplication,
         Boolean emailNotice,
         Boolean emailClubEvent,
         Boolean emailEventReminder,

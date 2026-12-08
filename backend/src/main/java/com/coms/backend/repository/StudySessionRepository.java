@@ -10,6 +10,8 @@ import java.util.Optional;
 public interface StudySessionRepository extends JpaRepository<StudySession, Long> {
     List<StudySession> findByGroupIdOrderByRoundNoAsc(Long groupId);
     List<StudySession> findByGroupIdIn(java.util.Collection<Long> groupIds);
+    List<StudySession> findByGroupIdInAndDateBetweenOrderByDateAscRoundNoAsc(java.util.Collection<Long> groupIds,
+            java.time.LocalDate from, java.time.LocalDate to);
     Optional<StudySession> findByIdAndGroupId(Long id, Long groupId);
     Optional<StudySession> findTopByGroupIdOrderByRoundNoDesc(Long groupId);
 
