@@ -18,6 +18,7 @@ import {
   buildCalendarDayEvents,
   parseCalendarYear,
   visibleDayEvents,
+  isExternalOngoing,
 } from '../../utils/monthlyCalendar'
 import { buildIcsCalendar } from '../../utils/icsExport'
 import { showToast } from '../../components/common/Toast'
@@ -352,8 +353,9 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
     return [event.location, event.categoryName, weekly, range, event.canceled ? '취소됨' : ''].filter(Boolean).join(' · ')
   }
 
-  const isOngoing = (event) => isActiveToday && !event.canceled && Boolean(event.startTime && event.endTime)
-    && event.startTime <= nowHhmm && nowHhmm < event.endTime
+  const isOngoing = (event) => isActiveToday && !event.canceled && (event.external
+    ? isExternalOngoing(event, Date.parse(`${seoulDay}T${nowHhmm}:00+09:00`))
+    : Boolean(event.startTime && event.endTime) && event.startTime <= nowHhmm && nowHhmm < event.endTime)
 
   const renderTime = (event) => {
     if (event.external) {

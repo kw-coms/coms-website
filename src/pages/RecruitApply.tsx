@@ -388,7 +388,7 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
         </div>
 
         <div className="grid gap-0 lg:grid-cols-[1fr_320px]">
-          {!recruit.canApply ? (
+          {!recruit.canApply && !submitted ? (
             <div className="grid content-start gap-4 bg-[var(--app-surface)] p-6 text-[var(--app-text)] sm:p-8" data-testid="recruit-closed">
               {error && <p role="alert" className="ui-error ui-error--box">{error}</p>}
               <p className="text-sm leading-6 text-[var(--app-muted)]">

@@ -120,12 +120,17 @@ export function kstParts(iso: string) {
 export const CONTEST_SOURCE_LABEL: Record<string, string> = { CODEFORCES: 'CF', CTFTIME: 'CTF', ATCODER: 'AC' }
 
 /** "2시간", "1일 6시간", "45분". */
+/** An outside contest is in progress between its real start and end instants, whichever day of it is shown. */
+export function isExternalOngoing(event: { startInstant?: string; endInstant?: string }, nowMs: number) {
+  return nowMs >= Date.parse(event.startInstant ?? '') && nowMs < Date.parse(event.endInstant ?? '')
+}
+
 export function formatContestDuration(startAt: string, endAt: string) {
   const minutes = Math.max(0, Math.round((Date.parse(endAt) - Date.parse(startAt)) / 60_000))
   const days = Math.floor(minutes / 1440)
   const hours = Math.floor((minutes % 1440) / 60)
   const rest = minutes % 60
-  return [days && `${days}일`, hours && `${hours}시간`, !days && rest && `${rest}분`].filter(Boolean).join(' ') || '0분'
+  return [days && `${days}일`, hours && `${hours}시간`, rest && `${rest}분`].filter(Boolean).join(' ') || '0분'
 }
 
 function addExternalContests(eventsByDay, contests: ExternalContestInput[], calendarMonth: CalendarMonth) {
@@ -157,6 +162,9 @@ function addExternalContests(eventsByDay, contests: ExternalContestInput[], cale
         endDate: toLocalDateString(endDate),
         startTime: start.time,
         endTime: end.time,
+        // The real instants: "in progress" compares now against these, not against per-day clock times.
+        startInstant: contest.startAt,
+        endInstant: contest.endAt,
         timeLabel: `KST ${formatTimeLabel(start.time, end.time)}`,
         duration,
         sourceLabel,

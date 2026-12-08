@@ -100,3 +100,21 @@ console.log('recruitState tests passed')
   assert.equal(nextRecruitBoundary({ ...p, recruitMode: 'CLOSED' }, nowMs), null)
   assert.equal(nextRecruitBoundary(p, Date.parse('2026-12-27T08:59:30Z')), Date.parse('2026-12-27T09:00:00Z'))
 }
+
+// A 48-hour CTF is in progress at noon on its middle day (the day segment's own clock times must not decide).
+{
+  const { isExternalOngoing } = await import('../src/utils/monthlyCalendar.ts')
+  const ctf = buildCalendarDayEvents({
+    calendarMonth: month,
+    externalContests: [{ source: 'CTFTIME', title: 'Long', startAt: '2026-12-09T15:00:00Z', endAt: '2026-12-11T15:00:00Z', url: 'https://ctftime.org/event/9/' }],
+  })
+  const middle = ctf[11][0]
+  assert.equal(isExternalOngoing(middle, Date.parse('2026-12-10T03:00:00Z')), true)
+  assert.equal(isExternalOngoing(middle, Date.parse('2026-12-08T03:00:00Z')), false)
+  assert.equal(isExternalOngoing(middle, Date.parse('2026-12-11T15:00:00Z')), false)
+}
+
+// Multi-day lengths keep the leftover minutes.
+assert.equal(formatContestDuration('2026-12-09T00:00:00Z', '2026-12-10T00:30:00Z'), '1일 30분')
+assert.equal(formatContestDuration('2026-12-09T00:00:00Z', '2026-12-11T02:15:00Z'), '2일 2시간 15분')
+assert.equal(formatContestDuration('2026-12-09T00:00:00Z', '2026-12-09T02:00:00Z'), '2시간')

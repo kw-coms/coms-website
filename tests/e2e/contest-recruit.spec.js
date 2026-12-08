@@ -28,11 +28,13 @@ async function mockVisitor(page, siteSettings) {
 
 test.describe('external contests on the calendar', () => {
   const contest = () => ({
-    source: 'CODEFORCES', title: 'Codeforces Round 9999 (Div. 2)', startAt: new Date().toISOString(),
-    endAt: new Date(Date.now() + 2 * 3_600_000).toISOString(), url: 'https://codeforces.com/contest/9999', category: 'ALGORITHM',
+    source: 'CODEFORCES', title: 'Codeforces Round 9999 (Div. 2)', startAt: '2026-12-15T05:00:00Z',
+    endAt: '2026-12-15T07:00:00Z', url: 'https://codeforces.com/contest/9999', category: 'ALGORITHM',
   })
 
   test('members get a toggle chip, a quiet outlined contest with KST time and link, and the choice is remembered', async ({ page }) => {
+    // A fixed Seoul moment (2026-12-15 14:00 KST) so the test never runs across midnight.
+    await page.clock.setFixedTime(new Date('2026-12-15T05:00:00Z'))
     await mockAdminApis(page)
     await autoDriveModals(page)
     let requests = 0
