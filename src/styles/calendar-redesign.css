@@ -186,6 +186,10 @@ button.cal-day-number::after {
 	}
 }
 
+.cal-day-today:not(.cal-day-selected) {
+	background: color-mix(in srgb, var(--app-accent) 5%, var(--cal-cell));
+}
+
 .cal-day-today .cal-day-number {
 	background: var(--app-accent);
 	color: var(--app-accent-on, #fff);
