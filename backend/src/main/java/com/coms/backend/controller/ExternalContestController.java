@@ -26,10 +26,11 @@ public class ExternalContestController {
     @GetMapping("/api/contests/external")
     public ResponseEntity<List<ExternalContestService.ContestView>> upcoming(@RequestParam(required = false) Instant from,
                                                                              @RequestParam(required = false) Instant to,
-                                                                             @RequestParam(defaultValue = "0") int limit) {
+                                                                             @RequestParam(defaultValue = "0") int limit,
+                                                                             @RequestParam(required = false) String category) {
         List<ExternalContestService.ContestView> body;
         if (limit > 0) {
-            body = contests.next(Math.min(limit, 20));
+            body = contests.next(Math.min(limit, 20), category);
         } else {
             Instant start = from != null ? from : Instant.now(clock);
             Instant end = to != null && to.isBefore(start.plus(Duration.ofDays(400))) ? to : start.plus(Duration.ofDays(70));

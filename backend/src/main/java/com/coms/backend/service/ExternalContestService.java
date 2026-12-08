@@ -75,8 +75,10 @@ public class ExternalContestService {
     }
 
     @Transactional(readOnly = true)
-    public List<ContestView> next(int limit) {
-        return repository.findByEndAtAfterOrderByStartAtAsc(Instant.now(clock)).stream().limit(limit).map(ExternalContestService::view).toList();
+    public List<ContestView> next(int limit, String category) {
+        return repository.findByEndAtAfterOrderByStartAtAsc(Instant.now(clock)).stream()
+                .filter(c -> category == null || category.equals(c.getCategory()))
+                .limit(limit).map(ExternalContestService::view).toList();
     }
 
     private static ContestView view(ExternalContest c) {

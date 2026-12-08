@@ -94,6 +94,7 @@ class ExternalContestServiceTest {
         var service = new ExternalContestService(repository, CLOCK, true, uri -> "[]");
         assertThat(service.upcoming(NOW, NOW.plusSeconds(30L * 86400))).extracting("source").containsExactly("CTFTIME", "CODEFORCES");
         assertThat(service.upcoming(NOW, NOW.plusSeconds(86400))).isEmpty();
-        assertThat(service.next(1)).hasSize(1);
+        assertThat(service.next(1, null)).hasSize(1);
+        assertThat(service.next(5, "ALGORITHM")).extracting("source").containsExactly("CODEFORCES");
     }
 }
