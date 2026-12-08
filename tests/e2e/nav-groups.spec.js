@@ -48,7 +48,7 @@ test('member and tool destinations keep their order under task headings across m
 
   const footer = page.getByRole('navigation', { name: '사이트맵' })
   await expect(footer.locator('.nav-footer-subsection')).toHaveText(['소식·자료', '동아리 활동', '모임 준비', '활동 운영', '부원 작품'])
-  await expect(footer.getByRole('link')).toHaveCount(27)
+  await expect(footer.getByRole('link')).toHaveCount(28)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: '메뉴 열기' }).click()
