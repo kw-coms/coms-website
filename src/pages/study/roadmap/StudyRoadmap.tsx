@@ -565,7 +565,6 @@ const fitK = useRef(1)
             </g>
           </g>
         </svg>
-        <p className="rm-note">선으로 이어진 순서대로 가면 돼요. 과정을 누르면 자세히 볼 수 있어요.</p>
         <div className={!sheet && selected ? 'rm-zoom rm-zoom--shift' : 'rm-zoom'} role="group" aria-label="지도 크기">
           <button type="button" aria-label="축소" onClick={() => zoomAt(1 / 1.3, ...centre(), true)}><Minus size={18} aria-hidden="true" /></button>
           <button type="button" aria-label="확대" onClick={() => zoomAt(1.3, ...centre(), true)}><Plus size={18} aria-hidden="true" /></button>

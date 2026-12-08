@@ -115,7 +115,6 @@ export default function StudyHubPage() {
         <div className="study-hub-head">
           <div className="study-hub-title">
             <PageHeading>스터디 자료</PageHeading>
-            <p className="study-hub-lead">관심 있는 주제를 골라 순서대로 따라가요. 로그인하면 기기를 바꿔도 이어서 할 수 있어요.</p>
           </div>
         </div>
         <section className={view === 'map' ? 'rm-section' : 'rm-section rm-section--list'}>
