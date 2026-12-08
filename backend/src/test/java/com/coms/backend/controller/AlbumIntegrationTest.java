@@ -130,18 +130,51 @@ class AlbumIntegrationTest {
     }
 
     @Test
-    void membersSeePrivateAlbumsAndPrivateFilesAreCachedPrivately() throws Exception {
+    void regularMembersSeePrivateAlbumsAndPrivateFilesAreCachedPrivately() throws Exception {
+        Album closed = album(false);
+        Member uploader = member("2099100002", Member.Role.USER);
+        Member reader = member("2099100006", Member.Role.USER);
+        upload(closed, login(uploader), file("a.jpg", jpeg())).andExpect(status().isOk());
+        Long photoId = photos.findByAlbumIdOrderByCreatedAtDescIdDesc(closed.getId()).get(0).getId();
+
+        mvc.perform(get("/api/albums").cookie(login(reader))).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/albums/" + closed.getId()).cookie(login(reader))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.canUpload").value(true)).andExpect(jsonPath("$.canManage").value(false));
+        mvc.perform(get("/api/albums/photos/" + photoId + "/image").cookie(login(reader))).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", containsString("private")));
+    }
+
+    @Test
+    void associateMembersSeeOnlyPublicAlbums() throws Exception {
+        Album open = album(true);
         Album closed = album(false);
         Member uploader = member("2099100002", Member.Role.USER);
         Member associate = member("2099100003", Member.Role.ASSOCIATE);
         upload(closed, login(uploader), file("a.jpg", jpeg())).andExpect(status().isOk());
         Long photoId = photos.findByAlbumIdOrderByCreatedAtDescIdDesc(closed.getId()).get(0).getId();
 
-        mvc.perform(get("/api/albums").cookie(login(associate))).andExpect(jsonPath("$.length()").value(1));
-        mvc.perform(get("/api/albums/" + closed.getId()).cookie(login(associate))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.canUpload").value(false)).andExpect(jsonPath("$.canManage").value(false));
-        mvc.perform(get("/api/albums/photos/" + photoId + "/image").cookie(login(associate))).andExpect(status().isOk())
-                .andExpect(header().string("Cache-Control", containsString("private")));
+        mvc.perform(get("/api/albums").cookie(login(associate)))
+                .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value(open.getId()));
+        mvc.perform(get("/api/albums/" + closed.getId()).cookie(login(associate))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/albums/photos/" + photoId + "/image").cookie(login(associate))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/albums/photos/" + photoId + "/thumb").cookie(login(associate))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/albums/" + open.getId()).cookie(login(associate))).andExpect(status().isOk());
+    }
+
+    @Test
+    void deletingAndReuploadingDoesNotBuyMoreThanTheDailyAllowance() throws Exception {
+        Album album = album(false);
+        Member uploader = member("2099100093", Member.Role.USER);
+        for (int round = 0; round < 5; round++) {
+            MockMultipartFile[] batch = new MockMultipartFile[20];
+            for (int i = 0; i < batch.length; i++) batch[i] = file("p" + i + ".jpg", jpeg());
+            upload(album, login(uploader), batch).andExpect(jsonPath("$.uploaded.length()").value(20));
+        }
+        photos.deleteAll(photos.findByAlbumIdOrderByCreatedAtDescIdDesc(album.getId()));
+
+        upload(album, login(uploader), file("again.jpg", jpeg()))
+                .andExpect(jsonPath("$.uploaded.length()").value(0))
+                .andExpect(jsonPath("$.rejected[0].message").value(containsString("하루")));
     }
 
     @Test
@@ -166,16 +199,9 @@ class AlbumIntegrationTest {
     }
 
     @Test
-    void uploadLimitsPerDayPerAlbumAndPerRequest() throws Exception {
+    void uploadLimitsPerAlbumCapacityAndPerRequest() throws Exception {
         Album closed = album(false);
         Member regular = member("2099100006", Member.Role.USER);
-        Member heavy = member("2099100007", Member.Role.USER);
-        for (int i = 0; i < 100; i++) photo(closed, heavy, 1);
-
-        upload(closed, login(heavy), file("a.jpg", jpeg())).andExpect(status().isOk())
-                .andExpect(jsonPath("$.uploaded.length()").value(0))
-                .andExpect(jsonPath("$.rejected[0].message").value(containsString("하루")));
-
         Album full = album(false);
         photo(full, regular, 500L * 1024 * 1024);
         upload(full, login(regular), file("a.jpg", jpeg())).andExpect(status().isOk())

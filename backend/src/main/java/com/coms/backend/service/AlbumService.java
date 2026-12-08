@@ -17,11 +17,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import com.coms.backend.security.SlidingWindowRateLimiter;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -54,10 +58,14 @@ public class AlbumService {
     private final StorageService storage;
     private final AlbumImageProcessor images;
     private final Clock clock;
+    private final TransactionTemplate transaction;
+    /** Counts upload attempts, not rows: deleting a photo and sending it again does not buy more. */
+    private final SlidingWindowRateLimiter dailyUploads;
 
     public AlbumService(AlbumRepository albums, AlbumPhotoRepository photos, MemberRepository members,
                         ClubActivityRepository activities, PermissionService permissions, StorageService storage,
-                        AlbumImageProcessor images, Clock clock) {
+                        AlbumImageProcessor images, Clock clock,
+                        PlatformTransactionManager transactionManager) {
         this.albums = albums;
         this.photos = photos;
         this.members = members;
@@ -66,11 +74,14 @@ public class AlbumService {
         this.storage = storage;
         this.images = images;
         this.clock = clock;
+        this.transaction = new TransactionTemplate(transactionManager);
+        this.dailyUploads = new SlidingWindowRateLimiter(MAX_UPLOADS_PER_DAY, Duration.ofDays(1), clock);
     }
 
     public List<AlbumDtos.Summary> list(Authentication authentication, Long activityId) {
         Member viewer = viewer(authentication);
-        List<Album> visible = viewer == null
+        // Private albums show members' faces: regular members (정회원) and above only, like study access.
+        List<Album> visible = !canUpload(viewer)
                 ? albums.findByPublicAlbumTrueOrderByCreatedAtDescIdDesc()
                 : albums.findAllByOrderByCreatedAtDescIdDesc();
         if (activityId != null) {
@@ -144,9 +155,6 @@ public class AlbumService {
         if (files.size() > MAX_FILES_PER_REQUEST) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "한 번에 " + MAX_FILES_PER_REQUEST + "장까지 올릴 수 있습니다.");
         }
-        long today = photos.countByUploaderMemberIdAndCreatedAtGreaterThanEqual(
-                uploader.getId(), LocalDateTime.now(clock).toLocalDate().atStartOfDay());
-        long albumBytes = photos.totalBytes(album.getId());
         List<AlbumDtos.Photo> uploaded = new ArrayList<>();
         List<AlbumDtos.Rejected> rejected = new ArrayList<>();
         boolean busy = false;
@@ -157,20 +165,27 @@ public class AlbumService {
                 rejected.add(new AlbumDtos.Rejected(name, new AlbumImageProcessor.BusyException().getReason()));
                 continue;
             }
-            if (today >= MAX_UPLOADS_PER_DAY) {
+            if (!dailyUploads.tryAcquire("album:" + uploader.getId())) {
                 rejected.add(new AlbumDtos.Rejected(name, "하루에 올릴 수 있는 사진 수(" + MAX_UPLOADS_PER_DAY + "장)를 넘었습니다."));
                 continue;
             }
             try {
                 AlbumImageProcessor.Processed processed = images.processUpload(file);
                 long size = (long) processed.display().length + processed.thumb().length;
-                if (albumBytes + size > MAX_ALBUM_BYTES) {
-                    rejected.add(new AlbumDtos.Rejected(name, "이 사진첩의 저장 용량이 가득 찼습니다. 운영진에게 알려 주세요."));
-                    continue;
-                }
-                AlbumPhoto photo = save(album, uploader, processed, size);
-                today++;
-                albumBytes += size;
+                // The album row is locked from the capacity check to the insert, so two uploads at
+                // once cannot both fit into the last bytes.
+                AlbumPhoto photo = transaction.execute(status -> {
+                    albums.findWithLockById(album.getId()).orElseThrow(AlbumService::notFound);
+                    if (photos.totalBytes(album.getId()) + size > MAX_ALBUM_BYTES) {
+                        throw new ResponseStatusException(HttpStatus.INSUFFICIENT_STORAGE,
+                                "이 사진첩의 저장 용량이 가득 찼습니다. 운영진에게 알려 주세요.");
+                    }
+                    try {
+                        return save(album, uploader, processed, size);
+                    } catch (IOException e) {
+                        throw new java.io.UncheckedIOException(e);
+                    }
+                });
                 uploaded.add(toPhoto(photo, uploader));
             } catch (AlbumImageProcessor.BusyException e) {
                 // Nothing was stored yet: tell the client to retry the request as a whole. Otherwise
@@ -182,7 +197,7 @@ public class AlbumService {
                 rejected.add(new AlbumDtos.Rejected(name, e.getReason()));
             } catch (ResponseStatusException e) {
                 rejected.add(new AlbumDtos.Rejected(name, e.getReason() == null ? "올리지 못했습니다." : e.getReason()));
-            } catch (IOException e) {
+            } catch (java.io.UncheckedIOException e) {
                 log.warn("Album upload of {} failed", name, e);
                 rejected.add(new AlbumDtos.Rejected(name, "올리지 못했습니다."));
             }
@@ -255,8 +270,13 @@ public class AlbumService {
 
     private Album readable(Long albumId, Member viewer) {
         Album album = albums.findById(albumId).orElseThrow(AlbumService::notFound);
-        if (!album.isPublicAlbum() && viewer == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        if (!album.isPublicAlbum()) {
+            if (viewer == null) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+            }
+            if (!canUpload(viewer)) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "정회원만 볼 수 있는 사진첩입니다.");
+            }
         }
         return album;
     }

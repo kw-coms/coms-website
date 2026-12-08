@@ -120,7 +120,7 @@ class AlbumImageProcessorTest {
         byte[] bomb = pngHeaderOnly(50_000, 50_000);
 
         assertThatThrownBy(() -> processor.process(bomb))
-                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("너무 큽니다");
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("해상도가 너무 큽니다");
     }
 
     @Test

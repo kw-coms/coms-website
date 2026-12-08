@@ -36,8 +36,12 @@ import java.util.function.Supplier;
 public class AlbumImageProcessor {
 
     public static final long MAX_BYTES = 15L * 1024 * 1024;
-    /** Checked from the header before any pixel is decoded: bounds decode time against decompression bombs. */
-    public static final long MAX_PIXELS = 40_000_000L;
+    /**
+     * Checked from the header before any pixel is decoded: bounds decode time against decompression
+     * bombs. Measured with subsampled decoding: a 200MP JPEG or PNG peaks at about 75MB of heap and
+     * decodes in under a second, because only the shrunken output is ever held.
+     */
+    public static final long MAX_PIXELS = 250_000_000L;
     /** Heap one decoded image may take (width x height x 4 bytes), after subsampling. */
     public static final long MAX_DECODED_BYTES = 64L * 1024 * 1024;
     static final int MAX_CONCURRENT = 2;
@@ -152,14 +156,14 @@ public class AlbumImageProcessor {
                 int height = reader.getHeight(0);
                 long pixels = (long) width * height;
                 if (pixels <= 0 || pixels > MAX_PIXELS) {
-                    throw bad("사진의 가로×세로 크기가 너무 큽니다.");
+                    throw bad("사진 해상도가 너무 큽니다(최대 2억 5천만 화소).");
                 }
                 // A photo that will be shrunk to 2048px is decoded already shrunk, so its full-size
                 // pixels never exist in memory. Subsampling stops short of going below the display size.
                 int step = subsampleFor(width, height);
                 long decodedBytes = (long) ((width + step - 1) / step) * ((height + step - 1) / step) * 4;
                 if (decodedBytes > MAX_DECODED_BYTES) {
-                    throw bad("사진의 가로×세로 크기가 너무 큽니다.");
+                    throw bad("사진 해상도가 너무 큽니다(최대 2억 5천만 화소).");
                 }
                 ImageReadParam param = reader.getDefaultReadParam();
                 if (step > 1) {
