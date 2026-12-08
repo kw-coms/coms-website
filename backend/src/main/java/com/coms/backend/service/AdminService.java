@@ -60,6 +60,7 @@ public class AdminService {
     private final NotificationPreferenceRepository notificationPreferenceRepository;
     private final NotificationEmailRepository notificationEmailRepository;
     private final MobilePushTokenRepository mobilePushTokenRepository;
+    private com.coms.backend.repository.WebPushSubscriptionRepository webPushSubscriptionRepository;
     private final MiniAppDocumentRepository miniAppDocumentRepository;
     private final TeamRandomizerRoomRepository teamRandomizerRoomRepository;
     private final RecruitApplicationRepository recruitApplicationRepository;
@@ -246,6 +247,12 @@ public class AdminService {
         return snapshot;
     }
 
+    // Setter injection keeps the constructor stable (tests build this service by hand).
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWebPushSubscriptionRepository(com.coms.backend.repository.WebPushSubscriptionRepository repository) {
+        this.webPushSubscriptionRepository = repository;
+    }
+
     /**
      * Removes every piece of member data keyed by 학번 so a future signup with the same
      * student id cannot inherit the previous owner's notifications, documents, rooms, or
@@ -264,6 +271,9 @@ public class AdminService {
         notificationPreferenceRepository.deleteByMemberStudentId(studentId);
         notificationEmailRepository.deleteByRecipientStudentId(studentId);
         mobilePushTokenRepository.deleteByMemberStudentId(studentId);
+        if (webPushSubscriptionRepository != null) {
+            webPushSubscriptionRepository.deleteByMemberStudentId(studentId);
+        }
         miniAppDocumentRepository.deleteByOwnerStudentId(studentId);
         teamRandomizerRoomRepository.deleteByOwnerStudentId(studentId);
         // 일정 조율: 이 회원이 낸 가능 시간과, 이 회원이 연 조율(안의 응답 포함)을 함께 지운다.

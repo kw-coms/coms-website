@@ -71,6 +71,7 @@ public class NotificationService {
     private final org.springframework.core.task.TaskExecutor pushExecutor;
     private final PermissionService permissionService;
     private final Clock clock;
+    private com.coms.backend.webpush.WebPushSender webPushSender;
     private final Set<String> acceptUrlAllowedHosts;
     private final Map<String, Deque<LocalDateTime>> inviteAttemptsBySender = new ConcurrentHashMap<>();
     private final Map<String, Deque<LocalDateTime>> externalInviteAttemptsBySender = new ConcurrentHashMap<>();
@@ -96,6 +97,12 @@ public class NotificationService {
         this.permissionService = permissionService;
         this.clock = clock;
         this.emailService = emailService;
+    }
+
+    // Setter injection keeps the constructor stable; null (tests building the service by hand) means no web push.
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWebPushSender(com.coms.backend.webpush.WebPushSender webPushSender) {
+        this.webPushSender = webPushSender;
     }
 
     /**
@@ -198,7 +205,12 @@ public class NotificationService {
             // Enqueue on the bounded executor so fan-out never blocks the request
             // thread. Deliberately NOT @Async on the sender: an AOP proxy there
             // routes around @MockitoSpyBean depending on context-cache order.
-            pushExecutor.execute(() -> pushNotificationSender.sendToMember(recipientStudentId, title, body, data));
+            pushExecutor.execute(() -> {
+                pushNotificationSender.sendToMember(recipientStudentId, title, body, data);
+                if (webPushSender != null) {
+                    webPushSender.sendToMember(recipientStudentId, title, body, data);
+                }
+            });
         } catch (RuntimeException e) {
             log.warn("Push dispatch to {} failed (ignored)", recipientStudentId, e);
         }
