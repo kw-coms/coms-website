@@ -1,0 +1,201 @@
+package com.coms.backend.controller;
+
+import com.coms.backend.domain.ClubActivity;
+import com.coms.backend.domain.Member;
+import com.coms.backend.domain.StudyGroup;
+import com.coms.backend.domain.StudyGroupMember;
+import com.coms.backend.domain.StudySession;
+import com.coms.backend.repository.CalendarFeedTokenRepository;
+import com.coms.backend.repository.ClubActivityRepository;
+import com.coms.backend.repository.MemberRepository;
+import com.coms.backend.repository.StudyGroupMemberRepository;
+import com.coms.backend.repository.StudyGroupRepository;
+import com.coms.backend.repository.StudySessionRepository;
+import com.coms.backend.service.BannedStudentService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest(properties = {
+        "jwt.secret=test-secret-key-with-at-least-32-chars",
+        "cors.allowed-origins=https://coms.kw.ac.kr",
+        "spring.datasource.url=jdbc:h2:mem:calendar-feed-test;MODE=PostgreSQL;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1"
+})
+@AutoConfigureMockMvc
+@Transactional
+class CalendarFeedIntegrationTest {
+    private static final String ORIGIN = "https://coms.kw.ac.kr";
+    private static final String ME = "2026100001";
+    private static final String OTHER = "2026100002";
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    @Autowired MockMvc mvc;
+    @Autowired ClubActivityRepository activities;
+    @Autowired MemberRepository members;
+    @Autowired StudyGroupRepository groups;
+    @Autowired StudyGroupMemberRepository memberships;
+    @Autowired StudySessionRepository sessions;
+    @Autowired BannedStudentService banned;
+    @Autowired CalendarFeedTokenRepository tokenRepository;
+
+    @BeforeEach
+    void seed() {
+        member(ME);
+        member(OTHER);
+        activity("공개 행사", ClubActivity.Kind.ACTIVITY, true);
+        activity("회원 전용 일정", ClubActivity.Kind.SCHEDULE, false);
+        activity("달력에 안 나오는 활동", ClubActivity.Kind.ACTIVITY, false);
+        Long mine = studyGroup("내 스터디", ME, StudyGroupMember.Status.APPROVED, "내 회차");
+        studyGroup("남의 스터디", OTHER, StudyGroupMember.Status.APPROVED, "남의 회차");
+        studyGroup("대기 중 스터디", ME, StudyGroupMember.Status.PENDING, "대기 회차");
+        assertThat(mine).isNotNull();
+    }
+
+    @Test
+    void publicFeedHasOnlyPublicTimelineEventsAndNoAuthIsNeeded() throws Exception {
+        String body = mvc.perform(get("/api/calendar/public.ics"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "text/calendar;charset=UTF-8"))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("max-age=")))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(body).contains("SUMMARY:공개 행사")
+                .doesNotContain("회원 전용 일정", "달력에 안 나오는 활동", "스터디");
+    }
+
+    @Test
+    void memberFeedHasMemberScheduleAndOnlyOwnStudySessions() throws Exception {
+        String token = create(ME);
+        String body = feed(token).andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "text/calendar;charset=UTF-8"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(body).contains("SUMMARY:회원 전용 일정", "[내 스터디] 1회차 내 회차")
+                .doesNotContain("남의", "대기", "달력에 안 나오는 활동");
+
+        // Another member sees their own study group only.
+        String otherBody = feed(create(OTHER)).andReturn().getResponse().getContentAsString();
+        assertThat(otherBody).contains("[남의 스터디]").doesNotContain("내 회차");
+    }
+
+    @Test
+    void onlyTheHashIsStoredAndRotateRevokesTheOldAddress() throws Exception {
+        String first = create(ME);
+        String stored = tokenRepository.findById(ME).orElseThrow().getTokenHash();
+        assertThat(stored).hasSize(64).isNotEqualTo(first);
+        assertThat(first).hasSize(43).matches("[A-Za-z0-9_-]+");
+
+        String second = create(ME);
+        assertThat(second).isNotEqualTo(first);
+        feed(first).andExpect(status().isNotFound());
+        feed(second).andExpect(status().isOk());
+        assertThat(tokenRepository.count()).isEqualTo(1L);
+    }
+
+    @Test
+    void deleteStopsTheFeed() throws Exception {
+        String token = create(ME);
+        mvc.perform(delete("/api/calendar/feed").header("Origin", ORIGIN).with(user(ME))).andExpect(status().isNoContent());
+        feed(token).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void bannedOrWithdrawnMemberAndUnknownTokenAllGetTheSame404() throws Exception {
+        String bannedToken = create(ME);
+        String withdrawnToken = create(OTHER);
+        banned.ban(ME, "6H");
+        members.delete(members.findByStudentId(OTHER).orElseThrow());
+        members.flush();
+
+        String unknown = feed("A".repeat(43)).andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+        String bannedBody = feed(bannedToken).andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+        String withdrawnBody = feed(withdrawnToken).andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(bannedBody).isEqualTo(unknown);
+        assertThat(withdrawnBody).isEqualTo(unknown);
+    }
+
+    @Test
+    void managementEndpointsNeedLoginWhileFeedsNeedNone() throws Exception {
+        mvc.perform(get("/api/calendar/feed")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/calendar/feed").header("Origin", ORIGIN)).andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/calendar/feed").header("Origin", ORIGIN)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/calendar/public.ics")).andExpect(status().isOk());
+        feed("B".repeat(43)).andExpect(status().isNotFound()).andExpect(content().string(""));
+        mvc.perform(get("/api/calendar/feed").with(user(ME))).andExpect(status().isOk());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions feed(String token) throws Exception {
+        return mvc.perform(get("/api/calendar/feed/" + token + ".ics"));
+    }
+
+    private String create(String studentId) throws Exception {
+        String json = mvc.perform(post("/api/calendar/feed").header("Origin", ORIGIN).with(user(studentId)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return JSON.readTree(json).get("token").asText();
+    }
+
+    private void member(String studentId) {
+        Member m = new Member();
+        m.setStudentId(studentId);
+        m.setName("회원" + studentId);
+        m.setEmail(studentId + "@example.com");
+        m.setPassword("unused");
+        m.setRole(Member.Role.USER);
+        m.setEmailVerified(true);
+        members.saveAndFlush(m);
+    }
+
+    private void activity(String title, ClubActivity.Kind kind, boolean timeline) {
+        ClubActivity a = new ClubActivity();
+        a.setTitle(title);
+        a.setCategory("EVENT");
+        a.setKind(kind);
+        a.setEventDate(LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(3));
+        a.setShowOnTimeline(timeline);
+        a.setCreatedBy(ME);
+        a.setCreatedAt(LocalDateTime.now());
+        a.setUpdatedAt(LocalDateTime.now());
+        activities.saveAndFlush(a);
+    }
+
+    private Long studyGroup(String name, String studentId, StudyGroupMember.Status status, String topic) {
+        StudyGroup g = new StudyGroup();
+        g.setName(name);
+        g.setTerm("2026 2학기");
+        g.setStatus(StudyGroup.Status.ACTIVE);
+        g.setCreatedBy(studentId);
+        g.setLeaderStudentId(studentId);
+        g = groups.saveAndFlush(g);
+        StudyGroupMember row = new StudyGroupMember();
+        row.setGroupId(g.getId());
+        row.setStudentId(studentId);
+        row.setStatus(status);
+        memberships.saveAndFlush(row);
+        StudySession s = new StudySession();
+        s.setGroupId(g.getId());
+        s.setRoundNo(1);
+        s.setDate(LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(5));
+        s.setTopic(topic);
+        sessions.saveAndFlush(s);
+        return g.getId();
+    }
+}

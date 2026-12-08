@@ -128,6 +128,8 @@ public class SecurityConfig {
                 // community.moderate 권한으로 열리는 중재 화면(신고, 삭제 보관함).
                 auth.requestMatchers("/api/admin/community/**").authenticated();
                 auth.requestMatchers("/api/admin/**").hasRole("ADMIN");
+                // Calendar apps fetch these without cookies; the token (or nothing) is the credential.
+                auth.requestMatchers(HttpMethod.GET, "/api/calendar/public.ics", "/api/calendar/feed/*.ics").permitAll();
                 // NoticeService filters guest reads by public_visible and returns 404 for private details.
                 auth.requestMatchers(HttpMethod.GET, "/api/notices", "/api/notices/*").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/notices/**").authenticated();
