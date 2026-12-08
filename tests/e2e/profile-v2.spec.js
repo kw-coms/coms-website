@@ -287,10 +287,8 @@ test('rewards: unlocked with date and source, locked with progress, and the equi
   await expect(contest.getByRole('button', { name: /대표 배지로 걸기/ })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: '오로라 배경으로 쓰기' }).click()
   await expect(page.getByRole('button', { name: '오로라 배경으로 쓰기' })).toHaveText('쓰는 중')
-  expect(equips).toEqual([
-    { featuredBadges: ['ctf:0', 'custom:3'], background: 'bg:plain' },
-    { featuredBadges: ['ctf:0', 'custom:3'], background: 'bg:aurora' },
-  ])
+  // Each control sends only its own field; the server keeps the other.
+  expect(equips).toEqual([{ featuredBadges: ['ctf:0', 'custom:3'] }, { background: 'bg:aurora' }])
   await expect(page.getByRole('region', { name: '프로필에 건 보상' })).toContainText('오로라')
   await shot(page, 'rewards')
 

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, Check, Lock } from 'lucide-react'
@@ -22,6 +22,7 @@ const equipButton = (active: boolean) => `inline-flex h-8 shrink-0 items-center 
   : 'border-[var(--app-hairline)] bg-[var(--app-surface)] text-[var(--app-text)] hover:border-[var(--app-accent-border)]'}`
 
 type Filter = 'all' | 'unlocked' | 'locked'
+type Equip = Partial<Pick<MyRewards, 'featuredBadges' | 'background'>>
 const FILTERS: { id: Filter; label: string }[] = [{ id: 'all', label: '전체' }, { id: 'unlocked', label: '받은 것' }, { id: 'locked', label: '남은 것' }]
 
 /** 보상: every badge and background, earned or not, and what the member shows on their profile. */
@@ -30,15 +31,22 @@ export default function RewardsPage() {
   const queryClient = useQueryClient()
   const [filter, setFilter] = useState<Filter>('all')
   const [error, setError] = useState('')
-  const query = useQuery({ queryKey: queryKeys.members.rewards(), queryFn: getMyRewards, staleTime: 0 })
+  const memberId = user?.studentId ?? ''
+  const query = useQuery({ queryKey: queryKeys.members.rewards(memberId), queryFn: getMyRewards, staleTime: 0 })
+  // Who is signed in now: an equip answered after the account changed belongs to the member who sent it, not this page.
+  const signedIn = useRef(memberId)
+  useEffect(() => { signedIn.current = memberId })
   const equip = useMutation({
-    mutationFn: equipRewards,
-    onSuccess: (saved) => {
-      queryClient.setQueryData(queryKeys.members.rewards(), saved)
-      if (user?.studentId) queryClient.invalidateQueries({ queryKey: queryKeys.members.profile(user.studentId) })
+    mutationFn: ({ patch }: { memberId: string; patch: Equip }) => equipRewards(patch),
+    onSuccess: (saved, sent) => {
+      if (sent.memberId !== signedIn.current) return
+      queryClient.setQueryData(queryKeys.members.rewards(sent.memberId), saved)
+      queryClient.invalidateQueries({ queryKey: queryKeys.members.profile(sent.memberId) })
       setError('')
     },
-    onError: (err: Error) => setError(err.message || '장착하지 못했습니다.'),
+    onError: (err: Error, sent) => {
+      if (sent.memberId === signedIn.current) setError(err.message || '장착하지 못했습니다.')
+    },
   })
 
   const data = query.data
@@ -50,8 +58,8 @@ export default function RewardsPage() {
   const badges = data.rewards.filter((reward) => reward.type === 'BADGE')
   const backgrounds = data.rewards.filter((reward) => reward.type === 'BACKGROUND')
   const shown = (list: Reward[]) => list.filter((reward) => filter === 'all' || (filter === 'unlocked') === reward.unlocked)
-  const save = (patch: Partial<Pick<MyRewards, 'featuredBadges' | 'background'>>) =>
-    equip.mutate({ featuredBadges: data.featuredBadges, background: data.background, ...patch })
+  // Each control sends only what it changes, so a badge and a background picked in quick succession both stay.
+  const save = (patch: Equip) => equip.mutate({ memberId, patch })
   const toggleBadge = (id: string) => save({
     featuredBadges: data.featuredBadges.includes(id) ? data.featuredBadges.filter((item) => item !== id) : [...data.featuredBadges, id],
   })
