@@ -72,6 +72,7 @@ public class NotificationService {
     private final PermissionService permissionService;
     private final Clock clock;
     private com.coms.backend.webpush.WebPushSender webPushSender;
+    private org.springframework.core.task.TaskExecutor webPushExecutor;
     private final Set<String> acceptUrlAllowedHosts;
     private final Map<String, Deque<LocalDateTime>> inviteAttemptsBySender = new ConcurrentHashMap<>();
     private final Map<String, Deque<LocalDateTime>> externalInviteAttemptsBySender = new ConcurrentHashMap<>();
@@ -103,6 +104,13 @@ public class NotificationService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setWebPushSender(com.coms.backend.webpush.WebPushSender webPushSender) {
         this.webPushSender = webPushSender;
+    }
+
+    /** Web push has its own queue so slow push services cannot starve native (FCM) delivery. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWebPushExecutor(
+            @org.springframework.beans.factory.annotation.Qualifier("webPushExecutor") org.springframework.core.task.TaskExecutor webPushExecutor) {
+        this.webPushExecutor = webPushExecutor;
     }
 
     /**
@@ -184,6 +192,10 @@ public class NotificationService {
         if (recipientStudentId == null || recipientStudentId.isBlank()) {
             return;
         }
+        // Web push follows the member, not the 학번: capture the recipient's primary key now, so a
+        // replacement account that later reuses the 학번 never receives a queued notification.
+        Long webPushMemberId = webPushSender == null ? null
+                : memberRepository.findByStudentId(recipientStudentId).map(Member::getId).orElse(null);
         // The in-app notification row is written in the caller's transaction. Enqueueing before
         // it commits meant a rolled-back transaction still delivered a push for a notification
         // that does not exist — and the sender could read the row before it was visible. Defer
@@ -192,27 +204,37 @@ public class NotificationService {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    enqueuePush(recipientStudentId, title, body, data);
+                    enqueuePush(recipientStudentId, webPushMemberId, title, body, data);
                 }
             });
             return;
         }
-        enqueuePush(recipientStudentId, title, body, data);
+        enqueuePush(recipientStudentId, webPushMemberId, title, body, data);
     }
 
-    private void enqueuePush(String recipientStudentId, String title, String body, Map<String, String> data) {
+    private void enqueuePush(String recipientStudentId, Long webPushMemberId, String title, String body,
+                             Map<String, String> data) {
+        enqueueWebPush(recipientStudentId, webPushMemberId, title, body, data);
         try {
             // Enqueue on the bounded executor so fan-out never blocks the request
             // thread. Deliberately NOT @Async on the sender: an AOP proxy there
             // routes around @MockitoSpyBean depending on context-cache order.
-            pushExecutor.execute(() -> {
-                pushNotificationSender.sendToMember(recipientStudentId, title, body, data);
-                if (webPushSender != null) {
-                    webPushSender.sendToMember(recipientStudentId, title, body, data);
-                }
-            });
+            pushExecutor.execute(() -> pushNotificationSender.sendToMember(recipientStudentId, title, body, data));
         } catch (RuntimeException e) {
             log.warn("Push dispatch to {} failed (ignored)", recipientStudentId, e);
+        }
+    }
+
+    private void enqueueWebPush(String recipientStudentId, Long memberId, String title, String body,
+                                Map<String, String> data) {
+        if (webPushSender == null || webPushExecutor == null || memberId == null) {
+            return;
+        }
+        try {
+            webPushExecutor.execute(() -> webPushSender.sendToMember(memberId, title, body, data));
+        } catch (RuntimeException e) {
+            // Rejected means the web push queue is full: this notification is dropped, loudly.
+            log.warn("Web push queue rejected a notification for {} (dropped)", recipientStudentId, e);
         }
     }
 
@@ -291,6 +313,11 @@ public class NotificationService {
                 null,
                 message
         );
+        if (post.getAuthorStudentId() != null && !post.getAuthorStudentId().equals(adminStudentId)
+                && isCategoryEnabled(post.getAuthorStudentId(), Notification.Type.COMMUNITY_POST_RESTORED)) {
+            sendPush(post.getAuthorStudentId(), "글이 복원되었습니다", message,
+                    Map.of("type", "COMMUNITY_POST_RESTORED", "postId", String.valueOf(post.getId())));
+        }
         emailIfDifferent(post.getAuthorStudentId(), adminStudentId, NotificationEmail.Category.MODERATION,
                 "내 글이 복원되었습니다", message, "/community/" + post.getId());
     }
@@ -310,6 +337,11 @@ public class NotificationService {
                 null,
                 message
         );
+        if (snapshot.getAuthorStudentId() != null && !snapshot.getAuthorStudentId().equals(actorStudentId)
+                && isCategoryEnabled(snapshot.getAuthorStudentId(), Notification.Type.COMMUNITY_POST_DELETED)) {
+            sendPush(snapshot.getAuthorStudentId(), "글이 삭제되었습니다", message,
+                    Map.of("type", "COMMUNITY_POST_DELETED"));
+        }
         emailIfDifferent(snapshot.getAuthorStudentId(), actorStudentId, NotificationEmail.Category.MODERATION,
                 "내 글이 삭제되었습니다", message, null);
     }

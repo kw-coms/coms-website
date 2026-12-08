@@ -4,12 +4,14 @@ import com.coms.backend.domain.Member;
 import com.coms.backend.domain.WebPushSubscription;
 import com.coms.backend.repository.BannedStudentRepository;
 import com.coms.backend.repository.MemberRepository;
+import com.coms.backend.repository.RefreshSessionRepository;
 import com.coms.backend.repository.WebPushSubscriptionRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -30,8 +32,9 @@ class WebPushSubscriptionTest {
     private static final Long BOB = 2L;
     private final WebPushSubscriptionRepository repository = mock(WebPushSubscriptionRepository.class);
     private final MemberRepository members = mock(MemberRepository.class);
-    private final WebPushSubscriptionService service =
-            new WebPushSubscriptionService(repository, members, mock(PlatformTransactionManager.class));
+    private final RefreshSessionRepository sessions = mock(RefreshSessionRepository.class);
+    private final WebPushSubscriptionService service = new WebPushSubscriptionService(repository, members, sessions,
+            Clock.systemUTC(), mock(PlatformTransactionManager.class));
     private final String p256dh = newKey();
     private final String auth = WebPushCrypto.b64(new byte[16]);
 
@@ -43,6 +46,7 @@ class WebPushSubscriptionTest {
     private void member(String studentId, Long id) {
         Member member = mock(Member.class);
         when(member.getId()).thenReturn(id);
+        when(members.findWithLockByStudentId(studentId)).thenReturn(Optional.of(member));
         when(members.findByStudentId(studentId)).thenReturn(Optional.of(member));
     }
 
@@ -70,10 +74,12 @@ class WebPushSubscriptionTest {
         WebPushSubscription mine = aliceRow();
 
         service.unsubscribe("bob", ENDPOINT);
-        verify(repository, never()).delete(any());
-
         service.unsubscribe("alice", ENDPOINT);
-        verify(repository).delete(mine);
+
+        // Ownership is part of the DELETE statement itself, never a Java check followed by a delete.
+        verify(repository).deleteByEndpointAndMemberId(ENDPOINT, BOB);
+        verify(repository).deleteByEndpointAndMemberId(ENDPOINT, ALICE);
+        verify(repository, never()).delete(any());
     }
 
     @Test
@@ -81,9 +87,9 @@ class WebPushSubscriptionTest {
         WebPushSubscription mine = aliceRow();
         String otherAuth = WebPushCrypto.b64(new byte[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16});
 
-        assertThatThrownBy(() -> service.subscribe("bob", ENDPOINT, newKey(), otherAuth))
+        assertThatThrownBy(() -> service.subscribe("bob", null, null, ENDPOINT, newKey(), otherAuth))
                 .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode().value()).isEqualTo(409));
-        assertThatThrownBy(() -> service.subscribe("bob", ENDPOINT, p256dh, otherAuth))
+        assertThatThrownBy(() -> service.subscribe("bob", null, null, ENDPOINT, p256dh, otherAuth))
                 .isInstanceOf(ResponseStatusException.class);
 
         assertThat(mine.getMemberId()).isEqualTo(ALICE);
@@ -96,7 +102,7 @@ class WebPushSubscriptionTest {
         WebPushSubscription row = aliceRow();
         row.setFailureCount(3);
 
-        service.subscribe("bob", ENDPOINT, p256dh, auth);
+        service.subscribe("bob", null, null, ENDPOINT, p256dh, auth);
 
         assertThat(row.getMemberId()).isEqualTo(BOB);
         assertThat(row.getFailureCount()).isZero();
@@ -108,7 +114,7 @@ class WebPushSubscriptionTest {
         WebPushSubscription row = aliceRow();
         String fresh = newKey();
 
-        service.subscribe("alice", ENDPOINT, fresh, auth);
+        service.subscribe("alice", null, null, ENDPOINT, fresh, auth);
 
         assertThat(row.getMemberId()).isEqualTo(ALICE);
         assertThat(row.getP256dh()).isEqualTo(fresh);
@@ -123,16 +129,16 @@ class WebPushSubscriptionTest {
         when(repository.findByEndpoint(ENDPOINT)).thenReturn(Optional.empty()).thenReturn(Optional.of(winner));
         when(repository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicate"));
 
-        assertThatThrownBy(() -> service.subscribe("bob", ENDPOINT, newKey(), auth))
+        assertThatThrownBy(() -> service.subscribe("bob", null, null, ENDPOINT, newKey(), auth))
                 .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode().value()).isEqualTo(409));
         assertThat(winner.getMemberId()).isEqualTo(ALICE);
     }
 
     @Test
     void rejectsEndpointsAndKeysThatFailValidation() {
-        assertThatThrownBy(() -> service.subscribe("alice", "https://169.254.169.254/x", p256dh, auth))
+        assertThatThrownBy(() -> service.subscribe("alice", null, null, "https://169.254.169.254/x", p256dh, auth))
                 .isInstanceOf(ResponseStatusException.class);
-        assertThatThrownBy(() -> service.subscribe("alice", ENDPOINT, p256dh, WebPushCrypto.b64(new byte[3])))
+        assertThatThrownBy(() -> service.subscribe("alice", null, null, ENDPOINT, p256dh, WebPushCrypto.b64(new byte[3])))
                 .isInstanceOf(ResponseStatusException.class);
         verify(repository, never()).saveAndFlush(any());
     }
@@ -146,7 +152,7 @@ class WebPushSubscriptionTest {
         when(repository.findByEndpoint(ENDPOINT)).thenReturn(Optional.empty());
         when(repository.findByMemberIdOrderByCreatedAtAsc(ALICE)).thenReturn(mine);
 
-        service.subscribe("alice", ENDPOINT, p256dh, auth);
+        service.subscribe("alice", null, null, ENDPOINT, p256dh, auth);
 
         verify(repository).delete(mine.get(0));
         verify(repository, never()).delete(mine.get(1));
@@ -155,38 +161,57 @@ class WebPushSubscriptionTest {
     @Test
     void aMemberThatNoLongerExistsGetsNoPush() {
         WebPushKeyService keyService = mock(WebPushKeyService.class);
-        WebPushSender sender = new WebPushSender(repository, keyService, members, mock(BannedStudentRepository.class), "");
+        WebPushSender sender = new WebPushSender(repository, sessions, keyService, members, mock(BannedStudentRepository.class), "");
 
-        sender.sendToMember("withdrawn", "t", "b", Map.of());
+        sender.sendToMember(999L, "t", "b", Map.of());
 
         verify(repository, never()).findByMemberIdOrderByCreatedAtAsc(any());
         verify(keyService, never()).keys();
     }
 
     @Test
-    void goneSubscriptionsArePrunedAndRepeatedFailuresDropThem() {
+    void onlyRequestRejectionsCountAndThrottlingOrOutagesNeverDelete() {
         WebPushSubscriptionRepository repo = mock(WebPushSubscriptionRepository.class);
-        WebPushSender sender = new WebPushSender(repo, mock(WebPushKeyService.class), mock(MemberRepository.class),
+        WebPushSender sender = new WebPushSender(repo, sessions, mock(WebPushKeyService.class), mock(MemberRepository.class),
                 mock(BannedStudentRepository.class), "");
+        WebPushSubscription row = owned(ALICE, ENDPOINT);
 
-        WebPushSubscription gone = owned(ALICE, ENDPOINT);
-        sender.record(gone, 410);
-        verify(repo).delete(gone);
+        sender.record(row, 410);
+        sender.record(row, 404);
+        verify(repo, org.mockito.Mockito.times(2)).deleteByIdAndMemberId(row.getId(), ALICE);
 
-        WebPushSubscription flaky = owned(ALICE, ENDPOINT);
-        for (int i = 1; i < WebPushSender.MAX_CONSECUTIVE_FAILURES; i++) {
-            sender.record(flaky, 503);
+        for (int status : new int[]{429, 500, 503, -1}) {
+            sender.record(row, status);
         }
-        verify(repo, never()).delete(flaky);
-        assertThat(flaky.getFailureCount()).isEqualTo(WebPushSender.MAX_CONSECUTIVE_FAILURES - 1);
-        sender.record(flaky, 429);
-        verify(repo).delete(flaky);
+        verify(repo, never()).markRejected(any(), any());
+        verify(repo, never()).deleteIfRejectedTooOften(any(), any(), org.mockito.ArgumentMatchers.anyInt());
+        verify(repo, org.mockito.Mockito.times(4)).deleteIfSilentSince(any(), any(), any());
 
-        WebPushSubscription recovered = owned(ALICE, ENDPOINT);
-        recovered.setFailureCount(3);
-        sender.record(recovered, 201);
-        assertThat(recovered.getFailureCount()).isZero();
-        assertThat(recovered.getLastSuccessAt()).isNotNull();
+        for (int status : new int[]{400, 401, 403, 413}) {
+            sender.record(row, status);
+        }
+        verify(repo, org.mockito.Mockito.times(4)).markRejected(row.getId(), ALICE);
+        verify(repo, org.mockito.Mockito.times(4))
+                .deleteIfRejectedTooOften(row.getId(), ALICE, WebPushSender.MAX_CONSECUTIVE_FAILURES);
+
+        sender.record(row, 201);
+        verify(repo).markSuccess(any(), any(), any());
+    }
+
+    @Test
+    void aMemberOtherThanTheExpectedOneIsRefusedAndNothingIsWritten() {
+        assertThatThrownBy(() -> service.subscribe("bob", ALICE, null, ENDPOINT, p256dh, auth))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode().value()).isEqualTo(409));
+        verify(repository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void aRevokedLoginSessionCannotRegisterADevice() {
+        when(sessions.existsByFamilyAndRevokedAtIsNullAndExpiresAtAfter(any(), any())).thenReturn(false);
+
+        assertThatThrownBy(() -> service.subscribe("alice", ALICE, "gone-family", ENDPOINT, p256dh, auth))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode().value()).isEqualTo(401));
+        verify(repository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -197,5 +222,10 @@ class WebPushSubscriptionTest {
         assertThat(WebPushSender.urlFor(Map.of("postId", "9"))).isEqualTo("/community/9");
         assertThat(WebPushSender.urlFor(Map.of("noticeId", "4"))).isEqualTo("/notices/4");
         assertThat(WebPushSender.payload("t", "x".repeat(500), Map.of()).get("body")).hasSize(120);
+        // Emoji are surrogate pairs: the cut falls between code points, never inside one.
+        String emoji = WebPushSender.payload("t", "\uD83D\uDE00".repeat(300), Map.of()).get("body");
+        assertThat(emoji.codePointCount(0, emoji.length())).isEqualTo(120);
+        assertThat(emoji).doesNotContain("\uD83D…");
+        assertThat(Character.isHighSurrogate(emoji.charAt(emoji.length() - 2))).isFalse();
     }
 }

@@ -14,7 +14,9 @@ import java.time.LocalDateTime;
 /** One browser/device registered for standard Web Push (RFC 8030/8291/8292). */
 @Entity
 @Table(name = "web_push_subscriptions",
-        indexes = @Index(name = "idx_web_push_subscriptions_member", columnList = "member_id"),
+        indexes = {
+                @Index(name = "idx_web_push_subscriptions_member", columnList = "member_id"),
+                @Index(name = "idx_web_push_subscriptions_family", columnList = "session_family")},
         uniqueConstraints = @UniqueConstraint(name = "uk_web_push_subscriptions_endpoint", columnNames = "endpoint"))
 public class WebPushSubscription {
 
@@ -38,6 +40,12 @@ public class WebPushSubscription {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    // The login session (refresh-session family) that registered this device. The subscription
+    // lives and dies with it: logout, password change or expiry of the family removes the row.
+    // Null only for legacy access tokens that carry no family.
+    @Column(name = "session_family", length = 64)
+    private String sessionFamily;
+
     @Column(name = "last_success_at")
     private LocalDateTime lastSuccessAt;
 
@@ -54,6 +62,8 @@ public class WebPushSubscription {
     public String getAuth() { return auth; }
     public void setAuth(String auth) { this.auth = auth; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public String getSessionFamily() { return sessionFamily; }
+    public void setSessionFamily(String sessionFamily) { this.sessionFamily = sessionFamily; }
     public LocalDateTime getLastSuccessAt() { return lastSuccessAt; }
     public void setLastSuccessAt(LocalDateTime lastSuccessAt) { this.lastSuccessAt = lastSuccessAt; }
     public int getFailureCount() { return failureCount; }

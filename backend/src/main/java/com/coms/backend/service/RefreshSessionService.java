@@ -3,9 +3,11 @@ package com.coms.backend.service;
 import com.coms.backend.domain.RefreshSession;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.RefreshSessionRepository;
+import com.coms.backend.repository.WebPushSubscriptionRepository;
 import com.coms.backend.security.JwtTokenProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -62,6 +64,14 @@ public class RefreshSessionService {
     private final MemberRepository memberRepository;
     private final JwtTokenProvider jwtTokenProvider;
     private final Clock clock;
+
+    private WebPushSubscriptionRepository webPushSubscriptions;
+
+    // Setter injection keeps the constructor stable; null (hand-built in tests) means no web push to clean.
+    @Autowired(required = false)
+    public void setWebPushSubscriptions(WebPushSubscriptionRepository webPushSubscriptions) {
+        this.webPushSubscriptions = webPushSubscriptions;
+    }
 
     public RefreshSessionService(RefreshSessionRepository refreshSessionRepository,
                                  MemberRepository memberRepository,
@@ -128,6 +138,10 @@ public class RefreshSessionService {
         refreshSessionRepository.findFirstByFamily(family)
                 .ifPresent(session -> memberRepository.findWithLockByStudentId(session.getStudentId()));
         refreshSessionRepository.revokeFamily(family, LocalDateTime.now(clock));
+        // The device's push subscription belongs to this login: it must not outlive it.
+        if (webPushSubscriptions != null) {
+            webPushSubscriptions.deleteBySessionFamily(family);
+        }
     }
 
     /** Revokes every session of the member — password change, admin password reset, bans. */
@@ -135,6 +149,9 @@ public class RefreshSessionService {
         if (studentId != null) {
             memberRepository.findWithLockByStudentId(studentId);
             refreshSessionRepository.revokeAllForStudent(studentId, LocalDateTime.now(clock));
+            if (webPushSubscriptions != null) {
+                webPushSubscriptions.deleteByStudentId(studentId);
+            }
         }
     }
 
@@ -142,6 +159,9 @@ public class RefreshSessionService {
     public void deleteAllForStudent(String studentId) {
         if (studentId != null) {
             refreshSessionRepository.deleteByStudentId(studentId);
+            if (webPushSubscriptions != null) {
+                webPushSubscriptions.deleteByStudentId(studentId);
+            }
         }
     }
 

@@ -54,6 +54,14 @@ class WebPushEndpointValidatorTest {
     }
 
     @Test
+    void endpointsAreStoredAndAddressedInCanonicalForm() {
+        assertThat(WebPushEndpointValidator.normalize("https://FCM.Googleapis.com:443/fcm/send/AbC?x=1"))
+                .isEqualTo("https://fcm.googleapis.com/fcm/send/AbC?x=1");
+        assertThat(WebPushEndpointValidator.origin("https://fcm.googleapis.com/fcm/send/AbC"))
+                .isEqualTo("https://fcm.googleapis.com");
+    }
+
+    @Test
     void nullAndOversizedEndpointsAreBlocked() {
         assertThat(WebPushEndpointValidator.isAllowed(null)).isFalse();
         char[] long1 = new char[1001];

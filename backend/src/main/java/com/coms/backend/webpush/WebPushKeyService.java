@@ -7,12 +7,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.support.TransactionTemplate;
 
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.KeyPair;
 import java.security.PrivateKey;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.time.LocalDateTime;
 
 /**
  * The site's VAPID key pair. Taken from WEB_PUSH_VAPID_PUBLIC_KEY / WEB_PUSH_VAPID_PRIVATE_KEY when
@@ -29,20 +31,28 @@ public class WebPushKeyService {
     }
 
     private final WebPushVapidKeyRepository repository;
-    private final TransactionTemplate insertTransaction;
     private final String configuredPublic;
     private final String configuredPrivate;
     private volatile Keys cached;
 
+    /**
+     * Fails fast (the application does not start) when the environment override is half set or the
+     * two halves are not a key pair: a browser would subscribe with the advertised public key while
+     * every signature failed verification, and nobody would see an error.
+     */
     public WebPushKeyService(WebPushVapidKeyRepository repository,
-                             PlatformTransactionManager transactionManager,
                              @Value("${web-push.vapid.public-key:}") String configuredPublic,
                              @Value("${web-push.vapid.private-key:}") String configuredPrivate) {
         this.repository = repository;
-        this.insertTransaction = new TransactionTemplate(transactionManager);
-        this.insertTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.configuredPublic = configuredPublic == null ? "" : configuredPublic.trim();
         this.configuredPrivate = configuredPrivate == null ? "" : configuredPrivate.trim();
+        if (this.configuredPublic.isEmpty() != this.configuredPrivate.isEmpty()) {
+            throw new IllegalStateException(
+                    "WEB_PUSH_VAPID_PUBLIC_KEY and WEB_PUSH_VAPID_PRIVATE_KEY must be set together (or both left empty).");
+        }
+        if (!this.configuredPublic.isEmpty()) {
+            cached = toKeys(this.configuredPublic, this.configuredPrivate);
+        }
     }
 
     public Keys keys() {
@@ -59,28 +69,44 @@ public class WebPushKeyService {
     }
 
     private Keys load() {
-        if (!configuredPublic.isEmpty() && !configuredPrivate.isEmpty()) {
-            return toKeys(configuredPublic, configuredPrivate);
-        }
         WebPushVapidKey row = repository.findById(WebPushVapidKey.SINGLETON_ID).orElse(null);
         if (row == null) {
             KeyPair pair = WebPushCrypto.generateKeyPair();
-            WebPushVapidKey fresh = new WebPushVapidKey(
-                    WebPushCrypto.b64(WebPushCrypto.publicKeyBytes(pair.getPublic())),
-                    WebPushCrypto.b64(WebPushCrypto.privateKeyBytes(pair.getPrivate())));
+            int inserted;
             try {
-                insertTransaction.executeWithoutResult(status -> repository.saveAndFlush(fresh));
-                log.info("Generated a new VAPID key pair for web push.");
+                inserted = repository.insertIfAbsent(WebPushVapidKey.SINGLETON_ID,
+                        WebPushCrypto.b64(WebPushCrypto.publicKeyBytes(pair.getPublic())),
+                        WebPushCrypto.b64(WebPushCrypto.privateKeyBytes(pair.getPrivate())),
+                        LocalDateTime.now());
             } catch (DataIntegrityViolationException raced) {
-                // Another instance inserted first: use its row so everyone signs with the same key.
-                log.info("VAPID key pair was created by another instance; using it.");
+                inserted = 0; // lost a race on the primary key: the winner's row stays as it is
             }
+            log.info(inserted == 1 ? "Generated a new VAPID key pair for web push."
+                    : "VAPID key pair was created by another instance; using it.");
+            // Always serve the row that is stored, whoever won: every instance signs with one key.
             row = repository.findById(WebPushVapidKey.SINGLETON_ID).orElseThrow();
         }
         return toKeys(row.getPublicKey(), row.getPrivateKey());
     }
 
-    private static Keys toKeys(String publicKey, String privateKey) {
-        return new Keys(WebPushCrypto.privateKey(WebPushCrypto.unb64(privateKey)), publicKey);
+    /** Parses the pair and proves the halves belong together by signing and verifying with them. */
+    static Keys toKeys(String publicKey, String privateKey) {
+        try {
+            PrivateKey signer = WebPushCrypto.privateKey(WebPushCrypto.unb64(privateKey));
+            PublicKey verifier = WebPushCrypto.publicKey(WebPushCrypto.unb64(publicKey));
+            byte[] probe = "coms-web-push-key-check".getBytes(StandardCharsets.UTF_8);
+            Signature sign = Signature.getInstance("SHA256withECDSAinP1363Format");
+            sign.initSign(signer);
+            sign.update(probe);
+            Signature verify = Signature.getInstance("SHA256withECDSAinP1363Format");
+            verify.initVerify(verifier);
+            verify.update(probe);
+            if (!verify.verify(sign.sign())) {
+                throw new IllegalStateException("The VAPID public key does not match the private key.");
+            }
+            return new Keys(signer, publicKey);
+        } catch (GeneralSecurityException | IllegalArgumentException e) {
+            throw new IllegalStateException("The VAPID key pair is not a valid P-256 key pair.", e);
+        }
     }
 }

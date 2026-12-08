@@ -37,6 +37,22 @@ public class AsyncConfig {
     }
 
     /**
+     * Standard web push, kept apart from {@code pushExecutor}: a slow push service holds a worker
+     * for up to the delivery deadline, and that must never delay native (FCM) delivery or fill its
+     * queue. A full queue rejects, and the dispatcher logs the dropped notification.
+     */
+    @Bean(name = "webPushExecutor")
+    public TaskExecutor webPushExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setThreadNamePrefix("web-push-");
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(4);
+        executor.setQueueCapacity(500);
+        executor.initialize();
+        return executor;
+    }
+
+    /**
      * Outgoing mail that a request should not wait for (recruit application mails). SMTP can take
      * seconds; sending inline held the request thread — and its database connection — meanwhile.
      */

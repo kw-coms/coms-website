@@ -1,5 +1,7 @@
 package com.coms.backend.webpush;
 
+import com.coms.backend.security.JwtAuthenticationFilter;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -24,7 +26,8 @@ public class WebPushController {
     }
 
     /** Same shape as the browser's PushSubscription.toJSON(). */
-    public record SubscribeRequest(@NotBlank @Size(max = 1024) String endpoint, @NotNull @Valid Keys keys) {
+    public record SubscribeRequest(@NotBlank @Size(max = 1024) String endpoint, @NotNull @Valid Keys keys,
+                                   Long expectedMemberId) {
     }
 
     public record UnsubscribeRequest(@NotBlank @Size(max = 1024) String endpoint) {
@@ -44,8 +47,11 @@ public class WebPushController {
     }
 
     @PostMapping("/subscriptions")
-    public ResponseEntity<Void> subscribe(@Valid @RequestBody SubscribeRequest request, Authentication authentication) {
-        subscriptionService.subscribe(authentication.getName(), request.endpoint(), request.keys().p256dh(), request.keys().auth());
+    public ResponseEntity<Void> subscribe(@Valid @RequestBody SubscribeRequest request, Authentication authentication,
+                                          HttpServletRequest servletRequest) {
+        String family = (String) servletRequest.getAttribute(JwtAuthenticationFilter.SESSION_FAMILY_ATTRIBUTE);
+        subscriptionService.subscribe(authentication.getName(), request.expectedMemberId(), family,
+                request.endpoint(), request.keys().p256dh(), request.keys().auth());
         return ResponseEntity.noContent().build();
     }
 

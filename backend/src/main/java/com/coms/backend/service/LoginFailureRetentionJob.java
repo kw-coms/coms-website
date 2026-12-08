@@ -35,6 +35,13 @@ public class LoginFailureRetentionJob {
     private final PendingSignupService pendingSignupService;
     private final Clock clock;
     private final boolean enabled;
+    private com.coms.backend.repository.WebPushSubscriptionRepository webPushSubscriptions;
+
+    // Setter injection keeps the constructor stable; null (hand-built in tests) skips the web push sweep.
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWebPushSubscriptions(com.coms.backend.repository.WebPushSubscriptionRepository webPushSubscriptions) {
+        this.webPushSubscriptions = webPushSubscriptions;
+    }
 
     public LoginFailureRetentionJob(LoginFailureRepository loginFailureRepository,
                                     RefreshSessionRepository refreshSessionRepository,
@@ -70,6 +77,11 @@ public class LoginFailureRetentionJob {
             return;
         }
         LocalDateTime cutoff = LocalDateTime.now(clock).minusDays(REFRESH_SESSION_RETENTION_DAYS);
+        if (webPushSubscriptions != null) {
+            // Before the session rows go: a subscription is tied to a family that is no longer live.
+            int orphaned = webPushSubscriptions.deleteWithoutLiveSession(LocalDateTime.now(clock));
+            log.info("Purged {} web_push_subscriptions whose login session ended", orphaned);
+        }
         int deleted = refreshSessionRepository.deleteStaleBefore(cutoff);
         log.info("Purged {} refresh_sessions rows expired or revoked before {}", deleted, cutoff);
     }

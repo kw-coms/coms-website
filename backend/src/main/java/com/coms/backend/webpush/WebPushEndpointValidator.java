@@ -49,6 +49,23 @@ public final class WebPushEndpointValidator {
         return EXACT_HOSTS.contains(host) || HOST_SUFFIXES.stream().anyMatch(host::endsWith);
     }
 
+    /**
+     * Canonical form of an allowed endpoint: lower-case scheme and host, default port dropped. Stored
+     * and sent to in this form, and the VAPID audience is its origin, so a mixed-case host cannot
+     * yield an audience a provider would not recognise.
+     */
+    public static String normalize(String endpoint) {
+        URI uri = URI.create(endpoint);
+        String query = uri.getRawQuery() == null ? "" : "?" + uri.getRawQuery();
+        return "https://" + uri.getHost().toLowerCase(Locale.ROOT) + uri.getRawPath() + query;
+    }
+
+    /** RFC 6454 origin of a normalized endpoint, used as the VAPID {@code aud} claim. */
+    public static String origin(String normalizedEndpoint) {
+        URI uri = URI.create(normalizedEndpoint);
+        return uri.getScheme() + "://" + uri.getHost();
+    }
+
     /** Subscription keys: p256dh is a P-256 point on the curve, auth is 16 random bytes. */
     public static boolean areKeysValid(String p256dh, String auth) {
         try {
