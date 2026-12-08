@@ -29,7 +29,7 @@ test.describe('operator panel', () => {
       const list = nav.getByRole('tablist', { name: group })
       await expect(list.getByRole('tab')).toHaveText(tabs)
     }
-    await expect(nav.getByRole('tab')).toHaveCount(25)
+    await expect(nav.getByRole('tab')).toHaveCount(26)
     await expect(nav).toHaveCSS('overflow-y', 'auto')
     const logs = nav.getByRole('tab', { name: '로그' })
     await logs.scrollIntoViewIfNeeded()
