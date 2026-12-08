@@ -91,11 +91,23 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
   const isActiveToday = todayDay === activeDay
   const nowHhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
   const prevMonthLength = new Date(selectedYear, selectedMonth, 0).getDate()
-  // A multi-day event is one line in "remaining" lists: only its first day counts.
-  const groupsWhere = (keep) => calendarMonth.days
-    .filter(keep)
-    .map((day) => ({ day, events: (eventsByDay[day] || []).filter((event) => !(event.range && !event.showTitle)) }))
-    .filter((group) => group.events.length > 0)
+  // A multi-day event is one line in "remaining" lists: only the first day that passes `keep`
+  // counts, so a range that began before the month (or before today) is still listed once.
+  const groupsWhere = (keep) => {
+    const seenRanges = new Set()
+    return calendarMonth.days
+      .filter(keep)
+      .map((day) => ({
+        day,
+        events: (eventsByDay[day] || []).filter((event) => {
+          if (!event.range) return true
+          if (seenRanges.has(event.activityId)) return false
+          seenRanges.add(event.activityId)
+          return true
+        }),
+      }))
+      .filter((group) => group.events.length > 0)
+  }
   // "Left this month" counts from today, whatever day is picked, so picking a past day never
   // lists past events as still to come. A past month has nothing left; a later month, all of it.
   const monthIndex = selectedYear * 12 + selectedMonth
@@ -106,6 +118,12 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
   const nextGroup = groupsWhere((day) => day > activeDay)[0]
   const dayKey = `${selectedYear}-${selectedMonth}-${activeDay}`
 
+  const clearDayMessages = () => {
+    setCalendarNotice('')
+    setCalendarActionError('')
+    setExceptionEditor(null)
+  }
+
   const updateSelectedYear = (value) => {
     const nextYear = parseCalendarYear(value)
     // Unfinished text ("", "20", "1999") stays in the box as typed and the calendar waits for
@@ -113,6 +131,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
     // ("2" became 2000, the next digit 2100), so a year could not be typed at all.
     setYearDraft(nextYear === null ? value : null)
     if (nextYear === null) return
+    clearDayMessages()
     setSelectedDay(null)
     setSelectedYear(nextYear)
   }
@@ -122,6 +141,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
     const target = new Date(selectedYear, selectedMonth + offset, 1)
     if (target.getFullYear() < CALENDAR_MIN_YEAR || target.getFullYear() > CALENDAR_MAX_YEAR) return
     setYearDraft(null)
+    clearDayMessages()
     setSelectedDay(null)
     setSelectedYear(target.getFullYear())
     setSelectedMonth(target.getMonth())
@@ -147,6 +167,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
   }
 
   const selectCalendarDay = (day) => {
+    if (day !== activeDay) clearDayMessages()
     setSelectedDay(day)
   }
 
@@ -158,6 +179,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
     prependActivity(created)
     const createdDate = parseLocalDate(created.eventDate)
     if (createdDate) {
+      setYearDraft(null)
       setSelectedYear(createdDate.getFullYear())
       setSelectedMonth(createdDate.getMonth())
       setSelectedDay(createdDate.getDate())
@@ -169,6 +191,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
     setEditingDateSchedule(null)
     const updatedDate = parseLocalDate(updated.eventDate)
     if (updatedDate) {
+      setYearDraft(null)
       setSelectedYear(updatedDate.getFullYear())
       setSelectedMonth(updatedDate.getMonth())
       setSelectedDay(updatedDate.getDate())
@@ -390,6 +413,10 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
         <div className="cal-panel-days">
           {activeDayEvents.length > 0 ? (
             <ul className="cal-rows">{activeDayEvents.map((event) => renderAgendaRow(event, { manage: true }))}</ul>
+          ) : loading ? (
+            <div className="cal-panel-empty"><p>일정을 불러오는 중입니다.</p></div>
+          ) : error ? (
+            <div className="cal-panel-empty"><p>{error}</p></div>
           ) : (
             <div className="cal-panel-empty">
               <p>이 날은 일정이 없어요</p>
@@ -432,20 +459,22 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
       const dayEvents = eventsByDay[day] || []
       const { visible, overflowCount } = visibleDayEvents(dayEvents, 2)
       const column = (calendarMonth.leadingBlanks + day - 1) % 7
-      const isSelected = !compact && activeDay === day
+      const isSelected = !compact && !isLocked && activeDay === day
       return (
         <div key={day} className={`cal-day ${dayEvents.length ? 'cal-day-active' : ''} ${dayEvents.length > 2 ? 'cal-day-many' : ''} ${isSelected ? 'cal-day-selected' : ''} ${todayDay === day ? 'cal-day-today' : ''} ${column >= 5 ? 'cal-day-weekend' : ''}`}>
           <button
             type="button"
             className="cal-day-number"
-            onClick={() => (compact ? navigate('/monthly-calendar') : selectCalendarDay(day))}
+            onClick={() => (compact ? navigate('/monthly-calendar') : isLocked ? undefined : selectCalendarDay(day))}
             aria-label={`${day}일 일정 보기`}
+            aria-describedby={dayEvents.length > 0 ? `cal-day-count-${day}` : undefined}
             aria-pressed={compact ? undefined : isSelected}
             aria-current={todayDay === day ? 'date' : undefined}
             data-day={day}
           >
             {day}
           </button>
+          {dayEvents.length > 0 && <span id={`cal-day-count-${day}`} className="sr-only">일정 {dayEvents.length}개</span>}
           <div className="cal-events" aria-hidden="true">
             {visible.map((event) => (
               <span
@@ -521,6 +550,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
             <select
               value={selectedMonth}
               onChange={(event) => {
+                clearDayMessages()
                 setSelectedDay(null)
                 setSelectedMonth(Number(event.target.value))
               }}
