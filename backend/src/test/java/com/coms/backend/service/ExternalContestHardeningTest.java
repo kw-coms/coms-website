@@ -108,4 +108,19 @@ class ExternalContestHardeningTest {
         assertThat(cfParsed).extracting(ExternalContestService.Parsed::externalId).containsExactly("10", "12");
         assertThat(Duration.between(cfParsed.get(1).startAt(), cfParsed.get(1).endAt())).isEqualTo(Duration.ofDays(30));
     }
+
+    @Test
+    void aContestThatIsStillListedButFailedValidationKeepsItsCachedRowWhileAVanishedOneIsPruned() {
+        Instant start = NOW.plus(Duration.ofDays(10));
+        for (String id : new String[] {"1", "2"}) {
+            ExternalContest c = new ExternalContest("CTFTIME", id);
+            c.update("cached " + id, start, start.plus(Duration.ofDays(1)), "https://ctftime.org/event/" + id + "/", "CTF", NOW);
+            repository.save(c);
+        }
+        // 1 은 응답에 있지만 날짜가 깨졌다. 2 는 응답에서 사라졌다.
+        String body = "[{\"id\":1,\"title\":\"still here\",\"start\":\"garbage\",\"finish\":\"garbage\"}]";
+        var service = new ExternalContestService(repository, CLOCK, true, uri -> uri.getHost().contains("codeforces") ? "{\"status\":\"OK\",\"result\":[]}" : body);
+        service.refreshAll();
+        assertThat(repository.findAll()).extracting(ExternalContest::getExternalId).containsExactly("1");
+    }
 }

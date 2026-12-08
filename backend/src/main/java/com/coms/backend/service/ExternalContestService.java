@@ -104,11 +104,11 @@ public class ExternalContestService {
     public Map<String, Integer> refreshAll() {
         Instant now = Instant.now(clock);
         Map<String, Integer> counts = new HashMap<>();
-        counts.put("CODEFORCES", refreshSource("CODEFORCES", "ALGORITHM", () -> parseCodeforces(JSON.readTree(fetcher.get(CODEFORCES)), now), now));
-        counts.put("CTFTIME", refreshSource("CTFTIME", "CTF", () -> {
+        counts.put("CODEFORCES", refreshSource("CODEFORCES", "ALGORITHM", present -> parseCodeforces(JSON.readTree(fetcher.get(CODEFORCES)), now, present), now));
+        counts.put("CTFTIME", refreshSource("CTFTIME", "CTF", present -> {
             long start = now.getEpochSecond();
             URI uri = URI.create("https://ctftime.org/api/v1/events/?limit=50&start=" + start + "&finish=" + (start + CTF_WINDOW_DAYS * 86400L));
-            return parseCtftime(JSON.readTree(fetcher.get(uri)), now);
+            return parseCtftime(JSON.readTree(fetcher.get(uri)), now, present);
         }, now));
         try {
             repository.deleteByEndAtBefore(now.minus(Duration.ofDays(7)));
@@ -120,13 +120,14 @@ public class ExternalContestService {
 
     @FunctionalInterface
     private interface Parse {
-        List<Parsed> run() throws IOException, InterruptedException;
+        List<Parsed> run(Set<String> present) throws IOException, InterruptedException;
     }
 
     private int refreshSource(String source, String category, Parse parse, Instant now) {
         try {
-            List<Parsed> parsed = parse.run();
-            store(source, category, parsed, now);
+            Set<String> present = new HashSet<>();
+            List<Parsed> parsed = parse.run(present);
+            store(source, category, parsed, present, now);
             return parsed.size();
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
@@ -139,7 +140,7 @@ public class ExternalContestService {
     }
 
     // 행마다 저장한다(한 번에 묶지 않는다): 중간에 실패해도 이미 저장된 행은 쓸 수 있는 데이터다.
-    void store(String source, String category, List<Parsed> parsed, Instant now) {
+    void store(String source, String category, List<Parsed> parsed, Set<String> present, Instant now) {
         Map<String, ExternalContest> existing = new HashMap<>();
         for (ExternalContest c : repository.findBySource(source)) existing.put(c.getExternalId(), c);
         Set<String> seen = new HashSet<>();
@@ -149,20 +150,27 @@ public class ExternalContestService {
             row.update(p.title(), p.startAt(), p.endAt(), p.url(), category, now);
             repository.save(row);
         }
-        // 출처에서 사라진(취소된) 예정 대회는 지운다. 이미 시작한 대회는 끝날 때까지 둔다.
+        // 출처에서 사라진(취소된) 예정 대회는 지운다. 응답에 있었지만 검증에서 걸러진 것은 사라진 게 아니므로 둔다.
+        // 이미 시작한 대회는 끝날 때까지 둔다.
         for (ExternalContest old : existing.values()) {
-            if (!seen.contains(old.getExternalId()) && old.getStartAt().isAfter(now)) repository.delete(old);
+            if (!seen.contains(old.getExternalId()) && !present.contains(old.getExternalId()) && old.getStartAt().isAfter(now)) repository.delete(old);
         }
     }
 
     static List<Parsed> parseCodeforces(JsonNode doc, Instant now) throws IOException {
+        return parseCodeforces(doc, now, new HashSet<>());
+    }
+
+    /** present 에는 응답에 있던 모든 id 를 담는다(검증에서 걸러진 것 포함). */
+    static List<Parsed> parseCodeforces(JsonNode doc, Instant now, Set<String> present) throws IOException {
         JsonNode result = doc.path("result");
         if (!"OK".equals(doc.path("status").asText()) || !result.isArray()) throw new IOException("Codeforces response has an invalid shape");
         List<Parsed> out = new ArrayList<>();
         for (JsonNode c : result) {
             try {
-                if (!"BEFORE".equals(c.path("phase").asText())) continue;
                 long id = c.path("id").asLong(-1);
+                if (id >= 1) present.add(Long.toString(id));
+                if (!"BEFORE".equals(c.path("phase").asText())) continue;
                 long start = c.path("startTimeSeconds").asLong(-1);
                 long duration = c.path("durationSeconds").asLong(-1);
                 String name = clean(c.path("name").asText(""), 200);
@@ -178,11 +186,16 @@ public class ExternalContestService {
     }
 
     static List<Parsed> parseCtftime(JsonNode doc, Instant now) throws IOException {
+        return parseCtftime(doc, now, new HashSet<>());
+    }
+
+    static List<Parsed> parseCtftime(JsonNode doc, Instant now, Set<String> present) throws IOException {
         if (!doc.isArray()) throw new IOException("CTFtime response has an invalid shape");
         List<Parsed> out = new ArrayList<>();
         for (JsonNode e : doc) {
             try {
                 long id = e.path("id").asLong(-1);
+                if (id >= 1) present.add(Long.toString(id));
                 String title = clean(e.path("title").asText(""), 200);
                 if (id < 1 || title.isEmpty()) continue;
                 Instant start = OffsetDateTime.parse(e.path("start").asText()).toInstant();

@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
@@ -25,6 +24,7 @@ import java.time.ZoneId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -36,12 +36,12 @@ import static org.mockito.Mockito.when;
         "jwt.secret=test-secret-key-with-at-least-32-chars",
         "spring.datasource.url=jdbc:h2:mem:recruit-alert-service-test;MODE=PostgreSQL;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1"
 })
-@Transactional
 class RecruitAlertServiceTest {
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     private static final Clock NOW = Clock.fixed(Instant.parse("2026-12-09T03:00:00Z"), KST);
 
     @Autowired RecruitAlertSubscriberRepository repository;
+    @Autowired org.springframework.beans.factory.config.AutowireCapableBeanFactory beans;
     JavaMailSender mail = mock(JavaMailSender.class);
     SiteSettingsService settings = mock(SiteSettingsService.class);
 
@@ -52,7 +52,9 @@ class RecruitAlertServiceTest {
     }
 
     RecruitAlertService service(boolean mailEnabled, Clock clock) {
-        return new RecruitAlertService(repository, settings, mail, clock, mailEnabled, "no-reply@example.com", "https://example.test", true, 365);
+        // 스프링이 감싼 객체로 만든다: 이 클래스에는 바깥 트랜잭션이 없어서 서비스 자신의 @Transactional 이 실제로 적용돼야 한다.
+        var plain = new RecruitAlertService(repository, settings, mail, clock, mailEnabled, "no-reply@example.com", "https://example.test", true, 365);
+        return (RecruitAlertService) beans.applyBeanPostProcessorsAfterInitialization(plain, "recruitAlertService");
     }
 
     @Test
@@ -162,23 +164,123 @@ class RecruitAlertServiceTest {
         svc.subscribe("a@example.com", "", true);
     }
 
+    /** 같은 서비스에서 시계만 움직인다. */
+    static class MovableClock extends Clock {
+        Instant now = NOW.instant();
+        public ZoneId getZone() { return KST; }
+        public Clock withZone(ZoneId zone) { return this; }
+        public Instant instant() { return now; }
+    }
+
     @Test
     void confirmationMailsAreCappedPerHourAndTheRestWaitForTheNextWindow() {
-        var svc = service(true, NOW);
+        var clock = new MovableClock();
+        var svc = service(true, clock);
         for (int i = 0; i < 70; i++) svc.subscribe("u" + i + "@example.com", "", true);
         assertThat(svc.sendPendingConfirmations()).isEqualTo(60);
         assertThat(svc.sendPendingConfirmations()).isZero();
         assertThat(repository.findAll().stream().filter(RecruitAlertSubscriber::isConfirmMailPending).count()).isEqualTo(10);
 
-        var nextHour = service(true, Clock.offset(NOW, Duration.ofMinutes(61)));
-        assertThat(nextHour.sendPendingConfirmations()).isEqualTo(10);
+        clock.now = clock.now.plus(Duration.ofMinutes(61));
+        assertThat(svc.sendPendingConfirmations()).isEqualTo(10);
+    }
+
+    @Test
+    void theCapCountsDeliveriesSoResendsAndDeletedRowsStillUseTheBudget() {
+        var clock = new MovableClock();
+        var svc = service(true, clock);
+        for (int i = 0; i < 59; i++) svc.subscribe("u" + i + "@example.com", "", true);
+        assertThat(svc.sendPendingConfirmations()).isEqualTo(59);
+        // 59통 중 일부 행이 지워져도 발송 기록은 남는다.
+        repository.findAll().stream().limit(30).forEach(r -> svc.unsubscribe(r.getUnsubscribeToken()));
+        assertThat(repository.count()).isEqualTo(29);
+        // 다시 신청(재발송)해 1통을 더 쓰고, 새 신청자는 상한 때문에 기다린다.
+        clock.now = clock.now.plus(Duration.ofMinutes(11));
+        svc.subscribe("u40@example.com", "", true);
+        svc.subscribe("fresh1@example.com", "", true);
+        svc.subscribe("fresh2@example.com", "", true);
+        assertThat(svc.sendPendingConfirmations()).isEqualTo(1);
+        assertThat(svc.sendPendingConfirmations()).isZero();
+    }
+
+    @Test
+    void aStalledRelayEndsTheRunWithinTheBudgetAndLeavesTheRowsPending() throws Exception {
+        var svc = service(true, NOW);
+        svc.setRunBudget(Duration.ofMillis(300));
+        for (int i = 0; i < 3; i++) svc.subscribe("u" + i + "@example.com", "", true);
+        doAnswer(i -> { Thread.sleep(10_000); return null; }).when(mail).send(any(MimeMessage.class));
+        long started = System.nanoTime();
+        assertThat(svc.sendPendingConfirmations()).isZero();
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(3));
+        verify(mail, times(1)).send(any(MimeMessage.class));
+        assertThat(repository.findAll().stream().filter(RecruitAlertSubscriber::isConfirmMailPending).count()).isEqualTo(3);
+
+        // 열림 알림 쪽도 같다.
+        when(settings.recruitingNow(any())).thenReturn(true);
+        confirmed(svc, "c@example.com");
+        started = System.nanoTime();
+        assertThat(svc.notifyIfOpen()).isZero();
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(3));
+        assertThat(repository.findByEmail("c@example.com")).isPresent();
+    }
+
+    @Test
+    void aRelayWideFailureStopsTheBatchAtTheFirstRow() {
+        var svc = service(true, NOW);
+        for (int i = 0; i < 3; i++) svc.subscribe("u" + i + "@example.com", "", true);
+        doThrow(new org.springframework.mail.MailAuthenticationException("bad login")).when(mail).send(any(MimeMessage.class));
+        assertThat(svc.sendPendingConfirmations()).isZero();
+        verify(mail, times(1)).send(any(MimeMessage.class));
+        assertThat(repository.findAll().stream().allMatch(r -> r.getConfirmMailAttempts() == 0 && r.isConfirmMailPending())).isTrue();
+    }
+
+    @Test
+    void anUnsubscribeOrConfirmationDuringTheBatchIsHonoured() {
+        var svc = service(true, NOW);
+        svc.subscribe("a@example.com", "", true);
+        svc.subscribe("b@example.com", "", true);
+        svc.subscribe("c@example.com", "", true);
+        var a = repository.findByEmail("a@example.com").orElseThrow();
+        var b = repository.findByEmail("b@example.com").orElseThrow();
+        // 첫 메일을 보내는 동안 b 가 삭제되고 c 가 확인된다.
+        doAnswer(i -> {
+            svc.unsubscribe(b.getUnsubscribeToken());
+            svc.confirm(repository.findByEmail("c@example.com").orElseThrow().getConfirmToken());
+            return null;
+        }).doAnswer(i -> null).when(mail).send(any(MimeMessage.class));
+        assertThat(svc.sendPendingConfirmations()).isEqualTo(1);
+        verify(mail, times(1)).send(any(MimeMessage.class));
+        assertThat(repository.findByEmail("b@example.com")).isEmpty();
+        var c = repository.findByEmail("c@example.com").orElseThrow();
+        // 확인은 일꾼의 기록으로 덮어써지지 않는다.
+        assertThat(c.isConfirmed()).isTrue();
+        assertThat(c.getConfirmedAt()).isNotNull();
+        assertThat(repository.findById(a.getId()).orElseThrow().isConfirmMailPending()).isFalse();
+    }
+
+    @Test
+    void aRenewedSignUpLivesThroughAFreshThreeDayWindowInsteadOfBeingPurged() {
+        svcAt(0).subscribe("a@example.com", "", true);
+        // 2일 11분 뒤 다시 신청해도 토큰은 아직 살아 있다. 3일 1분 뒤에 신청하면 새 토큰을 받는다.
+        var later = svcAt(3 * 24 * 60 + 1);
+        later.subscribe("a@example.com", "", true);
+        var renewed = repository.findByEmail("a@example.com").orElseThrow();
+        assertThat(renewed.getConfirmTokenIssuedAt()).isEqualTo(java.time.LocalDateTime.now(Clock.offset(NOW, Duration.ofMinutes(3 * 24 * 60 + 1))));
+        // 첫 신청 기준으로는 3일이 지났지만, 새 토큰 기준으로는 지워지면 안 된다.
+        assertThat(svcAt(3 * 24 * 60 + 60).purge()).isZero();
+        assertThat(repository.findByEmail("a@example.com")).isPresent();
+        assertThat(svcAt(6 * 24 * 60 + 5).purge()).isEqualTo(1);
+    }
+
+    private RecruitAlertService svcAt(long minutes) {
+        return service(true, Clock.offset(NOW, Duration.ofMinutes(minutes)));
     }
 
     @Test
     void aFailedConfirmationMailIsRetriedWithBackoffAndGivenUpAfterTheLimit() {
         var svc = service(true, NOW);
         svc.subscribe("a@example.com", "", true);
-        doThrow(new org.springframework.mail.MailSendException("down")).when(mail).send(any(MimeMessage.class));
+        doThrow(new org.springframework.mail.MailSendException("bad address", new jakarta.mail.SendFailedException("550"))).when(mail).send(any(MimeMessage.class));
 
         assertThat(svc.sendPendingConfirmations()).isZero();
         var row = repository.findByEmail("a@example.com").orElseThrow();

@@ -2,6 +2,7 @@ package com.coms.backend.service;
 
 import com.coms.backend.domain.RecruitAlertSubscriber;
 import com.coms.backend.repository.RecruitAlertSubscriberRepository;
+import jakarta.mail.SendFailedException;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
@@ -10,6 +11,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.mail.MailException;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -21,7 +24,13 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayDeque;
 import java.util.Base64;
+import java.util.Deque;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.List;
 import java.util.Locale;
 
@@ -59,6 +68,12 @@ public class RecruitAlertService {
     private final String siteUrl;
     private final boolean retentionEnabled;
     private final int retentionDays;
+    // 시간당 상한은 행이 아니라 실제 발송 수로 센다(재발송·삭제된 행도 포함). 인스턴스 하나라고 가정한다.
+    private final Deque<LocalDateTime> sentWindow = new ArrayDeque<>();
+    /** 한 번 도는 최대 시간. 테스트에서 줄인다. */
+    private Duration runBudget = Duration.ofSeconds(20);
+
+    void setRunBudget(Duration budget) { this.runBudget = budget; }
 
     public RecruitAlertService(RecruitAlertSubscriberRepository repository, SiteSettingsService siteSettings,
                                JavaMailSender mailSender, Clock clock,
@@ -109,24 +124,35 @@ public class RecruitAlertService {
         repository.save(row);
     }
 
-    /** 대기 중인 확인 메일을 보낸다. 시간당 상한을 넘기면 남겨 두고, 실패하면 백오프로 다시 시도하다 그만둔다. */
+    /**
+     * 대기 중인 확인 메일을 보낸다. 시간당 상한(실제 발송 수 기준)을 넘기면 남겨 두고, 행별 실패는 백오프로 다시 시도하다 그만둔다.
+     * 한 번 도는 시간은 RUN_BUDGET 으로 묶고, 릴레이 전체 문제(연결·인증·멈춤)면 그 자리에서 멈춘다(공용 스케줄러를 붙잡지 않도록).
+     */
     @Scheduled(cron = "${coms.recruit-alerts.confirm-mail-cron:0 * * * * *}", zone = "Asia/Seoul")
     public int sendPendingConfirmations() {
         if (!mailEnabled) return 0;
+        long deadline = System.nanoTime() + runBudget.toNanos();
         LocalDateTime now = LocalDateTime.now(clock);
-        long room = CONFIRM_MAILS_PER_HOUR - repository.countByLastConfirmSentAtAfter(now.minusHours(1));
+        int room = roomThisHour(now);
         if (room <= 0) return 0;
         int sent = 0;
-        for (RecruitAlertSubscriber s : repository.findPendingConfirmations(now, PageRequest.of(0, (int) Math.min(BATCH, room)))) {
+        for (RecruitAlertSubscriber snapshot : repository.findPendingConfirmations(now, PageRequest.of(0, Math.min(BATCH, room)))) {
+            if (System.nanoTime() >= deadline || roomThisHour(LocalDateTime.now(clock)) <= 0) break;
+            // 목록을 받은 뒤 지워졌거나 확인된 행은 보내지 않는다(그 사이의 삭제 요청을 지킨다).
+            RecruitAlertSubscriber s = repository.findById(snapshot.getId()).orElse(null);
+            if (s == null || s.isConfirmed() || !s.isConfirmMailPending()) continue;
             try {
-                sendConfirmation(s);
-                s.confirmMailSent(now);
+                sendWithin(s, "모집 알림 신청을 확인해주세요", confirmationText(s), deadline);
+                recordSend(LocalDateTime.now(clock));
+                repository.markConfirmMailSent(s.getId(), LocalDateTime.now(clock));
                 sent++;
             } catch (Exception failed) {
-                s.confirmMailFailed(now, CONFIRM_MAX_ATTEMPTS);
                 log.warn("Recruit alert confirmation failed for {} ({})", mask(s.getEmail()), failed.getClass().getSimpleName());
+                if (relayWide(failed)) break;
+                int attempts = s.getConfirmMailAttempts() + 1;
+                boolean again = attempts < CONFIRM_MAX_ATTEMPTS;
+                repository.markConfirmMailFailed(s.getId(), again, attempts, LocalDateTime.now(clock).plusMinutes(1L << attempts));
             }
-            repository.save(s);
         }
         return sent;
     }
@@ -190,16 +216,21 @@ public class RecruitAlertService {
     public int notifyIfOpen() {
         LocalDateTime now = LocalDateTime.now(clock);
         if (!mailEnabled || !siteSettings.recruitingNow(now)) return 0;
+        long deadline = System.nanoTime() + runBudget.toNanos();
         int sent = 0;
-        for (RecruitAlertSubscriber s : repository.findByConfirmedTrueAndNotifiedAtIsNullOrderByIdAsc(PageRequest.of(0, BATCH))) {
+        for (RecruitAlertSubscriber snapshot : repository.findByConfirmedTrueAndNotifiedAtIsNullOrderByIdAsc(PageRequest.of(0, BATCH))) {
+            if (System.nanoTime() >= deadline) break;
+            RecruitAlertSubscriber s = repository.findById(snapshot.getId()).orElse(null);
+            if (s == null || !s.isConfirmed() || s.getNotifiedAt() != null) continue;
             try {
-                sendOpenNotice(s);
+                sendWithin(s, "COM's 모집이 시작되었습니다", openNoticeText(), deadline);
                 // 한 번 알리면 목적이 끝났으니 이메일을 바로 지운다(다음 모집은 새로 신청).
-                repository.delete(s);
+                repository.deleteById(s.getId());
                 sent++;
             } catch (Exception failed) {
                 // 행을 지우지 않아 다음 주기에 다시 시도한다.
                 log.warn("Recruit alert mail failed for {} ({})", mask(s.getEmail()), failed.getClass().getSimpleName());
+                if (relayWide(failed)) break;
             }
         }
         if (sent > 0) log.info("Recruit alert: notified {} subscribers", sent);
@@ -216,19 +247,49 @@ public class RecruitAlertService {
         return removed;
     }
 
-    private void sendConfirmation(RecruitAlertSubscriber s) throws Exception {
+    private String confirmationText(RecruitAlertSubscriber s) {
         // 토큰은 주소의 #조각(fragment)에 둔다: 서버·프록시 로그에 남지 않고, 페이지가 읽어 POST 본문으로 보낸다.
-        String text = "COM's 모집 알림을 신청하셨습니다.\n\n아래 링크를 열어 '신청 확인' 버튼을 눌러주세요. 확인하기 전에는 알림 메일을 보내지 않습니다.\n"
+        return "COM's 모집 알림을 신청하셨습니다.\n\n아래 링크를 열어 '신청 확인' 버튼을 눌러주세요. 확인하기 전에는 알림 메일을 보내지 않습니다.\n"
                 + siteUrl + "/recruit/alerts/confirm#t=" + s.getConfirmToken() + "\n\n"
                 + "직접 신청하지 않으셨다면 이 메일을 무시하세요. 3일 안에 신청이 자동으로 지워집니다.\n"
                 + "신청을 바로 삭제하려면: " + siteUrl + "/recruit/alerts/unsubscribe#t=" + s.getUnsubscribeToken() + "\n";
-        send(s, "모집 알림 신청을 확인해주세요", text);
     }
 
-    private void sendOpenNotice(RecruitAlertSubscriber s) throws Exception {
-        String text = "COM's 모집이 시작되었습니다.\n\n지원 안내와 지원서: " + siteUrl + "/recruit\n\n--\n"
+    private String openNoticeText() {
+        return "COM's 모집이 시작되었습니다.\n\n지원 안내와 지원서: " + siteUrl + "/recruit\n\n--\n"
                 + "이 메일은 한 번만 보내며, 보낸 뒤 알림 신청 정보(이메일·이름)는 지웁니다.\n";
-        send(s, "COM's 모집이 시작되었습니다", text);
+    }
+
+    /** 릴레이가 멈추면 SMTP 가 오래 막힐 수 있다. 가상 스레드에서 보내고 남은 시간만큼만 기다린다. */
+    private void sendWithin(RecruitAlertSubscriber s, String subject, String text, long deadlineNanos) throws Exception {
+        FutureTask<Void> task = new FutureTask<>(() -> { send(s, subject, text); return null; });
+        Thread.startVirtualThread(task);
+        try {
+            task.get(Math.max(1, deadlineNanos - System.nanoTime()), TimeUnit.NANOSECONDS);
+        } catch (TimeoutException stalled) {
+            task.cancel(true);
+            throw new MailSendException("mail relay stalled", stalled);
+        } catch (ExecutionException failed) {
+            throw failed.getCause() instanceof Exception e ? e : failed;
+        }
+    }
+
+    /** 연결·인증·멈춤처럼 릴레이 전체에 해당하는 실패(한 주소만의 실패는 아니다). */
+    private static boolean relayWide(Exception failed) {
+        if (!(failed instanceof MailException)) return false;
+        for (Throwable t = failed; t != null; t = t.getCause()) {
+            if (t instanceof SendFailedException) return false;
+        }
+        return true;
+    }
+
+    private synchronized int roomThisHour(LocalDateTime now) {
+        while (!sentWindow.isEmpty() && !sentWindow.peekFirst().isAfter(now.minusHours(1))) sentWindow.pollFirst();
+        return CONFIRM_MAILS_PER_HOUR - sentWindow.size();
+    }
+
+    private synchronized void recordSend(LocalDateTime now) {
+        sentWindow.addLast(now);
     }
 
     private void send(RecruitAlertSubscriber s, String subject, String text) throws Exception {
