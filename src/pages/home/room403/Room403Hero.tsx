@@ -107,8 +107,8 @@ export default function Room403Hero(props: Props) {
   const apply = `${settings.recruitCohort} 모집`
 
   return (
-    <div className="r4-wrap">
-      <div className="r4-sheet" id={recruitAnchor ? 'recruit' : undefined}>
+    <div className="r4-wrap" id={recruitAnchor ? 'recruit' : undefined}>
+      <div className="r4-sheet">
         {!mobile && <div className="r4-ticks-t" aria-hidden="true">{[1, 2, 3, 4, 5, 6].map((n) => <span key={n}>{n}</span>)}</div>}
         {!mobile && <div className="r4-ticks-l" aria-hidden="true">{['A', 'B', 'C', 'D'].map((n) => <span key={n}>{n}</span>)}</div>}
         <div className="r4-stage">

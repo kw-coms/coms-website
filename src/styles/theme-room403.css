@@ -4,7 +4,7 @@
 	--preset-line: color-mix(in srgb, var(--app-text) 8%, transparent);
 	--site-theme-rule: var(--app-hairline-strong);
 	--site-theme-fill: var(--app-surface-soft);
-	--appearance-focus: var(--app-accent);
+	--appearance-focus: var(--app-accent-text);
 
 	& .apple-global-nav .apple-topbar {
 		border-bottom-style: solid;

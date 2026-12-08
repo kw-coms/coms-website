@@ -129,6 +129,9 @@ test('admin-length title, copy and an unbroken activity title do not cover the f
     const [t, f] = await Promise.all([page.locator('.r4-title').boundingBox(), first.boundingBox()])
     expect(t.y + t.height, `title bottom above label 01 at ${width}`).toBeLessThanOrEqual(f.y)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    const [hint, ttl] = await Promise.all([page.locator('.r4-hint').boundingBox(), page.locator('.r4-stage').boundingBox()])
+    // The drawing's own sheet caption sits at y=640 of 660 in the viewBox; the hint must end above it.
+    expect(hint.y + hint.height, `hint above sheet caption at ${width}`).toBeLessThanOrEqual(ttl.y + ttl.height * (628 / 660))
     const labels = await page.locator('.r4-lab').evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().toJSON()))
     for (let a = 0; a < labels.length; a++) for (let b = a + 1; b < labels.length; b++) {
       const x = labels[a], y = labels[b]
