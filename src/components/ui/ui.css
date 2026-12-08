@@ -37,6 +37,7 @@
   .ui-empty { padding: 20px; font-size: var(--t-ui); line-height: 1.6; }
 }
 :root .ui-field { border: 1px solid var(--app-field-border); background-color: var(--app-surface); color: var(--app-text); border-radius: var(--r-md); }
+@media (hover: hover) { :root .ui-field:hover:not(:focus, :disabled, [readonly]) { border-color: var(--app-field-border-hover); } }
 :root .ui-field::placeholder { color: var(--app-subtle); opacity: 1; }
 :root .ui-field:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 

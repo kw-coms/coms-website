@@ -3,6 +3,7 @@
 	/* Scales shared by the ui primitives (DESIGN.md) */
 	--r-sm: 6px; --r-md: 8px; --r-lg: 16px; --r-xl: 24px; --r-pill: 9999px;
 	--app-field-border: color-mix(in srgb, var(--app-text) 55%, transparent);
+	--app-field-border-hover: color-mix(in srgb, var(--app-text) 78%, transparent);
 	--w-read: 720px; --w-form: 960px; --w-list: 1200px;
 	--t-caption: 12px; --t-small: 13px; --t-ui: 14px; --t-body: 16px; --t-lede: 18px; --t-h2: 22px;
 
@@ -65,6 +66,9 @@
 	--app-surface-soft: #15161a;
 	--app-surface-elevated: #232429;
 	--app-text: #f5f5f7;
+	/* Fields rest at about 3:1 on --app-surface (WCAG 1.4.11 minimum) and brighten on hover; 55% read as a white box in dark. */
+	--app-field-border: color-mix(in srgb, var(--app-text) 40%, transparent);
+	--app-field-border-hover: color-mix(in srgb, var(--app-text) 60%, transparent);
 	--app-muted: #aeaeb4;
 	--app-subtle: #9a9aa1;
 	--app-hairline: rgba(255, 255, 255, 0.13);

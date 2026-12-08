@@ -626,6 +626,14 @@
 	border-color: var(--app-field-border) !important;
 }
 
+/* Hover brightens text fields only: not boxes or radios, not fields that cannot be edited, not touch screens. */
+@media (hover: hover) {
+	.theme-home :is(input:not([type='checkbox'], [type='radio']), textarea, select):hover:not(:focus, :disabled, [readonly]),
+	.apple-route :is(input:not([type='checkbox'], [type='radio']), textarea, select):hover:not(:focus, :disabled, [readonly]) {
+		border-color: var(--app-field-border-hover) !important;
+	}
+}
+
 .theme-home input:focus,
 .theme-home textarea:focus,
 .theme-home select:focus,
