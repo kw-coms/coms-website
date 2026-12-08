@@ -92,11 +92,18 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
   const nowHhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
   const prevMonthLength = new Date(selectedYear, selectedMonth, 0).getDate()
   // A multi-day event is one line in "remaining" lists: only its first day counts.
-  const remainingGroups = calendarMonth.days
-    .filter((day) => day > activeDay)
+  const groupsWhere = (keep) => calendarMonth.days
+    .filter(keep)
     .map((day) => ({ day, events: (eventsByDay[day] || []).filter((event) => !(event.range && !event.showTitle)) }))
     .filter((group) => group.events.length > 0)
-  const nextGroup = remainingGroups[0]
+  // "Left this month" counts from today, whatever day is picked, so picking a past day never
+  // lists past events as still to come. A past month has nothing left; a later month, all of it.
+  const monthIndex = selectedYear * 12 + selectedMonth
+  const nowMonthIndex = now.getFullYear() * 12 + now.getMonth()
+  const leftFrom = monthIndex < nowMonthIndex ? Infinity : (todayDay ?? 1)
+  const remainingGroups = groupsWhere((day) => day >= leftFrom && day !== activeDay)
+  // The empty-day shortcut points at the next event after the picked day.
+  const nextGroup = groupsWhere((day) => day > activeDay)[0]
   const dayKey = `${selectedYear}-${selectedMonth}-${activeDay}`
 
   const updateSelectedYear = (value) => {

@@ -220,3 +220,17 @@ test('a crowded day scrolls inside the panel, which stays level with the grid', 
   await page.waitForTimeout(250)
   await shot(page, 'desktop-dark-crowded')
 })
+
+test('today is picked on open, and a past day never lists past events as still to come', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open(page, busy, weekly)
+  const panel = page.getByTestId('calendar-agenda')
+  await expect(page.getByRole('button', { name: '15일 일정 보기' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(panel.locator('.cal-panel-day')).toHaveText('15')
+  await page.getByRole('button', { name: '4일 일정 보기', exact: true }).click()
+  await expect(panel.locator('.cal-panel-day')).toHaveText('4')
+  const left = panel.getByRole('region', { name: '이번 달 남은 일정' })
+  await expect(left).toContainText('해커톤 발표')
+  await expect(left).toContainText('동계 MT')
+  await expect(left).not.toContainText('알고리즘 모의고사')
+})
