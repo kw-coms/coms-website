@@ -137,6 +137,13 @@ public class AdminService {
         this.albumService = albumService;
     }
 
+    private ClubRecordService clubRecordService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setClubRecordService(ClubRecordService clubRecordService) {
+        this.clubRecordService = clubRecordService;
+    }
+
     @Transactional(readOnly = true)
     public List<MemberResponse> listMembers() {
         return memberRepository.findAll().stream().map(this::toResponse).toList();
@@ -280,6 +287,10 @@ public class AdminService {
         if (albumService != null) {
             // Photos hang off the member's primary key; the member row is deleted right after this.
             memberRepository.findByStudentId(studentId).ifPresent(member -> albumService.deleteByUploader(member.getId()));
+        }
+        if (clubRecordService != null) {
+            // 수상 기록: 내가 올린 미승인 기록은 지우고, 승인된 팀 기록은 남기되 내 이름과 연결만 지운다.
+            memberRepository.findByStudentId(studentId).ifPresent(member -> clubRecordService.deleteDataForMember(member.getId()));
         }
         clubProjectSocialService.deleteDataForMember(studentId);
         noticeVoteRepository.deleteByStudentId(studentId);
