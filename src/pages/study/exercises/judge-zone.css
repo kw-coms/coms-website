@@ -104,12 +104,3 @@
 :root .judge-zone .zone-island .judge-tier[data-family='ruby'] { color: #f085ac; }
 :root .judge-zone .zone-island .judge-tier[data-family='master'] { color: #cdadff; }
 .judge-zone td[data-label='실행 시간'], .judge-zone td[data-label='제출 시각'] small, .judge-zone td[data-label='제출 시각'] time { font-variant-numeric: tabular-nums; }
-
-/* Where a signed-out visitor would see the member's list. */
-.judge-zone .judge-gate { margin: 8px 0 48px; padding: 28px 24px; border: 1px solid var(--app-hairline-strong); border-radius: 12px; background: var(--app-surface); }
-.judge-zone .judge-gate h2 { margin: 0 0 14px; font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
-.judge-zone .judge-gate-groups { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; padding: 0; list-style: none; }
-.judge-zone .judge-gate-groups li { display: inline-flex; align-items: center; padding: 6px 12px; border: 1px solid var(--app-hairline-strong); border-radius: 999px; color: var(--app-text); font-size: 13px; font-weight: 600; }
-.judge-zone .judge-gate-groups small { margin-left: 7px; color: var(--app-muted); font-size: 12px; font-weight: 500; }
-.judge-zone .judge-gate p { margin: 0 0 18px; color: var(--app-muted); }
-.judge-zone .judge-gate-cta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; }

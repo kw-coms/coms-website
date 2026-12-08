@@ -8,7 +8,6 @@ import MemberLock from '../../components/MemberLock'
 import { useFavorites } from '../../hooks/useFavorites'
 import { useAuth } from '../../contexts/useAuth'
 import { getCtfProgress, listCtfChallenges } from '../../services/ctfApi'
-import VisitorGate from '../study/exercises/liveJudge/VisitorGate'
 import MapFold from '../study/exercises/liveJudge/MapFold'
 import { useMapOpen } from '../study/exercises/liveJudge/mapOpen'
 import { JudgePagination } from '../study/exercises/JudgePagination'
@@ -26,7 +25,7 @@ const ProblemMap = lazy(() => import('../study/exercises/liveJudge/ProblemMap'))
 const PAGE_SIZE = 24
 
 export default function CtfCatalogPage() {
-  const { user, loading, authError } = useAuth()
+  const { user } = useAuth()
   const [params, setParams] = useSearchParams()
   const favorites = useFavorites('ctf', user ? String(user.studentId) : null)
   const { query, category, tier, status, favorites: onlyFavorites, sort } = parseCtfFilters(params, Boolean(user))
@@ -58,8 +57,6 @@ export default function CtfCatalogPage() {
   })
   const solved = useMemo(() => new Set(progress.data?.solvedIds ?? []), [progress.data])
   const all = challenges.data ?? []
-  const visitorOnly = !user && !loading && !authError
-  const gateGroups = (Object.keys(CTF_CATEGORIES) as (keyof typeof CTF_CATEGORIES)[]).map((key) => ({ name: CTF_CATEGORIES[key], count: all.filter((item) => item.category === key).length })).filter((group) => group.count > 0)
   const [mapOpen, toggleMap] = useMapOpen(Boolean(user))
   const solvedKeys = useMemo(() => new Set([...solved].map((id) => `c${id}`)), [solved])
   const visible = filterCtf(all, { query, category, tier, status, favorites: onlyFavorites, sort }, solved, favorites.ids)
@@ -90,7 +87,7 @@ export default function CtfCatalogPage() {
         <ProblemMap kind="ctf" solved={solvedKeys} solvedReady={progress.isSuccess} />
       </Suspense>}
 
-      {visitorOnly && challenges.isSuccess ? <VisitorGate id="ctf-gate" count={all.length} unit="문제" groups={gateGroups} /> : <section className="judge-catalog-list" aria-labelledby="ctf-list">
+      <section className="judge-catalog-list" aria-labelledby="ctf-list">
         <h2 id="ctf-list" className="sr-only">전체 문제</h2>
         <div className="judge-catalog-filters" role="group" aria-label="CTF 문제 필터">
           <label className="judge-search"><span className="sr-only">문제 검색</span><input type="search" value={query} onChange={(event) => change('q', event.target.value)} placeholder="번호, 제목, 주제" /></label>
@@ -129,7 +126,7 @@ export default function CtfCatalogPage() {
           })}
         </ul> : <div className="judge-empty"><p>일치하는 문제가 없습니다.</p><button type="button" onClick={() => setParams({}, { replace: true })}>조건 초기화</button></div>)}
         <JudgePagination page={page} pageCount={pageCount} label="문제 목록 페이지" onPage={(next) => change('page', String(next))} />
-      </section>}
+      </section>
     </div>
   </main>
 }

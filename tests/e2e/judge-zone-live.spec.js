@@ -316,17 +316,4 @@ test.describe('the map view and who gets what', () => {
     // The tilted board has its own height: laying it flat moves nothing below it.
     expect(await page.evaluate(() => document.querySelector('#problem-map .pm-gridbox').getBoundingClientRect().height)).toBeLessThan(700)
   })
-
-  test('visitors get the count, the fields and the way in instead of a problem list, on both pages', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await setup(page)
-    for (const [path, gate] of [[HUB, 'algorithm-gate'], ['/study/ctf', 'ctf-gate']]) {
-      await page.goto(path)
-      const section = page.locator(`section[aria-labelledby="${gate}"]`)
-      await expect(section.getByRole('heading', { name: /개 문제이 준비되어 있어요/ })).toBeVisible()
-      await expect(section.getByRole('link', { name: '로그인하고 풀기' })).toHaveAttribute('href', '/login')
-      await expect(page.locator('.judge-table-item')).toHaveCount(0)
-    }
-  })
 })
-
