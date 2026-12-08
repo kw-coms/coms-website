@@ -12,7 +12,7 @@ test('a challenge lists its attachments with a download button, hash copy and an
   await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: [challenge] }))
   await page.route('**/api/ctf/progress', (route) => route.fulfill({ json: { solvedIds: [] } }))
   await page.route('**/api/ctf/challenges/reversing-file-demo', (route) => route.fulfill({ json: {
-    challenge, briefing: '가상 파일을 확인하세요.', hint: '문자열을 보세요.', flagFormat: 'COMS{...}', artifacts: [],
+    challenge, briefing: '가상 파일을 확인하세요.', hint: '문자열을 보세요.', flagFormat: 'COMS{...}', artifacts: [{ name: 'strings.txt', content: `0x0040 ${'xy'.repeat(200)}` }, { name: 'notes.txt', content: 'artifact copy' }],
     attachments: [{ name: 'crackme.elf', size: 2048, sha256: sha }, { name: 'notes.txt', size: 12, sha256: 'b'.repeat(64) }],
   } }))
   await page.route('**/api/ctf/challenges/reversing-file-demo/solvers', (route) => route.fulfill({ json: [] }))
@@ -33,6 +33,17 @@ test('a challenge lists its attachments with a download button, hash copy and an
   ])
   expect(request.method()).toBe('GET')
   expect(download.suggestedFilename()).toBe('crackme.elf')
+  // A server file wins a name clash with a text clue, and its download still goes to the server.
+  await expect(files.getByRole('button', { name: 'notes.txt 내려받기' })).toHaveCount(1)
+  await expect(files.getByRole('listitem').filter({ hasText: 'notes.txt' }).getByText('SHA-256')).toBeVisible()
+  // A long line in an opened preview scrolls inside its box, not the phone page.
+  await files.getByRole('listitem').filter({ hasText: 'strings.txt' }).getByText('미리 보기').click()
+  const longPreview = files.getByLabel('strings.txt 내용')
+  await expect(longPreview).toBeVisible()
+  // The page clips sideways overflow, so measure the box itself: it must stay inside the phone width and scroll.
+  const box = await longPreview.boundingBox()
+  expect(box.x + box.width).toBeLessThanOrEqual(390)
+  expect(await longPreview.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
   const a11y = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
   expect(a11y.violations.filter((item) => ['serious', 'critical'].includes(item.impact))).toEqual([])

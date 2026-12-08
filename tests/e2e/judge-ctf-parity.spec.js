@@ -138,7 +138,7 @@ test('CTF: 난이도 투표 refreshes the list tier, 후기 mirrors the algorith
   await exerciseReviews(page, store)
   await expect(page).toHaveURL(/\/study\/ctf\/2\/reviews/)
   await page.getByRole('navigation', { name: '문제 메뉴' }).getByRole('link', { name: '문제', exact: true }).click()
-  await expect(page.getByRole('region', { name: 'timeline.txt 자료' })).toBeVisible()
+  await expect(page.getByRole('region', { name: '첨부 파일' }).getByRole('button', { name: 'timeline.txt 내려받기' })).toBeVisible()
   await exerciseReport(page, '[CTF 2번 앱 상태 흐름]', /^\/study\/ctf\/2$/)
   await expect(page.getByRole('navigation', { name: '문제 메뉴' }).getByRole('link')).toHaveText(['문제', '푼 사람', '후기'])
 })
