@@ -166,9 +166,9 @@ test('CTF: an out-of-range voted tier lands in the top family and the vote offer
   } }))
   await page.route('**/api/ctf/challenges/app-state-review/vote', (route) => route.fulfill({ json: { count: 3, median: 18, ownVote: null, canVote: true } }))
   await page.goto('/study/ctf?tier=platinum')
-  await expect(page.getByRole('link', { name: '앱 상태 흐름' })).toBeVisible()
+  await expect(page.locator('.judge-catalog-list').getByRole('link', { name: '앱 상태 흐름' })).toBeVisible()
   await expect(page.locator('.judge-table-item .judge-tier')).toContainText('플래티넘 I')
-  await page.getByRole('link', { name: '앱 상태 흐름' }).click()
+  await page.locator('.judge-catalog-list').getByRole('link', { name: '앱 상태 흐름' }).click()
   await expect(page.getByRole('combobox', { name: '체감 난이도' }).locator('option')).toHaveCount(21)
 })
 
