@@ -37,6 +37,7 @@ export default function ExternalOpportunities() {
   const [params, setParams] = useSearchParams()
   const { hash } = useLocation()
   const pendingParams = useRef(params)
+  const handledHash = useRef('')
   useEffect(() => { pendingParams.current = params }, [params])
   const rawCategory = params.get('category')
   const category = isOpportunityCategory(rawCategory) ? rawCategory : ''
@@ -65,11 +66,20 @@ export default function ExternalOpportunities() {
     setParams(next, { replace: true })
   }
   const list = useQuery({ queryKey: opportunityQuery, queryFn: listOpportunities, retry: 1 })
+  // Ended events are hidden by default, so a link to one (e.g. from a gathering) turns the "종료" filter on first.
   useEffect(() => {
-    if (list.isSuccess && /^#opportunity-\d+$/.test(hash)) {
-      document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
+    // Once per hash: later filter changes by the user must not be undone or re-scrolled.
+    if (!list.isSuccess || !/^#opportunity-\d+$/.test(hash) || handledHash.current === hash) return
+    const id = Number(hash.slice('#opportunity-'.length))
+    const target = (list.data ?? []).find(item => item.id === id || item.relatedSources?.some(source => source.id === id))
+    if (target && !phase && opportunityPhases(target, Date.now()).overall === 'ended') {
+      changeFilter('phase', 'ended')
+      return
     }
-  }, [hash, list.isSuccess])
+    handledHash.current = hash
+    document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hash, list.isSuccess, phase])
   // /api/gatherings/opportunities requires login (SecurityConfig anyRequest().authenticated()).
   const { user } = useAuth()
   const gatherings = useQuery({ queryKey: ['gatherings', 'opportunities'], queryFn: listOpenOpportunityGatherings, enabled: Boolean(user) })
@@ -88,12 +98,15 @@ export default function ExternalOpportunities() {
     .filter(item => !category || item.category === category)
     .filter(item => matchesRegion(item.region, region) && matchesMode(item.mode, mode))
     .filter(item => !user || !recruiting || openCounts.has(item.id))
-    .filter(item => !phase || opportunityPhases(item, now).overall === phase)
     .filter(item => !term || [item.title, item.sourceName, ...(item.relatedSources ?? []).map(source => source.name)]
       .some(value => value.toLocaleLowerCase('ko-KR').includes(term)))
-  const withinWeek = filtered.filter(item => deadlineWithinWeek(item, now))
+  // Ended events stay out of the default list; picking a phase (including "종료") shows exactly that phase.
+  const endedItems = filtered.filter(item => opportunityPhases(item, now).overall === 'ended')
+  const endedCount = phase ? 0 : endedItems.filter(item => !deadline || deadlineWithinWeek(item, now)).length
+  const shown = filtered.filter(item => (phase ? opportunityPhases(item, now).overall === phase : opportunityPhases(item, now).overall !== 'ended'))
+  const withinWeek = shown.filter(item => deadlineWithinWeek(item, now))
   const weekCount = withinWeek.length
-  const visible = deadline ? withinWeek : filtered
+  const visible = deadline ? withinWeek : shown
   if (sort === 'newest') visible.sort((a, b) =>
     (Date.parse(b.publishedAt ?? '') || 0) - (Date.parse(a.publishedAt ?? '') || 0) || b.id - a.id)
   else if (sort === 'deadline') visible.sort((a, b) => compareOpportunitiesDeadline(a, b, now))
@@ -152,7 +165,7 @@ export default function ExternalOpportunities() {
     </div>
     {list.isPending && <p role="status" className="mt-6">공개 일정을 불러오는 중…</p>}
     {list.isError && <ErrorState className="mt-6" title="공개 일정을 불러오지 못했습니다." onRetry={() => void list.refetch()} retryLabel="다시 불러오기" />}
-    {list.isSuccess && visible.length === 0 && <p role="status" className="ui-empty mt-6">{phase || term || region || mode || recruiting || deadline ? '조건에 맞는 공개 일정이 없습니다.' : '이 종류에 공개된 일정이 없습니다.'}</p>}
+    {list.isSuccess && visible.length === 0 && <p role="status" className="ui-empty mt-6">{!phase && endedCount > 0 && !(category || term || region || mode || recruiting || deadline) ? '지금 진행 중이거나 예정된 외부 일정이 없어요.' : phase || term || region || mode || recruiting || deadline ? '조건에 맞는 공개 일정이 없습니다.' : '이 종류에 공개된 일정이 없습니다.'}</p>}
     {visible.length > 0 && <ul className="mt-4 grid list-none gap-3 p-0 sm:grid-cols-2">
         {visible.map(item => {
           const next = opportunityNextLabel(item, now)
@@ -199,5 +212,9 @@ export default function ExternalOpportunities() {
         </li>
         })}
       </ul>}
+    {list.isSuccess && endedCount > 0 && <p className="mt-4">
+      <button type="button" className="min-h-11 cursor-pointer text-sm font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]"
+        onClick={() => changeFilter('phase', 'ended')}>종료된 일정 {endedCount}개 보기</button>
+    </p>}
   </main></div>
 }
