@@ -56,7 +56,8 @@ function PeriodPanel({ period }: { period: DuesPeriod }) {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['dues'] })
   const run = <T,>(fn: () => Promise<T>, ok: string) => ({ mutationFn: fn, onSuccess: () => { refresh(); showToast(ok) }, onError: (error: unknown) => { setSelected([]); refresh(); showToast(message(error)) } })
   const apply = useMutation(run(() => updateDuesRecords(period.id, { recordIds: selected, status, paidOn: status === 'PAID' && paidOn ? paidOn : null, memo: clearMemo ? null : memo || null, clearMemo }), '변경했습니다.'))
-  const remove = useMutation(run(() => removeDuesTargets(period.id, selected), '대상에서 뺐습니다.'))
+  // The removed rows are gone: keep their ids out of the next bulk edit.
+  const remove = useMutation({ ...run(() => removeDuesTargets(period.id, selected), '대상에서 뺐습니다.'), onSuccess: () => { setSelected([]); refresh(); showToast('대상에서 뺐습니다.') } })
   const add = useMutation(run(async () => addDuesTargets(period.id, [Number(pick)]), '대상에 더했습니다.'))
   const remind = useMutation({ mutationFn: () => remindDues(period.id), onSuccess: (r) => { refresh(); showToast(`미납자 ${r.sent}명에게 알렸습니다.`) }, onError: (e) => showToast(message(e)) })
   const drop = useMutation(run(() => deleteDuesPeriod(period.id), '기간을 지웠습니다.'))
@@ -100,7 +101,7 @@ function PeriodPanel({ period }: { period: DuesPeriod }) {
         <label className="grid gap-1 text-xs font-semibold">대상에 더하기
           <select className={input} value={pick} onChange={(e) => setPick(e.target.value)}>
             <option value="">회원 선택</option>
-            {(candidates.data ?? []).some((c) => c.eligible) && <optgroup label="기간 생성 후 정회원이 된 회원">
+            {(candidates.data ?? []).some((c) => c.eligible) && <optgroup label="이 기간 대상이 아닌 정회원">
               {(candidates.data ?? []).filter((c) => c.eligible).map((c) => <option key={c.memberId} value={c.memberId}>{c.name} ({c.studentId})</option>)}
             </optgroup>}
             {(candidates.data ?? []).some((c) => !c.eligible) && <optgroup label="정회원이 아닌 회원">
