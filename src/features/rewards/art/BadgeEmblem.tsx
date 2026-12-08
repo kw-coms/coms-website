@@ -1,7 +1,7 @@
 // A badge: the whole 3D silhouette for its catalog key, no frame. Rarity is carried by text (sr-only, the title, and the word under a
 // named badge), never by colour alone. Only the fallbacks below keep a ring.
 // An operator-uploaded image keeps its own path; a key with no file falls back to a plain tinted medallion.
-import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { badgeImageName, RARITY_LABELS } from '../rewards'
 
 export type Rarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY'
@@ -17,11 +17,13 @@ const DEPTH_MIN_SIZE = 48
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
 
 /** A catalog badge that lifts toward the pointer, tilts after it and shows its edge. The edge copies mount on first touch,
- *  so a page full of badges at rest costs one image each. Reduced motion keeps it still. */
+ *  and drop again once it settles, so a page full of badges at rest costs one image each. Reduced motion keeps it still. */
 function DepthBadge({ art, size }: { art: string; size: number }) {
   const ref = useRef<HTMLSpanElement>(null)
   const [deep, setDeep] = useState(false)
   const timer = useRef<number | undefined>(undefined)
+  const settle = useRef<number | undefined>(undefined)
+  useEffect(() => () => { window.clearTimeout(timer.current); window.clearTimeout(settle.current) }, [])
   const pose = (x: number, y: number, lift: number) => {
     const el = ref.current
     if (!el) return
@@ -31,13 +33,16 @@ function DepthBadge({ art, size }: { art: string; size: number }) {
     el.style.setProperty('--gy', `${y * 100}%`)
     el.style.setProperty('--lift', String(lift))
   }
+  const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const follow = (event: PointerEvent<HTMLSpanElement>) => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (still()) return
     const box = event.currentTarget.getBoundingClientRect()
+    window.clearTimeout(settle.current)
     setDeep(true)
     pose(clamp01((event.clientX - box.left) / box.width), clamp01((event.clientY - box.top) / box.height), 1)
   }
   const enter = (event: PointerEvent<HTMLSpanElement>) => {
+    if (still()) return
     follow(event)
     // Ease into the first pose, then track the pointer closely.
     window.clearTimeout(timer.current)
@@ -47,11 +52,14 @@ function DepthBadge({ art, size }: { art: string; size: number }) {
     window.clearTimeout(timer.current)
     if (ref.current) delete ref.current.dataset.live
     pose(0.5, 0.3, 0)
+    // Once it has settled face-on the edge is hidden anyway: drop the copies so touched badges do not pile up layers.
+    window.clearTimeout(settle.current)
+    settle.current = window.setTimeout(() => setDeep(false), 400)
   }
   return (
     <span ref={ref} aria-hidden="true" className="badge-art badge-art-3d"
       style={{ width: size, height: size, '--s': `${size}px`, '--badge-mask': `url(${art})` } as CSSProperties}
-      onPointerEnter={enter} onPointerMove={follow} onPointerDown={enter} onPointerLeave={rest} onPointerCancel={rest}
+      onPointerEnter={enter} onPointerMove={follow} onPointerLeave={rest} onPointerCancel={rest}
       onPointerUp={(event) => { if (event.pointerType !== 'mouse') rest() }}>
       <span className="badge-art-shadow" />
       <span className="badge-art-stack">
