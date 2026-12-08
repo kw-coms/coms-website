@@ -301,7 +301,7 @@ test('rewards: unlocked with date and source, locked with progress, and the equi
   await page.getByRole('button', { name: '오로라 배경으로 쓰기' }).click()
   await expect(page.getByRole('button', { name: '오로라 배경으로 쓰기' })).toHaveText('쓰는 중')
   // Each control sends only its own field; the server keeps the other.
-  expect(equips).toEqual([{ featuredBadges: ['ctf:0', 'custom:3'] }, { background: 'bg:aurora' }])
+  await expect.poll(() => equips).toEqual([{ featuredBadges: ['ctf:0', 'custom:3'] }, { background: 'bg:aurora' }])
   await expect(page.getByRole('region', { name: '프로필에 건 보상' })).toContainText('오로라')
   await shot(page, 'rewards')
 
@@ -347,7 +347,7 @@ test('operators make a contest reward and grant it by student id; members cannot
   await form.getByLabel('희귀도').selectOption('EPIC')
   await expect(form.getByLabel('그림')).toHaveValue('bg:contest-gold')
   await form.getByRole('button', { name: '보상 만들기' }).click()
-  expect(created).toEqual([{ type: 'BACKGROUND', name: '2026 교내 대회 금상 배경', description: '', rarity: 'EPIC', artKey: 'bg:contest-gold' }])
+  await expect.poll(() => created).toEqual([{ type: 'BACKGROUND', name: '2026 교내 대회 금상 배경', description: '', rarity: 'EPIC', artKey: 'bg:contest-gold' }])
 
   const contest = page.getByRole('listitem', { name: '교내 해킹대회 금상' })
   await contest.getByRole('button', { name: '지급·회수' }).click()
@@ -356,7 +356,7 @@ test('operators make a contest reward and grant it by student id; members cannot
   await grant.getByLabel(/학번/).fill('2024000001, 2023000002\n2099999999 2024000001')
   await grant.getByLabel(/지급 사유/).fill('2026 교내 CTF 2위')
   await grant.getByRole('button', { name: '3명에게 지급' }).click()
-  expect(granted).toEqual([{ studentIds: ['2024000001', '2023000002', '2099999999'], reason: '2026 교내 CTF 2위' }])
+  await expect.poll(() => granted).toEqual([{ studentIds: ['2024000001', '2023000002', '2099999999'], reason: '2026 교내 CTF 2위' }])
   await expect(contest.getByRole('status')).toContainText('1명에게 지급했어요. 이미 받은 회원: 2023000002.')
   await expect(contest.getByRole('status')).toContainText('없는 학번: 2099999999.')
   await expect(grant.getByLabel(/학번/)).toHaveValue('2099999999')
