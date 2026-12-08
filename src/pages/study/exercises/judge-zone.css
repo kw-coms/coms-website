@@ -1,47 +1,26 @@
-/* A4 look of the algorithm and CTF section only. Everything is scoped to .judge-zone, which wraps just
-   those routes (JudgeZone.tsx), so the rest of the site keeps the site tokens. Pages and the shared
-   ui parts (Tabs, Chip, ui-btn, ui-table) restyle themselves because they read --app-* and --verdict-*.
-   One accent: fuchsia on dark. On light the accent is ink (primary buttons) and fuchsia is kept for
-   small marks only (--zone-acc); code and consoles stay dark islands (.zone-island). */
+/* Algorithm and CTF section. Scoped to .judge-zone, which wraps just those routes (JudgeZone.tsx).
+   Colours follow the member's 화면 설정 like the rest of the site; this file only adds the verdict
+   colours, the mono face, and the dark islands for code and consoles (.zone-island). */
 
 .judge-zone {
   --zone-mono: var(--study-mono, ui-monospace), ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  /* light */
-  --app-bg: #e9ebf0;
-  --app-surface: #f6f7f9;
-  --app-surface-soft: #ffffff;
-  --app-surface-elevated: #ffffff;
-  --app-text: #0b0c0f;
-  --app-muted: #464b57;
-  --app-subtle: #5a606c;
-  --app-hairline: rgba(11, 12, 15, .11);
-  --app-hairline-strong: rgba(11, 12, 15, .2);
-  --app-accent: #0b0c0f;
-  --app-accent-hover: #23262e;
-  --app-accent-on: #ffffff;
-  --app-accent-hover-on: #ffffff;
-  --app-accent-soft: rgba(163, 18, 127, .1);
-  --app-accent-text: #a3127f;
-  --app-accent-border: rgba(163, 18, 127, .4);
-  --app-brand: var(--app-accent);
-  --app-brand-strong: var(--app-accent-hover);
-  --app-brand-soft: var(--app-accent-soft);
-  --app-danger: #c62828;
-  --zone-acc: #a3127f;
+  /* Accent and surfaces come from the member's own 화면 설정 (App.tsx sets them on :root), like the rest of the site. */
+  --zone-acc: var(--app-accent);
   --verdict-ok: #15803d;
   --verdict-wrong: #c62828;
   --verdict-limit: #a16207;
   --verdict-runtime: #7c3aed;
   --verdict-compile: #475569;
-  --verdict-pending: #a3127f;
-  --theme-bg: var(--app-bg);
-  --theme-text: var(--app-text);
-  --theme-accent: var(--app-accent);
-  background: var(--app-bg);
-  color: var(--app-text);
-  color-scheme: light;
+  --verdict-pending: var(--app-accent-text, var(--app-accent));
 }
-:root[data-theme-mode='dark'] .judge-zone,
+:root[data-theme-mode='dark'] .judge-zone {
+  --verdict-ok: #4ade80;
+  --verdict-wrong: #ff6b6b;
+  --verdict-limit: #fbbf24;
+  --verdict-runtime: #b794ff;
+  --verdict-compile: #94a3b8;
+}
+/* Code and consoles stay dark islands in both themes. The member's accent is lifted toward white there so it reads on the dark ground. */
 .judge-zone .zone-island,
 .judge-zone :is(.pj-example, .pj-statement, .pj-artifact) pre {
   --app-bg: #0b0c0f;
@@ -53,21 +32,13 @@
   --app-subtle: #9a9ea9;
   --app-hairline: rgba(255, 255, 255, .08);
   --app-hairline-strong: rgba(255, 255, 255, .16);
-  --app-accent: #ff4fd8;
-  --app-accent-hover: #ff6fdf;
-  --app-accent-on: #0b0c0f;
-  --app-accent-hover-on: #0b0c0f;
-  --app-accent-soft: rgba(255, 79, 216, .16);
-  --app-accent-text: #ff6fdf;
-  --app-accent-border: rgba(255, 79, 216, .45);
+  --app-accent-text: color-mix(in srgb, var(--app-accent) 55%, #ffffff);
   --app-danger: #ff6b6b;
-  --zone-acc: #ff4fd8;
   --verdict-ok: #4ade80;
   --verdict-wrong: #ff6b6b;
   --verdict-limit: #fbbf24;
   --verdict-runtime: #b794ff;
   --verdict-compile: #94a3b8;
-  --verdict-pending: #ff6fdf;
   color-scheme: dark;
 }
 /* An island keeps its own background and ink even inside the light page. The study page copies --app-* into its
