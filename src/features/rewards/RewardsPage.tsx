@@ -135,13 +135,13 @@ function Equipped({ data }: { data: MyRewards }) {
       <ProfileBackground artKey={background?.artKey ?? 'bg:plain'} imageUrl={background?.imageUrl ? apiUrl(background.imageUrl) : null} className="absolute inset-0" />
       <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 bg-[color-mix(in_srgb,var(--app-surface)_82%,transparent)] px-4 py-3">
         <p className="text-sm font-bold text-[var(--app-text)]">배경 <span className="font-semibold text-[var(--app-muted)]">{background?.name ?? '기본'}</span></p>
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="text-sm font-bold text-[var(--app-text)]">대표 배지</span>
-          <ul className="flex items-center gap-1.5" aria-label="대표 배지">
+          <ul className="flex min-w-0 flex-wrap items-center gap-1.5" aria-label="대표 배지">
             {featured.map((reward) => (
-              <li key={reward.id} title={reward.name} className="inline-flex items-center gap-1 rounded-full bg-[var(--app-surface)] py-0.5 pl-0.5 pr-2 text-xs font-semibold text-[var(--app-text)]">
+              <li key={reward.id} title={reward.name} className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-full bg-[var(--app-surface)] py-0.5 pl-0.5 pr-2 text-xs font-semibold text-[var(--app-text)]">
                 <BadgeEmblem artKey={reward.artKey} rarity={reward.rarity} size={22} imageUrl={reward.imageUrl ? apiUrl(reward.imageUrl) : null} />
-                {badgeLabel({ ...reward, label: reward.name })}
+                <span className="min-w-0 truncate">{badgeLabel({ ...reward, label: reward.name })}</span>
               </li>
             ))}
             {Array.from({ length: MAX_FEATURED - featured.length }, (_, index) => (
