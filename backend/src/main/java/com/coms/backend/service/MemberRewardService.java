@@ -14,6 +14,8 @@ import com.coms.backend.repository.RewardGrantRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -48,6 +50,7 @@ import java.util.TreeSet;
 @Service
 @Transactional(readOnly = true)
 public class MemberRewardService {
+    private static final Logger log = LoggerFactory.getLogger(MemberRewardService.class);
     public static final int MAX_FEATURED = 3;
     public static final String DEFAULT_BACKGROUND = "bg:plain";
     static final String CUSTOM = "custom:";
@@ -407,23 +410,29 @@ public class MemberRewardService {
                 g.getReason(), g.getGrantedAt())).toList();
     }
 
-    /** Gives the reward to each listed member who does not hold it yet, and tells them (in-app and push). */
+    /**
+     * Gives the reward to each listed member who does not hold it yet, and tells them (in-app and push) once the grant
+     * has committed. Grants of one reward go one at a time under its row lock, so a repeated or concurrent request
+     * reports the member as already holding it instead of tripping the unique key.
+     */
     @Transactional
     public MemberRewardDto.GrantResult grant(String actorId, Long id, MemberRewardDto.GrantRequest request) {
-        CustomReward custom = customs.findById(id).orElseThrow(MemberRewardService::notFound);
+        CustomReward custom = customs.findWithLockById(id).orElseThrow(MemberRewardService::notFound);
         if (request == null || request.studentIds() == null || request.studentIds().isEmpty()) throw badRequest("받을 회원의 학번을 적어 주세요.");
         String reason = clean(request.reason());
         if (reason.length() > 200) throw badRequest("사유는 200자 이내로 적어 주세요.");
         List<String> ids = request.studentIds().stream().map(MemberRewardService::clean).filter(s -> !s.isEmpty()).distinct().toList();
         Set<String> known = new HashSet<>();
         for (Member member : members.findByStudentIdIn(ids)) known.add(member.getStudentId());
+        Set<String> held = new HashSet<>();
+        for (RewardGrant grant : grants.findByRewardIdAndStudentIdIn(id, ids)) held.add(grant.getStudentId());
         List<String> granted = new ArrayList<>();
         List<String> alreadyHeld = new ArrayList<>();
         List<String> unknown = new ArrayList<>();
         LocalDateTime now = LocalDateTime.now(clock);
         for (String studentId : ids) {
             if (!known.contains(studentId)) { unknown.add(studentId); continue; }
-            if (grants.findByRewardIdAndStudentId(id, studentId).isPresent()) { alreadyHeld.add(studentId); continue; }
+            if (held.contains(studentId)) { alreadyHeld.add(studentId); continue; }
             RewardGrant grant = new RewardGrant();
             grant.setRewardId(id);
             grant.setStudentId(studentId);
@@ -432,9 +441,19 @@ public class MemberRewardService {
             grant.setGrantedAt(now);
             grants.save(grant);
             granted.add(studentId);
-            notifications.notifyRewardGranted(studentId, actorId, custom.getName(), reason);
         }
         grants.flush();
+        String name = custom.getName();
+        List<String> recipients = List.copyOf(granted);
+        AfterCommit.run(() -> {
+            for (String recipient : recipients) {
+                try {
+                    notifications.notifyRewardGranted(recipient, actorId, name, reason);
+                } catch (RuntimeException e) {
+                    log.warn("Reward notification failed for {}", recipient, e);
+                }
+            }
+        });
         return new MemberRewardDto.GrantResult(granted, alreadyHeld, unknown);
     }
 

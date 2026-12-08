@@ -1,7 +1,6 @@
 package com.coms.backend.controller;
 
 import com.coms.backend.domain.Member;
-import com.coms.backend.domain.Notification;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.NotificationRepository;
 import com.coms.backend.security.JwtTokenProvider;
@@ -219,9 +218,8 @@ class MemberRewardIntegrationTest {
                 .andExpect(jsonPath("$.granted[0]").value(OWNER))
                 .andExpect(jsonPath("$.unknown[0]").value("2099999999"));
         grant(id, "[\"" + OWNER + "\"]", "").andExpect(jsonPath("$.alreadyHeld[0]").value(OWNER));
-        Notification note = notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(OWNER).getFirst();
-        assertEquals("/rewards", note.getAcceptUrl());
-        assertTrue(note.getMessage().contains("대회 금상 배경"));
+        // The member is told only once the grant has committed (MemberRewardCommitTest); this test's transaction never does.
+        assertTrue(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(OWNER).isEmpty());
         mvc.perform(get("/api/admin/rewards").cookie(officer)).andExpect(jsonPath("$[0].holders").value(1));
         mvc.perform(get("/api/admin/rewards/{id}/grants", id).cookie(officer))
                 .andExpect(jsonPath("$[0].studentId").value(OWNER))
