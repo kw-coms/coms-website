@@ -294,16 +294,16 @@ test.describe('participation tools', () => {
     await expect(page.getByText('출석한 사람')).toHaveCount(0)
   })
 
-  test('the four tools share a next-steps strip in lifecycle order', async ({ page }) => {
+  test('the four tools are independent pages with no next-steps strip', async ({ page }) => {
     await mockAdminApis(page)
     await page.route('**/api/meeting-polls', (route) => route.fulfill({ json: [] }))
     await page.route('**/api/gatherings', (route) => route.fulfill({ json: [] }))
     await page.route('**/api/attendance/sessions', (route) => route.fulfill({ json: [] }))
-    for (const [path, current] of [['/meet', '일정 조율'], ['/gatherings', '모임 신청'], ['/attendance', '출석 체크'], ['/draw', '뽑기']]) {
+    for (const [path, heading] of [['/meet', '일정 조율'], ['/gatherings', '모임 신청'], ['/attendance', '출석 체크'], ['/draw', '뽑기']]) {
       await page.goto(path)
-      const strip = page.getByRole('navigation', { name: '다음 단계' })
-      await expect(strip.getByRole('link')).toHaveText([/1\. 일정 조율/, /2\. 모임 신청/, /3\. 출석 체크/, /4\. 뽑기/])
-      await expect(strip.getByRole('link', { name: new RegExp(current) })).toHaveAttribute('aria-current', 'page')
+      await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible()
+      await expect(page.getByRole('navigation', { name: '다음 단계' })).toHaveCount(0)
+      await expect(page.getByTestId('tool-flow')).toHaveCount(0)
     }
   })
 

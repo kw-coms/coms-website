@@ -30,7 +30,6 @@ import { usePermissions } from '../contexts/usePermissions'
 import { canManageContent } from '../utils/roleAccess'
 import { showToast } from '../components/common/Toast'
 import { confirmDialog } from '../components/common/ConfirmDialog'
-import ToolFlow from '../components/ToolFlow'
 import ErrorState from '../components/common/ErrorState'
 import { Skeleton, SkeletonGroup } from '../components/common/Skeleton'
 
@@ -76,7 +75,6 @@ export default function Attendance() {
           <PageHeading className="apple-display mt-2 text-4xl sm:text-5xl">출석 체크</PageHeading>
           <p className="apple-copy mt-3 max-w-2xl text-base sm:text-lg">세미나와 모임에서 화면에 뜬 네 자리 코드를 입력하면 출석이 기록됩니다.</p>
         </div>
-        <ToolFlow current="attendance" />
 
         <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-2">
           <CheckInPanel openSessions={openSessions} loaded={sessionsQuery.isSuccess} onChecked={refresh} />

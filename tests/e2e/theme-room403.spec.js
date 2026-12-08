@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mockOptionalApis } from './visualSupport.js'
+import { asMember, mockOptionalApis } from './visualSupport.js'
 
 const zoneRoutes = [
   ['게시판 벽', '/notices'],
@@ -52,6 +52,37 @@ test('visitor home shows the drawing hero with working zone links', async ({ pag
   await expect(page.locator('.r4-dw .r4-z.on')).toHaveCount(1)
   await labels.getByRole('link', { name: /스터디 테이블/ }).click()
   await expect(page).toHaveURL(/\/study$/)
+})
+
+test('member home shows the drawing hero with member destinations, not recruiting ones', async ({ page }) => {
+  await useTheme(page, 'room403')
+  await asMember(page)
+  await page.goto('/')
+  const labels = page.getByRole('navigation', { name: '403호 구역' })
+  await expect(labels).toBeVisible()
+  await expect(page.locator('.r4-dw')).toHaveAttribute('aria-hidden', 'true')
+  await expect(labels.getByRole('link', { name: /출입문 · 도구/ })).toHaveAttribute('href', '/meet')
+  await expect(page.locator('.r4-dw a[data-z="door"]').first()).toHaveAttribute('href', '/meet')
+  await expect(page.getByRole('link', { name: /스터디 모임/ }).first()).toHaveAttribute('href', '/study/groups')
+  await expect(page.locator('.room403-hero a[href^="/recruit"]')).toHaveCount(0)
+  await expect(page.locator('.room403-hero #recruit')).toHaveCount(0)
+  await expect(page.locator('.room403-hero .r4-period')).toHaveCount(0)
+  await expect(page.locator('.room403-hero')).not.toContainText('지금 열림')
+})
+
+test('member phone layout points the CTAs and the door to member destinations', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await useTheme(page, 'room403')
+  await asMember(page)
+  await page.goto('/')
+  const hero = page.locator('.room403-hero')
+  await expect(page.getByRole('navigation', { name: '403호 구역 목록' }).getByRole('link', { name: /출입문 · 도구/ })).toHaveAttribute('href', '/meet')
+  await expect(hero.getByRole('link', { name: /스터디 모임/ }).first()).toHaveAttribute('href', '/study/groups')
+  await expect(hero.getByRole('link', { name: /^공지$/ }).first()).toHaveAttribute('href', '/notices')
+  await expect(hero.locator('a[href^="/recruit"]')).toHaveCount(0)
+  await expect(hero.locator('.r4-period')).toHaveCount(0)
+  await expect(hero).not.toContainText('커뮤니티는 로그인')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
 
 test('phone layout lists the zones under a cropped drawing', async ({ page }) => {

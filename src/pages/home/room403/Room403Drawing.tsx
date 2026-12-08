@@ -1,5 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react'
-import { ROUTES, ZONES, type ZoneId } from './zones'
+import { ZONES, type ZoneId } from './zones'
 
 // Isometric plan of the club room (복지관 403호). The geometry is a port of the approved D1 prototype:
 // 10m x 6.5m room, walls 2.6 high, one unit = 1m. Zones are tagged with data-z so the hero can dim
@@ -41,11 +41,12 @@ type Props = {
   active: ZoneId | null
   mobile: boolean
   recruiting: boolean
+  routes: Record<ZoneId, string>
   onZone: (id: ZoneId | null) => void
   onOpen: (id: ZoneId) => void
 }
 
-export default function Room403Drawing({ active, mobile, recruiting, onZone, onOpen }: Props) {
+export default function Room403Drawing({ active, mobile, recruiting, routes, onZone, onOpen }: Props) {
   const z = (id: ZoneId) => `r4-z${active === id ? ' on' : ''}`
   const grid: ReactNode[] = []
   for (let i = 1; i < W; i++) {
@@ -66,7 +67,7 @@ export default function Room403Drawing({ active, mobile, recruiting, onZone, onO
     event.preventDefault()
     onOpen(id)
   }
-  const zone = (id: ZoneId) => ({ className: z(id), 'data-z': id, href: ROUTES[id], tabIndex: -1, onMouseDown: (e: MouseEvent) => e.preventDefault(), onMouseEnter: () => onZone(id), onMouseLeave: () => onZone(null), onClick: go(id) })
+  const zone = (id: ZoneId) => ({ className: z(id), 'data-z': id, href: routes[id], tabIndex: -1, onMouseDown: (e: MouseEvent) => e.preventDefault(), onMouseEnter: () => onZone(id), onMouseLeave: () => onZone(null), onClick: go(id) })
 
   const cols: [number, number][] = [[1.1, 0.95], [2.15, 1.0], [3.25, 0.9], [4.3, 1.0]]
   const rows: [number, number][] = [[1.55, 0.62], [0.95, 0.5]]
@@ -206,7 +207,7 @@ export default function Room403Drawing({ active, mobile, recruiting, onZone, onO
           return (
             <g key={zone.id}>
               {!mobile && <line x1={ax} y1={ay} x2={tx} y2={ty} className={`r4-leader${on ? ' on' : ''}`} />}
-              <a href={ROUTES[zone.id]} tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={go(zone.id)} onMouseEnter={() => onZone(zone.id)} onMouseLeave={() => onZone(null)}>
+              <a href={routes[zone.id]} tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={go(zone.id)} onMouseEnter={() => onZone(zone.id)} onMouseLeave={() => onZone(null)}>
                 <g className={`r4-mk${on ? ' on' : ''}`} transform={`translate(${ax} ${ay})`}>
                   <circle r="9" />
                   <text>{zone.n.slice(1)}</text>

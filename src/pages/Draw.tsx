@@ -17,7 +17,6 @@ import {
 } from '../utils/draw'
 import { showToast } from '../components/common/Toast'
 import { confirmDialog } from '../components/common/ConfirmDialog'
-import ToolFlow from '../components/ToolFlow'
 import { usePermissions } from '../contexts/usePermissions'
 import { canManageContent } from '../utils/roleAccess'
 import { getGathering, listGatherings } from '../services/gatheringApi'
@@ -178,7 +177,6 @@ function MemberDraw({ memberId }: { memberId?: number | string }) {
           <PageHeading className="apple-display mt-2 text-4xl sm:text-5xl">뽑기</PageHeading>
           <p className="apple-copy mt-3 max-w-2xl text-base sm:text-lg">이름을 넣고 조를 나누거나, 발표 순서를 정하거나, 한 명을 뽑습니다.</p>
         </div>
-        <ToolFlow current="draw" />
 
         <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <div>

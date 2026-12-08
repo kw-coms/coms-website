@@ -11,6 +11,7 @@ type Props = {
   activity: { title: string; days: number; live: boolean } | null
   recentActivity: { title: string; date: string } | null
   recruitAnchor?: boolean
+  member?: boolean
 }
 
 export default function Room403Slot({ settings, recruitAnchor, ...rest }: Props) {
