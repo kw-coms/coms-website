@@ -500,22 +500,6 @@ const fitK = useRef(1)
 
   return (
     <div className="rm">
-      <div className="rm-toolbar">
-        <Notice status={status} onRetry={onRetry} />
-        <div className="rm-legend" aria-hidden="true">
-          {progress && <span><i className="rm-lg-ring" />진도</span>}
-          <span><i className="rm-lg-solid" />같은 분야 순서</span>
-          <span><i className="rm-lg-dash" />다른 분야로 이어지는 길</span>
-          {anyWalked && <span><i className="rm-lg-walk" />들은 길</span>}
-          <span><i className="rm-lg-hot" />선택한 길</span>
-          {anyNext && <span><i className="rm-lg-next" />다음 추천</span>}
-        </div>
-        <div className="rm-zoom" role="group" aria-label="지도 크기">
-          <button type="button" aria-label="축소" onClick={() => zoomAt(1 / 1.3, ...centre(), true)}><Minus size={18} aria-hidden="true" /></button>
-          <button type="button" aria-label="확대" onClick={() => zoomAt(1.3, ...centre(), true)}><Plus size={18} aria-hidden="true" /></button>
-          <button type="button" className="rm-fit" aria-label="전체 보기" onClick={clearAll}>전체</button>
-        </div>
-      </div>
       <div className="rm-stage" ref={stageRef} role="group" aria-label="스터디 로드맵 지도. Tab 키로 이동하고 Enter 키로 엽니다.">
         <svg ref={svgRef} className={panning ? 'rm-svg rm-panning' : 'rm-svg'} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onClick={onClick} onKeyDown={onKeyDown} onFocus={onFocus}>
           <defs>
@@ -581,7 +565,24 @@ const fitK = useRef(1)
             </g>
           </g>
         </svg>
-        <span className="rm-hint">드래그로 이동 · Ctrl(⌘)+휠 또는 두 손가락으로 확대</span>
+        <p className="rm-note">선으로 이어진 순서대로 가면 돼요. 과정을 누르면 자세히 볼 수 있어요.</p>
+        <div className={!sheet && selected ? 'rm-zoom rm-zoom--shift' : 'rm-zoom'} role="group" aria-label="지도 크기">
+          <button type="button" aria-label="축소" onClick={() => zoomAt(1 / 1.3, ...centre(), true)}><Minus size={18} aria-hidden="true" /></button>
+          <button type="button" aria-label="확대" onClick={() => zoomAt(1.3, ...centre(), true)}><Plus size={18} aria-hidden="true" /></button>
+          <button type="button" className="rm-fit" aria-label="전체 보기" onClick={clearAll}>전체</button>
+        </div>
+        <div className="rm-info">
+          <Notice status={status} onRetry={onRetry} />
+          <div className="rm-legend" aria-hidden="true">
+            {progress && <span><i className="rm-lg-ring" />진도</span>}
+            <span><i className="rm-lg-solid" />같은 분야 순서</span>
+            <span><i className="rm-lg-dash" />다른 분야로 이어지는 길</span>
+            {anyWalked && <span><i className="rm-lg-walk" />들은 길</span>}
+            <span><i className="rm-lg-hot" />선택한 길</span>
+            {anyNext && <span><i className="rm-lg-next" />다음 추천</span>}
+          </div>
+          <span className="rm-hint">드래그로 이동 · Ctrl(⌘)+휠 또는 두 손가락으로 확대</span>
+        </div>
         {!sheet && panel}
       </div>
       {live}

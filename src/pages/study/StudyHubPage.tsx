@@ -115,23 +115,8 @@ export default function StudyHubPage() {
         <div className="study-hub-head">
           <div className="study-hub-title">
             <PageHeading>스터디 자료</PageHeading>
-            <p className="study-hub-lead">관심 있는 주제를 골라 순서대로 따라와 보세요. 로그인하면 다른 기기에서도 강의와 실습을 이어갈 수 있어요.</p>
-            {!user && <p className="study-hub-lead"><Link to="/notices">공개 공지 보기</Link> · 회원 전용 공지는 로그인 후 확인할 수 있습니다.</p>}
+            <p className="study-hub-lead">관심 있는 주제를 골라 순서대로 따라가요. 로그인하면 기기를 바꿔도 이어서 할 수 있어요.</p>
           </div>
-          <Suspense fallback={<div className="study-overview" data-reserve={hasProgress || undefined} aria-hidden="true" />}><StudyHubOverview reserveResume={hasProgress} /></Suspense>
-        </div>
-        {nextChapter?.section && <Link className="study-overview-resume" to={`/study/${nextChapter.id}#${nextChapter.section.id}`}>
-          <ArrowRight size={18} aria-hidden="true" /><span><b>강의 이어가기</b> {STUDIES.find((study) => study.id === nextChapter.id)?.title} · {nextChapter.section.title}</span>
-        </Link>}
-                <div className="study-hub-quick">
-        <Link to="/study/algorithms" className="study-overview-resume">
-          <Code2 size={18} aria-hidden="true" />
-          <span><b>알고리즘 문제</b> 오늘의 문제 · 주간 문제</span>
-          <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-        <Link to="/study/ctf" className="study-overview-resume">
-          <Flag size={18} aria-hidden="true" /><span><b>CTF 문제실</b> 문제 자료 분석 · 플래그 제출</span><ArrowRight size={16} aria-hidden="true" />
-        </Link>
         </div>
         <section className={view === 'map' ? 'rm-section' : 'rm-section rm-section--list'}>
           <a className="rm-skip" href="#study-hub-list" onClick={goList}>강의 목록으로 이동</a>
@@ -139,7 +124,10 @@ export default function StudyHubPage() {
             <div className="rm-seg" role="tablist" aria-label="스터디 보기">
               {(['map', 'list'] as const).map((id) => <button key={id} ref={(node) => { tabRefs.current[id] = node }} type="button" role="tab" id={`study-tab-${id}`} aria-selected={view === id} aria-controls={`study-panel-${id}`} tabIndex={view === id ? 0 : -1} onClick={() => chooseView(id)} onKeyDown={onTabKey}>{id === 'map' ? '지도' : '과목 목록'}</button>)}
             </div>
-            {view === 'map' && <p>선으로 이어진 순서대로 가면 돼요. 과정을 누르면 자세히 볼 수 있어요.</p>}
+            <div className="rm-quick">
+              <Link to="/study/algorithms"><Code2 size={16} aria-hidden="true" />알고리즘 문제</Link>
+              <Link to="/study/ctf"><Flag size={16} aria-hidden="true" />CTF 문제실</Link>
+            </div>
           </div>
           <div role="tabpanel" id="study-panel-map" aria-labelledby="study-tab-map" hidden={view !== 'map'}>
             {view === 'map' && <MapBoundary onList={() => chooseView('list')}>
@@ -148,6 +136,12 @@ export default function StudyHubPage() {
           </div>
         </section>
         <div role="tabpanel" id="study-panel-list" aria-labelledby="study-tab-list" hidden={view !== 'list'}>
+          <div className="study-hub-list-head">
+            <Suspense fallback={<div className="study-overview" aria-hidden="true" />}><StudyHubOverview reserveResume={hasProgress} /></Suspense>
+            {nextChapter?.section && <Link className="study-overview-resume" to={`/study/${nextChapter.id}#${nextChapter.section.id}`}>
+              <ArrowRight size={18} aria-hidden="true" /><span><b>강의 이어가기</b> {STUDIES.find((study) => study.id === nextChapter.id)?.title} · {nextChapter.section.title}</span>
+            </Link>}
+          </div>
         <nav id="study-hub-list" tabIndex={-1} className="study-hub-track-links" aria-label="스터디 분야">
           {tracks.map((track) => <a key={track.id} href={`#study-track-${track.id}`}>{track.title}</a>)}
           <a href="#study-track-certifications">자격증 준비</a>

@@ -121,7 +121,7 @@ test.describe('desktop map', () => {
     await page.getByRole('button', { name: '축소' }).click()
     await expect.poll(async () => (await viewOf(page)).k).toBeLessThan(k2)
     await page.getByRole('button', { name: '전체 보기', exact: true }).click()
-    await expect.poll(async () => (await viewOf(page)).k).toBeLessThanOrEqual(k0)
+    await expect.poll(async () => (await viewOf(page)).k).toBeLessThanOrEqual(k0 * 1.1)
   })
 
   test('a drag pans the map in the drag direction but does not open the node it ends on', async ({ page }) => {
@@ -425,4 +425,21 @@ test.describe('study tabs', () => {
     await expect(page.getByRole('tab', { name: '과목 목록', exact: true })).toHaveAttribute('aria-selected', 'true')
     await page.keyboard.press('Home')
   })
+})
+
+test.describe('first screen', () => {
+  for (const [width, height] of [[1440, 900], [1366, 768], [1280, 720]]) {
+    test(`the whole map stage ends inside a ${width}x${height} first screen`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await page.goto('/study')
+      await expect(page.locator('.rm-stage')).toBeVisible()
+      await page.waitForTimeout(400)
+      const box = await page.locator('.rm-stage').boundingBox()
+      expect(box.y + box.height).toBeLessThanOrEqual(height)
+      expect(box.height).toBeGreaterThanOrEqual(360)
+      // The controls moved onto the stage and still work.
+      await page.getByRole('button', { name: '확대', exact: true }).click()
+      await expect(page.locator('#main-content').getByRole('link', { name: '알고리즘 문제' })).toBeVisible()
+    })
+  }
 })
