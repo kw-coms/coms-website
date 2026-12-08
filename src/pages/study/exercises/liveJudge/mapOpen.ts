@@ -3,16 +3,15 @@ import { useState } from 'react'
 export const OPEN_KEY = 'kwcoms-problem-map-open:v1'
 
 /**
- * Members get the map folded (their list stays where it was); visitors get it open. The choice is remembered.
- * Only the choice is state: what the default is depends on who is looking, which is not known until sign-in is checked,
- * so the default is worked out at render time and never stored by accident.
+ * The map is open for everyone until the reader folds it; that choice is remembered.
+ * Only the choice is stored, never the default, so a later change of default reaches everyone who never chose.
  */
-export function useMapOpen(member: boolean) {
+export function useMapOpen() {
   const [stored, setStored] = useState<'1' | '0' | null>(() => {
     try { const value = localStorage.getItem(OPEN_KEY); if (value === '1' || value === '0') return value } catch { /* ignore */ }
     return null
   })
-  const open = stored === null ? !member : stored === '1'
+  const open = stored === null ? true : stored === '1'
   // The choice also lives in memory, so folding works when storage refuses the write (private mode).
   const toggle = () => {
     const next = open ? '0' : '1'
