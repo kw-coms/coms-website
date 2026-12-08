@@ -2,3 +2,4 @@
 import { captureRoomCodeFromAddress } from './utils/roomCode'
 
 captureRoomCodeFromAddress()
+window.addEventListener('hashchange', captureRoomCodeFromAddress)

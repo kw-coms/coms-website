@@ -75,7 +75,8 @@ function ZoneLink({ id, routes, ...rest }: { id: ZoneId; routes: Record<ZoneId, 
 export default function Room403Hero(props: Props) {
   const { settings, member = false } = props
   const routes = routesFor(member)
-  const here = useRoomPresence(member).data?.count ?? 0
+  const room = useRoomPresence(member)
+  const here = room.isError ? 0 : room.data?.count ?? 0
   const navigate = useNavigate()
   const mobile = useMobile()
   const [hovered, setHovered] = useState<ZoneId | null>(null)

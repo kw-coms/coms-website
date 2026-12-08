@@ -136,6 +136,61 @@ test('leaving and hiding the name show an error and a retry when the save fails'
   await expect(page.getByRole('button', { name: '나가기' })).toHaveCount(0)
 })
 
+test('scanning again in a tab already on the page checks in again and clears the address', async ({ page }) => {
+  const urls = requestUrls(page)
+  await asMember(page)
+  const posted = []
+  await page.route('**/api/room/presence', (route) => route.fulfill({ json: presence() }))
+  await page.route('**/api/room/check-in', async (route) => {
+    posted.push(route.request().postDataJSON().code)
+    await route.fulfill({ json: presence({ mePresent: true, meSince: '2026-12-08T10:00:00' }) })
+  })
+  await page.goto('/room/check-in#code=first-code_1')
+  await expect.poll(() => posted.length).toBe(1)
+  await page.evaluate(() => { window.location.hash = '#code=second-code_2' })
+  await expect.poll(() => posted).toEqual(['first-code_1', 'second-code_2'])
+  await expect(page).toHaveURL(/\/room\/check-in$/)
+  expect(await page.evaluate(() => window.location.href)).not.toContain('second-code_2')
+  expect(urls.filter((url) => url.includes('second-code_2'))).toEqual([])
+})
+
+test('retrying the hide-name save sends the same choice even if the first request went through', async ({ page }) => {
+  await asMember(page)
+  const sent = []
+  let state = presence({ mePresent: true, meSince: '2026-12-08T10:00:00' })
+  await page.route('**/api/room/presence', (route) => route.fulfill({ json: state }))
+  await page.route('**/api/room/preference', async (route) => {
+    const { hideName } = route.request().postDataJSON()
+    sent.push(hideName)
+    state = { ...state, hideName }
+    // The first answer is lost although the server already saved it.
+    if (sent.length === 1) return route.fulfill({ status: 500, json: { message: 'lost' } })
+    return route.fulfill({ json: state })
+  })
+  await page.goto('/room/check-in')
+  await page.getByRole('checkbox', { name: '체크인할 때 이름 숨기기' }).click()
+  await page.getByRole('button', { name: '다시 시도' }).click()
+  await expect.poll(() => sent).toEqual([true, true])
+  await expect(page.getByRole('checkbox', { name: '체크인할 때 이름 숨기기' })).toBeChecked()
+})
+
+test('after losing access the page no longer shows the cached head count', async ({ page }) => {
+  await page.clock.install()
+  await asMember(page)
+  let denied = false
+  await page.route('**/api/room/presence', (route) => denied
+    ? route.fulfill({ status: 404, json: { message: 'Not found' } })
+    : route.fulfill({ json: presence({ count: 7 }) }))
+  await page.goto('/room/check-in')
+  await expect(page.getByText('지금 7명')).toHaveCount(0)
+  await page.getByRole('checkbox', { name: '체크인할 때 이름 숨기기' }).waitFor()
+  denied = true
+  // The page polls every minute; the next poll is the one that finds the access gone.
+  await page.clock.fastForward(61_000)
+  await expect(page.getByRole('checkbox', { name: '체크인할 때 이름 숨기기' })).toHaveCount(0)
+  await expect(page.getByRole('alert')).toBeVisible()
+})
+
 test('an associate member sees no room card, because the room is for full members only', async ({ page }) => {
   await asMember(page)
   await page.route('**/api/room/presence', (route) => route.fulfill({ status: 404, json: { message: 'Not found' } }))

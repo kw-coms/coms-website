@@ -41,7 +41,7 @@ export default function RoomNowCard() {
       {(leave.isError || hide.isError) && (
         <p role="alert" className="room-now__empty">
           저장하지 못했습니다.{' '}
-          <button type="button" onClick={() => (leave.isError ? leave.mutate() : hide.mutate(!data.hideName))}>다시 시도</button>
+          <button type="button" onClick={() => (leave.isError ? leave.mutate() : hide.mutate(Boolean(hide.variables)))}>다시 시도</button>
         </p>
       )}
       <p className="room-now__hint">동아리방의 QR을 찍으면 체크인됩니다. 4시간 뒤에는 자동으로 나간 것으로 처리돼요.</p>

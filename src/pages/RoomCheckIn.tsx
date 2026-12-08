@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DoorOpen } from 'lucide-react'
 import PageHeading from '../components/PageHeading'
 import { useRoomPresence, ROOM_PRESENCE_KEY } from '../hooks/useRoomPresence'
 import { checkInToRoom, checkOutOfRoom, setRoomHideName } from '../services/roomPresenceApi'
-import { forgetRoomCode, peekRoomCode } from '../utils/roomCode'
+import { forgetRoomCode, peekRoomCode, subscribeRoomCode } from '../utils/roomCode'
 
 /**
  * Where the QR in the club room lands: /room/check-in#code=... checks the member in at once. The
@@ -14,9 +14,10 @@ import { forgetRoomCode, peekRoomCode } from '../utils/roomCode'
  */
 export default function RoomCheckIn() {
   const queryClient = useQueryClient()
-  const [code] = useState(peekRoomCode)
+  // Read again whenever a scan stores a new code, also in a tab that was already on this page.
+  const code = useSyncExternalStore(subscribeRoomCode, peekRoomCode, () => '')
   const [error, setError] = useState('')
-  const sent = useRef(false)
+  const sent = useRef('')
   const presence = useRoomPresence(true)
   const update = { onSuccess: (next: unknown) => queryClient.setQueryData(ROOM_PRESENCE_KEY, next) }
   const checkIn = useMutation({
@@ -29,13 +30,15 @@ export default function RoomCheckIn() {
   const hide = useMutation({ mutationFn: setRoomHideName, ...update })
 
   useEffect(() => {
-    if (!code || sent.current || !presence.data) return
-    sent.current = true
+    if (!code) { sent.current = ''; return }
+    if (sent.current === code || !presence.data || presence.isError) return
+    sent.current = code
     if (presence.data.canCheckIn) checkIn.mutate(code)
     else forgetRoomCode()
-  }, [code, presence.data, checkIn])
+  }, [code, presence.data, presence.isError, checkIn])
 
-  const data = presence.data
+  // After an error (a 404 once demoted) the old numbers are not shown.
+  const data = presence.isError ? undefined : presence.data
   const refused = Boolean(code && data && !data.canCheckIn)
   return (
     <div className="mx-auto w-full max-w-xl space-y-4">
@@ -59,7 +62,7 @@ export default function RoomCheckIn() {
         {(leave.isError || hide.isError) && (
           <p role="alert" className="ui-empty mt-4">
             저장하지 못했습니다.{' '}
-            <button type="button" className="underline" onClick={() => (leave.isError ? leave.mutate() : hide.mutate(!data?.hideName))}>다시 시도</button>
+            <button type="button" className="underline" onClick={() => (leave.isError ? leave.mutate() : hide.mutate(Boolean(hide.variables)))}>다시 시도</button>
           </p>
         )}
         {data && (
