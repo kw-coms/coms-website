@@ -95,6 +95,9 @@ class AdminServiceTest {
     private MemberRepository realMemberRepository;
 
     @Autowired
+    private com.coms.backend.repository.WebPushSubscriptionRepository realWebPushSubscriptions;
+
+    @Autowired
     private EligibleMemberRepository realEligibleMemberRepository;
 
     @Autowired
@@ -234,6 +237,28 @@ class AdminServiceTest {
         verify(recruitApplicationRepository).deleteByStudentId("2026123456");
         verify(loginFailureRepository).deleteByStudentId("2026123456");
         verify(memberRepository).delete(user);
+    }
+
+    @Test
+    void withdrawalAndDeletionRemoveWebPushSubscriptionsAndStopPushes() {
+        Member leaving = realMemberRepository.save(existingMember("2026000071", "탈퇴", "leave@example.com"));
+        Member deleted = realMemberRepository.save(existingMember("2026000072", "삭제", "del@example.com"));
+        Member staying = realMemberRepository.save(existingMember("2026000073", "유지", "stay@example.com"));
+        for (Member member : new Member[]{leaving, deleted, staying}) {
+            var row = new com.coms.backend.domain.WebPushSubscription();
+            row.setMemberId(member.getId());
+            row.setEndpoint("https://fcm.googleapis.com/fcm/send/" + member.getStudentId());
+            row.setP256dh("p");
+            row.setAuth("a");
+            realWebPushSubscriptions.save(row);
+        }
+
+        realAdminService.deleteByStudentId("2026000071");
+        realAdminService.deleteMember(deleted.getId());
+
+        assertThat(realWebPushSubscriptions.findByMemberIdOrderByCreatedAtAsc(leaving.getId())).isEmpty();
+        assertThat(realWebPushSubscriptions.findByMemberIdOrderByCreatedAtAsc(deleted.getId())).isEmpty();
+        assertThat(realWebPushSubscriptions.findByMemberIdOrderByCreatedAtAsc(staying.getId())).hasSize(1);
     }
 
     @Test

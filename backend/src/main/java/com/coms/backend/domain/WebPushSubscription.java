@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 /** One browser/device registered for standard Web Push (RFC 8030/8291/8292). */
 @Entity
 @Table(name = "web_push_subscriptions",
-        indexes = @Index(name = "idx_web_push_subscriptions_member", columnList = "member_student_id"),
+        indexes = @Index(name = "idx_web_push_subscriptions_member", columnList = "member_id"),
         uniqueConstraints = @UniqueConstraint(name = "uk_web_push_subscriptions_endpoint", columnNames = "endpoint"))
 public class WebPushSubscription {
 
@@ -22,8 +22,9 @@ public class WebPushSubscription {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "member_student_id", nullable = false, length = 32)
-    private String memberStudentId;
+    // The member's primary key, not the 학번: a later signup that reuses the 학번 is a different member.
+    @Column(name = "member_id", nullable = false)
+    private Long memberId;
 
     @Column(nullable = false, length = 1024)
     private String endpoint;
@@ -44,8 +45,8 @@ public class WebPushSubscription {
     private int failureCount;
 
     public Long getId() { return id; }
-    public String getMemberStudentId() { return memberStudentId; }
-    public void setMemberStudentId(String memberStudentId) { this.memberStudentId = memberStudentId; }
+    public Long getMemberId() { return memberId; }
+    public void setMemberId(Long memberId) { this.memberId = memberId; }
     public String getEndpoint() { return endpoint; }
     public void setEndpoint(String endpoint) { this.endpoint = endpoint; }
     public String getP256dh() { return p256dh; }

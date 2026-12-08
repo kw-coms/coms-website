@@ -1,5 +1,6 @@
 package com.coms.backend.webpush;
 
+import com.coms.backend.domain.Member;
 import com.coms.backend.domain.WebPushSubscription;
 import com.coms.backend.repository.BannedStudentRepository;
 import com.coms.backend.repository.MemberRepository;
@@ -60,12 +61,14 @@ public class WebPushSender {
             if (studentId == null || studentId.isBlank()) {
                 return;
             }
-            List<WebPushSubscription> targets = subscriptions.findByMemberStudentIdOrderByCreatedAtAsc(studentId);
-            if (targets.isEmpty()) {
+            // Subscriptions hang off the member's primary key; a withdrawn member (or a new one that
+            // reuses the 학번) has no row to reach. Banned members stop receiving as well.
+            Long memberId = members.findByStudentId(studentId).map(Member::getId).orElse(null);
+            if (memberId == null || banned.existsByStudentId(studentId)) {
                 return;
             }
-            // Withdrawn or banned members stop receiving even if a stale subscription row remains.
-            if (!members.existsByStudentId(studentId) || banned.existsByStudentId(studentId)) {
+            List<WebPushSubscription> targets = subscriptions.findByMemberIdOrderByCreatedAtAsc(memberId);
+            if (targets.isEmpty()) {
                 return;
             }
             byte[] payload = mapper.writeValueAsBytes(payload(title, body, data));

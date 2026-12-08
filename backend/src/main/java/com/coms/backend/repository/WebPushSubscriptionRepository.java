@@ -9,7 +9,7 @@ import java.util.Optional;
 public interface WebPushSubscriptionRepository extends JpaRepository<WebPushSubscription, Long> {
     Optional<WebPushSubscription> findByEndpoint(String endpoint);
 
-    List<WebPushSubscription> findByMemberStudentIdOrderByCreatedAtAsc(String memberStudentId);
+    List<WebPushSubscription> findByMemberIdOrderByCreatedAtAsc(Long memberId);
 
-    void deleteByMemberStudentId(String memberStudentId);
+    void deleteByMemberId(Long memberId);
 }

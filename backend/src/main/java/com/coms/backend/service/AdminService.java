@@ -272,7 +272,7 @@ public class AdminService {
         notificationEmailRepository.deleteByRecipientStudentId(studentId);
         mobilePushTokenRepository.deleteByMemberStudentId(studentId);
         if (webPushSubscriptionRepository != null) {
-            webPushSubscriptionRepository.deleteByMemberStudentId(studentId);
+            webPushSubscriptionRepository.deleteByMemberId(memberId);
         }
         miniAppDocumentRepository.deleteByOwnerStudentId(studentId);
         teamRandomizerRoomRepository.deleteByOwnerStudentId(studentId);
