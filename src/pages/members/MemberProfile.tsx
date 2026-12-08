@@ -154,7 +154,7 @@ function ProfileHeader({ profile }: { profile: Profile }) {
                   return (
                     <li key={`${link.type}-${index}`}>
                       <a href={link.url} target={link.type === 'EMAIL' ? undefined : '_blank'} rel="noopener noreferrer nofollow" aria-label={label} title={label}
-                        className="member-link-icon inline-flex size-9 items-center justify-center rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] text-[var(--app-muted)] transition hover:border-[var(--app-accent-border)] hover:text-[var(--app-accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]">
+                        className="member-link-icon inline-flex size-11 items-center justify-center rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] text-[var(--app-muted)] transition hover:border-[var(--app-accent-border)] hover:text-[var(--app-accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]">
                         <LinkIcon type={link.type} />
                       </a>
                     </li>
