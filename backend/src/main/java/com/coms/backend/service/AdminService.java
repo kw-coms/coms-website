@@ -67,6 +67,7 @@ public class AdminService {
     private final RefreshSessionService refreshSessionService;
     private final MeetingPollService meetingPollService;
     private final AttendanceService attendanceService;
+    private final RoomPresenceService roomPresenceService;
     private final GatheringService gatheringService;
     private final StudyGroupService studyGroupService;
     private final ClubProjectSocialService clubProjectSocialService;
@@ -87,6 +88,7 @@ public class AdminService {
                         RefreshSessionService refreshSessionService,
                         MeetingPollService meetingPollService,
                         AttendanceService attendanceService,
+                        RoomPresenceService roomPresenceService,
                         GatheringService gatheringService,
                         ClubProjectSocialService clubProjectSocialService,
                         StudyGroupService studyGroupService,
@@ -112,6 +114,7 @@ public class AdminService {
         this.refreshSessionService = refreshSessionService;
         this.meetingPollService = meetingPollService;
         this.attendanceService = attendanceService;
+        this.roomPresenceService = roomPresenceService;
         this.gatheringService = gatheringService;
         this.studyGroupService = studyGroupService;
         this.clubProjectSocialService = clubProjectSocialService;
@@ -227,7 +230,7 @@ public class AdminService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         ensureNotFinalAdmin(member, "마지막 관리자는 삭제할 수 없습니다.");
         DeletedMemberSnapshot snapshot = DeletedMemberSnapshot.from(member);
-        purgePersonalDataForMember(member.getStudentId());
+        purgePersonalDataForMember(member.getId(), member.getStudentId());
         memberRepository.delete(member);
         return snapshot;
     }
@@ -238,7 +241,7 @@ public class AdminService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         ensureNotFinalAdmin(member, "마지막 관리자는 탈퇴할 수 없습니다.");
         DeletedMemberSnapshot snapshot = DeletedMemberSnapshot.from(member);
-        purgePersonalDataForMember(member.getStudentId());
+        purgePersonalDataForMember(member.getId(), member.getStudentId());
         memberRepository.delete(member);
         return snapshot;
     }
@@ -249,7 +252,7 @@ public class AdminService {
      * push tokens. Moderation/audit records (audit logs, promotion logs, deleted-post archive,
      * bans) are intentionally kept.
      */
-    private void purgePersonalDataForMember(String studentId) {
+    private void purgePersonalDataForMember(Long memberId, String studentId) {
         communityService.deleteCommunityDataForMember(studentId);
         clubProjectSocialService.deleteDataForMember(studentId);
         noticeVoteRepository.deleteByStudentId(studentId);
@@ -272,6 +275,8 @@ public class AdminService {
         studyGroupService.deleteDataForMember(studentId);
         // 구독 주소는 회원 PK 에 묶여 있어도, 탈퇴와 함께 바로 지워 되살아날 여지를 없앤다.
         memberRepository.findByStudentId(studentId).ifPresent(m -> calendarFeedTokenRepository.deleteById(m.getId()));
+        // 403호 체크인: 기록과 이름 숨기기 설정은 회원 PK에 묶여 있다.
+        roomPresenceService.deleteDataForMember(memberId);
         // 지원서에는 이름/연락처/이메일이 그대로 남고, 로그인 실패 기록에는 학번과 IP 가 남는다.
         // 둘 다 감사 기록이 아니라 개인정보이므로 탈퇴 시 함께 지운다.
         recruitApplicationRepository.deleteByStudentId(studentId);

@@ -50,6 +50,8 @@ import {
   DrawPage,
   MeetingPollsPage,
   AttendancePage,
+  RoomCheckInPage,
+  RoomQrPage,
 } from './routes/pageWrappers'
 import GlobalNavigation from './components/GlobalNavigation'
 import QuickSearch from './components/QuickSearch'
@@ -244,6 +246,8 @@ function App() {
         <Route path="/monthly-calendar" element={<RequireAuth><MonthlyCalendarPage /></RequireAuth>} />
         <Route path="/weekly" element={<RequireAuth><WeeklyPage /></RequireAuth>} />
         <Route path="/attendance" element={<RequireAuth><AttendancePage /></RequireAuth>} />
+        <Route path="/room/check-in" element={<RequireAuth><RoomCheckInPage /></RequireAuth>} />
+        <Route path="/room/qr" element={<RequireAuth><RoomQrPage /></RequireAuth>} />
         <Route path="/meet" element={<RequireAuth><MeetingPollsPage /></RequireAuth>} />
         <Route path="/meet/:id" element={<RequireAuth><MeetingPollsPage /></RequireAuth>} />
         <Route path="/gatherings" element={<RequireAuth><GatheringsPage /></RequireAuth>} />

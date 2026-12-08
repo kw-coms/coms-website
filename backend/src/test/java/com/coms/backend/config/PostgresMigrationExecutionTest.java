@@ -231,6 +231,25 @@ class PostgresMigrationExecutionTest {
                 .isEqualTo("first");
     }
 
+    /** V148: the room code row exists from the start and a member can hold only one open stay. */
+    @Test
+    void roomPresenceMigrationSeedsTheCodeRowAndAllowsOneOpenStayPerMember() {
+        DataSource dataSource = dataSource();
+        Flyway flyway = Flyway.configure().dataSource(dataSource).locations("classpath:db/migration").cleanDisabled(false).load();
+        flyway.clean();
+        flyway.migrate();
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+
+        Map<String, Object> code = jdbc.queryForMap("SELECT id, code_hash, rotated_at FROM room_checkin_code");
+        assertThat(((Number) code.get("id")).intValue()).isEqualTo(1);
+        assertThat(code.get("code_hash")).isNull();
+        assertThat(code.get("rotated_at")).isNull();
+        assertThat(columnExists(jdbc, "room_checkin_code", "rotated_by_student_id")).isFalse();
+        // The open-stay rule is a partial unique index: stays that are over do not count against it.
+        assertThat(jdbc.queryForObject("SELECT indexdef FROM pg_indexes WHERE indexname = 'uq_room_presence_open'", String.class))
+                .contains("UNIQUE", "left_at IS NULL");
+    }
+
     private static boolean columnExists(JdbcTemplate jdbc, String table, String column) {
         Integer count = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM information_schema.columns WHERE table_name = ? AND column_name = ?",
