@@ -3,6 +3,7 @@ import type { ApiError } from '../services/apiClient'
 import { getCurrentUser, logoutUser } from '../services/authApi'
 import { getMyPermissions } from '../services/permissionsApi'
 import { advanceSessionGeneration, clearSessionHint, hasSessionHint, sessionGeneration, setSessionExpiredHandler } from '../services/apiClient'
+import { releasePushDeviceLocally, releasePushDeviceOnLogout } from '../services/webPush'
 import { setUserContext } from '../services/observability'
 import { queryClient } from '../services/queryClient'
 import { showToast } from '../components/common/Toast'
@@ -71,6 +72,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (!userRef.current) return
       notifyOtherTabs(userRef.current.id)
       forgetDrawStorage(userRef.current.id)
+      void releasePushDeviceLocally()
       setUser(null)
       queryClient.clear()
       showToast({ message: '로그인이 만료되었습니다. 다시 로그인해주세요.' })
@@ -186,6 +188,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     // before the next render from announcing an expiry on top of the caller's own message.
     if (notify) notifyOtherTabs(userRef.current?.id)
     forgetDrawStorage(userRef.current?.id)
+    void releasePushDeviceLocally()
     setUser(null)
     clearSessionHint()
     setLoading(false)
@@ -211,6 +214,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       showToast({ message: '로그아웃 상태를 동기화하지 못했습니다. 잠시 후 다시 시도해주세요.', tone: 'error' })
       return false
     }
+    // Before the session ends, so the server can still be asked to forget this device.
+    await releasePushDeviceOnLogout()
     try {
       await logoutUser()
     } catch {

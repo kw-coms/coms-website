@@ -79,6 +79,22 @@ function applicationServerKey(publicKey: string): Uint8Array {
   return Uint8Array.from(raw, (char) => char.charCodeAt(0))
 }
 
+// Which member turned notifications on for this browser. A different member signing in later must
+// not inherit the device silently, so automatic re-registration only happens for the same one.
+const OWNER_KEY = 'coms.push.owner'
+
+function rememberOwner(memberId: number | string) {
+  try { window.localStorage.setItem(OWNER_KEY, String(memberId)) } catch { /* private mode */ }
+}
+
+function forgetOwner() {
+  try { window.localStorage.removeItem(OWNER_KEY) } catch { /* private mode */ }
+}
+
+function isOwner(memberId: number | string): boolean {
+  try { return window.localStorage.getItem(OWNER_KEY) === String(memberId) } catch { return false }
+}
+
 export type PushSubscribeResult =
   | { status: 'subscribed' }
   | { status: 'denied' }
@@ -87,7 +103,7 @@ export type PushSubscribeResult =
 
 // Must be invoked from an explicit user gesture: Notification.requestPermission only shows a real
 // prompt inside one. Never call this on load.
-export async function subscribeToPush(): Promise<PushSubscribeResult> {
+export async function subscribeToPush(memberId: number | string): Promise<PushSubscribeResult> {
   if (!isPushSupported()) return { status: 'unavailable' }
   let permission: NotificationPermission
   try {
@@ -111,6 +127,7 @@ export async function subscribeToPush(): Promise<PushSubscribeResult> {
       method: 'POST',
       body: JSON.stringify(toServerKeys(subscription)),
     })
+    rememberOwner(memberId)
     return { status: 'subscribed' }
   } catch (err) {
     // Keep the browser and the server in agreement: no half-registered device.
@@ -120,23 +137,42 @@ export async function subscribeToPush(): Promise<PushSubscribeResult> {
   }
 }
 
-export async function unsubscribeFromPush(): Promise<void> {
+// Stops this browser from receiving, asking the server to forget the device first when the
+// session can still do that. Never throws: a failed DELETE must not block logout or the local stop.
+export async function unsubscribeFromPush({ server = true }: { server?: boolean } = {}): Promise<void> {
+  forgetOwner()
   const subscription = await currentSubscription()
   if (!subscription) return
-  try {
-    await requestNoContent('/api/web-push/subscriptions', {
-      method: 'DELETE',
-      body: JSON.stringify({ endpoint: subscription.endpoint }),
-    })
-  } catch {
-    // The server prunes a dead endpoint on its next send; the device still stops below.
+  if (server) {
+    try {
+      await requestNoContent('/api/web-push/subscriptions', {
+        method: 'DELETE',
+        body: JSON.stringify({ endpoint: subscription.endpoint }),
+      })
+    } catch {
+      // The server prunes a dead endpoint on its next send; the device still stops below.
+    }
   }
   await subscription.unsubscribe().catch(() => false)
 }
 
-// An already-subscribed browser is registered again on settings load, so a device that was last
-// used by another account (or whose row was pruned) is bound to whoever is signed in now.
-export async function rebindExistingSubscription(): Promise<void> {
+// Logout while the session is still valid: bounded so a slow network cannot hold logout up.
+export async function releasePushDeviceOnLogout(): Promise<void> {
+  await Promise.race([
+    unsubscribeFromPush().catch(() => undefined),
+    new Promise<void>((resolve) => setTimeout(resolve, 6000)),
+  ])
+}
+
+// The session is already gone (expired, revoked, ended in another tab): the server would refuse the
+// DELETE, so only the browser side is stopped.
+export function releasePushDeviceLocally(): Promise<void> {
+  return unsubscribeFromPush({ server: false }).catch(() => undefined)
+}
+
+// Only the member who enabled notifications on this browser gets it re-registered automatically.
+export async function rebindExistingSubscription(memberId: number | string): Promise<void> {
+  if (!isOwner(memberId)) return
   const subscription = await currentSubscription()
   if (!subscription || Notification.permission !== 'granted') return
   try {

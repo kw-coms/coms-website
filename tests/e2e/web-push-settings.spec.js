@@ -66,8 +66,9 @@ test('turning notifications on registers this device, turning them off removes i
   expect(deleted).toEqual([{ endpoint: 'https://fcm.googleapis.com/fcm/send/device-1' }])
 })
 
-test('an already subscribed browser shows on and is re-bound to the signed-in member', async ({ page }) => {
+test('an already subscribed browser shows on and is re-bound to the member who enabled it', async ({ page }) => {
   await fakePushBrowser(page, { permission: 'granted', subscribed: true })
+  await page.addInitScript(() => localStorage.setItem('coms.push.owner', '1'))
   const posted = []
   await page.route('**/api/web-push/subscriptions', (route) => {
     posted.push(route.request().postDataJSON())
@@ -78,6 +79,21 @@ test('an already subscribed browser shows on and is re-bound to the signed-in me
 
   await expect(toggle(page)).toHaveAttribute('aria-checked', 'true')
   expect(posted).toHaveLength(1)
+})
+
+test('a different member signing in does not inherit the device automatically', async ({ page }) => {
+  await fakePushBrowser(page, { permission: 'granted', subscribed: true })
+  await page.addInitScript(() => localStorage.setItem('coms.push.owner', '99'))
+  const posted = []
+  await page.route('**/api/web-push/subscriptions', (route) => {
+    posted.push(route.request().postDataJSON())
+    return route.fulfill({ status: 204 })
+  })
+
+  await page.goto('/settings')
+
+  await expect(toggle(page)).toBeVisible()
+  expect(posted).toHaveLength(0)
 })
 
 test('a blocked permission explains how to allow it and cannot be toggled', async ({ page }) => {

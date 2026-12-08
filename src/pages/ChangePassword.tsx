@@ -91,6 +91,8 @@ const PUSH_STATE_COPY: Record<PushUiState, string> = {
 // Per-device push opt-in. The state comes from the browser (permission + real subscription), not
 // from a stored flag, so it cannot drift. Permission is only requested from the toggle click.
 function PushNotificationCard({ helperTextClass }: { helperTextClass: string }) {
+  const { user } = useAuth()
+  const memberId = user?.id
   const [state, setState] = useState<PushUiState | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -98,18 +100,18 @@ function PushNotificationCard({ helperTextClass }: { helperTextClass: string }) 
 
   useEffect(() => {
     let mounted = true
-    rebindExistingSubscription()
+    rebindExistingSubscription(memberId)
       .then(readPushEnvironment)
       .then((env) => { if (mounted) setState(resolvePushState(env)) })
     return () => { mounted = false }
-  }, [])
+  }, [memberId])
 
   const handleToggle = async (next: boolean) => {
     if (busy) return
     setBusy(true)
     try {
       if (next) {
-        const result = await subscribeToPush()
+        const result = await subscribeToPush(memberId)
         if (result.status === 'subscribed') {
           showToast({ message: '이 기기에서 알림을 켰습니다.', tone: 'success' })
         } else if (result.status === 'denied') {
