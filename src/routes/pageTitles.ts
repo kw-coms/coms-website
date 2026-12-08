@@ -63,6 +63,7 @@ const ROUTE_LABELS: Array<[pattern: RegExp, label: string | ((...groups: string[
   [/^\/signup$/, '회원가입'],
   [/^\/admin$/, '운영 패널'],
   [/^\/settings$/, '계정 설정'],
+  [/^\/dues$/, '회비 현황'],
   [/^\/recruit$/, '지원하기'],
   [/^\/recruit-notice$/, '모집 공지'],
 ]
