@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { confirmDialog } from '../../components/common/ConfirmDialog'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, Download, Repeat, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Repeat, X } from 'lucide-react'
 import {
   deleteClubActivity,
   deleteRecurringScheduleException,
@@ -66,6 +66,9 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
   // On its own page (/monthly-calendar) this is the only page-level heading, so it is the
   // <h1>; embedded in the home page (compact), which has its own <h1>, it stays an <h2>.
   const Heading = compact ? 'h2' : PageHeading
+  const MonthHeading = compact ? 'h3' : 'h2'
+  const now = new Date()
+  const todayDay = now.getFullYear() === selectedYear && now.getMonth() === selectedMonth ? now.getDate() : null
   const selectedDayEvents = selectedDay ? eventsByDay[selectedDay] || [] : []
   const activeSelectedEventId = selectedDayEvents.some((event) => event.id === selectedEventId) ? selectedEventId : null
   const monthSummary = buildMonthEventSummary({
@@ -85,6 +88,37 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
     setSelectedDay(null)
     setSelectedEventId(null)
     setSelectedYear(nextYear)
+  }
+
+  // Previous / next month, rolling the year over, inside the years the calendar supports.
+  const goToMonth = (offset: number) => {
+    const target = new Date(selectedYear, selectedMonth + offset, 1)
+    if (target.getFullYear() < CALENDAR_MIN_YEAR || target.getFullYear() > CALENDAR_MAX_YEAR) return
+    setYearDraft(null)
+    setSelectedDay(null)
+    setSelectedEventId(null)
+    setSelectedYear(target.getFullYear())
+    setSelectedMonth(target.getMonth())
+  }
+
+  const goToToday = () => {
+    setYearDraft(null)
+    setSelectedYear(now.getFullYear())
+    setSelectedMonth(now.getMonth())
+    setSelectedDay(now.getDate())
+    setSelectedEventId(null)
+  }
+
+  // Arrow keys move between the day numbers (a week per row); Tab still reaches every event.
+  const moveBetweenDays = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement
+    const current = Number(target.dataset?.day)
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key]
+    if (!current || !step) return
+    const next = current + step
+    if (next < 1 || next > calendarMonth.days.length) return
+    event.preventDefault()
+    event.currentTarget.querySelector<HTMLElement>(`[data-day="${next}"]`)?.focus()
   }
 
   const selectCalendarDay = (day) => {
@@ -256,19 +290,21 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
       <div className="mx-auto max-w-7xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="coms-icon coms-board-icon" aria-hidden="true"><CalendarDays size={22} strokeWidth={2} /></span>
             {compact && <p className="apple-eyebrow">Monthly calendar</p>}
             <Heading className="apple-display mt-3 text-4xl sm:text-5xl">동아리 일정 캘린더</Heading>
             <p className="apple-copy mt-4 max-w-2xl text-lg">
               공지사항 목록만으로 놓치기 쉬운 정기 회의, 세미나, 스터디, 발표, 모집 마감, MT/행사를 월별 흐름으로 확인합니다.
             </p>
           </div>
-          <div className="club-calendar-title">
-            <CalendarDays size={18} aria-hidden="true" />
-            <span>{calendarMonth.title}</span>
-          </div>
         </div>
-        <div className="club-calendar-controls mt-5" aria-label="달력 년도와 월 선택">
+        <div className="club-calendar-toolbar mt-6">
+          <div className="club-calendar-nav" role="group" aria-label="달 이동">
+            <button type="button" onClick={() => goToMonth(-1)} aria-label="이전 달"><ChevronLeft size={18} aria-hidden="true" /></button>
+            <MonthHeading className="club-calendar-title" aria-live="polite">{calendarMonth.title}</MonthHeading>
+            <button type="button" onClick={() => goToMonth(1)} aria-label="다음 달"><ChevronRight size={18} aria-hidden="true" /></button>
+            <button type="button" className="club-calendar-today-button" onClick={goToToday}>오늘</button>
+          </div>
+        <div className="club-calendar-controls" aria-label="달력 년도와 월 선택">
           <label>
             <span>년도</span>
             <input
@@ -307,6 +343,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
             <Download size={15} aria-hidden="true" />
             캘린더 내보내기 (.ics)
           </button>
+        </div>
         </div>
 
         <CalendarSubscribePanel loggedIn={Boolean(user)} />
@@ -361,21 +398,24 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
               <span key={weekday}>{weekday}</span>
             ))}
           </div>
-          <div className="club-calendar-grid">
+          <div className="club-calendar-grid" onKeyDown={moveBetweenDays}>
             {Array.from({ length: calendarMonth.leadingBlanks }, (_, index) => (
               <div key={`leading-${index}`} className="club-calendar-day club-calendar-day-empty" aria-hidden="true" />
             ))}
             {calendarMonth.days.map((day) => {
               const dayEvents = eventsByDay[day] || []
               const { visible, overflowCount } = visibleDayEvents(dayEvents, 3)
+              const weekend = (calendarMonth.leadingBlanks + day - 1) % 7 >= 5
               return (
-                <div key={day} className={`club-calendar-day ${dayEvents.length ? 'club-calendar-day-active' : ''} ${selectedDay === day ? 'club-calendar-day-selected' : ''}`}>
+                <div key={day} className={`club-calendar-day ${dayEvents.length ? 'club-calendar-day-active' : ''} ${selectedDay === day ? 'club-calendar-day-selected' : ''} ${todayDay === day ? 'club-calendar-day-today' : ''} ${weekend ? 'club-calendar-day-weekend' : ''}`}>
                   <button
                     type="button"
                     className="club-calendar-day-number"
                     onClick={() => selectCalendarDay(day)}
                     aria-label={`${day}일 일정 보기`}
                     aria-pressed={selectedDay === day}
+                    aria-current={todayDay === day ? 'date' : undefined}
+                    data-day={day}
                   >
                     {day}
                   </button>

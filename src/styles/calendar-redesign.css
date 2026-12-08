@@ -1,0 +1,399 @@
+/* Monthly calendar (/monthly-calendar and the home section).
+   One accent (--app-accent), no category colours, no ornaments: the work is in alignment,
+   figures, a clear "today", and a quiet way of showing a busy day. Loaded after the older
+   calendar rules so it can restate them in one place. */
+
+.club-calendar-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem 1.25rem;
+}
+
+.club-calendar-nav {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.club-calendar-nav button {
+	display: inline-flex;
+	min-width: 2.75rem;
+	min-height: 2.75rem;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid var(--app-hairline);
+	border-radius: var(--r-pill);
+	background: var(--app-surface);
+	color: var(--app-text);
+	font-size: 0.85rem;
+	font-weight: 800;
+	cursor: pointer;
+}
+
+.club-calendar-nav button:hover {
+	background: var(--app-surface-soft);
+}
+
+.club-calendar-nav .club-calendar-today-button {
+	margin-left: 0.5rem;
+	padding: 0 1rem;
+}
+
+.club-calendar-nav .club-calendar-title {
+	display: block;
+	min-width: 9.5rem;
+	min-height: 0;
+	margin: 0;
+	border: 0;
+	background: transparent;
+	padding: 0 0.5rem;
+	box-shadow: none;
+	color: var(--app-text);
+	font-size: 1.6rem;
+	font-weight: 800;
+	letter-spacing: -0.02em;
+	line-height: 1.2;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.club-calendar-controls {
+	margin-top: 0;
+}
+
+/* The grid ------------------------------------------------------------------------ */
+
+.club-calendar-shell {
+	border-radius: var(--r-md);
+	box-shadow: none;
+}
+
+.club-calendar-weekdays {
+	background: var(--app-surface);
+}
+
+.club-calendar-weekdays span {
+	padding: 0.7rem 0.5rem;
+	color: var(--app-muted);
+	font-family: inherit;
+	font-size: 0.78rem;
+	font-weight: 700;
+	letter-spacing: 0;
+}
+
+.club-calendar-day {
+	min-height: 7.6rem;
+	padding: 0.5rem 0.55rem 0.6rem;
+	background: var(--app-surface);
+}
+
+.club-calendar-day-active {
+	background: var(--app-surface);
+}
+
+.club-calendar-day-empty {
+	background: var(--app-surface-soft);
+}
+
+.club-calendar-day-number {
+	width: 1.9rem;
+	height: 1.9rem;
+	border-radius: var(--r-pill);
+	color: var(--app-text);
+	font-size: 0.88rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.club-calendar-day-weekend .club-calendar-day-number {
+	color: var(--app-muted);
+}
+
+/* Having events no longer paints the number: only today does. */
+.club-calendar-day-active .club-calendar-day-number {
+	background: transparent;
+	box-shadow: none;
+	color: var(--app-text);
+}
+
+.club-calendar-day-active.club-calendar-day-weekend .club-calendar-day-number {
+	color: var(--app-muted);
+}
+
+.club-calendar-day-today {
+	background: color-mix(in srgb, var(--app-accent) 5%, var(--app-surface));
+}
+
+.club-calendar-day-today .club-calendar-day-number,
+.club-calendar-day-today.club-calendar-day-active .club-calendar-day-number {
+	background: var(--app-accent);
+	box-shadow: none;
+	color: #fff;
+}
+
+.club-calendar-day-count {
+	position: absolute;
+	top: 0.7rem;
+	right: 0.65rem;
+	color: var(--app-muted);
+	font-size: 0.72rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.club-calendar-day-selected {
+	background: color-mix(in srgb, var(--app-accent) 7%, var(--app-surface));
+	box-shadow: inset 0 0 0 2px var(--app-accent);
+}
+
+.club-calendar-day-selected::after,
+.club-calendar-day-selected-label,
+.club-calendar-event-selected-mark {
+	display: none;
+}
+
+.club-calendar-day-selected .club-calendar-day-number {
+	background: var(--app-text);
+	color: var(--app-bg);
+}
+
+.club-calendar-day-selected.club-calendar-day-today .club-calendar-day-number {
+	background: var(--app-accent);
+	color: #fff;
+}
+
+.club-calendar-day-number:focus-visible,
+.club-calendar-event:focus-visible,
+.club-calendar-event-overflow:focus-visible,
+.club-calendar-nav button:focus-visible {
+	outline: 2px solid var(--app-accent);
+	outline-offset: 2px;
+}
+
+/* Events: a line of text with a bar, not a coloured pill ------------------------------ */
+
+.club-calendar-events {
+	gap: 0.2rem;
+	margin-top: 0.35rem;
+}
+
+.club-calendar-event {
+	min-height: 1.5rem;
+	gap: 0.35rem;
+	border: 0;
+	border-left: 3px solid var(--calendar-event-color, var(--app-accent));
+	border-radius: 0.2rem;
+	background: color-mix(in srgb, var(--calendar-event-color, var(--app-accent)) 9%, transparent);
+	padding: 0.15rem 0.4rem 0.15rem 0.45rem;
+	color: var(--app-text);
+	font-size: 0.78rem;
+	font-weight: 700;
+	transition: none;
+}
+
+.club-calendar-event:hover,
+.club-calendar-event:focus-visible {
+	transform: none;
+	box-shadow: none;
+	background: color-mix(in srgb, var(--calendar-event-color, var(--app-accent)) 18%, transparent);
+}
+
+.club-calendar-event-meta {
+	margin-left: auto;
+	color: var(--app-muted);
+	font-size: 0.7rem;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	opacity: 1;
+}
+
+/* A repeating meeting reads as quieter than a one-off: no fill, the bar is dashed. */
+.club-calendar-event-recurring {
+	border: 0;
+	border-left: 3px dashed var(--calendar-event-color, var(--app-accent));
+	background: transparent;
+}
+
+.club-calendar-event-icon {
+	opacity: 0.6;
+}
+
+.club-calendar-event-canceled {
+	border-left-color: var(--app-muted);
+	background: transparent;
+	color: var(--app-muted);
+}
+
+.club-calendar-event-badge {
+	background: transparent;
+	padding: 0;
+	color: var(--app-muted);
+	font-size: 0.68rem;
+	font-weight: 700;
+}
+
+.club-calendar-event-selected,
+.club-calendar-event-selected:hover,
+.club-calendar-event-selected:focus-visible {
+	background: var(--app-text);
+	border-left-color: var(--app-accent);
+	color: var(--app-bg);
+	box-shadow: none;
+	transform: none;
+}
+
+.club-calendar-event-selected .club-calendar-event-meta {
+	color: color-mix(in srgb, var(--app-bg) 80%, transparent);
+}
+
+/* A multi-day event is one bar across its days, with the title on the first. */
+.club-calendar-event-range {
+	background: color-mix(in srgb, var(--calendar-event-color, var(--app-accent)) 14%, transparent);
+	border-radius: 0;
+	margin-inline: -0.55rem;
+	padding-inline: 0.55rem;
+	border-left-width: 0;
+}
+
+.club-calendar-event-range-start {
+	margin-left: 0;
+	padding-left: 0.45rem;
+	border-left: 3px solid var(--calendar-event-color, var(--app-accent));
+	border-radius: 0.2rem 0 0 0.2rem;
+}
+
+.club-calendar-event-range-end {
+	margin-right: 0;
+	border-radius: 0 0.2rem 0.2rem 0;
+}
+
+.club-calendar-event-range-start.club-calendar-event-range-end {
+	border-radius: 0.2rem;
+}
+
+.club-calendar-event-overflow {
+	min-height: 1.4rem;
+	border: 0;
+	background: transparent;
+	padding: 0 0.45rem;
+	color: var(--app-muted);
+	font-size: 0.72rem;
+	font-weight: 700;
+	text-align: left;
+	font-variant-numeric: tabular-nums;
+}
+
+.club-calendar-event-overflow:hover {
+	color: var(--app-accent-text);
+}
+
+/* Month summary and selected day: lists, not cards ------------------------------------ */
+
+.calendar-month-summary {
+	box-shadow: none;
+}
+
+.calendar-month-summary li {
+	border: 0;
+	border-left: 3px solid var(--app-accent);
+	border-radius: 0.2rem;
+	background: transparent;
+}
+
+.calendar-month-summary li span {
+	font-variant-numeric: tabular-nums;
+}
+
+.club-calendar-mobile-agenda li > span {
+	border-radius: 0.3rem;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Phones ------------------------------------------------------------------------------ */
+
+@media (max-width: 767px) {
+	.club-calendar-toolbar {
+		display: grid;
+		gap: 0.6rem;
+	}
+
+	.club-calendar-nav {
+		display: grid;
+		grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem auto;
+	}
+
+	.club-calendar-nav .club-calendar-title {
+		min-width: 0;
+		font-size: 1.35rem;
+	}
+
+	.club-calendar-day {
+		min-height: 3.6rem;
+		padding: 0.3rem 0.15rem 0.4rem;
+	}
+
+	.club-calendar-day-count {
+		display: none;
+	}
+
+	.club-calendar-day-number {
+		width: 1.75rem;
+		height: 1.75rem;
+		margin-inline: auto;
+		display: flex;
+		font-size: 0.8rem;
+	}
+
+	/* Events become dots under the number; the agenda above lists them in full. */
+	.club-calendar-events {
+		flex-direction: row;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.2rem;
+		margin-top: 0.15rem;
+	}
+
+	.club-calendar-event,
+	.club-calendar-event-range,
+	.club-calendar-event-recurring,
+	.club-calendar-event-canceled {
+		width: 0.42rem;
+		min-width: 0;
+		height: 0.42rem;
+		min-height: 0;
+		margin: 0;
+		border: 0;
+		border-radius: 50%;
+		background: var(--calendar-event-color, var(--app-accent));
+		padding: 0;
+		overflow: hidden;
+		color: transparent;
+	}
+
+	.club-calendar-event-recurring {
+		background: transparent;
+		box-shadow: inset 0 0 0 1.5px var(--calendar-event-color, var(--app-accent));
+	}
+
+	.club-calendar-event-canceled {
+		background: var(--app-muted);
+		opacity: 0.5;
+	}
+
+	.club-calendar-event-selected {
+		background: var(--app-text);
+	}
+
+	.club-calendar-event-title,
+	.club-calendar-event-meta,
+	.club-calendar-event-icon,
+	.club-calendar-event-badge {
+		display: none;
+	}
+
+	.club-calendar-event-overflow {
+		display: none;
+	}
+}
