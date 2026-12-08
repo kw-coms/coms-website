@@ -80,6 +80,8 @@ interface ScheduleItem {
   kind?: string
   id?: string | number
   title?: string
+  description?: string
+  categoryName?: string
   eventDate?: string | null
   endDate?: string | null
   startTime?: string
@@ -124,6 +126,9 @@ export function buildCalendarDayEvents({ calendarMonth, scheduleItems = [], recu
           sourceType: 'date',
           id: `schedule-${item.id}-${dateKey}`,
           title: item.title,
+          // Only what the activity has, so the day panel never prints an empty line.
+          ...(item.description ? { description: item.description } : {}),
+          ...(item.categoryName ? { categoryName: item.categoryName } : {}),
           date: dateKey,
           startDate: toLocalDateString(startDate),
           endDate: toLocalDateString(endDate),

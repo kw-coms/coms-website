@@ -728,9 +728,10 @@ test.describe('phone layouts', () => {
       return route.fulfill({ json: here ? [{ recurringScheduleId: 3, date: '2026-07-06', title: '정기 회의', category: 'MEETING', startTime: '18:00', endTime: '19:00', location: '동아리방' }] : [] })
     })
     await page.goto('/monthly-calendar')
-    await expect(page.getByTestId('calendar-mobile-agenda')).toBeVisible()
-    await expect(page.getByTestId('calendar-month-summary')).toBeHidden()
-    await expect(page.locator('li:visible').filter({ hasText: '정기 회의' }).filter({ hasNot: page.locator('.club-calendar-event') })).toHaveCount(1)
+    await page.getByRole('button', { name: '6일 일정 보기', exact: true }).click()
+    await expect(page.getByTestId('calendar-agenda')).toBeVisible()
+    await expect(page.locator('.calendar-month-summary, .club-calendar-mobile-agenda')).toHaveCount(0)
+    await expect(page.locator('.cal-row').filter({ hasText: '정기 회의' })).toHaveCount(1)
   })
 
   test('community: secondary actions live in one menu and the first post is on the first screen', async ({ page }) => {

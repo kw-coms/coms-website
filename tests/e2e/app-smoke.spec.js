@@ -3281,12 +3281,12 @@ test('signed-in members see real activity records and schedule events', async ({
   await expect(page.getByText('운영진 등록 회의')).toHaveCount(0)
 
   await page.goto('/monthly-calendar')
-  await expect(page.locator('.club-calendar-event-title').filter({ hasText: '운영진 등록 회의' })).toBeVisible()
+  await expect(page.locator('.cal-event').filter({ hasText: '운영진 등록 회의' })).toBeVisible()
   await expect(page.getByText('다음 해 프로젝트 발표회')).toHaveCount(0)
   await page.getByLabel('년도 선택').fill('2027')
   await page.getByLabel('월 선택', { exact: true }).selectOption({ label: '7월' })
   await expect(page.locator('.club-calendar-title').getByText('2027년 7월')).toBeVisible()
-  await expect(page.locator('.club-calendar-event-title').filter({ hasText: '다음 해 프로젝트 발표회' })).toBeVisible()
+  await expect(page.locator('.cal-event').filter({ hasText: '다음 해 프로젝트 발표회' })).toBeVisible()
   await expect(page.getByText('운영진 등록 회의')).toHaveCount(0)
   await expect(page.getByText('로그인 하세요')).toHaveCount(0)
 })
@@ -3380,8 +3380,7 @@ test('admin can add a schedule directly from the monthly calendar', async ({ pag
   })
 
   await page.goto('/monthly-calendar')
-  await expect(page.getByText('이번 달 예정 일정')).toBeVisible()
-  await expect(page.locator('.calendar-month-summary').getByText('수정 전 회의')).toBeVisible()
+  await expect(page.locator('.cal-event').filter({ hasText: '수정 전 회의' })).toBeVisible()
 
   await page.getByLabel('일정 제목').fill('캘린더 직접 등록 회의')
   await page.getByLabel('시작일').fill('2026-06-24')
@@ -3401,7 +3400,7 @@ test('admin can add a schedule directly from the monthly calendar', async ({ pag
     endTime: '19:30',
     colorHex: '#ff9f0a',
   })
-  const createdEvent = page.locator('.club-calendar-event').filter({ hasText: '캘린더 직접 등록 회의' })
+  const createdEvent = page.locator('.cal-event').filter({ hasText: '캘린더 직접 등록 회의' })
   await expect(createdEvent).toBeVisible()
   await expect(createdEvent).toHaveAttribute('style', /--calendar-event-color: #ff9f0a/)
 
@@ -3420,7 +3419,7 @@ test('admin can add a schedule directly from the monthly calendar', async ({ pag
     endTime: '19:30',
     colorHex: '#34c759',
   })
-  await expect(page.locator('.club-calendar-event-title').filter({ hasText: '수정 후 회의' })).toBeVisible()
+  await expect(page.locator('.cal-event').filter({ hasText: '수정 후 회의' })).toBeVisible()
 
   page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: '날짜 일정 삭제' }).click()
@@ -4506,15 +4505,21 @@ test('monthly calendar renders recurring schedule occurrences for the selected m
   await page.getByLabel('월 선택', { exact: true }).selectOption({ label: '7월' })
 
   await expect(page.locator('.club-calendar-title').getByText('2026년 7월')).toBeVisible()
-  const recurringEvents = page.locator('.club-calendar-event-recurring').filter({ hasText: '정기 회의' })
+  const recurringEvents = page.locator('.cal-event-recurring').filter({ hasText: '정기 회의' })
   await expect(recurringEvents).toHaveCount(3)
-  await expect(recurringEvents.first().getByText('18:00~19:00')).toBeVisible()
-  await expect(recurringEvents.first().getByText('@동아리방')).toHaveCount(0)
-  await expect(page.locator('.club-calendar-event-badge', { hasText: '취소됨' })).toBeVisible()
+  await expect(page.locator('.cal-event-canceled')).toHaveCount(1)
+
+  const panel = page.getByTestId('calendar-agenda')
+  await page.getByRole('button', { name: '13일 일정 보기' }).click()
+  await expect(panel.locator('.cal-row')).toContainText('18:00')
+  await expect(panel.locator('.cal-row')).toContainText('19:00')
+  await expect(panel.locator('.cal-row-sub')).toHaveText('동아리방 · 매주 월')
+  await page.getByRole('button', { name: '20일 일정 보기' }).click()
+  await expect(panel.locator('.cal-row-sub')).toContainText('취소됨')
 
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(page.getByTestId('calendar-mobile-agenda')).toBeVisible()
-  await expect(page.getByTestId('calendar-mobile-agenda')).toContainText('정기 회의')
+  await expect(panel).toBeVisible()
+  await expect(panel).toContainText('정기 회의')
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
 })
 
@@ -4547,16 +4552,11 @@ test('monthly calendar paints the selected date and recurring occurrence', async
 
   const dayButton = page.getByRole('button', { name: '13일 일정 보기' })
   await dayButton.click()
-  await expect(dayButton.locator('..')).toHaveClass(/club-calendar-day-selected/)
-  await expect(dayButton.locator('..').locator('.club-calendar-day-selected-label')).toHaveText('선택한 날짜')
-
-  const recurringEvent = page.locator('.club-calendar-event-recurring').filter({ hasText: '정기 회의' })
-  await recurringEvent.click()
-  await expect(recurringEvent).toHaveAttribute('aria-pressed', 'true')
-  await expect(recurringEvent).toHaveClass(/club-calendar-event-selected/)
-  await expect(recurringEvent.locator('.club-calendar-event-selected-mark')).toHaveText('선택됨')
-  await expect(page.locator('.calendar-day-detail-selected').filter({ hasText: '정기 회의' })).toBeVisible()
-  await expect(page.locator('.calendar-day-detail-selected').locator('.calendar-day-detail-selected-badge')).toHaveText('선택한 일정')
+  await expect(dayButton).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.cal-day-selected')).toHaveCount(1)
+  await expect(page.locator('.cal-day-selected').getByRole('button', { name: '13일 일정 보기' })).toBeVisible()
+  await expect(page.locator('.cal-event-recurring').filter({ hasText: '정기 회의' })).toBeVisible()
+  await expect(page.getByTestId('calendar-agenda').locator('.cal-row').filter({ hasText: '정기 회의' })).toContainText('18:00')
 })
 
 test('admin can set and clear one-date recurring schedule exceptions', async ({ page }) => {

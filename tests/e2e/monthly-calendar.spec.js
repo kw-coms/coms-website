@@ -1,8 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { asMember, mockOptionalApis } from './visualSupport.js'
+import { asMember, mockAdminApis, mockOptionalApis } from './visualSupport.js'
 
-// /monthly-calendar: the month grid, today, dense days, keyboard use, 390px. Dates are fixed to
+// /monthly-calendar: the month grid with its day panel, today preselected, dense days, keyboard use, 390px. Dates are fixed to
 // Tuesday 2026-12-15 so "today" and the month layout never change under the test.
 // Set SHOT_DIR (and SHOT_PREFIX) to also write screenshots, for design review.
 
@@ -12,7 +12,7 @@ const busy = [
   sched(2, '해커톤 발표', '2026-12-15', { startTime: '14:00', endTime: '17:00' }),
   sched(3, '모집 마감', '2026-12-15', { startTime: '23:59' }),
   sched(4, '스터디 중간 점검', '2026-12-15', { startTime: '19:00', endTime: '20:00' }),
-  sched(5, '프로젝트 데모', '2026-12-15', { startTime: '16:00' }),
+  sched(5, '오전 스터디', '2026-12-15', { startTime: '09:30', endTime: '11:00', description: '알고리즘 3주차 문제를 같이 풉니다.', categoryName: '스터디' }),
   sched(6, '동계 MT', '2026-12-18', { endDate: '2026-12-20' }),
   sched(7, '알고리즘 모의고사', '2026-12-09', { startTime: '18:00', endTime: '20:00' }),
   sched(8, '운영진 회의', '2026-12-04', { startTime: '20:00' }),
@@ -50,7 +50,8 @@ for (const [theme, label] of [['light', '라이트'], ['dark', '다크']]) {
       await expect(page.getByText('해커톤 발표').first()).toBeAttached()
       await shot(page, `${device}-${theme}-busy`)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
-      if (device === 'desktop') await page.getByRole('button', { name: '15일 일정 보기' }).click()
+      await page.getByRole('button', { name: '23일 일정 보기' }).click()
+      await expect(page.getByTestId('calendar-agenda')).toContainText('종강총회')
       await shot(page, `${device}-${theme}-busy-selected`)
       await page.unroute('**/api/club-activities')
       await page.unroute('**/api/club-activities/schedule**')
@@ -64,29 +65,96 @@ for (const [theme, label] of [['light', '라이트'], ['dark', '다크']]) {
   }
 }
 
-test('today is marked, days and events are reachable by keyboard, and nothing serious fails axe', async ({ page }) => {
+test('today is preselected and the panel lists its day: times, one subtitle line, 진행 중', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await open(page, busy, weekly)
   const today = page.getByRole('button', { name: '15일 일정 보기' })
   await expect(today).toHaveAttribute('aria-current', 'date')
-  await today.focus()
+  await expect(today).toHaveAttribute('aria-pressed', 'true')
+  const panel = page.getByTestId('calendar-agenda')
+  await expect(panel.locator('.cal-panel-day')).toHaveText('15')
+  await expect(panel.locator('.cal-panel-meta')).toHaveText('화요일 · 일정 4개')
+  await expect(panel.locator('.cal-row')).toHaveCount(4)
+  const first = panel.locator('.cal-row').first()
+  await expect(first).toContainText('09:30')
+  await expect(first).toContainText('11:00')
+  await expect(first).toContainText('오전 스터디')
+  await expect(first).toContainText('진행 중')
+  await expect(first.locator('.cal-row-sub')).toHaveText('스터디')
+  await expect(first.locator('.cal-row-desc')).toHaveText('알고리즘 3주차 문제를 같이 풉니다.')
+  await expect(panel.locator('.cal-row').last()).toContainText('23:59')
+  await expect(panel.locator('.cal-row').last()).toContainText('마감')
+  await expect(panel).not.toContainText('날짜 일정')
+  await expect(page.locator('.calendar-month-summary, .club-calendar-mobile-agenda')).toHaveCount(0)
+})
+
+test('arrow keys move between days, Enter picks a day, and an empty day points at the next event', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open(page, busy, weekly)
+  await page.getByRole('button', { name: '15일 일정 보기' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('button', { name: '17일 일정 보기' })).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('button', { name: '선택한 날짜 닫기' })).toBeVisible()
-  await expect(page.locator('.calendar-day-detail')).toContainText('해커톤 발표')
-  await page.getByRole('button', { name: '해커톤 발표' }).first().focus()
-  await page.keyboard.press('Enter')
-  await expect(page.getByRole('button', { name: '해커톤 발표' }).first()).toHaveAttribute('aria-pressed', 'true')
+  const panel = page.getByTestId('calendar-agenda')
+  await expect(panel).toContainText('이 날은 일정이 없어요')
+  await expect(panel).toContainText('다음 일정: 12월 18일 동계 MT')
+  await expect(panel.getByRole('region', { name: '이번 달 남은 일정' })).toContainText('종강총회')
+  await panel.getByRole('button', { name: /다음 일정/ }).click()
+  await expect(panel.locator('.cal-panel-day')).toHaveText('18')
+  await expect(panel.locator('.cal-row')).toContainText('동계 MT')
+  await expect(panel.locator('.cal-row-sub')).toContainText('12월 18일')
+  await page.waitForTimeout(250) // the 120ms panel fade must be over, axe reads blended colours
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
   expect(results.violations.filter((v) => ['serious', 'critical'].includes(v.impact)).map((v) => `${v.id}:${v.nodes.map((n) => n.html.slice(0, 90)).join(' | ')}`)).toEqual([])
 })
 
-test('dark mode: no colour-contrast violations with today, a selected day and a selected event', async ({ page }) => {
+test('a canceled recurring meeting is struck through, and on a phone the panel sits under the grid', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page, busy, weekly)
+  await page.getByRole('button', { name: '23일 일정 보기' }).click()
+  const panel = page.getByTestId('calendar-agenda')
+  const canceled = panel.locator('.cal-row-canceled')
+  await expect(canceled).toContainText('정기 회의')
+  await expect(canceled).toContainText('매주 수')
+  await expect(canceled).toContainText('취소됨')
+  expect(await canceled.locator('strong').last().evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('line-through')
+  const [grid, panelBox] = await Promise.all([page.locator('.cal-grid').boundingBox(), panel.boundingBox()])
+  expect(panelBox.y).toBeGreaterThanOrEqual(grid.y + grid.height - 1)
+  const cell = await page.locator('.cal-day').nth(10).boundingBox()
+  expect(Math.abs(cell.width - cell.height)).toBeLessThanOrEqual(1)
+})
+
+test('dark mode: no colour-contrast violations with today, a selected day and the panel', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.addInitScript(() => localStorage.setItem('kwcoms-theme-mode:v2', 'dark'))
   await open(page, busy, weekly)
-  await page.getByRole('button', { name: '15일 일정 보기' }).click()
-  await page.getByRole('button', { name: '해커톤 발표' }).first().click()
+  await page.getByRole('button', { name: '18일 일정 보기' }).click()
   await page.mouse.move(0, 0)
+  await page.waitForTimeout(250) // the 120ms panel fade must be over, axe reads blended colours
   const results = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
   expect(results.violations.map((v) => `${v.id}:${v.nodes.map((n) => n.html.slice(0, 90)).join(' | ')}`)).toEqual([])
 })
+
+for (const theme of ['light', 'dark']) {
+  test(`home scenes (${theme}): the compact calendar is the grid alone, with no panel and no overflow`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.addInitScript((mode) => { localStorage.setItem('kwcoms-theme-mode:v2', mode); localStorage.setItem('kwcoms-home-layout:v1', 'scenes') }, theme)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.clock.setFixedTime(new Date('2026-12-15T10:00:00+09:00'))
+    await mockAdminApis(page)
+    await page.unroute('**/api/club-activities/schedule**')
+    await page.route('**/api/club-activities', (route) => route.fulfill({ json: busy }))
+    await page.route('**/api/club-activities/schedule**', (route) => route.fulfill({ json: weekly }))
+    await page.addInitScript(() => window.sessionStorage.setItem('coms.intro.played:v1', '1'))
+    await page.goto('/')
+    const calendar = page.locator('.scene-members__calendar')
+    await calendar.scrollIntoViewIfNeeded()
+    await expect(calendar.locator('.cal-grid')).toBeVisible()
+    await expect(calendar.locator('.cal-event').first()).toBeVisible()
+    await expect(page.getByTestId('calendar-agenda')).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    await calendar.locator('.cal-board').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 90))
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${process.env.SHOT_PREFIX || 'shot'}-home-${theme}.png` })
+  })
+}
