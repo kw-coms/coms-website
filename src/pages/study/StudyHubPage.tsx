@@ -117,13 +117,15 @@ export default function StudyHubPage() {
             <PageHeading>스터디 자료</PageHeading>
           </div>
         </div>
-        <section className={view === 'map' ? 'rm-section' : 'rm-section rm-section--list'}>
+        <section className={view === 'map' ? 'rm-section' : 'rm-section rm-section--list'} aria-labelledby="study-map-title">
+          <h2 id="study-map-title" className="sr-only">스터디 지도</h2>
           <a className="rm-skip" href="#study-hub-list" onClick={goList}>강의 목록으로 이동</a>
           <div className="rm-section-head">
             <div className="rm-seg" role="tablist" aria-label="스터디 보기">
               {(['map', 'list'] as const).map((id) => <button key={id} ref={(node) => { tabRefs.current[id] = node }} type="button" role="tab" id={`study-tab-${id}`} aria-selected={view === id} aria-controls={`study-panel-${id}`} tabIndex={view === id ? 0 : -1} onClick={() => chooseView(id)} onKeyDown={onTabKey}>{id === 'map' ? '지도' : '과목 목록'}</button>)}
             </div>
             <div className="rm-quick">
+              {view === 'map' && nextChapter?.section && <Link to={`/study/${nextChapter.id}#${nextChapter.section.id}`} title={`${STUDIES.find((study) => study.id === nextChapter.id)?.title} · ${nextChapter.section.title}`}><ArrowRight size={16} aria-hidden="true" />강의 이어가기</Link>}
               <Link to="/study/algorithms"><Code2 size={16} aria-hidden="true" />알고리즘 문제</Link>
               <Link to="/study/ctf"><Flag size={16} aria-hidden="true" />CTF 문제실</Link>
             </div>
