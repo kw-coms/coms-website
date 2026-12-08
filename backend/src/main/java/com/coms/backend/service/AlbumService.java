@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
 public class AlbumService {
 
     private static final Logger log = LoggerFactory.getLogger(AlbumService.class);
-    static final int MAX_FILES_PER_REQUEST = 20;
+    public static final int MAX_FILES_PER_REQUEST = 20;
     static final int MAX_UPLOADS_PER_DAY = 100;
     static final long MAX_ALBUM_BYTES = 500L * 1024 * 1024;
 
@@ -149,14 +149,20 @@ public class AlbumService {
         long albumBytes = photos.totalBytes(album.getId());
         List<AlbumDtos.Photo> uploaded = new ArrayList<>();
         List<AlbumDtos.Rejected> rejected = new ArrayList<>();
+        boolean busy = false;
         for (MultipartFile file : files) {
             String name = MediaUploadValidator.cleanOriginalFilename(file);
+            if (busy) {
+                // The processor was full for this request already; waiting again per photo would hold it for minutes.
+                rejected.add(new AlbumDtos.Rejected(name, new AlbumImageProcessor.BusyException().getReason()));
+                continue;
+            }
             if (today >= MAX_UPLOADS_PER_DAY) {
                 rejected.add(new AlbumDtos.Rejected(name, "하루에 올릴 수 있는 사진 수(" + MAX_UPLOADS_PER_DAY + "장)를 넘었습니다."));
                 continue;
             }
             try {
-                AlbumImageProcessor.Processed processed = images.process(file.getBytes());
+                AlbumImageProcessor.Processed processed = images.processUpload(file);
                 long size = (long) processed.display().length + processed.thumb().length;
                 if (albumBytes + size > MAX_ALBUM_BYTES) {
                     rejected.add(new AlbumDtos.Rejected(name, "이 사진첩의 저장 용량이 가득 찼습니다. 운영진에게 알려 주세요."));
@@ -166,6 +172,14 @@ public class AlbumService {
                 today++;
                 albumBytes += size;
                 uploaded.add(toPhoto(photo, uploader));
+            } catch (AlbumImageProcessor.BusyException e) {
+                // Nothing was stored yet: tell the client to retry the request as a whole. Otherwise
+                // keep what already went in and report this photo as one to send again.
+                if (uploaded.isEmpty()) {
+                    throw e;
+                }
+                busy = true;
+                rejected.add(new AlbumDtos.Rejected(name, e.getReason()));
             } catch (ResponseStatusException e) {
                 rejected.add(new AlbumDtos.Rejected(name, e.getReason() == null ? "올리지 못했습니다." : e.getReason()));
             } catch (IOException e) {

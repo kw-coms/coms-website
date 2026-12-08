@@ -1,6 +1,7 @@
 package com.coms.backend.service;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import javax.imageio.ImageIO;
@@ -9,12 +10,22 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.zip.CRC32;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class AlbumImageProcessorTest {
 
@@ -120,6 +131,102 @@ class AlbumImageProcessorTest {
         big[2] = (byte) 0xFF;
 
         assertThatThrownBy(() -> processor.process(big)).isInstanceOf(ResponseStatusException.class).hasMessageContaining("15MB");
+    }
+
+    @Test
+    void aDeclaredSizeOverTheLimitIsRefusedBeforeAnythingIsRead() throws Exception {
+        MultipartFile file = mock(MultipartFile.class);
+        when(file.getSize()).thenReturn(AlbumImageProcessor.MAX_BYTES + 1);
+
+        assertThatThrownBy(() -> processor.processUpload(file)).isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("15MB");
+
+        verify(file, never()).getInputStream();
+        verify(file, never()).getBytes();
+    }
+
+    @Test
+    void aClientThatUnderstatesItsSizeIsStillCutAtTheLimit() throws Exception {
+        AtomicLong served = new AtomicLong();
+        InputStream endless = new InputStream() {
+            @Override
+            public int read() {
+                served.incrementAndGet();
+                return 0;
+            }
+
+            @Override
+            public int read(byte[] buffer, int offset, int length) {
+                served.addAndGet(length);
+                return length;
+            }
+        };
+        MultipartFile file = mock(MultipartFile.class);
+        when(file.getSize()).thenReturn(100L);
+        when(file.getInputStream()).thenReturn(endless);
+
+        assertThatThrownBy(() -> processor.processUpload(file)).isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("15MB");
+
+        assertThat(served.get()).isLessThanOrEqualTo(AlbumImageProcessor.MAX_BYTES + 1);
+        verify(file, never()).getBytes();
+    }
+
+    @Test
+    void aValidUploadIsReadThroughTheBoundedStream() throws Exception {
+        byte[] jpeg = image("jpg", 40, 30, BufferedImage.TYPE_INT_RGB);
+        MultipartFile file = mock(MultipartFile.class);
+        when(file.getSize()).thenReturn((long) jpeg.length);
+        when(file.getInputStream()).thenAnswer(invocation -> new ByteArrayInputStream(jpeg));
+
+        assertThat(processor.processUpload(file).display()).isNotEmpty();
+        verify(file, never()).getBytes();
+    }
+
+    @Test
+    void onlyAFewPhotosAreProcessedAtOnceAndTheRestAreTurnedAway() throws Exception {
+        AlbumImageProcessor limited = new AlbumImageProcessor(2, 80);
+        CountDownLatch holding = new CountDownLatch(2);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            for (int i = 0; i < 2; i++) {
+                pool.submit(() -> limited.withSlot(() -> {
+                    holding.countDown();
+                    try {
+                        release.await(10, TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    return null;
+                }));
+            }
+            assertThat(holding.await(5, TimeUnit.SECONDS)).isTrue();
+            byte[] jpeg = image("jpg", 10, 10, BufferedImage.TYPE_INT_RGB);
+
+            assertThatThrownBy(() -> limited.process(jpeg)).isInstanceOf(AlbumImageProcessor.BusyException.class)
+                    .satisfies(e -> assertThat(((ResponseStatusException) e).getStatusCode().value()).isEqualTo(503));
+
+            release.countDown();
+            pool.shutdown();
+            assertThat(pool.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
+            assertThat(limited.process(jpeg).display()).as("the slot is given back").isNotEmpty();
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void bigPhotosAreDecodedAlreadyShrunkButNeverBelowTheDisplaySize() throws Exception {
+        assertThat(AlbumImageProcessor.subsampleFor(4000, 3000)).isEqualTo(1);
+        assertThat(AlbumImageProcessor.subsampleFor(6000, 4000)).isEqualTo(2);
+        assertThat(AlbumImageProcessor.subsampleFor(8000, 6000)).isEqualTo(3);
+        assertThat(AlbumImageProcessor.subsampleFor(100, 100)).isEqualTo(1);
+
+        AlbumImageProcessor.Processed processed = processor.process(image("jpg", 6000, 4000, BufferedImage.TYPE_INT_RGB));
+        assertThat(processed.width()).isEqualTo(2048);
+        assertThat(processed.height()).isBetween(1360, 1366);
     }
 
     private static byte[] pngHeaderOnly(int width, int height) {

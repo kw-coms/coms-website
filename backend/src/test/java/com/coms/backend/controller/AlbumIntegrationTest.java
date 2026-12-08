@@ -244,4 +244,14 @@ class AlbumIntegrationTest {
                 .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
         assertThat(photos.findByUploaderMemberId(staying.getId())).hasSize(1);
     }
+
+    @Test
+    void moreThanTwentyPhotosInOneRequestAreRefused() throws Exception {
+        Album album = album(false);
+        Member uploader = member("2099100092", Member.Role.USER);
+        MockMultipartFile[] many = new MockMultipartFile[21];
+        for (int i = 0; i < many.length; i++) many[i] = file("p" + i + ".jpg", jpeg());
+
+        upload(album, login(uploader), many).andExpect(status().isBadRequest());
+    }
 }
