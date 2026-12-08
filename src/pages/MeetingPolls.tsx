@@ -55,7 +55,8 @@ import { Skeleton, SkeletonGroup } from '../components/common/Skeleton'
  */
 
 const POLLS_KEY = ['meeting-polls']
-const pollKey = (id: number | string) => [...POLLS_KEY, String(id)]
+// A poll's detail (who answered what) is cached per viewer, so a second account in the same tab never meets the first one's copy.
+const pollKey = (id: number | string, viewer?: number | string | null) => [...POLLS_KEY, 'detail', String(viewer ?? ''), String(id)]
 const TIME_OPTIONS = timeOptions()
 const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토']
 
@@ -179,6 +180,7 @@ function PollList() {
 
 function CreatePollForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: (detail: MeetingPollDetail) => void }) {
   const queryClient = useQueryClient()
+  const { user: viewer } = useAuth()
   const today = useMemo(() => new Date(), [])
   const todayIso = toIsoDate(today)
   const lastIso = toIsoDate(new Date(today.getFullYear() + 1, today.getMonth(), today.getDate()))
@@ -194,7 +196,7 @@ function CreatePollForm({ onCancel, onCreated }: { onCancel: () => void; onCreat
     mutationFn: createMeetingPoll,
     onSuccess: (detail) => {
       queryClient.invalidateQueries({ queryKey: POLLS_KEY })
-      queryClient.setQueryData(pollKey(detail.poll.id), detail)
+      queryClient.setQueryData(pollKey(detail.poll.id, viewer?.id), detail)
       showToast({ message: '일정 조율을 만들었습니다. 가능한 시간을 칠해 주세요.', tone: 'success' })
       onCreated(detail)
     },
@@ -307,8 +309,11 @@ function PollView({ id }: { id: string }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { user } = useAuth()
-  const pollQuery = useQuery({ queryKey: pollKey(id), queryFn: () => getMeetingPoll(id) })
-  const detail = pollQuery.data
+  const viewerId = user?.id
+  const pollQuery = useQuery({ queryKey: pollKey(id, viewerId), queryFn: () => getMeetingPoll(id), enabled: viewerId != null })
+  // After the server answers 403/404 (left the group, removed), the copy kept from before is not shown any more.
+  const denied = pollQuery.isError && [403, 404].includes((pollQuery.error as { status?: number } | null)?.status ?? 0)
+  const detail = denied ? undefined : pollQuery.data
   const poll = detail?.poll
   const savedSlots = useMemo(() => {
     if (!detail) return ''
@@ -324,24 +329,32 @@ function PollView({ id }: { id: string }) {
   const [focusIndex, setFocusIndex] = useState<number | null>(null)
 
   const apply = (next: MeetingPollDetail) => {
-    queryClient.setQueryData(pollKey(id), next)
+    queryClient.setQueryData(pollKey(id, viewerId), next)
     queryClient.invalidateQueries({ queryKey: POLLS_KEY, exact: true })
     setDraft(null)
+  }
+  // A 409 means the leader confirmed a date meanwhile: reload the poll so the grid turns read-only.
+  const refreshAfterConflict = (err: Error) => {
+    if ((err as { status?: number }).status === 409) {
+      void queryClient.invalidateQueries({ queryKey: pollKey(id, viewerId) })
+      void queryClient.invalidateQueries({ queryKey: ['study'] })
+      setDraft(null)
+    }
   }
   const saveMutation = useMutation({
     mutationFn: (slots: string) => saveMeetingPollAvailability(id, slots),
     onSuccess: (next) => { apply(next); showToast({ message: '가능한 시간을 저장했습니다.', tone: 'success' }) },
-    onError: (err: Error) => showToast({ message: err.message || '저장하지 못했습니다.', tone: 'error' }),
+    onError: (err: Error) => { refreshAfterConflict(err); showToast({ message: err.message || '저장하지 못했습니다.', tone: 'error' }) },
   })
   const clearMutation = useMutation({
     mutationFn: () => clearMeetingPollAvailability(id),
     onSuccess: (next) => { apply(next); showToast({ message: '내 응답을 지웠습니다.' }) },
-    onError: (err: Error) => showToast({ message: err.message || '지우지 못했습니다.', tone: 'error' }),
+    onError: (err: Error) => { refreshAfterConflict(err); showToast({ message: err.message || '지우지 못했습니다.', tone: 'error' }) },
   })
   const deleteMutation = useMutation({
     mutationFn: () => deleteMeetingPoll(id),
     onSuccess: () => {
-      queryClient.removeQueries({ queryKey: pollKey(id) })
+      queryClient.removeQueries({ queryKey: pollKey(id, viewerId) })
       queryClient.invalidateQueries({ queryKey: POLLS_KEY, exact: true })
       showToast({ message: '일정 조율을 지웠습니다.' })
       navigate('/meet')
@@ -360,7 +373,8 @@ function PollView({ id }: { id: string }) {
 
   // Whoever may write to the club calendar can put one of the suggested times on it.
   const { permissions } = usePermissions()
-  const canRegister = canManageContent(permissions)
+  // A group's poll stays inside its group: its title and times must not reach the club-wide calendar.
+  const canRegister = canManageContent(permissions) && poll?.studyGroupId == null
   const registerMutation = useMutation({
     mutationFn: (range: BestRange) => createClubActivity({
       kind: 'SCHEDULE',
@@ -435,14 +449,14 @@ function PollView({ id }: { id: string }) {
                   <h2 className="text-base font-bold text-[var(--app-text)]">내 가능 시간</h2>
                   <div className="flex flex-wrap gap-2">
                     {hasAnswer && (
-                      <button type="button" onClick={() => clearMutation.mutate()} disabled={clearMutation.isPending} className="apple-action-secondary min-h-9 px-3 text-xs">
+                      <button type="button" onClick={() => clearMutation.mutate()} disabled={clearMutation.isPending || poll.confirmed} className="apple-action-secondary min-h-9 px-3 text-xs">
                         내 응답 지우기
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => saveMutation.mutate(mySlots)}
-                      disabled={saveMutation.isPending || (!dirty && hasAnswer)}
+                      disabled={saveMutation.isPending || poll.confirmed || (!dirty && hasAnswer)}
                       className="apple-action-primary min-h-9 min-w-[6.5rem] px-4 text-xs disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {saveMutation.isPending ? '저장 중...' : dirty || !hasAnswer ? '내 시간 저장' : '저장됨'}
@@ -457,7 +471,10 @@ function PollView({ id }: { id: string }) {
                 <p className={`mt-0.5 text-xs font-bold text-[var(--app-accent-text)] ${dirty ? '' : 'invisible'}`} aria-hidden={!dirty}>
                   저장하지 않은 변경이 있습니다.
                 </p>
-                <EditGrid poll={poll} slots={mySlots} onChange={setDraft} />
+                {poll.confirmed && <p role="status" className="mt-1 text-xs font-bold text-[var(--app-text)]">일정이 확정되어 더는 바꿀 수 없습니다.</p>}
+                <div {...(poll.confirmed ? { inert: true } : {})} className={poll.confirmed ? 'opacity-60' : undefined}>
+                  <EditGrid poll={poll} slots={mySlots} onChange={setDraft} />
+                </div>
               </div>
 
               <div className="min-w-0">
