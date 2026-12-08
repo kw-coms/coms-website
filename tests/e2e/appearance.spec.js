@@ -100,7 +100,7 @@ test('footer has the four Korean sitemap groups and keeps external destinations'
   const sitemap = page.getByRole('navigation', { name: '사이트맵' })
   await expect(sitemap.getByRole('heading')).toHaveText(['동아리', '배움', '멤버', '도구'])
   const paths = await sitemap.getByRole('link').evaluateAll((links) => links.map((link) => link.getAttribute('href')))
-  expect(paths).toEqual(['/about', '/officers', '/activities', '/albums', '/records', '/cohorts', '/projects', '/booking', '/contact', '/sponsors', '/recruit', '/study', '/study/algorithms', '/study/ctf', '/lab/', '/opportunities', '/notices', '/community', '/resources', '/activity-log', '/monthly-calendar', '/activity-events', '/groups', '/forms', '/team-projects', '/hackathon', '/gatherings', '/meet', '/attendance', '/draw', '/apps'])
+  expect(paths).toEqual(['/about', '/officers', '/activities', '/albums', '/records', '/projects', '/booking', '/contact', '/sponsors', '/recruit', '/study', '/study/algorithms', '/study/ctf', '/lab/', '/opportunities', '/notices', '/community', '/resources', '/activity-log', '/monthly-calendar', '/activity-events', '/groups', '/forms', '/team-projects', '/hackathon', '/gatherings', '/meet', '/attendance', '/draw', '/apps'])
   await expect(sitemap.getByRole('link', { name: 'CTF 문제실', exact: true })).toHaveAttribute('href', '/study/ctf')
   await expect(sitemap.getByRole('link', { name: '해커톤' }).locator('[data-member-lock]')).toHaveCount(0)
   await expect(sitemap.getByRole('link', { name: /^역대 회장단/ }).locator('[data-member-lock]')).toHaveCount(1)
