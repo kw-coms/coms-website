@@ -626,6 +626,15 @@
 	border-color: var(--app-field-border) !important;
 }
 
+.theme-home input:hover:not(:focus),
+.theme-home textarea:hover:not(:focus),
+.theme-home select:hover:not(:focus),
+.apple-route input:hover:not(:focus),
+.apple-route textarea:hover:not(:focus),
+.apple-route select:hover:not(:focus) {
+	border-color: var(--app-field-border-hover) !important;
+}
+
 .theme-home input:focus,
 .theme-home textarea:focus,
 .theme-home select:focus,
