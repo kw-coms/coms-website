@@ -170,26 +170,50 @@ class WeeklyDigestTest {
         digests.runIfDue(monday.atTime(13, 0));
         assertThat(outbox.findAll()).extracting(NotificationEmail::getRecipientStudentId).containsExactlyInAnyOrder(ON, NO_ROW);
 
-        // Tuesday 08:00 is too late for last week's mail, and it is not a new week's.
+        // Tuesday 08:00 is past the queueing window and is not a new week's.
         preference(LEADER, true);
         digests.runIfDue(monday.plusDays(1).atTime(8, 0));
         assertThat(outbox.count()).isEqualTo(2);
     }
 
     @Test
-    void aWeeklyMailStillQueuedAfterTuesday0800IsDroppedNotSent() throws Exception {
+    void aWeeklyMailIsDroppedAfterTuesdayNoonButAMondayNightOneStillGoesOutAtTuesday0800() throws Exception {
         NotificationEmail row = new NotificationEmail(ON, Category.WEEKLY_DIGEST, "[KW COM's] 이번 주 소식", "본문", "/weekly",
-                monday.atTime(8, 0), monday.atTime(8, 0));
+                monday.atTime(23, 30), monday.atTime(23, 30));
         outbox.saveAndFlush(row);
-        pinned(monday.plusDays(1).atTime(9, 0)).drain();
+        pinned(monday.plusDays(1).atTime(13, 0)).drain();
         assertThat(outbox.findAll().getFirst().getStatus()).isEqualTo(NotificationEmail.Status.SKIPPED);
         verify(mailSender, never()).send(any(MimeMessage.class));
 
+        // Queued by a restart late Monday, held by quiet hours, released at 08:00 Tuesday.
         outbox.deleteAll();
         outbox.saveAndFlush(new NotificationEmail(ON, Category.WEEKLY_DIGEST, "[KW COM's] 이번 주 소식", "본문", "/weekly",
-                monday.atTime(8, 0), monday.atTime(8, 0)));
-        pinned(monday.atTime(10, 0)).drain();
+                monday.atTime(23, 30), monday.plusDays(1).atTime(8, 0)));
+        pinned(monday.plusDays(1).atTime(8, 30)).drain();
         assertThat(outbox.findAll().getFirst().getStatus()).isEqualTo(NotificationEmail.Status.SENT);
+    }
+
+    @Test
+    void aRowClaimedForSendingIsSkippedWhenItsContentIsDeletedAndRecoveryDoesNotRevive() throws Exception {
+        NotificationEmail row = outbox.saveAndFlush(new NotificationEmail(ON, Category.NOTICE, "s", "b", "/notices/9", now, now));
+        assertThat(outbox.claim(row.getId(), now.plusMinutes(10))).isEqualTo(1);
+        assertThat(outbox.skipPendingByLinkPath("/notices/9")).isEqualTo(1);
+        outbox.releaseExpiredClaims(now.plusMinutes(11));
+        assertThat(outbox.findAll().getFirst().getStatus()).isEqualTo(NotificationEmail.Status.SKIPPED);
+        pinned(now.plusMinutes(12)).drain();
+        verify(mailSender, never()).send(any(MimeMessage.class));
+    }
+
+    @Test
+    void aFailingCatchUpAtStartupDoesNotStopTheBoot() {
+        NotificationPreferenceRepository broken = org.mockito.Mockito.mock(NotificationPreferenceRepository.class);
+        when(broken.findStudentIdsWithWeeklyDigestOn()).thenThrow(new IllegalStateException("db down"));
+        @SuppressWarnings("unchecked")
+        org.springframework.beans.factory.ObjectProvider<WeeklyDigestSource> none = org.mockito.Mockito.mock(org.springframework.beans.factory.ObjectProvider.class);
+        when(none.orderedStream()).thenReturn(java.util.stream.Stream.empty());
+        Clock mondayNoon = Clock.fixed(monday.atTime(12, 0).atZone(KST).toInstant(), KST);
+        WeeklyDigestService service = new WeeklyDigestService(none, mail, broken, outbox, mondayNoon);
+        org.assertj.core.api.Assertions.assertThatCode(service::catchUpAtStartup).doesNotThrowAnyException();
     }
 
     @Test

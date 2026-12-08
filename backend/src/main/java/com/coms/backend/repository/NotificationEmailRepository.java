@@ -68,7 +68,8 @@ public interface NotificationEmailRepository extends JpaRepository<NotificationE
     @Transactional
     @Modifying
     @Query("update NotificationEmail e set e.status = com.coms.backend.domain.NotificationEmail.Status.SKIPPED"
-            + " where e.linkPath = :linkPath and e.status = com.coms.backend.domain.NotificationEmail.Status.PENDING")
+            + " where e.linkPath = :linkPath and e.status in (com.coms.backend.domain.NotificationEmail.Status.PENDING,"
+            + " com.coms.backend.domain.NotificationEmail.Status.SENDING)")
     int skipPendingByLinkPath(@Param("linkPath") String linkPath);
 
     @Modifying

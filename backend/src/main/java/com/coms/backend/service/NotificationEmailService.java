@@ -425,13 +425,13 @@ public class NotificationEmailService {
         }
     }
 
-    /** This week's digest is no longer news once Tuesday 08:00 KST of its week has passed. */
+    /** This week's digest is no longer news once Tuesday 12:00 KST of its week has passed. */
     private static boolean weeklyDigestIsStale(NotificationEmail item, LocalDateTime now) {
         if (item.getCategory() != Category.WEEKLY_DIGEST) {
             return false;
         }
         LocalDate monday = item.getCreatedAt().toLocalDate().minusDays(item.getCreatedAt().getDayOfWeek().getValue() - 1L);
-        return !now.isBefore(WeeklyDigestService.expiryOf(monday));
+        return !now.isBefore(WeeklyDigestService.staleAt(monday));
     }
 
     private MimeMessage compose(Member recipient, List<NotificationEmail> items) throws Exception {

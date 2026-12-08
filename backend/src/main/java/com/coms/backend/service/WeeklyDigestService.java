@@ -90,7 +90,12 @@ public class WeeklyDigestService {
 
     @EventListener(ApplicationReadyEvent.class)
     public void catchUpAtStartup() {
-        runIfDue(LocalDateTime.now(clock));
+        try {
+            runIfDue(LocalDateTime.now(clock));
+        } catch (RuntimeException e) {
+            // Never block startup; the next hourly run tries again.
+            log.warn("Weekly digest catch-up at startup failed", e);
+        }
     }
 
     void runIfDue(LocalDateTime now) {
@@ -100,9 +105,18 @@ public class WeeklyDigestService {
         }
     }
 
-    /** After this, a mail of the week starting {@code monday} is no longer worth sending. */
+    /** After this, nothing new is queued for the week starting {@code monday}. */
     static LocalDateTime expiryOf(LocalDate monday) {
         return monday.plusDays(1).atTime(SEND_TIME);
+    }
+
+    /**
+     * After this, a queued mail of that week is dropped unsent. Later than {@link #expiryOf}: a
+     * mail queued late Monday night waits out the quiet hours (until Tuesday 08:00) and must
+     * still go out then.
+     */
+    static LocalDateTime staleAt(LocalDate monday) {
+        return monday.plusDays(1).atTime(12, 0);
     }
 
     /**
