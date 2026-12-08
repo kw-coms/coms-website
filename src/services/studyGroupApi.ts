@@ -2,12 +2,14 @@ import { request, requestBlob, requestNoContent } from './apiClient'
 
 export type GroupStatus = 'PROPOSED' | 'RECRUITING' | 'ACTIVE' | 'ENDED'
 export type GroupKind = 'STUDY' | 'CLUB'
-export type GroupCard = { id: number; name: string; topicTags: string[]; schedule: string | null; leaderName: string | null; status: GroupStatus; interestCount?: number | null; kind?: GroupKind; unreadCount?: number | null }
-export type GroupWrite = { name: string; description: string; topicTags: string[]; term: string; schedule: string; place: string; capacity: number | null; leaderStudentId?: string; kind?: GroupKind }
+export type JoinMode = 'OPEN' | 'APPROVAL' | 'INVITE'
+export type GroupLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
+export type GroupCard = { id: number; name: string; topicTags: string[]; schedule: string | null; leaderName: string | null; status: GroupStatus; interestCount?: number | null; kind?: GroupKind; unreadCount?: number | null; joinMode?: JoinMode; level?: GroupLevel | null; hidden?: boolean }
+export type GroupWrite = { name: string; description: string; topicTags: string[]; term: string; schedule: string; place: string; capacity: number | null; leaderStudentId?: string; kind?: GroupKind; joinMode?: JoinMode; scheduleDays?: string[]; startTime?: string; onlineUrl?: string; level?: GroupLevel | 'NONE'; roadmapNodeId?: string }
 export type Interest = { level?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | null; slots: string[] }
 export type InterestSummary = { total: number; levels: Record<string, number>; slots: Record<string, number>; names: { studentId: string; name: string }[] | null }
 export type Membership = { studentId: string; name: string; role: 'LEADER' | 'MEMBER'; status: 'PENDING' | 'APPROVED'; joinedAt: string }
-export type GroupView = GroupCard & { description: string | null; leaderStudentId: string | null; term: string; place: string | null; capacity: number | null; createdBy: string; createdAt: string; updatedAt: string; myMembership?: Membership | null; myInterest?: Interest | null; manager: boolean; interestSummary: InterestSummary; version: number }
+export type GroupView = GroupCard & { description: string | null; leaderStudentId: string | null; term: string; place: string | null; capacity: number | null; createdBy: string; createdAt: string; updatedAt: string; myMembership?: Membership | null; myInterest?: Interest | null; manager: boolean; interestSummary: InterestSummary; version: number; scheduleDays?: string[]; startTime?: string | null; onlineUrl?: string | null; roadmapNodeId?: string | null; inviteCode?: string | null }
 export type StudySession = { id: number; groupId: number; roundNo: number; date: string; topic: string; notes: string | null; attendanceSessionId: number | null; attendanceOpen: boolean; attendanceCode: string | null; version: number }
 export type SessionWrite = { date: string; topic: string; notes: string }
 export type RosterRow = { studentId: string; name: string; status: 'PRESENT' | 'ABSENT' | 'LATE' | null; source: 'CODE' | 'MANUAL' | null; checkedAt: string | null; approvedMember: boolean }
@@ -28,7 +30,9 @@ export const approveStudyGroup = (id: number): Promise<GroupView> => request(`${
 export const startStudyGroup = (id: number): Promise<GroupView> => request(`${groupPath(id)}/start`, { method: 'POST' })
 export const endStudyGroup = (id: number): Promise<GroupView> => request(`${groupPath(id)}/end`, { method: 'POST' })
 export const replaceStudyLeader = (id: number, studentId: string): Promise<GroupView> => request(`${groupPath(id)}/leader`, { method: 'PUT', body: JSON.stringify({ studentId }) })
-export const joinStudyGroup = (id: number): Promise<Membership> => request(`${groupPath(id)}/join`, { method: 'POST' })
+export const joinStudyGroup = (id: number, invite?: string): Promise<Membership> => request(`${groupPath(id)}/join`, { method: 'POST', body: invite ? JSON.stringify({ invite }) : undefined })
+export const setStudyGroupHidden = (id: number, hidden: boolean): Promise<GroupView> => request(`${groupPath(id)}/hidden`, { method: 'PUT', body: JSON.stringify({ hidden }) })
+export const rotateInviteCode = (id: number): Promise<GroupView> => request(`${groupPath(id)}/invite-code`, { method: 'POST' })
 export const leaveStudyGroup = (id: number): Promise<void> => requestNoContent(`${groupPath(id)}/members/me`, { method: 'DELETE' })
 export const listStudyMembers = (id: number): Promise<Membership[]> => request(`${groupPath(id)}/members`)
 export const decideStudyMember = (id: number, studentId: string, approved: boolean): Promise<void> => request(`${groupPath(id)}/members/${encodeURIComponent(studentId)}`, { method: 'PUT', body: JSON.stringify({ approved }) })
@@ -73,3 +77,10 @@ export const listGroupMessages = (id: number, cursor: { since?: number; before?:
 }
 export const postGroupMessage = (id: number, body: string): Promise<GroupMessage> => request(`${groupPath(id)}/messages`, { method: 'POST', body: JSON.stringify({ body }) })
 export const deleteGroupMessage = (id: number, messageId: number): Promise<void> => requestNoContent(`${groupPath(id)}/messages/${messageId}`, { method: 'DELETE' })
+
+export type GroupEvent = { id: number; title: string; startsAt: string; place: string | null; pollId: number | null }
+export type GroupPoll = { id: number; title: string; dates: string[]; startMinute: number; endMinute: number; slotMinutes: number; participantCount: number; answered: boolean; confirmed: boolean }
+export const listGroupEvents = (id: number): Promise<GroupEvent[]> => request(`${groupPath(id)}/events`)
+export const listGroupPolls = (id: number): Promise<GroupPoll[]> => request(`${groupPath(id)}/polls`)
+export const createGroupPoll = (id: number, data: { title: string; description: string; dates: string[]; startMinute: number; endMinute: number }) => request(`${groupPath(id)}/polls`, { method: 'POST', body: JSON.stringify(data) })
+export const confirmGroupPoll = (id: number, pollId: number, data: { date: string; startMinute: number; title?: string; place?: string }): Promise<GroupEvent> => request(`${groupPath(id)}/polls/${pollId}/confirm`, { method: 'POST', body: JSON.stringify(data) })

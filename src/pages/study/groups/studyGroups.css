@@ -87,3 +87,13 @@
 .group-chat-field { display: grid; gap: 6px; font-weight: 650; min-width: 0; }
 .group-chat-field textarea { width: 100%; font-weight: 400; resize: vertical; }
 @media (max-width: 640px) { .group-chat-form { grid-template-columns: 1fr; } }
+.group-room-next { margin-bottom: 16px; }
+.group-room-next p { margin: 0; }
+.group-date-chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.group-date-chips li { display: inline-flex; align-items: center; gap: 4px; padding-left: 12px; border: 1px solid var(--app-hairline); border-radius: var(--r-pill); }
+.group-date-chips button { min-width: 44px; background: transparent; }
+.group-days { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.group-days legend { font-weight: 650; margin-bottom: 6px; }
+.group-days button { min-width: 44px; background: var(--app-bg); border: 1px solid var(--app-hairline); border-radius: var(--r-md); }
+.group-days button[aria-pressed="true"] { background: var(--app-accent-soft); color: var(--app-accent-text); border-color: var(--app-accent); }
+.group-invite { overflow-wrap: anywhere; word-break: break-all; }

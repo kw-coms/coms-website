@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
@@ -13,17 +13,19 @@ import {
   approveStudyGroup, closeStudyAttendance, createStudySession, decideStudyMember, downloadStudyRates,
   endStudyGroup, getStudyGroup, getStudyRates, getStudyRoster, getStudySession, joinStudyGroup, leaveStudyGroup,
   listStudyMaterials, listStudyMembers, listStudySessions, markStudyAttendance, openStudyAttendance,
-  removeStudyInterest, removeStudyMember, replaceStudyLeader, saveStudyInterest, startStudyGroup, updateStudyGroup,
+  removeStudyInterest, removeStudyMember, replaceStudyLeader, rotateInviteCode, saveStudyInterest, setStudyGroupHidden, startStudyGroup, updateStudyGroup,
   updateStudySession, uploadStudyMaterial, type GroupView, type GroupWrite, type Interest,
   type Material, type Membership, type RateRow, type SessionWrite, type StudySession,
 } from '../../../services/studyGroupApi'
 import { attendancePercent, interestBars, statusLabel } from './studyGroupHelpers'
 import { ChatPanel, NoticesPanel, PinnedNotices } from './GroupRoomPanels'
+import { NextMeeting, SchedulePanel } from './GroupSchedulePanels'
+import { courses as roadmapCourses } from '../roadmap/roadmapModel'
 import StudyGroupCourseProgress from '../progress/StudyGroupCourseProgress'
 import './studyGroups.css'
 
-type Tab = '소개' | '공지' | '대화' | '회차/출석' | '자료' | '멤버' | '관리'
-const tabs: Tab[] = ['소개', '공지', '대화', '회차/출석', '자료', '멤버', '관리']
+type Tab = '소개' | '공지' | '대화' | '일정' | '회차/출석' | '자료' | '멤버' | '관리'
+const tabs: Tab[] = ['소개', '공지', '대화', '일정', '회차/출석', '자료', '멤버', '관리']
 const studyOnlyTabs: Tab[] = ['회차/출석', '자료']
 const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const
 const weekdayLabels = ['월', '화', '수', '목', '금', '토', '일']
@@ -32,6 +34,8 @@ const bandLabels = ['오전', '오후', '저녁', '밤']
 const levelLabels = { BEGINNER: '입문', INTERMEDIATE: '중급', ADVANCED: '심화' }
 const slotLabel = (slot: string) => { const [day, band] = slot.split('_'); return `${weekdayLabels[weekdays.indexOf(day as typeof weekdays[number])] ?? day}요일 ${bandLabels[bands.indexOf(band as typeof bands[number])] ?? band}` }
 const cardClass = 'study-group-panel'
+const joinLabels = { OPEN: '바로 가입', APPROVAL: '리더 승인 후 가입', INVITE: '초대 링크로 가입' } as const
+const groupLevelLabels = { BEGINNER: '입문', INTERMEDIATE: '중급', ADVANCED: '심화' } as const
 
 function revealTab(button: HTMLButtonElement | null) {
   const list = button?.parentElement
@@ -95,14 +99,32 @@ function InterestPanel({ group, refresh }: { group: GroupView; refresh: () => vo
   </section>
 }
 
-function IntroTab({ group, refresh }: { group: GroupView; refresh: () => void }) {
+function IntroTab({ group, refresh, invite }: { group: GroupView; refresh: () => void; invite: string }) {
   const club = group.kind === 'CLUB'
+  const [code, setCode] = useState(invite)
+  const [, setParams] = useSearchParams()
+  const tried = useRef(false)
   const { user } = useAuth()
   const action = useAction(refresh)
   const canJoin = user && user.role !== 'ASSOCIATE' && (group.status === 'RECRUITING' || group.status === 'ACTIVE') && !group.myMembership
+  const mode = group.joinMode ?? 'APPROVAL'
+  // An invite link joins right away once; the code is dropped from the address either way.
+  useEffect(() => {
+    if (!invite || !canJoin || mode !== 'INVITE' || tried.current) return
+    tried.current = true
+    void action.run(() => joinStudyGroup(group.id, invite)).finally(() => setParams({}, { replace: true }))
+  }, [invite, canJoin, mode]) // eslint-disable-line react-hooks/exhaustive-deps
   return <div className="study-group-stack">
-    <section className={cardClass}><h2>모임 소개</h2><p className="study-group-description">{group.description}</p><dl className="study-group-details"><div><dt>주제</dt><dd>{group.topicTags.join(' · ') || '미정'}</dd></div><div><dt>학기</dt><dd>{group.term}</dd></div><div><dt>일정</dt><dd>{group.schedule || '협의 중'}</dd></div><div><dt>장소</dt><dd>{group.place || '협의 중'}</dd></div><div><dt>리더</dt><dd>{group.leaderName}</dd></div><div><dt>정원</dt><dd>{group.capacity ?? '제한 없음'}</dd></div></dl>
-      {canJoin && <Button disabled={action.busy} onClick={() => void action.run(() => joinStudyGroup(group.id))}>참여 신청</Button>}
+    <section className={cardClass}><h2>모임 소개</h2><p className="study-group-description">{group.description}</p><dl className="study-group-details"><div><dt>주제</dt><dd>{group.topicTags.join(' · ') || '미정'}</dd></div><div><dt>학기</dt><dd>{group.term}</dd></div><div><dt>일정</dt><dd>{group.schedule || '협의 중'}</dd></div><div><dt>장소</dt><dd>{group.place || '협의 중'}</dd></div><div><dt>리더</dt><dd>{group.leaderName}</dd></div><div><dt>정원</dt><dd>{group.capacity ?? '제한 없음'}</dd></div>
+      <div><dt>정기 일정</dt><dd>{group.scheduleDays?.length ? `매주 ${group.scheduleDays.map(day => weekdayLabels[weekdays.indexOf(day as typeof weekdays[number])]).join('·')}${group.startTime ? ` ${group.startTime}` : ''}` : '협의 중'}</dd></div>
+      <div><dt>수준</dt><dd>{group.level ? groupLevelLabels[group.level] : '제한 없음'}</dd></div>
+      <div><dt>가입 방식</dt><dd>{joinLabels[mode]}</dd></div>
+      {group.onlineUrl && <div><dt>온라인 주소</dt><dd><a href={group.onlineUrl} target="_blank" rel="noopener noreferrer">{group.onlineUrl}</a></dd></div>}
+      {group.roadmapNodeId && roadmapCourses[group.roadmapNodeId] && <div><dt>스터디 지도</dt><dd><Link to="/study">{roadmapCourses[group.roadmapNodeId].title}</Link></dd></div>}</dl>
+      {canJoin && mode === 'INVITE' && <form className="study-group-inline" onSubmit={event => { event.preventDefault(); void action.run(() => joinStudyGroup(group.id, code.trim())) }}>
+        <label>초대 코드 <input required value={code} onChange={event => setCode(event.target.value)} autoComplete="off" /></label>
+        <button className="apple-action-primary" disabled={action.busy}>참여하기</button></form>}
+      {canJoin && mode !== 'INVITE' && <Button disabled={action.busy} onClick={() => void action.run(() => joinStudyGroup(group.id))}>{mode === 'OPEN' ? '바로 참여' : '참여 신청'}</Button>}
       {group.myMembership?.status === 'PENDING' && <p>참여 승인을 기다리는 중입니다.</p>}
       {group.myMembership?.status === 'APPROVED' && <p>이 {club ? '소모임' : '스터디'}에 참여 중입니다.</p>}
       {action.error && <p role="alert" className="ui-error">{action.error}</p>}
@@ -225,7 +247,7 @@ function ManageTab({ group, refresh }: { group: GroupView; refresh: () => void }
       const latest = await getStudyGroup(group.id)
       setDraft({
         name: latest.name, description: latest.description ?? '', topicTags: latest.topicTags, term: latest.term,
-        schedule: latest.schedule ?? '', place: latest.place ?? '', capacity: latest.capacity, version: latest.version,
+        schedule: latest.schedule ?? '', place: latest.place ?? '', capacity: latest.capacity, version: latest.version, joinMode: latest.joinMode,
       })
       setTags(latest.topicTags.join(', '))
     }, false)
@@ -248,12 +270,19 @@ function ManageTab({ group, refresh }: { group: GroupView; refresh: () => void }
       <label>학기 <input value={draft.term} onChange={event => setDraft({ ...draft, term: event.target.value })} /></label>
       <label>일정 <input value={draft.schedule} onChange={event => setDraft({ ...draft, schedule: event.target.value })} /></label>
       <label>장소 <input value={draft.place} onChange={event => setDraft({ ...draft, place: event.target.value })} /></label>
+      <label>가입 방식 <select value={draft.joinMode ?? 'APPROVAL'} onChange={event => setDraft({ ...draft, joinMode: event.target.value as GroupWrite['joinMode'] })}><option value="OPEN">바로 가입</option><option value="APPROVAL">리더 승인</option><option value="INVITE">초대 링크</option></select></label>
       <label>정원 <input type="number" min="1" value={draft.capacity ?? ''} onChange={event => setDraft({ ...draft, capacity: event.target.value ? Number(event.target.value) : null })} /></label>
       <div className="study-group-actions">
         <button className="apple-action-primary" disabled={action.busy}>정보 저장</button>
         <Button secondary disabled={action.busy} onClick={() => setDraft(null)}>수정 취소</Button>
       </div>
     </form> : <section className={cardClass}><Button secondary disabled={action.busy} onClick={startEdit}>스터디 정보 수정</Button></section>}
+    {group.joinMode === 'INVITE' && <section className={cardClass}><h2>초대 링크</h2>
+      <p className="group-invite">{`${window.location.origin}${group.kind === 'CLUB' ? '/groups' : '/study/groups'}/${group.id}?invite=${group.inviteCode ?? ''}`}</p>
+      <div className="study-group-actions"><Button secondary disabled={action.busy} onClick={() => void action.run(() => rotateInviteCode(group.id))}>코드 새로 만들기</Button></div>
+      <p>새로 만들면 이전 링크는 더 이상 쓸 수 없습니다.</p></section>}
+    {can('activity.write') && <section className={cardClass}><h2>노출</h2><p>{group.hidden ? '지금은 목록에서 숨겨져 있습니다.' : '목록에 보입니다.'}</p>
+      <div className="study-group-actions"><Button secondary disabled={action.busy} onClick={() => void action.run(() => setStudyGroupHidden(group.id, !group.hidden))}>{group.hidden ? '다시 보이기' : '목록에서 숨기기'}</Button></div></section>}
     <section className={cardClass}><h2>운영 상태</h2><p>현재 {statusLabel(group.status)}</p><div className="study-group-actions">{group.status === 'PROPOSED' && can('activity.write') && <Button disabled={action.busy} onClick={() => void action.run(() => approveStudyGroup(group.id))}>제안 승인 · 모집 시작</Button>}{group.status === 'RECRUITING' && <Button disabled={action.busy} onClick={() => void action.run(() => startStudyGroup(group.id))}>진행 시작</Button>}{group.status !== 'ENDED' && can('activity.write') && <Button secondary disabled={action.busy} onClick={() => void action.run(() => endStudyGroup(group.id))}>스터디 종료</Button>}</div></section>
     {action.error && <p role="alert" className="ui-error">{action.error}</p>}
   </div>
@@ -263,11 +292,13 @@ export default function StudyGroupPage() {
   const id = Number(useParams().groupId)
   const tabsId = useId()
   // A notice notification opens the group with ?notice=<id>: land on the notice tab and bring that notice into view.
-  const noticeParam = Number(useSearchParams()[0].get('notice'))
+  const [params] = useSearchParams()
+  const noticeParam = Number(params.get('notice'))
   const focusNotice = Number.isSafeInteger(noticeParam) && noticeParam > 0 ? noticeParam : undefined
   const [picked, setPicked] = useState<{ tab: Tab; notice?: number }>({ tab: '소개' })
   const tab: Tab = focusNotice && picked.notice !== focusNotice ? '공지' : picked.tab
   const setTab = (next: Tab) => setPicked({ tab: next, notice: focusNotice })
+  const invite = params.get('invite') ?? ''
   const client = useQueryClient()
   const { user } = useAuth()
   const { can } = usePermissions()
@@ -296,6 +327,7 @@ export default function StudyGroupPage() {
   return <main className="study-groups-page"><div className="study-groups-inner"><Link to={onClubPath ? '/groups' : '/study/groups'} className="study-group-back">{onClubPath ? '← 소모임' : '← 스터디 모임'}</Link>
     {query.isPending && <p role="status">스터디를 불러오는 중…</p>}{query.isError && <ErrorState title="스터디를 불러오지 못했습니다." onRetry={() => void query.refetch()} />}
     {query.data && <><header className="study-groups-head"><div><span className="study-group-state">{statusLabel(query.data.status)}</span><PageHeading>{query.data.name}</PageHeading><p>{query.data.topicTags.join(' · ')} · {query.data.schedule || '일정 협의 중'}</p></div></header>
+      <NextMeeting group={query.data} />
       <PinnedNotices group={query.data} />
       <div className="study-group-tabs" role="tablist" aria-label={club ? '소모임 메뉴' : '스터디 메뉴'} onKeyDown={handleTabKey}>
         {visibleTabs.map((item, index) => <button key={item} id={`${tabsId}-${index}`} type="button" role="tab"
@@ -303,9 +335,10 @@ export default function StudyGroupPage() {
           ref={item === activeTab ? revealTab : undefined} onClick={() => setTab(item)}>{item}{item === '대화' && query.data?.unreadCount ? ` (${query.data.unreadCount > 99 ? '99+' : query.data.unreadCount})` : ''}</button>)}
       </div>
       <div id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${activeIndex}`} tabIndex={0}>
-        {activeTab === '소개' && <><IntroTab group={query.data} refresh={refresh} />{can('activity.write') && <div className="study-group-related"><Link to="/admin?tab=club-forms&category=STUDY">스터디 설문 양식 관리</Link></div>}</>}
+        {activeTab === '소개' && <><IntroTab group={query.data} refresh={refresh} invite={invite} />{can('activity.write') && <div className="study-group-related"><Link to="/admin?tab=club-forms&category=STUDY">스터디 설문 양식 관리</Link></div>}</>}
         {activeTab === '공지' && <NoticesPanel group={query.data} focusId={focusNotice} />}
         {activeTab === '대화' && <ChatPanel group={query.data} onRead={() => { void client.invalidateQueries({ queryKey: ['study-groups'] }); void client.invalidateQueries({ queryKey: ['study', id, user?.studentId], exact: true }) }} />}
+        {activeTab === '일정' && <SchedulePanel group={query.data} />}
         {activeTab === '회차/출석' && <RoundsTab group={query.data} refresh={refresh} />}
         {activeTab === '자료' && <MaterialsTab group={query.data} />}
         {activeTab === '멤버' && <><MembersTab group={query.data} refresh={refresh} />
