@@ -5,7 +5,7 @@ import { projectDetails } from '../../../data/homeContent'
 import type { SiteSettings } from '../../../services/siteSettingsApi'
 import { isFullPageLink } from '../../../utils/fullPageLink'
 import Room403Drawing from './Room403Drawing'
-import { ROUTES, ZONES, type ZoneId } from './zones'
+import { ZONES, routesFor, type ZoneId } from './zones'
 import './room403.css'
 
 type Props = {
@@ -13,6 +13,7 @@ type Props = {
   settingsLoaded: boolean
   activity: { title: string; days: number; live: boolean } | null
   recentActivity: { title: string; date: string } | null
+  member?: boolean
 }
 
 const FOUNDED_YEAR = 1969
@@ -43,7 +44,7 @@ function isRecruitOpen(settings: SiteSettings, loaded: boolean) {
 
 // Only what the public site already knows is shown live (recruit settings, the activity timeline,
 // the project list). Everything else stays a plain description of what the place is for.
-function zoneCopy(id: ZoneId, { settings, settingsLoaded, activity, recentActivity }: Props): { line: string; meta: string } {
+function zoneCopy(id: ZoneId, { settings, activity, recentActivity, member }: Props): { line: string; meta: string } {
   switch (id) {
     case 'board':
       return { line: '공지가 붙는 벽', meta: '공지는 누구나 · 커뮤니티는 로그인' }
@@ -58,40 +59,42 @@ function zoneCopy(id: ZoneId, { settings, settingsLoaded, activity, recentActivi
       if (recentActivity) return { line: recentActivity.title, meta: '최근 활동' }
       return { line: '활동 일정과 기록', meta: '세미나 · 행사 · 해커톤' }
     case 'door':
+      if (member) return { line: '일정 조율 · 출석 · 뽑기', meta: '회원 도구' }
       return { line: `${settings.recruitCohort} ${settings.recruitmentStatus}`, meta: `회비 ${settings.recruitFee} · ${settings.recruitRoom}` }
     default:
       return { line: '알고리즘 문제와 CTF', meta: '코드를 제출하면 바로 채점' }
   }
 }
 
-function ZoneLink({ id, ...rest }: { id: ZoneId } & Omit<ComponentProps<typeof Link>, 'to' | 'reloadDocument'>) {
-  const to = ROUTES[id]
+function ZoneLink({ id, routes, ...rest }: { id: ZoneId; routes: Record<ZoneId, string> } & Omit<ComponentProps<typeof Link>, 'to' | 'reloadDocument'>) {
+  const to = routes[id]
   return <Link to={to} reloadDocument={isFullPageLink(to)} data-zone={id} {...rest} />
 }
 
 export default function Room403Hero(props: Props) {
-  const { settings } = props
+  const { settings, member = false } = props
+  const routes = routesFor(member)
   const navigate = useNavigate()
   const mobile = useMobile()
   const [hovered, setHovered] = useState<ZoneId | null>(null)
   const [focused, setFocused] = useState<ZoneId | null>(null)
   const active = hovered ?? focused
   const open = (id: ZoneId) => {
-    const to = ROUTES[id]
+    const to = routes[id]
     if (isFullPageLink(to)) window.location.assign(to)
     else navigate(to)
   }
   const title = settings.homeHeroTitle.split(/(['’])/).map((part, i) => (part === "'" || part === '’' ? <i key={i}>{part}</i> : part))
   const fit = Math.min(1, Math.max(0.3, 8 / Math.max(1, Array.from(settings.homeHeroTitle).length)))
   const { year, term, years } = termLabel()
-  const recruiting = isRecruitOpen(settings, props.settingsLoaded)
+  const recruiting = !member && isRecruitOpen(settings, props.settingsLoaded)
   const label = (id: ZoneId, list = false) => {
     const zone = ZONES.find((z) => z.id === id)!
     const { line, meta } = zoneCopy(id, props)
     return (
       <>
         <span className="r4-n"><em>{zone.n}</em>{id === 'door' && !list && recruiting && <span>지금 열림</span>}</span>
-        <span className="r4-t">{zone.name}</span>
+        <span className="r4-t">{id === 'door' && member ? '출입문 · 도구' : zone.name}</span>
         <span className="r4-l">{line}</span>
         {!list && <span className="r4-m">{meta}</span>}
       </>
@@ -111,7 +114,7 @@ export default function Room403Hero(props: Props) {
         {!mobile && <div className="r4-ticks-t" aria-hidden="true">{[1, 2, 3, 4, 5, 6].map((n) => <span key={n}>{n}</span>)}</div>}
         {!mobile && <div className="r4-ticks-l" aria-hidden="true">{['A', 'B', 'C', 'D'].map((n) => <span key={n}>{n}</span>)}</div>}
         <div className="r4-stage">
-          <Room403Drawing active={active} mobile={mobile} recruiting={recruiting} onZone={setHovered} onOpen={open} />
+          <Room403Drawing active={active} mobile={mobile} recruiting={recruiting} routes={routes} onZone={setHovered} onOpen={open} />
           <div className="r4-title">
             <div className="r4-eb">광운대학교 컴퓨터 학술동아리{mobile && ` · ${settings.recruitRoom}`}</div>
             <h1 aria-label={settings.homeHeroTitle} style={{ '--fit': fit } as React.CSSProperties}>{title}</h1>
@@ -122,7 +125,7 @@ export default function Room403Hero(props: Props) {
               <p className="r4-hint">구역을 고르면 해당 활동으로 이동합니다.</p>
               <nav className="r4-labels" aria-label="403호 구역">
                 {ZONES.map((zone) => (
-                  <ZoneLink key={zone.id} id={zone.id} {...hover(zone.id)}
+                  <ZoneLink key={zone.id} id={zone.id} routes={routes} {...hover(zone.id)}
                     className={`r4-lab${zone.lab.side === 'r' ? ' rt' : ''}${zone.id === 'door' ? ' door' : ''}${active === zone.id ? ' on' : ''}`}
                     style={{ left: `${zone.lab.x / 12}%`, top: `${zone.lab.y / 6.6}%` }}>
                     {label(zone.id)}
@@ -135,10 +138,10 @@ export default function Room403Hero(props: Props) {
                 <div className="r4-r"><span>연혁</span><span>{FOUNDED_YEAR}년 창립 · {years}주년</span></div>
                 <div className="r4-r"><span>학기</span><span>{year}학년도 {term}학기</span></div>
                 <div className="r4-cta-row">
-                  <Link className="r4-cta" to="/recruit">{apply} <span>지원서 →</span></Link>
-                  <Link className="r4-notice" to="/recruit-notice">모집 공지</Link>
+                  <Link className="r4-cta" to={member ? '/study/groups' : '/recruit'}>{member ? '스터디 모임' : apply} <span>{member ? '찾아보기 →' : '지원서 →'}</span></Link>
+                  <Link className="r4-notice" to={member ? '/notices' : '/recruit-notice'}>{member ? '공지' : '모집 공지'}</Link>
                 </div>
-                <p className="r4-period">모집 기간 {settings.recruitmentPeriod}</p>
+                {!member && <p className="r4-period">모집 기간 {settings.recruitmentPeriod}</p>}
               </div>
             </>
           )}
@@ -147,13 +150,13 @@ export default function Room403Hero(props: Props) {
       {mobile && (
         <>
           <div className="r4-mtb">
-            <Link className="r4-btn" to="/recruit">{apply} · 지원하기 <ArrowRight size={16} aria-hidden="true" /></Link>
-            <Link className="r4-btn-sub" to="/recruit-notice">모집 공지</Link>
-            <p className="r4-period">모집 기간 {settings.recruitmentPeriod}</p>
+            <Link className="r4-btn" to={member ? '/study/groups' : '/recruit'}>{member ? '스터디 모임 찾아보기' : `${apply} · 지원하기`} <ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link className="r4-btn-sub" to={member ? '/notices' : '/recruit-notice'}>{member ? '공지' : '모집 공지'}</Link>
+            {!member && <p className="r4-period">모집 기간 {settings.recruitmentPeriod}</p>}
           </div>
           <nav className="r4-list" aria-label="403호 구역 목록">
             {ZONES.map((zone) => (
-              <ZoneLink key={zone.id} id={zone.id} className={`r4-li${active === zone.id ? ' on' : ''}`} {...hover(zone.id)}>
+              <ZoneLink key={zone.id} id={zone.id} routes={routes} className={`r4-li${active === zone.id ? ' on' : ''}`} {...hover(zone.id)}>
                 {label(zone.id, true)}
               </ZoneLink>
             ))}

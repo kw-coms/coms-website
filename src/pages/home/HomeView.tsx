@@ -183,10 +183,10 @@ export default function HomeView() {
 
   // The 403호 theme swaps the visitor hero for a drawing of the club room (code loads on demand).
   const roomHero = (anchor: boolean) => (
-    <Room403Slot settings={siteSettings} settingsLoaded={siteSettingsQuery.isSuccess} activity={activity} recentActivity={recentActivity} recruitAnchor={anchor} />
+    <Room403Slot settings={siteSettings} settingsLoaded={siteSettingsQuery.isSuccess} activity={activity} recentActivity={recentActivity} recruitAnchor={anchor && !member} member={member} />
   )
   const scenes: Record<SceneKey, ReactNode> = {
-    opening: !member && drawingHero ? roomHero(false) : (
+    opening: drawingHero ? roomHero(false) : (
       <Opening
         key="opening"
         title={siteSettings.homeHeroTitle}
@@ -207,7 +207,7 @@ export default function HomeView() {
   }
 
   if (homeLayout === 'compact') return (
-    <CompactHome member={member} latestNotice={latestNotice} settings={siteSettings} activity={activity} recentActivity={recentActivity} drawingHero={!member && drawingHero ? roomHero(true) : undefined} />
+    <CompactHome member={member} latestNotice={latestNotice} settings={siteSettings} activity={activity} recentActivity={recentActivity} drawingHero={drawingHero ? roomHero(true) : undefined} />
   )
 
   return (

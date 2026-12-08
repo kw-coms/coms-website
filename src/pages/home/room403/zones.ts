@@ -24,3 +24,7 @@ export const ROUTES: Record<ZoneId, string> = {
   door: '/recruit-notice',
   problem: '/study/algorithms',
 }
+
+// Recruiting is for visitors only: a member's door opens onto the member tools instead.
+export const MEMBER_ROUTES: Record<ZoneId, string> = { ...ROUTES, door: '/meet' }
+export const routesFor = (member: boolean) => (member ? MEMBER_ROUTES : ROUTES)
