@@ -13,11 +13,11 @@ import {
   approveStudyGroup, closeStudyAttendance, createStudySession, decideStudyMember, downloadStudyRates,
   endStudyGroup, getStudyGroup, getStudyRates, getStudyRoster, getStudySession, joinStudyGroup, leaveStudyGroup,
   listStudyMaterials, listStudyMembers, listStudySessions, markStudyAttendance, openStudyAttendance,
-  removeStudyInterest, removeStudyMember, replaceStudyLeader, rotateInviteCode, saveStudyInterest, setStudyGroupHidden, startStudyGroup, updateStudyGroup,
+  removeStudyInterest, removeStudyMember, replaceStudyLeader, restoreStudyMember, rotateInviteCode, saveStudyInterest, setStudyGroupHidden, startStudyGroup, updateStudyGroup,
   updateStudySession, uploadStudyMaterial, type GroupView, type GroupWrite, type Interest,
   type Material, type Membership, type RateRow, type SessionWrite, type StudySession,
 } from '../../../services/studyGroupApi'
-import { attendancePercent, interestBars, statusLabel } from './studyGroupHelpers'
+import { attendancePercent, clearPrivateGroupQueries, interestBars, statusLabel } from './studyGroupHelpers'
 import { ChatPanel, NoticesPanel, PinnedNotices } from './GroupRoomPanels'
 import { NextMeeting, SchedulePanel } from './GroupSchedulePanels'
 import { courses as roadmapCourses } from '../roadmap/roadmapModel'
@@ -102,30 +102,24 @@ function InterestPanel({ group, refresh }: { group: GroupView; refresh: () => vo
 function IntroTab({ group, refresh, invite }: { group: GroupView; refresh: () => void; invite: string }) {
   const club = group.kind === 'CLUB'
   const [code, setCode] = useState(invite)
-  const [, setParams] = useSearchParams()
-  const tried = useRef(false)
   const { user } = useAuth()
   const action = useAction(refresh)
   const canJoin = user && user.role !== 'ASSOCIATE' && (group.status === 'RECRUITING' || group.status === 'ACTIVE') && !group.myMembership
   const mode = group.joinMode ?? 'APPROVAL'
-  // An invite link joins right away once; the code is dropped from the address either way.
-  useEffect(() => {
-    if (!invite || !canJoin || mode !== 'INVITE' || tried.current) return
-    tried.current = true
-    void action.run(() => joinStudyGroup(group.id, invite)).finally(() => setParams({}, { replace: true }))
-  }, [invite, canJoin, mode]) // eslint-disable-line react-hooks/exhaustive-deps
   return <div className="study-group-stack">
     <section className={cardClass}><h2>모임 소개</h2><p className="study-group-description">{group.description}</p><dl className="study-group-details"><div><dt>주제</dt><dd>{group.topicTags.join(' · ') || '미정'}</dd></div><div><dt>학기</dt><dd>{group.term}</dd></div><div><dt>일정</dt><dd>{group.schedule || '협의 중'}</dd></div><div><dt>장소</dt><dd>{group.place || '협의 중'}</dd></div><div><dt>리더</dt><dd>{group.leaderName}</dd></div><div><dt>정원</dt><dd>{group.capacity ?? '제한 없음'}</dd></div>
       <div><dt>정기 일정</dt><dd>{group.scheduleDays?.length ? `매주 ${group.scheduleDays.map(day => weekdayLabels[weekdays.indexOf(day as typeof weekdays[number])]).join('·')}${group.startTime ? ` ${group.startTime}` : ''}` : '협의 중'}</dd></div>
       <div><dt>수준</dt><dd>{group.level ? groupLevelLabels[group.level] : '제한 없음'}</dd></div>
       <div><dt>가입 방식</dt><dd>{joinLabels[mode]}</dd></div>
       {group.onlineUrl && <div><dt>온라인 주소</dt><dd><a href={group.onlineUrl} target="_blank" rel="noopener noreferrer">{group.onlineUrl}</a></dd></div>}
-      {group.roadmapNodeId && roadmapCourses[group.roadmapNodeId] && <div><dt>스터디 지도</dt><dd><Link to="/study">{roadmapCourses[group.roadmapNodeId].title}</Link></dd></div>}</dl>
+</dl>
+      {canJoin && mode === 'INVITE' && invite && <p>초대 링크로 들어오셨습니다. 아래 버튼을 눌러야 참여가 됩니다.</p>}
       {canJoin && mode === 'INVITE' && <form className="study-group-inline" onSubmit={event => { event.preventDefault(); void action.run(() => joinStudyGroup(group.id, code.trim())) }}>
         <label>초대 코드 <input required value={code} onChange={event => setCode(event.target.value)} autoComplete="off" /></label>
-        <button className="apple-action-primary" disabled={action.busy}>참여하기</button></form>}
+        <button className="apple-action-primary" disabled={action.busy}>가입하기</button></form>}
       {canJoin && mode !== 'INVITE' && <Button disabled={action.busy} onClick={() => void action.run(() => joinStudyGroup(group.id))}>{mode === 'OPEN' ? '바로 참여' : '참여 신청'}</Button>}
       {group.myMembership?.status === 'PENDING' && <p>참여 승인을 기다리는 중입니다.</p>}
+      {group.myMembership?.status === 'REMOVED' && <p role="status">리더가 멤버에서 제거했습니다. 리더가 복원해야 다시 참여할 수 있습니다.</p>}
       {group.myMembership?.status === 'APPROVED' && <p>이 {club ? '소모임' : '스터디'}에 참여 중입니다.</p>}
       {action.error && <p role="alert" className="ui-error">{action.error}</p>}
     </section>
@@ -224,15 +218,16 @@ function MaterialsTab({ group }: { group: GroupView }) {
 
 function MembersTab({ group, refresh }: { group: GroupView; refresh: () => void }) {
   const { user } = useAuth()
+  const client = useQueryClient()
   const { can } = usePermissions()
   const query = useQuery({ queryKey: ['study', group.id, user?.studentId, 'members', group.manager], queryFn: () => listStudyMembers(group.id), enabled: Boolean(group.manager || group.myMembership?.status === 'APPROVED') })
   const action = useAction(() => { void query.refetch(); refresh() })
   const [leaderId, setLeaderId] = useState('')
   if (!group.manager && group.myMembership?.status !== 'APPROVED') return <section className={cardClass}>참여가 승인되면 멤버 목록을 볼 수 있습니다.</section>
   return <section className={cardClass}><h2>멤버</h2>{query.isPending && <p role="status">멤버를 불러오는 중…</p>}{query.isError && <p role="alert" className="ui-error">멤버 목록을 불러오지 못했습니다.</p>}
-    {query.data?.filter(member => group.manager || member.status === 'APPROVED').map((member: Membership) => <div className="study-group-member" key={member.studentId}><span><strong><MemberLink studentId={member.studentId} name={member.name} /></strong> · {member.role === 'LEADER' ? '리더' : member.status === 'PENDING' ? '승인 대기' : '멤버'}</span>{group.manager && member.role !== 'LEADER' && <span className="study-group-actions">{member.status === 'PENDING' && <><Button disabled={action.busy} onClick={() => void action.run(() => decideStudyMember(group.id, member.studentId, true))}>승인</Button><Button secondary disabled={action.busy} onClick={() => void action.run(() => decideStudyMember(group.id, member.studentId, false))}>거절</Button></>}{member.status === 'APPROVED' && <Button secondary disabled={action.busy} onClick={() => void action.run(() => removeStudyMember(group.id, member.studentId))}>내보내기</Button>}</span>}</div>)}
+    {query.data?.filter(member => group.manager || member.status === 'APPROVED').map((member: Membership) => <div className="study-group-member" key={member.studentId}><span><strong><MemberLink studentId={member.studentId} name={member.name} /></strong> · {member.role === 'LEADER' ? '리더' : member.status === 'PENDING' ? '승인 대기' : member.status === 'REMOVED' ? '제거됨' : '멤버'}</span>{group.manager && member.role !== 'LEADER' && <span className="study-group-actions">{member.status === 'PENDING' && <><Button disabled={action.busy} onClick={() => void action.run(() => decideStudyMember(group.id, member.studentId, true))}>승인</Button><Button secondary disabled={action.busy} onClick={() => void action.run(() => decideStudyMember(group.id, member.studentId, false))}>거절</Button></>}{member.status === 'APPROVED' && <Button secondary disabled={action.busy} onClick={() => void action.run(() => removeStudyMember(group.id, member.studentId))}>내보내기</Button>}{member.status === 'REMOVED' && <Button secondary disabled={action.busy} onClick={() => void action.run(() => restoreStudyMember(group.id, member.studentId))}>복원</Button>}</span>}</div>)}
     {can('activity.write') && <form className="study-group-inline" onSubmit={event => { event.preventDefault(); void action.run(() => replaceStudyLeader(group.id, leaderId)) }}><label>리더 바꾸기 <input required list="study-leader-options" value={leaderId} onChange={event => setLeaderId(event.target.value)} placeholder="정회원 학번" /></label><datalist id="study-leader-options">{query.data?.filter(member => member.status === 'APPROVED' && member.role !== 'LEADER').map(member => <option key={member.studentId} value={member.studentId} label={member.name} />)}</datalist><button className="apple-action-secondary" disabled={action.busy || !leaderId}>변경</button></form>}
-    {group.myMembership && group.myMembership.studentId === user?.studentId && group.myMembership.role !== 'LEADER' && <Button secondary disabled={action.busy} onClick={() => void action.run(() => leaveStudyGroup(group.id))}>{group.kind === 'CLUB' ? '소모임' : '스터디'} 나가기</Button>}
+    {group.myMembership && group.myMembership.studentId === user?.studentId && group.myMembership.role !== 'LEADER' && <Button secondary disabled={action.busy} onClick={() => void action.run(async () => { await leaveStudyGroup(group.id); clearPrivateGroupQueries(client, group.id) })}>{group.kind === 'CLUB' ? '소모임' : '스터디'} 나가기</Button>}
     {action.error && <p role="alert" className="ui-error">{action.error}</p>}
   </section>
 }
@@ -278,7 +273,7 @@ function ManageTab({ group, refresh }: { group: GroupView; refresh: () => void }
       </div>
     </form> : <section className={cardClass}><Button secondary disabled={action.busy} onClick={startEdit}>스터디 정보 수정</Button></section>}
     {group.joinMode === 'INVITE' && <section className={cardClass}><h2>초대 링크</h2>
-      <p className="group-invite">{`${window.location.origin}${group.kind === 'CLUB' ? '/groups' : '/study/groups'}/${group.id}?invite=${group.inviteCode ?? ''}`}</p>
+      <p className="group-invite">{`${window.location.origin}${group.kind === 'CLUB' ? '/groups' : '/study/groups'}/${group.id}#invite=${group.inviteCode ?? ''}`}</p>
       <div className="study-group-actions"><Button secondary disabled={action.busy} onClick={() => void action.run(() => rotateInviteCode(group.id))}>코드 새로 만들기</Button></div>
       <p>새로 만들면 이전 링크는 더 이상 쓸 수 없습니다.</p></section>}
     {can('activity.write') && <section className={cardClass}><h2>노출</h2><p>{group.hidden ? '지금은 목록에서 숨겨져 있습니다.' : '목록에 보입니다.'}</p>
@@ -293,12 +288,14 @@ export default function StudyGroupPage() {
   const tabsId = useId()
   // A notice notification opens the group with ?notice=<id>: land on the notice tab and bring that notice into view.
   const [params] = useSearchParams()
+  // An invite code travels in the address fragment, which the browser never sends to a server. It is read once and dropped from the address.
+  const [invite] = useState(() => new URLSearchParams(window.location.hash.replace(/^#/, '')).get('invite') ?? '')
+  useEffect(() => { if (window.location.hash.includes('invite=')) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search) }, [])
   const noticeParam = Number(params.get('notice'))
   const focusNotice = Number.isSafeInteger(noticeParam) && noticeParam > 0 ? noticeParam : undefined
   const [picked, setPicked] = useState<{ tab: Tab; notice?: number }>({ tab: '소개' })
   const tab: Tab = focusNotice && picked.notice !== focusNotice ? '공지' : picked.tab
   const setTab = (next: Tab) => setPicked({ tab: next, notice: focusNotice })
-  const invite = params.get('invite') ?? ''
   const client = useQueryClient()
   const { user } = useAuth()
   const { can } = usePermissions()

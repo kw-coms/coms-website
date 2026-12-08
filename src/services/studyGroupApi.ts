@@ -8,7 +8,7 @@ export type GroupCard = { id: number; name: string; topicTags: string[]; schedul
 export type GroupWrite = { name: string; description: string; topicTags: string[]; term: string; schedule: string; place: string; capacity: number | null; leaderStudentId?: string; kind?: GroupKind; joinMode?: JoinMode; scheduleDays?: string[]; startTime?: string; onlineUrl?: string; level?: GroupLevel | 'NONE'; roadmapNodeId?: string }
 export type Interest = { level?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | null; slots: string[] }
 export type InterestSummary = { total: number; levels: Record<string, number>; slots: Record<string, number>; names: { studentId: string; name: string }[] | null }
-export type Membership = { studentId: string; name: string; role: 'LEADER' | 'MEMBER'; status: 'PENDING' | 'APPROVED'; joinedAt: string }
+export type Membership = { studentId: string; name: string; role: 'LEADER' | 'MEMBER'; status: 'PENDING' | 'APPROVED' | 'REMOVED'; joinedAt: string }
 export type GroupView = GroupCard & { description: string | null; leaderStudentId: string | null; term: string; place: string | null; capacity: number | null; createdBy: string; createdAt: string; updatedAt: string; myMembership?: Membership | null; myInterest?: Interest | null; manager: boolean; interestSummary: InterestSummary; version: number; scheduleDays?: string[]; startTime?: string | null; onlineUrl?: string | null; roadmapNodeId?: string | null; inviteCode?: string | null }
 export type StudySession = { id: number; groupId: number; roundNo: number; date: string; topic: string; notes: string | null; attendanceSessionId: number | null; attendanceOpen: boolean; attendanceCode: string | null; version: number }
 export type SessionWrite = { date: string; topic: string; notes: string }
@@ -36,6 +36,7 @@ export const rotateInviteCode = (id: number): Promise<GroupView> => request(`${g
 export const leaveStudyGroup = (id: number): Promise<void> => requestNoContent(`${groupPath(id)}/members/me`, { method: 'DELETE' })
 export const listStudyMembers = (id: number): Promise<Membership[]> => request(`${groupPath(id)}/members`)
 export const decideStudyMember = (id: number, studentId: string, approved: boolean): Promise<void> => request(`${groupPath(id)}/members/${encodeURIComponent(studentId)}`, { method: 'PUT', body: JSON.stringify({ approved }) })
+export const restoreStudyMember = (id: number, studentId: string): Promise<Membership> => request(`${groupPath(id)}/members/${encodeURIComponent(studentId)}/restore`, { method: 'POST' })
 export const removeStudyMember = (id: number, studentId: string): Promise<void> => requestNoContent(`${groupPath(id)}/members/${encodeURIComponent(studentId)}`, { method: 'DELETE' })
 export const saveStudyInterest = (id: number, interest: Interest): Promise<Interest> => request(`${groupPath(id)}/interest`, { method: 'PUT', body: JSON.stringify(interest) })
 export const removeStudyInterest = (id: number): Promise<void> => requestNoContent(`${groupPath(id)}/interest`, { method: 'DELETE' })

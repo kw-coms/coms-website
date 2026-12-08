@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { asMember, mockOptionalApis } from './visualSupport.js'
+import { asMember, mockAdminApis, mockOptionalApis } from './visualSupport.js'
 
 const studentId = '2023000002'
 const base = { id: 55, name: '보드게임 소모임', topicTags: [], status: 'RECRUITING', kind: 'CLUB', schedule: '매주 월 19:00', leaderName: '리더', description: '같이 놀아요', term: '2026 2학기', manager: false, interestSummary: { total: 0, levels: {}, slots: {} }, version: 1, joinMode: 'APPROVAL', scheduleDays: ['MON'], startTime: '19:00', level: 'BEGINNER', onlineUrl: 'https://meet.example.com/r' }
@@ -23,7 +23,6 @@ test('opening a 소모임 sends the custom options and https-only address', asyn
   await page.getByRole('button', { name: '소모임 제안하기' }).click()
   const form = page.locator('form.study-group-form')
   await expect(form.getByText('만들면 바로 모집이 시작됩니다.')).toBeVisible()
-  await expect(form.getByLabel('스터디 지도 강의')).toHaveCount(0)
   await form.getByLabel('이름').fill('보드게임 소모임')
   await form.getByLabel('소개').fill('같이 놀아요')
   await form.getByLabel('가입 방식').selectOption('OPEN')
@@ -40,21 +39,65 @@ test('opening a 소모임 sends the custom options and https-only address', asyn
   expect(posted.roadmapNodeId).toBeUndefined()
 })
 
-test('an invite link joins once and drops the code from the address', async ({ page }) => {
+test('an invite link in the address fragment asks first, joins once on the button and leaves no trace in the address', async ({ page }) => {
   await mockOptionalApis(page)
   await asMember(page)
-  let joinBody = null
+  const joins = []
+  const requested = []
+  page.on('request', (request) => requested.push(request.url()))
   await page.route('**/api/study-groups/55', (route) => route.fulfill({ json: { ...base, joinMode: 'INVITE' } }))
-  await page.route('**/api/study-groups/55/join', (route) => { joinBody = route.request().postDataJSON(); return route.fulfill({ json: { ...member } }) })
-  await page.goto('/groups/55?invite=secretCode123')
-  await expect.poll(() => joinBody).toEqual({ invite: 'secretCode123' })
+  await page.route('**/api/study-groups/55/join', (route) => { joins.push(route.request().postDataJSON()); return route.fulfill({ json: { ...member } }) })
+  await page.goto('/groups/55#invite=secretCode123')
+  await expect(page.getByText('초대 링크로 들어오셨습니다.')).toBeVisible()
   await expect(page).toHaveURL(/\/groups\/55$/)
+  expect(joins).toHaveLength(0)
+  await page.getByRole('button', { name: '가입하기' }).click()
+  await expect.poll(() => joins).toEqual([{ invite: 'secretCode123' }])
+  expect(requested.filter((url) => url.includes('secretCode123'))).toEqual([])
+})
+
+test('a removed member sees the removal notice and no join button', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  await page.route('**/api/study-groups/55', (route) => route.fulfill({ json: { ...base, joinMode: 'OPEN', myMembership: { ...member, status: 'REMOVED' } } }))
+  await page.goto('/groups/55')
+  await expect(page.getByText('리더가 멤버에서 제거했습니다.')).toBeVisible()
+  await expect(page.getByRole('button', { name: /바로 참여|참여 신청/ })).toHaveCount(0)
+})
+
+const pollDetail = (extra) => ({ poll: { id: 9, title: '다음 모임', creatorName: '리더', mine: false, canDelete: false, dates: [day], startMinute: 1080, endMinute: 1140, slotMinutes: 30, participantCount: 1, answered: false, studyGroupId: 55, ...extra },
+  participants: [{ name: '리더', mine: false, slots: '11' }] })
+
+test('a group poll offers no club-calendar action even to calendar editors, and a confirmed poll is read-only', async ({ page }) => {
+  await mockAdminApis(page)
+  let detail = pollDetail({ confirmed: false })
+  await page.route('**/api/meeting-polls', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/meeting-polls/9', (route) => route.fulfill({ json: detail }))
+  await page.route('**/api/meeting-polls/9/availability', (route) => {
+    detail = pollDetail({ confirmed: true })
+    return route.fulfill({ status: 409, json: { message: '이미 일정이 확정된 투표입니다.' } })
+  })
+  await page.goto('/meet/9')
+  await expect(page.getByRole('heading', { name: '내 가능 시간' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /캘린더에 등록/ })).toHaveCount(0)
+  await page.getByRole('button', { name: '내 시간 저장' }).click()
+  // the 409 reloads the poll, which is now confirmed: the grid is inert and saving is off
+  await expect(page.getByText('일정이 확정되어 더는 바꿀 수 없습니다.')).toBeVisible()
+  await expect(page.getByRole('button', { name: /내 시간 저장|저장됨/ })).toBeDisabled()
+})
+
+test('an ordinary /meet poll still offers the calendar action to calendar editors', async ({ page }) => {
+  await mockAdminApis(page)
+  await page.route('**/api/meeting-polls', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/meeting-polls/5', (route) => route.fulfill({ json: pollDetail({ id: 5, studyGroupId: null }) }))
+  await page.goto('/meet/5')
+  await expect(page.getByRole('button', { name: /캘린더에 등록/ }).first()).toBeVisible()
 })
 
 test('a leader makes a date poll, confirms a time and the next-meeting card shows it', async ({ page }) => {
   await mockOptionalApis(page)
   await asMember(page)
-  const group = { ...base, manager: true, myMembership: { ...member, role: 'LEADER' } }
+  const group = { ...base, manager: true, leaderStudentId: studentId, myMembership: { ...member, role: 'LEADER' } }
   let events = []
   let polls = []
   let created = null
@@ -95,7 +138,7 @@ test('the create form and schedule tab fit a 390px phone and pass axe', async ({
   await page.setViewportSize({ width: 390, height: 844 })
   await mockOptionalApis(page)
   await asMember(page)
-  const group = { ...base, manager: true, myMembership: { ...member, role: 'LEADER' }, inviteCode: 'abc' }
+  const group = { ...base, manager: true, leaderStudentId: studentId, myMembership: { ...member, role: 'LEADER' }, inviteCode: 'abc' }
   await page.route('**/api/study-groups?kind=CLUB', (route) => route.fulfill({ json: [] }))
   await page.route('**/api/study-groups/55', (route) => route.fulfill({ json: { ...group, joinMode: 'INVITE' } }))
   await page.route('**/api/study-groups/55/**', (route) => route.fulfill({ json: [] }))

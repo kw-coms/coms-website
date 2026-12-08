@@ -7,7 +7,11 @@ import {
   confirmGroupPoll, createGroupPoll, listGroupEvents, listGroupPolls, type GroupEvent, type GroupPoll, type GroupView,
 } from '../../../services/studyGroupApi'
 
-const canRead = (group: GroupView) => group.manager || group.myMembership?.status === 'APPROVED'
+// The schedule belongs to the leader and APPROVED members who are still full members; officers outside the group get nothing.
+const canRead = (group: GroupView, role?: string) => role !== 'ASSOCIATE' && group.myMembership?.status === 'APPROVED'
+const isLeader = (group: GroupView, studentId?: string) => Boolean(studentId) && studentId === group.leaderStudentId
+const lostAccess = (cause: unknown) => [403, 404].includes((cause as { status?: number } | null)?.status ?? 0)
+
 const hm = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
 const halfHours = Array.from({ length: 49 }, (_, index) => index * 30)
 const errorText = (cause: unknown) => cause instanceof Error ? cause.message : '요청을 처리하지 못했습니다.'
@@ -15,11 +19,14 @@ const when = (iso: string) => `${iso.slice(5, 7)}월 ${iso.slice(8, 10)}일 ${is
 
 function useEvents(group: GroupView) {
   const { user } = useAuth()
-  return useQuery({ queryKey: ['study', group.id, user?.studentId, 'events'], queryFn: () => listGroupEvents(group.id), enabled: canRead(group) })
+  return useQuery({ queryKey: ['study', group.id, user?.studentId, 'events'], queryFn: () => listGroupEvents(group.id), enabled: canRead(group, user?.role), retry: false })
 }
 
 export function NextMeeting({ group }: { group: GroupView }) {
-  const next = useEvents(group).data?.[0]
+  const { user } = useAuth()
+  const events = useEvents(group)
+  // Cached text is shown only while the member is still eligible and the server has not refused the last read.
+  const next = canRead(group, user?.role) && !(events.isError && lostAccess(events.error)) ? events.data?.[0] : undefined
   if (!next) return null
   return <section className="study-group-panel group-room-next" aria-label="다음 모임">
     <span className="study-group-state">다음 모임</span>
@@ -89,9 +96,11 @@ export function SchedulePanel({ group }: { group: GroupView }) {
   const { user } = useAuth()
   const client = useQueryClient()
   const events = useEvents(group)
-  const polls = useQuery({ queryKey: ['study', group.id, user?.studentId, 'polls'], queryFn: () => listGroupPolls(group.id), enabled: canRead(group) })
+  const polls = useQuery({ queryKey: ['study', group.id, user?.studentId, 'polls'], queryFn: () => listGroupPolls(group.id), enabled: canRead(group, user?.role), retry: false })
+  const leader = isLeader(group, user?.studentId)
   const refresh = () => { void client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, 'events'] }); void polls.refetch(); void client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, 'sessions'] }) }
-  if (!canRead(group)) return <section className="study-group-panel">참여가 승인되면 모임 일정을 볼 수 있습니다.</section>
+  if (!canRead(group, user?.role) || (events.isError && lostAccess(events.error)) || (polls.isError && lostAccess(polls.error)))
+    return <section className="study-group-panel">참여가 승인된 정회원만 모임 일정을 볼 수 있습니다.</section>
   const ended = group.status === 'ENDED'
   return <div className="study-group-stack">
     <section className="study-group-panel"><h2>확정된 모임</h2>
@@ -101,7 +110,7 @@ export function SchedulePanel({ group }: { group: GroupView }) {
       <ul className="study-group-materials">{events.data?.map((item: GroupEvent) => <li key={item.id}><div><strong>{item.title}</strong><p>{when(item.startsAt)}{item.place ? ` · ${item.place}` : ''}</p></div></li>)}</ul>
       {group.onlineUrl && <p>온라인: <a href={group.onlineUrl} target="_blank" rel="noopener noreferrer">{group.onlineUrl}</a></p>}
     </section>
-    {group.manager && !ended && <PollForm group={group} onDone={refresh} />}
+    {leader && !ended && <PollForm group={group} onDone={refresh} />}
     <section className="study-group-panel"><h2>날짜 투표</h2>
       {polls.isPending && <p role="status">투표를 불러오는 중…</p>}
       {polls.isError && <ErrorState title="투표를 불러오지 못했습니다." onRetry={() => void polls.refetch()} />}
@@ -109,7 +118,7 @@ export function SchedulePanel({ group }: { group: GroupView }) {
       {polls.data?.map((poll: GroupPoll) => <article key={poll.id} className="study-group-stack">
         <div className="study-group-split"><div><h3>{poll.title}</h3><p>{poll.dates.join(', ')} · {hm(poll.startMinute)}–{hm(poll.endMinute)} · {poll.participantCount}명 응답{poll.answered ? ' (내 응답 있음)' : ''}</p></div>
           {poll.confirmed ? <span className="study-group-state">확정됨</span> : <Link className="apple-action-secondary" to={`/meet/${poll.id}`}>투표하러 가기</Link>}</div>
-        {group.manager && !poll.confirmed && !ended && <ConfirmForm group={group} poll={poll} onDone={refresh} />}
+        {leader && !poll.confirmed && !ended && <ConfirmForm group={group} poll={poll} onDone={refresh} />}
       </article>)}
     </section>
   </div>

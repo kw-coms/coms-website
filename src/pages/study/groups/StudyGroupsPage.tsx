@@ -6,7 +6,6 @@ import { useAuth } from '../../../contexts/useAuth'
 import { usePermissions } from '../../../contexts/usePermissions'
 import { createStudyGroup, listStudyGroups, type GroupKind, type GroupWrite } from '../../../services/studyGroupApi'
 import { groupCounts, GROUPS_KEY } from './studyGroupHelpers'
-import { courseIds, courses } from '../roadmap/roadmapModel'
 import { GroupCards } from './StudyGroupCards'
 import './studyGroups.css'
 
@@ -27,7 +26,7 @@ function ProposalForm({ onCreated, onCancel, direct, kind: initialKind }: { onCr
     event.preventDefault()
     setPending(true); setError('')
     try {
-      const result = await createStudyGroup({ ...value, kind, roadmapNodeId: kind === 'STUDY' ? value.roadmapNodeId : undefined, topicTags: tags.split(',').map(tag => tag.trim()).filter(Boolean) }, direct)
+      const result = await createStudyGroup({ ...value, kind, topicTags: tags.split(',').map(tag => tag.trim()).filter(Boolean) }, direct)
       onCreated(result.id, kind)
     } catch (cause) { setError(cause instanceof Error ? cause.message : "모임 정보를 저장하지 못했습니다.") }
     finally { setPending(false) }
@@ -62,8 +61,6 @@ function ProposalForm({ onCreated, onCancel, direct, kind: initialKind }: { onCr
       <label>시작 시각 <input type="time" value={value.startTime ?? ''} onChange={event => setValue({ ...value, startTime: event.target.value })} /></label>
       <label>온라인 주소 <input type="url" pattern="https://.*" maxLength={300} value={value.onlineUrl ?? ''} onChange={event => setValue({ ...value, onlineUrl: event.target.value })} placeholder="https://" /><small>https 주소만 쓸 수 있습니다.</small></label>
     </div>
-    {kind === 'STUDY' && <label>스터디 지도 강의 <select value={value.roadmapNodeId ?? ''} onChange={event => setValue({ ...value, roadmapNodeId: event.target.value })}>
-      <option value="">연결 안 함</option>{courseIds.map(id => <option key={id} value={id}>{courses[id]?.title ?? id}</option>)}</select></label>}
     {direct && <label>리더 학번 <input required={user?.role === 'ASSOCIATE'} value={value.leaderStudentId ?? ''} onChange={event => setValue({ ...value, leaderStudentId: event.target.value })} placeholder={user?.role === 'ASSOCIATE' ? '정회원 학번 입력' : '비워 두면 본인'} /><small>정회원만 리더가 될 수 있습니다.</small></label>}
     {error && <p role="alert" className="ui-error">{error}</p>}
     <div className="study-group-actions"><button disabled={pending} className="apple-action-primary" type="submit">{pending ? '저장 중…' : direct || kind === 'CLUB' ? '모임 만들기' : '제안 등록'}</button><button className="apple-action-secondary" type="button" onClick={onCancel}>취소</button></div>
