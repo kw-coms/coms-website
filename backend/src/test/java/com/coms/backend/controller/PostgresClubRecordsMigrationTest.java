@@ -9,7 +9,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** V157 on a real PostgreSQL schema: the row checks, the team cascade, and what member removal does to records. */
+/** V156 on a real PostgreSQL schema: the row checks, the team cascade, and what member removal does to records. */
 @EnabledIfEnvironmentVariable(named = "COMS_PG_TEST_URL", matches = ".+")
 class PostgresClubRecordsMigrationTest {
     @Test
