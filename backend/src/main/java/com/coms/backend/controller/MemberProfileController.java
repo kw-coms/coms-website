@@ -64,7 +64,7 @@ public class MemberProfileController {
     @GetMapping("/api/members/{studentId}/avatar")
     public ResponseEntity<Resource> getMemberAvatar(@PathVariable String studentId, @RequestParam(defaultValue = "96") int size, WebRequest request) {
         MemberAvatarService.AvatarFile file = avatars.file(studentId, size > 96);
-        return image(file.resource(), file.lastModifiedMillis(), request);
+        return image(file.resource(), file.name(), file.lastModifiedMillis(), request);
     }
 
     @PreAuthorize("hasRole('ASSOCIATE')")
@@ -83,15 +83,17 @@ public class MemberProfileController {
     @GetMapping("/api/rewards/{id}/image")
     public ResponseEntity<Resource> getRewardImage(@PathVariable Long id, WebRequest request) {
         MemberRewardService.ImageFile file = rewards.image(id);
-        return image(file.resource(), file.lastModifiedMillis(), request);
+        return image(file.resource(), file.name(), -1, request);
     }
 
     // The bytes are always a JPEG this server produced, so the type is fixed. Private: only members may see them.
-    static ResponseEntity<Resource> image(Resource resource, long lastModified, WebRequest request) {
-        if (request.checkNotModified(lastModified)) {
+    // The ETag is the stored name, new with every upload, so a replaced image is never answered with 304; Last-Modified
+    // is sent only where the upload time is known (a photo; reward art has none, and its creation time is not it).
+    // checkNotModified writes both headers itself, on the 200 as well as the 304.
+    static ResponseEntity<Resource> image(Resource resource, String storedName, long lastModified, WebRequest request) {
+        if (request.checkNotModified("\"" + storedName + "\"", lastModified)) {
             return ResponseEntity.status(304).cacheControl(CacheControl.noCache().cachePrivate()).build();
         }
-        return ResponseEntity.ok().cacheControl(CacheControl.noCache().cachePrivate()).lastModified(lastModified)
-                .contentType(MediaType.IMAGE_JPEG).body(resource);
+        return ResponseEntity.ok().cacheControl(CacheControl.noCache().cachePrivate()).contentType(MediaType.IMAGE_JPEG).body(resource);
     }
 }
