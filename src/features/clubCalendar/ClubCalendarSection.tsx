@@ -29,6 +29,7 @@ import {
   useScheduleOccurrences,
 } from '../../shared/homeUi'
 import { CalendarScheduleComposer } from './CalendarScheduleComposer'
+import { CalendarSubscribePanel } from './CalendarSubscribePanel'
 import { canManageContent } from '../../utils/roleAccess'
 import { usePermissions } from '../../contexts/usePermissions'
 
@@ -307,6 +308,8 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
             캘린더 내보내기 (.ics)
           </button>
         </div>
+
+        <CalendarSubscribePanel loggedIn={Boolean(user)} />
 
         {isAdmin && !isLocked && (
           <CalendarScheduleComposer
