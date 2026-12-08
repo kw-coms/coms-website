@@ -1,7 +1,7 @@
 import { request, requestNoContent } from './apiClient'
 
 // Equipment loans and club-room bookings. Members only; registering equipment, deciding loans,
-// blocking times and cancelling other people's bookings need the right to write club activities.
+// blocking times and cancelling other people's bookings need the officer role or above.
 
 export type EquipmentItem = { id: number; name: string; description: string; quantity: number; available: boolean; freeNow: number }
 export type LoanStatus = 'REQUESTED' | 'APPROVED' | 'REJECTED' | 'RETURNED' | 'CANCELLED'
@@ -19,7 +19,8 @@ export type Loan = {
   requestedAt: string
   mine: boolean
 }
-export type RoomBooking = { id: number; startAt: string; endAt: string; name: string; purpose: string; mine: boolean }
+/** `name` is null (and `purpose` empty) when the viewer may not see who booked. */
+export type RoomBooking = { id: number; startAt: string; endAt: string; name: string | null; purpose: string; mine: boolean }
 export type RoomBlock = { id: number; startAt: string; endAt: string; reason: string }
 export type RoomSchedule = { bookings: RoomBooking[]; blocks: RoomBlock[]; canBook: boolean }
 
@@ -32,7 +33,8 @@ const list = async <T>(path: string): Promise<T[]> => {
 export const listEquipment = () => list<EquipmentItem>('/api/equipment')
 export const createEquipment = (body: { name: string; description: string; quantity: number; available: boolean }): Promise<EquipmentItem> =>
   request('/api/equipment', { method: 'POST', body: json(body) })
-export const updateEquipment = (id: number, body: { name: string; description: string; quantity: number; available: boolean }): Promise<EquipmentItem> =>
+/** Only the fields present change. */
+export const updateEquipment = (id: number, body: { name?: string; description?: string; quantity?: number; available?: boolean }): Promise<EquipmentItem> =>
   request(`/api/equipment/${id}`, { method: 'PUT', body: json(body) })
 export const deleteEquipment = (id: number) => requestNoContent(`/api/equipment/${id}`, { method: 'DELETE' })
 

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { CalendarClock } from 'lucide-react'
 import PageHeading from '../components/PageHeading'
-import { usePermissions } from '../contexts/usePermissions'
-import { canManageContent } from '../utils/roleAccess'
+import { useAuth } from '../contexts/useAuth'
+import { roleAtLeast } from '../utils/roleAccess'
 import RoomTab from './booking/RoomTab'
 import EquipmentTab from './booking/EquipmentTab'
 import '../styles/booking.css'
@@ -15,8 +15,10 @@ const TABS: { key: Tab; label: string }[] = [
 
 /** 예약·대여: book the club room and borrow club equipment, with the manager tools in the same page. */
 export default function Booking() {
-  const { permissions, settled } = usePermissions()
-  const manager = settled && canManageContent(permissions)
+  const { user } = useAuth()
+  // Booking management is for officers and above; borrowing is for full members.
+  const manager = roleAtLeast(user?.role, 'OFFICER')
+  const fullMember = roleAtLeast(user?.role, 'USER')
   const [tab, setTab] = useState<Tab>('room')
 
   return (
@@ -43,7 +45,7 @@ export default function Booking() {
           ))}
         </div>
         <div role="tabpanel" id={`bk-panel-${tab}`} aria-labelledby={`bk-tab-${tab}`} className="p-4 sm:p-6">
-          {tab === 'room' ? <RoomTab manager={manager} /> : <EquipmentTab manager={manager} />}
+          {tab === 'room' ? <RoomTab manager={manager} /> : <EquipmentTab manager={manager} fullMember={fullMember} />}
         </div>
       </section>
     </div>

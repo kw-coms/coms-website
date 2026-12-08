@@ -7,12 +7,12 @@ import {
   cancelLoan, createEquipment, decideLoan, deleteEquipment, listAllLoans, listEquipment, listMyLoans, requestLoan, updateEquipment,
   type EquipmentItem, type Loan,
 } from '../../services/bookingApi'
-import { addDays, dayKey } from '../../utils/bookingTime'
+import { addDays, MAX_DAYS_AHEAD, seoulToday } from '../../utils/bookingTime'
 
 const STATUS: Record<Loan['status'], string> = { REQUESTED: '승인 대기', APPROVED: '빌려 감', REJECTED: '거절됨', RETURNED: '반납 완료', CANCELLED: '취소됨' }
 const statusText = (loan: Loan) => (loan.overdue ? '반납 지연' : STATUS[loan.status])
 
-export default function EquipmentTab({ manager }: { manager: boolean }) {
+export default function EquipmentTab({ manager, fullMember }: { manager: boolean; fullMember: boolean }) {
   const queryClient = useQueryClient()
   const items = useQuery({ queryKey: ['booking', 'equipment'], queryFn: listEquipment })
   const mine = useQuery({ queryKey: ['booking', 'loans', 'mine'], queryFn: listMyLoans })
@@ -37,11 +37,12 @@ export default function EquipmentTab({ manager }: { manager: boolean }) {
                 </div>
                 <span className="bk-chip">{item.available ? `오늘 ${item.freeNow}/${item.quantity}개` : '대여 중지'}</span>
               </div>
-              {item.available && asking !== item.id && (
+              {item.available && !fullMember && <p className="mt-3 text-sm text-[var(--app-muted)]">정회원만 빌릴 수 있습니다.</p>}
+              {item.available && fullMember && asking !== item.id && (
                 <button type="button" className="apple-action-secondary mt-3 min-h-11 px-4 text-sm" onClick={() => setAsking(item.id)}>{item.name} 빌리기</button>
               )}
               {asking === item.id && <LoanForm item={item} onDone={() => { setAsking(null); refresh() }} onClose={() => setAsking(null)} fail={fail} />}
-              {manager && <ItemEditor item={item} onChanged={refresh} fail={fail} />}
+              {manager && <ItemEditor key={`${item.id}:${item.name}:${item.quantity}:${item.available}`} item={item} onChanged={refresh} fail={fail} />}
             </li>
           ))}
         </ul>
@@ -67,9 +68,9 @@ export default function EquipmentTab({ manager }: { manager: boolean }) {
 }
 
 function LoanForm({ item, onDone, onClose, fail }: { item: EquipmentItem; onDone: () => void; onClose: () => void; fail: (err: Error) => void }) {
-  const today = new Date()
-  const [start, setStart] = useState(dayKey(today))
-  const [due, setDue] = useState(dayKey(addDays(today, 6)))
+  const today = seoulToday()
+  const [start, setStart] = useState(today)
+  const [due, setDue] = useState(addDays(today, 6))
   const [note, setNote] = useState('')
   const ask = useMutation({
     mutationFn: requestLoan,
@@ -79,8 +80,8 @@ function LoanForm({ item, onDone, onClose, fail }: { item: EquipmentItem; onDone
   return (
     <form className="mt-3 grid gap-2" aria-label={`${item.name} 빌리기`} onSubmit={(event) => { event.preventDefault(); ask.mutate({ equipmentId: item.id, startDate: start, dueDate: due, note: note.trim() }) }}>
       <div className="flex flex-wrap gap-2">
-        <label className="bk-field">시작일<input type="date" className="ui-field" value={start} min={dayKey(today)} onChange={(event) => setStart(event.target.value)} required /></label>
-        <label className="bk-field">반납 예정일<input type="date" className="ui-field" value={due} min={start} max={dayKey(addDays(new Date(`${start}T00:00`), 13))} onChange={(event) => setDue(event.target.value)} required /></label>
+        <label className="bk-field">시작일<input type="date" className="ui-field" value={start} min={today} max={addDays(today, MAX_DAYS_AHEAD)} onChange={(event) => { setStart(event.target.value); if (due < event.target.value || due > addDays(event.target.value, 13)) setDue(event.target.value) }} required /></label>
+        <label className="bk-field">반납 예정일<input type="date" className="ui-field" value={due} min={start} max={addDays(start, 13)} onChange={(event) => setDue(event.target.value)} required /></label>
       </div>
       <label className="bk-field">쓰임새 (선택)<input className="ui-field" value={note} maxLength={200} placeholder="예: 해커톤 준비" onChange={(event) => setNote(event.target.value)} /></label>
       <p className="text-xs text-[var(--app-muted)]">한 번에 최대 14일까지 빌릴 수 있어요.</p>
@@ -92,11 +93,16 @@ function LoanForm({ item, onDone, onClose, fail }: { item: EquipmentItem; onDone
   )
 }
 
+/** Remounted whenever the server's values change (see the key), so a stale checkbox can never undo another officer's edit. */
 function ItemEditor({ item, onChanged, fail }: { item: EquipmentItem; onChanged: () => void; fail: (err: Error) => void }) {
   const [quantity, setQuantity] = useState(item.quantity)
   const [available, setAvailable] = useState(item.available)
   const save = useMutation({
-    mutationFn: () => updateEquipment(item.id, { name: item.name, description: item.description, quantity, available }),
+    // Only what was changed here is sent; the server leaves the rest as it is.
+    mutationFn: () => updateEquipment(item.id, {
+      ...(quantity !== item.quantity ? { quantity } : {}),
+      ...(available !== item.available ? { available } : {}),
+    }),
     onSuccess: () => { showToast({ message: '저장했습니다.', tone: 'success' }); onChanged() },
     onError: fail,
   })
@@ -149,7 +155,7 @@ function ManagerLoans({ onChanged, fail }: { onChanged: () => void; fail: (err: 
       <ul className="mt-2 grid gap-2">
         {open.map((loan) => (
           <li key={loan.id} className="bk-line">
-            <span>{loan.memberName} · {loan.equipmentName} · {loan.startDate} ~ {loan.dueDate} · <b className={loan.overdue ? 'bk-late' : ''}>{statusText(loan)}</b>{loan.note ? ` · ${loan.note}` : ''}</span>
+            <span>{loan.memberName ?? '회원'} · {loan.equipmentName} · {loan.startDate} ~ {loan.dueDate} · <b className={loan.overdue ? 'bk-late' : ''}>{statusText(loan)}</b>{loan.note ? ` · ${loan.note}` : ''}</span>
             <span className="flex gap-2">
               {loan.status === 'REQUESTED' && <>
                 <button type="button" className="apple-action min-h-11 px-3 text-sm" onClick={() => decide.mutate({ id: loan.id, action: 'approve' })}>승인 {loan.memberName}</button>

@@ -1,33 +1,42 @@
-// Dates and times for the booking page. The server speaks local (Seoul) date-times without a zone,
-// so these helpers work on "YYYY-MM-DDTHH:mm" text and never convert zones.
+import { seoulDateStamp } from './seoulDate.ts'
+
+// Dates and times for the booking page. The club runs on Seoul time, and the server speaks Seoul
+// date-times without a zone. Everything here works on "YYYY-MM-DD" and "YYYY-MM-DDTHH:mm" text and
+// does its arithmetic in UTC, so the browser's own zone and daylight-saving changes never matter.
+
+// The room's rules, shared by the timetable, the booking form and the block form (the server holds the same numbers).
+export const OPEN_HOUR = 9
+export const CLOSE_HOUR = 22
+export const STEP_MINUTES = 30
+export const MAX_MINUTES = 180
+export const MAX_DAYS_AHEAD = 14
+/** Members may look this many days back; officers further. */
+export const VIEW_BACK_DAYS = 7
+export const VIEW_AHEAD_DAYS = 60
 
 const pad = (n: number) => String(n).padStart(2, '0')
+const seoulClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
-export const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-export const slotKey = (d: Date) => `${dayKey(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+/** Today in Seoul, "YYYY-MM-DD". */
+export const seoulToday = (now = new Date()) => seoulDateStamp(now)
+/** The minute in Seoul, "YYYY-MM-DDTHH:mm". */
+export const seoulMinute = (now = new Date()) => `${seoulDateStamp(now)}T${seoulClock.format(now)}`
 
-/** "2026-12-09T10:00" -> a local Date. */
-export function parseSlot(key: string): Date {
+const utcOf = (key: string) => {
   const [date, time = '00:00'] = key.split('T')
   const [y, m, d] = date.split('-').map(Number)
   const [h, mi] = time.split(':').map(Number)
-  return new Date(y, m - 1, d, h, mi)
+  return Date.UTC(y, m - 1, d, h, mi)
 }
 
-export function addMinutes(key: string, minutes: number): string {
-  const d = parseSlot(key)
-  d.setMinutes(d.getMinutes() + minutes)
-  return slotKey(d)
-}
+export const addDays = (day: string, days: number) => new Date(utcOf(day) + days * 86_400_000).toISOString().slice(0, 10)
+export const addMinutes = (key: string, minutes: number) => new Date(utcOf(key) + minutes * 60_000).toISOString().slice(0, 16)
+export const minutesBetween = (from: string, to: string) => (utcOf(to) - utcOf(from)) / 60_000
 
-/** The Monday of the week holding `d`. */
-export function weekStart(d: Date): Date {
-  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate())
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7))
-  return start
-}
-
-export const addDays = (d: Date, days: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days)
+/** Monday = 0 ... Sunday = 6. */
+export const weekday = (day: string) => (new Date(utcOf(day)).getUTCDay() + 6) % 7
+/** The Monday of the week holding `day`. */
+export const weekStart = (day: string) => addDays(day, -weekday(day))
 
 /** Half-hour starts from `first` to just before `last` (24-hour clock). */
 export function halfHours(first: number, last: number): string[] {
@@ -36,13 +45,36 @@ export function halfHours(first: number, last: number): string[] {
   return out
 }
 
-/** The half hour that holds `now`, as a slot key. */
-export function currentSlot(now: Date): string {
-  const d = new Date(now)
-  d.setMinutes(d.getMinutes() < 30 ? 0 : 30, 0, 0)
-  return slotKey(d)
+/** The half hour that holds `now` in Seoul, as a slot key. */
+export function currentSlot(now = new Date()): string {
+  const minute = seoulMinute(now)
+  return `${minute.slice(0, 14)}${Number(minute.slice(14)) < STEP_MINUTES ? '00' : '30'}`
+}
+
+/** Booking lengths (minutes) that fit from `slot`: at most 3 hours, ending by closing time and within the booking horizon. */
+export function lengthsFrom(slot: string, now = new Date()): number[] {
+  const closing = `${slot.slice(0, 10)}T${pad(CLOSE_HOUR)}:00`
+  const horizon = addMinutes(seoulMinute(now), MAX_DAYS_AHEAD * 24 * 60)
+  const out: number[] = []
+  for (let m = STEP_MINUTES; m <= MAX_MINUTES; m += STEP_MINUTES) {
+    const end = addMinutes(slot, m)
+    if (end <= closing && end <= horizon) out.push(m)
+  }
+  return out
+}
+
+/** Block end times after `start` ("HH:mm"): the same limits as a booking. */
+export function endTimesFrom(start: string): string[] {
+  const slot = `2000-01-01T${start}`
+  const closing = `2000-01-01T${pad(CLOSE_HOUR)}:00`
+  const out: string[] = []
+  for (let m = STEP_MINUTES; m <= MAX_MINUTES; m += STEP_MINUTES) {
+    const end = addMinutes(slot, m)
+    if (end <= closing) out.push(end.slice(11))
+  }
+  return out
 }
 
 const DAYS = ['일', '월', '화', '수', '목', '금', '토']
-export const dayLabel = (d: Date) => `${d.getMonth() + 1}/${d.getDate()} (${DAYS[d.getDay()]})`
+export const dayLabel = (day: string) => `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))} (${DAYS[new Date(utcOf(day)).getUTCDay()]})`
 export const timeOf = (key: string) => key.slice(11, 16)
