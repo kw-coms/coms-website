@@ -17,6 +17,11 @@ const viewOf = async (page) => {
   return { x: Number(m[1]), y: Number(m[2]), k: Number(m[3]) }
 }
 const walkedEdges = (page) => page.locator('.rm-edge--walked').evaluateAll((paths) => paths.map((p) => p.getAttribute('data-edge')).sort())
+/** The first-sight reveal is over: no hidden class left and no running animation inside the stage. */
+const revealSettled = async (page) => {
+  await expect(page.locator('.rm-pre')).toHaveCount(0)
+  await expect.poll(() => page.evaluate(() => document.querySelector('.rm-stage')?.getAnimations({ subtree: true }).length ?? 0)).toBe(0)
+}
 const progressRoute = (page, rows) => page.route('**/api/study-progress', (route) => route.fulfill({ json: rows }))
 
 test.describe('desktop map', () => {
@@ -121,7 +126,15 @@ test.describe('desktop map', () => {
     await page.getByRole('button', { name: '축소' }).click()
     await expect.poll(async () => (await viewOf(page)).k).toBeLessThan(k2)
     await page.getByRole('button', { name: '전체 보기', exact: true }).click()
-    await expect.poll(async () => (await viewOf(page)).k).toBeLessThanOrEqual(k0 * 1.25)
+    // Fit-all frames the whole map (the home view is centred on the hub and crops the outer nodes), never below the fit-all floor (ALL_FIT = 0.2 in StudyRoadmap.tsx).
+    const insideStage = () => page.evaluate(() => {
+      const r = document.querySelector('.rm-svg').getBoundingClientRect()
+      return [...document.querySelectorAll('.rm-node')].every((el) => { const b = el.getBoundingClientRect(); return b.left >= r.left - 1 && b.right <= r.right + 1 && b.top >= r.top - 1 && b.bottom <= r.bottom + 1 })
+    })
+    await expect.poll(insideStage).toBe(true)
+    const kAll = (await viewOf(page)).k
+    expect(kAll).toBeGreaterThanOrEqual(0.2)
+    expect(kAll).not.toBeCloseTo(k0, 3)
   })
 
   test('a drag pans the map in the drag direction but does not open the node it ends on', async ({ page }) => {
@@ -129,6 +142,7 @@ test.describe('desktop map', () => {
     await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
     await page.locator('.rm-stage').scrollIntoViewIfNeeded()
     const before = await viewOf(page)
+    // '개발' (not '웹 기초'): the first view now keeps clear of the legend plate, which moved the web course node near the bottom edge.
     const target = await node(page, '개발').boundingBox()
     await page.mouse.move(target.x + 20, target.y + 20)
     await page.mouse.down()
@@ -393,8 +407,7 @@ test.describe('first-sight reveal', () => {
   test('with motion every node ends visible and clickable, and a reload in the same session does not replay it', async ({ page }) => {
     await page.goto('/study')
     await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
-    await page.waitForTimeout(2000)
-    await expect(page.locator('.rm-vp.rm-pre')).toHaveCount(0)
+    await revealSettled(page)
     await expect.poll(() => page.locator('.rm-node').evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === '1'))).toBe(true)
     await page.getByRole('button', { name: /^보안 분야/ }).click()
     await expect(page.locator('.rm-node.rm-dim').first()).toBeAttached()
@@ -413,7 +426,7 @@ test.describe('study tabs', () => {
     await page.goto('/study')
     const map = page.getByRole('tab', { name: '지도', exact: true })
     await expect(page.locator('.rm-stage')).toBeVisible()
-    await page.waitForTimeout(300)
+    await revealSettled(page)
     const box = await page.locator('.rm-stage').boundingBox()
     expect(box.y + box.height).toBeLessThanOrEqual(900)
     await map.focus()
@@ -423,7 +436,25 @@ test.describe('study tabs', () => {
     await expect(page.locator('.rm-stage')).toHaveCount(0)
     await page.reload()
     await expect(page.getByRole('tab', { name: '과목 목록', exact: true })).toHaveAttribute('aria-selected', 'true')
+    await page.getByRole('tab', { name: '과목 목록', exact: true }).focus()
     await page.keyboard.press('Home')
+    await expect(map).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await expect(page.getByRole('tab', { name: '과목 목록', exact: true })).toBeFocused()
+    await page.keyboard.press('End')
+    await expect(page.getByRole('tab', { name: '과목 목록', exact: true })).toBeFocused()
+  })
+
+  test('leaving the map mid-reveal and coming back leaves every node fully visible', async ({ page }) => {
+    await page.goto('/study')
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await page.waitForTimeout(200) // inside the 1.6s reveal
+    await page.getByRole('tab', { name: '과목 목록', exact: true }).click()
+    await expect(page.locator('.rm-stage')).toHaveCount(0)
+    await page.getByRole('tab', { name: '지도', exact: true }).click()
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await revealSettled(page)
+    await expect.poll(() => page.locator('.rm-node').evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === '1'))).toBe(true)
   })
 })
 
@@ -433,7 +464,7 @@ test.describe('first screen', () => {
       await page.setViewportSize({ width, height })
       await page.goto('/study')
       await expect(page.locator('.rm-stage')).toBeVisible()
-      await page.waitForTimeout(400)
+      await revealSettled(page)
       const box = await page.locator('.rm-stage').boundingBox()
       expect(box.y + box.height).toBeLessThanOrEqual(height)
       expect(box.height).toBeGreaterThanOrEqual(360)
