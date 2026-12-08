@@ -52,6 +52,9 @@ export function CalendarSubscribePanel({ loggedIn }: { loggedIn: boolean }) {
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // Adds ?external=1 to the addresses shown below, so the feed also carries Codeforces/CTFtime contests.
+  const [external, setExternal] = useState(false)
+  const withExternal = (url: string) => (external ? `${url}?external=1` : url)
 
   useEffect(() => {
     if (!loggedIn) return
@@ -92,7 +95,7 @@ export function CalendarSubscribePanel({ loggedIn }: { loggedIn: boolean }) {
     }, '구독을 끊지 못했습니다.')
   }
 
-  const personalUrl = token ? absolute(`/api/calendar/feed/${token}.ics`) : ''
+  const personalUrl = token ? withExternal(absolute(`/api/calendar/feed/${token}.ics`)) : ''
 
   return (
     <details className="mt-4 rounded-xl border border-[var(--app-hairline)] bg-[var(--app-surface)] p-4" data-testid="calendar-subscribe">
@@ -103,6 +106,11 @@ export function CalendarSubscribePanel({ loggedIn }: { loggedIn: boolean }) {
       <p className="mt-3 text-sm text-[var(--app-muted)]">
         한 번 구독하면 일정이 바뀔 때마다 폰 캘린더가 알아서 갱신됩니다(약 1시간마다).
       </p>
+
+      <label className="mt-3 flex min-h-10 items-center gap-2 text-sm">
+        <input type="checkbox" checked={external} onChange={(event) => setExternal(event.target.checked)} className="size-4 accent-[var(--app-accent)]" />
+        외부 대회(Codeforces·CTFtime)도 함께 구독
+      </label>
 
       {loggedIn && (
         <section className="mt-4" aria-label="내 일정 구독">
@@ -132,7 +140,7 @@ export function CalendarSubscribePanel({ loggedIn }: { loggedIn: boolean }) {
 
       <section className="mt-5" aria-label="공개 일정 구독">
         <h3 className="text-sm font-semibold">공개 일정 (누구나)</h3>
-        <FeedLinks url={absolute(PUBLIC_FEED_PATH)} label="공개 일정" />
+        <FeedLinks url={withExternal(absolute(PUBLIC_FEED_PATH))} label="공개 일정" />
       </section>
 
       <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-[var(--app-muted)]">

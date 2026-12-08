@@ -3,6 +3,8 @@ import { ArrowLeft, CheckCircle2, Mail, PenLine, Rocket, Users } from 'lucide-re
 import { useQuery } from '@tanstack/react-query'
 import RecruitFacts from '../components/RecruitFacts'
 import { defaultSiteSettings, getPublicSiteSettings } from '../services/siteSettingsApi'
+import { useRecruitClock } from '../hooks/useRecruitClock'
+import { recruitState } from '../utils/recruitState'
 
 const recruitDetails = [
   {
@@ -29,6 +31,7 @@ export default function RecruitNotice({ onBack, onApply }: { onBack: () => void;
     queryFn: getPublicSiteSettings,
   })
   const siteSettings = siteSettingsQuery.data
+  useRecruitClock(siteSettings)
   const contactLinks = siteSettings?.contactLinks || [{ label: '메일로 문의', href: 'mailto:kwcoms69@gmail.com' }]
 
   return (
@@ -46,7 +49,7 @@ export default function RecruitNotice({ onBack, onApply }: { onBack: () => void;
         <div className="apple-board-hero px-6 py-8 sm:px-8 sm:py-10">
           <PageHeading className="apple-display text-4xl sm:text-6xl">COM&apos;s 신입 부원 모집 공지</PageHeading>
           <p className="apple-copy mt-4 max-w-3xl text-base sm:text-lg">
-            {siteSettings?.recruitmentStatus ?? defaultSiteSettings.recruitmentStatus}
+            {recruitState(siteSettings ?? defaultSiteSettings).label}
           </p>
           <button
             type="button"
@@ -54,7 +57,7 @@ export default function RecruitNotice({ onBack, onApply }: { onBack: () => void;
             className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--app-text)] px-5 py-3 text-base font-bold text-[var(--app-bg)] transition-colors hover:bg-[var(--theme-body-mid)]"
           >
             <PenLine size={17} aria-hidden="true" />
-            지원서 작성하기
+            {recruitState(siteSettings ?? defaultSiteSettings).canApply ? '지원서 작성하기' : '모집 알림 받기'}
           </button>
         </div>
 

@@ -56,7 +56,8 @@ public class OriginValidationFilter extends OncePerRequestFilter {
      * token and never relies on ambient credentials.
      */
     private static boolean isEmailUnsubscribePath(HttpServletRequest request) {
-        return "/api/notifications/email/unsubscribe".equals(request.getRequestURI());
+        String path = request.getRequestURI();
+        return "/api/notifications/email/unsubscribe".equals(path);
     }
 
     private boolean hasTrustedOriginEvidence(HttpServletRequest request) {

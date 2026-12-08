@@ -1,8 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams, Link } from 'react-router-dom'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
+import { safeContestHref } from '../../../utils/contestLinks'
 import PageHeading from '../../../components/PageHeading'
 import { listExternalAlgorithms } from '../../../services/externalAlgorithmApi'
+import { nextExternalContests } from '../../../services/contestApi'
+import { formatContestDuration } from '../../../utils/monthlyCalendar'
 import './external-algorithms.css'
 
 const PAGE_SIZE = 24
@@ -11,6 +14,7 @@ const displayTime = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', time
 export default function ExternalAlgorithmPage() {
   const [params, setParams] = useSearchParams()
   const data = useQuery({ queryKey: ['external-algorithms'], queryFn: listExternalAlgorithms, retry: 1 })
+  const contests = useQuery({ queryKey: ['external-contests', 'next-algorithm'], queryFn: () => nextExternalContests(3, 'ALGORITHM'), retry: 1, staleTime: 5 * 60_000 })
   const search = params.get('q') ?? ''
   const band = params.get('band') ?? ''
   const tag = params.get('tag') ?? ''
@@ -44,6 +48,21 @@ export default function ExternalAlgorithmPage() {
         {data.data.snapshot && ' · 새 목록 수집 전'}
       </p>}
     </header>
+    {contests.data && contests.data.length > 0 && <section className="external-algorithm-contests" aria-label="다가오는 대회" data-testid="upcoming-contests">
+      <h2>다가오는 대회</h2>
+      <ul>{contests.data.map((contest) => {
+        const href = safeContestHref(contest.url)
+        const body = <>
+          <span><strong>{contest.title}</strong><small>{displayTime.format(new Date(contest.startAt))} KST · {formatContestDuration(contest.startAt, contest.endAt)}</small></span>
+          {href && <ExternalLink size={16} aria-hidden="true" />}
+        </>
+        return <li key={contest.url}>
+          {href
+            ? <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`${contest.title} 대회 페이지 열기 (새 탭)`}>{body}</a>
+            : <div className="external-algorithm-contest-plain">{body}</div>}
+        </li>
+      })}</ul>
+    </section>}
     <div className="external-algorithm-filters">
       <label>문제 검색<input type="search" value={search} onChange={(event) => change('q', event.target.value)} placeholder="제목 또는 태그" /></label>
       <label>평점<select value={band} onChange={(event) => change('band', event.target.value)}><option value="">전체</option>

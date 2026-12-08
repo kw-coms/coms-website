@@ -14,7 +14,11 @@ import { showToast } from '../../components/common/Toast'
 import { Skeleton, SkeletonGroup } from '../../components/common/Skeleton'
 import ErrorState from '../../components/common/ErrorState'
 import { queryClient } from '../../services/queryClient'
+import { confirmDialog } from '../../components/common/ConfirmDialog'
+import { listRecruitAlerts } from '../../services/recruitApi'
 import { recruitHeading } from '../../data/recruitFacts'
+import { recruitState, type RecruitMode } from '../../utils/recruitState'
+import AdminRecruitFaq from './AdminRecruitFaq'
 
 function linksToText(settings: SiteSettings) {
   return settings.contactLinks.map((link) => `${link.label} | ${link.href}`).join('\n')
@@ -180,10 +184,23 @@ export default function AdminSiteSettings() {
 
   const submit = async (event) => {
     event.preventDefault()
+    if (form.recruitMode === 'PERIOD') {
+      if (!form.recruitStartAt || !form.recruitEndAt || form.recruitEndAt <= form.recruitStartAt) {
+        setError('기간 모집은 시작과 마감 시각을 넣고, 마감이 시작보다 늦어야 합니다.')
+        return
+      }
+    }
+    // Opening recruitment mails every confirmed subscriber once. Say so before it happens.
+    const next = { ...form, recruitStartAt: form.recruitStartAt?.slice(0, 16) ?? null, recruitEndAt: form.recruitEndAt?.slice(0, 16) ?? null }
+    if (recruitState(next).canApply && current && !recruitState(current).canApply) {
+      const confirmed = await listRecruitAlerts().then((list) => list.confirmedCount).catch(() => null)
+      const message = confirmed === null ? '확인된 신청자에게 모집 알림 메일이 나갑니다.' : `확인된 신청자 ${confirmed}명에게 모집 알림 메일이 나갑니다.`
+      if (!(await confirmDialog({ message: `${message} 게시할까요?` }))) return
+    }
     setSaving(true)
     setError('')
     try {
-      const published = await publishSiteSettings({ ...form, contactLinks: textToLinks(contactText) })
+      const published = await publishSiteSettings({ ...next, contactLinks: textToLinks(contactText) })
       setCurrent(published)
       setForm(published)
       setContactText(linksToText(published))
@@ -224,12 +241,13 @@ export default function AdminSiteSettings() {
   }
 
   const previewSettings = normalizeSiteSettings(form)
-  const previewRecruitStatus = `${previewSettings.recruitCohort} ${previewSettings.recruitmentStatus}`
+  const previewRecruitStatus = `${previewSettings.recruitCohort} ${recruitState(previewSettings).label}`
   const previewRecruitTitle = recruitHeading(previewSettings)
 
   return (
     <div className="space-y-5">
       <ClubRoomAdminCard />
+      <AdminRecruitFaq />
       <div>
         <h2 className="text-xl font-bold text-[var(--theme-body-dark)]">사이트 문구 관리</h2>
         <p className="mt-2 text-sm leading-6 text-[var(--theme-body-muted)]">
@@ -247,7 +265,7 @@ export default function AdminSiteSettings() {
             </div>
             <div>
               <dt className="font-semibold text-[var(--theme-body-muted)]">모집 상태</dt>
-              <dd className="mt-1 text-[var(--theme-body-dark)]">{current.recruitmentStatus}</dd>
+              <dd className="mt-1 text-[var(--theme-body-dark)]">{recruitState(current).label}</dd>
             </div>
             <div>
               <dt className="font-semibold text-[var(--theme-body-muted)]">모집 안내</dt>
@@ -274,6 +292,45 @@ export default function AdminSiteSettings() {
             {previewRecruitTitle !== previewRecruitStatus && `${previewRecruitTitle} · `}회비 {previewSettings.recruitFee} · 동아리방 {previewSettings.recruitRoom}
           </p>
         </div>
+
+        <fieldset className="mt-4 rounded-lg border border-[var(--app-hairline)] p-3" data-testid="recruit-mode-fields">
+          <legend className="px-1 text-sm font-bold text-[var(--theme-body-dark)]">모집 방식</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-sm font-semibold text-[var(--theme-body-dark)]">
+              모집 방식
+              <select
+                value={form.recruitMode ?? 'ALWAYS_OPEN'}
+                onChange={(e) => setForm((prev) => ({ ...prev, recruitMode: e.target.value as RecruitMode }))}
+                className="mt-1 w-full rounded-lg border border-[var(--app-hairline)] bg-white px-3 py-2 text-sm outline-none"
+              >
+                <option value="ALWAYS_OPEN">상시 모집</option>
+                <option value="PERIOD">기간 모집</option>
+                <option value="CLOSED">모집 안 함</option>
+              </select>
+            </label>
+            <p className="self-end text-sm text-[var(--theme-body-muted)]" data-testid="recruit-mode-preview">
+              지금 사이트에는 <strong className="text-[var(--theme-body-dark)]">{previewRecruitStatus}</strong>로 보입니다.
+            </p>
+            {form.recruitMode === 'PERIOD' && (
+              <>
+                <label className="text-sm font-semibold text-[var(--theme-body-dark)]">
+                  모집 시작 (한국 시간)
+                  <input type="datetime-local" value={(form.recruitStartAt ?? '').slice(0, 16)} onChange={(e) => setForm((prev) => ({ ...prev, recruitStartAt: e.target.value }))} className="mt-1 w-full rounded-lg border border-[var(--app-hairline)] bg-white px-3 py-2 text-sm outline-none" />
+                </label>
+                <label className="text-sm font-semibold text-[var(--theme-body-dark)]">
+                  모집 마감 (한국 시간)
+                  <input type="datetime-local" value={(form.recruitEndAt ?? '').slice(0, 16)} onChange={(e) => setForm((prev) => ({ ...prev, recruitEndAt: e.target.value }))} className="mt-1 w-full rounded-lg border border-[var(--app-hairline)] bg-white px-3 py-2 text-sm outline-none" />
+                </label>
+              </>
+            )}
+            <label className="text-sm font-semibold text-[var(--theme-body-dark)] sm:col-span-2">
+              지원 링크 (선택)
+              <input type="url" value={form.recruitApplyUrl} onChange={(e) => update('recruitApplyUrl', e.target.value)} maxLength={240} placeholder="https://forms.gle/..." className="mt-1 w-full rounded-lg border border-[var(--app-hairline)] bg-white px-3 py-2 text-sm outline-none" />
+              <span className="mt-1 block text-xs font-medium text-[var(--theme-body-muted)]">비우면 사이트의 지원서 양식을 씁니다. 넣으면 지원하기 페이지에 이 링크 버튼이 대신 나옵니다. 모집 기수는 아래 ‘모집 기수’ 입력을 따릅니다.</span>
+            </label>
+          </div>
+          <p className="mt-2 text-xs text-[var(--theme-body-muted)]">모집이 열리는 순간(기간 모집 시작, 또는 모집 안 함에서 상시 모집으로 변경) 확인된 알림 신청자에게 메일이 한 번씩 갑니다.</p>
+        </fieldset>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <label className="text-sm font-semibold text-[var(--theme-body-dark)]">

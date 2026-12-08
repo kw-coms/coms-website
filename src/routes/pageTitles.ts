@@ -70,6 +70,8 @@ const ROUTE_LABELS: Array<[pattern: RegExp, label: string | ((...groups: string[
   [/^\/dues$/, '회비 현황'],
   [/^\/recruit$/, '지원하기'],
   [/^\/recruit-notice$/, '모집 공지'],
+  [/^\/recruit\/alerts\/confirm$/, '모집 알림 확인'],
+  [/^\/recruit\/alerts\/unsubscribe$/, '모집 알림 끄기'],
 ]
 
 function normalizePath(pathname: string) {

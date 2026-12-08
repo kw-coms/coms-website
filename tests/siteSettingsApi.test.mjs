@@ -61,6 +61,10 @@ assert.deepEqual(siteSettingsPayload(admin), {
   homeHeroCopy: '새 학기 모집 안내입니다.',
   contactLinks: [{ label: 'Mail', href: 'mailto:test@example.com' }],
   askInboxEmail: 'private@example.com',
+  recruitMode: undefined,
+  recruitStartAt: null,
+  recruitEndAt: null,
+  recruitApplyUrl: '',
 })
 
 console.log('site settings api contract passed')

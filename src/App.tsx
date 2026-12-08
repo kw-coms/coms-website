@@ -51,6 +51,7 @@ import {
   SponsorsPage,
   PrivacyPage,
   EmailUnsubscribePage,
+  RecruitAlertLinkPage,
   DrawPage,
   MeetingPollsPage,
   AttendancePage,
@@ -301,6 +302,8 @@ function App() {
         <Route path="/sponsors" element={<SponsorsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/notifications/unsubscribe" element={<EmailUnsubscribePage />} />
+        <Route path="/recruit/alerts/confirm" element={<RecruitAlertLinkPage kind="confirm" />} />
+        <Route path="/recruit/alerts/unsubscribe" element={<RecruitAlertLinkPage kind="unsubscribe" />} />
         <Route path="/notices" element={<NoticesPage />} />
         <Route path="/notices/:id" element={<NoticesPage />} />
         <Route path="/resources" element={<ArchivePage />} />

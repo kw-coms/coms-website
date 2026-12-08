@@ -5,8 +5,12 @@ import { lookupRecruitStatus, submitRecruitApplication } from '../services/recru
 import { showToast } from '../components/common/Toast'
 import { isValidKoreanPhone } from '../utils/koreanPhone'
 import RecruitFacts from '../components/RecruitFacts'
-import { useQuery } from '@tanstack/react-query'
-import { getPublicSiteSettings } from '../services/siteSettingsApi'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { defaultSiteSettings, getPublicSiteSettings } from '../services/siteSettingsApi'
+import RecruitAlertSignup from '../components/RecruitAlertSignup'
+import RecruitFaq from '../components/RecruitFaq'
+import { useRecruitClock } from '../hooks/useRecruitClock'
+import { recruitState } from '../utils/recruitState'
 
 const INTEREST_OPTIONS = ['웹', '앱', '보안', '알고리즘', '아두이노', '디자인', '기타']
 
@@ -251,7 +255,11 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
   const [sentTo, setSentTo] = useState('')
   const doneRef = useRef<HTMLHeadingElement>(null)
   const [loading, setLoading] = useState(false)
+  const queryClient = useQueryClient()
   const settings = useQuery({ queryKey: ['site-settings', 'public'], queryFn: getPublicSiteSettings }).data
+  useRecruitClock(settings)
+  const recruit = recruitState(settings ?? defaultSiteSettings)
+  const applyUrl = settings?.recruitApplyUrl ?? ''
 
   const gradeText = useMemo(() => {
     if (form.grade === '기타') return `기타: ${otherGrade.trim()}`
@@ -349,6 +357,8 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
       setSubmitted(true)
     } catch (err) {
       setError(err.message || '지원서 제출 중 오류가 발생했습니다.')
+      // 409 = 모집 기간이 아님. 입력한 답은 그대로 두고, 모집 상태를 다시 받아 화면을 마감 상태로 바꾼다.
+      if (err.status === 409) void queryClient.invalidateQueries({ queryKey: ['site-settings', 'public'] })
     } finally {
       setLoading(false)
     }
@@ -372,12 +382,26 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
           </p>
         </div>
 
-        <div className="bg-[var(--app-surface)] px-6 pt-6 sm:px-8">
+        <div className="grid gap-4 bg-[var(--app-surface)] px-6 pt-6 sm:px-8">
           <RecruitFacts settings={settings} />
+          <RecruitFaq />
         </div>
 
         <div className="grid gap-0 lg:grid-cols-[1fr_320px]">
-          {submitted ? (
+          {!recruit.canApply && !submitted ? (
+            <div className="grid content-start gap-4 bg-[var(--app-surface)] p-6 text-[var(--app-text)] sm:p-8" data-testid="recruit-closed">
+              {error && <p role="alert" className="ui-error ui-error--box">{error}</p>}
+              <p className="text-sm leading-6 text-[var(--app-muted)]">
+                {recruit.phase === 'upcoming' ? '아직 지원을 받는 기간이 아니에요.' : '지금은 지원을 받지 않아요.'} 아래에서 알림을 신청하면 모집이 열릴 때 메일로 알려드려요.
+              </p>
+              <RecruitAlertSignup heading={recruit.phase === 'upcoming' ? '모집이 시작되면 알려드릴게요' : '다음 모집 알림 받기'} />
+            </div>
+          ) : applyUrl ? (
+            <div className="grid content-start gap-4 bg-[var(--app-surface)] p-6 text-[var(--app-text)] sm:p-8" data-testid="recruit-external-apply">
+              <p className="text-sm leading-6 text-[var(--app-muted)]">지원서는 아래 링크에서 작성해 주세요.</p>
+              <a href={applyUrl} target="_blank" rel="noopener noreferrer" className="apple-action-primary inline-flex min-h-11 w-fit items-center justify-center px-5 text-sm">지원서 작성하러 가기 (새 탭)</a>
+            </div>
+          ) : submitted ? (
             <div role="status" className="grid content-start gap-4 bg-[var(--app-surface)] p-6 text-[var(--app-text)] sm:p-8">
               <div className="flex size-11 items-center justify-center rounded-lg bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]">
                 <CheckCircle2 size={22} />
@@ -556,7 +580,7 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
             </div>
 
             {error && (
-              <p className="ui-error ui-error--box">{error}</p>
+              <p role="alert" className="ui-error ui-error--box" data-testid="apply-error">{error}</p>
             )}
 
             <button

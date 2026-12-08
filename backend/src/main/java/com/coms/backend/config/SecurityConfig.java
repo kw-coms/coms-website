@@ -102,6 +102,10 @@ public class SecurityConfig {
                 auth.requestMatchers(HttpMethod.GET, "/api/companion/me").authenticated();
                 auth.requestMatchers(HttpMethod.POST, "/api/recruit/apply", "/api/recruit/status").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/site-settings").permitAll();
+                // 모집 FAQ와 외부 대회 일정: 방문자도 읽는 공개 정보.
+                auth.requestMatchers(HttpMethod.GET, "/api/recruit/faq", "/api/contests/external").permitAll();
+                // 모집 알림(방문자): 확인·수신 거부 링크의 토큰이 자격이다.
+                auth.requestMatchers(HttpMethod.POST, "/api/recruit-alerts", "/api/recruit-alerts/confirm", "/api/recruit-alerts/unsubscribe").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/opportunities").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/study-groups").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/ctf/challenges").permitAll();
@@ -121,6 +125,8 @@ public class SecurityConfig {
                 // 관리 경로 — 로그인 경계만 URL 에 두고, 직급 판정은 컨트롤러의 @perm.has 가 맡는다.
                 auth.requestMatchers("/api/admin/site-settings", "/api/admin/club-room", "/api/admin/club-activity-categories/**",
                         "/api/admin/club-project-categories/**", "/api/admin/recurring-schedules/**").authenticated();
+                // 모집 FAQ 편집: 판정은 컨트롤러의 권한 게이트가 한다.
+                auth.requestMatchers("/api/admin/recruit-faq").authenticated();
                 // The controller enforces activity.write for every review and collection action.
                 auth.requestMatchers("/api/admin/opportunities", "/api/admin/opportunities/**").authenticated();
                 // Per-category ADMIN / activity.write checks remain in ClubFormController.

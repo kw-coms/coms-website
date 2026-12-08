@@ -2,8 +2,10 @@ package com.coms.backend.dto;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public record SiteSettingsRequest(
@@ -17,13 +19,25 @@ public record SiteSettingsRequest(
         @Size(max = 80) String recruitCohort,
         @Size(max = 80) String recruitFee,
         @Size(max = 120) String recruitRoom,
-        @Size(max = 120) String recruitHeadline
+        @Size(max = 120) String recruitHeadline,
+        @Pattern(regexp = "ALWAYS_OPEN|PERIOD|CLOSED") String recruitMode,
+        LocalDateTime recruitStartAt,
+        LocalDateTime recruitEndAt,
+        @Size(max = 240) String recruitApplyUrl
 ) {
+    public SiteSettingsRequest(String semesterLabel, String recruitmentStatus, String recruitmentPeriod,
+                               String homeHeroTitle, String homeHeroCopy, List<ContactLinkRequest> contactLinks,
+                               String askInboxEmail, String recruitCohort, String recruitFee, String recruitRoom,
+                               String recruitHeadline) {
+        this(semesterLabel, recruitmentStatus, recruitmentPeriod, homeHeroTitle, homeHeroCopy, contactLinks,
+                askInboxEmail, recruitCohort, recruitFee, recruitRoom, recruitHeadline, null, null, null, null);
+    }
+
     public SiteSettingsRequest(String semesterLabel, String recruitmentStatus, String recruitmentPeriod,
                                String homeHeroTitle, String homeHeroCopy, List<ContactLinkRequest> contactLinks,
                                String askInboxEmail) {
         this(semesterLabel, recruitmentStatus, recruitmentPeriod, homeHeroTitle, homeHeroCopy,
-                contactLinks, askInboxEmail, null, null, null, null);
+                contactLinks, askInboxEmail, null, null, null, null, null, null, null, null);
     }
 
     public record ContactLinkRequest(

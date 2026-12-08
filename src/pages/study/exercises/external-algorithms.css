@@ -18,3 +18,13 @@
 .external-algorithm-pages button { min-height: 44px; padding: 0 16px; border: 1px solid var(--app-hairline); border-radius: 10px; }
 .external-algorithm-pages button:disabled { opacity: .5; }
 @media (max-width: 600px) { .external-algorithm .ex-container { padding-inline: 16px; } .external-algorithm-filters { grid-template-columns: repeat(2,minmax(0,1fr)); } .external-algorithm-filters label:first-child { grid-column: 1 / -1; } }
+.external-algorithm-contests { margin-top: 22px; }
+.external-algorithm-contests h2 { margin: 0 0 8px; font-size: 14px; font-weight: 800; }
+.external-algorithm-contests ul { list-style: none; margin: 0; padding: 0; border: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-hairline)); border-radius: 10px; overflow: hidden; }
+.external-algorithm-contests li + li { border-top: 1px solid var(--app-hairline); }
+.study-page .external-algorithm-contests a { display: grid; grid-template-columns: minmax(0,1fr) 16px; gap: 14px; align-items: center; min-height: 56px; padding: 8px 14px; color: var(--app-text); text-decoration: none; }
+.external-algorithm-contest-plain { min-height: 56px; padding: 8px 14px; color: var(--app-text); }
+.external-algorithm-contests a:hover { background: var(--app-surface-soft); }
+.external-algorithm-contests a:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -2px; }
+.external-algorithm-contests strong, .external-algorithm-contests small { display: block; overflow-wrap: anywhere; }
+.external-algorithm-contests small { color: var(--app-muted); font-size: 12px; }
