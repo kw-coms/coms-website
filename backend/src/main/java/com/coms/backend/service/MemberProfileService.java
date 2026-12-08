@@ -1,8 +1,8 @@
 package com.coms.backend.service;
 
 import com.coms.backend.domain.Member;
-import com.coms.backend.dto.CommunityReputationResponse;
 import com.coms.backend.dto.MemberProfileDto.*;
+import com.coms.backend.dto.MemberRewardDto.Reward;
 import com.coms.backend.dto.StudyCourseProgressDto.CourseSummary;
 import com.coms.backend.repository.MemberRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
 /**
  * The site-wide member profile: what a member writes about themselves, and a read-only summary of their CTF solves and
  * study progress. Members see each other's profiles (the club shows names to members); only the owner edits theirs.
- * Badges are computed here from the member's own records, so a client can feature only a badge the member has.
+ * Badges and the cover background come from MemberRewardService, so a client can show only what the member has.
  */
 @Service
 @Transactional(readOnly = true)
@@ -39,13 +39,26 @@ public class MemberProfileService {
     private static final Map<String, String> SIGNUP_ALIASES = Map.of("아두이노", "임베디드");
     public static final Set<String> COLORS = Set.of("blue", "sky", "teal", "green", "amber", "rose", "violet", "slate");
     static final String DEFAULT_COLOR = "blue";
-    /** Allowed hosts per link type; an empty set takes any https host. */
-    private static final Map<String, Set<String>> LINK_HOSTS = Map.of(
-            "GITHUB", Set.of("github.com", "www.github.com"),
-            "BOJ", Set.of("acmicpc.net", "www.acmicpc.net", "solved.ac", "www.solved.ac"),
-            "BLOG", Set.of(),
-            "OTHER", Set.of());
-    private static final String[] TIER_FAMILIES = {"브론즈", "실버", "골드", "플래티넘", "다이아몬드", "루비"};
+    /**
+     * Allowed hosts per https link type; an empty set takes any https host, and an entry starting with a dot takes
+     * any subdomain of it (blog.tistory.com). EMAIL is not here: it is a mailto: address, checked on its own.
+     */
+    private static final Map<String, Set<String>> LINK_HOSTS = Map.ofEntries(
+            Map.entry("GITHUB", Set.of("github.com", "www.github.com")),
+            Map.entry("INSTAGRAM", Set.of("instagram.com", "www.instagram.com")),
+            Map.entry("TISTORY", Set.of(".tistory.com")),
+            Map.entry("VELOG", Set.of("velog.io", "www.velog.io")),
+            Map.entry("BLOG", Set.of()),
+            Map.entry("LINKEDIN", Set.of("linkedin.com", "www.linkedin.com", ".linkedin.com")),
+            Map.entry("YOUTUBE", Set.of("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be")),
+            Map.entry("BOJ", Set.of("acmicpc.net", "www.acmicpc.net", "solved.ac", "www.solved.ac")),
+            Map.entry("NOTION", Set.of("notion.so", "www.notion.so", ".notion.site")),
+            Map.entry("WEBSITE", Set.of()));
+    private static final Map<String, String> LINK_LABELS = Map.of("GITHUB", "GitHub", "INSTAGRAM", "Instagram",
+            "TISTORY", "티스토리", "VELOG", "velog", "LINKEDIN", "LinkedIn", "YOUTUBE", "YouTube", "BOJ", "백준", "NOTION", "Notion");
+    static final int MAX_LINKS = 8;
+    /** One plain address: no display name, no second address, no ?subject= or other mailto: fields. */
+    private static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+");
     private static final int RECENT_CTF = 5;
     // Control characters (a newline is kept only in the bio), the bidi marks and overrides that can make text read
     // backwards (U+061C included), and U+2028/U+2029, which break a line without being a newline.
@@ -57,15 +70,17 @@ public class MemberProfileService {
 
     private final JdbcClient jdbc;
     private final MemberRepository members;
-    private final CommunityReputationService reputations;
+    private final MemberRewardService rewards;
+    private final MemberAvatarService avatars;
     private final StudyCourseProgressService study;
     private final CtfCatalog catalog;
 
-    public MemberProfileService(JdbcClient jdbc, MemberRepository members, CommunityReputationService reputations,
+    public MemberProfileService(JdbcClient jdbc, MemberRepository members, MemberRewardService rewards, MemberAvatarService avatars,
                                 StudyCourseProgressService study, CtfCatalog catalog) {
         this.jdbc = jdbc;
         this.members = members;
-        this.reputations = reputations;
+        this.rewards = rewards;
+        this.avatars = avatars;
         this.study = study;
         this.catalog = catalog;
     }
@@ -73,25 +88,28 @@ public class MemberProfileService {
     public Profile get(String viewerId, String studentId) {
         Member target = members.findByStudentId(studentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
-        CtfRead ctf = ctf(studentId);
-        Study progress = study(studentId);
-        List<Badge> badges = badges(viewerId, studentId, ctf, progress);
-        Set<String> earned = new LinkedHashSet<>(badges.stream().map(Badge::id).toList());
+        List<Reward> all = rewards.rewards(viewerId, studentId);
+        List<Badge> badges = all.stream().filter(r -> r.unlocked() && r.type().equals("BADGE"))
+                .map(r -> new Badge(r.id(), r.kind(), r.name(), r.artKey(), r.rarity(), r.imageUrl())).toList();
 
-        record Row(String headline, String bio, String interests, String links, String color, String featured) {}
-        Row row = jdbc.sql("SELECT headline, bio, interests, links, color, featured_badges FROM member_profiles WHERE student_id = :studentId")
+        record Row(String headline, String bio, String interests, String links, String color, String featured, String background) {}
+        Row row = jdbc.sql("SELECT headline, bio, interests, links, color, featured_badges, background FROM member_profiles WHERE student_id = :studentId")
                 .param("studentId", studentId)
-                .query((rs, n) -> new Row(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6)))
+                .query((rs, n) -> new Row(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7)))
                 .optional().orElse(null);
         // Until the member saves a profile, it starts from the interests they picked at signup. Once saved, the saved
         // list stands, an emptied one included, so a member can clear what signup filled in.
         List<String> interests = row == null ? signupInterests(target.getInterests()) : read(row.interests(), STRINGS);
-        if (row == null) row = new Row("", "", "[]", "[]", DEFAULT_COLOR, "[]");
-        // A badge lost since it was featured (the catalog changed, a course gained a chapter) quietly drops out.
+        if (row == null) row = new Row("", "", "[]", "[]", DEFAULT_COLOR, "[]", MemberRewardService.DEFAULT_BACKGROUND);
+        // A badge or background lost since it was equipped (a revoked grant, a course that gained a chapter) quietly drops out.
+        Set<String> earned = MemberRewardService.unlocked(all, "BADGE");
         List<String> featured = read(row.featured(), STRINGS).stream().filter(earned::contains).toList();
+        String backgroundId = MemberRewardService.unlocked(all, "BACKGROUND").contains(row.background()) ? row.background() : MemberRewardService.DEFAULT_BACKGROUND;
+        Reward background = all.stream().filter(r -> r.id().equals(backgroundId)).findFirst().orElseThrow();
         return new Profile(target.getStudentId(), target.getName(), target.getGeneration(), studentId.equals(viewerId),
                 row.headline(), row.bio(), interests, read(row.links(), LINKS),
-                COLORS.contains(row.color()) ? row.color() : DEFAULT_COLOR, featured, badges, ctf.summary(), progress);
+                COLORS.contains(row.color()) ? row.color() : DEFAULT_COLOR, featured, badges, ctf(studentId), study(studentId),
+                avatars.avatar(studentId), new Background(background.id(), background.artKey(), background.imageUrl()));
     }
 
     /**
@@ -124,9 +142,8 @@ public class MemberProfileService {
         List<Link> links = links(request.links());
         String color = request.color() == null ? DEFAULT_COLOR : request.color();
         if (!COLORS.contains(color)) throw badRequest("프로필 색은 목록에서 골라 주세요.");
-        List<String> featured = distinct(request.featuredBadges(), 3, "대표 배지");
-        Set<String> earned = new LinkedHashSet<>(badges(studentId, studentId, ctf(studentId), study(studentId)).stream().map(Badge::id).toList());
-        if (!earned.containsAll(featured)) throw badRequest("가지고 있는 배지만 대표 배지로 고를 수 있습니다.");
+        List<String> featured = MemberRewardService.featured(request.featuredBadges(),
+                MemberRewardService.unlocked(rewards.rewards(studentId, studentId), "BADGE"));
 
         var params = Map.<String, Object>of("studentId", studentId, "headline", headline, "bio", bio,
                 "interests", write(interests), "links", write(links), "color", color, "featured", write(featured));
@@ -143,10 +160,7 @@ public class MemberProfileService {
         return get(studentId, studentId);
     }
 
-    /** The CTF summary plus the highest catalog tier among the solves, which decides the CTF badge. */
-    private record CtfRead(Ctf summary, int hardestTier) {}
-
-    private CtfRead ctf(String studentId) {
+    private Ctf ctf(String studentId) {
         record Solve(String id, LocalDateTime at) {}
         List<Solve> solves = jdbc.sql("SELECT challenge_id, solved_at FROM ctf_solves WHERE student_id = :studentId ORDER BY solved_at DESC, id DESC")
                 .param("studentId", studentId)
@@ -154,16 +168,14 @@ public class MemberProfileService {
         Map<String, Integer> byCategory = new LinkedHashMap<>();
         List<CtfSolve> recent = new ArrayList<>();
         int solved = 0;
-        int hardest = 0;
         for (Solve solve : solves) {
             CtfCatalog.Source item = catalog.get(solve.id());
             if (item == null) continue; // a retired challenge no longer counts
             solved++;
-            hardest = Math.max(hardest, item.tier());
             byCategory.merge(item.category(), 1, Integer::sum);
             if (recent.size() < RECENT_CTF) recent.add(new CtfSolve(item.id(), item.number(), item.title(), item.category(), solve.at()));
         }
-        return new CtfRead(new Ctf(solved, byCategory, recent), hardest);
+        return new Ctf(solved, byCategory, recent);
     }
 
     private Study study(String studentId) {
@@ -173,44 +185,46 @@ public class MemberProfileService {
                 (int) courses.stream().filter(CourseSummary::completed).count(), courses);
     }
 
-    private List<Badge> badges(String viewerId, String studentId, CtfRead ctf, Study progress) {
-        List<Badge> badges = new ArrayList<>();
-        CommunityReputationResponse reputation = reputations.reputation(viewerId, studentId);
-        if (!"NEWCOMER".equals(reputation.tier()))
-            badges.add(new Badge("community:" + reputation.tier().toLowerCase(Locale.ROOT), "COMMUNITY", "커뮤니티 " + reputation.tierLabel()));
-        if (ctf.hardestTier() > 0) {
-            int family = Math.min((ctf.hardestTier() - 1) / 5, TIER_FAMILIES.length - 1);
-            badges.add(new Badge("ctf:" + family, "CTF", "CTF " + TIER_FAMILIES[family]));
-        }
-        for (CourseSummary course : progress.courses())
-            if (course.completed()) badges.add(new Badge("study:" + course.courseId(), "STUDY", "강의 완주"));
-        return badges;
-    }
-
-    private static List<Link> links(List<LinkRequest> requested) {
+    static List<Link> links(List<LinkRequest> requested) {
         if (requested == null) return List.of();
-        if (requested.size() > 4) throw badRequest("링크는 4개까지 넣을 수 있습니다.");
+        if (requested.size() > MAX_LINKS) throw badRequest("링크는 " + MAX_LINKS + "개까지 넣을 수 있습니다.");
         List<Link> links = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
         for (LinkRequest link : requested) {
-            if (link == null || link.type() == null || !LINK_HOSTS.containsKey(link.type())) throw badRequest("링크 종류를 골라 주세요.");
+            // OTHER is the first version's catch-all: it is saved as WEBSITE.
+            String type = link == null || link.type() == null ? "" : "OTHER".equals(link.type()) ? "WEBSITE" : link.type();
+            if (!type.equals("EMAIL") && !LINK_HOSTS.containsKey(type)) throw badRequest("링크 종류를 골라 주세요.");
             String url = link.url() == null ? "" : link.url().strip();
             if (url.length() > 200) throw badRequest("링크 주소는 200자 이내로 적어 주세요.");
             // new URI() takes a raw U+202E; a direction override in a link would make its label read backwards.
             if (CONTROL.matcher(url).find()) throw badRequest("링크 주소가 올바르지 않습니다.");
+            if (type.equals("EMAIL")) url = mailto(url);
             if (!seen.add(url)) throw badRequest("같은 링크를 두 번 넣을 수 없습니다.");
+            if (type.equals("EMAIL")) {
+                links.add(new Link(type, url));
+                continue;
+            }
             URI uri;
             try { uri = new URI(url); }
             catch (URISyntaxException e) { throw badRequest("링크 주소가 올바르지 않습니다."); }
             if (!"https".equals(uri.getScheme()) || uri.getRawAuthority() == null || uri.getHost() == null || uri.getRawUserInfo() != null
                     || uri.getPort() == 0 || uri.getPort() > 65535)
                 throw badRequest("링크는 https:// 로 시작하는 주소만 넣을 수 있습니다.");
-            Set<String> hosts = LINK_HOSTS.get(link.type());
-            if (!hosts.isEmpty() && !hosts.contains(uri.getHost().toLowerCase(Locale.ROOT)))
-                throw badRequest("GITHUB".equals(link.type()) ? "GitHub 링크는 github.com 주소여야 합니다." : "백준 링크는 acmicpc.net 또는 solved.ac 주소여야 합니다.");
-            links.add(new Link(link.type(), url));
+            Set<String> hosts = LINK_HOSTS.get(type);
+            String host = uri.getHost().toLowerCase(Locale.ROOT);
+            if (!hosts.isEmpty() && hosts.stream().noneMatch(allowed -> allowed.startsWith(".") ? host.endsWith(allowed) : host.equals(allowed)))
+                throw badRequest(LINK_LABELS.get(type) + " 링크는 " + String.join(", ", hosts.stream().sorted()
+                        .map(allowed -> allowed.startsWith(".") ? "*" + allowed : allowed).toList()) + " 주소여야 합니다.");
+            links.add(new Link(type, url));
         }
         return links;
+    }
+
+    /** An address typed as is or with mailto: in front; stored as mailto: and the one address, nothing after it. */
+    private static String mailto(String value) {
+        String address = value.regionMatches(true, 0, "mailto:", 0, 7) ? value.substring(7) : value;
+        if (address.length() > 254 || !EMAIL.matcher(address).matches()) throw badRequest("이메일 주소가 올바르지 않습니다.");
+        return "mailto:" + address;
     }
 
     private static List<String> distinct(List<String> values, int max, String label) {

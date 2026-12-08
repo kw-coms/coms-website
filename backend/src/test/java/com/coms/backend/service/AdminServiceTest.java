@@ -61,6 +61,8 @@ class AdminServiceTest {
     private final LoginFailureRepository loginFailureRepository = mock(LoginFailureRepository.class);
     private final StudyGroupService studyGroupService = mock(StudyGroupService.class);
     private final DuesService duesService = mock(DuesService.class);
+    private final MemberRewardService memberRewardService = mock(MemberRewardService.class);
+    private final MemberAvatarService memberAvatarService = mock(MemberAvatarService.class);
     private final AdminService adminService = new AdminService(
             memberRepository,
             eligibleMemberService,
@@ -89,7 +91,9 @@ class AdminServiceTest {
             mock(ClubProjectSocialService.class),
             studyGroupService,
             mock(com.coms.backend.repository.CalendarFeedTokenRepository.class),
-            duesService
+            duesService,
+            memberRewardService,
+            memberAvatarService
     );
 
     @Autowired
@@ -245,6 +249,17 @@ class AdminServiceTest {
     }
 
     @Test
+    void withdrawalRemovesTheProfilePhotoAndHeldRewards() {
+        Member user = member("2026123457", Member.Role.USER);
+        when(memberRepository.findWithLockByStudentId("2026123457")).thenReturn(Optional.of(user));
+
+        adminService.deleteByStudentId("2026123457");
+
+        verify(memberAvatarService).remove("2026123457");
+        verify(memberRewardService).deleteDataForMember("2026123457");
+    }
+
+    @Test
     void withdrawalAndDeletionRemoveWebPushSubscriptionsAndStopPushes() {
         Member leaving = realMemberRepository.save(existingMember("2026000071", "탈퇴", "leave@example.com"));
         Member deleted = realMemberRepository.save(existingMember("2026000072", "삭제", "del@example.com"));
@@ -277,6 +292,8 @@ class AdminServiceTest {
 
         verify(recruitApplicationRepository, never()).deleteByStudentId("admin");
         verify(loginFailureRepository, never()).deleteByStudentId("admin");
+        verify(memberAvatarService, never()).remove("admin");
+        verify(memberRewardService, never()).deleteDataForMember("admin");
     }
 
     @Test
