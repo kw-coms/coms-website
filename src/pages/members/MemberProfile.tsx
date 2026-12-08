@@ -19,6 +19,7 @@ import CommunityPostRow from '../community/CommunityPostRow'
 import { useBookmarkMutation } from '../community/useBookmarkMutation'
 import BadgeEmblem from '../../features/rewards/art/BadgeEmblem'
 import ProfileBackground from '../../features/rewards/art/ProfileBackground'
+import { RARITY_LABELS } from '../../features/rewards/rewards'
 import { apiUrl } from '../../services/apiClient'
 import LinkIcon from './LinkIcon'
 import ProfileAvatar from './ProfileAvatar'
@@ -130,7 +131,7 @@ function ProfileHeader({ profile }: { profile: Profile }) {
                 {featured.map((badge) => (
                   <li key={badge.id} className={`${accentChipClass} h-7! pl-1!`} title={badgeLabel(badge)}>
                     {badge.artKey
-                      ? <BadgeEmblem artKey={badge.artKey} rarity={badge.rarity} size={20} imageUrl={badge.imageUrl ? apiUrl(badge.imageUrl) : null} />
+                      ? <BadgeEmblem artKey={badge.artKey} rarity={badge.rarity} size={24} imageUrl={badge.imageUrl ? apiUrl(badge.imageUrl) : null} />
                       : <Award size={12} aria-hidden="true" />}
                     {badgeLabel(badge)}
                   </li>
@@ -206,28 +207,46 @@ function StatsStrip({ profile }: { profile: Profile }) {
 
 const SHELF_MAX = 14
 
-/** The member's badges as art, newest kinds first as the server lists them; on your own profile, the way to all rewards. */
+/** The member's badges as art: the ones they chose to show large with name and rarity, the rest smaller; on your own profile, the way to all rewards. */
 function BadgeShelf({ profile }: { profile: Profile }) {
   if (profile.badges.length === 0 && !profile.mine) return null
-  const shown = profile.badges.slice(0, SHELF_MAX)
+  const featured = featuredBadges(profile)
+  const rest = profile.badges.filter((badge) => !featured.includes(badge))
+  const shown = rest.slice(0, SHELF_MAX)
+  const art = (badge: Profile['badges'][number], size: number) =>
+    <BadgeEmblem artKey={badge.artKey ?? 'badge:study:course'} rarity={badge.rarity} size={size} imageUrl={badge.imageUrl ? apiUrl(badge.imageUrl) : null} />
   return (
     <section className={`${panelClass} mb-4 py-3! sm:py-3.5!`} aria-label="배지">
+      {featured.length > 0 && (
+        <div className="mb-3">
+          <h2 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-[var(--app-text)]"><Award size={15} aria-hidden="true" />대표 배지</h2>
+          <ul className="flex flex-wrap gap-x-2 gap-y-3" aria-label="걸어 둔 배지">
+            {featured.map((badge) => (
+              <li key={badge.id} title={badgeLabel(badge)} className="flex w-[104px] flex-col items-center text-center">
+                {art(badge, 72)}
+                <span className="mt-1.5 line-clamp-2 text-xs font-bold leading-tight text-[var(--app-text)]">{badgeLabel(badge)}</span>
+                <span className="text-[11px] font-semibold text-[var(--app-subtle)]">{RARITY_LABELS[badge.rarity ?? 'COMMON']}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="flex items-center gap-3">
         <h2 className="flex shrink-0 items-center gap-1.5 text-sm font-bold text-[var(--app-text)]">
-          <Award size={15} aria-hidden="true" />배지 <span className="font-semibold tabular-nums text-[var(--app-subtle)]">{profile.badges.length}</span>
+          {featured.length === 0 && <Award size={15} aria-hidden="true" />}{featured.length > 0 ? '받은 배지' : '배지'} <span className="font-semibold tabular-nums text-[var(--app-subtle)]">{featured.length > 0 ? rest.length : profile.badges.length}</span>
         </h2>
         {shown.length > 0 ? (
-          <ul className="flex min-w-0 flex-1 flex-wrap gap-1.5" aria-label="받은 배지">
+          <ul className="flex min-w-0 flex-1 flex-wrap gap-2" aria-label="받은 배지">
             {shown.map((badge) => (
               <li key={badge.id} title={badgeLabel(badge)}>
-                <BadgeEmblem artKey={badge.artKey ?? 'badge:study:course'} rarity={badge.rarity} size={32} imageUrl={badge.imageUrl ? apiUrl(badge.imageUrl) : null} />
+                {art(badge, 48)}
                 <span className="sr-only">{badgeLabel(badge)}</span>
               </li>
             ))}
-            {profile.badges.length > SHELF_MAX && <li className="self-center text-xs font-semibold text-[var(--app-subtle)]">+{profile.badges.length - SHELF_MAX}</li>}
+            {rest.length > SHELF_MAX && <li className="self-center text-xs font-semibold text-[var(--app-subtle)]">+{rest.length - SHELF_MAX}</li>}
           </ul>
         ) : (
-          <p className="min-w-0 flex-1 text-sm text-[var(--app-muted)]">아직 받은 배지가 없어요.</p>
+          <p className="min-w-0 flex-1 text-sm text-[var(--app-muted)]">{profile.badges.length === 0 ? '아직 받은 배지가 없어요.' : '더 받은 배지는 없어요.'}</p>
         )}
         {profile.mine && (
           <Link to="/rewards" className="inline-flex h-9 shrink-0 items-center gap-0.5 text-[13px] font-semibold text-[var(--app-accent-text)] hover:underline">

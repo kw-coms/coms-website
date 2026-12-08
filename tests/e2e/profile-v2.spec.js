@@ -123,18 +123,23 @@ test('another member: cover from the equipped background, photo, link icons, fea
   expect([target.width, target.height]).toEqual([44, 44])
 
   const featured = page.getByRole('list', { name: '대표 배지' })
-  // Each emblem names its rarity to a screen reader and on hover, and its ring says it without colour.
+  // Each emblem names its rarity to a screen reader and on hover.
   await expect(featured.getByRole('listitem')).toHaveText(['전설 등급교내 해킹대회 금상', '영웅 등급CTF 골드'])
   const gold = featured.locator('[data-art-key="badge:contest:gold"]')
   await expect(gold).toBeVisible()
   await expect(gold).toHaveAttribute('title', '전설 등급')
-  const rings = await featured.locator('[data-art-key] > [aria-hidden="true"]').evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).borderTopStyle + ' ' + getComputedStyle(node).borderTopWidth))
-  expect(rings).toEqual(['double 4px', 'solid 3px'])
+  // Rarity is carried by text now, not ring weight: the shelf shows each featured badge large with its name and rarity word.
+  const shelf = page.getByRole('list', { name: '걸어 둔 배지' })
+  await expect(shelf.getByRole('listitem')).toHaveCount(2)
+  await expect(shelf.getByRole('listitem').first()).toContainText('교내 해킹대회 금상')
+  await expect(shelf.getByRole('listitem').first().locator('span:not(.sr-only)').filter({ hasText: /^전설$/ })).toBeVisible()
+  await expect(shelf.getByRole('listitem').nth(1).locator('span:not(.sr-only)').filter({ hasText: /^영웅$/ })).toBeVisible()
 
   const stats = page.getByRole('definition')
   await expect(page.getByLabel('활동 요약')).toContainText('알고리즘 해결')
   await expect(stats).toHaveText(['4', '9', '2', '57'])
-  await expect(page.getByRole('list', { name: '받은 배지' }).locator('[data-art-key]')).toHaveCount(3)
+  // Two are on the shelf above; the rest follow at the smaller size.
+  await expect(page.getByRole('list', { name: '받은 배지' }).locator('[data-art-key]')).toHaveCount(1)
   // Someone else's profile has no way to the rewards page.
   await expect(page.getByRole('link', { name: '보상 보기' })).toHaveCount(0)
   await shot(page, 'profile-desktop-1440')

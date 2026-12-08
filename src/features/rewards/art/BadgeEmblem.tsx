@@ -1,5 +1,6 @@
 // A badge: the 3D art for its catalog key inside a ring whose weight tells the rarity (so rarity never rests on colour alone).
 // An operator-uploaded image keeps its own path; a key with no file falls back to a plain tinted medallion.
+import type { CSSProperties } from 'react'
 import { badgeImageName, RARITY_LABELS } from '../rewards'
 
 export type Rarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY'
@@ -24,11 +25,17 @@ export default function BadgeEmblem({ artKey, size = 48, rarity = 'COMMON', lock
   return (
     <span title={label} data-art-key={artKey} data-rarity={tier} className="inline-flex shrink-0">
       <span className="sr-only">{label}</span>
-      <span aria-hidden="true" className="inline-flex items-center justify-center overflow-hidden rounded-full"
-        style={{ width: size, height: size, border: `${RING_LINE[tier]} ${RING[tier]}`, background: imageUrl ? undefined : `radial-gradient(circle at 35% 30%, ${RING[tier]}55, ${RING[tier]}22)`, filter: locked ? 'grayscale(1)' : undefined, opacity: locked ? 0.45 : 1 }}>
-        {imageUrl && <img src={imageUrl} alt="" className="size-full object-cover" />}
-        {art && <img src={art} alt="" width={size} height={size} decoding="async" draggable={false} className="size-full object-contain" />}
-      </span>
+      {art ? (
+        <span aria-hidden="true" className="badge-art" data-locked={locked} style={{ width: size, height: size, '--badge-mask': `url(${art})` } as CSSProperties}>
+          <img src={art} alt="" width={size} height={size} decoding="async" draggable={false} />
+        </span>
+      ) : (
+        // An operator's photo (or a key with no art) keeps a rounded frame, ringed by rarity.
+        <span aria-hidden="true" className="inline-flex items-center justify-center overflow-hidden rounded-full"
+          style={{ width: size, height: size, border: `${RING_LINE[tier]} ${RING[tier]}`, background: imageUrl ? undefined : `radial-gradient(circle at 35% 30%, ${RING[tier]}55, ${RING[tier]}22)`, filter: locked ? 'grayscale(1)' : undefined, opacity: locked ? 0.45 : 1 }}>
+          {imageUrl && <img src={imageUrl} alt="" className="size-full object-cover" />}
+        </span>
+      )}
     </span>
   )
 }
