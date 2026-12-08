@@ -147,7 +147,8 @@ test('time limit, runtime error and compile error verdicts', async () => {
 // ---- the real sandbox page, driven over a real MessageChannel ----------------------------------------------
 
 const SANDBOX_HTML = read('public/judge-sandbox.html')
-const PAGE_SCRIPT = SANDBOX_HTML.match(/<script>([\s\S]*?)<\/script>/)[1]
+// The page has exactly one inline script; cut it out by position (this is our own file, not filtering untrusted HTML).
+const PAGE_SCRIPT = SANDBOX_HTML.slice(SANDBOX_HTML.indexOf('<script>') + '<script>'.length, SANDBOX_HTML.indexOf('</script>'))
 
 /** Runs the sandbox page's script in a vm and returns the frame as the parent sees it. `Worker` defaults to one that runs the page's real worker source. */
 function loadFrame({ silentWorker = false, parent = { name: 'parent' }, outLimit } = {}) {
