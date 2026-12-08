@@ -18,7 +18,20 @@ export const BADGE_ART_KEYS = [
 export const BACKGROUND_ART_KEYS = [
   'bg:contest-gold', 'bg:contest-silver', 'bg:contest-bronze',
   'bg:plain', 'bg:grid', 'bg:dots', 'bg:circuit', 'bg:topo', 'bg:constellation', 'bg:aurora', 'bg:blueprint', 'bg:pixel',
+  'bg:city-night', 'bg:sunrise', 'bg:nebula', 'bg:wave', 'bg:blossom', 'bg:snow', 'bg:desk-night',
+  'bg:logo-blueprint', 'bg:logo-hologram-desk', 'bg:logo-monument-plaza', 'bg:logo-neon-clubroom', 'bg:logo-pattern-navy', 'bg:logo-rooftop-sign',
+  'bg:mascot-a-whiteboard', 'bg:mascot-b-trophy', 'bg:mascot-c-library', 'bg:mascot-group-clubroom', 'bg:mascot-trio-rooftop',
+  'bg:char-allnighter', 'bg:char-hardware-workbench', 'bg:char-senior-seminar',
 ] as const
+
+/** File stem under src/assets/rewards/badges for an art key (`badge:algo-count:10` is `algo-count-10`). */
+export const badgeImageName = (artKey: string) => artKey.replace(/^badge:/, '').replace(':', '-')
+
+/** File stem under src/assets/rewards/bg for an art key; bg:plain is drawn in CSS and has none. */
+export const backgroundImageName = (artKey: string) => {
+  const name = artKey.replace(/^bg:/, '')
+  return name === 'plain' ? null : name === 'pixel' ? 'pixel-campus' : name
+}
 
 /** `2026-03-01T21:00:00` (server time, KST, no zone) as 2026. 3. 1. */
 export function rewardDate(value: string | null) {

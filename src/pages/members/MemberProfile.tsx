@@ -108,7 +108,7 @@ function ProfileHeader({ profile }: { profile: Profile }) {
     // A cover from the equipped background, the photo over its lower edge, then who the member is in a few lines.
     <header className="member-hero mb-4 overflow-hidden rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)]"
       aria-labelledby="member-profile-name" data-profile-color={profile.color} data-background={background.id}>
-      <ProfileBackground artKey={background.artKey} imageUrl={background.imageUrl ? apiUrl(background.imageUrl) : null} className="member-hero-cover h-[100px] w-full sm:h-[140px]" />
+      <ProfileBackground artKey={background.artKey} imageUrl={background.imageUrl ? apiUrl(background.imageUrl) : null} eager className="member-hero-cover h-[100px] w-full sm:h-[140px]" />
       <div className="px-4 pb-4 sm:px-6 sm:pb-5">
         <div className="-mt-10 flex items-end justify-between gap-3 sm:-mt-12">
           <ProfileAvatar name={profile.name} color={profile.color} size="lg" src={profile.avatar?.large}

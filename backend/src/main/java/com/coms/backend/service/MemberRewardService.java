@@ -65,7 +65,11 @@ public class MemberRewardService {
             "badge:hackathon:participant", "badge:hackathon:winner",
             "badge:contest:gold", "badge:contest:silver", "badge:contest:bronze", "badge:contest:special");
     static final Set<String> BACKGROUND_ART = Set.of("bg:plain", "bg:grid", "bg:dots", "bg:circuit", "bg:topo", "bg:constellation",
-            "bg:aurora", "bg:blueprint", "bg:pixel", "bg:contest-gold", "bg:contest-silver", "bg:contest-bronze");
+            "bg:aurora", "bg:blueprint", "bg:pixel", "bg:contest-gold", "bg:contest-silver", "bg:contest-bronze",
+            "bg:city-night", "bg:sunrise", "bg:nebula", "bg:wave", "bg:blossom", "bg:snow", "bg:desk-night",
+            "bg:logo-blueprint", "bg:logo-hologram-desk", "bg:logo-monument-plaza", "bg:logo-neon-clubroom", "bg:logo-pattern-navy", "bg:logo-rooftop-sign",
+            "bg:mascot-a-whiteboard", "bg:mascot-b-trophy", "bg:mascot-c-library", "bg:mascot-group-clubroom", "bg:mascot-trio-rooftop",
+            "bg:char-allnighter", "bg:char-hardware-workbench", "bg:char-senior-seminar");
     private static final String[] TIER_NAMES = {"브론즈", "실버", "골드", "플래티넘", "다이아몬드", "루비"};
     private static final String[] TIER_ART = {"bronze", "silver", "gold", "platinum", "diamond", "ruby"};
     private static final String[] TIER_RARITY = {"COMMON", "RARE", "EPIC", "LEGENDARY", "LEGENDARY", "LEGENDARY"};
@@ -117,6 +121,16 @@ public class MemberRewardService {
         list.add(new Builtin("bg:circuit", "BACKGROUND", "STUDY", "회로", "스터디 강의를 3과목 끝까지 들으면 받아요.", "EPIC", "bg:circuit", Rule.STUDY_COUNT, 3));
         list.add(new Builtin("bg:constellation", "BACKGROUND", "CTF", "별자리", "골드 난이도 이상의 CTF 문제를 하나 풀면 받아요.", "EPIC", "bg:constellation", Rule.CTF_TIER, 11));
         list.add(new Builtin("bg:aurora", "BACKGROUND", "STREAK", "오로라", "CTF 문제를 풀거나 강의·실습을 마친 날이 30일 이어지면 받아요.", "EPIC", "bg:aurora", Rule.STREAK, 30));
+        // Club identity art: every member can use it.
+        String[][] club = {
+                {"city-night", "야경"}, {"sunrise", "일출"}, {"nebula", "성운"}, {"wave", "물결"}, {"blossom", "벚꽃"}, {"snow", "눈"}, {"desk-night", "밤샘 책상"},
+                {"logo-blueprint", "COM's 청사진 로고"}, {"logo-hologram-desk", "COM's 홀로그램 책상"}, {"logo-monument-plaza", "COM's 광장 기념비"},
+                {"logo-neon-clubroom", "COM's 네온 간판"}, {"logo-pattern-navy", "COM's 남색 무늬"}, {"logo-rooftop-sign", "COM's 옥상 간판"},
+                {"mascot-a-whiteboard", "마스코트 A · 화이트보드"}, {"mascot-b-trophy", "마스코트 B · 트로피"}, {"mascot-c-library", "마스코트 C · 도서관"},
+                {"mascot-group-clubroom", "마스코트 단체 · 동아리방"}, {"mascot-trio-rooftop", "마스코트 셋 · 옥상"},
+                {"char-allnighter", "캐릭터 · 밤샘러"}, {"char-hardware-workbench", "캐릭터 · 하드웨어 작업대"}, {"char-senior-seminar", "캐릭터 · 선배 세미나"}};
+        for (String[] art : club)
+            list.add(new Builtin("bg:" + art[0], "BACKGROUND", "FREE", art[1], "모든 회원이 쓸 수 있어요.", "COMMON", "bg:" + art[0], Rule.FREE, 0));
         return List.copyOf(list);
     }
 

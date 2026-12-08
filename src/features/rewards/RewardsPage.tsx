@@ -106,22 +106,27 @@ export default function RewardsPage() {
         })}
       </RewardSection>
 
-      <RewardSection title="배경" total={backgrounds.length} unlocked={backgrounds.filter((reward) => reward.unlocked).length}>
-        {shown(backgrounds).map((reward) => {
-          const current = data.background === reward.id
-          return (
-            <RewardCard key={reward.id} reward={reward}
-              art={<ProfileBackground artKey={reward.artKey} imageUrl={reward.imageUrl ? apiUrl(reward.imageUrl) : null}
-                className={`h-11 w-16 shrink-0 rounded-md border border-[var(--app-hairline)] ${reward.unlocked ? '' : 'opacity-45 grayscale'}`} />}
-              action={reward.unlocked && (
-                <button type="button" aria-pressed={current} className={equipButton(current)} disabled={equip.isPending || current}
-                  onClick={() => save({ background: reward.id })} aria-label={`${reward.name} 배경으로 쓰기`}>
-                  {current && <Check size={12} aria-hidden="true" />}{current ? '쓰는 중' : '쓰기'}
-                </button>
-              )} />
-          )
-        })}
-      </RewardSection>
+      {[
+        { title: '배경 · 획득', list: backgrounds.filter((reward) => reward.unlock !== 'FREE') },
+        { title: '배경 · 기본 제공', list: backgrounds.filter((reward) => reward.unlock === 'FREE') },
+      ].map(({ title, list }) => (
+        <RewardSection key={title} title={title} total={list.length} unlocked={list.filter((reward) => reward.unlocked).length}>
+          {shown(list).map((reward) => {
+            const current = data.background === reward.id
+            return (
+              <RewardCard key={reward.id} reward={reward}
+                art={<ProfileBackground artKey={reward.artKey} imageUrl={reward.imageUrl ? apiUrl(reward.imageUrl) : null}
+                  className={`h-11 w-16 shrink-0 rounded-md border border-[var(--app-hairline)] ${reward.unlocked ? '' : 'opacity-45 grayscale'}`} />}
+                action={reward.unlocked && (
+                  <button type="button" aria-pressed={current} className={equipButton(current)} disabled={equip.isPending || current}
+                    onClick={() => save({ background: reward.id })} aria-label={`${reward.name} 배경으로 쓰기`}>
+                    {current && <Check size={12} aria-hidden="true" />}{current ? '쓰는 중' : '쓰기'}
+                  </button>
+                )} />
+            )
+          })}
+        </RewardSection>
+      ))}
     </div>
   )
 }
@@ -132,8 +137,9 @@ function Equipped({ data }: { data: MyRewards }) {
   const featured = data.featuredBadges.map((id) => data.rewards.find((reward) => reward.id === id)).filter((reward) => reward !== undefined)
   return (
     <section aria-label="프로필에 건 보상" className="relative mb-4 overflow-hidden rounded-lg border border-[var(--app-hairline)]">
-      <ProfileBackground artKey={background?.artKey ?? 'bg:plain'} imageUrl={background?.imageUrl ? apiUrl(background.imageUrl) : null} className="absolute inset-0" />
-      <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 bg-[color-mix(in_srgb,var(--app-surface)_82%,transparent)] px-4 py-3">
+      <ProfileBackground artKey={background?.artKey ?? 'bg:plain'} imageUrl={background?.imageUrl ? apiUrl(background.imageUrl) : null} eager className="absolute inset-0" />
+      {/* Opaque where the text is (left), clear on the right where the art's subject sits. */}
+      <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 bg-[linear-gradient(to_right,var(--app-surface)_0%,color-mix(in_srgb,var(--app-surface)_92%,transparent)_55%,color-mix(in_srgb,var(--app-surface)_25%,transparent)_100%)] px-4 py-3">
         <p className="text-sm font-bold text-[var(--app-text)]">배경 <span className="font-semibold text-[var(--app-muted)]">{background?.name ?? '기본'}</span></p>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="text-sm font-bold text-[var(--app-text)]">대표 배지</span>
