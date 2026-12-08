@@ -92,6 +92,7 @@ export function ChatPanel({ group, onRead }: { group: GroupView; onRead: () => v
   const [hasMore, setHasMore] = useState(false)
   const log = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
+  const since = useRef<string | undefined>(undefined)
   // Polls only while this panel is mounted (the chat tab is open); react-query pauses the interval in a hidden tab.
   const query = useQuery({
     queryKey: key,
@@ -103,11 +104,15 @@ export function ChatPanel({ group, onRead }: { group: GroupView; onRead: () => v
       const previous = client.getQueryData<GroupMessage[]>(key) ?? []
       if (previous.length === 0) {
         const first = await listGroupMessages(group.id)
-        setHasMore(first.length >= PAGE)
-        return first
+        setHasMore(first.messages.length >= PAGE)
+        since.current = first.cursor
+        return first.messages
       }
-      const newer = await listGroupMessages(group.id, { after: previous[previous.length - 1].id })
-      return newer.length ? [...previous, ...newer] : previous
+      const page = await listGroupMessages(group.id, { after: previous[previous.length - 1].id, since: since.current })
+      since.current = page.cursor
+      if (page.messages.length === 0 && page.deletedIds.length === 0) return previous
+      const gone = new Set(page.deletedIds)
+      return [...previous.map(item => gone.has(item.id) ? { ...item, deleted: true, body: null } : item), ...page.messages]
     },
   })
   const items = query.data ?? []
@@ -133,10 +138,10 @@ export function ChatPanel({ group, onRead }: { group: GroupView; onRead: () => v
   })
   const older = useMutation({
     mutationFn: () => listGroupMessages(group.id, { before: items[0].id }),
-    onSuccess: rows => {
-      setHasMore(rows.length >= PAGE)
+    onSuccess: page => {
+      setHasMore(page.messages.length >= PAGE)
       stick.current = false
-      client.setQueryData<GroupMessage[]>(key, previous => [...rows, ...(previous ?? [])])
+      client.setQueryData<GroupMessage[]>(key, previous => [...page.messages, ...(previous ?? [])])
     },
     onError: cause => setError(errorText(cause)),
   })

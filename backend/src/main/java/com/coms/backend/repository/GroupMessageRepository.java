@@ -13,5 +13,7 @@ public interface GroupMessageRepository extends JpaRepository<GroupMessage, Long
     @Query("select count(m) from GroupMessage m where m.groupId = :groupId and m.deletedAt is null "
             + "and m.authorStudentId <> :studentId and m.id > :lastRead")
     long countUnread(@Param("groupId") Long groupId, @Param("studentId") String studentId, @Param("lastRead") long lastRead);
+    @Query("select m.id from GroupMessage m where m.groupId = :groupId and m.deletedAt >= :since order by m.id")
+    List<Long> findDeletedIdsSince(@Param("groupId") Long groupId, @Param("since") java.time.LocalDateTime since);
     void deleteByAuthorStudentId(String authorStudentId);
 }

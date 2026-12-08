@@ -64,8 +64,9 @@ export const listGroupNotices = (id: number): Promise<GroupNotice[]> => request(
 export const createGroupNotice = (id: number, data: NoticeWrite): Promise<GroupNotice> => request(`${groupPath(id)}/notices`, { method: 'POST', body: JSON.stringify(data) })
 export const updateGroupNotice = (id: number, noticeId: number, data: NoticeWrite): Promise<GroupNotice> => request(`${groupPath(id)}/notices/${noticeId}`, { method: 'PUT', body: JSON.stringify(data) })
 export const deleteGroupNotice = (id: number, noticeId: number): Promise<void> => requestNoContent(`${groupPath(id)}/notices/${noticeId}`, { method: 'DELETE' })
-export const listGroupMessages = (id: number, cursor: { after?: number; before?: number } = {}): Promise<GroupMessage[]> => {
-  const query = cursor.after ? `?after=${cursor.after}` : cursor.before ? `?before=${cursor.before}` : ''
+export type MessagePage = { messages: GroupMessage[]; deletedIds: number[]; cursor: string }
+export const listGroupMessages = (id: number, cursor: { after?: number; before?: number; since?: string } = {}): Promise<MessagePage> => {
+  const query = cursor.after ? `?after=${cursor.after}${cursor.since ? `&since=${encodeURIComponent(cursor.since)}` : ''}` : cursor.before ? `?before=${cursor.before}` : ''
   return request(`${groupPath(id)}/messages${query}`)
 }
 export const postGroupMessage = (id: number, body: string): Promise<GroupMessage> => request(`${groupPath(id)}/messages`, { method: 'POST', body: JSON.stringify({ body }) })

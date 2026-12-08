@@ -77,7 +77,7 @@ public class GroupRoomService {
         notices.delete(notice(groupId, noticeId));
     }
 
-    public List<MessageView> listMessages(Long groupId, Long after, Long before, Integer limit, String actorId) {
+    public MessagePage listMessages(Long groupId, Long after, Long before, Integer limit, LocalDateTime since, String actorId) {
         access.requireParticipant(groupId, actorId);
         int size = limit == null ? PAGE : Math.max(1, Math.min(limit, 100));
         List<GroupMessage> rows;
@@ -91,7 +91,10 @@ public class GroupRoomService {
         }
         if (before == null && !rows.isEmpty()) markRead(groupId, actorId, rows.get(rows.size() - 1).getId());
         Map<String, String> names = names(rows.stream().map(GroupMessage::getAuthorStudentId).distinct().toList());
-        return rows.stream().map(m -> messageView(m, names)).toList();
+        // ponytail: 5 s overlap so a delete committing during this request is still reported next poll
+        LocalDateTime now = LocalDateTime.now(clock);
+        List<Long> deleted = since == null ? List.of() : messages.findDeletedIdsSince(groupId, since);
+        return new MessagePage(rows.stream().map(m -> messageView(m, names)).toList(), deleted, now.minusSeconds(5));
     }
 
     public MessageView postMessage(Long groupId, MessageWrite write, String actorId) {

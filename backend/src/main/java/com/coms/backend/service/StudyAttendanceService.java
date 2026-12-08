@@ -44,14 +44,14 @@ public class StudyAttendanceService {
 
     @Transactional(readOnly = true)
     public List<StudyAttendanceDto.Session> list(Long groupId, String actor) {
-        StudyGroup group = access.requireGroup(groupId);
+        StudyGroup group = access.requireStudy(groupId);
         boolean manager = access.requireParticipantAndCheckManager(group, actor);
         return sessions.findByGroupIdOrderByRoundNoAsc(groupId).stream().map(round -> view(round, group, manager)).toList();
     }
 
     @Transactional(readOnly = true)
     public StudyAttendanceDto.Session get(Long groupId, Long sessionId, String actor) {
-        StudyGroup group = access.requireGroup(groupId);
+        StudyGroup group = access.requireStudy(groupId);
         boolean manager = access.requireParticipantAndCheckManager(group, actor);
         return view(require(groupId, sessionId), group, manager);
     }
@@ -125,6 +125,7 @@ public class StudyAttendanceService {
 
     @Transactional(readOnly = true)
     public StudyAttendanceDto.Roster roster(Long groupId, Long sessionId, String actor) {
+        access.requireStudy(groupId);
         access.requireParticipant(groupId, actor);
         StudySession round = require(groupId, sessionId);
         Optional<AttendanceSession> check = attendanceSessions.findByStudySessionId(round.getId());
@@ -150,6 +151,7 @@ public class StudyAttendanceService {
 
     @Transactional(readOnly = true)
     public List<StudyAttendanceDto.Rate> rates(Long groupId, String actor) {
+        access.requireStudy(groupId);
         access.requireManager(groupId, actor);
         List<StudySession> rounds = sessions.findByGroupIdOrderByRoundNoAsc(groupId);
         Map<Long, AttendanceSession> opened = attendanceSessions.findByStudySessionIdIn(rounds.stream().map(StudySession::getId).toList())

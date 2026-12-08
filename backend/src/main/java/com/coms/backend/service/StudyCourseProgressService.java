@@ -140,7 +140,7 @@ public class StudyCourseProgressService {
 
     public List<GroupMember> groupProgress(Long groupId, String courseId, String actorId) {
         requireCourse(courseId);
-        StudyGroup group = groups.requireGroup(groupId);
+        StudyGroup group = groups.requireStudy(groupId);
         Member actor = groups.requireMember(actorId);
         if (!actor.getRole().isAtLeast(Member.Role.USER) || !actorId.equals(group.getLeaderStudentId())
                 || !groups.isApprovedMember(groupId, actorId)) {

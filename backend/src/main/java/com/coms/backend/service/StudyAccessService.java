@@ -28,9 +28,18 @@ public class StudyAccessService {
         return groups.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다."));
     }
 
+    /** Study-only features (rounds, attendance, materials, interest survey, course progress) do not exist for CLUB groups. */
+    public StudyGroup requireStudy(Long id) {
+        StudyGroup group = requireGroup(id);
+        if (group.getKind() != StudyGroup.Kind.STUDY) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다.");
+        return group;
+    }
+
     StudyGroup lockGroup(Long id) {
-        return groups.findByIdForUpdate(id)
+        StudyGroup group = groups.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다."));
+        if (group.getKind() != StudyGroup.Kind.STUDY) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다.");
+        return group;
     }
 
     public Member requireMember(String studentId) {

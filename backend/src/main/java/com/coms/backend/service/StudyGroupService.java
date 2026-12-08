@@ -230,12 +230,13 @@ public class StudyGroupService {
 
     @Transactional(readOnly = true)
     public InterestSummary interest(Long id, String actorId) {
-        access.requireGroup(id);
+        access.requireStudy(id);
         return interestSummary(id, access.isManager(id, actorId));
     }
 
     public InterestOwn setInterest(Long id, InterestWrite write, String actorId) {
         StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
+        if (group.getKind() != StudyGroup.Kind.STUDY) throw notFound();
         access.requireMember(actorId);
         if (group.getStatus() != StudyGroup.Status.PROPOSED && group.getStatus() != StudyGroup.Status.RECRUITING)
             throw conflict("관심 조사가 마감되었습니다.");
@@ -264,6 +265,7 @@ public class StudyGroupService {
 
     public void clearInterest(Long id, String actorId) {
         StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
+        if (group.getKind() != StudyGroup.Kind.STUDY) throw notFound();
         access.requireMember(actorId);
         if (group.getStatus() != StudyGroup.Status.PROPOSED && group.getStatus() != StudyGroup.Status.RECRUITING)
             throw conflict("관심 조사가 마감되었습니다.");

@@ -36,10 +36,12 @@ public class GroupRoomController {
     }
 
     @GetMapping("/messages")
-    public List<MessageView> listMessages(@PathVariable Long id, @RequestParam(required = false) Long after,
-                                          @RequestParam(required = false) Long before,
-                                          @RequestParam(required = false) Integer limit, Authentication auth) {
-        return room.listMessages(id, after, before, limit, auth.getName());
+    public MessagePage listMessages(@PathVariable Long id, @RequestParam(required = false) Long after,
+                                    @RequestParam(required = false) Long before,
+                                    @RequestParam(required = false) Integer limit,
+                                    @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) java.time.LocalDateTime since,
+                                    Authentication auth) {
+        return room.listMessages(id, after, before, limit, since, auth.getName());
     }
 
     @PostMapping("/messages")

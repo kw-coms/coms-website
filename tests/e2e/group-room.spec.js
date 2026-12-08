@@ -27,7 +27,7 @@ async function setup(page, group, messages = []) {
       return route.fulfill({ status: 201, json: created })
     }
     const after = Number(new URL(route.request().url()).searchParams.get('after') ?? 0)
-    return route.fulfill({ json: messages.filter((item) => item.id > after) })
+    return route.fulfill({ json: { messages: messages.filter((item) => item.id > after), deletedIds: messages.filter((item) => item.deleted).map((item) => item.id), cursor: '2026-12-08T09:00:00' } })
   })
   return posted
 }
@@ -65,6 +65,18 @@ test('chat polls for newer messages while open', async ({ page }) => {
   await expect(log).toContainText('첫 메시지')
   messages.push(msg(2, '새로 온 메시지'))
   await expect(log).toContainText('새로 온 메시지', { timeout: 8000 })
+})
+
+test('a message another member deleted turns into the deleted notice on the next poll', async ({ page }) => {
+  const messages = [msg(1, '곧 지워질 글'), msg(2, '남는 글')]
+  await setup(page, approved, messages)
+  await page.goto('/groups/55')
+  await page.getByRole('tab', { name: /^대화/ }).click()
+  const log = page.getByRole('log', { name: '대화 내용' })
+  await expect(log).toContainText('곧 지워질 글')
+  messages[0].deleted = true
+  await expect(log).toContainText('삭제된 메시지입니다', { timeout: 8000 })
+  await expect(log).not.toContainText('곧 지워질 글')
 })
 
 test('an applicant who is not approved never requests notices or chat', async ({ page }) => {

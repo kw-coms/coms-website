@@ -85,7 +85,7 @@ class GroupRoomIntegrationTest {
         say(id, LEADER, "반갑습니다").andExpect(status().isCreated());
         say(id, OFFICER, "운영진입니다").andExpect(status().isCreated());
         mvc.perform(get(messages(id)).cookie(cookie(OFFICER))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(3));
+                .andExpect(jsonPath("$.messages.length()").value(3));
         // a removed member loses access immediately
         mvc.perform(delete("/api/study-groups/{id}/members/{sid}", id, MEMBER).cookie(cookie(LEADER)).header("Origin", ORIGIN))
                 .andExpect(status().isNoContent());
@@ -102,21 +102,21 @@ class GroupRoomIntegrationTest {
                 .andExpect(jsonPath("$.unreadCount").value(56));
         mvc.perform(get("/api/study-groups").cookie(cookie(MEMBER)))
                 .andExpect(jsonPath("$[0].unreadCount").value(56));
-        JsonNode latest = body(mvc.perform(get(messages(id)).cookie(cookie(MEMBER))).andExpect(status().isOk()));
+        JsonNode latest = body(mvc.perform(get(messages(id)).cookie(cookie(MEMBER))).andExpect(status().isOk())).get("messages");
         assertThat(latest).hasSize(50);
         assertThat(latest.get(49).get("body").asText()).isEqualTo("<b>줄1</b>\n줄2");
         assertThat(latest.get(0).get("body").asText()).isEqualTo("m7");
         mvc.perform(get("/api/study-groups/{id}", id).cookie(cookie(MEMBER))).andExpect(jsonPath("$.unreadCount").value(0));
         long oldest = latest.get(0).get("id").asLong();
-        JsonNode older = body(mvc.perform(get(messages(id)).param("before", String.valueOf(oldest)).cookie(cookie(MEMBER))));
+        JsonNode older = body(mvc.perform(get(messages(id)).param("before", String.valueOf(oldest)).cookie(cookie(MEMBER)))).get("messages");
         assertThat(older).hasSize(6);
         assertThat(older.get(0).get("body").asText()).isEqualTo("m1");
         long newest = latest.get(49).get("id").asLong();
         seed(id, "new");
-        JsonNode newer = body(mvc.perform(get(messages(id)).param("after", String.valueOf(newest)).cookie(cookie(MEMBER))));
+        JsonNode newer = body(mvc.perform(get(messages(id)).param("after", String.valueOf(newest)).cookie(cookie(MEMBER)))).get("messages");
         assertThat(newer).hasSize(1);
         assertThat(newer.get(0).get("body").asText()).isEqualTo("new");
-        assertThat(body(mvc.perform(get(messages(id)).param("after", newer.get(0).get("id").asText()).cookie(cookie(MEMBER))))).isEmpty();
+        assertThat(body(mvc.perform(get(messages(id)).param("after", newer.get(0).get("id").asText()).cookie(cookie(MEMBER)))).get("messages")).isEmpty();
     }
 
     @Test void softDeleteByAuthorOrManagerOnlyAndEndedGroupIsReadOnly() throws Exception {
@@ -128,8 +128,8 @@ class GroupRoomIntegrationTest {
         mvc.perform(delete(messages(id) + "/{m}", other).cookie(cookie(MEMBER)).header("Origin", ORIGIN)).andExpect(status().isForbidden());
         mvc.perform(delete(messages(id) + "/{m}", mine).cookie(cookie(MEMBER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
         mvc.perform(delete(messages(id) + "/{m}", other).cookie(cookie(LEADER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
-        mvc.perform(get(messages(id)).cookie(cookie(OUTSIDER))).andExpect(jsonPath("$[0].deleted").value(true))
-                .andExpect(jsonPath("$[0].body").doesNotExist()).andExpect(jsonPath("$[1].deleted").value(true));
+        mvc.perform(get(messages(id)).cookie(cookie(OUTSIDER))).andExpect(jsonPath("$.messages[0].deleted").value(true))
+                .andExpect(jsonPath("$.messages[0].body").doesNotExist()).andExpect(jsonPath("$.messages[1].deleted").value(true));
         mvc.perform(post("/api/study-groups/{id}/end", id).cookie(cookie(OFFICER)).header("Origin", ORIGIN)).andExpect(status().isOk());
         say(id, MEMBER, "late").andExpect(status().isConflict());
         mvc.perform(get(messages(id)).cookie(cookie(MEMBER))).andExpect(status().isOk());
@@ -195,6 +195,38 @@ class GroupRoomIntegrationTest {
         save(MEMBER, Member.Role.USER);
         seed(id, "새 글");
         assertThat(rooms.unread(id, MEMBER)).isEqualTo(1);
+    }
+
+    @Test void pollReportsMessagesDeletedSinceTheCursor() throws Exception {
+        long id = create("CLUB");
+        join(id, MEMBER, true);
+        long first = messageId(say(id, MEMBER, "지울 글"));
+        say(id, MEMBER, "남길 글").andExpect(status().isCreated());
+        String cursor = body(mvc.perform(get(messages(id)).cookie(cookie(LEADER)))).get("cursor").asText();
+        mvc.perform(get(messages(id)).param("after", "999999").param("since", cursor).cookie(cookie(LEADER)))
+                .andExpect(jsonPath("$.deletedIds.length()").value(0));
+        mvc.perform(delete(messages(id) + "/{m}", first).cookie(cookie(LEADER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
+        mvc.perform(get(messages(id)).param("after", "999999").param("since", cursor).cookie(cookie(LEADER)))
+                .andExpect(jsonPath("$.deletedIds[0]").value(first)).andExpect(jsonPath("$.deletedIds.length()").value(1));
+    }
+
+    @Test void clubGroupsHaveNoStudyOnlyApisButStudyGroupsKeepThem() throws Exception {
+        long club = create("CLUB");
+        long study = create("STUDY");
+        join(club, MEMBER, true);
+        join(study, MEMBER, true);
+        String[] paths = {"/sessions", "/attendance/rates", "/interest", "/course-progress?courseId=web"};
+        for (String path : paths) {
+            String url = "/api/study-groups/{id}" + path;
+            mvc.perform(get(url, club).cookie(cookie(LEADER))).andExpect(status().isNotFound());
+            mvc.perform(get(url, club).cookie(cookie(OFFICER))).andExpect(status().isNotFound());
+            mvc.perform(get(url, study).cookie(cookie(LEADER))).andExpect(status().isOk());
+        }
+        mvc.perform(post("/api/study-groups/{id}/sessions", club).cookie(cookie(LEADER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"2026-12-10\",\"topic\":\"x\"}")).andExpect(status().isNotFound());
+        mvc.perform(put("/api/study-groups/{id}/interest", club).cookie(cookie(MEMBER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"slots\":[]}")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/files").param("studyGroupId", String.valueOf(club)).cookie(cookie(MEMBER))).andExpect(status().isNotFound());
     }
 
     private void seed(long id, String text) {
