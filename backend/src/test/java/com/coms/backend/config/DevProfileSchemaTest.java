@@ -19,7 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * A fresh local start with the dev profile: Flyway is off there, Hibernate makes the entity tables and
  * application-dev.properties runs the JDBC-only migrations on top. Profile v2 reads member_profiles.background
- * (V157), so a dev start without it could not show a profile or equip anything.
+ * (V158), so a dev start without it could not show a profile or equip anything.
  */
 @SpringBootTest(properties = {
         "spring.profiles.active=dev",
