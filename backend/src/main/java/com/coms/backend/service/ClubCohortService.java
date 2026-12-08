@@ -80,7 +80,11 @@ public class ClubCohortService {
         this.images = images;
     }
 
-    /** Everything the numbers are computed from, loaded once per request. */
+    /**
+     * Everything the numbers are computed from, loaded once per request. A visitor gets only what the public
+     * pages show them: activities on the public timeline, groups that are recruiting or running, approved
+     * projects and awards, public albums. Signed-in members also get the rest of what /activities lists.
+     */
     private final class Data {
         final List<Member> allMembers = members.findAll();
         final Map<String, String> generationOf = new HashMap<>();
@@ -89,12 +93,16 @@ public class ClubCohortService {
         final Map<Long, Set<String>> recordGenerations = new HashMap<>();
         final List<ClubProject> approvedProjects = projects.findAllByOrderByPositionAscIdAsc().stream()
                 .filter(p -> p.getReviewStatus() == ClubProject.ReviewStatus.APPROVED).toList();
-        final List<StudyGroup> studyGroups = groups.findAll().stream()
-                .filter(g -> g.getStatus() != StudyGroup.Status.PROPOSED).toList();
-        final List<ClubActivity> events = activities.findAll().stream()
-                .filter(a -> a.getKind() == ClubActivity.Kind.ACTIVITY && a.getEventDate() != null).toList();
+        final List<StudyGroup> studyGroups;
+        final List<ClubActivity> events;
 
-        Data() {
+        Data(boolean signedIn) {
+            studyGroups = groups.findAll().stream()
+                    .filter(g -> signedIn ? g.getStatus() != StudyGroup.Status.PROPOSED
+                            : g.getStatus() == StudyGroup.Status.RECRUITING || g.getStatus() == StudyGroup.Status.ACTIVE).toList();
+            events = activities.findAll().stream()
+                    .filter(a -> a.getKind() == ClubActivity.Kind.ACTIVITY && a.getEventDate() != null)
+                    .filter(a -> signedIn || a.isShowOnTimeline()).toList();
             for (Member m : allMembers) {
                 String g = normalize(m.getGeneration());
                 if (g != null) {
@@ -131,8 +139,8 @@ public class ClubCohortService {
     }
 
     @Transactional(readOnly = true)
-    public List<ClubRecordDtos.CohortCard> list() {
-        Data data = new Data();
+    public List<ClubRecordDtos.CohortCard> list(Authentication authentication) {
+        Data data = new Data(viewer(authentication) != null);
         Map<String, ClubCohort> saved = cohorts.findAll().stream().collect(Collectors.toMap(ClubCohort::getGeneration, c -> c));
         Set<String> generations = new TreeSet<>(Comparator.comparingInt((String s) -> Integer.parseInt(s)).reversed());
         generations.addAll(data.generationOf.values());
@@ -143,13 +151,13 @@ public class ClubCohortService {
     @Transactional(readOnly = true)
     public ClubRecordDtos.CohortDetail detail(Authentication authentication, String generation) {
         String g = require(generation);
-        Data data = new Data();
+        Member viewer = viewer(authentication);
+        Data data = new Data(viewer != null);
         ClubCohort saved = cohorts.findByGeneration(g).orElse(null);
         if (saved == null && !data.generationOf.containsValue(g)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "찾을 수 없습니다.");
         }
         Integer year = saved == null ? null : saved.getYear();
-        Member viewer = viewer(authentication);
         List<ClubActivity> events = data.eventsOf(year);
         Set<Long> eventIds = events.stream().map(ClubActivity::getId).collect(Collectors.toSet());
         List<ClubRecordDtos.Highlight> eventRows = events.stream()
@@ -177,7 +185,7 @@ public class ClubCohortService {
         cohort.setSummary(summary);
         cohort.setYear(year);
         cohort.touch();
-        return card(cohort.getGeneration(), cohorts.save(cohort), new Data());
+        return card(cohort.getGeneration(), cohorts.save(cohort), new Data(true));
     }
 
     @Transactional
@@ -201,7 +209,7 @@ public class ClubCohortService {
         cohorts.save(cohort);
         deleteQuietly(oldCover);
         deleteQuietly(oldThumb);
-        return card(cohort.getGeneration(), cohort, new Data());
+        return card(cohort.getGeneration(), cohort, new Data(true));
     }
 
     @Transactional
@@ -213,7 +221,7 @@ public class ClubCohortService {
         cohort.setCoverName(null);
         cohort.setCoverThumbName(null);
         cohort.touch();
-        return card(cohort.getGeneration(), cohorts.save(cohort), new Data());
+        return card(cohort.getGeneration(), cohorts.save(cohort), new Data(true));
     }
 
     @Transactional(readOnly = true)

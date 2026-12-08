@@ -1,6 +1,8 @@
 package com.coms.backend.controller;
 
+import com.coms.backend.domain.ClubActivity;
 import com.coms.backend.domain.Member;
+import com.coms.backend.repository.ClubActivityRepository;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.security.JwtTokenProvider;
 import jakarta.servlet.http.Cookie;
@@ -32,6 +34,7 @@ class ClubCohortIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired MemberRepository members;
     @Autowired JwtTokenProvider tokens;
+    @Autowired ClubActivityRepository activities;
 
     private Member member(String studentId, Member.Role role, String generation) {
         Member member = new Member();
@@ -80,5 +83,38 @@ class ClubCohortIntegrationTest {
                 .andExpect(jsonPath("$.card.summary").value("처음 대회에 나간 해"))
                 .andExpect(jsonPath("$.awards.length()").value(1));
         mvc.perform(get("/api/cohorts/12")).andExpect(status().isNotFound());
+    }
+
+    private void activity(String title, boolean onTimeline) {
+        ClubActivity activity = new ClubActivity();
+        activity.setTitle(title);
+        activity.setEventDate(java.time.LocalDate.of(2026, 4, 1));
+        activity.setShowOnTimeline(onTimeline);
+        activity.setCreatedBy("2099300012");
+        activity.setCreatedByName("운영진");
+        activities.saveAndFlush(activity);
+    }
+
+    @Test
+    void aVisitorNeverSeesAHiddenActivityOrAPendingAward() throws Exception {
+        Member regular = member("2099300011", Member.Role.USER, "95");
+        Member staff = member("2099300012", Member.Role.OFFICER, null);
+        mvc.perform(put("/api/cohorts/95").header("Origin", ORIGIN).cookie(login(staff))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"summary\":\"\",\"year\":2026}")).andExpect(status().isOk());
+        activity("공개 세미나", true);
+        activity("비공개 운영 회의", false);
+        String body = "{\"title\":\"미승인 대회\",\"category\":\"ALGORITHM\",\"awardedOn\":\"2026-05-01\",\"award\":\"대상\","
+                + "\"members\":[{\"studentId\":\"2099300011\"}]}";
+        mvc.perform(post("/api/records/submissions").header("Origin", ORIGIN).cookie(login(regular))
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk());
+
+        String visitor = mvc.perform(get("/api/cohorts/95")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.card.events").value(1))
+                .andExpect(jsonPath("$.card.awards").value(0))
+                .andExpect(jsonPath("$.awards.length()").value(0))
+                .andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(visitor).contains("공개 세미나").doesNotContain("비공개 운영 회의").doesNotContain("미승인 대회");
+        mvc.perform(get("/api/cohorts")).andExpect(jsonPath("$[0].events").value(1)).andExpect(jsonPath("$[0].awards").value(0));
+        mvc.perform(get("/api/cohorts").cookie(login(regular))).andExpect(jsonPath("$[0].events").value(2)).andExpect(jsonPath("$[0].awards").value(0));
     }
 }

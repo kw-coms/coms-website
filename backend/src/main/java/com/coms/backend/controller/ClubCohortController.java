@@ -32,8 +32,8 @@ public class ClubCohortController {
     }
 
     @GetMapping
-    public List<ClubRecordDtos.CohortCard> list() {
-        return service.list();
+    public List<ClubRecordDtos.CohortCard> list(Authentication authentication) {
+        return service.list(authentication);
     }
 
     @GetMapping("/{generation}")
