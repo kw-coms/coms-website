@@ -626,13 +626,12 @@
 	border-color: var(--app-field-border) !important;
 }
 
-.theme-home input:hover:not(:focus),
-.theme-home textarea:hover:not(:focus),
-.theme-home select:hover:not(:focus),
-.apple-route input:hover:not(:focus),
-.apple-route textarea:hover:not(:focus),
-.apple-route select:hover:not(:focus) {
-	border-color: var(--app-field-border-hover) !important;
+/* Hover brightens text fields only: not boxes or radios, not fields that cannot be edited, not touch screens. */
+@media (hover: hover) {
+	.theme-home :is(input:not([type='checkbox'], [type='radio']), textarea, select):hover:not(:focus, :disabled, [readonly]),
+	.apple-route :is(input:not([type='checkbox'], [type='radio']), textarea, select):hover:not(:focus, :disabled, [readonly]) {
+		border-color: var(--app-field-border-hover) !important;
+	}
 }
 
 .theme-home input:focus,
