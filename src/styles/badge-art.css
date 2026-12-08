@@ -10,6 +10,9 @@
 .badge-art:hover, :is(a, button):focus-visible .badge-art { transform: perspective(300px) translateY(-3px) rotateX(8deg) rotateY(-10deg); }
 .badge-art:hover::after, :is(a, button):focus-visible .badge-art::after { opacity: 1; animation: badge-sheen 0.7s ease-out forwards; }
 .badge-art[data-locked='true'] { filter: grayscale(1); opacity: 0.45; }
+/* A locked badge is not yours yet: it stays still. */
+.badge-art[data-locked='true']:hover { transform: none; }
+.badge-art[data-locked='true']:hover::after { animation: none; opacity: 0; }
 @keyframes badge-sheen { from { background-position: 150% 0; } to { background-position: -60% 0; } }
 @media (prefers-reduced-motion: reduce) {
   .badge-art { transition: none; }

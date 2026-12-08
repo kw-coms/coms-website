@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Children, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, Check, Lock } from 'lucide-react'
@@ -162,6 +162,8 @@ function Equipped({ data }: { data: MyRewards }) {
 }
 
 function RewardSection({ title, total, unlocked, children }: { title: string; total: number; unlocked: number; children: ReactNode }) {
+  // A filter that leaves a section empty hides it rather than showing a heading over nothing.
+  if (Children.toArray(children).length === 0) return null
   return (
     <section aria-label={title} className="mb-5">
       <h2 className="mb-2 text-base font-bold text-[var(--app-text)]">{title} <span className="text-sm font-semibold tabular-nums text-[var(--app-subtle)]">{unlocked}/{total}</span></h2>

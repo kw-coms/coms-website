@@ -1,4 +1,5 @@
-// A badge: the 3D art for its catalog key inside a ring whose weight tells the rarity (so rarity never rests on colour alone).
+// A badge: the whole 3D silhouette for its catalog key, no frame. Rarity is carried by text (sr-only, the title, and the word under a
+// named badge), never by colour alone. Only the fallbacks below keep a ring.
 // An operator-uploaded image keeps its own path; a key with no file falls back to a plain tinted medallion.
 import type { CSSProperties } from 'react'
 import { badgeImageName, RARITY_LABELS } from '../rewards'
