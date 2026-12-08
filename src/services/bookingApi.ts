@@ -19,8 +19,22 @@ export type Loan = {
   requestedAt: string
   mine: boolean
 }
-/** `name` is null (and `purpose` empty) when the viewer may not see who booked. */
-export type RoomBooking = { id: number; startAt: string; endAt: string; name: string | null; purpose: string; mine: boolean }
+export type RoomBookingStatus = 'REQUESTED' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'EXPIRED'
+/**
+ * `name` is null (and `purpose` empty) when the viewer may not see who booked. Only REQUESTED and APPROVED hold a slot;
+ * the other states appear for their owner only.
+ */
+export type RoomBooking = {
+  id: number
+  startAt: string
+  endAt: string
+  name: string | null
+  purpose: string
+  mine: boolean
+  status: RoomBookingStatus
+  rejectReason: string | null
+  requestedAt: string
+}
 export type RoomBlock = { id: number; startAt: string; endAt: string; reason: string }
 export type RoomSchedule = { bookings: RoomBooking[]; blocks: RoomBlock[]; canBook: boolean }
 
@@ -49,6 +63,11 @@ export const decideLoan = (id: number, action: 'approve' | 'reject' | 'return'):
 export const getRoomSchedule = (from: string, days = 7): Promise<RoomSchedule> => request(`/api/room-bookings?from=${from}&days=${days}`)
 export const bookRoom = (body: { startAt: string; endAt: string; purpose: string }): Promise<RoomBooking> =>
   request('/api/room-bookings', { method: 'POST', body: json(body) })
+/** Officers: undecided requests that have not started, oldest first. */
+export const listPendingRoomBookings = () => list<RoomBooking>('/api/room-bookings/pending')
+export const approveRoomBooking = (id: number): Promise<RoomBooking> => request(`/api/room-bookings/${id}/approve`, { method: 'POST' })
+export const rejectRoomBooking = (id: number, reason: string): Promise<RoomBooking> =>
+  request(`/api/room-bookings/${id}/reject`, { method: 'POST', body: json({ reason }) })
 export const cancelRoomBooking = (id: number) => requestNoContent(`/api/room-bookings/${id}`, { method: 'DELETE' })
 export const blockRoom = (body: { startAt: string; endAt: string; reason: string }): Promise<RoomBlock> =>
   request('/api/room-blocks', { method: 'POST', body: json(body) })

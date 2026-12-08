@@ -10,6 +10,7 @@
 
 .bk-card { padding: 14px; border: 1px solid var(--app-hairline); border-radius: 12px; }
 .bk-chip { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--app-accent-soft); color: var(--app-accent-text, var(--app-text)); font-size: 12px; font-weight: 750; }
+.bk-chip-muted { background: color-mix(in srgb, var(--app-muted) 16%, transparent); color: var(--app-muted); }
 .bk-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--app-hairline); border-radius: 10px; font-size: 14px; }
 .bk-line > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .bk-late { color: #b42318; }
@@ -30,6 +31,9 @@ button.bk-cell:focus-visible { outline: 2px solid var(--app-accent); outline-off
 .bk-past { background: color-mix(in srgb, var(--app-hairline) 35%, transparent); }
 .bk-booked { background: color-mix(in srgb, var(--app-accent) 16%, transparent); }
 .bk-mine { background: color-mix(in srgb, var(--app-accent) 30%, transparent); }
+/* A request still waiting for an officer: the slot is held, but not yet booked. */
+.bk-pending { position: relative; background: radial-gradient(circle, color-mix(in srgb, var(--app-accent) 45%, transparent) 1.2px, transparent 1.6px) 0 0 / 8px 8px; outline: 1px dashed color-mix(in srgb, var(--app-accent) 55%, transparent); outline-offset: -2px; }
+.bk-clock { position: absolute; top: 3px; right: 3px; opacity: .8; color: var(--app-accent-text, var(--app-text)); }
 button.bk-booked { cursor: pointer; }
 .bk-blocked { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--app-muted) 22%, transparent) 6px 12px); color: var(--app-text); }
 

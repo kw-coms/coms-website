@@ -23,8 +23,14 @@ public final class BookingDto {
 
     public record BlockRequest(LocalDateTime startAt, LocalDateTime endAt, String reason) {}
 
-    /** Other members' bookings show a name and the short purpose only. */
-    public record Booking(Long id, LocalDateTime startAt, LocalDateTime endAt, String name, String purpose, boolean mine) {}
+    public record RejectRequest(String reason) {}
+
+    /**
+     * Other members' bookings show a name and the short purpose only. {@code status}: REQUESTED, APPROVED, REJECTED, CANCELLED or
+     * EXPIRED; only the viewer's own bookings can be in the last three. {@code rejectReason} is set on a rejected one.
+     */
+    public record Booking(Long id, LocalDateTime startAt, LocalDateTime endAt, String name, String purpose, boolean mine,
+                          String status, String rejectReason, LocalDateTime requestedAt) {}
 
     public record Block(Long id, LocalDateTime startAt, LocalDateTime endAt, String reason) {}
 

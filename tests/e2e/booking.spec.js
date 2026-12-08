@@ -42,10 +42,11 @@ const asOfficer = async (page) => {
 
 async function mockRoom(page, state) {
   await page.route('**/api/room-bookings?**', (route) => route.fulfill({ json: { bookings: state.bookings, blocks: state.blocks, canBook: state.canBook ?? true } }))
+  await page.route('**/api/room-bookings/pending', (route) => route.fulfill({ json: state.pending ?? [] }))
   await page.route('**/api/room-bookings', async (route) => {
     if (route.request().method() === 'POST') {
       state.posted = route.request().postDataJSON()
-      state.bookings.push({ id: 9, startAt: state.posted.startAt, endAt: state.posted.endAt, name: '홍길동', purpose: state.posted.purpose, mine: true })
+      state.bookings.push({ id: 9, startAt: state.posted.startAt, endAt: state.posted.endAt, name: '홍길동', purpose: state.posted.purpose, mine: true, status: 'REQUESTED', rejectReason: null, requestedAt: '2026-01-01T09:00:00' })
       return route.fulfill({ status: 201, json: state.bookings.at(-1) })
     }
     return route.fallback()
@@ -56,7 +57,7 @@ test('the week timetable shows bookings, blocked times and free cells, and a mem
   await asMember(page)
   const day = thisMonday()
   const state = {
-    bookings: [{ id: 1, startAt: `${day}T10:00:00`, endAt: `${day}T11:00:00`, name: '김부원', purpose: '스터디 준비', mine: false }],
+    bookings: [{ id: 1, startAt: `${day}T10:00:00`, endAt: `${day}T11:00:00`, name: '김부원', purpose: '스터디 준비', mine: false, status: 'APPROVED', rejectReason: null, requestedAt: '2026-01-01T09:00:00' }],
     blocks: [{ id: 1, startAt: `${day}T18:00:00`, endAt: `${day}T20:00:00`, reason: '정기 모임' }],
   }
   await mockRoom(page, state)
@@ -73,20 +74,84 @@ test('the week timetable shows bookings, blocked times and free cells, and a mem
   await page.getByRole('button', { name: '이번 주' }).click()
   const free = grid.getByRole('button', { name: /예약하기$/ }).first()
   await free.click()
-  const form = page.getByRole('form', { name: '예약 만들기' })
+  const form = page.getByRole('form', { name: '예약 요청하기' })
   await form.getByLabel('길이').selectOption('90')
   await form.getByLabel(/목적/).fill('팀 회의')
-  await form.getByRole('button', { name: '예약하기' }).click()
-  await expect(page.getByText('예약했습니다.')).toBeVisible()
+  await form.getByRole('button', { name: '예약 요청' }).click()
+  await expect(page.getByText('요청했습니다. 관리자가 승인하면 예약이 확정됩니다.')).toBeVisible()
+  // The new request holds its slot as 승인 대기, not as a confirmed booking.
+  await expect(grid.getByText('승인 대기').first()).toBeVisible()
+  await expect(page.getByRole('region', { name: '내 예약' }).getByText('승인 대기')).toBeVisible()
   expect(state.posted.purpose).toBe('팀 회의')
   expect(state.posted.startAt).toMatch(/:(00|30):00$/)
   expect(state.posted.endAt).toMatch(/:(00|30):00$/)
 })
 
+test('a member sees confirmed, rejected (with the reason), expired and cancelled requests as status chips', async ({ page }) => {
+  await asMember(page)
+  const day = thisMonday()
+  const base = { name: '홍길동', purpose: '', mine: true, requestedAt: '2026-01-01T09:00:00' }
+  await mockRoom(page, {
+    bookings: [
+      { ...base, id: 1, startAt: `${day}T10:00:00`, endAt: `${day}T11:00:00`, status: 'APPROVED', rejectReason: null },
+      { ...base, id: 2, startAt: `${day}T12:00:00`, endAt: `${day}T13:00:00`, status: 'REJECTED', rejectReason: '행사 준비' },
+      { ...base, id: 3, startAt: `${day}T14:00:00`, endAt: `${day}T15:00:00`, status: 'EXPIRED', rejectReason: null },
+      { ...base, id: 4, startAt: `${day}T16:00:00`, endAt: `${day}T17:00:00`, status: 'CANCELLED', rejectReason: null },
+    ],
+    blocks: [],
+  })
+  await page.goto('/booking')
+  const mine = page.getByRole('region', { name: '내 예약' })
+  await expect(mine.getByText('확정')).toBeVisible()
+  await expect(mine.getByText('거절됨')).toBeVisible()
+  await expect(mine).toContainText('사유: 행사 준비')
+  await expect(mine.getByText('만료')).toBeVisible()
+  await expect(mine.getByText('취소', { exact: true })).toBeVisible()
+  // Only the confirmed one can still be cancelled, and only it holds a cell on the grid.
+  await expect(mine.getByRole('button', { name: '예약 취소' })).toHaveCount(1)
+  await expect(page.getByTestId('room-grid').locator('.bk-booked')).toHaveCount(2)
+})
+
+test('an officer approves or rejects (with a reason) a pending room request from the queue', async ({ page }) => {
+  await asOfficer(page)
+  const day = thisMonday()
+  const waiting = (id, name, hour) => ({ id, startAt: `${day}T${hour}:00:00`, endAt: `${day}T${Number(hour) + 1}:00:00`, name, purpose: '스터디', mine: false, status: 'REQUESTED', rejectReason: null, requestedAt: `2026-01-0${id}T09:00:00` })
+  const state = { bookings: [], blocks: [], pending: [waiting(1, '김부원', '10'), waiting(2, '이부원', '12')] }
+  await mockRoom(page, state)
+  const calls = []
+  await page.route('**/api/room-bookings/*/approve', (route) => { calls.push(['approve', route.request().url().split('/').at(-2)]); state.pending.shift(); return route.fulfill({ json: {} }) })
+  await page.route('**/api/room-bookings/*/reject', (route) => { calls.push(['reject', route.request().url().split('/').at(-2), route.request().postDataJSON().reason]); state.pending.shift(); return route.fulfill({ json: {} }) })
+  await page.goto('/booking')
+  const queue = page.getByRole('region', { name: '운영진: 승인 대기' })
+  await expect(queue.getByRole('listitem')).toHaveCount(2)
+  await expect(queue.getByRole('listitem').first()).toContainText('김부원')
+  await queue.getByRole('button', { name: /^승인 김부원 \d\d\/\d\d 10:00$/ }).click()
+  await expect(queue.getByRole('listitem')).toHaveCount(1)
+  await queue.getByRole('button', { name: /^거절 이부원 \d\d\/\d\d 12:00$/ }).click()
+  await page.getByRole('dialog').getByRole('textbox').fill('행사 준비')
+  await page.getByRole('dialog').getByRole('button', { name: '거절' }).click()
+  await expect(queue.getByText('승인을 기다리는 요청이 없습니다.')).toBeVisible()
+  expect(calls).toEqual([['approve', '1'], ['reject', '2', '행사 준비']])
+})
+
+test('a booking request or decision alert opens the booking page', async ({ page }) => {
+  await asMember(page)
+  await mockRoom(page, { bookings: [], blocks: [] })
+  await page.route('**/api/notifications', (route) => route.fulfill({ json: [
+    { id: 41, type: 'STUDY_ACTIVITY', message: '예약이 승인됐습니다: 2030-01-07 10:00~11:00', acceptUrl: '/booking', read: false, createdAt: '2030-01-06T09:00:00' },
+  ] }))
+  await page.route('**/api/notifications/summary', (route) => route.fulfill({ json: { unreadCount: 1 } }))
+  await page.route('**/api/notifications/41/read', (route) => route.fulfill({ json: {} }))
+  await page.goto('/')
+  await page.getByRole('button', { name: /^알림/ }).first().click()
+  await page.getByRole('button', { name: /예약이 승인됐습니다/ }).click()
+  await expect(page).toHaveURL(/\/booking$/)
+})
+
 test('an associate sees both tabs read-only: no bookable cells, no borrow button, no names', async ({ page }) => {
   await asAssociate(page)
   const day = thisMonday()
-  await mockRoom(page, { bookings: [{ id: 1, startAt: `${day}T10:00:00`, endAt: `${day}T11:00:00`, name: null, purpose: '', mine: false }], blocks: [], canBook: false })
+  await mockRoom(page, { bookings: [{ id: 1, startAt: `${day}T10:00:00`, endAt: `${day}T11:00:00`, name: null, purpose: '', mine: false, status: 'APPROVED', rejectReason: null, requestedAt: '2026-01-01T09:00:00' }], blocks: [], canBook: false })
   await page.route('**/api/equipment', (route) => route.fulfill({ json: equipment }))
   await page.route('**/api/equipment/loans/mine', (route) => route.fulfill({ json: [] }))
   await page.goto('/booking')
@@ -187,7 +252,7 @@ test('the page fits 390px without sideways scroll and without serious accessibil
   await page.setViewportSize({ width: 390, height: 844 })
   await asMember(page)
   const day = thisMonday()
-  await mockRoom(page, { bookings: [{ id: 1, startAt: `${day}T10:00:00`, endAt: `${day}T12:00:00`, name: '김부원', purpose: '스터디 준비', mine: false }], blocks: [] })
+  await mockRoom(page, { bookings: [{ id: 1, startAt: `${day}T10:00:00`, endAt: `${day}T12:00:00`, name: '김부원', purpose: '스터디 준비', mine: false, status: 'APPROVED', rejectReason: null, requestedAt: '2026-01-01T09:00:00' }], blocks: [] })
   await page.route('**/api/equipment', (route) => route.fulfill({ json: equipment }))
   await page.route('**/api/equipment/loans/mine', (route) => route.fulfill({ json: [] }))
   await page.goto('/booking')

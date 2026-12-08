@@ -34,6 +34,12 @@ public class BookingScheduledJobs {
         if (count > 0) log.info("Sent {} equipment overdue notes.", count);
     }
 
+    @Scheduled(cron = "${coms.booking.expire-cron:0 */5 * * * *}", zone = "Asia/Seoul")
+    public void expireRequests() {
+        int count = rooms.expirePending();
+        if (count > 0) log.info("Expired {} undecided room requests.", count);
+    }
+
     @Scheduled(cron = "${coms.retention.booking-cron:0 10 4 * * *}", zone = "Asia/Seoul")
     public void purgeOld() {
         if (!enabled) return;

@@ -118,6 +118,24 @@ public class BookingController {
         return ResponseEntity.status(HttpStatus.CREATED).body(rooms.book(authentication.getName(), request));
     }
 
+    @PreAuthorize("hasRole('OFFICER')")
+    @GetMapping("/room-bookings/pending")
+    public List<BookingDto.Booking> pendingBookings() {
+        return rooms.pending();
+    }
+
+    @PreAuthorize("hasRole('OFFICER')")
+    @PostMapping("/room-bookings/{id}/approve")
+    public BookingDto.Booking approveBooking(@PathVariable Long id, Authentication authentication) {
+        return rooms.approve(authentication.getName(), id);
+    }
+
+    @PreAuthorize("hasRole('OFFICER')")
+    @PostMapping("/room-bookings/{id}/reject")
+    public BookingDto.Booking rejectBooking(@PathVariable Long id, @RequestBody(required = false) BookingDto.RejectRequest request, Authentication authentication) {
+        return rooms.reject(authentication.getName(), id, request);
+    }
+
     @DeleteMapping("/room-bookings/{id}")
     public ResponseEntity<Void> cancelBooking(@PathVariable Long id, Authentication authentication) {
         rooms.cancel(authentication.getName(), id, isManager(authentication));
