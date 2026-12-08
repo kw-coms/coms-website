@@ -310,9 +310,15 @@ function PollView({ id }: { id: string }) {
   const queryClient = useQueryClient()
   const { user } = useAuth()
   const viewerId = user?.id
-  const pollQuery = useQuery({ queryKey: pollKey(id, viewerId), queryFn: () => getMeetingPoll(id), enabled: viewerId != null })
+  // A group's poll can be confirmed while the tab is open: while it is still open, look again every 30 seconds and on focus.
+  const pollQuery = useQuery({
+    queryKey: pollKey(id, viewerId), queryFn: () => getMeetingPoll(id), enabled: viewerId != null,
+    refetchInterval: (q) => q.state.data?.poll.studyGroupId != null && !q.state.data.poll.confirmed ? 30_000 : false,
+    refetchOnWindowFocus: (q) => q.state.data?.poll.studyGroupId != null && !q.state.data.poll.confirmed,
+  })
   // After the server answers 403/404 (left the group, removed), the copy kept from before is not shown any more.
-  const denied = pollQuery.isError && [403, 404].includes((pollQuery.error as { status?: number } | null)?.status ?? 0)
+  const [revoked, setRevoked] = useState(false)
+  const denied = revoked || pollQuery.isError && [403, 404].includes((pollQuery.error as { status?: number } | null)?.status ?? 0)
   const detail = denied ? undefined : pollQuery.data
   const poll = detail?.poll
   const savedSlots = useMemo(() => {
@@ -335,7 +341,13 @@ function PollView({ id }: { id: string }) {
   }
   // A 409 means the leader confirmed a date meanwhile: reload the poll so the grid turns read-only.
   const refreshAfterConflict = (err: Error) => {
-    if ((err as { status?: number }).status === 409) {
+    const status = (err as { status?: number }).status
+    if (status === 403 || status === 404) {
+      setRevoked(true)
+      queryClient.removeQueries({ queryKey: pollKey(id, viewerId) })
+      return
+    }
+    if (status === 409) {
       void queryClient.invalidateQueries({ queryKey: pollKey(id, viewerId) })
       void queryClient.invalidateQueries({ queryKey: ['study'] })
       setDraft(null)
@@ -356,6 +368,8 @@ function PollView({ id }: { id: string }) {
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: pollKey(id, viewerId) })
       queryClient.invalidateQueries({ queryKey: POLLS_KEY, exact: true })
+      // A group's schedule panel lists this poll too; drop its copy so no dead link stays.
+      void queryClient.invalidateQueries({ queryKey: ['study'] })
       showToast({ message: '일정 조율을 지웠습니다.' })
       navigate('/meet')
     },

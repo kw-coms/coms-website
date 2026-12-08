@@ -130,6 +130,7 @@ function IntroTab({ group, refresh, invite }: { group: GroupView; refresh: () =>
 
 function RoundCard({ group, session, canEditRounds, refresh }: { group: GroupView; session: StudySession; canEditRounds: boolean; refresh: () => void }) {
   const { user } = useAuth()
+  const client = useQueryClient()
   const [draft, setDraft] = useState<(SessionWrite & { version: number }) | null>(null)
   const [code, setCode] = useState('')
   const action = useAction(refresh)
@@ -149,6 +150,8 @@ function RoundCard({ group, session, canEditRounds, refresh }: { group: GroupVie
     if (!draft) return
     await action.run(async () => {
       await updateStudySession(group.id, session.id, draft)
+      // The meeting confirmed into this round moved with it: the next-meeting card and schedule must look again.
+      await client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, 'events'] })
       setDraft(null)
     })
   }
@@ -300,9 +303,10 @@ export default function StudyGroupPage() {
   const { user } = useAuth()
   const { can } = usePermissions()
   const query = useQuery({ queryKey: ['study', id, user?.studentId], queryFn: () => getStudyGroup(id), enabled: Number.isSafeInteger(id) && id > 0 })
+  const data = query.isError && [403, 404].includes((query.error as { status?: number } | null)?.status ?? 0) ? undefined : query.data
   const onClubPath = useLocation().pathname.startsWith('/groups')
-  const club = query.data?.kind === 'CLUB'
-  const visibleTabs = tabs.filter(item => (query.data?.manager || item !== '관리') && (!club || !studyOnlyTabs.includes(item)))
+  const club = data?.kind === 'CLUB'
+  const visibleTabs = tabs.filter(item => (data?.manager || item !== '관리') && (!club || !studyOnlyTabs.includes(item)))
   const activeTab = visibleTabs.includes(tab) ? tab : visibleTabs[0]
   const activeIndex = visibleTabs.indexOf(activeTab)
   function handleTabKey(event: KeyboardEvent<HTMLDivElement>) {
@@ -319,29 +323,29 @@ export default function StudyGroupPage() {
     setTab(visibleTabs[next])
   }
   const refresh = () => { void client.invalidateQueries({ queryKey: ['study', id] }); void client.invalidateQueries({ queryKey: ['study-groups'] }) }
-  if (query.data && club !== onClubPath) return <Navigate to={`${club ? '/groups' : '/study/groups'}/${id}`} replace />
+  if (data && club !== onClubPath) return <Navigate to={`${club ? '/groups' : '/study/groups'}/${id}`} replace />
   if (!Number.isSafeInteger(id) || id <= 0) return <main className="study-groups-page"><p>스터디 주소가 올바르지 않습니다.</p></main>
   return <main className="study-groups-page"><div className="study-groups-inner"><Link to={onClubPath ? '/groups' : '/study/groups'} className="study-group-back">{onClubPath ? '← 소모임' : '← 스터디 모임'}</Link>
     {query.isPending && <p role="status">스터디를 불러오는 중…</p>}{query.isError && <ErrorState title="스터디를 불러오지 못했습니다." onRetry={() => void query.refetch()} />}
-    {query.data && <><header className="study-groups-head"><div><span className="study-group-state">{statusLabel(query.data.status)}</span><PageHeading>{query.data.name}</PageHeading><p>{query.data.topicTags.join(' · ')} · {query.data.schedule || '일정 협의 중'}</p></div></header>
-      <NextMeeting group={query.data} />
-      <PinnedNotices group={query.data} />
+    {data && <><header className="study-groups-head"><div><span className="study-group-state">{statusLabel(data.status)}</span><PageHeading>{data.name}</PageHeading><p>{data.topicTags.join(' · ')} · {data.schedule || '일정 협의 중'}</p></div></header>
+      <NextMeeting group={data} />
+      <PinnedNotices group={data} />
       <div className="study-group-tabs" role="tablist" aria-label={club ? '소모임 메뉴' : '스터디 메뉴'} onKeyDown={handleTabKey}>
         {visibleTabs.map((item, index) => <button key={item} id={`${tabsId}-${index}`} type="button" role="tab"
           aria-controls={`${tabsId}-panel`} aria-selected={item === activeTab} tabIndex={item === activeTab ? 0 : -1}
-          ref={item === activeTab ? revealTab : undefined} onClick={() => setTab(item)}>{item}{item === '대화' && query.data?.unreadCount ? ` (${query.data.unreadCount > 99 ? '99+' : query.data.unreadCount})` : ''}</button>)}
+          ref={item === activeTab ? revealTab : undefined} onClick={() => setTab(item)}>{item}{item === '대화' && data?.unreadCount ? ` (${data.unreadCount > 99 ? '99+' : data.unreadCount})` : ''}</button>)}
       </div>
       <div id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${activeIndex}`} tabIndex={0}>
-        {activeTab === '소개' && <><IntroTab group={query.data} refresh={refresh} invite={invite} />{can('activity.write') && <div className="study-group-related"><Link to="/admin?tab=club-forms&category=STUDY">스터디 설문 양식 관리</Link></div>}</>}
-        {activeTab === '공지' && <NoticesPanel group={query.data} focusId={focusNotice} />}
-        {activeTab === '대화' && <ChatPanel group={query.data} onRead={() => { void client.invalidateQueries({ queryKey: ['study-groups'] }); void client.invalidateQueries({ queryKey: ['study', id, user?.studentId], exact: true }) }} />}
-        {activeTab === '일정' && <SchedulePanel group={query.data} />}
-        {activeTab === '회차/출석' && <RoundsTab group={query.data} refresh={refresh} />}
-        {activeTab === '자료' && <MaterialsTab group={query.data} />}
-        {activeTab === '멤버' && <><MembersTab group={query.data} refresh={refresh} />
-          {!club && user && query.data.leaderStudentId === user.studentId && <StudyGroupCourseProgress key={`${id}:${user.studentId}`} groupId={id} managerId={String(user.studentId)} />}
+        {activeTab === '소개' && <><IntroTab group={data} refresh={refresh} invite={invite} />{can('activity.write') && <div className="study-group-related"><Link to="/admin?tab=club-forms&category=STUDY">스터디 설문 양식 관리</Link></div>}</>}
+        {activeTab === '공지' && <NoticesPanel group={data} focusId={focusNotice} />}
+        {activeTab === '대화' && <ChatPanel group={data} onRead={() => { void client.invalidateQueries({ queryKey: ['study-groups'] }); void client.invalidateQueries({ queryKey: ['study', id, user?.studentId], exact: true }) }} />}
+        {activeTab === '일정' && <SchedulePanel group={data} />}
+        {activeTab === '회차/출석' && <RoundsTab group={data} refresh={refresh} />}
+        {activeTab === '자료' && <MaterialsTab group={data} />}
+        {activeTab === '멤버' && <><MembersTab group={data} refresh={refresh} />
+          {!club && user && data.leaderStudentId === user.studentId && <StudyGroupCourseProgress key={`${id}:${user.studentId}`} groupId={id} managerId={String(user.studentId)} />}
         </>}
-        {activeTab === '관리' && <ManageTab group={query.data} refresh={refresh} />}
+        {activeTab === '관리' && <ManageTab group={data} refresh={refresh} />}
       </div>
     </>}
   </div></main>
