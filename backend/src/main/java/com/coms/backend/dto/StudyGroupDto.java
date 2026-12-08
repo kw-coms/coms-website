@@ -18,11 +18,18 @@ public final class StudyGroupDto {
     public record Write(String name, String description, List<String> topicTags, String term,
                         String schedule, String place, Integer capacity, @Size(max = 50) String leaderStudentId,
                         @Schema(description = "Required when editing an existing group") Long version,
-                        @Schema(description = "STUDY (default) or CLUB; fixed at creation") StudyGroup.Kind kind) {}
+                        @Schema(description = "STUDY (default) or CLUB; fixed at creation") StudyGroup.Kind kind,
+                        @Schema(description = "OPEN, APPROVAL (default) or INVITE; null keeps the current value") StudyGroup.JoinMode joinMode,
+                        @Schema(description = "Weekly meeting days (MON..SUN); null keeps, [] clears") List<String> scheduleDays,
+                        @Schema(description = "HH:mm; null keeps, blank clears") String startTime,
+                        @Schema(description = "https URL; null keeps, blank clears") String onlineUrl,
+                        @Schema(description = "null keeps; NONE clears") String level,
+                        @Schema(description = "STUDY only: course id on the /study roadmap; null keeps, blank clears") String roadmapNodeId) {}
     @Schema(name = "StudyGroupCard")
     public record Card(Long id, String name, List<String> topicTags, String schedule, String leaderName,
                        StudyGroup.Status status, @JsonInclude(JsonInclude.Include.NON_NULL) Long interestCount,
-                       StudyGroup.Kind kind, @JsonInclude(JsonInclude.Include.NON_NULL) Long unreadCount) {}
+                       StudyGroup.Kind kind, @JsonInclude(JsonInclude.Include.NON_NULL) Long unreadCount,
+                       StudyGroup.JoinMode joinMode, StudyInterest.Level level, boolean hidden) {}
     @Schema(name = "StudyGroupMemberView")
     public record MemberView(String studentId, String name, StudyGroupMember.Role role,
                              StudyGroupMember.Status status, LocalDateTime joinedAt) {}
@@ -43,7 +50,14 @@ public final class StudyGroupDto {
                        LocalDateTime createdAt, LocalDateTime updatedAt, long interestCount,
                        InterestSummary interestSummary, MemberView myMembership,
                        InterestOwn myInterest, boolean manager, long version,
-                       StudyGroup.Kind kind, Long unreadCount) {}
+                       StudyGroup.Kind kind, Long unreadCount,
+                       StudyGroup.JoinMode joinMode, List<String> scheduleDays, String startTime, String onlineUrl,
+                       StudyInterest.Level level, String roadmapNodeId,
+                       @Schema(description = "Only for managers") String inviteCode, boolean hidden) {}
+    @Schema(name = "StudyGroupJoinWrite")
+    public record JoinWrite(@Size(max = 100) String invite) {}
+    @Schema(name = "StudyGroupHiddenWrite")
+    public record HiddenWrite(@NotNull Boolean hidden) {}
     @Schema(name = "StudyGroupLeaderWrite")
     public record LeaderWrite(@NotBlank @Size(max = 50) String studentId) {}
     @Schema(name = "StudyGroupMembershipDecision")

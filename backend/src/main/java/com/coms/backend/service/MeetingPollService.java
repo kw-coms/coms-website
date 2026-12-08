@@ -6,6 +6,7 @@ import com.coms.backend.domain.Member;
 import com.coms.backend.dto.MeetingPollDetailResponse;
 import com.coms.backend.dto.MeetingPollRequest;
 import com.coms.backend.dto.MeetingPollSummaryResponse;
+import com.coms.backend.repository.GroupEventRepository;
 import com.coms.backend.repository.MeetingPollAvailabilityRepository;
 import com.coms.backend.repository.MeetingPollRepository;
 import com.coms.backend.repository.MemberRepository;
@@ -40,22 +41,28 @@ public class MeetingPollService {
     private final MeetingPollRepository pollRepository;
     private final MeetingPollAvailabilityRepository availabilityRepository;
     private final MemberRepository memberRepository;
+    private final StudyAccessService studyAccess;
+    private final GroupEventRepository events;
     private final Clock clock;
 
     public MeetingPollService(MeetingPollRepository pollRepository,
                               MeetingPollAvailabilityRepository availabilityRepository,
                               MemberRepository memberRepository,
+                              StudyAccessService studyAccess,
+                              GroupEventRepository events,
                               Clock clock) {
         this.pollRepository = pollRepository;
         this.availabilityRepository = availabilityRepository;
         this.memberRepository = memberRepository;
+        this.studyAccess = studyAccess;
+        this.events = events;
         this.clock = clock;
     }
 
     @Transactional(readOnly = true)
     public List<MeetingPollSummaryResponse> list(String studentId) {
         Member member = requireMember(studentId);
-        List<MeetingPoll> polls = pollRepository.findAllByOrderByCreatedAtDescIdDesc();
+        List<MeetingPoll> polls = pollRepository.findByStudyGroupIdIsNullOrderByCreatedAtDescIdDesc();
         if (polls.isEmpty()) return List.of();
         Map<Long, List<MeetingPollAvailability>> byPoll = availabilityRepository
                 .findByPollIdIn(polls.stream().map(MeetingPoll::getId).toList())
@@ -69,10 +76,28 @@ public class MeetingPollService {
     @Transactional(readOnly = true)
     public MeetingPollDetailResponse get(Long id, String studentId) {
         Member member = requireMember(studentId);
-        return toDetail(requirePoll(id), member);
+        return toDetail(requirePoll(id, studentId), member);
+    }
+
+    /** Group polls are listed only inside their group, and only to its participants. */
+    @Transactional(readOnly = true)
+    public List<MeetingPollSummaryResponse> listForGroup(Long groupId, String studentId) {
+        Member member = requireMember(studentId);
+        studyAccess.requireParticipant(groupId, studentId);
+        List<MeetingPoll> polls = pollRepository.findByStudyGroupIdOrderByCreatedAtDescIdDesc(groupId);
+        return polls.stream().map(poll -> toSummary(poll, member, availabilityRepository.findByPollIdOrderByUpdatedAtAscIdAsc(poll.getId()))).toList();
     }
 
     public MeetingPollDetailResponse create(MeetingPollRequest request, String studentId) {
+        return create(request, studentId, null);
+    }
+
+    /** The caller must already have checked that the member may manage the group. */
+    public MeetingPollDetailResponse createForGroup(Long groupId, MeetingPollRequest request, String studentId) {
+        return create(request, studentId, groupId);
+    }
+
+    private MeetingPollDetailResponse create(MeetingPollRequest request, String studentId, Long groupId) {
         Member member = requireMember(studentId);
         if (pollRepository.countByCreatorStudentId(member.getStudentId()) >= MAX_POLLS_PER_MEMBER) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -106,6 +131,7 @@ public class MeetingPollService {
         poll.setDescription(description.isEmpty() ? null : description);
         poll.setCreatorStudentId(member.getStudentId());
         poll.setCreatorName(displayName(member));
+        poll.setStudyGroupId(groupId);
         poll.setDates(dates.stream().map(LocalDate::toString).collect(Collectors.joining(",")));
         poll.setStartMinute(start);
         poll.setEndMinute(end);
@@ -117,7 +143,10 @@ public class MeetingPollService {
     /** Saves (or replaces) the member's answer. The string has to cover every slot of the poll. */
     public MeetingPollDetailResponse saveAvailability(Long id, String studentId, String slots) {
         Member member = requireMember(studentId);
-        MeetingPoll poll = requirePoll(id);
+        MeetingPoll poll = requirePoll(id, studentId);
+        if (events.existsBySourcePollId(poll.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 일정이 확정된 투표입니다.");
+        }
         int expected = slotCount(poll);
         if (slots == null || slots.length() != expected || !slots.chars().allMatch(c -> c == '0' || c == '1')) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "가능 시간 표가 이 일정 조율과 맞지 않습니다. 새로고침 후 다시 시도해 주세요.");
@@ -137,7 +166,10 @@ public class MeetingPollService {
     /** Withdraws the member's answer altogether. */
     public MeetingPollDetailResponse clearAvailability(Long id, String studentId) {
         Member member = requireMember(studentId);
-        MeetingPoll poll = requirePoll(id);
+        MeetingPoll poll = requirePoll(id, studentId);
+        if (events.existsBySourcePollId(poll.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 일정이 확정된 투표입니다.");
+        }
         availabilityRepository.deleteByPollIdAndStudentId(poll.getId(), member.getStudentId());
         availabilityRepository.flush();
         return toDetail(poll, member);
@@ -146,11 +178,12 @@ public class MeetingPollService {
     /** The member who opened a poll, or the president, may delete it with its answers. */
     public void delete(Long id, String studentId) {
         Member member = requireMember(studentId);
-        MeetingPoll poll = requirePoll(id);
+        MeetingPoll poll = requirePoll(id, studentId);
         if (!canDelete(poll, member)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "이 일정 조율을 지울 권한이 없습니다.");
         }
         availabilityRepository.deleteByPollId(poll.getId());
+        events.detachPoll(poll.getId());
         pollRepository.delete(poll);
     }
 
@@ -163,6 +196,7 @@ public class MeetingPollService {
         availabilityRepository.deleteByStudentId(studentId);
         for (MeetingPoll poll : pollRepository.findByCreatorStudentId(studentId)) {
             availabilityRepository.deleteByPollId(poll.getId());
+            events.detachPoll(poll.getId());
             pollRepository.delete(poll);
         }
     }
@@ -172,13 +206,23 @@ public class MeetingPollService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
     }
 
-    private MeetingPoll requirePoll(Long id) {
+    MeetingPoll requirePoll(Long id) {
         return pollRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "일정 조율을 찾을 수 없습니다."));
     }
 
+    /** A poll that belongs to a group is invisible (404) to anyone who is not taking part in that group. */
+    private MeetingPoll requirePoll(Long id, String studentId) {
+        MeetingPoll poll = requirePoll(id);
+        if (poll.getStudyGroupId() != null && !studyAccess.canReadMaterials(poll.getStudyGroupId(), studentId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "일정 조율을 찾을 수 없습니다.");
+        }
+        return poll;
+    }
+
     private boolean canDelete(MeetingPoll poll, Member member) {
-        return poll.getCreatorStudentId().equals(member.getStudentId()) || member.getRole() == Member.Role.ADMIN;
+        return poll.getCreatorStudentId().equals(member.getStudentId()) || member.getRole() == Member.Role.ADMIN
+                || (poll.getStudyGroupId() != null && studyAccess.isManager(poll.getStudyGroupId(), member.getStudentId()));
     }
 
     private static String displayName(Member member) {
@@ -209,7 +253,9 @@ public class MeetingPollService {
                 poll.getSlotMinutes(),
                 poll.getCreatedAt(),
                 availabilities.size(),
-                answered
+                answered,
+                poll.getStudyGroupId(),
+                events.existsBySourcePollId(poll.getId())
         );
     }
 

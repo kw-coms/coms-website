@@ -45,6 +45,9 @@ public class MeetingPoll {
     @Column(name = "slot_minutes", nullable = false)
     private Integer slotMinutes = 30;
 
+    @Column(name = "study_group_id")
+    private Long studyGroupId;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -65,6 +68,8 @@ public class MeetingPoll {
     public void setEndMinute(Integer endMinute) { this.endMinute = endMinute; }
     public Integer getSlotMinutes() { return slotMinutes; }
     public void setSlotMinutes(Integer slotMinutes) { this.slotMinutes = slotMinutes; }
+    public Long getStudyGroupId() { return studyGroupId; }
+    public void setStudyGroupId(Long studyGroupId) { this.studyGroupId = studyGroupId; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }
