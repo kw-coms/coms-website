@@ -59,7 +59,7 @@ export default function RoomQr() {
     }
     rotate.mutate()
   }
-  const link = code ? `${window.location.origin}/room/check-in?code=${code}` : ''
+  const link = code ? `${window.location.origin}/room/check-in#code=${code}` : ''
   const rotatedAt = status.data?.rotatedAt
 
   return (

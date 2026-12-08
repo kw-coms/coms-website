@@ -58,7 +58,15 @@ test('the 403호 theme drawing shows 지금 N명 on the door for a member, and n
   await expect(labels.getByRole('link', { name: /출입문 · 도구/ })).not.toContainText('지금 0명')
 })
 
+// Every URL the page asks for, so a test can prove the room code never appears in one.
+const requestUrls = (page) => {
+  const urls = []
+  page.on('request', (request) => urls.push(request.url()))
+  return urls
+}
+
 test('scanning the QR checks the member in and takes the code out of the address', async ({ page }) => {
+  const urls = requestUrls(page)
   await asMember(page)
   let state = presence({ count: 1, people: [{ name: '홍길동' }] })
   let posted = null
@@ -72,19 +80,74 @@ test('scanning the QR checks the member in and takes the code out of the address
     state = presence({ count: 1, people: [{ name: '홍길동' }] })
     await route.fulfill({ json: state })
   })
-  await page.goto('/room/check-in?code=secret-code_123')
+  await page.goto('/room/check-in#code=secret-code_123')
   await expect(page.getByRole('status').filter({ hasText: '403호에 있는 것으로 표시했습니다' })).toContainText('지금 2명')
   expect(posted).toEqual({ code: 'secret-code_123' })
   await expect(page).toHaveURL(/\/room\/check-in$/)
+  expect(urls.filter((url) => url.includes('secret-code_123'))).toEqual([])
+  expect(await page.evaluate(() => window.sessionStorage.getItem('coms:room-code'))).toBeNull()
   await page.getByRole('button', { name: '나가기' }).click()
   await expect(page.getByRole('button', { name: '나가기' })).toHaveCount(0)
+})
+
+test('a visitor scanning the QR keeps the code out of the address and out of every request, and checks in after signing in', async ({ page }) => {
+  const urls = requestUrls(page)
+  await page.goto('/room/check-in#code=visitor-code_456')
+  await expect(page).toHaveURL(/\/room\/check-in$/)
+  expect(await page.evaluate(() => window.location.href)).not.toContain('visitor-code_456')
+  expect(await page.evaluate(() => window.sessionStorage.getItem('coms:room-code'))).toBe('visitor-code_456')
+  // Signed in later in the same tab: the check-in carries on without the code in the address.
+  await asMember(page)
+  let posted = null
+  await page.route('**/api/room/presence', (route) => route.fulfill({ json: presence() }))
+  await page.route('**/api/room/check-in', async (route) => {
+    posted = route.request().postDataJSON()
+    await route.fulfill({ json: presence({ mePresent: true, meSince: '2026-12-08T10:00:00' }) })
+  })
+  await page.goto('/room/check-in')
+  await expect(page.getByRole('status').filter({ hasText: '403호에 있는 것으로 표시했습니다' })).toBeVisible()
+  expect(posted).toEqual({ code: 'visitor-code_456' })
+  expect(urls.filter((url) => url.includes('visitor-code_456'))).toEqual([])
+})
+
+test('when the presence request fails the code still never reaches a URL', async ({ page }) => {
+  const urls = requestUrls(page)
+  await asMember(page)
+  await page.route('**/api/room/presence', (route) => route.fulfill({ status: 500, json: { message: 'down' } }))
+  await page.goto('/room/check-in#code=failing-code_789')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page).toHaveURL(/\/room\/check-in$/)
+  expect(urls.filter((url) => url.includes('failing-code_789'))).toEqual([])
+})
+
+test('leaving and hiding the name show an error and a retry when the save fails', async ({ page }) => {
+  await asMember(page)
+  const state = presence({ mePresent: true, meSince: '2026-12-08T10:00:00' })
+  await page.route('**/api/room/presence', (route) => route.fulfill({ json: state }))
+  let leaveFails = true
+  await page.route('**/api/room/check-out', (route) => leaveFails
+    ? route.fulfill({ status: 500, json: { message: 'down' } })
+    : route.fulfill({ json: presence() }))
+  await page.goto('/room/check-in')
+  await page.getByRole('button', { name: '나가기' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: '저장하지 못했습니다' })).toBeVisible()
+  leaveFails = false
+  await page.getByRole('button', { name: '다시 시도' }).click()
+  await expect(page.getByRole('button', { name: '나가기' })).toHaveCount(0)
+})
+
+test('an associate member sees no room card, because the room is for full members only', async ({ page }) => {
+  await asMember(page)
+  await page.route('**/api/room/presence', (route) => route.fulfill({ status: 404, json: { message: 'Not found' } }))
+  await page.goto('/')
+  await expect(page.getByRole('region', { name: '지금 403호' })).toHaveCount(0)
 })
 
 test('a wrong or old code shows the server message', async ({ page }) => {
   await asMember(page)
   await page.route('**/api/room/presence', (route) => route.fulfill({ json: presence() }))
   await page.route('**/api/room/check-in', (route) => route.fulfill({ status: 404, json: { message: '방 코드가 맞지 않습니다. 동아리방의 최신 QR을 다시 찍어 주세요.' } }))
-  await page.goto('/room/check-in?code=old')
+  await page.goto('/room/check-in#code=old')
   await expect(page.getByRole('alert')).toContainText('방 코드가 맞지 않습니다')
 })
 
@@ -97,7 +160,7 @@ test('an officer makes the room QR, asks before replacing it, and the page fits 
   await page.route('**/api/room/code/rotate', (route) => {
     configured = true
     made += 1
-    return route.fulfill({ json: { code: `A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0U1v${made}`.slice(0, 43), rotatedAt: '2026-12-08T09:00:00' } })
+    return route.fulfill({ json: { code: `${made}A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0U1v`.slice(0, 43), rotatedAt: '2026-12-08T09:00:00' } })
   })
   await page.goto('/room/qr')
   await expect(page.getByRole('heading', { name: '403호 체크인 QR' })).toBeVisible()
@@ -111,9 +174,12 @@ test('an officer makes the room QR, asks before replacing it, and the page fits 
   await page.getByRole('button', { name: '새 코드 만들기' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /취소|아니오/ }).click()
   expect(made).toBe(1)
+  const first = await page.getByRole('img', { name: '403호 체크인 QR 코드' }).locator('path').getAttribute('d')
   await page.getByRole('button', { name: '새 코드 만들기' }).click()
   await page.getByRole('dialog').getByRole('button', { name: '새 코드 만들기' }).click()
   await expect.poll(() => made).toBe(2)
+  // A new code is a different QR.
+  await expect.poll(() => page.getByRole('img', { name: '403호 체크인 QR 코드' }).locator('path').first().getAttribute('d')).not.toBe(first)
 })
 
 test('a plain member is told the QR page needs a permission', async ({ page }) => {

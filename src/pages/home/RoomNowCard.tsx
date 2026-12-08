@@ -8,10 +8,12 @@ import './room-now.css'
 // A div, not a section: the home rail treats every direct section of main as a scene.
 export default function RoomNowCard() {
   const queryClient = useQueryClient()
-  const { data } = useRoomPresence(true)
+  const { data, isError } = useRoomPresence(true)
   const update = { onSuccess: (next: unknown) => queryClient.setQueryData(ROOM_PRESENCE_KEY, next) }
   const leave = useMutation({ mutationFn: checkOutOfRoom, ...update })
   const hide = useMutation({ mutationFn: setRoomHideName, ...update })
+  // Not a full member (or the call failed): there is no room to show.
+  if (isError) return null
   if (!data) return <div role="region" className="room-now room-now--idle" aria-label="지금 403호" aria-busy="true" />
 
   return (
@@ -36,6 +38,12 @@ export default function RoomNowCard() {
           체크인할 때 이름 숨기기
         </label>
       </div>
+      {(leave.isError || hide.isError) && (
+        <p role="alert" className="room-now__empty">
+          저장하지 못했습니다.{' '}
+          <button type="button" onClick={() => (leave.isError ? leave.mutate() : hide.mutate(!data.hideName))}>다시 시도</button>
+        </p>
+      )}
       <p className="room-now__hint">동아리방의 QR을 찍으면 체크인됩니다. 4시간 뒤에는 자동으로 나간 것으로 처리돼요.</p>
     </div>
   )

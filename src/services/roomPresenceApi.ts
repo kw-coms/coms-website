@@ -9,7 +9,7 @@ export type RoomPresence = {
   mePresent: boolean
   meSince: string | null
   hideName: boolean
-  /** False for associate members, who can look but not check in. */
+  /** Always true for those who can see the room at all (associates get 404). */
   canCheckIn: boolean
 }
 

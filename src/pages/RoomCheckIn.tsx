@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DoorOpen } from 'lucide-react'
 import PageHeading from '../components/PageHeading'
 import { useRoomPresence, ROOM_PRESENCE_KEY } from '../hooks/useRoomPresence'
 import { checkInToRoom, checkOutOfRoom, setRoomHideName } from '../services/roomPresenceApi'
+import { forgetRoomCode, peekRoomCode } from '../utils/roomCode'
 
 /**
- * Where the QR in the club room lands: /room/check-in?code=... checks the member in at once,
- * then takes the code out of the address bar so it is not kept in history or shared by accident.
+ * Where the QR in the club room lands: /room/check-in#code=... checks the member in at once. The
+ * code was moved out of the address into this tab's sessionStorage at startup (see utils/roomCode),
+ * so it is never in a request URL, and it is dropped as soon as the check-in has been tried.
  */
 export default function RoomCheckIn() {
-  const [params] = useSearchParams()
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [code] = useState(() => params.get('code') ?? '')
+  const [code] = useState(peekRoomCode)
   const [error, setError] = useState('')
   const sent = useRef(false)
   const presence = useRoomPresence(true)
@@ -23,6 +23,7 @@ export default function RoomCheckIn() {
     mutationFn: checkInToRoom,
     onSuccess: (next) => { setError(''); queryClient.setQueryData(ROOM_PRESENCE_KEY, next) },
     onError: (err: Error) => setError(err.message || '체크인하지 못했습니다.'),
+    onSettled: forgetRoomCode,
   })
   const leave = useMutation({ mutationFn: checkOutOfRoom, ...update })
   const hide = useMutation({ mutationFn: setRoomHideName, ...update })
@@ -30,9 +31,9 @@ export default function RoomCheckIn() {
   useEffect(() => {
     if (!code || sent.current || !presence.data) return
     sent.current = true
-    navigate('/room/check-in', { replace: true })
     if (presence.data.canCheckIn) checkIn.mutate(code)
-  }, [code, presence.data, navigate, checkIn])
+    else forgetRoomCode()
+  }, [code, presence.data, checkIn])
 
   const data = presence.data
   const refused = Boolean(code && data && !data.canCheckIn)
@@ -41,7 +42,12 @@ export default function RoomCheckIn() {
       <section className="apple-board-shell p-5 sm:p-8">
         <span className="coms-icon coms-board-icon" aria-hidden="true"><DoorOpen size={22} strokeWidth={2} /></span>
         <PageHeading className="apple-display mt-2 text-3xl sm:text-4xl">지금 403호</PageHeading>
-        {presence.isError && <p role="alert" className="mt-4">상태를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>}
+        {presence.isError && (
+          <p role="alert" className="mt-4">
+            403호 현황은 정회원만 볼 수 있어요. 정회원인데도 이 안내가 보이면 잠시 뒤 다시 열어 주세요.{' '}
+            <button type="button" className="underline" onClick={() => presence.refetch()}>다시 불러오기</button>
+          </p>
+        )}
         {(error || refused) && <p role="alert" className="ui-empty mt-4">{error || '정회원만 체크인할 수 있습니다.'}</p>}
         {checkIn.isPending && <p role="status" className="mt-4">체크인하는 중...</p>}
         {data?.mePresent && (
@@ -49,6 +55,12 @@ export default function RoomCheckIn() {
         )}
         {data && !data.mePresent && !checkIn.isPending && !error && !refused && (
           <p className="mt-4 text-[var(--app-muted)]">{code ? '체크인하는 중...' : '동아리방 벽의 QR을 찍으면 체크인됩니다.'}</p>
+        )}
+        {(leave.isError || hide.isError) && (
+          <p role="alert" className="ui-empty mt-4">
+            저장하지 못했습니다.{' '}
+            <button type="button" className="underline" onClick={() => (leave.isError ? leave.mutate() : hide.mutate(!data?.hideName))}>다시 시도</button>
+          </p>
         )}
         {data && (
           <div className="mt-5 flex flex-wrap items-center gap-3">

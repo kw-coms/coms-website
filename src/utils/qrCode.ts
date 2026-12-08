@@ -180,8 +180,9 @@ export function qrModules(text: string): boolean[][] {
     for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537)
     return ((data << 10) | rem) ^ 0x5412
   }
-  const drawFormat = (mask: number) => {
+  const drawFormat = (mask: number, grid: boolean[][] = modules) => {
     const bits = formatBits(mask)
+    const setFixed = (x: number, y: number, dark: boolean) => { grid[y][x] = dark; fixed[y][x] = true }
     for (let i = 0; i <= 5; i++) setFixed(8, i, bit(bits, i))
     setFixed(8, 7, bit(bits, 6))
     setFixed(8, 8, bit(bits, 7))
@@ -222,6 +223,8 @@ export function qrModules(text: string): boolean[][] {
   let bestScore = Infinity
   for (let mask = 0; mask < 8; mask++) {
     const trial = modules.map((row, y) => row.map((v, x) => (!fixed[y][x] && MASKS[mask](x, y) ? !v : v)))
+    // Each candidate is scored with its own format bits in place, as the standard asks.
+    drawFormat(mask, trial)
     const score = penalty(trial)
     if (score < bestScore) { best = trial; bestMask = mask; bestScore = score }
   }
