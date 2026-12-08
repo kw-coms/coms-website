@@ -87,13 +87,27 @@ class MemberRewardIntegrationTest {
         officer = member(OFFICER, "운영진", Member.Role.OFFICER);
     }
 
+    /** The three plain backgrounds and the 21 club identity ones (city-night ... char-senior-seminar). */
+    private static final List<String> FREE_BACKGROUNDS = List.of("bg:plain", "bg:grid", "bg:dots",
+            "bg:city-night", "bg:sunrise", "bg:nebula", "bg:wave", "bg:blossom", "bg:snow", "bg:desk-night",
+            "bg:logo-blueprint", "bg:logo-hologram-desk", "bg:logo-monument-plaza", "bg:logo-neon-clubroom", "bg:logo-pattern-navy", "bg:logo-rooftop-sign",
+            "bg:mascot-a-whiteboard", "bg:mascot-b-trophy", "bg:mascot-c-library", "bg:mascot-group-clubroom", "bg:mascot-trio-rooftop",
+            "bg:char-allnighter", "bg:char-hardware-workbench", "bg:char-senior-seminar");
+
+    @Test void everyFreeBackgroundCanBeEquippedByAnyMember() throws Exception {
+        for (String id : FREE_BACKGROUNDS) {
+            equip(owner, "[]", id).andExpect(status().isOk()).andExpect(jsonPath("$.background").value(id));
+        }
+        equip(owner, "[]", "bg:city-nigh").andExpect(status().isBadRequest());
+    }
+
     @Test void aNewMemberHasOnlyTheFreeBackgroundsAndSeesHowFarEachRewardIs() throws Exception {
         mvc.perform(get("/api/members/me/rewards")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/members/me/rewards").cookie(owner))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.background").value("bg:plain"))
                 .andExpect(jsonPath("$.featuredBadges.length()").value(0))
-                .andExpect(jsonPath("$.rewards[?(@.unlocked == true)].id", org.hamcrest.Matchers.containsInAnyOrder("bg:plain", "bg:grid", "bg:dots")))
+                .andExpect(jsonPath("$.rewards[?(@.unlocked == true)].id", org.hamcrest.Matchers.containsInAnyOrder(FREE_BACKGROUNDS.toArray())))
                 .andExpect(jsonPath("$.rewards[?(@.id == 'attendance:10')].progress.target").value(10))
                 .andExpect(jsonPath("$.rewards[?(@.id == 'attendance:10')].progress.current").value(0))
                 .andExpect(jsonPath("$.rewards[?(@.id == 'ctf:0')].artKey").value("badge:ctf:bronze"))

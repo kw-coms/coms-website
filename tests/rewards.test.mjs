@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 
-import { BACKGROUND_ART_KEYS, BADGE_ART_KEYS, parseStudentIds, progressPercent, RARITY_LABELS, rewardDate } from '../src/features/rewards/rewards.ts'
+import { backgroundImageName, BACKGROUND_ART_KEYS, badgeImageName, BADGE_ART_KEYS, parseStudentIds, progressPercent, RARITY_LABELS, rewardDate } from '../src/features/rewards/rewards.ts'
 import { documentTitleFor } from '../src/routes/pageTitles.ts'
 import { adminTabsForRole, PERMISSIONS, TAB_PERMISSIONS } from '../src/utils/roleAccess.ts'
 
@@ -11,8 +12,18 @@ assert.deepEqual(Object.keys(RARITY_LABELS), ['COMMON', 'RARE', 'EPIC', 'LEGENDA
 assert.equal(BADGE_ART_KEYS[0], 'badge:contest:gold')
 assert.equal(new Set(BADGE_ART_KEYS).size, BADGE_ART_KEYS.length)
 assert.ok(BADGE_ART_KEYS.every((key) => key.startsWith('badge:')))
-assert.equal(BACKGROUND_ART_KEYS.length, 12)
+assert.equal(BACKGROUND_ART_KEYS.length, 33)
+assert.equal(new Set(BACKGROUND_ART_KEYS).size, BACKGROUND_ART_KEYS.length)
 assert.ok(BACKGROUND_ART_KEYS.every((key) => key.startsWith('bg:')))
+
+// Every catalog badge and background (bg:plain is CSS) has an image file, so none falls back to the placeholder.
+const asset = (dir, name) => new URL(`../src/assets/rewards/${dir}/${name}.webp`, import.meta.url)
+for (const key of BADGE_ART_KEYS) assert.ok(existsSync(asset('badges', badgeImageName(key))), `no badge image for ${key}`)
+for (const key of BACKGROUND_ART_KEYS) {
+  const name = backgroundImageName(key)
+  if (key === 'bg:plain') assert.equal(name, null)
+  else assert.ok(existsSync(asset('bg', name)), `no background image for ${key}`)
+}
 
 // Server dates are KST without a zone; the date is read from the text, not shifted by the browser's zone.
 assert.equal(rewardDate('2026-03-01T21:00:00'), '2026. 3. 1.')
