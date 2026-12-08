@@ -57,15 +57,15 @@ curl -fsS http://127.0.0.1:8080/actuator/health
 
 새 버전이 추가한 DB 마이그레이션은 되돌려지지 않습니다. 대부분의 마이그레이션은 컬럼과 테이블을 추가하기만 해서 이전 버전도 그대로 동작합니다. 그렇지 않은 경우에는 아래처럼 DB를 복원하세요.
 
-### V157(프로필 v2: 사진·보상) 뒤로 되돌릴 때
+### V158(프로필 v2: 사진·보상) 뒤로 되돌릴 때
 
-V157은 V154~V156 다음에 들어갑니다. V157이 적용된 DB에서 그 앞 이미지로 되돌릴 때는 **이미지만 되돌리면 되고, Flyway repair는 하지 않습니다.**
+V158은 V154~V157 다음에 들어갑니다. V158이 적용된 DB에서 그 앞 이미지로 되돌릴 때는 **이미지만 되돌리면 되고, Flyway repair는 하지 않습니다.**
 
-- 이전 이미지는 자기가 모르는 더 높은 버전(V157)을 건너뛰고 그대로 뜹니다. Flyway의 기본 설정(`ignoreMigrationPatterns=*:future`)이 이렇게 동작합니다. PostgreSQL 16과 Flyway 12.4에서 확인했습니다.
-- V157은 테이블과 컬럼을 더하고 `member_profiles.links`를 넓히기만 합니다. 이전 코드가 쓰는 행에는 `background` 기본값(`bg:plain`)이 들어갑니다.
-- 운영 DB에 이미 적용된 `V157__member_rewards.sql`은 **고치지 마세요.** 내용이 바뀐 V157로 다시 배포하면 checksum이 맞지 않아 백엔드가 뜨지 않습니다. 바꿀 것이 있으면 V158 이후의 새 마이그레이션으로 만드세요.
+- 이전 이미지는 자기가 모르는 더 높은 버전(V158)을 건너뛰고 그대로 뜹니다. Flyway의 기본 설정(`ignoreMigrationPatterns=*:future`)이 이렇게 동작합니다. PostgreSQL 16과 Flyway 12.4에서 확인했습니다.
+- V158은 테이블과 컬럼을 더하고 `member_profiles.links`를 넓히기만 합니다. 이전 코드가 쓰는 행에는 `background` 기본값(`bg:plain`)이 들어갑니다.
+- 운영 DB에 이미 적용된 `V158__member_rewards.sql`은 **고치지 마세요.** 내용이 바뀐 V158로 다시 배포하면 checksum이 맞지 않아 백엔드가 뜨지 않습니다. 바꿀 것이 있으면 V159 이후의 새 마이그레이션으로 만드세요.
 - `COMS_FLYWAY_AUTO_REPAIR=true`는 이력에 실패한(FAILED) 마이그레이션이 있을 때만 `flyway.repair()`를 돌립니다. checksum만 어긋난 경우에는 돌지 않으므로 이 값으로는 풀리지 않습니다.
-- 그래도 이력을 손으로 맞춰야 하면, 먼저 아래 '데이터베이스 복원'의 2번으로 지금 상태를 백업하세요. 그다음 `flyway_schema_history`의 V157 행을 확인하고 repair합니다.
+- 그래도 이력을 손으로 맞춰야 하면, 먼저 아래 '데이터베이스 복원'의 2번으로 지금 상태를 백업하세요. 그다음 `flyway_schema_history`의 V158 행을 확인하고 repair합니다.
 
 ## 데이터베이스 복원
 

@@ -13,13 +13,13 @@ import java.sql.SQLException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** V157 on H2: the wider links column, the background default, and what removing a member or a reward takes along. */
+/** V158 on H2: the wider links column, the background default, and what removing a member or a reward takes along. */
 class MemberRewardsMigrationTest {
     @TempDir Path migrations;
 
     @Test void rewardsHangOffTheMemberAndTheRewardAndKeepTheirChecks() throws Exception {
         String url = "jdbc:h2:mem:member-rewards-migration;MODE=PostgreSQL;DB_CLOSE_DELAY=-1";
-        for (String file : new String[]{"V1__init_schema.sql", "V142__member_profiles.sql", "V157__member_rewards.sql"}) {
+        for (String file : new String[]{"V1__init_schema.sql", "V142__member_profiles.sql", "V158__member_rewards.sql"}) {
             try (var source = getClass().getResourceAsStream("/db/migration/" + file)) {
                 assertThat(source).isNotNull();
                 Files.write(migrations.resolve(file), source.readAllBytes());
