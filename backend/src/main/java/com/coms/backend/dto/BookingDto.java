@@ -1,0 +1,32 @@
+package com.coms.backend.dto;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+/** Wire shapes of equipment loans and club-room bookings. */
+public final class BookingDto {
+    private BookingDto() {}
+
+    public record EquipmentRequest(String name, String description, Integer quantity, Boolean available) {}
+
+    /** {@code freeNow}: units not held by an approved loan today. */
+    public record EquipmentItem(Long id, String name, String description, int quantity, boolean available, int freeNow) {}
+
+    public record LoanRequest(Long equipmentId, LocalDate startDate, LocalDate dueDate, String note) {}
+
+    /** {@code memberName} is filled for managers only. {@code overdue}: approved, past the due date, not returned. */
+    public record Loan(Long id, Long equipmentId, String equipmentName, String memberName, LocalDate startDate, LocalDate dueDate,
+                       String note, String status, boolean overdue, LocalDateTime requestedAt, boolean mine) {}
+
+    public record BookingRequest(LocalDateTime startAt, LocalDateTime endAt, String purpose) {}
+
+    public record BlockRequest(LocalDateTime startAt, LocalDateTime endAt, String reason) {}
+
+    /** Other members' bookings show a name and the short purpose only. */
+    public record Booking(Long id, LocalDateTime startAt, LocalDateTime endAt, String name, String purpose, boolean mine) {}
+
+    public record Block(Long id, LocalDateTime startAt, LocalDateTime endAt, String reason) {}
+
+    public record Schedule(List<Booking> bookings, List<Block> blocks, boolean canBook) {}
+}

@@ -32,7 +32,9 @@ test.describe('lock icons', () => {
     await expect(column('배움').locator(LOCK)).toHaveCount(0)
     // 동아리 is public except 역대 회장단.
     await expect(column('동아리').getByRole('button', { name: /^역대 회장단/ }).locator(LOCK)).toHaveCount(1)
-    await expect(column('동아리').locator(LOCK)).toHaveCount(1)
+    // ...and 예약·대여.
+    await expect(column('동아리').getByRole('button', { name: /^예약·대여/ }).locator(LOCK)).toHaveCount(1)
+    await expect(column('동아리').locator(LOCK)).toHaveCount(2)
     const tools = column('도구')
     for (const label of ['모임 신청', '일정 조율', '출석 체크']) await expect(tools.getByRole('button', { name: new RegExp(`^${label}`) }).locator(LOCK)).toHaveCount(1)
     await expect(tools.getByRole('button', { name: /^조 편성/ }).locator(LOCK)).toHaveCount(0)
@@ -60,7 +62,8 @@ test.describe('lock icons', () => {
     await expect(tools.locator(LOCK)).toHaveCount(3)
     await expect(tools.getByRole('button', { name: /^조 편성/ }).locator(LOCK)).toHaveCount(0)
     await expect(section('동아리').getByRole('button', { name: /^역대 회장단/ }).locator(LOCK)).toHaveCount(1)
-    await expect(section('동아리').locator(LOCK)).toHaveCount(1)
+    await expect(section('동아리').getByRole('button', { name: /^예약·대여/ }).locator(LOCK)).toHaveCount(1)
+    await expect(section('동아리').locator(LOCK)).toHaveCount(2)
     await expect(section('배움').locator(LOCK)).toHaveCount(0)
   })
 

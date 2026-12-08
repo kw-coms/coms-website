@@ -69,6 +69,8 @@ public class AdminService {
     private final MeetingPollService meetingPollService;
     private final AttendanceService attendanceService;
     private final RoomPresenceService roomPresenceService;
+    private final EquipmentService equipmentService;
+    private final RoomBookingService roomBookingService;
     private final GatheringService gatheringService;
     private final StudyGroupService studyGroupService;
     private final DuesService duesService;
@@ -91,6 +93,8 @@ public class AdminService {
                         MeetingPollService meetingPollService,
                         AttendanceService attendanceService,
                         RoomPresenceService roomPresenceService,
+                        EquipmentService equipmentService,
+                        RoomBookingService roomBookingService,
                         GatheringService gatheringService,
                         ClubProjectSocialService clubProjectSocialService,
                         StudyGroupService studyGroupService,
@@ -118,6 +122,8 @@ public class AdminService {
         this.meetingPollService = meetingPollService;
         this.attendanceService = attendanceService;
         this.roomPresenceService = roomPresenceService;
+        this.equipmentService = equipmentService;
+        this.roomBookingService = roomBookingService;
         this.gatheringService = gatheringService;
         this.studyGroupService = studyGroupService;
         this.duesService = duesService;
@@ -292,6 +298,9 @@ public class AdminService {
         roomPresenceService.deleteDataForMember(memberId);
         // 회비 기록은 회원 PK에 묶인 개인 정보라 계정과 함께 지운다.
         duesService.deleteDataForMember(studentId);
+        // 장비 대여 신청과 403호 예약: 회원 PK에 묶여 있다.
+        equipmentService.deleteDataForMember(memberId);
+        roomBookingService.deleteDataForMember(memberId);
         // 지원서에는 이름/연락처/이메일이 그대로 남고, 로그인 실패 기록에는 학번과 IP 가 남는다.
         // 둘 다 감사 기록이 아니라 개인정보이므로 탈퇴 시 함께 지운다.
         recruitApplicationRepository.deleteByStudentId(studentId);

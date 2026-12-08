@@ -1,0 +1,46 @@
+package com.coms.backend.controller;
+
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** V151 on a real PostgreSQL schema: the seeded lock row, the row checks, and what member removal does to loans. */
+@EnabledIfEnvironmentVariable(named = "COMS_PG_TEST_URL", matches = ".+")
+class PostgresBookingMigrationTest {
+    @Test
+    void migrationSeedsTheGateRejectsBadRowsAndKeepsAnOutstandingLoanWhenTheMemberGoes() {
+        var data = new DriverManagerDataSource(System.getenv("COMS_PG_TEST_URL"), System.getenv("COMS_PG_TEST_USER"), System.getenv("COMS_PG_TEST_PASSWORD"));
+        var flyway = Flyway.configure().dataSource(data).locations("classpath:db/migration").cleanDisabled(false).load();
+        flyway.clean();
+        assertThat(flyway.migrate().success).isTrue();
+        var jdbc = new JdbcTemplate(data);
+
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM room_booking_gate WHERE id = 1", Integer.class)).isEqualTo(1);
+
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO equipment(name,quantity,created_at) VALUES ('음수',-1,now())")).hasMessageContaining("equipment_quantity_check");
+        jdbc.update("INSERT INTO equipment(name,quantity,created_at) VALUES ('노트북',1,now())");
+        jdbc.update("INSERT INTO members(student_id,name,email,password,role,email_verified,created_at) VALUES ('2026000999','탈퇴예정','gone@example.com','x','USER',TRUE,now())");
+        Long memberId = jdbc.queryForObject("SELECT id FROM members WHERE student_id = '2026000999'", Long.class);
+        Long equipmentId = jdbc.queryForObject("SELECT id FROM equipment WHERE name = '노트북'", Long.class);
+
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO equipment_loans(equipment_id,member_id,start_date,due_date,status,requested_at) VALUES (?,?,CURRENT_DATE,CURRENT_DATE,'LOST',now())", equipmentId, memberId))
+                .hasMessageContaining("equipment_loans_status_check");
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO equipment_loans(equipment_id,member_id,start_date,due_date,status,requested_at) VALUES (?,?,CURRENT_DATE,CURRENT_DATE - 1,'REQUESTED',now())", equipmentId, memberId))
+                .hasMessageContaining("ck_equipment_loans_dates");
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO room_bookings(member_id,start_at,end_at,created_at) VALUES (?,TIMESTAMP '2030-01-01 10:00',TIMESTAMP '2030-01-01 10:00',now())", memberId))
+                .hasMessageContaining("ck_room_bookings_interval");
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO room_blocks(start_at,end_at,created_at) VALUES (TIMESTAMP '2030-01-01 11:00',TIMESTAMP '2030-01-01 10:00',now())"))
+                .hasMessageContaining("ck_room_blocks_interval");
+
+        jdbc.update("INSERT INTO equipment_loans(equipment_id,member_id,start_date,due_date,status,requested_at) VALUES (?,?,CURRENT_DATE,CURRENT_DATE + 3,'APPROVED',now())", equipmentId, memberId);
+        // A loan record blocks deleting the item; deleting the member leaves the unreturned loan with no member.
+        assertThatThrownBy(() -> jdbc.update("DELETE FROM equipment WHERE id = ?", equipmentId)).hasMessageContaining("equipment_loans");
+        jdbc.update("DELETE FROM members WHERE id = ?", memberId);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM equipment_loans WHERE member_id IS NULL AND status = 'APPROVED'", Integer.class)).isEqualTo(1);
+    }
+}

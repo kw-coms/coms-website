@@ -23,6 +23,7 @@ const ROUTE_LABELS: Array<[pattern: RegExp, label: string | ((...groups: string[
   [/^\/attendance$/, '출석 체크'],
   [/^\/room\/check-in$/, '지금 403호'],
   [/^\/room\/qr$/, '403호 체크인 QR'],
+  [/^\/booking$/, '예약·대여'],
   [/^\/gatherings(\/[^/]+)?$/, '모임 신청'],
   [/^\/projects$/, '프로젝트'],
   [/^\/study$/, '스터디'],

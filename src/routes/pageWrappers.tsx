@@ -9,6 +9,7 @@ import { scrollToTopInstant } from '../utils/themeColors'
 const Archive = lazy(() => import('../pages/Archive'))
 const RoomCheckIn = lazy(() => import('../pages/RoomCheckIn'))
 const RoomQr = lazy(() => import('../pages/RoomQr'))
+const Booking = lazy(() => import('../pages/Booking'))
 const Login = lazy(() => import('../pages/Login'))
 const Signup = lazy(() => import('../pages/Signup'))
 const Notices = lazy(() => import('../pages/Notices'))
@@ -122,6 +123,14 @@ export function RoomQrPage() {
   return (
     <PageShell>
       <RoomQr />
+    </PageShell>
+  )
+}
+
+export function BookingPage() {
+  return (
+    <PageShell wide full>
+      <Booking />
     </PageShell>
   )
 }

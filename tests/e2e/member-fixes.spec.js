@@ -698,7 +698,11 @@ test.describe('account settings', () => {
     await page.goto('/settings')
     await expect(page.locator('details#settings-password > summary')).toBeVisible()
     for (const id of SECTIONS) await expect(page.locator(`details#${id}`)).not.toHaveAttribute('open', '')
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(2200)
+    // The budget is for the settings page itself; the site footer grows with every menu destination.
+    expect(await page.evaluate(() => {
+      const footer = document.querySelector('nav[aria-label="사이트맵"]')?.closest('footer')
+      return document.documentElement.scrollHeight - (footer?.offsetHeight ?? 0)
+    })).toBeLessThan(2200)
 
     await page.locator('details#settings-password > summary').focus()
     await page.keyboard.press('Enter')
