@@ -67,6 +67,18 @@ class ClubRecordIntegrationTest {
         return new Cookie("token", tokens.generateToken(member.getStudentId(), 0));
     }
 
+    /** MockMvc does not compute a multipart Content-Length; a real browser always sends one. */
+    private static org.springframework.test.web.servlet.request.RequestPostProcessor declaredLength(byte[] body) {
+        return r -> {
+            r.setContent(body);
+            return r;
+        };
+    }
+
+    private org.springframework.test.web.servlet.RequestBuilder photoUpload(long id, MockMultipartFile file, Cookie cookie) {
+        return multipart("/api/records/" + id + "/photo").file(file).header("Origin", ORIGIN).cookie(cookie).with(declaredLength(new byte[1024]));
+    }
+
     private long createdId(String json) {
         return Long.parseLong(json.replaceAll("^\\{\"id\":(\\d+).*", "$1"));
     }
@@ -149,15 +161,14 @@ class ClubRecordIntegrationTest {
         javax.imageio.ImageIO.write(new BufferedImage(64, 48, BufferedImage.TYPE_INT_RGB), "jpg", out);
         var file = new MockMultipartFile("file", "team.jpg", "image/jpeg", out.toByteArray());
 
-        mvc.perform(multipart("/api/records/" + id + "/photo").file(file).header("Origin", ORIGIN).cookie(login(other)))
-                .andExpect(status().isForbidden());
-        mvc.perform(multipart("/api/records/" + id + "/photo").file(file).header("Origin", ORIGIN).cookie(login(regular)))
+        mvc.perform(photoUpload(id, file, login(other))).andExpect(status().isForbidden());
+        mvc.perform(photoUpload(id, file, login(regular)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.hasPhoto").value(true));
         mvc.perform(get("/api/records/" + id + "/photo")).andExpect(status().isNotFound());
         mvc.perform(get("/api/records/" + id + "/photo").cookie(login(regular))).andExpect(status().isOk());
 
         var notAnImage = new MockMultipartFile("file", "x.jpg", "image/jpeg", "not an image".getBytes());
-        mvc.perform(multipart("/api/records/" + id + "/photo").file(notAnImage).header("Origin", ORIGIN).cookie(login(regular)))
+        mvc.perform(photoUpload(id, notAnImage, login(regular)))
                 .andExpect(status().is4xxClientError());
     }
 
