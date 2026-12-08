@@ -69,7 +69,7 @@ public class MeetingPollService {
                 .stream()
                 .collect(Collectors.groupingBy(MeetingPollAvailability::getPollId));
         return polls.stream()
-                .map(poll -> toSummary(poll, member, byPoll.getOrDefault(poll.getId(), List.of())))
+                .map(poll -> toSummary(poll, member, byPoll.getOrDefault(poll.getId(), List.of()), false))
                 .toList();
     }
 
@@ -83,9 +83,11 @@ public class MeetingPollService {
     @Transactional(readOnly = true)
     public List<MeetingPollSummaryResponse> listForGroup(Long groupId, String studentId) {
         Member member = requireMember(studentId);
-        studyAccess.requireParticipant(groupId, studentId);
+        studyAccess.requireRoomMember(groupId, studentId);
         List<MeetingPoll> polls = pollRepository.findByStudyGroupIdOrderByCreatedAtDescIdDesc(groupId);
-        return polls.stream().map(poll -> toSummary(poll, member, availabilityRepository.findByPollIdOrderByUpdatedAtAscIdAsc(poll.getId()))).toList();
+        if (polls.isEmpty()) return List.of();
+        java.util.Set<Long> confirmed = new java.util.HashSet<>(events.confirmedPollIds(polls.stream().map(MeetingPoll::getId).toList()));
+        return polls.stream().map(poll -> toSummary(poll, member, availabilityRepository.findByPollIdOrderByUpdatedAtAscIdAsc(poll.getId()), confirmed.contains(poll.getId()))).toList();
     }
 
     public MeetingPollDetailResponse create(MeetingPollRequest request, String studentId) {
@@ -99,7 +101,8 @@ public class MeetingPollService {
 
     private MeetingPollDetailResponse create(MeetingPollRequest request, String studentId, Long groupId) {
         Member member = requireMember(studentId);
-        if (pollRepository.countByCreatorStudentId(member.getStudentId()) >= MAX_POLLS_PER_MEMBER) {
+        // A group's polls belong to the group and do not count against the member's own allowance.
+        if (groupId == null && pollRepository.countByCreatorStudentIdAndStudyGroupIdIsNull(member.getStudentId()) >= MAX_POLLS_PER_MEMBER) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "만들 수 있는 일정 조율은 " + MAX_POLLS_PER_MEMBER + "개까지입니다. 지난 것을 지운 뒤 다시 만들어 주세요.");
         }
@@ -143,7 +146,7 @@ public class MeetingPollService {
     /** Saves (or replaces) the member's answer. The string has to cover every slot of the poll. */
     public MeetingPollDetailResponse saveAvailability(Long id, String studentId, String slots) {
         Member member = requireMember(studentId);
-        MeetingPoll poll = requirePoll(id, studentId);
+        MeetingPoll poll = requirePollForWrite(id, studentId);
         if (events.existsBySourcePollId(poll.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 일정이 확정된 투표입니다.");
         }
@@ -166,7 +169,7 @@ public class MeetingPollService {
     /** Withdraws the member's answer altogether. */
     public MeetingPollDetailResponse clearAvailability(Long id, String studentId) {
         Member member = requireMember(studentId);
-        MeetingPoll poll = requirePoll(id, studentId);
+        MeetingPoll poll = requirePollForWrite(id, studentId);
         if (events.existsBySourcePollId(poll.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 일정이 확정된 투표입니다.");
         }
@@ -178,7 +181,7 @@ public class MeetingPollService {
     /** The member who opened a poll, or the president, may delete it with its answers. */
     public void delete(Long id, String studentId) {
         Member member = requireMember(studentId);
-        MeetingPoll poll = requirePoll(id, studentId);
+        MeetingPoll poll = requirePollForWrite(id, studentId);
         if (!canDelete(poll, member)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "이 일정 조율을 지울 권한이 없습니다.");
         }
@@ -211,18 +214,47 @@ public class MeetingPollService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "일정 조율을 찾을 수 없습니다."));
     }
 
-    /** A poll that belongs to a group is invisible (404) to anyone who is not taking part in that group. */
+    /**
+     * A poll that belongs to a group is invisible (404) unless the caller is the leader or an APPROVED member of
+     * USER rank or above of that group. Officers get no extra view: they moderate by hiding or ending the group.
+     */
     private MeetingPoll requirePoll(Long id, String studentId) {
         MeetingPoll poll = requirePoll(id);
-        if (poll.getStudyGroupId() != null && !studyAccess.canReadMaterials(poll.getStudyGroupId(), studentId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "일정 조율을 찾을 수 없습니다.");
-        }
+        if (poll.getStudyGroupId() != null) requireGroupParticipant(poll.getStudyGroupId(), studentId);
         return poll;
     }
 
+    /**
+     * Writes on a group poll take the same group row lock as confirming a date, and the poll and the caller's standing
+     * are checked again under it, so a vote can never land after the confirmation or on a poll deleted meanwhile.
+     */
+    private MeetingPoll requirePollForWrite(Long id, String studentId) {
+        MeetingPoll poll = requirePoll(id);
+        Long groupId = poll.getStudyGroupId();
+        if (groupId == null) return poll;
+        studyAccess.lockAnyGroup(groupId);
+        if (!pollRepository.existsById(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "일정 조율을 찾을 수 없습니다.");
+        requireGroupParticipant(groupId, studentId);
+        return poll;
+    }
+
+    private void requireGroupParticipant(Long groupId, String studentId) {
+        try {
+            studyAccess.requireRoomMember(groupId, studentId);
+        } catch (ResponseStatusException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "일정 조율을 찾을 수 없습니다.");
+        }
+    }
+
+    /** Own polls and the president's say stay as they were; a group's polls are deleted by its current leader only. */
     private boolean canDelete(MeetingPoll poll, Member member) {
-        return poll.getCreatorStudentId().equals(member.getStudentId()) || member.getRole() == Member.Role.ADMIN
-                || (poll.getStudyGroupId() != null && studyAccess.isManager(poll.getStudyGroupId(), member.getStudentId()));
+        if (poll.getStudyGroupId() != null) return studyAccess.isLeader(poll.getStudyGroupId(), member.getStudentId());
+        return poll.getCreatorStudentId().equals(member.getStudentId()) || member.getRole() == Member.Role.ADMIN;
+    }
+
+    /** A member left or was removed from the group: their answers in its polls go. */
+    public void dropAnswersInGroup(Long groupId, String studentId) {
+        availabilityRepository.deleteByStudentIdInGroup(groupId, studentId);
     }
 
     private static String displayName(Member member) {
@@ -238,7 +270,7 @@ public class MeetingPollService {
         return datesOf(poll).size() * ((poll.getEndMinute() - poll.getStartMinute()) / poll.getSlotMinutes());
     }
 
-    private MeetingPollSummaryResponse toSummary(MeetingPoll poll, Member member, List<MeetingPollAvailability> availabilities) {
+    private MeetingPollSummaryResponse toSummary(MeetingPoll poll, Member member, List<MeetingPollAvailability> availabilities, boolean confirmed) {
         boolean answered = availabilities.stream().anyMatch(a -> a.getStudentId().equals(member.getStudentId()));
         return new MeetingPollSummaryResponse(
                 poll.getId(),
@@ -255,7 +287,7 @@ public class MeetingPollService {
                 availabilities.size(),
                 answered,
                 poll.getStudyGroupId(),
-                events.existsBySourcePollId(poll.getId())
+                confirmed
         );
     }
 
@@ -272,6 +304,6 @@ public class MeetingPollService {
                         a.getStudentId().equals(member.getStudentId()),
                         a.getSlots()))
                 .toList();
-        return new MeetingPollDetailResponse(toSummary(poll, member, availabilities), participants);
+        return new MeetingPollDetailResponse(toSummary(poll, member, availabilities, poll.getStudyGroupId() != null && events.existsBySourcePollId(poll.getId())), participants);
     }
 }

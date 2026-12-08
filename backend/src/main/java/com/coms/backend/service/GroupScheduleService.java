@@ -51,21 +51,21 @@ public class GroupScheduleService {
     }
 
     public MeetingPollDetailResponse createPoll(Long groupId, MeetingPollRequest request, String actor) {
-        StudyGroup group = access.requireManager(groupId, actor);
+        StudyGroup group = access.requireLeader(groupId, actor);
         if (group.getStatus() == StudyGroup.Status.ENDED) throw conflict("종료된 모임입니다.");
         return polls.createForGroup(groupId, request, actor);
     }
 
     @Transactional(readOnly = true)
     public List<View> upcoming(Long groupId, String actor) {
-        access.requireParticipant(groupId, actor);
+        access.requireRoomMember(groupId, actor);
         return events.findByGroupIdAndStartsAtGreaterThanEqualOrderByStartsAtAsc(groupId, LocalDateTime.now(clock).minusHours(2))
                 .stream().map(GroupScheduleService::view).toList();
     }
 
     public View confirm(Long groupId, Long pollId, Confirm write, String actor) {
         StudyGroup group = groups.findByIdForUpdate(groupId).orElseThrow(() -> notFound("모임을 찾을 수 없습니다."));
-        access.requireManager(groupId, actor);
+        access.requireLeader(groupId, actor);
         if (group.getStatus() == StudyGroup.Status.ENDED) throw conflict("종료된 모임입니다.");
         MeetingPoll poll = polls.requirePoll(pollId);
         if (!groupId.equals(poll.getStudyGroupId())) throw notFound("일정 조율을 찾을 수 없습니다.");
@@ -85,10 +85,12 @@ public class GroupScheduleService {
         event.setSourcePollId(pollId);
         events.saveAndFlush(event);
         if (group.getKind() == StudyGroup.Kind.STUDY) {
-            rounds.create(groupId, new StudyAttendanceDto.Write(write.date(), event.getTitle(), null, null), actor);
+            event.setStudySessionId(rounds.create(groupId, new StudyAttendanceDto.Write(write.date(), event.getTitle(), null, null), actor).id());
+            events.saveAndFlush(event);
         }
-        Set<String> recipients = access.approvedMembers(groupId).stream().map(StudyGroupMember::getStudentId).collect(Collectors.toSet());
-        notifications.notifyStudyMembers(recipients, actor, groupId, group.getName() + " 다음 모임이 정해졌습니다: "
+        // Same audience as reading the schedule: APPROVED members whose account is still a full member.
+        String url = (group.getKind() == StudyGroup.Kind.CLUB ? "/groups/" : "/study/groups/") + groupId;
+        notifications.notifyStudyMembersAt(access.fullMemberIds(groupId), actor, url, group.getName() + " 다음 모임이 정해졌습니다: "
                 + event.getStartsAt().toLocalDate() + " " + String.format("%02d:%02d", minute / 60, minute % 60));
         return view(event);
     }

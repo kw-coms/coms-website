@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @Transactional(readOnly = true)
@@ -33,6 +34,32 @@ public class StudyAccessService {
         StudyGroup group = requireGroup(id);
         if (group.getKind() != StudyGroup.Kind.STUDY) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다.");
         return group;
+    }
+
+    /** Locks any kind of group (club or study); polls and events are shared by both. */
+    StudyGroup lockAnyGroup(Long id) {
+        return groups.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "모임을 찾을 수 없습니다."));
+    }
+
+    /** Polls and the schedule manage by the current leader only; any other member of the group gets 403, an outsider 404. */
+    public StudyGroup requireLeader(Long groupId, String studentId) {
+        requireRoomMember(groupId, studentId);
+        StudyGroup group = requireGroup(groupId);
+        if (!studentId.equals(group.getLeaderStudentId())) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "리더만 할 수 있습니다.");
+        return group;
+    }
+
+    public boolean isLeader(Long groupId, String studentId) {
+        return studentId != null && groups.findById(groupId).map(g -> studentId.equals(g.getLeaderStudentId())).orElse(false);
+    }
+
+    /** Who may see the group's private schedule: APPROVED members whose account still has USER rank or above. */
+    public Set<String> fullMemberIds(Long groupId) {
+        List<String> approved = approvedMembers(groupId).stream().map(StudyGroupMember::getStudentId).toList();
+        if (approved.isEmpty()) return Set.of();
+        return accounts.findByStudentIdIn(approved).stream().filter(m -> m.getRole().isAtLeast(Member.Role.USER))
+                .map(Member::getStudentId).collect(java.util.stream.Collectors.toSet());
     }
 
     StudyGroup lockGroup(Long id) {

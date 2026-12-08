@@ -8,7 +8,7 @@ import java.time.ZoneId;
 @Table(name = "study_group_members", uniqueConstraints = @UniqueConstraint(name = "uk_study_group_member", columnNames = {"group_id", "student_id"}))
 public class StudyGroupMember {
     public enum Role { LEADER, MEMBER }
-    public enum Status { PENDING, APPROVED }
+    public enum Status { PENDING, APPROVED, REMOVED }
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
     @Column(name = "group_id", nullable = false) private Long groupId;
     @Column(name = "student_id", nullable = false, length = 50) private String studentId;

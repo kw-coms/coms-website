@@ -20,6 +20,8 @@ CREATE TABLE group_events (
     starts_at TIMESTAMP NOT NULL,
     place VARCHAR(200),
     source_poll_id BIGINT UNIQUE REFERENCES meeting_polls(id) ON DELETE SET NULL,
+    -- the attendance round made when a study confirmed this meeting; editing the round moves the meeting too
+    study_session_id BIGINT REFERENCES study_sessions(id) ON DELETE SET NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX idx_group_events_group ON group_events(group_id, starts_at);

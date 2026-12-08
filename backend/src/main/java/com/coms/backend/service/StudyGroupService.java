@@ -37,12 +37,13 @@ public class StudyGroupService {
     private final PermissionService permissions;
     private final NotificationService notifications;
     private final GroupRoomService room;
+    private final MeetingPollService polls;
     private final Clock clock;
 
     public StudyGroupService(StudyGroupRepository groups, StudyGroupMemberRepository memberships,
                              StudyInterestRepository interests, MemberRepository members,
                              StudyAccessService access, PermissionService permissions,
-                             NotificationService notifications, GroupRoomService room, Clock clock) {
+                             NotificationService notifications, GroupRoomService room, MeetingPollService polls, Clock clock) {
         this.groups = groups;
         this.memberships = memberships;
         this.interests = interests;
@@ -51,6 +52,7 @@ public class StudyGroupService {
         this.permissions = permissions;
         this.notifications = notifications;
         this.room = room;
+        this.polls = polls;
         this.clock = clock;
     }
 
@@ -78,11 +80,11 @@ public class StudyGroupService {
         StudyGroup group = access.requireGroup(id);
         boolean manager = access.isManager(id, actorId);
         StudyGroupMember membership = memberships.findByGroupIdAndStudentId(id, actorId).orElse(null);
-        if (group.isHidden() && !manager && membership == null && !permissions.has(access.requireMember(actorId), Permission.ACTIVITY_WRITE))
+        if (group.isHidden() && !manager && (membership == null || membership.getStatus() == StudyGroupMember.Status.REMOVED) && !permissions.has(access.requireMember(actorId), Permission.ACTIVITY_WRITE))
             throw notFound();
         StudyInterest own = interests.findByGroupIdAndStudentId(id, actorId).orElse(null);
         // The video-meeting link lets anyone who has it walk in, so only participants get it.
-        boolean participant = access.canReadMaterials(id, actorId);
+        boolean participant = access.isApprovedMember(id, actorId);
         InterestSummary summary = interestSummary(id, manager);
         return new View(group.getId(), group.getName(), group.getDescription(), tags(group.getTopicTags()),
                 group.getLeaderStudentId(), group.getLeaderStudentId() == null ? "리더 없음" : name(group.getLeaderStudentId()),
@@ -194,7 +196,10 @@ public class StudyGroupService {
         requireFullMember(actor);
         if (group.isHidden() || (group.getStatus() != StudyGroup.Status.RECRUITING && group.getStatus() != StudyGroup.Status.ACTIVE))
             throw conflict("현재 가입 신청을 받지 않습니다.");
-        if (memberships.findByGroupIdAndStudentId(id, actorId).isPresent()) throw conflict("이미 가입하거나 신청한 스터디입니다.");
+        StudyGroupMember existing = memberships.findByGroupIdAndStudentId(id, actorId).orElse(null);
+        if (existing != null && existing.getStatus() == StudyGroupMember.Status.REMOVED)
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "리더가 제거한 멤버는 리더가 복원하기 전까지 다시 가입할 수 없습니다.");
+        if (existing != null) throw conflict("이미 가입하거나 신청한 스터디입니다.");
         if (group.getJoinMode() == StudyGroup.JoinMode.INVITE && !inviteMatches(group.getInviteCode(), invite))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "초대 코드가 올바르지 않습니다.");
         boolean immediate = group.getJoinMode() != StudyGroup.JoinMode.APPROVAL;
@@ -228,7 +233,9 @@ public class StudyGroupService {
         StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
         if (actorId.equals(group.getLeaderStudentId())) throw conflict("리더를 교체한 뒤 탈퇴할 수 있습니다.");
         StudyGroupMember row = memberships.findByGroupIdAndStudentId(id, actorId).orElseThrow(() -> notFound());
+        if (row.getStatus() == StudyGroupMember.Status.REMOVED) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "리더가 제거한 멤버입니다.");
         memberships.delete(row);
+        polls.dropAnswersInGroup(id, actorId);
     }
 
     @Transactional(readOnly = true)
@@ -265,7 +272,32 @@ public class StudyGroupService {
         StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
         access.requireManager(id, actorId);
         if (studentId.equals(group.getLeaderStudentId())) throw conflict("리더를 교체한 뒤 제거할 수 있습니다.");
-        memberships.findByGroupIdAndStudentId(id, studentId).ifPresent(memberships::delete);
+        StudyGroupMember row = memberships.findByGroupIdAndStudentId(id, studentId).orElse(null);
+        if (row == null || row.getStatus() == StudyGroupMember.Status.REMOVED) return;
+        if (row.getStatus() == StudyGroupMember.Status.PENDING) {
+            memberships.delete(row);
+            return;
+        }
+        // The row stays as REMOVED so an open group or a still-valid link cannot take the member straight back.
+        row.setStatus(StudyGroupMember.Status.REMOVED);
+        memberships.save(row);
+        if (group.getInviteCode() != null) group.setInviteCode(newInviteCode());
+        polls.dropAnswersInGroup(id, studentId);
+    }
+
+    /** The leader (or an officer who manages the group) lets a removed member back in. */
+    public MemberView restoreMember(Long id, String studentId, String actorId) {
+        StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
+        access.requireManager(id, actorId);
+        if (group.getStatus() == StudyGroup.Status.ENDED) throw conflict("종료된 스터디입니다.");
+        StudyGroupMember row = memberships.findByGroupIdAndStudentId(id, studentId).orElseThrow(() -> notFound());
+        if (row.getStatus() != StudyGroupMember.Status.REMOVED) throw conflict("제거된 멤버만 복원할 수 있습니다.");
+        requireFullMember(access.requireMember(studentId));
+        checkCapacity(group);
+        row.setStatus(StudyGroupMember.Status.APPROVED);
+        row.setJoinedAt(LocalDateTime.now(clock));
+        notifications.notifyStudy(studentId, actorId, id, "스터디 멤버로 복원되었습니다.");
+        return memberView(memberships.save(row), name(studentId));
     }
 
     @Transactional(readOnly = true)
@@ -384,8 +416,11 @@ public class StudyGroupService {
     /** Opening options. A null field keeps the stored value, so older clients that never send them change nothing. */
     private void applyCustom(StudyGroup group, Write write) {
         if (write.joinMode() != null) {
+            boolean wasInvite = group.getJoinMode() == StudyGroup.JoinMode.INVITE;
             group.setJoinMode(write.joinMode());
-            if (write.joinMode() == StudyGroup.JoinMode.INVITE && group.getInviteCode() == null) group.setInviteCode(newInviteCode());
+            // A link belongs to one stretch of invite mode: leaving the mode drops it, coming back makes a new one.
+            if (write.joinMode() != StudyGroup.JoinMode.INVITE) group.setInviteCode(null);
+            else if (!wasInvite || group.getInviteCode() == null) group.setInviteCode(newInviteCode());
         }
         if (write.scheduleDays() != null) {
             if (write.scheduleDays().size() > 7) throw badRequest("요일이 올바르지 않습니다.");

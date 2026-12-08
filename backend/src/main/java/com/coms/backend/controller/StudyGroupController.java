@@ -87,6 +87,11 @@ public class StudyGroupController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/{id}/members/{studentId}/restore")
+    public MemberView restoreStudyMember(@PathVariable Long id, @PathVariable String studentId, Authentication auth) {
+        return studies.restoreMember(id, studentId, auth.getName());
+    }
+
     @GetMapping("/{id}/interest")
     public InterestSummary getStudyInterest(@PathVariable Long id, Authentication auth) { return studies.interest(id, auth.getName()); }
 

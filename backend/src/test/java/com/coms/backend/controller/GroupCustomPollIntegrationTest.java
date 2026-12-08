@@ -46,6 +46,9 @@ class GroupCustomPollIntegrationTest {
     @Autowired MemberRepository members;
     @Autowired NotificationRepository notifications;
     @Autowired com.coms.backend.service.MeetingPollService polls;
+    @Autowired com.coms.backend.repository.GroupEventRepository eventRows;
+    @Autowired com.coms.backend.repository.StudyGroupMemberRepository memberRows;
+    @Autowired com.coms.backend.repository.MeetingPollAvailabilityRepository answerRows;
     @jakarta.persistence.PersistenceContext jakarta.persistence.EntityManager em;
     private final ObjectMapper json = new ObjectMapper();
 
@@ -139,7 +142,7 @@ class GroupCustomPollIntegrationTest {
         mvc.perform(put("/api/meeting-polls/{id}/availability", pollId).cookie(cookie(OTHER)).header("Origin", ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"slots\":\"111111\"}")).andExpect(status().isNotFound());
         mvc.perform(get("/api/meeting-polls").cookie(cookie(MEMBER))).andExpect(jsonPath("$.length()").value(0));
-        mvc.perform(get("/api/study-groups/{id}/polls", id).cookie(cookie(OTHER))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/study-groups/{id}/polls", id).cookie(cookie(OTHER))).andExpect(status().isNotFound());
         mvc.perform(get("/api/study-groups/{id}/polls", id).cookie(cookie(MEMBER))).andExpect(jsonPath("$.length()").value(1));
         mvc.perform(put("/api/meeting-polls/{id}/availability", pollId).cookie(cookie(MEMBER)).header("Origin", ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"slots\":\"000111\"}")).andExpect(status().isOk());
@@ -157,7 +160,7 @@ class GroupCustomPollIntegrationTest {
         mvc.perform(put("/api/meeting-polls/{id}/availability", pollId).cookie(cookie(MEMBER)).header("Origin", ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"slots\":\"111111\"}")).andExpect(status().isConflict());
         mvc.perform(get("/api/study-groups/{id}/events", id).cookie(cookie(MEMBER))).andExpect(jsonPath("$.length()").value(1));
-        mvc.perform(get("/api/study-groups/{id}/events", id).cookie(cookie(OTHER))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/study-groups/{id}/events", id).cookie(cookie(OTHER))).andExpect(status().isNotFound());
         assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(MEMBER))
                 .anyMatch(n -> n.getType() == Notification.Type.STUDY_ACTIVITY && n.getMessage().contains("다음 모임"));
         // a CLUB has no rounds
@@ -198,8 +201,7 @@ class GroupCustomPollIntegrationTest {
         polls.deleteDataForMember(LEADER);
         em.flush();
         em.clear();
-        mvc.perform(get("/api/study-groups/{id}/events", id).cookie(cookie(OFFICER))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].pollId").doesNotExist());
+        assertThat(eventRows.findAll()).filteredOn(e -> e.getGroupId().equals(id)).hasSize(1).allMatch(e -> e.getSourcePollId() == null);
     }
 
     @Test void onlineUrlReachesOnlyParticipants() throws Exception {
@@ -210,11 +212,12 @@ class GroupCustomPollIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"approved\":true}")).andExpect(status().isOk());
         join(id, OTHER, null).andExpect(status().isOk()); // approval mode: stays pending
         save("2026121006", Member.Role.USER);
-        for (String hidden : new String[] {"2026121006", OTHER, ASSOCIATE}) {
+        // Spec change (PR #679 review): the address goes to actual participants only, not to officers outside the group.
+        for (String hidden : new String[] {"2026121006", OTHER, ASSOCIATE, OFFICER}) {
             mvc.perform(get("/api/study-groups/{id}", id).cookie(cookie(hidden))).andExpect(status().isOk())
                     .andExpect(jsonPath("$.onlineUrl").doesNotExist());
         }
-        for (String shown : new String[] {MEMBER, LEADER, OFFICER}) {
+        for (String shown : new String[] {MEMBER, LEADER}) {
             mvc.perform(get("/api/study-groups/{id}", id).cookie(cookie(shown))).andExpect(jsonPath("$.onlineUrl").value(url));
         }
         // no other response leaks it: list cards and guests
@@ -222,6 +225,148 @@ class GroupCustomPollIntegrationTest {
         assertThat(list).doesNotContain("private-room");
         assertThat(mvc.perform(get("/api/study-groups").param("kind", "CLUB").cookie(cookie(MEMBER))).andReturn().getResponse().getContentAsString())
                 .doesNotContain("private-room");
+    }
+
+    private long clubWithPoll(String joinMode, LocalDate day) throws Exception {
+        long id = id(open(LEADER, "CLUB", false, "{\"joinMode\":\"" + joinMode + "\"}"));
+        mvc.perform(post("/api/study-groups/{id}/polls", id).cookie(cookie(LEADER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"t\",\"dates\":[\"" + day + "\"],\"startMinute\":600,\"endMinute\":660}")).andExpect(status().isCreated());
+        return id;
+    }
+
+    private long onlyPollOf(long groupId) { return polls.listForGroup(groupId, LEADER).get(0).id(); }
+
+    private void expectShutOut(long id, long pollId, String who, LocalDate day) throws Exception {
+        mvc.perform(get("/api/study-groups/{id}/polls", id).cookie(cookie(who))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/study-groups/{id}/events", id).cookie(cookie(who))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/meeting-polls/{p}", pollId).cookie(cookie(who))).andExpect(status().isNotFound());
+        mvc.perform(put("/api/meeting-polls/{p}/availability", pollId).cookie(cookie(who)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"slots\":\"11\"}")).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/meeting-polls/{p}/availability", pollId).cookie(cookie(who)).header("Origin", ORIGIN)).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/meeting-polls/{p}", pollId).cookie(cookie(who)).header("Origin", ORIGIN)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/study-groups/{id}/polls", id).cookie(cookie(who)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"x\",\"dates\":[\"" + day + "\"],\"startMinute\":600,\"endMinute\":660}")).andExpect(status().isNotFound());
+        mvc.perform(post("/api/study-groups/{id}/polls/{p}/confirm", id, pollId).cookie(cookie(who)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"date\":\"" + day + "\",\"startMinute\":600}")).andExpect(status().isNotFound());
+    }
+
+    @Test void officersOutsideThePendingRemovedAndDemotedAreShutOutOfPollsAndEvents() throws Exception {
+        LocalDate day = LocalDate.now().plusDays(3);
+        long id = clubWithPoll("OPEN", day);
+        long pollId = onlyPollOf(id);
+        save("2026121007", Member.Role.ADMIN); // pending officer: needs approval in an approval group
+        save("2026121008", Member.Role.ADMIN); // removed officer
+        expectShutOut(id, pollId, OFFICER, day);
+        join(id, "2026121008", null).andExpect(status().isOk());
+        mvc.perform(delete("/api/study-groups/{id}/members/{sid}", id, "2026121008").cookie(cookie(LEADER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
+        expectShutOut(id, pollId, "2026121008", day);
+        join(id, MEMBER, null).andExpect(status().isOk());
+        Member demoted = members.findByStudentId(MEMBER).orElseThrow();
+        demoted.setRole(Member.Role.ASSOCIATE);
+        members.saveAndFlush(demoted);
+        expectShutOut(id, pollId, MEMBER, day);
+        long approval = id(open(LEADER, "CLUB", false, "{}"));
+        join(approval, "2026121007", null).andExpect(jsonPath("$.status").value("PENDING"));
+        mvc.perform(post("/api/study-groups/{id}/polls", approval).cookie(cookie("2026121007")).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"x\",\"dates\":[\"" + day + "\"],\"startMinute\":600,\"endMinute\":660}")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/study-groups/{id}/polls", approval).cookie(cookie("2026121007"))).andExpect(status().isNotFound());
+    }
+
+    @Test void onlyTheCurrentLeaderManagesPollsEvenAnotherMemberOrThePresident() throws Exception {
+        LocalDate day = LocalDate.now().plusDays(3);
+        long id = clubWithPoll("OPEN", day);
+        long pollId = onlyPollOf(id);
+        join(id, MEMBER, null).andExpect(status().isOk());
+        mvc.perform(delete("/api/meeting-polls/{p}", pollId).cookie(cookie(MEMBER)).header("Origin", ORIGIN)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/meeting-polls/{p}", pollId).cookie(cookie(OFFICER)).header("Origin", ORIGIN)).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/meeting-polls/{p}", pollId).cookie(cookie(LEADER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
+    }
+
+    @Test void aRemovedMemberStaysOutUntilRestoredAndTheInviteCodeAndAnswersFollow() throws Exception {
+        LocalDate day = LocalDate.now().plusDays(3);
+        long id = clubWithPoll("INVITE", day);
+        long pollId = onlyPollOf(id);
+        String code = body(mvc.perform(get("/api/study-groups/{id}", id).cookie(cookie(LEADER)))).get("inviteCode").asText();
+        join(id, MEMBER, code).andExpect(status().isOk());
+        mvc.perform(put("/api/meeting-polls/{p}/availability", pollId).cookie(cookie(MEMBER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"slots\":\"11\"}")).andExpect(status().isOk());
+        assertThat(answerRows.findByPollIdIn(java.util.List.of(pollId))).hasSize(1);
+        mvc.perform(delete("/api/study-groups/{id}/members/{sid}", id, MEMBER).cookie(cookie(LEADER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
+        assertThat(answerRows.findByPollIdIn(java.util.List.of(pollId))).isEmpty();
+        String next = body(mvc.perform(get("/api/study-groups/{id}", id).cookie(cookie(LEADER)))).get("inviteCode").asText();
+        assertThat(next).isNotEqualTo(code);
+        join(id, MEMBER, code).andExpect(status().isForbidden());
+        join(id, MEMBER, next).andExpect(status().isForbidden()); // the new code does not let a removed member back either
+        mvc.perform(delete("/api/study-groups/{id}/members/me", id).cookie(cookie(MEMBER)).header("Origin", ORIGIN)).andExpect(status().isForbidden());
+        assertThat(memberRows.findByGroupIdAndStudentId(id, MEMBER).orElseThrow().getStatus().name()).isEqualTo("REMOVED");
+        mvc.perform(post("/api/study-groups/{id}/members/{sid}/restore", id, MEMBER).cookie(cookie(MEMBER)).header("Origin", ORIGIN)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/study-groups/{id}/members/{sid}/restore", id, MEMBER).cookie(cookie(LEADER)).header("Origin", ORIGIN))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));
+        mvc.perform(get("/api/study-groups/{id}/polls", id).cookie(cookie(MEMBER))).andExpect(status().isOk());
+        // an open group refuses a removed member as well
+        long open = id(open(LEADER, "CLUB", false, "{\"joinMode\":\"OPEN\"}"));
+        join(open, OTHER, null).andExpect(status().isOk());
+        mvc.perform(delete("/api/study-groups/{id}/members/{sid}", open, OTHER).cookie(cookie(LEADER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
+        join(open, OTHER, null).andExpect(status().isForbidden());
+    }
+
+    @Test void leavingDropsTheMembersAnswersAndAnInviteCodeIsNewEachTimeInviteModeStarts() throws Exception {
+        LocalDate day = LocalDate.now().plusDays(3);
+        long id = clubWithPoll("OPEN", day);
+        long pollId = onlyPollOf(id);
+        join(id, MEMBER, null).andExpect(status().isOk());
+        mvc.perform(put("/api/meeting-polls/{p}/availability", pollId).cookie(cookie(MEMBER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"slots\":\"11\"}")).andExpect(status().isOk());
+        mvc.perform(delete("/api/study-groups/{id}/members/me", id).cookie(cookie(MEMBER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
+        assertThat(answerRows.findByPollIdIn(java.util.List.of(pollId))).isEmpty();
+        long group = id(open(LEADER, "CLUB", false, "{\"joinMode\":\"INVITE\"}"));
+        String first = body(mvc.perform(get("/api/study-groups/{id}", group).cookie(cookie(LEADER)))).get("inviteCode").asText();
+        String version = body(mvc.perform(get("/api/study-groups/{id}", group).cookie(cookie(LEADER)))).get("version").asText();
+        JsonNode view = body(mvc.perform(put("/api/study-groups/{id}", group).cookie(cookie(LEADER)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content(write("CLUB", "{\"joinMode\":\"OPEN\",\"version\":" + version + "}"))).andExpect(status().isOk()));
+        assertThat(view.has("inviteCode") && !view.get("inviteCode").isNull()).isFalse();
+        JsonNode again = body(mvc.perform(put("/api/study-groups/{id}", group).cookie(cookie(LEADER)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content(write("CLUB", "{\"joinMode\":\"INVITE\",\"version\":" + view.get("version").asText() + "}"))).andExpect(status().isOk()));
+        assertThat(again.get("inviteCode").asText()).isNotEqualTo(first);
+    }
+
+    @Test void confirmationNotifiesFullMembersOnlyAndLinksByKind() throws Exception {
+        LocalDate day = LocalDate.now().plusDays(3);
+        long club = clubWithPoll("OPEN", day);
+        join(club, MEMBER, null).andExpect(status().isOk());
+        join(club, OTHER, null).andExpect(status().isOk());
+        Member demoted = members.findByStudentId(OTHER).orElseThrow();
+        demoted.setRole(Member.Role.ASSOCIATE);
+        members.saveAndFlush(demoted);
+        mvc.perform(post("/api/study-groups/{id}/polls/{p}/confirm", club, onlyPollOf(club)).cookie(cookie(LEADER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"" + day + "\",\"startMinute\":600}")).andExpect(status().isCreated());
+        assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(MEMBER))
+                .anyMatch(n -> ("/groups/" + club).equals(n.getAcceptUrl()) && n.getMessage().contains("다음 모임"));
+        assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(OTHER)).isEmpty();
+        long study = id(open(OFFICER, "STUDY", true, "{\"leaderStudentId\":\"" + LEADER + "\",\"joinMode\":\"OPEN\"}"));
+        join(study, MEMBER, null).andExpect(status().isOk());
+        long poll = body(mvc.perform(post("/api/study-groups/{id}/polls", study).cookie(cookie(LEADER)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"s\",\"dates\":[\"" + day + "\"],\"startMinute\":600,\"endMinute\":660}")).andExpect(status().isCreated())).get("poll").get("id").asLong();
+        mvc.perform(post("/api/study-groups/{id}/polls/{p}/confirm", study, poll).cookie(cookie(LEADER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"" + day + "\",\"startMinute\":600}")).andExpect(status().isCreated());
+        assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(MEMBER))
+                .anyMatch(n -> ("/study/groups/" + study).equals(n.getAcceptUrl()) && n.getMessage().contains("다음 모임"));
+    }
+
+    @Test void editingTheGeneratedRoundMovesTheConfirmedMeetingToo() throws Exception {
+        long id = id(open(OFFICER, "STUDY", true, "{\"leaderStudentId\":\"" + LEADER + "\",\"joinMode\":\"OPEN\"}"));
+        LocalDate day = LocalDate.now().plusDays(2);
+        long poll = body(mvc.perform(post("/api/study-groups/{id}/polls", id).cookie(cookie(LEADER)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"1회차\",\"dates\":[\"" + day + "\"],\"startMinute\":600,\"endMinute\":720}")).andExpect(status().isCreated())).get("poll").get("id").asLong();
+        mvc.perform(post("/api/study-groups/{id}/polls/{p}/confirm", id, poll).cookie(cookie(LEADER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"" + day + "\",\"startMinute\":630}")).andExpect(status().isCreated());
+        JsonNode round = body(mvc.perform(get("/api/study-groups/{id}/sessions", id).cookie(cookie(LEADER)))).get(0);
+        LocalDate moved = day.plusDays(4);
+        mvc.perform(put("/api/study-groups/{id}/sessions/{s}", id, round.get("id").asLong()).cookie(cookie(LEADER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"" + moved + "\",\"topic\":\"옮긴 회차\",\"version\":" + round.get("version").asLong() + "}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/study-groups/{id}/events", id).cookie(cookie(LEADER))).andExpect(jsonPath("$[0].startsAt").value(moved + "T10:30:00"))
+                .andExpect(jsonPath("$[0].title").value("옮긴 회차"));
     }
 
     private ResultActions open(String as, String kind, boolean direct, String extra) throws Exception {

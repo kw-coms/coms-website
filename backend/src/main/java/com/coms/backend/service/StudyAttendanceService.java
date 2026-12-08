@@ -27,11 +27,13 @@ public class StudyAttendanceService {
     private final AttendanceService attendance;
     private final NotificationService notifications;
     private final Clock clock;
+    private final com.coms.backend.repository.GroupEventRepository groupEvents;
 
     public StudyAttendanceService(StudySessionRepository sessions,
                                   AttendanceSessionRepository attendanceSessions, AttendanceRecordRepository records,
                                   MemberRepository members, StudyAccessService access, AttendanceService attendance,
-                                  NotificationService notifications, Clock clock) {
+                                  NotificationService notifications, Clock clock,
+                                  com.coms.backend.repository.GroupEventRepository groupEvents) {
         this.sessions = sessions;
         this.attendanceSessions = attendanceSessions;
         this.records = records;
@@ -40,6 +42,7 @@ public class StudyAttendanceService {
         this.attendance = attendance;
         this.notifications = notifications;
         this.clock = clock;
+        this.groupEvents = groupEvents;
     }
 
     @Transactional(readOnly = true)
@@ -76,6 +79,12 @@ public class StudyAttendanceService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "출석을 시작한 회차는 미래 날짜로 옮길 수 없습니다.");
         }
         apply(session, write);
+        // A meeting that was confirmed into this round moves with it, so the schedule and the next-meeting card never show the old day.
+        for (GroupEvent event : groupEvents.findByStudySessionId(sessionId)) {
+            event.setStartsAt(write.date().atTime(event.getStartsAt().toLocalTime()));
+            String topic = session.getTopic();
+            event.setTitle(topic.length() > 160 ? topic.substring(0, 160) : topic);
+        }
         return view(sessions.saveAndFlush(session), group, true);
     }
 

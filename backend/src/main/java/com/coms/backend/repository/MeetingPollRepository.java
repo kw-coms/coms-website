@@ -15,4 +15,5 @@ public interface MeetingPollRepository extends JpaRepository<MeetingPoll, Long> 
     List<MeetingPoll> findByCreatorStudentId(String creatorStudentId);
 
     long countByCreatorStudentId(String creatorStudentId);
+    long countByCreatorStudentIdAndStudyGroupIdIsNull(String creatorStudentId);
 }
