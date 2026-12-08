@@ -4,6 +4,7 @@
 @import "./styles/font-fallback.css";
 @import "./styles/tokens.css";
 @import "./styles/base.css";
+@import "./styles/badge-art.css";
 @import "./styles/quick-search.css";
 @import "./styles/ask.css";
 @import "./styles/activity-composer.css";

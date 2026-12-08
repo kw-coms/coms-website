@@ -94,7 +94,7 @@ export default function RewardsPage() {
           const featured = data.featuredBadges.includes(reward.id)
           return (
             <RewardCard key={reward.id} reward={reward}
-              art={<BadgeEmblem artKey={reward.artKey} rarity={reward.rarity} size={44} locked={!reward.unlocked} imageUrl={reward.imageUrl ? apiUrl(reward.imageUrl) : null} />}
+              art={<BadgeEmblem artKey={reward.artKey} rarity={reward.rarity} size={56} locked={!reward.unlocked} imageUrl={reward.imageUrl ? apiUrl(reward.imageUrl) : null} />}
               action={reward.unlocked && (
                 <button type="button" aria-pressed={featured} className={equipButton(featured)}
                   disabled={equip.isPending || (!featured && data.featuredBadges.length >= MAX_FEATURED)} onClick={() => toggleBadge(reward.id)}
@@ -146,12 +146,13 @@ function Equipped({ data }: { data: MyRewards }) {
           <ul className="flex min-w-0 flex-wrap items-center gap-1.5" aria-label="대표 배지">
             {featured.map((reward) => (
               <li key={reward.id} title={reward.name} className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-full bg-[var(--app-surface)] py-0.5 pl-0.5 pr-2 text-xs font-semibold text-[var(--app-text)]">
-                <BadgeEmblem artKey={reward.artKey} rarity={reward.rarity} size={22} imageUrl={reward.imageUrl ? apiUrl(reward.imageUrl) : null} />
+                <BadgeEmblem artKey={reward.artKey} rarity={reward.rarity} size={28} imageUrl={reward.imageUrl ? apiUrl(reward.imageUrl) : null} />
                 <span className="min-w-0 truncate">{badgeLabel({ ...reward, label: reward.name })}</span>
+                <span className="shrink-0 text-[11px] font-semibold text-[var(--app-subtle)]">{RARITY_LABELS[reward.rarity] ?? reward.rarity}</span>
               </li>
             ))}
             {Array.from({ length: MAX_FEATURED - featured.length }, (_, index) => (
-              <li key={`empty-${index}`} aria-hidden="true" className="size-6 rounded-full border border-dashed border-[var(--app-hairline-strong)]" />
+              <li key={`empty-${index}`} aria-hidden="true" className="size-7 rounded-full border border-dashed border-[var(--app-hairline-strong)]" />
             ))}
           </ul>
         </div>
