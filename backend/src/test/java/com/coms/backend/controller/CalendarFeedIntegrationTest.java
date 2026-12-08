@@ -232,6 +232,9 @@ class CalendarFeedIntegrationTest {
         String first = create(ME);
         adminService.resetPassword(members.findByStudentId(ME).orElseThrow().getId(), "NewPassw0rd!x");
         feed(first).andExpect(status().isNotFound());
+        // Settings must not claim a dead address is still subscribed.
+        mvc.perform(get("/api/calendar/feed").with(user(ME))).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.active").value(false));
 
         String second = create(ME);
         feed(second).andExpect(status().isOk());

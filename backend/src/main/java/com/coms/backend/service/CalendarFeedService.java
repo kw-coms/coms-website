@@ -133,7 +133,10 @@ public class CalendarFeedService {
 
     @Transactional(readOnly = true)
     public boolean hasToken(String studentId) {
-        return members.findByStudentId(studentId).map(m -> tokens.existsById(m.getId())).orElse(false);
+        // Same validity rule as memberFeed: a row left behind by a password change or forced logout is dead.
+        return members.findByStudentId(studentId)
+                .flatMap(m -> tokens.findById(m.getId()).map(t -> t.getMemberTokenVersion() == m.getTokenVersion()))
+                .orElse(false);
     }
 
     private List<IcsBuilder.Event> studyEvents(String studentId, LocalDate from, LocalDate to) {
