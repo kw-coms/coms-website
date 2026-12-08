@@ -92,9 +92,13 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
     }
   }, [hash])
 
-  const intro = (
-    <header id={drawingHero ? undefined : 'opening'} className="compact-home__intro">
-      {!drawingHero && <><h1>{settings.homeHeroTitle}</h1><p>{settings.homeHeroCopy}</p></>}
+  // The drawing hero already carries the recruit button, so here it is a single line.
+  const intro = drawingHero ? (
+    !member && <p id="recruit" className="compact-home__recruit-line"><strong>{settings.recruitCohort} {settings.recruitmentStatus}</strong> {settings.recruitmentPeriod}</p>
+  ) : (
+    <header id="opening" className="compact-home__intro">
+      <h1>{settings.homeHeroTitle}</h1>
+      <p>{settings.homeHeroCopy}</p>
 
       {!member && (
         <div id="recruit" className="compact-home__recruit">
@@ -166,7 +170,7 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
     <main className="compact-home theme-home">
       <div className="compact-home__inner">
         {drawingHero}
-        <div className="compact-home__hero">
+        <div className={`compact-home__hero${drawingHero ? ' compact-home__hero--solo' : ''}`}>
           {siteLayout === 'learn' ? <>{learning}{intro}</> : siteLayout === 'works' ? <>{workFeature}{intro}{learning}</> : <>{intro}{learning}</>}
         </div>
 

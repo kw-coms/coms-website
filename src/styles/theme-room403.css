@@ -25,6 +25,41 @@
 		background: var(--app-bg);
 	}
 
+	/* With the drawing hero the recruit block is one line and the study links get the full width. */
+	& .compact-home__hero--solo {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+		padding: clamp(12px, 2vw, 20px);
+	}
+
+	& .compact-home__recruit-line {
+		margin: 0;
+		font-family: var(--appearance-font-mono);
+		font-size: 0.85rem;
+		color: var(--app-muted);
+	}
+
+	& .compact-home__recruit-line strong {
+		margin-inline-end: 0.5em;
+		color: var(--app-text);
+	}
+
+	& .compact-home__hero--solo .compact-home__now {
+		border: 0;
+		/* The shared preset frame rule is more specific than this selector. */
+		box-shadow: none !important;
+		padding: 0;
+	}
+
+	& .compact-home__hero--solo .compact-home__learning {
+		grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+	}
+
+	/* The framed list keeps its title inside the frame instead of on the edge. */
+	& .compact-home__now {
+		padding: 1rem;
+	}
+
 	/* Flat drafting sheet instead of the accent wash and soft 24px card. */
 	& .compact-home__hero {
 		border-color: var(--app-hairline-strong);
