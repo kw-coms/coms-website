@@ -119,7 +119,7 @@ export default function LiveJudge() {
   const [frameKey, setFrameKey] = useState(0)
   const modifier = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'
   const frame = useRef<HTMLIFrameElement | null>(null)
-  const [loaded] = useState(() => ({ current: deferred() }))
+  const loadedRef = useRef(deferred())
   const sandbox = useRef<Promise<JudgeSandbox> | null>(null)
   const busy = useRef(false)
   const codeRef = useRef(code)
@@ -151,7 +151,7 @@ export default function LiveJudge() {
   const getSandbox = useCallback(() => {
     if (!sandbox.current) {
       const attempt = Promise.race([
-        loaded.current.promise,
+        loadedRef.current.promise,
         new Promise<never>((_, reject) => setTimeout(() => reject(new Error('격리 실행기 화면을 불러오지 못했습니다')), 6000)),
       ]).then(() => {
         if (!frame.current) throw new Error('격리 실행기 화면이 없습니다')
@@ -162,22 +162,22 @@ export default function LiveJudge() {
         // A dead frame is replaced; the next submission starts clean.
         if (sandbox.current === attempt) {
           sandbox.current = null
-          loaded.current = deferred()
+          loadedRef.current = deferred()
           if (alive.current) setFrameKey((k) => k + 1)
         }
       })
     }
     return sandbox.current
-  }, [loaded])
+  }, [])
 
   /** The sandbox failed mid-run: close it and put a fresh frame in for the next submission. */
   const resetSandbox = useCallback(() => {
     const dead = sandbox.current
     sandbox.current = null
-    loaded.current = deferred()
+    loadedRef.current = deferred()
     void dead?.then((box) => box.dispose(), () => undefined)
     if (alive.current) setFrameKey((k) => k + 1)
-  }, [loaded])
+  }, [])
 
   const submit = useCallback(async (source?: string) => {
     if (busy.current) return
@@ -205,7 +205,7 @@ export default function LiveJudge() {
     } finally {
       busy.current = false
     }
-  }, [getSandbox])
+  }, [getSandbox, resetSandbox])
 
   // First view: the code is written out, then judged. Touching the editor first cancels the show and leaves the code to the visitor.
   useEffect(() => {
@@ -321,7 +321,7 @@ export default function LiveJudge() {
           tabIndex={-1}
           sandbox={SANDBOX_ATTRIBUTE}
           src={SANDBOX_URL}
-          onLoad={() => loaded.current.resolve()}
+          onLoad={() => loadedRef.current.resolve()}
         />
       )}
     </figure>

@@ -468,6 +468,20 @@ test('CTF cells take the public catalog entries as they are', () => {
   assert.deepEqual([1, 5, 6, 10, 11, 16, 20, 21, 30, 0].map(brightness), [0, 0, 1, 1, 2, 3, 3, 4, 4, 0])
 })
 
+test('map cells are as bright as the list says: voted tiers count, and CTF names carry their number', () => {
+  const entries = [{ number: 1, problem: { title: 'a', level: 1, difficultyTier: 3, topics: [] } }, { number: 2, problem: { title: 'b', level: 1, difficultyTier: 3, topics: [] } }]
+  const plain = buildAlgorithmCells(entries).cells
+  const voted = buildAlgorithmCells(entries, { 2: { votedTier: 17 } }).cells
+  assert.deepEqual(plain.map((c) => c.tier), [3, 3])
+  assert.deepEqual(voted.map((c) => c.tier), [3, 17])
+  const [numbered, unnumbered] = buildCtfCells([
+    { id: 'w', number: 4, title: '로그인', category: 'WEB', difficulty: 'BEGINNER', points: 1, summary: '', solvedCount: 0, tier: 3 },
+    { id: 'r', title: '뒤집기', category: 'REVERSING', difficulty: 'BEGINNER', points: 1, summary: '', solvedCount: 0, tier: 3 },
+  ])
+  assert.match(numbered.label, /^CTF 4번 로그인 /)
+  assert.match(unnumbered.label, /^CTF 뒤집기 /)
+})
+
 // ---- the map's view and the zone's scope --------------------------------------------------------------------
 
 test('the map view: visitors tilt, members lie flat, a stored choice wins, forced-flat never tilts', () => {

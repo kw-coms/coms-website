@@ -5,9 +5,12 @@ import { freshSince, resolveView, VIEW_KEY, type MapView } from './mapViewRules'
 export type { MapView }
 
 const listeners = new Set<() => void>()
-const read = () => { try { return localStorage.getItem(VIEW_KEY) } catch { return null } }
+// Kept in memory as well: when storage refuses the write (private mode) the choice still works for this page.
+let remembered: MapView | null = null
+const read = () => { try { return localStorage.getItem(VIEW_KEY) ?? remembered } catch { return remembered } }
 export const storeView = (view: MapView) => {
-  try { localStorage.setItem(VIEW_KEY, view) } catch { /* private mode: the choice lasts for this page only */ }
+  remembered = view
+  try { localStorage.setItem(VIEW_KEY, view) } catch { /* see above */ }
   listeners.forEach((fn) => fn())
 }
 const subscribe = (fn: () => void) => { listeners.add(fn); window.addEventListener('storage', fn); return () => { listeners.delete(fn); window.removeEventListener('storage', fn) } }
@@ -25,12 +28,23 @@ function useNarrow() {
   return narrow
 }
 
-/** `forcedFlat` is true on <= 640px, under reduced motion and in perf lite: the toggle is hidden there. */
+const FINE = '(hover: hover) and (pointer: fine)'
+/** A hand on the board cannot lay it flat without a mouse, so touch screens never get the tilted board. */
+function useFinePointer() {
+  return useSyncExternalStore(
+    (fn) => { if (typeof window.matchMedia !== 'function') return () => undefined; const mq = window.matchMedia(FINE); mq.addEventListener('change', fn); return () => mq.removeEventListener('change', fn) },
+    () => typeof window.matchMedia !== 'function' || window.matchMedia(FINE).matches,
+    () => true,
+  )
+}
+
+/** `forcedFlat` is true on <= 640px, without a mouse, under reduced motion and in perf lite: the toggle is hidden there. */
 export function useMapView(member: boolean) {
   const stored = useSyncExternalStore(subscribe, read, () => null)
   const calm = useCalm()
   const narrow = useNarrow()
-  const forcedFlat = calm || narrow
+  const fine = useFinePointer()
+  const forcedFlat = calm || narrow || !fine
   return { view: resolveView(stored, member, forcedFlat), forcedFlat }
 }
 

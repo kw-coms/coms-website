@@ -1,6 +1,6 @@
-import { judgeTier } from '../judgeTiers'
+import { judgeTier, votedProblem } from '../judgeTiers'
 import type { CtfCategory, CtfSummary } from '../../../../services/ctfApi'
-import { ctfPath } from '../../../ctf/ctfFilter'
+import { ctfEffectiveTier, ctfPath } from '../../../ctf/ctfFilter'
 import { numberedProblemPath } from '../problemNumbers'
 
 // The data behind the problem map of the algorithm hub and the CTF catalog: every numbered algorithm problem the app lists, and every CTF
@@ -21,10 +21,11 @@ export function topTopics(entries: Pick<NumberedEntry['problem'], 'topics'>[], l
   return [...counts].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([topic]) => topic)
 }
 
-export function buildAlgorithmCells(entries: NumberedEntry[]): { cells: AlgorithmCell[]; topics: string[] } {
+/** `stats` carries the members' voted tier per problem number, so a cell is as bright as the list's badge says. */
+export function buildAlgorithmCells(entries: NumberedEntry[], stats?: Record<number, { votedTier?: number } | undefined>): { cells: AlgorithmCell[]; topics: string[] } {
   const topics = topTopics(entries.map((entry) => entry.problem))
   const cells = [...entries].sort((a, b) => a.number - b.number).map(({ number, problem }) => {
-    const tier = judgeTier(problem)
+    const tier = judgeTier(votedProblem(problem, stats?.[number]))
     return {
       key: `a${number}`,
       number,
@@ -40,13 +41,13 @@ export function buildAlgorithmCells(entries: NumberedEntry[]): { cells: Algorith
 
 export function buildCtfCells(challenges: CtfSummary[]): CtfCell[] {
   return challenges.map((challenge) => {
-    const tier = judgeTier({ level: 1, difficultyTier: challenge.votedTier ?? challenge.tier })
+    const tier = ctfEffectiveTier(challenge)
     return {
       key: `c${challenge.id}`,
       title: challenge.title,
       tier: tier.value,
       to: ctfPath(challenge),
-      label: `CTF ${challenge.title} ${tier.label}`,
+      label: `CTF ${challenge.number === undefined ? '' : `${challenge.number}번 `}${challenge.title} ${tier.label}`,
       category: challenge.category,
     }
   })

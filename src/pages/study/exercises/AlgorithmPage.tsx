@@ -148,7 +148,7 @@ export default function AlgorithmPage() {
           <Link to="/study/algorithms/settings" state={{ from: location.pathname + location.search }}><Settings2 size={16} aria-hidden="true" />코딩 설정</Link>
         </div>}
       </nav>
-      <div className="judge-titlebar"><h1 className="judge-catalog-title">알고리즘 문제</h1><MapFold open={mapOpen} onToggle={toggleMap} /></div>
+      <div className="judge-titlebar"><h1 className="judge-catalog-title">알고리즘 문제</h1>{!loading && <MapFold open={mapOpen} onToggle={toggleMap} />}</div>
 
       {user && <TierProgress items={familyCounts} summary={progressSummary}>
         {verified && <button type="button" onClick={() => void share()}><Share2 size={16} aria-hidden="true" />기록 공유</button>}
@@ -177,8 +177,8 @@ export default function AlgorithmPage() {
 
       {!user && !loading && <div className="judge-live"><Suspense fallback={<div className="judge-live-hold" aria-hidden="true" />}><LiveJudge /></Suspense></div>}
 
-      {mapOpen && <Suspense fallback={<div id="problem-map" className="pm-hold" aria-hidden="true" />}>
-        <ProblemMap kind="algorithm" solved={solvedKeys} solvedReady={Boolean(user) && verified !== null} liveNumber={!user ? LIVE_PROBLEM_NUMBER : undefined} />
+      {!loading && mapOpen && <Suspense fallback={<div id="problem-map" className="pm-hold" aria-hidden="true" />}>
+        <ProblemMap kind="algorithm" listId="algorithm-list" entries={numberedExercises} stats={catalogStats} solved={solvedKeys} solvedReady={Boolean(user) && verified !== null} liveNumber={!user ? LIVE_PROBLEM_NUMBER : undefined} />
       </Suspense>}
 
       <section className="judge-catalog-list" aria-labelledby="algorithm-list">

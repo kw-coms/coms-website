@@ -25,16 +25,22 @@
 .judge-zone .pm-chip:hover { border-color: var(--app-muted); }
 .judge-zone .pm-chip[aria-pressed='true'] { border-color: var(--app-text); background: var(--app-surface-soft); box-shadow: inset 0 0 0 1px var(--app-text); }
 .judge-zone .pm-chip small { margin-left: 7px; color: var(--app-muted); font-size: 12px; font-weight: 500; }
+.judge-zone .pm-fl { margin-right: 4px; color: var(--app-muted); font-size: 13px; font-weight: 600; }
+.judge-zone .pm-tolist { display: none; color: var(--app-muted); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .judge-zone .pm-cnt { margin-left: auto; color: var(--app-muted); font-size: 13px; }
 
 .judge-zone .pm-block { container-type: inline-size; }
-.judge-zone .pm-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+.judge-zone .pm-grid { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+/* A band is its cells plus a small label in front of the first one, all in the one flow of the grid. */
+.judge-zone .pm-band { display: contents; }
+.judge-zone .pm-bl { display: inline-flex; align-items: center; height: 20px; margin-left: 10px; padding: 0 8px 0 9px; border-left: 2px solid var(--app-muted); color: var(--app-muted); font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; }
+.judge-zone .pm-band:first-child .pm-bl { margin-left: 0; }
 /* Brightness by tier. Even the dimmest step keeps 3:1 against the page and against the board. */
 .judge-zone .pm-cell { --lv: 38; --top: color-mix(in srgb, var(--app-text) calc(var(--lv) * 1%), var(--app-bg)); display: block; width: 20px; height: 20px; border-radius: 3px; background: var(--top); transition: opacity .45s ease, transform .45s ease, box-shadow .5s; }
-.judge-zone .pm-l0 { --lv: 38; } .judge-zone .pm-l1 { --lv: 48; } .judge-zone .pm-l2 { --lv: 60; } .judge-zone .pm-l3 { --lv: 74; } .judge-zone .pm-l4 { --lv: 90; }
-:root:not([data-theme-mode='dark']) .judge-zone .pm-l0 { --lv: 52; } :root:not([data-theme-mode='dark']) .judge-zone .pm-l1 { --lv: 62; }
-:root:not([data-theme-mode='dark']) .judge-zone .pm-l2 { --lv: 72; } :root:not([data-theme-mode='dark']) .judge-zone .pm-l3 { --lv: 84; }
-:root:not([data-theme-mode='dark']) .judge-zone .pm-l4 { --lv: 96; }
+.judge-zone .pm-l0 { --lv: 38; } .judge-zone .pm-l1 { --lv: 52; } .judge-zone .pm-l2 { --lv: 67; } .judge-zone .pm-l3 { --lv: 82; } .judge-zone .pm-l4 { --lv: 100; }
+:root:not([data-theme-mode='dark']) .judge-zone .pm-l0 { --lv: 45; } :root:not([data-theme-mode='dark']) .judge-zone .pm-l1 { --lv: 56; }
+:root:not([data-theme-mode='dark']) .judge-zone .pm-l2 { --lv: 68; } :root:not([data-theme-mode='dark']) .judge-zone .pm-l3 { --lv: 83; }
+:root:not([data-theme-mode='dark']) .judge-zone .pm-l4 { --lv: 100; }
 .judge-zone .pm-sw i { background: color-mix(in srgb, var(--app-text) calc(var(--lv) * 1%), var(--app-bg)); }
 .judge-zone .pm-cell.pm-live, .judge-zone .pm-cell.pm-done, .judge-zone .pm-key i.pm-live, .judge-zone .pm-key i.pm-done { --top: var(--zone-acc, var(--app-accent)); background: var(--top); }
 .judge-zone .pm-cell.pm-off { opacity: .09; transform: scale(.7); }
@@ -53,7 +59,7 @@
 
 /* 입체: the board leans back. Its box is the flat grid's box, so laying it flat moves nothing; the padding is the room
    the leaning board needs above and below. Both maps use the same cell, the board is only as wide as its cell count asks. */
-.judge-zone .pm-block[data-view='tilt'] .pm-gridbox { display: grid; justify-items: center; padding-block: 44px; perspective: 1500px; perspective-origin: 50% 30%; --ps: .78; }
+.judge-zone .pm-block[data-view='tilt'] .pm-gridbox { display: grid; justify-items: center; padding-block: var(--pad, 44px); perspective: 1500px; perspective-origin: 50% 30%; --ps: .78; }
 @container (max-width: 900px) { .judge-zone .pm-block[data-view='tilt'] .pm-gridbox { --ps: .6; } }
 .judge-zone .pm-block[data-view='tilt'] .pm-grid { width: 100%; max-width: 820px; padding: 14px; border: 1px solid var(--app-hairline); border-radius: 10px; background: var(--app-surface); transform: rotateX(55deg) rotateZ(-35deg) scale(var(--ps)); transition: transform .6s cubic-bezier(.3, .7, .2, 1); will-change: transform; }
 .judge-zone .pm-block[data-view='tilt'] .pm-grid { width: min(100%, calc(sqrt(var(--n, 700)) * 30px + 28px)); }
@@ -68,7 +74,18 @@
 .judge-zone .pm-block[data-view='tilt'] .pm-cell.pm-off { box-shadow: none; opacity: .1; }
 .judge-zone .pm-block[data-view='tilt'] .pm-cell:hover, .judge-zone .pm-block[data-view='tilt'] .pm-cell:focus-visible { outline-offset: 0; }
 
-@media (max-width: 640px) { .judge-zone .pm-cell { width: 14px; height: 14px; } .judge-zone .pm-grid { gap: 3px; } .judge-zone .pm-view { margin-left: 0; } }
+@media (max-width: 640px) {
+  .judge-zone .pm-cell { width: 14px; height: 14px; }
+  .judge-zone .pm-grid { gap: 3px; }
+  .judge-zone .pm-bl { height: 14px; margin-left: 8px; font-size: 11px; }
+  .judge-zone .pm-view { margin-left: 0; }
+  .judge-zone .pm-tolist { display: inline-flex; align-items: center; min-height: 44px; }
+  /* One line of chips that scrolls sideways, instead of a wall of them above the map. */
+  .judge-zone .pm-fchips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -4px; padding: 0 4px 4px; scrollbar-width: thin; }
+  .judge-zone .pm-chip, .judge-zone .pm-fl, .judge-zone .pm-cnt { flex: none; white-space: nowrap; }
+  /* Room under the map for the floating 질문하기 button. */
+  .judge-zone .pm { margin-bottom: 96px; }
+}
 @media (prefers-reduced-motion: reduce) { .judge-zone .pm-cell, .judge-zone .pm-chip, .judge-zone .pm-tip { transition: none; animation: none !important; } }
 :root[data-perf='lite'] .judge-zone .pm-cell { transition: none; animation: none !important; }
 .judge-zone .pm :not(pre) > code { padding: 0; border: 0; border-radius: 0; background: none; }

@@ -104,3 +104,5 @@
 :root .judge-zone .zone-island .judge-tier[data-family='ruby'] { color: #f085ac; }
 :root .judge-zone .zone-island .judge-tier[data-family='master'] { color: #cdadff; }
 .judge-zone td[data-label='실행 시간'], .judge-zone td[data-label='제출 시각'] small, .judge-zone td[data-label='제출 시각'] time { font-variant-numeric: tabular-nums; }
+/* "문제 목록으로" lands on the list heading with the site header out of the way. */
+.judge-zone .judge-catalog-list [id$='-list'] { scroll-margin-top: 84px; }
