@@ -4,11 +4,12 @@ import { Download } from 'lucide-react'
 import DuesStatusChip from '../../components/DuesStatusChip'
 import { ListCount, ListSearch, ListSelect } from '../../components/common/ListTools'
 import { showToast } from '../../components/common/Toast'
+import { seoulDateStamp } from '../../utils/seoulDate'
 import { matchesQuery } from '../../utils/listTools'
 import {
   DUES_STATUS_LABEL, addDuesTargets, createDuesPeriod, deleteDuesPeriod, exportDuesCsv, getDuesDetail, getDuesHistory,
   listDuesCandidates, listDuesPeriods, remindDues, removeDuesTargets, updateDuesPeriod, updateDuesRecords,
-  type DuesPeriod, type DuesStatus,
+  type DuesPeriod, type DuesStatus, type DuesWriteStatus,
 } from '../../services/duesApi'
 
 const input = 'min-h-11 rounded-lg border border-[var(--app-hairline)] bg-white/70 px-3 text-sm'
@@ -55,7 +56,7 @@ function PeriodForm({ period, onDone }: { period?: DuesPeriod; onDone: () => voi
 function PeriodPanel({ period }: { period: DuesPeriod }) {
   const queryClient = useQueryClient()
   const [selected, setSelected] = useState<number[]>([])
-  const [status, setStatus] = useState<DuesStatus>('PAID')
+  const [status, setStatus] = useState<DuesWriteStatus>('PAID')
   const [paidOn, setPaidOn] = useState('')
   const [memo, setMemo] = useState('')
   const [clearMemo, setClearMemo] = useState(false)
@@ -68,18 +69,20 @@ function PeriodPanel({ period }: { period: DuesPeriod }) {
   const candidates = useQuery({ queryKey: ['dues', 'candidates', period.id], queryFn: () => listDuesCandidates(period.id) })
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['dues'] })
   const run = <A = void, T = unknown>(fn: (arg: A) => Promise<T>, ok: string) => ({ mutationFn: fn, onSuccess: () => { refresh(); showToast(ok) }, onError: (error: unknown) => { setSelected([]); refresh(); showToast(message(error)) } })
-  const apply = useMutation(run(() => updateDuesRecords(period.id, { recordIds: selected, status, paidOn: status === 'PAID' && paidOn ? paidOn : null, memo: clearMemo ? null : memo || null, clearMemo }), '변경했습니다.'))
+  const apply = useMutation(run(() => updateDuesRecords(period.id, { recordIds: visibleSelected, status, paidOn: status === 'PAID' && paidOn ? paidOn : null, memo: clearMemo ? null : memo || null, clearMemo }), '변경했습니다.'))
   // The removed rows are gone: keep their ids out of the next bulk edit.
-  const remove = useMutation({ ...run(() => removeDuesTargets(period.id, selected), '대상에서 뺐습니다.'), onSuccess: () => { setSelected([]); refresh(); showToast('대상에서 뺐습니다.') } })
+  const remove = useMutation({ ...run(() => removeDuesTargets(period.id, visibleSelected), '대상에서 뺐습니다.'), onSuccess: () => { setSelected([]); refresh(); showToast('대상에서 뺐습니다.') } })
   const add = useMutation(run(async () => addDuesTargets(period.id, [Number(pick)]), '대상에 더했습니다.'))
   const remind = useMutation({ mutationFn: () => remindDues(period.id), onSuccess: (r) => { refresh(); showToast(`미납자 ${r.sent}명에게 알렸습니다.`) }, onError: (e) => showToast(message(e)) })
   const drop = useMutation(run(() => deleteDuesPeriod(period.id), '기간을 지웠습니다.'))
   const [pick, setPick] = useState('')
   const allRecords = detail.data?.records
   const records = useMemo(() => (allRecords ?? []).filter((r) => (filter === 'ALL' || r.status === filter) && matchesQuery(query, [r.name, r.studentId])), [allRecords, filter, query])
-  const confirmOne = useMutation(run((id: number) => updateDuesRecords(period.id, { recordIds: [id], status: 'PAID' }), '납부로 확인했습니다.'))
+  const confirmOne = useMutation(run((r: { id: number; reportedAt: string | null }) => updateDuesRecords(period.id, { recordIds: [r.id], status: 'PAID', expectedReportedAt: r.reportedAt }), '납부로 확인했습니다.'))
+  // Only rows on screen are acted on: a hidden row that was ticked earlier is never sent.
+  const visibleSelected = records.filter((r) => selected.includes(r.id)).map((r) => r.id)
   const allShown = records.length > 0 && records.every((r) => selected.includes(r.id))
-  const remindedToday = period.lastRemindedOn === new Date().toLocaleDateString('sv-SE')
+  const remindedToday = period.lastRemindedOn === seoulDateStamp()
   const toggle = (id: number) => setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
   const download = async () => {
     try {
@@ -96,7 +99,7 @@ function PeriodPanel({ period }: { period: DuesPeriod }) {
         <div><dt className="text-xs text-[var(--app-muted)]">납부</dt><dd className="font-bold tabular-nums">{period.paid}명</dd></div>
         <div><dt className="text-xs text-[var(--app-muted)]">입금 신고(확인 대기)</dt><dd className="font-bold tabular-nums">{period.reported}명</dd></div>
         <div><dt className="text-xs text-[var(--app-muted)]">미납</dt><dd className="font-bold tabular-nums">{period.unpaid}명</dd></div>
-        <div><dt className="text-xs text-[var(--app-muted)]">거둔 금액</dt><dd className="font-bold tabular-nums">{(period.paid * period.amount).toLocaleString('ko-KR')}원</dd></div>
+        <div><dt className="text-xs text-[var(--app-muted)]">거둔 금액</dt><dd className="font-bold tabular-nums">{period.collected.toLocaleString('ko-KR')}원</dd></div>
         <div><dt className="text-xs text-[var(--app-muted)]">남은 금액 (면제 {period.exempt}명 제외)</dt><dd className="font-bold tabular-nums">{((period.unpaid + period.reported) * period.amount).toLocaleString('ko-KR')}원</dd></div>
       </dl>
       {editing ? <PeriodForm period={period} onDone={() => setEditing(false)} /> : (
@@ -110,15 +113,15 @@ function PeriodPanel({ period }: { period: DuesPeriod }) {
       )}
       <div className="flex flex-wrap items-end gap-2" role="group" aria-label="선택한 회원 일괄 변경">
         <label className="grid gap-1 text-xs font-semibold">상태
-          <select className={input} value={status} onChange={(e) => setStatus(e.target.value as DuesStatus)}>
+          <select className={input} value={status} onChange={(e) => setStatus(e.target.value as DuesWriteStatus)}>
             {(Object.keys(DUES_STATUS_LABEL) as DuesStatus[]).filter((x) => x !== 'REPORTED').map((s) => <option key={s} value={s}>{DUES_STATUS_LABEL[s]}</option>)}
           </select></label>
         {status === 'PAID' && <label className="grid gap-1 text-xs font-semibold">납부일(비우면 기존 납부일, 없으면 오늘)<input className={input} type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} /></label>}
         <label className="grid gap-1 text-xs font-semibold">메모(운영진만 봄)<input className={input} maxLength={500} value={memo} disabled={clearMemo} onChange={(e) => setMemo(e.target.value)} /></label>
         <label className="flex min-h-11 items-center gap-2 text-xs font-semibold"><input type="checkbox" className="h-5 w-5" checked={clearMemo} onChange={(e) => setClearMemo(e.target.checked)} />메모 지우기</label>
         <p className="basis-full text-xs text-[var(--app-muted)]">메모를 적으면 선택한 모든 회원의 기존 메모를 덮어씁니다. 비워 두면 메모는 그대로입니다.</p>
-        <button type="button" className={button} disabled={selected.length === 0 || apply.isPending} onClick={() => apply.mutate()}>선택 {selected.length}명 적용</button>
-        <button type="button" className={button} disabled={selected.length === 0 || remove.isPending} onClick={() => remove.mutate()}>대상에서 빼기</button>
+        <button type="button" className={button} disabled={visibleSelected.length === 0 || apply.isPending} onClick={() => apply.mutate()}>선택 {visibleSelected.length}명 적용</button>
+        <button type="button" className={button} disabled={visibleSelected.length === 0 || remove.isPending} onClick={() => remove.mutate()}>대상에서 빼기</button>
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <label className="grid gap-1 text-xs font-semibold">대상에 더하기
@@ -134,8 +137,8 @@ function PeriodPanel({ period }: { period: DuesPeriod }) {
         <button type="button" className={button} disabled={!pick || add.isPending} onClick={() => add.mutate()}>더하기</button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <ListSearch value={query} onChange={setQuery} placeholder="이름·학번 검색" label="회원 검색" />
-        <ListSelect value={filter} onChange={setFilter} label="납부 상태 필터"
+        <ListSearch value={query} onChange={(v) => { setQuery(v); setSelected([]) }} placeholder="이름·학번 검색" label="회원 검색" />
+        <ListSelect value={filter} onChange={(v) => { setFilter(v); setSelected([]) }} label="납부 상태 필터"
           options={[{ value: 'ALL', label: '전체 상태' }, ...(Object.keys(DUES_STATUS_LABEL) as DuesStatus[]).map((x) => ({ value: x, label: DUES_STATUS_LABEL[x] }))]} />
         <ListCount shown={records.length} total={allRecords?.length ?? 0} />
       </div>
@@ -156,7 +159,7 @@ function PeriodPanel({ period }: { period: DuesPeriod }) {
                     <span className="mr-2 inline-flex flex-wrap items-center gap-2">
                       <span>{r.reportedAt?.slice(0, 10)} 신고{r.reportNote ? `: ${r.reportNote}` : ''}</span>
                       <button type="button" className="min-h-11 rounded-lg border border-[var(--app-hairline)] px-3 text-xs font-semibold" disabled={confirmOne.isPending}
-                        aria-label={`${r.name} 입금 확인`} onClick={() => confirmOne.mutate(r.id)}>입금 확인</button>
+                        aria-label={`${r.name} 입금 확인`} onClick={() => confirmOne.mutate({ id: r.id, reportedAt: r.reportedAt })}>입금 확인</button>
                     </span>
                   )}
                   {r.status === 'PAID' && r.confirmedByName && <span className="mr-2 text-xs text-[var(--app-muted)]">{r.confirmedByName} 확인</span>}

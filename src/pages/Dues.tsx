@@ -5,17 +5,18 @@ import DuesStatusChip from '../components/DuesStatusChip'
 import PageHeading from '../components/PageHeading'
 import { showToast } from '../components/common/Toast'
 import { useAuth } from '../contexts/useAuth'
+import { seoulDateStamp } from '../utils/seoulDate'
 import { getMyDues, reportDuesPayment, type DuesMine } from '../services/duesApi'
 
 const won = (amount: number) => `${amount.toLocaleString('ko-KR')}원`
 const panel = 'rounded-xl border border-[var(--app-hairline)] bg-[var(--app-surface)] p-4'
 const button = 'min-h-11 rounded-lg border border-[var(--app-hairline)] px-4 text-sm font-semibold disabled:opacity-50'
 
-/** D-3, D-Day, D+2: whole days between today (local) and the deadline day. */
+/** D-3, D-Day, D+2: whole days between today (Seoul) and the deadline day. */
 function dayCount(dueDate: string): string {
   const [y, m, d] = dueDate.split('-').map(Number)
-  const now = new Date()
-  const diff = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86_400_000)
+  const [ty, tm, td] = seoulDateStamp().split('-').map(Number)
+  const diff = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ty, tm - 1, td)) / 86_400_000)
   return diff > 0 ? `D-${diff}` : diff === 0 ? 'D-Day' : `D+${-diff} 기한 지남`
 }
 
@@ -37,7 +38,7 @@ function Guide({ item }: { item: DuesMine }) {
           <dt className="text-[var(--app-muted)]">계좌번호</dt>
           <dd className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="select-all break-all font-semibold tabular-nums">{item.accountNumber}</span>
-            <button type="button" onClick={copy} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--app-hairline)] px-3 text-xs font-semibold">
+            <button type="button" onClick={copy} aria-label="계좌번호 복사" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--app-hairline)] px-3 text-xs font-semibold">
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />복사
             </button>
           </dd>
@@ -82,13 +83,48 @@ function ReportBox({ item }: { item: DuesMine }) {
   )
 }
 
+function PeriodCard({ item, open, collapsible }: { item: DuesMine; open: boolean; collapsible: boolean }) {
+  const inner = (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <article className={`${panel} space-y-3`} aria-label={`${item.name} 회비`}>
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-bold">{item.name}</h2>
+          <DuesStatusChip status={item.status} />
+        </header>
+        <dl className="grid grid-cols-2 gap-3 text-sm">
+          <div><dt className="text-[var(--app-muted)]">금액</dt><dd className="text-lg font-bold tabular-nums">{won(item.amount)}</dd></div>
+          <div><dt className="text-[var(--app-muted)]">납부 기한</dt>
+            <dd className="font-bold tabular-nums">{item.dueDate}
+              {(item.status === 'UNPAID' || item.status === 'REPORTED') && <span className="ml-1.5 text-[var(--app-accent-text)]">{dayCount(item.dueDate)}</span>}</dd></div>
+        </dl>
+        <ReportBox key={`${item.periodId}-${item.status}`} item={item} />
+      </article>
+      <article className={`${panel} space-y-2`} aria-label={`${item.name} 납부 안내`}>
+        <h3 className="text-base font-bold">납부 안내</h3>
+        <Guide item={item} />
+      </article>
+    </div>
+  )
+  if (!collapsible) return inner
+  return (
+    <details open={open} className="group">
+      <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 py-1 text-sm font-bold">
+        {item.name} <DuesStatusChip status={item.status} /><span className="font-normal text-[var(--app-muted)]">기한 {item.dueDate}</span>
+      </summary>
+      {inner}
+    </details>
+  )
+}
+
 /** 회원 본인의 회비 현황. 서버가 본인 행만 돌려주므로 다른 회원 정보는 화면에 올 수 없다. */
 export default function Dues() {
   const { user } = useAuth()
   // Keyed by the signed-in member and held until that id is known, so another account in the same tab never sees these rows.
   const memberId = user?.id
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['dues', 'me', memberId], queryFn: getMyDues, enabled: memberId != null })
-  const current = data?.[0]
+  // Every period still owing gets its own guide and report button, newest first (the list is newest first); with none owing, the latest is shown.
+  const owing = data?.filter((item) => item.status === 'UNPAID' || item.status === 'REPORTED') ?? []
+  const shown = owing.length > 0 ? owing : data?.slice(0, 1) ?? []
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
       <section className="apple-board-shell">
@@ -104,27 +140,7 @@ export default function Dues() {
               <button type="button" className="min-h-11 font-semibold underline" onClick={() => refetch()}>다시 시도</button></p>
           )}
           {data && data.length === 0 && <p className="text-sm text-[var(--app-muted)]">등록된 회비가 없습니다. 새 학기 회비가 열리면 여기에 나타납니다.</p>}
-          {current && (
-            <div className="grid gap-4 lg:grid-cols-2">
-              <article className={`${panel} space-y-3`} aria-label="이번 회비">
-                <header className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-bold">{current.name}</h2>
-                  <DuesStatusChip status={current.status} />
-                </header>
-                <dl className="grid grid-cols-2 gap-3 text-sm">
-                  <div><dt className="text-[var(--app-muted)]">금액</dt><dd className="text-lg font-bold tabular-nums">{won(current.amount)}</dd></div>
-                  <div><dt className="text-[var(--app-muted)]">납부 기한</dt>
-                    <dd className="font-bold tabular-nums">{current.dueDate}
-                      {(current.status === 'UNPAID' || current.status === 'REPORTED') && <span className="ml-1.5 text-[var(--app-accent-text)]">{dayCount(current.dueDate)}</span>}</dd></div>
-                </dl>
-                <ReportBox key={`${current.periodId}-${current.status}`} item={current} />
-              </article>
-              <article className={`${panel} space-y-2`} aria-label="납부 안내">
-                <h2 className="text-base font-bold">납부 안내</h2>
-                <Guide item={current} />
-              </article>
-            </div>
-          )}
+          {shown.map((item, index) => <PeriodCard key={item.periodId} item={item} open={index === 0} collapsible={shown.length > 1} />)}
           {data && data.length > 0 && (
             <article className={panel} aria-label="납부 내역">
               <h2 className="mb-2 text-base font-bold">납부 내역</h2>
@@ -133,7 +149,7 @@ export default function Dues() {
                   <li key={item.periodId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-sm">
                     <span className="min-w-0 font-semibold">{item.name}</span>
                     <span className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
-                      <span>{won(item.amount)}</span>
+                      <span>{won(item.status === 'PAID' && item.paidAmount != null ? item.paidAmount : item.amount)}</span>
                       <span className="text-[var(--app-muted)]">{item.status === 'PAID' && item.paidOn ? `납부일 ${item.paidOn}` : `기한 ${item.dueDate}`}</span>
                       <DuesStatusChip status={item.status} />
                     </span>
