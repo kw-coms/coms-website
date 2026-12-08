@@ -56,10 +56,36 @@ public class DuesService {
                 .collect(Collectors.toMap(DuesPeriod::getId, Function.identity()));
         return own.stream().filter(r -> byId.containsKey(r.getPeriodId()))
                 .sorted(Comparator.comparing((DuesRecord r) -> byId.get(r.getPeriodId()).getDueDate()).reversed())
-                .map(r -> {
-                    DuesPeriod p = byId.get(r.getPeriodId());
-                    return new Mine(p.getId(), p.getName(), p.getAmount(), p.getDueDate(), p.getGuideText(), r.getStatus(), r.getPaidOn());
-                }).toList();
+                .map(r -> mineView(byId.get(r.getPeriodId()), r)).toList();
+    }
+
+    /**
+     * 입금했어요. The caller's own row only (looked up by member, never by a record id from the screen) moves to REPORTED
+     * and waits for staff to confirm. A paid or exempt row is left alone.
+     */
+    public Mine report(String studentId, Long periodId, ReportWrite write) {
+        Member member = members.findByStudentId(studentId).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        DuesPeriod period = lockedPeriod(periodId);
+        DuesRecord row = records.findByPeriodIdAndMemberId(periodId, member.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "내 회비 항목을 찾을 수 없습니다."));
+        if (row.getStatus() != DuesRecord.Status.UNPAID)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, row.getStatus() == DuesRecord.Status.REPORTED
+                    ? "이미 입금 신고를 남겼습니다. 운영진이 확인할 때까지 기다려 주세요." : "이미 납부 또는 면제로 처리된 항목입니다.");
+        DuesRecord.Status before = row.getStatus();
+        row.setStatus(DuesRecord.Status.REPORTED);
+        row.setReportNote(blankToNull(write == null ? null : write.note()));
+        row.setReportedAt(LocalDateTime.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS)); // the column keeps microseconds; a one-click confirm sends this value back
+        row.setUpdatedAt(LocalDateTime.now(clock));
+        records.saveAndFlush(row);
+        // The note stays on the row only; the audit line carries no payment text, so account removal can redact it by prefix.
+        // No actor: the member is named only by the prefixed id in the detail, which account removal redacts.
+        audit.record(null, "DUES_REPORT", TARGET, String.valueOf(periodId), "member=" + member.getId() + "; " + before + "->REPORTED", null);
+        return mineView(period, row);
+    }
+
+    private static Mine mineView(DuesPeriod p, DuesRecord r) {
+        return new Mine(p.getId(), p.getName(), p.getAmount(), p.getDueDate(), p.getGuideText(), r.getStatus(), r.getPaidOn(), r.getPaidAmount(),
+                p.getBankName(), p.getAccountNumber(), p.getAccountHolder(), p.getDepositFormat(), r.getReportNote(), r.getReportedAt());
     }
 
     @Transactional(readOnly = true)
@@ -81,7 +107,10 @@ public class DuesService {
 
     public PeriodSummary updatePeriod(Long id, PeriodWrite write, String actor) {
         DuesPeriod period = lockedPeriod(id);
+        LocalDate oldDeadline = period.getDueDate();
         applyPeriod(period, write);
+        // A moved deadline is a new announcement: the 3-day and 1-day notices fire again for it.
+        if (!write.dueDate().equals(oldDeadline)) { period.setReminder3dSentOn(null); period.setReminder1dSentOn(null); }
         audit.record(actor, "DUES_PERIOD_UPDATE", TARGET, String.valueOf(id), period.getName() + " / " + period.getAmount() + "원", null);
         return summary(periods.saveAndFlush(period));
     }
@@ -111,16 +140,27 @@ public class DuesService {
     public PeriodDetail update(Long id, BulkWrite write, String actor) {
         DuesPeriod period = lockedPeriod(id);
         LocalDate today = today();
-        if (write.status() == DuesRecord.Status.PAID && write.paidOn() != null && write.paidOn().isAfter(today))
+        DuesRecord.Status target = DuesRecord.Status.valueOf(write.status().name());
+        Long actorId = members.findByStudentId(actor).map(Member::getId).orElse(null);
+        if (target == DuesRecord.Status.PAID && write.paidOn() != null && write.paidOn().isAfter(today))
             throw badRequest("납부일은 오늘 이후로 정할 수 없습니다.");
         String memo = write.memo() == null ? "" : write.memo().trim();
-        for (DuesRecord row : selected(id, write.recordIds())) {
+        List<DuesRecord> rows = selected(id, write.recordIds());
+        if (write.expectedReportedAt() != null && rows.stream().anyMatch(r -> r.getStatus() != DuesRecord.Status.REPORTED
+                || !write.expectedReportedAt().equals(r.getReportedAt())))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "다른 운영진이 먼저 처리했습니다. 화면을 새로고침해 주세요.");
+        for (DuesRecord row : rows) {
             DuesRecord.Status before = row.getStatus();
             LocalDate paidBefore = row.getPaidOn();
-            row.setStatus(write.status());
+            row.setStatus(target);
             // A blank date keeps the date already on record; only a first payment defaults to today.
-            row.setPaidOn(write.status() != DuesRecord.Status.PAID ? null
+            row.setPaidOn(target != DuesRecord.Status.PAID ? null
                     : write.paidOn() != null ? write.paidOn() : paidBefore != null ? paidBefore : today);
+            // A confirmed payment keeps the member's report; any other outcome closes it.
+            // Who confirmed and what was paid are fixed at the moment the row becomes PAID; re-saving a PAID row keeps them.
+            if (target != DuesRecord.Status.PAID) { row.setConfirmedBy(null); row.setPaidAmount(null); }
+            else if (before != DuesRecord.Status.PAID) { row.setConfirmedBy(actorId); row.setPaidAmount(period.getAmount()); }
+            if (target != DuesRecord.Status.PAID) { row.setReportNote(null); row.setReportedAt(null); }
             if (Boolean.TRUE.equals(write.clearMemo())) row.setMemo(null);
             else if (!memo.isEmpty()) row.setMemo(memo);
             row.setUpdatedAt(LocalDateTime.now(clock));
@@ -170,10 +210,7 @@ public class DuesService {
         LocalDate today = today();
         if (period.getLastRemindedOn() != null && !period.getLastRemindedOn().isBefore(today))
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "오늘은 이미 이 기간의 납부 안내를 보냈습니다. 내일 다시 보낼 수 있습니다.");
-        List<Long> unpaid = records.findByPeriodIdAndStatus(id, DuesRecord.Status.UNPAID).stream().map(DuesRecord::getMemberId).toList();
-        if (unpaid.isEmpty()) return new ReminderResult(0);
-        Set<String> recipients = members.lockAllByIdIn(unpaid).stream()
-                .filter(m -> m.getRole().isAtLeast(Member.Role.USER)).map(Member::getStudentId).collect(Collectors.toSet());
+        Set<String> recipients = unpaidRecipients(id);
         if (recipients.isEmpty()) return new ReminderResult(0);
         notifications.notifyDuesReminder(recipients, actor, period.getName() + " 회비 납부 안내: 기한 " + period.getDueDate()
                 + ", " + period.getAmount() + "원. 회비 현황에서 확인해 주세요.");
@@ -181,6 +218,42 @@ public class DuesService {
         periods.saveAndFlush(period);
         audit.record(actor, "DUES_REMINDER", TARGET, String.valueOf(id), "sent=" + recipients.size(), null);
         return new ReminderResult(recipients.size());
+    }
+
+    /** Unpaid, not reported: someone who says they paid is not nagged. */
+    private Set<String> unpaidRecipients(Long periodId) {
+        List<Long> unpaid = records.findByPeriodIdAndStatus(periodId, DuesRecord.Status.UNPAID).stream().map(DuesRecord::getMemberId).toList();
+        if (unpaid.isEmpty()) return Set.of();
+        return members.lockAllByIdIn(unpaid).stream()
+                .filter(m -> m.getRole().isAtLeast(Member.Role.USER)).map(Member::getStudentId).collect(Collectors.toSet());
+    }
+
+    /** Periods whose deadline is 1 to 3 days away: the only ones the daily job may need to remind. */
+    @Transactional(readOnly = true)
+    public List<Long> periodsNearDeadline() {
+        LocalDate today = today();
+        return periods.findByDueDateBetween(today.plusDays(1), today.plusDays(3)).stream().map(DuesPeriod::getId).toList();
+    }
+
+    /**
+     * The automatic notice: once at 3 days (2 or 3 days left, so a missed run still catches up) and once at 1 day before
+     * the deadline. The marker is set only when someone was notified, under the same period lock as the manual reminder.
+     */
+    public int remindBeforeDeadline(Long id) {
+        DuesPeriod period = lockedPeriod(id);
+        LocalDate today = today();
+        long left = java.time.temporal.ChronoUnit.DAYS.between(today, period.getDueDate());
+        boolean lastNotice = left == 1;
+        if (!lastNotice && (left < 2 || left > 3)) return 0;
+        if ((lastNotice ? period.getReminder1dSentOn() : period.getReminder3dSentOn()) != null) return 0;
+        Set<String> recipients = unpaidRecipients(id);
+        if (recipients.isEmpty()) return 0;
+        notifications.notifyDuesReminder(recipients, null, period.getName() + " 회비 납부 기한이 " + left + "일 남았습니다 (" + period.getDueDate()
+                + ", " + period.getAmount() + "원). 회비 현황에서 확인해 주세요.");
+        if (lastNotice) period.setReminder1dSentOn(today); else period.setReminder3dSentOn(today);
+        periods.saveAndFlush(period);
+        audit.record(null, "DUES_AUTO_REMINDER", TARGET, String.valueOf(id), "daysLeft=" + left + "; sent=" + recipients.size(), null);
+        return recipients.size();
     }
 
     @Transactional(readOnly = true)
@@ -207,11 +280,11 @@ public class DuesService {
 
     public String csv(Long id, String actor) {
         period(id);
-        StringBuilder csv = new StringBuilder("studentId,name,role,status,paidOn,memo\r\n");
+        StringBuilder csv = new StringBuilder("studentId,name,role,status,paidOn,memo,reportNote\r\n");
         for (RecordView row : recordViews(id)) {
             csv.append(cell(row.studentId())).append(',').append(cell(row.name())).append(',').append(cell(row.role().name())).append(',')
                     .append(cell(row.status().name())).append(',').append(cell(row.paidOn() == null ? "" : row.paidOn().toString())).append(',')
-                    .append(cell(row.memo())).append("\r\n");
+                    .append(cell(row.memo())).append(',').append(cell(row.reportNote())).append("\r\n");
         }
         audit.record(actor, "DUES_EXPORT", TARGET, String.valueOf(id), "rows=" + recordViews(id).size(), null);
         return csv.toString();
@@ -244,9 +317,13 @@ public class DuesService {
         List<DuesRecord> rows = records.findByPeriodId(id);
         Map<Long, Member> byId = members.findAllById(rows.stream().map(DuesRecord::getMemberId).toList()).stream()
                 .collect(Collectors.toMap(Member::getId, Function.identity()));
+        Map<Long, Member> confirmers = members.findAllById(rows.stream().map(DuesRecord::getConfirmedBy).filter(Objects::nonNull).toList()).stream()
+                .collect(Collectors.toMap(Member::getId, Function.identity()));
         return rows.stream().filter(r -> byId.containsKey(r.getMemberId())).map(r -> {
             Member m = byId.get(r.getMemberId());
-            return new RecordView(r.getId(), m.getId(), m.getStudentId(), m.getName(), m.getRole(), r.getStatus(), r.getPaidOn(), r.getMemo(), r.getUpdatedAt());
+            Member by = r.getConfirmedBy() == null ? null : confirmers.get(r.getConfirmedBy());
+            return new RecordView(r.getId(), m.getId(), m.getStudentId(), m.getName(), m.getRole(), r.getStatus(), r.getPaidOn(), r.getPaidAmount(), r.getMemo(), r.getUpdatedAt(),
+                    r.getReportNote(), r.getReportedAt(), by == null ? null : by.getName());
         }).sorted(Comparator.comparing(RecordView::name, Comparator.nullsLast(String::compareTo)).thenComparing(RecordView::studentId)).toList();
     }
 
@@ -255,7 +332,11 @@ public class DuesService {
         return new PeriodSummary(p.getId(), p.getName(), p.getAmount(), p.getDueDate(), p.getGuideText(),
                 rows.stream().filter(r -> r.getStatus() == DuesRecord.Status.PAID).count(),
                 rows.stream().filter(r -> r.getStatus() == DuesRecord.Status.UNPAID).count(),
-                rows.stream().filter(r -> r.getStatus() == DuesRecord.Status.EXEMPT).count(), p.getLastRemindedOn());
+                rows.stream().filter(r -> r.getStatus() == DuesRecord.Status.EXEMPT).count(), p.getLastRemindedOn(),
+                // What was recorded at payment time; rows paid before that was stored count at the period's amount.
+                rows.stream().filter(r -> r.getStatus() == DuesRecord.Status.PAID).mapToLong(r -> r.getPaidAmount() != null ? r.getPaidAmount() : p.getAmount()).sum(),
+                p.getBankName(), p.getAccountNumber(), p.getAccountHolder(), p.getDepositFormat(),
+                rows.stream().filter(r -> r.getStatus() == DuesRecord.Status.REPORTED).count());
     }
 
     private void applyPeriod(DuesPeriod period, PeriodWrite write) {
@@ -263,8 +344,12 @@ public class DuesService {
         if (period.getName().isEmpty()) throw badRequest("이름을 입력해 주세요.");
         period.setAmount(write.amount());
         period.setDueDate(write.dueDate());
-        String guide = write.guideText() == null ? "" : write.guideText().trim();
-        period.setGuideText(guide.isEmpty() ? null : guide);
+        // An omitted field keeps what is stored; only an explicit empty string clears it.
+        period.setGuideText(keepOrSet(period.getGuideText(), write.guideText()));
+        period.setBankName(keepOrSet(period.getBankName(), write.bankName()));
+        period.setAccountNumber(keepOrSet(period.getAccountNumber(), write.accountNumber()));
+        period.setAccountHolder(keepOrSet(period.getAccountHolder(), write.accountHolder()));
+        period.setDepositFormat(keepOrSet(period.getDepositFormat(), write.depositFormat()));
         period.setUpdatedAt(LocalDateTime.now(clock));
     }
 
@@ -291,6 +376,13 @@ public class DuesService {
 
     private DuesPeriod period(Long id) {
         return periods.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회비 기간을 찾을 수 없습니다."));
+    }
+
+    private static String keepOrSet(String current, String incoming) { return incoming == null ? current : blankToNull(incoming); }
+
+    private static String blankToNull(String value) {
+        String trimmed = value == null ? "" : value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private LocalDate today() { return LocalDate.now(clock.withZone(SEOUL)); }

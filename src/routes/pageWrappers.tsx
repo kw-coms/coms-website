@@ -212,10 +212,9 @@ export function SettingsPage() {
 }
 
 export function DuesPage() {
-  const navigate = useNavigate()
   return (
     <PageShell wide>
-      <Dues onBack={() => navigate('/')} />
+      <Dues />
     </PageShell>
   )
 }

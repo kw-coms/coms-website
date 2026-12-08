@@ -273,6 +273,180 @@ class DuesIntegrationTest {
         assertThat(records.findAll().stream().filter(r -> r.getStatus() == DuesRecord.Status.PAID)).isEmpty();
     }
 
+    @Test void periodKeepsThePaymentGuideAndOnlyMembersSeeIt() throws Exception {
+        long id = createPeriod("2026 2학기");
+        mvc.perform(put("/api/admin/dues/periods/{id}", id).cookie(cookie(ADMIN)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"2026 2학기\",\"amount\":30000,\"dueDate\":\"2026-12-31\",\"bankName\":\" 국민 \",\"accountNumber\":\"000-00-0000\","
+                        + "\"accountHolder\":\"동아리\",\"depositFormat\":\"학번 이름\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.bankName").value("국민")).andExpect(jsonPath("$.guideText").value("국민 000-00"));
+        mvc.perform(get("/api/dues/me").cookie(cookie(ALICE))).andExpect(jsonPath("$[0].accountNumber").value("000-00-0000"))
+                .andExpect(jsonPath("$[0].accountHolder").value("동아리")).andExpect(jsonPath("$[0].depositFormat").value("학번 이름"));
+        mvc.perform(get("/api/dues/me")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/dues/me/{id}/report", id).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
+    }
+
+    @Test void aMemberReportsOnlyTheirOwnRowAndStaffConfirmIt() throws Exception {
+        long id = createPeriod("2026 2학기");
+        report(id, ALICE, "{\"note\":\"앨리스가 보낸 메모\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REPORTED")).andExpect(jsonPath("$.reportNote").value("앨리스가 보낸 메모"));
+        // member B neither sees nor changes A's report
+        String bob = mvc.perform(get("/api/dues/me").cookie(cookie(BOB))).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].status").value("UNPAID")).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(bob).doesNotContain("앨리스");
+        String alice = mvc.perform(get("/api/dues/me").cookie(cookie(ALICE))).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(alice).doesNotContain(BOB).doesNotContain("memo\"").doesNotContain("studentId");
+        report(id, BOB, "{}").andExpect(status().isOk());
+        assertThat(records.findByPeriodIdAndMemberId(id, memberId(ALICE)).orElseThrow().getReportNote()).isEqualTo("앨리스가 보낸 메모");
+        // a member with no row in the period cannot report into it; a bad body is rejected
+        report(id, ASSOCIATE, "{}").andExpect(status().isNotFound());
+        report(id, ALICE, "{\"note\":\"" + "가".repeat(201) + "\"}").andExpect(status().isBadRequest());
+        // staff cannot fake a report, and the reported row is not nagged
+        bulk(id, "REPORTED", "", BOB).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/admin/dues/periods/{id}", id).cookie(cookie(ADMIN))).andExpect(jsonPath("$.period.reported").value(2))
+                .andExpect(jsonPath("$.records[?(@.studentId=='" + ALICE + "')].reportNote").value("앨리스가 보낸 메모"));
+        mvc.perform(post("/api/admin/dues/periods/{id}/remind", id).cookie(cookie(ADMIN)).header("Origin", ORIGIN))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.sent").value(2)); // ADMIN and OFFICER only
+        assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(ALICE)).isEmpty();
+        // confirming keeps the report, records who confirmed, and a paid row cannot be reported again
+        bulk(id, "PAID", "", ALICE).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/dues/periods/{id}", id).cookie(cookie(ADMIN)))
+                .andExpect(jsonPath("$.records[?(@.studentId=='" + ALICE + "')].confirmedByName").value("회장"))
+                .andExpect(jsonPath("$.records[?(@.studentId=='" + ALICE + "')].reportNote").value("앨리스가 보낸 메모"));
+        report(id, ALICE, "{}").andExpect(status().isConflict());
+        // sending the report back to unpaid closes it
+        bulk(id, "UNPAID", "", BOB).andExpect(status().isOk());
+        DuesRecord bobRow = records.findByPeriodIdAndMemberId(id, memberId(BOB)).orElseThrow();
+        assertThat(bobRow.getStatus()).isEqualTo(DuesRecord.Status.UNPAID);
+        assertThat(bobRow.getReportedAt()).isNull();
+        bulk(id, "EXEMPT", "", OFFICER).andExpect(status().isOk());
+        report(id, OFFICER, "{}").andExpect(status().isConflict());
+    }
+
+    @Test void staffRoutesStayClosedToMembersIncludingTheNewOnes() throws Exception {
+        long id = createPeriod("2026 2학기");
+        mvc.perform(post("/api/admin/dues/periods/{id}/remind", id).cookie(cookie(ALICE)).header("Origin", ORIGIN)).andExpect(status().isForbidden());
+        mvc.perform(put("/api/admin/dues/periods/{id}/records", id).cookie(cookie(ALICE)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"recordIds\":[" + recordId(id, ALICE) + "],\"status\":\"PAID\"}")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/dues/periods/{id}/export.csv", id).cookie(cookie(ALICE))).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/admin/dues/periods/{id}", id).cookie(cookie(ALICE)).header("Origin", ORIGIN)).andExpect(status().isForbidden());
+        assertThat(records.findByPeriodIdAndMemberId(id, memberId(ALICE)).orElseThrow().getStatus()).isEqualTo(DuesRecord.Status.UNPAID);
+    }
+
+    @Test void deadlineRemindersGoOutOnceAt3DaysAndOnceAt1DayToTheUnpaidOnly() throws Exception {
+        long id = createPeriod("2026 2학기"); // due 2026-12-31
+        bulk(id, "PAID", "", ALICE).andExpect(status().isOk());
+        report(id, BOB, "{}").andExpect(status().isOk());
+        clock.at("2026-12-26T09:00:00+09:00");
+        assertThat(dues.periodsNearDeadline()).isEmpty();
+        assertThat(dues.remindBeforeDeadline(id)).isZero();
+        clock.at("2026-12-28T09:00:00+09:00");
+        assertThat(dues.periodsNearDeadline()).containsExactly(id);
+        assertThat(dues.remindBeforeDeadline(id)).isEqualTo(2); // ADMIN and OFFICER: paid and reported members are left alone
+        assertThat(dues.remindBeforeDeadline(id)).isZero();
+        assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(OFFICER))
+                .anyMatch(n -> n.getType() == Notification.Type.DUES_REMINDER && n.getMessage().contains("3일 남았습니다"));
+        assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(BOB)).isEmpty();
+        assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(ALICE)).isEmpty();
+        clock.at("2026-12-29T09:00:00+09:00");
+        assertThat(dues.remindBeforeDeadline(id)).isZero(); // 2 days left: the 3-day notice was already sent
+        clock.at("2026-12-30T09:00:00+09:00");
+        assertThat(dues.remindBeforeDeadline(id)).isEqualTo(2);
+        assertThat(dues.remindBeforeDeadline(id)).isZero();
+        assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(OFFICER).stream().filter(n -> n.getType() == Notification.Type.DUES_REMINDER)).hasSize(2);
+        clock.at("2026-12-31T09:00:00+09:00");
+        assertThat(dues.periodsNearDeadline()).isEmpty();
+        // the manual daily reminder is a separate allowance
+        mvc.perform(post("/api/admin/dues/periods/{id}/remind", id).cookie(cookie(ADMIN)).header("Origin", ORIGIN)).andExpect(status().isOk());
+    }
+
+    @Test void accountDeletionAlsoRemovesTheReportAndItsAuditTrail() throws Exception {
+        long id = createPeriod("2026 2학기");
+        report(id, ALICE, "{\"note\":\"비밀 메모\"}").andExpect(status().isOk());
+        long aliceId = memberId(ALICE);
+        assertThat(audits.findAll()).anyMatch(a -> "DUES_REPORT".equals(a.getAction()) && a.getDetail().startsWith("member=" + aliceId + ";"));
+        adminService.deleteByStudentId(ALICE);
+        em.flush();
+        em.clear();
+        assertThat(records.findByMemberId(aliceId)).isEmpty();
+        assertThat(records.findAll()).noneMatch(r -> "비밀 메모".equals(r.getReportNote()));
+        var lines = audits.findAll().stream().filter(a -> "DUES_REPORT".equals(a.getAction())).toList();
+        assertThat(lines).hasSize(1);
+        assertThat(lines.get(0).getDetail()).doesNotContain(String.valueOf(aliceId)).doesNotContain("REPORTED");
+        assertThat(lines.get(0).getActorStudentId()).isNull();
+    }
+
+    @Test void aPeriodUpdateThatOmitsGuideFieldsKeepsThemAndOnlyAnEmptyStringClears() throws Exception {
+        long id = createPeriod("2026 2학기");
+        String head = "{\"name\":\"2026 2학기\",\"amount\":30000,\"dueDate\":\"2026-12-31\"";
+        mvc.perform(put("/api/admin/dues/periods/{id}", id).cookie(cookie(ADMIN)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content(head + ",\"bankName\":\"국민\",\"accountNumber\":\"111\"}")).andExpect(status().isOk());
+        mvc.perform(put("/api/admin/dues/periods/{id}", id).cookie(cookie(ADMIN)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content(head + "}")).andExpect(status().isOk()).andExpect(jsonPath("$.bankName").value("국민"))
+                .andExpect(jsonPath("$.accountNumber").value("111")).andExpect(jsonPath("$.guideText").value("국민 000-00"));
+        mvc.perform(put("/api/admin/dues/periods/{id}", id).cookie(cookie(ADMIN)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content(head + ",\"accountNumber\":\"  \"}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.accountNumber").doesNotExist()).andExpect(jsonPath("$.bankName").value("국민"));
+    }
+
+    @Test void movingTheDeadlineReopensTheAutomaticReminders() throws Exception {
+        long id = createPeriod("2026 2학기"); // due 2026-12-31
+        clock.at("2026-12-28T09:00:00+09:00");
+        assertThat(dues.remindBeforeDeadline(id)).isPositive();
+        assertThat(dues.remindBeforeDeadline(id)).isZero();
+        mvc.perform(put("/api/admin/dues/periods/{id}", id).cookie(cookie(ADMIN)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"2026 2학기\",\"amount\":30000,\"dueDate\":\"2027-01-01\"}")).andExpect(status().isOk());
+        assertThat(dues.remindBeforeDeadline(id)).isZero(); // 4 days left
+        clock.at("2026-12-29T09:00:00+09:00");
+        assertThat(dues.remindBeforeDeadline(id)).isPositive(); // the new deadline's 3-day notice
+        // an edit that keeps the deadline does not reopen anything
+        mvc.perform(put("/api/admin/dues/periods/{id}", id).cookie(cookie(ADMIN)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"이름만\",\"amount\":30000,\"dueDate\":\"2027-01-01\"}")).andExpect(status().isOk());
+        assertThat(dues.remindBeforeDeadline(id)).isZero();
+    }
+
+    @Test void aSecondReportOnAReportedRowIsRefused() throws Exception {
+        long id = createPeriod("2026 2학기");
+        report(id, ALICE, "{\"note\":\"첫 신고\"}").andExpect(status().isOk());
+        report(id, ALICE, "{\"note\":\"덮어쓰기\"}").andExpect(status().isConflict());
+        assertThat(records.findByPeriodIdAndMemberId(id, memberId(ALICE)).orElseThrow().getReportNote()).isEqualTo("첫 신고");
+    }
+
+    @Test void confirmerAndPaidAmountAreFixedWhenTheRowBecomesPaidAndOneClickConfirmChecksTheReport() throws Exception {
+        long id = createPeriod("2026 2학기");
+        Member second = save("2026120010", "부회장", Member.Role.ADMIN);
+        report(id, ALICE, "{}").andExpect(status().isOk());
+        String reportedAt = json.readTree(mvc.perform(get("/api/admin/dues/periods/{id}", id).cookie(cookie(ADMIN))).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .get("records").findValuesAsText("reportedAt").stream().filter(v -> v != null && !v.equals("null")).findFirst().orElseThrow();
+        long aliceRow = recordId(id, ALICE);
+        String wrong = "{\"recordIds\":[" + aliceRow + "],\"status\":\"PAID\",\"expectedReportedAt\":\"2020-01-01T00:00:00\"}";
+        mvc.perform(put("/api/admin/dues/periods/{id}/records", id).cookie(cookie(ADMIN)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(wrong))
+                .andExpect(status().isConflict());
+        String confirm = "{\"recordIds\":[" + aliceRow + "],\"status\":\"PAID\",\"expectedReportedAt\":\"" + reportedAt + "\"}";
+        mvc.perform(put("/api/admin/dues/periods/{id}/records", id).cookie(cookie(ADMIN)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(confirm))
+                .andExpect(status().isOk());
+        // a second officer clicking the same stale button is told someone else got there first
+        mvc.perform(put("/api/admin/dues/periods/{id}/records", id).cookie(cookie(second.getStudentId())).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(confirm))
+                .andExpect(status().isConflict());
+        // editing the paid row later, by someone else and after the fee changed, keeps confirmer and amount
+        mvc.perform(put("/api/admin/dues/periods/{id}", id).cookie(cookie(ADMIN)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"2026 2학기\",\"amount\":50000,\"dueDate\":\"2026-12-31\"}")).andExpect(status().isOk());
+        mvc.perform(put("/api/admin/dues/periods/{id}/records", id).cookie(cookie(second.getStudentId())).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"recordIds\":[" + aliceRow + "],\"status\":\"PAID\",\"memo\":\"메모만\"}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.period.collected").value(30000));
+        DuesRecord row = records.findById(aliceRow).orElseThrow();
+        assertThat(row.getConfirmedBy()).isEqualTo(memberId(ADMIN));
+        assertThat(row.getPaidAmount()).isEqualTo(30000);
+        // a row marked paid after the fee change records the new fee
+        bulk(id, "PAID", "", BOB).andExpect(status().isOk()).andExpect(jsonPath("$.period.collected").value(80000));
+        bulk(id, "UNPAID", "", BOB).andExpect(status().isOk()).andExpect(jsonPath("$.period.collected").value(30000));
+        assertThat(records.findById(recordId(id, BOB)).orElseThrow().getPaidAmount()).isNull();
+    }
+
+    private ResultActions report(long period, String studentId, String body) throws Exception {
+        return mvc.perform(post("/api/dues/me/{id}/report", period).cookie(cookie(studentId)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
     private ResultActions bulk(long period, String status, String extra, String... students) throws Exception {
         StringBuilder ids = new StringBuilder();
         for (String student : students) ids.append(ids.length() == 0 ? "" : ",").append(recordId(period, student));
