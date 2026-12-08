@@ -38,6 +38,8 @@ public class RoomBookingService {
     static final Duration MAX_LENGTH = Duration.ofHours(3);
     static final int MAX_DAYS_AHEAD = 14;
     static final int MAX_UPCOMING = 3;
+    /** Requests a member may create in any rolling 24 hours, whatever became of them. */
+    static final int MAX_REQUESTS_PER_DAY = 10;
     static final LocalTime OPEN_AT = LocalTime.of(9, 0);
     static final LocalTime CLOSE_AT = LocalTime.of(22, 0);
     private static final int MAX_SPAN_DAYS = 31;
@@ -86,7 +88,7 @@ public class RoomBookingService {
             boolean named = manager || mine || (full && b.getEndAt().isAfter(now));
             Member who = people.get(b.getMemberId());
             String name = !named ? null : who == null || who.getName() == null || who.getName().isBlank() ? "회원" : who.getName().trim();
-            return dto(b, name, named ? b.getPurpose() : "", mine, named);
+            return dto(b, name, named ? b.getPurpose() : "", mine, named, now);
         }).toList();
         List<BookingDto.Block> blocked = blocks.findOverlapping(start, end).stream()
                 .map(b -> new BookingDto.Block(b.getId(), b.getStartAt(), b.getEndAt(), b.getReason())).toList();
@@ -104,6 +106,9 @@ public class RoomBookingService {
         // The clock is read only now that the lock is held, so waiting for it cannot let a slot slip past its start.
         LocalDateTime now = LocalDateTime.now(clock);
         validateTime(start, end, now);
+        if (bookings.countByMemberIdAndCreatedAtAfter(member.getId(), now.minusHours(24)) >= MAX_REQUESTS_PER_DAY) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "하루에 보낼 수 있는 예약 요청은 " + MAX_REQUESTS_PER_DAY + "건까지입니다. 내일 다시 요청해 주세요.");
+        }
         if (bookings.countUpcoming(member.getId(), now) >= MAX_UPCOMING) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "앞으로 남은 예약은 최대 " + MAX_UPCOMING + "건까지입니다. 지난 예약이 끝나거나 하나를 취소해 주세요.");
         }
@@ -112,7 +117,7 @@ public class RoomBookingService {
         RoomBooking saved = bookings.save(new RoomBooking(member.getId(), start, end, purpose, now));
         String who = displayName(member);
         notifyManagers(member.getId(), "예약 요청이 들어왔습니다: " + who + " " + when(start, end));
-        return dto(saved, who, purpose, true, true);
+        return dto(saved, who, purpose, true, true, null);
     }
 
     /** Officers' queue: undecided requests that have not started, oldest first. */
@@ -121,7 +126,7 @@ public class RoomBookingService {
         List<RoomBooking> list = bookings.findByStatusAndStartAtAfterOrderByCreatedAtAscIdAsc(RoomBooking.Status.REQUESTED, LocalDateTime.now(clock));
         Map<Long, Member> people = members.findAllById(list.stream().map(RoomBooking::getMemberId).distinct().toList()).stream()
                 .collect(Collectors.toMap(Member::getId, Function.identity()));
-        return list.stream().map(b -> dto(b, people.containsKey(b.getMemberId()) ? displayName(people.get(b.getMemberId())) : "회원", b.getPurpose(), false, true)).toList();
+        return list.stream().map(b -> dto(b, people.containsKey(b.getMemberId()) ? displayName(people.get(b.getMemberId())) : "회원", b.getPurpose(), false, true, null)).toList();
     }
 
     public BookingDto.Booking approve(String managerStudentId, Long bookingId) {
@@ -132,7 +137,7 @@ public class RoomBookingService {
         // An officer may approve their own request: this is a small club and the president books the room too.
         booking.approve(manager.getId(), LocalDateTime.now(clock));
         notifyOwner(booking, "예약이 승인됐습니다: " + when(booking.getStartAt(), booking.getEndAt()));
-        return dto(booking, ownerName(booking), booking.getPurpose(), false, true);
+        return dto(booking, ownerName(booking), booking.getPurpose(), false, true, null);
     }
 
     public BookingDto.Booking reject(String managerStudentId, Long bookingId, BookingDto.RejectRequest request) {
@@ -144,7 +149,7 @@ public class RoomBookingService {
         requireUndecidedAndNotStarted(booking);
         booking.reject(manager.getId(), LocalDateTime.now(clock), reason.isEmpty() ? null : reason);
         notifyOwner(booking, "예약 요청이 거절됐습니다: " + when(booking.getStartAt(), booking.getEndAt()) + (reason.isEmpty() ? "" : " (사유: " + reason + ")"));
-        return dto(booking, ownerName(booking), booking.getPurpose(), false, true);
+        return dto(booking, ownerName(booking), booking.getPurpose(), false, true, null);
     }
 
     /** Every few minutes: requests whose start passed without a decision expire and free their slot. */
@@ -243,8 +248,10 @@ public class RoomBookingService {
     }
 
     /** {@code named}: the viewer may see who asked; only then is the request time shown. */
-    private static BookingDto.Booking dto(RoomBooking b, String name, String purpose, boolean mine, boolean named) {
-        return new BookingDto.Booking(b.getId(), b.getStartAt(), b.getEndAt(), name, purpose, mine, b.getStatus().name(), b.getRejectReason(), named ? b.getCreatedAt() : null);
+    private static BookingDto.Booking dto(RoomBooking b, String name, String purpose, boolean mine, boolean named, LocalDateTime now) {
+        // A request whose start has passed no longer holds its slot, so it reads as expired before the job gets to it.
+        boolean lapsed = now != null && b.getStatus() == RoomBooking.Status.REQUESTED && !b.getStartAt().isAfter(now);
+        return new BookingDto.Booking(b.getId(), b.getStartAt(), b.getEndAt(), name, purpose, mine, lapsed ? RoomBooking.Status.EXPIRED.name() : b.getStatus().name(), b.getRejectReason(), named ? b.getCreatedAt() : null);
     }
 
     private static String displayName(Member m) {

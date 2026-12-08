@@ -24,6 +24,8 @@ public interface RoomBookingRepository extends JpaRepository<RoomBooking, Long> 
     @Query("select count(b) from RoomBooking b where b.memberId = :member and b.endAt > :now and (b.status = com.coms.backend.domain.RoomBooking.Status.APPROVED or (b.status = com.coms.backend.domain.RoomBooking.Status.REQUESTED and b.startAt > :now))")
     long countUpcoming(@Param("member") Long memberId, @Param("now") LocalDateTime now);
 
+    long countByMemberIdAndCreatedAtAfter(Long memberId, LocalDateTime since);
+
     /** Oldest first. */
     List<RoomBooking> findByStatusAndStartAtAfterOrderByCreatedAtAscIdAsc(RoomBooking.Status status, LocalDateTime now);
 

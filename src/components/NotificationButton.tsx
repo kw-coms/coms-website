@@ -74,6 +74,8 @@ export default function NotificationButton({ alignLeft = false, variant = 'icon'
       btnRef.current?.focus()
     } else if (item.type === 'STUDY_ACTIVITY' && /^\/(study\/)?groups\/[1-9]\d*(\?notice=[1-9]\d*)?$/.test(item.acceptUrl || '')) {
       navigate(item.acceptUrl)
+    } else if (item.type === 'STUDY_ACTIVITY' && item.acceptUrl === '/booking') {
+      navigate('/booking')
     } else if (item.type === 'DUES_REMINDER') {
       navigate('/dues')
     } else if (item.type === 'COMMUNITY_POST_DELETED') {
@@ -246,7 +248,7 @@ export default function NotificationButton({ alignLeft = false, variant = 'icon'
                     )}
                     <span className={`block ${item.read ? 'font-medium' : 'font-bold'}`}>{item.message}</span>
                     {item.acceptUrl && (
-                      <span className="mt-1 block text-[11px] font-bold text-[var(--app-accent-text)]">눌러서 수락하러 가기 →</span>
+                      <span className="mt-1 block text-[11px] font-bold text-[var(--app-accent-text)]">{item.acceptUrl === '/booking' ? '예약 현황 보기 →' : '눌러서 수락하러 가기 →'}</span>
                     )}
                     <span className="mt-1 block text-[11px] text-[var(--theme-body-muted)]">{new Date(item.createdAt).toLocaleString('ko-KR')}</span>
                   </span>

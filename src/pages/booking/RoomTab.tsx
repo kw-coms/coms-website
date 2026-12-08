@@ -9,7 +9,7 @@ import {
   type RoomBlock, type RoomBooking, type RoomBookingStatus,
 } from '../../services/bookingApi'
 import {
-  addDays, addMinutes, CLOSE_HOUR, currentSlot, dayLabel, endTimesFrom, halfHours, lengthsFrom, OPEN_HOUR, seoulToday, timeOf, VIEW_AHEAD_DAYS,
+  addDays, addMinutes, CLOSE_HOUR, dayLabel, endTimesFrom, halfHours, lengthsFrom, OPEN_HOUR, seoulMinute, seoulToday, timeOf, VIEW_AHEAD_DAYS,
   minutesBetween, scheduleFrom, VIEW_BACK_DAYS, weekday, weekStart,
 } from '../../utils/bookingTime'
 
@@ -31,7 +31,8 @@ export default function RoomTab({ manager }: { manager: boolean }) {
   const reqDays = 7 - minutesBetween(from, reqFrom) / 1440
   const query = useQuery({ queryKey: ['booking', 'room', reqFrom, reqDays], queryFn: () => getRoomSchedule(reqFrom, reqDays) })
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(from, i)), [from])
-  const nowSlot = currentSlot()
+  // The server accepts only a start strictly after now, so a slot that has begun is no longer offered.
+  const nowMinute = seoulMinute()
   // Members may look back a week at most; nobody looks more than two months ahead (the server answers 400 beyond that).
   const canGoBack = manager || addDays(from, -1) >= addDays(today, -VIEW_BACK_DAYS)
   const canGoForward = addDays(from, 7) <= addDays(today, VIEW_AHEAD_DAYS)
@@ -74,12 +75,12 @@ export default function RoomTab({ manager }: { manager: boolean }) {
       const mark = pendingState ? <Clock size={12} className="bk-clock" aria-hidden="true" /> : null
       const cls = `bk-cell bk-booked${pendingState ? ' bk-pending' : ''}${booking.mine ? ' bk-mine' : ''}`
       // A booking that has started can no longer be cancelled by its owner (the server refuses); officers still can.
-      if ((booking.mine && booking.startAt.slice(0, 16) > nowSlot) || manager) {
+      if ((booking.mine && booking.startAt.slice(0, 16) > nowMinute) || manager) {
         return <button type="button" className={cls} aria-label={`${who}${state} 예약 취소, ${dayLabel(day)} ${time}`} onClick={() => askCancel(booking)}>{mark}{label}</button>
       }
       return <div className={cls} aria-label={`${who}${state} 예약, ${dayLabel(day)} ${time}`}>{mark}{label}</div>
     }
-    if (slot < nowSlot) return <div className="bk-cell bk-past" aria-hidden="true" />
+    if (slot <= nowMinute) return <div className="bk-cell bk-past" aria-hidden="true" />
     if (!canBook || lengthsFrom(slot).length === 0) return <div className="bk-cell bk-free bk-static" aria-hidden="true" />
     return <button type="button" className={`bk-cell bk-free${pick === slot ? ' bk-picked' : ''}`} aria-label={`${dayLabel(day)} ${time} 예약하기`} onClick={() => setPick(slot)} />
   }
@@ -98,6 +99,7 @@ export default function RoomTab({ manager }: { manager: boolean }) {
       {pick && canBook && (
         <form className="bk-pick" aria-label="예약 요청하기" onSubmit={(event) => {
           event.preventDefault()
+          if (pick <= seoulMinute()) { setPick(null); showToast({ message: '이미 시작한 시간은 요청할 수 없습니다. 다른 시간을 골라 주세요.', tone: 'error' }); return }
           book.mutate({ startAt: `${pick}:00`, endAt: `${addMinutes(pick, length)}:00`, purpose: purpose.trim() })
         }}>
           <p className="font-bold">{pick.slice(5, 10).replace('-', '/')} {timeOf(pick)}부터 {timeOf(addMinutes(pick, length))}까지</p>
@@ -160,7 +162,10 @@ export default function RoomTab({ manager }: { manager: boolean }) {
 
 /** Officers: undecided requests, oldest first. Approving can never clash, because a request already holds its slot. */
 function PendingQueue({ onChanged, fail }: { onChanged: () => void; fail: (err: Error) => void }) {
-  const pending = useQuery({ queryKey: ['booking', 'room', 'pending'], queryFn: listPendingRoomBookings })
+  const pending = useQuery({ queryKey: ['booking', 'room', 'pending'], queryFn: listPendingRoomBookings,
+    // Keep the queue fresh while the officer has the page open; a hidden tab does not poll.
+    refetchInterval: () => (document.visibilityState === 'visible' ? 30_000 : false),
+  })
   const done = (message: string) => () => { showToast({ message, tone: 'success' }); onChanged() }
   const approve = useMutation({ mutationFn: approveRoomBooking, onSuccess: done('승인했습니다.'), onError: fail })
   const reject = useMutation({ mutationFn: ({ id, reason }: { id: number; reason: string }) => rejectRoomBooking(id, reason), onSuccess: done('거절했습니다.'), onError: fail })
@@ -171,7 +176,10 @@ function PendingQueue({ onChanged, fail }: { onChanged: () => void; fail: (err: 
   const list = pending.data ?? []
   return (
     <section aria-label="운영진: 승인 대기" className="bk-manager">
+      <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-base font-bold">운영진: 승인 대기 {list.length > 0 && <span className="bk-chip">{list.length}</span>}</h2>
+        <button type="button" className="apple-action-secondary min-h-11 px-3 text-sm" disabled={pending.isFetching} onClick={() => pending.refetch()}>새로고침</button>
+      </div>
       {pending.isError && <ErrorState message="승인 대기 목록을 불러오지 못했습니다." onRetry={() => pending.refetch()} />}
       {pending.data && list.length === 0 && <p className="mt-1 text-sm text-[var(--app-muted)]">승인을 기다리는 요청이 없습니다.</p>}
       <ul className="mt-2 grid gap-2">

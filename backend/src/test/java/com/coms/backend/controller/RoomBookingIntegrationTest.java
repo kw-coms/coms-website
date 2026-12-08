@@ -50,7 +50,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "jwt.secret=test-secret-key-with-at-least-32-chars",
         "cors.allowed-origins=https://coms.kw.ac.kr",
-        "storage.location=./build/test-uploads/booking"
+        "storage.location=./build/test-uploads/booking",
+        "coms.booking.expire-cron=-"
 })
 @AutoConfigureMockMvc
 class RoomBookingIntegrationTest extends StudyConcurrencyDatabase {
@@ -233,7 +234,7 @@ class RoomBookingIntegrationTest extends StudyConcurrencyDatabase {
         LocalDate past = LocalDate.now(clock).minusDays(2);
         Long owner = memberRepository.findByStudentId(MEMBER).orElseThrow().getId();
         RoomBooking happened = new RoomBooking(owner, past.atTime(10, 0), past.atTime(11, 0), "지난 스터디", LocalDateTime.now(clock).minusDays(5));
-        happened.approve(1L, LocalDateTime.now(clock).minusDays(4));
+        happened.approve(officerId(), LocalDateTime.now(clock).minusDays(4));
         bookingRepository.save(happened);
         book(MEMBER, at(10, 0), at(11, 0), "다음 스터디").andExpect(status().isCreated());
         String from = past.toString();
@@ -306,6 +307,7 @@ class RoomBookingIntegrationTest extends StudyConcurrencyDatabase {
     void aNewRequestIsPendingHoldsItsSlotAndTellsTheOfficers() throws Exception {
         book(MEMBER, at(10, 0), at(11, 0), "스터디").andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("REQUESTED"));
         assertThat(bookingRepository.findAll().get(0).getStatus()).isEqualTo(RoomBooking.Status.REQUESTED);
+        assertThat(jdbc.queryForObject("SELECT status FROM room_bookings", String.class)).isEqualTo("REQUESTED");
         book(OTHER, at(10, 30), at(11, 30), "").andExpect(status().isConflict());
         assertThat(notificationRepository.findAll()).extracting(n -> n.getRecipientStudentId()).contains(OFFICER, VICE).doesNotContain(MEMBER);
         var shown = schedule(OTHER, day.toString(), 1).get("bookings");
@@ -389,7 +391,7 @@ class RoomBookingIntegrationTest extends StudyConcurrencyDatabase {
         Long owner = memberRepository.findByStudentId(MEMBER).orElseThrow().getId();
         LocalDateTime now = LocalDateTime.now(clock);
         RoomBooking rejected = new RoomBooking(owner, now.plusHours(5), now.plusHours(6), "", now);
-        rejected.reject(1L, now, "사유");
+        rejected.reject(officerId(), now, "사유");
         RoomBooking cancelled = new RoomBooking(owner, now.plusHours(7), now.plusHours(8), "", now);
         cancelled.cancel();
         for (RoomBooking b : List.of(rejected, cancelled)) {
@@ -420,8 +422,13 @@ class RoomBookingIntegrationTest extends StudyConcurrencyDatabase {
         bookingRepository.save(new RoomBooking(owner, now.minusMinutes(20), now.plusMinutes(40), "", now.minusHours(1)));
         for (int i = 1; i <= 3; i++) book(MEMBER, day.plusDays(i).atTime(10, 0), day.plusDays(i).atTime(11, 0), "").andExpect(status().isCreated());
         book(MEMBER, day.plusDays(4).atTime(10, 0), day.plusDays(4).atTime(11, 0), "").andExpect(status().isBadRequest());
-        // The undecided request that already started holds no slot for anyone else.
-        assertThat(service.block(OFFICER, new BookingDto.BlockRequest(day.plusDays(5).atTime(10, 0), day.plusDays(5).atTime(11, 0), "")).id()).isNotNull();
+        // The undecided request that already started holds no slot for anyone else, while an approved one does.
+        LocalDateTime from = now.minusMinutes(20);
+        assertThat(bookingRepository.findOverlapping(from, from.plusMinutes(10), now)).isEmpty();
+        RoomBooking approved = new RoomBooking(owner, now.minusMinutes(20), now.plusMinutes(40), "", now.minusHours(1));
+        approved.approve(officerId(), now.minusMinutes(30));
+        bookingRepository.save(approved);
+        assertThat(bookingRepository.findOverlapping(from, from.plusMinutes(10), now)).hasSize(1);
     }
 
     @Test
@@ -473,6 +480,35 @@ class RoomBookingIntegrationTest extends StudyConcurrencyDatabase {
         List<Integer> results = runTogether(List.of(() -> bookDirect(MEMBER, at(10, 0), at(11, 0)), () -> bookDirect(OTHER, at(10, 30), at(11, 30))));
         assertThat(results).containsExactlyInAnyOrder(201, 409);
         assertThat(holding()).isEqualTo(1);
+    }
+
+    @Test
+    void aMemberMayCreateOnlyTenRequestsInADayWhateverBecameOfThem() throws Exception {
+        Long owner = memberRepository.findByStudentId(MEMBER).orElseThrow().getId();
+        LocalDateTime now = LocalDateTime.now(clock);
+        for (int i = 0; i < 10; i++) {
+            RoomBooking b = new RoomBooking(owner, now.plusDays(3), now.plusDays(3).plusHours(1), "", now.minusHours(2));
+            b.cancel();
+            bookingRepository.save(b);
+        }
+        book(MEMBER, at(10, 0), at(11, 0), "").andExpect(status().isTooManyRequests());
+        // Another member is unaffected.
+        book(OTHER, at(10, 0), at(11, 0), "").andExpect(status().isCreated());
+    }
+
+    @Test
+    void aLapsedPendingRequestReadsAsExpiredToItsOwner() throws Exception {
+        Long owner = memberRepository.findByStudentId(MEMBER).orElseThrow().getId();
+        LocalDateTime now = LocalDateTime.now(clock);
+        bookingRepository.save(new RoomBooking(owner, now.minusMinutes(20), now.plusMinutes(40), "", now.minusHours(1)));
+        var mine = schedule(MEMBER, now.toLocalDate().toString(), 2).get("bookings");
+        assertThat(mine.size()).isEqualTo(1);
+        assertThat(mine.get(0).get("status").asText()).isEqualTo("EXPIRED");
+        assertThat(schedule(OTHER, now.toLocalDate().toString(), 2).get("bookings").size()).isZero();
+    }
+
+    private Long officerId() {
+        return memberRepository.findByStudentId(OFFICER).orElseThrow().getId();
     }
 
     private long holding() {

@@ -134,6 +134,20 @@ test('an officer approves or rejects (with a reason) a pending room request from
   expect(calls).toEqual([['approve', '1'], ['reject', '2', '행사 준비']])
 })
 
+test('a booking request or decision alert opens the booking page', async ({ page }) => {
+  await asMember(page)
+  await mockRoom(page, { bookings: [], blocks: [] })
+  await page.route('**/api/notifications', (route) => route.fulfill({ json: [
+    { id: 41, type: 'STUDY_ACTIVITY', message: '예약이 승인됐습니다: 2030-01-07 10:00~11:00', acceptUrl: '/booking', read: false, createdAt: '2030-01-06T09:00:00' },
+  ] }))
+  await page.route('**/api/notifications/summary', (route) => route.fulfill({ json: { unreadCount: 1 } }))
+  await page.route('**/api/notifications/41/read', (route) => route.fulfill({ json: {} }))
+  await page.goto('/')
+  await page.getByRole('button', { name: /^알림/ }).first().click()
+  await page.getByRole('button', { name: /예약이 승인됐습니다/ }).click()
+  await expect(page).toHaveURL(/\/booking$/)
+})
+
 test('an associate sees both tabs read-only: no bookable cells, no borrow button, no names', async ({ page }) => {
   await asAssociate(page)
   const day = thisMonday()

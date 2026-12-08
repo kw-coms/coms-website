@@ -37,7 +37,13 @@ class PostgresBookingMigrationTest {
                 .hasMessageContaining("equipment_loans_status_check");
         assertThatThrownBy(() -> jdbc.update("INSERT INTO equipment_loans(equipment_id,member_id,start_date,due_date,status,requested_at) VALUES (?,?,CURRENT_DATE,CURRENT_DATE - 1,'REQUESTED',now())", equipmentId, memberId))
                 .hasMessageContaining("ck_equipment_loans_dates");
-        assertThatThrownBy(() -> jdbc.update("INSERT INTO room_bookings(member_id,start_at,end_at,created_at) VALUES (?,TIMESTAMP '2030-01-01 10:00',TIMESTAMP '2030-01-01 10:00',now())", memberId))
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO room_bookings(member_id,start_at,end_at,created_at,status) VALUES (?,TIMESTAMP '2030-01-01 10:00',TIMESTAMP '2030-01-01 10:00',now(),'REQUESTED')", memberId))
+                .hasMessageContaining("ck_room_bookings_interval");
+        // The default stays so that older app images, which insert without a status, keep working after a rollback.
+        jdbc.update("INSERT INTO room_bookings(member_id,start_at,end_at,created_at) VALUES (?,TIMESTAMP '2030-03-01 10:00',TIMESTAMP '2030-03-01 11:00',now())", memberId);
+        assertThat(jdbc.queryForObject("SELECT status FROM room_bookings WHERE start_at = TIMESTAMP '2030-03-01 10:00'", String.class)).isEqualTo("APPROVED");
+        jdbc.update("DELETE FROM room_bookings WHERE start_at = TIMESTAMP '2030-03-01 10:00'");
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO room_bookings(member_id,start_at,end_at,created_at,status) VALUES (?,TIMESTAMP '2030-01-01 10:00',TIMESTAMP '2030-01-01 10:00',now(),'REQUESTED')", memberId))
                 .hasMessageContaining("ck_room_bookings_interval");
         assertThatThrownBy(() -> jdbc.update("INSERT INTO room_bookings(member_id,start_at,end_at,created_at) VALUES (?,TIMESTAMP '2030-01-01 10:00',TIMESTAMP '2030-01-01 11:00',now())", memberId))
                 .hasMessageContaining("status");
