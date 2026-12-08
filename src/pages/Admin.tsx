@@ -30,6 +30,7 @@ import AdminClubAppendix from './admin/AdminClubAppendix'
 import AdminClubOfficers from './admin/AdminClubOfficers'
 import AdminClubRecords from './admin/AdminClubRecords'
 import AdminClubForms from './admin/AdminClubForms'
+import AdminRewards from './admin/AdminRewards'
 import AdminExternalOpportunities from './admin/AdminExternalOpportunities'
 import {
   adminTabsForRole,
@@ -204,6 +205,7 @@ export default function Admin({ onBack }: { onBack: () => void }) {
             {canManageContent(permissions) && resolvedActiveTab === 'club-records' && <AdminClubRecords />}
             {canManageProjects(permissions) && resolvedActiveTab === 'projects' && <AdminAppCatalog />}
             {(isSensitiveAdmin || canManageContent(permissions)) && resolvedActiveTab === 'club-forms' && <AdminClubForms />}
+            {(isSensitiveAdmin || canManageContent(permissions)) && resolvedActiveTab === 'rewards' && <AdminRewards />}
             {isSensitiveAdmin && resolvedActiveTab === 'hackathon' && <AdminHackathon />}
             {isSensitiveAdmin && resolvedActiveTab === 'team-projects' && <AdminTeamProjects />}
             {isSensitiveAdmin && resolvedActiveTab === 'club-officers' && <AdminClubOfficers />}

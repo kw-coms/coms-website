@@ -22,14 +22,14 @@ test.describe('operator panel', () => {
     const nav = page.getByRole('navigation', { name: '운영 패널 메뉴' })
     for (const [group, tabs] of Object.entries({
       사람: ['회원 관리', '명부 인증', '권한 관리', '차단 관리', '모집 관리', '회비 현황'],
-      콘텐츠: ['활동 관리', '외부 일정', '수상·기수', '커뮤니티 관리', '삭제 보관함', '파일 관리', '작품 관리', '신청·수요조사', '해커톤 평가', '팀 프로젝트', '역대 회장단', '회지 부록', '후원자'],
+      콘텐츠: ['활동 관리', '외부 일정', '수상·기수', '커뮤니티 관리', '삭제 보관함', '파일 관리', '작품 관리', '신청·수요조사', '보상 관리', '해커톤 평가', '팀 프로젝트', '역대 회장단', '회지 부록', '후원자'],
       사이트: ['사이트 문구', '폰트 관리', '수동 점검'],
       시스템: ['분석', '로그'],
     })) {
       const list = nav.getByRole('tablist', { name: group })
       await expect(list.getByRole('tab')).toHaveText(tabs)
     }
-    await expect(nav.getByRole('tab')).toHaveCount(25)
+    await expect(nav.getByRole('tab')).toHaveCount(26)
     await expect(nav).toHaveCSS('overflow-y', 'auto')
     const logs = nav.getByRole('tab', { name: '로그' })
     await logs.scrollIntoViewIfNeeded()
@@ -41,8 +41,8 @@ test.describe('operator panel', () => {
     await mockOfficer(page, ['operations.panel', 'activity.write'])
     await page.goto('/admin')
     const nav = page.getByRole('navigation', { name: '운영 패널 메뉴' })
-    // activity.write also manages STUDY-category forms (스터디 수요조사), so that tab is permitted too.
-    await expect(nav.getByRole('tab')).toHaveText(['활동 관리', '외부 일정', '수상·기수', '신청·수요조사'])
+    // activity.write also manages STUDY-category forms (스터디 수요조사) and contest rewards, so those tabs are permitted too.
+    await expect(nav.getByRole('tab')).toHaveText(['활동 관리', '외부 일정', '수상·기수', '신청·수요조사', '보상 관리'])
     await expect(nav.getByRole('tablist', { name: '콘텐츠' })).toBeVisible()
     for (const group of ['사람', '사이트', '시스템']) await expect(nav.getByRole('tablist', { name: group })).toHaveCount(0)
     // A forbidden tab in the address falls back to the first permitted one.

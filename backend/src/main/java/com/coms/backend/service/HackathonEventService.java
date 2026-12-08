@@ -96,6 +96,22 @@ public class HackathonEventService {
         return HackathonEventResponse.from(event, eventProjects, materials.findByEventIdOrderByIdAsc(id), status, results);
     }
 
+    /**
+     * The projects ranked first (ties share it) in a published event whose results are out, by the same rule as
+     * {@link #publicDetail}; empty otherwise. Reads only the projects and reviews, for the profile's winner badge.
+     */
+    @Transactional(readOnly = true)
+    public java.util.Set<String> firstPlace(Long eventId) {
+        HackathonEvent event = events.findById(eventId).orElse(null);
+        if (event == null || !event.isPublished() || !event.isResultsPublished() || status(event) != HackathonEventStatus.DONE)
+            return java.util.Set.of();
+        java.util.Set<String> first = new java.util.HashSet<>();
+        for (HackathonResultResponse result : HackathonRanking.rank(projects.findByEventIdAndPublishedTrueOrderByPositionAscIdAsc(eventId),
+                reviews.findByEventIdOrderByCreatedAtAscIdAsc(eventId)))
+            if (result.rank() == 1) first.add(result.projectId());
+        return first;
+    }
+
     @Transactional(readOnly = true)
     public List<AdminHackathonEventSummary> adminList() {
         return events.findAllByOrderByYearDescSemesterDescIdDesc().stream().map(event -> AdminHackathonEventSummary.from(event, status(event))).toList();

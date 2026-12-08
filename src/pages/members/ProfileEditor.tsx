@@ -1,16 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertCircle, Check, Loader2, Plus, Trash2 } from 'lucide-react'
+import { AlertCircle, ArrowDown, ArrowUp, Check, Loader2, Plus, Trash2 } from 'lucide-react'
 import { useAuth } from '../../contexts/useAuth'
 import { showToast } from '../../components/common/Toast'
 import { getMemberProfile, updateMyProfile, type MemberProfile, type ProfileLinkType, type ProfileUpdate } from '../../services/memberProfileApi'
 import { queryKeys } from '../../services/queryKeys'
 import {
   BIO_MAX, HEADLINE_MAX, MAX_FEATURED_BADGES, MAX_INTERESTS, MAX_LINKS, PROFILE_COLORS, PROFILE_INTERESTS, PROFILE_LINK_TYPES,
-  badgeLabel, isHttpsUrl, memberProfilePath,
+  badgeLabel, isSafeLink, linkInputMax, linkTypeOption, linkUrlForSave, memberProfilePath,
 } from '../../utils/memberProfile'
-import ProfileAvatar from './ProfileAvatar'
+import AvatarEditor from './AvatarEditor'
+import LinkIcon from './LinkIcon'
 
 // DESIGN.md FormField: label 14/600 above, 6 to the input, inputs 44 high r8 with a 1px line
 // (16px text on phones so iOS does not zoom), fields 20 apart; toggles are 32-high filter chips.
@@ -21,6 +22,7 @@ const controlClass = 'ui-field w-full'
 const inputClass = controlClass
 const textareaClass = `min-h-30 resize-y leading-relaxed ${controlClass}`
 const secondarySmallClass = 'apple-action-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3.5 text-[13px]'
+const iconButtonClass = 'apple-action-secondary inline-flex size-11 shrink-0 items-center justify-center disabled:cursor-not-allowed disabled:opacity-35'
 const toggleClass = (active: boolean) => `inline-flex h-8 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] disabled:cursor-not-allowed disabled:opacity-45 ${active
   ? 'border-[var(--app-accent-border)] bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]'
   : 'border-[var(--app-hairline)] bg-[var(--app-surface-soft)] text-[var(--app-text)] hover:border-[var(--app-accent-border)]'}`
@@ -44,20 +46,33 @@ export default function ProfileEditor() {
 
 function EditorForm({ profile }: { profile: MemberProfile }) {
   const queryClient = useQueryClient()
-  const [draft, setDraft] = useState<ProfileUpdate>(() => ({
-    headline: profile.headline, bio: profile.bio, interests: profile.interests, links: profile.links,
+  const [draft, setDraft] = useState<Required<ProfileUpdate>>(() => ({
+    headline: profile.headline, bio: profile.bio, interests: profile.interests,
+    // An email is edited as the bare address; the first version's 기타 is a website now.
+    links: profile.links.map((link) => link.type === 'EMAIL'
+      ? { ...link, url: link.url.replace(/^mailto:/i, '') }
+      : { ...link, type: linkTypeOption(link.type).value }),
     color: profile.color, featuredBadges: profile.featuredBadges,
   }))
   const [error, setError] = useState('')
-  const set = (patch: Partial<ProfileUpdate>) => setDraft((current) => ({ ...current, ...patch }))
+  // Set by the badge buttons only: an untouched choice is left out of the save, so the server keeps what the rewards
+  // page chose meanwhile, whatever the loaded profile still says.
+  const [badgesEdited, setBadgesEdited] = useState(false)
+  const set = (patch: Partial<Required<ProfileUpdate>>) => setDraft((current) => ({ ...current, ...patch }))
   const toggle = (list: string[], value: string) => list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
-  const badLink = draft.links.findIndex((link) => !isHttpsUrl(link.url.trim()))
+  const links = draft.links.map((link) => ({ ...link, url: linkUrlForSave(link.type, link.url) }))
+  const badLink = links.findIndex((link) => !isSafeLink(link.type, link.url))
+  const moveLink = (from: number, to: number) => {
+    const next = [...draft.links]
+    next.splice(to, 0, ...next.splice(from, 1))
+    set({ links: next })
+  }
   // A badge lost since it was featured has no button to clear it, and the server refuses it: it drops out here.
   const earned = new Set(profile.badges.map((badge) => badge.id))
   const featured = draft.featuredBadges.filter((id) => earned.has(id))
 
   const save = useMutation({
-    mutationFn: () => updateMyProfile({ ...draft, featuredBadges: featured, links: draft.links.map((link) => ({ ...link, url: link.url.trim() })) }),
+    mutationFn: () => updateMyProfile({ ...draft, featuredBadges: badgesEdited ? featured : undefined, links }),
     onSuccess: (saved) => {
       queryClient.setQueryData(queryKeys.members.profile(saved.studentId), saved)
       setError('')
@@ -67,20 +82,28 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
   })
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (badLink >= 0) { setError(`${badLink + 1}번째 링크는 https:// 로 시작하는 주소여야 합니다.`); return }
+    if (badLink >= 0) {
+      setError(draft.links[badLink].type === 'EMAIL'
+        ? `${badLink + 1}번째 링크의 이메일 주소가 올바르지 않습니다.`
+        : `${badLink + 1}번째 링크는 https:// 로 시작하는 주소여야 합니다.`)
+      return
+    }
     save.mutate()
   }
 
   return (
-    <form onSubmit={submit} className="space-y-5" aria-label="프로필 꾸미기">
-      <div className="flex flex-wrap items-center gap-4">
-        <ProfileAvatar name={profile.name} color={draft.color} />
+    <form onSubmit={submit} noValidate className="space-y-5" aria-label="프로필 꾸미기">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-base font-bold text-[var(--app-text)]">{profile.name}</p>
-          <p className="text-[13px] leading-snug text-[var(--app-muted)]">회원들이 보는 내 프로필을 꾸밉니다. 사진 대신 이름 글자와 프로필 색으로 보여요.</p>
+          <p className="text-[13px] leading-snug text-[var(--app-muted)]">회원들이 보는 내 프로필을 꾸밉니다. 사진이 없으면 이름 글자와 프로필 색으로 보여요.</p>
         </div>
-        <Link to={memberProfilePath(profile.studentId)} className={`${secondarySmallClass} ml-auto`}>내 프로필 보기</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/rewards" className={secondarySmallClass}>보상·배경</Link>
+          <Link to={memberProfilePath(profile.studentId)} className={secondarySmallClass}>내 프로필 보기</Link>
+        </div>
       </div>
+      <AvatarEditor profile={profile} color={draft.color} />
 
       <div className={fieldClass}>
         <label htmlFor="profile-headline" className={labelClass}>한 줄 소개 <span className={counterClass}>{draft.headline.length}/{HEADLINE_MAX}</span></label>
@@ -113,26 +136,40 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
 
       <fieldset className={fieldClass}>
         <legend className="sr-only">링크</legend>
-        <p className={labelClass} aria-hidden="true">링크 <span className={counterClass}>{draft.links.length}/{MAX_LINKS} · https 주소만</span></p>
-        <div className="space-y-2">
+        <p className={labelClass} aria-hidden="true">링크 <span className={counterClass}>{draft.links.length}/{MAX_LINKS} · https 주소나 이메일</span></p>
+        <ol className="space-y-2">
           {draft.links.map((link, index) => {
-            const type = PROFILE_LINK_TYPES.find((option) => option.value === link.type) ?? PROFILE_LINK_TYPES[3]
+            const type = linkTypeOption(link.type)
+            const email = link.type === 'EMAIL'
             const update = (patch: Partial<typeof link>) => set({ links: draft.links.map((item, i) => i === index ? { ...item, ...patch } : item) })
             return (
-              <div key={index} className="flex flex-col gap-2 sm:flex-row">
-                <select aria-label={`${index + 1}번째 링크 종류`} value={link.type} onChange={(event) => update({ type: event.target.value as ProfileLinkType })} className={`${inputClass} sm:w-44`}>
-                  {PROFILE_LINK_TYPES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </select>
-                <input aria-label={`${index + 1}번째 링크 주소`} aria-invalid={index === badLink && link.url !== ''} value={link.url} maxLength={200} inputMode="url"
-                  placeholder={type.placeholder} onChange={(event) => update({ url: event.target.value })} className={`${inputClass} min-w-0 sm:flex-1`} />
-                <button type="button" onClick={() => set({ links: draft.links.filter((_, i) => i !== index) })}
-                  className="apple-action-secondary inline-flex h-11 shrink-0 items-center justify-center gap-2 px-5 text-sm sm:w-11 sm:px-0" aria-label={`${index + 1}번째 링크 지우기`}>
-                  <Trash2 size={16} aria-hidden="true" /><span className="sm:sr-only">지우기</span>
-                </button>
-              </div>
+              <li key={index} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[11rem_minmax(0,1fr)_auto]">
+                <div className="relative min-w-0">
+                  <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[var(--app-muted)]"><LinkIcon type={link.type} /></span>
+                  <select aria-label={`${index + 1}번째 링크 종류`} value={type.value} onChange={(event) => update({ type: event.target.value as ProfileLinkType })} className={`${inputClass} pl-9!`}>
+                    {PROFILE_LINK_TYPES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  </select>
+                </div>
+                <div className="col-span-2 row-start-2 min-w-0 sm:col-span-1 sm:row-start-auto">
+                  <input aria-label={`${index + 1}번째 링크 주소`} aria-invalid={index === badLink && link.url !== ''} value={link.url} maxLength={linkInputMax(link.type, link.url)}
+                    type={email ? 'email' : 'url'} inputMode={email ? 'email' : 'url'} autoComplete={email ? 'email' : 'url'}
+                    placeholder={type.placeholder} onChange={(event) => update({ url: event.target.value })} className={inputClass} />
+                </div>
+                <div className="col-start-2 row-start-1 flex gap-1 sm:col-start-auto sm:row-start-auto">
+                  <button type="button" className={iconButtonClass} disabled={index === 0} onClick={() => moveLink(index, index - 1)} aria-label={`${index + 1}번째 링크 위로`}>
+                    <ArrowUp size={16} aria-hidden="true" />
+                  </button>
+                  <button type="button" className={iconButtonClass} disabled={index === draft.links.length - 1} onClick={() => moveLink(index, index + 1)} aria-label={`${index + 1}번째 링크 아래로`}>
+                    <ArrowDown size={16} aria-hidden="true" />
+                  </button>
+                  <button type="button" className={iconButtonClass} onClick={() => set({ links: draft.links.filter((_, i) => i !== index) })} aria-label={`${index + 1}번째 링크 지우기`}>
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              </li>
             )
           })}
-        </div>
+        </ol>
         {draft.links.length < MAX_LINKS && (
           <button type="button" onClick={() => set({ links: [...draft.links, { type: 'GITHUB', url: '' }] })}
             className={`${secondarySmallClass} mt-2`}>
@@ -169,7 +206,7 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
               return (
                 <button key={badge.id} type="button" aria-pressed={active} className={toggleClass(active)}
                   disabled={!active && featured.length >= MAX_FEATURED_BADGES}
-                  onClick={() => set({ featuredBadges: toggle(featured, badge.id) })}>
+                  onClick={() => { set({ featuredBadges: toggle(featured, badge.id) }); setBadgesEdited(true) }}>
                   {active && <Check size={12} aria-hidden="true" />}{badgeLabel(badge)}
                 </button>
               )

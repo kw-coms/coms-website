@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "jwt.secret=test-secret-key-with-at-least-32-chars",
         "cors.allowed-origins=https://coms.kw.ac.kr",
         "spring.datasource.url=jdbc:h2:mem:member-profile-test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
-        "spring.sql.init.schema-locations=classpath:db/migration/V120__club_forms.sql,classpath:db/migration/V121__external_opportunities.sql,classpath:db/migration/V136__opportunity_auto_approval.sql,classpath:db/init/attendance_code_lock.sql,classpath:db/migration/V139__ctf_solves.sql,classpath:db/migration/V142__member_profiles.sql",
+        "spring.sql.init.schema-locations=classpath:db/migration/V120__club_forms.sql,classpath:db/migration/V121__external_opportunities.sql,classpath:db/migration/V136__opportunity_auto_approval.sql,classpath:db/init/attendance_code_lock.sql,classpath:db/migration/V139__ctf_solves.sql,classpath:db/migration/V142__member_profiles.sql,classpath:db/migration/V158__member_rewards.sql",
         "storage.location=./build/test-uploads/member-profile"
 })
 @AutoConfigureMockMvc
@@ -126,13 +126,51 @@ class MemberProfileIntegrationTest {
             save(owner, body("", "", ok, link("GITHUB", url), "blue", ok)).andExpect(status().isBadRequest());
         save(owner, body("", "", ok, link("BOJ", "https://evil.example/solved.ac"), "blue", ok)).andExpect(status().isBadRequest());
         save(owner, body("", "", ok, link("FACEBOOK", "https://facebook.com/x"), "blue", ok)).andExpect(status().isBadRequest());
-        String five = "[" + String.join(",", List.of(1, 2, 3, 4, 5).stream()
-                .map(n -> "{\"type\":\"OTHER\",\"url\":\"https://example.com/" + n + "\"}").toList()) + "]";
-        save(owner, body("", "", ok, five, "blue", ok)).andExpect(status().isBadRequest());
+        String nine = "[" + String.join(",", List.of(1, 2, 3, 4, 5, 6, 7, 8, 9).stream()
+                .map(n -> "{\"type\":\"WEBSITE\",\"url\":\"https://example.com/" + n + "\"}").toList()) + "]";
+        save(owner, body("", "", ok, nine, "blue", ok)).andExpect(status().isBadRequest());
 
         save(owner, body("", "", ok, "[{\"type\":\"BOJ\",\"url\":\"https://solved.ac/profile/example\"},{\"type\":\"BLOG\",\"url\":\"https://blog.example.com/글\"}]", "blue", ok))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.links.length()").value(2));
+    }
+
+    @Test void eachLinkTypeTakesItsOwnHostsAndAnEmailIsOneMailtoAddress() throws Exception {
+        String ok = "[]";
+        String eight = "[" + String.join(",", List.of(
+                "{\"type\":\"GITHUB\",\"url\":\"https://github.com/example\"}",
+                "{\"type\":\"INSTAGRAM\",\"url\":\"https://www.instagram.com/example\"}",
+                "{\"type\":\"EMAIL\",\"url\":\"example@kw.ac.kr\"}",
+                "{\"type\":\"TISTORY\",\"url\":\"https://example.tistory.com/\"}",
+                "{\"type\":\"VELOG\",\"url\":\"https://velog.io/@example\"}",
+                "{\"type\":\"LINKEDIN\",\"url\":\"https://kr.linkedin.com/in/example\"}",
+                "{\"type\":\"YOUTUBE\",\"url\":\"https://youtu.be/abc\"}",
+                "{\"type\":\"NOTION\",\"url\":\"https://example.notion.site/page\"}")) + "]";
+        save(owner, body("", "", ok, eight, "blue", ok))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.links.length()").value(8))
+                .andExpect(jsonPath("$.links[2].url").value("mailto:example@kw.ac.kr"))
+                .andExpect(jsonPath("$.links[6].type").value("YOUTUBE"));
+        // The first version's OTHER is still taken and saved as WEBSITE; BLOG and WEBSITE take any https host.
+        save(owner, body("", "", ok, "[{\"type\":\"OTHER\",\"url\":\"https://example.com/\"},{\"type\":\"BLOG\",\"url\":\"https://blog.example.com/\"},"
+                + "{\"type\":\"BOJ\",\"url\":\"https://www.acmicpc.net/user/example\"},{\"type\":\"EMAIL\",\"url\":\"mailto:a.b+c@example.com\"}]", "blue", ok))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.links[0].type").value("WEBSITE"))
+                .andExpect(jsonPath("$.links[3].url").value("mailto:a.b+c@example.com"));
+
+        for (String[] bad : List.of(
+                new String[]{"INSTAGRAM", "https://instagram.com.evil.com/x"}, new String[]{"INSTAGRAM", "https://evil.com/instagram.com"},
+                new String[]{"TISTORY", "https://tistory.com.evil.com/"}, new String[]{"TISTORY", "https://eviltistory.com/"},
+                new String[]{"VELOG", "https://velog.io.evil.com/@x"}, new String[]{"LINKEDIN", "https://notlinkedin.com/in/x"},
+                new String[]{"YOUTUBE", "https://youtube.com.evil.com/watch"}, new String[]{"NOTION", "https://notion.site.evil.com/x"},
+                new String[]{"NOTION", "http://example.notion.site/x"}, new String[]{"WEBSITE", "javascript:alert(1)"},
+                new String[]{"EMAIL", "https://example.com"}, new String[]{"EMAIL", "not-an-address"}, new String[]{"EMAIL", "a@b"},
+                new String[]{"EMAIL", "mailto:a@example.com?subject=hi"}, new String[]{"EMAIL", "a@example.com,b@example.com"},
+                new String[]{"EMAIL", "Name <a@example.com>"}, new String[]{"EMAIL", "javascript:a@example.com"}))
+            save(owner, body("", "", ok, link(bad[0], bad[1]), "blue", ok)).andExpect(status().isBadRequest());
+        // An address typed twice, once with mailto:, is the same link.
+        save(owner, body("", "", ok, "[{\"type\":\"EMAIL\",\"url\":\"a@example.com\"},{\"type\":\"EMAIL\",\"url\":\"mailto:a@example.com\"}]", "blue", ok))
+                .andExpect(status().isBadRequest());
     }
 
     @Test void cleansControlAndDirectionCharactersButKeepsMarkupAsText() throws Exception {
@@ -217,6 +255,30 @@ class MemberProfileIntegrationTest {
         save(owner, body("", "", "[]", "[]", "blue", "[\"study:sql\",\"study:sql\"]")).andExpect(status().isBadRequest());
         // The other member has none of the owner's badges.
         save(other, body("", "", "[]", "[]", "blue", "[\"ctf:1\"]")).andExpect(status().isBadRequest());
+
+        // A save that leaves the featured badges out keeps them: the form sends them only when they changed there,
+        // so it never undoes a choice made on the rewards page meanwhile. An empty list still clears them.
+        save(owner, "{\"headline\":\"바뀐 소개\",\"bio\":\"\",\"interests\":[],\"links\":[],\"color\":\"teal\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.headline").value("바뀐 소개"))
+                .andExpect(jsonPath("$.featuredBadges", org.hamcrest.Matchers.contains("study:sql", "ctf:1")));
+        save(owner, body("", "", "[]", "[]", "blue", "[]")).andExpect(jsonPath("$.featuredBadges.length()").value(0));
+    }
+
+    @Test void anEmailAddressMayBe254CharactersWithTheMailtoCountedOnce() throws Exception {
+        String domain = "b".repeat(63) + "." + "c".repeat(63) + "." + "d".repeat(58) + ".kr";
+        String address = "a".repeat(64) + "@" + domain;
+        assertEquals(254, address.length());
+        save(owner, body("", "", "[]", link("EMAIL", address), "blue", "[]"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.links[0].url").value("mailto:" + address));
+        save(owner, body("", "", "[]", link("EMAIL", "mailto:" + address), "blue", "[]")).andExpect(status().isOk());
+        String longer = "a".repeat(64) + "@d" + domain;
+        save(owner, body("", "", "[]", link("EMAIL", longer), "blue", "[]")).andExpect(status().isBadRequest());
+        save(owner, body("", "", "[]", link("EMAIL", "mailto:" + longer), "blue", "[]")).andExpect(status().isBadRequest());
+        // A web address keeps its 200.
+        save(owner, body("", "", "[]", link("WEBSITE", "https://example.com/" + "x".repeat(180)), "blue", "[]")).andExpect(status().isOk());
+        save(owner, body("", "", "[]", link("WEBSITE", "https://example.com/" + "x".repeat(181)), "blue", "[]")).andExpect(status().isBadRequest());
     }
 
     private long profileRows(String studentId) {

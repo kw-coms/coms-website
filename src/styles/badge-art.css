@@ -1,0 +1,36 @@
+/* Catalog badge art.
+   Small chips and locked badges: the still silhouette with a soft shadow.
+   48px and up (DepthBadge): it rests on a contact shadow; under the pointer it lifts toward you, tilts after the pointer and
+   shows its metal edge, a stack of darkened copies behind the face. */
+.badge-art { position: relative; display: inline-block; flex-shrink: 0; }
+.badge-art > img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.4)); }
+:root[data-theme-mode='light'] .badge-art > img { filter: drop-shadow(0 3px 4px rgba(20, 24, 32, 0.28)); }
+.badge-art[data-locked='true'] { filter: grayscale(1); opacity: 0.45; }
+
+.badge-art-3d { --rx: 0deg; --ry: 0deg; --lift: 0; --gx: 50%; --gy: 30%; perspective: calc(var(--s) * 3.2); touch-action: manipulation; }
+.badge-art-stack {
+  position: absolute; inset: 0; transform-style: preserve-3d;
+  transform: translateY(calc(var(--lift) * var(--s) * -0.05)) translateZ(calc(var(--lift) * var(--s) * 0.22)) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1.2);
+}
+.badge-art-3d[data-live='true'] .badge-art-stack { transition: transform 0.08s linear; }
+.badge-art-stack img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.badge-art-edge { transform: translateZ(calc(var(--i) * var(--s) * -0.0075)); filter: brightness(calc(0.9 - var(--i) * 0.035)) saturate(0.8); }
+/* No mix-blend-mode on the glare: blending flattens the 3D context in Chrome and the edge disappears. */
+.badge-art-glare {
+  position: absolute; inset: 0; transform: translateZ(0.5px); pointer-events: none;
+  -webkit-mask: var(--badge-mask) center / contain no-repeat; mask: var(--badge-mask) center / contain no-repeat;
+  background: radial-gradient(circle at var(--gx) var(--gy), rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.06) 36%, transparent 58%);
+  opacity: calc(0.25 + var(--lift) * 0.75); transition: opacity 0.3s;
+}
+.badge-art-shadow {
+  position: absolute; left: 14%; right: 14%; bottom: -4%; height: 16%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent);
+  filter: blur(calc(2px + var(--lift) * var(--s) * 0.06));
+  transform: translateY(calc(var(--lift) * var(--s) * 0.08)) scale(calc(1 + var(--lift) * 0.1));
+  opacity: calc(0.8 - var(--lift) * 0.25); transition: transform 0.35s, filter 0.35s, opacity 0.35s;
+}
+:root[data-theme-mode='light'] .badge-art-shadow { background: radial-gradient(closest-side, rgba(20, 24, 32, 0.35), transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .badge-art-stack, .badge-art-shadow, .badge-art-glare { transition: none; }
+}

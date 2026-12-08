@@ -114,7 +114,68 @@ public class AlbumImageProcessor {
         return withSlot(() -> processBytes(bytes));
     }
 
+    /**
+     * Profile photos and badge art: the centre square of the upload, one fresh JPEG per side in the order asked.
+     * Same checks and metadata stripping as album photos, with a smaller size limit. Like album photos, the whole
+     * run (read, decode, crop, resize, encode) holds a slot; only the finished JPEGs leave it.
+     */
+    public java.util.List<byte[]> squares(MultipartFile file, long maxBytes, String tooBig, int... sides) {
+        return withSlot(() -> {
+            BufferedImage image = prepare(read(file, maxBytes, tooBig));
+            int edge = Math.min(image.getWidth(), image.getHeight());
+            BufferedImage square = image.getSubimage((image.getWidth() - edge) / 2, (image.getHeight() - edge) / 2, edge, edge);
+            java.util.List<byte[]> out = new java.util.ArrayList<>();
+            try {
+                for (int side : sides) out.add(encode(fit(square, side), 0.88f));
+            } catch (IOException e) {
+                throw bad("사진을 처리하지 못했습니다.");
+            }
+            return out;
+        });
+    }
+
+    /** A cover image (profile background art): the whole upload, long side at most {@code side}, as a fresh JPEG. */
+    public byte[] fitted(MultipartFile file, long maxBytes, String tooBig, int side) {
+        return withSlot(() -> {
+            try {
+                return encode(fit(prepare(read(file, maxBytes, tooBig)), side), 0.85f);
+            } catch (IOException e) {
+                throw bad("사진을 처리하지 못했습니다.");
+            }
+        });
+    }
+
+    private static byte[] read(MultipartFile file, long maxBytes, String tooBig) {
+        if (file == null || file.isEmpty()) {
+            throw bad("파일이 비어 있습니다.");
+        }
+        if (file.getSize() > maxBytes) {
+            throw bad(tooBig);
+        }
+        try (InputStream in = file.getInputStream()) {
+            byte[] bytes = in.readNBytes((int) maxBytes + 1);
+            if (bytes.length > maxBytes) {
+                throw bad(tooBig);
+            }
+            return bytes;
+        } catch (IOException e) {
+            throw bad("사진을 읽을 수 없습니다.");
+        }
+    }
+
     private Processed processBytes(byte[] bytes) {
+        BufferedImage image = prepare(bytes);
+        BufferedImage display = fit(image, DISPLAY_SIDE);
+        BufferedImage thumb = fit(display, THUMB_SIDE);
+        try {
+            return new Processed(encode(display, 0.85f), encode(thumb, 0.8f), display.getWidth(), display.getHeight());
+        } catch (IOException e) {
+            throw bad("사진을 처리하지 못했습니다.");
+        }
+    }
+
+    /** Sniffs, decodes within the pixel limits, bakes in the JPEG orientation and drops alpha: what every output starts from. */
+    private BufferedImage prepare(byte[] bytes) {
         if (bytes == null || bytes.length == 0) {
             throw bad("파일이 비어 있습니다.");
         }
@@ -133,14 +194,7 @@ public class AlbumImageProcessor {
             image = LocalStorageService.upright(image, LocalStorageService.jpegOrientation(
                     Arrays.copyOf(bytes, (int) Math.min(bytes.length, 256 * 1024))));
         }
-        image = flatten(image);
-        BufferedImage display = fit(image, DISPLAY_SIDE);
-        BufferedImage thumb = fit(display, THUMB_SIDE);
-        try {
-            return new Processed(encode(display, 0.85f), encode(thumb, 0.8f), display.getWidth(), display.getHeight());
-        } catch (IOException e) {
-            throw bad("사진을 처리하지 못했습니다.");
-        }
+        return flatten(image);
     }
 
     private BufferedImage decode(byte[] bytes, UploadSniffer.ImageType type) {

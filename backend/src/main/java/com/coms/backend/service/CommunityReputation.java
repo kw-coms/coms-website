@@ -33,6 +33,10 @@ final class CommunityReputation {
             return label;
         }
 
+        long minScore() {
+            return minScore;
+        }
+
         static Tier forScore(long score) {
             Tier resolved = NEWCOMER;
             for (Tier tier : values()) {

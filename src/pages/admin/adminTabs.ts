@@ -26,6 +26,7 @@ export const ADMIN_TABS: { id: string; label: string; group: AdminGroupId | null
   { id: 'files', label: '파일 관리', group: 'content' },
   { id: 'projects', label: '작품 관리', group: 'content' },
   { id: 'club-forms', label: '신청·수요조사', group: 'content' },
+  { id: 'rewards', label: '보상 관리', group: 'content' },
   { id: 'hackathon', label: '해커톤 평가', group: 'content' },
   { id: 'team-projects', label: '팀 프로젝트', group: 'content' },
   { id: 'club-officers', label: '역대 회장단', group: 'content' },

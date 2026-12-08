@@ -66,6 +66,18 @@ docker compose --env-file .env exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$P
   <<< "UPDATE dues_records SET status='UNPAID' WHERE status='REPORTED';"
 ```
 
+### V158(프로필 v2: 사진·보상) 뒤로 되돌릴 때
+
+V158은 V154~V157 다음에 들어갑니다. V158이 적용된 DB에서 그 앞 이미지로 되돌릴 때는 **이미지만 되돌리면 되고, Flyway repair는 하지 않습니다.**
+
+- 이전 이미지는 자기가 모르는 더 높은 버전(V158)을 건너뛰고 그대로 뜹니다. Flyway의 기본 설정(`ignoreMigrationPatterns=*:future`)이 이렇게 동작합니다. PostgreSQL 16과 Flyway 12.4에서 확인했습니다.
+- V158은 테이블과 컬럼을 더하고 `member_profiles.links`를 넓히기만 합니다. 이전 코드가 쓰는 행에는 `background` 기본값(`bg:plain`)이 들어갑니다.
+- **데이터는 이전 앱과 다 맞지는 않습니다.** 새 버전에서 회원이 링크를 5개 이상 넣었거나 새 링크 종류(이메일, 웹사이트, Instagram, 티스토리, velog, LinkedIn, YouTube, Notion)를 썼다면, 이전 앱은 그 회원의 프로필 저장을 400으로 거절합니다. 이전 앱은 링크를 4개까지, 종류는 GitHub·백준·블로그·기타만 받습니다. 그래서 이미지만 되돌리면 앱은 뜨지만, 그런 회원은 다시 새 버전으로 올릴 때까지 프로필을 고치지 못합니다.
+- 그래서 회원이 새 링크를 쓰기 시작한 뒤에는 **되돌리지 말고, 고친 새 버전을 배포(roll forward)** 하세요. 링크 데이터를 이전 형식으로 바꾸는 역마이그레이션은 만들지 않습니다.
+- 운영 DB에 이미 적용된 `V158__member_rewards.sql`은 **고치지 마세요.** 내용이 바뀐 V158로 다시 배포하면 checksum이 맞지 않아 백엔드가 뜨지 않습니다. 바꿀 것이 있으면 V159 이후의 새 마이그레이션으로 만드세요.
+- `COMS_FLYWAY_AUTO_REPAIR=true`는 이력에 실패한(FAILED) 마이그레이션이 있을 때만 `flyway.repair()`를 돌립니다. checksum만 어긋난 경우에는 돌지 않으므로 이 값으로는 풀리지 않습니다.
+- 그래도 이력을 손으로 맞춰야 하면, 먼저 아래 '데이터베이스 복원'의 2번으로 지금 상태를 백업하세요. 그다음 `flyway_schema_history`의 V158 행을 확인하고 repair합니다.
+
 ## 데이터베이스 복원
 
 > 복원하면 지금 DB 내용이 백업 시점으로 **덮어써집니다**. 복원 전에 지금 상태도 한 번 더 백업해 두세요.
