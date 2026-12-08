@@ -78,6 +78,8 @@ export default function NotificationButton({ alignLeft = false, variant = 'icon'
       navigate(item.acceptUrl)
     } else if (item.type === 'STUDY_ACTIVITY' && item.acceptUrl === '/booking') {
       navigate('/booking')
+    } else if (item.type === 'STUDY_ACTIVITY' && item.acceptUrl === '/rewards') {
+      navigate('/rewards')
     } else if (item.type === 'DUES_REMINDER') {
       navigate('/dues')
     } else if (item.type === 'COMMUNITY_POST_DELETED') {

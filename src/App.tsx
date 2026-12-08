@@ -42,6 +42,7 @@ import {
   CommunityPage,
   CommunityBookmarksPage,
   MemberProfilePage,
+  RewardsPage,
   LegacyMemberProfileRedirect,
   AdminPage,
   SettingsPage,
@@ -313,6 +314,7 @@ function App() {
         <Route path="/community/members/:studentId" element={<LegacyMemberProfileRedirect />} />
         <Route path="/community/:id" element={<RequireAuth><CommunityPage /></RequireAuth>} />
         <Route path="/members/:studentId" element={<RequireAuth><MemberProfilePage /></RequireAuth>} />
+        <Route path="/rewards" element={<RequireAuth><RewardsPage /></RequireAuth>} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
