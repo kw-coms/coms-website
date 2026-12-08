@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { badgeLabel, isHttpsUrl, linkDisplay, memberProfilePath, profileColor, profileInitials, PROFILE_COLORS } from '../src/utils/memberProfile.ts'
+import { avatarCrop, badgeLabel, isHttpsUrl, isSafeLink, linkDisplay, linkTypeOption, linkUrlForSave, memberProfilePath, MAX_LINKS, profileColor, profileInitials, PROFILE_COLORS, PROFILE_LINK_TYPES } from '../src/utils/memberProfile.ts'
 import { documentTitleFor } from '../src/routes/pageTitles.ts'
 
 // Initials: a Korean name shows its given name, others their first letters.
@@ -39,3 +39,29 @@ assert.equal(badgeLabel({ id: 'ctf:1', kind: 'CTF', label: 'CTF 실버' }), 'CTF
 assert.equal(memberProfilePath('G2020-12'), '/members/G2020-12')
 assert.equal(memberProfilePath('a/b'), '/members/a%2Fb')
 assert.equal(documentTitleFor('/members/2026123456'), "회원 프로필 | KW COM's")
+
+// Eleven link types, up to eight links; the first version's 기타 is a website.
+assert.deepEqual(PROFILE_LINK_TYPES.map((type) => type.value), ['GITHUB', 'INSTAGRAM', 'EMAIL', 'TISTORY', 'VELOG', 'BLOG', 'LINKEDIN', 'YOUTUBE', 'BOJ', 'NOTION', 'WEBSITE'])
+assert.equal(MAX_LINKS, 8)
+assert.equal(linkTypeOption('OTHER').value, 'WEBSITE')
+assert.equal(linkTypeOption('NOPE').value, 'WEBSITE')
+assert.equal(linkTypeOption('VELOG').label, 'velog')
+
+// An email is saved as one mailto: address and is the only link that is not https.
+assert.equal(linkUrlForSave('EMAIL', ' me@kw.ac.kr '), 'mailto:me@kw.ac.kr')
+assert.equal(linkUrlForSave('EMAIL', 'MAILTO:me@kw.ac.kr'), 'MAILTO:me@kw.ac.kr')
+assert.equal(linkUrlForSave('GITHUB', ' https://github.com/me '), 'https://github.com/me')
+assert.equal(isSafeLink('EMAIL', 'mailto:me@kw.ac.kr'), true)
+for (const url of ['mailto:', 'mailto:me', 'mailto:a@b.com,c@d.com', 'mailto:me@kw.ac.kr?subject=x', 'mailto:me@kw.ac.kr\nBcc:x@y.z', 'https://kw.ac.kr', 'javascript:alert(1)']) {
+  assert.equal(isSafeLink('EMAIL', url), false, url)
+}
+assert.equal(isSafeLink('GITHUB', 'mailto:me@kw.ac.kr'), false, 'mailto only for an email link')
+assert.equal(isSafeLink('WEBSITE', 'https://example.com'), true)
+assert.equal(linkDisplay('mailto:me@kw.ac.kr'), 'me@kw.ac.kr')
+
+// The avatar square: the largest that fits at zoom 1, smaller as it zooms, never off the photo.
+assert.deepEqual(avatarCrop(800, 500, 1, 400, 250), { x: 150, y: 0, size: 500 })
+assert.deepEqual(avatarCrop(800, 500, 2, 400, 250), { x: 275, y: 125, size: 250 })
+assert.deepEqual(avatarCrop(800, 500, 1, 0, 0), { x: 0, y: 0, size: 500 })
+assert.deepEqual(avatarCrop(800, 500, 2, 10_000, 10_000), { x: 550, y: 250, size: 250 })
+assert.deepEqual(avatarCrop(400, 600, 0.5, 200, 300), { x: 0, y: 100, size: 400 }, 'zoom below 1 is treated as 1')

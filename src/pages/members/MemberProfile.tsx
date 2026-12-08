@@ -2,14 +2,14 @@ import MemberAwards from '../../features/records/MemberAwards'
 import { useMemo, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Award, BookOpen, Code2, ExternalLink, FileText, Flag, MessageSquare, Pencil, ThumbsUp, Users } from 'lucide-react'
+import { Award, BookOpen, ChevronRight, Code2, FileText, Flag, MessageSquare, Pencil, ThumbsUp, Users } from 'lucide-react'
 import PageHeading from '../../components/PageHeading'
 import { Skeleton, SkeletonGroup } from '../../components/common/Skeleton'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { getMemberReputation, listPostsByAuthor } from '../../services/communityApi'
 import { getMemberProfile, getMemberSolves, type MemberProfile as Profile } from '../../services/memberProfileApi'
 import { queryKeys } from '../../services/queryKeys'
-import { badgeLabel, isHttpsUrl, linkDisplay, PROFILE_LINK_TYPES } from '../../utils/memberProfile'
+import { badgeLabel, isSafeLink, linkDisplay, linkTypeOption } from '../../utils/memberProfile'
 import { findStudy } from '../study/studies'
 import { JUDGE_TIER_FAMILIES, judgeTier } from '../study/exercises/judgeTiers'
 import { JudgeTierBadge } from '../study/exercises/JudgeTierBadge'
@@ -17,17 +17,23 @@ import { useNumberedCatalog } from '../study/exercises/useNumberedCatalog'
 import { CTF_CATEGORIES } from '../ctf/ctfLabels'
 import CommunityPostRow from '../community/CommunityPostRow'
 import { useBookmarkMutation } from '../community/useBookmarkMutation'
+import BadgeEmblem from '../../features/rewards/art/BadgeEmblem'
+import ProfileBackground from '../../features/rewards/art/ProfileBackground'
+import { apiUrl } from '../../services/apiClient'
+import LinkIcon from './LinkIcon'
 import ProfileAvatar from './ProfileAvatar'
 import './members.css'
 
-// DESIGN.md values: panels r16 + 1px line + 24 inside, chips 24 high 12/600 pill, buttons 44 high 14/700 pill.
-const panelClass = 'min-w-0 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] p-5 sm:p-6'
+// DESIGN.md values: panels r16 + 1px line, chips 24 high 12/600 pill, buttons 44 high 14/700 pill. The profile keeps
+// its panels tight (16/20 inside, 16 headings) so a page of them reads as one sheet, not a stack of big boxes.
+const panelClass = 'min-w-0 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] p-4 sm:p-5'
 const chipClass = 'inline-flex h-6 items-center gap-1 rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-2.5 text-xs font-semibold text-[var(--app-text)]'
 const accentChipClass = 'inline-flex h-6 items-center gap-1 rounded-full border border-[var(--app-accent-border)] bg-[var(--app-accent-soft)] px-2.5 text-xs font-semibold text-[var(--app-accent-text)]'
 const primaryButtonClass = 'apple-action-primary inline-flex h-11 shrink-0 items-center justify-center gap-2 px-5 text-sm'
 const secondaryButtonClass = 'apple-action-secondary inline-flex h-11 items-center justify-center gap-2 px-5 text-sm'
 // Tool-page title. `!` because the shared .page-heading > h1.page-title rule sits outside Tailwind's layers.
 const titleClass = 'break-words text-[length:clamp(1.75rem,3vw,2.75rem)]! leading-[1.2]! font-bold'
+const nameClass = 'break-words text-[length:clamp(1.5rem,2.4vw,2rem)]! leading-[1.2]! font-bold'
 const listTitleClass = 'mb-2 text-xs font-semibold text-[var(--app-subtle)]'
 const rowClass = 'flex min-h-11 items-center justify-between gap-3 py-2'
 const rowLinkClass = 'min-w-0 truncate text-sm font-semibold text-[var(--app-text)] hover:text-[var(--app-accent-text)] hover:underline'
@@ -76,85 +82,168 @@ export default function MemberProfile() {
   return (
     <div className="member-profile min-w-0">
       <ProfileHeader profile={profile} />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <StatsStrip profile={profile} />
+      <BadgeShelf profile={profile} />
+      <div className="grid gap-4 lg:grid-cols-2">
         <AlgorithmSection studentId={profile.studentId} mine={profile.mine} />
         <CtfSection profile={profile} />
         <StudySection profile={profile} />
         <CommunitySection studentId={profile.studentId} />
       </div>
-      <MemberAwards studentId={profile.studentId} className="mt-6" />
-      <div className="mt-6"><PostsSection studentId={profile.studentId} mine={profile.mine} /></div>
+      <MemberAwards studentId={profile.studentId} className="mt-4" />
+      <div className="mt-4"><PostsSection studentId={profile.studentId} mine={profile.mine} /></div>
     </div>
   )
 }
 
-function ProfileHeader({ profile }: { profile: Profile }) {
-  const featured = profile.featuredBadges
+function featuredBadges(profile: Profile) {
+  return profile.featuredBadges
     .map((id) => profile.badges.find((badge) => badge.id === id))
     .filter((badge) => badge !== undefined)
-  const links = profile.links.filter((link) => isHttpsUrl(link.url))
+}
+
+function ProfileHeader({ profile }: { profile: Profile }) {
+  const featured = featuredBadges(profile)
+  const links = profile.links.filter((link) => isSafeLink(link.type, link.url))
+  const background = profile.background ?? { id: 'bg:plain', artKey: 'bg:plain', imageUrl: null }
   return (
-    // A page header, not a panel: crumb, title, lede, then the actions on the right.
-    <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6" aria-labelledby="member-profile-name" data-profile-color={profile.color}>
-      <ProfileAvatar name={profile.name} color={profile.color} size="lg" />
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
-          <div className="min-w-0">
-            <PageHeading id="member-profile-name" className={titleClass}>{profile.name}</PageHeading>
-          </div>
+    // A cover from the equipped background, the photo over its lower edge, then who the member is in a few lines.
+    <header className="member-hero mb-4 overflow-hidden rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)]"
+      aria-labelledby="member-profile-name" data-profile-color={profile.color} data-background={background.id}>
+      <ProfileBackground artKey={background.artKey} imageUrl={background.imageUrl ? apiUrl(background.imageUrl) : null} className="member-hero-cover h-[100px] w-full sm:h-[140px]" />
+      <div className="px-4 pb-4 sm:px-6 sm:pb-5">
+        <div className="-mt-10 flex items-end justify-between gap-3 sm:-mt-12">
+          <ProfileAvatar name={profile.name} color={profile.color} size="lg" src={profile.avatar?.large}
+            className="ring-4 ring-[var(--app-surface)]" />
           {profile.mine && (
-            <Link to="/settings#settings-customize" className={primaryButtonClass}>
-              <Pencil size={16} aria-hidden="true" />프로필 꾸미기
+            <Link to="/settings#settings-customize" className={`${primaryButtonClass} h-9! px-4! text-[13px]!`}>
+              <Pencil size={14} aria-hidden="true" />프로필 꾸미기
             </Link>
           )}
         </div>
-        {profile.headline
-          ? <p className="mt-3 max-w-prose text-lg leading-relaxed text-[var(--app-muted)]">{profile.headline}</p>
-          : profile.mine && <p className="mt-3 text-sm text-[var(--app-subtle)]">한 줄 소개를 적으면 여기에 보여요.</p>}
-        {(profile.generation || featured.length > 0 || profile.interests.length > 0) && (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-3"><PageHeading id="member-profile-name" className={nameClass}>{profile.name}</PageHeading></div>
+        {(profile.generation || featured.length > 0) && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {profile.generation && <span className={chipClass}>{profile.generation}기</span>}
             {featured.length > 0 && (
-              <ul className="flex flex-wrap gap-2" aria-label="대표 배지">
+              <ul className="flex flex-wrap gap-1.5" aria-label="대표 배지">
                 {featured.map((badge) => (
-                  <li key={badge.id} className={accentChipClass}><Award size={12} aria-hidden="true" />{badgeLabel(badge)}</li>
+                  <li key={badge.id} className={`${accentChipClass} h-7! pl-1!`} title={badgeLabel(badge)}>
+                    {badge.artKey
+                      ? <BadgeEmblem artKey={badge.artKey} rarity={badge.rarity} size={20} imageUrl={badge.imageUrl ? apiUrl(badge.imageUrl) : null} />
+                      : <Award size={12} aria-hidden="true" />}
+                    {badgeLabel(badge)}
+                  </li>
                 ))}
-              </ul>
-            )}
-            {profile.interests.length > 0 && (
-              <ul className="flex flex-wrap gap-2" aria-label="관심 분야">
-                {profile.interests.map((interest) => <li key={interest} className={chipClass}>{interest}</li>)}
               </ul>
             )}
           </div>
         )}
-        {links.length > 0 && (
-          <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2" aria-label="링크">
-            {links.map((link, index) => (
-              <li key={`${link.type}-${index}`} className="min-w-0">
-                <a href={link.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-9 max-w-full items-center gap-1.5 text-sm font-semibold text-[var(--app-accent-text)] underline-offset-2 hover:underline">
-                  <ExternalLink size={14} aria-hidden="true" />
-                  <span className="text-[var(--app-muted)]">{PROFILE_LINK_TYPES.find((type) => type.value === link.type)?.label ?? '링크'}</span>
-                  <span className="truncate">{linkDisplay(link.url)}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+        {profile.headline
+          ? <p className="mt-2 max-w-prose text-base leading-relaxed text-[var(--app-muted)]">{profile.headline}</p>
+          : profile.mine && <p className="mt-2 text-sm text-[var(--app-subtle)]">한 줄 소개를 적으면 여기에 보여요.</p>}
+        {(profile.interests.length > 0 || links.length > 0) && (
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            {profile.interests.length > 0 && (
+              <ul className="flex flex-wrap gap-1.5" aria-label="관심 분야">
+                {profile.interests.map((interest) => <li key={interest} className={chipClass}>{interest}</li>)}
+              </ul>
+            )}
+            {links.length > 0 && (
+              <ul className="flex flex-wrap gap-1" aria-label="링크">
+                {links.map((link, index) => {
+                  const label = `${linkTypeOption(link.type).label}: ${linkDisplay(link.url)}`
+                  return (
+                    <li key={`${link.type}-${index}`}>
+                      <a href={link.url} target={link.type === 'EMAIL' ? undefined : '_blank'} rel="noopener noreferrer nofollow" aria-label={label} title={label}
+                        className="member-link-icon inline-flex size-9 items-center justify-center rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] text-[var(--app-muted)] transition hover:border-[var(--app-accent-border)] hover:text-[var(--app-accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]">
+                        <LinkIcon type={link.type} />
+                      </a>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
         )}
         {profile.bio && (
           // Plain text: React escapes it, and the line breaks the member typed are kept.
-          <p className="mt-5 max-w-prose whitespace-pre-line break-words text-base leading-relaxed text-[var(--app-text)]">{profile.bio}</p>
+          <p className="mt-3 max-w-prose whitespace-pre-line break-words text-[15px] leading-relaxed text-[var(--app-text)]">{profile.bio}</p>
         )}
       </div>
     </header>
   )
 }
 
+/** Four numbers in one row: what the sections below explain. Each comes from a query those sections share. */
+function StatsStrip({ profile }: { profile: Profile }) {
+  const solves = useQuery({
+    queryKey: queryKeys.members.solves(profile.studentId),
+    queryFn: ({ signal }) => getMemberSolves(profile.studentId, signal),
+    retry: false,
+  })
+  const reputation = useQuery({
+    queryKey: queryKeys.community.reputation(profile.studentId),
+    queryFn: () => getMemberReputation(profile.studentId),
+  })
+  const stats = [
+    { label: '알고리즘 해결', value: solves.data?.solved.length },
+    { label: 'CTF 해결', value: profile.ctf.solved },
+    { label: '강의 완주', value: profile.study.coursesCompleted },
+    { label: '커뮤니티 점수', value: reputation.data?.score },
+  ]
+  return (
+    <dl className="mb-4 grid grid-cols-4 divide-x divide-[var(--app-hairline)] rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)]" aria-label="활동 요약">
+      {stats.map((stat) => (
+        <div key={stat.label} className="flex min-w-0 flex-col-reverse items-center px-1 py-2.5 text-center sm:py-3">
+          <dt className="truncate text-[11px] font-semibold text-[var(--app-subtle)] sm:text-xs">{stat.label}</dt>
+          <dd className="text-lg font-bold tabular-nums text-[var(--app-text)] sm:text-xl">{stat.value === undefined ? '–' : Number(stat.value).toLocaleString('ko-KR')}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+const SHELF_MAX = 14
+
+/** The member's badges as art, newest kinds first as the server lists them; on your own profile, the way to all rewards. */
+function BadgeShelf({ profile }: { profile: Profile }) {
+  if (profile.badges.length === 0 && !profile.mine) return null
+  const shown = profile.badges.slice(0, SHELF_MAX)
+  return (
+    <section className={`${panelClass} mb-4 py-3! sm:py-3.5!`} aria-label="배지">
+      <div className="flex items-center gap-3">
+        <h2 className="flex shrink-0 items-center gap-1.5 text-sm font-bold text-[var(--app-text)]">
+          <Award size={15} aria-hidden="true" />배지 <span className="font-semibold tabular-nums text-[var(--app-subtle)]">{profile.badges.length}</span>
+        </h2>
+        {shown.length > 0 ? (
+          <ul className="flex min-w-0 flex-1 flex-wrap gap-1.5" aria-label="받은 배지">
+            {shown.map((badge) => (
+              <li key={badge.id} title={badgeLabel(badge)}>
+                <BadgeEmblem artKey={badge.artKey ?? 'badge:study:course'} rarity={badge.rarity} size={32} imageUrl={badge.imageUrl ? apiUrl(badge.imageUrl) : null} />
+                <span className="sr-only">{badgeLabel(badge)}</span>
+              </li>
+            ))}
+            {profile.badges.length > SHELF_MAX && <li className="self-center text-xs font-semibold text-[var(--app-subtle)]">+{profile.badges.length - SHELF_MAX}</li>}
+          </ul>
+        ) : (
+          <p className="min-w-0 flex-1 text-sm text-[var(--app-muted)]">아직 받은 배지가 없어요.</p>
+        )}
+        {profile.mine && (
+          <Link to="/rewards" className="inline-flex h-9 shrink-0 items-center gap-0.5 text-[13px] font-semibold text-[var(--app-accent-text)] hover:underline">
+            보상 보기<ChevronRight size={14} aria-hidden="true" />
+          </Link>
+        )}
+      </div>
+    </section>
+  )
+}
+
 function Section({ title, icon, summary, children }: { title: string; icon: ReactNode; summary?: ReactNode; children: ReactNode }) {
   return (
     <section className={panelClass} aria-label={title}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-[22px] font-bold leading-[1.3] text-[var(--app-text)]">{icon}{title}</h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-base font-bold leading-[1.3] text-[var(--app-text)]">{icon}{title}</h2>
         {summary}
       </div>
       {children}
@@ -163,15 +252,15 @@ function Section({ title, icon, summary, children }: { title: string; icon: Reac
 }
 
 function Count({ value, unit }: { value: number; unit: string }) {
-  return <p className="ui-error"><span className="text-2xl font-bold tabular-nums text-[var(--app-text)]">{value.toLocaleString('ko-KR')}</span> {unit}</p>
+  return <p className="ui-error text-[13px]"><span className="text-lg font-bold tabular-nums text-[var(--app-text)]">{value.toLocaleString('ko-KR')}</span> {unit}</p>
 }
 
 // DESIGN.md EmptyState: the situation in one line and, on your own profile, the one next step.
 function Empty({ mine, text, action, to }: { mine: boolean; text: string; action: string; to: string }) {
   return (
-    <div className="py-12 text-center">
-      <p className="text-base font-bold text-[var(--app-text)]">{text}</p>
-      {mine && <Link to={to} className={`${secondaryButtonClass} mt-4`}>{action}</Link>}
+    <div className="py-5 text-center">
+      <p className="text-sm font-bold text-[var(--app-text)]">{text}</p>
+      {mine && <Link to={to} className={`${secondaryButtonClass} mt-3 h-9! text-[13px]!`}>{action}</Link>}
     </div>
   )
 }
@@ -279,7 +368,7 @@ function StudySection({ profile }: { profile: Profile }) {
   const { study, mine } = profile
   return (
     <Section title="스터디" icon={<BookOpen size={17} aria-hidden="true" />}
-      summary={<p className="ui-error">강의 <span className="text-2xl font-bold tabular-nums text-[var(--app-text)]">{study.chaptersDone}</span>장 · 완주 <span className="text-2xl font-bold tabular-nums text-[var(--app-text)]">{study.coursesCompleted}</span>과목</p>}>
+      summary={<p className="ui-error text-[13px]">강의 <span className="text-lg font-bold tabular-nums text-[var(--app-text)]">{study.chaptersDone}</span>장 · 완주 <span className="text-lg font-bold tabular-nums text-[var(--app-text)]">{study.coursesCompleted}</span>과목</p>}>
       {study.courses.length === 0 ? (
         <Empty mine={mine} text="아직 들은 강의가 없어요." action="스터디 강의 보러 가기" to="/study" />
       ) : (
@@ -329,11 +418,11 @@ function CommunitySection({ studentId }: { studentId: string }) {
       {reputationQuery.isPending && <Skeleton className="h-20 w-full" />}
       {reputationQuery.isError && <p className="ui-error">평판 정보를 불러오지 못했습니다.</p>}
       {reputation && (
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="grid grid-cols-3 gap-2">
           {stats.map((item) => (
-            <div key={item.label} className="rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-3 py-3 text-center">
-              <item.icon size={16} className="mx-auto text-[var(--app-subtle)]" aria-hidden="true" />
-              <p className="mt-1.5 text-lg font-bold tabular-nums text-[var(--app-text)]">{Number(item.value).toLocaleString('ko-KR')}</p>
+            <div key={item.label} className="rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-2 py-2 text-center">
+              <item.icon size={14} className="mx-auto text-[var(--app-subtle)]" aria-hidden="true" />
+              <p className="mt-1 text-base font-bold tabular-nums text-[var(--app-text)]">{Number(item.value).toLocaleString('ko-KR')}</p>
               <p className="text-xs font-semibold text-[var(--app-subtle)]">{item.label}</p>
             </div>
           ))}
@@ -361,7 +450,7 @@ function PostsSection({ studentId, mine }: { studentId: string; mine: boolean })
       {postsQuery.isSuccess && posts.length === 0 && (
         <Empty mine={mine} text="아직 쓴 글이 없어요." action="커뮤니티에 글 쓰러 가기" to="/community" />
       )}
-      <div className="space-y-3">
+      <div className="space-y-2">
         {posts.map((post) => (
           <CommunityPostRow
             key={post.id}
