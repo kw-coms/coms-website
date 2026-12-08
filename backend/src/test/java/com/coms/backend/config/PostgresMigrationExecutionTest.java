@@ -156,6 +156,66 @@ class PostgresMigrationExecutionTest {
         assertThat(columnExists(jdbc, "group_messages", "changed_seq")).isTrue();
     }
 
+    /**
+     * The group-custom migration runs over rows that predate it: old groups get the approval join mode and stay visible,
+     * old polls stay personal, and the new foreign keys behave as designed when a poll, a round or a group is deleted.
+     */
+    @Test
+    void groupCustomMigrationKeepsOldRowsAndItsKeysBehaveWhenParentsAreDeleted() {
+        DataSource dataSource = dataSource();
+        Flyway before = Flyway.configure().dataSource(dataSource).locations("classpath:db/migration")
+                .cleanDisabled(false).target("146").load();
+        before.clean();
+        before.migrate();
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        Long oldGroup = jdbc.queryForObject(
+                "INSERT INTO study_groups (name, leader_student_id, term, status, created_by) "
+                        + "VALUES ('기존 모임', '2025123456', '2026 1학기', 'ACTIVE', '2025123456') RETURNING id", Long.class);
+        jdbc.update("INSERT INTO study_group_members (group_id, student_id, role, status) VALUES (?, '2025123456', 'LEADER', 'APPROVED')", oldGroup);
+        Long oldPoll = jdbc.queryForObject(
+                "INSERT INTO meeting_polls (title, creator_student_id, creator_name, dates, start_minute, end_minute) "
+                        + "VALUES ('기존 조율', '2025123456', '작성자', '2026-12-20', 600, 720) RETURNING id", Long.class);
+        jdbc.update("INSERT INTO meeting_poll_availabilities (poll_id, student_id, member_name, slots) VALUES (?, '2025123456', '작성자', '1111')", oldPoll);
+
+        assertThat(Flyway.configure().dataSource(dataSource).locations("classpath:db/migration").load().migrate().success).isTrue();
+
+        assertThat(jdbc.queryForObject("SELECT join_mode FROM study_groups WHERE id = ?", String.class, oldGroup)).isEqualTo("APPROVAL");
+        assertThat(jdbc.queryForObject("SELECT hidden FROM study_groups WHERE id = ?", Boolean.class, oldGroup)).isFalse();
+        assertThat(jdbc.queryForObject("SELECT study_group_id FROM meeting_polls WHERE id = ?", Long.class, oldPoll)).isNull();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM meeting_poll_availabilities WHERE poll_id = ?", Integer.class, oldPoll)).isEqualTo(1);
+
+        // One confirmed meeting per poll: a second row for the same poll is refused by the database itself.
+        Long groupPoll = jdbc.queryForObject(
+                "INSERT INTO meeting_polls (title, creator_student_id, creator_name, dates, start_minute, end_minute, study_group_id) "
+                        + "VALUES ('모임 조율', '2025123456', '작성자', '2026-12-21', 600, 720, ?) RETURNING id", Long.class, oldGroup);
+        Long round = jdbc.queryForObject(
+                "INSERT INTO study_sessions (group_id, round_no, session_date, topic) VALUES (?, 1, '2026-12-21', '1회차') RETURNING id", Long.class, oldGroup);
+        Long event = jdbc.queryForObject(
+                "INSERT INTO group_events (group_id, title, starts_at, source_poll_id, study_session_id) "
+                        + "VALUES (?, '확정', '2026-12-21 10:00', ?, ?) RETURNING id", Long.class, oldGroup, groupPoll, round);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(
+                "INSERT INTO group_events (group_id, title, starts_at, source_poll_id) VALUES (?, '중복', '2026-12-21 11:00', ?)", oldGroup, groupPoll))
+                .isInstanceOf(org.springframework.dao.DuplicateKeyException.class);
+
+        // Deleting the round or the poll leaves the confirmed meeting standing, only unlinked.
+        jdbc.update("DELETE FROM study_sessions WHERE id = ?", round);
+        assertThat(jdbc.queryForObject("SELECT study_session_id FROM group_events WHERE id = ?", Long.class, event)).isNull();
+        jdbc.update("DELETE FROM meeting_polls WHERE id = ?", groupPoll);
+        assertThat(jdbc.queryForObject("SELECT source_poll_id FROM group_events WHERE id = ?", Long.class, event)).isNull();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM group_events WHERE id = ?", Integer.class, event)).isEqualTo(1);
+
+        // Deleting the group takes its meetings and its polls (with the answers inside) with it.
+        Long second = jdbc.queryForObject(
+                "INSERT INTO meeting_polls (title, creator_student_id, creator_name, dates, start_minute, end_minute, study_group_id) "
+                        + "VALUES ('둘째 조율', '2025123456', '작성자', '2026-12-22', 600, 720, ?) RETURNING id", Long.class, oldGroup);
+        jdbc.update("INSERT INTO meeting_poll_availabilities (poll_id, student_id, member_name, slots) VALUES (?, '2025123456', '작성자', '1111')", second);
+        jdbc.update("DELETE FROM study_groups WHERE id = ?", oldGroup);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM group_events WHERE group_id = ?", Integer.class, oldGroup)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM meeting_polls WHERE id = ?", Integer.class, second)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM meeting_poll_availabilities WHERE poll_id = ?", Integer.class, second)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM meeting_polls WHERE id = ?", Integer.class, oldPoll)).isEqualTo(1);
+    }
+
     private static DataSource dataSource() {
         return new DriverManagerDataSource(
                 System.getenv("COMS_PG_TEST_URL"),

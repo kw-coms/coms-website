@@ -201,6 +201,37 @@ class PostgresProductionSchemaTest {
         assertThat(postRepository.findById(restoredId)).isEmpty();
     }
 
+    /** A real withdrawal (the admin purge entry point) over a group that has a poll, answers and a confirmed meeting. */
+    @Test
+    void purgingAMemberLeavesTheGroupsConfirmedMeetingAndRemovesTheirPollsAndAnswers() {
+        String leader = "2026100021";
+        String other = "2026100022";
+        memberRepository.save(member(leader, "리더", Member.Role.USER));
+        memberRepository.save(member(other, "참여자", Member.Role.USER));
+        Long group = jdbc.queryForObject(
+                "INSERT INTO study_groups (name, leader_student_id, term, status, created_by, kind) "
+                        + "VALUES ('탈퇴 점검 모임', ?, '2026 2학기', 'ACTIVE', ?, 'CLUB') RETURNING id", Long.class, leader, leader);
+        jdbc.update("INSERT INTO study_group_members (group_id, student_id, role, status) VALUES (?, ?, 'LEADER', 'APPROVED')", group, leader);
+        jdbc.update("INSERT INTO study_group_members (group_id, student_id, role, status) VALUES (?, ?, 'MEMBER', 'APPROVED')", group, other);
+        Long poll = jdbc.queryForObject(
+                "INSERT INTO meeting_polls (title, creator_student_id, creator_name, dates, start_minute, end_minute, study_group_id) "
+                        + "VALUES ('모임 조율', ?, '리더', '2026-12-21', 600, 720, ?) RETURNING id", Long.class, leader, group);
+        jdbc.update("INSERT INTO meeting_poll_availabilities (poll_id, student_id, member_name, slots) VALUES (?, ?, '참여자', '1111')", poll, other);
+        Long event = jdbc.queryForObject(
+                "INSERT INTO group_events (group_id, title, starts_at, source_poll_id) VALUES (?, '확정', '2026-12-21 10:00', ?) RETURNING id", Long.class, group, poll);
+
+        adminService.deleteByStudentId(other);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM meeting_poll_availabilities WHERE poll_id = ?", Integer.class, poll)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM study_group_members WHERE student_id = ?", Integer.class, other)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM meeting_polls WHERE id = ?", Integer.class, poll)).isEqualTo(1);
+
+        adminService.deleteByStudentId(leader);
+        // The leader's polls go with them; the confirmed meeting stays on the group's schedule, unlinked.
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM meeting_polls WHERE id = ?", Integer.class, poll)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM group_events WHERE id = ?", Integer.class, event)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT source_poll_id FROM group_events WHERE id = ?", Long.class, event)).isNull();
+    }
+
     @Test
     void readingANoticeCountsTheViewWithoutTouchingTheRow() throws InterruptedException {
         String writer = "2024100010";
