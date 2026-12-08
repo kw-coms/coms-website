@@ -5839,6 +5839,8 @@ test.describe('arduino study circuits', () => {
     await expect(circuit(page, 'cds-night')).toHaveClass(/is-live/)
     await page.locator('.study-back').getByRole('link', { name: /스터디 자료/ }).click()
     await expect(page.locator('figure.circuit')).toHaveCount(0)
+    // Course cards live under the hub's 과목 목록 tab; the map tab is shown first.
+    await page.getByRole('tab', { name: '과목 목록' }).click()
     await page.locator('a[href="/study/arduino"]').first().click()
     await expect(page.locator('figure.circuit[data-circuit]')).toHaveCount(14)
     await expect(page.locator('figure.circuit.is-live')).toHaveCount(14)
@@ -5849,6 +5851,8 @@ test.describe('arduino study circuits', () => {
     await expect(page.locator('figure.circuit-live, svg.circuit-svg')).toHaveCount(await page.locator('svg.circuit-svg').count())
     // unmounting restores the static page: nothing left behind on the table rows or the figures
     await page.locator('.study-back').getByRole('link', { name: /스터디 자료/ }).click()
+    // Course cards live under the hub's 과목 목록 tab; the map tab is shown first.
+    await page.getByRole('tab', { name: '과목 목록' }).click()
     await page.locator('a[href="/study/arduino"]').first().click()
     await expect(page.locator('figure.circuit[data-circuit]')).toHaveCount(14)
     // a second visit renders exactly one set of chrome per figure and one scene per reached figure
