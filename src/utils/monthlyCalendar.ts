@@ -119,12 +119,12 @@ export function kstParts(iso: string) {
 
 export const CONTEST_SOURCE_LABEL: Record<string, string> = { CODEFORCES: 'CF', CTFTIME: 'CTF', ATCODER: 'AC' }
 
-/** "2시간", "1일 6시간", "45분". */
 /** An outside contest is in progress between its real start and end instants, whichever day of it is shown. */
 export function isExternalOngoing(event: { startInstant?: string; endInstant?: string }, nowMs: number) {
   return nowMs >= Date.parse(event.startInstant ?? '') && nowMs < Date.parse(event.endInstant ?? '')
 }
 
+/** "2시간", "1일 6시간", "45분". */
 export function formatContestDuration(startAt: string, endAt: string) {
   const minutes = Math.max(0, Math.round((Date.parse(endAt) - Date.parse(startAt)) / 60_000))
   const days = Math.floor(minutes / 1440)

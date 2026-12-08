@@ -86,22 +86,6 @@ public class RecruitAlertSubscriber {
         this.confirmTokenIssuedAt = now;
     }
 
-    public void confirmMailSent(LocalDateTime now) {
-        this.confirmMailPending = false;
-        this.confirmMailAttempts = 0;
-        this.lastConfirmSentAt = now;
-    }
-
-    /** 발송 실패: 지수 백오프로 다시 시도하고, maxAttempts 번째 실패에서 그만둔다. */
-    public void confirmMailFailed(LocalDateTime now, int maxAttempts) {
-        this.confirmMailAttempts++;
-        if (this.confirmMailAttempts >= maxAttempts) {
-            this.confirmMailPending = false;
-        } else {
-            this.confirmMailNextAt = now.plusMinutes(1L << this.confirmMailAttempts);
-        }
-    }
-
     /** 확인한다. 토큰은 남겨 둬서 같은 링크를 다시 눌러도(메일 스캐너가 먼저 열었어도) 성공으로 본다. */
     public void confirm(LocalDateTime now) {
         this.confirmed = true;
