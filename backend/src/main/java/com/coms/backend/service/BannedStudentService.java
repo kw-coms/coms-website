@@ -64,6 +64,17 @@ public class BannedStudentService {
                 .orElse(false);
     }
 
+    /** Which of these are banned right now: one query, and it deletes nothing (safe in a read-only transaction). */
+    @Transactional(readOnly = true)
+    public java.util.Set<String> activeBansAmong(java.util.Collection<String> studentIds) {
+        if (studentIds.isEmpty()) return java.util.Set.of();
+        LocalDateTime now = LocalDateTime.now(clock);
+        return bannedStudentRepository.findByStudentIdIn(studentIds).stream()
+                .filter(entry -> !isExpired(entry, now))
+                .map(BannedStudent::getStudentId)
+                .collect(java.util.stream.Collectors.toSet());
+    }
+
     public List<BannedStudentResponse> listBanned() {
         bannedStudentRepository.deleteByExpiresAtLessThanEqual(LocalDateTime.now(clock));
         return bannedStudentRepository.findAllByOrderByBannedAtDesc()

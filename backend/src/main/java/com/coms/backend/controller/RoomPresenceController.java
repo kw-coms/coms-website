@@ -1,6 +1,8 @@
 package com.coms.backend.controller;
 
 import com.coms.backend.dto.RoomPresenceDto;
+import com.coms.backend.security.ClientIpResolver;
+import jakarta.servlet.http.HttpServletRequest;
 import com.coms.backend.service.AuditLogService;
 import com.coms.backend.service.RoomPresenceService;
 import org.springframework.http.ResponseEntity;
@@ -23,10 +25,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class RoomPresenceController {
     private final RoomPresenceService service;
     private final AuditLogService auditLogService;
+    private final ClientIpResolver clientIpResolver;
 
-    public RoomPresenceController(RoomPresenceService service, AuditLogService auditLogService) {
+    public RoomPresenceController(RoomPresenceService service, AuditLogService auditLogService, ClientIpResolver clientIpResolver) {
         this.service = service;
         this.auditLogService = auditLogService;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @GetMapping("/presence")
@@ -35,8 +39,10 @@ public class RoomPresenceController {
     }
 
     @PostMapping("/check-in")
-    public ResponseEntity<RoomPresenceDto.Snapshot> checkIn(@RequestBody RoomPresenceDto.CheckInRequest request, Authentication authentication) {
-        return ResponseEntity.ok(service.checkIn(authentication.getName(), request.code()));
+    public ResponseEntity<RoomPresenceDto.Snapshot> checkIn(@RequestBody RoomPresenceDto.CheckInRequest request, Authentication authentication,
+                                                              HttpServletRequest http) {
+        return ResponseEntity.ok(service.checkIn(authentication.getName(), request.code(),
+                ClientIpResolver.bucket(clientIpResolver.resolve(http))));
     }
 
     @PostMapping("/check-out")
@@ -58,7 +64,7 @@ public class RoomPresenceController {
     @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")
     @PostMapping("/code/rotate")
     public ResponseEntity<RoomPresenceDto.RotatedCode> rotate(Authentication authentication) {
-        RoomPresenceDto.RotatedCode made = service.rotateCode(authentication.getName());
+        RoomPresenceDto.RotatedCode made = service.rotateCode();
         auditLogService.record(authentication.getName(), "ROOM_CODE_ROTATE", "ROOM_CODE", "1", "", null);
         return ResponseEntity.ok(made);
     }

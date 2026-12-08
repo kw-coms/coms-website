@@ -7,7 +7,10 @@ import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
 
-/** The one current room code, stored only as a SHA-256 hash. Rotating it replaces the row. */
+/**
+ * The one current room code, stored only as a SHA-256 hash. The migration creates the row with no
+ * code; rotating fills it in. Who rotated it is in the audit log, not here.
+ */
 @Entity
 @Table(name = "room_checkin_code")
 public class RoomCheckinCode {
@@ -16,26 +19,21 @@ public class RoomCheckinCode {
     @Id
     private Short id = SINGLETON_ID;
 
-    @Column(name = "code_hash", nullable = false, length = 64)
+    @Column(name = "code_hash", length = 64)
     private String codeHash;
 
-    @Column(name = "rotated_at", nullable = false)
+    @Column(name = "rotated_at")
     private LocalDateTime rotatedAt;
-
-    @Column(name = "rotated_by_student_id", nullable = false, length = 50)
-    private String rotatedByStudentId;
 
     protected RoomCheckinCode() {}
 
-    public RoomCheckinCode(String codeHash, LocalDateTime rotatedAt, String rotatedByStudentId) {
+    public RoomCheckinCode(String codeHash, LocalDateTime rotatedAt) {
         this.codeHash = codeHash;
         this.rotatedAt = rotatedAt;
-        this.rotatedByStudentId = rotatedByStudentId;
     }
 
     public String getCodeHash() { return codeHash; }
     public void setCodeHash(String codeHash) { this.codeHash = codeHash; }
     public LocalDateTime getRotatedAt() { return rotatedAt; }
     public void setRotatedAt(LocalDateTime rotatedAt) { this.rotatedAt = rotatedAt; }
-    public void setRotatedByStudentId(String rotatedByStudentId) { this.rotatedByStudentId = rotatedByStudentId; }
 }

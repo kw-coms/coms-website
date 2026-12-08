@@ -25,7 +25,9 @@ import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -40,6 +42,8 @@ public class RoomPresenceService {
     static final Duration STAY = Duration.ofHours(4);
     static final int RETENTION_DAYS = 30;
     static final int MAX_WRONG_CODES = 10;
+    /** Higher than the per-member limit: a whole club room can share one address. */
+    static final int MAX_ATTEMPTS_PER_IP = 60;
     static final Duration WRONG_CODE_WINDOW = Duration.ofMinutes(5);
     private static final String ANONYMOUS_NAME = "회원";
 
@@ -47,10 +51,11 @@ public class RoomPresenceService {
     private final RoomCheckinCodeRepository codes;
     private final RoomPresencePrefRepository prefs;
     private final MemberRepository members;
-    private final BannedStudentService banned;
+    private final BannedStudentService bannedStudents;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
     private final SlidingWindowRateLimiter wrongCodesByMember;
+    private final SlidingWindowRateLimiter wrongCodesByIp;
 
     public RoomPresenceService(RoomPresenceRepository presences, RoomCheckinCodeRepository codes,
                                RoomPresencePrefRepository prefs, MemberRepository members,
@@ -59,89 +64,131 @@ public class RoomPresenceService {
         this.codes = codes;
         this.prefs = prefs;
         this.members = members;
-        this.banned = banned;
+        this.bannedStudents = banned;
         this.clock = clock;
         this.wrongCodesByMember = new SlidingWindowRateLimiter(MAX_WRONG_CODES, WRONG_CODE_WINDOW, clock);
+        this.wrongCodesByIp = new SlidingWindowRateLimiter(MAX_ATTEMPTS_PER_IP, WRONG_CODE_WINDOW, clock);
     }
 
+    /** Only full members may see the room; for anyone else the route does not exist. */
     @Transactional(readOnly = true)
     public RoomPresenceDto.Snapshot snapshot(String studentId) {
         Member me = requireMember(studentId);
+        if (!me.getRole().isAtLeast(Member.Role.USER)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return buildSnapshot(me);
+    }
+
+    private RoomPresenceDto.Snapshot buildSnapshot(Member me) {
         LocalDateTime now = LocalDateTime.now(clock);
         List<RoomPresence> active = presences.findByLeftAtIsNullAndCheckedInAtAfterOrderByCheckedInAtAsc(now.minus(STAY));
         Map<Long, Member> byId = members.findAllById(active.stream().map(RoomPresence::getMemberId).toList())
                 .stream().collect(Collectors.toMap(Member::getId, Function.identity()));
         Map<Long, Boolean> hidden = prefs.findByMemberIdIn(byId.keySet()).stream()
                 .collect(Collectors.toMap(RoomPresencePref::getMemberId, RoomPresencePref::isHideName));
-        List<RoomPresenceDto.Person> people = active.stream()
-                .filter(p -> byId.containsKey(p.getMemberId()) && !banned.isBanned(byId.get(p.getMemberId()).getStudentId()))
-                .map(p -> new RoomPresenceDto.Person(Boolean.TRUE.equals(hidden.get(p.getMemberId())) ? ANONYMOUS_NAME : displayName(byId.get(p.getMemberId()))))
+        Set<String> banned = bannedStudents.activeBansAmong(byId.values().stream().map(Member::getStudentId).toList());
+        // One person once, however many open rows exist; whoever lost full membership drops out.
+        Map<Long, RoomPresence> oncePerMember = new LinkedHashMap<>();
+        for (RoomPresence p : active) {
+            Member who = byId.get(p.getMemberId());
+            if (who != null && who.getRole().isAtLeast(Member.Role.USER) && !banned.contains(who.getStudentId())) {
+                oncePerMember.putIfAbsent(p.getMemberId(), p);
+            }
+        }
+        List<RoomPresenceDto.Person> people = oncePerMember.keySet().stream()
+                .map(id -> new RoomPresenceDto.Person(Boolean.TRUE.equals(hidden.get(id)) ? ANONYMOUS_NAME : displayName(byId.get(id))))
                 .toList();
-        RoomPresence mine = active.stream().filter(p -> p.getMemberId().equals(me.getId())).findFirst().orElse(null);
+        RoomPresence mine = oncePerMember.get(me.getId());
         boolean hideName = prefs.findById(me.getId()).map(RoomPresencePref::isHideName).orElse(false);
         return new RoomPresenceDto.Snapshot(people.size(), people, mine != null, mine == null ? null : mine.getCheckedInAt(),
                 hideName, me.getRole().isAtLeast(Member.Role.USER));
     }
 
-    public RoomPresenceDto.Snapshot checkIn(String studentId, String rawCode) {
-        Member member = requireMember(studentId);
-        if (!member.getRole().isAtLeast(Member.Role.USER) || banned.isBanned(studentId)) {
+    /**
+     * {@code ipKey} is the caller's network bucket. A wrong-code attempt is reserved before the
+     * code is compared, so parallel guesses cannot all slip under the limit; a right code gives
+     * the member's reservation back.
+     */
+    public RoomPresenceDto.Snapshot checkIn(String studentId, String rawCode, String ipKey) {
+        Member member = lockMember(studentId);
+        if (!member.getRole().isAtLeast(Member.Role.USER) || bannedStudents.isBanned(studentId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "정회원만 체크인할 수 있습니다.");
         }
-        if (wrongCodesByMember.isExhausted(studentId)) {
+        if (!wrongCodesByMember.tryAcquire(studentId) || !wrongCodesByIp.tryAcquire(ipKey == null ? "" : ipKey)) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "코드가 여러 번 맞지 않았습니다. 5분 뒤에 다시 시도해 주세요.");
         }
         if (!matches(rawCode)) {
-            wrongCodesByMember.tryAcquire(studentId);
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "방 코드가 맞지 않습니다. 동아리방의 최신 QR을 다시 찍어 주세요.");
         }
+        wrongCodesByMember.reset(studentId);
         LocalDateTime now = LocalDateTime.now(clock);
-        // One open stay per member: a second scan renews it instead of adding a row.
-        List<RoomPresence> open = presences.findByMemberIdAndLeftAtIsNull(member.getId());
-        if (open.isEmpty()) {
+        // A stay older than four hours is over: close it at its own expiry, never stretch it.
+        LocalDateTime cutoff = now.minus(STAY);
+        RoomPresence renewable = null;
+        for (RoomPresence open : presences.findByMemberIdAndLeftAtIsNull(member.getId())) {
+            if (open.getCheckedInAt().isAfter(cutoff) && renewable == null) {
+                renewable = open;
+            } else {
+                LocalDateTime expiry = open.getCheckedInAt().plus(STAY);
+                open.setLeftAt(expiry.isBefore(now) ? expiry : now);
+            }
+        }
+        if (renewable == null) {
+            presences.flush();
             presences.save(new RoomPresence(member.getId(), now));
         } else {
-            open.get(0).setCheckedInAt(now);
-            open.stream().skip(1).forEach(stale -> stale.setLeftAt(now));
+            renewable.setCheckedInAt(now);
         }
-        return snapshot(studentId);
+        return buildSnapshot(member);
     }
 
     public RoomPresenceDto.Snapshot checkOut(String studentId) {
-        Member member = requireMember(studentId);
+        Member member = lockMember(studentId);
         LocalDateTime now = LocalDateTime.now(clock);
-        presences.findByMemberIdAndLeftAtIsNull(member.getId()).forEach(p -> p.setLeftAt(now));
-        return snapshot(studentId);
+        presences.findByMemberIdAndLeftAtIsNull(member.getId()).forEach(p -> {
+            LocalDateTime expiry = p.getCheckedInAt().plus(STAY);
+            p.setLeftAt(expiry.isBefore(now) ? expiry : now);
+        });
+        return member.getRole().isAtLeast(Member.Role.USER) ? buildSnapshot(member) : snapshot(studentId);
     }
 
+    /** The member's row is locked, so the first-time insert cannot race with a second tab. */
     public RoomPresenceDto.Snapshot setHideName(String studentId, boolean hideName) {
-        Member member = requireMember(studentId);
+        Member member = lockMember(studentId);
         RoomPresencePref pref = prefs.findById(member.getId()).orElseGet(() -> new RoomPresencePref(member.getId(), hideName));
         pref.setHideName(hideName);
         prefs.save(pref);
-        return snapshot(studentId);
+        return member.getRole().isAtLeast(Member.Role.USER) ? buildSnapshot(member) : snapshot(studentId);
     }
 
     @Transactional(readOnly = true)
     public RoomPresenceDto.CodeStatus codeStatus() {
         return codes.findById(RoomCheckinCode.SINGLETON_ID)
+                .filter(code -> code.getCodeHash() != null)
                 .map(code -> new RoomPresenceDto.CodeStatus(true, code.getRotatedAt()))
                 .orElse(new RoomPresenceDto.CodeStatus(false, null));
     }
 
     /** Makes a new random code, keeps only its hash, and returns the plain code this once. */
-    public RoomPresenceDto.RotatedCode rotateCode(String studentId) {
+    public RoomPresenceDto.RotatedCode rotateCode() {
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         String plain = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         LocalDateTime now = LocalDateTime.now(clock);
-        RoomCheckinCode row = codes.findById(RoomCheckinCode.SINGLETON_ID)
-                .orElseGet(() -> new RoomCheckinCode(hash(plain), now, studentId));
+        // The migration creates the row; locking it makes rotation wait for in-flight check-ins.
+        RoomCheckinCode row = codes.findLockedForUpdateById(RoomCheckinCode.SINGLETON_ID)
+                .orElseGet(() -> new RoomCheckinCode(null, now));
         row.setCodeHash(hash(plain));
         row.setRotatedAt(now);
-        row.setRotatedByStudentId(studentId);
         codes.save(row);
         return new RoomPresenceDto.RotatedCode(plain, now);
+    }
+
+    /** Test support: forgets every wrong-code count. */
+    public void clearAttemptLimits() {
+        wrongCodesByMember.clear();
+        wrongCodesByIp.clear();
     }
 
     /** Part of removing a member: their stays and their name preference go with them. */
@@ -157,8 +204,8 @@ public class RoomPresenceService {
 
     private boolean matches(String rawCode) {
         String code = rawCode == null ? "" : rawCode.trim();
-        RoomCheckinCode stored = codes.findById(RoomCheckinCode.SINGLETON_ID).orElse(null);
-        if (stored == null || code.isEmpty() || code.length() > 100) return false;
+        RoomCheckinCode stored = codes.findLockedForReadById(RoomCheckinCode.SINGLETON_ID).orElse(null);
+        if (stored == null || stored.getCodeHash() == null || code.isEmpty() || code.length() > 100) return false;
         // Equal-length hashes compared in constant time.
         return MessageDigest.isEqual(hash(code).getBytes(StandardCharsets.UTF_8), stored.getCodeHash().getBytes(StandardCharsets.UTF_8));
     }
@@ -169,6 +216,11 @@ public class RoomPresenceService {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private Member lockMember(String studentId) {
+        return members.findWithLockByStudentId(studentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
     }
 
     private Member requireMember(String studentId) {

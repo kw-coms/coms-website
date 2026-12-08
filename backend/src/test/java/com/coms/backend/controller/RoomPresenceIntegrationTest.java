@@ -61,11 +61,14 @@ class RoomPresenceIntegrationTest {
     @Autowired private RoomPresenceService service;
     @Autowired private com.coms.backend.service.AdminService admin;
     @Autowired private JwtTokenProvider jwtTokenProvider;
+    // The application clock is Asia/Seoul; reading the JVM zone instead breaks on a UTC machine.
+    @Autowired private java.time.Clock clock;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @BeforeEach
     void setUp() {
+        service.clearAttemptLimits();
         presences.deleteAll();
         codes.deleteAll();
         prefs.deleteAll();
@@ -118,17 +121,52 @@ class RoomPresenceIntegrationTest {
     }
 
     @Test
-    void aStayEndsByItselfAfterFourHours() throws Exception {
+    void aStayEndsByItselfAtExactlyFourHoursAndNotBefore() throws Exception {
         String code = rotate();
         checkIn(MEMBER, code).andExpect(status().isOk());
         RoomPresence stay = presences.findAll().get(0);
-        stay.setCheckedInAt(LocalDateTime.now().minusHours(4).minusMinutes(1));
+        stay.setCheckedInAt(LocalDateTime.now(clock).minusHours(4).minusSeconds(2));
         presences.saveAndFlush(stay);
         presence(OTHER).andExpect(jsonPath("$.count").value(0));
         presence(MEMBER).andExpect(jsonPath("$.mePresent").value(false));
-        stay.setCheckedInAt(LocalDateTime.now().minusHours(3));
+        stay.setCheckedInAt(LocalDateTime.now(clock).minusHours(4).plusSeconds(30));
         presences.saveAndFlush(stay);
         presence(OTHER).andExpect(jsonPath("$.count").value(1));
+    }
+
+    @Test
+    void anExpiredStayIsClosedAtItsExpiryAndANewOneStartsInstead() throws Exception {
+        String code = rotate();
+        checkIn(MEMBER, code).andExpect(status().isOk());
+        RoomPresence stay = presences.findAll().get(0);
+        LocalDateTime old = LocalDateTime.now(clock).minusHours(6);
+        stay.setCheckedInAt(old);
+        presences.saveAndFlush(stay);
+        checkIn(MEMBER, code).andExpect(status().isOk()).andExpect(jsonPath("$.count").value(1));
+        assertThat(presences.findAll()).hasSize(2);
+        RoomPresence closed = presences.findById(stay.getId()).orElseThrow();
+        assertThat(closed.getLeftAt()).isEqualTo(old.plusHours(4));
+        assertThat(presences.findAll().stream().filter(p -> p.getLeftAt() == null)).hasSize(1);
+    }
+
+    @Test
+    void aPersonWithTwoOpenRowsIsCountedOnce() throws Exception {
+        presences.save(new RoomPresence(id(MEMBER), LocalDateTime.now(clock).minusMinutes(20)));
+        presences.save(new RoomPresence(id(MEMBER), LocalDateTime.now(clock).minusMinutes(10)));
+        presence(OTHER).andExpect(jsonPath("$.count").value(1)).andExpect(jsonPath("$.people.length()").value(1));
+    }
+
+    @Test
+    void aDemotedMemberDropsOutOfTheListAndAssociatesCannotSeeTheRoom() throws Exception {
+        String code = rotate();
+        checkIn(MEMBER, code).andExpect(status().isOk());
+        presence(OTHER).andExpect(jsonPath("$.count").value(1));
+        Member demoted = memberRepository.findByStudentId(MEMBER).orElseThrow();
+        demoted.setRole(Member.Role.ASSOCIATE);
+        memberRepository.saveAndFlush(demoted);
+        presence(OTHER).andExpect(jsonPath("$.count").value(0));
+        presence(MEMBER).andExpect(status().isNotFound());
+        presence(ASSOCIATE).andExpect(status().isNotFound());
     }
 
     @Test
@@ -138,9 +176,8 @@ class RoomPresenceIntegrationTest {
         mockMvc.perform(post("/api/room/check-in").contentType(MediaType.APPLICATION_JSON).header("Origin", ORIGIN)
                 .content("{\"code\":\"" + code + "\"}")).andExpect(status().isUnauthorized());
         checkIn(ASSOCIATE, code).andExpect(status().isForbidden());
-        // An associate can still look, but is told they cannot check in.
-        presence(ASSOCIATE).andExpect(status().isOk()).andExpect(jsonPath("$.canCheckIn").value(false));
-        bannedStudents.save(new com.coms.backend.domain.BannedStudent(BANNED, LocalDateTime.now().plusDays(3)));
+        presence(ASSOCIATE).andExpect(status().isNotFound());
+        bannedStudents.save(new com.coms.backend.domain.BannedStudent(BANNED, LocalDateTime.now(clock).plusDays(3)));
         // The auth filter already turns a banned member's token away.
         checkIn(BANNED, code).andExpect(status().isUnauthorized());
         // A removed account's token no longer maps to a member.
@@ -153,7 +190,7 @@ class RoomPresenceIntegrationTest {
     void aBannedMemberAlreadyInsideIsNotListed() throws Exception {
         String code = rotate();
         checkIn(BANNED, code).andExpect(status().isOk());
-        bannedStudents.save(new com.coms.backend.domain.BannedStudent(BANNED, LocalDateTime.now().plusDays(3)));
+        bannedStudents.save(new com.coms.backend.domain.BannedStudent(BANNED, LocalDateTime.now(clock).plusDays(3)));
         presence(OTHER).andExpect(jsonPath("$.count").value(0));
     }
 
@@ -179,6 +216,27 @@ class RoomPresenceIntegrationTest {
     }
 
     @Test
+    void wrongCodesAreAlsoLimitedPerAddress() throws Exception {
+        String code = rotate();
+        // Different members, one address: the address runs out before any single member does.
+        for (int m = 0; m < 8; m++) {
+            int attempts = m == 7 ? 4 : 8;
+            String who = "20260001" + String.format("%02d", m);
+            memberRepository.save(member(who, "시도" + m, Member.Role.USER));
+            for (int i = 0; i < attempts; i++) checkIn(who, "wrong").andExpect(status().isNotFound());
+        }
+        checkIn(MEMBER, code).andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void aRightCodeGivesTheReservedAttemptBack() throws Exception {
+        String code = rotate();
+        for (int i = 0; i < 30; i++) {
+            checkIn(MEMBER, code).andExpect(status().isOk());
+        }
+    }
+
+    @Test
     void noCodeMadeYetRefusesEveryCheckIn() throws Exception {
         checkIn(FRESH, "").andExpect(status().isNotFound());
         checkIn(FRESH, "anything").andExpect(status().isNotFound());
@@ -199,8 +257,8 @@ class RoomPresenceIntegrationTest {
 
     @Test
     void recordsOlderThanThirtyDaysAreDeleted() {
-        presences.save(new RoomPresence(id(MEMBER), LocalDateTime.now().minusDays(31)));
-        presences.save(new RoomPresence(id(MEMBER), LocalDateTime.now().minusDays(29)));
+        presences.save(new RoomPresence(id(MEMBER), LocalDateTime.now(clock).minusDays(31)));
+        presences.save(new RoomPresence(id(MEMBER), LocalDateTime.now(clock).minusDays(29)));
         assertThat(service.purgeOld()).isEqualTo(1);
         assertThat(presences.count()).isEqualTo(1);
     }
