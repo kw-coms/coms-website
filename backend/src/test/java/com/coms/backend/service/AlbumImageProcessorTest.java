@@ -218,6 +218,66 @@ class AlbumImageProcessorTest {
     }
 
     @Test
+    void profilePhotosAndRewardArtAreFinishedInsideTheSlot() throws Exception {
+        // What leaves the slot is the encoded result itself: no crop, resize or encode runs after it is given back.
+        java.util.List<Object> leftSlot = new java.util.ArrayList<>();
+        AlbumImageProcessor watched = new AlbumImageProcessor(1, 80) {
+            @Override
+            <T> T withSlot(java.util.function.Supplier<T> work) {
+                T out = super.withSlot(work);
+                leftSlot.add(out);
+                return out;
+            }
+        };
+        byte[] png = image("png", 300, 200, BufferedImage.TYPE_INT_ARGB);
+        MultipartFile file = mock(MultipartFile.class);
+        when(file.getSize()).thenReturn((long) png.length);
+        when(file.getInputStream()).thenAnswer(invocation -> new ByteArrayInputStream(png));
+
+        java.util.List<byte[]> squares = watched.squares(file, 5_000_000, "too big", 96, 400);
+        byte[] cover = watched.fitted(file, 5_000_000, "too big", 100);
+
+        assertThat(leftSlot).hasSize(2);
+        assertThat(leftSlot.get(0)).isSameAs(squares);
+        assertThat(leftSlot.get(1)).isSameAs(cover);
+        BufferedImage small = ImageIO.read(new ByteArrayInputStream(squares.get(0)));
+        assertThat(small.getWidth()).isEqualTo(96);
+        assertThat(small.getHeight()).isEqualTo(96);
+        // Not upscaled: the 200px square stays 200 even though 400 was asked.
+        assertThat(ImageIO.read(new ByteArrayInputStream(squares.get(1))).getWidth()).isEqualTo(200);
+        assertThat(ImageIO.read(new ByteArrayInputStream(cover)).getWidth()).isEqualTo(100);
+    }
+
+    @Test
+    void aProfilePhotoIsTurnedAwayWhileEverySlotIsBusy() throws Exception {
+        AlbumImageProcessor limited = new AlbumImageProcessor(1, 80);
+        CountDownLatch holding = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            pool.submit(() -> limited.withSlot(() -> {
+                holding.countDown();
+                try {
+                    release.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return null;
+            }));
+            assertThat(holding.await(5, TimeUnit.SECONDS)).isTrue();
+            MultipartFile file = mock(MultipartFile.class);
+            when(file.getSize()).thenReturn(10L);
+
+            assertThatThrownBy(() -> limited.squares(file, 5_000_000, "too big", 96)).isInstanceOf(AlbumImageProcessor.BusyException.class);
+            assertThatThrownBy(() -> limited.fitted(file, 5_000_000, "too big", 96)).isInstanceOf(AlbumImageProcessor.BusyException.class);
+            verify(file, never()).getInputStream();
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
     void bigPhotosAreDecodedAlreadyShrunkButNeverBelowTheDisplaySize() throws Exception {
         assertThat(AlbumImageProcessor.subsampleFor(4000, 3000)).isEqualTo(1);
         assertThat(AlbumImageProcessor.subsampleFor(6000, 4000)).isEqualTo(2);

@@ -116,31 +116,33 @@ public class AlbumImageProcessor {
 
     /**
      * Profile photos and badge art: the centre square of the upload, one fresh JPEG per side in the order asked.
-     * Same checks and metadata stripping as album photos, with a smaller size limit.
+     * Same checks and metadata stripping as album photos, with a smaller size limit. Like album photos, the whole
+     * run (read, decode, crop, resize, encode) holds a slot; only the finished JPEGs leave it.
      */
     public java.util.List<byte[]> squares(MultipartFile file, long maxBytes, String tooBig, int... sides) {
-        BufferedImage square = withSlot(() -> {
+        return withSlot(() -> {
             BufferedImage image = prepare(read(file, maxBytes, tooBig));
-            int side = Math.min(image.getWidth(), image.getHeight());
-            return image.getSubimage((image.getWidth() - side) / 2, (image.getHeight() - side) / 2, side, side);
+            int edge = Math.min(image.getWidth(), image.getHeight());
+            BufferedImage square = image.getSubimage((image.getWidth() - edge) / 2, (image.getHeight() - edge) / 2, edge, edge);
+            java.util.List<byte[]> out = new java.util.ArrayList<>();
+            try {
+                for (int side : sides) out.add(encode(fit(square, side), 0.88f));
+            } catch (IOException e) {
+                throw bad("사진을 처리하지 못했습니다.");
+            }
+            return out;
         });
-        java.util.List<byte[]> out = new java.util.ArrayList<>();
-        try {
-            for (int side : sides) out.add(encode(fit(square, side), 0.88f));
-        } catch (IOException e) {
-            throw bad("사진을 처리하지 못했습니다.");
-        }
-        return out;
     }
 
     /** A cover image (profile background art): the whole upload, long side at most {@code side}, as a fresh JPEG. */
     public byte[] fitted(MultipartFile file, long maxBytes, String tooBig, int side) {
-        BufferedImage image = withSlot(() -> fit(prepare(read(file, maxBytes, tooBig)), side));
-        try {
-            return encode(image, 0.85f);
-        } catch (IOException e) {
-            throw bad("사진을 처리하지 못했습니다.");
-        }
+        return withSlot(() -> {
+            try {
+                return encode(fit(prepare(read(file, maxBytes, tooBig)), side), 0.85f);
+            } catch (IOException e) {
+                throw bad("사진을 처리하지 못했습니다.");
+            }
+        });
     }
 
     private static byte[] read(MultipartFile file, long maxBytes, String tooBig) {
