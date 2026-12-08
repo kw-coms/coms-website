@@ -42,6 +42,7 @@ import {
   LegacyMemberProfileRedirect,
   AdminPage,
   SettingsPage,
+  DuesPage,
   RecruitPage,
   RecruitNoticePage,
   SponsorsPage,
@@ -303,6 +304,7 @@ function App() {
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
         <Route path="/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
+        <Route path="/dues" element={<RequireAuth><DuesPage /></RequireAuth>} />
         <Route path="/recruit" element={<RecruitPage />} />
         <Route path="/recruit-notice" element={<RecruitNoticePage />} />
         <Route path="*" element={<NotFoundPage />} />

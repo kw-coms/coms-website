@@ -711,6 +711,16 @@ public class NotificationService {
         }
     }
 
+    /** 회비 미납 안내. 받는 사람은 호출한 쪽이 정한 미납자 본인뿐이다. */
+    public void notifyDuesReminder(Set<String> studentIds, String actorStudentId, String message) {
+        for (String studentId : studentIds) {
+            Notification notification = build(studentId, actorStudentId, Notification.Type.DUES_REMINDER, null, null, null, message);
+            notification.setAcceptUrl("/dues");
+            notificationRepository.save(notification);
+            sendPush(studentId, "회비 안내", fitMessage(message), Map.of("type", "DUES_REMINDER", "url", "/dues"));
+        }
+    }
+
     private void saveStudyNotification(String recipientStudentId, String actorStudentId, Long groupId, String message) {
         saveStudyNotificationAt(recipientStudentId, actorStudentId, "/study/groups/" + groupId, message);
     }

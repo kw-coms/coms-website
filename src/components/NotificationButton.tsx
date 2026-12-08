@@ -74,6 +74,8 @@ export default function NotificationButton({ alignLeft = false, variant = 'icon'
       btnRef.current?.focus()
     } else if (item.type === 'STUDY_ACTIVITY' && /^\/(study\/)?groups\/[1-9]\d*(\?notice=[1-9]\d*)?$/.test(item.acceptUrl || '')) {
       navigate(item.acceptUrl)
+    } else if (item.type === 'DUES_REMINDER') {
+      navigate('/dues')
     } else if (item.type === 'COMMUNITY_POST_DELETED') {
       navigate('/community?view=deleted')
     } else if (item.type === 'COMMUNITY_REPORT') {

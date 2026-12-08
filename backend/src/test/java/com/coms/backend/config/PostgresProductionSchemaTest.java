@@ -108,6 +108,25 @@ class PostgresProductionSchemaTest {
     }
 
     @Test
+    void duesRowsKeepPaymentDateTiedToStatusAndCascadeWithTheirOwners() {
+        Long memberId = memberRepository.save(member("2026100077", "회비 회원", Member.Role.USER)).getId();
+        Long periodId = jdbc.queryForObject("INSERT INTO dues_periods (name, amount, due_date, created_at, updated_at) VALUES ('p', 1000, DATE '2026-12-31', now(), now()) RETURNING id", Long.class);
+        String insert = "INSERT INTO dues_records (period_id, member_id, status, paid_on, updated_at) VALUES (?, ?, ?, ?, now())";
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+                () -> jdbc.update(insert, periodId, memberId, "PAID", null));
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+                () -> jdbc.update(insert, periodId, memberId, "UNPAID", java.sql.Date.valueOf("2026-12-01")));
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+                () -> jdbc.update(insert, periodId, memberId, "EXEMPT", java.sql.Date.valueOf("2026-12-01")));
+        assertThat(jdbc.update(insert, periodId, memberId, "PAID", java.sql.Date.valueOf("2026-12-01"))).isEqualTo(1);
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+                () -> jdbc.update(insert, periodId, memberId, "UNPAID", null)); // one row per (period, member)
+        jdbc.update("DELETE FROM members WHERE id = ?", memberId);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM dues_records WHERE period_id = ?", Integer.class, periodId)).isZero();
+        jdbc.update("DELETE FROM dues_periods WHERE id = ?", periodId);
+    }
+
+    @Test
     void aCommunityPostLivesItsWholeLifeOnTheRealSchema() {
         String author = "2025100001";
         String memberA = "2026100002";

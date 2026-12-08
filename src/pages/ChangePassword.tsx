@@ -1,6 +1,7 @@
 import PageHeading from '../components/PageHeading'
 import { useEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import {
   changePassword,
   confirmEmailVerification,
@@ -489,6 +490,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
                   <a href={`#${id}`} className="flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold text-[var(--app-muted)] transition hover:bg-[var(--app-surface-soft)] hover:text-[var(--app-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]">{label}</a>
                 </li>
               ))}
+              <li><Link to="/dues" className="flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold text-[var(--app-muted)] transition hover:bg-[var(--app-surface-soft)] hover:text-[var(--app-text)]">회비 현황</Link></li>
             </ul>
           </nav>
           <div className="min-w-0">

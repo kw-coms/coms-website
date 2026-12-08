@@ -1,0 +1,298 @@
+package com.coms.backend.service;
+
+import com.coms.backend.domain.*;
+import com.coms.backend.dto.DuesDto.*;
+import com.coms.backend.repository.*;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.text.Normalizer;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.*;
+import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+/**
+ * 회비 현황. Staff (the admin gate of /api/admin) manage periods and payment states; a member only ever
+ * reads their own rows. Rows hang on members.id, so a student number reused later inherits nothing.
+ */
+@Service
+@Transactional
+public class DuesService {
+    private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+    private static final String TARGET = "DUES_PERIOD";
+    private final DuesPeriodRepository periods;
+    private final DuesRecordRepository records;
+    private final MemberRepository members;
+    private final AuditLogService audit;
+    private final AuditLogRepository auditRows;
+    private final NotificationService notifications;
+    private final Clock clock;
+
+    public DuesService(DuesPeriodRepository periods, DuesRecordRepository records, MemberRepository members,
+                       AuditLogService audit, AuditLogRepository auditRows, NotificationService notifications, Clock clock) {
+        this.periods = periods;
+        this.records = records;
+        this.members = members;
+        this.audit = audit;
+        this.auditRows = auditRows;
+        this.notifications = notifications;
+        this.clock = clock;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Mine> mine(String studentId) {
+        Member member = members.findByStudentId(studentId).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        List<DuesRecord> own = records.findByMemberId(member.getId());
+        Map<Long, DuesPeriod> byId = periods.findAllById(own.stream().map(DuesRecord::getPeriodId).toList()).stream()
+                .collect(Collectors.toMap(DuesPeriod::getId, Function.identity()));
+        return own.stream().filter(r -> byId.containsKey(r.getPeriodId()))
+                .sorted(Comparator.comparing((DuesRecord r) -> byId.get(r.getPeriodId()).getDueDate()).reversed())
+                .map(r -> {
+                    DuesPeriod p = byId.get(r.getPeriodId());
+                    return new Mine(p.getId(), p.getName(), p.getAmount(), p.getDueDate(), p.getGuideText(), r.getStatus(), r.getPaidOn());
+                }).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<PeriodSummary> listPeriods() {
+        return periods.findAllByOrderByDueDateDescIdDesc().stream().map(this::summary).toList();
+    }
+
+    public PeriodSummary createPeriod(PeriodWrite write, String actor) {
+        DuesPeriod period = new DuesPeriod();
+        period.setCreatedAt(LocalDateTime.now(clock));
+        applyPeriod(period, write);
+        period = periods.saveAndFlush(period);
+        for (Member member : members.findAll()) {
+            if (member.getRole().isAtLeast(Member.Role.USER)) records.save(newRecord(period.getId(), member.getId()));
+        }
+        audit.record(actor, "DUES_PERIOD_CREATE", TARGET, String.valueOf(period.getId()), period.getName() + " / " + period.getAmount() + "원", null);
+        return summary(period);
+    }
+
+    public PeriodSummary updatePeriod(Long id, PeriodWrite write, String actor) {
+        DuesPeriod period = lockedPeriod(id);
+        applyPeriod(period, write);
+        audit.record(actor, "DUES_PERIOD_UPDATE", TARGET, String.valueOf(id), period.getName() + " / " + period.getAmount() + "원", null);
+        return summary(periods.saveAndFlush(period));
+    }
+
+    public void deletePeriod(Long id, String actor) {
+        DuesPeriod period = lockedPeriod(id);
+        records.deleteByPeriodId(id);
+        periods.delete(period);
+        audit.record(actor, "DUES_PERIOD_DELETE", TARGET, String.valueOf(id), period.getName(), null);
+    }
+
+    @Transactional(readOnly = true)
+    public PeriodDetail detail(Long id) {
+        DuesPeriod period = period(id);
+        return new PeriodDetail(summary(period), recordViews(id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Candidate> candidates(Long id) {
+        period(id);
+        Set<Long> in = records.findByPeriodId(id).stream().map(DuesRecord::getMemberId).collect(Collectors.toSet());
+        return members.findAll().stream().filter(m -> !in.contains(m.getId()))
+                .sorted(Comparator.comparing((Member m) -> !m.getRole().isAtLeast(Member.Role.USER)).thenComparing(Member::getName, Comparator.nullsLast(String::compareTo)))
+                .map(m -> new Candidate(m.getId(), m.getStudentId(), m.getName(), m.getRole(), m.getRole().isAtLeast(Member.Role.USER))).toList();
+    }
+
+    public PeriodDetail update(Long id, BulkWrite write, String actor) {
+        DuesPeriod period = lockedPeriod(id);
+        LocalDate today = today();
+        if (write.status() == DuesRecord.Status.PAID && write.paidOn() != null && write.paidOn().isAfter(today))
+            throw badRequest("납부일은 오늘 이후로 정할 수 없습니다.");
+        String memo = write.memo() == null ? "" : write.memo().trim();
+        for (DuesRecord row : selected(id, write.recordIds())) {
+            DuesRecord.Status before = row.getStatus();
+            LocalDate paidBefore = row.getPaidOn();
+            row.setStatus(write.status());
+            // A blank date keeps the date already on record; only a first payment defaults to today.
+            row.setPaidOn(write.status() != DuesRecord.Status.PAID ? null
+                    : write.paidOn() != null ? write.paidOn() : paidBefore != null ? paidBefore : today);
+            if (Boolean.TRUE.equals(write.clearMemo())) row.setMemo(null);
+            else if (!memo.isEmpty()) row.setMemo(memo);
+            row.setUpdatedAt(LocalDateTime.now(clock));
+            records.save(row);
+            audit.record(actor, "DUES_RECORD_UPDATE", TARGET, String.valueOf(id),
+                    "member=" + row.getMemberId() + "; " + before + "->" + row.getStatus() + "; paidOn=" + paidBefore + "->" + row.getPaidOn()
+                            + (Boolean.TRUE.equals(write.clearMemo()) ? "; memo=cleared" : memo.isEmpty() ? "" : "; memo=changed"), null);
+        }
+        records.flush();
+        return new PeriodDetail(summary(period), recordViews(id));
+    }
+
+    public PeriodDetail addTargets(Long id, AddTargets write, String actor) {
+        DuesPeriod period = lockedPeriod(id);
+        Set<Long> wanted = new LinkedHashSet<>(write.memberIds());
+        Map<Long, Member> found = members.findAllById(wanted).stream().collect(Collectors.toMap(Member::getId, Function.identity()));
+        if (found.size() != wanted.size()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다. 화면을 새로고침해 주세요.");
+        Set<Long> existing = records.findByPeriodId(id).stream().map(DuesRecord::getMemberId).collect(Collectors.toSet());
+        for (Long memberId : wanted) {
+            if (existing.add(memberId)) {
+                records.save(newRecord(id, memberId));
+                audit.record(actor, "DUES_TARGET_ADD", TARGET, String.valueOf(id), "member=" + memberId + ";", null);
+            }
+        }
+        records.flush();
+        return new PeriodDetail(summary(period), recordViews(id));
+    }
+
+    public PeriodDetail removeTargets(Long id, RemoveTargets write, String actor) {
+        DuesPeriod period = lockedPeriod(id);
+        List<DuesRecord> rows = selected(id, write.recordIds());
+        records.deleteAll(rows);
+        records.flush();
+        for (DuesRecord row : rows) audit.record(actor, "DUES_TARGET_REMOVE", TARGET, String.valueOf(id), "member=" + row.getMemberId() + ";", null);
+        return new PeriodDetail(summary(period), recordViews(id));
+    }
+
+    /**
+     * Reminds the unpaid, only them, at most once per day. The period row is locked first, so a payment being
+     * recorded right now either lands before this reads the list or waits for it. Each recipient is then locked by
+     * member PK (the lock account purge takes): a member removed in the meantime is skipped, and the notification
+     * and push go to the member that was picked, never to whoever holds that student number later.
+     * The day is claimed only when at least one notification was made.
+     */
+    public ReminderResult remind(Long id, String actor) {
+        DuesPeriod period = lockedPeriod(id);
+        LocalDate today = today();
+        if (period.getLastRemindedOn() != null && !period.getLastRemindedOn().isBefore(today))
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "오늘은 이미 이 기간의 납부 안내를 보냈습니다. 내일 다시 보낼 수 있습니다.");
+        List<Long> unpaid = records.findByPeriodIdAndStatus(id, DuesRecord.Status.UNPAID).stream().map(DuesRecord::getMemberId).toList();
+        if (unpaid.isEmpty()) return new ReminderResult(0);
+        Set<String> recipients = members.lockAllByIdIn(unpaid).stream()
+                .filter(m -> m.getRole().isAtLeast(Member.Role.USER)).map(Member::getStudentId).collect(Collectors.toSet());
+        if (recipients.isEmpty()) return new ReminderResult(0);
+        notifications.notifyDuesReminder(recipients, actor, period.getName() + " 회비 납부 안내: 기한 " + period.getDueDate()
+                + ", " + period.getAmount() + "원. 회비 현황에서 확인해 주세요.");
+        period.setLastRemindedOn(today);
+        periods.saveAndFlush(period);
+        audit.record(actor, "DUES_REMINDER", TARGET, String.valueOf(id), "sent=" + recipients.size(), null);
+        return new ReminderResult(recipients.size());
+    }
+
+    @Transactional(readOnly = true)
+    public List<HistoryView> history(Long id) {
+        period(id);
+        List<AuditLog> rows = auditRows.findByTargetTypeAndTargetIdOrderByCreatedAtDesc(TARGET, String.valueOf(id), PageRequest.of(0, 200));
+        Pattern ref = Pattern.compile("^member=(\\d+);");
+        Set<Long> ids = new HashSet<>();
+        for (AuditLog row : rows) {
+            Matcher m = row.getDetail() == null ? null : ref.matcher(row.getDetail());
+            if (m != null && m.find()) ids.add(Long.valueOf(m.group(1)));
+        }
+        Map<Long, Member> byId = members.findAllById(ids).stream().collect(Collectors.toMap(Member::getId, Function.identity()));
+        return rows.stream().map(row -> {
+            String detail = row.getDetail();
+            Matcher m = detail == null ? null : ref.matcher(detail);
+            if (m != null && m.find()) {
+                Member who = byId.get(Long.valueOf(m.group(1)));
+                detail = (who == null ? "탈퇴한 회원" : who.getName() + "(" + who.getStudentId() + ")") + ";" + detail.substring(m.end());
+            }
+            return new HistoryView(row.getActorName(), row.getAction(), detail, row.getCreatedAt());
+        }).toList();
+    }
+
+    public String csv(Long id, String actor) {
+        period(id);
+        StringBuilder csv = new StringBuilder("studentId,name,role,status,paidOn,memo\r\n");
+        for (RecordView row : recordViews(id)) {
+            csv.append(cell(row.studentId())).append(',').append(cell(row.name())).append(',').append(cell(row.role().name())).append(',')
+                    .append(cell(row.status().name())).append(',').append(cell(row.paidOn() == null ? "" : row.paidOn().toString())).append(',')
+                    .append(cell(row.memo())).append("\r\n");
+        }
+        audit.record(actor, "DUES_EXPORT", TARGET, String.valueOf(id), "rows=" + recordViews(id).size(), null);
+        return csv.toString();
+    }
+
+    /**
+     * Account removal: the member's rows go with the account, and the audit lines that name them lose the member and
+     * the payment details (action, actor and time stay). Runs under the purge's member lock.
+     */
+    public void deleteDataForMember(String studentId) {
+        if (studentId == null || studentId.isBlank()) return;
+        members.findByStudentId(studentId).ifPresent(member -> {
+            records.deleteByMemberId(member.getId());
+            auditRows.redactDetailByPrefix(TARGET, "member=" + member.getId() + ";%", "(탈퇴한 회원의 기록 삭제됨)");
+        });
+    }
+
+    /** A cell that a spreadsheet would run as a formula gets a leading quote, judged after NFKC (full-width ＝) and without leading blanks. */
+    public static String cell(String value) {
+        String raw = value == null ? "" : value;
+        String folded = Normalizer.normalize(raw, Normalizer.Form.NFKC);
+        int i = 0;
+        while (i < folded.length() && (Character.isWhitespace(folded.charAt(i)) || Character.isISOControl(folded.charAt(i)) || folded.charAt(i) == '\u200B' || folded.charAt(i) == '\uFEFF')) i++;
+        boolean formula = (i < folded.length() && "=+-@".indexOf(folded.charAt(i)) >= 0) || (!raw.isEmpty() && "\t\r".indexOf(raw.charAt(0)) >= 0);
+        String safe = raw.replace("\"", "\"\"").replace('\n', ' ').replace('\r', ' ');
+        return '"' + (formula ? "'" : "") + safe + '"';
+    }
+
+    private List<RecordView> recordViews(Long id) {
+        List<DuesRecord> rows = records.findByPeriodId(id);
+        Map<Long, Member> byId = members.findAllById(rows.stream().map(DuesRecord::getMemberId).toList()).stream()
+                .collect(Collectors.toMap(Member::getId, Function.identity()));
+        return rows.stream().filter(r -> byId.containsKey(r.getMemberId())).map(r -> {
+            Member m = byId.get(r.getMemberId());
+            return new RecordView(r.getId(), m.getId(), m.getStudentId(), m.getName(), m.getRole(), r.getStatus(), r.getPaidOn(), r.getMemo(), r.getUpdatedAt());
+        }).sorted(Comparator.comparing(RecordView::name, Comparator.nullsLast(String::compareTo)).thenComparing(RecordView::studentId)).toList();
+    }
+
+    private PeriodSummary summary(DuesPeriod p) {
+        List<DuesRecord> rows = records.findByPeriodId(p.getId());
+        return new PeriodSummary(p.getId(), p.getName(), p.getAmount(), p.getDueDate(), p.getGuideText(),
+                rows.stream().filter(r -> r.getStatus() == DuesRecord.Status.PAID).count(),
+                rows.stream().filter(r -> r.getStatus() == DuesRecord.Status.UNPAID).count(),
+                rows.stream().filter(r -> r.getStatus() == DuesRecord.Status.EXEMPT).count(), p.getLastRemindedOn());
+    }
+
+    private void applyPeriod(DuesPeriod period, PeriodWrite write) {
+        period.setName(write.name().trim());
+        if (period.getName().isEmpty()) throw badRequest("이름을 입력해 주세요.");
+        period.setAmount(write.amount());
+        period.setDueDate(write.dueDate());
+        String guide = write.guideText() == null ? "" : write.guideText().trim();
+        period.setGuideText(guide.isEmpty() ? null : guide);
+        period.setUpdatedAt(LocalDateTime.now(clock));
+    }
+
+    private DuesRecord newRecord(Long periodId, Long memberId) {
+        DuesRecord row = new DuesRecord();
+        row.setPeriodId(periodId);
+        row.setMemberId(memberId);
+        row.setUpdatedAt(LocalDateTime.now(clock));
+        return row;
+    }
+
+    /** The rows picked in the screen, all of which must still belong to this period (a stale pick is rejected, never remapped). */
+    private List<DuesRecord> selected(Long periodId, List<Long> recordIds) {
+        Set<Long> wanted = new LinkedHashSet<>(recordIds);
+        List<DuesRecord> rows = records.findAllById(wanted);
+        if (rows.size() != wanted.size() || rows.stream().anyMatch(r -> !r.getPeriodId().equals(periodId)))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "선택한 항목이 바뀌었습니다. 화면을 새로고침한 뒤 다시 선택해 주세요.");
+        return rows;
+    }
+
+    private DuesPeriod lockedPeriod(Long id) {
+        return periods.findByIdForUpdate(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회비 기간을 찾을 수 없습니다."));
+    }
+
+    private DuesPeriod period(Long id) {
+        return periods.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회비 기간을 찾을 수 없습니다."));
+    }
+
+    private LocalDate today() { return LocalDate.now(clock.withZone(SEOUL)); }
+    private static ResponseStatusException badRequest(String message) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, message); }
+}

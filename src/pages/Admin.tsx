@@ -15,6 +15,7 @@ import AdminFonts from './admin/AdminFonts'
 import AdminMembers from './admin/AdminMembers'
 import AdminPermissions from './admin/AdminPermissions'
 import AdminRoster from './admin/AdminRoster'
+import AdminDues from './admin/AdminDues'
 import AdminRecruitApplications from './admin/AdminRecruitApplications'
 import AdminScreenCheck from './admin/AdminScreenCheck'
 import AdminOverview from './admin/AdminOverview'
@@ -194,6 +195,7 @@ export default function Admin({ onBack }: { onBack: () => void }) {
               />
             )}
             {isSensitiveAdmin && resolvedActiveTab === 'roster' && <AdminRoster />}
+            {isSensitiveAdmin && resolvedActiveTab === 'dues' && <AdminDues />}
             {canManageContent(permissions) && resolvedActiveTab === 'activities' && <AdminActivities />}
             {canManageContent(permissions) && resolvedActiveTab === 'external-opportunities' && <AdminExternalOpportunities />}
             {canManageProjects(permissions) && resolvedActiveTab === 'projects' && <AdminAppCatalog />}

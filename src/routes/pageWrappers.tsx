@@ -18,6 +18,7 @@ const Community = lazy(() => import('../pages/Community'))
 const CommunityBookmarks = lazy(() => import('../pages/community/CommunityBookmarks'))
 const MemberProfile = lazy(() => import('../pages/members/MemberProfile'))
 const ChangePassword = lazy(() => import('../pages/ChangePassword'))
+const Dues = lazy(() => import('../pages/Dues'))
 const RecruitApply = lazy(() => import('../pages/RecruitApply'))
 const RecruitNotice = lazy(() => import('../pages/RecruitNotice'))
 const Sponsors = lazy(() => import('../pages/Sponsors'))
@@ -188,6 +189,15 @@ export function SettingsPage() {
   return (
     <PageShell wide>
       <ChangePassword onBack={() => navigate('/')} />
+    </PageShell>
+  )
+}
+
+export function DuesPage() {
+  const navigate = useNavigate()
+  return (
+    <PageShell wide>
+      <Dues onBack={() => navigate('/')} />
     </PageShell>
   )
 }

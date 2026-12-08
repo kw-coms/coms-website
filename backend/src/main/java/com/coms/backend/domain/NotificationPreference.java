@@ -86,6 +86,8 @@ public class NotificationPreference {
             case COMMUNITY_REPORT -> true;
             // 회장에게만 가는 가입 확인 알림. 끌 수 없다.
             case SIGNUP_WITHOUT_ROSTER_EMAIL -> true;
+            // 회비 안내는 운영진이 직접 보내는 안내라 끌 수 없다.
+            case DUES_REMINDER -> true;
         };
     }
 

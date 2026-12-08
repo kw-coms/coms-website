@@ -17,6 +17,7 @@ export const ADMIN_TABS: { id: string; label: string; group: AdminGroupId | null
   { id: 'permissions', label: '권한 관리', group: 'people' },
   { id: 'ban', label: '차단 관리', group: 'people' },
   { id: 'recruit', label: '모집 관리', group: 'people' },
+  { id: 'dues', label: '회비 현황', group: 'people' },
   { id: 'activities', label: '활동 관리', group: 'content' },
   { id: 'external-opportunities', label: '외부 일정', group: 'content' },
   { id: 'community', label: '커뮤니티 관리', group: 'content' },
