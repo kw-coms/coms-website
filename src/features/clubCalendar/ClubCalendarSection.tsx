@@ -93,8 +93,9 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
   const prevMonthLength = new Date(selectedYear, selectedMonth, 0).getDate()
   // A multi-day event is one line in "remaining" lists: only the first day that passes `keep`
   // counts, so a range that began before the month (or before today) is still listed once.
+  // A range already in the picked day's panel is not listed again under a later day.
   const groupsWhere = (keep) => {
-    const seenRanges = new Set()
+    const seenRanges = new Set(activeDayEvents.filter((event) => event.range).map((event) => event.activityId))
     return calendarMonth.days
       .filter(keep)
       .map((day) => ({

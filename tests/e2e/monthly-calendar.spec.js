@@ -259,10 +259,16 @@ test('the panel never says the day is empty while events load or after they fail
   await expect(panel).not.toContainText('이 날은 일정이 없어요')
 })
 
-test('a range that began last month and is still going is listed once under what is left', async ({ page }) => {
+test('a range that began last month and is still going is listed once: in the panel on today, under what is left on a later day', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await open(page, [sched(20, '겨울 캠프', '2026-11-28', { endDate: '2026-12-20' })], [])
-  const left = page.getByTestId('calendar-agenda').getByRole('region', { name: '이번 달 남은 일정' })
+  const agenda = page.getByTestId('calendar-agenda')
+  const left = agenda.getByRole('region', { name: '이번 달 남은 일정' })
+  // Today (15th) is picked: the camp is on today's panel, so it is not listed again below.
+  await expect(agenda.locator('.cal-row').filter({ hasText: '겨울 캠프' })).toHaveCount(1)
+  await expect(left.locator('.cal-row').filter({ hasText: '겨울 캠프' })).toHaveCount(0)
+  // A day after the camp ends: the camp is still left this month, listed once.
+  await page.getByRole('button', { name: '25일 일정 보기', exact: true }).click()
   await expect(left.locator('.cal-row').filter({ hasText: '겨울 캠프' })).toHaveCount(1)
 })
 
