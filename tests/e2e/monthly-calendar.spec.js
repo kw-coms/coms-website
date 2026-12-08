@@ -53,12 +53,14 @@ for (const [theme, label] of [['light', '라이트'], ['dark', '다크']]) {
       await page.getByRole('button', { name: '23일 일정 보기' }).click()
       await expect(page.getByTestId('calendar-agenda')).toContainText('종강총회')
       await shot(page, `${device}-${theme}-busy-selected`)
+      if (device === 'mobile') await shot(page, `mobile-${theme}-expanded`)
       await page.unroute('**/api/club-activities')
       await page.unroute('**/api/club-activities/schedule**')
       await page.route('**/api/club-activities', (route) => route.fulfill({ json: [] }))
       await page.route('**/api/club-activities/schedule**', (route) => route.fulfill({ json: [] }))
       await page.reload()
-      await expect(page.getByText('등록된 일정이 없습니다')).toBeVisible()
+      await expect(page.getByText('이 날은 일정이 없어요')).toBeVisible()
+      await expect(page.getByText('일정 없음')).toHaveCount(0)
       await shot(page, `${device}-${theme}-empty`)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
     })
@@ -74,16 +76,21 @@ test('today is preselected and the panel lists its day: times, one subtitle line
   const panel = page.getByTestId('calendar-agenda')
   await expect(panel.locator('.cal-panel-day')).toHaveText('15')
   await expect(panel.locator('.cal-panel-meta')).toHaveText('화요일 · 일정 4개')
-  await expect(panel.locator('.cal-row')).toHaveCount(4)
-  const first = panel.locator('.cal-row').first()
+  const day = panel.locator('.cal-panel-body > .cal-rows')
+  await expect(day.locator('.cal-row')).toHaveCount(4)
+  const first = day.locator('.cal-row').first()
   await expect(first).toContainText('09:30')
   await expect(first).toContainText('11:00')
   await expect(first).toContainText('오전 스터디')
   await expect(first).toContainText('진행 중')
   await expect(first.locator('.cal-row-sub')).toHaveText('스터디')
   await expect(first.locator('.cal-row-desc')).toHaveText('알고리즘 3주차 문제를 같이 풉니다.')
-  await expect(panel.locator('.cal-row').last()).toContainText('23:59')
-  await expect(panel.locator('.cal-row').last()).toContainText('마감')
+  await expect(day.locator('.cal-row').last()).toContainText('23:59')
+  await expect(day.locator('.cal-row').last()).toContainText('마감')
+  // Below the day: up to five lines of what is left this month.
+  const left = panel.getByRole('region', { name: '이번 달 남은 일정' })
+  await expect(left).toContainText('동계 MT')
+  expect(await left.locator('.cal-row').count()).toBeLessThanOrEqual(5)
   await expect(panel).not.toContainText('날짜 일정')
   await expect(page.locator('.calendar-month-summary, .club-calendar-mobile-agenda')).toHaveCount(0)
 })
@@ -102,14 +109,15 @@ test('arrow keys move between days, Enter picks a day, and an empty day points a
   await expect(panel.getByRole('region', { name: '이번 달 남은 일정' })).toContainText('종강총회')
   await panel.getByRole('button', { name: /다음 일정/ }).click()
   await expect(panel.locator('.cal-panel-day')).toHaveText('18')
-  await expect(panel.locator('.cal-row')).toContainText('동계 MT')
-  await expect(panel.locator('.cal-row-sub')).toContainText('12월 18일')
+  const day = panel.locator('.cal-panel-body > .cal-rows')
+  await expect(day.locator('.cal-row')).toContainText('동계 MT')
+  await expect(day.locator('.cal-row-sub')).toContainText('12월 18일')
   await page.waitForTimeout(250) // the 120ms panel fade must be over, axe reads blended colours
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
   expect(results.violations.filter((v) => ['serious', 'critical'].includes(v.impact)).map((v) => `${v.id}:${v.nodes.map((n) => n.html.slice(0, 90)).join(' | ')}`)).toEqual([])
 })
 
-test('a canceled recurring meeting is struck through, and on a phone the panel sits under the grid', async ({ page }) => {
+test('a canceled recurring meeting is struck through, and on a phone the day opens under its week', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await open(page, busy, weekly)
   await page.getByRole('button', { name: '23일 일정 보기' }).click()
@@ -119,8 +127,15 @@ test('a canceled recurring meeting is struck through, and on a phone the panel s
   await expect(canceled).toContainText('매주 수')
   await expect(canceled).toContainText('취소됨')
   expect(await canceled.locator('strong').last().evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('line-through')
-  const [grid, panelBox] = await Promise.all([page.locator('.cal-grid').boundingBox(), panel.boundingBox()])
-  expect(panelBox.y).toBeGreaterThanOrEqual(grid.y + grid.height - 1)
+  // The day opens right under its week (Dec 21-27), not at the bottom of the page.
+  const [cell23, panelBox, row5] = await Promise.all([
+    page.getByRole('button', { name: '23일 일정 보기' }).boundingBox(),
+    panel.boundingBox(),
+    page.getByRole('button', { name: '28일 일정 보기' }).boundingBox(),
+  ])
+  expect(panelBox.y).toBeGreaterThanOrEqual(cell23.y + cell23.height - 1)
+  expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(row5.y + 1)
+  await expect(page.getByTestId('calendar-agenda')).toHaveCount(1)
   const cell = await page.locator('.cal-day').nth(10).boundingBox()
   expect(Math.abs(cell.width - cell.height)).toBeLessThanOrEqual(1)
 })
@@ -158,3 +173,22 @@ for (const theme of ['light', 'dark']) {
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${process.env.SHOT_PREFIX || 'shot'}-home-${theme}.png` })
   })
 }
+
+test('phone: the day opens under its week with an accent rule over its column and the toolbar fits two rows', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page, busy, weekly)
+  await page.getByRole('button', { name: '9일 일정 보기', exact: true }).click()
+  const expand = page.getByTestId('calendar-agenda')
+  await expect(expand.locator('.cal-panel-day')).toHaveText('9')
+  await expect(expand.getByRole('region', { name: '이번 달 남은 일정' })).toHaveCount(0)
+  await expect(page.locator('.cal-day-many .cal-day-count').first()).toHaveText('4')
+  const [rule, nine] = await Promise.all([
+    expand.evaluate((el) => { const r = getComputedStyle(el, '::before'); return { left: parseFloat(r.left), width: parseFloat(r.width) } }),
+    page.getByRole('button', { name: '9일 일정 보기', exact: true }).boundingBox(),
+  ])
+  const box = await expand.boundingBox()
+  expect(Math.abs(box.x + rule.left + rule.width / 2 - (nine.x + nine.width / 2))).toBeLessThanOrEqual(16)
+  const controls = await page.locator('.club-calendar-controls > *').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
+  expect(new Set(controls).size).toBe(1)
+  await expect(page.getByRole('button', { name: '캘린더 내보내기 (.ics)' })).toContainText('내보내기')
+})
