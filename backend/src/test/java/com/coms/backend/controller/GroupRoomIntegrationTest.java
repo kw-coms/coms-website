@@ -162,6 +162,7 @@ class GroupRoomIntegrationTest {
         mvc.perform(delete(messages(id) + "/{m}", other).cookie(cookie(MEMBER)).header("Origin", ORIGIN)).andExpect(status().isForbidden());
         mvc.perform(delete(messages(id) + "/{m}", mine).cookie(cookie(MEMBER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
         mvc.perform(delete(messages(id) + "/{m}", other).cookie(cookie(LEADER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
+        assertThat(messageRows.findById(mine).orElseThrow().getAuthorMemberId()).isNull();
         mvc.perform(get(messages(id)).cookie(cookie(OUTSIDER))).andExpect(jsonPath("$.messages[0].deleted").value(true))
                 .andExpect(jsonPath("$.messages[0].body").doesNotExist()).andExpect(jsonPath("$.messages[0].authorName").doesNotExist())
                 .andExpect(jsonPath("$.messages[1].deleted").value(true));
@@ -176,6 +177,8 @@ class GroupRoomIntegrationTest {
         join(id, OUTSIDER, true);
         say(id, SPAMMER, "  ").andExpect(status().isBadRequest());
         say(id, SPAMMER, "\u200B\u200D \uFEFF").andExpect(status().isBadRequest());
+        say(id, SPAMMER, "\u200E").andExpect(status().isBadRequest());
+        say(id, SPAMMER, " \u200E\u00A0\u202A ").andExpect(status().isBadRequest());
         say(id, SPAMMER, "x".repeat(1001)).andExpect(status().isBadRequest());
         for (int i = 0; i < 20; i++) say(id, SPAMMER, "s" + i).andExpect(status().isCreated());
         say(id, SPAMMER, "too many").andExpect(status().isTooManyRequests());
@@ -208,6 +211,32 @@ class GroupRoomIntegrationTest {
         // the copies in other inboxes go with the notice
         assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(MEMBER))
                 .noneMatch(n -> ("/groups/" + club + "?notice=" + noticeId).equals(n.getAcceptUrl()));
+    }
+
+    @Test void pinnedNoticesAreCappedAtTwentyOnCreateAndEdit() throws Exception {
+        long id = create("CLUB");
+        long leader = members.findByStudentId(LEADER).orElseThrow().getId();
+        for (int i = 0; i < 20; i++) {
+            com.coms.backend.domain.GroupNotice n = new com.coms.backend.domain.GroupNotice();
+            n.setGroupId(id); n.setAuthorMemberId(leader); n.setTitle("p" + i); n.setBody("b"); n.setPinned(true);
+            n.setCreatedAt(java.time.LocalDateTime.now());
+            notices.save(n);
+        }
+        notice(id, LEADER, NOTE).andExpect(status().isConflict());
+        long loose = body(notice(id, LEADER, "{\"title\":\"일반\",\"body\":\"내용\",\"pinned\":false}").andExpect(status().isCreated())).get("id").asLong();
+        mvc.perform(put("/api/study-groups/{id}/notices/{n}", id, loose).cookie(cookie(LEADER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"일반\",\"body\":\"내용\",\"pinned\":true}")).andExpect(status().isConflict());
+        long pinnedId = notices.findAll().stream().filter(n -> n.isPinned() && n.getGroupId().equals(id)).findFirst().orElseThrow().getId();
+        mvc.perform(put("/api/study-groups/{id}/notices/{n}", id, pinnedId).cookie(cookie(LEADER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"고친 제목\",\"body\":\"내용\",\"pinned\":true}")).andExpect(status().isOk());
+        assertThat(notices.countByGroupIdAndPinnedTrue(id)).isEqualTo(20);
+    }
+
+    @Test void badNoticeInputDoesNotSpendThePostingAllowance() throws Exception {
+        long id = create("CLUB");
+        for (int i = 0; i < 6; i++) notice(id, LEADER, "{\"title\":\"  \",\"body\":\"b\",\"pinned\":false}").andExpect(status().isBadRequest());
+        notice(id, LEADER, "{\"title\":\"ok\",\"body\":\"   \",\"pinned\":false}").andExpect(status().isBadRequest());
+        for (int i = 0; i < 5; i++) notice(id, LEADER, "{\"title\":\"n" + i + "\",\"body\":\"b\",\"pinned\":false}").andExpect(status().isCreated());
     }
 
     @Test void noticeListPagesAndCreationIsRateLimited() throws Exception {

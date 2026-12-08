@@ -76,12 +76,13 @@ public class GroupRoomService {
         StudyGroup group = lockGroup(groupId);
         access.requireRoomMember(groupId, actorId);
         requireManager(groupId, actorId);
-        if (!noticePosts.tryAcquire(String.valueOf(groupId))) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "공지를 너무 자주 올리고 있습니다. 잠시 후 다시 시도해 주세요.");
         GroupNotice row = new GroupNotice();
         row.setGroupId(groupId);
         row.setAuthorMemberId(actor.getId());
         row.setCreatedAt(LocalDateTime.now(clock));
-        applyNotice(row, write);
+        applyNotice(row, write); // bad input is a 400 before it can use up the posting allowance
+        requirePinRoom(groupId, write.pinned(), true);
+        if (!noticePosts.tryAcquire(String.valueOf(groupId))) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "공지를 너무 자주 올리고 있습니다. 잠시 후 다시 시도해 주세요.");
         notices.saveAndFlush(row);
         Set<String> recipients = approvedRoomStudentIds(groupId);
         notifications.notifyStudyMembersAt(recipients, actorId, noticeUrl(group, row.getId()), group.getName() + " 새 공지: " + row.getTitle());
@@ -94,6 +95,7 @@ public class GroupRoomService {
         access.requireRoomMember(groupId, actorId);
         requireManager(groupId, actorId);
         GroupNotice row = notice(groupId, noticeId);
+        requirePinRoom(groupId, write != null && write.pinned(), !row.isPinned()); // counted before the edit, while the row is unchanged
         applyNotice(row, write);
         row.setUpdatedAt(LocalDateTime.now(clock));
         notices.saveAndFlush(row);
@@ -141,7 +143,7 @@ public class GroupRoomService {
 
     public MessageView postMessage(Long groupId, MessageWrite write, String actorId) {
         String body = write == null || write.body() == null ? "" : write.body().replace("\r\n", "\n").strip();
-        if (body.replaceAll("[\\s\\u200B-\\u200D\\u2060\\uFEFF]", "").isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "메시지를 입력해 주세요.");
+        if (body.replaceAll("[\\s\\p{Z}\\p{Cf}]", "").isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "메시지를 입력해 주세요.");
         if (body.length() > 1000) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "메시지는 1000자 이하로 입력해 주세요.");
         Member actor = lockActor(actorId);
         StudyGroup group = lockGroup(groupId);
@@ -206,6 +208,7 @@ public class GroupRoomService {
 
     private void tombstone(GroupMessage row, long seq) {
         row.setBody("");
+        row.setAuthorMemberId(null);
         row.setDeletedAt(LocalDateTime.now(clock));
         row.setChangedSeq(seq);
     }
@@ -248,6 +251,12 @@ public class GroupRoomService {
     private GroupNotice notice(Long groupId, Long noticeId) {
         return notices.findById(noticeId).filter(n -> n.getGroupId().equals(groupId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "공지를 찾을 수 없습니다."));
+    }
+
+    /** Under the group lock: a 21st pinned notice would drop out of both lists, so it is refused. */
+    private void requirePinRoom(Long groupId, boolean pin, boolean newlyPinned) {
+        if (pin && newlyPinned && notices.countByGroupIdAndPinnedTrue(groupId) >= PINNED_MAX)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "고정 공지는 " + PINNED_MAX + "개까지 둘 수 있습니다. 다른 공지의 고정을 먼저 풀어 주세요.");
     }
 
     private static void applyNotice(GroupNotice row, NoticeWrite write) {

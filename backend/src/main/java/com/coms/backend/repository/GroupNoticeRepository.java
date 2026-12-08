@@ -10,4 +10,5 @@ public interface GroupNoticeRepository extends JpaRepository<GroupNotice, Long> 
     List<GroupNotice> findByGroupIdAndPinnedFalseOrderByIdDesc(Long groupId, Pageable page);
     List<GroupNotice> findByGroupIdAndPinnedFalseAndIdLessThanOrderByIdDesc(Long groupId, Long before, Pageable page);
     List<GroupNotice> findByAuthorMemberId(Long authorMemberId);
+    long countByGroupIdAndPinnedTrue(Long groupId);
 }
