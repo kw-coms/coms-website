@@ -24,6 +24,7 @@ const ROUTES = [
   ['멤버', '커뮤니티', '/community'],
   ['도구', '작품', '/apps'],
   ['멤버', '활동 기록', '/activity-log'],
+  ['멤버', '소모임', '/groups'],
   ['멤버', '월별 일정', '/monthly-calendar'],
   ['멤버', '회지·인기투표', '/activity-events'],
   ['도구', '모임 신청', '/gatherings'],
@@ -39,20 +40,20 @@ test('member and tool destinations keep their order under task headings across m
   await group(page, '멤버').click()
   const desktop = panel(page).locator('[data-nav-col="members"]')
   await expect(desktop.locator('.nav-subsection-title')).toHaveText(['소식·자료', '동아리 활동'])
-  await expect(desktop.getByRole('button')).toHaveCount(9)
+  await expect(desktop.getByRole('button')).toHaveCount(10)
   const desktopTools = panel(page).locator('[data-nav-col="tools"]')
   await expect(desktopTools.locator('.nav-subsection-title')).toHaveText(['모임 준비', '활동 운영', '부원 작품'])
   await expect(desktopTools.getByRole('button')).toHaveCount(5)
 
   const footer = page.getByRole('navigation', { name: '사이트맵' })
   await expect(footer.locator('.nav-footer-subsection')).toHaveText(['소식·자료', '동아리 활동', '모임 준비', '활동 운영', '부원 작품'])
-  await expect(footer.getByRole('link')).toHaveCount(26)
+  await expect(footer.getByRole('link')).toHaveCount(27)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: '메뉴 열기' }).click()
   const mobile = page.locator('#mobile-menu [data-tour-group="members"]')
   await expect(mobile.locator('.nav-m-subsection-title')).toHaveText(['소식·자료', '동아리 활동'])
-  await expect(mobile.getByRole('button')).toHaveCount(9)
+  await expect(mobile.getByRole('button')).toHaveCount(10)
   const mobileTools = page.locator('#mobile-menu [data-tour-group="tools"]')
   await expect(mobileTools.locator('.nav-m-subsection-title')).toHaveText(['모임 준비', '활동 운영', '부원 작품'])
   await expect(mobileTools.getByRole('button')).toHaveCount(5)
