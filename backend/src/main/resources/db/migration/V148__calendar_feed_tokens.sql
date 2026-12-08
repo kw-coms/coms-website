@@ -1,6 +1,7 @@
 -- 폰 캘린더 구독 주소: 회원당 하나, 원문 토큰은 저장하지 않고 SHA-256 해시만 둔다.
+-- 학번이 아니라 회원 PK 에 묶어서, 탈퇴 뒤 같은 학번으로 다시 가입해도 옛 주소가 되살아나지 않는다.
 CREATE TABLE IF NOT EXISTS calendar_feed_tokens (
-    student_id VARCHAR(50) PRIMARY KEY,
+    member_id BIGINT PRIMARY KEY REFERENCES members (id) ON DELETE CASCADE,
     token_hash VARCHAR(64) NOT NULL,
     created_at TIMESTAMP NOT NULL
 );

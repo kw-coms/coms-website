@@ -11,8 +11,8 @@ import java.time.LocalDateTime;
 @Table(name = "calendar_feed_tokens")
 public class CalendarFeedToken {
     @Id
-    @Column(name = "student_id", length = 50)
-    private String studentId;
+    @Column(name = "member_id")
+    private Long memberId;
     @Column(name = "token_hash", nullable = false, unique = true, length = 64)
     private String tokenHash;
     @Column(name = "created_at", nullable = false)
@@ -20,12 +20,12 @@ public class CalendarFeedToken {
 
     protected CalendarFeedToken() {}
 
-    public CalendarFeedToken(String studentId, String tokenHash, LocalDateTime createdAt) {
-        this.studentId = studentId;
+    public CalendarFeedToken(Long memberId, String tokenHash, LocalDateTime createdAt) {
+        this.memberId = memberId;
         this.tokenHash = tokenHash;
         this.createdAt = createdAt;
     }
 
-    public String getStudentId() { return studentId; }
+    public Long getMemberId() { return memberId; }
     public String getTokenHash() { return tokenHash; }
 }

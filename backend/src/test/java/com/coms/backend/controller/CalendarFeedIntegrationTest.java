@@ -54,6 +54,7 @@ class CalendarFeedIntegrationTest {
     @Autowired StudyGroupMemberRepository memberships;
     @Autowired StudySessionRepository sessions;
     @Autowired BannedStudentService banned;
+    @Autowired com.coms.backend.service.AdminService adminService;
     @Autowired CalendarFeedTokenRepository tokenRepository;
 
     @BeforeEach
@@ -97,7 +98,7 @@ class CalendarFeedIntegrationTest {
     @Test
     void onlyTheHashIsStoredAndRotateRevokesTheOldAddress() throws Exception {
         String first = create(ME);
-        String stored = tokenRepository.findById(ME).orElseThrow().getTokenHash();
+        String stored = tokenRepository.findById(members.findByStudentId(ME).orElseThrow().getId()).orElseThrow().getTokenHash();
         assertThat(stored).hasSize(64).isNotEqualTo(first);
         assertThat(first).hasSize(43).matches("[A-Za-z0-9_-]+");
 
@@ -131,6 +132,29 @@ class CalendarFeedIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         assertThat(bannedBody).isEqualTo(unknown);
         assertThat(withdrawnBody).isEqualTo(unknown);
+    }
+
+    @Test
+    void oldTokenStaysDeadWhenTheSameStudentIdSignsUpAgain() throws Exception {
+        String token = create(ME);
+        Long oldId = members.findByStudentId(ME).orElseThrow().getId();
+        members.delete(members.findByStudentId(ME).orElseThrow());
+        members.flush();
+        member(ME);
+        assertThat(members.findByStudentId(ME).orElseThrow().getId()).isNotEqualTo(oldId);
+        feed(token).andExpect(status().isNotFound());
+        // The new member starts with no address and gets their own.
+        mvc.perform(get("/api/calendar/feed").with(user(ME))).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.active").value(false));
+        feed(create(ME)).andExpect(status().isOk());
+    }
+
+    @Test
+    void adminDeletingTheMemberRemovesTheirToken() throws Exception {
+        String token = create(ME);
+        adminService.deleteMember(members.findByStudentId(ME).orElseThrow().getId());
+        assertThat(tokenRepository.count()).isZero();
+        feed(token).andExpect(status().isNotFound());
     }
 
     @Test

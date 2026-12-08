@@ -2,6 +2,7 @@ package com.coms.backend.service;
 
 import com.coms.backend.domain.CalendarFeedToken;
 import com.coms.backend.domain.ClubActivity;
+import com.coms.backend.domain.Member;
 import com.coms.backend.domain.StudyGroup;
 import com.coms.backend.domain.StudyGroupMember;
 import com.coms.backend.dto.ScheduleOccurrenceResponse;
@@ -84,10 +85,12 @@ public class CalendarFeedService {
     /** Empty when the token is unknown, revoked, or its owner left or is banned. */
     @Transactional(readOnly = true)
     public Optional<String> memberFeed(String token) {
-        Optional<String> owner = tokens.findByTokenHash(hash(token)).map(CalendarFeedToken::getStudentId);
+        Optional<Long> owner = tokens.findByTokenHash(hash(token)).map(CalendarFeedToken::getMemberId);
         if (owner.isEmpty()) return Optional.empty();
-        String studentId = owner.get();
-        if (members.findByStudentId(studentId).isEmpty() || banned.isBanned(studentId)) return Optional.empty();
+        // The token belongs to a member row, not a student id: a new member who reuses the id gets a new PK.
+        Optional<Member> member = members.findById(owner.get());
+        if (member.isEmpty() || banned.isBanned(member.get().getStudentId())) return Optional.empty();
+        String studentId = member.get().getStudentId();
 
         LocalDate from = LocalDate.now(clock).minusDays(PAST_DAYS);
         LocalDate to = LocalDate.now(clock).plusDays(FUTURE_DAYS);
@@ -112,20 +115,25 @@ public class CalendarFeedService {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        tokens.deleteById(studentId);
+        Long memberId = memberId(studentId);
+        tokens.deleteById(memberId);
         tokens.flush();
-        tokens.save(new CalendarFeedToken(studentId, hash(token), LocalDateTime.now(clock)));
+        tokens.save(new CalendarFeedToken(memberId, hash(token), LocalDateTime.now(clock)));
         return token;
     }
 
     @Transactional
     public void revoke(String studentId) {
-        tokens.deleteById(studentId);
+        members.findByStudentId(studentId).ifPresent(m -> tokens.deleteById(m.getId()));
     }
 
     @Transactional(readOnly = true)
     public boolean hasToken(String studentId) {
-        return tokens.existsById(studentId);
+        return members.findByStudentId(studentId).map(m -> tokens.existsById(m.getId())).orElse(false);
+    }
+
+    private Long memberId(String studentId) {
+        return members.findByStudentId(studentId).orElseThrow(() -> new IllegalStateException("no member")).getId();
     }
 
     private List<IcsBuilder.Event> studyEvents(String studentId, LocalDate from, LocalDate to) {
