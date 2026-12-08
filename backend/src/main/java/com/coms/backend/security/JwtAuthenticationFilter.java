@@ -44,12 +44,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = extractToken(request);
         if (token != null) {
             // One parse checks signature, issuer, audience, expiry and token type together.
-            tokenProvider.parseAccessToken(token).ifPresent(this::authenticate);
+            tokenProvider.parseAccessToken(token).ifPresent(claims -> authenticate(claims, request));
         }
         filterChain.doFilter(request, response);
     }
 
-    private void authenticate(JwtTokenProvider.AccessClaims claims) {
+    /** Request attribute carrying the authenticated login session's family (absent for legacy tokens). */
+    public static final String SESSION_FAMILY_ATTRIBUTE = "coms.sessionFamily";
+
+    private void authenticate(JwtTokenProvider.AccessClaims claims, HttpServletRequest request) {
         try {
             Member member = memberRepository.findByStudentId(claims.studentId()).orElse(null);
             // Reject tokens whose version is stale: incrementing tokenVersion revokes all prior tokens.
@@ -68,6 +71,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             var auth = new UsernamePasswordAuthenticationToken(
                     userDetails, null, userDetails.getAuthorities());
             SecurityContextHolder.getContext().setAuthentication(auth);
+            if (claims.family() != null) {
+                request.setAttribute(SESSION_FAMILY_ATTRIBUTE, claims.family());
+            }
         } catch (Exception e) {
             SecurityContextHolder.clearContext();
         }

@@ -3,6 +3,7 @@ import type { ApiError } from '../services/apiClient'
 import { getCurrentUser, logoutUser } from '../services/authApi'
 import { getMyPermissions } from '../services/permissionsApi'
 import { advanceSessionGeneration, clearSessionHint, hasSessionHint, sessionGeneration, setSessionExpiredHandler } from '../services/apiClient'
+import { releasePushDeviceLocally, releasePushDeviceOnLogout, releasePushIfForeign, rebindExistingSubscription } from '../services/webPush'
 import { setUserContext } from '../services/observability'
 import { queryClient } from '../services/queryClient'
 import { showToast } from '../components/common/Toast'
@@ -57,6 +58,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setUserContext(user)
   }, [user])
 
+  // A subscription left by another member (or whose owner is unknown) is dropped from this browser
+  // as soon as someone else is signed in; the retry after a failed unsubscribe happens here too.
+  const signedInMemberId = user?.id
+  useEffect(() => {
+    if (signedInMemberId == null) return
+    // Signing in again as the same member leaves the device on the old login session on the server,
+    // which would end with it: re-register under the new one (quietly; a refusal changes nothing).
+    void releasePushIfForeign(signedInMemberId).then(() => rebindExistingSubscription(signedInMemberId)).catch(() => undefined)
+  }, [signedInMemberId])
+
   // Read by the session-expired handler below, which is registered once and must see the
   // current session rather than the one captured when it was created.
   // A request the server will no longer authenticate, together with a refresh it refuses,
@@ -71,6 +82,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (!userRef.current) return
       notifyOtherTabs(userRef.current.id)
       forgetDrawStorage(userRef.current.id)
+      void releasePushDeviceLocally()
       setUser(null)
       queryClient.clear()
       showToast({ message: '로그인이 만료되었습니다. 다시 로그인해주세요.' })
@@ -110,6 +122,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
           }
           if (!mounted || sessionGeneration().session !== started.session) return
           setUser(null)
+          // A session that no longer exists must not leave this browser subscribed for its member.
+          if (isLoggedOutAuthError(error)) void releasePushDeviceLocally()
           setAuthError(isLoggedOutAuthError(error) ? null : buildAuthLoadError(error))
           return
         }
@@ -186,6 +200,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     // before the next render from announcing an expiry on top of the caller's own message.
     if (notify) notifyOtherTabs(userRef.current?.id)
     forgetDrawStorage(userRef.current?.id)
+    void releasePushDeviceLocally()
     setUser(null)
     clearSessionHint()
     setLoading(false)
@@ -211,6 +226,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       showToast({ message: '로그아웃 상태를 동기화하지 못했습니다. 잠시 후 다시 시도해주세요.', tone: 'error' })
       return false
     }
+    // Before the session ends, so the server can still be asked to forget this device.
+    await releasePushDeviceOnLogout()
     try {
       await logoutUser()
     } catch {

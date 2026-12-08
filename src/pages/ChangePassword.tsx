@@ -12,11 +12,12 @@ import { BUILT_IN_FONTS, fontFamilyValue, injectBuiltinFontStylesheet } from '..
 import { listProfileMiniAppDocuments } from '../services/miniAppsApi'
 import { getNotificationPreferences, updateNotificationPreferences } from '../services/notificationApi'
 import {
-  getPushPermission,
-  isPushAvailable,
-  isPushEnabledOnServer,
+  readPushEnvironment,
+  rebindExistingSubscription,
+  resolvePushState,
   subscribeToPush,
   unsubscribeFromPush,
+  type PushUiState,
 } from '../services/webPush'
 import { useAuth } from '../contexts/useAuth'
 import { showToast } from '../components/common/Toast'
@@ -79,77 +80,63 @@ function NotificationToggle({ checked, onChange, label, description, disabled }:
   )
 }
 
-const PUSH_ENABLED_STORAGE_KEY = 'coms.push.enabled'
+const PUSH_STATE_COPY: Record<PushUiState, string> = {
+  unsupported: '이 브라우저에서는 알림을 받을 수 없습니다.',
+  'ios-install': '홈 화면에 추가한 뒤에 켤 수 있습니다. 공유 버튼에서 "홈 화면에 추가"를 고르고, 추가된 앱에서 다시 열어 주세요.',
+  denied: '브라우저에서 알림이 차단되어 있습니다. 브라우저 설정에서 이 사이트의 알림을 허용해 주세요.',
+  on: '이 기기로 알림을 받고 있습니다.',
+  off: '이 기기로 알림을 받습니다. 켜면 브라우저가 권한을 물어봅니다.',
+}
 
-// Device push opt-in. Renders nothing unless the browser supports push, the
-// Firebase web config is present, and the server reports push enabled — so an
-// unconfigured deploy shows no dead control. Permission is only requested from
-// the explicit toggle click, never on load.
+// Per-device push opt-in. The state comes from the browser (permission + real subscription), not
+// from a stored flag, so it cannot drift. Permission is only requested from the toggle click.
 function PushNotificationCard({ helperTextClass }: { helperTextClass: string }) {
-  const [supported] = useState(isPushAvailable)
-  const [available, setAvailable] = useState(false)
-  const [ready, setReady] = useState(false)
-  const [permission, setPermission] = useState(getPushPermission)
-  const [enabled, setEnabled] = useState(false)
+  const { user } = useAuth()
+  const memberId = user?.id
+  const [state, setState] = useState<PushUiState | null>(null)
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
-    if (!supported) return
-    let mounted = true
-    isPushEnabledOnServer().then((serverEnabled) => {
-      if (!mounted) return
-      setAvailable(serverEnabled)
-      if (serverEnabled) {
-        const stored = window.localStorage.getItem(PUSH_ENABLED_STORAGE_KEY) === 'true'
-        setEnabled(stored && getPushPermission() === 'granted')
-      }
-      setReady(true)
-    })
-    return () => { mounted = false }
-  }, [supported])
+  const refresh = async () => setState(resolvePushState(await readPushEnvironment(memberId)))
 
-  const persistEnabled = (next: boolean) => {
-    try { window.localStorage.setItem(PUSH_ENABLED_STORAGE_KEY, String(next)) } catch { /* ignore quota */ }
-    setEnabled(next)
-  }
+  useEffect(() => {
+    let mounted = true
+    rebindExistingSubscription(memberId)
+      .then(() => readPushEnvironment(memberId))
+      .then((env) => { if (mounted) setState(resolvePushState(env)) })
+    return () => { mounted = false }
+  }, [memberId])
 
   const handleToggle = async (next: boolean) => {
     if (busy) return
     setBusy(true)
     try {
       if (next) {
-        const result = await subscribeToPush()
-        setPermission(getPushPermission())
+        const result = await subscribeToPush(memberId)
         if (result.status === 'subscribed') {
-          persistEnabled(true)
-          showToast({ message: '이 기기에서 푸시 알림을 켰습니다.', tone: 'success' })
+          showToast({ message: '이 기기에서 알림을 켰습니다.', tone: 'success' })
         } else if (result.status === 'denied') {
           showToast({ message: '브라우저에서 알림 권한이 차단되어 있습니다. 브라우저 설정에서 허용해 주세요.', tone: 'error' })
         } else if (result.status === 'error') {
           showToast({ message: result.message, tone: 'error' })
         }
       } else {
-        await unsubscribeFromPush()
-        persistEnabled(false)
-        showToast({ message: '이 기기에서 푸시 알림을 껐습니다.', tone: 'success' })
+        await unsubscribeFromPush(memberId)
+        showToast({ message: '이 기기에서 알림을 껐습니다.', tone: 'success' })
       }
     } finally {
+      await refresh()
       setBusy(false)
     }
   }
 
-  if (!supported || !ready || !available) return null
-
-  const blocked = permission === 'denied'
+  if (!state) return null
   return (
     <div className="space-y-2">
       <NotificationToggle
-        label="이 기기 푸시 알림"
-        description={blocked
-          ? '브라우저에서 알림이 차단되어 있습니다. 브라우저 설정에서 이 사이트의 알림을 허용해 주세요.'
-          : '이 브라우저에서 푸시 알림을 받습니다. 처음 켤 때 브라우저 권한을 요청합니다.'}
-        checked={enabled && !blocked}
-        disabled={busy || blocked}
+        label="이 기기에서 알림 받기"
+        description={PUSH_STATE_COPY[state]}
+        checked={state === 'on'}
+        disabled={busy || state === 'unsupported' || state === 'ios-install' || state === 'denied'}
         onChange={handleToggle}
       />
       <p className={helperTextClass}>알림 종류별 수신 여부는 아래에서 조정할 수 있습니다.</p>
