@@ -125,9 +125,9 @@ export default function StudyHubPage() {
               {(['map', 'list'] as const).map((id) => <button key={id} ref={(node) => { tabRefs.current[id] = node }} type="button" role="tab" id={`study-tab-${id}`} aria-selected={view === id} aria-controls={`study-panel-${id}`} tabIndex={view === id ? 0 : -1} onClick={() => chooseView(id)} onKeyDown={onTabKey}>{id === 'map' ? '지도' : '과목 목록'}</button>)}
             </div>
             <div className="rm-quick">
-              {view === 'map' && nextChapter?.section && <Link to={`/study/${nextChapter.id}#${nextChapter.section.id}`} title={`${STUDIES.find((study) => study.id === nextChapter.id)?.title} · ${nextChapter.section.title}`}><ArrowRight size={16} aria-hidden="true" />강의 이어가기</Link>}
-              <Link to="/study/algorithms"><Code2 size={16} aria-hidden="true" />알고리즘 문제</Link>
-              <Link to="/study/ctf"><Flag size={16} aria-hidden="true" />CTF 문제실</Link>
+              {view === 'map' && nextChapter?.section && <Link to={`/study/${nextChapter.id}#${nextChapter.section.id}`} title={`${STUDIES.find((study) => study.id === nextChapter.id)?.title} · ${nextChapter.section.title}`}><ArrowRight size={16} aria-hidden="true" />강의 이어가기<span className="sr-only"> {STUDIES.find((study) => study.id === nextChapter.id)?.title} · {nextChapter.section.title}</span></Link>}
+              <Link to="/study/algorithms"><Code2 size={16} aria-hidden="true" />알고리즘 문제<span className="sr-only"> 오늘의 문제 · 주간 문제</span></Link>
+              <Link to="/study/ctf"><Flag size={16} aria-hidden="true" />CTF 문제실<span className="sr-only"> 문제 자료 분석 · 플래그 제출</span></Link>
             </div>
           </div>
           <div role="tabpanel" id="study-panel-map" aria-labelledby="study-tab-map" hidden={view !== 'map'}>
