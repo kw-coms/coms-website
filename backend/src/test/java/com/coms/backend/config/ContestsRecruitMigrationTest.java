@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * V158 on a real Postgres, built on top of the production schema as it was before (V152, the newest one before it): the
+ * V157 on a real Postgres, built on top of the production schema as it was before (V152, the newest one before it): the
  * existing site_settings row must come out as ALWAYS_OPEN so nothing changes on production, the
  * five default FAQ entries are seeded once, and re-running the script is harmless.
  */
