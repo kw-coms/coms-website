@@ -118,7 +118,11 @@ public class WebPushSender {
         }
     }
 
-    static Map<String, String> payload(String title, String body, Map<String, String> data) {
+    public java.util.Set<String> subscribedStudentIds() {
+        return new java.util.HashSet<>(subscriptions.findSubscribedStudentIds());
+    }
+
+    public static Map<String, String> payload(String title, String body, Map<String, String> data) {
         Map<String, String> safe = data == null ? Map.of() : data;
         // Counted in code points so a surrogate pair (emoji) is never cut in half.
         String trimmed = body == null ? "" : body.codePointCount(0, body.length()) <= BODY_MAX ? body
@@ -138,6 +142,8 @@ public class WebPushSender {
     }
 
     private static String tagFor(Map<String, String> data) {
+        // An explicit tag wins: a replacement notification must not overwrite a different one of the same kind.
+        if (data.get("tag") != null) return data.get("tag");
         String id = data.getOrDefault("postId", data.getOrDefault("noticeId", ""));
         return data.getOrDefault("type", "coms") + ":" + id;
     }

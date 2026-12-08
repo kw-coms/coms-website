@@ -189,12 +189,19 @@ public class NotificationService {
      * push failure can never break the in-app notification transaction.
      */
     private void sendPush(String recipientStudentId, String title, String body, Map<String, String> data) {
+        sendPush(recipientStudentId, title, body, data, null);
+    }
+
+    /** @param webPushStudentIds members that have a web push device, when the caller already knows (fan-outs); null looks it up */
+    private void sendPush(String recipientStudentId, String title, String body, Map<String, String> data,
+                          Set<String> webPushStudentIds) {
         if (recipientStudentId == null || recipientStudentId.isBlank()) {
             return;
         }
         // Web push follows the member, not the 학번: capture the recipient's primary key now, so a
         // replacement account that later reuses the 학번 never receives a queued notification.
-        Long webPushMemberId = webPushSender == null ? null
+        Long webPushMemberId = webPushSender == null
+                || (webPushStudentIds != null && !webPushStudentIds.contains(recipientStudentId)) ? null
                 : memberRepository.findByStudentId(recipientStudentId).map(Member::getId).orElse(null);
         // The in-app notification row is written in the caller's transaction. Enqueueing before
         // it commits meant a rolled-back transaction still delivered a push for a notification
@@ -340,7 +347,7 @@ public class NotificationService {
         if (snapshot.getAuthorStudentId() != null && !snapshot.getAuthorStudentId().equals(actorStudentId)
                 && isCategoryEnabled(snapshot.getAuthorStudentId(), Notification.Type.COMMUNITY_POST_DELETED)) {
             sendPush(snapshot.getAuthorStudentId(), "글이 삭제되었습니다", message,
-                    Map.of("type", "COMMUNITY_POST_DELETED"));
+                    Map.of("type", "COMMUNITY_POST_DELETED", "tag", "COMMUNITY_POST_DELETED:" + snapshot.getId()));
         }
         emailIfDifferent(snapshot.getAuthorStudentId(), actorStudentId, NotificationEmail.Category.MODERATION,
                 "내 글이 삭제되었습니다", message, null);
@@ -738,8 +745,9 @@ public class NotificationService {
                 .toList();
         notificationRepository.saveAll(notifications);
         Map<String, String> data = Map.of("type", "NOTICE_CREATED", "noticeId", String.valueOf(notice.getId()));
+        Set<String> withDevices = webPushSender == null ? Set.of() : webPushSender.subscribedStudentIds();
         for (String studentId : recipients) {
-            sendPush(studentId, "새 공지", message, data);
+            sendPush(studentId, "새 공지", message, data, withDevices);
         }
         // Email has its own per-category preference, independent of the in-app one above.
         emailService.enqueue(allStudentIds, NotificationEmail.Category.NOTICE, message,

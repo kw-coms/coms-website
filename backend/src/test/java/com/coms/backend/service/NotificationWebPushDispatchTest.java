@@ -111,4 +111,34 @@ class NotificationWebPushDispatchTest {
         verify(webPush, never()).sendToMember(any(), any(), any(), any());
         verify(notifications).save(any(Notification.class));
     }
+
+    @Test
+    void twoDeletedPostsGetDifferentTagsSoTheSecondDoesNotReplaceTheFirst() {
+        org.mockito.ArgumentCaptor<java.util.Map<String, String>> data = org.mockito.ArgumentCaptor.forClass(java.util.Map.class);
+        for (long id : new long[]{11, 12}) {
+            DeletedCommunityPost snapshot = mock(DeletedCommunityPost.class);
+            when(snapshot.getId()).thenReturn(id);
+            when(snapshot.getAuthorStudentId()).thenReturn("author");
+            when(snapshot.getTitle()).thenReturn("제목");
+            service.notifyPostDeleted(snapshot, "admin", "관리자");
+        }
+        verify(webPush, org.mockito.Mockito.times(2)).sendToMember(eq(42L), any(), any(), data.capture());
+
+        String first = com.coms.backend.webpush.WebPushSender.payload("t", "b", data.getAllValues().get(0)).get("tag");
+        String second = com.coms.backend.webpush.WebPushSender.payload("t", "b", data.getAllValues().get(1)).get("tag");
+        org.assertj.core.api.Assertions.assertThat(first).isNotEqualTo(second);
+    }
+
+    @Test
+    void aNoticeQueuesWebPushWorkOnlyForMembersThatHaveADevice() {
+        when(members.findAllStudentIds()).thenReturn(java.util.List.of("author", "nodevice"));
+        when(webPush.subscribedStudentIds()).thenReturn(java.util.Set.of("author"));
+        com.coms.backend.domain.Notice notice = new com.coms.backend.domain.Notice();
+        notice.setTitle("공지");
+
+        service.notifyNoticeCreated(notice);
+
+        verify(webPush).sendToMember(eq(42L), any(), any(), any());
+        verify(members, never()).findByStudentId("nodevice");
+    }
 }

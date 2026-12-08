@@ -131,6 +131,23 @@ function isOwner(memberId: number | string): boolean {
   try { return window.localStorage.getItem(OWNER_KEY) === String(memberId) } catch { return false }
 }
 
+// The member switched notifications off here on purpose. While this is set nothing re-registers the
+// device automatically, even if the browser failed to let go of the subscription; only turning
+// notifications on again clears it.
+const OFF_KEY = 'coms.push.off'
+
+function markOff(memberId: number | string) {
+  try { window.localStorage.setItem(OFF_KEY, String(memberId)) } catch { /* private mode */ }
+}
+
+function clearOff() {
+  try { window.localStorage.removeItem(OFF_KEY) } catch { /* private mode */ }
+}
+
+function isOff(memberId: number | string): boolean {
+  try { return window.localStorage.getItem(OFF_KEY) === String(memberId) } catch { return false }
+}
+
 export type PushSubscribeResult =
   | { status: 'subscribed' }
   | { status: 'denied' }
@@ -166,6 +183,7 @@ export async function subscribeToPush(memberId: number | string): Promise<PushSu
       body: JSON.stringify(toServerBody(ensured.subscription, memberId)),
     })
     rememberOwner(memberId)
+    clearOff()
     return { status: 'subscribed' }
   } catch (err) {
     // Keep the browser and the server in agreement: no half-registered device.
@@ -195,7 +213,8 @@ async function unsubscribeLocally(subscription: PushSubscription): Promise<void>
 }
 
 // Turn notifications off from the settings: server first while the session is valid, then the browser.
-export async function unsubscribeFromPush(): Promise<void> {
+export async function unsubscribeFromPush(memberId?: number | string): Promise<void> {
+  if (memberId != null) markOff(memberId)
   const subscription = await currentSubscription()
   if (!subscription) {
     forgetOwner()
@@ -239,13 +258,15 @@ export async function releasePushDeviceLocally(): Promise<void> {
 // A different member is signed in than the one who enabled notifications here (or nobody is
 // recorded): the subscription must not keep delivering to this browser under the new session.
 export async function releasePushIfForeign(memberId: number | string): Promise<void> {
-  if (!isPushSupported() || isOwner(memberId)) return
+  if (!isPushSupported()) return
+  // The owner keeps the device, unless they switched it off and the browser still holds it.
+  if (isOwner(memberId) && !isOff(memberId)) return
   await releasePushDeviceLocally()
 }
 
 // Only the member who enabled notifications on this browser gets it re-registered automatically.
 export async function rebindExistingSubscription(memberId: number | string): Promise<void> {
-  if (!isOwner(memberId)) return
+  if (!isOwner(memberId) || isOff(memberId)) return
   const startedSession = sessionGeneration().session
   const subscription = await currentSubscription()
   if (!subscription || Notification.permission !== 'granted') return

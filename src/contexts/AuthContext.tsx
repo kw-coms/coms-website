@@ -3,7 +3,7 @@ import type { ApiError } from '../services/apiClient'
 import { getCurrentUser, logoutUser } from '../services/authApi'
 import { getMyPermissions } from '../services/permissionsApi'
 import { advanceSessionGeneration, clearSessionHint, hasSessionHint, sessionGeneration, setSessionExpiredHandler } from '../services/apiClient'
-import { releasePushDeviceLocally, releasePushDeviceOnLogout, releasePushIfForeign } from '../services/webPush'
+import { releasePushDeviceLocally, releasePushDeviceOnLogout, releasePushIfForeign, rebindExistingSubscription } from '../services/webPush'
 import { setUserContext } from '../services/observability'
 import { queryClient } from '../services/queryClient'
 import { showToast } from '../components/common/Toast'
@@ -62,7 +62,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
   // as soon as someone else is signed in; the retry after a failed unsubscribe happens here too.
   const signedInMemberId = user?.id
   useEffect(() => {
-    if (signedInMemberId != null) void releasePushIfForeign(signedInMemberId)
+    if (signedInMemberId == null) return
+    // Signing in again as the same member leaves the device on the old login session on the server,
+    // which would end with it: re-register under the new one (quietly; a refusal changes nothing).
+    void releasePushIfForeign(signedInMemberId).then(() => rebindExistingSubscription(signedInMemberId)).catch(() => undefined)
   }, [signedInMemberId])
 
   // Read by the session-expired handler below, which is registered once and must see the

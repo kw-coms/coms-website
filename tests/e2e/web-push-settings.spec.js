@@ -79,7 +79,7 @@ test('an already subscribed browser shows on and is re-bound to the member who e
   await page.goto('/settings')
 
   await expect(toggle(page)).toHaveAttribute('aria-checked', 'true')
-  expect(posted).toHaveLength(1)
+  expect(posted.length).toBeGreaterThanOrEqual(1)
 })
 
 test('a different member signing in does not inherit the device and the browser drops it', async ({ page }) => {

@@ -16,6 +16,10 @@ public interface WebPushSubscriptionRepository extends JpaRepository<WebPushSubs
 
     List<WebPushSubscription> findByMemberIdOrderByCreatedAtAsc(Long memberId);
 
+    /** 학번 of every member with at least one device: fan-outs queue web push work only for these. */
+    @Query("SELECT m.studentId FROM Member m WHERE m.id IN (SELECT s.memberId FROM WebPushSubscription s)")
+    List<String> findSubscribedStudentIds();
+
     long countByMemberId(Long memberId);
 
     void deleteByMemberId(Long memberId);

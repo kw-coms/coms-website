@@ -7,6 +7,7 @@ import {
   releasePushDeviceLocally,
   releasePushDeviceOnLogout,
   releasePushIfForeign,
+  unsubscribeFromPush,
   subscribeToPush,
 } from '../src/services/webPush.ts'
 import { advanceSessionGeneration } from '../src/services/apiClient.ts'
@@ -226,4 +227,43 @@ test('a failed browser unsubscribe during logout leaves the marker so the next l
   await releasePushDeviceOnLogout(50)
 
   assert.equal(store.get('coms.push.owner'), '7')
+})
+
+test('after the member turns notifications off, a browser that failed to let go is not re-registered', async () => {
+  await subscribeToPush(7)
+  unsubscribeResult = false
+
+  await unsubscribeFromPush(7)
+  calls.length = 0
+  await rebindExistingSubscription(7)
+
+  assert.equal(calls.some((c) => c.method === 'POST'), false)
+  assert.equal(store.get('coms.push.owner'), '7', 'the failed browser unsubscribe is still retried')
+
+  unsubscribeResult = true
+  await releasePushIfForeign(7)
+  assert.equal(store.get('coms.push.owner'), undefined)
+})
+
+test('turning notifications on again clears the off mark', async () => {
+  await subscribeToPush(7)
+  unsubscribeResult = false
+  await unsubscribeFromPush(7)
+
+  await subscribeToPush(7)
+  calls.length = 0
+  await rebindExistingSubscription(7)
+
+  assert.equal(calls.filter((c) => c.method === 'POST').length, 1)
+})
+
+test('signing in again as the same member keeps the device and registers it under the new session', async () => {
+  await subscribeToPush(7)
+  calls.length = 0
+
+  await releasePushIfForeign(7)
+  await rebindExistingSubscription(7)
+
+  assert.equal(unsubscribed, 0)
+  assert.equal(calls.filter((c) => c.method === 'POST').length, 1)
 })

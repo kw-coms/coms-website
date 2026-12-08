@@ -47,7 +47,7 @@ public class AsyncConfig {
         executor.setThreadNamePrefix("web-push-");
         executor.setCorePoolSize(2);
         executor.setMaxPoolSize(4);
-        executor.setQueueCapacity(500);
+        executor.setQueueCapacity(2000);
         executor.initialize();
         return executor;
     }
@@ -62,7 +62,7 @@ public class AsyncConfig {
         executor.setThreadNamePrefix("mail-");
         executor.setCorePoolSize(1);
         executor.setMaxPoolSize(2);
-        executor.setQueueCapacity(500);
+        executor.setQueueCapacity(2000);
         executor.initialize();
         return executor;
     }

@@ -120,7 +120,7 @@ function PushNotificationCard({ helperTextClass }: { helperTextClass: string }) 
           showToast({ message: result.message, tone: 'error' })
         }
       } else {
-        await unsubscribeFromPush()
+        await unsubscribeFromPush(memberId)
         showToast({ message: '이 기기에서 알림을 껐습니다.', tone: 'success' })
       }
     } finally {
