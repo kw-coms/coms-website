@@ -16,7 +16,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -72,23 +71,27 @@ public class MemberProfileService {
     private final MemberRepository members;
     private final MemberRewardService rewards;
     private final MemberAvatarService avatars;
-    private final StudyCourseProgressService study;
     private final CtfCatalog catalog;
 
     public MemberProfileService(JdbcClient jdbc, MemberRepository members, MemberRewardService rewards, MemberAvatarService avatars,
-                                StudyCourseProgressService study, CtfCatalog catalog) {
+                                CtfCatalog catalog) {
         this.jdbc = jdbc;
         this.members = members;
         this.rewards = rewards;
         this.avatars = avatars;
-        this.study = study;
         this.catalog = catalog;
     }
 
     public Profile get(String viewerId, String studentId) {
         Member target = members.findByStudentId(studentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
-        List<Reward> all = rewards.rewards(viewerId, studentId);
+        boolean owner = studentId.equals(viewerId);
+        // CTF solves and study courses are read once and shared by the rewards and the activity summary.
+        MemberRewardService.Records records = rewards.records(studentId);
+        List<Reward> all = rewards.rewards(viewerId, target, records);
+        // Attendance is the member's own business: another member sees neither the attendance badges nor a background
+        // unlocked by attendance (the cover falls back to the plain one).
+        if (!owner) all = all.stream().filter(r -> !r.kind().equals("ATTENDANCE")).toList();
         List<Badge> badges = all.stream().filter(r -> r.unlocked() && r.type().equals("BADGE"))
                 .map(r -> new Badge(r.id(), r.kind(), r.name(), r.artKey(), r.rarity(), r.imageUrl())).toList();
 
@@ -106,9 +109,9 @@ public class MemberProfileService {
         List<String> featured = read(row.featured(), STRINGS).stream().filter(earned::contains).toList();
         String backgroundId = MemberRewardService.unlocked(all, "BACKGROUND").contains(row.background()) ? row.background() : MemberRewardService.DEFAULT_BACKGROUND;
         Reward background = all.stream().filter(r -> r.id().equals(backgroundId)).findFirst().orElseThrow();
-        return new Profile(target.getStudentId(), target.getName(), target.getGeneration(), studentId.equals(viewerId),
+        return new Profile(target.getStudentId(), target.getName(), target.getGeneration(), owner,
                 row.headline(), row.bio(), interests, read(row.links(), LINKS),
-                COLORS.contains(row.color()) ? row.color() : DEFAULT_COLOR, featured, badges, ctf(studentId), study(studentId),
+                COLORS.contains(row.color()) ? row.color() : DEFAULT_COLOR, featured, badges, ctf(records.solves()), study(records.courses()),
                 avatars.avatar(studentId), new Background(background.id(), background.artKey(), background.imageUrl()));
     }
 
@@ -160,16 +163,13 @@ public class MemberProfileService {
         return get(studentId, studentId);
     }
 
-    private Ctf ctf(String studentId) {
-        record Solve(String id, LocalDateTime at) {}
-        List<Solve> solves = jdbc.sql("SELECT challenge_id, solved_at FROM ctf_solves WHERE student_id = :studentId ORDER BY solved_at DESC, id DESC")
-                .param("studentId", studentId)
-                .query((rs, n) -> new Solve(rs.getString(1), rs.getTimestamp(2).toLocalDateTime())).list();
+    /** {@code solves} oldest first (as MemberRewardService reads them); the summary lists the newest first. */
+    private Ctf ctf(List<MemberRewardService.SolveRow> solves) {
         Map<String, Integer> byCategory = new LinkedHashMap<>();
         List<CtfSolve> recent = new ArrayList<>();
         int solved = 0;
-        for (Solve solve : solves) {
-            CtfCatalog.Source item = catalog.get(solve.id());
+        for (MemberRewardService.SolveRow solve : solves.reversed()) {
+            CtfCatalog.Source item = catalog.get(solve.challengeId());
             if (item == null) continue; // a retired challenge no longer counts
             solved++;
             byCategory.merge(item.category(), 1, Integer::sum);
@@ -178,8 +178,7 @@ public class MemberProfileService {
         return new Ctf(solved, byCategory, recent);
     }
 
-    private Study study(String studentId) {
-        List<CourseSummary> courses = study.summary(studentId);
+    private static Study study(List<CourseSummary> courses) {
         return new Study(courses.stream().mapToInt(CourseSummary::chaptersDone).sum(),
                 courses.stream().mapToInt(CourseSummary::practicesDone).sum(),
                 (int) courses.stream().filter(CourseSummary::completed).count(), courses);
