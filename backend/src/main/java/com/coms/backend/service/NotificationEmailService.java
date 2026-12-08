@@ -66,6 +66,7 @@ public class NotificationEmailService {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationEmailService.class);
     static final int MAX_ATTEMPTS = 3;
+    private static final Duration CLAIM_LEASE = Duration.ofMinutes(10);
     private static final Duration RETRY_BASE = Duration.ofMinutes(5);
     private static final Duration RETENTION = Duration.ofDays(7);
     private static final int QUIET_START_HOUR = 23;
@@ -133,6 +134,26 @@ public class NotificationEmailService {
      * @param linkPath site-relative path of the page the mail points to, or null
      */
     public void enqueue(Collection<String> recipients, Category category, String subject, String body, String linkPath) {
+        enqueue(recipients, category, subject, body, linkPath, null);
+    }
+
+    /** True when mail is switched on at all (mail.enabled and notification.email.enabled). */
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    /**
+     * Like {@link #enqueue} for one recipient, but queues nothing if a row with the same
+     * {@code dedupeKey} already exists. The unique index on the key settles a race between two
+     * backend instances: the loser's insert fails and is logged, never sent twice.
+     */
+    public void enqueueOnce(String recipient, Category category, String subject, String body, String linkPath,
+                            String dedupeKey) {
+        enqueue(List.of(recipient), category, subject, body, linkPath, dedupeKey);
+    }
+
+    private void enqueue(Collection<String> recipients, Category category, String subject, String body,
+                         String linkPath, String dedupeKey) {
         if (!enabled || recipients == null || recipients.isEmpty()) {
             return;
         }
@@ -144,15 +165,19 @@ public class NotificationEmailService {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    write(ids, category, subject, body, linkPath);
+                    write(ids, category, subject, body, linkPath, dedupeKey);
                 }
             });
             return;
         }
-        write(ids, category, subject, body, linkPath);
+        write(ids, category, subject, body, linkPath, dedupeKey);
     }
 
-    private void write(Set<String> ids, Category category, String subject, String body, String linkPath) {
+    private void write(Set<String> ids, Category category, String subject, String body, String linkPath,
+                       String dedupeKey) {
+        if (dedupeKey != null && outbox.existsByDedupeKey(dedupeKey)) {
+            return;
+        }
         try {
             newTransaction.executeWithoutResult(status -> {
                 Map<String, NotificationPreference> saved = preferences.findByMemberStudentIdIn(ids).stream()
@@ -164,9 +189,13 @@ public class NotificationEmailService {
                 List<NotificationEmail> rows = members.findStudentIdsWithVerifiedEmailIn(ids, now).stream()
                         .filter(id -> saved.getOrDefault(id, DEFAULTS).isEmailEnabled(category))
                         .map(id -> new NotificationEmail(id, category, fullSubject, fullBody, linkPath, now, due))
+                        .peek(row -> row.setDedupeKey(dedupeKey))
                         .toList();
                 outbox.saveAll(rows);
             });
+        } catch (DataIntegrityViolationException e) {
+            // Normal when two instances queue the same keyed mail: the other one won.
+            log.info("Notification email {} already queued ({})", category, dedupeKey);
         } catch (RuntimeException e) {
             log.warn("Notification email enqueue for {} failed (ignored)", category, e);
         }
@@ -222,6 +251,7 @@ public class NotificationEmailService {
         if (isQuietHours(start)) {
             return;
         }
+        outbox.releaseExpiredClaims(start);
         long budget = dailyCap - outbox.countByStatusAndSentAtGreaterThanEqual(Status.SENT, start.toLocalDate().atStartOfDay());
         Set<Long> handled = new HashSet<>();
         for (NotificationEmail row : outbox.findTop50ByStatusAndNextAttemptAtLessThanEqualOrderByIdAsc(Status.PENDING, start)) {
@@ -239,6 +269,8 @@ public class NotificationEmailService {
                             row.getRecipientStudentId(), Status.PENDING, DIGEST_CATEGORIES, now)
                     : List.of(row);
             batch.forEach(item -> handled.add(item.getId()));
+            // Only the instance whose UPDATE flips PENDING to SENDING may send a row.
+            batch = batch.stream().filter(item -> outbox.claim(item.getId(), now.plus(CLAIM_LEASE)) == 1).toList();
             if (batch.isEmpty()) {
                 continue;
             }
@@ -324,7 +356,8 @@ public class NotificationEmailService {
                 .orElse(null);
         List<NotificationEmail> sendable = new ArrayList<>();
         for (NotificationEmail item : batch) {
-            if (recipient != null && preference.isEmailEnabled(item.getCategory()) && !reminderIsLate(item, now)) {
+            if (recipient != null && preference.isEmailEnabled(item.getCategory()) && !reminderIsLate(item, now)
+                    && !weeklyDigestIsStale(item, now)) {
                 sendable.add(item);
             } else {
                 item.setStatus(Status.SKIPPED);
@@ -344,6 +377,7 @@ public class NotificationEmailService {
                 if (attempts >= MAX_ATTEMPTS) {
                     item.setStatus(Status.FAILED);
                 } else {
+                    item.setStatus(Status.PENDING);
                     item.setNextAttemptAt(failedAt.plus(RETRY_BASE.multipliedBy(1L << (attempts - 1))));
                 }
             }
@@ -389,6 +423,15 @@ public class NotificationEmailService {
         } catch (NumberFormatException e) {
             return false;
         }
+    }
+
+    /** This week's digest is no longer news once Tuesday 12:00 KST of its week has passed. */
+    private static boolean weeklyDigestIsStale(NotificationEmail item, LocalDateTime now) {
+        if (item.getCategory() != Category.WEEKLY_DIGEST) {
+            return false;
+        }
+        LocalDate monday = item.getCreatedAt().toLocalDate().minusDays(item.getCreatedAt().getDayOfWeek().getValue() - 1L);
+        return !now.isBefore(WeeklyDigestService.staleAt(monday));
     }
 
     private MimeMessage compose(Member recipient, List<NotificationEmail> items) throws Exception {

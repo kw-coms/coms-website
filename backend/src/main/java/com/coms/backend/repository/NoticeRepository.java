@@ -15,6 +15,8 @@ public interface NoticeRepository extends JpaRepository<Notice, Long> {
     List<Notice> findByPublicVisibleTrueOrderByPinnedDescPinnedAtDescCreatedAtDescIdDesc(Pageable pageable);
     long countByPublicVisibleTrue();
 
+    List<Notice> findByCreatedAtGreaterThanEqualOrderByCreatedAtDescIdDesc(java.time.LocalDateTime since);
+
     List<Notice> findAllByOrderByPinnedDescPinnedAtDescCreatedAtDescIdDesc(Pageable pageable);
 
     /**

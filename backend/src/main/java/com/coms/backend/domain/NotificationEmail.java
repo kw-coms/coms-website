@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
  * never mails anyone and a slow SMTP server never holds a request thread.
  */
 @Entity
-@Table(name = "notification_email_outbox")
+@Table(name = "notification_email_outbox", uniqueConstraints = @jakarta.persistence.UniqueConstraint(name = "uk_notification_email_dedupe_key", columnNames = "dedupe_key"))
 public class NotificationEmail {
 
     /** Email preference categories. Comment and reply mail goes out as one daily digest. */
@@ -19,7 +19,8 @@ public class NotificationEmail {
         EVENT_REMINDER("일정 전날 알림", false),
         COMMENT_ON_POST("내 글의 새 댓글", true),
         REPLY_ON_COMMENT("내 댓글의 새 답글", true),
-        MODERATION("내 글 처리 결과", false);
+        MODERATION("내 글 처리 결과", false),
+        WEEKLY_DIGEST("주간 소식", false);
 
         private final String label;
         private final boolean digest;
@@ -35,6 +36,8 @@ public class NotificationEmail {
 
     public enum Status {
         PENDING,
+        /** Claimed by one backend instance for sending; a claim that is never finished expires. */
+        SENDING,
         SENT,
         /** Sent inside another row's digest mail; not counted again against the daily cap. */
         MERGED,
@@ -78,6 +81,10 @@ public class NotificationEmail {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    /** Set for mail that must go out once per key (weekly digest: week + recipient); null otherwise. */
+    @Column(name = "dedupe_key", length = 100)
+    private String dedupeKey;
+
     public NotificationEmail() {
     }
 
@@ -92,6 +99,7 @@ public class NotificationEmail {
         this.nextAttemptAt = nextAttemptAt;
     }
 
+    public void setDedupeKey(String dedupeKey) { this.dedupeKey = dedupeKey; }
     public Long getId() { return id; }
     public String getRecipientStudentId() { return recipientStudentId; }
     public Category getCategory() { return category; }

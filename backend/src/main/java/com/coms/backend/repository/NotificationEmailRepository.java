@@ -22,6 +22,8 @@ public interface NotificationEmailRepository extends JpaRepository<NotificationE
 
     long countByStatusAndSentAtGreaterThanEqual(NotificationEmail.Status status, LocalDateTime since);
 
+    boolean existsByDedupeKey(String dedupeKey);
+
     long countByStatus(NotificationEmail.Status status);
 
     long countByStatusAndCreatedAtGreaterThanEqual(NotificationEmail.Status status, LocalDateTime since);
@@ -38,16 +40,36 @@ public interface NotificationEmailRepository extends JpaRepository<NotificationE
     @Transactional
     @Modifying
     @Query("update NotificationEmail e set e.status = :status, e.attempts = :attempts,"
-            + " e.nextAttemptAt = :nextAttemptAt, e.sentAt = :sentAt where e.id = :id")
+            + " e.nextAttemptAt = :nextAttemptAt, e.sentAt = :sentAt where e.id = :id"
+            + " and e.status = com.coms.backend.domain.NotificationEmail.Status.SENDING")
     int updateDelivery(@Param("id") Long id, @Param("status") NotificationEmail.Status status,
                        @Param("attempts") int attempts, @Param("nextAttemptAt") LocalDateTime nextAttemptAt,
                        @Param("sentAt") LocalDateTime sentAt);
+
+    /**
+     * Takes a PENDING row for sending: exactly one caller gets 1, so two backend instances never
+     * send the same row. {@code leaseUntil} is when the claim lapses (see {@link #releaseExpiredClaims}).
+     */
+    @Transactional
+    @Modifying
+    @Query("update NotificationEmail e set e.status = com.coms.backend.domain.NotificationEmail.Status.SENDING,"
+            + " e.nextAttemptAt = :leaseUntil where e.id = :id"
+            + " and e.status = com.coms.backend.domain.NotificationEmail.Status.PENDING")
+    int claim(@Param("id") Long id, @Param("leaseUntil") LocalDateTime leaseUntil);
+
+    /** A claim whose sender died: back to PENDING (at-least-once, as before). */
+    @Transactional
+    @Modifying
+    @Query("update NotificationEmail e set e.status = com.coms.backend.domain.NotificationEmail.Status.PENDING"
+            + " where e.status = com.coms.backend.domain.NotificationEmail.Status.SENDING and e.nextAttemptAt <= :now")
+    int releaseExpiredClaims(@Param("now") LocalDateTime now);
 
     /** Joins the caller's transaction, so the cancel commits with the deletion that caused it. */
     @Transactional
     @Modifying
     @Query("update NotificationEmail e set e.status = com.coms.backend.domain.NotificationEmail.Status.SKIPPED"
-            + " where e.linkPath = :linkPath and e.status = com.coms.backend.domain.NotificationEmail.Status.PENDING")
+            + " where e.linkPath = :linkPath and e.status in (com.coms.backend.domain.NotificationEmail.Status.PENDING,"
+            + " com.coms.backend.domain.NotificationEmail.Status.SENDING)")
     int skipPendingByLinkPath(@Param("linkPath") String linkPath);
 
     @Modifying

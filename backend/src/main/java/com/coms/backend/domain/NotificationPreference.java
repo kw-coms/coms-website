@@ -54,6 +54,10 @@ public class NotificationPreference {
     @Column(nullable = false)
     private boolean emailModeration = false;
 
+    // Opt-in: the weekly summary mail is off until the member turns it on.
+    @Column(nullable = false)
+    private boolean emailWeeklyDigest = false;
+
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -93,6 +97,7 @@ public class NotificationPreference {
             case COMMENT_ON_POST -> emailCommentOnPost;
             case REPLY_ON_COMMENT -> emailReplyOnComment;
             case MODERATION -> emailModeration;
+            case WEEKLY_DIGEST -> emailWeeklyDigest;
         };
     }
 
@@ -104,6 +109,7 @@ public class NotificationPreference {
             case COMMENT_ON_POST -> emailCommentOnPost = enabled;
             case REPLY_ON_COMMENT -> emailReplyOnComment = enabled;
             case MODERATION -> emailModeration = enabled;
+            case WEEKLY_DIGEST -> emailWeeklyDigest = enabled;
         }
     }
 

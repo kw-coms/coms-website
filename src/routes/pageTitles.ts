@@ -18,6 +18,7 @@ const ROUTE_LABELS: Array<[pattern: RegExp, label: string | ((...groups: string[
   [/^\/activity-log$/, '활동 기록'],
   [/^\/activity-events(\/[^/]+)?$/, '이벤트'],
   [/^\/monthly-calendar$/, '일정 캘린더'],
+  [/^\/weekly$/, '이번 주 소식'],
   [/^\/meet(\/[^/]+)?$/, '일정 조율'],
   [/^\/attendance$/, '출석 체크'],
   [/^\/gatherings(\/[^/]+)?$/, '모임 신청'],

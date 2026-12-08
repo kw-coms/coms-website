@@ -42,6 +42,7 @@ const NOTIFICATION_CATEGORIES = [
   { key: 'communityPostRestored', label: '글 복원 안내', description: '내 글이 삭제 보관함에서 복원되면 알려드립니다.' },
   { key: 'communityPostDeleted', label: '글 삭제 안내', description: '내 글이 관리자에 의해 삭제되면 알려드립니다.' },
   { key: 'recruitApplication', label: '새 지원서 (관리자)', description: '새 지원서가 도착하면 알려드립니다.' },
+  { key: 'emailWeeklyDigest', label: '주간 소식 메일', description: '매주 월요일 아침 8시에 이번 주 일정·공지·스터디 요약을 메일로 보냅니다. 기본은 꺼짐입니다.' },
 ]
 
 function NotificationToggle({ checked, onChange, label, description, disabled }: {
@@ -205,6 +206,9 @@ function NotificationPreferencesSection({ cardClass, helperTextClass, primaryBtn
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [loadError, setLoadError] = useState('')
+  // Only the switches the member touched are sent, so a tab opened before an unsubscribe link
+  // or a change elsewhere cannot write its stale copy of the other switches back.
+  const [changed, setChanged] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     let mounted = true
@@ -218,11 +222,12 @@ function NotificationPreferencesSection({ cardClass, helperTextClass, primaryBtn
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!prefs) return
+    if (!prefs || Object.keys(changed).length === 0) return
     setSaving(true)
     try {
-      const updated = await updateNotificationPreferences(prefs)
+      const updated = await updateNotificationPreferences(changed)
       setPrefs(updated)
+      setChanged({})
       showToast({ message: '알림 설정이 저장되었습니다.', tone: 'success' })
     } catch (err) {
       showToast({ message: err?.message || '알림 설정 저장 중 오류가 발생했습니다.', tone: 'error' })
@@ -253,7 +258,10 @@ function NotificationPreferencesSection({ cardClass, helperTextClass, primaryBtn
                 description={category.description}
                 checked={Boolean(prefs[category.key])}
                 disabled={saving}
-                onChange={(next) => setPrefs((prev) => ({ ...prev, [category.key]: next }))}
+                onChange={(next) => {
+                  setPrefs((prev) => ({ ...prev, [category.key]: next }))
+                  setChanged((prev) => ({ ...prev, [category.key]: next }))
+                }}
               />
             ))}
           </div>

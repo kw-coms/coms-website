@@ -67,6 +67,7 @@ const AboutPage = lazy(() => import('./pages/home/detailPages').then((m) => ({ d
 const ActivitiesDetailPage = lazy(() => import('./pages/home/detailPages').then((m) => ({ default: m.ActivitiesDetailPage })))
 const ActivityLogPage = lazy(() => import('./pages/home/detailPages').then((m) => ({ default: m.ActivityLogPage })))
 const ClubEventPage = lazy(() => import('./pages/home/detailPages').then((m) => ({ default: m.ClubEventPage })))
+const WeeklyPage = lazy(() => import('./features/weekly/WeeklyPage'))
 const MonthlyCalendarPage = lazy(() => import('./pages/home/detailPages').then((m) => ({ default: m.MonthlyCalendarPage })))
 const AppsPage = lazy(() => import('./pages/home/detailPages').then((m) => ({ default: m.AppsPage })))
 const WorkDetailPage = lazy(() => import('./pages/WorkDetailPage'))
@@ -241,6 +242,7 @@ function App() {
         <Route path="/activity-events" element={<RequireAuth><ClubEventPage /></RequireAuth>} />
         <Route path="/activity-events/:id" element={<RequireAuth><ClubEventPage /></RequireAuth>} />
         <Route path="/monthly-calendar" element={<RequireAuth><MonthlyCalendarPage /></RequireAuth>} />
+        <Route path="/weekly" element={<RequireAuth><WeeklyPage /></RequireAuth>} />
         <Route path="/attendance" element={<RequireAuth><AttendancePage /></RequireAuth>} />
         <Route path="/meet" element={<RequireAuth><MeetingPollsPage /></RequireAuth>} />
         <Route path="/meet/:id" element={<RequireAuth><MeetingPollsPage /></RequireAuth>} />

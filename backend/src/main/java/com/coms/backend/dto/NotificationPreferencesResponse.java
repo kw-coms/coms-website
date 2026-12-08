@@ -16,7 +16,8 @@ public record NotificationPreferencesResponse(
         boolean emailEventReminder,
         boolean emailCommentOnPost,
         boolean emailReplyOnComment,
-        boolean emailModeration
+        boolean emailModeration,
+        boolean emailWeeklyDigest
 ) {
     public static NotificationPreferencesResponse from(NotificationPreference preference) {
         return new NotificationPreferencesResponse(
@@ -32,7 +33,8 @@ public record NotificationPreferencesResponse(
                 preference.isEmailEnabled(NotificationEmail.Category.EVENT_REMINDER),
                 preference.isEmailEnabled(NotificationEmail.Category.COMMENT_ON_POST),
                 preference.isEmailEnabled(NotificationEmail.Category.REPLY_ON_COMMENT),
-                preference.isEmailEnabled(NotificationEmail.Category.MODERATION)
+                preference.isEmailEnabled(NotificationEmail.Category.MODERATION),
+                preference.isEmailEnabled(NotificationEmail.Category.WEEKLY_DIGEST)
         );
     }
 }

@@ -169,6 +169,36 @@ class PostgresMigrationExecutionTest {
         assertThat(row.get("message")).isEqualTo(expectedMessage);
     }
 
+    /** V146 adds an opt-in switch and a keyed uniqueness to rows that already exist. */
+    @Test
+    void weeklyDigestMigrationKeepsExistingRowsOffAndUnkeyedAndEnforcesTheKey() {
+        DataSource dataSource = dataSource();
+        Flyway before = Flyway.configure()
+                .dataSource(dataSource)
+                .locations("classpath:db/migration")
+                .cleanDisabled(false)
+                .target("144")
+                .load();
+        before.clean();
+        before.migrate();
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        jdbc.update("INSERT INTO notification_preferences (member_student_id) VALUES ('2026110001')");
+        jdbc.update("INSERT INTO notification_email_outbox (recipient_student_id, category, subject, body, status, next_attempt_at, created_at)"
+                + " VALUES ('2026110001', 'NOTICE', 's', 'b', 'PENDING', NOW(), NOW())");
+
+        assertThat(Flyway.configure().dataSource(dataSource).locations("classpath:db/migration").load().migrate().success).isTrue();
+
+        assertThat(jdbc.queryForObject("SELECT email_weekly_digest FROM notification_preferences", Boolean.class)).isFalse();
+        assertThat(jdbc.queryForObject("SELECT dedupe_key FROM notification_email_outbox", String.class)).isNull();
+        String insert = "INSERT INTO notification_email_outbox (recipient_student_id, category, subject, body, status,"
+                + " next_attempt_at, created_at, dedupe_key) VALUES ('2026110001', 'WEEKLY_DIGEST', ?, 'b', 'PENDING', NOW(), NOW(), 'weekly:2026-12-07:2026110001')";
+        jdbc.update(insert, "first");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(insert, "second"))
+                .isInstanceOf(org.springframework.dao.DuplicateKeyException.class);
+        assertThat(jdbc.queryForObject("SELECT subject FROM notification_email_outbox WHERE dedupe_key IS NOT NULL", String.class))
+                .isEqualTo("first");
+    }
+
     private static boolean columnExists(JdbcTemplate jdbc, String table, String column) {
         Integer count = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM information_schema.columns WHERE table_name = ? AND column_name = ?",
