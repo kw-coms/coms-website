@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import WeeklyHomeCard from '../../features/weekly/WeeklyHomeCard'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowRight, CalendarDays, Megaphone, Users, type LucideIcon } from 'lucide-react'
 import { navGroups } from '../../data/homeContent'
@@ -146,6 +147,7 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
           <em>{activityDate.format(Date.parse(recentActivity.date))}</em>
         </Link>
       )}
+      {member && <WeeklyHomeCard className="compact-home__next" />}
       {member && (
         <Link className="compact-home__next" to={latestNotice ? `/notices/${encodeURIComponent(latestNotice.id)}` : '/notices'}>
           <Megaphone size={20} aria-hidden="true" />

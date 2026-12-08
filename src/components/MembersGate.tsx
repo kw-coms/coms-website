@@ -9,6 +9,7 @@ const SECTION_LINES: Array<[RegExp, string]> = [
   [/^\/resources/, '세미나, 프로젝트, 학술회지 자료를 모아 두었어요.'],
   [/^\/community/, '동아리원들이 글을 올리고 이야기하는 게시판이에요.'],
   [/^\/(activity-log|monthly-calendar)/, '동아리 활동 기록과 월별 일정을 볼 수 있어요.'],
+  [/^\/weekly/, '이번 주 일정과 공지, 내 스터디 회차를 한 번에 볼 수 있어요.'],
   [/^\/activity-events/, '회지와 인기투표 이벤트가 열리는 곳이에요.'],
   [/^\/gatherings/, '스터디나 MT 같은 모임을 열고 신청할 수 있어요.'],
   [/^\/meet/, '모임 시간을 맞추는 일정 조율 투표예요.'],

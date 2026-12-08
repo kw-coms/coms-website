@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { ArrowRight, FolderOpen, Megaphone, MessagesSquare } from 'lucide-react'
 import { activityHubItems, activitySectionNavItems, navGroups } from '../../../data/homeContent'
 import MemberLock from '../../../components/MemberLock'
+import WeeklyHomeCard from '../../../features/weekly/WeeklyHomeCard'
 import ClubCalendarSection from '../../../features/clubCalendar/ClubCalendarSection'
 import { CineTitle, Slate } from './parts'
 import { cssVars } from './cssVars'
@@ -85,6 +86,8 @@ export default function Members({ index, member, noticeTitle, onGo, backdrop }: 
             </li>
           ))}
         </ul>
+
+        {member && <WeeklyHomeCard className="mt-6" />}
 
         {member && (
           <div className="scene-members__calendar">

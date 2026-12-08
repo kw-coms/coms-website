@@ -42,6 +42,7 @@ const NOTIFICATION_CATEGORIES = [
   { key: 'communityPostRestored', label: '글 복원 안내', description: '내 글이 삭제 보관함에서 복원되면 알려드립니다.' },
   { key: 'communityPostDeleted', label: '글 삭제 안내', description: '내 글이 관리자에 의해 삭제되면 알려드립니다.' },
   { key: 'recruitApplication', label: '새 지원서 (관리자)', description: '새 지원서가 도착하면 알려드립니다.' },
+  { key: 'emailWeeklyDigest', label: '주간 소식 메일', description: '매주 월요일 아침 8시에 이번 주 일정·공지·스터디 요약을 메일로 보냅니다. 기본은 꺼짐입니다.' },
 ]
 
 function NotificationToggle({ checked, onChange, label, description, disabled }: {
