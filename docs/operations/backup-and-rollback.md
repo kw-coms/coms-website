@@ -57,6 +57,15 @@ curl -fsS http://127.0.0.1:8080/actuator/health
 
 새 버전이 추가한 DB 마이그레이션은 되돌려지지 않습니다. 대부분의 마이그레이션은 컬럼과 테이블을 추가하기만 해서 이전 버전도 그대로 동작합니다. 그렇지 않은 경우에는 아래처럼 DB를 복원하세요.
 
+### 회비 입금 신고(V155)를 되돌릴 때
+
+V155는 회비에 `REPORTED`(입금 신고) 상태를 더합니다. V155보다 앞선 앱 이미지는 이 상태를 모르므로, 되돌리기 전에 신고 상태를 미납으로 돌려 두세요. 신고 메모와 시각은 남고, 회원은 다시 "입금했어요"를 누르면 됩니다.
+
+```bash
+docker compose --env-file .env exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  <<< "UPDATE dues_records SET status='UNPAID' WHERE status='REPORTED';"
+```
+
 ## 데이터베이스 복원
 
 > 복원하면 지금 DB 내용이 백업 시점으로 **덮어써집니다**. 복원 전에 지금 상태도 한 번 더 백업해 두세요.

@@ -16,6 +16,7 @@ public class DuesRecord {
     @Column(length = 500) private String memo;
     @Column(name = "report_note", length = 200) private String reportNote;
     @Column(name = "reported_at") private LocalDateTime reportedAt;
+    @Column(name = "paid_amount") private Integer paidAmount;
     @Column(name = "confirmed_by") private Long confirmedBy;
     @Column(name = "updated_at", nullable = false) private LocalDateTime updatedAt;
     public Long getId() { return id; }
@@ -33,6 +34,8 @@ public class DuesRecord {
     public void setReportNote(String value) { reportNote = value; }
     public LocalDateTime getReportedAt() { return reportedAt; }
     public void setReportedAt(LocalDateTime value) { reportedAt = value; }
+    public Integer getPaidAmount() { return paidAmount; }
+    public void setPaidAmount(Integer value) { paidAmount = value; }
     public Long getConfirmedBy() { return confirmedBy; }
     public void setConfirmedBy(Long value) { confirmedBy = value; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

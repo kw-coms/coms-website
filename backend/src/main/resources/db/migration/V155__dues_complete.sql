@@ -10,6 +10,8 @@ ALTER TABLE dues_periods ADD COLUMN reminder_1d_sent_on DATE;
 ALTER TABLE dues_records ADD COLUMN report_note VARCHAR(200);
 ALTER TABLE dues_records ADD COLUMN reported_at TIMESTAMP;
 -- 납부 처리한 운영진. 그 계정이 지워져도 기록은 남고 이 칸만 비운다.
+-- 납부로 바뀐 순간의 회비 금액. 나중에 기간 금액을 고쳐도 거둔 금액이 흔들리지 않는다. 이전 납부 행은 비어 있고, 합계는 그때 기간 금액으로 본다.
+ALTER TABLE dues_records ADD COLUMN paid_amount INTEGER;
 ALTER TABLE dues_records ADD COLUMN confirmed_by BIGINT REFERENCES members(id) ON DELETE SET NULL;
 
 ALTER TABLE dues_records DROP CONSTRAINT ck_dues_status;

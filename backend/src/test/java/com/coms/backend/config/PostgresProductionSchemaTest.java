@@ -140,10 +140,11 @@ class PostgresProductionSchemaTest {
                 () -> jdbc.update(insert, periodId, memberId, "REPORTED", java.sql.Date.valueOf("2026-12-01"), "x"));
         assertThat(jdbc.update(insert, periodId, memberId, "REPORTED", null, "입금했어요")).isEqualTo(1);
         // the confirmer is cleared, not the record, when that account goes away
-        jdbc.update("UPDATE dues_records SET status = 'PAID', paid_on = DATE '2026-12-02', confirmed_by = ? WHERE period_id = ?", confirmerId, periodId);
+        jdbc.update("UPDATE dues_records SET status = 'PAID', paid_on = DATE '2026-12-02', paid_amount = 1000, confirmed_by = ? WHERE period_id = ?", confirmerId, periodId);
         jdbc.update("DELETE FROM members WHERE id = ?", confirmerId);
         assertThat(jdbc.queryForObject("SELECT confirmed_by FROM dues_records WHERE period_id = ?", Long.class, periodId)).isNull();
         assertThat(jdbc.queryForObject("SELECT report_note FROM dues_records WHERE period_id = ?", String.class, periodId)).isEqualTo("입금했어요");
+        assertThat(jdbc.queryForObject("SELECT paid_amount FROM dues_records WHERE period_id = ?", Integer.class, periodId)).isEqualTo(1000);
         jdbc.update("UPDATE dues_periods SET reminder_3d_sent_on = DATE '2026-12-28', reminder_1d_sent_on = DATE '2026-12-30' WHERE id = ?", periodId);
         assertThat(jdbc.queryForObject("SELECT reminder_1d_sent_on FROM dues_periods WHERE id = ?", java.sql.Date.class, periodId)).isEqualTo(java.sql.Date.valueOf("2026-12-30"));
         jdbc.update("DELETE FROM members WHERE id = ?", memberId);

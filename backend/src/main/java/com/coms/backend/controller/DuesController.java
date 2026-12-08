@@ -23,6 +23,7 @@ public class DuesController {
     @GetMapping("/api/dues/me")
     public List<Mine> mine(Authentication auth) { return dues.mine(auth.getName()); }
 
+    @io.swagger.v3.oas.annotations.Operation(operationId = "reportDuesPayment")
     @PostMapping("/api/dues/me/{periodId}/report")
     public Mine report(@PathVariable Long periodId, @Valid @RequestBody(required = false) ReportWrite write, Authentication auth) {
         return dues.report(auth.getName(), periodId, write);
