@@ -53,7 +53,10 @@ for (const [theme, label] of [['light', '라이트'], ['dark', '다크']]) {
       await page.getByRole('button', { name: '23일 일정 보기' }).click()
       await expect(page.getByTestId('calendar-agenda')).toContainText('종강총회')
       await shot(page, `${device}-${theme}-busy-selected`)
-      if (device === 'mobile') await shot(page, `mobile-${theme}-expanded`)
+      if (device === 'mobile' && process.env.SHOT_DIR) {
+        await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0) })
+        await page.screenshot({ path: `${process.env.SHOT_DIR}/${process.env.SHOT_PREFIX || 'shot'}-mobile-${theme}-expanded.png` })
+      }
       await page.unroute('**/api/club-activities')
       await page.unroute('**/api/club-activities/schedule**')
       await page.route('**/api/club-activities', (route) => route.fulfill({ json: [] }))

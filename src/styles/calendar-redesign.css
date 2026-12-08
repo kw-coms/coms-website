@@ -74,6 +74,12 @@
 	margin-top: 0;
 }
 
+/* The label is the one outlined pill; the field inside it adds no second fill. */
+.club-calendar-controls input,
+.club-calendar-controls select {
+	background: transparent;
+}
+
 /* Layout --------------------------------------------------------------------------- */
 
 .cal-layout {
