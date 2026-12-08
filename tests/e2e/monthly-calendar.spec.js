@@ -35,6 +35,13 @@ async function open(page, items, occurrences) {
   await page.goto('/monthly-calendar')
 }
 
+// On desktop the panel is exactly as tall as the grid board: same top, same bottom.
+async function expectPanelLevelWithBoard(page) {
+  const [board, panel] = await Promise.all([page.locator('.cal-board').boundingBox(), page.locator('.cal-panel').boundingBox()])
+  expect(Math.abs(panel.y - board.y)).toBeLessThanOrEqual(1)
+  expect(Math.abs(panel.y + panel.height - (board.y + board.height))).toBeLessThanOrEqual(1)
+}
+
 async function shot(page, name) {
   if (!process.env.SHOT_DIR) return
   await page.screenshot({ path: `${process.env.SHOT_DIR}/${process.env.SHOT_PREFIX || 'shot'}-${name}.png`, fullPage: true })
@@ -52,6 +59,7 @@ for (const [theme, label] of [['light', '라이트'], ['dark', '다크']]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
       await page.getByRole('button', { name: '23일 일정 보기' }).click()
       await expect(page.getByTestId('calendar-agenda')).toContainText('종강총회')
+      if (device === 'desktop') await expectPanelLevelWithBoard(page)
       await shot(page, `${device}-${theme}-busy-selected`)
       if (device === 'mobile' && process.env.SHOT_DIR) {
         await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0) })
@@ -64,6 +72,7 @@ for (const [theme, label] of [['light', '라이트'], ['dark', '다크']]) {
       await page.reload()
       await expect(page.getByText('이 날은 일정이 없어요')).toBeVisible()
       await expect(page.getByText('일정 없음')).toHaveCount(0)
+      if (device === 'desktop') await expectPanelLevelWithBoard(page)
       await shot(page, `${device}-${theme}-empty`)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
     })
@@ -79,7 +88,7 @@ test('today is preselected and the panel lists its day: times, one subtitle line
   const panel = page.getByTestId('calendar-agenda')
   await expect(panel.locator('.cal-panel-day')).toHaveText('15')
   await expect(panel.locator('.cal-panel-meta')).toHaveText('화요일 · 일정 4개')
-  const day = panel.locator('.cal-panel-body > .cal-rows')
+  const day = panel.locator('.cal-panel-days > .cal-rows')
   await expect(day.locator('.cal-row')).toHaveCount(4)
   const first = day.locator('.cal-row').first()
   await expect(first).toContainText('09:30')
@@ -90,10 +99,9 @@ test('today is preselected and the panel lists its day: times, one subtitle line
   await expect(first.locator('.cal-row-desc')).toHaveText('알고리즘 3주차 문제를 같이 풉니다.')
   await expect(day.locator('.cal-row').last()).toContainText('23:59')
   await expect(day.locator('.cal-row').last()).toContainText('마감')
-  // Below the day: up to five lines of what is left this month.
+  // Below the day: what is left this month.
   const left = panel.getByRole('region', { name: '이번 달 남은 일정' })
   await expect(left).toContainText('동계 MT')
-  expect(await left.locator('.cal-row').count()).toBeLessThanOrEqual(5)
   await expect(panel).not.toContainText('날짜 일정')
   await expect(page.locator('.calendar-month-summary, .club-calendar-mobile-agenda')).toHaveCount(0)
 })
@@ -112,7 +120,7 @@ test('arrow keys move between days, Enter picks a day, and an empty day points a
   await expect(panel.getByRole('region', { name: '이번 달 남은 일정' })).toContainText('종강총회')
   await panel.getByRole('button', { name: /다음 일정/ }).click()
   await expect(panel.locator('.cal-panel-day')).toHaveText('18')
-  const day = panel.locator('.cal-panel-body > .cal-rows')
+  const day = panel.locator('.cal-panel-days > .cal-rows')
   await expect(day.locator('.cal-row')).toContainText('동계 MT')
   await expect(day.locator('.cal-row-sub')).toContainText('12월 18일')
   await page.waitForTimeout(250) // the 120ms panel fade must be over, axe reads blended colours
@@ -194,4 +202,24 @@ test('phone: the day opens under its week with an accent rule over its column an
   const controls = await page.locator('.club-calendar-controls > *').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
   expect(new Set(controls).size).toBe(1)
   await expect(page.getByRole('button', { name: '캘린더 내보내기 (.ics)' })).toContainText('내보내기')
+})
+
+test('a crowded day shows four lines, opens the rest on request, and the panel stays level with the grid', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.addInitScript(() => localStorage.setItem('kwcoms-theme-mode:v2', 'dark'))
+  const many = Array.from({ length: 8 }, (_, i) => sched(100 + i, `스터디 발표 ${i + 1}조`, '2026-12-10', { startTime: `${String(10 + i).padStart(2, '0')}:00`, endTime: `${String(11 + i).padStart(2, '0')}:00` }))
+  await open(page, [...busy, ...many], weekly)
+  await page.getByRole('button', { name: '10일 일정 보기' }).click()
+  const panel = page.getByTestId('calendar-agenda')
+  const day = panel.locator('.cal-panel-days > .cal-rows')
+  await expect(panel.locator('.cal-panel-meta')).toHaveText('목요일 · 일정 8개')
+  await expect(day.locator('.cal-row')).toHaveCount(4)
+  await expectPanelLevelWithBoard(page)
+  await page.waitForTimeout(250)
+  await shot(page, 'desktop-dark-crowded')
+  await panel.getByRole('button', { name: '4개 더 보기' }).click()
+  await expect(day.locator('.cal-row')).toHaveCount(8)
+  await expectPanelLevelWithBoard(page)
+  await panel.getByRole('button', { name: '접기' }).click()
+  await expect(day.locator('.cal-row')).toHaveCount(4)
 })

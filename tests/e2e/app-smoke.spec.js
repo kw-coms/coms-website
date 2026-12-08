@@ -4511,7 +4511,7 @@ test('monthly calendar renders recurring schedule occurrences for the selected m
 
   const panel = page.getByTestId('calendar-agenda')
   await page.getByRole('button', { name: '13일 일정 보기' }).click()
-  const day = panel.locator('.cal-panel-body > .cal-rows')
+  const day = panel.locator('.cal-panel-days > .cal-rows')
   await expect(day.locator('.cal-row')).toContainText('18:00')
   await expect(day.locator('.cal-row')).toContainText('19:00')
   await expect(day.locator('.cal-row-sub')).toHaveText('동아리방 · 매주 월')

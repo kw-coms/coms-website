@@ -93,12 +93,74 @@
 	.cal-layout:has(.cal-panel) {
 		grid-template-columns: minmax(0, 1fr) 344px;
 		gap: 20px;
+		align-items: stretch;
+	}
+
+	/* The slot has no content of its own, so the row is exactly as tall as the grid board;
+	   the panel fills the slot and scrolls inside, top and bottom edges level with the board. */
+	.cal-panel-slot {
+		position: relative;
+		min-height: 0;
 	}
 
 	.cal-panel {
-		position: sticky;
-		top: 5.5rem;
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
 	}
+
+	.cal-panel .cal-panel-body {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-height: 0;
+	}
+
+	.cal-panel .cal-panel-head {
+		flex: none;
+	}
+
+	.cal-panel .cal-panel-days {
+		flex: 0 1 auto;
+		min-height: 6rem;
+		overflow-y: auto;
+	}
+
+	.cal-panel .cal-remaining {
+		display: flex;
+		flex: 1 1 7rem;
+		flex-direction: column;
+		min-height: 0;
+	}
+
+	.cal-panel .cal-remaining h3 {
+		flex: none;
+	}
+
+	/* Only this list scrolls: a thin bar, and the bottom edge fades out. */
+	.cal-panel .cal-remaining-scroll {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		padding-bottom: 1.5rem;
+		scrollbar-width: thin;
+		scrollbar-color: var(--cal-vline) transparent;
+		-webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
+		mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
+	}
+}
+
+.cal-more {
+	min-height: 2.25rem;
+	border: 0;
+	background: transparent;
+	padding: 0;
+	color: var(--app-accent-text);
+	font-size: 0.875rem;
+	font-weight: 700;
+	cursor: pointer;
 }
 
 .cal-board,
@@ -770,4 +832,10 @@ button.cal-day-number::after {
 	:root[data-theme-mode='dark'] .cal-expand {
 		background: #262830;
 	}
+}
+
+.cal-remaining-scroll:focus-visible,
+.cal-panel-days:focus-visible {
+	outline: 2px solid var(--app-accent);
+	outline-offset: 2px;
 }
