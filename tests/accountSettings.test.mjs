@@ -165,7 +165,8 @@ for (const interests of ['웹,알고리즘,기타:게임', '웹, 기타: 알고�
 
 // ─── 1b. 프로필 꾸미기 drops a featured badge the member no longer has ─────────
 // The server refuses a badge that is not earned, and the lost one has no button to clear it, so
-// keeping it in the draft would block every later save.
+// keeping it in the draft would block every later save. Untouched, the badges stay out of the save
+// (the server keeps its list and leaves the lost one out when it reads it); touched, they go without it.
 {
   profileOverrides = {
     featuredBadges: ['study:web', 'ctf:1'],
@@ -180,7 +181,11 @@ for (const interests of ['웹,알고리즘,기타:게임', '웹, 기타: 알고�
 
   await click(buttonByText(editor, '프로필 저장'))
   assert.equal(editorBodies.length, 1)
-  assert.deepEqual(editorBodies[0].featuredBadges, ['ctf:1'])
+  assert.ok(!('featuredBadges' in editorBodies[0]), 'untouched badges are left out of the save')
+  await click(buttonByText(editor, '고참'))
+  await click(buttonByText(editor, '프로필 저장'))
+  assert.equal(editorBodies.length, 2)
+  assert.deepEqual(editorBodies[1].featuredBadges, ['ctf:1', 'community:veteran'])
   await page.unmount()
   profileOverrides = {}
 }

@@ -8,7 +8,7 @@ import { getMemberProfile, updateMyProfile, type MemberProfile, type ProfileLink
 import { queryKeys } from '../../services/queryKeys'
 import {
   BIO_MAX, HEADLINE_MAX, MAX_FEATURED_BADGES, MAX_INTERESTS, MAX_LINKS, PROFILE_COLORS, PROFILE_INTERESTS, PROFILE_LINK_TYPES,
-  badgeLabel, changedFeatured, isSafeLink, linkInputMax, linkTypeOption, linkUrlForSave, memberProfilePath,
+  badgeLabel, isSafeLink, linkInputMax, linkTypeOption, linkUrlForSave, memberProfilePath,
 } from '../../utils/memberProfile'
 import AvatarEditor from './AvatarEditor'
 import LinkIcon from './LinkIcon'
@@ -55,6 +55,9 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
     color: profile.color, featuredBadges: profile.featuredBadges,
   }))
   const [error, setError] = useState('')
+  // Set by the badge buttons only: an untouched choice is left out of the save, so the server keeps what the rewards
+  // page chose meanwhile, whatever the loaded profile still says.
+  const [badgesEdited, setBadgesEdited] = useState(false)
   const set = (patch: Partial<Required<ProfileUpdate>>) => setDraft((current) => ({ ...current, ...patch }))
   const toggle = (list: string[], value: string) => list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
   const links = draft.links.map((link) => ({ ...link, url: linkUrlForSave(link.type, link.url) }))
@@ -69,7 +72,7 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
   const featured = draft.featuredBadges.filter((id) => earned.has(id))
 
   const save = useMutation({
-    mutationFn: () => updateMyProfile({ ...draft, featuredBadges: changedFeatured(featured, profile.featuredBadges), links }),
+    mutationFn: () => updateMyProfile({ ...draft, featuredBadges: badgesEdited ? featured : undefined, links }),
     onSuccess: (saved) => {
       queryClient.setQueryData(queryKeys.members.profile(saved.studentId), saved)
       setError('')
@@ -203,7 +206,7 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
               return (
                 <button key={badge.id} type="button" aria-pressed={active} className={toggleClass(active)}
                   disabled={!active && featured.length >= MAX_FEATURED_BADGES}
-                  onClick={() => set({ featuredBadges: toggle(featured, badge.id) })}>
+                  onClick={() => { set({ featuredBadges: toggle(featured, badge.id) }); setBadgesEdited(true) }}>
                   {active && <Check size={12} aria-hidden="true" />}{badgeLabel(badge)}
                 </button>
               )

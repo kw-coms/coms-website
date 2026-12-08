@@ -157,7 +157,10 @@ test('on a phone the profile is one tight column with no sideways scroll', async
 
 test('editor: frame and upload a photo, then save eight kinds of links in the order chosen', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  let mine = profile(ME, '홍길동', true, { links: [{ type: 'OTHER', url: 'https://hong.example.com' }] })
+  let mine = profile(ME, '홍길동', true, {
+    links: [{ type: 'OTHER', url: 'https://hong.example.com' }],
+    badges: [{ id: 'ctf:2', kind: 'CTF', label: 'CTF 골드', artKey: 'badge:ctf:gold', rarity: 'EPIC', imageUrl: null }],
+  })
   const saved = []
   const uploads = []
   await mockProfile(page, { [ME]: () => mine })
@@ -232,6 +235,11 @@ test('editor: frame and upload a photo, then save eight kinds of links in the or
   ].map((link) => Array.isArray(link) ? { type: link[0], url: link[1] } : link))
   // The badges were not touched here, so the save leaves them out and the server keeps what the rewards page chose.
   expect(saved.at(-1)).not.toHaveProperty('featuredBadges')
+  // Touching a badge sends the choice.
+  await editor.getByRole('button', { name: 'CTF 골드' }).click()
+  await editor.getByRole('button', { name: '프로필 저장' }).click()
+  await expect.poll(() => saved.length).toBe(2)
+  expect(saved.at(-1).featuredBadges).toEqual(['ctf:2'])
 })
 
 const reward = (over) => ({
