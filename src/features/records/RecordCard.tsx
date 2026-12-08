@@ -14,8 +14,8 @@ export default function RecordCard({ record, showStatus = false, children }: { r
     <article className={`record-card is-${record.medal.toLowerCase()}`}>
       <span className="record-thumb">
         {record.hasPhoto
-          ? <a href={recordPhotoUrl(record.id)} target="_blank" rel="noreferrer" aria-label={`${record.title} 사진 크게 보기`}>
-            <img src={recordPhotoUrl(record.id, true)} alt="" loading="lazy" decoding="async" width={96} height={96} />
+          ? <a href={recordPhotoUrl(record.id, false, record.photoRev)} target="_blank" rel="noreferrer" aria-label={`${record.title} 사진 크게 보기`}>
+            <img src={recordPhotoUrl(record.id, true, record.photoRev)} alt="" loading="lazy" decoding="async" width={96} height={96} />
           </a>
           : <CategoryEmblem category={record.category} />}
       </span>

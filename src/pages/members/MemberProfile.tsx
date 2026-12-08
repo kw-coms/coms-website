@@ -1,3 +1,4 @@
+import MemberAwards from '../../features/records/MemberAwards'
 import { useMemo, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -81,6 +82,7 @@ export default function MemberProfile() {
         <StudySection profile={profile} />
         <CommunitySection studentId={profile.studentId} />
       </div>
+      <MemberAwards studentId={profile.studentId} className="mt-6" />
       <div className="mt-6"><PostsSection studentId={profile.studentId} mine={profile.mine} /></div>
     </div>
   )

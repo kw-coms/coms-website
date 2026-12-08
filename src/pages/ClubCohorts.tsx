@@ -66,7 +66,7 @@ function CohortList() {
                 <li key={card.generation}>
                   <Link to={`/cohorts/${card.generation}`} className="cohort-card">
                     <span className="cohort-cover">
-                      {card.hasCover && <img src={cohortCoverUrl(card.generation, true)} alt="" loading="lazy" decoding="async" width={480} height={240} />}
+                      {card.hasCover && <img src={cohortCoverUrl(card.generation, true, card.coverRev)} alt="" loading="lazy" decoding="async" width={480} height={240} />}
                       <span className="cohort-gen">{card.generation}<small>기</small></span>
                     </span>
                     <span className="cohort-body">
@@ -121,7 +121,7 @@ function CohortView({ generation }: { generation: string }) {
           {detail && (
             <>
               {detail.card.hasCover && (
-                <img src={cohortCoverUrl(generation)} alt={`${generation}기 대표 사진`} className="cohort-hero-photo" width={960} height={400} decoding="async" />
+                <img src={cohortCoverUrl(generation, false, detail.card.coverRev)} alt={`${generation}기 대표 사진`} className="cohort-hero-photo" width={960} height={400} decoding="async" />
               )}
               <Numbers card={detail.card} />
               {detail.card.year === null && (

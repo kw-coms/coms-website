@@ -143,16 +143,13 @@ export default function ClubRecords() {
 
 function SubmitPanel({ onDone }: { onDone: () => void }) {
   const queryClient = useQueryClient()
+  const [saved, setSaved] = useState<ClubRecord | null>(null)
   const mutation = useMutation({
     mutationFn: async ({ payload, photo }: { payload: RecordPayload; photo: File | null }) => {
-      const created = await submitRecord(payload)
-      if (photo) {
-        try {
-          await uploadRecordPhoto(created.id, photo)
-        } catch (error) {
-          showToast({ message: `기록은 올렸지만 사진은 올리지 못했어요. ${(error as Error).message}`, tone: 'error' })
-        }
-      }
+      // The record is saved once; after a failed photo only the photo is sent again.
+      const created = saved ?? await submitRecord(payload)
+      setSaved(created)
+      if (photo) await uploadRecordPhoto(created.id, photo)
       return created
     },
     onSuccess: () => {
@@ -160,7 +157,10 @@ function SubmitPanel({ onDone }: { onDone: () => void }) {
       showToast({ message: '기록을 보냈어요. 운영진이 확인하면 공개돼요.', tone: 'success' })
       onDone()
     },
-    onError: (error: Error) => showToast({ message: error.message || '기록을 올리지 못했습니다.', tone: 'error' }),
+    onError: (error: Error) => {
+      queryClient.invalidateQueries({ queryKey: RECORDS_KEY })
+      showToast({ message: saved || error.message.includes('사진') ? `사진은 올리지 못했어요. ${error.message} 사진만 다시 골라 보내 주세요.` : error.message || '기록을 올리지 못했습니다.', tone: 'error' })
+    },
   })
   return (
     <>

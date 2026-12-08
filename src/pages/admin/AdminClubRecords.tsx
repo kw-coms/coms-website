@@ -59,14 +59,25 @@ function RecordsPanel() {
   }
   const fail = (error: unknown) => showToast({ message: (error as Error).message || '처리하지 못했습니다.', tone: 'error' })
 
+  // A saved record whose photo failed to upload stays open for editing, so a retry sends only the photo.
   const save = useMutation({
     mutationFn: async ({ payload, photo }: { payload: RecordPayload; photo: File | null }) => {
-      const saved = editing && editing !== 'new' ? await updateRecord(editing.id, payload) : await createRecord(payload)
-      if (photo) await uploadRecordPhoto(saved.id, photo)
-      return saved
+      const existing = editing && editing !== 'new' ? editing : null
+      const saved = existing ? await updateRecord(existing.id, payload) : await createRecord(payload)
+      try {
+        if (photo) await uploadRecordPhoto(saved.id, photo)
+      } catch (error) {
+        return { saved, photoError: error as Error }
+      }
+      return { saved, photoError: null }
     },
-    onSuccess: () => {
+    onSuccess: ({ saved, photoError }) => {
       refresh()
+      if (photoError) {
+        setEditing(saved)
+        showToast({ message: `기록은 저장했지만 사진은 올리지 못했어요. ${photoError.message} 사진만 다시 골라 저장해 주세요.`, tone: 'error' })
+        return
+      }
       showToast({ message: '저장했어요.', tone: 'success' })
       setEditing(null)
     },
@@ -123,7 +134,7 @@ function RecordsPanel() {
         {rows.map((record) => (
           <RecordCard key={record.id} record={record} showStatus>
             <div className="record-actions">
-              {record.status !== 'APPROVED' && <button type="button" onClick={() => review.mutate({ record, approve: true })} disabled={review.isPending} className={action}><Check size={14} aria-hidden="true" /> 승인</button>}
+              {record.status === 'PENDING' && <button type="button" onClick={() => review.mutate({ record, approve: true })} disabled={review.isPending} className={action}><Check size={14} aria-hidden="true" /> 승인</button>}
               {record.status === 'PENDING' && <button type="button" onClick={() => review.mutate({ record, approve: false })} disabled={review.isPending} className={action}><X size={14} aria-hidden="true" /> 반려</button>}
               <button type="button" onClick={() => setEditing(record)} className={action}><Pencil size={14} aria-hidden="true" /> 수정</button>
               {record.hasPhoto && <button type="button" onClick={() => removePhoto.mutate(record)} className={action}><ImageOff size={14} aria-hidden="true" /> 사진 빼기</button>}
@@ -171,7 +182,7 @@ function CohortEditor({ card }: { card: CohortCard }) {
   return (
     <form className="cohort-admin" aria-label={`${card.generation}기`} onSubmit={(event) => { event.preventDefault(); save.mutate() }}>
       <div className="cohort-admin-cover">
-        {card.hasCover ? <img src={cohortCoverUrl(card.generation, true)} alt="" width={160} height={90} loading="lazy" /> : <span>{card.generation}기</span>}
+        {card.hasCover ? <img src={cohortCoverUrl(card.generation, true, card.coverRev)} alt="" width={160} height={90} loading="lazy" /> : <span>{card.generation}기</span>}
       </div>
       <div className="cohort-admin-fields">
         <strong>{card.generation}기 <small>회원 {card.members} · 프로젝트 {card.projects} · 소모임 {card.studyGroups} · 수상 {card.awards}</small></strong>

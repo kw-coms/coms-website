@@ -32,6 +32,8 @@ export interface ClubRecord {
   teamName: string | null
   linkUrl: string | null
   hasPhoto: boolean
+  /** Changes whenever the photo does; part of the image URL so a replacement shows at once. */
+  photoRev: number | null
   members: RecordMember[]
   status: RecordStatus
   rejectReason: string | null
@@ -66,6 +68,7 @@ export interface CohortCard {
   year: number | null
   summary: string | null
   hasCover: boolean
+  coverRev: number | null
   members: number
   projects: number
   studyGroups: number
@@ -92,8 +95,10 @@ export interface CohortDetail {
 export const RECORDS_KEY = ['club-records']
 export const COHORTS_KEY = ['club-cohorts']
 
-export const recordPhotoUrl = (id: number, thumb = false) => apiUrl(`/api/records/${id}/photo${thumb ? '?thumb=true' : ''}`)
-export const cohortCoverUrl = (generation: string, thumb = false) => apiUrl(`/api/cohorts/${generation}/cover${thumb ? '?thumb=true' : ''}`)
+// The revision lets the server answer with a cache that never expires: a new photo has a new address.
+const imageQuery = (thumb: boolean, rev?: number | null) => [thumb ? 'thumb=true' : '', rev ? `v=${rev}` : ''].filter(Boolean).join('&')
+export const recordPhotoUrl = (id: number, thumb = false, rev?: number | null) => apiUrl(`/api/records/${id}/photo?${imageQuery(thumb, rev)}`)
+export const cohortCoverUrl = (generation: string, thumb = false, rev?: number | null) => apiUrl(`/api/cohorts/${generation}/cover?${imageQuery(thumb, rev)}`)
 
 export const getRecordOverview = (): Promise<RecordOverview> => request('/api/records')
 export const listManagedRecords = (): Promise<ClubRecord[]> => request('/api/records/manage')
