@@ -12,13 +12,17 @@ public final class DuesDto {
     private DuesDto() {}
     @Schema(name = "DuesPeriodWrite")
     public record PeriodWrite(@NotBlank @Size(max = 80) String name, @NotNull @Min(0) @Max(10_000_000) Integer amount,
-                              @NotNull LocalDate dueDate, @Size(max = 1000) String guideText) {}
+                              @NotNull LocalDate dueDate, @Size(max = 1000) String guideText,
+                              @Size(max = 40) String bankName, @Size(max = 40) String accountNumber,
+                              @Size(max = 40) String accountHolder, @Size(max = 80) String depositFormat) {}
     @Schema(name = "DuesPeriodSummary")
     public record PeriodSummary(Long id, String name, int amount, LocalDate dueDate, String guideText,
-                                long paid, long unpaid, long exempt, LocalDate lastRemindedOn) {}
+                                long paid, long unpaid, long exempt, LocalDate lastRemindedOn,
+                                String bankName, String accountNumber, String accountHolder, String depositFormat, long reported) {}
     @Schema(name = "DuesRecordView", description = "Staff only. `id` is the period-scoped record id that edits and removals must send.")
     public record RecordView(Long id, Long memberId, String studentId, String name, Member.Role role, DuesRecord.Status status,
-                             LocalDate paidOn, String memo, LocalDateTime updatedAt) {}
+                             LocalDate paidOn, String memo, LocalDateTime updatedAt,
+                             String reportNote, LocalDateTime reportedAt, String confirmedByName) {}
     @Schema(name = "DuesPeriodDetail")
     public record PeriodDetail(PeriodSummary period, List<RecordView> records) {}
     @Schema(name = "DuesCandidate", description = "eligible: USER rank or above (a member who joined the full-member tier after the period was made)")
@@ -34,7 +38,11 @@ public final class DuesDto {
     public record ReminderResult(int sent) {}
     @Schema(name = "DuesHistoryView")
     public record HistoryView(String actorName, String action, String detail, LocalDateTime createdAt) {}
-    @Schema(name = "DuesMine", description = "A member's own row. No memo and no other member's data.")
+    @Schema(name = "DuesMine", description = "A member's own row plus the period's payment guide. No staff memo and no other member's data.")
     public record Mine(Long periodId, String name, int amount, LocalDate dueDate, String guideText,
-                       DuesRecord.Status status, LocalDate paidOn) {}
+                       DuesRecord.Status status, LocalDate paidOn,
+                       String bankName, String accountNumber, String accountHolder, String depositFormat,
+                       String reportNote, LocalDateTime reportedAt) {}
+    @Schema(name = "DuesReportWrite", description = "A member says they have paid; staff confirm it. note is optional.")
+    public record ReportWrite(@Size(max = 200) String note) {}
 }

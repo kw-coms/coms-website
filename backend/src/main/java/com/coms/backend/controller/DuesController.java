@@ -23,6 +23,11 @@ public class DuesController {
     @GetMapping("/api/dues/me")
     public List<Mine> mine(Authentication auth) { return dues.mine(auth.getName()); }
 
+    @PostMapping("/api/dues/me/{periodId}/report")
+    public Mine report(@PathVariable Long periodId, @Valid @RequestBody(required = false) ReportWrite write, Authentication auth) {
+        return dues.report(auth.getName(), periodId, write);
+    }
+
     @GetMapping("/api/admin/dues/periods")
     @PreAuthorize("hasRole('ADMIN')")
     public List<PeriodSummary> periods() { return dues.listPeriods(); }

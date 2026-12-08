@@ -127,6 +127,30 @@ class PostgresProductionSchemaTest {
     }
 
     @Test
+    void duesReportsAndGuideColumnsWorkOnTheRealSchema() {
+        Long memberId = memberRepository.save(member("2026100078", "회비 신고 회원", Member.Role.USER)).getId();
+        Long confirmerId = memberRepository.save(member("2026100079", "회비 확인 운영진", Member.Role.ADMIN)).getId();
+        Long periodId = jdbc.queryForObject("INSERT INTO dues_periods (name, amount, due_date, bank_name, account_number, account_holder, deposit_format, created_at, updated_at) "
+                + "VALUES ('p2', 1000, DATE '2026-12-31', '국민', '000-00', '동아리', '학번 이름', now(), now()) RETURNING id", Long.class);
+        String insert = "INSERT INTO dues_records (period_id, member_id, status, paid_on, report_note, reported_at, updated_at) VALUES (?, ?, ?, ?, ?, now(), now())";
+        // REPORTED is a state without a payment date; an unknown state is still refused
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+                () -> jdbc.update(insert, periodId, memberId, "BOGUS", null, "x"));
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+                () -> jdbc.update(insert, periodId, memberId, "REPORTED", java.sql.Date.valueOf("2026-12-01"), "x"));
+        assertThat(jdbc.update(insert, periodId, memberId, "REPORTED", null, "입금했어요")).isEqualTo(1);
+        // the confirmer is cleared, not the record, when that account goes away
+        jdbc.update("UPDATE dues_records SET status = 'PAID', paid_on = DATE '2026-12-02', confirmed_by = ? WHERE period_id = ?", confirmerId, periodId);
+        jdbc.update("DELETE FROM members WHERE id = ?", confirmerId);
+        assertThat(jdbc.queryForObject("SELECT confirmed_by FROM dues_records WHERE period_id = ?", Long.class, periodId)).isNull();
+        assertThat(jdbc.queryForObject("SELECT report_note FROM dues_records WHERE period_id = ?", String.class, periodId)).isEqualTo("입금했어요");
+        jdbc.update("UPDATE dues_periods SET reminder_3d_sent_on = DATE '2026-12-28', reminder_1d_sent_on = DATE '2026-12-30' WHERE id = ?", periodId);
+        assertThat(jdbc.queryForObject("SELECT reminder_1d_sent_on FROM dues_periods WHERE id = ?", java.sql.Date.class, periodId)).isEqualTo(java.sql.Date.valueOf("2026-12-30"));
+        jdbc.update("DELETE FROM members WHERE id = ?", memberId);
+        jdbc.update("DELETE FROM dues_periods WHERE id = ?", periodId);
+    }
+
+    @Test
     void aCommunityPostLivesItsWholeLifeOnTheRealSchema() {
         String author = "2025100001";
         String memberA = "2026100002";
