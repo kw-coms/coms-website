@@ -247,6 +247,7 @@ test.describe('study hub weight (item 8)', () => {
     await mockOptionalApis(page)
     await page.goto('/study')
     await expect(page.getByRole('heading', { name: '스터디 자료' })).toBeVisible()
+    await page.getByRole('tab', { name: '과목 목록', exact: true }).click()
     await expect(page.getByText(/연습 문제 \d+개/).first()).toBeVisible()
     const total = Number(await page.locator('.study-overview-stats div').first().locator('dd').innerText())
     expect(total).toBeGreaterThan(100)

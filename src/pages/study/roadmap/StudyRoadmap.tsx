@@ -7,6 +7,7 @@ import {
   isNextUp, isStarted, isWalked, overallCounts, overallPercent, parentsOf, percentOf, pos, reasonOf, totalOf, trackOf, tracks, type RoadmapProgress, type RoadmapStatus,
 } from './roadmapModel'
 import { PHONE_QUERY, SHEET_QUERY, useMedia } from './useMedia'
+import { alreadyRevealed, playReveal, PRE } from './revealMap'
 
 const MIN_SCALE = 0.3
 const MAX_SCALE = 2.6
@@ -15,6 +16,8 @@ const MIN_FIT = 0.55
 /** The whole-map fit may shrink to whatever the container needs. */
 const ALL_FIT = 0.2
 const PANEL_W = 380
+/** Height of the legend plate along the bottom of the stage, plus its gap. */
+const INFO_H = 52
 const lite = () => document.documentElement.dataset.perf === 'lite'
 const reducedMotion = () => lite() || window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const circumference = (r: number) => 2 * Math.PI * r
@@ -137,6 +140,14 @@ export default function StudyRoadmap({ status, progress, onRetry }: Props) {
   const view = useRef({ x: 0, y: 0, k: 1 })
   const fitted = useRef(false)
 const fitK = useRef(1)
+  /** False until the visitor moves or zooms the map: until then a resize recentres the first view instead of fitting everything. */
+  const touched = useRef(false)
+  const [hint, setHint] = useState(false)
+  const hinted = useRef(false)
+  /** The drag and zoom hint shows for two seconds the first time the pointer enters the stage; it stays in the page for assistive tech. */
+  const hintTimer = useRef(0)
+  const showHint = () => { if (hinted.current) return; hinted.current = true; setHint(true); hintTimer.current = window.setTimeout(() => setHint(false), 2000) }
+  useEffect(() => () => window.clearTimeout(hintTimer.current), [])
   const lastFocus = useRef<Element | null>(null)
   const restoring = useRef(false)
   const overall = overallPercent(progress)
@@ -173,6 +184,7 @@ const fitK = useRef(1)
     apply(animate)
   }, [apply])
   const zoomAt = useCallback((factor: number, cx: number, cy: number, animate?: boolean) => {
+    touched.current = true
     const v = view.current
     const k = Math.max(MIN_SCALE, Math.min(MAX_SCALE, v.k * factor))
     const f = k / v.k
@@ -199,12 +211,69 @@ const fitK = useRef(1)
   useEffect(() => () => window.cancelAnimationFrame(frame.current), [])
   const centre = () => { const r = svgRef.current!.getBoundingClientRect(); return [r.width / 2, r.height / 2] as const }
 
+  /** First view: the centre node in the middle of the stage at a readable size; the rest is reached by dragging and zooming. */
+  const home = useCallback((animate: boolean) => {
+    const rect = svgRef.current?.getBoundingClientRect()
+    if (!rect || !rect.width) return
+    const b = bounds(allKeys)
+    const halfW = Math.max(Math.abs(b.x0), Math.abs(b.x1))
+    const halfH = Math.max(Math.abs(b.y0), Math.abs(b.y1))
+    // The legend plate sits along the bottom edge: its height is kept free so no node starts under it.
+    const usable = rect.height - INFO_H
+    const k = Math.max(MIN_FIT, Math.min((rect.width / 2 - 26) / halfW, (usable / 2 - 20) / halfH, 1.4))
+    view.current = { k, x: rect.width / 2, y: usable / 2 }
+    fitted.current = true
+    fitK.current = k
+    apply(animate)
+  }, [apply])
   const rightPad = sheet ? 0 : PANEL_W
   const refit = useCallback((animate: boolean) => {
     if (selected) fit([...chainOf(selected)], animate, 60, rightPad, MIN_FIT)
     else if (focusTrack) fit(trackFit(focusTrack), animate, 50)
+    else if (!touched.current) home(animate)
     else fit(allKeys, animate)
-  }, [fit, focusTrack, selected, rightPad])
+  }, [fit, home, focusTrack, selected, rightPad])
+  // The stage ends inside the first screen: its height is what is left below the stage's own top (the page header above it varies).
+  useLayoutEffect(() => {
+    const stage = stageRef.current
+    if (phone || !stage) return
+    const size = () => {
+      const top = stage.getBoundingClientRect().top + window.scrollY
+      const h = Math.round(Math.min(760, Math.max(280, window.innerHeight - top - 16)))
+      if (stage.style.height !== `${h}px`) stage.style.height = `${h}px`
+    }
+    size()
+    window.addEventListener('resize', size)
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(size)
+    observer?.observe(document.documentElement)
+    return () => { window.removeEventListener('resize', size); observer?.disconnect() }
+  }, [phone])
+  // First sight of the map in this session: hold it hidden (visually) until it scrolls into view, then unfold it once.
+  useLayoutEffect(() => {
+    const stage = stageRef.current
+    const vp = vpRef.current
+    if (phone || !stage || !vp || alreadyRevealed() || reducedMotion() || typeof IntersectionObserver === 'undefined') return
+    let finish: (() => void) | null = null
+    const root = stage.closest('.rm') ?? stage
+    // Before the reveal starts there is nothing to end: just show the map, so a focused node is never invisible.
+    const skip = () => { if (finish) finish(); else { observer.disconnect(); vp.classList.remove(PRE) } }
+    const types = ['pointerdown', 'wheel', 'keydown', 'focusin']
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      observer.disconnect()
+      if (document.hidden) { vp.classList.remove(PRE); return }
+      finish = playReveal(vp)
+    }, { threshold: 0.25 })
+    for (const type of types) root.addEventListener(type, skip, { once: true, passive: true })
+    vp.classList.add(PRE)
+    observer.observe(stage)
+    return () => {
+      observer.disconnect()
+      finish?.()
+      vp.classList.remove(PRE)
+      for (const type of types) root.removeEventListener(type, skip)
+    }
+  }, [phone])
   const refitRef = useRef(refit)
   useLayoutEffect(() => { refitRef.current = refit })
   useLayoutEffect(() => { if (!phone) refit(false) }, [phone]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -250,6 +319,7 @@ const fitK = useRef(1)
     setFocusTrack(null)
     setSelected(null)
     setAnnouncement('전체 지도를 보여 줍니다')
+    touched.current = true
     window.requestAnimationFrame(() => fit(allKeys, true))
   }, [fit])
   const closePanel = useCallback(() => {
@@ -311,6 +381,7 @@ const fitK = useRef(1)
     if (event.pointerType === 'mouse' && event.button !== 0) return
     pointers.current.set(event.pointerId, [event.clientX, event.clientY])
     vpRef.current?.classList.remove('rm-anim')
+    touched.current = true
     rectCache.current = null
     if (pointers.current.size === 1) { drag.current = { x: event.clientX, y: event.clientY, vx: view.current.x, vy: view.current.y }; moved.current = 0 }
     if (pointers.current.size === 2) startPinch()
@@ -393,7 +464,7 @@ const fitK = useRef(1)
     else if (b.right > r.right - pad - right) dx = r.right - pad - right - b.right
     if (b.top < r.top + pad) dy = r.top + pad - b.top
     else if (b.bottom > r.bottom - pad) dy = r.bottom - pad - b.bottom
-    if (dx || dy) { view.current.x += dx; view.current.y += dy; apply(true) }
+    if (dx || dy) { touched.current = true; view.current.x += dx; view.current.y += dy; apply(true) }
   }
 
   const chain = useMemo(() => (selected ? chainOf(selected) : null), [selected])
@@ -441,23 +512,7 @@ const fitK = useRef(1)
 
   return (
     <div className="rm">
-      <div className="rm-toolbar">
-        <Notice status={status} onRetry={onRetry} />
-        <div className="rm-legend" aria-hidden="true">
-          {progress && <span><i className="rm-lg-ring" />진도</span>}
-          <span><i className="rm-lg-solid" />같은 분야 순서</span>
-          <span><i className="rm-lg-dash" />다른 분야로 이어지는 길</span>
-          {anyWalked && <span><i className="rm-lg-walk" />들은 길</span>}
-          <span><i className="rm-lg-hot" />선택한 길</span>
-          {anyNext && <span><i className="rm-lg-next" />다음 추천</span>}
-        </div>
-        <div className="rm-zoom" role="group" aria-label="지도 크기">
-          <button type="button" aria-label="축소" onClick={() => zoomAt(1 / 1.3, ...centre(), true)}><Minus size={18} aria-hidden="true" /></button>
-          <button type="button" aria-label="확대" onClick={() => zoomAt(1.3, ...centre(), true)}><Plus size={18} aria-hidden="true" /></button>
-          <button type="button" className="rm-fit" aria-label="전체 보기" onClick={clearAll}>전체</button>
-        </div>
-      </div>
-      <div className="rm-stage" ref={stageRef} role="group" aria-label="스터디 로드맵 지도. Tab 키로 이동하고 Enter 키로 엽니다.">
+      <div className="rm-stage" ref={stageRef} onPointerEnter={showHint} onFocus={showHint} aria-describedby="rm-hint-text" role="group" aria-label="스터디 로드맵 지도. Tab 키로 이동하고 Enter 키로 엽니다.">
         <svg ref={svgRef} className={panning ? 'rm-svg rm-panning' : 'rm-svg'} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onClick={onClick} onKeyDown={onKeyDown} onFocus={onFocus}>
           <defs>
             <marker id="rm-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path className="rm-mk" d="M0 1 L9 5 L0 9z" /></marker>
@@ -522,7 +577,23 @@ const fitK = useRef(1)
             </g>
           </g>
         </svg>
-        <span className="rm-hint">드래그로 이동 · Ctrl(⌘)+휠 또는 두 손가락으로 확대</span>
+        <div className={!sheet && selected ? 'rm-zoom rm-zoom--shift' : 'rm-zoom'} role="group" aria-label="지도 크기">
+          <button type="button" aria-label="축소" onClick={() => zoomAt(1 / 1.3, ...centre(), true)}><Minus size={18} aria-hidden="true" /></button>
+          <button type="button" aria-label="확대" onClick={() => zoomAt(1.3, ...centre(), true)}><Plus size={18} aria-hidden="true" /></button>
+          <button type="button" className="rm-fit" aria-label="전체 보기" onClick={clearAll}>전체</button>
+        </div>
+        <div className="rm-info">
+          <Notice status={status} onRetry={onRetry} />
+          <div className="rm-legend" aria-hidden="true">
+            {progress && <span><i className="rm-lg-ring" />진도</span>}
+            <span><i className="rm-lg-solid" />같은 분야 순서</span>
+            <span><i className="rm-lg-dash" />다른 분야로 이어지는 길</span>
+            {anyWalked && <span><i className="rm-lg-walk" />들은 길</span>}
+            <span><i className="rm-lg-hot" />선택한 길</span>
+            {anyNext && <span><i className="rm-lg-next" />다음 추천</span>}
+          </div>
+        </div>
+        <span id="rm-hint-text" className={hint ? 'rm-hint rm-hint--on' : 'rm-hint'}>드래그로 이동 · Ctrl(⌘)+휠 또는 두 손가락으로 확대</span>
         {!sheet && panel}
       </div>
       {live}

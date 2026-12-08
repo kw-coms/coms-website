@@ -1,5 +1,5 @@
 import PageHeading from '../../components/PageHeading'
-import { lazy, Suspense, useEffect, useState, type MouseEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../contexts/useAuth'
@@ -17,7 +17,6 @@ import { readProgress } from './exercises/progress'
 import './study.css'
 import './roadmap/roadmap.css'
 import MapBoundary from './roadmap/MapBoundary'
-import { PHONE_QUERY, useMedia } from './roadmap/useMedia'
 import { sanitizeProgress, type RoadmapStatus } from './roadmap/roadmapModel'
 
 const StudyRoadmap = lazy(() => import('./roadmap/StudyRoadmap'))
@@ -84,20 +83,27 @@ export default function StudyHubPage() {
   // What the map may show: nothing while the account or the rows load, a retry on failure, the login hint only for guests.
   const roadmapProgress = user ? safe : null
   const roadmapStatus: RoadmapStatus = authLoading ? 'loading' : !user ? 'guest' : progress.isError || (progress.isSuccess && !roadmapProgress) ? 'error' : roadmapProgress ? 'ready' : 'loading'
-  const phone = useMedia(PHONE_QUERY)
   const [stored, setStored] = useState(readView)
-  // Phones start on the card list (the tree is one tap away); wider screens start on the map.
-  const view: 'map' | 'list' = stored ?? (phone ? 'list' : 'map')
-  const chooseView = (next: 'map' | 'list') => { setStored(next); try { localStorage.setItem(VIEW_KEY, next) } catch { /* private mode: the choice just is not remembered */ } }
-  // On a phone the tree replaces the cards instead of repeating all eighteen courses under it.
-  // A link to one track (#study-track-...) needs the cards, so it shows the list and then scrolls to the heading.
+  const [picked, setPicked] = useState<{ view: 'map' | 'list'; hash: string } | null>(null)
   const { hash } = useLocation()
+  // A link to one track (#study-track-...) points into the list, so it opens that tab (without remembering it) until the visitor picks a tab.
   const wantsTrack = hash.startsWith('#study-track-')
-  const hideCards = phone && view === 'map' && !wantsTrack
-  useEffect(() => { if (wantsTrack && !hideCards) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' }) }, [wantsTrack, hideCards, hash])
+  const view: 'map' | 'list' = picked && picked.hash === hash ? picked.view : wantsTrack ? 'list' : (picked?.view ?? stored ?? 'map')
+  const chooseView = (next: 'map' | 'list') => { setPicked({ view: next, hash }); setStored(next); try { localStorage.setItem(VIEW_KEY, next) } catch { /* private mode: the choice just is not remembered */ } }
+  useEffect(() => { if (wantsTrack && view === 'list') document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' }) }, [wantsTrack, view, hash])
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({})
+  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const order: Array<'map' | 'list'> = ['map', 'list']
+    const at = order.indexOf(view)
+    const next = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? order[(at + 1) % 2] : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? order[(at + 1) % 2] : event.key === 'Home' ? 'map' : event.key === 'End' ? 'list' : null
+    if (!next) return
+    event.preventDefault()
+    chooseView(next)
+    tabRefs.current[next]?.focus()
+  }
   const goList = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault()
-    if (hideCards) chooseView('list')
+    chooseView('list')
     window.setTimeout(() => { const list = document.getElementById('study-hub-list'); list?.focus({ preventScroll: true }); list?.scrollIntoView({ block: 'start' }) }, 60)
   }
   const groups = useQuery({ queryKey: [...GROUPS_KEY, user?.studentId], queryFn: () => listStudyGroups() })
@@ -109,40 +115,39 @@ export default function StudyHubPage() {
         <div className="study-hub-head">
           <div className="study-hub-title">
             <PageHeading>스터디 자료</PageHeading>
-            <p className="study-hub-lead">관심 있는 주제를 골라 순서대로 따라와 보세요. 로그인하면 다른 기기에서도 강의와 실습을 이어갈 수 있어요.</p>
-            {!user && <p className="study-hub-lead"><Link to="/notices">공개 공지 보기</Link> · 회원 전용 공지는 로그인 후 확인할 수 있습니다.</p>}
           </div>
-          <Suspense fallback={<div className="study-overview" data-reserve={hasProgress || undefined} aria-hidden="true" />}><StudyHubOverview reserveResume={hasProgress} /></Suspense>
         </div>
-        {nextChapter?.section && <Link className="study-overview-resume" to={`/study/${nextChapter.id}#${nextChapter.section.id}`}>
-          <ArrowRight size={18} aria-hidden="true" /><span><b>강의 이어가기</b> {STUDIES.find((study) => study.id === nextChapter.id)?.title} · {nextChapter.section.title}</span>
-        </Link>}
-        <section className="rm-section" aria-labelledby="study-roadmap-title">
+        <section className={view === 'map' ? 'rm-section' : 'rm-section rm-section--list'} aria-labelledby="study-map-title">
+          <h2 id="study-map-title" className="sr-only">스터디 지도</h2>
           <a className="rm-skip" href="#study-hub-list" onClick={goList}>강의 목록으로 이동</a>
           <div className="rm-section-head">
-            <div><h2 id="study-roadmap-title">스터디 지도</h2>{view === 'map' && <p>선으로 이어진 순서대로 가면 돼요. 과정을 누르면 자세히 볼 수 있어요.</p>}</div>
-            <div className="rm-seg" role="group" aria-label="보기 방식">
-              <button type="button" aria-pressed={view === 'map'} onClick={() => chooseView('map')}>지도</button>
-              <button type="button" aria-pressed={view === 'list'} onClick={() => chooseView('list')}>목록</button>
+            <div className="rm-seg" role="tablist" aria-label="스터디 보기">
+              {(['map', 'list'] as const).map((id) => <button key={id} ref={(node) => { tabRefs.current[id] = node }} type="button" role="tab" id={`study-tab-${id}`} aria-selected={view === id} aria-controls={`study-panel-${id}`} tabIndex={view === id ? 0 : -1} onClick={() => chooseView(id)} onKeyDown={onTabKey}>{id === 'map' ? '지도' : '과목 목록'}</button>)}
+            </div>
+            <div className="rm-quick">
+              {view === 'map' && nextChapter?.section && <Link to={`/study/${nextChapter.id}#${nextChapter.section.id}`} title={`${STUDIES.find((study) => study.id === nextChapter.id)?.title} · ${nextChapter.section.title}`}><ArrowRight size={16} aria-hidden="true" />강의 이어가기<span className="sr-only"> {STUDIES.find((study) => study.id === nextChapter.id)?.title} · {nextChapter.section.title}</span></Link>}
+              <Link to="/study/algorithms"><Code2 size={16} aria-hidden="true" />알고리즘 문제<span className="sr-only"> 오늘의 문제 · 주간 문제</span></Link>
+              <Link to="/study/ctf"><Flag size={16} aria-hidden="true" />CTF 문제실<span className="sr-only"> 문제 자료 분석 · 플래그 제출</span></Link>
             </div>
           </div>
-          {view === 'map' && <MapBoundary onList={() => chooseView('list')}>
-            <Suspense fallback={<div className="rm"><div className="rm-stage" aria-hidden="true" /></div>}><StudyRoadmap status={roadmapStatus} progress={roadmapProgress} onRetry={() => { void progress.refetch() }} /></Suspense>
-          </MapBoundary>}
+          <div role="tabpanel" id="study-panel-map" aria-labelledby="study-tab-map" hidden={view !== 'map'}>
+            {view === 'map' && <MapBoundary onList={() => chooseView('list')}>
+              <Suspense fallback={<div className="rm"><div className="rm-stage" aria-hidden="true" /></div>}><StudyRoadmap status={roadmapStatus} progress={roadmapProgress} onRetry={() => { void progress.refetch() }} /></Suspense>
+            </MapBoundary>}
+          </div>
         </section>
-        <Link to="/study/algorithms" className="study-overview-resume study-algorithm-link">
-          <Code2 size={18} aria-hidden="true" />
-          <span><b>알고리즘 문제</b> 오늘의 문제 · 주간 문제</span>
-          <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-        <Link to="/study/ctf" className="study-overview-resume study-algorithm-link">
-          <Flag size={18} aria-hidden="true" /><span><b>CTF 문제실</b> 문제 자료 분석 · 플래그 제출</span><ArrowRight size={16} aria-hidden="true" />
-        </Link>
-        <nav id="study-hub-list" tabIndex={-1} className="study-hub-track-links" aria-label="스터디 분야" hidden={hideCards}>
+        <div role="tabpanel" id="study-panel-list" aria-labelledby="study-tab-list" hidden={view !== 'list'}>
+          <div className="study-hub-list-head">
+            <Suspense fallback={<div className="study-overview" aria-hidden="true" />}><StudyHubOverview reserveResume={hasProgress} /></Suspense>
+            {nextChapter?.section && <Link className="study-overview-resume" to={`/study/${nextChapter.id}#${nextChapter.section.id}`}>
+              <ArrowRight size={18} aria-hidden="true" /><span><b>강의 이어가기</b> {STUDIES.find((study) => study.id === nextChapter.id)?.title} · {nextChapter.section.title}</span>
+            </Link>}
+          </div>
+        <nav id="study-hub-list" tabIndex={-1} className="study-hub-track-links" aria-label="스터디 분야">
           {tracks.map((track) => <a key={track.id} href={`#study-track-${track.id}`}>{track.title}</a>)}
           <a href="#study-track-certifications">자격증 준비</a>
         </nav>
-        {tracks.map((track) => <section key={track.id} className="study-hub-track" aria-labelledby={`study-track-${track.id}`} hidden={hideCards}>
+        {tracks.map((track) => <section key={track.id} className="study-hub-track" aria-labelledby={`study-track-${track.id}`}>
           <div className="study-hub-track-head"><h2 id={`study-track-${track.id}`}>{track.title}</h2><p>{track.note}</p></div>
           <ul className="study-hub-grid">{STUDIES.filter((study) => track.ids.includes(study.id)).map((study) => {
             const done = safe?.[study.id]?.length ?? 0
@@ -191,6 +196,7 @@ export default function StudyHubPage() {
           {groups.data && <><div className="study-group-counts"><span>진행 중 {groupCounts(groups.data).ACTIVE}</span><span>모집 중 {groupCounts(groups.data).RECRUITING}</span>{user && <span>제안 {groupCounts(groups.data).PROPOSED}</span>}</div><GroupCards groups={groups.data.slice(0, 3)} /></>}
           {user && user.role !== 'ASSOCIATE' && <Link className="apple-action-primary study-hub-propose" to="/study/groups?propose=1">스터디 제안하기</Link>}
         </section>
+        </div>
       </div>
     </div>
   )
