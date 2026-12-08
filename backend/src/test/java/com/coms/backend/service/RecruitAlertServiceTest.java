@@ -117,9 +117,27 @@ class RecruitAlertServiceTest {
         // 확인 메일 3통 + 모집 알림 2통.
         verify(mail, times(5)).send(any(MimeMessage.class));
 
-        // 다음 모집을 다시 신청하면 한 번 더 알린다.
-        svc.subscribe("a@example.com", "", true);
-        assertThat(svc.notifyIfOpen()).isEqualTo(1);
+    }
+
+    @Test
+    void resubmittingAnExistingAddressChangesNothingUntilTheOwnerConfirms() {
+        var svc = service(true, NOW);
+        svc.subscribe("a@example.com", "본인", true);
+        svc.subscribe("a@example.com", "남이 바꿈", true);
+        assertThat(repository.findByEmail("a@example.com").orElseThrow().getName()).isEqualTo("본인");
+
+        svc.confirm(repository.findByEmail("a@example.com").orElseThrow().getConfirmToken());
+        when(settings.recruitingNow(any())).thenReturn(true);
+        svc.notifyIfOpen();
+        RecruitAlertSubscriber before = repository.findByEmail("a@example.com").orElseThrow();
+        var notified = before.getNotifiedAt();
+        assertThat(notified).isNotNull();
+
+        svc.subscribe("a@example.com", "남이 바꿈", true);
+        RecruitAlertSubscriber after = repository.findByEmail("a@example.com").orElseThrow();
+        assertThat(after.getNotifiedAt()).isEqualTo(notified);
+        assertThat(after.getName()).isEqualTo("본인");
+        assertThat(svc.notifyIfOpen()).isZero();
     }
 
     @Test

@@ -38,11 +38,13 @@ class RecruitAlertIntegrationTest {
 
     @Test
     void visitorsSubscribeWithoutAnAccountAndValidationRejectsBadInput() throws Exception {
-        subscribe("{\"email\":\"visitor@example.com\",\"name\":\"방문자\",\"consent\":true}").andExpect(status().isAccepted());
+        // 새 주소와 이미 있는 주소는 응답 본문이 같아 가입 여부가 드러나지 않고, 기존 행은 바뀌지 않는다.
+        String fresh = subscribe("{\"email\":\"visitor@example.com\",\"name\":\"방문자\",\"consent\":true}").andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
         assertThat(repository.findByEmail("visitor@example.com")).isPresent();
-        // 같은 주소를 다시 신청해도 같은 응답이고 행은 하나다.
-        subscribe("{\"email\":\"Visitor@Example.com\",\"consent\":true}").andExpect(status().isAccepted());
+        String existing = subscribe("{\"email\":\"Visitor@Example.com\",\"name\":\"남\",\"consent\":true}").andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
+        assertThat(existing).isEqualTo(fresh).isNotBlank();
         assertThat(repository.count()).isEqualTo(1);
+        assertThat(repository.findByEmail("visitor@example.com").orElseThrow().getName()).isEqualTo("방문자");
 
         subscribe("{\"email\":\"visitor2@example.com\",\"consent\":false}").andExpect(status().isBadRequest());
         subscribe("{\"email\":\"nope\",\"consent\":true}").andExpect(status().isBadRequest());

@@ -82,13 +82,10 @@ public class RecruitAlertService {
         if (row == null) {
             row = repository.save(new RecruitAlertSubscriber(email, name, newToken(), newToken(), now));
         } else if (row.isConfirmed()) {
-            // 다음 모집을 다시 알려 달라는 신청이다.
-            row.setNotifiedAt(null);
-            if (!name.isEmpty()) row.setName(name);
+            // 메일 소유를 증명하지 않은 요청이 기존 신청(이름·발송 상태)을 바꾸지 못하게 한다.
             return;
         } else {
             if (row.getLastConfirmSentAt() != null && row.getLastConfirmSentAt().isAfter(now.minus(CONFIRM_RESEND_GAP))) return;
-            if (!name.isEmpty()) row.setName(name);
             if (row.getConfirmToken() == null) row.setConfirmToken(newToken());
         }
         if (sendConfirmation(row)) row.setLastConfirmSentAt(now);
