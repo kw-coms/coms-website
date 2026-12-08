@@ -28,7 +28,7 @@ public class AdminRewardController {
 
     @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")
     @PostMapping
-    public MemberRewardDto.CustomReward createReward(@Valid @RequestBody MemberRewardDto.CreateRequest request, Authentication auth) {
+    public MemberRewardDto.CustomReward createReward(@Valid @RequestBody MemberRewardDto.RewardCreateRequest request, Authentication auth) {
         return rewards.create(auth.getName(), request);
     }
 

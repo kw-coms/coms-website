@@ -5,7 +5,7 @@ import com.coms.backend.domain.Member;
 import com.coms.backend.domain.RewardGrant;
 import com.coms.backend.dto.HackathonResultResponse;
 import com.coms.backend.dto.MemberRewardDto;
-import com.coms.backend.dto.MemberRewardDto.Progress;
+import com.coms.backend.dto.MemberRewardDto.RewardProgress;
 import com.coms.backend.dto.MemberRewardDto.Reward;
 import com.coms.backend.dto.StudyCourseProgressDto.CourseSummary;
 import com.coms.backend.repository.CustomRewardRepository;
@@ -121,7 +121,7 @@ public class MemberRewardService {
 
     private record Solve(int tier, LocalDateTime at) {}
 
-    private record State(boolean unlocked, LocalDateTime at, Progress progress) {}
+    private record State(boolean unlocked, LocalDateTime at, RewardProgress progress) {}
 
     public record ImageFile(Resource resource, long lastModifiedMillis) {}
 
@@ -281,8 +281,8 @@ public class MemberRewardService {
         };
     }
 
-    private static Progress progress(long current, long target) {
-        return new Progress(Math.min(current, target), target);
+    private static RewardProgress progress(long current, long target) {
+        return new RewardProgress(Math.min(current, target), target);
     }
 
     private Activity activity(String viewerId, Member member) {
@@ -339,7 +339,7 @@ public class MemberRewardService {
     }
 
     @Transactional
-    public MemberRewardDto.CustomReward create(String actorId, MemberRewardDto.CreateRequest request) {
+    public MemberRewardDto.CustomReward create(String actorId, MemberRewardDto.RewardCreateRequest request) {
         if (request == null) throw badRequest("보상 내용을 보내 주세요.");
         String type = request.type() == null ? "" : request.type();
         if (!type.equals("BADGE") && !type.equals("BACKGROUND")) throw badRequest("보상 종류는 배지나 배경이어야 합니다.");

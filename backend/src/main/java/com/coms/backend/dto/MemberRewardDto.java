@@ -17,10 +17,14 @@ public final class MemberRewardDto {
      */
     public record Reward(String id, String type, String kind, String name, String description, String rarity,
                          String artKey, String imageUrl, String unlock, boolean unlocked, LocalDateTime unlockedAt,
-                         String source, Progress progress) {}
+                         String source, RewardProgress progress) {}
 
-    /** How far the member is toward an AUTO reward, both in the rule's own unit (solves, days, check-ins, points). */
-    public record Progress(long current, long target) {}
+    /**
+     * How far the member is toward an AUTO reward, both in the rule's own unit (solves, days, check-ins, points).
+     * The OpenAPI schema takes a record's simple name, so this and RewardCreateRequest are named apart from the
+     * study and album DTOs' Progress and CreateRequest.
+     */
+    public record RewardProgress(long current, long target) {}
 
     /** The owner's rewards page: every reward with its state, and what is equipped now. */
     public record Rewards(List<Reward> rewards, List<String> featuredBadges, String background) {}
@@ -34,7 +38,7 @@ public final class MemberRewardDto {
     public record CustomReward(Long id, String rewardId, String type, String name, String description, String rarity,
                                String artKey, String imageUrl, long holders, LocalDateTime createdAt) {}
 
-    public record CreateRequest(
+    public record RewardCreateRequest(
             @NotBlank(message = "보상 종류를 골라 주세요.") String type,
             @NotBlank(message = "보상 이름을 적어 주세요.") @Size(max = 40, message = "보상 이름은 40자 이내로 적어 주세요.") String name,
             @Size(max = 200, message = "설명은 200자 이내로 적어 주세요.") String description,
