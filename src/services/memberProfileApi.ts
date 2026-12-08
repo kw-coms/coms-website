@@ -84,7 +84,8 @@ export function getMyRewards(): Promise<MyRewards> {
   return request('/api/members/me/rewards')
 }
 
-export function equipRewards(equip: { featuredBadges: string[]; background: string }): Promise<MyRewards> {
+/** Only the fields sent change: the server keeps a left-out one as it is. */
+export function equipRewards(equip: { featuredBadges?: string[]; background?: string }): Promise<MyRewards> {
   return request('/api/members/me/rewards/equip', { method: 'PUT', body: JSON.stringify(equip) })
 }
 

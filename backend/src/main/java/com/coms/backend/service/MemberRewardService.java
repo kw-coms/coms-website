@@ -245,8 +245,12 @@ public class MemberRewardService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
         if (request == null) throw badRequest("고를 배지와 배경을 보내 주세요.");
         List<Reward> all = rewards(studentId, studentId);
-        List<String> featured = featured(request.featuredBadges(), unlocked(all, "BADGE"));
-        String background = request.background() == null || request.background().isBlank() ? DEFAULT_BACKGROUND : request.background();
+        // A field left out (null) keeps what is equipped: the badge and background controls each send only their own,
+        // so two quick changes never undo each other. The member row lock above orders them.
+        Equipped current = request.featuredBadges() == null || request.background() == null ? equipped(studentId, all) : null;
+        List<String> featured = request.featuredBadges() == null ? current.featured() : featured(request.featuredBadges(), unlocked(all, "BADGE"));
+        String background = request.background() == null ? current.background()
+                : request.background().isBlank() ? DEFAULT_BACKGROUND : request.background();
         if (!unlocked(all, "BACKGROUND").contains(background)) throw badRequest("가지고 있는 배경만 고를 수 있습니다.");
         // A first profile row starts from the interests picked at signup, as the profile shows them until one is saved.
         var params = Map.<String, Object>of("studentId", studentId, "featured", write(featured), "background", background,

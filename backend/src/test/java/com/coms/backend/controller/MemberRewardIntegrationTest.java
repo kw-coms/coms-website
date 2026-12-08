@@ -237,12 +237,29 @@ class MemberRewardIntegrationTest {
         String four = "[\"custom:" + badge + "\",\"custom:" + more.get(0) + "\",\"custom:" + more.get(1) + "\",\"custom:" + more.get(2) + "\"]";
         equip(owner, four, "bg:plain").andExpect(status().isBadRequest());
         equip(owner, "[\"custom:" + badge + "\",\"custom:" + badge + "\"]", "bg:plain").andExpect(status().isBadRequest());
+        // A background left out keeps the one equipped before (bg:grid above).
         equip(owner, "[\"custom:" + more.get(2) + "\",\"custom:" + badge + "\"]", null)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.featuredBadges[0]").value("custom:" + more.get(2)))
-                .andExpect(jsonPath("$.background").value("bg:plain"));
+                .andExpect(jsonPath("$.background").value("bg:grid"));
         // Someone else holds none of them.
         equip(other, "[\"custom:" + badge + "\"]", "bg:plain").andExpect(status().isBadRequest());
+    }
+
+    @Test void eachControlChangesOnlyTheFieldItSends() throws Exception {
+        Long badge = createReward("BADGE", "교내 대회 금상", "badge:contest:gold");
+        grant(badge, "[\"" + OWNER + "\"]", "2026 교내 대회").andExpect(status().isOk());
+        equip(owner, "[\"custom:" + badge + "\"]", "bg:grid").andExpect(status().isOk());
+        // The background control leaves the badges out, and the badge control the background: each keeps the other.
+        equipBody(owner, "{\"background\":\"bg:dots\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.featuredBadges", org.hamcrest.Matchers.contains("custom:" + badge)))
+                .andExpect(jsonPath("$.background").value("bg:dots"));
+        equipBody(owner, "{\"featuredBadges\":[]}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.featuredBadges").isEmpty())
+                .andExpect(jsonPath("$.background").value("bg:dots"));
+        mvc.perform(get("/api/members/me/rewards").cookie(owner))
+                .andExpect(jsonPath("$.featuredBadges").isEmpty())
+                .andExpect(jsonPath("$.background").value("bg:dots"));
     }
 
     @Test void onlyOperatorsWhoManageActivitiesMakeGrantAndRevokeRewards() throws Exception {
@@ -423,8 +440,11 @@ class MemberRewardIntegrationTest {
     }
 
     private ResultActions equip(Cookie who, String featured, String background) throws Exception {
-        return mvc.perform(put("/api/members/me/rewards/equip").cookie(who).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"featuredBadges\":" + featured + ",\"background\":" + (background == null ? "null" : "\"" + background + "\"") + "}"));
+        return equipBody(who, "{\"featuredBadges\":" + featured + ",\"background\":" + (background == null ? "null" : "\"" + background + "\"") + "}");
+    }
+
+    private ResultActions equipBody(Cookie who, String json) throws Exception {
+        return mvc.perform(put("/api/members/me/rewards/equip").cookie(who).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
     // MockMvc does not compute a multipart Content-Length; a browser always sends one, and the upload filter needs it.
