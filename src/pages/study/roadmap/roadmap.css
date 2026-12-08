@@ -25,6 +25,8 @@
   background: radial-gradient(ellipse 55% 60% at 50% 50%, var(--rm-glow), transparent 70%), radial-gradient(var(--rm-dot) 1.2px, transparent 1.4px) 0 0 / 22px 22px, var(--app-surface); }
 .rm-svg { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .rm-svg.rm-panning { cursor: grabbing; }
+/* Zoomed in, the map owns every touch (pan); at the fitted size a vertical swipe still scrolls the page. */
+.rm-svg.rm-zoomed { touch-action: none; }
 .rm-vp { transform-origin: 0 0; }
 .rm-vp.rm-anim { transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
 .rm-guide { fill: none; stroke: var(--app-hairline); stroke-width: 1; stroke-dasharray: 2 7; }
@@ -164,3 +166,5 @@ dialog.rm-panel--sheet::backdrop { background: rgba(0, 0, 0, .45); }
 @media (prefers-reduced-motion: reduce) {
   .rm *, .rm *::before, .rm *::after, dialog.rm-panel--sheet { transition: none !important; animation: none !important; }
 }
+
+.rm-tree { padding-bottom: 76px; } /* room for the floating ask button below the last row */

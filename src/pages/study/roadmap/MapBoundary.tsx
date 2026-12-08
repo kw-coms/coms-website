@@ -4,6 +4,7 @@ import { Component, type ReactNode } from 'react'
 export default class MapBoundary extends Component<{ children: ReactNode; onList: () => void }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch(error: unknown) { console.error('study roadmap failed to render', error) }
   render() {
     if (!this.state.failed) return this.props.children
     return (

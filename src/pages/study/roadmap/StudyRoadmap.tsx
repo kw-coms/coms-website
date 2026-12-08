@@ -12,6 +12,8 @@ const MIN_SCALE = 0.3
 const MAX_SCALE = 2.6
 /** When fitting, never shrink below this: smaller than ~10px text is not worth showing, so the map is panned instead. */
 const MIN_FIT = 0.55
+/** The whole-map fit may shrink to whatever the container needs. */
+const ALL_FIT = 0.2
 const PANEL_W = 380
 const lite = () => document.documentElement.dataset.perf === 'lite'
 const reducedMotion = () => lite() || window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -66,7 +68,8 @@ function CoursePanel({ id, progress, onClose, onGo, sheet }: PanelProps) {
     if (!dialog.open) dialog.showModal()
     return () => { if (dialog.open) dialog.close() }
   }, [sheet])
-  useEffect(() => { if (!sheet) closeRef.current?.focus({ preventScroll: true }) }, [id, sheet])
+  // Whenever the course changes (also inside the sheet) focus moves to the new content, so it never falls back to the page.
+  useEffect(() => { closeRef.current?.focus({ preventScroll: true }) }, [id, sheet])
   const before = parentsOf(id)
   const after = childrenOf(id)
   const started = isStarted(progress, id)
@@ -133,6 +136,7 @@ export default function StudyRoadmap({ status, progress, onRetry }: Props) {
   const vpRef = useRef<SVGGElement>(null)
   const view = useRef({ x: 0, y: 0, k: 1 })
   const fitted = useRef(false)
+const fitK = useRef(1)
   const lastFocus = useRef<Element | null>(null)
   const restoring = useRef(false)
   const overall = overallPercent(progress)
@@ -145,6 +149,7 @@ export default function StudyRoadmap({ status, progress, onRetry }: Props) {
     if (!vp) return
     vp.classList.toggle('rm-anim', Boolean(animate) && !reducedMotion())
     vp.style.transform = `translate(${view.current.x}px,${view.current.y}px) scale(${view.current.k})`
+    svgRef.current?.classList.toggle('rm-zoomed', view.current.k > fitK.current * 1.02)
   }, [])
   // The svg rectangle is cached for a moment so wheel and pinch gestures do not force a layout read per event.
   const rectCache = useRef<{ rect: DOMRect; at: number } | null>(null)
@@ -153,7 +158,7 @@ export default function StudyRoadmap({ status, progress, onRetry }: Props) {
     if (!rectCache.current || now - rectCache.current.at > 300) rectCache.current = { rect: svgRef.current!.getBoundingClientRect(), at: now }
     return rectCache.current.rect
   }
-  const fit = useCallback((keys: string[], animate: boolean, pad = 26, rightPad = 0) => {
+  const fit = useCallback((keys: string[], animate: boolean, pad = 26, rightPad = 0, minK = ALL_FIT) => {
     const rect = svgRef.current?.getBoundingClientRect()
     if (!rect || !rect.width) return
     const b = bounds(keys)
@@ -161,9 +166,10 @@ export default function StudyRoadmap({ status, progress, onRetry }: Props) {
     const bh = b.y1 - b.y0
     const aw = rect.width - pad * 2 - rightPad
     const ah = rect.height - pad * 2 - 40
-    const k = Math.max(MIN_FIT, Math.min(aw / bw, ah / bh, 1.4))
+    const k = Math.max(minK, Math.min(aw / bw, ah / bh, 1.4))
     view.current = { k, x: pad + (aw - bw * k) / 2 - b.x0 * k, y: pad + 6 + (ah - bh * k) / 2 - b.y0 * k }
     fitted.current = true
+    fitK.current = k
     apply(animate)
   }, [apply])
   const zoomAt = useCallback((factor: number, cx: number, cy: number, animate?: boolean) => {
@@ -195,7 +201,7 @@ export default function StudyRoadmap({ status, progress, onRetry }: Props) {
 
   const rightPad = sheet ? 0 : PANEL_W
   const refit = useCallback((animate: boolean) => {
-    if (selected) fit([...chainOf(selected)], animate, 60, rightPad)
+    if (selected) fit([...chainOf(selected)], animate, 60, rightPad, MIN_FIT)
     else if (focusTrack) fit(trackFit(focusTrack), animate, 50)
     else fit(allKeys, animate)
   }, [fit, focusTrack, selected, rightPad])
@@ -247,18 +253,22 @@ export default function StudyRoadmap({ status, progress, onRetry }: Props) {
     window.requestAnimationFrame(() => fit(allKeys, true))
   }, [fit])
   const closePanel = useCallback(() => {
+    // Back to the node that opened the panel: its track gets the view, and it gets focus again.
+    const origin = lastFocus.current?.getAttribute('data-rm-key')
+    const originTrack = origin && trackOf[origin] ? trackOf[origin] : focusTrack
     setSelected(null)
     setAnnouncement('')
+    if (originTrack !== focusTrack) setFocusTrack(originTrack)
     window.requestAnimationFrame(() => {
       restoreFocus()
-      if (!phone) fit(focusTrack ? trackFit(focusTrack) : allKeys, true, focusTrack ? 50 : 26)
+      if (!phone) fit(originTrack ? trackFit(originTrack) : allKeys, true, originTrack ? 50 : 26)
     })
   }, [fit, focusTrack, phone, restoreFocus])
   const openCourse = useCallback((id: string) => {
     setSelected(id)
     setFocusTrack(trackOf[id])
     setAnnouncement(`${courses[id].title} 상세를 열었습니다`)
-    if (!phone) fit([...chainOf(id)], true, 60, rightPad)
+    if (!phone) fit([...chainOf(id)], true, 60, rightPad, MIN_FIT)
   }, [fit, phone, rightPad])
   const activate = useCallback((key: string) => {
     if (key === 'center') return clearAll()
@@ -271,12 +281,12 @@ export default function StudyRoadmap({ status, progress, onRetry }: Props) {
       fit(trackFit(id), true, 50)
       return
     }
-    lastFocus.current = svgRef.current?.querySelector(`[data-rm-key="${key}"]`) ?? lastFocus.current
+    if (!selected) lastFocus.current = svgRef.current?.querySelector(`[data-rm-key="${key}"]`) ?? lastFocus.current
     openCourse(key)
   }, [clearAll, fit, focusTrack, selected, openCourse])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || sheet) return // a sheet is a native dialog: it handles Esc itself
+      if (event.key !== 'Escape' || (sheet && selected)) return // an open sheet is a native dialog: it handles Esc itself
       if (selected) closePanel()
       else if (focusTrack) clearAll()
     }
@@ -307,6 +317,8 @@ export default function StudyRoadmap({ status, progress, onRetry }: Props) {
   }
   const onPointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
     if (!pointers.current.has(event.pointerId)) return
+    // A mouse that is no longer pressed (released outside the map) ends the gesture instead of dragging on.
+    if (event.pointerType === 'mouse' && event.buttons === 0) { onPointerEnd({ pointerId: event.pointerId, type: 'pointercancel' }); return }
     pointers.current.set(event.pointerId, [event.clientX, event.clientY])
     if (pointers.current.size === 2) {
       if (!pinch.current) return
@@ -332,7 +344,7 @@ export default function StudyRoadmap({ status, progress, onRetry }: Props) {
       schedule()
     }
   }
-  const onPointerEnd = (event: ReactPointerEvent<SVGSVGElement>) => {
+  const onPointerEnd = (event: { pointerId: number; type: string }) => {
     if (!pointers.current.delete(event.pointerId)) return
     if (pointers.current.size < 2) pinch.current = null
     if (pointers.current.size === 1) {
@@ -346,6 +358,15 @@ export default function StudyRoadmap({ status, progress, onRetry }: Props) {
     if (moved.current > 5 && event.type === 'pointerup') { suppressClick.current = true; window.setTimeout(() => { suppressClick.current = false }, 0) }
     drag.current = null
   }
+  // The release can happen outside the svg (drag past the edge), so the window closes the gesture too.
+  const endRef = useRef(onPointerEnd)
+  useLayoutEffect(() => { endRef.current = onPointerEnd })
+  useEffect(() => {
+    const end = (event: PointerEvent) => endRef.current(event)
+    window.addEventListener('pointerup', end)
+    window.addEventListener('pointercancel', end)
+    return () => { window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end) }
+  }, [])
   const onClick = (event: ReactMouseEvent<SVGSVGElement>) => {
     if (suppressClick.current) return
     const node = (event.target as Element).closest?.('[data-rm-key]')
@@ -401,10 +422,10 @@ export default function StudyRoadmap({ status, progress, onRetry }: Props) {
             const next = isNextUp(progress, id)
             return <li key={id} data-depth={depthOf[id]}>
               <button type="button" className={`rm-row${next ? ' rm-row--next' : ''}`} aria-haspopup="dialog" aria-expanded={selected === id} onClick={(event) => { lastFocus.current = event.currentTarget; openCourse(id) }}>
-                <svg className="rm-row-ring" viewBox="0 0 34 34" aria-hidden="true">
+                {progress && <svg className="rm-row-ring" viewBox="0 0 34 34" aria-hidden="true">
                   <circle cx="17" cy="17" r="14" className="rm-rg-bg" />
                   {isFinished(progress, id) ? <><circle cx="17" cy="17" r="16" className="rm-done-dot" /><path d="M10 17.5l5 5 9-10" className="rm-check" /></> : percent > 0 && <circle cx="17" cy="17" r="14" className="rm-rg" strokeDasharray={`${((circumference(14) * percent) / 100).toFixed(1)} ${circumference(14).toFixed(1)}`} transform="rotate(-90 17 17)" />}
-                </svg>
+                </svg>}
                 <span className="rm-row-t"><b>{courses[id].title}</b><span>{progress ? `${doneCount(progress, id)}/${totalOf(id)}장` : `${totalOf(id)}장`}{before ? ` · 먼저 ${before}` : ''}</span></span>
                 {next && <span className="rm-next-tag">다음 추천</span>}
                 {progress && <span className="rm-row-pc">{isFinished(progress, id) ? '완료' : `${percent}%`}</span>}
@@ -472,7 +493,7 @@ export default function StudyRoadmap({ status, progress, onRetry }: Props) {
                 const done = track.courses.reduce((sum, id) => sum + doneCount(progress, id), 0)
                 const percent = total ? Math.min(done >= total ? 100 : 99, Math.round((done / total) * 100)) : 0
                 return [
-                  <g key={key} className={['rm-node', 'rm-track', focusTrack === track.id && !selected && 'rm-sel', dimmedTrack(track.id) && 'rm-dim'].filter(Boolean).join(' ')} tabIndex={0} role="button" aria-pressed={focusTrack === track.id} aria-label={`${track.title} 분야, 과정 ${track.courses.length}개${progress ? `, ${percent}퍼센트` : ''}. 선택하면 이 분야만 강조합니다`} data-rm-key={key} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}>
+                  <g key={key} className={['rm-node', 'rm-track', focusTrack === track.id && !selected && 'rm-sel', dimmedTrack(track.id) && 'rm-dim'].filter(Boolean).join(' ')} tabIndex={0} role="button" aria-pressed={focusTrack === track.id && !selected} aria-label={`${track.title} 분야, 과정 ${track.courses.length}개${progress ? `, ${percent}퍼센트` : ''}. 선택하면 이 분야만 강조합니다`} data-rm-key={key} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}>
                     <rect className="rm-body" x={-TRACK_W / 2} y={-TRACK_H / 2} width={TRACK_W} height={TRACK_H} />
                     <rect className="rm-fr" x={-TRACK_W / 2 - 6} y={-TRACK_H / 2 - 6} width={TRACK_W + 12} height={TRACK_H + 12} />
                     <text className="rm-t" x={-74} y={7}>{track.title}</text>

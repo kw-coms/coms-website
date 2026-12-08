@@ -1,6 +1,6 @@
 import PageHeading from '../../components/PageHeading'
-import { lazy, Suspense, useState, type MouseEvent, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useState, type MouseEvent, type ReactNode } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../contexts/useAuth'
 import { listStudyGroups } from '../../services/studyGroupApi'
@@ -74,15 +74,15 @@ export default function StudyHubPage() {
   const { user, loading: authLoading } = useAuth()
   const memberId = String(user?.studentId ?? '')
   const progress = useQuery({ queryKey: studyProgressKey(memberId), queryFn: listStudyCourseProgress, enabled: Boolean(memberId) })
-  // The reply is checked before use: anything but a list of rows counts as a failed load instead of crashing the page.
-  const rows = Array.isArray(progress.data) ? progress.data : []
-  const byCourse = new Map(rows.map((entry) => [entry.courseId, entry]))
-  const nextChapter = rows.filter((entry) => entry.chapters.length > 0).map((entry) => ({
-    id: entry.courseId,
-    section: studyOutline[entry.courseId]?.find((chapter) => !entry.chapters.includes(chapter.id)),
+  // The whole reply is checked first (rows that are null or have no chapter list are dropped); anything but a list counts as a failed load.
+  const safe = progress.isSuccess ? sanitizeProgress(progress.data) : null
+  const practiceCount = (id: string) => { const row = Array.isArray(progress.data) ? progress.data.find((r) => r?.courseId === id) : undefined; return Array.isArray(row?.practices) ? row.practices.length : 0 }
+  const nextChapter = Object.entries(safe ?? {}).filter(([, chapters]) => chapters.length > 0).map(([id, chapters]) => ({
+    id,
+    section: studyOutline[id]?.find((chapter) => !chapters.includes(chapter.id)),
   })).find((entry) => entry.section)
   // What the map may show: nothing while the account or the rows load, a retry on failure, the login hint only for guests.
-  const roadmapProgress = user && progress.isSuccess ? sanitizeProgress(progress.data) : null
+  const roadmapProgress = user ? safe : null
   const roadmapStatus: RoadmapStatus = authLoading ? 'loading' : !user ? 'guest' : progress.isError || (progress.isSuccess && !roadmapProgress) ? 'error' : roadmapProgress ? 'ready' : 'loading'
   const phone = useMedia(PHONE_QUERY)
   const [stored, setStored] = useState(readView)
@@ -90,7 +90,11 @@ export default function StudyHubPage() {
   const view: 'map' | 'list' = stored ?? (phone ? 'list' : 'map')
   const chooseView = (next: 'map' | 'list') => { setStored(next); try { localStorage.setItem(VIEW_KEY, next) } catch { /* private mode: the choice just is not remembered */ } }
   // On a phone the tree replaces the cards instead of repeating all eighteen courses under it.
-  const hideCards = phone && view === 'map'
+  // A link to one track (#study-track-...) needs the cards, so it shows the list and then scrolls to the heading.
+  const { hash } = useLocation()
+  const wantsTrack = hash.startsWith('#study-track-')
+  const hideCards = phone && view === 'map' && !wantsTrack
+  useEffect(() => { if (wantsTrack && !hideCards) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' }) }, [wantsTrack, hideCards, hash])
   const goList = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault()
     if (hideCards) chooseView('list')
@@ -116,7 +120,7 @@ export default function StudyHubPage() {
         <section className="rm-section" aria-labelledby="study-roadmap-title">
           <a className="rm-skip" href="#study-hub-list" onClick={goList}>강의 목록으로 이동</a>
           <div className="rm-section-head">
-            <div><h2 id="study-roadmap-title">스터디 지도</h2><p>선으로 이어진 순서대로 가면 돼요. 과정을 누르면 자세히 볼 수 있어요.</p></div>
+            <div><h2 id="study-roadmap-title">스터디 지도</h2>{view === 'map' && <p>선으로 이어진 순서대로 가면 돼요. 과정을 누르면 자세히 볼 수 있어요.</p>}</div>
             <div className="rm-seg" role="group" aria-label="보기 방식">
               <button type="button" aria-pressed={view === 'map'} onClick={() => chooseView('map')}>지도</button>
               <button type="button" aria-pressed={view === 'list'} onClick={() => chooseView('list')}>목록</button>
@@ -141,8 +145,8 @@ export default function StudyHubPage() {
         {tracks.map((track) => <section key={track.id} className="study-hub-track" aria-labelledby={`study-track-${track.id}`} hidden={hideCards}>
           <div className="study-hub-track-head"><h2 id={`study-track-${track.id}`}>{track.title}</h2><p>{track.note}</p></div>
           <ul className="study-hub-grid">{STUDIES.filter((study) => track.ids.includes(study.id)).map((study) => {
-            const record = byCourse.get(study.id)
-            const done = record?.chapters.length ?? 0
+            const done = safe?.[study.id]?.length ?? 0
+            const practices = practiceCount(study.id)
             return (
               <li key={study.id} className="study-card">
                 {/* One card, several links: the title link is stretched over the card (::after), the practice links sit above it. */}
@@ -157,7 +161,7 @@ export default function StudyHubPage() {
                 <span className="study-card-desc">{study.description}</span>
                 {done > 0 && <span className="study-card-done">강의 {done}개 완료</span>}
                 {hasCoursePractice(study.id)
-                  ? <Link className="study-card-practice" to={`/study/${study.id}/practice`}>실습 문제{record?.practices.length ? ` · ${record.practices.length}개 완료` : ''}</Link>
+                  ? <Link className="study-card-practice" to={`/study/${study.id}/practice`}>실습 문제{practices ? ` · ${practices}개 완료` : ''}</Link>
                   : <Suspense fallback={<div className="ex-hub-summary" data-reserve={resumable.has(study.id) || undefined} aria-hidden="true" />}><StudyPracticeSummary studyId={study.id} reserveResume={resumable.has(study.id)} /></Suspense>}
               </li>
             )

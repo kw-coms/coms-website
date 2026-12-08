@@ -11,6 +11,11 @@ test.beforeEach(async ({ page }) => {
 
 const node = (page, name) => page.locator('.rm-node').filter({ has: page.locator('text', { hasText: new RegExp(`^${name}$`) }) })
 const transformOf = (page) => page.locator('.rm-vp').evaluate((el) => el.style.transform)
+/** { x, y, k } parsed from translate(Xpx, Ypx) scale(K). */
+const viewOf = async (page) => {
+  const m = (await transformOf(page)).match(/translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+)\)/)
+  return { x: Number(m[1]), y: Number(m[2]), k: Number(m[3]) }
+}
 const walkedEdges = (page) => page.locator('.rm-edge--walked').evaluateAll((paths) => paths.map((p) => p.getAttribute('data-edge')).sort())
 const progressRoute = (page, rows) => page.route('**/api/study-progress', (route) => route.fulfill({ json: rows }))
 
@@ -65,6 +70,7 @@ test.describe('desktop map', () => {
     await page.keyboard.press('Enter')
     await expect(page.getByRole('dialog', { name: '리버싱' })).toBeVisible()
     await expect(reversing).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.getByRole('button', { name: /^보안 분야/ })).toHaveAttribute('aria-pressed', 'false') // a course is selected, not the track
     await expect(page.getByRole('status').filter({ hasText: '리버싱 상세를 열었습니다' })).toBeAttached()
     await page.keyboard.press('Escape')
     await expect(reversing).toBeFocused()
@@ -89,7 +95,7 @@ test.describe('desktop map', () => {
     expect(blocking(await scan())).toEqual([])
   })
 
-  test('the plain wheel scrolls the page; only Ctrl+wheel zooms the map; the buttons zoom too', async ({ page }) => {
+  test('the plain wheel scrolls the page; only Ctrl+wheel zooms the map (up = in); the buttons zoom in and out', async ({ page }) => {
     await page.goto('/study')
     await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
     const before = await transformOf(page)
@@ -100,34 +106,54 @@ test.describe('desktop map', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(y0)
     expect(await transformOf(page)).toBe(before)
 
+    const k0 = (await viewOf(page)).k
     const box2 = await page.locator('.rm-svg').boundingBox()
     await page.mouse.move(box2.x + 60, box2.y + Math.min(120, box2.height / 2))
     await page.keyboard.down('Control')
     await page.mouse.wheel(0, -60)
     await page.keyboard.up('Control')
-    await expect.poll(() => transformOf(page)).not.toBe(before)
+    await expect.poll(async () => (await viewOf(page)).k).toBeGreaterThan(k0)
 
-    const zoomed = await transformOf(page)
+    const k1 = (await viewOf(page)).k
     await page.getByRole('button', { name: '확대' }).click()
-    await expect.poll(() => transformOf(page)).not.toBe(zoomed)
-    const buttonZoomed = await transformOf(page)
+    await expect.poll(async () => (await viewOf(page)).k).toBeGreaterThan(k1)
+    const k2 = (await viewOf(page)).k
+    await page.getByRole('button', { name: '축소' }).click()
+    await expect.poll(async () => (await viewOf(page)).k).toBeLessThan(k2)
     await page.getByRole('button', { name: '전체 보기', exact: true }).click()
-    await expect.poll(() => transformOf(page)).not.toBe(buttonZoomed)
+    await expect.poll(async () => (await viewOf(page)).k).toBeCloseTo(k0, 1)
   })
 
-  test('a drag pans the map but does not open the node it ends on', async ({ page }) => {
+  test('a drag pans the map in the drag direction but does not open the node it ends on', async ({ page }) => {
     await page.goto('/study')
     await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
     await page.locator('.rm-stage').scrollIntoViewIfNeeded()
-    const vp = page.locator('.rm-vp')
-    const before = await vp.evaluate((el) => el.style.transform)
+    const before = await viewOf(page)
     const target = await node(page, '웹 기초').boundingBox()
     await page.mouse.move(target.x + 20, target.y + 20)
     await page.mouse.down()
     await page.mouse.move(target.x + 140, target.y + 80, { steps: 6 })
     await page.mouse.up()
-    await expect.poll(() => vp.evaluate((el) => el.style.transform)).not.toBe(before)
+    await expect.poll(async () => (await viewOf(page)).x).toBeCloseTo(before.x + 120, 0)
+    const after = await viewOf(page)
+    expect(after.y).toBeCloseTo(before.y + 60, 0)
+    expect(after.k).toBeCloseTo(before.k, 5)
     await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+
+  test('a press that leaves the map before it becomes a drag does not keep panning after the button is released outside', async ({ page }) => {
+    await page.goto('/study')
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await page.locator('.rm-stage').scrollIntoViewIfNeeded()
+    const box = await page.locator('.rm-svg').boundingBox()
+    const before = await transformOf(page)
+    await page.mouse.move(box.x + 3, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x - 4, box.y + box.height / 2) // 7px, but the pointer left the svg after only a tiny move
+    await page.mouse.up()
+    await page.mouse.move(box.x + 200, box.y + 200, { steps: 4 })
+    await page.mouse.move(box.x + 320, box.y + 260, { steps: 4 })
+    expect(await transformOf(page)).toBe(before)
   })
 
   test('a member sees exact progress, the walked lines, finished courses and the next recommendation; the list toggle sticks across a reload', async ({ page }) => {
@@ -207,6 +233,16 @@ test.describe('desktop map', () => {
     await expect(page.locator('#main-content .study-card').first()).toBeVisible()
   })
 
+  test('a progress list with null rows or rows without chapters does not break the page', async ({ page }) => {
+    await asMember(page)
+    await progressRoute(page, [null, { courseId: 'web' }, { courseId: 'git', chapters: null }, { courseId: 'web', chapters: web, practices: [] }])
+    await page.goto('/study')
+    await expect(page.getByRole('heading', { name: '스터디 지도' })).toBeVisible()
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('#main-content .study-card').first()).toBeVisible()
+    await expect(page.locator('.rm-node.rm-finished')).toHaveCount(1)
+  })
+
   test('while progress is still loading nothing claims 0%', async ({ page }) => {
     await asMember(page)
     await page.route('**/api/study-progress', async (route) => { await new Promise((resolve) => setTimeout(resolve, 1500)); await route.fulfill({ json: [] }) })
@@ -246,9 +282,39 @@ test.describe('narrow desktop', () => {
     expect(await sheet.evaluate((el) => el.matches(':modal'))).toBe(true)
     for (let i = 0; i < 40; i++) await page.keyboard.press('Tab')
     expect(await page.evaluate(() => Boolean(document.activeElement?.closest('dialog')))).toBe(true)
+    // Moving to a prerequisite inside the sheet keeps focus in the sheet, on the new course.
+    await sheet.getByRole('button', { name: '웹 기초' }).click()
+    await expect(page.getByRole('dialog', { name: '웹 기초' })).toBeVisible()
+    expect(await page.evaluate(() => Boolean(document.activeElement?.closest('dialog')))).toBe(true)
     await page.keyboard.press('Escape')
     await expect(sheet).toHaveCount(0)
-    await expect(course).toBeFocused()
+    await expect(course).toBeFocused() // the node that opened it, not the one the sheet moved to
+  })
+
+  test('Escape clears a track highlight when no sheet is open', async ({ page }) => {
+    await page.goto('/study')
+    await page.getByRole('button', { name: /^보안 분야/ }).click()
+    await expect(page.locator('.rm-node.rm-dim').first()).toBeAttached()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.rm-node.rm-dim')).toHaveCount(0)
+  })
+})
+
+test.describe('768px', () => {
+  test.use({ viewport: { width: 768, height: 900 }, reducedMotion: 'reduce' })
+
+  test('"전체" fits the whole map in the container, no node is cut off', async ({ page }) => {
+    await page.goto('/study')
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await page.getByRole('button', { name: '전체 보기', exact: true }).click()
+    await page.waitForTimeout(200)
+    const svg = await page.locator('.rm-svg').boundingBox()
+    for (const b of await page.locator('.rm-node').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom } }))) {
+      expect(b.l).toBeGreaterThanOrEqual(svg.x - 1)
+      expect(b.r).toBeLessThanOrEqual(svg.x + svg.width + 1)
+      expect(b.t).toBeGreaterThanOrEqual(svg.y - 1)
+      expect(b.b).toBeLessThanOrEqual(svg.y + svg.height + 1)
+    }
   })
 })
 
@@ -261,10 +327,19 @@ test.describe('phone', () => {
     await expect(page.getByTestId('roadmap-tree')).toHaveCount(0)
     await page.getByRole('button', { name: '지도', exact: true }).click()
     await expect(page.getByTestId('roadmap-tree')).toBeVisible()
-    await expect(page.locator('.study-hub-track[aria-labelledby="study-track-security"]')).toBeHidden()
+    await expect(page.locator('.study-hub-track[aria-labelledby="study-track-security-deep"]')).toBeHidden()
     await expect(page.locator('#main-content .study-card').first()).toBeHidden()
     await expect(page.getByText('로그인하면 내 진도가 표시돼요')).toBeVisible()
     await expect(page.locator('.rm-svg')).toHaveCount(0)
+    await expect(page.locator('.rm-row-ring, .rm-rg-bg')).toHaveCount(0) // a guest has no progress to draw
+  })
+
+  test('a link to one track shows the list even when the map view is saved', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('coms-study-hub-view', 'map'))
+    await page.goto('/study#study-track-security-deep')
+    await expect(page.locator('#study-track-security-deep')).toBeVisible()
+    await expect(page.getByTestId('roadmap-tree')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => { const r = document.getElementById('study-track-security-deep').getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight })).toBe(true)
   })
 
   test('the tree opens a bottom sheet that traps focus, returns it, and nothing scrolls sideways', async ({ page }) => {
@@ -287,7 +362,7 @@ test.describe('phone', () => {
     for (let i = 0; i < 30; i++) await page.keyboard.press('Tab')
     expect(await page.evaluate(() => Boolean(document.activeElement?.closest('dialog')))).toBe(true)
     // The ask button never covers the sheet: the dialog is in the top layer.
-    const top = await page.evaluate(() => { const r = document.querySelector('dialog').getBoundingClientRect(); return document.elementFromPoint(r.right - 20, r.bottom - 20)?.closest('dialog') !== null })
+    const top = await page.evaluate(() => { const r = document.querySelector('dialog').getBoundingClientRect(); return Boolean(document.elementFromPoint(r.right - 20, r.bottom - 20)?.closest('dialog')) })
     expect(top).toBe(true)
     await page.keyboard.press('Escape')
     await expect(sheet).toHaveCount(0)
