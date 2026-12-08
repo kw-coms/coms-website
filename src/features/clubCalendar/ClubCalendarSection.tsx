@@ -61,8 +61,6 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
   const [yearDraft, setYearDraft] = useState<string | null>(null)
   const [selectedMonth, setSelectedMonth] = useState(initialCalendarDate.getMonth())
   const [selectedDay, setSelectedDay] = useState(null)
-  // The day whose full list is open in the panel (it shows four lines until asked).
-  const [moreDay, setMoreDay] = useState('')
   const [editingDateSchedule, setEditingDateSchedule] = useState(null)
   const [calendarNotice, setCalendarNotice] = useState('')
   const [calendarActionError, setCalendarActionError] = useState('')
@@ -373,9 +371,6 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
   }
 
   const renderDayPanel = (expanded: boolean) => {
-    const showAll = expanded || moreDay === dayKey
-    const dayRows = showAll ? activeDayEvents : activeDayEvents.slice(0, 4)
-    const hidden = activeDayEvents.length - 4
     return (
       <div className="cal-panel-body" key={dayKey}>
         <header className="cal-panel-head">
@@ -384,9 +379,10 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
             {WEEKDAY_LONG[activeDate.getDay()]}{activeDayEvents.length > 0 ? ` · 일정 ${activeDayEvents.length}개` : ''}
           </span>
         </header>
-        <div className="cal-panel-days" tabIndex={expanded ? undefined : 0} role={expanded ? undefined : 'group'} aria-label={expanded ? undefined : '선택한 날의 일정 목록'}>
+        <div className="cal-panel-scroll" tabIndex={expanded ? undefined : 0} role={expanded ? undefined : 'group'} aria-label={expanded ? undefined : '선택한 날의 일정과 이번 달 남은 일정'}>
+        <div className="cal-panel-days">
           {activeDayEvents.length > 0 ? (
-            <ul className="cal-rows">{dayRows.map((event) => renderAgendaRow(event, { manage: true }))}</ul>
+            <ul className="cal-rows">{activeDayEvents.map((event) => renderAgendaRow(event, { manage: true }))}</ul>
           ) : (
             <div className="cal-panel-empty">
               <p>이 날은 일정이 없어요</p>
@@ -397,25 +393,19 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
               )}
             </div>
           )}
-          {!expanded && hidden > 0 && (
-            <button type="button" className="cal-more" aria-expanded={showAll} onClick={() => setMoreDay(showAll ? '' : dayKey)}>
-              {showAll ? '접기' : `${hidden}개 더 보기`}
-            </button>
-          )}
         </div>
         {!expanded && remainingGroups.length > 0 && (
           <section className="cal-remaining" aria-label="이번 달 남은 일정">
             <h3>이번 달 남은 일정</h3>
-            <div className="cal-remaining-scroll" tabIndex={0} role="group" aria-label="이번 달 남은 일정 목록">
-              {remainingGroups.map((group) => (
-                <div key={group.day} className="cal-remaining-group">
-                  <h4>{selectedMonth + 1}월 {group.day}일 {WEEKDAY_SHORT[new Date(selectedYear, selectedMonth, group.day).getDay()]}</h4>
-                  <ul className="cal-rows">{group.events.map((event) => renderAgendaRow(event))}</ul>
-                </div>
-              ))}
-            </div>
+            {remainingGroups.map((group) => (
+              <div key={group.day} className="cal-remaining-group">
+                <h4>{selectedMonth + 1}월 {group.day}일 {WEEKDAY_SHORT[new Date(selectedYear, selectedMonth, group.day).getDay()]}</h4>
+                <ul className="cal-rows">{group.events.map((event) => renderAgendaRow(event))}</ul>
+              </div>
+            ))}
           </section>
         )}
+        </div>
         {(calendarNotice || calendarActionError) && (
           <p className={`calendar-day-detail-message ${calendarActionError ? 'is-error' : ''}`}>
             {calendarActionError || calendarNotice}

@@ -122,25 +122,8 @@
 		flex: none;
 	}
 
-	.cal-panel .cal-panel-days {
-		flex: 0 1 auto;
-		min-height: 6rem;
-		overflow-y: auto;
-	}
-
-	.cal-panel .cal-remaining {
-		display: flex;
-		flex: 1 1 7rem;
-		flex-direction: column;
-		min-height: 0;
-	}
-
-	.cal-panel .cal-remaining h3 {
-		flex: none;
-	}
-
-	/* Only this list scrolls: a thin bar, and the bottom edge fades out. */
-	.cal-panel .cal-remaining-scroll {
+	/* Everything under the date head is one scroll area: a thin bar, a faded bottom edge. */
+	.cal-panel .cal-panel-scroll {
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
@@ -152,16 +135,6 @@
 	}
 }
 
-.cal-more {
-	min-height: 2.25rem;
-	border: 0;
-	background: transparent;
-	padding: 0;
-	color: var(--app-accent-text);
-	font-size: 0.875rem;
-	font-weight: 700;
-	cursor: pointer;
-}
 
 .cal-board,
 .cal-panel,
@@ -834,8 +807,7 @@ button.cal-day-number::after {
 	}
 }
 
-.cal-remaining-scroll:focus-visible,
-.cal-panel-days:focus-visible {
+.cal-panel-scroll:focus-visible {
 	outline: 2px solid var(--app-accent);
 	outline-offset: 2px;
 }
