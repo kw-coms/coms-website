@@ -11,4 +11,14 @@
 .pj-attachments-download:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 .pj-attachments-hash > span:first-child { color: var(--app-muted); font-size: 12.5px; font-weight: 600; }
 .pj-attachments-hash code { min-width: 0; flex: 1 1 240px; overflow-wrap: anywhere; color: var(--app-muted); font: 12.5px/1.5 var(--study-mono); }
+/* The page's own details card style would put a box inside the file box: this one stays a plain disclosure with the hint's chevron. */
+.pj-attachments li details.pj-attachments-preview { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.pj-attachments-preview summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--app-muted); font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
+.pj-attachments-preview summary::-webkit-details-marker { display: none; }
+.pj-attachments-preview summary::after { content: ''; width: 7px; height: 7px; margin-left: 10px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-2px); transition: transform .15s; }
+.pj-attachments-preview[open] summary::after { transform: rotate(-135deg) translateY(-2px); }
+@media (prefers-reduced-motion: reduce) { .pj-attachments-preview summary::after { transition: none; } }
+.pj-attachments-preview summary:hover { color: var(--app-text); }
+.pj-attachments-preview summary:focus-visible, .pj-attachments-preview pre:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+.pj-attachments-preview pre { margin: 4px 0 0; max-height: 60vh; overflow: auto; padding: 14px 16px; border: 1px solid var(--app-hairline); border-radius: var(--r-md); background: var(--app-surface-soft); color: var(--app-text); font: 14px/1.6 var(--study-mono); white-space: pre; }
 .pj-attachments + * { margin-top: 20px; }

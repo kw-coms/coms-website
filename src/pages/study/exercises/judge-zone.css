@@ -22,7 +22,7 @@
 }
 /* Code and consoles stay dark islands in both themes. The member's accent is lifted toward white there so it reads on the dark ground. */
 .judge-zone .zone-island,
-.judge-zone :is(.pj-example, .pj-statement, .pj-artifact) pre {
+.judge-zone :is(.pj-example, .pj-statement) pre {
   --app-bg: #0b0c0f;
   --app-surface: #141519;
   --app-surface-soft: #1b1c21;

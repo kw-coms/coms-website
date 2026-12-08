@@ -17,11 +17,6 @@
 .ctf-problem .ctf-state-wrap { max-width: var(--pj-w); margin-inline: auto; padding: 24px var(--pj-pad) 0; }
 .ctf-problem .pj-head:only-child { padding-inline: var(--pj-pad); max-width: var(--pj-w); margin-inline: auto; }
 .ctf-problem .ctf-briefing { margin: 0; max-width: 68ch; white-space: pre-wrap; overflow-wrap: anywhere; }
-.ctf-problem .ctf-artifacts { display: grid; gap: 20px; }
-.ctf-problem .pj-artifact { min-width: 0; }
-.ctf-problem .pj-artifact h3 { min-width: 0; margin: 0; padding: 0; font-size: 16px; font-weight: 600; line-height: 24px; overflow-wrap: anywhere; }
-.ctf-problem .pj-artifact pre { margin: 0; max-height: 60vh; overflow: auto; padding: 14px 16px; border: 1px solid var(--app-hairline); border-radius: var(--r-md); background: var(--app-surface); color: var(--app-text); font: 14px/1.6 var(--study-mono); white-space: pre; }
-.ctf-problem .pj-artifact pre:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 .ctf-problem details.ctf-hint { margin-top: 36px; padding: 0; border: 0; border-radius: 0; background: none; }
 .ctf-problem .ctf-hint summary::marker { content: ''; }
 .ctf-problem .ctf-hint summary::after { content: ''; width: 8px; height: 8px; margin-left: 12px; border: solid var(--app-muted); border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-2px); transition: transform .15s; }

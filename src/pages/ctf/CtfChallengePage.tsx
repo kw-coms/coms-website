@@ -12,7 +12,6 @@ import { deleteCtfReview, downloadCtfFile, getCtfChallenge, getCtfProgress, getC
 import { JudgeTierBadge } from '../study/exercises/JudgeTierBadge'
 import ProblemHeader from '../study/exercises/ProblemHeader'
 import ProblemAttachments from '../../components/ProblemAttachments'
-import CopyButton from '../study/exercises/CopyButton'
 import ClubVote from '../study/exercises/ClubVote'
 import ClubReviews from '../study/exercises/ClubReviews'
 import ProblemReport from '../study/exercises/ProblemReport'
@@ -129,11 +128,13 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
       : <article className="pj-statement ctf-brief">
         <section><h2>상황</h2><p className="ctf-briefing">{detail.data.briefing}</p></section>
         <section><h2>분석할 자료</h2>
-          <ProblemAttachments files={detail.data.attachments ?? []} fetchFile={(name) => downloadCtfFile(id, name)} />
-          <div className="ctf-artifacts">{detail.data.artifacts.map((artifact) => <section key={artifact.name} className="pj-artifact" aria-label={`${artifact.name} 자료`}>
-            <div className="pj-io-head"><h3>{artifact.name}</h3><CopyButton name={artifact.name} text={artifact.content} /></div>
-            <pre tabIndex={0}>{artifact.content}</pre>
-          </section>)}</div>
+          <ProblemAttachments
+            files={[...(detail.data.attachments ?? []), ...detail.data.artifacts.map((artifact) => ({ name: artifact.name, size: new Blob([artifact.content]).size, preview: artifact.content }))]}
+            fetchFile={(name) => {
+              // Text clues ship inside the problem, so they download without another request.
+              const text = detail.data.artifacts.find((artifact) => artifact.name === name)
+              return text ? Promise.resolve(new Blob([text.content], { type: 'text/plain;charset=utf-8' })) : downloadCtfFile(id, name)
+            }} />
         </section>
         <details className="ctf-hint"><summary>힌트 보기</summary><p>{detail.data.hint}</p></details>
       </article>

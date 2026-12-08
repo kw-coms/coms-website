@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { asMember, mockOptionalApis, trackRequests } from './visualSupport.js'
@@ -63,9 +64,17 @@ test('member filters, reads artifacts, submits and restores solved state', async
   await expect(page).toHaveURL(/\/study\/ctf\/2\?.*category=APP/)
   await expect(page.getByRole('heading', { name: app.title })).toBeVisible()
   await expect(page.getByText('문제 2번')).toBeVisible()
-  await expect(page.getByRole('region', { name: 'timeline.txt 자료' }).locator('pre')).toContainText('2. review')
-  await page.locator('.pj-artifact pre').focus()
-  await expect(page.locator('.pj-artifact pre')).toBeFocused()
+  // 글 자료도 파일로 받는다(명세 변경: 사용자 요청 "파일 다운으로"). 복사 버튼은 없다.
+  const files = page.getByRole('region', { name: '첨부 파일' })
+  await expect(files.getByRole('button', { name: /복사/ })).toHaveCount(0)
+  const [download] = await Promise.all([page.waitForEvent('download'), files.getByRole('button', { name: 'timeline.txt 내려받기' }).click()])
+  expect(download.suggestedFilename()).toBe('timeline.txt')
+  expect(readFileSync(await download.path(), 'utf8')).toContain('2. review')
+  await files.getByText('미리 보기').click()
+  const preview = files.getByLabel('timeline.txt 내용')
+  await expect(preview).toContainText('2. review')
+  await preview.focus()
+  await expect(preview).toBeFocused()
   const memberA11y = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
   expect(memberA11y.violations.filter((item) => ['serious', 'critical'].includes(item.impact))).toEqual([])
   await page.getByText('힌트 보기').click()
