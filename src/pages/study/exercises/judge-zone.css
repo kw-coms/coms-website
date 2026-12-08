@@ -1,0 +1,108 @@
+/* A4 look of the algorithm and CTF section only. Everything is scoped to .judge-zone, which wraps just
+   those routes (JudgeZone.tsx), so the rest of the site keeps the site tokens. Pages and the shared
+   ui parts (Tabs, Chip, ui-btn, ui-table) restyle themselves because they read --app-* and --verdict-*.
+   One accent: fuchsia on dark. On light the accent is ink (primary buttons) and fuchsia is kept for
+   small marks only (--zone-acc); code and consoles stay dark islands (.zone-island). */
+
+.judge-zone {
+  --zone-mono: var(--study-mono, ui-monospace), ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  /* light */
+  --app-bg: #e9ebf0;
+  --app-surface: #f6f7f9;
+  --app-surface-soft: #ffffff;
+  --app-surface-elevated: #ffffff;
+  --app-text: #0b0c0f;
+  --app-muted: #464b57;
+  --app-subtle: #5a606c;
+  --app-hairline: rgba(11, 12, 15, .11);
+  --app-hairline-strong: rgba(11, 12, 15, .2);
+  --app-accent: #0b0c0f;
+  --app-accent-hover: #23262e;
+  --app-accent-on: #ffffff;
+  --app-accent-hover-on: #ffffff;
+  --app-accent-soft: rgba(163, 18, 127, .1);
+  --app-accent-text: #a3127f;
+  --app-accent-border: rgba(163, 18, 127, .4);
+  --app-brand: var(--app-accent);
+  --app-brand-strong: var(--app-accent-hover);
+  --app-brand-soft: var(--app-accent-soft);
+  --app-danger: #c62828;
+  --zone-acc: #a3127f;
+  --verdict-ok: #15803d;
+  --verdict-wrong: #c62828;
+  --verdict-limit: #a16207;
+  --verdict-runtime: #7c3aed;
+  --verdict-compile: #475569;
+  --verdict-pending: #a3127f;
+  --theme-bg: var(--app-bg);
+  --theme-text: var(--app-text);
+  --theme-accent: var(--app-accent);
+  background: var(--app-bg);
+  color: var(--app-text);
+  color-scheme: light;
+}
+:root[data-theme-mode='dark'] .judge-zone,
+.judge-zone .zone-island,
+.judge-zone :is(.pj-example, .pj-statement, .pj-artifact) pre {
+  --app-bg: #0b0c0f;
+  --app-surface: #141519;
+  --app-surface-soft: #1b1c21;
+  --app-surface-elevated: #24262c;
+  --app-text: #f2f3f5;
+  --app-muted: #a3a7b3;
+  --app-subtle: #9a9ea9;
+  --app-hairline: rgba(255, 255, 255, .08);
+  --app-hairline-strong: rgba(255, 255, 255, .16);
+  --app-accent: #ff4fd8;
+  --app-accent-hover: #ff6fdf;
+  --app-accent-on: #0b0c0f;
+  --app-accent-hover-on: #0b0c0f;
+  --app-accent-soft: rgba(255, 79, 216, .16);
+  --app-accent-text: #ff6fdf;
+  --app-accent-border: rgba(255, 79, 216, .45);
+  --app-danger: #ff6b6b;
+  --zone-acc: #ff4fd8;
+  --verdict-ok: #4ade80;
+  --verdict-wrong: #ff6b6b;
+  --verdict-limit: #fbbf24;
+  --verdict-runtime: #b794ff;
+  --verdict-compile: #94a3b8;
+  --verdict-pending: #ff6fdf;
+  color-scheme: dark;
+}
+/* An island keeps its own background and ink even inside the light page. The study page copies --app-* into its
+   own --surface, --text ... on <main>, so the island has to copy its (dark) values again for what sits inside it. */
+.judge-zone .zone-island {
+  --bg: var(--app-bg); --surface: var(--app-surface); --surface-2: var(--app-surface-soft); --text: var(--app-text);
+  --muted: var(--app-muted); --line: var(--app-hairline); --accent: var(--app-accent); --accent-soft: var(--app-accent-soft);
+  --accent-text: var(--app-accent-text);
+  background: var(--app-surface); color: var(--app-text);
+}
+
+/* Numbers keep the site font with tabular figures; only code and the editor are mono. */
+.judge-zone .judge-table-number, .judge-zone .judge-table-solvers, .judge-zone .judge-table-rate,
+.judge-zone .judge-challenge-body b, .judge-zone .pj-number, .judge-zone .judge-result-count, .judge-zone .judge-progress-label b,
+.judge-zone .judge-badge, .judge-zone .ui-table td, .judge-zone .pm-cnt { font-variant-numeric: tabular-nums; }
+.judge-zone .judge-table-title { font-family: inherit; }
+.judge-zone pre, .judge-zone code, .judge-zone kbd, .judge-zone textarea { font-family: var(--zone-mono); }
+
+/* Reserved room for the lazy parts, so the page does not jump when they arrive. */
+.judge-zone .pm-hold { min-height: 280px; margin-bottom: 40px; }
+.judge-zone .judge-live { margin: 0 0 40px; }
+.judge-zone .judge-live-hold { min-height: 520px; }
+.judge-zone .judge-titlebar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; }
+.judge-zone .pm-fold { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--app-muted); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.judge-zone .pm-fold:hover { color: var(--app-text); }
+.judge-zone .pm-fold:focus-visible { outline: 2px solid var(--zone-acc, var(--app-accent)); outline-offset: 2px; border-radius: 4px; }
+
+/* Tier badges keep their light-on-dark colors inside a dark island, also when the page itself is light. */
+:root .judge-zone .zone-island .judge-tier[data-family='bronze'] { color: #c78960; }
+:root .judge-zone .zone-island .judge-tier[data-family='silver'] { color: #a8b8ce; }
+:root .judge-zone .zone-island .judge-tier[data-family='gold'] { color: #e1bb61; }
+:root .judge-zone .zone-island .judge-tier[data-family='platinum'] { color: #70c4ba; }
+:root .judge-zone .zone-island .judge-tier[data-family='diamond'] { color: #75b8e8; }
+:root .judge-zone .zone-island .judge-tier[data-family='ruby'] { color: #f085ac; }
+:root .judge-zone .zone-island .judge-tier[data-family='master'] { color: #cdadff; }
+.judge-zone td[data-label='실행 시간'], .judge-zone td[data-label='제출 시각'] small, .judge-zone td[data-label='제출 시각'] time { font-variant-numeric: tabular-nums; }
+/* "문제 목록으로" lands on the list heading with the site header out of the way. */
+.judge-zone .judge-catalog-list [id$='-list'] { scroll-margin-top: 84px; }

@@ -1,5 +1,5 @@
 import Chip from '../../../components/ui/Chip'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Check, ExternalLink, FilePlus2, FolderOpen, History, RotateCcw, Settings2, Share2, Swords, Trophy } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
@@ -18,9 +18,16 @@ import { useNumberedCatalog } from './useNumberedCatalog'
 import { catalogStatsQuery } from './clubApi'
 import { useProgress } from './progress'
 import { LANG_NAMES } from './types'
+import { LIVE_PROBLEM_NUMBER } from './liveJudge/judgeCases'
+import MapFold from './liveJudge/MapFold'
+import { useMapOpen } from './liveJudge/mapOpen'
 import '../study.css'
 import './exercises.css'
 import './judge-catalog.css'
+
+// Chunks of the visitor demo and of the map: loaded only where they are shown, never for the list itself.
+const LiveJudge = lazy(() => import('./liveJudge/LiveJudge'))
+const ProblemMap = lazy(() => import('./liveJudge/ProblemMap'))
 
 const PAGE_SIZE = 30
 const TIER_ORDER = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'ruby', 'master', 'unrated']
@@ -31,7 +38,7 @@ const SORT_VALUES = ['number', 'recent', 'title', 'easy', 'hard', 'solved', 'cor
 const MEMBER_SORTS = new Set(['solved', 'correct', 'wrong', 'likes'])
 
 export default function AlgorithmPage() {
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
   const numberedExercises = useNumberedCatalog()
   const statsQuery = useQuery({ ...catalogStatsQuery(), enabled: Boolean(user) })
   const catalogStats = statsQuery.data?.stats
@@ -55,6 +62,9 @@ export default function AlgorithmPage() {
   const rawPage = Number(search.get('page'))
   const requestedPage = Number.isSafeInteger(rawPage) && rawPage >= 1 ? rawPage : 1
   const solvedNumbers = new Set(verified?.solved ?? numberedExercises.filter(({ problem }) => saved[problem.id]?.solved).map(({ number }) => number))
+  const [mapOpen, toggleMap] = useMapOpen(Boolean(user))
+  const solvedSignature = [...solvedNumbers].join(',')
+  const solvedKeys = useMemo(() => new Set(solvedSignature ? solvedSignature.split(',').map((number) => `a${number}`) : []), [solvedSignature])
   const exactNumber = /^\d+$/.test(term) && numberedExercises.some(({ number }) => String(number) === term)
   const visible = numberedExercises.filter(({ problem, number }) =>
     (!tier || tierOf(problem, number).family === tier || String(tierOf(problem, number).value) === tier) &&
@@ -138,7 +148,7 @@ export default function AlgorithmPage() {
           <Link to="/study/algorithms/settings" state={{ from: location.pathname + location.search }}><Settings2 size={16} aria-hidden="true" />코딩 설정</Link>
         </div>}
       </nav>
-      <h1 className="judge-catalog-title">알고리즘 문제</h1>
+      <div className="judge-titlebar"><h1 className="judge-catalog-title">알고리즘 문제</h1>{!loading && <MapFold open={mapOpen} onToggle={toggleMap} />}</div>
 
       {user && <TierProgress items={familyCounts} summary={progressSummary}>
         {verified && <button type="button" onClick={() => void share()}><Share2 size={16} aria-hidden="true" />기록 공유</button>}
@@ -164,6 +174,12 @@ export default function AlgorithmPage() {
         })}
       </div>
       <p className="judge-schedule">한국 시간 기준 매일 자정과 매주 월요일에 과제가 바뀝니다.</p>
+
+      {!user && !loading && <div className="judge-live"><Suspense fallback={<div className="judge-live-hold" aria-hidden="true" />}><LiveJudge /></Suspense></div>}
+
+      {!loading && mapOpen && <Suspense fallback={<div id="problem-map" className="pm-hold" aria-hidden="true" />}>
+        <ProblemMap kind="algorithm" listId="algorithm-list" entries={numberedExercises} stats={catalogStats} solved={solvedKeys} solvedReady={Boolean(user) && verified !== null} liveNumber={!user ? LIVE_PROBLEM_NUMBER : undefined} />
+      </Suspense>}
 
       <section className="judge-catalog-list" aria-labelledby="algorithm-list">
         <h2 id="algorithm-list" className="sr-only">전체 문제</h2>

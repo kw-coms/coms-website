@@ -59,7 +59,7 @@
 .authoring-code .cm-scroller { min-height: 260px; }
 .authoring-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .authoring-actions button, .authoring-outline, .authoring-return button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 9px 14px; border: 1px solid var(--app-hairline); border-radius: 10px; background: var(--app-surface-soft); color: var(--app-text); font-size: 14px; font-weight: 750; cursor: pointer; }
-.authoring-primary, .authoring-actions .authoring-primary { background: var(--app-accent); border-color: var(--app-accent); color: white; }
+.authoring-primary, .authoring-actions .authoring-primary { background: var(--app-accent); border-color: var(--app-accent); color: var(--app-accent-on); }
 .authoring-actions button:disabled, .authoring-outline:disabled, .authoring-return button:disabled { opacity: .5; cursor: default; }
 .authoring-alert, .authoring-message, .authoring-verification { margin: 10px 0; padding: 13px 15px; border-radius: 9px; font-size: 14px; }
 .authoring-alert { color: #c64343; background: #c6434317; }

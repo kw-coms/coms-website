@@ -1,5 +1,5 @@
 import Chip from '../../components/ui/Chip'
-import { useEffect, useMemo } from 'react'
+import { lazy, Suspense, useEffect, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Check, RotateCcw } from 'lucide-react'
@@ -8,6 +8,8 @@ import MemberLock from '../../components/MemberLock'
 import { useFavorites } from '../../hooks/useFavorites'
 import { useAuth } from '../../contexts/useAuth'
 import { getCtfProgress, listCtfChallenges } from '../../services/ctfApi'
+import MapFold from '../study/exercises/liveJudge/MapFold'
+import { useMapOpen } from '../study/exercises/liveJudge/mapOpen'
 import { JudgePagination } from '../study/exercises/JudgePagination'
 import { JudgeTierBadge } from '../study/exercises/JudgeTierBadge'
 import { TierProgress } from '../study/exercises/TierProgress'
@@ -18,10 +20,12 @@ import '../study/exercises/exercises.css'
 import '../study/exercises/judge-catalog.css'
 import './ctf.css'
 
+const ProblemMap = lazy(() => import('../study/exercises/liveJudge/ProblemMap'))
+
 const PAGE_SIZE = 24
 
 export default function CtfCatalogPage() {
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
   const [params, setParams] = useSearchParams()
   const favorites = useFavorites('ctf', user ? String(user.studentId) : null)
   const { query, category, tier, status, favorites: onlyFavorites, sort } = parseCtfFilters(params, Boolean(user))
@@ -53,6 +57,8 @@ export default function CtfCatalogPage() {
   })
   const solved = useMemo(() => new Set(progress.data?.solvedIds ?? []), [progress.data])
   const all = challenges.data ?? []
+  const [mapOpen, toggleMap] = useMapOpen(Boolean(user))
+  const solvedKeys = useMemo(() => new Set([...solved].map((id) => `c${id}`)), [solved])
   const visible = filterCtf(all, { query, category, tier, status, favorites: onlyFavorites, sort }, solved, favorites.ids)
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
   const page = Math.min(requestedPage, pageCount)
@@ -73,9 +79,13 @@ export default function CtfCatalogPage() {
       <nav className="judge-catalog-back" aria-label="CTF 메뉴">
         <Link to="/study"><ArrowLeft size={16} aria-hidden="true" />스터디 자료</Link>
       </nav>
-      <h1 className="judge-catalog-title">CTF 문제실</h1>
+      <div className="judge-titlebar"><h1 className="judge-catalog-title">CTF 문제실</h1>{!loading && <MapFold open={mapOpen} onToggle={toggleMap} />}</div>
 
       {showProgress && <TierProgress items={familyCounts} summary={solvedTotal ? `${solvedTotal}문제를 풀었어요. 전체 ${all.length}문제 중 ${all.length - solvedTotal}문제가 남았어요.` : '아직 푼 문제가 없어요. 자료에서 플래그를 찾아 제출해 보세요.'} />}
+
+      {!loading && mapOpen && <Suspense fallback={<div id="problem-map" className="pm-hold" aria-hidden="true" />}>
+        <ProblemMap kind="ctf" listId="ctf-list" solved={solvedKeys} solvedReady={progress.isSuccess} />
+      </Suspense>}
 
       <section className="judge-catalog-list" aria-labelledby="ctf-list">
         <h2 id="ctf-list" className="sr-only">전체 문제</h2>

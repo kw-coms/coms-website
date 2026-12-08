@@ -151,9 +151,9 @@ test('CTF catalog: the voted tier shows in the badge and drives the 난이도 fi
   await expect(badge).toContainText('플래티넘 III')
   await expect(badge).toContainText('투표')
   await page.getByRole('combobox', { name: '난이도' }).selectOption('gold')
-  await expect(page.getByRole('link', { name: '앱 상태 흐름' })).toHaveCount(0)
+  await expect(page.locator('.judge-catalog-list').getByRole('link', { name: '앱 상태 흐름' })).toHaveCount(0)
   await page.getByRole('combobox', { name: '난이도' }).selectOption('platinum')
-  await expect(page.getByRole('link', { name: '앱 상태 흐름' })).toBeVisible()
+  await expect(page.locator('.judge-catalog-list').getByRole('link', { name: '앱 상태 흐름' })).toBeVisible()
 })
 
 test('CTF: an out-of-range voted tier lands in the top family and the vote offers only CTF tiers', async ({ page }) => {

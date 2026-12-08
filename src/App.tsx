@@ -80,6 +80,7 @@ const OfficersPage = lazy(() => import('./pages/Officers'))
 const StudyHubPage = lazy(() => import('./pages/study/StudyHubPage'))
 const StudyGroupsPage = lazy(() => import('./pages/study/groups/StudyGroupsPage'))
 const StudyGroupPage = lazy(() => import('./pages/study/groups/StudyGroupPage'))
+const JudgeZone = lazy(() => import('./pages/study/exercises/JudgeZone'))
 const AlgorithmPage = lazy(() => import('./pages/study/exercises/AlgorithmPage'))
 const AlgorithmStatusPage = lazy(() => import('./pages/study/exercises/AlgorithmStatusPage'))
 const ExternalAlgorithmPage = lazy(() => import('./pages/study/exercises/ExternalAlgorithmPage'))
@@ -249,17 +250,19 @@ function App() {
         <Route path="/study" element={<StudyHubPage />} />
         <Route path="/study/groups" element={<StudyGroupsPage />} />
         <Route path="/study/groups/:groupId" element={<RequireAuth><StudyGroupPage /></RequireAuth>} />
-        <Route path="/study/algorithms" element={<AlgorithmPage />} />
-        <Route path="/study/algorithms/settings" element={<CodingSettingsPage />} />
-        <Route path="/study/algorithms/battles" element={<ClubBattlesPage />} />
-        <Route path="/study/algorithms/tournaments/:id?" element={<ClubTournamentsPage />} />
-        <Route path="/study/algorithms/problem-sets" element={<ClubProblemSetsPage />} />
-        <Route path="/study/algorithms/authoring" element={<ProblemAuthoringPage />} />
-        <Route path="/study/algorithms/external" element={<ExternalAlgorithmPage />} />
-        <Route path="/study/algorithms/status" element={<AlgorithmStatusPage />} />
-        <Route path="/study/algorithms/:problemNumber/:view?" element={<ProblemPage />} />
-        <Route path="/study/ctf" element={<CtfCatalogPage />} />
-        <Route path="/study/ctf/:ref/:view?" element={<CtfChallengePage />} />
+        <Route element={<JudgeZone />}>
+          <Route path="/study/algorithms" element={<AlgorithmPage />} />
+          <Route path="/study/algorithms/settings" element={<CodingSettingsPage />} />
+          <Route path="/study/algorithms/battles" element={<ClubBattlesPage />} />
+          <Route path="/study/algorithms/tournaments/:id?" element={<ClubTournamentsPage />} />
+          <Route path="/study/algorithms/problem-sets" element={<ClubProblemSetsPage />} />
+          <Route path="/study/algorithms/authoring" element={<ProblemAuthoringPage />} />
+          <Route path="/study/algorithms/external" element={<ExternalAlgorithmPage />} />
+          <Route path="/study/algorithms/status" element={<AlgorithmStatusPage />} />
+          <Route path="/study/algorithms/:problemNumber/:view?" element={<ProblemPage />} />
+          <Route path="/study/ctf" element={<CtfCatalogPage />} />
+          <Route path="/study/ctf/:ref/:view?" element={<CtfChallengePage />} />
+        </Route>
         <Route path="/study/certifications" element={<CertificationPracticePage />} />
         <Route path="/study/certifications/:track" element={<CertificationPracticePage />} />
         <Route path="/study/:id" element={<StudyPage />} />

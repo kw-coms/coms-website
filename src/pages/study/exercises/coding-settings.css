@@ -29,7 +29,7 @@
 .coding-settings-note { margin: 16px 0 0; color: var(--app-muted); font-size: 13px; line-height: 1.6; }
 .coding-settings-save { display: flex; align-items: center; justify-content: flex-end; gap: 18px; margin-top: 32px; padding-top: 22px; border-top: 1px solid var(--app-hairline); }
 .coding-settings-save p { margin: 0; color: var(--app-muted); font-size: 14px; }
-.coding-settings-save button { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; border-radius: 10px; padding: 0 20px; background: var(--app-accent); color: white; font-weight: 750; }
+.coding-settings-save button { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; border-radius: 10px; padding: 0 20px; background: var(--app-accent); color: var(--app-accent-on); font-weight: 750; }
 .coding-settings-save button:hover { background: var(--app-accent-text); }
 .coding-settings-page :is(a, button, input, select, .cm-content):focus-visible { outline: 2px solid var(--app-accent); outline-offset: 3px; }
 @media (max-width: 840px) {

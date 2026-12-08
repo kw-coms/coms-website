@@ -108,6 +108,8 @@ export const pwaOptions = {
       /\/(share|share-data|share-image)$/,
       // Demo sandbox for /study: a real document with its own CSP (nginx.frontend.conf), never the SPA shell.
       /^\/study-sandbox\.html$/,
+      // Live judge sandbox on the algorithm hub: same treatment.
+      /^\/judge-sandbox\.html$/,
       // The code runner API of the study playground (fetch calls, never navigations; denied for completeness).
       /^\/study\/api\//,
       // Circuit Lab (lab/): its own app, built into the same image under /lab/ (Dockerfile.frontend).
@@ -148,9 +150,26 @@ export const pwaOptions = {
 }
 const pwaPlugin = VitePWA(pwaOptions)
 
+// The live judge's sandbox page is served with its own CSP in production (nginx.frontend.conf). Dev and preview send
+// the same headers, so the e2e specs run the page under the production policy (eval and blob workers allowed, no network).
+// tests/judgeZoneLive.test.mjs keeps this string equal to the nginx one.
+const JUDGE_SANDBOX_CSP = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+const judgeSandboxHeaders = (server) => {
+  server.middlewares.use((request, response, next) => {
+    if ((request.url || '').split('?')[0] === '/judge-sandbox.html') {
+      response.setHeader('Content-Security-Policy', JUDGE_SANDBOX_CSP)
+      response.setHeader('X-Content-Type-Options', 'nosniff')
+      response.setHeader('Referrer-Policy', 'no-referrer')
+      response.setHeader('Cache-Control', 'no-cache')
+    }
+    next()
+  })
+}
+const judgeSandboxHeadersPlugin = { name: 'judge-sandbox-headers', configureServer: judgeSandboxHeaders, configurePreviewServer: judgeSandboxHeaders }
+
 export default defineConfig({
   // sentryVitePlugin must come AFTER react/tailwind so it sees the final build output.
-  plugins: [stripAnswersPlugin, react(), tailwindcss(), pwaPlugin, publicPageHtmlPlugin, ...sentryPlugins, ...analyzePlugins],
+  plugins: [stripAnswersPlugin, judgeSandboxHeadersPlugin, react(), tailwindcss(), pwaPlugin, publicPageHtmlPlugin, ...sentryPlugins, ...analyzePlugins],
   define: {
     __STUDY_EXERCISE_FIXTURES__: JSON.stringify(process.env.STUDY_EXERCISE_FIXTURES === '1'),
     __APP_VERSION__: JSON.stringify(pkg.version || '0.0.0'),

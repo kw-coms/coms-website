@@ -17,7 +17,7 @@
 .sql-workspace textarea { display: block; width: 100%; min-height: 250px; resize: vertical; padding: 14px; color: var(--app-text); background: var(--app-bg); border: 1px solid var(--app-hairline); border-radius: 10px; font: 14px/1.6 var(--study-mono, monospace); tab-size: 2; }
 .sql-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .sql-actions button { min-height: 44px; padding: 8px 16px; border-radius: 9px; border: 1px solid var(--app-accent); cursor: pointer; }
-.sql-actions button:first-child { color: white; background: var(--app-accent); }
+.sql-actions button:first-child { color: var(--app-accent-on); background: var(--app-accent); }
 .sql-actions button + button { color: var(--app-accent-text); background: var(--app-surface); }
 .sql-actions button:disabled { opacity: .6; cursor: wait; }
 .sql-result { min-height: 20px; overflow-wrap: anywhere; }
