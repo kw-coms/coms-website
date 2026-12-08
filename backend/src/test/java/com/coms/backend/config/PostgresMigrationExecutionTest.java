@@ -124,6 +124,38 @@ class PostgresMigrationExecutionTest {
         assertThat((Timestamp) readStateBefore.get("read_at")).isNotNull();
     }
 
+    /**
+     * The group-room migration runs over a database that already holds a study group: the group becomes a STUDY
+     * with room_seq 0, and the member-PK foreign keys behave as designed (notices cascade, messages keep their row).
+     */
+    @Test
+    void groupRoomMigrationKeepsExistingGroupsAsStudyAndBindsAuthorsToTheMemberPk() {
+        DataSource dataSource = dataSource();
+        Flyway before = Flyway.configure().dataSource(dataSource).locations("classpath:db/migration")
+                .cleanDisabled(false).target("144").load();
+        before.clean();
+        before.migrate();
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        Long groupId = jdbc.queryForObject(
+                "INSERT INTO study_groups (name, leader_student_id, term, status, created_by) "
+                        + "VALUES ('기존 스터디', '2025123456', '2026 1학기', 'ACTIVE', '2025123456') RETURNING id", Long.class);
+
+        assertThat(Flyway.configure().dataSource(dataSource).locations("classpath:db/migration").load().migrate().success).isTrue();
+
+        assertThat(jdbc.queryForObject("SELECT kind FROM study_groups WHERE id = ?", String.class, groupId)).isEqualTo("STUDY");
+        assertThat(jdbc.queryForObject("SELECT room_seq FROM study_groups WHERE id = ?", Long.class, groupId)).isZero();
+        Long memberId = jdbc.queryForObject(
+                "INSERT INTO members (student_id, name, email, password, role) VALUES ('2025123456', '작성자', 'a@example.com', 'x', 'USER') RETURNING id", Long.class);
+        jdbc.update("INSERT INTO group_notices (group_id, author_member_id, title, body) VALUES (?, ?, 't', 'b')", groupId, memberId);
+        jdbc.update("INSERT INTO group_messages (group_id, author_member_id, body, changed_seq) VALUES (?, ?, 'hi', 1)", groupId, memberId);
+        jdbc.update("INSERT INTO group_read_states (group_id, member_id, last_read_message_id) VALUES (?, ?, 1)", groupId, memberId);
+        jdbc.update("DELETE FROM members WHERE id = ?", memberId);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM group_notices", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM group_read_states", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM group_messages WHERE author_member_id IS NULL", Integer.class)).isEqualTo(1);
+        assertThat(columnExists(jdbc, "group_messages", "changed_seq")).isTrue();
+    }
+
     private static DataSource dataSource() {
         return new DriverManagerDataSource(
                 System.getenv("COMS_PG_TEST_URL"),

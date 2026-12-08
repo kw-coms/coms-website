@@ -521,6 +521,7 @@ export const navGroups: NavGroup[] = [
       { ...fromActivityItem('activity-log'), section: '동아리 활동' },
       fromActivityItem('monthly-calendar'),
       fromActivityItem('activity-events'),
+      { id: 'club-groups', label: '소모임', sub: 'Groups', path: '/groups', icon: Users, keywords: '소모임 관심사 모임 대화방 공지' },
       { id: 'club-forms', label: '신청·수요조사', sub: 'Forms', path: '/forms', icon: ClipboardCheck, auth: true, keywords: '접수 설문 참가 신청' },
       { id: 'team-projects', label: '팀 프로젝트', sub: 'Team Projects', path: '/team-projects', icon: Users, auth: true, keywords: '팀프 팀 프로젝트 주제 선정 개발 계획서 중간 점검 최종 발표 제출' },
       { id: 'hackathon', label: '해커톤', sub: 'Hackathon', path: '/hackathon', icon: ClipboardCheck, keywords: '졸업생 투표 해커톤 평가 피드백 아카이브 기록 결과' },

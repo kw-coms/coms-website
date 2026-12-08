@@ -252,6 +252,8 @@ function App() {
         <Route path="/study" element={<StudyHubPage />} />
         <Route path="/study/groups" element={<StudyGroupsPage />} />
         <Route path="/study/groups/:groupId" element={<RequireAuth><StudyGroupPage /></RequireAuth>} />
+        <Route path="/groups" element={<StudyGroupsPage />} />
+        <Route path="/groups/:groupId" element={<RequireAuth><StudyGroupPage /></RequireAuth>} />
         <Route element={<JudgeZone />}>
           <Route path="/study/algorithms" element={<AlgorithmPage />} />
           <Route path="/study/algorithms/settings" element={<CodingSettingsPage />} />

@@ -17,10 +17,12 @@ public final class StudyGroupDto {
     @Schema(name = "StudyGroupWrite")
     public record Write(String name, String description, List<String> topicTags, String term,
                         String schedule, String place, Integer capacity, @Size(max = 50) String leaderStudentId,
-                        @Schema(description = "Required when editing an existing group") Long version) {}
+                        @Schema(description = "Required when editing an existing group") Long version,
+                        @Schema(description = "STUDY (default) or CLUB; fixed at creation") StudyGroup.Kind kind) {}
     @Schema(name = "StudyGroupCard")
     public record Card(Long id, String name, List<String> topicTags, String schedule, String leaderName,
-                       StudyGroup.Status status, @JsonInclude(JsonInclude.Include.NON_NULL) Long interestCount) {}
+                       StudyGroup.Status status, @JsonInclude(JsonInclude.Include.NON_NULL) Long interestCount,
+                       StudyGroup.Kind kind, @JsonInclude(JsonInclude.Include.NON_NULL) Long unreadCount) {}
     @Schema(name = "StudyGroupMemberView")
     public record MemberView(String studentId, String name, StudyGroupMember.Role role,
                              StudyGroupMember.Status status, LocalDateTime joinedAt) {}
@@ -40,7 +42,8 @@ public final class StudyGroupDto {
                        Integer capacity, StudyGroup.Status status, String createdBy,
                        LocalDateTime createdAt, LocalDateTime updatedAt, long interestCount,
                        InterestSummary interestSummary, MemberView myMembership,
-                       InterestOwn myInterest, boolean manager, long version) {}
+                       InterestOwn myInterest, boolean manager, long version,
+                       StudyGroup.Kind kind, Long unreadCount) {}
     @Schema(name = "StudyGroupLeaderWrite")
     public record LeaderWrite(@NotBlank @Size(max = 50) String studentId) {}
     @Schema(name = "StudyGroupMembershipDecision")

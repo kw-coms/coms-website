@@ -146,6 +146,7 @@ public class ArchiveService {
             if (studySessionId != null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "스터디 회차에는 모임이 필요합니다.");
             selection = visibilitySelection(visibility, selectedStudentIds, member, null);
         } else {
+            studyAccess.requireStudy(studyGroupId);
             studyAccess.requireParticipant(studyGroupId, uploaderStudentId);
             if (visibility != null && !"GROUP".equals(visibility))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "스터디 자료는 모임 공개만 가능합니다.");
@@ -356,6 +357,7 @@ public class ArchiveService {
         if (studySessionId != null && studyGroupId == null)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "스터디 회차에는 모임이 필요합니다.");
         if (studyGroupId != null) {
+            studyAccess.requireStudy(studyGroupId);
             studyAccess.requireParticipant(studyGroupId, studentId);
             requireStudySession(studyGroupId, studySessionId);
         }

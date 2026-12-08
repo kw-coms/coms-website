@@ -28,12 +28,13 @@ public class StudyGroupService {
     private final StudyAccessService access;
     private final PermissionService permissions;
     private final NotificationService notifications;
+    private final GroupRoomService room;
     private final Clock clock;
 
     public StudyGroupService(StudyGroupRepository groups, StudyGroupMemberRepository memberships,
                              StudyInterestRepository interests, MemberRepository members,
                              StudyAccessService access, PermissionService permissions,
-                             NotificationService notifications, Clock clock) {
+                             NotificationService notifications, GroupRoomService room, Clock clock) {
         this.groups = groups;
         this.memberships = memberships;
         this.interests = interests;
@@ -41,17 +42,23 @@ public class StudyGroupService {
         this.access = access;
         this.permissions = permissions;
         this.notifications = notifications;
+        this.room = room;
         this.clock = clock;
     }
 
     @Transactional(readOnly = true)
-    public List<Card> list(String actorId, String sort) {
-        boolean signedIn = actorId != null && members.existsByStudentId(actorId);
+    public List<Card> list(String actorId, String sort, StudyGroup.Kind kind) {
+        Member actor = actorId == null ? null : members.findByStudentId(actorId).orElse(null);
+        boolean signedIn = actor != null;
         List<StudyGroup> visible = groups.findAllByOrderByCreatedAtDescIdDesc().stream()
+                .filter(g -> g.getKind() == kind)
                 .filter(g -> signedIn || g.getStatus() == StudyGroup.Status.RECRUITING || g.getStatus() == StudyGroup.Status.ACTIVE)
                 .toList();
         Map<String, String> names = names(visible.stream().map(StudyGroup::getLeaderStudentId).filter(Objects::nonNull).toList());
-        List<Card> result = visible.stream().map(g -> card(g, names, signedIn)).toList();
+        Set<Long> joined = signedIn ? memberships.findByStudentIdAndStatus(actorId, StudyGroupMember.Status.APPROVED).stream()
+                .map(StudyGroupMember::getGroupId).collect(Collectors.toSet()) : Set.of();
+        Map<Long, Long> unread = room.unreadCounts(actor, joined);
+        List<Card> result = visible.stream().map(g -> card(g, names, signedIn, joined.contains(g.getId()) && actor.getRole().isAtLeast(Member.Role.USER) ? unread.getOrDefault(g.getId(), 0L) : null)).toList();
         if (!signedIn || !"interest".equals(sort)) return result;
         return result.stream().sorted(Comparator.comparingLong((Card c) -> c.interestCount() == null ? 0 : c.interestCount()).reversed().thenComparing(Card::id)).toList();
     }
@@ -68,7 +75,8 @@ public class StudyGroupService {
                 group.getTerm(), group.getSchedule(), group.getPlace(),
                 group.getCapacity(), group.getStatus(), group.getCreatedBy(), group.getCreatedAt(), group.getUpdatedAt(),
                 summary.total(), summary, membership == null ? null : memberView(membership, name(actorId)),
-                own == null ? null : new InterestOwn(slots(own.getPreferredSlots()), own.getLevel()), manager, group.getVersion());
+                own == null ? null : new InterestOwn(slots(own.getPreferredSlots()), own.getLevel()), manager, group.getVersion(),
+                group.getKind(), access.isApprovedMember(id, actorId) ? room.unreadCounts(members.findByStudentId(actorId).orElse(null), List.of(id)).getOrDefault(id, 0L) : null);
     }
 
     public View create(Write write, String actorId, boolean direct) {
@@ -80,6 +88,7 @@ public class StudyGroupService {
         requireFullMember(leaderAccount);
         StudyGroup group = new StudyGroup();
         applyWrite(group, write);
+        if (write.kind() != null) group.setKind(write.kind());
         group.setLeaderStudentId(leaderAccount.getStudentId());
         group.setCreatedBy(actorId);
         group.setStatus(direct ? StudyGroup.Status.RECRUITING : StudyGroup.Status.PROPOSED);
@@ -223,12 +232,13 @@ public class StudyGroupService {
 
     @Transactional(readOnly = true)
     public InterestSummary interest(Long id, String actorId) {
-        access.requireGroup(id);
+        access.requireStudy(id);
         return interestSummary(id, access.isManager(id, actorId));
     }
 
     public InterestOwn setInterest(Long id, InterestWrite write, String actorId) {
         StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
+        if (group.getKind() != StudyGroup.Kind.STUDY) throw notFound();
         access.requireMember(actorId);
         if (group.getStatus() != StudyGroup.Status.PROPOSED && group.getStatus() != StudyGroup.Status.RECRUITING)
             throw conflict("관심 조사가 마감되었습니다.");
@@ -257,6 +267,7 @@ public class StudyGroupService {
 
     public void clearInterest(Long id, String actorId) {
         StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
+        if (group.getKind() != StudyGroup.Kind.STUDY) throw notFound();
         access.requireMember(actorId);
         if (group.getStatus() != StudyGroup.Status.PROPOSED && group.getStatus() != StudyGroup.Status.RECRUITING)
             throw conflict("관심 조사가 마감되었습니다.");
@@ -268,6 +279,7 @@ public class StudyGroupService {
         if (studentId == null || studentId.isBlank()) return;
         List<StudyGroup> affected = groups.findAccountGroupsForUpdate(studentId);
         interests.deleteByStudentId(studentId);
+        room.deleteDataForMember(studentId);
         memberships.deleteByStudentId(studentId);
         for (StudyGroup group : affected) {
             if (studentId.equals(group.getLeaderStudentId())) {
@@ -297,11 +309,12 @@ public class StudyGroupService {
         return new InterestSummary(rows.size(), slotCounts, levelCounts, names);
     }
 
-    private Card card(StudyGroup group, Map<String, String> leaderNames, boolean signedIn) {
+    private Card card(StudyGroup group, Map<String, String> leaderNames, boolean signedIn, Long unread) {
         String leaderId = group.getLeaderStudentId();
         String leaderName = leaderId == null ? "리더 없음" : leaderNames.getOrDefault(leaderId, "탈퇴한 회원");
         return new Card(group.getId(), group.getName(), tags(group.getTopicTags()), group.getSchedule(),
-                leaderName, group.getStatus(), signedIn ? interests.countByGroupId(group.getId()) : null);
+                leaderName, group.getStatus(), signedIn ? interests.countByGroupId(group.getId()) : null,
+                group.getKind(), unread);
     }
 
     private void applyWrite(StudyGroup group, Write write) {

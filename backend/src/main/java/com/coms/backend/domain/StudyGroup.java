@@ -10,11 +10,13 @@ public class StudyGroup {
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
     public enum Status { PROPOSED, RECRUITING, ACTIVE, ENDED }
+    public enum Kind { STUDY, CLUB }
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
     @Column(nullable = false, length = 120) private String name;
     @Column(columnDefinition = "TEXT") private String description;
     @Column(name = "topic_tags", length = 500) private String topicTags;
     @Column(name = "leader_student_id", length = 50) private String leaderStudentId;
+    @Enumerated(EnumType.STRING) @Column(nullable = false, length = 10) private Kind kind = Kind.STUDY;
     @Column(nullable = false, length = 40) private String term;
     @Column(name = "schedule_text", length = 200) private String schedule;
     @Column(length = 200) private String place;
@@ -24,6 +26,8 @@ public class StudyGroup {
     @Column(name = "created_at", nullable = false) private LocalDateTime createdAt = LocalDateTime.now(SEOUL);
     @Column(name = "updated_at", nullable = false) private LocalDateTime updatedAt = createdAt;
     @Version @Column(nullable = false) private long version;
+    // Read-only here: bumped by a native update so chat traffic never bumps @Version (which edit forms compare).
+    @Column(name = "room_seq", nullable = false, insertable = false, updatable = false, columnDefinition = "BIGINT NOT NULL DEFAULT 0") private long roomSeq;
     @PreUpdate void touch() { updatedAt = LocalDateTime.now(SEOUL); }
     public Long getId() { return id; }
     public String getName() { return name; }
@@ -34,6 +38,8 @@ public class StudyGroup {
     public void setTopicTags(String value) { topicTags = value; }
     public String getLeaderStudentId() { return leaderStudentId; }
     public void setLeaderStudentId(String value) { leaderStudentId = value; }
+    public Kind getKind() { return kind; }
+    public void setKind(Kind value) { kind = value; }
     public String getTerm() { return term; }
     public void setTerm(String value) { term = value; }
     public String getSchedule() { return schedule; }
@@ -49,4 +55,5 @@ public class StudyGroup {
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public long getVersion() { return version; }
+    public long getRoomSeq() { return roomSeq; }
 }

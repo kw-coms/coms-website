@@ -1,5 +1,6 @@
 package com.coms.backend.controller;
 
+import com.coms.backend.domain.StudyGroup;
 import com.coms.backend.dto.StudyGroupDto.*;
 import com.coms.backend.service.StudyGroupService;
 import jakarta.validation.Valid;
@@ -16,8 +17,9 @@ public class StudyGroupController {
     public StudyGroupController(StudyGroupService studies) { this.studies = studies; }
 
     @GetMapping
-    public List<Card> listStudyGroups(@RequestParam(defaultValue = "recent") String sort, Authentication auth) {
-        return studies.list(auth == null ? null : auth.getName(), sort);
+    public List<Card> listStudyGroups(@RequestParam(defaultValue = "recent") String sort,
+                                      @RequestParam(defaultValue = "STUDY") StudyGroup.Kind kind, Authentication auth) {
+        return studies.list(auth == null ? null : auth.getName(), sort, kind);
     }
 
     @PostMapping

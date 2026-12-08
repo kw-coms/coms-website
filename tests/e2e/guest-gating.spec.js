@@ -22,7 +22,7 @@ test.describe('lock icons', () => {
     for (const label of ['커뮤니티', '활동 기록', '월별 일정', '회지·인기투표', '신청·수요조사', '팀 프로젝트']) {
       await expect(column('멤버').getByRole('button', { name: new RegExp(`^${label}`) }).locator(LOCK), label).toHaveCount(1)
     }
-    await expect(column('멤버').getByRole('button')).toHaveCount(9)
+    await expect(column('멤버').getByRole('button')).toHaveCount(10)
     await expect(column('멤버').locator(LOCK)).toHaveCount(6)
     await expect(column('멤버').getByRole('button', { name: /^공지/ }).locator(LOCK)).toHaveCount(0)
     await expect(column('멤버').getByRole('button', { name: '자료실' }).locator(LOCK)).toHaveCount(0)

@@ -1,8 +1,9 @@
 import { request, requestBlob, requestNoContent } from './apiClient'
 
 export type GroupStatus = 'PROPOSED' | 'RECRUITING' | 'ACTIVE' | 'ENDED'
-export type GroupCard = { id: number; name: string; topicTags: string[]; schedule: string | null; leaderName: string | null; status: GroupStatus; interestCount?: number | null }
-export type GroupWrite = { name: string; description: string; topicTags: string[]; term: string; schedule: string; place: string; capacity: number | null; leaderStudentId?: string }
+export type GroupKind = 'STUDY' | 'CLUB'
+export type GroupCard = { id: number; name: string; topicTags: string[]; schedule: string | null; leaderName: string | null; status: GroupStatus; interestCount?: number | null; kind?: GroupKind; unreadCount?: number | null }
+export type GroupWrite = { name: string; description: string; topicTags: string[]; term: string; schedule: string; place: string; capacity: number | null; leaderStudentId?: string; kind?: GroupKind }
 export type Interest = { level?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | null; slots: string[] }
 export type InterestSummary = { total: number; levels: Record<string, number>; slots: Record<string, number>; names: { studentId: string; name: string }[] | null }
 export type Membership = { studentId: string; name: string; role: 'LEADER' | 'MEMBER'; status: 'PENDING' | 'APPROVED'; joinedAt: string }
@@ -16,7 +17,10 @@ export type Material = { id: number; title: string; description: string | null; 
 const base = '/api/study-groups'
 const groupPath = (id: number) => `${base}/${id}`
 const sessionPath = (groupId: number, id: number) => `${groupPath(groupId)}/sessions/${id}`
-export const listStudyGroups = (sort = ''): Promise<GroupCard[]> => request(base + (sort ? `?sort=${sort}` : ''))
+export const listStudyGroups = (sort = '', kind: GroupKind = 'STUDY'): Promise<GroupCard[]> => {
+  const query = [sort && `sort=${sort}`, kind === 'CLUB' && 'kind=CLUB'].filter(Boolean).join('&')
+  return request(base + (query ? `?${query}` : ''))
+}
 export const getStudyGroup = (id: number): Promise<GroupView> => request(groupPath(id))
 export const createStudyGroup = (data: GroupWrite, direct = false): Promise<GroupView> => request(base + (direct ? '?direct=true' : ''), { method: 'POST', body: JSON.stringify(data) })
 export const updateStudyGroup = (id: number, data: GroupWrite & { version: number }): Promise<GroupView> => request(groupPath(id), { method: 'PUT', body: JSON.stringify(data) })
@@ -52,3 +56,20 @@ export const uploadStudyMaterial = (groupId: number, data: { title: string; desc
   if (data.sessionId) body.append('studySessionId', String(data.sessionId))
   return request('/api/files', { method: 'POST', body })
 }
+
+export type GroupNotice = { id: number; title: string; body: string; pinned: boolean; authorStudentId: string | null; authorName: string; createdAt: string; updatedAt: string }
+export type NoticeWrite = { title: string; body: string; pinned: boolean }
+export type GroupMessage = { id: number; authorStudentId: string | null; authorName: string | null; body: string | null; deleted: boolean; createdAt: string }
+export type NoticePage = { pinned: GroupNotice[]; notices: GroupNotice[]; hasMore: boolean }
+export const listGroupNotices = (id: number, before?: number): Promise<NoticePage> => request(`${groupPath(id)}/notices${before ? `?before=${before}` : ''}`)
+export const createGroupNotice = (id: number, data: NoticeWrite): Promise<GroupNotice> => request(`${groupPath(id)}/notices`, { method: 'POST', body: JSON.stringify(data) })
+export const updateGroupNotice = (id: number, noticeId: number, data: NoticeWrite): Promise<GroupNotice> => request(`${groupPath(id)}/notices/${noticeId}`, { method: 'PUT', body: JSON.stringify(data) })
+export const deleteGroupNotice = (id: number, noticeId: number): Promise<void> => requestNoContent(`${groupPath(id)}/notices/${noticeId}`, { method: 'DELETE' })
+/** A tombstone has deleted=true, no body and no author. `cursor` is the poll position (absent on a `before` page). */
+export type MessagePage = { messages: GroupMessage[]; cursor: number | null; hasMore: boolean }
+export const listGroupMessages = (id: number, cursor: { since?: number; before?: number } = {}): Promise<MessagePage> => {
+  const query = cursor.since != null ? `?since=${cursor.since}` : cursor.before ? `?before=${cursor.before}` : ''
+  return request(`${groupPath(id)}/messages${query}`)
+}
+export const postGroupMessage = (id: number, body: string): Promise<GroupMessage> => request(`${groupPath(id)}/messages`, { method: 'POST', body: JSON.stringify({ body }) })
+export const deleteGroupMessage = (id: number, messageId: number): Promise<void> => requestNoContent(`${groupPath(id)}/messages/${messageId}`, { method: 'DELETE' })

@@ -28,9 +28,18 @@ public class StudyAccessService {
         return groups.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다."));
     }
 
+    /** Study-only features (rounds, attendance, materials, interest survey, course progress) do not exist for CLUB groups. */
+    public StudyGroup requireStudy(Long id) {
+        StudyGroup group = requireGroup(id);
+        if (group.getKind() != StudyGroup.Kind.STUDY) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다.");
+        return group;
+    }
+
     StudyGroup lockGroup(Long id) {
-        return groups.findByIdForUpdate(id)
+        StudyGroup group = groups.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다."));
+        if (group.getKind() != StudyGroup.Kind.STUDY) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다.");
+        return group;
     }
 
     public Member requireMember(String studentId) {
@@ -66,6 +75,18 @@ public class StudyAccessService {
     public boolean canReadMaterials(Long groupId, String studentId) {
         if (studentId == null) return false;
         return isApprovedMember(groupId, studentId) || isManager(groupId, studentId);
+    }
+
+    /**
+     * Chat and notices: the leader and APPROVED members of USER rank or above, nobody else. An officer who
+     * is not a member gets the same 404 as a stranger (officers moderate by hiding or ending the group).
+     */
+    public Member requireRoomMember(Long groupId, String studentId) {
+        Member actor = studentId == null ? null : accounts.findByStudentId(studentId).orElse(null);
+        boolean ok = actor != null && actor.getRole().isAtLeast(Member.Role.USER) && groups.existsById(groupId)
+                && members.findByGroupIdAndStudentId(groupId, studentId).map(row -> row.getStatus() == StudyGroupMember.Status.APPROVED).orElse(false);
+        if (!ok) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "모임을 찾을 수 없습니다.");
+        return actor;
     }
 
     public StudyGroup requireParticipant(Long groupId, String studentId) {
