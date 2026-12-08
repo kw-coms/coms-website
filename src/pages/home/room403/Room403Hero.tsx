@@ -5,7 +5,7 @@ import { projectDetails } from '../../../data/homeContent'
 import type { SiteSettings } from '../../../services/siteSettingsApi'
 import { isFullPageLink } from '../../../utils/fullPageLink'
 import Room403Drawing from './Room403Drawing'
-import { ZONES, routesFor, type ZoneId } from './zones'
+import { ZONES, routesFor, zoneName, type ZoneId } from './zones'
 import './room403.css'
 
 type Props = {
@@ -47,7 +47,7 @@ function isRecruitOpen(settings: SiteSettings, loaded: boolean) {
 function zoneCopy(id: ZoneId, { settings, activity, recentActivity, member }: Props): { line: string; meta: string } {
   switch (id) {
     case 'board':
-      return { line: '공지가 붙는 벽', meta: '공지는 누구나 · 커뮤니티는 로그인' }
+      return { line: '공지가 붙는 벽', meta: member ? '공지 · 커뮤니티' : '공지는 누구나 · 커뮤니티는 로그인' }
     case 'circuit':
       return { line: '회로 Lab', meta: '브라우저에서 아두이노 회로 실습' }
     case 'study':
@@ -94,7 +94,7 @@ export default function Room403Hero(props: Props) {
     return (
       <>
         <span className="r4-n"><em>{zone.n}</em>{id === 'door' && !list && recruiting && <span>지금 열림</span>}</span>
-        <span className="r4-t">{id === 'door' && member ? '출입문 · 도구' : zone.name}</span>
+        <span className="r4-t">{zoneName(zone, member)}</span>
         <span className="r4-l">{line}</span>
         {!list && <span className="r4-m">{meta}</span>}
       </>

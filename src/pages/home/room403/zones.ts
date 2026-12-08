@@ -28,3 +28,5 @@ export const ROUTES: Record<ZoneId, string> = {
 // Recruiting is for visitors only: a member's door opens onto the member tools instead.
 export const MEMBER_ROUTES: Record<ZoneId, string> = { ...ROUTES, door: '/meet' }
 export const routesFor = (member: boolean) => (member ? MEMBER_ROUTES : ROUTES)
+// The door's name follows the same split, so no reader shows "모집" to a member.
+export const zoneName = (zone: ZoneGeometry, member: boolean) => (member && zone.id === 'door' ? '출입문 · 도구' : zone.name)
