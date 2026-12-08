@@ -53,6 +53,7 @@ import {
   AttendancePage,
   RoomCheckInPage,
   RoomQrPage,
+  BookingPage,
 } from './routes/pageWrappers'
 import GlobalNavigation from './components/GlobalNavigation'
 import QuickSearch from './components/QuickSearch'
@@ -249,6 +250,7 @@ function App() {
         <Route path="/attendance" element={<RequireAuth><AttendancePage /></RequireAuth>} />
         <Route path="/room/check-in" element={<RequireAuth><RoomCheckInPage /></RequireAuth>} />
         <Route path="/room/qr" element={<RequireAuth><RoomQrPage /></RequireAuth>} />
+        <Route path="/booking" element={<RequireAuth><BookingPage /></RequireAuth>} />
         <Route path="/meet" element={<RequireAuth><MeetingPollsPage /></RequireAuth>} />
         <Route path="/meet/:id" element={<RequireAuth><MeetingPollsPage /></RequireAuth>} />
         <Route path="/gatherings" element={<RequireAuth><GatheringsPage /></RequireAuth>} />

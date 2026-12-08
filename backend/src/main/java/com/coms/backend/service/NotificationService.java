@@ -721,6 +721,15 @@ public class NotificationService {
         }
     }
 
+    /** A system note about equipment loans or room bookings; it opens /booking. Follows the same preference as other activity notes. */
+    public void notifyBooking(String recipientStudentId, String message) {
+        if (recipientStudentId == null || !isCategoryEnabled(recipientStudentId, Notification.Type.STUDY_ACTIVITY)) return;
+        Notification notification = build(recipientStudentId, null, Notification.Type.STUDY_ACTIVITY, null, null, null, message);
+        notification.setAcceptUrl("/booking");
+        notificationRepository.save(notification);
+        sendPush(recipientStudentId, "예약·대여 알림", fitMessage(message), Map.of("type", "STUDY_ACTIVITY", "url", "/booking"));
+    }
+
     private void saveStudyNotification(String recipientStudentId, String actorStudentId, Long groupId, String message) {
         saveStudyNotificationAt(recipientStudentId, actorStudentId, "/study/groups/" + groupId, message);
     }

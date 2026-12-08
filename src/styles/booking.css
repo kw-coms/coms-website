@@ -1,0 +1,45 @@
+/* 예약·대여 */
+.bk-tabs { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid var(--app-hairline); }
+.bk-tabs button { min-height: 44px; padding: 0 16px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--app-muted); font-weight: 700; cursor: pointer; }
+.bk-tabs button[aria-selected='true'] { border-bottom-color: var(--app-accent); color: var(--app-text); }
+
+.bk-field { display: grid; gap: 4px; font-size: 12px; font-weight: 700; color: var(--app-text); }
+.bk-grow { flex: 1 1 200px; min-width: 0; }
+.bk-pick { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; padding: 12px; border: 1px solid var(--app-accent); border-radius: 10px; background: var(--app-accent-soft); }
+.bk-pick > p { flex: 1 0 100%; margin: 0; }
+
+.bk-card { padding: 14px; border: 1px solid var(--app-hairline); border-radius: 12px; }
+.bk-chip { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--app-accent-soft); color: var(--app-accent-text, var(--app-text)); font-size: 12px; font-weight: 750; }
+.bk-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--app-hairline); border-radius: 10px; font-size: 14px; }
+.bk-line > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.bk-late { color: #b42318; }
+.bk-manager { padding-top: 16px; border-top: 1px solid var(--app-hairline); }
+
+.bk-grid { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); border: 1px solid var(--app-hairline); border-radius: 10px; overflow: hidden; }
+.bk-row { display: contents; }
+.bk-corner, .bk-head, .bk-time, .bk-slot { border-bottom: 1px solid var(--app-hairline); }
+.bk-head { padding: 8px 2px; text-align: center; font-size: 12px; font-weight: 750; border-left: 1px solid var(--app-hairline); }
+.bk-time { padding: 2px 6px 0 0; text-align: right; font-size: 11px; color: var(--app-muted); font-variant-numeric: tabular-nums; }
+.bk-slot { min-height: 44px; border-left: 1px solid var(--app-hairline); }
+.bk-cell { display: flex; flex-direction: column; justify-content: center; width: 100%; height: 100%; min-height: 44px; padding: 2px 4px; border: 0; background: transparent; color: var(--app-text); font: inherit; font-size: 12px; text-align: left; overflow: hidden; }
+.bk-cell b { font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-cell small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--app-muted); }
+button.bk-free { cursor: pointer; }
+button.bk-free:hover, .bk-picked { background: var(--app-accent-soft); }
+button.bk-cell:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -2px; }
+.bk-past { background: color-mix(in srgb, var(--app-hairline) 35%, transparent); }
+.bk-booked { background: color-mix(in srgb, var(--app-accent) 16%, transparent); }
+.bk-mine { background: color-mix(in srgb, var(--app-accent) 30%, transparent); }
+button.bk-booked { cursor: pointer; }
+.bk-blocked { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--app-muted) 22%, transparent) 6px 12px); color: var(--app-text); }
+
+.bk-daytabs { display: none; }
+@media (max-width: 640px) {
+  .bk-tabs { padding: 0 8px; }
+  .bk-tabs button { flex: 1; padding: 0 8px; }
+  .bk-daytabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .bk-daytabs button { min-height: 44px; padding: 0 2px; border: 1px solid var(--app-hairline); border-radius: 8px; background: transparent; color: var(--app-text); font-size: 11px; font-weight: 700; line-height: 1.2; cursor: pointer; }
+  .bk-daytabs button[aria-pressed='true'] { border-color: var(--app-accent); background: var(--app-accent-soft); }
+  .bk-grid { grid-template-columns: 44px minmax(0, 1fr); }
+  .bk-head:not(.bk-sel), .bk-slot:not(.bk-sel) { display: none; }
+}

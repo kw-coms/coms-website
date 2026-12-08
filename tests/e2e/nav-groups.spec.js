@@ -20,6 +20,7 @@ const ROUTES = [
   ['동아리', '지원하기', '/recruit'],
   ['멤버', '공지', '/notices'],
   ['동아리', '후원', '/sponsors'],
+  ['동아리', '예약·대여', '/booking'],
   ['멤버', '자료실', '/resources'],
   ['멤버', '커뮤니티', '/community'],
   ['도구', '작품', '/apps'],

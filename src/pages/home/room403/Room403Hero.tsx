@@ -60,7 +60,7 @@ function zoneCopy(id: ZoneId, { settings, activity, recentActivity, member }: Pr
       if (recentActivity) return { line: recentActivity.title, meta: '최근 활동' }
       return { line: '활동 일정과 기록', meta: '세미나 · 행사 · 해커톤' }
     case 'door':
-      if (member) return { line: '일정 조율 · 출석 · 뽑기', meta: '회원 도구' }
+      if (member) return { line: '403호 예약 · 장비 대여', meta: '예약·대여 · 회원 도구' }
       return { line: `${settings.recruitCohort} ${settings.recruitmentStatus}`, meta: `회비 ${settings.recruitFee} · ${settings.recruitRoom}` }
     default:
       return { line: '알고리즘 문제와 CTF', meta: '코드를 제출하면 바로 채점' }
