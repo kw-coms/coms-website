@@ -60,6 +60,7 @@ class AdminServiceTest {
     private final RecruitApplicationRepository recruitApplicationRepository = mock(RecruitApplicationRepository.class);
     private final LoginFailureRepository loginFailureRepository = mock(LoginFailureRepository.class);
     private final StudyGroupService studyGroupService = mock(StudyGroupService.class);
+    private final DuesService duesService = mock(DuesService.class);
     private final AdminService adminService = new AdminService(
             memberRepository,
             eligibleMemberService,
@@ -85,7 +86,8 @@ class AdminServiceTest {
             mock(GatheringService.class),
             mock(ClubProjectSocialService.class),
             studyGroupService,
-            mock(com.coms.backend.repository.CalendarFeedTokenRepository.class)
+            mock(com.coms.backend.repository.CalendarFeedTokenRepository.class),
+            duesService
     );
 
     @Autowired

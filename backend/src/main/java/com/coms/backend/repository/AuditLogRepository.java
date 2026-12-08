@@ -13,6 +13,8 @@ import java.util.List;
 public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     List<AuditLog> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
+    List<AuditLog> findByTargetTypeAndTargetIdOrderByCreatedAtDesc(String targetType, String targetId, Pageable pageable);
+
     /** Retention: the action stays on record, the client address does not. */
     @Modifying
     @Query("UPDATE AuditLog l SET l.ipAddress = NULL WHERE l.ipAddress IS NOT NULL AND l.createdAt < :before")
