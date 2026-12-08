@@ -1,15 +1,20 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import ErrorState from '../../components/common/ErrorState'
-import { confirmDialog } from '../../components/common/ConfirmDialog'
 import { showToast } from '../../components/common/Toast'
-import { blockRoom, bookRoom, cancelRoomBooking, getRoomSchedule, unblockRoom, type RoomBlock, type RoomBooking } from '../../services/bookingApi'
+import { confirmDialog, promptDialog } from '../../components/common/ConfirmDialog'
+import {
+  approveRoomBooking, blockRoom, bookRoom, cancelRoomBooking, getRoomSchedule, listPendingRoomBookings, rejectRoomBooking, unblockRoom,
+  type RoomBlock, type RoomBooking, type RoomBookingStatus,
+} from '../../services/bookingApi'
 import {
   addDays, addMinutes, CLOSE_HOUR, currentSlot, dayLabel, endTimesFrom, halfHours, lengthsFrom, OPEN_HOUR, seoulToday, timeOf, VIEW_AHEAD_DAYS,
   minutesBetween, scheduleFrom, VIEW_BACK_DAYS, weekday, weekStart,
 } from '../../utils/bookingTime'
 
 const TIMES = halfHours(OPEN_HOUR, CLOSE_HOUR)
+const STATUS_TEXT: Record<RoomBookingStatus, string> = { REQUESTED: '승인 대기', APPROVED: '확정', REJECTED: '거절됨', CANCELLED: '취소', EXPIRED: '만료' }
+const holds = (b: RoomBooking) => b.status === 'REQUESTED' || b.status === 'APPROVED'
 const lengthLabel = (minutes: number) => (minutes < 60 ? `${minutes}분` : `${Math.floor(minutes / 60)}시간${minutes % 60 ? ' 30분' : ''}`)
 
 export default function RoomTab({ manager }: { manager: boolean }) {
@@ -35,12 +40,14 @@ export default function RoomTab({ manager }: { manager: boolean }) {
 
   const book = useMutation({
     mutationFn: bookRoom,
-    onSuccess: () => { setPick(null); setPurpose(''); showToast({ message: '예약했습니다.', tone: 'success' }); refresh() },
+    onSuccess: () => { setPick(null); setPurpose(''); showToast({ message: '요청했습니다. 관리자가 승인하면 예약이 확정됩니다.', tone: 'success' }); refresh() },
     onError: fail,
   })
   const cancel = useMutation({ mutationFn: cancelRoomBooking, onSuccess: () => { showToast({ message: '예약을 취소했습니다.' }); refresh() }, onError: fail })
 
-  const bookings = query.data?.bookings ?? []
+  const all = query.data?.bookings ?? []
+  // Rejected, cancelled and expired requests (the viewer's own) only show in the list below, never on the grid.
+  const bookings = all.filter(holds)
   const blocks = query.data?.blocks ?? []
   const canBook = query.data?.canBook ?? false
   const at = (slot: string) => ({
@@ -58,20 +65,23 @@ export default function RoomTab({ manager }: { manager: boolean }) {
     if (block) return <div className="bk-cell bk-blocked" title={block.reason}>{block.startAt.slice(0, 16) === slot ? block.reason || '막힘' : ' '}<span className="sr-only">운영진이 막은 시간</span></div>
     if (booking) {
       const first = booking.startAt.slice(0, 16) === slot
+      const pendingState = booking.status === 'REQUESTED'
       const who = booking.name ?? '예약됨'
-      const label = first ? <><b>{who}</b>{booking.purpose && <small>{booking.purpose}</small>}</> : <span aria-hidden="true">&middot;</span>
+      const state = pendingState ? ' 승인 대기' : ''
+      const label = first ? <><b>{who}</b>{pendingState ? <small>승인 대기</small> : booking.purpose && <small>{booking.purpose}</small>}</> : <span aria-hidden="true">&middot;</span>
+      const cls = `bk-cell bk-booked${pendingState ? ' bk-pending' : ''}${booking.mine ? ' bk-mine' : ''}`
       // A booking that has started can no longer be cancelled by its owner (the server refuses); officers still can.
       if ((booking.mine && booking.startAt.slice(0, 16) > nowSlot) || manager) {
-        return <button type="button" className={`bk-cell bk-booked${booking.mine ? ' bk-mine' : ''}`} aria-label={`${who} 예약 취소, ${dayLabel(day)} ${time}`} onClick={() => askCancel(booking)}>{label}</button>
+        return <button type="button" className={cls} aria-label={`${who}${state} 예약 취소, ${dayLabel(day)} ${time}`} onClick={() => askCancel(booking)}>{label}</button>
       }
-      return <div className={`bk-cell bk-booked${booking.mine ? ' bk-mine' : ''}`} aria-label={`${who} 예약, ${dayLabel(day)} ${time}`}>{label}</div>
+      return <div className={cls} aria-label={`${who}${state} 예약, ${dayLabel(day)} ${time}`}>{label}</div>
     }
     if (slot < nowSlot) return <div className="bk-cell bk-past" aria-hidden="true" />
     if (!canBook || lengthsFrom(slot).length === 0) return <div className="bk-cell bk-free bk-static" aria-hidden="true" />
     return <button type="button" className={`bk-cell bk-free${pick === slot ? ' bk-picked' : ''}`} aria-label={`${dayLabel(day)} ${time} 예약하기`} onClick={() => setPick(slot)} />
   }
 
-  const mineThisWeek = bookings.filter((b) => b.mine)
+  const mineThisWeek = all.filter((b) => b.mine)
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -80,10 +90,10 @@ export default function RoomTab({ manager }: { manager: boolean }) {
         <button type="button" className="apple-action-secondary min-h-11 px-3 text-sm" disabled={!canGoForward} onClick={() => { setWeek(addDays(from, 7)); setPick(null) }}>다음 주</button>
         <p className="text-sm font-bold" aria-live="polite">{dayLabel(days[0])} ~ {dayLabel(days[6])}</p>
       </div>
-      <p className="text-xs text-[var(--app-muted)]">빈칸을 눌러 예약합니다. 09:00~22:00, 30분 단위, 한 번에 최대 3시간, 14일 앞까지, 남은 예약은 한 사람당 3건까지예요. 시작한 예약은 취소할 수 없어요.{!canBook && query.data ? ' 정회원만 예약할 수 있습니다.' : ''}</p>
+      <p className="text-xs text-[var(--app-muted)]">빈칸을 눌러 예약을 요청하면 관리자가 승인한 뒤에 확정돼요. 승인 대기 중에도 그 시간은 잡혀 있어요. 09:00~22:00, 30분 단위, 한 번에 최대 3시간, 14일 앞까지, 남은 예약은 한 사람당 3건까지예요. 시작한 예약은 취소할 수 없어요.{!canBook && query.data ? ' 정회원만 예약할 수 있습니다.' : ''}</p>
 
       {pick && canBook && (
-        <form className="bk-pick" aria-label="예약 만들기" onSubmit={(event) => {
+        <form className="bk-pick" aria-label="예약 요청하기" onSubmit={(event) => {
           event.preventDefault()
           book.mutate({ startAt: `${pick}:00`, endAt: `${addMinutes(pick, length)}:00`, purpose: purpose.trim() })
         }}>
@@ -97,7 +107,7 @@ export default function RoomTab({ manager }: { manager: boolean }) {
             <input className="ui-field" value={purpose} maxLength={60} placeholder="예: 스터디 준비" onChange={(event) => setPurpose(event.target.value)} />
           </label>
           <div className="flex gap-2">
-            <button type="submit" className="apple-action min-h-11 px-4 text-sm" disabled={book.isPending}>예약하기</button>
+            <button type="submit" className="apple-action min-h-11 px-4 text-sm" disabled={book.isPending}>예약 요청</button>
             <button type="button" className="apple-action-secondary min-h-11 px-4 text-sm" onClick={() => setPick(null)}>닫기</button>
           </div>
         </form>
@@ -126,16 +136,53 @@ export default function RoomTab({ manager }: { manager: boolean }) {
           <ul className="mt-2 grid gap-2">
             {mineThisWeek.map((b) => (
               <li key={b.id} className="bk-line">
-                <span>{b.startAt.slice(5, 10).replace('-', '/')} {timeOf(b.startAt)}~{timeOf(b.endAt)}{b.purpose ? ` · ${b.purpose}` : ''}</span>
-                <button type="button" className="apple-action-secondary min-h-11 px-3 text-sm" onClick={() => askCancel(b)}>예약 취소</button>
+                <span>
+                  {b.startAt.slice(5, 10).replace('-', '/')} {timeOf(b.startAt)}~{timeOf(b.endAt)}{b.purpose ? ` · ${b.purpose}` : ''}{' '}
+                  <span className={`bk-chip${b.status === 'REQUESTED' || b.status === 'APPROVED' ? '' : ' bk-chip-muted'}`}>{STATUS_TEXT[b.status]}</span>
+                  {b.status === 'REJECTED' && b.rejectReason ? ` · 사유: ${b.rejectReason}` : ''}
+                </span>
+                {holds(b) && <button type="button" className="apple-action-secondary min-h-11 px-3 text-sm" onClick={() => askCancel(b)}>예약 취소</button>}
               </li>
             ))}
           </ul>
         )}
       </section>
 
+      {manager && <PendingQueue onChanged={refresh} fail={fail} />}
+
       {manager && <BlockPanel key={from} blocks={blocks} week={from} today={today} onChanged={refresh} fail={fail} />}
     </div>
+  )
+}
+
+/** Officers: undecided requests, oldest first. Approving can never clash, because a request already holds its slot. */
+function PendingQueue({ onChanged, fail }: { onChanged: () => void; fail: (err: Error) => void }) {
+  const pending = useQuery({ queryKey: ['booking', 'room', 'pending'], queryFn: listPendingRoomBookings })
+  const done = (message: string) => () => { showToast({ message, tone: 'success' }); onChanged() }
+  const approve = useMutation({ mutationFn: approveRoomBooking, onSuccess: done('승인했습니다.'), onError: fail })
+  const reject = useMutation({ mutationFn: ({ id, reason }: { id: number; reason: string }) => rejectRoomBooking(id, reason), onSuccess: done('거절했습니다.'), onError: fail })
+  const askReject = async (b: RoomBooking) => {
+    const reason = await promptDialog({ message: `${b.name ?? '회원'}님의 ${b.startAt.slice(5, 10)} ${timeOf(b.startAt)} 예약 요청을 거절할까요? 사유는 요청한 회원에게 전달돼요.`, placeholder: '사유 (선택)', confirmText: '거절', tone: 'danger' })
+    if (reason !== null) reject.mutate({ id: b.id, reason: reason.trim() })
+  }
+  const list = pending.data ?? []
+  return (
+    <section aria-label="운영진: 승인 대기" className="bk-manager">
+      <h2 className="text-base font-bold">운영진: 승인 대기 {list.length > 0 && <span className="bk-chip">{list.length}</span>}</h2>
+      {pending.isError && <ErrorState message="승인 대기 목록을 불러오지 못했습니다." onRetry={() => pending.refetch()} />}
+      {pending.data && list.length === 0 && <p className="mt-1 text-sm text-[var(--app-muted)]">승인을 기다리는 요청이 없습니다.</p>}
+      <ul className="mt-2 grid gap-2">
+        {list.map((b) => (
+          <li key={b.id} className="bk-line">
+            <span>{b.name ?? '회원'} · {b.startAt.slice(5, 10).replace('-', '/')} {timeOf(b.startAt)}~{timeOf(b.endAt)}{b.purpose ? ` · ${b.purpose}` : ''}</span>
+            <span className="flex gap-2">
+              <button type="button" className="apple-action min-h-11 px-3 text-sm" disabled={approve.isPending} onClick={() => approve.mutate(b.id)}>승인 {b.name}</button>
+              <button type="button" className="apple-action-secondary min-h-11 px-3 text-sm" disabled={reject.isPending} onClick={() => askReject(b)}>거절 {b.name}</button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
