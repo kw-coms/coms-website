@@ -79,3 +79,14 @@ test('today is marked, days and events are reachable by keyboard, and nothing se
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
   expect(results.violations.filter((v) => ['serious', 'critical'].includes(v.impact)).map((v) => `${v.id}:${v.nodes.map((n) => n.html.slice(0, 90)).join(' | ')}`)).toEqual([])
 })
+
+test('dark mode: no colour-contrast violations with today, a selected day and a selected event', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.addInitScript(() => localStorage.setItem('kwcoms-theme-mode:v2', 'dark'))
+  await open(page, busy, weekly)
+  await page.getByRole('button', { name: '15일 일정 보기' }).click()
+  await page.getByRole('button', { name: '해커톤 발표' }).first().click()
+  await page.mouse.move(0, 0)
+  const results = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
+  expect(results.violations.map((v) => `${v.id}:${v.nodes.map((n) => n.html.slice(0, 90)).join(' | ')}`)).toEqual([])
+})
