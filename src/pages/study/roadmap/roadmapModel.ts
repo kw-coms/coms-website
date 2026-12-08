@@ -24,6 +24,7 @@ const RY = 1
 const R_TRACK = 200
 const R0 = 360
 const RSTEP = 120
+const STAGGER = 96
 const radius = (depth: number) => (depth <= 2 ? R0 + (depth - 1) * RSTEP : R0 + RSTEP + (depth - 2) * 80)
 
 /** Radii of the faint guide rings behind the map: the track ring, then one per depth. */
@@ -67,8 +68,11 @@ function layout() {
     const [tx, ty] = polar(R_TRACK, mid)
     pos[`track:${track.id}`] = { x: tx, y: ty, ang: mid, r: R_TRACK }
     let cur = mid - (roots[track.id].reduce((sum, id) => sum + leaves(id), 0) * unit) / 2
+    let leafRoot = 0
     const place = (id: string) => {
-      const r = radius(depthOf[id])
+      // Many bare roots side by side would touch near the top and bottom of the ellipse, so every other one steps one ring out.
+      const stagger = !kids[id].length && depthOf[id] === 1 && roots[track.id].length > 3 ? (leafRoot++ % 2) * STAGGER : 0
+      const r = radius(depthOf[id]) + stagger
       if (kids[id].length === 1) {
         const m = cur + unit * 0.4
         const [x, y] = polar(r, m)
@@ -97,34 +101,58 @@ function layout() {
 }
 const polar = layout()
 
+export const allKeys = ['center', ...tracks.map((track) => `track:${track.id}`), ...courseIds]
 export const sizeOf = (key: string) => (key === 'center' ? { w: CENTER_R * 2, h: CENTER_R * 2 } : key.startsWith('track:') ? { w: TRACK_W, h: TRACK_H } : { w: NODE_W, h: NODE_H })
 const inside = (p: [number, number], key: string, pad: number) => {
   const s = sizeOf(key)
   const q = pos[key]
   return key === 'center' ? Math.hypot(p[0] - q.x, p[1] - q.y) < CENTER_R + pad : Math.abs(p[0] - q.x) < s.w / 2 + pad && Math.abs(p[1] - q.y) < s.h / 2 + pad
 }
-/** A quadratic curve from node a to node b, cut where it leaves a's box and enters b's, so arrowheads sit on the borders. */
-function curve(a: string, b: string, cross: boolean) {
-  const A: [number, number] = [pos[a].x, pos[a].y]
-  const B: [number, number] = [pos[b].x, pos[b].y]
-  let C: [number, number]
-  if (cross) C = [((A[0] + B[0]) / 2) * 0.62, ((A[1] + B[1]) / 2) * 0.62]
-  else if (a === 'center') C = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]
-  else {
-    const r = pos[a].r + (pos[b].r - pos[a].r) * 0.5
-    C = polar(r, pos[b].ang)
-  }
+const SAMPLES = 48
+const quad = (A: [number, number], C: [number, number], B: [number, number]) => {
   const pts: [number, number][] = []
-  for (let i = 0; i <= 40; i++) {
-    const t = i / 40
+  for (let i = 0; i <= SAMPLES; i++) {
+    const t = i / SAMPLES
     const u = 1 - t
     pts.push([u * u * A[0] + 2 * u * t * C[0] + t * t * B[0], u * u * A[1] + 2 * u * t * C[1] + t * t * B[1]])
   }
+  return pts
+}
+/** The part of a sampled curve between the two boxes: cut where it leaves a's box and enters b's, so arrowheads sit on the borders. */
+function trim(pts: [number, number][], a: string, b: string) {
   let i = 0
   while (i < pts.length - 1 && inside(pts[i], a, 4)) i++
   let j = pts.length - 1
   while (j > i && inside(pts[j], b, 8)) j--
-  return `M${pts.slice(i, j + 1).map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L')}`
+  return pts.slice(i, j + 1)
+}
+/** How many other nodes (with a little air around them) the visible part of a curve runs through. Used by the router and by the unit test. */
+export function crossings(a: string, b: string, d: string) {
+  const pts = (d.slice(1).split('L')).map((p) => p.split(' ').map(Number) as [number, number])
+  return allKeys.filter((key) => key !== a && key !== b && pts.some((p) => inside(p, key, 6)))
+}
+/** A curve from node a to node b. The default bend is tried first, then other bends (outward, inward, sideways); the first one that touches no other node wins. */
+function curve(a: string, b: string, cross: boolean) {
+  const A: [number, number] = [pos[a].x, pos[a].y]
+  const B: [number, number] = [pos[b].x, pos[b].y]
+  const M: [number, number] = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]
+  const candidates: [number, number][] = []
+  if (cross) candidates.push([M[0] * 1.3, M[1] * 1.3])
+  else if (a === 'center') candidates.push(M)
+  else { const r = pos[a].r + (pos[b].r - pos[a].r) * 0.5; candidates.push(polar(r, pos[b].ang)) }
+  const nx = -(B[1] - A[1])
+  const ny = B[0] - A[0]
+  const len = Math.hypot(nx, ny) || 1
+  for (const k of [1.6, 2, 0.8, 0.45]) candidates.push([M[0] * k, M[1] * k])
+  for (const off of [70, 140, 220, 320]) for (const sign of [1, -1]) candidates.push([M[0] + (sign * nx * off) / len, M[1] + (sign * ny * off) / len])
+  let best: { pts: [number, number][]; hits: number } | null = null
+  for (const C of candidates) {
+    const pts = trim(quad(A, C, B), a, b)
+    const hits = crossings(a, b, `M${pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L')}`).length
+    if (!best || hits < best.hits) best = { pts, hits }
+    if (!hits) break
+  }
+  return `M${best!.pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L')}`
 }
 
 export const edges: RoadmapEdge[] = [
@@ -148,22 +176,46 @@ export function bounds(keys: string[]) {
   }
   return { x0, y0, x1, y1 }
 }
-export const allKeys = ['center', ...tracks.map((track) => `track:${track.id}`), ...courseIds]
 
-/** Member progress: chapter ids done per course, or null for a guest (then nothing is marked as done or recommended). */
+/** What the page knows about the member's progress: not signed in, still loading, failed to load, or loaded. */
+export type RoadmapStatus = 'guest' | 'loading' | 'error' | 'ready'
+/** Member progress: chapter ids done per course, or null when nothing is known (guest, loading, failed). Then nothing is marked as done or recommended. */
 export type RoadmapProgress = Record<string, string[]> | null
+/** Turns the progress API reply into RoadmapProgress. Anything that is not a list of {courseId, chapters[]} rows is rejected (null), unknown courses and non-string ids are dropped. */
+export function sanitizeProgress(rows: unknown): RoadmapProgress {
+  if (!Array.isArray(rows)) return null
+  const out: Record<string, string[]> = {}
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue
+    const { courseId, chapters } = row as { courseId?: unknown; chapters?: unknown }
+    if (typeof courseId !== 'string' || !courses[courseId] || !Array.isArray(chapters)) continue
+    out[courseId] = [...new Set(chapters.filter((c): c is string => typeof c === 'string'))]
+  }
+  return out
+}
+/** Chapters of `id` that are in the outline and done. Retired or repeated ids in the reply are not counted. */
 export const doneCount = (progress: RoadmapProgress, id: string) => (progress ? courses[id].chapters.filter((chapter) => progress[id]?.includes(chapter.id)).length : 0)
 export const totalOf = (id: string) => courses[id].chapters.length
-export const percentOf = (progress: RoadmapProgress, id: string) => (totalOf(id) ? Math.round((doneCount(progress, id) / totalOf(id)) * 100) : 0)
+const percent = (done: number, total: number) => (total ? (done >= total ? 100 : Math.min(99, Math.round((done / total) * 100))) : 0)
+export const percentOf = (progress: RoadmapProgress, id: string) => percent(doneCount(progress, id), totalOf(id))
+export const isStarted = (progress: RoadmapProgress, id: string) => doneCount(progress, id) > 0
+export const isFinished = (progress: RoadmapProgress, id: string) => totalOf(id) > 0 && doneCount(progress, id) >= totalOf(id)
+export const overallCounts = (progress: RoadmapProgress) => ({ done: courseIds.reduce((sum, id) => sum + doneCount(progress, id), 0), total: courseIds.reduce((sum, id) => sum + totalOf(id), 0) })
 export function overallPercent(progress: RoadmapProgress) {
-  const total = courseIds.reduce((sum, id) => sum + totalOf(id), 0)
-  return total ? Math.round((courseIds.reduce((sum, id) => sum + doneCount(progress, id), 0) / total) * 100) : 0
+  const { done, total } = overallCounts(progress)
+  return percent(done, total)
 }
-/** "Next up": not started, has prerequisites, and every prerequisite is finished. Never for a guest. */
+/** "Next up": not started, has prerequisites, and every prerequisite is finished (by chapter count, not by rounded percent). Never without progress. */
 export function isNextUp(progress: RoadmapProgress, id: string) {
   const before = parentsOf(id)
-  return Boolean(progress) && percentOf(progress, id) === 0 && before.length > 0 && before.every((p) => percentOf(progress, p) === 100)
+  return Boolean(progress) && !isStarted(progress, id) && before.length > 0 && before.every((p) => isFinished(progress, p))
 }
+/** A line is "walked" when its source course is finished and its target course is started. */
+export const isWalked = (progress: RoadmapProgress, from: string, to: string) => isFinished(progress, from) && isStarted(progress, to)
+/** The reason an order edge exists, or undefined. */
+export const reasonOf = (from: string, to: string) => edgeList.find((edge) => edge[0] === from && edge[1] === to)?.[2]
+/** First chapter of `id` that is not done yet, or undefined once the course is finished. */
+export const firstOpenChapter = (progress: RoadmapProgress, id: string) => courses[id].chapters.find((chapter) => !progress?.[id]?.includes(chapter.id))
 /** Every course on a path through `id`: all it needs and all it opens. */
 export function chainOf(id: string) {
   const seen = new Set([id])

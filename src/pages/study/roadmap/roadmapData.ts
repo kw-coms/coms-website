@@ -15,28 +15,24 @@ export interface RoadmapTrack {
 
 /** Clockwise order on the map; the first track is centred at ROADMAP_FIRST_TRACK_ANGLE degrees (0 = right, 90 = down). */
 export const ROADMAP_TRACKS: RoadmapTrack[] = [
-  { id: 'security', title: '보안', note: '기초를 익힌 뒤 분야별로 깊게 간다', courses: ['misc', 'security', 'log-analysis', 'forensics', 'system-hacking', 'pwnable', 'reversing', 'app-hacking', 'web-hacking'] },
-  { id: 'dev', title: '개발', note: '코드를 쓰고 앱과 데이터를 만든다', courses: ['web', 'app', 'c', 'python', 'sql', 'java'] },
+  { id: 'security', title: '보안', note: '기초를 익힌 뒤 분야별로 깊게 간다', courses: ['security', 'misc', 'log-analysis', 'forensics', 'system-hacking', 'app-hacking', 'web-hacking', 'reversing', 'pwnable'] },
+  { id: 'dev', title: '개발', note: '코드를 쓰고 앱과 데이터를 만든다', courses: ['c', 'web', 'app', 'python', 'sql', 'java'] },
   { id: 'hardware', title: '하드웨어', note: '회로를 직접 만지고 코드로 움직인다', courses: ['arduino'] },
   { id: 'ai', title: 'AI', note: 'AI에게 일을 맡기는 법', courses: ['prompt'] },
   { id: 'tools', title: '협업·도구', note: '함께 일하는 기본 도구', courses: ['git'] },
 ]
-export const ROADMAP_FIRST_TRACK_ANGLE = 28
+export const ROADMAP_FIRST_TRACK_ANGLE = 16
 
-/** [from, to, why]. An edge inside one track is drawn solid, an edge between tracks dashed. */
+/** [from, to, why]. An edge inside one track is drawn solid, an edge between tracks dashed. The reasons cite chapters of studyOutline.ts. */
 export const ROADMAP_EDGES: ReadonlyArray<readonly [string, string, string]> = [
-  ['web', 'app', '화면을 만들어 본 뒤 앱의 화면과 상태로'],
-  ['python', 'sql', '변수와 반복을 안 뒤 데이터 조회'],
-  ['security', 'web-hacking', '보안 기초(HTTP·세션)를 먼저'],
-  ['web', 'web-hacking', '웹 구조를 알아야 공격 지점이 보인다'],
-  ['security', 'app-hacking', '보안 기초를 먼저'],
-  ['app', 'app-hacking', '앱 구조를 알아야 분석할 수 있다'],
-  ['security', 'system-hacking', '보안 기초를 먼저'],
-  ['c', 'system-hacking', '메모리와 포인터 이해가 바탕'],
-  ['system-hacking', 'pwnable', '권한·프로세스를 안 뒤 메모리 버그로'],
-  ['pwnable', 'reversing', '메모리와 디스어셈블리를 안 뒤 크랙미로'],
-  ['security', 'log-analysis', '공격 흔적을 읽으려면 보안 기초'],
-  ['python', 'log-analysis', '로그를 Python으로 집계'],
-  ['security', 'forensics', '보안 기초를 먼저'],
-  ['python', 'misc', '자동화에 Python을 쓴다'],
+  ['security', 'web-hacking', '보안 기초 2장 웹 요청과 세션, 3장 접근 권한 확인이 웹 해킹 2~4장의 바탕'],
+  ['web', 'web-hacking', '웹 기초에서 만든 요청과 응답을 웹 해킹 2장 HTTP 심화에서 이어서 읽는다'],
+  ['security', 'app-hacking', '보안 기초 8장 앱 해킹 기초와 권한·저장소 점검이 앱 해킹 4장 로컬 저장소의 입문'],
+  ['reversing', 'app-hacking', '앱 해킹 3장 디컴파일 읽기와 7장 난독화 복원은 리버싱의 어셈블리·정적 분석 위에 선다'],
+  ['security', 'system-hacking', '보안 기초 3장 접근 권한 확인이 시스템 해킹 2~3장 권한 모델의 입문'],
+  ['security', 'log-analysis', '보안 기초 4장 로그와 변경 점검, 9장 로그 분석이 로그 분석 2·4장의 입문'],
+  ['security', 'forensics', '보안 기초 11장 디지털 포렌식의 해시와 증거 순서가 포렌식 1장의 입문'],
+  ['security', 'misc', '보안 기초 13장 Misc와 파일 형식·인코딩 읽기가 MISC 2·4장의 입문'],
+  ['c', 'reversing', 'C 기초 7장 포인터와 8장 구조체가 리버싱 2장 어셈블리 읽기의 바탕'],
+  ['reversing', 'pwnable', '리버싱 8장이 익스플로잇은 포너블에서 이어진다고 안내한다'],
 ]

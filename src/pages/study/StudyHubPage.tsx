@@ -1,5 +1,5 @@
 import PageHeading from '../../components/PageHeading'
-import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type MouseEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../contexts/useAuth'
@@ -16,6 +16,9 @@ import { studyProgressKey } from './progress/useCourseProgress'
 import { readProgress } from './exercises/progress'
 import './study.css'
 import './roadmap/roadmap.css'
+import MapBoundary from './roadmap/MapBoundary'
+import { PHONE_QUERY, useMedia } from './roadmap/useMedia'
+import { sanitizeProgress, type RoadmapStatus } from './roadmap/roadmapModel'
 
 const StudyRoadmap = lazy(() => import('./roadmap/StudyRoadmap'))
 const StudyPracticeSummary = lazy(() => import('./exercises/StudyPracticeSummary'))
@@ -64,22 +67,35 @@ function studiesWithResume() {
 }
 
 const VIEW_KEY = 'coms-study-hub-view'
-const readView = () => { try { return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'map' } catch { return 'map' } }
+const readView = (): 'map' | 'list' | null => { try { const stored = localStorage.getItem(VIEW_KEY); return stored === 'list' || stored === 'map' ? stored : null } catch { return null } }
 
 export default function StudyHubPage() {
   // Decided before the lazy summaries arrive, so each card reserves its "이어서 풀기" row only when it will be shown.
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const memberId = String(user?.studentId ?? '')
   const progress = useQuery({ queryKey: studyProgressKey(memberId), queryFn: listStudyCourseProgress, enabled: Boolean(memberId) })
-  const byCourse = new Map(progress.data?.map((entry) => [entry.courseId, entry]))
-  const nextChapter = progress.data?.filter((entry) => entry.chapters.length > 0).map((entry) => ({
+  // The reply is checked before use: anything but a list of rows counts as a failed load instead of crashing the page.
+  const rows = Array.isArray(progress.data) ? progress.data : []
+  const byCourse = new Map(rows.map((entry) => [entry.courseId, entry]))
+  const nextChapter = rows.filter((entry) => entry.chapters.length > 0).map((entry) => ({
     id: entry.courseId,
     section: studyOutline[entry.courseId]?.find((chapter) => !entry.chapters.includes(chapter.id)),
   })).find((entry) => entry.section)
-  // Guests (and a failed fetch) get the map without progress; a member whose rows are still loading sees it unmarked until they arrive.
-  const roadmapProgress = !user || progress.isError ? null : Object.fromEntries((progress.data ?? []).map((entry) => [entry.courseId, entry.chapters]))
-  const [view, setView] = useState<'map' | 'list'>(readView)
-  const chooseView = (next: 'map' | 'list') => { setView(next); try { localStorage.setItem(VIEW_KEY, next) } catch { /* private mode: the choice just is not remembered */ } }
+  // What the map may show: nothing while the account or the rows load, a retry on failure, the login hint only for guests.
+  const roadmapProgress = user && progress.isSuccess ? sanitizeProgress(progress.data) : null
+  const roadmapStatus: RoadmapStatus = authLoading ? 'loading' : !user ? 'guest' : progress.isError || (progress.isSuccess && !roadmapProgress) ? 'error' : roadmapProgress ? 'ready' : 'loading'
+  const phone = useMedia(PHONE_QUERY)
+  const [stored, setStored] = useState(readView)
+  // Phones start on the card list (the tree is one tap away); wider screens start on the map.
+  const view: 'map' | 'list' = stored ?? (phone ? 'list' : 'map')
+  const chooseView = (next: 'map' | 'list') => { setStored(next); try { localStorage.setItem(VIEW_KEY, next) } catch { /* private mode: the choice just is not remembered */ } }
+  // On a phone the tree replaces the cards instead of repeating all eighteen courses under it.
+  const hideCards = phone && view === 'map'
+  const goList = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault()
+    if (hideCards) chooseView('list')
+    window.setTimeout(() => { const list = document.getElementById('study-hub-list'); list?.focus({ preventScroll: true }); list?.scrollIntoView({ block: 'start' }) }, 60)
+  }
   const groups = useQuery({ queryKey: [...GROUPS_KEY, user?.studentId], queryFn: () => listStudyGroups() })
   const resumable = studiesWithResume()
   const hasProgress = resumable.size > 0
@@ -98,6 +114,7 @@ export default function StudyHubPage() {
           <ArrowRight size={18} aria-hidden="true" /><span><b>강의 이어가기</b> {STUDIES.find((study) => study.id === nextChapter.id)?.title} · {nextChapter.section.title}</span>
         </Link>}
         <section className="rm-section" aria-labelledby="study-roadmap-title">
+          <a className="rm-skip" href="#study-hub-list" onClick={goList}>강의 목록으로 이동</a>
           <div className="rm-section-head">
             <div><h2 id="study-roadmap-title">스터디 지도</h2><p>선으로 이어진 순서대로 가면 돼요. 과정을 누르면 자세히 볼 수 있어요.</p></div>
             <div className="rm-seg" role="group" aria-label="보기 방식">
@@ -105,7 +122,9 @@ export default function StudyHubPage() {
               <button type="button" aria-pressed={view === 'list'} onClick={() => chooseView('list')}>목록</button>
             </div>
           </div>
-          {view === 'map' && <Suspense fallback={<div className="rm"><div className="rm-stage" aria-hidden="true" /></div>}><StudyRoadmap progress={roadmapProgress} /></Suspense>}
+          {view === 'map' && <MapBoundary onList={() => chooseView('list')}>
+            <Suspense fallback={<div className="rm"><div className="rm-stage" aria-hidden="true" /></div>}><StudyRoadmap status={roadmapStatus} progress={roadmapProgress} onRetry={() => { void progress.refetch() }} /></Suspense>
+          </MapBoundary>}
         </section>
         <Link to="/study/algorithms" className="study-overview-resume study-algorithm-link">
           <Code2 size={18} aria-hidden="true" />
@@ -115,11 +134,11 @@ export default function StudyHubPage() {
         <Link to="/study/ctf" className="study-overview-resume study-algorithm-link">
           <Flag size={18} aria-hidden="true" /><span><b>CTF 문제실</b> 문제 자료 분석 · 플래그 제출</span><ArrowRight size={16} aria-hidden="true" />
         </Link>
-        <nav className="study-hub-track-links" aria-label="스터디 분야">
+        <nav id="study-hub-list" tabIndex={-1} className="study-hub-track-links" aria-label="스터디 분야" hidden={hideCards}>
           {tracks.map((track) => <a key={track.id} href={`#study-track-${track.id}`}>{track.title}</a>)}
           <a href="#study-track-certifications">자격증 준비</a>
         </nav>
-        {tracks.map((track) => <section key={track.id} className="study-hub-track" aria-labelledby={`study-track-${track.id}`}>
+        {tracks.map((track) => <section key={track.id} className="study-hub-track" aria-labelledby={`study-track-${track.id}`} hidden={hideCards}>
           <div className="study-hub-track-head"><h2 id={`study-track-${track.id}`}>{track.title}</h2><p>{track.note}</p></div>
           <ul className="study-hub-grid">{STUDIES.filter((study) => track.ids.includes(study.id)).map((study) => {
             const record = byCourse.get(study.id)
