@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query'
 import type { GroupCard, GroupMessage, GroupStatus, RateRow } from '../../../services/studyGroupApi'
 
 export const GROUPS_KEY = ['study-groups']
@@ -28,4 +29,12 @@ export function mergeMessages(previous: GroupMessage[], incoming: GroupMessage[]
     }
   }
   return [...byId.values()].sort((a, b) => a.id - b.id)
+}
+
+/** Leaving (or being refused) drops what the group's private screens had cached, so none of it can be drawn again. */
+export function clearPrivateGroupQueries(client: QueryClient, groupId: number) {
+  const priv = ['events', 'polls', 'chat', 'notices', 'sessions', 'session', 'materials', 'members']
+  client.removeQueries({ predicate: query => query.queryKey[0] === 'study' && query.queryKey[1] === groupId && (query.queryKey.length === 3 || priv.includes(String(query.queryKey[3]))) })
+  // A poll opened on its own page (/meet/:id) is cached apart from the group.
+  client.removeQueries({ queryKey: ['meeting-polls', 'detail'] })
 }

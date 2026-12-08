@@ -205,7 +205,7 @@ public class StudyCourseProgressService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
     }
 
-    private static void requireCourse(String courseId) {
+    static void requireCourse(String courseId) {
         if (!CHAPTERS.containsKey(courseId)) throw badRequest("지원하지 않는 스터디 과목입니다.");
     }
 

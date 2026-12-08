@@ -51,7 +51,17 @@ public class StudyGroupController {
     }
 
     @PostMapping("/{id}/join")
-    public MemberView joinStudyGroup(@PathVariable Long id, Authentication auth) { return studies.join(id, auth.getName()); }
+    public MemberView joinStudyGroup(@PathVariable Long id, @Valid @RequestBody(required = false) JoinWrite write, Authentication auth) {
+        return studies.join(id, auth.getName(), write == null ? null : write.invite());
+    }
+
+    @PutMapping("/{id}/hidden")
+    public View hideStudyGroup(@PathVariable Long id, @Valid @RequestBody HiddenWrite write, Authentication auth) {
+        return studies.setHidden(id, write.hidden(), auth.getName());
+    }
+
+    @PostMapping("/{id}/invite-code")
+    public View rotateInviteCode(@PathVariable Long id, Authentication auth) { return studies.rotateInviteCode(id, auth.getName()); }
 
     @DeleteMapping("/{id}/members/me")
     public ResponseEntity<Void> leaveStudyGroup(@PathVariable Long id, Authentication auth) {
@@ -75,6 +85,11 @@ public class StudyGroupController {
     public ResponseEntity<Void> removeStudyMember(@PathVariable Long id, @PathVariable String studentId, Authentication auth) {
         studies.removeMember(id, studentId, auth.getName());
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/members/{studentId}/restore")
+    public MemberView restoreStudyMember(@PathVariable Long id, @PathVariable String studentId, Authentication auth) {
+        return studies.restoreMember(id, studentId, auth.getName());
     }
 
     @GetMapping("/{id}/interest")

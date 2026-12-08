@@ -21,6 +21,8 @@ public record MeetingPollSummaryResponse(
         int slotMinutes,
         LocalDateTime createdAt,
         int participantCount,
-        boolean answered
+        boolean answered,
+        Long studyGroupId,
+        boolean confirmed
 ) {
 }

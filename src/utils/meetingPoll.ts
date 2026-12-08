@@ -19,6 +19,8 @@ export type MeetingPollSummary = {
   createdAt?: string
   participantCount: number
   answered: boolean
+  studyGroupId?: number | null
+  confirmed?: boolean
 }
 
 export type MeetingPollParticipant = { name: string; mine: boolean; slots: string }

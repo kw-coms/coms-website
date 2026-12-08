@@ -19,4 +19,8 @@ public interface MeetingPollAvailabilityRepository extends JpaRepository<Meeting
     void deleteByPollIdAndStudentId(Long pollId, String studentId);
 
     void deleteByStudentId(String studentId);
+
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true, flushAutomatically = true)
+    @org.springframework.data.jpa.repository.Query("delete from MeetingPollAvailability a where a.studentId = :studentId and a.pollId in (select p.id from MeetingPoll p where p.studyGroupId = :groupId)")
+    void deleteByStudentIdInGroup(@org.springframework.data.repository.query.Param("groupId") Long groupId, @org.springframework.data.repository.query.Param("studentId") String studentId);
 }

@@ -8,6 +8,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -20,6 +25,9 @@ import java.util.stream.Collectors;
 public class StudyGroupService {
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final Set<String> DAYS = Set.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN");
+    private static final List<String> WEEK = List.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN");
+    private static final List<String> WEEK_KO = List.of("월", "화", "수", "목", "금", "토", "일");
+    private static final SecureRandom RANDOM = new SecureRandom();
     private static final Set<String> BANDS = Set.of("MORNING", "AFTERNOON", "EVENING", "NIGHT");
     private final StudyGroupRepository groups;
     private final StudyGroupMemberRepository memberships;
@@ -29,12 +37,13 @@ public class StudyGroupService {
     private final PermissionService permissions;
     private final NotificationService notifications;
     private final GroupRoomService room;
+    private final MeetingPollService polls;
     private final Clock clock;
 
     public StudyGroupService(StudyGroupRepository groups, StudyGroupMemberRepository memberships,
                              StudyInterestRepository interests, MemberRepository members,
                              StudyAccessService access, PermissionService permissions,
-                             NotificationService notifications, GroupRoomService room, Clock clock) {
+                             NotificationService notifications, GroupRoomService room, MeetingPollService polls, Clock clock) {
         this.groups = groups;
         this.memberships = memberships;
         this.interests = interests;
@@ -43,6 +52,7 @@ public class StudyGroupService {
         this.permissions = permissions;
         this.notifications = notifications;
         this.room = room;
+        this.polls = polls;
         this.clock = clock;
     }
 
@@ -50,13 +60,15 @@ public class StudyGroupService {
     public List<Card> list(String actorId, String sort, StudyGroup.Kind kind) {
         Member actor = actorId == null ? null : members.findByStudentId(actorId).orElse(null);
         boolean signedIn = actor != null;
+        Set<Long> joined = signedIn ? memberships.findByStudentIdAndStatus(actorId, StudyGroupMember.Status.APPROVED).stream()
+                .map(StudyGroupMember::getGroupId).collect(Collectors.toSet()) : Set.of();
+        boolean officer = signedIn && permissions.has(actor, Permission.ACTIVITY_WRITE);
         List<StudyGroup> visible = groups.findAllByOrderByCreatedAtDescIdDesc().stream()
                 .filter(g -> g.getKind() == kind)
+                .filter(g -> !g.isHidden() || officer || joined.contains(g.getId()))
                 .filter(g -> signedIn || g.getStatus() == StudyGroup.Status.RECRUITING || g.getStatus() == StudyGroup.Status.ACTIVE)
                 .toList();
         Map<String, String> names = names(visible.stream().map(StudyGroup::getLeaderStudentId).filter(Objects::nonNull).toList());
-        Set<Long> joined = signedIn ? memberships.findByStudentIdAndStatus(actorId, StudyGroupMember.Status.APPROVED).stream()
-                .map(StudyGroupMember::getGroupId).collect(Collectors.toSet()) : Set.of();
         Map<Long, Long> unread = room.unreadCounts(actor, joined);
         List<Card> result = visible.stream().map(g -> card(g, names, signedIn, joined.contains(g.getId()) && actor.getRole().isAtLeast(Member.Role.USER) ? unread.getOrDefault(g.getId(), 0L) : null)).toList();
         if (!signedIn || !"interest".equals(sort)) return result;
@@ -68,7 +80,11 @@ public class StudyGroupService {
         StudyGroup group = access.requireGroup(id);
         boolean manager = access.isManager(id, actorId);
         StudyGroupMember membership = memberships.findByGroupIdAndStudentId(id, actorId).orElse(null);
+        if (group.isHidden() && !manager && (membership == null || membership.getStatus() == StudyGroupMember.Status.REMOVED) && !permissions.has(access.requireMember(actorId), Permission.ACTIVITY_WRITE))
+            throw notFound();
         StudyInterest own = interests.findByGroupIdAndStudentId(id, actorId).orElse(null);
+        // The video-meeting link lets anyone who has it walk in, so only participants get it.
+        boolean participant = access.isApprovedMember(id, actorId);
         InterestSummary summary = interestSummary(id, manager);
         return new View(group.getId(), group.getName(), group.getDescription(), tags(group.getTopicTags()),
                 group.getLeaderStudentId(), group.getLeaderStudentId() == null ? "리더 없음" : name(group.getLeaderStudentId()),
@@ -76,10 +92,14 @@ public class StudyGroupService {
                 group.getCapacity(), group.getStatus(), group.getCreatedBy(), group.getCreatedAt(), group.getUpdatedAt(),
                 summary.total(), summary, membership == null ? null : memberView(membership, name(actorId)),
                 own == null ? null : new InterestOwn(slots(own.getPreferredSlots()), own.getLevel()), manager, group.getVersion(),
-                group.getKind(), access.isApprovedMember(id, actorId) ? room.unreadCounts(members.findByStudentId(actorId).orElse(null), List.of(id)).getOrDefault(id, 0L) : null);
+                group.getKind(), access.isApprovedMember(id, actorId) ? room.unreadCounts(members.findByStudentId(actorId).orElse(null), List.of(id)).getOrDefault(id, 0L) : null,
+                group.getJoinMode(), days(group.getScheduleDays()), group.getStartTime(), participant ? group.getOnlineUrl() : null, group.getLevel(),
+                group.getRoadmapNodeId(), manager ? group.getInviteCode() : null, group.isHidden());
     }
 
     public View create(Write write, String actorId, boolean direct) {
+        // A CLUB opens straight into recruiting for any full member; a STUDY still goes through a proposal.
+        boolean immediate = direct || write.kind() == StudyGroup.Kind.CLUB;
         String leaderId = direct && write.leaderStudentId() != null && !write.leaderStudentId().isBlank()
                 ? write.leaderStudentId().trim() : actorId;
         if (direct && !leaderId.equals(actorId)) requireActivityWrite(access.requireMember(actorId));
@@ -87,11 +107,11 @@ public class StudyGroupService {
         if (direct && leaderId.equals(actorId)) requireActivityWrite(leaderAccount);
         requireFullMember(leaderAccount);
         StudyGroup group = new StudyGroup();
-        applyWrite(group, write);
         if (write.kind() != null) group.setKind(write.kind());
+        applyWrite(group, write);
         group.setLeaderStudentId(leaderAccount.getStudentId());
         group.setCreatedBy(actorId);
-        group.setStatus(direct ? StudyGroup.Status.RECRUITING : StudyGroup.Status.PROPOSED);
+        group.setStatus(immediate ? StudyGroup.Status.RECRUITING : StudyGroup.Status.PROPOSED);
         group = groups.saveAndFlush(group);
         StudyGroupMember leader = new StudyGroupMember();
         leader.setGroupId(group.getId());
@@ -170,27 +190,52 @@ public class StudyGroupService {
         return view(id, actorId);
     }
 
-    public MemberView join(Long id, String actorId) {
+    public MemberView join(Long id, String actorId, String invite) {
         StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
         Member actor = access.requireMember(actorId);
         requireFullMember(actor);
-        if (group.getStatus() != StudyGroup.Status.RECRUITING && group.getStatus() != StudyGroup.Status.ACTIVE)
+        if (group.isHidden() || (group.getStatus() != StudyGroup.Status.RECRUITING && group.getStatus() != StudyGroup.Status.ACTIVE))
             throw conflict("현재 가입 신청을 받지 않습니다.");
-        if (memberships.findByGroupIdAndStudentId(id, actorId).isPresent()) throw conflict("이미 가입하거나 신청한 스터디입니다.");
+        StudyGroupMember existing = memberships.findByGroupIdAndStudentId(id, actorId).orElse(null);
+        if (existing != null && existing.getStatus() == StudyGroupMember.Status.REMOVED)
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "리더가 제거한 멤버는 리더가 복원하기 전까지 다시 가입할 수 없습니다.");
+        if (existing != null) throw conflict("이미 가입하거나 신청한 스터디입니다.");
+        if (group.getJoinMode() == StudyGroup.JoinMode.INVITE && !inviteMatches(group.getInviteCode(), invite))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "초대 코드가 올바르지 않습니다.");
+        boolean immediate = group.getJoinMode() != StudyGroup.JoinMode.APPROVAL;
+        if (immediate) checkCapacity(group);
         StudyGroupMember row = new StudyGroupMember();
         row.setGroupId(id);
         row.setStudentId(actorId);
         row.setJoinedAt(LocalDateTime.now(clock));
+        if (immediate) row.setStatus(StudyGroupMember.Status.APPROVED);
         memberships.saveAndFlush(row);
-        notifications.notifyStudy(group.getLeaderStudentId(), actorId, id, actor.getName() + "님이 스터디 가입을 신청했습니다.");
+        notifications.notifyStudy(group.getLeaderStudentId(), actorId, id,
+                actor.getName() + (immediate ? "님이 참여했습니다." : "님이 가입을 신청했습니다."));
         return memberView(row, actor.getName());
+    }
+
+    public View setHidden(Long id, boolean hidden, String actorId) {
+        StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
+        requireActivityWrite(access.requireMember(actorId));
+        group.setHidden(hidden);
+        return view(groups.saveAndFlush(group).getId(), actorId);
+    }
+
+    public View rotateInviteCode(Long id, String actorId) {
+        StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
+        access.requireManager(id, actorId);
+        group.setInviteCode(newInviteCode());
+        return view(groups.saveAndFlush(group).getId(), actorId);
     }
 
     public void leave(Long id, String actorId) {
         StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
         if (actorId.equals(group.getLeaderStudentId())) throw conflict("리더를 교체한 뒤 탈퇴할 수 있습니다.");
         StudyGroupMember row = memberships.findByGroupIdAndStudentId(id, actorId).orElseThrow(() -> notFound());
+        if (row.getStatus() == StudyGroupMember.Status.REMOVED) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "리더가 제거한 멤버입니다.");
         memberships.delete(row);
+        polls.dropAnswersInGroup(id, actorId);
     }
 
     @Transactional(readOnly = true)
@@ -227,7 +272,32 @@ public class StudyGroupService {
         StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
         access.requireManager(id, actorId);
         if (studentId.equals(group.getLeaderStudentId())) throw conflict("리더를 교체한 뒤 제거할 수 있습니다.");
-        memberships.findByGroupIdAndStudentId(id, studentId).ifPresent(memberships::delete);
+        StudyGroupMember row = memberships.findByGroupIdAndStudentId(id, studentId).orElse(null);
+        if (row == null || row.getStatus() == StudyGroupMember.Status.REMOVED) return;
+        if (row.getStatus() == StudyGroupMember.Status.PENDING) {
+            memberships.delete(row);
+            return;
+        }
+        // The row stays as REMOVED so an open group or a still-valid link cannot take the member straight back.
+        row.setStatus(StudyGroupMember.Status.REMOVED);
+        memberships.save(row);
+        if (group.getInviteCode() != null) group.setInviteCode(newInviteCode());
+        polls.dropAnswersInGroup(id, studentId);
+    }
+
+    /** The leader (or an officer who manages the group) lets a removed member back in. */
+    public MemberView restoreMember(Long id, String studentId, String actorId) {
+        StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
+        access.requireManager(id, actorId);
+        if (group.getStatus() == StudyGroup.Status.ENDED) throw conflict("종료된 스터디입니다.");
+        StudyGroupMember row = memberships.findByGroupIdAndStudentId(id, studentId).orElseThrow(() -> notFound());
+        if (row.getStatus() != StudyGroupMember.Status.REMOVED) throw conflict("제거된 멤버만 복원할 수 있습니다.");
+        requireFullMember(access.requireMember(studentId));
+        checkCapacity(group);
+        row.setStatus(StudyGroupMember.Status.APPROVED);
+        row.setJoinedAt(LocalDateTime.now(clock));
+        notifications.notifyStudy(studentId, actorId, id, "스터디 멤버로 복원되었습니다.");
+        return memberView(memberships.save(row), name(studentId));
     }
 
     @Transactional(readOnly = true)
@@ -314,7 +384,7 @@ public class StudyGroupService {
         String leaderName = leaderId == null ? "리더 없음" : leaderNames.getOrDefault(leaderId, "탈퇴한 회원");
         return new Card(group.getId(), group.getName(), tags(group.getTopicTags()), group.getSchedule(),
                 leaderName, group.getStatus(), signedIn ? interests.countByGroupId(group.getId()) : null,
-                group.getKind(), unread);
+                group.getKind(), unread, group.getJoinMode(), group.getLevel(), group.isHidden());
     }
 
     private void applyWrite(StudyGroup group, Write write) {
@@ -340,7 +410,74 @@ public class StudyGroupService {
         group.setPlace(text(write.place(), 200, false));
         if (write.capacity() != null && write.capacity() < 1) throw badRequest("정원은 1명 이상이어야 합니다.");
         group.setCapacity(write.capacity());
+        applyCustom(group, write);
     }
+
+    /** Opening options. A null field keeps the stored value, so older clients that never send them change nothing. */
+    private void applyCustom(StudyGroup group, Write write) {
+        if (write.joinMode() != null) {
+            boolean wasInvite = group.getJoinMode() == StudyGroup.JoinMode.INVITE;
+            group.setJoinMode(write.joinMode());
+            // A link belongs to one stretch of invite mode: leaving the mode drops it, coming back makes a new one.
+            if (write.joinMode() != StudyGroup.JoinMode.INVITE) group.setInviteCode(null);
+            else if (!wasInvite || group.getInviteCode() == null) group.setInviteCode(newInviteCode());
+        }
+        if (write.scheduleDays() != null) {
+            if (write.scheduleDays().size() > 7) throw badRequest("요일이 올바르지 않습니다.");
+            Set<String> picked = new HashSet<>();
+            for (String day : write.scheduleDays()) {
+                if (day == null || !DAYS.contains(day)) throw badRequest("요일이 올바르지 않습니다.");
+                picked.add(day);
+            }
+            group.setScheduleDays(picked.isEmpty() ? null : WEEK.stream().filter(picked::contains).collect(Collectors.joining(",")));
+        }
+        if (write.startTime() != null) {
+            String time = write.startTime().trim();
+            if (!time.isEmpty() && !time.matches("([01][0-9]|2[0-3]):[0-5][0-9]")) throw badRequest("시작 시각은 HH:mm 형식이어야 합니다.");
+            group.setStartTime(time.isEmpty() ? null : time);
+        }
+        if (write.onlineUrl() != null) group.setOnlineUrl(httpsUrl(write.onlineUrl().trim()));
+        if (write.level() != null) {
+            String level = write.level().trim();
+            try { group.setLevel(level.isEmpty() || "NONE".equals(level) ? null : StudyInterest.Level.valueOf(level)); }
+            catch (IllegalArgumentException e) { throw badRequest("수준이 올바르지 않습니다."); }
+        }
+        if (write.roadmapNodeId() != null) {
+            String node = write.roadmapNodeId().trim();
+            if (!node.isEmpty() && group.getKind() != StudyGroup.Kind.STUDY) throw badRequest("스터디 지도는 스터디에만 연결할 수 있습니다.");
+            if (!node.isEmpty()) StudyCourseProgressService.requireCourse(node);
+            group.setRoadmapNodeId(node.isEmpty() ? null : node);
+        }
+        if (group.getSchedule() == null && group.getScheduleDays() != null) {
+            String when = days(group.getScheduleDays()).stream().map(d -> WEEK_KO.get(WEEK.indexOf(d))).collect(Collectors.joining("·"));
+            group.setSchedule("매주 " + when + (group.getStartTime() == null ? "" : " " + group.getStartTime()));
+        }
+    }
+
+    private static String httpsUrl(String value) {
+        if (value.isEmpty()) return null;
+        try {
+            URI uri = new URI(value);
+            if (value.length() > 300 || value.chars().anyMatch(Character::isWhitespace) || !"https".equalsIgnoreCase(uri.getScheme())
+                    || uri.getHost() == null || uri.getUserInfo() != null) throw badRequest("온라인 주소는 https:// 로 시작하는 주소여야 합니다.");
+        } catch (URISyntaxException e) {
+            throw badRequest("온라인 주소는 https:// 로 시작하는 주소여야 합니다.");
+        }
+        return value;
+    }
+
+    private static String newInviteCode() {
+        byte[] bytes = new byte[24];
+        RANDOM.nextBytes(bytes);
+        return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private static boolean inviteMatches(String stored, String given) {
+        if (stored == null || given == null) return false;
+        return MessageDigest.isEqual(stored.getBytes(StandardCharsets.UTF_8), given.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static List<String> days(String raw) { return raw == null || raw.isBlank() ? List.of() : List.of(raw.split(",")); }
 
     private static String text(String value, int max, boolean required) {
         String result = value == null ? "" : value.trim();

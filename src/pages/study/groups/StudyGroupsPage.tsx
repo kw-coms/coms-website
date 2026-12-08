@@ -9,9 +9,14 @@ import { groupCounts, GROUPS_KEY } from './studyGroupHelpers'
 import { GroupCards } from './StudyGroupCards'
 import './studyGroups.css'
 
+const dayKeys = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
+const dayNames = ['월', '화', '수', '목', '금', '토', '일']
 const emptyForm: GroupWrite = { name: '', description: '', topicTags: [], term: '', schedule: '', place: '', capacity: null }
 
-function ProposalForm({ onCreated, onCancel, direct, kind, noun }: { onCreated: (id: number) => void; onCancel: () => void; direct: boolean; kind: GroupKind; noun: string }) {
+function ProposalForm({ onCreated, onCancel, direct, kind: initialKind }: { onCreated: (id: number, kind: GroupKind) => void; onCancel: () => void; direct: boolean; kind: GroupKind }) {
+  const [kind, setKind] = useState<GroupKind>(initialKind)
+  const noun = kind === 'CLUB' ? '소모임' : '스터디'
+  const immediate = direct || kind === 'CLUB'
   const { user } = useAuth()
   const [value, setValue] = useState<GroupWrite>(emptyForm)
   const [tags, setTags] = useState('')
@@ -22,12 +27,14 @@ function ProposalForm({ onCreated, onCancel, direct, kind, noun }: { onCreated: 
     setPending(true); setError('')
     try {
       const result = await createStudyGroup({ ...value, kind, topicTags: tags.split(',').map(tag => tag.trim()).filter(Boolean) }, direct)
-      onCreated(result.id)
+      onCreated(result.id, kind)
     } catch (cause) { setError(cause instanceof Error ? cause.message : "모임 정보를 저장하지 못했습니다.") }
     finally { setPending(false) }
   }
   return <form className="study-group-form" onSubmit={submit}>
-    <h2>{direct ? `${noun} 바로 만들기` : `${noun} 제안하기`}</h2>
+    <h2>{direct ? `${noun} 바로 만들기` : `${noun} ${kind === 'CLUB' ? '만들기' : '제안하기'}`}</h2>
+    <label>종류 <select value={kind} onChange={event => setKind(event.target.value as GroupKind)}><option value="STUDY">스터디 (회차·출석·자료)</option><option value="CLUB">소모임 (공지·대화)</option></select>
+      <small>{immediate ? '만들면 바로 모집이 시작됩니다.' : '운영진이 승인하면 모집이 시작됩니다.'}</small></label>
     <label>이름 <input required maxLength={100} value={value.name} onChange={event => setValue({ ...value, name: event.target.value })} placeholder={kind === 'CLUB' ? '예: 보드게임 소모임' : '예: 웹 개발 스터디'} /></label>
     <label>소개 <textarea required maxLength={3000} rows={3} value={value.description} onChange={event => setValue({ ...value, description: event.target.value })} /></label>
     <label>주제 태그 <input maxLength={200} value={tags} onChange={event => setTags(event.target.value)} placeholder="React, 프론트엔드" /><small>쉼표로 구분해 주세요.</small></label>
@@ -39,9 +46,24 @@ function ProposalForm({ onCreated, onCancel, direct, kind, noun }: { onCreated: 
       <label>장소 <input value={value.place} onChange={event => setValue({ ...value, place: event.target.value })} placeholder="동아리방" /></label>
       <label>정원 <input type="number" min="1" value={value.capacity ?? ''} onChange={event => setValue({ ...value, capacity: event.target.value ? Number(event.target.value) : null })} placeholder="제한 없음" /></label>
     </div>
+    <div className="study-group-form-pair">
+      <label>가입 방식 <select value={value.joinMode ?? 'APPROVAL'} onChange={event => setValue({ ...value, joinMode: event.target.value as GroupWrite['joinMode'] })}>
+        <option value="APPROVAL">리더가 승인</option><option value="OPEN">바로 가입</option><option value="INVITE">초대 링크로만</option></select></label>
+      <label>수준 <select value={value.level ?? 'NONE'} onChange={event => setValue({ ...value, level: event.target.value as GroupWrite['level'] })}>
+        <option value="NONE">제한 없음</option><option value="BEGINNER">입문</option><option value="INTERMEDIATE">중급</option><option value="ADVANCED">심화</option></select></label>
+    </div>
+    <fieldset className="group-days"><legend>정기 모임 요일</legend>{dayKeys.map((day, index) => {
+      const on = value.scheduleDays?.includes(day) ?? false
+      return <button key={day} type="button" aria-label={`${dayNames[index]}요일`} aria-pressed={on}
+        onClick={() => setValue({ ...value, scheduleDays: on ? (value.scheduleDays ?? []).filter(item => item !== day) : [...(value.scheduleDays ?? []), day] })}>{dayNames[index]}</button>
+    })}</fieldset>
+    <div className="study-group-form-pair">
+      <label>시작 시각 <input type="time" value={value.startTime ?? ''} onChange={event => setValue({ ...value, startTime: event.target.value })} /></label>
+      <label>온라인 주소 <input type="url" pattern="https://.*" maxLength={300} value={value.onlineUrl ?? ''} onChange={event => setValue({ ...value, onlineUrl: event.target.value })} placeholder="https://" /><small>https 주소만 쓸 수 있습니다.</small></label>
+    </div>
     {direct && <label>리더 학번 <input required={user?.role === 'ASSOCIATE'} value={value.leaderStudentId ?? ''} onChange={event => setValue({ ...value, leaderStudentId: event.target.value })} placeholder={user?.role === 'ASSOCIATE' ? '정회원 학번 입력' : '비워 두면 본인'} /><small>정회원만 리더가 될 수 있습니다.</small></label>}
     {error && <p role="alert" className="ui-error">{error}</p>}
-    <div className="study-group-actions"><button disabled={pending} className="apple-action-primary" type="submit">{pending ? '저장 중…' : direct ? '모임 만들기' : '제안 등록'}</button><button className="apple-action-secondary" type="button" onClick={onCancel}>취소</button></div>
+    <div className="study-group-actions"><button disabled={pending} className="apple-action-primary" type="submit">{pending ? '저장 중…' : direct || kind === 'CLUB' ? '모임 만들기' : '제안 등록'}</button><button className="apple-action-secondary" type="button" onClick={onCancel}>취소</button></div>
   </form>
 }
 
@@ -62,9 +84,9 @@ export default function StudyGroupsPage() {
   const groups = query.data ?? []
   const counts = groupCounts(groups)
   const eligible = user && (user.role !== 'ASSOCIATE' || can('activity.write'))
-  function onCreated(id: number) {
+  function onCreated(id: number, created: GroupKind) {
     void queryClient.invalidateQueries({ queryKey: GROUPS_KEY })
-    navigate(`${base}/${id}`)
+    navigate(`${created === 'CLUB' ? '/groups' : '/study/groups'}/${id}`)
   }
   return <main className="study-groups-page">
     <div className="study-groups-inner">
@@ -72,7 +94,7 @@ export default function StudyGroupsPage() {
       <div className="study-groups-head"><div><PageHeading>{club ? '소모임' : '스터디 모임'}</PageHeading><p>{club ? '관심사가 같은 사람끼리 공지와 대화를 한곳에서 나누세요.' : '같이 배우고, 회차마다 출석과 자료를 모아 보세요.'}</p></div>
         {eligible && <div className="study-group-actions">{user.role !== 'ASSOCIATE' && <button className="apple-action-primary" onClick={() => { setDirect(false); setCreating(true) }}>{noun} 제안하기</button>}{can('activity.write') && <button className="apple-action-secondary" onClick={() => { setDirect(true); setCreating(true) }}>바로 만들기</button>}</div>}
       </div>
-      {creating && eligible && (direct || user.role !== 'ASSOCIATE') && <ProposalForm direct={direct} kind={kind} noun={noun} onCancel={() => setCreating(false)} onCreated={onCreated} />}
+      {creating && eligible && (direct || user.role !== 'ASSOCIATE') && <ProposalForm direct={direct} kind={kind} onCancel={() => setCreating(false)} onCreated={onCreated} />}
       {!user && <p className="study-group-note">모집 중인 {club ? '소모임' : '스터디'}에 참여하려면 <Link to="/login">로그인</Link>해 주세요.</p>}
       <div className="study-group-counts"><span>진행 중 {counts.ACTIVE}</span><span>모집 중 {counts.RECRUITING}</span>{user && <span>제안 {counts.PROPOSED}</span>}</div>
       {user && <label className="study-group-sort">정렬 <select value={sort} onChange={event => setSort(event.target.value)}><option value="">최근순</option><option value="interest">관심 많은 순</option></select></label>}
