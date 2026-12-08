@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Download, ExternalLink, Trophy } from 'lucide-react'
 import { listExternalContests } from '../../services/contestApi'
+import { safeContestHref } from '../../utils/contestLinks'
 import {
   deleteClubActivity,
   deleteRecurringScheduleException,
@@ -387,8 +388,8 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
         </p>
         {eventSubtitle(event) && <p className="cal-row-sub">{eventSubtitle(event)}</p>}
         {event.description && <p className="cal-row-desc">{event.description}</p>}
-        {event.external && (
-          <a href={event.url} target="_blank" rel="noopener noreferrer" className="calendar-external-link">
+        {event.external && safeContestHref(event.url) && (
+          <a href={safeContestHref(event.url) ?? undefined} target="_blank" rel="noopener noreferrer" className="calendar-external-link">
             <ExternalLink size={13} aria-hidden="true" />
             대회 페이지 열기 (새 탭)
           </a>

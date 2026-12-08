@@ -47,3 +47,18 @@ export function recruitState(settings: RecruitSettingsLike, now = new Date()): R
   const left = minutesBetween(seoulToday(now), addDays(end.slice(0, 10), 0)) / 1440
   return { phase: 'open', label: left <= 0 ? '모집 중 · 오늘 마감' : `모집 중 · D-${left}`, canApply: true, offerAlert: false }
 }
+
+const KST_OFFSET_MS = 9 * 3_600_000
+const DAY_MS = 86_400_000
+const kstEpoch = (local: string) => Date.parse(`${minute(local)}:00+09:00`)
+
+/**
+ * The next moment (epoch ms) the label can change for a PERIOD recruit: its start, its end, or the next Seoul
+ * midnight (the "D-n" count). Null when nothing can change on its own (other modes, or a broken period).
+ */
+export function nextRecruitBoundary(settings: RecruitSettingsLike, nowMs: number): number | null {
+  if (settings.recruitMode !== 'PERIOD' || !settings.recruitStartAt || !settings.recruitEndAt) return null
+  const nextMidnight = (Math.floor((nowMs + KST_OFFSET_MS) / DAY_MS) + 1) * DAY_MS - KST_OFFSET_MS
+  const later = [kstEpoch(settings.recruitStartAt), kstEpoch(settings.recruitEndAt), nextMidnight].filter((at) => Number.isFinite(at) && at > nowMs)
+  return later.length ? Math.min(...later) : null
+}

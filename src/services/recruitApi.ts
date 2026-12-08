@@ -31,16 +31,13 @@ export function subscribeRecruitAlert(payload: { email: string; name: string; co
   return request('/api/recruit-alerts', { method: 'POST', body: JSON.stringify(payload) })
 }
 
+// The token travels in the body, never in the URL: server and proxy logs would keep a query string.
 export function confirmRecruitAlert(token: string): Promise<{ message: string }> {
-  return request(`/api/recruit-alerts/confirm?token=${encodeURIComponent(token)}`, { method: 'POST' })
-}
-
-export function describeRecruitAlertUnsubscribe(token: string): Promise<{ active: boolean }> {
-  return request(`/api/recruit-alerts/unsubscribe?token=${encodeURIComponent(token)}`)
+  return request('/api/recruit-alerts/confirm', { method: 'POST', body: JSON.stringify({ token }) })
 }
 
 export function unsubscribeRecruitAlert(token: string): Promise<{ message: string }> {
-  return request(`/api/recruit-alerts/unsubscribe?token=${encodeURIComponent(token)}`, { method: 'POST' })
+  return request('/api/recruit-alerts/unsubscribe', { method: 'POST', body: JSON.stringify({ token }) })
 }
 
 export type RecruitAlertRow = {

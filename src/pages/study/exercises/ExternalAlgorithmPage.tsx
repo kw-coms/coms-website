@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams, Link } from 'react-router-dom'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
+import { safeContestHref } from '../../../utils/contestLinks'
 import PageHeading from '../../../components/PageHeading'
 import { listExternalAlgorithms } from '../../../services/externalAlgorithmApi'
 import { nextExternalContests } from '../../../services/contestApi'
@@ -49,12 +50,18 @@ export default function ExternalAlgorithmPage() {
     </header>
     {contests.data && contests.data.length > 0 && <section className="external-algorithm-contests" aria-label="다가오는 대회" data-testid="upcoming-contests">
       <h2>다가오는 대회</h2>
-      <ul>{contests.data.map((contest) => <li key={contest.url}>
-        <a href={contest.url} target="_blank" rel="noopener noreferrer" aria-label={`${contest.title} 대회 페이지 열기 (새 탭)`}>
+      <ul>{contests.data.map((contest) => {
+        const href = safeContestHref(contest.url)
+        const body = <>
           <span><strong>{contest.title}</strong><small>{displayTime.format(new Date(contest.startAt))} KST · {formatContestDuration(contest.startAt, contest.endAt)}</small></span>
-          <ExternalLink size={16} aria-hidden="true" />
-        </a>
-      </li>)}</ul>
+          {href && <ExternalLink size={16} aria-hidden="true" />}
+        </>
+        return <li key={contest.url}>
+          {href
+            ? <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`${contest.title} 대회 페이지 열기 (새 탭)`}>{body}</a>
+            : <div className="external-algorithm-contest-plain">{body}</div>}
+        </li>
+      })}</ul>
     </section>}
     <div className="external-algorithm-filters">
       <label>문제 검색<input type="search" value={search} onChange={(event) => change('q', event.target.value)} placeholder="제목 또는 태그" /></label>

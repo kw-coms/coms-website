@@ -56,3 +56,47 @@ assert.equal(events[15][0].startTime, '23:35')
 assert.equal(events[15][0].sourceLabel, 'CF')
 
 console.log('recruitState tests passed')
+
+// Two multi-day contests in one month keep distinct agenda keys, shared by all of a contest's day segments.
+{
+  const two = buildCalendarDayEvents({
+    calendarMonth: month,
+    externalContests: [
+      { source: 'CTFTIME', title: 'A', startAt: '2026-12-11T12:00:00Z', endAt: '2026-12-13T12:00:00Z', url: 'https://ctftime.org/event/1/' },
+      { source: 'CTFTIME', title: 'B', startAt: '2026-12-11T12:00:00Z', endAt: '2026-12-13T12:00:00Z', url: 'https://ctftime.org/event/2/' },
+    ],
+  })
+  const keys = (day) => two[day].map((e) => e.activityId)
+  assert.equal(new Set([...keys(11), ...keys(12), ...keys(13)]).size, 2)
+  assert.equal(keys(11)[0], keys(12)[0])
+}
+
+// A contest ending exactly at 00:00 KST (15:00Z) does not take the next day; the shown end time stays 00:00.
+{
+  const midnight = buildCalendarDayEvents({
+    calendarMonth: month,
+    externalContests: [{ source: 'CTFTIME', title: 'M', startAt: '2026-12-10T03:00:00Z', endAt: '2026-12-10T15:00:00Z', url: 'https://ctftime.org/event/3/' }],
+  })
+  assert.equal(midnight[10].length, 1)
+  assert.equal(midnight[11], undefined)
+  assert.equal(midnight[10][0].endTime, '00:00')
+}
+
+// Contest links: https on the two contest sites only.
+{
+  const { safeContestHref } = await import('../src/utils/contestLinks.ts')
+  assert.equal(safeContestHref('https://codeforces.com/contest/1'), 'https://codeforces.com/contest/1')
+  assert.equal(safeContestHref('https://ctftime.org/event/1/'), 'https://ctftime.org/event/1/')
+  for (const bad of ['javascript:alert(1)', 'http://codeforces.com/x', 'https://evil.example/', 'https://codeforces.com.evil.example/', 'https://u:p@ctftime.org/', '', null]) assert.equal(safeContestHref(bad), null, String(bad))
+}
+
+// The recruit page re-renders at the next boundary.
+{
+  const { nextRecruitBoundary } = await import('../src/utils/recruitState.ts')
+  const nowMs = Date.parse('2026-12-09T03:00:00Z')
+  const p = { recruitMode: 'PERIOD', recruitStartAt: '2026-12-20T09:00:00', recruitEndAt: '2026-12-27T18:00:00', recruitmentStatus: '' }
+  // Seoul midnight (2026-12-09T15:00Z) comes before the start.
+  assert.equal(nextRecruitBoundary(p, nowMs), Date.parse('2026-12-09T15:00:00Z'))
+  assert.equal(nextRecruitBoundary({ ...p, recruitMode: 'CLOSED' }, nowMs), null)
+  assert.equal(nextRecruitBoundary(p, Date.parse('2026-12-27T08:59:30Z')), Date.parse('2026-12-27T09:00:00Z'))
+}

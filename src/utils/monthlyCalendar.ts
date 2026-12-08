@@ -132,8 +132,11 @@ function addExternalContests(eventsByDay, contests: ExternalContestInput[], cale
   contests.forEach((contest) => {
     const start = kstParts(contest.startAt)
     const end = kstParts(contest.endAt)
+    // A contest that ends exactly at 00:00 KST does not take the next day: the day range ends one
+    // millisecond earlier (exclusive end), while the clock time shown stays the real end.
+    const lastMoment = kstParts(new Date(Math.max(Date.parse(contest.startAt), Date.parse(contest.endAt) - 1)).toISOString())
     const startDate = parseLocalDate(start.date)
-    const endDate = parseLocalDate(end.date)
+    const endDate = parseLocalDate(lastMoment.date)
     if (!startDate || !endDate) return
     const clamped = clampRange(startDate, endDate, calendarMonth)
     if (!clamped) return
@@ -145,6 +148,8 @@ function addExternalContests(eventsByDay, contests: ExternalContestInput[], cale
       pushDay(eventsByDay, current, {
         sourceType: 'external',
         external: true,
+        // One key for all day segments of a contest, so agenda lists show a multi-day contest once.
+        activityId: `ext:${contest.source}:${contest.url}`,
         id: `external-${contest.source}-${contest.url}-${dateKey}`,
         title: contest.title,
         date: dateKey,

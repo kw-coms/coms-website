@@ -23,6 +23,7 @@
 .external-algorithm-contests ul { list-style: none; margin: 0; padding: 0; border: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-hairline)); border-radius: 10px; overflow: hidden; }
 .external-algorithm-contests li + li { border-top: 1px solid var(--app-hairline); }
 .study-page .external-algorithm-contests a { display: grid; grid-template-columns: minmax(0,1fr) 16px; gap: 14px; align-items: center; min-height: 56px; padding: 8px 14px; color: var(--app-text); text-decoration: none; }
+.external-algorithm-contest-plain { min-height: 56px; padding: 8px 14px; color: var(--app-text); }
 .external-algorithm-contests a:hover { background: var(--app-surface-soft); }
 .external-algorithm-contests a:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -2px; }
 .external-algorithm-contests strong, .external-algorithm-contests small { display: block; overflow-wrap: anywhere; }

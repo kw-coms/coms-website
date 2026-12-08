@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { defaultSiteSettings, getPublicSiteSettings } from '../services/siteSettingsApi'
 import RecruitAlertSignup from '../components/RecruitAlertSignup'
 import RecruitFaq from '../components/RecruitFaq'
+import { useRecruitClock } from '../hooks/useRecruitClock'
 import { recruitState } from '../utils/recruitState'
 
 const INTEREST_OPTIONS = ['웹', '앱', '보안', '알고리즘', '아두이노', '디자인', '기타']
@@ -256,6 +257,7 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
   const [loading, setLoading] = useState(false)
   const queryClient = useQueryClient()
   const settings = useQuery({ queryKey: ['site-settings', 'public'], queryFn: getPublicSiteSettings }).data
+  useRecruitClock(settings)
   const recruit = recruitState(settings ?? defaultSiteSettings)
   const applyUrl = settings?.recruitApplyUrl ?? ''
 

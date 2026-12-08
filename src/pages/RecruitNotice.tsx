@@ -3,6 +3,7 @@ import { ArrowLeft, CheckCircle2, Mail, PenLine, Rocket, Users } from 'lucide-re
 import { useQuery } from '@tanstack/react-query'
 import RecruitFacts from '../components/RecruitFacts'
 import { defaultSiteSettings, getPublicSiteSettings } from '../services/siteSettingsApi'
+import { useRecruitClock } from '../hooks/useRecruitClock'
 import { recruitState } from '../utils/recruitState'
 
 const recruitDetails = [
@@ -30,6 +31,7 @@ export default function RecruitNotice({ onBack, onApply }: { onBack: () => void;
     queryFn: getPublicSiteSettings,
   })
   const siteSettings = siteSettingsQuery.data
+  useRecruitClock(siteSettings)
   const contactLinks = siteSettings?.contactLinks || [{ label: '메일로 문의', href: 'mailto:kwcoms69@gmail.com' }]
 
   return (

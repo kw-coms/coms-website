@@ -7,6 +7,7 @@ import { isFullPageLink } from '../../../utils/fullPageLink'
 import { useRoomPresence } from '../../../hooks/useRoomPresence'
 import Room403Drawing from './Room403Drawing'
 import { ZONES, routesFor, zoneName, type ZoneId } from './zones'
+import { useRecruitClock } from '../../../hooks/useRecruitClock'
 import { recruitState } from '../../../utils/recruitState'
 import './room403.css'
 
@@ -76,6 +77,7 @@ function ZoneLink({ id, routes, ...rest }: { id: ZoneId; routes: Record<ZoneId, 
 
 export default function Room403Hero(props: Props) {
   const { settings, member = false } = props
+  useRecruitClock(settings)
   const routes = routesFor(member)
   const room = useRoomPresence(member)
   const here = room.isError ? 0 : room.data?.count ?? 0

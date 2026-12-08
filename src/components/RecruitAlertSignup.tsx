@@ -26,7 +26,7 @@ export default function RecruitAlertSignup({ heading }: { heading: string }) {
     setBusy(true)
     try {
       const result = await subscribeRecruitAlert({ email: email.trim(), name: name.trim(), consent })
-      setDone(result?.message || '확인 메일을 보냈습니다. 메일의 링크를 눌러 신청을 마쳐주세요.')
+      setDone(result?.message || '확인 메일을 보냈습니다. 몇 분 안에 도착합니다.')
     } catch (err) {
       setServerError(err instanceof Error && err.message ? err.message : '신청하지 못했습니다. 잠시 후 다시 시도해주세요.')
     } finally {

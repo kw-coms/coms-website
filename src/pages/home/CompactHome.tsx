@@ -7,6 +7,7 @@ import { navGroups } from '../../data/homeContent'
 import type { SiteSettings } from '../../services/siteSettingsApi'
 import { isFullPageLink } from '../../utils/fullPageLink'
 import { useSiteLayout } from '../../utils/siteLayout'
+import { useRecruitClock } from '../../hooks/useRecruitClock'
 import { recruitState } from '../../utils/recruitState'
 import './compact-home.css'
 
@@ -88,6 +89,7 @@ function QuickLinks({ ids, label }: { ids: string[]; label: string }) {
 
 export default function CompactHome({ member, latestNotice, settings, activity, recentActivity, drawingHero }: Props) {
   const { hash } = useLocation()
+  useRecruitClock(settings)
   const siteLayout = useSiteLayout()
   useEffect(() => {
     if (['#about', '#activities', '#projects', '#recruit', '#members'].includes(hash)) {

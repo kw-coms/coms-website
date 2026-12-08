@@ -184,7 +184,7 @@ test.describe('recruit alert sign-up', () => {
 
   test('validates the address and consent before sending, links to /privacy, and posts once', async ({ page }) => {
     const bodies = []
-    await page.route('**/api/recruit-alerts', (route) => { bodies.push(route.request().postDataJSON()); return route.fulfill({ status: 202, json: { message: '확인 메일을 보냈습니다. 메일의 링크를 눌러 신청을 마쳐주세요.' } }) })
+    await page.route('**/api/recruit-alerts', (route) => { bodies.push(route.request().postDataJSON()); return route.fulfill({ status: 202, json: { message: '확인 메일을 보냈습니다. 몇 분 안에 도착합니다.' } }) })
     await page.goto('/recruit')
     const box = page.getByTestId('recruit-alert')
     await expect(box.getByRole('link', { name: '개인정보처리방침' })).toHaveAttribute('href', '/privacy')
@@ -216,29 +216,54 @@ test.describe('recruit alert sign-up', () => {
     await expect(box.getByRole('textbox', { name: /^이메일/ })).toBeVisible()
   })
 
-  test('the confirm link confirms once from the page, and the unsubscribe link asks before deleting', async ({ page }) => {
-    let confirms = 0
-    await page.route('**/api/recruit-alerts/confirm**', (route) => { confirms += 1; return route.fulfill({ json: { message: '모집 알림 신청이 확인되었습니다.' } }) })
-    await page.goto('/recruit-alerts/confirm?token=abc')
-    await expect(page.getByRole('status').filter({ hasText: '확인되었습니다' })).toBeVisible()
-    expect(confirms).toBe(1)
-    await expect(page).toHaveURL(/\/recruit-alerts\/confirm$/)
+  test('confirm and unsubscribe links carry the token in the fragment and act only on a click', async ({ page }) => {
+    const posts = []
+    await page.route('**/api/recruit-alerts/confirm', (route) => { posts.push(['confirm', route.request().url(), route.request().postDataJSON()]); return route.fulfill({ json: { message: '모집 알림 신청이 확인되었습니다.' } }) })
+    await page.route('**/api/recruit-alerts/unsubscribe', (route) => { posts.push(['unsubscribe', route.request().url(), route.request().postDataJSON()]); return route.fulfill({ json: { message: '모집 알림 신청을 삭제했습니다.' } }) })
 
-    let deletes = 0
-    await page.route('**/api/recruit-alerts/unsubscribe**', (route) => {
-      if (route.request().method() === 'POST') { deletes += 1; return route.fulfill({ json: { message: '모집 알림 신청을 삭제했습니다.' } }) }
-      return route.fulfill({ json: { active: true } })
-    })
-    await page.goto('/recruit-alerts/unsubscribe?token=xyz')
-    await expect(page.getByRole('button', { name: '신청 삭제' })).toBeVisible()
-    expect(deletes).toBe(0)
+    await page.goto('/recruit/alerts/confirm#t=abc')
+    expect(posts).toHaveLength(0)
+    await page.getByRole('button', { name: '신청 확인' }).click()
+    await expect(page.getByRole('status').filter({ hasText: '확인되었습니다' })).toBeVisible()
+    expect(posts).toEqual([['confirm', expect.not.stringContaining('abc'), { token: 'abc' }]])
+    await expect(page).toHaveURL(/\/recruit\/alerts\/confirm$/)
+
+    await page.goto('/recruit/alerts/unsubscribe#t=xyz')
+    expect(posts).toHaveLength(1)
     await page.getByRole('button', { name: '신청 삭제' }).click()
     await expect(page.getByRole('status').filter({ hasText: '삭제했습니다' })).toBeVisible()
-    expect(deletes).toBe(1)
+    expect(posts[1]).toEqual(['unsubscribe', expect.not.stringContaining('xyz'), { token: 'xyz' }])
+
+    // An old query-string link has no token to use.
+    await page.goto('/recruit/alerts/confirm?token=abc')
+    await expect(page.getByRole('alert')).toContainText('링크가 올바르지 않습니다')
+    expect(posts).toHaveLength(2)
   })
 })
 
 test.describe('admin', () => {
+  test('opening recruitment from closed asks first and names how many confirmed subscribers get mail', async ({ page }) => {
+    await mockAdminApis(page)
+    await page.route('**/api/club-room', (route) => route.fulfill({ json: { doorCode: '1234' } }))
+    await page.route('**/api/recruit/faq', (route) => route.fulfill({ json: faq }))
+    await page.route('**/api/admin/recruit-alerts', (route) => route.fulfill({ json: { count: 5, confirmedCount: 3, items: [] } }))
+    let saved = null
+    await page.route('**/api/admin/site-settings', (route) => {
+      if (route.request().method() === 'PUT') { saved = route.request().postDataJSON(); return route.fulfill({ json: { ...settings(saved), askInboxEmail: '' } }) }
+      return route.fulfill({ json: { ...settings({ recruitMode: 'CLOSED' }), askInboxEmail: '' } })
+    })
+    await page.goto('/admin?tab=site-settings')
+    await page.getByTestId('recruit-mode-fields').getByRole('combobox', { name: '모집 방식' }).selectOption('ALWAYS_OPEN')
+    await page.getByRole('button', { name: '게시하기' }).click()
+    await expect(page.getByText('확인된 신청자 3명에게 모집 알림 메일이 나갑니다.')).toBeVisible()
+    expect(saved).toBeNull()
+    await page.getByRole('button', { name: '취소' }).click()
+    expect(saved).toBeNull()
+    await page.getByRole('button', { name: '게시하기' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /확인|게시/ }).click()
+    await expect.poll(() => saved?.recruitMode).toBe('ALWAYS_OPEN')
+  })
+
   test('switching to a recruiting period publishes the mode, dates (KST) and apply link', async ({ page }) => {
     await mockAdminApis(page)
     await page.route('**/api/club-room', (route) => route.fulfill({ json: { doorCode: '1234' } }))

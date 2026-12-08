@@ -14,6 +14,8 @@ import { showToast } from '../../components/common/Toast'
 import { Skeleton, SkeletonGroup } from '../../components/common/Skeleton'
 import ErrorState from '../../components/common/ErrorState'
 import { queryClient } from '../../services/queryClient'
+import { confirmDialog } from '../../components/common/ConfirmDialog'
+import { listRecruitAlerts } from '../../services/recruitApi'
 import { recruitHeading } from '../../data/recruitFacts'
 import { recruitState, type RecruitMode } from '../../utils/recruitState'
 import AdminRecruitFaq from './AdminRecruitFaq'
@@ -188,10 +190,17 @@ export default function AdminSiteSettings() {
         return
       }
     }
+    // Opening recruitment mails every confirmed subscriber once. Say so before it happens.
+    const next = { ...form, recruitStartAt: form.recruitStartAt?.slice(0, 16) ?? null, recruitEndAt: form.recruitEndAt?.slice(0, 16) ?? null }
+    if (recruitState(next).canApply && current && !recruitState(current).canApply) {
+      const confirmed = await listRecruitAlerts().then((list) => list.confirmedCount).catch(() => null)
+      const message = confirmed === null ? '확인된 신청자에게 모집 알림 메일이 나갑니다.' : `확인된 신청자 ${confirmed}명에게 모집 알림 메일이 나갑니다.`
+      if (!(await confirmDialog({ message: `${message} 게시할까요?` }))) return
+    }
     setSaving(true)
     setError('')
     try {
-      const published = await publishSiteSettings({ ...form, contactLinks: textToLinks(contactText) })
+      const published = await publishSiteSettings({ ...next, contactLinks: textToLinks(contactText) })
       setCurrent(published)
       setForm(published)
       setContactText(linksToText(published))
