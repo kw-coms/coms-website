@@ -57,6 +57,7 @@ class CalendarFeedIntegrationTest {
     @Autowired com.coms.backend.service.AdminService adminService;
     @Autowired com.coms.backend.service.AuthService authService;
     @Autowired CalendarFeedTokenRepository tokenRepository;
+    @Autowired com.coms.backend.repository.ExternalContestRepository contests;
 
     @BeforeEach
     void seed() {
@@ -94,6 +95,24 @@ class CalendarFeedIntegrationTest {
         // Another member sees their own study group only.
         String otherBody = feed(create(OTHER)).andReturn().getResponse().getContentAsString();
         assertThat(otherBody).contains("[남의 스터디]").doesNotContain("내 회차");
+    }
+
+    @Test
+    void externalContestsAreInTheFeedsOnlyWhenAsked() throws Exception {
+        var start = java.time.Instant.now().plus(java.time.Duration.ofDays(3));
+        var contest = new com.coms.backend.domain.ExternalContest("CTFTIME", "777");
+        contest.update("테스트 CTF 2026", start, start.plus(java.time.Duration.ofHours(30)), "https://ctftime.org/event/777/", "CTF", java.time.Instant.now());
+        contests.save(contest);
+
+        String plain = mvc.perform(get("/api/calendar/public.ics")).andReturn().getResponse().getContentAsString();
+        assertThat(plain).doesNotContain("테스트 CTF 2026");
+        String withExternal = mvc.perform(get("/api/calendar/public.ics?external=1")).andReturn().getResponse().getContentAsString();
+        assertThat(withExternal).contains("SUMMARY:테스트 CTF 2026", "URL:https://ctftime.org/event/777/");
+
+        String token = create(ME);
+        assertThat(feed(token).andReturn().getResponse().getContentAsString()).doesNotContain("테스트 CTF 2026");
+        assertThat(mvc.perform(get("/api/calendar/feed/" + token + ".ics?external=1")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).contains("SUMMARY:테스트 CTF 2026");
     }
 
     @Test

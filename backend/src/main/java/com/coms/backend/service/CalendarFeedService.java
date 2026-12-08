@@ -8,6 +8,7 @@ import com.coms.backend.domain.StudyGroupMember;
 import com.coms.backend.dto.ScheduleOccurrenceResponse;
 import com.coms.backend.repository.CalendarFeedTokenRepository;
 import com.coms.backend.repository.ClubActivityRepository;
+import com.coms.backend.repository.ExternalContestRepository;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.StudyGroupMemberRepository;
 import com.coms.backend.repository.StudyGroupRepository;
@@ -21,6 +22,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -53,13 +56,14 @@ public class CalendarFeedService {
     private final BannedStudentService banned;
     private final StudyAccessService studyAccess;
     private final CalendarFeedTokenRepository tokens;
+    private final ExternalContestRepository contests;
     private final Clock clock;
     private final String siteUrl;
 
     public CalendarFeedService(ClubActivityRepository activities, RecurringScheduleService recurring,
                                StudyGroupRepository groups, StudyGroupMemberRepository memberships,
                                StudySessionRepository sessions, MemberRepository members,
-                               BannedStudentService banned, StudyAccessService studyAccess, CalendarFeedTokenRepository tokens, Clock clock,
+                               BannedStudentService banned, StudyAccessService studyAccess, CalendarFeedTokenRepository tokens, ExternalContestRepository contests, Clock clock,
                                @Value("${app.public-base-url:}") String publicBaseUrl) {
         this.activities = activities;
         this.recurring = recurring;
@@ -70,6 +74,7 @@ public class CalendarFeedService {
         this.banned = banned;
         this.studyAccess = studyAccess;
         this.tokens = tokens;
+        this.contests = contests;
         this.clock = clock;
         this.siteUrl = publicBaseUrl == null ? "" : publicBaseUrl.trim().replaceAll("/+$", "");
     }
@@ -77,16 +82,28 @@ public class CalendarFeedService {
     /** Only what logged-out visitors already see: activities published on the public timeline. */
     @Transactional(readOnly = true)
     public String publicFeed() {
+        return publicFeed(false);
+    }
+
+    /** {@code external} 이 참이면 예정된 외부 대회(Codeforces·CTFtime)도 넣는다. */
+    @Transactional(readOnly = true)
+    public String publicFeed(boolean external) {
         List<IcsBuilder.Event> events = activities.findByShowOnTimelineTrue().stream()
                 .filter(a -> a.getEventDate() != null)
                 .map(a -> activityEvent(a, a.getDescription()))
-                .toList();
+                .collect(Collectors.toCollection(ArrayList::new));
+        if (external) events.addAll(externalEvents());
         return IcsBuilder.build("COM's 동아리 공개 일정", events, nowUtc());
     }
 
     /** Empty when the token is unknown, revoked, or its owner left or is banned. */
     @Transactional(readOnly = true)
     public Optional<String> memberFeed(String token) {
+        return memberFeed(token, false);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<String> memberFeed(String token, boolean external) {
         Optional<CalendarFeedToken> tokenRow = tokens.findByTokenHash(hash(token));
         Optional<Long> owner = tokenRow.map(CalendarFeedToken::getMemberId);
         if (owner.isEmpty()) return Optional.empty();
@@ -109,6 +126,7 @@ public class CalendarFeedService {
             }
         }
         events.addAll(studyEvents(studentId, from, to));
+        if (external) events.addAll(externalEvents());
         return Optional.of(IcsBuilder.build("COM's 내 일정", events, nowUtc()));
     }
 
@@ -155,6 +173,19 @@ public class CalendarFeedService {
                             "[" + g.getName() + "] " + s.getRoundNo() + "회차 " + s.getTopic(),
                             null, g.getPlace(), link("/study/groups/" + s.getGroupId()), s.getDate(), null, null, null);
                 }).toList();
+    }
+
+    private List<IcsBuilder.Event> externalEvents() {
+        ZoneId kst = ZoneId.of("Asia/Seoul");
+        List<IcsBuilder.Event> events = new ArrayList<>();
+        for (var c : contests.findByEndAtAfterOrderByStartAtAsc(Instant.now(clock))) {
+            var start = c.getStartAt().atZone(kst);
+            var end = c.getEndAt().atZone(kst);
+            events.add(new IcsBuilder.Event("external-" + c.getSource().toLowerCase() + "-" + c.getExternalId() + UID_DOMAIN,
+                    c.getTitle(), "외부 대회 (" + c.getSource() + ")", null, c.getUrl(),
+                    start.toLocalDate(), end.toLocalDate(), start.toLocalTime(), end.toLocalTime()));
+        }
+        return events;
     }
 
     private IcsBuilder.Event activityEvent(ClubActivity a, String description) {

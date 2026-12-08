@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.nio.charset.StandardCharsets;
@@ -50,17 +51,18 @@ public class CalendarFeedController {
     }
 
     @GetMapping("/public.ics")
-    public ResponseEntity<String> publicFeed() {
-        return ics(feeds.publicFeed(), false);
+    public ResponseEntity<String> publicFeed(@RequestParam(required = false) String external) {
+        return ics(feeds.publicFeed(isExternal(external)), false);
     }
 
     @GetMapping("/feed/{token}.ics")
-    public ResponseEntity<String> memberFeed(@PathVariable String token, HttpServletRequest request) {
+    public ResponseEntity<String> memberFeed(@PathVariable String token, @RequestParam(required = false) String external,
+                                             HttpServletRequest request) {
         if (!perIp.tryAcquire(ClientIpResolver.bucket(clientIpResolver.resolve(request))) || !perToken.tryAcquire(token)) {
             return tooMany();
         }
         // Unknown, revoked, banned and withdrawn all look the same.
-        return feeds.memberFeed(token).map(body -> ics(body, true))
+        return feeds.memberFeed(token, isExternal(external)).map(body -> ics(body, true))
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).header("Referrer-Policy", "no-referrer").build());
     }
 
@@ -79,6 +81,11 @@ public class CalendarFeedController {
     public ResponseEntity<Void> revoke(Authentication authentication) {
         feeds.revoke(authentication.getName());
         return ResponseEntity.noContent().build();
+    }
+
+    /** {@code ?external=1}(또는 true)이면 외부 대회를 넣는다. */
+    private static boolean isExternal(String value) {
+        return "1".equals(value) || "true".equalsIgnoreCase(value);
     }
 
     private static ResponseEntity<String> ics(String body, boolean personal) {
