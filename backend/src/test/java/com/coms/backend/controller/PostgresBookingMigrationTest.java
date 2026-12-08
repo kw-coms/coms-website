@@ -9,7 +9,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** V151 and the V155 approval step on a real PostgreSQL schema: the seeded lock row, the row checks, and what member removal does to loans. */
+/** V151 and the V154 approval step on a real PostgreSQL schema: the seeded lock row, the row checks, and what member removal does to loans. */
 @EnabledIfEnvironmentVariable(named = "COMS_PG_TEST_URL", matches = ".+")
 class PostgresBookingMigrationTest {
     @Test
@@ -18,7 +18,7 @@ class PostgresBookingMigrationTest {
         var flyway = Flyway.configure().dataSource(data).locations("classpath:db/migration").cleanDisabled(false).load();
         flyway.clean();
         // Rows that exist before the approval step are already-booked, so they become APPROVED.
-        assertThat(Flyway.configure().dataSource(data).locations("classpath:db/migration").target("152").load().migrate().success).isTrue();
+        assertThat(Flyway.configure().dataSource(data).locations("classpath:db/migration").target("153").load().migrate().success).isTrue();
         new JdbcTemplate(data).update("INSERT INTO members(student_id,name,email,password,role,email_verified,created_at) VALUES ('2026000998','기존','old@example.com','x','USER',TRUE,now())");
         new JdbcTemplate(data).update("INSERT INTO room_bookings(member_id,start_at,end_at,created_at) SELECT id,TIMESTAMP '2030-01-01 10:00',TIMESTAMP '2030-01-01 11:00',now() FROM members WHERE student_id = '2026000998'");
         assertThat(flyway.migrate().success).isTrue();
