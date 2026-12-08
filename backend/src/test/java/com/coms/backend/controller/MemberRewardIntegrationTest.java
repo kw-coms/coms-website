@@ -138,11 +138,20 @@ class MemberRewardIntegrationTest {
                 .andExpect(jsonPath("$.rewards[?(@.id == 'bg:topo')].unlocked").value(true))
                 .andExpect(jsonPath("$.rewards[?(@.id == 'attendance:30')].progress.current").value(10));
 
+        equip(owner, "[\"attendance:10\",\"ctf:2\"]", "bg:topo").andExpect(status().isOk());
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(owner))
+                .andExpect(jsonPath("$.badges[?(@.id == 'attendance:10')].kind").value("ATTENDANCE"))
+                .andExpect(jsonPath("$.featuredBadges", org.hamcrest.Matchers.contains("attendance:10", "ctf:2")))
+                .andExpect(jsonPath("$.background.id").value("bg:topo"));
+        // Attendance is the member's own business: someone else sees neither the badges nor the background it
+        // unlocked, even equipped, and the cover falls back to the plain one.
         mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
                 .andExpect(jsonPath("$.badges[?(@.id == 'ctf:2')].label").value("CTF 골드"))
                 .andExpect(jsonPath("$.badges[?(@.id == 'ctf:2')].rarity").value("EPIC"))
                 .andExpect(jsonPath("$.badges[?(@.id == 'streak:7')].artKey").value("badge:streak:7"))
-                .andExpect(jsonPath("$.badges[?(@.id == 'attendance:10')].kind").value("ATTENDANCE"));
+                .andExpect(jsonPath("$.badges[?(@.kind == 'ATTENDANCE')]").isEmpty())
+                .andExpect(jsonPath("$.featuredBadges", org.hamcrest.Matchers.contains("ctf:2")))
+                .andExpect(jsonPath("$.background.id").value("bg:plain"));
     }
 
     @Test void aMemberOnAPublishedHackathonTeamHasTheParticipantBadge() throws Exception {
@@ -159,6 +168,42 @@ class MemberRewardIntegrationTest {
         mvc.perform(get("/api/members/me/rewards").cookie(owner))
                 .andExpect(jsonPath("$.rewards[?(@.id == 'hackathon:participant')].unlocked").value(true))
                 .andExpect(jsonPath("$.rewards[?(@.id == 'bg:blueprint')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'hackathon:winner')].unlocked").value(false));
+    }
+
+    @Test void theFirstPlaceTeamOfAnEventWhoseResultsAreOutHasTheWinnerBadge() throws Exception {
+        Long memberId = members.findByStudentId(OWNER).orElseThrow().getId();
+        Long otherId = members.findByStudentId(OTHER).orElseThrow().getId();
+        jdbc.sql("""
+                INSERT INTO hackathon_events (title, event_year, semester, theme, introduction, rules, published, open, allow_guest_reviews, results_published)
+                VALUES ('가을 해커톤', 2026, 2, '', '', '', TRUE, FALSE, FALSE, TRUE)""").update();
+        Long eventId = jdbc.sql("SELECT id FROM hackathon_events WHERE title = '가을 해커톤'").query(Long.class).single();
+        int position = 0;
+        for (String team : List.of("team-win", "team-second")) {
+            jdbc.sql("""
+                    INSERT INTO hackathon_projects (id, event_id, title, author, description, position, published, version)
+                    VALUES (:id, :event, '작품', '팀', '설명', :position, TRUE, 0)""")
+                    .param("id", team).param("event", eventId).param("position", ++position).update();
+            int score = team.equals("team-win") ? 18 : 12;
+            for (boolean chair : List.of(false, true))
+                jdbc.sql("""
+                        INSERT INTO hackathon_reviews (event_id, project_id, generation, name, name_key, chair, theme_fit, creativity,
+                        technology, completeness, practicality, feedback, created_at)
+                        VALUES (:event, :project, 10, :name, :name, :chair, :score, :score, :score, :score, :score, '', CURRENT_TIMESTAMP)""")
+                        .param("event", eventId).param("project", team).param("name", chair ? "회장" : "졸업생")
+                        .param("chair", chair).param("score", score).update();
+        }
+        jdbc.sql("INSERT INTO hackathon_project_members (project_id, member_id) VALUES ('team-win', :member)").param("member", memberId).update();
+        jdbc.sql("INSERT INTO hackathon_project_members (project_id, member_id) VALUES ('team-second', :member)").param("member", otherId).update();
+
+        mvc.perform(get("/api/members/me/rewards").cookie(owner))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'hackathon:winner')].unlocked").value(true));
+        mvc.perform(get("/api/members/me/rewards").cookie(other))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'hackathon:participant')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'hackathon:winner')].unlocked").value(false));
+        // Until the results are out, nobody has won.
+        jdbc.sql("UPDATE hackathon_events SET results_published = FALSE WHERE id = :id").param("id", eventId).update();
+        mvc.perform(get("/api/members/me/rewards").cookie(owner))
                 .andExpect(jsonPath("$.rewards[?(@.id == 'hackathon:winner')].unlocked").value(false));
     }
 

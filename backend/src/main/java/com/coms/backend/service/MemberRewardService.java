@@ -3,7 +3,6 @@ package com.coms.backend.service;
 import com.coms.backend.domain.CustomReward;
 import com.coms.backend.domain.Member;
 import com.coms.backend.domain.RewardGrant;
-import com.coms.backend.dto.HackathonResultResponse;
 import com.coms.backend.dto.MemberRewardDto;
 import com.coms.backend.dto.MemberRewardDto.RewardProgress;
 import com.coms.backend.dto.MemberRewardDto.Reward;
@@ -132,6 +131,14 @@ public class MemberRewardService {
     /** Uploaded art and its stored name, which is new with every upload and so serves as the ETag. */
     public record ImageFile(Resource resource, String name) {}
 
+    /**
+     * The records both the rewards and the profile page read: CTF solves oldest first, and the study courses. Read once
+     * per profile view and handed to {@link #rewards(String, Member, Records)}.
+     */
+    public record Records(List<SolveRow> solves, List<CourseSummary> courses) {}
+
+    public record SolveRow(String challengeId, LocalDateTime at) {}
+
     private final JdbcClient jdbc;
     private final MemberRepository members;
     private final CustomRewardRepository customs;
@@ -169,7 +176,19 @@ public class MemberRewardService {
     public List<Reward> rewards(String viewerId, String studentId) {
         Member member = members.findByStudentId(studentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
-        Activity activity = activity(viewerId, member);
+        return rewards(viewerId, member, records(studentId));
+    }
+
+    public Records records(String studentId) {
+        List<SolveRow> solves = jdbc.sql("SELECT challenge_id, solved_at FROM ctf_solves WHERE student_id = :studentId ORDER BY solved_at, id")
+                .param("studentId", studentId)
+                .query((rs, n) -> new SolveRow(rs.getString(1), rs.getTimestamp(2).toLocalDateTime())).list();
+        return new Records(solves, study.summary(studentId));
+    }
+
+    /** The same as {@link #rewards(String, String)}, from records the caller has already read. */
+    public List<Reward> rewards(String viewerId, Member member, Records records) {
+        Activity activity = activity(viewerId, member, records);
         List<Builtin> builtins = new ArrayList<>(BUILTINS);
         // One badge per course the member has started, just before the course-count badges; the frontend names it.
         int at = 0;
@@ -179,7 +198,7 @@ public class MemberRewardService {
                     "RARE", "badge:study:course", Rule.STUDY_COURSE, course.chapterTotal()));
 
         Map<Long, RewardGrant> held = new HashMap<>();
-        for (RewardGrant grant : grants.findByStudentIdOrderByGrantedAtDescIdDesc(studentId)) held.put(grant.getRewardId(), grant);
+        for (RewardGrant grant : grants.findByStudentIdOrderByGrantedAtDescIdDesc(member.getStudentId())) held.put(grant.getRewardId(), grant);
         List<CustomReward> custom = customs.findAllByOrderByCreatedAtDescIdDesc();
         List<Reward> out = new ArrayList<>();
         for (String type : List.of("BADGE", "BACKGROUND")) {
@@ -296,21 +315,16 @@ public class MemberRewardService {
         return new RewardProgress(Math.min(current, target), target);
     }
 
-    private Activity activity(String viewerId, Member member) {
+    private Activity activity(String viewerId, Member member, Records records) {
         String studentId = member.getStudentId();
         TreeSet<LocalDate> days = new TreeSet<>();
         List<Solve> ctf = new ArrayList<>();
-        jdbc.sql("SELECT challenge_id, solved_at FROM ctf_solves WHERE student_id = :studentId ORDER BY solved_at, id")
-                .param("studentId", studentId)
-                .query((rs, n) -> {
-                    LocalDateTime at = rs.getTimestamp(2).toLocalDateTime();
-                    CtfCatalog.Source item = catalog.get(rs.getString(1));
-                    if (item != null) { // a retired challenge no longer counts
-                        ctf.add(new Solve(item.tier(), at));
-                        days.add(at.toLocalDate());
-                    }
-                    return n;
-                }).list();
+        for (SolveRow solve : records.solves()) {
+            CtfCatalog.Source item = catalog.get(solve.challengeId());
+            if (item == null) continue; // a retired challenge no longer counts
+            ctf.add(new Solve(item.tier(), solve.at()));
+            days.add(solve.at().toLocalDate());
+        }
         jdbc.sql("SELECT completed_at FROM study_course_progress WHERE student_id = :studentId")
                 .param("studentId", studentId)
                 .query((rs, n) -> days.add(rs.getTimestamp(1).toLocalDateTime().toLocalDate())).list();
@@ -330,14 +344,14 @@ public class MemberRewardService {
                 .param("memberId", member.getId())
                 .query((rs, n) -> new Team(rs.getLong(1), rs.getString(2), rs.getBoolean(3))).list();
         Set<Long> events = new HashSet<>();
+        Map<Long, Set<String>> firstPlace = new HashMap<>();
         Set<Long> won = new HashSet<>();
         for (Team team : teams) {
             events.add(team.eventId());
             if (!team.resultsOut() || won.contains(team.eventId())) continue;
-            for (HackathonResultResponse result : hackathons.publicDetail(team.eventId()).results())
-                if (result.rank() == 1 && result.projectId().equals(team.projectId())) won.add(team.eventId());
+            if (firstPlace.computeIfAbsent(team.eventId(), hackathons::firstPlace).contains(team.projectId())) won.add(team.eventId());
         }
-        return new Activity(ctf, days, study.summary(studentId), community, attendance, events.size(), won.size());
+        return new Activity(ctf, days, records.courses(), community, attendance, events.size(), won.size());
     }
 
     // ---- Operators: custom rewards for contests and events ----
