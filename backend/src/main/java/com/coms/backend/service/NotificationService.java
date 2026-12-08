@@ -741,7 +741,11 @@ public class NotificationService {
         sendPush(recipientStudentId, "수상 기록", fitMessage(message), Map.of("type", "STUDY_ACTIVITY", "url", "/records"));
     }
 
-    /** A contest or event reward an operator handed out; it opens the member's rewards page. Follows the activity preference. */
+    /**
+     * A contest or event reward an operator handed out; it opens the member's rewards page. Follows the activity preference.
+     * Sent after the grant has committed (see MemberRewardService.grant), so it writes in a transaction of its own.
+     */
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void notifyRewardGranted(String recipientStudentId, String actorStudentId, String rewardName, String reason) {
         if (recipientStudentId == null || !isCategoryEnabled(recipientStudentId, Notification.Type.STUDY_ACTIVITY)) return;
         String message = "'" + rewardName + "' 보상을 받았어요." + (reason == null || reason.isBlank() ? "" : " " + reason);
