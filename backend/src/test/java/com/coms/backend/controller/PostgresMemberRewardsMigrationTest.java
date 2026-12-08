@@ -9,7 +9,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** V154 on a real PostgreSQL schema: the wider links column, the row checks, and what removing a member or reward takes along. */
+/** V157 on a real PostgreSQL schema: the wider links column, the row checks, and what removing a member or reward takes along. */
 @EnabledIfEnvironmentVariable(named = "COMS_PG_TEST_URL", matches = ".+")
 class PostgresMemberRewardsMigrationTest {
     @Test
