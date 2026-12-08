@@ -1,7 +1,31 @@
-import type { GroupCard, GroupStatus, RateRow } from '../../../services/studyGroupApi'
+import type { GroupCard, GroupMessage, GroupStatus, RateRow } from '../../../services/studyGroupApi'
 
 export const GROUPS_KEY = ['study-groups']
 export const statusLabel = (status: GroupStatus) => ({ PROPOSED: '제안', RECRUITING: '모집 중', ACTIVE: '진행 중', ENDED: '종료' })[status]
 export const groupCounts = (groups: GroupCard[]) => groups.reduce((counts, group) => ({ ...counts, [group.status]: counts[group.status] + 1 }), { PROPOSED: 0, RECRUITING: 0, ACTIVE: 0, ENDED: 0 } as Record<GroupStatus, number>)
 export const interestBars = (values: Record<string, number>, total: number) => Object.entries(values).sort((a, b) => b[1] - a[1]).map(([key, count]) => ({ key, count, width: total ? Math.round(count / total * 100) : 0 }))
 export const attendancePercent = (row: Pick<RateRow, 'attended' | 'eligible'>) => row.eligible ? Math.round(row.attended / row.eligible * 100) : 0
+
+const tombstone = (item: GroupMessage): GroupMessage => ({ ...item, deleted: true, body: null, authorName: null, authorStudentId: null })
+
+/**
+ * Merges a server page into the latest cache by id. Every deletion seen is remembered by id in `tombs`, even for a
+ * message not in the cache (an older history page may still be in flight), and a remembered deletion always wins over
+ * text that arrives later. A history page keeps its tombstones as rows; a poll tombstone for a message this client
+ * holds nothing of is only remembered, so it adds no hole to the history.
+ */
+export function mergeMessages(previous: GroupMessage[], incoming: GroupMessage[], tombs: Set<number>, fromHistory: boolean): GroupMessage[] {
+  const byId = new Map(previous.map(item => [item.id, item]))
+  for (const item of incoming) {
+    if (item.deleted) tombs.add(item.id)
+    const known = byId.get(item.id)
+    if (item.deleted) {
+      if (known || fromHistory) byId.set(item.id, tombstone(item))
+    } else if (tombs.has(item.id)) {
+      byId.set(item.id, tombstone(item))
+    } else if (!known?.deleted) {
+      byId.set(item.id, item)
+    }
+  }
+  return [...byId.values()].sort((a, b) => a.id - b.id)
+}

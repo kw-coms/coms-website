@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
-import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
 import ErrorState from '../../../components/common/ErrorState'
@@ -262,7 +262,12 @@ function ManageTab({ group, refresh }: { group: GroupView; refresh: () => void }
 export default function StudyGroupPage() {
   const id = Number(useParams().groupId)
   const tabsId = useId()
-  const [tab, setTab] = useState<Tab>('소개')
+  // A notice notification opens the group with ?notice=<id>: land on the notice tab and bring that notice into view.
+  const noticeParam = Number(useSearchParams()[0].get('notice'))
+  const focusNotice = Number.isSafeInteger(noticeParam) && noticeParam > 0 ? noticeParam : undefined
+  const [picked, setPicked] = useState<{ tab: Tab; notice?: number }>({ tab: '소개' })
+  const tab: Tab = focusNotice && picked.notice !== focusNotice ? '공지' : picked.tab
+  const setTab = (next: Tab) => setPicked({ tab: next, notice: focusNotice })
   const client = useQueryClient()
   const { user } = useAuth()
   const { can } = usePermissions()
@@ -299,7 +304,7 @@ export default function StudyGroupPage() {
       </div>
       <div id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${activeIndex}`} tabIndex={0}>
         {activeTab === '소개' && <><IntroTab group={query.data} refresh={refresh} />{can('activity.write') && <div className="study-group-related"><Link to="/admin?tab=club-forms&category=STUDY">스터디 설문 양식 관리</Link></div>}</>}
-        {activeTab === '공지' && <NoticesPanel group={query.data} />}
+        {activeTab === '공지' && <NoticesPanel group={query.data} focusId={focusNotice} />}
         {activeTab === '대화' && <ChatPanel group={query.data} onRead={() => { void client.invalidateQueries({ queryKey: ['study-groups'] }); void client.invalidateQueries({ queryKey: ['study', id, user?.studentId], exact: true }) }} />}
         {activeTab === '회차/출석' && <RoundsTab group={query.data} refresh={refresh} />}
         {activeTab === '자료' && <MaterialsTab group={query.data} />}

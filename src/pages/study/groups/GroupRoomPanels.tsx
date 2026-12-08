@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { mergeMessages } from './studyGroupHelpers'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import ErrorState from '../../../components/common/ErrorState'
 import { useAuth } from '../../../contexts/useAuth'
@@ -9,22 +10,6 @@ import {
 
 // Chat and notices belong to the leader and approved members only; an officer who is not a member gets a 404 from the server.
 const canRead = (group: GroupView) => group.myMembership?.status === 'APPROVED'
-const sortById = (items: GroupMessage[]) => [...items].sort((a, b) => a.id - b.id)
-
-/**
- * Merges a server page into the latest cache by id. A tombstone replaces the text it covers and is never undone by an
- * older response; a tombstone for a message this client never held is dropped (it would only add a hole in the history).
- */
-function mergeMessages(previous: GroupMessage[], incoming: GroupMessage[], keepUnknownDeleted: boolean) {
-  const byId = new Map(previous.map(item => [item.id, item]))
-  for (const item of incoming) {
-    const known = byId.get(item.id)
-    if (known?.deleted) continue
-    if (!known && item.deleted && !keepUnknownDeleted) continue
-    byId.set(item.id, item)
-  }
-  return sortById([...byId.values()])
-}
 const isAccessLost = (cause: unknown) => [403, 404].includes((cause as { status?: number } | null)?.status ?? 0)
 const when = (iso: string) => iso.slice(5, 16).replace('T', ' ')
 const errorText = (cause: unknown) => cause instanceof Error ? cause.message : '요청을 처리하지 못했습니다.'
@@ -63,7 +48,7 @@ function NoticeForm({ initial, busy, error, onSubmit, onCancel }: { initial?: Gr
   </form>
 }
 
-export function NoticesPanel({ group }: { group: GroupView }) {
+export function NoticesPanel({ group, focusId }: { group: GroupView; focusId?: number }) {
   const { user } = useAuth()
   const client = useQueryClient()
   const query = useNotices(group)
@@ -89,15 +74,26 @@ export function NoticesPanel({ group }: { group: GroupView }) {
   })
   const hasMore = moreHasMore ?? query.data?.hasMore ?? false
   const items = [...(query.data?.pinned ?? []), ...(query.data?.notices ?? []), ...more]
+  const found = focusId !== undefined && items.some(notice => notice.id === focusId)
+  // Opened from a notification: page back until the notice shows up; if the list ends without it, it was deleted.
+  useEffect(() => {
+    if (focusId === undefined || !query.isSuccess || found || !hasMore || older.isPending || older.isError) return
+    older.mutate()
+  }, [focusId, query.isSuccess, found, hasMore, items.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (found) document.getElementById(`group-notice-${focusId}`)?.scrollIntoView({ block: 'center' })
+  }, [found, focusId])
+  const gone = focusId !== undefined && query.isSuccess && !found && !hasMore
   if (!canRead(group)) return <section className="study-group-panel">참여가 승인되면 공지를 볼 수 있습니다.</section>
   return <div className="study-group-stack">
     {group.manager && <NoticeForm busy={save.isPending} error={editing === null ? error : ''} onSubmit={value => save.mutate({ value })} />}
     {query.isPending && <p role="status">공지를 불러오는 중…</p>}
     {query.isError && <ErrorState title="공지를 불러오지 못했습니다." onRetry={() => void query.refetch()} />}
+    {gone && <p role="status" className="study-group-panel">삭제된 공지예요.</p>}
     {query.isSuccess && items.length === 0 && <section className="study-group-panel">아직 공지가 없습니다.</section>}
     {items.map(notice => editing === notice.id
       ? <NoticeForm key={notice.id} initial={notice} busy={save.isPending} error={error} onSubmit={value => save.mutate({ id: notice.id, value })} onCancel={() => { setEditing(null); setError('') }} />
-      : <article className="study-group-panel" key={notice.id}>
+      : <article id={`group-notice-${notice.id}`} className={`study-group-panel${notice.id === focusId ? ' group-room-focused' : ''}`} aria-current={notice.id === focusId ? 'true' : undefined} key={notice.id}>
         <header className="study-group-round-head"><div><h3>{notice.pinned && <span className="study-group-state">고정</span>} {notice.title}</h3><p>{notice.authorName} · {when(notice.createdAt)}</p></div></header>
         <p className="study-group-description">{notice.body}</p>
         {group.manager && <div className="study-group-actions">
@@ -122,6 +118,8 @@ export function ChatPanel({ group, onRead }: { group: GroupView; onRead: () => v
   const stick = useRef(true)
   // The poll position moves forward only from poll responses; a POST result never touches it.
   const since = useRef<number | undefined>(undefined)
+  // Ids known to be deleted, kept even for messages not loaded yet so a late history page cannot bring the text back.
+  const tombs = useRef(new Set<number>())
   // Polls only while this panel is mounted (the chat tab is open); react-query pauses the interval in a hidden tab.
   const query = useQuery({
     queryKey: key,
@@ -135,13 +133,13 @@ export function ChatPanel({ group, onRead }: { group: GroupView; onRead: () => v
         const first = await listGroupMessages(group.id)
         setHasMore(first.hasMore)
         since.current = first.cursor ?? 0
-        return mergeMessages(client.getQueryData<GroupMessage[]>(key) ?? [], first.messages, true)
+        return mergeMessages(client.getQueryData<GroupMessage[]>(key) ?? [], first.messages, tombs.current, true)
       }
       // Drain whatever changed since the cursor; each page is merged into the cache as it is now, not as it was when the request began.
       for (let round = 0; round < 5; round += 1) {
         const page = await listGroupMessages(group.id, { since: since.current })
         since.current = page.cursor ?? since.current
-        client.setQueryData<GroupMessage[]>(key, previous => mergeMessages(previous ?? [], page.messages, false))
+        client.setQueryData<GroupMessage[]>(key, previous => mergeMessages(previous ?? [], page.messages, tombs.current, false))
         if (!page.hasMore) break
       }
       return client.getQueryData<GroupMessage[]>(key) ?? []
@@ -160,14 +158,17 @@ export function ChatPanel({ group, onRead }: { group: GroupView; onRead: () => v
     mutationFn: (body: string) => postGroupMessage(group.id, body),
     onSuccess: message => {
       setText(''); setError('')
-      client.setQueryData<GroupMessage[]>(key, previous => mergeMessages(previous ?? [], [message], false))
+      client.setQueryData<GroupMessage[]>(key, previous => mergeMessages(previous ?? [], [message], tombs.current, false))
       stick.current = true
     },
     onError: cause => setError(errorText(cause)),
   })
   const remove = useMutation({
     mutationFn: (id: number) => deleteGroupMessage(group.id, id),
-    onSuccess: (_, id) => client.setQueryData<GroupMessage[]>(key, previous => (previous ?? []).map(item => item.id === id ? { ...item, deleted: true, body: null, authorName: null, authorStudentId: null } : item)),
+    onSuccess: (_, id) => {
+      tombs.current.add(id)
+      client.setQueryData<GroupMessage[]>(key, previous => (previous ?? []).map(item => item.id === id ? { ...item, deleted: true, body: null, authorName: null, authorStudentId: null } : item))
+    },
     onError: cause => setError(errorText(cause)),
   })
   const older = useMutation({
@@ -175,7 +176,7 @@ export function ChatPanel({ group, onRead }: { group: GroupView; onRead: () => v
     onSuccess: page => {
       setHasMore(page.hasMore)
       stick.current = false
-      client.setQueryData<GroupMessage[]>(key, previous => mergeMessages(previous ?? [], page.messages, true))
+      client.setQueryData<GroupMessage[]>(key, previous => mergeMessages(previous ?? [], page.messages, tombs.current, true))
     },
     onError: cause => setError(errorText(cause)),
   })

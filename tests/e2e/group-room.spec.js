@@ -146,3 +146,36 @@ test('losing the group clears the open chat and stops polling', async ({ page })
   await expect(log).toContainText('더 이상 이 대화방을 볼 수 없습니다', { timeout: 8000 })
   await expect(log).not.toContainText('비밀 대화')
 })
+
+// A notice notification links to ?notice=<id>: open the notice tab, page back to it, and say so when it is gone.
+const noticeRow = (id) => ({ id, title: `공지 ${id}`, body: `내용 ${id}`, pinned: false, authorStudentId: 'L', authorName: '리더', createdAt: '2026-12-07T10:00:00', updatedAt: '2026-12-07T10:00:00' })
+async function pagedNotices(page) {
+  const asked = []
+  await page.route(/\/api\/study-groups\/55\/notices(\?.*)?$/, (route) => {
+    const before = new URL(route.request().url()).searchParams.get('before')
+    asked.push(before)
+    if (before === null) return route.fulfill({ json: { pinned: [], notices: [noticeRow(30), noticeRow(29)], hasMore: true } })
+    if (before === '29') return route.fulfill({ json: { pinned: [], notices: [noticeRow(20), noticeRow(19)], hasMore: true } })
+    return route.fulfill({ json: { pinned: [], notices: [noticeRow(5)], hasMore: false } })
+  })
+  return asked
+}
+
+test('?notice= opens the notice tab, pages back to an older notice and highlights it', async ({ page }) => {
+  await setup(page, approved)
+  const asked = await pagedNotices(page)
+  await page.goto('/groups/55?notice=19')
+  await expect(page.getByRole('tab', { name: '공지' })).toHaveAttribute('aria-selected', 'true')
+  const target = page.locator('#group-notice-19')
+  await expect(target).toBeVisible()
+  await expect(target).toHaveAttribute('aria-current', 'true')
+  expect(asked).toEqual([null, '29'])
+})
+
+test('?notice= for a deleted notice says so once every page has been read', async ({ page }) => {
+  await setup(page, approved)
+  const asked = await pagedNotices(page)
+  await page.goto('/groups/55?notice=999')
+  await expect(page.getByText('삭제된 공지예요.')).toBeVisible()
+  expect(asked).toEqual([null, '29', '19'])
+})

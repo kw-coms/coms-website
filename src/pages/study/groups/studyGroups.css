@@ -72,6 +72,7 @@
 @media (max-width: 640px) { .study-group-form-pair, .study-group-details { grid-template-columns: 1fr; } .study-group-card, .study-group-panel, .study-group-form { padding: 16px; } .study-group-bar { grid-template-columns: 90px minmax(0, 1fr) 28px; } }
 .group-room-pinned { margin-bottom: 16px; border-color: var(--app-accent); }
 .group-room-pinned p { margin: 4px 0 0; }
+.group-room-focused { border-color: var(--app-accent); box-shadow: 0 0 0 2px var(--app-accent); }
 .group-room-check { display: flex !important; align-items: center; gap: 8px; min-height: 44px; }
 .group-room-check input { width: 20px; height: 20px; }
 .group-chat-log { display: grid; align-content: start; gap: 12px; height: min(60vh, 520px); overflow-y: auto; overflow-x: hidden; padding: 4px; }
