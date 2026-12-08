@@ -73,7 +73,7 @@ test('an ended external event does not offer a new group to visitors', async ({ 
     sourceUrl: 'https://example.com/past', applicationStart: '2025-01-01', applicationEnd: '2025-01-02',
     eventStart: '2025-01-03', eventEnd: '2025-01-04', publishedAt: '2025-01-01T03:00:00Z',
   }] }))
-  await page.goto('/opportunities')
+  await page.goto('/opportunities?phase=ended')
   await expect(page.getByRole('heading', { name: '지난 코딩 대회' })).toBeVisible()
   await expect(page.getByRole('link', { name: /함께 갈 사람 모집하기/ })).toHaveCount(0)
   expect(privateRequests).toBe(0)
@@ -157,4 +157,52 @@ test('review queues can exclude duplicates and approve eligible pending notices 
   await expect(page.getByText('이 상태의 공고가 없습니다.')).toBeVisible()
   await expect(page.getByRole('checkbox', { name: '검토 대상 공고 자동 승인' })).not.toBeChecked()
   expect(actions).toEqual(['EXCLUDE_DUPLICATES', 'AUTO_APPROVE'])
+})
+
+test.describe('ended external events are hidden by default', () => {
+  const base = { category: 'CONTEST', sourceName: '예시 기관', sourceUrl: 'https://example.com/contest' }
+  const items = [
+    { ...base, id: 1, title: '다가오는 대회', eventStart: '2099-12-22', eventEnd: '2099-12-23' },
+    { ...base, id: 2, title: '지난 대회', eventStart: '2020-01-01', eventEnd: '2020-01-02' },
+    { ...base, id: 3, category: 'CONFERENCE', title: '지난 세미나', eventStart: '2020-02-01', eventEnd: '2020-02-02' },
+  ]
+
+  test('the default list leaves ended events out and the button turns the 종료 filter on', async ({ page }) => {
+    await mockOptionalApis(page)
+    await page.route('**/api/opportunities', (route) => route.fulfill({ json: items }))
+    await page.goto('/opportunities')
+    await expect(page.getByRole('heading', { name: '다가오는 대회' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '지난 대회' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: '종료된 일정 2개 보기' })).toBeVisible()
+    // The count follows the other filters.
+    await page.goto('/opportunities?category=CONTEST')
+    await expect(page.getByRole('button', { name: '종료된 일정 1개 보기' })).toBeVisible()
+    await page.getByRole('button', { name: '종료된 일정 1개 보기' }).click()
+    await expect(page).toHaveURL(/phase=ended/)
+    await expect(page.getByRole('heading', { name: '지난 대회' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '다가오는 대회' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /종료된 일정 .*개 보기/ })).toHaveCount(0)
+  })
+
+  test('only ended events: the empty message and the button; no button when nothing ended', async ({ page }) => {
+    await mockOptionalApis(page)
+    await page.route('**/api/opportunities', (route) => route.fulfill({ json: items.slice(1) }))
+    await page.goto('/opportunities')
+    await expect(page.getByText('지금 진행 중이거나 예정된 외부 일정이 없어요')).toBeVisible()
+    await page.getByRole('button', { name: '종료된 일정 2개 보기' }).click()
+    await expect(page.getByRole('heading', { name: '지난 세미나' })).toBeVisible()
+    await page.unroute('**/api/opportunities')
+    await page.route('**/api/opportunities', (route) => route.fulfill({ json: items.slice(0, 1) }))
+    await page.goto('/opportunities')
+    await expect(page.getByRole('button', { name: /종료된 일정 .*개 보기/ })).toHaveCount(0)
+  })
+
+  test('a deep link to an ended event turns the filter on and shows it', async ({ page }) => {
+    await mockOptionalApis(page)
+    await page.route('**/api/opportunities', (route) => route.fulfill({ json: items }))
+    await page.goto('/opportunities#opportunity-2')
+    await expect(page).toHaveURL(/phase=ended/)
+    await expect(page.locator('#opportunity-2')).toBeVisible()
+    await expect(page.getByRole('heading', { name: '지난 대회' })).toBeVisible()
+  })
 })
