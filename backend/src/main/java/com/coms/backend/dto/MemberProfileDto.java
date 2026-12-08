@@ -57,5 +57,7 @@ public final class MemberProfileDto {
 
     public record LinkRequest(
             @NotNull(message = "링크 종류를 골라 주세요.") String type,
-            @NotNull(message = "링크 주소를 적어 주세요.") @Size(max = 200, message = "링크 주소는 200자 이내로 적어 주세요.") String url) {}
+            // The longest a link can be: "mailto:" and a 254-character address. Each type's own limit is checked in
+            // MemberProfileService (200 for a web address, 254 for an email address without the mailto:).
+            @NotNull(message = "링크 주소를 적어 주세요.") @Size(max = 261, message = "링크 주소가 너무 깁니다.") String url) {}
 }

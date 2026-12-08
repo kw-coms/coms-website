@@ -56,6 +56,13 @@ public class MemberProfileService {
     private static final Map<String, String> LINK_LABELS = Map.of("GITHUB", "GitHub", "INSTAGRAM", "Instagram",
             "TISTORY", "티스토리", "VELOG", "velog", "LINKEDIN", "LinkedIn", "YOUTUBE", "YouTube", "BOJ", "백준", "NOTION", "Notion");
     static final int MAX_LINKS = 8;
+    /**
+     * Per type, counted on what the member typed: a web address up to 200 characters, an email address up to 254
+     * (RFC 5321), the mailto: in front not counted, whether typed or added. The editor (src/utils/memberProfile.ts)
+     * holds the same limits.
+     */
+    static final int MAX_URL = 200;
+    static final int MAX_EMAIL = 254;
     /** One plain address: no display name, no second address, no ?subject= or other mailto: fields. */
     private static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+");
     private static final int RECENT_CTF = 5;
@@ -145,14 +152,17 @@ public class MemberProfileService {
         List<Link> links = links(request.links());
         String color = request.color() == null ? DEFAULT_COLOR : request.color();
         if (!COLORS.contains(color)) throw badRequest("프로필 색은 목록에서 골라 주세요.");
-        List<String> featured = MemberRewardService.featured(request.featuredBadges(),
+        // Left out (null), the featured badges stay as they are: the form only sends them when they changed there,
+        // so saving it never undoes a choice made on the rewards page in the meantime.
+        List<String> featured = request.featuredBadges() == null ? null : MemberRewardService.featured(request.featuredBadges(),
                 MemberRewardService.unlocked(rewards.rewards(studentId, studentId), "BADGE"));
 
         var params = Map.<String, Object>of("studentId", studentId, "headline", headline, "bio", bio,
-                "interests", write(interests), "links", write(links), "color", color, "featured", write(featured));
+                "interests", write(interests), "links", write(links), "color", color, "featured", write(featured == null ? List.of() : featured));
         int updated = jdbc.sql("""
                 UPDATE member_profiles SET headline = :headline, bio = :bio, interests = :interests, links = :links,
-                color = :color, featured_badges = :featured, updated_at = CURRENT_TIMESTAMP WHERE student_id = :studentId""")
+                color = :color, """ + (featured == null ? "" : "featured_badges = :featured, ") + """
+                updated_at = CURRENT_TIMESTAMP WHERE student_id = :studentId""")
                 .params(params).update();
         if (updated == 0) {
             jdbc.sql("""
@@ -194,10 +204,10 @@ public class MemberProfileService {
             String type = link == null || link.type() == null ? "" : "OTHER".equals(link.type()) ? "WEBSITE" : link.type();
             if (!type.equals("EMAIL") && !LINK_HOSTS.containsKey(type)) throw badRequest("링크 종류를 골라 주세요.");
             String url = link.url() == null ? "" : link.url().strip();
-            if (url.length() > 200) throw badRequest("링크 주소는 200자 이내로 적어 주세요.");
             // new URI() takes a raw U+202E; a direction override in a link would make its label read backwards.
             if (CONTROL.matcher(url).find()) throw badRequest("링크 주소가 올바르지 않습니다.");
             if (type.equals("EMAIL")) url = mailto(url);
+            else if (url.length() > MAX_URL) throw badRequest("링크 주소는 " + MAX_URL + "자 이내로 적어 주세요.");
             if (!seen.add(url)) throw badRequest("같은 링크를 두 번 넣을 수 없습니다.");
             if (type.equals("EMAIL")) {
                 links.add(new Link(type, url));
@@ -222,7 +232,8 @@ public class MemberProfileService {
     /** An address typed as is or with mailto: in front; stored as mailto: and the one address, nothing after it. */
     private static String mailto(String value) {
         String address = value.regionMatches(true, 0, "mailto:", 0, 7) ? value.substring(7) : value;
-        if (address.length() > 254 || !EMAIL.matcher(address).matches()) throw badRequest("이메일 주소가 올바르지 않습니다.");
+        if (address.length() > MAX_EMAIL) throw badRequest("이메일 주소는 " + MAX_EMAIL + "자 이내로 적어 주세요.");
+        if (!EMAIL.matcher(address).matches()) throw badRequest("이메일 주소가 올바르지 않습니다.");
         return "mailto:" + address;
     }
 

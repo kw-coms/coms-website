@@ -8,7 +8,7 @@ import { getMemberProfile, updateMyProfile, type MemberProfile, type ProfileLink
 import { queryKeys } from '../../services/queryKeys'
 import {
   BIO_MAX, HEADLINE_MAX, MAX_FEATURED_BADGES, MAX_INTERESTS, MAX_LINKS, PROFILE_COLORS, PROFILE_INTERESTS, PROFILE_LINK_TYPES,
-  badgeLabel, isSafeLink, linkTypeOption, linkUrlForSave, memberProfilePath,
+  badgeLabel, changedFeatured, isSafeLink, linkInputMax, linkTypeOption, linkUrlForSave, memberProfilePath,
 } from '../../utils/memberProfile'
 import AvatarEditor from './AvatarEditor'
 import LinkIcon from './LinkIcon'
@@ -46,7 +46,7 @@ export default function ProfileEditor() {
 
 function EditorForm({ profile }: { profile: MemberProfile }) {
   const queryClient = useQueryClient()
-  const [draft, setDraft] = useState<ProfileUpdate>(() => ({
+  const [draft, setDraft] = useState<Required<ProfileUpdate>>(() => ({
     headline: profile.headline, bio: profile.bio, interests: profile.interests,
     // An email is edited as the bare address; the first version's 기타 is a website now.
     links: profile.links.map((link) => link.type === 'EMAIL'
@@ -55,7 +55,7 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
     color: profile.color, featuredBadges: profile.featuredBadges,
   }))
   const [error, setError] = useState('')
-  const set = (patch: Partial<ProfileUpdate>) => setDraft((current) => ({ ...current, ...patch }))
+  const set = (patch: Partial<Required<ProfileUpdate>>) => setDraft((current) => ({ ...current, ...patch }))
   const toggle = (list: string[], value: string) => list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
   const links = draft.links.map((link) => ({ ...link, url: linkUrlForSave(link.type, link.url) }))
   const badLink = links.findIndex((link) => !isSafeLink(link.type, link.url))
@@ -69,7 +69,7 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
   const featured = draft.featuredBadges.filter((id) => earned.has(id))
 
   const save = useMutation({
-    mutationFn: () => updateMyProfile({ ...draft, featuredBadges: featured, links }),
+    mutationFn: () => updateMyProfile({ ...draft, featuredBadges: changedFeatured(featured, profile.featuredBadges), links }),
     onSuccess: (saved) => {
       queryClient.setQueryData(queryKeys.members.profile(saved.studentId), saved)
       setError('')
@@ -148,7 +148,7 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
                   </select>
                 </div>
                 <div className="col-span-2 row-start-2 min-w-0 sm:col-span-1 sm:row-start-auto">
-                  <input aria-label={`${index + 1}번째 링크 주소`} aria-invalid={index === badLink && link.url !== ''} value={link.url} maxLength={email ? 254 : 200}
+                  <input aria-label={`${index + 1}번째 링크 주소`} aria-invalid={index === badLink && link.url !== ''} value={link.url} maxLength={linkInputMax(link.type, link.url)}
                     type={email ? 'email' : 'url'} inputMode={email ? 'email' : 'url'} autoComplete={email ? 'email' : 'url'}
                     placeholder={type.placeholder} onChange={(event) => update({ url: event.target.value })} className={inputClass} />
                 </div>
