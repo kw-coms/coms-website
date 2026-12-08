@@ -20,7 +20,7 @@ public final class ClubRecordDtos {
     public record RecordRequest(@NotBlank @Size(max = 120) String title, @NotBlank @Size(max = 20) String category,
                                 @NotNull LocalDate awardedOn, @NotBlank @Size(max = 60) String award,
                                 @Size(max = 10) String medal, @Size(max = 80) String teamName,
-                                @Size(max = 500) String linkUrl, @Size(max = 12) List<@Valid MemberRef> members) {
+                                @Size(max = 500) String linkUrl, @Size(max = 12) List<@NotNull @Valid MemberRef> members) {
     }
 
     public record RejectRequest(@Size(max = 200) String reason) {
@@ -31,7 +31,7 @@ public final class ClubRecordDtos {
     }
 
     public record Item(Long id, String title, String category, LocalDate awardedOn, String award, String medal,
-                       String teamName, String linkUrl, boolean hasPhoto, List<Member> members, String status,
+                       String teamName, String linkUrl, boolean hasPhoto, Long photoRev, List<Member> members, String status,
                        String rejectReason) {
     }
 
@@ -47,7 +47,7 @@ public final class ClubRecordDtos {
     }
 
     /** Numbers that are null could not be computed for this 기수 (no year set), and are not shown as zero. */
-    public record CohortCard(String generation, Integer year, String summary, boolean hasCover, int members,
+    public record CohortCard(String generation, Integer year, String summary, boolean hasCover, Long coverRev, int members,
                              int projects, int studyGroups, Integer events, int awards) {
     }
 

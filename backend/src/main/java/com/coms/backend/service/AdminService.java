@@ -139,7 +139,7 @@ public class AdminService {
 
     private ClubRecordService clubRecordService;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.beans.factory.annotation.Autowired
     public void setClubRecordService(ClubRecordService clubRecordService) {
         this.clubRecordService = clubRecordService;
     }
@@ -288,10 +288,8 @@ public class AdminService {
             // Photos hang off the member's primary key; the member row is deleted right after this.
             memberRepository.findByStudentId(studentId).ifPresent(member -> albumService.deleteByUploader(member.getId()));
         }
-        if (clubRecordService != null) {
-            // 수상 기록: 내가 올린 미승인 기록은 지우고, 승인된 팀 기록은 남기되 내 이름과 연결만 지운다.
-            memberRepository.findByStudentId(studentId).ifPresent(member -> clubRecordService.deleteDataForMember(member.getId()));
-        }
+        // 수상 기록: 내가 올린 미승인 기록은 지우고, 승인된 팀 기록은 남기되 내 이름과 연결만 지운다.
+        clubRecordService.deleteDataForMember(memberId);
         clubProjectSocialService.deleteDataForMember(studentId);
         noticeVoteRepository.deleteByStudentId(studentId);
         clubActivityVoteRepository.deleteByStudentId(studentId);

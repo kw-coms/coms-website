@@ -83,7 +83,7 @@ public class ClubCohortService {
     /**
      * Everything the numbers are computed from, loaded once per request. A visitor gets only what the public
      * pages show them: activities on the public timeline, groups that are recruiting or running, approved
-     * projects and awards, public albums. Signed-in members also get the rest of what /activities lists.
+     * projects and awards, public albums. Regular members (USER and above) also get the rest of what /activities lists.
      */
     private final class Data {
         final List<Member> allMembers = members.findAll();
@@ -96,13 +96,14 @@ public class ClubCohortService {
         final List<StudyGroup> studyGroups;
         final List<ClubActivity> events;
 
-        Data(boolean signedIn) {
+        Data(boolean member) {
             studyGroups = groups.findAll().stream()
-                    .filter(g -> signedIn ? g.getStatus() != StudyGroup.Status.PROPOSED
+                    .filter(g -> !g.isHidden()) // hidden groups are for their participants and the staff: never counted here
+                    .filter(g -> member ? g.getStatus() != StudyGroup.Status.PROPOSED
                             : g.getStatus() == StudyGroup.Status.RECRUITING || g.getStatus() == StudyGroup.Status.ACTIVE).toList();
             events = activities.findAll().stream()
                     .filter(a -> a.getKind() == ClubActivity.Kind.ACTIVITY && a.getEventDate() != null)
-                    .filter(a -> signedIn || a.isShowOnTimeline()).toList();
+                    .filter(a -> member || a.isShowOnTimeline()).toList();
             for (Member m : allMembers) {
                 String g = normalize(m.getGeneration());
                 if (g != null) {
@@ -138,20 +139,51 @@ public class ClubCohortService {
         }
     }
 
+    /** The public pages are hit by anyone, so each answer is kept for a minute per audience (visitor or regular member). */
+    private static final long CACHE_NANOS = java.time.Duration.ofSeconds(60).toNanos();
+    private record Cached(long at, Object value) {
+    }
+    private final Map<String, Cached> cache = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @SuppressWarnings("unchecked")
+    private <T> T cached(String key, java.util.function.Supplier<T> load) {
+        Cached hit = cache.get(key);
+        long now = System.nanoTime();
+        if (hit != null && now - hit.at() < CACHE_NANOS) {
+            return (T) hit.value();
+        }
+        T value = load.get();
+        cache.put(key, new Cached(now, value));
+        return value;
+    }
+
+    private static boolean isMember(Member viewer) {
+        return viewer != null && viewer.getRole().isAtLeast(Member.Role.USER);
+    }
+
     @Transactional(readOnly = true)
     public List<ClubRecordDtos.CohortCard> list(Authentication authentication) {
-        Data data = new Data(viewer(authentication) != null);
-        Map<String, ClubCohort> saved = cohorts.findAll().stream().collect(Collectors.toMap(ClubCohort::getGeneration, c -> c));
-        Set<String> generations = new TreeSet<>(Comparator.comparingInt((String s) -> Integer.parseInt(s)).reversed());
-        generations.addAll(data.generationOf.values());
-        generations.addAll(saved.keySet());
-        return generations.stream().map(g -> card(g, saved.get(g), data)).toList();
+        boolean member = isMember(viewer(authentication));
+        return cached("list:" + member, () -> {
+            Data data = new Data(member);
+            Map<String, ClubCohort> saved = cohorts.findAll().stream().collect(Collectors.toMap(ClubCohort::getGeneration, c -> c));
+            Set<String> generations = new TreeSet<>(Comparator.comparingInt((String s) -> Integer.parseInt(s)).reversed());
+            generations.addAll(data.generationOf.values());
+            generations.addAll(saved.keySet());
+            return generations.stream().map(g -> card(g, saved.get(g), data)).toList();
+        });
     }
 
     @Transactional(readOnly = true)
     public ClubRecordDtos.CohortDetail detail(Authentication authentication, String generation) {
         String g = require(generation);
         Member viewer = viewer(authentication);
+        boolean member = isMember(viewer);
+        return cached("detail:" + g + ":" + member, () -> buildDetail(g, member ? viewer : null));
+    }
+
+    /** {@code viewer} is a regular member, or null for everyone else. */
+    private ClubRecordDtos.CohortDetail buildDetail(String g, Member viewer) {
         Data data = new Data(viewer != null);
         ClubCohort saved = cohorts.findByGeneration(g).orElse(null);
         if (saved == null && !data.generationOf.containsValue(g)) {
@@ -176,7 +208,7 @@ public class ClubCohortService {
     @Transactional
     public ClubRecordDtos.CohortCard update(Authentication authentication, String generation, ClubRecordDtos.CohortRequest request) {
         requireStaff(authentication);
-        ClubCohort cohort = cohortFor(require(generation));
+        ClubCohort cohort = lockedCohort(require(generation));
         String summary = request.summary() == null || request.summary().isBlank() ? null : request.summary().trim();
         Integer year = request.year();
         if (year != null && (year < 1990 || year > 2100)) {
@@ -185,42 +217,49 @@ public class ClubCohortService {
         cohort.setSummary(summary);
         cohort.setYear(year);
         cohort.touch();
+        cache.clear();
         return card(cohort.getGeneration(), cohorts.save(cohort), new Data(true));
     }
 
     @Transactional
     public ClubRecordDtos.CohortCard setCover(Authentication authentication, String generation, MultipartFile file) {
         requireStaff(authentication);
-        ClubCohort cohort = cohortFor(require(generation));
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "올릴 사진을 골라 주세요.");
         }
         AlbumImageProcessor.Processed processed = images.processUpload(file);
-        String oldCover = cohort.getCoverName();
-        String oldThumb = cohort.getCoverThumbName();
+        ClubCohort cohort = lockedCohort(require(generation));
+        List<String> superseded = java.util.Arrays.asList(cohort.getCoverName(), cohort.getCoverThumbName());
+        List<String> written = new java.util.ArrayList<>();
         try {
-            cohort.setCoverName(storage.storeBytes(processed.display(), "jpg", ClubRecordService.FILE_PREFIX));
-            cohort.setCoverThumbName(storage.storeBytes(processed.thumb(), "jpg", ClubRecordService.FILE_PREFIX));
+            String cover = storage.storeBytes(processed.display(), "jpg", ClubRecordService.FILE_PREFIX);
+            written.add(cover);
+            String thumb = storage.storeBytes(processed.thumb(), "jpg", ClubRecordService.FILE_PREFIX);
+            written.add(thumb);
+            cohort.setCoverName(cover);
+            cohort.setCoverThumbName(thumb);
         } catch (IOException e) {
+            written.forEach(this::deleteQuietly);
             log.warn("Cohort cover store failed", e);
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "사진을 저장하지 못했습니다.");
         }
+        RecordFiles.deleteOnRollback(storage, written);
         cohort.touch();
         cohorts.save(cohort);
-        deleteQuietly(oldCover);
-        deleteQuietly(oldThumb);
+        RecordFiles.deleteAfterCommit(storage, superseded);
+        cache.clear();
         return card(cohort.getGeneration(), cohort, new Data(true));
     }
 
     @Transactional
     public ClubRecordDtos.CohortCard removeCover(Authentication authentication, String generation) {
         requireStaff(authentication);
-        ClubCohort cohort = cohortFor(require(generation));
-        deleteQuietly(cohort.getCoverName());
-        deleteQuietly(cohort.getCoverThumbName());
+        ClubCohort cohort = lockedCohort(require(generation));
+        RecordFiles.deleteAfterCommit(storage, java.util.Arrays.asList(cohort.getCoverName(), cohort.getCoverThumbName()));
         cohort.setCoverName(null);
         cohort.setCoverThumbName(null);
         cohort.touch();
+        cache.clear();
         return card(cohort.getGeneration(), cohorts.save(cohort), new Data(true));
     }
 
@@ -234,19 +273,30 @@ public class ClubCohortService {
         return storage.load(name);
     }
 
-    private ClubCohort cohortFor(String generation) {
-        return cohorts.findByGeneration(generation).orElseGet(() -> {
-            ClubCohort created = new ClubCohort();
-            created.setGeneration(generation);
-            return created;
-        });
+    /**
+     * The row under its lock, so a cover upload and a summary save take turns instead of overwriting each other.
+     * A 기수 nobody has saved yet is created here; two staff creating it at once is stopped by the unique key.
+     */
+    private ClubCohort lockedCohort(String generation) {
+        ClubCohort existing = cohorts.findWithLockByGeneration(generation).orElse(null);
+        if (existing != null) {
+            return existing;
+        }
+        ClubCohort created = new ClubCohort();
+        created.setGeneration(generation);
+        try {
+            return cohorts.saveAndFlush(created);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "다른 운영진이 같은 기수를 저장하고 있습니다. 잠시 뒤 다시 시도해 주세요.");
+        }
     }
 
     private ClubRecordDtos.CohortCard card(String g, ClubCohort saved, Data data) {
         Integer year = saved == null ? null : saved.getYear();
         int memberCount = (int) data.allMembers.stream().filter(m -> g.equals(normalize(m.getGeneration()))).count();
         return new ClubRecordDtos.CohortCard(g, year, saved == null ? null : saved.getSummary(),
-                saved != null && saved.getCoverName() != null, memberCount, data.projectsOf(g).size(),
+                saved != null && saved.getCoverName() != null,
+                saved != null && saved.getCoverName() != null ? saved.getUpdatedAt().atZone(java.time.ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli() : null, memberCount, data.projectsOf(g).size(),
                 data.groupsOf(g).size(), year == null ? null : data.eventsOf(year).size(), data.awardsOf(g, year).size());
     }
 

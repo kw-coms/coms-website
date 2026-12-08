@@ -109,6 +109,7 @@ class AdminServiceTest {
 
     @BeforeEach
     void setUp() {
+        adminService.setClubRecordService(mock(ClubRecordService.class));
         realMemberRepository.deleteAll();
         realEligibleMemberRepository.deleteAll();
     }

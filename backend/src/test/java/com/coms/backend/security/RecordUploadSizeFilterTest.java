@@ -1,5 +1,9 @@
 package com.coms.backend.security;
 
+import com.coms.backend.domain.Member;
+import com.coms.backend.domain.Permission;
+import com.coms.backend.repository.MemberRepository;
+import com.coms.backend.service.PermissionService;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -14,11 +18,14 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 class RecordUploadSizeFilterTest {
-    private final RecordUploadSizeFilter filter = new RecordUploadSizeFilter();
+    private final PermissionService permissions = mock(PermissionService.class);
+    private final MemberRepository members = mock(MemberRepository.class);
+    private final RecordUploadSizeFilter filter = new RecordUploadSizeFilter(permissions, members);
     private final FilterChain chain = mock(FilterChain.class);
 
     @AfterEach
@@ -77,5 +84,41 @@ class RecordUploadSizeFilterTest {
         filter.doFilter(upload("POST", "/api/cohorts/60/cover", -1), unknown, chain);
         assertThat(unknown.getStatus()).isEqualTo(411);
         verify(chain, never()).doFilter(any(), any());
+    }
+
+    @Test
+    void anAssociateWithAnExplicitStaffGrantPassesAndOnlyThen() throws Exception {
+        signIn("ASSOCIATE");
+        Member associate = new Member();
+        when(members.findByStudentId("2099100001")).thenReturn(java.util.Optional.of(associate));
+        when(permissions.has(associate, Permission.ACTIVITY_WRITE)).thenReturn(true);
+        MockHttpServletResponse granted = new MockHttpServletResponse();
+        filter.doFilter(upload("POST", "/api/records/7/photo", 1024), granted, chain);
+        assertThat(granted.getStatus()).isEqualTo(200);
+        verify(chain).doFilter(any(), any());
+    }
+
+    @Test
+    void theConcurrencyCapAnswers503AndTheSlotIsFreedEvenWhenTheChainFails() throws Exception {
+        RecordUploadSizeFilter one = new RecordUploadSizeFilter(permissions, members, 1);
+        signIn("USER");
+        // The first upload is still being processed when the second arrives.
+        FilterChain inner = (req, res) -> {
+            MockHttpServletResponse second = new MockHttpServletResponse();
+            try {
+                one.doFilter(upload("POST", "/api/records/7/photo", 1024), second, mock(FilterChain.class));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+            assertThat(second.getStatus()).isEqualTo(503);
+            throw new java.io.IOException("processing failed");
+        };
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> one.doFilter(upload("POST", "/api/records/7/photo", 1024), new MockHttpServletResponse(), inner))
+                .isInstanceOf(java.io.IOException.class);
+
+        MockHttpServletResponse after = new MockHttpServletResponse();
+        one.doFilter(upload("POST", "/api/records/7/photo", 1024), after, chain);
+        assertThat(after.getStatus()).isEqualTo(200);
     }
 }

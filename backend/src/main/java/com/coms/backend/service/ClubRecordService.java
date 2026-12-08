@@ -5,6 +5,7 @@ import com.coms.backend.domain.ClubRecordMember;
 import com.coms.backend.domain.Member;
 import com.coms.backend.domain.Permission;
 import com.coms.backend.dto.ClubRecordDtos;
+import com.coms.backend.repository.ClubCohortRepository;
 import com.coms.backend.repository.ClubRecordMemberRepository;
 import com.coms.backend.repository.ClubRecordRepository;
 import com.coms.backend.repository.MemberRepository;
@@ -14,6 +15,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -43,7 +45,8 @@ public class ClubRecordService {
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final int MAX_PENDING_PER_MEMBER = 10;
 
-    public record PhotoFile(Resource resource) {
+    /** {@code approved}: a public record's photo may be cached by anyone; an unapproved one never. */
+    public record PhotoFile(Resource resource, boolean approved) {
     }
 
     private final ClubRecordRepository records;
@@ -53,10 +56,11 @@ public class ClubRecordService {
     private final StorageService storage;
     private final AlbumImageProcessor images;
     private final NotificationService notifications;
+    private final ClubCohortRepository cohorts;
 
     public ClubRecordService(ClubRecordRepository records, ClubRecordMemberRepository recordMembers, MemberRepository members,
                              PermissionService permissions, StorageService storage, AlbumImageProcessor images,
-                             NotificationService notifications) {
+                             NotificationService notifications, ClubCohortRepository cohorts) {
         this.records = records;
         this.recordMembers = recordMembers;
         this.members = members;
@@ -64,6 +68,7 @@ public class ClubRecordService {
         this.storage = storage;
         this.images = images;
         this.notifications = notifications;
+        this.cohorts = cohorts;
     }
 
     @Transactional(readOnly = true)
@@ -81,16 +86,18 @@ public class ClubRecordService {
 
     @Transactional(readOnly = true)
     public List<ClubRecordDtos.Item> mine(Authentication authentication) {
-        Member member = requireMember(authentication);
+        Member member = requireActor(authentication);
         return items(records.findBySubmittedByMemberIdOrderByCreatedAtDescIdDesc(member.getId()), member);
     }
 
-    /** Approved records of one member, for their profile. */
+    /** Approved records of one member, for their profile. An unknown student ID gets the same empty list as one with no awards. */
     @Transactional(readOnly = true)
     public List<ClubRecordDtos.Item> forMember(Authentication authentication, String studentId) {
-        Member viewer = requireMember(authentication);
-        Member target = members.findByStudentId(studentId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
+        Member viewer = requireActor(authentication);
+        Member target = members.findByStudentId(studentId).orElse(null);
+        if (target == null) {
+            return List.of();
+        }
         Set<Long> ids = recordMembers.findByMemberId(target.getId()).stream()
                 .map(ClubRecordMember::getRecordId).collect(Collectors.toSet());
         return ids.isEmpty() ? List.of() : items(records.findApprovedByIds(ids), viewer);
@@ -108,8 +115,9 @@ public class ClubRecordService {
     @Transactional
     public ClubRecordDtos.Item submit(Authentication authentication, ClubRecordDtos.RecordRequest request) {
         Member member = requireMember(authentication);
-        long open = records.findBySubmittedByMemberIdOrderByCreatedAtDescIdDesc(member.getId()).stream()
-                .filter(r -> r.getStatus() == ClubRecord.Status.PENDING).count();
+        // Row lock to commit: the member's parallel submissions take turns, so the count below holds.
+        members.findWithLockById(member.getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN));
+        long open = records.countBySubmittedByMemberIdAndStatus(member.getId(), ClubRecord.Status.PENDING);
         if (open >= MAX_PENDING_PER_MEMBER) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "승인을 기다리는 기록이 너무 많습니다. 운영진이 확인한 뒤 다시 올려 주세요.");
         }
@@ -123,7 +131,7 @@ public class ClubRecordService {
     @Transactional
     public ClubRecordDtos.Item update(Authentication authentication, Long id, ClubRecordDtos.RecordRequest request) {
         Member staff = requireStaff(authentication);
-        ClubRecord record = find(id);
+        ClubRecord record = lock(id);
         apply(record, request);
         record.touch();
         return save(record, request, staff);
@@ -132,7 +140,7 @@ public class ClubRecordService {
     @Transactional
     public ClubRecordDtos.Item approve(Authentication authentication, Long id) {
         Member staff = requireStaff(authentication);
-        ClubRecord record = find(id);
+        ClubRecord record = lockPending(id);
         record.setStatus(ClubRecord.Status.APPROVED);
         record.setRejectReason(null);
         record.touch();
@@ -144,7 +152,7 @@ public class ClubRecordService {
     @Transactional
     public ClubRecordDtos.Item reject(Authentication authentication, Long id, ClubRecordDtos.RejectRequest request) {
         Member staff = requireStaff(authentication);
-        ClubRecord record = find(id);
+        ClubRecord record = lockPending(id);
         String reason = blankToNull(request == null ? null : request.reason());
         record.setStatus(ClubRecord.Status.REJECTED);
         record.setRejectReason(reason);
@@ -158,60 +166,59 @@ public class ClubRecordService {
     /** Staff delete any record; a member only their own unapproved submission. */
     @Transactional
     public void delete(Authentication authentication, Long id) {
-        Member member = requireMember(authentication);
-        ClubRecord record = find(id);
-        boolean own = member.getId().equals(record.getSubmittedByMemberId()) && record.getStatus() != ClubRecord.Status.APPROVED;
-        if (!own && !isStaff(member)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "운영진만 할 수 있습니다.");
-        }
+        Member member = requireActor(authentication);
+        ClubRecord record = lock(id);
+        requireCanEdit(member, record);
         recordMembers.deleteByRecordId(id);
         records.delete(record);
-        deleteQuietly(record.getPhotoName());
-        deleteQuietly(record.getThumbName());
+        RecordFiles.deleteAfterCommit(storage, java.util.Arrays.asList(record.getPhotoName(), record.getThumbName()));
     }
 
     @Transactional
     public ClubRecordDtos.Item setPhoto(Authentication authentication, Long id, MultipartFile file) {
-        Member member = requireMember(authentication);
-        ClubRecord record = find(id);
+        Member member = requireActor(authentication);
+        ClubRecord record = lock(id);
         requireCanEdit(member, record);
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "올릴 사진을 골라 주세요.");
         }
         AlbumImageProcessor.Processed processed = images.processUpload(file);
-        String oldPhoto = record.getPhotoName();
-        String oldThumb = record.getThumbName();
+        List<String> superseded = java.util.Arrays.asList(record.getPhotoName(), record.getThumbName());
+        List<String> written = new ArrayList<>();
         try {
-            record.setPhotoName(storage.storeBytes(processed.display(), "jpg", FILE_PREFIX));
-            record.setThumbName(storage.storeBytes(processed.thumb(), "jpg", FILE_PREFIX));
+            String photo = storage.storeBytes(processed.display(), "jpg", FILE_PREFIX);
+            written.add(photo);
+            String thumb = storage.storeBytes(processed.thumb(), "jpg", FILE_PREFIX);
+            written.add(thumb);
+            record.setPhotoName(photo);
+            record.setThumbName(thumb);
         } catch (IOException e) {
+            written.forEach(this::deleteQuietly);
             log.warn("Record photo store failed", e);
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "사진을 저장하지 못했습니다.");
         }
+        RecordFiles.deleteOnRollback(storage, written);
         record.touch();
         records.save(record);
-        deleteQuietly(oldPhoto);
-        deleteQuietly(oldThumb);
+        RecordFiles.deleteAfterCommit(storage, superseded);
         return items(List.of(record), member).get(0);
     }
 
     @Transactional
     public ClubRecordDtos.Item removePhoto(Authentication authentication, Long id) {
-        Member member = requireMember(authentication);
-        ClubRecord record = find(id);
+        Member member = requireActor(authentication);
+        ClubRecord record = lock(id);
         requireCanEdit(member, record);
-        String oldPhoto = record.getPhotoName();
-        String oldThumb = record.getThumbName();
+        List<String> superseded = java.util.Arrays.asList(record.getPhotoName(), record.getThumbName());
         record.setPhotoName(null);
         record.setThumbName(null);
         record.touch();
         records.save(record);
-        deleteQuietly(oldPhoto);
-        deleteQuietly(oldThumb);
+        RecordFiles.deleteAfterCommit(storage, superseded);
         return items(List.of(record), member).get(0);
     }
 
-    /** An approved record's photo is public; an unapproved one is for the staff and its submitter only. */
+    /** An approved record's photo is public; an unapproved one is for the staff and its submitter only, and does not exist for anyone else. */
     @Transactional(readOnly = true)
     public PhotoFile photo(Authentication authentication, Long id, boolean thumb) {
         ClubRecord record = find(id);
@@ -219,14 +226,10 @@ public class ClubRecordService {
         if (name == null) {
             throw notFound();
         }
-        if (record.getStatus() != ClubRecord.Status.APPROVED) {
-            Member viewer = viewer(authentication);
-            boolean allowed = viewer != null && (isStaff(viewer) || viewer.getId().equals(record.getSubmittedByMemberId()));
-            if (!allowed) {
-                throw notFound();
-            }
+        if (record.getStatus() != ClubRecord.Status.APPROVED && !staffOrSubmitter(viewer(authentication), record)) {
+            throw notFound();
         }
-        return new PhotoFile(storage.load(name));
+        return new PhotoFile(storage.load(name), record.getStatus() == ClubRecord.Status.APPROVED);
     }
 
     /**
@@ -238,8 +241,7 @@ public class ClubRecordService {
         for (ClubRecord record : records.findBySubmittedByMemberIdAndStatusNot(memberId, ClubRecord.Status.APPROVED)) {
             recordMembers.deleteByRecordId(record.getId());
             records.delete(record);
-            deleteQuietly(record.getPhotoName());
-            deleteQuietly(record.getThumbName());
+            RecordFiles.deleteAfterCommit(storage, java.util.Arrays.asList(record.getPhotoName(), record.getThumbName()));
         }
         records.clearSubmitter(memberId);
         recordMembers.anonymizeMember(memberId);
@@ -257,6 +259,23 @@ public class ClubRecordService {
 
     private ClubRecord find(Long id) {
         return records.findById(id).orElseThrow(ClubRecordService::notFound);
+    }
+
+    /** Takes the record's row lock; the state it is checked against afterwards cannot change under the caller. */
+    private ClubRecord lock(Long id) {
+        return records.findWithLockById(id).orElseThrow(ClubRecordService::notFound);
+    }
+
+    private ClubRecord lockPending(Long id) {
+        ClubRecord record = lock(id);
+        if (record.getStatus() != ClubRecord.Status.PENDING) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "승인 대기 중인 기록만 처리할 수 있습니다.");
+        }
+        return record;
+    }
+
+    private boolean staffOrSubmitter(Member member, ClubRecord record) {
+        return member != null && (isStaff(member) || member.getId().equals(record.getSubmittedByMemberId()));
     }
 
     private void apply(ClubRecord record, ClubRecordDtos.RecordRequest request) {
@@ -300,7 +319,7 @@ public class ClubRecordService {
             String studentId = blankToNull(ref.studentId());
             if (studentId != null) {
                 Member linked = members.findByStudentId(studentId)
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "학번 " + studentId + " 회원을 찾을 수 없습니다."));
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "팀원 정보를 확인해 주세요."));
                 if (!seen.add(linked.getId())) {
                     continue;
                 }
@@ -328,7 +347,7 @@ public class ClubRecordService {
         Set<Long> linkedIds = byRecord.values().stream().flatMap(Collection::stream)
                 .map(ClubRecordMember::getMemberId).filter(java.util.Objects::nonNull).collect(Collectors.toSet());
         Map<Long, String> studentIds = new LinkedHashMap<>();
-        if (viewer != null && !linkedIds.isEmpty()) {
+        if (trusted(viewer) && !linkedIds.isEmpty()) {
             members.findAllById(linkedIds).forEach(m -> studentIds.put(m.getId(), m.getStudentId()));
         }
         boolean staff = viewer != null && isStaff(viewer);
@@ -338,7 +357,8 @@ public class ClubRecordService {
                     .toList();
             boolean sees = staff || (viewer != null && viewer.getId().equals(r.getSubmittedByMemberId()));
             return new ClubRecordDtos.Item(r.getId(), r.getTitle(), r.getCategory().name(), r.getAwardedOn(), r.getAward(),
-                    r.getMedal().name(), r.getTeamName(), r.getLinkUrl(), r.getPhotoName() != null, team,
+                    r.getMedal().name(), r.getTeamName(), r.getLinkUrl(), r.getPhotoName() != null,
+                    r.getPhotoName() == null ? null : r.getUpdatedAt().atZone(SEOUL).toInstant().toEpochMilli(), team,
                     r.getStatus().name(), sees ? r.getRejectReason() : null);
         }).toList();
     }
@@ -366,13 +386,37 @@ public class ClubRecordService {
         if (submitter == null || submitter.equals(actor.getId())) {
             return;
         }
-        members.findById(submitter).ifPresent(m -> notifications.notifyRecord(m.getStudentId(), message));
+        members.findById(submitter).ifPresent(m -> AfterCommit.run(() -> notifications.notifyRecord(m.getStudentId(), message)));
     }
 
     private void requireCanEdit(Member member, ClubRecord record) {
-        boolean own = member.getId().equals(record.getSubmittedByMemberId()) && record.getStatus() != ClubRecord.Status.APPROVED;
-        if (!own && !isStaff(member)) {
+        boolean staff = isStaff(member);
+        boolean submitter = member.getId().equals(record.getSubmittedByMemberId());
+        if (!staff && !submitter && record.getStatus() != ClubRecord.Status.APPROVED) {
+            throw notFound(); // someone else's unapproved record does not exist for them
+        }
+        boolean own = submitter && record.getStatus() != ClubRecord.Status.APPROVED;
+        if (!own && !staff) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "운영진만 할 수 있습니다.");
+        }
+    }
+
+    /** Files nothing points at any more (a rolled-back upload, a failed delete, a crash) go once they are a day old. */
+    @Scheduled(cron = "${coms.retention.record-orphans-cron:0 40 4 * * *}", zone = "Asia/Seoul")
+    public void sweepOrphanFiles() {
+        Set<String> referenced = new HashSet<>(records.allPhotoNames());
+        referenced.addAll(records.allThumbNames());
+        referenced.addAll(cohorts.allCoverNames());
+        referenced.addAll(cohorts.allCoverThumbNames());
+        int removed = 0;
+        for (String name : storage.listOlderThan(FILE_PREFIX, java.time.Duration.ofDays(1))) {
+            if (!referenced.contains(name)) {
+                deleteQuietly(name);
+                removed++;
+            }
+        }
+        if (removed > 0) {
+            log.info("Removed {} orphaned record files", removed);
         }
     }
 
@@ -411,6 +455,23 @@ public class ClubRecordService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "정회원만 할 수 있습니다.");
         }
         return member;
+    }
+
+    /** A regular member, or anyone the staff permission was explicitly granted to (even an associate). */
+    private Member requireActor(Authentication authentication) {
+        Member member = viewer(authentication);
+        if (member == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        if (!trusted(member)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "정회원만 할 수 있습니다.");
+        }
+        return member;
+    }
+
+    /** Only these see who the team members are (their student IDs and profile links). */
+    boolean trusted(Member member) {
+        return member != null && (member.getRole().isAtLeast(Member.Role.USER) || isStaff(member));
     }
 
     private Member requireStaff(Authentication authentication) {

@@ -2,11 +2,9 @@ package com.coms.backend.controller;
 
 import com.coms.backend.domain.ClubRecord;
 import com.coms.backend.domain.Member;
-import com.coms.backend.domain.Notification;
 import com.coms.backend.repository.ClubRecordMemberRepository;
 import com.coms.backend.repository.ClubRecordRepository;
 import com.coms.backend.repository.MemberRepository;
-import com.coms.backend.repository.NotificationRepository;
 import com.coms.backend.security.JwtTokenProvider;
 import com.coms.backend.service.AdminService;
 import jakarta.servlet.http.Cookie;
@@ -48,7 +46,6 @@ class ClubRecordIntegrationTest {
     @Autowired MemberRepository members;
     @Autowired ClubRecordRepository records;
     @Autowired ClubRecordMemberRepository recordMembers;
-    @Autowired NotificationRepository notifications;
     @Autowired JwtTokenProvider tokens;
     @Autowired AdminService admin;
 
@@ -137,16 +134,12 @@ class ClubRecordIntegrationTest {
         mvc.perform(post("/api/records/" + id + "/approve").header("Origin", ORIGIN).cookie(login(staff)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));
         mvc.perform(get("/api/records")).andExpect(jsonPath("$.records.length()").value(1));
-        assertThat(notifications.findByRecipientStudentIdAndReadAtIsNull(regular.getStudentId()))
-                .anyMatch(n -> n.getType() == Notification.Type.STUDY_ACTIVITY && n.getMessage().contains("승인"));
 
         String second = mvc.perform(post("/api/records/submissions").header("Origin", ORIGIN).cookie(login(regular))
                         .contentType(MediaType.APPLICATION_JSON).content(body)).andReturn().getResponse().getContentAsString();
         mvc.perform(post("/api/records/" + createdId(second) + "/reject").header("Origin", ORIGIN).cookie(login(staff))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"중복\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REJECTED"));
-        assertThat(notifications.findByRecipientStudentIdAndReadAtIsNull(regular.getStudentId()))
-                .anyMatch(n -> n.getMessage().contains("반려") && n.getMessage().contains("중복"));
     }
 
     @Test
@@ -161,7 +154,7 @@ class ClubRecordIntegrationTest {
         javax.imageio.ImageIO.write(new BufferedImage(64, 48, BufferedImage.TYPE_INT_RGB), "jpg", out);
         var file = new MockMultipartFile("file", "team.jpg", "image/jpeg", out.toByteArray());
 
-        mvc.perform(photoUpload(id, file, login(other))).andExpect(status().isForbidden());
+        mvc.perform(photoUpload(id, file, login(other))).andExpect(status().isNotFound());
         mvc.perform(photoUpload(id, file, login(regular)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.hasPhoto").value(true));
         mvc.perform(get("/api/records/" + id + "/photo")).andExpect(status().isNotFound());
@@ -195,5 +188,110 @@ class ClubRecordIntegrationTest {
         assertThat(recordMembers.findByMemberId(leavingId)).isEmpty();
         assertThat(recordMembers.findByRecordIdOrderByPositionAscIdAsc(approvedId))
                 .extracting("displayName").doesNotContain(leaving.getName()).contains("탈퇴한 회원", "외부 참가자");
+    }
+
+    private static byte[] jpegBytes() throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new BufferedImage(64, 48, BufferedImage.TYPE_INT_RGB), "jpg", out);
+        return out.toByteArray();
+    }
+
+    @Test
+    void anApprovedRecordCannotBeChangedByItsAuthorAndOnlyAPendingOneCanBeDecided() throws Exception {
+        Member author = member("2099200041", Member.Role.USER);
+        Member staff = member("2099200042", Member.Role.OFFICER);
+        String created = mvc.perform(post("/api/records/submissions").header("Origin", ORIGIN).cookie(login(author))
+                .contentType(MediaType.APPLICATION_JSON).content(BODY.formatted(author.getStudentId()))).andReturn().getResponse().getContentAsString();
+        long id = createdId(created);
+        mvc.perform(post("/api/records/" + id + "/approve").header("Origin", ORIGIN).cookie(login(staff))).andExpect(status().isOk());
+
+        // Decided already: a second decision is a conflict, and the author can no longer touch the record.
+        mvc.perform(post("/api/records/" + id + "/approve").header("Origin", ORIGIN).cookie(login(staff))).andExpect(status().isConflict());
+        mvc.perform(post("/api/records/" + id + "/reject").header("Origin", ORIGIN).cookie(login(staff))
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isConflict());
+        var file = new MockMultipartFile("file", "team.jpg", "image/jpeg", jpegBytes());
+        mvc.perform(photoUpload(id, file, login(author))).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/records/" + id + "/photo").header("Origin", ORIGIN).cookie(login(author))).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/records/" + id).header("Origin", ORIGIN).cookie(login(author))).andExpect(status().isForbidden());
+        assertThat(records.findById(id)).isPresent();
+    }
+
+    @Test
+    void anotherMembersPendingRecordDoesNotExistForThemAndAVisitorCannotSeeARejectedPhoto() throws Exception {
+        Member author = member("2099200051", Member.Role.USER);
+        Member other = member("2099200052", Member.Role.USER);
+        Member staff = member("2099200053", Member.Role.OFFICER);
+        String created = mvc.perform(post("/api/records/submissions").header("Origin", ORIGIN).cookie(login(author))
+                .contentType(MediaType.APPLICATION_JSON).content(BODY.formatted(author.getStudentId()))).andReturn().getResponse().getContentAsString();
+        long id = createdId(created);
+        var file = new MockMultipartFile("file", "team.jpg", "image/jpeg", jpegBytes());
+        mvc.perform(photoUpload(id, file, login(author))).andExpect(status().isOk());
+
+        mvc.perform(photoUpload(id, file, login(other))).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/records/" + id).header("Origin", ORIGIN).cookie(login(other))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/records/" + id + "/photo").cookie(login(other))).andExpect(status().isNotFound());
+
+        mvc.perform(post("/api/records/" + id + "/reject").header("Origin", ORIGIN).cookie(login(staff))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"중복\"}")).andExpect(status().isOk());
+        mvc.perform(get("/api/records/" + id + "/photo")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/records/" + id + "/photo").cookie(login(author))).andExpect(status().isOk());
+    }
+
+    @Test
+    void aMembersProfileListsApprovedRecordsOnlyAndAnUnknownStudentIdLooksTheSame() throws Exception {
+        Member member = member("2099200061", Member.Role.USER);
+        Member staff = member("2099200062", Member.Role.OFFICER);
+        String body = BODY.formatted(member.getStudentId());
+        mvc.perform(post("/api/records").header("Origin", ORIGIN).cookie(login(staff)).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk());
+        long pending = createdId(mvc.perform(post("/api/records/submissions").header("Origin", ORIGIN).cookie(login(member))
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andReturn().getResponse().getContentAsString());
+        long rejected = createdId(mvc.perform(post("/api/records/submissions").header("Origin", ORIGIN).cookie(login(member))
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andReturn().getResponse().getContentAsString());
+        mvc.perform(post("/api/records/" + rejected + "/reject").header("Origin", ORIGIN).cookie(login(staff))
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isOk());
+
+        mvc.perform(get("/api/records/member/" + member.getStudentId()).cookie(login(staff)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].status").value("APPROVED"));
+        mvc.perform(get("/api/records/member/2099200999").cookie(login(staff)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        assertThat(pending).isNotEqualTo(rejected);
+    }
+
+    @Test
+    void theEleventhPendingSubmissionIsRefusedAndATeamMemberLookupDoesNotConfirmStudentIds() throws Exception {
+        Member member = member("2099200071", Member.Role.USER);
+        String body = BODY.formatted(member.getStudentId());
+        for (int i = 0; i < 10; i++) {
+            mvc.perform(post("/api/records/submissions").header("Origin", ORIGIN).cookie(login(member))
+                    .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk());
+        }
+        mvc.perform(post("/api/records/submissions").header("Origin", ORIGIN).cookie(login(member))
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isTooManyRequests());
+
+        Member other = member("2099200072", Member.Role.USER);
+        mvc.perform(post("/api/records/submissions").header("Origin", ORIGIN).cookie(login(other))
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY.formatted("2099209999")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("팀원 정보를 확인해 주세요."));
+    }
+
+    @Test
+    void aNullTeamEntryIsABadRequestNotAServerError() throws Exception {
+        Member member = member("2099200081", Member.Role.USER);
+        String body = "{\"title\":\"UCPC\",\"category\":\"ALGORITHM\",\"awardedOn\":\"2026-08-20\",\"award\":\"은상\",\"members\":[null]}";
+        mvc.perform(post("/api/records/submissions").header("Origin", ORIGIN).cookie(login(member))
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void anAssociateSeesTheRecordsWithoutStudentIds() throws Exception {
+        Member staff = member("2099200091", Member.Role.OFFICER);
+        Member associate = member("2099200092", Member.Role.ASSOCIATE);
+        mvc.perform(post("/api/records").header("Origin", ORIGIN).cookie(login(staff)).contentType(MediaType.APPLICATION_JSON)
+                .content(BODY.formatted(staff.getStudentId()))).andExpect(status().isOk());
+        mvc.perform(get("/api/records").cookie(login(associate)))
+                .andExpect(jsonPath("$.records[0].members[0].studentId").doesNotExist());
+        mvc.perform(get("/api/records").cookie(login(staff)))
+                .andExpect(jsonPath("$.records[0].members[0].studentId").value(staff.getStudentId()));
     }
 }

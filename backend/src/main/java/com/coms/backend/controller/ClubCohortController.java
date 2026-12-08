@@ -59,8 +59,11 @@ public class ClubCohortController {
     }
 
     @GetMapping("/{generation}/cover")
-    public ResponseEntity<Resource> cover(@PathVariable String generation, @RequestParam(defaultValue = "false") boolean thumb) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noCache()).contentType(MediaType.IMAGE_JPEG)
+    public ResponseEntity<Resource> cover(@PathVariable String generation, @RequestParam(defaultValue = "false") boolean thumb,
+                                          @RequestParam(required = false) Long v) {
+        // With a revision in the URL ("v") the answer never changes, so it is cached for good.
+        CacheControl cache = v != null ? CacheControl.maxAge(java.time.Duration.ofDays(365)).cachePublic().immutable() : CacheControl.noCache();
+        return ResponseEntity.ok().cacheControl(cache).contentType(MediaType.IMAGE_JPEG)
                 .body(service.cover(generation, thumb));
     }
 }

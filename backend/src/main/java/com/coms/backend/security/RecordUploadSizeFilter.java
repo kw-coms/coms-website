@@ -1,6 +1,9 @@
 package com.coms.backend.security;
 
+import com.coms.backend.domain.Permission;
+import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.service.AlbumImageProcessor;
+import com.coms.backend.service.PermissionService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -36,11 +39,17 @@ public class RecordUploadSizeFilter extends OncePerRequestFilter {
 
     private final Semaphore slots;
 
-    public RecordUploadSizeFilter() {
-        this(MAX_CONCURRENT_UPLOADS);
+    private final PermissionService permissions;
+    private final MemberRepository members;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public RecordUploadSizeFilter(PermissionService permissions, MemberRepository members) {
+        this(permissions, members, MAX_CONCURRENT_UPLOADS);
     }
 
-    RecordUploadSizeFilter(int concurrentUploads) {
+    RecordUploadSizeFilter(PermissionService permissions, MemberRepository members, int concurrentUploads) {
+        this.permissions = permissions;
+        this.members = members;
         this.slots = new Semaphore(concurrentUploads);
     }
 
@@ -53,7 +62,7 @@ public class RecordUploadSizeFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (!isMember(SecurityContextHolder.getContext().getAuthentication())) {
+        if (!mayUpload(SecurityContextHolder.getContext().getAuthentication())) {
             reject(response, HttpServletResponse.SC_FORBIDDEN, "정회원만 사진을 올릴 수 있습니다.");
             return;
         }
@@ -77,9 +86,16 @@ public class RecordUploadSizeFilter extends OncePerRequestFilter {
         }
     }
 
-    private static boolean isMember(Authentication authentication) {
-        return authentication != null && authentication.isAuthenticated()
-                && authentication.getAuthorities().stream().anyMatch(a -> MEMBER_ROLES.contains(a.getAuthority()));
+    /** A regular member, or anyone the staff permission was explicitly granted to (even an associate). */
+    private boolean mayUpload(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return false;
+        }
+        if (authentication.getAuthorities().stream().anyMatch(a -> MEMBER_ROLES.contains(a.getAuthority()))) {
+            return true;
+        }
+        return members.findByStudentId(authentication.getName())
+                .map(member -> permissions.has(member, Permission.ACTIVITY_WRITE)).orElse(false);
     }
 
     private static void reject(HttpServletResponse response, int status, String message) throws IOException {

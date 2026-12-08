@@ -117,4 +117,18 @@ class ClubCohortIntegrationTest {
         mvc.perform(get("/api/cohorts")).andExpect(jsonPath("$[0].events").value(1)).andExpect(jsonPath("$[0].awards").value(0));
         mvc.perform(get("/api/cohorts").cookie(login(regular))).andExpect(jsonPath("$[0].events").value(2)).andExpect(jsonPath("$[0].awards").value(0));
     }
+
+    @Test
+    void aRegularMemberCannotUploadACoverAndHiddenGroupsAreNeverCounted() throws Exception {
+        Member regular = member("2099300021", Member.Role.USER, "94");
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(64, 48, java.awt.image.BufferedImage.TYPE_INT_RGB), "jpg", out);
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "c.jpg", "image/jpeg", out.toByteArray());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/cohorts/94/cover").file(file)
+                .header("Origin", ORIGIN).cookie(login(regular)).with(r -> {
+                    r.setContent(new byte[1024]);
+                    return r;
+                })).andExpect(status().isForbidden());
+        mvc.perform(get("/api/cohorts/94/cover")).andExpect(status().isNotFound());
+    }
 }
