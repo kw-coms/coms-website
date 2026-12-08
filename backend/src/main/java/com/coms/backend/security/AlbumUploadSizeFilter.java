@@ -7,45 +7,85 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Set;
+import java.util.concurrent.Semaphore;
 import java.util.regex.Pattern;
 
 /**
- * The album upload endpoint takes at most {@link AlbumService#MAX_FILES_PER_REQUEST} photos of
- * {@link AlbumImageProcessor#MAX_BYTES} each, so a request declaring more than that (plus framing) is
- * refused before the multipart body is parsed or spooled. The global multipart ceiling stays far
- * higher for the other upload endpoints.
+ * Guards the album upload endpoint before its multipart body is parsed or spooled. This is a servlet
+ * filter that runs after the security filter chain (default order), so the caller is already known.
+ * In order: not a regular member (USER or above) 403, no declared length 411, more than
+ * {@link AlbumService#MAX_FILES_PER_REQUEST} photos of {@link AlbumImageProcessor#MAX_BYTES} plus
+ * framing 413, more than {@link #MAX_CONCURRENT_UPLOADS} uploads being processed at once 503.
+ * The path is matched on the servlet path, which the container has already decoded and stripped of
+ * path parameters, so {@code /api/albums/%31/photos} and {@code /api/albums/1;x=y/photos} match too.
  */
 @Component
 public class AlbumUploadSizeFilter extends OncePerRequestFilter {
 
     private static final Pattern UPLOAD_PATH = Pattern.compile("^/api/albums/\\d+/photos/?$");
+    private static final Set<String> MEMBER_ROLES =
+            Set.of("ROLE_USER", "ROLE_OFFICER", "ROLE_VICE_PRESIDENT", "ROLE_ADMIN");
     /** Multipart boundaries, part headers and the few form fields. */
     private static final long FRAMING_ALLOWANCE = 1024L * 1024;
     static final long MAX_REQUEST_BYTES =
             AlbumService.MAX_FILES_PER_REQUEST * AlbumImageProcessor.MAX_BYTES + FRAMING_ALLOWANCE;
+    static final int MAX_CONCURRENT_UPLOADS = 4;
+
+    private final Semaphore slots;
+
+    public AlbumUploadSizeFilter() {
+        this(MAX_CONCURRENT_UPLOADS);
+    }
+
+    AlbumUploadSizeFilter(int concurrentUploads) {
+        this.slots = new Semaphore(concurrentUploads);
+    }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !"POST".equals(request.getMethod()) || !UPLOAD_PATH.matcher(request.getRequestURI()).matches();
+        String path = request.getServletPath() + (request.getPathInfo() == null ? "" : request.getPathInfo());
+        return !"POST".equals(request.getMethod()) || !UPLOAD_PATH.matcher(path).matches();
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        if (!isMember(SecurityContextHolder.getContext().getAuthentication())) {
+            reject(response, HttpServletResponse.SC_FORBIDDEN, "정회원만 사진을 올릴 수 있습니다.");
+            return;
+        }
         long declared = request.getContentLengthLong();
-        // A browser's FormData upload declares its length, and the proxy in front buffers chunked
-        // bodies into one. A body with no declared length still meets the global multipart ceiling.
+        if (declared < 0) {
+            reject(response, HttpServletResponse.SC_LENGTH_REQUIRED, "요청 크기를 알 수 없어 올릴 수 없습니다.");
+            return;
+        }
         if (declared > MAX_REQUEST_BYTES) {
             reject(response, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE,
                     "한 번에 " + AlbumService.MAX_FILES_PER_REQUEST + "장, 한 장에 15MB 이하만 올릴 수 있습니다.");
             return;
         }
-        chain.doFilter(request, response);
+        if (!slots.tryAcquire()) {
+            reject(response, HttpServletResponse.SC_SERVICE_UNAVAILABLE, "지금 올리는 사진이 많습니다. 잠시 뒤 다시 시도해 주세요.");
+            return;
+        }
+        try {
+            chain.doFilter(request, response);
+        } finally {
+            slots.release();
+        }
+    }
+
+    private static boolean isMember(Authentication authentication) {
+        return authentication != null && authentication.isAuthenticated()
+                && authentication.getAuthorities().stream().anyMatch(a -> MEMBER_ROLES.contains(a.getAuthority()));
     }
 
     private static void reject(HttpServletResponse response, int status, String message) throws IOException {

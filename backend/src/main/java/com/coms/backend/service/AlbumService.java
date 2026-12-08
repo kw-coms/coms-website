@@ -16,7 +16,12 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
@@ -29,14 +34,14 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.Set;
 
 /**
- * Event photo albums. Visibility: public albums are readable by anyone, the rest by any signed-in
- * member. Uploading needs a regular member (정회원) or above; managing albums and removing other
+ * Event photo albums. Visibility: public albums are readable by anyone, the rest by regular members
+ * (정회원) and above; anyone else is told a private album does not exist. Uploading needs a regular member (정회원) or above; managing albums and removing other
  * people's photos needs the same permission that manages club activities.
  */
 @Service
@@ -44,10 +49,13 @@ public class AlbumService {
 
     private static final Logger log = LoggerFactory.getLogger(AlbumService.class);
     public static final int MAX_FILES_PER_REQUEST = 20;
-    static final int MAX_UPLOADS_PER_DAY = 100;
+    /** Photos per member per 24 hours. Counted in memory, so a restart resets it (single instance). */
+    static final int MAX_UPLOADS_PER_DAY = 300;
+    static final int PAGE_SIZE = 120;
+    static final String FILE_PREFIX = "album-";
     static final long MAX_ALBUM_BYTES = 500L * 1024 * 1024;
 
-    public record PhotoFile(Resource resource, boolean publicAlbum) {
+    public record PhotoFile(Resource resource, boolean publicAlbum, long lastModifiedMillis) {
     }
 
     private final AlbumRepository albums;
@@ -59,7 +67,7 @@ public class AlbumService {
     private final AlbumImageProcessor images;
     private final Clock clock;
     private final TransactionTemplate transaction;
-    /** Counts upload attempts, not rows: deleting a photo and sending it again does not buy more. */
+    /** Counts photos sent, not rows: deleting a photo and sending it again does not buy more. */
     private final SlidingWindowRateLimiter dailyUploads;
 
     public AlbumService(AlbumRepository albums, AlbumPhotoRepository photos, MemberRepository members,
@@ -87,17 +95,41 @@ public class AlbumService {
         if (activityId != null) {
             visible = visible.stream().filter(a -> activityId.equals(a.getActivityId())).toList();
         }
-        Map<Long, List<AlbumPhoto>> byAlbum = photos.findByAlbumIdIn(visible.stream().map(Album::getId).toList())
-                .stream().collect(Collectors.groupingBy(AlbumPhoto::getAlbumId));
-        return visible.stream().map(a -> summary(a, byAlbum.getOrDefault(a.getId(), List.of()))).toList();
+        Map<Long, long[]> stats = stats(visible.stream().map(Album::getId).toList());
+        return visible.stream().map(a -> summary(a, stats.get(a.getId()))).toList();
     }
 
-    public AlbumDtos.Detail detail(Authentication authentication, Long albumId) {
+    /** Photo count and newest photo id per album, in one grouped query. */
+    private Map<Long, long[]> stats(Collection<Long> albumIds) {
+        Map<Long, long[]> stats = new java.util.HashMap<>();
+        if (albumIds.isEmpty()) {
+            return stats;
+        }
+        for (Object[] row : photos.stats(albumIds)) {
+            stats.put((Long) row[0], new long[]{(Long) row[1], (Long) row[2]});
+        }
+        return stats;
+    }
+
+    private AlbumDtos.Summary summaryOf(Album album) {
+        return summary(album, stats(List.of(album.getId())).get(album.getId()));
+    }
+
+    /** @param before cursor from a previous page (photo id), or null for the newest photos */
+    public AlbumDtos.Detail detail(Authentication authentication, Long albumId, Long before) {
         Member viewer = viewer(authentication);
         Album album = readable(albumId, viewer);
-        List<AlbumPhoto> items = photos.findByAlbumIdOrderByCreatedAtDescIdDesc(albumId);
+        PageRequest page = PageRequest.ofSize(PAGE_SIZE + 1);
+        List<AlbumPhoto> items = before == null
+                ? photos.findByAlbumIdOrderByIdDesc(albumId, page)
+                : photos.findByAlbumIdAndIdLessThanOrderByIdDesc(albumId, before, page);
+        boolean more = items.size() > PAGE_SIZE;
+        if (more) {
+            items = items.subList(0, PAGE_SIZE);
+        }
         List<AlbumDtos.Photo> rows = items.stream().map(p -> toPhoto(p, viewer)).toList();
-        return new AlbumDtos.Detail(summary(album, items), rows, canUpload(viewer), isStaff(viewer));
+        Long next = more ? items.get(items.size() - 1).getId() : null;
+        return new AlbumDtos.Detail(summaryOf(album), rows, canUpload(viewer), isStaff(viewer), next);
     }
 
     public AlbumDtos.Summary create(Authentication authentication, AlbumDtos.CreateRequest request) {
@@ -108,7 +140,7 @@ public class AlbumService {
             ClubActivity activity = activities.findById(request.activityId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "활동을 찾을 수 없습니다."));
             if (albums.findByActivityId(activity.getId()).isPresent()) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "이 활동에는 이미 사진첩이 있습니다.");
+                throw alreadyHasAlbum();
             }
             album.setActivityId(activity.getId());
             if (title.isEmpty()) {
@@ -122,7 +154,12 @@ public class AlbumService {
         album.setDescription(blankToNull(request.description()));
         album.setPublicAlbum(Boolean.TRUE.equals(request.publicAlbum()));
         album.setCreatedByMemberId(staff.getId());
-        return summary(albums.save(album), List.of());
+        try {
+            return summary(albums.saveAndFlush(album), null);
+        } catch (DataIntegrityViolationException e) {
+            // Two staff created the activity's album at once: the unique key let one of them win.
+            throw alreadyHasAlbum();
+        }
     }
 
     public AlbumDtos.Summary update(Authentication authentication, Long albumId, AlbumDtos.UpdateRequest request) {
@@ -131,16 +168,20 @@ public class AlbumService {
         album.setTitle(request.title().trim());
         album.setDescription(blankToNull(request.description()));
         album.setPublicAlbum(request.publicAlbum());
-        return summary(albums.save(album), photos.findByAlbumIdOrderByCreatedAtDescIdDesc(albumId));
+        return summaryOf(albums.save(album));
     }
 
+    /** Takes the same album row lock as an upload, so a photo cannot be added to an album being removed. */
     public void deleteAlbum(Authentication authentication, Long albumId) {
         requireStaff(authentication);
-        Album album = albums.findById(albumId).orElseThrow(AlbumService::notFound);
-        List<AlbumPhoto> items = photos.findByAlbumIdOrderByCreatedAtDescIdDesc(albumId);
-        photos.deleteAll(items);
-        albums.delete(album);
-        items.forEach(this::deleteFiles);
+        transaction.executeWithoutResult(status -> {
+            Album album = albums.findWithLockById(albumId).orElseThrow(AlbumService::notFound);
+            List<AlbumPhoto> items = photos.findByAlbumIdOrderByCreatedAtDescIdDesc(albumId);
+            List<String> names = fileNames(items);
+            photos.deleteAll(items);
+            albums.delete(album);
+            deleteFilesAfterCommit(names);
+        });
     }
 
     public AlbumDtos.UploadResult upload(Authentication authentication, Long albumId, List<MultipartFile> files) {
@@ -172,9 +213,11 @@ public class AlbumService {
             try {
                 AlbumImageProcessor.Processed processed = images.processUpload(file);
                 long size = (long) processed.display().length + processed.thumb().length;
-                // The album row is locked from the capacity check to the insert, so two uploads at
-                // once cannot both fit into the last bytes.
                 AlbumPhoto photo = transaction.execute(status -> {
+                    // Same order as withdrawal (member row first), then the album row: the member
+                    // cannot leave between the check and the insert, and two uploads cannot both
+                    // fit into the last bytes of an album.
+                    members.findWithLockById(uploader.getId()).orElseThrow(AlbumService::notFound);
                     albums.findWithLockById(album.getId()).orElseThrow(AlbumService::notFound);
                     if (photos.totalBytes(album.getId()) + size > MAX_ALBUM_BYTES) {
                         throw new ResponseStatusException(HttpStatus.INSUFFICIENT_STORAGE,
@@ -205,15 +248,21 @@ public class AlbumService {
         return new AlbumDtos.UploadResult(uploaded, rejected);
     }
 
+    /** Runs inside the upload transaction: files written here are removed again if it does not commit. */
     private AlbumPhoto save(Album album, Member uploader, AlbumImageProcessor.Processed processed, long size) throws IOException {
-        String displayName = storage.storeBytes(processed.display(), "jpg");
-        String thumbName;
-        try {
-            thumbName = storage.storeBytes(processed.thumb(), "jpg");
-        } catch (IOException | RuntimeException e) {
-            storage.delete(displayName);
-            throw e;
-        }
+        List<String> written = new ArrayList<>();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status != STATUS_COMMITTED) {
+                    written.forEach(AlbumService.this::deleteQuietly);
+                }
+            }
+        });
+        String displayName = storage.storeBytes(processed.display(), "jpg", FILE_PREFIX);
+        written.add(displayName);
+        String thumbName = storage.storeBytes(processed.thumb(), "jpg", FILE_PREFIX);
+        written.add(thumbName);
         AlbumPhoto photo = new AlbumPhoto();
         photo.setAlbumId(album.getId());
         photo.setUploaderMemberId(uploader.getId());
@@ -223,13 +272,7 @@ public class AlbumService {
         photo.setSizeBytes(size);
         photo.setWidth(processed.width());
         photo.setHeight(processed.height());
-        try {
-            return photos.save(photo);
-        } catch (RuntimeException e) {
-            storage.delete(displayName);
-            storage.delete(thumbName);
-            throw e;
-        }
+        return photos.saveAndFlush(photo);
     }
 
     public void deletePhoto(Authentication authentication, Long photoId) {
@@ -237,46 +280,89 @@ public class AlbumService {
         if (member == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
-        AlbumPhoto photo = photos.findById(photoId).orElseThrow(AlbumService::notFound);
-        if (!member.getId().equals(photo.getUploaderMemberId()) && !isStaff(member)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "내가 올린 사진만 지울 수 있습니다.");
-        }
-        photos.delete(photo);
-        deleteFiles(photo);
+        transaction.executeWithoutResult(status -> {
+            AlbumPhoto photo = photos.findById(photoId).orElseThrow(AlbumService::notFound);
+            readable(photo.getAlbumId(), member); // a photo of an album the caller cannot see does not exist for them
+            if (!member.getId().equals(photo.getUploaderMemberId()) && !isStaff(member)) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "내가 올린 사진만 지울 수 있습니다.");
+            }
+            photos.delete(photo);
+            deleteFilesAfterCommit(fileNames(List.of(photo)));
+        });
     }
 
     public PhotoFile photoFile(Authentication authentication, Long photoId, boolean thumb) {
         AlbumPhoto photo = photos.findById(photoId).orElseThrow(AlbumService::notFound);
         Album album = readable(photo.getAlbumId(), viewer(authentication));
-        return new PhotoFile(storage.load(thumb ? photo.getThumbName() : photo.getStoredName()), album.isPublicAlbum());
+        long modified = photo.getCreatedAt().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
+        return new PhotoFile(storage.load(thumb ? photo.getThumbName() : photo.getStoredName()), album.isPublicAlbum(), modified);
     }
 
-    /** Withdrawal: every photo this member (by primary key) uploaded goes, files included. */
+    /** Withdrawal: every photo this member (by primary key) uploaded goes, files after the commit. */
     public void deleteByUploader(Long memberId) {
         List<AlbumPhoto> mine = photos.findByUploaderMemberId(memberId);
         photos.deleteAll(mine);
-        mine.forEach(this::deleteFiles);
+        deleteFilesAfterCommit(fileNames(mine));
     }
 
-    private void deleteFiles(AlbumPhoto photo) {
-        for (String name : new String[]{photo.getStoredName(), photo.getThumbName()}) {
-            try {
-                storage.delete(name);
-            } catch (RuntimeException e) {
-                log.warn("Could not delete album file {}", name, e);
+    /**
+     * Files nothing points at any more (a delete that failed, a transaction that rolled back after
+     * the file was written, a crash) are removed once they are a day old; younger ones may belong
+     * to an upload that is still committing.
+     */
+    @Scheduled(cron = "${coms.retention.album-orphans-cron:0 30 4 * * *}", zone = "Asia/Seoul")
+    public void sweepOrphanFiles() {
+        Set<String> referenced = new HashSet<>(photos.allStoredNames());
+        referenced.addAll(photos.allThumbNames());
+        int removed = 0;
+        for (String name : storage.listOlderThan(FILE_PREFIX, Duration.ofDays(1))) {
+            if (!referenced.contains(name)) {
+                deleteQuietly(name);
+                removed++;
             }
+        }
+        if (removed > 0) {
+            log.info("Removed {} orphaned album files", removed);
         }
     }
 
+    private static List<String> fileNames(Collection<AlbumPhoto> items) {
+        List<String> names = new ArrayList<>();
+        for (AlbumPhoto photo : items) {
+            names.add(photo.getStoredName());
+            names.add(photo.getThumbName());
+        }
+        return names;
+    }
+
+    /** Rows go with the transaction; the files only once it has committed, so a rollback never loses them. */
+    private void deleteFilesAfterCommit(List<String> names) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    names.forEach(AlbumService.this::deleteQuietly);
+                }
+            });
+        } else {
+            names.forEach(this::deleteQuietly);
+        }
+    }
+
+    private void deleteQuietly(String name) {
+        try {
+            storage.delete(name);
+        } catch (RuntimeException e) {
+            // The daily sweep picks it up.
+            log.warn("Could not delete album file {}", name, e);
+        }
+    }
+
+    /** Private albums do not exist for guests and associate members (not 401/403: that would confirm them). */
     private Album readable(Long albumId, Member viewer) {
         Album album = albums.findById(albumId).orElseThrow(AlbumService::notFound);
-        if (!album.isPublicAlbum()) {
-            if (viewer == null) {
-                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
-            }
-            if (!canUpload(viewer)) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "정회원만 볼 수 있는 사진첩입니다.");
-            }
+        if (!album.isPublicAlbum() && !canUpload(viewer)) {
+            throw notFound();
         }
         return album;
     }
@@ -307,20 +393,25 @@ public class AlbumService {
         return member != null && member.getRole().isAtLeast(Member.Role.USER);
     }
 
-    private static AlbumDtos.Summary summary(Album album, Collection<AlbumPhoto> items) {
-        Long cover = items.stream().max(Comparator.comparing(AlbumPhoto::getCreatedAt).thenComparing(AlbumPhoto::getId))
-                .map(AlbumPhoto::getId).orElse(null);
+    /** @param stats [photo count, newest photo id], or null for an album with no photos */
+    private static AlbumDtos.Summary summary(Album album, long[] stats) {
         return new AlbumDtos.Summary(album.getId(), album.getTitle(), album.getDescription(), album.getActivityId(),
-                album.isPublicAlbum(), items.size(), cover, album.getCreatedAt());
+                album.isPublicAlbum(), stats == null ? 0 : (int) stats[0], stats == null ? null : stats[1],
+                album.getCreatedAt());
     }
 
+    /** Guests see the photos but not who took them. */
     private static AlbumDtos.Photo toPhoto(AlbumPhoto photo, Member viewer) {
-        return new AlbumDtos.Photo(photo.getId(), photo.getUploaderName(), photo.getCreatedAt(), photo.getWidth(),
-                photo.getHeight(), viewer != null && viewer.getId().equals(photo.getUploaderMemberId()));
+        return new AlbumDtos.Photo(photo.getId(), viewer == null ? null : photo.getUploaderName(), photo.getCreatedAt(),
+                photo.getWidth(), photo.getHeight(), viewer != null && viewer.getId().equals(photo.getUploaderMemberId()));
     }
 
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static ResponseStatusException alreadyHasAlbum() {
+        return new ResponseStatusException(HttpStatus.CONFLICT, "이 활동에는 이미 사진첩이 있습니다.");
     }
 
     private static ResponseStatusException notFound() {

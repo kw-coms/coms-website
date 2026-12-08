@@ -100,6 +100,11 @@ class AlbumIntegrationTest {
         var request = multipart("/api/albums/" + album.getId() + "/photos").header("Origin", ORIGIN);
         for (MockMultipartFile file : files) request.file(file);
         if (cookie != null) request.cookie(cookie);
+        // MockMvc does not compute a multipart Content-Length; a real browser always sends one.
+        request.with(r -> {
+            r.setContent(new byte[1024]);
+            return r;
+        });
         return mvc.perform(request);
     }
 
@@ -121,12 +126,55 @@ class AlbumIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value(open.getId()));
         mvc.perform(get("/api/albums/" + open.getId())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.canUpload").value(false)).andExpect(jsonPath("$.photos.length()").value(1));
-        mvc.perform(get("/api/albums/" + closed.getId())).andExpect(status().isUnauthorized());
+        // A private album does not exist for a guest: same 404 as an id that was never used.
+        mvc.perform(get("/api/albums/" + closed.getId())).andExpect(status().isNotFound());
         mvc.perform(get("/api/albums/photos/" + openPhoto + "/thumb")).andExpect(status().isOk())
-                .andExpect(header().string("Content-Type", "image/jpeg"))
-                .andExpect(header().string("Cache-Control", containsString("public")));
-        mvc.perform(get("/api/albums/photos/" + closedPhoto + "/image")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/albums/photos/" + closedPhoto + "/thumb")).andExpect(status().isUnauthorized());
+                .andExpect(header().string("Content-Type", "image/jpeg"));
+        mvc.perform(get("/api/albums/photos/" + closedPhoto + "/image")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/albums/photos/" + closedPhoto + "/thumb")).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/albums/photos/" + closedPhoto).header("Origin", ORIGIN)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void guestsSeePublicPhotosWithoutTheUploadersName() throws Exception {
+        Album open = album(true);
+        Member uploader = member("2099100021", Member.Role.USER);
+        upload(open, login(uploader), file("a.jpg", jpeg())).andExpect(status().isOk());
+
+        mvc.perform(get("/api/albums/" + open.getId())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.photos[0].uploaderName").doesNotExist());
+        mvc.perform(get("/api/albums/" + open.getId()).cookie(login(uploader))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.photos[0].uploaderName").value(uploader.getName()));
+    }
+
+    @Test
+    void publicImagesAreRevalidatedAndPrivateOnesNeverStored() throws Exception {
+        Album open = album(true);
+        Album closed = album(false);
+        Member uploader = member("2099100022", Member.Role.USER);
+        upload(open, login(uploader), file("a.jpg", jpeg())).andExpect(status().isOk());
+        upload(closed, login(uploader), file("a.jpg", jpeg())).andExpect(status().isOk());
+        Long openPhoto = photos.findByAlbumIdOrderByCreatedAtDescIdDesc(open.getId()).get(0).getId();
+        Long closedPhoto = photos.findByAlbumIdOrderByCreatedAtDescIdDesc(closed.getId()).get(0).getId();
+
+        for (String kind : new String[]{"image", "thumb"}) {
+            String modified = mvc.perform(get("/api/albums/photos/" + openPhoto + "/" + kind))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Cache-Control", containsString("no-cache")))
+                    .andExpect(header().exists("Last-Modified"))
+                    .andReturn().getResponse().getHeader("Last-Modified");
+            mvc.perform(get("/api/albums/photos/" + openPhoto + "/" + kind).header("If-Modified-Since", modified))
+                    .andExpect(status().isNotModified());
+            mvc.perform(get("/api/albums/photos/" + closedPhoto + "/" + kind).cookie(login(uploader)))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Cache-Control", containsString("no-store")))
+                    .andExpect(header().string("Cache-Control", containsString("private")));
+        }
+        // Once the album turns private the same conditional request no longer gets a 304.
+        open.setPublicAlbum(false);
+        albums.saveAndFlush(open);
+        mvc.perform(get("/api/albums/photos/" + openPhoto + "/thumb")
+                .header("If-Modified-Since", "Wed, 01 Jan 2031 00:00:00 GMT")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -141,7 +189,7 @@ class AlbumIntegrationTest {
         mvc.perform(get("/api/albums/" + closed.getId()).cookie(login(reader))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.canUpload").value(true)).andExpect(jsonPath("$.canManage").value(false));
         mvc.perform(get("/api/albums/photos/" + photoId + "/image").cookie(login(reader))).andExpect(status().isOk())
-                .andExpect(header().string("Cache-Control", containsString("private")));
+                .andExpect(header().string("Cache-Control", containsString("no-store")));
     }
 
     @Test
@@ -155,9 +203,11 @@ class AlbumIntegrationTest {
 
         mvc.perform(get("/api/albums").cookie(login(associate)))
                 .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value(open.getId()));
-        mvc.perform(get("/api/albums/" + closed.getId()).cookie(login(associate))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/albums/photos/" + photoId + "/image").cookie(login(associate))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/albums/photos/" + photoId + "/thumb").cookie(login(associate))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/albums/" + closed.getId()).cookie(login(associate))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/albums/photos/" + photoId + "/image").cookie(login(associate))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/albums/photos/" + photoId + "/thumb").cookie(login(associate))).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/albums/photos/" + photoId).header("Origin", ORIGIN).cookie(login(associate)))
+                .andExpect(status().isNotFound());
         mvc.perform(get("/api/albums/" + open.getId()).cookie(login(associate))).andExpect(status().isOk());
     }
 
@@ -165,7 +215,7 @@ class AlbumIntegrationTest {
     void deletingAndReuploadingDoesNotBuyMoreThanTheDailyAllowance() throws Exception {
         Album album = album(false);
         Member uploader = member("2099100093", Member.Role.USER);
-        for (int round = 0; round < 5; round++) {
+        for (int round = 0; round < 15; round++) { // 15 x 20 = 300 photos, the allowance
             MockMultipartFile[] batch = new MockMultipartFile[20];
             for (int i = 0; i < batch.length; i++) batch[i] = file("p" + i + ".jpg", jpeg());
             upload(album, login(uploader), batch).andExpect(jsonPath("$.uploaded.length()").value(20));
@@ -174,7 +224,7 @@ class AlbumIntegrationTest {
 
         upload(album, login(uploader), file("again.jpg", jpeg()))
                 .andExpect(jsonPath("$.uploaded.length()").value(0))
-                .andExpect(jsonPath("$.rejected[0].message").value(containsString("하루")));
+                .andExpect(jsonPath("$.rejected[0].message").value(containsString("300장")));
     }
 
     @Test
@@ -261,13 +311,10 @@ class AlbumIntegrationTest {
         upload(closed, login(staying), file("b.jpg", jpeg())).andExpect(status().isOk());
         List<AlbumPhoto> before = photos.findByUploaderMemberId(leaving.getId());
         assertThat(before).hasSize(1);
-        String storedName = before.get(0).getStoredName();
 
         admin.deleteByStudentId("2099100013");
 
         assertThat(photos.findByUploaderMemberId(leaving.getId())).isEmpty();
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> storage.load(storedName))
-                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
         assertThat(photos.findByUploaderMemberId(staying.getId())).hasSize(1);
     }
 

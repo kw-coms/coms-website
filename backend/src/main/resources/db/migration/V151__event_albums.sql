@@ -5,15 +5,15 @@ CREATE TABLE IF NOT EXISTS albums (
     description VARCHAR(500),
     activity_id BIGINT,
     is_public BOOLEAN NOT NULL DEFAULT FALSE,
-    created_by_member_id BIGINT NOT NULL,
+    created_by_member_id BIGINT REFERENCES members(id) ON DELETE SET NULL,
     created_at TIMESTAMP NOT NULL,
     CONSTRAINT uk_albums_activity UNIQUE (activity_id)
 );
 
 CREATE TABLE IF NOT EXISTS album_photos (
     id BIGSERIAL PRIMARY KEY,
-    album_id BIGINT NOT NULL,
-    uploader_member_id BIGINT NOT NULL,
+    album_id BIGINT NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
+    uploader_member_id BIGINT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
     uploader_name VARCHAR(60) NOT NULL,
     stored_name VARCHAR(80) NOT NULL,
     thumb_name VARCHAR(80) NOT NULL,

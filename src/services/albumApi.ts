@@ -15,7 +15,8 @@ export interface AlbumSummary {
 
 export interface AlbumPhoto {
   id: number
-  uploaderName: string
+  /** Null for visitors: guests see the photos but not who took them. */
+  uploaderName: string | null
   createdAt: string
   width: number
   height: number
@@ -27,6 +28,8 @@ export interface AlbumDetail {
   photos: AlbumPhoto[]
   canUpload: boolean
   canManage: boolean
+  /** Pass as `before` for the next page; null on the last page. */
+  nextCursor: number | null
 }
 
 export interface AlbumUploadResult {
@@ -43,8 +46,8 @@ export async function listAlbums(activityId?: number): Promise<AlbumSummary[]> {
   return Array.isArray(data) ? data : []
 }
 
-export function getAlbum(id: number | string): Promise<AlbumDetail> {
-  return request(`/api/albums/${id}`)
+export function getAlbum(id: number | string, before?: number): Promise<AlbumDetail> {
+  return request(before ? `/api/albums/${id}?before=${before}` : `/api/albums/${id}`)
 }
 
 export function createAlbum(payload: { title?: string; description?: string; activityId?: number; publicAlbum?: boolean }): Promise<AlbumSummary> {

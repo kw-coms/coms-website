@@ -17,9 +17,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.Duration;
 import java.util.List;
 
 /** GET routes are open to visitors in SecurityConfig; AlbumService decides per album. */
@@ -39,8 +39,9 @@ public class AlbumController {
     }
 
     @GetMapping("/{id}")
-    public AlbumDtos.Detail detail(@PathVariable Long id, Authentication authentication) {
-        return albumService.detail(authentication, id);
+    public AlbumDtos.Detail detail(@PathVariable Long id, @RequestParam(required = false) Long before,
+                                   Authentication authentication) {
+        return albumService.detail(authentication, id, before);
     }
 
     @PostMapping
@@ -73,20 +74,28 @@ public class AlbumController {
     }
 
     @GetMapping("/photos/{photoId}/image")
-    public ResponseEntity<Resource> image(@PathVariable Long photoId, Authentication authentication) {
-        return file(albumService.photoFile(authentication, photoId, false));
+    public ResponseEntity<Resource> image(@PathVariable Long photoId, Authentication authentication, WebRequest request) {
+        return file(albumService.photoFile(authentication, photoId, false), request);
     }
 
     @GetMapping("/photos/{photoId}/thumb")
-    public ResponseEntity<Resource> thumb(@PathVariable Long photoId, Authentication authentication) {
-        return file(albumService.photoFile(authentication, photoId, true));
+    public ResponseEntity<Resource> thumb(@PathVariable Long photoId, Authentication authentication, WebRequest request) {
+        return file(albumService.photoFile(authentication, photoId, true), request);
     }
 
     // The bytes are always a JPEG this server produced, so the type is fixed rather than sniffed or stored.
-    private static ResponseEntity<Resource> file(AlbumService.PhotoFile file) {
-        CacheControl cache = file.publicAlbum()
-                ? CacheControl.maxAge(Duration.ofHours(1)).cachePublic()
-                : CacheControl.maxAge(Duration.ofMinutes(5)).cachePrivate();
-        return ResponseEntity.ok().cacheControl(cache).contentType(MediaType.IMAGE_JPEG).body(file.resource());
+    // Access was checked before this point. A private album's image is never stored by a cache; a
+    // public one is revalidated each time (no-cache) and answered 304 when unchanged, so removing the
+    // photo or making the album private takes effect immediately.
+    private static ResponseEntity<Resource> file(AlbumService.PhotoFile file, WebRequest request) {
+        if (!file.publicAlbum()) {
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate())
+                    .contentType(MediaType.IMAGE_JPEG).body(file.resource());
+        }
+        if (request.checkNotModified(file.lastModifiedMillis())) {
+            return ResponseEntity.status(304).cacheControl(CacheControl.noCache()).build();
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noCache()).lastModified(file.lastModifiedMillis())
+                .contentType(MediaType.IMAGE_JPEG).body(file.resource());
     }
 }

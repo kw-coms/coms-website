@@ -1,7 +1,7 @@
 import PageHeading from '../components/PageHeading'
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Globe, Images, Lock, Plus, Trash2, Upload } from 'lucide-react'
 import {
   ALBUMS_KEY,
@@ -163,10 +163,18 @@ function AlbumView({ id }: { id: string }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { user } = useAuth()
-  const query = useQuery({ queryKey: detailKey(id), queryFn: () => getAlbum(id), retry: false })
-  const [viewing, setViewing] = useState<number | null>(null)
-  const detail = query.data
-  const photos = detail?.photos ?? []
+  const query = useInfiniteQuery({
+    queryKey: detailKey(id),
+    queryFn: ({ pageParam }) => getAlbum(id, pageParam),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    retry: false,
+  })
+  // The viewer follows the photo, not its position, so a refresh or a delete never swaps the picture under it.
+  const [viewingId, setViewingId] = useState<number | null>(null)
+  const detail = query.data?.pages[0]
+  const photos = useMemo(() => query.data?.pages.flatMap((page) => page.photos) ?? [], [query.data])
+  const viewing = viewingId === null ? -1 : photos.findIndex((photo) => photo.id === viewingId)
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: detailKey(id) })
@@ -176,7 +184,8 @@ function AlbumView({ id }: { id: string }) {
     if (!(await confirmDialog({ message: '이 사진을 지울까요? 되돌릴 수 없어요.', confirmText: '지우기', cancelText: '그대로 두기', tone: 'danger' }))) return
     try {
       await deleteAlbumPhoto(photo.id)
-      setViewing((current) => (current === null ? null : photos.length <= 1 ? null : Math.min(current, photos.length - 2)))
+      const at = photos.findIndex((item) => item.id === photo.id)
+      setViewingId((photos[at + 1] ?? photos[at - 1])?.id ?? null)
       refresh()
     } catch (error) {
       showToast({ message: (error as Error).message || '사진을 지우지 못했습니다.', tone: 'error' })
@@ -197,8 +206,9 @@ function AlbumView({ id }: { id: string }) {
     if (!detail || !(await confirmDialog({ message: '사진첩과 안의 사진을 모두 지울까요? 되돌릴 수 없어요.', confirmText: '모두 지우기', cancelText: '그대로 두기', tone: 'danger' }))) return
     try {
       await deleteAlbum(detail.album.id)
-      queryClient.invalidateQueries({ queryKey: ALBUMS_KEY })
       navigate('/albums')
+      queryClient.removeQueries({ queryKey: detailKey(id) })
+      queryClient.invalidateQueries({ queryKey: ALBUMS_KEY, exact: true })
     } catch (error) {
       showToast({ message: (error as Error).message || '지우지 못했습니다.', tone: 'error' })
     }
@@ -207,13 +217,15 @@ function AlbumView({ id }: { id: string }) {
   if (query.isLoading) return <p role="status" className="py-10 text-center text-sm text-[var(--app-muted)]">사진첩을 불러오는 중...</p>
   if (query.isError || !detail) {
     const status = Number((query.error as { status?: number } | null)?.status)
+    // The server answers 404 for a private album a viewer may not see, so "missing" and "members only" read alike.
+    const hidden = status === 404 || status === 401 || status === 403
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4">
         <p role="alert" className="ui-empty">
-          {status === 401 ? '회원 전용 사진첩이에요. 로그인하면 볼 수 있어요.' : '사진첩을 찾을 수 없어요.'}
+          {hidden ? '없거나 정회원만 볼 수 있는 사진첩이에요.' : '사진첩을 불러오지 못했어요.'}
         </p>
         <div className="flex gap-2">
-          {status === 401 && <Link to="/login" state={{ from: { pathname: `/albums/${id}` } }} className="apple-action-primary inline-flex min-h-11 items-center px-5 text-sm">로그인</Link>}
+          {hidden && !user && <Link to="/login" state={{ from: { pathname: `/albums/${id}` } }} className="apple-action-primary inline-flex min-h-11 items-center px-5 text-sm">로그인</Link>}
           <Link to="/albums" className="apple-action-secondary inline-flex min-h-11 items-center px-5 text-sm">사진첩 목록</Link>
         </div>
       </div>
@@ -252,25 +264,34 @@ function AlbumView({ id }: { id: string }) {
             <ul className="album-grid" aria-label="사진 목록">
               {photos.map((photo, index) => (
                 <li key={photo.id}>
-                  <button type="button" className="album-thumb" onClick={() => setViewing(index)} aria-label={`${photo.uploaderName}님이 올린 사진 ${index + 1} 크게 보기`}>
+                  <button type="button" className="album-thumb" onClick={() => setViewingId(photo.id)}
+                    aria-label={`${photo.uploaderName ? `${photo.uploaderName}님이 올린 ` : ''}사진 ${index + 1} 크게 보기`}>
                     <img src={photoUrl(photo.id, 'thumb')} alt="" loading="lazy" decoding="async" width={240} height={240} />
                   </button>
                 </li>
               ))}
             </ul>
           )}
+          {query.hasNextPage && (
+            <div className="flex justify-center">
+              <button type="button" onClick={() => { void query.fetchNextPage() }} disabled={query.isFetchingNextPage}
+                className="apple-action-secondary min-h-11 px-5 text-sm">
+                {query.isFetchingNextPage ? '불러오는 중...' : '더 보기'}
+              </button>
+            </div>
+          )}
           <p className="text-xs leading-5 text-[var(--app-muted)]">
             내 모습이 찍힌 사진을 지우고 싶다면 운영진에게 알려 주세요. 올린 사람은 자기 사진을 직접 지울 수 있어요.
           </p>
         </div>
       </section>
-      {viewing !== null && (
+      {viewing >= 0 && (
         <PhotoViewer
           photos={photos}
-          index={Math.min(viewing, photos.length - 1)}
+          index={viewing}
           canDelete={(photo) => photo.mine || detail.canManage}
-          onIndex={setViewing}
-          onClose={() => setViewing(null)}
+          onIndex={(next) => setViewingId(photos[next]?.id ?? null)}
+          onClose={() => setViewingId(null)}
           onDelete={removePhoto}
         />
       )}
@@ -296,8 +317,8 @@ function UploadPanel({ albumId, onDone }: { albumId: number; onDone: () => void 
     setNotes(messages)
     if (sendable.length === 0) return
     setBusy(true)
+    let uploaded = 0
     try {
-      let uploaded = 0
       // 20 per request is the server's ceiling; larger picks go up in batches.
       for (let start = 0; start < sendable.length; start += 20) {
         const result = await uploadAlbumPhotos(albumId, sendable.slice(start, start + 20))
@@ -306,17 +327,20 @@ function UploadPanel({ albumId, onDone }: { albumId: number; onDone: () => void 
       }
       setNotes([...messages])
       if (uploaded > 0) showToast({ message: `사진 ${uploaded}장을 올렸어요.`, tone: 'success' })
-      onDone()
     } catch (error) {
-      showToast({ message: (error as Error).message || '사진을 올리지 못했습니다.', tone: 'error' })
+      setNotes([...messages])
+      const done = uploaded > 0 ? ` (앞의 ${uploaded}장은 올라갔어요.)` : ''
+      showToast({ message: `${(error as Error).message || '사진을 올리지 못했습니다.'}${done}`, tone: 'error' })
     } finally {
+      // Batches that went up before a failure are already in the album: show them either way.
+      onDone()
       setBusy(false)
     }
   }
 
   return (
     <div className="album-upload">
-      <input ref={input} id="album-files" type="file" accept="image/jpeg,image/png" multiple className="sr-only"
+      <input ref={input} id="album-files" type="file" accept="image/jpeg,image/png" multiple className="sr-only" disabled={busy}
         onChange={(event) => { void choose(event.target.files) }} />
       <label htmlFor="album-files" className={`apple-action-primary inline-flex min-h-11 cursor-pointer items-center gap-2 px-5 text-sm${busy ? ' is-busy' : ''}`}
         aria-disabled={busy}>
@@ -326,7 +350,7 @@ function UploadPanel({ albumId, onDone }: { albumId: number; onDone: () => void 
       <p className="mt-2 text-xs text-[var(--app-muted)]">JPEG, PNG · 한 장 15MB까지 · 여러 장을 한 번에 고를 수 있어요. 위치 정보는 지워서 저장해요.</p>
       {notes.length > 0 && (
         <ul role="status" className="mt-2 space-y-1 text-sm text-[var(--app-muted)]">
-          {notes.map((note) => <li key={note}>{note}</li>)}
+          {notes.map((note, index) => <li key={`${index}-${note}`}>{note}</li>)}
         </ul>
       )}
     </div>

@@ -32,7 +32,7 @@ public class Album {
     @Column(name = "is_public", nullable = false)
     private boolean publicAlbum;
 
-    @Column(name = "created_by_member_id", nullable = false)
+    @Column(name = "created_by_member_id")
     private Long createdByMemberId;
 
     @Column(name = "created_at", nullable = false, updatable = false)

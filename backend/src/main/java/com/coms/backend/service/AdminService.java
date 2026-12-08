@@ -132,7 +132,7 @@ public class AdminService {
     }
 
     // Setter injection keeps the constructor stable (tests build this service by hand).
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.beans.factory.annotation.Autowired
     public void setAlbumService(AlbumService albumService) {
         this.albumService = albumService;
     }

@@ -26,7 +26,8 @@ public final class AlbumDtos {
     public record Photo(Long id, String uploaderName, LocalDateTime createdAt, int width, int height, boolean mine) {
     }
 
-    public record Detail(Summary album, List<Photo> photos, boolean canUpload, boolean canManage) {
+    /** {@code nextCursor}: pass it as {@code before} to get the next page; null when this is the last page. */
+    public record Detail(Summary album, List<Photo> photos, boolean canUpload, boolean canManage, Long nextCursor) {
     }
 
     public record Rejected(String filename, String message) {

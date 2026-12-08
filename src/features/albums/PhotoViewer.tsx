@@ -85,12 +85,12 @@ export default function PhotoViewer({ photos, index, canDelete, onIndex, onClose
         <button type="button" className="album-viewer-nav is-prev" onClick={() => go(-1)} disabled={index === 0} aria-label="이전 사진">
           <ChevronLeft size={26} aria-hidden="true" />
         </button>
-        <img key={photo.id} src={photoUrl(photo.id, 'image')} alt={`${photo.uploaderName}님이 올린 사진`} className="album-viewer-image" />
+        <img key={photo.id} src={photoUrl(photo.id, 'image')} alt={photo.uploaderName ? `${photo.uploaderName}님이 올린 사진` : `사진 ${index + 1}`} className="album-viewer-image" />
         <button type="button" className="album-viewer-nav is-next" onClick={() => go(1)} disabled={index === photos.length - 1} aria-label="다음 사진">
           <ChevronRight size={26} aria-hidden="true" />
         </button>
       </div>
-      <p className="album-viewer-meta">{photo.uploaderName} · {date}</p>
+      <p className="album-viewer-meta">{photo.uploaderName ? `${photo.uploaderName} · ${date}` : date}</p>
     </div>
   )
 }

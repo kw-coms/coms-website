@@ -26,6 +26,12 @@ public interface StorageService {
     /** Store bytes the server produced itself (already validated and re-encoded), under a random name. */
     String storeBytes(byte[] data, String extension) throws IOException;
 
+    /** Like {@link #storeBytes(byte[], String)}, with a name prefix that lets a feature find its own files later. */
+    String storeBytes(byte[] data, String extension, String namePrefix) throws IOException;
+
+    /** Names starting with {@code namePrefix} that were last written more than {@code age} ago. */
+    java.util.List<String> listOlderThan(String namePrefix, java.time.Duration age);
+
     Resource load(String storedName);
     void delete(String storedName);
 }
