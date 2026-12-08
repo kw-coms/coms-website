@@ -145,7 +145,9 @@ const fitK = useRef(1)
   const [hint, setHint] = useState(false)
   const hinted = useRef(false)
   /** The drag and zoom hint shows for two seconds the first time the pointer enters the stage; it stays in the page for assistive tech. */
-  const showHint = () => { if (hinted.current) return; hinted.current = true; setHint(true); window.setTimeout(() => setHint(false), 2000) }
+  const hintTimer = useRef(0)
+  const showHint = () => { if (hinted.current) return; hinted.current = true; setHint(true); hintTimer.current = window.setTimeout(() => setHint(false), 2000) }
+  useEffect(() => () => window.clearTimeout(hintTimer.current), [])
   const lastFocus = useRef<Element | null>(null)
   const restoring = useRef(false)
   const overall = overallPercent(progress)
@@ -237,7 +239,7 @@ const fitK = useRef(1)
     if (phone || !stage) return
     const size = () => {
       const top = stage.getBoundingClientRect().top + window.scrollY
-      const h = Math.round(Math.min(760, Math.max(360, window.innerHeight - top - 16)))
+      const h = Math.round(Math.min(760, Math.max(280, window.innerHeight - top - 16)))
       if (stage.style.height !== `${h}px`) stage.style.height = `${h}px`
     }
     size()
@@ -253,21 +255,23 @@ const fitK = useRef(1)
     if (phone || !stage || !vp || alreadyRevealed() || reducedMotion() || typeof IntersectionObserver === 'undefined') return
     let finish: (() => void) | null = null
     const root = stage.closest('.rm') ?? stage
-    const skip = () => finish?.()
+    // Before the reveal starts there is nothing to end: just show the map, so a focused node is never invisible.
+    const skip = () => { if (finish) finish(); else { observer.disconnect(); vp.classList.remove(PRE) } }
+    const types = ['pointerdown', 'wheel', 'keydown', 'focusin']
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
       observer.disconnect()
       if (document.hidden) { vp.classList.remove(PRE); return }
       finish = playReveal(vp)
-      for (const type of ['pointerdown', 'wheel', 'keydown']) root.addEventListener(type, skip, { once: true, passive: true })
     }, { threshold: 0.25 })
+    for (const type of types) root.addEventListener(type, skip, { once: true, passive: true })
     vp.classList.add(PRE)
     observer.observe(stage)
     return () => {
       observer.disconnect()
       finish?.()
       vp.classList.remove(PRE)
-      for (const type of ['pointerdown', 'wheel', 'keydown']) root.removeEventListener(type, skip)
+      for (const type of types) root.removeEventListener(type, skip)
     }
   }, [phone])
   const refitRef = useRef(refit)
@@ -460,7 +464,7 @@ const fitK = useRef(1)
     else if (b.right > r.right - pad - right) dx = r.right - pad - right - b.right
     if (b.top < r.top + pad) dy = r.top + pad - b.top
     else if (b.bottom > r.bottom - pad) dy = r.bottom - pad - b.bottom
-    if (dx || dy) { view.current.x += dx; view.current.y += dy; apply(true) }
+    if (dx || dy) { touched.current = true; view.current.x += dx; view.current.y += dy; apply(true) }
   }
 
   const chain = useMemo(() => (selected ? chainOf(selected) : null), [selected])
@@ -508,7 +512,7 @@ const fitK = useRef(1)
 
   return (
     <div className="rm">
-      <div className="rm-stage" ref={stageRef} onPointerEnter={showHint} aria-describedby="rm-hint-text" role="group" aria-label="스터디 로드맵 지도. Tab 키로 이동하고 Enter 키로 엽니다.">
+      <div className="rm-stage" ref={stageRef} onPointerEnter={showHint} onFocus={showHint} aria-describedby="rm-hint-text" role="group" aria-label="스터디 로드맵 지도. Tab 키로 이동하고 Enter 키로 엽니다.">
         <svg ref={svgRef} className={panning ? 'rm-svg rm-panning' : 'rm-svg'} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onClick={onClick} onKeyDown={onKeyDown} onFocus={onFocus}>
           <defs>
             <marker id="rm-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path className="rm-mk" d="M0 1 L9 5 L0 9z" /></marker>

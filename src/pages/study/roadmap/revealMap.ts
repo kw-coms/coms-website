@@ -21,7 +21,10 @@ export function playReveal(vp: SVGGElement): () => void {
   markRevealed()
   const anims: Animation[] = []
   const arrowed: SVGPathElement[] = []
+  let ended = false
   const done = () => {
+    if (ended) return
+    ended = true
     anims.forEach((a) => a.cancel())
     arrowed.forEach((p) => { p.style.markerEnd = '' })
     vp.classList.remove(PRE)
