@@ -150,8 +150,6 @@ export default function AlgorithmPage() {
       </nav>
       <div className="judge-titlebar"><h1 className="judge-catalog-title">알고리즘 문제</h1><MapFold open={mapOpen} onToggle={toggleMap} /></div>
 
-      {!user && !loading && <div className="judge-live"><Suspense fallback={<div className="judge-live-hold" aria-hidden="true" />}><LiveJudge /></Suspense></div>}
-
       {user && <TierProgress items={familyCounts} summary={progressSummary}>
         {verified && <button type="button" onClick={() => void share()}><Share2 size={16} aria-hidden="true" />기록 공유</button>}
         {shareMessage && <span role="status">{shareMessage}</span>}
@@ -177,7 +175,9 @@ export default function AlgorithmPage() {
       </div>
       <p className="judge-schedule">한국 시간 기준 매일 자정과 매주 월요일에 과제가 바뀝니다.</p>
 
-      {mapOpen && <Suspense fallback={<div className="pm-hold" aria-hidden="true" />}>
+      {!user && !loading && <div className="judge-live"><Suspense fallback={<div className="judge-live-hold" aria-hidden="true" />}><LiveJudge /></Suspense></div>}
+
+      {mapOpen && <Suspense fallback={<div id="problem-map" className="pm-hold" aria-hidden="true" />}>
         <ProblemMap kind="algorithm" solved={solvedKeys} solvedReady={Boolean(user) && verified !== null} liveNumber={!user ? LIVE_PROBLEM_NUMBER : undefined} />
       </Suspense>}
 

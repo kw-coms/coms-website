@@ -83,7 +83,7 @@ export default function CtfCatalogPage() {
 
       {showProgress && <TierProgress items={familyCounts} summary={solvedTotal ? `${solvedTotal}문제를 풀었어요. 전체 ${all.length}문제 중 ${all.length - solvedTotal}문제가 남았어요.` : '아직 푼 문제가 없어요. 자료에서 플래그를 찾아 제출해 보세요.'} />}
 
-      {mapOpen && <Suspense fallback={<div className="pm-hold" aria-hidden="true" />}>
+      {mapOpen && <Suspense fallback={<div id="problem-map" className="pm-hold" aria-hidden="true" />}>
         <ProblemMap kind="ctf" solved={solvedKeys} solvedReady={progress.isSuccess} />
       </Suspense>}
 
