@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Clock } from 'lucide-react'
 import ErrorState from '../../components/common/ErrorState'
 import { showToast } from '../../components/common/Toast'
 import { confirmDialog, promptDialog } from '../../components/common/ConfirmDialog'
@@ -15,6 +16,7 @@ import {
 const TIMES = halfHours(OPEN_HOUR, CLOSE_HOUR)
 const STATUS_TEXT: Record<RoomBookingStatus, string> = { REQUESTED: '승인 대기', APPROVED: '확정', REJECTED: '거절됨', CANCELLED: '취소', EXPIRED: '만료' }
 const holds = (b: RoomBooking) => b.status === 'REQUESTED' || b.status === 'APPROVED'
+const slotName = (b: RoomBooking) => `${b.startAt.slice(5, 10).replace('-', '/')} ${timeOf(b.startAt)}`
 const lengthLabel = (minutes: number) => (minutes < 60 ? `${minutes}분` : `${Math.floor(minutes / 60)}시간${minutes % 60 ? ' 30분' : ''}`)
 
 export default function RoomTab({ manager }: { manager: boolean }) {
@@ -69,12 +71,13 @@ export default function RoomTab({ manager }: { manager: boolean }) {
       const who = booking.name ?? '예약됨'
       const state = pendingState ? ' 승인 대기' : ''
       const label = first ? <><b>{who}</b>{pendingState ? <small>승인 대기</small> : booking.purpose && <small>{booking.purpose}</small>}</> : <span aria-hidden="true">&middot;</span>
+      const mark = pendingState ? <Clock size={12} className="bk-clock" aria-hidden="true" /> : null
       const cls = `bk-cell bk-booked${pendingState ? ' bk-pending' : ''}${booking.mine ? ' bk-mine' : ''}`
       // A booking that has started can no longer be cancelled by its owner (the server refuses); officers still can.
       if ((booking.mine && booking.startAt.slice(0, 16) > nowSlot) || manager) {
-        return <button type="button" className={cls} aria-label={`${who}${state} 예약 취소, ${dayLabel(day)} ${time}`} onClick={() => askCancel(booking)}>{label}</button>
+        return <button type="button" className={cls} aria-label={`${who}${state} 예약 취소, ${dayLabel(day)} ${time}`} onClick={() => askCancel(booking)}>{mark}{label}</button>
       }
-      return <div className={cls} aria-label={`${who}${state} 예약, ${dayLabel(day)} ${time}`}>{label}</div>
+      return <div className={cls} aria-label={`${who}${state} 예약, ${dayLabel(day)} ${time}`}>{mark}{label}</div>
     }
     if (slot < nowSlot) return <div className="bk-cell bk-past" aria-hidden="true" />
     if (!canBook || lengthsFrom(slot).length === 0) return <div className="bk-cell bk-free bk-static" aria-hidden="true" />
@@ -162,7 +165,7 @@ function PendingQueue({ onChanged, fail }: { onChanged: () => void; fail: (err: 
   const approve = useMutation({ mutationFn: approveRoomBooking, onSuccess: done('승인했습니다.'), onError: fail })
   const reject = useMutation({ mutationFn: ({ id, reason }: { id: number; reason: string }) => rejectRoomBooking(id, reason), onSuccess: done('거절했습니다.'), onError: fail })
   const askReject = async (b: RoomBooking) => {
-    const reason = await promptDialog({ message: `${b.name ?? '회원'}님의 ${b.startAt.slice(5, 10)} ${timeOf(b.startAt)} 예약 요청을 거절할까요? 사유는 요청한 회원에게 전달돼요.`, placeholder: '사유 (선택)', confirmText: '거절', tone: 'danger' })
+    const reason = await promptDialog({ message: `${b.name ?? '회원'}님의 ${b.startAt.slice(5, 10)} ${timeOf(b.startAt)} 예약 요청을 거절할까요? 사유는 요청한 회원에게 전달돼요.`, placeholder: '사유 (선택)', confirmText: '거절', tone: 'danger', maxLength: 200 })
     if (reason !== null) reject.mutate({ id: b.id, reason: reason.trim() })
   }
   const list = pending.data ?? []
@@ -176,8 +179,8 @@ function PendingQueue({ onChanged, fail }: { onChanged: () => void; fail: (err: 
           <li key={b.id} className="bk-line">
             <span>{b.name ?? '회원'} · {b.startAt.slice(5, 10).replace('-', '/')} {timeOf(b.startAt)}~{timeOf(b.endAt)}{b.purpose ? ` · ${b.purpose}` : ''}</span>
             <span className="flex gap-2">
-              <button type="button" className="apple-action min-h-11 px-3 text-sm" disabled={approve.isPending} onClick={() => approve.mutate(b.id)}>승인 {b.name}</button>
-              <button type="button" className="apple-action-secondary min-h-11 px-3 text-sm" disabled={reject.isPending} onClick={() => askReject(b)}>거절 {b.name}</button>
+              <button type="button" className="apple-action min-h-11 px-3 text-sm" disabled={approve.isPending} onClick={() => approve.mutate(b.id)}>승인 {b.name} {slotName(b)}</button>
+              <button type="button" className="apple-action-secondary min-h-11 px-3 text-sm" disabled={reject.isPending} onClick={() => askReject(b)}>거절 {b.name} {slotName(b)}</button>
             </span>
           </li>
         ))}

@@ -32,7 +32,8 @@ button.bk-cell:focus-visible { outline: 2px solid var(--app-accent); outline-off
 .bk-booked { background: color-mix(in srgb, var(--app-accent) 16%, transparent); }
 .bk-mine { background: color-mix(in srgb, var(--app-accent) 30%, transparent); }
 /* A request still waiting for an officer: the slot is held, but not yet booked. */
-.bk-pending { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--app-accent) 10%, transparent) 0 6px, transparent 6px 12px); outline: 1px dashed color-mix(in srgb, var(--app-accent) 55%, transparent); outline-offset: -2px; }
+.bk-pending { position: relative; background: radial-gradient(circle, color-mix(in srgb, var(--app-accent) 45%, transparent) 1.2px, transparent 1.6px) 0 0 / 8px 8px; outline: 1px dashed color-mix(in srgb, var(--app-accent) 55%, transparent); outline-offset: -2px; }
+.bk-clock { position: absolute; top: 3px; right: 3px; opacity: .8; color: var(--app-accent-text, var(--app-text)); }
 button.bk-booked { cursor: pointer; }
 .bk-blocked { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--app-muted) 22%, transparent) 6px 12px); color: var(--app-text); }
 

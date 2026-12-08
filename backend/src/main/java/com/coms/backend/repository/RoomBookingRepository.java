@@ -10,23 +10,19 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface RoomBookingRepository extends JpaRepository<RoomBooking, Long> {
-    /** Requested and approved bookings in the range: the ones that hold a slot. */
-    default List<RoomBooking> findOverlapping(LocalDateTime start, LocalDateTime end) {
-        return findOverlapping(start, end, RoomBooking.Status.ACTIVE);
-    }
-
-    @Query("select b from RoomBooking b where b.startAt < :end and b.endAt > :start and b.status in :statuses order by b.startAt")
-    List<RoomBooking> findOverlapping(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end, @Param("statuses") List<RoomBooking.Status> statuses);
+    /**
+     * Bookings in the range that hold a slot: approved ones, and requests still waiting whose start has not passed
+     * (a stale request holds nothing, so the gap before the expiry job runs does not block anyone).
+     */
+    @Query("select b from RoomBooking b where b.startAt < :end and b.endAt > :start and (b.status = com.coms.backend.domain.RoomBooking.Status.APPROVED or (b.status = com.coms.backend.domain.RoomBooking.Status.REQUESTED and b.startAt > :now)) order by b.startAt")
+    List<RoomBooking> findOverlapping(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end, @Param("now") LocalDateTime now);
 
     /** What a viewer may see in the range: every slot-holding booking plus all of their own, whatever its state. */
-    @Query("select b from RoomBooking b where b.startAt < :end and b.endAt > :start and (b.status in :active or b.memberId = :me) order by b.startAt")
-    List<RoomBooking> findVisible(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end, @Param("me") Long me, @Param("active") List<RoomBooking.Status> active);
+    @Query("select b from RoomBooking b where b.startAt < :end and b.endAt > :start and (b.memberId = :me or b.status = com.coms.backend.domain.RoomBooking.Status.APPROVED or (b.status = com.coms.backend.domain.RoomBooking.Status.REQUESTED and b.startAt > :now)) order by b.startAt")
+    List<RoomBooking> findVisible(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end, @Param("me") Long me, @Param("now") LocalDateTime now);
 
-    default long countUpcoming(Long memberId, LocalDateTime now) {
-        return countByMemberIdAndStatusInAndEndAtAfter(memberId, RoomBooking.Status.ACTIVE, now);
-    }
-
-    long countByMemberIdAndStatusInAndEndAtAfter(Long memberId, List<RoomBooking.Status> statuses, LocalDateTime now);
+    @Query("select count(b) from RoomBooking b where b.memberId = :member and b.endAt > :now and (b.status = com.coms.backend.domain.RoomBooking.Status.APPROVED or (b.status = com.coms.backend.domain.RoomBooking.Status.REQUESTED and b.startAt > :now))")
+    long countUpcoming(@Param("member") Long memberId, @Param("now") LocalDateTime now);
 
     /** Oldest first. */
     List<RoomBooking> findByStatusAndStartAtAfterOrderByCreatedAtAscIdAsc(RoomBooking.Status status, LocalDateTime now);

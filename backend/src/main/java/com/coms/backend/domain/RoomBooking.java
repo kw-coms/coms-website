@@ -76,11 +76,36 @@ public class RoomBooking {
     public Status getStatus() { return status; }
     public String getRejectReason() { return rejectReason; }
 
-    public void setStatus(Status status) { this.status = status; }
+    /** Only an undecided request can be approved. */
+    public void approve(Long officerId, LocalDateTime at) {
+        requireStatus(Status.REQUESTED);
+        decide(Status.APPROVED, officerId, at, null);
+    }
 
-    /** Records an officer's decision (approve or reject). */
-    public void decide(Status status, Long officerId, LocalDateTime at, String reason) {
-        this.status = status;
+    /** Only an undecided request can be rejected. */
+    public void reject(Long officerId, LocalDateTime at, String reason) {
+        requireStatus(Status.REQUESTED);
+        decide(Status.REJECTED, officerId, at, reason);
+    }
+
+    /** A request or an approved booking can be cancelled. */
+    public void cancel() {
+        if (!Status.ACTIVE.contains(status)) throw new IllegalStateException("Booking is " + status);
+        status = Status.CANCELLED;
+    }
+
+    /** An undecided request whose start passed. */
+    public void expire() {
+        requireStatus(Status.REQUESTED);
+        status = Status.EXPIRED;
+    }
+
+    private void requireStatus(Status expected) {
+        if (status != expected) throw new IllegalStateException("Booking is " + status + ", expected " + expected);
+    }
+
+    private void decide(Status next, Long officerId, LocalDateTime at, String reason) {
+        this.status = next;
         this.decidedBy = officerId;
         this.decidedAt = at;
         this.rejectReason = reason;

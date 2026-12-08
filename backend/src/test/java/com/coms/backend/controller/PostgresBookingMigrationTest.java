@@ -51,5 +51,12 @@ class PostgresBookingMigrationTest {
         assertThatThrownBy(() -> jdbc.update("DELETE FROM equipment WHERE id = ?", equipmentId)).hasMessageContaining("equipment_loans");
         jdbc.update("DELETE FROM members WHERE id = ?", memberId);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM equipment_loans WHERE member_id IS NULL AND status = 'APPROVED'", Integer.class)).isEqualTo(1);
+        // Deleting the officer who decided leaves the decision on record with no one attached.
+        jdbc.update("INSERT INTO members(student_id,name,email,password,role,email_verified,created_at) VALUES ('2026000997','결정자','dec@example.com','x','OFFICER',TRUE,now())");
+        Long officerId = jdbc.queryForObject("SELECT id FROM members WHERE student_id = '2026000997'", Long.class);
+        Long ownerId = jdbc.queryForObject("SELECT id FROM members WHERE student_id = '2026000998'", Long.class);
+        jdbc.update("INSERT INTO room_bookings(member_id,start_at,end_at,created_at,status,decided_by,decided_at) VALUES (?,TIMESTAMP '2030-02-01 10:00',TIMESTAMP '2030-02-01 11:00',now(),'APPROVED',?,now())", ownerId, officerId);
+        jdbc.update("DELETE FROM members WHERE id = ?", officerId);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM room_bookings WHERE status = 'APPROVED' AND decided_by IS NULL AND decided_at IS NOT NULL", Integer.class)).isEqualTo(1);
     }
 }

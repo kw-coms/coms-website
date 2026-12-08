@@ -22,6 +22,7 @@ type ConfirmState = BaseRequest & {
   kind: 'confirm' | 'prompt'
   placeholder?: string
   defaultValue?: string
+  maxLength?: number
   required?: boolean
   resolve: (value: boolean | string | null) => void
 }
@@ -64,7 +65,7 @@ export function confirmDialog(input: BaseRequest | string, signal?: AbortSignal)
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function promptDialog(
-  input: (BaseRequest & { placeholder?: string; defaultValue?: string; required?: boolean }) | string,
+  input: (BaseRequest & { placeholder?: string; defaultValue?: string; required?: boolean; maxLength?: number }) | string,
 ): Promise<string | null> {
   const req = typeof input === 'string' ? { message: input } : input
   if (current) settle(current.kind === 'prompt' ? null : false)
@@ -136,6 +137,7 @@ function DialogCard({ state }: { state: ConfirmState }) {
             className="coms-confirm-input"
             value={value}
             placeholder={state.placeholder}
+            maxLength={state.maxLength}
             aria-label={state.title || state.message}
             onChange={(event) => setValue(event.target.value)}
             onKeyDown={(event) => {
