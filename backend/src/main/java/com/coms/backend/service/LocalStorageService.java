@@ -118,6 +118,53 @@ public class LocalStorageService implements StorageService {
     }
 
     @Override
+    public String storeBytes(byte[] data, String extension) throws IOException {
+        return storeBytes(data, extension, "");
+    }
+
+    @Override
+    public String storeBytes(byte[] data, String extension, String namePrefix) throws IOException {
+        if (extension == null || !extension.matches("[A-Za-z0-9]{1,10}")
+                || namePrefix == null || !namePrefix.matches("[A-Za-z0-9-]{0,20}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid file extension.");
+        }
+        ensureRoomFor(data.length);
+        String stored = namePrefix + UUID.randomUUID() + "." + extension.toLowerCase(java.util.Locale.ROOT);
+        Path destination = root.resolve(stored).normalize();
+        try {
+            Files.write(destination, data);
+        } catch (IOException | RuntimeException e) {
+            // A write that failed halfway must not leave a partial file behind.
+            try {
+                Files.deleteIfExists(destination);
+            } catch (IOException cleanupFailure) {
+                e.addSuppressed(cleanupFailure);
+            }
+            throw e;
+        }
+        return stored;
+    }
+
+    @Override
+    public java.util.List<String> listOlderThan(String namePrefix, java.time.Duration age) {
+        java.time.Instant cutoff = java.time.Instant.now().minus(age);
+        try (java.util.stream.Stream<Path> files = Files.list(root)) {
+            return files.filter(path -> path.getFileName().toString().startsWith(namePrefix))
+                    .filter(path -> {
+                        try {
+                            return Files.getLastModifiedTime(path).toInstant().isBefore(cutoff);
+                        } catch (IOException e) {
+                            return false;
+                        }
+                    })
+                    .map(path -> path.getFileName().toString()).toList();
+        } catch (IOException e) {
+            log.warn("Could not list {} for files starting with {}", root, namePrefix, e);
+            return java.util.List.of();
+        }
+    }
+
+    @Override
     public String storeImage(MultipartFile file, String contentType) throws IOException {
         return storeImageInternal(file, contentType, null);
     }

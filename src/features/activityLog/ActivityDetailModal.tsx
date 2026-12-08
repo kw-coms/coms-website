@@ -11,6 +11,7 @@ import {
 import { CLUB_ACTIVITIES_QUERY_KEY, categoryLabel, formatActivityDate, normalizeRichTextForSubmit } from '../../shared/homeUi'
 import { RichTextComposer, RichTextContent } from '../../shared/RichText'
 import { activityImagesFor } from './activityLogUtils'
+import ActivityAlbumLink from '../albums/ActivityAlbumLink'
 
 function ActivityDetailModal({
   activity,
@@ -201,6 +202,7 @@ function ActivityDetailModal({
                 ))}
               </ul>
             )}
+            {activity.id != null && <ActivityAlbumLink activityId={activity.id} canManage={Boolean(isAdmin)} />}
             <div className="activity-detail-actions">
               <span>조회 {activity.viewCount ?? 0}</span>
               <button
