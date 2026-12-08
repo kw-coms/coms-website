@@ -20,6 +20,8 @@ import { useProgress } from './progress'
 import { LANG_NAMES } from './types'
 import { LIVE_PROBLEM_NUMBER } from './liveJudge/judgeCases'
 import MapFold from './liveJudge/MapFold'
+import VisitorGate from './liveJudge/VisitorGate'
+import { topTopics } from './liveJudge/problemMapData'
 import { useMapOpen } from './liveJudge/mapOpen'
 import '../study.css'
 import './exercises.css'
@@ -38,7 +40,7 @@ const SORT_VALUES = ['number', 'recent', 'title', 'easy', 'hard', 'solved', 'cor
 const MEMBER_SORTS = new Set(['solved', 'correct', 'wrong', 'likes'])
 
 export default function AlgorithmPage() {
-  const { user, loading } = useAuth()
+  const { user, loading, authError } = useAuth()
   const numberedExercises = useNumberedCatalog()
   const statsQuery = useQuery({ ...catalogStatsQuery(), enabled: Boolean(user) })
   const catalogStats = statsQuery.data?.stats
@@ -65,6 +67,9 @@ export default function AlgorithmPage() {
   const [mapOpen, toggleMap] = useMapOpen(Boolean(user))
   const solvedSignature = [...solvedNumbers].join(',')
   const solvedKeys = useMemo(() => new Set(solvedSignature ? solvedSignature.split(',').map((number) => `a${number}`) : []), [solvedSignature])
+  // A signed-out visitor gets the way in, not the member's list. A failed auth check may still be a member: keep the list.
+  const visitorOnly = !user && !loading && !authError
+  const gateGroups = useMemo(() => topTopics(numberedExercises.map(({ problem }) => problem)).map((name) => ({ name, count: numberedExercises.filter(({ problem }) => problem.topics.includes(name)).length })), [numberedExercises])
   const exactNumber = /^\d+$/.test(term) && numberedExercises.some(({ number }) => String(number) === term)
   const visible = numberedExercises.filter(({ problem, number }) =>
     (!tier || tierOf(problem, number).family === tier || String(tierOf(problem, number).value) === tier) &&
@@ -181,7 +186,7 @@ export default function AlgorithmPage() {
         <ProblemMap kind="algorithm" solved={solvedKeys} solvedReady={Boolean(user) && verified !== null} liveNumber={!user ? LIVE_PROBLEM_NUMBER : undefined} />
       </Suspense>}
 
-      <section className="judge-catalog-list" aria-labelledby="algorithm-list">
+      {visitorOnly ? <VisitorGate id="algorithm-gate" count={numberedExercises.length} unit="문제" groups={gateGroups} /> : <section className="judge-catalog-list" aria-labelledby="algorithm-list">
         <h2 id="algorithm-list" className="sr-only">전체 문제</h2>
         <div className="judge-catalog-filters" role="group" aria-label="알고리즘 문제 필터">
           <label className="judge-search"><span className="sr-only">문제 검색</span><input type="search" value={query} onChange={(event) => changeFilter('q', event.target.value)} placeholder="문제 검색: 번호, 제목, 주제" /></label>
@@ -230,7 +235,7 @@ export default function AlgorithmPage() {
           })}
         </ul> : <div className="judge-empty"><p>일치하는 문제가 없습니다.</p><button type="button" onClick={() => setSearch({}, { replace: true })}>조건 초기화</button></div>}
         <JudgePagination page={page} pageCount={pageCount} label="문제 목록 페이지" onPage={(next) => changeFilter('page', String(next))} />
-      </section>
+      </section>}
     </div>
   </main>
 }
