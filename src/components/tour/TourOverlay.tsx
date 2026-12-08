@@ -65,7 +65,7 @@ const sameLayout = (a: Layout | null, b: Layout) =>
  * A click on the dim area does nothing but flash the card, so a stray click never ends it; the
  * way out is the explicit 건너뛰기 (or Esc).
  */
-export default function TourOverlay({ kind, onClose, onShown }: { kind: TourKind; onClose: () => void; onShown?: () => void }) {
+export default function TourOverlay({ kind, onClose }: { kind: TourKind; onClose: () => void }) {
   // Keep one profile for this tour; a resize moves the card without changing the step list.
   const [mobile] = useState(() => window.matchMedia?.('(max-width: 1023px)').matches ?? false)
   const steps = mobile ? MOBILE_TOUR_STEPS[kind] : TOUR_STEPS[kind]
@@ -84,8 +84,6 @@ export default function TourOverlay({ kind, onClose, onShown }: { kind: TourKind
   const startYRef = useRef(0)
   const nudgeTimerRef = useRef(0)
   const onCloseRef = useRef(onClose)
-  const onShownRef = useRef(onShown)
-  const shownRef = useRef(false)
   const focusedRef = useRef(false)
   const step = steps[index]
   const prepared = preparedStep === step
@@ -94,14 +92,7 @@ export default function TourOverlay({ kind, onClose, onShown }: { kind: TourKind
   useEffect(() => {
     indexRef.current = index
     onCloseRef.current = onClose
-    onShownRef.current = onShown
   })
-
-  useEffect(() => {
-    if (!prepared || shownRef.current) return
-    shownRef.current = true
-    onShownRef.current?.()
-  }, [prepared])
 
   useEffect(() => () => setTourSurface(null), [])
 

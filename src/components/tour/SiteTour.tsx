@@ -2,7 +2,7 @@ import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode 
 import { useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/useAuth'
 import { captureError } from '../../services/observability'
-import { START_TOUR_EVENT, autoStartAllowed, blockingUiOpen, hasSeenTour, homeStillSettling, markTourSeen, type TourKind } from './tourState'
+import { START_TOUR_EVENT, blockingUiOpen, type TourKind } from './tourState'
 
 // The overlay, its steps and its stylesheet are fetched the first time a tour starts.
 // React.lazy keeps a rejected import for good, so a failed load makes a new lazy() (see the boundary's onFail): the next start fetches again.
@@ -32,14 +32,11 @@ class TourBoundary extends Component<{ onFail: () => void; children: ReactNode }
 }
 
 const POLL_MS = 150
-const AUTO_POLL_MS = 300
-// The home page must have looked "done" for this many polls in a row before the tour starts.
-const SETTLED_POLLS = 3
 const MANUAL_WAIT_POLLS = 40
 
 /**
- * Mounted once, outside the page's Suspense. Starts the member tour once on the home page.
- * Visitors and members can also start their tour from the footer, quick jump or mobile menu.
+ * Mounted once, outside the page's Suspense. Never starts by itself: members found a tour that
+ * opened on its own in the way, so visitors and members start it from the footer, quick jump or mobile menu.
  * It waits for other dialogs to close first.
  */
 export default function SiteTour() {
@@ -47,20 +44,6 @@ export default function SiteTour() {
   const { pathname } = useLocation()
   const [kind, setKind] = useState<TourKind | null>(null)
   const forWho: TourKind = user ? 'member' : 'guest'
-
-  // Let visitors browse the home page first. Only signed-in members get a first-visit tour,
-  // after the intro and hero settle on the home page and any dialog has closed.
-  useEffect(() => {
-    if (loading || forWho !== 'member' || pathname !== '/' || !autoStartAllowed() || hasSeenTour('member')) return undefined
-    let settled = 0
-    const id = window.setInterval(() => {
-      settled = !homeStillSettling() && !blockingUiOpen() && document.visibilityState === 'visible' ? settled + 1 : 0
-      if (settled < SETTLED_POLLS) return
-      window.clearInterval(id)
-      setKind((current) => current ?? 'member')
-    }, AUTO_POLL_MS)
-    return () => window.clearInterval(id)
-  }, [loading, pathname, forWho])
 
   // Who the tour is for and whether auth is still loading, read when a pending start fires: an
   // auth change must not cancel the start, and a start must not run before the answer is in.
@@ -107,8 +90,7 @@ export default function SiteTour() {
   return (
     <TourBoundary onFail={() => { TourOverlay = lazy(loadOverlay); setKind(null) }}>
       <Suspense fallback={null}>
-        {/* Seen only once the overlay is on screen: a failed chunk load must not use up the first-visit tour. */}
-        <TourOverlay kind={kind} onClose={() => setKind(null)} onShown={() => markTourSeen(kind)} />
+        <TourOverlay kind={kind} onClose={() => setKind(null)} />
       </Suspense>
     </TourBoundary>
   )
