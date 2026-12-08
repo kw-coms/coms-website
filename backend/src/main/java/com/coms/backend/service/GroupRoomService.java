@@ -122,22 +122,23 @@ public class GroupRoomService {
 
     @Transactional(readOnly = true)
     public long unread(Long groupId, String studentId) {
-        long last = reads.findByGroupIdAndStudentId(groupId, studentId).map(GroupReadState::getLastReadMessageId).orElse(0L);
+        long last = memberId(studentId).flatMap(id -> reads.findByGroupIdAndMemberId(groupId, id)).map(GroupReadState::getLastReadMessageId).orElse(0L);
         return messages.countUnread(groupId, studentId, last);
     }
 
-    /** Messages are personal data: erase the member's chat and read marks, detach authored notices. */
+    /** Same as community posts and comments: the member's chat, notices and read marks are deleted outright. */
     public void deleteDataForMember(String studentId) {
         messages.deleteByAuthorStudentId(studentId);
-        reads.deleteByStudentId(studentId);
-        notices.findByAuthorStudentId(studentId).forEach(n -> n.setAuthorStudentId(null));
+        memberId(studentId).ifPresent(reads::deleteByMemberId);
+        notices.deleteAll(notices.findByAuthorStudentId(studentId));
     }
 
     private void markRead(Long groupId, String studentId, long lastId) {
-        GroupReadState state = reads.findByGroupIdAndStudentId(groupId, studentId).orElseGet(() -> {
+        Long memberId = memberId(studentId).orElseThrow();
+        GroupReadState state = reads.findByGroupIdAndMemberId(groupId, memberId).orElseGet(() -> {
             GroupReadState next = new GroupReadState();
             next.setGroupId(groupId);
-            next.setStudentId(studentId);
+            next.setMemberId(memberId);
             return next;
         });
         if (lastId > state.getLastReadMessageId()) {
@@ -145,6 +146,8 @@ public class GroupRoomService {
             reads.save(state);
         }
     }
+
+    private Optional<Long> memberId(String studentId) { return members.findByStudentId(studentId).map(Member::getId); }
 
     private GroupNotice notice(Long groupId, Long noticeId) {
         return notices.findById(noticeId).filter(n -> n.getGroupId().equals(groupId))

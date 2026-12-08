@@ -45,6 +45,10 @@ class GroupRoomIntegrationTest {
     @Autowired MemberRepository members;
     @Autowired NotificationRepository notifications;
     @Autowired com.coms.backend.repository.GroupMessageRepository messageRows;
+    @Autowired com.coms.backend.repository.GroupReadStateRepository reads;
+    @Autowired com.coms.backend.repository.GroupNoticeRepository notices;
+    @Autowired com.coms.backend.service.GroupRoomService rooms;
+    @Autowired com.coms.backend.service.StudyGroupService studies;
     private final ObjectMapper json = new ObjectMapper();
 
     @BeforeEach void setUp() {
@@ -168,6 +172,29 @@ class GroupRoomIntegrationTest {
                 .andExpect(status().isForbidden());
         mvc.perform(delete("/api/study-groups/{id}/notices/{n}", id, noticeId).cookie(cookie(LEADER)).header("Origin", ORIGIN))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test void memberPurgeDeletesRoomDataAndReadMarksDoNotPassToAReusedStudentId() throws Exception {
+        long id = create("CLUB");
+        join(id, MEMBER, true);
+        seed(id, "리더 글");
+        say(id, MEMBER, "내 글").andExpect(status().isCreated());
+        mvc.perform(post("/api/study-groups/{id}/notices", id).cookie(cookie(MEMBER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"t\",\"body\":\"b\",\"pinned\":false}")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/study-groups/{id}/notices", id).cookie(cookie(LEADER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"리더 공지\",\"body\":\"b\",\"pinned\":false}")).andExpect(status().isCreated());
+        mvc.perform(get(messages(id)).cookie(cookie(MEMBER))).andExpect(status().isOk());
+        studies.deleteDataForMember(MEMBER);
+        studies.deleteDataForMember(LEADER);
+        assertThat(messageRows.findAll().stream().filter(m -> m.getGroupId() == id)).isEmpty();
+        assertThat(reads.findAll().stream().filter(r -> r.getGroupId() == id)).isEmpty();
+        assertThat(notices.findAll().stream().filter(n -> n.getGroupId() == id)).isEmpty();
+        // same student id signs up again: no inherited read position
+        members.delete(members.findByStudentId(MEMBER).orElseThrow());
+        members.flush();
+        save(MEMBER, Member.Role.USER);
+        seed(id, "새 글");
+        assertThat(rooms.unread(id, MEMBER)).isEqualTo(1);
     }
 
     private void seed(long id, String text) {

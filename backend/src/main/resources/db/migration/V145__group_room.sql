@@ -27,7 +27,7 @@ CREATE INDEX idx_group_messages_author ON group_messages(author_student_id);
 CREATE TABLE group_read_states (
     id BIGSERIAL PRIMARY KEY,
     group_id BIGINT NOT NULL REFERENCES study_groups(id) ON DELETE CASCADE,
-    student_id VARCHAR(50) NOT NULL,
+    member_id BIGINT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
     last_read_message_id BIGINT NOT NULL DEFAULT 0,
-    CONSTRAINT uk_group_read_state UNIQUE (group_id, student_id)
+    CONSTRAINT uk_group_read_state UNIQUE (group_id, member_id)
 );
