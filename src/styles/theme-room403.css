@@ -1,0 +1,120 @@
+/* 403호 sits after the shared preset rules: it joins the blueprint page structure, then drafts it in
+   single hairlines, mono annotations and one red-pencil accent. Loaded last so these win ties. */
+:root[data-appearance-theme='room403'] {
+	--preset-line: color-mix(in srgb, var(--app-text) 8%, transparent);
+	--site-theme-rule: var(--app-hairline-strong);
+	--site-theme-fill: var(--app-surface-soft);
+	--appearance-focus: var(--app-accent-text);
+
+	& .apple-global-nav .apple-topbar {
+		border-bottom-style: solid;
+		border-bottom-width: 1px;
+		background: var(--app-bg) !important;
+	}
+
+	& :is(.apple-board-hero, .apps-directory .site-head, .coms-inner-page :is(.apple-board-hero, .study-hub-head)) {
+		border-block-end: 1px solid var(--app-hairline-strong);
+		background: var(--app-surface);
+	}
+
+	& .about-story__activities h2 {
+		border-block-end: 1px solid var(--app-hairline-strong);
+	}
+
+	& .apple-footer-surface {
+		background: var(--app-bg);
+	}
+
+	/* With the drawing hero the recruit block is one line and the study links get the full width. */
+	& .compact-home__hero--solo {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+		padding: clamp(12px, 2vw, 20px);
+	}
+
+	& .compact-home__hero--solo .compact-home__now {
+		border: 0;
+		/* The shared preset frame rule is more specific than this selector. */
+		box-shadow: none !important;
+		padding: 0;
+	}
+
+	& .compact-home__hero--solo .compact-home__learning {
+		grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+	}
+
+	/* The framed list keeps its title inside the frame instead of on the edge. */
+	& .compact-home__now {
+		padding: 1rem;
+	}
+
+	/* Flat drafting sheet instead of the accent wash and soft 24px card. */
+	& .compact-home__hero {
+		border-color: var(--app-hairline-strong);
+		border-radius: var(--appearance-card-radius);
+		background: var(--app-surface);
+	}
+
+	& .apple-footer-surface .apple-footer-directory {
+		outline: 0;
+		border-inline: 0;
+		border-block: 1px solid var(--app-hairline-strong);
+		background: transparent;
+	}
+
+	& :is(.apple-board-hero, .apps-directory-toolbar, .apps-directory .apps-group) {
+		background-image: none;
+	}
+
+	/* Annotations: numbers, dates, counts and tabular labels read as drawing notes. */
+	& :is(.act-date, .study-card-sub, .site-stats-label, .page-crumb, .apple-eyebrow, .site-head-eyebrow) {
+		font-family: var(--appearance-font-mono);
+		letter-spacing: 0.03em;
+	}
+
+	& :is(.page-crumb, .apple-eyebrow, .site-head-eyebrow, .scene-kicker, .coms-eyebrow, .coms-card-eyebrow, .act-kind, .act-subhead) {
+		color: var(--app-subtle);
+	}
+
+	/* Space held while the lazy 403호 hero chunk loads, so the page below does not jump. */
+	& .room403-hero-fallback {
+		min-height: min(58vw, 38rem);
+	}
+
+	/* Scroll layout: the hero is the first scene, so it clears the fixed header itself. */
+	& .scenes-main .room403-hero {
+		padding: calc(var(--apple-nav-height, 56px) + 1.5rem) 1.5rem 0;
+	}
+
+	/* Study hub: notices are neutral rows with a single accent bar, not tinted bands. */
+	& .study-overview-resume {
+		border: 1px solid var(--app-hairline-strong);
+		border-inline-start: 3px solid var(--app-accent);
+		background: var(--app-surface);
+		box-shadow: none;
+	}
+
+	& .ctf-state {
+		border-color: transparent;
+		border-radius: var(--appearance-card-radius);
+		box-shadow: var(--appearance-card-frame);
+	}
+
+	/* The login text links lose their border below the sm breakpoint only; the shared control shadow must follow. */
+	@media (min-width: 640px) {
+		& :is(a, button).border.sm\:border-0 {
+			box-shadow: none !important;
+		}
+	}
+
+	/* A small centred heading would sit on its own section rule and get underlined. */
+	& .appearance-auth-panel .page-heading {
+		background: none;
+	}
+
+	/* Always loaded (the hero chunk is lazy), so /#recruit lands below the fixed header. */
+	& .r4-anchor {
+		display: block;
+		scroll-margin-top: calc(var(--apple-nav-height, 56px) + 12px);
+	}
+}

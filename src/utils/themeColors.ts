@@ -15,6 +15,7 @@ export const APPEARANCE_THEMES = [
   { value: 'terminal', label: '터미널', description: '명령어 창과 디렉터리 목록', lightAccent: '#17653e', darkAccent: '#42e88e' },
   { value: 'retro', label: '레트로', description: '청록색 데스크톱과 파일 탐색기', lightAccent: '#26539b', darkAccent: '#91c6ff' },
   { value: 'blueprint', label: '청사진', description: '제도 격자와 도면형 패널', lightAccent: '#245ebb', darkAccent: '#70b9fa' },
+  { value: 'room403', label: '403호', description: '동아리방 도면과 제도 주석', lightAccent: '#a84800', darkAccent: '#ff8a2e' },
 ] as const
 
 export type AppearanceTheme = (typeof APPEARANCE_THEMES)[number]['value']

@@ -8,11 +8,13 @@ import { AuthProvider } from './contexts/AuthContext'
 import { queryClient } from './services/queryClient'
 import { captureError, initObservability } from './services/observability'
 import { setupPwaAutoUpdate } from './pwaAutoUpdate'
-import { getStoredThemeMode } from './utils/themeColors'
+import { getStoredAppearanceTheme, getStoredThemeMode } from './utils/themeColors'
 import { initPerfMode } from './utils/perfMode'
 
 // index.html ships dark; a visitor who chose light gets it before the first render.
 document.documentElement.dataset.themeMode = getStoredThemeMode()
+// The appearance preset is set here too, so a preset page does not paint once as the default.
+document.documentElement.dataset.appearanceTheme = getStoredAppearanceTheme()
 // data-perf = 'lite' | 'full', decided before the first render (see utils/perfMode).
 initPerfMode()
 

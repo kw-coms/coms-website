@@ -24,7 +24,10 @@ import type { SceneActions } from './scenes/parts'
 import { sectionStories } from '../../data/homeContent'
 import { useHomeLayout } from '../../utils/homeLayout'
 import { useSiteLayout } from '../../utils/siteLayout'
+import { useAppearanceTheme } from '../../utils/useAppearanceTheme'
 import CompactHome from './CompactHome'
+import Room403Slot from './room403/Room403Slot'
+
 
 const LATEST_NOTICE_QUERY_KEY = ['app-shell', 'latest-notice']
 const SITE_SETTINGS_QUERY_KEY = ['site-settings', 'public']
@@ -49,6 +52,7 @@ export default function HomeView() {
   const calm = useCalm()
   const homeLayout = useHomeLayout()
   const siteLayout = useSiteLayout()
+  const drawingHero = useAppearanceTheme() === 'room403'
   const member = Boolean(user)
   const queryClient = useQueryClient()
   const [now, setNow] = useState(Date.now)
@@ -177,8 +181,12 @@ export default function HomeView() {
   }
   const dividerNames: Record<SceneKey, string> = { opening: 'COM\'s', members: member ? 'Today' : 'Members', about: 'About', activities: 'Activities', projects: 'Projects', recruit: 'Recruit' }
 
+  // The 403호 theme swaps the visitor hero for a drawing of the club room (code loads on demand).
+  const roomHero = (anchor: boolean) => (
+    <Room403Slot settings={siteSettings} settingsLoaded={siteSettingsQuery.isSuccess} activity={activity} recentActivity={recentActivity} recruitAnchor={anchor} />
+  )
   const scenes: Record<SceneKey, ReactNode> = {
-    opening: (
+    opening: !member && drawingHero ? roomHero(false) : (
       <Opening
         key="opening"
         title={siteSettings.homeHeroTitle}
@@ -199,7 +207,7 @@ export default function HomeView() {
   }
 
   if (homeLayout === 'compact') return (
-    <CompactHome member={member} latestNotice={latestNotice} settings={siteSettings} activity={activity} recentActivity={recentActivity} />
+    <CompactHome member={member} latestNotice={latestNotice} settings={siteSettings} activity={activity} recentActivity={recentActivity} drawingHero={!member && drawingHero ? roomHero(true) : undefined} />
   )
 
   return (

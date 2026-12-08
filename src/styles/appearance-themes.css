@@ -65,6 +65,35 @@
 	transform: skewY(-22deg);
 }
 
+/* 403호: a drafted room (two walls and a red-pencil door mark). */
+.appearance-theme-preview[data-theme-preview='room403'] {
+	--preview-guide: color-mix(in srgb, var(--app-text) 14%, transparent);
+	border-radius: 0.1rem;
+	background:
+		linear-gradient(var(--preview-guide) 1px, transparent 1px) 0 0 / 4px 4px,
+		linear-gradient(90deg, var(--preview-guide) 1px, transparent 1px) 0 0 / 4px 4px,
+		var(--app-surface-elevated);
+}
+
+.appearance-theme-preview[data-theme-preview='room403']::before {
+	content: '';
+	position: absolute;
+	inset: 0.28rem 0.42rem 0.34rem 0.28rem;
+	border-top: 2px solid var(--app-text);
+	border-left: 2px solid var(--app-text);
+	transform: skewY(-18deg);
+}
+
+.appearance-theme-preview[data-theme-preview='room403']::after {
+	content: '';
+	position: absolute;
+	right: 0.34rem;
+	bottom: 0.3rem;
+	width: 0.4rem;
+	height: 0.4rem;
+	background: currentColor;
+}
+
 /* Presentation presets compose with light/dark mode and the user's accent tokens. */
 :root[data-appearance-theme='terminal'] {
 	--app-bg: #eaf3ec;
@@ -196,7 +225,47 @@
 	--preset-ink: #82b7ed;
 }
 
-:root:is([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint']) {
+/* 403호: a drafting-room sheet. One red-pencil accent; the light sheet is grid paper, the dark one is dotted. */
+:root[data-appearance-theme='room403'] {
+	--app-bg: #eceeeb;
+	--app-surface: #f7f8f6;
+	--app-surface-soft: #e3e6e2;
+	--app-surface-elevated: #ffffff;
+	--app-text: #13171a;
+	--app-muted: #444b50;
+	--app-subtle: #565e63;
+	--theme-glow-violet: #9aa5a0;
+	--preset-ink: color-mix(in srgb, var(--app-text) 74%, var(--app-bg));
+	--preset-board: #16191b;
+	--preset-signal: #ff9a52;
+	--preset-corner: 2px;
+	--preset-pattern:
+		linear-gradient(var(--preset-line) 1px, transparent 1px) 0 0 / 24px 24px,
+		linear-gradient(90deg, var(--preset-line) 1px, transparent 1px) 0 0 / 24px 24px;
+	--appearance-font-display: var(--appearance-font-body);
+	--appearance-font-label: var(--appearance-font-mono);
+	--appearance-label-case: none;
+	--appearance-label-spacing: 0.04em;
+	--appearance-card-radius: 2px;
+	--appearance-control-radius: 2px;
+	--appearance-frame-ink: var(--app-hairline-strong);
+	--appearance-section-rule: linear-gradient(var(--app-hairline-strong), var(--app-hairline-strong)) bottom / 100% 1px no-repeat;
+}
+
+:root[data-appearance-theme='room403'][data-theme-mode='dark'] {
+	--app-bg: #0e1011;
+	--app-surface: #16191b;
+	--app-surface-soft: #121516;
+	--app-surface-elevated: #1d2124;
+	--app-text: #e8eae6;
+	--app-muted: #cdd2cf;
+	--app-subtle: #c2c8c5;
+	--theme-glow-violet: #5d6664;
+	--preset-ink: color-mix(in srgb, var(--app-text) 66%, var(--app-bg));
+	--preset-pattern: radial-gradient(circle, var(--preset-line) 1.1px, transparent 1.5px) 0 0 / 24px 24px;
+}
+
+:root:is([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'], [data-appearance-theme='room403']) {
 	--app-hairline: color-mix(in srgb, var(--app-text) 16%, transparent);
 	--app-hairline-strong: color-mix(in srgb, var(--app-text) 30%, transparent);
 	--theme-body-mid: color-mix(in srgb, var(--app-text) 85%, var(--app-muted));
@@ -277,7 +346,7 @@
 	}
 }
 
-:root[data-theme-mode='dark']:is([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint']) {
+:root[data-theme-mode='dark']:is([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'], [data-appearance-theme='room403']) {
 	--appearance-error-text: #ffb6ba;
 	--appearance-success-text: #9ce7b7;
 	--appearance-warning-text: #ffc691;

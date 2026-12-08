@@ -1,5 +1,5 @@
 /* The standard appearance stays on the original component recipes. */
-:root:is([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint']) {
+:root:is([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'], [data-appearance-theme='room403']) {
 	& body {
 		background: var(--preset-pattern), var(--app-bg);
 		font-family: var(--appearance-font-body);

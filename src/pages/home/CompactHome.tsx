@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowRight, CalendarDays, Megaphone, Users, type LucideIcon } from 'lucide-react'
 import { navGroups } from '../../data/homeContent'
@@ -57,6 +57,8 @@ type Props = {
   settings: SiteSettings
   activity: { title: string; days: number; live: boolean } | null
   recentActivity: { title: string; date: string } | null
+  // The 403호 theme brings its own title block and recruit links.
+  drawingHero?: ReactNode
 }
 
 function activityWhen({ days, live }: { days: number; live: boolean }) {
@@ -81,7 +83,7 @@ function QuickLinks({ ids, label }: { ids: string[]; label: string }) {
   )
 }
 
-export default function CompactHome({ member, latestNotice, settings, activity, recentActivity }: Props) {
+export default function CompactHome({ member, latestNotice, settings, activity, recentActivity, drawingHero }: Props) {
   const { hash } = useLocation()
   const siteLayout = useSiteLayout()
   useEffect(() => {
@@ -90,7 +92,8 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
     }
   }, [hash])
 
-  const intro = (
+  // The drawing hero carries the recruit button and the #recruit anchor itself.
+  const intro = drawingHero ? null : (
     <header id="opening" className="compact-home__intro">
       <h1>{settings.homeHeroTitle}</h1>
       <p>{settings.homeHeroCopy}</p>
@@ -164,7 +167,8 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
   return (
     <main className="compact-home theme-home">
       <div className="compact-home__inner">
-        <div className="compact-home__hero">
+        {drawingHero}
+        <div className={`compact-home__hero${drawingHero ? ' compact-home__hero--solo' : ''}`}>
           {siteLayout === 'learn' ? <>{learning}{intro}</> : siteLayout === 'works' ? <>{workFeature}{intro}{learning}</> : <>{intro}{learning}</>}
         </div>
 

@@ -1,5 +1,5 @@
 /* The alternate site themes keep the same controls and organize their surfaces differently. */
-:root:is([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint']) {
+:root:is([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'], [data-appearance-theme='room403']) {
 	--site-theme-mono: var(--appearance-font-mono);
 	--site-theme-rule: color-mix(in srgb, var(--preset-ink) 40%, var(--app-surface));
 	--site-theme-fill: color-mix(in srgb, var(--preset-ink) 10%, var(--app-surface));
@@ -358,7 +358,7 @@
 }
 
 /* Blueprint: framed drawing sheets with technical labels and two reading columns. */
-:root[data-appearance-theme='blueprint'] {
+:root:is([data-appearance-theme='blueprint'], [data-appearance-theme='room403']) {
 	--site-theme-card-areas: 'head open' 'desc desc' 'images images' 'foot foot' 'more more' 'engagement engagement';
 
 	& .apple-global-nav .apple-topbar {
@@ -513,7 +513,7 @@
 	}
 }
 
-:root[data-appearance-theme='blueprint'] {
+:root:is([data-appearance-theme='blueprint'], [data-appearance-theme='room403']) {
 	& .coms-inner-page :is(.apple-board-hero, .study-hub-head) {
 		border-block-end: 3px double var(--site-theme-rule);
 		background: linear-gradient(90deg, var(--app-surface) 20%, transparent), var(--preset-pattern), var(--app-surface);
