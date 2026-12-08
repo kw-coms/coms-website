@@ -169,7 +169,7 @@ class PostgresMigrationExecutionTest {
         assertThat(row.get("message")).isEqualTo(expectedMessage);
     }
 
-    /** V150 adds an opt-in switch and a keyed uniqueness to rows that already exist. */
+    /** V146 adds an opt-in switch and a keyed uniqueness to rows that already exist. */
     @Test
     void weeklyDigestMigrationKeepsExistingRowsOffAndUnkeyedAndEnforcesTheKey() {
         DataSource dataSource = dataSource();
