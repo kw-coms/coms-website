@@ -294,4 +294,26 @@ class ClubRecordIntegrationTest {
         mvc.perform(get("/api/records").cookie(login(staff)))
                 .andExpect(jsonPath("$.records[0].members[0].studentId").value(staff.getStudentId()));
     }
+
+    @Test
+    void approvedPhotosRevalidateWithAnEtagAndPendingOnesAreNeverStored() throws Exception {
+        Member author = member("2099200101", Member.Role.USER);
+        Member staff = member("2099200102", Member.Role.OFFICER);
+        long id = createdId(mvc.perform(post("/api/records/submissions").header("Origin", ORIGIN).cookie(login(author))
+                .contentType(MediaType.APPLICATION_JSON).content(BODY.formatted(author.getStudentId()))).andReturn().getResponse().getContentAsString());
+        var file = new MockMultipartFile("file", "team.jpg", "image/jpeg", jpegBytes());
+        mvc.perform(photoUpload(id, file, login(author))).andExpect(status().isOk());
+
+        String pending = mvc.perform(get("/api/records/" + id + "/photo?v=1").cookie(login(author))).andExpect(status().isOk())
+                .andReturn().getResponse().getHeader("Cache-Control");
+        assertThat(pending).contains("no-store").contains("private").doesNotContain("immutable");
+
+        mvc.perform(post("/api/records/" + id + "/approve").header("Origin", ORIGIN).cookie(login(staff))).andExpect(status().isOk());
+        var response = mvc.perform(get("/api/records/" + id + "/photo?v=999999999")).andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(response.getHeader("Cache-Control")).contains("public").contains("no-cache").doesNotContain("immutable").doesNotContain("max-age");
+        String etag = response.getHeader("ETag");
+        assertThat(etag).isNotBlank();
+        mvc.perform(get("/api/records/" + id + "/photo").header("If-None-Match", etag)).andExpect(status().isNotModified());
+        mvc.perform(get("/api/records/" + id + "/photo").header("If-None-Match", "\"other\"")).andExpect(status().isOk());
+    }
 }

@@ -14,7 +14,7 @@ final class RecordFiles {
 
     private RecordFiles() {}
 
-    /** Removes {@code written} again unless the surrounding transaction commits. */
+    /** Removes {@code written} again if the surrounding transaction rolls back. */
     static void deleteOnRollback(StorageService storage, List<String> written) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
             return;
@@ -22,7 +22,7 @@ final class RecordFiles {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(int status) {
-                if (status != STATUS_COMMITTED) {
+                if (status == STATUS_ROLLED_BACK) { // UNKNOWN: the commit may have happened, leave them to the sweeper
                     written.forEach(name -> deleteQuietly(storage, name));
                 }
             }

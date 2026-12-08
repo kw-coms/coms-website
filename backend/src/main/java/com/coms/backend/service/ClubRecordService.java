@@ -46,7 +46,7 @@ public class ClubRecordService {
     private static final int MAX_PENDING_PER_MEMBER = 10;
 
     /** {@code approved}: a public record's photo may be cached by anyone; an unapproved one never. */
-    public record PhotoFile(Resource resource, boolean approved) {
+    public record PhotoFile(Resource resource, boolean approved, String etag) {
     }
 
     private final ClubRecordRepository records;
@@ -57,10 +57,11 @@ public class ClubRecordService {
     private final AlbumImageProcessor images;
     private final NotificationService notifications;
     private final ClubCohortRepository cohorts;
+    private final CohortListCache listCache;
 
     public ClubRecordService(ClubRecordRepository records, ClubRecordMemberRepository recordMembers, MemberRepository members,
                              PermissionService permissions, StorageService storage, AlbumImageProcessor images,
-                             NotificationService notifications, ClubCohortRepository cohorts) {
+                             NotificationService notifications, ClubCohortRepository cohorts, CohortListCache listCache) {
         this.records = records;
         this.recordMembers = recordMembers;
         this.members = members;
@@ -69,6 +70,7 @@ public class ClubRecordService {
         this.images = images;
         this.notifications = notifications;
         this.cohorts = cohorts;
+        this.listCache = listCache;
     }
 
     @Transactional(readOnly = true)
@@ -139,6 +141,7 @@ public class ClubRecordService {
 
     @Transactional
     public ClubRecordDtos.Item approve(Authentication authentication, Long id) {
+        listCache.evictAfterCommit();
         Member staff = requireStaff(authentication);
         ClubRecord record = lockPending(id);
         record.setStatus(ClubRecord.Status.APPROVED);
@@ -151,6 +154,7 @@ public class ClubRecordService {
 
     @Transactional
     public ClubRecordDtos.Item reject(Authentication authentication, Long id, ClubRecordDtos.RejectRequest request) {
+        listCache.evictAfterCommit();
         Member staff = requireStaff(authentication);
         ClubRecord record = lockPending(id);
         String reason = blankToNull(request == null ? null : request.reason());
@@ -166,6 +170,7 @@ public class ClubRecordService {
     /** Staff delete any record; a member only their own unapproved submission. */
     @Transactional
     public void delete(Authentication authentication, Long id) {
+        listCache.evictAfterCommit();
         Member member = requireActor(authentication);
         ClubRecord record = lock(id);
         requireCanEdit(member, record);
@@ -176,6 +181,7 @@ public class ClubRecordService {
 
     @Transactional
     public ClubRecordDtos.Item setPhoto(Authentication authentication, Long id, MultipartFile file) {
+        listCache.evictAfterCommit();
         Member member = requireActor(authentication);
         ClubRecord record = lock(id);
         requireCanEdit(member, record);
@@ -206,6 +212,7 @@ public class ClubRecordService {
 
     @Transactional
     public ClubRecordDtos.Item removePhoto(Authentication authentication, Long id) {
+        listCache.evictAfterCommit();
         Member member = requireActor(authentication);
         ClubRecord record = lock(id);
         requireCanEdit(member, record);
@@ -229,7 +236,7 @@ public class ClubRecordService {
         if (record.getStatus() != ClubRecord.Status.APPROVED && !staffOrSubmitter(viewer(authentication), record)) {
             throw notFound();
         }
-        return new PhotoFile(storage.load(name), record.getStatus() == ClubRecord.Status.APPROVED);
+        return new PhotoFile(storage.load(name), record.getStatus() == ClubRecord.Status.APPROVED, name);
     }
 
     /**
@@ -238,13 +245,19 @@ public class ClubRecordService {
      */
     @Transactional
     public void deleteDataForMember(Long memberId) {
-        for (ClubRecord record : records.findBySubmittedByMemberIdAndStatusNot(memberId, ClubRecord.Status.APPROVED)) {
+        for (ClubRecord candidate : records.findBySubmittedByMemberIdAndStatusNot(memberId, ClubRecord.Status.APPROVED)) {
+            // Same lock as approve: a record approved a moment ago stays (only its link is cleared below).
+            ClubRecord record = records.findWithLockById(candidate.getId()).orElse(null);
+            if (record == null || record.getStatus() == ClubRecord.Status.APPROVED) {
+                continue;
+            }
             recordMembers.deleteByRecordId(record.getId());
             records.delete(record);
             RecordFiles.deleteAfterCommit(storage, java.util.Arrays.asList(record.getPhotoName(), record.getThumbName()));
         }
         records.clearSubmitter(memberId);
         recordMembers.anonymizeMember(memberId);
+        listCache.evictAfterCommit();
     }
 
     // ---- shared with the cohort archive ------------------------------------------------------
@@ -298,6 +311,7 @@ public class ClubRecordService {
     }
 
     private ClubRecordDtos.Item save(ClubRecord record, ClubRecordDtos.RecordRequest request, Member actor) {
+        listCache.evictAfterCommit();
         List<ClubRecordMember> team = resolveTeam(request.members());
         ClubRecord saved = records.saveAndFlush(record);
         recordMembers.deleteByRecordId(saved.getId());

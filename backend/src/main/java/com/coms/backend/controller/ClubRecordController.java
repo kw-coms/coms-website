@@ -101,12 +101,14 @@ public class ClubRecordController {
 
     @GetMapping("/{id}/photo")
     public ResponseEntity<Resource> photo(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean thumb,
-                                          @RequestParam(required = false) Long v, Authentication authentication) {
-        // The bytes are always a JPEG this server produced. With a revision in the URL ("v") the answer never
-        // changes for an approved record, so it is cached for good; otherwise it is revalidated each time.
+                                          Authentication authentication) {
+        // The ETag is the stored file's name, so a replaced photo is a new tag. Approved photos are public but
+        // always revalidated (no-cache); an unapproved one is never stored anywhere but the viewer's own memory.
         ClubRecordService.PhotoFile file = service.photo(authentication, id, thumb);
-        CacheControl cache = !file.approved() ? CacheControl.noStore().cachePrivate()
-                : v != null ? CacheControl.maxAge(java.time.Duration.ofDays(365)).cachePublic().immutable() : CacheControl.noCache();
-        return ResponseEntity.ok().cacheControl(cache).contentType(MediaType.IMAGE_JPEG).body(file.resource());
+        if (!file.approved()) {
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).contentType(MediaType.IMAGE_JPEG).body(file.resource());
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noCache().cachePublic()).eTag("\"" + file.etag() + "\"")
+                .contentType(MediaType.IMAGE_JPEG).body(file.resource());
     }
 }

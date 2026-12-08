@@ -85,6 +85,14 @@ class ClubCohortIntegrationTest {
         mvc.perform(get("/api/cohorts/12")).andExpect(status().isNotFound());
     }
 
+    @Autowired com.coms.backend.service.CohortListCache listCache;
+
+    // Tests roll back, so the after-commit eviction never fires; start each one from an empty cache.
+    @org.junit.jupiter.api.BeforeEach
+    void emptyListCache() {
+        listCache.clear();
+    }
+
     private void activity(String title, boolean onTimeline) {
         ClubActivity activity = new ClubActivity();
         activity.setTitle(title);

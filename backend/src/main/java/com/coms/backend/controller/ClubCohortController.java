@@ -59,11 +59,10 @@ public class ClubCohortController {
     }
 
     @GetMapping("/{generation}/cover")
-    public ResponseEntity<Resource> cover(@PathVariable String generation, @RequestParam(defaultValue = "false") boolean thumb,
-                                          @RequestParam(required = false) Long v) {
-        // With a revision in the URL ("v") the answer never changes, so it is cached for good.
-        CacheControl cache = v != null ? CacheControl.maxAge(java.time.Duration.ofDays(365)).cachePublic().immutable() : CacheControl.noCache();
-        return ResponseEntity.ok().cacheControl(cache).contentType(MediaType.IMAGE_JPEG)
-                .body(service.cover(generation, thumb));
+    public ResponseEntity<Resource> cover(@PathVariable String generation, @RequestParam(defaultValue = "false") boolean thumb) {
+        // The ETag is the stored file's name, so a replaced cover is a new tag; caches revalidate every time.
+        ClubCohortService.CoverFile file = service.cover(generation, thumb);
+        return ResponseEntity.ok().cacheControl(CacheControl.noCache().cachePublic()).eTag("\"" + file.etag() + "\"")
+                .contentType(MediaType.IMAGE_JPEG).body(file.resource());
     }
 }

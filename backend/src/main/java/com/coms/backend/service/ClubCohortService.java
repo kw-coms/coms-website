@@ -60,12 +60,13 @@ public class ClubCohortService {
     private final PermissionService permissions;
     private final StorageService storage;
     private final AlbumImageProcessor images;
+    private final CohortListCache listCache;
 
     public ClubCohortService(ClubCohortRepository cohorts, MemberRepository members, ClubProjectRepository projects,
                              StudyGroupRepository groups, ClubActivityRepository activities, AlbumRepository albums,
                              ClubRecordRepository records, ClubRecordMemberRepository recordMembers,
                              ClubRecordService recordService, PermissionService permissions, StorageService storage,
-                             AlbumImageProcessor images) {
+                             AlbumImageProcessor images, CohortListCache listCache) {
         this.cohorts = cohorts;
         this.members = members;
         this.projects = projects;
@@ -78,6 +79,7 @@ public class ClubCohortService {
         this.permissions = permissions;
         this.storage = storage;
         this.images = images;
+        this.listCache = listCache;
     }
 
     /**
@@ -103,6 +105,7 @@ public class ClubCohortService {
                             : g.getStatus() == StudyGroup.Status.RECRUITING || g.getStatus() == StudyGroup.Status.ACTIVE).toList();
             events = activities.findAll().stream()
                     .filter(a -> a.getKind() == ClubActivity.Kind.ACTIVITY && a.getEventDate() != null)
+                    .filter(a -> "DONE".equals(ClubActivityTimelineStatus.resolve(a))) // only events that have taken place
                     .filter(a -> member || a.isShowOnTimeline()).toList();
             for (Member m : allMembers) {
                 String g = normalize(m.getGeneration());
@@ -139,24 +142,6 @@ public class ClubCohortService {
         }
     }
 
-    /** The public pages are hit by anyone, so each answer is kept for a minute per audience (visitor or regular member). */
-    private static final long CACHE_NANOS = java.time.Duration.ofSeconds(60).toNanos();
-    private record Cached(long at, Object value) {
-    }
-    private final Map<String, Cached> cache = new java.util.concurrent.ConcurrentHashMap<>();
-
-    @SuppressWarnings("unchecked")
-    private <T> T cached(String key, java.util.function.Supplier<T> load) {
-        Cached hit = cache.get(key);
-        long now = System.nanoTime();
-        if (hit != null && now - hit.at() < CACHE_NANOS) {
-            return (T) hit.value();
-        }
-        T value = load.get();
-        cache.put(key, new Cached(now, value));
-        return value;
-    }
-
     private static boolean isMember(Member viewer) {
         return viewer != null && viewer.getRole().isAtLeast(Member.Role.USER);
     }
@@ -164,7 +149,7 @@ public class ClubCohortService {
     @Transactional(readOnly = true)
     public List<ClubRecordDtos.CohortCard> list(Authentication authentication) {
         boolean member = isMember(viewer(authentication));
-        return cached("list:" + member, () -> {
+        return listCache.get("list:" + member, () -> {
             Data data = new Data(member);
             Map<String, ClubCohort> saved = cohorts.findAll().stream().collect(Collectors.toMap(ClubCohort::getGeneration, c -> c));
             Set<String> generations = new TreeSet<>(Comparator.comparingInt((String s) -> Integer.parseInt(s)).reversed());
@@ -178,17 +163,17 @@ public class ClubCohortService {
     public ClubRecordDtos.CohortDetail detail(Authentication authentication, String generation) {
         String g = require(generation);
         Member viewer = viewer(authentication);
-        boolean member = isMember(viewer);
-        return cached("detail:" + g + ":" + member, () -> buildDetail(g, member ? viewer : null));
+        ClubCohort saved = cohorts.findByGeneration(g).orElse(null);
+        // Unknown 기수 answers 404 before anything is loaded, so probing numbers costs nothing.
+        if (saved == null && members.distinctGenerations().stream().noneMatch(m -> g.equals(normalize(m)))) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "찾을 수 없습니다.");
+        }
+        return buildDetail(g, saved, isMember(viewer) ? viewer : null);
     }
 
     /** {@code viewer} is a regular member, or null for everyone else. */
-    private ClubRecordDtos.CohortDetail buildDetail(String g, Member viewer) {
+    private ClubRecordDtos.CohortDetail buildDetail(String g, ClubCohort saved, Member viewer) {
         Data data = new Data(viewer != null);
-        ClubCohort saved = cohorts.findByGeneration(g).orElse(null);
-        if (saved == null && !data.generationOf.containsValue(g)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "찾을 수 없습니다.");
-        }
         Integer year = saved == null ? null : saved.getYear();
         List<ClubActivity> events = data.eventsOf(year);
         Set<Long> eventIds = events.stream().map(ClubActivity::getId).collect(Collectors.toSet());
@@ -217,7 +202,7 @@ public class ClubCohortService {
         cohort.setSummary(summary);
         cohort.setYear(year);
         cohort.touch();
-        cache.clear();
+        listCache.evictAfterCommit();
         return card(cohort.getGeneration(), cohorts.save(cohort), new Data(true));
     }
 
@@ -247,7 +232,7 @@ public class ClubCohortService {
         cohort.touch();
         cohorts.save(cohort);
         RecordFiles.deleteAfterCommit(storage, superseded);
-        cache.clear();
+        listCache.evictAfterCommit();
         return card(cohort.getGeneration(), cohort, new Data(true));
     }
 
@@ -259,18 +244,22 @@ public class ClubCohortService {
         cohort.setCoverName(null);
         cohort.setCoverThumbName(null);
         cohort.touch();
-        cache.clear();
+        listCache.evictAfterCommit();
         return card(cohort.getGeneration(), cohorts.save(cohort), new Data(true));
     }
 
     @Transactional(readOnly = true)
-    public org.springframework.core.io.Resource cover(String generation, boolean thumb) {
+    public CoverFile cover(String generation, boolean thumb) {
         ClubCohort cohort = cohorts.findByGeneration(require(generation)).orElse(null);
         String name = cohort == null ? null : thumb ? cohort.getCoverThumbName() : cohort.getCoverName();
         if (name == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "찾을 수 없습니다.");
         }
-        return storage.load(name);
+        return new CoverFile(storage.load(name), name);
+    }
+
+    /** A cover and the name of the stored file, which doubles as its ETag. */
+    public record CoverFile(org.springframework.core.io.Resource resource, String etag) {
     }
 
     /**
