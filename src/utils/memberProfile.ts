@@ -57,14 +57,6 @@ export function linkInputMax(type: string, typed: string) {
   return type === 'EMAIL' ? EMAIL_ADDRESS_MAX + (/^\s*mailto:/i.test(typed) ? 'mailto:'.length : 0) : LINK_URL_MAX
 }
 
-/**
- * The featured badges a profile save sends: left out when the form did not change them, so the save never undoes a
- * choice made on the rewards page in the meantime (the server keeps what it has when the field is missing).
- */
-export function changedFeatured(chosen: string[], loaded: string[]) {
-  return chosen.length === loaded.length && chosen.every((id, index) => id === loaded[index]) ? undefined : chosen
-}
-
 // Tailwind's 700 shades: white initials on each keep at least 4.5:1, and the circle still reads on the dark theme.
 // The one place with raw colours on purpose: these are the member's own pick, stored by name on the
 // server and the same in both themes, not site chrome, so they do not follow the --app-* tokens.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { avatarCrop, badgeLabel, changedFeatured, EMAIL_ADDRESS_MAX, isHttpsUrl, isSafeLink, LINK_URL_MAX, linkDisplay, linkInputMax, linkTypeOption, linkUrlForSave, memberProfilePath, MAX_LINKS, profileColor, profileInitials, PROFILE_COLORS, PROFILE_LINK_TYPES } from '../src/utils/memberProfile.ts'
+import { avatarCrop, badgeLabel, EMAIL_ADDRESS_MAX, isHttpsUrl, isSafeLink, LINK_URL_MAX, linkDisplay, linkInputMax, linkTypeOption, linkUrlForSave, memberProfilePath, MAX_LINKS, profileColor, profileInitials, PROFILE_COLORS, PROFILE_LINK_TYPES } from '../src/utils/memberProfile.ts'
 import { documentTitleFor } from '../src/routes/pageTitles.ts'
 
 // Initials: a Korean name shows its given name, others their first letters.
@@ -70,12 +70,6 @@ assert.equal(linkInputMax('EMAIL', `mailto:${address}`), 261, 'a typed mailto: i
 assert.equal(linkInputMax('GITHUB', 'https://github.com/me'), LINK_URL_MAX)
 assert.equal(isSafeLink('WEBSITE', `https://example.com/${'x'.repeat(180)}`), true)
 assert.equal(isSafeLink('WEBSITE', `https://example.com/${'x'.repeat(181)}`), false)
-
-// A profile save leaves the featured badges out unless the form changed them (order counts).
-assert.equal(changedFeatured(['ctf:1', 'study:sql'], ['ctf:1', 'study:sql']), undefined)
-assert.deepEqual(changedFeatured(['study:sql', 'ctf:1'], ['ctf:1', 'study:sql']), ['study:sql', 'ctf:1'])
-assert.deepEqual(changedFeatured([], ['ctf:1']), [])
-assert.deepEqual(changedFeatured(['ctf:1'], []), ['ctf:1'])
 
 // The avatar square: the largest that fits at zoom 1, smaller as it zooms, never off the photo.
 assert.deepEqual(avatarCrop(800, 500, 1, 400, 250), { x: 150, y: 0, size: 500 })
