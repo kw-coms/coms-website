@@ -1,0 +1,13 @@
+/* 403호 체크인 QR: 화면에서는 숨기고, 인쇄할 때 이 시트만 남긴다. */
+.room-qr-print { display: none; }
+.room-qr__svg { display: block; width: 100%; height: auto; border-radius: 6px; }
+
+@media print {
+  @page { size: A4; margin: 20mm; }
+  body:has(> .room-qr-print) > :not(.room-qr-print) { display: none !important; }
+  html, body { background: #fff !important; }
+  .room-qr-print { display: grid; justify-items: center; gap: 12mm; color: #000; font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; text-align: center; }
+  .room-qr-print h1 { margin: 0; font-size: 32pt; }
+  .room-qr-print .room-qr__svg { width: 130mm; }
+  .room-qr-print p { margin: 0; font-size: 16pt; }
+}

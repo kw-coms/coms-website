@@ -1,3 +1,4 @@
+import RoomNowCard from './RoomNowCard'
 import { useEffect, type ReactNode } from 'react'
 import WeeklyHomeCard from '../../features/weekly/WeeklyHomeCard'
 import { Link, useLocation } from 'react-router-dom'
@@ -173,6 +174,8 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
         <div className={`compact-home__hero${drawingHero ? ' compact-home__hero--solo' : ''}`}>
           {siteLayout === 'learn' ? <>{learning}{intro}</> : siteLayout === 'works' ? <>{workFeature}{intro}{learning}</> : <>{intro}{learning}</>}
         </div>
+
+        {member && <RoomNowCard />}
 
         {member && (
           <section id="members" className="compact-home__member" aria-label="부원 바로가기">

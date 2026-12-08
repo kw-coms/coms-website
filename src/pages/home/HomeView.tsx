@@ -27,6 +27,7 @@ import { useSiteLayout } from '../../utils/siteLayout'
 import { useAppearanceTheme } from '../../utils/useAppearanceTheme'
 import CompactHome from './CompactHome'
 import Room403Slot from './room403/Room403Slot'
+import RoomNowCard from './RoomNowCard'
 
 
 const LATEST_NOTICE_QUERY_KEY = ['app-shell', 'latest-notice']
@@ -219,6 +220,7 @@ export default function HomeView() {
           <Fragment key={key}>
             {i > 0 && <Divider name={dividerNames[key]} dir={i % 2 ? 1 : -1} />}
             {scenes[key]}
+            {key === 'opening' && member && <RoomNowCard />}
           </Fragment>
         ))}
       </main>

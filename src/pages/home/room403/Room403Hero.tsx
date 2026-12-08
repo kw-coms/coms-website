@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import { projectDetails } from '../../../data/homeContent'
 import type { SiteSettings } from '../../../services/siteSettingsApi'
 import { isFullPageLink } from '../../../utils/fullPageLink'
+import { useRoomPresence } from '../../../hooks/useRoomPresence'
 import Room403Drawing from './Room403Drawing'
 import { ZONES, routesFor, zoneName, type ZoneId } from './zones'
 import './room403.css'
@@ -74,6 +75,7 @@ function ZoneLink({ id, routes, ...rest }: { id: ZoneId; routes: Record<ZoneId, 
 export default function Room403Hero(props: Props) {
   const { settings, member = false } = props
   const routes = routesFor(member)
+  const here = useRoomPresence(member).data?.count ?? 0
   const navigate = useNavigate()
   const mobile = useMobile()
   const [hovered, setHovered] = useState<ZoneId | null>(null)
@@ -93,7 +95,7 @@ export default function Room403Hero(props: Props) {
     const { line, meta } = zoneCopy(id, props)
     return (
       <>
-        <span className="r4-n"><em>{zone.n}</em>{id === 'door' && !list && recruiting && <span>지금 열림</span>}</span>
+        <span className="r4-n"><em>{zone.n}</em>{id === 'door' && !list && recruiting && <span>지금 열림</span>}{id === 'door' && member && here > 0 && <span>지금 {here}명</span>}</span>
         <span className="r4-t">{zoneName(zone, member)}</span>
         <span className="r4-l">{line}</span>
         {!list && <span className="r4-m">{meta}</span>}
