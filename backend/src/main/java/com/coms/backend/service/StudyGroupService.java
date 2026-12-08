@@ -81,6 +81,8 @@ public class StudyGroupService {
         if (group.isHidden() && !manager && membership == null && !permissions.has(access.requireMember(actorId), Permission.ACTIVITY_WRITE))
             throw notFound();
         StudyInterest own = interests.findByGroupIdAndStudentId(id, actorId).orElse(null);
+        // The video-meeting link lets anyone who has it walk in, so only participants get it.
+        boolean participant = access.canReadMaterials(id, actorId);
         InterestSummary summary = interestSummary(id, manager);
         return new View(group.getId(), group.getName(), group.getDescription(), tags(group.getTopicTags()),
                 group.getLeaderStudentId(), group.getLeaderStudentId() == null ? "리더 없음" : name(group.getLeaderStudentId()),
@@ -89,7 +91,7 @@ public class StudyGroupService {
                 summary.total(), summary, membership == null ? null : memberView(membership, name(actorId)),
                 own == null ? null : new InterestOwn(slots(own.getPreferredSlots()), own.getLevel()), manager, group.getVersion(),
                 group.getKind(), access.isApprovedMember(id, actorId) ? room.unreadCounts(members.findByStudentId(actorId).orElse(null), List.of(id)).getOrDefault(id, 0L) : null,
-                group.getJoinMode(), days(group.getScheduleDays()), group.getStartTime(), group.getOnlineUrl(), group.getLevel(),
+                group.getJoinMode(), days(group.getScheduleDays()), group.getStartTime(), participant ? group.getOnlineUrl() : null, group.getLevel(),
                 group.getRoadmapNodeId(), manager ? group.getInviteCode() : null, group.isHidden());
     }
 

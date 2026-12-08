@@ -202,6 +202,28 @@ class GroupCustomPollIntegrationTest {
                 .andExpect(jsonPath("$[0].pollId").doesNotExist());
     }
 
+    @Test void onlineUrlReachesOnlyParticipants() throws Exception {
+        String url = "https://meet.example.com/private-room";
+        long id = id(open(LEADER, "CLUB", false, "{\"onlineUrl\":\"" + url + "\"}"));
+        join(id, MEMBER, null).andExpect(status().isOk());
+        mvc.perform(put("/api/study-groups/{id}/members/{sid}", id, MEMBER).cookie(cookie(LEADER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"approved\":true}")).andExpect(status().isOk());
+        join(id, OTHER, null).andExpect(status().isOk()); // approval mode: stays pending
+        save("2026121006", Member.Role.USER);
+        for (String hidden : new String[] {"2026121006", OTHER, ASSOCIATE}) {
+            mvc.perform(get("/api/study-groups/{id}", id).cookie(cookie(hidden))).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.onlineUrl").doesNotExist());
+        }
+        for (String shown : new String[] {MEMBER, LEADER, OFFICER}) {
+            mvc.perform(get("/api/study-groups/{id}", id).cookie(cookie(shown))).andExpect(jsonPath("$.onlineUrl").value(url));
+        }
+        // no other response leaks it: list cards and guests
+        String list = mvc.perform(get("/api/study-groups").param("kind", "CLUB")).andReturn().getResponse().getContentAsString();
+        assertThat(list).doesNotContain("private-room");
+        assertThat(mvc.perform(get("/api/study-groups").param("kind", "CLUB").cookie(cookie(MEMBER))).andReturn().getResponse().getContentAsString())
+                .doesNotContain("private-room");
+    }
+
     private ResultActions open(String as, String kind, boolean direct, String extra) throws Exception {
         return mvc.perform(post("/api/study-groups").param("direct", String.valueOf(direct)).cookie(cookie(as)).header("Origin", ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON).content(write(kind, extra)));
