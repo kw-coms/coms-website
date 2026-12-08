@@ -6,6 +6,7 @@ import com.coms.backend.dto.LoginAuditResponse;
 import com.coms.backend.dto.MemberResponse;
 import com.coms.backend.dto.RoleUpdateRequest;
 import com.coms.backend.repository.ArchiveFileVoteRepository;
+import com.coms.backend.repository.CalendarFeedTokenRepository;
 import com.coms.backend.repository.ClubActivityVoteRepository;
 import com.coms.backend.repository.ClubEventRsvpRepository;
 import com.coms.backend.repository.ClubEventVoteRepository;
@@ -70,6 +71,8 @@ public class AdminService {
     private final StudyGroupService studyGroupService;
     private final ClubProjectSocialService clubProjectSocialService;
 
+    private final CalendarFeedTokenRepository calendarFeedTokenRepository;
+
     public AdminService(MemberRepository memberRepository, EligibleMemberService eligibleMemberService,
                         PasswordEncoder passwordEncoder, CommunityService communityService,
                         NoticeVoteRepository noticeVoteRepository, ClubActivityVoteRepository clubActivityVoteRepository,
@@ -86,8 +89,10 @@ public class AdminService {
                         AttendanceService attendanceService,
                         GatheringService gatheringService,
                         ClubProjectSocialService clubProjectSocialService,
-                        StudyGroupService studyGroupService) {
+                        StudyGroupService studyGroupService,
+                        CalendarFeedTokenRepository calendarFeedTokenRepository) {
         this.memberRepository = memberRepository;
+        this.calendarFeedTokenRepository = calendarFeedTokenRepository;
         this.eligibleMemberService = eligibleMemberService;
         this.passwordEncoder = passwordEncoder;
         this.communityService = communityService;
@@ -265,6 +270,8 @@ public class AdminService {
         // 모임 신청: 이 회원이 신청한 내역과, 이 회원이 연 모임(안의 신청 포함)을 함께 지운다.
         gatheringService.deleteDataForMember(studentId);
         studyGroupService.deleteDataForMember(studentId);
+        // 구독 주소는 회원 PK 에 묶여 있어도, 탈퇴와 함께 바로 지워 되살아날 여지를 없앤다.
+        memberRepository.findByStudentId(studentId).ifPresent(m -> calendarFeedTokenRepository.deleteById(m.getId()));
         // 지원서에는 이름/연락처/이메일이 그대로 남고, 로그인 실패 기록에는 학번과 IP 가 남는다.
         // 둘 다 감사 기록이 아니라 개인정보이므로 탈퇴 시 함께 지운다.
         recruitApplicationRepository.deleteByStudentId(studentId);

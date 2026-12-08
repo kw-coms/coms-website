@@ -83,7 +83,8 @@ class AdminServiceTest {
             mock(AttendanceService.class),
             mock(GatheringService.class),
             mock(ClubProjectSocialService.class),
-            studyGroupService
+            studyGroupService,
+            mock(com.coms.backend.repository.CalendarFeedTokenRepository.class)
     );
 
     @Autowired

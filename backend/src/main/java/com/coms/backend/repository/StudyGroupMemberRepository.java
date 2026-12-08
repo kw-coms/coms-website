@@ -10,5 +10,6 @@ public interface StudyGroupMemberRepository extends JpaRepository<StudyGroupMemb
     List<StudyGroupMember> findByGroupIdAndStatus(Long groupId, StudyGroupMember.Status status);
     long countByGroupIdAndStatus(Long groupId, StudyGroupMember.Status status);
     void deleteByGroupIdAndStudentId(Long groupId, String studentId);
+    List<StudyGroupMember> findByStudentIdAndStatus(String studentId, StudyGroupMember.Status status);
     void deleteByStudentId(String studentId);
 }

@@ -13,6 +13,13 @@ public interface ClubActivityRepository extends JpaRepository<ClubActivity, Long
     List<ClubActivity> findAllByOrderByEventDateDescCreatedAtDesc();
     List<ClubActivity> findByShowOnTimelineTrue();
 
+    /** One-off schedules whose [eventDate, endDate] overlaps [from, to]. */
+    @org.springframework.data.jpa.repository.Query("select a from ClubActivity a where a.kind = com.coms.backend.domain.ClubActivity.Kind.SCHEDULE"
+            + " and a.eventDate is not null and a.eventDate <= :to and coalesce(a.endDate, a.eventDate) >= :from"
+            + " order by a.eventDate, a.id")
+    List<ClubActivity> findScheduleOverlapping(@org.springframework.data.repository.query.Param("from") java.time.LocalDate from,
+                                               @org.springframework.data.repository.query.Param("to") java.time.LocalDate to);
+
     long countByCategory(String category);
 
     /** Atomic view counter; see NoticeRepository#incrementViewCount for why not load-and-save. */

@@ -35,6 +35,13 @@ public class SentryConfig {
         this.tracesSampleRate = tracesSampleRate;
     }
 
+    private static final java.util.regex.Pattern FEED_TOKEN = java.util.regex.Pattern.compile("/api/calendar/feed/[^/?#\\s\"]+\\.ics");
+
+    /** Replaces the secret in a calendar feed path with a placeholder; other text passes through. */
+    public static String redactFeedToken(String text) {
+        return text == null ? null : FEED_TOKEN.matcher(text).replaceAll("/api/calendar/feed/[redacted].ics");
+    }
+
     @PostConstruct
     public void init() {
         if (dsn.isEmpty()) {
@@ -45,6 +52,23 @@ public class SentryConfig {
             options.setDsn(dsn);
             options.setEnvironment(environment);
             options.setTracesSampleRate(tracesSampleRate);
+            // The personal calendar feed URL carries its secret token in the path.
+            options.setBeforeSend((event, hint) -> {
+                event.setTransaction(redactFeedToken(event.getTransaction()));
+                if (event.getRequest() != null) event.getRequest().setUrl(redactFeedToken(event.getRequest().getUrl()));
+                if (event.getMessage() != null) event.getMessage().setMessage(redactFeedToken(event.getMessage().getMessage()));
+                if (event.getBreadcrumbs() != null) {
+                    event.getBreadcrumbs().forEach(b -> {
+                        b.setMessage(redactFeedToken(b.getMessage()));
+                        b.getData().replaceAll((k, v) -> v instanceof String text ? redactFeedToken(text) : v);
+                    });
+                }
+                return event;
+            });
+            options.setBeforeSendTransaction((transaction, hint) -> {
+                if (transaction.getRequest() != null) transaction.getRequest().setUrl(redactFeedToken(transaction.getRequest().getUrl()));
+                return transaction;
+            });
         });
         log.info("Sentry initialized for environment '{}'.", environment);
     }
