@@ -69,11 +69,16 @@ function AlbumList() {
   const query = useQuery({ queryKey: ALBUMS_KEY, queryFn: () => listAlbums() })
   const [creating, setCreating] = useState(false)
   const albums = query.data ?? []
+  // Associates are signed in but still do not get members-only albums; telling them to log in would mislead.
+  const associate = user?.role === 'ASSOCIATE'
+  const copy = associate
+    ? '행사 사진을 한곳에 모았어요. 정회원만 볼 수 있는 사진첩은 보이지 않아요.'
+    : '행사 사진을 한곳에 모았어요. 회원 전용 사진첩은 로그인하면 볼 수 있어요.'
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
       <section className="apple-board-shell">
-        <PageHead title="사진첩" copy="행사 사진을 한곳에 모았어요. 회원 전용 사진첩은 로그인하면 볼 수 있어요.">
+        <PageHead title="사진첩" copy={copy}>
           {staff && (
             <button type="button" onClick={() => setCreating((open) => !open)} aria-expanded={creating}
               className="apple-action-primary inline-flex min-h-11 items-center justify-center gap-2 px-5 text-sm max-md:w-full sm:min-h-10">
@@ -92,7 +97,7 @@ function AlbumList() {
           {query.isError && <ErrorState message={(query.error as Error)?.message || '사진첩을 불러오지 못했습니다.'} onRetry={() => query.refetch()} />}
           {query.isSuccess && albums.length === 0 && (
             <p className="py-10 text-center text-sm text-[var(--app-muted)]">
-              {user ? '아직 사진첩이 없습니다.' : '공개된 사진첩이 아직 없습니다. 로그인하면 회원 전용 사진첩도 볼 수 있어요.'}
+              {associate ? '볼 수 있는 사진첩이 아직 없습니다. 정회원만 볼 수 있는 사진첩은 보이지 않아요.' : user ? '아직 사진첩이 없습니다.' : '공개된 사진첩이 아직 없습니다. 로그인하면 회원 전용 사진첩도 볼 수 있어요.'}
             </p>
           )}
           {albums.length > 0 && (
@@ -208,7 +213,7 @@ function AlbumView({ id }: { id: string }) {
       await deleteAlbum(detail.album.id)
       navigate('/albums')
       queryClient.removeQueries({ queryKey: detailKey(id) })
-      queryClient.invalidateQueries({ queryKey: ALBUMS_KEY, exact: true })
+      queryClient.invalidateQueries({ queryKey: ALBUMS_KEY })
     } catch (error) {
       showToast({ message: (error as Error).message || '지우지 못했습니다.', tone: 'error' })
     }
@@ -274,7 +279,7 @@ function AlbumView({ id }: { id: string }) {
           )}
           {query.hasNextPage && (
             <div className="flex justify-center">
-              <button type="button" onClick={() => { void query.fetchNextPage() }} disabled={query.isFetchingNextPage}
+              <button type="button" onClick={() => { void query.fetchNextPage({ cancelRefetch: false }) }} disabled={query.isFetching}
                 className="apple-action-secondary min-h-11 px-5 text-sm">
                 {query.isFetchingNextPage ? '불러오는 중...' : '더 보기'}
               </button>

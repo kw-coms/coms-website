@@ -124,6 +124,23 @@ class AlbumUploadSizeFilterTest {
     }
 
     @Test
+    void nonCanonicalIdsAreGuardedAndRefusedBeforeTheParser() throws Exception {
+        signIn("ASSOCIATE");
+        MockHttpServletResponse plus = new MockHttpServletResponse();
+        filter.doFilter(upload("POST", "/api/albums/+5/photos", 1024), plus, chain);
+        signIn("USER");
+        MockHttpServletResponse zero = new MockHttpServletResponse();
+        filter.doFilter(upload("POST", "/api/albums/05/photos", 1024), zero, chain);
+        MockHttpServletResponse big = new MockHttpServletResponse();
+        filter.doFilter(upload("POST", "/api/albums/+5/photos", 400L * 1024 * 1024), big, chain);
+
+        assertThat(plus.getStatus()).isEqualTo(403);
+        assertThat(zero.getStatus()).isEqualTo(404);
+        assertThat(big.getStatus()).isEqualTo(413);
+        verify(chain, never()).doFilter(any(), any());
+    }
+
+    @Test
     void uploadsBeyondTheConcurrencyCapGet503AndSlotsAreReleased() throws Exception {
         signIn("USER");
         AlbumUploadSizeFilter single = new AlbumUploadSizeFilter(1);

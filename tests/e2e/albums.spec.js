@@ -157,6 +157,10 @@ test('an associate member reads a public album but a private one says it is miss
   }))
   await page.route('**/api/albums/7', (route) => route.fulfill({ status: 404, json: { message: '찾을 수 없습니다.' } }))
 
+  await page.goto('/albums')
+  await expect(page.getByText('정회원만 볼 수 있는 사진첩은 보이지 않아요.')).toBeVisible()
+  await expect(page.getByText('로그인하면')).toHaveCount(0)
+
   await page.goto('/albums/8')
   await expect(page.getByRole('button', { name: /김가람님이 올린 사진 1/ })).toBeVisible()
   await expect(page.getByText('사진은 정회원부터 올릴 수 있어요.')).toBeVisible()
