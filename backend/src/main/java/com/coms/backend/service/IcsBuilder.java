@@ -50,9 +50,9 @@ public final class IcsBuilder {
                 LocalDateTime start = e.startDate().atTime(e.startTime());
                 // Clock times on a multi-day range apply to the last day, as on the site calendar.
                 LocalDateTime end = e.endTime() == null ? start.plusHours(1) : last.atTime(e.endTime());
-                if (end.isBefore(start)) end = start.plusHours(1);
                 line(out, "DTSTART;TZID=" + TZ + ":" + start.format(DATE_TIME));
-                line(out, "DTEND;TZID=" + TZ + ":" + end.format(DATE_TIME));
+                // An end at or before the start is invalid (RFC 5545): leave DTEND out.
+                if (end.isAfter(start)) line(out, "DTEND;TZID=" + TZ + ":" + end.format(DATE_TIME));
             }
             line(out, "SUMMARY:" + escape(e.summary()));
             if (notBlank(e.location())) line(out, "LOCATION:" + escape(e.location()));

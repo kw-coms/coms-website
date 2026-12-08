@@ -3,6 +3,8 @@
 CREATE TABLE IF NOT EXISTS calendar_feed_tokens (
     member_id BIGINT PRIMARY KEY REFERENCES members (id) ON DELETE CASCADE,
     token_hash VARCHAR(64) NOT NULL,
+    -- 비밀번호 변경·재설정·강제 로그아웃으로 회원의 token_version 이 바뀌면 이 주소도 함께 죽는다.
+    member_token_version INT NOT NULL,
     created_at TIMESTAMP NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uk_calendar_feed_token_hash ON calendar_feed_tokens (token_hash);

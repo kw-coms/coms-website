@@ -130,6 +130,7 @@ public class SecurityConfig {
                 auth.requestMatchers("/api/admin/**").hasRole("ADMIN");
                 // Calendar apps fetch these without cookies; the token (or nothing) is the credential.
                 auth.requestMatchers(HttpMethod.GET, "/api/calendar/public.ics", "/api/calendar/feed/*.ics").permitAll();
+                auth.requestMatchers(HttpMethod.HEAD, "/api/calendar/public.ics", "/api/calendar/feed/*.ics").permitAll();
                 // NoticeService filters guest reads by public_visible and returns 404 for private details.
                 auth.requestMatchers(HttpMethod.GET, "/api/notices", "/api/notices/*").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/notices/**").authenticated();

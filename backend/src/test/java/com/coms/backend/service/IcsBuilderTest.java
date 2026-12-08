@@ -55,4 +55,18 @@ class IcsBuilderTest {
         assertThat(first).contains("UID:activity-1@coms.kw.ac.kr");
         assertThat(second).contains("UID:activity-1@coms.kw.ac.kr");
     }
+
+    @Test
+    void endAtOrBeforeStartDropsDtend() {
+        String same = IcsBuilder.build("달력", List.of(event("같음", LocalTime.of(18, 0), LocalTime.of(18, 0))), NOW);
+        String early = IcsBuilder.build("달력", List.of(event("이름", LocalTime.of(18, 0), LocalTime.of(9, 0))), NOW);
+        assertThat(same).contains("DTSTART;TZID=Asia/Seoul:20261210T180000").doesNotContain("DTEND");
+        assertThat(early).doesNotContain("DTEND");
+    }
+
+    @Test
+    void lineBreaksInTextNeverStartANewContentLine() {
+        String ics = IcsBuilder.build("달력\r\nBEGIN:VEVENT", List.of(event("a\r\nBEGIN:VEVENT", null, null)), NOW);
+        assertThat(ics.lines().filter(l -> l.equals("BEGIN:VEVENT")).count()).isEqualTo(1);
+    }
 }

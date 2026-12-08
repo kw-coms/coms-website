@@ -55,6 +55,7 @@ class CalendarFeedIntegrationTest {
     @Autowired StudySessionRepository sessions;
     @Autowired BannedStudentService banned;
     @Autowired com.coms.backend.service.AdminService adminService;
+    @Autowired com.coms.backend.service.AuthService authService;
     @Autowired CalendarFeedTokenRepository tokenRepository;
 
     @BeforeEach
@@ -158,6 +159,99 @@ class CalendarFeedIntegrationTest {
     }
 
     @Test
+    void demotedToAssociateTheSameAddressNoLongerListsStudySessions() throws Exception {
+        String token = create(ME);
+        String before = feed(token).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(before).contains("[내 스터디]");
+
+        Member me = members.findByStudentId(ME).orElseThrow();
+        me.setRole(Member.Role.ASSOCIATE);
+        members.saveAndFlush(me);
+
+        String after = feed(token).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(after).doesNotContain("[내 스터디]").contains("회원 전용 일정");
+    }
+
+    @Test
+    void oneOffSchedulesAreLimitedToTheWindowIncludingMultiDayOverlap() throws Exception {
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+        schedule("경계 시작 포함", today.minusDays(30), null);
+        schedule("범위 밖 과거", today.minusDays(31), null);
+        schedule("과거에서 걸침", today.minusDays(40), today.minusDays(30));
+        schedule("과거에서 끝남", today.minusDays(40), today.minusDays(31));
+        schedule("경계 끝 포함", today.plusDays(180), null);
+        schedule("범위 밖 미래", today.plusDays(181), null);
+        schedule("미래로 걸침", today.plusDays(170), today.plusDays(200));
+        String body = feed(create(ME)).andReturn().getResponse().getContentAsString();
+        assertThat(body).contains("SUMMARY:경계 시작 포함", "SUMMARY:과거에서 걸침", "SUMMARY:경계 끝 포함", "SUMMARY:미래로 걸침")
+                .doesNotContain("범위 밖 과거", "과거에서 끝남", "범위 밖 미래");
+    }
+
+    @Test
+    void personalFeedIsNeverCachedAndPublicFeedIs() throws Exception {
+        feed(create(ME)).andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
+                .andExpect(header().string("Referrer-Policy", "no-referrer"));
+        mvc.perform(get("/api/calendar/public.ics"))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("public")));
+    }
+
+    @Test
+    void headRequestsReachBothFeedsWithoutLogin() throws Exception {
+        String token = create(ME);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head("/api/calendar/public.ics"))
+                .andExpect(status().isOk());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head("/api/calendar/feed/" + token + ".ics"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void aTokenIsRateLimitedAndPublicHasNoIpLimit() throws Exception {
+        String token = create(OTHER);
+        for (int i = 0; i < 20; i++) feed(token).andExpect(status().isOk());
+        feed(token).andExpect(status().isTooManyRequests());
+        for (int i = 0; i < 80; i++) mvc.perform(get("/api/calendar/public.ics")).andExpect(status().isOk());
+    }
+
+    @Test
+    void addressesInOneIpv6SlashSixtyFourShareTheIpLimit() throws Exception {
+        for (int i = 0; i < 300; i++) {
+            int n = i;
+            mvc.perform(get("/api/calendar/feed/" + "T" + i + "x".repeat(40) + ".ics")
+                    .with(r -> { r.setRemoteAddr("2001:db8:0:7::" + Integer.toHexString(n + 1)); return r; }))
+                    .andExpect(status().isNotFound());
+        }
+        mvc.perform(get("/api/calendar/feed/zzz.ics").with(r -> { r.setRemoteAddr("2001:db8:0:7:ffff::1"); return r; }))
+                .andExpect(status().isTooManyRequests());
+        // Another /64 is unaffected.
+        mvc.perform(get("/api/calendar/feed/zzz.ics").with(r -> { r.setRemoteAddr("2001:db8:0:8::1"); return r; }))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void passwordResetAndForcedLogoutKillTheAddress() throws Exception {
+        String first = create(ME);
+        adminService.resetPassword(members.findByStudentId(ME).orElseThrow().getId(), "NewPassw0rd!x");
+        feed(first).andExpect(status().isNotFound());
+
+        String second = create(ME);
+        feed(second).andExpect(status().isOk());
+        authService.revokeAllSessions(ME);
+        feed(second).andExpect(status().isNotFound());
+        // A fresh address works again.
+        feed(create(ME)).andExpect(status().isOk());
+    }
+
+    @Test
+    void lineBreaksInTitlesAndPlacesCannotInjectLinesOrEvents() throws Exception {
+        schedule("제목\r\nBEGIN:VEVENT\r\nSUMMARY:가짜", LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(1), null);
+        String body = feed(create(ME)).andReturn().getResponse().getContentAsString();
+        assertThat(body.lines().filter(l -> l.equals("BEGIN:VEVENT")).count())
+                .isEqualTo(body.lines().filter(l -> l.equals("END:VEVENT")).count());
+        assertThat(body.lines().filter(l -> l.equals("SUMMARY:가짜"))).isEmpty();
+        assertThat(body).contains("SUMMARY:제목\\nBEGIN:VEVENT\\nSUMMARY:가짜");
+    }
+
+    @Test
     void managementEndpointsNeedLoginWhileFeedsNeedNone() throws Exception {
         mvc.perform(get("/api/calendar/feed")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/calendar/feed").header("Origin", ORIGIN)).andExpect(status().isUnauthorized());
@@ -165,6 +259,19 @@ class CalendarFeedIntegrationTest {
         mvc.perform(get("/api/calendar/public.ics")).andExpect(status().isOk());
         feed("B".repeat(43)).andExpect(status().isNotFound()).andExpect(content().string(""));
         mvc.perform(get("/api/calendar/feed").with(user(ME))).andExpect(status().isOk());
+    }
+
+    private void schedule(String title, LocalDate start, LocalDate end) {
+        ClubActivity a = new ClubActivity();
+        a.setTitle(title);
+        a.setCategory("EVENT");
+        a.setKind(ClubActivity.Kind.SCHEDULE);
+        a.setEventDate(start);
+        a.setEndDate(end);
+        a.setCreatedBy(ME);
+        a.setCreatedAt(LocalDateTime.now());
+        a.setUpdatedAt(LocalDateTime.now());
+        activities.saveAndFlush(a);
     }
 
     private org.springframework.test.web.servlet.ResultActions feed(String token) throws Exception {

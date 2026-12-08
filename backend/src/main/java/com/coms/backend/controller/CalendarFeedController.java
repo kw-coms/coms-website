@@ -31,6 +31,9 @@ public class CalendarFeedController {
 
     private static final MediaType ICS = new MediaType("text", "calendar", StandardCharsets.UTF_8);
 
+    static final int IP_LIMIT_PER_MINUTE = 300;
+    static final int TOKEN_LIMIT_PER_MINUTE = 20;
+
     private final CalendarFeedService feeds;
     private final ClientIpResolver clientIpResolver;
     private final SlidingWindowRateLimiter perIp;
@@ -39,24 +42,26 @@ public class CalendarFeedController {
     public CalendarFeedController(CalendarFeedService feeds, ClientIpResolver clientIpResolver, Clock clock) {
         this.feeds = feeds;
         this.clientIpResolver = clientIpResolver;
-        this.perIp = new SlidingWindowRateLimiter(60, Duration.ofMinutes(1), clock);
-        this.perToken = new SlidingWindowRateLimiter(20, Duration.ofMinutes(1), clock);
+        // Personal feed: the token is the main limit; the IP limit (per /64) is generous because
+        // a campus NAT or a calendar provider's servers share addresses. The public feed has no
+        // IP limit: it is the same bytes for everyone and is served from cache headers.
+        this.perIp = new SlidingWindowRateLimiter(IP_LIMIT_PER_MINUTE, Duration.ofMinutes(1), clock);
+        this.perToken = new SlidingWindowRateLimiter(TOKEN_LIMIT_PER_MINUTE, Duration.ofMinutes(1), clock);
     }
 
     @GetMapping("/public.ics")
-    public ResponseEntity<String> publicFeed(HttpServletRequest request) {
-        if (!perIp.tryAcquire("pub:" + clientIpResolver.resolve(request))) return tooMany();
+    public ResponseEntity<String> publicFeed() {
         return ics(feeds.publicFeed(), false);
     }
 
     @GetMapping("/feed/{token}.ics")
     public ResponseEntity<String> memberFeed(@PathVariable String token, HttpServletRequest request) {
-        if (!perIp.tryAcquire("feed:" + clientIpResolver.resolve(request)) || !perToken.tryAcquire(token)) {
+        if (!perIp.tryAcquire(ClientIpResolver.bucket(clientIpResolver.resolve(request))) || !perToken.tryAcquire(token)) {
             return tooMany();
         }
         // Unknown, revoked, banned and withdrawn all look the same.
         return feeds.memberFeed(token).map(body -> ics(body, true))
-                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).build());
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).header("Referrer-Policy", "no-referrer").build());
     }
 
     @GetMapping("/feed")
@@ -77,9 +82,13 @@ public class CalendarFeedController {
     }
 
     private static ResponseEntity<String> ics(String body, boolean personal) {
-        CacheControl cache = CacheControl.maxAge(Duration.ofMinutes(5));
+        if (personal) {
+            // The URL is the credential: never cache it, and never leak it as a Referer.
+            return ResponseEntity.ok().contentType(ICS).cacheControl(CacheControl.noStore())
+                    .header("Referrer-Policy", "no-referrer").body(body);
+        }
         return ResponseEntity.ok().contentType(ICS)
-                .cacheControl(personal ? cache.cachePrivate() : cache.cachePublic()).body(body);
+                .cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic()).body(body);
     }
 
     private static ResponseEntity<String> tooMany() {

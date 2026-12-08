@@ -51,6 +51,7 @@ public class CalendarFeedService {
     private final StudySessionRepository sessions;
     private final MemberRepository members;
     private final BannedStudentService banned;
+    private final StudyAccessService studyAccess;
     private final CalendarFeedTokenRepository tokens;
     private final Clock clock;
     private final String siteUrl;
@@ -58,7 +59,7 @@ public class CalendarFeedService {
     public CalendarFeedService(ClubActivityRepository activities, RecurringScheduleService recurring,
                                StudyGroupRepository groups, StudyGroupMemberRepository memberships,
                                StudySessionRepository sessions, MemberRepository members,
-                               BannedStudentService banned, CalendarFeedTokenRepository tokens, Clock clock,
+                               BannedStudentService banned, StudyAccessService studyAccess, CalendarFeedTokenRepository tokens, Clock clock,
                                @Value("${app.public-base-url:}") String publicBaseUrl) {
         this.activities = activities;
         this.recurring = recurring;
@@ -67,6 +68,7 @@ public class CalendarFeedService {
         this.sessions = sessions;
         this.members = members;
         this.banned = banned;
+        this.studyAccess = studyAccess;
         this.tokens = tokens;
         this.clock = clock;
         this.siteUrl = publicBaseUrl == null ? "" : publicBaseUrl.trim().replaceAll("/+$", "");
@@ -85,20 +87,21 @@ public class CalendarFeedService {
     /** Empty when the token is unknown, revoked, or its owner left or is banned. */
     @Transactional(readOnly = true)
     public Optional<String> memberFeed(String token) {
-        Optional<Long> owner = tokens.findByTokenHash(hash(token)).map(CalendarFeedToken::getMemberId);
+        Optional<CalendarFeedToken> tokenRow = tokens.findByTokenHash(hash(token));
+        Optional<Long> owner = tokenRow.map(CalendarFeedToken::getMemberId);
         if (owner.isEmpty()) return Optional.empty();
         // The token belongs to a member row, not a student id: a new member who reuses the id gets a new PK.
         Optional<Member> member = members.findById(owner.get());
         if (member.isEmpty() || banned.isBanned(member.get().getStudentId())) return Optional.empty();
+        // A password change/reset or forced logout bumps tokenVersion and so kills the address too.
+        if (member.get().getTokenVersion() != tokenRow.get().getMemberTokenVersion()) return Optional.empty();
         String studentId = member.get().getStudentId();
 
         LocalDate from = LocalDate.now(clock).minusDays(PAST_DAYS);
         LocalDate to = LocalDate.now(clock).plusDays(FUTURE_DAYS);
         List<IcsBuilder.Event> events = new ArrayList<>();
-        for (ClubActivity a : activities.findAllByOrderByEventDateDescCreatedAtDesc()) {
-            if (a.getKind() == ClubActivity.Kind.SCHEDULE && a.getEventDate() != null) {
-                events.add(activityEvent(a, a.getDescription()));
-            }
+        for (ClubActivity a : activities.findScheduleOverlapping(from, to)) {
+            events.add(activityEvent(a, a.getDescription()));
         }
         for (YearMonth ym = YearMonth.from(from); !ym.isAfter(YearMonth.from(to)); ym = ym.plusMonths(1)) {
             for (ScheduleOccurrenceResponse o : recurring.occurrencesForMonth(ym.getYear(), ym.getMonthValue())) {
@@ -115,16 +118,17 @@ public class CalendarFeedService {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        Long memberId = memberId(studentId);
-        tokens.deleteById(memberId);
+        // The member row lock serializes concurrent create/rotate/revoke, so the PK cannot collide.
+        Member member = members.findWithLockByStudentId(studentId).orElseThrow(() -> new IllegalStateException("no member"));
+        tokens.deleteById(member.getId());
         tokens.flush();
-        tokens.save(new CalendarFeedToken(memberId, hash(token), LocalDateTime.now(clock)));
+        tokens.save(new CalendarFeedToken(member.getId(), hash(token), member.getTokenVersion(), LocalDateTime.now(clock)));
         return token;
     }
 
     @Transactional
     public void revoke(String studentId) {
-        members.findByStudentId(studentId).ifPresent(m -> tokens.deleteById(m.getId()));
+        members.findWithLockByStudentId(studentId).ifPresent(m -> tokens.deleteById(m.getId()));
     }
 
     @Transactional(readOnly = true)
@@ -132,13 +136,11 @@ public class CalendarFeedService {
         return members.findByStudentId(studentId).map(m -> tokens.existsById(m.getId())).orElse(false);
     }
 
-    private Long memberId(String studentId) {
-        return members.findByStudentId(studentId).orElseThrow(() -> new IllegalStateException("no member")).getId();
-    }
-
     private List<IcsBuilder.Event> studyEvents(String studentId, LocalDate from, LocalDate to) {
+        // Same rule as the site: approved row AND a role that may use study groups (not ASSOCIATE).
         List<Long> groupIds = memberships.findByStudentIdAndStatus(studentId, StudyGroupMember.Status.APPROVED)
-                .stream().map(StudyGroupMember::getGroupId).distinct().toList();
+                .stream().map(StudyGroupMember::getGroupId).distinct()
+                .filter(id -> studyAccess.isApprovedMember(id, studentId)).toList();
         if (groupIds.isEmpty()) return List.of();
         Map<Long, StudyGroup> byId = groups.findAllById(groupIds).stream()
                 .collect(Collectors.toMap(StudyGroup::getId, Function.identity()));
