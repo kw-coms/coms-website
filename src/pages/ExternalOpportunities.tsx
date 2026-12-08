@@ -37,6 +37,7 @@ export default function ExternalOpportunities() {
   const [params, setParams] = useSearchParams()
   const { hash } = useLocation()
   const pendingParams = useRef(params)
+  const handledHash = useRef('')
   useEffect(() => { pendingParams.current = params }, [params])
   const rawCategory = params.get('category')
   const category = isOpportunityCategory(rawCategory) ? rawCategory : ''
@@ -67,13 +68,15 @@ export default function ExternalOpportunities() {
   const list = useQuery({ queryKey: opportunityQuery, queryFn: listOpportunities, retry: 1 })
   // Ended events are hidden by default, so a link to one (e.g. from a gathering) turns the "종료" filter on first.
   useEffect(() => {
-    if (!list.isSuccess || !/^#opportunity-\d+$/.test(hash)) return
+    // Once per hash: later filter changes by the user must not be undone or re-scrolled.
+    if (!list.isSuccess || !/^#opportunity-\d+$/.test(hash) || handledHash.current === hash) return
     const id = Number(hash.slice('#opportunity-'.length))
     const target = (list.data ?? []).find(item => item.id === id || item.relatedSources?.some(source => source.id === id))
     if (target && !phase && opportunityPhases(target, Date.now()).overall === 'ended') {
       changeFilter('phase', 'ended')
       return
     }
+    handledHash.current = hash
     document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hash, list.isSuccess, phase])
@@ -162,7 +165,7 @@ export default function ExternalOpportunities() {
     </div>
     {list.isPending && <p role="status" className="mt-6">공개 일정을 불러오는 중…</p>}
     {list.isError && <ErrorState className="mt-6" title="공개 일정을 불러오지 못했습니다." onRetry={() => void list.refetch()} retryLabel="다시 불러오기" />}
-    {list.isSuccess && visible.length === 0 && <p role="status" className="ui-empty mt-6">{!phase && endedCount > 0 ? '지금 진행 중이거나 예정된 외부 일정이 없어요.' : phase || term || region || mode || recruiting || deadline ? '조건에 맞는 공개 일정이 없습니다.' : '이 종류에 공개된 일정이 없습니다.'}</p>}
+    {list.isSuccess && visible.length === 0 && <p role="status" className="ui-empty mt-6">{!phase && endedCount > 0 && !(category || term || region || mode || recruiting || deadline) ? '지금 진행 중이거나 예정된 외부 일정이 없어요.' : phase || term || region || mode || recruiting || deadline ? '조건에 맞는 공개 일정이 없습니다.' : '이 종류에 공개된 일정이 없습니다.'}</p>}
     {visible.length > 0 && <ul className="mt-4 grid list-none gap-3 p-0 sm:grid-cols-2">
         {visible.map(item => {
           const next = opportunityNextLabel(item, now)

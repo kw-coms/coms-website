@@ -203,6 +203,20 @@ test.describe('ended external events are hidden by default', () => {
     await page.goto('/opportunities#opportunity-2')
     await expect(page).toHaveURL(/phase=ended/)
     await expect(page.locator('#opportunity-2')).toBeVisible()
-    await expect(page.getByRole('heading', { name: '지난 대회' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '지난 대회' })).toBeInViewport()
+    // The user can still leave the ended filter: the hash is handled once and does not pull it back.
+    await page.getByLabel('진행 상태').selectOption('')
+    await expect(page).not.toHaveURL(/phase=ended/)
+    await expect(page.getByRole('heading', { name: '다가오는 대회' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '지난 대회' })).toHaveCount(0)
+  })
+
+  test('with another filter the empty list uses the generic message and keeps the ended button', async ({ page }) => {
+    await mockOptionalApis(page)
+    await page.route('**/api/opportunities', (route) => route.fulfill({ json: items.slice(1) }))
+    await page.goto('/opportunities?q=대회')
+    await expect(page.getByText('조건에 맞는 공개 일정이 없습니다.')).toBeVisible()
+    await expect(page.getByText('지금 진행 중이거나 예정된 외부 일정이 없어요')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: '종료된 일정 1개 보기' })).toBeVisible()
   })
 })
