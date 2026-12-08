@@ -8,10 +8,12 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seo
 interface Row { studentId: string; name: string }
 
 /** One form for the staff's create/edit and for a member's submission; the caller decides where it is sent. */
-export default function RecordForm({ initial, submitLabel, busy, onSubmit, onCancel }: {
+export default function RecordForm({ initial, submitLabel, busy, photoOnly = false, onSubmit, onCancel }: {
   initial?: ClubRecord
   submitLabel: string
   busy: boolean
+  /** The record is already saved and only its photo is still missing: the fields are locked and only the photo is sent. */
+  photoOnly?: boolean
   onSubmit: (payload: RecordPayload, photo: File | null) => void
   onCancel: () => void
 }) {
@@ -40,7 +42,7 @@ export default function RecordForm({ initial, submitLabel, busy, onSubmit, onCan
   }
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (!title.trim() || !award.trim()) return
+    if (!title.trim() || !award.trim() || (photoOnly && !photo)) return
     onSubmit({
       title, category, awardedOn, award, medal, teamName, linkUrl,
       members: rows.map((row) => ({ studentId: row.studentId.trim(), name: row.name.trim() })).filter((row) => row.studentId || row.name),
@@ -49,6 +51,8 @@ export default function RecordForm({ initial, submitLabel, busy, onSubmit, onCan
 
   return (
     <form onSubmit={submit} className="record-form" aria-label="수상 기록">
+      {photoOnly && <p role="status" className="record-field is-wide record-photo-only">기록은 저장됐어요. 사진만 다시 보냅니다.</p>}
+      <fieldset disabled={photoOnly} className="record-lock">
       <label className="record-field is-wide">
         <span>대회·행사 이름</span>
         <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} required className="ui-input" placeholder="예: UCPC 2026" />
@@ -99,13 +103,14 @@ export default function RecordForm({ initial, submitLabel, busy, onSubmit, onCan
           </button>
         )}
       </fieldset>
+      </fieldset>
       <label className="record-field is-wide">
         <span>{initial?.hasPhoto ? '사진 바꾸기 (선택)' : '사진 (선택)'}</span>
         <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => pickPhoto(event.target.files?.[0] ?? null)} className="ui-input" />
         {photoError && <small role="alert" className="record-error">{photoError}</small>}
       </label>
       <div className="record-form-actions">
-        <button type="submit" disabled={busy || !title.trim() || !award.trim()} className="apple-action-primary min-h-11 px-5 text-sm">{submitLabel}</button>
+        <button type="submit" disabled={busy || !title.trim() || !award.trim() || (photoOnly && !photo)} className="apple-action-primary min-h-11 px-5 text-sm">{submitLabel}</button>
         <button type="button" onClick={onCancel} className="apple-action-secondary min-h-11 px-5 text-sm">취소</button>
       </div>
     </form>

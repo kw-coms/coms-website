@@ -1,11 +1,13 @@
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Archive, ChevronLeft } from 'lucide-react'
+import { useAuth } from '../contexts/useAuth'
 import PageHeading from '../components/PageHeading'
 import ErrorState from '../components/common/ErrorState'
 import RecordCard from '../features/records/RecordCard'
 import {
   COHORTS_KEY,
+  audienceOf,
   cohortCoverUrl,
   getCohort,
   listCohorts,
@@ -50,7 +52,8 @@ function Numbers({ card }: { card: CohortCard }) {
 }
 
 function CohortList() {
-  const query = useQuery({ queryKey: COHORTS_KEY, queryFn: listCohorts })
+  const { user } = useAuth()
+  const query = useQuery({ queryKey: [...COHORTS_KEY, 'list', audienceOf(user)], queryFn: listCohorts })
   const cohorts = query.data ?? []
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
@@ -108,7 +111,8 @@ function HighlightList({ items }: { items: Highlight[] }) {
 }
 
 function CohortView({ generation }: { generation: string }) {
-  const query = useQuery({ queryKey: [...COHORTS_KEY, generation], queryFn: () => getCohort(generation), retry: false })
+  const { user } = useAuth()
+  const query = useQuery({ queryKey: [...COHORTS_KEY, 'detail', generation, audienceOf(user)], queryFn: () => getCohort(generation), retry: false })
   const detail = query.data
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">

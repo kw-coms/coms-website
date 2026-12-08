@@ -80,6 +80,40 @@ test('a member submits a record that waits for approval, and a guest cannot', as
   await expect(page.getByLabel('내가 올린 기록')).toContainText('승인 대기')
 })
 
+test('after a failed photo the saved record is locked and only the photo is sent again', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  await mockRecords(page)
+  let submissions = 0
+  let uploads = 0
+  await page.route('**/api/records/submissions', async (route) => {
+    submissions += 1
+    await route.fulfill({ json: record(9, { title: 'SCPC 2026', status: 'PENDING', hasPhoto: false }) })
+  })
+  await page.route('**/api/records/9/photo', async (route) => {
+    uploads += 1
+    if (uploads === 1) return route.fulfill({ status: 500, json: { message: '사진을 저장하지 못했습니다.' } })
+    return route.fulfill({ json: record(9, { title: 'SCPC 2026', status: 'PENDING', hasPhoto: true }) })
+  })
+
+  await page.goto('/records')
+  await page.getByRole('button', { name: '기록 올리기' }).click()
+  const form = page.getByRole('form', { name: '수상 기록' })
+  await form.getByLabel('대회·행사 이름').fill('SCPC 2026')
+  await form.getByLabel('성적').fill('3위')
+  await form.getByLabel('팀원 1 이름').fill('외부 참가자')
+  await form.locator('input[type=file]').setInputFiles({ name: 'team.jpg', mimeType: 'image/jpeg', buffer: JPEG })
+  await form.getByRole('button', { name: '승인 요청 보내기' }).click()
+
+  await expect.poll(() => uploads).toBe(1)
+  await expect(form.getByText('사진만 다시 보냅니다')).toBeVisible()
+  await expect(form.getByLabel('대회·행사 이름')).toBeDisabled()
+  await form.locator('input[type=file]').setInputFiles({ name: 'team.jpg', mimeType: 'image/jpeg', buffer: JPEG })
+  await form.getByRole('button', { name: '사진 다시 보내기' }).click()
+  await expect.poll(() => uploads).toBe(2)
+  expect(submissions).toBe(1)
+})
+
 test('a guest sees the list but no submit button', async ({ page }) => {
   await mockOptionalApis(page)
   await mockRecords(page)

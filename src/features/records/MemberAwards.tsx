@@ -1,15 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Trophy } from 'lucide-react'
-import { listMemberRecords, RECORD_CATEGORIES } from '../../services/clubRecordApi'
+import { useAuth } from '../../contexts/useAuth'
+import { audienceOf, listMemberRecords, RECORD_CATEGORIES } from '../../services/clubRecordApi'
 import { MedalIcon } from './RecordEmblem'
 
 const categoryLabel = (value: string) => RECORD_CATEGORIES.find((item) => item.value === value)?.label ?? value
 
 /** A member's approved awards, for their profile. Renders nothing while loading, on error, or when there are none. */
 export default function MemberAwards({ studentId, className = '' }: { studentId: string; className?: string }) {
+  const { user } = useAuth()
   const query = useQuery({
-    queryKey: ['club-records', 'member', studentId],
+    queryKey: ['club-records', 'member', studentId, audienceOf(user)],
     queryFn: () => listMemberRecords(studentId),
     staleTime: 60_000,
     retry: false,

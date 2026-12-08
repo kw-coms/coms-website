@@ -53,6 +53,10 @@ function RecordsPanel() {
   const query = useQuery({ queryKey: MANAGED_KEY, queryFn: listManagedRecords })
   const [status, setStatus] = useState<RecordStatus | 'ALL'>('PENDING')
   const [editing, setEditing] = useState<ClubRecord | 'new' | null>(null)
+  // Set when the record was saved but its photo was not: the form then locks the fields and resends only the photo.
+  const [photoRetry, setPhotoRetry] = useState<ClubRecord | null>(null)
+  const photoOnly = photoRetry !== null && editing !== null && editing !== 'new' && editing.id === photoRetry.id
+  const closeForm = () => { setEditing(null); setPhotoRetry(null) }
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: RECORDS_KEY })
     queryClient.invalidateQueries({ queryKey: COHORTS_KEY })
@@ -63,7 +67,7 @@ function RecordsPanel() {
   const save = useMutation({
     mutationFn: async ({ payload, photo }: { payload: RecordPayload; photo: File | null }) => {
       const existing = editing && editing !== 'new' ? editing : null
-      const saved = existing ? await updateRecord(existing.id, payload) : await createRecord(payload)
+      const saved = photoOnly && photoRetry ? photoRetry : existing ? await updateRecord(existing.id, payload) : await createRecord(payload)
       try {
         if (photo) await uploadRecordPhoto(saved.id, photo)
       } catch (error) {
@@ -75,11 +79,12 @@ function RecordsPanel() {
       refresh()
       if (photoError) {
         setEditing(saved)
+        setPhotoRetry(saved)
         showToast({ message: `기록은 저장했지만 사진은 올리지 못했어요. ${photoError.message} 사진만 다시 골라 저장해 주세요.`, tone: 'error' })
         return
       }
       showToast({ message: '저장했어요.', tone: 'success' })
-      setEditing(null)
+      closeForm()
     },
     onError: fail,
   })
@@ -117,7 +122,8 @@ function RecordsPanel() {
       {editing && (
         <div className="rounded-xl border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] p-4 sm:p-5">
           <RecordForm key={editing === 'new' ? 'new' : editing.id} initial={editing === 'new' ? undefined : editing}
-            submitLabel={editing === 'new' ? '추가하기' : '저장하기'} busy={save.isPending} onCancel={() => setEditing(null)}
+            submitLabel={photoOnly ? '사진 다시 보내기' : editing === 'new' ? '추가하기' : '저장하기'} photoOnly={photoOnly}
+            busy={save.isPending} onCancel={closeForm}
             onSubmit={(payload, photo) => save.mutate({ payload, photo })} />
         </div>
       )}

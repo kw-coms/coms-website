@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Search, Trophy } from 'lucide-react'
@@ -15,6 +15,7 @@ import {
   getRecordOverview,
   listMyRecords,
   RECORDS_KEY,
+  audienceOf,
   RECORD_CATEGORIES,
   submitRecord,
   uploadRecordPhoto,
@@ -32,7 +33,7 @@ export default function ClubRecords() {
   const { permissions } = usePermissions()
   const staff = Boolean(user) && canManageContent(permissions)
   const canSubmit = Boolean(user) && user?.role !== 'ASSOCIATE'
-  const query = useQuery({ queryKey: RECORDS_KEY, queryFn: getRecordOverview })
+  const query = useQuery({ queryKey: [...RECORDS_KEY, 'overview', audienceOf(user)], queryFn: getRecordOverview })
   const mine = useQuery({ queryKey: [...RECORDS_KEY, 'mine'], queryFn: listMyRecords, enabled: canSubmit })
   const [category, setCategory] = useState<RecordCategory | 'ALL'>('ALL')
   const [search, setSearch] = useState('')
@@ -143,12 +144,14 @@ export default function ClubRecords() {
 
 function SubmitPanel({ onDone }: { onDone: () => void }) {
   const queryClient = useQueryClient()
-  const [saved, setSaved] = useState<ClubRecord | null>(null)
+  const saved = useRef<ClubRecord | null>(null)
+  const [photoOnly, setPhotoOnly] = useState(false)
   const mutation = useMutation({
     mutationFn: async ({ payload, photo }: { payload: RecordPayload; photo: File | null }) => {
       // The record is saved once; after a failed photo only the photo is sent again.
-      const created = saved ?? await submitRecord(payload)
-      setSaved(created)
+      const created = saved.current ?? await submitRecord(payload)
+      saved.current = created
+      setPhotoOnly(true)
       if (photo) await uploadRecordPhoto(created.id, photo)
       return created
     },
@@ -159,13 +162,13 @@ function SubmitPanel({ onDone }: { onDone: () => void }) {
     },
     onError: (error: Error) => {
       queryClient.invalidateQueries({ queryKey: RECORDS_KEY })
-      showToast({ message: saved || error.message.includes('사진') ? `사진은 올리지 못했어요. ${error.message} 사진만 다시 골라 보내 주세요.` : error.message || '기록을 올리지 못했습니다.', tone: 'error' })
+      showToast({ message: saved.current ? `기록은 보냈지만 사진은 올리지 못했어요. ${error.message} 사진만 다시 골라 보내 주세요.` : error.message || '기록을 올리지 못했습니다.', tone: 'error' })
     },
   })
   return (
     <>
       <p className="mb-3 text-sm text-[var(--app-muted)]">운영진이 확인한 뒤에 공개돼요. 승인되거나 반려되면 알림으로 알려 드려요.</p>
-      <RecordForm submitLabel="승인 요청 보내기" busy={mutation.isPending} onCancel={onDone}
+      <RecordForm submitLabel={photoOnly ? '사진 다시 보내기' : '승인 요청 보내기'} photoOnly={photoOnly} busy={mutation.isPending} onCancel={onDone}
         onSubmit={(payload, photo) => mutation.mutate({ payload, photo })} />
     </>
   )

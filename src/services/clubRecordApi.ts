@@ -94,6 +94,8 @@ export interface CohortDetail {
 
 export const RECORDS_KEY = ['club-records']
 export const COHORTS_KEY = ['club-cohorts']
+/** What the server shows depends on who asks, so the answers are cached per audience and signing in refetches. */
+export const audienceOf = (user: { role?: string } | null | undefined) => (!user ? 'guest' : user.role === 'ASSOCIATE' ? 'associate' : 'member')
 
 // The revision lets the server answer with a cache that never expires: a new photo has a new address.
 const imageQuery = (thumb: boolean, rev?: number | null) => [thumb ? 'thumb=true' : '', rev ? `v=${rev}` : ''].filter(Boolean).join('&')
