@@ -88,7 +88,7 @@ public class RoomBookingService {
             boolean named = manager || mine || (full && b.getEndAt().isAfter(now));
             Member who = people.get(b.getMemberId());
             String name = !named ? null : who == null || who.getName() == null || who.getName().isBlank() ? "회원" : who.getName().trim();
-            return dto(b, name, named ? b.getPurpose() : "", mine, named, now);
+            return dto(b, name, named ? b.getPurpose() : "", mine, mine || manager, now);
         }).toList();
         List<BookingDto.Block> blocked = blocks.findOverlapping(start, end).stream()
                 .map(b -> new BookingDto.Block(b.getId(), b.getStartAt(), b.getEndAt(), b.getReason())).toList();
@@ -247,11 +247,11 @@ public class RoomBookingService {
         if (!booking.getStartAt().isAfter(LocalDateTime.now(clock))) throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 시작 시각이 지난 요청입니다.");
     }
 
-    /** {@code named}: the viewer may see who asked; only then is the request time shown. */
-    private static BookingDto.Booking dto(RoomBooking b, String name, String purpose, boolean mine, boolean named, LocalDateTime now) {
+    /** {@code showRequestedAt}: only the owner and officers see when the request was made. */
+    private static BookingDto.Booking dto(RoomBooking b, String name, String purpose, boolean mine, boolean showRequestedAt, LocalDateTime now) {
         // A request whose start has passed no longer holds its slot, so it reads as expired before the job gets to it.
         boolean lapsed = now != null && b.getStatus() == RoomBooking.Status.REQUESTED && !b.getStartAt().isAfter(now);
-        return new BookingDto.Booking(b.getId(), b.getStartAt(), b.getEndAt(), name, purpose, mine, lapsed ? RoomBooking.Status.EXPIRED.name() : b.getStatus().name(), b.getRejectReason(), named ? b.getCreatedAt() : null);
+        return new BookingDto.Booking(b.getId(), b.getStartAt(), b.getEndAt(), name, purpose, mine, lapsed ? RoomBooking.Status.EXPIRED.name() : b.getStatus().name(), b.getRejectReason(), showRequestedAt ? b.getCreatedAt() : null);
     }
 
     private static String displayName(Member m) {

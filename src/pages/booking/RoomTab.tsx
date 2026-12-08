@@ -29,7 +29,10 @@ export default function RoomTab({ manager }: { manager: boolean }) {
   const [purpose, setPurpose] = useState('')
   const reqFrom = scheduleFrom(from, today, manager)
   const reqDays = 7 - minutesBetween(from, reqFrom) / 1440
-  const query = useQuery({ queryKey: ['booking', 'room', reqFrom, reqDays], queryFn: () => getRoomSchedule(reqFrom, reqDays) })
+  const query = useQuery({ queryKey: ['booking', 'room', reqFrom, reqDays], queryFn: () => getRoomSchedule(reqFrom, reqDays),
+    // Decisions and expiries show up without a reload; a hidden tab does not poll.
+    refetchInterval: () => (document.visibilityState === 'visible' ? 60_000 : false),
+  })
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(from, i)), [from])
   // The server accepts only a start strictly after now, so a slot that has begun is no longer offered.
   const nowMinute = seoulMinute()

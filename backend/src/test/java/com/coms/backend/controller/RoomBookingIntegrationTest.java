@@ -119,6 +119,9 @@ class RoomBookingIntegrationTest extends StudyConcurrencyDatabase {
         assertThat(first.get("name").asText()).isEqualTo("부원");
         assertThat(first.get("purpose").asText()).isEqualTo("스터디 준비");
         assertThat(first.get("mine").asBoolean()).isFalse();
+        assertThat(first.get("requestedAt").isNull()).isTrue();
+        assertThat(schedule(MEMBER, day.toString(), 1).get("bookings").get(0).get("requestedAt").isNull()).isFalse();
+        assertThat(schedule(OFFICER, day.toString(), 1).get("bookings").get(0).get("requestedAt").isNull()).isFalse();
         assertThat(first.has("memberId")).isFalse();
         assertThat(first.has("studentId")).isFalse();
     }

@@ -45,7 +45,7 @@ class PostgresBookingMigrationTest {
         jdbc.update("DELETE FROM room_bookings WHERE start_at = TIMESTAMP '2030-03-01 10:00'");
         assertThatThrownBy(() -> jdbc.update("INSERT INTO room_bookings(member_id,start_at,end_at,created_at,status) VALUES (?,TIMESTAMP '2030-01-01 10:00',TIMESTAMP '2030-01-01 10:00',now(),'REQUESTED')", memberId))
                 .hasMessageContaining("ck_room_bookings_interval");
-        assertThatThrownBy(() -> jdbc.update("INSERT INTO room_bookings(member_id,start_at,end_at,created_at) VALUES (?,TIMESTAMP '2030-01-01 10:00',TIMESTAMP '2030-01-01 11:00',now())", memberId))
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO room_bookings(member_id,start_at,end_at,created_at,status) VALUES (?,TIMESTAMP '2030-01-01 10:00',TIMESTAMP '2030-01-01 11:00',now(),NULL)", memberId))
                 .hasMessageContaining("status");
         assertThatThrownBy(() -> jdbc.update("INSERT INTO room_bookings(member_id,start_at,end_at,created_at,status) VALUES (?,TIMESTAMP '2030-01-01 10:00',TIMESTAMP '2030-01-01 11:00',now(),'DONE')", memberId))
                 .hasMessageContaining("ck_room_bookings_status");
