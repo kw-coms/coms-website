@@ -59,7 +59,7 @@ test('turning notifications on registers this device, turning them off removes i
 
   await toggle(page).click()
   await expect(toggle(page)).toHaveAttribute('aria-checked', 'true')
-  expect(posted).toEqual([{ endpoint: 'https://fcm.googleapis.com/fcm/send/device-1', keys: { p256dh: 'BKey', auth: 'aKey' } }])
+  expect(posted).toEqual([{ endpoint: 'https://fcm.googleapis.com/fcm/send/device-1', keys: { p256dh: 'BKey', auth: 'aKey' }, expectedMemberId: 1 }])
 
   await toggle(page).click()
   await expect(toggle(page)).toHaveAttribute('aria-checked', 'false')
@@ -69,6 +69,7 @@ test('turning notifications on registers this device, turning them off removes i
 test('an already subscribed browser shows on and is re-bound to the member who enabled it', async ({ page }) => {
   await fakePushBrowser(page, { permission: 'granted', subscribed: true })
   await page.addInitScript(() => localStorage.setItem('coms.push.owner', '1'))
+  await page.route('**/api/web-push/public-key', (route) => route.fulfill({ status: 200, json: { publicKey: 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8' } }))
   const posted = []
   await page.route('**/api/web-push/subscriptions', (route) => {
     posted.push(route.request().postDataJSON())
@@ -81,7 +82,7 @@ test('an already subscribed browser shows on and is re-bound to the member who e
   expect(posted).toHaveLength(1)
 })
 
-test('a different member signing in does not inherit the device automatically', async ({ page }) => {
+test('a different member signing in does not inherit the device and the browser drops it', async ({ page }) => {
   await fakePushBrowser(page, { permission: 'granted', subscribed: true })
   await page.addInitScript(() => localStorage.setItem('coms.push.owner', '99'))
   const posted = []
@@ -93,6 +94,8 @@ test('a different member signing in does not inherit the device automatically', 
   await page.goto('/settings')
 
   await expect(toggle(page)).toBeVisible()
+  await expect(toggle(page)).toHaveAttribute('aria-checked', 'false')
+  await expect.poll(() => page.evaluate(() => window.__sub)).toBeNull()
   expect(posted).toHaveLength(0)
 })
 

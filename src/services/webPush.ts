@@ -1,4 +1,4 @@
-import { request, requestNoContent } from './apiClient'
+import { request, requestNoContent, sessionGeneration } from './apiClient'
 
 // Standard Web Push (RFC 8030/8291/8292): the browser's own push service delivers messages that
 // our server signs with its VAPID key, so no Firebase or other third-party account is involved.
@@ -12,6 +12,8 @@ export interface PushEnvironment {
   standalone: boolean
   permission: NotificationPermission | 'unsupported'
   subscribed: boolean
+  // This browser's subscription was enabled by the member who is looking at the settings now.
+  ownerMatches: boolean
 }
 
 // What the settings control should show. iOS Safari only exposes push to a site that was added to
@@ -19,7 +21,7 @@ export interface PushEnvironment {
 export function resolvePushState(env: PushEnvironment): PushUiState {
   if (!env.supported) return env.ios && !env.standalone ? 'ios-install' : 'unsupported'
   if (env.permission === 'denied') return 'denied'
-  return env.subscribed && env.permission === 'granted' ? 'on' : 'off'
+  return env.subscribed && env.ownerMatches && env.permission === 'granted' ? 'on' : 'off'
 }
 
 export function isPushSupported(): boolean {
@@ -57,7 +59,7 @@ async function currentSubscription(): Promise<PushSubscription | null> {
   }
 }
 
-export async function readPushEnvironment(): Promise<PushEnvironment> {
+export async function readPushEnvironment(memberId?: number | string | null): Promise<PushEnvironment> {
   const supported = isPushSupported()
   return {
     supported,
@@ -65,18 +67,52 @@ export async function readPushEnvironment(): Promise<PushEnvironment> {
     standalone: isStandalone(),
     permission: supported ? Notification.permission : 'unsupported',
     subscribed: supported ? (await currentSubscription()) !== null : false,
+    ownerMatches: memberId != null && isOwner(memberId),
   }
 }
 
-function toServerKeys(subscription: PushSubscription) {
+// expectedMemberId tells the server who this browser believes is signed in: another tab may have
+// switched accounts meanwhile, and the server refuses (409) rather than bind the device to them.
+function toServerBody(subscription: PushSubscription, memberId: number | string) {
   const json = subscription.toJSON()
-  return { endpoint: json.endpoint, keys: { p256dh: json.keys?.p256dh, auth: json.keys?.auth } }
+  return {
+    endpoint: json.endpoint,
+    keys: { p256dh: json.keys?.p256dh, auth: json.keys?.auth },
+    expectedMemberId: Number(memberId),
+  }
 }
 
 function applicationServerKey(publicKey: string): Uint8Array {
   const padded = publicKey.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(publicKey.length / 4) * 4, '=')
   const raw = atob(padded)
   return Uint8Array.from(raw, (char) => char.charCodeAt(0))
+}
+
+function sameKey(existing: ArrayBuffer | null | undefined, expected: Uint8Array): boolean {
+  // Some browsers do not expose the key; nothing to compare then, so keep the subscription.
+  if (!existing) return true
+  const bytes = new Uint8Array(existing)
+  return bytes.length === expected.length && bytes.every((value, index) => value === expected[index])
+}
+
+// The subscription this browser holds is bound to one VAPID public key. After a key rotation the
+// old one can never be sent to successfully, so it is replaced rather than re-registered.
+async function ensureSubscription(
+  registration: ServiceWorkerRegistration,
+  publicKey: string,
+): Promise<{ subscription: PushSubscription; created: boolean }> {
+  const key = applicationServerKey(publicKey)
+  let existing = await registration.pushManager.getSubscription()
+  if (existing && !sameKey(existing.options?.applicationServerKey, key)) {
+    await existing.unsubscribe()
+    existing = null
+  }
+  if (existing) return { subscription: existing, created: false }
+  const subscription = await registration.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: key as BufferSource,
+  })
+  return { subscription, created: true }
 }
 
 // Which member turned notifications on for this browser. A different member signing in later must
@@ -105,6 +141,7 @@ export type PushSubscribeResult =
 // prompt inside one. Never call this on load.
 export async function subscribeToPush(memberId: number | string): Promise<PushSubscribeResult> {
   if (!isPushSupported()) return { status: 'unavailable' }
+  const startedSession = sessionGeneration().session
   let permission: NotificationPermission
   try {
     permission = await Notification.requestPermission()
@@ -117,15 +154,16 @@ export async function subscribeToPush(memberId: number | string): Promise<PushSu
   try {
     const { publicKey } = (await request('/api/web-push/public-key')) as { publicKey: string }
     const registration = await navigator.serviceWorker.ready
-    const existing = await registration.pushManager.getSubscription()
-    const subscription = existing ?? await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: applicationServerKey(publicKey) as BufferSource,
-    })
-    if (!existing) created = subscription
+    const ensured = await ensureSubscription(registration, publicKey)
+    if (ensured.created) created = ensured.subscription
+    // The account may have changed while the browser was busy: never register for the new one.
+    if (sessionGeneration().session !== startedSession) {
+      await created?.unsubscribe().catch(() => false)
+      return { status: 'unavailable' }
+    }
     await requestNoContent('/api/web-push/subscriptions', {
       method: 'POST',
-      body: JSON.stringify(toServerKeys(subscription)),
+      body: JSON.stringify(toServerBody(ensured.subscription, memberId)),
     })
     rememberOwner(memberId)
     return { status: 'subscribed' }
@@ -137,48 +175,88 @@ export async function subscribeToPush(memberId: number | string): Promise<PushSu
   }
 }
 
-// Stops this browser from receiving, asking the server to forget the device first when the
-// session can still do that. Never throws: a failed DELETE must not block logout or the local stop.
-export async function unsubscribeFromPush({ server = true }: { server?: boolean } = {}): Promise<void> {
-  forgetOwner()
-  const subscription = await currentSubscription()
-  if (!subscription) return
-  if (server) {
-    try {
-      await requestNoContent('/api/web-push/subscriptions', {
-        method: 'DELETE',
-        body: JSON.stringify({ endpoint: subscription.endpoint }),
-      })
-    } catch {
-      // The server prunes a dead endpoint on its next send; the device still stops below.
-    }
-  }
-  await subscription.unsubscribe().catch(() => false)
+function withTimeout<T>(work: Promise<T>, ms: number): Promise<T | undefined> {
+  return Promise.race([work, new Promise<undefined>((resolve) => setTimeout(resolve, ms))])
 }
 
-// Logout while the session is still valid: bounded so a slow network cannot hold logout up.
-export async function releasePushDeviceOnLogout(): Promise<void> {
-  await Promise.race([
-    unsubscribeFromPush().catch(() => undefined),
-    new Promise<void>((resolve) => setTimeout(resolve, 6000)),
+async function deleteOnServer(endpoint: string): Promise<void> {
+  try {
+    await requestNoContent('/api/web-push/subscriptions', { method: 'DELETE', body: JSON.stringify({ endpoint }) })
+  } catch {
+    // The server also ends the subscription with the login session; a dead endpoint is pruned on its next send.
+  }
+}
+
+// The owner marker is cleared only once the browser really let go of the subscription. If the
+// unsubscribe fails the marker stays, and the next page load retries (see releasePushIfForeign).
+async function unsubscribeLocally(subscription: PushSubscription): Promise<void> {
+  const done = await subscription.unsubscribe().catch(() => false)
+  if (done) forgetOwner()
+}
+
+// Turn notifications off from the settings: server first while the session is valid, then the browser.
+export async function unsubscribeFromPush(): Promise<void> {
+  const subscription = await currentSubscription()
+  if (!subscription) {
+    forgetOwner()
+    return
+  }
+  await deleteOnServer(subscription.endpoint)
+  await unsubscribeLocally(subscription)
+}
+
+// Logout while the session is still valid. The server DELETE and the browser unsubscribe start
+// together, each with its own deadline, so a slow network can neither hold logout up nor leave the
+// browser subscribed because the first step was slow. The server also drops the device when the
+// session ends, so a failed DELETE does not leave a live binding behind.
+export async function releasePushDeviceOnLogout(timeoutMs = 3000): Promise<void> {
+  const subscription = await currentSubscription()
+  if (!subscription) {
+    forgetOwner()
+    return
+  }
+  await Promise.allSettled([
+    withTimeout(deleteOnServer(subscription.endpoint), timeoutMs),
+    withTimeout(unsubscribeLocally(subscription), timeoutMs),
   ])
 }
 
 // The session is already gone (expired, revoked, ended in another tab): the server would refuse the
 // DELETE, so only the browser side is stopped.
-export function releasePushDeviceLocally(): Promise<void> {
-  return unsubscribeFromPush({ server: false }).catch(() => undefined)
+export async function releasePushDeviceLocally(): Promise<void> {
+  try {
+    const subscription = await currentSubscription()
+    if (!subscription) {
+      forgetOwner()
+      return
+    }
+    await unsubscribeLocally(subscription)
+  } catch {
+    // Retried on the next load.
+  }
+}
+
+// A different member is signed in than the one who enabled notifications here (or nobody is
+// recorded): the subscription must not keep delivering to this browser under the new session.
+export async function releasePushIfForeign(memberId: number | string): Promise<void> {
+  if (!isPushSupported() || isOwner(memberId)) return
+  await releasePushDeviceLocally()
 }
 
 // Only the member who enabled notifications on this browser gets it re-registered automatically.
 export async function rebindExistingSubscription(memberId: number | string): Promise<void> {
   if (!isOwner(memberId)) return
+  const startedSession = sessionGeneration().session
   const subscription = await currentSubscription()
   if (!subscription || Notification.permission !== 'granted') return
   try {
+    const { publicKey } = (await request('/api/web-push/public-key')) as { publicKey: string }
+    const registration = await navigator.serviceWorker.ready
+    const ensured = await ensureSubscription(registration, publicKey)
+    if (sessionGeneration().session !== startedSession || !isOwner(memberId)) return
     await requestNoContent('/api/web-push/subscriptions', {
       method: 'POST',
-      body: JSON.stringify(toServerKeys(subscription)),
+      body: JSON.stringify(toServerBody(ensured.subscription, memberId)),
     })
   } catch {
     // Best effort.

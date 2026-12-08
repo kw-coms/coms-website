@@ -96,12 +96,12 @@ function PushNotificationCard({ helperTextClass }: { helperTextClass: string }) 
   const [state, setState] = useState<PushUiState | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const refresh = async () => setState(resolvePushState(await readPushEnvironment()))
+  const refresh = async () => setState(resolvePushState(await readPushEnvironment(memberId)))
 
   useEffect(() => {
     let mounted = true
     rebindExistingSubscription(memberId)
-      .then(readPushEnvironment)
+      .then(() => readPushEnvironment(memberId))
       .then((env) => { if (mounted) setState(resolvePushState(env)) })
     return () => { mounted = false }
   }, [memberId])

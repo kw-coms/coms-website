@@ -3,7 +3,7 @@ import type { ApiError } from '../services/apiClient'
 import { getCurrentUser, logoutUser } from '../services/authApi'
 import { getMyPermissions } from '../services/permissionsApi'
 import { advanceSessionGeneration, clearSessionHint, hasSessionHint, sessionGeneration, setSessionExpiredHandler } from '../services/apiClient'
-import { releasePushDeviceLocally, releasePushDeviceOnLogout } from '../services/webPush'
+import { releasePushDeviceLocally, releasePushDeviceOnLogout, releasePushIfForeign } from '../services/webPush'
 import { setUserContext } from '../services/observability'
 import { queryClient } from '../services/queryClient'
 import { showToast } from '../components/common/Toast'
@@ -57,6 +57,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     setUserContext(user)
   }, [user])
+
+  // A subscription left by another member (or whose owner is unknown) is dropped from this browser
+  // as soon as someone else is signed in; the retry after a failed unsubscribe happens here too.
+  const signedInMemberId = user?.id
+  useEffect(() => {
+    if (signedInMemberId != null) void releasePushIfForeign(signedInMemberId)
+  }, [signedInMemberId])
 
   // Read by the session-expired handler below, which is registered once and must see the
   // current session rather than the one captured when it was created.
@@ -112,6 +119,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
           }
           if (!mounted || sessionGeneration().session !== started.session) return
           setUser(null)
+          // A session that no longer exists must not leave this browser subscribed for its member.
+          if (isLoggedOutAuthError(error)) void releasePushDeviceLocally()
           setAuthError(isLoggedOutAuthError(error) ? null : buildAuthLoadError(error))
           return
         }
