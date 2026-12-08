@@ -9,7 +9,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** V151 on a real PostgreSQL schema: the seeded lock row, the row checks, and what member removal does to loans. */
+/** V151 and the V155 approval step on a real PostgreSQL schema: the seeded lock row, the row checks, and what member removal does to loans. */
 @EnabledIfEnvironmentVariable(named = "COMS_PG_TEST_URL", matches = ".+")
 class PostgresBookingMigrationTest {
     @Test
@@ -17,7 +17,12 @@ class PostgresBookingMigrationTest {
         var data = new DriverManagerDataSource(System.getenv("COMS_PG_TEST_URL"), System.getenv("COMS_PG_TEST_USER"), System.getenv("COMS_PG_TEST_PASSWORD"));
         var flyway = Flyway.configure().dataSource(data).locations("classpath:db/migration").cleanDisabled(false).load();
         flyway.clean();
+        // Rows that exist before the approval step are already-booked, so they become APPROVED.
+        assertThat(Flyway.configure().dataSource(data).locations("classpath:db/migration").target("152").load().migrate().success).isTrue();
+        new JdbcTemplate(data).update("INSERT INTO members(student_id,name,email,password,role,email_verified,created_at) VALUES ('2026000998','기존','old@example.com','x','USER',TRUE,now())");
+        new JdbcTemplate(data).update("INSERT INTO room_bookings(member_id,start_at,end_at,created_at) SELECT id,TIMESTAMP '2030-01-01 10:00',TIMESTAMP '2030-01-01 11:00',now() FROM members WHERE student_id = '2026000998'");
         assertThat(flyway.migrate().success).isTrue();
+        assertThat(new JdbcTemplate(data).queryForObject("SELECT status FROM room_bookings", String.class)).isEqualTo("APPROVED");
         var jdbc = new JdbcTemplate(data);
 
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM room_booking_gate WHERE id = 1", Integer.class)).isEqualTo(1);
@@ -34,6 +39,10 @@ class PostgresBookingMigrationTest {
                 .hasMessageContaining("ck_equipment_loans_dates");
         assertThatThrownBy(() -> jdbc.update("INSERT INTO room_bookings(member_id,start_at,end_at,created_at) VALUES (?,TIMESTAMP '2030-01-01 10:00',TIMESTAMP '2030-01-01 10:00',now())", memberId))
                 .hasMessageContaining("ck_room_bookings_interval");
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO room_bookings(member_id,start_at,end_at,created_at) VALUES (?,TIMESTAMP '2030-01-01 10:00',TIMESTAMP '2030-01-01 11:00',now())", memberId))
+                .hasMessageContaining("status");
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO room_bookings(member_id,start_at,end_at,created_at,status) VALUES (?,TIMESTAMP '2030-01-01 10:00',TIMESTAMP '2030-01-01 11:00',now(),'DONE')", memberId))
+                .hasMessageContaining("ck_room_bookings_status");
         assertThatThrownBy(() -> jdbc.update("INSERT INTO room_blocks(start_at,end_at,created_at) VALUES (TIMESTAMP '2030-01-01 11:00',TIMESTAMP '2030-01-01 10:00',now())"))
                 .hasMessageContaining("ck_room_blocks_interval");
 

@@ -25,8 +25,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Club-room bookings in 30-minute steps inside 09:00-22:00 of one day: at most 3 hours each, at most 14 days ahead, at most
- * three upcoming per member. Every write takes one lock row first, so the overlap check against
+ * Club-room booking requests in 30-minute steps inside 09:00-22:00 of one day: at most 3 hours each, at most 14 days ahead, at most
+ * three upcoming per member (requested or approved). A request holds its slot until an officer approves or rejects it, the member
+ * cancels it, or its start passes undecided. Every write takes one lock row first, so the overlap check against
  * bookings and blocked times and the insert cannot interleave with another booking.
  */
 @Service
@@ -77,7 +78,7 @@ public class RoomBookingService {
         LocalDateTime end = from.plusDays(days).atStartOfDay();
         LocalDateTime now = LocalDateTime.now(clock);
         boolean full = me.getRole().isAtLeast(Member.Role.USER);
-        List<RoomBooking> inRange = bookings.findOverlapping(start, end);
+        List<RoomBooking> inRange = bookings.findVisible(start, end, me.getId(), RoomBooking.Status.ACTIVE);
         Map<Long, Member> people = members.findAllById(inRange.stream().map(RoomBooking::getMemberId).distinct().toList()).stream()
                 .collect(Collectors.toMap(Member::getId, Function.identity()));
         List<BookingDto.Booking> shown = inRange.stream().map(b -> {
@@ -85,7 +86,7 @@ public class RoomBookingService {
             boolean named = manager || mine || (full && b.getEndAt().isAfter(now));
             Member who = people.get(b.getMemberId());
             String name = !named ? null : who == null || who.getName() == null || who.getName().isBlank() ? "회원" : who.getName().trim();
-            return new BookingDto.Booking(b.getId(), b.getStartAt(), b.getEndAt(), name, named ? b.getPurpose() : "", mine);
+            return dto(b, name, named ? b.getPurpose() : "", mine);
         }).toList();
         List<BookingDto.Block> blocked = blocks.findOverlapping(start, end).stream()
                 .map(b -> new BookingDto.Block(b.getId(), b.getStartAt(), b.getEndAt(), b.getReason())).toList();
@@ -103,37 +104,72 @@ public class RoomBookingService {
         // The clock is read only now that the lock is held, so waiting for it cannot let a slot slip past its start.
         LocalDateTime now = LocalDateTime.now(clock);
         validateTime(start, end, now);
-        if (bookings.countByMemberIdAndEndAtAfter(member.getId(), now) >= MAX_UPCOMING) {
+        if (bookings.countUpcoming(member.getId(), now) >= MAX_UPCOMING) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "앞으로 남은 예약은 최대 " + MAX_UPCOMING + "건까지입니다. 지난 예약이 끝나거나 하나를 취소해 주세요.");
         }
         if (!blocks.findOverlapping(start, end).isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "운영진이 막아 둔 시간입니다.");
         if (!bookings.findOverlapping(start, end).isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 다른 예약이 있는 시간입니다.");
         RoomBooking saved = bookings.save(new RoomBooking(member.getId(), start, end, purpose, now));
-        return new BookingDto.Booking(saved.getId(), start, end, member.getName() == null ? "회원" : member.getName().trim(), purpose, true);
+        String who = displayName(member);
+        notifyManagers("예약 요청이 들어왔습니다: " + who + " " + when(start, end));
+        return dto(saved, who, purpose, true);
+    }
+
+    /** Officers' queue: undecided requests that have not started, oldest first. */
+    @Transactional(readOnly = true)
+    public List<BookingDto.Booking> pending() {
+        List<RoomBooking> list = bookings.findByStatusAndStartAtAfterOrderByCreatedAtAscIdAsc(RoomBooking.Status.REQUESTED, LocalDateTime.now(clock));
+        Map<Long, Member> people = members.findAllById(list.stream().map(RoomBooking::getMemberId).distinct().toList()).stream()
+                .collect(Collectors.toMap(Member::getId, Function.identity()));
+        return list.stream().map(b -> dto(b, people.containsKey(b.getMemberId()) ? displayName(people.get(b.getMemberId())) : "회원", b.getPurpose(), false)).toList();
+    }
+
+    public BookingDto.Booking approve(String managerStudentId, Long bookingId) {
+        Member manager = requireMember(managerStudentId);
+        lockGate();
+        RoomBooking booking = requireBooking(bookingId);
+        requireUndecidedAndNotStarted(booking);
+        booking.decide(RoomBooking.Status.APPROVED, manager.getId(), LocalDateTime.now(clock), null);
+        notifyOwner(booking, "예약이 승인됐습니다: " + when(booking.getStartAt(), booking.getEndAt()));
+        return dto(booking, ownerName(booking), booking.getPurpose(), false);
+    }
+
+    public BookingDto.Booking reject(String managerStudentId, Long bookingId, BookingDto.RejectRequest request) {
+        Member manager = requireMember(managerStudentId);
+        String reason = request == null || request.reason() == null ? "" : request.reason().trim();
+        if (reason.length() > 200) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "거절 사유는 200자 이하로 적어 주세요.");
+        lockGate();
+        RoomBooking booking = requireBooking(bookingId);
+        requireUndecidedAndNotStarted(booking);
+        booking.decide(RoomBooking.Status.REJECTED, manager.getId(), LocalDateTime.now(clock), reason.isEmpty() ? null : reason);
+        notifyOwner(booking, "예약 요청이 거절됐습니다: " + when(booking.getStartAt(), booking.getEndAt()) + (reason.isEmpty() ? "" : " (사유: " + reason + ")"));
+        return dto(booking, ownerName(booking), booking.getPurpose(), false);
+    }
+
+    /** Every few minutes: requests whose start passed without a decision expire and free their slot. */
+    public int expirePending() {
+        lockGate();
+        List<RoomBooking> stale = bookings.findByStatusAndStartAtLessThanEqual(RoomBooking.Status.REQUESTED, LocalDateTime.now(clock));
+        for (RoomBooking b : stale) {
+            b.setStatus(RoomBooking.Status.EXPIRED);
+            notifyOwner(b, "예약 요청이 승인되지 않아 만료됐습니다: " + when(b.getStartAt(), b.getEndAt()));
+        }
+        return stale.size();
     }
 
     /** The owner may cancel their own booking until it starts; booking managers may cancel any, any time. */
     public void cancel(String studentId, Long bookingId, boolean manager) {
         Member member = requireMember(studentId);
         lockGate();
-        RoomBooking booking = bookings.findById(bookingId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "예약을 찾을 수 없습니다."));
+        RoomBooking booking = requireBooking(bookingId);
         boolean owner = booking.getMemberId().equals(member.getId());
         if (!owner && !manager) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "내 예약만 취소할 수 있습니다.");
+        if (!RoomBooking.Status.ACTIVE.contains(booking.getStatus())) throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 끝난 예약입니다.");
         if (!manager && !booking.getStartAt().isAfter(LocalDateTime.now(clock))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 시작한 예약은 취소할 수 없습니다. 운영진에게 문의해 주세요.");
         }
-        bookings.delete(booking);
-        if (!owner) {
-            Long ownerId = booking.getMemberId();
-            String message = "운영진이 예약을 취소했습니다: " + booking.getStartAt().toLocalDate() + " " + booking.getStartAt().toLocalTime();
-            AfterCommit.run(() -> {
-                try {
-                    members.findById(ownerId).ifPresent(m -> notifications.notifyBooking(m.getStudentId(), message));
-                } catch (RuntimeException ex) {
-                    log.warn("Booking cancel notification failed for member {}", ownerId, ex);
-                }
-            });
-        }
+        booking.setStatus(RoomBooking.Status.CANCELLED);
+        if (!owner) notifyOwner(booking, "운영진이 예약을 취소했습니다: " + booking.getStartAt().toLocalDate() + " " + booking.getStartAt().toLocalTime());
     }
 
     public BookingDto.Block block(String studentId, BookingDto.BlockRequest request) {
@@ -195,6 +231,55 @@ public class RoomBookingService {
         String text = value == null ? "" : value.trim();
         if (text.length() > 60) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "목적은 60자 이하로 적어 주세요.");
         return text;
+    }
+
+    private RoomBooking requireBooking(Long id) {
+        return bookings.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "예약을 찾을 수 없습니다."));
+    }
+
+    private void requireUndecidedAndNotStarted(RoomBooking booking) {
+        if (booking.getStatus() != RoomBooking.Status.REQUESTED) throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 처리된 요청입니다.");
+        if (!booking.getStartAt().isAfter(LocalDateTime.now(clock))) throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 시작 시각이 지난 요청입니다.");
+    }
+
+    private static BookingDto.Booking dto(RoomBooking b, String name, String purpose, boolean mine) {
+        return new BookingDto.Booking(b.getId(), b.getStartAt(), b.getEndAt(), name, purpose, mine, b.getStatus().name(), b.getRejectReason(), b.getCreatedAt());
+    }
+
+    private static String displayName(Member m) {
+        return m.getName() == null || m.getName().isBlank() ? "회원" : m.getName().trim();
+    }
+
+    private String ownerName(RoomBooking b) {
+        return members.findById(b.getMemberId()).map(RoomBookingService::displayName).orElse("회원");
+    }
+
+    private static String when(LocalDateTime start, LocalDateTime end) {
+        return start.toLocalDate() + " " + start.toLocalTime() + "~" + end.toLocalTime();
+    }
+
+    /** Sent once the transaction has committed, so the lock row is not held while notes are written. */
+    private void notifyOwner(RoomBooking booking, String message) {
+        Long ownerId = booking.getMemberId();
+        AfterCommit.run(() -> {
+            try {
+                members.findById(ownerId).ifPresent(m -> notifications.notifyBooking(m.getStudentId(), message));
+            } catch (RuntimeException ex) {
+                log.warn("Booking notification failed for member {}", ownerId, ex);
+            }
+        });
+    }
+
+    private void notifyManagers(String message) {
+        AfterCommit.run(() -> {
+            try {
+                for (Member.Role role : List.of(Member.Role.OFFICER, Member.Role.VICE_PRESIDENT, Member.Role.ADMIN)) {
+                    for (Member m : members.findByRole(role)) notifications.notifyBooking(m.getStudentId(), message);
+                }
+            } catch (RuntimeException ex) {
+                log.warn("Booking request notification to managers failed", ex);
+            }
+        });
     }
 
     private void lockGate() {
