@@ -27,6 +27,7 @@ import AdminHackathon from './admin/AdminHackathon'
 import AdminTeamProjects from './admin/AdminTeamProjects'
 import AdminClubAppendix from './admin/AdminClubAppendix'
 import AdminClubOfficers from './admin/AdminClubOfficers'
+import AdminClubRecords from './admin/AdminClubRecords'
 import AdminClubForms from './admin/AdminClubForms'
 import AdminExternalOpportunities from './admin/AdminExternalOpportunities'
 import {
@@ -198,6 +199,7 @@ export default function Admin({ onBack }: { onBack: () => void }) {
             {isSensitiveAdmin && resolvedActiveTab === 'dues' && <AdminDues />}
             {canManageContent(permissions) && resolvedActiveTab === 'activities' && <AdminActivities />}
             {canManageContent(permissions) && resolvedActiveTab === 'external-opportunities' && <AdminExternalOpportunities />}
+            {canManageContent(permissions) && resolvedActiveTab === 'club-records' && <AdminClubRecords />}
             {canManageProjects(permissions) && resolvedActiveTab === 'projects' && <AdminAppCatalog />}
             {(isSensitiveAdmin || canManageContent(permissions)) && resolvedActiveTab === 'club-forms' && <AdminClubForms />}
             {isSensitiveAdmin && resolvedActiveTab === 'hackathon' && <AdminHackathon />}

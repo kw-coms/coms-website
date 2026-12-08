@@ -36,6 +36,8 @@ import {
   NoticesPage,
   GatheringsPage,
   AlbumsPage,
+  ClubRecordsPage,
+  ClubCohortsPage,
   ArchivePage,
   CommunityPage,
   CommunityBookmarksPage,
@@ -256,6 +258,9 @@ function App() {
         <Route path="/meet/:id" element={<RequireAuth><MeetingPollsPage /></RequireAuth>} />
         <Route path="/albums" element={<AlbumsPage />} />
         <Route path="/albums/:id" element={<AlbumsPage />} />
+        <Route path="/records" element={<ClubRecordsPage />} />
+        <Route path="/cohorts" element={<ClubCohortsPage />} />
+        <Route path="/cohorts/:generation" element={<ClubCohortsPage />} />
         <Route path="/gatherings" element={<RequireAuth><GatheringsPage /></RequireAuth>} />
         <Route path="/gatherings/:id" element={<RequireAuth><GatheringsPage /></RequireAuth>} />
         <Route path="/projects" element={<ProjectsDetailPage />} />

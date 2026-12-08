@@ -103,6 +103,7 @@ export const TAB_PERMISSIONS: Record<string, PermissionKey | PermissionKey[]> = 
   activities: PERMISSIONS.activityWrite,
   'external-opportunities': PERMISSIONS.activityWrite,
   'club-forms': PERMISSIONS.activityWrite,
+  'club-records': PERMISSIONS.activityWrite,
   projects: PERMISSIONS.projectWrite,
   'site-settings': PERMISSIONS.siteSettingsEdit,
   files: ARCHIVE_PERMISSIONS,

@@ -26,6 +26,8 @@ const ROUTE_LABELS: Array<[pattern: RegExp, label: string | ((...groups: string[
   [/^\/booking$/, '예약·대여'],
   [/^\/gatherings(\/[^/]+)?$/, '모임 신청'],
   [/^\/albums(\/[^/]+)?$/, '사진첩'],
+  [/^\/records$/, '수상 기록'],
+  [/^\/cohorts(\/[^/]+)?$/, '기수 아카이브'],
   [/^\/projects$/, '프로젝트'],
   [/^\/study$/, '스터디'],
   [/^\/study\/groups(?:\/[^/]+)?$/, '스터디 모임'],
