@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { avatarCrop, badgeLabel, isHttpsUrl, isSafeLink, linkDisplay, linkTypeOption, linkUrlForSave, memberProfilePath, MAX_LINKS, profileColor, profileInitials, PROFILE_COLORS, PROFILE_LINK_TYPES } from '../src/utils/memberProfile.ts'
+import { avatarCrop, badgeLabel, changedFeatured, EMAIL_ADDRESS_MAX, isHttpsUrl, isSafeLink, LINK_URL_MAX, linkDisplay, linkInputMax, linkTypeOption, linkUrlForSave, memberProfilePath, MAX_LINKS, profileColor, profileInitials, PROFILE_COLORS, PROFILE_LINK_TYPES } from '../src/utils/memberProfile.ts'
 import { documentTitleFor } from '../src/routes/pageTitles.ts'
 
 // Initials: a Korean name shows its given name, others their first letters.
@@ -58,6 +58,24 @@ for (const url of ['mailto:', 'mailto:me', 'mailto:a@b.com,c@d.com', 'mailto:me@
 assert.equal(isSafeLink('GITHUB', 'mailto:me@kw.ac.kr'), false, 'mailto only for an email link')
 assert.equal(isSafeLink('WEBSITE', 'https://example.com'), true)
 assert.equal(linkDisplay('mailto:me@kw.ac.kr'), 'me@kw.ac.kr')
+
+// The same per-type limits as the server: 200 for a web address, 254 for an email address with mailto: counted once.
+const address = `${'a'.repeat(64)}@${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(58)}.kr`
+assert.equal(address.length, EMAIL_ADDRESS_MAX)
+assert.equal(isSafeLink('EMAIL', linkUrlForSave('EMAIL', address)), true)
+assert.equal(isSafeLink('EMAIL', linkUrlForSave('EMAIL', `mailto:${address}`)), true)
+assert.equal(isSafeLink('EMAIL', `mailto:d${address}`), false)
+assert.equal(linkInputMax('EMAIL', address), 254)
+assert.equal(linkInputMax('EMAIL', `mailto:${address}`), 261, 'a typed mailto: is not counted')
+assert.equal(linkInputMax('GITHUB', 'https://github.com/me'), LINK_URL_MAX)
+assert.equal(isSafeLink('WEBSITE', `https://example.com/${'x'.repeat(180)}`), true)
+assert.equal(isSafeLink('WEBSITE', `https://example.com/${'x'.repeat(181)}`), false)
+
+// A profile save leaves the featured badges out unless the form changed them (order counts).
+assert.equal(changedFeatured(['ctf:1', 'study:sql'], ['ctf:1', 'study:sql']), undefined)
+assert.deepEqual(changedFeatured(['study:sql', 'ctf:1'], ['ctf:1', 'study:sql']), ['study:sql', 'ctf:1'])
+assert.deepEqual(changedFeatured([], ['ctf:1']), [])
+assert.deepEqual(changedFeatured(['ctf:1'], []), ['ctf:1'])
 
 // The avatar square: the largest that fits at zoom 1, smaller as it zooms, never off the photo.
 assert.deepEqual(avatarCrop(800, 500, 1, 400, 250), { x: 150, y: 0, size: 500 })

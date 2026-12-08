@@ -214,6 +214,8 @@ test('editor: frame and upload a photo, then save eight kinds of links in the or
     ['INSTAGRAM', 'https://instagram.com/hong'], ['TISTORY', 'https://hong.tistory.com'], ['VELOG', 'https://velog.io/@hong'],
     ['LINKEDIN', 'https://linkedin.com/in/hong'], ['YOUTUBE', 'https://youtube.com/@hong'],
   ].map((link) => Array.isArray(link) ? { type: link[0], url: link[1] } : link))
+  // The badges were not touched here, so the save leaves them out and the server keeps what the rewards page chose.
+  expect(saved.at(-1)).not.toHaveProperty('featuredBadges')
 })
 
 const reward = (over) => ({

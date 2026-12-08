@@ -255,6 +255,30 @@ class MemberProfileIntegrationTest {
         save(owner, body("", "", "[]", "[]", "blue", "[\"study:sql\",\"study:sql\"]")).andExpect(status().isBadRequest());
         // The other member has none of the owner's badges.
         save(other, body("", "", "[]", "[]", "blue", "[\"ctf:1\"]")).andExpect(status().isBadRequest());
+
+        // A save that leaves the featured badges out keeps them: the form sends them only when they changed there,
+        // so it never undoes a choice made on the rewards page meanwhile. An empty list still clears them.
+        save(owner, "{\"headline\":\"바뀐 소개\",\"bio\":\"\",\"interests\":[],\"links\":[],\"color\":\"teal\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.headline").value("바뀐 소개"))
+                .andExpect(jsonPath("$.featuredBadges", org.hamcrest.Matchers.contains("study:sql", "ctf:1")));
+        save(owner, body("", "", "[]", "[]", "blue", "[]")).andExpect(jsonPath("$.featuredBadges.length()").value(0));
+    }
+
+    @Test void anEmailAddressMayBe254CharactersWithTheMailtoCountedOnce() throws Exception {
+        String domain = "b".repeat(63) + "." + "c".repeat(63) + "." + "d".repeat(58) + ".kr";
+        String address = "a".repeat(64) + "@" + domain;
+        assertEquals(254, address.length());
+        save(owner, body("", "", "[]", link("EMAIL", address), "blue", "[]"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.links[0].url").value("mailto:" + address));
+        save(owner, body("", "", "[]", link("EMAIL", "mailto:" + address), "blue", "[]")).andExpect(status().isOk());
+        String longer = "a".repeat(64) + "@d" + domain;
+        save(owner, body("", "", "[]", link("EMAIL", longer), "blue", "[]")).andExpect(status().isBadRequest());
+        save(owner, body("", "", "[]", link("EMAIL", "mailto:" + longer), "blue", "[]")).andExpect(status().isBadRequest());
+        // A web address keeps its 200.
+        save(owner, body("", "", "[]", link("WEBSITE", "https://example.com/" + "x".repeat(180)), "blue", "[]")).andExpect(status().isOk());
+        save(owner, body("", "", "[]", link("WEBSITE", "https://example.com/" + "x".repeat(181)), "blue", "[]")).andExpect(status().isBadRequest());
     }
 
     private long profileRows(String studentId) {

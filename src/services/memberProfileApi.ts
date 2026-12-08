@@ -36,7 +36,8 @@ export type MemberProfile = {
   avatar?: ProfileAvatar | null
   background?: ProfileBackground
 }
-export type ProfileUpdate = Pick<MemberProfile, 'headline' | 'bio' | 'interests' | 'links' | 'color' | 'featuredBadges'>
+/** featuredBadges left out keeps what the server has. */
+export type ProfileUpdate = Pick<MemberProfile, 'headline' | 'bio' | 'interests' | 'links' | 'color'> & { featuredBadges?: string[] }
 /** From the judge runner: practice solves only (battle and tournament solves stay private), `at` in epoch ms. */
 export type MemberSolves = { solved: number[]; recent: Array<{ number: number; at: number }> }
 
