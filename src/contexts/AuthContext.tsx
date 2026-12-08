@@ -35,6 +35,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [settledPermissionsRequest, setSettledPermissionsRequest] = useState('')
   const [permissionsNonce, setPermissionsNonce] = useState(0)
   const setUser = useCallback((next, freshLogin = false) => {
+    // A different member in the same tab (login without a logout in between) must not see the
+    // previous member's cached member-only data, whatever query it came from.
+    const previousId = userRef.current?.studentId
+    if (previousId && next?.studentId !== previousId) queryClient.clear()
     if (freshLogin || permissionOwner(next) !== permissionOwner(userRef.current)) {
       setPermissionSnapshot(null)
       setSettledPermissionsRequest('')

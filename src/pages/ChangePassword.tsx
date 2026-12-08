@@ -206,6 +206,9 @@ function NotificationPreferencesSection({ cardClass, helperTextClass, primaryBtn
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [loadError, setLoadError] = useState('')
+  // Only the switches the member touched are sent, so a tab opened before an unsubscribe link
+  // or a change elsewhere cannot write its stale copy of the other switches back.
+  const [changed, setChanged] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     let mounted = true
@@ -219,11 +222,12 @@ function NotificationPreferencesSection({ cardClass, helperTextClass, primaryBtn
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!prefs) return
+    if (!prefs || Object.keys(changed).length === 0) return
     setSaving(true)
     try {
-      const updated = await updateNotificationPreferences(prefs)
+      const updated = await updateNotificationPreferences(changed)
       setPrefs(updated)
+      setChanged({})
       showToast({ message: '알림 설정이 저장되었습니다.', tone: 'success' })
     } catch (err) {
       showToast({ message: err?.message || '알림 설정 저장 중 오류가 발생했습니다.', tone: 'error' })
@@ -254,7 +258,10 @@ function NotificationPreferencesSection({ cardClass, helperTextClass, primaryBtn
                 description={category.description}
                 checked={Boolean(prefs[category.key])}
                 disabled={saving}
-                onChange={(next) => setPrefs((prev) => ({ ...prev, [category.key]: next }))}
+                onChange={(next) => {
+                  setPrefs((prev) => ({ ...prev, [category.key]: next }))
+                  setChanged((prev) => ({ ...prev, [category.key]: next }))
+                }}
               />
             ))}
           </div>

@@ -33,6 +33,7 @@ export default function WeeklyPage() {
                     <li key={`${item.title}-${index}`} className="py-2 text-sm">
                       {item.when && <span className="mr-2 text-[var(--app-muted)]">{item.when}</span>}
                       {item.path ? <Link to={item.path} className="font-semibold underline-offset-2 hover:underline">{item.title}</Link> : item.title}
+                      {item.detail && <span className="ml-2 text-[var(--app-muted)]">{item.detail}</span>}
                     </li>
                   ))}
                 </ul>
