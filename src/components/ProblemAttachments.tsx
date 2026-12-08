@@ -25,7 +25,9 @@ export default function ProblemAttachments({ files, fetchFile }: { files: Proble
       const link = document.createElement('a')
       link.href = url
       link.download = name
+      document.body.append(link)
       link.click()
+      link.remove()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : '파일을 내려받지 못했습니다. 다시 시도해 주세요.')
@@ -43,7 +45,7 @@ export default function ProblemAttachments({ files, fetchFile }: { files: Proble
       {file.sha256 && <div className="pj-attachments-hash"><span>SHA-256</span><code>{file.sha256}</code><CopyButton name={`${file.name} SHA-256`} text={file.sha256} /></div>}
       {file.preview !== undefined && <details className="pj-attachments-preview">
         <summary>미리 보기<span className="sr-only"> {file.name}</span></summary>
-        <pre tabIndex={0} aria-label={`${file.name} 내용`}>{file.preview}</pre>
+        <pre tabIndex={0} role="region" aria-label={`${file.name} 내용`}>{file.preview}</pre>
       </details>}
     </li>)}</ul>
     {error && <p role="alert" className="pj-attachments-warn">{error}</p>}

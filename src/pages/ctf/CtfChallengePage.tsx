@@ -123,17 +123,24 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
     onSaved: () => void client.cancelQueries({ queryKey: ['ctf', 'challenges'] }).then(() => client.invalidateQueries({ queryKey: ['ctf', 'challenges'] })),
   }} />
   const lesson = current ? CTF_CATEGORY_GUIDES[current.category].lesson : undefined
+  const serverFiles = detail.data?.attachments ?? []
   const statement = detail.isPending ? <p role="status" className="ctf-state">문제 자료를 불러오는 중…</p>
     : detail.isError ? <p role="alert" className="ctf-state">문제 자료를 불러오지 못했습니다. <button type="button" onClick={() => void detail.refetch()}>다시 시도</button></p>
       : <article className="pj-statement ctf-brief">
         <section><h2>상황</h2><p className="ctf-briefing">{detail.data.briefing}</p></section>
         <section><h2>분석할 자료</h2>
           <ProblemAttachments
-            files={[...(detail.data.attachments ?? []), ...detail.data.artifacts.map((artifact) => ({ name: artifact.name, size: new Blob([artifact.content]).size, preview: artifact.content }))]}
+            files={[
+              ...serverFiles,
+              // A server file wins a name clash: it is the real file, and one list key per name.
+              ...detail.data.artifacts.filter((artifact) => !serverFiles.some((file) => file.name === artifact.name))
+                .map((artifact) => ({ name: artifact.name, size: new Blob([artifact.content]).size, preview: artifact.content })),
+            ]}
             fetchFile={(name) => {
+              if (serverFiles.some((file) => file.name === name)) return downloadCtfFile(id, name)
               // Text clues ship inside the problem, so they download without another request.
               const text = detail.data.artifacts.find((artifact) => artifact.name === name)
-              return text ? Promise.resolve(new Blob([text.content], { type: 'text/plain;charset=utf-8' })) : downloadCtfFile(id, name)
+              return Promise.resolve(new Blob([text?.content ?? ''], { type: 'text/plain;charset=utf-8' }))
             }} />
         </section>
         <details className="ctf-hint"><summary>힌트 보기</summary><p>{detail.data.hint}</p></details>
