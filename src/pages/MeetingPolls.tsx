@@ -45,7 +45,6 @@ import { canManageContent } from '../utils/roleAccess'
 import { useAuth } from '../contexts/useAuth'
 import { showToast } from '../components/common/Toast'
 import { confirmDialog } from '../components/common/ConfirmDialog'
-import ToolFlow from '../components/ToolFlow'
 import ErrorState from '../components/common/ErrorState'
 import { Skeleton, SkeletonGroup } from '../components/common/Skeleton'
 
@@ -106,7 +105,6 @@ function PollList() {
             새 일정 조율
           </button>
         </PageHead>
-        <ToolFlow current="meet" />
 
         {creating && (
           <div className="border-b border-[var(--app-hairline)] p-4 sm:p-6">

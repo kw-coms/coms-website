@@ -30,7 +30,6 @@ import {
 import { showToast } from '../components/common/Toast'
 import { listOpportunities, matchesOpportunityId, opportunityQuery, type Opportunity } from '../services/opportunityApi'
 import { confirmDialog } from '../components/common/ConfirmDialog'
-import ToolFlow from '../components/ToolFlow'
 import ErrorState from '../components/common/ErrorState'
 import { Skeleton, SkeletonGroup } from '../components/common/Skeleton'
 
@@ -118,7 +117,6 @@ function GatheringList() {
             새 모임 열기
           </button>
         </PageHead>
-        <ToolFlow current="gatherings" />
 
         {creating && linkedOpportunityId !== null && linkedOpportunityQuery.isLoading && <p role="status" className="p-4">일정을 불러오는 중...</p>}
         {creating && linkedOpportunityId !== null && linkedOpportunityQuery.isError && <ErrorState message="일정을 불러오지 못했습니다." onRetry={() => linkedOpportunityQuery.refetch()} />}
