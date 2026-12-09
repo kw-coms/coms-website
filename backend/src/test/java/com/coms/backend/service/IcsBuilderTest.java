@@ -20,6 +20,16 @@ class IcsBuilderTest {
     }
 
     @Test
+    void aControlCharacterBetweenCrAndLfStillGivesTwoLineBreaks() {
+        assertThat(IcsBuilder.escape("a\r\u000B\nb")).isEqualTo("a\\n\\nb");
+    }
+
+    @Test
+    void controlCharactersAreStrippedButLineBreaksAndTabsStay() {
+        assertThat(IcsBuilder.escape("a\u0000b\u0007c\u001Fd\u007Fe\tf\r\ng")).isEqualTo("abcde\tf\\ng");
+    }
+
+    @Test
     void escapesCommaSemicolonBackslashAndNewline() {
         assertThat(IcsBuilder.escape("a,b;c\\d\ne")).isEqualTo("a\\,b\\;c\\\\d\\ne");
         String ics = IcsBuilder.build("달력", List.of(event("제목", null, null)), NOW);

@@ -224,7 +224,7 @@ public class AttendanceService {
             Long groupId = studySessions.findGroupIdById(studySessionId).orElseThrow(() -> invalidCode(key));
             if (scoped && !groupId.equals(request.studyGroupId())) throw invalidCode(key);
             // Serialize with manual marks, closing attendance and membership changes in this study.
-            StudyGroup group = studyAccess.lockGroup(groupId);
+            StudyGroup group = studyAccess.lockAnyGroup(groupId);
             if (group.getStatus() == StudyGroup.Status.ENDED) throw invalidCode(key);
             var round = studySessions.findByIdAndGroupId(studySessionId, groupId).orElseThrow(() -> invalidCode(key));
             if (round.getDate().isAfter(LocalDate.now(clock.withZone(SEOUL)))) throw invalidCode(key);

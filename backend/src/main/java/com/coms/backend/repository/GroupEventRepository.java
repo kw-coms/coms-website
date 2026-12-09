@@ -10,6 +10,7 @@ public interface GroupEventRepository extends JpaRepository<GroupEvent, Long> {
     @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true, flushAutomatically = true)
     @org.springframework.data.jpa.repository.Query("update GroupEvent e set e.sourcePollId = null where e.sourcePollId = :pollId")
     void detachPoll(@org.springframework.data.repository.query.Param("pollId") Long pollId);
+    List<GroupEvent> findByGroupIdIn(java.util.Collection<Long> groupIds);
     boolean existsBySourcePollId(Long pollId);
     @org.springframework.data.jpa.repository.Query("select e.sourcePollId from GroupEvent e where e.sourcePollId in :ids")
     java.util.List<Long> confirmedPollIds(@org.springframework.data.repository.query.Param("ids") java.util.Collection<Long> ids);

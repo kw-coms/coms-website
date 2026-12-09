@@ -26,7 +26,7 @@ import './studyGroups.css'
 
 type Tab = '소개' | '공지' | '대화' | '일정' | '회차/출석' | '자료' | '멤버' | '관리'
 const tabs: Tab[] = ['소개', '공지', '대화', '일정', '회차/출석', '자료', '멤버', '관리']
-const studyOnlyTabs: Tab[] = ['회차/출석', '자료']
+const studyOnlyTabs: Tab[] = ['자료']
 const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const
 const weekdayLabels = ['월', '화', '수', '목', '금', '토', '일']
 const bands = ['MORNING', 'AFTERNOON', 'EVENING', 'NIGHT'] as const
@@ -130,6 +130,7 @@ function IntroTab({ group, refresh, invite }: { group: GroupView; refresh: () =>
 
 function RoundCard({ group, session, canEditRounds, refresh }: { group: GroupView; session: StudySession; canEditRounds: boolean; refresh: () => void }) {
   const { user } = useAuth()
+  const manage = group.kind === 'CLUB' ? group.leaderStudentId === user?.studentId : group.manager // CLUB: only the leader manages rounds
   const client = useQueryClient()
   const [draft, setDraft] = useState<(SessionWrite & { version: number }) | null>(null)
   const [code, setCode] = useState('')
@@ -158,12 +159,12 @@ function RoundCard({ group, session, canEditRounds, refresh }: { group: GroupVie
   return <article className={cardClass}>
     <header className="study-group-round-head"><div><h3>{session.roundNo}회 · {session.topic}</h3><p>{session.date}</p></div>{session.attendanceOpen && <span className="study-group-state">출석 진행 중</span>}</header>
     {session.notes && <p className="study-group-description">{session.notes}</p>}
-    {group.manager && <div className="study-group-actions">
+    {manage && <div className="study-group-actions">
       {canEditRounds && <Button secondary disabled={action.busy} onClick={draft ? () => setDraft(null) : startEdit}>{draft ? '수정 취소' : '회차 수정'}</Button>}
       {!session.attendanceOpen && canOpen && <Button disabled={action.busy} onClick={() => void action.run(() => openStudyAttendance(group.id, session.id, 30))}>출석 열기 (30분)</Button>}
       {session.attendanceOpen && <Button secondary disabled={action.busy} onClick={() => void action.run(() => closeStudyAttendance(group.id, session.id))}>출석 마감</Button>}
     </div>}
-    {group.manager && session.attendanceOpen && session.attendanceCode && <p className="study-group-code">출석 코드 <strong>{session.attendanceCode}</strong></p>}
+    {manage && session.attendanceOpen && session.attendanceCode && <p className="study-group-code">출석 코드 <strong>{session.attendanceCode}</strong></p>}
     {canEditRounds && draft && <form className="study-group-form" onSubmit={save}>
       <label>날짜 <input type="date" required value={draft.date} onChange={event => setDraft({ ...draft, date: event.target.value })} /></label>
       <label>주제 <input required value={draft.topic} onChange={event => setDraft({ ...draft, topic: event.target.value })} /></label>
@@ -174,27 +175,28 @@ function RoundCard({ group, session, canEditRounds, refresh }: { group: GroupVie
     {action.error && <p role="alert" className="ui-error">{action.error}</p>}
     {rosterQuery.isPending && <p role="status">출석 명단을 불러오는 중…</p>}
     {rosterQuery.isError && <p role="alert" className="ui-error">출석 명단을 불러오지 못했습니다.</p>}
-    {rosterQuery.isSuccess && <div className="study-group-roster"><h4>이번 출석 · {roster.filter(row => row.status === 'PRESENT' || row.status === 'LATE').length}명</h4>{roster.map(row => <div key={row.studentId} className="study-group-roster-row"><span>{row.name}</span><span>{row.status === 'PRESENT' ? '출석' : row.status === 'LATE' ? '지각' : row.status === 'ABSENT' ? '결석' : '미기록'}{row.checkedAt ? ` · ${row.checkedAt.slice(11, 16)}` : ''}{row.source === 'MANUAL' && group.manager ? ' · 수동' : ''}</span>{group.manager && row.approvedMember && <select aria-label={`${row.name} 출석 상태`} value={row.status ?? ''} disabled={mark.busy} onChange={event => void mark.run(() => markStudyAttendance(group.id, session.id, row.studentId, event.target.value as 'PRESENT' | 'ABSENT' | 'LATE'))}><option value="" disabled>미기록</option><option value="PRESENT">출석</option><option value="LATE">지각</option><option value="ABSENT">결석</option></select>}</div>)}</div>}
+    {rosterQuery.isSuccess && <div className="study-group-roster"><h4>이번 출석 · {roster.filter(row => row.status === 'PRESENT' || row.status === 'LATE').length}명</h4>{roster.map(row => <div key={row.studentId} className="study-group-roster-row"><span>{row.name}</span><span>{row.status === 'PRESENT' ? '출석' : row.status === 'LATE' ? '지각' : row.status === 'ABSENT' ? '결석' : '미기록'}{row.checkedAt ? ` · ${row.checkedAt.slice(11, 16)}` : ''}{row.source === 'MANUAL' && manage ? ' · 수동' : ''}</span>{manage && row.approvedMember && <select aria-label={`${row.name} 출석 상태`} value={row.status ?? ''} disabled={mark.busy} onChange={event => void mark.run(() => markStudyAttendance(group.id, session.id, row.studentId, event.target.value as 'PRESENT' | 'ABSENT' | 'LATE'))}><option value="" disabled>미기록</option><option value="PRESENT">출석</option><option value="LATE">지각</option><option value="ABSENT">결석</option></select>}</div>)}</div>}
     {mark.error && <p role="alert" className="ui-error">{mark.error}</p>}
   </article>
 }
 
 function RoundsTab({ group, refresh }: { group: GroupView; refresh: () => void }) {
   const { user } = useAuth()
+  const manage = group.kind === 'CLUB' ? group.leaderStudentId === user?.studentId : group.manager // CLUB: only the leader manages rounds
   const query = useQuery({ queryKey: ['study', group.id, user?.studentId, 'sessions'], queryFn: () => listStudySessions(group.id), enabled: Boolean(group.manager || group.myMembership?.status === 'APPROVED') })
-  const ratesQuery = useQuery({ queryKey: ['study', group.id, user?.studentId, 'rates'], queryFn: () => getStudyRates(group.id), enabled: group.manager })
+  const ratesQuery = useQuery({ queryKey: ['study', group.id, user?.studentId, 'rates'], queryFn: () => getStudyRates(group.id), enabled: manage })
   const [draft, setDraft] = useState<SessionWrite>({ date: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' }), topic: '', notes: '' })
   const action = useAction(() => { void query.refetch(); void ratesQuery.refetch(); refresh() })
   async function create(event: FormEvent<HTMLFormElement>) { event.preventDefault(); await action.run(async () => { await createStudySession(group.id, draft); setDraft({ ...draft, topic: '', notes: '' }) }) }
   async function csv() { await action.run(async () => { const blob = await downloadStudyRates(group.id); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `study-${group.id}-attendance.csv`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000) }) }
-  const canEditRounds = group.manager && (group.status === 'RECRUITING' || group.status === 'ACTIVE')
+  const canEditRounds = manage && (group.status === 'RECRUITING' || group.status === 'ACTIVE')
   if (!group.manager && group.myMembership?.status !== 'APPROVED') return <section className={cardClass}>참여가 승인되면 회차와 출석 명단을 볼 수 있습니다.</section>
   return <div className="study-group-stack">
     {canEditRounds && <form className="study-group-form" onSubmit={create}><h2>회차 만들기</h2><label>날짜 <input type="date" required value={draft.date} onChange={event => setDraft({ ...draft, date: event.target.value })} /></label><label>주제 <input required maxLength={120} value={draft.topic} onChange={event => setDraft({ ...draft, topic: event.target.value })} /></label><label>메모 <textarea value={draft.notes} onChange={event => setDraft({ ...draft, notes: event.target.value })} /></label><button className="apple-action-primary" disabled={action.busy}>회차 추가</button>{action.error && <p role="alert" className="ui-error">{action.error}</p>}</form>}
     {query.isPending && <p role="status">회차를 불러오는 중…</p>}{query.isError && <ErrorState title="회차를 불러오지 못했습니다." onRetry={() => void query.refetch()} />}
     {query.isSuccess && query.data.length === 0 && <section className={cardClass}>아직 등록된 회차가 없습니다.</section>}
     {query.data?.map(session => <RoundCard key={session.id} group={group} session={session} canEditRounds={canEditRounds} refresh={() => { void query.refetch(); void ratesQuery.refetch() }} />)}
-    {group.manager && <section className={cardClass}><div className="study-group-split"><h2>멤버별 출석률</h2><Button secondary disabled={action.busy} onClick={() => void csv()}>CSV 다운로드</Button></div>{ratesQuery.isPending && <p role="status">출석률을 불러오는 중…</p>}{ratesQuery.isError && <p role="alert">출석률을 불러오지 못했습니다.</p>}{ratesQuery.data?.map((row: RateRow) => <div className="study-group-rate" key={row.studentId}><span>{row.name}</span><span>{row.attended}/{row.eligible}회 · {attendancePercent(row)}%</span></div>)}</section>}
+    {manage && <section className={cardClass}><div className="study-group-split"><h2>멤버별 출석률</h2><Button secondary disabled={action.busy} onClick={() => void csv()}>CSV 다운로드</Button></div>{ratesQuery.isPending && <p role="status">출석률을 불러오는 중…</p>}{ratesQuery.isError && <p role="alert">출석률을 불러오지 못했습니다.</p>}{ratesQuery.data?.map((row: RateRow) => <div className="study-group-rate" key={row.studentId}><span>{row.name}</span><span>{row.attended}/{row.eligible}회 · {attendancePercent(row)}%</span></div>)}</section>}
   </div>
 }
 

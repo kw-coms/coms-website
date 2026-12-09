@@ -297,20 +297,22 @@ class GroupRoomIntegrationTest {
                 .andExpect(jsonPath("$.messages[0].deleted").value(true)).andExpect(jsonPath("$.messages[0].body").doesNotExist());
     }
 
-    @Test void clubGroupsHaveNoStudyOnlyApisButStudyGroupsKeepThem() throws Exception {
+    @Test void clubGroupsHaveAttendanceButNoMaterialsInterestOrCourseApis() throws Exception {
         long club = create("CLUB");
         long study = create("STUDY");
         join(club, MEMBER, true);
         join(study, MEMBER, true);
-        String[] paths = {"/sessions", "/attendance/rates", "/interest", "/course-progress?courseId=web"};
+        // 명세 변경: attendance (rounds, rates) is shared by CLUB and STUDY groups.
+        for (String path : new String[]{"/sessions", "/attendance/rates"}) {
+            mvc.perform(get("/api/study-groups/{id}" + path, club).cookie(cookie(LEADER))).andExpect(status().isOk());
+        }
+        String[] paths = {"/interest", "/course-progress?courseId=web"};
         for (String path : paths) {
             String url = "/api/study-groups/{id}" + path;
             mvc.perform(get(url, club).cookie(cookie(LEADER))).andExpect(status().isNotFound());
             mvc.perform(get(url, club).cookie(cookie(OFFICER))).andExpect(status().isNotFound());
             mvc.perform(get(url, study).cookie(cookie(LEADER))).andExpect(status().isOk());
         }
-        mvc.perform(post("/api/study-groups/{id}/sessions", club).cookie(cookie(LEADER)).header("Origin", ORIGIN)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"2026-12-10\",\"topic\":\"x\"}")).andExpect(status().isNotFound());
         mvc.perform(put("/api/study-groups/{id}/interest", club).cookie(cookie(MEMBER)).header("Origin", ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"slots\":[]}")).andExpect(status().isNotFound());
         mvc.perform(get("/api/files").param("studyGroupId", String.valueOf(club)).cookie(cookie(MEMBER))).andExpect(status().isNotFound());

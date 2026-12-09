@@ -9,6 +9,8 @@ import com.coms.backend.dto.ScheduleOccurrenceResponse;
 import com.coms.backend.repository.CalendarFeedTokenRepository;
 import com.coms.backend.repository.ClubActivityRepository;
 import com.coms.backend.repository.ExternalContestRepository;
+import com.coms.backend.repository.GroupEventRepository;
+import com.coms.backend.domain.GroupEvent;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.StudyGroupMemberRepository;
 import com.coms.backend.repository.StudyGroupRepository;
@@ -34,6 +36,8 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -52,6 +56,7 @@ public class CalendarFeedService {
     private final StudyGroupRepository groups;
     private final StudyGroupMemberRepository memberships;
     private final StudySessionRepository sessions;
+    private final GroupEventRepository groupEvents;
     private final MemberRepository members;
     private final BannedStudentService banned;
     private final StudyAccessService studyAccess;
@@ -62,7 +67,7 @@ public class CalendarFeedService {
 
     public CalendarFeedService(ClubActivityRepository activities, RecurringScheduleService recurring,
                                StudyGroupRepository groups, StudyGroupMemberRepository memberships,
-                               StudySessionRepository sessions, MemberRepository members,
+                               StudySessionRepository sessions, GroupEventRepository groupEvents, MemberRepository members,
                                BannedStudentService banned, StudyAccessService studyAccess, CalendarFeedTokenRepository tokens, ExternalContestRepository contests, Clock clock,
                                @Value("${app.public-base-url:}") String publicBaseUrl) {
         this.activities = activities;
@@ -70,6 +75,7 @@ public class CalendarFeedService {
         this.groups = groups;
         this.memberships = memberships;
         this.sessions = sessions;
+        this.groupEvents = groupEvents;
         this.members = members;
         this.banned = banned;
         this.studyAccess = studyAccess;
@@ -165,14 +171,28 @@ public class CalendarFeedService {
         if (groupIds.isEmpty()) return List.of();
         Map<Long, StudyGroup> byId = groups.findAllById(groupIds).stream()
                 .collect(Collectors.toMap(StudyGroup::getId, Function.identity()));
-        return sessions.findByGroupIdIn(groupIds).stream()
-                .filter(s -> byId.containsKey(s.getGroupId()) && !s.getDate().isBefore(from) && !s.getDate().isAfter(to))
-                .map(s -> {
+        List<GroupEvent> confirmed = groupEvents.findByGroupIdIn(groupIds);
+        // A confirmed meeting's round is shown once, as the timed event.
+        Set<Long> linked = confirmed.stream().map(GroupEvent::getStudySessionId).filter(Objects::nonNull).collect(Collectors.toSet());
+        List<IcsBuilder.Event> out = new ArrayList<>();
+        sessions.findByGroupIdIn(groupIds).stream()
+                .filter(s -> byId.containsKey(s.getGroupId()) && !linked.contains(s.getId())
+                        && !s.getDate().isBefore(from) && !s.getDate().isAfter(to))
+                .forEach(s -> {
                     StudyGroup g = byId.get(s.getGroupId());
-                    return new IcsBuilder.Event("study-" + s.getId() + UID_DOMAIN,
+                    out.add(new IcsBuilder.Event("study-" + s.getId() + UID_DOMAIN,
                             "[" + g.getName() + "] " + s.getRoundNo() + "회차 " + s.getTopic(),
-                            null, g.getPlace(), link("/study/groups/" + s.getGroupId()), s.getDate(), null, null, null);
-                }).toList();
+                            null, g.getPlace(), link(groupPath(g)), s.getDate(), null, null, null));
+                });
+        for (GroupEvent e : confirmed) {
+            LocalDate day = e.getStartsAt().toLocalDate();
+            if (!byId.containsKey(e.getGroupId()) || day.isBefore(from) || day.isAfter(to)) continue;
+            StudyGroup g = byId.get(e.getGroupId());
+            LocalDateTime end = e.getStartsAt().plusHours(2);
+            out.add(new IcsBuilder.Event("group-event-" + e.getId() + UID_DOMAIN, "[" + g.getName() + "] " + e.getTitle(),
+                    null, e.getPlace(), link(groupPath(g)), day, end.toLocalDate(), e.getStartsAt().toLocalTime(), end.toLocalTime()));
+        }
+        return out;
     }
 
     private List<IcsBuilder.Event> externalEvents() {
@@ -198,6 +218,10 @@ public class CalendarFeedService {
         return new IcsBuilder.Event("recurring-" + o.recurringScheduleId() + "-" + o.date() + UID_DOMAIN,
                 o.title(), o.description(), o.location(), link("/monthly-calendar"), o.date(), null,
                 start, start == null ? null : parseTime(o.endTime()));
+    }
+
+    private static String groupPath(StudyGroup g) {
+        return (g.getKind() == StudyGroup.Kind.CLUB ? "/groups/" : "/study/groups/") + g.getId();
     }
 
     private String link(String path) {
