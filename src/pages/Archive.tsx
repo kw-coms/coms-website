@@ -19,6 +19,7 @@ import { ARCHIVE_CATEGORIES, archiveFileSize, categoryLabel } from '../component
 import { PERMISSIONS } from '../utils/roleAccess'
 import { usePermissions } from '../contexts/usePermissions'
 import { showToast } from '../components/common/Toast'
+import ErrorState from '../components/common/ErrorState'
 
 export default function Archive({ onBack }: { onBack: () => void }) {
   const { user, loading } = useAuth()
@@ -35,6 +36,8 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
   const [files, setFiles] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  // A failed list load leaves files empty, which must not read as "this file does not exist".
+  const [loadFailed, setLoadFailed] = useState(false)
   const [notice, setNotice] = useState('')
   const [mode, setMode] = useState('list')
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -71,9 +74,10 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
   const loadFiles = ({ showLoading = true } = {}) => {
     if (showLoading) setLoading(true)
     setError('')
+    setLoadFailed(false)
     listFiles()
       .then((data) => setFiles(Array.isArray(data) ? data : []))
-      .catch((err) => setError(err.message || '자료실 목록을 불러오지 못했습니다.'))
+      .catch((err) => { setError(err.message || '자료실 목록을 불러오지 못했습니다.'); setLoadFailed(true) })
       .finally(() => setLoading(false))
   }
 
@@ -81,7 +85,7 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
     let mounted = true
     listFiles()
       .then((data) => { if (mounted) setFiles(Array.isArray(data) ? data : []) })
-      .catch((err) => { if (mounted) setError(err.message || '자료실 목록을 불러오지 못했습니다.') })
+      .catch((err) => { if (mounted) { setError(err.message || '자료실 목록을 불러오지 못했습니다.'); setLoadFailed(true) } })
       .finally(() => { if (mounted) setLoading(false) })
     return () => { mounted = false }
   }, [])
@@ -163,11 +167,11 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
 
   // 없는 id 로 들어온 경우(삭제됨·오타)는 목록으로 돌려보낸다.
   useEffect(() => {
-    if (loading || routeFileId === null) return
+    if (loading || loadFailed || routeFileId === null) return
     if (Number.isNaN(routeFileId) || !files.some((f) => f.id === routeFileId)) {
       navigate('/resources', { replace: true })
     }
-  }, [loading, routeFileId, files, navigate])
+  }, [loading, loadFailed, routeFileId, files, navigate])
 
   const [voting, setVoting] = useState(false)
   const handleVote = async () => {
@@ -267,7 +271,11 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
         )}
         {view === 'edit' && detailFile && canEdit(detailFile) && <WriteForm key={detailFile.id} initialFile={detailFile} onCancel={() => setEditingId(null)} onSave={handleSave} />}
 
-        {view === 'list' && (
+        {view === 'list' && routeFileId !== null && loadFailed && (
+          <ErrorState className="m-4 sm:m-8" title="자료를 불러오지 못했습니다." message={error} onRetry={() => loadFiles()} />
+        )}
+
+        {view === 'list' && !(routeFileId !== null && loadFailed) && (
           <ArchiveListView
             activeCategory={activeCategory}
             onCategoryChange={(category) => updateListFilter(category, searchQuery)}
