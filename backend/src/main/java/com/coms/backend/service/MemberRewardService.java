@@ -175,7 +175,7 @@ public class MemberRewardService {
 
     /**
      * The records both the rewards and the profile page read: CTF solves oldest first, and the study courses. Read once
-     * per profile view and handed to {@link #rewards(String, Member, Records)}.
+     * per profile view and handed to {@link #rewards(String, Member, Records, OptionalInt)}.
      */
     public record Records(List<SolveRow> solves, List<CourseSummary> courses) {}
 
@@ -227,6 +227,7 @@ public class MemberRewardService {
      * How many algorithm problems the member solved, empty when the runner gave no answer (unknown, not 0). It may wait
      * on the runner for a second, so callers read it BEFORE opening a transaction or taking a row lock and pass it in.
      */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED) // never hold a DB connection while the runner answers
     public OptionalInt algoCount(String studentId) {
         return judge.solvedCount(studentId);
     }

@@ -23,6 +23,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -39,8 +40,11 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -577,5 +581,17 @@ class MemberRewardIntegrationTest {
         member.setEmailVerified(true);
         members.saveAndFlush(member);
         return new Cookie("token", tokens.generateToken(studentId, 0));
+    }
+
+    @Test void theRunnerIsAskedOutsideAnyTransactionAndNeverForAMadeUpId() throws Exception {
+        // The test itself runs in a transaction; the runner call must suspend it, so no DB connection waits on the runner.
+        when(judge.solvedCount(anyString())).thenAnswer(call -> {
+            assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+            return OptionalInt.of(3);
+        });
+        mvc.perform(get("/api/members/" + OTHER + "/profile").cookie(owner)).andExpect(status().isOk());
+        verify(judge).solvedCount(OTHER);
+        mvc.perform(get("/api/members/2099999998/profile").cookie(owner)).andExpect(status().isNotFound());
+        verify(judge, never()).solvedCount("2099999998");
     }
 }

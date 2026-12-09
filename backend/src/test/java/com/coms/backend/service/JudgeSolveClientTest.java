@@ -107,4 +107,40 @@ class JudgeSolveClientTest {
             Files.deleteIfExists(dir);
         }
     }
+
+    @Test void aReadSkippedDuringThePauseDoesNotMakeTheMemberWaitAfterIt() throws Exception {
+        Path dir = Files.createTempDirectory("coms-runner");
+        Path socket = dir.resolve("run.sock");
+        JudgeSolveClient client = new JudgeSolveClient(socket.toString());
+        // No socket: the runner is down, lookups pause for everyone, and this read is skipped.
+        assertTrue(client.solvedCount("2023000001").isEmpty());
+        assertTrue(client.solvedCount("2023000002").isEmpty());
+        // The pause ends (as 30 s later); member 2's skipped read must not have started its own 60 s wait.
+        java.lang.reflect.Field down = JudgeSolveClient.class.getDeclaredField("downUntil");
+        down.setAccessible(true);
+        down.setLong(client, 0L);
+        try (ServerSocketChannel server = ServerSocketChannel.open(StandardProtocolFamily.UNIX)) {
+            server.bind(UnixDomainSocketAddress.of(socket));
+            Thread runner = new Thread(() -> {
+                try (SocketChannel connection = server.accept()) {
+                    ByteBuffer buffer = ByteBuffer.allocate(4096);
+                    StringBuilder seen = new StringBuilder();
+                    while (!seen.toString().contains("progress-member")) {
+                        if (connection.read(buffer) < 0) break;
+                        seen.append(new String(buffer.array(), 0, buffer.position(), StandardCharsets.UTF_8));
+                        buffer.clear();
+                    }
+                    connection.write(ByteBuffer.wrap("HTTP/1.1 200 OK\r\nContent-Length: 16\r\nConnection: close\r\n\r\n{\"solved\":[1,2]}"
+                            .getBytes(StandardCharsets.UTF_8)));
+                } catch (Exception ignored) {
+                }
+            });
+            runner.start();
+            assertEquals(2, client.solvedCount("2023000002").getAsInt());
+            runner.join(2000);
+        } finally {
+            Files.deleteIfExists(socket);
+            Files.deleteIfExists(dir);
+        }
+    }
 }

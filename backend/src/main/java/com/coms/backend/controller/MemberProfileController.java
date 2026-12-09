@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.OptionalInt;
+
 /**
  * Member profiles, photos and rewards: any member reads a profile and its photo; the signed-in member edits only
  * their own (there is no path for another's), and only they see every reward with its progress.
@@ -37,7 +39,8 @@ public class MemberProfileController {
     @PreAuthorize("hasRole('ASSOCIATE')")
     @GetMapping("/api/members/{studentId}/profile")
     public ResponseEntity<Profile> getMemberProfile(@PathVariable String studentId, Authentication auth) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(profiles.get(auth.getName(), studentId, rewards.algoCount(studentId)));
+        OptionalInt algo = profiles.exists(studentId) ? rewards.algoCount(studentId) : OptionalInt.empty();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(profiles.get(auth.getName(), studentId, algo));
     }
 
     @PreAuthorize("hasRole('ASSOCIATE')")

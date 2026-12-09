@@ -22,7 +22,7 @@ import java.util.concurrent.TimeoutException;
 
 /**
  * How many algorithm problems a member solved on the club judge, asked of the study runner (which keeps those
- * records) over its unix socket. A runner problem never fails a read: the last good count is used, else 0.
+ * records) over its unix socket. A runner problem never fails a read: the last good count is used, else unknown (never 0).
  */
 @Component
 public class JudgeSolveClient {
@@ -61,10 +61,13 @@ public class JudgeSolveClient {
         Long refused;
         synchronized (cache) { cached = cache.get(studentId); refused = failures.get(studentId); }
         if (cached != null && now - cached.at() < FRESH_MS) return OptionalInt.of(cached.count());
-        OptionalInt fetched = now < downUntil || refused != null && now - refused < MEMBER_RETRY_MS ? OptionalInt.empty() : fetch(studentId);
+        boolean skipped = now < downUntil || refused != null && now - refused < MEMBER_RETRY_MS;
+        OptionalInt fetched = skipped ? OptionalInt.empty() : fetch(studentId);
         synchronized (cache) {
             if (fetched.isPresent()) { cache.put(studentId, new Cached(fetched.getAsInt(), now)); failures.remove(studentId); }
-            else if (!Thread.currentThread().isInterrupted()) failures.put(studentId, now);
+            // Only a real refusal about this member starts its 60 s wait: not a skipped read (that would keep pushing the
+            // wait out), not a transport failure (the 30 s pause covers it), not an interrupt.
+            else if (!skipped && System.currentTimeMillis() >= downUntil && !Thread.currentThread().isInterrupted()) failures.put(studentId, now);
         }
         if (fetched.isPresent()) return fetched;
         return cached == null ? OptionalInt.empty() : OptionalInt.of(cached.count());

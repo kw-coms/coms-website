@@ -90,6 +90,11 @@ public class MemberProfileService {
         this.catalog = catalog;
     }
 
+    /** Whether a member has this id: checked before the runner is asked about it, so a made-up id costs no runner call. */
+    public boolean exists(String studentId) {
+        return members.existsByStudentId(studentId);
+    }
+
     /** {@code algo} is MemberRewardService.algoCount(studentId), read by the caller before this transaction. */
     public Profile get(String viewerId, String studentId, OptionalInt algo) {
         Member target = members.findByStudentId(studentId)
