@@ -51,10 +51,16 @@ const MEMBER = {
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
+let meCalls = 0
+let answerMe = () => json(200, MEMBER)
 let deleteCalls = []
 let answerDelete = () => new Response(null, { status: 204 })
 globalThis.fetch = async (url, options = {}) => {
   const path = String(url)
+  if (path === '/api/auth/me' && options.method !== 'DELETE') {
+    meCalls += 1
+    return answerMe()
+  }
   if (path === '/api/auth/me' && options.method === 'DELETE') {
     deleteCalls.push(options)
     return answerDelete()
@@ -97,6 +103,8 @@ async function flush() {
 
 async function mount() {
   deleteCalls = []
+  meCalls = 0
+  answerMe = () => json(200, MEMBER)
   clearSessionCalls = 0
   answerDelete = () => new Response(null, { status: 204 })
   const container = document.createElement('div')
@@ -225,6 +233,51 @@ async function click(element) {
   assert.equal(page.container.querySelector('[data-testid="path"]').textContent, '/', 'and goes to the home page')
   assert.equal(dialog(), null)
   assert.match(document.body.textContent, /회원 탈퇴가 완료되었습니다/)
+  await page.unmount()
+}
+
+// ─── 4. An expired access token (401 with no body) renews the session once, then resends once ───
+{
+  const page = await mount()
+  await click(buttonByText(page.container, '회원 탈퇴'))
+  await type(passwordField(), 'Current!234')
+  let attempt = 0
+  answerDelete = () => (attempt++ === 0 ? new Response(null, { status: 401 }) : new Response(null, { status: 204 }))
+  await click(buttonByText(dialog(), '탈퇴하기'))
+  assert.equal(deleteCalls.length, 2, 'renewed, then sent again')
+  assert.equal(meCalls, 1, 'the session was renewed once')
+  assert.deepEqual(deleteCalls.map((call) => JSON.parse(call.body)), [{ currentPassword: 'Current!234' }, { currentPassword: 'Current!234' }])
+  assert.equal(clearSessionCalls, 1)
+  assert.equal(page.container.querySelector('[data-testid="path"]').textContent, '/')
+  await page.unmount()
+}
+
+// ─── 5. Renewal fails: no wrong-password state, the typed password stays, nothing is resent ───
+{
+  const page = await mount()
+  await click(buttonByText(page.container, '회원 탈퇴'))
+  await type(passwordField(), 'Current!234')
+  answerDelete = () => new Response(null, { status: 401 })
+  answerMe = () => new Response(null, { status: 401 })
+  await click(buttonByText(dialog(), '탈퇴하기'))
+  assert.equal(deleteCalls.length, 1, 'no resend after a failed renewal')
+  assert.ok(dialog(), 'the dialog stays open')
+  assert.equal(passwordField().value, 'Current!234', 'the field is not cleared')
+  assert.notEqual(passwordField().getAttribute('aria-invalid'), 'true', 'and not marked wrong')
+  assert.equal(clearSessionCalls, 0)
+  await page.unmount()
+}
+
+// ─── 6. A wrong password (401 with the server's message) is sent exactly once ───
+{
+  const page = await mount()
+  await click(buttonByText(page.container, '회원 탈퇴'))
+  await type(passwordField(), 'Wrong!2345')
+  answerDelete = () => json(401, { message: '현재 비밀번호가 올바르지 않습니다.' })
+  await click(buttonByText(dialog(), '탈퇴하기'))
+  assert.equal(deleteCalls.length, 1)
+  assert.equal(meCalls, 0, 'no renewal for a wrong password')
+  assert.equal(passwordField().value, '')
   await page.unmount()
 }
 

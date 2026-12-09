@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
-import { withdrawAccount } from '../services/authApi'
+import { getCurrentUser, withdrawAccount } from '../services/authApi'
 import { useAuth } from '../contexts/useAuth'
 import { showToast } from '../components/common/Toast'
 import { clearMemberDrafts } from '../utils/editorDraft'
@@ -132,11 +132,21 @@ export default function WithdrawSection({ cardClass, helperTextClass }: { cardCl
     setError('')
     const owner = user?.studentId
     try {
-      await withdrawAccount(password)
+      try {
+        await withdrawAccount(password)
+      } catch (err) {
+        // 비밀번호 오류 401 에는 서버 문구가 있고, 접근 토큰이 만료된 401 은 본문이 비어 있다.
+        // 만료라면 이 요청은 자동 갱신하지 않으므로 여기서 한 번만 세션을 갱신하고, 갱신이 되면 같은 비밀번호로 한 번만 다시 보낸다.
+        const { status, serverMessage } = err as { status?: number; serverMessage?: string }
+        if (status !== 401 || serverMessage) throw err
+        await getCurrentUser()
+        await withdrawAccount(password)
+      }
     } catch (err) {
       // 실패하면 로그인 상태는 그대로 두고, 같은 창에서 다시 시도할 수 있게 한다.
       setError((err as Error)?.message || GENERIC_ERROR)
-      if ((err as { status?: number })?.status === 401) {
+      // 서버 문구가 있는 401 만 비밀번호 오류다. 갱신 실패나 만료는 입력란을 건드리지 않는다.
+      if ((err as { status?: number })?.status === 401 && (err as { serverMessage?: string })?.serverMessage) {
         setPassword('')
         setWrongPassword((count) => count + 1)
       }
