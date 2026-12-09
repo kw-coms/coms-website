@@ -27,6 +27,18 @@ const progressRoute = (page, rows) => page.route('**/api/study-progress', (route
 test.describe('desktop map', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
+  test('the first view is centred on the nodes inside the stage', async ({ page }) => {
+    await page.goto('/study')
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await revealSettled(page)
+    const { stage, nodes } = await page.evaluate(() => {
+      const box = document.querySelector('.rm-stage').getBoundingClientRect()
+      const rects = [...document.querySelectorAll('.rm-node')].map((n) => n.getBoundingClientRect())
+      return { stage: [box.left, box.right], nodes: [Math.min(...rects.map((r) => r.left)), Math.max(...rects.map((r) => r.right))] }
+    })
+    expect(Math.abs((nodes[0] + nodes[1]) / 2 - (stage[0] + stage[1]) / 2)).toBeLessThanOrEqual(8)
+  })
+
   test('a guest gets the map without progress, focus on a track, and a course panel that opens a study', async ({ page }) => {
     await page.goto('/study')
     await expect(page.getByRole('tab', { name: '지도', exact: true })).toHaveAttribute('aria-selected', 'true')
@@ -126,7 +138,7 @@ test.describe('desktop map', () => {
     await page.getByRole('button', { name: '축소' }).click()
     await expect.poll(async () => (await viewOf(page)).k).toBeLessThan(k2)
     await page.getByRole('button', { name: '전체 보기', exact: true }).click()
-    // Fit-all frames the whole map (the home view is centred on the hub and crops the outer nodes), never below the fit-all floor (ALL_FIT = 0.2 in StudyRoadmap.tsx).
+    // Fit-all frames the whole map, never below the fit-all floor (ALL_FIT = 0.2 in StudyRoadmap.tsx). The home view is now centred on the nodes too, so it may equal this fit.
     const insideStage = () => page.evaluate(() => {
       const r = document.querySelector('.rm-svg').getBoundingClientRect()
       return [...document.querySelectorAll('.rm-node')].every((el) => { const b = el.getBoundingClientRect(); return b.left >= r.left - 1 && b.right <= r.right + 1 && b.top >= r.top - 1 && b.bottom <= r.bottom + 1 })
@@ -134,7 +146,6 @@ test.describe('desktop map', () => {
     await expect.poll(insideStage).toBe(true)
     const kAll = (await viewOf(page)).k
     expect(kAll).toBeGreaterThanOrEqual(0.2)
-    expect(kAll).not.toBeCloseTo(k0, 3)
   })
 
   test('a drag pans the map in the drag direction but does not open the node it ends on', async ({ page }) => {
