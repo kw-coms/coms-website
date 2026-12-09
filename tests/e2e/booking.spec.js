@@ -260,7 +260,7 @@ test('a group leader picks the 예약 주체 and books the room for the group; /
   expect(state.posted.groupId).toBe(7)
 })
 
-test('a member who leads no group gets no 예약 주체 choice and books for themself', async ({ page }) => {
+test('a link to a group the member does not lead never turns into a personal booking by itself', async ({ page }) => {
   await asMember(page)
   const state = { bookings: [], blocks: [] }
   await mockRoom(page, state)
@@ -268,10 +268,63 @@ test('a member who leads no group gets no 예약 주체 choice and books for the
   await page.goto('/booking?group=7')
   await page.getByTestId('room-grid').getByRole('button', { name: /예약하기$/ }).first().click()
   const form = page.getByRole('form', { name: '예약 요청하기' })
-  await expect(form.getByLabel('예약 주체')).toHaveCount(0)
+  await expect(form.getByRole('alert')).toContainText('내가 이끄는 그룹이 아니에요')
+  await expect(form.getByRole('button', { name: '예약 요청' })).toBeDisabled()
+  await form.getByLabel('예약 주체').selectOption('')
   await form.getByRole('button', { name: '예약 요청' }).click()
   await expect(page.getByText('요청했습니다. 관리자가 승인하면 예약이 확정됩니다.')).toBeVisible()
   expect(state.posted.groupId).toBeUndefined()
+})
+
+test('a member who leads no group and has no link gets no 예약 주체 choice', async ({ page }) => {
+  await asMember(page)
+  await mockRoom(page, { bookings: [], blocks: [] })
+  await page.route('**/api/room-bookings/groups', (route) => route.fulfill({ json: [] }))
+  await page.goto('/booking')
+  await page.getByTestId('room-grid').getByRole('button', { name: /예약하기$/ }).first().click()
+  await expect(page.getByRole('form', { name: '예약 요청하기' }).getByLabel('예약 주체')).toHaveCount(0)
+})
+
+test('when the led-groups list fails, a group link cannot be submitted until it loads', async ({ page }) => {
+  await asMember(page)
+  const state = { bookings: [], blocks: [] }
+  await mockRoom(page, state)
+  let fail = true
+  await page.route('**/api/room-bookings/groups', (route) => (fail ? route.fulfill({ status: 500, json: { message: 'x' } }) : route.fulfill({ json: [{ id: 7, name: '알고리즘 소모임', kind: 'CLUB' }] })))
+  await page.goto('/booking?group=7')
+  await page.getByTestId('room-grid').getByRole('button', { name: /예약하기$/ }).first().click()
+  const form = page.getByRole('form', { name: '예약 요청하기' })
+  await expect(form.getByText('내가 이끄는 그룹을 불러오지 못해')).toBeVisible()
+  await expect(form.getByRole('button', { name: '예약 요청' })).toBeDisabled()
+  fail = false
+  await form.getByRole('button', { name: /다시/ }).click()
+  await expect(form.getByLabel('예약 주체')).toHaveValue('7')
+  await form.getByRole('button', { name: '예약 요청' }).click()
+  await expect.poll(() => state.posted?.groupId).toBe(7)
+})
+
+test('the group room hides a cached booking list once the server refuses it', async ({ page }) => {
+  await asMember(page)
+  const day = thisMonday()
+  const member = { studentId: '2023000002', name: '홍길동', role: 'MEMBER', status: 'APPROVED', joinedAt: '2026-12-01T10:00:00' }
+  const group = { id: 55, name: '보드게임 소모임', topicTags: [], status: 'ACTIVE', kind: 'CLUB', schedule: '', leaderName: '리더', leaderStudentId: 'L', description: '', term: '2026 2학기', manager: false, interestSummary: { total: 0, levels: {}, slots: {} }, version: 1, myMembership: member }
+  let refuse = false
+  await page.route('**/api/study-groups/55', (route) => route.fulfill({ json: group }))
+  await page.route('**/api/study-groups/55/notices', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/study-groups/55/events', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/study-groups/55/polls', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/study-groups/55/room-bookings', (route) => (refuse
+    ? route.fulfill({ status: 404, json: { message: 'x' } })
+    : route.fulfill({ json: [{ id: 1, startAt: `${day}T10:00:00`, endAt: `${day}T11:00:00`, name: '리더', purpose: '정기 모임', mine: false, status: 'APPROVED', rejectReason: null, requestedAt: null, groupId: 55, groupName: '보드게임 소모임' }] })))
+  await page.goto('/groups/55')
+  await page.getByRole('tab', { name: '일정' }).click()
+  const section = page.getByRole('region', { name: '403호 예약' })
+  await expect(section).toContainText('정기 모임')
+  await expect(section.getByRole('link', { name: '403호 예약하기' })).toHaveCount(0)
+  refuse = true
+  await page.getByRole('tab', { name: '공지' }).click()
+  await page.getByRole('tab', { name: '일정' }).click()
+  await expect(section).toHaveCount(0)
 })
 
 test('the group room lists the group bookings with their status in words and gives the leader a booking link', async ({ page }) => {

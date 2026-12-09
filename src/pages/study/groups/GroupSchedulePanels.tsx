@@ -98,7 +98,9 @@ const BOOKING_STATE: Record<RoomBookingStatus, string> = { REQUESTED: '승인 �
 /** The group's upcoming 403호 bookings; the leader gets a shortcut to book one. */
 function RoomBookings({ group, leader, ended }: { group: GroupView; leader: boolean; ended: boolean }) {
   const { user } = useAuth()
-  const bookings = useQuery({ queryKey: ['booking', 'room', 'group', group.id, user?.studentId], queryFn: () => listGroupRoomBookings(group.id), retry: false })
+  const bookings = useQuery({ queryKey: ['booking', 'room', 'group', group.id, user?.studentId], queryFn: () => listGroupRoomBookings(group.id), retry: false, staleTime: 0 })
+  // Once the server refuses (left the group, demoted), nothing cached is drawn.
+  if (bookings.isError && lostAccess(bookings.error)) return null
   return <section className="study-group-panel" aria-labelledby="group-room-bookings"><h2 id="group-room-bookings">403호 예약</h2>
     {bookings.isPending && <p role="status">예약을 불러오는 중…</p>}
     {bookings.isError && <ErrorState title="예약을 불러오지 못했습니다." onRetry={() => void bookings.refetch()} />}

@@ -37,6 +37,8 @@ export function clearPrivateGroupQueries(client: QueryClient, groupId: number) {
   client.removeQueries({ predicate: query => query.queryKey[0] === 'study' && query.queryKey[1] === groupId && (query.queryKey.length === 3 || priv.includes(String(query.queryKey[3]))) })
   // Album pages opened from this group's 사진첩 tab are cached under ['albums', id].
   client.removeQueries({ predicate: query => query.queryKey[0] === 'albums' && (query.state.data as { pages?: { album?: { groupId?: number | null } }[] } | undefined)?.pages?.[0]?.album?.groupId === groupId })
+  // The group's 403호 bookings are listed in the 일정 tab.
+  client.removeQueries({ queryKey: ['booking', 'room', 'group', groupId] })
   // A poll opened on its own page (/meet/:id) is cached apart from the group.
   client.removeQueries({ queryKey: ['meeting-polls', 'detail'] })
 }
