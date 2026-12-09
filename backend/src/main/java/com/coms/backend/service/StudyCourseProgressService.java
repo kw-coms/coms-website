@@ -101,6 +101,21 @@ public class StudyCourseProgressService {
         }).toList();
     }
 
+    /** Chapters the course offers now, or 0 for an unknown course. */
+    public int chapterTotal(String courseId) {
+        Set<String> chapters = CHAPTERS.get(courseId);
+        return chapters == null ? 0 : chapters.size();
+    }
+
+    /** Chapters of the course the student finished; retired chapter ids do not count. */
+    public int chaptersDone(String studentId, String courseId) {
+        Set<String> chapters = CHAPTERS.get(courseId);
+        if (chapters == null) return 0;
+        return (int) jdbc.sql("SELECT item_id FROM study_course_progress WHERE student_id = :studentId AND course_id = :courseId AND item_type = 'CHAPTER'")
+                .param("studentId", studentId).param("courseId", courseId)
+                .query(String.class).list().stream().filter(chapters::contains).count();
+    }
+
     public Progress get(String studentId, String courseId) {
         groups.requireMember(studentId);
         requireCourse(courseId);
