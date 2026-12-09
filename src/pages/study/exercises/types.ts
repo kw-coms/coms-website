@@ -31,6 +31,9 @@ export interface Exercise {
   explain: string
   hints: string[]
   compare?: 'tokens' | 'lines' | { float: number }
+  /** Judge limits; absent = 1000 ms and 256 MB. Time 250–3000 ms, memory 32–256 MB (runner/problem-limits.mjs). */
+  timeLimitMs?: number
+  memoryLimitMb?: number
   sourceId?: number // DailyCoding source number, separate from the COM’s number.
   difficultyTier?: number // 0 unrated, 1–30 Bronze V through Ruby I, 31 Master.
 }
@@ -58,3 +61,7 @@ export const USER_MARKER: Record<ExLang, string> = {
   c: '/*@USER@*/', cpp: '/*@USER@*/', java: '/*@USER@*/', python: '#@USER@', javascript: '/*@USER@*/',
 }
 export const MAX_CASES = 10
+
+/** Judge limits (mirrors runner/problem-limits.mjs). A problem without its own limits uses the defaults. */
+export const TIME_LIMIT_MS = { min: 250, max: 3000, default: 1000 }
+export const MEMORY_LIMIT_MB = { min: 32, max: 256, default: 256 }

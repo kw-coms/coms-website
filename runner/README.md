@@ -11,12 +11,27 @@
 | 요청 | JSON 본문 112 KiB, 소스 64 KiB, stdin 16 KiB 또는 tests 1–10개(각 16 KiB, 합계 32 KiB) |
 | 실행 | 동시 1개, 대기 8개까지; 초과 시 HTTP 429 `busy` |
 | 빈도 | 기본 IP당 분당 10회; IPv6 /64 단위, 주소 테이블 초과 시 공유 버킷 |
-| 시간 | 컴파일 벽시계 15초·CPU 10초; 단일 실행 벽시계 10초·CPU 3초(Java 6초); 다중 실행은 전체 벽시계 10초, 케이스당 최대 4초·CPU 2초(Java 4초); 번호 문제의 숨은 케이스는 별도 벽시계 5초, 케이스당 CPU 1초 × 언어 계수(C/C++ 1, Java 2, Python/JavaScript 3)·벽시계 그보다 1초 더 |
-| 메모리 | 컨테이너 768 MiB; gcc/g++ AS 1 GiB; C/C++/Python 실행 AS 256 MiB; Java 실행 `-Xmx192m -XX:MaxMetaspaceSize=96m -Xss1m`, javac `-J-Xmx256m -J-XX:MaxMetaspaceSize=128m`; JavaScript `--max-old-space-size=128`와 컨테이너 제한 |
+| 시간 | 컴파일 벽시계 15초·CPU 10초; 단일 실행 벽시계 10초·CPU 3초(Java 6초); 다중 실행은 전체 벽시계 10초, 케이스당 최대 4초·CPU 2초(Java 4초); 번호 문제의 숨은 케이스는 별도 벽시계 5초, 케이스당 CPU `timeLimitMs`(기본 1초) × 언어 계수(C/C++ 1, Java 2, Python/JavaScript 3)·벽시계 그보다 1초 더 — 문제가 자기 시간 제한을 정하면 보이는 케이스도 그 값 이하로 조입니다(아래 *문제별 제한*) |
+| 메모리 | 컨테이너 768 MiB; gcc/g++ AS 1 GiB; C/C++/Python 실행 AS 256 MiB; Java 실행 `-Xmx192m -XX:MaxMetaspaceSize=96m -Xss1m`, javac `-J-Xmx256m -J-XX:MaxMetaspaceSize=128m`; JavaScript `--max-old-space-size=128`와 컨테이너 제한; 문제가 `memoryLimitMb`를 정하면 아래 *문제별 제한*처럼 더 낮아짐 |
 | 프로세스·파일 | NPROC(작업 UID 전용) C/C++/Python/JavaScript 32, Java 128; FSIZE 8 MiB, NOFILE 64(Java 256), CORE 0; 컨테이너 `pids_limit` 256 |
 | 디스크 | `/jobs` tmpfs 64 MiB·inode 4096, `/dev/shm` 8 MiB; 작업 후 전부 삭제 |
 | 출력 | 단일 실행 stdout·stderr 각각 최대 64 KiB; 다중 실행은 케이스별 각각 8 KiB; 숨은 케이스는 stdout 4 MiB(응답에 싣지 않고 작업 안에서 지문만 비교)·stderr 8 KiB; 초과 시 `truncated: true` |
 | 숨은 케이스 입력 | 저장소 레시피가 생성(회원 입력 아님): 케이스당 1 MiB, 문제당 4 MiB, 5개 이하. 회원이 보내는 stdin·tests 한도(16 KiB)는 그대로 |
+
+### 문제별 제한
+
+번호 문제(내장 `src/pages/study/exercises/problems/*.ts`와 동아리 문제 초안)는 선택 필드 `timeLimitMs`(정수 250–3000, 기본 1000)와 `memoryLimitMb`(정수 32–256, 기본 256)를 가질 수 있습니다. `scripts/gen-numbered-judge.mjs`가 `numbered-problems.json`에 그대로 싣고(필드가 없으면 JSON은 한 바이트도 달라지지 않음), `runner/problem-limits.mjs`가 범위를 검사합니다(`loadNumberedProblems`, 동아리 문제 저장). 필드가 없는 문제는 위 표의 전역 규칙 그대로 실행됩니다.
+
+| 항목 | 문제별 제한을 정했을 때 |
+| --- | --- |
+| CPU(숨은 케이스) | `timeLimitMs × 언어 계수`(C/C++ 1, Java 2, Python·JavaScript 3), 벽시계는 CPU + 1초. CPU 예산도 공유 숨은 케이스 벽시계 5초를 넘지 않습니다(그 벽시계는 그대로 상한) |
+| CPU(보이는 케이스) | 기존 한도(2초, Java 4초)와 위 값 중 작은 쪽 — 전역 규칙보다 느슨해지지 않습니다 |
+| C/C++/Python 메모리 | `RLIMIT_AS = min(256 MiB, memoryLimitMb + 고정 여유)`. 여유는 런타임 자체의 매핑(hello world가 C 2 MB·C++ 5 MB·Python 13 MB)을 덮는 값으로 C/C++ 16 MB, Python 32 MB(`AS_OVERHEAD_MB`). 256 MB이면 오늘의 256 MiB 그대로 |
+| Java / JavaScript | `-Xmx` = min(192, 제한) MB, `--max-old-space-size` = min(128, 제한) MB. 제한은 낮추기만 하고 올리지 않습니다 |
+
+`prlimit --cpu`는 정수 초만 받으므로 0.25초 같은 예산은 올림해 커널 한도로 두고(소프트 `ceil`, 하드 +1초), 정확한 값은 100 ms마다 읽는 CPU 감시기가 소프트 예산에서 종료합니다. 그래서 제한을 약 100 ms까지 넘긴 프로그램이 감시 간격 사이에 끝나면 통과할 수 있습니다.
+
+판정: `SIGXCPU`·벽시계 종료는 **시간 초과**(`timedOut`). 실패한 실행(0이 아닌 종료 코드 또는 시그널)의 stderr에 `std::bad_alloc`, `MemoryError`, `java.lang.OutOfMemoryError`, `heap out of memory`, `Cannot allocate memory`가 있거나, 시간 초과·출력 초과로 우리가 죽이지 않았는데 SIGKILL(컨테이너 OOM)이면 **메모리 초과**(`memory: true`, 제출 판정 `memory`). 널 검사 없이 `malloc` 실패를 쓰는 C 프로그램은 그냥 SIGSEGV로 죽으므로 런타임 에러로 남습니다.
 
 JavaScript는 Node 22의 권한 모델과 `--jitless`를 사용합니다. 권한 모델은 추가 제한이며 격리 경계는 아래의 컨테이너, 작업 UID, seccomp, 네트워크 차단입니다. C++은 `g++ -std=c++17 -O1 -Wall -Wextra`로 컴파일합니다.
 

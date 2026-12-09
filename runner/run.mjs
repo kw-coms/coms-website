@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { stripPaths, parseDiagnostics, detectJavaClass } from './diagnostics.mjs';
+import { AS_OVERHEAD_MB, JAVA_HEAP_MB, JAVASCRIPT_HEAP_MB, TIME_LIMIT_MS, exceededMemory } from './problem-limits.mjs';
 
 export const MAX_OUTPUT_BYTES = 64 * 1024;
 export const CASE_OUTPUT_BYTES = 8 * 1024;
@@ -82,15 +83,18 @@ export function asJob(command, args = [], { input = '', timeoutMs = 10_000, byte
 }
 
 export const NPROC = { c: 32, cpp: 32, python: 32, java: 128, javascript: 32 };
-export function stageLimits(lang, stage, cpuOverride) {
+// memoryMb: a problem's own memory limit (run stage only); absent keeps the 256 MiB cap, and it can only lower it.
+export function stageLimits(lang, stage, cpuOverride, memoryMb) {
   const cpu = cpuOverride ?? (stage === 'compile' ? 10 : lang === 'java' ? 6 : 3);
   // NPROC counts threads of the job uid only (the server has another uid). The JVM needs
   // ~30 threads even for hello world, so Java gets 128; the container pids limit still bounds all.
-  const args = [`--cpu=${cpu}:${cpu + 1}`, `--nproc=${NPROC[lang]}:${NPROC[lang]}`, '--fsize=8388608:8388608', '--msgqueue=262144:262144', '--sigpending=512:512', '--locks=16:16', `--nofile=${lang === 'java' ? 256 : 64}:${lang === 'java' ? 256 : 64}`, '--core=0:0'];
+  // prlimit takes whole seconds: a fractional per-problem budget rounds up here and is enforced exactly by the CPU poller.
+  const cpuSoft = Math.ceil(cpu);
+  const args = [`--cpu=${cpuSoft}:${cpuSoft + 1}`, `--nproc=${NPROC[lang]}:${NPROC[lang]}`, '--fsize=8388608:8388608', '--msgqueue=262144:262144', '--sigpending=512:512', '--locks=16:16', `--nofile=${lang === 'java' ? 256 : 64}:${lang === 'java' ? 256 : 64}`, '--core=0:0'];
   // Both JVMs reserve far more address space than their heaps. Container memory
   // is the ceiling; javac uses -J-Xmx256m and java uses -Xmx192m instead of AS.
   if (lang !== 'java' && lang !== 'javascript') {
-    const bytes = stage === 'compile' ? 1024 ** 3 : 256 * 1024 ** 2;
+    const bytes = stage === 'compile' ? 1024 ** 3 : Math.min(256, memoryMb === undefined ? 256 : memoryMb + AS_OVERHEAD_MB[lang]) * 1024 ** 2;
     args.push(`--as=${bytes}:${bytes}`);
   }
   return args;
@@ -228,7 +232,7 @@ export function executeStage(command, args, {
   cpuSeconds = stage === 'compile' ? readCpuSeconds : jobCpuSeconds,
   timeoutMs = stage === 'compile' ? COMPILE_WALL_MS : RUN_WALL_MS,
   cpuLimit = stage === 'compile' ? 10 : lang === 'java' ? 6 : 3,
-  maxOutputBytes = MAX_OUTPUT_BYTES, maxStderrBytes = maxOutputBytes,
+  maxOutputBytes = MAX_OUTPUT_BYTES, maxStderrBytes = maxOutputBytes, memoryMb,
 } = {}) {
   return new Promise((resolve, reject) => {
     // cwd is entered by `env -C` after the uid switch: the 0700 job dir is unreadable to the server.
@@ -238,7 +242,7 @@ export function executeStage(command, args, {
     // switch: the 0700 job dir is unreadable to the server. nice 19 (raising is unprivileged, lowering needs
     // CAP_SYS_NICE) keeps CPU-hungry jobs from starving the supervisor's reaper and health endpoint.
     const child = spawnImpl('/usr/bin/choom', ['-n', '1000', '--', '/usr/bin/setpriv', ...JOB_PRIV, '--', '/usr/bin/nice', '-n', '19', '/usr/bin/env', '-C', cwd,
-      '/usr/bin/prlimit', ...stageLimits(lang, stage, cpuLimit), '--', command, ...args], {
+      '/usr/bin/prlimit', ...stageLimits(lang, stage, cpuLimit, memoryMb), '--', command, ...args], {
       cwd: '/', shell: false, detached: true, stdio: ['pipe', 'pipe', 'pipe'],
       env: { PATH: '/usr/local/bin:/usr/bin:/bin', LANG: 'C.UTF-8', HOME: cwd, TMPDIR: cwd },
     });
@@ -296,7 +300,8 @@ export function executeStage(command, args, {
   });
 }
 
-export async function runCode({ lang, code, stdin = '', tests, judge }, {
+// limits: the problem's own { timeLimitMs, memoryLimitMb } (each optional; none = today's global rule).
+export async function runCode({ lang, code, stdin = '', tests, judge, limits }, {
   executor = executeStage, cleanup = killJobProcesses,
   clearIpc = cleanup === killJobProcesses ? clearSystemVIpc : async () => {}, tempRoot = '/tmp', now = () => performance.now(),
 } = {}) {
@@ -372,8 +377,8 @@ export async function runCode({ lang, code, stdin = '', tests, judge }, {
     }
     const run = overrides => (lang === 'c' || lang === 'cpp') ? invoke(join(work, 'program'), [], 'run', overrides) : lang === 'python'
       ? invoke('/usr/local/bin/python3', ['-I', '-u', 'main.py'], 'run', overrides)
-      : lang === 'javascript' ? invoke('/usr/local/bin/node', ['--permission', '--jitless', '--max-old-space-size=128', 'main.js'], 'run', overrides)
-      : invoke('/opt/java/openjdk/bin/java', ['-Xmx192m', '-Xss1m', '-XX:MaxMetaspaceSize=96m', ...jvm, '-cp', '.', className], 'run', overrides);
+      : lang === 'javascript' ? invoke('/usr/local/bin/node', ['--permission', '--jitless', `--max-old-space-size=${Math.min(JAVASCRIPT_HEAP_MB, limits?.memoryLimitMb ?? JAVASCRIPT_HEAP_MB)}`, 'main.js'], 'run', overrides)
+      : invoke('/opt/java/openjdk/bin/java', [`-Xmx${Math.min(JAVA_HEAP_MB, limits?.memoryLimitMb ?? JAVA_HEAP_MB)}m`, '-Xss1m', '-XX:MaxMetaspaceSize=96m', ...jvm, '-cp', '.', className], 'run', overrides);
     if (!multi) return response(await run(), 'run');
     // Every process is gone (none was started, or the compiler's were reaped above), so this is the compiled state.
     if (real) pristine = await asJob('/usr/bin/tar', ['-C', work, '-cf', '-', '.'], { bytes: PRISTINE_BYTES, timeoutMs: 15_000 });
@@ -382,6 +387,12 @@ export async function runCode({ lang, code, stdin = '', tests, judge }, {
     // hiddenCount cases run after the visible cases only when all of those passed (hidden() makes their inputs
     // then, once), stop at the first failure and return { passed } instead of any output.
     const count = tests.length + (judge?.hiddenCount ?? 0), results = [];
+    // Hidden cases: CPU = limit x language factor (1 s default). A problem that sets its own time limit gets the
+    // smaller of that and today's visible-case budget there too; without one the visible budget is unchanged.
+    // Never above the shared hidden wall budget, so a generous limit cannot ask the kernel for more CPU than a case can ever use.
+    const hiddenCpu = Math.min(HIDDEN_CPU_SECONDS[lang] * (limits?.timeLimitMs ?? TIME_LIMIT_MS.default) / 1000, HIDDEN_WALL_MS / 1000);
+    const visibleCpu = lang === 'java' ? 4 : 2;
+    const memoryMb = limits?.memoryLimitMb;
     let runStarted = now(), budget = RUN_WALL_MS, failed = false, hidden;
     for (let index = 0; index < count; index++) {
       const isHidden = index >= tests.length;
@@ -400,21 +411,24 @@ export async function runCode({ lang, code, stdin = '', tests, judge }, {
       }
       const caseStarted = now();
       const result = await run(isHidden
-        ? { stdin: hidden[index - tests.length], timeoutMs: Math.min(remaining, HIDDEN_CPU_SECONDS[lang] * 1000 + 1000),
-          cpuLimit: HIDDEN_CPU_SECONDS[lang], maxOutputBytes: HIDDEN_OUTPUT_BYTES, maxStderrBytes: CASE_OUTPUT_BYTES }
-        : { stdin: tests[index], timeoutMs: Math.min(remaining, 4000), cpuLimit: lang === 'java' ? 4 : 2, maxOutputBytes: CASE_OUTPUT_BYTES });
+        ? { stdin: hidden[index - tests.length], timeoutMs: Math.min(remaining, Math.round(hiddenCpu * 1000) + 1000),
+          cpuLimit: hiddenCpu, maxOutputBytes: HIDDEN_OUTPUT_BYTES, maxStderrBytes: CASE_OUTPUT_BYTES, memoryMb }
+        : { stdin: tests[index], timeoutMs: Math.min(remaining, 4000, limits?.timeLimitMs === undefined ? 4000 : Math.round(hiddenCpu * 1000) + 1000),
+          cpuLimit: limits?.timeLimitMs === undefined ? visibleCpu : Math.min(visibleCpu, hiddenCpu), maxOutputBytes: CASE_OUTPUT_BYTES, memoryMb });
       const timeMs = Math.max(0, Math.round(now() - caseStarted));
       const ran = !result.timedOut && !result.truncated && result.exitCode === 0 && !result.signal;
       if (isHidden) {
         const passed = ran && judge.accept(index, result.stdout);
-        results.push({ exitCode: result.exitCode, signal: result.signal, timedOut: result.timedOut, truncated: result.truncated, timeMs, passed });
+        results.push({ exitCode: result.exitCode, signal: result.signal, timedOut: result.timedOut, truncated: result.truncated, timeMs, passed,
+          ...(!ran && exceededMemory(result) ? { memory: true } : {}) });
         failed ||= !passed;
         continue;
       }
       const out = boundCaseOutput(stripPaths(result.stdout, { tempDir: work, redactSystemPaths: false }));
       const err = boundCaseOutput(stripPaths(result.stderr, { tempDir: work }));
       results.push({ stdout: out.text, stderr: err.text, exitCode: result.exitCode, signal: result.signal,
-        timedOut: result.timedOut, truncated: result.truncated || out.truncated || err.truncated, timeMs });
+        timedOut: result.timedOut, truncated: result.truncated || out.truncated || err.truncated, timeMs,
+        ...(!ran && exceededMemory(result) ? { memory: true } : {}) });
       if (judge) failed ||= !(ran && !out.truncated && !err.truncated && judge.accept(index, out.text));
     }
     const stderr = boundCaseOutput(stripPaths(compile?.stderr ?? '', { tempDir: work })).text;

@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { ClubError, clubMemberId } from './club-store.mjs';
+import { MEMORY_LIMIT_MB, TIME_LIMIT_MS, explicitLimits, validateLimits } from './problem-limits.mjs';
 
 const LANGUAGES = ['c', 'cpp', 'java', 'python', 'javascript'];
 const ID = /^[0-9a-f]{24}$/;
@@ -34,6 +35,8 @@ function validateDraft(value) {
       !['tokens', 'lines'].includes(value.compare)) {
     fail(400, '제목·설명·난이도·예제 1~3개·비공개 테스트 5~7개와 기준 답안을 확인해 주세요.');
   }
+  try { validateLimits(value); }
+  catch { fail(400, `시간 제한은 ${TIME_LIMIT_MS.min}~${TIME_LIMIT_MS.max}ms, 메모리 제한은 ${MEMORY_LIMIT_MB.min}~${MEMORY_LIMIT_MB.max}MB 정수로 입력해 주세요.`); }
   const cases = [...value.examples, ...value.tests];
   if (cases.some(item => !item || typeof item !== 'object' || Array.isArray(item) ||
       typeof item.stdin !== 'string' || typeof item.expected !== 'string' ||
@@ -48,6 +51,7 @@ function validateDraft(value) {
     examples: value.examples.map(({ stdin, expected }) => ({ stdin, expected })),
     tests: value.tests.map(({ stdin, expected }) => ({ stdin, expected })),
     reference: { lang: value.reference.lang, code: value.reference.code }, compare: value.compare,
+    ...explicitLimits(value),
   };
 }
 
@@ -108,6 +112,7 @@ function publicExercise(proposal) {
     chapter: {}, statement: draft.statement, inputSpec: draft.inputSpec, outputSpec: draft.outputSpec,
     examples: draft.examples.map(({ stdin, expected }) => ({ stdin, expected })),
     tests: [], mode: 'stdio', starter: {}, solution: {}, explain: '', hints: [], compare: draft.compare,
+    ...explicitLimits(draft),
   };
 }
 
@@ -116,6 +121,7 @@ function judgeProblem(proposal) {
     langs: [...LANGUAGES],
     cases: [...proposal.draft.examples, ...proposal.draft.tests].map(({ stdin, expected }) => ({ stdin, expected })),
     compare: proposal.draft.compare,
+    ...explicitLimits(proposal.draft),
   };
 }
 

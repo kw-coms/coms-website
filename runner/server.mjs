@@ -9,6 +9,7 @@ import { runCode, runnerHealthy } from './run.mjs';
 import { createRunQueue, createRateLimiter, createDenyList, createInflight, normalizeIp, QUEUE_TIMEOUT } from './limits.mjs';
 import { buildNumberedCode, gradeNumberedOutput, submissionVerdict, loadNumberedProblems, matchesOutput, outputDigest } from './numbered-judge.mjs';
 import { loadHiddenCases } from './hidden-cases.mjs';
+import { explicitLimits } from './problem-limits.mjs';
 import { createJudgeProgress } from './judge-progress.mjs';
 import { ClubError, createClubStore } from './club-store.mjs';
 import { createClubBattles } from './club-battles.mjs';
@@ -263,6 +264,7 @@ export function createRunnerServer({
             lang: body.lang,
             code: buildNumberedCode(numbered, body.lang, body.code),
             tests: numbered.cases.map(entry => entry.stdin),
+            ...(explicitLimits(numbered) ? { limits: explicitLimits(numbered) } : {}),
             ...(hidden ? { judge: {
               hiddenCount: hidden.cases.length,
               hidden: () => hidden.inputs(),

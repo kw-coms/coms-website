@@ -139,6 +139,49 @@ test('hidden cases: inputs regenerate here; linear Python passes, quadratic Pyth
   assert.ok(quadratic.verdicts.slice(visible).includes('timeout'), JSON.stringify(quadratic.verdicts));
 });
 
+// Per-problem limits through the real sandbox: the visible cases of a problem that sets its own limits run under them.
+const limited = async (lang, code, limits, input = '') => {
+  const problem = { langs: [lang], cases: [{ stdin: input, expected: 'ok' }] };
+  const grade = gradeNumberedOutput(problem, await runCode({ lang, code, tests: [input], limits }));
+  return { grade, verdicts: grade.verdicts };
+};
+const spin = {
+  c: '#include <stdio.h>\nint main(void){volatile unsigned long x=0;for(unsigned long i=0;i<4000000000UL;i++)x+=i;puts("ok");return 0;}',
+  python: 'x=0\nfor i in range(10**9):\n    x+=i\nprint("ok")',
+};
+const fast = { c: '#include <stdio.h>\nint main(void){puts("ok");return 0;}', python: 'print("ok")' };
+for (const lang of ['c', 'python']) {
+  test(`${lang}: a 250 ms time limit ends a busy loop as 시간 초과 and still passes a quick program`, options(lang), async () => {
+    const started = Date.now();
+    assert.deepEqual((await limited(lang, spin[lang], { timeLimitMs: 250 })).verdicts, ['timeout']);
+    // The budget is CPU 250 ms (x3 for Python) plus up to one 100 ms poll, wall +1 s: well under the old 2-3 s.
+    assert.ok(Date.now() - started < 3000, `took ${Date.now() - started} ms`);
+    assert.deepEqual((await limited(lang, fast[lang], { timeLimitMs: 250 })).verdicts, ['correct']);
+  });
+}
+test('C: allocating past a 32 MB memory limit is 메모리 초과 (checked malloc), and a small allocation still passes', options('c'), async () => {
+  const alloc = mb => `#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nint main(void){char*p=malloc(${mb}UL<<20);if(!p){perror("malloc");return 1;}memset(p,1,${mb}UL<<20);puts("ok");return 0;}`;
+  assert.deepEqual((await limited('c', alloc(64), { memoryLimitMb: 32 })).verdicts, ['memory']);
+  assert.deepEqual((await limited('c', alloc(16), { memoryLimitMb: 32 })).verdicts, ['correct']);
+  assert.deepEqual((await limited('c', alloc(64), {})).verdicts, ['correct']); // no limit: today's 256 MiB
+});
+test('C++: std::bad_alloc past a 32 MB limit is 메모리 초과', options('cpp'), async () => {
+  const code = '#include <iostream>\n#include <vector>\nint main(){std::vector<char> v(64u<<20,1);std::cout<<"ok";}';
+  assert.deepEqual((await limited('cpp', code, { memoryLimitMb: 32 })).verdicts, ['memory']);
+});
+test('Python: MemoryError past a 32 MB limit is 메모리 초과; JavaScript and Java heaps scale down', options('python'), async () => {
+  assert.deepEqual((await limited('python', 'x=bytearray(100*1024*1024)\nprint("ok")', { memoryLimitMb: 32 })).verdicts, ['memory']);
+  assert.deepEqual((await limited('python', 'x=bytearray(8*1024*1024)\nprint("ok")', { memoryLimitMb: 32 })).verdicts, ['correct']);
+  assert.deepEqual((await limited('python', 'x=bytearray(100*1024*1024)\nprint("ok")', {})).verdicts, ['correct']);
+  if (existsSync(tools.javascript)) {
+    assert.deepEqual((await limited('javascript', 'const a=[];for(let i=0;i<1e9;i++)a.push({i,s:"x".repeat(100)});console.log("ok")', { memoryLimitMb: 32 })).verdicts, ['memory']);
+  }
+  if (existsSync(tools.java)) {
+    const java = 'public class Main{public static void main(String[] a){java.util.List<long[]> l=new java.util.ArrayList<>();for(;;)l.add(new long[1<<20]);}}';
+    assert.deepEqual((await limited('java', java, { memoryLimitMb: 32 })).verdicts, ['memory']);
+  }
+});
+
 test('C: real compiler error with source diagnostic', options('c'), async () => {
   const r = await run('c', 'int main(void) { return unknown; }');
   assert.equal(r.ok, false); assert.equal(r.stage, 'compile'); assert.ok(r.diagnostics.length > 0); assert.ok(r.diagnostics[0].hintKo);

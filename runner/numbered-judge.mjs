@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { validateLimits } from './problem-limits.mjs';
 
 const supported = new Set(['c', 'cpp', 'java', 'python', 'javascript']);
 const inputBytes = value => Buffer.byteLength(value, 'utf8');
@@ -74,6 +75,7 @@ export function loadNumberedProblems(file) {
         problem.cases.reduce((sum, entry) => sum + inputBytes(entry.stdin), 0) > 32 * 1024) {
       throw new Error(`Invalid numbered problem ${number}`);
     }
+    try { validateLimits(problem); } catch (error) { throw new Error(`Invalid numbered problem ${number}: ${error.message}`); }
   }
   return bank;
 }
@@ -98,7 +100,7 @@ export function gradeNumberedOutput(problem, output, hidden = 0) {
     if (!run || run.skipped) return 'skipped';
     if (run.timedOut) return 'timeout';
     if (run.truncated) return 'truncated';
-    if (run.exitCode !== 0 || run.signal) return 'runtime';
+    if (run.exitCode !== 0 || run.signal) return run.memory === true ? 'memory' : 'runtime';
     if (index >= problem.cases.length) return run.passed === true ? 'correct' : 'wrong';
     return matchesOutput(run.stdout ?? '', problem.cases[index].expected, problem.compare) ? 'correct' : 'wrong';
   });
@@ -117,7 +119,7 @@ export function gradeNumberedOutput(problem, output, hidden = 0) {
   };
 }
 
-const FAILURE_VERDICTS = { timeout: 'timeout', runtime: 'runtime', truncated: 'truncated', wrong: 'wrong' };
+const FAILURE_VERDICTS = { timeout: 'timeout', memory: 'memory', runtime: 'runtime', truncated: 'truncated', wrong: 'wrong' };
 
 export function submissionVerdict(judge) {
   if (judge.compileError) return 'compile';
