@@ -48,7 +48,7 @@ class StudyLessonControllerTest {
                 .andExpect(status().isUnauthorized());
 
         Cookie associate = member("2099000018", Member.Role.ASSOCIATE);
-        for (String id : new String[]{"web", "arduino", "c", "java", "python", "sql", "app", "git", "prompt", "security", "web-hacking", "app-hacking", "system-hacking", "pwnable", "reversing", "log-analysis", "forensics", "misc"}) {
+        for (String id : new String[]{"web", "arduino", "c", "java", "python", "sql", "app", "git", "prompt", "security", "web-hacking", "app-hacking", "system-hacking", "pwnable", "reversing", "log-analysis", "forensics", "misc", "cs-basics", "linux-basics"}) {
             mvc.perform(get("/api/study-lessons/{id}", id).cookie(associate))
                     .andExpect(status().isOk())
                     .andExpect(header().string("Cache-Control", containsString("no-store")))

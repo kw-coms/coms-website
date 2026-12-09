@@ -86,6 +86,22 @@ export const STUDIES: Study[] = [
     progressKey: 'coms-prompt-study-progress',
   },
   {
+    id: 'cs-basics',
+    title: '컴퓨터 기초',
+    subtitle: '비트 · 인코딩 · 메모리',
+    description: '2진수·16진수와 비트 연산, 정수 표현, 엔디언, 문자 인코딩, 메모리와 운영체제 개념을 파이썬과 C로 확인합니다.',
+    tags: ['기초', 'CTF'],
+    progressKey: 'coms-cs-basics-study-progress',
+  },
+  {
+    id: 'linux-basics',
+    title: '리눅스 기초',
+    subtitle: '셸 · 권한 · 파이프',
+    description: '터미널에서 파일과 권한, 프로세스, 파이프와 텍스트 도구, SSH를 다루고 실습 환경을 직접 만듭니다.',
+    tags: ['리눅스', 'CTF'],
+    progressKey: 'coms-linux-basics-study-progress',
+  },
+  {
     id: 'security',
     title: '보안 기초',
     subtitle: '웹 · 권한 · 운영',

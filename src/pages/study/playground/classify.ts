@@ -106,7 +106,7 @@ const NEEDS_STDIN: Record<string, RegExp> = {
 export const needsStdin = (lang: BlockLang, code: string) => !!NEEDS_STDIN[lang]?.test(stripLiterals(code, lang))
 
 /** Lessons whose blocks are a mix of Python, shell, HTTP and logs: the language is sniffed per block. */
-const MIXED_PAGES = new Set<string>(['web-hacking', 'app-hacking', 'system-hacking', 'pwnable', 'log-analysis', 'forensics', 'misc', 'reversing'])
+const MIXED_PAGES = new Set<string>(['web-hacking', 'app-hacking', 'system-hacking', 'pwnable', 'log-analysis', 'forensics', 'misc', 'reversing', 'cs-basics', 'linux-basics'])
 function pageDefault(page: string): BlockLang | null {
   return page === 'web' || MIXED_PAGES.has(page) ? null : (page as BlockLang)
 }
