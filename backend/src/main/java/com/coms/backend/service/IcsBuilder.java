@@ -67,9 +67,10 @@ public final class IcsBuilder {
     /** RFC 5545 3.3.11: backslash, semicolon, comma and line breaks. */
     public static String escape(String value) {
         if (value == null) return "";
-        // Control characters other than line breaks are not allowed in TEXT (RFC 5545 3.3.11).
-        return value.replaceAll("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]", "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
-                .replace("\r\n", "\\n").replace("\r", "\\n").replace("\n", "\\n");
+        // Line breaks are escaped first; then the control characters RFC 5545 3.3.11 forbids in TEXT are dropped.
+        return value.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
+                .replace("\r\n", "\\n").replace("\r", "\\n").replace("\n", "\\n")
+                .replaceAll("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]", "");
     }
 
     /** Folds at 75 octets (CRLF + space), never splitting a UTF-8 sequence. */

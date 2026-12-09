@@ -102,7 +102,8 @@ public class StudyAttendanceService {
         StudySession round = require(groupId, sessionId, actor);
         requireAttendanceDate(round);
         attendance.openStudy(round.getId(), attendanceTitle(group, round), request.minutes(), actor);
-        Set<String> studentIds = new java.util.HashSet<>(access.fullMemberIds(groupId));
+        Set<String> studentIds = group.getKind() == StudyGroup.Kind.CLUB ? new java.util.HashSet<>(access.fullMemberIds(groupId))
+                : access.approvedMembers(groupId).stream().map(StudyGroupMember::getStudentId).collect(Collectors.toCollection(java.util.HashSet::new));
         studentIds.removeAll(banned.activeBansAmong(studentIds));
         String url = (group.getKind() == StudyGroup.Kind.CLUB ? "/groups/" : "/study/groups/") + groupId;
         notifications.notifyStudyMembersAt(studentIds, actor, url, group.getName() + " " + round.getRoundNo() + "회 출석이 열렸습니다.");

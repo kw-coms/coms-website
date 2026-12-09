@@ -20,6 +20,11 @@ class IcsBuilderTest {
     }
 
     @Test
+    void aControlCharacterBetweenCrAndLfStillGivesTwoLineBreaks() {
+        assertThat(IcsBuilder.escape("a\r\u000B\nb")).isEqualTo("a\\n\\nb");
+    }
+
+    @Test
     void controlCharactersAreStrippedButLineBreaksAndTabsStay() {
         assertThat(IcsBuilder.escape("a\u0000b\u0007c\u001Fd\u007Fe\tf\r\ng")).isEqualTo("abcde\tf\\ng");
     }

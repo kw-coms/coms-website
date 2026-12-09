@@ -41,6 +41,7 @@ class GroupCustomPollIntegrationTest {
     private static final String OTHER = "2026121003";
     private static final String ASSOCIATE = "2026121004";
     private static final String OFFICER = "2026121005";
+    private static final String PENDING_ID = "2026121006";
     @Autowired MockMvc mvc;
     @Autowired JwtTokenProvider tokens;
     @Autowired MemberRepository members;
@@ -435,6 +436,12 @@ class GroupCustomPollIntegrationTest {
         }
         mvc.perform(get(base + "/attendance/rates").cookie(cookie(MEMBER))).andExpect(status().isForbidden());
         mvc.perform(get(base + "/attendance/rates").cookie(cookie(LEADER))).andExpect(status().isOk());
+        // a pending applicant is an outsider too
+        save(PENDING_ID, Member.Role.USER);
+        join(group, PENDING_ID, null);
+        memberRows.findByGroupIdAndStudentId(group, PENDING_ID).orElseThrow().setStatus(com.coms.backend.domain.StudyGroupMember.Status.PENDING);
+        memberRows.flush();
+        strangerGets404(base, round, PENDING_ID);
         // a former member is an outsider too
         memberRows.findByGroupIdAndStudentId(group, MEMBER).orElseThrow().setStatus(com.coms.backend.domain.StudyGroupMember.Status.REMOVED);
         memberRows.flush();
@@ -446,8 +453,15 @@ class GroupCustomPollIntegrationTest {
         for (String path : new String[]{"/sessions", "/sessions/" + round, "/sessions/" + round + "/attendance/roster", "/attendance/rates", "/attendance/rates.csv"}) {
             mvc.perform(get(base + path).cookie(cookie(who))).andExpect(status().isNotFound());
         }
-        mvc.perform(post(base + "/sessions/" + round + "/attendance/open").cookie(cookie(who)).header("Origin", ORIGIN)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"minutes\":30}")).andExpect(status().isNotFound());
+        String body = "{\"date\":\"" + LocalDate.now() + "\",\"topic\":\"x\",\"version\":0}";
+        mvc.perform(post(base + "/sessions").cookie(cookie(who)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isNotFound());
+        mvc.perform(put(base + "/sessions/" + round).cookie(cookie(who)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isNotFound());
+        for (String action : new String[]{"open", "close"}) {
+            mvc.perform(post(base + "/sessions/" + round + "/attendance/" + action).cookie(cookie(who)).header("Origin", ORIGIN)
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"minutes\":30}")).andExpect(status().isNotFound());
+        }
     }
 
     @Test void anAlreadyIssuedFeedAddressLosesGroupEventsWhenTheMemberLeavesIsDemotedOrBanned() throws Exception {
