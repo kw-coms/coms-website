@@ -6,6 +6,7 @@ import { APPEARANCE_THEMES, normalizeHex, scrollToTopInstant, type AppearanceThe
 import { isFullPageLink } from '../utils/fullPageLink'
 import { useAuth } from '../contexts/useAuth'
 import MemberLock from './MemberLock'
+import { useAskObstacle } from './ask/askObstacles'
 import { startSiteTour } from './tour/tourState'
 import { setPerfPreference, usePerfState, type PerfPreference } from '../utils/perfMode'
 import { setHomeLayout, useHomeLayout, type HomeLayout } from '../utils/homeLayout'
@@ -80,6 +81,7 @@ export default function AppearanceControl({
   fontSelectionLocked?: boolean
   onOpenAccountSettings?: () => void
 }) {
+  useAskObstacle()
   const accent = normalizeHex(accentColor)
   const isDark = themeMode === 'dark'
   const selectedTheme = APPEARANCE_THEMES.find((choice) => choice.value === appearanceTheme) ?? APPEARANCE_THEMES[0]

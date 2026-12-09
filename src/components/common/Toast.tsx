@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useAskObstacle } from '../ask/askObstacles'
 
 // ─── Lightweight, dependency-free toast ──────────────────────────────────────
 // Theme-aware (reuses --app-* tokens), slides in from the top-right and
@@ -94,6 +95,8 @@ export function ToastHost() {
       listeners.delete(setItems)
     }
   }, [])
+
+  useAskObstacle(items.length > 0)
 
   if (typeof document === 'undefined' || items.length === 0) return null
 

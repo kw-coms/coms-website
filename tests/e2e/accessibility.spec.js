@@ -161,6 +161,29 @@ test('community post detail has no serious or critical accessibility violations'
   await assertNoSeriousViolations(page)
 })
 
+// Tab and Shift+Tab cycle inside the two modal dialogs, Escape closes from any field, and focus returns to the opener.
+for (const [name, opener] of [['report dialog', '신고'], ['confirm dialog', '삭제']]) {
+  test(`community ${name} traps Tab, closes with Escape and returns focus`, async ({ page }) => {
+    await mockAdminApis(page)
+    await mockCommunity(page)
+    await page.goto('/community/77')
+    const trigger = page.getByRole('button', { name: opener, exact: true })
+    await expect(trigger).toBeVisible()
+    await trigger.click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    const inside = () => dialog.evaluate((element) => element.contains(document.activeElement))
+    await expect.poll(inside).toBe(true)
+    for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
+      await page.keyboard.press(key)
+      expect(await inside(), `focus stays in the dialog after ${key}`).toBe(true)
+    }
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(trigger).toBeFocused()
+  })
+}
+
 // The quick-jump dialog with results from more than one kind of place. The titles are made up.
 for (const theme of ['dark', 'light']) {
   test(`quick jump dialog has no serious or critical accessibility violations (${theme} theme)`, async ({ page }) => {

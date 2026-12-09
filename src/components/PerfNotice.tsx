@@ -1,4 +1,5 @@
 import { OPEN_APPEARANCE_EVENT } from './AppearanceControl'
+import { useAskObstacle } from './ask/askObstacles'
 import { dismissPerfNotice, usePerfState } from '../utils/perfMode'
 
 // Shown once when "auto" turned the lite look on. The live region is always mounted: a region
@@ -6,6 +7,7 @@ import { dismissPerfNotice, usePerfState } from '../utils/perfMode'
 export default function PerfNotice() {
   const { autoLite, preference, mode, reason, noticeDismissed } = usePerfState()
   const show = autoLite && preference === 'auto' && mode === 'lite' && !noticeDismissed
+  useAskObstacle(show)
 
   const openSettings = () => {
     dismissPerfNotice()

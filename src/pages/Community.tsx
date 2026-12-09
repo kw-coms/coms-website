@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useScrollReveal } from '../hooks/useScrollReveal'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { confirmEditorLeave } from '../hooks/useEditorDraft'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
 } from 'lucide-react'
@@ -60,6 +60,9 @@ export default function Community({ onBack }: { onBack: () => void }) {
   const [mode, setMode] = useState('list')
   const [deletedLoading, setDeletedLoading] = useState(false)
   const [detailLoading, setDetailLoading] = useState(false)
+  // A failed load of /community/:id is not "no such post": only a 404 goes back to the list.
+  const [detailError, setDetailError] = useState(null)
+  const [detailRetry, setDetailRetry] = useState(0)
   const [deletedError, setDeletedError] = useState('')
   // The board view starts from the list URL and is written back to it (below). This page
   // remounts whenever the path changes, so with the view in component state alone, opening a
@@ -191,6 +194,7 @@ export default function Community({ onBack }: { onBack: () => void }) {
     const numId = Number(urlId)
     if (isNaN(numId)) { navigate('/community', { replace: true }); return }
     setDetailLoading(true)
+    setDetailError(null)
     resetCommentSession()
     let mounted = true
     Promise.all([
@@ -207,11 +211,15 @@ export default function Community({ onBack }: { onBack: () => void }) {
           if (targetId) document.getElementById(targetId)?.scrollIntoView({ block: 'center' })
         }, 60)
       })
-      .catch(() => { if (mounted) navigate('/community', { replace: true }) })
+      .catch((err) => {
+        if (!mounted) return
+        if (err?.status === 404 || err?.status === 410) navigate('/community', { replace: true })
+        else { setDetailError(err?.message || '잠시 후 다시 시도해 주세요.'); setMode('detail') }
+      })
       .finally(() => { if (mounted) setDetailLoading(false) })
     return () => { mounted = false }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlId, deletedViewRequested])
+  }, [urlId, deletedViewRequested, detailRetry])
 
   // Kept in the address bar with `replace`, not pushed: paging and typing a search must not
   // each add a step to the Back button. Local state stays the source for the inputs — router
@@ -558,7 +566,11 @@ export default function Community({ onBack }: { onBack: () => void }) {
           </>
         )}
 
-        {mode === 'detail' && (
+        {mode === 'detail' && detailError && !detailLoading && (
+          <ErrorState className="m-4 sm:m-8" title="글을 불러오지 못했습니다." message={<>{detailError} <Link to="/community" className="font-bold underline">목록으로</Link></>} onRetry={() => setDetailRetry((n) => n + 1)} />
+        )}
+
+        {mode === 'detail' && !(detailError && !detailLoading) && (
           <CommunityDetailView
             currentPost={currentPost}
             detailLoading={detailLoading}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useModalFocus } from '../../hooks/useModalFocus'
 
 // ─── Dependency-free confirm / prompt modal ──────────────────────────────────
 // Promise-based replacement for window.confirm / window.prompt: non-blocking,
@@ -86,23 +87,12 @@ function DialogCard({ state }: { state: ConfirmState }) {
   const [value, setValue] = useState(() => state.defaultValue ?? '')
   const inputRef = useRef<HTMLInputElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
-  const restoreFocusRef = useRef<HTMLElement | null>(null)
-
-  // Move focus into the dialog on open, return it to the trigger on unmount.
-  useEffect(() => {
-    restoreFocusRef.current = (document.activeElement as HTMLElement) ?? null
-    const frame = requestAnimationFrame(() => {
-      if (isPrompt) inputRef.current?.focus()
-      else confirmRef.current?.focus()
-    })
-    return () => {
-      cancelAnimationFrame(frame)
-      restoreFocusRef.current?.focus?.()
-    }
-  }, [isPrompt])
 
   const confirmDisabled = isPrompt && state.required === true && !value.trim()
   const onCancel = () => settle(isPrompt ? null : false)
+  // Focus moves in on open (the field or the confirm button), Tab cycles inside, Escape cancels
+  // from anywhere in the dialog, and focus returns to the opener on unmount.
+  const dialogRef = useModalFocus(true, onCancel, { initialFocusRef: isPrompt ? inputRef : confirmRef })
   const onConfirm = () => {
     if (confirmDisabled) return
     settle(isPrompt ? value : true)
@@ -121,12 +111,7 @@ function DialogCard({ state }: { state: ConfirmState }) {
         role="dialog"
         aria-modal="true"
         aria-label={state.title || state.message}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.stopPropagation()
-            onCancel()
-          }
-        }}
+        ref={dialogRef}
       >
         {state.title && <p className="coms-confirm-title">{state.title}</p>}
         <p className="coms-confirm-message">{state.message}</p>
