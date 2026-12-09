@@ -87,12 +87,14 @@ class MemberRewardIntegrationTest {
         officer = member(OFFICER, "운영진", Member.Role.OFFICER);
     }
 
-    /** The three plain backgrounds and the 21 club identity ones (city-night ... char-senior-seminar). */
+    /** The three plain backgrounds and the 29 club identity ones (city-night ... campus-mascots-lawn). */
     private static final List<String> FREE_BACKGROUNDS = List.of("bg:plain", "bg:grid", "bg:dots",
             "bg:city-night", "bg:sunrise", "bg:nebula", "bg:wave", "bg:blossom", "bg:snow", "bg:desk-night",
             "bg:logo-blueprint", "bg:logo-hologram-desk", "bg:logo-monument-plaza", "bg:logo-neon-clubroom", "bg:logo-pattern-navy", "bg:logo-rooftop-sign",
             "bg:mascot-a-whiteboard", "bg:mascot-b-trophy", "bg:mascot-c-library", "bg:mascot-group-clubroom", "bg:mascot-trio-rooftop",
-            "bg:char-allnighter", "bg:char-hardware-workbench", "bg:char-senior-seminar");
+            "bg:char-allnighter", "bg:char-hardware-workbench", "bg:char-senior-seminar",
+            "bg:campus-plaza-cartoon", "bg:campus-plaza-sunset", "bg:campus-plaza-pixel", "bg:campus-plaza-snow",
+            "bg:campus-night", "bg:campus-diorama", "bg:campus-spring", "bg:campus-mascots-lawn");
 
     @Test void everyFreeBackgroundCanBeEquippedByAnyMember() throws Exception {
         for (String id : FREE_BACKGROUNDS) {
