@@ -87,6 +87,8 @@ assert.doesNotMatch(frontend.slice(frontend.indexOf('depends_on:')), /coms-study
 const volumes = compose.slice(compose.indexOf('\nvolumes:'))
 assert.match(volumes, /name: \$\{RUNNER_SOCKET_VOLUME:-coms-study-runner-socket\}/)
 assert.match(volumes, /name: \$\{RUNNER_STATE_VOLUME:-coms-study-runner-state\}/)
+// The runner's state exists only on that volume, so the daily backup has to read it.
+assert.match(compose.slice(compose.indexOf('  db-backup:'), compose.indexOf('  coms-backend:')), /study-runner-state:\/runner-state:ro$/m)
 assert.match(volumes, /type: tmpfs/)
 
 // Deploy: handled by the same warn-only sidecar steps as the Circuit Lab compiler.
