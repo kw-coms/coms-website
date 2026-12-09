@@ -189,6 +189,22 @@ jobs:
               git reset --hard FETCH_HEAD
             fi
 
+            # The profile background art directory (COMS_REWARD_ART_DIR, default ../coms-reward-art) must live
+            # outside the checkout: `git clean -x` below would delete it. Refuse before cleaning anything.
+            ART_DIR="$(sed -n 's/^COMS_REWARD_ART_DIR=//p' .env 2>/dev/null | tail -n 1)"
+            ART_DIR="${ART_DIR%\"}"
+            ART_DIR="${ART_DIR#\"}"
+            ART_DIR="${ART_DIR:-../coms-reward-art}"
+            case "$ART_DIR" in /*) ART_ABS="$ART_DIR" ;; *) ART_ABS="$DEPLOY_PATH/$ART_DIR" ;; esac
+            ART_ABS="$(realpath -m "$ART_ABS")"
+            CHECKOUT_ABS="$(realpath "$DEPLOY_PATH")"
+            case "$ART_ABS/" in
+              "$CHECKOUT_ABS"/*)
+                echo "Refusing deploy: COMS_REWARD_ART_DIR ($ART_DIR -> $ART_ABS) is inside the checkout $CHECKOUT_ABS, and the deploy's git clean would delete the background art. Put it outside, e.g. ../coms-reward-art." >&2
+                exit 1
+                ;;
+            esac
+
             # Keep only persistent secrets/data; remove every other untracked or ignored build artifact.
             # secrets/ holds the optional Firebase service-account file mounted by docker-compose.yml.
             # member-media/ holds the members-only photos mounted into coms-frontend (git-ignored, so
@@ -222,6 +238,14 @@ jobs:
             if [ -z "$(find "$MEDIA_PATH" -type f -print -quit 2>/dev/null)" ]; then
               echo "::warning::Members-only photo directory $MEDIA_PATH is missing or empty. /activities photos will not load for members until the files are uploaded (put them in $MEDIA_PATH, world-readable: chmod -R a+rX)." >&2
               echo "WARNING: $MEDIA_PATH has no photos; /activities photos will not load for members." >&2
+            fi
+
+            # Profile background art lives outside the checkout, like the backups (docker-compose.yml mounts
+            # COMS_REWARD_ART_DIR, default ../coms-reward-art, at /reward-art/). A missing or empty directory
+            # does not stop the deploy either: members just see the tinted gradient instead of the pictures.
+            if [ -z "$(cd "$DEPLOY_PATH" && find "$ART_DIR" -type f -print -quit 2>/dev/null)" ]; then
+              echo "::warning::Profile background art directory $ART_DIR (relative to $DEPLOY_PATH) is missing or empty. Profile backgrounds will show only their gradient until the files are uploaded (bg/<name>.webp, world-readable: chmod -R a+rX)." >&2
+              echo "WARNING: $ART_DIR has no background art; profile backgrounds will show only their gradient." >&2
             fi
 
             # Backups live outside the checkout (docker-compose.yml mounts the same directory

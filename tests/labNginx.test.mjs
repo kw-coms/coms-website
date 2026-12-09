@@ -128,3 +128,16 @@ assert.match(readFileSync(new URL('../.dockerignore', import.meta.url), 'utf8'),
 assert.match(nginx, /^limit_req_zone \$binary_remote_addr zone=member_media_ip:10m rate=600r\/m;/m)
 assert.match(nginx, /^limit_req_zone \$member_media_global zone=member_media:64k rate=3000r\/m;/m)
 assert.doesNotMatch(memberMedia, /zone=lab_pre/, 'photos must not spend the Lab compile budget')
+
+// Profile background art: the same contract as the photos, on its own zones, from a directory outside the checkout.
+const rewardArt = block('location ^~ /reward-art/ {')
+for (const part of [/auth_request \/lab\/_auth;/, /alias \/usr\/share\/nginx\/reward-art\/;/, /disable_symlinks on;/, /try_files \$uri =404;/,
+  /add_header Cache-Control "private, no-cache" always;/, /add_header X-Robots-Tag "noindex" always;/,
+  /limit_req zone=reward_art_ip burst=200 nodelay;/, /limit_req zone=reward_art burst=600 nodelay;/, /limit_req_status 429;/, /security-headers-common\.conf/]) {
+  assert.match(rewardArt, part)
+}
+assert.doesNotMatch(rewardArt, /autoindex\s+on/, 'no directory listing')
+assert.ok(rewardArt.indexOf('limit_req zone=reward_art_ip') < rewardArt.indexOf('auth_request'), 'rate-limit before the auth subrequest')
+assert.match(compose, /^\s+- \$\{COMS_REWARD_ART_DIR:-\.\.\/coms-reward-art\}:\/usr\/share\/nginx\/reward-art:ro$/m)
+assert.match(nginx, /^limit_req_zone \$binary_remote_addr zone=reward_art_ip:10m rate=600r\/m;/m)
+assert.match(nginx, /^limit_req_zone \$reward_art_global zone=reward_art:64k rate=3000r\/m;/m)

@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.OptionalInt;
+
 /**
  * Member profiles, photos and rewards: any member reads a profile and its photo; the signed-in member edits only
  * their own (there is no path for another's), and only they see every reward with its progress.
@@ -37,13 +39,14 @@ public class MemberProfileController {
     @PreAuthorize("hasRole('ASSOCIATE')")
     @GetMapping("/api/members/{studentId}/profile")
     public ResponseEntity<Profile> getMemberProfile(@PathVariable String studentId, Authentication auth) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(profiles.get(auth.getName(), studentId));
+        OptionalInt algo = profiles.exists(studentId) ? rewards.algoCount(studentId) : OptionalInt.empty();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(profiles.get(auth.getName(), studentId, algo));
     }
 
     @PreAuthorize("hasRole('ASSOCIATE')")
     @PutMapping("/api/members/me/profile")
     public ResponseEntity<Profile> updateMyMemberProfile(@Valid @RequestBody UpdateRequest request, Authentication auth) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(profiles.update(auth.getName(), request));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(profiles.update(auth.getName(), request, rewards.algoCount(auth.getName())));
     }
 
     @PreAuthorize("hasRole('ASSOCIATE')")
@@ -70,13 +73,13 @@ public class MemberProfileController {
     @PreAuthorize("hasRole('ASSOCIATE')")
     @GetMapping("/api/members/me/rewards")
     public ResponseEntity<MemberRewardDto.Rewards> getMyRewards(Authentication auth) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(rewards.mine(auth.getName()));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(rewards.mine(auth.getName(), rewards.algoCount(auth.getName())));
     }
 
     @PreAuthorize("hasRole('ASSOCIATE')")
     @PutMapping("/api/members/me/rewards/equip")
     public ResponseEntity<MemberRewardDto.Rewards> equipMyRewards(@Valid @RequestBody MemberRewardDto.EquipRequest request, Authentication auth) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(rewards.equip(auth.getName(), request));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(rewards.equip(auth.getName(), request, rewards.algoCount(auth.getName())));
     }
 
     @PreAuthorize("hasRole('ASSOCIATE')")

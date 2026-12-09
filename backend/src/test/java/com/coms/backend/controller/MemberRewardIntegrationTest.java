@@ -6,6 +6,7 @@ import com.coms.backend.repository.NotificationRepository;
 import com.coms.backend.security.JwtTokenProvider;
 import com.coms.backend.service.AdminService;
 import com.coms.backend.service.CtfCatalog;
+import com.coms.backend.service.JudgeSolveClient;
 import com.coms.backend.service.MemberAvatarService;
 import com.coms.backend.service.MemberRewardService;
 import com.coms.backend.service.StorageService;
@@ -22,6 +23,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -32,13 +34,17 @@ import java.io.ByteArrayOutputStream;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.OptionalInt;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -76,31 +82,111 @@ class MemberRewardIntegrationTest {
     @Autowired MemberAvatarService avatarService;
     @Autowired MemberRewardService rewardService;
     @MockitoBean CtfCatalog catalog;
+    @MockitoBean JudgeSolveClient judge;
 
     Cookie owner;
     Cookie other;
     Cookie officer;
 
     @BeforeEach void members() {
+        when(judge.solvedCount(anyString())).thenReturn(OptionalInt.of(0));
         owner = member(OWNER, "보상 주인", Member.Role.USER);
         other = member(OTHER, "다른 회원", Member.Role.ASSOCIATE);
         officer = member(OFFICER, "운영진", Member.Role.OFFICER);
     }
 
-    /** The three plain backgrounds and the 29 club identity ones (city-night ... campus-mascots-lawn). */
+    /** (명세 변경) Only these 11 are free; the other club art unlocks with attendance, solved problems and other activity. */
     private static final List<String> FREE_BACKGROUNDS = List.of("bg:plain", "bg:grid", "bg:dots",
-            "bg:city-night", "bg:sunrise", "bg:nebula", "bg:wave", "bg:blossom", "bg:snow", "bg:desk-night",
-            "bg:logo-blueprint", "bg:logo-hologram-desk", "bg:logo-monument-plaza", "bg:logo-neon-clubroom", "bg:logo-pattern-navy", "bg:logo-rooftop-sign",
-            "bg:mascot-a-whiteboard", "bg:mascot-b-trophy", "bg:mascot-c-library", "bg:mascot-group-clubroom", "bg:mascot-trio-rooftop",
-            "bg:char-allnighter", "bg:char-hardware-workbench", "bg:char-senior-seminar",
-            "bg:campus-plaza-cartoon", "bg:campus-plaza-sunset", "bg:campus-plaza-pixel", "bg:campus-plaza-snow",
-            "bg:campus-night", "bg:campus-diorama", "bg:campus-spring", "bg:campus-mascots-lawn");
+            "bg:city-night", "bg:sunrise", "bg:wave", "bg:blossom", "bg:snow", "bg:logo-pattern-navy", "bg:campus-plaza-cartoon", "bg:campus-spring");
 
     @Test void everyFreeBackgroundCanBeEquippedByAnyMember() throws Exception {
         for (String id : FREE_BACKGROUNDS) {
             equip(owner, "[]", id).andExpect(status().isOk()).andExpect(jsonPath("$.background").value(id));
         }
         equip(owner, "[]", "bg:city-nigh").andExpect(status().isBadRequest());
+        // (명세 변경) Art that was free before now needs its condition.
+        equip(owner, "[]", "bg:desk-night").andExpect(status().isBadRequest());
+    }
+
+    @Test void attendanceUnlocksBackgroundsByCount() throws Exception {
+        checkIns(5);
+        mvc.perform(get("/api/members/me/rewards").cookie(owner))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:logo-monument-plaza')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:campus-plaza-snow')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:campus-plaza-sunset')].unlocked").value(false))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:campus-plaza-sunset')].progress.current").value(5))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:campus-plaza-sunset')].progress.target").value(20));
+        equip(owner, "[]", "bg:campus-plaza-snow").andExpect(status().isOk()).andExpect(jsonPath("$.background").value("bg:campus-plaza-snow"));
+        equip(owner, "[]", "bg:campus-plaza-sunset").andExpect(status().isBadRequest());
+    }
+
+    @Test void solvedAlgorithmProblemsUnlockBackgroundsAndBadges() throws Exception {
+        when(judge.solvedCount(OWNER)).thenReturn(OptionalInt.of(30));
+        mvc.perform(get("/api/members/me/rewards").cookie(owner))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:campus-plaza-pixel')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:desk-night')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:logo-blueprint')].unlocked").value(false))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:logo-blueprint')].progress.current").value(30))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:logo-blueprint')].progress.target").value(50))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:logo-blueprint')].kind").value("ALGO"))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'algo-count:10')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'algo-count:10')].artKey").value("badge:algo-count:10"))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'algo-count:50')].unlocked").value(false));
+        equip(owner, "[\"algo-count:10\"]", "bg:desk-night").andExpect(status().isOk());
+        equip(owner, "[]", "bg:logo-blueprint").andExpect(status().isBadRequest());
+    }
+
+    @Test void whenTheRunnerIsUnavailableAlgorithmArtIsLockedAndNothingFails() throws Exception {
+        // JudgeSolveClient answers "unknown" (no socket, no cached count) rather than throwing.
+        when(judge.solvedCount(anyString())).thenReturn(OptionalInt.empty());
+        mvc.perform(get("/api/members/me/rewards").cookie(owner)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:campus-plaza-pixel')].unlocked").value(false))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'algo-count:10')].unlocked").value(false))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:topo')].progress.target").value(10));
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other)).andExpect(status().isOk());
+    }
+
+    @Test void aBackgroundThatIsLockedAgainFallsBackToThePlainOneOnTheProfileAndRewardsPage() throws Exception {
+        when(judge.solvedCount(OWNER)).thenReturn(OptionalInt.of(30));
+        equip(owner, "[]", "bg:desk-night").andExpect(status().isOk());
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(owner)).andExpect(jsonPath("$.background.id").value("bg:desk-night"));
+        when(judge.solvedCount(OWNER)).thenReturn(OptionalInt.of(0));
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(owner)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.background.id").value("bg:plain"));
+        mvc.perform(get("/api/members/me/rewards").cookie(owner)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.background").value("bg:plain"));
+    }
+
+    @Test void anUnknownRunnerKeepsWhatIsEquippedAndNeverWritesTheFallbackToTheDatabase() throws Exception {
+        when(judge.solvedCount(OWNER)).thenReturn(OptionalInt.of(30));
+        equip(owner, "[\"algo-count:10\"]", "bg:desk-night").andExpect(status().isOk());
+        when(judge.solvedCount(OWNER)).thenReturn(OptionalInt.empty());
+        // Unknown is not 0: the algorithm background and badge stay shown, on every read.
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(owner))
+                .andExpect(jsonPath("$.background.id").value("bg:desk-night"))
+                .andExpect(jsonPath("$.featuredBadges", org.hamcrest.Matchers.contains("algo-count:10")));
+        mvc.perform(get("/api/members/me/rewards").cookie(owner)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.background").value("bg:desk-night"));
+        // Changing only the badges keeps the stored background and does not blank the stored algorithm badge.
+        equip(owner, "[\"algo-count:10\",\"attendance:10\"]", null).andExpect(status().isBadRequest());
+        equipBody(owner, "{\"featuredBadges\":[\"algo-count:10\"]}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.background").value("bg:desk-night"));
+        // The runner has no answer: a NEW algorithm-locked item cannot be checked yet.
+        equip(owner, "[]", "bg:logo-blueprint").andExpect(status().isServiceUnavailable());
+        equip(owner, "[\"algo-count:50\"]", null).andExpect(status().isServiceUnavailable());
+        assertEquals("bg:desk-night", jdbc.sql("SELECT background FROM member_profiles WHERE student_id = :id").param("id", OWNER).query(String.class).single());
+        // Really below the count, the stored one is hidden but still stored; once the runner is back with the count it shows again.
+        when(judge.solvedCount(OWNER)).thenReturn(OptionalInt.of(0));
+        equipBody(owner, "{\"featuredBadges\":[]}").andExpect(status().isOk()).andExpect(jsonPath("$.background").value("bg:plain"));
+        assertEquals("bg:desk-night", jdbc.sql("SELECT background FROM member_profiles WHERE student_id = :id").param("id", OWNER).query(String.class).single());
+        when(judge.solvedCount(OWNER)).thenReturn(OptionalInt.of(30));
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(owner)).andExpect(jsonPath("$.background.id").value("bg:desk-night"));
+    }
+
+    private void checkIns(int count) {
+        for (int i = 1; i <= count; i++)
+            jdbc.sql("INSERT INTO attendance_records (session_id, student_id, member_name, checked_at, status, source) VALUES (:session, :id, '보상 주인', :at, 'PRESENT', 'CODE')")
+                    .param("session", 2000 + i).param("id", OWNER).param("at", Timestamp.valueOf(LocalDateTime.of(2026, 5, i, 19, 0))).update();
     }
 
     @Test void aNewMemberHasOnlyTheFreeBackgroundsAndSeesHowFarEachRewardIs() throws Exception {
@@ -495,5 +581,17 @@ class MemberRewardIntegrationTest {
         member.setEmailVerified(true);
         members.saveAndFlush(member);
         return new Cookie("token", tokens.generateToken(studentId, 0));
+    }
+
+    @Test void theRunnerIsAskedOutsideAnyTransactionAndNeverForAMadeUpId() throws Exception {
+        // The test itself runs in a transaction; the runner call must suspend it, so no DB connection waits on the runner.
+        when(judge.solvedCount(anyString())).thenAnswer(call -> {
+            assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+            return OptionalInt.of(3);
+        });
+        mvc.perform(get("/api/members/" + OTHER + "/profile").cookie(owner)).andExpect(status().isOk());
+        verify(judge).solvedCount(OTHER);
+        mvc.perform(get("/api/members/2099999998/profile").cookie(owner)).andExpect(status().isNotFound());
+        verify(judge, never()).solvedCount("2099999998");
     }
 }

@@ -103,6 +103,8 @@ test('another member: cover from the equipped background, photo, link icons, fea
   const header = page.locator('header[data-background]')
   await expect(header).toHaveAttribute('data-background', 'bg:aurora')
   await expect(header.locator('[data-art-key="bg:aurora"]')).toBeVisible()
+  // The art is served by the server at /reward-art/ (members only); here it is not there, so only the gradient stays.
+  await expect(header.locator('[data-art-key="bg:aurora"] img')).toHaveCount(0)
   const cover = await header.locator('[data-art-key="bg:aurora"]').boundingBox()
   expect(cover.height).toBe(140)
   await expect(header.locator('img[src*="/avatar?v=1&size=400"]')).toBeVisible()

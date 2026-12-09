@@ -22,6 +22,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -89,19 +90,22 @@ public class MemberProfileService {
         this.catalog = catalog;
     }
 
-    public Profile get(String viewerId, String studentId) {
+    /** Whether a member has this id: checked before the runner is asked about it, so a made-up id costs no runner call. */
+    public boolean exists(String studentId) {
+        return members.existsByStudentId(studentId);
+    }
+
+    /** {@code algo} is MemberRewardService.algoCount(studentId), read by the caller before this transaction. */
+    public Profile get(String viewerId, String studentId, OptionalInt algo) {
         Member target = members.findByStudentId(studentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
         boolean owner = studentId.equals(viewerId);
         // CTF solves and study courses are read once and shared by the rewards and the activity summary.
         MemberRewardService.Records records = rewards.records(studentId);
-        List<Reward> all = rewards.rewards(viewerId, target, records);
+        List<Reward> all = rewards.rewards(viewerId, target, records, algo);
         // Attendance is the member's own business: another member sees neither the attendance badges nor a background
         // unlocked by attendance (the cover falls back to the plain one).
         if (!owner) all = all.stream().filter(r -> !r.kind().equals("ATTENDANCE")).toList();
-        List<Badge> badges = all.stream().filter(r -> r.unlocked() && r.type().equals("BADGE"))
-                .map(r -> new Badge(r.id(), r.kind(), r.name(), r.artKey(), r.rarity(), r.imageUrl())).toList();
-
         record Row(String headline, String bio, String interests, String links, String color, String featured, String background) {}
         Row row = jdbc.sql("SELECT headline, bio, interests, links, color, featured_badges, background FROM member_profiles WHERE student_id = :studentId")
                 .param("studentId", studentId)
@@ -112,9 +116,12 @@ public class MemberProfileService {
         List<String> interests = row == null ? signupInterests(target.getInterests()) : read(row.interests(), STRINGS);
         if (row == null) row = new Row("", "", "[]", "[]", DEFAULT_COLOR, "[]", MemberRewardService.DEFAULT_BACKGROUND);
         // A badge or background lost since it was equipped (a revoked grant, a course that gained a chapter) quietly drops out.
-        Set<String> earned = MemberRewardService.unlocked(all, "BADGE");
+        // An algorithm reward whose count the runner could not give right now stays shown (MemberRewardService.shown).
+        Set<String> earned = MemberRewardService.shown(all, "BADGE");
         List<String> featured = read(row.featured(), STRINGS).stream().filter(earned::contains).toList();
-        String backgroundId = MemberRewardService.unlocked(all, "BACKGROUND").contains(row.background()) ? row.background() : MemberRewardService.DEFAULT_BACKGROUND;
+        List<Badge> badges = all.stream().filter(r -> r.type().equals("BADGE") && (r.unlocked() || featured.contains(r.id()) && earned.contains(r.id())))
+                .map(r -> new Badge(r.id(), r.kind(), r.name(), r.artKey(), r.rarity(), r.imageUrl())).toList();
+        String backgroundId = MemberRewardService.shown(all, "BACKGROUND").contains(row.background()) ? row.background() : MemberRewardService.DEFAULT_BACKGROUND;
         Reward background = all.stream().filter(r -> r.id().equals(backgroundId)).findFirst().orElseThrow();
         return new Profile(target.getStudentId(), target.getName(), target.getGeneration(), owner,
                 row.headline(), row.bio(), interests, read(row.links(), LINKS),
@@ -139,7 +146,7 @@ public class MemberProfileService {
     }
 
     @Transactional
-    public Profile update(String studentId, UpdateRequest request) {
+    public Profile update(String studentId, UpdateRequest request, OptionalInt algo) {
         members.findWithLockByStudentId(studentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
         if (request == null) throw badRequest("프로필 내용을 보내 주세요.");
@@ -155,7 +162,7 @@ public class MemberProfileService {
         // Left out (null), the featured badges stay as they are: the form only sends them when they changed there,
         // so saving it never undoes a choice made on the rewards page in the meantime.
         List<String> featured = request.featuredBadges() == null ? null : MemberRewardService.featured(request.featuredBadges(),
-                MemberRewardService.unlocked(rewards.rewards(studentId, studentId), "BADGE"));
+                rewards.rewards(studentId, studentId, algo), rewards.storedFeatured(studentId));
 
         var params = Map.<String, Object>of("studentId", studentId, "headline", headline, "bio", bio,
                 "interests", write(interests), "links", write(links), "color", color, "featured", write(featured == null ? List.of() : featured));
@@ -170,7 +177,7 @@ public class MemberProfileService {
                     VALUES (:studentId, :headline, :bio, :interests, :links, :color, :featured)""")
                     .params(params).update();
         }
-        return get(studentId, studentId);
+        return get(studentId, studentId, algo);
     }
 
     /** {@code solves} oldest first (as MemberRewardService reads them); the summary lists the newest first. */

@@ -113,6 +113,9 @@ services:
     volumes:
       - ./backend-data:/app/data
       - backend-uploads:/app/uploads
+      # The study runner's socket (0660, group 101): the backend asks it how many algorithm problems a member
+      # solved, for profile background unlocks. The app user's group is 101 (backend/Dockerfile). Read-only is enough.
+      - study-runner-socket:/run/coms-study:ro
       # To enable FCM push, mount the Firebase service-account JSON read-only and set
       # FIREBASE_CREDENTIALS_PATH (+ PUSH_ENABLED=true) in your .env, e.g.:
       #   FIREBASE_CREDENTIALS_PATH=/app/secrets/firebase-service-account.json
@@ -264,6 +267,11 @@ services:
       # world-readable, since nginx's workers run as another user: chmod -R a+rX member-media
       # The deploy's `git clean` keeps this directory and warns when it is missing or empty.
       - ./member-media:/usr/share/nginx/member-media:ro
+      # Members-only profile background art (served by nginx behind the session check at /reward-art/, never part of
+      # the repo or the image). It lives next to the deploy dir, outside the git checkout, as
+      # ../coms-reward-art/bg/<name>.webp and must be world-readable (chmod -R a+rX), since nginx's workers run as
+      # another user. The deploy warns when it is missing or empty. Override the location with COMS_REWARD_ART_DIR.
+      - ${COMS_REWARD_ART_DIR:-../coms-reward-art}:/usr/share/nginx/reward-art:ro
     healthcheck:
       # nginx:1.28-alpine has BusyBox wget but no curl. Use 127.0.0.1, not
       # localhost: in-container "localhost" resolution is unreliable (observed

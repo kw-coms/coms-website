@@ -37,6 +37,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -79,7 +80,7 @@ public class MemberRewardService {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final TypeReference<List<String>> STRINGS = new TypeReference<>() {};
 
-    private enum Rule { FREE, CTF_TIER, STREAK, STUDY_COURSE, STUDY_COUNT, COMMUNITY, ATTENDANCE, HACKATHON, HACKATHON_WIN }
+    private enum Rule { FREE, CTF_TIER, STREAK, STUDY_COURSE, STUDY_COUNT, COMMUNITY, ATTENDANCE, HACKATHON, HACKATHON_WIN, ALGO_COUNT }
 
     private record Builtin(String id, String type, String kind, String name, String description, String rarity,
                            String artKey, Rule rule, int target) {}
@@ -111,6 +112,11 @@ public class MemberRewardService {
                     communityRarity[i], "badge:community:" + tiers[i].name().toLowerCase(Locale.ROOT), Rule.COMMUNITY, (int) tiers[i].minScore()));
         list.add(new Builtin("attendance:10", "BADGE", "ATTENDANCE", "출석 10회", "동아리 활동에 10번 출석하면 받아요.", "COMMON", "badge:attendance:10", Rule.ATTENDANCE, 10));
         list.add(new Builtin("attendance:30", "BADGE", "ATTENDANCE", "출석 30회", "동아리 활동에 30번 출석하면 받아요.", "RARE", "badge:attendance:30", Rule.ATTENDANCE, 30));
+        int[] algoCounts = {10, 50, 100, 300};
+        String[] algoRarity = {"COMMON", "RARE", "EPIC", "LEGENDARY"};
+        for (int i = 0; i < algoCounts.length; i++)
+            list.add(new Builtin("algo-count:" + algoCounts[i], "BADGE", "ALGO", "알고리즘 " + algoCounts[i] + "문제",
+                    "동아리 채점기에서 알고리즘 문제를 " + algoCounts[i] + "개 풀면 받아요.", algoRarity[i], "badge:algo-count:" + algoCounts[i], Rule.ALGO_COUNT, algoCounts[i]));
         list.add(new Builtin("hackathon:participant", "BADGE", "HACKATHON", "해커톤 참가", "해커톤 작품 팀에 이름이 오르면 받아요.", "RARE", "badge:hackathon:participant", Rule.HACKATHON, 1));
         list.add(new Builtin("hackathon:winner", "BADGE", "HACKATHON", "해커톤 우승", "결과가 공개된 해커톤에서 1위 팀이면 받아요.", "LEGENDARY", "badge:hackathon:winner", Rule.HACKATHON_WIN, 1));
 
@@ -123,24 +129,42 @@ public class MemberRewardService {
         list.add(new Builtin("bg:circuit", "BACKGROUND", "STUDY", "회로", "스터디 강의를 3과목 끝까지 들으면 받아요.", "EPIC", "bg:circuit", Rule.STUDY_COUNT, 3));
         list.add(new Builtin("bg:constellation", "BACKGROUND", "CTF", "별자리", "골드 난이도 이상의 CTF 문제를 하나 풀면 받아요.", "EPIC", "bg:constellation", Rule.CTF_TIER, 11));
         list.add(new Builtin("bg:aurora", "BACKGROUND", "STREAK", "오로라", "CTF 문제를 풀거나 강의·실습을 마친 날이 30일 이어지면 받아요.", "EPIC", "bg:aurora", Rule.STREAK, 30));
-        // Club identity art: every member can use it.
-        String[][] club = {
-                {"city-night", "야경"}, {"sunrise", "일출"}, {"nebula", "성운"}, {"wave", "물결"}, {"blossom", "벚꽃"}, {"snow", "눈"}, {"desk-night", "밤샘 책상"},
-                {"logo-blueprint", "COM's 청사진 로고"}, {"logo-hologram-desk", "COM's 홀로그램 책상"}, {"logo-monument-plaza", "COM's 광장 기념비"},
-                {"logo-neon-clubroom", "COM's 네온 간판"}, {"logo-pattern-navy", "COM's 남색 무늬"}, {"logo-rooftop-sign", "COM's 옥상 간판"},
-                {"mascot-a-whiteboard", "마스코트 A · 화이트보드"}, {"mascot-b-trophy", "마스코트 B · 트로피"}, {"mascot-c-library", "마스코트 C · 도서관"},
-                {"mascot-group-clubroom", "마스코트 단체 · 동아리방"}, {"mascot-trio-rooftop", "마스코트 셋 · 옥상"},
-                {"char-allnighter", "캐릭터 · 밤샘러"}, {"char-hardware-workbench", "캐릭터 · 하드웨어 작업대"}, {"char-senior-seminar", "캐릭터 · 선배 세미나"},
-                {"campus-plaza-cartoon", "광운대 광장 · 만화"}, {"campus-plaza-sunset", "광운대 광장 · 노을"}, {"campus-plaza-pixel", "광운대 광장 · 픽셀"}, {"campus-plaza-snow", "광운대 광장 · 눈"},
-                {"campus-night", "광운대 · 야경"}, {"campus-diorama", "광운대 · 미니어처 캠퍼스"}, {"campus-spring", "광운대 · 봄 수채화"}, {"campus-mascots-lawn", "마스코트 셋 · 광운대 잔디밭"}};
-        for (String[] art : club)
+        // Free club art, then the art that unlocks with attendance, solved algorithm problems and the other activity.
+        String[][] free = {
+                {"city-night", "야경"}, {"sunrise", "일출"}, {"wave", "물결"}, {"blossom", "벚꽃"}, {"snow", "눈"},
+                {"logo-pattern-navy", "COM's 남색 무늬"}, {"campus-plaza-cartoon", "광운대 광장 · 만화"}, {"campus-spring", "광운대 · 봄 수채화"}};
+        for (String[] art : free)
             list.add(new Builtin("bg:" + art[0], "BACKGROUND", "FREE", art[1], "모든 회원이 쓸 수 있어요.", "COMMON", "bg:" + art[0], Rule.FREE, 0));
+        for (Object[] art : new Object[][] {
+                {"logo-monument-plaza", "COM's 광장 기념비", 3, "COMMON"}, {"campus-plaza-snow", "광운대 광장 · 눈", 5, "COMMON"},
+                {"campus-plaza-sunset", "광운대 광장 · 노을", 20, "RARE"}, {"campus-night", "광운대 · 야경", 30, "RARE"},
+                {"campus-mascots-lawn", "마스코트 셋 · 광운대 잔디밭", 50, "EPIC"}})
+            list.add(new Builtin("bg:" + art[0], "BACKGROUND", "ATTENDANCE", (String) art[1], "동아리 활동에 " + art[2] + "번 출석하면 받아요.",
+                    (String) art[3], "bg:" + art[0], Rule.ATTENDANCE, (int) art[2]));
+        for (Object[] art : new Object[][] {
+                {"campus-plaza-pixel", "광운대 광장 · 픽셀", 10, "COMMON"}, {"desk-night", "밤샘 책상", 30, "RARE"}, {"logo-blueprint", "COM's 청사진 로고", 50, "RARE"},
+                {"char-allnighter", "캐릭터 · 밤샘러", 100, "EPIC"}, {"campus-diorama", "광운대 · 미니어처 캠퍼스", 200, "EPIC"},
+                {"mascot-trio-rooftop", "마스코트 셋 · 옥상", 300, "LEGENDARY"}})
+            list.add(new Builtin("bg:" + art[0], "BACKGROUND", "ALGO", (String) art[1], "동아리 채점기에서 알고리즘 문제를 " + art[2] + "개 풀면 받아요.",
+                    (String) art[3], "bg:" + art[0], Rule.ALGO_COUNT, (int) art[2]));
+        list.add(new Builtin("bg:nebula", "BACKGROUND", "STREAK", "성운", "CTF 문제를 풀거나 강의·실습을 마친 날이 3일 이어지면 받아요.", "COMMON", "bg:nebula", Rule.STREAK, 3));
+        list.add(new Builtin("bg:logo-hologram-desk", "BACKGROUND", "STREAK", "COM's 홀로그램 책상", "CTF 문제를 풀거나 강의·실습을 마친 날이 7일 이어지면 받아요.", "RARE", "bg:logo-hologram-desk", Rule.STREAK, 7));
+        list.add(new Builtin("bg:logo-neon-clubroom", "BACKGROUND", "CTF", "COM's 네온 간판", TIER_NAMES[0] + " 난이도 이상의 CTF 문제를 하나 풀면 받아요.", "COMMON", "bg:logo-neon-clubroom", Rule.CTF_TIER, 1));
+        list.add(new Builtin("bg:mascot-b-trophy", "BACKGROUND", "CTF", "마스코트 B · 트로피", TIER_NAMES[3] + " 난이도 이상의 CTF 문제를 하나 풀면 받아요.", "LEGENDARY", "bg:mascot-b-trophy", Rule.CTF_TIER, 16));
+        list.add(new Builtin("bg:mascot-c-library", "BACKGROUND", "STUDY", "마스코트 C · 도서관", "스터디 강의를 1과목 끝까지 들으면 받아요.", "RARE", "bg:mascot-c-library", Rule.STUDY_COUNT, 1));
+        list.add(new Builtin("bg:char-senior-seminar", "BACKGROUND", "STUDY", "캐릭터 · 선배 세미나", "스터디 강의를 5과목 끝까지 들으면 받아요.", "EPIC", "bg:char-senior-seminar", Rule.STUDY_COUNT, 5));
+        list.add(new Builtin("bg:mascot-a-whiteboard", "BACKGROUND", "COMMUNITY", "마스코트 A · 화이트보드",
+                "커뮤니티 활동 등급(" + CommunityReputation.Tier.ACTIVE.minScore() + "점)이 되면 받아요.", "COMMON", "bg:mascot-a-whiteboard", Rule.COMMUNITY, (int) CommunityReputation.Tier.ACTIVE.minScore()));
+        list.add(new Builtin("bg:mascot-group-clubroom", "BACKGROUND", "COMMUNITY", "마스코트 단체 · 동아리방",
+                "커뮤니티 베테랑 등급(" + CommunityReputation.Tier.VETERAN.minScore() + "점)이 되면 받아요.", "EPIC", "bg:mascot-group-clubroom", Rule.COMMUNITY, (int) CommunityReputation.Tier.VETERAN.minScore()));
+        list.add(new Builtin("bg:char-hardware-workbench", "BACKGROUND", "HACKATHON", "캐릭터 · 하드웨어 작업대", "해커톤 작품 팀에 이름이 오르면 받아요.", "RARE", "bg:char-hardware-workbench", Rule.HACKATHON, 1));
+        list.add(new Builtin("bg:logo-rooftop-sign", "BACKGROUND", "HACKATHON", "COM's 옥상 간판", "결과가 공개된 해커톤에서 1위 팀이면 받아요.", "LEGENDARY", "bg:logo-rooftop-sign", Rule.HACKATHON_WIN, 1));
         return List.copyOf(list);
     }
 
     /** The member's own records, read once for every rule. CTF solves are in time order with their catalog tier. */
     private record Activity(List<Solve> ctf, TreeSet<LocalDate> days, List<CourseSummary> courses, long community,
-                            List<LocalDateTime> attendance, int hackathons, int wins) {}
+                            List<LocalDateTime> attendance, int hackathons, int wins, OptionalInt algo) {}
 
     private record Solve(int tier, LocalDateTime at) {}
 
@@ -151,7 +175,7 @@ public class MemberRewardService {
 
     /**
      * The records both the rewards and the profile page read: CTF solves oldest first, and the study courses. Read once
-     * per profile view and handed to {@link #rewards(String, Member, Records)}.
+     * per profile view and handed to {@link #rewards(String, Member, Records, OptionalInt)}.
      */
     public record Records(List<SolveRow> solves, List<CourseSummary> courses) {}
 
@@ -169,12 +193,13 @@ public class MemberRewardService {
     private final StorageService storage;
     private final AlbumImageProcessor images;
     private final Clock clock;
+    private final JudgeSolveClient judge;
     private final TransactionTemplate transaction;
 
     public MemberRewardService(JdbcClient jdbc, MemberRepository members, CustomRewardRepository customs, RewardGrantRepository grants,
                                CommunityReputationService reputations, StudyCourseProgressService study, CtfCatalog catalog,
                                HackathonEventService hackathons, NotificationService notifications, StorageService storage,
-                               AlbumImageProcessor images, Clock clock, PlatformTransactionManager transactionManager) {
+                               AlbumImageProcessor images, Clock clock, JudgeSolveClient judge, PlatformTransactionManager transactionManager) {
         this.jdbc = jdbc;
         this.members = members;
         this.customs = customs;
@@ -187,14 +212,24 @@ public class MemberRewardService {
         this.storage = storage;
         this.images = images;
         this.clock = clock;
+        this.judge = judge;
         this.transaction = new TransactionTemplate(transactionManager);
     }
 
     /** Every reward with its state for {@code studentId}: badges first, then backgrounds, each built-in before custom. */
-    public List<Reward> rewards(String viewerId, String studentId) {
+    public List<Reward> rewards(String viewerId, String studentId, OptionalInt algo) {
         Member member = members.findByStudentId(studentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
-        return rewards(viewerId, member, records(studentId));
+        return rewards(viewerId, member, records(studentId), algo);
+    }
+
+    /**
+     * How many algorithm problems the member solved, empty when the runner gave no answer (unknown, not 0). It may wait
+     * on the runner for a second, so callers read it BEFORE opening a transaction or taking a row lock and pass it in.
+     */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED) // never hold a DB connection while the runner answers
+    public OptionalInt algoCount(String studentId) {
+        return judge.solvedCount(studentId);
     }
 
     public Records records(String studentId) {
@@ -204,9 +239,9 @@ public class MemberRewardService {
         return new Records(solves, study.summary(studentId));
     }
 
-    /** The same as {@link #rewards(String, String)}, from records the caller has already read. */
-    public List<Reward> rewards(String viewerId, Member member, Records records) {
-        Activity activity = activity(viewerId, member, records);
+    /** The same as {@link #rewards(String, String, OptionalInt)}, from records the caller has already read. */
+    public List<Reward> rewards(String viewerId, Member member, Records records, OptionalInt algo) {
+        Activity activity = activity(viewerId, member, records, algo);
         List<Builtin> builtins = new ArrayList<>(BUILTINS);
         // One badge per course the member has started, just before the course-count badges; the frontend names it.
         int at = 0;
@@ -237,39 +272,55 @@ public class MemberRewardService {
         return out;
     }
 
-    public MemberRewardDto.Rewards mine(String studentId) {
-        List<Reward> all = rewards(studentId, studentId);
+    public MemberRewardDto.Rewards mine(String studentId, OptionalInt algo) {
+        List<Reward> all = rewards(studentId, studentId, algo);
         Equipped equipped = equipped(studentId, all);
         return new MemberRewardDto.Rewards(all, equipped.featured(), equipped.background());
     }
 
-    /** What the member has equipped, with anything no longer unlocked left out (a background falls back to the plain one). */
+    /** What the member has equipped, as shown: anything no longer unlocked is left out (a background falls back to the plain one). */
     public record Equipped(List<String> featured, String background) {}
 
-    public Equipped equipped(String studentId, List<Reward> all) {
+    private record Stored(List<String> featured, String background) {}
+
+    private Stored stored(String studentId) {
         record Row(String featured, String background) {}
         Row row = jdbc.sql("SELECT featured_badges, background FROM member_profiles WHERE student_id = :studentId")
                 .param("studentId", studentId)
                 .query((rs, n) -> new Row(rs.getString(1), rs.getString(2))).optional().orElse(new Row("[]", DEFAULT_BACKGROUND));
-        Set<String> badges = unlocked(all, "BADGE");
-        List<String> featured = read(row.featured()).stream().filter(badges::contains).toList();
-        String background = unlocked(all, "BACKGROUND").contains(row.background()) ? row.background() : DEFAULT_BACKGROUND;
-        return new Equipped(featured, background);
+        return new Stored(read(row.featured()), row.background());
+    }
+
+    public List<String> storedFeatured(String studentId) {
+        return stored(studentId).featured();
+    }
+
+    public Equipped equipped(String studentId, List<Reward> all) {
+        Stored row = stored(studentId);
+        return display(row, all);
+    }
+
+    /** The response view of what is stored: locked items are filtered out here only, never from the stored row. */
+    private static Equipped display(Stored row, List<Reward> all) {
+        Set<String> badges = shown(all, "BADGE");
+        String background = shown(all, "BACKGROUND").contains(row.background()) ? row.background() : DEFAULT_BACKGROUND;
+        return new Equipped(row.featured().stream().filter(badges::contains).toList(), background);
     }
 
     @Transactional
-    public MemberRewardDto.Rewards equip(String studentId, MemberRewardDto.EquipRequest request) {
+    public MemberRewardDto.Rewards equip(String studentId, MemberRewardDto.EquipRequest request, OptionalInt algo) {
         Member member = members.findWithLockByStudentId(studentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
         if (request == null) throw badRequest("고를 배지와 배경을 보내 주세요.");
-        List<Reward> all = rewards(studentId, studentId);
-        // A field left out (null) keeps what is equipped: the badge and background controls each send only their own,
-        // so two quick changes never undo each other. The member row lock above orders them.
-        Equipped current = request.featuredBadges() == null || request.background() == null ? equipped(studentId, all) : null;
-        List<String> featured = request.featuredBadges() == null ? current.featured() : featured(request.featuredBadges(), unlocked(all, "BADGE"));
+        List<Reward> all = rewards(studentId, studentId, algo);
+        // A field left out (null) keeps what is STORED: the badge and background controls each send only their own, so two
+        // quick changes never undo each other (the member row lock above orders them), and a display fallback (plain
+        // background, hidden badges) is never written back.
+        Stored current = stored(studentId);
+        List<String> featured = request.featuredBadges() == null ? current.featured() : featured(request.featuredBadges(), all, current.featured());
         String background = request.background() == null ? current.background()
                 : request.background().isBlank() ? DEFAULT_BACKGROUND : request.background();
-        if (!unlocked(all, "BACKGROUND").contains(background)) throw badRequest("가지고 있는 배경만 고를 수 있습니다.");
+        if (request.background() != null) requireOwned(all, background, current.background());
         // A first profile row starts from the interests picked at signup, as the profile shows them until one is saved.
         var params = Map.<String, Object>of("studentId", studentId, "featured", write(featured), "background", background,
                 "interests", write(MemberProfileService.signupInterests(member.getInterests())));
@@ -278,17 +329,55 @@ public class MemberRewardService {
         if (updated == 0)
             jdbc.sql("INSERT INTO member_profiles (student_id, interests, featured_badges, background) VALUES (:studentId, :interests, :featured, :background)")
                     .params(params).update();
-        return new MemberRewardDto.Rewards(all, featured, background);
+        Equipped shown = display(new Stored(featured, background), all);
+        return new MemberRewardDto.Rewards(all, shown.featured(), shown.background());
     }
 
-    /** Validates a featured-badge choice: distinct, at most three, each one an unlocked badge. */
-    static List<String> featured(List<String> requested, Set<String> unlockedBadges) {
+    /** The background must be unlocked; a still-unknown algorithm one is allowed only when it is already the stored one. */
+    private static void requireOwned(List<Reward> all, String background, String stored) {
+        if (unlocked(all, "BACKGROUND").contains(background)) return;
+        Reward reward = all.stream().filter(r -> r.id().equals(background) && r.type().equals("BACKGROUND")).findFirst().orElse(null);
+        if (reward != null && isUnknown(reward)) {
+            if (background.equals(stored)) return;
+            throw runnerUnknown();
+        }
+        throw badRequest("가지고 있는 배경만 고를 수 있습니다.");
+    }
+
+    /**
+     * Validates a featured-badge choice: distinct, at most three, each one an unlocked badge. An algorithm badge whose
+     * count is still unknown is kept if it was already featured; a new one cannot be checked yet (503).
+     */
+    static List<String> featured(List<String> requested, List<Reward> all, List<String> stored) {
         if (requested == null) return List.of();
         List<String> unique = List.copyOf(new LinkedHashSet<>(requested));
         if (unique.size() != requested.size()) throw badRequest("대표 배지에 같은 항목이 두 번 있습니다.");
         if (unique.size() > MAX_FEATURED) throw badRequest("대표 배지는 " + MAX_FEATURED + "개까지 고를 수 있습니다.");
-        if (!unlockedBadges.containsAll(unique)) throw badRequest("가지고 있는 배지만 대표 배지로 고를 수 있습니다.");
+        Set<String> unlocked = unlocked(all, "BADGE");
+        Set<String> unknown = new HashSet<>();
+        for (Reward reward : all) if (reward.type().equals("BADGE") && isUnknown(reward)) unknown.add(reward.id());
+        for (String id : unique) {
+            if (unlocked.contains(id)) continue;
+            if (!unknown.contains(id)) throw badRequest("가지고 있는 배지만 대표 배지로 고를 수 있습니다.");
+            if (!stored.contains(id)) throw runnerUnknown();
+        }
         return unique;
+    }
+
+    /** A reward the member may have but cannot be checked now: the algorithm count is unknown (no answer from the runner). */
+    static boolean isUnknown(Reward reward) {
+        return reward.kind().equals("ALGO") && !reward.unlocked() && reward.progress() == null;
+    }
+
+    /** What is shown as the member's: unlocked, plus the algorithm rewards that cannot be checked right now. */
+    static Set<String> shown(List<Reward> all, String type) {
+        Set<String> ids = unlocked(all, type);
+        for (Reward reward : all) if (reward.type().equals(type) && isUnknown(reward)) ids.add(reward.id());
+        return ids;
+    }
+
+    private static ResponseStatusException runnerUnknown() {
+        return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "알고리즘 풀이 기록을 지금 확인할 수 없어요. 잠시 후 다시 시도해 주세요.");
     }
 
     static Set<String> unlocked(List<Reward> all, String type) {
@@ -330,6 +419,8 @@ public class MemberRewardService {
                     a.attendance().size() >= b.target() ? a.attendance().get(b.target() - 1) : null, progress(a.attendance().size(), b.target()));
             case HACKATHON -> new State(a.hackathons() >= b.target(), null, progress(a.hackathons(), b.target()));
             case HACKATHON_WIN -> new State(a.wins() >= b.target(), null, progress(a.wins(), b.target()));
+            case ALGO_COUNT -> a.algo().isEmpty() ? new State(false, null, null)
+                    : new State(a.algo().getAsInt() >= b.target(), null, progress(a.algo().getAsInt(), b.target()));
         };
     }
 
@@ -337,7 +428,7 @@ public class MemberRewardService {
         return new RewardProgress(Math.min(current, target), target);
     }
 
-    private Activity activity(String viewerId, Member member, Records records) {
+    private Activity activity(String viewerId, Member member, Records records, OptionalInt algo) {
         String studentId = member.getStudentId();
         TreeSet<LocalDate> days = new TreeSet<>();
         List<Solve> ctf = new ArrayList<>();
@@ -373,7 +464,7 @@ public class MemberRewardService {
             if (!team.resultsOut() || won.contains(team.eventId())) continue;
             if (firstPlace.computeIfAbsent(team.eventId(), hackathons::firstPlace).contains(team.projectId())) won.add(team.eventId());
         }
-        return new Activity(ctf, days, records.courses(), community, attendance, events.size(), won.size());
+        return new Activity(ctf, days, records.courses(), community, attendance, events.size(), won.size(), algo);
     }
 
     // ---- Operators: custom rewards for contests and events ----
