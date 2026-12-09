@@ -11,6 +11,7 @@ public interface StudyGroupRepository extends JpaRepository<StudyGroup, Long> {
     @Query("select g from StudyGroup g where g.id = :id")
     Optional<StudyGroup> findByIdForUpdate(@Param("id") Long id);
     List<StudyGroup> findAllByOrderByCreatedAtDescIdDesc();
+    List<StudyGroup> findByLeaderStudentIdAndStatusNotOrderByNameAsc(String leaderStudentId, StudyGroup.Status status);
     List<StudyGroup> findByStatusOrderByCreatedAtDescIdDesc(StudyGroup.Status status);
     /** Call only while holding {@link #findByIdForUpdate}; native so the entity's @Version stays untouched. */
     @Modifying

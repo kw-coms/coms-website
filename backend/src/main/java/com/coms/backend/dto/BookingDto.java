@@ -19,7 +19,10 @@ public final class BookingDto {
     public record Loan(Long id, Long equipmentId, String equipmentName, String memberName, LocalDate startDate, LocalDate dueDate,
                        String note, String status, boolean overdue, LocalDateTime requestedAt, boolean mine) {}
 
-    public record BookingRequest(LocalDateTime startAt, LocalDateTime endAt, String purpose) {}
+    /** {@code groupId}: optional; the group's leader books the room for that group. */
+    public record BookingRequest(LocalDateTime startAt, LocalDateTime endAt, String purpose, Long groupId) {
+        public BookingRequest(LocalDateTime startAt, LocalDateTime endAt, String purpose) { this(startAt, endAt, purpose, null); }
+    }
 
     public record BlockRequest(LocalDateTime startAt, LocalDateTime endAt, String reason) {}
 
@@ -28,9 +31,13 @@ public final class BookingDto {
     /**
      * Other members' bookings show a name and the short purpose only. {@code status}: REQUESTED, APPROVED, REJECTED, CANCELLED or
      * EXPIRED; only the viewer's own bookings can be in the last three. {@code rejectReason} is set on a rejected one.
+     * {@code groupId} and {@code groupName} are set on a booking made for a group, to whoever may see the name and to the group's members.
      */
     public record Booking(Long id, LocalDateTime startAt, LocalDateTime endAt, String name, String purpose, boolean mine,
-                          String status, String rejectReason, LocalDateTime requestedAt) {}
+                          String status, String rejectReason, LocalDateTime requestedAt, Long groupId, String groupName) {}
+
+    /** A group the viewer leads and may book the room for. {@code kind}: STUDY or CLUB. */
+    public record LedGroup(Long id, String name, String kind) {}
 
     public record Block(Long id, LocalDateTime startAt, LocalDateTime endAt, String reason) {}
 

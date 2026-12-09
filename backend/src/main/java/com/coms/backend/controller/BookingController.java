@@ -118,6 +118,18 @@ public class BookingController {
         return ResponseEntity.status(HttpStatus.CREATED).body(rooms.book(authentication.getName(), request));
     }
 
+    /** The groups the signed-in member leads (for the booking form's 예약 주체 choice). */
+    @GetMapping("/room-bookings/groups")
+    public List<BookingDto.LedGroup> ledGroups(Authentication authentication) {
+        return rooms.ledGroups(authentication.getName());
+    }
+
+    /** Members of the group only (404 for everyone else, officers included). */
+    @GetMapping("/study-groups/{id}/room-bookings")
+    public List<BookingDto.Booking> groupBookings(@PathVariable Long id, Authentication authentication) {
+        return rooms.groupBookings(id, authentication.getName());
+    }
+
     @PreAuthorize("hasRole('OFFICER')")
     @GetMapping("/room-bookings/pending")
     public List<BookingDto.Booking> pendingBookings() {

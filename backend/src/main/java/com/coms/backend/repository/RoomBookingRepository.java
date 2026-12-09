@@ -24,6 +24,10 @@ public interface RoomBookingRepository extends JpaRepository<RoomBooking, Long> 
     @Query("select count(b) from RoomBooking b where b.memberId = :member and b.endAt > :now and (b.status = com.coms.backend.domain.RoomBooking.Status.APPROVED or (b.status = com.coms.backend.domain.RoomBooking.Status.REQUESTED and b.startAt > :now))")
     long countUpcoming(@Param("member") Long memberId, @Param("now") LocalDateTime now);
 
+    /** A group's bookings that still hold a slot and have not ended. */
+    @Query("select b from RoomBooking b where b.studyGroupId = :group and b.endAt > :now and (b.status = com.coms.backend.domain.RoomBooking.Status.APPROVED or (b.status = com.coms.backend.domain.RoomBooking.Status.REQUESTED and b.startAt > :now)) order by b.startAt")
+    List<RoomBooking> findUpcomingForGroup(@Param("group") Long groupId, @Param("now") LocalDateTime now);
+
     long countByMemberIdAndCreatedAtAfter(Long memberId, LocalDateTime since);
 
     /** Oldest first. */

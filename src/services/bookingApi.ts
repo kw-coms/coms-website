@@ -34,7 +34,11 @@ export type RoomBooking = {
   status: RoomBookingStatus
   rejectReason: string | null
   requestedAt: string
+  /** Set on a booking made for a group, to those who may see the name and to the group's members. */
+  groupId?: number | null
+  groupName?: string | null
 }
+export type LedGroup = { id: number; name: string; kind: 'STUDY' | 'CLUB' }
 export type RoomBlock = { id: number; startAt: string; endAt: string; reason: string }
 export type RoomSchedule = { bookings: RoomBooking[]; blocks: RoomBlock[]; canBook: boolean }
 
@@ -61,7 +65,7 @@ export const decideLoan = (id: number, action: 'approve' | 'reject' | 'return'):
   request(`/api/equipment/loans/${id}/${action}`, { method: 'POST' })
 
 export const getRoomSchedule = (from: string, days = 7): Promise<RoomSchedule> => request(`/api/room-bookings?from=${from}&days=${days}`)
-export const bookRoom = (body: { startAt: string; endAt: string; purpose: string }): Promise<RoomBooking> =>
+export const bookRoom = (body: { startAt: string; endAt: string; purpose: string; groupId?: number }): Promise<RoomBooking> =>
   request('/api/room-bookings', { method: 'POST', body: json(body) })
 /** Officers: undecided requests that have not started, oldest first. */
 export const listPendingRoomBookings = () => list<RoomBooking>('/api/room-bookings/pending')
@@ -72,3 +76,7 @@ export const cancelRoomBooking = (id: number) => requestNoContent(`/api/room-boo
 export const blockRoom = (body: { startAt: string; endAt: string; reason: string }): Promise<RoomBlock> =>
   request('/api/room-blocks', { method: 'POST', body: json(body) })
 export const unblockRoom = (id: number) => requestNoContent(`/api/room-blocks/${id}`, { method: 'DELETE' })
+/** Groups the member leads: who a booking can be made for besides themself. */
+export const listLedGroups = () => list<LedGroup>('/api/room-bookings/groups')
+/** The group's upcoming waiting and approved bookings; members of the group only. */
+export const listGroupRoomBookings = (groupId: number) => list<RoomBooking>(`/api/study-groups/${groupId}/room-bookings`)
