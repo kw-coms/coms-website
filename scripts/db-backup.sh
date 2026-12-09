@@ -64,5 +64,21 @@ while :; do
     fi
   fi
 
+  # The judge runner keeps member-written problems, tournaments, battles and solve history as
+  # JSON files on its own volume, not in the database. They are small, so they are archived
+  # every run without a free-space check and kept as long as the dumps.
+  if [ -d /runner-state ]; then
+    partial="$backup_dir/.runner-state-$stamp.tar.gz.partial"
+    if tar czf "$partial" -C /runner-state .; then
+      mv "$partial" "$backup_dir/runner-state-$stamp.tar.gz"
+      chown "$owner" "$backup_dir/runner-state-$stamp.tar.gz" 2>/dev/null || true
+      echo "db-backup: wrote runner-state-$stamp.tar.gz"
+    else
+      rm -f "$partial"
+      echo "db-backup: runner state archive FAILED at $stamp" >&2
+    fi
+    find "$backup_dir" -maxdepth 1 -type f -name 'runner-state-*.tar.gz' -mtime +"$keep_days" -delete
+  fi
+
   sleep "$interval"
 done

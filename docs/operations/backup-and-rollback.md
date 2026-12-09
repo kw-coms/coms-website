@@ -9,6 +9,7 @@
 | 매일 백업 | `db-backup` 서비스가 켜질 때 한 번, 그 뒤로 24시간마다 | `daily-YYYYMMDDTHHMMSS.dump` | 14일 (`BACKUP_KEEP_DAYS`) |
 | 배포 직전 백업 | 배포할 때마다, 새 버전이 DB 마이그레이션을 돌리기 전 | `predeploy-YYYYMMDDTHHMMSS-<커밋>.dump` | 최근 10개 |
 | 업로드 파일 | 매일 백업과 함께. 단, 디스크 여유가 업로드 용량의 3배 이상일 때만 | `uploads-YYYYMMDDTHHMMSS.tar.gz` | 최근 2개 |
+| 채점기 기록 | 매일 백업과 함께 | `runner-state-YYYYMMDDTHHMMSS.tar.gz` | 14일 (`BACKUP_KEEP_DAYS`) |
 
 - 위치는 기본적으로 저장소 폴더 **옆의** `coms-backups/`입니다. 예를 들어 배포 경로가 `~/apps/coms-website`라면 `~/apps/coms-backups/`입니다.
 - 위치를 바꾸려면 서버의 `.env`에 `COMS_BACKUP_DIR`을 설정합니다.
@@ -157,6 +158,21 @@ docker compose --env-file .env start coms-backend
 ```
 
 볼륨 이름은 `docker volume ls`로 확인합니다. 보통 `<저장소 폴더 이름>_backend-uploads`입니다.
+
+## 채점기 기록
+
+회원이 만든 문제, 대회, 대결, 풀이 기록은 DB가 아니라 채점기의 Docker 볼륨(`coms-study-runner-state`)에 JSON 파일로 있습니다.
+
+- `db-backup` 서비스가 매일 `runner-state-*.tar.gz`로 압축해 둡니다. 용량이 작아서 디스크 여유를 따지지 않습니다.
+
+복원은 채점기를 멈춘 뒤 압축을 풉니다.
+
+```bash
+docker compose --env-file .env stop study-runner
+docker run --rm -v coms-study-runner-state:/data -v "$PWD/../coms-backups":/in:ro alpine \
+  sh -c 'tar xzf /in/runner-state-20261026T030000.tar.gz -C /data'
+docker compose --env-file .env start study-runner
+```
 
 ## 프로필 배경 그림
 
