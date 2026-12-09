@@ -61,7 +61,10 @@ class GroupAlbumIntegrationTest {
         long album = createAlbum(group, MEMBER, "봄 소풍");
         long photo = upload(album, MEMBER).get("uploaded").get(0).get("id").asLong();
 
-        for (String viewer : new String[] {OUTSIDER, OFFICER, null}) {
+        mvc.perform(get("/api/albums/{id}", album)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/albums/photos/{id}/image", photo)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/albums").param("groupId", String.valueOf(group))).andExpect(status().isUnauthorized());
+        for (String viewer : new String[] {OUTSIDER, OFFICER}) {
             mvc.perform(withCookie(get("/api/albums/{id}", album), viewer)).andExpect(status().isNotFound());
             mvc.perform(withCookie(get("/api/albums/photos/{id}/image", photo), viewer)).andExpect(status().isNotFound());
             mvc.perform(withCookie(get("/api/albums/photos/{id}/thumb", photo), viewer)).andExpect(status().isNotFound());
@@ -217,6 +220,10 @@ class GroupAlbumIntegrationTest {
         mvc.perform(patch("/api/albums/{id}", id).cookie(cookie(LEADER)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"title\":\"날짜 수정\",\"publicAlbum\":false,\"eventDate\":\"2026-12-24\"}")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.eventDate").value("2026-12-24"));
+        // an update that leaves the date out keeps the stored one
+        mvc.perform(patch("/api/albums/{id}", id).cookie(cookie(LEADER)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"제목만\",\"publicAlbum\":false}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("제목만")).andExpect(jsonPath("$.eventDate").value("2026-12-24"));
     }
 
     private long createGroup(String kind) throws Exception {

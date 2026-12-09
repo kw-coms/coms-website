@@ -82,11 +82,18 @@ V158은 V154~V157 다음에 들어갑니다. V158이 적용된 DB에서 그 앞 
 
 V159는 `albums.study_group_id`, `albums.event_date` 컬럼과 제약만 더합니다. 이전 이미지는 컬럼을 몰라도 뜨지만, **이전 코드는 `study_group_id`를 무시합니다.** 그래서 V159 이전 이미지로 되돌리면 모임 사진첩이 동아리 사진첩처럼 취급되어 정회원 모두에게 목록과 사진이 보입니다.
 
-- **배포 직후 자동 되돌리기는 안전합니다.** 새 이미지가 트래픽을 한 번도 받지 못한 채 실패하면 모임 사진첩이 만들어졌을 수 없기 때문입니다.
-- **새 이미지가 서비스한 뒤에 손으로 V159 앞으로 되돌릴 때**는, 먼저 이미지를 되돌리기 전에 백엔드를 멈춘 채 모임 사진첩을 숨기거나 지우세요. 먼저 파일 목록을 따로 저장합니다.
+- **자동 되돌리기도 무조건 안전하지는 않습니다.** 새 컨테이너는 헬스 체크가 실패하기 전에 이미 요청을 받을 수 있어서, 그 사이에 모임 사진첩이 만들어졌을 수 있습니다.
+- **V159 앞으로 되돌리기 전에는 언제나(자동이든 손으로든) 먼저 이 개수를 확인하세요.**
 
 ```bash
-# 1. 모임 사진첩의 파일 이름을 저장해 둔다 (뒤에 파일을 지울 때 쓴다)
+docker compose --env-file .env exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' \
+  <<< "SELECT count(*) FROM albums WHERE study_group_id IS NOT NULL;"
+```
+
+0이면 이미지만 되돌리면 됩니다. 0보다 크면 아래 절차로 정리하거나, 되돌리지 말고 고친 새 버전을 배포(roll forward)하세요. 정리할 때는 백엔드를 멈춘 채 모임 사진첩을 지웁니다. 먼저 파일 목록을 따로 저장합니다.
+
+```bash
+# 1. 모임 사진첩의 파일 이름을 저장해 둔다 (한 줄이 stored_name|thumb_name, 뒤에 두 파일을 모두 지운다)
 docker compose --env-file .env exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' \
   <<< "SELECT p.stored_name, p.thumb_name FROM album_photos p JOIN albums a ON a.id = p.album_id WHERE a.study_group_id IS NOT NULL;" \
   > ~/group-album-files.txt
@@ -96,7 +103,7 @@ docker compose --env-file .env exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$P
   <<< "DELETE FROM albums WHERE study_group_id IS NOT NULL;"
 ```
 
-2번까지 마친 뒤 이미지를 되돌리고, 1번 파일 목록의 사진 파일을 업로드 폴더에서 지웁니다. 사진을 지우지 않으려면 **V159 앞으로 되돌리지 말고** 고친 새 버전을 배포(roll forward)하세요. 모임 사진첩을 지우면 모임 회원의 사진이 사라지므로, 지우기 전에 모임장에게 알리세요.
+2번까지 마친 뒤 이미지를 되돌리고, 1번 파일 목록의 각 줄에서 `stored_name`과 `thumb_name` 두 파일을 모두 업로드 폴더에서 지웁니다. 사진을 지우지 않으려면 **V159 앞으로 되돌리지 말고** 고친 새 버전을 배포(roll forward)하세요. 모임 사진첩을 지우면 모임 회원의 사진이 사라지므로, 지우기 전에 모임장에게 알리세요.
 
 ## 데이터베이스 복원
 

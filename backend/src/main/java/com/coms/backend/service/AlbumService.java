@@ -97,7 +97,10 @@ public class AlbumService {
         Member viewer = viewer(authentication);
         if (groupId != null) {
             // A group's albums: members only, everyone else (officers too) gets the 404 of an unknown group.
-            access.requireRoomMember(groupId, viewer == null ? null : viewer.getStudentId());
+            if (viewer == null) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+            }
+            access.requireRoomMember(groupId, viewer.getStudentId());
             List<Album> mine = albums.findByStudyGroupIdOrderByCreatedAtDescIdDesc(groupId);
             Map<Long, long[]> groupStats = stats(mine.stream().map(Album::getId).toList());
             String name = access.requireGroup(groupId).getName();
@@ -212,8 +215,8 @@ public class AlbumService {
             album.setTitle(request.title().trim());
             album.setDescription(blankToNull(request.description()));
             album.setPublicAlbum(album.getStudyGroupId() == null && request.publicAlbum());
-            if (album.getStudyGroupId() != null) {
-                album.setEventDate(date);
+            if (album.getStudyGroupId() != null && date != null) {
+                album.setEventDate(date); // omitted keeps the stored date
             }
             return albums.save(album);
         });
@@ -266,15 +269,14 @@ public class AlbumService {
                 AlbumImageProcessor.Processed processed = images.processUpload(file);
                 long size = (long) processed.display().length + processed.thumb().length;
                 AlbumPhoto photo = transaction.execute(status -> {
-                    // Same order as withdrawal (member row first), then the album row: the member
-                    // cannot leave between the check and the insert, and two uploads cannot both
-                    // fit into the last bytes of an album.
-                    if (album.getStudyGroupId() != null) {
-                        // Same group row lock a member removal takes: the member cannot be removed between this check and the insert.
-                        access.lockAnyGroup(album.getStudyGroupId());
-                        readable(album.getId(), uploader);
-                    }
+                    // Lock order member -> group -> album, the same as withdrawal and a leader change (member
+                    // row first, then the group): the member cannot leave or be removed between the check and
+                    // the insert, and two uploads cannot both fit into the last bytes of an album.
                     members.findWithLockById(uploader.getId()).orElseThrow(AlbumService::notFound);
+                    if (album.getStudyGroupId() != null) {
+                        access.lockAnyGroup(album.getStudyGroupId());
+                        readable(album.getId(), uploader); // access is checked again now that the group row is held
+                    }
                     albums.findWithLockById(album.getId()).orElseThrow(AlbumService::notFound);
                     if (photos.totalBytes(album.getId()) + size > MAX_ALBUM_BYTES) {
                         throw new ResponseStatusException(HttpStatus.INSUFFICIENT_STORAGE,
@@ -426,8 +428,11 @@ public class AlbumService {
         Album album = albums.findById(albumId).orElseThrow(AlbumService::notFound);
         if (album.getStudyGroupId() != null) {
             // Group albums ignore the public flag and the staff role: members of that group only.
+            if (viewer == null) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED); // an expired session: let the client sign in again
+            }
             try {
-                access.requireRoomMember(album.getStudyGroupId(), viewer == null ? null : viewer.getStudentId());
+                access.requireRoomMember(album.getStudyGroupId(), viewer.getStudentId());
             } catch (ResponseStatusException e) {
                 throw notFound(); // same body as an album that does not exist
             }
