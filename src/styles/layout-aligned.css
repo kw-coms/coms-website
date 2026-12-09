@@ -199,26 +199,31 @@
 		max-width: var(--al-box);
 	}
 
-	/* Wide width: workspaces keep the shared left edge, so the box is the page box. */
-	& :is(.judge-problem > .ex-head, .judge-problem > .ex-columns, .judge-problem > .ex-back, .pj .pj-head, .pj .pj-body, .pj .pj-tabs > div) {
-		max-width: var(--al-box);
-		padding-inline: var(--al-gutter);
-		margin-inline: auto;
+	/* Wide width: workspaces and calendars start on the shared left edge and take more room to the right,
+	   up to --al-box-wide or the right gutter, whichever is smaller. Never centred. */
+	& :is(
+		.judge-problem > .ex-head, .judge-problem > .ex-columns, .judge-problem > .ex-back,
+		.pj .pj-head, .pj .pj-body, .pj > .pj-tabs, .club-calendar-section
+	) {
+		--al-lead: max(0px, calc((100% - var(--al-box)) / 2));
+		width: min(var(--al-box-wide), calc(100% - var(--al-lead)));
+		max-width: none;
+		margin-inline: var(--al-lead) 0;
+		padding-inline: var(--al-gutter) !important;
 		box-sizing: border-box;
 	}
 
-	/* Monthly calendar: the section sits on the page box like every other page. */
 	& .club-calendar-section {
-		width: 100%;
-		max-width: var(--al-box);
-		margin-inline: auto;
-		padding-inline: var(--al-gutter) !important;
-		box-sizing: border-box;
 		background: none;
 	}
 
 	& .club-calendar-section > div {
 		max-width: none;
+	}
+
+	/* The code workspace is a panel on the page edge, not an inset card. */
+	& .judge-problem .ex-workspace {
+		padding-inline: 0;
 	}
 
 	/* A grid track of 1fr grows to its widest unbreakable text; let the CSV card shrink to the page. */
@@ -235,8 +240,11 @@
 	}
 
 	/* The problem tab bar: text starts on the page edge; the rule spans the box. */
-	& .pj .pj-tabs > div {
-		padding-inline: 0;
+	& .pj > .pj-tabs > div {
+		width: auto;
+		max-width: none;
+		margin: 0;
+		padding-inline: 0 !important;
 	}
 
 	/* ---- One page head --------------------------------------------------------------- */

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mockActivityTimeline, mockAdminApis, mockOptionalApis } from './visualSupport.js'
+import { asMember, mockActivityTimeline, mockAdminApis, mockOptionalApis } from './visualSupport.js'
 
 const routes = ['/', '/activities', '/study', '/recruit', '/login', '/admin?tab=files']
 const themes = ['standard', 'terminal', 'retro', 'blueprint', 'room403', 'folio']
@@ -282,4 +282,42 @@ for (const route of folioEdgeRoutes) {
     })
     expect(Math.abs(phoneFirstText - phoneLogo), 'leftmost text at 390').toBeLessThanOrEqual(1)
   })
+}
+
+// Wide pages (problem workspaces) start on the shared left edge and take the room to the right: never centred.
+const ctfChallenge = { id: 'c-0', number: 1, title: '세션 기록 읽기', category: 'WEB', difficulty: 'BEGINNER', points: 100, summary: '요약', solvedCount: 0, tier: 3 }
+for (const route of ['/study/algorithms/1001', '/study/ctf/c-0']) {
+  for (const width of [1920, 1440, 390]) {
+    test(`folio wide page ${route} keeps the shared left edge at ${width}`, async ({ page }) => {
+      test.setTimeout(60_000)
+      await page.addInitScript(() => {
+        localStorage.setItem('kwcoms-appearance-theme:v1', 'folio')
+        localStorage.setItem('kwcoms-theme-mode:v2', 'dark')
+        localStorage.setItem('kwcoms-intro-style:v1', 'off')
+        sessionStorage.setItem('coms.intro.played:v1', '1')
+      })
+      await mockOptionalApis(page)
+      await asMember(page)
+      await page.route('**/api/site-settings', (request) => request.fulfill({ json: {} }))
+      await page.route('**/api/ctf/challenges', (request) => request.fulfill({ json: [ctfChallenge] }))
+      await page.route('**/api/ctf/progress', (request) => request.fulfill({ json: { solvedIds: [] } }))
+      await page.route('**/api/ctf/challenges/c-0', (request) => request.fulfill({ json: { challenge: ctfChallenge, briefing: '단서를 찾으세요.', hint: '', flagFormat: 'COMS{...}', artifacts: [] } }))
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(route)
+      await expect(page.locator('#main-content h1').first()).toBeVisible()
+      const left = (selector) => page.locator(selector).first().evaluate((element) => Math.round(element.getBoundingClientRect().left))
+      const logo = await left('.apple-global-nav-brand img')
+      // The title row carries the problem number first, so the back link and the head box stand for the edge.
+      expect(await left('.pj-back, .ex-back, .page-back'), 'back link').toBe(logo)
+      expect(await left('footer .apple-footer-note'), 'footer').toBe(logo)
+      const edges = await page.evaluate(() => {
+        const box = document.querySelector('.pj-head, .judge-problem > .ex-head').getBoundingClientRect()
+        return { right: Math.round(box.right), over: document.documentElement.scrollWidth - document.documentElement.clientWidth, vw: innerWidth }
+      })
+      expect(edges.over, 'sideways scroll').toBe(0)
+      // The wide box ends at the viewport edge or at 1440 + gutters from the shared left edge, whichever is nearer.
+      if (width === 1920) expect(edges.right, 'wide right edge').toBeGreaterThan(1700)
+      if (width === 1440) expect(edges.right, 'wide right edge').toBeGreaterThanOrEqual(1400)
+    })
+  }
 }
