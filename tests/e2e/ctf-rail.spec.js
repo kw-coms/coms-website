@@ -75,6 +75,25 @@ for (const width of [1440, 390]) {
     await expect(page.getByRole('complementary', { name: '문제 정보' }).getByRole('region', { name: '최근 푼 사람' })).toHaveCount(0)
   })
 
+  test(`solving opens the write-up and puts me in the rail without a reload at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await mockMember(page)
+    let solved = false
+    await page.unroute('**/api/ctf/progress')
+    await page.route('**/api/ctf/progress', (route) => route.fulfill({ json: { solvedIds: solved ? ['crypto-rail-b'] : [] } }))
+    await page.route('**/api/ctf/challenges/crypto-rail-b', (route) => route.fulfill({ json: detail(b, solved ? {
+      explanation: '2. 키를 되돌린다.', firstBlood: { name: '홍길동', solvedAt: new Date().toISOString() }, recentSolvers: [{ name: '홍길동', solvedAt: new Date().toISOString() }],
+    } : {}) }))
+    await page.route('**/api/ctf/challenges/crypto-rail-b/submissions', (route) => { solved = true; return route.fulfill({ json: { correct: true, firstSolve: true } }) })
+    await page.goto('/study/ctf/2')
+    await page.getByLabel('찾은 플래그').fill('COMS{right_answer}')
+    await page.getByRole('button', { name: '제출하고 확인' }).click()
+    await expect(page.getByText('정답입니다. 첫 해결 기록을 저장했습니다.')).toBeVisible()
+    await expect(page.getByRole('complementary', { name: '문제 정보' }).getByRole('region', { name: 'First Blood' })).toContainText('홍길동')
+    await page.getByRole('navigation', { name: '문제 메뉴' }).getByRole('link', { name: '풀이' }).click()
+    await expect(page.getByText('키를 되돌린다.')).toBeVisible()
+  })
+
   test(`catalog sort and the nobody-solved chip at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await mockMember(page)

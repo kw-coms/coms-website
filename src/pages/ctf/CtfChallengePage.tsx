@@ -138,6 +138,8 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
         await client.invalidateQueries({ queryKey: progressKey })
         await client.invalidateQueries({ queryKey: ['ctf', 'challenges'] })
         await client.invalidateQueries({ queryKey: ['ctf', 'solvers', studentId, id] })
+        // The detail carries the write-up and the rail's solvers, both of which this solve has just changed.
+        await client.invalidateQueries({ queryKey: ['ctf', 'challenge', studentId, id] })
       } else {
         setFeedback('플래그가 맞지 않습니다. 자료의 단서를 다시 확인해 보세요.')
       }

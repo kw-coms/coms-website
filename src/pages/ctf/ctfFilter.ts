@@ -30,8 +30,8 @@ export function parseCtfFilters(params: URLSearchParams, signedIn: boolean): Ctf
     tier: CTF_TIER_FAMILIES.some(([key]) => key === tier) ? tier as CtfTierFamily : '',
     status: signedIn && (status === 'solved' || status === 'unsolved') ? status : '',
     favorites: signedIn && params.get('fav') === '1',
-    // An old `?sort=points` link falls back to the number order: points are no longer shown.
     unsolvedByAll: params.get('nobody') === '1',
+    // An old `?sort=points` link falls back to the number order: points are no longer shown.
     sort: sort === 'solved' || sort === 'recommended' || sort === 'newest' || sort === 'fewest' ? sort : 'number',
   }
 }
