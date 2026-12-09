@@ -512,4 +512,13 @@
 		padding-bottom: 1.25rem;
 		border-bottom: var(--al-rule) solid var(--al-rule-color);
 	}
+
+	& :where(.flex):has(> .page-back) {
+		justify-content: flex-start;
+	}
+
+	& .apple-board-shell > .grid:not(:has(form, aside)) {
+		background: none;
+		padding: 0 0 var(--al-head-gap);
+	}
 }
