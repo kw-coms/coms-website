@@ -1,0 +1,82 @@
+/* 폴리오: the colour half of the folio theme. The structure it asks for (one left edge, one page
+   head, ruled sections, motion tokens) lives in layout-aligned*.css behind
+   <html data-appearance-layout="aligned">, which utils/themeColors.ts turns on for this theme.
+   One accent; light and dark each clear 4.5:1 for text and 1.25:1 between page and surface. */
+
+:root[data-appearance-theme='folio'] {
+	--app-bg: #dde0e6;
+	--app-surface: #fbfbfc;
+	--app-surface-soft: #eceef2;
+	--app-surface-elevated: #ffffff;
+	--app-text: #16181d;
+	--app-muted: #4a4f59;
+	--app-subtle: #565c67;
+	--app-accent-soft: #e6eed0;
+	--theme-glow-violet: #8b909b;
+	--preset-ink: var(--app-text);
+	--preset-corner: 6px;
+}
+
+:root[data-appearance-theme='folio'][data-theme-mode='dark'] {
+	--app-bg: #0a0b0e;
+	--app-surface: #23252c;
+	--app-surface-soft: #15171c;
+	--app-surface-elevated: #2d3039;
+	--app-text: #f2f3ee;
+	--app-muted: #b4b8b0;
+	--app-subtle: #a2a79f;
+	--app-accent-soft: #232b12;
+	--theme-glow-violet: #6b7078;
+}
+
+/* The tokens every non-standard preset re-derives from text and surface. */
+:root[data-appearance-theme='folio'] {
+	--app-hairline: color-mix(in srgb, var(--app-text) 18%, transparent);
+	--app-hairline-strong: color-mix(in srgb, var(--app-text) 38%, transparent);
+	--theme-body-mid: color-mix(in srgb, var(--app-text) 85%, var(--app-muted));
+	--theme-white: var(--app-surface);
+	--theme-surface-96: color-mix(in srgb, var(--app-surface) 96%, transparent);
+	--theme-surface-94: color-mix(in srgb, var(--app-surface) 94%, transparent);
+	--theme-surface-70: color-mix(in srgb, var(--app-surface) 70%, transparent);
+	--theme-border-soft: var(--app-hairline);
+	--preset-line: color-mix(in srgb, var(--app-text) 9%, transparent);
+	--appearance-focus: var(--app-text);
+	--appearance-card-bg: var(--app-surface);
+	--appearance-card-stroke: var(--app-hairline);
+	--appearance-card-frame: inset 0 0 0 1px var(--app-hairline);
+	--appearance-input-bg: var(--app-surface);
+	--appearance-dialog-bg: var(--app-surface-elevated);
+	--appearance-error-text: #a51d29;
+	--appearance-success-text: #16633b;
+	--appearance-warning-text: #874516;
+}
+
+:root[data-appearance-theme='folio'][data-theme-mode='dark'] {
+	--appearance-error-text: #ff9a92;
+	--appearance-success-text: #7fe3a6;
+	--appearance-warning-text: #f2b84b;
+}
+
+/* The picker's swatch: a left-aligned title bar over two rules, the accent as the only colour. */
+.appearance-theme-preview[data-theme-preview='folio'] {
+	border-radius: 0.125rem;
+	background: var(--app-surface);
+}
+
+.appearance-theme-preview[data-theme-preview='folio']::before {
+	content: '';
+	position: absolute;
+	left: 0.3rem;
+	top: 0.3rem;
+	width: 0.9rem;
+	height: 0.2rem;
+	background: currentColor;
+}
+
+.appearance-theme-preview[data-theme-preview='folio']::after {
+	content: '';
+	position: absolute;
+	inset: 0.72rem 0.3rem 0.28rem;
+	border-top: 1px solid var(--app-hairline-strong);
+	border-bottom: 1px solid var(--app-hairline-strong);
+}

@@ -26,6 +26,7 @@ import { useHomeLayout } from '../../utils/homeLayout'
 import { useSiteLayout } from '../../utils/siteLayout'
 import { useAppearanceTheme } from '../../utils/useAppearanceTheme'
 import CompactHome from './CompactHome'
+import FolioHome from './FolioHome'
 import Room403Slot from './room403/Room403Slot'
 import RoomNowCard from './RoomNowCard'
 
@@ -53,7 +54,8 @@ export default function HomeView() {
   const calm = useCalm()
   const homeLayout = useHomeLayout()
   const siteLayout = useSiteLayout()
-  const drawingHero = useAppearanceTheme() === 'room403'
+  const appearance = useAppearanceTheme()
+  const drawingHero = appearance === 'room403'
   const member = Boolean(user)
   const queryClient = useQueryClient()
   const [now, setNow] = useState(Date.now)
@@ -206,6 +208,9 @@ export default function HomeView() {
     projects: <Projects key="projects" index={number('projects')} actions={actions.projects} backdrop={backdrop('projects')} />,
     recruit: <Recruit key="recruit" index={number('recruit')} actions={actions.recruit} backdrop={backdrop('recruit')} />,
   }
+
+  // The folio theme brings its own home (every section, not only the first screen); the scroll layout is still the visitor's choice.
+  if (homeLayout === 'compact' && appearance === 'folio') return <FolioHome member={member} settings={siteSettings} activity={activity} recentActivity={recentActivity} />
 
   if (homeLayout === 'compact') return (
     <CompactHome member={member} latestNotice={latestNotice} settings={siteSettings} activity={activity} recentActivity={recentActivity} drawingHero={drawingHero ? roomHero(true) : undefined} />

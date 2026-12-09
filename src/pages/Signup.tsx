@@ -300,7 +300,7 @@ export default function Signup({ onBack }: { onBack: () => void }) {
       <button
         type="button"
         onClick={onBack}
-        className="apple-action-secondary px-4 py-2 text-sm"
+        className="page-back apple-action-secondary px-4 py-2 text-sm"
         data-reveal
         style={{ '--reveal-delay': '0ms' } as React.CSSProperties}
       >

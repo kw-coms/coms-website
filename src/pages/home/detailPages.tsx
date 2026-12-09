@@ -237,7 +237,7 @@ export function DetailStoryPage({
         <section className="apple-detail-hero relative grid min-h-[calc(88svh-44px)] items-center gap-12 overflow-hidden bg-[var(--app-surface-soft)] px-5 py-16 lg:grid-cols-[1fr_0.88fr] lg:px-12">
           <div className="home-hero-surface absolute inset-0" />
           <div className="relative z-10 mx-auto max-w-3xl text-center lg:text-left">
-            <button type="button" onClick={() => navigate('/')} className="apple-detail-home-button mx-auto mb-8 lg:mx-0">
+            <button type="button" onClick={() => navigate('/')} className="page-back apple-detail-home-button mx-auto mb-8 lg:mx-0">
               <ArrowLeft size={15} />
               메인으로 돌아가기
             </button>

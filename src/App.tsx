@@ -14,6 +14,7 @@ import {
   FONT_SELECTION_KEY,
   INTRO_STYLE_KEY,
   THEME_MODE_KEY,
+  applyAppearanceTheme,
   forgetStoredValue,
   getStoredAccentStrength,
   getStoredAppearanceAccents,
@@ -163,7 +164,7 @@ function App() {
     const root = document.documentElement
     const mode = themeMode === 'dark' ? 'dark' : 'light'
     root.dataset.themeMode = mode
-    root.dataset.appearanceTheme = appearanceTheme
+    applyAppearanceTheme(root, appearanceTheme)
     root.dataset.accentStrength = accentStrength
     const palette = appearanceTheme === 'standard' ? null : getComputedStyle(root)
     const surfaces = palette

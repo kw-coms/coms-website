@@ -93,7 +93,7 @@ function PollList() {
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
       <div className="flex justify-center sm:justify-start">
-        <button type="button" onClick={() => navigate('/')} className="apple-action-secondary px-4 py-2 text-sm">메인으로 돌아가기</button>
+        <button type="button" onClick={() => navigate('/')} className="page-back apple-action-secondary px-4 py-2 text-sm">메인으로 돌아가기</button>
       </div>
       <section className="apple-board-shell">
         <PageHead title="일정 조율" copy="여러 날짜와 시간 가운데 모두가 되는 때를 찾습니다. 각자 가능한 시간을 칠하면 겹치는 시간이 보입니다.">

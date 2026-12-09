@@ -103,7 +103,7 @@ function GatheringList() {
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
       <div className="flex justify-center sm:justify-start">
-        <button type="button" onClick={() => navigate('/')} className="apple-action-secondary px-4 py-2 text-sm">메인으로 돌아가기</button>
+        <button type="button" onClick={() => navigate('/')} className="page-back apple-action-secondary px-4 py-2 text-sm">메인으로 돌아가기</button>
       </div>
       <section className="apple-board-shell">
         <PageHead title="모임 신청" copy="스터디, MT, 회식처럼 사람을 모을 일이 있으면 모임을 열고, 가고 싶은 모임에는 이름을 올리세요.">

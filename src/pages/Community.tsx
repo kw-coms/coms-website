@@ -411,7 +411,7 @@ export default function Community({ onBack }: { onBack: () => void }) {
     <div className="min-w-0 space-y-4">
       {mode === 'list' && (
         <div data-reveal className="flex justify-center sm:justify-start">
-          <button type="button" onClick={onBack} className="apple-action-secondary w-full px-4 py-2.5 text-sm sm:w-auto">
+          <button type="button" onClick={onBack} className="page-back apple-action-secondary w-full px-4 py-2.5 text-sm sm:w-auto">
             메인으로 돌아가기
           </button>
         </div>

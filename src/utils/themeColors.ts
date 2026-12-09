@@ -16,9 +16,27 @@ export const APPEARANCE_THEMES = [
   { value: 'retro', label: '레트로', description: '청록색 데스크톱과 파일 탐색기', lightAccent: '#26539b', darkAccent: '#91c6ff' },
   { value: 'blueprint', label: '청사진', description: '제도 격자와 도면형 패널', lightAccent: '#245ebb', darkAccent: '#70b9fa' },
   { value: 'room403', label: '403호', description: '동아리방 도면과 제도 주석', lightAccent: '#a84800', darkAccent: '#ff8a2e' },
+  { value: 'folio', label: '폴리오', description: '한 줄에 맞춘 넓은 화면, 선으로 나눈 구획', lightAccent: '#4f6b00', darkAccent: '#c8f052' },
 ] as const
 
 export type AppearanceTheme = (typeof APPEARANCE_THEMES)[number]['value']
+
+// Second, independent switch on <html data-appearance-layout>: a theme that opts in gets the shared
+// structure (one left edge, one page head, ruled sections, motion tokens; styles/layout-aligned*.css)
+// and supplies the numbers as variables. Adding another theme here is all it takes to turn it on.
+export const APPEARANCE_LAYOUT_THEMES: readonly AppearanceTheme[] = ['folio']
+
+export function appearanceLayoutOf(theme: AppearanceTheme): 'aligned' | null {
+  return APPEARANCE_LAYOUT_THEMES.includes(theme) ? 'aligned' : null
+}
+
+/** Writes both root switches together so no caller can set one without the other. */
+export function applyAppearanceTheme(root: HTMLElement, theme: AppearanceTheme) {
+  root.dataset.appearanceTheme = theme
+  const layout = appearanceLayoutOf(theme)
+  if (layout) root.dataset.appearanceLayout = layout
+  else delete root.dataset.appearanceLayout
+}
 type AppearanceAccents = Partial<Record<AppearanceTheme, string>>
 
 // localStorage throws (not just returns null) when site data is blocked or storage is full.

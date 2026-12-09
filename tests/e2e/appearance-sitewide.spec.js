@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
-import { mockActivityTimeline, mockAdminApis, mockOptionalApis } from './visualSupport.js'
+import { asMember, mockActivityTimeline, mockAdminApis, mockOptionalApis } from './visualSupport.js'
 
 const routes = ['/', '/activities', '/study', '/recruit', '/login', '/admin?tab=files']
-const themes = ['standard', 'terminal', 'retro', 'blueprint', 'room403']
+const themes = ['standard', 'terminal', 'retro', 'blueprint', 'room403', 'folio']
 const modes = ['light', 'dark']
 
 // Resolve semantic tokens in the browser, so color-mix() and user accents are measured after cascading.
@@ -75,6 +75,9 @@ for (const theme of themes) {
         await page.goto(route)
         await expect(page.locator('html')).toHaveAttribute('data-appearance-theme', theme)
         await expect(page.locator('html')).toHaveAttribute('data-theme-mode', mode)
+        // The structural layer is a second switch: only a theme that opts in carries it.
+        if (theme === 'folio') await expect(page.locator('html')).toHaveAttribute('data-appearance-layout', 'aligned')
+        else await expect(page.locator('html')).not.toHaveAttribute('data-appearance-layout', /.*/)
 
         const heading = page.locator('#main-content h1').first()
         await expect(heading).toBeVisible()
@@ -94,7 +97,7 @@ for (const theme of themes) {
           '/recruit': '.apple-board-shell',
           '/login': '.appearance-auth-panel',
         }[route]
-        if (cardSelector && theme !== 'standard') {
+        if (cardSelector && theme !== 'standard' && theme !== 'folio') {
           const card = page.locator(`#main-content ${cardSelector}`).first()
           await expect(card).toHaveCSS('border-top-left-radius', { terminal: '0px', retro: '4px', blueprint: '2px', room403: '2px' }[theme])
           await expect(card).toHaveCSS('box-shadow', theme === 'retro' ? /0px 0px 0px 2px inset.*3px 3px 0px/ : /0px 0px 0px 1px inset/)
@@ -114,6 +117,23 @@ for (const theme of themes) {
             await field.blur()
           }
         }
+        if (theme === 'folio') {
+          // Folio paints no dot grid and sets one page radius on cards; the head is a ruled block, not a card.
+          expect(styles.backgroundImage, route).toBe('none')
+          if (route !== '/') await expect(page.locator('#main-content .page-heading').first()).not.toHaveCSS('background-image', /gradient/)
+          const surface = await page.evaluate(() => {
+            const probe = document.createElement('span')
+            document.body.append(probe)
+            const read = (token) => { probe.style.color = `var(${token})`; return getComputedStyle(probe).color }
+            const channels = (value) => (value.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
+            const lum = (value) => channels(value).map((c) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0)
+            const [a, b] = [lum(read('--app-surface')), lum(read('--app-bg'))].sort((x, y) => y - x)
+            probe.remove()
+            return (a + 0.05) / (b + 0.05)
+          })
+          // Surface against page: dark needs a clear step (>= 1.25); light at least a visible one.
+          expect(surface, `${mode} ${route} surface step`).toBeGreaterThanOrEqual(mode === 'dark' ? 1.25 : 1.2)
+        }
         if (theme === 'blueprint') {
           expect(styles.backgroundImage, route).toContain('linear-gradient')
           expect(styles.headingFont, route).toMatch(/Arial Narrow|Aptos Narrow|Roboto Condensed/i)
@@ -132,7 +152,7 @@ for (const theme of themes) {
           }
         }
 
-        if (route === '/activities' && theme !== 'standard') {
+        if (route === '/activities' && theme !== 'standard' && theme !== 'folio') {
           const badge = page.locator('.act-status').first()
           await expect(badge).toBeAttached()
           await expect(badge).toHaveCSS('border-top-left-radius', theme === 'terminal' ? '0px' : theme === 'retro' ? '3px' : '2px')
@@ -209,3 +229,95 @@ test('dark presets keep their own board backdrop', async ({ page }) => {
     expect(preset.shell, `${theme} page backdrop`).not.toContain('circle')
   }
 })
+
+// Folio puts header logo, page head, body and footer on one left edge, and never scrolls sideways.
+const folioEdgeRoutes = ['/', '/login', '/about', '/notices', '/study/ctf', '/apps', '/opportunities', '/contact', '/signup', '/recruit']
+for (const route of folioEdgeRoutes) {
+  test(`folio keeps one left edge on ${route} at 1920 and no overflow at 390`, async ({ page }) => {
+    test.setTimeout(60_000)
+    await page.addInitScript(() => {
+      localStorage.setItem('kwcoms-appearance-theme:v1', 'folio')
+      localStorage.setItem('kwcoms-theme-mode:v2', 'dark')
+      localStorage.setItem('kwcoms-intro-style:v1', 'off')
+      sessionStorage.setItem('coms.intro.played:v1', '1')
+    })
+    await mockOptionalApis(page)
+    await page.route('**/api/site-settings', (request) => request.fulfill({ json: {} }))
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await page.goto(route)
+    await expect(page.locator('#main-content h1').first()).toBeVisible()
+    const left = (selector) => page.locator(selector).first().evaluate((element) => Math.round(element.getBoundingClientRect().left))
+    const logo = await left('.apple-global-nav-brand img')
+    expect(await left('#main-content h1'), 'page title').toBe(logo)
+    expect(await left('footer .apple-footer-note'), 'footer').toBe(logo)
+    // The page's first text starts on the same edge as the logo (a card's own padding aside, no text is further left).
+    const firstText = await page.evaluate(() => {
+      let min = Infinity
+      for (const element of document.querySelectorAll('#main-content *')) {
+        const box = element.getBoundingClientRect()
+        if (!box.width || !box.height || box.right < 0) continue
+        if ([...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())) min = Math.min(min, box.left)
+      }
+      return Math.round(min)
+    })
+    // 1px: a text-bearing mark may sit on its own hairline.
+    expect(Math.abs(firstText - logo), 'leftmost text').toBeLessThanOrEqual(1)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.reload()
+    await expect(page.locator('#main-content h1').first()).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+    // Phones keep the same single gutter: logo, title, leftmost text and footer share one left edge.
+    const phoneLogo = await left('.apple-global-nav-brand img')
+    expect(await left('#main-content h1'), 'page title at 390').toBe(phoneLogo)
+    expect(await left('footer .apple-footer-note'), 'footer at 390').toBe(phoneLogo)
+    const phoneFirstText = await page.evaluate(() => {
+      let min = Infinity
+      for (const element of document.querySelectorAll('#main-content *')) {
+        if (element.closest('.overflow-x-auto')) continue
+        const box = element.getBoundingClientRect()
+        if (!box.width || !box.height || box.right < 0 || box.left < -50) continue
+        if ([...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())) min = Math.min(min, box.left)
+      }
+      return Math.round(min)
+    })
+    expect(Math.abs(phoneFirstText - phoneLogo), 'leftmost text at 390').toBeLessThanOrEqual(1)
+  })
+}
+
+// Wide pages (problem workspaces) start on the shared left edge and take the room to the right: never centred.
+const ctfChallenge = { id: 'c-0', number: 1, title: '세션 기록 읽기', category: 'WEB', difficulty: 'BEGINNER', points: 100, summary: '요약', solvedCount: 0, tier: 3 }
+for (const route of ['/study/algorithms/1001', '/study/ctf/c-0']) {
+  for (const width of [1920, 1440, 390]) {
+    test(`folio wide page ${route} keeps the shared left edge at ${width}`, async ({ page }) => {
+      test.setTimeout(60_000)
+      await page.addInitScript(() => {
+        localStorage.setItem('kwcoms-appearance-theme:v1', 'folio')
+        localStorage.setItem('kwcoms-theme-mode:v2', 'dark')
+        localStorage.setItem('kwcoms-intro-style:v1', 'off')
+        sessionStorage.setItem('coms.intro.played:v1', '1')
+      })
+      await mockOptionalApis(page)
+      await asMember(page)
+      await page.route('**/api/site-settings', (request) => request.fulfill({ json: {} }))
+      await page.route('**/api/ctf/challenges', (request) => request.fulfill({ json: [ctfChallenge] }))
+      await page.route('**/api/ctf/progress', (request) => request.fulfill({ json: { solvedIds: [] } }))
+      await page.route('**/api/ctf/challenges/c-0', (request) => request.fulfill({ json: { challenge: ctfChallenge, briefing: '단서를 찾으세요.', hint: '', flagFormat: 'COMS{...}', artifacts: [] } }))
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(route)
+      await expect(page.locator('#main-content h1').first()).toBeVisible()
+      const left = (selector) => page.locator(selector).first().evaluate((element) => Math.round(element.getBoundingClientRect().left))
+      const logo = await left('.apple-global-nav-brand img')
+      // The title row carries the problem number first, so the back link and the head box stand for the edge.
+      expect(await left('.pj-back, .ex-back, .page-back'), 'back link').toBe(logo)
+      expect(await left('footer .apple-footer-note'), 'footer').toBe(logo)
+      const edges = await page.evaluate(() => {
+        const box = document.querySelector('.pj-head, .judge-problem > .ex-head').getBoundingClientRect()
+        return { right: Math.round(box.right), over: document.documentElement.scrollWidth - document.documentElement.clientWidth, vw: innerWidth }
+      })
+      expect(edges.over, 'sideways scroll').toBe(0)
+      // The wide box ends at the viewport edge or at 1440 + gutters from the shared left edge, whichever is nearer.
+      if (width === 1920) expect(edges.right, 'wide right edge').toBeGreaterThan(1700)
+      if (width === 1440) expect(edges.right, 'wide right edge').toBeGreaterThanOrEqual(1400)
+    })
+  }
+}

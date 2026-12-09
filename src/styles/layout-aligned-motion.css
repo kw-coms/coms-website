@@ -1,0 +1,128 @@
+/* Aligned layout, motion half: three durations and two easings as variables, and a transition
+   on every interactive state (hover, press, focus, tab change, row hover, dialog open).
+   Nothing loops and nothing decorates; motion only answers the person.
+
+   Switch-off rules, same as the rest of the site (see perf-lite.css and responsive-1.css):
+   - prefers-reduced-motion: reduce  -> durations collapse to 0.01ms (the site-wide rule does the same).
+   - data-perf='lite'                -> durations shorten to 80ms/80ms/120ms and the page-in is skipped
+     by perf-lite.css; colour changes stay because they cost no layout. */
+
+:root:where([data-appearance-layout='aligned']) {
+	--al-dur-1: 120ms;
+	--al-dur-2: 200ms;
+	--al-dur-3: 360ms;
+	--al-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--al-ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+	--al-move: translateY(8px);
+}
+
+:root[data-perf='lite']:where([data-appearance-layout='aligned']) {
+	--al-dur-1: 80ms;
+	--al-dur-2: 80ms;
+	--al-dur-3: 120ms;
+	--al-move: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root:where([data-appearance-layout='aligned']) {
+		--al-dur-1: 0.01ms;
+		--al-dur-2: 0.01ms;
+		--al-dur-3: 0.01ms;
+		--al-move: none;
+	}
+}
+
+@keyframes al-rise {
+	from { opacity: 0; transform: var(--al-move); }
+	to { opacity: 1; transform: none; }
+}
+
+@keyframes al-fade {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+
+:root[data-appearance-layout='aligned'] {
+	/* Fallback for everything clickable that had no transition at all (global links and buttons, .ui-btn,
+	   tabs, fields, the favourite star, the algorithm list). :where keeps any more specific timing the page already has. */
+	& :where(a, button, summary, label, [role='button'], [role='tab'], input, select, textarea, .ui-btn, .ui-chip, .favorite-button) {
+		transition-property: color, background-color, border-color, box-shadow, opacity, transform, text-decoration-color;
+		transition-duration: var(--al-dur-2);
+		transition-timing-function: var(--al-ease-out);
+	}
+
+	/* The controls the map lists as instant, on purpose and in one timing. */
+	& :is(
+		.ui-btn, .ui-tabs a, .ui-field, .favorite-button,
+		.apple-action-primary, .apple-action-secondary, .apple-chip,
+		.compact-home__primary, .compact-home__secondary, .club-work-feature,
+		.judge-table-row, .judge-table .judge-row-star, .judge-pagination button,
+		.judge-catalog-filters :is(input, select), .judge-filter-reset, .judge-fav-filter,
+		.judge-tools a, .judge-catalog-back a, .page-back
+	) {
+		transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+		transition-duration: var(--al-dur-2);
+		transition-timing-function: var(--al-ease-out);
+	}
+
+	/* Press: a short, small push that returns on release. */
+	& :is(.ui-btn, .apple-action-primary, .apple-action-secondary, .apple-chip, .favorite-button, .judge-pagination button, button.rounded-md, button.rounded-lg):active:not(:disabled) {
+		transform: translateY(1px) scale(0.985);
+		transition-duration: var(--al-dur-1);
+	}
+
+	/* Focus: the ring arrives instead of snapping on. */
+	& :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+		transition-duration: var(--al-dur-1);
+	}
+
+	/* Rows answer the pointer: tables, lists, the judge list. */
+	& :is(.apple-table tbody tr, .ui-table tbody tr, a.judge-table-row, .album-card, .coms-card, .apple-soft-panel.group) {
+		transition-property: background-color, border-color, box-shadow, transform;
+		transition-duration: var(--al-dur-2);
+		transition-timing-function: var(--al-ease-out);
+	}
+
+	& :is(.apple-table tbody tr, .ui-table tbody tr, a.judge-table-row):hover {
+		background-color: var(--app-surface-soft);
+	}
+
+	/* Tab change: the underline slides in, the panel fades up. */
+	& .ui-tabs a {
+		border-bottom-color: transparent;
+		transition-property: color, border-color;
+	}
+
+	& [role='tabpanel'] {
+		animation: al-fade var(--al-dur-2) var(--al-ease-out) both;
+	}
+
+	/* Dialogs and popovers open with a small rise. (A dialog that unmounts cannot play a close: the
+	   components remove it from the tree, so close is instant by design.) */
+	& :is([role='dialog'], [role='alertdialog'], .appearance-popover, .coms-confirm, .theme-popover) {
+		animation: al-rise var(--al-dur-2) var(--al-ease-out) both;
+	}
+
+	& :is(.coms-confirm-backdrop, .appearance-backdrop, [data-dialog-backdrop]) {
+		animation: al-fade var(--al-dur-2) var(--al-ease-io) both;
+	}
+
+	/* One page-in, not two: the outer wrapper rises, the inner page-transition stays out of its way. */
+	& .coms-page-enter {
+		animation: al-rise var(--al-dur-3) var(--al-ease-out) backwards;
+	}
+
+	& .page-transition {
+		animation: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root[data-appearance-layout='aligned'] :is([role='tabpanel'], [role='dialog'], [role='alertdialog'], .appearance-popover, .coms-confirm, .theme-popover, .coms-page-enter) {
+		animation: none;
+	}
+}
+
+:root[data-perf='lite'][data-appearance-layout='aligned'] :is([role='tabpanel'], .coms-page-enter) {
+	animation: none;
+}

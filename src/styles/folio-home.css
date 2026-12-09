@@ -1,0 +1,290 @@
+/* Home of the folio theme. Same column as every other page (--al-box), type and rules only:
+   an opening statement on the left, then ruled sections, each a label column and a list. */
+
+.folio-home {
+	background: var(--app-bg);
+	color: var(--app-text);
+}
+
+.folio-home__inner {
+	width: 100%;
+	max-width: var(--al-box, 1244px);
+	margin-inline: auto;
+	padding: calc(var(--apple-nav-height, 44px) + clamp(2.5rem, 6vw, 5.5rem)) var(--al-gutter, 20px) clamp(2.5rem, 5vw, 4rem);
+	box-sizing: border-box;
+}
+
+.folio-home__label {
+	margin: 0;
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+	font-size: var(--al-label, 0.75rem);
+	font-weight: 500;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--app-muted);
+}
+
+.folio-home__opening {
+	padding-bottom: clamp(2.5rem, 5vw, 4rem);
+}
+
+.folio-home__opening h1 {
+	max-width: 18ch;
+	margin: 1rem 0 0;
+	font-size: clamp(2.5rem, 1.2rem + 5.2vw, 5rem);
+	font-weight: 700;
+	line-height: 1.08;
+	letter-spacing: -0.045em;
+	word-break: keep-all;
+	text-wrap: balance;
+}
+
+.folio-home__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-top: 2rem;
+}
+
+.folio-home__actions > a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 44px;
+	padding: 0 1.25rem;
+	font-size: 0.9375rem;
+	text-decoration: none;
+}
+
+/* 지금: one row of what is happening, cells divided by rules. */
+.folio-home__now {
+	display: grid;
+	grid-template-columns: 5rem minmax(0, 1fr);
+	gap: 0 1.5rem;
+	align-items: start;
+	padding-block: 1.25rem;
+	border-block: var(--al-rule, 1px) solid var(--al-rule-color, var(--app-hairline-strong));
+}
+
+.folio-home__now > h2 {
+	padding-top: 1rem;
+}
+
+.folio-home__now ul {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.folio-home__now li + li {
+	border-left: var(--al-rule, 1px) solid var(--app-hairline);
+}
+
+.folio-home__now a {
+	display: grid;
+	gap: 0.35rem;
+	height: 100%;
+	padding: 0.75rem 1.25rem;
+	color: inherit;
+	text-decoration: none;
+	transition: background-color var(--al-dur-2, 0ms) var(--al-ease-out, ease);
+}
+
+.folio-home__now li:first-child a {
+	padding-left: 0;
+}
+
+.folio-home__now a:hover {
+	background: var(--app-surface);
+}
+
+.folio-home__now strong {
+	font-size: 1.0625rem;
+	font-weight: 650;
+	line-height: 1.35;
+	word-break: keep-all;
+}
+
+.folio-home__now small {
+	font-size: 0.875rem;
+	color: var(--app-muted);
+}
+
+/* A section: a label column on the left, the content on the same grid as the page. */
+.folio-home__section:last-of-type {
+	border-bottom: 0;
+}
+
+.folio-home__section {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	gap: 1.5rem clamp(1.5rem, 4vw, 4rem);
+	padding-block: clamp(2.5rem, 5vw, 4rem);
+	border-bottom: var(--al-rule, 1px) solid var(--app-hairline);
+}
+
+.folio-home__side h2 {
+	margin: 0.75rem 0 0;
+	font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem);
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: -0.03em;
+	word-break: keep-all;
+}
+
+.folio-home__side > p:not(.folio-home__label) {
+	max-width: 34ch;
+	margin: 0.75rem 0 0;
+	line-height: 1.65;
+	color: var(--app-muted);
+}
+
+.folio-home__side > a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-height: 44px;
+	margin-top: 0.75rem;
+	font-weight: 600;
+	color: var(--app-accent-text);
+	text-decoration: none;
+}
+
+.folio-home__rows {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border-top: var(--al-rule, 1px) solid var(--app-hairline-strong);
+}
+
+.folio-home__rows > li {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 1rem 1.25rem;
+	padding: 1.1rem 0;
+	border-bottom: var(--al-rule, 1px) solid var(--app-hairline);
+	transition: background-color var(--al-dur-2, 0ms) var(--al-ease-out, ease);
+}
+
+.folio-home__rows > li:not(:has(.folio-home__index)) {
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.folio-home__rows h3 {
+	margin: 0;
+	font-size: 1.125rem;
+	font-weight: 650;
+}
+
+.folio-home__rows p {
+	margin: 0.3rem 0 0;
+	line-height: 1.6;
+	color: var(--app-muted);
+	word-break: keep-all;
+}
+
+.folio-home__rows a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-height: 44px;
+	min-width: 44px;
+	justify-content: flex-end;
+	font-weight: 600;
+	color: var(--app-accent-text);
+	text-decoration: none;
+}
+
+.folio-home__index {
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+	font-size: var(--al-label, 0.75rem);
+	color: var(--app-muted);
+}
+
+.folio-home__photos {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+	gap: 1rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.folio-home__photos a {
+	display: grid;
+	gap: 0.5rem;
+	color: inherit;
+	text-decoration: none;
+	font-size: 0.9375rem;
+	font-weight: 600;
+}
+
+.folio-home__photos img {
+	width: 100%;
+	aspect-ratio: 4 / 3;
+	object-fit: cover;
+	border-radius: var(--al-radius, 6px);
+	background: var(--app-surface);
+	transition: opacity var(--al-dur-2, 0ms) var(--al-ease-out, ease);
+}
+
+.folio-home__photos a:hover img {
+	opacity: 0.85;
+}
+
+.folio-home__facts {
+	display: grid;
+	margin: 0;
+	border-top: var(--al-rule, 1px) solid var(--app-hairline-strong);
+}
+
+.folio-home__facts > div {
+	display: grid;
+	grid-template-columns: 7rem minmax(0, 1fr);
+	gap: 1rem;
+	padding: 0.85rem 0;
+	border-bottom: var(--al-rule, 1px) solid var(--app-hairline);
+}
+
+.folio-home__facts dt {
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+	font-size: var(--al-label, 0.75rem);
+	letter-spacing: 0.08em;
+	color: var(--app-muted);
+}
+
+.folio-home__facts dd {
+	margin: 0;
+	font-weight: 600;
+}
+
+@media (max-width: 767px) {
+	.folio-home__section {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.folio-home__now {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.folio-home__now > h2 {
+		padding-top: 0;
+	}
+
+	.folio-home__now li + li {
+		border-left: 0;
+		border-top: var(--al-rule, 1px) solid var(--app-hairline);
+	}
+
+	.folio-home__now a {
+		padding-inline: 0;
+	}
+
+	.folio-home__actions > a {
+		flex: 1 1 auto;
+		justify-content: center;
+	}
+}

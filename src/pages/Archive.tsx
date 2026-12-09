@@ -219,7 +219,7 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
           <button
             type="button"
             onClick={onBack}
-            className="apple-detail-home-button w-full sm:w-auto"
+            className="page-back apple-detail-home-button w-full sm:w-auto"
           >
             <ArrowLeft size={14} />
             메인으로 돌아가기
