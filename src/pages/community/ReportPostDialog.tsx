@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useModalFocus } from '../../hooks/useModalFocus'
 
 // 게시글 신고 다이얼로그.
 // promptDialog()는 자유 입력 한 줄만 받으므로 사유 선택에는 쓸 수 없다. 대신
@@ -28,16 +29,9 @@ export default function ReportPostDialog({ onClose, onSubmit }: {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const selectRef = useRef<HTMLSelectElement>(null)
-  const restoreFocusRef = useRef<HTMLElement | null>(null)
-
-  useEffect(() => {
-    restoreFocusRef.current = (document.activeElement as HTMLElement) ?? null
-    const frame = requestAnimationFrame(() => selectRef.current?.focus())
-    return () => {
-      cancelAnimationFrame(frame)
-      restoreFocusRef.current?.focus?.()
-    }
-  }, [])
+  // Focus moves in on open, Tab cycles inside, Escape closes (not while sending), and focus
+  // returns to the opener on unmount.
+  const dialogRef = useModalFocus(true, () => { if (!submitting) onClose() }, { initialFocusRef: selectRef })
 
   const submit = async (event) => {
     event.preventDefault()
@@ -70,12 +64,7 @@ export default function ReportPostDialog({ onClose, onSubmit }: {
         aria-modal="true"
         aria-label="게시글 신고"
         onSubmit={submit}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && !submitting) {
-            event.stopPropagation()
-            onClose()
-          }
-        }}
+        ref={dialogRef}
       >
         <p className="coms-confirm-title">게시글 신고</p>
         <p className="coms-confirm-message">

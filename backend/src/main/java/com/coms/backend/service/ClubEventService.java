@@ -16,7 +16,6 @@ import com.coms.backend.repository.MemberRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.Resource;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -248,7 +247,7 @@ public class ClubEventService {
 
     public ClubEventResponse vote(Long eventId, Long entryId, String studentId) {
         requireMember(studentId);
-        ClubEvent event = getEvent(eventId);
+        ClubEvent event = lockEvent(eventId);
         if (!isVotingOpen(event, LocalDateTime.now(clock))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "현재 투표할 수 없는 이벤트입니다.");
         }
@@ -268,14 +267,7 @@ public class ClubEventService {
             vote.setStudentId(studentId);
             vote.setCreatedAt(LocalDateTime.now(clock));
             vote.setUpdatedAt(LocalDateTime.now(clock));
-            try {
-                voteRepository.saveAndFlush(vote);
-            } catch (DataIntegrityViolationException e) {
-                // A concurrent request already inserted this member's vote and tripped the unique
-                // constraint. Re-read it and reconcile the chosen entry instead of failing with a 500.
-                voteRepository.findByClubEventIdAndStudentId(event.getId(), studentId)
-                        .ifPresent(reread -> applyVote(reread, entry));
-            }
+            voteRepository.save(vote);
         }
         return get(event.getId(), studentId);
     }
@@ -290,7 +282,7 @@ public class ClubEventService {
 
     public ClubEventResponse rsvp(Long eventId, String studentId, String status) {
         requireMember(studentId);
-        ClubEvent event = getEvent(eventId);
+        ClubEvent event = lockEvent(eventId);
         ClubEventRsvp.Status parsedStatus = parseRsvpStatus(status);
 
         Optional<ClubEventRsvp> existing = rsvpRepository.findByClubEventIdAndStudentId(event.getId(), studentId);
@@ -303,14 +295,7 @@ public class ClubEventService {
             rsvp.setStatus(parsedStatus);
             rsvp.setCreatedAt(LocalDateTime.now(clock));
             rsvp.setUpdatedAt(LocalDateTime.now(clock));
-            try {
-                rsvpRepository.saveAndFlush(rsvp);
-            } catch (DataIntegrityViolationException e) {
-                // A concurrent request already inserted this member's RSVP and tripped the unique
-                // constraint. Re-read it and reconcile the chosen status instead of failing with a 500.
-                rsvpRepository.findByClubEventIdAndStudentId(event.getId(), studentId)
-                        .ifPresent(reread -> applyRsvp(reread, parsedStatus));
-            }
+            rsvpRepository.save(rsvp);
         }
         return get(event.getId(), studentId);
     }
@@ -381,6 +366,15 @@ public class ClubEventService {
     @Transactional(readOnly = true)
     public ClubEvent getEvent(Long id) {
         return eventRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    // Locking the event makes a member's check-then-insert for it serial. A duplicate request that
+    // races the first one waits here, then finds the stored row and just applies its choice.
+    // Catching the unique-constraint error instead does not work on PostgreSQL: the failed insert
+    // aborts the whole transaction, so the re-read (or the commit) would end in a 500.
+    private ClubEvent lockEvent(Long id) {
+        return eventRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
