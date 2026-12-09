@@ -111,3 +111,6 @@
 /* Folded: the header row alone, in the map's place, with its toggle beside the title. */
 .judge-zone .pm--folded { margin-bottom: 24px; }
 .judge-zone .pm--folded .pm-head { margin-bottom: 0; gap: 0 16px; }
+/* The toggle sits at the row's right edge, folded or not (the view toggle, when shown, takes the free space and the toggle follows it). */
+.judge-zone .pm-head > .pm-fold { margin-left: auto; }
+.judge-zone .pm-head > .pm-view + .pm-fold { margin-left: 0; }

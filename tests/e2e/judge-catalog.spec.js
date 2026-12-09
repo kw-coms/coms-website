@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { asMember, mockOptionalApis } from './visualSupport.js'
+import { asMember, expectMapFoldKeepsFocus, mockOptionalApis } from './visualSupport.js'
 
 test.use({ reducedMotion: 'reduce' })
 
@@ -167,6 +167,12 @@ test('the fold toggle lives in the map header, also while folded', async ({ page
   await expect(head.getByRole('button', { name: '문제 지도 접기' })).toBeVisible()
 })
 
+test('algorithm: the fold toggle keeps focus and its place while folding and unfolding', async ({ page }) => {
+  await mockOptionalApis(page)
+  await page.goto('/study/algorithms')
+  await expectMapFoldKeepsFocus(page)
+})
+
 for (const width of [1440, 390]) {
   test(`daily and weekly cards keep their inner padding and text inside at ${width}px, also in the 403호 theme`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
@@ -181,13 +187,16 @@ for (const width of [1440, 390]) {
         const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
         let min = Infinity
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-          if (!node.textContent.trim()) continue
+          if (!node.textContent.trim() || node.parentElement.closest('.judge-challenge-title')) continue
           const range = document.createRange()
           range.selectNodeContents(node)
           for (const r of range.getClientRects()) min = Math.min(min, r.left - box.left, box.right - r.right, r.top - box.top, box.bottom - r.bottom)
         }
-        return { min, padding: parseFloat(getComputedStyle(el).paddingLeft) }
+        // The clamped title is not measured line by line (a long one could flake): its first line must start inside the padding.
+        const title = el.querySelector('.judge-challenge-title').getBoundingClientRect()
+        return { min, padding: parseFloat(getComputedStyle(el).paddingLeft), titleGap: Math.min(title.left - box.left, box.right - title.right) }
       })
+      expect(gaps.titleGap).toBeGreaterThanOrEqual(gaps.padding - 1)
       expect(gaps.padding).toBeGreaterThanOrEqual(16)
       expect(gaps.min).toBeGreaterThanOrEqual(12)
     }
@@ -204,7 +213,7 @@ for (const width of [1440, 390]) {
     const tools = page.getByRole('navigation', { name: '알고리즘 도구' })
     const groups = { '내 기록': ['내 제출 현황', '문제집'], '겨루기': ['친선 배틀', '알고리즘 대회'], '만들기·설정': ['문제 출제', '외부 알고리즘 문제', '코딩 설정'] }
     for (const [title, names] of Object.entries(groups)) {
-      const group = tools.getByRole('region', { name: title })
+      const group = tools.getByRole('group', { name: title })
       await expect(group.getByRole('heading', { name: title })).toBeVisible()
       for (const name of names) {
         const link = group.getByRole('link', { name: new RegExp(name) })

@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type KeyboardEvent, type MouseEvent, type PointerEvent, type FocusEvent } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type FocusEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../../contexts/useAuth'
 import { useQuery } from '@tanstack/react-query'
@@ -6,6 +6,7 @@ import { JudgeTierBadge } from '../JudgeTierBadge'
 import { listCtfChallenges, type CtfCategory, type CtfSummary } from '../../../../services/ctfApi'
 import { CTF_CATEGORIES } from '../../../ctf/ctfLabels'
 import { brightness, buildAlgorithmCells, buildCtfCells, type AlgorithmCell, type CtfCell, type MapCell } from './problemMapData'
+import MapFold from './MapFold'
 import { useInView } from './useInView'
 import { storeView, useFreshSolved, useMapView, type MapView } from './problemMapView'
 import './problem-map.css'
@@ -249,8 +250,9 @@ type Props = {
   liveNumber?: number
   /** Id of the heading the list below carries, for the "문제 목록으로" link. */
   listId?: string
-  /** The fold control, shown in the header row next to the view toggle. */
-  fold?: ReactNode
+  /** Folded: only the header row (title and toggle) shows. The map stays mounted so the toggle keeps focus. */
+  open: boolean
+  onToggle: () => void
 }
 
 const NONE: ReadonlySet<string> = new Set()
@@ -268,11 +270,11 @@ function runsOf<T extends MapCell>(cells: T[], bandOf: (cell: T) => { key: strin
   return bands
 }
 
-const ProblemMap = memo(function ProblemMap({ kind, entries = NO_ENTRIES, stats, solved = NONE, solvedReady = false, liveNumber, listId, fold }: Props) {
+const ProblemMap = memo(function ProblemMap({ kind, entries = NO_ENTRIES, stats, solved = NONE, solvedReady = false, liveNumber, listId, open, onToggle }: Props) {
   const navigate = useNavigate()
   const navigateRef = useRef(navigate)
   useEffect(() => { navigateRef.current = navigate })
-  const open = useCallback((event: MouseEvent) => {
+  const openCell = useCallback((event: MouseEvent) => {
     const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a.pm-cell')
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
@@ -283,7 +285,7 @@ const ProblemMap = memo(function ProblemMap({ kind, entries = NO_ENTRIES, stats,
   const section = useRef<HTMLElement | null>(null)
   const near = useInView(section, '400px 0px')
   const { view, forcedFlat } = useMapView(member)
-  const ctf = useQuery<CtfSummary[]>({ queryKey: ['ctf', 'challenges'], queryFn: listCtfChallenges, enabled: near && kind === 'ctf' })
+  const ctf = useQuery<CtfSummary[]>({ queryKey: ['ctf', 'challenges'], queryFn: listCtfChallenges, enabled: near && open && kind === 'ctf' })
   const [tip, setTip] = useState<Tip | null>(null)
   const hideTip = useCallback((next: Tip | null) => setTip(next), [])
   useEffect(() => {
@@ -313,38 +315,38 @@ const ProblemMap = memo(function ProblemMap({ kind, entries = NO_ENTRIES, stats,
   const lit = loaded ? (kind === 'algorithm' ? algorithms!.cells : ctfCells).filter((cell) => solved.has(cell.key)).length : 0
 
   return (
-    <section ref={section} id="problem-map" className="pm" data-kind={kind} aria-labelledby="pm-title">
+    <section ref={section} id="problem-map" className={open ? 'pm' : 'pm pm--folded'} data-kind={kind} aria-labelledby="pm-title">
       <div className="pm-head">
         <h2 id="pm-title">문제 지도</h2>
-        {listId && <a className="pm-tolist" href={`#${listId}`}>문제 목록으로</a>}
-        <p className="pm-legend">
+        {open && listId && <a className="pm-tolist" href={`#${listId}`}>문제 목록으로</a>}
+        {open && <p className="pm-legend">
           <span>쉬움</span>
           <span className="pm-sw" aria-hidden="true"><i className="pm-l0" /><i className="pm-l1" /><i className="pm-l2" /><i className="pm-l3" /><i className="pm-l4" /></span>
           <span>어려움</span>
           {member && solvedReady && <span className="pm-key"><i className="pm-done" aria-hidden="true" />푼 문제 <code>{lit}</code></span>}
           {liveNumber !== undefined && !member && <span className="pm-key"><i className="pm-live" aria-hidden="true" />위에서 채점한 {liveNumber}번</span>}
-        </p>
-        {!forcedFlat && <ViewToggle view={view} />}
-        {fold}
+        </p>}
+        {open && !forcedFlat && <ViewToggle view={view} />}
+        <MapFold open={open} onToggle={onToggle} />
       </div>
-      <div className="pm-maps" aria-busy={near && !loaded && !failed && !empty}>
+      {open && <div className="pm-maps" aria-busy={near && !loaded && !failed && !empty}>
         {kind === 'algorithm' && algorithms && loaded && (
           <Block<AlgorithmCell>
-            cells={algorithms.cells} bands={algorithmBands} groups={algorithmGroups} matches={matchAlgorithm} kind="a" view={view} solved={solved} fresh={fresh} liveNumber={liveNumber} onOpen={open}
+            cells={algorithms.cells} bands={algorithmBands} groups={algorithmGroups} matches={matchAlgorithm} kind="a" view={view} solved={solved} fresh={fresh} liveNumber={liveNumber} onOpen={openCell}
             prefixOf={(cell) => String(cell.number)} gridLabel="알고리즘 문제 지도" filterLabel="지도 필터" setTip={hideTip}
           />
         )}
         {kind === 'ctf' && ctfCells.length > 0 && (
           <Block<CtfCell>
-            cells={ctfCells} bands={ctfBands} groups={ctfFields.groups} matches={matchCtf} kind="c" view={view} solved={solved} fresh={fresh} onOpen={open}
+            cells={ctfCells} bands={ctfBands} groups={ctfFields.groups} matches={matchCtf} kind="c" view={view} solved={solved} fresh={fresh} onOpen={openCell}
             prefixOf={(cell) => CTF_CATEGORIES[cell.category]} gridLabel="CTF 문제 지도" filterLabel="지도 필터" setTip={hideTip}
           />
         )}
         {failed && <p className="pm-fail">문제 지도를 불러오지 못했습니다. 새로 고침해 주세요.</p>}
         {empty && <p className="pm-fail">아직 등록된 문제가 없습니다.</p>}
         {!loaded && !failed && !empty && <div className="pm-skeleton" aria-hidden="true" />}
-      </div>
-      <Tooltip tip={tip} />
+      </div>}
+      {open && <Tooltip tip={tip} />}
     </section>
   )
 })

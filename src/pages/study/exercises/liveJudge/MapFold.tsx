@@ -1,9 +1,14 @@
-/** Sits in the map's own header row (see ProblemMap's `fold` slot), so the control is next to what it folds. Lives outside the lazy map chunk. */
+/** The map's fold toggle. Lives outside the lazy map chunk; the map and its loading stand-in render it in the same place of the same header row, so the button survives folding and focus stays on it. */
 export default function MapFold({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return <button type="button" className="pm-fold" aria-expanded={open} aria-controls={open ? 'problem-map' : undefined} onClick={onToggle}>{open ? '문제 지도 접기' : '문제 지도 펼치기'}</button>
 }
 
-/** What stays in the map's place while it is folded: the same header, so the toggle does not jump away. */
-export function MapFolded({ onToggle }: { onToggle: () => void }) {
-  return <section className="pm pm--folded" aria-label="문제 지도"><div className="pm-head"><h2>문제 지도</h2><MapFold open={false} onToggle={onToggle} /></div></section>
+/** Stands in for the lazy map while its chunk loads: the same header, so the toggle is reachable at once. */
+export function MapHold({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return (
+    <section id="problem-map" className={`pm${open ? '' : ' pm--folded'}`} aria-label="문제 지도">
+      <div className="pm-head"><h2>문제 지도</h2><MapFold open={open} onToggle={onToggle} /></div>
+      {open && <div className="pm-hold" aria-hidden="true" />}
+    </section>
+  )
 }

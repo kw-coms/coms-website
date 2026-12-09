@@ -353,3 +353,22 @@ const timelineItems = [
 }))
 /** Seeded /activities timeline rows (V124), for pages that render the DB-backed timeline. */
 export const mockActivityTimeline = (page) => page.route('**/api/club-activities/timeline', (route) => route.fulfill({ status: 200, json: timelineItems }))
+
+/** Folding and unfolding the problem map keeps the same toggle in the same place: focus stays on it, aria-expanded flips (by mouse and by Enter), and it sits at the same right edge. */
+export async function expectMapFoldKeepsFocus(page) {
+  const fold = page.locator('#problem-map .pm-fold')
+  const focused = () => fold.evaluate((el) => el === document.activeElement)
+  const right = async () => { const box = await fold.boundingBox(); return box.x + box.width }
+  await expect(fold).toHaveAttribute('aria-expanded', 'true')
+  const openRight = await right()
+  await fold.click()
+  await expect(fold).toHaveAttribute('aria-expanded', 'false')
+  expect(await focused()).toBe(true)
+  expect(Math.abs((await right()) - openRight)).toBeLessThanOrEqual(2)
+  await fold.press('Enter')
+  await expect(fold).toHaveAttribute('aria-expanded', 'true')
+  expect(await focused()).toBe(true)
+  await fold.press('Enter')
+  await expect(fold).toHaveAttribute('aria-expanded', 'false')
+  expect(await focused()).toBe(true)
+}

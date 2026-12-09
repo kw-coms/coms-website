@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { asMember, mockOptionalApis } from './visualSupport.js'
+import { asMember, expectMapFoldKeepsFocus, mockOptionalApis } from './visualSupport.js'
 
 test.use({ reducedMotion: 'reduce' })
 
@@ -264,4 +264,11 @@ test('CTF: solving from an unsolved + gold list keeps the gold filter for prev/n
     expect(href).toContain('tier=gold')
     expect(href).not.toContain('status=')
   }
+})
+
+test('CTF catalog: the fold toggle keeps focus and its place while folding and unfolding', async ({ page }) => {
+  await mockOptionalApis(page)
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: [app] }))
+  await page.goto('/study/ctf')
+  await expectMapFoldKeepsFocus(page)
 })

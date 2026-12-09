@@ -19,7 +19,7 @@ import { catalogStatsQuery } from './clubApi'
 import { useProgress } from './progress'
 import { LANG_NAMES } from './types'
 import { LIVE_PROBLEM_NUMBER } from './liveJudge/judgeCases'
-import MapFold, { MapFolded } from './liveJudge/MapFold'
+import { MapHold } from './liveJudge/MapFold'
 import { useMapOpen } from './liveJudge/mapOpen'
 import '../study.css'
 import './exercises.css'
@@ -173,7 +173,7 @@ export default function AlgorithmPage() {
           const solved = solvedNumbers.has(number)
           return <section key={id} className="judge-challenge" data-kind={id} aria-labelledby={`algorithm-${id}`}>
             <div className="judge-challenge-top"><h2 id={`algorithm-${id}`}>{label}</h2><span>{dates}</span></div>
-            <div className="judge-challenge-body"><b>{number}</b><h3 className="judge-challenge-title">{problem.title}</h3><JudgeTierBadge problem={problem} stats={catalogStats?.[number]} /></div>
+            <div className="judge-challenge-body"><b>{number}</b><h3 className="judge-challenge-title" title={problem.title}>{problem.title}</h3><JudgeTierBadge problem={problem} stats={catalogStats?.[number]} /></div>
             <div className="judge-challenge-bottom">
               {solved ? <span className="judge-solved">해결 완료</span> : <span />}
               <Link to={numberedProblemPath(number)}>{solved ? '다시 풀기' : '문제 풀기'} <MemberLock /></Link>
@@ -184,21 +184,20 @@ export default function AlgorithmPage() {
       <p className="judge-schedule">한국 시간 기준 매일 자정과 매주 월요일에 과제가 바뀝니다.</p>
 
       {user && <nav className="judge-tools" aria-label="알고리즘 도구">
-        {toolGroups.map(({ title, tools }, index) => <section key={title} className="judge-tools-group" aria-labelledby={`judge-tools-${index}`}>
+        {toolGroups.map(({ title, tools }, index) => <div key={title} className="judge-tools-group" role="group" aria-labelledby={`judge-tools-${index}`}>
           <h2 id={`judge-tools-${index}`}>{title}</h2>
           <ul>{tools.map(({ to, label, note, Icon, remember }) => <li key={to}>
             <Link to={to} state={remember ? { from: location.pathname + location.search } : undefined}>
               <Icon size={20} aria-hidden="true" /><span><strong>{label}</strong><small>{note}</small></span>
             </Link>
           </li>)}</ul>
-        </section>)}
+        </div>)}
       </nav>}
 
       {!user && !loading && <div className="judge-live"><Suspense fallback={<div className="judge-live-hold" aria-hidden="true" />}><LiveJudge /></Suspense></div>}
 
-      {!loading && !mapOpen && <MapFolded onToggle={toggleMap} />}
-      {!loading && mapOpen && <Suspense fallback={<div id="problem-map" className="pm-hold" aria-hidden="true" />}>
-        <ProblemMap fold={<MapFold open onToggle={toggleMap} />} kind="algorithm" listId="algorithm-list" entries={numberedExercises} stats={catalogStats} solved={solvedKeys} solvedReady={Boolean(user) && verified !== null} liveNumber={!user ? LIVE_PROBLEM_NUMBER : undefined} />
+      {!loading && <Suspense fallback={<MapHold open={mapOpen} onToggle={toggleMap} />}>
+        <ProblemMap open={mapOpen} onToggle={toggleMap} kind="algorithm" listId="algorithm-list" entries={numberedExercises} stats={catalogStats} solved={solvedKeys} solvedReady={Boolean(user) && verified !== null} liveNumber={!user ? LIVE_PROBLEM_NUMBER : undefined} />
       </Suspense>}
 
       <section className="judge-catalog-list" aria-labelledby="algorithm-list">

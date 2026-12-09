@@ -31,12 +31,14 @@ test.describe('desktop map', () => {
     await page.goto('/study')
     await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
     await revealSettled(page)
-    const { stage, nodes } = await page.evaluate(() => {
+    const { stage, nodes, vStage, vNodes } = await page.evaluate(() => {
       const box = document.querySelector('.rm-stage').getBoundingClientRect()
       const rects = [...document.querySelectorAll('.rm-node')].map((n) => n.getBoundingClientRect())
-      return { stage: [box.left, box.right], nodes: [Math.min(...rects.map((r) => r.left)), Math.max(...rects.map((r) => r.right))] }
+      return { stage: [box.left, box.right], nodes: [Math.min(...rects.map((r) => r.left)), Math.max(...rects.map((r) => r.right))], vStage: [box.top, box.bottom - 52], vNodes: [Math.min(...rects.map((r) => r.top)), Math.max(...rects.map((r) => r.bottom))] }
     })
     expect(Math.abs((nodes[0] + nodes[1]) / 2 - (stage[0] + stage[1]) / 2)).toBeLessThanOrEqual(8)
+    // Vertically the nodes are centred above the legend plate (INFO_H = 52 in StudyRoadmap.tsx), which the view keeps free.
+    expect(Math.abs((vNodes[0] + vNodes[1]) / 2 - (vStage[0] + vStage[1]) / 2)).toBeLessThanOrEqual(8)
   })
 
   test('a guest gets the map without progress, focus on a track, and a course panel that opens a study', async ({ page }) => {
@@ -115,6 +117,8 @@ test.describe('desktop map', () => {
   test('the plain wheel scrolls the page; only Ctrl+wheel zooms the map (up = in); the buttons zoom in and out', async ({ page }) => {
     await page.goto('/study')
     await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
+    await revealSettled(page)
+    const kInitial = (await viewOf(page)).k
     const before = await transformOf(page)
     const box = await page.locator('.rm-svg').boundingBox()
     await page.mouse.move(box.x + 60, box.y + 120)
@@ -146,6 +150,8 @@ test.describe('desktop map', () => {
     await expect.poll(insideStage).toBe(true)
     const kAll = (await viewOf(page)).k
     expect(kAll).toBeGreaterThanOrEqual(0.2)
+    // After zooming in, 전체 brings the scale back to the initial fit.
+    expect(Math.abs(kAll - kInitial)).toBeLessThanOrEqual(0.02)
   })
 
   test('a drag pans the map in the drag direction but does not open the node it ends on', async ({ page }) => {
