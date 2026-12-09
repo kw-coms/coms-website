@@ -70,9 +70,10 @@ jobs:
         )
       }}
     runs-on: ubuntu-24.04
-    # A deploy takes 4 to 21 minutes. Without a limit a hung step held the deploy group for the default six hours
-    # and every later deploy waited behind it.
-    timeout-minutes: 45
+    # A deploy takes 4 to 21 minutes, more when a download is retried. Without a limit a hung step held the
+    # deploy group for the default six hours and every later deploy waited behind it. Reaching the limit ends
+    # only the runner's side: the deploy on the server runs on (see the detached run below).
+    timeout-minutes: 60
 
     steps:
       - name: Deploy to COMS server
@@ -116,6 +117,21 @@ jobs:
           ssh -i ~/.ssh/deploy_key -o ServerAliveInterval=30 -o ServerAliveCountMax=6 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
             "DEPLOY_PATH=${DEPLOY_PATH@Q} DEPLOY_REPO=${DEPLOY_REPO@Q} DEPLOY_REF=${DEPLOY_REF@Q} PUBLIC_BASE_URL=${PUBLIC_BASE_URL@Q} bash -c 'tmp=\$(mktemp /tmp/coms-deploy.XXXXXX); cat > \"\$tmp\"; bash \"\$tmp\"; status=\$?; rm -f \"\$tmp\"; exit \"\$status\"'" << 'REMOTE'
             set -euo pipefail
+
+            # Run the deploy in its own session, behind a lock, and only follow its output from here.
+            # A dropped connection then ends the following, never the deploy: it used to be able to kill the
+            # script between starting the new containers and checking them. The lock makes the next deploy
+            # wait for one that is still running instead of resetting the checkout under it.
+            if [ -z "${COMS_DEPLOY_DETACHED:-}" ]; then
+              log="$(mktemp /tmp/coms-deploy-log.XXXXXX)"
+              COMS_DEPLOY_DETACHED=1 setsid -w flock "$HOME/.coms-deploy.lock" bash "$0" > "$log" 2>&1 < /dev/null &
+              pid=$!
+              tail -n +1 -f --pid="$pid" "$log" || true
+              status=0
+              wait "$pid" || status=$?
+              rm -f "$log"
+              exit "$status"
+            fi
 
             DEPLOY_PATH="${DEPLOY_PATH/#\~/$HOME}"
             PUBLIC_BASE_URL="${PUBLIC_BASE_URL%/}"
