@@ -26,6 +26,7 @@ import WebWorkspace from './WebWorkspace'
 import { JudgeTierBadge } from './JudgeTierBadge'
 import { judgeTier, votedProblem } from './judgeTiers'
 import ProblemHeader from './ProblemHeader'
+import ProblemLimits from './ProblemLimits'
 import ProblemStatement from './ProblemStatement'
 import ProblemRail from './ProblemRail'
 import ProblemStatus, { type Attempt } from './ProblemStatus'
@@ -454,7 +455,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
     </>
     return <main className="study-page ex-page pj" data-view={view}>
       <ProblemHeader backTo="/study/algorithms" backLabel="알고리즘 문제" number={number} title={problem.title} family={family}
-        badge={<JudgeTierBadge problem={problem} stats={stats} />} chips={problem.topics} facts={stats ? [`${stats.solved}명 해결`] : []}
+        badge={<JudgeTierBadge problem={problem} stats={stats} />} chips={problem.topics} limits={<ProblemLimits problem={problem} stats={stats} />}
         actions={<>{favorite}{report}</>} compact={view === 'submit'}
         tabs={tabs.map(([target, label]) => ({ to: `${viewTo(target).pathname}${location.search}`, label, current: target === view }))} />
       {view === 'submit' ? <SubmitScreen

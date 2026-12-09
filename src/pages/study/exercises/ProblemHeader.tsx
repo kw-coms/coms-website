@@ -10,9 +10,9 @@ export type HeaderTab = { to: string; label: string; current: boolean }
  * The header the algorithm judge and the CTF room share: back link and actions, number and title on one baseline,
  * tier badge with chips and counts, a tier-colored rule and the sticky tabs.
  */
-export default function ProblemHeader({ backTo, backLabel, number, title, family, badge, chips = [], facts = [], actions, tabs, compact }: {
+export default function ProblemHeader({ backTo, backLabel, number, title, family, badge, chips = [], facts = [], limits, actions, tabs, compact }: {
   backTo: string; backLabel: string; number?: number; title: string; family: string; badge: ReactNode
-  chips?: string[]; facts?: string[]; actions?: ReactNode; tabs: HeaderTab[]; compact?: boolean
+  chips?: string[]; facts?: string[]; limits?: ReactNode; actions?: ReactNode; tabs: HeaderTab[]; compact?: boolean
 }) {
   return <>
     <header className="pj-head" data-family={family} data-compact={compact || undefined}>
@@ -29,6 +29,7 @@ export default function ProblemHeader({ backTo, backLabel, number, title, family
       {chips.length > 0 && <ul className="pj-chips" aria-label="분류">{chips.map((chip) => <li key={chip}><Chip>{chip}</Chip></li>)}</ul>}
       {facts.map((fact) => <span key={fact}>{fact}</span>)}
     </div>
+    {limits}
     <div className="pj-rule" aria-hidden="true" />
     </header>
     {/* Outside the header so it can stay stuck while the page scrolls. */}

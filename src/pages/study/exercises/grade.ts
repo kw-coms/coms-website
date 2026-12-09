@@ -6,9 +6,9 @@ import { runTests, type MultiRunOutput, type TestRun, type TestsResult } from '.
 import { USER_MARKER, type ExCase, type ExLang, type Exercise } from './types'
 import { readJudgeProgress, type JudgeProgress } from './judgeProgress'
 
-export type Verdict = 'correct' | 'wrong' | 'timeout' | 'runtime' | 'truncated' | 'skipped'
+export type Verdict = 'correct' | 'wrong' | 'timeout' | 'memory' | 'runtime' | 'truncated' | 'skipped'
 export const VERDICT_LABEL: Record<Verdict, string> = {
-  correct: '정답', wrong: '오답', timeout: '시간 초과', runtime: '런타임 에러', truncated: '출력 초과', skipped: '미실행',
+  correct: '정답', wrong: '오답', timeout: '시간 초과', memory: '메모리 초과', runtime: '런타임 에러', truncated: '출력 초과', skipped: '미실행',
 }
 export interface MappedDiagnostic extends Diagnostic { source: 'student' | 'harness' }
 export interface CaseVerdict {
@@ -78,7 +78,7 @@ export function gradeOutput(exercise: Exercise, lang: ExLang, studentCode: strin
     const verdict: Verdict = !run || run.skipped ? 'skipped'
       : run.timedOut ? 'timeout'
         : run.truncated ? 'truncated'
-          : (run.exitCode !== 0 || run.signal) ? 'runtime'
+          : (run.exitCode !== 0 || run.signal) ? (run.memory ? 'memory' : 'runtime')
             : matchesOutput(run.stdout, test.expected, exercise.compare) ? 'correct' : 'wrong'
     return {
       index, input: test.stdin, expected: test.expected, actual: run?.stdout ?? '', stderr: run?.stderr ?? '',

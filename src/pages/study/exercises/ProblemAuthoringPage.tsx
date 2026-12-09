@@ -8,7 +8,7 @@ import { useAuth } from '../../../contexts/useAuth'
 import { judgeTier } from './judgeTiers'
 import { createEditor, type PgEditor } from '../playground/editor'
 import { readCodingSettings } from './codingSettings'
-import { JUDGE_LANGUAGES, LANG_NAMES } from './types'
+import { JUDGE_LANGUAGES, LANG_NAMES, MEMORY_LIMIT_MB, TIME_LIMIT_MS } from './types'
 import type { ExLang } from './types'
 import { authoringAction, emptyProblemDraft, verifyProblem, type ProblemCase, type ProblemDraft, type ProblemProposal, type ProblemSummary, type ProblemStatus, type VerificationResult } from './authoringApi'
 import '../study.css'
@@ -16,6 +16,12 @@ import './problem-authoring.css'
 
 const statusText: Record<ProblemStatus, string> = {
   draft: '작성 중', pending: '검토 중', changes: '수정 요청', published: '공개됨',
+}
+
+/** An empty box means "default" (the field is left out); anything else is sent as typed and checked by the server. */
+function withLimit(draft: ProblemDraft, key: 'timeLimitMs' | 'memoryLimitMb', text: string): ProblemDraft {
+  const { [key]: _removed, ...rest } = draft
+  return text.trim() === '' ? rest : { ...rest, [key]: Number(text) }
 }
 
 function FieldPair({ title, number, value, onChange, onRemove, removeDisabled }: {
@@ -48,6 +54,9 @@ function ProblemForm({ draft, setDraft, readonly }: {
       <label>문제 내용<textarea value={draft.statement} maxLength={10_000} rows={8} onChange={(event) => setDraft({ ...draft, statement: event.target.value })} placeholder="무엇을 구해야 하는지 설명하세요." /></label>
       <div className="authoring-two-column"><label>입력 설명<textarea value={draft.inputSpec} maxLength={2_000} rows={4} onChange={(event) => setDraft({ ...draft, inputSpec: event.target.value })} placeholder="값의 범위와 형식을 설명하세요." /></label>
         <label>출력 설명<textarea value={draft.outputSpec} maxLength={2_000} rows={4} onChange={(event) => setDraft({ ...draft, outputSpec: event.target.value })} placeholder="출력할 값과 형식을 설명하세요." /></label></div>
+      <div className="authoring-two-column">
+        <label>시간 제한 (ms)<input type="number" inputMode="numeric" min={TIME_LIMIT_MS.min} max={TIME_LIMIT_MS.max} step={1} value={draft.timeLimitMs ?? ''} placeholder={String(TIME_LIMIT_MS.default)} onChange={(event) => setDraft(withLimit(draft, 'timeLimitMs', event.target.value))} /><small>{TIME_LIMIT_MS.min}~{TIME_LIMIT_MS.max}ms, 비우면 {TIME_LIMIT_MS.default}ms예요. Java는 2배, Python·JavaScript는 3배 시간을 줘요.</small></label>
+        <label>메모리 제한 (MB)<input type="number" inputMode="numeric" min={MEMORY_LIMIT_MB.min} max={MEMORY_LIMIT_MB.max} step={1} value={draft.memoryLimitMb ?? ''} placeholder={String(MEMORY_LIMIT_MB.default)} onChange={(event) => setDraft(withLimit(draft, 'memoryLimitMb', event.target.value))} /><small>{MEMORY_LIMIT_MB.min}~{MEMORY_LIMIT_MB.max}MB, 비우면 {MEMORY_LIMIT_MB.default}MB예요.</small></label></div>
       <div className="authoring-two-column"><label>예상 난이도<select value={draft.difficultyTier} onChange={(event) => setDraft({ ...draft, difficultyTier: Number(event.target.value) })}>{Array.from({ length: 32 }, (_, index) => <option value={index} key={index}>{judgeTier({ level: 1, difficultyTier: index }).label}</option>)}</select></label>
         <label>주제 태그<input value={topicsText} onChange={(event) => {
           setTopicsText(event.target.value)
@@ -212,7 +221,7 @@ function AuthoringWorkspace({ canManage }: { canManage: boolean }) {
             <ProblemForm key={`${selected?.id ?? 'new'}:${selected?.revision ?? 0}`} draft={draft} setDraft={change} readonly={!editable || busy} />
             {error && <p className="authoring-alert" role="alert">{error}</p>}
             {message && <p className="authoring-message" role="status">{message}</p>}
-            {verification && <div className={`authoring-verification ${verification.solved ? 'is-good' : 'is-bad'}`} role="region" aria-label="검증 결과"><strong>{verification.solved ? '전체 사례 통과' : '검증 실패'}</strong><span>{verification.passed}/{verification.total} 통과</span>{verification.compileError && <p>기준 코드에 컴파일 오류가 있습니다.</p>}{verification.stderr && <pre>{verification.stderr}</pre>}{verification.verdicts.length > 0 && <ol>{verification.verdicts.map((verdict, index) => <li key={index}><span>{index < draft.examples.length ? `예제 ${index + 1}` : `채점 사례 ${index + 1 - draft.examples.length}`}</span><strong data-verdict={verdict}>{verdict === 'correct' ? '통과' : verdict === 'wrong' ? '오답' : verdict === 'timeout' ? '시간 초과' : verdict === 'runtime' ? '실행 오류' : verdict === 'skipped' ? '미실행' : '실패'}</strong></li>)}</ol>}</div>}
+            {verification && <div className={`authoring-verification ${verification.solved ? 'is-good' : 'is-bad'}`} role="region" aria-label="검증 결과"><strong>{verification.solved ? '전체 사례 통과' : '검증 실패'}</strong><span>{verification.passed}/{verification.total} 통과</span>{verification.compileError && <p>기준 코드에 컴파일 오류가 있습니다.</p>}{verification.stderr && <pre>{verification.stderr}</pre>}{verification.verdicts.length > 0 && <ol>{verification.verdicts.map((verdict, index) => <li key={index}><span>{index < draft.examples.length ? `예제 ${index + 1}` : `채점 사례 ${index + 1 - draft.examples.length}`}</span><strong data-verdict={verdict}>{verdict === 'correct' ? '통과' : verdict === 'wrong' ? '오답' : verdict === 'timeout' ? '시간 초과' : verdict === 'memory' ? '메모리 초과' : verdict === 'runtime' ? '실행 오류' : verdict === 'skipped' ? '미실행' : '실패'}</strong></li>)}</ol>}</div>}
             {selected?.verification && !dirty && !verification && <div className={`authoring-verification ${selected.verified ? 'is-good' : 'is-bad'}`} role="region" aria-label="저장된 검증 결과"><strong>{selected.verified ? '검증 완료' : '이전 검증 결과'}</strong><span>{selected.verification.passed}/{selected.verification.total} 통과{!selected.verified && ' · 현재 버전 재검증 필요'}</span></div>}
             <div className="authoring-actions">
               {editable && <button type="button" className="authoring-primary" disabled={busy} onClick={save}><Check size={16} aria-hidden="true" />{selected ? '변경 저장' : '초안 저장'}</button>}

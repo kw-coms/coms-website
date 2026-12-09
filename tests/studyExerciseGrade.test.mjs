@@ -26,6 +26,10 @@ assert(grade.cases[1].diff.some((line) => line.kind === 'add'))
 
 grade = gradeOutput(exercise, 'c', '', result([run('', { timedOut: true, exitCode: 1, truncated: true }), run('', { exitCode: 1, stderr: 'boom' })]))
 assert.deepEqual(grade.cases.map((row) => row.verdict), ['timeout', 'runtime'])
+// A failed run the runner saw die of memory reads 메모리 초과; a timeout still wins, and a clean exit is graded on its output.
+grade = gradeOutput(exercise, 'c', '', result([run('', { exitCode: 1, memory: true }), run('', { exitCode: 1, memory: true, timedOut: true })]))
+assert.deepEqual(grade.cases.map((row) => row.verdict), ['memory', 'timeout'])
+assert.equal(grade.cases[0].label, '메모리 초과')
 grade = gradeOutput(exercise, 'c', '', result([run('', { truncated: true, exitCode: null, signal: 'SIGKILL' }), { skipped: true }]))
 assert.deepEqual(grade.cases.map((row) => row.verdict), ['truncated', 'skipped'])
 grade = gradeOutput(exercise, 'c', '', result([], { ok: false, stage: 'compile', stderr: 'syntax' }))

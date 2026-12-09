@@ -4,7 +4,7 @@
 .judge-badge::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .judge-badge[data-verdict='accepted'] { color: var(--verdict-ok); }
 .judge-badge[data-verdict='wrong'] { color: var(--verdict-wrong); }
-.judge-badge[data-verdict='timeout'], .judge-badge[data-verdict='truncated'] { color: var(--verdict-limit); }
+.judge-badge[data-verdict='timeout'], .judge-badge[data-verdict='memory'], .judge-badge[data-verdict='truncated'] { color: var(--verdict-limit); }
 .judge-badge[data-verdict='runtime'] { color: var(--verdict-runtime); }
 .judge-badge[data-verdict='compile'] { color: var(--verdict-compile); }
 .judge-badge[data-verdict='pending'] { color: var(--verdict-pending); }
