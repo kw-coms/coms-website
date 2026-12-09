@@ -78,12 +78,21 @@ public class CtfService {
         return catalog.all().stream().map(item -> summary(item, counts.getOrDefault(item.id(), 0), votes.get(item.id()))).toList();
     }
 
-    public CtfDetail challenge(String id) {
+    public CtfDetail challenge(String studentId, String id) {
         var item = required(id);
         int solved = jdbc.sql("SELECT COUNT(*) FROM ctf_solves WHERE challenge_id = :id")
                 .param("id", id).query(Integer.class).single();
-        return new CtfDetail(summary(item, solved, tiers(id)), item.briefing(), item.hint(), item.flagFormat(), item.artifacts(), item.attachments());
+        var recent = jdbc.sql(SOLVER_SELECT + " WHERE s.challenge_id = :id ORDER BY s.id DESC LIMIT 5").param("id", id).query(SOLVER_ROW).list();
+        var first = solved == 0 ? null : jdbc.sql(SOLVER_SELECT + " WHERE s.challenge_id = :id ORDER BY s.id LIMIT 1").param("id", id).query(SOLVER_ROW).optional().orElse(null);
+        // A write-up is a spoiler: only a member who solved it gets it.
+        String explanation = item.explanation() != null && solved(studentId, id) ? item.explanation() : null;
+        return new CtfDetail(summary(item, solved, tiers(id)), item.briefing(), item.hint(), item.flagFormat(), item.artifacts(), item.attachments(),
+                item.author(), item.source(), item.sourceUrl(), item.publishedAt(), explanation, first, recent);
     }
+
+    private static final String SOLVER_SELECT = "SELECT m.name, s.solved_at FROM ctf_solves s JOIN members m ON m.student_id = s.student_id";
+    private static final org.springframework.jdbc.core.RowMapper<CtfSolver> SOLVER_ROW =
+            (rs, row) -> new CtfSolver(rs.getString(1), rs.getTimestamp(2).toLocalDateTime());
 
     /** A listed attachment, streamed from the classpath. Only a name in the challenge's own list resolves, so no request text reaches the lookup. */
     public record Download(Resource resource, long size) {}

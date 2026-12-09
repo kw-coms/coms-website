@@ -28,8 +28,8 @@ public class CtfController {
 
     @PreAuthorize("hasRole('ASSOCIATE')")
     @GetMapping("/api/ctf/challenges/{id}")
-    public ResponseEntity<CtfDetail> getCtfChallenge(@PathVariable String id) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(ctf.challenge(id));
+    public ResponseEntity<CtfDetail> getCtfChallenge(@PathVariable String id, Authentication auth) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(ctf.challenge(auth.getName(), id));
     }
 
     /** Always a download, never rendered: a file is the club's challenge data and must not run in the site's origin. */
