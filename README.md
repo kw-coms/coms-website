@@ -14,7 +14,7 @@
 <a href="https://coms.kw.ac.kr"><img src="https://img.shields.io/badge/Website-coms.kw.ac.kr-0071e3?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Website" /></a>
 <a href="https://github.com/kw-coms/coms-website/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/kw-coms/coms-website/ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white" alt="CI" /></a>
 <a href="https://coms.kw.ac.kr/recruit"><img src="https://img.shields.io/badge/지원하기-Recruit-34c759?style=for-the-badge&logo=rocket&logoColor=white" alt="Recruit" /></a>
-<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-8e8e93?style=for-the-badge" alt="MIT License" /></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-Source--available-8e8e93?style=for-the-badge" alt="소스 공개 라이선스" /></a>
 
 <a href="https://coms.kw.ac.kr">웹사이트</a> ·
 <a href="https://coms.kw.ac.kr/apps">부원 작품</a> ·
@@ -275,8 +275,12 @@ npm ci && npm run dev          # 프론트엔드 → http://localhost:3000
 
 ## 📄 라이선스
 
-코드는 **[MIT 라이선스](LICENSE)**로 공개되어 있습니다. 저작권 표시만 남기면 누구나 가져다 쓰고, 고치고, 다른 프로젝트에 넣을 수 있습니다.
-단, **COM's 이름과 로고**는 동아리를 나타내는 표시라 이 라이선스에 포함되지 않습니다. 코드를 가져다 쓸 때는 이름과 로고를 바꿔 주세요.
+코드는 **읽을 수 있게 공개**되어 있지만 오픈소스는 아닙니다. 자세한 조건은 [LICENSE](LICENSE)에 있습니다.
+
+- 누구나 코드를 읽고, 이슈와 PR을 올릴 수 있습니다.
+- 동아리의 서면 허락 없이 코드를 복사하거나, 고쳐 쓰거나, 다시 배포하거나, 다른 서비스에 쓸 수 없습니다.
+- **COM's 이름과 로고**도 허락 없이 쓸 수 없습니다.
+- 이 라이선스로 바뀌기 전의 버전은 당시 조건인 MIT 라이선스로 남아 있습니다.
 
 <br/>
 
