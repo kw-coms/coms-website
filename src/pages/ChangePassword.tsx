@@ -36,7 +36,6 @@ const SETTINGS_LINKS = [
   ['settings-email', '이메일'],
   ['settings-password', '비밀번호'],
   ['settings-miniapps', '미니앱 저장공간'],
-  ['settings-withdraw', '회원 탈퇴'],
 ]
 const NOTIFICATION_CATEGORIES = [
   { key: 'commentOnPost', label: '내 글의 새 댓글', description: '내가 쓴 게시글에 댓글이 달리면 알려드립니다.' },
@@ -493,6 +492,8 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
                 </li>
               ))}
               <li><Link to="/dues" className="flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold text-[var(--app-muted)] transition hover:bg-[var(--app-surface-soft)] hover:text-[var(--app-text)]">회비 현황</Link></li>
+              {/* Leaving the club is last, after every everyday link. */}
+              <li><a href="#settings-withdraw" className="flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold text-[var(--app-muted)] transition hover:bg-[var(--app-surface-soft)] hover:text-[var(--app-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]">회원 탈퇴</a></li>
             </ul>
           </nav>
           <div className="min-w-0">
