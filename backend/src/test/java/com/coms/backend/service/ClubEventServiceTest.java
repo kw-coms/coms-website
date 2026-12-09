@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,13 +21,9 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.doThrow;
 
 @SpringBootTest(properties = {
         "jwt.secret=test-secret-key-with-at-least-32-chars",
@@ -184,7 +179,7 @@ class ClubEventServiceTest {
     }
 
     @Test
-    void voteRecoversFromConcurrentInsertConstraintViolation() throws Exception {
+    void voteReplacesTheMembersStoredEntry() throws Exception {
         LocalDateTime now = LocalDateTime.now(clock);
         var event = clubEventService.createEvent("회지 인기투표", null,
                 now.minusHours(1), now.plusDays(1), "2026123456");
@@ -193,16 +188,9 @@ class ClubEventServiceTest {
         var second = clubEventService.addEntry(event.id(), "2호", "B팀", null,
                 null, null, null, null, List.of(pdf("two.pdf")), "2026123456");
 
-        // A concurrent request already inserted this member's vote (here for `first`).
-        ClubEventVote stored = clubEventVoteRepository.saveAndFlush(
-                vote(event.id(), first.id(), "2026000001", now));
-        // The service's pre-read misses the concurrent row, so it takes the INSERT branch; that INSERT
-        // trips uk_club_event_votes (simulated via the stubbed throw). The recovery path then re-reads
-        // the now-visible row and reconciles the chosen entry.
-        doReturn(Optional.empty()).doReturn(Optional.of(stored))
-                .when(clubEventVoteRepository).findByClubEventIdAndStudentId(event.id(), "2026000001");
-        doThrow(new DataIntegrityViolationException("uk_club_event_votes"))
-                .when(clubEventVoteRepository).saveAndFlush(any());
+        // The member already voted (here for `first`); voting again moves that one vote. A duplicate
+        // that races the first request is covered by DuplicateRequestConcurrencyTest on PostgreSQL.
+        clubEventVoteRepository.saveAndFlush(vote(event.id(), first.id(), "2026000001", now));
 
         var voted = clubEventService.vote(event.id(), second.id(), "2026000001");
 
@@ -212,26 +200,19 @@ class ClubEventServiceTest {
     }
 
     @Test
-    void rsvpRecoversFromConcurrentInsertConstraintViolation() {
+    void rsvpReplacesTheMembersStoredStatus() {
         LocalDateTime now = LocalDateTime.now(clock);
         var event = clubEventService.createEvent("정기 모임", null,
                 now.minusHours(1), now.plusDays(1), "2026123456");
 
-        // A concurrent request already inserted this member's RSVP (here MAYBE).
+        // The member already answered (here MAYBE); answering again changes that one row.
         ClubEventRsvp concurrent = new ClubEventRsvp();
         concurrent.setClubEventId(event.id());
         concurrent.setStudentId("2026000001");
         concurrent.setStatus(ClubEventRsvp.Status.MAYBE);
         concurrent.setCreatedAt(now);
         concurrent.setUpdatedAt(now);
-        ClubEventRsvp stored = clubEventRsvpRepository.saveAndFlush(concurrent);
-        // The pre-read misses the concurrent row, so the service takes the INSERT branch; that INSERT
-        // trips uk_club_event_rsvps_event_student (simulated via the stubbed throw). The recovery path
-        // then re-reads the now-visible row and reconciles the chosen status.
-        doReturn(Optional.empty()).doReturn(Optional.of(stored))
-                .when(clubEventRsvpRepository).findByClubEventIdAndStudentId(event.id(), "2026000001");
-        doThrow(new DataIntegrityViolationException("uk_club_event_rsvps_event_student"))
-                .when(clubEventRsvpRepository).saveAndFlush(any());
+        clubEventRsvpRepository.saveAndFlush(concurrent);
 
         var going = clubEventService.rsvp(event.id(), "2026000001", "GOING");
 
