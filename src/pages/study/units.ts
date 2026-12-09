@@ -97,6 +97,22 @@ export const UNITS: Record<string, UnitMeta> = {
     prerequisites: ['AI 챗봇을 써 본 경험이면 충분해요'],
     tier: 0, minutes: 270,
   },
+  'cs-basics': {
+    summary: '비트와 16진수부터 정수 표현, 엔디언, 인코딩, 메모리와 운영체제까지 보안과 C의 바탕이 되는 컴퓨터 기초를 다져요.',
+    keywords: ['2진수·16진수', '비트 연산', '2의 보수', '엔디언', '인코딩'],
+    outcomes: ['2진수, 10진수, 16진수를 서로 바꿔요', '비트 연산과 마스크로 원하는 비트만 켜고 꺼요', '2의 보수로 음수와 오버플로를 설명해요', '리틀 엔디언 메모리 덤프에서 정수를 읽어요', 'ASCII, UTF-8, URL 인코딩, Base64를 알아보고 풀어요', '프로세스, 파일, 권한처럼 운영체제가 하는 일을 설명해요'],
+    audience: ['보안·CTF나 C를 시작하기 전에 기초를 다지고 싶은 분', '16진수 덤프와 인코딩이 낯선 분'],
+    prerequisites: ['프로그래밍 경험은 없어도 돼요', '사칙연산과 거듭제곱 정도의 수학'],
+    tier: 0, minutes: 300,
+  },
+  'linux-basics': {
+    summary: '셸과 파일, 권한, 파이프, 프로세스, 환경 변수까지 리눅스에서 일하는 기본기를 직접 쳐 보며 익혀요.',
+    keywords: ['셸', '파일 권한', '파이프', '프로세스', 'SSH'],
+    outcomes: ['WSL2, UTM, VirtualBox, Docker 중 하나로 실습 환경을 만들어요', '경로를 이해하고 파일과 디렉터리를 안전하게 다뤄요', 'rwx와 chmod로 권한을 읽고 바꾸며 setuid의 뜻을 알아요', '리다이렉션과 파이프로 명령을 이어요', 'grep, find, sort, uniq, cut으로 로그를 집계해요', '프로세스와 시그널, PATH와 환경 변수가 움직이는 방식을 설명해요'],
+    audience: ['리눅스 터미널을 처음 써 보는 분', '보안 실습이나 서버 작업을 앞둔 분'],
+    prerequisites: ['컴퓨터에 프로그램을 설치해 본 경험'],
+    tier: 0, minutes: 330,
+  },
   security: {
     summary: 'HTTP와 세션을 이해하고 안전한 접근 통제와 로그 점검을 연습해요.',
     keywords: ['웹 보안', '세션', '접근 통제', '로그', '디지털 포렌식'],
@@ -178,7 +194,7 @@ export const PATHS: Record<string, PathMeta> = {
   dev: { summary: 'C, 웹, 앱, Python, SQL, Java로 코드를 쓰고 앱과 데이터를 만드는 개발 과정이에요.', tier: 1 },
   hardware: { summary: '회로를 직접 꾸미고 코드로 움직여 보는 하드웨어 입문 과정이에요.', tier: 1 },
   ai: { summary: 'AI에게 일을 맡기고 결과를 확인하는 방법을 익히는 과정이에요.', tier: 0 },
-  tools: { summary: '팀으로 일할 때 꼭 필요한 협업 도구의 기본을 익히는 과정이에요.', tier: 1 },
+  tools: { summary: '컴퓨터와 리눅스 기초, Git 협업처럼 어느 분야로 가든 먼저 갖춰 두면 좋은 기본기를 익히는 과정이에요.', tier: 0 },
 }
 
 export interface PathDef { id: string; title: string; note: string; courses: string[]; meta: PathMeta }
