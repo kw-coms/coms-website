@@ -1,11 +1,6 @@
 package com.coms.backend.service;
 
 import com.coms.backend.config.StudyConcurrencyDatabase;
-import com.coms.backend.domain.HackathonReview;
-import com.coms.backend.domain.Member;
-import com.coms.backend.repository.HackathonReviewRepository;
-import com.coms.backend.repository.MemberRepository;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -47,7 +42,6 @@ class StudentIdColumnPurgeCoverageTest extends StudyConcurrencyDatabase {
             "club_activity_votes.student_id",
             "club_event_rsvps.student_id",
             "club_event_votes.student_id",
-            "hackathon_reviews.reviewer_student_id", // anonymized: scores stay, identity goes
             "login_failures.student_id",
             "mini_app_documents.owner_student_id",
             "mobile_push_tokens.member_student_id",
@@ -95,6 +89,10 @@ class StudentIdColumnPurgeCoverageTest extends StudyConcurrencyDatabase {
     private static final Set<String> INTENTIONALLY_KEPT = Set.of(
             // AdminService#purgePersonalDataForMember: "Moderation/audit records (audit logs, promotion logs,
             // deleted-post archive, bans) are intentionally kept."
+            // Privacy.tsx (retention): hackathon evaluations, 지원 결정 기록, 운영 작업 기록, 이용 제한 기록 and the
+            // deleted-post archive are kept after withdrawal for dispute handling; 가입 대기 정보 expires after 24h.
+            "hackathon_reviews.reviewer_student_id",
+            "pending_signups.student_id",
             "audit_logs.actor_student_id",
             "banned_students.student_id",
             "recruit_promotion_logs.student_id",
@@ -115,63 +113,10 @@ class StudentIdColumnPurgeCoverageTest extends StudyConcurrencyDatabase {
             "eligible_members.student_id",                     // the roster that decides who may sign up
             "notices.author_student_id",                       // author of an official notice
             "notifications.actor_student_id",                  // who triggered a notification someone else received
-            "pending_signups.student_id",                      // sign-up attempts waiting for e-mail verification
             "reward_grants.granted_by_student_id"              // staff who granted a reward to another member
     );
 
     @Autowired DataSource dataSource;
-    @Autowired AdminService adminService;
-    @Autowired MemberRepository members;
-    @Autowired HackathonReviewRepository reviews;
-
-    @AfterEach
-    void cleanUp() {
-        reviews.deleteAll();
-        members.deleteAll();
-    }
-
-    @Test
-    void deletingAMemberKeepsTheirHackathonScoresButNotWhoGaveThem() {
-        Member member = new Member();
-        member.setStudentId("2026000801");
-        member.setName("평가자");
-        member.setEmail("2026000801@example.test");
-        member.setPassword("unused");
-        member.setRole(Member.Role.USER);
-        member.setEmailVerified(true);
-        members.saveAndFlush(member);
-        HackathonReview own = reviews.saveAndFlush(review("평가자", "평가자", null, "2026000801", 7));
-        HackathonReview guest = reviews.saveAndFlush(review("손님", "손님", "10.0.0.1", null, 9));
-
-        adminService.deleteByStudentId("2026000801");
-
-        HackathonReview kept = reviews.findById(own.getId()).orElseThrow();
-        assertThat(kept.getReviewerStudentId()).isNull();
-        assertThat(kept.getName()).isNotEqualTo("평가자");
-        assertThat(kept.getNameKey()).isNotEqualTo("평가자");
-        assertThat(kept.getIpKey()).isNull();
-        assertThat(kept.getThemeFit()).isEqualTo(7);
-        HackathonReview untouched = reviews.findById(guest.getId()).orElseThrow();
-        assertThat(untouched.getName()).isEqualTo("손님");
-        assertThat(untouched.getIpKey()).isEqualTo("10.0.0.1");
-    }
-
-    private static HackathonReview review(String name, String nameKey, String ipKey, String reviewer, int score) {
-        HackathonReview row = new HackathonReview();
-        row.setEventId(1L);
-        row.setProjectId("still");
-        row.setGeneration(10);
-        row.setName(name);
-        row.setNameKey(nameKey);
-        row.setIpKey(ipKey);
-        row.setReviewerStudentId(reviewer);
-        row.setThemeFit(score);
-        row.setCreativity(score);
-        row.setTechnology(score);
-        row.setCompleteness(score);
-        row.setPracticality(score);
-        return row;
-    }
 
     @Test
     void everyStudentIdColumnIsHandledByThePurgeOrDeliberatelyKept() throws Exception {
