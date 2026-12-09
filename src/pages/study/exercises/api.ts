@@ -7,6 +7,8 @@ export interface TestRun {
   signal: string | null
   timedOut: boolean
   truncated: boolean
+  /** The run died of memory (runner-detected); only set on failed runs. */
+  memory?: boolean
   timeMs: number
   skipped: boolean
 }
@@ -47,7 +49,7 @@ export async function runTests(lang: RunLang, code: string, tests: string[], sig
       stdout: asText(run?.stdout), stderr: asText(run?.stderr),
       exitCode: typeof run?.exitCode === 'number' ? run.exitCode : null,
       signal: typeof run?.signal === 'string' ? run.signal : null,
-      timedOut: run?.timedOut === true, truncated: run?.truncated === true,
+      timedOut: run?.timedOut === true, truncated: run?.truncated === true, memory: run?.memory === true,
       timeMs: typeof run?.timeMs === 'number' ? run.timeMs : 0,
       skipped: run?.skipped === true,
     })),

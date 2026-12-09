@@ -13,6 +13,7 @@ import advanced from '../src/pages/study/exercises/problems/advanced.ts'
 import { JUDGE_LANGUAGES, MAX_CASES } from '../src/pages/study/exercises/types.ts'
 import { dailyCodingNumber, dailyCodingVariant, numberedLanguages } from '../src/pages/study/exercises/judgeLanguages.ts'
 import { numberedProblemNumber } from '../src/pages/study/exercises/problemNumbers.ts'
+import { validateLimits } from '../runner/problem-limits.mjs'
 
 const metadataPath = new URL('../src/pages/study/exercises/dailyCodingArchive.json', import.meta.url)
 const bankPath = new URL('../runner/numbered-problems.json', import.meta.url)
@@ -109,9 +110,10 @@ if (catalogPath) {
 const nativeBank = Object.fromEntries([...core, ...c, ...java, ...python, ...arrays, ...graphs, ...advanced].map(p => {
   const number = numberedProblemNumber(p.id)
   if (number === undefined) throw new Error(`Missing numbered problem: ${p.id}`)
+  validateLimits(p)
   return [number, {
     langs: numberedLanguages(p), cases: [...p.examples, ...p.tests].map(({ stdin, expected }) => ({ stdin, expected })),
-    compare: p.compare, harness: p.harness,
+    compare: p.compare, harness: p.harness, timeLimitMs: p.timeLimitMs, memoryLimitMb: p.memoryLimitMb, // undefined fields are not written
   }]
 }))
 

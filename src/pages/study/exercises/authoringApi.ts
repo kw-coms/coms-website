@@ -16,6 +16,9 @@ export type ProblemDraft = {
   tests: ProblemCase[]
   reference: { lang: ExLang; code: string }
   compare: 'tokens' | 'lines'
+  /** Optional; left out = the default limit. */
+  timeLimitMs?: number
+  memoryLimitMb?: number
 }
 
 export type ProblemSummary = {
