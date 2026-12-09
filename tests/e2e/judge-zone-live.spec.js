@@ -265,9 +265,12 @@ test.describe('the map view and who gets what', () => {
     await page.locator('#problem-map .pm-gridbox').scrollIntoViewIfNeeded()
     const lift = (tier) => cells(page).and(page.locator(`.pm-l${tier}`)).first().evaluate((el) => parseFloat(getComputedStyle(el).translate.split(' ')[1]) || 0)
     // The wave takes under a second; afterwards every tier sits at its own height, higher tiers further up (smaller y).
-    await expect.poll(() => lift(4), { timeout: 5_000 }).toBeLessThan(-30)
-    const heights = [await lift(0), await lift(1), await lift(2), await lift(3), await lift(4)]
-    for (let t = 1; t < 5; t += 1) expect(heights[t]).toBeLessThan(heights[t - 1])
+    // Each tier settles at its column height L x cos(35deg) up the screen: 8, 19, 33, 50, 69 board units.
+    const settled = [8, 19, 33, 50, 69].map((L) => -L * 0.8192)
+    await expect.poll(async () => {
+      const heights = await Promise.all([0, 1, 2, 3, 4].map(lift))
+      return heights.every((h, t) => Math.abs(h - settled[t]) < 1)
+    }, { timeout: 5_000 }).toBe(true)
     await page.getByRole('button', { name: '평면' }).click()
     expect(await lift(4)).toBe(0)
   })

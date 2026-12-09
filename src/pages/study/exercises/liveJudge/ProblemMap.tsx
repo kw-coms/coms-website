@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type FocusEvent } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type FocusEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../../contexts/useAuth'
 import { useQuery } from '@tanstack/react-query'
@@ -77,7 +77,18 @@ function Block<T extends MapCell>({ cells, bands, groups, matches, kind, prefixO
   const shown = dimmed.filter((off) => !off).length
   const current = useRef(0)
   // The columns rise when the board first comes into view, not while it is still off screen.
-  const seen = useInView(root, '0px', 0.25)
+  const seen = useInView(root, '0px', 0.1)
+  // The wave (a delay along the reading order) plays only when the columns come up from nothing: on first sight and when the
+  // reader turns 입체 back on. A filter change or a hand leaving the board moves every column at once.
+  // The mark lives on the DOM only (React does not render it), so the wave costs no extra render. Set before paint, so the
+  // first frame that has data-seen already carries the delays.
+  useLayoutEffect(() => {
+    const block = root.current
+    if (!block || !seen || view !== 'tilt') return
+    block.setAttribute('data-rising', '')
+    const timer = window.setTimeout(() => block.removeAttribute('data-rising'), 1300)
+    return () => { window.clearTimeout(timer); block.removeAttribute('data-rising') }
+  }, [seen, view])
 
   // The tilted board needs the height it really covers on screen. Its layout box stays the flat grid's, so laying it flat moves nothing.
   useEffect(() => {
