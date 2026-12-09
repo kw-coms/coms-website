@@ -56,15 +56,18 @@ public class JudgeSolveClient {
             synchronized (cache) { cache.put(studentId, new Cached(fetched.getAsInt(), now)); }
             return fetched.getAsInt();
         }
-        // A failure is not retried for a while, so a stopped runner does not slow every profile view.
-        downUntil = now + DOWN_MS;
         return cached == null ? 0 : cached.count();
     }
 
-    /** Empty when the runner cannot be reached or answers anything but a count. */
+    /**
+     * Empty when the runner cannot be reached or answers anything but a count. Only an unreachable runner pauses
+     * lookups for everyone; a refusal about one member (an odd id, that member's rate limit or deny-list) does not,
+     * or one member could hide every member's algorithm rewards.
+     */
     OptionalInt fetch(String studentId) {
         // The id goes into a header: only what the runner itself accepts as a client key.
-        if (!studentId.matches("[A-Za-z0-9_-]{1,64}") || !Files.exists(socket)) return OptionalInt.empty();
+        if (studentId == null || !studentId.matches("[A-Za-z0-9_-]{1,64}")) return OptionalInt.empty();
+        if (!Files.exists(socket)) return runnerDown();
         try (SocketChannel channel = SocketChannel.open(StandardProtocolFamily.UNIX)) {
             channel.connect(UnixDomainSocketAddress.of(socket));
             channel.configureBlocking(false);
@@ -89,8 +92,14 @@ public class JudgeSolveClient {
             return parse(in.toString(StandardCharsets.UTF_8));
         } catch (Exception e) {
             log.debug("The judge solve count is unavailable: {}", e.toString());
-            return OptionalInt.empty();
+            return runnerDown();
         }
+    }
+
+    /** A stopped or stuck runner is not asked again for a while, so it does not slow every profile view. */
+    private OptionalInt runnerDown() {
+        downUntil = System.currentTimeMillis() + DOWN_MS;
+        return OptionalInt.empty();
     }
 
     /** The size of {@code solved} in a 200 response; empty for any other status or body. */

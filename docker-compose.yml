@@ -110,12 +110,11 @@ services:
       retries: 3
       # Flyway and the schema check run before the port opens.
       start_period: 120s
-    # The study runner's socket is 0660 with group 101 (the nginx group); this group lets the backend connect
-    # to ask how many algorithm problems a member solved (profile background unlock). Read-only is enough.
-    group_add: ["101"]
     volumes:
       - ./backend-data:/app/data
       - backend-uploads:/app/uploads
+      # The study runner's socket (0660, group 101): the backend asks it how many algorithm problems a member
+      # solved, for profile background unlocks. The app user's group is 101 (backend/Dockerfile). Read-only is enough.
       - study-runner-socket:/run/coms-study:ro
       # To enable FCM push, mount the Firebase service-account JSON read-only and set
       # FIREBASE_CREDENTIALS_PATH (+ PUSH_ENABLED=true) in your .env, e.g.:

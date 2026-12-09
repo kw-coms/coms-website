@@ -24,8 +24,11 @@ FROM eclipse-temurin:21-jre-alpine
 
 WORKDIR /app
 
+# gid 101 on purpose: the study runner's socket (/run/coms-study/run.sock, mode 0660) belongs to group 101, and the
+# app asks it how many algorithm problems a member solved. su-exec drops docker's group_add, so the app user's own
+# group has to be 101. If the base image ever takes gid 101, this line fails the build instead of failing silently.
 RUN apk add --no-cache su-exec && \
-    addgroup -S spring && adduser -S spring -G spring
+    addgroup -S -g 101 spring && adduser -S spring -G spring
 
 COPY --from=build /app/build/libs/*.jar app.jar
 COPY entrypoint.sh /entrypoint.sh
