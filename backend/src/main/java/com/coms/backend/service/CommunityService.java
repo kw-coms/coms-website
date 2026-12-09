@@ -445,15 +445,12 @@ public class CommunityService {
                 voteRepository.save(vote);
             }
         } else {
-            CommunityPostVote vote = new CommunityPostVote();
-            vote.setPost(post);
-            vote.setStudentId(member.getStudentId());
-            vote.setValue(value);
-            try {
-                voteRepository.saveAndFlush(vote);
-            } catch (DataIntegrityViolationException e) {
-                // A concurrent request (double-click / retry) already inserted this member's vote and
-                // tripped the unique constraint. Converge on the requested value instead of 500ing.
+            // Not a plain save: if a concurrent duplicate (double-click / retry) inserted this member's
+            // vote first, the unique-constraint error would abort the whole PostgreSQL transaction and
+            // end in a 500. ON CONFLICT DO NOTHING keeps the transaction usable, and a lost race
+            // converges on the requested value. A post lock would not fit here: it would serialize the
+            // duplicate behind the first request, which then reads it as a second click and toggles it off.
+            if (voteRepository.insertIfAbsent(post.getId(), member.getStudentId(), value) == 0) {
                 voteRepository.findByPostAndStudentId(post, member.getStudentId()).ifPresent(existingVote -> {
                     existingVote.setValue(value);
                     voteRepository.save(existingVote);
@@ -473,16 +470,9 @@ public class CommunityService {
             bookmarkRepository.deleteByPostIdAndStudentId(post.getId(), member.getStudentId());
             return false;
         }
-        CommunityPostBookmark bookmark = new CommunityPostBookmark();
-        bookmark.setPost(post);
-        bookmark.setStudentId(member.getStudentId());
-        try {
-            bookmarkRepository.saveAndFlush(bookmark);
-        } catch (DataIntegrityViolationException e) {
-            // A concurrent request already inserted the same (post, student) bookmark and tripped the
-            // unique constraint. Treat it as success and report the actual post-operation DB state.
-            return bookmarkRepository.existsByPostIdAndStudentId(post.getId(), member.getStudentId());
-        }
+        // 0 rows means a concurrent duplicate already bookmarked it; either way the post is bookmarked now.
+        // Same reasoning as the vote insert above: no catch-and-retry, which PostgreSQL does not allow.
+        bookmarkRepository.insertIfAbsent(post.getId(), member.getStudentId());
         return true;
     }
 
