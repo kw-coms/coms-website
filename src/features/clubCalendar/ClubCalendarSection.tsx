@@ -196,7 +196,8 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
     setYearDraft(null)
     setSelectedYear(nowYear)
     setSelectedMonth(nowMonth - 1)
-    setSelectedDay(nowDate)
+    // On the home card a selected day opens its schedule; 오늘 only brings the month back.
+    setSelectedDay(compact ? null : nowDate)
   }
 
   // Arrow keys move between the day numbers (a week per row); Tab still reaches every event.
@@ -531,7 +532,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
           <button
             type="button"
             className="cal-day-number"
-            onClick={() => (isLocked ? undefined : compact ? setSelectedDay(selectedDay === day ? null : day) : selectCalendarDay(day))}
+            onClick={() => (compact ? (isLocked ? navigate('/monthly-calendar') : setSelectedDay(selectedDay === day ? null : day)) : isLocked ? undefined : selectCalendarDay(day))}
             aria-label={`${day}일 일정 보기`}
             aria-describedby={dayEvents.length > 0 ? `cal-day-count-${day}` : undefined}
             aria-pressed={isSelected}
@@ -717,9 +718,9 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
                   <button
                     type="button"
                     className="cal-inline-close"
-                    onClick={() => {
+                    onClick={(event) => {
                       setSelectedDay(null)
-                      document.querySelector<HTMLElement>(`.cal-grid [data-day="${activeDay}"]`)?.focus()
+                      event.currentTarget.closest('.club-calendar-section')?.querySelector<HTMLElement>(`.cal-grid [data-day="${activeDay}"]`)?.focus()
                     }}
                   >
                     닫기

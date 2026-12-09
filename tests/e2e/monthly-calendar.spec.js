@@ -324,6 +324,15 @@ test('home: a day click opens its schedule under the grid without leaving the pa
   await inline.getByRole('button', { name: '닫기' }).click()
   await expect(inline).toHaveCount(0)
   await expect(calendar.getByRole('button', { name: '17일 일정 보기', exact: true })).toBeFocused()
+
+  // Moving to another month folds the panel; 오늘 brings the month back without opening a day.
+  await calendar.getByRole('button', { name: '15일 일정 보기', exact: true }).click()
+  await expect(inline).toBeVisible()
+  await calendar.getByRole('button', { name: '이전 달' }).click()
+  await expect(inline).toHaveCount(0)
+  await calendar.getByRole('button', { name: '오늘' }).click()
+  await expect(calendar.getByRole('button', { name: '15일 일정 보기', exact: true })).toBeVisible()
+  await expect(inline).toHaveCount(0)
 })
 
 test('home: the keyboard selects a day and the phone layout has no overflow', async ({ page }) => {
