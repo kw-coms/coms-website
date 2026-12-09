@@ -109,6 +109,8 @@ public class SecurityConfig {
                 auth.requestMatchers(HttpMethod.GET, "/api/opportunities").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/study-groups").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/ctf/challenges").permitAll();
+                // Ratings: averages are public; PUT/DELETE need a member (the controller checks the role).
+                auth.requestMatchers(HttpMethod.GET, "/api/ratings/*", "/api/ratings/*/*").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/study/algorithms/external").permitAll();
                 auth.requestMatchers(HttpMethod.POST, "/api/ask").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/hackathon").permitAll();

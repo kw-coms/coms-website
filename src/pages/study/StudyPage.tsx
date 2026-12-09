@@ -187,6 +187,7 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
     <div className="study-page cine-root" data-reader-size={readerSettings.size} data-reader-wide={readerSettings.wide || undefined}>
       <div className="study-back">
         <Link to="/study"><ArrowLeft size={14} aria-hidden="true" /> 스터디 자료</Link>
+        <Link to={`/study/units/${id}`}>Unit 상세 · 평점</Link>
         {hasCoursePractice(id) && <Link className="apple-action-secondary" to={`/study/${id}/practice`}>실습 문제 풀기</Link>}
       </div>
       {legacy.length > 0 && <div className="study-progress-controls">

@@ -115,6 +115,7 @@ function CoursePanel({ id, progress, onClose, onGo, sheet }: PanelProps) {
       <div className="rm-panel-foot">
         <Link className="ui-btn ui-btn--primary ui-btn--block" to={resume ? `/study/${id}#${resume.id}` : `/study/${id}`}>{label}</Link>
         {hasCoursePractice(id) && <Link className="ui-btn ui-btn--secondary ui-btn--block" to={`/study/${id}/practice`}>실습 문제</Link>}
+        <Link className="ui-btn ui-btn--secondary ui-btn--block" to={`/study/units/${id}`}>Unit 상세</Link>
       </div>
     </>
   )
