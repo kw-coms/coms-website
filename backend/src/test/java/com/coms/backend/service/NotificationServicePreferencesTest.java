@@ -16,13 +16,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.task.TaskExecutor;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -91,6 +94,23 @@ class NotificationServicePreferencesTest {
                 new NotificationPreferencesRequest(true, true, false, true, true, true, true));
         notificationService.notifyStudy(author.getStudentId(), commenter.getStudentId(), 42L, "다른 요청");
         assertThat(notificationRepository.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(author.getStudentId())).hasSize(1);
+    }
+
+    @Test
+    void markingAnotherMembersNotificationLooksExactlyLikeAMissingOne() {
+        notificationService.notifyStudy(author.getStudentId(), commenter.getStudentId(), 42L, "가입 요청이 있습니다.");
+        Long id = notificationRepository.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(author.getStudentId()).getFirst().getId();
+
+        ResponseStatusException foreign = catchThrowableOfType(ResponseStatusException.class,
+                () -> notificationService.markRead(commenter.getStudentId(), id));
+        ResponseStatusException missing = catchThrowableOfType(ResponseStatusException.class,
+                () -> notificationService.markRead(commenter.getStudentId(), id + 1000));
+
+        assertThat(foreign.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(missing.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(foreign.getReason()).isEqualTo(missing.getReason());
+        assertThat(notificationRepository.findById(id).orElseThrow().getReadAt()).isNull();
+        assertThat(notificationService.markRead(author.getStudentId(), id).read()).isTrue();
     }
 
     @Test
