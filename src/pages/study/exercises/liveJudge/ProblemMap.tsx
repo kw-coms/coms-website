@@ -34,7 +34,7 @@ const Grid = memo(function Grid({ cells, bands, dimmed, label, kind, solved, fre
                 key={cell.key}
                 href={cell.to}
                 data-i={i}
-                style={{ '--i': i } as CSSProperties}
+                style={{ '--b': Math.floor((i * 10) / cells.length) } as CSSProperties}
                 tabIndex={i === 0 ? 0 : -1}
                 aria-label={`${cell.label}${done ? ', 해결' : ''}${live ? ', 위에서 채점한 문제' : ''}`}
                 className={`pm-cell pm-l${brightness(cell.tier)}${live ? ' pm-live' : ''}${done ? ' pm-done' : ''}${fresh.has(cell.key) ? ' pm-fresh' : ''}${dimmed[i] ? ' pm-off' : ''}`}

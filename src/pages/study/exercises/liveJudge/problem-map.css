@@ -70,14 +70,17 @@
    --t is how far it has risen (0 = flush with the board, 1 = full), so the same rules draw the rise. Still one 3D layer for the whole
    board: the cells carry no transform-style, no pseudo faces. */
 @property --t { syntax: '<number>'; inherits: true; initial-value: 0; }
-.judge-zone .pm-block[data-view='tilt']:not([data-flat]) .pm-cell { --sh: color-mix(in srgb, var(--top) 62%, #000); --sh2: color-mix(in srgb, var(--top) 40%, #000); translate: calc(var(--t) * var(--L) * 0.5736) calc(var(--t) * var(--L) * -0.8192); transition: opacity .45s ease, transform .45s ease, --t .6s cubic-bezier(.2, .8, .25, 1) var(--dl, 0ms), box-shadow .5s; }
-.judge-zone .pm-block[data-view='tilt'] .pm-cell { --t: 0; transition: opacity .45s ease, transform .45s ease, --t .25s ease-out; }
-/* The columns rise once the map has come into view, in a wave that runs along the reading order and lags a little by tier. */
+.judge-zone .pm-block[data-view='tilt']:not([data-flat]) .pm-cell { --sh: color-mix(in srgb, var(--top) 62%, #000); --sh2: color-mix(in srgb, var(--top) 40%, #000); translate: calc(var(--t) * var(--L) * 0.5736) calc(var(--t) * var(--L) * -0.8192); }
+/* Animating --t restyles and repaints every moving column on every frame, and the board has some 700 of them: that stalled the page
+   each time the pointer came in or went out. So the columns only move in the first rise below; laying the board flat (and standing it
+   back up) swaps them in one frame (no box-shadow transition either: it would tween the walls just the same), and the motion the reader sees is the board turning, which the compositor draws. */
+.judge-zone .pm-block[data-view='tilt'] .pm-cell { --t: 0; transition: opacity .45s ease, transform .45s ease; }
+/* The columns rise once the map has come into view, in a wave that runs along the reading order. The wave moves ten bands (--b) in
+   turn and each band climbs in four steps, so a frame restyles one band at most instead of every column: smooth on a slow laptop too. */
 .judge-zone .pm-block[data-view='tilt'][data-seen]:not([data-flat]) .pm-cell { --t: 1; }
 /* On the light page the tiers run dark, so the wall is the lighter face: a darker wall would melt into the top. */
 :root:not([data-theme-mode='dark']) .judge-zone .pm-block[data-view='tilt']:not([data-flat]) .pm-cell { --sh: color-mix(in srgb, var(--top) 62%, #fff); --sh2: color-mix(in srgb, var(--top) 42%, #fff); }
-.judge-zone .pm-l1 { --tl: 40ms; } .judge-zone .pm-l2 { --tl: 80ms; } .judge-zone .pm-l3 { --tl: 120ms; } .judge-zone .pm-l4 { --tl: 160ms; }
-.judge-zone .pm-block[data-view='tilt'][data-rising] .pm-cell:not(.pm-off) { --dl: calc(var(--i, 0) / var(--n, 700) * 260ms + var(--tl, 0ms)); }
+.judge-zone .pm-block[data-view='tilt'][data-rising]:not([data-flat]) .pm-cell:not(.pm-off) { transition: opacity .45s ease, transform .45s ease, --t .24s steps(4, jump-start) calc(var(--b, 0) * 70ms); }
 .judge-zone .pm-block[data-view='tilt']:not([data-flat]) .pm-l0 { --L: 8px; box-shadow:
     calc(var(--t) * var(--L) * -0.1912) calc(var(--t) * var(--L) * 0.2731) 0 var(--sh), calc(var(--t) * var(--L) * -0.3824) calc(var(--t) * var(--L) * 0.5461) 0 var(--sh2), calc(var(--t) * var(--L) * -0.5736) calc(var(--t) * var(--L) * 0.8192) 0 var(--sh2); }
 .judge-zone .pm-block[data-view='tilt']:not([data-flat]) .pm-l1 { --L: 19px; box-shadow:
