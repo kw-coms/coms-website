@@ -32,18 +32,22 @@ export default function RoomTab({ manager }: { manager: boolean }) {
   // '' = the member themself; otherwise the id of a group they lead. /booking?group=<id> preselects it.
   const groupParam = params.get('group') ?? ''
   const [subject, setSubject] = useState(groupParam)
+  // Back/forward on this page changes ?group: the pick follows the address.
+  const [seenParam, setSeenParam] = useState(groupParam)
+  if (seenParam !== groupParam) { setSeenParam(groupParam); setSubject(groupParam) }
   const reqFrom = scheduleFrom(from, today, manager)
   const reqDays = 7 - minutesBetween(from, reqFrom) / 1440
   const query = useQuery({ queryKey: ['booking', 'room', reqFrom, reqDays], queryFn: () => getRoomSchedule(reqFrom, reqDays),
     // Decisions and expiries show up without a reload; a hidden tab does not poll.
     refetchInterval: () => (document.visibilityState === 'visible' ? 60_000 : false),
   })
-  const led = useQuery({ queryKey: ['booking', 'room', 'groups'], queryFn: listLedGroups, staleTime: 60_000 })
+  const led = useQuery({ queryKey: ['booking', 'room', 'groups'], queryFn: listLedGroups, staleTime: 0 })
   const ledGroups = led.data ?? []
   const subjectId = ledGroups.some((g) => String(g.id) === subject) ? Number(subject) : undefined
   // A group chosen by link (or still unresolved) is never turned into a personal booking by itself: '나' has to be picked.
-  const subjectBlocked = subject !== '' && subjectId === undefined
-  const badLink = groupParam !== '' && led.isSuccess && !ledGroups.some((g) => String(g.id) === groupParam)
+  const subjectBlocked = subject !== '' && (subjectId === undefined || led.isError)
+  // The list is known and the pick is not in it (bad link, group ended, leader changed): say so and let '나' be chosen.
+  const staleSubject = subject !== '' && led.isSuccess && subjectId === undefined
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(from, i)), [from])
   // The server accepts only a start strictly after now, so a slot that has begun is no longer offered.
   const nowMinute = seoulMinute()
@@ -120,11 +124,11 @@ export default function RoomTab({ manager }: { manager: boolean }) {
           <p className="font-bold">{pick.slice(5, 10).replace('-', '/')} {timeOf(pick)}부터 {timeOf(addMinutes(pick, length))}까지</p>
           {subject !== '' && led.isPending && <p role="status" className="text-sm text-[var(--app-muted)]">예약할 수 있는 그룹을 확인하는 중이에요.</p>}
           {subject !== '' && led.isError && <ErrorState message="내가 이끄는 그룹을 불러오지 못해 요청할 수 없어요." onRetry={() => led.refetch()} />}
-          {badLink && subject === groupParam && <p role="alert" className="text-sm font-bold">링크의 그룹은 내가 이끄는 그룹이 아니에요. 예약 주체를 직접 골라 주세요. 나를 고르면 개인 예약이 돼요.</p>}
-          {(ledGroups.length > 0 || (badLink && subject === groupParam)) && (
+          {staleSubject && <p role="alert" className="text-sm font-bold">{subject === groupParam ? '링크의 그룹은' : '고른 그룹은'} 지금 내가 이끄는 그룹이 아니에요. 예약 주체를 직접 골라 주세요. 나를 고르면 개인 예약이 돼요.</p>}
+          {(ledGroups.length > 0 || staleSubject) && (
             <label className="bk-field">예약 주체
               <select className="ui-field" value={subject} onChange={(event) => setSubject(event.target.value)}>
-                {badLink && subject === groupParam && <option value={groupParam} disabled>예약 주체를 골라 주세요</option>}
+                {staleSubject && <option value={subject} disabled>예약 주체를 골라 주세요</option>}
                 <option value="">나</option>
                 {ledGroups.map((g) => <option key={g.id} value={g.id}>{g.name} ({g.kind === 'CLUB' ? '소모임' : '스터디'})</option>)}
               </select>

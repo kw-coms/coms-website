@@ -303,6 +303,29 @@ test('when the led-groups list fails, a group link cannot be submitted until it 
   await expect.poll(() => state.posted?.groupId).toBe(7)
 })
 
+test('a picked group that disappears from the led-groups list shows a notice and can be swapped for 나', async ({ page }) => {
+  await asMember(page)
+  const state = { bookings: [], blocks: [] }
+  await mockRoom(page, state)
+  let groups = [{ id: 7, name: '알고리즘 소모임', kind: 'CLUB' }]
+  await page.route('**/api/room-bookings/groups', (route) => route.fulfill({ json: groups }))
+  await page.goto('/booking?group=7')
+  await page.getByTestId('room-grid').getByRole('button', { name: /예약하기$/ }).first().click()
+  const form = page.getByRole('form', { name: '예약 요청하기' })
+  await expect(form.getByLabel('예약 주체')).toHaveValue('7')
+  groups = []
+  // A refetch of the list (here: the tab is left and re-entered) now omits the group.
+  await page.getByRole('tab', { name: '장비 대여' }).click()
+  await page.getByRole('tab', { name: '403호 예약' }).click()
+  await page.getByTestId('room-grid').getByRole('button', { name: /예약하기$/ }).first().click()
+  await expect(page.getByRole('form', { name: '예약 요청하기' }).getByRole('alert')).toContainText('지금 내가 이끄는 그룹이 아니에요')
+  await expect(page.getByRole('form', { name: '예약 요청하기' }).getByRole('button', { name: '예약 요청' })).toBeDisabled()
+  await page.getByRole('form', { name: '예약 요청하기' }).getByLabel('예약 주체').selectOption('')
+  await page.getByRole('form', { name: '예약 요청하기' }).getByRole('button', { name: '예약 요청' }).click()
+  await expect(page.getByText('요청했습니다. 관리자가 승인하면 예약이 확정됩니다.')).toBeVisible()
+  expect(state.posted.groupId).toBeUndefined()
+})
+
 test('the group room hides a cached booking list once the server refuses it', async ({ page }) => {
   await asMember(page)
   const day = thisMonday()

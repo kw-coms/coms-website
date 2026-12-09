@@ -2,9 +2,11 @@ package com.coms.backend.controller;
 
 import com.coms.backend.config.StudyConcurrencyDatabase;
 import com.coms.backend.domain.Member;
+import com.coms.backend.domain.BannedStudent;
 import com.coms.backend.domain.RoomBooking;
 import com.coms.backend.domain.StudyGroup;
 import com.coms.backend.domain.StudyGroupMember;
+import com.coms.backend.repository.BannedStudentRepository;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.NotificationRepository;
 import com.coms.backend.repository.RoomBlockRepository;
@@ -74,6 +76,7 @@ class RoomBookingIntegrationTest extends StudyConcurrencyDatabase {
     private static final String PEER = "2026000077";
     private static final String STRANGER = "2026000078";
 
+    @Autowired private BannedStudentRepository bannedRepository;
     @Autowired private StudyGroupRepository groupRepository;
     @Autowired private StudyGroupMemberRepository groupMemberRepository;
     @Autowired private Clock clock;
@@ -109,6 +112,7 @@ class RoomBookingIntegrationTest extends StudyConcurrencyDatabase {
         bookingRepository.deleteAll();
         blockRepository.deleteAll();
         notificationRepository.deleteAll();
+        bannedRepository.deleteAll();
         groupMemberRepository.deleteAll();
         groupRepository.deleteAll();
         memberRepository.deleteAll();
@@ -625,6 +629,28 @@ class RoomBookingIntegrationTest extends StudyConcurrencyDatabase {
         notificationRepository.deleteAll();
         post("/api/room-bookings/" + bookingId + "/approve", OFFICER, "{}").andExpect(status().isOk());
         assertThat(notesFor(PEER)).isZero();
+        assertThat(notesFor(LEADER)).isEqualTo(1);
+    }
+
+    @Test
+    void aBannedPeerAndAPeerWhoLeftBeforeApprovalGetNoGroupNotice() throws Exception {
+        Long id = group("알고리즘 소모임", StudyGroup.Kind.CLUB);
+        StudyGroupMember third = new StudyGroupMember();
+        third.setGroupId(id);
+        third.setStudentId(OTHER);
+        third.setStatus(StudyGroupMember.Status.APPROVED);
+        third.setRole(StudyGroupMember.Role.MEMBER);
+        third.setJoinedAt(LocalDateTime.now(clock));
+        groupMemberRepository.save(third);
+        Long bookingId = bookedFor(LEADER, id, at(10, 0), at(11, 0));
+        bannedRepository.save(new BannedStudent(PEER, null));
+        StudyGroupMember left = groupMemberRepository.findByGroupIdAndStudentId(id, OTHER).orElseThrow();
+        left.setStatus(StudyGroupMember.Status.REMOVED);
+        groupMemberRepository.save(left);
+        notificationRepository.deleteAll();
+        post("/api/room-bookings/" + bookingId + "/approve", OFFICER, "{}").andExpect(status().isOk());
+        assertThat(notesFor(PEER)).isZero();
+        assertThat(notesFor(OTHER)).isZero();
         assertThat(notesFor(LEADER)).isEqualTo(1);
     }
 
