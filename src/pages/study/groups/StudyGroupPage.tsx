@@ -20,12 +20,13 @@ import {
 import { attendancePercent, clearPrivateGroupQueries, interestBars, statusLabel } from './studyGroupHelpers'
 import { ChatPanel, NoticesPanel, PinnedNotices } from './GroupRoomPanels'
 import { NextMeeting, SchedulePanel } from './GroupSchedulePanels'
+import { AlbumsPanel } from './GroupAlbumsPanel'
 import { courses as roadmapCourses } from '../roadmap/roadmapModel'
 import StudyGroupCourseProgress from '../progress/StudyGroupCourseProgress'
 import './studyGroups.css'
 
-type Tab = '소개' | '공지' | '대화' | '일정' | '회차/출석' | '자료' | '멤버' | '관리'
-const tabs: Tab[] = ['소개', '공지', '대화', '일정', '회차/출석', '자료', '멤버', '관리']
+type Tab = '소개' | '공지' | '대화' | '일정' | '회차/출석' | '자료' | '사진첩' | '멤버' | '관리'
+const tabs: Tab[] = ['소개', '공지', '대화', '일정', '회차/출석', '자료', '사진첩', '멤버', '관리']
 const studyOnlyTabs: Tab[] = ['자료']
 const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const
 const weekdayLabels = ['월', '화', '수', '목', '금', '토', '일']
@@ -344,6 +345,7 @@ export default function StudyGroupPage() {
         {activeTab === '일정' && <SchedulePanel group={data} />}
         {activeTab === '회차/출석' && <RoundsTab group={data} refresh={refresh} />}
         {activeTab === '자료' && <MaterialsTab group={data} />}
+        {activeTab === '사진첩' && <AlbumsPanel group={data} />}
         {activeTab === '멤버' && <><MembersTab group={data} refresh={refresh} />
           {!club && user && data.leaderStudentId === user.studentId && <StudyGroupCourseProgress key={`${id}:${user.studentId}`} groupId={id} managerId={String(user.studentId)} />}
         </>}

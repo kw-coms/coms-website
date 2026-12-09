@@ -11,6 +11,10 @@ export interface AlbumSummary {
   photoCount: number
   coverPhotoId: number | null
   createdAt: string
+  /** Set for a group album, which only that group's members can see. */
+  groupId: number | null
+  groupName: string | null
+  eventDate: string | null
 }
 
 export interface AlbumPhoto {
@@ -41,8 +45,8 @@ export const ALBUMS_KEY = ['albums']
 
 export const photoUrl = (id: number, kind: 'thumb' | 'image') => apiUrl(`/api/albums/photos/${id}/${kind}`)
 
-export async function listAlbums(activityId?: number): Promise<AlbumSummary[]> {
-  const data = await request(activityId ? `/api/albums?activityId=${activityId}` : '/api/albums')
+export async function listAlbums(activityId?: number, groupId?: number): Promise<AlbumSummary[]> {
+  const data = await request(activityId ? `/api/albums?activityId=${activityId}` : groupId ? `/api/albums?groupId=${groupId}` : '/api/albums')
   return Array.isArray(data) ? data : []
 }
 
@@ -50,7 +54,7 @@ export function getAlbum(id: number | string, before?: number): Promise<AlbumDet
   return request(before ? `/api/albums/${id}?before=${before}` : `/api/albums/${id}`)
 }
 
-export function createAlbum(payload: { title?: string; description?: string; activityId?: number; publicAlbum?: boolean }): Promise<AlbumSummary> {
+export function createAlbum(payload: { title?: string; description?: string; activityId?: number; publicAlbum?: boolean; groupId?: number; eventDate?: string }): Promise<AlbumSummary> {
   return request('/api/albums', { method: 'POST', body: JSON.stringify(payload) })
 }
 
