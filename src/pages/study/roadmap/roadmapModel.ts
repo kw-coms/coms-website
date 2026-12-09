@@ -56,7 +56,7 @@ function layout() {
   }
   // A course with one follower is a staircase step: it takes a little more angle so the chain does not stack.
   const leaves = (id: string): number => (kids[id].length === 1 ? leaves(kids[id][0]) + 0.8 : kids[id].length ? kids[id].reduce((sum, k) => sum + leaves(k), 0) : 1)
-  const weight = (trackId: string) => (trackId === 'dev' ? 0.5 : trackId === 'security' ? 0.5 : 0.3) + Math.max(2.2, roots[trackId].reduce((sum, id) => sum + leaves(id), 0))
+  const weight = (trackId: string) => (trackId === 'dev' ? 0.5 : trackId === 'security' ? 0.5 : 0.3) + Math.max(2.0, roots[trackId].reduce((sum, id) => sum + leaves(id), 0))
   const unit = 360 / tracks.reduce((sum, track) => sum + weight(track.id), 0)
   const polar = (r: number, deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180) * r * RX, Math.sin((deg * Math.PI) / 180) * r * RY]
   let angle = ROADMAP_FIRST_TRACK_ANGLE - (weight(tracks[0].id) * unit) / 2
@@ -71,7 +71,7 @@ function layout() {
     let leafRoot = 0
     const place = (id: string) => {
       // Many bare roots side by side would touch near the top and bottom of the ellipse, so every other one steps one ring out.
-      const stagger = !kids[id].length && depthOf[id] === 1 && roots[track.id].length > 3 ? (leafRoot++ % 2) * STAGGER : 0
+      const stagger = !kids[id].length && depthOf[id] === 1 && roots[track.id].length > 2 ? (leafRoot++ % 2) * STAGGER : 0
       const r = radius(depthOf[id]) + stagger
       if (kids[id].length === 1) {
         const m = cur + unit * 0.4

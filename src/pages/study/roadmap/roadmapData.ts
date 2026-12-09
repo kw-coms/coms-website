@@ -19,12 +19,15 @@ export const ROADMAP_TRACKS: RoadmapTrack[] = [
   { id: 'dev', title: '개발', note: '코드를 쓰고 앱과 데이터를 만든다', courses: ['c', 'web', 'app', 'python', 'sql', 'java'] },
   { id: 'hardware', title: '하드웨어', note: '회로를 직접 만지고 코드로 움직인다', courses: ['arduino'] },
   { id: 'ai', title: 'AI', note: 'AI에게 일을 맡기는 법', courses: ['prompt'] },
-  { id: 'tools', title: '협업·도구', note: '함께 일하는 기본 도구', courses: ['git'] },
+  { id: 'tools', title: '기초·도구', note: '컴퓨터와 리눅스 기초, 함께 일하는 도구', courses: ['git', 'linux-basics', 'cs-basics'] },
 ]
 export const ROADMAP_FIRST_TRACK_ANGLE = 16
 
 /** [from, to, why]. An edge inside one track is drawn solid, an edge between tracks dashed. The reasons cite chapters of studyOutline.ts. */
 export const ROADMAP_EDGES: ReadonlyArray<readonly [string, string, string]> = [
+  ['cs-basics', 'security', '컴퓨터 기초 6장 인코딩·Base64와 3장 XOR이 보안 기초 12장 암호 기초의 바탕'],
+  ['linux-basics', 'security', '리눅스 기초 5장 파이프와 6장 텍스트 도구가 보안 기초 9장 로그 분석을 손으로 해 보는 밑바탕'],
+  ['cs-basics', 'c', '컴퓨터 기초 7장 메모리와 포인터 개념이 C 기초 7장 포인터를 읽는 바탕'],
   ['security', 'web-hacking', '보안 기초 2장 웹 요청과 세션, 3장 접근 권한 확인이 웹 해킹 2~4장의 바탕'],
   ['web', 'web-hacking', '웹 기초에서 만든 요청과 응답을 웹 해킹 2장 HTTP 심화에서 이어서 읽는다'],
   ['security', 'app-hacking', '보안 기초 8장 앱 해킹 기초와 권한·저장소 점검이 앱 해킹 4장 로컬 저장소의 입문'],

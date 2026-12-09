@@ -30,7 +30,7 @@ test.describe('desktop map', () => {
   test('a guest gets the map without progress, focus on a track, and a course panel that opens a study', async ({ page }) => {
     await page.goto('/study')
     await expect(page.getByRole('tab', { name: '지도', exact: true })).toHaveAttribute('aria-selected', 'true')
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
     await expect(page.locator('.rm-next, .rm-finished, .rm-rg, .rm-done-dot, .rm-center-prog')).toHaveCount(0)
     await expect(page.getByText('로그인하면 내 진도가 표시돼요')).toBeVisible()
     // The course list is the other tab: one at a time.
@@ -63,7 +63,7 @@ test.describe('desktop map', () => {
     await security.focus()
     await page.keyboard.press('Tab')
     // After a track come its own courses, in order; the course name carries the track and what it needs first.
-    await expect(page.getByRole('button', { name: /^보안 기초, 보안 분야.*바로 시작 가능/ })).toBeFocused()
+    await expect(page.getByRole('button', { name: /^보안 기초, 보안 분야.*먼저 컴퓨터 기초·리눅스 기초/ })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(page.getByRole('button', { name: /^MISC, 보안 분야.*먼저 보안 기초/ })).toBeFocused()
     for (let i = 0; i < 8; i++) await page.keyboard.press('Tab')
@@ -91,7 +91,7 @@ test.describe('desktop map', () => {
   test('the map has no serious accessibility violations, with and without a panel', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/study')
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
     const scan = () => new AxeBuilder({ page }).include('.rm-section').analyze()
     const blocking = (results) => results.violations.filter((v) => ['serious', 'critical'].includes(v.impact)).map((v) => `${v.id}: ${v.nodes[0]?.target}`)
     expect(blocking(await scan())).toEqual([])
@@ -102,7 +102,7 @@ test.describe('desktop map', () => {
 
   test('the plain wheel scrolls the page; only Ctrl+wheel zooms the map (up = in); the buttons zoom in and out', async ({ page }) => {
     await page.goto('/study')
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
     const before = await transformOf(page)
     const box = await page.locator('.rm-svg').boundingBox()
     await page.mouse.move(box.x + 60, box.y + 120)
@@ -139,7 +139,7 @@ test.describe('desktop map', () => {
 
   test('a drag pans the map in the drag direction but does not open the node it ends on', async ({ page }) => {
     await page.goto('/study')
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
     await page.locator('.rm-stage').scrollIntoViewIfNeeded()
     const before = await viewOf(page)
     // '개발' (not '웹 기초'): the first view now keeps clear of the legend plate, which moved the web course node near the bottom edge.
@@ -157,7 +157,7 @@ test.describe('desktop map', () => {
 
   test('a press that leaves the map before it becomes a drag does not keep panning after the button is released outside', async ({ page }) => {
     await page.goto('/study')
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
     await page.locator('.rm-stage').scrollIntoViewIfNeeded()
     const box = await page.locator('.rm-svg').boundingBox()
     const before = await transformOf(page)
@@ -175,8 +175,8 @@ test.describe('desktop map', () => {
     await progressRoute(page, [{ courseId: 'web', chapters: web, practices: [] }, { courseId: 'web-hacking', chapters: ['wh_scope'], practices: [] }])
     await page.goto('/study')
     await expect(page.locator('.rm-node.rm-finished')).toHaveCount(1)
-    // 6 + 1 chapters of 165, rounded.
-    await expect(page.getByRole('button', { name: /^전체 보기 4% 7\/165장/ })).toBeVisible()
+    // 6 + 1 chapters of 183, rounded.
+    await expect(page.getByRole('button', { name: /^전체 보기 4% 7\/183장/ })).toBeVisible()
     await expect(page.getByRole('button', { name: /^앱 기초.*다음 추천/ })).toHaveCount(0) // app no longer needs web
     await expect(page.getByRole('button', { name: /^시스템 해킹.*다음 추천/ })).toHaveCount(0) // security is not done
     // Walked: the dev track's hub and web's root line, and web (finished) to web hacking (started). Nothing else.
@@ -190,7 +190,7 @@ test.describe('desktop map', () => {
     await expect(page.locator('.rm-stage')).toHaveCount(0)
     await expect(page.getByRole('tab', { name: '과목 목록', exact: true })).toHaveAttribute('aria-selected', 'true')
     await page.getByRole('tab', { name: '지도', exact: true }).click()
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
   })
 
   test('the next recommendation shows once every prerequisite is finished, and a selected path differs from a walked one', async ({ page }) => {
@@ -216,7 +216,7 @@ test.describe('desktop map', () => {
     await asMember(page)
     await progressRoute(page, [])
     await page.goto('/study')
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
     await expect(page.locator('.rm-legend')).not.toContainText('다음 추천')
     await expect(page.locator('.rm-legend')).not.toContainText('들은 길')
   })
@@ -228,7 +228,7 @@ test.describe('desktop map', () => {
     await page.goto('/study')
     const alert = page.getByRole('alert').filter({ hasText: '내 진도를 불러오지 못했어요' })
     await expect(alert).toBeVisible({ timeout: 20000 }) // the query retries a few times first
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
     await expect(page.locator('.rm-rg, .rm-done-dot, .rm-center-prog')).toHaveCount(0)
     await expect(page.getByText('로그인하면 내 진도가 표시돼요')).toHaveCount(0)
     await expect(page.locator('#main-content .study-card').first()).toBeHidden()
@@ -243,7 +243,7 @@ test.describe('desktop map', () => {
     await progressRoute(page, { rows: 'nope' })
     await page.goto('/study')
     await expect(page.getByRole('alert').filter({ hasText: '내 진도를 불러오지 못했어요' })).toBeVisible()
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
     await expect(page.locator('#main-content .study-card').first()).toBeHidden()
   })
 
@@ -252,7 +252,7 @@ test.describe('desktop map', () => {
     await progressRoute(page, [null, { courseId: 'web' }, { courseId: 'git', chapters: null }, { courseId: 'web', chapters: web, practices: [] }])
     await page.goto('/study')
     await expect(page.getByRole('tab', { name: '지도', exact: true })).toHaveAttribute('aria-selected', 'true')
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
     await expect(page.locator('#main-content .study-card').first()).toBeHidden()
     await expect(page.locator('.rm-node.rm-finished')).toHaveCount(1)
   })
@@ -261,12 +261,12 @@ test.describe('desktop map', () => {
     await asMember(page)
     await page.route('**/api/study-progress', async (route) => { await new Promise((resolve) => setTimeout(resolve, 1500)); await route.fulfill({ json: [] }) })
     await page.goto('/study')
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
     await expect(page.getByText('진도를 불러오는 중이에요')).toBeVisible()
     await expect(page.locator('.rm-center-prog, .rm-rg-bg')).toHaveCount(0)
     await expect(page.getByText('로그인하면 내 진도가 표시돼요')).toHaveCount(0)
     await expect(page.getByText('진도를 불러오는 중이에요')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /^전체 보기 0% 0\/165장/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^전체 보기 0% 0\/183장/ })).toBeVisible()
   })
 
   test('a map chunk that fails to load leaves the list and the toggle, with a way back', async ({ page }) => {
@@ -286,7 +286,7 @@ test.describe('narrow desktop', () => {
 
   test('the panel is a modal sheet that traps focus and returns it, and the map text stays readable', async ({ page }) => {
     await page.goto('/study')
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
     const size = await node(page, '웹 기초').locator('text').first().evaluate((el) => el.getBoundingClientRect().height)
     expect(size).toBeGreaterThan(9)
     const course = page.getByRole('button', { name: /^웹 해킹/ })
@@ -319,7 +319,7 @@ test.describe('768px', () => {
 
   test('"전체" fits the whole map in the container, no node is cut off', async ({ page }) => {
     await page.goto('/study')
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
     await page.getByRole('button', { name: '전체 보기', exact: true }).click()
     await page.waitForTimeout(200)
     const svg = await page.locator('.rm-svg').boundingBox()
@@ -364,7 +364,7 @@ test.describe('phone', () => {
     await expect(page.getByTestId('roadmap-tree')).toBeVisible()
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
     const rows = page.locator('.rm-row')
-    expect(await rows.count()).toBe(18)
+    expect(await rows.count()).toBe(20)
     for (const box of await rows.evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, right: r.right } }))) {
       expect(box.h).toBeGreaterThanOrEqual(44)
       expect(box.right).toBeLessThanOrEqual(391)
@@ -399,21 +399,21 @@ test.describe('first-sight reveal', () => {
   test('reduced motion shows every node at once', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/study')
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
     await expect(page.locator('.rm-vp.rm-pre')).toHaveCount(0)
     await expect.poll(() => page.locator('.rm-node').evaluateAll((els) => els.every((el) => el.getAnimations().length === 0 && getComputedStyle(el).opacity === '1'))).toBe(true)
   })
 
   test('with motion every node ends visible and clickable, and a reload in the same session does not replay it', async ({ page }) => {
     await page.goto('/study')
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
     await revealSettled(page)
     await expect.poll(() => page.locator('.rm-node').evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === '1'))).toBe(true)
     await page.getByRole('button', { name: /^보안 분야/ }).click()
     await expect(page.locator('.rm-node.rm-dim').first()).toBeAttached()
     expect(await page.evaluate(() => sessionStorage.getItem('coms.studymap.revealed:v1'))).toBe('1')
     await page.reload()
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
     expect(await page.locator('.rm-node').first().evaluate((el) => el.getAnimations().length)).toBe(0)
     expect(await page.locator('.rm-vp.rm-pre').count()).toBe(0)
   })
@@ -447,12 +447,12 @@ test.describe('study tabs', () => {
 
   test('leaving the map mid-reveal and coming back leaves every node fully visible', async ({ page }) => {
     await page.goto('/study')
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
     await page.waitForTimeout(200) // inside the 1.6s reveal
     await page.getByRole('tab', { name: '과목 목록', exact: true }).click()
     await expect(page.locator('.rm-stage')).toHaveCount(0)
     await page.getByRole('tab', { name: '지도', exact: true }).click()
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
     await revealSettled(page)
     await expect.poll(() => page.locator('.rm-node').evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === '1'))).toBe(true)
   })
