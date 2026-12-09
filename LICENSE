@@ -1,3 +1,47 @@
+COM's Website Source-Available License
+
+Copyright (c) 2026 KW COM's and contributors. All rights reserved.
+
+The source code in this repository is published so that people can read it
+and see how the COM's website is built.
+
+You may:
+
+  - view and read the source code;
+  - fork the repository on GitHub and view it there, as GitHub's Terms of
+    Service allow for any public repository;
+  - open issues and pull requests against this repository.
+
+Without prior written permission from KW COM's you may not:
+
+  - use, run or deploy the software, in whole or in part, for any purpose
+    other than evaluating a contribution to this repository;
+  - copy, modify, merge, publish, distribute, sublicense or sell the software
+    or any work derived from it;
+  - use the COM's name, logo or other marks.
+
+By submitting a contribution you agree that KW COM's may use, modify and
+distribute it under these terms.
+
+To ask for permission, write to the address in README.md.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--------------------------------------------------------------------------------
+
+Earlier versions
+
+Revisions of this repository made before this license file was introduced were
+published under the MIT License, and those revisions remain available under it. Parts of
+the current code were contributed under that license; its notice is kept here
+as it requires.
+
 MIT License
 
 Copyright (c) 2026 KW COM's and contributors
