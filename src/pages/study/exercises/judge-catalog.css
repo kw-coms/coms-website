@@ -2,7 +2,6 @@
 .judge-catalog { --judge-line: var(--app-hairline-strong); min-height: 100vh; }
 .judge-catalog .ex-container { max-width: var(--w-list); padding: 8px 24px 96px; }
 .judge-catalog-back { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 16px; }
-.judge-catalog-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0 16px; }
 .judge-catalog-back a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; color: var(--app-muted); font-size: 14px; font-weight: 600; text-decoration: none; }
 .judge-catalog-back a:hover { color: var(--app-text); }
 .judge-catalog-title { margin: 16px 0 28px; font-size: clamp(1.75rem, 3vw, 2.75rem); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
@@ -28,15 +27,16 @@
 .study-page .judge-progress-summary button { display: inline-flex; align-items: center; gap: 6px; width: auto; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--app-text); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .judge-progress-summary [role='status'] { font-size: 14px; }
 
-/* 오늘의 문제, 주간 문제: two plain rows */
-.judge-challenges { margin: 0 0 8px; border-top: 1px solid var(--app-hairline); }
-.judge-challenge { display: grid; grid-template-columns: 132px minmax(0, 1fr) auto auto; align-items: center; gap: 4px 16px; padding: 12px 0; border-bottom: 1px solid var(--app-hairline); }
-.judge-challenge-top h2 { margin: 0; font-size: 15px; font-weight: 700; line-height: 22px; }
-.judge-challenge-top span { display: block; color: var(--app-muted); font-size: 13px; }
-.judge-challenge-body { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
+/* 오늘의 문제, 주간 문제: two cards side by side, one inner padding (16px, as the table rows) on every side. */
+.judge-challenges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0 0 8px; }
+.judge-challenge { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--app-hairline); border-radius: var(--r-md); background: var(--app-surface); }
+.judge-challenge-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.study-page .judge-challenge-top h2 { margin: 0; font-size: 15px; font-weight: 700; line-height: 22px; letter-spacing: 0; }
+.judge-challenge-top span { color: var(--app-muted); font-size: 13px; }
+.judge-challenge-body { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; flex: 1; }
 .judge-challenge-body b { color: var(--app-muted); font: 600 14px var(--study-mono); font-variant-numeric: tabular-nums; }
-.judge-challenge-body .judge-challenge-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; }
-.judge-challenge-bottom { display: contents; }
+.study-page .judge-challenge-body .judge-challenge-title { flex: 1 1 8em; min-width: 0; margin: 0; font-size: 17px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.judge-challenge-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .judge-challenge-bottom a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--app-text); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .judge-solved { color: var(--verdict-ok); font-size: 14px; font-weight: 700; }
 .judge-schedule { margin: 8px 0 48px; color: var(--app-muted); font-size: 13px; }
@@ -104,15 +104,12 @@
   .judge-catalog-filters .judge-filter-reset { justify-self: start; }
   .judge-table, .judge-table[data-rate] { --judge-cols: 36px 56px minmax(0, 1fr) 104px; }
   .judge-table-solvers, .judge-table-rate, .judge-table-head span:is(:nth-child(5), :nth-child(6)) { display: none; }
-  .judge-challenge { grid-template-columns: 112px minmax(0, 1fr) auto; }
-  .judge-challenge .judge-solved { display: none; }
 }
 @media (max-width: 650px) {
   .judge-catalog .ex-container { padding: 4px 16px 72px; }
   .judge-catalog-title { margin: 8px 0 20px; font-size: 26px; line-height: 34px; }
   .judge-progress-bar li { flex-basis: calc(33% - 4px); }
-  .judge-challenge { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 0; }
-  .judge-challenge-top { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; }
+  .judge-challenges { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .judge-table-head { display: none; }
   .judge-table, .judge-table[data-rate] { --judge-cols: 28px 48px minmax(0, 1fr); }
   .judge-table-row { grid-template-areas: 'state number title' '. . tier'; gap: 4px 8px; }
@@ -121,4 +118,21 @@
   .judge-table-row strong { grid-area: title; }
   .judge-table-row .judge-tier { grid-area: tier; justify-self: start; }
   .judge-table-item { padding-right: 4px; }
+}
+
+/* Tools: three groups side by side, each a short list of whole-tile links (icon, name, one line). */
+.judge-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 32px 0 40px; }
+.study-page .judge-tools-group h2 { margin: 0 0 8px; line-height: 20px; color: var(--app-muted); font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+.judge-tools-group ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.study-page.judge-catalog .judge-tools a { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px; border: 1px solid var(--app-hairline); border-radius: var(--r-md); background: var(--app-surface); color: var(--app-text); text-decoration: none; }
+.study-page.judge-catalog .judge-tools a:hover { border-color: var(--app-hairline-strong); background: var(--app-surface-soft); }
+.study-page.judge-catalog .judge-tools a:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+.judge-tools a svg { flex: none; color: var(--app-muted); }
+.judge-tools a span { display: grid; gap: 2px; min-width: 0; }
+.judge-tools strong { font-size: 15px; font-weight: 700; line-height: 1.3; }
+.judge-tools small { color: var(--app-muted); font-size: 13px; line-height: 1.4; }
+@media (max-width: 650px) {
+  .judge-tools { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-bottom: 32px; }
+  .judge-tools-group ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .study-page.judge-catalog .judge-tools a { align-items: flex-start; flex-direction: column; gap: 6px; height: 100%; padding: 12px; }
 }

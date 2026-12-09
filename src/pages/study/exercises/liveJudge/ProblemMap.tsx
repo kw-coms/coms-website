@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type FocusEvent } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type KeyboardEvent, type MouseEvent, type PointerEvent, type FocusEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../../contexts/useAuth'
 import { useQuery } from '@tanstack/react-query'
@@ -249,6 +249,8 @@ type Props = {
   liveNumber?: number
   /** Id of the heading the list below carries, for the "문제 목록으로" link. */
   listId?: string
+  /** The fold control, shown in the header row next to the view toggle. */
+  fold?: ReactNode
 }
 
 const NONE: ReadonlySet<string> = new Set()
@@ -266,7 +268,7 @@ function runsOf<T extends MapCell>(cells: T[], bandOf: (cell: T) => { key: strin
   return bands
 }
 
-const ProblemMap = memo(function ProblemMap({ kind, entries = NO_ENTRIES, stats, solved = NONE, solvedReady = false, liveNumber, listId }: Props) {
+const ProblemMap = memo(function ProblemMap({ kind, entries = NO_ENTRIES, stats, solved = NONE, solvedReady = false, liveNumber, listId, fold }: Props) {
   const navigate = useNavigate()
   const navigateRef = useRef(navigate)
   useEffect(() => { navigateRef.current = navigate })
@@ -323,6 +325,7 @@ const ProblemMap = memo(function ProblemMap({ kind, entries = NO_ENTRIES, stats,
           {liveNumber !== undefined && !member && <span className="pm-key"><i className="pm-live" aria-hidden="true" />위에서 채점한 {liveNumber}번</span>}
         </p>
         {!forcedFlat && <ViewToggle view={view} />}
+        {fold}
       </div>
       <div className="pm-maps" aria-busy={near && !loaded && !failed && !empty}>
         {kind === 'algorithm' && algorithms && loaded && (

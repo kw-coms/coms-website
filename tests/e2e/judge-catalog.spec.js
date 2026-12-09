@@ -152,3 +152,88 @@ test('three verified votes replace the tier in the catalog filter and the proble
   await page.goto('/study/algorithms/1100')
   await expect(page.locator('.pj-head').getByLabel('동아리 투표 3명 중간값 다이아몬드 V')).toBeVisible()
 })
+
+test('the fold toggle lives in the map header, also while folded', async ({ page }) => {
+  await mockOptionalApis(page)
+  await page.goto('/study/algorithms')
+  const head = page.locator('#problem-map .pm-head')
+  const fold = head.getByRole('button', { name: '문제 지도 접기' })
+  await expect(fold).toHaveAttribute('aria-expanded', 'true')
+  await fold.click()
+  const folded = page.locator('.pm--folded .pm-head')
+  await expect(folded.getByRole('heading', { name: '문제 지도' })).toBeVisible()
+  await expect(folded.getByRole('button', { name: '문제 지도 펼치기' })).toHaveAttribute('aria-expanded', 'false')
+  await folded.getByRole('button', { name: '문제 지도 펼치기' }).click()
+  await expect(head.getByRole('button', { name: '문제 지도 접기' })).toBeVisible()
+})
+
+for (const width of [1440, 390]) {
+  test(`daily and weekly cards keep their inner padding and text inside at ${width}px, also in the 403호 theme`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await mockOptionalApis(page)
+    await page.addInitScript(() => localStorage.setItem('kwcoms-appearance-theme:v1', 'room403'))
+    await page.goto('/study/algorithms')
+    const cards = page.locator('.judge-challenge')
+    await expect(cards).toHaveCount(2)
+    for (const card of await cards.all()) {
+      const gaps = await card.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+        let min = Infinity
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!node.textContent.trim()) continue
+          const range = document.createRange()
+          range.selectNodeContents(node)
+          for (const r of range.getClientRects()) min = Math.min(min, r.left - box.left, box.right - r.right, r.top - box.top, box.bottom - r.bottom)
+        }
+        return { min, padding: parseFloat(getComputedStyle(el).paddingLeft) }
+      })
+      expect(gaps.padding).toBeGreaterThanOrEqual(16)
+      expect(gaps.min).toBeGreaterThanOrEqual(12)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  })
+}
+
+for (const width of [1440, 390]) {
+  test(`member tools are grouped, headed and whole-tile links at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await mockOptionalApis(page)
+    await asMember(page)
+    await page.goto('/study/algorithms')
+    const tools = page.getByRole('navigation', { name: '알고리즘 도구' })
+    const groups = { '내 기록': ['내 제출 현황', '문제집'], '겨루기': ['친선 배틀', '알고리즘 대회'], '만들기·설정': ['문제 출제', '외부 알고리즘 문제', '코딩 설정'] }
+    for (const [title, names] of Object.entries(groups)) {
+      const group = tools.getByRole('region', { name: title })
+      await expect(group.getByRole('heading', { name: title })).toBeVisible()
+      for (const name of names) {
+        const link = group.getByRole('link', { name: new RegExp(name) })
+        await expect(link).toBeVisible()
+        expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44)
+      }
+    }
+    await expect(tools.getByRole('link')).toHaveCount(7)
+    if (width === 1440) {
+      const lefts = await tools.getByRole('heading').evaluateAll((hs) => hs.map((h) => Math.round(h.getBoundingClientRect().left)))
+      expect(new Set(lefts).size).toBe(3)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  })
+}
+
+test('guests do not get the member tools', async ({ page }) => {
+  await mockOptionalApis(page)
+  await page.goto('/study/algorithms')
+  await expect(page.getByRole('navigation', { name: '알고리즘 도구' })).toHaveCount(0)
+})
+
+for (const [path, column] of [['/attendance', '.apple-board-shell'], ['/community', '.apple-board-shell'], ['/study/algorithms/external', '.ex-container']]) {
+  test(`${path} sits in the middle of the page at 1440px`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await mockOptionalApis(page)
+    await asMember(page)
+    await page.goto(path)
+    const box = await page.locator(column).first().boundingBox()
+    expect(Math.abs(box.x + box.width / 2 - 720)).toBeLessThanOrEqual(8)
+  })
+}

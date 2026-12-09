@@ -1,4 +1,4 @@
-.external-algorithm .ex-container { max-width: 1100px; padding: 28px 24px 80px; }
+.external-algorithm .ex-container { max-width: 1100px; margin: 0 auto; padding: 28px 24px 80px; }
 .external-algorithm-back { display: inline-flex; align-items: center; min-height: 44px; gap: 6px; }
 .external-algorithm-head { padding: 14px 0 26px; border-bottom: 1px solid var(--app-hairline); }
 .external-algorithm-head p { margin: 7px 0 0; color: var(--app-muted); }

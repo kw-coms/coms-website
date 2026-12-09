@@ -19,7 +19,7 @@ import { catalogStatsQuery } from './clubApi'
 import { useProgress } from './progress'
 import { LANG_NAMES } from './types'
 import { LIVE_PROBLEM_NUMBER } from './liveJudge/judgeCases'
-import MapFold from './liveJudge/MapFold'
+import MapFold, { MapFolded } from './liveJudge/MapFold'
 import { useMapOpen } from './liveJudge/mapOpen'
 import '../study.css'
 import './exercises.css'
@@ -36,6 +36,23 @@ const LANG_VALUES = Object.keys(LANG_NAMES)
 const STATUS_VALUES = new Set(['solved', 'unsolved'])
 const SORT_VALUES = ['number', 'recent', 'title', 'easy', 'hard', 'solved', 'correct', 'wrong', 'likes'] as const
 const MEMBER_SORTS = new Set(['solved', 'correct', 'wrong', 'likes'])
+
+// Grouped by what the reader wants: look back, compete, or make and set up.
+const toolGroups = [
+  { title: '내 기록', tools: [
+    { to: '/study/algorithms/status', label: '내 제출 현황', note: '낸 제출을 최신순으로', Icon: History },
+    { to: '/study/algorithms/problem-sets', label: '문제집', note: '문제를 모아 링크로 공유', Icon: FolderOpen },
+  ] },
+  { title: '겨루기', tools: [
+    { to: '/study/algorithms/battles', label: '친선 배틀', note: '친구와 같은 문제를 동시에', Icon: Swords },
+    { to: '/study/algorithms/tournaments', label: '알고리즘 대회', note: '라운드로 겨루는 동아리 대회', Icon: Trophy },
+  ] },
+  { title: '만들기·설정', tools: [
+    { to: '/study/algorithms/authoring', label: '문제 출제', note: '새 문제를 제안하고 검증', Icon: FilePlus2 },
+    { to: '/study/algorithms/external', label: '외부 알고리즘 문제', note: 'Codeforces 문제와 대회 일정', Icon: ExternalLink },
+    { to: '/study/algorithms/settings', label: '코딩 설정', note: '기본 언어와 코드 템플릿', Icon: Settings2, remember: true },
+  ] },
+]
 
 export default function AlgorithmPage() {
   const { user, loading } = useAuth()
@@ -138,17 +155,8 @@ export default function AlgorithmPage() {
     <div className="ex-container">
       <nav className="judge-catalog-back" aria-label="알고리즘 메뉴">
         <Link to="/study"><ArrowLeft size={16} aria-hidden="true" />스터디 자료</Link>
-        {user && <div className="judge-catalog-actions">
-          <Link to="/study/algorithms/status"><History size={16} aria-hidden="true" />내 제출 현황</Link>
-          <Link to="/study/algorithms/battles"><Swords size={16} aria-hidden="true" />친선 배틀</Link>
-          <Link to="/study/algorithms/tournaments"><Trophy size={16} aria-hidden="true" />알고리즘 대회</Link>
-          <Link to="/study/algorithms/problem-sets"><FolderOpen size={16} aria-hidden="true" />문제집</Link>
-          <Link to="/study/algorithms/authoring"><FilePlus2 size={16} aria-hidden="true" />문제 출제</Link>
-          <Link to="/study/algorithms/external"><ExternalLink size={16} aria-hidden="true" />외부 알고리즘 문제</Link>
-          <Link to="/study/algorithms/settings" state={{ from: location.pathname + location.search }}><Settings2 size={16} aria-hidden="true" />코딩 설정</Link>
-        </div>}
       </nav>
-      <div className="judge-titlebar"><h1 className="judge-catalog-title">알고리즘 문제</h1>{!loading && <MapFold open={mapOpen} onToggle={toggleMap} />}</div>
+      <div className="judge-titlebar"><h1 className="judge-catalog-title">알고리즘 문제</h1></div>
 
       {user && <TierProgress items={familyCounts} summary={progressSummary}>
         {verified && <button type="button" onClick={() => void share()}><Share2 size={16} aria-hidden="true" />기록 공유</button>}
@@ -175,10 +183,22 @@ export default function AlgorithmPage() {
       </div>
       <p className="judge-schedule">한국 시간 기준 매일 자정과 매주 월요일에 과제가 바뀝니다.</p>
 
+      {user && <nav className="judge-tools" aria-label="알고리즘 도구">
+        {toolGroups.map(({ title, tools }, index) => <section key={title} className="judge-tools-group" aria-labelledby={`judge-tools-${index}`}>
+          <h2 id={`judge-tools-${index}`}>{title}</h2>
+          <ul>{tools.map(({ to, label, note, Icon, remember }) => <li key={to}>
+            <Link to={to} state={remember ? { from: location.pathname + location.search } : undefined}>
+              <Icon size={20} aria-hidden="true" /><span><strong>{label}</strong><small>{note}</small></span>
+            </Link>
+          </li>)}</ul>
+        </section>)}
+      </nav>}
+
       {!user && !loading && <div className="judge-live"><Suspense fallback={<div className="judge-live-hold" aria-hidden="true" />}><LiveJudge /></Suspense></div>}
 
+      {!loading && !mapOpen && <MapFolded onToggle={toggleMap} />}
       {!loading && mapOpen && <Suspense fallback={<div id="problem-map" className="pm-hold" aria-hidden="true" />}>
-        <ProblemMap kind="algorithm" listId="algorithm-list" entries={numberedExercises} stats={catalogStats} solved={solvedKeys} solvedReady={Boolean(user) && verified !== null} liveNumber={!user ? LIVE_PROBLEM_NUMBER : undefined} />
+        <ProblemMap fold={<MapFold open onToggle={toggleMap} />} kind="algorithm" listId="algorithm-list" entries={numberedExercises} stats={catalogStats} solved={solvedKeys} solvedReady={Boolean(user) && verified !== null} liveNumber={!user ? LIVE_PROBLEM_NUMBER : undefined} />
       </Suspense>}
 
       <section className="judge-catalog-list" aria-labelledby="algorithm-list">

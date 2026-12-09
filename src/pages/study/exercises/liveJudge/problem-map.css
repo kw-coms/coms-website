@@ -107,3 +107,7 @@
 @media (prefers-reduced-motion: reduce) { .judge-zone .pm-block .pm-cell, .judge-zone .pm-chip, .judge-zone .pm-tip { transition: none !important; animation: none !important; } }
 :root[data-perf='lite'] .judge-zone .pm-cell { transition: none !important; animation: none !important; }
 .judge-zone .pm :not(pre) > code { padding: 0; border: 0; border-radius: 0; background: none; }
+
+/* Folded: the header row alone, in the map's place, with its toggle beside the title. */
+.judge-zone .pm--folded { margin-bottom: 24px; }
+.judge-zone .pm--folded .pm-head { margin-bottom: 0; gap: 0 16px; }
