@@ -1,12 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DoorOpen } from 'lucide-react'
-import { useRoomPresence, ROOM_PRESENCE_KEY } from '../../hooks/useRoomPresence'
+import { useRoomPresence, ROOM_CHECK_IN_ENABLED, ROOM_PRESENCE_KEY } from '../../hooks/useRoomPresence'
 import { checkOutOfRoom, setRoomHideName } from '../../services/roomPresenceApi'
 import './room-now.css'
 
 // "지금 403호": who is in the club room. Members only; the parent renders it for members.
 // A div, not a section: the home rail treats every direct section of main as a scene.
 export default function RoomNowCard() {
+  return ROOM_CHECK_IN_ENABLED ? <RoomNow /> : null
+}
+
+function RoomNow() {
   const queryClient = useQueryClient()
   const { data, isError } = useRoomPresence(true)
   const update = { onSuccess: (next: unknown) => queryClient.setQueryData(ROOM_PRESENCE_KEY, next) }
