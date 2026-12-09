@@ -35,6 +35,17 @@ async function submitWith(page, code) {
 test.describe('reduced motion', () => {
   test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' })
 
+  test('the map never tilts or rises: no columns, no wave', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await setup(page)
+    await page.goto(HUB)
+    const block = page.locator('#problem-map .pm-block[data-kind="a"]')
+    await expect(block.locator('.pm-cell').first()).toBeAttached({ timeout: 15_000 })
+    await expect(block).toHaveAttribute('data-view', 'flat')
+    await expect(block.locator('.pm-cell.pm-l4').first()).toHaveCSS('translate', 'none')
+    await expect(block.locator('.pm-cell.pm-l4').first()).toHaveCSS('box-shadow', 'none')
+  })
+
   test('the first view judges the starter by itself and reaches 맞았습니다 after ten real cases', async ({ page }) => {
     await setup(page)
     await page.goto(HUB)
@@ -242,6 +253,26 @@ test.describe('the map view and who gets what', () => {
     await expect(block).not.toHaveAttribute('data-flat', /.*/)
     await cells(page).nth(3).hover()
     await expect(block).toHaveAttribute('data-flat', 'true')
+  })
+
+  test('in 입체 a higher tier stands higher: its top face is lifted out of the board, and laying the board flat drops it', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await setup(page)
+    await page.goto(HUB)
+    const block = page.locator('#problem-map .pm-block[data-kind="a"]')
+    await expect(cells(page).first()).toBeAttached({ timeout: 15_000 })
+    await expect(block).toHaveAttribute('data-view', 'tilt')
+    await page.locator('#problem-map .pm-gridbox').scrollIntoViewIfNeeded()
+    const lift = (tier) => cells(page).and(page.locator(`.pm-l${tier}`)).first().evaluate((el) => parseFloat(getComputedStyle(el).translate.split(' ')[1]) || 0)
+    // The wave takes under a second; afterwards every tier sits at its own height, higher tiers further up (smaller y).
+    // Each tier settles at its column height L x cos(35deg) up the screen: 8, 19, 33, 50, 69 board units.
+    const settled = [8, 19, 33, 50, 69].map((L) => -L * 0.8192)
+    await expect.poll(async () => {
+      const heights = await Promise.all([0, 1, 2, 3, 4].map(lift))
+      return heights.every((h, t) => Math.abs(h - settled[t]) < 1)
+    }, { timeout: 5_000 }).toBe(true)
+    await page.getByRole('button', { name: '평면' }).click()
+    expect(await lift(4)).toBe(0)
   })
 
   test('on a phone the map is flat and has no toggle', async ({ page }) => {
