@@ -29,7 +29,7 @@ test.describe('desktop map', () => {
 
   test('the first view is centred on the nodes inside the stage', async ({ page }) => {
     await page.goto('/study')
-    await expect(page.locator('.rm-node.rm-course')).toHaveCount(18)
+    await expect(page.locator('.rm-node.rm-course')).toHaveCount(20)
     await revealSettled(page)
     const { stage, nodes, vStage, vNodes } = await page.evaluate(() => {
       const box = document.querySelector('.rm-stage').getBoundingClientRect()
