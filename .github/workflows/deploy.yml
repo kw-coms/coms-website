@@ -224,6 +224,18 @@ jobs:
               echo "WARNING: $MEDIA_PATH has no photos; /activities photos will not load for members." >&2
             fi
 
+            # Profile background art lives outside the checkout, like the backups (docker-compose.yml mounts
+            # COMS_REWARD_ART_DIR, default ../coms-reward-art, at /reward-art/). A missing or empty directory
+            # does not stop the deploy either: members just see the tinted gradient instead of the pictures.
+            ART_DIR="$(sed -n 's/^COMS_REWARD_ART_DIR=//p' .env | tail -n 1)"
+            ART_DIR="${ART_DIR%\"}"
+            ART_DIR="${ART_DIR#\"}"
+            ART_DIR="${ART_DIR:-../coms-reward-art}"
+            if [ -z "$(cd "$DEPLOY_PATH" && find "$ART_DIR" -type f -print -quit 2>/dev/null)" ]; then
+              echo "::warning::Profile background art directory $ART_DIR (relative to $DEPLOY_PATH) is missing or empty. Profile backgrounds will show only their gradient until the files are uploaded (bg/<name>.webp, world-readable: chmod -R a+rX)." >&2
+              echo "WARNING: $ART_DIR has no background art; profile backgrounds will show only their gradient." >&2
+            fi
+
             # Backups live outside the checkout (docker-compose.yml mounts the same directory
             # into the db-backup service). Creating it here, as the deploy user, keeps it
             # owner-only and readable without sudo.

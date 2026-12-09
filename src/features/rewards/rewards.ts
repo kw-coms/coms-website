@@ -29,10 +29,35 @@ export const BACKGROUND_ART_KEYS = [
 /** File stem under src/assets/rewards/badges for an art key (`badge:algo-count:10` is `algo-count-10`). */
 export const badgeImageName = (artKey: string) => artKey.replace(/^badge:/, '').replace(':', '-')
 
-/** File stem under src/assets/rewards/bg for an art key; bg:plain is drawn in CSS and has none. */
+/** File stem under /reward-art/bg (the server's coms-reward-art/bg) for an art key; bg:plain is drawn in CSS and has none. */
 export const backgroundImageName = (artKey: string) => {
   const name = artKey.replace(/^bg:/, '')
   return name === 'plain' ? null : name === 'pixel' ? 'pixel-campus' : name
+}
+
+/** Where nginx serves the art: members only, from the server (not the repo). A guest or a missing file just 404/401s. */
+export const backgroundArtUrl = (artKey: string) => {
+  const name = backgroundImageName(artKey)
+  return name ? `/reward-art/bg/${name}.webp` : null
+}
+
+/** The gradient under (or instead of) the picture, one per catalog background. */
+export const TINTS: Record<string, [string, string]> = {
+  'bg:plain': ['#e2e8f0', '#cbd5e1'], 'bg:grid': ['#dbeafe', '#bfdbfe'], 'bg:dots': ['#e0e7ff', '#c7d2fe'],
+  'bg:circuit': ['#064e3b', '#065f46'], 'bg:topo': ['#78350f', '#92400e'], 'bg:constellation': ['#1e1b4b', '#312e81'],
+  'bg:aurora': ['#134e4a', '#4c1d95'], 'bg:blueprint': ['#1e3a8a', '#1d4ed8'], 'bg:pixel': ['#831843', '#9d174d'],
+  'bg:contest-gold': ['#a16207', '#ca8a04'], 'bg:contest-silver': ['#475569', '#94a3b8'], 'bg:contest-bronze': ['#7c2d12', '#c2410c'],
+  'bg:city-night': ['#1e1b4b', '#334155'], 'bg:sunrise': ['#fb923c', '#fbbf24'], 'bg:nebula': ['#4c1d95', '#1e3a8a'],
+  'bg:wave': ['#0e7490', '#0284c7'], 'bg:blossom': ['#fbcfe8', '#f9a8d4'], 'bg:snow': ['#e0f2fe', '#bae6fd'],
+  'bg:desk-night': ['#1e293b', '#312e81'],
+  'bg:logo-blueprint': ['#1e3a8a', '#1d4ed8'], 'bg:logo-hologram-desk': ['#0f766e', '#0e7490'], 'bg:logo-monument-plaza': ['#64748b', '#94a3b8'],
+  'bg:logo-neon-clubroom': ['#581c87', '#be185d'], 'bg:logo-pattern-navy': ['#172554', '#1e3a8a'], 'bg:logo-rooftop-sign': ['#7c2d12', '#be123c'],
+  'bg:mascot-a-whiteboard': ['#e2e8f0', '#bfdbfe'], 'bg:mascot-b-trophy': ['#a16207', '#ca8a04'], 'bg:mascot-c-library': ['#78350f', '#a16207'],
+  'bg:mascot-group-clubroom': ['#475569', '#64748b'], 'bg:mascot-trio-rooftop': ['#1e3a8a', '#7c2d12'],
+  'bg:char-allnighter': ['#1e293b', '#3730a3'], 'bg:char-hardware-workbench': ['#14532d', '#166534'], 'bg:char-senior-seminar': ['#334155', '#475569'],
+  'bg:campus-plaza-cartoon': ['#bbf7d0', '#86efac'], 'bg:campus-plaza-sunset': ['#c2410c', '#be123c'], 'bg:campus-plaza-pixel': ['#6d28d9', '#be185d'],
+  'bg:campus-plaza-snow': ['#e0f2fe', '#cbd5e1'], 'bg:campus-night': ['#0f172a', '#1e3a8a'], 'bg:campus-diorama': ['#0e7490', '#15803d'],
+  'bg:campus-spring': ['#fbcfe8', '#bbf7d0'], 'bg:campus-mascots-lawn': ['#15803d', '#4ade80'],
 }
 
 /** `2026-03-01T21:00:00` (server time, KST, no zone) as 2026. 3. 1. */

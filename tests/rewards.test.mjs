@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 
-import { backgroundImageName, BACKGROUND_ART_KEYS, badgeImageName, BADGE_ART_KEYS, parseStudentIds, progressPercent, RARITY_LABELS, rewardDate } from '../src/features/rewards/rewards.ts'
+import { backgroundArtUrl, backgroundImageName, BACKGROUND_ART_KEYS, badgeImageName, BADGE_ART_KEYS, parseStudentIds, progressPercent, RARITY_LABELS, rewardDate, TINTS } from '../src/features/rewards/rewards.ts'
 import { documentTitleFor } from '../src/routes/pageTitles.ts'
 import { adminTabsForRole, PERMISSIONS, TAB_PERMISSIONS } from '../src/utils/roleAccess.ts'
 
@@ -22,14 +22,21 @@ const serverArt = (name) => [...service.match(new RegExp(`${name} = Set\\.of\\((
 assert.deepEqual(serverArt('BADGE_ART'), [...BADGE_ART_KEYS].sort())
 assert.deepEqual(serverArt('BACKGROUND_ART'), [...BACKGROUND_ART_KEYS].sort())
 
-// Every catalog badge and background (bg:plain is CSS) has an image file, so none falls back to the placeholder.
-const asset = (dir, name) => new URL(`../src/assets/rewards/${dir}/${name}.webp`, import.meta.url)
-for (const key of BADGE_ART_KEYS) assert.ok(existsSync(asset('badges', badgeImageName(key))), `no badge image for ${key}`)
-for (const key of BACKGROUND_ART_KEYS) {
+// Every catalog badge has an image file in the repo, so none falls back to the placeholder.
+for (const key of BADGE_ART_KEYS) assert.ok(existsSync(new URL(`../src/assets/rewards/badges/${badgeImageName(key)}.webp`, import.meta.url)), `no badge image for ${key}`)
+
+// (명세 변경) Background art is no longer in the repo: nginx serves it from the server at /reward-art/bg/<name>.webp for
+// members. Every key but bg:plain (drawn in CSS) maps to a file stem, and the component builds exactly those URLs.
+assert.equal(backgroundImageName('bg:plain'), null)
+for (const key of BACKGROUND_ART_KEYS.filter((k) => k !== 'bg:plain')) {
   const name = backgroundImageName(key)
-  if (key === 'bg:plain') assert.equal(name, null)
-  else assert.ok(existsSync(asset('bg', name)), `no background image for ${key}`)
+  assert.match(name, /^[a-z0-9-]+$/, `no file stem for ${key}`)
+  assert.equal(backgroundArtUrl(key), `/reward-art/bg/${name}.webp`)
 }
+assert.equal(backgroundArtUrl('bg:plain'), null)
+// Every catalog background has its own gradient, shown whenever the picture is missing or refused.
+for (const key of BACKGROUND_ART_KEYS) assert.ok(TINTS[key], `no tint for ${key}`)
+assert.ok(!existsSync(new URL('../src/assets/rewards/bg', import.meta.url)), 'background art must not be committed to the repo')
 
 // Server dates are KST without a zone; the date is read from the text, not shifted by the browser's zone.
 assert.equal(rewardDate('2026-03-01T21:00:00'), '2026. 3. 1.')

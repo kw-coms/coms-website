@@ -288,6 +288,10 @@ jobs:
           echo ci > member-media/activities/2026/ci-fixture.webp
           # umask 077 above would leave these 700/600, unreadable to nginx's workers in the container.
           chmod -R a+rX member-media
+          # The same for the profile background art (/reward-art/), which lives outside the checkout.
+          mkdir -p ../coms-reward-art/bg
+          echo ci > ../coms-reward-art/bg/ci-fixture.webp
+          chmod -R a+rX ../coms-reward-art
 
       - name: Build and start the stack the way the deploy does
         run: docker compose --env-file .env -f docker-compose.yml up -d --build --remove-orphans
@@ -353,6 +357,20 @@ jobs:
           grep -qi '^cache-control: private, no-cache' <<< "$headers"
           grep -qi '^x-robots-tag: noindex' <<< "$headers"
           [ "$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $cookies" "$url/does-not-matter.webp")" = 404 ]
+
+      # /reward-art/ is the profile background art, members only like the photos above.
+      - name: Members-only background art through the frontend container
+        run: |
+          set -euo pipefail
+          site=http://127.0.0.1:3000
+          cookies="$(cat "$RUNNER_TEMP/member-cookies")"
+          [ -n "$cookies" ]
+          url="$site/reward-art/bg/ci-fixture.webp"
+          [ "$(curl -s -o /dev/null -w '%{http_code}' "$url")" = 401 ]
+          headers="$(curl -s -D - -o /dev/null -H "Cookie: $cookies" "$url" | tr -d '\r')"
+          head -n 1 <<< "$headers" | grep -q ' 200'
+          grep -qi '^cache-control: private, no-cache' <<< "$headers"
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $cookies" "$site/reward-art/bg/missing.webp")" = 404 ]
 
       - name: Circuit Lab through the frontend container
         run: |

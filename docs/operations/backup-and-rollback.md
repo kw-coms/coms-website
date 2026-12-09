@@ -130,3 +130,11 @@ docker compose --env-file .env start coms-backend
 ```
 
 볼륨 이름은 `docker volume ls`로 확인합니다. 보통 `<저장소 폴더 이름>_backend-uploads`입니다.
+
+## 프로필 배경 그림
+
+프로필 배경 그림(`bg/<이름>.webp`)은 저장소(git)에도 이미지에도 들어 있지 않습니다. 서버의 `/home/kw/apps/coms-reward-art/`(배포 폴더 옆 `../coms-reward-art`, `.env`의 `COMS_REWARD_ART_DIR`로 바꿀 수 있음)에 있고, `coms-frontend`가 읽기 전용으로 마운트해 로그인한 회원에게만 `/reward-art/`로 내보냅니다. 파일이 없으면 배경은 그림 없이 색 그라데이션만 보입니다.
+
+- 새 그림 추가: `scp 새그림.webp 서버:/home/kw/apps/coms-reward-art/bg/` 한 뒤 `chmod -R a+rX /home/kw/apps/coms-reward-art`. 파일 이름이 배경 키(`bg:이름`)와 같아야 합니다.
+- 배포는 이 폴더가 비어 있거나 없으면 경고만 남기고 계속합니다. 배포의 `git clean`은 저장소 바깥이라 건드리지 않습니다.
+- 서버 밖 백업은 관리자가 로컬에 원본 복사본을 따로 보관합니다. 서버 폴더를 잃으면 그 복사본을 같은 위치에 올립니다.
