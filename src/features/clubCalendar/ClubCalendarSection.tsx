@@ -2,7 +2,7 @@ import PageHeading from '../../components/PageHeading'
 import { useState, useSyncExternalStore } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { confirmDialog } from '../../components/common/ConfirmDialog'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Download, ExternalLink, Trophy } from 'lucide-react'
 import { listExternalContests } from '../../services/contestApi'
@@ -525,16 +525,16 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
       const dayEvents = eventsByDay[day] || []
       const { visible, overflowCount } = visibleDayEvents(dayEvents, 2)
       const column = (calendarMonth.leadingBlanks + day - 1) % 7
-      const isSelected = !compact && !isLocked && activeDay === day
+      const isSelected = !isLocked && (compact ? selectedDay === day : activeDay === day)
       return (
         <div key={day} className={`cal-day ${dayEvents.length ? 'cal-day-active' : ''} ${dayEvents.length > 2 ? 'cal-day-many' : ''} ${isSelected ? 'cal-day-selected' : ''} ${todayDay === day ? 'cal-day-today' : ''} ${column >= 5 ? 'cal-day-weekend' : ''}`}>
           <button
             type="button"
             className="cal-day-number"
-            onClick={() => (compact ? navigate('/monthly-calendar') : isLocked ? undefined : selectCalendarDay(day))}
+            onClick={() => (isLocked ? undefined : compact ? setSelectedDay(selectedDay === day ? null : day) : selectCalendarDay(day))}
             aria-label={`${day}일 일정 보기`}
             aria-describedby={dayEvents.length > 0 ? `cal-day-count-${day}` : undefined}
-            aria-pressed={compact ? undefined : isSelected}
+            aria-pressed={isSelected}
             aria-current={todayDay === day ? 'date' : undefined}
             data-day={day}
           >
@@ -704,6 +704,37 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
             </div>
           )}
         </div>
+
+        {compact && !isLocked && (
+          <div aria-live="polite" className="cal-inline-live">
+            {selectedDay !== null && (
+              <section key={dayKey} className="cal-inline" aria-label="선택한 날짜의 일정" data-testid="calendar-inline-day">
+                <header className="cal-panel-head">
+                  <span className="cal-panel-day">{activeDay}</span>
+                  <span className="cal-panel-meta">
+                    {selectedMonth + 1}월 {WEEKDAY_LONG[activeDate.getDay()]}{activeDayEvents.length > 0 ? ` · 일정 ${activeDayEvents.length}개` : ''}
+                  </span>
+                  <button
+                    type="button"
+                    className="cal-inline-close"
+                    onClick={() => {
+                      setSelectedDay(null)
+                      document.querySelector<HTMLElement>(`.cal-grid [data-day="${activeDay}"]`)?.focus()
+                    }}
+                  >
+                    닫기
+                  </button>
+                </header>
+                {activeDayEvents.length > 0 ? (
+                  <ul className="cal-rows">{activeDayEvents.map((event) => renderAgendaRow(event))}</ul>
+                ) : (
+                  <div className="cal-panel-empty"><p>{loading ? '일정을 불러오는 중입니다.' : error || '이날은 일정이 없어요'}</p></div>
+                )}
+                <Link to="/monthly-calendar" className="cal-inline-link">달력에서 크게 보기</Link>
+              </section>
+            )}
+          </div>
+        )}
 
         <div className="club-calendar-shell-status mt-4">
           {(authLoading || loading) && (
