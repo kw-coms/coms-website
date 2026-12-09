@@ -27,7 +27,7 @@ test('403호 is picked from the appearance control and survives reload', async (
   await page.getByRole('button', { name: '화면 설정', exact: true }).scrollIntoViewIfNeeded()
   await page.getByRole('button', { name: '화면 설정', exact: true }).click()
   const group = page.getByRole('dialog', { name: '화면 설정' }).getByRole('radiogroup', { name: '사이트 테마' })
-  await expect(group.getByRole('radio')).toHaveCount(5)
+  await expect(group.getByRole('radio')).toHaveCount(6)
   await group.getByRole('radio', { name: '403호' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-appearance-theme', 'room403')
   await page.reload()
