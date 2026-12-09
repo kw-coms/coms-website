@@ -266,5 +266,20 @@ for (const route of folioEdgeRoutes) {
     await page.reload()
     await expect(page.locator('#main-content h1').first()).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+    // Phones keep the same single gutter: logo, title, leftmost text and footer share one left edge.
+    const phoneLogo = await left('.apple-global-nav-brand img')
+    expect(await left('#main-content h1'), 'page title at 390').toBe(phoneLogo)
+    expect(await left('footer .apple-footer-note'), 'footer at 390').toBe(phoneLogo)
+    const phoneFirstText = await page.evaluate(() => {
+      let min = Infinity
+      for (const element of document.querySelectorAll('#main-content *')) {
+        if (element.closest('.overflow-x-auto')) continue
+        const box = element.getBoundingClientRect()
+        if (!box.width || !box.height || box.right < 0 || box.left < -50) continue
+        if ([...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())) min = Math.min(min, box.left)
+      }
+      return Math.round(min)
+    })
+    expect(Math.abs(phoneFirstText - phoneLogo), 'leftmost text at 390').toBeLessThanOrEqual(1)
   })
 }
