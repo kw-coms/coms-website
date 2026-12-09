@@ -1,0 +1,471 @@
+/* Aligned layout: the structural layer behind <html data-appearance-layout="aligned">.
+   A theme opts in (utils/themeColors.ts APPEARANCE_LAYOUT_THEMES) and sets the numbers below as
+   variables; nothing here is specific to one theme. With the switch off none of it applies.
+
+   What it does, in order: one left edge for header, page and footer; one page head; surfaces that
+   separate by a visible step and a rule; forms, tables, tabs, chips, dialogs and empty states in
+   one voice. Motion is in layout-aligned-motion.css.
+
+   Why every override is written under the root switch: the page rules it replaces are plain
+   (un-layered) CSS, some with !important, so a Tailwind utility or a lower selector would lose. */
+
+/* ---- Variables: defaults a theme may override on :root[data-appearance-theme] ---- */
+:root:where([data-appearance-layout='aligned']) {
+	--al-w-read: 760px;
+	--al-w-form: 520px;
+	--al-w: 1180px;
+	--al-w-wide: 1440px;
+	--al-gutter: 20px;
+	--al-top: calc(var(--apple-nav-height, 44px) + 40px);
+	--al-gap: clamp(2.5rem, 2rem + 2vw, 4rem);
+	--al-head-gap: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+	--al-radius: 6px;
+	--al-radius-pill: 6px;
+	--al-rule: 1px;
+	--al-rule-color: var(--app-hairline-strong);
+	--al-title: clamp(2rem, 1.45rem + 2.2vw, 3rem);
+	--al-title-detail: clamp(1.75rem, 1.35rem + 1.6vw, 2.5rem);
+	--al-label: 0.75rem;
+	--al-measure: 62ch;
+	--al-radius-sm: 3px;
+	--al-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	/* The content box: widths include the gutter so a padded container and a margin container land on the same x. */
+	--al-box: calc(var(--al-w) + 2 * var(--al-gutter));
+	--al-box-read: calc(var(--al-w-read) + 2 * var(--al-gutter));
+	--al-box-wide: calc(var(--al-w-wide) + 2 * var(--al-gutter));
+}
+
+@media (min-width: 768px) {
+	:root:where([data-appearance-layout='aligned']) {
+		--al-gutter: 32px;
+	}
+}
+
+:root[data-appearance-layout='aligned'] {
+	/* ---- Chrome: header and footer sit on the page's left edge --------------------- */
+	& .apple-global-nav > .apple-topbar {
+		width: 100%;
+		max-width: var(--al-box);
+		padding-inline: var(--al-gutter);
+		box-sizing: border-box;
+	}
+
+	& footer.appearance-control {
+		padding-inline: 0;
+		background: var(--app-bg);
+		border-top: var(--al-rule) solid var(--al-rule-color);
+	}
+
+	& footer.appearance-control > div {
+		max-width: var(--al-box);
+		padding-inline: var(--al-gutter);
+		box-sizing: border-box;
+	}
+
+	/* One short footer: the sitemap reads as four rows (group, then its links) and the outline
+	   wordmark goes, so the footer is never taller than the page it closes. */
+	& .coms-footer-wordmark {
+		display: none;
+	}
+
+	& .appearance-panel {
+		padding-bottom: 1rem;
+	}
+
+	& .apple-footer-directory {
+		display: block;
+		padding-block: 0.5rem;
+	}
+
+	& .apple-footer-directory > div {
+		display: grid;
+		grid-template-columns: 7rem minmax(0, 1fr);
+		align-items: baseline;
+		gap: 0 1rem;
+		padding-block: 0.5rem;
+		border-top: var(--al-rule) solid var(--app-hairline);
+	}
+
+	& .apple-footer-directory > div:first-child {
+		border-top: 0;
+	}
+
+	& .apple-footer-directory h3 {
+		font-family: var(--al-font-mono);
+		font-size: var(--al-label);
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--app-muted);
+	}
+
+	& .apple-footer-directory ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 1.25rem;
+		margin: 0;
+	}
+
+	& .apple-footer-directory .nav-footer-subsection {
+		display: none;
+	}
+
+	& .apple-footer-bottom {
+		padding-top: 0.75rem;
+	}
+
+	/* ---- One left edge: three widths, all anchored on the same x -------------------- */
+	/* PageShell routes. The shell itself carries the box; the inner wrapper and the page's own
+	   max-w-* wrapper give way, so the page's content starts exactly where the header logo does. */
+	& .apple-page-shell-main {
+		width: 100%;
+		max-width: var(--al-box);
+		padding-inline: var(--al-gutter);
+		box-sizing: border-box;
+		align-items: flex-start;
+		justify-content: flex-start;
+		padding-top: var(--al-top);
+		padding-bottom: var(--al-gap);
+	}
+
+	& .apple-page-shell-main > div {
+		max-width: none;
+		margin-inline: 0;
+	}
+
+	& .apple-page-shell-main :is(.max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl, .max-w-7xl, .max-w-240):where(.mx-auto) {
+		max-width: none;
+		margin-inline: 0;
+	}
+
+	/* Everything else, one rule each: a padded box, centred, with the gutter inside. */
+	& :is(
+		.about-story__inner,
+		.coms-sec-inner,
+		.study-hub-inner,
+		.study-groups-inner,
+		.judge-catalog .ex-container,
+		.judge-status-page .ex-container,
+		.club-battles-inner,
+		.study-practice-shell,
+		.site-page-inner,
+		.ex-page > .ex-head,
+		.ex-page > .ex-columns,
+		.ex-page > nav,
+		.ex-container
+	) {
+		width: 100%;
+		max-width: var(--al-box);
+		margin-inline: auto;
+		padding-inline: var(--al-gutter);
+		box-sizing: border-box;
+	}
+
+	& :is(.site-page, .study-hub, .study-groups-page) {
+		padding-inline: 0;
+		padding-top: var(--al-top);
+		padding-bottom: var(--al-gap);
+		background: var(--app-bg);
+	}
+
+	/* Reading width: forms and long text. Left-aligned on the same edge, not centred. */
+	& .apple-page-shell-main:has(.appearance-auth-panel) > div > * {
+		max-width: var(--al-w-form);
+	}
+
+	& .apple-page-shell-main:has(.account-settings-panel) > div > * {
+		max-width: var(--al-w-read);
+	}
+
+	/* Sign-in and settings cards are plain page: no frame, no logo tile, head on the left. */
+	& :is(.appearance-auth-frame, .appearance-auth-panel, .account-settings-panel) {
+		border: 0 !important;
+		background: none !important;
+		box-shadow: none !important;
+		padding: 0 !important;
+		border-radius: 0;
+		backdrop-filter: none;
+	}
+
+	& .appearance-auth-panel > div:first-child {
+		align-items: flex-start;
+		text-align: left;
+	}
+
+	& .appearance-auth-panel > div:first-child > img {
+		display: none;
+	}
+
+	& .site-page-inner:has(.contact-page, .hackathon-page) {
+		max-width: var(--al-box);
+	}
+
+	/* Wide width: workspaces and calendars may use the room; they stay centred. */
+	& :is(.judge-problem > .ex-head, .judge-problem > .ex-columns, .judge-problem > .ex-back, .pj .pj-head, .pj .pj-body, .pj .pj-tabs > div) {
+		max-width: var(--al-box-wide);
+		padding-inline: var(--al-gutter);
+		margin-inline: auto;
+		box-sizing: border-box;
+	}
+
+	/* ---- One page head --------------------------------------------------------------- */
+	& .page-heading {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+	}
+
+	& .page-crumb {
+		margin: 0 0 0.75rem;
+		font-family: var(--al-font-mono);
+		font-size: var(--al-label);
+		font-weight: 500;
+		letter-spacing: 0.12em;
+		line-height: 1.2;
+		text-transform: uppercase;
+		color: var(--app-muted);
+	}
+
+	& .page-heading > h1.page-title,
+	& .study-page .hero h1.page-title,
+	& :is(.ex-head, .study-hub, .study-groups-head, .site-head) h1,
+	& .judge-catalog-title {
+		margin: 0;
+		font-size: var(--al-title);
+		font-weight: 700;
+		line-height: 1.12;
+		letter-spacing: -0.035em;
+		color: var(--app-text);
+		text-wrap: balance;
+		word-break: keep-all;
+	}
+
+	& .judge-problem .ex-head h1,
+	& .pj-head h1,
+	& .page-heading > h1.apple-detail-title {
+		font-size: var(--al-title-detail);
+	}
+
+	& .about-story__intro .page-heading > h1.about-story__title,
+	& .about-story__title {
+		font-size: var(--al-title);
+		letter-spacing: -0.035em;
+	}
+
+	/* The head's frame: the old card, the icon tile and the ring art are gone; a rule closes it. */
+	& .apple-board-hero,
+	& .site-head,
+	& .ex-head,
+	& .study-hub-head,
+	& .study-groups-head,
+	& .pj-head {
+		padding: 0 0 1.25rem;
+		margin: 0 0 var(--al-head-gap);
+		border: 0;
+		border-bottom: var(--al-rule) solid var(--al-rule-color);
+		border-radius: 0;
+		background: none !important;
+		box-shadow: none;
+	}
+
+	& .apple-board-hero {
+		padding-inline: 0;
+	}
+
+	& .coms-board-icon {
+		display: none;
+	}
+
+	& .apple-board-hero .page-heading + p,
+	& .site-head-lead,
+	& .ex-head-copy > p,
+	& .page-heading + .apple-copy,
+	& .apple-board-hero .apple-copy {
+		margin: 0.75rem 0 0;
+		max-width: var(--al-measure);
+		font-size: 1rem;
+		line-height: 1.65;
+		color: var(--app-muted);
+	}
+
+	/* A bare PageHeading (no frame around it) closes itself. */
+	& .page-heading:not(:where(.apple-board-hero, .site-head, .ex-head, .study-hub-head, .study-groups-head, .pj-head, .about-story__hero) *) {
+		padding-bottom: 1.25rem;
+		margin-bottom: var(--al-head-gap);
+		border-bottom: var(--al-rule) solid var(--al-rule-color);
+	}
+
+	/* The "back" link: plain text above the head, in one place, never a pill button. */
+	& :is(.page-back, .judge-catalog-back a, .judge-sub-back a, .club-battles-back, .study-group-back, .pj-back, .ex-back a, .apple-detail-home-button) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		min-height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		background: none !important;
+		box-shadow: none !important;
+		font-size: 0.875rem;
+		font-weight: 600;
+		color: var(--app-muted);
+		text-decoration: none;
+		width: auto;
+	}
+
+	& :is(.page-back, .judge-catalog-back a, .judge-sub-back a, .club-battles-back, .study-group-back, .pj-back, .ex-back a, .apple-detail-home-button):hover {
+		color: var(--app-text);
+		background: none;
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
+	}
+
+	& .page-back + *,
+	& .page-back {
+		margin-inline: 0;
+	}
+
+	/* ---- Surfaces: a visible step from the page, a rule between sections, no dot grid ---- */
+	/* The shared radius tokens carry the whole look (cards, fields, chips, buttons read them). */
+	--r-sm: var(--al-radius-sm);
+	--r-md: var(--al-radius);
+	--r-lg: var(--al-radius);
+	--r-xl: var(--al-radius);
+	--r-pill: var(--al-radius-pill);
+
+	& .coms-page-backdrop,
+	& .site-page,
+	& .study-hub,
+	& .study-groups-page,
+	& .apple-route,
+	& .club-calendar-section,
+	& .club-event-section,
+	& .activity-proof-section {
+		background: var(--app-bg);
+	}
+
+	& .coms-page-backdrop {
+		display: none;
+	}
+
+	/* The board is no longer a card around everything: its parts are separated by rules. */
+	& .apple-board-shell {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: none !important;
+		box-shadow: none !important;
+		overflow: visible;
+	}
+
+	& .apple-board-shell > * {
+		margin-inline: 0;
+		padding-inline: 0;
+	}
+
+	& .apple-control-strip {
+		background: none;
+		border: 0;
+		border-bottom: var(--al-rule) solid var(--al-rule-color);
+	}
+
+	& :is(
+		.coms-card, .coms-timeline-card, .apple-product-panel, .apple-soft-panel, .study-card, .site-stats, .act-card,
+		.app-card, .tp-card, .ex-progress, .ui-table-wrap, .album-card, .judge-table, .judge-progress-bar li
+	) {
+		border-radius: var(--al-radius);
+		backdrop-filter: none;
+	}
+
+	& :is(.coms-card, .apple-soft-panel, .study-card, .act-card, .app-card, .ui-table-wrap):not(:where(.apple-board-shell .apple-soft-panel)) {
+		background: var(--app-surface);
+		box-shadow: none;
+		border: var(--al-rule) solid var(--app-hairline);
+	}
+
+	/* A card inside a card loses its own frame: the outer surface and a rule are enough. */
+	& :is(.apple-soft-panel, .coms-card, .study-card) :is(.apple-soft-panel, .coms-card, .study-card) {
+		border: 0;
+		border-top: var(--al-rule) solid var(--app-hairline);
+		border-radius: 0;
+		background: none;
+		box-shadow: none;
+	}
+
+	/* Tailwind's rounded steps follow the page radius; only text-like controls lose their pill. */
+	& :is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl) {
+		border-radius: var(--al-radius);
+	}
+
+	& :is(button, a, label, input, select):is(.rounded-full) {
+		border-radius: var(--al-radius-pill);
+	}
+
+	/* Tables: rules between rows, a quiet head, tabular figures. */
+	& :is(.apple-table, .ui-table, .judge-table) {
+		border-collapse: collapse;
+		font-variant-numeric: tabular-nums;
+	}
+
+	& :is(.apple-table thead, .ui-table thead) {
+		background: none;
+	}
+
+	& :is(.apple-table thead th, .ui-table th, .judge-table-head) {
+		font-family: var(--al-font-mono);
+		font-size: var(--al-label);
+		font-weight: 500;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--app-muted);
+		border-bottom: var(--al-rule) solid var(--al-rule-color);
+	}
+
+	& :is(.apple-table td, .ui-table td) {
+		border-bottom: var(--al-rule) solid var(--app-hairline);
+	}
+
+	/* Fields: one border weight, the page's radius, a text-coloured focus ring. */
+	& :is(.ui-field, .apple-route input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), .apple-route select, .apple-route textarea) {
+		border-radius: var(--al-radius);
+		background-color: var(--app-surface);
+	}
+
+	/* Tabs: an underline that is the accent; chips: one rectangle, accent fill when on. */
+	& .ui-tabs a[aria-current='page'] {
+		border-bottom-color: var(--app-accent);
+	}
+
+	& .apple-chip-active {
+		box-shadow: none;
+	}
+
+	/* Empty and error states belong to the page: a ruled block, not a tinted pill. */
+	& .ui-empty {
+		border: var(--al-rule) dashed var(--app-hairline-strong);
+		background: none;
+	}
+
+	/* Focus: one ring, text-coloured so it reads on every surface in both modes. */
+	& :is(a, button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+		outline: 2px solid var(--app-text);
+		outline-offset: 2px;
+	}
+
+	/* No ambient decoration: dot grids, accent hazes and radial washes are off. */
+	& :is(.coms-sec, .site-page, .study-hub)::before,
+	& :is(.coms-sec, .site-page, .study-hub)::after,
+	& .home-hero-surface,
+	& .coms-hero-field {
+		display: none;
+	}
+
+	& .about-story__hero,
+	& .apple-detail-hero {
+		background: var(--app-bg);
+	}
+
+	& .coms-sec {
+		background: var(--app-bg);
+		border-top: var(--al-rule) solid var(--app-hairline);
+	}
+}
