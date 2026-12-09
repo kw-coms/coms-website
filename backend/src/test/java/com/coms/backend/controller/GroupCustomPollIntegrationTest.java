@@ -46,6 +46,7 @@ class GroupCustomPollIntegrationTest {
     @Autowired MemberRepository members;
     @Autowired NotificationRepository notifications;
     @Autowired com.coms.backend.service.CalendarFeedService feeds;
+    @Autowired com.coms.backend.service.BannedStudentService banned;
     @Autowired com.coms.backend.service.MeetingPollService polls;
     @Autowired com.coms.backend.repository.GroupEventRepository eventRows;
     @Autowired com.coms.backend.repository.StudyGroupMemberRepository memberRows;
@@ -396,7 +397,7 @@ class GroupCustomPollIntegrationTest {
         assertThat(feeds.memberFeed(feeds.rotate(OTHER)).orElseThrow()).doesNotContain("다음 모임");
         assertThat(feeds.memberFeed(feeds.rotate(ASSOCIATE)).orElseThrow()).doesNotContain("다음 모임");
         assertThat(feeds.publicFeed()).doesNotContain("다음 모임");
-        assertThat(club).isPositive();
+        assertThat(eventRows.findByGroupIdIn(java.util.List.of(club))).hasSize(1).allMatch(e -> e.getStudySessionId() != null);
     }
 
     @Test void aConfirmedStudyMeetingAppearsOnceAsATimedEvent() throws Exception {
@@ -424,10 +425,53 @@ class GroupCustomPollIntegrationTest {
         mvc.perform(post("/api/attendance/check-in").cookie(cookie(MEMBER)).header("Origin", ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\"}")).andExpect(status().isOk());
         mvc.perform(get("/api/study-groups/{id}/sessions/{s}/attendance/roster", group, round).cookie(cookie(LEADER))).andExpect(status().isOk());
-        // an outsider is refused, and materials stay closed to CLUB groups
-        mvc.perform(get("/api/study-groups/{id}/sessions/{s}/attendance/roster", group, round).cookie(cookie(OTHER))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/study-groups/{id}/attendance/rates", group).cookie(cookie(OTHER))).andExpect(status().isForbidden());
+        // everyone outside the room gets 404, officers included; members who are not the leader cannot manage
+        String base = "/api/study-groups/" + group;
+        String mark = base + "/sessions/" + round + "/attendance/members/" + MEMBER;
+        for (String stranger : new String[]{OTHER, OFFICER, ASSOCIATE}) {
+            strangerGets404(base, round, stranger);
+            mvc.perform(put(mark).cookie(cookie(stranger)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"status\":\"LATE\"}")).andExpect(status().isNotFound());
+        }
+        mvc.perform(get(base + "/attendance/rates").cookie(cookie(MEMBER))).andExpect(status().isForbidden());
+        mvc.perform(get(base + "/attendance/rates").cookie(cookie(LEADER))).andExpect(status().isOk());
+        // a former member is an outsider too
+        memberRows.findByGroupIdAndStudentId(group, MEMBER).orElseThrow().setStatus(com.coms.backend.domain.StudyGroupMember.Status.REMOVED);
+        memberRows.flush();
+        strangerGets404(base, round, MEMBER);
         mvc.perform(get("/api/files").param("studyGroupId", String.valueOf(group)).cookie(cookie(MEMBER))).andExpect(status().isNotFound());
+    }
+
+    private void strangerGets404(String base, long round, String who) throws Exception {
+        for (String path : new String[]{"/sessions", "/sessions/" + round, "/sessions/" + round + "/attendance/roster", "/attendance/rates", "/attendance/rates.csv"}) {
+            mvc.perform(get(base + path).cookie(cookie(who))).andExpect(status().isNotFound());
+        }
+        mvc.perform(post(base + "/sessions/" + round + "/attendance/open").cookie(cookie(who)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"minutes\":30}")).andExpect(status().isNotFound());
+    }
+
+    @Test void anAlreadyIssuedFeedAddressLosesGroupEventsWhenTheMemberLeavesIsDemotedOrBanned() throws Exception {
+        long group = confirmed("CLUB", LocalDate.now().plusDays(3))[0];
+        String token = feeds.rotate(MEMBER);
+        assertThat(feeds.memberFeed(token).orElseThrow()).contains("UID:group-event-");
+        // demoted
+        Member me = members.findByStudentId(MEMBER).orElseThrow();
+        me.setRole(Member.Role.ASSOCIATE);
+        members.saveAndFlush(me);
+        assertThat(feeds.memberFeed(token).orElseThrow()).doesNotContain("UID:group-event-");
+        me.setRole(Member.Role.USER);
+        members.saveAndFlush(me);
+        assertThat(feeds.memberFeed(token).orElseThrow()).contains("UID:group-event-");
+        // left the group
+        var row = memberRows.findByGroupIdAndStudentId(group, MEMBER).orElseThrow();
+        row.setStatus(com.coms.backend.domain.StudyGroupMember.Status.REMOVED);
+        memberRows.saveAndFlush(row);
+        assertThat(feeds.memberFeed(token).orElseThrow()).doesNotContain("UID:group-event-");
+        row.setStatus(com.coms.backend.domain.StudyGroupMember.Status.APPROVED);
+        memberRows.saveAndFlush(row);
+        // banned: the address itself stops working
+        banned.ban(MEMBER, "6H");
+        assertThat(feeds.memberFeed(token)).isEmpty();
     }
 
     @Test void aRoundTiedToAConfirmedMeetingIsHiddenFromAndLockedAgainstOutsideOfficers() throws Exception {

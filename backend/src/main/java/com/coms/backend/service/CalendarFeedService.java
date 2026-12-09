@@ -182,16 +182,15 @@ public class CalendarFeedService {
                     StudyGroup g = byId.get(s.getGroupId());
                     out.add(new IcsBuilder.Event("study-" + s.getId() + UID_DOMAIN,
                             "[" + g.getName() + "] " + s.getRoundNo() + "회차 " + s.getTopic(),
-                            null, g.getPlace(), link("/study/groups/" + s.getGroupId()), s.getDate(), null, null, null));
+                            null, g.getPlace(), link(groupPath(g)), s.getDate(), null, null, null));
                 });
         for (GroupEvent e : confirmed) {
             LocalDate day = e.getStartsAt().toLocalDate();
             if (!byId.containsKey(e.getGroupId()) || day.isBefore(from) || day.isAfter(to)) continue;
             StudyGroup g = byId.get(e.getGroupId());
-            String path = (g.getKind() == StudyGroup.Kind.CLUB ? "/groups/" : "/study/groups/") + g.getId();
             LocalDateTime end = e.getStartsAt().plusHours(2);
             out.add(new IcsBuilder.Event("group-event-" + e.getId() + UID_DOMAIN, "[" + g.getName() + "] " + e.getTitle(),
-                    null, e.getPlace(), link(path), day, end.toLocalDate(), e.getStartsAt().toLocalTime(), end.toLocalTime()));
+                    null, e.getPlace(), link(groupPath(g)), day, end.toLocalDate(), e.getStartsAt().toLocalTime(), end.toLocalTime()));
         }
         return out;
     }
@@ -219,6 +218,10 @@ public class CalendarFeedService {
         return new IcsBuilder.Event("recurring-" + o.recurringScheduleId() + "-" + o.date() + UID_DOMAIN,
                 o.title(), o.description(), o.location(), link("/monthly-calendar"), o.date(), null,
                 start, start == null ? null : parseTime(o.endTime()));
+    }
+
+    private static String groupPath(StudyGroup g) {
+        return (g.getKind() == StudyGroup.Kind.CLUB ? "/groups/" : "/study/groups/") + g.getId();
     }
 
     private String link(String path) {
