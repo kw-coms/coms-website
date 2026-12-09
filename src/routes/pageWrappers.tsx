@@ -5,6 +5,7 @@ import { companionReturnTo } from './companionReturnTo'
 import PageShell from '../components/PageShell'
 import { memberProfilePath } from '../utils/memberProfile'
 import { scrollToTopInstant } from '../utils/themeColors'
+import { ROOM_CHECK_IN_ENABLED } from '../hooks/useRoomPresence'
 
 const Archive = lazy(() => import('../pages/Archive'))
 const RoomCheckIn = lazy(() => import('../pages/RoomCheckIn'))
@@ -149,6 +150,8 @@ export function AttendancePage() {
 }
 
 export function RoomCheckInPage() {
+  // Check-in is off for now: an old QR on the wall leads home instead of to a page that cannot be used.
+  if (!ROOM_CHECK_IN_ENABLED) return <Navigate to="/" replace />
   return (
     <PageShell>
       <RoomCheckIn />
@@ -157,6 +160,7 @@ export function RoomCheckInPage() {
 }
 
 export function RoomQrPage() {
+  if (!ROOM_CHECK_IN_ENABLED) return <Navigate to="/" replace />
   return (
     <PageShell>
       <RoomQr />

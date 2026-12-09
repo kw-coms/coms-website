@@ -1,5 +1,6 @@
 import { seoulDateStamp } from '../utils/seoulDate'
 import PageHeading from '../components/PageHeading'
+import { ROOM_CHECK_IN_ENABLED } from '../hooks/useRoomPresence'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -238,7 +239,7 @@ function ManagerPanel({ sessions, openSessions, receivedAt, onChanged }: {
     <div className="border-t border-[var(--app-hairline)] p-4 sm:p-6">
       <h2 className="text-base font-bold text-[var(--app-text)]">출석 진행</h2>
       <p className="mt-1 text-xs text-[var(--app-muted)]">출석을 열면 네 자리 코드가 나옵니다. 정한 시간이 지나면 저절로 마감됩니다.</p>
-      <p className="mt-1 text-xs"><Link to="/room/qr" className="font-bold text-[var(--app-accent-text)] underline">403호 체크인 QR 만들기·인쇄</Link></p>
+      {ROOM_CHECK_IN_ENABLED && <p className="mt-1 text-xs"><Link to="/room/qr" className="font-bold text-[var(--app-accent-text)] underline">403호 체크인 QR 만들기·인쇄</Link></p>}
       <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-2" aria-label="출석 열기">
         <div className="min-w-0 flex-1 basis-56">
           <label htmlFor="attendanceTitle" className="mb-1 block text-xs font-bold text-[var(--app-text)]">출석 이름</label>
