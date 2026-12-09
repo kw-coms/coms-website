@@ -1,0 +1,140 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { withdrawAccount } from '../services/authApi'
+import { useAuth } from '../contexts/useAuth'
+import { showToast } from '../components/common/Toast'
+import { clearMemberDrafts } from '../utils/editorDraft'
+import { clearNoticeReadState } from '../utils/noticeReads'
+
+const GENERIC_ERROR = '탈퇴하지 못했습니다. 잠시 후 다시 시도해주세요.'
+
+// 확인 창은 ConfirmDialog 의 coms-confirm-* 모양을 그대로 쓴다. ConfirmDialog 는 버튼을 누르면 곧바로
+// 닫히지만, 탈퇴는 실패했을 때 창 안에 이유를 보여 주고 다시 누를 수 있어야 해서 열림 상태를 직접 쥔다.
+function WithdrawDialog({ busy, error, onConfirm, onCancel }: {
+  busy: boolean
+  error: string
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const confirmRef = useRef<HTMLButtonElement>(null)
+
+  // 요청 중에는 버튼이 비활성이라 초점이 사라진다. 실패로 다시 활성이 되면 키보드 사용자가 이어서 누를 수 있게 돌려놓는다.
+  useEffect(() => {
+    if (!busy && error) confirmRef.current?.focus()
+  }, [busy, error])
+
+  useEffect(() => {
+    const restore = document.activeElement as HTMLElement | null
+    // 되돌릴 수 없는 동작이라 처음 초점은 취소 버튼에 둔다.
+    cancelRef.current?.focus()
+    return () => restore?.focus?.()
+  }, [])
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation()
+      if (!busy) onCancel()
+      return
+    }
+    if (event.key !== 'Tab') return
+    const items = [...(cardRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled)') ?? [])]
+    if (items.length === 0) return
+    const first = items[0]
+    const last = items[items.length - 1]
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+  }
+
+  return createPortal(
+    <div
+      className="coms-confirm-backdrop"
+      role="presentation"
+      onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onCancel() }}
+    >
+      <div
+        ref={cardRef}
+        className="coms-confirm-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="withdraw-title"
+        aria-describedby="withdraw-message"
+        onKeyDown={onKeyDown}
+      >
+        <p id="withdraw-title" className="coms-confirm-title">정말 탈퇴할까요?</p>
+        <p id="withdraw-message" className="coms-confirm-message">
+          탈퇴하면 내 계정과 기록이 바로 삭제되고, 되돌릴 수 없습니다.
+        </p>
+        {error && <p role="alert" className="ui-error mt-3">{error}</p>}
+        <div className="coms-confirm-actions">
+          <button ref={cancelRef} type="button" className="coms-confirm-cancel" onClick={onCancel} disabled={busy}>
+            취소
+          </button>
+          <button ref={confirmRef} type="button" className="coms-confirm-ok is-danger" onClick={onConfirm} disabled={busy}>
+            {busy ? '탈퇴하는 중...' : '탈퇴하기'}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+export default function WithdrawSection({ cardClass, helperTextClass }: { cardClass: string; helperTextClass: string }) {
+  const { user, clearSession } = useAuth()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  // state 는 다음 렌더에야 바뀌어서, 같은 틱의 두 번째 클릭은 ref 로 막는다.
+  const inFlight = useRef(false)
+
+  const close = () => { setOpen(false); setError('') }
+
+  const confirm = async () => {
+    if (inFlight.current) return
+    inFlight.current = true
+    setBusy(true)
+    setError('')
+    const owner = user?.studentId
+    try {
+      await withdrawAccount()
+    } catch (err) {
+      // 실패하면 로그인 상태는 그대로 두고, 같은 창에서 다시 시도할 수 있게 한다.
+      setError((err as Error)?.message || GENERIC_ERROR)
+      inFlight.current = false
+      setBusy(false)
+      return
+    }
+    // 서버가 계정과 인증 쿠키를 이미 지웠다. 로그아웃처럼 이 기기의 초안·읽음 표시·캐시를 비운다.
+    clearMemberDrafts(owner)
+    clearNoticeReadState(owner)
+    clearSession()
+    navigate('/', { replace: true })
+    showToast({ message: '회원 탈퇴가 완료되었습니다. 그동안 함께해 주셔서 감사합니다.', tone: 'success' })
+  }
+
+  return (
+    <div className={`${cardClass} space-y-3`}>
+      <div>
+        <h3 className="font-semibold">계정 삭제</h3>
+        <p className={`${helperTextClass} mt-1`}>
+          탈퇴하면 회원 정보, 커뮤니티 글·댓글, 출석·일정 조율·모임·스터디 기록, 알림, 지원서, 프로필 사진과 받은 보상이 바로 삭제되며 되돌릴 수 없습니다.
+          운영진이 삭제한 글의 보관본, 이용 제한 기록, 해커톤 평가, 운영 작업 기록, 알고리즘 풀이 기록은 분쟁 대응을 위해 남습니다.
+          같은 학번으로 다시 가입할 수 있지만 이전 기록은 돌아오지 않습니다.{' '}
+          <Link to="/privacy" className="underline">보관 기간 자세히 보기</Link>
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex h-11 items-center justify-center rounded-lg border border-[var(--verdict-wrong)] px-5 text-sm font-semibold text-[var(--verdict-wrong)] transition hover:bg-[var(--verdict-wrong)]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--verdict-wrong)]"
+      >
+        회원 탈퇴
+      </button>
+      {open && <WithdrawDialog busy={busy} error={error} onConfirm={confirm} onCancel={close} />}
+    </div>
+  )
+}

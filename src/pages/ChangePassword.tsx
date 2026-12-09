@@ -28,6 +28,7 @@ import { canSeeClubRoom } from '../utils/roleAccess'
 import { usePermissions } from '../contexts/usePermissions'
 import SettingsSection from '../components/common/SettingsSection'
 import ProfileEditor from './members/ProfileEditor'
+import WithdrawSection from './WithdrawSection'
 const SETTINGS_LINKS = [
   ['settings-profile', '회원 정보'],
   ['settings-customize', '프로필 꾸미기'],
@@ -35,6 +36,7 @@ const SETTINGS_LINKS = [
   ['settings-email', '이메일'],
   ['settings-password', '비밀번호'],
   ['settings-miniapps', '미니앱 저장공간'],
+  ['settings-withdraw', '회원 탈퇴'],
 ]
 const NOTIFICATION_CATEGORIES = [
   { key: 'commentOnPost', label: '내 글의 새 댓글', description: '내가 쓴 게시글에 댓글이 달리면 알려드립니다.' },
@@ -754,6 +756,10 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
             </div>
           </div>
 
+          </SettingsSection>
+
+          <SettingsSection id="settings-withdraw" title="회원 탈퇴">
+            <WithdrawSection cardClass={cardClass} helperTextClass={helperTextClass} />
           </SettingsSection>
           </div>
           </div>
