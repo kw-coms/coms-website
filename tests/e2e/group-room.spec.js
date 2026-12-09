@@ -49,7 +49,8 @@ test('a member sees the pinned notice, reads notices and chats in a 소모임', 
   await page.getByRole('link', { name: /보드게임 소모임/ }).click()
   await expect(page).toHaveURL(/\/groups\/55$/)
   await expect(page.getByRole('region', { name: '고정 공지' })).toContainText('금요일 7시 동아리방')
-  await expect(page.getByRole('tab', { name: '회차/출석' })).toHaveCount(0)
+  // 명세 변경: 소모임도 회차/출석을 쓴다. 자료·수요조사는 스터디 전용.
+  await expect(page.getByRole('tab', { name: '회차/출석' })).toBeVisible()
   await expect(page.getByRole('tab', { name: '자료' })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: /수요조사/ })).toHaveCount(0)
   await page.getByRole('tab', { name: '공지' }).click()
@@ -64,6 +65,28 @@ test('a member sees the pinned notice, reads notices and chats in a 소모임', 
   await page.getByRole('button', { name: '보내기' }).click()
   await expect(log).toContainText('저도 갈게요')
   expect(posted).toEqual(['저도 갈게요\n7시요'])
+})
+
+test('a 소모임 member checks in on the 회차/출석 tab', async ({ page }) => {
+  await setup(page, approved)
+  const round = { id: 7, groupId: 55, roundNo: 1, date: '2026-12-08', topic: '다음 모임', attendanceOpen: true }
+  let checkedIn = false
+  await page.route('**/api/study-groups/55/sessions', (route) => route.fulfill({ json: [round] }))
+  await page.route('**/api/study-groups/55/sessions/7/attendance/roster', (route) => route.fulfill({
+    json: { members: [{ studentId, name: '홍길동', status: checkedIn ? 'PRESENT' : null, checkedAt: checkedIn ? '2026-12-08T19:30:00' : null }] },
+  }))
+  await page.route('**/api/attendance/check-in', (route) => {
+    expect(route.request().postDataJSON()).toEqual({ code: '1234', studyGroupId: 55, studySessionId: 7 })
+    checkedIn = true
+    return route.fulfill({ json: { sessionId: 9, title: round.topic, checkedAt: '2026-12-08T19:30:00', alreadyChecked: false } })
+  })
+  await page.goto('/groups/55')
+  await page.getByRole('tab', { name: '회차/출석' }).click()
+  await expect(page.getByRole('heading', { name: '이번 출석 · 0명' })).toBeVisible()
+  await page.getByRole('textbox', { name: '출석 코드' }).fill('1234')
+  await page.getByRole('button', { name: '출석하기' }).click()
+  await expect(page.getByRole('heading', { name: '이번 출석 · 1명' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: '자료' })).toHaveCount(0)
 })
 
 test('chat polls for newer messages while open', async ({ page }) => {

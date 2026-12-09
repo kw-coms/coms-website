@@ -26,7 +26,7 @@ import './studyGroups.css'
 
 type Tab = '소개' | '공지' | '대화' | '일정' | '회차/출석' | '자료' | '멤버' | '관리'
 const tabs: Tab[] = ['소개', '공지', '대화', '일정', '회차/출석', '자료', '멤버', '관리']
-const studyOnlyTabs: Tab[] = ['회차/출석', '자료']
+const studyOnlyTabs: Tab[] = ['자료']
 const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const
 const weekdayLabels = ['월', '화', '수', '목', '금', '토', '일']
 const bands = ['MORNING', 'AFTERNOON', 'EVENING', 'NIGHT'] as const
