@@ -231,7 +231,7 @@ test('dark presets keep their own board backdrop', async ({ page }) => {
 })
 
 // Folio puts header logo, page head, body and footer on one left edge, and never scrolls sideways.
-const folioEdgeRoutes = ['/about', '/notices', '/study/ctf', '/apps', '/opportunities', '/contact', '/signup', '/recruit']
+const folioEdgeRoutes = ['/', '/login', '/about', '/notices', '/study/ctf', '/apps', '/opportunities', '/contact', '/signup', '/recruit']
 for (const route of folioEdgeRoutes) {
   test(`folio keeps one left edge on ${route} at 1920 and no overflow at 390`, async ({ page }) => {
     test.setTimeout(60_000)

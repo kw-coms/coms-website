@@ -21,6 +21,12 @@ type Props = {
 
 const dateFormat = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', timeZone: 'Asia/Seoul' })
 
+// An unparseable or missing date leaves the date out instead of throwing (Intl.format rejects NaN).
+function shortDate(value?: string | null) {
+  const time = value ? Date.parse(value) : NaN
+  return Number.isFinite(time) ? dateFormat.format(time) : ''
+}
+
 const doing = [
   { title: '세미나와 스터디', body: '프로그래밍 기초, 웹 개발, 알고리즘, Arduino를 함께 배우고 실습합니다.', to: '/activities', label: '활동 보기' },
   { title: '팀 프로젝트와 해커톤', body: '팀을 꾸려 웹 서비스와 앱을 만들고, 해커톤에서 아이디어를 구현합니다.', to: '/projects', label: '프로젝트 보기' },
@@ -56,8 +62,8 @@ export default function FolioHome({ member, settings, activity, recentActivity }
   const now: { key: string; label: string; title: string; meta: string; to: string }[] = []
   now.push({ key: 'recruit', label: '모집', title: recruit.label, meta: settings.recruitmentPeriod, to: '/recruit' })
   if (activity) now.push({ key: 'next', label: '다음 일정', title: activity.title, meta: activity.live ? '진행 중' : activity.days === 0 ? '오늘' : `D-${activity.days}`, to: '/activities#act-upcoming' })
-  else if (recentActivity) now.push({ key: 'recent', label: '최근 활동', title: recentActivity.title, meta: dateFormat.format(Date.parse(recentActivity.date)), to: '/activities#timeline' })
-  if (latestNotice) now.push({ key: 'notice', label: '공지', title: latestNotice.title, meta: latestNotice.createdAt ? dateFormat.format(Date.parse(latestNotice.createdAt)) : '', to: `/notices/${encodeURIComponent(latestNotice.id)}` })
+  else if (recentActivity) now.push({ key: 'recent', label: '최근 활동', title: recentActivity.title, meta: shortDate(recentActivity.date), to: '/activities#timeline' })
+  if (latestNotice) now.push({ key: 'notice', label: '공지', title: latestNotice.title, meta: shortDate(latestNotice.createdAt), to: `/notices/${encodeURIComponent(latestNotice.id)}` })
   if (covers[0]) now.push({ key: 'album', label: '사진첩', title: covers[0].title, meta: `사진 ${covers[0].photoCount}장`, to: `/albums/${covers[0].id}` })
 
   return (
