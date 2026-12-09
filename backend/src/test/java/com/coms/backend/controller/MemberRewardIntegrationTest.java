@@ -33,6 +33,7 @@ import java.io.ByteArrayOutputStream;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.OptionalInt;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.nullValue;
@@ -84,6 +85,7 @@ class MemberRewardIntegrationTest {
     Cookie officer;
 
     @BeforeEach void members() {
+        when(judge.solvedCount(anyString())).thenReturn(OptionalInt.of(0));
         owner = member(OWNER, "보상 주인", Member.Role.USER);
         other = member(OTHER, "다른 회원", Member.Role.ASSOCIATE);
         officer = member(OFFICER, "운영진", Member.Role.OFFICER);
@@ -115,7 +117,7 @@ class MemberRewardIntegrationTest {
     }
 
     @Test void solvedAlgorithmProblemsUnlockBackgroundsAndBadges() throws Exception {
-        when(judge.solvedCount(OWNER)).thenReturn(30);
+        when(judge.solvedCount(OWNER)).thenReturn(OptionalInt.of(30));
         mvc.perform(get("/api/members/me/rewards").cookie(owner))
                 .andExpect(jsonPath("$.rewards[?(@.id == 'bg:campus-plaza-pixel')].unlocked").value(true))
                 .andExpect(jsonPath("$.rewards[?(@.id == 'bg:desk-night')].unlocked").value(true))
@@ -131,23 +133,50 @@ class MemberRewardIntegrationTest {
     }
 
     @Test void whenTheRunnerIsUnavailableAlgorithmArtIsLockedAndNothingFails() throws Exception {
-        // JudgeSolveClient answers 0 (no socket, no cached count) rather than throwing.
-        when(judge.solvedCount(anyString())).thenReturn(0);
+        // JudgeSolveClient answers "unknown" (no socket, no cached count) rather than throwing.
+        when(judge.solvedCount(anyString())).thenReturn(OptionalInt.empty());
         mvc.perform(get("/api/members/me/rewards").cookie(owner)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.rewards[?(@.id == 'bg:campus-plaza-pixel')].unlocked").value(false))
-                .andExpect(jsonPath("$.rewards[?(@.id == 'algo-count:10')].progress.current").value(0));
+                .andExpect(jsonPath("$.rewards[?(@.id == 'algo-count:10')].unlocked").value(false))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:topo')].progress.target").value(10));
         mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other)).andExpect(status().isOk());
     }
 
     @Test void aBackgroundThatIsLockedAgainFallsBackToThePlainOneOnTheProfileAndRewardsPage() throws Exception {
-        when(judge.solvedCount(OWNER)).thenReturn(30);
+        when(judge.solvedCount(OWNER)).thenReturn(OptionalInt.of(30));
         equip(owner, "[]", "bg:desk-night").andExpect(status().isOk());
         mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(owner)).andExpect(jsonPath("$.background.id").value("bg:desk-night"));
-        when(judge.solvedCount(OWNER)).thenReturn(0);
+        when(judge.solvedCount(OWNER)).thenReturn(OptionalInt.of(0));
         mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(owner)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.background.id").value("bg:plain"));
         mvc.perform(get("/api/members/me/rewards").cookie(owner)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.background").value("bg:plain"));
+    }
+
+    @Test void anUnknownRunnerKeepsWhatIsEquippedAndNeverWritesTheFallbackToTheDatabase() throws Exception {
+        when(judge.solvedCount(OWNER)).thenReturn(OptionalInt.of(30));
+        equip(owner, "[\"algo-count:10\"]", "bg:desk-night").andExpect(status().isOk());
+        when(judge.solvedCount(OWNER)).thenReturn(OptionalInt.empty());
+        // Unknown is not 0: the algorithm background and badge stay shown, on every read.
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(owner))
+                .andExpect(jsonPath("$.background.id").value("bg:desk-night"))
+                .andExpect(jsonPath("$.featuredBadges", org.hamcrest.Matchers.contains("algo-count:10")));
+        mvc.perform(get("/api/members/me/rewards").cookie(owner)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.background").value("bg:desk-night"));
+        // Changing only the badges keeps the stored background and does not blank the stored algorithm badge.
+        equip(owner, "[\"algo-count:10\",\"attendance:10\"]", null).andExpect(status().isBadRequest());
+        equipBody(owner, "{\"featuredBadges\":[\"algo-count:10\"]}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.background").value("bg:desk-night"));
+        // The runner has no answer: a NEW algorithm-locked item cannot be checked yet.
+        equip(owner, "[]", "bg:logo-blueprint").andExpect(status().isServiceUnavailable());
+        equip(owner, "[\"algo-count:50\"]", null).andExpect(status().isServiceUnavailable());
+        assertEquals("bg:desk-night", jdbc.sql("SELECT background FROM member_profiles WHERE student_id = :id").param("id", OWNER).query(String.class).single());
+        // Really below the count, the stored one is hidden but still stored; once the runner is back with the count it shows again.
+        when(judge.solvedCount(OWNER)).thenReturn(OptionalInt.of(0));
+        equipBody(owner, "{\"featuredBadges\":[]}").andExpect(status().isOk()).andExpect(jsonPath("$.background").value("bg:plain"));
+        assertEquals("bg:desk-night", jdbc.sql("SELECT background FROM member_profiles WHERE student_id = :id").param("id", OWNER).query(String.class).single());
+        when(judge.solvedCount(OWNER)).thenReturn(OptionalInt.of(30));
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(owner)).andExpect(jsonPath("$.background.id").value("bg:desk-night"));
     }
 
     private void checkIns(int count) {

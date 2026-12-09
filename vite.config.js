@@ -103,6 +103,8 @@ export const pwaOptions = {
     navigateFallback: '/index.html',
     navigateFallbackDenylist: [
       /^\/api\//,
+      // Members-only profile background art (nginx /reward-art/): images, never the SPA shell.
+      /^\/reward-art\//,
       // Submitted documents must reach the file server, including navigations in new tabs.
       /^\/hackathon-2026\//,
       /\/(share|share-data|share-image)$/,

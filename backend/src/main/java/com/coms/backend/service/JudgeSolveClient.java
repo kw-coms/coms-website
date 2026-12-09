@@ -30,6 +30,7 @@ public class JudgeSolveClient {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final long FRESH_MS = 10 * 60 * 1000L;
     private static final long TIMEOUT_MS = 1000L;
+    private static final long MEMBER_RETRY_MS = 60 * 1000L;
     private static final long DOWN_MS = 30 * 1000L;
     private static final int MAX_ENTRIES = 2000;
 
@@ -39,43 +40,55 @@ public class JudgeSolveClient {
     private final Map<String, Cached> cache = new LinkedHashMap<>(16, 0.75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Cached> eldest) { return size() > MAX_ENTRIES; }
     };
+    /** When a member was last refused or unanswered, so a member the runner keeps refusing is not asked on every read. */
+    private final Map<String, Long> failures = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Long> eldest) { return size() > MAX_ENTRIES; }
+    };
     private volatile long downUntil;
 
     public JudgeSolveClient(@Value("${coms.judge.runner-socket:/run/coms-study/run.sock}") String socket) {
         this.socket = Path.of(socket);
     }
 
-    /** The member's solved-problem count: fresh cache, else the runner's answer, else the stale cache, else 0. Never throws. */
-    public int solvedCount(String studentId) {
+    /**
+     * The member's solved-problem count: fresh cache, else the runner's answer, else the stale cache. Empty means unknown
+     * (no answer and nothing cached), which is not 0. Never throws. It may wait up to a second on the runner, so call it
+     * outside any transaction or row lock.
+     */
+    public OptionalInt solvedCount(String studentId) {
         long now = System.currentTimeMillis();
         Cached cached;
-        synchronized (cache) { cached = cache.get(studentId); }
-        if (cached != null && now - cached.at() < FRESH_MS) return cached.count();
-        OptionalInt fetched = now < downUntil ? OptionalInt.empty() : fetch(studentId);
-        if (fetched.isPresent()) {
-            synchronized (cache) { cache.put(studentId, new Cached(fetched.getAsInt(), now)); }
-            return fetched.getAsInt();
+        Long refused;
+        synchronized (cache) { cached = cache.get(studentId); refused = failures.get(studentId); }
+        if (cached != null && now - cached.at() < FRESH_MS) return OptionalInt.of(cached.count());
+        OptionalInt fetched = now < downUntil || refused != null && now - refused < MEMBER_RETRY_MS ? OptionalInt.empty() : fetch(studentId);
+        synchronized (cache) {
+            if (fetched.isPresent()) { cache.put(studentId, new Cached(fetched.getAsInt(), now)); failures.remove(studentId); }
+            else if (!Thread.currentThread().isInterrupted()) failures.put(studentId, now);
         }
-        return cached == null ? 0 : cached.count();
+        if (fetched.isPresent()) return fetched;
+        return cached == null ? OptionalInt.empty() : OptionalInt.of(cached.count());
     }
 
     /**
      * Empty when the runner cannot be reached or answers anything but a count. Only an unreachable runner pauses
      * lookups for everyone; a refusal about one member (an odd id, that member's rate limit or deny-list) does not,
-     * or one member could hide every member's algorithm rewards.
+     * or one member could hide every member's algorithm rewards. One deadline covers connect, write and read.
      */
     OptionalInt fetch(String studentId) {
         // The id goes into a header: only what the runner itself accepts as a client key.
         if (studentId == null || !studentId.matches("[A-Za-z0-9_-]{1,64}")) return OptionalInt.empty();
         if (!Files.exists(socket)) return runnerDown();
+        long deadline = System.nanoTime() + TIMEOUT_MS * 1_000_000L;
         try (SocketChannel channel = SocketChannel.open(StandardProtocolFamily.UNIX)) {
-            channel.connect(UnixDomainSocketAddress.of(socket));
             channel.configureBlocking(false);
+            if (!channel.connect(UnixDomainSocketAddress.of(socket))) {
+                while (!channel.finishConnect()) pause(deadline);
+            }
             byte[] body = JSON.writeValueAsBytes(Map.of("action", "progress-member", "studentId", studentId));
             String head = "POST /study/api/club HTTP/1.1\r\nHost: runner\r\nX-Runner-Client: " + studentId
                     + "\r\nContent-Type: application/json\r\nContent-Length: " + body.length + "\r\nConnection: close\r\n\r\n";
             ByteBuffer out = ByteBuffer.allocate(head.length() + body.length).put(head.getBytes(StandardCharsets.US_ASCII)).put(body).flip();
-            long deadline = System.currentTimeMillis() + TIMEOUT_MS;
             // ponytail: polls the non-blocking channel in 5 ms steps; a selector is not worth it for one 1 s call.
             while (out.hasRemaining()) {
                 if (channel.write(out) == 0) pause(deadline);
@@ -84,12 +97,17 @@ public class JudgeSolveClient {
             ByteBuffer buffer = ByteBuffer.allocate(8192);
             int read;
             while ((read = channel.read(buffer)) >= 0) {
+                if (System.nanoTime() - deadline > 0) throw new TimeoutException("runner timed out");
                 if (read == 0) pause(deadline);
                 in.write(buffer.array(), 0, buffer.position());
                 buffer.clear();
                 if (in.size() > 1 << 20) return OptionalInt.empty();
             }
             return parse(in.toString(StandardCharsets.UTF_8));
+        } catch (InterruptedException e) {
+            // Not the runner's fault: keep the interrupt for the caller and do not pause lookups.
+            Thread.currentThread().interrupt();
+            return OptionalInt.empty();
         } catch (Exception e) {
             log.debug("The judge solve count is unavailable: {}", e.toString());
             return runnerDown();
@@ -116,7 +134,7 @@ public class JudgeSolveClient {
     }
 
     private static void pause(long deadline) throws Exception {
-        if (System.currentTimeMillis() > deadline) throw new TimeoutException("runner timed out");
+        if (System.nanoTime() - deadline > 0) throw new TimeoutException("runner timed out");
         Thread.sleep(5);
     }
 }

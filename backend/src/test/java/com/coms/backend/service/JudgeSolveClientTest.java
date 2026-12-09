@@ -30,10 +30,10 @@ class JudgeSolveClientTest {
         assertTrue(JudgeSolveClient.parse(null).isEmpty());
     }
 
-    @Test void aMissingSocketIsZeroWithoutAnError() {
+    @Test void aMissingSocketIsUnknownWithoutAnError() {
         JudgeSolveClient client = new JudgeSolveClient("/nonexistent/coms-study/run.sock");
         assertTrue(client.fetch("2023000001").isEmpty());
-        assertEquals(0, client.solvedCount("2023000001"));
+        assertTrue(client.solvedCount("2023000001").isEmpty());
     }
 
     @Test void readsTheCountFromARunnerOnAUnixSocketAndKeepsItWhenTheRunnerStops() throws Exception {
@@ -58,7 +58,7 @@ class JudgeSolveClientTest {
                 }
             });
             runner.start();
-            assertEquals(4, client.solvedCount("2023000001"));
+            assertEquals(OptionalInt.of(4), client.solvedCount("2023000001"));
             runner.join(2000);
             assertTrue(seen.toString().contains("POST /study/api/club HTTP/1.1"));
             assertTrue(seen.toString().contains("X-Runner-Client: 2023000001"));
@@ -68,7 +68,7 @@ class JudgeSolveClientTest {
         }
         // The runner is gone, but the last good count is still served from the cache.
         assertTrue(client.fetch("2023000001").isEmpty());
-        assertEquals(4, client.solvedCount("2023000001"));
+        assertEquals(OptionalInt.of(4), client.solvedCount("2023000001"));
     }
 
     @Test void aRefusalAboutOneMemberDoesNotPauseLookupsForEveryone() throws Exception {
@@ -96,9 +96,11 @@ class JudgeSolveClientTest {
             });
             runner.start();
             // An odd id is refused before the runner is asked, and does not pause anything either.
-            assertEquals(0, client.solvedCount("bad id"));
-            assertEquals(0, client.solvedCount("2023000001"));
-            assertEquals(1, client.solvedCount("2023000002"));
+            assertTrue(client.solvedCount("bad id").isEmpty());
+            assertTrue(client.solvedCount("2023000001").isEmpty());
+            assertEquals(OptionalInt.of(1), client.solvedCount("2023000002"));
+            // The refused member is not asked again for a while (the fake runner has no third answer to give).
+            assertTrue(client.solvedCount("2023000001").isEmpty());
             runner.join(2000);
         } finally {
             Files.deleteIfExists(socket);

@@ -131,7 +131,7 @@ assert.doesNotMatch(memberMedia, /zone=lab_pre/, 'photos must not spend the Lab 
 
 // Profile background art: the same contract as the photos, on its own zones, from a directory outside the checkout.
 const rewardArt = block('location ^~ /reward-art/ {')
-for (const part of [/auth_request \/lab\/_auth;/, /alias \/usr\/share\/nginx\/reward-art\/;/, /try_files \$uri =404;/,
+for (const part of [/auth_request \/lab\/_auth;/, /alias \/usr\/share\/nginx\/reward-art\/;/, /disable_symlinks on;/, /try_files \$uri =404;/,
   /add_header Cache-Control "private, no-cache" always;/, /add_header X-Robots-Tag "noindex" always;/,
   /limit_req zone=reward_art_ip burst=200 nodelay;/, /limit_req zone=reward_art burst=600 nodelay;/, /limit_req_status 429;/, /security-headers-common\.conf/]) {
   assert.match(rewardArt, part)
