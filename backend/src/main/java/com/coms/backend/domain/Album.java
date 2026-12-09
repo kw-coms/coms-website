@@ -28,6 +28,13 @@ public class Album {
     @Column(name = "activity_id")
     private Long activityId;
 
+    /** Set for a group album: only that group's members can see it, and it is never public. */
+    @Column(name = "study_group_id")
+    private Long studyGroupId;
+
+    @Column(name = "event_date")
+    private java.time.LocalDate eventDate;
+
     /** Members only until the staff publish it; public albums are visible to visitors as well. */
     @Column(name = "is_public", nullable = false)
     private boolean publicAlbum;
@@ -45,6 +52,10 @@ public class Album {
     public void setDescription(String description) { this.description = description; }
     public Long getActivityId() { return activityId; }
     public void setActivityId(Long activityId) { this.activityId = activityId; }
+    public Long getStudyGroupId() { return studyGroupId; }
+    public void setStudyGroupId(Long studyGroupId) { this.studyGroupId = studyGroupId; }
+    public java.time.LocalDate getEventDate() { return eventDate; }
+    public void setEventDate(java.time.LocalDate eventDate) { this.eventDate = eventDate; }
     public boolean isPublicAlbum() { return publicAlbum; }
     public void setPublicAlbum(boolean publicAlbum) { this.publicAlbum = publicAlbum; }
     public Long getCreatedByMemberId() { return createdByMemberId; }

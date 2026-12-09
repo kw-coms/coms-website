@@ -10,9 +10,11 @@ import java.util.List;
 import java.util.Optional;
 
 public interface AlbumRepository extends JpaRepository<Album, Long> {
-    List<Album> findAllByOrderByCreatedAtDescIdDesc();
+    List<Album> findByStudyGroupIdIsNullOrderByCreatedAtDescIdDesc();
 
-    List<Album> findByPublicAlbumTrueOrderByCreatedAtDescIdDesc();
+    List<Album> findByPublicAlbumTrueAndStudyGroupIdIsNullOrderByCreatedAtDescIdDesc();
+
+    List<Album> findByStudyGroupIdOrderByCreatedAtDescIdDesc(Long studyGroupId);
 
     /** Row lock for the length of the caller's transaction: serialises the capacity check with the insert. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

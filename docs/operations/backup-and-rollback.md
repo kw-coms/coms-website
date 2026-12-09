@@ -78,6 +78,33 @@ V158은 V154~V157 다음에 들어갑니다. V158이 적용된 DB에서 그 앞 
 - `COMS_FLYWAY_AUTO_REPAIR=true`는 이력에 실패한(FAILED) 마이그레이션이 있을 때만 `flyway.repair()`를 돌립니다. checksum만 어긋난 경우에는 돌지 않으므로 이 값으로는 풀리지 않습니다.
 - 그래도 이력을 손으로 맞춰야 하면, 먼저 아래 '데이터베이스 복원'의 2번으로 지금 상태를 백업하세요. 그다음 `flyway_schema_history`의 V158 행을 확인하고 repair합니다.
 
+### V159(모임 사진첩) 뒤로 되돌릴 때
+
+V159는 `albums.study_group_id`, `albums.event_date` 컬럼과 제약만 더합니다. 이전 이미지는 컬럼을 몰라도 뜨지만, **이전 코드는 `study_group_id`를 무시합니다.** 그래서 V159 이전 이미지로 되돌리면 모임 사진첩이 동아리 사진첩처럼 취급되어 정회원 모두에게 목록과 사진이 보입니다.
+
+- **자동 되돌리기도 무조건 안전하지는 않습니다.** 새 컨테이너는 헬스 체크가 실패하기 전에 이미 요청을 받을 수 있어서, 그 사이에 모임 사진첩이 만들어졌을 수 있습니다.
+- **V159 앞으로 되돌리기 전에는 언제나(자동이든 손으로든) 먼저 이 개수를 확인하세요.**
+
+```bash
+docker compose --env-file .env exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' \
+  <<< "SELECT count(*) FROM albums WHERE study_group_id IS NOT NULL;"
+```
+
+0이면 이미지만 되돌리면 됩니다. 0보다 크면 아래 절차로 정리하거나, 되돌리지 말고 고친 새 버전을 배포(roll forward)하세요. 정리할 때는 백엔드를 멈춘 채 모임 사진첩을 지웁니다. 먼저 파일 목록을 따로 저장합니다.
+
+```bash
+# 1. 모임 사진첩의 파일 이름을 저장해 둔다 (한 줄이 stored_name|thumb_name, 뒤에 두 파일을 모두 지운다)
+docker compose --env-file .env exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' \
+  <<< "SELECT p.stored_name, p.thumb_name FROM album_photos p JOIN albums a ON a.id = p.album_id WHERE a.study_group_id IS NOT NULL;" \
+  > ~/group-album-files.txt
+
+# 2. 모임 사진첩의 사진 행과 앨범 행을 지운다 (사진은 album_photos가 앨범에 ON DELETE CASCADE로 묶여 있다)
+docker compose --env-file .env exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  <<< "DELETE FROM albums WHERE study_group_id IS NOT NULL;"
+```
+
+2번까지 마친 뒤 이미지를 되돌리고, 1번 파일 목록의 각 줄에서 `stored_name`과 `thumb_name` 두 파일을 모두 업로드 폴더에서 지웁니다. 사진을 지우지 않으려면 **V159 앞으로 되돌리지 말고** 고친 새 버전을 배포(roll forward)하세요. 모임 사진첩을 지우면 모임 회원의 사진이 사라지므로, 지우기 전에 모임장에게 알리세요.
+
 ## 데이터베이스 복원
 
 > 복원하면 지금 DB 내용이 백업 시점으로 **덮어써집니다**. 복원 전에 지금 상태도 한 번 더 백업해 두세요.

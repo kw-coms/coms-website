@@ -1,5 +1,5 @@
 import PageHeading from '../components/PageHeading'
-import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Globe, Images, Lock, Plus, Trash2, Upload } from 'lucide-react'
@@ -184,6 +184,7 @@ function AlbumView({ id }: { id: string }) {
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: detailKey(id) })
     queryClient.invalidateQueries({ queryKey: ALBUMS_KEY })
+    queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] === 'study' && query.queryKey[3] === 'albums' })
   }
   const removePhoto = async (photo: AlbumPhoto) => {
     if (!(await confirmDialog({ message: '이 사진을 지울까요? 되돌릴 수 없어요.', confirmText: '지우기', cancelText: '그대로 두기', tone: 'danger' }))) return
@@ -211,15 +212,21 @@ function AlbumView({ id }: { id: string }) {
     if (!detail || !(await confirmDialog({ message: '사진첩과 안의 사진을 모두 지울까요? 되돌릴 수 없어요.', confirmText: '모두 지우기', cancelText: '그대로 두기', tone: 'danger' }))) return
     try {
       await deleteAlbum(detail.album.id)
-      navigate('/albums')
+      navigate(detail.album.groupId != null ? `/groups/${detail.album.groupId}` : '/albums')
       queryClient.removeQueries({ queryKey: detailKey(id) })
-      queryClient.invalidateQueries({ queryKey: ALBUMS_KEY })
+      refresh()
     } catch (error) {
       showToast({ message: (error as Error).message || '지우지 못했습니다.', tone: 'error' })
     }
   }
 
+  // A group album that now answers 404/403 (left the group, removed) leaves nothing cached for the next viewer.
+  const refused = query.isError && [403, 404].includes(Number((query.error as { status?: number } | null)?.status))
+  useEffect(() => {
+    if (refused) queryClient.removeQueries({ queryKey: detailKey(id) })
+  }, [refused, queryClient, id])
   if (query.isLoading) return <p role="status" className="py-10 text-center text-sm text-[var(--app-muted)]">사진첩을 불러오는 중...</p>
+  const groupAlbum = detail?.album.groupId != null
   if (query.isError || !detail) {
     const status = Number((query.error as { status?: number } | null)?.status)
     // The server answers 404 for a private album a viewer may not see, so "missing" and "members only" read alike.
@@ -240,17 +247,19 @@ function AlbumView({ id }: { id: string }) {
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
       <div className="flex justify-center sm:justify-start">
-        <Link to="/albums" className="apple-action-secondary inline-flex min-h-11 items-center px-4 text-sm">사진첩 목록</Link>
+        {groupAlbum
+          ? <Link to={`/groups/${detail.album.groupId}`} className="apple-action-secondary inline-flex min-h-11 items-center px-4 text-sm">{detail.album.groupName} 모임으로 돌아가기</Link>
+          : <Link to="/albums" className="apple-action-secondary inline-flex min-h-11 items-center px-4 text-sm">사진첩 목록</Link>}
       </div>
       <section className="apple-board-shell">
-        <PageHead title={detail.album.title} copy={detail.album.description}>
+        <PageHead title={detail.album.title} copy={groupAlbum ? [`${detail.album.groupName} 사진첩 · 모임 회원만 볼 수 있어요`, detail.album.description].filter(Boolean).join('\n') : detail.album.description}>
           <div className="flex flex-wrap items-center gap-2">
-            <Visibility album={detail.album} />
+            {!groupAlbum && <Visibility album={detail.album} />}
             {detail.canManage && (
               <>
-                <button type="button" onClick={togglePublic} className="apple-action-secondary min-h-11 px-4 text-sm">
+                {!groupAlbum && <button type="button" onClick={togglePublic} className="apple-action-secondary min-h-11 px-4 text-sm">
                   {detail.album.publicAlbum ? '회원 전용으로 바꾸기' : '공개하기'}
-                </button>
+                </button>}
                 <button type="button" onClick={removeAlbum} className="apple-action-secondary inline-flex min-h-11 items-center gap-1.5 px-4 text-sm">
                   <Trash2 size={14} aria-hidden="true" />사진첩 지우기
                 </button>
@@ -286,7 +295,7 @@ function AlbumView({ id }: { id: string }) {
             </div>
           )}
           <p className="text-xs leading-5 text-[var(--app-muted)]">
-            내 모습이 찍힌 사진을 지우고 싶다면 운영진에게 알려 주세요. 올린 사람은 자기 사진을 직접 지울 수 있어요.
+            내 모습이 찍힌 사진을 지우고 싶다면 {groupAlbum ? '모임장' : '운영진'}에게 알려 주세요. 올린 사람은 자기 사진을 직접 지울 수 있어요.
           </p>
         </div>
       </section>
@@ -294,7 +303,7 @@ function AlbumView({ id }: { id: string }) {
         <PhotoViewer
           photos={photos}
           index={viewing}
-          canDelete={(photo) => photo.mine || detail.canManage}
+          canDelete={(photo) => photo.mine || detail.canModeratePhotos}
           onIndex={(next) => setViewingId(photos[next]?.id ?? null)}
           onClose={() => setViewingId(null)}
           onDelete={removePhoto}

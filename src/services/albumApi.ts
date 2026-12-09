@@ -11,6 +11,10 @@ export interface AlbumSummary {
   photoCount: number
   coverPhotoId: number | null
   createdAt: string
+  /** Set for a group album, which only that group's members can see. */
+  groupId: number | null
+  groupName: string | null
+  eventDate: string | null
 }
 
 export interface AlbumPhoto {
@@ -28,6 +32,8 @@ export interface AlbumDetail {
   photos: AlbumPhoto[]
   canUpload: boolean
   canManage: boolean
+  /** Remove other people's photos: the staff, or for a group album only the current group leader. */
+  canModeratePhotos: boolean
   /** Pass as `before` for the next page; null on the last page. */
   nextCursor: number | null
 }
@@ -41,8 +47,8 @@ export const ALBUMS_KEY = ['albums']
 
 export const photoUrl = (id: number, kind: 'thumb' | 'image') => apiUrl(`/api/albums/photos/${id}/${kind}`)
 
-export async function listAlbums(activityId?: number): Promise<AlbumSummary[]> {
-  const data = await request(activityId ? `/api/albums?activityId=${activityId}` : '/api/albums')
+export async function listAlbums(activityId?: number, groupId?: number): Promise<AlbumSummary[]> {
+  const data = await request(activityId ? `/api/albums?activityId=${activityId}` : groupId ? `/api/albums?groupId=${groupId}` : '/api/albums')
   return Array.isArray(data) ? data : []
 }
 
@@ -50,11 +56,11 @@ export function getAlbum(id: number | string, before?: number): Promise<AlbumDet
   return request(before ? `/api/albums/${id}?before=${before}` : `/api/albums/${id}`)
 }
 
-export function createAlbum(payload: { title?: string; description?: string; activityId?: number; publicAlbum?: boolean }): Promise<AlbumSummary> {
+export function createAlbum(payload: { title?: string; description?: string; activityId?: number; publicAlbum?: boolean; groupId?: number; eventDate?: string }): Promise<AlbumSummary> {
   return request('/api/albums', { method: 'POST', body: JSON.stringify(payload) })
 }
 
-export function updateAlbum(id: number, payload: { title: string; description: string; publicAlbum: boolean }): Promise<AlbumSummary> {
+export function updateAlbum(id: number, payload: { title: string; description: string; publicAlbum: boolean; eventDate?: string }): Promise<AlbumSummary> {
   return request(`/api/albums/${id}`, { method: 'PATCH', body: JSON.stringify(payload) })
 }
 

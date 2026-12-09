@@ -99,6 +99,10 @@
 	outline-offset: 2px;
 }
 
+.nav-search kbd::before {
+	content: attr(data-shortcut);
+}
+
 .nav-search kbd {
 	padding: 0.05rem 0.4rem;
 	border-radius: var(--r-pill);
