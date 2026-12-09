@@ -369,7 +369,7 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
       <button
         type="button"
         onClick={onBack}
-        className="apple-action-secondary px-4 py-2 text-sm"
+        className="page-back apple-action-secondary px-4 py-2 text-sm"
       >
         메인으로 돌아가기
       </button>

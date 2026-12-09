@@ -269,7 +269,7 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
         <button
           type="button"
           onClick={goBack}
-          className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/80 px-4 py-2 text-sm font-semibold text-[#1d1d1f] shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition hover:bg-white"
+          className="page-back inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/80 px-4 py-2 text-sm font-semibold text-[#1d1d1f] shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition hover:bg-white"
         >
           <ArrowLeft size={15} aria-hidden="true" />
           {isVerifyStep || isResetStep ? '로그인으로 돌아가기' : '메인으로 돌아가기'}

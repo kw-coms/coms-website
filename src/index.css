@@ -40,3 +40,7 @@
 @import "./styles/site-layout-variants.css";
 @import "./styles/calendar-redesign.css";
 @import "./styles/theme-room403.css";
+@import "./styles/theme-folio.css";
+@import "./styles/layout-aligned.css";
+@import "./styles/layout-aligned-motion.css";
+@import "./styles/folio-home.css";

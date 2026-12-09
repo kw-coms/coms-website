@@ -506,7 +506,7 @@ function NoticeBoard() {
     <div className={`mx-auto w-full min-w-0 space-y-4 ${isListView ? 'max-w-7xl' : 'max-w-5xl'}`}>
       {!urlId && visibleMode === 'list' && (
         <div className="flex justify-center sm:justify-start">
-          <button type="button" onClick={() => navigate('/')} className="apple-action-secondary px-4 py-2 text-sm">
+          <button type="button" onClick={() => navigate('/')} className="page-back apple-action-secondary px-4 py-2 text-sm">
             메인으로 돌아가기
           </button>
         </div>
