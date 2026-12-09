@@ -69,7 +69,10 @@ while :; do
   # every run without a free-space check and kept as long as the dumps.
   if [ -d /runner-state ]; then
     partial="$backup_dir/.runner-state-$stamp.tar.gz.partial"
-    if tar czf "$partial" -C /runner-state .; then
+    # The runner writes each file as <name>.tmp and renames it. A rename during the archive can make
+    # tar exit non-zero ("file changed" or a vanished file), so leave the temporaries out and try once more.
+    if tar czf "$partial" --exclude '*.tmp' -C /runner-state . ||
+      { sleep 5; tar czf "$partial" --exclude '*.tmp' -C /runner-state .; }; then
       mv "$partial" "$backup_dir/runner-state-$stamp.tar.gz"
       chown "$owner" "$backup_dir/runner-state-$stamp.tar.gz" 2>/dev/null || true
       echo "db-backup: wrote runner-state-$stamp.tar.gz"

@@ -165,7 +165,7 @@ docker compose --env-file .env start coms-backend
 
 - `db-backup` 서비스가 매일 `runner-state-*.tar.gz`로 압축해 둡니다. 용량이 작아서 디스크 여유를 따지지 않습니다.
 
-복원은 채점기를 멈춘 뒤 압축을 풉니다.
+복원은 채점기를 멈춘 뒤 압축을 풉니다. 압축을 풀면 같은 이름의 파일만 덮어쓰고, 백업 뒤에 생긴 파일은 그대로 남습니다.
 
 ```bash
 docker compose --env-file .env stop coms-study-runner
