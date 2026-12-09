@@ -5,6 +5,7 @@ import com.coms.backend.domain.AlbumPhoto;
 import com.coms.backend.domain.ClubActivity;
 import com.coms.backend.domain.Member;
 import com.coms.backend.domain.Permission;
+import com.coms.backend.domain.StudyGroup;
 import com.coms.backend.dto.AlbumDtos;
 import com.coms.backend.repository.AlbumPhotoRepository;
 import com.coms.backend.repository.AlbumRepository;
@@ -63,6 +64,8 @@ public class AlbumService {
     private final MemberRepository members;
     private final ClubActivityRepository activities;
     private final PermissionService permissions;
+    private final StudyAccessService access;
+    private final NotificationService notifications;
     private final StorageService storage;
     private final AlbumImageProcessor images;
     private final Clock clock;
@@ -71,7 +74,8 @@ public class AlbumService {
     private final SlidingWindowRateLimiter dailyUploads;
 
     public AlbumService(AlbumRepository albums, AlbumPhotoRepository photos, MemberRepository members,
-                        ClubActivityRepository activities, PermissionService permissions, StorageService storage,
+                        ClubActivityRepository activities, PermissionService permissions, StudyAccessService access,
+                        NotificationService notifications, StorageService storage,
                         AlbumImageProcessor images, Clock clock,
                         PlatformTransactionManager transactionManager) {
         this.albums = albums;
@@ -79,6 +83,8 @@ public class AlbumService {
         this.members = members;
         this.activities = activities;
         this.permissions = permissions;
+        this.access = access;
+        this.notifications = notifications;
         this.storage = storage;
         this.images = images;
         this.clock = clock;
@@ -86,17 +92,25 @@ public class AlbumService {
         this.dailyUploads = new SlidingWindowRateLimiter(MAX_UPLOADS_PER_DAY, Duration.ofDays(1), clock);
     }
 
-    public List<AlbumDtos.Summary> list(Authentication authentication, Long activityId) {
+    public List<AlbumDtos.Summary> list(Authentication authentication, Long activityId, Long groupId) {
         Member viewer = viewer(authentication);
+        if (groupId != null) {
+            // A group's albums: members only, everyone else (officers too) gets the 404 of an unknown group.
+            access.requireRoomMember(groupId, viewer == null ? null : viewer.getStudentId());
+            List<Album> mine = albums.findByStudyGroupIdOrderByCreatedAtDescIdDesc(groupId);
+            Map<Long, long[]> groupStats = stats(mine.stream().map(Album::getId).toList());
+            String name = access.requireGroup(groupId).getName();
+            return mine.stream().map(a -> summary(a, groupStats.get(a.getId()), name)).toList();
+        }
         // Private albums show members' faces: regular members (정회원) and above only, like study access.
         List<Album> visible = !canUpload(viewer)
-                ? albums.findByPublicAlbumTrueOrderByCreatedAtDescIdDesc()
-                : albums.findAllByOrderByCreatedAtDescIdDesc();
+                ? albums.findByPublicAlbumTrueAndStudyGroupIdIsNullOrderByCreatedAtDescIdDesc()
+                : albums.findByStudyGroupIdIsNullOrderByCreatedAtDescIdDesc();
         if (activityId != null) {
             visible = visible.stream().filter(a -> activityId.equals(a.getActivityId())).toList();
         }
         Map<Long, long[]> stats = stats(visible.stream().map(Album::getId).toList());
-        return visible.stream().map(a -> summary(a, stats.get(a.getId()))).toList();
+        return visible.stream().map(a -> summary(a, stats.get(a.getId()), null)).toList();
     }
 
     /** Photo count and newest photo id per album, in one grouped query. */
@@ -112,7 +126,8 @@ public class AlbumService {
     }
 
     private AlbumDtos.Summary summaryOf(Album album) {
-        return summary(album, stats(List.of(album.getId())).get(album.getId()));
+        String groupName = album.getStudyGroupId() == null ? null : access.requireGroup(album.getStudyGroupId()).getName();
+        return summary(album, stats(List.of(album.getId())).get(album.getId()), groupName);
     }
 
     /** @param before cursor from a previous page (photo id), or null for the newest photos */
@@ -129,13 +144,28 @@ public class AlbumService {
         }
         List<AlbumDtos.Photo> rows = items.stream().map(p -> toPhoto(p, viewer)).toList();
         Long next = more ? items.get(items.size() - 1).getId() : null;
-        return new AlbumDtos.Detail(summaryOf(album), rows, canUpload(viewer), isStaff(viewer), next);
+        return new AlbumDtos.Detail(summaryOf(album), rows, canUpload(viewer), canManage(album, viewer), next);
     }
 
     public AlbumDtos.Summary create(Authentication authentication, AlbumDtos.CreateRequest request) {
-        Member staff = requireStaff(authentication);
         Album album = new Album();
+        Member staff;
         String title = request.title() == null ? "" : request.title().trim();
+        if (request.groupId() != null) {
+            // Any approved member may start a group album; it is never public and never tied to an activity.
+            if (request.activityId() != null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "모임 사진첩은 활동에 붙일 수 없습니다.");
+            }
+            Member actor = viewer(authentication);
+            if (actor == null) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+            }
+            staff = access.requireRoomMember(request.groupId(), actor.getStudentId());
+            album.setStudyGroupId(request.groupId());
+            album.setEventDate(request.eventDate());
+        } else {
+            staff = requireStaff(authentication);
+        }
         if (request.activityId() != null) {
             ClubActivity activity = activities.findById(request.activityId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "활동을 찾을 수 없습니다."));
@@ -152,10 +182,17 @@ public class AlbumService {
         }
         album.setTitle(title);
         album.setDescription(blankToNull(request.description()));
-        album.setPublicAlbum(Boolean.TRUE.equals(request.publicAlbum()));
+        album.setPublicAlbum(request.groupId() == null && Boolean.TRUE.equals(request.publicAlbum()));
         album.setCreatedByMemberId(staff.getId());
         try {
-            return summary(albums.saveAndFlush(album), null);
+            Album saved = albums.saveAndFlush(album);
+            if (saved.getStudyGroupId() == null) {
+                return summary(saved, null, null);
+            }
+            StudyGroup group = access.requireGroup(saved.getStudyGroupId());
+            notifications.notifyStudyMembersAt(access.fullMemberIds(group.getId()), staff.getStudentId(),
+                    "/albums/" + saved.getId(), group.getName() + " 새 사진첩: " + saved.getTitle());
+            return summary(saved, null, group.getName());
         } catch (DataIntegrityViolationException e) {
             // Two staff created the activity's album at once: the unique key let one of them win.
             throw alreadyHasAlbum();
@@ -163,17 +200,16 @@ public class AlbumService {
     }
 
     public AlbumDtos.Summary update(Authentication authentication, Long albumId, AlbumDtos.UpdateRequest request) {
-        requireStaff(authentication);
-        Album album = albums.findById(albumId).orElseThrow(AlbumService::notFound);
+        Album album = manageable(authentication, albumId);
         album.setTitle(request.title().trim());
         album.setDescription(blankToNull(request.description()));
-        album.setPublicAlbum(request.publicAlbum());
+        album.setPublicAlbum(album.getStudyGroupId() == null && request.publicAlbum());
         return summaryOf(albums.save(album));
     }
 
     /** Takes the same album row lock as an upload, so a photo cannot be added to an album being removed. */
     public void deleteAlbum(Authentication authentication, Long albumId) {
-        requireStaff(authentication);
+        manageable(authentication, albumId);
         transaction.executeWithoutResult(status -> {
             Album album = albums.findWithLockById(albumId).orElseThrow(AlbumService::notFound);
             List<AlbumPhoto> items = photos.findByAlbumIdOrderByCreatedAtDescIdDesc(albumId);
@@ -283,7 +319,8 @@ public class AlbumService {
         transaction.executeWithoutResult(status -> {
             AlbumPhoto photo = photos.findById(photoId).orElseThrow(AlbumService::notFound);
             readable(photo.getAlbumId(), member); // a photo of an album the caller cannot see does not exist for them
-            if (!member.getId().equals(photo.getUploaderMemberId()) && !isStaff(member)) {
+            if (!member.getId().equals(photo.getUploaderMemberId())
+                    && !canManage(albums.findById(photo.getAlbumId()).orElseThrow(AlbumService::notFound), member)) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "내가 올린 사진만 지울 수 있습니다.");
             }
             photos.delete(photo);
@@ -361,6 +398,11 @@ public class AlbumService {
     /** Private albums do not exist for guests and associate members (not 401/403: that would confirm them). */
     private Album readable(Long albumId, Member viewer) {
         Album album = albums.findById(albumId).orElseThrow(AlbumService::notFound);
+        if (album.getStudyGroupId() != null) {
+            // Group albums ignore the public flag and the staff role: members of that group only.
+            access.requireRoomMember(album.getStudyGroupId(), viewer == null ? null : viewer.getStudentId());
+            return album;
+        }
         if (!album.isPublicAlbum() && !canUpload(viewer)) {
             throw notFound();
         }
@@ -385,6 +427,32 @@ public class AlbumService {
         return member;
     }
 
+    /** Loads an album the caller may edit or delete: the staff for a club album, its creator or the group leader for a group one. */
+    private Album manageable(Authentication authentication, Long albumId) {
+        Album album = albums.findById(albumId).orElseThrow(AlbumService::notFound);
+        if (album.getStudyGroupId() == null) {
+            requireStaff(authentication);
+            return album;
+        }
+        Member member = viewer(authentication);
+        if (member == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        readable(albumId, member);
+        if (!canManage(album, member)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "만든 사람이나 모임 리더만 할 수 있습니다.");
+        }
+        return album;
+    }
+
+    private boolean canManage(Album album, Member member) {
+        if (album.getStudyGroupId() == null) {
+            return isStaff(member);
+        }
+        return member != null && (member.getId().equals(album.getCreatedByMemberId())
+                || access.isLeader(album.getStudyGroupId(), member.getStudentId()));
+    }
+
     private boolean isStaff(Member member) {
         return member != null && permissions.has(member, Permission.ACTIVITY_WRITE);
     }
@@ -394,10 +462,10 @@ public class AlbumService {
     }
 
     /** @param stats [photo count, newest photo id], or null for an album with no photos */
-    private static AlbumDtos.Summary summary(Album album, long[] stats) {
+    private static AlbumDtos.Summary summary(Album album, long[] stats, String groupName) {
         return new AlbumDtos.Summary(album.getId(), album.getTitle(), album.getDescription(), album.getActivityId(),
                 album.isPublicAlbum(), stats == null ? 0 : (int) stats[0], stats == null ? null : stats[1],
-                album.getCreatedAt());
+                album.getCreatedAt(), album.getStudyGroupId(), groupName, album.getEventDate());
     }
 
     /** Guests see the photos but not who took them. */

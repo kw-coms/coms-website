@@ -180,7 +180,7 @@ public class ClubCohortService {
         List<ClubRecordDtos.Highlight> eventRows = events.stream()
                 .sorted(Comparator.comparing(ClubActivity::getEventDate).reversed()).limit(HIGHLIGHT_LIMIT)
                 .map(a -> new ClubRecordDtos.Highlight(a.getId(), a.getTitle(), a.getEventDate().toString(), "/activities")).toList();
-        List<ClubRecordDtos.Highlight> albumRows = albums.findByPublicAlbumTrueOrderByCreatedAtDescIdDesc().stream()
+        List<ClubRecordDtos.Highlight> albumRows = albums.findByPublicAlbumTrueAndStudyGroupIdIsNullOrderByCreatedAtDescIdDesc().stream()
                 .filter(a -> a.getActivityId() != null && eventIds.contains(a.getActivityId())).limit(HIGHLIGHT_LIMIT)
                 .map(a -> new ClubRecordDtos.Highlight(a.getId(), a.getTitle(), null, "/albums/" + a.getId())).toList();
         List<ClubRecordDtos.Highlight> projectRows = data.projectsOf(g).stream().limit(HIGHLIGHT_LIMIT)

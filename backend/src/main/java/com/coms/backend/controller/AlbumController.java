@@ -34,8 +34,9 @@ public class AlbumController {
     }
 
     @GetMapping
-    public List<AlbumDtos.Summary> list(Authentication authentication, @RequestParam(required = false) Long activityId) {
-        return albumService.list(authentication, activityId);
+    public List<AlbumDtos.Summary> list(Authentication authentication, @RequestParam(required = false) Long activityId,
+                                           @RequestParam(required = false) Long groupId) {
+        return albumService.list(authentication, activityId, groupId);
     }
 
     @GetMapping("/{id}")

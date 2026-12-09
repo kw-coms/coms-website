@@ -269,7 +269,7 @@ class AlbumLifecycleTest extends StudyConcurrencyDatabase {
         activity.setCreatedAt(LocalDateTime.now());
         activity.setUpdatedAt(LocalDateTime.now());
         Long activityId = activities.saveAndFlush(activity).getId();
-        AlbumDtos.CreateRequest request = new AlbumDtos.CreateRequest(null, null, activityId, false);
+        AlbumDtos.CreateRequest request = new AlbumDtos.CreateRequest(null, null, activityId, false, null, null);
         CountDownLatch go = new CountDownLatch(1);
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
@@ -325,7 +325,7 @@ class AlbumLifecycleTest extends StudyConcurrencyDatabase {
         AlbumDtos.Detail second = service.detail(null, album.getId(), first.nextCursor());
         assertThat(second.photos()).hasSize(5);
         assertThat(second.nextCursor()).isNull();
-        assertThat(service.list(null, null).stream().filter(a -> a.id().equals(album.getId())).findFirst().orElseThrow()
+        assertThat(service.list(null, null, null).stream().filter(a -> a.id().equals(album.getId())).findFirst().orElseThrow()
                 .coverPhotoId()).isEqualTo(first.photos().get(0).id());
         assertThatThrownBy(() -> service.detail(null, 999_999_999L, null)).isInstanceOf(ResponseStatusException.class);
     }
