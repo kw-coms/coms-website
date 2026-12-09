@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
 import { backgroundImageName, BACKGROUND_ART_KEYS, badgeImageName, BADGE_ART_KEYS, parseStudentIds, progressPercent, RARITY_LABELS, rewardDate } from '../src/features/rewards/rewards.ts'
 import { documentTitleFor } from '../src/routes/pageTitles.ts'
@@ -12,9 +12,15 @@ assert.deepEqual(Object.keys(RARITY_LABELS), ['COMMON', 'RARE', 'EPIC', 'LEGENDA
 assert.equal(BADGE_ART_KEYS[0], 'badge:contest:gold')
 assert.equal(new Set(BADGE_ART_KEYS).size, BADGE_ART_KEYS.length)
 assert.ok(BADGE_ART_KEYS.every((key) => key.startsWith('badge:')))
-assert.equal(BACKGROUND_ART_KEYS.length, 33)
+assert.equal(BACKGROUND_ART_KEYS.length, 41)
 assert.equal(new Set(BACKGROUND_ART_KEYS).size, BACKGROUND_ART_KEYS.length)
 assert.ok(BACKGROUND_ART_KEYS.every((key) => key.startsWith('bg:')))
+
+// The server accepts exactly the art the picker offers (MemberRewardService.BADGE_ART / BACKGROUND_ART).
+const service = readFileSync(new URL('../backend/src/main/java/com/coms/backend/service/MemberRewardService.java', import.meta.url), 'utf8')
+const serverArt = (name) => [...service.match(new RegExp(`${name} = Set\\.of\\(([^;]*)\\);`))[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort()
+assert.deepEqual(serverArt('BADGE_ART'), [...BADGE_ART_KEYS].sort())
+assert.deepEqual(serverArt('BACKGROUND_ART'), [...BACKGROUND_ART_KEYS].sort())
 
 // Every catalog badge and background (bg:plain is CSS) has an image file, so none falls back to the placeholder.
 const asset = (dir, name) => new URL(`../src/assets/rewards/${dir}/${name}.webp`, import.meta.url)
