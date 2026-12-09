@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { MessageCircle, X } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { askFaqs, type AskFaq } from '../../data/askFaq'
 import { useAuth } from '../../contexts/useAuth'
 import { useModalFocus } from '../../hooks/useModalFocus'
 import { getPublicSiteSettings, type SiteSettings } from '../../services/siteSettingsApi'
 import { sendAsk } from '../../services/askApi'
+import { ASK_OBSTACLES_EVENT, ASK_OBSTACLE_SELECTOR } from './askObstacles'
 import { TOUR_SURFACE_EVENT, type TourSurface } from '../tour/tourState'
 
 type Stage = 'faq' | 'answer' | 'question' | 'email' | 'done'
@@ -186,6 +187,7 @@ export default function AskWidget() {
   const [open, setOpen] = useState(false)
   const [tourPreview, setTourPreview] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const { pathname } = useLocation()
   const { data: settings } = useQuery({ queryKey: ['site-settings', 'public'], queryFn: getPublicSiteSettings })
   useEffect(() => {
     const onTourSurface = (event: Event) => setTourPreview((event as CustomEvent<TourSurface>).detail === 'ask')
@@ -193,7 +195,11 @@ export default function AskWidget() {
     return () => window.removeEventListener(TOUR_SURFACE_EVENT, onTourSurface)
   }, [])
   useEffect(() => {
+    window.dispatchEvent(new window.Event(ASK_OBSTACLES_EVENT))
+  }, [pathname])
+  useEffect(() => {
     const viewport = window.visualViewport
+    let lastBottom = ''
     const measure = () => {
       const trigger = triggerRef.current
       if (!trigger) return
@@ -204,7 +210,7 @@ export default function AskWidget() {
       const topButton = document.querySelector('.coms-to-top.is-visible')
       const keyboardOpen = keyboardInset > 120
       const stackHeight = topButton && !keyboardOpen ? topButton.getBoundingClientRect().height + 12 : 0
-      const obstacles = [...document.querySelectorAll('.appearance-actions, .scene-opening__ticker, .scene-rail, .apple-mobile-tabs, .coms-toast, .coms-perf-notice')]
+      const obstacles = [...document.querySelectorAll(ASK_OBSTACLE_SELECTOR)]
         .filter((element) => {
           const style = getComputedStyle(element)
           return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0
@@ -222,24 +228,37 @@ export default function AskWidget() {
       document.documentElement.style.setProperty('--coms-ask-top-visibility', fits && !keyboardOpen ? 'visible' : 'hidden')
       const bottom = `${Math.max(8, window.innerHeight - Math.max(top, minTop + stackHeight) - button.height)}px`
       trigger.style.bottom = bottom
-      document.documentElement.style.setProperty('--coms-ask-bottom', bottom)
+      // Writing a custom property on <html> restyles the whole document: only when it changed.
+      if (bottom !== lastBottom) {
+        lastBottom = bottom
+        document.documentElement.style.setProperty('--coms-ask-bottom', bottom)
+      }
     }
-    // At most one measurement per frame: this is called on every scroll and every DOM change in the page.
+    // At most one measurement per frame. Re-measured on scroll, resize, route change, and when an
+    // obstacle appears, goes away or changes size (obstacles announce themselves with
+    // ASK_OBSTACLES_EVENT, see askObstacles.ts); there is no document-wide DOM observer.
     let frame = 0
     const positionTrigger = () => {
       if (frame) return
       frame = requestAnimationFrame(() => { frame = 0; measure() })
     }
-    const mutation = new MutationObserver(positionTrigger)
-    mutation.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(positionTrigger)
+    const onObstacles = () => {
+      resize?.disconnect()
+      document.querySelectorAll(ASK_OBSTACLE_SELECTOR).forEach((element) => resize?.observe(element))
+      positionTrigger()
+    }
+    window.addEventListener(ASK_OBSTACLES_EVENT, onObstacles)
     window.addEventListener('scroll', positionTrigger, { passive: true })
     window.addEventListener('resize', positionTrigger)
     viewport?.addEventListener('resize', positionTrigger)
     viewport?.addEventListener('scroll', positionTrigger)
     measure()
+    onObstacles()
     return () => {
       if (frame) cancelAnimationFrame(frame)
-      mutation.disconnect()
+      resize?.disconnect()
+      window.removeEventListener(ASK_OBSTACLES_EVENT, onObstacles)
       document.documentElement.style.removeProperty('--coms-ask-bottom')
       document.documentElement.style.removeProperty('--coms-ask-top-visibility')
       window.removeEventListener('scroll', positionTrigger)

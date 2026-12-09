@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { List } from 'lucide-react'
 import { onSceneFrame } from '../../../hooks/useSceneProgress'
+import { useAskObstacle } from '../../../components/ask/askObstacles'
 
 export type RailItem = { id: string; label: string }
 
 // Show progress even when the chapter index is closed.
 export default function SceneRail({ items, calm }: { items: RailItem[]; calm: boolean }) {
+  useAskObstacle()
   const [active, setActive] = useState(items[0]?.id ?? '')
   const [progress, setProgress] = useState(0)
   const [open, setOpen] = useState(false)

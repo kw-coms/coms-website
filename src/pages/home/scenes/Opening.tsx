@@ -4,6 +4,7 @@ import { experiencePills } from '../../../data/homeContent'
 import { SCREEN_ON_EVENT } from '../../../utils/screenOn'
 import HeroField from '../HeroField'
 import { cssVars } from './cssVars'
+import { useAskObstacle } from '../../../components/ask/askObstacles'
 
 const TICKER = Array.from({ length: 2 }, () => experiencePills.join('   ·   ') + '   ·   ').join('')
 
@@ -20,6 +21,7 @@ type Props = {
 
 export default function Opening({ title, copy, semester, noticeTitle, nextActivity, onMore, onApply, onNotice }: Props) {
   const wordmarkRef = useRef<HTMLHeadingElement | null>(null)
+  useAskObstacle()
 
   useEffect(() => {
     const mark = wordmarkRef.current
