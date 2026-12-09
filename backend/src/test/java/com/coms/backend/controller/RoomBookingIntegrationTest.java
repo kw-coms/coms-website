@@ -570,6 +570,21 @@ class RoomBookingIntegrationTest extends StudyConcurrencyDatabase {
     }
 
     @Test
+    void theLedGroupsListHoldsOnlyTheGroupsTheMemberLeads() throws Exception {
+        Long id = group("알고리즘 소모임", StudyGroup.Kind.CLUB);
+        for (String who : List.of(LEADER)) {
+            var led = objectMapper.readTree(mockMvc.perform(get("/api/room-bookings/groups").cookie(cookie(who))).andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
+            assertThat(led.size()).isEqualTo(1);
+            assertThat(led.get(0).get("id").asLong()).isEqualTo(id);
+            assertThat(led.get(0).get("kind").asText()).isEqualTo("CLUB");
+        }
+        for (String who : List.of(PEER, STRANGER, OFFICER)) {
+            mockMvc.perform(get("/api/room-bookings/groups").cookie(cookie(who))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        }
+    }
+
+    @Test
     void approvingAGroupBookingTellsTheOtherMembersOnceAndNobodyOutside() throws Exception {
         Long id = group("알고리즘 소모임", StudyGroup.Kind.CLUB);
         bookFor(LEADER, id, at(10, 0), at(11, 0)).andExpect(status().isCreated());

@@ -36,6 +36,9 @@ public final class BookingDto {
     public record Booking(Long id, LocalDateTime startAt, LocalDateTime endAt, String name, String purpose, boolean mine,
                           String status, String rejectReason, LocalDateTime requestedAt, Long groupId, String groupName) {}
 
+    /** A group the viewer leads and may book the room for. {@code kind}: STUDY or CLUB. */
+    public record LedGroup(Long id, String name, String kind) {}
+
     public record Block(Long id, LocalDateTime startAt, LocalDateTime endAt, String reason) {}
 
     public record Schedule(List<Booking> bookings, List<Block> blocks, boolean canBook) {}

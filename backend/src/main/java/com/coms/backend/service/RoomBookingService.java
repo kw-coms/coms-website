@@ -138,6 +138,14 @@ public class RoomBookingService {
         return dto(saved, who, purpose, true, true, null, group);
     }
 
+    /** The groups (not ended) the member leads, to choose whom a booking is for. */
+    @Transactional(readOnly = true)
+    public List<BookingDto.LedGroup> ledGroups(String studentId) {
+        return groups.findByLeaderStudentIdAndStatusNotOrderByNameAsc(studentId, StudyGroup.Status.ENDED).stream()
+                .filter(g -> access.isApprovedMember(g.getId(), studentId))
+                .map(g -> new BookingDto.LedGroup(g.getId(), g.getName(), g.getKind().name())).toList();
+    }
+
     /** The group's upcoming bookings that hold a slot (waiting or approved), for the group's members only. */
     @Transactional(readOnly = true)
     public List<BookingDto.Booking> groupBookings(Long groupId, String studentId) {
