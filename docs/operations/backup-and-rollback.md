@@ -168,10 +168,10 @@ docker compose --env-file .env start coms-backend
 복원은 채점기를 멈춘 뒤 압축을 풉니다.
 
 ```bash
-docker compose --env-file .env stop study-runner
+docker compose --env-file .env stop coms-study-runner
 docker run --rm -v coms-study-runner-state:/data -v "$PWD/../coms-backups":/in:ro alpine \
   sh -c 'tar xzf /in/runner-state-20261026T030000.tar.gz -C /data'
-docker compose --env-file .env start study-runner
+docker compose --env-file .env start coms-study-runner
 ```
 
 ## 프로필 배경 그림
