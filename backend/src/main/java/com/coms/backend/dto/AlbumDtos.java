@@ -16,7 +16,7 @@ public final class AlbumDtos {
     }
 
     public record UpdateRequest(@NotBlank @Size(max = 120) String title, @Size(max = 500) String description,
-                                boolean publicAlbum) {
+                                boolean publicAlbum, java.time.LocalDate eventDate) {
     }
 
     public record Summary(Long id, String title, String description, Long activityId, boolean publicAlbum,
@@ -28,7 +28,7 @@ public final class AlbumDtos {
     }
 
     /** {@code nextCursor}: pass it as {@code before} to get the next page; null when this is the last page. */
-    public record Detail(Summary album, List<Photo> photos, boolean canUpload, boolean canManage, Long nextCursor) {
+    public record Detail(Summary album, List<Photo> photos, boolean canUpload, boolean canManage, boolean canModeratePhotos, Long nextCursor) {
     }
 
     public record Rejected(String filename, String message) {

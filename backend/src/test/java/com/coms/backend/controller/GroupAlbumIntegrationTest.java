@@ -142,6 +142,83 @@ class GroupAlbumIntegrationTest {
         assertThat(albums.findById(album)).isEmpty();
     }
 
+    @Test void notMembersAreNotFoundWithTheSameBodyAsAMissingAlbum() throws Exception {
+        long group = createGroup("CLUB");
+        join(group, MEMBER);
+        long album = createAlbum(group, MEMBER, "비공개");
+        long photo = upload(album, MEMBER).get("uploaded").get(0).get("id").asLong();
+        save("2026121006", Member.Role.ASSOCIATE);
+        save("2026121007", Member.Role.USER);
+        mvc.perform(post("/api/study-groups/{id}/join", group).cookie(cookie("2026121007")).header("Origin", ORIGIN)).andExpect(status().isOk()); // PENDING
+        join(group, OTHER);
+        mvc.perform(delete("/api/study-groups/{id}/members/me", group).cookie(cookie(OTHER)).header("Origin", ORIGIN)).andExpect(status().isNoContent()); // left
+        Member demoted = members.findByStudentId(MEMBER).orElseThrow();
+        String missing = mvc.perform(get("/api/albums/{id}", 999999).cookie(cookie(OUTSIDER))).andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+        String missingPhoto = mvc.perform(get("/api/albums/photos/{id}/image", 999999).cookie(cookie(OUTSIDER))).andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+        for (String denied : new String[] {"2026121006", "2026121007", OTHER, OUTSIDER, OFFICER}) {
+            assertThat(mvc.perform(get("/api/albums/{id}", album).cookie(cookie(denied))).andExpect(status().isNotFound())
+                    .andReturn().getResponse().getContentAsString()).isEqualTo(missing);
+            for (String kind : new String[] {"image", "thumb"}) {
+                assertThat(mvc.perform(get("/api/albums/photos/{id}/{k}", photo, kind).cookie(cookie(denied))).andExpect(status().isNotFound())
+                        .andReturn().getResponse().getContentAsString()).isEqualTo(missingPhoto);
+            }
+            assertThat(upload(album, denied, false).andReturn().getResponse().getStatus()).as(denied).isEqualTo("2026121006".equals(denied) ? 403 : 404); // the upload filter turns an ASSOCIATE away before any album is looked up
+        }
+        // a member demoted below USER loses access at once
+        demoted.setRole(Member.Role.ASSOCIATE);
+        members.saveAndFlush(demoted);
+        mvc.perform(get("/api/albums/{id}", album).cookie(cookie(MEMBER))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/albums/photos/{id}/image", photo).cookie(cookie(MEMBER))).andExpect(status().isNotFound());
+        upload(album, MEMBER, false).andExpect(status().isForbidden()); // turned away by the upload filter
+    }
+
+    @Test void aFormerLeaderAndTheCreatorCannotRemoveOthersPhotosButTheCurrentLeaderCan() throws Exception {
+        long group = createGroup("CLUB");
+        join(group, MEMBER);
+        join(group, OTHER);
+        long album = createAlbum(group, MEMBER, "모임 사진");
+        long photo = upload(album, OTHER).get("uploaded").get(0).get("id").asLong();
+        // the creator is not the leader: no right to remove another member's photo
+        mvc.perform(delete("/api/albums/photos/{id}", photo).cookie(cookie(MEMBER)).header("Origin", ORIGIN)).andExpect(status().isForbidden());
+        // hand leadership over: the former leader loses manage rights, the new one gains them
+        mvc.perform(put("/api/study-groups/{id}/leader", group).cookie(cookie(OFFICER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"studentId\":\"" + OTHER + "\"}")).andExpect(status().isOk());
+        mvc.perform(delete("/api/albums/photos/{id}", photo).cookie(cookie(LEADER)).header("Origin", ORIGIN)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/albums/{id}", album).cookie(cookie(LEADER)).header("Origin", ORIGIN)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/albums/{id}", album).cookie(cookie(LEADER))).andExpect(jsonPath("$.canManage").value(false))
+                .andExpect(jsonPath("$.canModeratePhotos").value(false));
+        mvc.perform(get("/api/albums/{id}", album).cookie(cookie(OTHER))).andExpect(jsonPath("$.canManage").value(true));
+        mvc.perform(delete("/api/albums/{id}", album).cookie(cookie(OTHER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
+    }
+
+    @Test void theNoticeSkipsPendingAndAssociateMembers() throws Exception {
+        long group = createGroup("CLUB");
+        join(group, MEMBER);
+        join(group, OTHER);
+        mvc.perform(post("/api/study-groups/{id}/join", group).cookie(cookie(OUTSIDER)).header("Origin", ORIGIN)).andExpect(status().isOk()); // PENDING
+        Member associate = members.findByStudentId(OTHER).orElseThrow();
+        associate.setRole(Member.Role.ASSOCIATE);
+        members.saveAndFlush(associate);
+        long before = notifications.count();
+        createAlbum(group, LEADER, "공지 확인");
+        assertThat(notifications.count() - before).isEqualTo(1); // only MEMBER
+    }
+
+    @Test void clubQueriesNeverReturnGroupAlbumsAndTheDateIsRangeChecked() throws Exception {
+        long group = createGroup("CLUB");
+        createAlbum(group, LEADER, "모임만");
+        mvc.perform(get("/api/albums").param("activityId", "1").cookie(cookie(LEADER))).andExpect(jsonPath("$.length()").value(0));
+        assertThat(albums.findByPublicAlbumTrueAndStudyGroupIdIsNullOrderByCreatedAtDescIdDesc()).isEmpty(); // what the cohort highlights read
+        mvc.perform(post("/api/albums").cookie(cookie(LEADER)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"옛날\",\"groupId\":" + group + ",\"eventDate\":\"1900-01-01\"}")).andExpect(status().isBadRequest());
+        long id = createAlbum(group, LEADER, "날짜 수정");
+        mvc.perform(patch("/api/albums/{id}", id).cookie(cookie(LEADER)).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"날짜 수정\",\"publicAlbum\":false,\"eventDate\":\"2026-12-24\"}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventDate").value("2026-12-24"));
+    }
+
     private long createGroup(String kind) throws Exception {
         String content = json.createObjectNode().put("name", "그룹").put("kind", kind).put("leaderStudentId", LEADER).toString();
         return body(mvc.perform(post("/api/study-groups").param("direct", "true").cookie(cookie(OFFICER)).header("Origin", ORIGIN)
