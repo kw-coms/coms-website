@@ -362,6 +362,82 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
       "title": "12. 게시 승인과 변경 이력 연결하기"
     }
   ],
+  "cs-basics": [
+    {
+      "id": "cs_bits",
+      "title": "1. 비트·바이트와 2진수"
+    },
+    {
+      "id": "cs_hex",
+      "title": "2. 16진수와 진법 변환"
+    },
+    {
+      "id": "cs_bitop",
+      "title": "3. 비트 연산과 마스크"
+    },
+    {
+      "id": "cs_int",
+      "title": "4. 정수 표현: 부호, 2의 보수, 오버플로"
+    },
+    {
+      "id": "cs_endian",
+      "title": "5. 바이트 오더와 메모리 덤프 읽기"
+    },
+    {
+      "id": "cs_text",
+      "title": "6. 문자 인코딩: ASCII, UTF-8, URL, Base64, 16진수 덤프"
+    },
+    {
+      "id": "cs_memory",
+      "title": "7. 메모리와 자료 표현: 주소, 포인터, 스택과 힙"
+    },
+    {
+      "id": "cs_os",
+      "title": "8. 운영체제의 역할: 프로세스, 파일, 권한"
+    },
+    {
+      "id": "cs_next",
+      "title": "9. 종합 연습과 다음 단계"
+    }
+  ],
+  "linux-basics": [
+    {
+      "id": "lx_env",
+      "title": "1. 실습 환경 만들기"
+    },
+    {
+      "id": "lx_shell",
+      "title": "2. 셸과 기본 명령"
+    },
+    {
+      "id": "lx_path",
+      "title": "3. 파일, 디렉터리, 경로"
+    },
+    {
+      "id": "lx_perm",
+      "title": "4. 권한: 소유자, 그룹, rwx"
+    },
+    {
+      "id": "lx_text",
+      "title": "5. 표준 입출력, 리다이렉션, 파이프"
+    },
+    {
+      "id": "lx_tools",
+      "title": "6. 텍스트 도구: grep, find, sort, uniq, cut"
+    },
+    {
+      "id": "lx_proc",
+      "title": "7. 프로세스와 시그널"
+    },
+    {
+      "id": "lx_vars",
+      "title": "8. 환경 변수, PATH, 간단한 스크립트"
+    },
+    {
+      "id": "lx_net",
+      "title": "9. 패키지, SSH, 네트워크 기초와 다음 단계"
+    }
+  ],
   "security": [
     {
       "id": "scope",

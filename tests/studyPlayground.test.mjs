@@ -37,8 +37,8 @@ assert.equal(table, readFileSync(snapshot, 'utf8'),
 console.log('runnable blocks per page:', JSON.stringify(counts))
 assert.ok(counts.c.runnable >= 40 && counts.python.runnable >= 40 && counts.java.runnable >= 20)
 
-// The runnable-block count of every mixed lesson, from the real HTML (103 in all, reversing included).
-const MIXED = { 'web-hacking': 14, 'app-hacking': 12, 'system-hacking': 1, pwnable: 1, 'log-analysis': 10, forensics: 20, misc: 42, reversing: 3 }
+// The runnable-block count of every mixed lesson, from the real HTML (118 in all: reversing and cs-basics included; linux-basics is all shell blocks, 0 runnable).
+const MIXED = { 'web-hacking': 14, 'app-hacking': 12, 'system-hacking': 1, pwnable: 1, 'log-analysis': 10, forensics: 20, misc: 42, reversing: 3, 'cs-basics': 15, 'linux-basics': 0 }
 let mixedTotal = 0
 for (const [page, expected] of Object.entries(MIXED)) {
   const doc = new JSDOM(readFileSync(resolve(root, `backend/src/main/resources/study-lessons/${page}.html`), 'utf8')).window.document
@@ -46,7 +46,7 @@ for (const [page, expected] of Object.entries(MIXED)) {
   assert.equal(runnable, expected, `${page}: runnable block count changed`)
   mixedTotal += runnable
 }
-assert.equal(mixedTotal, 103)
+assert.equal(mixedTotal, 118)
 // The reversing lesson's hero button goes to its CTF category, and its Python blocks run.
 assert.deepEqual(ctfLinkFor('reversing'), { to: '/study/ctf?category=REVERSING', label: '리버싱' })
 

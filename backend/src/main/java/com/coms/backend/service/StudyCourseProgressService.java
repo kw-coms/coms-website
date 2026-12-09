@@ -44,7 +44,9 @@ public class StudyCourseProgressService {
             Map.entry("reversing", Set.of("rv_scope", "rv_x86", "rv_ghidra", "rv_ida", "rv_dynamic", "rv_crackme", "rv_patterns", "rv_checklist")),
             Map.entry("log-analysis", Set.of("purpose", "formats", "cli", "timeline", "authattack", "webattack", "pyagg", "detect")),
             Map.entry("forensics", Set.of("principles", "signatures", "metadata", "timeline", "artifacts", "memory", "network", "stego", "wireshark")),
-            Map.entry("misc", Set.of("approach", "encoding", "cipher", "fileformat", "automate", "regex_tables", "vm_esolang", "symbols"))
+            Map.entry("misc", Set.of("approach", "encoding", "cipher", "fileformat", "automate", "regex_tables", "vm_esolang", "symbols")),
+            Map.entry("cs-basics", Set.of("cs_bits", "cs_hex", "cs_bitop", "cs_int", "cs_endian", "cs_text", "cs_memory", "cs_os", "cs_next")),
+            Map.entry("linux-basics", Set.of("lx_env", "lx_shell", "lx_path", "lx_perm", "lx_text", "lx_tools", "lx_proc", "lx_vars", "lx_net"))
     );
 
     private final JdbcClient jdbc;

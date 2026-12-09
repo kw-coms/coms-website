@@ -104,6 +104,28 @@ class StudyCourseProgressIntegrationTest {
                 .andExpect(jsonPath("$.practices.length()").value(1));
     }
 
+    @Test void foundationCoursesAcceptTheirOwnChaptersAndPracticesOnly() throws Exception {
+        mvc.perform(put("/api/study-progress/cs-basics/chapters/cs_hex").cookie(cookie(MEMBER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"completed\":true}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.chapters[0]").value("cs_hex"));
+        mvc.perform(put("/api/study-progress/linux-basics/chapters/lx_perm").cookie(cookie(MEMBER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"completed\":true}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.chapters[0]").value("lx_perm"));
+        mvc.perform(put("/api/study-progress/cs-basics/practices/cs-basics-cs_hex-hex-bits").cookie(cookie(MEMBER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"completed\":true}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.practices[0]").value("cs-basics-cs_hex-hex-bits"));
+        // A chapter of the other foundation course, and a made-up chapter, are not accepted.
+        mvc.perform(put("/api/study-progress/cs-basics/chapters/lx_perm").cookie(cookie(MEMBER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"completed\":true}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/study-progress/linux-basics/chapters/fake").cookie(cookie(MEMBER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"completed\":true}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/study-progress/linux-basics/practices/cs-basics-cs_hex-hex-bits").cookie(cookie(MEMBER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"completed\":true}"))
+                .andExpect(status().isBadRequest());
+    }
+
     @Test void courseListPutsTheMostRecentlyWorkedCourseFirst() throws Exception {
         // Alphabetical order would put app before sql; the course touched last comes first instead.
         mvc.perform(put("/api/study-progress/app/practices/app-flow-attendee-route").cookie(cookie(MEMBER)).header("Origin", ORIGIN)
