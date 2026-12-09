@@ -57,6 +57,10 @@ public class RoomBooking {
     @Column(name = "reject_reason", length = 200)
     private String rejectReason;
 
+    /** Set when the leader booked on behalf of a group; the booking stays the member's own if the group is deleted. */
+    @Column(name = "study_group_id")
+    private Long studyGroupId;
+
     protected RoomBooking() {}
 
     public RoomBooking(Long memberId, LocalDateTime startAt, LocalDateTime endAt, String purpose, LocalDateTime createdAt) {
@@ -75,6 +79,8 @@ public class RoomBooking {
     public LocalDateTime getCreatedAt() { return createdAt; }
     public Status getStatus() { return status; }
     public String getRejectReason() { return rejectReason; }
+    public Long getStudyGroupId() { return studyGroupId; }
+    public void setStudyGroupId(Long studyGroupId) { this.studyGroupId = studyGroupId; }
 
     /** Only an undecided request can be approved. */
     public void approve(Long officerId, LocalDateTime at) {

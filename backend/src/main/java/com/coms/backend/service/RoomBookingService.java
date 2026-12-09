@@ -4,11 +4,13 @@ import com.coms.backend.domain.Member;
 import com.coms.backend.domain.RoomBlock;
 import com.coms.backend.domain.RoomBooking;
 import com.coms.backend.domain.RoomBookingGate;
+import com.coms.backend.domain.StudyGroup;
 import com.coms.backend.dto.BookingDto;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.RoomBlockRepository;
 import com.coms.backend.repository.RoomBookingGateRepository;
 import com.coms.backend.repository.RoomBookingRepository;
+import com.coms.backend.repository.StudyGroupRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -51,10 +54,15 @@ public class RoomBookingService {
     private final RoomBookingGateRepository gate;
     private final MemberRepository members;
     private final NotificationService notifications;
+    private final StudyAccessService access;
+    private final StudyGroupRepository groups;
     private final Clock clock;
 
     public RoomBookingService(RoomBookingRepository bookings, RoomBlockRepository blocks, RoomBookingGateRepository gate,
-                              MemberRepository members, NotificationService notifications, Clock clock) {
+                              MemberRepository members, NotificationService notifications, StudyAccessService access,
+                              StudyGroupRepository groups, Clock clock) {
+        this.access = access;
+        this.groups = groups;
         this.bookings = bookings;
         this.blocks = blocks;
         this.gate = gate;
@@ -83,12 +91,18 @@ public class RoomBookingService {
         List<RoomBooking> inRange = bookings.findVisible(start, end, me.getId(), now);
         Map<Long, Member> people = members.findAllById(inRange.stream().map(RoomBooking::getMemberId).distinct().toList()).stream()
                 .collect(Collectors.toMap(Member::getId, Function.identity()));
+        Map<Long, StudyGroup> groupRows = groupsOf(inRange);
+        Map<Long, Boolean> inGroup = new java.util.HashMap<>();
         List<BookingDto.Booking> shown = inRange.stream().map(b -> {
             boolean mine = b.getMemberId().equals(me.getId());
             boolean named = manager || mine || (full && b.getEndAt().isAfter(now));
             Member who = people.get(b.getMemberId());
             String name = !named ? null : who == null || who.getName() == null || who.getName().isBlank() ? "회원" : who.getName().trim();
-            return dto(b, name, named ? b.getPurpose() : "", mine, mine || manager, now);
+            // The group name follows the same rule as the name and purpose, and the group's own members always see it.
+            Long groupId = b.getStudyGroupId();
+            boolean showGroup = groupId != null && groupRows.containsKey(groupId)
+                    && (named || inGroup.computeIfAbsent(groupId, g -> access.isApprovedMember(g, studentId)));
+            return dto(b, name, named ? b.getPurpose() : "", mine, mine || manager, now, showGroup ? groupRows.get(groupId) : null);
         }).toList();
         List<BookingDto.Block> blocked = blocks.findOverlapping(start, end).stream()
                 .map(b -> new BookingDto.Block(b.getId(), b.getStartAt(), b.getEndAt(), b.getReason())).toList();
@@ -102,6 +116,8 @@ public class RoomBookingService {
         LocalDateTime end = request.endAt();
         validateShape(start, end);
         String purpose = purpose(request.purpose());
+        // Only the group's leader books for it: 404 for outsiders, 403 for other members.
+        StudyGroup group = request.groupId() == null ? null : access.requireLeader(request.groupId(), studentId);
         lockGate();
         // The clock is read only now that the lock is held, so waiting for it cannot let a slot slip past its start.
         LocalDateTime now = LocalDateTime.now(clock);
@@ -114,10 +130,25 @@ public class RoomBookingService {
         }
         if (!blocks.findOverlapping(start, end).isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "운영진이 막아 둔 시간입니다.");
         if (!bookings.findOverlapping(start, end, now).isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 다른 예약이 있는 시간입니다.");
-        RoomBooking saved = bookings.save(new RoomBooking(member.getId(), start, end, purpose, now));
+        RoomBooking booking = new RoomBooking(member.getId(), start, end, purpose, now);
+        if (group != null) booking.setStudyGroupId(group.getId());
+        RoomBooking saved = bookings.save(booking);
         String who = displayName(member);
-        notifyManagers(member.getId(), "예약 요청이 들어왔습니다: " + who + " " + when(start, end));
-        return dto(saved, who, purpose, true, true, null);
+        notifyManagers(member.getId(), "예약 요청이 들어왔습니다: " + who + (group == null ? "" : " (" + group.getName() + ")") + " " + when(start, end));
+        return dto(saved, who, purpose, true, true, null, group);
+    }
+
+    /** The group's upcoming bookings that hold a slot (waiting or approved), for the group's members only. */
+    @Transactional(readOnly = true)
+    public List<BookingDto.Booking> groupBookings(Long groupId, String studentId) {
+        Member me = access.requireRoomMember(groupId, studentId);
+        StudyGroup group = access.requireGroup(groupId);
+        LocalDateTime now = LocalDateTime.now(clock);
+        List<RoomBooking> list = bookings.findUpcomingForGroup(groupId, now);
+        Map<Long, Member> people = members.findAllById(list.stream().map(RoomBooking::getMemberId).distinct().toList()).stream()
+                .collect(Collectors.toMap(Member::getId, Function.identity()));
+        return list.stream().map(b -> dto(b, people.containsKey(b.getMemberId()) ? displayName(people.get(b.getMemberId())) : "회원", b.getPurpose(),
+                b.getMemberId().equals(me.getId()), false, now, group)).toList();
     }
 
     /** Officers' queue: undecided requests that have not started, oldest first. */
@@ -126,7 +157,9 @@ public class RoomBookingService {
         List<RoomBooking> list = bookings.findByStatusAndStartAtAfterOrderByCreatedAtAscIdAsc(RoomBooking.Status.REQUESTED, LocalDateTime.now(clock));
         Map<Long, Member> people = members.findAllById(list.stream().map(RoomBooking::getMemberId).distinct().toList()).stream()
                 .collect(Collectors.toMap(Member::getId, Function.identity()));
-        return list.stream().map(b -> dto(b, people.containsKey(b.getMemberId()) ? displayName(people.get(b.getMemberId())) : "회원", b.getPurpose(), false, true, null)).toList();
+        Map<Long, StudyGroup> groupRows = groupsOf(list);
+        return list.stream().map(b -> dto(b, people.containsKey(b.getMemberId()) ? displayName(people.get(b.getMemberId())) : "회원", b.getPurpose(), false, true, null,
+                b.getStudyGroupId() == null ? null : groupRows.get(b.getStudyGroupId()))).toList();
     }
 
     public BookingDto.Booking approve(String managerStudentId, Long bookingId) {
@@ -137,7 +170,8 @@ public class RoomBookingService {
         // An officer may approve their own request: this is a small club and the president books the room too.
         booking.approve(manager.getId(), LocalDateTime.now(clock));
         notifyOwner(booking, "예약이 승인됐습니다: " + when(booking.getStartAt(), booking.getEndAt()));
-        return dto(booking, ownerName(booking), booking.getPurpose(), false, true, null);
+        notifyGroup(booking, "403호 예약이 확정됐어요");
+        return dto(booking, ownerName(booking), booking.getPurpose(), false, true, null, groupOf(booking));
     }
 
     public BookingDto.Booking reject(String managerStudentId, Long bookingId, BookingDto.RejectRequest request) {
@@ -149,7 +183,7 @@ public class RoomBookingService {
         requireUndecidedAndNotStarted(booking);
         booking.reject(manager.getId(), LocalDateTime.now(clock), reason.isEmpty() ? null : reason);
         notifyOwner(booking, "예약 요청이 거절됐습니다: " + when(booking.getStartAt(), booking.getEndAt()) + (reason.isEmpty() ? "" : " (사유: " + reason + ")"));
-        return dto(booking, ownerName(booking), booking.getPurpose(), false, true, null);
+        return dto(booking, ownerName(booking), booking.getPurpose(), false, true, null, groupOf(booking));
     }
 
     /** Every few minutes: requests whose start passed without a decision expire and free their slot. */
@@ -174,7 +208,9 @@ public class RoomBookingService {
         if (!manager && !booking.getStartAt().isAfter(LocalDateTime.now(clock))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 시작한 예약은 취소할 수 없습니다. 운영진에게 문의해 주세요.");
         }
+        boolean wasApproved = booking.getStatus() == RoomBooking.Status.APPROVED;
         booking.cancel();
+        if (wasApproved) notifyGroup(booking, "403호 예약이 취소됐어요");
         if (!owner) notifyOwner(booking, "운영진이 예약을 취소했습니다: " + booking.getStartAt().toLocalDate() + " " + booking.getStartAt().toLocalTime());
     }
 
@@ -247,11 +283,21 @@ public class RoomBookingService {
         if (!booking.getStartAt().isAfter(LocalDateTime.now(clock))) throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 시작 시각이 지난 요청입니다.");
     }
 
-    /** {@code showRequestedAt}: only the owner and officers see when the request was made. */
-    private static BookingDto.Booking dto(RoomBooking b, String name, String purpose, boolean mine, boolean showRequestedAt, LocalDateTime now) {
+    private Map<Long, StudyGroup> groupsOf(List<RoomBooking> list) {
+        List<Long> ids = list.stream().map(RoomBooking::getStudyGroupId).filter(java.util.Objects::nonNull).distinct().toList();
+        return ids.isEmpty() ? Map.of() : groups.findAllById(ids).stream().collect(Collectors.toMap(StudyGroup::getId, Function.identity()));
+    }
+
+    private StudyGroup groupOf(RoomBooking b) {
+        return b.getStudyGroupId() == null ? null : groups.findById(b.getStudyGroupId()).orElse(null);
+    }
+
+    /** {@code showRequestedAt}: only the owner and officers see when the request was made. {@code group}: null unless the viewer may see it. */
+    private static BookingDto.Booking dto(RoomBooking b, String name, String purpose, boolean mine, boolean showRequestedAt, LocalDateTime now, StudyGroup group) {
         // A request whose start has passed no longer holds its slot, so it reads as expired before the job gets to it.
         boolean lapsed = now != null && b.getStatus() == RoomBooking.Status.REQUESTED && !b.getStartAt().isAfter(now);
-        return new BookingDto.Booking(b.getId(), b.getStartAt(), b.getEndAt(), name, purpose, mine, lapsed ? RoomBooking.Status.EXPIRED.name() : b.getStatus().name(), b.getRejectReason(), showRequestedAt ? b.getCreatedAt() : null);
+        return new BookingDto.Booking(b.getId(), b.getStartAt(), b.getEndAt(), name, purpose, mine, lapsed ? RoomBooking.Status.EXPIRED.name() : b.getStatus().name(), b.getRejectReason(), showRequestedAt ? b.getCreatedAt() : null,
+                group == null ? null : group.getId(), group == null ? null : group.getName());
     }
 
     private static String displayName(Member m) {
@@ -274,6 +320,23 @@ public class RoomBookingService {
                 members.findById(ownerId).ifPresent(m -> notifications.notifyBooking(m.getStudentId(), message));
             } catch (RuntimeException ex) {
                 log.warn("Booking notification failed for member {}", ownerId, ex);
+            }
+        });
+    }
+
+    /** Tells the group's other full members (the booker already hears through {@link #notifyOwner}) once the transaction has committed. */
+    private void notifyGroup(RoomBooking booking, String headline) {
+        StudyGroup group = groupOf(booking);
+        if (group == null) return;
+        Set<String> recipients = access.fullMemberIds(group.getId());
+        String actor = members.findById(booking.getMemberId()).map(Member::getStudentId).orElse(null);
+        String url = (group.getKind() == StudyGroup.Kind.CLUB ? "/groups/" : "/study/groups/") + group.getId();
+        String message = group.getName() + " " + headline + ": " + when(booking.getStartAt(), booking.getEndAt());
+        AfterCommit.run(() -> {
+            try {
+                notifications.notifyGroupBooking(recipients, actor, url, message);
+            } catch (RuntimeException ex) {
+                log.warn("Group booking notification failed for group {}", group.getId(), ex);
             }
         });
     }
