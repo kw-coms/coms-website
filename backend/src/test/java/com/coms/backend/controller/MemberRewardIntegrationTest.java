@@ -6,6 +6,7 @@ import com.coms.backend.repository.NotificationRepository;
 import com.coms.backend.security.JwtTokenProvider;
 import com.coms.backend.service.AdminService;
 import com.coms.backend.service.CtfCatalog;
+import com.coms.backend.service.JudgeSolveClient;
 import com.coms.backend.service.MemberAvatarService;
 import com.coms.backend.service.MemberRewardService;
 import com.coms.backend.service.StorageService;
@@ -76,6 +77,7 @@ class MemberRewardIntegrationTest {
     @Autowired MemberAvatarService avatarService;
     @Autowired MemberRewardService rewardService;
     @MockitoBean CtfCatalog catalog;
+    @MockitoBean JudgeSolveClient judge;
 
     Cookie owner;
     Cookie other;
@@ -87,20 +89,71 @@ class MemberRewardIntegrationTest {
         officer = member(OFFICER, "운영진", Member.Role.OFFICER);
     }
 
-    /** The three plain backgrounds and the 29 club identity ones (city-night ... campus-mascots-lawn). */
+    /** (명세 변경) Only these 11 are free; the other club art unlocks with attendance, solved problems and other activity. */
     private static final List<String> FREE_BACKGROUNDS = List.of("bg:plain", "bg:grid", "bg:dots",
-            "bg:city-night", "bg:sunrise", "bg:nebula", "bg:wave", "bg:blossom", "bg:snow", "bg:desk-night",
-            "bg:logo-blueprint", "bg:logo-hologram-desk", "bg:logo-monument-plaza", "bg:logo-neon-clubroom", "bg:logo-pattern-navy", "bg:logo-rooftop-sign",
-            "bg:mascot-a-whiteboard", "bg:mascot-b-trophy", "bg:mascot-c-library", "bg:mascot-group-clubroom", "bg:mascot-trio-rooftop",
-            "bg:char-allnighter", "bg:char-hardware-workbench", "bg:char-senior-seminar",
-            "bg:campus-plaza-cartoon", "bg:campus-plaza-sunset", "bg:campus-plaza-pixel", "bg:campus-plaza-snow",
-            "bg:campus-night", "bg:campus-diorama", "bg:campus-spring", "bg:campus-mascots-lawn");
+            "bg:city-night", "bg:sunrise", "bg:wave", "bg:blossom", "bg:snow", "bg:logo-pattern-navy", "bg:campus-plaza-cartoon", "bg:campus-spring");
 
     @Test void everyFreeBackgroundCanBeEquippedByAnyMember() throws Exception {
         for (String id : FREE_BACKGROUNDS) {
             equip(owner, "[]", id).andExpect(status().isOk()).andExpect(jsonPath("$.background").value(id));
         }
         equip(owner, "[]", "bg:city-nigh").andExpect(status().isBadRequest());
+        // (명세 변경) Art that was free before now needs its condition.
+        equip(owner, "[]", "bg:desk-night").andExpect(status().isBadRequest());
+    }
+
+    @Test void attendanceUnlocksBackgroundsByCount() throws Exception {
+        checkIns(5);
+        mvc.perform(get("/api/members/me/rewards").cookie(owner))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:logo-monument-plaza')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:campus-plaza-snow')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:campus-plaza-sunset')].unlocked").value(false))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:campus-plaza-sunset')].progress.current").value(5))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:campus-plaza-sunset')].progress.target").value(20));
+        equip(owner, "[]", "bg:campus-plaza-snow").andExpect(status().isOk()).andExpect(jsonPath("$.background").value("bg:campus-plaza-snow"));
+        equip(owner, "[]", "bg:campus-plaza-sunset").andExpect(status().isBadRequest());
+    }
+
+    @Test void solvedAlgorithmProblemsUnlockBackgroundsAndBadges() throws Exception {
+        when(judge.solvedCount(OWNER)).thenReturn(30);
+        mvc.perform(get("/api/members/me/rewards").cookie(owner))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:campus-plaza-pixel')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:desk-night')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:logo-blueprint')].unlocked").value(false))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:logo-blueprint')].progress.current").value(30))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:logo-blueprint')].progress.target").value(50))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:logo-blueprint')].kind").value("ALGO"))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'algo-count:10')].unlocked").value(true))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'algo-count:10')].artKey").value("badge:algo-count:10"))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'algo-count:50')].unlocked").value(false));
+        equip(owner, "[\"algo-count:10\"]", "bg:desk-night").andExpect(status().isOk());
+        equip(owner, "[]", "bg:logo-blueprint").andExpect(status().isBadRequest());
+    }
+
+    @Test void whenTheRunnerIsUnavailableAlgorithmArtIsLockedAndNothingFails() throws Exception {
+        // JudgeSolveClient answers 0 (no socket, no cached count) rather than throwing.
+        when(judge.solvedCount(anyString())).thenReturn(0);
+        mvc.perform(get("/api/members/me/rewards").cookie(owner)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.rewards[?(@.id == 'bg:campus-plaza-pixel')].unlocked").value(false))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'algo-count:10')].progress.current").value(0));
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other)).andExpect(status().isOk());
+    }
+
+    @Test void aBackgroundThatIsLockedAgainFallsBackToThePlainOneOnTheProfileAndRewardsPage() throws Exception {
+        when(judge.solvedCount(OWNER)).thenReturn(30);
+        equip(owner, "[]", "bg:desk-night").andExpect(status().isOk());
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(owner)).andExpect(jsonPath("$.background.id").value("bg:desk-night"));
+        when(judge.solvedCount(OWNER)).thenReturn(0);
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(owner)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.background.id").value("bg:plain"));
+        mvc.perform(get("/api/members/me/rewards").cookie(owner)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.background").value("bg:plain"));
+    }
+
+    private void checkIns(int count) {
+        for (int i = 1; i <= count; i++)
+            jdbc.sql("INSERT INTO attendance_records (session_id, student_id, member_name, checked_at, status, source) VALUES (:session, :id, '보상 주인', :at, 'PRESENT', 'CODE')")
+                    .param("session", 2000 + i).param("id", OWNER).param("at", Timestamp.valueOf(LocalDateTime.of(2026, 5, i, 19, 0))).update();
     }
 
     @Test void aNewMemberHasOnlyTheFreeBackgroundsAndSeesHowFarEachRewardIs() throws Exception {
