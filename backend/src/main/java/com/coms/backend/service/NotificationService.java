@@ -816,11 +816,10 @@ public class NotificationService {
     }
 
     public NotificationResponse markRead(String studentId, Long id) {
+        // Someone else's notification answers exactly like a missing one, so ids cannot be probed.
         Notification notification = notificationRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (!notification.getRecipientStudentId().equals(studentId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        }
+                .filter(found -> found.getRecipientStudentId().equals(studentId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "알림을 찾을 수 없습니다."));
         if (notification.getReadAt() == null) {
             notification.markRead();
         }
