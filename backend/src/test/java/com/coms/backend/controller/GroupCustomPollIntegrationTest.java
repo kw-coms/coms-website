@@ -45,6 +45,7 @@ class GroupCustomPollIntegrationTest {
     @Autowired JwtTokenProvider tokens;
     @Autowired MemberRepository members;
     @Autowired NotificationRepository notifications;
+    @Autowired com.coms.backend.service.CalendarFeedService feeds;
     @Autowired com.coms.backend.service.MeetingPollService polls;
     @Autowired com.coms.backend.repository.GroupEventRepository eventRows;
     @Autowired com.coms.backend.repository.StudyGroupMemberRepository memberRows;
@@ -163,8 +164,9 @@ class GroupCustomPollIntegrationTest {
         mvc.perform(get("/api/study-groups/{id}/events", id).cookie(cookie(OTHER))).andExpect(status().isNotFound());
         assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(MEMBER))
                 .anyMatch(n -> n.getType() == Notification.Type.STUDY_ACTIVITY && n.getMessage().contains("다음 모임"));
-        // a CLUB has no rounds
-        mvc.perform(get("/api/study-groups/{id}/sessions", id).cookie(cookie(LEADER))).andExpect(status().isNotFound());
+        // 명세 변경: a CLUB gets a round for the confirmed meeting too, so attendance works
+        mvc.perform(get("/api/study-groups/{id}/sessions", id).cookie(cookie(LEADER))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
     }
 
     @Test void confirmingAStudyPollAlsoCreatesTheRound() throws Exception {
@@ -367,6 +369,65 @@ class GroupCustomPollIntegrationTest {
                 .andExpect(status().isOk());
         mvc.perform(get("/api/study-groups/{id}/events", id).cookie(cookie(LEADER))).andExpect(jsonPath("$[0].startsAt").value(moved + "T10:30:00"))
                 .andExpect(jsonPath("$[0].title").value("옮긴 회차"));
+    }
+
+    /** Creates a group, a poll with one day, confirms 19:30 at 동아리방 and returns {groupId, roundId}. */
+    private long[] confirmed(String kind, LocalDate day) throws Exception {
+        long id = id(open(OFFICER, kind, true, "{\"leaderStudentId\":\"" + LEADER + "\",\"joinMode\":\"OPEN\",\"place\":\"동아리방\"}"));
+        join(id, MEMBER, null).andExpect(status().isOk());
+        long pollId = body(mvc.perform(post("/api/study-groups/{id}/polls", id).cookie(cookie(LEADER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"다음 모임\",\"dates\":[\"" + day + "\"],\"startMinute\":1080,\"endMinute\":1260}"))
+                .andExpect(status().isCreated())).get("poll").get("id").asLong();
+        mvc.perform(post("/api/study-groups/{id}/polls/{p}/confirm", id, pollId).cookie(cookie(LEADER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"" + day + "\",\"startMinute\":1170}")).andExpect(status().isCreated());
+        long round = body(mvc.perform(get("/api/study-groups/{id}/sessions", id).cookie(cookie(LEADER)))).get(0).get("id").asLong();
+        return new long[]{id, round};
+    }
+
+    @Test void aConfirmedClubMeetingIsInTheMembersFeedButNotOutsidersOrThePublicFeed() throws Exception {
+        LocalDate day = LocalDate.now().plusDays(3);
+        long club = confirmed("CLUB", day)[0];
+        String feed = feeds.memberFeed(feeds.rotate(MEMBER)).orElseThrow();
+        String stamp = day.toString().replace("-", "");
+        assertThat(feed).contains("SUMMARY:[그룹] 다음 모임", "DTSTART;TZID=Asia/Seoul:" + stamp + "T193000",
+                "DTEND;TZID=Asia/Seoul:" + stamp + "T213000", "LOCATION:동아리방")
+                .containsOnlyOnce("SUMMARY:[그룹] 다음 모임").doesNotContain("UID:study-");
+        assertThat(feeds.memberFeed(feeds.rotate(LEADER)).orElseThrow()).contains("UID:group-event-");
+        assertThat(feeds.memberFeed(feeds.rotate(OTHER)).orElseThrow()).doesNotContain("다음 모임");
+        assertThat(feeds.memberFeed(feeds.rotate(ASSOCIATE)).orElseThrow()).doesNotContain("다음 모임");
+        assertThat(feeds.publicFeed()).doesNotContain("다음 모임");
+        assertThat(club).isPositive();
+    }
+
+    @Test void aConfirmedStudyMeetingAppearsOnceAsATimedEvent() throws Exception {
+        String feed = feeds.memberFeed(feeds.rotate(MEMBER)).orElseGet(() -> "");
+        assertThat(feed).doesNotContain("다음 모임");
+        confirmed("STUDY", LocalDate.now().plusDays(3));
+        feed = feeds.memberFeed(feeds.rotate(MEMBER)).orElseThrow();
+        assertThat(feed).containsOnlyOnce("다음 모임").contains("UID:group-event-").doesNotContain("UID:study-").contains("T193000");
+    }
+
+    @Test void clubLeaderRunsAttendanceAndAMemberChecksIn() throws Exception {
+        long[] ids = confirmed("CLUB", LocalDate.now().plusDays(3));
+        long group = ids[0];
+        long round = ids[1];
+        JsonNode view = body(mvc.perform(get("/api/study-groups/{id}/sessions/{s}", group, round).cookie(cookie(LEADER))).andExpect(status().isOk()));
+        LocalDate today = LocalDate.now();
+        mvc.perform(put("/api/study-groups/{id}/sessions/{s}", group, round).cookie(cookie(LEADER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"" + today + "\",\"topic\":\"다음 모임\",\"version\":" + view.get("version").asLong() + "}"))
+                .andExpect(status().isOk());
+        String code = body(mvc.perform(post("/api/study-groups/{id}/sessions/{s}/attendance/open", group, round).cookie(cookie(LEADER))
+                .header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content("{\"minutes\":30}")).andExpect(status().isOk()))
+                .get("attendanceCode").asText();
+        mvc.perform(post("/api/attendance/check-in").cookie(cookie(OTHER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\"}")).andExpect(status().isNotFound());
+        mvc.perform(post("/api/attendance/check-in").cookie(cookie(MEMBER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\"}")).andExpect(status().isOk());
+        mvc.perform(get("/api/study-groups/{id}/sessions/{s}/attendance/roster", group, round).cookie(cookie(LEADER))).andExpect(status().isOk());
+        // an outsider is refused, and materials stay closed to CLUB groups
+        mvc.perform(get("/api/study-groups/{id}/sessions/{s}/attendance/roster", group, round).cookie(cookie(OTHER))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/study-groups/{id}/attendance/rates", group).cookie(cookie(OTHER))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/files").param("studyGroupId", String.valueOf(group)).cookie(cookie(MEMBER))).andExpect(status().isNotFound());
     }
 
     @Test void aRoundTiedToAConfirmedMeetingIsHiddenFromAndLockedAgainstOutsideOfficers() throws Exception {

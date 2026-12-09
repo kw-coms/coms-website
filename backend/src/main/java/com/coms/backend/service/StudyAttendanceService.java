@@ -47,7 +47,7 @@ public class StudyAttendanceService {
 
     @Transactional(readOnly = true)
     public List<StudyAttendanceDto.Session> list(Long groupId, String actor) {
-        StudyGroup group = access.requireStudy(groupId);
+        StudyGroup group = access.requireGroup(groupId);
         boolean manager = access.requireParticipantAndCheckManager(group, actor);
         Set<Long> linked = groupEvents.findByGroupIdAndStudySessionIdIsNotNull(groupId).stream().map(GroupEvent::getStudySessionId).collect(Collectors.toSet());
         boolean member = access.isApprovedMember(groupId, actor);
@@ -57,7 +57,7 @@ public class StudyAttendanceService {
 
     @Transactional(readOnly = true)
     public StudyAttendanceDto.Session get(Long groupId, Long sessionId, String actor) {
-        StudyGroup group = access.requireStudy(groupId);
+        StudyGroup group = access.requireGroup(groupId);
         boolean manager = access.requireParticipantAndCheckManager(group, actor);
         return view(require(groupId, sessionId, actor), group, manager);
     }
@@ -107,7 +107,7 @@ public class StudyAttendanceService {
     }
 
     public StudyAttendanceDto.Session close(Long groupId, Long sessionId, String actor) {
-        access.lockGroup(groupId);
+        access.lockAnyGroup(groupId);
         StudyGroup group = access.requireManager(groupId, actor);
         StudySession round = require(groupId, sessionId, actor);
         AttendanceSession session = attendanceSessions.findByStudySessionId(round.getId())
@@ -118,7 +118,7 @@ public class StudyAttendanceService {
 
     public StudyAttendanceDto.Roster mark(Long groupId, Long sessionId, String studentId,
                                           StudyAttendanceDto.Mark mark, String actor) {
-        StudyGroup group = access.lockGroup(groupId);
+        StudyGroup group = access.lockAnyGroup(groupId);
         access.requireManager(groupId, actor);
         StudySession round = require(groupId, sessionId, actor);
         requireAttendanceDate(round);
@@ -141,7 +141,7 @@ public class StudyAttendanceService {
 
     @Transactional(readOnly = true)
     public StudyAttendanceDto.Roster roster(Long groupId, Long sessionId, String actor) {
-        access.requireStudy(groupId);
+        access.requireGroup(groupId);
         access.requireParticipant(groupId, actor);
         StudySession round = require(groupId, sessionId, actor);
         Optional<AttendanceSession> check = attendanceSessions.findByStudySessionId(round.getId());
@@ -167,7 +167,7 @@ public class StudyAttendanceService {
 
     @Transactional(readOnly = true)
     public List<StudyAttendanceDto.Rate> rates(Long groupId, String actor) {
-        access.requireStudy(groupId);
+        access.requireGroup(groupId);
         access.requireManager(groupId, actor);
         List<StudySession> rounds = sessions.findByGroupIdOrderByRoundNoAsc(groupId);
         Map<Long, AttendanceSession> opened = attendanceSessions.findByStudySessionIdIn(rounds.stream().map(StudySession::getId).toList())
@@ -220,7 +220,7 @@ public class StudyAttendanceService {
     }
 
     private StudyGroup lockGroupForRoundChanges(Long groupId, String actor) {
-        StudyGroup group = access.lockGroup(groupId);
+        StudyGroup group = access.lockAnyGroup(groupId);
         access.requireManager(groupId, actor);
         if (group.getStatus() != StudyGroup.Status.RECRUITING && group.getStatus() != StudyGroup.Status.ACTIVE) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "모집 중이거나 진행 중인 스터디에서만 회차를 수정하거나 출석을 열 수 있습니다.");

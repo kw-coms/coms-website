@@ -85,10 +85,8 @@ public class GroupScheduleService {
         event.setPlace(blank(write.place()) ? group.getPlace() : write.place().trim());
         event.setSourcePollId(pollId);
         events.saveAndFlush(event);
-        if (group.getKind() == StudyGroup.Kind.STUDY) {
-            event.setStudySessionId(rounds.create(groupId, new StudyAttendanceDto.Write(write.date(), event.getTitle(), null, null), actor).id());
-            events.saveAndFlush(event);
-        }
+        event.setStudySessionId(rounds.create(groupId, new StudyAttendanceDto.Write(write.date(), event.getTitle(), null, null), actor).id());
+        events.saveAndFlush(event);
         // Same audience as reading the schedule: APPROVED members whose account is still a full member.
         String url = (group.getKind() == StudyGroup.Kind.CLUB ? "/groups/" : "/study/groups/") + groupId;
         notifications.notifyStudyMembersAt(access.fullMemberIds(groupId), actor, url, group.getName() + " 다음 모임이 정해졌습니다: "
