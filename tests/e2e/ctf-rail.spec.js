@@ -58,14 +58,12 @@ for (const width of [1440, 390]) {
     await page.keyboard.press('Enter')
     expect((await download).suggestedFilename()).toBe('notes.txt')
 
-    await page.screenshot({ path: `/private/tmp/claude-501/s/533426589858/scratchpad/learn/ctfrail/problem-${width}.png`, fullPage: false })
     const tabs = page.getByRole('navigation', { name: '문제 메뉴' })
     await tabs.getByRole('link', { name: '풀이' }).click()
     await expect(page.getByText('첫 줄을 읽는다.')).toBeVisible()
     await expect(page.getByText('푼 회원의 풀이 공유는 곧 열려요')).toBeVisible()
     await tabs.getByRole('link', { name: '질문' }).click()
     await expect(page.getByRole('button', { name: '질문 보기' })).toBeVisible()
-    await page.screenshot({ path: `/private/tmp/claude-501/s/533426589858/scratchpad/learn/ctfrail/rail-${width}.png`, fullPage: true })
 
     // An unsolved challenge keeps the write-up closed and shows the empty first blood.
     await page.goto('/study/ctf/2/writeup')
@@ -113,6 +111,5 @@ for (const width of [1440, 390]) {
     await expect.poll(titles).toEqual(['가상 암호 B'])
     await expect(page).toHaveURL(/nobody=1/)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-    await page.screenshot({ path: `/private/tmp/claude-501/s/533426589858/scratchpad/learn/ctfrail/catalog-${width}.png`, fullPage: true })
   })
 }
