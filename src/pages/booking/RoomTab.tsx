@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Clock } from 'lucide-react'
 import ErrorState from '../../components/common/ErrorState'
 import { showToast } from '../../components/common/Toast'
 import { confirmDialog, promptDialog } from '../../components/common/ConfirmDialog'
 import {
-  approveRoomBooking, blockRoom, bookRoom, cancelRoomBooking, getRoomSchedule, listPendingRoomBookings, rejectRoomBooking, unblockRoom,
+  approveRoomBooking, blockRoom, bookRoom, cancelRoomBooking, getRoomSchedule, listLedGroups, listPendingRoomBookings, rejectRoomBooking, unblockRoom,
   type RoomBlock, type RoomBooking, type RoomBookingStatus,
 } from '../../services/bookingApi'
 import {
@@ -27,12 +28,18 @@ export default function RoomTab({ manager }: { manager: boolean }) {
   const [pick, setPick] = useState<string | null>(null)
   const [minutes, setMinutes] = useState(60)
   const [purpose, setPurpose] = useState('')
+  const [params] = useSearchParams()
+  // '' = the member themself; otherwise the id of a group they lead. /booking?group=<id> preselects it.
+  const [subject, setSubject] = useState(() => params.get('group') ?? '')
   const reqFrom = scheduleFrom(from, today, manager)
   const reqDays = 7 - minutesBetween(from, reqFrom) / 1440
   const query = useQuery({ queryKey: ['booking', 'room', reqFrom, reqDays], queryFn: () => getRoomSchedule(reqFrom, reqDays),
     // Decisions and expiries show up without a reload; a hidden tab does not poll.
     refetchInterval: () => (document.visibilityState === 'visible' ? 60_000 : false),
   })
+  const led = useQuery({ queryKey: ['booking', 'room', 'groups'], queryFn: listLedGroups, staleTime: 60_000 })
+  const ledGroups = led.data ?? []
+  const subjectId = ledGroups.some((g) => String(g.id) === subject) ? Number(subject) : undefined
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(from, i)), [from])
   // The server accepts only a start strictly after now, so a slot that has begun is no longer offered.
   const nowMinute = seoulMinute()
@@ -103,9 +110,17 @@ export default function RoomTab({ manager }: { manager: boolean }) {
         <form className="bk-pick" aria-label="예약 요청하기" onSubmit={(event) => {
           event.preventDefault()
           if (pick <= seoulMinute()) { setPick(null); showToast({ message: '이미 시작한 시간은 요청할 수 없습니다. 다른 시간을 골라 주세요.', tone: 'error' }); return }
-          book.mutate({ startAt: `${pick}:00`, endAt: `${addMinutes(pick, length)}:00`, purpose: purpose.trim() })
+          book.mutate({ startAt: `${pick}:00`, endAt: `${addMinutes(pick, length)}:00`, purpose: purpose.trim(), groupId: subjectId })
         }}>
           <p className="font-bold">{pick.slice(5, 10).replace('-', '/')} {timeOf(pick)}부터 {timeOf(addMinutes(pick, length))}까지</p>
+          {ledGroups.length > 0 && (
+            <label className="bk-field">예약 주체
+              <select className="ui-field" value={subjectId ?? ''} onChange={(event) => setSubject(event.target.value)}>
+                <option value="">나</option>
+                {ledGroups.map((g) => <option key={g.id} value={g.id}>{g.name} ({g.kind === 'CLUB' ? '소모임' : '스터디'})</option>)}
+              </select>
+            </label>
+          )}
           <label className="bk-field">길이
             <select className="ui-field" value={length} onChange={(event) => setMinutes(Number(event.target.value))}>
               {lengths.map((m) => <option key={m} value={m}>{lengthLabel(m)}</option>)}
@@ -145,7 +160,7 @@ export default function RoomTab({ manager }: { manager: boolean }) {
             {mineThisWeek.map((b) => (
               <li key={b.id} className="bk-line">
                 <span>
-                  {b.startAt.slice(5, 10).replace('-', '/')} {timeOf(b.startAt)}~{timeOf(b.endAt)}{b.purpose ? ` · ${b.purpose}` : ''}{' '}
+                  {b.startAt.slice(5, 10).replace('-', '/')} {timeOf(b.startAt)}~{timeOf(b.endAt)}{b.purpose ? ` · ${b.purpose}` : ''}{b.groupName ? ` · ${b.groupName}` : ''}{' '}
                   <span className={`bk-chip${b.status === 'REQUESTED' || b.status === 'APPROVED' ? '' : ' bk-chip-muted'}`}>{STATUS_TEXT[b.status]}</span>
                   {b.status === 'REJECTED' && b.rejectReason ? ` · 사유: ${b.rejectReason}` : ''}
                 </span>
@@ -188,7 +203,7 @@ function PendingQueue({ onChanged, fail }: { onChanged: () => void; fail: (err: 
       <ul className="mt-2 grid gap-2">
         {list.map((b) => (
           <li key={b.id} className="bk-line">
-            <span>{b.name ?? '회원'} · {b.startAt.slice(5, 10).replace('-', '/')} {timeOf(b.startAt)}~{timeOf(b.endAt)}{b.purpose ? ` · ${b.purpose}` : ''}</span>
+            <span>{b.name ?? '회원'}{b.groupName ? ` (${b.groupName})` : ''} · {b.startAt.slice(5, 10).replace('-', '/')} {timeOf(b.startAt)}~{timeOf(b.endAt)}{b.purpose ? ` · ${b.purpose}` : ''}</span>
             <span className="flex gap-2">
               <button type="button" className="apple-action min-h-11 px-3 text-sm" disabled={approve.isPending} onClick={() => approve.mutate(b.id)}>승인 {b.name} {slotName(b)}</button>
               <button type="button" className="apple-action-secondary min-h-11 px-3 text-sm" disabled={reject.isPending} onClick={() => askReject(b)}>거절 {b.name} {slotName(b)}</button>

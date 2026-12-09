@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { listGroupRoomBookings, type RoomBooking, type RoomBookingStatus } from '../../../services/bookingApi'
 import ErrorState from '../../../components/common/ErrorState'
 import { useAuth } from '../../../contexts/useAuth'
 import {
@@ -92,6 +93,23 @@ function PollForm({ group, onDone }: { group: GroupView; onDone: () => void }) {
   </form>
 }
 
+const BOOKING_STATE: Record<RoomBookingStatus, string> = { REQUESTED: '승인 대기', APPROVED: '확정', REJECTED: '거절됨', CANCELLED: '취소', EXPIRED: '만료' }
+
+/** The group's upcoming 403호 bookings; the leader gets a shortcut to book one. */
+function RoomBookings({ group, leader, ended }: { group: GroupView; leader: boolean; ended: boolean }) {
+  const { user } = useAuth()
+  const bookings = useQuery({ queryKey: ['booking', 'room', 'group', group.id, user?.studentId], queryFn: () => listGroupRoomBookings(group.id), retry: false })
+  return <section className="study-group-panel" aria-labelledby="group-room-bookings"><h2 id="group-room-bookings">403호 예약</h2>
+    {bookings.isPending && <p role="status">예약을 불러오는 중…</p>}
+    {bookings.isError && <ErrorState title="예약을 불러오지 못했습니다." onRetry={() => void bookings.refetch()} />}
+    {bookings.isSuccess && bookings.data.length === 0 && <p>예정된 403호 예약이 없습니다.</p>}
+    <ul className="study-group-materials">{bookings.data?.map((item: RoomBooking) => <li key={item.id}><div>
+      <strong>{when(item.startAt)}~{item.endAt.slice(11, 16)}</strong>
+      <p>{BOOKING_STATE[item.status]}{item.purpose ? ` · ${item.purpose}` : ''}{item.name ? ` · ${item.name}` : ''}</p></div></li>)}</ul>
+    {leader && !ended && <Link className="apple-action-secondary" to={`/booking?group=${group.id}`}>403호 예약하기</Link>}
+  </section>
+}
+
 export function SchedulePanel({ group }: { group: GroupView }) {
   const { user } = useAuth()
   const client = useQueryClient()
@@ -110,6 +128,7 @@ export function SchedulePanel({ group }: { group: GroupView }) {
       <ul className="study-group-materials">{events.data?.map((item: GroupEvent) => <li key={item.id}><div><strong>{item.title}</strong><p>{when(item.startsAt)}{item.place ? ` · ${item.place}` : ''}</p></div></li>)}</ul>
       {group.onlineUrl && <p>온라인: <a href={group.onlineUrl} target="_blank" rel="noopener noreferrer">{group.onlineUrl}</a></p>}
     </section>
+    <RoomBookings group={group} leader={leader} ended={ended} />
     {leader && !ended && <PollForm group={group} onDone={refresh} />}
     <section className="study-group-panel"><h2>날짜 투표</h2>
       {polls.isPending && <p role="status">투표를 불러오는 중…</p>}
