@@ -162,7 +162,7 @@ test('community post detail has no serious or critical accessibility violations'
 })
 
 // Tab and Shift+Tab cycle inside the two modal dialogs, Escape closes from any field, and focus returns to the opener.
-for (const [name, opener, dialogName] of [['report dialog', '신고', '게시글 신고'], ['confirm dialog', '삭제', '게시글을 삭제하시겠습니까?']]) {
+for (const [name, opener] of [['report dialog', '신고'], ['confirm dialog', '삭제']]) {
   test(`community ${name} traps Tab, closes with Escape and returns focus`, async ({ page }) => {
     await mockAdminApis(page)
     await mockCommunity(page)

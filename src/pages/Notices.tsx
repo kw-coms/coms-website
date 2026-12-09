@@ -412,8 +412,8 @@ function NoticeBoard() {
       })
       .catch((err) => {
         if (!mounted) return
-        if (err?.status === 404) navigate('/notices', { replace: true })
-        else setDetailError(err || new Error())
+        if (err?.status === 404 || err?.status === 410) navigate('/notices', { replace: true })
+        else setDetailError(err?.message || '잠시 후 다시 시도해 주세요.')
       })
     return () => { mounted = false }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -818,7 +818,7 @@ function NoticeBoard() {
         )}
 
         {!!urlId && !selectedNotice && visibleMode === 'list' && detailError && (
-          <ErrorState className="m-3 sm:m-6" title="공지를 불러오지 못했습니다." message={detailError.message} onRetry={() => { setDetailError(null); setDetailRetry((n) => n + 1) }} />
+          <ErrorState className="m-3 sm:m-6" title="공지를 불러오지 못했습니다." message={<>{detailError} <Link to="/notices" className="font-bold underline">목록으로</Link></>} onRetry={() => { setDetailError(null); setDetailRetry((n) => n + 1) }} />
         )}
 
         {!!urlId && !selectedNotice && visibleMode === 'list' && !detailError && (

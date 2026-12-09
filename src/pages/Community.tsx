@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useScrollReveal } from '../hooks/useScrollReveal'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { confirmEditorLeave } from '../hooks/useEditorDraft'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
 } from 'lucide-react'
@@ -213,8 +213,8 @@ export default function Community({ onBack }: { onBack: () => void }) {
       })
       .catch((err) => {
         if (!mounted) return
-        if (err?.status === 404) navigate('/community', { replace: true })
-        else { setDetailError(err || new Error()); setMode('detail') }
+        if (err?.status === 404 || err?.status === 410) navigate('/community', { replace: true })
+        else { setDetailError(err?.message || '잠시 후 다시 시도해 주세요.'); setMode('detail') }
       })
       .finally(() => { if (mounted) setDetailLoading(false) })
     return () => { mounted = false }
@@ -567,7 +567,7 @@ export default function Community({ onBack }: { onBack: () => void }) {
         )}
 
         {mode === 'detail' && detailError && !detailLoading && (
-          <ErrorState className="m-4 sm:m-8" title="글을 불러오지 못했습니다." message={detailError.message} onRetry={() => setDetailRetry((n) => n + 1)} />
+          <ErrorState className="m-4 sm:m-8" title="글을 불러오지 못했습니다." message={<>{detailError} <Link to="/community" className="font-bold underline">목록으로</Link></>} onRetry={() => setDetailRetry((n) => n + 1)} />
         )}
 
         {mode === 'detail' && !(detailError && !detailLoading) && (

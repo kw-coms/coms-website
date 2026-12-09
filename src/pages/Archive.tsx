@@ -1,6 +1,6 @@
 import PageHeading from '../components/PageHeading'
 import { useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { confirmDialog } from '../components/common/ConfirmDialog'
 import AuthorChangeDialog from '../components/common/AuthorChangeDialog'
 import { canEditArchive } from '../utils/contentEditing'
@@ -272,7 +272,7 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
         {view === 'edit' && detailFile && canEdit(detailFile) && <WriteForm key={detailFile.id} initialFile={detailFile} onCancel={() => setEditingId(null)} onSave={handleSave} />}
 
         {view === 'list' && routeFileId !== null && loadFailed && (
-          <ErrorState className="m-4 sm:m-8" title="자료를 불러오지 못했습니다." message={error} onRetry={() => loadFiles()} />
+          <ErrorState className="m-4 sm:m-8" title="자료를 불러오지 못했습니다." message={<>{error} <Link to="/resources" className="font-bold underline">목록으로</Link></>} onRetry={() => loadFiles()} />
         )}
 
         {view === 'list' && !(routeFileId !== null && loadFailed) && (

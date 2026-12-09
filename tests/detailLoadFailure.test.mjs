@@ -20,7 +20,7 @@ const calls = []
 globalThis.fetch = async (url) => {
   const path = String(url)
   calls.push(path)
-  if (/\/api\/(notices|community\/posts)\/\d+$/.test(path) || (detailStatus === 500 && path === '/api/files')) {
+  if (/\/api\/(notices|community\/posts)\/\d+$/.test(path) || ([403, 500].includes(detailStatus) && path === '/api/files')) {
     if (detailStatus === 200) return Response.json({ id: 5, title: '불러온 글', content: '본문', category: 'GENERAL', createdAt: '2026-06-18T08:00:00' })
     return Response.json({ message: 'x' }, { status: detailStatus })
   }
@@ -55,11 +55,24 @@ for (const [entry, list] of [['/community/5', '/community'], ['/notices/5', '/no
   await mount(entry)
   assert.equal(path(), list, `${entry}: a 404 goes back to the list`)
 
+  if (entry !== '/resources/5') { // the archive has no per-file request: its list is what fails
+    detailStatus = 410
+    await mount(entry)
+    assert.equal(path(), list, `${entry}: a 410 goes back to the list like a 404`)
+  }
+
+  detailStatus = 403
+  await mount(entry)
+  assert.equal(path(), undefined, `${entry}: a 403 stays on the page`)
+  assert.ok(host.querySelector('.coms-error-state'), `${entry}: a 403 shows the error state`)
+  assert.equal(host.querySelector(`.coms-error-state a[href="${list}"]`)?.textContent, '목록으로', `${entry}: the error state links back to the list`)
+
   detailStatus = 500
   await mount(entry)
   assert.equal(path(), undefined, `${entry}: a 500 stays on the page`)
   assert.ok(host.querySelector('.coms-error-state'), `${entry}: a 500 shows the error state`)
   assert.ok(retryButton(), `${entry}: the error state offers a retry`)
+  assert.ok(host.querySelector(`.coms-error-state a[href="${list}"]`), `${entry}: a 500 also links back to the list`)
 
   detailStatus = 200
   calls.length = 0

@@ -246,6 +246,9 @@ export default function AskWidget() {
     const onObstacles = () => {
       resize?.disconnect()
       document.querySelectorAll(ASK_OBSTACLE_SELECTOR).forEach((element) => resize?.observe(element))
+      // The footer controls sit in the page flow: when content above them grows or shrinks they
+      // move without changing size. The page's own height changes then, and only then.
+      resize?.observe(document.body)
       positionTrigger()
     }
     window.addEventListener(ASK_OBSTACLES_EVENT, onObstacles)
