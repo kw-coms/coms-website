@@ -16,7 +16,8 @@ const DIFFICULTY = ['매우 쉬운 난이도', '쉬운 난이도', '보통 난�
 function PathBody({ id }: { id: string }) {
   const path = findPath(id)!
   const { memberId } = useViewer()
-  const { byCourse } = useAllProgress()
+  const { query, byCourse } = useAllProgress()
+  const waiting = Boolean(memberId) && query.isPending
   const ctf = useCtf()
   const ratings = useUnitRatings()
   const totals = pathTotals(path.courses, ctf.all)
@@ -70,10 +71,10 @@ function PathBody({ id }: { id: string }) {
                 const study = findStudy(unit)!
                 const meta = UNITS[unit]
                 const done = memberId ? byCourse?.[unit] : null
-                const finished = unitPercent(unit, done) === 100
-                const started = isUnitStarted(unit, done)
-                const label = finished ? '복습하기' : started ? '이어서 학습하기' : '시작하기'
-                const next = nextItem(unit, done)
+                const finished = !waiting && unitPercent(unit, done) === 100
+                const started = !waiting && isUnitStarted(unit, done)
+                const label = waiting ? '불러오는 중…' : finished ? '복습하기' : started ? '이어서 학습하기' : '시작하기'
+                const next = waiting ? null : nextItem(unit, done)
                 return <li key={unit} className={finished ? 'path-card is-done' : 'path-card'} aria-label={`${index + 1}번째 Unit`}>
                   <div className="path-card-top">
                     <span className="path-card-label">{TIER_LABELS[meta.tier]} · {path.title}</span>

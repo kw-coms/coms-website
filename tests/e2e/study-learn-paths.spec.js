@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { asMember, mockOptionalApis } from './visualSupport.js'
 
-const SHOTS = '/private/tmp/claude-501/s/533426589858/scratchpad/learn/learn-path-unit'
 const ctf = [
   { id: 'web-1', number: 4001, title: '쿠키 속의 관리자', category: 'WEB', difficulty: 'BEGINNER', points: 100, summary: '', solvedCount: 3, tier: 3 },
   { id: 'web-2', number: 4002, title: '숨은 파라미터', category: 'WEB', difficulty: 'BEGINNER', points: 100, summary: '', solvedCount: 1, tier: 4 },
@@ -51,7 +50,6 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       expect(titles).toEqual(['웹 기초', 'Python 기초', 'C 기초', '앱 기초', 'SQL 기초', 'Java 기초'])
       await noOverflow(page)
       if (phone) expect(await page.locator('.path-strip').evaluate((el) => getComputedStyle(el).flexDirection)).toBe('column')
-      await page.screenshot({ path: `${SHOTS}/path-${viewport.width}.png`, fullPage: true })
       await page.getByRole('link', { name: /시작하기 웹 기초/ }).click()
       await expect(page).toHaveURL(/\/study\/units\/web$/)
       await expect(page.getByRole('heading', { level: 1, name: '웹 기초' })).toBeVisible()
@@ -68,32 +66,48 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(page.locator('.unit-list ol li').first()).toContainText('0. 시작하기')
       await expect(page.getByRole('radio')).toHaveCount(0)
       await noOverflow(page)
-      await page.screenshot({ path: `${SHOTS}/unit-guest-${viewport.width}.png`, fullPage: true })
     })
 
     test('a member sees progress, the next item and can rate only after half the chapters', async ({ page }) => {
       await mockCommon(page, { member: true, progress: [{ courseId: 'sql', chapters: ['start', 'read'], practices: [] }] })
       await page.goto('/study/units/sql')
       await expect(page.getByText('% 진행중')).toBeVisible()
-      await expect(page.getByText('50% 이상 학습하면 평점을 남길 수 있어요')).toBeVisible()
+      await expect(page.getByText('강의를 절반 이상 들으면 평점을 남길 수 있어요. 지금 강의 2/')).toBeVisible()  // (명세 변경: 리뷰 반영)
       await expect(page.getByRole('radio', { name: '8점' })).toBeDisabled()
       await expect(page.getByRole('link', { name: '이어서 학습하기' })).toHaveAttribute('href', '/study/sql#join')
       await expect(page.locator('.unit-row-state--done')).toHaveCount(2)
       await noOverflow(page)
-      await page.screenshot({ path: `${SHOTS}/unit-member-${viewport.width}.png`, fullPage: true })
     })
 
-    test('rating: pick, change, clear; finished unit offers review', async ({ page }) => {
+    test('rating: arrows only move, one save, clear; server message on 409', async ({ page }) => {
       await mockCommon(page, { member: true, progress: [{ courseId: 'web', chapters: ['start', 'html', 'css', 'js', 'project', 'next'], practices: [] }], ratings: [{ id: 'web', average: 8, count: 3 }] })
+      const puts = []
+      page.on('request', (request) => { if (request.method() === 'PUT' && request.url().includes('/api/ratings/UNIT/')) puts.push(request.postDataJSON().score) })
       await page.goto('/study/units/web')
       await expect(page.getByRole('link', { name: '복습하기' })).toBeVisible()
-      await page.getByRole('radio', { name: '9점' }).click()
-      await expect(page.getByText('내 평점 9점')).toBeVisible()
+      const save = page.getByRole('button', { name: '평점 남기기' })
+      await expect(save).toBeDisabled()
       await page.getByRole('radio', { name: '4점' }).focus()
       await page.keyboard.press('ArrowRight')
-      await expect(page.getByText('내 평점 5점')).toBeVisible()
+      await page.keyboard.press('ArrowRight')
+      await expect(page.getByRole('radio', { name: '6점' })).toBeChecked()
+      await expect(page.getByRole('radio', { name: '6점' })).toBeFocused()
+      expect(puts).toEqual([])
+      await save.click()
+      await expect(page.getByText('내 평점 6점')).toBeVisible()
+      await expect(page.getByRole('status').filter({ hasText: '6점으로 평점을 남겼어요.' })).toBeVisible()
+      expect(puts).toEqual([6])
       await page.getByRole('button', { name: '내 평점 지우기' }).click()
       await expect(page.getByText('내 평점을 지웠어요.')).toBeVisible()
+    })
+
+    test('rating: a 409 from the server is shown in the status line', async ({ page }) => {
+      await mockCommon(page, { member: true, progress: [{ courseId: 'web', chapters: ['start', 'html', 'css', 'js', 'project', 'next'], practices: [] }] })
+      await page.route('**/api/ratings/UNIT/web', (route) => route.request().method() === 'PUT' ? route.fulfill({ status: 409, json: { message: '강의를 절반 이상 들어야 평점을 남길 수 있어요.' } }) : route.fallback())
+      await page.goto('/study/units/web')
+      await page.getByRole('radio', { name: '7점' }).click()
+      await page.getByRole('button', { name: '평점 남기기' }).click()
+      await expect(page.getByRole('status').filter({ hasText: '강의를 절반 이상 들어야' })).toBeVisible()
     })
 
     test('a unit with linked CTF challenges lists them with their state', async ({ page }) => {

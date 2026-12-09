@@ -8,6 +8,7 @@ import { useProgress } from '../exercises/progress'
 import { findStudy } from '../studies'
 import { studyOutline } from '../studyOutline'
 import { UNITS, pathOfUnit } from '../units'
+import { CTF_CATEGORIES } from '../../ctf/ctfLabels'
 import { algorithmLink, algorithmProblems, ctfFor, ctfLink, doneCounts, formatMinutes, hasLinkedCtf, nextItem, quizItems, unitCounts, unitPercent, UNIT_CTF_CATEGORIES } from '../unitModel'
 import { Bar, ProgressRing, RatingText, TierChip } from './parts'
 import RatingControl from './RatingControl'
@@ -47,6 +48,8 @@ function UnitBody({ id }: { id: string }) {
   const member = Boolean(user)
   const progress = useCourseProgress(memberId, id)
   const done = member && progress.isSuccess ? progress.data : null
+  const waiting = member && progress.isPending
+  const showState = member && !waiting
   const solvedLocal = useProgress()
   const ctf = useCtf()
   const rating = useRating('UNIT', id, memberId)
@@ -56,11 +59,11 @@ function UnitBody({ id }: { id: string }) {
   const quizzes = quizItems(id)
   const d = doneCounts(id, done)
   const percent = unitPercent(id, done)
-  const next = nextItem(id, done)
+  const next = waiting ? null : nextItem(id, done)
   const lectureTotal = counts.lectures
   const algoDone = algorithms.filter((p) => solvedLocal[p.id]?.solved).length
   const ctfDone = linked.filter((c) => ctf.solved.has(c.id)).length
-  const eligible = lectureTotal > 0 && d.lectures * 100 >= lectureTotal * 50
+  const eligible = waiting ? null : lectureTotal > 0 && d.lectures * 100 >= lectureTotal * 50
   const outline = studyOutline[id]
   // One row per chapter of quiz questions, so a 30-question course does not make a 30-row list.
   const quizGroups = useMemo(() => outline.map((chapter) => ({ chapter, items: quizzes.filter((q) => q.chapter === chapter.id) })).filter((group) => group.items.length), [outline, quizzes])
@@ -69,7 +72,9 @@ function UnitBody({ id }: { id: string }) {
     ...linked.map((c) => ({ key: c.id, to: ctfLink(c), title: c.title, done: ctf.solved.has(c.id), icon: <Flag size={16} /> })),
   ]
   const login = <Link className="ui-btn ui-btn--primary ui-btn--block" to="/login" state={{ from: location }}>로그인하고 학습하기</Link>
-  const category = UNIT_CTF_CATEGORIES[id]?.[0]
+  const categories = UNIT_CTF_CATEGORIES[id] ?? []
+  const inCategory = (category: string) => linked.filter((c) => c.category === category).length
+  const solvedIn = (category: string) => linked.filter((c) => c.category === category && ctf.solved.has(c.id)).length
   return (
     <div className="study-hub unit-page">
       <div className="study-hub-inner">
@@ -98,7 +103,7 @@ function UnitBody({ id }: { id: string }) {
               </div>
             </section>
             <section className="unit-card unit-card--progress">
-              {member ? <>
+              {waiting ? <p className="unit-progress-pct">불러오는 중…</p> : member ? <>
                 <div className="unit-progress-head">
                   <ProgressRing percent={percent} label={`${study.title} 진도`} />
                   <div><p className="unit-progress-pct">{percent}% {percent === 100 ? '완료' : '진행중'}</p><p className="unit-progress-sub">강의와 퀴즈 {d.lectures + d.quizzes}/{counts.lectures + counts.quizzes}개 완료</p></div>
@@ -116,7 +121,7 @@ function UnitBody({ id }: { id: string }) {
                 {!loading && login}
               </>}
             </section>
-            <section className="unit-card"><RatingControl kind="UNIT" id={id} memberId={memberId} eligible={eligible} summary={rating.data} /></section>
+            <section className="unit-card"><RatingControl kind="UNIT" id={id} memberId={memberId} eligible={eligible} lectures={{ done: d.lectures, total: lectureTotal }} summary={rating.data} /></section>
           </aside>
           <div className="unit-main">
             <Block title="Unit 설명"><p className="unit-lead">{meta.summary}</p></Block>
@@ -129,26 +134,26 @@ function UnitBody({ id }: { id: string }) {
             <Block title="구성">
               <div className="unit-list">
                 <h3>강의 {counts.lectures}개</h3>
-                <ol>{outline.map((chapter) => <Row key={chapter.id} to={`/study/${id}#${chapter.id}`} icon={<BookOpen size={16} />} title={chapter.title} done={Boolean(done?.chapters.includes(chapter.id))} member={member} />)}</ol>
+                <ol>{outline.map((chapter) => <Row key={chapter.id} to={`/study/${id}#${chapter.id}`} icon={<BookOpen size={16} />} title={chapter.title} done={Boolean(done?.chapters.includes(chapter.id))} member={showState} />)}</ol>
               </div>
               {quizGroups.length > 0 && <div className="unit-list">
                 <h3>퀴즈 {counts.quizzes}개</h3>
                 <ol>{quizGroups.map(({ chapter, items }) => {
                   const n = items.filter((q) => done?.practices.includes(q.id)).length
-                  return <Row key={chapter.id} to={`/study/${id}/practice`} icon={<ListChecks size={16} />} title={chapter.title} note={member ? `${n}/${items.length}문제` : `${items.length}문제`} done={n === items.length} member={member} />
+                  return <Row key={chapter.id} to={`/study/${id}/practice`} icon={<ListChecks size={16} />} title={chapter.title} note={showState ? `${n}/${items.length}문제` : `${items.length}문제`} done={n === items.length} member={showState} />
                 })}</ol>
               </div>}
               {problemRows.length > 0 && <div className="unit-list">
                 <h3>문제 {counts.problems}개</h3>
-                <ol>{problemRows.slice(0, FOLD).map((row) => <Row key={row.key} to={row.to} icon={row.icon} title={row.title} done={row.done} member={member} />)}</ol>
-                {problemRows.length > FOLD && <details className="unit-more"><summary>나머지 {problemRows.length - FOLD}개 보기</summary><ol>{problemRows.slice(FOLD).map((row) => <Row key={row.key} to={row.to} icon={row.icon} title={row.title} done={row.done} member={member} />)}</ol></details>}
+                <ol>{problemRows.slice(0, FOLD).map((row) => <Row key={row.key} to={row.to} icon={row.icon} title={row.title} done={row.done} member={showState} />)}</ol>
+                {problemRows.length > FOLD && <details className="unit-more"><summary>나머지 {problemRows.length - FOLD}개 보기</summary><ol>{problemRows.slice(FOLD).map((row) => <Row key={row.key} to={row.to} icon={row.icon} title={row.title} done={row.done} member={showState} />)}</ol></details>}
               </div>}
             </Block>
             {counts.problems > 0 && <section className="unit-block" id="unit-practice" aria-labelledby="unit-practice-title">
               <h2 id="unit-practice-title">배운 개념으로 풀어보는 문제</h2>
               <div className="unit-practice">
                 {algorithms.length > 0 && <Link className="unit-practice-card" to={`/study/${id}/practice`}><Code2 size={20} aria-hidden="true" /><span><b>알고리즘 연습 문제</b><span>{algorithms.length}문제{member ? ` · ${algoDone}문제 해결` : ''}</span></span></Link>}
-                {hasLinkedCtf(id) && category && <Link className="unit-practice-card" to={`/study/ctf?category=${category}`}><Flag size={20} aria-hidden="true" /><span><b>CTF 문제</b><span>{linked.length ? `${linked.length}문제${member ? ` · ${ctfDone}문제 해결` : ''}` : 'CTF 문제실에서 풀어보세요'}</span></span></Link>}
+                {hasLinkedCtf(id) && categories.map((category) => <Link key={category} className="unit-practice-card" to={`/study/ctf?category=${category}`}><Flag size={20} aria-hidden="true" /><span><b>CTF 문제 · {CTF_CATEGORIES[category]}</b><span>{inCategory(category) ? `${inCategory(category)}문제${showState ? ` · ${solvedIn(category)}문제 해결` : ''}` : 'CTF 문제실에서 풀어보세요'}</span></span></Link>)}
               </div>
             </section>}
           </div>

@@ -9,7 +9,7 @@ export function TierChip({ tier }: { tier: Tier }) {
 /** "★ 9.8 (355)", or "평점 없음" while nobody rated. */
 export function RatingText({ value }: { value: Rated }) {
   if (value.average === null) return <span className="unit-rating unit-rating--none"><Star size={16} aria-hidden="true" /> 아직 평점이 없어요</span>
-  return <span className="unit-rating"><Star size={16} fill="currentColor" aria-hidden="true" /><b>{value.average.toFixed(1)}</b><span className="unit-rating-count" aria-label={`${value.count}명 평가`}>({value.count})</span><span className="sr-only"> 10점 만점</span></span>
+  return <span className="unit-rating"><Star size={16} fill="currentColor" aria-hidden="true" /><b>{value.average.toFixed(1)}</b><span className="unit-rating-count" aria-hidden="true">({value.count})</span><span className="sr-only"> {value.count}명 평가</span><span className="sr-only"> 10점 만점</span></span>
 }
 
 /** Ring with the percent in words beside it. The ring is decoration; the numbers are in the text and the progressbar. */
