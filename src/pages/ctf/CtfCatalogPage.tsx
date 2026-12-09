@@ -28,7 +28,7 @@ export default function CtfCatalogPage() {
   const { user, loading } = useAuth()
   const [params, setParams] = useSearchParams()
   const favorites = useFavorites('ctf', user ? String(user.studentId) : null)
-  const { query, category, tier, status, favorites: onlyFavorites, sort } = parseCtfFilters(params, Boolean(user))
+  const { query, category, tier, status, favorites: onlyFavorites, unsolvedByAll, sort } = parseCtfFilters(params, Boolean(user))
   const categoryGuide = category ? CTF_CATEGORY_GUIDES[category] : null
   const rawPage = Number(params.get('page'))
   const requestedPage = Number.isSafeInteger(rawPage) && rawPage >= 1 ? rawPage : 1
@@ -59,11 +59,11 @@ export default function CtfCatalogPage() {
   const all = challenges.data ?? []
   const [mapOpen, toggleMap] = useMapOpen()
   const solvedKeys = useMemo(() => new Set([...solved].map((id) => `c${id}`)), [solved])
-  const visible = filterCtf(all, { query, category, tier, status, favorites: onlyFavorites, sort }, solved, favorites.ids)
+  const visible = filterCtf(all, { query, category, tier, status, favorites: onlyFavorites, unsolvedByAll, sort }, solved, favorites.ids)
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
   const page = Math.min(requestedPage, pageCount)
   const rows = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-  const hasFilters = Boolean(query || category || tier || status || onlyFavorites || sort !== 'number')
+  const hasFilters = Boolean(query || category || tier || status || onlyFavorites || unsolvedByAll || sort !== 'number')
   const solvedTotal = all.filter((item) => solved.has(item.id)).length
   const familyCounts = CTF_TIER_FAMILIES.map(([family, label]) => {
     const inFamily = all.filter((item) => ctfTierFamily(item) === family)
@@ -100,8 +100,9 @@ export default function CtfCatalogPage() {
             {Object.entries(CTF_CATEGORIES).map(([id, title]) => <option key={id} value={id}>{title}</option>)}
           </select></label>
           {user ? <label><span className="sr-only">해결 상태</span><select value={status} disabled={!progress.isSuccess} onChange={(event) => change('status', event.target.value)}><option value="">전체 상태</option><option value="solved">해결</option><option value="unsolved">미해결</option></select></label> : <span className="ctf-filter-gap" aria-hidden="true" />}
-          <label><span className="sr-only">정렬</span><select value={sort} onChange={(event) => change('sort', event.target.value)}><option value="number">문제 번호순</option><option value="recommended">쉬운 난이도순</option><option value="solved">푼 사람 많은 순</option></select></label>
+          <label><span className="sr-only">정렬</span><select value={sort} onChange={(event) => change('sort', event.target.value)}><option value="number">문제 번호순</option><option value="recommended">쉬운 난이도순</option><option value="newest">최신순</option><option value="solved">푼 사람 많은 순</option><option value="fewest">푼 사람 적은 순</option></select></label>
           {favorites.enabled && <label className="judge-fav-filter"><input type="checkbox" checked={onlyFavorites} onChange={(event) => change('fav', event.target.checked ? '1' : '')} />즐겨찾기만 ({favorites.ids.length})</label>}
+          <label className="judge-fav-filter"><input type="checkbox" checked={unsolvedByAll} onChange={(event) => change('nobody', event.target.checked ? '1' : '')} />아직 아무도 못 푼 문제</label>
           {hasFilters && <button type="button" className="judge-filter-reset" onClick={() => setParams({}, { replace: true })}><RotateCcw size={14} aria-hidden="true" />초기화</button>}
         </div>
         {categoryGuide && <p className="judge-result-count">{categoryGuide.summary} {categoryGuide.lesson && <Link to={categoryGuide.lesson} className="underline">관련 강의</Link>}</p>}

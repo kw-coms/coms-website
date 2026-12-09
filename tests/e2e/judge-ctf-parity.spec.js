@@ -140,7 +140,7 @@ test('CTF: 난이도 투표 refreshes the list tier, 후기 mirrors the algorith
   await page.getByRole('navigation', { name: '문제 메뉴' }).getByRole('link', { name: '문제', exact: true }).click()
   await expect(page.getByRole('region', { name: '첨부 파일' }).getByRole('button', { name: 'timeline.txt 내려받기' })).toBeVisible()
   await exerciseReport(page, '[CTF 2번 앱 상태 흐름]', /^\/study\/ctf\/2$/)
-  await expect(page.getByRole('navigation', { name: '문제 메뉴' }).getByRole('link')).toHaveText(['문제', '푼 사람', '후기'])
+  await expect(page.getByRole('navigation', { name: '문제 메뉴' }).getByRole('link')).toHaveText(['문제', '질문', '풀이', '푼 사람', '후기'])
 })
 
 test('CTF catalog: the voted tier shows in the badge and drives the 난이도 filter', async ({ page }) => {
@@ -254,7 +254,7 @@ test('CTF: solving from an unsolved + gold list keeps the gold filter for prev/n
   await expect(step.getByRole('link', { name: /이전 문제/ })).toHaveAttribute('href', /\/study\/ctf\/2\?.*tier=gold/)
   await page.getByLabel('찾은 플래그').fill('COMS{x}')
   await page.getByRole('button', { name: '제출하고 확인' }).click()
-  await expect(page.getByRole('complementary', { name: '플래그 제출' }).getByText('해결', { exact: true })).toBeVisible()
+  await expect(page.getByRole('complementary', { name: '문제 정보' }).getByText('해결', { exact: true })).toBeVisible()
   // Neighbours stay inside gold (the silver 3 is skipped) while the status filter is gone.
   const prev = await step.getByRole('link', { name: /이전 문제/ }).getAttribute('href')
   const next = await step.getByRole('link', { name: /다음 문제/ }).getAttribute('href')

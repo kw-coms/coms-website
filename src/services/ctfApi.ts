@@ -28,6 +28,16 @@ export type CtfDetail = {
   artifacts: Array<{ name: string; content: string }>
   /** Absent on a backend that predates attachments. */
   attachments?: Array<{ name: string; size: number; sha256: string }>
+  /** Credits and the member-only rail; all absent on a backend that predates the rail. `explanation` only reaches a member who solved it. */
+  author?: string
+  source?: string
+  sourceUrl?: string
+  /** yyyy-MM-dd */
+  publishedAt?: string
+  explanation?: string
+  firstBlood?: CtfSolver
+  /** Newest first, at most 5. */
+  recentSolvers?: CtfSolver[]
 }
 export type CtfProgress = { solvedIds: string[] }
 export type CtfSubmission = { correct: boolean; firstSolve: boolean }
