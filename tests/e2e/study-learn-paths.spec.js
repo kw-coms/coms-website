@@ -37,6 +37,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     test('hub lists the paths and leads to a path, then to a unit', async ({ page }) => {
       await mockCommon(page)
       await page.goto('/study')
+      // The paths are cards in the 과목 목록 view; the 지도 view already draws them as tracks.
+      await expect(page.getByRole('region', { name: '학습 Path' })).toBeHidden()
+      await page.getByRole('tab', { name: '과목 목록', exact: true }).click()
       const section = page.getByRole('region', { name: '학습 Path' })
       await expect(section.getByRole('link')).toHaveCount(5)
       await expect(section.getByText('개발 Path')).toBeVisible()

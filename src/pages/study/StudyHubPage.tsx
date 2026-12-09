@@ -138,8 +138,9 @@ export default function StudyHubPage() {
             </MapBoundary>}
           </div>
         </section>
-        <PathsSection />
         <div role="tabpanel" id="study-panel-list" aria-labelledby="study-tab-list" hidden={view !== 'list'}>
+          {/* The map already draws the tracks (= Paths); the list view gets them as cards. */}
+          <PathsSection />
           <div className="study-hub-list-head">
             <Suspense fallback={<div className="study-overview" aria-hidden="true" />}><StudyHubOverview reserveResume={hasProgress} /></Suspense>
             {nextChapter?.section && <Link className="study-overview-resume" to={`/study/${nextChapter.id}#${nextChapter.section.id}`}>
