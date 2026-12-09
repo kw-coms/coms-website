@@ -44,6 +44,8 @@ const ROUTE_LABELS: Array<[pattern: RegExp, label: string | ((...groups: string[
   [/^\/study\/algorithms\/status$/, '내 제출 현황'],
   [/^\/study\/algorithms\/([1-9]\d*)(?:\/(?:submit|status|solvers|reviews|help))?$/, (number) => `문제 ${number}번`],
   [/^\/opportunities$/, '외부 일정'],
+  [/^\/study\/units\/([^/]+)$/, (id) => { const study = findStudy(id); return study ? `${study.title} Unit` : '학습 Unit' }],
+  [/^\/study\/paths\/[a-z0-9-]+$/, '학습 Path'],
   [/^\/study\/([^/]+)\/practice(?:\/[^/]+)?$/, (id) => { const study = findStudy(id); return study ? `${study.title} 실습 문제` : null }],
   [/^\/study\/([^/]+)$/, (id) => findStudy(id)?.title ?? null],
   [/^\/apps$/, '작품'],

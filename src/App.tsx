@@ -101,6 +101,8 @@ const ClubBattlesPage = lazy(() => import('./pages/study/exercises/ClubBattlesPa
 const ClubTournamentsPage = lazy(() => import('./pages/study/exercises/ClubTournamentsPage'))
 const ClubProblemSetsPage = lazy(() => import('./pages/study/exercises/ClubProblemSetsPage'))
 const ProblemAuthoringPage = lazy(() => import('./pages/study/exercises/ProblemAuthoringPage'))
+const UnitPage = lazy(() => import('./pages/study/units/UnitPage'))
+const PathPage = lazy(() => import('./pages/study/units/PathPage'))
 const StudyPage = lazy(() => import('./pages/study/StudyPage'))
 const CertificationPracticePage = lazy(() => import('./pages/study/practice/CertificationPracticePage'))
 const PracticeListPage = lazy(() => import('./pages/study/exercises/PracticeListPage'))
@@ -286,6 +288,8 @@ function App() {
         </Route>
         <Route path="/study/certifications" element={<CertificationPracticePage />} />
         <Route path="/study/certifications/:track" element={<CertificationPracticePage />} />
+        <Route path="/study/units/:id" element={<UnitPage />} />
+        <Route path="/study/paths/:id" element={<PathPage />} />
         <Route path="/study/:id" element={<StudyPage />} />
         <Route path="/study/:id/practice" element={<PracticeListPage />} />
         <Route path="/study/:id/practice/:problemId" element={<ProblemPage />} />

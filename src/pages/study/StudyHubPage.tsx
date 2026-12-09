@@ -16,7 +16,9 @@ import { studyProgressKey } from './progress/useCourseProgress'
 import { readProgress } from './exercises/progress'
 import './study.css'
 import './roadmap/roadmap.css'
+import './units/unit.css'
 import MapBoundary from './roadmap/MapBoundary'
+import PathsSection from './units/PathsSection'
 import { sanitizeProgress, type RoadmapStatus } from './roadmap/roadmapModel'
 
 const StudyRoadmap = lazy(() => import('./roadmap/StudyRoadmap'))
@@ -136,6 +138,7 @@ export default function StudyHubPage() {
             </MapBoundary>}
           </div>
         </section>
+        <PathsSection />
         <div role="tabpanel" id="study-panel-list" aria-labelledby="study-tab-list" hidden={view !== 'list'}>
           <div className="study-hub-list-head">
             <Suspense fallback={<div className="study-overview" aria-hidden="true" />}><StudyHubOverview reserveResume={hasProgress} /></Suspense>
@@ -165,6 +168,7 @@ export default function StudyHubPage() {
                 <ArrowRight className="study-card-go" size={16} aria-hidden="true" />
                 <span className="study-card-desc">{study.description}</span>
                 {done > 0 && <span className="study-card-done">강의 {done}개 완료</span>}
+                <Link className="study-card-unit" to={`/study/units/${study.id}`}>Unit 상세 보기<span className="sr-only"> {study.title}</span></Link>
                 {hasCoursePractice(study.id)
                   ? <Link className="study-card-practice" to={`/study/${study.id}/practice`}>실습 문제{practices ? ` · ${practices}개 완료` : ''}</Link>
                   : <Suspense fallback={<div className="ex-hub-summary" data-reserve={resumable.has(study.id) || undefined} aria-hidden="true" />}><StudyPracticeSummary studyId={study.id} reserveResume={resumable.has(study.id)} /></Suspense>}
