@@ -241,8 +241,7 @@
 	}
 
 	& .judge-problem .ex-head h1,
-	& .pj-head h1,
-	& .page-heading > h1.apple-detail-title {
+	& .pj-head h1 {
 		font-size: var(--al-title-detail);
 	}
 
@@ -467,5 +466,50 @@
 	& .coms-sec {
 		background: var(--app-bg);
 		border-top: var(--al-rule) solid var(--app-hairline);
+	}
+
+	@media (max-width: 639px) {
+		& .apple-footer-directory > div {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0.25rem;
+		}
+	}
+
+	/* Activities and Projects: the hero keeps its own markup but sits on the shared edge. */
+	& .apple-detail-hero {
+		padding-inline: max(var(--al-gutter), calc((100% - var(--al-w)) / 2)) !important;
+	}
+
+	& .apple-detail-hero > div > .max-w-3xl,
+	& .apple-detail-hero .max-w-3xl {
+		max-width: none;
+		margin-inline: 0;
+		text-align: left;
+	}
+
+	& .page-heading > h1.apple-detail-title {
+		font-size: var(--al-title);
+	}
+
+	/* Members-only gate: same column, left-aligned like the page it stands in for. */
+	& [data-members-gate] {
+		margin-inline: 0;
+		max-width: var(--al-w-read);
+	}
+
+	& .ex-page > section.mx-auto.max-w-xl {
+		width: min(100% - 2 * var(--al-gutter), var(--al-w-read));
+		max-width: none;
+		margin-left: max(var(--al-gutter), calc((100% - var(--al-w)) / 2));
+		margin-right: 0;
+		box-sizing: border-box;
+		align-items: flex-start;
+		text-align: left;
+	}
+
+	& .judge-catalog-title {
+		margin: 0.5rem 0 var(--al-head-gap);
+		padding-bottom: 1.25rem;
+		border-bottom: var(--al-rule) solid var(--al-rule-color);
 	}
 }
