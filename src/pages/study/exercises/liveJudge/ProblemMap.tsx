@@ -23,7 +23,9 @@ const Grid = memo(function Grid({ cells, bands, dimmed, label, kind, solved, fre
     // One handler for the whole board: 712 plain anchors that re-render for free, instead of 712 router links.
     <div className="pm-grid" role="group" aria-label={label} data-kind={kind} onClick={onOpen}>
       {bands.map((band) => (
-        <div key={band.key} className="pm-band" role="group" aria-label={`${band.label}, ${band.to - band.from}문제`}>
+        // A band carries the column rise (--t) for its cells, so a rising board restyles a couple dozen bands per frame and each cell
+        // only when its band takes a step, not every moving cell on every frame. --b is where the band starts along the reading order.
+        <div key={band.key} className="pm-band" role="group" aria-label={`${band.label}, ${band.to - band.from}문제`} style={{ '--b': band.from / cells.length } as CSSProperties}>
           <span className="pm-bl" aria-hidden="true">{band.label}</span>
           {cells.slice(band.from, band.to).map((cell, k) => {
             const i = band.from + k
@@ -34,7 +36,6 @@ const Grid = memo(function Grid({ cells, bands, dimmed, label, kind, solved, fre
                 key={cell.key}
                 href={cell.to}
                 data-i={i}
-                style={{ '--b': Math.floor((i * 10) / cells.length) } as CSSProperties}
                 tabIndex={i === 0 ? 0 : -1}
                 aria-label={`${cell.label}${done ? ', 해결' : ''}${live ? ', 위에서 채점한 문제' : ''}`}
                 className={`pm-cell pm-l${brightness(cell.tier)}${live ? ' pm-live' : ''}${done ? ' pm-done' : ''}${fresh.has(cell.key) ? ' pm-fresh' : ''}${dimmed[i] ? ' pm-off' : ''}`}
@@ -79,18 +80,17 @@ function Block<T extends MapCell>({ cells, bands, groups, matches, kind, prefixO
   const current = useRef(0)
   // The columns rise when the board first comes into view, not while it is still off screen.
   const seen = useInView(root, '0px', 0.1)
-  // The wave (a delay along the reading order) plays only when the columns come up from nothing: on first sight and when the
-  // reader turns 입체 back on (for 1.3 s; a hand that leaves the board inside that time sees the wave again). After that a filter
-  // change or a hand leaving the board moves every column at once.
+  // The wave (a delay along the reading order) plays whenever the columns come up from a flat board: on first sight, when the
+  // reader turns 입체 back on, and when a hand leaves the board (for 1.3 s each time). A filter change moves every column at once.
   // The mark lives on the DOM only (React does not render it), so the wave costs no extra render. Set before paint, so the
-  // first frame that has data-seen already carries the delays.
+  // first frame that has data-seen, or no longer has data-flat, already carries the delays.
   useLayoutEffect(() => {
     const block = root.current
-    if (!block || !seen || view !== 'tilt') return
+    if (!block || !seen || view !== 'tilt' || touched) return
     block.setAttribute('data-rising', '')
     const timer = window.setTimeout(() => block.removeAttribute('data-rising'), 1300)
     return () => { window.clearTimeout(timer); block.removeAttribute('data-rising') }
-  }, [seen, view])
+  }, [seen, view, touched])
 
   // The tilted board needs the height it really covers on screen. Its layout box stays the flat grid's, so laying it flat moves nothing.
   useEffect(() => {
