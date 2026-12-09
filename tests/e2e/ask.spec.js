@@ -458,6 +458,8 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
         toast.textContent = '확인했습니다.'
         host.append(toast)
         document.body.append(host)
+        // A real toast announces itself (Toast.tsx useAskObstacle); a hand-made one must too.
+        window.dispatchEvent(new Event('coms:ask-obstacles'))
       })
       await expect(page.locator('.coms-toast')).toBeVisible()
       await expectClearRightCorner(page, width)
@@ -490,6 +492,8 @@ test('crowded phone keyboard keeps the launcher below the header and clears stac
       host.append(toast)
     }
     document.body.append(host)
+    // A real toast announces itself (Toast.tsx useAskObstacle); a hand-made one must too.
+    window.dispatchEvent(new Event('coms:ask-obstacles'))
     window.visualViewport.height = 420
     window.visualViewport.dispatchEvent(new Event('resize'))
   })
@@ -500,4 +504,32 @@ test('crowded phone keyboard keeps the launcher below the header and clears stac
   await expect(page.getByRole('button', { name: '맨 위로' })).toBeHidden()
   await page.locator('.coms-ask-trigger').click()
   await expect(page.getByRole('dialog', { name: "COM's 질문하기" })).toBeVisible()
+})
+
+// The footer controls are in the page flow. Content above them can vanish (a filter, a late load)
+// and pull them under the button with no scroll and no resize event: only the page height changes.
+// (At 1440 the controls and the button never share a column, so only the phone width can overlap.)
+test('launcher clears footer controls that move up without scroll or resize', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    localStorage.setItem('coms.tour.guest.seen:v1', '1')
+    sessionStorage.setItem('coms.intro.played:v1', '1')
+  })
+  await mockOptionalApis(page)
+  await page.route('**/api/site-settings', (route) => route.fulfill({ json: { askEnabled: true } }))
+  await page.goto('/activities')
+  await expect(page.locator('.coms-ask-trigger')).toBeVisible()
+  // The footer may mount lazily: visit it once, go back to the top, and let the launcher settle.
+  await page.locator('.appearance-actions').scrollIntoViewIfNeeded()
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await page.evaluate(() => {
+    // A negative margin pulls the footer up to just above the launcher, like content that vanished.
+    const controls = document.querySelector('.appearance-actions')
+    document.querySelector('.appearance-control').style.marginTop = `${innerHeight - 60 - controls.getBoundingClientRect().top}px`
+  })
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+  const controlsBox = await page.locator('.appearance-actions').boundingBox()
+  expect(controlsBox.y, 'the footer controls are now on the first screen').toBeLessThan(844)
+  await expectClearRightCorner(page, 390)
 })

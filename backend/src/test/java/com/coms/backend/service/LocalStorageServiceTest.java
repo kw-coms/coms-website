@@ -15,6 +15,10 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -151,6 +155,60 @@ class LocalStorageServiceTest {
             assertThat(paths.map(path -> path.getFileName().toString()).toList()).containsExactly("preserved.txt");
         }
         assertThat(Files.readString(uploads.resolve("preserved.txt"))).isEqualTo("existing contents");
+    }
+
+    @Test
+    void imageDecodesTakeAnAlbumSlotAndAreTurnedAwayWhileEverySlotIsBusy() throws Exception {
+        AlbumImageProcessor slots = new AlbumImageProcessor(1, 80);
+        var storage = new LocalStorageService(uploads.toString(), 0, slots);
+        var pngBytes = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(4, 4, BufferedImage.TYPE_INT_ARGB), "png", pngBytes);
+        var png = new MockMultipartFile("image", "x.png", "image/png", pngBytes.toByteArray());
+        var gif = new MockMultipartFile("image", "x.gif", "image/gif", gif());
+        CountDownLatch holding = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            pool.submit(() -> slots.withSlot(() -> {
+                holding.countDown();
+                try {
+                    release.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return null;
+            }));
+            assertThat(holding.await(5, TimeUnit.SECONDS)).isTrue();
+
+            for (var file : new MockMultipartFile[]{png, gif}) {
+                assertThatThrownBy(() -> storage.storeImage(file, file.getContentType()))
+                        .isInstanceOfSatisfying(AlbumImageProcessor.BusyException.class,
+                                ex -> assertThat(ex.getStatusCode().value()).isEqualTo(503));
+            }
+            try (var listing = Files.list(uploads)) {
+                assertThat(listing.count()).isZero();
+            }
+
+            release.countDown();
+            pool.shutdown();
+            assertThat(pool.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
+            assertThat(storage.storeImage(png, "image/png")).as("the slot is given back").isNotBlank();
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void aReadFailureInsideTheSlotStillSurfacesAsTheSameIOException() {
+        IOException failure = new IOException("upload stream interrupted");
+        var file = new MockMultipartFile("image", "x.png", "image/png", new byte[]{1}) {
+            @Override
+            public InputStream getInputStream() throws IOException {
+                throw failure;
+            }
+        };
+        assertThatThrownBy(() -> new LocalStorageService(uploads.toString()).storeImage(file, "image/png")).isSameAs(failure);
     }
 
     /** 40x20, left half red and right half blue — so every orientation is distinguishable. */

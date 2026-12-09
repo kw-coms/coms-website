@@ -314,6 +314,9 @@ function NoticeBoard() {
   const { notices, setNotices, refreshNotices, loading, error } = useNotices()
   const [mode, setMode] = useState('list')
   const [selectedNotice, setSelectedNotice] = useState(null)
+  // A failed load of /notices/:id is not "no such notice": only a 404 goes back to the list.
+  const [detailError, setDetailError] = useState(null)
+  const [detailRetry, setDetailRetry] = useState(0)
   // The list filter is mirrored into the query string (replace, so no extra history entries).
   // App keys the routed page by pathname, which remounts this component between /notices and
   // /notices/:id; without the mirror, Back from a notice landed on an unfiltered list. State
@@ -407,10 +410,14 @@ function NoticeBoard() {
         markRead(detail.id)
         setNotices((prev) => prev.map((item) => (item.id === detail.id ? { ...item, ...detail } : item)))
       })
-      .catch(() => { if (mounted) navigate('/notices', { replace: true }) })
+      .catch((err) => {
+        if (!mounted) return
+        if (err?.status === 404 || err?.status === 410) navigate('/notices', { replace: true })
+        else setDetailError(err?.message || '잠시 후 다시 시도해 주세요.')
+      })
     return () => { mounted = false }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlId, loading])
+  }, [urlId, loading, detailRetry])
 
   const openNotice = (notice) => {
     markRead(notice.id)
@@ -810,7 +817,11 @@ function NoticeBoard() {
           </div>
         )}
 
-        {!!urlId && !selectedNotice && visibleMode === 'list' && (
+        {!!urlId && !selectedNotice && visibleMode === 'list' && detailError && (
+          <ErrorState className="m-3 sm:m-6" title="공지를 불러오지 못했습니다." message={<>{detailError} <Link to="/notices" className="font-bold underline">목록으로</Link></>} onRetry={() => { setDetailError(null); setDetailRetry((n) => n + 1) }} />
+        )}
+
+        {!!urlId && !selectedNotice && visibleMode === 'list' && !detailError && (
           <SkeletonGroup label="공지를 여는 중">
             <div className="m-3 space-y-4 rounded-lg bg-[var(--app-surface)] p-4 shadow-[0_18px_50px_rgba(0,0,0,0.10)] sm:m-6 sm:p-6">
               <Skeleton className="h-5 w-20 rounded-full" />

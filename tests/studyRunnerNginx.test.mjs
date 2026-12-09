@@ -38,6 +38,8 @@ assert.match(run, /proxy_set_header X-Runner-Role \$runner_role;/)
 assert.match(run, /auth_request_set \$runner_name \$upstream_http_x_member_name;/)
 assert.match(run, /proxy_set_header X-Runner-Name \$runner_name;/)
 assert.match(block('location = /study/api/progress {'), /proxy_set_header X-Runner-Name "";/)
+// The runner trusts X-Runner-Role, so every runner location sets it itself and never passes the client's copy on.
+assert.match(block('location = /study/api/progress {'), /proxy_set_header X-Runner-Role "";/)
 const club = block('location = /study/api/club {')
 for (const part of [
   /limit_req zone=study_club_ip\b/, /limit_req zone=study_club\b/, /auth_request \/lab\/_auth;/,
@@ -87,6 +89,8 @@ assert.doesNotMatch(frontend.slice(frontend.indexOf('depends_on:')), /coms-study
 const volumes = compose.slice(compose.indexOf('\nvolumes:'))
 assert.match(volumes, /name: \$\{RUNNER_SOCKET_VOLUME:-coms-study-runner-socket\}/)
 assert.match(volumes, /name: \$\{RUNNER_STATE_VOLUME:-coms-study-runner-state\}/)
+// The runner's state exists only on that volume, so the daily backup has to read it.
+assert.match(compose.slice(compose.indexOf('  db-backup:'), compose.indexOf('  coms-backend:')), /study-runner-state:\/runner-state:ro$/m)
 assert.match(volumes, /type: tmpfs/)
 
 // Deploy: handled by the same warn-only sidecar steps as the Circuit Lab compiler.

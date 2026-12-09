@@ -43,16 +43,19 @@ public class LocalStorageService implements StorageService {
 
     private final Path root;
     private final long minFreeBytes;
+    private final AlbumImageProcessor decodeSlots;
 
     public LocalStorageService(String location) {
-        this(location, DEFAULT_MIN_FREE_BYTES);
+        this(location, DEFAULT_MIN_FREE_BYTES, new AlbumImageProcessor());
     }
 
     @org.springframework.beans.factory.annotation.Autowired
     public LocalStorageService(@Value("${storage.location:./uploads}") String location,
-                               @Value("${storage.min-free-bytes:524288000}") long minFreeBytes) {
+                               @Value("${storage.min-free-bytes:524288000}") long minFreeBytes,
+                               AlbumImageProcessor decodeSlots) {
         this.root = Paths.get(location).toAbsolutePath().normalize();
         this.minFreeBytes = Math.max(0, minFreeBytes);
+        this.decodeSlots = decodeSlots;
         try {
             Files.createDirectories(root);
         } catch (IOException e) {
@@ -225,6 +228,22 @@ public class LocalStorageService implements StorageService {
         if (format == null && !gif) {
             return null;
         }
+        // The full-size picture is held until it is re-encoded (a 50 MP PNG is about 200 MB of heap), so the
+        // whole run takes one of the album pipeline's image slots: a burst of uploads waits briefly, then gets 503.
+        try {
+            return decodeSlots.withSlot(() -> {
+                try {
+                    return reencode(file, format, gif);
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            });
+        } catch (java.io.UncheckedIOException e) {
+            throw e.getCause();
+        }
+    }
+
+    private byte[] reencode(MultipartFile file, String format, boolean gif) throws IOException {
         BufferedImage image;
         try (InputStream in = file.getInputStream();
              ImageInputStream iis = ImageIO.createImageInputStream(in)) {

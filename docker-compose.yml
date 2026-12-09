@@ -42,6 +42,9 @@ services:
       - ./scripts/db-backup.sh:/usr/local/bin/coms-db-backup.sh:ro
       - ${COMS_BACKUP_DIR:-../coms-backups}:/backups
       - backend-uploads:/uploads:ro
+      # The judge runner's state is JSON files, not database rows: member-written problems,
+      # tournaments, battles and solve history exist nowhere else.
+      - study-runner-state:/runner-state:ro
     depends_on:
       db:
         condition: service_healthy

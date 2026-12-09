@@ -78,10 +78,14 @@ jobs:
             fi
           done
 
-  frontend:
-    name: Frontend tests, build & smoke
+  # The frontend checks ran one after another in a single job and took 26 minutes, 18 of them the
+  # smoke suite. They are independent, so they run side by side; the job named
+  # "Frontend tests, build & smoke" at the end is the one the branch rules require, and it passes
+  # only when every part did.
+  frontend-unit:
+    name: Frontend unit tests & build
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -107,6 +111,27 @@ jobs:
       - name: Build output contract (backdrop-filter)
         run: REQUIRE_DIST=1 node --import tsx tests/backdropFilterBuild.test.mjs
 
+  frontend-smoke:
+    name: Frontend smoke (${{ matrix.shard }}/4)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Install Playwright browser
         timeout-minutes: 17
         run: |
@@ -129,10 +154,57 @@ jobs:
           done
           fc-match :lang=ko
 
-      - name: Smoke test
-        run: npm run smoke
 
-      # Reuses the PWA-disabled build produced by `npm run smoke`.
+      - name: Build without the service worker
+        run: PWA_DISABLE=1 npm run build
+
+      # Playwright splits the suite by spec file; every shard runs the same project against its own build.
+      - name: Smoke test
+        run: npx playwright test --project=smoke --shard=${{ matrix.shard }}/4
+
+  frontend-a11y:
+    name: Frontend accessibility & study exercises
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browser
+        timeout-minutes: 17
+        run: |
+          # Retain calibrated CJK fonts when a package mirror is unavailable.
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            printf '%s\tpriority:1\n%s\tpriority:2\n' 'https://mirrors.edge.kernel.org/ubuntu/' 'https://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          fi
+          fc-match :lang=ko
+          # A stalled apt mirror once hung this step until the 30-minute job timeout. Bound each attempt and retry.
+          for attempt in 1 2 3; do
+            timeout -k 10 240 npx playwright install --with-deps chromium && break
+            [ "$attempt" = 3 ] && exit 1
+            echo "::warning::playwright install attempt $attempt timed out or failed; retrying"
+            # A killed attempt can leave apt/dpkg holding the lock or half-configured, which made every retry exit 100.
+            sudo pkill -9 -x apt-get || true
+            sudo pkill -9 -x dpkg || true
+            sudo pkill -9 -f /usr/lib/apt/methods/ || true
+            sudo env DEBIAN_FRONTEND=noninteractive timeout 60 dpkg --force-confold --configure -a || true
+            sleep 10
+          done
+          fc-match :lang=ko
+
+
+      - name: Build without the service worker
+        run: PWA_DISABLE=1 npm run build
+
       # mobile-visual is excluded: its screenshot baselines are darwin-only.
       - name: Accessibility e2e
         run: npx playwright test --project=accessibility
@@ -141,6 +213,22 @@ jobs:
         run: |
           STUDY_EXERCISE_FIXTURES=1 PWA_DISABLE=1 npm run build -- --configLoader runner
           STUDY_EXERCISE_FIXTURES=1 npx playwright test --project=smoke tests/e2e/study-exercises.spec.js tests/e2e/study-exercises-web-answers.spec.js
+
+  frontend:
+    name: Frontend tests, build & smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: [frontend-unit, frontend-smoke, frontend-a11y]
+    if: always()
+    steps:
+      - name: Every frontend part passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "unit, smoke, accessibility: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || { echo "::error::a frontend part ended as $result"; exit 1; }
+          done
 
   # Circuit Lab (lab/) is its own app with its own lockfile; the root jobs do not look at it. The
   # Arduino compiler service runs here without the toolchain; the full compile path is exercised by

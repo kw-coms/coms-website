@@ -15,6 +15,7 @@ import { openQuickSearch } from '../utils/quickSearch'
 import { ROLE_LABELS, canAccessOperationsPanel } from '../utils/roleAccess'
 import { usePermissions } from '../contexts/usePermissions'
 import { confirmEditorLeave } from '../hooks/useEditorDraft'
+import { useAskObstacle } from './ask/askObstacles'
 import { TOUR_SURFACE_EVENT, type TourSurface } from './tour/tourState'
 
 const floatingBarBaseClass = 'apple-topbar border-b border-[var(--app-hairline)]'
@@ -91,6 +92,9 @@ export default function GlobalNavigation() {
   const activePath = navPathFor(location.pathname, ITEM_PATHS)
   const activeGroupId = navGroups.find((group) => group.items.some((item) => item.path === activePath))?.id ?? null
   const showMobileTabs = MOBILE_TABS.some((item) => item.path === activePath)
+  // The "질문하기" button keeps clear of the tab bar and sits above the back-to-top button.
+  useAskObstacle(showMobileTabs)
+  useAskObstacle(showTop)
 
   // Count the visit to a menu page for "자주 가는 곳".
   useEffect(() => {
