@@ -123,8 +123,11 @@ export async function renewSessionAfter401(generationBeforeRequest: ReturnType<t
 // The backend answers a missing, expired or revoked token with 401 and keeps 403 for a signed-in
 // member who lacks the role. Only a 401 can be fixed by a new token: refreshing on a 403 burned a
 // refresh-token rotation on every permission denial and could never turn it into a 200.
-async function recoverFromAuthFailure(path, response, generationBeforeRequest, fetchOnce) {
-  const canRefresh = path === '/api/auth/me' || !path.includes('/api/auth/')
+//
+// Only reading /api/auth/me may refresh and retry. DELETE /api/auth/me answers 401 for a wrong
+// current password, like the password change; a retry would send the guess twice and count twice.
+async function recoverFromAuthFailure(path, response, generationBeforeRequest, fetchOnce, method = 'GET') {
+  const canRefresh = (path === '/api/auth/me' && method.toUpperCase() === 'GET') || !path.includes('/api/auth/')
   if (!canRefresh || response.status !== 401) return response
   if (generation.session !== generationBeforeRequest.session) return response
   if (generation.refresh > generationBeforeRequest.refresh) return fetchOnce()
@@ -332,7 +335,7 @@ export async function request(path, options: RequestInit = {}) {
 
   const generationBeforeRequest = sessionGeneration()
   let response = await fetchOnce()
-  if (!anonymous) response = await recoverFromAuthFailure(path, response, generationBeforeRequest, fetchOnce)
+  if (!anonymous) response = await recoverFromAuthFailure(path, response, generationBeforeRequest, fetchOnce, options.method)
 
   if (!response.ok) {
     await throwApiError(response)

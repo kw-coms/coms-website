@@ -28,6 +28,7 @@ import { canSeeClubRoom } from '../utils/roleAccess'
 import { usePermissions } from '../contexts/usePermissions'
 import SettingsSection from '../components/common/SettingsSection'
 import ProfileEditor from './members/ProfileEditor'
+import WithdrawSection from './WithdrawSection'
 const SETTINGS_LINKS = [
   ['settings-profile', '회원 정보'],
   ['settings-customize', '프로필 꾸미기'],
@@ -491,6 +492,8 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
                 </li>
               ))}
               <li><Link to="/dues" className="flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold text-[var(--app-muted)] transition hover:bg-[var(--app-surface-soft)] hover:text-[var(--app-text)]">회비 현황</Link></li>
+              {/* Leaving the club is last, after every everyday link. */}
+              <li><a href="#settings-withdraw" className="flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold text-[var(--app-muted)] transition hover:bg-[var(--app-surface-soft)] hover:text-[var(--app-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]">회원 탈퇴</a></li>
             </ul>
           </nav>
           <div className="min-w-0">
@@ -754,6 +757,10 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
             </div>
           </div>
 
+          </SettingsSection>
+
+          <SettingsSection id="settings-withdraw" title="회원 탈퇴">
+            <WithdrawSection cardClass={cardClass} helperTextClass={helperTextClass} />
           </SettingsSection>
           </div>
           </div>

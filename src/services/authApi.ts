@@ -23,6 +23,13 @@ export async function getCurrentUser() {
   return request('/api/auth/me')
 }
 
+export async function withdrawAccount(currentPassword) {
+  return request('/api/auth/me', {
+    method: 'DELETE',
+    body: JSON.stringify({ currentPassword }),
+  })
+}
+
 export async function changePassword(currentPassword, newPassword) {
   return request('/api/auth/password', {
     method: 'PATCH',

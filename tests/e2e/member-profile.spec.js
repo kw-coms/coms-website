@@ -140,7 +140,7 @@ test('settings: a section list beside the content on desktop, one column on phon
   await page.goto('/settings')
   const nav = page.getByRole('navigation', { name: '설정 바로가기' })
   await expect(nav).toBeVisible()
-  await expect(nav.getByRole('link')).toHaveText(['회원 정보', '프로필 꾸미기', '알림', '이메일', '비밀번호', '미니앱 저장공간', '회비 현황'])
+  await expect(nav.getByRole('link')).toHaveText(['회원 정보', '프로필 꾸미기', '알림', '이메일', '비밀번호', '미니앱 저장공간', '회비 현황', '회원 탈퇴'])
   const navBox = await nav.boundingBox()
   const sectionBox = await page.locator('details#settings-profile').boundingBox()
   expect(sectionBox.x).toBeGreaterThan(navBox.x + navBox.width)
