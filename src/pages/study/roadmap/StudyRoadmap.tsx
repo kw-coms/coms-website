@@ -217,12 +217,15 @@ const fitK = useRef(1)
     const rect = svgRef.current?.getBoundingClientRect()
     if (!rect || !rect.width) return
     const b = bounds(allKeys)
-    const halfW = Math.max(Math.abs(b.x0), Math.abs(b.x1))
-    const halfH = Math.max(Math.abs(b.y0), Math.abs(b.y1))
+    // Centre on the middle of the nodes, not on the hub: a lopsided layout must not leave one side empty.
+    const mx = (b.x0 + b.x1) / 2
+    const my = (b.y0 + b.y1) / 2
+    const halfW = (b.x1 - b.x0) / 2
+    const halfH = (b.y1 - b.y0) / 2
     // The legend plate sits along the bottom edge: its height is kept free so no node starts under it.
     const usable = rect.height - INFO_H
     const k = Math.max(MIN_FIT, Math.min((rect.width / 2 - 26) / halfW, (usable / 2 - 20) / halfH, 1.4))
-    view.current = { k, x: rect.width / 2, y: usable / 2 }
+    view.current = { k, x: rect.width / 2 - mx * k, y: usable / 2 - my * k }
     fitted.current = true
     fitK.current = k
     apply(animate)
