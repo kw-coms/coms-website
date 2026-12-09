@@ -76,7 +76,7 @@
    back up) swaps them in one frame (no box-shadow transition either: it would tween the walls just the same), and the motion the reader sees is the board turning, which the compositor draws. */
 .judge-zone .pm-block[data-view='tilt'] .pm-cell { --t: 0; transition: opacity .45s ease, transform .45s ease; }
 /* The columns rise once the map has come into view, in a wave that runs along the reading order. The wave moves ten bands (--b) in
-   turn and each band climbs in four steps, so a frame restyles one band at most instead of every column: smooth on a slow laptop too. */
+   turn and each band climbs in four steps, so the values change a band at a time and only a few bands are moving at once, instead of every column: smooth on a slow laptop too. */
 .judge-zone .pm-block[data-view='tilt'][data-seen]:not([data-flat]) .pm-cell { --t: 1; }
 /* On the light page the tiers run dark, so the wall is the lighter face: a darker wall would melt into the top. */
 :root:not([data-theme-mode='dark']) .judge-zone .pm-block[data-view='tilt']:not([data-flat]) .pm-cell { --sh: color-mix(in srgb, var(--top) 62%, #fff); --sh2: color-mix(in srgb, var(--top) 42%, #fff); }

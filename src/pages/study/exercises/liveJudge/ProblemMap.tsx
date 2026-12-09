@@ -80,7 +80,8 @@ function Block<T extends MapCell>({ cells, bands, groups, matches, kind, prefixO
   // The columns rise when the board first comes into view, not while it is still off screen.
   const seen = useInView(root, '0px', 0.1)
   // The wave (a delay along the reading order) plays only when the columns come up from nothing: on first sight and when the
-  // reader turns 입체 back on. A filter change or a hand leaving the board moves every column at once.
+  // reader turns 입체 back on (for 1.3 s; a hand that leaves the board inside that time sees the wave again). After that a filter
+  // change or a hand leaving the board moves every column at once.
   // The mark lives on the DOM only (React does not render it), so the wave costs no extra render. Set before paint, so the
   // first frame that has data-seen already carries the delays.
   useLayoutEffect(() => {
