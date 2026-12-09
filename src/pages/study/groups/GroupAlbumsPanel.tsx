@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Images } from 'lucide-react'
@@ -6,6 +6,7 @@ import ErrorState from '../../../components/common/ErrorState'
 import { useAuth } from '../../../contexts/useAuth'
 import { createAlbum, listAlbums, photoUrl, type AlbumSummary } from '../../../services/albumApi'
 import type { GroupView } from '../../../services/studyGroupApi'
+import { clearPrivateGroupQueries } from './studyGroupHelpers'
 
 // Group albums are for the leader and APPROVED members who are still full members; the server answers 404 to anyone else.
 const lostAccess = (cause: unknown) => [403, 404].includes((cause as { status?: number } | null)?.status ?? 0)
@@ -18,7 +19,9 @@ export function AlbumsPanel({ group }: { group: GroupView }) {
   const key = ['study', group.id, user?.studentId, 'albums']
   const albums = useQuery({ queryKey: key, queryFn: () => listAlbums(undefined, group.id), enabled: allowed, retry: false })
   const [creating, setCreating] = useState(false)
-  if (!allowed || (albums.isError && lostAccess(albums.error))) return <section className="study-group-panel">참여가 승인된 정회원만 모임 사진첩을 볼 수 있습니다.</section>
+  const refused = albums.isError && lostAccess(albums.error)
+  useEffect(() => { if (refused) clearPrivateGroupQueries(client, group.id) }, [refused, client, group.id])
+  if (!allowed || refused) return <section className="study-group-panel">참여가 승인된 정회원만 모임 사진첩을 볼 수 있습니다.</section>
   return <div className="study-group-stack">
     <section className="study-group-panel">
       <div className="study-group-split">

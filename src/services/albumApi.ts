@@ -32,6 +32,8 @@ export interface AlbumDetail {
   photos: AlbumPhoto[]
   canUpload: boolean
   canManage: boolean
+  /** Remove other people's photos: the staff, or for a group album only the current group leader. */
+  canModeratePhotos: boolean
   /** Pass as `before` for the next page; null on the last page. */
   nextCursor: number | null
 }
@@ -58,7 +60,7 @@ export function createAlbum(payload: { title?: string; description?: string; act
   return request('/api/albums', { method: 'POST', body: JSON.stringify(payload) })
 }
 
-export function updateAlbum(id: number, payload: { title: string; description: string; publicAlbum: boolean }): Promise<AlbumSummary> {
+export function updateAlbum(id: number, payload: { title: string; description: string; publicAlbum: boolean; eventDate?: string }): Promise<AlbumSummary> {
   return request(`/api/albums/${id}`, { method: 'PATCH', body: JSON.stringify(payload) })
 }
 

@@ -44,7 +44,8 @@ function QuickSearchPill() {
     <button type="button" onClick={openQuickSearch} className="nav-search" aria-label="빠른 이동 열기" aria-keyshortcuts="Control+K Meta+K" title={`빠른 이동 (${SHORTCUT_LABEL})`}>
       <Search size={14} aria-hidden="true" />
       <span className="nav-search-text">빠른 이동</span>
-      <kbd aria-hidden="true">{SHORTCUT_LABEL}</kbd>
+      {/* Drawn by CSS so the visible text is just "빠른 이동", which the accessible name contains. */}
+      <kbd aria-hidden="true" data-shortcut={SHORTCUT_LABEL} />
     </button>
   )
 }

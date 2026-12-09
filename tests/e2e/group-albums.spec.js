@@ -19,22 +19,26 @@ async function setup(page, albums) {
   await page.route('**/api/study-groups/55/notices', (route) => route.fulfill({ json: { pinned: [], notices: [], hasMore: false } }))
   await page.route('**/api/permissions/me', (route) => route.fulfill({ status: 200, json: { permissions: [] } }))
   const created = []
+  const listRequests = []
   await page.route(/\/api\/albums(\?.*)?$/, (route) => {
     if (route.request().method() === 'POST') {
       created.push(route.request().postDataJSON())
       albums.push({ ...groupAlbum, id: 22, title: created.at(-1).title, photoCount: 0, coverPhotoId: null })
       return route.fulfill({ json: albums.at(-1) })
     }
-    return route.fulfill({ json: albums })
+    const groupId = new URL(route.request().url()).searchParams.get('groupId')
+    listRequests.push(groupId)
+    // The club list must never carry a group album; only ?groupId=55 does.
+    return route.fulfill({ json: groupId === '55' ? albums : [{ ...groupAlbum, id: 90, title: '동아리 행사', groupId: null, groupName: null }] })
   })
   await page.route(/\/api\/albums\/21(\?.*)?$/, (route) => route.fulfill({
-    json: { album: groupAlbum, photos: [photo(1), photo(2)], canUpload: true, canManage: true, nextCursor: null },
+    json: { album: groupAlbum, photos: [photo(1), photo(2)], canUpload: true, canManage: true, canModeratePhotos: false, nextCursor: null },
   }))
-  return created
+  return { created, listRequests }
 }
 
 test('a member sees the group albums on the 사진첩 tab and creates one', async ({ page }) => {
-  const created = await setup(page, [groupAlbum])
+  const { created, listRequests } = await setup(page, [groupAlbum])
   await page.goto('/groups/55')
   await page.getByRole('tab', { name: '사진첩' }).click()
   const card = page.getByRole('link', { name: /겨울 보드게임 데이/ })
@@ -47,6 +51,9 @@ test('a member sees the group albums on the 사진첩 tab and creates one', asyn
   await page.getByLabel('날짜 (선택)').fill('2027-01-03')
   await page.getByRole('button', { name: '만들기' }).click()
   await expect(page.getByRole('link', { name: /신년 모임/ })).toBeVisible()
+  expect(listRequests).toContain('55')
+  expect(listRequests).not.toContain(null)
+  await expect(page.getByText('동아리 행사')).toHaveCount(0)
   expect(created).toEqual([{ title: '신년 모임', groupId: 55, eventDate: '2027-01-03' }])
 })
 
@@ -57,8 +64,9 @@ test('the group album page says who can see it, links back and has no public tog
   await expect(page.getByText('보드게임 소모임 사진첩 · 모임 회원만 볼 수 있어요')).toBeVisible()
   await expect(page.getByRole('button', { name: /공개하기|회원 전용으로 바꾸기/ })).toHaveCount(0)
   await expect(page.getByText('사진 올리기')).toBeVisible()
+  await expect(page.getByText('모임장에게 알려 주세요')).toBeVisible()
   await expect(page.getByRole('link', { name: /보드게임 소모임 모임으로 돌아가기/ })).toHaveAttribute('href', '/groups/55')
-  const { violations } = await new AxeBuilder({ page }).exclude('.nav-search').analyze()
+  const { violations } = await new AxeBuilder({ page }).analyze()
   expect(violations.filter((v) => ['serious', 'critical'].includes(v.impact))).toEqual([])
 })
 

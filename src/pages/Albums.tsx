@@ -1,5 +1,5 @@
 import PageHeading from '../components/PageHeading'
-import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Globe, Images, Lock, Plus, Trash2, Upload } from 'lucide-react'
@@ -220,6 +220,11 @@ function AlbumView({ id }: { id: string }) {
     }
   }
 
+  // A group album that now answers 404/403 (left the group, removed) leaves nothing cached for the next viewer.
+  const refused = query.isError && [403, 404].includes(Number((query.error as { status?: number } | null)?.status))
+  useEffect(() => {
+    if (refused) queryClient.removeQueries({ queryKey: detailKey(id) })
+  }, [refused, queryClient, id])
   if (query.isLoading) return <p role="status" className="py-10 text-center text-sm text-[var(--app-muted)]">사진첩을 불러오는 중...</p>
   const groupAlbum = detail?.album.groupId != null
   if (query.isError || !detail) {
@@ -290,7 +295,7 @@ function AlbumView({ id }: { id: string }) {
             </div>
           )}
           <p className="text-xs leading-5 text-[var(--app-muted)]">
-            내 모습이 찍힌 사진을 지우고 싶다면 운영진에게 알려 주세요. 올린 사람은 자기 사진을 직접 지울 수 있어요.
+            내 모습이 찍힌 사진을 지우고 싶다면 {groupAlbum ? '모임장' : '운영진'}에게 알려 주세요. 올린 사람은 자기 사진을 직접 지울 수 있어요.
           </p>
         </div>
       </section>
@@ -298,7 +303,7 @@ function AlbumView({ id }: { id: string }) {
         <PhotoViewer
           photos={photos}
           index={viewing}
-          canDelete={(photo) => photo.mine || detail.canManage}
+          canDelete={(photo) => photo.mine || detail.canModeratePhotos}
           onIndex={(next) => setViewingId(photos[next]?.id ?? null)}
           onClose={() => setViewingId(null)}
           onDelete={removePhoto}
