@@ -61,6 +61,7 @@ public class AdminService {
     private final NotificationEmailRepository notificationEmailRepository;
     private final MobilePushTokenRepository mobilePushTokenRepository;
     private com.coms.backend.repository.WebPushSubscriptionRepository webPushSubscriptionRepository;
+    private com.coms.backend.repository.HackathonReviewRepository hackathonReviewRepository;
     private final MiniAppDocumentRepository miniAppDocumentRepository;
     private final TeamRandomizerRoomRepository teamRandomizerRoomRepository;
     private final RecruitApplicationRepository recruitApplicationRepository;
@@ -282,6 +283,11 @@ public class AdminService {
         this.webPushSubscriptionRepository = repository;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setHackathonReviewRepository(com.coms.backend.repository.HackathonReviewRepository repository) {
+        this.hackathonReviewRepository = repository;
+    }
+
     /**
      * Removes every piece of member data keyed by 학번 so a future signup with the same
      * student id cannot inherit the previous owner's notifications, documents, rooms, or
@@ -297,6 +303,10 @@ public class AdminService {
         // 수상 기록: 내가 올린 미승인 기록은 지우고, 승인된 팀 기록은 남기되 내 이름과 연결만 지운다.
         clubRecordService.deleteDataForMember(memberId);
         clubProjectSocialService.deleteDataForMember(studentId);
+        // 해커톤 평가: 점수는 행사 결과에 들어가 있으므로 남기고, 평가한 사람의 학번·이름만 지운다(수상 기록과 같은 처리).
+        if (hackathonReviewRepository != null) {
+            hackathonReviewRepository.anonymizeReviewer(studentId);
+        }
         noticeVoteRepository.deleteByStudentId(studentId);
         clubActivityVoteRepository.deleteByStudentId(studentId);
         clubEventVoteRepository.deleteByStudentId(studentId);
