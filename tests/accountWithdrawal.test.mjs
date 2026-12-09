@@ -117,6 +117,15 @@ async function mount() {
 const buttonByText = (scope, text) => [...scope.querySelectorAll('button')].find((button) => button.textContent.trim() === text)
 const dialog = () => document.body.querySelector('[role="dialog"]')
 
+async function type(input, value) {
+  assert.ok(input, 'input to type into exists')
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, value)
+    input.dispatchEvent(new window.Event('input', { bubbles: true }))
+  })
+}
+const passwordField = () => dialog().querySelector('input[type="password"]')
+
 async function click(element) {
   assert.ok(element, 'element to click exists')
   await act(async () => { element.click() })
@@ -142,18 +151,40 @@ async function click(element) {
   const page = await mount()
   await click(buttonByText(page.container, '회원 탈퇴'))
   assert.ok(dialog(), 'the confirmation opens')
-  assert.equal(document.activeElement?.textContent.trim(), '취소', 'focus starts on the safe button')
+  const field = passwordField()
+  assert.ok(field, 'the dialog asks for the current password')
+  assert.equal(field.getAttribute('autocomplete'), 'current-password')
+  assert.equal(dialog().querySelector(`label[for="${field.id}"]`)?.textContent, '현재 비밀번호', 'the field is labelled')
+  assert.equal(document.activeElement, field, 'focus starts on the field')
+  assert.ok(buttonByText(dialog(), '탈퇴하기').disabled, 'nothing to confirm until a password is typed')
+  await click(buttonByText(dialog(), '탈퇴하기'))
+  assert.equal(deleteCalls.length, 0)
 
+  await type(field, 'Current!234')
+  assert.equal(buttonByText(dialog(), '탈퇴하기').disabled, false)
   answerDelete = () => json(409, { message: '마지막 관리자는 탈퇴할 수 없습니다.' })
   await click(buttonByText(dialog(), '탈퇴하기'))
   assert.equal(deleteCalls.length, 1)
   assert.equal(deleteCalls[0].method, 'DELETE')
-  assert.equal(deleteCalls[0].body, undefined, 'the endpoint takes no body')
+  assert.deepEqual(JSON.parse(deleteCalls[0].body), { currentPassword: 'Current!234' })
   assert.ok(dialog(), 'the dialog stays open')
   assert.equal(dialog().querySelector('[role="alert"]')?.textContent, '마지막 관리자는 탈퇴할 수 없습니다.')
   assert.equal(clearSessionCalls, 0, 'a failure never signs the member out')
+  assert.equal(passwordField().value, 'Current!234', 'a refusal that is not about the password keeps what was typed')
   assert.equal(buttonByText(dialog(), '탈퇴하기').disabled, false, 'the member can try again')
 
+  // A wrong password: the server's message, an emptied field, and the cursor back in it.
+  answerDelete = () => json(401, { message: '현재 비밀번호가 올바르지 않습니다.' })
+  await click(buttonByText(dialog(), '탈퇴하기'))
+  assert.equal(deleteCalls.length, 2)
+  assert.ok(dialog(), 'the dialog stays open')
+  assert.equal(dialog().querySelector('[role="alert"]')?.textContent, '현재 비밀번호가 올바르지 않습니다.')
+  assert.equal(passwordField().value, '', 'the wrong password is cleared')
+  assert.equal(document.activeElement, passwordField(), 'and the field has focus')
+  assert.equal(clearSessionCalls, 0, 'a wrong password never signs the member out')
+  assert.ok(buttonByText(dialog(), '탈퇴하기').disabled, 'and the button waits for a new password')
+
+  await type(passwordField(), 'Current!234')
   answerDelete = () => json(500, {})
   await click(buttonByText(dialog(), '탈퇴하기'))
   assert.match(dialog().querySelector('[role="alert"]')?.textContent ?? '', /서버 오류가 발생했습니다/)
@@ -164,6 +195,7 @@ async function click(element) {
   assert.equal(dialog(), null)
   await click(buttonByText(page.container, '회원 탈퇴'))
   assert.equal(dialog().querySelector('[role="alert"]'), null)
+  assert.equal(passwordField().value, '', 'a reopened dialog starts empty')
   await page.unmount()
 }
 
@@ -173,6 +205,7 @@ async function click(element) {
   let release
   answerDelete = () => new Promise((resolve) => { release = () => resolve(new Response(null, { status: 204 })) })
   await click(buttonByText(page.container, '회원 탈퇴'))
+  await type(passwordField(), 'Current!234')
   const confirm = buttonByText(dialog(), '탈퇴하기')
   await act(async () => { confirm.click(); confirm.click() })
   await flush()
@@ -180,6 +213,7 @@ async function click(element) {
   const pending = buttonByText(dialog(), '탈퇴하는 중...')
   assert.ok(pending?.disabled, 'the confirm button is disabled while the request runs')
   assert.ok(buttonByText(dialog(), '취소').disabled, 'cancel is disabled too')
+  assert.ok(passwordField().disabled, 'and so is the field')
   await click(pending)
   assert.equal(deleteCalls.length, 1)
   assert.equal(clearSessionCalls, 0, 'the session stays until the server answers')

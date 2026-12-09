@@ -253,6 +253,18 @@ public class AuthService implements UserDetailsService {
 
     public void changePassword(String studentId, String currentPassword, String newPassword) {
         bannedStudentService.ensureNotBanned(studentId);
+        Member member = verifyCurrentPassword(studentId, currentPassword);
+        member.setPassword(passwordEncoder.encode(newPassword));
+        member.incrementTokenVersion();
+        memberRepository.save(member);
+        refreshSessionService.revokeAllForStudent(member.getStudentId());
+    }
+
+    /**
+     * Checks the member's current password with the same lockout as a password change. Shared by
+     * every action that must be confirmed by the account owner, not just by a live session.
+     */
+    public Member verifyCurrentPassword(String studentId, String currentPassword) {
         Member member = memberRepository.findByStudentId(studentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         // The login lockout does not cover this endpoint, so a hijacked session could otherwise
@@ -268,10 +280,7 @@ public class AuthService implements UserDetailsService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "현재 비밀번호가 올바르지 않습니다.");
         }
         currentPasswordFailuresByAccount.reset(member.getStudentId());
-        member.setPassword(passwordEncoder.encode(newPassword));
-        member.incrementTokenVersion();
-        memberRepository.save(member);
-        refreshSessionService.revokeAllForStudent(member.getStudentId());
+        return member;
     }
 
     public void requestPasswordReset(String studentId, String email, String clientIp) {

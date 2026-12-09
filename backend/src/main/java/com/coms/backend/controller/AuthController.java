@@ -13,6 +13,7 @@ import com.coms.backend.dto.RequestPasswordResetRequest;
 import com.coms.backend.dto.RequestSignupEmailRequest;
 import com.coms.backend.dto.SignupRequest;
 import com.coms.backend.dto.UpdateProfileRequest;
+import com.coms.backend.dto.WithdrawAccountRequest;
 import com.coms.backend.security.JwtTokenProvider;
 import com.coms.backend.security.ClientIpResolver;
 import com.coms.backend.service.AuthService;
@@ -200,7 +201,10 @@ public class AuthController {
     }
 
     @DeleteMapping("/me")
-    public ResponseEntity<Void> withdraw(Authentication authentication, HttpServletResponse response) {
+    public ResponseEntity<Void> withdraw(@Valid @RequestBody WithdrawAccountRequest request,
+                                         Authentication authentication, HttpServletResponse response) {
+        // An unattended or stolen session must not be enough to erase an account.
+        authService.verifyCurrentPassword(authentication.getName(), request.currentPassword());
         adminService.deleteByStudentId(authentication.getName());
         // Best-effort: clear the auth cookies so the freshly deleted account can't continue using its tokens.
         response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("token", "")

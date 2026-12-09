@@ -5,17 +5,17 @@ import { mockAdminApis } from './visualSupport.js'
 const shots = process.env.WITHDRAW_SHOTS
 
 for (const [label, viewport] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
-  test(`${label}: leaving keeps the dialog open on a refusal, then ends the session and goes home`, async ({ page }) => {
+  test(`${label}: a wrong password keeps the dialog open, then ends the session and goes home`, async ({ page }) => {
     await page.setViewportSize(viewport)
     await mockAdminApis(page)
     const answers = [
-      { status: 409, json: { message: '마지막 관리자는 탈퇴할 수 없습니다.' } },
+      { status: 401, json: { message: '현재 비밀번호가 올바르지 않습니다.' } },
       { status: 204 },
     ]
-    let deletes = 0
+    const bodies = []
     await page.route('**/api/auth/me', (route) => {
       if (route.request().method() !== 'DELETE') return route.fallback()
-      deletes += 1
+      bodies.push(route.request().postDataJSON())
       return route.fulfill(answers.shift())
     })
 
@@ -31,19 +31,24 @@ for (const [label, viewport] of [['desktop', { width: 1440, height: 900 }], ['ph
     await trigger.click()
     const dialog = page.getByRole('dialog', { name: '정말 탈퇴할까요?' })
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByRole('button', { name: '취소' })).toBeFocused()
+    const field = dialog.getByLabel('현재 비밀번호')
+    await expect(field).toBeFocused()
+    await expect(dialog.getByRole('button', { name: '탈퇴하기' })).toBeDisabled()
     if (shots) await page.screenshot({ path: `${shots}/dialog-${viewport.width}.png` })
 
-    await dialog.getByRole('button', { name: '탈퇴하기' }).click()
-    await expect(dialog.getByRole('alert')).toHaveText('마지막 관리자는 탈퇴할 수 없습니다.')
+    // Keyboard only: type the password, Enter sends it.
+    await page.keyboard.type('Wrong!2345')
+    await page.keyboard.press('Enter')
+    await expect(dialog.getByRole('alert')).toHaveText('현재 비밀번호가 올바르지 않습니다.')
     await expect(page).toHaveURL(/\/settings/)
+    await expect(field).toHaveValue('')
+    await expect(field).toBeFocused()
     if (shots) await page.screenshot({ path: `${shots}/dialog-error-${viewport.width}.png` })
 
-    // Keyboard only: focus is back on the confirm button after the refusal, Enter sends it again.
-    await expect(dialog.getByRole('button', { name: '탈퇴하기' })).toBeFocused()
+    await page.keyboard.type('Current!234')
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/\/$/)
     await expect(page.getByText('회원 탈퇴가 완료되었습니다')).toBeVisible()
-    expect(deletes).toBe(2)
+    expect(bodies).toEqual([{ currentPassword: 'Wrong!2345' }, { currentPassword: 'Current!234' }])
   })
 }

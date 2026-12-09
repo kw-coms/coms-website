@@ -11,13 +11,16 @@ const GENERIC_ERROR = '탈퇴하지 못했습니다. 잠시 후 다시 시도해
 
 // 확인 창은 ConfirmDialog 의 coms-confirm-* 모양을 그대로 쓴다. ConfirmDialog 는 버튼을 누르면 곧바로
 // 닫히지만, 탈퇴는 실패했을 때 창 안에 이유를 보여 주고 다시 누를 수 있어야 해서 열림 상태를 직접 쥔다.
-function WithdrawDialog({ busy, error, onConfirm, onCancel }: {
+function WithdrawDialog({ busy, error, wrongPassword, password, onPasswordChange, onConfirm, onCancel }: {
   busy: boolean
   error: string
+  wrongPassword: number
+  password: string
+  onPasswordChange: (value: string) => void
   onConfirm: () => void
   onCancel: () => void
 }) {
-  const cancelRef = useRef<HTMLButtonElement>(null)
+  const passwordRef = useRef<HTMLInputElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
 
@@ -26,10 +29,16 @@ function WithdrawDialog({ busy, error, onConfirm, onCancel }: {
     if (!busy && error) confirmRef.current?.focus()
   }, [busy, error])
 
+  // 비밀번호가 틀렸으면(입력란은 이미 비워졌다) 바로 다시 칠 수 있게 입력란으로 초점을 옮긴다. 위 효과보다 나중에 돌아 초점을 가져간다.
+  useEffect(() => {
+    if (wrongPassword === 0) return
+    passwordRef.current?.focus()
+  }, [wrongPassword])
+
   useEffect(() => {
     const restore = document.activeElement as HTMLElement | null
-    // 되돌릴 수 없는 동작이라 처음 초점은 취소 버튼에 둔다.
-    cancelRef.current?.focus()
+    // 입력란이 있어도 처음 초점은 되돌릴 수 있는 쪽인 비밀번호 입력란에 둔다.
+    passwordRef.current?.focus()
     return () => restore?.focus?.()
   }, [])
 
@@ -40,7 +49,7 @@ function WithdrawDialog({ busy, error, onConfirm, onCancel }: {
       return
     }
     if (event.key !== 'Tab') return
-    const items = [...(cardRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled)') ?? [])]
+    const items = [...(cardRef.current?.querySelectorAll<HTMLElement>('input:not(:disabled), button:not(:disabled)') ?? [])]
     if (items.length === 0) return
     const first = items[0]
     const last = items[items.length - 1]
@@ -65,14 +74,34 @@ function WithdrawDialog({ busy, error, onConfirm, onCancel }: {
       >
         <p id="withdraw-title" className="coms-confirm-title">정말 탈퇴할까요?</p>
         <p id="withdraw-message" className="coms-confirm-message">
-          탈퇴하면 내 계정과 기록이 바로 삭제되고, 되돌릴 수 없습니다.
+          탈퇴하면 내 계정과 기록이 바로 삭제되고, 되돌릴 수 없습니다. 본인 확인을 위해 현재 비밀번호를 입력해 주세요.
         </p>
-        {error && <p role="alert" className="ui-error mt-3">{error}</p>}
+        <form
+          id="withdraw-form"
+          onSubmit={(event) => { event.preventDefault(); if (password && !busy) onConfirm() }}
+        >
+          <label htmlFor="withdraw-password" className="mt-4 block text-sm font-semibold text-[var(--app-text)]">현재 비밀번호</label>
+          <input
+            ref={passwordRef}
+            id="withdraw-password"
+            type="password"
+            value={password}
+            onChange={(event) => onPasswordChange(event.target.value)}
+            autoComplete="current-password"
+            placeholder="현재 비밀번호를 입력하세요"
+            disabled={busy}
+            required
+            aria-describedby={error ? 'withdraw-error' : undefined}
+            aria-invalid={wrongPassword > 0 && Boolean(error)}
+            className="coms-confirm-input !mt-1.5 min-h-11"
+          />
+        </form>
+        {error && <p id="withdraw-error" role="alert" className="ui-error mt-3">{error}</p>}
         <div className="coms-confirm-actions">
-          <button ref={cancelRef} type="button" className="coms-confirm-cancel" onClick={onCancel} disabled={busy}>
+          <button type="button" className="coms-confirm-cancel" onClick={onCancel} disabled={busy}>
             취소
           </button>
-          <button ref={confirmRef} type="button" className="coms-confirm-ok is-danger" onClick={onConfirm} disabled={busy}>
+          <button ref={confirmRef} type="submit" form="withdraw-form" className="coms-confirm-ok is-danger" disabled={busy || !password}>
             {busy ? '탈퇴하는 중...' : '탈퇴하기'}
           </button>
         </div>
@@ -88,10 +117,13 @@ export default function WithdrawSection({ cardClass, helperTextClass }: { cardCl
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // 비밀번호가 틀릴 때마다 올라가는 횟수. 대화창이 입력란을 비우고 초점을 옮기는 신호로 쓴다.
+  const [wrongPassword, setWrongPassword] = useState(0)
+  const [password, setPassword] = useState('')
   // state 는 다음 렌더에야 바뀌어서, 같은 틱의 두 번째 클릭은 ref 로 막는다.
   const inFlight = useRef(false)
 
-  const close = () => { setOpen(false); setError('') }
+  const close = () => { setOpen(false); setError(''); setWrongPassword(0); setPassword('') }
 
   const confirm = async () => {
     if (inFlight.current) return
@@ -100,10 +132,14 @@ export default function WithdrawSection({ cardClass, helperTextClass }: { cardCl
     setError('')
     const owner = user?.studentId
     try {
-      await withdrawAccount()
+      await withdrawAccount(password)
     } catch (err) {
       // 실패하면 로그인 상태는 그대로 두고, 같은 창에서 다시 시도할 수 있게 한다.
       setError((err as Error)?.message || GENERIC_ERROR)
+      if ((err as { status?: number })?.status === 401) {
+        setPassword('')
+        setWrongPassword((count) => count + 1)
+      }
       inFlight.current = false
       setBusy(false)
       return
@@ -134,7 +170,7 @@ export default function WithdrawSection({ cardClass, helperTextClass }: { cardCl
       >
         회원 탈퇴
       </button>
-      {open && <WithdrawDialog busy={busy} error={error} onConfirm={confirm} onCancel={close} />}
+      {open && <WithdrawDialog busy={busy} error={error} wrongPassword={wrongPassword} password={password} onPasswordChange={setPassword} onConfirm={confirm} onCancel={close} />}
     </div>
   )
 }
