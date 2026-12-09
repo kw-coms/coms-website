@@ -10,6 +10,19 @@ assert.equal(preferences.getStoredIntroStyle(), 'off')
 assert.equal(preferences.getStoredAccentStrength(), 'standard')
 assert.equal(preferences.getStoredAppearanceTheme(), 'standard')
 
+// The structural layer is a second switch: folio turns it on, the other five leave it off.
+assert.deepEqual(preferences.APPEARANCE_THEMES.map(({ value }) => value), ['standard', 'terminal', 'retro', 'blueprint', 'room403', 'folio'])
+for (const { value } of preferences.APPEARANCE_THEMES) assert.equal(preferences.appearanceLayoutOf(value), value === 'folio' ? 'aligned' : null)
+{
+  const root = document.createElement('html')
+  preferences.applyAppearanceTheme(root, 'folio')
+  assert.equal(root.dataset.appearanceTheme, 'folio')
+  assert.equal(root.dataset.appearanceLayout, 'aligned')
+  preferences.applyAppearanceTheme(root, 'terminal')
+  assert.equal(root.dataset.appearanceTheme, 'terminal')
+  assert.equal(root.dataset.appearanceLayout, undefined)
+}
+
 for (const { value, lightAccent, darkAccent } of preferences.APPEARANCE_THEMES) {
   window.localStorage.setItem(preferences.APPEARANCE_THEME_KEY, value)
   assert.equal(preferences.getStoredAppearanceTheme(), value)
