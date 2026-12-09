@@ -33,6 +33,7 @@ const Grid = memo(function Grid({ cells, bands, dimmed, label, kind, solved, fre
                 key={cell.key}
                 href={cell.to}
                 data-i={i}
+                style={{ '--i': i } as CSSProperties}
                 tabIndex={i === 0 ? 0 : -1}
                 aria-label={`${cell.label}${done ? ', 해결' : ''}${live ? ', 위에서 채점한 문제' : ''}`}
                 className={`pm-cell pm-l${brightness(cell.tier)}${live ? ' pm-live' : ''}${done ? ' pm-done' : ''}${fresh.has(cell.key) ? ' pm-fresh' : ''}${dimmed[i] ? ' pm-off' : ''}`}
@@ -75,6 +76,8 @@ function Block<T extends MapCell>({ cells, bands, groups, matches, kind, prefixO
   const dimmed = useMemo(() => cells.map((cell) => selected >= 0 && !matches(cell, selected)), [cells, selected, matches])
   const shown = dimmed.filter((off) => !off).length
   const current = useRef(0)
+  // The columns rise when the board first comes into view, not while it is still off screen.
+  const seen = useInView(root, '0px', 0.25)
 
   // The tilted board needs the height it really covers on screen. Its layout box stays the flat grid's, so laying it flat moves nothing.
   useEffect(() => {
@@ -84,8 +87,8 @@ function Block<T extends MapCell>({ cells, bands, groups, matches, kind, prefixO
     if (view !== 'tilt' || !block || !box || !grid) return
     const fit = () => {
       const scale = parseFloat(getComputedStyle(box).getPropertyValue('--ps')) || 0.78
-      const projected = scale * Math.cos(rad(55)) * (grid.offsetWidth * Math.sin(rad(35)) + grid.offsetHeight * Math.cos(rad(35)))
-      box.style.setProperty('--pad', `${Math.max(10, Math.ceil((projected - grid.offsetHeight) / 2) + 22)}px`)
+      const projected = scale * Math.cos(rad(50)) * (grid.offsetWidth * Math.sin(rad(35)) + grid.offsetHeight * Math.cos(rad(35)))
+      box.style.setProperty('--pad', `${Math.max(10, Math.ceil((projected - grid.offsetHeight) / 2) + 22 + 34)}px`)
     }
     fit()
     const observer = new ResizeObserver(fit)
@@ -172,7 +175,7 @@ function Block<T extends MapCell>({ cells, bands, groups, matches, kind, prefixO
   }
 
   return (
-    <div className="pm-block" ref={root} data-kind={kind} data-view={view} data-flat={view === 'flat' || touched || undefined} style={{ '--n': cells.length } as CSSProperties}
+    <div className="pm-block" ref={root} data-kind={kind} data-view={view} data-seen={seen || undefined} data-flat={view === 'flat' || touched || undefined} style={{ '--n': cells.length } as CSSProperties}
       onKeyDown={(event) => { if (event.key === 'Escape') setTip(null) }} onFocus={onFocus}
       onBlur={(event) => { window.clearTimeout(showTimer.current); setTip(null); if (!event.currentTarget.contains(event.relatedTarget as Node | null)) { touchedNow.current = false; setTouched(false) } }}
       onPointerEnter={lay} onPointerOver={onOver} onPointerLeave={leave}>
