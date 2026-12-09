@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { stripPaths, parseDiagnostics, detectJavaClass } from './diagnostics.mjs';
-import { AS_OVERHEAD_MB, JAVA_HEAP_MB, JAVASCRIPT_HEAP_MB, TIME_LIMIT_MS, exceededMemory } from './problem-limits.mjs';
+import { AS_OVERHEAD_MB, JAVA_HEAP_MB, JAVASCRIPT_HEAP_MB, TIME_LIMIT_MS, exceededMemory, validateLimits } from './problem-limits.mjs';
 
 export const MAX_OUTPUT_BYTES = 64 * 1024;
 export const CASE_OUTPUT_BYTES = 8 * 1024;
@@ -16,6 +16,7 @@ export const RUN_WALL_MS = 10_000;
 // 10^5-element answers. Compile 15 s + run 10 s + hidden 5 s keeps one job near the 20 s queue wait.
 export const HIDDEN_WALL_MS = 5_000;
 export const HIDDEN_CPU_SECONDS = { c: 1, cpp: 1, java: 2, python: 3, javascript: 3 };
+export const START_CPU_SECONDS = { java: 0.5 };
 export const HIDDEN_OUTPUT_BYTES = 4 * 1024 * 1024;
 // Compiled programs and classes are each below the 8 MiB file-size limit; the archive adds headers and the source.
 const PRISTINE_BYTES = 16 * 1024 * 1024;
@@ -247,12 +248,14 @@ export function executeStage(command, args, {
       env: { PATH: '/usr/local/bin:/usr/bin:/bin', LANG: 'C.UTF-8', HOME: cwd, TMPDIR: cwd },
     });
     const buffers = { stdout: [], stderr: [] }, sizes = { stdout: 0, stderr: 0 };
-    let timedOut = false, truncated = false, settled = false;
+    let timedOut = false, truncated = false, settled = false, supervisorKilled = false;
     const killGroup = () => {
       if (!child.pid) return;
       try { killImpl(-child.pid, 'SIGKILL'); } catch (error) { if (error.code !== 'ESRCH') { try { killImpl(child.pid, 'SIGKILL'); } catch {} } }
     };
     const stop = () => {
+      // Every kill the supervisor sends goes through here, so a SIGKILL it did not send is the container's (memory).
+      supervisorKilled = true;
       killGroup();
       // Escaped descendants must not keep pipe handles alive indefinitely.
       child.stdin.destroy(); child.stdout.destroy(); child.stderr.destroy();
@@ -294,7 +297,7 @@ export function executeStage(command, args, {
       const out = decodeBounded(Buffer.concat(buffers.stdout), maxOutputBytes);
       const err = decodeBounded(Buffer.concat(buffers.stderr), maxStderrBytes);
       resolve({ stdout: out.text, stderr: err.text,
-        exitCode, signal: signal || null, timedOut: timedOut || cpuLimitReached || signal === 'SIGXCPU', truncated: truncated || out.truncated || err.truncated });
+        exitCode, signal: signal || null, timedOut: timedOut || cpuLimitReached || signal === 'SIGXCPU', truncated: truncated || out.truncated || err.truncated, killed: supervisorKilled });
     });
     child.stdin.end(stdin);
   });
@@ -305,6 +308,8 @@ export async function runCode({ lang, code, stdin = '', tests, judge, limits }, 
   executor = executeStage, cleanup = killJobProcesses,
   clearIpc = cleanup === killJobProcesses ? clearSystemVIpc : async () => {}, tempRoot = '/tmp', now = () => performance.now(),
 } = {}) {
+  // Callers validate already; checked again here because a bad value would reach prlimit (a negative --as reads as unlimited).
+  if (limits !== undefined) validateLimits(limits);
   const real = cleanup === killJobProcesses;
   if (real) {
     await assertContainer();
@@ -391,7 +396,8 @@ export async function runCode({ lang, code, stdin = '', tests, judge, limits }, 
     // smaller of that and today's visible-case budget there too; without one the visible budget is unchanged.
     // Never above the shared hidden wall budget, so a generous limit cannot ask the kernel for more CPU than a case can ever use.
     // Never above today's per-language budget, whatever the problem asks for.
-    const hiddenCpu = Math.min(HIDDEN_CPU_SECONDS[lang] * (limits?.timeLimitMs ?? TIME_LIMIT_MS.default) / 1000, HIDDEN_CPU_SECONDS[lang], HIDDEN_WALL_MS / 1000);
+    // The JVM spends about half a second of CPU starting up, so a tight limit gives Java that on top.
+    const hiddenCpu = Math.min(HIDDEN_CPU_SECONDS[lang] * (limits?.timeLimitMs ?? TIME_LIMIT_MS.default) / 1000 + (START_CPU_SECONDS[lang] ?? 0), HIDDEN_CPU_SECONDS[lang], HIDDEN_WALL_MS / 1000);
     const visibleCpu = lang === 'java' ? 4 : 2;
     const memoryMb = limits?.memoryLimitMb;
     let runStarted = now(), budget = RUN_WALL_MS, failed = false, hidden;

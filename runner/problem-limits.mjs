@@ -43,5 +43,5 @@ export const effectiveLimits = problem => ({
 // send (it only kills after a timeout or truncation) is the container OOM killer.
 // A C program that ignores a NULL from malloc just crashes (SIGSEGV): the runner cannot tell that from any other crash.
 const MEMORY_STDERR = /std::bad_alloc|MemoryError|java\.lang\.OutOfMemoryError|heap out of memory|Cannot allocate memory|out of memory/i;
-export const exceededMemory = ({ stderr = '', signal = null, timedOut = false, truncated = false }) =>
-  MEMORY_STDERR.test(stderr) || (signal === 'SIGKILL' && !timedOut && !truncated);
+export const exceededMemory = ({ stderr = '', signal = null, timedOut = false, truncated = false, killed = false }) =>
+  MEMORY_STDERR.test(stderr) || (signal === 'SIGKILL' && !killed && !timedOut && !truncated);

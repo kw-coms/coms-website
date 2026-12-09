@@ -4,7 +4,7 @@ import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AS_OVERHEAD_MB, effectiveLimits, exceededMemory, explicitLimits, validateLimits } from '../problem-limits.mjs';
-import { runCode, stageLimits, HIDDEN_CPU_SECONDS } from '../run.mjs';
+import { runCode, stageLimits, HIDDEN_CPU_SECONDS, START_CPU_SECONDS } from '../run.mjs';
 import { gradeNumberedOutput, loadNumberedProblems, submissionVerdict } from '../numbered-judge.mjs';
 import { createClubProblems } from '../club-problems.mjs';
 
@@ -73,9 +73,11 @@ test('runCode: hidden cases scale CPU and wall by the problem time limit; defaul
     assert.equal(explicitDefault.hidden.cpuLimit, today.hidden.cpuLimit); assert.equal(explicitDefault.hidden.timeoutMs, today.hidden.timeoutMs);
     const tight = await run(lang, { timeLimitMs: 250, memoryLimitMb: 32 });
     const factor = HIDDEN_CPU_SECONDS[lang];
-    assert.equal(tight.hidden.cpuLimit, factor * 0.25); assert.equal(tight.hidden.timeoutMs, factor * 250 + 1000); assert.equal(tight.hidden.memoryMb, 32);
+    // Java gets the JVM's start-up on top of a tight limit, never past today's budget.
+    const tightCpu = Math.min(factor * 0.25 + (START_CPU_SECONDS[lang] ?? 0), factor);
+    assert.equal(tight.hidden.cpuLimit, tightCpu); assert.equal(tight.hidden.timeoutMs, Math.round(tightCpu * 1000) + 1000); assert.equal(tight.hidden.memoryMb, 32);
     // A problem's own limit also reaches its visible cases, and only ever lowers today's visible budget.
-    assert.equal(tight.visible.cpuLimit, Math.min(lang === 'java' ? 4 : 2, factor * 0.25)); assert.equal(tight.visible.memoryMb, 32);
+    assert.equal(tight.visible.cpuLimit, Math.min(lang === 'java' ? 4 : 2, tightCpu)); assert.equal(tight.visible.memoryMb, 32);
     assert.ok(tight.visible.timeoutMs <= 4000);
     // The widest limit a problem may set is today's: nothing gets looser.
     const widest = await run(lang, { timeLimitMs: 1000 });
@@ -98,6 +100,8 @@ test('memory verdict: stderr signatures and an unrequested SIGKILL, only for run
   }
   assert.equal(exceededMemory({ stderr: 'Segmentation fault' }), false);
   assert.equal(exceededMemory({ signal: 'SIGKILL' }), true);
+  // A kill the supervisor sent itself (a pipe error, say) is not the container running out of memory.
+  assert.equal(exceededMemory({ signal: 'SIGKILL', killed: true }), false);
   assert.equal(exceededMemory({ signal: 'SIGKILL', timedOut: true }), false);
   assert.equal(exceededMemory({ signal: 'SIGKILL', truncated: true }), false);
   const problem = { langs: ['c'], cases: [{ stdin: '', expected: '1' }] };
@@ -152,4 +156,10 @@ test('club problems: limits are validated, kept in the draft, judged under, and 
   assert.deepEqual([bank[published.number].timeLimitMs, bank[published.number].memoryLimitMb], [500, 64]);
   const catalog = (await problems.handle('m:a', { action: 'problem-catalog' })).problems;
   assert.deepEqual([catalog[0].problem.timeLimitMs, catalog[0].problem.memoryLimitMb], [500, 64]);
+});
+
+test('runCode refuses limits that skipped validation before they reach prlimit', async () => {
+  for (const limits of [{ memoryLimitMb: -1000 }, { timeLimitMs: 0 }, { timeLimitMs: NaN }, { memoryLimitMb: 0.1 }, { timeLimitMs: 3000 }]) {
+    await assert.rejects(runCode({ lang: 'c', code: 'int main(){}', tests: ['1'], limits }, { executor: async () => { throw new Error('ran'); }, cleanup: async () => {} }), RangeError, JSON.stringify(limits));
+  }
 });

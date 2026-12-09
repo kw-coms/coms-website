@@ -72,7 +72,8 @@
 .judge-verdict-list [data-result='correct'] strong { color: var(--ok); }
 .judge-verdict-list [data-result='wrong'] strong,
 .judge-verdict-list [data-result='runtime'] strong,
-.judge-verdict-list [data-result='timeout'] strong { color: var(--warn); }
+.judge-verdict-list [data-result='timeout'] strong,
+.judge-verdict-list [data-result='memory'] strong { color: var(--warn); }
 .judge-problem button.judge-share { min-height: 42px; margin-top: 12px; border-color: var(--app-accent-border); background: var(--app-accent-soft); color: var(--app-text); }
 .judge-problem .judge-tools-link:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 

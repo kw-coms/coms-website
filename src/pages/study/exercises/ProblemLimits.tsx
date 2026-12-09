@@ -9,10 +9,11 @@ export default function ProblemLimits({ problem, stats }: { problem: Pick<Exerci
     ['시간 제한', seconds(problem.timeLimitMs ?? TIME_LIMIT_MS.default)],
     ['메모리 제한', `${problem.memoryLimitMb ?? MEMORY_LIMIT_MB.default} MB`],
     ...(stats ? [['맞힌 사람', `${stats.solved}명`] as [string, string]] : []),
-    ...(tried > 0 && stats ? [['정답 비율', `${Math.round(stats.accepted / tried * 1000) / 10}%`] as [string, string]] : []),
+    ...(tried > 0 && stats ? [['정답 비율', `${Math.floor(stats.accepted / tried * 1000) / 10}%`] as [string, string]] : []),
   ]
-  return <div className="pj-limits">
-    <dl aria-label="채점 제한">{items.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    <p>Java는 2배, Python·JavaScript는 3배 시간을 줘요.</p>
+  // Rounded down, so a problem someone got wrong never reads 100%.
+  return <div className="pj-limits" role="group" aria-label="채점 제한">
+    <dl>{items.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <p>Java는 2배(시작 시간 0.5초 더), Python·JavaScript는 3배 시간을 줘요.</p>
   </div>
 }
