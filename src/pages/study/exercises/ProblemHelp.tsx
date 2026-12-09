@@ -29,11 +29,13 @@ function writeDraft(key: string, draft: { title: string; body: string }) {
   } catch { /* the draft then lives only while this section is open */ }
 }
 
-export default function ProblemHelp({ number, title, hints }: { number: number; title: string; hints: string[] }) {
+/** `kind` keeps CTF questions apart from algorithm ones: the same number means a different problem. */
+export default function ProblemHelp({ number, title, hints, kind = 'algorithm' }: { number: number; title: string; hints: string[]; kind?: 'algorithm' | 'ctf' }) {
   const [open, setOpen] = useState(false)
   const [shownHints, setShownHints] = useState(0)
   // The draft survives switching to 제출 / 내 제출 and back (that unmounts this section) for the rest of the visit.
-  const draftKey = `coms-question-draft:${number}`
+  const ctf = kind === 'ctf'
+  const draftKey = `coms-question-draft:${ctf ? 'ctf:' : ''}${number}`
   const [questionTitle, setQuestionTitleState] = useState(() => readDraft(draftKey).title)
   const [questionBody, setQuestionBodyState] = useState(() => readDraft(draftKey).body)
   const setQuestionTitle = (title: string) => { setQuestionTitleState(title); writeDraft(draftKey, { title, body: questionBody }) }
@@ -42,8 +44,8 @@ export default function ProblemHelp({ number, title, hints }: { number: number; 
   const [error, setError] = useState('')
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const prefix = `[문제 ${number}번] `
-  const queryKey = ['judge-questions', number]
+  const prefix = ctf ? `[CTF ${number}번] ` : `[문제 ${number}번] `
+  const queryKey = ['judge-questions', kind, number]
   const questions = useQuery({
     queryKey,
     enabled: open,
@@ -65,8 +67,8 @@ export default function ProblemHelp({ number, title, hints }: { number: number; 
     setError('')
     setSaving(true)
     try {
-      const problemUrl = new URL(`/study/algorithms/${number}`, window.location.origin).href
-      const content = JSON.stringify([{ type: 'text', content: `${escapeHtml(body).replace(/\n/g, '<br>')}<br><br><a href="${escapeHtml(problemUrl)}">문제 ${number}번으로 돌아가기</a>` }])
+      const problemUrl = new URL(`${ctf ? '/study/ctf' : '/study/algorithms'}/${number}`, window.location.origin).href
+      const content = JSON.stringify([{ type: 'text', content: `${escapeHtml(body).replace(/\n/g, '<br>')}<br><br><a href="${escapeHtml(problemUrl)}">${ctf ? `CTF ${number}번` : `문제 ${number}번`}으로 돌아가기</a>` }])
       const saved = await createCommunityPost({ title: prefix + heading, content, category: 'QUESTION' }) as { id?: number }
       if (!Number.isSafeInteger(saved?.id) || !saved.id) throw new Error('작성한 질문을 열 수 없어요.')
       writeDraft(draftKey, { title: '', body: '' })

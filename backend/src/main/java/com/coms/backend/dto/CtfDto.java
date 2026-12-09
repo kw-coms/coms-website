@@ -22,8 +22,15 @@ public final class CtfDto {
     /** A downloadable file shipped with a challenge; {@code size} is bytes and {@code sha256} is lowercase hex. */
     public record CtfAttachment(String name, long size, String sha256) {}
 
+    /**
+     * The member-only detail. {@code explanation} is sent only to a member who solved the challenge; {@code firstBlood}
+     * and {@code recentSolvers} (newest first, at most 5) are the same names the solvers list shows. Credits are optional in the catalog.
+     */
     public record CtfDetail(CtfSummary challenge, String briefing, String hint, String flagFormat,
-                         List<CtfArtifact> artifacts, List<CtfAttachment> attachments) {}
+                         List<CtfArtifact> artifacts, List<CtfAttachment> attachments,
+                         String author, @JsonInclude(JsonInclude.Include.NON_NULL) String source, @JsonInclude(JsonInclude.Include.NON_NULL) String sourceUrl,
+                         @JsonInclude(JsonInclude.Include.NON_NULL) String publishedAt, @JsonInclude(JsonInclude.Include.NON_NULL) String explanation,
+                         @JsonInclude(JsonInclude.Include.NON_NULL) CtfSolver firstBlood, List<CtfSolver> recentSolvers) {}
 
     public record CtfProgress(List<String> solvedIds) {}
 

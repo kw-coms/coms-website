@@ -26,6 +26,7 @@ public class CtfCatalog {
     private static final Set<String> DIFFICULTIES = Set.of("BEGINNER", "INTERMEDIATE", "ADVANCED");
     /** Platinum I: the catalog's filters list Bronze through Platinum, so a higher tier would fall out of every filter. */
     static final int MAX_TIER = 20;
+    public static final String DEFAULT_AUTHOR = "COM's 운영진";
     private static final Pattern ID = Pattern.compile("[a-z][a-z0-9-]{2,79}");
     /** Attachments live in ctf/files/{id}/{name}; the name pattern keeps a listed name from ever being a path. */
     static final Pattern ATTACHMENT_NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,79}");
@@ -65,9 +66,17 @@ public class CtfCatalog {
     /** {@code number} is the stable, unique public number; {@code tier} uses the algorithm judge's scale (1 = Bronze V), capped at {@link #MAX_TIER}. */
     public record Source(String id, Integer number, String title, String category, String difficulty, Integer tier, String summary,
                          String briefing, String hint, String flagFormat, List<CtfArtifact> artifacts, String answerDigest,
-                         List<CtfAttachment> attachments) {
+                         List<CtfAttachment> attachments, String author, String source, String sourceUrl, String publishedAt, String explanation) {
         public Source {
             attachments = attachments == null ? List.of() : attachments;
+            author = blank(author) ? DEFAULT_AUTHOR : author;
+        }
+
+        /** A challenge without credits or a write-up. */
+        public Source(String id, Integer number, String title, String category, String difficulty, Integer tier, String summary,
+                      String briefing, String hint, String flagFormat, List<CtfArtifact> artifacts, String answerDigest,
+                      List<CtfAttachment> attachments) {
+            this(id, number, title, category, difficulty, tier, summary, briefing, hint, flagFormat, artifacts, answerDigest, attachments, null, null, null, null, null);
         }
 
         /** A challenge without downloadable files. */
@@ -88,7 +97,9 @@ public class CtfCatalog {
                 || item.answerDigest() == null || !DIGEST.matcher(item.answerDigest()).matches()
                 || item.attachments().stream().anyMatch(file -> file == null || file.name() == null || !ATTACHMENT_NAME.matcher(file.name()).matches()
                         || file.size() < 1 || file.size() > MAX_ATTACHMENT_BYTES || file.sha256() == null || !DIGEST.matcher(file.sha256()).matches())
-                || item.attachments().stream().map(CtfAttachment::name).distinct().count() != item.attachments().size())
+                || item.attachments().stream().map(CtfAttachment::name).distinct().count() != item.attachments().size()
+                || (item.sourceUrl() != null && !item.sourceUrl().matches("https://[^\\s\"<>]{1,500}"))
+                || !validDate(item.publishedAt()))
             throw new IllegalStateException("Invalid CTF challenge content");
     }
 
@@ -107,6 +118,11 @@ public class CtfCatalog {
     private static byte[] sha256(byte[] bytes) {
         try { return MessageDigest.getInstance("SHA-256").digest(bytes); }
         catch (NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
+    }
+
+    private static boolean validDate(String value) {
+        if (value == null) return true;
+        try { java.time.LocalDate.parse(value); return true; } catch (java.time.format.DateTimeParseException invalid) { return false; }
     }
 
     private static boolean blank(String value) { return value == null || value.isBlank(); }

@@ -93,7 +93,7 @@ test('member filters, reads artifacts, submits and restores solved state', async
   await expect(page.getByLabel('찾은 플래그')).toHaveValue('COMS{draft}')
   await page.getByLabel('찾은 플래그').fill('COMS{review}')
   await page.getByRole('button', { name: '제출하고 확인' }).click()
-  await expect(page.getByRole('complementary', { name: '플래그 제출' }).getByText('해결', { exact: true })).toBeVisible()
+  await expect(page.getByRole('complementary', { name: '문제 정보' }).getByText('해결', { exact: true })).toBeVisible()
   expect(submissions).toBe(2)
   // The 푼 사람 tab refreshes after the first solve, the first name marked as the first solve.
   await page.getByRole('navigation', { name: '문제 메뉴' }).getByRole('link', { name: '푼 사람' }).click()
@@ -104,7 +104,7 @@ test('member filters, reads artifacts, submits and restores solved state', async
   await expect(solvers.getByRole('listitem').first()).toContainText('가상 회원')
   await page.getByRole('navigation', { name: '문제 메뉴' }).getByRole('link', { name: '문제', exact: true }).click()
   await page.reload()
-  await expect(page.getByRole('complementary', { name: '플래그 제출' }).getByText('해결', { exact: true })).toBeVisible()
+  await expect(page.getByRole('complementary', { name: '문제 정보' }).getByText('해결', { exact: true })).toBeVisible()
   await page.locator('.pj-back').click()
   await expect(page.getByLabel('분야')).toHaveValue('APP')
   await page.locator('.judge-catalog-filters label', { hasText: '해결 상태' }).locator('select').selectOption('solved')
@@ -215,13 +215,13 @@ test('the CTF workspace is centered with a capped width on a 1920px window', asy
   } }))
   await page.goto('/study/ctf/2')
   const ws = page.locator('.pj-body')
-  await expect(page.getByRole('complementary', { name: '플래그 제출' })).toBeVisible()
+  await expect(page.getByRole('complementary', { name: '문제 정보' })).toBeVisible()
   const box = await ws.boundingBox()
   expect(box.width).toBeLessThanOrEqual(1480)
   expect(Math.abs(box.x - (1920 - box.x - box.width))).toBeLessThanOrEqual(2)
-  // The flag panel sits to the right of the briefing, level with it.
+  // The info rail sits to the right of the briefing, level with it.
   const left = await page.locator('.pj-main').boundingBox()
-  const right = await page.getByRole('complementary', { name: '플래그 제출' }).boundingBox()
+  const right = await page.getByRole('complementary', { name: '문제 정보' }).boundingBox()
   expect(right.x).toBeGreaterThan(left.x + left.width - 1)
   expect(Math.abs(right.y - left.y)).toBeLessThan(60)
   // The tier badge sits beside the title in the header.
@@ -301,7 +301,7 @@ test('prev/next keep category, tier and sort after solving drops the challenge f
   await expect(step.getByRole('link', { name: /다음 문제/ })).toHaveAttribute('href', '/study/ctf/5?category=APP&status=unsolved')
   await page.getByLabel('찾은 플래그').fill('COMS{x}')
   await page.getByRole('button', { name: '제출하고 확인' }).click()
-  await expect(page.getByRole('complementary', { name: '플래그 제출' }).getByText('해결', { exact: true })).toBeVisible()
+  await expect(page.getByRole('complementary', { name: '문제 정보' }).getByText('해결', { exact: true })).toBeVisible()
   // The solved challenge left the unsolved filter, but the next link stays inside APP, without the status filter.
   await expect(step.getByRole('link', { name: /다음 문제/ })).toHaveAttribute('href', '/study/ctf/5?category=APP')
   await expect(step.getByRole('link', { name: /이전 문제/ })).toHaveAttribute('href', '/study/ctf/2?category=APP')

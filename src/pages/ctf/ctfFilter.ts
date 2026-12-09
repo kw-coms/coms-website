@@ -3,12 +3,12 @@ import { judgeTier, votedProblem } from '../study/exercises/judgeTiers'
 import { CTF_CATEGORIES } from './ctfLabels'
 
 export type CtfStatus = '' | 'solved' | 'unsolved'
-/** `number` is the default, like the algorithm catalog; `recommended` is the easy-first order. */
-export type CtfSort = 'recommended' | 'number' | 'solved'
+/** `number` is the default, like the algorithm catalog; `recommended` is the easy-first order; `newest` is the highest number first. */
+export type CtfSort = 'recommended' | 'number' | 'newest' | 'solved' | 'fewest'
 /** The tier families the catalog spans; CtfCatalog.MAX_TIER keeps every challenge at Platinum I or below. */
 export const CTF_TIER_FAMILIES = [['bronze', '브론즈'], ['silver', '실버'], ['gold', '골드'], ['platinum', '플래티넘']] as const
 export type CtfTierFamily = typeof CTF_TIER_FAMILIES[number][0]
-export type CtfFilters = { query: string; category: CtfCategory | ''; tier: CtfTierFamily | ''; status: CtfStatus; favorites: boolean; sort: CtfSort }
+export type CtfFilters = { query: string; category: CtfCategory | ''; tier: CtfTierFamily | ''; status: CtfStatus; favorites: boolean; unsolvedByAll: boolean; sort: CtfSort }
 
 /** The tier members see: the club's vote once it counts, like the algorithm catalog. */
 /** Mirrors CtfCatalog.MAX_TIER (Platinum I): votes and medians above it count as this tier. */
@@ -30,8 +30,9 @@ export function parseCtfFilters(params: URLSearchParams, signedIn: boolean): Ctf
     tier: CTF_TIER_FAMILIES.some(([key]) => key === tier) ? tier as CtfTierFamily : '',
     status: signedIn && (status === 'solved' || status === 'unsolved') ? status : '',
     favorites: signedIn && params.get('fav') === '1',
+    unsolvedByAll: params.get('nobody') === '1',
     // An old `?sort=points` link falls back to the number order: points are no longer shown.
-    sort: sort === 'solved' || sort === 'recommended' ? sort : 'number',
+    sort: sort === 'solved' || sort === 'recommended' || sort === 'newest' || sort === 'fewest' ? sort : 'number',
   }
 }
 
@@ -46,9 +47,12 @@ export function filterCtf(items: readonly CtfSummary[], f: CtfFilters, solved: R
     (!f.tier || ctfTierFamily(item) === f.tier) &&
     (f.status !== 'solved' && f.status !== 'unsolved' || solved.has(item.id) === (f.status === 'solved')) &&
     (!f.favorites || favorites.includes(item.id)) &&
+    (!f.unsolvedByAll || item.solvedCount === 0) &&
     (!term || numberMatch(item) || `${item.title} ${item.summary} ${CTF_CATEGORIES[item.category]}`.toLocaleLowerCase('ko-KR').includes(term) || (!/^\d+$/.test(term) && item.id.toLocaleLowerCase('ko-KR').includes(term))),
   ).sort((a, b) => {
     if (sort === 'solved') return b.solvedCount - a.solvedCount || a.id.localeCompare(b.id)
+    if (sort === 'fewest') return a.solvedCount - b.solvedCount || a.id.localeCompare(b.id)
+    if (sort === 'newest') return (b.number ?? -Infinity) - (a.number ?? -Infinity) || a.id.localeCompare(b.id)
     if (sort === 'recommended') return ctfEffectiveTier(a).value - ctfEffectiveTier(b).value || a.id.localeCompare(b.id)
     return (a.number ?? Infinity) - (b.number ?? Infinity) || a.id.localeCompare(b.id)
   })
