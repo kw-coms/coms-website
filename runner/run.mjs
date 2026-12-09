@@ -390,7 +390,8 @@ export async function runCode({ lang, code, stdin = '', tests, judge, limits }, 
     // Hidden cases: CPU = limit x language factor (1 s default). A problem that sets its own time limit gets the
     // smaller of that and today's visible-case budget there too; without one the visible budget is unchanged.
     // Never above the shared hidden wall budget, so a generous limit cannot ask the kernel for more CPU than a case can ever use.
-    const hiddenCpu = Math.min(HIDDEN_CPU_SECONDS[lang] * (limits?.timeLimitMs ?? TIME_LIMIT_MS.default) / 1000, HIDDEN_WALL_MS / 1000);
+    // Never above today's per-language budget, whatever the problem asks for.
+    const hiddenCpu = Math.min(HIDDEN_CPU_SECONDS[lang] * (limits?.timeLimitMs ?? TIME_LIMIT_MS.default) / 1000, HIDDEN_CPU_SECONDS[lang], HIDDEN_WALL_MS / 1000);
     const visibleCpu = lang === 'java' ? 4 : 2;
     const memoryMb = limits?.memoryLimitMb;
     let runStarted = now(), budget = RUN_WALL_MS, failed = false, hidden;

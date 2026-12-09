@@ -14,12 +14,12 @@ const MiB = 1024 ** 2;
 test('limits: absent fields are valid and default to 1000 ms / 256 MB; ranges are inclusive integers', () => {
   validateLimits({});
   validateLimits({ timeLimitMs: 250, memoryLimitMb: 32 });
-  validateLimits({ timeLimitMs: 3000, memoryLimitMb: 256 });
+  validateLimits({ timeLimitMs: 1000, memoryLimitMb: 256 });
   assert.deepEqual(effectiveLimits({}), { timeLimitMs: 1000, memoryLimitMb: 256 });
   assert.deepEqual(effectiveLimits({ timeLimitMs: 500 }), { timeLimitMs: 500, memoryLimitMb: 256 });
   assert.equal(explicitLimits({ langs: [] }), undefined);
   assert.deepEqual(explicitLimits({ memoryLimitMb: 64 }), { memoryLimitMb: 64 });
-  for (const bad of [{ timeLimitMs: 249 }, { timeLimitMs: 3001 }, { timeLimitMs: 1.5 }, { timeLimitMs: '1000' }, { timeLimitMs: null },
+  for (const bad of [{ timeLimitMs: 249 }, { timeLimitMs: 1001 }, { timeLimitMs: 3000 }, { timeLimitMs: 1.5 }, { timeLimitMs: '1000' }, { timeLimitMs: null },
     { memoryLimitMb: 31 }, { memoryLimitMb: 257 }, { memoryLimitMb: 64.5 }, { memoryLimitMb: NaN }]) {
     assert.throws(() => validateLimits(bad), RangeError, JSON.stringify(bad));
   }
@@ -77,9 +77,10 @@ test('runCode: hidden cases scale CPU and wall by the problem time limit; defaul
     // A problem's own limit also reaches its visible cases, and only ever lowers today's visible budget.
     assert.equal(tight.visible.cpuLimit, Math.min(lang === 'java' ? 4 : 2, factor * 0.25)); assert.equal(tight.visible.memoryMb, 32);
     assert.ok(tight.visible.timeoutMs <= 4000);
-    const loose = await run(lang, { timeLimitMs: 3000 });
-    assert.ok(loose.hidden.cpuLimit <= 5, `${lang} ${loose.hidden.cpuLimit}`); // capped by the 5 s shared hidden budget
-    assert.equal(loose.visible.cpuLimit, lang === 'java' ? 4 : 2); assert.equal(loose.visible.timeoutMs, 4000);
+    // The widest limit a problem may set is today's: nothing gets looser.
+    const widest = await run(lang, { timeLimitMs: 1000 });
+    assert.equal(widest.hidden.cpuLimit, today.hidden.cpuLimit); assert.equal(widest.hidden.timeoutMs, today.hidden.timeoutMs);
+    assert.ok(widest.visible.cpuLimit <= today.visible.cpuLimit); assert.ok(widest.visible.timeoutMs <= today.visible.timeoutMs);
   }
   // Heap flags scale down only.
   assert.ok((await run('java', { memoryLimitMb: 64 })).hidden.args.includes('-Xmx64m'));
@@ -134,7 +135,7 @@ test('club problems: limits are validated, kept in the draft, judged under, and 
   const bank = {};
   const problems = createClubProblems({ store, numberedProblems: bank, now: () => 1 });
   for (const bad of [{ timeLimitMs: 100 }, { timeLimitMs: 4000 }, { memoryLimitMb: 8 }, { memoryLimitMb: 512 }, { timeLimitMs: 0.5 }, { memoryLimitMb: null }]) {
-    await assert.rejects(problems.handle('m:a', { action: 'problem-save', draft: draft(bad) }), /시간 제한은 250~3000ms, 메모리 제한은 32~256MB/, JSON.stringify(bad));
+    await assert.rejects(problems.handle('m:a', { action: 'problem-save', draft: draft(bad) }), /시간 제한은 250~1000ms, 메모리 제한은 32~256MB/, JSON.stringify(bad));
   }
   const plain = (await problems.handle('m:a', { action: 'problem-save', draft: draft({}) })).proposal;
   assert.equal('timeLimitMs' in plain.draft, false);

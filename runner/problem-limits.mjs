@@ -1,7 +1,8 @@
 // Per-problem limits. Both fields are optional; a problem without them runs under the runner's global rule
 // (CPU 1 s x language factor, 256 MiB), so absent limits change nothing. Values may only tighten the memory
 // side: memoryLimitMb never exceeds the 256 MiB address-space cap the runner already applies.
-export const TIME_LIMIT_MS = { min: 250, max: 3000, default: 1000 };
+// A problem may only tighten the judge: the time limit never goes above today's 1 s (times the language factor).
+export const TIME_LIMIT_MS = { min: 250, max: 1000, default: 1000 };
 export const MEMORY_LIMIT_MB = { min: 32, max: 256, default: 256 };
 // RLIMIT_AS counts every mapping (libc, interpreter, stack), not only what a program allocates. A limit of N MB
 // therefore sets AS = N + this fixed overhead (a hello world maps 2 MB in C, 5 MB in C++, 13 MB in Python), never

@@ -20,7 +20,7 @@
 
 ### 문제별 제한
 
-번호 문제(내장 `src/pages/study/exercises/problems/*.ts`와 동아리 문제 초안)는 선택 필드 `timeLimitMs`(정수 250–3000, 기본 1000)와 `memoryLimitMb`(정수 32–256, 기본 256)를 가질 수 있습니다. `scripts/gen-numbered-judge.mjs`가 `numbered-problems.json`에 그대로 싣고(필드가 없으면 JSON은 한 바이트도 달라지지 않음), `runner/problem-limits.mjs`가 범위를 검사합니다(`loadNumberedProblems`, 동아리 문제 저장). 필드가 없는 문제는 위 표의 전역 규칙 그대로 실행됩니다.
+번호 문제(내장 `src/pages/study/exercises/problems/*.ts`와 동아리 문제 초안)는 선택 필드 `timeLimitMs`(정수 250–1000, 기본 1000 — 지금 채점보다 느슨하게는 못 정합니다)와 `memoryLimitMb`(정수 32–256, 기본 256)를 가질 수 있습니다. `scripts/gen-numbered-judge.mjs`가 `numbered-problems.json`에 그대로 싣고(필드가 없으면 JSON은 한 바이트도 달라지지 않음), `runner/problem-limits.mjs`가 범위를 검사합니다(`loadNumberedProblems`, 동아리 문제 저장). 필드가 없는 문제는 위 표의 전역 규칙 그대로 실행됩니다.
 
 | 항목 | 문제별 제한을 정했을 때 |
 | --- | --- |
