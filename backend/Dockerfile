@@ -17,7 +17,12 @@ RUN --mount=type=cache,id=coms-backend-gradle,target=/root/.gradle,sharing=locke
 COPY src ./src
 
 RUN --mount=type=cache,id=coms-backend-gradle,target=/root/.gradle,sharing=locked \
-    ./gradlew clean test --tests com.coms.backend.MigrationVersionTest bootJar --no-daemon
+    for attempt in 1 2 3; do \
+      if ./gradlew clean test --tests com.coms.backend.MigrationVersionTest bootJar --no-daemon; then exit 0; fi; \
+      # Maven Central answers 429 in bursts; a second try a little later gets through. A real failure fails three times.
+      sleep $((attempt * 20)); \
+    done; \
+    exit 1
 
 
 FROM eclipse-temurin:21-jre-alpine
