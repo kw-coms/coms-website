@@ -23,8 +23,8 @@ const Grid = memo(function Grid({ cells, bands, dimmed, label, kind, solved, fre
     // One handler for the whole board: 712 plain anchors that re-render for free, instead of 712 router links.
     <div className="pm-grid" role="group" aria-label={label} data-kind={kind} onClick={onOpen}>
       {bands.map((band) => (
-        // A band carries the column rise (--t) for its cells, so a rising board restyles a couple dozen bands per frame and each cell
-        // only when its band takes a step, not every moving cell on every frame. --b is where the band starts along the reading order.
+        // A band carries the column rise (--t) for its cells, so a rising board restyles the cells of the bands in motion, not
+        // every cell at once. --b is where the band starts along the reading order.
         <div key={band.key} className="pm-band" role="group" aria-label={`${band.label}, ${band.to - band.from}문제`} style={{ '--b': band.from / cells.length } as CSSProperties}>
           <span className="pm-bl" aria-hidden="true">{band.label}</span>
           {cells.slice(band.from, band.to).map((cell, k) => {

@@ -78,14 +78,15 @@
 .judge-zone .pm-block[data-view='tilt'] .pm-cell { transition: opacity .45s ease, transform .45s ease; }
 .judge-zone .pm-block[data-view='tilt'] .pm-band { --t: 0; }
 /* The columns rise once the map has come into view, and again each time the board stands back up, in a wave that runs along the
-   reading order: each band (a thousand of problem numbers, a CTF field) starts when the wave reaches it (--b, 0 to 1) and climbs in
-   four steps. --t moves on the band and its cells inherit it, so a frame restyles the bands, and a cell only when its band takes a
-   step, instead of every moving column on every frame: smooth on a slow laptop too. It is an animation from a resting 0, not a
+   reading order: each band (a thousand of problem numbers, a CTF field) starts when the wave reaches it (--b, 0 to 1) and glides up
+   on the board's own curve, so the columns move as smoothly as the board turns (steps, tried first, read as jerky beside it). --t
+   moves on the band and its cells inherit it, so a frame restyles only the cells of the bands in motion, not every cell: no dropped
+   frame at full speed, and no stall on a laptop slowed four times. It is an animation from a resting 0, not a
    transition to 1: Firefox hands a display: contents band's new value to its cells one frame before the transition starts, which
    flashed every column to full height first. Once data-rising is gone the band rests at 1, where the animation ended. */
 @keyframes pm-rise { from { --t: 0; } to { --t: 1; } }
 .judge-zone .pm-block[data-view='tilt'][data-seen]:not([data-flat]):not([data-rising]) .pm-band { --t: 1; }
-.judge-zone .pm-block[data-view='tilt'][data-rising]:not([data-flat]) .pm-band { animation: pm-rise .24s steps(4, jump-start) calc(var(--b, 0) * 630ms) both; }
+.judge-zone .pm-block[data-view='tilt'][data-rising]:not([data-flat]) .pm-band { animation: pm-rise .4s cubic-bezier(.3, .7, .2, 1) calc(var(--b, 0) * 500ms) both; }
 /* On the light page the tiers run dark, so the wall is the lighter face: a darker wall would melt into the top. */
 :root:not([data-theme-mode='dark']) .judge-zone .pm-block[data-view='tilt']:not([data-flat]) .pm-cell { --sh: color-mix(in srgb, var(--top) 62%, #fff); --sh2: color-mix(in srgb, var(--top) 42%, #fff); }
 .judge-zone .pm-block[data-view='tilt']:not([data-flat]) .pm-l0 { --L: 8px; box-shadow:
