@@ -721,12 +721,6 @@ public class NotificationService {
         }
     }
 
-    /** A group's room booking was confirmed or cancelled: like {@link #notifyStudyMembersAt}, but safe to call once the booking transaction has committed. */
-    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
-    public void notifyGroupBooking(Set<String> studentIds, String actorStudentId, String url, String message) {
-        notifyStudyMembersAt(studentIds, actorStudentId, url, message);
-    }
-
     /** A system note about equipment loans or room bookings; it opens /booking. Follows the same preference as other activity notes. */
     @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void notifyBooking(String recipientStudentId, String message) {

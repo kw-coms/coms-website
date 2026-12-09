@@ -525,11 +525,16 @@ class RoomBookingIntegrationTest extends StudyConcurrencyDatabase {
     }
 
     private Long group(String name, StudyGroup.Kind kind) {
+        return group(name, kind, StudyGroup.Status.ACTIVE, false);
+    }
+
+    private Long group(String name, StudyGroup.Kind kind, StudyGroup.Status status, boolean hidden) {
         StudyGroup g = new StudyGroup();
         g.setName(name);
         g.setKind(kind);
         g.setTerm("2026-2");
-        g.setStatus(StudyGroup.Status.ACTIVE);
+        g.setStatus(status);
+        g.setHidden(hidden);
         g.setCreatedBy(LEADER);
         g.setLeaderStudentId(LEADER);
         Long id = groupRepository.save(g).getId();
@@ -549,10 +554,20 @@ class RoomBookingIntegrationTest extends StudyConcurrencyDatabase {
         return post("/api/room-bookings", who, "{\"startAt\":\"" + start + "\",\"endAt\":\"" + end + "\",\"purpose\":\"정기 모임\",\"groupId\":" + groupId + "}");
     }
 
+    /** Books for the group and returns the new booking's id from the response. */
+    private Long bookedFor(String who, Long groupId, LocalDateTime start, LocalDateTime end) throws Exception {
+        String body = bookFor(who, groupId, start, end).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        return objectMapper.readTree(body).get("id").asLong();
+    }
+
     private com.fasterxml.jackson.databind.JsonNode groupList(String who, Long groupId) throws Exception {
         String body = mockMvc.perform(get("/api/study-groups/{id}/room-bookings", groupId).cookie(cookie(who))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         return objectMapper.readTree(body);
+    }
+
+    private long notesFor(String who) {
+        return notificationRepository.findAll().stream().filter(n -> n.getRecipientStudentId().equals(who)).count();
     }
 
     @Test
@@ -562,33 +577,33 @@ class RoomBookingIntegrationTest extends StudyConcurrencyDatabase {
         bookFor(STRANGER, id, at(10, 0), at(11, 0)).andExpect(status().isNotFound());
         bookFor(OFFICER, id, at(10, 0), at(11, 0)).andExpect(status().isNotFound());
         assertThat(bookingRepository.count()).isZero();
-        bookFor(LEADER, id, at(10, 0), at(11, 0)).andExpect(status().isCreated())
-                .andExpect(jsonPath("$.groupId").value(id)).andExpect(jsonPath("$.groupName").value("알고리즘 소모임"));
-        assertThat(bookingRepository.findAll().get(0).getStudyGroupId()).isEqualTo(id);
+        Long bookingId = bookedFor(LEADER, id, at(10, 0), at(11, 0));
+        assertThat(bookingRepository.findById(bookingId).orElseThrow().getStudyGroupId()).isEqualTo(id);
         // The same rules apply as for any booking.
         bookFor(LEADER, id, at(10, 30), at(11, 30)).andExpect(status().isConflict());
     }
 
     @Test
-    void theLedGroupsListHoldsOnlyTheGroupsTheMemberLeads() throws Exception {
-        Long id = group("알고리즘 소모임", StudyGroup.Kind.CLUB);
-        for (String who : List.of(LEADER)) {
-            var led = objectMapper.readTree(mockMvc.perform(get("/api/room-bookings/groups").cookie(cookie(who))).andExpect(status().isOk())
-                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
-            assertThat(led.size()).isEqualTo(1);
-            assertThat(led.get(0).get("id").asLong()).isEqualTo(id);
-            assertThat(led.get(0).get("kind").asText()).isEqualTo("CLUB");
-        }
-        for (String who : List.of(PEER, STRANGER, OFFICER)) {
-            mockMvc.perform(get("/api/room-bookings/groups").cookie(cookie(who))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
-        }
+    void endedAndProposedGroupsCannotBookAndAReplacedLeaderIsRefused() throws Exception {
+        Long ended = group("끝난 모임", StudyGroup.Kind.CLUB, StudyGroup.Status.ENDED, false);
+        Long proposed = group("제안 모임", StudyGroup.Kind.STUDY, StudyGroup.Status.PROPOSED, false);
+        bookFor(LEADER, ended, at(10, 0), at(11, 0)).andExpect(status().isConflict());
+        bookFor(LEADER, proposed, at(10, 0), at(11, 0)).andExpect(status().isConflict());
+        assertThat(bookingRepository.count()).isZero();
+        mockMvc.perform(get("/api/room-bookings/groups").cookie(cookie(LEADER))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        // The leader is replaced: the former leader may no longer book for the group.
+        Long active = group("알고리즘 소모임", StudyGroup.Kind.CLUB);
+        StudyGroup row = groupRepository.findById(active).orElseThrow();
+        row.setLeaderStudentId(PEER);
+        groupRepository.save(row);
+        bookFor(LEADER, active, at(10, 0), at(11, 0)).andExpect(status().isForbidden());
+        bookedFor(PEER, active, at(10, 0), at(11, 0));
     }
 
     @Test
     void approvingAGroupBookingTellsTheOtherMembersOnceAndNobodyOutside() throws Exception {
         Long id = group("알고리즘 소모임", StudyGroup.Kind.CLUB);
-        bookFor(LEADER, id, at(10, 0), at(11, 0)).andExpect(status().isCreated());
-        Long bookingId = bookingRepository.findAll().get(0).getId();
+        Long bookingId = bookedFor(LEADER, id, at(10, 0), at(11, 0));
         notificationRepository.deleteAll();
         post("/api/room-bookings/" + bookingId + "/approve", OFFICER, "{}").andExpect(status().isOk());
         var peerNotes = notificationRepository.findAll().stream().filter(n -> n.getRecipientStudentId().equals(PEER)).toList();
@@ -597,17 +612,48 @@ class RoomBookingIntegrationTest extends StudyConcurrencyDatabase {
         assertThat(peerNotes.get(0).getAcceptUrl()).isEqualTo("/groups/" + id);
         assertThat(notificationRepository.findAll()).extracting(n -> n.getRecipientStudentId()).doesNotContain(STRANGER, OTHER, OFFICER);
         // The leader hears only the owner's own note.
-        assertThat(notificationRepository.findAll().stream().filter(n -> n.getRecipientStudentId().equals(LEADER))).hasSize(1);
+        assertThat(notesFor(LEADER)).isEqualTo(1);
     }
 
     @Test
-    void cancellingAnApprovedGroupBookingTellsTheMembersButRejectingDoesNot() throws Exception {
+    void anEndedGroupGetsNoNoticeWhenItsBookingIsApproved() throws Exception {
+        Long id = group("알고리즘 소모임", StudyGroup.Kind.CLUB);
+        Long bookingId = bookedFor(LEADER, id, at(10, 0), at(11, 0));
+        StudyGroup row = groupRepository.findById(id).orElseThrow();
+        row.setStatus(StudyGroup.Status.ENDED);
+        groupRepository.save(row);
+        notificationRepository.deleteAll();
+        post("/api/room-bookings/" + bookingId + "/approve", OFFICER, "{}").andExpect(status().isOk());
+        assertThat(notesFor(PEER)).isZero();
+        assertThat(notesFor(LEADER)).isEqualTo(1);
+    }
+
+    @Test
+    void cancellingAnApprovedGroupBookingTellsTheMembersButRejectingCancellingARequestAndExpiryDoNot() throws Exception {
         Long id = group("스터디 A", StudyGroup.Kind.STUDY);
-        bookFor(LEADER, id, at(10, 0), at(11, 0)).andExpect(status().isCreated());
-        bookFor(LEADER, id, at(12, 0), at(13, 0)).andExpect(status().isCreated());
-        Long first = bookingRepository.findAll().stream().filter(b -> b.getStartAt().getHour() == 10).findFirst().orElseThrow().getId();
-        Long second = bookingRepository.findAll().stream().filter(b -> b.getStartAt().getHour() == 12).findFirst().orElseThrow().getId();
+        Long first = bookedFor(LEADER, id, at(10, 0), at(11, 0));
+        Long second = bookedFor(LEADER, id, at(12, 0), at(13, 0));
+        Long third = bookedFor(LEADER, id, at(15, 0), at(16, 0));
+        notificationRepository.deleteAll();
+        // Rejection: the booker hears it, the other members do not.
         post("/api/room-bookings/" + second + "/reject", OFFICER, "{\"reason\":\"행사\"}").andExpect(status().isOk());
+        assertThat(notesFor(LEADER)).isEqualTo(1);
+        assertThat(notesFor(PEER)).isZero();
+        // Cancelling a request nobody approved: nothing for the others.
+        notificationRepository.deleteAll();
+        mockMvc.perform(delete("/api/room-bookings/{id}", third).cookie(cookie(LEADER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
+        assertThat(notesFor(PEER)).isZero();
+        // An expired request: the booker only.
+        Long owner = memberRepository.findByStudentId(LEADER).orElseThrow().getId();
+        LocalDateTime now = LocalDateTime.now(clock);
+        RoomBooking stale = new RoomBooking(owner, now.minusMinutes(30), now.plusMinutes(30), "", now.minusHours(2));
+        stale.setStudyGroupId(id);
+        bookingRepository.save(stale);
+        notificationRepository.deleteAll();
+        assertThat(service.expirePending()).isEqualTo(1);
+        assertThat(notesFor(LEADER)).isEqualTo(1);
+        assertThat(notesFor(PEER)).isZero();
+        // Approved, then cancelled: the others are told.
         post("/api/room-bookings/" + first + "/approve", OFFICER, "{}").andExpect(status().isOk());
         notificationRepository.deleteAll();
         mockMvc.perform(delete("/api/room-bookings/{id}", first).cookie(cookie(LEADER)).header("Origin", ORIGIN)).andExpect(status().isNoContent());
@@ -615,20 +661,30 @@ class RoomBookingIntegrationTest extends StudyConcurrencyDatabase {
         assertThat(peerNotes).hasSize(1);
         assertThat(peerNotes.get(0).getMessage()).contains("취소");
         assertThat(peerNotes.get(0).getAcceptUrl()).isEqualTo("/study/groups/" + id);
-        // A request cancelled before any decision, and a rejection, tell the members nothing.
         assertThat(notificationRepository.findAll()).extracting(n -> n.getRecipientStudentId()).doesNotContain(STRANGER, OTHER);
+    }
+
+    @Test
+    void theLedGroupsListHoldsOnlyTheGroupsTheMemberLeads() throws Exception {
+        Long id = group("알고리즘 소모임", StudyGroup.Kind.CLUB);
+        var led = objectMapper.readTree(mockMvc.perform(get("/api/room-bookings/groups").cookie(cookie(LEADER))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
+        assertThat(led.size()).isEqualTo(1);
+        assertThat(led.get(0).get("id").asLong()).isEqualTo(id);
+        assertThat(led.get(0).get("kind").asText()).isEqualTo("CLUB");
+        for (String who : List.of(PEER, STRANGER, OFFICER)) {
+            mockMvc.perform(get("/api/room-bookings/groups").cookie(cookie(who))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        }
     }
 
     @Test
     void theGroupListIsForTheGroupsMembersOnly() throws Exception {
         Long id = group("알고리즘 소모임", StudyGroup.Kind.CLUB);
-        bookFor(LEADER, id, at(10, 0), at(11, 0)).andExpect(status().isCreated());
-        bookFor(LEADER, id, at(12, 0), at(13, 0)).andExpect(status().isCreated());
-        Long approved = bookingRepository.findAll().get(0).getId();
+        Long approved = bookedFor(LEADER, id, at(10, 0), at(11, 0));
+        Long rejected = bookedFor(LEADER, id, at(12, 0), at(13, 0));
         post("/api/room-bookings/" + approved + "/approve", OFFICER, "{}").andExpect(status().isOk());
-        Long rejected = bookingRepository.findAll().get(1).getId();
         post("/api/room-bookings/" + rejected + "/reject", OFFICER, "{}").andExpect(status().isOk());
-        bookFor(LEADER, id, at(15, 0), at(16, 0)).andExpect(status().isCreated());
+        bookedFor(LEADER, id, at(15, 0), at(16, 0));
         var asPeer = groupList(PEER, id);
         assertThat(asPeer.size()).isEqualTo(2);
         assertThat(asPeer.get(0).get("status").asText()).isEqualTo("APPROVED");
@@ -641,29 +697,43 @@ class RoomBookingIntegrationTest extends StudyConcurrencyDatabase {
     }
 
     @Test
-    void theGroupNameFollowsTheNameRuleAndShowsToTheGroupsMembersAndManagers() throws Exception {
-        Long id = group("알고리즘 소모임", StudyGroup.Kind.CLUB);
+    void theGroupNameShowsToManagersTheBookerAndMembersAndToOthersOnlyWhenTheGroupIsPublic() throws Exception {
+        Long open = group("알고리즘 소모임", StudyGroup.Kind.CLUB);
+        Long secret = group("비밀 모임", StudyGroup.Kind.CLUB, StudyGroup.Status.ACTIVE, true);
+        bookedFor(LEADER, open, at(10, 0), at(11, 0));
+        bookedFor(LEADER, secret, at(12, 0), at(13, 0));
+        var asStranger = schedule(STRANGER, day.toString(), 1).get("bookings");
+        assertThat(asStranger.get(0).get("groupName").asText()).isEqualTo("알고리즘 소모임");
+        assertThat(asStranger.get(0).get("groupId").asLong()).isEqualTo(open);
+        // The hidden group's name and id stay out of an outsider's view even though the booking itself is visible.
+        assertThat(asStranger.get(1).get("groupName").isNull()).isTrue();
+        assertThat(asStranger.get(1).get("groupId").isNull()).isTrue();
+        for (String who : List.of(PEER, LEADER, OFFICER, VICE)) {
+            assertThat(schedule(who, day.toString(), 1).get("bookings").get(1).get("groupName").asText()).isEqualTo("비밀 모임");
+        }
+        assertThat(pendingQueue(OFFICER).get(1).get("groupName").asText()).isEqualTo("비밀 모임");
+        // An unstarted group is not public either.
+        Long open2 = group("모집 중 모임", StudyGroup.Kind.STUDY, StudyGroup.Status.RECRUITING, false);
+        bookedFor(LEADER, open2, at(14, 0), at(15, 0));
+        assertThat(schedule(STRANGER, day.toString(), 1).get("bookings").get(2).get("groupName").asText()).isEqualTo("모집 중 모임");
+        // A booking without a group has none.
+        book(OTHER, at(16, 0), at(17, 0), "").andExpect(status().isCreated());
+        assertThat(schedule(OFFICER, day.toString(), 1).get("bookings").get(3).get("groupName").isNull()).isTrue();
+    }
+
+    @Test
+    void aPastGroupBookingStillNamesItsGroupToItsMembersButNotToOutsidersOfAHiddenGroup() throws Exception {
+        Long secret = group("비밀 모임", StudyGroup.Kind.CLUB, StudyGroup.Status.ACTIVE, true);
         LocalDate past = LocalDate.now(clock).minusDays(2);
         Long leader = memberRepository.findByStudentId(LEADER).orElseThrow().getId();
         RoomBooking happened = new RoomBooking(leader, past.atTime(10, 0), past.atTime(11, 0), "지난 모임", LocalDateTime.now(clock).minusDays(5));
         happened.approve(officerId(), LocalDateTime.now(clock).minusDays(4));
-        happened.setStudyGroupId(id);
+        happened.setStudyGroupId(secret);
         bookingRepository.save(happened);
-        bookFor(LEADER, id, at(10, 0), at(11, 0)).andExpect(status().isCreated());
-        var asStranger = schedule(STRANGER, past.toString(), 7).get("bookings");
-        // Past booking: no name, no purpose, no group for someone outside; upcoming: the full-member rule shows it.
-        assertThat(asStranger.get(0).get("groupName").isNull()).isTrue();
-        assertThat(asStranger.get(0).get("groupId").isNull()).isTrue();
-        assertThat(asStranger.get(1).get("groupName").asText()).isEqualTo("알고리즘 소모임");
-        assertThat(schedule(PEER, past.toString(), 7).get("bookings").get(0).get("groupName").asText()).isEqualTo("알고리즘 소모임");
-        assertThat(schedule(LEADER, past.toString(), 7).get("bookings").get(0).get("groupName").asText()).isEqualTo("알고리즘 소모임");
-        assertThat(schedule(OFFICER, past.toString(), 7).get("bookings").get(0).get("groupName").asText()).isEqualTo("알고리즘 소모임");
-        var asAssociate = schedule(ASSOCIATE, past.toString(), 7).get("bookings");
-        for (var b : asAssociate) assertThat(b.get("groupName").isNull()).isTrue();
-        assertThat(pendingQueue(OFFICER).get(0).get("groupName").asText()).isEqualTo("알고리즘 소모임");
-        // A booking without a group has none.
-        book(OTHER, at(14, 0), at(15, 0), "").andExpect(status().isCreated());
-        assertThat(schedule(OFFICER, day.toString(), 1).get("bookings").get(1).get("groupName").isNull()).isTrue();
+        assertThat(schedule(STRANGER, past.toString(), 7).get("bookings").get(0).get("groupName").isNull()).isTrue();
+        assertThat(schedule(PEER, past.toString(), 7).get("bookings").get(0).get("groupName").asText()).isEqualTo("비밀 모임");
+        assertThat(schedule(OFFICER, past.toString(), 7).get("bookings").get(0).get("groupName").asText()).isEqualTo("비밀 모임");
+        assertThat(schedule(ASSOCIATE, past.toString(), 7).get("bookings").get(0).get("groupName").isNull()).isTrue();
     }
 
     private Long officerId() {

@@ -13,6 +13,9 @@ import com.coms.backend.repository.RoomBookingRepository;
 import com.coms.backend.repository.StudyGroupRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -56,11 +59,16 @@ public class RoomBookingService {
     private final NotificationService notifications;
     private final StudyAccessService access;
     private final StudyGroupRepository groups;
+    private final BannedStudentService banned;
+    private final TransactionTemplate freshTransaction;
     private final Clock clock;
 
     public RoomBookingService(RoomBookingRepository bookings, RoomBlockRepository blocks, RoomBookingGateRepository gate,
                               MemberRepository members, NotificationService notifications, StudyAccessService access,
-                              StudyGroupRepository groups, Clock clock) {
+                              StudyGroupRepository groups, BannedStudentService banned, PlatformTransactionManager transactions, Clock clock) {
+        this.banned = banned;
+        this.freshTransaction = new TransactionTemplate(transactions);
+        this.freshTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.access = access;
         this.groups = groups;
         this.bookings = bookings;
@@ -98,10 +106,10 @@ public class RoomBookingService {
             boolean named = manager || mine || (full && b.getEndAt().isAfter(now));
             Member who = people.get(b.getMemberId());
             String name = !named ? null : who == null || who.getName() == null || who.getName().isBlank() ? "회원" : who.getName().trim();
-            // The group name follows the same rule as the name and purpose, and the group's own members always see it.
+            // A group is shown to managers, the booker, the group's own members, and otherwise only when the group itself is public.
             Long groupId = b.getStudyGroupId();
-            boolean showGroup = groupId != null && groupRows.containsKey(groupId)
-                    && (named || inGroup.computeIfAbsent(groupId, g -> access.isApprovedMember(g, studentId)));
+            StudyGroup row = groupId == null ? null : groupRows.get(groupId);
+            boolean showGroup = row != null && (manager || mine || isPublic(row) || inGroup.computeIfAbsent(groupId, g -> access.isApprovedMember(g, studentId)));
             return dto(b, name, named ? b.getPurpose() : "", mine, mine || manager, now, showGroup ? groupRows.get(groupId) : null);
         }).toList();
         List<BookingDto.Block> blocked = blocks.findOverlapping(start, end).stream()
@@ -116,8 +124,15 @@ public class RoomBookingService {
         LocalDateTime end = request.endAt();
         validateShape(start, end);
         String purpose = purpose(request.purpose());
-        // Only the group's leader books for it: 404 for outsiders, 403 for other members.
-        StudyGroup group = request.groupId() == null ? null : access.requireLeader(request.groupId(), studentId);
+        // Lock order is group row, then gate. The leader and the status are read only once the group is locked, so a
+        // leader change or an ending that was waiting on the same row is seen. 404 for outsiders, 403 for other members.
+        StudyGroup group = null;
+        if (request.groupId() != null) {
+            access.lockAnyGroup(request.groupId());
+            group = access.requireLeader(request.groupId(), studentId);
+            if (group.getStatus() == StudyGroup.Status.ENDED) throw new ResponseStatusException(HttpStatus.CONFLICT, "종료된 모임입니다.");
+            if (group.getStatus() == StudyGroup.Status.PROPOSED) throw new ResponseStatusException(HttpStatus.CONFLICT, "아직 시작하지 않은 모임입니다.");
+        }
         lockGate();
         // The clock is read only now that the lock is held, so waiting for it cannot let a slot slip past its start.
         LocalDateTime now = LocalDateTime.now(clock);
@@ -142,6 +157,7 @@ public class RoomBookingService {
     @Transactional(readOnly = true)
     public List<BookingDto.LedGroup> ledGroups(String studentId) {
         return groups.findByLeaderStudentIdAndStatusNotOrderByNameAsc(studentId, StudyGroup.Status.ENDED).stream()
+                .filter(g -> g.getStatus() != StudyGroup.Status.PROPOSED)
                 .filter(g -> access.isApprovedMember(g.getId(), studentId))
                 .map(g -> new BookingDto.LedGroup(g.getId(), g.getName(), g.getKind().name())).toList();
     }
@@ -332,19 +348,32 @@ public class RoomBookingService {
         });
     }
 
-    /** Tells the group's other full members (the booker already hears through {@link #notifyOwner}) once the transaction has committed. */
+    private static boolean isPublic(StudyGroup g) {
+        return !g.isHidden() && (g.getStatus() == StudyGroup.Status.RECRUITING || g.getStatus() == StudyGroup.Status.ACTIVE);
+    }
+
+    /**
+     * Tells the group's other full members once the booking transaction has committed. The audience is read in the notifying
+     * transaction (so a member who left or was banned meanwhile is not told); an ended group gets nothing.
+     */
     private void notifyGroup(RoomBooking booking, String headline) {
-        StudyGroup group = groupOf(booking);
-        if (group == null) return;
-        Set<String> recipients = access.fullMemberIds(group.getId());
-        String actor = members.findById(booking.getMemberId()).map(Member::getStudentId).orElse(null);
-        String url = (group.getKind() == StudyGroup.Kind.CLUB ? "/groups/" : "/study/groups/") + group.getId();
-        String message = group.getName() + " " + headline + ": " + when(booking.getStartAt(), booking.getEndAt());
+        Long groupId = booking.getStudyGroupId();
+        if (groupId == null) return;
+        Long ownerId = booking.getMemberId();
+        String span = when(booking.getStartAt(), booking.getEndAt());
         AfterCommit.run(() -> {
             try {
-                notifications.notifyGroupBooking(recipients, actor, url, message);
+                freshTransaction.executeWithoutResult(status -> {
+                    StudyGroup group = groups.findById(groupId).orElse(null);
+                    if (group == null || group.getStatus() == StudyGroup.Status.ENDED) return;
+                    String actor = members.findById(ownerId).map(Member::getStudentId).orElse(null);
+                    Set<String> recipients = new java.util.HashSet<>(access.fullMemberIds(groupId));
+                    recipients.removeAll(banned.activeBansAmong(recipients));
+                    String url = (group.getKind() == StudyGroup.Kind.CLUB ? "/groups/" : "/study/groups/") + groupId;
+                    notifications.notifyStudyMembersAt(recipients, actor, url, group.getName() + " " + headline + ": " + span);
+                });
             } catch (RuntimeException ex) {
-                log.warn("Group booking notification failed for group {}", group.getId(), ex);
+                log.warn("Group booking notification failed for group {}", groupId, ex);
             }
         });
     }
