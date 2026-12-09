@@ -126,12 +126,12 @@ class AlbumIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value(open.getId()));
         mvc.perform(get("/api/albums/" + open.getId())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.canUpload").value(false)).andExpect(jsonPath("$.photos.length()").value(1));
-        // A private album does not exist for a guest: same 404 as an id that was never used.
-        mvc.perform(get("/api/albums/" + closed.getId())).andExpect(status().isNotFound());
+        // (명세 변경) A private album answers a guest 401, the same as an id that was never used.
+        mvc.perform(get("/api/albums/" + closed.getId())).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/albums/photos/" + openPhoto + "/thumb")).andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "image/jpeg"));
-        mvc.perform(get("/api/albums/photos/" + closedPhoto + "/image")).andExpect(status().isNotFound());
-        mvc.perform(get("/api/albums/photos/" + closedPhoto + "/thumb")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/albums/photos/" + closedPhoto + "/image")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/albums/photos/" + closedPhoto + "/thumb")).andExpect(status().isUnauthorized());
         mvc.perform(delete("/api/albums/photos/" + closedPhoto).header("Origin", ORIGIN)).andExpect(status().isUnauthorized());
     }
 
@@ -174,7 +174,7 @@ class AlbumIntegrationTest {
         open.setPublicAlbum(false);
         albums.saveAndFlush(open);
         mvc.perform(get("/api/albums/photos/" + openPhoto + "/thumb")
-                .header("If-Modified-Since", "Wed, 01 Jan 2031 00:00:00 GMT")).andExpect(status().isNotFound());
+                .header("If-Modified-Since", "Wed, 01 Jan 2031 00:00:00 GMT")).andExpect(status().isUnauthorized());
     }
 
     @Test

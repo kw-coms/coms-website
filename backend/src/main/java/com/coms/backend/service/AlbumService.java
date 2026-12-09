@@ -357,8 +357,12 @@ public class AlbumService {
     }
 
     public PhotoFile photoFile(Authentication authentication, Long photoId, boolean thumb) {
-        AlbumPhoto photo = photos.findById(photoId).orElseThrow(AlbumService::notFound);
-        Album album = readable(photo.getAlbumId(), viewer(authentication));
+        Member viewer = viewer(authentication);
+        AlbumPhoto photo = photos.findById(photoId).orElse(null);
+        if (photo == null) {
+            throw viewer == null ? new ResponseStatusException(HttpStatus.UNAUTHORIZED) : notFound();
+        }
+        Album album = readable(photo.getAlbumId(), viewer);
         long modified = photo.getCreatedAt().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
         return new PhotoFile(storage.load(thumb ? photo.getThumbName() : photo.getStoredName()), album.isPublicAlbum(), modified);
     }
@@ -425,12 +429,17 @@ public class AlbumService {
 
     /** Private albums do not exist for guests and associate members (not 401/403: that would confirm them). */
     private Album readable(Long albumId, Member viewer) {
-        Album album = albums.findById(albumId).orElseThrow(AlbumService::notFound);
+        Album album = albums.findById(albumId).orElse(null);
+        // Without a session anything but a public club album answers 401 whether or not it exists, so a
+        // guest cannot tell a group or private album from a missing id (an expired session signs in again).
+        if (viewer == null && (album == null || album.getStudyGroupId() != null || !album.isPublicAlbum())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        if (album == null) {
+            throw notFound();
+        }
         if (album.getStudyGroupId() != null) {
             // Group albums ignore the public flag and the staff role: members of that group only.
-            if (viewer == null) {
-                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED); // an expired session: let the client sign in again
-            }
             try {
                 access.requireRoomMember(album.getStudyGroupId(), viewer.getStudentId());
             } catch (ResponseStatusException e) {

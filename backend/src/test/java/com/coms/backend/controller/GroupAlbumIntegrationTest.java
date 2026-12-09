@@ -61,7 +61,11 @@ class GroupAlbumIntegrationTest {
         long album = createAlbum(group, MEMBER, "봄 소풍");
         long photo = upload(album, MEMBER).get("uploaded").get(0).get("id").asLong();
 
-        mvc.perform(get("/api/albums/{id}", album)).andExpect(status().isUnauthorized());
+        // a guest cannot tell a group album from an id that was never used: same status, same body
+        String anonymousMissing = mvc.perform(get("/api/albums/{id}", 999999)).andExpect(status().isUnauthorized()).andReturn().getResponse().getContentAsString();
+        assertThat(mvc.perform(get("/api/albums/{id}", album)).andExpect(status().isUnauthorized()).andReturn().getResponse().getContentAsString())
+                .isEqualTo(anonymousMissing);
+        mvc.perform(get("/api/albums/photos/{id}/image", 999999)).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/albums/photos/{id}/image", photo)).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/albums").param("groupId", String.valueOf(group))).andExpect(status().isUnauthorized());
         for (String viewer : new String[] {OUTSIDER, OFFICER}) {
