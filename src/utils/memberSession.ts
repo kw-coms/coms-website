@@ -132,6 +132,16 @@ export function beginMemberLogout() {
   return true
 }
 export function cancelMemberLogout() { loggingOut = false }
+/** Ended by another tab's login or logout, rather than by a logout this tab is running itself. */
+export function isMemberSessionFenced(candidate: string | number | null | undefined) {
+  checkGeneration()
+  return invalidated && !loggingOut && owner !== null && String(candidate) === owner
+}
+/** A fenced tab that took the session back only to log out goes behind the fence again when that logout fails. */
+export function restoreMemberSessionFence() {
+  loggingOut = false
+  invalidate()
+}
 export function finishMemberLogout() {
   owner = null
   epoch += 1
