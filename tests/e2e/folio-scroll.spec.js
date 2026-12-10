@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { mockOptionalApis } from './visualSupport.js'
+import { STUDIES } from '../../src/pages/study/studies.ts'
+import { studyOutline } from '../../src/pages/study/studyOutline.ts'
 
 // The scroll home of the folio theme (folio + home layout "scenes"): its own page, one left edge, a code judge that
 // really runs in the browser, and everything readable without motion.
@@ -12,6 +14,14 @@ const TIMELINE = [
 ]
 const project = (id, category, description) => ({ id, category, categoryName: category === 'WEBSITE' ? '웹사이트' : '게임', title: `프로젝트 ${id}`, description, eyebrow: 'Tool', madeBy: '최준혁', linkUrl: `https://example.com/p${id}`, displayUrl: `example.com/p${id}`, images: [] })
 const PROJECTS = [project(1, 'WEBSITE', '짧은 설명'), project(2, 'WEBSITE', '둘 중 하나를 고르며 개발 언어, 야식, 밈, 세미나 주제의 최종 우승자를 뽑는 COMS 미니게임입니다. 설명이 훨씬 길어서 줄이 여러 개로 나뉩니다.'), project(3, 'GAME', '중간 길이의 설명 문장입니다.')]
+
+const CTF = [
+  { id: 'a', number: 1, title: 'A', category: 'WEB', difficulty: 'BEGINNER', points: 100, summary: '', solvedCount: 0, tier: 1 },
+  { id: 'b', number: 2, title: 'B', category: 'WEB', difficulty: 'BEGINNER', points: 100, summary: '', solvedCount: 0, tier: 1 },
+  { id: 'c', number: 3, title: 'C', category: 'CRYPTO', difficulty: 'BEGINNER', points: 100, summary: '', solvedCount: 0, tier: 1 },
+  { id: 'd', number: 4, title: 'D', category: 'STEGO', difficulty: 'BEGINNER', points: 100, summary: '', solvedCount: 0, tier: 1 },
+  { id: 'e', number: 5, title: 'E', category: 'STEGO', difficulty: 'BEGINNER', points: 100, summary: '', solvedCount: 0, tier: 1 },
+]
 
 const setup = async (page, { layout = 'scenes', theme = 'dark' } = {}) => {
   await page.addInitScript(([l, t]) => {
@@ -27,6 +37,7 @@ const setup = async (page, { layout = 'scenes', theme = 'dark' } = {}) => {
   await page.route('**/api/site-settings', (route) => route.fulfill({ json: {} }))
   await page.route('**/api/club-activities/timeline', (route) => route.fulfill({ json: TIMELINE }))
   await page.route('**/api/club-projects', (route) => route.fulfill({ json: PROJECTS }))
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: CTF }))
 }
 
 test.use({ serviceWorkers: 'block' })
@@ -76,7 +87,7 @@ test('no sideways overflow at 390, and nothing is hidden under reduced motion', 
   expect(over).toBe(0)
   // Finished numbers and every heading are already there without scrolling.
   await expect(page.locator('#fs-club .fs-club__list .fs-rows > li')).toHaveCount(4)
-  for (const name of ['지금', '동아리가 한 일', '직접 풀어 보기', '부원이 만든 것', '함께하려면']) await expect(page.getByRole('heading', { level: 2, name })).toBeAttached()
+  for (const name of ['지금', '활동과 작품', '직접 풀어 보기', '배울 것', '함께하려면']) await expect(page.getByRole('heading', { level: 2, name })).toBeAttached()
   // Phones get the read-only still with a link to the full feature.
   await expect(page.locator('.fs-judge[data-compact] a[href^="/study/algorithms"]').first()).toBeAttached()
   await expect(page.locator('.fs-judge .lj-src')).toHaveCount(0)
@@ -171,20 +182,22 @@ test('with a guest-shaped response (undated items, no notice) every block is dra
   await expect(rows).toHaveCount(TIMELINE.length)
   for (const text of await rows.allInnerTexts()) expect(text, 'row text').toMatch(/진행 중|예정|마침/)
   await expect(page.locator('#fs-club .fs-club__list .fs-label')).toContainText(`활동 ${TIMELINE.length}개`)
-  await expect(page.locator('.fs-readout')).toContainText(`진행 2 · 예정 1 · 마침 1`)
+  await expect(page.locator('.fs-readout')).toContainText(`활동 ${TIMELINE.length}건`)
   // 02: project mix bars are proportional to the real counts (2 websites, 1 game).
-  const widths = await page.locator('#fs-club .fs-mix .fs-bar i').evaluateAll((els) => els.map((el) => Number(el.style.getPropertyValue('--w'))))
-  expect(widths).toEqual([1, 0.5])
+  const widths = await page.locator('#fs-club .fs-mix__bar i').evaluateAll((els) => els.map((el) => Number(el.style.flexGrow)))
+  expect(widths).toEqual([2, 1])
   // 01: no notice, so two cells (recruiting, live) and each has text; one board never reads as a stretched single cell.
   const cells = page.locator('#fs-now .fs-board > li')
   await expect(cells).toHaveCount(2)
   await expect(page.locator('#fs-now .fs-board')).toHaveAttribute('data-n', '2')
   for (const text of await cells.allInnerTexts()) expect(text.trim().length).toBeGreaterThan(5)
-  // 04: three cards of equal height whose footers line up.
-  const cards = await page.locator('#fs-made .fs-card').evaluateAll((els) => els.map((el) => { const b = el.getBoundingClientRect(); const m = el.querySelector('.fs-card__meta').getBoundingClientRect(); return [Math.round(b.height), Math.round(m.bottom)] }))
-  expect(cards).toHaveLength(3)
-  expect(new Set(cards.map((c) => c[0])).size, 'card heights').toBe(1)
-  expect(new Set(cards.map((c) => c[1])).size, 'card footer rows').toBe(1)
+  // 02: every project is a card; cards in one row have equal height and their footers line up.
+  const cards = await page.locator('#fs-club .fs-card').evaluateAll((els) => els.map((el) => { const b = el.getBoundingClientRect(); const m = el.querySelector('.fs-card__meta').getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height), Math.round(m.bottom)] }))
+  expect(cards).toHaveLength(PROJECTS.length)
+  const row = cards.filter((c) => c[0] === cards[0][0])
+  expect(row.length).toBeGreaterThan(1)
+  expect(new Set(row.map((c) => c[1])).size, 'card heights').toBe(1)
+  expect(new Set(row.map((c) => c[2])).size, 'card footer rows').toBe(1)
   // 05: the recruit state is said once, large; the table does not repeat it.
   await expect(page.locator('#fs-join .fs-facts')).not.toContainText('모집 상태')
   await expect(page.locator('#fs-join .fs-facts')).not.toContainText('모집 기수')
@@ -198,4 +211,59 @@ test('a single cell in 01 keeps its own width', async ({ page }) => {
   await expect(page.locator('#fs-now .fs-board > li')).toHaveCount(1)
   const width = await page.locator('#fs-now .fs-board').evaluate((el) => el.getBoundingClientRect().width)
   expect(width).toBeLessThan(700)
+})
+
+test('the facts band shows exactly what its sources hold, and each number links to its page', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.fs-scroll h1')).toBeVisible()
+  const read = async (label) => {
+    const item = page.locator('.fs-figures li', { hasText: label })
+    return { n: (await item.locator('.fs-figures__n').innerText()).replace(/,/g, ''), hint: await item.locator('small').innerText(), href: await item.locator('a').getAttribute('href') }
+  }
+  const ctf = await read('CTF 문제')
+  expect(ctf).toEqual({ n: String(CTF.length), hint: `${new Set(CTF.map((c) => c.category)).size}개 분야`, href: '/study/ctf' })
+  const apps = await read('부원 앱')
+  expect(apps).toEqual({ n: String(PROJECTS.length), hint: '2개 분야', href: '/apps' })
+  const tracks = await read('스터디 트랙')
+  expect(tracks).toEqual({ n: String(STUDIES.length), hint: `${STUDIES.reduce((n, t) => n + (studyOutline[t.id]?.length ?? 0), 0)}개 단원`, href: '/study' })
+  // The problem catalogue loads after first paint; its number settles to a positive integer, never a placeholder.
+  await expect.poll(async () => (await read('알고리즘 문제')).n, { timeout: 15000 }).toMatch(/^[1-9]\d*$/)
+  // The track list in 04 has one link per study with its unit count.
+  await expect(page.locator('#fs-learn .fs-tracks a')).toHaveCount(STUDIES.length)
+  // The opening readout carries the founding year and the anniversary computed from it.
+  await expect(page.locator('.fs-readout')).toContainText(`1969년 · ${new Date().getFullYear() - 1969}주년`)
+})
+
+test('a guest without CTF data gets no empty or invented figure', async ({ page }) => {
+  await setup(page)
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ status: 401, json: {} }))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.fs-scroll h1')).toBeVisible()
+  await expect(page.locator('.fs-figures li', { hasText: 'CTF 문제' })).toHaveCount(0)
+})
+
+// Density: the page must not hold a tall empty band. Between two consecutive blocks (including a section's own padding and rule) the
+// gap stays at or under 120px at 1440, and the whole page stays under 4,000px (it was 4,474px before the density pass).
+test('no block is separated from the next by a tall empty band, and the page is compact at 1440', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.fs-scroll h1')).toBeVisible()
+  await expect.poll(async () => page.locator('.fs-figures__n').first().innerText()).toMatch(/\d/)
+  const gaps = await page.evaluate(() => {
+    const blocks = [...document.querySelectorAll('.fs-opening > *, .fs-figures, .fs-section > *:not(.fs-rule), .fs-wordmark')]
+      .map((el) => { const r = el.getBoundingClientRect(); return { name: el.className || el.tagName, top: r.top + scrollY, bottom: r.bottom + scrollY, h: r.height } })
+      .filter((b) => b.h > 0)
+      .sort((a, b) => a.top - b.top)
+    const out = []
+    let reach = blocks[0].bottom
+    for (const b of blocks.slice(1)) { out.push({ name: b.name, gap: Math.round(b.top - reach) }); reach = Math.max(reach, b.bottom) }
+    return out
+  })
+  for (const g of gaps) expect(g.gap, `gap above ${g.name}`).toBeLessThanOrEqual(120)
+  const height = await page.evaluate(() => document.documentElement.scrollHeight)
+  expect(height).toBeLessThan(4000)
 })

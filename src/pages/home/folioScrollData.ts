@@ -4,6 +4,9 @@ import type { PublicTimelineActivity } from '../../data/activityTimelineMerge'
 // A guest's timeline items usually carry a term ("2026 2학기") and a status but no calendar date, so nothing here needs a date:
 // an item shows its date when it has one, else its date label, else nothing. An empty list gives zeros and the page says so.
 
+/** The club's founding year, as shown on /about and the 403 room page. */
+export const FOUNDED_YEAR = 1969
+
 export type StatusKey = 'live' | 'planned' | 'done'
 export type TimelineRow = { id: number | string; title: string; kind: string; status: StatusKey; when: string }
 export type TimelineSummary = { total: number; live: number; planned: number; done: number; term: string; rows: TimelineRow[] }
@@ -43,8 +46,8 @@ export function projectMix(projects: { category?: string; categoryName?: string 
 /** The sections of the page, in order: the index and the anchors both read this. */
 export const FOLIO_SCROLL_SECTIONS = [
   { id: 'fs-now', label: '지금' },
-  { id: 'fs-club', label: '동아리' },
+  { id: 'fs-club', label: '활동·작품' },
   { id: 'fs-try', label: '직접 풀기' },
-  { id: 'fs-made', label: '만든 것' },
+  { id: 'fs-learn', label: '배울 것' },
   { id: 'fs-join', label: '가입' },
 ] as const
