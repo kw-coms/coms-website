@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { type SiteSettings } from '../../../../services/siteSettingsApi'
@@ -7,8 +7,10 @@ import { useCalm } from '../../../../hooks/useCalm'
 import { projectAddressLabel, projectImageHref, safeProjectLinkUrl } from '../../../../utils/appProjectUrls'
 import { FOUNDED_YEAR, MAP_ASPECT, STATUS_LABEL, studyMap } from '../../kit/summaries'
 import { Count, Settle } from '../../kit/Count'
+import JudgeStill from '../../kit/JudgeStill'
+import { CASE_SIZES } from '../../../study/exercises/liveJudge/judgeCases'
 import { useHomeData, useRecruit, shortDate } from '../../kit/useHomeData'
-import { useReveal, useWide } from '../../kit/useScroll'
+import { useNear, useReveal, useWide } from '../../kit/useScroll'
 import RoomNowCard from '../../RoomNowCard'
 import { RoomPlan, RoomWorld, StationArt } from './RoomArt'
 import { PLACE, ROUTE_AT, SCREENS } from './roomGeometry'
@@ -22,6 +24,8 @@ import { newView } from './lightView'
 // a camera along a route through the room (sideways, pulling back between stops, pushing in on the monitor) rather than moving
 // sections up the page. Light and shadow are the effect (RoomLight). Without motion, and on phones, there is no camera: the same
 // stations are stacked, each under its own piece of the drawing.
+
+const RoomJudge = lazy(() => import('../../kit/JudgePanel'))
 
 type Props = {
   member: boolean
@@ -98,9 +102,14 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
   const stageRef = useRef<HTMLDivElement | null>(null)
   const backRef = useRef<HTMLDivElement | null>(null)
   const frontRef = useRef<HTMLDivElement | null>(null)
+  const monRef = useRef<HTMLDivElement | null>(null)
   const view = useRef(newView())
   const { motion } = useReveal(root, calm)
   const stage = motion && wide
+  // The monitor is a different element on the stage than in the column, so the margin differs and the observer re-attaches.
+  const nearJudgeCol = useNear(monRef, stage ? '1600px' : '700px')
+  const [judgeOn, setJudgeOn] = useState(false)
+  const nearJudge = stage ? judgeOn : nearJudgeCol
   const [active, setActive] = useState(0)
   const activeRef = useRef(0)
   const [seen, setSeen] = useState<Set<number>>(() => new Set([0]))
@@ -117,8 +126,10 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
     if (!track || !stageEl || !back || !front) return
     const leaf = back.querySelector<SVGGElement>('.rm-leaf')
     const ext = back.querySelector<SVGGElement>('.rm-ext')
+    const copy = front.querySelector<HTMLElement>('.rm-try__copy')
     let vw = 0
     let vh = 0
+    let monH = 0
     let goal = 0
     let cur = 0
     let bump = 0.07
@@ -127,6 +138,7 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
     const measure = () => {
       vw = stageEl.clientWidth
       vh = stageEl.clientHeight
+      monH = monRef.current?.offsetHeight ?? 0
     }
     const readGoal = () => clamp(-track.getBoundingClientRect().top / vh, 0, ROUTE_AT.total)
     const apply = () => {
@@ -137,6 +149,12 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
       front.style.transform = tf
       const open = clamp((c.cam.x - 800) / 700)
       if (leaf) leaf.style.transform = `scaleX(${(1 - open * 0.86).toFixed(3)})`
+      if (copy) {
+        // The copy beside the monitor gives way as the view pushes in on the screen.
+        const o = 1 - clamp((c.cam.z - 1.08) / 0.2)
+        copy.style.opacity = o.toFixed(2)
+        copy.style.pointerEvents = o < 0.4 ? 'none' : ''
+      }
       if (ext) ext.style.transform = `translateX(${((c.cam.x - 3330) * 0.1).toFixed(1)}px)`
       const lv = view.current
       lv.u = v.u
@@ -144,13 +162,14 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
       lv.ty = v.ty
       lv.vw = vw
       lv.vh = vh
+      const m = { x: PLACE.monitor.x * v.u + v.tx, y: PLACE.monitor.y * v.u + v.ty, w: PLACE.monitor.w * v.u, h: monH * v.u }
+      lv.monitor = m.x + m.w > 0 && m.x < vw ? m : null
       if (c.station !== activeRef.current) {
         activeRef.current = c.station
         setActive(c.station)
         setSeen((prev) => (prev.has(c.station) ? prev : new Set(prev).add(c.station)))
-        // The lamp of the station flares as the camera arrives.
-        lv.arrive += 1
-        lv.arriveAt = c.station
+        // The judge loads one stop before the workstation: the camera's clip hides it from any observer until it arrives.
+        if (c.station >= 3) setJudgeOn(true)
       }
     }
     const tick = (now: number) => {
@@ -176,9 +195,12 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
     kick()
     window.addEventListener('scroll', kick, { passive: true })
     window.addEventListener('resize', onResize)
+    const ro = new ResizeObserver(() => { monH = monRef.current?.offsetHeight ?? 0; kick() })
+    if (monRef.current) ro.observe(monRef.current)
     return () => {
       window.removeEventListener('scroll', kick)
       window.removeEventListener('resize', onResize)
+      ro.disconnect()
       if (raf) cancelAnimationFrame(raf)
     }
   }, [stage])
@@ -372,12 +394,22 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
   const tryEl = (
     <section id="rm-try" data-st={4} className="rm-st rm-st--try" style={at(PLACE.try)} aria-labelledby="rm-try-h">
       {art(4)}
-      <div className="rm-head">{num(4)}<h2 id="rm-try-h" tabIndex={-1}>직접 풀어 보기</h2></div>
-      <p className="rm-try__n"><b>{problemCount === null ? '' : <Count to={problemCount} run={run} wait={!rollGo} prefix="rm" />}</b> <span>알고리즘 문제</span></p>
-      <p className="rm-lede">문제를 고르고 코드를 올리면 브라우저 안에서 바로 채점합니다.</p>
-      <div className="rm-actions rm-try__actions">
-        <Link className="apple-action-primary" to="/study/algorithms">알고리즘 문제 보기<ArrowRight size={16} aria-hidden="true" /></Link>
-        {ctfList.length > 0 && <Link className="apple-action-secondary" to="/study/ctf">CTF 문제 {ctfList.length}개</Link>}
+      <div className="rm-try__copy">
+        <div className="rm-head">{num(4)}<h2 id="rm-try-h" tabIndex={-1}>직접 풀어 보기</h2></div>
+        <p className="rm-lede">코드를 고치고 제출하면 {CASE_SIZES.length}개 테스트 케이스(최대 N={Math.max(...CASE_SIZES).toLocaleString('ko-KR')}, 케이스당 1,000 ms)가 이 브라우저 안에서 채점됩니다. 서버를 거치지 않고, 격리된 실행기가 케이스마다 새로 돌아갑니다.</p>
+        <p className="rm-more rm-try__all"><Link className="rm-link" to="/study/algorithms">알고리즘 문제 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
+      </div>
+      <div className="rm-monitor" ref={monRef} style={stage ? { left: PLACE.monitor.x - PLACE.try.x, top: PLACE.monitor.y - PLACE.try.y, width: PLACE.monitor.w } : undefined}>
+        <div className="rm-monitor__bezel">
+          {wide && nearJudge ? (
+            <Suspense fallback={<JudgeStill compact={false} prefix="rm" />}><RoomJudge auto={motion} prefix="rm" /></Suspense>
+          ) : (
+            <JudgeStill compact={!wide} prefix="rm" />
+          )}
+          <p className="rm-monitor__more"><Link to="/study/algorithms">알고리즘 문제 전체 보기<ArrowRight size={14} aria-hidden="true" /></Link></p>
+        </div>
+        <div className="rm-monitor__neck" aria-hidden="true" />
+        <div className="rm-monitor__foot" aria-hidden="true" />
       </div>
     </section>
   )

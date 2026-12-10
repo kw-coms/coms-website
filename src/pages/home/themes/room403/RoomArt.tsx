@@ -265,11 +265,11 @@ function Workstation() {
       <rect x="40" y="680" width="1120" height="28" className="rm-obj rm-l" />
       <rect x="40" y="680" width="1120" height="28" fill="url(#rm-hatch2)" opacity="0.4" />
       <path d="M90 708 V800 M1110 708 V800" className="rm-l" />
-      <g transform="translate(640 680) scale(0.62) translate(-330 -662)">
+      <g>
         <rect x="330" y="150" width="740" height="440" rx="10" className="rm-obj rm-l" />
         <rect x="346" y="166" width="708" height="408" className="rm-screen" />
-        {[[0, 190], [1, 120], [1, 260], [2, 200], [2, 90], [1, 300], [2, 170], [3, 130], [3, 220], [2, 110], [1, 150], [0, 80]].map(([ind, w], k) => <rect key={k} x={372 + ind * 26} y={196 + k * 29} width={w} height="9" rx="2" className={k === 3 || k === 8 ? 'rm-ac rm-acfill' : 'rm-sl'} />)}
-        <rect x="372" y="552" width="10" height="14" className="rm-acfill rm-cursor" />
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => <rect key={k} x="372" y={198 + k * 36} width={120 + hash(k + 40) * 260} height="10" rx="2" className="rm-l2 rm-nofill" />)}
+        <rect x="372" y="498" width="10" height="16" className="rm-acfill rm-cursor" />
         <rect x="870" y="198" width="150" height="360" className="rm-l3 rm-nofill" />
         <path d="M660 590 L650 648 H750 L740 590Z" className="rm-obj rm-l2" />
         <rect x="610" y="648" width="180" height="14" className="rm-obj rm-l" />
