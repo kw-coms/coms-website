@@ -63,6 +63,7 @@ export default function Community({ onBack }: { onBack: () => void }) {
   // A failed load of /community/:id is not "no such post": only a 404 goes back to the list.
   const [detailError, setDetailError] = useState(null)
   const [detailRetry, setDetailRetry] = useState(0)
+  const [commentsError, setCommentsError] = useState(false)
   const [deletedError, setDeletedError] = useState('')
   // The board view starts from the list URL and is written back to it (below). This page
   // remounts whenever the path changes, so with the view in component state alone, opening a
@@ -199,11 +200,12 @@ export default function Community({ onBack }: { onBack: () => void }) {
     let mounted = true
     Promise.all([
       getCommunityPost(numId),
-      listComments(numId).catch(() => []),
+      listComments(numId).then((list) => ({ list, failed: false }), () => ({ list: [], failed: true })),
     ])
-      .then(([detail, commentList]) => {
+      .then(([detail, { list: commentList, failed }]) => {
         if (!mounted) return
         mergePost(detail)
+        setCommentsError(failed)
         setComments(Array.isArray(commentList) ? commentList : [])
         setMode('detail')
         window.setTimeout(() => {
@@ -236,6 +238,13 @@ export default function Community({ onBack }: { onBack: () => void }) {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rawPage, activeCategory, sortMode, searchQuery, urlId, deletedViewRequested])
+
+  const retryComments = () => {
+    const numId = Number(urlId)
+    listComments(numId)
+      .then((list) => { setComments(Array.isArray(list) ? list : []); setCommentsError(false) })
+      .catch(() => setCommentsError(true))
+  }
 
   const openPost = (post) => {
     // Remembered so "목록" on the post returns to this page of the board, not to its first.
@@ -575,6 +584,8 @@ export default function Community({ onBack }: { onBack: () => void }) {
             currentPost={currentPost}
             detailLoading={detailLoading}
             comments={comments}
+            commentsError={commentsError}
+            onRetryComments={retryComments}
             commentInput={commentInput}
             setCommentInput={setCommentInput}
             commentAnonymousName={commentAnonymousName}
