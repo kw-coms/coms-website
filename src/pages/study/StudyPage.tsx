@@ -9,14 +9,16 @@ import { useAuth } from '../../contexts/useAuth'
 import { useCineReveal } from '../../hooks/useSceneProgress'
 import MembersGate, { AuthCheckFailed } from '../../components/MembersGate'
 import { dismissToast, showToast } from '../../components/common/Toast'
-import { mergeStudyCourseProgress, setStudyChapterCompletion, type CourseProgress } from '../../services/studyCourseProgressApi'
+import { completeStudyPractice, mergeStudyCourseProgress, setStudyChapterCompletion, type CourseProgress } from '../../services/studyCourseProgressApi'
 import { useCourseProgress, useSaveCourseProgress } from './progress/useCourseProgress'
 import { hasCoursePractice } from './practice/coursePracticeIds'
 import { studyOutline } from './studyOutline'
 import { initStudyPage } from './studyDemos'
 import { initPlayground } from './playground'
-import ReaderControls from './ReaderControls'
+import StepReaderUi from './StepReaderUi'
+import { useStepReader } from './stepReader'
 import { useReader, useReaderSettings } from './reader'
+import { useCalm } from '../../hooks/useCalm'
 import type { PageLang } from './playground/classify'
 import './study.css'
 import './exercises/exercises.css'
@@ -50,7 +52,10 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
   const location = useLocation()
   const html = loaded?.id === id ? loaded.html : null
   const [readerSettings, setReaderSettings] = useReaderSettings()
-  const reader = useReader(layoutRef, !!html, id)
+  const reader = useReader(layoutRef, !!html)
+  const calm = useCalm()
+  const step = useStepReader(layoutRef, !!html, id, calm)
+  const doneChapters = useMemo(() => new Set(progress.data?.chapters ?? []), [progress.data])
   useCineReveal(html)
   // A fresh { __html } object on every render makes React 19 assign innerHTML again, which would wipe what initStudyPage added (demos, circuits).
   const markup = useMemo(() => (html ? { __html: html } : null), [html])
@@ -74,6 +79,16 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
       return false
     } finally {
       setSavingProgress(false)
+    }
+  }
+
+  const markChapter = (chapter: string, completed: boolean) => saveChange(() => setStudyChapterCompletion(id, chapter, completed))
+  // A correct inline answer is saved like one on the practice page; the next answer retries a failed save.
+  async function passQuestion(questionId: string) {
+    try {
+      saveProgress(await completeStudyPractice(id, questionId))
+    } catch {
+      showToast({ message: '푼 문제를 저장하지 못했습니다. 다시 시도해 주세요.', tone: 'error' })
     }
   }
 
@@ -116,7 +131,8 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
     setLegacy([])
   }
 
-  // A link from quick search (/study/c#pointer) arrives before the lesson markup exists, so the browser cannot scroll to it.
+  // A link from quick search (/study/c#pointer) arrives before the lesson markup exists, so the browser cannot scroll to it,
+  // and the target may sit in a chapter that is not on screen: show that chapter first.
   useEffect(() => {
     if (!html || !location.hash || /^#(code-\d+|pg=)/.test(location.hash)) return
     // A hand-typed hash such as "#%E0%A4%A" is not valid percent-encoding: decodeURIComponent throws. Look the id up as written then.
@@ -126,6 +142,7 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
     } catch {
       // Not decodable.
     }
+    step.reveal(location.hash)
     const go = () => document.getElementById(anchor)?.scrollIntoView()
     // A frame later: the route's scroll-to-top effect runs after this one when the lesson is already cached.
     const frame = requestAnimationFrame(go)
@@ -145,7 +162,8 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
       cancelAnimationFrame(frame)
       stop()
     }
-  }, [html, location.hash])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `step.reveal` is stable; the key makes a repeated link to the same hash scroll again.
+  }, [html, location.hash, location.key, step.reveal])
 
   // The playground calls the latest login handler without being re-created when the router state changes.
   const goLogin = useRef<(hash: string) => void>(() => {})
@@ -178,7 +196,7 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
     let cleanup: (() => void) | undefined
     const root = layoutRef.current
     void import('./exercises/inline').then(({ initExerciseLinks }) => {
-      if (!disposed) cleanup = initExerciseLinks(root, id, navigate)
+      if (!disposed) cleanup = initExerciseLinks(root, id, navigate, 3)
     })
     return () => { disposed = true; cleanup?.() }
   }, [html, id, navigate])
@@ -196,8 +214,13 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
       {markup ? (
         // Bundled server resource under backend/src/main/resources/study-lessons, never supplied by users.
         <>
+          <StepReaderUi
+            courseId={id} title={study.title} chapters={step.chapters} index={step.index} go={step.go} chapterOf={step.chapterOf}
+            resume={step.resume} onDismissResume={step.clearResume} items={reader.items} settings={readerSettings} onSettings={setReaderSettings}
+            done={doneChapters} practices={progress.data?.practices ?? []} progressReady={progress.isSuccess} progressFailed={progressUnavailable}
+            saving={savingProgress} mark={markChapter} pass={(questionId) => void passQuestion(questionId)} calm={calm}
+          />
           <div ref={layoutRef} className="study-layout" dangerouslySetInnerHTML={markup} />
-          <ReaderControls items={reader.items} current={reader.current} settings={readerSettings} onSettings={setReaderSettings} resume={reader.resume} onDismissResume={reader.clearResume} />
         </>
       ) : (
         <p className="study-loading" role="status">{failed ? '자료를 불러오지 못했습니다. 새로고침해 주세요.' : '불러오는 중...'}</p>
