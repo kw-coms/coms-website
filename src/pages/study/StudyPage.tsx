@@ -154,7 +154,7 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
   })
 
   // "직접 해보기": editors, runners and per-block saves for the code blocks. The login redirect returns to the same block.
-  useEffect(() => (html && layoutRef.current ? initPlayground(layoutRef.current, { pageId: id as PageLang, onLogin: (hash) => goLogin.current(hash) }) : undefined), [html, id])
+  useEffect(() => (html && layoutRef.current ? initPlayground(layoutRef.current, { pageId: id as PageLang, owner: studentId || undefined, onLogin: (hash) => goLogin.current(hash) }) : undefined), [html, id, studentId])
 
   // Links to other /study pages inside the lesson go through the router instead of reloading the app. Modified and middle clicks keep the browser's behaviour.
   useEffect(() => {
