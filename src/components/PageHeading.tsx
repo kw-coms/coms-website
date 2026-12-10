@@ -10,7 +10,7 @@ export default function PageHeading({ children, className = '', ...props }: Comp
   useCineReveal(pathname)
   return (
     <div className="page-heading cine-root">
-      <p className="cine-hud page-crumb">COM'S / {routeLabel(pathname) ?? NOT_FOUND_LABEL}</p>
+      <p className="cine-hud page-crumb" data-path={pathname === '/' ? '' : pathname.replace(/\/[0-9]+$/, '/<id>')}>COM'S / {routeLabel(pathname) ?? NOT_FOUND_LABEL}</p>
       <h1 {...props} className={`page-title cine-lines ${className}`}>
         <span className="cine-m"><span>{children}</span></span>
       </h1>

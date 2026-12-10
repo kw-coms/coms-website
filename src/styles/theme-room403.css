@@ -118,3 +118,946 @@
 		scroll-margin-top: calc(var(--apple-nav-height, 56px) + 12px);
 	}
 }
+
+/* ------------------------------------------------------------------------------------------------------------------
+   The room around every page. The home walks through 403호; the other pages are the same room seen closer: a work lamp
+   over the desk (dark) or daylight from the window (light), the ceiling rail along the header, the baseboard and floor
+   boards under the footer, sheets pinned to the wall for dialogs and notes. Orange is the lamp and the pencil, nothing else.
+   Everything is paint on existing class hooks; no layout changes. */
+:root[data-appearance-theme='room403'] {
+	--rm-lamp: 255 150 62;
+	--rm-rail: color-mix(in srgb, var(--app-text) 30%, transparent);
+
+	/* The lamp (dark) and the window's daylight (light) fall on the top of every page, painted on the page's own surface. */
+	&[data-theme-mode='dark'] .apple-route {
+		background-image:
+			radial-gradient(900px 480px at 14% 0, rgb(var(--rm-lamp) / 0.17), transparent 72%),
+			radial-gradient(640px 380px at 94% 0, rgb(var(--rm-lamp) / 0.05), transparent 70%);
+		background-repeat: no-repeat;
+	}
+
+	&:not([data-theme-mode='dark']) .apple-route {
+		background-image:
+			linear-gradient(112deg, transparent 56%, rgb(255 232 170 / 0.4) 66%, transparent 82%),
+			radial-gradient(820px 420px at 100% 0, rgb(255 222 140 / 0.32), transparent 70%);
+		background-size: 100% 760px, 100% 100%;
+		background-repeat: no-repeat;
+	}
+
+	::selection {
+		background: color-mix(in srgb, var(--app-accent) 38%, transparent);
+	}
+
+	/* Ceiling rail: ticks along the lower edge of the header, like the rail the lamps hang from in the drawing. */
+	& .apple-global-nav .apple-topbar {
+		position: relative;
+	}
+
+	& .apple-global-nav .apple-topbar::after {
+		content: '';
+		position: absolute;
+		inset: 100% 0 auto;
+		height: 6px;
+		background: repeating-linear-gradient(90deg, var(--rm-rail) 0 1px, transparent 1px 100px);
+		opacity: 0.55;
+		pointer-events: none;
+	}
+
+	& .nav-group-btn[data-active='true'] {
+		box-shadow: inset 0 -2px var(--app-accent);
+	}
+
+	/* Titles are lettered like a plate: a short orange rule before the crumb. */
+	& :is(.page-crumb, .site-head-eyebrow)::before {
+		content: '';
+		display: inline-block;
+		width: 14px;
+		height: 2px;
+		margin-inline-end: 8px;
+		vertical-align: middle;
+		background: var(--app-accent);
+	}
+
+	& :is(.page-heading, .site-head h1, .study-hub-head h1) {
+		letter-spacing: -0.025em;
+	}
+
+	/* Sheets pinned to the wall: panels lift a little off it, and the one under the pointer takes the lamp's colour at its edge. */
+	& :is(.apple-product-panel, .apple-soft-panel, .coms-card, .coms-timeline-card, .app-card-showcase, .study-card, .ctf-card) {
+		box-shadow: var(--appearance-card-frame), 0 18px 36px -28px rgb(0 0 0 / 0.55);
+		transition: box-shadow 0.25s ease, transform 0.25s ease;
+	}
+
+	& :is(.coms-card, .coms-timeline-card, .app-card-showcase, .study-card, .ctf-card):hover {
+		box-shadow: inset 0 0 0 1px var(--app-accent), 0 22px 40px -26px rgb(0 0 0 / 0.6);
+	}
+
+	& .ui-empty {
+		border: 1px dashed var(--app-hairline-strong);
+		box-shadow: none;
+		background: transparent;
+	}
+
+	& :is(.apple-table, .coms-roster-table, .judge-table) tbody tr:hover,
+	& .judge-table-row:hover {
+		background: color-mix(in srgb, var(--app-accent) 7%, transparent);
+	}
+
+	& :is(pre, .prose pre) {
+		border-inline-start: 3px solid var(--app-accent);
+		border-radius: 0;
+	}
+
+	/* Dialogs and the command palette: a sheet with a strip of tape on its top edge. */
+	& :is(.coms-confirm-card, .coms-tour-card, .activity-detail-modal, [role='dialog']:not(dialog), [role='alertdialog']) {
+		position: relative;
+		box-shadow: var(--appearance-card-frame), 0 40px 80px -30px rgb(0 0 0 / 0.7);
+	}
+
+	& :is(.coms-confirm-card, .activity-detail-modal)::before {
+		content: '';
+		position: absolute;
+		top: -9px;
+		left: 24px;
+		width: 64px;
+		height: 16px;
+		background: color-mix(in srgb, var(--app-accent) 55%, transparent);
+		transform: rotate(-2deg);
+		pointer-events: none;
+	}
+
+	& .coms-confirm-backdrop {
+		background: rgb(4 5 6 / 0.62);
+	}
+
+	/* Toasts are notes pinned at the corner: orange bar on the left, tone by colour of the bar only. */
+	& .coms-toast {
+		border-inline-start: 4px solid var(--app-accent);
+		border-radius: 2px;
+		font-family: var(--appearance-font-mono);
+		font-size: 0.8125rem;
+	}
+
+	& .coms-toast-error {
+		border-inline-start-color: var(--appearance-error-text);
+	}
+
+	& .coms-toast-success {
+		border-inline-start-color: var(--appearance-success-text);
+	}
+
+	/* Footer: the baseboard, then floor boards running away from the wall. */
+	& .apple-footer-surface {
+		position: relative;
+		border-top: 0;
+		padding-top: 2.75rem;
+		background-image:
+			linear-gradient(var(--app-hairline-strong), var(--app-hairline-strong)),
+			linear-gradient(var(--app-surface-soft), var(--app-surface-soft)),
+			repeating-linear-gradient(var(--app-hairline) 0 1px, transparent 1px 38px);
+		background-size: 100% 1px, 100% 18px, 100% 100%;
+		background-position: 0 0, 0 1px, 0 19px;
+		background-repeat: no-repeat, no-repeat, repeat;
+	}
+
+	& .apple-footer-surface .coms-footer-wordmark {
+		-webkit-text-stroke: 1px var(--app-hairline-strong);
+		color: transparent;
+	}
+
+	/* A little life: the focus ring is the pencil, an orange 2px line. */
+	& :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+		outline: 2px solid var(--app-accent-text, var(--app-accent));
+		outline-offset: 2px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		& :is(.apple-product-panel, .apple-soft-panel, .coms-card, .coms-timeline-card, .app-card-showcase, .study-card, .ctf-card) {
+			transition: none;
+		}
+	}
+}
+
+
+/* ------------------------------------------------------------------------------------------------------------------
+   Each page type is a piece of the room (still paint on existing class hooks; nothing moves the content). The strips and
+   corners are line drawings used as masks, so one set serves dark and light and takes the ink and lamp colours below.
+   Wall strip over page headers: 동아리 a notice board, 배움 a bookcase, 멤버 the door and coat hooks, 도구 the monitor. */
+:root[data-appearance-theme='room403'] {
+	--rm-wall-ink: color-mix(in srgb, var(--app-text) 34%, transparent);
+	--rm-wall-lamp: var(--app-accent);
+	--rm-art-club: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20320%20110%27%20fill=%27none%27%20stroke=%27black%27%20stroke-width=%272%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Crect%20x=%2724%27%20y=%2712%27%20width=%27176%27%20height=%2786%27/%3E%3Crect%20x=%2736%27%20y=%2724%27%20width=%2746%27%20height=%2736%27/%3E%3Crect%20x=%2792%27%20y=%2720%27%20width=%2742%27%20height=%2748%27/%3E%3Crect%20x=%27144%27%20y=%2728%27%20width=%2744%27%20height=%2732%27/%3E%3Cpath%20d=%27M36%2076h140M36%2086h88%27/%3E%3Ccircle%20cx=%2759%27%20cy=%2724%27%20r=%273%27%20fill=%27black%27/%3E%3Ccircle%20cx=%27113%27%20cy=%2720%27%20r=%273%27%20fill=%27black%27/%3E%3Ccircle%20cx=%27166%27%20cy=%2728%27%20r=%273%27%20fill=%27black%27/%3E%3Cpath%20d=%27M292%20100V54l-20-16%27/%3E%3Cpath%20d=%27M258%2040l26-14%2018%2022z%27/%3E%3Cpath%20d=%27M6%20100h308%27/%3E%3C/svg%3E");
+	--rm-art-study: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20320%20110%27%20fill=%27none%27%20stroke=%27black%27%20stroke-width=%272%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Crect%20x=%2724%27%20y=%278%27%20width=%27150%27%20height=%2790%27/%3E%3Cpath%20d=%27M24%2038h150M24%2068h150%27/%3E%3Cpath%20d=%27M34%2038V16h8v22M46%2038V20h10v18M60%2038V14h7v24M72%2068V46h9v22M86%2068V50h8v22M100%2068V44h10v24M120%2098V76h8v22M134%2098V80h10v18%27/%3E%3Cpath%20d=%27M200%2098V70h40v28%27/%3E%3Cpath%20d=%27M292%20100V54l-20-16%27/%3E%3Cpath%20d=%27M258%2040l26-14%2018%2022z%27/%3E%3Cpath%20d=%27M6%20100h308%27/%3E%3C/svg%3E");
+	--rm-art-members: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20320%20110%27%20fill=%27none%27%20stroke=%27black%27%20stroke-width=%272%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Crect%20x=%2728%27%20y=%278%27%20width=%2784%27%20height=%2790%27/%3E%3Ccircle%20cx=%2798%27%20cy=%2754%27%20r=%273%27%20fill=%27black%27/%3E%3Cpath%20d=%27M136%2030h54M146%2030v14M162%2030v18M178%2030v10%27/%3E%3Cpath%20d=%27M150%2098V76h40v22M158%2076V58h24v18%27/%3E%3Cpath%20d=%27M292%20100V54l-20-16%27/%3E%3Cpath%20d=%27M258%2040l26-14%2018%2022z%27/%3E%3Cpath%20d=%27M6%20100h308%27/%3E%3C/svg%3E");
+	--rm-art-tools: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20320%20110%27%20fill=%27none%27%20stroke=%27black%27%20stroke-width=%272%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Crect%20x=%2728%27%20y=%2710%27%20width=%27150%27%20height=%2770%27%20rx=%274%27/%3E%3Crect%20x=%2738%27%20y=%2720%27%20width=%27130%27%20height=%2750%27/%3E%3Cpath%20d=%27M44%2032h50M44%2042h82M54%2052h40M44%2062h30%27/%3E%3Cpath%20d=%27M96%2080v14M72%2094h50%27/%3E%3Cpath%20d=%27M200%2098V80h30v18%27/%3E%3Cpath%20d=%27M292%20100V54l-20-16%27/%3E%3Cpath%20d=%27M258%2040l26-14%2018%2022z%27/%3E%3Cpath%20d=%27M6%20100h308%27/%3E%3C/svg%3E");
+	--rm-art-corner: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20120%20110%27%20fill=%27none%27%20stroke=%27black%27%20stroke-width=%272%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M4%204v100M4%20100h112M4%20100L44%2070M4%204l40%2030M44%2034v36M44%2034h72M44%2070h72%27/%3E%3Cpath%20d=%27M96%204v14M84%2018h24l-6%2014H90z%27/%3E%3C/svg%3E");
+	--rm-art-cal: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20320%20110%27%20fill=%27none%27%20stroke=%27black%27%20stroke-width=%272%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M4%208h312%27/%3E%3C/svg%3E");
+
+	& :is(.apple-board-hero, .site-head, .study-hub-head, .ex-head, .pj-head) {
+		--rm-wall: var(--rm-art-club);
+		position: relative;
+	}
+
+	& :is(.study-hub-head, .ex-head, .study-groups-head, .judge-catalog) { --rm-wall: var(--rm-art-study); }
+	& :is(.pj-head, .about-story__hero) { --rm-wall: var(--rm-art-members); }
+	& .ex-page :is(.ex-head, .pj-head) { --rm-wall: var(--rm-art-study); }
+	& .apps-directory { --rm-wall: var(--rm-art-tools); }
+
+	@media (min-width: 900px) {
+		& :is(.apple-board-hero, .site-head, .study-hub-head, .ex-head, .pj-head)::after {
+			content: '';
+			position: absolute;
+			inset: auto 3% 0 auto;
+			width: 288px;
+			height: 99px;
+			background: linear-gradient(90deg, var(--rm-wall-ink) 0 66%, var(--rm-wall-lamp) 92%);
+			-webkit-mask: var(--rm-wall) right bottom / contain no-repeat;
+			mask: var(--rm-wall) right bottom / contain no-repeat;
+			opacity: 0.8;
+			pointer-events: none;
+		}
+	}
+
+	/* Notice board: the list sits on a cork-dotted wall and every row is a sheet pinned to it, offset a little in turn. */
+	& .apple-board-shell {
+		background-image: radial-gradient(color-mix(in srgb, var(--app-text) 14%, transparent) 1px, transparent 1.4px);
+		background-size: 14px 14px;
+	}
+
+	& .apple-board-shell .apple-table {
+		border-collapse: separate;
+		border-spacing: 0 8px;
+	}
+
+	& .apple-board-shell .apple-table thead { background: transparent; }
+
+	& .apple-board-shell .apple-table tbody tr {
+		background: var(--app-surface);
+		box-shadow: var(--appearance-card-frame), 0 10px 22px -18px rgb(0 0 0 / 0.55);
+		transition: transform 0.2s ease;
+	}
+
+	& .apple-board-shell .apple-table tbody tr:nth-child(even) { transform: translateX(10px); }
+	& .apple-board-shell .apple-table tbody tr:hover { transform: translateX(0) translateY(-1px); }
+
+	& .apple-board-shell .apple-table tbody td:first-child {
+		position: relative;
+	}
+
+	& .apple-board-shell .apple-table tbody td:first-child::before {
+		content: '';
+		position: absolute;
+		top: -3px;
+		left: 12px;
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--app-accent);
+		box-shadow: 0 0 0 2px var(--app-surface);
+	}
+
+	/* Shelves: each card stands on a plank, and neighbours' planks join into one board per row. */
+	& :is(.apps-grid, .study-hub-grid) { row-gap: 2.25rem; column-gap: 1.25rem; }
+
+	& :is(.apps-grid > *, .study-hub-grid > *) {
+		position: relative;
+	}
+
+	& :is(.apps-grid > *, .study-hub-grid > *)::after {
+		content: '';
+		position: absolute;
+		inset: auto -0.625rem -1.125rem;
+		height: 4px;
+		background: var(--app-hairline-strong);
+		border-radius: 1px;
+		box-shadow: 0 5px 0 -1px var(--app-hairline), 0 14px 18px -10px rgb(0 0 0 / 0.5);
+		pointer-events: none;
+	}
+
+	/* Forms: a clipboard. A steel clip on the top edge, ruled lines, one red margin line. */
+	& .appearance-auth-frame {
+		position: relative;
+		margin-top: 22px;
+	}
+
+	& .appearance-auth-frame::before {
+		content: '';
+		position: absolute;
+		top: -16px;
+		left: 50%;
+		z-index: 2;
+		width: 88px;
+		height: 26px;
+		translate: -50% 0;
+		border: 2px solid var(--app-hairline-strong);
+		border-radius: 6px 6px 3px 3px;
+		background:
+			radial-gradient(circle at 50% 38%, var(--app-accent) 0 3px, transparent 3.5px),
+			var(--app-surface-soft);
+		pointer-events: none;
+	}
+
+	& .appearance-auth-panel {
+		background-image:
+			linear-gradient(90deg, transparent 31px, color-mix(in srgb, var(--app-accent) 55%, transparent) 31px 32px, transparent 32px),
+			repeating-linear-gradient(transparent 0 33px, color-mix(in srgb, var(--app-text) 6%, transparent) 33px 34px);
+	}
+
+	/* Problem workspace: the workstation. A monitor bezel around the editor; the desk lamp lights the result panel. */
+	& .ex-page .ex-editor {
+		border: 7px solid color-mix(in srgb, var(--app-text) 16%, var(--app-surface-soft));
+		border-radius: 12px;
+		box-shadow: 0 0 0 1px var(--app-hairline-strong), 0 26px 30px -26px rgb(0 0 0 / 0.65);
+	}
+
+	& .ex-page .ex-results {
+		position: relative;
+		background-image: radial-gradient(520px 220px at 100% 0, rgb(var(--rm-lamp) / 0.14), transparent 72%);
+	}
+
+	& .ex-page .ex-summary.ex-success { box-shadow: inset 0 3px 0 var(--appearance-success-text); }
+	& .ex-page .ex-summary:not(.ex-success) { box-shadow: inset 0 3px 0 var(--appearance-error-text); }
+	& .ex-page .ex-results:has(.ex-success) { background-image: radial-gradient(560px 240px at 100% 0, rgb(var(--rm-lamp) / 0.26), transparent 72%); }
+
+	/* CTF: a steel cabinet. The catalog gets a frame and each challenge is a drawer with a handle and a label slot. */
+	& .ctf-catalog .ctf-problem,
+	& .ctf-catalog .ctf-card {
+		position: relative;
+		border: 1px solid var(--app-hairline-strong);
+		border-radius: 3px;
+		background-image: linear-gradient(var(--app-hairline) 0 1px, transparent 1px);
+		background-size: 100% 18px;
+		background-repeat: no-repeat;
+	}
+
+	& .ctf-catalog .ctf-card::after {
+		content: '';
+		position: absolute;
+		inset: auto 50% 7px auto;
+		width: 34px;
+		height: 5px;
+		translate: 50% 0;
+		border-radius: 3px;
+		border: 1.5px solid var(--app-hairline-strong);
+		pointer-events: none;
+	}
+
+	& .ctf-catalog .ctf-card:hover::after { border-color: var(--app-accent); }
+
+	/* Study map: the wall chart, taped at its corners on a ruled grid. */
+	& .rm-section:not(.rm-section--list) {
+		position: relative;
+		background-image:
+			linear-gradient(color-mix(in srgb, var(--app-text) 6%, transparent) 1px, transparent 1px),
+			linear-gradient(90deg, color-mix(in srgb, var(--app-text) 6%, transparent) 1px, transparent 1px);
+		background-size: 32px 32px;
+		border: 1px solid var(--app-hairline-strong);
+	}
+
+	& .rm-section:not(.rm-section--list)::before,
+	& .rm-section:not(.rm-section--list)::after {
+		content: '';
+		position: absolute;
+		top: -8px;
+		width: 56px;
+		height: 14px;
+		background: color-mix(in srgb, var(--app-accent) 50%, transparent);
+		pointer-events: none;
+	}
+
+	& .rm-section:not(.rm-section--list)::before { left: 22px; rotate: -3deg; }
+	& .rm-section:not(.rm-section--list)::after { right: 22px; rotate: 2deg; }
+
+	/* Calendar: the wall calendar. Binder rings along the top, a heavy band under the month. */
+	& .cal-panel {
+		position: relative;
+		padding-top: 1.75rem;
+		border-top: 3px solid var(--app-hairline-strong);
+	}
+
+	& .cal-panel::before {
+		content: '';
+		position: absolute;
+		inset: -9px 0 auto;
+		height: 18px;
+		background: radial-gradient(ellipse 5px 8px at 50% 50%, var(--app-accent) 0 2.5px, var(--app-hairline-strong) 2.5px 4px, transparent 4.5px) 0 0 / 56px 18px repeat-x;
+		pointer-events: none;
+	}
+
+	/* Empty states and 404: an unlit corner of the room, one lamp off, drawn in its own line. */
+	& .ui-empty {
+		position: relative;
+		overflow: hidden;
+		background-image: radial-gradient(ellipse 70% 90% at 100% 100%, rgb(0 0 0 / 0.22), transparent 70%);
+	}
+
+	&:not([data-theme-mode='dark']) .ui-empty {
+		background-image: radial-gradient(ellipse 70% 90% at 100% 100%, rgb(60 50 30 / 0.07), transparent 70%);
+	}
+
+	& .ui-empty::after,
+	& .not-found-page > .relative::after {
+		content: '';
+		position: absolute;
+		inset: auto 0 0 auto;
+		width: 110px;
+		height: 100px;
+		background: var(--rm-wall-ink);
+		-webkit-mask: var(--rm-art-corner) right bottom / contain no-repeat;
+		mask: var(--rm-art-corner) right bottom / contain no-repeat;
+		opacity: 0.7;
+		pointer-events: none;
+	}
+
+	& .not-found-page > .relative::after {
+		inset: auto -40% -3rem auto;
+		width: 180px;
+		height: 160px;
+	}
+
+	@media (max-width: 899px) {
+		& .apple-board-shell .apple-table tbody tr:nth-child(even) { transform: none; }
+		& :is(.apps-grid, .study-hub-grid) { row-gap: 1.75rem; }
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		& .apple-board-shell .apple-table tbody tr { transition: none; }
+	}
+}
+
+/* ------------------------------------------------------------------------------------------------------------------
+   Legibility pass: the room's surfaces get real tone (cork, wood, steel, door), not only hairlines, so each page type
+   reads at a glance. Warm material tones are decoration; all text stays on the theme's own surfaces or on tones checked for AA. */
+:root[data-appearance-theme='room403'] {
+	--rm-cork: #4d3622;
+	--rm-cork-dot: #70502f;
+	--rm-sheet: #24282b;
+	--rm-wood: #7a5530;
+	--rm-wood-hi: #9a6e3e;
+	--rm-steel: #b4bcc0;
+	--rm-door: #2f2318;
+	--rm-pool: rgb(255 150 62 / 0.26);
+
+	&:not([data-theme-mode='dark']) {
+		--rm-cork: #d9bb8c;
+		--rm-cork-dot: #b9955f;
+		--rm-sheet: #fffdf6;
+		--rm-wood: #b98d57;
+		--rm-wood-hi: #d3a96f;
+		--rm-steel: #7f8a90;
+		--rm-door: #d9bb8a;
+		--rm-pool: rgb(255 214 120 / 0.42);
+	}
+
+	--rm-wall-ink: color-mix(in srgb, var(--app-text) 66%, transparent);
+
+	/* One warm pool of lamp light on the main surface of every page. */
+	&[data-theme-mode='dark'] .apple-route {
+		background-image:
+			radial-gradient(1100px 600px at 12% 0, rgb(var(--rm-lamp) / 0.3), transparent 72%),
+			radial-gradient(700px 420px at 96% 0, rgb(var(--rm-lamp) / 0.08), transparent 70%);
+	}
+
+	& :is(.apple-soft-panel, .apple-product-panel, .coms-card, .app-card-showcase, .study-card, .cal-panel, .appearance-auth-panel, .ex-results) {
+		background-image: radial-gradient(520px 260px at 14% 0, var(--rm-pool), transparent 72%);
+	}
+
+	/* Header: the strip is a taller piece of the section's wall, with a wood skirting under it. */
+	@media (min-width: 900px) {
+		& :is(.apple-board-hero, .site-head, .study-hub-head, .ex-head, .pj-head)::after {
+			width: 360px;
+			height: 120px;
+			opacity: 1;
+			inset: auto 2% 14px auto;
+		}
+	}
+
+	& :is(.apple-board-hero, .site-head, .study-hub-head, .ex-head, .pj-head) {
+		background-image: linear-gradient(to top, var(--rm-wood) 0 10px, color-mix(in srgb, var(--rm-wood) 40%, transparent) 10px 12px, transparent 12px);
+	}
+
+	/* Notice board: a warm cork panel, solid pins, light sheets with a shadow, offset in turn. */
+	& .apple-board-shell {
+		background-color: var(--rm-cork);
+		background-image: radial-gradient(var(--rm-cork-dot) 1.4px, transparent 1.8px), radial-gradient(color-mix(in srgb, #000 22%, transparent) 1px, transparent 1.4px);
+		background-size: 12px 12px, 17px 17px;
+		background-position: 0 0, 5px 7px;
+		border: 6px solid var(--rm-wood);
+		border-radius: 6px;
+		box-shadow: inset 0 0 0 2px color-mix(in srgb, #000 35%, transparent), 0 24px 40px -26px #000;
+	}
+
+	& .apple-board-shell > .apple-board-hero { background-color: color-mix(in srgb, var(--app-bg) 82%, var(--rm-cork)); }
+
+	& .apple-board-shell .apple-table tbody tr {
+		background: var(--rm-sheet);
+		box-shadow: 0 8px 14px -6px rgb(0 0 0 / 0.55);
+	}
+
+	& .apple-board-shell .apple-table tbody tr:nth-child(even) { transform: translateX(14px) rotate(0deg); }
+
+	& .apple-board-shell .apple-table tbody td:first-child::before {
+		top: -6px;
+		left: 14px;
+		width: 12px;
+		height: 12px;
+		background: radial-gradient(circle at 35% 30%, #ffd2a0, var(--app-accent) 55%, #7a2c00);
+		box-shadow: 0 3px 4px rgb(0 0 0 / 0.55);
+	}
+
+	& .apple-board-shell :is(.apple-control-strip, .apple-soft-panel) { background-color: var(--rm-sheet); }
+
+	/* Shelves: solid wooden planks with a shadow line under each row of cards. */
+	& :is(.apps-grid > *, .study-hub-grid > *)::after {
+		inset: auto -0.75rem -1.5rem;
+		height: 14px;
+		background: linear-gradient(var(--rm-wood-hi) 0 4px, var(--rm-wood) 4px);
+		border-radius: 2px;
+		box-shadow: 0 12px 14px -4px rgb(0 0 0 / 0.55);
+	}
+
+	& :is(.apps-grid, .study-hub-grid) { row-gap: 3.2rem; }
+
+	/* Clipboard: a wooden board with a steel clip; the login card is the paper on it. */
+	& .appearance-auth-frame {
+		margin-top: 30px;
+		padding: 16px 16px 20px !important;
+		border-radius: 10px;
+		background: linear-gradient(var(--rm-wood-hi), var(--rm-wood)) !important;
+		box-shadow: 0 30px 50px -26px #000, inset 0 0 0 2px color-mix(in srgb, #000 30%, transparent) !important;
+	}
+
+	& .appearance-auth-frame::before {
+		top: -26px;
+		width: 120px;
+		height: 44px;
+		border: 0;
+		border-radius: 8px 8px 4px 4px;
+		background:
+			radial-gradient(circle at 50% 70%, #1a1d1f 0 5px, transparent 5.5px),
+			linear-gradient(#e2e7e9, var(--rm-steel));
+		box-shadow: 0 6px 8px rgb(0 0 0 / 0.5);
+	}
+
+	& .appearance-auth-panel { background-color: var(--rm-sheet) !important; border-radius: 2px !important; }
+
+	/* Workstation: a thick monitor bezel; the result panel sits in the lamp's pool. */
+	& .ex-page .ex-editor {
+		border: 14px solid color-mix(in srgb, var(--app-text) 24%, #2a2f33);
+		border-radius: 16px;
+		box-shadow: 0 0 0 2px #000, 0 30px 40px -24px #000;
+	}
+
+	/* CTF: drawers with a steel handle and a label slot. */
+	& .ctf-catalog .ctf-card {
+		background-color: color-mix(in srgb, var(--rm-steel) 12%, var(--app-surface));
+		border: 2px solid color-mix(in srgb, var(--rm-steel) 55%, transparent);
+		padding-bottom: 28px;
+	}
+
+	& .ctf-catalog .ctf-card::after {
+		inset: auto 50% 8px auto;
+		width: 56px;
+		height: 10px;
+		border: 0;
+		border-radius: 5px;
+		background: linear-gradient(#e2e7e9, var(--rm-steel));
+		box-shadow: 0 3px 4px rgb(0 0 0 / 0.5);
+	}
+
+	& .ctf-catalog .ctf-card:hover::after { background: var(--app-accent); }
+
+	& .ctf-catalog { outline: 3px solid color-mix(in srgb, var(--rm-steel) 45%, transparent); outline-offset: 10px; border-radius: 4px; }
+
+	/* Study map: a wall chart on a paper sheet, held by solid tape. */
+	& .rm-section:not(.rm-section--list) {
+		background-color: var(--rm-sheet);
+		background-image:
+			linear-gradient(color-mix(in srgb, var(--app-text) 11%, transparent) 1px, transparent 1px),
+			linear-gradient(90deg, color-mix(in srgb, var(--app-text) 11%, transparent) 1px, transparent 1px);
+		border: 2px solid var(--app-hairline-strong);
+		box-shadow: 0 26px 40px -24px #000;
+	}
+
+	& .rm-section:not(.rm-section--list)::before,
+	& .rm-section:not(.rm-section--list)::after {
+		top: -12px;
+		width: 92px;
+		height: 24px;
+		background: color-mix(in srgb, #e0b25c 88%, transparent);
+		box-shadow: 0 3px 5px rgb(0 0 0 / 0.4);
+	}
+
+	/* Calendar: solid binder rings over a heavy header band. */
+	& .cal-panel { border-top: 14px solid var(--rm-wood); padding-top: 2.2rem; box-shadow: 0 24px 40px -26px #000; }
+
+	& .cal-panel::before {
+		inset: -26px 0 auto;
+		height: 34px;
+		background: radial-gradient(ellipse 7px 14px at 50% 50%, #12151a 0 4px, var(--rm-steel) 4.5px 8px, transparent 8.5px) 0 0 / 64px 34px repeat-x;
+	}
+
+	/* Member gate: a closed door with a brass plate. */
+	& [data-members-gate] {
+		position: relative;
+		max-width: 22rem !important;
+		min-height: 30rem;
+		padding: 2.4rem 2rem 2rem !important;
+		border: 12px solid var(--rm-wood) !important;
+		border-radius: 4px !important;
+		background-color: var(--rm-door) !important;
+		background-image:
+			linear-gradient(color-mix(in srgb, #000 40%, transparent), color-mix(in srgb, #000 40%, transparent)) !important;
+		background-size: 100% 2px !important;
+		background-position: 0 56% !important;
+		background-repeat: no-repeat !important;
+		box-shadow: 0 30px 50px -24px #000, inset 0 0 0 3px color-mix(in srgb, #000 30%, transparent) !important;
+		justify-content: center;
+	}
+
+	& [data-members-gate]::before {
+		content: '';
+		position: absolute;
+		right: 16px;
+		top: 56%;
+		width: 20px;
+		height: 20px;
+		border-radius: 50%;
+		background: radial-gradient(circle at 35% 30%, #fff1c9, #c99a3a 60%, #6b4b12);
+		box-shadow: 0 3px 5px rgb(0 0 0 / 0.5);
+	}
+
+	& [data-members-gate] h1, & [data-members-gate] h2 {
+		padding: 0.5rem 1rem;
+		border: 2px solid #6b4b12;
+		border-radius: 3px;
+		background: linear-gradient(#f3d98c, #c99a3a);
+		color: #2a1c05;
+		font-size: 1.25rem;
+	}
+
+	/* 404 and empty corners: bigger, solid lines, a vignette that makes the corner dark. */
+	& .not-found-page::after {
+		content: '';
+		position: absolute;
+		inset: auto 0 0 auto;
+		width: min(44vw, 40vh);
+		height: 40vh;
+		background: var(--rm-wall-ink);
+		-webkit-mask: var(--rm-art-corner) right bottom / contain no-repeat;
+		mask: var(--rm-art-corner) right bottom / contain no-repeat;
+		pointer-events: none;
+	}
+
+	& .not-found-page > .relative::after { display: none; }
+
+	& .not-found-page::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: radial-gradient(ellipse 60% 70% at 100% 100%, rgb(0 0 0 / 0.55), transparent 70%);
+		pointer-events: none;
+	}
+
+	&:not([data-theme-mode='dark']) .not-found-page::before { background: radial-gradient(ellipse 60% 70% at 100% 100%, rgb(70 50 20 / 0.2), transparent 70%); }
+
+	& .ui-empty::after { width: 160px; height: 140px; opacity: 1; background: var(--rm-wall-ink); }
+}
+
+:root[data-appearance-theme='room403'] {
+	& .apple-board-shell { padding: 16px; }
+	& .apple-board-shell > p { margin: 8px 0 0; padding: 2.5rem 1rem; background: var(--rm-sheet); box-shadow: 0 8px 14px -6px rgb(0 0 0 / 0.55); }
+	& .apple-board-shell > .apple-control-strip, & .apple-board-shell > .apple-board-hero { margin-bottom: 8px; box-shadow: 0 8px 14px -6px rgb(0 0 0 / 0.55); }
+}
+
+/* Notes and panels on the wall: a wooden rail along the top edge and a tone lifted off the page, so a panel reads as a sheet on a board. */
+:root[data-appearance-theme='room403'] {
+	& :where(.coms-inner-page, .apple-detail-page, main) :is(.apple-soft-panel, .apple-product-panel):not(.apple-board-shell *) {
+		border-top: 8px solid var(--rm-wood);
+		background-color: var(--rm-sheet);
+		box-shadow: 0 18px 30px -18px rgb(0 0 0 / 0.65);
+	}
+}
+
+
+/* ------------------------------------------------------------------------------------------------------------------
+   Room, page by page, second pass: every page hangs a lamp (dark) or opens a window (light) over its top left, so the light
+   pool is a drawn cone and not a faint wash; panels become paper on boards. */
+:root[data-appearance-theme='room403'] {
+	&[data-theme-mode='dark'] .apple-route {
+		background-image:
+			url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20520%20640%27%3E%3Cdefs%3E%3ClinearGradient%20id=%27g%27%20x1=%270%27%20y1=%270%27%20x2=%270%27%20y2=%271%27%3E%3Cstop%20offset=%270%27%20stop-color=%27rgb%28255%2C170%2C80%29%27%20stop-opacity=%27.34%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27rgb%28255%2C170%2C80%29%27%20stop-opacity=%270%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d=%27M236%20126L36%20640H484L284%20126Z%27%20fill=%27url%28%23g%29%27/%3E%3Cpath%20d=%27M260%200V84%27%20stroke=%27rgb%28200%2C190%2C170%29%27%20stroke-width=%272.5%27%20opacity=%27.85%27/%3E%3Cpath%20d=%27M206%20128L230%2084H290L314%20128Z%27%20fill=%27rgb%2852%2C38%2C26%29%27%20stroke=%27rgb%28255%2C170%2C90%29%27%20stroke-width=%272.5%27/%3E%3Cellipse%20cx=%27260%27%20cy=%27130%27%20rx=%2738%27%20ry=%279%27%20fill=%27rgb%28255%2C214%2C150%29%27%20opacity=%27.95%27/%3E%3C/svg%3E"),
+			radial-gradient(1100px 600px at 12% 0, rgb(var(--rm-lamp) / 0.22), transparent 72%) !important;
+		background-size: 520px 640px, 100% 100% !important;
+		background-position: 7% 40px, 0 0 !important;
+		background-repeat: no-repeat !important;
+	}
+
+	&:not([data-theme-mode='dark']) .apple-route {
+		background-image:
+			url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20520%20640%27%3E%3Cdefs%3E%3ClinearGradient%20id=%27g%27%20x1=%270%27%20y1=%270%27%20x2=%270%27%20y2=%271%27%3E%3Cstop%20offset=%270%27%20stop-color=%27rgb%28255%2C224%2C140%29%27%20stop-opacity=%27.6%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27rgb%28255%2C224%2C140%29%27%20stop-opacity=%270%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d=%27M130%20130L0%20640H300L330%20130Z%27%20fill=%27url%28%23g%29%27/%3E%3Crect%20x=%27150%27%20y=%2730%27%20width=%27190%27%20height=%27100%27%20fill=%27rgb%28235%2C248%2C255%29%27%20stroke=%27rgb%2890%2C80%2C66%29%27%20stroke-width=%274%27/%3E%3Cpath%20d=%27M245%2030V130M150%2080H340%27%20stroke=%27rgb%2890%2C80%2C66%29%27%20stroke-width=%273%27/%3E%3C/svg%3E"),
+			linear-gradient(112deg, transparent 56%, rgb(255 232 170 / 0.4) 66%, transparent 82%) !important;
+		background-size: 520px 640px, 100% 760px !important;
+		background-position: -215px 64px, 0 0 !important;
+		background-repeat: no-repeat !important;
+	}
+
+	/* Profile cover: a dark wall with the lamp on it and a wooden skirting, not a pale band. */
+	& .member-hero-cover {
+		background-image:
+			radial-gradient(420px 200px at 18% 0, rgb(var(--rm-lamp) / 0.55), transparent 70%),
+			linear-gradient(to top, var(--rm-wood) 0 12px, transparent 12px) !important;
+		background-color: color-mix(in srgb, var(--rm-door) 70%, var(--app-bg)) !important;
+	}
+
+	/* Notes (article pages): a paper sheet held by a strip of tape. */
+	& .apple-board-shell article {
+		position: relative;
+		margin-top: 14px;
+		background: var(--rm-sheet);
+		box-shadow: 0 16px 28px -14px rgb(0 0 0 / 0.65) !important;
+	}
+
+	& .apple-board-shell article::before {
+		content: '';
+		position: absolute;
+		top: -12px;
+		left: 50%;
+		width: 110px;
+		height: 24px;
+		translate: -50% 0;
+		background: color-mix(in srgb, #e0b25c 88%, transparent);
+		box-shadow: 0 3px 5px rgb(0 0 0 / 0.4);
+	}
+
+	/* Settings and other form sheets: the wooden clipboard board around them. */
+	& .page-transition > div > section:has(> header .page-heading) {
+		position: relative;
+		margin-top: 28px;
+		padding: 16px;
+		border-radius: 10px;
+		background: linear-gradient(var(--rm-wood-hi), var(--rm-wood));
+		box-shadow: 0 30px 50px -26px #000, inset 0 0 0 2px color-mix(in srgb, #000 30%, transparent);
+	}
+
+	& .page-transition > div > section:has(> header .page-heading)::before {
+		content: '';
+		position: absolute;
+		top: -22px;
+		left: 50%;
+		width: 120px;
+		height: 40px;
+		translate: -50% 0;
+		border-radius: 8px 8px 4px 4px;
+		background: radial-gradient(circle at 50% 68%, #1a1d1f 0 5px, transparent 5.5px), linear-gradient(#e2e7e9, var(--rm-steel));
+		box-shadow: 0 6px 8px rgb(0 0 0 / 0.5);
+		z-index: 2;
+	}
+
+	& .page-transition > div > section:has(> header .page-heading) > :is(header, div) {
+		padding: 1.25rem;
+		background-color: var(--rm-sheet);
+	}
+
+	& .page-transition > div > section:has(> header .page-heading) > header { margin-bottom: 8px; }
+
+	/* Workstation: the problem body is the monitor screen, in a heavy bezel on a stand. */
+	& .pj-body {
+		position: relative;
+		margin-bottom: 4.5rem;
+		padding: 1.25rem;
+		border: 16px solid #2b3034;
+		border-radius: 18px;
+		background-color: var(--rm-sheet);
+		box-shadow: 0 0 0 2px #000, 0 30px 40px -22px #000, inset 0 0 40px rgb(0 0 0 / 0.25);
+	}
+
+	& .pj-body::after {
+		content: '';
+		position: absolute;
+		inset: auto 50% -92px auto;
+		width: 180px;
+		height: 76px;
+		translate: 50% 0;
+		background:
+			linear-gradient(#2b3034, #2b3034) center 0 / 36px 52px no-repeat,
+			linear-gradient(#3a4147, #2b3034) center bottom / 180px 14px no-repeat;
+		border-radius: 3px;
+		pointer-events: none;
+	}
+
+	& .pj-body:has(.ex-success) { box-shadow: 0 0 0 2px #000, 0 0 60px -6px rgb(var(--rm-lamp) / 0.65), 0 30px 40px -22px #000; }
+
+	/* CTF: the flag box is the locked cabinet door. */
+	& .ctf-flag {
+		position: relative;
+		padding-top: 2.2rem !important;
+		border: 4px solid var(--rm-steel) !important;
+		border-radius: 4px;
+		background: color-mix(in srgb, var(--rm-steel) 14%, var(--rm-sheet)) !important;
+		box-shadow: 0 20px 30px -16px rgb(0 0 0 / 0.65);
+	}
+
+	& .ctf-flag::before {
+		content: '';
+		position: absolute;
+		top: -14px;
+		left: 24px;
+		width: 56px;
+		height: 24px;
+		border-radius: 4px;
+		background: radial-gradient(circle at 50% 50%, #1a1d1f 0 4px, transparent 4.5px), linear-gradient(#f3d98c, #c99a3a);
+		box-shadow: 0 3px 5px rgb(0 0 0 / 0.5);
+	}
+
+	/* Calendar: the page itself is a wall calendar, a binder strip across the section top. */
+	& .club-calendar-section {
+		position: relative;
+		margin-top: 28px;
+		padding-top: 2.4rem;
+		border-top: 16px solid var(--rm-wood);
+		border-radius: 4px;
+		background: var(--rm-sheet);
+		box-shadow: 0 26px 40px -24px #000;
+	}
+
+	& .club-calendar-section::before {
+		content: '';
+		position: absolute;
+		inset: -32px 0 auto;
+		height: 34px;
+		background: radial-gradient(ellipse 7px 14px at 50% 50%, #12151a 0 4px, var(--rm-steel) 4.5px 8px, transparent 8.5px) 0 0 / 64px 34px repeat-x;
+		pointer-events: none;
+	}
+
+	/* Booking and other tabbed boards: tabs are index tabs of wood. */
+	& .bk-tabs button { border-radius: 6px 6px 0 0; }
+}
+
+/* ------------------------------------------------------------------------------------------------------------------
+   Third pass: cork clearly warmer and lighter than the wall, paper cards on it, a whole pinned sheet for post and notice
+   detail with the comments as smaller notes, thick shelf planks, a wall timetable for booking, wall strips and lamp pools
+   on the about and activities pages, and a steel flag box. */
+:root[data-appearance-theme='room403'] {
+	--rm-cork: #8a6740;
+	--rm-cork-dot: #a98254;
+	--rm-sheet: #2e3337;
+	--rm-note: #3b3626;
+
+	&:not([data-theme-mode='dark']) {
+		--rm-cork: #dcbd8a;
+		--rm-sheet: #fffdf6;
+		--rm-note: #fff3c4;
+	}
+
+	& .apple-board-shell {
+		border-color: color-mix(in srgb, var(--rm-wood-hi) 80%, #000);
+		background-image: radial-gradient(var(--rm-cork-dot) 1.6px, transparent 2px), radial-gradient(color-mix(in srgb, #000 24%, transparent) 1.2px, transparent 1.6px);
+	}
+
+	& .apple-board-shell .apple-table tbody tr { border: 1px solid color-mix(in srgb, #fff 14%, transparent); }
+
+	/* Post and notice detail: the article is a full sheet taped to the board; the board shows around it. */
+	& .apple-board-shell article {
+		margin: 22px 8px 8px;
+		padding: 2rem 2.25rem !important;
+		border: 1px solid color-mix(in srgb, #fff 16%, transparent);
+		box-shadow: 0 22px 34px -12px rgb(0 0 0 / 0.7) !important;
+	}
+
+	& .apple-board-shell article::after {
+		content: '';
+		position: absolute;
+		top: -12px;
+		right: 36px;
+		width: 90px;
+		height: 24px;
+		background: color-mix(in srgb, #e0b25c 88%, transparent);
+		box-shadow: 0 3px 5px rgb(0 0 0 / 0.4);
+		transform: rotate(3deg);
+	}
+
+	& .apple-board-shell article [class*='divide-y'] > * {
+		margin: 0 0 10px 18px;
+		padding: 0.75rem 1rem;
+		border-left: 5px solid #e0b25c;
+		background: var(--rm-note);
+		font-size: 0.9375rem;
+		box-shadow: 0 8px 14px -8px rgb(0 0 0 / 0.6);
+	}
+
+	& .apple-board-shell article [class*='divide-y'] > *:nth-child(even) { margin-left: 34px; }
+
+	/* Shelves: real planks, thick, with the shadow below, cards standing on them. */
+	& :is(.apps-grid > *, .study-hub-grid > *)::after {
+		inset: auto -0.9rem -1.9rem;
+		height: 22px;
+		background: linear-gradient(var(--rm-wood-hi) 0 6px, var(--rm-wood) 6px 18px, color-mix(in srgb, var(--rm-wood) 55%, #000) 18px);
+		border-radius: 3px;
+		box-shadow: 0 16px 18px -6px rgb(0 0 0 / 0.7);
+	}
+
+	& :is(.apps-grid, .study-hub-grid) { row-gap: 4.2rem !important; column-gap: 1.5rem !important; padding-bottom: 2rem; }
+
+	/* Booking: a wall timetable, paper with grid lines and a binder strip. */
+	& .apple-board-shell:has(.bk-tabs) {
+		margin-top: 28px !important;
+		background-color: var(--rm-sheet) !important;
+		background-image: linear-gradient(color-mix(in srgb, var(--app-text) 12%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--app-text) 12%, transparent) 1px, transparent 1px) !important;
+		background-size: 28px 28px !important;
+		border: 0 !important;
+		border-top: 16px solid var(--rm-wood) !important;
+		border-radius: 4px !important;
+		position: relative;
+	}
+
+	& .apple-board-shell:has(.bk-tabs)::before {
+		content: '';
+		position: absolute;
+		inset: -34px 0 auto;
+		height: 34px;
+		background: radial-gradient(ellipse 7px 14px at 50% 50%, #12151a 0 4px, var(--rm-steel) 4.5px 8px, transparent 8.5px) 0 0 / 64px 34px repeat-x;
+		pointer-events: none;
+	}
+
+	/* About and activities: the wall strip on their opening panel, the lamp pool on the main panel. */
+	@media (min-width: 900px) {
+		& :is(.about-story__hero, .apple-detail-hero) { position: relative; }
+		& :is(.about-story__hero, .apple-detail-hero)::before {
+			content: '';
+			position: absolute;
+			inset: auto 2% 0 auto;
+			width: 360px;
+			height: 120px;
+			z-index: 0;
+			background: linear-gradient(90deg, var(--rm-wall-ink) 0 66%, var(--rm-wall-lamp) 92%);
+			-webkit-mask: var(--rm-art-members) right bottom / contain no-repeat;
+			mask: var(--rm-art-members) right bottom / contain no-repeat;
+			pointer-events: none;
+		}
+		& .activities-page .apple-detail-hero { --rm-art-members: var(--rm-art-study); }
+	}
+
+	& :is(.about-story__hero, .apple-detail-hero) > * { position: relative; z-index: 1; }
+
+	/* CTF flag box: steel with a readable label, no bright bar. */
+	& .ctf-flag {
+		background: color-mix(in srgb, var(--rm-steel) 7%, #1a1e21) !important;
+		border-color: color-mix(in srgb, var(--rm-steel) 70%, #000) !important;
+	}
+
+	& .ctf-flag :is(h2, label, legend) {
+		justify-self: start;
+		padding: 0.1rem 0 0.1rem 0.2rem;
+		background: none;
+		color: #eceee9;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+	}
+
+	& .ctf-flag :is(input, textarea) {
+		background: #14171a !important;
+		color: #e8eae6 !important;
+		border: 2px solid color-mix(in srgb, var(--rm-steel) 60%, #000) !important;
+	}
+}

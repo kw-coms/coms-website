@@ -1,0 +1,725 @@
+/* Blueprint theme, every page outside the home: the same drawing language as the scroll home (theme-blueprint-scroll.css).
+   Three line weights: heavy 2px (frames, page-head rules, button outlines), mid 1px (panels, table rules, inputs), fine (grid).
+   Mostly tokens: appearance-components.css already reads the --appearance-* variables below, so panels, controls, dialogs and
+   tables follow them. Cyanotype in dark mode, dark-blue line on vellum in light mode. Everything is scoped to the blueprint theme. */
+
+:root[data-appearance-theme='blueprint'] {
+	--bp-line: color-mix(in srgb, var(--app-text) 78%, transparent);
+	--bp-rule: color-mix(in srgb, var(--app-text) 52%, transparent);
+	--bp-fine: color-mix(in srgb, var(--app-text) 20%, transparent);
+	--appearance-font-label: var(--appearance-font-mono);
+	--appearance-label-case: uppercase;
+	--appearance-label-spacing: 0.08em;
+	--appearance-caption-style: normal;
+	--appearance-card-stroke: var(--bp-rule);
+	--appearance-frame-ink: var(--bp-rule);
+	--appearance-focus: var(--app-accent-text);
+	--appearance-control-shadow: inset 0 0 0 2px var(--bp-line);
+	--appearance-section-rule:
+		repeating-linear-gradient(135deg, var(--bp-line) 0 1px, transparent 1px 5px) right bottom 5px / 7rem 8px no-repeat,
+		linear-gradient(var(--bp-line), var(--bp-line)) left bottom / 100% 2px no-repeat,
+		linear-gradient(90deg, var(--bp-line) 2px, transparent 2px calc(100% - 2px), var(--bp-line) calc(100% - 2px)) left bottom / 100% 11px no-repeat;
+	--preset-line: color-mix(in srgb, var(--preset-ink) 11%, transparent);
+}
+
+:root[data-appearance-theme='blueprint'][data-theme-mode='light'],
+:root[data-appearance-theme='blueprint']:not([data-theme-mode='dark']) {
+	--app-bg: #e3ecf6;
+	--app-text: #12335e;
+	--app-muted: #3a5b86;
+}
+
+/* Dark is the cyanotype: panels are the blue print paper, the page behind is the dark table. */
+:root[data-appearance-theme='blueprint'][data-theme-mode='dark'] {
+	--app-bg: #0a1424;
+	--app-surface: #0f3366;
+	--app-surface-soft: #0c2a56;
+	--app-surface-elevated: #144079;
+	--app-text: #e6f2ff;
+	--app-muted: #b4d3f4;
+	--app-subtle: #a3c6ee;
+	--preset-ink: #9ccbf5;
+}
+
+:root[data-appearance-theme='blueprint'] {
+	& ::selection {
+		background: var(--app-accent);
+		color: var(--app-accent-on);
+	}
+
+	/* Page heads: a sheet title strip. A heavy rule with end ticks and a hatched tail; the crumb is a boxed drawing label. */
+	& :is(.page-heading, .act-term-head, .coms-sec .detail-head) {
+		padding-block-end: 0.9rem;
+	}
+
+	& :is(.page-heading h1, .page-title, .site-head h1, .apple-display) {
+		font-weight: 800;
+		letter-spacing: -0.01em;
+	}
+
+	& :is(.page-crumb, .apple-eyebrow, .site-head-eyebrow) {
+		display: inline-block;
+		padding: 0.1rem 0.5rem;
+		border: 1px solid var(--bp-line);
+		background: var(--app-surface);
+		color: var(--app-text);
+		font-size: 0.6875rem;
+		font-weight: 600;
+	}
+
+	& :is(.apple-board-hero, .study-hub-head, .coms-inner-page .apple-board-hero) {
+		border-block-end: 2px solid var(--bp-line);
+		background: var(--app-surface);
+	}
+
+	/* Frames: a top-level panel is a drawing frame, a double line (one rule, one offset line) with the hatch of a section view in its corner. */
+	& .apple-board-shell {
+		outline: 1px solid var(--bp-fine);
+		outline-offset: 4px;
+	}
+
+	& :is(.apple-board-shell, .apple-soft-panel, .judge-challenge, .study-card, .act-card, .app-card, .ui-empty, .coms-card) {
+		position: relative;
+		background-image: repeating-linear-gradient(135deg, var(--bp-fine) 0 1px, transparent 1px 6px);
+		background-repeat: no-repeat;
+		background-position: right top;
+		background-size: 2.5rem 2.5rem;
+		background-color: var(--app-surface);
+	}
+
+	& .ui-empty {
+		border: 1px dashed var(--bp-line) !important;
+		box-shadow: none !important;
+		color: var(--app-muted);
+		text-align: center;
+	}
+
+	& :is(.ui-error, .ui-error--box, .coms-error-state) {
+		border-radius: 0;
+		border-left: 6px solid var(--appearance-error-text);
+	}
+
+	/* Controls: a pointer reads as a mark on paper. */
+	& :is(.apple-action-primary, .apple-action-secondary, .ui-btn, .apps-chip, .apple-chip, .ui-chip) {
+		font-weight: 700;
+	}
+
+	& :is(.apple-action-secondary, .ui-btn--secondary) {
+		background: transparent;
+	}
+
+	& :is(.apple-chip, .apps-chip, .ui-chip, .judge-tier, [role='tab']) {
+		border-radius: 0;
+	}
+
+	& :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden']), select, textarea:not(.study-page textarea, .cm-editor textarea)) {
+		box-shadow: inset 0 0 0 1px var(--bp-rule);
+	}
+
+	& :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden']), select, textarea):focus-visible {
+		box-shadow: inset 0 0 0 2px var(--app-accent);
+		outline-offset: 1px;
+	}
+
+	/* Tables and lists: heavy rule under the head, mid rules between rows, label type in the head. */
+	& :is(.apple-table, .hackathon-results, .coms-roster-table, .ui-table) thead,
+	& :is(.judge-table-head, .activity-community-table-head) {
+		background: var(--app-surface-soft);
+		box-shadow: inset 0 -2px var(--bp-line);
+	}
+
+	& :is(.apple-table, .hackathon-results, .judge-table, .coms-roster-table, .ui-table) :is(th, td),
+	& .judge-table-row {
+		box-shadow: inset 0 -1px var(--bp-fine);
+	}
+
+	& :is(.apple-table, .judge-table-row):hover,
+	& .judge-table-row:hover {
+		background: var(--app-accent-soft);
+	}
+
+	/* Dialogs, popovers, the palette and toasts: framed by a double line; a toast carries a heavy bar. */
+	& :is(dialog, [role='dialog'], [role='alertdialog'], .appearance-popover, .coms-quick-panel, .coms-confirm-card, .coms-tour-card, .coms-ask-panel) {
+		box-shadow: inset 0 0 0 2px var(--bp-line);
+		outline: 1px solid var(--bp-fine);
+		outline-offset: 4px;
+	}
+
+	& .coms-toast {
+		box-shadow: inset 6px 0 0 var(--app-accent), inset 0 0 0 1px var(--bp-rule);
+	}
+
+	/* Footer: the drawing's title block. */
+	& .apple-footer-surface {
+		background: var(--app-bg);
+		border-top: 2px solid var(--bp-line);
+	}
+
+	& .apple-footer-surface .apple-footer-directory {
+		gap: 0;
+		padding: 0;
+		border: 2px solid var(--bp-line);
+		outline: 0;
+		background: var(--app-surface);
+	}
+
+	& .apple-footer-surface .apple-footer-directory > div {
+		padding: 1rem;
+	}
+
+	& .apple-footer-surface .apple-footer-directory > div + div {
+		border-left: 1px solid var(--bp-rule);
+	}
+
+	& .apple-footer-surface .apple-footer-directory h3 {
+		margin: -1rem -1rem 0.75rem;
+		padding: 0.45rem 1rem;
+		border-bottom: 1px solid var(--bp-rule);
+		background: var(--app-surface-soft);
+		font-family: var(--appearance-font-mono);
+		font-size: 0.6875rem;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+
+	@media (max-width: 699px) {
+		& .apple-footer-surface .apple-footer-directory > div + div {
+			border-left: 0;
+			border-top: 1px solid var(--bp-rule);
+		}
+	}
+}
+
+/* ---- Page sheets: frame with grid references, title block, ruled header strip ---- */
+:root[data-appearance-theme='blueprint'] {
+	/* The dark header slab becomes a ruled strip of the sheet: field colour, a line below, tick marks along the line. */
+	& .apple-global-nav .apple-topbar {
+		background:
+			repeating-linear-gradient(90deg, var(--bp-rule) 0 1px, transparent 1px 24px) left bottom / 100% 6px no-repeat,
+			var(--app-bg) !important;
+		border-bottom: 2px solid var(--bp-line) !important;
+	}
+
+	& .bp-pg-frame {
+		position: fixed;
+		inset: calc(var(--apple-nav-height, 44px) + env(safe-area-inset-top, 0px) + 6px) 6px 6px 6px;
+		z-index: 2;
+		border: 1px solid var(--bp-rule);
+		pointer-events: none;
+	}
+
+	& .bp-pg-refs {
+		position: absolute;
+		display: grid;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-family: var(--appearance-font-mono);
+		font-size: 0.6875rem;
+		color: var(--app-muted);
+	}
+
+	& .bp-pg-refs li {
+		display: grid;
+		place-items: center;
+	}
+
+	& .bp-pg-refs--top {
+		top: 2px;
+		left: 24px;
+		right: 24px;
+		height: 18px;
+		grid-template-columns: repeat(8, 1fr);
+	}
+
+	& .bp-pg-refs--left {
+		left: 2px;
+		top: 24px;
+		bottom: 24px;
+		width: 18px;
+		grid-template-rows: repeat(8, 1fr);
+	}
+
+	& .bp-pg-refs li + li {
+		border-left: 1px solid var(--bp-fine);
+	}
+
+	& .bp-pg-refs--left li + li {
+		border-left: 0;
+		border-top: 1px solid var(--bp-fine);
+	}
+
+	@media (max-width: 899px) {
+		& .bp-pg-frame {
+			display: none;
+		}
+	}
+
+	& .bp-pg-tbwrap {
+		display: flex;
+		justify-content: flex-end;
+		max-width: 80rem;
+		margin: 2.5rem auto 2rem;
+		padding-inline: 1rem;
+		box-sizing: border-box;
+	}
+
+	& .bp-pg-tb {
+		display: grid;
+		grid-template-columns: minmax(0, 2.2fr) repeat(4, minmax(0, 1fr));
+		width: min(100%, 44rem);
+		margin: 0;
+		border: 2px solid var(--bp-line);
+		background: var(--app-surface);
+	}
+
+	& .bp-pg-tb > div {
+		min-width: 0;
+		padding: 0.4rem 0.7rem 0.5rem;
+	}
+
+	& .bp-pg-tb > div + div {
+		border-left: 1px solid var(--bp-rule);
+	}
+
+	& .bp-pg-tb dt {
+		font-family: var(--appearance-font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.1em;
+		color: var(--app-muted);
+	}
+
+	& .bp-pg-tb dd {
+		margin: 0.1rem 0 0;
+		font-family: var(--appearance-font-mono);
+		font-size: 0.8125rem;
+		font-weight: 700;
+		overflow-wrap: anywhere;
+	}
+
+	& .bp-pg-tb__wide dd {
+		font-family: inherit;
+	}
+
+	@media (max-width: 699px) {
+		& .bp-pg-tb {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		& .bp-pg-tb__wide {
+			grid-column: 1 / -1;
+		}
+	}
+
+	/* The icon tile and the oversized title block make way for the sheet's own title block. */
+	& .apple-board-hero :is(div, span):not(:has(h1, h2, p)):has(> svg:only-child) {
+		display: none;
+	}
+
+	/* No boxed table inside a boxed panel: the panel is the frame, the table is a schedule inside it. */
+	& .apple-board-shell > :is(div, section).overflow-x-auto {
+		margin-inline: 0;
+		border-radius: 0;
+		border-color: transparent;
+		box-shadow: none;
+		outline: 0;
+	}
+
+	& :is(.apple-table, .hackathon-results, .coms-roster-table, .ui-table) :is(th, td) + :is(th, td) {
+		border-left: 1px solid var(--bp-fine);
+	}
+
+	& :is(.apple-table, .hackathon-results, .coms-roster-table, .ui-table) thead th {
+		font-size: 0.75rem;
+		font-variant: small-caps;
+		letter-spacing: 0.08em;
+	}
+
+	/* Card grids as details: a numbered balloon with a short leader at the corner; filter chips as a key with line-type swatches. */
+	& .apps-grid {
+		counter-reset: bp-detail;
+	}
+
+	& .app-card {
+		position: relative;
+		counter-increment: bp-detail;
+	}
+
+	& .app-card::before {
+		content: counter(bp-detail);
+		position: absolute;
+		top: -0.7rem;
+		left: -0.7rem;
+		z-index: 2;
+		display: grid;
+		place-items: center;
+		width: 1.5rem;
+		height: 1.5rem;
+		border: 2px solid var(--bp-line);
+		border-radius: 50%;
+		background: var(--app-bg);
+		font-family: var(--appearance-font-mono);
+		font-size: 0.75rem;
+		font-weight: 700;
+	}
+
+	& .app-card::after {
+		content: '';
+		position: absolute;
+		top: -0.7rem;
+		left: 0.8rem;
+		width: 0.9rem;
+		border-top: 1px solid var(--bp-line);
+		transform: rotate(35deg);
+		transform-origin: left;
+	}
+
+	& .apps-chip::before {
+		content: '';
+		display: inline-block;
+		width: 1.1rem;
+		height: 0.6rem;
+		margin-right: 0.45rem;
+		vertical-align: middle;
+		border: 1px solid currentColor;
+		background: repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 4px);
+	}
+
+	& .apps-chip:nth-of-type(2n)::before {
+		background: repeating-linear-gradient(45deg, currentColor 0 1px, transparent 1px 3px);
+	}
+
+	& .apps-chip:nth-of-type(3n)::before {
+		background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 4px);
+	}
+
+	/* Forms as a form sheet: dimension-style labels over ruled entry lines; the submit is the approved box. */
+	& :is(form, .appearance-auth-panel) label {
+		font-family: var(--appearance-font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+
+	& :is(form, .appearance-auth-panel) :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden']), textarea, select) {
+		background: transparent;
+		box-shadow: none;
+		border-radius: 0;
+		border: 0;
+		border-bottom: 2px solid var(--bp-line);
+	}
+
+	& :is(form, .appearance-auth-panel) :is(input, textarea, select):focus-visible {
+		box-shadow: none;
+		border-bottom-color: var(--app-accent);
+		outline-offset: 2px;
+	}
+
+	& :is(form, .appearance-auth-panel) button[type='submit'] {
+		outline: 1px solid var(--bp-line);
+		outline-offset: 4px;
+	}
+
+	/* Empty state: an unfilled detail frame. */
+	& .ui-empty::after {
+		content: 'NOT TO SCALE · 내용 없음';
+		display: block;
+		margin-top: 0.5rem;
+		font-family: var(--appearance-font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.12em;
+		color: var(--app-muted);
+	}
+
+	/* Toast as a revision cloud. */
+	& .coms-toast {
+		border: 2px dotted var(--bp-line);
+		border-radius: 14px;
+	}
+}
+
+/* ---- Dedicated compositions: schedule/BOM lists, test bench, wiring map, part datasheet, specification page ---- */
+:root[data-appearance-theme='blueprint'] {
+	/* Lists as a schedule: panel is the frame, the table is a ruled schedule inside it, item numbers in the first column. */
+	& .apple-board-shell {
+		border: 2px solid var(--bp-line);
+		border-radius: 0;
+		box-shadow: none;
+	}
+
+	& .apple-board-shell > div:has(> .apple-table) {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+	}
+
+	& .apple-table {
+		border-collapse: collapse;
+		width: 100%;
+	}
+
+	& .apple-table thead tr {
+		border-top: 2px solid var(--bp-line);
+		border-bottom: 2px solid var(--bp-line);
+	}
+
+	& .apple-table :is(th, td) {
+		border-left: 1px solid var(--bp-fine);
+	}
+
+	& .apple-table :is(th, td):first-child {
+		border-left: 0;
+		font-family: var(--appearance-font-mono);
+		font-variant-numeric: tabular-nums;
+		text-align: center;
+	}
+
+	& .apple-table tbody tr {
+		border-bottom: 1px solid var(--bp-rule);
+	}
+
+	& .apple-table tbody tr:last-child {
+		border-bottom: 2px solid var(--bp-line);
+	}
+
+	/* Totals line: the pagination summary closes the schedule. */
+	& .community-pagination-summary {
+		font-family: var(--appearance-font-mono);
+		font-size: 0.8125rem;
+		letter-spacing: 0.04em;
+	}
+
+	& .apple-board-shell > .apple-control-strip:last-child {
+		border-top: 2px solid var(--bp-line);
+	}
+
+	/* Empty rows and lists: an unfilled detail frame with a dashed outline. */
+	& .apple-board-shell :is(p, td, div):is([class*='py-10'], [class*='py-12'], [class*='py-16'])[class*='text-center']:not(.apple-board-hero *) {
+		margin: 1.25rem;
+		border: 1px dashed var(--bp-line);
+		border-radius: 0;
+		background: transparent;
+	}
+
+	& .apple-board-shell :is(p, td, div):is([class*='py-10'], [class*='py-12'], [class*='py-16'])[class*='text-center']::after {
+		content: 'NOT TO SCALE';
+		display: block;
+		margin-top: 0.4rem;
+		font-family: var(--appearance-font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.14em;
+		color: var(--app-muted);
+	}
+
+	/* Test bench: problem and CTF screens. Statement sections are numbered clauses, example I/O are test points, the rail is the instrument panel. */
+	& .pj {
+		counter-reset: bp-clause bp-tp;
+	}
+
+	& .pj-rule {
+		height: 0;
+		border-top: 2px solid var(--bp-line);
+		background: none;
+	}
+
+	& .pj-statement > section > h2 {
+		counter-increment: bp-clause;
+		display: flex;
+		align-items: baseline;
+		gap: 0.6rem;
+		padding-bottom: 0.35rem;
+		border-bottom: 1px solid var(--bp-rule);
+		font-variant: small-caps;
+		letter-spacing: 0.06em;
+	}
+
+	& .pj-statement > section > h2::before {
+		content: counter(bp-clause, decimal-leading-zero);
+		font-family: var(--appearance-font-mono);
+		font-size: 0.8125rem;
+		color: var(--app-muted);
+	}
+
+	& .pj-io {
+		counter-increment: bp-tp;
+		position: relative;
+		padding-left: 2.2rem;
+	}
+
+	& .pj-io::before {
+		content: 'TP' counter(bp-tp);
+		position: absolute;
+		left: 0;
+		top: 0.2rem;
+		display: grid;
+		place-items: center;
+		width: 1.6rem;
+		height: 1.6rem;
+		border: 2px solid var(--bp-line);
+		border-radius: 50%;
+		font-family: var(--appearance-font-mono);
+		font-size: 0.5625rem;
+		font-weight: 700;
+	}
+
+	& .pj-io pre,
+	& .pj-io pre * {
+		color: var(--bp-ink) !important;
+	}
+
+	& .pj-io pre {
+		border: 1px solid var(--bp-line);
+		border-radius: 0;
+		background: transparent;
+	}
+
+	& .pj-rail {
+		border: 2px solid var(--bp-line);
+		border-radius: 0;
+		background: transparent;
+		box-shadow: none;
+	}
+
+	& .pj-facts > div {
+		border-bottom: 1px dashed var(--bp-rule);
+	}
+
+	& .pj-facts dt {
+		font-family: var(--appearance-font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.08em;
+		color: var(--app-muted);
+	}
+
+	& .ctf-state,
+	& .ctf-problem .ctf-flag {
+		border-radius: 0;
+	}
+
+	/* Wiring map: nodes are boxes on wires with arrowheads; no cards, no glow, no dot field. */
+	& .rm-stage {
+		border: 2px solid var(--bp-line);
+		border-radius: 0;
+		background:
+			linear-gradient(var(--bp-grid-fine, var(--bp-fine)) 1px, transparent 1px) 0 0 / 20px 20px,
+			linear-gradient(90deg, var(--bp-grid-fine, var(--bp-fine)) 1px, transparent 1px) 0 0 / 20px 20px,
+			var(--app-surface);
+	}
+
+	& .rm-node .rm-body {
+		rx: 0;
+		fill: var(--app-bg);
+		stroke: var(--bp-line);
+		stroke-width: 2;
+	}
+
+	& .rm-edge {
+		stroke: var(--bp-line);
+		stroke-width: 1.4;
+	}
+
+	& .rm-edge--cross {
+		stroke-dasharray: 8 5;
+	}
+
+	& .rm-edge--walked,
+	& .rm-edge--hot {
+		stroke: var(--app-accent);
+		stroke-width: 2.2;
+	}
+
+	/* Part datasheet: the profile is one data sheet. The cover stays; sections are numbered, the stats are a ruled spec table. */
+	& .member-profile {
+		counter-reset: bp-part;
+	}
+
+	& .member-profile dl {
+		border: 2px solid var(--bp-line);
+		border-radius: 0;
+		background: transparent;
+	}
+
+	& .member-profile dt {
+		font-family: var(--appearance-font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.08em;
+	}
+
+	& .member-profile > div > section,
+	& .member-profile > section {
+		border: 2px solid var(--bp-line);
+		border-radius: 0;
+		background: transparent;
+		box-shadow: none;
+		counter-increment: bp-part;
+	}
+
+	& .member-profile section h2 {
+		font-variant: small-caps;
+		letter-spacing: 0.06em;
+	}
+
+	& .member-profile section h2::after {
+		content: 'ITEM ' counter(bp-part, decimal-leading-zero);
+		margin-left: auto;
+		font-family: var(--appearance-font-mono);
+		font-size: 0.75rem;
+		font-variant: normal;
+		color: var(--app-muted);
+	}
+
+	/* Specification page: the post is a numbered specification, comments are dated revision notes lettered A, B, C. */
+	& .apple-board-shell article {
+		counter-reset: bp-rev;
+	}
+
+	& .community-post-text {
+		border-left: 2px solid var(--bp-line);
+		padding-left: 1.2rem;
+	}
+
+	& .apple-board-shell article [class*='divide-y'] > div {
+		counter-increment: bp-rev;
+		position: relative;
+		padding-left: 2.4rem;
+	}
+
+	& .apple-board-shell article [class*='divide-y'] > div::before {
+		content: 'REV ' counter(bp-rev, upper-alpha);
+		position: absolute;
+		left: 0;
+		top: 0.9rem;
+		font-family: var(--appearance-font-mono);
+		font-size: 0.6875rem;
+		letter-spacing: 0.06em;
+		color: var(--app-muted);
+		writing-mode: vertical-rl;
+		transform: rotate(180deg);
+	}
+}
+
+:root[data-appearance-theme='blueprint'] {
+	/* Profile cover without art: in dark mode a hatched title strip, not a pale band. User art is left alone. */
+	&[data-theme-mode='dark'] .member-hero-cover[data-art-key='bg:plain'] {
+		background:
+			repeating-linear-gradient(135deg, var(--bp-fine) 0 1px, transparent 1px 8px),
+			var(--app-surface) !important;
+		border-bottom: 2px solid var(--bp-line);
+	}
+
+	/* Community: header and filters are one ruled title strip, not panels stacked on panels. */
+	& .apple-board-shell > .apple-board-hero {
+		background: transparent;
+		border-block-end: 2px solid var(--bp-line);
+	}
+
+	& .apple-board-shell > .apple-control-strip {
+		background: transparent;
+		border: 0;
+		border-bottom: 1px solid var(--bp-rule);
+		border-radius: 0;
+		box-shadow: none;
+	}
+}

@@ -252,7 +252,7 @@ export default function CtfChallengePage() {
           : user ? null
             : authError ? <AuthCheckFailed /> : <MembersGate heading="h2" title="문제 자료는 동아리원만 볼 수 있어요">로그인하면 자료를 분석하고 플래그를 제출할 수 있어요.</MembersGate>
   const tabs: [string, string, CtfView][] = [['', '문제', 'problem'], ['/questions', '질문', 'questions'], ['/writeup', '풀이', 'writeup'], ['/solvers', '푼 사람', 'solvers'], ['/reviews', '후기', 'reviews']]
-  return <main className="study-page ex-page pj ctf-problem" data-view={tab}>
+  return <main className="study-page ex-page pj ctf-problem" data-view={tab} data-pid={summary?.number} data-lang="flag">
     {summary ? <ProblemHeader backTo={listLink} backLabel="CTF 문제실" number={summary.number} title={summary.title} family={ctfTierFamily(summary)}
       badge={<JudgeTierBadge problem={{ level: 1, difficultyTier: summary.tier ?? 0 }} stats={ctfVoted(summary)} />}
       chips={[CTF_CATEGORIES[summary.category]]} facts={[`${summary.solvedCount}명 해결`]}

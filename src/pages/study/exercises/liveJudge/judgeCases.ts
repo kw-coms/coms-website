@@ -37,6 +37,9 @@ export const EXPECTED = ['4', '1', '1', '1', '8', '4', '5', '4', '58', '445'] as
 
 export const CASE_COUNT = SOURCES.length
 
+/** N of each case (the first number of its input), without generating the large inputs. */
+export const CASE_SIZES: number[] = SOURCES.map((source) => ('input' in source ? Number(source.input.split('\n')[0]) : source.n))
+
 export function caseInput(index: number): string {
   const source = SOURCES[index]
   return 'input' in source ? source.input : generateInput(source.seed, source.n)

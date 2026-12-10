@@ -1,0 +1,2702 @@
+/* The scroll-type home of the folio theme (folio + home layout "scenes"). One surface, one accent, hairlines; the same measure
+   as every other folio page (--al-box), so the header, each section and the footer start on one left edge. Nothing decorates:
+   the technical feel comes from real data, a working code judge and exact alignment. Motion: a rule drawing in and numbers
+   settling once per section, and the index following the scroll; all of it is off (finished state) under reduced motion and
+   in lite mode, because the component only sets data-motion="on" when motion is allowed. */
+
+.fs-scroll {
+	background: var(--app-bg);
+	color: var(--app-text);
+}
+
+.fs-scroll__inner {
+	width: 100%;
+	max-width: var(--al-box, 1244px);
+	margin-inline: auto;
+	padding-inline: var(--al-gutter, 20px);
+	box-sizing: border-box;
+}
+
+.fs-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+
+.fs-label {
+	margin: 0;
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+	font-size: var(--al-label, 0.75rem);
+	font-weight: 500;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--app-muted);
+}
+
+/* Opening: a solid wordmark first, the headline as the second voice, then one strip of live facts. */
+.fs-opening {
+	padding-top: calc(var(--apple-nav-height, 44px) + clamp(1rem, 2.5vw, 1.75rem));
+	padding-bottom: clamp(1.25rem, 2.5vw, 2rem);
+}
+
+.fs-opening__mark {
+	margin: 0.25rem 0 0;
+	padding-bottom: 0.06em;
+	overflow: hidden;
+	white-space: nowrap;
+	font-size: clamp(5.5rem, 24vw, 21rem);
+	font-weight: 800;
+	line-height: 0.84;
+	letter-spacing: -0.05em;
+	color: var(--app-text);
+	user-select: none;
+	position: relative;
+	z-index: 0;
+}
+
+.fs-opening__fill,
+.fs-opening__line {
+	display: block;
+}
+
+.fs-opening__line {
+	position: absolute;
+	inset: 0;
+	color: transparent;
+	-webkit-text-stroke: 1px var(--app-hairline-strong);
+	opacity: 0;
+}
+
+.fs-letter {
+	display: inline-block;
+}
+
+.fs-hline {
+	display: block;
+}
+
+.fs-opening__rest {
+	position: relative;
+	z-index: 1;
+	margin-top: 12px;
+	background: var(--app-bg);
+}
+
+.fs-opening__main {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 1rem 2rem;
+	margin-top: clamp(0.75rem, 1.5vw, 1.25rem);
+}
+
+.fs-opening h1 {
+	max-width: 24ch;
+	margin: 0;
+	font-size: clamp(1.5rem, 1rem + 1.6vw, 2.5rem);
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: -0.035em;
+	word-break: keep-all;
+	text-wrap: balance;
+}
+
+.fs-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-top: 0;
+}
+
+.fs-actions > a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 44px;
+	padding: 0 1.25rem;
+	font-size: 0.9375rem;
+	text-decoration: none;
+}
+
+.fs-readout {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+	margin: clamp(1rem, 2vw, 1.5rem) 0 0;
+	border-top: var(--al-rule, 1px) solid var(--app-hairline-strong);
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+}
+
+.fs-readout > div {
+	display: grid;
+	align-content: start;
+	gap: 0.3rem;
+	padding: 0.75rem 1rem 0.75rem 0;
+	font-size: 0.8125rem;
+}
+
+.fs-readout > div + div {
+	padding-left: 1rem;
+	border-left: var(--al-rule, 1px) solid var(--app-hairline);
+}
+
+.fs-readout dt {
+	font-size: var(--al-label, 0.75rem);
+	letter-spacing: 0.12em;
+	color: var(--app-muted);
+}
+
+.fs-readout dd {
+	margin: 0;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.4;
+	color: var(--app-text);
+	overflow-wrap: anywhere;
+}
+
+/* Index: sticks under the header, names the section in view, and carries the page's scroll progress as one accent rule. */
+.fs-index {
+	position: sticky;
+	top: calc(var(--apple-nav-height, 44px) + env(safe-area-inset-top, 0px));
+	z-index: 5;
+	background: var(--app-bg);
+	border-block: var(--al-rule, 1px) solid var(--app-hairline-strong);
+}
+
+.fs-index ol {
+	display: flex;
+	gap: clamp(0.75rem, 3vw, 2rem);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.fs-index ol::-webkit-scrollbar {
+	display: none;
+}
+
+.fs-index a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-height: 44px;
+	white-space: nowrap;
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: var(--app-muted);
+	text-decoration: none;
+}
+
+.fs-index a[aria-current='location'] {
+	color: var(--app-text);
+}
+
+.fs-index__n {
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+	font-size: var(--al-label, 0.75rem);
+	font-weight: 500;
+	color: var(--app-subtle);
+}
+
+.fs-index a[aria-current='location'] .fs-index__n {
+	color: var(--app-accent-text);
+}
+
+.fs-index__bar {
+	position: absolute;
+	inset: auto 0 -1px;
+	height: 2px;
+	background: var(--app-accent);
+	transform: scaleX(var(--fs-p, 0));
+	transform-origin: left;
+	pointer-events: none;
+}
+
+/* Figures: what a visitor can do here, counted from the real sources; each links to its page. */
+.fs-figures {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border-bottom: var(--al-rule, 1px) solid var(--app-hairline-strong);
+}
+
+.fs-figures li + li {
+	border-left: var(--al-rule, 1px) solid var(--app-hairline);
+}
+
+.fs-figures a {
+	display: grid;
+	gap: 0.2rem;
+	height: 100%;
+	padding: clamp(0.9rem, 2vw, 1.4rem) 1rem clamp(0.9rem, 2vw, 1.4rem) 0;
+	box-sizing: border-box;
+	color: inherit;
+	text-decoration: none;
+}
+
+.fs-figures li + li a {
+	padding-left: 1rem;
+}
+
+.fs-figures__n {
+	font-size: clamp(2.5rem, 1.5rem + 3.4vw, 4.5rem);
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: -0.045em;
+	font-variant-numeric: tabular-nums;
+}
+
+.fs-figures__label {
+	font-size: 0.9375rem;
+	font-weight: 650;
+}
+
+.fs-figures small {
+	position: relative;
+	display: block;
+	overflow: hidden;
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+	font-size: 0.75rem;
+	color: var(--app-muted);
+}
+
+.fs-figures small em {
+	position: absolute;
+	inset: 0;
+	font-style: normal;
+	color: var(--app-accent-text);
+	opacity: 0;
+	transform: translateY(100%);
+}
+
+.fs-scroll[data-motion='on'] .fs-figures small span,
+.fs-scroll[data-motion='on'] .fs-figures small em {
+	transition: opacity var(--al-dur-2, 180ms) var(--al-ease-out, ease), transform var(--al-dur-2, 180ms) var(--al-ease-out, ease);
+}
+
+@media (hover: hover) {
+	.fs-figures a:hover small em,
+	.fs-figures a:focus-visible small em {
+		opacity: 1;
+		transform: none;
+	}
+
+	.fs-figures a:hover small span,
+	.fs-figures a:focus-visible small span {
+		opacity: 0;
+		transform: translateY(-100%);
+		display: block;
+	}
+}
+
+.fs-figures a:hover .fs-figures__n {
+	color: var(--app-accent-text);
+}
+
+/* Sections: the number and the title share one line, and the content starts right under it. */
+.fs-section {
+	position: relative;
+	padding-block: clamp(1.25rem, 2.5vw, 2.25rem);
+	scroll-margin-top: calc(var(--apple-nav-height, 44px) + 44px);
+}
+
+.fs-rule {
+	position: absolute;
+	inset: 0 0 auto;
+	height: var(--al-rule, 1px);
+	background: var(--al-rule-color, var(--app-hairline-strong));
+	transform-origin: left;
+	transition: transform var(--al-dur-3, 0ms) var(--al-ease-io, ease);
+}
+
+.fs-head {
+	display: flex;
+	align-items: baseline;
+	gap: 0.9rem;
+	padding-top: clamp(0.6rem, 1.4vw, 1rem);
+	margin-bottom: clamp(0.75rem, 1.6vw, 1.25rem);
+}
+
+.fs-head h2 {
+	margin: 0;
+	font-size: clamp(1.375rem, 1.1rem + 1vw, 1.875rem);
+	font-weight: 700;
+	line-height: 1.15;
+	letter-spacing: -0.03em;
+	word-break: keep-all;
+}
+
+.fs-empty {
+	max-width: var(--al-measure, 62ch);
+	margin: 0;
+	line-height: 1.7;
+	color: var(--app-muted);
+}
+
+.fs-more {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1.75rem;
+	margin: 1.25rem 0 0;
+}
+
+.fs-more a,
+.fs-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-height: 44px;
+	font-weight: 600;
+	color: var(--app-accent-text);
+	text-decoration: none;
+}
+
+.fs-num {
+	display: inline-grid;
+}
+
+.fs-num > * {
+	grid-area: 1 / 1;
+}
+
+.fs-num__sizer {
+	visibility: hidden;
+}
+
+.fs-rows {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border-top: var(--al-rule, 1px) solid var(--app-hairline-strong);
+}
+
+.fs-rows > li {
+	display: grid;
+	grid-template-columns: 8rem minmax(0, 1fr) auto;
+	align-items: baseline;
+	gap: 0.25rem 1.25rem;
+	padding-block: 1rem;
+	border-bottom: var(--al-rule, 1px) solid var(--app-hairline);
+}
+
+.fs-rows strong {
+	font-size: 1.0625rem;
+	font-weight: 650;
+	word-break: keep-all;
+}
+
+.fs-rows p {
+	margin: 0.3rem 0 0;
+	line-height: 1.6;
+	color: var(--app-muted);
+	word-break: keep-all;
+}
+
+.fs-rows small {
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+	font-size: 0.8125rem;
+	color: var(--app-muted);
+}
+
+.fs-rows > li {
+	grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+	padding-block: 0.6rem;
+}
+
+.fs-status {
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+	font-size: 0.75rem;
+	letter-spacing: 0.06em;
+	color: var(--app-muted);
+}
+
+.fs-rows > li[data-s='live'] .fs-status {
+	color: var(--app-accent-text);
+}
+
+/* 01: equal cells divided by hairlines, each a link. */
+.fs-board {
+	display: grid;
+	grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border-top: var(--al-rule, 1px) solid var(--app-hairline-strong);
+}
+
+.fs-board[data-n='1'] {
+	--n: 1;
+	max-width: 36rem;
+}
+
+.fs-board[data-n='2'] {
+	--n: 2;
+}
+
+.fs-board li + li {
+	border-left: var(--al-rule, 1px) solid var(--app-hairline);
+}
+
+.fs-board a {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-content: start;
+	gap: 0.35rem;
+	height: 100%;
+	padding: 0.9rem 1rem 0.9rem 1.25rem;
+	box-sizing: border-box;
+	color: inherit;
+	text-decoration: none;
+}
+
+.fs-board li:first-child a {
+	padding-left: 0;
+}
+
+.fs-board .fs-label {
+	grid-column: 1;
+}
+
+.fs-board strong,
+.fs-board small {
+	grid-column: 1 / -1;
+}
+
+.fs-board strong {
+	font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+	font-weight: 700;
+	line-height: 1.15;
+	letter-spacing: -0.03em;
+	word-break: keep-all;
+}
+
+.fs-board small {
+	font-size: 0.875rem;
+	line-height: 1.45;
+	color: var(--app-muted);
+	word-break: keep-all;
+}
+
+.fs-board svg {
+	grid-column: 2;
+	grid-row: 1;
+	align-self: start;
+	justify-self: end;
+	color: var(--app-muted);
+}
+
+.fs-board a:hover strong {
+	color: var(--app-accent-text);
+}
+
+/* 02: the term's activities on the left, the apps members made on the right, the breakdown as a strip between them and the head. */
+.fs-mix {
+	display: grid;
+	gap: 0.5rem;
+	margin: 0 0 1.25rem;
+}
+
+.fs-mix__bar {
+	display: flex;
+	gap: 3px;
+	height: 10px;
+}
+
+.fs-mix__bar i {
+	flex-basis: 0;
+	min-width: 6px;
+	border-radius: 1px;
+	background: var(--app-accent);
+	opacity: 0.85;
+}
+
+.fs-mix__bar i:nth-child(n + 2) {
+	background: var(--app-hairline-strong);
+	opacity: 1;
+}
+
+.fs-mix__legend {
+	display: flex;
+	gap: 3px;
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+	font-size: 0.75rem;
+	color: var(--app-muted);
+}
+
+.fs-mix__legend > span {
+	flex-basis: 0;
+	min-width: 5rem;
+	white-space: nowrap;
+}
+
+.fs-mix__legend b {
+	font-weight: 600;
+	color: var(--app-text);
+	font-variant-numeric: tabular-nums;
+}
+
+.fs-scroll[data-motion='on'] .fs-section:not(.is-in) .fs-mix__bar i {
+	transform: scaleX(0);
+	transform-origin: left;
+}
+
+.fs-mix__bar i {
+	transition: transform var(--al-dur-3, 0ms) var(--al-ease-out, ease);
+}
+
+.fs-club {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	gap: 1rem clamp(1.5rem, 4vw, 3rem);
+	align-items: start;
+}
+
+.fs-club__list > .fs-label {
+	margin-bottom: 0.6rem;
+}
+
+.fs-club__list .fs-rows > li {
+	grid-template-columns: 4.5rem minmax(0, 1fr);
+	align-items: baseline;
+}
+
+.fs-club__list .fs-rows small {
+	grid-column: 2;
+}
+
+.fs-club__apps {
+	min-width: 0;
+}
+
+.fs-cards {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.75rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.fs-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	border: var(--al-rule, 1px) solid var(--app-hairline-strong);
+	border-radius: var(--al-radius, 6px);
+	overflow: hidden;
+	background: var(--app-surface);
+}
+
+.fs-card__img img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 8 / 5;
+	object-fit: cover;
+	border-bottom: var(--al-rule, 1px) solid var(--app-hairline);
+}
+
+.fs-card__body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 0.35rem;
+	padding: 0.85rem 1rem 0.2rem;
+}
+
+.fs-card h3 {
+	margin: 0;
+	font-size: 1.0625rem;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	word-break: keep-all;
+}
+
+.fs-card h3 a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.fs-card h3 a:hover {
+	color: var(--app-accent-text);
+}
+
+.fs-card p {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	margin: 0;
+	font-size: 0.875rem;
+	line-height: 1.5;
+	color: var(--app-muted);
+	word-break: keep-all;
+}
+
+.fs-card__meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0 0.75rem;
+	margin-top: auto;
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+	font-size: 0.75rem;
+}
+
+.fs-card__meta a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	min-height: 44px;
+	color: var(--app-accent-text);
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+
+.fs-card__meta small {
+	color: var(--app-muted);
+}
+
+/* 03: the heading row carries the explanation, so the panel starts as high as it can. */
+#fs-try {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	column-gap: clamp(1.5rem, 4vw, 3rem);
+}
+
+.fs-try__lede {
+	margin: 0 0 1rem;
+	max-width: 70ch;
+	font-size: 0.9375rem;
+	line-height: 1.6;
+	color: var(--app-muted);
+	word-break: keep-all;
+}
+
+.fs-try__panel {
+	min-width: 0;
+}
+
+.fs-judge {
+	position: relative;
+	border: var(--al-rule, 1px) solid var(--app-hairline-strong);
+	border-radius: var(--al-radius, 6px);
+	background: var(--app-surface);
+	overflow: hidden;
+}
+
+.fs-judge__bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 1rem;
+	padding: 0.25rem 0.75rem;
+	border-bottom: var(--al-rule, 1px) solid var(--app-hairline);
+}
+
+.fs-judge__bar code {
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+	font-size: 0.8125rem;
+	color: var(--app-muted);
+}
+
+.fs-judge__prob {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-height: 44px;
+	color: var(--app-text);
+	font-size: 0.875rem;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.fs-judge__prob:hover span {
+	text-decoration: underline;
+	text-underline-offset: 0.25em;
+}
+
+.fs-judge__tools {
+	display: inline-flex;
+	gap: 0.5rem;
+	margin-left: auto;
+}
+
+.fs-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 44px;
+	padding: 0 1rem;
+	border: var(--al-rule, 1px) solid var(--app-hairline-strong);
+	border-radius: var(--al-radius-sm, 3px);
+	background: transparent;
+	color: var(--app-text);
+	font-size: 0.875rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.fs-btn:hover:not(:disabled) {
+	background: var(--app-surface-soft);
+}
+
+.fs-btn:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.fs-btn--go {
+	border-color: var(--app-accent);
+	background: var(--app-accent);
+	color: var(--app-accent-on);
+}
+
+.fs-btn--go:hover:not(:disabled) {
+	background: var(--app-accent);
+	filter: brightness(1.06);
+}
+
+.fs-btn kbd {
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+	font-size: 0.6875rem;
+	opacity: 0.75;
+}
+
+.fs-judge__body {
+	display: grid;
+	grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+}
+
+.fs-judge__editor,
+.fs-judge__code {
+	min-width: 0;
+	height: 26rem;
+	border-right: var(--al-rule, 1px) solid var(--app-hairline);
+}
+
+.fs-judge__code {
+	margin: 0;
+	padding: 16px 20px 16px 0;
+	overflow: hidden;
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+	font-size: 14px;
+	line-height: 23px;
+	white-space: pre;
+	color: var(--app-muted);
+}
+
+.fs-line::before {
+	content: attr(data-n);
+	display: inline-block;
+	width: 3.25rem;
+	padding-right: 1rem;
+	text-align: right;
+	color: var(--app-subtle);
+}
+
+.fs-judge .lj-ed {
+	position: relative;
+	display: flex;
+	height: 100%;
+	overflow: auto;
+	cursor: text;
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+}
+
+.fs-judge .lj-gut {
+	position: sticky;
+	left: 0;
+	z-index: 2;
+	flex: none;
+	margin: 0;
+	padding: 16px 14px 20px 20px;
+	background: var(--app-surface);
+	color: var(--app-subtle);
+	font: inherit;
+	font-size: 14px;
+	line-height: 23px;
+	text-align: right;
+	user-select: none;
+}
+
+.fs-judge .lj-edbody {
+	position: relative;
+	flex: 1 0 auto;
+}
+
+.fs-judge .lj-hl,
+.fs-judge .lj-src {
+	margin: 0;
+	padding: 16px 28px 20px 4px;
+	font: inherit;
+	font-size: 14px;
+	line-height: 23px;
+	tab-size: 2;
+	white-space: pre;
+}
+
+.fs-judge .lj-hl {
+	min-height: 100%;
+	color: var(--app-muted);
+	pointer-events: none;
+}
+
+.fs-judge .lj-src {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	border: 0;
+	outline: 0;
+	background: transparent;
+	color: transparent;
+	caret-color: var(--app-text);
+	resize: none;
+}
+
+.fs-judge .lj-src::selection {
+	background: var(--app-accent-soft);
+	color: transparent;
+}
+
+.fs-judge__editor:focus-within {
+	box-shadow: inset 0 0 0 2px var(--app-text);
+}
+
+.fs-judge .lj-tok--keyword {
+	color: var(--app-accent-text);
+	font-weight: 500;
+}
+
+.fs-judge .lj-tok--string {
+	color: var(--app-muted);
+}
+
+.fs-judge .lj-tok--number,
+.fs-judge .lj-tok--call {
+	color: var(--app-text);
+}
+
+.fs-judge .lj-tok--comment {
+	color: var(--app-subtle);
+}
+
+.fs-judge__panel {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	min-width: 0;
+	height: 26rem;
+	padding: 1rem 1.25rem;
+	box-sizing: border-box;
+}
+
+.fs-judge__head {
+	margin: 0;
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+	font-size: var(--al-label, 0.75rem);
+	letter-spacing: 0.08em;
+	color: var(--app-muted);
+}
+
+.fs-cases {
+	display: grid;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.fs-case {
+	display: grid;
+	grid-template-columns: 1.5rem 8ch minmax(0, 1fr) 8ch;
+	align-items: center;
+	gap: 0 0.75rem;
+	padding-block: 0.3rem;
+	border-bottom: var(--al-rule, 1px) solid var(--app-hairline);
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+	color: var(--app-muted);
+}
+
+.fs-case b {
+	font-weight: 500;
+	color: var(--app-subtle);
+}
+
+.fs-case span,
+.fs-case code {
+	white-space: nowrap;
+	font: inherit;
+}
+
+.fs-case code {
+	text-align: right;
+}
+
+.fs-bar {
+	display: block;
+	height: 6px;
+	background: var(--app-hairline);
+	border-radius: 1px;
+	overflow: hidden;
+}
+
+.fs-bar i {
+	display: block;
+	height: 100%;
+	width: 100%;
+	background: var(--app-accent);
+	transform-origin: left;
+	transform: scaleX(var(--w, 0));
+	transition: transform var(--al-dur-3, 0ms) var(--al-ease-out, ease);
+}
+
+.fs-judge__body[data-calm] .fs-bar i {
+	transition: none;
+}
+
+.fs-case[data-c='ok'] code {
+	color: var(--app-accent-text);
+}
+
+.fs-case:is([data-c='bad'], [data-c='tle'], [data-c='ole'], [data-c='re']) code {
+	color: var(--appearance-error-text, #ff9a92);
+	font-weight: 700;
+}
+
+.fs-case:is([data-c='bad'], [data-c='tle'], [data-c='ole'], [data-c='re']) .fs-bar i {
+	background: var(--appearance-error-text, #ff9a92);
+	transform: scaleX(1);
+}
+
+.fs-case[data-c='run'] code {
+	color: var(--app-text);
+}
+
+.fs-judge__sum {
+	margin: 0;
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+	font-size: 0.75rem;
+	color: var(--app-muted);
+}
+
+.fs-judge__change {
+	margin: 0;
+	padding: 0.6rem 1rem;
+	border-top: var(--al-rule, 1px) solid var(--app-hairline);
+	font-size: 0.8125rem;
+	line-height: 1.5;
+	color: var(--app-text);
+}
+
+.fs-judge__verdict {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	margin: auto 0 0;
+	overflow: hidden;
+	min-height: 3em;
+	font-size: 0.875rem;
+	line-height: 1.5;
+	color: var(--app-muted);
+}
+
+.fs-judge__verdict[data-v='ac'] {
+	color: var(--app-accent-text);
+	font-weight: 650;
+}
+
+.fs-judge__verdict[data-v]:not([data-v='ac']) {
+	color: var(--appearance-error-text, #ff9a92);
+	font-weight: 650;
+}
+
+.fs-judge__frame {
+	position: absolute;
+	width: 0;
+	height: 0;
+	border: 0;
+	visibility: hidden;
+}
+
+/* 04 made */
+.fs-photos {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+	gap: 1rem;
+	margin: 1rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.fs-photos a {
+	display: grid;
+	gap: 0.5rem;
+	color: inherit;
+	text-decoration: none;
+	font-size: 0.9375rem;
+	font-weight: 600;
+}
+
+.fs-photos img {
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	object-fit: cover;
+	border-radius: var(--al-radius, 6px);
+	background: var(--app-surface);
+}
+
+/* 04: the study tracks, text and hairlines. */
+.fs-tracks {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+	column-gap: 2rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border-top: var(--al-rule, 1px) solid var(--app-hairline-strong);
+}
+
+.fs-tracks li {
+	border-bottom: var(--al-rule, 1px) solid var(--app-hairline);
+}
+
+.fs-tracks a {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.75rem;
+	min-height: 44px;
+	align-items: center;
+	padding: 0 1rem 0 0;
+	color: inherit;
+	text-decoration: none;
+}
+
+.fs-tracks strong {
+	font-size: 1rem;
+	font-weight: 650;
+	word-break: keep-all;
+}
+
+.fs-tracks a:hover strong {
+	color: var(--app-accent-text);
+}
+
+/* 05: the recruiting line, the facts and the buttons on one band. */
+.fs-join {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	gap: 1rem clamp(1.5rem, 4vw, 3rem);
+	align-items: center;
+}
+
+.fs-join__state {
+	margin: 0;
+	font-size: clamp(1.75rem, 1.1rem + 2.4vw, 3rem);
+	font-weight: 700;
+	line-height: 1.12;
+	letter-spacing: -0.035em;
+	color: var(--app-accent-text);
+	word-break: keep-all;
+}
+
+.fs-join__note {
+	max-width: var(--al-measure, 62ch);
+	margin: 0.75rem 0 0;
+	font-size: 0.8125rem;
+	line-height: 1.6;
+	color: var(--app-muted);
+	word-break: keep-all;
+}
+
+.fs-facts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+	margin: 0;
+	border-top: var(--al-rule, 1px) solid var(--app-hairline-strong);
+}
+
+.fs-facts > div {
+	display: grid;
+	gap: 0.2rem;
+	padding: 0.7rem 1rem 0.7rem 0;
+}
+
+.fs-facts > div + div {
+	padding-left: 1rem;
+	border-left: var(--al-rule, 1px) solid var(--app-hairline);
+}
+
+.fs-facts dt {
+	font-family: var(--al-font-mono, ui-monospace, monospace);
+	font-size: var(--al-label, 0.75rem);
+	letter-spacing: 0.08em;
+	color: var(--app-muted);
+}
+
+.fs-facts dd {
+	margin: 0;
+	font-weight: 600;
+}
+
+.fs-facts dd a {
+	margin-right: 1.25rem;
+	color: var(--app-accent-text);
+	text-decoration: none;
+}
+
+.fs-join .fs-actions {
+	margin-top: 0.75rem;
+}
+
+/* The outlined wordmark closes the page as the echo of the opening: an outline only, no fill, no effect. */
+.fs-wordmark {
+	margin: 0.5rem 0 0;
+	padding-bottom: 0.08em;
+	overflow: hidden;
+	white-space: nowrap;
+	font-size: clamp(4.5rem, 19vw, 17rem);
+	font-weight: 800;
+	line-height: 0.82;
+	letter-spacing: -0.05em;
+	color: transparent;
+	-webkit-text-stroke: 1px var(--app-hairline-strong);
+	user-select: none;
+}
+
+@media (min-width: 1000px) {
+	#fs-try {
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: baseline;
+	}
+
+	#fs-try > .fs-rule {
+		grid-column: 1 / -1;
+	}
+
+	#fs-try > .fs-try__panel {
+		grid-column: 1 / -1;
+	}
+
+	#fs-try .fs-try__lede {
+		padding-top: clamp(0.6rem, 1.4vw, 1rem);
+	}
+}
+
+/* 두 칸 배치가 가장 좁은 폭대: 글꼴이 조금 넓은 환경에서 가장 긴 코드 줄이 편집기를 가로로 밀지 않게 오른쪽 여백을 줄인다. */
+@media (min-width: 1100px) and (max-width: 1279px) {
+	.fs-judge .lj-hl,
+	.fs-judge .lj-src {
+		padding-right: 12px;
+	}
+}
+
+@media (max-width: 1099px) {
+	.fs-judge__body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.fs-judge__editor {
+		border-right: 0;
+		border-bottom: var(--al-rule, 1px) solid var(--app-hairline);
+	}
+
+	.fs-judge__panel {
+		height: auto;
+	}
+}
+
+@media (max-width: 999px) {
+	.fs-club,
+	.fs-join {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 699px) {
+	.fs-opening__main {
+		align-items: stretch;
+	}
+
+	.fs-rows > li {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.fs-club__list .fs-rows > li {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.fs-club__list .fs-rows small {
+		grid-column: 1;
+	}
+
+	.fs-cards {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.fs-readout {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.fs-readout > div,
+	.fs-readout > div + div {
+		padding: 0.6rem 0.75rem 0.6rem 0;
+		border-left: 0;
+	}
+
+	.fs-figures {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.fs-figures li:nth-child(even) {
+		border-left: var(--al-rule, 1px) solid var(--app-hairline);
+	}
+
+	.fs-figures li:nth-child(odd) {
+		border-left: 0;
+	}
+
+	.fs-figures li:nth-child(odd) a {
+		padding-left: 0;
+	}
+
+	.fs-figures li {
+		border-bottom: var(--al-rule, 1px) solid var(--app-hairline);
+	}
+
+	.fs-tracks {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.fs-mix__legend > span {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: clip;
+	}
+
+	.fs-board[data-n] {
+		--n: 1;
+		max-width: none;
+	}
+
+	.fs-board li + li {
+		border-left: 0;
+		border-top: var(--al-rule, 1px) solid var(--app-hairline);
+	}
+
+	.fs-board a,
+	.fs-board li:first-child a {
+		padding: 0.8rem 0;
+	}
+
+	.fs-index__n {
+		display: none;
+	}
+
+	.fs-judge__body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.fs-judge[data-compact] .fs-judge__code {
+		height: 11.5rem;
+		border-right: 0;
+	}
+
+	.fs-judge[data-compact] .fs-judge__panel {
+		height: auto;
+		border-top: var(--al-rule, 1px) solid var(--app-hairline);
+	}
+
+	.fs-judge[data-compact] .fs-cases,
+	.fs-judge[data-compact] .fs-judge__head {
+		display: none;
+	}
+
+	.fs-judge[data-compact] .fs-judge__verdict {
+		min-height: 0;
+		margin: 0;
+	}
+
+	.fs-actions > a {
+		flex: 1 1 auto;
+		justify-content: center;
+	}
+}
+
+
+/* Motion. Everything below is inside [data-motion='on'], which the component sets only when motion is allowed (no reduced motion, no
+   lite mode); without it the page is the finished still page. All of it is transform, opacity or clip-path, driven by custom
+   properties that one scroll loop writes (--sp per section, --mp for the opening mark, --wp for the closing wordmark) or by one-time
+   load animations. Nothing here changes layout. */
+.fs-scroll[data-motion='on'] .fs-letter {
+	animation: fs-letter 640ms var(--al-ease-out, cubic-bezier(0.2, 0.7, 0.2, 1)) both;
+	animation-delay: calc(var(--i) * 70ms);
+}
+
+.fs-scroll[data-motion='on'] .fs-opening__line .fs-letter {
+	animation: none;
+}
+
+.fs-scroll[data-motion='on'] .fs-hline {
+	animation: fs-letter 560ms var(--al-ease-out, cubic-bezier(0.2, 0.7, 0.2, 1)) both;
+	animation-delay: calc(520ms + var(--i) * 140ms);
+}
+
+.fs-scroll[data-motion='on'] .fs-opening__main .fs-actions,
+.fs-scroll[data-motion='on'] .fs-readout > div {
+	animation: fs-rise 520ms var(--al-ease-out, ease) both;
+	animation-delay: calc(900ms + var(--i, 0) * 70ms);
+}
+
+@keyframes fs-letter {
+	from {
+		clip-path: inset(0 0 100% 0);
+		transform: translateY(16%);
+	}
+
+	to {
+		clip-path: inset(-40% -40% -40% -40%);
+		transform: none;
+	}
+}
+
+@keyframes fs-rise {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* The signature move: past the first screen the mark is pinned under the header and squeezed exactly as far as the rising
+   content leaves room for it, turning from fill to outline; the opaque content then slides over it. A pure function of the scroll
+   position, so it runs the same backwards. Wide screens only: a phone never pins. */
+@media (min-width: 700px) {
+	.fs-scroll[data-motion='on'] .fs-opening__mark {
+		position: sticky;
+		top: calc(var(--apple-nav-height, 44px) + 54px);
+		transform-origin: 0 0;
+		transform: scale(calc(1 - var(--mp, 0)));
+		will-change: transform;
+	}
+
+	.fs-scroll[data-motion='on'] .fs-opening__fill {
+		opacity: clamp(0, calc(1 - (var(--mp, 0) - 0.2) * 2.4), 1);
+	}
+
+	.fs-scroll[data-motion='on'] .fs-opening__line {
+		opacity: clamp(0, calc((var(--mp, 0) - 0.12) * 2.6), 1);
+	}
+}
+
+/* Scenes: a section's rule draws, its title is wiped in along the left edge and its content rises, all bound to the scroll. */
+.fs-scroll[data-motion='on'] .fs-rule {
+	transform: scaleX(var(--sp, 1));
+}
+
+.fs-scroll[data-motion='on'] .fs-head h2 {
+	clip-path: inset(-6px calc((1 - var(--sp, 1)) * 100%) -6px 0);
+}
+
+.fs-scroll[data-motion='on'] .fs-section > :not(.fs-rule, .fs-head, .fs-club, #fs-club > .fs-mix) {
+	opacity: var(--sp, 1);
+	transform: translateY(calc((1 - var(--sp, 1)) * 28px));
+}
+
+.fs-scroll[data-motion='on'] .fs-mix {
+	opacity: var(--sp, 1);
+}
+
+.fs-scroll[data-motion='on'] #fs-club .fs-rows > li,
+.fs-scroll[data-motion='on'] .fs-card {
+	--e: clamp(0, calc(var(--sp, 1) * 1.9 - var(--i, 0) * 0.16), 1);
+	opacity: var(--e);
+	transform: translateY(calc((1 - var(--e)) * 26px));
+}
+
+.fs-scroll[data-motion='on'] #fs-join .fs-join__state {
+	clip-path: inset(-120px calc((1 - var(--sp, 1)) * 100%) -120px -60px);
+	opacity: 1;
+	transform: none;
+}
+
+.fs-scroll[data-motion='on'] .fs-wordmark {
+	clip-path: inset(0 calc((1 - var(--wp, 1)) * 100%) 0 0);
+}
+
+/* Pointer: a light that follows the cursor along a card's border. */
+@media (hover: hover) {
+	.fs-scroll[data-motion='on'] .fs-card::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border: 1px solid var(--app-accent);
+		border-radius: inherit;
+		pointer-events: none;
+		opacity: 0;
+		transition: opacity var(--al-dur-2, 180ms) var(--al-ease-out, ease);
+		-webkit-mask: radial-gradient(150px circle at var(--mx, 50%) var(--my, 50%), #000, transparent 72%);
+		mask: radial-gradient(150px circle at var(--mx, 50%) var(--my, 50%), #000, transparent 72%);
+	}
+
+	.fs-scroll[data-motion='on'] .fs-card:hover::after {
+		opacity: 1;
+	}
+}
+
+/* Index: the current number ticks over. */
+.fs-scroll[data-motion='on'] .fs-index a[aria-current='location'] .fs-index__n {
+	animation: fs-tick 320ms var(--al-ease-out, ease);
+}
+
+@keyframes fs-tick {
+	from {
+		opacity: 0;
+		transform: translateY(-60%);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* The judge runs itself once: the code is revealed line by line, then the cases execute. */
+.fs-judge[data-reveal] .fs-judge__editor {
+	animation: fs-lines 740ms steps(16, end) both;
+}
+
+@keyframes fs-lines {
+	from {
+		clip-path: inset(0 0 100% 0);
+	}
+
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+
+/* ==========================================================================================================================
+   Visual layer. One system: a circuit lattice on a canvas behind the page (FolioField), one key light, one material for every
+   surface (a lit edge over a faint gradient), the accent as the only colour that glows. Scenes get room to breathe; the room is
+   filled by the field, light and large type rather than by rows of small text. */
+
+.fs-scroll {
+	position: relative;
+	isolation: isolate;
+	--fs-panel: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.022));
+	--fs-edge: rgba(255, 255, 255, 0.13);
+	--fs-lift: 0 34px 60px -34px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+	--fs-glow: color-mix(in srgb, var(--app-accent) 46%, transparent);
+	--fs-ink-glow: 0 0 56px color-mix(in srgb, var(--app-accent) 38%, transparent);
+}
+
+:root:not([data-theme-mode='dark']) .fs-scroll {
+	--fs-panel: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.6));
+	--fs-edge: rgba(22, 24, 29, 0.1);
+	--fs-lift: 0 30px 54px -32px rgba(22, 24, 29, 0.45), inset 0 1px 0 #fff;
+	--fs-glow: color-mix(in srgb, var(--app-accent) 34%, transparent);
+	--fs-ink-glow: 0 0 40px color-mix(in srgb, var(--app-accent) 22%, transparent);
+}
+
+.fs-field {
+	position: sticky;
+	top: 0;
+	z-index: 0;
+	height: 100svh;
+	margin-bottom: -100svh;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.fs-field canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.fs-scroll__inner {
+	position: relative;
+	z-index: 1;
+}
+
+.fs-index {
+	background: color-mix(in srgb, var(--app-bg) 72%, transparent);
+	backdrop-filter: blur(14px);
+}
+
+/* Shared material and the light that follows the cursor over it. */
+.fs-board a,
+.fs-readout > div,
+.fs-facts > div,
+.fs-card {
+	background: var(--fs-panel);
+	box-shadow: 0 0 0 1px var(--fs-edge), var(--fs-lift);
+	border: 0;
+	border-radius: 14px;
+	overflow: hidden;
+}
+
+.fs-board a::before,
+.fs-readout > div::before,
+.fs-facts > div::before,
+.fs-card::before,
+.fs-figures a::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
+	opacity: 0;
+	background: radial-gradient(closest-side circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--app-accent) 20%, transparent), transparent 72%);
+	transition: opacity var(--al-dur-2, 200ms) var(--al-ease-out, ease);
+}
+
+@media (hover: hover) {
+	.fs-board a:hover::before,
+	.fs-readout > div:hover::before,
+	.fs-facts > div:hover::before,
+	.fs-card:hover::before,
+	.fs-figures a:hover::before {
+		opacity: 1;
+	}
+}
+
+.fs-board a,
+.fs-readout > div,
+.fs-facts > div,
+.fs-figures a {
+	position: relative;
+}
+
+/* Opening: the wordmark is the first thing, lit and extruded; the facts are chips of the same material beneath it. */
+.fs-opening {
+	display: flex;
+	flex-direction: column;
+	min-height: 100svh;
+	padding-bottom: clamp(1.5rem, 4vh, 3rem);
+}
+
+.fs-opening__rest {
+	margin-top: auto;
+	background: none;
+}
+
+.fs-opening__mark {
+	overflow: visible;
+	font-size: clamp(5.5rem, 24.5vw, 22rem);
+	margin-top: clamp(0.5rem, 3vh, 2rem);
+	color: var(--app-text);
+}
+
+.fs-opening__fill {
+	text-shadow:
+		calc(var(--lx, 0.3) * -1.2px) calc(var(--ly, 0.5) * -1.2px) 0 color-mix(in srgb, var(--app-accent) 60%, #000),
+		calc(var(--lx, 0.3) * -2.6px) calc(var(--ly, 0.5) * -2.6px) 0 color-mix(in srgb, var(--app-accent) 48%, #000),
+		calc(var(--lx, 0.3) * -4.2px) calc(var(--ly, 0.5) * -4.2px) 0 color-mix(in srgb, var(--app-accent) 38%, #000),
+		calc(var(--lx, 0.3) * -6px) calc(var(--ly, 0.5) * -6px) 0 color-mix(in srgb, var(--app-accent) 28%, #000),
+		calc(var(--lx, 0.3) * -8.4px) calc(var(--ly, 0.5) * -8.4px) 12px color-mix(in srgb, var(--app-accent) 22%, transparent),
+		0 0 36px color-mix(in srgb, var(--app-accent) 16%, transparent);
+}
+
+:root:not([data-theme-mode='dark']) .fs-opening__fill {
+	text-shadow:
+		calc(var(--lx, 0.3) * -1.2px) calc(var(--ly, 0.5) * -1.2px) 0 color-mix(in srgb, var(--app-accent) 85%, #fff),
+		calc(var(--lx, 0.3) * -2.8px) calc(var(--ly, 0.5) * -2.8px) 0 color-mix(in srgb, var(--app-accent) 70%, #fff),
+		calc(var(--lx, 0.3) * -4.6px) calc(var(--ly, 0.5) * -4.6px) 0 color-mix(in srgb, var(--app-accent) 52%, #fff),
+		calc(var(--lx, 0.3) * -7px) calc(var(--ly, 0.5) * -7px) 14px color-mix(in srgb, var(--app-accent) 26%, transparent);
+}
+
+.fs-opening__line {
+	-webkit-text-stroke: 1.5px var(--app-accent);
+	opacity: 0.5;
+}
+
+.fs-opening h1 {
+	max-width: 22ch;
+	font-size: clamp(1.75rem, 1rem + 2.2vw, 3.25rem);
+	font-weight: 750;
+	letter-spacing: -0.04em;
+}
+
+.fs-opening__main {
+	margin-bottom: clamp(1.5rem, 4vh, 2.75rem);
+}
+
+.fs-actions > a {
+	min-height: 52px;
+	padding-inline: 1.6rem;
+	font-size: 1rem;
+	border-radius: 999px;
+}
+
+.fs-actions > .apple-action-primary {
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--app-accent) 70%, transparent), 0 14px 44px -10px var(--fs-glow);
+}
+
+.fs-readout {
+	grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+	gap: 0.75rem;
+	margin-top: 0;
+	border-top: 0;
+}
+
+.fs-readout > div,
+.fs-readout > div + div {
+	gap: 0.45rem;
+	padding: 1rem 1.15rem;
+	border-left: 0;
+}
+
+.fs-readout dt {
+	font-size: 0.6875rem;
+}
+
+.fs-readout dd {
+	font-size: 1.0625rem;
+	font-weight: 650;
+	letter-spacing: -0.02em;
+}
+
+/* Figures: a scene of its own, numerals large enough to carry it. */
+.fs-figures {
+	gap: 1rem;
+	padding-block: clamp(4rem, 12vh, 8rem);
+	border-bottom: 0;
+}
+
+.fs-figures li + li {
+	border-left: 0;
+}
+
+.fs-figures a,
+.fs-figures li + li a {
+	gap: 0.5rem;
+	padding: 1.5rem 0 0;
+	border-radius: 0;
+}
+
+.fs-figures li::before {
+	content: '';
+	display: block;
+	width: 2.5rem;
+	height: 3px;
+	margin-bottom: 0.5rem;
+	background: var(--app-accent);
+	box-shadow: 0 0 18px var(--fs-glow);
+}
+
+.fs-figures li {
+	position: relative;
+}
+
+.fs-figures__n {
+	font-size: clamp(3.75rem, 1.5rem + 7.2vw, 9rem);
+	font-weight: 800;
+	letter-spacing: -0.055em;
+	text-shadow: var(--fs-ink-glow);
+}
+
+.fs-figures__label {
+	font-size: 1.125rem;
+}
+
+.fs-figures a::before {
+	inset: -1rem -1rem -1rem -1rem;
+}
+
+/* Scenes: room above and below, display-size titles. */
+.fs-section {
+	padding-block: clamp(4.5rem, 12vh, 8.5rem);
+}
+
+.fs-head {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.5rem;
+	margin-bottom: clamp(1.75rem, 4vw, 3rem);
+}
+
+.fs-head h2 {
+	font-size: clamp(2.5rem, 1.3rem + 4.6vw, 5.75rem);
+	font-weight: 800;
+	line-height: 1.04;
+	letter-spacing: -0.05em;
+}
+
+.fs-head .fs-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6rem;
+	color: var(--app-accent-text);
+}
+
+.fs-head .fs-label::after {
+	content: '';
+	width: 2.5rem;
+	height: 1px;
+	background: currentColor;
+	opacity: 0.6;
+}
+
+/* 01 */
+.fs-board {
+	gap: 1rem;
+	border-top: 0;
+}
+
+.fs-board li + li {
+	border-left: 0;
+}
+
+.fs-board a,
+.fs-board li:first-child a {
+	min-height: 11rem;
+	padding: 1.75rem 1.75rem 1.5rem;
+	gap: 0.7rem;
+	transition: transform var(--al-dur-2, 200ms) var(--al-ease-out, ease);
+}
+
+.fs-board strong {
+	font-size: clamp(2rem, 1.2rem + 2.6vw, 3.75rem);
+	font-weight: 800;
+	letter-spacing: -0.045em;
+	text-shadow: var(--fs-ink-glow);
+}
+
+.fs-board svg {
+	width: 2.5rem;
+	height: 2.5rem;
+	padding: 0.65rem;
+	border-radius: 50%;
+	color: var(--app-accent-text);
+	box-shadow: 0 0 0 1px var(--fs-edge);
+}
+
+@media (hover: hover) {
+	.fs-board a:hover {
+		transform: translateY(-4px);
+	}
+}
+
+/* 02 */
+.fs-club {
+	gap: 2rem clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.fs-rows > li {
+	padding-block: 1rem;
+	grid-template-columns: 6.25rem minmax(0, 1fr);
+}
+
+.fs-rows {
+	border-top: 0;
+}
+
+.fs-rows strong {
+	font-size: 1.3125rem;
+	letter-spacing: -0.03em;
+}
+
+.fs-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.fs-status::before {
+	content: '';
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--app-subtle);
+}
+
+.fs-rows > li[data-s='live'] .fs-status::before {
+	background: var(--app-accent);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 22%, transparent), 0 0 14px var(--app-accent);
+}
+
+.fs-mix {
+	margin-bottom: 2rem;
+}
+
+.fs-mix__bar {
+	height: 14px;
+}
+
+.fs-mix__bar i {
+	border-radius: 3px;
+	box-shadow: 0 0 22px -2px var(--fs-glow);
+}
+
+.fs-cards {
+	gap: 1rem;
+}
+
+.fs-card {
+	transition: transform var(--al-dur-2, 200ms) var(--al-ease-out, ease);
+}
+
+@media (hover: hover) {
+	.fs-card:hover {
+		transform: translateY(-4px);
+	}
+}
+
+.fs-card__art {
+	height: 5rem;
+	border-bottom: 1px solid var(--fs-edge);
+	background: color-mix(in srgb, var(--app-bg) 40%, transparent);
+}
+
+.fs-card__art svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.fs-art__trace {
+	fill: none;
+	stroke: var(--app-accent);
+	stroke-opacity: 0.55;
+	stroke-width: 1.2;
+}
+
+.fs-art__pad {
+	fill: var(--app-text);
+	fill-opacity: 0.55;
+}
+
+.fs-art__lit {
+	fill: var(--app-accent);
+}
+
+.fs-art__ring {
+	fill: none;
+	stroke: var(--app-accent);
+	stroke-opacity: 0.5;
+}
+
+.fs-card__body {
+	padding: 1rem 1.15rem 0.35rem;
+	gap: 0.45rem;
+}
+
+.fs-card h3 {
+	font-size: 1.25rem;
+}
+
+/* 03: the centrepiece sits in its own light. */
+.fs-try__panel {
+	position: relative;
+}
+
+.fs-try__panel::before {
+	content: '';
+	position: absolute;
+	inset: -2.5rem -2rem;
+	z-index: -1;
+	background: radial-gradient(60% 55% at 50% 50%, color-mix(in srgb, var(--app-accent) 14%, transparent), transparent 75%);
+	opacity: 0.7;
+	pointer-events: none;
+}
+
+.fs-judge {
+	border: 0;
+	border-radius: 16px;
+	background: var(--fs-panel), color-mix(in srgb, var(--app-bg) 55%, transparent);
+	background-color: color-mix(in srgb, var(--app-surface-soft) 78%, transparent);
+	box-shadow: 0 0 0 1px var(--fs-edge), var(--fs-lift), 0 0 90px -30px var(--fs-glow);
+	transition: box-shadow 400ms var(--al-ease-out, ease);
+}
+
+.fs-judge[data-state='run'] {
+	box-shadow: 0 0 0 1px var(--app-accent), var(--fs-lift), 0 0 120px -10px var(--fs-glow);
+}
+
+.fs-bar i {
+	box-shadow: 0 0 14px color-mix(in srgb, var(--app-accent) 70%, transparent);
+}
+
+.fs-case[data-c='ok'] {
+	animation: fs-case-ok 900ms var(--al-ease-out, ease) both;
+}
+
+.fs-case[data-c='run'] {
+	background: color-mix(in srgb, var(--app-accent) 8%, transparent);
+	box-shadow: inset 2px 0 0 var(--app-accent);
+}
+
+.fs-judge__verdict[data-v='ac'] {
+	animation: fs-verdict 900ms var(--al-ease-out, ease) both;
+	text-shadow: 0 0 24px var(--fs-glow);
+}
+
+@keyframes fs-case-ok {
+	from {
+		background: color-mix(in srgb, var(--app-accent) 26%, transparent);
+	}
+
+	to {
+		background: transparent;
+	}
+}
+
+@keyframes fs-verdict {
+	0% {
+		transform: scale(0.94);
+		opacity: 0;
+	}
+
+	40% {
+		transform: scale(1.06);
+		opacity: 1;
+	}
+
+	100% {
+		transform: none;
+	}
+}
+
+/* 04: the tracks as a map of stars. */
+.fs-const {
+	position: relative;
+	height: clamp(24rem, 36vw, 32rem);
+}
+
+.fs-const svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+
+.fs-const line {
+	stroke: var(--app-accent);
+	stroke-opacity: 0.34;
+	stroke-width: 1.3;
+}
+
+.fs-scroll[data-motion='on'] .fs-const line {
+	stroke-dasharray: 1;
+	stroke-dashoffset: calc(1 - clamp(0, var(--sp, 1) * 2.4 - var(--k, 0) * 0.04, 1));
+}
+
+.fs-tracks {
+	position: absolute;
+	inset: 0;
+	display: block;
+	border: 0;
+	margin: 0;
+	padding: 0;
+}
+
+.fs-tracks li {
+	position: absolute;
+	border: 0;
+	transform: translate(-0.5rem, -50%);
+}
+
+.fs-tracks li[data-flip] {
+	transform: translate(calc(-100% + 0.5rem), -50%);
+}
+
+.fs-tracks a {
+	display: flex;
+	align-items: center;
+	gap: 0.7rem;
+	min-height: 44px;
+	padding: 0;
+	white-space: nowrap;
+}
+
+.fs-tracks li[data-flip] a {
+	flex-direction: row-reverse;
+}
+
+.fs-star {
+	position: relative;
+	flex: none;
+	width: calc(var(--d, 12) * 1px);
+	height: calc(var(--d, 12) * 1px);
+	border-radius: 50%;
+	background: var(--app-accent);
+	box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-accent) 16%, transparent), 0 0 24px 2px var(--fs-glow);
+	transition: transform var(--al-dur-2, 200ms) var(--al-ease-out, ease);
+}
+
+.fs-scroll[data-motion='on'] .fs-star::after {
+	content: '';
+	position: absolute;
+	inset: -6px;
+	border-radius: 50%;
+	border: 1px solid var(--app-accent);
+	opacity: 0;
+	animation: fs-twinkle 3.6s ease-in-out infinite;
+	animation-delay: calc(var(--i, 0) * 0.43s);
+}
+
+@keyframes fs-twinkle {
+	0%,
+	70%,
+	100% {
+		opacity: 0;
+		transform: scale(0.7);
+	}
+
+	82% {
+		opacity: 0.7;
+		transform: scale(1.35);
+	}
+}
+
+.fs-tracks strong {
+	font-size: 1.0625rem;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+
+.fs-tracks .fs-label {
+	font-size: 0.6875rem;
+}
+
+@media (hover: hover) {
+	.fs-tracks a:hover .fs-star {
+		transform: scale(1.6);
+	}
+}
+
+/* 05: the finale. */
+.fs-join {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 2rem;
+}
+
+.fs-join__state {
+	font-size: clamp(3rem, 1.4rem + 6.4vw, 8rem);
+	font-weight: 800;
+	line-height: 1;
+	letter-spacing: -0.055em;
+	text-shadow: 0 0 80px var(--fs-glow);
+}
+
+.fs-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	border-top: 0;
+}
+
+.fs-facts > div,
+.fs-facts > div + div {
+	padding: 0.85rem 1.15rem;
+	border-left: 0;
+	min-width: 9rem;
+}
+
+.fs-wordmark {
+	overflow: visible;
+	margin-top: clamp(1.5rem, 5vh, 4rem);
+	font-size: clamp(4.5rem, 24.5vw, 22rem);
+	-webkit-text-stroke: 2px color-mix(in srgb, var(--app-accent) calc(var(--wp, 1) * 100%), var(--app-hairline-strong));
+	text-shadow: 0 0 calc(var(--wp, 1) * 36px) color-mix(in srgb, var(--app-accent) calc(var(--wp, 1) * 30%), transparent);
+}
+
+/* Motion changes that the new composition needs. */
+.fs-scroll[data-motion='on'] .fs-opening__mark {
+	opacity: clamp(0, calc((0.84 - var(--mp, 0)) * 9), 1);
+}
+
+[data-field='on'].fs-scroll[data-motion='on'] .fs-letter {
+	animation-delay: calc(1250ms + var(--i) * 80ms);
+}
+
+[data-field='on'].fs-scroll[data-motion='on'] .fs-opening__line {
+	transition: opacity 600ms ease 1900ms;
+}
+
+[data-field='on'].fs-scroll[data-motion='on'] .fs-hline {
+	animation-delay: calc(1500ms + var(--i) * 140ms);
+}
+
+[data-field='on'].fs-scroll[data-motion='on'] .fs-opening__main .fs-actions,
+[data-field='on'].fs-scroll[data-motion='on'] .fs-readout > div {
+	animation-delay: calc(1900ms + var(--i, 0) * 90ms);
+}
+
+.fs-scroll[data-motion='on'] .fs-figures li {
+	opacity: var(--sp-f, 1);
+}
+
+.fs-scroll[data-motion='on'] .fs-card::after {
+	display: none;
+}
+
+@media (max-width: 699px) {
+	.fs-opening {
+		min-height: 0;
+	}
+
+	.fs-opening__rest {
+		margin-top: 1.5rem;
+	}
+
+	.fs-figures {
+		padding-block: 2.5rem;
+	}
+
+	.fs-const {
+		height: auto;
+	}
+
+	.fs-const svg {
+		display: none;
+	}
+
+	.fs-tracks {
+		position: static;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0 1rem;
+	}
+
+	.fs-tracks li,
+	.fs-tracks li[data-flip] {
+		position: static;
+		transform: none;
+	}
+
+	.fs-tracks li[data-flip] a {
+		flex-direction: row;
+	}
+
+	.fs-tracks .fs-label {
+		display: none;
+	}
+
+	.fs-board a,
+	.fs-board li:first-child a {
+		min-height: 0;
+	}
+
+	.fs-rows > li {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.fs-readout {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 699px) {
+	.fs-opening__mark {
+		font-size: 27vw;
+	}
+
+	.fs-wordmark {
+		font-size: 27vw;
+	}
+}
+
+/* A figure waiting for its API answer keeps its place without being seen or reached. */
+.fs-figures li[data-pending] {
+	visibility: hidden;
+}
+
+/* ---- v6 ---- */
+
+/* The opening line and both buttons are on the page from the first render; the load animation plays around them. */
+.fs-scroll[data-motion='on'] .fs-hline,
+.fs-scroll[data-motion='on'] .fs-opening__main .fs-actions {
+	animation: none;
+}
+
+/* Titles never rest half-drawn: they rise 10px and fade in once, when their section arrives (time-based, not scroll-bound). The
+   section rule keeps its scroll-bound line drawing. */
+.fs-scroll[data-motion='on'] .fs-head h2,
+.fs-scroll[data-motion='on'] #fs-join .fs-join__state {
+	clip-path: none;
+	transition: opacity 460ms var(--al-ease-out, ease), transform 460ms var(--al-ease-out, ease);
+}
+
+.fs-scroll[data-motion='on'] .fs-section:not(.is-in) .fs-head h2,
+.fs-scroll[data-motion='on'] #fs-join:not(.is-in) .fs-join__state {
+	opacity: 0;
+	transform: translateY(10px);
+}
+
+/* 04: groups and a real order. Wide screens draw the map; narrower ones list the groups. */
+.fs-gl .fs-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6rem;
+	color: var(--app-accent-text);
+	letter-spacing: 0.14em;
+}
+
+.fs-gl .fs-label::after {
+	content: '';
+	width: 2.5rem;
+	height: 1px;
+	background: currentColor;
+	opacity: 0.55;
+}
+
+.fs-const path.fs-edge {
+	fill: none;
+	stroke: var(--app-accent);
+	stroke-opacity: 0.55;
+	stroke-width: 1.4;
+	marker-end: url(#fs-arrow);
+}
+
+.fs-const path.fs-edge[data-cross] {
+	stroke-dasharray: 3 6;
+}
+
+.fs-const marker path {
+	fill: var(--app-accent);
+	fill-opacity: 0.85;
+}
+
+.fs-scroll[data-motion='on'] .fs-const path.fs-edge {
+	opacity: clamp(0, calc(var(--sp, 1) * 2.4 - var(--k, 0) * 0.08), 1);
+}
+
+@media (min-width: 1000px) {
+	.fs-const {
+		height: auto;
+		aspect-ratio: 1000 / 600;
+	}
+
+	.fs-tracks li {
+		transform: translateX(-50%);
+	}
+
+	.fs-tracks li.fs-gl {
+		transform: none;
+		pointer-events: none;
+	}
+
+	.fs-tracks a {
+		flex-direction: column;
+		align-items: center;
+		gap: 0.15rem;
+		min-height: 44px;
+		text-align: center;
+	}
+
+	.fs-tracks .fs-star {
+		margin-top: calc(var(--d, 12) * -0.5px);
+		margin-bottom: 0.45rem;
+	}
+
+	.fs-tracks strong {
+		font-size: 0.9375rem;
+	}
+}
+
+@media (max-width: 999px) {
+	.fs-tracks li.fs-gl {
+		grid-column: 1 / -1;
+		margin-top: 1.25rem;
+	}
+
+	.fs-tracks li.fs-gl:first-child {
+		margin-top: 0;
+	}
+
+	.fs-tracks .fs-gl .fs-label {
+		display: inline-flex;
+	}
+}
+
+/* Phone: the status chips are recruitment and the club room; the judge is one short example with a way in. */
+.fs-judge__open {
+	display: grid;
+	gap: 1rem;
+	padding: 1.1rem 1rem 1.25rem;
+}
+
+.fs-judge__open p {
+	margin: 0;
+	color: var(--app-muted);
+	font-size: 0.875rem;
+}
+
+@media (max-width: 699px) {
+	.fs-readout > div:not([data-keep]) {
+		display: none;
+	}
+}
+
+/* The field is a sticky layer taller than its margin box; clip the page's painting at its own bottom so it never lies over the footer. */
+.fs-scroll {
+	overflow-y: clip;
+	--fs-solid: #111318;
+}
+
+:root:not([data-theme-mode='dark']) .fs-scroll {
+	--fs-solid: #f8f8f5;
+}
+
+/* Anything that carries body text is opaque: the lattice never shows through a card, a row of the board or the judge. */
+.fs-board a,
+.fs-facts > div,
+.fs-card {
+	background: var(--fs-panel), var(--fs-solid);
+}
+
+.fs-judge {
+	background: var(--fs-panel), var(--fs-solid);
+}
+
+/* Text set directly on the page (no card) carries a halo of the page colour, so a trace passing behind it never cuts a letter. */
+.fs-try__lede,
+.fs-club__list,
+.fs-mix__legend,
+.fs-join__note,
+.fs-opening__main h1,
+.fs-opening__label,
+.fs-gl,
+.fs-tracks strong,
+.fs-tracks .fs-label,
+.fs-figures small,
+.fs-figures__label {
+	text-shadow: 0 0 6px var(--app-bg), 0 0 14px var(--app-bg), 0 0 26px var(--app-bg);
+}
+
+/* The closing wordmark is a line drawing: accent outline, no blur. */
+.fs-wordmark {
+	text-shadow: none;
+}
+
+/* Light: secondary text one step darker, and ink on paper: the deep green is the only colour. */
+:root:not([data-theme-mode='dark']) .fs-scroll {
+	--app-muted: #3d424b;
+	--app-subtle: #484d57;
+}
+
+.fs-tracks a {
+	justify-content: flex-start;
+}
+
+/* ---- v7 ---- */
+/* 02: both columns end together; the grid of works takes the list's height by growing its cards, not by adding anything. */
+@media (min-width: 1000px) {
+	.fs-club {
+		align-items: stretch;
+	}
+
+	.fs-club__apps {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.fs-club__apps .fs-cards {
+		flex: 1;
+		grid-auto-rows: 1fr;
+	}
+
+	.fs-card__body {
+		gap: 0.6rem;
+		padding: 1.4rem 1.5rem 0.4rem;
+	}
+
+	.fs-card h3 {
+		font-size: 1.5rem;
+		letter-spacing: -0.035em;
+	}
+
+	.fs-card p {
+		-webkit-line-clamp: 3;
+		font-size: 0.9375rem;
+	}
+}
+
+/* 04: larger labels, group names readable at a glance. */
+@media (min-width: 1000px) {
+	.fs-tracks strong {
+		font-size: 1.125rem;
+	}
+
+	.fs-tracks .fs-label {
+		font-size: 0.75rem;
+	}
+
+	.fs-gl .fs-label {
+		font-size: 0.9375rem;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+	}
+
+	.fs-gl .fs-label::after {
+		width: 3.5rem;
+	}
+}
+
+/* ---- v6 B: what the club is doing now comes first, large; the four numbers become a quiet row beneath. ---- */
+.fs-feature {
+	display: grid;
+	grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+	gap: 1rem;
+	padding-block: clamp(2.5rem, 7vh, 5rem) 0;
+}
+
+.fs-feature__item {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	min-height: clamp(15rem, 34vh, 22rem);
+	padding: clamp(1.5rem, 3vw, 2.5rem);
+	overflow: hidden;
+	border-radius: 18px;
+	background: var(--fs-panel), var(--fs-solid);
+	box-shadow: 0 0 0 1px var(--fs-edge), var(--fs-lift);
+	color: var(--app-text);
+	text-decoration: none;
+}
+
+.fs-feature__item::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
+	opacity: 0;
+	background: radial-gradient(closest-side circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--app-accent) 20%, transparent), transparent 72%);
+	transition: opacity var(--al-dur-2, 200ms) var(--al-ease-out, ease);
+}
+
+@media (hover: hover) {
+	.fs-feature__item:hover::before {
+		opacity: 1;
+	}
+}
+
+.fs-feature__item .fs-label {
+	color: var(--app-accent-text);
+}
+
+.fs-feature__tag {
+	align-self: flex-start;
+	padding: 0.2rem 0.65rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--app-accent) 18%, transparent);
+	color: var(--app-accent-text);
+	font-size: 0.8125rem;
+	font-weight: 700;
+}
+
+.fs-feature__title {
+	margin-top: auto;
+	font-size: clamp(2rem, 1.2rem + 3vw, 4.25rem);
+	font-weight: 800;
+	line-height: 1.06;
+	letter-spacing: -0.045em;
+	overflow-wrap: anywhere;
+}
+
+.fs-feature__item small {
+	color: var(--app-muted);
+	font-size: 1rem;
+	line-height: 1.5;
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.fs-feature__item > svg {
+	position: absolute;
+	top: clamp(1.5rem, 3vw, 2.5rem);
+	right: clamp(1.5rem, 3vw, 2.5rem);
+	color: var(--app-accent-text);
+}
+
+.fs-feature__item img {
+	display: block;
+	width: calc(100% + clamp(3rem, 6vw, 5rem));
+	max-width: none;
+	aspect-ratio: 8 / 5;
+	margin: calc(-1 * clamp(1.5rem, 3vw, 2.5rem)) calc(-1 * clamp(1.5rem, 3vw, 2.5rem)) 0.5rem;
+	object-fit: cover;
+}
+
+.fs-figures {
+	padding-block: clamp(2rem, 5vh, 3.5rem) clamp(1rem, 3vh, 2rem);
+}
+
+.fs-figures a {
+	padding-top: 1rem;
+}
+
+.fs-figures__n {
+	font-size: clamp(2.5rem, 1.9rem + 1.2vw, 3.5rem);
+	text-shadow: none;
+}
+
+.fs-figures__label {
+	font-size: 1rem;
+}
+
+@media (max-width: 899px) {
+	.fs-feature {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.fs-feature__item {
+		min-height: 13rem;
+	}
+}
+
+/* ---- v7 B: one "지금" scene: the activity and the work large, the recruitment state small beside them, the numbers beneath. ---- */
+.fs-feature {
+	grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr);
+	padding-block: 0;
+}
+
+.fs-feature .fs-board {
+	display: block;
+	max-width: none;
+	border-top: 0;
+}
+
+.fs-feature .fs-board li,
+.fs-feature .fs-board a {
+	height: 100%;
+}
+
+.fs-feature .fs-board a,
+.fs-feature .fs-board li:first-child a {
+	padding: clamp(1.25rem, 2vw, 1.75rem);
+	border-radius: 18px;
+	align-content: space-between;
+}
+
+.fs-feature .fs-board strong {
+	font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.25rem);
+}
+
+#fs-now .fs-figures {
+	margin-top: clamp(1.5rem, 4vh, 3rem);
+}
+
+@media (max-width: 1099px) {
+	.fs-feature {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.fs-feature .fs-board {
+		grid-column: 1 / -1;
+	}
+
+	.fs-feature .fs-board a {
+		min-height: 0;
+	}
+}
+
+@media (max-width: 899px) {
+	.fs-feature {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* Optional bands (photos, record line, sponsors): present only with data, no heading, no reserved space. */
+.fs-band {
+	margin: 2.5rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.fs-record {
+	position: relative;
+	padding-top: clamp(1.25rem, 2.5vw, 2.25rem);
+}
+
+.fs-record > .fs-label {
+	margin: 0 0 0.5rem;
+}
+
+.fs-record ul {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+	gap: 0 2rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.fs-record a {
+	display: grid;
+	gap: 0.25rem;
+	min-height: 44px;
+	padding: 0.5rem 0 1rem;
+	color: inherit;
+	text-decoration: none;
+}
+
+.fs-record strong {
+	font-size: 1.25rem;
+	font-weight: 700;
+}
+
+.fs-record small {
+	color: var(--app-muted);
+}
+
+.fs-sponsors {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 1.75rem;
+	padding-top: 1rem;
+	border-top: var(--al-rule, 1px) solid var(--app-hairline-strong);
+}
+
+.fs-sponsors a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	color: var(--app-muted);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.fs-sponsors img {
+	display: block;
+	height: 28px;
+	width: auto;
+	max-width: 9rem;
+	object-fit: contain;
+}
+
+/* A scene followed by an optional band hands its bottom room to the band; without the band the scene keeps its own spacing. */
+.fs-section:has(+ .fs-band) {
+	padding-bottom: clamp(1rem, 2.5vw, 2rem);
+}
+
+.fs-record {
+	margin-top: 0;
+}

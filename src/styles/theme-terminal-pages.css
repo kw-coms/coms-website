@@ -1,0 +1,274 @@
+/* Terminal theme, the rest of the site: the same session as the scroll home, on every page type. Dark is a phosphor screen,
+   light is green-bar printout paper (a design of its own, not an inverted dark). Everything is scoped under the theme's root
+   attribute and works on the existing tokens and class hooks; no component is changed. See also appearance-themes.css,
+   appearance-components.css and site-theme-layouts.css, which this file refines (it is imported after them). */
+
+:root[data-appearance-theme='terminal'] {
+	/* Corners: a terminal has none. The shared radius tokens drive cards, fields, tables, empty states, chips. */
+	--r-sm: 0px;
+	--r-md: 0px;
+	--r-lg: 0px;
+	--r-xl: 0px;
+	--r-pill: 2px;
+	--term-glow: 0 0 0.5em color-mix(in srgb, var(--app-accent) 60%, transparent), 0 0 1.5em color-mix(in srgb, var(--app-accent) 26%, transparent);
+	--term-rule: color-mix(in srgb, var(--preset-ink) 38%, transparent);
+	--term-hover: color-mix(in srgb, var(--app-accent) 13%, transparent);
+}
+
+:root[data-appearance-theme='terminal'][data-theme-mode='dark'] {
+	--app-bg: #070e0a;
+	--app-surface: #0d1812;
+	--app-surface-soft: #0a140e;
+	--app-surface-elevated: #14231a;
+	--app-text: #dff6e8;
+	--preset-ink: #7fe0a4;
+}
+
+/* Light: warm printout paper, ink, and the same accent green as a rubber stamp. */
+:root[data-appearance-theme='terminal']:not([data-theme-mode='dark']) {
+	--app-bg: #f2f0e1;
+	--app-surface: #fbfaf0;
+	--app-surface-soft: #ebe9d6;
+	--app-surface-elevated: #fffef6;
+	--app-text: #1b2a20;
+	--app-muted: #3f4f45;
+	--app-subtle: #4f5f55;
+	--preset-ink: #17653e;
+	--term-glow: 0 0 0 transparent;
+}
+
+:root[data-appearance-theme='terminal']:not([data-theme-mode='dark']) body {
+	background-image:
+		repeating-linear-gradient(180deg, transparent 0 44px, rgba(23, 101, 62, 0.05) 44px 88px);
+	background-color: var(--app-bg);
+}
+
+/* Sitewide glass (dark): one vignette. The scroll home paints its own, so it is skipped there. */
+:root[data-appearance-theme='terminal'][data-theme-mode='dark']:not(:has(.tm-scroll)) body::after {
+	content: '';
+	position: fixed;
+	inset: 0;
+	z-index: 40;
+	pointer-events: none;
+	background: radial-gradient(ellipse at 50% 40%, transparent 60%, rgba(0, 0, 0, 0.42) 100%);
+}
+
+:root[data-appearance-theme='terminal'] {
+	& ::selection {
+		background: var(--app-accent);
+		color: var(--app-accent-on, #04120a);
+	}
+
+	/* Titles are lines of output: a prompt tick before the crumb, glow on dark, ink on paper. */
+	& :is(h1.page-title, .judge-catalog-title) {
+		letter-spacing: -0.02em;
+	}
+
+	& .page-crumb {
+		text-transform: lowercase;
+	}
+
+	/* Hairlines are dashed rules, as in the home. */
+	& :is(.apple-table, .hackathon-results, .judge-table, .coms-roster-table) :is(th, td),
+	& .judge-table-row {
+		box-shadow: inset 0 -1px var(--term-rule);
+	}
+
+	& :is(.apple-table thead th, .judge-table-head) {
+		text-transform: uppercase;
+		letter-spacing: 0.1em;
+		font-size: 0.75rem;
+	}
+
+	/* Printout feel: every other row of a table is a green bar. */
+	& :is(.apple-table, .coms-roster-table) tbody tr:nth-child(even),
+	& .judge-table-row:nth-child(even) {
+		background: color-mix(in srgb, var(--app-accent) 5%, transparent);
+	}
+
+	/* Selecting a line: the row under the pointer lights up like a selected line in a list. */
+	& :is(.apple-table, .coms-roster-table) tbody tr:hover,
+	& .judge-table-row:hover,
+	& .cohort-card:hover,
+	& .study-card:hover,
+	& .act-card:hover {
+		background: var(--term-hover);
+		box-shadow: inset 3px 0 var(--app-accent), inset 0 -1px var(--term-rule);
+	}
+
+	/* Frame: the top bar and the section navigation carry the status-line colour for the page you are on. */
+	& :is(.nav-group-btn[data-active='true'], .apple-mobile-tab[aria-current='page'], .nav-m-item[aria-current='page']) {
+		background: var(--app-accent);
+		color: var(--app-accent-on, #04120a);
+	}
+
+	&:not([data-theme-mode='dark']) :is(.nav-group-btn[data-active='true'], .apple-mobile-tab[aria-current='page']) {
+		background: var(--app-text);
+		color: var(--app-bg);
+	}
+
+	& .apple-global-nav-brand {
+		font-family: var(--appearance-font-mono);
+		letter-spacing: 0.02em;
+	}
+
+	& .apple-global-nav-brand::after {
+		content: '';
+		display: inline-block;
+		width: 0.5em;
+		height: 1em;
+		margin-left: 0.3em;
+		vertical-align: -0.12em;
+		background: var(--app-accent);
+		animation: term-blink 1.1s steps(1, end) infinite;
+	}
+
+	/* Footer: the session ends with a prompt. */
+	& .apple-footer-surface {
+		border-top: 1px dashed var(--term-rule);
+		position: relative;
+	}
+
+	& .apple-footer-surface::after {
+		content: 'coms:~$ _';
+		display: block;
+		padding: 1rem var(--al-gutter, 1.25rem) 1.5rem;
+		font-family: var(--appearance-font-mono);
+		font-size: 0.8125rem;
+		color: var(--preset-ink);
+		opacity: 0.85;
+		text-align: center;
+	}
+
+	/* Focus: a solid ring in the accent. */
+	& :is(a, button, input, textarea, select, summary, [role='tab'], [role='button'], [tabindex]:not([tabindex='-1'])):focus-visible {
+		outline: 2px solid var(--appearance-focus);
+		outline-offset: 2px;
+	}
+
+	/* Forms: a field is a prompt line. */
+	& :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden']), textarea, select):focus-visible {
+		outline: none;
+		box-shadow: inset 0 0 0 1px var(--app-accent), 0 0 0 3px color-mix(in srgb, var(--app-accent) 28%, transparent);
+	}
+
+	& :is(label, legend, .field-label) {
+		font-family: var(--appearance-font-mono);
+		font-size: 0.8125rem;
+		letter-spacing: 0.02em;
+	}
+
+	/* Dialogs, popovers, the command palette: a framed window with a status-colour title edge and a glow. */
+	& :is(dialog, [role='dialog'], [role='alertdialog'], .coms-confirm-card, .coms-quick-panel, .coms-tour-card, .appearance-popover, .nav-panel, .coms-ask-panel) {
+		border-top: 4px solid var(--app-accent) !important;
+		box-shadow: var(--appearance-card-frame), 0 0 46px -12px color-mix(in srgb, var(--app-accent) 45%, transparent);
+	}
+
+	&:not([data-theme-mode='dark']) :is(dialog, [role='dialog'], [role='alertdialog'], .coms-confirm-card, .coms-quick-panel, .coms-tour-card, .appearance-popover, .nav-panel, .coms-ask-panel) {
+		border-top-color: var(--app-text) !important;
+		box-shadow: var(--appearance-card-frame), 5px 5px 0 rgba(27, 42, 32, 0.16);
+	}
+
+	& .coms-quick-panel input {
+		font-family: var(--appearance-font-mono);
+	}
+
+	/* Toasts are log lines with a level tag. */
+	& .coms-toast {
+		font-family: var(--appearance-font-mono);
+		border-color: var(--term-rule);
+	}
+
+	& .coms-toast::before {
+		content: '[ LOG ]';
+		flex: none;
+		align-self: center;
+		width: auto;
+		background: none;
+		border-radius: 0;
+		color: var(--app-accent-text);
+		font-weight: 700;
+		white-space: pre;
+	}
+
+	& .coms-toast-success::before {
+		content: '[ OK ]';
+	}
+
+	& .coms-toast-error::before {
+		content: '[ ERR ]';
+		background: none;
+		color: var(--appearance-error-text);
+	}
+
+	/* Empty and error states: nothing printed yet, a waiting prompt. */
+	& :is(.ui-empty, .coms-error-state) {
+		border: 1px dashed var(--term-rule);
+		box-shadow: none;
+		background: transparent;
+		text-align: center;
+	}
+
+	& .ui-empty::before {
+		content: '$ _';
+		display: block;
+		margin-bottom: 0.5rem;
+		font-family: var(--appearance-font-mono);
+		font-weight: 700;
+		color: var(--app-accent-text);
+	}
+
+	/* Cards that used to be rounded fills: cohort archive, study chips. */
+	& .cohort-card {
+		border-color: var(--term-rule);
+		box-shadow: none;
+	}
+
+	& .cohort-cover {
+		background: color-mix(in srgb, var(--app-accent) 12%, var(--app-surface));
+		border-bottom: 1px dashed var(--term-rule);
+	}
+
+	& .cohort-gen {
+		text-shadow: var(--term-glow);
+	}
+
+	/* 404: the big number is the error code. */
+	& .not-found-page :is(.coms-3d-title, .coms-cinema-title, .apple-display) {
+		font-family: var(--appearance-font-mono);
+	}
+
+	& .not-found-page .coms-3d-title,
+	& .not-found-page .coms-cinema-title {
+		color: var(--app-accent-text);
+		-webkit-text-fill-color: currentColor;
+		background: none;
+		text-shadow: var(--term-glow);
+		letter-spacing: 0.04em;
+	}
+
+	/* Code and the problem workspace: the editor is the terminal. */
+	& :is(.judge-catalog, .ex-page) :is(pre, code, textarea) {
+		font-family: var(--appearance-font-mono);
+	}
+
+}
+
+:root[data-appearance-theme='terminal'] {
+	scrollbar-color: color-mix(in srgb, var(--app-accent) 55%, transparent) transparent;
+}
+
+@keyframes term-blink {
+	0%, 50% { opacity: 1; }
+	51%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root[data-appearance-theme='terminal'] .apple-global-nav-brand::after {
+		animation: none;
+	}
+}
+
+:root[data-appearance-theme='terminal'][data-perf='lite'] .apple-global-nav-brand::after {
+	animation: none;
+}
