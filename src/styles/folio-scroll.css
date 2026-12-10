@@ -2615,3 +2615,81 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
+
+/* Optional bands (photos, record line, sponsors): present only with data, no heading, no reserved space. */
+.fs-band {
+	margin: 2.5rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.fs-record {
+	position: relative;
+	padding-top: clamp(1.25rem, 2.5vw, 2.25rem);
+}
+
+.fs-record > .fs-label {
+	margin: 0 0 0.5rem;
+}
+
+.fs-record ul {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+	gap: 0 2rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.fs-record a {
+	display: grid;
+	gap: 0.25rem;
+	min-height: 44px;
+	padding: 0.5rem 0 1rem;
+	color: inherit;
+	text-decoration: none;
+}
+
+.fs-record strong {
+	font-size: 1.25rem;
+	font-weight: 700;
+}
+
+.fs-record small {
+	color: var(--app-muted);
+}
+
+.fs-sponsors {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 1.75rem;
+	padding-top: 1rem;
+	border-top: var(--al-rule, 1px) solid var(--app-hairline-strong);
+}
+
+.fs-sponsors a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	color: var(--app-muted);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.fs-sponsors img {
+	display: block;
+	height: 28px;
+	width: auto;
+	max-width: 9rem;
+	object-fit: contain;
+}
+
+/* A scene followed by an optional band hands its bottom room to the band; without the band the scene keeps its own spacing. */
+.fs-section:has(+ .fs-band) {
+	padding-bottom: clamp(1rem, 2.5vw, 2rem);
+}
+
+.fs-record {
+	margin-top: 0;
+}

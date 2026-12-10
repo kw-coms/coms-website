@@ -33,6 +33,21 @@
 - `rollGo`: 숫자들이 함께 올라가도 되는 신호. API 를 기다리되 700ms 가 지나면 true.
 - `useRecruit(settings)`: `{ recruit: { label, ... }, cohortState: '26-2기 모집 중', periodIsDefault }`. `periodIsDefault` 면 기간 문장을 사실처럼 찍지 않는다.
 
+### 선택 블록 (`useHomeData().blocks`)
+
+자료가 있을 때만 그리는 블록들. 값이 `null` 이면 그 블록은 DOM 에 없어야 한다. 테마 쓰는 사람에게: **홈은 요약이 null 이 아닐 때만 블록을 그리고, 빈 자리나 제목을 남기지 않는다.** 로딩 중, 실패, 빈 목록은 모두 `null` 이다(에러 박스 없음). 운영진이 내용을 올리면 코드 수정 없이 나타난다.
+
+| `blocks.*` | 요약 함수 (`summaries.ts`) | 반환 | 없을 때(null) |
+|---|---|---|---|
+| `albums` | `summarizeAlbums(albums, max=6)` | `{ photos: {albumId, photoId, title, to}[], photoTotal } \| null` (`photoUrl(photoId,'thumb')` 로 그림) | 사진(표지)이 있는 공개 앨범이 없음 |
+| `records` | `summarizeRecords(overview, max=3)` | `{ total, latest: {id,title,date,kind}[], to } \| null` | 기록 0건 |
+| `cohorts` | `summarizeCohorts(cards)` | `{ oldest, newest, generations, members, to } \| null` (개인 이름 없음) | 부원이 있는 기수가 없음 |
+| `hackathon` | `summarizeHackathon(events)` | `{ id, title, state, status, to } \| null` (가장 최근 대회) | 대회 없음 |
+| `sponsors` | `summarizeSponsors(groups)` | `{ count, sponsors: {name, logoUrl, href}[], to } \| null` (`logoUrl` 은 `sponsorImageSrc` 로) | 보이는 후원사 없음 |
+| `notices` | `summarizeNotices(list, max=2)` | `{ id, title, date, to }[] \| null` | 공개 공지 없음 |
+
+데이터 출처는 모두 게스트가 읽는 공개 API(`/api/albums`, `/api/records`, `/api/cohorts`, `/api/hackathon/events`, `/api/sponsors`, `/api/notices`). 임원·행사·월간 일정은 로그인이 필요해 키트에 없다.
+
 ## 소유자 피드백에서 온 규칙 (어기면 되돌린다)
 
 1. 진짜 데이터만. 없는 값은 만들지 말고 "없음"을 말하거나 뺀다. 가짜 수치, 가짜 활동, 가짜 앱 금지.
