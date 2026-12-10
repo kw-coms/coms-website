@@ -106,10 +106,13 @@ public class EligibleMemberService {
     }
 
     /**
-     * 리크루팅 합격자를 명부로 옮긴다. 지원서 이메일도 명부 이메일로 넣어, 합격자가 그 이메일로
-     * 가입하면 회장 승인 없이 바로 계정이 생긴다. 다만 명부 행에 이미 이메일이 있거나, 다른 명부
-     * 행이나 회원이 같은 주소를 쓰거나, 가입에 쓸 수 없는 주소(형식 오류, ASCII 밖 글자)면 넣지 않는다.
-     * 그런 주소가 명부에 들어가면 그 사람은 그 주소로만 가입할 수 있는데 그 주소로는 가입할 수 없다.
+     * 리크루팅 합격자를 명부로 옮긴다. 이 학번의 명부 행을 새로 만들 때만 지원서 이메일도 명부
+     * 이메일로 넣어, 합격자가 그 이메일로 가입하면 회장 승인 없이 바로 계정이 생긴다.
+     * 이미 있던 명부 행의 이메일은 그대로 둔다(비어 있으면 비운 채로 회장 승인을 거친다). 지원서는
+     * 남의 학번으로도 낼 수 있어서, 그러지 않으면 지원자의 주소가 기존 회원의 명부 행에 묶인다.
+     * 다른 명부 행이나 회원이 같은 주소를 쓰거나, 가입에 쓸 수 없는 주소(형식 오류, ASCII 밖
+     * 글자)여도 넣지 않는다. 그런 주소가 명부에 들어가면 그 사람은 그 주소로만 가입할 수 있는데
+     * 그 주소로는 가입할 수 없다.
      */
     public void addAcceptedRecruit(String studentId, String name, String generation, String phone,
                                    String department, String email, Member.Role initialRole) {
@@ -128,11 +131,8 @@ public class EligibleMemberService {
             return null;
         }
         String normalizedStudentId = normalize(studentId);
-        boolean rowHasEmail = eligibleMemberRepository.findByStudentId(normalizedStudentId)
-                .map(EligibleMember::getEmail)
-                .filter(existing -> !existing.isBlank())
-                .isPresent();
-        if (rowHasEmail || memberRepository.findByEmailIgnoreCase(candidate).isPresent()
+        if (eligibleMemberRepository.findByStudentId(normalizedStudentId).isPresent()
+                || memberRepository.findByEmailIgnoreCase(candidate).isPresent()
                 || eligibleMemberRepository.emailUsedByAnotherRow(candidate, normalizedStudentId)) {
             return null;
         }
