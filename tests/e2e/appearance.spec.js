@@ -27,8 +27,10 @@ test('home layout switches independently of the site theme and survives reload',
   await expect(page.locator('.scenes-main')).toBeVisible()
   await dialog(page).getByRole('radiogroup', { name: '사이트 테마' }).getByRole('radio', { name: '청사진' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-appearance-theme', 'blueprint')
+  // The blueprint theme has its own scroll home (the drawing set) instead of the shared scenes.
+  await expect(page.locator('.bp-scroll')).toBeVisible()
   await page.reload()
-  await expect(page.locator('.scenes-main')).toBeVisible()
+  await expect(page.locator('.bp-scroll')).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('data-appearance-theme', 'blueprint')
   await openFromFooter(page)
   await layouts.getByRole('radio', { name: '한눈에 보기' }).click()
@@ -186,13 +188,14 @@ test.describe('desktop popover', () => {
     await expect(intro.locator('.home-mode-action-icon')).toBeVisible()
     expect((await bounds(graphic)).bottom).toBeLessThanOrEqual((await bounds(intro)).top)
 
-    await choose('청사진')
-    await expect(marker('blueprint')).toBeVisible()
-    await expect(opening.locator('.home-mode-blueprint-note')).toBeVisible()
-    expect((await bounds(graphic)).x).toBeLessThan((await bounds(wordmark)).x)
     await dialog(page).getByRole('button', { name: '화면 설정 닫기' }).click()
     await intro.click()
     await expect(page.locator('#about')).toBeInViewport()
+
+    // Blueprint no longer shares the scenes opening: it draws its own scroll home.
+    await openFromFooter(page)
+    await choose('청사진')
+    await expect(page.locator('.bp-scroll h1')).toBeVisible()
   })
 
   test('site theme stays selected across pages and remembers its own accent', async ({ page }) => {
