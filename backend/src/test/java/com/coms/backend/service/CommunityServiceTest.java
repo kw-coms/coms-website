@@ -228,7 +228,7 @@ class CommunityServiceTest {
                 null
         );
 
-        assertThat(updated.authorStudentId()).isEqualTo(author.getStudentId());
+        assertThat(updated.authorProfileId()).isEqualTo(author.getProfileId());
         assertThat(updated.authorName()).isEqualTo("원작성자");
         assertThat(updated.authorDisplayName()).isEqualTo("59기 원작성자");
         assertThat(updated.authorAdmin()).isFalse();
@@ -294,7 +294,7 @@ class CommunityServiceTest {
         var afterEdit = communityService.get(viewer.getStudentId(), created.id());
         assertThat(afterEdit.authorName()).isEqualTo(originalAnonDisplay);
         assertThat(afterEdit.anonymousName()).isEqualTo("반고닉");
-        assertThat(afterEdit.authorStudentId()).isNull();
+        assertThat(afterEdit.authorProfileId()).isNull();
         CommunityPost persisted = communityPostRepository.findById(created.id()).orElseThrow();
         assertThat(persisted.getAuthorStudentId()).isEqualTo(author.getStudentId());
         assertThat(persisted.getAnonymousName()).isEqualTo("반고닉");
@@ -800,8 +800,11 @@ class CommunityServiceTest {
         assertThat(visibleToMember.authorName()).doesNotContain("118.235");
         assertThat(visibleToMember.authorDisplayName()).isEqualTo("반고닉(1e83)");
         assertThat(visibleToMember.anonymousName()).isEqualTo("반고닉");
-        assertThat(visibleToMember.authorStudentId()).isNull();
+        assertThat(visibleToMember.authorProfileId()).isNull();
         assertThat(visibleToAdmin.authorDisplayName()).contains("작성자");
+        // Staff still see who wrote it in the name, but never get a profile link to follow on an anonymous post.
+        assertThat(visibleToAdmin.authorProfileId()).isNull();
+        assertThat(visibleToAdmin.mine()).isFalse();
     }
 
     @Test

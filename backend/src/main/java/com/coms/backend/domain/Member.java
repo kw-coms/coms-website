@@ -14,6 +14,10 @@ public class Member {
     @Column(name = "student_id", unique = true, nullable = false)
     private String studentId;
 
+    /** The public address of the profile; random, not derived from anything else (see ProfileIds). */
+    @Column(name = "profile_id", unique = true, nullable = false, length = 10, updatable = false)
+    private String profileId;
+
     @Column(nullable = false)
     private String name;
 
@@ -101,6 +105,12 @@ public class Member {
     }
 
     public Long getId() { return id; }
+    @jakarta.persistence.PrePersist
+    void assignProfileId() {
+        if (profileId == null) profileId = ProfileIds.random();
+    }
+
+    public String getProfileId() { return profileId; }
     public String getStudentId() { return studentId; }
     public void setStudentId(String studentId) { this.studentId = studentId; }
     public String getName() { return name; }

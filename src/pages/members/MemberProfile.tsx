@@ -1,5 +1,5 @@
 import MemberAwards from '../../features/records/MemberAwards'
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Award, BookOpen, ChevronRight, Code2, FileText, Flag, MessageSquare, Pencil, ThumbsUp, Users } from 'lucide-react'
@@ -7,9 +7,9 @@ import PageHeading from '../../components/PageHeading'
 import { Skeleton, SkeletonGroup } from '../../components/common/Skeleton'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { getMemberReputation, listPostsByAuthor } from '../../services/communityApi'
-import { getMemberProfile, getMemberSolves, type MemberProfile as Profile } from '../../services/memberProfileApi'
+import { getMemberProfile, getMemberSolves, resolveProfileId, type MemberProfile as Profile } from '../../services/memberProfileApi'
 import { queryKeys } from '../../services/queryKeys'
-import { badgeLabel, isSafeLink, linkDisplay, linkTypeOption } from '../../utils/memberProfile'
+import { badgeLabel, isSafeLink, linkDisplay, linkTypeOption, memberProfilePath, PROFILE_ID_PATTERN } from '../../utils/memberProfile'
 import { findStudy } from '../study/studies'
 import { JUDGE_TIER_FAMILIES, judgeTier } from '../study/exercises/judgeTiers'
 import { JudgeTierBadge } from '../study/exercises/JudgeTierBadge'
@@ -45,18 +45,35 @@ const TIER_FAMILIES = [...JUDGE_TIER_FAMILIES.slice(1), JUDGE_TIER_FAMILIES[0]]
 
 const shortDate = (value: string | number) => new Date(value).toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' })
 
+/**
+ * /members/:profileId. An old link carries a student id instead (/members/2026…): it is swapped for the profile id the
+ * server gives back, and the address in the bar is replaced, so the student id does not stay in the history.
+ */
 export default function MemberProfile() {
-  const { studentId = '' } = useParams()
+  const { profileId: address = '' } = useParams()
+  const navigate = useNavigate()
+  const isProfileId = PROFILE_ID_PATTERN.test(address)
+  const legacy = useQuery({
+    queryKey: ['members', 'profile-id', address],
+    queryFn: () => resolveProfileId(address),
+    enabled: Boolean(address) && !isProfileId,
+    retry: false,
+    staleTime: Infinity,
+  })
+  useEffect(() => {
+    if (legacy.data) navigate(memberProfilePath(legacy.data), { replace: true })
+  }, [legacy.data, navigate])
+  const profileId = isProfileId ? address : ''
   const profileQuery = useQuery({
-    queryKey: queryKeys.members.profile(studentId),
-    queryFn: () => getMemberProfile(studentId),
-    enabled: Boolean(studentId),
+    queryKey: queryKeys.members.profile(profileId),
+    queryFn: () => getMemberProfile(profileId),
+    enabled: Boolean(profileId),
     retry: false,
   })
   const profile = profileQuery.data
   useDocumentTitle(profile?.name)
 
-  if (profileQuery.isPending) {
+  if (isProfileId ? profileQuery.isPending : legacy.isPending || Boolean(legacy.data)) {
     return (
       <div className="member-profile min-w-0">
         <SkeletonGroup label="회원 프로필을 불러오는 중">
@@ -70,11 +87,13 @@ export default function MemberProfile() {
     )
   }
   if (!profile) {
-    const missing = (profileQuery.error as { status?: number } | null)?.status === 404
+    const failed = isProfileId ? profileQuery.error : legacy.error
+    const missing = !failed || (failed as { status?: number }).status === 404
     return (
       <div className="member-profile min-w-0">
         <PageHeading className={titleClass}>{missing ? '회원을 찾을 수 없습니다.' : '프로필을 불러오지 못했습니다.'}</PageHeading>
-        <p className="mt-3 text-lg leading-relaxed text-[var(--app-muted)]">{missing ? '학번이 바뀌었거나 탈퇴한 회원일 수 있어요.' : '잠시 후 다시 시도해 주세요.'}</p>
+        <p className="mt-3 text-lg leading-relaxed text-[var(--app-muted)]">{missing ? '주소가 바뀌었거나 탈퇴한 회원일 수 있어요.' : '잠시 후 다시 시도해 주세요.'}</p>
+        {!missing && <button type="button" className={`${secondaryButtonClass} mt-6 mr-3`} onClick={() => void (isProfileId ? profileQuery.refetch() : legacy.refetch())}>다시 시도</button>}
         <Link to="/community" className={`${secondaryButtonClass} mt-6`}>커뮤니티로 가기</Link>
       </div>
     )
@@ -86,13 +105,13 @@ export default function MemberProfile() {
       <StatsStrip profile={profile} />
       <BadgeShelf profile={profile} />
       <div className="grid gap-4 lg:grid-cols-2">
-        <AlgorithmSection studentId={profile.studentId} mine={profile.mine} />
+        <AlgorithmSection profileId={profile.profileId} mine={profile.mine} />
         <CtfSection profile={profile} />
         <StudySection profile={profile} />
-        <CommunitySection studentId={profile.studentId} />
+        <CommunitySection profileId={profile.profileId} />
       </div>
-      <MemberAwards studentId={profile.studentId} className="mt-4" />
-      <div className="mt-4"><PostsSection studentId={profile.studentId} mine={profile.mine} /></div>
+      <MemberAwards profileId={profile.profileId} className="mt-4" />
+      <div className="mt-4"><PostsSection profileId={profile.profileId} mine={profile.mine} /></div>
     </div>
   )
 }
@@ -108,10 +127,10 @@ function ProfileHeader({ profile }: { profile: Profile }) {
   const links = profile.links.filter((link) => isSafeLink(link.type, link.url))
   const background = profile.background ?? { id: 'bg:plain', artKey: 'bg:plain', imageUrl: null }
   return (
-    // A cover from the equipped background, the photo over its lower edge, then who the member is in a few lines.
+    // A cover from the equipped background (a ratio, not pixels, so the box is reserved at every width and most of the 3:1 art shows), the photo over its lower edge, then who the member is in a few lines.
     <header className="member-hero mb-4 overflow-hidden rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)]"
       aria-labelledby="member-profile-name" data-profile-color={profile.color} data-background={background.id}>
-      <ProfileBackground artKey={background.artKey} imageUrl={background.imageUrl ? apiUrl(background.imageUrl) : null} eager className="member-hero-cover h-[100px] w-full sm:h-[140px]" />
+      <ProfileBackground artKey={background.artKey} imageUrl={background.imageUrl ? apiUrl(background.imageUrl) : null} eager className="member-hero-cover aspect-[5/2] max-h-[260px] w-full sm:aspect-[7/2] lg:aspect-[9/2]" />
       <div className="px-4 pb-4 sm:px-6 sm:pb-5">
         <div className="-mt-10 flex items-end justify-between gap-3 sm:-mt-12">
           <ProfileAvatar name={profile.name} color={profile.color} size="lg" src={profile.avatar?.large}
@@ -179,13 +198,13 @@ function ProfileHeader({ profile }: { profile: Profile }) {
 /** Four numbers in one row: what the sections below explain. Each comes from a query those sections share. */
 function StatsStrip({ profile }: { profile: Profile }) {
   const solves = useQuery({
-    queryKey: queryKeys.members.solves(profile.studentId),
-    queryFn: ({ signal }) => getMemberSolves(profile.studentId, signal),
+    queryKey: queryKeys.members.solves(profile.profileId),
+    queryFn: ({ signal }) => getMemberSolves(profile.profileId, signal),
     retry: false,
   })
   const reputation = useQuery({
-    queryKey: queryKeys.community.reputation(profile.studentId),
-    queryFn: () => getMemberReputation(profile.studentId),
+    queryKey: queryKeys.community.reputation(profile.profileId),
+    queryFn: () => getMemberReputation(profile.profileId),
   })
   const stats = [
     { label: '알고리즘 해결', value: solves.data?.solved.length },
@@ -284,11 +303,11 @@ function Empty({ mine, text, action, to }: { mine: boolean; text: string; action
   )
 }
 
-function AlgorithmSection({ studentId, mine }: { studentId: string; mine: boolean }) {
+function AlgorithmSection({ profileId, mine }: { profileId: string; mine: boolean }) {
   const catalog = useNumberedCatalog()
   const solvesQuery = useQuery({
-    queryKey: queryKeys.members.solves(studentId),
-    queryFn: ({ signal }) => getMemberSolves(studentId, signal),
+    queryKey: queryKeys.members.solves(profileId),
+    queryFn: ({ signal }) => getMemberSolves(profileId, signal),
     retry: false,
   })
   const byNumber = useMemo(() => new Map(catalog.map((entry) => [entry.number, entry.problem])), [catalog])
@@ -415,10 +434,10 @@ function StudySection({ profile }: { profile: Profile }) {
   )
 }
 
-function CommunitySection({ studentId }: { studentId: string }) {
+function CommunitySection({ profileId }: { profileId: string }) {
   const reputationQuery = useQuery({
-    queryKey: queryKeys.community.reputation(studentId),
-    queryFn: () => getMemberReputation(studentId),
+    queryKey: queryKeys.community.reputation(profileId),
+    queryFn: () => getMemberReputation(profileId),
   })
   const reputation = reputationQuery.data
   const breakdown = reputation?.breakdown ?? {}
@@ -451,13 +470,13 @@ function CommunitySection({ studentId }: { studentId: string }) {
   )
 }
 
-function PostsSection({ studentId, mine }: { studentId: string; mine: boolean }) {
+function PostsSection({ profileId, mine }: { profileId: string; mine: boolean }) {
   const navigate = useNavigate()
   const bookmarkMutation = useBookmarkMutation()
   const postsQuery = useQuery({
-    queryKey: queryKeys.community.byAuthor(studentId),
+    queryKey: queryKeys.community.byAuthor(profileId),
     queryFn: async () => {
-      const result = await listPostsByAuthor(studentId)
+      const result = await listPostsByAuthor(profileId)
       return Array.isArray(result) ? result : []
     },
   })

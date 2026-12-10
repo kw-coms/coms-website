@@ -15,8 +15,7 @@
         "name": "permissions.csv",
         "content": "token,purpose,granted\r\nphoto_choice,photo_picker,true\r\ncamera_live,camera,true\r\nphoto_denied,photo_picker,false\r\n"
       }
-    ],
-    "answerDigest": "4230a8105b129b2072838234ea146cd568e39d537ccef9711d60d919072cfd8a"
+    ]
   },
   {
     "id": "app-local-secret-check",
@@ -34,8 +33,7 @@
         "name": "storage.csv",
         "content": "token,sensitivity,encrypted\r\nsession_review,credential,false\r\ntheme_ok,preference,false\r\nsession_safe,credential,true\r\n"
       }
-    ],
-    "answerDigest": "704a4af5a8f81b5840bde836c803316162fdc7ceef33004d2df887e0659a7406"
+    ]
   },
   {
     "id": "app-offline-ack",
@@ -53,8 +51,7 @@
         "name": "queue.csv",
         "content": "token,acked,failed\r\njob_ready,true,false\r\njob_pending,false,false\r\njob_failed,true,true\r\n"
       }
-    ],
-    "answerDigest": "14704db3d9de449e24a4117a5f37bd762dfe839641ad7f7d7980b337a0a89c16"
+    ]
   },
   {
     "id": "app-backup-visibility",
@@ -72,8 +69,7 @@
         "name": "backups.csv",
         "content": "token,contains_personal,approved\r\ntemplate_backup,false,true\r\nroster_backup,true,true\r\ndraft_backup,false,false\r\n"
       }
-    ],
-    "answerDigest": "f72a09aee12d2632915f2a05be29113f18d887a6beba64354bc0d6ab18c43aff"
+    ]
   },
   {
     "id": "app-notification-consent",
@@ -91,8 +87,7 @@
         "name": "consents.csv",
         "content": "token,purpose,consent\r\nevent_alert,event,granted\r\nevent_off,event,withdrawn\r\nnotice_alert,notice,granted\r\n"
       }
-    ],
-    "answerDigest": "4e1d14aeeb6c7e44056a836b33fd7aaf8f35553144b7eeaabe680c88819cc657"
+    ]
   },
   {
     "id": "app-manifest-component",
@@ -110,8 +105,7 @@
         "name": "manifest.csv",
         "content": "token,exported,review\r\nshare_reviewed,true,approved\r\nshare_pending,true,pending\r\ninternal_reviewed,false,approved\r\n"
       }
-    ],
-    "answerDigest": "6713cbb4cdb3ad4291da3e8c6bddf799561f37089822c188040b0ae041b04cab"
+    ]
   },
   {
     "id": "app-schema-upgrade",
@@ -129,8 +123,7 @@
         "name": "files.csv",
         "content": "token,schema,migration\r\ndata_old,3,complete\r\ndata_latest,4,complete\r\ndata_partial,5,pending\r\n"
       }
-    ],
-    "answerDigest": "9d03dbcfea95e3add414bedd5a69dc03df6263c13556fd38bc5b5855aea00724"
+    ]
   },
   {
     "id": "app-sync-retry",
@@ -148,8 +141,7 @@
         "name": "attempts.csv",
         "content": "job_id,token,acked\r\nj1,job_one,false\r\nj1,job_one,true\r\nj2,job_two,false\r\nj3,job_three,true\r\n"
       }
-    ],
-    "answerDigest": "45c80d33534292402a61fc4ecedecc68297ffa195acfac98856e565ff1d3f65b"
+    ]
   },
   {
     "id": "app-screen-restore",
@@ -167,8 +159,7 @@
         "name": "state.csv",
         "content": "field_token,value,persisted\r\ntab_materials,materials,true\r\ndraft_materials,materials,false\r\ntab_home,home,true\r\n"
       }
-    ],
-    "answerDigest": "8c32be01d8c05fcaae8e69554afdfd123399ab981640af1c869d3b5bca39754b"
+    ]
   },
   {
     "id": "app-release-gate",
@@ -186,8 +177,7 @@
         "name": "builds.csv",
         "content": "token,review,smoke,signing\r\nbuild_good,approved,pass,valid\r\nbuild_failed,approved,fail,valid\r\nbuild_unsigned,approved,pass,invalid\r\n"
       }
-    ],
-    "answerDigest": "a016dda14356136a72bd0ffd0ae1b2854a36d237ad140d4dba50d3760cd784c5"
+    ]
   },
   {
     "id": "app-permission-timeline",
@@ -205,8 +195,7 @@
         "name": "history.csv",
         "content": "token,permission_id,utc,state\r\nnotify_old,notifications,10:00,granted\r\nnotify_latest,notifications,10:18,granted\r\ncamera_new,camera,10:19,granted\r\n"
       }
-    ],
-    "answerDigest": "64ee296a12b3b4b49e68f1680d3395383bef77c2b579212a04c055ca69c68315"
+    ]
   },
   {
     "id": "app-device-queue-join",
@@ -232,8 +221,7 @@
         "name": "approvals.csv",
         "content": "device_id,state\r\nd1,granted\r\nd2,granted\r\nd3,granted\r\n"
       }
-    ],
-    "answerDigest": "0d79d35fed18d4380fbb75d5fee7e5ca5b9ec5c55a1779c8cf0f401c0823c6f6"
+    ]
   },
   {
     "id": "app-backup-restore-order",
@@ -251,8 +239,7 @@
         "name": "backups.csv",
         "content": "token,backup_utc,valid,restore_check\r\ncopy_early,2026-12-01T10:00Z,true,pass\r\ncopy_latest,2026-12-03T10:00Z,true,pass\r\ncopy_bad,2026-12-04T10:00Z,false,pass\r\n"
       }
-    ],
-    "answerDigest": "2ee58522d284a01021dbe54f45655d5b0ad77e52d0b0629f8085d1f3034933cd"
+    ]
   },
   {
     "id": "app-multi-version-policy",
@@ -270,8 +257,7 @@
         "name": "policy.csv",
         "content": "token,version,consent_version,retention_days\r\npolicy_match,2,2,30\r\npolicy_old,1,2,30\r\npolicy_long,2,2,60\r\n"
       }
-    ],
-    "answerDigest": "0d2b146371755a1bd34f53576f8855ab38ad5f05630f60db002c451a539aeaf0"
+    ]
   },
   {
     "id": "app-activity-restore",
@@ -293,8 +279,7 @@
         "name": "server.csv",
         "content": "item,acked\r\na,false\r\nb,true\r\nc,true\r\n"
       }
-    ],
-    "answerDigest": "da59497190766325204f30993fb7cab42016b3703552291b78737bf69a5b81e1"
+    ]
   },
   {
     "id": "app-consent-revocation",
@@ -316,7 +301,6 @@
         "name": "consents.csv",
         "content": "owner,utc,consent\r\na,2026-12-07T10:00Z,granted\r\na,2026-12-07T11:00Z,withdrawn\r\nb,2026-12-07T11:30Z,granted\r\nc,2026-12-07T11:00Z,withdrawn\r\n"
       }
-    ],
-    "answerDigest": "827cfc4b1c0180cd089cb5dc1d979c3fa6953c74d627aa9f46b2354c5ca58833"
+    ]
   }
 ]

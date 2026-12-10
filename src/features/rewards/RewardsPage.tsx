@@ -73,7 +73,7 @@ export default function RewardsPage() {
           <p className="mt-1 text-sm text-[var(--app-muted)]">활동하면 배지와 프로필 배경이 열려요. 대표 배지 {MAX_FEATURED}개와 배경 1개를 프로필에 걸 수 있어요.</p>
         </div>
         {user?.studentId && (
-          <Link to={memberProfilePath(user.studentId)} className="apple-action-secondary inline-flex h-9 items-center px-3.5 text-[13px]">내 프로필 보기</Link>
+          <Link to={memberProfilePath(user.profileId)} className="apple-action-secondary inline-flex h-9 items-center px-3.5 text-[13px]">내 프로필 보기</Link>
         )}
       </header>
 
@@ -139,7 +139,7 @@ function Equipped({ data }: { data: MyRewards }) {
     <section aria-label="프로필에 건 보상" className="relative mb-4 overflow-hidden rounded-lg border border-[var(--app-hairline)]">
       <ProfileBackground artKey={background?.artKey ?? 'bg:plain'} imageUrl={background?.imageUrl ? apiUrl(background.imageUrl) : null} eager className="absolute inset-0" />
       {/* Opaque where the text is (left), clear on the right where the art's subject sits. */}
-      <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 bg-[linear-gradient(to_right,var(--app-surface)_0%,color-mix(in_srgb,var(--app-surface)_92%,transparent)_55%,color-mix(in_srgb,var(--app-surface)_25%,transparent)_100%)] px-4 py-3">
+      <div className="relative flex min-h-24 flex-wrap items-center gap-x-4 gap-y-2 sm:min-h-[132px] bg-[linear-gradient(to_right,var(--app-surface)_0%,color-mix(in_srgb,var(--app-surface)_92%,transparent)_55%,color-mix(in_srgb,var(--app-surface)_25%,transparent)_100%)] px-4 py-3">
         <p className="text-sm font-bold text-[var(--app-text)]">배경 <span className="font-semibold text-[var(--app-muted)]">{background?.name ?? '기본'}</span></p>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="text-sm font-bold text-[var(--app-text)]">대표 배지</span>

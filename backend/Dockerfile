@@ -33,8 +33,13 @@ WORKDIR /app
 # gid 101 on purpose: the study runner's socket (/run/coms-study/run.sock, mode 0660) belongs to group 101, and the
 # app asks it how many algorithm problems a member solved. su-exec drops docker's group_add, so the app user's own
 # group has to be 101. If the base image ever takes gid 101, this line fails the build instead of failing silently.
+# BACKUP_READ_GID: spring also joins a dedicated group that may read the daily DB dumps (read-only mount in
+# docker-compose.yml) for the encrypted backup mail. Baked in because su-exec drops group_add. It is the same
+# value scripts/db-backup.sh chgrps the dumps to (COMS_BACKUP_READ_GID); changing it means rebuilding the image.
+ARG BACKUP_READ_GID=23117
 RUN apk add --no-cache su-exec && \
-    addgroup -S -g 101 spring && adduser -S spring -G spring
+    addgroup -S -g 101 spring && adduser -S spring -G spring && \
+    addgroup -S -g "$BACKUP_READ_GID" backupread && addgroup spring backupread
 
 COPY --from=build /app/build/libs/*.jar app.jar
 COPY entrypoint.sh /entrypoint.sh

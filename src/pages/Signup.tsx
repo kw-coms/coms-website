@@ -1,6 +1,6 @@
 import PageHeading from '../components/PageHeading'
 import { useState } from 'react'
-import { CheckCircle2, Mail, Send, UserRound } from 'lucide-react'
+import { CheckCircle2, Hourglass, Mail, Send, UserRound } from 'lucide-react'
 import { signupUser } from '../services/authApi'
 import { EmailVerifyStep } from '../components/EmailVerifyStep'
 import { PASSWORD_PATTERN, PASSWORD_TOO_LONG_MESSAGE, isPasswordTooLong } from '../utils/passwordPolicy'
@@ -173,12 +173,45 @@ function normalizeGraduateValue(value) {
   return value.trim().replace(/[^0-9]/g, '')
 }
 
+// The attempt token the signup start returned. Confirm, resend and resubmitting the form must present
+// it, so nobody else who knows the 학번 can touch the signup. It is kept for this tab only
+// (sessionStorage, never localStorage or a URL) so a reload during the code step does not shut the
+// person out of their own signup, and dropped once the signup is finished or the server says it is gone.
+const ATTEMPT_STORAGE_KEY = 'kwcoms-signup-attempt:v1'
+
+type SignupAttempt = { studentId: string, email: string, token: string }
+
+function readStoredAttempt(): SignupAttempt | null {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(ATTEMPT_STORAGE_KEY) || 'null')
+    return saved?.token && saved?.studentId ? saved : null
+  } catch {
+    return null
+  }
+}
+
+function storeAttempt(attempt: SignupAttempt | null) {
+  try {
+    if (attempt) window.sessionStorage.setItem(ATTEMPT_STORAGE_KEY, JSON.stringify(attempt))
+    else window.sessionStorage.removeItem(ATTEMPT_STORAGE_KEY)
+  } catch {
+    // Storage blocked: the token still lives in memory for this page.
+  }
+}
+
 export default function Signup({ onBack }: { onBack: () => void }) {
-  const [step, setStep] = useState('form')
+  const [storedAttempt] = useState(readStoredAttempt)
+  // A reload during the code step comes back to the code step.
+  const [step, setStep] = useState(storedAttempt ? 'verify' : 'form')
   useScrollReveal([step])
   const [signupType, setSignupType] = useState(CURRENT_SIGNUP)
-  const [signedUpStudentId, setSignedUpStudentId] = useState('')
-  const [signedUpEmail, setSignedUpEmail] = useState('')
+  const [signedUpStudentId, setSignedUpStudentId] = useState(storedAttempt?.studentId || '')
+  const [signedUpEmail, setSignedUpEmail] = useState(storedAttempt?.email || '')
+  const [attempt, setAttempt] = useState<SignupAttempt | null>(storedAttempt)
+  const saveAttempt = (next: SignupAttempt | null) => {
+    setAttempt(next)
+    storeAttempt(next)
+  }
   const [form, setForm] = useState(initialForm)
   const [selectedInterests, setSelectedInterests] = useState([])
   const [otherInterest, setOtherInterest] = useState('')
@@ -282,8 +315,12 @@ export default function Signup({ onBack }: { onBack: () => void }) {
         phone: form.phone.trim(),
         aspiration: isCurrentSignup ? form.aspiration.trim() : null,
         interests: isCurrentSignup ? buildInterestsString() : null,
+        // Only for the same 학번 (a 졸업생 form has none; the server ignores a token that is not its own).
+        attemptToken: attempt && (!studentId || attempt.studentId === studentId) ? attempt.token : null,
       })
-      setSignedUpStudentId(result.studentId || studentId || email)
+      const signedUpId = result.studentId || studentId || email
+      saveAttempt(result.attemptToken ? { studentId: signedUpId, email, token: result.attemptToken } : null)
+      setSignedUpStudentId(signedUpId)
       setSignedUpEmail(email)
       setStep('verify')
     } catch (err) {
@@ -300,9 +337,11 @@ export default function Signup({ onBack }: { onBack: () => void }) {
     ? '이메일 인증을 완료하면 계정이 생성됩니다.'
     : step === 'done'
       ? '인증이 완료되어 계정이 생성되었습니다.'
-      : isGraduateSignup
-        ? '졸업생 명부 인증 정보를 확인한 뒤 이메일 인증으로 계정을 생성합니다.'
-        : "COM's 명부 정보를 확인한 뒤 이메일 인증으로 계정을 생성합니다."
+      : step === 'awaiting'
+        ? '이메일 인증이 끝났고, 운영진 확인을 기다리고 있습니다.'
+        : isGraduateSignup
+          ? '졸업생 명부 인증 정보를 확인한 뒤 이메일 인증으로 계정을 생성합니다.'
+          : "COM's 명부 정보를 확인한 뒤 이메일 인증으로 계정을 생성합니다."
 
   return (
     <div className="w-full min-w-0 space-y-4 text-[var(--app-text)]">
@@ -475,12 +514,24 @@ export default function Signup({ onBack }: { onBack: () => void }) {
               <EmailVerifyStep
                 studentId={signedUpStudentId}
                 email={signedUpEmail}
-                onDone={() => setStep('done')}
+                attemptToken={attempt?.token}
+                onDone={(result) => {
+                  saveAttempt(null)
+                  setStep(result.awaitingApproval ? 'awaiting' : 'done')
+                }}
+                onAttemptInvalid={(message) => {
+                  // The signup was replaced or has expired: back to the form, which submits a new one.
+                  saveAttempt(null)
+                  setError(message)
+                  setStep('form')
+                }}
               />
-              {/* The form keeps its values, and submitting it again replaces the pending signup and
-                  mails a fresh code. That is the only way to correct a mistyped address, and the
-                  only recovery once the server has dropped the pending signup (five wrong codes,
-                  or an expired one): from then on "코드 재전송" answers OK and sends nothing. */}
+              {/* The form keeps its values, and submitting it again edits the pending signup and
+                  mails a fresh code. That is the way to correct a mistyped address. The server only
+                  accepts it with this browser's attempt token (or, for a roster row with an email, a
+                  new signup to that same inbox, which gets a new token), so someone else who knows the
+                  학번 cannot replace it. Wrong or expired codes keep the signup: "코드 재전송" mails a
+                  new one, up to a limit per signup, which lives one hour from the first submission. */}
               <p className="text-center text-sm text-[var(--theme-body-muted)]">
                 이메일 주소를 잘못 입력했거나 인증코드가 계속 맞지 않나요?{' '}
                 <button
@@ -491,6 +542,26 @@ export default function Signup({ onBack }: { onBack: () => void }) {
                   가입 정보 수정 후 다시 제출
                 </button>
               </p>
+            </div>
+          )}
+
+          {step === 'awaiting' && (
+            <div className="space-y-5 text-center" role="status">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]">
+                <Hourglass size={30} />
+              </div>
+              <p className="text-base font-semibold text-[var(--app-accent-text)]">이메일 인증이 끝났고, 운영진 확인을 기다리고 있습니다.</p>
+              <div className="space-y-2 text-left text-sm leading-6 text-[var(--app-muted)]">
+                <p>명부에 등록된 이메일이 없어서, 운영진이 명부와 가입 정보를 맞춰 본 뒤 계정을 열어 드립니다. 확인이 끝나면 가입한 이메일로 알려 드리고, 그때부터 로그인할 수 있습니다.</p>
+                <p>그동안 동아리 소개와 활동 같은 공개 페이지는 로그인 없이 볼 수 있습니다. 며칠이 지나도 소식이 없으면 운영진에게 이름과 학번을 알려 주세요.</p>
+              </div>
+              <button
+                type="button"
+                onClick={onBack}
+                className="apple-action-secondary inline-flex w-full items-center justify-center px-4 py-3 text-base"
+              >
+                로그인 화면으로 돌아가기
+              </button>
             </div>
           )}
 
@@ -535,7 +606,7 @@ export default function Signup({ onBack }: { onBack: () => void }) {
             </div>
 
             <p className="text-xs leading-5 text-[var(--app-subtle)]">
-              이메일 인증 전에는 계정이 생성되지 않아 로그인할 수 없습니다. 인증코드를 확인하면 계정이 생성되고 로그인할 수 있습니다.
+              이메일 인증 전에는 계정이 생성되지 않아 로그인할 수 없습니다. 인증코드를 확인하면 계정이 생성되고 로그인할 수 있습니다. 명부에 이메일이 등록되어 있지 않으면 운영진이 본인인지 확인한 뒤 계정이 생성됩니다.
             </p>
           </aside>
         </div>

@@ -117,8 +117,9 @@ class StudyAttendanceIntegrationTest {
         AttendanceRecord record = attendanceRecords.findBySessionIdAndStudentId(linked.getId(), APPROVED).orElseThrow();
         assertThat(record.getStatus()).isEqualTo(AttendanceRecord.Status.PRESENT);
         assertThat(record.getSource()).isEqualTo(AttendanceRecord.Source.CODE);
+        // These accounts have no stored generation and no admission year in their ids: the name stands alone.
         mvc.perform(get("/api/study-groups/" + groupId + "/attendance/rates").cookie(cookie(LEADER)))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].studentId").isNotEmpty()).andExpect(jsonPath("$[0].generation").doesNotExist());
     }
 
     @Test void genericAttendanceCannotRevealOrDeleteStudyRound() throws Exception {

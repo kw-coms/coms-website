@@ -1,5 +1,7 @@
 package com.coms.backend.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -8,7 +10,8 @@ public record AttendanceDetailResponse(
         AttendanceSessionResponse session,
         List<Attendee> attendees
 ) {
-    /** One check-in. Names only; no student id is sent. */
-    public record Attendee(String name, LocalDateTime checkedAt) {
+    /** One check-in; the profile id and generation let the name open the profile. */
+    public record Attendee(String name, LocalDateTime checkedAt, String profileId,
+                           @JsonInclude(JsonInclude.Include.NON_NULL) String generation) {
     }
 }

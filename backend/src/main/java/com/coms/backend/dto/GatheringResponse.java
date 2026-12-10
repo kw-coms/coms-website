@@ -1,5 +1,7 @@
 package com.coms.backend.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.time.LocalDateTime;
 
 /**
@@ -21,6 +23,9 @@ public record GatheringResponse(
         boolean full,
         int participantCount,
         boolean joined,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        /** Who opened it: the profile id for the link and the "60기 홍길동" name tag; both are what the profile page shows. */
+        String creatorProfileId,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String creatorGeneration
 ) {
 }

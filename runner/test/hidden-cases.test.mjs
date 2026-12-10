@@ -98,14 +98,23 @@ test('the committed bank loads and every recipe regenerates its recorded inputs'
   }
 });
 
-test('reference solutions stay out of the image and every recipe has one', async () => {
+test('reference solutions stay out of the image and the repository', async () => {
   assert.match(await readFile(join(runnerDir, '.dockerignore'), 'utf8'), /^case-gens\/\*\.ref\.\*$/m);
   assert.match(await readFile(join(runnerDir, 'Dockerfile'), 'utf8'), /! find \/opt\/runner\/case-gens -name '\*\.ref\.\*'/);
   const files = await readdir(join(runnerDir, 'case-gens'));
-  for (const recipe of files.filter(name => /^\d+\.mjs$/.test(name))) assert.ok(files.includes(recipe.replace('.mjs', '.ref.py')), recipe);
+  // The solutions are server-only now (docs/server-only-answers.md), so the recipes have none beside them.
+  assert.deepEqual(files.filter(name => name.includes('.ref.')), []);
   // The server reads only the recipes, never a reference solution.
   assert.doesNotMatch(await readFile(join(runnerDir, 'hidden-cases.mjs'), 'utf8'), /\.ref\b/);
 });
+
+// The reference solutions are server-only (docs/server-only-answers.md): given COMS_REFS_DIR, every recipe has one.
+test('every recipe has a reference solution (needs COMS_REFS_DIR)',
+  { skip: process.env.COMS_REFS_DIR ? false : 'COMS_REFS_DIR is not set; the reference solutions are server-only' }, async () => {
+    const refs = await readdir(process.env.COMS_REFS_DIR);
+    const files = await readdir(join(runnerDir, 'case-gens'));
+    for (const recipe of files.filter(name => /^\d+\.mjs$/.test(name))) assert.ok(refs.includes(recipe.replace('.mjs', '.ref.py')), recipe);
+  });
 
 function request(server, body) {
   return new Promise(resolve => {

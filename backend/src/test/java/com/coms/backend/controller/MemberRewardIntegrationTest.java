@@ -77,6 +77,10 @@ class MemberRewardIntegrationTest {
     @Autowired NotificationRepository notifications;
     @Autowired JwtTokenProvider tokens;
     @Autowired JdbcClient jdbc;
+
+    private String pid(String studentId) {
+        return jdbc.sql("SELECT profile_id FROM members WHERE student_id = :id").param("id", studentId).query(String.class).single();
+    }
     @Autowired AdminService admin;
     @Autowired StorageService storage;
     @Autowired MemberAvatarService avatarService;
@@ -143,15 +147,15 @@ class MemberRewardIntegrationTest {
                 .andExpect(jsonPath("$.rewards[?(@.id == 'bg:campus-plaza-pixel')].unlocked").value(false))
                 .andExpect(jsonPath("$.rewards[?(@.id == 'algo-count:10')].unlocked").value(false))
                 .andExpect(jsonPath("$.rewards[?(@.id == 'bg:topo')].progress.target").value(10));
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other)).andExpect(status().isOk());
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(other)).andExpect(status().isOk());
     }
 
     @Test void aBackgroundThatIsLockedAgainFallsBackToThePlainOneOnTheProfileAndRewardsPage() throws Exception {
         when(judge.solvedCount(OWNER)).thenReturn(OptionalInt.of(30));
         equip(owner, "[]", "bg:desk-night").andExpect(status().isOk());
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(owner)).andExpect(jsonPath("$.background.id").value("bg:desk-night"));
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(owner)).andExpect(jsonPath("$.background.id").value("bg:desk-night"));
         when(judge.solvedCount(OWNER)).thenReturn(OptionalInt.of(0));
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(owner)).andExpect(status().isOk())
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(owner)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.background.id").value("bg:plain"));
         mvc.perform(get("/api/members/me/rewards").cookie(owner)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.background").value("bg:plain"));
@@ -162,7 +166,7 @@ class MemberRewardIntegrationTest {
         equip(owner, "[\"algo-count:10\"]", "bg:desk-night").andExpect(status().isOk());
         when(judge.solvedCount(OWNER)).thenReturn(OptionalInt.empty());
         // Unknown is not 0: the algorithm background and badge stay shown, on every read.
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(owner))
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(owner))
                 .andExpect(jsonPath("$.background.id").value("bg:desk-night"))
                 .andExpect(jsonPath("$.featuredBadges", org.hamcrest.Matchers.contains("algo-count:10")));
         mvc.perform(get("/api/members/me/rewards").cookie(owner)).andExpect(status().isOk())
@@ -180,7 +184,7 @@ class MemberRewardIntegrationTest {
         equipBody(owner, "{\"featuredBadges\":[]}").andExpect(status().isOk()).andExpect(jsonPath("$.background").value("bg:plain"));
         assertEquals("bg:desk-night", jdbc.sql("SELECT background FROM member_profiles WHERE student_id = :id").param("id", OWNER).query(String.class).single());
         when(judge.solvedCount(OWNER)).thenReturn(OptionalInt.of(30));
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(owner)).andExpect(jsonPath("$.background.id").value("bg:desk-night"));
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(owner)).andExpect(jsonPath("$.background.id").value("bg:desk-night"));
     }
 
     private void checkIns(int count) {
@@ -202,7 +206,7 @@ class MemberRewardIntegrationTest {
                 // The CTF catalog stops at Platinum I, so no badge is offered that no challenge could unlock.
                 .andExpect(jsonPath("$.rewards[?(@.id == 'ctf:4')]").isEmpty())
                 .andExpect(jsonPath("$.rewards[?(@.id == 'bg:aurora')].unlock").value("AUTO"));
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(other))
                 .andExpect(jsonPath("$.background.id").value("bg:plain"))
                 .andExpect(jsonPath("$.avatar").value(nullValue()))
                 .andExpect(jsonPath("$.badges.length()").value(0));
@@ -241,13 +245,13 @@ class MemberRewardIntegrationTest {
                 .andExpect(jsonPath("$.rewards[?(@.id == 'attendance:30')].progress.current").value(10));
 
         equip(owner, "[\"attendance:10\",\"ctf:2\"]", "bg:topo").andExpect(status().isOk());
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(owner))
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(owner))
                 .andExpect(jsonPath("$.badges[?(@.id == 'attendance:10')].kind").value("ATTENDANCE"))
                 .andExpect(jsonPath("$.featuredBadges", org.hamcrest.Matchers.contains("attendance:10", "ctf:2")))
                 .andExpect(jsonPath("$.background.id").value("bg:topo"));
         // Attendance is the member's own business: someone else sees neither the badges nor the background it
         // unlocked, even equipped, and the cover falls back to the plain one.
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(other))
                 .andExpect(jsonPath("$.badges[?(@.id == 'ctf:2')].label").value("CTF 골드"))
                 .andExpect(jsonPath("$.badges[?(@.id == 'ctf:2')].rarity").value("EPIC"))
                 .andExpect(jsonPath("$.badges[?(@.id == 'streak:7')].artKey").value("badge:streak:7"))
@@ -354,14 +358,14 @@ class MemberRewardIntegrationTest {
         member.setInterests("웹,보안,기타:게임");
         members.saveAndFlush(member);
         equip(owner, "[]", "bg:grid").andExpect(status().isOk());
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(other))
                 .andExpect(jsonPath("$.interests", org.hamcrest.Matchers.contains("웹", "보안", "게임")))
                 .andExpect(jsonPath("$.background.id").value("bg:grid"));
     }
 
     @Test void equipTakesOnlyUnlockedRewardsUpToThreeBadgesAndOneBackground() throws Exception {
         equip(owner, "[]", "bg:grid").andExpect(status().isOk()).andExpect(jsonPath("$.background").value("bg:grid"));
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(other))
                 .andExpect(jsonPath("$.background.id").value("bg:grid"))
                 .andExpect(jsonPath("$.background.artKey").value("bg:grid"));
         // Locked, unknown, a badge as a background, a background as a badge, duplicates and a fourth badge are refused.
@@ -444,11 +448,11 @@ class MemberRewardIntegrationTest {
                 .andExpect(jsonPath("$.rewards[?(@.id == 'custom:" + id + "')].unlocked").value(true))
                 .andExpect(jsonPath("$.rewards[?(@.id == 'custom:" + id + "')].source").value("2026 봄 해커톤 1위"));
         equip(owner, "[]", "custom:" + id).andExpect(status().isOk());
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other)).andExpect(jsonPath("$.background.artKey").value("bg:contest-gold"));
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(other)).andExpect(jsonPath("$.background.artKey").value("bg:contest-gold"));
 
         // Revoked: the profile falls back to the plain background on its own.
         mvc.perform(delete("/api/admin/rewards/{id}/grants/{sid}", id, OWNER).cookie(officer).header("Origin", ORIGIN)).andExpect(status().isNoContent());
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other)).andExpect(jsonPath("$.background.id").value("bg:plain"));
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(other)).andExpect(jsonPath("$.background.id").value("bg:plain"));
         mvc.perform(delete("/api/admin/rewards/{id}/grants/{sid}", id, OWNER).cookie(officer).header("Origin", ORIGIN)).andExpect(status().isNotFound());
         mvc.perform(delete("/api/admin/rewards/{id}", id).cookie(officer).header("Origin", ORIGIN)).andExpect(status().isNoContent());
         mvc.perform(get("/api/admin/rewards").cookie(officer)).andExpect(jsonPath("$.length()").value(0));
@@ -523,18 +527,18 @@ class MemberRewardIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.small", containsString("size=96")))
                 .andExpect(jsonPath("$.large", containsString("size=400")));
-        String large = com.jayway.jsonpath.JsonPath.read(mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
-                .andExpect(jsonPath("$.avatar.small", startsWith("/api/members/" + OWNER + "/avatar?v=")))
+        String large = com.jayway.jsonpath.JsonPath.read(mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(other))
+                .andExpect(jsonPath("$.avatar.small", startsWith("/api/members/" + pid(OWNER) + "/avatar?v=")))
                 .andReturn().getResponse().getContentAsString(), "$.avatar.large");
         for (int[] size : new int[][]{{96, 96}, {400, 400}}) {
-            byte[] jpeg = mvc.perform(get("/api/members/{id}/avatar", OWNER).param("size", String.valueOf(size[0])).cookie(other))
+            byte[] jpeg = mvc.perform(get("/api/members/{id}/avatar", pid(OWNER)).param("size", String.valueOf(size[0])).cookie(other))
                     .andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_JPEG))
                     .andReturn().getResponse().getContentAsByteArray();
             BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(jpeg));
             assertEquals(size[1], decoded.getWidth());
             assertEquals(size[1], decoded.getHeight());
         }
-        mvc.perform(get("/api/members/{id}/avatar", OWNER)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/members/{id}/avatar", pid(OWNER))).andExpect(status().isUnauthorized());
 
         // Replacing gives a new address, so no browser keeps the old photo.
         String replaced = com.jayway.jsonpath.JsonPath.read(uploadAvatar(owner, new MockMultipartFile("file", "me.png", "image/png", png(400, 400)))
@@ -550,8 +554,8 @@ class MemberRewardIntegrationTest {
         uploadAvatar(owner, new MockMultipartFile("file", "big.png", "image/png", big)).andExpect(status().isBadRequest());
 
         mvc.perform(delete("/api/members/me/avatar").cookie(owner).header("Origin", ORIGIN)).andExpect(status().isNoContent());
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other)).andExpect(jsonPath("$.avatar").value(nullValue()));
-        mvc.perform(get("/api/members/{id}/avatar", OWNER).cookie(other)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(other)).andExpect(jsonPath("$.avatar").value(nullValue()));
+        mvc.perform(get("/api/members/{id}/avatar", pid(OWNER)).cookie(other)).andExpect(status().isNotFound());
     }
 
     @Test void withdrawalRemovesThePhotoAndHeldRewards() throws Exception {
@@ -629,7 +633,7 @@ class MemberRewardIntegrationTest {
             assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
             return OptionalInt.of(3);
         });
-        mvc.perform(get("/api/members/" + OTHER + "/profile").cookie(owner)).andExpect(status().isOk());
+        mvc.perform(get("/api/members/" + pid(OTHER) + "/profile").cookie(owner)).andExpect(status().isOk());
         verify(judge).solvedCount(OTHER);
         mvc.perform(get("/api/members/2099999998/profile").cookie(owner)).andExpect(status().isNotFound());
         verify(judge, never()).solvedCount("2099999998");

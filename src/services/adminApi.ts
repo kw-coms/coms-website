@@ -135,6 +135,20 @@ export async function applyEligibleMemberSuggestion(id: number, memberId: number
   })
 }
 
+// 명부에 이메일이 없어 이메일 인증만으로는 본인인지 알 수 없는 가입 신청. 회장이 승인하면 계정이 생기고,
+// 거절하면 신청이 지워져 그 명부 자리로 다시 가입할 수 있다.
+export async function listPendingSignupApprovals() {
+  return request('/api/admin/pending-signups')
+}
+
+export async function approvePendingSignup(id: string) {
+  return requestNoContent(`/api/admin/pending-signups/${id}/approve`, { method: 'POST' })
+}
+
+export async function rejectPendingSignup(id: string) {
+  return requestNoContent(`/api/admin/pending-signups/${id}`, { method: 'DELETE' })
+}
+
 export async function deleteEligibleMember(id) {
   return requestNoContent(`/api/admin/eligible-members/${id}`, {
     method: 'DELETE',

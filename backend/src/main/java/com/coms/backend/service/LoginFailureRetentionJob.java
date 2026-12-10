@@ -86,7 +86,10 @@ public class LoginFailureRetentionJob {
         log.info("Purged {} refresh_sessions rows expired or revoked before {}", deleted, cutoff);
     }
 
-    /** Drops pending signup rows after their 24-hour temporary retention window. */
+    /**
+     * Drops pending signup rows past their own expiry: an unverified signup lives an hour from its first
+     * submission, one waiting for the 회장 thirty days from its email verification.
+     */
     @Scheduled(cron = "${coms.retention.pending-signups-cron:0 50 4 * * *}", zone = "Asia/Seoul")
     public void purgeExpiredPendingSignups() {
         if (!enabled) {

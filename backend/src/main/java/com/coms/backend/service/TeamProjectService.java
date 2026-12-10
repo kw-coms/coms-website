@@ -136,7 +136,7 @@ public class TeamProjectService {
                     Member person = people.get(row.getStudentId());
                     return new TeamProjectMemberView(admin ? row.getStudentId() : null,
                             person == null ? row.getStudentId() : person.getName(),
-                            person == null ? null : person.getGeneration());
+                            person == null ? null : person.getGeneration(), person == null ? null : person.getProfileId());
                 }).toList())).toList();
         return new TeamProjectDetail(program.getId(), program.getTitle(), program.getDescription(), program.isOpen(),
                 program.isAllowLateSubmissions(),
@@ -313,7 +313,7 @@ public class TeamProjectService {
         } catch (DataIntegrityViolationException ex) {
             throw conflict("이미 이 프로그램의 팀에 속한 회원입니다.");
         }
-        return new TeamProjectMemberView(person.getStudentId(), person.getName(), person.getGeneration());
+        return new TeamProjectMemberView(person.getStudentId(), person.getName(), person.getGeneration(), person.getProfileId());
     }
 
     @Transactional
@@ -568,7 +568,8 @@ public class TeamProjectService {
         return rows.stream().map(row -> {
             Member person = people.get(row.getStudentId());
             return new TeamProjectMemberView(admin ? row.getStudentId() : null,
-                    person == null ? row.getStudentId() : person.getName(), person == null ? null : person.getGeneration());
+                    person == null ? row.getStudentId() : person.getName(), person == null ? null : person.getGeneration(),
+                    person == null ? null : person.getProfileId());
         }).toList();
     }
 

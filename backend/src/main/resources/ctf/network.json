@@ -15,8 +15,7 @@
         "name": "dns-events.csv",
         "content": "time_utc,service_id,domain,result\n08:00,svc_cedar,cedar.example,success\n08:01,svc_lake,lake.example,nxdomain\n08:02,svc_oak,oak.example,nxdomain\n08:03,svc_lake,lake.example,nxdomain\n08:04,svc_oak,oak.example,success\n08:05,svc_lake,lake.example,success"
       }
-    ],
-    "answerDigest": "00fba6a8bde6dc219fdc86d88d39d6b3edb4427de4e3e5f9a3f3ca4b22c712c3"
+    ]
   },
   {
     "id": "network-certificate-date",
@@ -34,8 +33,7 @@
         "name": "certificates.csv",
         "content": "service_id,domain,expires_utc\napp_blue,blue.example,2027-02-03\napp_green,green.example,2026-12-18\napp_orange,orange.example,2027-01-01\napp_violet,violet.example,2027-03-10"
       }
-    ],
-    "answerDigest": "aaa3aeca77e143e33b90a31aef7eb19632660922eec325edb88a235240dc093b"
+    ]
   },
   {
     "id": "network-reply-gap",
@@ -53,8 +51,7 @@
         "name": "summaries.csv",
         "content": "flow_id,request_count,response_count,source\nflow_11,1,1,monitor_a\nflow_12,1,0,monitor_b\nflow_13,2,1,monitor_a\nflow_14,0,0,monitor_c"
       }
-    ],
-    "answerDigest": "df0b6aa2f6e68589a1a5de3027fddf444870bf5976b1aee8834b43ebf47d6846"
+    ]
   },
   {
     "id": "network-cache-expiry",
@@ -72,8 +69,7 @@
         "name": "cache.csv",
         "content": "client_id,obtained_utc,ttl_seconds,used_utc\nclient_a,12:00:00,60,12:00:45\nclient_b,12:00:20,25,12:00:45\nclient_c,12:00:30,30,12:00:45\nclient_d,12:00:10,90,12:00:45"
       }
-    ],
-    "answerDigest": "e76ff70d00750afd3f2837a0b9aa4eb1214a9327f4277d24bd9ad5afb382eee9"
+    ]
   },
   {
     "id": "network-counters",
@@ -95,8 +91,7 @@
         "name": "restart.csv",
         "content": "time_utc,device_id\n09:13,rtr_b"
       }
-    ],
-    "answerDigest": "fe88164e656b044304896a622802da38b65b2235ccaa4ebfe40ed7f098f76e0b"
+    ]
   },
   {
     "id": "network-clock-correction",
@@ -118,8 +113,7 @@
         "name": "monitor_b.csv",
         "content": "local_utc,trace_id,flow_id,result\n12:07:06,tr_91,flow_91,ok\n12:07:11,tr_91,flow_92,late\n12:07:04,tr_82,flow_93,ok"
       }
-    ],
-    "answerDigest": "9660112e2feb7a0a072235f486bd0226ee89ae7f75d799e33f3b1f30793e3457"
+    ]
   },
   {
     "id": "network-resolver-chain",
@@ -145,8 +139,7 @@
         "name": "responses.csv",
         "content": "conn_id,status\ncn_1,200\ncn_2,503\ncn_3,503\ncn_4,503"
       }
-    ],
-    "answerDigest": "7c9c7f93e65a73cdcbc0113b6547d7fa647a3761eb9431b75d9416e1d2222e20"
+    ]
   },
   {
     "id": "network-outage-interval",
@@ -168,7 +161,6 @@
         "name": "monitor_b.csv",
         "content": "service_id,start_utc,end_utc\nsvc_apple,14:00:20,14:00:40\nsvc_berry,14:01:20,14:01:40\nsvc_cherry,14:02:12,14:02:18\nsvc_date,14:03:25,14:03:45"
       }
-    ],
-    "answerDigest": "543214875554db9b4343130f807d55f21731c9b558b9b1518242e3e94db78dfc"
+    ]
   }
 ]

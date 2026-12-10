@@ -1,5 +1,6 @@
 package com.coms.backend.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -22,6 +23,8 @@ public record ArchiveFileResponse(
         int myVote,
         LocalDateTime uploadedAt,
         String contentVersion,
-        List<ArchiveAttachmentResponse> attachments
+        List<ArchiveAttachmentResponse> attachments,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String uploaderProfileId,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String uploaderGeneration
 ) {
 }

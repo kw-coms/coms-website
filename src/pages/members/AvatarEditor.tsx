@@ -42,7 +42,7 @@ export default function AvatarEditor({ profile, color }: { profile: MemberProfil
   useEffect(() => () => { if (pickedUrl) URL.revokeObjectURL(pickedUrl) }, [pickedUrl])
 
   const setAvatar = (avatar: MemberProfile['avatar']) => {
-    queryClient.setQueryData<MemberProfile>(queryKeys.members.profile(profile.studentId), (current) => current && { ...current, avatar })
+    queryClient.setQueryData<MemberProfile>(queryKeys.members.profile(profile.profileId), (current) => current && { ...current, avatar })
   }
   const upload = useMutation({
     mutationFn: async () => uploadMyAvatar(await cropped(picked!)),

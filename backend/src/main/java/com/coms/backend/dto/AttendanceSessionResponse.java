@@ -1,5 +1,7 @@
 package com.coms.backend.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.time.LocalDateTime;
 
 /**
@@ -18,6 +20,9 @@ public record AttendanceSessionResponse(
         long remainingSeconds,
         int attendeeCount,
         boolean attended,
-        String code
+        String code,
+        /** Who opened it, the public profile id for the link; null once that member left. */
+        String openedByProfileId,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String openedByGeneration
 ) {
 }

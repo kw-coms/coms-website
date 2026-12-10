@@ -18,6 +18,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -39,17 +41,20 @@ public class GatheringService {
     private final GatheringSignupRepository signupRepository;
     private final MemberRepository memberRepository;
     private final JdbcClient jdbc;
+    private final MemberGenerations generations;
     private final Clock clock;
 
     public GatheringService(GatheringRepository gatheringRepository,
                             GatheringSignupRepository signupRepository,
                             MemberRepository memberRepository,
                             JdbcClient jdbc,
+                            MemberGenerations generations,
                             Clock clock) {
         this.gatheringRepository = gatheringRepository;
         this.signupRepository = signupRepository;
         this.memberRepository = memberRepository;
         this.jdbc = jdbc;
+        this.generations = generations;
         this.clock = clock;
     }
 
@@ -73,8 +78,9 @@ public class GatheringService {
                 .stream()
                 .collect(Collectors.groupingBy(GatheringSignup::getGatheringId));
         LocalDateTime now = LocalDateTime.now(clock);
+        Map<String, MemberGenerations.Person> gens = generations.of(gatherings.stream().map(Gathering::getCreatorStudentId).toList());
         return gatherings.stream()
-                .map(gathering -> toResponse(gathering, byGathering.getOrDefault(gathering.getId(), List.of()), member, now))
+                .map(gathering -> toResponse(gathering, byGathering.getOrDefault(gathering.getId(), List.of()), member, now, gens))
                 .toList();
     }
 
@@ -241,7 +247,8 @@ public class GatheringService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
-    private GatheringResponse toResponse(Gathering gathering, List<GatheringSignup> signups, Member member, LocalDateTime now) {
+    private GatheringResponse toResponse(Gathering gathering, List<GatheringSignup> signups, Member member, LocalDateTime now,
+                                         Map<String, MemberGenerations.Person> gens) {
         return new GatheringResponse(
                 gathering.getId(),
                 gathering.getOpportunityId(),
@@ -257,15 +264,20 @@ public class GatheringService {
                 gathering.getCapacity() != null && signups.size() >= gathering.getCapacity(),
                 signups.size(),
                 signups.stream().anyMatch(signup -> signup.getStudentId().equals(member.getStudentId())),
-                gathering.getCreatedAt()
+                gathering.getCreatedAt(),
+                MemberGenerations.pid(gens, gathering.getCreatorStudentId()),
+                MemberGenerations.gen(gens, gathering.getCreatorStudentId())
         );
     }
 
     private GatheringDetailResponse toDetail(Gathering gathering, Member member) {
         List<GatheringSignup> signups = signupRepository.findByGatheringIdOrderByCreatedAtAscIdAsc(gathering.getId());
         boolean manager = canManage(gathering, member);
+        Set<String> people = new HashSet<>(signups.stream().map(GatheringSignup::getStudentId).toList());
+        people.add(gathering.getCreatorStudentId());
+        Map<String, MemberGenerations.Person> gens = generations.of(people);
         return new GatheringDetailResponse(
-                toResponse(gathering, signups, member, LocalDateTime.now(clock)),
+                toResponse(gathering, signups, member, LocalDateTime.now(clock), gens),
                 signups.stream()
                         .map(signup -> {
                             boolean mine = signup.getStudentId().equals(member.getStudentId());
@@ -274,7 +286,9 @@ public class GatheringService {
                                     signup.getMemberName(),
                                     mine,
                                     manager || mine ? signup.getNote() : null,
-                                    signup.getCreatedAt());
+                                    signup.getCreatedAt(),
+                                    MemberGenerations.pid(gens, signup.getStudentId()),
+                                    MemberGenerations.gen(gens, signup.getStudentId()));
                         })
                         .toList());
     }

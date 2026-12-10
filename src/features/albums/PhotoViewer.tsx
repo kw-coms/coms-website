@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import MemberLink from '../../components/MemberLink'
 import { ChevronLeft, ChevronRight, Trash2, X } from 'lucide-react'
 import { photoUrl, type AlbumPhoto } from '../../services/albumApi'
 
@@ -90,7 +91,7 @@ export default function PhotoViewer({ photos, index, canDelete, onIndex, onClose
           <ChevronRight size={26} aria-hidden="true" />
         </button>
       </div>
-      <p className="album-viewer-meta">{photo.uploaderName ? `${photo.uploaderName} · ${date}` : date}</p>
+      <p className="album-viewer-meta">{photo.uploaderName ? <><MemberLink profileId={photo.uploaderProfileId} name={photo.uploaderName} generation={photo.uploaderGeneration} dense /> · {date}</> : date}</p>
     </div>
   )
 }

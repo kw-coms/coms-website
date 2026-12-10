@@ -20,6 +20,12 @@ backup_dir=/backups
 # copied off the server without sudo.
 owner="$(stat -c '%u:%g' "$backup_dir")"
 
+# The backend (supplementary group BACKUP_READ_GID, group_add in docker-compose.yml) reads the daily dumps through a read-only mount to
+# mail an encrypted copy off the server: let that group list this directory and read the dump files.
+read_gid="${BACKUP_READ_GID:-23117}"
+chgrp "$read_gid" "$backup_dir" && chmod 750 "$backup_dir" ||
+  echo "db-backup: could not give group $read_gid access to $backup_dir; the backup mail cannot read dumps" >&2
+
 until pg_isready -q; do
   echo "db-backup: waiting for the database"
   sleep 5
@@ -31,8 +37,15 @@ while :; do
   final="$backup_dir/daily-$stamp.dump"
 
   if pg_dump --format=custom --file="$partial" && [ -s "$partial" ]; then
+    # Owner and mode are set before the rename so the final name never exists unreadable for the group.
+    # A local backup is never lost for the mail feature's sake: if the group or mode cannot be set, the dump
+    # is kept owner-only (600) under its final name and only the backup mail is affected.
+    chown "$owner" "$partial" 2>/dev/null || true
+    if ! { chgrp "$read_gid" "$partial" && chmod 640 "$partial"; }; then
+      chmod 600 "$partial" 2>/dev/null || true
+      echo "db-backup: could not set group $read_gid / mode 640 on $(basename "$final"); the backup mail will not be able to read this dump" >&2
+    fi
     mv "$partial" "$final"
-    chown "$owner" "$final" 2>/dev/null || true
     echo "db-backup: wrote $(basename "$final") ($(du -h "$final" | cut -f1))"
   else
     rm -f "$partial"

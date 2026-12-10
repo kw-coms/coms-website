@@ -105,6 +105,40 @@ public class EligibleMemberService {
         addSingle(studentId, name, generation, phone, department, null, initialRole, keepExistingDepartment, null);
     }
 
+    /**
+     * 리크루팅 합격자를 명부로 옮긴다. 이 학번의 명부 행을 새로 만들 때만 지원서 이메일도 명부
+     * 이메일로 넣어, 합격자가 그 이메일로 가입하면 회장 승인 없이 바로 계정이 생긴다.
+     * 이미 있던 명부 행의 이메일은 그대로 둔다(비어 있으면 비운 채로 회장 승인을 거친다). 지원서는
+     * 남의 학번으로도 낼 수 있어서, 그러지 않으면 지원자의 주소가 기존 회원의 명부 행에 묶인다.
+     * 다른 명부 행이나 회원이 같은 주소를 쓰거나, 가입에 쓸 수 없는 주소(형식 오류, ASCII 밖
+     * 글자)여도 넣지 않는다. 그런 주소가 명부에 들어가면 그 사람은 그 주소로만 가입할 수 있는데
+     * 그 주소로는 가입할 수 없다.
+     */
+    public void addAcceptedRecruit(String studentId, String name, String generation, String phone,
+                                   String department, String email, Member.Role initialRole) {
+        addSingle(studentId, name, generation, phone, department, unclaimedRosterEmail(studentId, email),
+                initialRole, true, null);
+    }
+
+    private String unclaimedRosterEmail(String studentId, String email) {
+        String candidate;
+        try {
+            candidate = normalizeEmail(email);
+        } catch (ResponseStatusException invalid) {
+            return null;
+        }
+        if (candidate == null || !candidate.chars().allMatch(ch -> ch < 0x80)) {
+            return null;
+        }
+        String normalizedStudentId = normalize(studentId);
+        if (eligibleMemberRepository.findByStudentId(normalizedStudentId).isPresent()
+                || memberRepository.findByEmailIgnoreCase(candidate).isPresent()
+                || eligibleMemberRepository.emailUsedByAnotherRow(candidate, normalizedStudentId)) {
+            return null;
+        }
+        return candidate;
+    }
+
     private void addSingle(String studentId, String name, String generation, String phone,
                            String department, String email, Member.Role initialRole, boolean keepExistingDepartment,
                            String officerHistory) {
@@ -185,6 +219,25 @@ public class EligibleMemberService {
         return member;
     }
 
+    /**
+     * 가입 확인 시점에 부른다. 명부 이메일이 비어 있으면 true: 학번과 이름은 남도 알 수 있으니,
+     * 이메일 인증만으로는 본인인지 알 수 없어 회장 확인을 거친다. 이메일이 있으면 가입 이메일과
+     * 같아야 한다(신청 뒤 운영진이 바꿨을 수 있다).
+     */
+    /** Locks the roster row for the rest of the caller's transaction. */
+    @Transactional
+    public void lockRosterRow(long eligibleMemberId) {
+        eligibleMemberRepository.findByIdForUpdate(eligibleMemberId).orElseThrow(() -> invalidRoster());
+    }
+
+    @Transactional(noRollbackFor = ResponseStatusException.class)
+    public boolean rosterEmailMissing(long eligibleMemberId, String email) {
+        EligibleMember member = eligibleMemberRepository.findByIdForUpdate(eligibleMemberId)
+                .orElseThrow(() -> invalidRoster());
+        requireRosterEmail(member, email);
+        return member.getEmail() == null || member.getEmail().isBlank();
+    }
+
     private PreparedSignup prepareStudentSignup(SignupRequest request, String normalizedStudentId, String normalizedName) {
         if (!STUDENT_ID_PATTERN.matcher(normalizedStudentId).matches()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "학번은 숫자 10자리여야 합니다.");
@@ -221,11 +274,14 @@ public class EligibleMemberService {
 
     /**
      * 가입 시작에서 쓴다. PendingSignupService가 이미 가입한 학번인지 먼저 본 다음에 부른다.
+     *
+     * @return 명부에 이메일이 있고 가입 이메일이 그것과 같으면 true (인증코드가 명부 이메일로 간다)
      */
-    public void requireRosterEmailForSignup(long eligibleMemberId, String email) {
+    public boolean requireRosterEmailForSignup(long eligibleMemberId, String email) {
         EligibleMember member = eligibleMemberRepository.findById(eligibleMemberId)
                 .orElseThrow(() -> invalidRoster());
         requireRosterEmail(member, email);
+        return member.getEmail() != null && !member.getEmail().isBlank();
     }
 
     /**
@@ -285,7 +341,7 @@ public class EligibleMemberService {
         return currentGeneration();
     }
 
-    private static Member.Role allowedInitialRole(Member.Role role) {
+    static Member.Role allowedInitialRole(Member.Role role) {
         return role == Member.Role.ASSOCIATE ? Member.Role.ASSOCIATE : Member.Role.USER;
     }
 
@@ -738,6 +794,7 @@ public class EligibleMemberService {
         EligibleMember member = eligibleMemberRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "명부에서 해당 항목을 찾을 수 없습니다."));
         DeletedEligibleMemberSnapshot snapshot = DeletedEligibleMemberSnapshot.from(member);
+        eligibleMemberRepository.deletePendingSignupsFor(member.getId());
         eligibleMemberRepository.delete(member);
         return snapshot;
     }

@@ -61,12 +61,35 @@ class MemberProfileIntegrationTest {
         other = member(OTHER, "다른 회원", Member.Role.ASSOCIATE);
     }
 
+    @Test void sweepingStudentIdsThroughTheResolverIsStopped() throws Exception {
+        Cookie sweeper = member("2099000555", "훑는 회원", Member.Role.ASSOCIATE);
+        for (int i = 0; i < 20; i++) mvc.perform(get("/api/member-profile-ids/{id}", "20990005" + (10 + i)).cookie(sweeper));
+        mvc.perform(get("/api/member-profile-ids/{id}", OWNER).cookie(sweeper)).andExpect(status().isTooManyRequests());
+        // another member is not affected
+        mvc.perform(get("/api/member-profile-ids/{id}", OWNER).cookie(other)).andExpect(status().isOk());
+    }
+
+    @Test void profileAddressIsARandomIdAndTheOldStudentIdFormResolvesOnlyForMembers() throws Exception {
+        String id = pid(OWNER);
+        org.junit.jupiter.api.Assertions.assertTrue(com.coms.backend.domain.ProfileIds.isValid(id));
+        org.junit.jupiter.api.Assertions.assertFalse(id.contains(OWNER));
+        mvc.perform(get("/api/member-profile-ids/{id}", OWNER)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/member-profile-ids/{id}", OWNER).cookie(other)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.profileId").value(id)).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/member-profile-ids/{id}", "2099999999").cookie(other)).andExpect(status().isNotFound());
+        // the profile itself no longer answers to a student id, and its own answer carries the profile id, not the student id
+        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other)).andExpect(status().isNotFound());
+        String body = mvc.perform(get("/api/members/{id}/profile", id).cookie(other)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.profileId").value(id)).andReturn().getResponse().getContentAsString();
+        org.junit.jupiter.api.Assertions.assertFalse(body.contains(OWNER));
+    }
+
     @Test void onlyMembersReadAndNoOneEditsAnotherProfile() throws Exception {
-        mvc.perform(get("/api/members/{id}/profile", OWNER)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER))).andExpect(status().isUnauthorized());
         mvc.perform(put("/api/members/me/profile").header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
 
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(other))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", containsString("private")))
                 .andExpect(jsonPath("$.name").value("프로필 주인"))
@@ -89,13 +112,13 @@ class MemberProfileIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(body("가로채기", "", "[]", "[]", "rose", "[]")))
                 .andExpect(status().isMethodNotAllowed());
 
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(other))
                 .andExpect(jsonPath("$.headline").value("반가워요"))
                 .andExpect(jsonPath("$.bio").value("알고리즘을 좋아합니다."))
                 .andExpect(jsonPath("$.interests[1]").value("CTF"))
                 .andExpect(jsonPath("$.links[0].url").value("https://github.com/example"))
                 .andExpect(jsonPath("$.color").value("teal"));
-        mvc.perform(get("/api/members/{id}/profile", OTHER).cookie(owner))
+        mvc.perform(get("/api/members/{id}/profile", pid(OTHER)).cookie(owner))
                 .andExpect(jsonPath("$.headline").value("다른 사람"))
                 .andExpect(jsonPath("$.color").value("rose"));
     }
@@ -189,14 +212,14 @@ class MemberProfileIntegrationTest {
         members.saveAndFlush(legacy);
 
         // 아두이노 is the profile's 임베디드; a 기타 value counts when it names a profile interest; 요리 is not one.
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(other))
                 .andExpect(jsonPath("$.interests", contains("웹", "임베디드", "게임")));
-        mvc.perform(get("/api/members/{id}/profile", OTHER).cookie(owner))
+        mvc.perform(get("/api/members/{id}/profile", pid(OTHER)).cookie(owner))
                 .andExpect(jsonPath("$.interests", contains("웹", "알고리즘", "디자인")));
 
         // Once saved, the profile's own list stands, an emptied one included; the signup value is left as stored.
         save(owner, body("", "", "[]", "[]", "blue", "[]")).andExpect(status().isOk()).andExpect(jsonPath("$.interests.length()").value(0));
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other)).andExpect(jsonPath("$.interests.length()").value(0));
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(other)).andExpect(jsonPath("$.interests.length()").value(0));
         assertEquals("웹,아두이노,기타:게임,요리", members.findByStudentId(OWNER).orElseThrow().getInterests());
     }
 
@@ -219,7 +242,7 @@ class MemberProfileIntegrationTest {
             jdbc.sql(insert).param("id", OWNER).param("course", "git").param("type", row[0]).param("item", row[1])
                     .param("at", Timestamp.valueOf("2026-02-01 10:00:00")).update();
 
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(other))
                 .andExpect(jsonPath("$.study.courses.length()").value(1))
                 .andExpect(jsonPath("$.study.courses[0].courseId").value("sql"))
                 .andExpect(jsonPath("$.study.chaptersDone").value(1))
@@ -238,7 +261,7 @@ class MemberProfileIntegrationTest {
             jdbc.sql("INSERT INTO study_course_progress (student_id, course_id, item_type, item_id, completed_at) VALUES (:id, 'sql', 'CHAPTER', :chapter, CURRENT_TIMESTAMP)")
                     .param("id", OWNER).param("chapter", chapter).update();
 
-        mvc.perform(get("/api/members/{id}/profile", OWNER).cookie(other))
+        mvc.perform(get("/api/members/{id}/profile", pid(OWNER)).cookie(other))
                 .andExpect(jsonPath("$.ctf.solved").value(1))
                 .andExpect(jsonPath("$.ctf.byCategory.WEB").value(1))
                 .andExpect(jsonPath("$.ctf.recent[0].number").value(7))
@@ -279,6 +302,10 @@ class MemberProfileIntegrationTest {
         // A web address keeps its 200.
         save(owner, body("", "", "[]", link("WEBSITE", "https://example.com/" + "x".repeat(180)), "blue", "[]")).andExpect(status().isOk());
         save(owner, body("", "", "[]", link("WEBSITE", "https://example.com/" + "x".repeat(181)), "blue", "[]")).andExpect(status().isBadRequest());
+    }
+
+    private String pid(String studentId) {
+        return jdbc.sql("SELECT profile_id FROM members WHERE student_id = :id").param("id", studentId).query(String.class).single();
     }
 
     private long profileRows(String studentId) {

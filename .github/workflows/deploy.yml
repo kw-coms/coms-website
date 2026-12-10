@@ -325,7 +325,8 @@ jobs:
               *) BACKUP_DIR="$DEPLOY_PATH/$BACKUP_DIR" ;;
             esac
             mkdir -p "$BACKUP_DIR"
-            chmod 700 "$BACKUP_DIR"
+            # 750, not 700: db-backup gives the backend's read group access to the directory; 700 would undo it.
+            chmod 750 "$BACKUP_DIR"
 
             # Dump the database before the new release can run its Flyway migrations, so a bad
             # migration can always be undone. No deploy goes ahead without this dump.

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { loadProblems } from '../../scripts/verify-exercises.mjs'
+import { loadProblems, serverAnswersDir } from '../../scripts/verify-exercises.mjs'
 import { asMember, mockOptionalApis } from './visualSupport.js'
 
 const webProblems = (await loadProblems()).filter((problem) => !('langs' in problem))
@@ -18,6 +18,8 @@ test('shipped web problems exist', () => {
 
 for (const problem of webProblems) {
   test(`${problem.id}: solution passes and starter fails in the real sandbox`, async ({ page }) => {
+    // The solutions are server-only (docs/server-only-answers.md): this check runs only with COMS_ANSWERS_DIR.
+    test.skip(!serverAnswersDir, 'COMS_ANSWERS_DIR is not set; the reference solutions are not in the repository')
     await mockOptionalApis(page)
     await asMember(page)
     await page.goto(`/study/web/practice/${problem.id}`)

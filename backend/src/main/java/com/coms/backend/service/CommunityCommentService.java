@@ -85,6 +85,7 @@ class CommunityCommentService {
         Map<String, CommunityReputationResponse> reputations = maskAnonymous ? Map.of()
                 : reputationService.reputationTiers(comments.stream().map(CommunityComment::getStudentId).filter(Objects::nonNull).collect(Collectors.toSet()));
         Map<String, String> generations = maskAnonymous ? Map.of() : authorGenerations(comments);
+        Map<String, String> profileIds = anonymousPost ? Map.of() : authorProfileIds(comments);
         return comments.stream()
                 .map(c -> {
                     CommunityReputationResponse reputation = maskAnonymous ? null : reputations.get(c.getStudentId());
@@ -100,7 +101,8 @@ class CommunityCommentService {
                             c.getContent(), c.getCreatedAt(), c.getUpdatedAt(), c.isEdited(),
                             isAdmin || c.getStudentId().equals(studentId),
                             canEdit || c.getStudentId().equals(studentId),
-                            publicName);
+                            publicName,
+                            anonymousPost ? null : profileIds.get(c.getStudentId()));
                 })
                 .toList();
     }
@@ -210,7 +212,8 @@ class CommunityCommentService {
                 comment.getStudentId().equals(currentMember.getStudentId()) || access.isAdmin(currentMember),
                 access.isAnonymous(post)
                         ? anonymousIdentity.anonymousDisplayName(comment.getAnonymousName(), comment.getIpAddress())
-                        : commentAuthorName(post, currentMember, comment));
+                        : commentAuthorName(post, currentMember, comment),
+                access.isAnonymous(post) ? null : memberRepository.findByStudentId(comment.getStudentId()).map(Member::getProfileId).orElse(null));
     }
 
     private String commentAuthorName(CommunityPost post, Member currentMember, CommunityComment comment) {
@@ -274,6 +277,12 @@ class CommunityCommentService {
     }
 
     /** studentId → stored 기수 for every distinct comment author, in one query. */
+    private Map<String, String> authorProfileIds(List<CommunityComment> comments) {
+        Set<String> ids = comments.stream().map(CommunityComment::getStudentId).filter(Objects::nonNull).collect(Collectors.toSet());
+        return ids.isEmpty() ? Map.of() : memberRepository.findByStudentIdIn(ids).stream()
+                .collect(Collectors.toMap(Member::getStudentId, Member::getProfileId));
+    }
+
     private Map<String, String> authorGenerations(List<CommunityComment> comments) {
         Set<String> ids = comments.stream().map(CommunityComment::getStudentId)
                 .filter(Objects::nonNull).collect(Collectors.toSet());

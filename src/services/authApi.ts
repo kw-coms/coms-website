@@ -69,16 +69,18 @@ export async function confirmEmailVerification(code) {
   })
 }
 
-export async function requestSignupEmailVerification(studentId, email = null) {
+// attemptToken: the one the signup start returned to this browser. The server ignores resend and
+// confirm without it.
+export async function requestSignupEmailVerification(studentId, email = null, attemptToken = null) {
   return request('/api/auth/email-verification/request-signup', {
     method: 'POST',
-    body: JSON.stringify(studentId ? { studentId } : { email }),
+    body: JSON.stringify(studentId ? { studentId, attemptToken } : { email }),
   })
 }
 
-export async function confirmSignupEmailVerification(studentId, code, email) {
+export async function confirmSignupEmailVerification(studentId, code, email, attemptToken = null) {
   return request('/api/auth/email-verification/confirm-signup', {
     method: 'POST',
-    body: JSON.stringify(studentId ? { studentId, code } : { email, code }),
+    body: JSON.stringify(studentId ? { studentId, code, attemptToken } : { email, code }),
   })
 }

@@ -12,11 +12,13 @@ import com.coms.backend.dto.PasswordResetStatusResponse;
 import com.coms.backend.dto.RequestPasswordResetRequest;
 import com.coms.backend.dto.RequestSignupEmailRequest;
 import com.coms.backend.dto.SignupRequest;
+import com.coms.backend.dto.SignupStartResponse;
 import com.coms.backend.dto.UpdateProfileRequest;
 import com.coms.backend.dto.WithdrawAccountRequest;
 import com.coms.backend.security.JwtTokenProvider;
 import com.coms.backend.security.ClientIpResolver;
 import com.coms.backend.service.AuthService;
+import com.coms.backend.service.CommunityDisplayNames;
 import com.coms.backend.service.PendingSignupService;
 import com.coms.backend.service.RefreshSessionService;
 import jakarta.servlet.http.Cookie;
@@ -83,7 +85,7 @@ public class AuthController {
     }
 
     @PostMapping("/signup")
-    public ResponseEntity<AuthResponse> signup(@Valid @RequestBody SignupRequest request,
+    public ResponseEntity<SignupStartResponse> signup(@Valid @RequestBody SignupRequest request,
                                                HttpServletRequest servletRequest) {
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(pendingSignupService.start(request, clientIpResolver.resolve(servletRequest)));
@@ -193,10 +195,14 @@ public class AuthController {
         MemberResponse member = authService.getMe(authentication.getName());
         String encodedName = Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(member.name().getBytes(StandardCharsets.UTF_8));
+        // The 기수 for "60기 홍길동" in the judge's solver lists; an empty value makes nginx send no header at all.
+        String generation = CommunityDisplayNames.generationNumber(member.generation(), authentication.getName());
         return ResponseEntity.ok()
                 .header("X-Member-Id", authentication.getName())
                 .header("X-Member-Role", member.role())
                 .header("X-Member-Name", encodedName)
+                .header("X-Member-Generation", generation == null ? "" : generation)
+                .header("X-Member-Profile-Id", member.profileId())
                 .body(member);
     }
 
@@ -295,15 +301,20 @@ public class AuthController {
             HttpServletRequest servletRequest) {
         // Constant response regardless of whether the identifier resolves — the service masks
         // enumeration and rate-limits by IP internally.
-        pendingSignupService.resend(request.studentId(), clientIpResolver.resolve(servletRequest));
+        pendingSignupService.resend(request.studentId(), request.attemptToken(), clientIpResolver.resolve(servletRequest));
         return ResponseEntity.ok(new EmailVerificationStatusResponse("인증코드를 이메일로 보냈습니다.", false));
     }
 
     @PostMapping("/email-verification/confirm-signup")
     public ResponseEntity<EmailVerificationStatusResponse> confirmSignupEmail(
-            @Valid @RequestBody ConfirmSignupEmailRequest request) {
-        boolean verified = pendingSignupService.confirm(request.studentId(), request.code());
-        return ResponseEntity.ok(new EmailVerificationStatusResponse("이메일 인증이 완료되었습니다.", verified));
+            @Valid @RequestBody ConfirmSignupEmailRequest request,
+            HttpServletRequest servletRequest) {
+        if (pendingSignupService.confirm(request.studentId(), request.code(), request.attemptToken(),
+                clientIpResolver.resolve(servletRequest))) {
+            return ResponseEntity.ok(new EmailVerificationStatusResponse("이메일 인증이 완료되었습니다.", true));
+        }
+        return ResponseEntity.ok(new EmailVerificationStatusResponse(
+                "이메일 인증이 완료되었습니다. 운영진이 명부를 확인하면 로그인할 수 있습니다.", true, true));
     }
 
     @PostMapping("/email-verification/request")

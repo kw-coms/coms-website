@@ -66,6 +66,21 @@ public class PendingSignup {
     @Column(nullable = false, length = 20)
     private Member.Role initialRole = Member.Role.USER;
 
+    // Set once the email code is confirmed for a roster row without an email: the signup then waits
+    // for the 회장 (PendingSignupService.approve / reject) instead of creating the account.
+    private LocalDateTime approvalRequestedAt;
+
+    // Codes mailed for this signup, the first included (PendingSignupService caps it).
+    @Column(nullable = false)
+    private int codesSent = 1;
+
+    // A code was used up by wrong guesses: no new code is mailed before this.
+    private LocalDateTime codeLockedUntil;
+
+    // SHA-256 (hex) of the attempt token the start returned to the browser that owns this signup.
+    @Column(length = 64)
+    private String attemptTokenHash;
+
     @PrePersist
     void setExpiryDefaults() {
         if (createdAt == null) {
@@ -111,4 +126,12 @@ public class PendingSignup {
     public void setSignupType(String signupType) { this.signupType = signupType; }
     public Member.Role getInitialRole() { return initialRole; }
     public void setInitialRole(Member.Role initialRole) { this.initialRole = initialRole; }
+    public LocalDateTime getApprovalRequestedAt() { return approvalRequestedAt; }
+    public void setApprovalRequestedAt(LocalDateTime approvalRequestedAt) { this.approvalRequestedAt = approvalRequestedAt; }
+    public int getCodesSent() { return codesSent; }
+    public void setCodesSent(int codesSent) { this.codesSent = codesSent; }
+    public LocalDateTime getCodeLockedUntil() { return codeLockedUntil; }
+    public void setCodeLockedUntil(LocalDateTime codeLockedUntil) { this.codeLockedUntil = codeLockedUntil; }
+    public String getAttemptTokenHash() { return attemptTokenHash; }
+    public void setAttemptTokenHash(String attemptTokenHash) { this.attemptTokenHash = attemptTokenHash; }
 }

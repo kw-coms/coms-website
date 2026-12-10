@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import http from 'node:http'
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
-import { loadProblems, buildProgram, compare, validateWeb, chapterMismatches, runRemote } from '../scripts/verify-exercises.mjs'
+import { serverAnswersDir, loadProblems, buildProgram, compare, validateWeb, chapterMismatches, runRemote } from '../scripts/verify-exercises.mjs'
 import { chapters } from '../src/pages/study/exercises/chapters.ts'
 
 const problems = await loadProblems()
@@ -55,8 +55,9 @@ test('web schema accepts the start and project chapters', () => {
   for (const chapter of ['start', 'project']) assert.doesNotThrow(() => validateWeb({ ...web, chapter }))
 })
 
+// Solutions and explanations are server-only (docs/server-only-answers.md); their checks run only with COMS_ANSWERS_DIR.
 function common(p) {
-  for (const key of ['id', 'title', 'statement', 'explain']) nonempty(p[key])
+  for (const key of serverAnswersDir ? ['id', 'title', 'statement', 'explain'] : ['id', 'title', 'statement']) nonempty(p[key])
   assert.match(p.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/)
   assert.ok(Number.isInteger(p.level) && p.level >= 1 && p.level <= 5)
   assert.ok(Array.isArray(p.topics) && p.topics.length > 0)
@@ -100,7 +101,7 @@ for (const p of problems) {
     for (const lang of p.langs) {
       assert.ok(chapters[lang].includes(p.chapter[lang]), `unknown ${lang} chapter ${p.chapter[lang]}`)
       assert.ok(chapterIds[lang].has(p.chapter[lang]), `unknown ${lang} chapter ${p.chapter[lang]}`)
-      for (const kind of ['starter', 'solution']) {
+      for (const kind of serverAnswersDir ? ['starter', 'solution'] : ['starter']) {
         nonempty(p[kind]?.[lang])
         nonempty(buildProgram(p, lang, kind))
       }

@@ -110,7 +110,7 @@ public class RoomBookingService {
             Long groupId = b.getStudyGroupId();
             StudyGroup row = groupId == null ? null : groupRows.get(groupId);
             boolean showGroup = row != null && (manager || mine || isPublic(row) || inGroup.computeIfAbsent(groupId, g -> access.isApprovedMember(g, studentId)));
-            return dto(b, name, named ? b.getPurpose() : "", mine, mine || manager, now, showGroup ? groupRows.get(groupId) : null);
+            return link(dto(b, name, named ? b.getPurpose() : "", mine, mine || manager, now, showGroup ? groupRows.get(groupId) : null), who);
         }).toList();
         List<BookingDto.Block> blocked = blocks.findOverlapping(start, end).stream()
                 .map(b -> new BookingDto.Block(b.getId(), b.getStartAt(), b.getEndAt(), b.getReason())).toList();
@@ -171,8 +171,8 @@ public class RoomBookingService {
         List<RoomBooking> list = bookings.findUpcomingForGroup(groupId, now);
         Map<Long, Member> people = members.findAllById(list.stream().map(RoomBooking::getMemberId).distinct().toList()).stream()
                 .collect(Collectors.toMap(Member::getId, Function.identity()));
-        return list.stream().map(b -> dto(b, people.containsKey(b.getMemberId()) ? displayName(people.get(b.getMemberId())) : "회원", b.getPurpose(),
-                b.getMemberId().equals(me.getId()), false, now, group)).toList();
+        return list.stream().map(b -> link(dto(b, people.containsKey(b.getMemberId()) ? displayName(people.get(b.getMemberId())) : "회원", b.getPurpose(),
+                b.getMemberId().equals(me.getId()), false, now, group), people.get(b.getMemberId()))).toList();
     }
 
     /** Officers' queue: undecided requests that have not started, oldest first. */
@@ -182,8 +182,8 @@ public class RoomBookingService {
         Map<Long, Member> people = members.findAllById(list.stream().map(RoomBooking::getMemberId).distinct().toList()).stream()
                 .collect(Collectors.toMap(Member::getId, Function.identity()));
         Map<Long, StudyGroup> groupRows = groupsOf(list);
-        return list.stream().map(b -> dto(b, people.containsKey(b.getMemberId()) ? displayName(people.get(b.getMemberId())) : "회원", b.getPurpose(), false, true, null,
-                b.getStudyGroupId() == null ? null : groupRows.get(b.getStudyGroupId()))).toList();
+        return list.stream().map(b -> link(dto(b, people.containsKey(b.getMemberId()) ? displayName(people.get(b.getMemberId())) : "회원", b.getPurpose(), false, true, null,
+                b.getStudyGroupId() == null ? null : groupRows.get(b.getStudyGroupId())), people.get(b.getMemberId()))).toList();
     }
 
     public BookingDto.Booking approve(String managerStudentId, Long bookingId) {
@@ -314,6 +314,12 @@ public class RoomBookingService {
 
     private StudyGroup groupOf(RoomBooking b) {
         return b.getStudyGroupId() == null ? null : groups.findById(b.getStudyGroupId()).orElse(null);
+    }
+
+    /** Adds the booker's profile id and 기수 when the shown name is that member's own name; "회원" or no name stays plain. */
+    private static BookingDto.Booking link(BookingDto.Booking booking, Member who) {
+        if (who == null || booking.name() == null || who.getName() == null || !booking.name().equals(who.getName().trim())) return booking;
+        return booking.linked(who.getProfileId(), CommunityDisplayNames.generationNumber(who.getGeneration(), who.getStudentId()));
     }
 
     /** {@code showRequestedAt}: only the owner and officers see when the request was made. {@code group}: null unless the viewer may see it. */

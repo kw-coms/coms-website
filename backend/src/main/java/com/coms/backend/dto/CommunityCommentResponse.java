@@ -26,5 +26,10 @@ public record CommunityCommentResponse(
          * board, the same as {@code authorName} elsewhere. Reply mentions use this. Moderators get
          * the real name in {@code authorName}, and the reply box used to put that into the body.
          */
-        String mentionName
+        String mentionName,
+        /**
+         * Lets the name open the member's profile. Null on an anonymous board for everyone, moderators included:
+         * they see the real name there, but the page never links an identity the board hides.
+         */
+        String authorProfileId
 ) {}

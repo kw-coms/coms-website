@@ -45,7 +45,7 @@ if (typeof nodeModule.registerHooks === 'function') {
 const { default: ChangePassword } = await import('../src/pages/ChangePassword.tsx')
 
 const MEMBER = {
-  id: 7, studentId: '2026000001', name: '홍길동', role: 'USER', email: 'member@example.com',
+  id: 7, studentId: '2026000001', profileId: 'h3n8vw5r2c', name: '홍길동', role: 'USER', email: 'member@example.com',
   emailVerified: true, phone: '01012345678', aspiration: '열심히 하겠습니다.',
   interests: '웹,알고리즘,기타:게임', selectedFontId: null, selectedBuiltinFontKey: null,
 }
@@ -74,11 +74,11 @@ globalThis.fetch = async (url, options = {}) => {
   if (path === '/api/members/me/profile') {
     const body = JSON.parse(options.body)
     editorBodies.push(body)
-    return json(200, { studentId: currentMember.studentId, name: currentMember.name, generation: null, mine: true, ...profileOverrides, ...body })
+    return json(200, { profileId: currentMember.profileId, name: currentMember.name, generation: null, mine: true, ...profileOverrides, ...body })
   }
   if (/^\/api\/members\/[^/]+\/profile$/.test(path)) {
     return json(200, {
-      studentId: currentMember.studentId, name: currentMember.name, generation: null, mine: true, headline: '', bio: '',
+      profileId: currentMember.profileId, name: currentMember.name, generation: null, mine: true, headline: '', bio: '',
       interests: [], links: [], color: 'blue', featuredBadges: [], badges: [],
       ctf: { solved: 0, byCategory: {}, recent: [] }, study: { chaptersDone: 0, practicesDone: 0, coursesCompleted: 0, courses: [] },
       ...profileOverrides,

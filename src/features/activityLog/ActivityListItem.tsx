@@ -1,4 +1,5 @@
 import { ThumbsUp } from 'lucide-react'
+import { memberLabel } from '../../utils/memberProfile'
 import { categoryLabel, formatActivityDate } from '../../shared/homeUi'
 import { RichTextContent } from '../../shared/RichText'
 import { activityImagesFor } from './activityLogUtils'
@@ -19,7 +20,7 @@ function ActivityListItem({ item, onOpen }) {
           <h3>{item.title}</h3>
           {item.description && <RichTextContent value={item.description} className="activity-community-row-excerpt" />}
         </div>
-        <span className="activity-community-row-author">{item.createdByName || 'COM\'s'}</span>
+        <span className="activity-community-row-author">{item.createdByName ? memberLabel(item.createdByName, item.createdByGeneration) : 'COM\'s'}</span>
         <span className="activity-community-row-reactions">
           <span>조회 {item.viewCount ?? 0}</span>
           <span><ThumbsUp size={13} aria-hidden="true" /> 추천 {item.upvotes ?? 0}</span>

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import MemberLink from '../../components/MemberLink'
 import { MessageSquare, Send } from 'lucide-react'
 import { linkify } from '../../utils/linkify'
 import ErrorState from '../../components/common/ErrorState'
@@ -6,6 +7,8 @@ import ErrorState from '../../components/common/ErrorState'
 type Comment = {
   id: string | number
   authorName?: string
+  /** Null on the anonymous board: the name stays plain text there. */
+  authorProfileId?: string | null
   mentionName?: string
   content?: string
   createdAt?: string
@@ -210,7 +213,7 @@ function CommentNode({
       >
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-xs font-bold text-[var(--theme-body-dark)]">{comment.authorName}</span>
+            <span className="text-xs font-bold text-[var(--theme-body-dark)]"><MemberLink profileId={comment.authorProfileId} name={comment.authorName ?? ''} dense /></span>
             <span className="text-[11px] text-[var(--theme-body-muted)]">{new Date(comment.createdAt).toLocaleString('ko-KR')}</span>
             {comment.edited && (
               <span className="text-[11px] font-bold text-[var(--theme-body-muted)]">

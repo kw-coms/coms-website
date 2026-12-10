@@ -142,6 +142,8 @@ function bootBackend() {
         SMTP_PORT: String(smtpPort),
         SMTP_AUTH: 'false',
         SMTP_STARTTLS: 'false',
+        // The local sink speaks plain SMTP; production defaults to requiring STARTTLS.
+        SMTP_STARTTLS_REQUIRED: 'false',
         SMTP_USERNAME: '',
         SMTP_PASSWORD: '',
       },

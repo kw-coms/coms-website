@@ -15,8 +15,7 @@
         "name": "signal.txt",
         "content": "[rx 14:02:11] lamp signal captured by the club window camera\n-- --- .-. ... . / -. . . -.. ... / ... .-.. .- ... .... . ... / ...--\n[rx 14:02:40] end of transmission\n"
       }
-    ],
-    "answerDigest": "468f335a6ab00f1e6f608d620f409c6b4342574b2e406dbb604f72fc7374f2e2"
+    ]
   },
   {
     "id": "misc-base-mix",
@@ -34,8 +33,7 @@
         "name": "tokens.txt",
         "content": "# one token per character, base given by the prefix (none = decimal)\n0b01000011 0o117 0x4d 83 0b01111011 0o146\n0x69 118 0b01100101 0o137 0x62 97\n0b01110011 0o145 0x73 95 0b01101111 0o156\n0x65 95 0b01110100 0o145 0x78 116\n0b01111101\n"
       }
-    ],
-    "answerDigest": "84152006a2cf19d58ef5d87cb0b054e5591d41af3fae0cd7e11365da3849f276"
+    ]
   },
   {
     "id": "misc-braille-cells",
@@ -53,8 +51,7 @@
         "name": "cells.txt",
         "content": "# six-dot braille cells, one line\n⠙⠕⠞⠎⠤⠎⠊⠭⠤⠉⠑⠇⠇⠎⠤⠼⠊\n"
       }
-    ],
-    "answerDigest": "7a168a5d1139db83fcde576afffaf1c150173a206473e9237d5e8cb904b8557f"
+    ]
   },
   {
     "id": "misc-keyboard-shift",
@@ -72,8 +69,7 @@
         "name": "typed.txt",
         "content": "# what appeared on screen (one hand was one key off)\npmr lru yp yjr tohjy\n"
       }
-    ],
-    "answerDigest": "5144b358852e2c93c73fac09d65ff4490f4ddb658cc2c514e56af6f38808eeb4"
+    ]
   },
   {
     "id": "misc-regex-hunt",
@@ -91,8 +87,7 @@
         "name": "tokens.txt",
         "content": "# one candidate code per line\n03DA-7141-90D8\ncc35-7359-959d\nEC27-300-9D1C\nBC07-7087-5C73\nDE14-757-7299\nCB38-843D-71F6\nAC39-3157-7B60F\n61EF-5479-780F\n88DD-0513-9BE1\nFB95-0591-73D13\nCE85-5090-5636\nda14-3209-74a0\nFE51-4E27-93D3\nDE98-4964-945D3\nEC87-4248-6F70\nFA27-CAA1-9F62\nea45-5803-9d88\nBE82-861-9AF4\nBE28-D838-7C3C\nFD80-292-946B\n28FD-8879-7350\nCE76-9638-324E\nCF71-64CE-9995\nEB03_4321_9609\nAC07-3809-96B8C\n79EB-1866-9A42\n30BA-3644-9AD2\n71AF-6504-93DD\nBD46-6998-91911\nAF19-295-78C0\n88AD-8093-9C8E\nCB38-393-9F5C\nDB50-057-963F\nFD66-ED58-9C23\nDA18-042-9F51\nAE25-8954-7A7C\nCC71-69A1-7367\n09AC-0208-95E5\nFC03-394-75BE\n39DF-8020-7155\nce46-9716-9669\nFE45-5F1B-7736\n12DE-8727-7F16\n41DF-5108-7375\nCF63-6245-7ABD4\nEB34-333-7C2B\nED86-5176-9D395\n27CE-0592-7CA6\nFB45-39B2-788C\nCC30-053-7C7F\nae35-6617-7f75\nbb69-1617-9d42\nBE85-1247-95D7B\nec28-4640-7d87\nCF44-222-959C\nef21-3088-9b71\nCC77-597-9706\n11AB-7467-9B02\n03BF-7996-79C0\nEB40-9562-6782\nDF14-8671-39D9\n27CB-4649-96E0\nFF71-4135-93D5E\n92FF-2864-7776\nDD89-3044-5BEF\nDE51-F2D0-94C7\nCD49-CF8C-76F2\nCD47-2756-9F4E6\nEF17-4866-7654B\nBA27-CB20-7F87\nED30_5151_74F9\nDC38_1836_9C60\nDD95-8ED8-9595\nAE85_0954_7DD2\n74DB-9934-9A92\n84FC-7204-7402\nDC06-E9B2-97CC\nDA30-3640-75B35\nAD46-190-9F69\nac96-2191-748f\nbf21-1164-9cf4\nFC98_6510_9B7E\nED61-0102-2E45\nED55-5E65-7E84\nCD58-1073-72EBC\nce90-6762-7c6e\nDB72_0095_97F8\nBA70-3DB4-9AC7\nCE90-4394-4FFE\nFE13-851-9879\nAD39-724-7C7A\nCF97-6646-74F95\ndb52-0538-98be\nCB26-3908-57B4\n62EC-0097-73D1\nCC86-B95A-9B60\nBA21-1137-2C72\nba07-8876-9bd1\nEF47-2858-38CA\nEF40-527-91D0\nEB81_1865_7FDA\nEB70-3114-15B6\nae66-4056-71b3\nCF16-6427-77ED9\nEA41-21A0-9971\nFB66-0888-6F6A\n59ED-2387-979E\nBB13-2961-80F5\nEE53_8507_7B77\nBF02-7545-7DBDD\n78FD-1212-7BAB\n65AA-2035-78A4\nDD06_4464_9747\nFA58-0878-4EF6\naa61-1119-7db0\nAF05-7987-33DA\nEC74-8461-7902E\nBB85-653-7032\nBD98-7482-7965F\nDA08-0732-59E7\nBC04-AFAA-7F1C\nAE23-146-92D4\nCD07-2215-7B1F9\nAC74-5688-7C924\nFD73-3470-5C42\nDC13-6962-1E0A\nfd49-2449-983d\n00EA-9943-724F\nCF85-3382-91C73\n11CE-0809-7000\n43BE-0972-9279\naa74-4771-73c0\nFA45-5301-4184\nBA50_1756_75EA\nAF92-C7FD-7E3D\n22AF-3743-7F07\nCE70_7866_76CA\nEC55-5624-99E46\nda47-7440-7114\nEE26-241-7E92\nAE64_1686_7E55\nEE93-812-98E9\nEE95-8412-55C3\nCF95-3933-7D1F3\nFF32-292-7CB4\nEE46-7232-7B9D4\n03BA-8197-91E5\nDB77-5096-4F29\nEB35-3699-99DA9\nBF18-431-9A39\nBD33-D765-7240\nBD86-187-9C59\n68CB-8728-9A95\nAD42-2255-5EF7\nDF25_1249_769B\nDE11-2682-4A3D\nbf47-6909-77e7\nDA20-4870-73FA1\n66CD-3019-72F0\nCD18-1113-9F621\nFC23_9997_7BCD\n28FA-5240-7D9A\ndc82-0879-9ddf\nAE97-960-9B27\nFF33-190-7C9C\nDF32_6929_9F94\nCC60-301-7F0B\nFB34-700-983E\nBA21-3245-8007\nAF29-1439-95C71\n99EA-1495-77F2\nCB88_5588_9008\n67FC-3004-7FF2\n05FC-4619-96C3\nff70-0539-7c94\nEF35_0740_7032\n71EF-9542-7D5E\nFE03_2676_7F27\n00BE-4701-7C62\nFB62-B358-799B\nAD48_8416_92A7\n"
       }
-    ],
-    "answerDigest": "a4df7bf90c0a28bc0c50427af65f75edd9137466ed7436ab351d60742d3af95d"
+    ]
   },
   {
     "id": "misc-tiny-vm",
@@ -110,8 +105,7 @@
         "name": "prog.asm",
         "content": "; tiny vm program\n.data D 25 62 21 66 37 98 32 80 49 90 51 101 35 78 216 97 43 82 45 83 41 81 213 78 218 80 210 83 195\n        LDI I, 0\nLOOP:   LDA D[I]\n        MOV B, I\n        AND B, 1\n        JZ EVEN\n        ADD A, 17\n        JMP EMIT\nEVEN:   XOR A, 90\n        SUB A, I\nEMIT:   AND A, 255\n        OUT A\n        INC I\n        CMP I, 29\n        JNE LOOP\n        HALT\n"
       }
-    ],
-    "answerDigest": "745c229a558f3c154a186f02366a1c807ecd96db4ffed099ae6f93aea17642fa"
+    ]
   },
   {
     "id": "misc-patch-series",
@@ -133,8 +127,7 @@
         "name": "series.patch",
         "content": "### patch 1\n--- a/config.ini\n+++ b/config.ini\n@@ -2,4 +2,4 @@\n version=3\n-part_a=draft\n-part_b=draft\n+part_a=moon\n+part_b=trail\n part_c=draft\n### patch 2\n--- a/config.ini\n+++ b/config.ini\n@@ -4,3 +4,4 @@\n part_b=trail\n-part_c=draft\n+part_c=bridge\n+note=checked\n part_d=draft\n### patch 3\n--- a/config.ini\n+++ b/config.ini\n@@ -3,6 +3,5 @@\n part_a=moon\n-part_b=trail\n+part_b=copper\n part_c=bridge\n-note=checked\n-part_d=draft\n+part_d=gate\n join=a,b,c,d\n### patch 4\n--- a/config.ini\n+++ b/config.ini\n@@ -1,3 +1,3 @@\n # release config\n-version=3\n+version=4\n part_a=moon\n@@ -6,3 +6,2 @@\n part_d=gate\n-join=a,b,c,d\n-debug=true\n+join=c,a,d,b\n"
       }
-    ],
-    "answerDigest": "6944de013c854c1ad49361872f1f09201cee2fa56c9745abb538635df0a16f1f"
+    ]
   },
   {
     "id": "misc-sheet-formulas",
@@ -152,7 +145,6 @@
         "name": "sheet.csv",
         "content": "A,B,C,D\n116,165,=A2*2-B2,=CHAR(C2)\n355,82,\"=MOD(A3,B3)+52\",=CHAR(C3)\n37,114,\"=IF(A4>B4,A4-B4,B4-A4)\",=CHAR(C4)\n82,81,=A5*2-B5,=CHAR(C5)\n276,399,\"=IF(A6>B6,A6-B6,B6-A6)\",=CHAR(C6)\n167,282,\"=IF(A7>B7,A7-B7,B7-A7)\",=CHAR(C7)\n217,321,\"=IF(A8>B8,A8-B8,B8-A8)\",=CHAR(C8)\n240,341,\"=IF(A9>B9,A9-B9,B9-A9)\",=CHAR(C9)\n84,17,=A10+B10,=CHAR(C10)\n559,105,\"=MOD(A11,B11)+82\",=CHAR(C11)\n118,213,\"=IF(A12>B12,A12-B12,B12-A12)\",=CHAR(C12)\n215,317,\"=IF(A13>B13,A13-B13,B13-A13)\",=CHAR(C13)\n111,0,\"=IF(A14>B14,A14-B14,B14-A14)\",=CHAR(C14)\n486,121,\"=MOD(A15,B15)+112\",=CHAR(C15)\n134,21,\"=MOD(A16,B16)+101\",=CHAR(C16)\n68,19,=A17*2-B17,=CHAR(C17)\n93,201,\"=IF(A18>B18,A18-B18,B18-A18)\",=CHAR(C18)\n163,229,=A19*2-B19,=CHAR(C19)\n887,134,\"=MOD(A20,B20)+32\",=CHAR(C20)\n86,181,\"=IF(A21>B21,A21-B21,B21-A21)\",=CHAR(C21)\n40,1094,=SUM(A$2:A22)-SUM(B$2:B22),=CHAR(C22)\n195,287,=A23*2-B23,=CHAR(C23)\n11,103,=A24+B24,=CHAR(C24)\n5,96,=A25+B25,=CHAR(C25)\n87,14,=A26+B26,=CHAR(C26)\n174,223,=A27*2-B27,=CHAR(C27)\n"
       }
-    ],
-    "answerDigest": "506948f0394b367defcb93fa6f84623be6db3fa1e4b3db5918731f47e7533020"
+    ]
   }
 ]

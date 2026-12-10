@@ -91,8 +91,9 @@ public class ClubActivityService {
         Map<String, String> categoryNames = categoryService.keyToNameMap();
         Map<Long, List<ClubActivityImage>> images = imagesByActivity(activities);
         Map<Long, List<ClubActivityFile>> files = filesByActivity(activities);
+        Map<String, Member> creators = creatorsOf(activities);
         return activities.stream()
-                .map(activity -> toResponse(activity, stats, categoryNames, images, files, studentId))
+                .map(activity -> toResponse(activity, stats, categoryNames, images, files, studentId, creators))
                 .toList();
     }
 
@@ -662,7 +663,12 @@ public class ClubActivityService {
 
     private ClubActivityResponse toResponse(ClubActivity activity, String studentId) {
         return toResponse(activity, voteStats(List.of(activity)), categoryService.keyToNameMap(),
-                imagesByActivity(List.of(activity)), filesByActivity(List.of(activity)), studentId);
+                imagesByActivity(List.of(activity)), filesByActivity(List.of(activity)), studentId, creatorsOf(List.of(activity)));
+    }
+
+    private Map<String, Member> creatorsOf(List<ClubActivity> activities) {
+        return memberRepository.findByStudentIdIn(activities.stream().map(ClubActivity::getCreatedBy).filter(java.util.Objects::nonNull).distinct().toList())
+                .stream().collect(Collectors.toMap(Member::getStudentId, java.util.function.Function.identity()));
     }
 
     private ClubActivityResponse toResponse(ClubActivity activity,
@@ -670,8 +676,12 @@ public class ClubActivityService {
                                             Map<String, String> categoryNames,
                                             Map<Long, List<ClubActivityImage>> imagesByActivity,
                                             Map<Long, List<ClubActivityFile>> filesByActivity,
-                                            String studentId) {
+                                            String studentId,
+                                            Map<String, Member> creators) {
         VoteSummary votes = voteStats.getOrDefault(activity.getId(), VoteSummary.EMPTY);
+        // The creator's name links only while the shown name is still that member's own name (withdrawn or renamed: plain text).
+        Member creator = creators.get(activity.getCreatedBy());
+        boolean linkCreator = studentId != null && creator != null && creator.getName() != null && creator.getName().equals(activity.getCreatedByName());
         List<ClubActivityImage> images = imagesByActivity.getOrDefault(activity.getId(), List.of());
         List<ClubActivityFile> files = filesByActivity.getOrDefault(activity.getId(), List.of());
 
@@ -730,7 +740,9 @@ public class ClubActivityService {
                 activity.isShowOnTimeline(),
                 activity.getTimelineTerm() == null ? ClubActivityTimelineStatus.term(activity.getEventDate()) : activity.getTimelineTerm(),
                 activity.getDateLabel(),
-                activity.getMemberFacts()
+                activity.getMemberFacts(),
+                linkCreator ? creator.getProfileId() : null,
+                linkCreator ? CommunityDisplayNames.generationNumber(creator.getGeneration(), creator.getStudentId()) : null
         );
     }
 

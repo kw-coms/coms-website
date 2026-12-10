@@ -8,6 +8,9 @@ import { asMember, mockAdminApis, mockOptionalApis, signInHint } from './visualS
 
 const ME = '2023000002'
 const OTHER = '2024000001'
+const ME_PID = 'h3n8vw5r2c'
+const OTHER_PID = 'k7m2xq9p4d'
+const PID = { [ME]: ME_PID, [OTHER]: OTHER_PID }
 const SHOTS = process.env.PROFILE_V2_SHOTS
 async function shot(target, name) {
   if (!SHOTS) return
@@ -18,7 +21,7 @@ async function shot(target, name) {
 }
 
 const profile = (studentId, name, mine, over = {}) => ({
-  studentId, name, generation: '15', mine, headline: '', bio: '', interests: [], links: [], color: 'blue',
+  profileId: PID[studentId], name, generation: '15', mine, headline: '', bio: '', interests: [], links: [], color: 'blue',
   featuredBadges: [], badges: [], ctf: { solved: 0, byCategory: {}, recent: [] },
   study: { chaptersDone: 0, practicesDone: 0, coursesCompleted: 0, courses: [] },
   avatar: null, background: { id: 'bg:plain', artKey: 'bg:plain', imageUrl: null }, ...over,
@@ -43,7 +46,7 @@ const otherProfile = profile(OTHER, '김보안', false, {
     { id: 'custom:3', kind: 'CONTEST', label: '교내 해킹대회 금상', artKey: 'badge:contest:gold', rarity: 'LEGENDARY', imageUrl: null },
   ],
   featuredBadges: ['custom:3', 'ctf:2'],
-  avatar: { small: `/api/members/${OTHER}/avatar?v=1&size=96`, large: `/api/members/${OTHER}/avatar?v=1&size=400` },
+  avatar: { small: `/api/members/${OTHER_PID}/avatar?v=1&size=96`, large: `/api/members/${OTHER_PID}/avatar?v=1&size=400` },
   background: { id: 'bg:aurora', artKey: 'bg:aurora', imageUrl: null },
   ctf: { solved: 9, byCategory: { REVERSING: 6, FORENSICS: 3 }, recent: [] },
   study: { chaptersDone: 12, practicesDone: 4, coursesCompleted: 2, courses: [] },
@@ -82,23 +85,20 @@ async function mockProfile(page, profiles) {
     status: 200, json: { score: 57, tier: 'EXCELLENT', tierLabel: '우수', generation: null, breakdown: { posts: 6, comments: 20, upvotes: 9 } },
   }))
   await page.route(/\/api\/community\/posts\/by-author\//, (route) => route.fulfill({ status: 200, json: [] }))
-  await page.route('**/study/api/club', (route) => {
-    const body = route.request().postDataJSON()
-    if (body.action === 'progress-member') return route.fulfill({ status: 200, json: { solved: [1001, 1002, 1003, 1004], recent: [] } })
-    return route.fulfill({ status: 200, json: { problems: [] } })
-  })
+  await page.route('**/study/api/club', (route) => route.fulfill({ status: 200, json: { problems: [] } }))
+  await page.route(/\/api\/members\/[^/]+\/algorithm-solves$/, (route) => route.fulfill({ status: 200, json: { solved: [1001, 1002, 1003, 1004], recent: [] } }))
 }
 
 test('another member: cover from the equipped background, photo, link icons, featured badge art and the stats strip', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await mockProfile(page, { [OTHER]: () => otherProfile })
+  await mockProfile(page, { [OTHER_PID]: () => otherProfile })
   const image = await photo(page)
   const photoSizes = []
   await page.route(/\/api\/members\/[^/]+\/avatar/, (route) => {
     photoSizes.push(new URL(route.request().url()).searchParams.get('size'))
     return route.fulfill({ status: 200, contentType: 'image/png', body: image })
   })
-  await page.goto(`/members/${OTHER}`)
+  await page.goto(`/members/${OTHER_PID}`)
 
   const header = page.locator('header[data-background]')
   await expect(header).toHaveAttribute('data-background', 'bg:aurora')
@@ -106,7 +106,8 @@ test('another member: cover from the equipped background, photo, link icons, fea
   // The art is served by the server at /reward-art/ (members only); here it is not there, so only the gradient stays.
   await expect(header.locator('[data-art-key="bg:aurora"] img')).toHaveCount(0)
   const cover = await header.locator('[data-art-key="bg:aurora"]').boundingBox()
-  expect(cover.height).toBe(140)
+  // A ratio box capped at 260px: 9:2 of the 1200px content would be 267.
+  expect(cover.height).toBe(260)
   await expect(header.locator('img[src*="/avatar?v=1&size=400"]')).toBeVisible()
   expect(photoSizes).toContain('400')
 
@@ -149,13 +150,14 @@ test('another member: cover from the equipped background, photo, link icons, fea
 
 test('on a phone the profile is one tight column with no sideways scroll', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await mockProfile(page, { [OTHER]: () => otherProfile })
+  await mockProfile(page, { [OTHER_PID]: () => otherProfile })
   const image = await photo(page)
   await page.route(/\/api\/members\/[^/]+\/avatar/, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: image }))
-  await page.goto(`/members/${OTHER}`)
+  await page.goto(`/members/${OTHER_PID}`)
   await expect(page.getByRole('heading', { name: '김보안' })).toBeVisible()
   const cover = await page.locator('header[data-background] [data-art-key="bg:aurora"]').boundingBox()
-  expect(cover.height).toBe(100)
+  // 5:2 of the column, so most of the 3:1 picture shows on a phone.
+  expect(cover.height).toBeCloseTo(cover.width * 0.4, 0)
   await expect(page.getByRole('definition')).toHaveCount(4)
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
@@ -170,12 +172,12 @@ test('editor: frame and upload a photo, then save eight kinds of links in the or
   })
   const saved = []
   const uploads = []
-  await mockProfile(page, { [ME]: () => mine })
+  await mockProfile(page, { [ME_PID]: () => mine })
   const image = await photo(page)
-  await page.route(/\/api\/members\/2023000002\/avatar/, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: image }))
+  await page.route(new RegExp(`/api/members/${ME_PID}/avatar`), (route) => route.fulfill({ status: 200, contentType: 'image/png', body: image }))
   await page.route('**/api/members/me/avatar', async (route) => {
     uploads.push(route.request().postDataBuffer())
-    mine = { ...mine, avatar: { small: `/api/members/${ME}/avatar?v=2&size=96`, large: `/api/members/${ME}/avatar?v=2&size=400` } }
+    mine = { ...mine, avatar: { small: `/api/members/${ME_PID}/avatar?v=2&size=96`, large: `/api/members/${ME_PID}/avatar?v=2&size=400` } }
     await route.fulfill({ status: 200, json: mine.avatar })
   })
   await page.route('**/api/members/me/profile', async (route) => {
@@ -267,7 +269,7 @@ test('rewards: unlocked with date and source, locked with progress, and the equi
     reward({ id: 'bg:topo', type: 'BACKGROUND', kind: 'ATTENDANCE', name: '등고선', artKey: 'bg:topo', rarity: 'RARE', description: '동아리 활동에 10번 출석하면 받아요.', progress: { current: 7, target: 10 } }),
   ]
   const equips = []
-  await mockProfile(page, { [ME]: () => profile(ME, '홍길동', true, { background: { id: state.background, artKey: state.background, imageUrl: null } }) })
+  await mockProfile(page, { [ME_PID]: () => profile(ME, '홍길동', true, { background: { id: state.background, artKey: state.background, imageUrl: null } }) })
   await page.route('**/api/members/me/rewards', (route) => route.fulfill({ status: 200, json: { rewards, ...state } }))
   await page.route('**/api/members/me/rewards/equip', async (route) => {
     const body = route.request().postDataJSON()

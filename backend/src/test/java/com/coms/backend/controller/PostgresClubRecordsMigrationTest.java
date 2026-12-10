@@ -25,7 +25,7 @@ class PostgresClubRecordsMigrationTest {
         assertThatThrownBy(() -> jdbc.update(insert, "ALGORITHM", "PLATINUM", "APPROVED")).hasMessageContaining("ck_club_records_medal");
         assertThatThrownBy(() -> jdbc.update(insert, "ALGORITHM", "NONE", "DONE")).hasMessageContaining("ck_club_records_status");
 
-        jdbc.update("INSERT INTO members(student_id,name,email,password,role,email_verified,created_at) VALUES ('2026000998','탈퇴예정','gone2@example.com','x','USER',TRUE,now())");
+        jdbc.update("INSERT INTO members(student_id,name,email,password,role,email_verified,created_at,profile_id) VALUES ('2026000998','탈퇴예정','gone2@example.com','x','USER',TRUE,now(),'t3st4bcdeh')");
         Long memberId = jdbc.queryForObject("SELECT id FROM members WHERE student_id = '2026000998'", Long.class);
         jdbc.update(insert, "ALGORITHM", "SILVER", "APPROVED");
         Long recordId = jdbc.queryForObject("SELECT id FROM club_records", Long.class);

@@ -2,6 +2,7 @@ export const queryKeys = {
   admin: {
     all: ['admin'],
     members: () => [...queryKeys.admin.all, 'members'],
+    pendingSignups: () => [...queryKeys.admin.all, 'pending-signups'],
     analytics: () => [...queryKeys.admin.all, 'analytics'],
     rewards: () => [...queryKeys.admin.all, 'rewards'],
     rewardGrants: (id: number) => [...queryKeys.admin.all, 'rewards', id, 'grants'],
@@ -15,8 +16,8 @@ export const queryKeys = {
   },
   members: {
     all: ['members'],
-    profile: (studentId) => [...queryKeys.members.all, 'profile', String(studentId)],
-    solves: (studentId) => [...queryKeys.members.all, 'solves', String(studentId)],
+    profile: (profileId) => [...queryKeys.members.all, 'profile', String(profileId)],
+    solves: (profileId) => [...queryKeys.members.all, 'solves', String(profileId)],
     rewards: (studentId) => [...queryKeys.members.all, 'rewards', String(studentId)],
   },
   permissions: {

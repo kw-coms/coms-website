@@ -30,11 +30,11 @@ const toggleClass = (active: boolean) => `inline-flex h-8 items-center gap-1 rou
 /** "프로필 꾸미기": the signed-in member's own profile. Lives in /settings; the profile page links here. */
 export default function ProfileEditor() {
   const { user } = useAuth()
-  const studentId = user?.studentId ?? ''
+  const profileId = user?.profileId ?? ''
   const query = useQuery({
-    queryKey: queryKeys.members.profile(studentId),
-    queryFn: () => getMemberProfile(studentId),
-    enabled: Boolean(studentId),
+    queryKey: queryKeys.members.profile(profileId),
+    queryFn: () => getMemberProfile(profileId),
+    enabled: Boolean(profileId),
     retry: false,
     // The profile page caches this for 30s; the editor starts from what the server holds now (badges come and go).
     staleTime: 0,
@@ -74,7 +74,7 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
   const save = useMutation({
     mutationFn: () => updateMyProfile({ ...draft, featuredBadges: badgesEdited ? featured : undefined, links }),
     onSuccess: (saved) => {
-      queryClient.setQueryData(queryKeys.members.profile(saved.studentId), saved)
+      queryClient.setQueryData(queryKeys.members.profile(saved.profileId), saved)
       setError('')
       showToast({ message: '프로필을 저장했어요.', tone: 'success' })
     },
@@ -100,7 +100,7 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/rewards" className={secondarySmallClass}>보상·배경</Link>
-          <Link to={memberProfilePath(profile.studentId)} className={secondarySmallClass}>내 프로필 보기</Link>
+          <Link to={memberProfilePath(profile.profileId)} className={secondarySmallClass}>내 프로필 보기</Link>
         </div>
       </div>
       <AvatarEditor profile={profile} color={draft.color} />

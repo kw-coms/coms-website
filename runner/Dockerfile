@@ -32,11 +32,11 @@ ENV NODE_ENV=production RUNNER_CONTAINER=1 PORT=8788 \
 WORKDIR /app
 COPY --chown=root:root *.mjs package.json ./
 COPY --chown=root:root numbered-problems.json /opt/runner/numbered-problems.json
-COPY --chown=root:root answers.json /opt/runner/answers.json
+# answers.json is not in the image: it is mounted read-only at /server-answers (docker-compose.yml).
 # Hidden-case recipes and fingerprints. The reference solutions (case-gens/*.ref.*) are kept out by .dockerignore.
 COPY --chown=root:root numbered-hidden.json /opt/runner/numbered-hidden.json
 COPY --chown=root:root case-gens /opt/runner/case-gens
-RUN chmod 0600 /opt/runner/numbered-problems.json /opt/runner/answers.json /opt/runner/numbered-hidden.json \
+RUN chmod 0600 /opt/runner/numbered-problems.json /opt/runner/numbered-hidden.json \
     && chmod -R go-rwx /opt/runner/case-gens \
     && ! find /opt/runner/case-gens -name '*.ref.*' | grep -q .
 # test/ stays in the image on purpose: the toolchain/attack suite runs inside this exact image.

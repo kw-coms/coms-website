@@ -15,8 +15,7 @@
         "name": "cookies.csv",
         "content": "token,secure,http_only,same_site\r\nsession_public,false,true,Lax\r\nsession_review,true,true,Lax\r\nsession_script,true,false,Lax\r\n"
       }
-    ],
-    "answerDigest": "5b2dbb8a16d8537858aef3d6c91f462741825a4eeaa2bccf9a866729959df9bd"
+    ]
   },
   {
     "id": "web-response-type",
@@ -34,8 +33,7 @@
         "name": "responses.csv",
         "content": "token,endpoint,content_type\r\nr_html,/api/guide,text/html\r\nr_json,/api/guide,application/json\r\nr_text,/api/guide,text/plain\r\n"
       }
-    ],
-    "answerDigest": "364c387df3ea36ef7b512c537d6996be6a56173e7237169aec430bdf6e2f5f76"
+    ]
   },
   {
     "id": "web-role-visibility",
@@ -53,8 +51,7 @@
         "name": "documents.csv",
         "content": "token,policy,contains_personal\r\nguide_open,public,false\r\nmember_profile,member,true\r\nmember_teaser,public,true\r\n"
       }
-    ],
-    "answerDigest": "dce8fb1550b6272fd6f4a65eb9940eec176c07bc14ce95c7f01d4f89cf61ba9e"
+    ]
   },
   {
     "id": "web-redirect-canonical",
@@ -72,8 +69,7 @@
         "name": "redirects.csv",
         "content": "token,from,status,host\r\nlegacy_events,/events/latest,302,docs.example\r\ncanonical_events,/events/latest,301,docs.example\r\nother_events,/events/archive,301,docs.example\r\n"
       }
-    ],
-    "answerDigest": "b39f62c3f8e8164bcd6463a4026e4e19c46df9ae8e3e8b60f96751abb41e45d4"
+    ]
   },
   {
     "id": "web-private-cache",
@@ -91,8 +87,7 @@
         "name": "cache.csv",
         "content": "token,route,cache_control\r\nhistory_private,/me/history,private no-store\r\nhistory_store,/me/history,private max-age=120\r\nhistory_shared,/me/history,public no-store\r\n"
       }
-    ],
-    "answerDigest": "8cbd8e6ccc22f2eb7c96310a7c6fbc7acc9fec4148c4426d41898b858fb454a3"
+    ]
   },
   {
     "id": "web-consent-then-display",
@@ -114,8 +109,7 @@
         "name": "consents.csv",
         "content": "account,utc,status\r\na,2026-12-01T09:00Z,granted\r\na,2026-12-02T09:00Z,withdrawn\r\nb,2026-12-01T10:00Z,withdrawn\r\nb,2026-12-03T10:00Z,granted\r\nc,2026-12-04T10:00Z,granted\r\n"
       }
-    ],
-    "answerDigest": "b7a00efd9b2b5b21448f6c6f41952e182611446375bc68f3983ddfb5ef487945"
+    ]
   },
   {
     "id": "web-review-window",
@@ -137,8 +131,7 @@
         "name": "reviews.csv",
         "content": "trace,review_state\r\nt02,pending\r\nt03,completed\r\nt01,completed\r\n"
       }
-    ],
-    "answerDigest": "d8788d7c288dd4207570dbcd96a72d82b2ce5300261d5a2042cc887354335905"
+    ]
   },
   {
     "id": "web-latency-budget",
@@ -156,8 +149,7 @@
         "name": "timings.csv",
         "content": "token,start_ms,end_ms\r\nt_quick,1000,1499\r\nt_slow,2000,2551\r\nt_exact,3000,3500\r\n"
       }
-    ],
-    "answerDigest": "3acb865cd48fda414f09fc03b90aa4c68e3d66310ad5d18db305784cd71bdb74"
+    ]
   },
   {
     "id": "web-notice-retention",
@@ -175,8 +167,7 @@
         "name": "notices.csv",
         "content": "token,expires_on,archived\r\nnotice_due,2026-12-09,false\r\nnotice_done,2026-12-08,true\r\nnotice_future,2026-12-10,false\r\n"
       }
-    ],
-    "answerDigest": "adfc5bace4c7a6419b9729d16b14da5199ff5e40f6d0726b548dda26ee8f6166"
+    ]
   },
   {
     "id": "web-snapshot-scope",
@@ -194,8 +185,7 @@
         "name": "previews.csv",
         "content": "token,crawler_visible,includes_member_name\r\npreview_public,true,false\r\npreview_private,true,true\r\npreview_hidden,false,true\r\n"
       }
-    ],
-    "answerDigest": "0e04d8d0c91b58f78480a5f855932d51c43eada9881d95ced04d1469bb7c9151"
+    ]
   },
   {
     "id": "web-session-expiry",
@@ -213,8 +203,7 @@
         "name": "sessions.csv",
         "content": "session,token,expires_utc,decision\r\ns1,expired_denied,2026-12-07T10:00Z,denied\r\ns2,expired_allowed,2026-12-07T10:00Z,allowed\r\ns3,fresh_denied,2026-12-07T11:00Z,denied\r\n"
       }
-    ],
-    "answerDigest": "0523149986ab340e5ec9a2290e64bbee49b86dce5c6b80e51823db6d5d5c55a2"
+    ]
   },
   {
     "id": "web-three-way-publication",
@@ -240,8 +229,7 @@
         "name": "publishes.csv",
         "content": "item,publish,token\r\na,success,pub_a\r\nb,success,pub_b\r\nc,success,pub_c\r\n"
       }
-    ],
-    "answerDigest": "480f2e38bdfe84799d71e8c1bef7b8081bc981b113265723ad795a6ccbcf1bee"
+    ]
   },
   {
     "id": "web-timezone-release",
@@ -259,8 +247,7 @@
         "name": "releases.csv",
         "content": "token,published_utc\r\nrelease_a,2026-12-07T14:30Z\r\nrelease_b,2026-12-07T16:30Z\r\nrelease_c,2026-12-08T15:30Z\r\n"
       }
-    ],
-    "answerDigest": "fd804342eca9e18a911abaa64f40de87250b56e37a8b153432154a97b427ef2c"
+    ]
   },
   {
     "id": "web-version-policy",
@@ -278,8 +265,7 @@
         "name": "documents.csv",
         "content": "token,visibility,effective_policy_version,reviewer_approved\r\ndoc_old,public,3,true\r\ndoc_private,private,4,true\r\ndoc_ready,public,4,true\r\ndoc_pending,public,4,false\r\n"
       }
-    ],
-    "answerDigest": "bf2091d4cddeb409c72589bed65fe1b5fcec332ca9ec9a53ddce94c205b351c4"
+    ]
   },
   {
     "id": "web-multi-cache-audit",
@@ -297,8 +283,7 @@
         "name": "audit.csv",
         "content": "token,content_scope,cache_control\r\nprofile_safe,personal,private no-store\r\nprofile_review,personal,public max-age=60\r\nhelp_public,public,public max-age=60\r\n"
       }
-    ],
-    "answerDigest": "c223a626bf3cbef402c1c2cf60c73f1fd508ca520586af966d5a472cdaed5081"
+    ]
   },
   {
     "id": "web-approval-timeline",
@@ -320,7 +305,6 @@
         "name": "approval.csv",
         "content": "item,utc,state\r\na,10:00,granted\r\na,10:10,revoked\r\nb,10:15,granted\r\nc,10:30,revoked\r\nc,10:05,granted\r\n"
       }
-    ],
-    "answerDigest": "5034c4a5ddddb47ddda3a36601a055e8cc38deaf77615fdae71e67d675551e1f"
+    ]
   }
 ]

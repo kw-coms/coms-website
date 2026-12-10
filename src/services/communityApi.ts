@@ -33,8 +33,8 @@ export async function getCommunityShareLink(id): Promise<{ url: string; signatur
   return request(`/api/community/posts/${id}/share-link`)
 }
 
-export async function getMemberReputation(studentId) {
-  return request(`/api/community/members/${encodeURIComponent(studentId)}/reputation`)
+export async function getMemberReputation(profileId) {
+  return request(`/api/community/members/${encodeURIComponent(profileId)}/reputation`)
 }
 
 // Body shape mirrors backend CommunityPostReportRequest (reason: one of the six
@@ -58,8 +58,8 @@ export async function listBookmarkedPosts(page = 0, size = 100) {
   return request(`/api/community/posts/bookmarked/me?page=${page}&size=${size}`)
 }
 
-export async function listPostsByAuthor(studentId, page = 0, size = 100) {
-  return request(`/api/community/posts/by-author/${encodeURIComponent(studentId)}?page=${page}&size=${size}`)
+export async function listPostsByAuthor(profileId, page = 0, size = 100) {
+  return request(`/api/community/posts/by-author/${encodeURIComponent(profileId)}?page=${page}&size=${size}`)
 }
 
 export async function createCommunityPost(body, image = null) {

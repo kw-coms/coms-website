@@ -19,8 +19,7 @@
         "name": "approvals.csv",
         "content": "approval_id,reviewer\napr_10,reviewer_a\napr_11,reviewer_b\napr_12,reviewer_a"
       }
-    ],
-    "answerDigest": "af480474ab3720ba307d271c248af76b8b21f9602aee3f1bc083b0e8e97b5cb2"
+    ]
   },
   {
     "id": "logs-missing-heartbeat",
@@ -38,8 +37,7 @@
         "name": "heartbeat.csv",
         "content": "time_kst,service_id,status\n10:00,svc_amber,ok\n10:00,svc_blue,ok\n10:00,svc_green,ok\n10:05,svc_amber,ok\n10:05,svc_blue,ok\n10:05,svc_green,ok\n10:10,svc_amber,ok\n10:10,svc_green,ok"
       }
-    ],
-    "answerDigest": "5d1da9c666eb0ead24744355e7b46fc3378bcf2cc9930b4dd2a0476a4965c4b3"
+    ]
   },
   {
     "id": "logs-file-difference",
@@ -61,8 +59,7 @@
         "name": "after.csv",
         "content": "file_id,digest\nasset_d,dd45\nasset_b,bb23\nasset_a,aa12\nasset_c,cc39"
       }
-    ],
-    "answerDigest": "1eab03e0ca1f9c16b74fdae50e1c084322b77a408cc1ff24a0d489842edf8c24"
+    ]
   },
   {
     "id": "logs-utc-conversion",
@@ -84,8 +81,7 @@
         "name": "operator.csv",
         "content": "time_kst,request_id,note\n2026-12-07 00:12:00,req_b,review"
       }
-    ],
-    "answerDigest": "14069a0f529644817639a2b3f3a0e595e72e580d9f77b180440382a5629b353a"
+    ]
   },
   {
     "id": "logs-trace-correlation",
@@ -107,8 +103,7 @@
         "name": "worker.csv",
         "content": "time_kst,trace_id,result\n14:04,tr_b,stopped\n14:06,tr_c,retry_ok\n14:08,tr_d,retry_ok"
       }
-    ],
-    "answerDigest": "04fab769d201a988a682d880e255b5d742ac82f0789863cab07732280c30e637"
+    ]
   },
   {
     "id": "logs-review-window",
@@ -130,8 +125,7 @@
         "name": "changes.csv",
         "content": "event_id,time_kst,approval_id\nlog_701,09:30,ap_1\nlog_702,10:16,ap_2\nlog_703,11:05,ap_3\nlog_704,10:00,ap_2"
       }
-    ],
-    "answerDigest": "94f7f4e2abc680422c1e5e34a02635751710daf30d08ca9e62aaa24472d3f4cc"
+    ]
   },
   {
     "id": "logs-session-sequence",
@@ -153,8 +147,7 @@
         "name": "activity.csv",
         "content": "time_utc,seq,activity_id,session_id,result\n2026-12-06T11:59:59Z,1,ac_21,s_1,completed\n2026-12-06T12:04:00Z,2,ac_22,s_2,completed\n2026-12-06T12:08:00Z,2,ac_23,s_3,completed\n2026-12-06T12:09:00Z,1,ac_24,s_2,rejected"
       }
-    ],
-    "answerDigest": "d98c9440ce947724216844bd9ef8bed68d438b1b74d93db2b9fe09497c2fc080"
+    ]
   },
   {
     "id": "logs-alert-dedup",
@@ -172,7 +165,6 @@
         "name": "alerts.csv",
         "content": "time_kst,incident_id,severity,status\n08:05,inc_c,high,closed\n08:07,inc_a,high,open\n08:08,inc_b,medium,open\n08:10,inc_c,high,open\n08:11,inc_d,high,open\n08:12,inc_a,high,closed"
       }
-    ],
-    "answerDigest": "b5f6a24c370028d9aa1e7939e7b4a131b763f8ef9dbe2d426ad3e98c76b6c9a8"
+    ]
   }
 ]

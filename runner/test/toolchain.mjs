@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { readFile, readdir, access } from 'node:fs/promises';
+import { readFile, readdir, access, stat } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { spawn } from 'node:child_process';
 import { writeFile, unlink } from 'node:fs/promises';
@@ -251,6 +251,21 @@ test('Python: output flood is stopped at 64 KiB', options('python', true), async
 test('Python: /etc/shadow cannot be read', options('python', true), async () => {
   const r = await run('python', 'try:\n open("/etc/shadow").read()\n print("UNSAFE")\nexcept PermissionError:\n print("denied")');
   assert.equal(r.stdout, 'denied\n'); assert.equal(r.exitCode, 0, JSON.stringify(r));
+});
+// docker-compose mounts only answers.json at /server-answers/answers.json. CI mounts a throwaway root-owned 0600 regular
+// file there and sets RUNNER_EXPECT_ANSWERS_MOUNT=1, which makes a missing mount a failure instead of a skip.
+test('Python: the mounted server-only answers cannot be read by a job', options('python', true), async t => {
+  const file = '/server-answers/answers.json';
+  if (!existsSync(file)) {
+    assert.notEqual(process.env.RUNNER_EXPECT_ANSWERS_MOUNT, '1', `${file} is not mounted`);
+    return t.skip('no answers file mounted');
+  }
+  const info = await stat(file);
+  assert.ok(info.isFile() && info.uid === 0 && (info.mode & 0o077) === 0, 'the mounted file must be root-owned, 0600 and regular');
+  // The server (container root, owner) can read it; the job uid gets exactly a permission error.
+  await readFile(file);
+  const r = await run('python', `import errno\ntry:\n open(${JSON.stringify(file)},'rb').read(1)\n print('UNSAFE')\nexcept PermissionError as e:\n print('denied', e.errno == errno.EACCES)\nexcept OSError as e:\n print('other', e.errno)`);
+  assert.equal(r.exitCode, 0, JSON.stringify(r)); assert.equal(r.stdout, 'denied True\n');
 });
 test('Python: network none leaves no routable interface and external connects fail', options('python', true), async () => {
   // Docker/linuxkit also create DOWN fallback tunnel devices (tunl0, gre0, sit0, ...) in a none-mode

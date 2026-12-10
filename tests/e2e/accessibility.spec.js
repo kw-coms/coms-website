@@ -33,7 +33,7 @@ const samplePost = {
   category: 'GENERAL',
   authorName: '작성자',
   authorDisplayName: '작성자',
-  authorStudentId: '2025123456',
+  authorProfileId: 'k7m2xq9p4d',
   authorAdmin: false,
   editable: true,
   createdAt: '2026-06-22T01:00:00',

@@ -170,74 +170,137 @@ test.describe('real backend auth', () => {
     expect(transientMeCount).toBeGreaterThanOrEqual(2)
   })
 
-  test('fresh UI signup matches the roster by student id and name, sends mail, verifies and logs in', async ({ page, request }) => {
-    // Seed an eligible-roster entry through the real admin API. The test uses
-    // a separate API context so the signup page remains signed out.
-    const studentId = `2026${String(Date.now()).slice(-6).padStart(6, '0')}`
-    const name = '김철수'
-    const email = `e2e-${Date.now()}@example.com`
-    const phone = '01012345678'
+  // A roster row with the applicant's own email: the code proves the person, so the account is made
+  // at once. A different phone number from the roster still matches (학번 + 이름 decide).
+  test('fresh UI signup on a roster row with the same email verifies and logs in', async ({ page, request }) => {
+    const applicant = newApplicant()
+    await loginAsAdmin(request)
+    await seedRoster(request, applicant, { email: applicant.email })
 
-    const loginRes = await request.post('/api/auth/login', {
-      headers: { Origin: ORIGIN },
-      data: { identifier: ADMIN.identifier, password: ADMIN.password, rememberMe: false },
-    })
-    expect(loginRes.status()).toBe(200)
-
-    const seedRes = await request.post('/api/admin/eligible-members', {
-      headers: { Origin: ORIGIN },
-      data: { studentId, name, generation: '60', phone },
-    })
-    expect(seedRes.status(), `add-eligible failed: ${await seedRes.text().catch(() => '')}`).toBe(204)
-
-    await page.goto('/signup')
-
-    await page.locator('#studentId').fill(studentId)
-    await page.locator('#name').fill(name)
-    await page.locator('#email').fill(email)
-    await page.locator('#password').fill('Member1234!@')
-    await page.locator('#passwordConfirm').fill('Member1234!@')
-    await page.locator('#aspiration').fill('동아리 활동에 적극 참여하고 싶습니다.')
-    // Current-student signup requires at least one interest selected.
-    await page.getByRole('button', { name: '웹', exact: true }).click()
-    // 명부 대조는 학번+이름만 본다. 명부와 다른 전화번호여도 가입이 진행돼야 한다.
-    await page.locator('#phone').fill('01099998888')
-
-    const signupResponse = page.waitForResponse(
-      (res) => res.url().includes('/api/auth/signup') && res.request().method() === 'POST',
-    )
-    // The signup form's submit button ("회원가입" / "가입 처리 중...").
-    await page.locator('#main-content button[type="submit"]').click()
-
-    // The real backend must accept the signup and send the code over SMTP.
-    const res = await signupResponse
-    expect(res.status(), `signup failed: ${await res.text().catch(() => '')}`).toBeLessThan(400)
-    await expect(page.getByText('이메일로 인증코드를 발송했습니다.')).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByRole('button', { name: '인증 완료' })).toBeVisible()
-
-    let receivedMail
-    await expect.poll(() => {
-      try {
-        receivedMail = JSON.parse(readFileSync(MAILBOX_PATH, 'utf8'))
-        return receivedMail.to
-      } catch { return null }
-    }, { timeout: 10_000 }).toBe(email)
-    expect(receivedMail.code).toMatch(/^\d{6}$/)
-
-    await page.locator('input[autocomplete="one-time-code"]').fill(receivedMail.code)
-    await page.getByRole('button', { name: '인증 완료' }).click()
+    await submitSignup(page, applicant)
+    await confirmMailedCode(page, applicant.email)
     await expect(page.getByText('인증이 완료되어 계정이 생성되었습니다.')).toBeVisible()
 
     await page.getByRole('button', { name: '로그인하러 가기' }).click()
-    await page.locator('#identifier').fill(studentId)
-    await page.locator('#password').fill('Member1234!@')
-    await page.locator('#main-content button[type="submit"]').click()
+    await logIn(page, applicant)
     await expect(page.getByRole('button', { name: '로그아웃' })).toBeVisible({ timeout: 15_000 })
     const me = await page.request.get('/api/auth/me')
     expect(me.status()).toBe(200)
     const profile = await me.json()
-    expect(profile.studentId).toBe(studentId)
+    expect(profile.studentId).toBe(applicant.studentId)
     // 가입 화면이 기수를 보내지 않아도 위에서 명부에 심은 60기가 계정에 들어가야 한다.
     expect(profile.generation).toBe('60')
   })
+
+  // A roster row without an email: a verified inbox proves nothing about who this is, so the signup
+  // waits for the 회장, who approves it through the admin API; only then can the person log in.
+  test('fresh UI signup on a roster row without an email waits for approval, then logs in', async ({ page, request }) => {
+    const applicant = newApplicant()
+    await loginAsAdmin(request)
+    await seedRoster(request, applicant, {})
+
+    await submitSignup(page, applicant)
+    await confirmMailedCode(page, applicant.email)
+    await expect(page.getByText('이메일 인증이 끝났고, 운영진 확인을 기다리고 있습니다.')).toBeVisible()
+
+    await page.goto('/login')
+    await logIn(page, applicant)
+    await expect(page.getByText('가입 신청이 운영진 확인을 기다리고 있습니다.', { exact: false })).toBeVisible()
+    await expect(page.getByRole('button', { name: '로그아웃' })).toHaveCount(0)
+
+    const waiting = await request.get('/api/admin/pending-signups')
+    expect(waiting.status()).toBe(200)
+    const row = (await waiting.json()).find((entry) => entry.studentId === applicant.studentId && entry.awaitingApproval)
+    expect(row, 'the verified signup is listed as waiting').toBeTruthy()
+    expect(row.email).toBe(applicant.email)
+    const approved = await request.post(`/api/admin/pending-signups/${row.id}/approve`, { headers: { Origin: ORIGIN } })
+    expect(approved.status(), `approve failed: ${await approved.text().catch(() => '')}`).toBe(204)
+
+    await logIn(page, applicant)
+    await expect(page.getByRole('button', { name: '로그아웃' })).toBeVisible({ timeout: 15_000 })
+    const me = await page.request.get('/api/auth/me')
+    expect(me.status()).toBe(200)
+    expect((await me.json()).studentId).toBe(applicant.studentId)
+    // A members-only request works.
+    expect((await page.request.get('/api/club-room')).status()).toBe(200)
+  })
 })
+
+let applicantCount = 0
+
+function newApplicant() {
+  applicantCount += 1
+  const stamp = String((Date.now() + applicantCount) % 1_000_000).padStart(6, '0')
+  return {
+    studentId: `2026${stamp}`,
+    name: '김철수',
+    // No run of exactly six digits: the test SMTP sink takes the first one in the raw mail, headers
+    // included, as the code.
+    email: `e2e-${Date.now()}-${applicantCount}@example.com`,
+    rosterPhone: `0101234${String(applicantCount).padStart(4, '0')}`,
+    password: 'Member1234!@',
+  }
+}
+
+async function loginAsAdmin(request) {
+  const loginRes = await request.post('/api/auth/login', {
+    headers: { Origin: ORIGIN },
+    data: { identifier: ADMIN.identifier, password: ADMIN.password, rememberMe: false },
+  })
+  expect(loginRes.status()).toBe(200)
+}
+
+// Seeds the roster through the real admin API, in a separate API context so the signup page
+// remains signed out.
+async function seedRoster(request, applicant, { email }) {
+  const seedRes = await request.post('/api/admin/eligible-members', {
+    headers: { Origin: ORIGIN },
+    data: { studentId: applicant.studentId, name: applicant.name, generation: '60', phone: applicant.rosterPhone, ...(email ? { email } : {}) },
+  })
+  expect(seedRes.status(), `add-eligible failed: ${await seedRes.text().catch(() => '')}`).toBe(204)
+}
+
+async function submitSignup(page, applicant) {
+  await page.goto('/signup')
+  await page.locator('#studentId').fill(applicant.studentId)
+  await page.locator('#name').fill(applicant.name)
+  await page.locator('#email').fill(applicant.email)
+  await page.locator('#password').fill(applicant.password)
+  await page.locator('#passwordConfirm').fill(applicant.password)
+  await page.locator('#aspiration').fill('동아리 활동에 적극 참여하고 싶습니다.')
+  // Current-student signup requires at least one interest selected.
+  await page.getByRole('button', { name: '웹', exact: true }).click()
+  // 명부 대조는 학번+이름만 본다. 명부와 다른 전화번호여도 가입이 진행돼야 한다.
+  await page.locator('#phone').fill('01099998888')
+
+  const signupResponse = page.waitForResponse(
+    (res) => res.url().includes('/api/auth/signup') && res.request().method() === 'POST',
+  )
+  // The signup form's submit button ("회원가입" / "가입 처리 중...").
+  await page.locator('#main-content button[type="submit"]').click()
+
+  // The real backend must accept the signup and send the code over SMTP.
+  const res = await signupResponse
+  expect(res.status(), `signup failed: ${await res.text().catch(() => '')}`).toBeLessThan(400)
+  await expect(page.getByText('이메일로 인증코드를 발송했습니다.')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('button', { name: '인증 완료' })).toBeVisible()
+}
+
+async function confirmMailedCode(page, email) {
+  let receivedMail
+  await expect.poll(() => {
+    try {
+      receivedMail = JSON.parse(readFileSync(MAILBOX_PATH, 'utf8'))
+      return receivedMail.to
+    } catch { return null }
+  }, { timeout: 10_000 }).toBe(email)
+  expect(receivedMail.code).toMatch(/^\d{6}$/)
+  await page.locator('input[autocomplete="one-time-code"]').fill(receivedMail.code)
+  await page.getByRole('button', { name: '인증 완료' }).click()
+}
+
+async function logIn(page, applicant) {
+  await page.locator('#identifier').fill(applicant.studentId)
+  await page.locator('#password').fill(applicant.password)
+  await page.locator('#main-content button[type="submit"]').click()
+}
