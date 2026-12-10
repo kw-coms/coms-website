@@ -674,16 +674,14 @@
 		}
 
 		& .coms-ask-trigger {
-			inset-inline-end: 6px;
-			bottom: 10px !important;
 			width: 44px;
 			min-width: 0;
 			padding: 0;
 			justify-content: center;
 		}
 
+		/* the home's fixed taskbar is an ask obstacle (askObstacles.ts): the widget lifts the button above it and still follows the keyboard */
 		&:has(.rs-scroll) .coms-ask-trigger {
-			bottom: 4px !important;
 			z-index: 95;
 		}
 
@@ -891,6 +889,9 @@
 	}
 
 	& .pj > .pj-tabs > div {
+		width: calc(min(100%, var(--pj-w)) - 2 * var(--pj-pad));
+		max-width: none;
+		padding-inline: 0;
 		border-bottom: 2px solid var(--rs-edge);
 	}
 

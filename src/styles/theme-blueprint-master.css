@@ -536,6 +536,11 @@
 		min-height: 560px;
 	}
 
+	/* The key plan sits over the bottom-left of the view: A-07 ends in a photo row, so it keeps that corner clear. */
+	& .bp-master[data-cam] #bp-notes .bp-region__paper {
+		padding-bottom: 9rem;
+	}
+
 	& .bp-master[data-cam] #bp-now .bp-region__paper,
 	& .bp-master[data-cam] #bp-apps .bp-region__paper {
 		display: grid;

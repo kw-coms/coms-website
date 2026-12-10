@@ -54,6 +54,8 @@ const rest = async (page) => {
   let prev = ''
   await expect.poll(async () => { const now = JSON.stringify(await camOf(page)); const same = now === prev; prev = now; return same }, { timeout: 15000, intervals: [300] }).toBe(true)
 }
+// True when the two elements' boxes do not intersect.
+const apart = (page, a, b) => page.evaluate(([x, y]) => { const p = document.querySelector(x).getBoundingClientRect(); const q = document.querySelector(y).getBoundingClientRect(); return p.right <= q.left || q.right <= p.left || p.bottom <= q.top || q.bottom <= p.top }, [a, b])
 const goStation = async (page, n) => {
   await page.locator(`.rm-map a[aria-label^="${n}."]`).dispatchEvent('click')
   await rest(page)
@@ -283,6 +285,7 @@ test('optional blocks become objects in the room, each readable at the stop wher
   await expect(page.locator('.rm-thing--poster')).toBeInViewport({ ratio: 0.9 })
   await expect(page.locator('.rm-thing--notes a[href="/notices/5"]')).toContainText('정기 모임 안내')
   await expect(page.locator('.rm-thing--notes')).toBeInViewport({ ratio: 0.98 })
+  expect(await apart(page, '.rm-thing--notes', '.rm-map')).toBe(true)
   // Exit: the record shelf and the thanks plate.
   await goStation(page, 6)
   await expect(page.locator('.rm-thing--shelf')).toContainText('기록 4건')
@@ -290,6 +293,7 @@ test('optional blocks become objects in the room, each readable at the stop wher
   await expect(page.locator('.rm-thing--shelf')).toBeInViewport({ ratio: 0.98 })
   await expect(page.locator('.rm-thing--thanks a[href="https://acme.example"]')).toContainText('ACME 후원')
   await expect(page.locator('.rm-thing--thanks')).toBeInViewport({ ratio: 0.98 })
+  expect(await apart(page, '.rm-thing--thanks', '.rm-go[data-go="rm-join"] .rm-hit')).toBe(true)
 })
 
 test('with no optional data none of those objects is in the room', async ({ page }) => {

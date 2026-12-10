@@ -250,3 +250,67 @@ test('with every optional block empty none of them is in the DOM and the key pla
   await expect(page.locator('#bp-notes, .bp-revs, .bp-gnotes, .bp-refphotos, .bp-tb__approved')).toHaveCount(0)
   await expect(page.locator('.bp-keymap button:not(.bp-keymap__all)')).toHaveCount(7)
 })
+
+const notice = (id) => ({ id, title: `공지 ${id}`, content: 'x', createdAt: `2026-12-0${id}T09:00:00`, pinned: true })
+const album = (id) => ({ ...BLOCKS['**/api/albums'][0], id, title: `앨범 ${id}`, coverPhotoId: 70 + id })
+const withBlocks = async (page, over) => {
+  await setup(page)
+  for (const [url, json] of Object.entries({ ...BLOCKS, ...over })) await page.route(url, (route) => route.fulfill({ json }))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('#bp-notes')).toBeAttached()
+}
+
+test('the notes are numbered from 1 in order, for however many notices are shown', async ({ page }) => {
+  // The block shows at most two notices, so four supplied still number 1, 2.
+  for (const [supplied, count] of [[1, 1], [4, 2]]) {
+    await withBlocks(page, { '**/api/notices': Array.from({ length: supplied }, (_, k) => notice(k + 1)) })
+    const items = page.locator('#bp-notes .bp-gnotes li')
+    await expect(items).toHaveCount(count)
+    // The numbers are a CSS counter: one list, every item counting once and shown, so n items read 1. .. n. whatever their ids.
+    const counted = await items.evaluateAll((els) => ({
+      reset: getComputedStyle(els[0].parentElement).counterReset,
+      one: els.every((el) => getComputedStyle(el).counterIncrement === 'bp-note 1' && getComputedStyle(el).display !== 'none' && getComputedStyle(el, '::before').content.includes('counter(bp-note)')),
+      siblings: els.every((el) => el.parentElement === els[0].parentElement),
+    }))
+    expect(counted).toEqual({ reset: 'bp-note 0', one: true, siblings: true })
+    await page.unroute('**/api/notices')
+  }
+})
+
+test('exactly one reference photo keeps its title as a caption; two photos have none', async ({ page }) => {
+  await withBlocks(page, {})
+  await expect(page.locator('#bp-notes .bp-refphotos--one')).toHaveCount(1)
+  await expect(page.locator('#bp-notes .bp-refphotos li')).toHaveCount(1)
+  await expect(page.locator('#bp-notes .bp-refphotos__t')).toHaveText('봄 MT')
+  await page.unroute('**/api/albums')
+  await page.route('**/api/albums', (route) => route.fulfill({ json: [album(1), album(2)] }))
+  await page.reload()
+  await expect(page.locator('#bp-notes .bp-refphotos li')).toHaveCount(2)
+  await expect(page.locator('#bp-notes .bp-refphotos--one, #bp-notes .bp-refphotos__t')).toHaveCount(0)
+})
+
+test('the key plan keeps clear of the reference photos', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 840 })
+  await setup(page)
+  for (const [url, json] of Object.entries({ ...BLOCKS, '**/api/albums': [1, 2, 3, 4, 5, 6].map(album), '**/api/notices': [1, 2, 3, 4].map(notice) })) await page.route(url, (route) => route.fulfill({ json }))
+  await page.goto('/')
+  await page.getByRole('button', { name: /A-07 .* 영역으로 이동/ }).click()
+  await expect(page.locator('#bp-notes[data-cur]')).toHaveCount(1, { timeout: 8000 })
+  await page.waitForTimeout(900)
+  const gap = await page.evaluate(() => {
+    const k = document.querySelector('.bp-keymap').getBoundingClientRect()
+    return Math.min(...[...document.querySelectorAll('#bp-notes .bp-refphotos li a')].map((a) => { const r = a.getBoundingClientRect(); return r.left < k.right && r.right > k.left ? k.top - r.bottom : Infinity }))
+  })
+  expect(gap).toBeGreaterThan(0)
+})
+
+test('on a phone the ask button is the 44px icon at the corner, as in the default theme', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const box = await page.locator('.coms-ask-trigger').evaluate((el) => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, right: innerWidth - r.right, bottom: innerHeight - r.bottom } })
+  expect([box.w, box.h]).toEqual([44, 44])
+  expect(Math.round(box.right)).toBe(18)
+  expect(box.bottom).toBe(16)
+})
