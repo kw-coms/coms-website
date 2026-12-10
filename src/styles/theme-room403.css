@@ -639,7 +639,7 @@
 		box-shadow: 0 6px 8px rgb(0 0 0 / 0.5);
 	}
 
-	& .appearance-auth-panel { background-color: var(--rm-sheet) !important; border-radius: 3px !important; }
+	& .appearance-auth-panel { background-color: var(--rm-sheet) !important; border-radius: 2px !important; }
 
 	/* Workstation: a thick monitor bezel; the result panel sits in the lamp's pool. */
 	& .ex-page .ex-editor {
