@@ -1,31 +1,38 @@
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { memberProfilePath } from '../utils/memberProfile'
+import { AuthContext } from '../contexts/useAuth'
+import { memberLabel, memberProfilePath } from '../utils/memberProfile'
 
 /**
- * A member's name that opens their profile (/members/:studentId). Without a student id (an anonymous post, an API
- * that sends only names) it renders the plain name, so a caller can pass whatever it has.
+ * The one way to show another member: "60기 홍길동" as a link to their profile (/members/:studentId).
+ * Plain text, same wording, when there is no student id (an anonymous post, a withdrawn member, an API that hides it)
+ * or nobody is signed in (the profile page needs a login, so a guest would only bounce to it).
+ * `dense` gives the link a 24px tall target for tables and tight lists.
  */
-export default function MemberLink({ studentId, name, className = '', children, onNavigate }: {
+export default function MemberLink({ studentId, name, generation, className = '', children, onNavigate, dense = false }: {
   studentId?: string | null
   name: string
+  generation?: string | number | null
   className?: string
   children?: ReactNode
   onNavigate?: () => void
+  dense?: boolean
 }) {
-  if (!studentId) return <span className={className}>{children ?? name}</span>
+  const signedIn = Boolean((useContext(AuthContext) as { user?: unknown } | null)?.user)
+  const label = memberLabel(name, generation)
+  if (!studentId || !signedIn) return <span className={className}>{children ?? label}</span>
   return (
     <Link
       to={memberProfilePath(studentId)}
       onClick={(event) => {
-        // Names often sit inside a clickable row; opening the profile must not also open the row.
+        // A name inside a clickable row: opening the profile must not also open the row.
         event.stopPropagation()
         onNavigate?.()
       }}
-      className={`${className} underline-offset-2 transition hover:text-[var(--app-accent-text)] hover:underline`}
-      title={`${name} 님의 프로필 보기`}
+      className={`${className} ${dense ? 'inline-flex min-h-6 max-w-full items-center' : ''} underline-offset-2 transition hover:text-[var(--app-accent-text)] hover:underline focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent-text)]`}
+      title={`${label} 프로필 보기`}
     >
-      {children ?? name}
+      {children ?? label}
     </Link>
   )
 }
