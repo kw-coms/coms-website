@@ -1341,8 +1341,8 @@
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 0.7rem;
-		margin: auto 0 0;
-		padding: 0.6rem 0 0;
+		margin: 0;
+		padding: 0.5rem 0 0;
 		list-style: none;
 	}
 
@@ -1954,6 +1954,81 @@
 		font-weight: 400;
 	}
 
+	& .tm-boot dd a {
+		color: inherit;
+		text-decoration: underline dotted;
+		text-underline-offset: 0.25em;
+	}
+
+	& .tm-boot dd a:hover {
+		color: var(--app-accent-text);
+	}
+
+	& .tm-tail {
+		display: grid;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	& .tm-tail a {
+		display: flex;
+		align-items: center;
+		gap: 0.2rem 1rem;
+		flex-wrap: wrap;
+		min-height: 44px;
+		color: var(--tm-ink);
+		text-decoration: none;
+		border-bottom: 1px dashed var(--tm-line);
+	}
+
+	& .tm-tail span {
+		flex: none;
+		color: var(--tm-dim);
+		font-size: 0.8125rem;
+	}
+
+	& .tm-tail strong {
+		min-width: 0;
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+
+	& .tm-tail a:hover strong {
+		color: var(--app-accent-text);
+	}
+
+	& .tm-thanks {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1.25rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	& .tm-thanks a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		color: var(--tm-ink);
+		font-size: 0.9375rem;
+		text-underline-offset: 0.25em;
+	}
+
+	& .tm-thanks a:hover {
+		color: var(--app-accent-text);
+	}
+
+	& .tm-thanks img {
+		display: block;
+		height: 1.5rem;
+		width: auto;
+		max-width: 8rem;
+		object-fit: contain;
+		filter: grayscale(1);
+	}
+
 	/* --- light: the same session printed on green-bar fan-fold paper (ink on warm paper), not an inversion --- */
 	&[data-theme-mode='light'] .tm-scroll,
 	&:not([data-theme-mode='dark']) .tm-scroll {
@@ -2265,6 +2340,12 @@
 			scroll-margin-top: calc(var(--tm-nav) + 0.5rem);
 		}
 
+		& .tm-boot > div {
+			display: grid;
+			grid-template-columns: auto 4.4rem minmax(0, 1fr);
+			gap: 0 0.8rem;
+		}
+
 		& .tm-boot > div::before {
 			content: '[OK]';
 		}
@@ -2275,6 +2356,10 @@
 
 		& .tm-photos {
 			grid-template-columns: minmax(0, 1fr);
+		}
+
+		& .tm-photos li:nth-child(n + 3) {
+			display: none;
 		}
 
 		& .tm-facts > div {

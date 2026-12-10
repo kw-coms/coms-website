@@ -2,7 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSPrope
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { type SiteSettings } from '../../../../services/siteSettingsApi'
-import { photoUrl, type AlbumSummary } from '../../../../services/albumApi'
+import { photoUrl } from '../../../../services/albumApi'
+import { sponsorImageSrc } from '../../../../services/sponsorApi'
 import { useCalm } from '../../../../hooks/useCalm'
 import { projectAddressLabel, projectImageHref, safeProjectLinkUrl } from '../../../../utils/appProjectUrls'
 import { FOUNDED_YEAR, STATUS_LABEL, studyMap } from '../../kit/summaries'
@@ -68,7 +69,6 @@ const HELP: [string, string][] = [
   ['./join', '가입 안내'],
   ['clear', '화면 지우기'],
 ]
-const COMMANDS = HELP.map(([c]) => c)
 // Command text -> the step it opens. Flags such as -l are accepted and ignored.
 const OPEN: Record<string, number> = {
   'cat now.txt': NOW, 'cat now': NOW,
@@ -153,7 +153,8 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
   const history = useRef<string[]>([])
   const cursor = useRef(-1)
   const serial = useRef(0)
-  const { ctf, projects, rollGo, latestNotice, covers, summary, allProjects, mix, ctfList, tracks, problemCount } = useHomeData()
+  const { blocks, ctf, projects, rollGo, latestNotice, summary, allProjects, mix, ctfList, tracks, problemCount } = useHomeData()
+  const { albums, records, cohorts, hackathon, sponsors, notices } = blocks
   const user = member ? 'member' : 'guest'
   const liveRows = summary.rows.filter((row) => row.status === 'live')
   const smap = studyMap()
@@ -162,12 +163,15 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
   const nextText = activity ? `${activity.title} · ${activity.live ? '진행 중' : activity.days === 0 ? '오늘' : `D-${activity.days}`}` : ''
 
   // The boot log: facts the club's own settings and timeline state.
-  const boot: [string, string][] = [
+  const boot: [string, ReactNode][] = [
     ['창립', `${FOUNDED_YEAR}년 · ${year - FOUNDED_YEAR}주년`],
     ...(summary.total ? [['이번 학기', `${summary.term ? `${summary.term} · ` : ''}활동 ${summary.total}건`] as [string, string]] : []),
     ...(nextText ? [['다음', nextText] as [string, string]] : []),
     ['모집', cohortState],
     ...(settings.recruitRoom ? [['동아리방', settings.recruitRoom] as [string, string]] : []),
+    ...(cohorts ? [['이력', <Link key="c" to={cohorts.to}>{cohorts.founded}년 창립 · {cohorts.oldest}기–{cohorts.newest}기 · {cohorts.generations}기수 · 부원 {cohorts.members}명</Link>] as [string, ReactNode]] : []),
+    ...(hackathon ? [['해커톤', <Link key="h" to={hackathon.to}>{hackathon.title} · {hackathon.state}</Link>] as [string, ReactNode]] : []),
+    ...(records ? [['기록', <Link key="r" to={records.to}>수상·대회 {records.total}건{records.latest[0] ? ` · ${records.latest[0].title}` : ''}</Link>] as [string, ReactNode]] : []),
   ]
 
   const liveNow = liveRows[0]
@@ -299,6 +303,18 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
     root.current.style.setProperty('--ly', ((event.clientY / window.innerHeight - 0.4) * 2).toFixed(2))
   }
 
+  // Optional blocks add their own files and commands, and only while they have something to show.
+  const extraFiles: { name: string; step: number; note: string; cmds: string[]; help: string }[] = [
+    ...(cohorts || hackathon || records ? [{ name: 'history.log', step: INTRO, note: '이력', cmds: ['cat history.log'], help: '창립 이력' }] : []),
+    ...(albums ? [{ name: 'photos/', step: CLUB, note: '활동 사진', cmds: ['ls photos', 'ls photos/'], help: '활동 사진' }] : []),
+    ...(notices ? [{ name: 'notices/', step: CLUB, note: '최근 공지', cmds: ['tail notices', 'tail -n 2 notices', 'tail notices/', 'tail -n 2 notices/'], help: '최근 공지' }] : []),
+    ...(sponsors ? [{ name: 'thanks', step: JOIN, note: '후원', cmds: ['cat thanks'], help: '도움 주신 곳' }] : []),
+  ]
+  const files = [...FILES, ...extraFiles].sort((a, b) => a.step - b.step)
+  const help: [string, string][] = [...HELP.slice(0, -1), ...extraFiles.map((f) => [f.cmds[0], f.help] as [string, string]), HELP[HELP.length - 1]]
+  const commands = help.map(([c]) => c)
+  const openMap: Record<string, number> = { ...OPEN, ...Object.fromEntries(extraFiles.flatMap((f) => f.cmds.map((c) => [c, f.step]))) }
+
   // --- the prompt ---
   const say = (cmd: string, body: ReactNode) => {
     setEntries((prev) => [...prev.slice(-2), { id: ++serial.current, cmd, body }])
@@ -306,7 +322,7 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
   }
   const fileLinks = (
     <ul className="tm-sh__files">
-      {FILES.map((f) => (
+      {files.map((f) => (
         <li key={f.name}>
           <a href={`#${STEPS[f.step].id}`} onClick={onNav(f.step)} data-x={'exec' in f ? '' : undefined}>{f.name}</a>
           <span>{f.note}</span>
@@ -321,8 +337,8 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
     cursor.current = history.current.length
     const key = line.replace(/ -[a-zA-Z]+\b/g, '')
     if (key === 'clear') { setEntries([]); setAnnounce('화면을 지웠습니다.'); return }
-    if (key in OPEN) {
-      const to = OPEN[key]
+    if (key in openMap) {
+      const to = openMap[key]
       setEntries([])
       setAnnounce(`${line}: ${STEPS[to].label} 화면으로 이동했습니다.`)
       jump(to)
@@ -332,7 +348,7 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
       say(line, (
         <>
           <dl className="tm-sh__help">
-            {HELP.map(([c, d]) => <div key={c}><dt>{c}</dt><dd>{d}</dd></div>)}
+            {help.map(([c, d]) => <div key={c}><dt>{c}</dt><dd>{d}</dd></div>)}
           </dl>
           <p className="tm-sh__note">Tab 으로 완성하고 ↑ ↓ 로 지난 명령을 불러옵니다. 입력하지 않아도 스크롤과 왼쪽 목록으로 모두 볼 수 있습니다.</p>
         </>
@@ -352,7 +368,7 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
       setValue(history.current[cursor.current] ?? '')
     } else if (event.key === 'Tab' && !event.shiftKey && value.trim()) {
       const typed = value.replace(/^\s+/, '')
-      const hits = COMMANDS.filter((c) => c.startsWith(typed))
+      const hits = commands.filter((c) => c.startsWith(typed))
       if (!hits.length) return
       event.preventDefault()
       let common = hits[0]
@@ -377,7 +393,7 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
       <Prompt user={user} cmd={STEPS[i].cmd} />
     </h2>
   )
-  const filesActive = (f: (typeof FILES)[number]) => f.step === step && (f.name !== 'apps/' || step === CLUB)
+  const filesActive = (f: { step: number; name: string }) => f.step === step && (f.name !== 'apps/' || step === CLUB)
 
   return (
     <main className="tm-scroll theme-home" ref={root} data-motion={motion ? 'on' : undefined} data-pin={pinned ? '' : undefined} onPointerMove={onPointerMove} style={{ '--n': N } as CSSProperties}>
@@ -389,14 +405,14 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
               <button type="button" className="tm-tree__toggle" aria-expanded={treeOpen} aria-controls="tm-tree-list" onClick={() => setTreeOpen((open) => !open)}>
                 <span aria-hidden="true">~/coms {treeOpen ? '▾' : '▸'}</span>
                 <span className="tm-sr">파일 목록 {treeOpen ? '접기' : '펼치기'}</span>
-                <small>{FILES.find((f) => f.step === step)?.name}</small>
+                <small>{files.find((f) => f.step === step)?.name}</small>
               </button>
               <p className="tm-pane__title" aria-hidden="true">~/coms</p>
               <ul id="tm-tree-list">
-                {FILES.map((f, i) => (
+                {files.map((f, i) => (
                   <li key={f.name}>
                     <a href={`#${STEPS[f.step].id}`} onClick={onNav(f.step)} aria-current={filesActive(f) ? 'location' : undefined}>
-                      <span className="tm-br" aria-hidden="true">{i === FILES.length - 1 ? '└─' : '├─'}</span>
+                      <span className="tm-br" aria-hidden="true">{i === files.length - 1 ? '└─' : '├─'}</span>
                       <span className="tm-fn" data-x={'exec' in f ? '' : undefined}>{f.name}</span>
                     </a>
                   </li>
@@ -486,17 +502,21 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
                             </ol>
                           ) : <p className="tm-empty">이번 학기 공개 활동이 아직 없습니다.</p>}
                           <p className="tm-more"><Link to="/activities">활동 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
-                          {covers.length > 0 && (
-                            <ul className="tm-photos" aria-label="공개 앨범">
-                              {covers.slice(0, 3).map((album: AlbumSummary, i) => (
-                                <li key={album.id} style={{ '--i': i } as CSSProperties}>
-                                  <Link to={`/albums/${album.id}`}>
-                                    <img src={photoUrl(album.coverPhotoId as number, 'thumb')} alt="" loading="lazy" decoding="async" width={480} height={360} />
-                                    <span>{album.title}/</span>
-                                  </Link>
-                                </li>
-                              ))}
-                            </ul>
+                          {albums && (
+                            <>
+                              <p className="tm-total">photos/ — total {albums.photoTotal}</p>
+                              <ul className="tm-photos" aria-label="활동 사진">
+                                {albums.photos.slice(0, 3).map((photo, i) => (
+                                  <li key={photo.photoId} style={{ '--i': i } as CSSProperties}>
+                                    <Link to={photo.to}>
+                                      <img src={photoUrl(photo.photoId, 'thumb')} alt="" loading="lazy" decoding="async" width={480} height={360} />
+                                      <span>{photo.title}</span>
+                                    </Link>
+                                  </li>
+                                ))}
+                              </ul>
+                              <p className="tm-more"><Link to="/albums">사진 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
+                            </>
                           )}
                         </div>
                         <div className="tm-col">
@@ -523,6 +543,14 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
                               <p className="tm-more"><Link to="/apps">{appMore > 0 ? `… ${appMore}개 더 보기` : '부원 앱 전체 보기'}<ArrowRight size={15} aria-hidden="true" /></Link></p>
                             </>
                           ) : <p className="tm-empty">부원 앱이 올라오면 이곳에 나타납니다.</p>}
+                          {notices && (
+                            <>
+                              <p className="tm-total">$ tail -n {notices.length} notices/</p>
+                              <ul className="tm-tail" aria-label="최근 공지">
+                                {notices.map((n) => <li key={n.id}><Link to={n.to}><span>{shortDate(n.date) || n.date}</span><strong>{n.title}</strong></Link></li>)}
+                              </ul>
+                            </>
+                          )}
                         </div>
                       </div>
                     )}
@@ -586,6 +614,17 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
                       </div>
                       <div className="tm-join__side">
                         <Wordmark outline />
+                        {sponsors && (
+                          <>
+                            <p className="tm-cmd2" aria-hidden="true">{user}@coms:~$ cat thanks</p>
+                            <ul className="tm-thanks" aria-label="후원">
+                              {sponsors.sponsors.slice(0, 8).map((sp) => {
+                                const body = sp.logoUrl ? <img src={sponsorImageSrc(sp.logoUrl)} alt={sp.name} loading="lazy" decoding="async" height={24} /> : sp.name
+                                return <li key={sp.name}>{sp.href ? <a href={sp.href} target="_blank" rel="noreferrer noopener">{body}</a> : <Link to={sponsors.to}>{body}</Link>}</li>
+                              })}
+                            </ul>
+                          </>
+                        )}
                         {contacts.length > 0 && (
                           <>
                             <p className="tm-cmd2" aria-hidden="true">{user}@coms:~$ ./join --contact</p>
