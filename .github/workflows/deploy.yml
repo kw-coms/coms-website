@@ -198,8 +198,8 @@ jobs:
               echo "Container output was saved on the server in ~/deploy-logs/$stamp-*.log and is not printed here." >&2
             }
 
-            # Waits for the new release: first the backend on loopback, then the public site
             # Every request has a time limit: a connection that is accepted and never answered must not hang the deploy.
+            # Waits for the new release: first the backend on loopback, then the public site
             # through the host proxy. The prod backend may take up to its 120 s healthcheck
             # start_period (Flyway + schema validation), so the first loop allows ~3 minutes.
             site_is_healthy() {
@@ -303,12 +303,13 @@ jobs:
             # The Flyway check and the pre-deploy dump below need the database running. A database that is
             # stopped (after a reboot or a manual `compose stop`) used to skip both, and the new release then
             # migrated it with no dump to go back to. Start it first; a first install just gets an empty one.
+            # Readiness is asked over TCP: a first start answers on its socket from a temporary server that restarts.
             if ! $COMPOSE --env-file .env -f docker-compose.yml exec -T db true >/dev/null 2>&1; then
               echo "The database is not running: starting it so it can be checked and backed up before the deploy."
               $COMPOSE --env-file .env -f docker-compose.yml up -d db
               for attempt in $(seq 1 30); do
                 if $COMPOSE --env-file .env -f docker-compose.yml exec -T db \
-                     sh -c 'pg_isready -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"' >/dev/null 2>&1; then
+                     sh -c 'pg_isready -q -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' >/dev/null 2>&1; then
                   break
                 fi
                 if [ "$attempt" -eq 30 ]; then
@@ -379,6 +380,9 @@ jobs:
               fi
               # Keep the ten most recent pre-deploy dumps.
               ls -1t "$BACKUP_DIR"/predeploy-*.dump 2>/dev/null | tail -n +11 | xargs -r rm -f || true
+            else
+              echo "Refusing deploy: the database stopped answering, so it cannot be backed up before migrating." >&2
+              exit 1
             fi
 
             # Remember the images the site runs right now, so a release that fails its health
