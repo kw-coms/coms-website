@@ -371,28 +371,3 @@ for (const [who, list] of Object.entries(folioFlatRoutes)) {
     }
   }
 }
-
-test('folio home is the same page in both home layouts, and the layout choice says why it is off', async ({ page }) => {
-  for (const layout of ['compact', 'scenes']) {
-    await page.addInitScript((value) => {
-      localStorage.setItem('kwcoms-appearance-theme:v1', 'folio')
-      localStorage.setItem('kwcoms-home-layout:v1', value)
-      localStorage.setItem('kwcoms-intro-style:v1', 'off')
-      sessionStorage.setItem('coms.intro.played:v1', '1')
-    }, layout)
-  }
-  await mockOptionalApis(page)
-  await page.route('**/api/site-settings', (request) => request.fulfill({ json: {} }))
-  await page.setViewportSize({ width: 1440, height: 900 })
-  for (const layout of ['scenes', 'compact']) {
-    await page.evaluate((value) => localStorage.setItem('kwcoms-home-layout:v1', value), layout).catch(() => {})
-    await page.goto('/')
-    await page.evaluate((value) => localStorage.setItem('kwcoms-home-layout:v1', value), layout)
-    await page.reload()
-    await expect(page.locator('.folio-home h1')).toBeVisible()
-    await expect(page.locator('.scenes')).toHaveCount(0)
-  }
-  await page.getByRole('button', { name: /화면 설정/ }).first().click()
-  await expect(page.locator('[data-home-layout-note]')).toBeVisible()
-  await expect(page.locator('[data-home-layout]')).toHaveCount(0)
-})

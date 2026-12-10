@@ -26,6 +26,7 @@ import { useHomeLayout } from '../../utils/homeLayout'
 import { useSiteLayout } from '../../utils/siteLayout'
 import { useAppearanceTheme } from '../../utils/useAppearanceTheme'
 import CompactHome from './CompactHome'
+import FolioScroll from './FolioScroll'
 import FolioHome from './FolioHome'
 import Room403Slot from './room403/Room403Slot'
 import RoomNowCard from './RoomNowCard'
@@ -209,8 +210,12 @@ export default function HomeView() {
     recruit: <Recruit key="recruit" index={number('recruit')} actions={actions.recruit} backdrop={backdrop('recruit')} />,
   }
 
-  // The folio theme brings its own home (every section) for both layouts; the appearance panel hides the layout choice while it is active.
-  if (appearance === 'folio') return <FolioHome member={member} settings={siteSettings} activity={activity} recentActivity={recentActivity} />
+  // The folio theme has its own two homes: compact is FolioHome, the scroll layout is FolioScroll.
+  if (appearance === 'folio') {
+    return homeLayout === 'compact'
+      ? <FolioHome member={member} settings={siteSettings} activity={activity} recentActivity={recentActivity} />
+      : <FolioScroll member={member} settings={siteSettings} activity={activity} recentActivity={recentActivity} />
+  }
 
   if (homeLayout === 'compact') return (
     <CompactHome member={member} latestNotice={latestNotice} settings={siteSettings} activity={activity} recentActivity={recentActivity} drawingHero={drawingHero ? roomHero(true) : undefined} />
