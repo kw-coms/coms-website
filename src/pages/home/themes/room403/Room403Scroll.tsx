@@ -497,7 +497,7 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
   const { cohorts, hackathon, records, notices: noteRows, albums: albumBlock, sponsors } = blocks
   const nearNum = (n: number) => ({ 'data-near': n }) as const
   const plaqueEl = cohorts && (
-    <Link className="rm-thing rm-thing--plaque" to={cohorts.to} {...nearNum(0)} style={at({ x: 1336, y: 552, w: 184 })}>
+    <Link className="rm-thing rm-thing--plaque" to={cohorts.to} {...nearNum(0)} style={at({ x: 1306, y: 548, w: 214 })}>
       <b>{cohorts.founded} 창립</b>
       <span>{cohorts.oldest}기–{cohorts.newest}기</span>
       <span>{cohorts.generations}개 기수</span>
@@ -505,7 +505,7 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
     </Link>
   )
   const stringEl = albumBlock && (
-    <div className="rm-thing rm-thing--string" role="group" aria-label="동아리 사진" {...nearNum(0)} style={at({ x: 180, y: 70, w: 700 })}>
+    <div className="rm-thing rm-thing--string" role="group" aria-label="동아리 사진" {...nearNum(0)} style={at({ x: 180, y: 60, w: 700 })}>
       {albumBlock.photos.slice(0, stage ? 5 : 6).map((photo, i) => (
         <Link key={photo.photoId} to={photo.to} className="rm-polaroid" style={{ '--i': i } as React.CSSProperties}>
           <img src={photoUrl(photo.photoId, 'thumb')} alt="" loading="lazy" decoding="async" width={160} height={120} />
@@ -515,14 +515,14 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
     </div>
   )
   const posterEl = hackathon && (
-    <Link className="rm-thing rm-thing--poster" to={hackathon.to} {...nearNum(1)} style={at({ x: 2612, y: 250, w: 138 })}>
+    <Link className="rm-thing rm-thing--poster" to={hackathon.to} {...nearNum(1)} style={at({ x: 1668, y: 214, w: 124 })}>
       <small>해커톤</small>
       <strong>{hackathon.title}</strong>
       {hackathon.state && <em>{hackathon.state}</em>}
     </Link>
   )
   const notesEl = noteRows && (
-    <ul className="rm-thing rm-thing--notes" aria-label="공지" {...nearNum(1)} style={at({ x: 1664, y: 232, w: 140 })}>
+    <ul className="rm-thing rm-thing--notes" aria-label="공지" {...nearNum(1)} style={at({ x: 1668, y: 470, w: 124 })}>
       {noteRows.map((n) => <li key={n.id}><Link to={n.to}><strong>{n.title}</strong>{n.date && <small>{shortDate(n.date)}</small>}</Link></li>)}
     </ul>
   )
@@ -533,7 +533,7 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
     </div>
   )
   const thanksEl = sponsors && (
-    <div className="rm-thing rm-thing--thanks" {...nearNum(6)} style={at({ x: 8420, y: 692, w: 300 })}>
+    <div className="rm-thing rm-thing--thanks" {...nearNum(6)} style={at({ x: 8200, y: 590, w: 200 })}>
       <Link to={sponsors.to}>후원해 주신 {sponsors.count}곳, 고맙습니다</Link>
       <ul>{sponsors.sponsors.slice(0, 4).map((sp) => <li key={sp.name}>{sp.href ? <a href={sp.href} rel="noopener noreferrer" target="_blank">{sp.name}</a> : sp.name}</li>)}</ul>
     </div>
