@@ -77,14 +77,17 @@ public class PendingSignupService {
             "이 학번으로 진행 중인 가입 신청이 있습니다. 신청한 브라우저에서 메일로 받은 인증코드를 입력해 주세요. "
                     + "직접 신청한 적이 없거나 그 화면을 닫았다면 처음 신청한 때부터 1시간 뒤 다시 신청하거나, "
                     + "운영진에게 신청을 지워 달라고 요청해 주세요.";
-    static final String ATTEMPT_INVALID_MESSAGE = "가입 신청이 바뀌었거나 만료되었습니다. 처음부터 다시 신청해 주세요.";
+    // Answered with 410 so the page can tell it apart from other conflicts, drop its token and go back
+    // to the form, where submitting again starts a new signup or replaces the old one.
+    static final String ATTEMPT_INVALID_MESSAGE =
+            "이 화면의 가입 신청은 다시 신청되었거나 만료되어 더 이상 이어갈 수 없습니다. 가입 정보를 확인하고 다시 제출해 주세요.";
     static final String ROSTER_INBOX_FULL_MESSAGE =
             "오늘 이 명부 이메일로 보낼 수 있는 인증코드를 모두 보냈습니다. 내일 다시 시도해 주세요.";
     static final String WAITING_FULL_MESSAGE =
             "이 학번으로 운영진 확인을 기다리는 가입 신청이 이미 " + MAX_WAITING_PER_ROSTER_ROW + "건 있습니다. "
                     + "직접 신청한 적이 없다면 운영진에게 연락해 주세요.";
-    static final String CODE_LOCKED_MESSAGE =
-            "인증코드를 여러 번 틀려 " + CODE_LOCK_MINUTES + "분 동안 새 코드를 보낼 수 없습니다. 잠시 후 다시 시도해 주세요.";
+    // Followed by the minutes left, e.g. " 12분 뒤 다시 시도해 주세요."
+    static final String CODE_LOCKED_MESSAGE = "인증코드를 여러 번 틀려 잠시 새 코드를 보낼 수 없습니다.";
     static final String CODES_USED_UP_MESSAGE =
             "이 가입 신청으로 보낼 수 있는 인증코드를 모두 보냈습니다. 처음 신청한 때부터 1시간이 지나면 다시 신청해 주세요.";
 
@@ -224,7 +227,10 @@ public class PendingSignupService {
                 pendingSend.attemptToken());
     }
 
-    /** Mails a new code, only to the browser holding the attempt token; anyone else gets the same answer and changes nothing. */
+    /**
+     * Mails a new code to the browser holding the attempt token, or tells it why not (locked, codes used
+     * up, expired). Without a valid token the answer is always the same and nothing changes.
+     */
     public boolean resend(String studentId, String attemptToken, String clientIp) {
         enforceIpRateLimit(signupEmailAttemptsByClient, "signup-email", clientIp,
                 MAX_SIGNUP_EMAIL_REQUESTS_PER_WINDOW, SIGNUP_EMAIL_REQUEST_WINDOW);
@@ -236,19 +242,14 @@ public class PendingSignupService {
                 return null;
             }
             if (pending.getExpiresAt().isBefore(now())) {
-                pendingSignupRepository.delete(pending);
-                return null;
+                throw new ResponseStatusException(HttpStatus.GONE, ATTEMPT_INVALID_MESSAGE);
             }
-            try {
-                requireNewCodeAllowed(pending);
-                enforceResendCooldown(pending);
-            } catch (ResponseStatusException ignored) {
-                return null;
-            }
+            requireNewCodeAllowed(pending);
+            enforceResendCooldown(pending);
             String rosterEmail = pending.getEligibleMember().getEmail();
             if (rosterEmail != null && !rosterEmail.isBlank()
                     && !codesByRosterInbox.tryAcquire("roster:" + pending.getEligibleMember().getId())) {
-                return null;
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, ROSTER_INBOX_FULL_MESSAGE);
             }
             ensureNotBannedWithoutMarkingConfirmRollbackOnly(pending.getStudentId());
             String code = newSixDigitCode();
@@ -285,7 +286,7 @@ public class PendingSignupService {
         // 학번 cannot use up the five tries, lock the code or learn whether a signup exists.
         PendingSignup pending = pendingSignupRepository.findByStudentIdForUpdate(normalizeRequired(studentId))
                 .filter(live -> !live.getExpiresAt().isBefore(now()) && attemptTokenMatches(live, attemptToken))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, ATTEMPT_INVALID_MESSAGE));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.GONE, ATTEMPT_INVALID_MESSAGE));
         // A used-up or expired code is answered like a wrong one; "코드 재전송" mails a fresh one.
         if (pending.getCodeExpiresAt().isBefore(now())) {
             throw invalidCode();
@@ -617,7 +618,9 @@ public class PendingSignupService {
     /** A new code is mailed only after a used-up code's lock passes, and only so many per signup. */
     private void requireNewCodeAllowed(PendingSignup pending) {
         if (pending.getCodeLockedUntil() != null && pending.getCodeLockedUntil().isAfter(now())) {
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, CODE_LOCKED_MESSAGE);
+            long minutesLeft = Math.max(1, (java.time.Duration.between(now(), pending.getCodeLockedUntil()).toSeconds() + 59) / 60);
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    CODE_LOCKED_MESSAGE + " " + minutesLeft + "분 뒤 다시 시도해 주세요.");
         }
         if (pending.getCodesSent() >= MAX_CODES_PER_SIGNUP) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, CODES_USED_UP_MESSAGE);

@@ -231,8 +231,14 @@ class PendingSignupServiceTest {
         // Anyone who knows the 학번 can send wrong codes; that must not throw the signup away.
         assertThat(pendingRepository.findByStudentId("2026123458")).isPresent();
 
-        // A resend straight away mails nothing: the code is locked for a while.
-        service.resend("2026123458", token, "198.51.100.10");
+        // A resend straight away mails nothing: the code is locked for a while, and this browser is
+        // told so with the minutes left. Without the token the answer stays silent.
+        assertThatThrownBy(() -> service.resend("2026123458", token, "198.51.100.10"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+                    assertThat(ex.getReason()).isEqualTo(PendingSignupService.CODE_LOCKED_MESSAGE + " 15분 뒤 다시 시도해 주세요.");
+                });
+        assertThat(service.resend("2026123458", null, "198.51.100.10")).isFalse();
         verify(emailVerificationSender, org.mockito.Mockito.times(1)).sendVerificationCode(anyString(), anyString());
 
         PendingSignup locked = pendingRepository.findByStudentId("2026123458").orElseThrow();
@@ -255,12 +261,14 @@ class PendingSignupServiceTest {
                     .isInstanceOf(ResponseStatusException.class);
         }
 
-        // Neither "코드 재전송" nor resubmitting the form mails a new code during the lock.
-        service.resend("2026123495", token, "198.51.100.95");
+        // Neither "코드 재전송" nor resubmitting the form mails a new code during the lock; both say why.
+        assertThatThrownBy(() -> service.resend("2026123495", token, "198.51.100.95"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getReason()).startsWith(PendingSignupService.CODE_LOCKED_MESSAGE));
         assertThatThrownBy(() -> start(withToken(form, token), "198.51.100.95"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
                     assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
-                    assertThat(ex.getReason()).isEqualTo(PendingSignupService.CODE_LOCKED_MESSAGE);
+                    assertThat(ex.getReason()).startsWith(PendingSignupService.CODE_LOCKED_MESSAGE).endsWith("분 뒤 다시 시도해 주세요.");
                 });
         verify(emailVerificationSender, org.mockito.Mockito.times(1)).sendVerificationCode(anyString(), anyString());
 
@@ -278,7 +286,10 @@ class PendingSignupServiceTest {
         PendingSignup usedUp = pendingRepository.findByStudentId("2026123495").orElseThrow();
         usedUp.setCodeExpiresAt(LocalDateTime.now().minusMinutes(1));
         pendingRepository.save(usedUp);
-        service.resend("2026123495", token, "198.51.100.95");
+        assertThatThrownBy(() -> service.resend("2026123495", token, "198.51.100.95"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getReason()).isEqualTo(PendingSignupService.CODES_USED_UP_MESSAGE));
+        assertThat(service.resend("2026123495", null, "198.51.100.95")).isFalse();
         verify(emailVerificationSender, org.mockito.Mockito.times(5)).sendVerificationCode(anyString(), anyString());
 
         // Once it expires it can be started again from scratch.
@@ -302,7 +313,7 @@ class PendingSignupServiceTest {
             String address = "198.51.100." + (110 + i);
             assertThatThrownBy(() -> service.confirm("2026123496", guess, forgedToken, address))
                     .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
-                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.GONE);
                         assertThat(ex.getReason()).isEqualTo(PendingSignupService.ATTEMPT_INVALID_MESSAGE);
                     });
         }
@@ -316,7 +327,7 @@ class PendingSignupServiceTest {
             String studentId = "20261240" + String.format("%02d", i);
             assertThatThrownBy(() -> service.confirm(studentId, "000000", null, "198.51.100.5"))
                     .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
-                            assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+                            assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.GONE));
         }
         assertThatThrownBy(() -> service.confirm("2026124099", "000000", null, "198.51.100.5"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
@@ -356,7 +367,7 @@ class PendingSignupServiceTest {
         String codeInOwnersInbox = sentCode();
         assertThatThrownBy(() -> service.confirm("2026123491", codeInOwnersInbox, ownerToken, clientIp))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
-                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.GONE);
                     assertThat(ex.getReason()).isEqualTo(PendingSignupService.ATTEMPT_INVALID_MESSAGE);
                 });
         assertThat(memberRepository.existsByStudentId("2026123491")).isFalse();
@@ -719,6 +730,20 @@ class PendingSignupServiceTest {
         assertThat(deleted).isEqualTo(1);
         assertThat(pendingRepository.findByStudentId("2026123467")).isEmpty();
         assertThat(pendingRepository.findByStudentId("2026123468")).isPresent();
+    }
+
+    @Test
+    @DisplayName("the daily purge keeps a signup waiting for the 회장 until its thirty days are up")
+    void purgeKeepsWaitingSignupUntilItsThirtyDays() {
+        saveEligible("2026123469", "홍길동", "60", "01012345678", Member.Role.USER);
+        start(currentStudentRequest("2026123469", "waiting69@example.com"), "198.51.100.21");
+        assertThat(service.confirm("2026123469", sentCode(), token, clientIp)).isFalse();
+
+        // Two days on, well past the hour an unverified signup lives, it is still waiting.
+        assertThat(service.deleteExpired(Instant.now().plus(java.time.Duration.ofDays(2)))).isZero();
+        assertThat(pendingRepository.findByStudentId("2026123469")).isPresent();
+        assertThat(service.deleteExpired(Instant.now().plus(java.time.Duration.ofDays(31)))).isEqualTo(1);
+        assertThat(pendingRepository.findByStudentId("2026123469")).isEmpty();
     }
 
     private boolean completedSuccessfully(Future<Boolean> future) {
