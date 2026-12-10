@@ -86,7 +86,7 @@ test.describe('lock icons', () => {
     await skipIntro(page)
     await mockAdminApis(page)
     await page.goto('/about')
-    await expect(page.getByRole('button', { name: 'Logout' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '로그아웃' })).toBeVisible()
     await expect(nav(page).locator(LOCK)).toHaveCount(0)
     await nav(page).getByRole('button', { name: '멤버', exact: true }).click()
     await expect(page.locator('#nav-panel').locator(LOCK)).toHaveCount(0)

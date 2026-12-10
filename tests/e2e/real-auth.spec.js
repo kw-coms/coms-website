@@ -131,7 +131,7 @@ test.describe('real backend auth', () => {
 
     // After a successful login the SPA leaves /login (onSuccess navigation).
     await expect(page).not.toHaveURL(/\/login$/, { timeout: 15_000 })
-    await expect(page.getByRole('button', { name: 'Logout' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '로그아웃' })).toBeVisible()
 
     // The httpOnly access-token cookie must be set by the real backend.
     const cookies = await page.context().cookies()
@@ -232,7 +232,7 @@ test.describe('real backend auth', () => {
     await page.locator('#identifier').fill(studentId)
     await page.locator('#password').fill('Member1234!@')
     await page.locator('#main-content button[type="submit"]').click()
-    await expect(page.getByRole('button', { name: 'Logout' })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('button', { name: '로그아웃' })).toBeVisible({ timeout: 15_000 })
     const me = await page.request.get('/api/auth/me')
     expect(me.status()).toBe(200)
     const profile = await me.json()

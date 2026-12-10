@@ -4,6 +4,7 @@ import com.coms.backend.domain.HackathonEvent;
 import com.coms.backend.domain.HackathonEventStatus;
 import com.coms.backend.domain.HackathonMaterial;
 import com.coms.backend.domain.HackathonProject;
+import com.coms.backend.domain.HackathonReview;
 import com.coms.backend.dto.AdminHackathonEventResponse;
 import com.coms.backend.dto.AdminHackathonEventSummary;
 import com.coms.backend.dto.HackathonEventResponse;
@@ -92,8 +93,31 @@ public class HackathonEventService {
         List<HackathonProject> eventProjects = projects.findByEventIdAndPublishedTrueOrderByPositionAscIdAsc(id);
         // 점수는 완료 + 결과 공개일 때만 내려간다. 평가자 이름·의견은 어떤 경우에도 내려가지 않는다.
         List<HackathonResultResponse> results = event.isResultsPublished() && status == HackathonEventStatus.DONE
-                ? HackathonRanking.rank(eventProjects, reviews.findByEventIdOrderByCreatedAtAscIdAsc(id)) : List.of();
+                ? HackathonRanking.rank(eventProjects, countedReviews(eventProjects, id)) : List.of();
         return HackathonEventResponse.from(event, eventProjects, materials.findByEventIdOrderByIdAsc(id), status, results);
+    }
+
+    private List<HackathonProject> rankedProjects(Long eventId) {
+        return projects.findByEventIdAndPublishedTrueOrderByPositionAscIdAsc(eventId);
+    }
+
+    /**
+     * 순위와 보상에 쓰는 평가. 그 작품 팀원이 직접 낸 평가(자기 팀 평가)는 뺀다. 예전에 저장된 행도 지우지 않고 여기서 걸러진다.
+     * 팀원 여부는 팀원 id로 판정하고, 평가의 reviewer_student_id를 회원 학번으로 대조한다. 비회원 평가는 학번이 없어 그대로 센다.
+     */
+    private List<HackathonReview> countedReviews(List<HackathonProject> eventProjects, Long eventId) {
+        List<HackathonReview> all = reviews.findByEventIdOrderByCreatedAtAscIdAsc(eventId);
+        java.util.Set<String> studentIds = new java.util.HashSet<>();
+        for (HackathonReview r : all) if (r.getReviewerStudentId() != null) studentIds.add(r.getReviewerStudentId());
+        if (studentIds.isEmpty()) return all;
+        java.util.Map<String, Long> idByStudent = new java.util.HashMap<>();
+        for (var m : members.findByStudentIdIn(studentIds)) idByStudent.put(m.getStudentId(), m.getId());
+        java.util.Map<String, java.util.Set<Long>> teamByProject = new java.util.HashMap<>();
+        for (HackathonProject p : eventProjects) teamByProject.put(p.getId(), p.getMemberIds());
+        return all.stream().filter(r -> {
+            Long id = r.getReviewerStudentId() == null ? null : idByStudent.get(r.getReviewerStudentId());
+            return id == null || !teamByProject.getOrDefault(r.getProjectId(), java.util.Set.of()).contains(id);
+        }).toList();
     }
 
     /**
@@ -106,8 +130,7 @@ public class HackathonEventService {
         if (event == null || !event.isPublished() || !event.isResultsPublished() || status(event) != HackathonEventStatus.DONE)
             return java.util.Set.of();
         java.util.Set<String> first = new java.util.HashSet<>();
-        for (HackathonResultResponse result : HackathonRanking.rank(projects.findByEventIdAndPublishedTrueOrderByPositionAscIdAsc(eventId),
-                reviews.findByEventIdOrderByCreatedAtAscIdAsc(eventId)))
+        for (HackathonResultResponse result : HackathonRanking.rank(rankedProjects(eventId), countedReviews(rankedProjects(eventId), eventId)))
             if (result.rank() == 1) first.add(result.projectId());
         return first;
     }
@@ -166,8 +189,7 @@ public class HackathonEventService {
         HackathonEvent event = lock(id);
         if (resultsPublished && (!event.isPublished() || status(event) != HackathonEventStatus.DONE))
             throw conflict("완료된 행사만 결과를 공개할 수 있습니다. 평가를 닫고 개발 기간이 끝난 뒤에 공개해 주세요.");
-        if (resultsPublished && HackathonRanking.rank(projects.findByEventIdAndPublishedTrueOrderByPositionAscIdAsc(id),
-                reviews.findByEventIdOrderByCreatedAtAscIdAsc(id)).isEmpty())
+        if (resultsPublished && HackathonRanking.rank(rankedProjects(id), countedReviews(rankedProjects(id), id)).isEmpty())
             throw conflict("모든 팀에 졸업생 평가와 회장 평가가 있어야 결과를 공개할 수 있습니다.");
         event.setResultsPublished(resultsPublished);
         events.saveAndFlush(event);

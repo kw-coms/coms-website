@@ -31,6 +31,7 @@ export default function RichBodyEditor({
   apiRef,
   features = FULL_RICH_FEATURES,
   error,
+  errorId,
   onError,
   searchYoutube,
   fetchLinkPreview,
@@ -41,6 +42,7 @@ export default function RichBodyEditor({
   features?: Record<string, boolean>
   allowArchiveFiles?: boolean
   error?: string
+  errorId?: string
   onError?: (message: string) => void
   searchYoutube?: (query: string) => Promise<{ items?: unknown[] } | null>
   fetchLinkPreview?: (url: string) => Promise<{ title?: string; description?: string; image?: string; siteName?: string } | null>
@@ -421,7 +423,7 @@ export default function RichBodyEditor({
         )}
       </div>
       )}
-      {error && <p className="border-b border-[var(--app-hairline)] bg-red-50 px-3 py-2 text-sm font-semibold text-red-500">{error}</p>}
+      {error && <p id={errorId} role="alert" className="border-b border-[var(--app-hairline)] bg-red-50 px-3 py-2 text-sm font-semibold text-red-500">{error}</p>}
       <RichEditor isAllowedFile={allowArchiveFiles ? isAllowedRichFile : undefined} uploadLimits={allowArchiveFiles ? RICH_BODY_LIMITS : undefined} initialBlocks={initialBlocks} apiRef={editorApiRef} onError={(msg) => setError(msg)} />
     </div>
   )

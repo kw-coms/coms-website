@@ -171,6 +171,53 @@ class HackathonIntegrationTest {
                 .andExpect(status().isCreated());
     }
 
+    private Cookie accountNamed(String studentId, String name, String generation) {
+        Cookie cookie = account(Member.Role.USER, studentId);
+        Member member = members.findByStudentId(studentId).orElseThrow();
+        member.setName(name);
+        member.setGeneration(generation);
+        members.saveAndFlush(member);
+        return cookie;
+    }
+
+    private ResultActions submitAs(Cookie cookie, String projectId, int generation, String name) throws Exception {
+        return mvc.perform(post("/api/hackathon/events/1/reviews").cookie(cookie).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content(body(projectId, generation, name)));
+    }
+
+    @Test
+    void aTeamMemberCannotScoreTheirOwnTeamButCanScoreOthers() throws Exception {
+        Cookie teammate = accountNamed("teammate", "팀원", "58");
+        Long id = members.findByStudentId("teammate").orElseThrow().getId();
+        new JdbcTemplate(dataSource).update("INSERT INTO hackathon_project_members (project_id, member_id) VALUES ('wargether', ?)", id);
+        submitAs(teammate, "wargether", 58, "팀원").andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("내가 속한 팀의 작품은 평가할 수 없습니다."));
+        assertThat(reviews.count()).isZero();
+        submitAs(teammate, "still", 58, "팀원").andExpect(status().isCreated());
+    }
+
+    @Test
+    void storedEvaluatorIdentityComesFromTheAccountNotTheBody() throws Exception {
+        Cookie cookie = accountNamed("realowner", "실제 이름", "55");
+        submitAs(cookie, "wargether", 3, "가짜 이름").andExpect(status().isCreated());
+        var row = reviews.findAll().get(0);
+        assertThat(row.getName()).isEqualTo("실제 이름");
+        assertThat(row.getGeneration()).isEqualTo(55);
+        assertThat(row.getReviewerStudentId()).isEqualTo("realowner");
+        // Another body name or generation does not open a second evaluation for the same account and team.
+        submitAs(cookie, "wargether", 4, "또 다른 이름").andExpect(status().isConflict());
+        assertThat(reviews.count()).isEqualTo(1);
+    }
+
+    @Test
+    void guestsStillNameThemselvesInTheBody() throws Exception {
+        submit("wargether", 42, "Guest Alum").andExpect(status().isCreated());
+        var row = reviews.findAll().get(0);
+        assertThat(row.getName()).isEqualTo("Guest Alum");
+        assertThat(row.getGeneration()).isEqualTo(42);
+        assertThat(row.getReviewerStudentId()).isNull();
+    }
+
     @Test
     void membersWithTheSameNameAndCohortCanBothReviewOneProject() throws Exception {
         Cookie first = account(Member.Role.USER, "namesake-one");

@@ -11,6 +11,7 @@ import { useAuth } from '../contexts/useAuth'
 import { getLogoAsset } from '../utils/logoAssets'
 import { EmailVerifyStep } from '../components/EmailVerifyStep'
 import { PASSWORD_PATTERN, PASSWORD_MESSAGE, PASSWORD_TOO_LONG_MESSAGE, isPasswordTooLong } from '../utils/passwordPolicy'
+import { fieldErrorProps } from '../utils/fieldError'
 import { useScrollReveal } from '../hooks/useScrollReveal'
 
 const panelClass =
@@ -31,7 +32,7 @@ const emptyResetForm = {
   newPasswordConfirm: '',
 }
 
-function TextInput({ id, label, value, onChange, type = 'text', placeholder, autoComplete, inputMode }: {
+function TextInput({ id, label, value, onChange, type = 'text', placeholder, autoComplete, inputMode, invalid = false, errorId = '' }: {
   id: string
   label: string
   value: string
@@ -40,6 +41,8 @@ function TextInput({ id, label, value, onChange, type = 'text', placeholder, aut
   placeholder?: string
   autoComplete?: string
   inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode']
+  invalid?: boolean
+  errorId?: string
 }) {
   return (
     <div>
@@ -54,6 +57,7 @@ function TextInput({ id, label, value, onChange, type = 'text', placeholder, aut
           autoComplete={autoComplete}
           inputMode={inputMode}
           className={inputClass}
+          {...fieldErrorProps(invalid, errorId)}
         />
       </div>
     </div>
@@ -95,6 +99,9 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
   const [resetRequested, setResetRequested] = useState(false)
   const [resetMessage, setResetMessage] = useState('')
   const [resetError, setResetError] = useState('')
+  const [resetErrorField, setResetErrorField] = useState('')
+  const failReset = (message: string, field = '') => { setResetError(message); setResetErrorField(field) }
+  const resetInvalid = (field: string) => Boolean(resetError) && resetErrorField === field
   const [resetLoading, setResetLoading] = useState(false)
 
   const isVerifyStep = step === 'verify'
@@ -186,11 +193,11 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
     const email = resetForm.email.trim()
 
     if (!email) {
-      setResetError('가입 이메일을 입력해주세요.')
+      failReset('가입 이메일을 입력해주세요.', 'resetEmail')
       return
     }
     if (!email.includes('@')) {
-      setResetError('올바른 이메일 형식이 아닙니다.')
+      failReset('올바른 이메일 형식이 아닙니다.', 'resetEmail')
       return
     }
 
@@ -201,7 +208,7 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
       setResetRequested(true)
       setResetMessage(result.message || '입력 정보와 일치하는 계정이 있다면 인증코드를 이메일로 보냈습니다.')
     } catch (err) {
-      setResetError(err.message || '인증코드 요청 중 오류가 발생했습니다.')
+      failReset(err.message || '인증코드 요청 중 오류가 발생했습니다.')
     } finally {
       setResetLoading(false)
     }
@@ -213,19 +220,19 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
     const newPassword = resetForm.newPassword
 
     if (!/^\d{6}$/.test(code)) {
-      setResetError('인증코드는 숫자 6자리여야 합니다.')
+      failReset('인증코드는 숫자 6자리여야 합니다.', 'resetCode')
       return
     }
     if (!PASSWORD_PATTERN.test(newPassword)) {
-      setResetError(PASSWORD_MESSAGE)
+      failReset(PASSWORD_MESSAGE, 'resetNewPassword')
       return
     }
     if (isPasswordTooLong(newPassword)) {
-      setResetError(PASSWORD_TOO_LONG_MESSAGE)
+      failReset(PASSWORD_TOO_LONG_MESSAGE, 'resetNewPassword')
       return
     }
     if (newPassword !== resetForm.newPasswordConfirm) {
-      setResetError('새 비밀번호 확인이 일치하지 않습니다.')
+      failReset('새 비밀번호 확인이 일치하지 않습니다.', 'resetNewPasswordConfirm')
       return
     }
 
@@ -240,7 +247,7 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
       setResetRequested(false)
       setNotice('비밀번호가 재설정되었습니다. 새 비밀번호로 로그인해주세요.')
     } catch (err) {
-      setResetError(err.message || '비밀번호 재설정 중 오류가 발생했습니다.')
+      failReset(err.message || '비밀번호 재설정 중 오류가 발생했습니다.')
     } finally {
       setResetLoading(false)
     }
@@ -295,6 +302,8 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
             <form onSubmit={handleResetSubmit} className="space-y-4" data-reveal style={{ '--reveal-delay': '160ms' } as React.CSSProperties}>
               <TextInput
                 id="resetEmail"
+                invalid={resetInvalid('resetEmail')}
+                errorId="reset-error"
                 label="가입 이메일"
                 type="email"
                 value={resetForm.email}
@@ -308,6 +317,8 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
                   <div>
                     <TextInput
                       id="resetCode"
+                      invalid={resetInvalid('resetCode')}
+                      errorId="reset-error"
                       label="인증코드"
                       value={resetForm.code}
                       onChange={updateResetForm('code')}
@@ -321,6 +332,8 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
                   </div>
                   <TextInput
                     id="resetNewPassword"
+                    invalid={resetInvalid('resetNewPassword')}
+                    errorId="reset-error"
                     label="새 비밀번호"
                     type="password"
                     value={resetForm.newPassword}
@@ -330,6 +343,8 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
                   />
                   <TextInput
                     id="resetNewPasswordConfirm"
+                    invalid={resetInvalid('resetNewPasswordConfirm')}
+                    errorId="reset-error"
                     label="새 비밀번호 확인"
                     type="password"
                     value={resetForm.newPasswordConfirm}
@@ -341,7 +356,7 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
               )}
 
               {resetMessage && <div role="status" className="text-sm text-[var(--app-accent-text)]">{resetMessage}</div>}
-              {resetError && <div role="alert" className="ui-error">{resetError}</div>}
+              {resetError && <div id="reset-error" role="alert" className="ui-error">{resetError}</div>}
 
               <ActionButton icon={resetRequested ? KeyRound : Mail} loading={resetLoading}>
                 {resetLoading ? '처리 중...' : resetRequested ? '비밀번호 재설정' : '인증코드 받기'}
@@ -371,6 +386,8 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
               )}
               <TextInput
                 id="identifier"
+                invalid={Boolean(error)}
+                errorId="login-error"
                 label="학번 또는 이메일"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
@@ -380,6 +397,8 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
 
               <TextInput
                 id="password"
+                invalid={Boolean(error)}
+                errorId="login-error"
                 label="비밀번호"
                 type="password"
                 value={password}
@@ -399,7 +418,7 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
               </label>
 
               {notice && <div role="status" className="text-sm text-[var(--app-accent-text)]">{notice}</div>}
-              {error && <div role="alert" className="ui-error">{error}</div>}
+              {error && <div id="login-error" role="alert" className="ui-error">{error}</div>}
 
               <ActionButton icon={LogIn} loading={loading}>
                 {loading ? '로그인 중...' : '로그인'}

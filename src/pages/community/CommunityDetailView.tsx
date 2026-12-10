@@ -34,6 +34,8 @@ export default function CommunityDetailView({
   currentPost,
   detailLoading,
   comments,
+  commentsError,
+  onRetryComments,
   commentInput,
   setCommentInput,
   commentAnonymousName,
@@ -96,6 +98,8 @@ export default function CommunityDetailView({
   }
   detailLoading?: boolean
   comments: { id: string | number; [key: string]: unknown }[]
+  commentsError?: boolean
+  onRetryComments?: () => void
   commentInput: string
   setCommentInput: (value: string) => void
   commentAnonymousName: string
@@ -262,6 +266,8 @@ export default function CommunityDetailView({
 
           <CommentThread
             comments={comments}
+            commentsError={commentsError}
+            onRetryComments={onRetryComments}
             commentInput={commentInput}
             setCommentInput={setCommentInput}
             commentAnonymousName={commentAnonymousName}

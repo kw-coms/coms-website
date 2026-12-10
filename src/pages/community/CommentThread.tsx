@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { MessageSquare, Send } from 'lucide-react'
 import { linkify } from '../../utils/linkify'
+import ErrorState from '../../components/common/ErrorState'
 
 type Comment = {
   id: string | number
@@ -42,6 +43,8 @@ type CommentNodeSharedProps = {
 
 export default function CommentThread({
   comments,
+  commentsError,
+  onRetryComments,
   commentInput,
   setCommentInput,
   commentAnonymousName,
@@ -70,6 +73,8 @@ export default function CommentThread({
   onStartEditComment,
 }: CommentNodeSharedProps & {
   comments: Comment[]
+  commentsError?: boolean
+  onRetryComments?: () => void
   commentInput: string
   setCommentInput: (value: string) => void
   commentAnonymousName: string
@@ -82,8 +87,9 @@ export default function CommentThread({
     <div className="border-t border-[var(--app-hairline)]">
       <div className="flex items-center gap-2 bg-[var(--app-surface-soft)] px-4 py-3">
         <MessageSquare size={15} className="text-[var(--app-accent-text)]" />
-        <span className="text-sm font-black text-[var(--app-accent-text)]">댓글 {comments.length}</span>
+        <span className="text-sm font-black text-[var(--app-accent-text)]">{commentsError ? '댓글' : `댓글 ${comments.length}`}</span>
       </div>
+      {commentsError && <ErrorState className="m-4" title="댓글을 불러오지 못했습니다." message="글은 그대로 볼 수 있어요. 잠시 뒤에 다시 시도해 주세요." onRetry={onRetryComments} />}
       {comments.length > 0 && (
         <div className="divide-y divide-black/8">
           {commentTree.map((comment) => (
@@ -123,6 +129,7 @@ export default function CommentThread({
             onChange={(e) => setCommentAnonymousName(e.target.value)}
             maxLength={maxAnonymousNameLength}
             placeholder="ㅇㅇ"
+            aria-label="익명 이름"
             className="rounded border border-black/15 bg-[var(--app-surface-soft)] px-3 py-2 text-base outline-none focus:border-[var(--app-accent-border)] focus:bg-[var(--app-surface)] sm:text-sm"
             disabled={commentSaving}
           />
@@ -137,6 +144,7 @@ export default function CommentThread({
             }
           }}
           placeholder="댓글을 입력하세요"
+          aria-label="댓글"
           maxLength={maxCommentLength}
           rows={3}
           className="min-h-24 rounded border border-black/15 bg-[var(--app-surface-soft)] px-3 py-2 text-base outline-none focus:border-[var(--app-accent-border)] focus:bg-[var(--app-surface)] sm:text-sm"
@@ -223,6 +231,7 @@ function CommentNode({
                 }}
                 maxLength={maxCommentLength}
                 rows={3}
+                aria-label="댓글 수정"
                 className="w-full rounded border border-black/15 bg-[var(--app-surface-soft)] px-3 py-2 text-base outline-none focus:border-[var(--app-accent-border)] focus:bg-[var(--app-surface)] sm:text-sm"
                 disabled={commentSaving}
               />
@@ -304,6 +313,7 @@ function CommentNode({
                   onChange={(e) => setReplyAnonymousName(e.target.value)}
                   maxLength={maxAnonymousNameLength}
                   placeholder="ㅇㅇ"
+                  aria-label="익명 이름"
                   className="w-full rounded border border-black/15 bg-[var(--app-surface-soft)] px-3 py-2 text-base outline-none focus:border-[var(--app-accent-border)] focus:bg-[var(--app-surface)] sm:text-sm"
                   disabled={commentSaving}
                 />
@@ -318,6 +328,7 @@ function CommentNode({
                   }
                 }}
                 placeholder="댓글을 입력하세요"
+                aria-label="답글"
                 maxLength={Math.max(0, maxCommentLength - (replyMentionEnabled ? mention.length + 1 : 0))}
                 rows={3}
                 className="w-full rounded border border-black/15 bg-[var(--app-surface-soft)] px-3 py-2 text-base outline-none focus:border-[var(--app-accent-border)] focus:bg-[var(--app-surface)] sm:text-sm"

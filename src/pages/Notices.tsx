@@ -43,6 +43,7 @@ import { confirmEditorLeave, useEditorDraft } from '../hooks/useEditorDraft'
 import { draftIsStale, draftRevision, draftStorageKey, readDraft } from '../utils/editorDraft'
 import { isNoticeUnread, loadNoticeReadState, markAllNoticesRead, markNoticeRead, saveNoticeReadState, visitList } from '../utils/noticeReads'
 import { memberSessionEpoch } from '../utils/memberSession'
+import { fieldErrorProps } from '../utils/fieldError'
 
 function NewDot() {
   return <span data-notice-new className="inline-flex shrink-0 items-center gap-1 text-[10px] font-black text-[var(--app-accent-text)]"><span className="size-1.5 rounded-full bg-[var(--app-accent)]" aria-hidden="true" />새 글</span>
@@ -185,6 +186,7 @@ function NoticeEditor({ initialNotice, defaultCategory, onCancel, onSave }: Noti
   const [editorKey, setEditorKey] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [titleInvalid, setTitleInvalid] = useState(false)
   const editorApiRef = useRef(null)
   // Convert existing plain or rich content into editor blocks once at mount.
   // Intentionally runs once: re-deriving blocks on every initialNotice change
@@ -223,7 +225,8 @@ function NoticeEditor({ initialNotice, defaultCategory, onCancel, onSave }: Noti
   }
 
   const save = async () => {
-    if (!formData.title.trim()) { setError('제목을 입력해주세요.'); return }
+    if (!formData.title.trim()) { setTitleInvalid(true); setError('제목을 입력해주세요.'); return }
+    setTitleInvalid(false)
     const blocks = editorApiRef.current?.getBlocks() || []
     if (!richBodyPlainText(blocks) && !blocks.some((b) => ['image', 'video', 'file', 'externalEmbed'].includes(b.type))) { setError('내용을 입력해주세요.'); return }
     setSaving(true)
@@ -263,6 +266,8 @@ function NoticeEditor({ initialNotice, defaultCategory, onCancel, onSave }: Noti
         value={formData.title}
         onChange={(e) => setFormData((p) => ({ ...p, title: e.target.value }))}
         placeholder="제목"
+        aria-label="제목"
+        {...fieldErrorProps(titleInvalid && Boolean(error), 'notice-editor-error')}
         className="w-full rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-3 text-base text-[var(--app-text)] outline-none focus:ring-2 focus:ring-[var(--app-accent)]/24 sm:text-sm"
       />
       <RichBodyEditor
@@ -272,6 +277,7 @@ function NoticeEditor({ initialNotice, defaultCategory, onCancel, onSave }: Noti
         features={UPLOAD_RICH_FEATURES}
         allowArchiveFiles
         error={error}
+        errorId="notice-editor-error"
         onError={setError}
         searchYoutube={searchYoutubeVideos}
         fetchLinkPreview={fetchLinkPreview}
@@ -279,6 +285,7 @@ function NoticeEditor({ initialNotice, defaultCategory, onCancel, onSave }: Noti
       <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
         {canWriteNotice(permissions) && <label className="flex min-h-12 items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={formData.publicVisible} onChange={(e) => setFormData((p) => ({ ...p, publicVisible: e.target.checked }))} />비회원에게도 공개</label>}
         <select
+          aria-label="분류"
           value={formData.category}
           onChange={(e) => setFormData((p) => ({ ...p, category: e.target.value }))}
           className="flex-1 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] px-3 py-3 text-sm font-semibold sm:flex-none sm:py-2"

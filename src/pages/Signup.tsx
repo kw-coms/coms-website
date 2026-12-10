@@ -4,6 +4,7 @@ import { CheckCircle2, Hourglass, Mail, Send, UserRound } from 'lucide-react'
 import { signupUser } from '../services/authApi'
 import { EmailVerifyStep } from '../components/EmailVerifyStep'
 import { PASSWORD_PATTERN, PASSWORD_TOO_LONG_MESSAGE, isPasswordTooLong } from '../utils/passwordPolicy'
+import { fieldErrorProps } from '../utils/fieldError'
 import { useScrollReveal } from '../hooks/useScrollReveal'
 import { currentGeneration } from '../utils/roleAccess'
 
@@ -48,6 +49,7 @@ function TextField({
   inputMode,
   maxLength,
   hint,
+  invalid = false,
 }: {
   id: string
   label: string
@@ -59,6 +61,7 @@ function TextField({
   inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode']
   maxLength?: number
   hint?: string
+  invalid?: boolean
 }) {
   return (
     <div className="min-w-0">
@@ -74,7 +77,7 @@ function TextField({
         autoComplete={autoComplete}
         inputMode={inputMode}
         maxLength={maxLength}
-        aria-describedby={hint ? `${id}-hint` : undefined}
+        {...fieldErrorProps(invalid, 'signup-error', hint ? `${id}-hint` : undefined)}
       />
       {hint && <p id={`${id}-hint`} className="mt-2 text-sm leading-6 text-[var(--app-muted)]">{hint}</p>}
     </div>
@@ -210,39 +213,44 @@ export default function Signup({ onBack }: { onBack: () => void }) {
       .join(',')
   }
 
+  const [errorField, setErrorField] = useState('')
+  const invalidAt = (field: string) => Boolean(error) && errorField === field
+  // Remembers which field a validation message is about so the input can point at it.
+  const invalid = (field: string, message: string) => { setErrorField(field); return message }
+
   const validateForm = () => {
     const studentId = form.studentId.trim()
     const name = form.name.trim()
     const graduateValue = normalizeGraduateValue(form.graduateVerificationValue)
 
-    if (isCurrentSignup && !studentId) return '학번을 입력해주세요.'
-    if (isCurrentSignup && !STUDENT_ID_PATTERN.test(studentId)) return '학번은 숫자 10자리여야 합니다.'
-    if (!name) return '이름을 입력해주세요.'
-    if (!NAME_PATTERN.test(name)) return '이름은 한글 2~10자여야 합니다.'
-    if (isCurrentSignup && isGraduateStudentId) return '졸업생은 졸업생 회원가입을 선택해주세요.'
+    if (isCurrentSignup && !studentId) return invalid('studentId', '학번을 입력해주세요.')
+    if (isCurrentSignup && !STUDENT_ID_PATTERN.test(studentId)) return invalid('studentId', '학번은 숫자 10자리여야 합니다.')
+    if (!name) return invalid('name', '이름을 입력해주세요.')
+    if (!NAME_PATTERN.test(name)) return invalid('name', '이름은 한글 2~10자여야 합니다.')
+    if (isCurrentSignup && isGraduateStudentId) return invalid('studentId', '졸업생은 졸업생 회원가입을 선택해주세요.')
 
     if (isGraduateSignup) {
-      if (!graduateValue) return '졸업생 인증 정보를 입력해주세요.'
+      if (!graduateValue) return invalid('graduateVerificationValue', '졸업생 인증 정보를 입력해주세요.')
       if (form.graduateVerificationType === 'YEAR') {
-        if (!TWO_DIGIT_PATTERN.test(graduateValue)) return '입학연도 끝 두 자리는 숫자 2자리여야 합니다.'
+        if (!TWO_DIGIT_PATTERN.test(graduateValue)) return invalid('graduateVerificationValue', '입학연도 끝 두 자리는 숫자 2자리여야 합니다.')
       } else {
-        if (!GENERATION_PATTERN.test(graduateValue)) return '기수는 숫자로 입력해주세요.'
+        if (!GENERATION_PATTERN.test(graduateValue)) return invalid('graduateVerificationValue', '기수는 숫자로 입력해주세요.')
       }
     }
 
-    if (!form.email.trim()) return '이메일을 입력해주세요.'
-    if (!form.email.includes('@')) return '올바른 이메일 형식이 아닙니다.'
-    if (!form.phone.trim()) return '전화번호를 입력해주세요.'
-    if (form.phone.replace(/\D/g, '').length < 9) return '전화번호를 정확히 입력해주세요.'
-    if (!form.password) return '비밀번호를 입력해주세요.'
-    if (/\s/.test(form.password)) return '비밀번호에 공백을 사용할 수 없습니다.'
-    if (!PASSWORD_PATTERN.test(form.password)) return '비밀번호는 8자 이상, 영문·숫자·특수문자(!@#$ 등)를 모두 포함해야 합니다.'
-    if (isPasswordTooLong(form.password)) return PASSWORD_TOO_LONG_MESSAGE
-    if (form.password !== form.passwordConfirm) return '비밀번호 확인이 일치하지 않습니다.'
+    if (!form.email.trim()) return invalid('email', '이메일을 입력해주세요.')
+    if (!form.email.includes('@')) return invalid('email', '올바른 이메일 형식이 아닙니다.')
+    if (!form.phone.trim()) return invalid('phone', '전화번호를 입력해주세요.')
+    if (form.phone.replace(/\D/g, '').length < 9) return invalid('phone', '전화번호를 정확히 입력해주세요.')
+    if (!form.password) return invalid('password', '비밀번호를 입력해주세요.')
+    if (/\s/.test(form.password)) return invalid('password', '비밀번호에 공백을 사용할 수 없습니다.')
+    if (!PASSWORD_PATTERN.test(form.password)) return invalid('password', '비밀번호는 8자 이상, 영문·숫자·특수문자(!@#$ 등)를 모두 포함해야 합니다.')
+    if (isPasswordTooLong(form.password)) return invalid('password', PASSWORD_TOO_LONG_MESSAGE)
+    if (form.password !== form.passwordConfirm) return invalid('passwordConfirm', '비밀번호 확인이 일치하지 않습니다.')
 
     if (isCurrentSignup && selectedInterests.length === 0) return '재학생 관심 분야를 하나 이상 선택해주세요.'
     if (isCurrentSignup && selectedInterests.includes(OTHER_INTEREST) && !otherInterest.trim()) return '기타 관심 분야를 입력해주세요.'
-    if (isCurrentSignup && !form.aspiration.trim()) return '재학생 포부를 입력해주세요.'
+    if (isCurrentSignup && !form.aspiration.trim()) return invalid('aspiration', '재학생 포부를 입력해주세요.')
     return ''
   }
 
@@ -250,6 +258,7 @@ export default function Signup({ onBack }: { onBack: () => void }) {
     event.preventDefault()
     setError('')
 
+    setErrorField('')
     const validationMessage = validateForm()
     if (validationMessage) {
       setError(validationMessage)
@@ -342,6 +351,7 @@ export default function Signup({ onBack }: { onBack: () => void }) {
                 {isCurrentSignup && (
                   <TextField
                     id="studentId"
+                    invalid={invalidAt('studentId')}
                     label="학번"
                     value={form.studentId}
                     onChange={handleChange}
@@ -359,6 +369,7 @@ export default function Signup({ onBack }: { onBack: () => void }) {
                 )}
                 <TextField
                   id="name"
+                  invalid={invalidAt('name')}
                   label="이름"
                   value={form.name}
                   onChange={handleChange}
@@ -384,6 +395,7 @@ export default function Signup({ onBack }: { onBack: () => void }) {
                   </div>
                   <TextField
                     id="graduateVerificationValue"
+                    invalid={invalidAt('graduateVerificationValue')}
                     label={form.graduateVerificationType === 'YEAR' ? '입학연도 끝 두 자리' : '기수'}
                     value={form.graduateVerificationValue}
                     onChange={handleChange}
@@ -405,6 +417,7 @@ export default function Signup({ onBack }: { onBack: () => void }) {
                   value={form.email}
                   onChange={handleChange}
                   className={inputClass}
+                  {...fieldErrorProps(invalidAt('email'), 'signup-error')}
                   placeholder="이메일을 입력하세요"
                   autoComplete="email"
                 />
@@ -412,12 +425,12 @@ export default function Signup({ onBack }: { onBack: () => void }) {
 
               <div className={fieldGridClass}>
                 <TextField id="department" label="학과" value={form.department} onChange={handleChange} placeholder="학과를 입력하세요" />
-                <TextField id="phone" label="전화번호" value={form.phone} onChange={handleChange} placeholder="01012345678 (하이픈 없이)" inputMode="tel" autoComplete="tel" hint="필수 입력입니다. 하이픈 유무는 관계없습니다." />
+                <TextField id="phone" invalid={invalidAt('phone')} label="전화번호" value={form.phone} onChange={handleChange} placeholder="01012345678 (하이픈 없이)" inputMode="tel" autoComplete="tel" hint="필수 입력입니다. 하이픈 유무는 관계없습니다." />
               </div>
 
               <div className={fieldGridClass}>
-                <TextField id="password" label="비밀번호" type="password" value={form.password} onChange={handleChange} placeholder="영문+숫자+특수문자 8자 이상" autoComplete="new-password" />
-                <TextField id="passwordConfirm" label="비밀번호 확인" type="password" value={form.passwordConfirm} onChange={handleChange} placeholder="비밀번호를 다시 입력하세요" autoComplete="new-password" />
+                <TextField id="password" invalid={invalidAt('password')} label="비밀번호" type="password" value={form.password} onChange={handleChange} placeholder="영문+숫자+특수문자 8자 이상" autoComplete="new-password" />
+                <TextField id="passwordConfirm" invalid={invalidAt('passwordConfirm')} label="비밀번호 확인" type="password" value={form.passwordConfirm} onChange={handleChange} placeholder="비밀번호를 다시 입력하세요" autoComplete="new-password" />
               </div>
 
               {isCurrentSignup && (
@@ -445,12 +458,13 @@ export default function Signup({ onBack }: { onBack: () => void }) {
                       maxLength={500}
                       placeholder="동아리에서 이루고 싶은 목표나 포부를 적어주세요."
                       className={textareaClass}
+                      {...fieldErrorProps(invalidAt('aspiration'), 'signup-error')}
                     />
                   </div>
                 </div>
               )}
 
-              {error && <p role="alert" className="ui-error ui-error--box">{error}</p>}
+              {error && <p id="signup-error" role="alert" className="ui-error ui-error--box">{error}</p>}
 
               <button
                 type="submit"

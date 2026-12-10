@@ -79,9 +79,14 @@ body:has(.coms-tour, .coms-ask-backdrop[data-tour-preview='true'], .coms-quick, 
 .coms-ask-panel :focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 .coms-ask-trigger:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 
-@media (max-width: 639px) {
-  .coms-ask-trigger { padding: 0; }
+@media (max-width: 767px) {
+  .coms-ask-trigger { padding: 0; transition: opacity 180ms ease, transform 180ms ease; }
   .coms-ask-trigger span { display: none; }
+  .coms-ask-trigger[data-scrolling='true']:not(:focus-visible) { opacity: 0; pointer-events: none; }
+  /* The last row of the page can always be scrolled clear of the button. */
+  body:has(.coms-ask-trigger) { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 639px) {
   .coms-ask-panel { left: 1rem; right: 1rem; width: auto; }
 }
 
@@ -105,6 +110,13 @@ body:has(.coms-tour, .coms-ask-backdrop[data-tour-preview='true'], .coms-quick, 
 :root:has(.coms-ask-trigger) .coms-to-top {
   bottom: calc(var(--coms-ask-bottom, max(1rem, env(safe-area-inset-bottom))) + 56px);
   visibility: var(--coms-ask-top-visibility, visible);
+}
+/* On phones they share one slot: back-to-top sits left of the launcher, never above it. */
+@media (max-width: 767px) {
+  :root:has(.coms-ask-trigger) .coms-to-top {
+    right: calc(1.1rem + 44px + 0.5rem);
+    bottom: var(--coms-ask-bottom, max(1rem, env(safe-area-inset-bottom)));
+  }
 }
 :root[data-perf='lite'] .coms-ask-root,
 :root[data-perf='lite'] .coms-ask-root *,

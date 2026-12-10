@@ -309,6 +309,46 @@ class MemberRewardIntegrationTest {
                 .andExpect(jsonPath("$.rewards[?(@.id == 'hackathon:winner')].unlocked").value(false));
     }
 
+    @Test void anOldSelfEvaluationDoesNotMakeItsOwnTeamTheWinner() throws Exception {
+        Long memberId = members.findByStudentId(OWNER).orElseThrow().getId();
+        Long otherId = members.findByStudentId(OTHER).orElseThrow().getId();
+        jdbc.sql("""
+                INSERT INTO hackathon_events (title, event_year, semester, theme, introduction, rules, published, open, allow_guest_reviews, results_published)
+                VALUES ('자기평가 해커톤', 2026, 2, '', '', '', TRUE, FALSE, FALSE, TRUE)""").update();
+        Long eventId = jdbc.sql("SELECT id FROM hackathon_events WHERE title = '자기평가 해커톤'").query(Long.class).single();
+        int position = 0;
+        for (String team : List.of("self-win", "self-second")) {
+            jdbc.sql("""
+                    INSERT INTO hackathon_projects (id, event_id, title, author, description, position, published, version)
+                    VALUES (:id, :event, '작품', '팀', '설명', :position, TRUE, 0)""")
+                    .param("id", team).param("event", eventId).param("position", ++position).update();
+            int score = team.equals("self-win") ? 12 : 10;
+            for (boolean chair : List.of(false, true))
+                insertReview(eventId, team, chair ? "회장" : "졸업생", chair, score, null);
+        }
+        // A row saved before the check existed: a member of self-second scored their own team full marks.
+        insertReview(eventId, "self-second", "팀원", false, 20, OTHER);
+        jdbc.sql("INSERT INTO hackathon_project_members (project_id, member_id) VALUES ('self-win', :member)").param("member", memberId).update();
+        jdbc.sql("INSERT INTO hackathon_project_members (project_id, member_id) VALUES ('self-second', :member)").param("member", otherId).update();
+
+        mvc.perform(get("/api/members/me/rewards").cookie(owner))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'hackathon:winner')].unlocked").value(true));
+        mvc.perform(get("/api/members/me/rewards").cookie(other))
+                .andExpect(jsonPath("$.rewards[?(@.id == 'hackathon:winner')].unlocked").value(false));
+        // The row is kept, only left out of the ranking.
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT COUNT(*) FROM hackathon_reviews WHERE reviewer_student_id = :id")
+                .param("id", OTHER).query(Long.class).single()).isEqualTo(1L);
+    }
+
+    private void insertReview(Long eventId, String project, String name, boolean chair, int score, String reviewer) {
+        jdbc.sql("""
+                INSERT INTO hackathon_reviews (event_id, project_id, generation, name, name_key, chair, theme_fit, creativity,
+                technology, completeness, practicality, feedback, created_at, reviewer_student_id)
+                VALUES (:event, :project, 10, :name, :name, :chair, :score, :score, :score, :score, :score, '', CURRENT_TIMESTAMP, :reviewer)""")
+                .param("event", eventId).param("project", project).param("name", name)
+                .param("chair", chair).param("score", score).param("reviewer", reviewer).update();
+    }
+
     @Test void aFirstEquipKeepsTheInterestsChosenAtSignup() throws Exception {
         Member member = members.findByStudentId(OWNER).orElseThrow();
         member.setInterests("웹,보안,기타:게임");

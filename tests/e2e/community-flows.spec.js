@@ -206,3 +206,35 @@ test('community composer inserts a poll block that survives re-render', async ({
   await page.getByRole('button', { name: '본문에 추가' }).click()
   await expect(pollFigure).toHaveCount(2)
 })
+
+test('a failed comment request shows an error with a retry, and the form stays usable', async ({ page }) => {
+  await mockAdminApis(page)
+  const post = {
+    id: 78, title: '댓글 실패 글', content: '본문', category: 'GENERAL', authorName: '작성자', authorDisplayName: '작성자',
+    authorStudentId: '2025123456', authorAdmin: false, editable: false, createdAt: '2026-06-21T12:00:00', updatedAt: null,
+    viewCount: 1, upvotes: 0, downvotes: 0, myVote: 0, commentCount: 1,
+  }
+  let commentRequests = 0
+  await page.route('**/api/community/posts{,?*}', (route) => route.fulfill({ status: 200, json: [post] }))
+  await page.route('**/api/community/posts/78', (route) => route.fulfill({ status: 200, json: post }))
+  await page.route('**/api/community/posts/78/comments', (route) => {
+    if (route.request().method() !== 'GET') return route.fulfill({ status: 200, json: {} })
+    commentRequests += 1
+    if (commentRequests === 1) return route.fulfill({ status: 500, json: { message: 'boom' } })
+    return route.fulfill({ status: 200, json: [{ id: 1, authorName: '댓글러', authorStudentId: '2025123457', content: '다시 불러온 댓글', parentCommentId: null, deletable: false, edited: false, createdAt: '2026-06-21T12:01:00' }] })
+  })
+
+  await page.goto('/community/78')
+  await expect(page.getByRole('heading', { name: '댓글 실패 글' })).toBeVisible()
+  const alert = page.getByRole('alert').filter({ hasText: '댓글을 불러오지 못했습니다.' })
+  await expect(alert).toBeVisible()
+  await expect(page.getByText('댓글 0', { exact: true })).toHaveCount(0)
+  // The form still works while the list is unavailable.
+  await page.getByRole('textbox', { name: '댓글' }).fill('실패 중에도 쓸 수 있어요')
+  await expect(page.getByRole('button', { name: '등록' })).toBeEnabled()
+  await alert.getByRole('button', { name: '다시 시도' }).click()
+  await expect(page.getByText('다시 불러온 댓글')).toBeVisible()
+  await expect(alert).toHaveCount(0)
+  await expect(page.getByText('댓글 1', { exact: true })).toBeVisible()
+  expect(commentRequests).toBe(2)
+})
