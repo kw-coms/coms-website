@@ -23,6 +23,12 @@ final class CommunityDisplayNames {
         return label.isBlank() ? trimmedName : label + " " + trimmedName;
     }
 
+    /** The generation as digits ("60") for a name tag, or null when there is none to show. Same rule as the label. */
+    static String generationNumber(String generation, String studentId) {
+        String label = generationLabel(generation, studentId);
+        return label.isEmpty() ? null : label.substring(0, label.length() - 1);
+    }
+
     static String generationLabel(String generation, String studentId) {
         String stored = generation == null ? "" : generation.trim();
         if (stored.matches("\\d{1,3}")) {

@@ -150,14 +150,16 @@ class CtfControllerIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.solvedIds").isEmpty());
         mvc.perform(get("/api/ctf/challenges"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].solvedCount").value(1));
-        // Other members see who solved it by name, never by student id.
+        // Signed-in members see who solved it by name, and the student id and generation that open the profile
+        // (the community already shows both to the same readers). The public list stays free of any member.
+        mvc.perform(get("/api/ctf/challenges")).andExpect(content().string(not(containsString("2099000032"))));
         mvc.perform(get("/api/ctf/challenges/{id}/solvers", ID).cookie(other))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", containsString("no-store")))
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].name").value("가상 회원"))
                 .andExpect(jsonPath("$[0].solvedAt").isNotEmpty())
-                .andExpect(content().string(not(containsString("2099000032"))));
+                .andExpect(jsonPath("$[0].studentId").value("2099000032"));
         mvc.perform(get("/api/ctf/challenges/missing/solvers").cookie(other)).andExpect(status().isNotFound());
         assertThat(jdbc.sql("SELECT COUNT(*) FROM ctf_solves WHERE student_id = :id")
                 .param("id", "2099000032").query(Integer.class).single()).isEqualTo(1);
