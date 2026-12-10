@@ -20,9 +20,11 @@ backup_dir=/backups
 # copied off the server without sudo.
 owner="$(stat -c '%u:%g' "$backup_dir")"
 
-# The backend (group 101, see backend/Dockerfile) reads the daily dumps through a read-only mount to
+# The backend (supplementary group BACKUP_READ_GID, group_add in docker-compose.yml) reads the daily dumps through a read-only mount to
 # mail an encrypted copy off the server: let that group list this directory and read the dump files.
-chgrp 101 "$backup_dir" 2>/dev/null && chmod 750 "$backup_dir" 2>/dev/null || true
+read_gid="${BACKUP_READ_GID:-23117}"
+chgrp "$read_gid" "$backup_dir" && chmod 750 "$backup_dir" ||
+  echo "db-backup: could not give group $read_gid access to $backup_dir; the backup mail cannot read dumps" >&2
 
 until pg_isready -q; do
   echo "db-backup: waiting for the database"
@@ -37,7 +39,8 @@ while :; do
   if pg_dump --format=custom --file="$partial" && [ -s "$partial" ]; then
     mv "$partial" "$final"
     chown "$owner" "$final" 2>/dev/null || true
-    chgrp 101 "$final" 2>/dev/null && chmod 640 "$final" 2>/dev/null || true
+    chgrp "$read_gid" "$final" && chmod 640 "$final" ||
+      echo "db-backup: could not give group $read_gid read access to $(basename "$final"); the backup mail will skip it" >&2
     echo "db-backup: wrote $(basename "$final") ($(du -h "$final" | cut -f1))"
   else
     rm -f "$partial"

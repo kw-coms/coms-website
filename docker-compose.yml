@@ -37,6 +37,7 @@ services:
       PGUSER: ${DB_USER:-coms}
       PGPASSWORD: ${DB_PASSWORD}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_READ_GID: ${COMS_BACKUP_READ_GID:-23117}
       TZ: Asia/Seoul
     volumes:
       - ./scripts/db-backup.sh:/usr/local/bin/coms-db-backup.sh:ro
@@ -59,6 +60,9 @@ services:
     container_name: coms-backend
     logging: *default-logging
     restart: unless-stopped
+    # Dedicated group that may read the daily dumps (see scripts/db-backup.sh); no other service gets it.
+    group_add:
+      - "${COMS_BACKUP_READ_GID:-23117}"
     environment:
       SPRING_PROFILES_ACTIVE: prod
       COMS_OPPORTUNITIES_ENABLED: ${COMS_OPPORTUNITIES_ENABLED:-true}
