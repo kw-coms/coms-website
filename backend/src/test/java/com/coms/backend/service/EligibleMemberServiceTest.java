@@ -61,6 +61,66 @@ class EligibleMemberServiceTest {
     }
 
     @Test
+    void acceptedRecruitBringsTheApplicationEmailUnlessTheAddressIsTakenOrUnusable() {
+        eligibleMemberService.addAcceptedRecruit("2026991101", "가상합격", "60", "01000001101", null,
+                " Recruit@Example.com ", Member.Role.ASSOCIATE);
+        EligibleMember withEmail = eligibleMemberRepository.findByStudentId("2026991101").orElseThrow();
+        assertThat(withEmail.getEmail()).isEqualTo("Recruit@Example.com");
+        assertThat(withEmail.getInitialRole()).isEqualTo(Member.Role.ASSOCIATE);
+
+        // Another roster row already has it (whatever the case): left empty.
+        eligibleMemberService.addAcceptedRecruit("2026991102", "가상합격", "60", "01000001102", null,
+                "recruit@example.com", Member.Role.ASSOCIATE);
+        assertThat(eligibleMemberRepository.findByStudentId("2026991102").orElseThrow().getEmail()).isNull();
+
+        // A member already uses it: left empty.
+        Member account = new Member();
+        account.setStudentId("2026991199");
+        account.setName("가상회원");
+        account.setEmail("taken@example.com");
+        account.setPassword("unused");
+        memberRepository.saveAndFlush(account);
+        eligibleMemberService.addAcceptedRecruit("2026991103", "가상합격", "60", "01000001103", null,
+                "TAKEN@example.com", Member.Role.ASSOCIATE);
+        assertThat(eligibleMemberRepository.findByStudentId("2026991103").orElseThrow().getEmail()).isNull();
+
+        // Not usable for signup (non-ASCII, malformed): left empty.
+        eligibleMemberService.addAcceptedRecruit("2026991104", "가상합격", "60", "01000001104", null,
+                "recruit@gmaıl.com", Member.Role.ASSOCIATE);
+        eligibleMemberService.addAcceptedRecruit("2026991105", "가상합격", "60", "01000001105", null,
+                "not-an-email", Member.Role.ASSOCIATE);
+        assertThat(eligibleMemberRepository.findByStudentId("2026991104").orElseThrow().getEmail()).isNull();
+        assertThat(eligibleMemberRepository.findByStudentId("2026991105").orElseThrow().getEmail()).isNull();
+
+        // A roster row that already has an email keeps it.
+        eligibleMemberService.addAcceptedRecruit("2026991101", "가상합격", "60", "01000001101", null,
+                "other@example.com", Member.Role.ASSOCIATE);
+        assertThat(eligibleMemberRepository.findByStudentId("2026991101").orElseThrow().getEmail()).isEqualTo("Recruit@Example.com");
+
+        // A roster row that existed before the accept and has no email stays without one: an application made
+        // under someone else's student number must not bind the applicant's address to that person's row.
+        eligibleMemberService.addAcceptedRecruit("2026991102", "가상합격", "60", "01000001102", null,
+                "fresh@example.com", Member.Role.ASSOCIATE);
+        assertThat(eligibleMemberRepository.findByStudentId("2026991102").orElseThrow().getEmail()).isNull();
+    }
+
+    @Test
+    void acceptedRecruitLeavesAnExistingRosterRowWithoutEmailEmpty() {
+        // Applications can be made under someone else's 학번: the applicant's address must not be
+        // bound to a member's existing row, which keeps going through the 회장's approval.
+        EligibleMember existing = new EligibleMember();
+        existing.setStudentId("2026991106");
+        existing.setName("가상합격");
+        existing.setPhone("01000001106");
+        eligibleMemberRepository.saveAndFlush(existing);
+
+        eligibleMemberService.addAcceptedRecruit("2026991106", "가상합격", "60", "01000001106", null,
+                "applicant106@example.com", Member.Role.ASSOCIATE);
+
+        assertThat(eligibleMemberRepository.findByStudentId("2026991106").orElseThrow().getEmail()).isNull();
+    }
+
+    @Test
     void rosterContactFallbackUsesOnlyUniqueStudentIdAndTracksAccountChanges() {
         EligibleMember blank = new EligibleMember();
         blank.setStudentId("2026991001");

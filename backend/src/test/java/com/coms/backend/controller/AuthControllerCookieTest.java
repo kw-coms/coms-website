@@ -3,6 +3,7 @@ package com.coms.backend.controller;
 import com.coms.backend.dto.AuthResponse;
 import com.coms.backend.dto.LoginRequest;
 import com.coms.backend.dto.SignupRequest;
+import com.coms.backend.dto.SignupStartResponse;
 import com.coms.backend.security.JwtTokenProvider;
 import com.coms.backend.security.ClientIpResolver;
 import com.coms.backend.service.AuthService;
@@ -34,12 +35,14 @@ class AuthControllerCookieTest {
                 "2026123456", "홍길동", null, null, "new@example.com", "Password1!",
                 "컴퓨터공학과", "60", "01012345678", "열심히 하겠습니다.", "웹", "CURRENT");
         when(pendingSignupService.start(org.mockito.ArgumentMatchers.eq(request), org.mockito.ArgumentMatchers.anyString()))
-                .thenReturn(new AuthResponse(null, "2026123456", "홍길동", "회원가입 신청이 완료되었습니다."));
+                .thenReturn(new SignupStartResponse("2026123456", "홍길동", "회원가입 신청이 완료되었습니다.", "attempt-token"));
 
         var response = controller.signup(request, new MockHttpServletRequest());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
-        assertThat(response.getBody()).isEqualTo(new AuthResponse(null, "2026123456", "홍길동", "회원가입 신청이 완료되었습니다."));
+        assertThat(response.getBody())
+                .isEqualTo(new SignupStartResponse("2026123456", "홍길동", "회원가입 신청이 완료되었습니다.", "attempt-token"));
+        assertThat(response.getHeaders().get(HttpHeaders.SET_COOKIE)).isNullOrEmpty();
     }
 
     @Test

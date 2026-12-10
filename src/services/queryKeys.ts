@@ -2,6 +2,7 @@ export const queryKeys = {
   admin: {
     all: ['admin'],
     members: () => [...queryKeys.admin.all, 'members'],
+    pendingSignups: () => [...queryKeys.admin.all, 'pending-signups'],
     analytics: () => [...queryKeys.admin.all, 'analytics'],
     rewards: () => [...queryKeys.admin.all, 'rewards'],
     rewardGrants: (id: number) => [...queryKeys.admin.all, 'rewards', id, 'grants'],

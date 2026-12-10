@@ -89,7 +89,8 @@ export default function NotificationButton({ alignLeft = false, variant = 'icon'
     } else if (item.type === 'RECRUIT_APPLICATION') {
       navigate('/admin?tab=recruit')
     } else if (item.type === 'SIGNUP_WITHOUT_ROSTER_EMAIL') {
-      navigate('/admin?tab=members')
+      // The approve / reject buttons live at the top of the 명부 인증 tab.
+      navigate('/admin?tab=roster')
     } else if (item.noticeId) {
       navigate(`/notices/${item.noticeId}`)
     } else if (item.postId) {

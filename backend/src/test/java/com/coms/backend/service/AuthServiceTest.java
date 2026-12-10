@@ -514,7 +514,7 @@ class AuthServiceTest {
                 mock(AuditLogService.class), mock(RefreshSessionService.class), pendingSignupService, Clock.systemDefaultZone());
 
         when(pendingSignupService.start(any(SignupRequest.class), anyString()))
-                .thenReturn(new com.coms.backend.dto.AuthResponse(null, "2026123999", "홍길동", "회원가입 신청이 완료되었습니다."));
+                .thenReturn(new com.coms.backend.dto.SignupStartResponse("2026123999", "홍길동", "회원가입 신청이 완료되었습니다.", "attempt-token"));
 
         var response = service.signup(signupRequest("taken@example.com"), "198.51.100.7");
 
@@ -534,8 +534,8 @@ class AuthServiceTest {
                 mock(EmailVerificationSender.class), mock(FontService.class), mock(BannedStudentService.class),
                 mock(AuditLogService.class), mock(RefreshSessionService.class), pendingSignupService, Clock.systemDefaultZone());
 
-        assertThat(service.requestSignupEmailVerification("0000000000", "198.51.100.20")).isFalse();
-        verify(pendingSignupService).resend("0000000000", "198.51.100.20");
+        assertThat(service.requestSignupEmailVerification("0000000000", null, "198.51.100.20")).isFalse();
+        verify(pendingSignupService).resend("0000000000", null, "198.51.100.20");
     }
 
     private static SignupRequest signupRequest(String email) {

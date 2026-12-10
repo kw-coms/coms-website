@@ -12,6 +12,7 @@ import RosterBooklet from '../../features/rosterBooklet/BookletPrintView'
 import { listClubOfficers } from '../../services/clubOfficerApi'
 import type { TermView } from '../../features/clubOfficers/clubOfficers'
 import { downloadRosterCsv } from './rosterCsv'
+import AdminSignupApprovals from './AdminSignupApprovals'
 import '../../styles/admin-roster.css'
 
 type RosterSortKey = 'studentId' | 'name' | 'generation'
@@ -354,6 +355,7 @@ export default function AdminRoster() {
   return (
     <div className="space-y-6">
       {booklet && <RosterBooklet members={roster} terms={booklet} />}
+      <AdminSignupApprovals />
       <div className="rounded-lg border border-[var(--app-hairline)] bg-black/5 p-4">
         <p className="text-sm font-semibold text-[var(--theme-body-dark)]">개별 회원 추가</p>
         <p className="mt-1 text-xs text-[var(--theme-body-muted)]">명부에 직접 추가합니다. 재학생은 10자리 학번, 졸업생은 입학년도 끝 두자리 또는 기수로 추가합니다. 둘 중 하나 입력 시 나머지가 자동 계산되며, 직접 고칠 수 있습니다. (예: 2학년 때 가입한 경우 기수를 직접 고치세요.)</p>
