@@ -376,11 +376,11 @@ export function RoomWorld({ seen }: { seen: boolean[] }) {
 }
 
 /** One segment as a header picture for the phone and for calm modes: the same drawing, cropped to the furniture, with its light baked in. */
-export function StationArt({ index }: { index: number }) {
+export function StationArt({ index, tight = false }: { index: number; tight?: boolean }) {
   const Seg = SEGMENTS[index]
   const lamp = LAMPS[index]
   return (
-    <svg className="rm-art rm-art--still" viewBox="0 70 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <svg className="rm-art rm-art--still" viewBox={tight ? '520 90 640 760' : '0 70 1200 800'} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <Defs />
       <g className="rm-seg is-in"><Seg /></g>
       <path className="rm-bake" d={`M${lamp.x - 40} ${lamp.y} L${lamp.x - lamp.w / 2} ${lamp.y + lamp.len} L${lamp.x + lamp.w / 2} ${lamp.y + lamp.len} L${lamp.x + 40} ${lamp.y}Z`} fill="url(#rm-cone)" />

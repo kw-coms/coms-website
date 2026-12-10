@@ -254,7 +254,8 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
   }
 
   const at = (box: { x: number; y: number; w: number; h?: number }): React.CSSProperties | undefined => (stage ? { left: box.x, top: box.y, width: box.w, ...(box.h ? { height: box.h } : {}) } : undefined)
-  const art = (i: number) => (!stage ? <div className="rm-banner" aria-hidden="true"><StationArt index={i} /></div> : null)
+  // Wide and still (lite, reduced motion): the door picture is cropped to the door and its plate and sits beside the opening text.
+  const art = (i: number) => (!stage ? <div className={`rm-banner${i === 0 && wide ? ' rm-banner--door' : ''}`} aria-hidden="true"><StationArt index={i} tight={i === 0 && wide} /></div> : null)
   const run = motion
   const termRows = summary.rows.slice(0, stage ? 5 : 6)
   const cardAt = (i: number): React.CSSProperties => stage
