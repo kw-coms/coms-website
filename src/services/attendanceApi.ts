@@ -7,6 +7,8 @@ export type AttendanceSession = {
   id: number
   title: string
   openedByName: string
+  openedByStudentId?: string | null
+  openedByGeneration?: string | null
   openedAt: string
   closesAt: string
   open: boolean
@@ -20,7 +22,7 @@ export type AttendanceSession = {
 
 export type AttendanceDetail = {
   session: AttendanceSession
-  attendees: { name: string; checkedAt: string }[]
+  attendees: { name: string; checkedAt: string; studentId?: string | null; generation?: string | null }[]
 }
 
 export type AttendanceCheckIn = { sessionId: number; title: string; checkedAt: string; alreadyChecked: boolean }
@@ -28,7 +30,7 @@ export type AttendanceCheckIn = { sessionId: number; title: string; checkedAt: s
 /** The recent checks, newest first, and one row per member who came to at least one. */
 export type AttendanceSummary = {
   sessions: { id: number; title: string; openedAt: string; attendeeCount: number }[]
-  members: { name: string; count: number; sessionIds: number[] }[]
+  members: { name: string; count: number; sessionIds: number[]; studentId?: string | null; generation?: string | null }[]
 }
 
 export async function listAttendanceSessions(): Promise<AttendanceSession[]> {

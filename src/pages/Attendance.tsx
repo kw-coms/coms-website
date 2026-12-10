@@ -31,6 +31,7 @@ import { usePermissions } from '../contexts/usePermissions'
 import { canManageContent } from '../utils/roleAccess'
 import { showToast } from '../components/common/Toast'
 import { confirmDialog } from '../components/common/ConfirmDialog'
+import MemberLink from '../components/MemberLink'
 import ErrorState from '../components/common/ErrorState'
 import { Skeleton, SkeletonGroup } from '../components/common/Skeleton'
 
@@ -287,7 +288,7 @@ function ManagerPanel({ sessions, openSessions, receivedAt, onChanged }: {
           {pastSessions.map((session) => (
             <li key={session.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
               <span className="min-w-0 flex-1 basis-full truncate font-bold text-[var(--app-text)] sm:basis-0">{session.title}</span>
-              <span className="mr-auto text-xs font-semibold text-[var(--app-muted)] sm:mr-0">{formatAttendanceTime(session.openedAt)} · {session.openedByName}</span>
+              <span className="mr-auto text-xs font-semibold text-[var(--app-muted)] sm:mr-0">{formatAttendanceTime(session.openedAt)} · <MemberLink studentId={session.openedByStudentId} name={session.openedByName} generation={session.openedByGeneration} dense /></span>
               <span className="text-xs font-bold text-[var(--app-accent-text)]">{session.attendeeCount}명</span>
               <button type="button" onClick={() => setRosterId(session.id)} className="text-xs font-semibold text-[var(--app-accent-text)] hover:underline">명단</button>
               <button type="button" onClick={() => handleDelete(session)} aria-label={`${session.title} 지우기`} className="text-[var(--verdict-wrong)] hover:opacity-80">
@@ -386,7 +387,7 @@ function AttendeeList({ id, onClose }: { id: number; onClose: () => void }) {
         <ol className="mt-3 flex flex-wrap gap-2">
           {detail.attendees.map((attendee, index) => (
             <li key={`${attendee.name}-${index}`} className="rounded-full border border-[var(--app-hairline)] px-3 py-1 text-xs font-semibold text-[var(--app-text)]" title={formatAttendanceTime(attendee.checkedAt)}>
-              {attendee.name}
+              <MemberLink studentId={attendee.studentId} name={attendee.name} generation={attendee.generation} dense />
             </li>
           ))}
         </ol>
@@ -468,7 +469,7 @@ function SummaryPanel() {
             )}
             {rows.map((member) => (
               <tr key={member.key}>
-                <td className="whitespace-nowrap px-2.5 py-2.5 font-bold text-[var(--app-text)] sm:px-4">{member.name}</td>
+                <td className="whitespace-nowrap px-2.5 py-2.5 font-bold text-[var(--app-text)] sm:px-4"><MemberLink studentId={member.studentId} name={member.name} generation={member.generation} dense /></td>
                 <td className="px-2.5 py-2.5 sm:px-4">
                   <span className="flex items-center gap-2">
                     <span className="coms-attend-bar" aria-hidden="true"><span style={{ width: `${(member.count / most) * 100}%` }} /></span>
