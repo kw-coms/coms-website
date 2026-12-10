@@ -821,11 +821,32 @@
 	}
 
 	/* Count and status pills (a padded span) follow the pill radius; bare round dots stay round. */
-	& span.rounded-full:where([class*='px-']) {
+	& :is(span, li).rounded-full:where([class*='px-']) {
 		border-radius: var(--al-radius-pill);
 	}
 
 	& :is(.rm-quick a, .ex-hub-count) {
 		border-radius: var(--al-radius-sm);
+	}
+
+	& .coding-settings-inner {
+		width: 100%;
+		max-width: var(--al-box);
+		padding: var(--al-top) var(--al-gutter) var(--al-gap);
+		box-sizing: border-box;
+	}
+
+	& .coding-settings-header h1 {
+		font-size: var(--al-title);
+		letter-spacing: -0.035em;
+	}
+
+	& .coding-settings-page :is(select, button, .coding-settings-editor) {
+		border-radius: var(--al-radius-sm);
+	}
+
+	& .rm-row,
+	& .judge-zone .pm-block .pm-grid {
+		border-radius: var(--al-radius);
 	}
 }
