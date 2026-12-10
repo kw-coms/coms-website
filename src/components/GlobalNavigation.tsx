@@ -445,7 +445,7 @@ export default function GlobalNavigation() {
             )}
             <button type="button" onClick={handleLogout} title="로그아웃" className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-xs font-semibold text-[var(--app-muted)] transition hover:bg-black/5 hover:text-[var(--app-text)] xl:px-2.5">
               <LogOut size={14} aria-hidden="true" />
-              <span className="sr-only xl:not-sr-only">Logout</span>
+              <span className="sr-only xl:not-sr-only">로그아웃</span>
             </button>
           </div>
         ) : (
