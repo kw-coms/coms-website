@@ -265,7 +265,7 @@ function Workstation() {
       <rect x="40" y="680" width="1120" height="28" className="rm-obj rm-l" />
       <rect x="40" y="680" width="1120" height="28" fill="url(#rm-hatch2)" opacity="0.4" />
       <path d="M90 708 V800 M1110 708 V800" className="rm-l" />
-      <g>
+      <g transform="translate(640 680) scale(0.62) translate(-330 -662)">
         <rect x="330" y="150" width="740" height="440" rx="10" className="rm-obj rm-l" />
         <rect x="346" y="166" width="708" height="408" className="rm-screen" />
         {[[0, 190], [1, 120], [1, 260], [2, 200], [2, 90], [1, 300], [2, 170], [3, 130], [3, 220], [2, 110], [1, 150], [0, 80]].map(([ind, w], k) => <rect key={k} x={372 + ind * 26} y={196 + k * 29} width={w} height="9" rx="2" className={k === 3 || k === 8 ? 'rm-ac rm-acfill' : 'rm-sl'} />)}

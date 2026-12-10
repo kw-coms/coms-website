@@ -1055,8 +1055,11 @@
 
 	/* the lit workstation: a few words on the wall, the judge on the screen */
 	& .rm-scroll[data-stage='on'] .rm-st--try .rm-head { flex-direction: column; gap: 0.4rem; align-items: flex-start; }
-	& .rm-scroll[data-stage='on'] .rm-st--try .rm-head h2 { font-size: 2.2rem; }
-	& .rm-scroll[data-stage='on'] .rm-st--try .rm-lede { font-size: 0.9375rem; line-height: 1.65; margin-bottom: 0.5rem; }
+	& .rm-scroll[data-stage='on'] .rm-st--try .rm-head h2 { font-size: 2.6rem; }
+	& .rm-scroll[data-stage='on'] .rm-st--try .rm-lede { font-size: 1.125rem; line-height: 1.7; margin-bottom: 0.5rem; max-width: 30rem; }
+	& .rm-try__n b { font-size: 4rem; }
+	& .rm-st--try .rm-try__actions { margin-top: 1.2rem; }
+	& .rm-st--try .rm-try__actions > .apple-action-primary { box-shadow: 0 0 0 1px color-mix(in srgb, var(--rm-acc) 70%, transparent), 0 0 46px -4px color-mix(in srgb, var(--rm-lamp) 75%, transparent); }
 	& .rm-try__n { display: flex; align-items: baseline; gap: 0.6rem; margin: 0 0 0.6rem; }
 	& .rm-try__n b { font-family: var(--appearance-font-mono); font-size: 3.2rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--rm-acc-text); }
 	& .rm-try__n span { font-weight: 650; }

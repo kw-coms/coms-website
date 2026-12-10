@@ -31,12 +31,12 @@ export const PLACE = {
   now: { x: segX(1, 222), y: 208, w: 766, h: 380 },
   term: { x: segX(2, 100), y: 100, w: 550, h: 330 },
   works: { x: segX(3, 60), y: 108, w: 1070, h: 130 },
-  try: { x: segX(4, 40), y: 180, w: 260 },
+  try: { x: segX(4, 40), y: 190, w: 520 },
   learn: { x: segX(5, 20), y: 96, w: 860 },
   join: { x: segX(6, 790), y: 110, w: 390 },
 }
 /** The workstation's drawn screen (world units), which the lamp's flare blooms on. */
-export const MONITOR = { x: segX(4, 346), y: 166, w: 708, h: 408 }
+export const MONITOR = { x: segX(4, 640), y: 363, w: 459, h: 273 }
 /** The three monitors of the shelf: each project sits on one screen (segment-local, drawn by the same numbers). */
 export const SCREENS = [0, 1, 2].map((k) => ({ x: segX(3, 60 + k * 365), y: 262, w: 350, h: 250 }))
 

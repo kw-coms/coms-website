@@ -375,8 +375,10 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
       <div className="rm-head">{num(4)}<h2 id="rm-try-h" tabIndex={-1}>직접 풀어 보기</h2></div>
       <p className="rm-try__n"><b>{problemCount === null ? '' : <Count to={problemCount} run={run} wait={!rollGo} prefix="rm" />}</b> <span>알고리즘 문제</span></p>
       <p className="rm-lede">문제를 고르고 코드를 올리면 브라우저 안에서 바로 채점합니다.</p>
-      <p className="rm-more"><Link className="rm-link" to="/study/algorithms">알고리즘 문제 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
-      {ctfList.length > 0 && <p className="rm-more"><Link className="rm-link" to="/study/ctf">CTF 문제 {ctfList.length}개 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>}
+      <div className="rm-actions rm-try__actions">
+        <Link className="apple-action-primary" to="/study/algorithms">알고리즘 문제 보기<ArrowRight size={16} aria-hidden="true" /></Link>
+        {ctfList.length > 0 && <Link className="apple-action-secondary" to="/study/ctf">CTF 문제 {ctfList.length}개</Link>}
+      </div>
     </section>
   )
 
