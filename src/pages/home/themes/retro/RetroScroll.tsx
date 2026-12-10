@@ -71,8 +71,8 @@ function tourState(step: number, prev?: Record<Id, WinState>): Record<Id, WinSta
 }
 
 /** One window: title bar (heading, file name, link to the full page, minimise, close), body, status bar. Moves by its title bar (mouse). */
-function Win({ id, title, plain, more, moreLabel, state, focus, desk, status, className = '', children, onRaise, onMin, onClose, onMove }: {
-  id: Id; title: string; plain?: boolean; more?: string; moreLabel?: string; state: WinState; focus: boolean; desk: boolean; status: ReactNode
+function Win({ id, title, plain, more, moreLabel, state, focus, desk, full, status, className = '', children, onRaise, onMin, onClose, onMove }: {
+  id: Id; title: string; plain?: boolean; more?: string; moreLabel?: string; state: WinState; focus: boolean; desk: boolean; full: boolean; status: ReactNode
   className?: string; children: ReactNode; onRaise: () => void; onMin: () => void; onClose: () => void; onMove: (dx: number, dy: number) => void
 }) {
   const w = win(id)
@@ -99,6 +99,7 @@ function Win({ id, title, plain, more, moreLabel, state, focus, desk, status, cl
       ref={el} id={id} aria-labelledby={`${id}-h`} className={`rs-win ${className}`}
       data-state={desk ? (state.open ? (state.min ? 'min' : 'open') : 'closed') : state.min ? 'rolled' : 'open'}
       data-focus={focus || undefined}
+      data-full={full || undefined}
       style={{ '--x': w.x, '--y': w.y, '--w': w.w, '--dx': `${state.dx}px`, '--dy': `${state.dy}px`, zIndex: desk ? state.z : undefined } as CSSProperties}
       onPointerDownCapture={desk ? onRaise : undefined}
       onFocusCapture={desk ? onRaise : undefined}
@@ -110,7 +111,7 @@ function Win({ id, title, plain, more, moreLabel, state, focus, desk, status, cl
         <span className="rs-win__ctl">
           {more && <Link className="rs-ctl" to={more} aria-label={moreLabel ?? `${title} 전체 보기`} title={moreLabel ?? '전체 보기'}>?</Link>}
           <button type="button" className="rs-ctl" aria-label={desk ? `${title} 창을 작업표시줄로 내리기` : `${title} 창 ${state.min ? '펼치기' : '접기'}`} aria-expanded={desk ? undefined : !state.min} aria-controls={desk ? undefined : `${id}-body`} onClick={onMin}>{!desk && state.min ? '▭' : '_'}</button>
-          {desk && <button type="button" className="rs-ctl" aria-label={`${title} 창 닫기`} onClick={onClose}>×</button>}
+          {(desk || full) && <button type="button" className="rs-ctl" aria-label={`${title} 창 닫기`} onClick={onClose}>×</button>}
         </span>
       </div>
       <div className="rs-win__body" id={`${id}-body`} hidden={!desk && state.min}>{children}</div>
@@ -135,6 +136,7 @@ export default function RetroScroll({ member, settings, activity, recentActivity
   const [ws, setWs] = useState(() => tourState(0))
   const [focus, setFocus] = useState<Id>('rs-welcome')
   const [judgeLoaded, setJudgeLoaded] = useState(false)
+  const [full, setFull] = useState<Id | null>(null)
   const top = useRef(60)
   const focusRef = useRef<Id>('rs-welcome')
   const { ctf, projects, rollGo, latestNotice, covers, summary, allProjects, ctfList, tracks, problemCount } = useHomeData()
@@ -234,6 +236,12 @@ export default function RetroScroll({ member, settings, activity, recentActivity
     return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', key) }
   }, [menu])
 
+  useEffect(() => {
+    if (!full) return
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = '' }
+  }, [full])
+
   const raise = useCallback((id: Id) => {
     if (focusRef.current === id && ws[id].open && !ws[id].min) return
     focusRef.current = id
@@ -245,7 +253,10 @@ export default function RetroScroll({ member, settings, activity, recentActivity
   const patch = (id: Id, change: Partial<WinState>) => setWs((prev) => ({ ...prev, [id]: { ...prev[id], ...change } }))
   const openWin = (id: Id) => {
     if (desk) raise(id)
-    else {
+    else if (!wide) {
+      patch(id, { min: false })
+      setFull(id)
+    } else {
       patch(id, { min: false })
       document.getElementById(id)?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' })
     }
@@ -253,7 +264,8 @@ export default function RetroScroll({ member, settings, activity, recentActivity
   }
   const minimise = (id: Id) => (desk ? (ws[id].min ? raise(id) : patch(id, { min: true })) : patch(id, { min: !ws[id].min }))
   const close = (id: Id) => {
-    patch(id, { open: false })
+    if (full === id) setFull(null)
+    else patch(id, { open: false })
     ;(document.querySelector(`[data-icon="${id}"]`) as HTMLElement | null)?.focus()
   }
   const task = (id: Id) => (ws[id].min || focus !== id ? raise(id) : patch(id, { min: true }))
@@ -264,11 +276,13 @@ export default function RetroScroll({ member, settings, activity, recentActivity
     root.current.style.setProperty('--ly', ((event.clientY / window.innerHeight - 0.4) * 2).toFixed(2))
   }
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (!desk || event.key !== 'Escape' || menu) return
+    if (event.key !== 'Escape' || menu) return
+    if (full) return close(full)
+    if (!desk) return
     const id = (event.target as Element).closest?.('.rs-win')?.id as Id | undefined
     if (id) close(id)
   }
-  const w = (id: Id) => ({ state: ws[id], focus: desk && focus === id && shown(id), desk, onRaise: () => raise(id), onMin: () => minimise(id), onClose: () => close(id), onMove: (dx: number, dy: number) => patch(id, { dx, dy }) })
+  const w = (id: Id) => ({ state: ws[id], focus: desk && focus === id && shown(id), desk, full: full === id, onRaise: () => raise(id), onMin: () => minimise(id), onClose: () => close(id), onMove: (dx: number, dy: number) => patch(id, { dx, dy }) })
 
   const post: [string, ReactNode][] = [
     ['FOUNDED', `${FOUNDED_YEAR} · ${year - FOUNDED_YEAR}주년`],
@@ -280,7 +294,7 @@ export default function RetroScroll({ member, settings, activity, recentActivity
   ]
 
   return (
-    <main className="rs-scroll theme-home" ref={root} data-mode={desk ? 'desk' : 'flow'} data-motion={desk ? 'on' : undefined} onPointerMove={onPointerMove} onKeyDown={onKeyDown}>
+    <main className="rs-scroll theme-home" ref={root} data-mode={desk ? 'desk' : 'flow'} data-full={full ? '' : undefined} data-motion={desk ? 'on' : undefined} onPointerMove={onPointerMove} onKeyDown={onKeyDown}>
       <div className="rs-wall" aria-hidden="true"><i /><i /><i /><b /></div>
       <div className="rs-crt" aria-hidden="true" />
       <div className="rs-track" ref={track}>

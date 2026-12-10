@@ -30,4 +30,9 @@ const TITLES: [string, string][] = [
   ['/rewards', '보상 - 탐색기'],
 ]
 
-export const retroWindowTitle = (pathname: string) => TITLES.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`) || (prefix === '/activity' && pathname.startsWith('/activit')))?.[1] ?? 'COM’s'
+const PAGES: [RegExp, string][] = [
+  [/^\/study\/algorithms\/\d+/, '문제 풀이 - 편집기'],
+  [/^\/study\/ctf\/[^/]+/, 'CTF 문제 - 터미널'],
+]
+
+export const retroWindowTitle = (pathname: string) => PAGES.find(([pattern]) => pattern.test(pathname))?.[1] ?? TITLES.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`) || (prefix === '/activity' && pathname.startsWith('/activit')))?.[1] ?? 'COM’s'

@@ -669,12 +669,26 @@
 		}
 
 		& .coms-ask-trigger {
-			inset-inline-end: 8px;
-			bottom: 56px !important;
-			width: 48px;
+			inset-inline-end: 6px;
+			bottom: 10px !important;
+			width: 44px;
 			min-width: 0;
 			padding: 0;
 			justify-content: center;
+		}
+
+		&:has(.rs-scroll) .coms-ask-trigger {
+			bottom: 4px !important;
+			z-index: 95;
+		}
+
+		&:has(.rs-win[data-full]) .coms-ask-trigger,
+		&:has(.rs-win[data-full]) .coms-to-top {
+			display: none;
+		}
+
+		& body {
+			padding-bottom: 56px;
 		}
 
 		& .coms-ask-trigger :is(span, .coms-ask-label) {
@@ -686,5 +700,122 @@
 :root[data-appearance-theme='retro'] {
 	& :is(.activities-page, .about-story) {
 		padding-top: calc(var(--apple-nav-height, 44px) + 4px);
+	}
+}
+
+/* ====================================================================== third pass: clipping, gate dialogs, 404 list, phone icons */
+:root[data-appearance-theme='retro'] {
+	/* nothing hangs out of a window sideways; the title bar above it is not clipped */
+	& :is(.site-page-inner, .study-hub-inner, .judge-zone .ex-container, .apple-page-shell-main .page-transition) {
+		overflow-x: clip;
+	}
+
+	& :is(.study-hub-inner, .site-page-inner) :is(.rm-stage, .rm) {
+		max-width: 100%;
+		overflow: hidden;
+	}
+
+	/* the problem and challenge pages are windows too (workspace: the widest window) */
+	& .judge-zone > main.ex-page:not(.judge-catalog) {
+		--rp-bar: 32px;
+		position: relative;
+		box-sizing: border-box;
+		width: min(1500px, calc(100% - 2rem));
+		margin: calc(var(--rp-bar) + 58px) auto 28px;
+		padding: 0.75rem 1rem 1.25rem;
+		border: 3px solid transparent;
+		border-top-width: var(--rp-bar);
+		background:
+			var(--rs-title) border-box 3px 3px / calc(100% - 6px) calc(var(--rp-bar) - 3px) no-repeat,
+			linear-gradient(var(--rs-field), var(--rs-field)) padding-box,
+			var(--rs-face) border-box;
+		box-shadow: 0 0 0 1px var(--rs-edge), 8px 8px 0 var(--rs-drop);
+		color: var(--rs-ink);
+		overflow-x: clip;
+	}
+
+	& .judge-zone > main.ex-page:not(.judge-catalog)::before {
+		content: var(--rs-page-title, 'COM’s');
+		position: absolute;
+		top: calc(var(--rp-bar) * -1 + 3px);
+		left: 10px;
+		z-index: 1;
+		height: calc(var(--rp-bar) - 3px);
+		color: var(--rs-title-ink);
+		font: 800 0.875rem/calc(var(--rp-bar) - 3px) var(--rs-ui);
+		pointer-events: none;
+	}
+
+	& .judge-zone > main.ex-page:not(.judge-catalog) :is(h1, h2, .page-title, .page-crumb) {
+		color: var(--rs-ink);
+	}
+
+	/* the gate is an information box with its own title bar, wherever it appears */
+	& [data-members-gate],
+	& .coms-inner-page [role='alert'].mx-auto {
+		--rp-bar: 30px;
+		position: relative;
+		box-sizing: border-box;
+		margin: calc(var(--rp-bar) + 1.5rem) auto 1.5rem !important;
+		padding: 1.4rem 1.5rem !important;
+		border: 3px solid transparent !important;
+		border-top-width: var(--rp-bar) !important;
+		border-radius: 0 !important;
+		background:
+			var(--rs-title) border-box 3px 3px / calc(100% - 6px) calc(var(--rp-bar) - 3px) no-repeat,
+			linear-gradient(var(--rs-face), var(--rs-face)) padding-box,
+			var(--rs-face) border-box !important;
+		box-shadow: 0 0 0 1px var(--rs-edge), 6px 6px 0 var(--rs-drop) !important;
+		color: var(--rs-ink);
+	}
+
+	& [data-members-gate]::before,
+	& .coms-inner-page [role='alert'].mx-auto::before {
+		content: '로그인이 필요해요';
+		position: absolute;
+		top: calc(var(--rp-bar) * -1 + 3px);
+		left: 10px;
+		height: calc(var(--rp-bar) - 3px);
+		color: var(--rs-title-ink);
+		font: 800 0.8125rem/calc(var(--rp-bar) - 3px) var(--rs-ui);
+	}
+
+	& .coms-inner-page [role='alert'].mx-auto::before {
+		content: '확인하지 못했어요';
+	}
+
+	& [data-members-gate] :is(h1, h2),
+	& [data-members-gate] .page-title {
+		font-size: 1.3rem !important;
+		line-height: 1.35 !important;
+		color: var(--rs-ink) !important;
+	}
+
+	& [data-members-gate] :is(.page-crumb, .page-heading > p) {
+		display: none;
+	}
+
+	& [data-members-gate] :is(p, svg) {
+		color: var(--rs-ink-soft);
+	}
+
+	/* the 404 link index is a plain list of blue underlined links */
+	& .not-found-page nav a {
+		display: inline;
+		padding: 0 !important;
+		background: transparent !important;
+		box-shadow: none !important;
+		color: var(--rs-accent) !important;
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+
+	& .not-found-page nav ul {
+		list-style: square;
+		padding-left: 1.1rem;
+	}
+
+	& .not-found-page nav li::marker {
+		color: var(--rs-ink-soft);
 	}
 }
