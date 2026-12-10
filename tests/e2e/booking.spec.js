@@ -354,7 +354,7 @@ test('the group room lists the group bookings with their status in words and giv
   await asMember(page)
   const day = thisMonday()
   const member = { studentId: '2023000002', name: '홍길동', role: 'LEADER', status: 'APPROVED', joinedAt: '2026-12-01T10:00:00' }
-  const group = { id: 55, name: '보드게임 소모임', topicTags: [], status: 'ACTIVE', kind: 'CLUB', schedule: '', leaderName: '홍길동', leaderStudentId: '2023000002', description: '', term: '2026 2학기', manager: true, interestSummary: { total: 0, levels: {}, slots: {} }, version: 1, myMembership: member }
+  const group = { id: 55, name: '보드게임 소모임', topicTags: [], status: 'ACTIVE', kind: 'CLUB', schedule: '', leaderName: '홍길동', leaderStudentId: '2023000002', leader: true, description: '', term: '2026 2학기', manager: true, interestSummary: { total: 0, levels: {}, slots: {} }, version: 1, myMembership: member }
   await page.route('**/api/study-groups/55', (route) => route.fulfill({ json: group }))
   await page.route('**/api/study-groups/55/notices', (route) => route.fulfill({ json: [] }))
   await page.route('**/api/study-groups/55/events', (route) => route.fulfill({ json: [] }))
