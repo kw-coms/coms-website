@@ -46,6 +46,8 @@ import { useAuth } from '../contexts/useAuth'
 import { clearPrivateGroupQueries } from './study/groups/studyGroupHelpers'
 import { showToast } from '../components/common/Toast'
 import { confirmDialog } from '../components/common/ConfirmDialog'
+import MemberLink from '../components/MemberLink'
+import { memberLabel } from '../utils/memberProfile'
 import ErrorState from '../components/common/ErrorState'
 import { Skeleton, SkeletonGroup } from '../components/common/Skeleton'
 
@@ -142,7 +144,7 @@ function PollList() {
                 <li key={poll.id}>
                   <button type="button" onClick={() => navigate(`/meet/${poll.id}`)} className="coms-card w-full">
                     <span className="flex flex-wrap items-center gap-2">
-                      <span className="coms-card-eyebrow">{poll.creatorName}</span>
+                      <span className="coms-card-eyebrow">{memberLabel(poll.creatorName, poll.creatorGeneration)}</span>
                       {!poll.answered && !isPollPast(poll, today) && (
                         <span className="inline-flex items-center rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-200">응답 필요</span>
                       )}
@@ -448,7 +450,7 @@ function PollView({ id }: { id: string }) {
         )}
         {poll && detail && (
           <>
-            <PageHead title={poll.title} copy={poll.description || `${poll.creatorName} 님이 연 일정 조율입니다.`}>
+            <PageHead title={poll.title} copy={poll.description || `${memberLabel(poll.creatorName, poll.creatorGeneration)} 님이 연 일정 조율입니다.`}>
               {poll.canDelete && (
                 <button type="button" onClick={handleDelete} disabled={deleteMutation.isPending} className="apple-action-secondary apple-action-danger inline-flex min-h-10 items-center gap-1.5 px-4 text-sm">
                   <Trash2 size={14} aria-hidden="true" />
@@ -457,7 +459,7 @@ function PollView({ id }: { id: string }) {
               )}
             </PageHead>
             <p className="border-b border-[var(--app-hairline)] px-5 py-3 text-xs font-semibold text-[var(--app-muted)] sm:px-8">
-              {summarizeDates(poll.dates)} · {formatMinute(poll.startMinute)} ~ {formatMinute(poll.endMinute)} · {poll.creatorName} · {participants.length}명 응답
+              {summarizeDates(poll.dates)} · {formatMinute(poll.startMinute)} ~ {formatMinute(poll.endMinute)} · <MemberLink studentId={poll.creatorStudentId} name={poll.creatorName} generation={poll.creatorGeneration} /> · {participants.length}명 응답
             </p>
 
             <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-2">
@@ -512,7 +514,7 @@ function PollView({ id }: { id: string }) {
                   <ul className="mt-3 flex flex-wrap gap-2">
                     {participants.map((participant, index) => (
                       <li key={`${participant.name}-${index}`} className={`rounded-full border px-3 py-1 text-xs font-semibold ${participant.mine ? 'border-[var(--app-accent)] text-[var(--app-accent-text)]' : 'border-[var(--app-hairline)] text-[var(--app-text)]'}`}>
-                        {participant.name}{participant.mine ? ' (나)' : ''}
+                        <MemberLink studentId={participant.studentId} name={participant.name} generation={participant.generation} />{participant.mine ? ' (나)' : ''}
                       </li>
                     ))}
                   </ul>

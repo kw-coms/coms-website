@@ -38,12 +38,13 @@ public class StudyGroupService {
     private final NotificationService notifications;
     private final GroupRoomService room;
     private final MeetingPollService polls;
+    private final MemberGenerations generations;
     private final Clock clock;
 
     public StudyGroupService(StudyGroupRepository groups, StudyGroupMemberRepository memberships,
                              StudyInterestRepository interests, MemberRepository members,
                              StudyAccessService access, PermissionService permissions,
-                             NotificationService notifications, GroupRoomService room, MeetingPollService polls, Clock clock) {
+                             NotificationService notifications, GroupRoomService room, MeetingPollService polls, MemberGenerations generations, Clock clock) {
         this.groups = groups;
         this.memberships = memberships;
         this.interests = interests;
@@ -53,6 +54,7 @@ public class StudyGroupService {
         this.notifications = notifications;
         this.room = room;
         this.polls = polls;
+        this.generations = generations;
         this.clock = clock;
     }
 
@@ -90,11 +92,12 @@ public class StudyGroupService {
                 group.getLeaderStudentId(), group.getLeaderStudentId() == null ? "리더 없음" : name(group.getLeaderStudentId()),
                 group.getTerm(), group.getSchedule(), group.getPlace(),
                 group.getCapacity(), group.getStatus(), group.getCreatedBy(), group.getCreatedAt(), group.getUpdatedAt(),
-                summary.total(), summary, membership == null ? null : memberView(membership, name(actorId)),
+                summary.total(), summary, membership == null ? null : memberView(membership, name(actorId), generations.of(actorId)),
                 own == null ? null : new InterestOwn(slots(own.getPreferredSlots()), own.getLevel()), manager, group.getVersion(),
                 group.getKind(), access.isApprovedMember(id, actorId) ? room.unreadCounts(members.findByStudentId(actorId).orElse(null), List.of(id)).getOrDefault(id, 0L) : null,
                 group.getJoinMode(), days(group.getScheduleDays()), group.getStartTime(), participant ? group.getOnlineUrl() : null, group.getLevel(),
-                group.getRoadmapNodeId(), manager ? group.getInviteCode() : null, group.isHidden());
+                group.getRoadmapNodeId(), manager ? group.getInviteCode() : null, group.isHidden(),
+                generations.of(group.getLeaderStudentId()));
     }
 
     public View create(Write write, String actorId, boolean direct) {
@@ -212,7 +215,7 @@ public class StudyGroupService {
         memberships.saveAndFlush(row);
         notifications.notifyStudy(group.getLeaderStudentId(), actorId, id,
                 actor.getName() + (immediate ? "님이 참여했습니다." : "님이 가입을 신청했습니다."));
-        return memberView(row, actor.getName());
+        return memberView(row, actor.getName(), generations.of(actorId));
     }
 
     public View setHidden(Long id, boolean hidden, String actorId) {
@@ -245,7 +248,8 @@ public class StudyGroupService {
         List<StudyGroupMember> rows = memberships.findByGroupIdOrderByJoinedAtAscIdAsc(id).stream()
                 .filter(row -> manager || row.getStatus() == StudyGroupMember.Status.APPROVED).toList();
         Map<String, String> names = names(rows.stream().map(StudyGroupMember::getStudentId).toList());
-        return rows.stream().map(row -> memberView(row, names.get(row.getStudentId()))).toList();
+        Map<String, String> gens = generations.of(names.keySet());
+        return rows.stream().map(row -> memberView(row, names.get(row.getStudentId()), gens.get(row.getStudentId()))).toList();
     }
 
     public MemberView decideMember(Long id, String studentId, boolean approved, String actorId) {
@@ -265,7 +269,7 @@ public class StudyGroupService {
         row.setStatus(StudyGroupMember.Status.APPROVED);
         row.setJoinedAt(LocalDateTime.now(clock));
         notifications.notifyStudy(studentId, actorId, id, "스터디 가입 신청이 승인되었습니다.");
-        return memberView(memberships.save(row), name(studentId));
+        return memberView(memberships.save(row), name(studentId), generations.of(studentId));
     }
 
     public void removeMember(Long id, String studentId, String actorId) {
@@ -297,7 +301,7 @@ public class StudyGroupService {
         row.setStatus(StudyGroupMember.Status.APPROVED);
         row.setJoinedAt(LocalDateTime.now(clock));
         notifications.notifyStudy(studentId, actorId, id, "스터디 멤버로 복원되었습니다.");
-        return memberView(memberships.save(row), name(studentId));
+        return memberView(memberships.save(row), name(studentId), generations.of(studentId));
     }
 
     @Transactional(readOnly = true)
@@ -374,7 +378,8 @@ public class StudyGroupService {
         List<InterestName> names = null;
         if (manager) {
             Map<String, String> display = names(rows.stream().map(StudyInterest::getStudentId).toList());
-            names = rows.stream().map(row -> new InterestName(row.getStudentId(), display.get(row.getStudentId()))).toList();
+            Map<String, String> gens = generations.of(display.keySet());
+            names = rows.stream().map(row -> new InterestName(row.getStudentId(), display.get(row.getStudentId()), gens.get(row.getStudentId()))).toList();
         }
         return new InterestSummary(rows.size(), slotCounts, levelCounts, names);
     }
@@ -504,8 +509,8 @@ public class StudyGroupService {
         if (ids.isEmpty()) return Map.of();
         return members.findByStudentIdIn(ids).stream().collect(Collectors.toMap(Member::getStudentId, Member::getName));
     }
-    private static MemberView memberView(StudyGroupMember row, String name) {
-        return new MemberView(row.getStudentId(), name, row.getRole(), row.getStatus(), row.getJoinedAt());
+    private static MemberView memberView(StudyGroupMember row, String name, String generation) {
+        return new MemberView(row.getStudentId(), name, row.getRole(), row.getStatus(), row.getJoinedAt(), generation);
     }
     private static List<String> tags(String raw) { return raw == null || raw.isBlank() ? List.of() : List.of(raw.split(",")); }
     private static List<String> slots(String raw) { return raw == null || raw.isBlank() ? List.of() : List.of(raw.split(",")); }

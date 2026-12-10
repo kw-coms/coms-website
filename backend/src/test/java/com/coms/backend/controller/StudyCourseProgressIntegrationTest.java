@@ -170,7 +170,9 @@ class StudyCourseProgressIntegrationTest {
         mvc.perform(get("/api/study-groups/{id}/course-progress", group.getId()).param("courseId", "sql").cookie(cookie(LEADER)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[1].name").value(MEMBER))
-                .andExpect(jsonPath("$[1].chaptersDone").value(1));
+                .andExpect(jsonPath("$[1].chaptersDone").value(1))
+                // no stored generation: the student id's admission year gives it (2026 - 1966)
+                .andExpect(jsonPath("$[1].generation").value("60"));
 
         Member demoted = accounts.findByStudentId(MEMBER).orElseThrow();
         demoted.setRole(Member.Role.ASSOCIATE);

@@ -13,6 +13,7 @@ export type StudyGroupCourseProgress = {
   name: string
   chaptersDone: number
   practicesDone: number
+  generation?: string | null
 }
 
 const coursePath = (courseId: string) => `/api/study-progress/${encodeURIComponent(courseId)}`

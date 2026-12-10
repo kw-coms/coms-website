@@ -43,6 +43,7 @@ public class MeetingPollService {
     private final MemberRepository memberRepository;
     private final StudyAccessService studyAccess;
     private final GroupEventRepository events;
+    private final MemberGenerations generations;
     private final Clock clock;
 
     public MeetingPollService(MeetingPollRepository pollRepository,
@@ -50,12 +51,14 @@ public class MeetingPollService {
                               MemberRepository memberRepository,
                               StudyAccessService studyAccess,
                               GroupEventRepository events,
+                              MemberGenerations generations,
                               Clock clock) {
         this.pollRepository = pollRepository;
         this.availabilityRepository = availabilityRepository;
         this.memberRepository = memberRepository;
         this.studyAccess = studyAccess;
         this.events = events;
+        this.generations = generations;
         this.clock = clock;
     }
 
@@ -68,8 +71,9 @@ public class MeetingPollService {
                 .findByPollIdIn(polls.stream().map(MeetingPoll::getId).toList())
                 .stream()
                 .collect(Collectors.groupingBy(MeetingPollAvailability::getPollId));
+        Map<String, String> gens = generations.of(polls.stream().map(MeetingPoll::getCreatorStudentId).toList());
         return polls.stream()
-                .map(poll -> toSummary(poll, member, byPoll.getOrDefault(poll.getId(), List.of()), false))
+                .map(poll -> toSummary(poll, member, byPoll.getOrDefault(poll.getId(), List.of()), false, gens))
                 .toList();
     }
 
@@ -87,7 +91,8 @@ public class MeetingPollService {
         List<MeetingPoll> polls = pollRepository.findByStudyGroupIdOrderByCreatedAtDescIdDesc(groupId);
         if (polls.isEmpty()) return List.of();
         java.util.Set<Long> confirmed = new java.util.HashSet<>(events.confirmedPollIds(polls.stream().map(MeetingPoll::getId).toList()));
-        return polls.stream().map(poll -> toSummary(poll, member, availabilityRepository.findByPollIdOrderByUpdatedAtAscIdAsc(poll.getId()), confirmed.contains(poll.getId()))).toList();
+        Map<String, String> gens = generations.of(polls.stream().map(MeetingPoll::getCreatorStudentId).toList());
+        return polls.stream().map(poll -> toSummary(poll, member, availabilityRepository.findByPollIdOrderByUpdatedAtAscIdAsc(poll.getId()), confirmed.contains(poll.getId()), gens)).toList();
     }
 
     public MeetingPollDetailResponse create(MeetingPollRequest request, String studentId) {
@@ -270,7 +275,8 @@ public class MeetingPollService {
         return datesOf(poll).size() * ((poll.getEndMinute() - poll.getStartMinute()) / poll.getSlotMinutes());
     }
 
-    private MeetingPollSummaryResponse toSummary(MeetingPoll poll, Member member, List<MeetingPollAvailability> availabilities, boolean confirmed) {
+    private MeetingPollSummaryResponse toSummary(MeetingPoll poll, Member member, List<MeetingPollAvailability> availabilities, boolean confirmed,
+                                               Map<String, String> gens) {
         boolean answered = availabilities.stream().anyMatch(a -> a.getStudentId().equals(member.getStudentId()));
         return new MeetingPollSummaryResponse(
                 poll.getId(),
@@ -287,7 +293,9 @@ public class MeetingPollService {
                 availabilities.size(),
                 answered,
                 poll.getStudyGroupId(),
-                confirmed
+                confirmed,
+                poll.getCreatorStudentId(),
+                gens.get(poll.getCreatorStudentId())
         );
     }
 
@@ -298,12 +306,17 @@ public class MeetingPollService {
                 // A row that no longer fits the grid cannot be drawn; leave it out rather than fail the page.
                 .filter(a -> a.getSlots() != null && a.getSlots().length() == expected)
                 .toList();
+        java.util.Set<String> people = new java.util.HashSet<>(availabilities.stream().map(MeetingPollAvailability::getStudentId).toList());
+        people.add(poll.getCreatorStudentId());
+        Map<String, String> gens = generations.of(people);
         List<MeetingPollDetailResponse.Participant> participants = availabilities.stream()
                 .map(a -> new MeetingPollDetailResponse.Participant(
                         a.getMemberName(),
                         a.getStudentId().equals(member.getStudentId()),
-                        a.getSlots()))
+                        a.getSlots(),
+                        a.getStudentId(),
+                        gens.get(a.getStudentId())))
                 .toList();
-        return new MeetingPollDetailResponse(toSummary(poll, member, availabilities, poll.getStudyGroupId() != null && events.existsBySourcePollId(poll.getId())), participants);
+        return new MeetingPollDetailResponse(toSummary(poll, member, availabilities, poll.getStudyGroupId() != null && events.existsBySourcePollId(poll.getId()), gens), participants);
     }
 }

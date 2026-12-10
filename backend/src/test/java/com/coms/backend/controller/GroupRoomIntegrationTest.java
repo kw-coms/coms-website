@@ -113,6 +113,34 @@ class GroupRoomIntegrationTest {
         assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(MEMBER).stream().filter(n -> n.getAcceptUrl() != null && n.getAcceptUrl().contains("?notice="))).isEmpty();
     }
 
+    @Test void roomPeopleCarryTheirGenerationForTheNameTagAndATombstoneCarriesNone() throws Exception {
+        Member leader = members.findByStudentId(LEADER).orElseThrow();
+        leader.setGeneration("58");
+        members.saveAndFlush(leader);
+        long id = create("CLUB");
+        join(id, MEMBER, true);
+        notice(id, LEADER, NOTE).andExpect(status().isCreated());
+        long said = messageId(say(id, MEMBER, "안녕하세요"));
+
+        // a stored generation wins; MEMBER has none stored, so the student id's admission year gives it (2026 - 1966)
+        mvc.perform(get("/api/study-groups/{id}/notices", id).cookie(cookie(MEMBER))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.pinned[0].authorStudentId").value(LEADER)).andExpect(jsonPath("$.pinned[0].authorGeneration").value("58"));
+        mvc.perform(get(messages(id)).cookie(cookie(LEADER))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.messages[0].authorStudentId").value(MEMBER)).andExpect(jsonPath("$.messages[0].authorGeneration").value("60"));
+        mvc.perform(get("/api/study-groups/{id}/members", id).cookie(cookie(MEMBER))).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.studentId=='" + LEADER + "')].generation").value("58"))
+                .andExpect(jsonPath("$[?(@.studentId=='" + MEMBER + "')].generation").value("60"));
+        mvc.perform(get("/api/study-groups/{id}", id).cookie(cookie(MEMBER))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.leaderGeneration").value("58"));
+
+        // a deleted message stays a bare tombstone: no author, so no generation either
+        mvc.perform(delete("/api/study-groups/{id}/messages/{mid}", id, said).cookie(cookie(MEMBER)).header("Origin", ORIGIN))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(messages(id)).cookie(cookie(LEADER))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.messages[0].deleted").value(true)).andExpect(jsonPath("$.messages[0].authorGeneration").doesNotExist())
+                .andExpect(jsonPath("$.messages[0].authorStudentId").doesNotExist());
+    }
+
     @Test void chatPagesBySeqKeepsNewlinesAndTracksUnread() throws Exception {
         long id = create("STUDY");
         join(id, MEMBER, true);

@@ -30,6 +30,8 @@ import {
 import { showToast } from '../components/common/Toast'
 import { listOpportunities, matchesOpportunityId, opportunityQuery, type Opportunity } from '../services/opportunityApi'
 import { confirmDialog } from '../components/common/ConfirmDialog'
+import MemberLink from '../components/MemberLink'
+import { memberLabel } from '../utils/memberProfile'
 import ErrorState from '../components/common/ErrorState'
 import { Skeleton, SkeletonGroup } from '../components/common/Skeleton'
 
@@ -192,7 +194,7 @@ function GatheringCards({ gatherings, label }: { gatherings: Gathering[]; label:
         <li key={gathering.id}>
           <button type="button" onClick={() => navigate(`/gatherings/${gathering.id}`)} className="coms-card w-full">
             <span className="flex flex-wrap items-center gap-2">
-              <span className="coms-card-eyebrow">{gathering.creatorName}</span>
+              <span className="coms-card-eyebrow">{memberLabel(gathering.creatorName, gathering.creatorGeneration)}</span>
               <StateChip gathering={gathering} />
               {gathering.joined && (
                 <span className="coms-gather-chip is-joined">
@@ -441,7 +443,7 @@ function GatheringView({ id }: { id: string }) {
           <div className="coms-gather-panel">
             <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[var(--app-muted)]">
               <StateChip gathering={gathering} />
-              <span>{gathering.creatorName} 님이 열었습니다</span>
+              <span><MemberLink studentId={gathering.creatorStudentId} name={gathering.creatorName} generation={gathering.creatorGeneration} /> 님이 열었습니다</span>
             </p>
             <p className="mt-4 text-lg"><Places gathering={gathering} /></p>
             {gathering.closesAt && (
@@ -518,7 +520,7 @@ function GatheringView({ id }: { id: string }) {
                     <span className="coms-gather-order" aria-hidden="true">{index + 1}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-bold text-[var(--app-text)]">
-                        {participant.name}
+                        <MemberLink studentId={participant.studentId} name={participant.name} generation={participant.generation} dense />
                         {participant.mine && <span className="ml-1.5 text-xs font-semibold text-[var(--app-accent-text)]">나</span>}
                       </span>
                       {participant.note && <span className="mt-0.5 block break-words text-xs text-[var(--app-muted)]">{participant.note}</span>}

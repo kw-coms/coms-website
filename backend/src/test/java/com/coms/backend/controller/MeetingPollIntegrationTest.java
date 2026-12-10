@@ -125,9 +125,13 @@ class MeetingPollIntegrationTest {
                 .andExpect(jsonPath("$.participants[1].name").value("다른부원"))
                 .andExpect(jsonPath("$.participants[1].mine").value(true))
                 .andReturn();
-        // Other members are shown names only.
-        String body = saved.getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(body).doesNotContain(CREATOR).doesNotContain(OTHER).doesNotContain("studentId");
+        // Members get the student id and generation that open a name's profile (2026 admission year: 60기).
+        mockMvc.perform(get("/api/meeting-polls/{id}", id).cookie(otherCookie))
+                .andExpect(jsonPath("$.poll.creatorStudentId").value(CREATOR))
+                .andExpect(jsonPath("$.poll.creatorGeneration").value("60"))
+                .andExpect(jsonPath("$.participants[0].studentId").value(CREATOR))
+                .andExpect(jsonPath("$.participants[0].generation").value("60"));
+        mockMvc.perform(get("/api/meeting-polls/{id}", id)).andExpect(status().isUnauthorized());
 
         // Answering again replaces the earlier answer instead of adding a second one.
         saveAvailability(id, otherCookie, "00000000")
