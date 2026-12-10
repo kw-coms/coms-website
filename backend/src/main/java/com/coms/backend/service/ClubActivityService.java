@@ -495,7 +495,8 @@ public class ClubActivityService {
         imageRepository.findByClubActivityIdOrderByPositionAsc(id).forEach(image -> storedNames.add(image.getStoredName()));
         fileRepository.findByClubActivityIdOrderByPositionAsc(id).forEach(file -> storedNames.add(file.getStoredName()));
         storedNames.add(activity.getImageStoredName());
-        RecordFiles.deleteAfterCommit(storageService, storedNames);
+        // The legacy cover is also the first image row: schedule it once.
+        RecordFiles.deleteAfterCommit(storageService, storedNames.stream().distinct().toList());
         imageRepository.deleteByClubActivityId(id);
         fileRepository.deleteByClubActivityId(id);
         repository.delete(activity);
