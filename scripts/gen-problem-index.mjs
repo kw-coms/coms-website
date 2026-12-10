@@ -7,7 +7,7 @@
 import { writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { exercisesFor } from '../src/pages/study/exercises/problems/index.ts'
+import { exercisesFor, numberedExercises } from '../src/pages/study/exercises/problems/index.ts'
 import { STUDIES } from '../src/pages/study/studies.ts'
 
 export const INDEX_PATH = resolve(dirname(fileURLToPath(import.meta.url)), '../src/pages/study/exercises/problemIndex.ts')
@@ -21,6 +21,9 @@ export interface ProblemMeta { id: string; title: string; study: string }
 export const problemIndex: ProblemMeta[] = [
 ${lines.join('\n')}
 ]
+
+// Length of the numbered algorithm catalogue, so the home page can show it without loading the bodies.
+export const numberedProblemCount = ${numberedExercises.length}
 `
 }
 

@@ -240,3 +240,6 @@ export const problemIndex: ProblemMeta[] = [
   {"id":"advanced-range-minimum","title":"실시간 대역폭 기록","study":"python"},
   {"id":"advanced-all-cities","title":"모든 도시를 한 번씩","study":"python"},
 ]
+
+// Length of the numbered algorithm catalogue, so the home page can show it without loading the bodies.
+export const numberedProblemCount = 712

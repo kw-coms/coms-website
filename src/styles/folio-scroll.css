@@ -2219,3 +2219,8 @@
 		font-size: 27vw;
 	}
 }
+
+/* A figure waiting for its API answer keeps its place without being seen or reached. */
+.fs-figures li[data-pending] {
+	visibility: hidden;
+}

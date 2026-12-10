@@ -10,6 +10,7 @@ import { listClubProjects } from '../../services/clubProjectApi'
 import { listCtfChallenges } from '../../services/ctfApi'
 import { STUDIES } from '../study/studies'
 import { studyOutline } from '../study/studyOutline'
+import { numberedProblemCount } from '../study/exercises/problemIndex'
 import { useRecruitClock } from '../../hooks/useRecruitClock'
 import { useCalm } from '../../hooks/useCalm'
 import { recruitState } from '../../utils/recruitState'
@@ -66,10 +67,10 @@ function useNear(ref: React.RefObject<Element | null>, margin: string) {
 }
 
 /** A number that settles once, when its section is first seen. The final number is always in the page (sizer + screen reader text), so nothing moves. */
-function Count({ to, run, pad = 0 }: { to: number; run: boolean; pad?: number }) {
+function Count({ to, run, pad = 0, wait = false }: { to: number; run: boolean; pad?: number; wait?: boolean }) {
   const [shown, setShown] = useState(0)
   useEffect(() => {
-    if (!run) return
+    if (!run || wait) return
     let frame = 0
     const start = performance.now()
     const tick = (now: number) => {
@@ -79,7 +80,7 @@ function Count({ to, run, pad = 0 }: { to: number; run: boolean; pad?: number })
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [to, run])
+  }, [to, run, wait])
   const text = (n: number) => String(n).padStart(pad, '0')
   return (
     <span className="fs-num">
@@ -189,13 +190,14 @@ export default function FolioScroll({ member, settings, activity, recentActivity
   const projects = useQuery({ queryKey: ['home', 'folio-projects'], queryFn: listClubProjects, retry: false, refetchOnWindowFocus: false })
 
   const ctf = useQuery({ queryKey: ['home', 'folio-ctf'], queryFn: listCtfChallenges, retry: false, refetchOnWindowFocus: false })
-  // The problem catalogue is a large module: it is read after the first paint, and its number fills in when it arrives.
-  const [idle, setIdle] = useState(false)
+  // The four numerals roll together: the figures that need the API wait for it, but only for a short window.
+  const [rollWindowOver, setRollWindowOver] = useState(false)
   useEffect(() => {
-    const id = window.setTimeout(() => setIdle(true), 1200)
+    const id = window.setTimeout(() => setRollWindowOver(true), 700)
     return () => window.clearTimeout(id)
   }, [])
-  const problems = useQuery({ queryKey: ['home', 'folio-problem-count'], queryFn: () => import('../study/exercises/problems').then((m) => m.numberedExercises.length), enabled: idle, retry: false, refetchOnWindowFocus: false, staleTime: Infinity })
+  const figuresSettled = !ctf.isPending && !projects.isPending
+  const rollGo = figuresSettled || rollWindowOver
 
   const latestNotice = (Array.isArray(notices.data) ? notices.data : [])[0] as { id: number | string; title: string; createdAt?: string } | undefined
   const publicAlbums = (albums.data ?? []).filter((a: AlbumSummary) => a.publicAlbum)
@@ -226,11 +228,12 @@ export default function FolioScroll({ member, settings, activity, recentActivity
   const tracks = STUDIES.map((study) => ({ id: study.id, title: study.title, chapters: studyOutline[study.id]?.length ?? 0 }))
   // Each number comes from its own source; a number that is not available yet or not at all is left out of the band.
   const map = trackMap(tracks.length)
+  // The two API-backed figures keep their place (hidden) while the request is in flight, so a late answer never moves the others.
   const figures: { key: string; value: number | null; label: string; hint: string; to: string }[] = [
-    { key: 'problems', value: problems.data ?? null, label: '알고리즘 문제', hint: '브라우저에서 바로 채점', to: '/study/algorithms' },
-    ...(ctfList.length ? [{ key: 'ctf', value: ctfList.length, label: 'CTF 문제', hint: `${new Set(ctfList.map((c) => c.category)).size}개 분야`, to: '/study/ctf' }] : []),
+    { key: 'problems', value: numberedProblemCount, label: '알고리즘 문제', hint: '브라우저에서 바로 채점', to: '/study/algorithms' },
+    ...(ctfList.length ? [{ key: 'ctf', value: ctfList.length, label: 'CTF 문제', hint: `${new Set(ctfList.map((c) => c.category)).size}개 분야`, to: '/study/ctf' }] : ctf.isPending ? [{ key: 'ctf', value: null, label: 'CTF 문제', hint: '\u00a0', to: '/study/ctf' }] : []),
     { key: 'tracks', value: tracks.length, label: '스터디 트랙', hint: `${tracks.reduce((n, t) => n + t.chapters, 0)}개 단원`, to: '/study' },
-    ...(allProjects.length ? [{ key: 'apps', value: allProjects.length, label: '부원 앱', hint: `${mix.length}개 분야`, to: '/apps' }] : []),
+    ...(allProjects.length ? [{ key: 'apps', value: allProjects.length, label: '부원 앱', hint: `${mix.length}개 분야`, to: '/apps' }] : projects.isPending ? [{ key: 'apps', value: null, label: '부원 앱', hint: '\u00a0', to: '/apps' }] : []),
   ]
 
   const board: { key: string; label: string; value: string; meta: string; to: string }[] = [
@@ -378,9 +381,9 @@ export default function FolioScroll({ member, settings, activity, recentActivity
       <div className="fs-scroll__inner">
         <ul className="fs-figures" aria-label="COM’s에서 할 수 있는 것">
           {figures.map((f) => (
-            <li key={f.key}>
-              <Link to={f.to}>
-                <b className="fs-figures__n">{f.value === null ? '—' : <Count to={f.value} run={motion} />}</b>
+            <li key={f.key} data-pending={f.value === null ? '' : undefined} aria-hidden={f.value === null ? true : undefined}>
+              <Link to={f.to} tabIndex={f.value === null ? -1 : undefined}>
+                <b className="fs-figures__n">{f.value === null ? '00' : <Count to={f.value} run={motion} wait={!rollGo} />}</b>
                 <span className="fs-figures__label">{f.label}</span>
                 <small><span>{f.hint}</span><em aria-hidden="true">{f.to} →</em></small>
               </Link>

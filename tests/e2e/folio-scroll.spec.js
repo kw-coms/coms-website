@@ -234,12 +234,28 @@ test('the facts band shows exactly what its sources hold, and each number links 
   expect(apps).toEqual({ n: String(PROJECTS.length), hint: '2개 분야', href: '/apps' })
   const tracks = await read('스터디 트랙')
   expect(tracks).toEqual({ n: String(STUDIES.length), hint: `${STUDIES.reduce((n, t) => n + (studyOutline[t.id]?.length ?? 0), 0)}개 단원`, href: '/study' })
-  // The problem catalogue loads after first paint; its number settles to a positive integer, never a placeholder.
-  await expect.poll(async () => (await read('알고리즘 문제')).n, { timeout: 15000 }).toMatch(/^[1-9]\d*$/)
+  // The problem count is a build-time constant: it is there with the first figures, not after a lazy load.
+  expect((await read('알고리즘 문제')).n).toMatch(/^[1-9]\d*$/)
   // The track list in 04 has one link per study with its unit count.
   await expect(page.locator('#fs-learn .fs-tracks a')).toHaveCount(STUDIES.length)
   // The opening readout carries the founding year and the anniversary computed from it.
   expect(await spoken(page.locator('.fs-readout'))).toContain(`1969년 · ${new Date().getFullYear() - 1969}주년`)
+})
+
+test('a slow CTF answer joins the band without moving the other figures', async ({ page }) => {
+  await setup(page)
+  await page.route('**/api/ctf/challenges', async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.fulfill({ json: CTF }) })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  const tracks = page.locator('.fs-figures li', { hasText: '스터디 트랙' })
+  await expect(tracks).toBeVisible()
+  expect(await page.locator('.fs-figures li', { hasText: '알고리즘 문제' }).getAttribute('data-pending')).toBeNull()
+  const measure = async () => ({ ...(await tracks.boundingBox()), page: await page.evaluate(() => document.documentElement.scrollHeight) })
+  const before = await measure()
+  await expect(page.locator('.fs-figures li', { hasText: 'CTF 문제' })).not.toHaveAttribute('data-pending', /.*/, { timeout: 8000 })
+  const after = await measure()
+  // y is left out: the entrance rise is still settling; the box and the page height must not change.
+  expect({ ...after, y: 0 }).toEqual({ ...before, y: 0 })
 })
 
 test('a guest without CTF data gets no empty or invented figure', async ({ page }) => {
