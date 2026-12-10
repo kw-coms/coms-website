@@ -33,7 +33,7 @@ export async function loadProblems() {
   }
   if (serverAnswersDir) {
     const { answers } = JSON.parse(await readFile(join(serverAnswersDir, 'answers.json'), 'utf8'))
-    for (const problem of problems) if (answers[problem.id]) Object.assign(problem, { solution: { ...answers[problem.id].solution }, explain: answers[problem.id].explain })
+    for (const problem of problems) if (answers[problem.id]) Object.assign(problem, { solution: { ...problem.solution, ...answers[problem.id].solution }, explain: answers[problem.id].explain })
   }
   return problems
 }
