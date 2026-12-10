@@ -1,15 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { createCanvasLoop, type CanvasLoop } from '../../kit/canvasLoop'
-import { LAMPS, LEAD, SEG_W, WINDOWS } from './roomGeometry'
+import { LAMPS, LEAD, MONITOR, SEG_W, WINDOWS } from './roomGeometry'
 import type { LightView } from './lightView'
 
 // The light of the room, drawn on one canvas over the drawing: in the dark a lamp cone that travels with the scroll, leans to the
-// pointer and flares when the judge passes a test case; in daylight the window's shaft on the floor. Dust motes drift through
+// pointer and flares as the camera arrives at its station; in daylight the window's shaft on the floor. Dust motes drift through
 // whichever light is strongest. The canvas is half resolution (the light is soft) and runs only while the page is on screen.
 
-const JUDGE_EVENT = 'fs:judge'
 const WARM = [255, 150, 62]
-const BAD = [255, 84, 66]
 const DAY = [255, 226, 150]
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 
@@ -23,19 +21,10 @@ export default function RoomLight({ view, calm, host, watch }: { view: React.Mut
     if (!cv || !hostEl || !watchEl) return
     const dust = Array.from({ length: 44 }, (_, i) => ({ x: ((i * 0.6180339) % 1), y: ((i * 0.7548776) % 1), s: 0.5 + ((i * 0.37) % 1), p: i * 1.7 }))
     let energy = 0
-    let bad = 0
     let lean = 0
     let litSince = performance.now()
-    const on = (e: Event) => {
-      const d = (e as CustomEvent).detail
-      if (!d) return
-      if (d.stage === 'start') { energy = 0.35; bad = 0 }
-      else if (d.stage === 'case') {
-        if (d.state === 'ok') energy = Math.min(1.2, energy + 0.34)
-        else if (d.state === 'bad' || d.state === 'tle' || d.state === 'ole' || d.state === 're') { energy = 1.1; bad = 1 }
-      } else if (d.stage === 'verdict') { energy = 1.25; bad = d.verdict?.kind === 'ac' ? 0 : 1 }
-    }
-    window.addEventListener(JUDGE_EVENT, on)
+    let seenArrive = 0
+    let hot = 0
 
     const loop: CanvasLoop | null = createCanvasLoop({
       canvas: cv,
@@ -60,7 +49,9 @@ export default function RoomLight({ view, calm, host, watch }: { view: React.Mut
         const target = clamp(((v.px - 0.5) * 0.9), -0.4, 0.4)
         lean += (target - lean) * Math.min(1, dt * 4)
         v.dark = document.documentElement.getAttribute('data-theme-mode') === 'dark'
-        const warm = bad > 0.5 ? BAD : WARM
+        const warm = WARM
+        if (v.arrive !== seenArrive) { seenArrive = v.arrive; hot = v.arriveAt; energy = 1 }
+        const m = { x: MONITOR.x * v.u + v.tx, y: MONITOR.y * v.u + v.ty, w: MONITOR.w * v.u, h: MONITOR.h * v.u }
         const col = (a: number, c = warm) => `rgba(${c[0]},${c[1]},${c[2]},${a})`
 
         type Lit = { sx: number; sy: number; k: number; spec: (typeof LAMPS)[number]; i: number }
@@ -70,7 +61,7 @@ export default function RoomLight({ view, calm, host, watch }: { view: React.Mut
           const sy = spec.y * S + v.ty
           const d = Math.abs(sx - w * 0.5) / (SEG_W * S)
           let k = clamp(1.25 - d * 1.1) ** 1.2
-          if (i === 4) k = clamp(k * 0.85 + energy * 0.55, 0, 1.3)
+          if (i === hot) k = clamp(k * 0.85 + energy * 0.55, 0, 1.3)
           if (i === 0) k *= flick
           else k *= 0.4 + 0.6 * lit
           if (sx < -spec.w * S || sx > w + spec.w * S) k = 0
@@ -147,8 +138,7 @@ export default function RoomLight({ view, calm, host, watch }: { view: React.Mut
             ctx.fillStyle = rg
             ctx.fillRect(sx - r, gy - r, r * 2, r * 2)
           }
-          if (v.monitor && energy > 0.02) {
-            const m = v.monitor
+          if (hot === 4 && energy > 0.02) {
             const cx = m.x + m.w / 2
             const cy = m.y + m.h / 2
             const r = m.w * 0.8
@@ -189,7 +179,7 @@ export default function RoomLight({ view, calm, host, watch }: { view: React.Mut
             ctx.fill()
           }
           for (const L of lamps) {
-            if (L.i !== 4) continue
+            if (L.i !== hot) continue
             const r = 260 * S
             const rg = ctx.createRadialGradient(L.sx, L.sy + 40 * S, 0, L.sx, L.sy + 40 * S, r)
             rg.addColorStop(0, col(clamp(energy * 0.5, 0, 0.5) * L.k, warm))
@@ -197,8 +187,7 @@ export default function RoomLight({ view, calm, host, watch }: { view: React.Mut
             ctx.fillStyle = rg
             ctx.fillRect(L.sx - r, L.sy - r, r * 2, r * 2)
           }
-          if (v.monitor && energy > 0.02) {
-            const m = v.monitor
+          if (hot === 4 && energy > 0.02) {
             const cx = m.x + m.w / 2
             const cy = m.y + m.h / 2
             const r = m.w * 0.7
@@ -242,10 +231,10 @@ export default function RoomLight({ view, calm, host, watch }: { view: React.Mut
         ctx.globalCompositeOperation = 'source-over'
       },
     })
-    if (!loop) return () => window.removeEventListener(JUDGE_EVENT, on)
+    if (!loop) return
     loop.start()
     if (loop.still) loop.queueStill()
-    return () => { window.removeEventListener(JUDGE_EVENT, on); loop.dispose() }
+    return () => loop.dispose()
   }, [view, calm, host, watch])
 
   return <canvas ref={canvas} className="rm-light" aria-hidden="true" />

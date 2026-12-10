@@ -8,7 +8,9 @@ export type LightView = {
   vh: number
   px: number
   py: number
-  monitor: { x: number; y: number; w: number; h: number } | null
+  /** Counts up each time the camera arrives at a station; `arriveAt` is which one. The lamp there flares. */
+  arrive: number
+  arriveAt: number
   dark: boolean
 }
-export const newView = (): LightView => ({ u: 1, tx: 0, ty: 0, vw: 1440, vh: 900, px: 0.5, py: 0.5, monitor: null, dark: true })
+export const newView = (): LightView => ({ u: 1, tx: 0, ty: 0, vw: 1440, vh: 900, px: 0.5, py: 0.5, arrive: 0, arriveAt: 0, dark: true })
