@@ -821,7 +821,7 @@
 	}
 
 	/* Count and status pills (a padded span) follow the pill radius; bare round dots stay round. */
-	& :is(span, li).rounded-full:where([class*='px-']) {
+	& :is(span, li).rounded-full:where([class*='px-'], [class*='pr-'], [class*='pl-']) {
 		border-radius: var(--al-radius-pill);
 	}
 
