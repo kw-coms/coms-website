@@ -253,7 +253,12 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
 
   useEffect(() => { if (root.current) root.current.dataset.step = String(step) }, [step])
   // A reply printed by the prompt belongs to the screen it was asked on.
-  useEffect(() => { const t = window.setTimeout(() => setEntries([]), 0); return () => window.clearTimeout(t) }, [step])
+  // 단계가 바뀌면 그 전에 찍힌 결과만 지운다. 바뀐 직후에 친 명령(Tab 완성 등)의 결과까지 지우지 않는다.
+  useEffect(() => {
+    const upTo = serial.current
+    const t = window.setTimeout(() => setEntries((prev) => prev.filter((entry) => entry.id > upTo)), 0)
+    return () => window.clearTimeout(t)
+  }, [step])
 
   // The judge drives the whole screen's mood while it runs (a data attribute, no render) and the monitor reads its state.
   useEffect(() => {
