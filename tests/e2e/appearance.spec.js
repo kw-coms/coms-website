@@ -158,7 +158,26 @@ test.describe('desktop popover', () => {
     const choose = (name) => dialog(page).getByRole('radiogroup', { name: '사이트 테마' }).getByRole('radio', { name, exact: true }).click()
     const bounds = (locator) => locator.evaluate((element) => element.getBoundingClientRect().toJSON())
 
-    // 터미널은 자기 스크롤 홈이 있어 이 장면 레이아웃을 쓰지 않는다 (terminal-scroll.spec.js가 검증).
+    // 터미널은 장면 홈 대신 자기 스크롤 홈(.tm-scroll)을 쓴다: 소개와 두 버튼이 첫 화면에 있고, 선택은 새로고침 뒤에도 남고,
+    // 같은 저장소에서 홈 레이아웃을 compact로 바꾸면 공용 compact 홈이 나온다.
+    await choose('터미널')
+    const terminalHome = page.locator('.tm-scroll')
+    await expect(terminalHome).toBeVisible()
+    await expect(page.locator('#opening')).toHaveCount(0)
+    await expect(terminalHome.getByRole('heading', { level: 1 })).toBeVisible()
+    await page.evaluate(() => window.scrollTo(0, 0))
+    const terminalIntro = terminalHome.getByRole('link', { name: /활동 둘러보기/ })
+    const terminalApply = terminalHome.getByRole('link', { name: /지원하기|모집 알림 받기/ }).first()
+    await expect(terminalApply).toBeInViewport()
+    await expect(terminalIntro).toBeInViewport()
+    expect((await bounds(terminalApply)).left).toBeLessThan((await bounds(terminalIntro)).left)
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('kwcoms-appearance-theme:v1'))).toBe('terminal')
+    const compactPage = await page.context().newPage()
+    await compactPage.addInitScript(() => localStorage.setItem('kwcoms-home-layout:v1', 'compact'))
+    await compactPage.goto('/')
+    await expect(compactPage.locator('.compact-home')).toBeVisible()
+    await expect(compactPage.locator('.tm-scroll')).toHaveCount(0)
+    await compactPage.close()
     const intro = opening.getByRole('button', { name: '동아리 소개', exact: true })
     await choose('레트로')
     await expect(marker('retro')).toBeVisible()
