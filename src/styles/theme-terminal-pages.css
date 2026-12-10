@@ -39,7 +39,7 @@
 
 :root[data-appearance-theme='terminal']:not([data-theme-mode='dark']) body {
 	background-image:
-		repeating-linear-gradient(180deg, transparent 0 2.75rem, rgba(23, 101, 62, 0.05) 2.75rem 5.5rem);
+		repeating-linear-gradient(180deg, transparent 0 44px, rgba(23, 101, 62, 0.05) 44px 88px);
 	background-color: var(--app-bg);
 }
 

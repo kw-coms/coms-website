@@ -1969,12 +1969,12 @@
 		--tm-hover: rgba(23, 101, 62, 0.12);
 		background-color: var(--tm-bg) !important;
 		background-image:
-			repeating-linear-gradient(180deg, transparent 0 2.75rem, rgba(23, 101, 62, 0.055) 2.75rem 5.5rem),
-			radial-gradient(circle at 15px 1.3rem, rgba(27, 42, 32, 0.28) 5px, transparent 5.6px),
-			radial-gradient(circle at calc(100% - 15px) 1.3rem, rgba(27, 42, 32, 0.28) 5px, transparent 5.6px),
+			repeating-linear-gradient(180deg, transparent 0 44px, rgba(23, 101, 62, 0.055) 44px 88px),
+			radial-gradient(circle at 15px 21px, rgba(27, 42, 32, 0.28) 5px, transparent 5.6px),
+			radial-gradient(circle at calc(100% - 15px) 21px, rgba(27, 42, 32, 0.28) 5px, transparent 5.6px),
 			linear-gradient(90deg, transparent 33px, rgba(27, 42, 32, 0.14) 33px 34px, transparent 34px),
 			linear-gradient(270deg, transparent 33px, rgba(27, 42, 32, 0.14) 33px 34px, transparent 34px) !important;
-		background-size: auto, 34px 2.75rem, 34px 2.75rem, 100% 100%, 100% 100% !important;
+		background-size: auto, 34px 44px, 34px 44px, 100% 100%, 100% 100% !important;
 		background-repeat: repeat, repeat-y, repeat-y, no-repeat, no-repeat !important;
 		background-position: 0 0, 0 0, 100% 0, 0 0, 0 0 !important;
 	}
