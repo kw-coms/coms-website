@@ -189,3 +189,251 @@
 		}
 	}
 }
+
+/* ---- Page sheets: frame with grid references, title block, ruled header strip ---- */
+:root[data-appearance-theme='blueprint'] {
+	/* The dark header slab becomes a ruled strip of the sheet: field colour, a line below, tick marks along the line. */
+	& .apple-global-nav .apple-topbar {
+		background:
+			repeating-linear-gradient(90deg, var(--bp-rule) 0 1px, transparent 1px 24px) left bottom / 100% 6px no-repeat,
+			var(--app-bg) !important;
+		border-bottom: 2px solid var(--bp-line) !important;
+	}
+
+	& .bp-pg-frame {
+		position: fixed;
+		inset: calc(var(--apple-nav-height, 44px) + env(safe-area-inset-top, 0px) + 6px) 6px 6px 6px;
+		z-index: 2;
+		border: 1px solid var(--bp-rule);
+		pointer-events: none;
+	}
+
+	& .bp-pg-refs {
+		position: absolute;
+		display: grid;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-family: var(--appearance-font-mono);
+		font-size: 0.6875rem;
+		color: var(--app-muted);
+	}
+
+	& .bp-pg-refs li {
+		display: grid;
+		place-items: center;
+	}
+
+	& .bp-pg-refs--top {
+		top: 2px;
+		left: 24px;
+		right: 24px;
+		height: 18px;
+		grid-template-columns: repeat(8, 1fr);
+	}
+
+	& .bp-pg-refs--left {
+		left: 2px;
+		top: 24px;
+		bottom: 24px;
+		width: 18px;
+		grid-template-rows: repeat(8, 1fr);
+	}
+
+	& .bp-pg-refs li + li {
+		border-left: 1px solid var(--bp-fine);
+	}
+
+	& .bp-pg-refs--left li + li {
+		border-left: 0;
+		border-top: 1px solid var(--bp-fine);
+	}
+
+	@media (max-width: 899px) {
+		& .bp-pg-frame {
+			display: none;
+		}
+	}
+
+	& .bp-pg-tbwrap {
+		display: flex;
+		justify-content: flex-end;
+		max-width: 80rem;
+		margin: 2.5rem auto 2rem;
+		padding-inline: 1rem;
+		box-sizing: border-box;
+	}
+
+	& .bp-pg-tb {
+		display: grid;
+		grid-template-columns: minmax(0, 2.2fr) repeat(4, minmax(0, 1fr));
+		width: min(100%, 44rem);
+		margin: 0;
+		border: 2px solid var(--bp-line);
+		background: var(--app-surface);
+	}
+
+	& .bp-pg-tb > div {
+		min-width: 0;
+		padding: 0.4rem 0.7rem 0.5rem;
+	}
+
+	& .bp-pg-tb > div + div {
+		border-left: 1px solid var(--bp-rule);
+	}
+
+	& .bp-pg-tb dt {
+		font-family: var(--appearance-font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.1em;
+		color: var(--app-muted);
+	}
+
+	& .bp-pg-tb dd {
+		margin: 0.1rem 0 0;
+		font-family: var(--appearance-font-mono);
+		font-size: 0.8125rem;
+		font-weight: 700;
+		overflow-wrap: anywhere;
+	}
+
+	& .bp-pg-tb__wide dd {
+		font-family: inherit;
+	}
+
+	@media (max-width: 699px) {
+		& .bp-pg-tb {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		& .bp-pg-tb__wide {
+			grid-column: 1 / -1;
+		}
+	}
+
+	/* The icon tile and the oversized title block make way for the sheet's own title block. */
+	& .apple-board-hero :is(div, span):not(:has(h1, h2, p)):has(> svg:only-child) {
+		display: none;
+	}
+
+	/* No boxed table inside a boxed panel: the panel is the frame, the table is a schedule inside it. */
+	& .apple-board-shell > :is(div, section).overflow-x-auto {
+		margin-inline: 0;
+		border-radius: 0;
+		border-color: transparent;
+		box-shadow: none;
+		outline: 0;
+	}
+
+	& :is(.apple-table, .hackathon-results, .coms-roster-table, .ui-table) :is(th, td) + :is(th, td) {
+		border-left: 1px solid var(--bp-fine);
+	}
+
+	& :is(.apple-table, .hackathon-results, .coms-roster-table, .ui-table) thead th {
+		font-size: 0.75rem;
+		font-variant: small-caps;
+		letter-spacing: 0.08em;
+	}
+
+	/* Card grids as details: a numbered balloon with a short leader at the corner; filter chips as a key with line-type swatches. */
+	& .apps-grid {
+		counter-reset: bp-detail;
+	}
+
+	& .app-card {
+		position: relative;
+		counter-increment: bp-detail;
+	}
+
+	& .app-card::before {
+		content: counter(bp-detail);
+		position: absolute;
+		top: -0.7rem;
+		left: -0.7rem;
+		z-index: 2;
+		display: grid;
+		place-items: center;
+		width: 1.5rem;
+		height: 1.5rem;
+		border: 2px solid var(--bp-line);
+		border-radius: 50%;
+		background: var(--app-bg);
+		font-family: var(--appearance-font-mono);
+		font-size: 0.75rem;
+		font-weight: 700;
+	}
+
+	& .app-card::after {
+		content: '';
+		position: absolute;
+		top: -0.7rem;
+		left: 0.8rem;
+		width: 0.9rem;
+		border-top: 1px solid var(--bp-line);
+		transform: rotate(35deg);
+		transform-origin: left;
+	}
+
+	& .apps-chip::before {
+		content: '';
+		display: inline-block;
+		width: 1.1rem;
+		height: 0.6rem;
+		margin-right: 0.45rem;
+		vertical-align: middle;
+		border: 1px solid currentColor;
+		background: repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 4px);
+	}
+
+	& .apps-chip:nth-of-type(2n)::before {
+		background: repeating-linear-gradient(45deg, currentColor 0 1px, transparent 1px 3px);
+	}
+
+	& .apps-chip:nth-of-type(3n)::before {
+		background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 4px);
+	}
+
+	/* Forms as a form sheet: dimension-style labels over ruled entry lines; the submit is the approved box. */
+	& :is(form, .appearance-auth-panel) label {
+		font-family: var(--appearance-font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+
+	& :is(form, .appearance-auth-panel) :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden']), textarea, select) {
+		background: transparent;
+		box-shadow: none;
+		border-radius: 0;
+		border: 0;
+		border-bottom: 2px solid var(--bp-line);
+	}
+
+	& :is(form, .appearance-auth-panel) :is(input, textarea, select):focus-visible {
+		box-shadow: none;
+		border-bottom-color: var(--app-accent);
+		outline-offset: 2px;
+	}
+
+	& :is(form, .appearance-auth-panel) button[type='submit'] {
+		outline: 1px solid var(--bp-line);
+		outline-offset: 4px;
+	}
+
+	/* Empty state: an unfilled detail frame. */
+	& .ui-empty::after {
+		content: 'NOT TO SCALE · 내용 없음';
+		display: block;
+		margin-top: 0.5rem;
+		font-family: var(--appearance-font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.12em;
+		color: var(--app-muted);
+	}
+
+	/* Toast as a revision cloud. */
+	& .coms-toast {
+		border: 2px dotted var(--bp-line);
+		border-radius: 14px;
+	}
+}

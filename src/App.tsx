@@ -62,6 +62,7 @@ import {
   BookingPage,
 } from './routes/pageWrappers'
 import GlobalNavigation from './components/GlobalNavigation'
+import BlueprintPageFrame from './components/BlueprintPageFrame'
 import QuickSearch from './components/QuickSearch'
 import SiteTour from './components/tour/SiteTour'
 import AskWidget from './components/ask/AskWidget'
@@ -329,6 +330,7 @@ function App() {
         <Route path="/recruit-notice" element={<RecruitNoticePage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      <BlueprintPageFrame />
       </RouteErrorBoundary>
       </div>
       <AppearanceControl
