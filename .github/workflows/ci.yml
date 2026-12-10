@@ -381,6 +381,42 @@ jobs:
           echo ci > ../coms-reward-art/bg/ci-fixture.webp
           chmod -R a+rX ../coms-reward-art
 
+      # The backend image build downloads every dependency from Maven Central, and from these runners that
+      # often answers 429 for minutes: retries inside the build did not get through. The Gradle cache this
+      # repository already keeps for the backend tests has the same files, so resolve them here and copy them
+      # into the cache mount the image build reads. The server's own builds keep their cache between deploys
+      # and are not affected. If any of this fails the build still runs, with its own retries.
+      - name: Set up JDK for the Gradle cache
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+
+      - name: Resolve backend dependencies outside the image build
+        working-directory: backend
+        continue-on-error: true
+        run: ./gradlew --no-daemon testClasses bootJar
+
+      - name: Hand the resolved dependencies to the image build
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          [ -d "$HOME/.gradle/caches/modules-2" ] || { echo "::warning::no Gradle cache to hand over"; exit 0; }
+          du -sh "$HOME/.gradle/caches/modules-2" "$HOME/.gradle/wrapper/dists"
+          docker buildx build --build-context gradle="$HOME/.gradle" -f - "$(mktemp -d)" <<'SEED'
+          FROM eclipse-temurin:21-jdk-alpine
+          RUN --mount=type=cache,id=coms-backend-gradle,target=/root/.gradle,sharing=locked \
+              --mount=type=bind,from=gradle,target=/seed \
+              mkdir -p /root/.gradle/caches /root/.gradle/wrapper \
+              && cp -a /seed/caches/modules-2 /root/.gradle/caches/ \
+              && cp -a /seed/wrapper/dists /root/.gradle/wrapper/ \
+              && find /root/.gradle/caches/modules-2 -name '*.lock' -delete \
+              && du -sh /root/.gradle/caches/modules-2
+          SEED
+
       - name: Build and start the stack the way the deploy does
         run: docker compose --env-file .env -f docker-compose.yml up -d --build --remove-orphans
 
