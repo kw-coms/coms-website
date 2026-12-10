@@ -40,6 +40,9 @@ export default function AdminSignupApprovals() {
   const rows = data ?? []
   const waiting = rows.filter((row) => row.awaitingApproval)
   const verifying = rows.filter((row) => !row.awaitingApproval)
+  // Several verified applicants can wait for one roster row; the server lists them next to each other.
+  const othersFor = (row: PendingSignupApproval) =>
+    waiting.filter((item) => item.studentId === row.studentId && item.id !== row.id).length
   if (!error && rows.length === 0) return null
 
   const decide = async (row: PendingSignupApproval, approve: boolean) => {
@@ -47,7 +50,7 @@ export default function AdminSignupApprovals() {
     const ok = await confirmDialog(approve
       ? {
         title: '가입 승인',
-        message: `${who}의 가입을 승인합니다.\n명부의 전화번호와 같은지, 본인에게 직접 확인했는지 보고 승인해 주세요. 승인하면 바로 회원 권한(동방 비밀번호 포함)이 생깁니다.`,
+        message: `${who}의 가입을 승인합니다.\n명부의 전화번호와 같은지, 본인에게 직접 확인했는지 보고 승인해 주세요. 승인하면 바로 회원 권한(동방 비밀번호 포함)이 생깁니다.${othersFor(row) > 0 ? `\n같은 학번으로 기다리는 다른 신청 ${othersFor(row)}건은 거절됩니다.` : ''}`,
         confirmText: '승인',
       }
       : row.awaitingApproval
@@ -71,7 +74,7 @@ export default function AdminSignupApprovals() {
         ? `${row.name} 님의 가입을 승인했습니다.`
         : `${row.name} 님의 가입 신청을 ${row.awaitingApproval ? '거절했습니다' : '지웠습니다'}.`)
       queryClient.setQueryData<PendingSignupApproval[]>(queryKeys.admin.pendingSignups(),
-        (current) => (current ?? []).filter((item) => item.id !== row.id))
+        (current) => (current ?? []).filter((item) => item.id !== row.id && !(approve && item.studentId === row.studentId)))
       if (approve) queryClient.invalidateQueries({ queryKey: queryKeys.admin.members() })
     } catch (err) {
       showToast({ message: err.message || '처리하지 못했습니다.', tone: 'error' })
@@ -87,7 +90,7 @@ export default function AdminSignupApprovals() {
         가입 확인 대기 <span className="text-[var(--app-accent-text)]">{waiting.length}건</span>
       </h3>
       <p className="mt-1 text-xs leading-5 text-[var(--theme-body-muted)]">
-        명부에 이메일이 없어 학번과 이름만으로 맞춘 가입 신청입니다. 이메일 인증은 끝났지만, 다른 사람이 대신 신청했을 수 있어 승인 전에는 계정이 없습니다.
+        명부에 이메일이 없어 학번과 이름만으로 맞춘 가입 신청입니다. 이메일 인증은 끝났지만, 다른 사람이 대신 신청했을 수 있어 승인 전에는 계정이 없습니다. 같은 학번으로 여러 명(최대 3명)이 기다릴 수 있고, 하나를 승인하면 나머지는 거절됩니다.
       </p>
       {error && <p className="ui-error mt-2 text-sm">{error.message || '가입 신청을 불러오지 못했습니다.'}</p>}
       <ul className="mt-3 space-y-2">
@@ -98,6 +101,7 @@ export default function AdminSignupApprovals() {
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-[var(--theme-body-dark)]">
                   {row.name} <span className="font-normal text-[var(--theme-body-muted)]">{displayStudentId(row.studentId)}{row.generation ? ` · ${row.generation}기` : ''}</span>
+                  {othersFor(row) > 0 && <span className="ml-2 text-xs font-normal text-[var(--app-accent-text)]">같은 학번 신청 {othersFor(row) + 1}건 중 하나</span>}
                 </p>
                 <p className="break-all text-xs text-[var(--theme-body-muted)]">
                   {row.email} · 전화 {row.phone || '-'}
