@@ -74,7 +74,7 @@
 	& .bp-master[data-cam] .bp-runway {
 		position: relative;
 		z-index: 1;
-		height: calc(100svh - var(--bp-nav) + 8 * 95svh);
+		height: calc(100svh - var(--bp-nav) + var(--bp-seg, 8) * 95svh);
 	}
 
 	& .bp-master[data-cam] .bp-stage {
@@ -620,5 +620,157 @@
 
 	& .bp-master[data-cam] .bp-board[data-far] .bp-region:not(.bp-region--cover) .bp-region__paper {
 		background-image: repeating-linear-gradient(135deg, transparent 0 22px, color-mix(in srgb, var(--bp-ink) 9%, transparent) 22px 24px);
+	}
+}
+
+/* Revision history, notes and reference photos: the sheet's paperwork, in the cell under the cover. */
+:root[data-appearance-theme='blueprint'] {
+	& .bp-cell {
+		grid-column: 1;
+		grid-row: 2;
+		z-index: 1;
+		display: flex;
+		flex-direction: column;
+		gap: 40px;
+		align-self: start;
+		justify-self: stretch;
+		min-width: 0;
+	}
+
+	& .bp-cell > .bp-region {
+		width: 100%;
+	}
+
+	& .bp-cell > .bp-board__tb {
+		grid-column: auto;
+		grid-row: auto;
+		position: relative;
+	}
+
+	& .bp-tbwrap {
+		width: 100%;
+	}
+
+	& .bp-notes {
+		display: grid;
+		gap: 1.6rem;
+	}
+
+	& .bp-revs {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 0.9375rem;
+	}
+
+	& .bp-revs caption {
+		padding-bottom: 0.5rem;
+		text-align: left;
+		font-family: var(--bp-font-label);
+		font-size: 0.8125rem;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+	}
+
+	& .bp-revs :is(th, td) {
+		padding: 0.5rem 0.7rem;
+		border: 1px solid var(--bp-ink-2);
+		text-align: left;
+	}
+
+	& .bp-revs th {
+		font-family: var(--bp-font-label);
+		font-size: 0.75rem;
+		letter-spacing: 0.08em;
+		font-variant: small-caps;
+	}
+
+	& .bp-revs td:first-child {
+		width: 3.4rem;
+		text-align: center;
+		font-family: var(--bp-font-label);
+		font-weight: 700;
+	}
+
+	& .bp-revs td:nth-child(2) {
+		width: 7.5rem;
+		font-family: var(--bp-font-label);
+		white-space: nowrap;
+	}
+
+	& .bp-revs a,
+	& .bp-gnotes a {
+		color: inherit;
+		text-underline-offset: 0.2em;
+	}
+
+	& .bp-notes h3 {
+		margin: 0 0 0.5rem;
+		font-family: var(--bp-font-label);
+		font-size: 0.8125rem;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+	}
+
+	& .bp-gnotes ol {
+		margin: 0;
+		padding-left: 1.6rem;
+		font-size: 0.9375rem;
+		line-height: 1.7;
+	}
+
+	& .bp-gnotes small {
+		margin-left: 0.7rem;
+		font-family: var(--bp-font-label);
+		font-size: 0.75rem;
+		color: var(--bp-ink-2);
+	}
+
+	& .bp-refphotos ol {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+		gap: 0.8rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	& .bp-refphotos li a {
+		position: relative;
+		display: block;
+		border: 2px solid var(--bp-ink);
+	}
+
+	& .bp-refphotos img {
+		display: block;
+		width: 100%;
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+	}
+
+	& .bp-refphotos__n {
+		position: absolute;
+		top: -0.6rem;
+		left: -0.6rem;
+		display: grid;
+		place-items: center;
+		width: 1.5rem;
+		height: 1.5rem;
+		border: 2px solid var(--bp-ink);
+		border-radius: 50%;
+		background: var(--bp-paper);
+		font-family: var(--bp-font-label);
+		font-size: 0.75rem;
+		font-weight: 700;
+	}
+
+	& .bp-approved__s {
+		margin-right: 0.8rem;
+	}
+
+	& .bp-approved__s img {
+		display: inline-block;
+		vertical-align: middle;
+		max-height: 1.4rem;
+		width: auto;
 	}
 }

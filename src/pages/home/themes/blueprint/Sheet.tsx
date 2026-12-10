@@ -32,7 +32,7 @@ export function Refs({ master = false }: { master?: boolean }) {
   )
 }
 
-export function TitleBlockView({ tb, project }: { tb: TitleBlock; project: string }) {
+export function TitleBlockView({ tb, project, approved }: { tb: TitleBlock; project: string; approved?: ReactNode }) {
   return (
     <dl className="bp-tb" aria-label={`${tb.no} 표제란`}>
       <div className="bp-tb__wide"><dt>도면명</dt><dd>{project} · {tb.title}</dd></div>
@@ -40,11 +40,12 @@ export function TitleBlockView({ tb, project }: { tb: TitleBlock; project: strin
       <div><dt>작성일</dt><dd>{tb.date}</dd></div>
       <div><dt>축척</dt><dd>{tb.scale}</dd></div>
       <div><dt>개정</dt><dd>{tb.rev || '—'}</dd></div>
+      {approved && <div className="bp-tb__wide bp-tb__approved"><dt>APPROVED BY · 후원</dt><dd>{approved}</dd></div>}
     </dl>
   )
 }
 
-export default function Sheet({ id, tb, project, heading, className = '', attrs, gridRef, children }: {
+export default function Sheet({ id, tb, project, heading, className = '', attrs, gridRef, notes = false, children }: {
   id: string
   tb: TitleBlock
   project: string
@@ -52,6 +53,7 @@ export default function Sheet({ id, tb, project, heading, className = '', attrs,
   className?: string
   attrs: { 'data-fs-section': string; className: string }
   gridRef?: string
+  notes?: boolean
   children: ReactNode
 }) {
   return (
@@ -64,7 +66,7 @@ export default function Sheet({ id, tb, project, heading, className = '', attrs,
             <span className="bp-no" aria-hidden="true">{tb.no}</span>
             {heading}
             {gridRef && <span className="bp-ref" aria-hidden="true">{gridRef}</span>}
-            <KeyPlan active={id} />
+            <KeyPlan active={id} notes={notes} />
           </div>
           {children}
           <TitleBlockView tb={tb} project={project} />

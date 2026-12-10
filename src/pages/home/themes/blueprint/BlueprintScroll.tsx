@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { Fragment, useCallback, useMemo, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { type SiteSettings } from '../../../../services/siteSettingsApi'
@@ -14,7 +14,9 @@ import Sheet, { Refs, TitleBlockView, type TitleBlock } from './Sheet'
 import Wordmark from './Wordmark'
 import Assembly from './Assembly'
 import KeyPlan from './KeyPlan'
-import { NOMINAL, REGIONS, fit, refOf, type Geo } from './layout'
+import Notes, { Approved } from './Notes'
+import { hasNotes } from './hasNotes'
+import { NOMINAL, regionsFor, fit, type Region, refOf, type Geo } from './layout'
 
 // The scroll home of the blueprint theme: the club as a set of engineering drawings. Everything is drafted and scrolling draws it.
 // Each sheet shows only real data (site settings, the public timeline, projects, notices, the roadmap data) and one working piece,
@@ -26,8 +28,6 @@ type Props = {
   activity: { title: string; days: number; live: boolean } | null
   recentActivity: { title: string; date: string } | null
 }
-
-const SHEETS = REGIONS
 
 const NODE_W = 108
 const NODE_H = 34
@@ -62,7 +62,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
   const calm = useCalm()
   const wide = useWide()
   const root = useRef<HTMLElement | null>(null)
-  const [active, setActive] = useState<string>(SHEETS[0].id)
+  const [active, setActive] = useState<string>('bp-cover')
   const { motion, seen, setSeen } = useReveal(root, calm)
   const big = useBig()
   const cam = big && motion
@@ -74,7 +74,10 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
   const sheetEl = useRef<HTMLDivElement | null>(null)
   const viewport = useRef<HTMLDivElement | null>(null)
   const camNow = useRef({ s: 1, tx: 0, ty: 0, W: NOMINAL.W, H: NOMINAL.H })
-  const { ctf, projects, rollGo, latestNotice, covers, summary, allProjects, mix, ctfList, tracks, problemCount } = useHomeData()
+  const { ctf, projects, rollGo, latestNotice, covers, summary, allProjects, mix, ctfList, tracks, problemCount, blocks } = useHomeData()
+  const notes = hasNotes(blocks)
+  const REGIONS = useMemo(() => regionsFor(notes), [notes])
+  const SHEETS = REGIONS
   const liveRows = summary.rows.filter((row) => row.status === 'live')
   const date = todayText()
   const rev = settings.semesterLabel ?? ''
@@ -157,7 +160,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
     const travel = rw.offsetHeight - st.offsetHeight
     const start = window.scrollY + rw.getBoundingClientRect().top - top
     window.scrollTo({ top: start + (key / (REGIONS.length + 1)) * travel, behavior: calm || instant ? 'auto' : 'smooth' })
-  }, [calm])
+  }, [calm, REGIONS.length])
 
   useEffect(() => {
     const rw = runway.current
@@ -230,7 +233,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
     ro.observe(v)
     window.addEventListener('scroll', kick, { passive: true })
     return () => { ro.disconnect(); window.removeEventListener('scroll', kick); if (frame) cancelAnimationFrame(frame); b.style.transform = '' }
-  }, [cam])
+  }, [cam, REGIONS])
 
   // A drafting cursor: crosshair lines and the pointer's grid reference. On the master sheet it reads the camera; in flow mode, the sheet under it.
   const cross = useRef<HTMLDivElement | null>(null)
@@ -531,11 +534,11 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
   )
 
 
-  const g = geo ?? NOMINAL
-  const tbMaster = tb('A-00 – A-06', '동아리 도면 세트', 'NTS')
-  const bodies: Record<string, ReactNode> = { 'bp-now': bodyNow, 'bp-club': bodyClub, 'bp-apps': bodyApps, 'bp-try': bodyTry, 'bp-learn': bodyLearn, 'bp-join': bodyJoin }
-  const titles: Record<string, string> = { 'bp-now': '지금', 'bp-club': '활동 일정', 'bp-apps': '부원 작품', 'bp-try': '시험 절차', 'bp-learn': '배울 것', 'bp-join': '함께하려면' }
-  const sheetTitles: Record<string, string> = { 'bp-now': '지금', 'bp-club': '활동 일정', 'bp-apps': '부원 작품', 'bp-try': '시험 절차', 'bp-learn': '배선도: 스터디 순서', 'bp-join': '승인란' }
+  const g = geo && geo.rects.length === REGIONS.length ? geo : NOMINAL
+  const tbMaster = tb(`A-00 – ${REGIONS[REGIONS.length - 1].no}`, '동아리 도면 세트', 'NTS')
+  const bodies: Record<string, ReactNode> = { 'bp-now': bodyNow, 'bp-club': bodyClub, 'bp-apps': bodyApps, 'bp-try': bodyTry, 'bp-learn': bodyLearn, 'bp-join': bodyJoin, 'bp-notes': <Notes blocks={blocks} /> }
+  const titles: Record<string, string> = { 'bp-now': '지금', 'bp-club': '활동 일정', 'bp-apps': '부원 작품', 'bp-try': '시험 절차', 'bp-learn': '배울 것', 'bp-join': '함께하려면', 'bp-notes': '개정 이력' }
+  const sheetTitles: Record<string, string> = { 'bp-now': '지금', 'bp-club': '활동 일정', 'bp-apps': '부원 작품', 'bp-try': '시험 절차', 'bp-learn': '배선도: 스터디 순서', 'bp-join': '승인란', 'bp-notes': '개정 이력과 주기' }
 
   // Leaders: from where the route leaves one region to where it enters the next, with a continuation mark naming the next sheet.
   const edge = (r: { x: number; y: number; w: number; h: number }, tx: number, ty: number) => {
@@ -565,9 +568,9 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
             <i className="bp-sheet__grid" aria-hidden="true" />
             <Refs />
             <div className="bp-sheet__in">
-              <p className="bp-label bp-cover__label"><span className="bp-no">A-00</span>{settings.homeHeroTitle}{rev ? ` / ${rev}` : ''}<span className="bp-ref" aria-hidden="true">{refOf(NOMINAL.rects[0], NOMINAL)}</span><KeyPlan active="bp-cover" /></p>
+              <p className="bp-label bp-cover__label"><span className="bp-no">A-00</span>{settings.homeHeroTitle}{rev ? ` / ${rev}` : ''}<span className="bp-ref" aria-hidden="true">{refOf(NOMINAL.rects[0], NOMINAL)}</span><KeyPlan active="bp-cover" notes={notes} /></p>
               {coverBody}
-              <TitleBlockView tb={tb('A-00', '표지')} project="COM’s" />
+              <TitleBlockView tb={tb('A-00', '표지')} project="COM’s" approved={blocks.sponsors ? <Approved blocks={blocks} /> : undefined} />
             </div>
           </div>
         </section>
@@ -589,7 +592,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
         {member && <div className="bp-wrap"><RoomNowCard /></div>}
 
         {REGIONS.slice(1).map((r, k) => (
-          <Sheet key={r.id} id={r.id} attrs={attrs(r.id)} gridRef={refOf(NOMINAL.rects[k + 1], NOMINAL)} project="COM’s" tb={tb(r.no, sheetTitles[r.id], r.id === 'bp-club' && byDate ? '1칸 = 1개월' : 'NTS')} heading={<h2 id={`${r.id}-h`} tabIndex={-1}>{titles[r.id]}</h2>}>
+          <Sheet key={r.id} notes={notes} id={r.id} attrs={attrs(r.id)} gridRef={refOf(NOMINAL.rects[k + 1], NOMINAL)} project="COM’s" tb={tb(r.no, sheetTitles[r.id], r.id === 'bp-club' && byDate ? '1칸 = 1개월' : 'NTS')} heading={<h2 id={`${r.id}-h`} tabIndex={-1}>{titles[r.id]}</h2>}>
             {bodies[r.id]}
           </Sheet>
         ))}
@@ -598,8 +601,31 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
   }
 
   const regionOf = (k: number) => REGIONS[k]
+  const renderRegion = (r: Region, k: number) => {
+    const isCover = k === 0
+    const ref = refOf(g.rects[k], g)
+    return (
+      <section key={r.id} id={r.id} data-fs-section="" data-cur={cur === k ? '' : undefined} className={`bp-region ${isCover ? 'bp-region--cover' : ''}`} aria-labelledby={`${r.id}-h`} style={{ gridColumn: r.col, gridRow: r.row } as CSSProperties}
+        onFocusCapture={() => { if (cur !== k) jump(k + 1, true) }}>
+        <div className="bp-region__paper">
+          {isCover ? (
+            <p className="bp-label bp-cover__label"><span className="bp-no">{r.no}</span>{settings.homeHeroTitle}{rev ? ` / ${rev}` : ''}<span className="bp-ref" aria-hidden="true">{ref}</span></p>
+          ) : (
+            <div className="bp-region__head">
+              <span className="bp-no" aria-hidden="true">{r.no}</span>
+              <h2 id={`${r.id}-h`} tabIndex={-1}>{titles[r.id]}</h2>
+              <span className="bp-ref" aria-hidden="true">{ref}</span>
+            </div>
+          )}
+          {isCover ? coverBody : bodies[r.id]}
+          {r.id === 'bp-now' && member && <div className="bp-region__extra"><RoomNowCard /></div>}
+        </div>
+      </section>
+    )
+  }
+
   return (
-    <main className="bp-scroll bp-master theme-home" ref={root} data-cam="" data-motion="on" onPointerMove={onPointerMove} onPointerLeave={onPointerLeave}>
+    <main className="bp-scroll bp-master theme-home" ref={root} data-cam="" data-motion="on" style={{ '--bp-seg': REGIONS.length + 1 } as CSSProperties} onPointerMove={onPointerMove} onPointerLeave={onPointerLeave}>
       <div className="bp-paper" aria-hidden="true"><i className="bp-paper__fine" /><i className="bp-paper__coarse" /></div>
       <div className="bp-cross" ref={cross} aria-hidden="true"><i className="bp-cross__v" /><i className="bp-cross__h" /><span ref={readout} /></div>
       <div className="bp-runway" ref={runway}>
@@ -623,43 +649,25 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
                 })}
               </svg>
 
-              {REGIONS.map((r, k) => {
-                const isCover = k === 0
-                const ref = refOf(g.rects[k], g)
-                return (
-                  <section key={r.id} id={r.id} data-fs-section="" data-cur={cur === k ? '' : undefined} className={`bp-region ${isCover ? 'bp-region--cover' : ''}`} aria-labelledby={`${r.id}-h`} style={{ gridColumn: r.col, gridRow: r.row } as CSSProperties}
-                    onFocusCapture={() => { if (cur !== k) jump(k + 1, true) }}>
-                    <div className="bp-region__paper">
-                      {isCover ? (
-                        <p className="bp-label bp-cover__label"><span className="bp-no">{r.no}</span>{settings.homeHeroTitle}{rev ? ` / ${rev}` : ''}<span className="bp-ref" aria-hidden="true">{ref}</span></p>
-                      ) : (
-                        <div className="bp-region__head">
-                          <span className="bp-no" aria-hidden="true">{r.no}</span>
-                          <h2 id={`${r.id}-h`} tabIndex={-1}>{titles[r.id]}</h2>
-                          <span className="bp-ref" aria-hidden="true">{ref}</span>
-                        </div>
-                      )}
-                      {isCover ? coverBody : bodies[r.id]}
-                      {r.id === 'bp-now' && member && <div className="bp-region__extra"><RoomNowCard /></div>}
-                    </div>
-                  </section>
-                )
-              })}
+              {REGIONS.map((r, k) => r.id === 'bp-notes' ? null : renderRegion(r, k))}
 
-              <div className="bp-board__tb">
-                <svg className="bp-stamp bp-stamp--master" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
-                  <defs><path id="bp-ring-m" d="M100 100m-78 0a78 78 0 1 1 156 0a78 78 0 1 1-156 0" /></defs>
-                  <circle cx="100" cy="100" r="94" /><circle cx="100" cy="100" r="62" />
-                  <text><textPath href="#bp-ring-m" startOffset="0">COM’S · SINCE {FOUNDED_YEAR} · COM’S · SINCE {FOUNDED_YEAR} ·</textPath></text>
-                  <text className="bp-stamp__core" x="100" y="108" textAnchor="middle">{recruit.label}</text>
-                </svg>
-                <TitleBlockView tb={tbMaster} project="COM’s" />
+              <div className={notes ? 'bp-cell' : 'bp-board__tb'}>
+                {notes && renderRegion(REGIONS[REGIONS.length - 1], REGIONS.length - 1)}
+                <div className={notes ? 'bp-board__tb bp-board__tb--in' : 'bp-tbwrap'}>
+                  <svg className="bp-stamp bp-stamp--master" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+                    <defs><path id="bp-ring-m" d="M100 100m-78 0a78 78 0 1 1 156 0a78 78 0 1 1-156 0" /></defs>
+                    <circle cx="100" cy="100" r="94" /><circle cx="100" cy="100" r="62" />
+                    <text><textPath href="#bp-ring-m" startOffset="0">COM’S · SINCE {FOUNDED_YEAR} · COM’S · SINCE {FOUNDED_YEAR} ·</textPath></text>
+                    <text className="bp-stamp__core" x="100" y="108" textAnchor="middle">{recruit.label}</text>
+                  </svg>
+                  <TitleBlockView tb={tbMaster} project="COM’s" approved={blocks.sponsors ? <Approved blocks={blocks} /> : undefined} />
+                </div>
               </div>
             </div>
           </div>
 
           <aside className="bp-hud" aria-label="도면 위치">
-            <p className="bp-hud__ref" aria-hidden="true"><b>{cur >= 0 ? regionOf(cur).no : 'A-00 – A-06'}</b> {cur >= 0 ? `${regionOf(cur).label} · ${refOf(g.rects[cur], g)}` : '전체 도면'}</p>
+            <p className="bp-hud__ref" aria-hidden="true"><b>{cur >= 0 ? regionOf(cur).no : `A-00 – ${REGIONS[REGIONS.length - 1].no}`}</b> {cur >= 0 ? `${regionOf(cur).label} · ${refOf(g.rects[cur], g)}` : '전체 도면'}</p>
             <div className="bp-keymap" style={{ aspectRatio: `${g.W} / ${g.H}` }}>
               <button type="button" className="bp-keymap__all" aria-label="전체 도면 보기" aria-current={cur === -1 ? 'true' : undefined} onClick={() => jump(0)} />
               {REGIONS.map((r, k) => (

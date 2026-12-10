@@ -212,3 +212,41 @@ test('with dated items the schedule is drawn to scale on a real date axis', asyn
   expect(left[1]).toBeCloseTo(((Date.parse('2026-10-31') - Date.parse('2026-09-01')) / span) * 100, 1)
   expect(left[2]).toBeCloseTo(100, 1)
 })
+
+// The kit's optional blocks: present -> one more region (A-07, revision history, notes, reference photos) and sponsors in the title block;
+// absent -> nothing of them in the DOM and the key plan keeps its seven cells.
+const BLOCKS = {
+  '**/api/albums': [{ id: 7, title: '봄 MT', description: null, activityId: null, publicAlbum: true, photoCount: 12, coverPhotoId: 71, createdAt: '2026-04-01T00:00:00Z', groupId: null, groupName: null, eventDate: '2026-04-01' }],
+  '**/api/records': { records: [{ id: 1, title: '교내 해커톤 대상', category: 'HACKATHON', awardedOn: '2026-05-01', award: '대상', medal: 'GOLD', members: [], status: 'APPROVED' }], stats: { total: 4, thisYear: 1, gold: 1, silver: 0, bronze: 0 } },
+  '**/api/cohorts': [{ generation: '19기', year: 2019, members: 8, projects: 1, studyGroups: 0, events: null, awards: 0, hasCover: false, coverRev: null, summary: null }, { generation: '60기', year: 2026, members: 20, projects: 2, studyGroups: 1, events: 3, awards: 1, hasCover: false, coverRev: null, summary: null }],
+  '**/api/hackathon/events': [{ id: 3, title: '2026 가을 해커톤', year: 2026, semester: 2, open: true, allowGuestReviews: false, startsAt: null, endsAt: null, status: 'IN_PROGRESS', resultsPublished: false, theme: 'x', projectCount: 2 }],
+  '**/api/sponsors': [{ id: 1, name: '골드', color: null, description: null, sortOrder: 0, sponsors: [{ id: 9, name: 'ACME 후원', tierId: 1, logoUrl: null, linkUrl: 'https://acme.example', description: null, sinceDate: null, untilDate: null, anonymous: false }] }],
+  '**/api/notices': [{ id: 5, title: '정기 모임 안내', content: 'x', createdAt: '2026-12-01T09:00:00', pinned: true }],
+}
+
+test('with the optional blocks present the sheet gains a revision-history region, notes, photos and sponsors', async ({ page }) => {
+  await setup(page)
+  for (const [url, json] of Object.entries(BLOCKS)) await page.route(url, (route) => route.fulfill({ json }))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.bp-region')).toHaveCount(8)
+  await expect(page.locator('#bp-notes')).toBeAttached()
+  await expect(page.locator('.bp-keymap button:not(.bp-keymap__all)')).toHaveCount(8)
+  await expect(page.locator('#bp-notes .bp-revs tbody tr')).toHaveCount(3)
+  await expect(page.locator('#bp-notes .bp-revs')).toContainText('19기부터 60기까지')
+  await expect(page.locator('#bp-notes .bp-revs')).toContainText('2026 가을 해커톤')
+  await expect(page.locator('#bp-notes .bp-gnotes li')).toHaveCount(1)
+  await expect(page.locator('#bp-notes .bp-refphotos img')).toHaveAttribute('src', /\/api\/albums\/photos\/71\/thumb/)
+  await expect(page.locator('.bp-tb__approved')).toContainText('ACME 후원')
+})
+
+test('with every optional block empty none of them is in the DOM and the key plan keeps seven cells', async ({ page }) => {
+  await setup(page)
+  for (const url of Object.keys(BLOCKS)) await page.route(url, (route) => route.fulfill({ json: url.includes('records') ? { records: [], stats: { total: 0, thisYear: 0, gold: 0, silver: 0, bronze: 0 } } : [] }))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.bp-scroll h1')).toBeVisible()
+  await expect(page.locator('.bp-region')).toHaveCount(7)
+  await expect(page.locator('#bp-notes, .bp-revs, .bp-gnotes, .bp-refphotos, .bp-tb__approved')).toHaveCount(0)
+  await expect(page.locator('.bp-keymap button:not(.bp-keymap__all)')).toHaveCount(7)
+})

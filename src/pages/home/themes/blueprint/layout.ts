@@ -12,6 +12,11 @@ export const REGIONS = [
   { id: 'bp-join', no: 'A-06', label: '가입', col: 2, row: 2 },
 ] as const
 
+/** The eighth cell, under the cover: revision history, notes and reference photos. A region only when the home has that data. */
+export const NOTES_REGION = { id: 'bp-notes', no: 'A-07', label: '개정', col: 1, row: 2 } as const
+export type Region = (typeof REGIONS)[number] | typeof NOTES_REGION
+export const regionsFor = (notes: boolean): readonly Region[] => (notes ? [...REGIONS, NOTES_REGION] : REGIONS)
+
 export type Rect = { x: number; y: number; w: number; h: number }
 export type Geo = { W: number; H: number; rects: Rect[] }
 
@@ -23,7 +28,7 @@ const ROWS = [720, 640]
 export const NOMINAL: Geo = {
   W: PAD * 2 + COL * 4 + GAP * 3,
   H: PAD * 2 + ROWS[0] + ROWS[1] + GAP,
-  rects: REGIONS.map((r) => ({
+  rects: [...REGIONS, NOTES_REGION].map((r) => ({
     x: PAD + (r.col - 1) * (COL + GAP),
     y: PAD + ROWS.slice(0, r.row - 1).reduce((n, h) => n + h + GAP, 0),
     w: COL,
