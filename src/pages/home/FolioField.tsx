@@ -16,7 +16,7 @@ const SCENES: Record<string, Scene> = {
   'fs-learn': { dens: 0.35, bright: 0.14, pulse: 0.15, lx: 0.5, ly: 0.45, light: 0.35 },
   'fs-join': { dens: 1, bright: 0.95, pulse: 1.1, lx: 0.5, ly: 0.8, light: 1 },
 }
-const SCENE_ORDER = ['.fs-opening', '.fs-figures', '#fs-now', '#fs-club', '#fs-try', '#fs-learn', '#fs-join']
+const SCENE_ORDER = ['.fs-opening', '.fs-feature, .fs-figures', '#fs-now', '#fs-club', '#fs-try', '#fs-learn', '#fs-join']
 const SCENE_KEYS = ['hero', 'figures', 'fs-now', 'fs-club', 'fs-try', 'fs-learn', 'fs-join']
 
 type Rgb = [number, number, number]

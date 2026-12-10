@@ -193,10 +193,10 @@ test('with a guest-shaped response (undated items, no notice) every block is dra
   // 02: project mix bars are proportional to the real counts (2 websites, 1 game).
   const widths = await page.locator('#fs-club .fs-mix__bar i').evaluateAll((els) => els.map((el) => Number(el.style.flexGrow)))
   expect(widths).toEqual([2, 1])
-  // 01: no notice, so two cells (recruiting, live) and each has text; one board never reads as a stretched single cell.
+  // 01 (B): the recruitment state is the one small cell next to the two large cards, and it has text.
   const cells = page.locator('#fs-now .fs-board > li')
-  await expect(cells).toHaveCount(2)
-  await expect(page.locator('#fs-now .fs-board')).toHaveAttribute('data-n', '2')
+  await expect(cells).toHaveCount(1)
+  await expect(page.locator('#fs-now .fs-board')).toHaveAttribute('data-n', '1')
   for (const text of await cells.allInnerTexts()) expect(text.trim().length).toBeGreaterThan(5)
   // 02: every project is a card; cards in one row have equal height and their footers line up.
   const cards = await page.locator('#fs-club .fs-card').evaluateAll((els) => els.map((el) => { const b = el.getBoundingClientRect(); const m = el.querySelector('.fs-card__meta').getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height), Math.round(m.bottom)] }))
@@ -345,4 +345,21 @@ test('phone: two status chips, two works, and a short judge example with a way i
   await expect(page.locator('.fs-card')).toHaveCount(2)
   await expect(page.locator('.fs-judge__open').getByRole('link', { name: '문제 열기' })).toBeVisible()
   await expect(page.locator('.fs-cases')).toHaveCount(0)
+})
+
+test('B: the first block after the opening shows the current activity and a member work large; the numbers are a quiet row', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  const items = page.locator('.fs-feature__item')
+  await expect(items).toHaveCount(2)
+  await expect(items.nth(0)).toContainText(TIMELINE[1].title)
+  await expect(items.nth(0)).toContainText('진행 중')
+  await expect(items.nth(1)).toContainText('프로젝트')
+  const sizes = await page.evaluate(() => ({ title: parseFloat(getComputedStyle(document.querySelector('.fs-feature__title')).fontSize), n: parseFloat(getComputedStyle(document.querySelector('.fs-figures__n')).fontSize) }))
+  expect(sizes.title).toBeGreaterThan(sizes.n)
+  expect(sizes.n).toBeLessThanOrEqual(64)
+  // Feature comes before the numbers in reading order.
+  const order = await page.evaluate(() => document.querySelector('.fs-feature').compareDocumentPosition(document.querySelector('.fs-figures')) & Node.DOCUMENT_POSITION_FOLLOWING)
+  expect(order).toBeTruthy()
 })

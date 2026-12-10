@@ -190,6 +190,13 @@ export default function FolioScroll({ member, settings, activity, recentActivity
   ]
 
   const ctfList = Array.isArray(ctf.data) ? ctf.data : []
+  // The first screen after the opening is what the club is doing now: one current activity and one member work, both from real data.
+  const liveNow = liveRows[0]
+  const nowItem = liveNow
+    ? { title: liveNow.title, tag: STATUS_LABEL.live, meta: [liveNow.kind, liveNow.when].filter(Boolean).join(' · '), to: '/activities' }
+    : activity ? { title: activity.title, tag: activity.live ? STATUS_LABEL.live : activity.days === 0 ? '오늘' : `D-${activity.days}`, meta: summary.term, to: '/activities#act-upcoming' } : null
+  const featuredWork = ([...allProjects] as typeof projectRows).sort((a, b) => (b.images?.length ? 1 : 0) - (a.images?.length ? 1 : 0) || (Number((b as { viewCount?: number }).viewCount) || 0) - (Number((a as { viewCount?: number }).viewCount) || 0))[0]
+  const featuredImage = projectImageHref(featuredWork?.images?.[0]?.url)
   const tracks = STUDIES.map((study) => ({ id: study.id, title: study.title, chapters: studyOutline[study.id]?.length ?? 0 }))
   // Each number comes from its own source; a number that is not available yet or not at all is left out of the band.
   const smap = studyMap()
@@ -285,7 +292,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
       root.current.style.setProperty('--lx', ((event.clientX / window.innerWidth - 0.5) * 2).toFixed(2))
       root.current.style.setProperty('--ly', ((event.clientY / window.innerHeight - 0.4) * 2).toFixed(2))
     }
-    const card = (event.target as Element).closest<HTMLElement>('.fs-card, .fs-board a, .fs-readout > div, .fs-figures a, .fs-facts > div')
+    const card = (event.target as Element).closest<HTMLElement>('.fs-card, .fs-board a, .fs-readout > div, .fs-figures a, .fs-facts > div, .fs-feature__item')
     if (!card) return
     const box = card.getBoundingClientRect()
     card.style.setProperty('--mx', `${Math.round(event.clientX - box.left)}px`)
@@ -344,7 +351,44 @@ export default function FolioScroll({ member, settings, activity, recentActivity
       </nav>
 
       <div className="fs-scroll__inner">
-        <ul className="fs-figures" aria-label="COM’s에서 할 수 있는 것">
+        {member && <RoomNowCard />}
+
+        <section {...attrs('fs-now')} aria-labelledby="fs-now-h">
+          <Rule />
+          <div className="fs-head"><p className="fs-label" aria-hidden="true"><Count to={1} run={motion && inView('fs-now')} pad={2} /></p><h2 id="fs-now-h" tabIndex={-1}>지금</h2></div>
+          <div className="fs-feature">
+            {nowItem && (
+              <Link className="fs-feature__item" to={nowItem.to}>
+                <span className="fs-label">지금 하는 일</span>
+                <b className="fs-feature__tag">{nowItem.tag}</b>
+                <strong className="fs-feature__title">{nowItem.title}</strong>
+                {nowItem.meta && <small>{nowItem.meta}</small>}
+                <ArrowRight size={20} aria-hidden="true" />
+              </Link>
+            )}
+            {featuredWork && (
+              <Link className="fs-feature__item fs-feature__work" to={`/apps/${featuredWork.id}`}>
+                {featuredImage && <img src={featuredImage} alt="" loading="lazy" decoding="async" width={640} height={400} />}
+                <span className="fs-label">부원 작품{featuredWork.madeBy ? ` · ${featuredWork.madeBy}` : ''}</span>
+                <strong className="fs-feature__title">{featuredWork.title}</strong>
+                {featuredWork.description && <small>{featuredWork.description}</small>}
+                <ArrowRight size={20} aria-hidden="true" />
+              </Link>
+            )}
+            <ul className="fs-board" data-n={1}>
+              {board.slice(0, 1).map((item) => (
+                <li key={item.key}>
+                  <Link to={item.to}>
+                    <span className="fs-label">{item.label}</span>
+                    <strong>{item.value}</strong>
+                    {item.meta && <small>{item.meta}</small>}
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <ul className="fs-figures" aria-label="COM’s에서 할 수 있는 것">
           {figures.map((f) => (
             <li key={f.key} data-pending={f.value === null ? '' : undefined} aria-hidden={f.value === null ? true : undefined}>
               <Link to={f.to} tabIndex={f.value === null ? -1 : undefined}>
@@ -354,24 +398,6 @@ export default function FolioScroll({ member, settings, activity, recentActivity
               </Link>
             </li>
           ))}
-        </ul>
-
-        {member && <RoomNowCard />}
-
-        <section {...attrs('fs-now')} aria-labelledby="fs-now-h">
-          <Rule />
-          <div className="fs-head"><p className="fs-label" aria-hidden="true"><Count to={1} run={motion && inView('fs-now')} pad={2} /></p><h2 id="fs-now-h" tabIndex={-1}>지금</h2></div>
-          <ul className="fs-board" data-n={board.length}>
-            {board.map((item) => (
-              <li key={item.key}>
-                <Link to={item.to}>
-                  <span className="fs-label">{item.label}</span>
-                  <strong>{item.value}</strong>
-                  {item.meta && <small>{item.meta}</small>}
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
           </ul>
         </section>
 

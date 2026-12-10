@@ -2447,3 +2447,171 @@
 		width: 3.5rem;
 	}
 }
+
+/* ---- v6 B: what the club is doing now comes first, large; the four numbers become a quiet row beneath. ---- */
+.fs-feature {
+	display: grid;
+	grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+	gap: 1rem;
+	padding-block: clamp(2.5rem, 7vh, 5rem) 0;
+}
+
+.fs-feature__item {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	min-height: clamp(15rem, 34vh, 22rem);
+	padding: clamp(1.5rem, 3vw, 2.5rem);
+	overflow: hidden;
+	border-radius: 18px;
+	background: var(--fs-panel), var(--fs-solid);
+	box-shadow: 0 0 0 1px var(--fs-edge), var(--fs-lift);
+	color: var(--app-text);
+	text-decoration: none;
+}
+
+.fs-feature__item::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
+	opacity: 0;
+	background: radial-gradient(closest-side circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--app-accent) 20%, transparent), transparent 72%);
+	transition: opacity var(--al-dur-2, 200ms) var(--al-ease-out, ease);
+}
+
+@media (hover: hover) {
+	.fs-feature__item:hover::before {
+		opacity: 1;
+	}
+}
+
+.fs-feature__item .fs-label {
+	color: var(--app-accent-text);
+}
+
+.fs-feature__tag {
+	align-self: flex-start;
+	padding: 0.2rem 0.65rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--app-accent) 18%, transparent);
+	color: var(--app-accent-text);
+	font-size: 0.8125rem;
+	font-weight: 700;
+}
+
+.fs-feature__title {
+	margin-top: auto;
+	font-size: clamp(2rem, 1.2rem + 3vw, 4.25rem);
+	font-weight: 800;
+	line-height: 1.06;
+	letter-spacing: -0.045em;
+	overflow-wrap: anywhere;
+}
+
+.fs-feature__item small {
+	color: var(--app-muted);
+	font-size: 1rem;
+	line-height: 1.5;
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.fs-feature__item > svg {
+	position: absolute;
+	top: clamp(1.5rem, 3vw, 2.5rem);
+	right: clamp(1.5rem, 3vw, 2.5rem);
+	color: var(--app-accent-text);
+}
+
+.fs-feature__item img {
+	display: block;
+	width: calc(100% + clamp(3rem, 6vw, 5rem));
+	max-width: none;
+	aspect-ratio: 8 / 5;
+	margin: calc(-1 * clamp(1.5rem, 3vw, 2.5rem)) calc(-1 * clamp(1.5rem, 3vw, 2.5rem)) 0.5rem;
+	object-fit: cover;
+}
+
+.fs-figures {
+	padding-block: clamp(2rem, 5vh, 3.5rem) clamp(1rem, 3vh, 2rem);
+}
+
+.fs-figures a {
+	padding-top: 1rem;
+}
+
+.fs-figures__n {
+	font-size: clamp(2.5rem, 1.9rem + 1.2vw, 3.5rem);
+	text-shadow: none;
+}
+
+.fs-figures__label {
+	font-size: 1rem;
+}
+
+@media (max-width: 899px) {
+	.fs-feature {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.fs-feature__item {
+		min-height: 13rem;
+	}
+}
+
+/* ---- v7 B: one "지금" scene: the activity and the work large, the recruitment state small beside them, the numbers beneath. ---- */
+.fs-feature {
+	grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr);
+	padding-block: 0;
+}
+
+.fs-feature .fs-board {
+	display: block;
+	max-width: none;
+	border-top: 0;
+}
+
+.fs-feature .fs-board li,
+.fs-feature .fs-board a {
+	height: 100%;
+}
+
+.fs-feature .fs-board a,
+.fs-feature .fs-board li:first-child a {
+	padding: clamp(1.25rem, 2vw, 1.75rem);
+	border-radius: 18px;
+	align-content: space-between;
+}
+
+.fs-feature .fs-board strong {
+	font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.25rem);
+}
+
+#fs-now .fs-figures {
+	margin-top: clamp(1.5rem, 4vh, 3rem);
+}
+
+@media (max-width: 1099px) {
+	.fs-feature {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.fs-feature .fs-board {
+		grid-column: 1 / -1;
+	}
+
+	.fs-feature .fs-board a {
+		min-height: 0;
+	}
+}
+
+@media (max-width: 899px) {
+	.fs-feature {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
