@@ -32,6 +32,7 @@ import {
 import { usePermissions } from '../../contexts/usePermissions'
 import DraftNotice, { DraftConflictNotice } from '../../components/common/DraftNotice'
 import { confirmEditorLeave, useEditorDraft } from '../../hooks/useEditorDraft'
+import { fieldErrorProps } from '../../utils/fieldError'
 import { draftIsStale, draftRevision, draftStorageKey, readDraft } from '../../utils/editorDraft'
 
 type PostEditorProps = {
@@ -64,6 +65,7 @@ function PostEditorForm({ initialPost, onCancel, onSave, user }: PostEditorProps
   const [saving, setSaving] = useState(false)
   const [savingStep, setSavingStep] = useState('')
   const [error, setError] = useState('')
+  const [titleInvalid, setTitleInvalid] = useState(false)
   const editorApiRef = useRef(null)
   // A new post that exists on the server but is not complete yet: its media upload failed
   // part-way. Kept so the next attempt finishes this post instead of creating another one.
@@ -146,7 +148,8 @@ function PostEditorForm({ initialPost, onCancel, onSave, user }: PostEditorProps
 
   const submit = async (e) => {
     e.preventDefault()
-    if (!title.trim()) { setError('제목을 입력해주세요.'); return }
+    if (!title.trim()) { setTitleInvalid(true); setError('제목을 입력해주세요.'); return }
+    setTitleInvalid(false)
     const blocks = editorApiRef.current?.getBlocks() || []
     const hasContent = blocks.some(b => (b.type === 'text' && textContentForSearch(b.content).trim()) || b.type === 'image' || b.type === 'video' || b.type === 'file' || b.type === 'externalEmbed' || b.type === 'poll')
     if (!hasContent) { setError('내용을 입력하거나 사진/영상/첨부파일을 추가해주세요.'); return }
@@ -256,6 +259,7 @@ function PostEditorForm({ initialPost, onCancel, onSave, user }: PostEditorProps
       <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={MAX_TITLE_LENGTH}
         placeholder="제목"
         aria-label="제목"
+        {...fieldErrorProps(titleInvalid && Boolean(error), 'community-compose-error')}
         className="community-compose-title order-1 w-full rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-3 text-base text-[var(--app-text)] outline-none focus:ring-2 focus:ring-[var(--app-accent)]/24 sm:text-sm lg:col-start-1 lg:row-start-1"
       />
 
@@ -282,7 +286,7 @@ function PostEditorForm({ initialPost, onCancel, onSave, user }: PostEditorProps
         />
       </div>
 
-      {error && <p role="alert" className="ui-error community-compose-error order-5 lg:col-start-2">{error}</p>}
+      {error && <p id="community-compose-error" role="alert" className="ui-error community-compose-error order-5 lg:col-start-2">{error}</p>}
       {pendingPost && !saving && (
         <p className="order-5 text-xs font-semibold text-[var(--app-muted)] lg:col-start-2">
           첨부 업로드가 끝나지 않았습니다. &lsquo;글 등록&rsquo;을 다시 누르면 이어서 올리고, 취소하면 등록을 되돌립니다.
