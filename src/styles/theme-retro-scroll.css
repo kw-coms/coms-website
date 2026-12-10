@@ -5,35 +5,6 @@
 
 :root[data-appearance-theme='retro'] {
 	& .rs-scroll {
-		--rs-wall: #147f82;
-		--rs-wall-hi: #229393;
-		--rs-wall-lo: #0b5f63;
-		--rs-face: #dfe3e8;
-		--rs-face-hi: #ffffff;
-		--rs-face-mid: #b9c1cb;
-		--rs-face-lo: #66727f;
-		--rs-edge: #141c26;
-		--rs-field: #f8fafc;
-		--rs-ink: #17263a;
-		--rs-ink-soft: #34485a;
-		--rs-accent: #26539b;
-		--rs-accent-on: #ffffff;
-		--rs-select: #1b3f86;
-		--rs-title: linear-gradient(95deg, #18285d, #2d68b8);
-		--rs-title-off: linear-gradient(95deg, #55616e, #6f7c8a);
-		--rs-title-ink: #ffffff;
-		--rs-ok: #0d6232;
-		--rs-bad: #a51d29;
-		--rs-warn: #8a4a0b;
-		--rs-drop: rgb(0 0 0 / 30%);
-		--rs-glow: #f2fbf9;
-		--rs-word-shadow: #0a3f42;
-		--rs-label: #ffffff;
-		--rs-mono: 'Courier New', Courier, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-		--rs-ui: var(--apple-font-family, system-ui, sans-serif);
-		--rs-raise: inset -1px -1px 0 var(--rs-edge), inset 1px 1px 0 var(--rs-face-hi), inset -2px -2px 0 var(--rs-face-lo), inset 2px 2px 0 var(--rs-face-mid);
-		--rs-sunk: inset 1px 1px 0 var(--rs-face-lo), inset -1px -1px 0 var(--rs-face-hi), inset 2px 2px 0 var(--rs-edge), inset -2px -2px 0 var(--rs-face-mid);
-
 		position: relative;
 		isolation: isolate;
 		min-height: 100vh;
@@ -43,32 +14,6 @@
 		color: var(--rs-ink) !important;
 		font-family: var(--rs-ui);
 		cursor: default;
-	}
-
-	&[data-theme-mode='dark'] .rs-scroll {
-		--rs-wall: #0b2a31;
-		--rs-wall-hi: #12404a;
-		--rs-wall-lo: #06191e;
-		--rs-face: #2a3a47;
-		--rs-face-hi: #5d7588;
-		--rs-face-mid: #3b5061;
-		--rs-face-lo: #162129;
-		--rs-edge: #05090c;
-		--rs-field: #17232c;
-		--rs-ink: #f1f7fc;
-		--rs-ink-soft: #c3d6e4;
-		--rs-accent: #91c6ff;
-		--rs-accent-on: #0b1e33;
-		--rs-select: #2e5f9a;
-		--rs-title: linear-gradient(95deg, #1b3874, #3b7bc8);
-		--rs-title-off: linear-gradient(95deg, #2f3d49, #435463);
-		--rs-title-ink: #f4f9ff;
-		--rs-ok: #7ee7a3;
-		--rs-bad: #ff9a92;
-		--rs-warn: #f0c36a;
-		--rs-drop: rgb(0 0 0 / 55%);
-		--rs-glow: #bfe9ff;
-		--rs-word-shadow: #04141a;
 	}
 
 	&:has(.rs-scroll) body {

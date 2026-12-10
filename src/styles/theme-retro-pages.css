@@ -1,0 +1,323 @@
+/* The rest of the site under the retro theme: the same desktop as the scroll home (theme-retro-scroll.css). Pages are windows on the
+   teal wallpaper; the global header is the menu bar; controls keep the bevels of site-theme-layouts.css. Only theme-scoped CSS on
+   existing class hooks; no component is changed. Light and dark are two designs of one system. */
+
+:root[data-appearance-theme='retro'] {
+	--rs-wall: #147f82;
+	--rs-wall-hi: #229393;
+	--rs-wall-lo: #0b5f63;
+	--rs-face: #dfe3e8;
+	--rs-face-hi: #ffffff;
+	--rs-face-mid: #b9c1cb;
+	--rs-face-lo: #66727f;
+	--rs-edge: #141c26;
+	--rs-field: #f8fafc;
+	--rs-ink: #17263a;
+	--rs-ink-soft: #34485a;
+	--rs-accent: #26539b;
+	--rs-accent-on: #ffffff;
+	--rs-select: #1b3f86;
+	--rs-title: linear-gradient(95deg, #18285d, #2d68b8);
+	--rs-title-off: linear-gradient(95deg, #55616e, #6f7c8a);
+	--rs-title-ink: #ffffff;
+	--rs-ok: #0d6232;
+	--rs-bad: #a51d29;
+	--rs-warn: #8a4a0b;
+	--rs-drop: rgb(0 0 0 / 30%);
+	--rs-glow: #f2fbf9;
+	--rs-word-shadow: #0a3f42;
+	--rs-label: #ffffff;
+	--rs-mono: 'Courier New', Courier, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+	--rs-ui: var(--apple-font-family, system-ui, sans-serif);
+	--rs-raise: inset -1px -1px 0 var(--rs-edge), inset 1px 1px 0 var(--rs-face-hi), inset -2px -2px 0 var(--rs-face-lo), inset 2px 2px 0 var(--rs-face-mid);
+	--rs-sunk: inset 1px 1px 0 var(--rs-face-lo), inset -1px -1px 0 var(--rs-face-hi), inset 2px 2px 0 var(--rs-edge), inset -2px -2px 0 var(--rs-face-mid);
+
+	--rs-dot: rgb(255 255 255 / 6%);
+	--rs-field-line: color-mix(in srgb, var(--rs-ink) 18%, transparent);
+}
+
+:root[data-appearance-theme='retro'][data-theme-mode='dark'] {
+
+	--rs-wall: #0b2a31;
+	--rs-wall-hi: #12404a;
+	--rs-wall-lo: #06191e;
+	--rs-face: #2a3a47;
+	--rs-face-hi: #5d7588;
+	--rs-face-mid: #3b5061;
+	--rs-face-lo: #162129;
+	--rs-edge: #05090c;
+	--rs-field: #17232c;
+	--rs-ink: #f1f7fc;
+	--rs-ink-soft: #c3d6e4;
+	--rs-accent: #91c6ff;
+	--rs-accent-on: #0b1e33;
+	--rs-select: #2e5f9a;
+	--rs-title: linear-gradient(95deg, #1b3874, #3b7bc8);
+	--rs-title-off: linear-gradient(95deg, #2f3d49, #435463);
+	--rs-title-ink: #f4f9ff;
+	--rs-ok: #7ee7a3;
+	--rs-bad: #ff9a92;
+	--rs-warn: #f0c36a;
+	--rs-drop: rgb(0 0 0 / 55%);
+	--rs-glow: #bfe9ff;
+	--rs-word-shadow: #04141a;
+		--rs-dot: rgb(255 255 255 / 3.5%);
+}
+
+:root[data-appearance-theme='retro'] {
+	/* ------------------------------------------------------------------ wallpaper */
+	& body {
+		background:
+			repeating-conic-gradient(var(--rs-dot) 0 25%, transparent 0 50%) 0 0 / 4px 4px,
+			linear-gradient(180deg, var(--rs-wall-hi) 0, var(--rs-wall) 42vh, var(--rs-wall) 100%);
+		background-color: var(--rs-wall);
+	}
+
+	/* Pages that hold a framed window sit on the wallpaper; pages that paint straight onto the page keep a window-coloured surface. */
+	& :is(.apple-route:has(.apple-page-shell-main), .site-page:has(> .site-page-inner), .study-hub:has(> .study-hub-inner), .judge-zone:has(.ex-container)) {
+		background: transparent !important;
+	}
+
+	& .apple-route .coms-page-backdrop,
+	& .apple-route .home-hero-surface {
+		display: none;
+	}
+
+	/* ------------------------------------------------------------------ the window: a title bar painted into the top border */
+	& :is(.site-page-inner, .study-hub-inner, .apple-route > .apple-page-shell-main > .page-transition, .judge-zone .ex-container) {
+		--rp-bar: 32px;
+		position: relative;
+		margin-block: calc(var(--rp-bar) + 14px) 28px !important;
+		border: 3px solid transparent;
+		border-top-width: var(--rp-bar);
+		background:
+			var(--rs-title) border-box 3px 3px / calc(100% - 6px) calc(var(--rp-bar) - 3px) no-repeat,
+			linear-gradient(var(--rs-field), var(--rs-field)) padding-box,
+			var(--rs-face) border-box !important;
+		box-shadow: 0 0 0 1px var(--rs-edge), 8px 8px 0 var(--rs-drop);
+		color: var(--rs-ink);
+		box-sizing: border-box;
+	}
+
+	& :is(.site-page-inner, .study-hub-inner, .apple-route > .apple-page-shell-main > .page-transition, .judge-zone .ex-container)::before {
+		content: 'COM’s 탐색기';
+		position: absolute;
+		top: calc(var(--rp-bar) * -1 + 3px);
+		left: 10px;
+		z-index: 1;
+		display: block;
+		height: calc(var(--rp-bar) - 3px);
+		line-height: calc(var(--rp-bar) - 3px);
+		color: var(--rs-title-ink);
+		font: 800 0.875rem/calc(var(--rp-bar) - 3px) var(--rs-ui);
+		letter-spacing: 0.01em;
+		pointer-events: none;
+	}
+}
+
+:root[data-appearance-theme='retro'] {
+	/* ------------------------------------------------------------------ inside a window: heads sit on the window face, not the wallpaper */
+	& :is(.site-page-inner, .study-hub-inner, .apple-page-shell-main .page-transition, .judge-zone .ex-container)
+		:is(.page-heading, .site-head, .act-term-head, .apple-board-hero, .study-hub-head) {
+		background: transparent !important;
+		border: 0;
+		box-shadow: none;
+		color: var(--rs-ink);
+	}
+
+	& :is(.site-page-inner, .study-hub-inner, .apple-page-shell-main .page-transition, .judge-zone .ex-container)
+		:is(h1, h2, h3, .page-title, .site-head-lead, .page-crumb, .site-head-eyebrow, .apple-eyebrow) {
+		color: var(--rs-ink);
+	}
+
+	/* ------------------------------------------------------------------ menu bar */
+	& .apple-global-nav .apple-topbar {
+		background: var(--rs-face) !important;
+		border-bottom: 0 !important;
+		box-shadow: 0 2px 0 var(--rs-edge), inset 0 1px 0 var(--rs-face-hi), inset 0 -2px 0 var(--rs-face-mid) !important;
+		color: var(--rs-ink);
+	}
+
+	& .apple-global-nav :is(.nav-group-btn, .nav-search, .nav-m-login, .apple-global-nav-brand) {
+		color: var(--rs-ink);
+		font-family: var(--rs-ui);
+	}
+
+	& .apple-global-nav .nav-group-btn {
+		background: transparent;
+		border: 0;
+		box-shadow: none;
+		border-radius: 0;
+	}
+
+	& .apple-global-nav .nav-group-btn:hover,
+	& .apple-global-nav .nav-group-btn[aria-expanded='true'] {
+		background: var(--rs-select);
+		color: var(--rs-accent-on);
+	}
+
+	& .apple-global-nav .nav-group-btn[data-active='true'] {
+		box-shadow: var(--rs-sunk);
+		background: var(--rs-face);
+		color: var(--rs-ink);
+	}
+
+	& .apple-global-nav .nav-search {
+		background: var(--rs-field);
+		box-shadow: var(--rs-sunk);
+		border: 0;
+		border-radius: 0;
+	}
+
+	& .apple-global-nav .nav-m-login {
+		background: var(--rs-face);
+		color: var(--rs-ink);
+		border: 0;
+		border-radius: 0;
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge);
+		font-weight: 800;
+	}
+
+	/* ------------------------------------------------------------------ footer: the taskbar and the folder tree under the desktop */
+	& .apple-footer-surface {
+		position: relative;
+		z-index: 2;
+		background: var(--rs-face) !important;
+		border-top: 0 !important;
+		box-shadow: 0 -2px 0 var(--rs-edge), inset 0 2px 0 var(--rs-face-hi);
+		color: var(--rs-ink);
+	}
+
+	& .apple-footer-surface :is(p, span, a, li, .coms-footer-link, .apple-footer-note) {
+		color: var(--rs-ink-soft);
+	}
+
+	& .apple-footer-surface .apple-footer-directory {
+		background: transparent !important;
+		gap: 1rem;
+	}
+
+	& .apple-footer-surface .apple-footer-directory > div {
+		border: 0;
+		border-radius: 0;
+		background: var(--rs-field);
+		box-shadow: 0 0 0 1px var(--rs-edge), 4px 4px 0 var(--rs-drop);
+		padding: 0.7rem;
+	}
+
+	& .apple-footer-surface .apple-footer-directory h3 {
+		margin: -0.7rem -0.7rem 0.55rem;
+		padding: 0.3rem 0.7rem;
+		border: 0;
+		background: var(--rs-title);
+		color: var(--rs-title-ink) !important;
+		font: 800 0.8125rem/1.4 var(--rs-ui);
+	}
+
+	& .apple-footer-surface :is(.appearance-actions > button, .appearance-popover) {
+		border: 0;
+		border-radius: 0;
+		background: var(--rs-face);
+		color: var(--rs-ink);
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge);
+	}
+}
+
+:root[data-appearance-theme='retro'] {
+	/* ------------------------------------------------------------------ inside windows: padding, fields, buttons, panels, tables */
+	& :is(.site-page-inner, .study-hub-inner, .apple-route > .apple-page-shell-main > .page-transition) {
+		padding: clamp(0.9rem, 2.4vw, 1.6rem) !important;
+	}
+
+	& .coms-inner-page :is(.ui-field, input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select):not(:is(.cm-editor, .ex-editor, .authoring-code, .ex-zone) *) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background-color: var(--rs-field) !important;
+		color: var(--rs-ink);
+		box-shadow: var(--rs-sunk) !important;
+	}
+
+	& .coms-inner-page :is(.ui-field, input, textarea, select):focus-visible {
+		outline: 2px dotted var(--rs-ink);
+		outline-offset: 2px;
+	}
+
+	& .coms-inner-page :is(.ui-btn, .apple-action-secondary, .apple-action-primary, button.nav-chip, .apps-chip):not(:is(.cm-editor, .ex-editor, .authoring-code) *) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: var(--rs-face);
+		color: var(--rs-ink);
+		font-family: var(--rs-ui);
+		font-weight: 800;
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge) !important;
+		transform: none !important;
+	}
+
+	& .coms-inner-page :is(.ui-btn--primary, .apple-action-primary) {
+		background: var(--rs-select);
+		color: var(--rs-accent-on);
+		box-shadow: inset 1px 1px 0 rgb(255 255 255 / 40%), inset -1px -1px 0 rgb(0 0 0 / 45%), 0 0 0 1px var(--rs-edge) !important;
+	}
+
+	& .coms-inner-page :is(.ui-btn, .apple-action-secondary, .apple-action-primary):active:not(:disabled) {
+		box-shadow: var(--rs-sunk), 0 0 0 1px var(--rs-edge) !important;
+	}
+
+	& .coms-inner-page :is(.apple-product-panel, .apple-soft-panel, .coms-card, .study-card, .act-card, .ui-empty, .judge-challenge, .algorithm-card, .site-stats) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: var(--rs-face) !important;
+		color: var(--rs-ink);
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge), 4px 4px 0 var(--rs-drop) !important;
+	}
+
+	& .coms-inner-page :is(.apple-product-panel, .apple-soft-panel, .coms-card, .study-card):hover {
+		transform: translate(-1px, -1px);
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge), 6px 6px 0 var(--rs-drop) !important;
+	}
+
+	/* app cards keep their own navy title row from site-theme-layouts.css; tint it with the retro title colours */
+	& .apps-directory .app-card-showcase {
+		--retro-card-title: var(--rs-select);
+	}
+
+	& .coms-inner-page :is(table, .apple-table) {
+		border-collapse: separate;
+		border-spacing: 0;
+		background: var(--rs-field);
+		box-shadow: var(--rs-sunk);
+	}
+
+	& .coms-inner-page :is(.apple-table thead th, .judge-table-head) {
+		background: var(--rs-face);
+		color: var(--rs-ink);
+		box-shadow: var(--rs-raise);
+	}
+
+	& .coms-inner-page .judge-table {
+		background: var(--rs-field);
+		box-shadow: var(--rs-sunk);
+		border: 0;
+		border-radius: 0;
+	}
+
+	& .coms-inner-page .judge-table-item {
+		border-radius: 0;
+	}
+
+	& .coms-inner-page .judge-table-item:hover {
+		background: var(--rs-select);
+		color: var(--rs-accent-on);
+	}
+
+	& .coms-inner-page .judge-table-item:hover * {
+		color: inherit;
+	}
+}
+
+:root[data-appearance-theme='retro'] {
+	& .apps-directory .apps-group-head,
+	& .apps-directory .apps-group-head :is(h2, span) {
+		color: #1d2632 !important;
+	}
+}
