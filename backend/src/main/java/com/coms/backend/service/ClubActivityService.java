@@ -396,7 +396,8 @@ public class ClubActivityService {
                     activity.setImageMimeType(null);
                     activity.setImageSize(null);
                 });
-        storageService.delete(image.getStoredName());
+        // Only once the rows are gone for good: a rollback brings them back, pointing at this file.
+        RecordFiles.deleteAfterCommit(storageService, List.of(image.getStoredName()));
         imageRepository.delete(image);
     }
 
@@ -447,7 +448,7 @@ public class ClubActivityService {
         if (!file.getClubActivityId().equals(id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        storageService.delete(file.getStoredName());
+        RecordFiles.deleteAfterCommit(storageService, List.of(file.getStoredName()));
         fileRepository.delete(file);
     }
 
@@ -490,17 +491,13 @@ public class ClubActivityService {
     @PreAuthorize("@perm.has(authentication,'ACTIVITY_WRITE')")
     public void delete(Long id) {
         ClubActivity activity = get(id);
-        for (ClubActivityImage image : imageRepository.findByClubActivityIdOrderByPositionAsc(id)) {
-            storageService.delete(image.getStoredName());
-        }
-        for (ClubActivityFile file : fileRepository.findByClubActivityIdOrderByPositionAsc(id)) {
-            storageService.delete(file.getStoredName());
-        }
+        List<String> storedNames = new ArrayList<>();
+        imageRepository.findByClubActivityIdOrderByPositionAsc(id).forEach(image -> storedNames.add(image.getStoredName()));
+        fileRepository.findByClubActivityIdOrderByPositionAsc(id).forEach(file -> storedNames.add(file.getStoredName()));
+        storedNames.add(activity.getImageStoredName());
+        RecordFiles.deleteAfterCommit(storageService, storedNames);
         imageRepository.deleteByClubActivityId(id);
         fileRepository.deleteByClubActivityId(id);
-        if (activity.getImageStoredName() != null) {
-            storageService.delete(activity.getImageStoredName());
-        }
         repository.delete(activity);
     }
 
