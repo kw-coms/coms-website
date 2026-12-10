@@ -56,7 +56,7 @@ sudo chown root:101  ctf-digests.json    && sudo chmod 0640 ctf-digests.json   #
 node scripts/export-server-answers.mjs <출력 디렉터리> [git-ref=origin/main]
 ```
 
-`ctf-digests.json`, `answers.json`, `case-gens-ref/`를 모드 0600(디렉터리 0700)으로 만들고 개수만 출력합니다. 서버로 옮긴 뒤 위 권한 절의 모드대로 맞춥니다.
+**이 변경이 병합된 뒤에는 기본값 `origin/main`에 자료가 없으므로**, 병합 이전 커밋을 ref로 줘야 합니다(예: 병합 커밋의 첫 번째 부모 `git rev-parse <병합 커밋>^1`). 자료가 없는 ref는 아무것도 쓰지 않고 이유를 알려 주며 종료합니다. 자료가 있으면 `ctf-digests.json`, `answers.json`, `case-gens-ref/`를 모드 0600(디렉터리 0700)으로 만들고 개수만 출력합니다. 서버로 옮긴 뒤 위 권한 절의 모드대로 맞춥니다.
 
 ## 백업
 

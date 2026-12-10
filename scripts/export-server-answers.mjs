@@ -15,18 +15,24 @@ const tree = (path) => git('ls-tree', '-r', '--name-only', ref, '--', path).spli
 const write = (file, text) => { writeFileSync(file, text, { mode: 0o600 }); chmodSync(file, 0o600) }
 const directory = (path) => { mkdirSync(path, { recursive: true, mode: 0o700 }); chmodSync(path, 0o700) }
 
-directory(out)
+// Collect everything first: a ref without the material (e.g. origin/main after the removal was merged) writes nothing.
 const digests = {}
 for (const file of tree('backend/src/main/resources/ctf/').filter((name) => name.endsWith('.json'))) {
   const items = JSON.parse(git('show', `${ref}:${file}`))
   for (const item of Array.isArray(items) ? items : []) if (item.answerDigest) digests[item.id] = item.answerDigest
 }
-write(join(out, 'ctf-digests.json'), `${JSON.stringify(digests, null, 1)}\n`)
-
-const answers = git('show', `${ref}:runner/answers.json`)
-write(join(out, 'answers.json'), answers)
-
+let answers = null
+try { answers = execFileSync('git', ['show', `${ref}:runner/answers.json`], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }) } catch { /* not in this ref */ }
 const refs = tree('runner/case-gens/').filter((name) => /\.ref\.[^/]+$/.test(name))
+if (!Object.keys(digests).length || answers === null || !refs.length) {
+  console.error(`Nothing exported: ${ref} has ${Object.keys(digests).length} digests, ${answers === null ? 'no' : 'an'} answers.json, ${refs.length} reference solutions. ` +
+    'Give a commit from before the removal (after the merge: the first parent of the merge commit, e.g. <merge>^1).')
+  process.exit(1)
+}
+
+directory(out)
+write(join(out, 'ctf-digests.json'), `${JSON.stringify(digests, null, 1)}\n`)
+write(join(out, 'answers.json'), answers)
 directory(join(out, 'case-gens-ref'))
 for (const file of refs) write(join(out, 'case-gens-ref', basename(file)), git('show', `${ref}:${file}`))
 

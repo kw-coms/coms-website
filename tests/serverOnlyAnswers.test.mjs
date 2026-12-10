@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { test } from 'node:test'
 
 // docs/server-only-answers.md: the repository is public, so answer material lives on the server only.
@@ -30,4 +31,26 @@ test('docker-compose gives each container only the one answers file it needs, re
     '- ${COMS_ANSWERS_DIR:-./secrets/answers}/answers.json:/server-answers/answers.json:ro',
   ])
   assert.ok(compose.indexOf(mounts[0]) < compose.indexOf('coms-study-runner:\n') && compose.indexOf(mounts[1]) > compose.indexOf('coms-study-runner:\n'))
+})
+
+const tracked = execFileSync('git', ['ls-files', 'runner', 'backend/src/main/resources/ctf'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)
+
+test('no tracked reference solution or answers.json anywhere under runner/', () => {
+  assert.deepEqual(tracked.filter((file) => file.startsWith('runner/') && /(^|\/)[^/]*\.ref\.[^/]*$/.test(file)), [])
+  // Test fixtures that may be named answers.json (none today); add them here explicitly.
+  const fixtures = new Set([])
+  assert.deepEqual(tracked.filter((file) => file.startsWith('runner/') && /(^|\/)answers\.json$/.test(file) && !fixtures.has(file)), [])
+})
+
+test('no 64-hex digest value in the CTF challenge files, whatever its key', () => {
+  // Puzzle data, not an answer: the hash to crack in crypto-more.json's target.sha256 artifact.
+  const puzzleHashes = new Set(['adb7be0ffc1c28728423b4cd8fe7d914a9f28ec738bd651def84458685bfd24e'])
+  const found = []
+  const walk = (value, key, file) => {
+    if (typeof value === 'string' && /^[0-9a-f]{64}$/i.test(value) && key !== 'sha256' && !puzzleHashes.has(value)) found.push(`${file}:${key}`) // sha256 = attachment file hashes
+    else if (Array.isArray(value)) value.forEach((item) => walk(item, key, file))
+    else if (value && typeof value === 'object') Object.entries(value).forEach(([k, v]) => walk(v, k, file))
+  }
+  for (const file of tracked.filter((name) => name.startsWith('backend/') && name.endsWith('.json'))) walk(JSON.parse(readFileSync(new URL(file, root), 'utf8')), '', file)
+  assert.deepEqual(found, [])
 })
