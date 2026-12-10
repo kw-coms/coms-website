@@ -97,6 +97,18 @@ jobs:
             exit 1
           fi
 
+          # An automatic deploy puts on the server the commit its CI run tested. A CI run that finishes late,
+          # or an old one that is re-run, would otherwise put an older commit over a newer one and quietly
+          # undo what was merged since. Only the head of main deploys itself; a manual deploy may still
+          # choose any verified commit, which is how a rollback is done.
+          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
+            main_head="$(git ls-remote "$DEPLOY_REPO" refs/heads/main | cut -f1 || true)"
+            if [ -n "$main_head" ] && [ "$main_head" != "$DEPLOY_REF" ]; then
+              echo "::notice::Not deploying $DEPLOY_REF: main is now at $main_head, and that commit's own CI run deploys it."
+              exit 0
+            fi
+          fi
+
           mkdir -p ~/.ssh
           echo "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
