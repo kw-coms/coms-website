@@ -38,9 +38,14 @@ while :; do
 
   if pg_dump --format=custom --file="$partial" && [ -s "$partial" ]; then
     # Owner and mode are set before the rename so the final name never exists unreadable for the group.
+    # If that fails the dump is not kept under a name the backup mail or restore tooling would trust:
+    # drop it, say why and stop (set -e is on; the container restarts and tries again).
     chown "$owner" "$partial" 2>/dev/null || true
-    chgrp "$read_gid" "$partial" && chmod 640 "$partial" ||
-      echo "db-backup: could not give group $read_gid read access to $(basename "$final"); the backup mail will skip it" >&2
+    if ! { chgrp "$read_gid" "$partial" && chmod 640 "$partial"; }; then
+      rm -f "$partial"
+      echo "db-backup: could not set group $read_gid / mode 640 on the new dump; removed it and stopping" >&2
+      exit 1
+    fi
     mv "$partial" "$final"
     echo "db-backup: wrote $(basename "$final") ($(du -h "$final" | cut -f1))"
   else

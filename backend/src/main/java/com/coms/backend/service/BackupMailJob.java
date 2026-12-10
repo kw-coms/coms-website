@@ -146,7 +146,6 @@ public class BackupMailJob {
             String fileName = file == null ? null : file.getFileName().toString();
             if (file != null && !fileName.equals(state.getLastSentFile()) && !fileName.equals(state.getLastNoticeFile())) {
                 send(file, state, now);
-                return;
             }
         } catch (Exception e) {
             log.warn("Backup mail could not be sent this run, will retry next run: {}", describe(e));
@@ -215,14 +214,13 @@ public class BackupMailJob {
                             + "크기: " + size + " 바이트\n"
                             + "원본 SHA-256: " + sha + "\n\n"
                             + "복호화 (비밀번호는 서버의 환경 파일(.env)에 있고 이 메일에는 없습니다).\n"
-                            + "복호화한 파일은 암호화되지 않은 회원 개인정보입니다. 본인만 읽을 수 있는 폴더에서 아래 세 줄을 실행하세요:\n"
-                            + "umask 077\n"
-                            + "mkdir -p ~/restore && cd ~/restore\n"
+                            + "복호화한 파일은 암호화되지 않은 회원 개인정보입니다. 새 비공개 폴더에서 아래 두 줄을 실행하세요(첨부 " + encName + " 파일은 먼저 그 폴더에 저장):\n"
+                            + "umask 077; d=$(mktemp -d); cd \"$d\"\n"
                             + "openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -in " + encName
                             + " -out " + name + "\n\n"
                             + "복호화한 뒤 shasum -a 256 " + name + " 값이 위 SHA-256과 같은지 꼭 확인하세요. "
                             + "다르면 파일이 바뀐 것이니 쓰지 마세요.\n"
-                            + "복원이 끝나면 복호화한 " + name + " 파일을 지우세요.\n"
+                            + "복원이 끝나면 rm -rf \"$d\" 로 폴더째 지우세요.\n"
                             + "복원 방법은 docs/operations/backup-and-rollback.md를 보세요. "
                             + "업로드 파일은 이 메일에 들어 있지 않습니다.\n",
                     encName, enc);

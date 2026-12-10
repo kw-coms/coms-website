@@ -266,6 +266,23 @@ class BackupMailJobTest {
     }
 
     @Test
+    void threeConsecutiveOversizeDaysStillRaiseTheStaleAlarm() throws Exception {
+        for (int day = 0; day < 4; day++) {
+            Instant at = NOW.plusSeconds(day * 86400L);
+            clock = Clock.fixed(at, SEOUL);
+            dump("daily-2026121" + day + "T040000.dump", 1_500_000, at.minusSeconds(3 * 3600));
+            job(TO, PASS).run();
+        }
+        List<MimeMessage> all = sent(5); // four oversize notices, then the stale alarm on day 3
+        assertThat(all.stream().filter(m -> subject(m).contains("너무 커서")).count()).isEqualTo(4);
+        assertThat(subject(all.get(4))).contains("3일 넘게");
+    }
+
+    private static String subject(MimeMessage m) {
+        try { return m.getSubject(); } catch (Exception e) { throw new IllegalStateException(e); }
+    }
+
+    @Test
     void whitespaceAroundPassphraseKeepsItOffWithoutLoggingIt() {
         BackupMailJob j = job(TO, PASS + " ");
         assertThat(j.isActive()).isFalse();

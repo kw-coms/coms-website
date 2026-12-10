@@ -49,16 +49,15 @@ COMS_BACKUP_MAIL_PASSPHRASE=<openssl rand -hex 32 로 만든 값>
 
 **복호화와 복원**
 
-복호화한 파일은 암호화되지 않은 회원 개인정보입니다. **본인만 읽을 수 있는 폴더**에서, 아래 세 줄을 붙여 넣어 실행하세요(`umask 077`이 없으면 풀린 파일을 다른 사용자도 읽을 수 있습니다).
+복호화한 파일은 암호화되지 않은 회원 개인정보입니다. 이번에만 쓸 비공개 폴더를 새로 만들어 거기서 푸세요(`umask 077`이 없으면 풀린 파일을 다른 사용자도 읽을 수 있습니다). 첨부 파일은 먼저 그 폴더에 저장합니다.
 
 ```bash
-umask 077
-mkdir -p ~/restore && cd ~/restore
+umask 077; d=$(mktemp -d); cd "$d"
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -in daily-YYYYMMDDTHHMMSS.dump.enc -out daily-YYYYMMDDTHHMMSS.dump
 shasum -a 256 daily-YYYYMMDDTHHMMSS.dump   # 메일 본문의 원본 SHA-256과 같은지 확인
+# ... 복원 ...
+cd ~; rm -rf "$d"   # 복원이 끝나면 풀어 둔 파일을 폴더째 지운다
 ```
-
-복원이 끝나면 풀어 둔 `.dump` 파일을 지우세요.
 
 SHA-256이 다르면 파일이 바뀐 것이니 쓰지 마세요. 같으면 아래 "데이터베이스 복원"의 절차대로 복원합니다.
 
