@@ -933,3 +933,131 @@
 	/* Booking and other tabbed boards: tabs are index tabs of wood. */
 	& .bk-tabs button { border-radius: 6px 6px 0 0; }
 }
+
+/* ------------------------------------------------------------------------------------------------------------------
+   Third pass: cork clearly warmer and lighter than the wall, paper cards on it, a whole pinned sheet for post and notice
+   detail with the comments as smaller notes, thick shelf planks, a wall timetable for booking, wall strips and lamp pools
+   on the about and activities pages, and a steel flag box. */
+:root[data-appearance-theme='room403'] {
+	--rm-cork: #8a6740;
+	--rm-cork-dot: #a98254;
+	--rm-sheet: #2e3337;
+	--rm-note: #3b3626;
+
+	&:not([data-theme-mode='dark']) {
+		--rm-cork: #dcbd8a;
+		--rm-sheet: #fffdf6;
+		--rm-note: #fff3c4;
+	}
+
+	& .apple-board-shell {
+		border-color: color-mix(in srgb, var(--rm-wood-hi) 80%, #000);
+		background-image: radial-gradient(var(--rm-cork-dot) 1.6px, transparent 2px), radial-gradient(color-mix(in srgb, #000 24%, transparent) 1.2px, transparent 1.6px);
+	}
+
+	& .apple-board-shell .apple-table tbody tr { border: 1px solid color-mix(in srgb, #fff 14%, transparent); }
+
+	/* Post and notice detail: the article is a full sheet taped to the board; the board shows around it. */
+	& .apple-board-shell article {
+		margin: 22px 8px 8px;
+		padding: 2rem 2.25rem !important;
+		border: 1px solid color-mix(in srgb, #fff 16%, transparent);
+		box-shadow: 0 22px 34px -12px rgb(0 0 0 / 0.7) !important;
+	}
+
+	& .apple-board-shell article::after {
+		content: '';
+		position: absolute;
+		top: -12px;
+		right: 36px;
+		width: 90px;
+		height: 24px;
+		background: color-mix(in srgb, #e0b25c 88%, transparent);
+		box-shadow: 0 3px 5px rgb(0 0 0 / 0.4);
+		transform: rotate(3deg);
+	}
+
+	& .apple-board-shell article [class*='divide-y'] > * {
+		margin: 0 0 10px 18px;
+		padding: 0.75rem 1rem;
+		border-left: 5px solid #e0b25c;
+		background: var(--rm-note);
+		font-size: 0.9375rem;
+		box-shadow: 0 8px 14px -8px rgb(0 0 0 / 0.6);
+	}
+
+	& .apple-board-shell article [class*='divide-y'] > *:nth-child(even) { margin-left: 34px; }
+
+	/* Shelves: real planks, thick, with the shadow below, cards standing on them. */
+	& :is(.apps-grid > *, .study-hub-grid > *)::after {
+		inset: auto -0.9rem -1.9rem;
+		height: 22px;
+		background: linear-gradient(var(--rm-wood-hi) 0 6px, var(--rm-wood) 6px 18px, color-mix(in srgb, var(--rm-wood) 55%, #000) 18px);
+		border-radius: 3px;
+		box-shadow: 0 16px 18px -6px rgb(0 0 0 / 0.7);
+	}
+
+	& :is(.apps-grid, .study-hub-grid) { row-gap: 4.2rem !important; column-gap: 1.5rem !important; padding-bottom: 2rem; }
+
+	/* Booking: a wall timetable, paper with grid lines and a binder strip. */
+	& .apple-board-shell:has(.bk-tabs) {
+		margin-top: 28px !important;
+		background-color: var(--rm-sheet) !important;
+		background-image: linear-gradient(color-mix(in srgb, var(--app-text) 12%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--app-text) 12%, transparent) 1px, transparent 1px) !important;
+		background-size: 28px 28px !important;
+		border: 0 !important;
+		border-top: 16px solid var(--rm-wood) !important;
+		border-radius: 4px !important;
+		position: relative;
+	}
+
+	& .apple-board-shell:has(.bk-tabs)::before {
+		content: '';
+		position: absolute;
+		inset: -34px 0 auto;
+		height: 34px;
+		background: radial-gradient(ellipse 7px 14px at 50% 50%, #12151a 0 4px, var(--rm-steel) 4.5px 8px, transparent 8.5px) 0 0 / 64px 34px repeat-x;
+		pointer-events: none;
+	}
+
+	/* About and activities: the wall strip on their opening panel, the lamp pool on the main panel. */
+	@media (min-width: 900px) {
+		& :is(.about-story__hero, .apple-detail-hero) { position: relative; }
+		& :is(.about-story__hero, .apple-detail-hero)::before {
+			content: '';
+			position: absolute;
+			inset: auto 2% 0 auto;
+			width: 360px;
+			height: 120px;
+			z-index: 0;
+			background: linear-gradient(90deg, var(--rm-wall-ink) 0 66%, var(--rm-wall-lamp) 92%);
+			-webkit-mask: var(--rm-art-members) right bottom / contain no-repeat;
+			mask: var(--rm-art-members) right bottom / contain no-repeat;
+			pointer-events: none;
+		}
+		& .activities-page .apple-detail-hero { --rm-art-members: var(--rm-art-study); }
+	}
+
+	& :is(.about-story__hero, .apple-detail-hero) > * { position: relative; z-index: 1; }
+
+	/* CTF flag box: steel with a readable label, no bright bar. */
+	& .ctf-flag {
+		background: color-mix(in srgb, var(--rm-steel) 7%, #1a1e21) !important;
+		border-color: color-mix(in srgb, var(--rm-steel) 70%, #000) !important;
+	}
+
+	& .ctf-flag :is(h2, label, legend) {
+		justify-self: start;
+		padding: 0.1rem 0 0.1rem 0.2rem;
+		background: none;
+		color: #eceee9;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+	}
+
+	& .ctf-flag :is(input, textarea) {
+		background: #14171a !important;
+		color: #e8eae6 !important;
+		border: 2px solid color-mix(in srgb, var(--rm-steel) 60%, #000) !important;
+	}
+}
