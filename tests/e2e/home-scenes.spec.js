@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mockAdminApis, mockOptionalApis } from './visualSupport.js'
+import { expectLiteHome, mockAdminApis, mockOptionalApis, trackPageErrors } from './visualSupport.js'
 
 // The home page is a film in scenes (docs/design/specs/2026-11-10-cinematic-redesign.md).
 // These checks cover what a visitor sees and what must hold under every switch: reduced
@@ -589,4 +589,18 @@ for (const [width, height] of [[1440, 900], [1280, 720]]) {
       expect([...seen].sort()).toEqual([...ids].sort())
     })
   }
+}
+
+// Lite look on the standard home: both sizes stay finished, readable and error free.
+for (const [size, view] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
+  test(`lite look keeps every scene readable on the standard home (${size})`, async ({ page }) => {
+    const errors = trackPageErrors(page)
+    await mockOptionalApis(page)
+    await forceLite(page)
+    await skipIntro(page)
+    await page.setViewportSize(view)
+    await page.goto('/')
+    await expectLiteHome(page)
+    expect(errors).toEqual([])
+  })
 }
