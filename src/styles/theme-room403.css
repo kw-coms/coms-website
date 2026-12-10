@@ -118,3 +118,162 @@
 		scroll-margin-top: calc(var(--apple-nav-height, 56px) + 12px);
 	}
 }
+
+/* ------------------------------------------------------------------------------------------------------------------
+   The room around every page. The home walks through 403호; the other pages are the same room seen closer: a work lamp
+   over the desk (dark) or daylight from the window (light), the ceiling rail along the header, the baseboard and floor
+   boards under the footer, sheets pinned to the wall for dialogs and notes. Orange is the lamp and the pencil, nothing else.
+   Everything is paint on existing class hooks; no layout changes. */
+:root[data-appearance-theme='room403'] {
+	--rm-lamp: 255 150 62;
+	--rm-rail: color-mix(in srgb, var(--app-text) 30%, transparent);
+
+	/* The lamp (dark) and the window's daylight (light) fall on the top of every page, painted on the page's own surface. */
+	&[data-theme-mode='dark'] .apple-route {
+		background-image:
+			radial-gradient(900px 480px at 14% 0, rgb(var(--rm-lamp) / 0.17), transparent 72%),
+			radial-gradient(640px 380px at 94% 0, rgb(var(--rm-lamp) / 0.05), transparent 70%);
+		background-repeat: no-repeat;
+	}
+
+	&:not([data-theme-mode='dark']) .apple-route {
+		background-image:
+			linear-gradient(112deg, transparent 56%, rgb(255 232 170 / 0.4) 66%, transparent 82%),
+			radial-gradient(820px 420px at 100% 0, rgb(255 222 140 / 0.32), transparent 70%);
+		background-size: 100% 760px, 100% 100%;
+		background-repeat: no-repeat;
+	}
+
+	::selection {
+		background: color-mix(in srgb, var(--app-accent) 38%, transparent);
+	}
+
+	/* Ceiling rail: ticks along the lower edge of the header, like the rail the lamps hang from in the drawing. */
+	& .apple-global-nav .apple-topbar {
+		position: relative;
+	}
+
+	& .apple-global-nav .apple-topbar::after {
+		content: '';
+		position: absolute;
+		inset: 100% 0 auto;
+		height: 6px;
+		background: repeating-linear-gradient(90deg, var(--rm-rail) 0 1px, transparent 1px 100px);
+		opacity: 0.55;
+		pointer-events: none;
+	}
+
+	& .nav-group-btn[data-active='true'] {
+		box-shadow: inset 0 -2px var(--app-accent);
+	}
+
+	/* Titles are lettered like a plate: a short orange rule before the crumb. */
+	& :is(.page-crumb, .site-head-eyebrow)::before {
+		content: '';
+		display: inline-block;
+		width: 14px;
+		height: 2px;
+		margin-inline-end: 8px;
+		vertical-align: middle;
+		background: var(--app-accent);
+	}
+
+	& :is(.page-heading, .site-head h1, .study-hub-head h1) {
+		letter-spacing: -0.025em;
+	}
+
+	/* Sheets pinned to the wall: panels lift a little off it, and the one under the pointer takes the lamp's colour at its edge. */
+	& :is(.apple-product-panel, .apple-soft-panel, .coms-card, .coms-timeline-card, .app-card-showcase, .study-card, .ctf-card) {
+		box-shadow: var(--appearance-card-frame), 0 18px 36px -28px rgb(0 0 0 / 0.55);
+		transition: box-shadow 0.25s ease, transform 0.25s ease;
+	}
+
+	& :is(.coms-card, .coms-timeline-card, .app-card-showcase, .study-card, .ctf-card):hover {
+		box-shadow: inset 0 0 0 1px var(--app-accent), 0 22px 40px -26px rgb(0 0 0 / 0.6);
+	}
+
+	& .ui-empty {
+		border: 1px dashed var(--app-hairline-strong);
+		box-shadow: none;
+		background: transparent;
+	}
+
+	& :is(.apple-table, .coms-roster-table, .judge-table) tbody tr:hover,
+	& .judge-table-row:hover {
+		background: color-mix(in srgb, var(--app-accent) 7%, transparent);
+	}
+
+	& :is(pre, .prose pre) {
+		border-inline-start: 3px solid var(--app-accent);
+		border-radius: 0;
+	}
+
+	/* Dialogs and the command palette: a sheet with a strip of tape on its top edge. */
+	& :is(.coms-confirm-card, .coms-tour-card, .activity-detail-modal, [role='dialog']:not(dialog), [role='alertdialog']) {
+		position: relative;
+		box-shadow: var(--appearance-card-frame), 0 40px 80px -30px rgb(0 0 0 / 0.7);
+	}
+
+	& :is(.coms-confirm-card, .activity-detail-modal)::before {
+		content: '';
+		position: absolute;
+		top: -9px;
+		left: 24px;
+		width: 64px;
+		height: 16px;
+		background: color-mix(in srgb, var(--app-accent) 55%, transparent);
+		transform: rotate(-2deg);
+		pointer-events: none;
+	}
+
+	& .coms-confirm-backdrop {
+		background: rgb(4 5 6 / 0.62);
+	}
+
+	/* Toasts are notes pinned at the corner: orange bar on the left, tone by colour of the bar only. */
+	& .coms-toast {
+		border-inline-start: 4px solid var(--app-accent);
+		border-radius: 2px;
+		font-family: var(--appearance-font-mono);
+		font-size: 0.8125rem;
+	}
+
+	& .coms-toast-error {
+		border-inline-start-color: var(--appearance-error-text);
+	}
+
+	& .coms-toast-success {
+		border-inline-start-color: var(--appearance-success-text);
+	}
+
+	/* Footer: the baseboard, then floor boards running away from the wall. */
+	& .apple-footer-surface {
+		position: relative;
+		border-top: 0;
+		padding-top: 2.75rem;
+		background-image:
+			linear-gradient(var(--app-hairline-strong), var(--app-hairline-strong)),
+			linear-gradient(var(--app-surface-soft), var(--app-surface-soft)),
+			repeating-linear-gradient(var(--app-hairline) 0 1px, transparent 1px 38px);
+		background-size: 100% 1px, 100% 18px, 100% 100%;
+		background-position: 0 0, 0 1px, 0 19px;
+		background-repeat: no-repeat, no-repeat, repeat;
+	}
+
+	& .apple-footer-surface .coms-footer-wordmark {
+		-webkit-text-stroke: 1px var(--app-hairline-strong);
+		color: transparent;
+	}
+
+	/* A little life: the focus ring is the pencil, an orange 2px line. */
+	& :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+		outline: 2px solid var(--app-accent-text, var(--app-accent));
+		outline-offset: 2px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		& :is(.apple-product-panel, .apple-soft-panel, .coms-card, .coms-timeline-card, .app-card-showcase, .study-card, .ctf-card) {
+			transition: none;
+		}
+	}
+}
