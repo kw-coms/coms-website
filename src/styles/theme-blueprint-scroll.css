@@ -499,7 +499,7 @@
 	& .bp-sheet--cover .bp-sheet__in {
 		display: flex;
 		flex-direction: column;
-		min-height: calc(100svh - var(--apple-nav-height, 44px) - 2 * var(--bp-band) - 3rem);
+		min-height: min(calc(100svh - var(--apple-nav-height, 44px) - 2 * var(--bp-band) - 9rem), 40rem);
 	}
 
 	& .bp-sheet--cover .bp-cover {
