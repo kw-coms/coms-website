@@ -93,7 +93,7 @@
 	& .bp-master[data-cam] .bp-board {
 		position: relative;
 		display: grid;
-		grid-template-columns: repeat(4, 1000px);
+		grid-template-columns: repeat(4, 1240px);
 		gap: 90px;
 		width: max-content;
 		padding: 130px;
@@ -116,12 +116,6 @@
 		pointer-events: none;
 	}
 
-	& .bp-frame::after {
-		content: '';
-		position: absolute;
-		inset: 32px;
-		border: 4px solid var(--bp-ink);
-	}
 
 	& .bp-mrefs {
 		position: absolute;
@@ -192,14 +186,13 @@
 		min-height: 0;
 		min-width: 0;
 		padding: 2rem 2.4rem 2.4rem;
-		border: 4px solid var(--bp-ink);
+		border: var(--bp-mid) solid var(--bp-ink);
 		background: color-mix(in srgb, var(--bp-paper) 82%, var(--bp-page));
-		transition: border-color 0.3s ease, box-shadow 0.3s ease;
+		transition: border-color 0.3s ease;
 	}
 
 	& .bp-region[data-cur] .bp-region__paper {
 		border-color: var(--bp-acc);
-		box-shadow: 0 0 0 10px color-mix(in srgb, var(--bp-acc) 22%, transparent);
 	}
 
 	& .bp-region__head {
@@ -532,5 +525,99 @@
 	& .bp-assembly__n {
 		font-size: 12px;
 		fill: var(--bp-ink-2);
+	}
+}
+
+/* Master sheet v3: regions are landscape so the one in view can fill the window; far out they are an index. */
+:root[data-appearance-theme='blueprint'] {
+	& .bp-master[data-cam] .bp-region__paper {
+		padding: 2rem 2.6rem 2.4rem;
+		min-height: 560px;
+	}
+
+	& .bp-master[data-cam] #bp-now .bp-region__paper,
+	& .bp-master[data-cam] #bp-apps .bp-region__paper {
+		display: grid;
+		grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+		column-gap: 2.6rem;
+		align-content: start;
+	}
+
+	& .bp-master[data-cam] .bp-region__paper > .bp-region__head,
+	& .bp-master[data-cam] .bp-region__paper > .bp-more,
+	& .bp-master[data-cam] .bp-region__paper > .bp-region__extra {
+		grid-column: 1 / -1;
+	}
+
+	& .bp-master[data-cam] #bp-now .bp-figures {
+		grid-template-columns: minmax(0, 1fr);
+		margin: 0;
+		gap: 1.1rem 0;
+		align-content: start;
+	}
+
+	& .bp-master[data-cam] #bp-apps .bp-assembly {
+		grid-column: 1 / -1;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+		gap: 2.6rem;
+		align-items: start;
+	}
+
+	& .bp-master[data-cam] #bp-apps .bp-parts__link {
+		display: none;
+	}
+
+	& .bp-master[data-cam] #bp-apps .bp-assembly > svg {
+		max-height: 380px;
+		width: 100%;
+	}
+
+	& .bp-master[data-cam] #bp-apps .bp-parts li {
+		padding: 0.55rem 0.6rem;
+	}
+
+	& .bp-master[data-cam] #bp-apps .bp-parts__desc {
+		display: -webkit-box;
+		-webkit-line-clamp: 1;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+
+	& .bp-master[data-cam] .bp-region--cover .bp-cover {
+		grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+		column-gap: 3rem;
+	}
+
+	& .bp-master[data-cam] .bp-region--cover .bp-cover__copy h1 {
+		font-size: 3.6rem;
+	}
+
+	/* Level of detail */
+	& .bp-master[data-cam] .bp-region__head h2,
+	& .bp-master[data-cam] .bp-region__head .bp-no {
+		transform-origin: left center;
+		transition: transform 0.35s ease;
+	}
+
+	& .bp-master[data-cam] .bp-board[data-far] .bp-region:not(.bp-region--cover) .bp-region__head h2 {
+		transform: translateX(80px) scale(2.4);
+	}
+
+	& .bp-master[data-cam] .bp-board[data-far] .bp-region:not(.bp-region--cover) .bp-region__head .bp-no {
+		transform: scale(2);
+	}
+
+	& .bp-master[data-cam] .bp-region:not(.bp-region--cover) .bp-region__paper > :not(.bp-region__head) {
+		transition: opacity 0.3s ease;
+	}
+
+	& .bp-master[data-cam] .bp-board[data-far] .bp-region:not(.bp-region--cover) .bp-region__paper > :not(.bp-region__head) {
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	& .bp-master[data-cam] .bp-board[data-far] .bp-region:not(.bp-region--cover) .bp-region__paper {
+		background-image: repeating-linear-gradient(135deg, transparent 0 22px, color-mix(in srgb, var(--bp-ink) 9%, transparent) 22px 24px);
 	}
 }

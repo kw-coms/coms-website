@@ -17,8 +17,8 @@ export type Geo = { W: number; H: number; rects: Rect[] }
 
 const PAD = 130
 const GAP = 90
-const COL = 1000
-const ROWS = [1100, 1000]
+const COL = 1240
+const ROWS = [720, 640]
 
 export const NOMINAL: Geo = {
   W: PAD * 2 + COL * 4 + GAP * 3,
@@ -43,5 +43,5 @@ export function refOf(r: Rect, g: Geo) {
 
 /** The camera that frames a rectangle in a viewport of vw by vh: centre and scale. */
 export function fit(r: Rect, vw: number, vh: number) {
-  return { cx: r.x + r.w / 2, cy: r.y + r.h / 2, s: Math.min((vw * 0.9) / r.w, (vh * 0.86) / r.h, 1.4) }
+  return { cx: r.x + r.w / 2, cy: r.y + r.h / 2, s: Math.min((vw * 0.92) / r.w, (vh * 0.9) / r.h, 1.4) }
 }

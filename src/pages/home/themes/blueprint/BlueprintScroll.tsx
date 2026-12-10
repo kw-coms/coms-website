@@ -177,8 +177,8 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
       const vh = v.clientHeight
       const all = fit({ x: 0, y: 0, w: g.W, h: g.H }, vw, vh)
       // The overview leaves room for the key plan: the sheet sits a little right of centre.
-      const hs = Math.min(vw / g.W, vh / g.H) * 0.86
-      const home = { ...all, s: hs, cx: g.W / 2 - 90 / hs }
+      const hs = Math.min(vw / g.W, vh / g.H) * 0.94
+      const home = { ...all, s: hs, cx: g.W / 2 }
       const keys = [home, ...g.rects.map((r) => fit(r, vw, vh)), home]
       const n = keys.length
       const top = parseFloat(getComputedStyle(st).top) || 0
@@ -208,6 +208,8 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
       }
       leaders.forEach((l, k) => { l.style.strokeDashoffset = String(1 - clamp01(seg - (k + 1))) })
       b.toggleAttribute('data-stamp', seg >= n - 1.65)
+      // Level of detail: far out the regions are an index (titles only); the content appears as the camera comes in.
+      b.toggleAttribute('data-far', s < 0.5)
       const key = u < 0.5 ? i : i + 1
       const region = key === 0 || key === n - 1 ? -1 : key - 1
       if (region !== lastCur) { lastCur = region; setCur(region) }
