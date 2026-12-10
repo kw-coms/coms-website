@@ -819,7 +819,6 @@
   margin-top: 12px;
   border-block: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg) 90%, transparent);
-  -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
 .study-page .step-bar,
