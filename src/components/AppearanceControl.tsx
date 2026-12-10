@@ -274,6 +274,9 @@ export default function AppearanceControl({
                     </div>
                     <div className="pb-3">
                       <span id={`${dialogId}-home-layout`} className={groupLabel}>홈 구성</span>
+                      {appearanceTheme === 'folio' ? (
+                        <p data-home-layout-note className="mt-2 text-xs leading-5 text-[var(--app-muted)]">폴리오 테마는 홈을 한 가지 구성으로 보여 줍니다.</p>
+                      ) : (
                       <div role="radiogroup" aria-labelledby={`${dialogId}-home-layout`} className={`${segment} mt-2`} onKeyDown={(event) => {
                         const next: HomeLayout | null = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 'compact' : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? 'scenes' : null
                         if (!next) return
@@ -287,6 +290,7 @@ export default function AppearanceControl({
                           </button>
                         ))}
                       </div>
+                      )}
                     </div>
                     <div className="pb-3">
                       <span id={`${dialogId}-site-theme`} className={groupLabel}>사이트 테마</span>

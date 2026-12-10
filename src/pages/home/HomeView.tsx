@@ -209,8 +209,8 @@ export default function HomeView() {
     recruit: <Recruit key="recruit" index={number('recruit')} actions={actions.recruit} backdrop={backdrop('recruit')} />,
   }
 
-  // The folio theme brings its own home (every section, not only the first screen); the scroll layout is still the visitor's choice.
-  if (homeLayout === 'compact' && appearance === 'folio') return <FolioHome member={member} settings={siteSettings} activity={activity} recentActivity={recentActivity} />
+  // The folio theme brings its own home (every section) for both layouts; the appearance panel hides the layout choice while it is active.
+  if (appearance === 'folio') return <FolioHome member={member} settings={siteSettings} activity={activity} recentActivity={recentActivity} />
 
   if (homeLayout === 'compact') return (
     <CompactHome member={member} latestNotice={latestNotice} settings={siteSettings} activity={activity} recentActivity={recentActivity} drawingHero={drawingHero ? roomHero(true) : undefined} />

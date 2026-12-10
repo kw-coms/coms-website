@@ -41,13 +41,34 @@
 	}
 }
 
+/* Dark mode paints old page shadows through this variable with !important; flat means none unless a rule below sets a frame. */
+:root[data-appearance-layout='aligned'] {
+	--legacy-surface-shadow: none;
+}
+
 :root[data-appearance-layout='aligned'] {
 	/* ---- Chrome: header and footer sit on the page's left edge --------------------- */
+	/* The bar's paint is the full-width header (hairline under it once the page moves or a panel is open);
+	   the inner bar only carries the measure, so it never shows as a floating box over a full-bleed page. */
 	& .apple-global-nav > .apple-topbar {
 		width: 100%;
 		max-width: var(--al-box);
 		padding-inline: var(--al-gutter);
 		box-sizing: border-box;
+		background: transparent !important;
+		box-shadow: none !important;
+		backdrop-filter: none !important;
+		border-bottom-color: transparent !important;
+	}
+
+	& .apple-global-nav:is(.is-scrolled, .is-panel-open) {
+		background: var(--app-bg);
+		border-bottom: var(--al-rule) solid var(--app-hairline-strong);
+	}
+
+	/* Tailwind shadow utilities left on page markup: the folio page is flat. Menus and dialogs keep theirs. */
+	& main [class*='shadow-']:not(:is([role='dialog'], [role='menu'], [role='listbox'], dialog) *, [role='dialog'], [role='menu'], [role='listbox'], dialog) {
+		box-shadow: none !important;
 	}
 
 	& footer.appearance-control {
@@ -170,6 +191,42 @@
 	/* Reading width: forms and long text. Left-aligned on the same edge, not centred. */
 	& .apple-page-shell-main:has(.appearance-auth-panel) > div > * {
 		max-width: var(--al-w-form);
+	}
+
+	/* Sign-in: from 1024 up the page is two columns inside the one measure. The statement (title and lead)
+	   stands on the shared left edge; the form takes the right end of the measure. Below 1024 it is one column. */
+	@media (min-width: 1024px) {
+		& .apple-page-shell-main:has(.appearance-auth-panel) > div > * {
+			max-width: none;
+		}
+
+		& .apple-page-shell-main:has(.appearance-auth-panel) > div > div {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, var(--al-w-form));
+			column-gap: clamp(2rem, 6vw, 6rem);
+			align-items: start;
+		}
+
+		& .apple-page-shell-main:has(.appearance-auth-panel) :is(.appearance-auth-frame, .appearance-auth-panel) {
+			display: contents;
+		}
+
+		& .apple-page-shell-main:has(.appearance-auth-panel) > div > div > :first-child {
+			grid-column: 1 / -1;
+		}
+
+		& .apple-page-shell-main:has(.appearance-auth-panel) > div > div .appearance-auth-panel > * {
+			grid-column: 2;
+		}
+
+		& .apple-page-shell-main:has(.appearance-auth-panel) > div > div .appearance-auth-panel > :first-child {
+			grid-column: 1;
+			grid-row: 2 / span 12;
+			position: sticky;
+			top: calc(var(--apple-nav-height, 44px) + 1.5rem);
+			margin: 0;
+			padding-top: 0.5rem;
+		}
 	}
 
 	& .apple-page-shell-main:has(.account-settings-panel) > div > * {
