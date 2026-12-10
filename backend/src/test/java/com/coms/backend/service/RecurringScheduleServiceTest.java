@@ -103,6 +103,21 @@ class RecurringScheduleServiceTest {
     }
 
     @Test
+    void rejectsExceptionWhoseEffectiveTimeRangeIsReversed() {
+        var created = recurringScheduleService.create(new RecurringScheduleRequest(
+                "운영 회의", null,
+                LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 10),
+                List.of("MON"), "10:00", "11:00", null, null), "2026123456");
+
+        assertThatThrownBy(() -> recurringScheduleService.upsertException(created.id(), LocalDate.of(2026, 6, 8),
+                new RecurringScheduleExceptionRequest(false, "12:00", null)))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> recurringScheduleService.upsertException(created.id(), LocalDate.of(2026, 6, 8),
+                new RecurringScheduleExceptionRequest(false, null, "09:00")))
+                .isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
     void appliesSingleOccurrenceCancellationAndTimeOverride() {
         var created = recurringScheduleService.create(new RecurringScheduleRequest(
                 "운영 회의", null,

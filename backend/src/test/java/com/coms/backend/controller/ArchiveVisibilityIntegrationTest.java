@@ -97,8 +97,18 @@ class ArchiveVisibilityIntegrationTest {
             assertThat(file.path("uploadedBy").isNull()).isTrue();
             assertThat(file.path("uploaderName").asText()).isEqualTo("Member " + ids.get(Member.Role.ADMIN));
         }
-        assertThat(body(get("/api/files/" + publicId), uploaderId).path("uploadedBy").asText())
+        // A plain member sees the name and profile link, never another member's student id.
+        JsonNode memberDetail = body(get("/api/files/" + publicId), uploaderId);
+        assertThat(memberDetail.path("uploadedBy").isNull()).isTrue();
+        assertThat(memberDetail.path("uploaderName").asText()).isEqualTo("Member " + ids.get(Member.Role.ADMIN));
+        for (JsonNode file : body(get("/api/files"), uploaderId))
+            if (!file.path("id").asText().equals(String.valueOf(selectedId))) assertThat(file.path("uploadedBy").isNull()).isTrue();
+        // The uploader still gets their own id, and an archive manager (부회장) gets everyone's.
+        assertThat(body(get("/api/files/" + selectedId), uploaderId).path("uploadedBy").asText()).isEqualTo(uploaderId);
+        assertThat(body(get("/api/files/" + publicId), ids.get(Member.Role.VICE_PRESIDENT)).path("uploadedBy").asText())
                 .isEqualTo(ids.get(Member.Role.ADMIN));
+        assertThat(body(get("/api/files"), ids.get(Member.Role.VICE_PRESIDENT)).findValuesAsText("uploadedBy"))
+                .isNotEmpty().containsOnly(ids.get(Member.Role.ADMIN));
     }
 
     @Test

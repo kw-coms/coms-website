@@ -19,12 +19,13 @@ export function fnv1a(text: string): string {
 /** Stable id of a block: position + a hash of its original text, so an edited page invalidates old edits. */
 export const blockKey = (index: number, originalCode: string) => `${index}-${fnv1a(originalCode)}`
 
-export function createStore(pageId: string, storage?: StorageLike | null) {
+/** `owner` (the member's student id, 'guest' when signed out) keeps one member's drafts out of the next account on a shared browser. */
+export function createStore(pageId: string, storage?: StorageLike | null, owner = 'guest') {
   const handle = (): StorageLike | null => {
     if (storage !== undefined) return storage
     try { return window.localStorage } catch { return null }
   }
-  const keyOf = (block: string) => `${KEY_PREFIX}${pageId}:${block}`
+  const keyOf = (block: string) => `${KEY_PREFIX}${owner}:${pageId}:${block}`
 
   return {
     get(block: string): Saved | null {

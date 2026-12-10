@@ -355,6 +355,47 @@ class StudyGroupIntegrationTest {
         assertThat(promoted.getJoinedAt()).isAfter(LocalDateTime.now().minusMinutes(1));
     }
 
+    @Test void plainMembersGetProfileLinksButNotEachOthersStudentIds() throws Exception {
+        long id = propose();
+        mvc.perform(post("/api/study-groups/{id}/approve", id).cookie(cookie(MANAGER)).header("Origin", ORIGIN))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/study-groups/{id}/join", id).cookie(cookie(MEMBER)).header("Origin", ORIGIN))
+                .andExpect(status().isOk());
+        mvc.perform(put("/api/study-groups/{id}/members/{studentId}", id, MEMBER).cookie(cookie(LEADER)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"approved\":true}")).andExpect(status().isOk());
+
+        mvc.perform(get("/api/study-groups/{id}", id).cookie(cookie(MEMBER))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.leaderStudentId").value(nullValue()))
+                .andExpect(jsonPath("$.createdBy").value(nullValue()))
+                .andExpect(jsonPath("$.leader").value(false))
+                .andExpect(jsonPath("$.leaderProfileId").isString())
+                .andExpect(jsonPath("$.myMembership.studentId").value(MEMBER));
+        JsonNode seenByMember = body(get("/api/study-groups/{id}/members", id).cookie(cookie(MEMBER)));
+        assertThat(seenByMember.size()).isEqualTo(2);
+        for (JsonNode row : seenByMember) {
+            assertThat(row.path("profileId").asText()).isNotBlank();
+            assertThat(row.path("studentId").isNull()).isEqualTo(!MEMBER.equals(row.path("name").asText()));
+        }
+
+        mvc.perform(get("/api/study-groups/{id}", id).cookie(cookie(LEADER))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.leaderStudentId").value(LEADER))
+                .andExpect(jsonPath("$.createdBy").value(LEADER))
+                .andExpect(jsonPath("$.leader").value(true));
+        assertThat(body(get("/api/study-groups/{id}/members", id).cookie(cookie(LEADER))).findValuesAsText("studentId"))
+                .containsExactlyInAnyOrder(LEADER, MEMBER);
+        mvc.perform(get("/api/study-groups/{id}", id).cookie(cookie(MANAGER))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.leaderStudentId").value(LEADER))
+                .andExpect(jsonPath("$.createdBy").value(LEADER))
+                .andExpect(jsonPath("$.leader").value(false));
+        assertThat(body(get("/api/study-groups/{id}/members", id).cookie(cookie(MANAGER))).findValuesAsText("studentId"))
+                .containsExactlyInAnyOrder(LEADER, MEMBER);
+    }
+
+    private JsonNode body(org.springframework.test.web.servlet.RequestBuilder request) throws Exception {
+        return json.readTree(mvc.perform(request).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString(StandardCharsets.UTF_8));
+    }
+
     private long propose() throws Exception {
         byte[] body = mvc.perform(post("/api/study-groups").cookie(cookie(LEADER)).header("Origin", ORIGIN)
                         .contentType(MediaType.APPLICATION_JSON).content(write()))

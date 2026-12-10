@@ -177,9 +177,63 @@ class CommunityControllerTest {
         // stamps no-store on this response and the browser re-downloads the blob on
         // every view. The image row id is stable and its bytes never change, so it is
         // safe to keep — but only in the member's own browser, never a shared cache.
-        mockMvc.perform(get("/api/community/posts/{id}/images/{imageId}", postId, imageId).cookie(authCookie))
+        String etag = mockMvc.perform(get("/api/community/posts/{id}/images/{imageId}", postId, imageId).cookie(authCookie))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Cache-Control", "max-age=2592000, private, immutable"));
+                .andExpect(header().string("Cache-Control", "no-cache, private"))
+                .andExpect(header().exists("ETag"))
+                .andReturn().getResponse().getHeader("ETag");
+
+        // Revalidation happens after the permission check: a reader gets 304, nobody else gets past it.
+        mockMvc.perform(get("/api/community/posts/{id}/images/{imageId}", postId, imageId).cookie(authCookie)
+                        .header("If-None-Match", etag))
+                .andExpect(status().isNotModified())
+                .andExpect(header().string("Cache-Control", "no-cache, private"));
+        int withoutValidator = mockMvc.perform(get("/api/community/posts/{id}/images/{imageId}", postId, imageId))
+                .andReturn().getResponse().getStatus();
+        mockMvc.perform(get("/api/community/posts/{id}/images/{imageId}", postId, imageId)
+                        .header("If-None-Match", etag))
+                .andExpect(status().is(withoutValidator));
+        org.junit.jupiter.api.Assertions.assertEquals(401, withoutValidator);
+    }
+
+    @Test
+    void attachmentWithKoreanNameGetsAnAsciiEtagThatRevalidates() throws Exception {
+        Long postId = communityService.create(AUTHOR,
+                new CommunityPostRequest("첨부 글", "본문", "GENERAL", false), null).id();
+        Long fileId = communityService.addFile(AUTHOR, postId, new org.springframework.mock.web.MockMultipartFile(
+                "file", "과제 자료 '최종'.zip", "application/zip", new byte[] {0x50, 0x4B, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}));
+
+        String etag = mockMvc.perform(get("/api/community/posts/{id}/files/{fileId}/download", postId, fileId).cookie(authCookie))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getHeader("ETag");
+        // The stored name ends in the original filename; only a hex digest of it may reach the header.
+        org.junit.jupiter.api.Assertions.assertTrue(etag != null && etag.matches("\"[0-9a-f]{64}\""), etag);
+        mockMvc.perform(get("/api/community/posts/{id}/files/{fileId}/download", postId, fileId).cookie(authCookie)
+                        .header("If-None-Match", etag))
+                .andExpect(status().isNotModified())
+                .andExpect(header().string("ETag", etag));
+    }
+
+    @Test
+    void memberWithoutAccessGetsTheSameRefusalWithAMatchingEtag() throws Exception {
+        Long postId = communityService.create(AUTHOR,
+                new CommunityPostRequest("익명 사진", "본문", "ANONYMOUS", false), null).id();
+        Long imageId = communityService.addImages(AUTHOR, postId,
+                java.util.List.of(new org.springframework.mock.web.MockMultipartFile(
+                        "images", "shot.png", "image/png", onePixelPng()))).get(0);
+        String etag = mockMvc.perform(get("/api/community/posts/{id}/images/{imageId}", postId, imageId).cookie(authCookie))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getHeader("ETag");
+
+        // An associate member cannot read the anonymous board, so knowing the ETag must not turn the refusal into a 304.
+        memberRepository.save(member("2026000099", "준회원", Member.Role.ASSOCIATE));
+        Cookie associate = new Cookie("token", jwtTokenProvider.generateToken("2026000099", 0));
+        int refused = mockMvc.perform(get("/api/community/posts/{id}/images/{imageId}", postId, imageId).cookie(associate))
+                .andReturn().getResponse().getStatus();
+        org.junit.jupiter.api.Assertions.assertTrue(refused == 403 || refused == 404, "refused with " + refused);
+        mockMvc.perform(get("/api/community/posts/{id}/images/{imageId}", postId, imageId).cookie(associate)
+                        .header("If-None-Match", etag))
+                .andExpect(status().is(refused));
     }
 
     /** The upload path sniffs the bytes, so a real PNG is required. */

@@ -15,6 +15,8 @@ import { blockAnchor, blockKey, createStore, decodeShareHash, encodeShareHash, r
 
 export interface PlaygroundOptions {
   pageId: PageLang
+  /** Student id of the signed-in member; drafts are stored per member. */
+  owner?: string
   /** Called for "로그인" in the 401 message; `hash` brings the reader back to the same block. */
   onLogin(hash: string): void
 }
@@ -136,7 +138,7 @@ class Block {
 export function initPlayground(root: HTMLElement, opts: PlaygroundOptions): () => void {
   const ac = new AbortController()
   const { signal } = ac
-  const store = createStore(opts.pageId)
+  const store = createStore(opts.pageId, undefined, opts.owner)
   const blocks: Block[] = []
   const byStage = new Map<Element, Block>()
   const inerted: Element[] = []

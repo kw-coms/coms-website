@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../../contexts/useAuth'
 import { createCommunityPost, listCommunityPosts } from '../../../services/communityApi'
 import { escapeHtml, MAX_TITLE_LENGTH } from '../../community/postEditorUtils'
 import { MiniMarkdown } from './markdown'
@@ -35,7 +36,9 @@ export default function ProblemHelp({ number, title, hints, kind = 'algorithm' }
   const [shownHints, setShownHints] = useState(0)
   // The draft survives switching to 제출 / 내 제출 and back (that unmounts this section) for the rest of the visit.
   const ctf = kind === 'ctf'
-  const draftKey = `coms-question-draft:${ctf ? 'ctf:' : ''}${number}`
+  const { user } = useAuth()
+  // Per member: sessionStorage outlives a logout inside the tab, so the next account must not see this draft.
+  const draftKey = `coms-question-draft:${user?.studentId ?? 'guest'}:${ctf ? 'ctf:' : ''}${number}`
   const [questionTitle, setQuestionTitleState] = useState(() => readDraft(draftKey).title)
   const [questionBody, setQuestionBodyState] = useState(() => readDraft(draftKey).body)
   const setQuestionTitle = (title: string) => { setQuestionTitleState(title); writeDraft(draftKey, { title, body: questionBody }) }

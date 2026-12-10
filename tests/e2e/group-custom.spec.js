@@ -97,7 +97,7 @@ test('an ordinary /meet poll still offers the calendar action to calendar editor
 test('a leader makes a date poll, confirms a time and the next-meeting card shows it', async ({ page }) => {
   await mockOptionalApis(page)
   await asMember(page)
-  const group = { ...base, manager: true, leaderStudentId: studentId, myMembership: { ...member, role: 'LEADER' } }
+  const group = { ...base, manager: true, leader: true, leaderStudentId: studentId, myMembership: { ...member, role: 'LEADER' } }
   let events = []
   let polls = []
   let created = null
@@ -138,7 +138,7 @@ test('the create form and schedule tab fit a 390px phone and pass axe', async ({
   await page.setViewportSize({ width: 390, height: 844 })
   await mockOptionalApis(page)
   await asMember(page)
-  const group = { ...base, manager: true, leaderStudentId: studentId, myMembership: { ...member, role: 'LEADER' }, inviteCode: 'abc' }
+  const group = { ...base, manager: true, leader: true, leaderStudentId: studentId, myMembership: { ...member, role: 'LEADER' }, inviteCode: 'abc' }
   await page.route('**/api/study-groups?kind=CLUB', (route) => route.fulfill({ json: [] }))
   await page.route('**/api/study-groups/55', (route) => route.fulfill({ json: { ...group, joinMode: 'INVITE' } }))
   await page.route('**/api/study-groups/55/**', (route) => route.fulfill({ json: [] }))

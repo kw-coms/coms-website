@@ -196,11 +196,14 @@ class CommunityServiceAuditLogTest {
                     assertThat(record.id()).isEqualTo(snapshot.getId());
                     assertThat(record.title()).isEqualTo("억울한 삭제 기록");
                     assertThat(record.content()).contains("삭제된 원문");
-                    assertThat(record.deletedByStudentId()).isEqualTo(admin.getStudentId());
+                    // The author sees the handler's name, not the staff member's student id.
+                    assertThat(record.deletedByStudentId()).isNull();
                     assertThat(record.deletedByName()).isEqualTo(admin.getName());
                     assertThat(record.deletionReason()).isEqualTo("운영 기준 재검토 필요");
                     assertThat(record.latestAppealStatus()).isNull();
                 });
+        assertThat(communityDeletionArchiveService.recent(10)).singleElement()
+                .satisfies(record -> assertThat(record.deletedByStudentId()).isEqualTo(admin.getStudentId()));
         assertThat(communityDeletionArchiveService.mine(other.getStudentId())).isEmpty();
 
         var appeal = communityDeletionArchiveService.requestRestore(
@@ -419,6 +422,13 @@ class CommunityServiceAuditLogTest {
                     assertThat(response.restoredPostId()).isEqualTo(restoredPost.getId());
                     assertThat(response.restoredByStudentId()).isEqualTo(admin.getStudentId());
                     assertThat(response.restoredAt()).isNotNull();
+                });
+        assertThat(communityDeletionArchiveService.mine(author.getStudentId()))
+                .singleElement()
+                .satisfies(response -> {
+                    assertThat(response.restoredByName()).isEqualTo(admin.getName());
+                    assertThat(response.restoredByStudentId()).isNull();
+                    assertThat(response.deletedByStudentId()).isNull();
                 });
         assertThat(auditLogRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(0, 10)))
                 .filteredOn(log -> log.getAction().equals("COMMUNITY_POST_RESTORE"))

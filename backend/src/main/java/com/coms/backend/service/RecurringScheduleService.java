@@ -98,7 +98,10 @@ public class RecurringScheduleService {
         }
         LocalTime startTime = parseTime(request.startTime());
         LocalTime endTime = parseTime(request.endTime());
-        if (startTime != null && endTime != null && endTime.isBefore(startTime)) {
+        // A missing time falls back to the base schedule's, so check the effective range.
+        LocalTime effectiveStart = startTime != null ? startTime : schedule.getStartTime();
+        LocalTime effectiveEnd = endTime != null ? endTime : schedule.getEndTime();
+        if (!request.canceled() && effectiveStart != null && effectiveEnd != null && effectiveEnd.isBefore(effectiveStart)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "종료 시간은 시작 시간 이후여야 합니다.");
         }
         RecurringScheduleException exception = exceptionRepository

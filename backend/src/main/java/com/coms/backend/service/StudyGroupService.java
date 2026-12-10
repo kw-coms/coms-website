@@ -89,16 +89,22 @@ public class StudyGroupService {
         // The video-meeting link lets anyone who has it walk in, so only participants get it.
         boolean participant = access.isApprovedMember(id, actorId);
         InterestSummary summary = interestSummary(id, manager);
+        // Student ids are for administration: managers and activity officers get them, everyone else
+        // gets the leader's profile link and whether they are the leader themself.
+        boolean leader = actorId != null && actorId.equals(group.getLeaderStudentId());
+        boolean admin = manager || actorId != null && members.findByStudentId(actorId)
+                .map(actor -> permissions.has(actor, Permission.ACTIVITY_WRITE)).orElse(false);
         return new View(group.getId(), group.getName(), group.getDescription(), tags(group.getTopicTags()),
-                group.getLeaderStudentId(), group.getLeaderStudentId() == null ? "리더 없음" : name(group.getLeaderStudentId()),
+                admin || leader ? group.getLeaderStudentId() : null, group.getLeaderStudentId() == null ? "리더 없음" : name(group.getLeaderStudentId()),
                 group.getTerm(), group.getSchedule(), group.getPlace(),
-                group.getCapacity(), group.getStatus(), group.getCreatedBy(), group.getCreatedAt(), group.getUpdatedAt(),
+                group.getCapacity(), group.getStatus(), admin || Objects.equals(actorId, group.getCreatedBy()) ? group.getCreatedBy() : null,
+                group.getCreatedAt(), group.getUpdatedAt(),
                 summary.total(), summary, membership == null ? null : memberView(membership, name(actorId), generations.of(Set.of(actorId)).get(actorId)),
                 own == null ? null : new InterestOwn(slots(own.getPreferredSlots()), own.getLevel()), manager, group.getVersion(),
                 group.getKind(), access.isApprovedMember(id, actorId) ? room.unreadCounts(members.findByStudentId(actorId).orElse(null), List.of(id)).getOrDefault(id, 0L) : null,
                 group.getJoinMode(), days(group.getScheduleDays()), group.getStartTime(), participant ? group.getOnlineUrl() : null, group.getLevel(),
                 group.getRoadmapNodeId(), manager ? group.getInviteCode() : null, group.isHidden(),
-                generations.of(group.getLeaderStudentId()), generations.profileId(group.getLeaderStudentId()));
+                generations.of(group.getLeaderStudentId()), generations.profileId(group.getLeaderStudentId()), leader);
     }
 
     public View create(Write write, String actorId, boolean direct) {
@@ -250,7 +256,9 @@ public class StudyGroupService {
                 .filter(row -> manager || row.getStatus() == StudyGroupMember.Status.APPROVED).toList();
         Map<String, String> names = names(rows.stream().map(StudyGroupMember::getStudentId).toList());
         Map<String, MemberGenerations.Person> gens = generations.of(names.keySet());
-        return rows.stream().map(row -> memberView(row, names.get(row.getStudentId()), gens.get(row.getStudentId()))).toList();
+        // Members see each other by name and profile link; the manager needs the ids to approve or remove.
+        return rows.stream().map(row -> memberView(row, names.get(row.getStudentId()), gens.get(row.getStudentId()),
+                manager || row.getStudentId().equals(actorId))).toList();
     }
 
     public MemberView decideMember(Long id, String studentId, boolean approved, String actorId) {
@@ -513,7 +521,10 @@ public class StudyGroupService {
         return members.findByStudentIdIn(ids).stream().collect(Collectors.toMap(Member::getStudentId, Member::getName));
     }
     private static MemberView memberView(StudyGroupMember row, String name, MemberGenerations.Person person) {
-        return new MemberView(row.getStudentId(), name, row.getRole(), row.getStatus(), row.getJoinedAt(),
+        return memberView(row, name, person, true);
+    }
+    private static MemberView memberView(StudyGroupMember row, String name, MemberGenerations.Person person, boolean showId) {
+        return new MemberView(showId ? row.getStudentId() : null, name, row.getRole(), row.getStatus(), row.getJoinedAt(),
                 person == null ? null : person.generation(), person == null ? null : person.profileId());
     }
     private static List<String> tags(String raw) { return raw == null || raw.isBlank() ? List.of() : List.of(raw.split(",")); }

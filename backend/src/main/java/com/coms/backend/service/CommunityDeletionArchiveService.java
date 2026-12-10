@@ -603,7 +603,8 @@ public class CommunityDeletionArchiveService {
                 snapshot.getViewCount(),
                 snapshot.getOriginalCreatedAt(),
                 snapshot.getOriginalUpdatedAt(),
-                snapshot.getDeletedByStudentId(),
+                // The author sees who handled the post by name and role; staff ids stay on the admin view.
+                authorView ? null : snapshot.getDeletedByStudentId(),
                 snapshot.getDeletedByName(),
                 snapshot.getDeletedByRole(),
                 snapshot.getDeletionReason(),
@@ -614,7 +615,7 @@ public class CommunityDeletionArchiveService {
                 resolvedComments.size(),
                 commentInfos,
                 snapshot.getRestoredPostId(),
-                snapshot.getRestoredByStudentId(),
+                authorView ? null : snapshot.getRestoredByStudentId(),
                 snapshot.getRestoredByName(),
                 snapshot.getRestoredAt(),
                 latestAppeal == null ? null : latestAppeal.getStatus().name(),

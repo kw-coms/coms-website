@@ -70,7 +70,9 @@ public class RichBodyMediaController {
         ContentDisposition disposition = (attachment ? ContentDisposition.attachment() : ContentDisposition.inline())
                 .filename(media.getOriginalName(), StandardCharsets.UTF_8).build();
         // Archive visibility can change while the media URL stays the same.
+        // Unattached (ownerId null) media is uploader/admin-only, so it must not be cached long either.
         CacheControl cache = media.getScope() == RichBodyMedia.Scope.ARCHIVE || media.getScope() == RichBodyMedia.Scope.NOTICE
+                || media.getOwnerId() == null
                 ? CacheControl.noStore().cachePrivate() : BLOB_CACHE;
         return ResponseEntity.ok().cacheControl(cache).varyBy("Cookie", "Authorization").contentType(contentType)
                 .header("X-Content-Type-Options", "nosniff")

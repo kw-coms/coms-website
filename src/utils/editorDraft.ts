@@ -143,15 +143,36 @@ export function draftIsStale(draft: Pick<EditorDraft, 'savedAt' | 'baseRevision'
   return Boolean(draft && currentRevision != null && draft.baseRevision !== currentRevision)
 }
 
-/** Removes every draft of one member (used on logout). */
-export function clearMemberDrafts(owner: string | number | null | undefined, storage: (DraftStorage & { length: number; key(index: number): string | null }) | null = browserStorage() as never) {
+type ListableStorage = DraftStorage & { length: number; key(index: number): string | null }
+
+/**
+ * Removes every draft of one member (used on logout): editor drafts and study playground code
+ * (`coms-study-playground:<id>:`, pages/study/playground/storage.ts) in local storage, and problem
+ * question drafts (`coms-question-draft:<id>:`, ProblemHelp) in this tab's session storage.
+ * Guest drafts and other members' drafts stay.
+ */
+export function clearMemberDrafts(owner: string | number | null | undefined, storage: ListableStorage | null = browserStorage() as never,
+  session: ListableStorage | null = browserSessionStorage()) {
+  if (owner == null || String(owner).trim() === '') return
+  removeByPrefix(storage, [`kwcoms-draft:${DRAFT_VERSION}:${owner}:`, `coms-study-playground:${owner}:`])
+  removeByPrefix(session, [`coms-question-draft:${owner}:`])
+}
+
+function browserSessionStorage(): ListableStorage | null {
   try {
-    if (!storage || owner == null || String(owner).trim() === '') return
-    const prefix = `kwcoms-draft:${DRAFT_VERSION}:${owner}:`
+    return typeof sessionStorage === 'undefined' ? null : sessionStorage
+  } catch {
+    return null
+  }
+}
+
+function removeByPrefix(storage: ListableStorage | null, prefixes: string[]) {
+  try {
+    if (!storage) return
     const keys: string[] = []
     for (let i = 0; i < storage.length; i += 1) {
       const key = storage.key(i)
-      if (key?.startsWith(prefix)) keys.push(key)
+      if (key && prefixes.some((prefix) => key.startsWith(prefix))) keys.push(key)
     }
     keys.forEach((key) => storage.removeItem(key))
   } catch {

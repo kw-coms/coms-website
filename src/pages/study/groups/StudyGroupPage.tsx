@@ -131,12 +131,13 @@ function IntroTab({ group, refresh, invite }: { group: GroupView; refresh: () =>
 
 function RoundCard({ group, session, canEditRounds, refresh }: { group: GroupView; session: StudySession; canEditRounds: boolean; refresh: () => void }) {
   const { user } = useAuth()
-  const manage = group.kind === 'CLUB' ? group.leaderStudentId === user?.studentId : group.manager // CLUB: only the leader manages rounds
+  const manage = group.kind === 'CLUB' ? group.leader : group.manager // CLUB: only the leader manages rounds
   const client = useQueryClient()
   const [draft, setDraft] = useState<(SessionWrite & { version: number }) | null>(null)
   const [code, setCode] = useState('')
   const action = useAction(refresh)
-  const rosterQuery = useQuery({ queryKey: ['study', group.id, user?.studentId, 'session', session.id, 'roster'], queryFn: () => getStudyRoster(group.id, session.id), enabled: Boolean(group.manager || group.myMembership?.status === 'APPROVED') })
+  // Only a manager gets the other members' ids, so a roster read before a role change is never reused after it.
+  const rosterQuery = useQuery({ queryKey: ['study', group.id, user?.studentId, 'session', session.id, 'roster', manage], queryFn: () => getStudyRoster(group.id, session.id), enabled: Boolean(group.manager || group.myMembership?.status === 'APPROVED') })
   const roster = rosterQuery.data ?? []
   const refreshRoster = () => { void rosterQuery.refetch(); refresh() }
   const mark = useAction(refreshRoster)
@@ -176,14 +177,14 @@ function RoundCard({ group, session, canEditRounds, refresh }: { group: GroupVie
     {action.error && <p role="alert" className="ui-error">{action.error}</p>}
     {rosterQuery.isPending && <p role="status">출석 명단을 불러오는 중…</p>}
     {rosterQuery.isError && <p role="alert" className="ui-error">출석 명단을 불러오지 못했습니다.</p>}
-    {rosterQuery.isSuccess && <div className="study-group-roster"><h4>이번 출석 · {roster.filter(row => row.status === 'PRESENT' || row.status === 'LATE').length}명</h4>{roster.map(row => <div key={row.studentId} className="study-group-roster-row"><span><MemberLink profileId={row.profileId} name={row.name} generation={row.generation} dense /></span><span>{row.status === 'PRESENT' ? '출석' : row.status === 'LATE' ? '지각' : row.status === 'ABSENT' ? '결석' : '미기록'}{row.checkedAt ? ` · ${row.checkedAt.slice(11, 16)}` : ''}{row.source === 'MANUAL' && manage ? ' · 수동' : ''}</span>{manage && row.approvedMember && <select aria-label={`${row.name} 출석 상태`} value={row.status ?? ''} disabled={mark.busy} onChange={event => void mark.run(() => markStudyAttendance(group.id, session.id, row.studentId, event.target.value as 'PRESENT' | 'ABSENT' | 'LATE'))}><option value="" disabled>미기록</option><option value="PRESENT">출석</option><option value="LATE">지각</option><option value="ABSENT">결석</option></select>}</div>)}</div>}
+    {rosterQuery.isSuccess && <div className="study-group-roster"><h4>이번 출석 · {roster.filter(row => row.status === 'PRESENT' || row.status === 'LATE').length}명</h4>{roster.map((row, index) => <div key={row.studentId ?? row.profileId ?? `row-${index}`} className="study-group-roster-row"><span><MemberLink profileId={row.profileId} name={row.name} generation={row.generation} dense /></span><span>{row.status === 'PRESENT' ? '출석' : row.status === 'LATE' ? '지각' : row.status === 'ABSENT' ? '결석' : '미기록'}{row.checkedAt ? ` · ${row.checkedAt.slice(11, 16)}` : ''}{row.source === 'MANUAL' && manage ? ' · 수동' : ''}</span>{manage && row.approvedMember && Boolean(row.studentId) && <select aria-label={`${row.name} 출석 상태`} value={row.status ?? ''} disabled={mark.busy} onChange={event => void mark.run(() => markStudyAttendance(group.id, session.id, row.studentId, event.target.value as 'PRESENT' | 'ABSENT' | 'LATE'))}><option value="" disabled>미기록</option><option value="PRESENT">출석</option><option value="LATE">지각</option><option value="ABSENT">결석</option></select>}</div>)}</div>}
     {mark.error && <p role="alert" className="ui-error">{mark.error}</p>}
   </article>
 }
 
 function RoundsTab({ group, refresh }: { group: GroupView; refresh: () => void }) {
   const { user } = useAuth()
-  const manage = group.kind === 'CLUB' ? group.leaderStudentId === user?.studentId : group.manager // CLUB: only the leader manages rounds
+  const manage = group.kind === 'CLUB' ? group.leader : group.manager // CLUB: only the leader manages rounds
   const query = useQuery({ queryKey: ['study', group.id, user?.studentId, 'sessions'], queryFn: () => listStudySessions(group.id), enabled: Boolean(group.manager || group.myMembership?.status === 'APPROVED') })
   const ratesQuery = useQuery({ queryKey: ['study', group.id, user?.studentId, 'rates'], queryFn: () => getStudyRates(group.id), enabled: manage })
   const [draft, setDraft] = useState<SessionWrite>({ date: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' }), topic: '', notes: '' })
@@ -231,7 +232,7 @@ function MembersTab({ group, refresh }: { group: GroupView; refresh: () => void 
   const [leaderId, setLeaderId] = useState('')
   if (!group.manager && group.myMembership?.status !== 'APPROVED') return <section className={cardClass}>참여가 승인되면 멤버 목록을 볼 수 있습니다.</section>
   return <section className={cardClass}><h2>멤버</h2>{query.isPending && <p role="status">멤버를 불러오는 중…</p>}{query.isError && <p role="alert" className="ui-error">멤버 목록을 불러오지 못했습니다.</p>}
-    {query.data?.filter(member => group.manager || member.status === 'APPROVED').map((member: Membership) => <div className="study-group-member" key={member.studentId}><span><strong><MemberLink profileId={member.profileId} name={member.name} generation={member.generation} /></strong> · {member.role === 'LEADER' ? '리더' : member.status === 'PENDING' ? '승인 대기' : member.status === 'REMOVED' ? '제거됨' : '멤버'}</span>{group.manager && member.role !== 'LEADER' && <span className="study-group-actions">{member.status === 'PENDING' && <><Button disabled={action.busy} onClick={() => void action.run(() => decideStudyMember(group.id, member.studentId, true))}>승인</Button><Button secondary disabled={action.busy} onClick={() => void action.run(() => decideStudyMember(group.id, member.studentId, false))}>거절</Button></>}{member.status === 'APPROVED' && <Button secondary disabled={action.busy} onClick={() => void action.run(() => removeStudyMember(group.id, member.studentId))}>내보내기</Button>}{member.status === 'REMOVED' && <Button secondary disabled={action.busy} onClick={() => void action.run(() => restoreStudyMember(group.id, member.studentId))}>복원</Button>}</span>}</div>)}
+    {query.data?.filter(member => group.manager || member.status === 'APPROVED').map((member: Membership, index) => <div className="study-group-member" key={member.studentId ?? member.profileId ?? `member-${index}`}><span><strong><MemberLink profileId={member.profileId} name={member.name} generation={member.generation} /></strong> · {member.role === 'LEADER' ? '리더' : member.status === 'PENDING' ? '승인 대기' : member.status === 'REMOVED' ? '제거됨' : '멤버'}</span>{group.manager && member.role !== 'LEADER' && <span className="study-group-actions">{member.status === 'PENDING' && <><Button disabled={action.busy} onClick={() => void action.run(() => decideStudyMember(group.id, member.studentId, true))}>승인</Button><Button secondary disabled={action.busy} onClick={() => void action.run(() => decideStudyMember(group.id, member.studentId, false))}>거절</Button></>}{member.status === 'APPROVED' && <Button secondary disabled={action.busy} onClick={() => void action.run(() => removeStudyMember(group.id, member.studentId))}>내보내기</Button>}{member.status === 'REMOVED' && <Button secondary disabled={action.busy} onClick={() => void action.run(() => restoreStudyMember(group.id, member.studentId))}>복원</Button>}</span>}</div>)}
     {can('activity.write') && <form className="study-group-inline" onSubmit={event => { event.preventDefault(); void action.run(() => replaceStudyLeader(group.id, leaderId)) }}><label>리더 바꾸기 <input required list="study-leader-options" value={leaderId} onChange={event => setLeaderId(event.target.value)} placeholder="정회원 학번" /></label><datalist id="study-leader-options">{query.data?.filter(member => member.status === 'APPROVED' && member.role !== 'LEADER').map(member => <option key={member.studentId} value={member.studentId} label={member.name} />)}</datalist><button className="apple-action-secondary" disabled={action.busy || !leaderId}>변경</button></form>}
     {group.myMembership && group.myMembership.studentId === user?.studentId && group.myMembership.role !== 'LEADER' && <Button secondary disabled={action.busy} onClick={() => void action.run(async () => { await leaveStudyGroup(group.id); clearPrivateGroupQueries(client, group.id) })}>{group.kind === 'CLUB' ? '소모임' : '스터디'} 나가기</Button>}
     {action.error && <p role="alert" className="ui-error">{action.error}</p>}
@@ -347,7 +348,7 @@ export default function StudyGroupPage() {
         {activeTab === '자료' && <MaterialsTab group={data} />}
         {activeTab === '사진첩' && <AlbumsPanel group={data} />}
         {activeTab === '멤버' && <><MembersTab group={data} refresh={refresh} />
-          {!club && user && data.leaderStudentId === user.studentId && <StudyGroupCourseProgress key={`${id}:${user.studentId}`} groupId={id} managerId={String(user.studentId)} />}
+          {!club && user && data.leader && <StudyGroupCourseProgress key={`${id}:${user.studentId}`} groupId={id} managerId={String(user.studentId)} />}
         </>}
         {activeTab === '관리' && <ManageTab group={data} refresh={refresh} />}
       </div>
