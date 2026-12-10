@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mockOptionalApis } from './visualSupport.js'
+import { expectLiteHome, forceLite, mockOptionalApis, trackPageErrors } from './visualSupport.js'
 
 // The scroll home of the retro theme (retro + home layout "scenes"): one desktop that stays on screen: icons, windows, a taskbar; scrolling is a guided tour, a judge that
 // really runs, and everything readable and in place without motion.
@@ -364,3 +364,21 @@ test('on a phone the ask button sits above the taskbar, never on it', async ({ p
   expect(Math.round(size.width)).toBe(44)
   expect(Math.round(size.height)).toBe(44)
 })
+
+// Lite look (effects off): the page must still be a finished composition at both sizes, with no page error.
+for (const [size, view] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
+  test(`lite look keeps every section readable on retro (${size})`, async ({ page }) => {
+    const errors = trackPageErrors(page)
+    await setup(page)
+    await forceLite(page)
+    await page.setViewportSize(view)
+    await page.goto('/')
+    await expectLiteHome(page)
+    if (size === 'desktop') {
+      // The welcome window's headline and buttons are on the first screen, not pushed below the wordmark.
+      await expect(page.locator('.rs-welcome h1')).toBeInViewport({ ratio: 1 })
+      await expect(page.locator('.rs-welcome .rs-btn--go')).toBeInViewport({ ratio: 1 })
+    }
+    expect(errors).toEqual([])
+  })
+}

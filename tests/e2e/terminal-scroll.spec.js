@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mockOptionalApis } from './visualSupport.js'
+import { expectLiteHome, forceLite, mockOptionalApis, trackPageErrors } from './visualSupport.js'
 import { STUDIES } from '../../src/pages/study/studies.ts'
 
 // The scroll home of the terminal theme (home layout "scenes"): one terminal that stays on screen (tree, main pane, monitor,
@@ -296,3 +296,17 @@ test('with no optional data there is no block, heading, command or file for them
   await expect(page.locator('.tm-sh__help')).not.toContainText(/history|photos|notices|thanks/)
   await expect(page.locator('.tm-scroll h2:empty')).toHaveCount(0)
 })
+
+// Lite look (effects off): the page must still be a finished composition at both sizes, with no page error.
+for (const [size, view] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
+  test(`lite look keeps every section readable on terminal (${size})`, async ({ page }) => {
+    const errors = trackPageErrors(page)
+    await setup(page)
+    await forceLite(page)
+    await page.setViewportSize(view)
+    await page.goto('/')
+    await expectLiteHome(page)
+
+    expect(errors).toEqual([])
+  })
+}

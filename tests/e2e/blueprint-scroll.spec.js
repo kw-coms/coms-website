@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mockOptionalApis } from './visualSupport.js'
+import { expectLiteHome, forceLite, mockOptionalApis, trackPageErrors } from './visualSupport.js'
 import { STUDIES } from '../../src/pages/study/studies.ts'
 import { studyOutline } from '../../src/pages/study/studyOutline.ts'
 import { ROADMAP_EDGES } from '../../src/pages/study/roadmap/roadmapData.ts'
@@ -314,3 +314,17 @@ test('on a phone the ask button is the 44px icon at the corner, as in the defaul
   expect(Math.round(box.right)).toBe(18)
   expect(box.bottom).toBe(16)
 })
+
+// Lite look (effects off): the page must still be a finished composition at both sizes, with no page error.
+for (const [size, view] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
+  test(`lite look keeps every section readable on blueprint (${size})`, async ({ page }) => {
+    const errors = trackPageErrors(page)
+    await setup(page)
+    await forceLite(page)
+    await page.setViewportSize(view)
+    await page.goto('/')
+    await expectLiteHome(page)
+
+    expect(errors).toEqual([])
+  })
+}
