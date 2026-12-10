@@ -10,7 +10,6 @@ import {
 
 // The schedule belongs to the leader and APPROVED members who are still full members; officers outside the group get nothing.
 const canRead = (group: GroupView, role?: string) => role !== 'ASSOCIATE' && group.myMembership?.status === 'APPROVED'
-const isLeader = (group: GroupView, studentId?: string) => Boolean(studentId) && studentId === group.leaderStudentId
 const lostAccess = (cause: unknown) => [403, 404].includes((cause as { status?: number } | null)?.status ?? 0)
 
 const hm = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
@@ -117,7 +116,7 @@ export function SchedulePanel({ group }: { group: GroupView }) {
   const client = useQueryClient()
   const events = useEvents(group)
   const polls = useQuery({ queryKey: ['study', group.id, user?.studentId, 'polls'], queryFn: () => listGroupPolls(group.id), enabled: canRead(group, user?.role), retry: false })
-  const leader = isLeader(group, user?.studentId)
+  const leader = group.leader
   const refresh = () => { void client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, 'events'] }); void polls.refetch(); void client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, 'sessions'] }) }
   if (!canRead(group, user?.role) || (events.isError && lostAccess(events.error)) || (polls.isError && lostAccess(polls.error)))
     return <section className="study-group-panel">참여가 승인된 정회원만 모임 일정을 볼 수 있습니다.</section>

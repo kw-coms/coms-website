@@ -14,7 +14,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const group = {
   id: 1, name: '테스트 스터디', description: '설명', topicTags: [], term: '2026-2',
   schedule: '', place: '', capacity: null, createdBy: 'leader', createdAt: '', updatedAt: '',
-  leaderStudentId: 'leader', leaderName: '이전 리더', status: 'ACTIVE', manager: true,
+  leaderStudentId: 'leader', leader: true, leaderName: '이전 리더', status: 'ACTIVE', manager: true,
   myMembership: { studentId: 'leader', name: '이전 리더', role: 'LEADER', status: 'APPROVED', joinedAt: '' },
   myInterest: null, interestSummary: { total: 0, levels: {}, slots: {}, names: null },
 }
@@ -51,7 +51,7 @@ await waitFor(() => host.textContent.includes('비공개 신청자'))
 assert.match(host.textContent, /비공개 신청자/, 'leader initially sees pending applicant')
 
 await act(async () => client.setQueryData(['study', 1, 'leader'], {
-  ...group, manager: false, leaderStudentId: 'new-leader', leaderName: '새 리더', myMembership: approved,
+  ...group, manager: false, leaderStudentId: null, leader: false, leaderName: '새 리더', myMembership: approved,
 }))
 await waitFor(() => !host.textContent.includes('비공개 신청자'))
 assert.doesNotMatch(host.textContent, /비공개 신청자/, 'former leader cannot see cached pending applicant')

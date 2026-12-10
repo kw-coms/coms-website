@@ -195,6 +195,19 @@ class StudyAttendanceIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test void rosterGivesStudentIdsOnlyToManagersAndToEachMemberForThemself() throws Exception {
+        long id = createRound(LEADER);
+        JsonNode seenByMember = json(mvc.perform(get(path() + "/" + id + "/attendance/roster").cookie(cookie(APPROVED)))
+                .andExpect(status().isOk()).andReturn()).get("members");
+        assertThat(seenByMember.size()).isEqualTo(2);
+        for (JsonNode row : seenByMember) {
+            assertThat(row.path("studentId").isNull()).isEqualTo(!APPROVED.equals(row.path("name").asText()));
+        }
+        JsonNode seenByLeader = json(mvc.perform(get(path() + "/" + id + "/attendance/roster").cookie(cookie(LEADER)))
+                .andExpect(status().isOk()).andReturn()).get("members");
+        assertThat(seenByLeader.findValuesAsText("studentId")).containsExactlyInAnyOrder(LEADER, APPROVED);
+    }
+
     @Test void demotedApprovedMemberCannotCheckInOrReadRound() throws Exception {
         long id = createRound(LEADER);
         String code = open(id);
