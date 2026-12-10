@@ -36,3 +36,24 @@ export const FOLIO_SCROLL_SECTIONS = [
   { id: 'fs-made', label: '만든 것' },
   { id: 'fs-join', label: '가입' },
 ] as const
+
+export type MonthCell = { key: string; month: number; year: number; done: number; ahead: number }
+
+/** Twelve months ending at the later of this month and the last dated activity, each with its finished and upcoming activity counts. */
+export function monthStrip(items: PublicTimelineActivity[] | undefined | null, now: Date): MonthCell[] {
+  const dated = (Array.isArray(items) ? items : []).filter((item) => validDate(item.eventDate))
+  const nowKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  const last = dated.reduce((max, item) => (item.eventDate!.slice(0, 7) > max ? item.eventDate!.slice(0, 7) : max), nowKey)
+  let year = Number(last.slice(0, 4))
+  let month = Number(last.slice(5, 7))
+  const cells: MonthCell[] = []
+  for (let i = 0; i < 12; i++) {
+    const key = `${year}-${String(month).padStart(2, '0')}`
+    const inMonth = dated.filter((item) => item.eventDate!.startsWith(key))
+    const done = inMonth.filter((item) => item.resolvedStatus === 'DONE').length
+    cells.unshift({ key, month, year, done, ahead: inMonth.length - done })
+    month -= 1
+    if (month === 0) { month = 12; year -= 1 }
+  }
+  return cells
+}

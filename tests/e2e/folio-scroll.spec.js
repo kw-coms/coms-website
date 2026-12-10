@@ -70,7 +70,7 @@ test('no sideways overflow at 390, and nothing is hidden under reduced motion', 
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(over).toBe(0)
   // Finished numbers and every heading are already there without scrolling.
-  await expect(page.locator('.fs-figures')).toContainText('3')
+  await expect(page.locator('.fs-legend')).toContainText('마친 활동 2')
   for (const name of ['지금', '동아리가 한 일', '직접 풀어 보기', '부원이 만든 것', '함께하려면']) await expect(page.getByRole('heading', { level: 2, name })).toBeAttached()
   // Phones get the read-only still with a link to the full feature.
   await expect(page.locator('.fs-judge[data-compact] a[href^="/study/algorithms"]').first()).toBeAttached()
@@ -96,5 +96,62 @@ test('the judge panel loads on approach, waits for the visitor, then really judg
   const code = await editor.inputValue()
   await editor.fill(code.replace('tails[mid] < x', 'tails[mid] <= x'))
   await editor.press('ControlOrMeta+Enter')
+  await expect(page.locator('.fs-judge__verdict[data-v="wa"]')).toBeVisible({ timeout: 20000 })
+})
+
+test('judge panel: nothing clips or collides at 1440 and 1920, before and after a run', async ({ page }) => {
+  await setup(page)
+  for (const width of [1100, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    await page.locator('#fs-try').scrollIntoViewIfNeeded()
+    await expect(page.getByRole('textbox', { name: /JavaScript 코드 편집기/ })).toBeVisible()
+    for (const phase of ['before', 'after']) {
+      if (phase === 'after') {
+        await page.getByRole('button', { name: /^제출/ }).click()
+        await expect(page.locator('.fs-judge__verdict[data-v="ac"]')).toBeVisible({ timeout: 20000 })
+      }
+      const problems = await page.evaluate(() => {
+        const out = []
+        const ed = document.querySelector('.fs-judge .lj-ed')
+        if (ed.scrollWidth > ed.clientWidth + 1) out.push(`editor scrolls sideways: ${ed.scrollWidth} > ${ed.clientWidth}`)
+        for (const el of document.querySelectorAll('.fs-judge__panel *, .fs-judge__bar *')) {
+          if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') out.push(`clipped: ${el.className || el.tagName} ${el.textContent.slice(0, 20)}`)
+        }
+        for (const row of document.querySelectorAll('.fs-case')) {
+          const [no, label, bar, time] = [...row.children].map((c) => c.getBoundingClientRect())
+          if (no.right > label.left + 0.5 || label.right > bar.left + 0.5 || bar.right > time.left + 0.5) out.push(`overlap in case row ${row.textContent}`)
+        }
+        return out
+      })
+      expect(problems, `${width} ${phase}`).toEqual([])
+    }
+  }
+})
+
+test('section 01 has no empty row, and the settings default sentence is not shown as the recruit period', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.fs-scroll h1')).toBeVisible()
+  const cells = page.locator('#fs-now .fs-board > li')
+  expect(await cells.count()).toBeGreaterThan(0)
+  for (const text of await cells.allInnerTexts()) expect(text.trim().length, 'empty board cell').toBeGreaterThan(0)
+  await expect(page.locator('.fs-scroll', { hasText: '상세 일정은' }).locator('text=상세 일정은')).toHaveCount(1)
+})
+
+test('"틀리게 만들어 보기" edits the code in view but never submits by itself', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await page.locator('#fs-try').scrollIntoViewIfNeeded()
+  const editor = page.getByRole('textbox', { name: /JavaScript 코드 편집기/ })
+  await page.getByRole('button', { name: '틀리게 만들어 보기' }).click()
+  await expect(editor).toHaveValue(/tails\[mid\] <= x/)
+  await expect(page.locator('.fs-judge__change')).toContainText('번째 줄')
+  await page.waitForTimeout(800)
+  await expect(page.locator('.fs-judge__verdict[data-v]')).toHaveCount(0)
+  await expect(page.locator('.fs-case[data-c="idle"]')).toHaveCount(10)
+  await page.getByRole('button', { name: /^제출/ }).click()
   await expect(page.locator('.fs-judge__verdict[data-v="wa"]')).toBeVisible({ timeout: 20000 })
 })

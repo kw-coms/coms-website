@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight } from 'lucide-react'
-import type { SiteSettings } from '../../services/siteSettingsApi'
+import { ArrowRight, ArrowUpRight } from 'lucide-react'
+import { defaultSiteSettings, type SiteSettings } from '../../services/siteSettingsApi'
 import { listPublicNotices } from '../../services/noticeApi'
 import { listAlbums, photoUrl, type AlbumSummary } from '../../services/albumApi'
 import { listClubActivityTimeline } from '../../services/clubActivityApi'
@@ -12,7 +12,8 @@ import { useCalm } from '../../hooks/useCalm'
 import { recruitState } from '../../utils/recruitState'
 import { numberedProblemPath } from '../study/exercises/problemNumbers'
 import { CASE_SIZES, LIVE_PROBLEM_NUMBER, STARTER } from '../study/exercises/liveJudge/judgeCases'
-import { FOLIO_SCROLL_SECTIONS, summarizeTimeline } from './folioScrollData'
+import { projectAddressLabel, projectImageHref, safeProjectLinkUrl } from '../../utils/appProjectUrls'
+import { FOLIO_SCROLL_SECTIONS, monthStrip, summarizeTimeline } from './folioScrollData'
 import RoomNowCard from './RoomNowCard'
 
 // The scroll-type home of the folio theme (folio + home layout "scenes"). One dark surface, one accent, one left edge.
@@ -101,7 +102,7 @@ function JudgeStill({ compact }: { compact: boolean }) {
         <div className="fs-judge__panel">
           <p className="fs-judge__head">테스트 케이스 {CASE_SIZES.length}개</p>
           <ol className="fs-cases">
-            {CASE_SIZES.map((n, i) => <li key={i} className="fs-case" data-c="idle"><b>{i + 1}</b><span>N={n.toLocaleString('ko-KR')}</span><i>대기</i></li>)}
+            {CASE_SIZES.map((n, i) => <li key={i} className="fs-case" data-c="idle"><b>{i + 1}</b><span>N={n.toLocaleString('ko-KR')}</span><em className="fs-bar"><i /></em><code>대기</code></li>)}
           </ol>
           <p className="fs-judge__verdict">{compact ? '편집과 채점은 화면이 넓은 곳에서 열립니다.' : '제출하면 이 브라우저 안에서 채점합니다.'}</p>
         </div>
@@ -121,6 +122,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
   const [active, setActive] = useState<string>(FOLIO_SCROLL_SECTIONS[0].id)
   const [seen, setSeen] = useState<Set<string>>(() => new Set())
   const [motion, setMotion] = useState(false)
+  const [today] = useState(() => new Date())
 
   const notices = useQuery({ queryKey: ['home', 'folio-notices'], queryFn: listPublicNotices, retry: false, refetchOnWindowFocus: false })
   const albums = useQuery({ queryKey: ['home', 'folio-albums'], queryFn: () => listAlbums(), retry: false, refetchOnWindowFocus: false })
@@ -129,24 +131,39 @@ export default function FolioScroll({ member, settings, activity, recentActivity
 
   const latestNotice = (Array.isArray(notices.data) ? notices.data : [])[0] as { id: number | string; title: string; createdAt?: string } | undefined
   const publicAlbums = (albums.data ?? []).filter((a: AlbumSummary) => a.publicAlbum)
-  const covers = publicAlbums.filter((a: AlbumSummary) => a.coverPhotoId).slice(0, 3)
+  const covers = publicAlbums.filter((a: AlbumSummary) => a.coverPhotoId).slice(0, 4)
   const photoTotal = publicAlbums.reduce((sum: number, a: AlbumSummary) => sum + (Number(a.photoCount) || 0), 0)
   const summary = summarizeTimeline(timeline.data)
-  const projectRows = (Array.isArray(projects.data) ? projects.data : []).slice(0, 4) as { id: number; title: string; description?: string; madeBy?: string; displayUrl?: string; linkUrl?: string; categoryName?: string }[]
+  const months = monthStrip(timeline.data, today)
+  const peak = Math.max(3, ...months.map((m) => m.done + m.ahead))
+  const projectRows = (Array.isArray(projects.data) ? projects.data : []).slice(0, 3) as { id: number; title: string; eyebrow?: string; category?: string; description?: string; madeBy?: string; displayUrl?: string; linkUrl?: string; images?: { id: number; url: string }[] }[]
+
+  // The settings default sentence is not a fact about this semester: show the recruiting state instead, and the sentence only once, at the end.
+  const periodIsDefault = !settings.recruitmentPeriod?.trim() || settings.recruitmentPeriod === defaultSiteSettings.recruitmentPeriod
+  const cohortState = `${settings.recruitCohort ? `${settings.recruitCohort} ` : ''}${recruit.label}`.trim()
+  const nextText = activity ? `${activity.title} · ${activity.live ? '진행 중' : activity.days === 0 ? '오늘' : `D-${activity.days}`}` : ''
+
+  const readout: [string, string][] = [
+    ['모집', cohortState],
+    ...(nextText ? [['다음', nextText] as [string, string]] : recentActivity ? [['최근', recentActivity.title] as [string, string]] : []),
+    ...(summary.total ? [['활동', `${summary.total}건 · 마침 ${summary.done} · 예정 ${summary.upcoming}`] as [string, string]] : []),
+    ...(photoTotal ? [['사진', `공개 ${photoTotal}장`] as [string, string]] : []),
+  ]
+
+  const board: { key: string; label: string; value: string; meta: string; to: string }[] = [
+    { key: 'recruit', label: '모집', value: recruit.label, meta: settings.recruitCohort ? `${settings.recruitCohort}${periodIsDefault ? '' : ` · ${settings.recruitmentPeriod}`}` : periodIsDefault ? '' : settings.recruitmentPeriod, to: '/recruit' },
+  ]
+  if (activity) board.push({ key: 'next', label: '다음 일정', value: activity.live ? '진행 중' : activity.days === 0 ? '오늘' : `D-${activity.days}`, meta: activity.title, to: '/activities#act-upcoming' })
+  else if (recentActivity) board.push({ key: 'recent', label: '최근 활동', value: shortDate(recentActivity.date), meta: recentActivity.title, to: '/activities#timeline' })
+  if (latestNotice) board.push({ key: 'notice', label: '최근 공지', value: shortDate(latestNotice.createdAt) || '공지', meta: latestNotice.title, to: `/notices/${encodeURIComponent(latestNotice.id)}` })
 
   const facts: [string, string][] = ([
     ['모집 기수', settings.recruitCohort],
-    ['모집 기간', settings.recruitmentPeriod],
+    ['모집 상태', recruit.label],
+    ...(periodIsDefault ? [] : [['모집 기간', settings.recruitmentPeriod]]),
     ['회비', settings.recruitFee],
     ['동아리방', settings.recruitRoom],
   ] as [string, string][]).filter(([, value]) => value?.trim())
-
-  const now: { key: string; label: string; title: string; meta: string; to: string }[] = [
-    { key: 'recruit', label: '모집', title: recruit.label, meta: settings.recruitmentPeriod, to: '/recruit' },
-  ]
-  if (activity) now.push({ key: 'next', label: '다음 일정', title: activity.title, meta: activity.live ? '진행 중' : activity.days === 0 ? '오늘' : `D-${activity.days}`, to: '/activities#act-upcoming' })
-  else if (recentActivity) now.push({ key: 'recent', label: '최근 활동', title: recentActivity.title, meta: shortDate(recentActivity.date), to: '/activities#timeline' })
-  if (latestNotice) now.push({ key: 'notice', label: '공지', title: latestNotice.title, meta: shortDate(latestNotice.createdAt), to: `/notices/${encodeURIComponent(latestNotice.id)}` })
 
   // Motion is switched on only when it is allowed and observable; without it the page is already in its finished state.
   useLayoutEffect(() => {
@@ -198,17 +215,23 @@ export default function FolioScroll({ member, settings, activity, recentActivity
   }
   const inView = (id: string) => (motion ? seen.has(id) : true)
   const attrs = (id: string) => ({ id, 'data-fs-section': '', className: `fs-section${inView(id) ? ' is-in' : ''}` })
+  const run = motion && inView('fs-club')
 
   return (
     <main className="fs-scroll theme-home" ref={root} data-motion={motion ? 'on' : undefined}>
       <div className="fs-scroll__inner">
         <header className="fs-opening">
-          <p className="fs-label">{settings.homeHeroTitle} / {settings.semesterLabel}</p>
-          <h1>{settings.homeHeroCopy}</h1>
-          <div className="fs-actions">
-            <Link className="apple-action-primary" to="/recruit">{recruit.canApply ? '지원하기' : '모집 알림 받기'}<ArrowRight size={16} aria-hidden="true" /></Link>
-            <Link className="apple-action-secondary" to="/activities">활동 둘러보기</Link>
+          <div className="fs-opening__main">
+            <p className="fs-label">{settings.homeHeroTitle} / {settings.semesterLabel}</p>
+            <h1>{settings.homeHeroCopy}</h1>
+            <div className="fs-actions">
+              <Link className="apple-action-primary" to="/recruit">{recruit.canApply ? '지원하기' : '모집 알림 받기'}<ArrowRight size={16} aria-hidden="true" /></Link>
+              <Link className="apple-action-secondary" to="/activities">활동 둘러보기</Link>
+            </div>
           </div>
+          <dl className="fs-readout" aria-label="동아리 현재 상태">
+            {readout.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}
+          </dl>
         </header>
       </div>
 
@@ -233,13 +256,13 @@ export default function FolioScroll({ member, settings, activity, recentActivity
         <section {...attrs('fs-now')} aria-labelledby="fs-now-h">
           <Rule />
           <div className="fs-head"><p className="fs-label">01</p><h2 id="fs-now-h" tabIndex={-1}>지금</h2></div>
-          <ul className="fs-ledger">
-            {now.map((item) => (
+          <ul className="fs-board">
+            {board.map((item) => (
               <li key={item.key}>
                 <Link to={item.to}>
                   <span className="fs-label">{item.label}</span>
-                  <strong>{item.title}</strong>
-                  <small>{item.meta}</small>
+                  <strong>{item.value}</strong>
+                  {item.meta && <small>{item.meta}</small>}
                   <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               </li>
@@ -250,52 +273,62 @@ export default function FolioScroll({ member, settings, activity, recentActivity
         <section {...attrs('fs-club')} aria-labelledby="fs-club-h">
           <Rule />
           <div className="fs-head"><p className="fs-label">02</p><h2 id="fs-club-h" tabIndex={-1}>동아리가 한 일</h2></div>
-          {summary.total + photoTotal === 0 ? (
-            <p className="fs-empty">공개된 활동 기록이 아직 없습니다. 기록이 올라오면 이곳에 숫자와 함께 나타납니다.</p>
-          ) : (
-            <>
-              <dl className="fs-figures">
-                {summary.total > 0 && <div><dt>공개된 활동</dt><dd><Count to={summary.total} run={motion && inView('fs-club')} /></dd></div>}
-                {summary.done > 0 && <div><dt>마친 활동</dt><dd><Count to={summary.done} run={motion && inView('fs-club')} /></dd></div>}
-                {summary.upcoming > 0 && <div><dt>예정</dt><dd><Count to={summary.upcoming} run={motion && inView('fs-club')} /></dd></div>}
-                {photoTotal > 0 && <div><dt>공개 사진</dt><dd><Count to={photoTotal} run={motion && inView('fs-club')} /></dd></div>}
-              </dl>
-              {summary.recent.length > 0 && (
+          <div className="fs-club">
+            <figure className="fs-strip">
+              <ol className="fs-strip__months" aria-label="최근 열두 달의 활동 수">
+                {months.map((m) => (
+                  <li key={m.key} data-now={m.key === `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}` || undefined}>
+                    <span className="fs-sr">{m.year}년 {m.month}월 {m.done + m.ahead}건</span>
+                    <span className="fs-strip__stack" aria-hidden="true" style={{ '--n': peak } as React.CSSProperties}>
+                      {Array.from({ length: Math.min(m.done + m.ahead, peak) }, (_, i) => <i key={i} data-k={i < m.done ? 'done' : 'ahead'} />)}
+                    </span>
+                    <span className="fs-strip__m" aria-hidden="true">{m.month}{m.month === 1 || m.key === months[0].key ? <b>{m.year}</b> : null}</span>
+                  </li>
+                ))}
+              </ol>
+              <figcaption className="fs-legend">
+                <span><i data-k="done" aria-hidden="true" />마친 활동 <b><Count to={summary.done} run={run} /></b></span>
+                <span><i data-k="ahead" aria-hidden="true" />예정 <b><Count to={summary.upcoming} run={run} /></b></span>
+                {photoTotal > 0 && <span>공개 사진 <b><Count to={photoTotal} run={run} /></b></span>}
+              </figcaption>
+            </figure>
+            <div className="fs-club__side">
+              {summary.recent.length > 0 ? (
                 <ol className="fs-rows" aria-label="최근에 마친 활동">
                   {summary.recent.map((item) => (
                     <li key={item.id}>
-                      <span className="fs-label">{item.kind || '활동'}</span>
-                      <strong>{item.title}</strong>
                       <small>{shortDate(item.date)}</small>
+                      <strong>{item.title}</strong>
+                      <span className="fs-label">{item.kind || '활동'}</span>
                     </li>
                   ))}
                 </ol>
+              ) : (
+                <p className="fs-empty">마친 활동 기록이 올라오면 이곳에 날짜순으로 나타납니다.</p>
               )}
-            </>
-          )}
-          <p className="fs-more"><Link to="/activities">활동 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
+              <p className="fs-more"><Link to="/activities">활동 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
+            </div>
+          </div>
         </section>
 
         <section {...attrs('fs-try')} aria-labelledby="fs-try-h">
           <Rule />
           <div className="fs-head"><p className="fs-label">03</p><h2 id="fs-try-h" tabIndex={-1}>직접 풀어 보기</h2></div>
-          <div className="fs-try">
-            <div className="fs-try__side">
-              <p>코드를 고치고 제출하면 {CASE_SIZES.length}개 테스트 케이스가 이 브라우저 안에서 채점됩니다. 서버를 거치지 않고, 격리된 실행기가 케이스마다 새로 돌아갑니다.</p>
-              <ul className="fs-try__facts">
-                <li><span className="fs-label">케이스</span>{CASE_SIZES.length}개, 최대 N={Math.max(...CASE_SIZES).toLocaleString('ko-KR')}</li>
-                <li><span className="fs-label">제한</span>케이스당 1,000 ms</li>
-                <li><span className="fs-label">언어</span>JavaScript</li>
-              </ul>
-              <Link className="fs-link" to="/study/algorithms">알고리즘 문제 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link>
-            </div>
-            <div className="fs-try__panel" ref={tryRef}>
-              {wide && nearJudge ? (
-                <Suspense fallback={<JudgeStill compact={false} />}><FolioJudge /></Suspense>
-              ) : (
-                <JudgeStill compact={!wide} />
-              )}
-            </div>
+          <div className="fs-try__rail">
+            <p>코드를 고치고 제출하면 {CASE_SIZES.length}개 테스트 케이스가 이 브라우저 안에서 채점됩니다. 서버를 거치지 않고, 격리된 실행기가 케이스마다 새로 돌아갑니다.</p>
+            <ul className="fs-try__facts">
+              <li><span className="fs-label">케이스</span>{CASE_SIZES.length}개 · 최대 N={Math.max(...CASE_SIZES).toLocaleString('ko-KR')}</li>
+              <li><span className="fs-label">제한</span>케이스당 1,000 ms</li>
+              <li><span className="fs-label">언어</span>JavaScript</li>
+            </ul>
+            <Link className="fs-link" to="/study/algorithms">알고리즘 문제 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link>
+          </div>
+          <div className="fs-try__panel" ref={tryRef}>
+            {wide && nearJudge ? (
+              <Suspense fallback={<JudgeStill compact={false} />}><FolioJudge /></Suspense>
+            ) : (
+              <JudgeStill compact={!wide} />
+            )}
           </div>
         </section>
 
@@ -307,14 +340,25 @@ export default function FolioScroll({ member, settings, activity, recentActivity
           ) : (
             <>
               {projectRows.length > 0 && (
-                <ul className="fs-rows fs-rows--projects">
-                  {projectRows.map((row) => (
-                    <li key={row.id}>
-                      <span className="fs-label">{row.categoryName || '프로젝트'}</span>
-                      <div><strong>{row.title}</strong>{row.description && <p>{row.description}</p>}</div>
-                      <small>{row.madeBy}</small>
-                    </li>
-                  ))}
+                <ul className="fs-cards">
+                  {projectRows.map((row) => {
+                    const image = projectImageHref(row.images?.[0]?.url)
+                    const href = safeProjectLinkUrl(row.linkUrl)
+                    return (
+                      <li key={row.id} className="fs-card">
+                        {image && <Link to={`/apps/${row.id}`} className="fs-card__img" tabIndex={-1} aria-hidden="true"><img src={image} alt="" loading="lazy" decoding="async" width={640} height={400} /></Link>}
+                        <div className="fs-card__body">
+                          <span className="fs-label">{row.eyebrow || row.category || '프로젝트'}</span>
+                          <h3><Link to={`/apps/${row.id}`}>{row.title}</Link></h3>
+                          {row.description && <p>{row.description}</p>}
+                          <div className="fs-card__meta">
+                            {row.madeBy && <small>{row.madeBy}</small>}
+                            {href && <a href={href} target="_blank" rel="noreferrer noopener">{projectAddressLabel(row.linkUrl, row.displayUrl)}<ArrowUpRight size={14} aria-hidden="true" /></a>}
+                          </div>
+                        </div>
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
               {covers.length > 0 && (
@@ -331,14 +375,17 @@ export default function FolioScroll({ member, settings, activity, recentActivity
               )}
             </>
           )}
-          <p className="fs-more"><Link to="/projects">프로젝트 보기<ArrowRight size={15} aria-hidden="true" /></Link><Link to="/albums">사진첩 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
+          <p className="fs-more"><Link to="/apps">프로젝트 보기<ArrowRight size={15} aria-hidden="true" /></Link><Link to="/albums">사진첩 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
         </section>
 
         <section {...attrs('fs-join')} aria-labelledby="fs-join-h">
           <Rule />
           <div className="fs-head"><p className="fs-label">05</p><h2 id="fs-join-h" tabIndex={-1}>함께하려면</h2></div>
           <div className="fs-join">
-            <p>{settings.recruitHeadline}</p>
+            <div>
+              <p className="fs-join__state">{cohortState}</p>
+              {settings.recruitHeadline && <p className="fs-join__lede">{settings.recruitHeadline}</p>}
+            </div>
             <div>
               {facts.length > 0 && (
                 <dl className="fs-facts">
@@ -349,6 +396,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
                 <Link className="apple-action-primary" to="/recruit">{recruit.canApply ? '지원하기' : '모집 알림 받기'}<ArrowRight size={16} aria-hidden="true" /></Link>
                 <Link className="apple-action-secondary" to="/recruit-notice">모집 공지 보기</Link>
               </div>
+              {periodIsDefault && settings.recruitmentPeriod && <p className="fs-join__note">{settings.recruitmentPeriod}</p>}
             </div>
           </div>
         </section>

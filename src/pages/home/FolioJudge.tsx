@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { useCalm } from '../../hooks/useCalm'
 import CodeEditor from '../study/exercises/liveJudge/CodeEditor'
-import { CASE_COUNT, CASE_SIZES, LIVE_PROBLEM_NUMBER, STARTER } from '../study/exercises/liveJudge/judgeCases'
+import { CASE_COUNT, CASE_SIZES, LIVE_PROBLEM_NUMBER, STARTER, MUTATIONS, mutate } from '../study/exercises/liveJudge/judgeCases'
 import { connectSandbox, SANDBOX_ATTRIBUTE, SANDBOX_URL, type JudgeSandbox } from '../study/exercises/liveJudge/judgeSandbox'
 import { runJudge, type JudgeEvent } from '../study/exercises/liveJudge/runJudge'
 import { firstDifference, tokens, TIME_LIMIT_MS, verdictLabel, type Verdict } from '../study/exercises/liveJudge/judgeVerdict'
@@ -43,7 +44,7 @@ const caseText = (c: { state: CaseState; ms?: number }) => {
 function verdictLine(v: Verdict | null, idleText: string) {
   if (!v) return idleText
   switch (v.kind) {
-    case 'ac': return `${verdictLabel(v)} · ${v.passed}/${v.total} 케이스 · 최대 ${fmtMs(v.maxMs)} ms`
+    case 'ac': return `${verdictLabel(v)} · ${v.passed}/${v.total} 케이스`
     case 'wa': {
       const at = firstDifference(v.expected, v.got)
       const exp = tokens(v.expected).slice(0, 6).join(' ')
@@ -68,6 +69,8 @@ export default function FolioJudge() {
   const [armed, setArmed] = useState(false)
   const [frameKey, setFrameKey] = useState(0)
   const [announce, setAnnounce] = useState('')
+  const [change, setChange] = useState('')
+  const editorBox = useRef<HTMLDivElement | null>(null)
   const frame = useRef<HTMLIFrameElement | null>(null)
   const loaded = useRef(deferred())
   const sandbox = useRef<Promise<JudgeSandbox> | null>(null)
@@ -137,6 +140,18 @@ export default function FolioJudge() {
   }, [getSandbox, resetSandbox])
 
   const submitted = panel.submissions > 0
+  const calm = useCalm()
+  const measured = panel.cases.filter((c) => c.state === 'ok').map((c) => c.ms ?? 0)
+  // One shared scale for every bar of a run: the slowest case fills the track.
+  const scale = Math.max(0.1, ...measured)
+  const sumLine = panel.verdict?.kind === 'ac' ? `합계 ${fmtMs(panel.verdict.sumMs)} ms · 최대 ${fmtMs(panel.verdict.maxMs)} ms` : measured.length ? `지금까지 ${fmtMs(measured.reduce((a, b) => a + b, 0))} ms` : '막대는 케이스마다 잰 시간이며, 가장 느린 케이스가 칸을 채웁니다.'
+  const breakIt = () => {
+    const next = mutate('wa')
+    setCode(next)
+    const line = next.split('\n').findIndex((l) => l.includes(MUTATIONS.wa.to)) + 1
+    setChange(`${line}번째 줄의 ${MUTATIONS.wa.from} 를 ${MUTATIONS.wa.to} 로 바꿨습니다. 제출하면 결과가 달라지는지 직접 확인해 보세요.`)
+    editorBox.current?.querySelector('textarea')?.focus()
+  }
 
   return (
     <div className="fs-judge" data-state={panel.running ? 'run' : submitted ? 'done' : 'ready'} onFocusCapture={() => setArmed(true)} onPointerDownCapture={() => setArmed(true)}>
@@ -144,15 +159,16 @@ export default function FolioJudge() {
         <code>solution.js</code>
         <Link className="fs-judge__prob" to={numberedProblemPath(LIVE_PROBLEM_NUMBER)}><code>{LIVE_PROBLEM_NUMBER}</code><span>가장 긴 증가하는 부분 수열</span></Link>
         <span className="fs-judge__tools">
-          <button type="button" className="fs-btn" onClick={() => setCode(STARTER)} disabled={code === STARTER || panel.running}>원래대로</button>
+          <button type="button" className="fs-btn" onClick={breakIt} disabled={code !== STARTER || panel.running}>틀리게 만들어 보기</button>
+          <button type="button" className="fs-btn" onClick={() => { setCode(STARTER); setChange('') }} disabled={code === STARTER || panel.running}>원래대로</button>
           <button type="button" className="fs-btn fs-btn--go" onClick={() => void submit()} disabled={panel.running}>제출 <kbd>{modifier} ↵</kbd></button>
         </span>
       </div>
-      <div className="fs-judge__body">
-        <div className="fs-judge__editor">
+      <div className="fs-judge__body" data-calm={calm || undefined}>
+        <div className="fs-judge__editor" ref={editorBox}>
           <CodeEditor
             value={code}
-            onChange={setCode}
+            onChange={(value) => { setCode(value); setChange('') }}
             onSubmit={() => void submit()}
             label="JavaScript 코드 편집기. 입력은 input(), 출력은 console.log. Esc 다음 Tab으로 편집기를 벗어납니다."
           />
@@ -161,12 +177,18 @@ export default function FolioJudge() {
           <p className="fs-judge__head">테스트 케이스 {CASE_COUNT}개{submitted ? ` · ${panel.submissions}번째 제출` : ''}</p>
           <ol className="fs-cases">
             {panel.cases.map((c, i) => (
-              <li key={i} className="fs-case" data-c={c.state}><b>{i + 1}</b><span>N={CASE_SIZES[i].toLocaleString('ko-KR')}</span><i>{caseText(c)}</i></li>
+              <li key={i} className="fs-case" data-c={c.state}>
+                <b>{i + 1}</b><span>N={CASE_SIZES[i].toLocaleString('ko-KR')}</span>
+                <em className="fs-bar"><i style={{ '--w': c.state === 'ok' ? Math.max(0.02, (c.ms ?? 0) / scale) : 0 } as CSSProperties} /></em>
+                <code>{caseText(c)}</code>
+              </li>
             ))}
           </ol>
+          <p className="fs-judge__sum">{sumLine}</p>
           <p className="fs-judge__verdict" data-v={panel.verdict?.kind}>{verdictLine(panel.verdict, `제출하면 이 브라우저 안에서 채점합니다. 케이스당 ${TIME_LIMIT_MS.toLocaleString('ko-KR')} ms.`)}</p>
         </div>
       </div>
+      {change && <p className="fs-judge__change">{change}</p>}
       <div className="fs-sr" role="status" aria-live="polite">{announce}</div>
       {armed && (
         <iframe key={frameKey} ref={frame} className="fs-judge__frame" title="채점 샌드박스 (화면에 보이지 않음)" aria-hidden="true" tabIndex={-1} sandbox={SANDBOX_ATTRIBUTE} src={SANDBOX_URL} onLoad={() => loaded.current.resolve()} />
