@@ -328,8 +328,12 @@
 		position: relative;
 		display: flex;
 		flex-direction: column;
-		justify-content: flex-end;
+		justify-content: center;
 		align-items: flex-start;
+		justify-self: stretch;
+		align-self: center;
+		width: 100%;
+		gap: 1.5rem;
 	}
 
 	& .bp-board__tb .bp-tb {
@@ -338,8 +342,9 @@
 		max-width: none;
 	}
 
-	& .bp-board__tb .bp-tb dt { font-size: 0.9rem; }
-	& .bp-board__tb .bp-tb dd { font-size: 1.2rem; }
+	& .bp-master[data-cam] .bp-board__tb .bp-tb { width: 100%; }
+	& .bp-master[data-cam] .bp-board__tb .bp-tb dt { font-size: 1.3rem; }
+	& .bp-master[data-cam] .bp-board__tb .bp-tb dd { font-size: 2rem; }
 
 	/* The approval stamp lands when the route reaches the last region and stays through the final overview. */
 	& .bp-master[data-cam] .bp-stamp {

@@ -564,6 +564,11 @@
 		font-weight: 700;
 	}
 
+	& .pj-io pre,
+	& .pj-io pre * {
+		color: var(--bp-ink) !important;
+	}
+
 	& .pj-io pre {
 		border: 1px solid var(--bp-line);
 		border-radius: 0;
@@ -692,5 +697,29 @@
 		color: var(--app-muted);
 		writing-mode: vertical-rl;
 		transform: rotate(180deg);
+	}
+}
+
+:root[data-appearance-theme='blueprint'] {
+	/* Profile cover without art: in dark mode a hatched title strip, not a pale band. User art is left alone. */
+	&[data-theme-mode='dark'] .member-hero-cover[data-art-key='bg:plain'] {
+		background:
+			repeating-linear-gradient(135deg, var(--bp-fine) 0 1px, transparent 1px 8px),
+			var(--app-surface) !important;
+		border-bottom: 2px solid var(--bp-line);
+	}
+
+	/* Community: header and filters are one ruled title strip, not panels stacked on panels. */
+	& .apple-board-shell > .apple-board-hero {
+		background: transparent;
+		border-block-end: 2px solid var(--bp-line);
+	}
+
+	& .apple-board-shell > .apple-control-strip {
+		background: transparent;
+		border: 0;
+		border-bottom: 1px solid var(--bp-rule);
+		border-radius: 0;
+		box-shadow: none;
 	}
 }
