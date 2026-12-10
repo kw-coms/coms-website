@@ -202,7 +202,11 @@ jobs:
             # Waits for the new release: first the backend on loopback, then the public site
             # through the host proxy. The prod backend may take up to its 120 s healthcheck
             # start_period (Flyway + schema validation), so the first loop allows ~3 minutes.
+            # Given 0 (the containers did not even start), it fails at once without waiting.
             site_is_healthy() {
+              if [ "${1:-1}" = 0 ]; then
+                return 1
+              fi
               for attempt in $(seq 1 60); do
                 if curl -fsS --max-time 10 -o /dev/null http://127.0.0.1:8080/actuator/health; then
                   break
@@ -412,7 +416,7 @@ jobs:
             UP_OK=1
             $COMPOSE --env-file .env -f docker-compose.yml up -d --remove-orphans db db-backup coms-backend coms-frontend || UP_OK=0
 
-            if [ "$UP_OK" = 0 ] || ! site_is_healthy; then
+            if ! site_is_healthy "$UP_OK"; then
               $COMPOSE --env-file .env -f docker-compose.yml ps
               save_container_logs coms-backend coms-frontend
               if [ "$ROLLBACK_READY" = 1 ]; then
