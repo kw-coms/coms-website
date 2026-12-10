@@ -47,6 +47,7 @@ class CommunityServiceAuditLogTest {
     private static final byte[] COVER_PNG = onePixelPng(0x112233);
     private static final byte[] INLINE_PNG = onePixelPng(0x445566);
     private static final byte[] ZIP_BYTES = {0x50, 0x4B, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00};
+    private static final java.nio.file.Path UPLOADS = java.nio.file.Path.of("./build/test-uploads/community-service-audit-log");
 
     private static byte[] onePixelPng(int rgb) {
         try {
@@ -109,6 +110,9 @@ class CommunityServiceAuditLogTest {
 
     @Autowired
     private NotificationRepository notificationRepository;
+
+    @Autowired
+    private org.springframework.transaction.support.TransactionTemplate transactionTemplate;
 
     @BeforeEach
     @AfterEach
@@ -725,6 +729,73 @@ class CommunityServiceAuditLogTest {
                             "content=삭제될 댓글 내용입니다."
                     );
                 });
+    }
+
+    @Test
+    void coverReplaceThatFailsToStoreKeepsTheOldCoverAndPost() {
+        Member author = member("2025123456", "작성자", Member.Role.USER);
+        memberRepository.save(author);
+        var created = communityService.create(author.getStudentId(),
+                new CommunityPostRequest("표지 교체", "본문", "GENERAL", false),
+                new MockMultipartFile("image", "cover.png", "image/png", COVER_PNG));
+        String oldName = communityPostRepository.findById(created.id()).orElseThrow().getImageStoredName();
+        // PNG signature and the start of the header chunk: passes the header check, fails to decode.
+        MockMultipartFile corrupt = new MockMultipartFile("image", "cut.png", "image/png", java.util.Arrays.copyOf(COVER_PNG, 16));
+
+        assertThatThrownBy(() -> communityService.update(author.getStudentId(), created.id(),
+                new CommunityPostRequest("바뀐 제목", "본문", "GENERAL", false), corrupt))
+                .isInstanceOf(ResponseStatusException.class);
+
+        var post = communityPostRepository.findById(created.id()).orElseThrow();
+        assertThat(post.getTitle()).isEqualTo("표지 교체");
+        assertThat(post.getImageStoredName()).isEqualTo(oldName);
+        assertThat(post.getImageOriginalName()).isEqualTo("cover.png");
+        assertThat(java.nio.file.Files.exists(UPLOADS.resolve(oldName))).isTrue();
+    }
+
+    @Test
+    void coverReplaceRolledBackAfterTheStoreRemovesTheNewFileAndKeepsTheOld() {
+        Member author = member("2025123456", "작성자", Member.Role.USER);
+        memberRepository.save(author);
+        var created = communityService.create(author.getStudentId(),
+                new CommunityPostRequest("표지 교체", "본문", "GENERAL", false),
+                new MockMultipartFile("image", "cover.png", "image/png", COVER_PNG));
+        String oldName = communityPostRepository.findById(created.id()).orElseThrow().getImageStoredName();
+        String[] newName = new String[1];
+
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(status -> {
+            communityService.update(author.getStudentId(), created.id(),
+                    new CommunityPostRequest("표지 교체", "본문", "GENERAL", false),
+                    new MockMultipartFile("image", "next.png", "image/png", INLINE_PNG));
+            newName[0] = communityPostRepository.findById(created.id()).orElseThrow().getImageStoredName();
+            assertThat(java.nio.file.Files.exists(UPLOADS.resolve(newName[0]))).isTrue();
+            // Something after the store fails, so the whole update rolls back.
+            throw new IllegalStateException("failure after the store");
+        })).isInstanceOf(IllegalStateException.class);
+
+        assertThat(newName[0]).isNotEqualTo(oldName);
+        assertThat(java.nio.file.Files.exists(UPLOADS.resolve(newName[0]))).isFalse();
+        assertThat(java.nio.file.Files.exists(UPLOADS.resolve(oldName))).isTrue();
+        assertThat(communityPostRepository.findById(created.id()).orElseThrow().getImageStoredName()).isEqualTo(oldName);
+    }
+
+    @Test
+    void coverReplaceRemovesTheOldFileOnceCommitted() {
+        Member author = member("2025123456", "작성자", Member.Role.USER);
+        memberRepository.save(author);
+        var created = communityService.create(author.getStudentId(),
+                new CommunityPostRequest("표지 교체", "본문", "GENERAL", false),
+                new MockMultipartFile("image", "cover.png", "image/png", COVER_PNG));
+        String oldName = communityPostRepository.findById(created.id()).orElseThrow().getImageStoredName();
+
+        communityService.update(author.getStudentId(), created.id(),
+                new CommunityPostRequest("표지 교체", "본문", "GENERAL", false),
+                new MockMultipartFile("image", "next.png", "image/png", INLINE_PNG));
+
+        String newName = communityPostRepository.findById(created.id()).orElseThrow().getImageStoredName();
+        assertThat(newName).isNotEqualTo(oldName);
+        assertThat(java.nio.file.Files.exists(UPLOADS.resolve(newName))).isTrue();
+        assertThat(java.nio.file.Files.exists(UPLOADS.resolve(oldName))).isFalse();
     }
 
     private Member member(String studentId, String name, Member.Role role) {

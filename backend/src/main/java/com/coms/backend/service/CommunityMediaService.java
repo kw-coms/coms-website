@@ -233,14 +233,19 @@ class CommunityMediaService {
             return;
         }
         String contentType = uploadValidator.validateImage(image);
-        clearImage(post);
+        // Store the new picture before letting go of the old one: the header check above does not
+        // decode the body, so a corrupt upload fails here and must leave the current cover intact.
+        String stored;
         try {
-            post.setImageStoredName(storageService.storeImage(image, contentType));
-            post.setImageOriginalName(image.getOriginalFilename());
-            post.setImageMimeType(contentType);
+            stored = storageService.storeImage(image, contentType);
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "이미지 저장에 실패했습니다.");
         }
+        RecordFiles.deleteOnRollback(storageService, List.of(stored));
+        clearImage(post);
+        post.setImageStoredName(stored);
+        post.setImageOriginalName(image.getOriginalFilename());
+        post.setImageMimeType(contentType);
     }
 
     void clearImage(CommunityPost post) {
@@ -374,11 +379,23 @@ class CommunityMediaService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
+    /** The file goes only once the transaction commits: a rollback restores the row, so it must still find its file. */
     private void deleteStoredFile(String storedName, Set<String> preservedStoredNames) {
         if (storedName == null || preservedStoredNames.contains(storedName) || deletionArchiveService.isArchivedStoredName(storedName)) {
             return;
         }
-        storageService.delete(storedName);
+        // Asked again once committed: a post deletion that ran meanwhile may have archived this name, and the
+        // archive must keep its file. A file that could not be removed is named in the log so it can be found.
+        AfterCommit.run(() -> {
+            if (deletionArchiveService.isArchivedStoredName(storedName)) {
+                return;
+            }
+            try {
+                storageService.delete(storedName);
+            } catch (RuntimeException e) {
+                throw new IllegalStateException("Stored file left on disk: " + storedName, e);
+            }
+        });
     }
 
     /**

@@ -47,6 +47,22 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("select m from Member m where upper(m.email) = upper(:email)")
     Optional<Member> findWithLockByEmailIgnoreCase(@org.springframework.data.repository.query.Param("email") String email);
+
+    /** A member's pending password-reset code, read as plain columns: no lock, and no Member left in the persistence context. */
+    interface PasswordResetCode {
+        Long getId();
+        String getEmail();
+        String getCodeHash();
+        java.time.LocalDateTime getExpiresAt();
+    }
+
+    @Query("select m.id as id, m.email as email, m.passwordResetCodeHash as codeHash, m.passwordResetExpiresAt as expiresAt "
+            + "from Member m where m.studentId = :studentId")
+    Optional<PasswordResetCode> findPasswordResetCodeByStudentId(@Param("studentId") String studentId);
+
+    @Query("select m.id as id, m.email as email, m.passwordResetCodeHash as codeHash, m.passwordResetExpiresAt as expiresAt "
+            + "from Member m where upper(m.email) = upper(:email)")
+    Optional<PasswordResetCode> findPasswordResetCodeByEmail(@Param("email") String email);
     /**
      * 마지막 회장을 지키는 공통 잠금: 회장 행 전부와 대상 행을 한 문장에서 id 순서로 잠근다
      * (SELECT ... FOR UPDATE). 직급 변경, 회원 삭제, 탈퇴가 모두 이것으로 시작한다. 서로 다른 회장
