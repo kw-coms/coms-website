@@ -674,16 +674,15 @@
 		}
 
 		& .coms-ask-trigger {
-			inset-inline-end: 6px;
-			bottom: 10px !important;
 			width: 44px;
 			min-width: 0;
 			padding: 0;
 			justify-content: center;
 		}
 
+		/* the home's fixed 44px taskbar: the button sits one gap above it, never on its buttons */
 		&:has(.rs-scroll) .coms-ask-trigger {
-			bottom: 4px !important;
+			bottom: 60px !important;
 			z-index: 95;
 		}
 
@@ -891,6 +890,9 @@
 	}
 
 	& .pj > .pj-tabs > div {
+		width: calc(min(100%, var(--pj-w)) - 2 * var(--pj-pad));
+		max-width: none;
+		padding-inline: 0;
 		border-bottom: 2px solid var(--rs-edge);
 	}
 

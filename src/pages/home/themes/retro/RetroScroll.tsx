@@ -46,7 +46,7 @@ const WINS: { id: Id; at: number; x: number; y: number; w: number; icon: keyof t
   { id: 'rs-try', at: 99, x: 0.08, y: 0.03, w: 0.84, icon: 'term', label: '채점기', file: 'JUDGE.EXE' },
   { id: 'rs-learn', at: 4, x: 0.27, y: 0.1, w: 0.62, icon: 'book', label: '스터디', file: 'STUDY.HLP' },
   { id: 'rs-join', at: 5, x: 0.34, y: 0.22, w: 0.52, icon: 'app', label: '가입', file: 'SETUP.EXE' },
-  { id: 'rs-hist', at: 99, x: 0.56, y: 0.05, w: 0.4, icon: 'doc', label: '연혁', file: 'HISTORY.TXT' },
+  { id: 'rs-hist', at: 99, x: 0.56, y: 0.3, w: 0.4, icon: 'doc', label: '연혁', file: 'HISTORY.TXT' },
   { id: 'rs-photos', at: 99, x: 0.57, y: 0.12, w: 0.41, icon: 'folder', label: '사진', file: 'PHOTOS' },
   { id: 'rs-msg', at: 99, x: 0.6, y: 0.3, w: 0.34, icon: 'doc', label: '공지', file: 'NOTICE.TXT' },
 ]
