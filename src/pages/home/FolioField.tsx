@@ -10,10 +10,10 @@ type Scene = { dens: number; bright: number; pulse: number; lx: number; ly: numb
 const SCENES: Record<string, Scene> = {
   hero: { dens: 1, bright: 1, pulse: 1, lx: 0.74, ly: 0.2, light: 1 },
   figures: { dens: 0.85, bright: 0.7, pulse: 0.8, lx: 0.2, ly: 0.45, light: 0.8 },
-  'fs-now': { dens: 0.6, bright: 0.42, pulse: 0.4, lx: 0.86, ly: 0.35, light: 0.55 },
-  'fs-club': { dens: 0.5, bright: 0.32, pulse: 0.3, lx: 0.12, ly: 0.3, light: 0.45 },
+  'fs-now': { dens: 0.45, bright: 0.22, pulse: 0.3, lx: 0.86, ly: 0.35, light: 0.45 },
+  'fs-club': { dens: 0.4, bright: 0.18, pulse: 0.25, lx: 0.12, ly: 0.3, light: 0.4 },
   'fs-try': { dens: 0.8, bright: 0.6, pulse: 0.55, lx: 0.5, ly: 0.5, light: 0.7 },
-  'fs-learn': { dens: 0.75, bright: 0.55, pulse: 0.65, lx: 0.5, ly: 0.45, light: 0.65 },
+  'fs-learn': { dens: 0.35, bright: 0.14, pulse: 0.15, lx: 0.5, ly: 0.45, light: 0.35 },
   'fs-join': { dens: 1, bright: 0.95, pulse: 1.1, lx: 0.5, ly: 0.8, light: 1 },
 }
 const SCENE_ORDER = ['.fs-opening', '.fs-figures', '#fs-now', '#fs-club', '#fs-try', '#fs-learn', '#fs-join']
@@ -238,7 +238,7 @@ export default function FolioField({ calm }: { calm: boolean }) {
       const row0 = Math.floor(par / cell)
       const cols = Math.ceil(W / cell) + 2
       const rows = Math.ceil(H / cell) + 3
-      const baseA = pal.dark ? 0.05 + 0.13 * bright : 0.07 + 0.14 * bright
+      const baseA = pal.dark ? 0.05 + 0.13 * bright : 0.045 + 0.2 * bright
       const near = 230
       // Traces: one batched path for the quiet ones, then the ones lit by the pointer.
       ctx.lineWidth = 1

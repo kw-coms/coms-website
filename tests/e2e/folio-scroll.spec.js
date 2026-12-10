@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { mockOptionalApis } from './visualSupport.js'
 import { STUDIES } from '../../src/pages/study/studies.ts'
 import { studyOutline } from '../../src/pages/study/studyOutline.ts'
+import { ROADMAP_EDGES } from '../../src/pages/study/roadmap/roadmapData.ts'
 
 // The scroll home of the folio theme (folio + home layout "scenes"): its own page, one left edge, a code judge that
 // really runs in the browser, and everything readable without motion.
@@ -308,4 +309,40 @@ test('the opening wordmark is squeezed by scroll, exactly and reversibly, and le
   await expect(page.locator('.fs-scroll')).not.toHaveAttribute('data-motion', 'on')
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.fs-opening__mark')).position)).not.toBe('sticky')
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('#fs-club .fs-head h2')).clipPath)).toBe('none')
+})
+
+test('the intro line and both buttons are there from the first frame; headings are whole when scrolling stops', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/', { waitUntil: 'commit' })
+  await expect(page.locator('.fs-scroll')).toHaveAttribute('data-motion', 'on')
+  const first = await page.evaluate(() => [...document.querySelectorAll('.fs-opening h1 .fs-hline, .fs-opening__main .fs-actions')].map((el) => [getComputedStyle(el).animationName, getComputedStyle(el).opacity, getComputedStyle(el).clipPath]))
+  expect(first.length).toBeGreaterThan(1)
+  for (const [name, opacity, clip] of first) { expect(name).toBe('none'); expect(opacity).toBe('1'); expect(clip).toBe('none') }
+  for (const id of ['fs-now', 'fs-club', 'fs-try', 'fs-learn', 'fs-join']) {
+    await page.evaluate((x) => scrollTo(0, document.getElementById(x).getBoundingClientRect().top + scrollY - 140), id)
+    await expect.poll(() => page.evaluate((x) => { const h = document.querySelector(`#${x} .fs-head h2`); const cs = getComputedStyle(h); return `${cs.opacity}|${cs.transform}|${cs.clipPath}` }, id)).toBe('1|none|none')
+  }
+})
+
+test('04 groups the tracks and draws only the roadmap order; there is no clock chip', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('#fs-learn .fs-gl')).toHaveCount(5)
+  await expect(page.locator('#fs-learn .fs-edge')).toHaveCount(ROADMAP_EDGES.length)
+  await expect(page.locator('.fs-clock')).toHaveCount(0)
+  await expect(page.locator('.fs-readout')).not.toContainText('오늘')
+})
+
+test('phone: two status chips, two works, and a short judge example with a way into the problem', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const visible = await page.locator('.fs-readout > div').evaluateAll((els) => els.filter((el) => getComputedStyle(el).display !== 'none').map((el) => el.querySelector('dt').textContent))
+  expect(visible.sort()).toEqual(['동아리방', '모집'].filter((t) => visible.includes(t)).sort())
+  expect(visible.length).toBeLessThanOrEqual(2)
+  await expect(page.locator('.fs-card')).toHaveCount(2)
+  await expect(page.locator('.fs-judge__open').getByRole('link', { name: '문제 열기' })).toBeVisible()
+  await expect(page.locator('.fs-cases')).toHaveCount(0)
 })

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
-const { projectMix, summarizeTimeline } = await import('../src/pages/home/folioScrollData.ts')
+const { projectMix, summarizeTimeline, studyMap } = await import('../src/pages/home/folioScrollData.ts')
+const { STUDIES } = await import('../src/pages/study/studies.ts')
+const { ROADMAP_EDGES } = await import('../src/pages/study/roadmap/roadmapData.ts')
 
 // Shape copied from the live /api/club-activities/timeline response a guest gets: a term and a status, no calendar date.
 const real = [
@@ -18,4 +20,11 @@ assert.equal(summarizeTimeline(undefined).total, 0)
 const mix = projectMix([{ category: 'WEBSITE', categoryName: '웹사이트' }, { category: 'GAME', categoryName: '게임' }, { category: 'WEBSITE', categoryName: '웹사이트' }, {}])
 assert.deepEqual(mix.map((m) => [m.name, m.count]), [['웹사이트', 2], ['게임', 1]])
 assert.deepEqual(projectMix(null), [])
+// The 04 map: every study has a place, the groups hold every study once, and the lines are exactly the roadmap's recommended order.
+const map = studyMap()
+const ids = STUDIES.map((study) => study.id).sort()
+assert.deepEqual(Object.keys(map.pos).sort(), ids)
+assert.deepEqual(map.groups.flatMap((g) => g.courses).sort(), ids)
+assert.equal(map.edges.length, ROADMAP_EDGES.length)
+assert.ok(map.edges.every((e) => map.pos[e.from] && map.pos[e.to]))
 console.log('folioScrollData tests passed')

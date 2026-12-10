@@ -1378,10 +1378,6 @@
 	}
 }
 
-.fs-clock {
-	font-variant-numeric: tabular-nums;
-}
-
 /* The signature move: past the first screen the mark is pinned under the header and squeezed exactly as far as the rising
    content leaves room for it, turning from fill to outline; the opaque content then slides over it. A pure function of the scroll
    position, so it runs the same backwards. Wide screens only: a phone never pins. */
@@ -1671,11 +1667,6 @@
 	font-size: 1.0625rem;
 	font-weight: 650;
 	letter-spacing: -0.02em;
-}
-
-.fs-clock {
-	display: block;
-	font-size: 1.0625rem;
 }
 
 /* Figures: a scene of its own, numerals large enough to carry it. */
@@ -2223,4 +2214,182 @@
 /* A figure waiting for its API answer keeps its place without being seen or reached. */
 .fs-figures li[data-pending] {
 	visibility: hidden;
+}
+
+/* ---- v6 ---- */
+
+/* The opening line and both buttons are on the page from the first render; the load animation plays around them. */
+.fs-scroll[data-motion='on'] .fs-hline,
+.fs-scroll[data-motion='on'] .fs-opening__main .fs-actions {
+	animation: none;
+}
+
+/* Titles never rest half-drawn: they rise 10px and fade in once, when their section arrives (time-based, not scroll-bound). The
+   section rule keeps its scroll-bound line drawing. */
+.fs-scroll[data-motion='on'] .fs-head h2,
+.fs-scroll[data-motion='on'] #fs-join .fs-join__state {
+	clip-path: none;
+	transition: opacity 460ms var(--al-ease-out, ease), transform 460ms var(--al-ease-out, ease);
+}
+
+.fs-scroll[data-motion='on'] .fs-section:not(.is-in) .fs-head h2,
+.fs-scroll[data-motion='on'] #fs-join:not(.is-in) .fs-join__state {
+	opacity: 0;
+	transform: translateY(10px);
+}
+
+/* 04: groups and a real order. Wide screens draw the map; narrower ones list the groups. */
+.fs-gl .fs-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6rem;
+	color: var(--app-accent-text);
+	letter-spacing: 0.14em;
+}
+
+.fs-gl .fs-label::after {
+	content: '';
+	width: 2.5rem;
+	height: 1px;
+	background: currentColor;
+	opacity: 0.55;
+}
+
+.fs-const path.fs-edge {
+	fill: none;
+	stroke: var(--app-accent);
+	stroke-opacity: 0.55;
+	stroke-width: 1.4;
+	marker-end: url(#fs-arrow);
+}
+
+.fs-const path.fs-edge[data-cross] {
+	stroke-dasharray: 3 6;
+}
+
+.fs-const marker path {
+	fill: var(--app-accent);
+	fill-opacity: 0.85;
+}
+
+.fs-scroll[data-motion='on'] .fs-const path.fs-edge {
+	opacity: clamp(0, calc(var(--sp, 1) * 2.4 - var(--k, 0) * 0.08), 1);
+}
+
+@media (min-width: 1000px) {
+	.fs-const {
+		height: auto;
+		aspect-ratio: 1000 / 560;
+	}
+
+	.fs-tracks li {
+		transform: translateX(-50%);
+	}
+
+	.fs-tracks li.fs-gl {
+		transform: none;
+		pointer-events: none;
+	}
+
+	.fs-tracks a {
+		flex-direction: column;
+		align-items: center;
+		gap: 0.15rem;
+		min-height: 44px;
+		text-align: center;
+	}
+
+	.fs-tracks .fs-star {
+		margin-top: calc(var(--d, 12) * -0.5px);
+		margin-bottom: 0.45rem;
+	}
+
+	.fs-tracks strong {
+		font-size: 0.9375rem;
+	}
+}
+
+@media (max-width: 999px) {
+	.fs-tracks li.fs-gl {
+		grid-column: 1 / -1;
+		margin-top: 1.25rem;
+	}
+
+	.fs-tracks li.fs-gl:first-child {
+		margin-top: 0;
+	}
+
+	.fs-tracks .fs-gl .fs-label {
+		display: inline-flex;
+	}
+}
+
+/* Phone: the status chips are recruitment and the club room; the judge is one short example with a way in. */
+.fs-judge__open {
+	display: grid;
+	gap: 1rem;
+	padding: 1.1rem 1rem 1.25rem;
+}
+
+.fs-judge__open p {
+	margin: 0;
+	color: var(--app-muted);
+	font-size: 0.875rem;
+}
+
+@media (max-width: 699px) {
+	.fs-readout > div:not([data-keep]) {
+		display: none;
+	}
+}
+
+/* The field is a sticky layer taller than its margin box; clip the page's painting at its own bottom so it never lies over the footer. */
+.fs-scroll {
+	overflow-y: clip;
+	--fs-solid: #111318;
+}
+
+:root:not([data-theme-mode='dark']) .fs-scroll {
+	--fs-solid: #f8f8f5;
+}
+
+/* Anything that carries body text is opaque: the lattice never shows through a card, a row of the board or the judge. */
+.fs-board a,
+.fs-facts > div,
+.fs-card {
+	background: var(--fs-panel), var(--fs-solid);
+}
+
+.fs-judge {
+	background: var(--fs-panel), var(--fs-solid);
+}
+
+/* Text set directly on the page (no card) carries a halo of the page colour, so a trace passing behind it never cuts a letter. */
+.fs-try__lede,
+.fs-club__list,
+.fs-mix__legend,
+.fs-join__note,
+.fs-opening__main h1,
+.fs-opening__label,
+.fs-gl,
+.fs-tracks strong,
+.fs-tracks .fs-label,
+.fs-figures small,
+.fs-figures__label {
+	text-shadow: 0 0 6px var(--app-bg), 0 0 14px var(--app-bg), 0 0 26px var(--app-bg);
+}
+
+/* The closing wordmark is a line drawing: accent outline, no blur. */
+.fs-wordmark {
+	text-shadow: none;
+}
+
+/* Light: secondary text one step darker, and ink on paper: the deep green is the only colour. */
+:root:not([data-theme-mode='dark']) .fs-scroll {
+	--app-muted: #3d424b;
+	--app-subtle: #484d57;
+}
+
+.fs-tracks a {
+	justify-content: flex-start;
 }

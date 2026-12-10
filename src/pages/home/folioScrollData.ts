@@ -1,4 +1,5 @@
 import type { PublicTimelineActivity } from '../../data/activityTimelineMerge'
+import { ROADMAP_EDGES, ROADMAP_TRACKS } from '../study/roadmap/roadmapData'
 
 // What the folio scroll home says about the club, counted from the public timeline and project list the home already fetches.
 // A guest's timeline items usually carry a term ("2026 2학기") and a status but no calendar date, so nothing here needs a date:
@@ -51,3 +52,35 @@ export const FOLIO_SCROLL_SECTIONS = [
   { id: 'fs-learn', label: '배울 것' },
   { id: 'fs-join', label: '가입' },
 ] as const
+
+// The study map of 04: the five areas and the recommended order are the roadmap's own data (roadmapData.ts), so the map says
+// nothing the /study roadmap does not. Only the placement (percent of the map box) is chosen here.
+export const MAP_ASPECT = [1000, 560] as const
+const MAP_POS: Record<string, [number, number]> = {
+  'cs-basics': [6, 12], 'linux-basics': [20, 12], git: [34, 12],
+  python: [6, 40], sql: [20, 40], c: [34, 40],
+  java: [6, 60], app: [20, 60], web: [34, 60],
+  arduino: [6, 88], prompt: [20, 88],
+  security: [50, 24], misc: [62, 6], 'log-analysis': [74, 6], forensics: [86, 6],
+  'system-hacking': [86, 24], reversing: [68, 42], 'app-hacking': [86, 42], 'web-hacking': [68, 64], pwnable: [86, 60],
+}
+/** Group label anchors, in reading order (which is also the DOM order of the map). */
+const MAP_GROUPS: [string, number, number][] = [['tools', 0, 2], ['dev', 0, 30], ['hardware', 0, 77], ['ai', 15, 77], ['security', 44, 2]]
+
+export type StudyMap = {
+  groups: { id: string; title: string; x: number; y: number; courses: string[] }[]
+  pos: Record<string, { x: number; y: number }>
+  edges: { from: string; to: string; cross: boolean; why: string }[]
+}
+
+export function studyMap(): StudyMap {
+  const trackOf = new Map<string, string>()
+  for (const track of ROADMAP_TRACKS) for (const id of track.courses) trackOf.set(id, track.id)
+  const groups = MAP_GROUPS.map(([id, x, y]) => {
+    const track = ROADMAP_TRACKS.find((t) => t.id === id)
+    return { id, title: track?.title ?? id, x, y, courses: track?.courses ?? [] }
+  })
+  const pos = Object.fromEntries(Object.entries(MAP_POS).map(([id, [x, y]]) => [id, { x, y }]))
+  const edges = ROADMAP_EDGES.map(([from, to, why]) => ({ from, to, cross: trackOf.get(from) !== trackOf.get(to), why }))
+  return { groups, pos, edges }
+}

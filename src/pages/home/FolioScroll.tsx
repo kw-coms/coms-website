@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
@@ -17,7 +17,7 @@ import { recruitState } from '../../utils/recruitState'
 import { numberedProblemPath } from '../study/exercises/problemNumbers'
 import { CASE_SIZES, LIVE_PROBLEM_NUMBER, STARTER } from '../study/exercises/liveJudge/judgeCases'
 import { projectAddressLabel, projectImageHref, safeProjectLinkUrl } from '../../utils/appProjectUrls'
-import { FOLIO_SCROLL_SECTIONS, FOUNDED_YEAR, projectMix, STATUS_LABEL, summarizeTimeline } from './folioScrollData'
+import { FOLIO_SCROLL_SECTIONS, FOUNDED_YEAR, MAP_ASPECT, projectMix, STATUS_LABEL, studyMap, summarizeTimeline } from './folioScrollData'
 import RoomNowCard from './RoomNowCard'
 import FolioField from './FolioField'
 
@@ -96,51 +96,8 @@ function Settle({ text, run }: { text: string; run: boolean }) {
   return <>{text.split(/(\d+)/).map((part, i) => (/^\d+$/.test(part) && part.length < 7 && !part.startsWith('0') ? <Count key={i} to={Number(part)} run={run} /> : part))}</>
 }
 
-const clockDay = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', timeZone: 'Asia/Seoul' })
-const clockTime = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'Asia/Seoul' })
-/** The only ticking thing on the page: the real time in Seoul. */
-function Clock() {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000)
-    return () => window.clearInterval(id)
-  }, [])
-  return <>{clockDay.format(now)} <span className="fs-clock">{clockTime.format(now)}</span></>
-}
-
 function Letters({ text }: { text: string }) {
   return <>{[...text].map((ch, i) => <span key={i} className="fs-letter" style={{ '--i': i } as React.CSSProperties}>{ch}</span>)}</>
-}
-
-const rnd = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v) }
-
-/** A small circuit drawn from the project's id: the visual of a card that has no picture. Same material as the page's lattice. */
-function CardArt({ seed }: { seed: number }) {
-  const pts = Array.from({ length: 6 }, (_, i) => [14 + i * 26 + (rnd(seed, i) - 0.5) * 12, 10 + rnd(seed, i + 9) * 44])
-  const lit = Math.floor(rnd(seed, 77) * pts.length)
-  return (
-    <svg viewBox="0 0 160 64" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <path className="fs-art__trace" d={pts.map(([x, y], i) => (i === 0 ? `M${x} ${y}` : `H${(pts[i - 1][0] + x) / 2}V${y}H${x}`)).join('')} />
-      {pts.map(([x, y], i) => (i === lit ? <g key={i}><circle className="fs-art__ring" cx={x} cy={y} r="7" /><rect className="fs-art__lit" x={x - 3} y={y - 3} width="6" height="6" /></g> : <rect key={i} className="fs-art__pad" x={x - 2} y={y - 2} width="4" height="4" />))}
-    </svg>
-  )
-}
-
-/** The study tracks as a map: every track is a star sized by its units, joined to its neighbours by traces that draw themselves. */
-function trackMap(n: number) {
-  const cols = 5
-  const pts = Array.from({ length: n }, (_, i) => {
-    const c = i % cols
-    const r = Math.floor(i / cols)
-    return { x: 6 + (c / (cols - 1)) * 80 + (rnd(i, 3) - 0.5) * 3 + (r % 2 ? 2.5 : -1), y: 12 + (r / Math.max(1, Math.ceil(n / cols) - 1)) * 76 + (rnd(i, 5) - 0.5) * 12 }
-  })
-  const lines: [number, number][] = []
-  pts.forEach((_, i) => {
-    if (i % cols < cols - 1 && i + 1 < n) lines.push([i, i + 1])
-    if (i + cols < n && rnd(i, 8) < 0.85) lines.push([i, i + cols])
-    if (i % cols < cols - 1 && i + cols + 1 < n && rnd(i, 9) < 0.3) lines.push([i, i + cols + 1])
-  })
-  return { pts, lines }
 }
 
 function Rule() {
@@ -148,7 +105,8 @@ function Rule() {
 }
 
 function JudgeStill({ compact }: { compact: boolean }) {
-  const lines = STARTER.trimEnd().split('\n')
+  // On a phone the panel is one short example with a way into the real problem, not a long read-only listing.
+  const lines = STARTER.trimEnd().split('\n').slice(0, compact ? 7 : undefined)
   return (
     <div className="fs-judge" data-state="still" data-compact={compact || undefined}>
       <div className="fs-judge__bar">
@@ -157,13 +115,20 @@ function JudgeStill({ compact }: { compact: boolean }) {
       </div>
       <div className="fs-judge__body">
         <pre className="fs-judge__code" aria-label="풀이 코드 예시"><code>{lines.map((line, i) => <span key={i} className="fs-line" data-n={i + 1}>{line}{'\n'}</span>)}</code></pre>
-        <div className="fs-judge__panel">
-          <p className="fs-judge__head">테스트 케이스 {CASE_SIZES.length}개</p>
-          <ol className="fs-cases">
-            {CASE_SIZES.map((n, i) => <li key={i} className="fs-case" data-c="idle"><b>{i + 1}</b><span>N={n.toLocaleString('ko-KR')}</span><em className="fs-bar"><i /></em><code>대기</code></li>)}
-          </ol>
-          <p className="fs-judge__verdict">{compact ? '편집과 채점은 화면이 넓은 곳에서 열립니다.' : '제출하면 이 브라우저 안에서 채점합니다.'}</p>
-        </div>
+        {compact ? (
+          <div className="fs-judge__open">
+            <p>제출하면 테스트 케이스 {CASE_SIZES.length}개를 이 브라우저 안에서 채점합니다.</p>
+            <Link className="apple-action-primary" to={numberedProblemPath(LIVE_PROBLEM_NUMBER)}>문제 열기<ArrowRight size={16} aria-hidden="true" /></Link>
+          </div>
+        ) : (
+          <div className="fs-judge__panel">
+            <p className="fs-judge__head">테스트 케이스 {CASE_SIZES.length}개</p>
+            <ol className="fs-cases">
+              {CASE_SIZES.map((n, i) => <li key={i} className="fs-case" data-c="idle"><b>{i + 1}</b><span>N={n.toLocaleString('ko-KR')}</span><em className="fs-bar"><i /></em><code>대기</code></li>)}
+            </ol>
+            <p className="fs-judge__verdict">제출하면 이 브라우저 안에서 채점합니다.</p>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -207,7 +172,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
   const allProjects = Array.isArray(projects.data) ? projects.data : []
   const mix = projectMix(allProjects)
   const mixMax = Math.max(1, ...mix.map((m) => m.count))
-  const projectRows = allProjects.slice(0, 6) as { id: number; title: string; eyebrow?: string; category?: string; description?: string; madeBy?: string; displayUrl?: string; linkUrl?: string; images?: { id: number; url: string }[] }[]
+  const projectRows = allProjects.slice(0, wide ? 4 : 2) as { id: number; title: string; eyebrow?: string; category?: string; description?: string; madeBy?: string; displayUrl?: string; linkUrl?: string; images?: { id: number; url: string }[] }[]
 
   // The settings default sentence is not a fact about this semester: show the recruiting state instead, and the sentence only once, at the end.
   const periodIsDefault = !settings.recruitmentPeriod?.trim() || settings.recruitmentPeriod === defaultSiteSettings.recruitmentPeriod
@@ -227,7 +192,8 @@ export default function FolioScroll({ member, settings, activity, recentActivity
   const ctfList = Array.isArray(ctf.data) ? ctf.data : []
   const tracks = STUDIES.map((study) => ({ id: study.id, title: study.title, chapters: studyOutline[study.id]?.length ?? 0 }))
   // Each number comes from its own source; a number that is not available yet or not at all is left out of the band.
-  const map = trackMap(tracks.length)
+  const smap = studyMap()
+  const trackById = new Map(tracks.map((t) => [t.id, t]))
   // The two API-backed figures keep their place (hidden) while the request is in flight, so a late answer never moves the others.
   const figures: { key: string; value: number | null; label: string; hint: string; to: string }[] = [
     { key: 'problems', value: numberedProblemCount, label: '알고리즘 문제', hint: '브라우저에서 바로 채점', to: '/study/algorithms' },
@@ -356,8 +322,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
               </div>
             </div>
             <dl className="fs-readout" aria-label="동아리 현재 상태">
-              {readout.map(([term, value], i) => <div key={term} style={{ '--i': i } as React.CSSProperties}><dt>{term}</dt><dd><Settle text={value} run={motion} /></dd></div>)}
-              <div style={{ '--i': readout.length } as React.CSSProperties}><dt>오늘</dt><dd><Clock /></dd></div>
+              {readout.map(([term, value], i) => <div key={term} data-keep={term === '모집' || term === '동아리방' ? '' : undefined} style={{ '--i': i } as React.CSSProperties}><dt>{term}</dt><dd><Settle text={value} run={motion} /></dd></div>)}
             </dl>
           </div>
         </header>
@@ -450,8 +415,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
                       const image = projectImageHref(row.images?.[0]?.url)
                       const href = safeProjectLinkUrl(row.linkUrl)
                       return (
-                        <li key={row.id} className="fs-card" style={{ '--i': i } as React.CSSProperties}>
-                          {!image && <div className="fs-card__art"><CardArt seed={row.id} /></div>}
+                        <li key={row.id} className="fs-card" data-img={image ? '' : undefined} style={{ '--i': i } as React.CSSProperties}>
                           {image && <Link to={`/apps/${row.id}`} className="fs-card__img" tabIndex={-1} aria-hidden="true"><img src={image} alt="" loading="lazy" decoding="async" width={640} height={400} /></Link>}
                           <div className="fs-card__body">
                             <span className="fs-label">{row.eyebrow || row.category || '프로젝트'}</span>
@@ -466,7 +430,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
                       )
                     })}
                   </ul>
-                  <p className="fs-more"><Link to="/apps">{allProjects.length ? `부원 앱 ${allProjects.length}개 모두 보기` : '부원 앱 보기'}<ArrowRight size={15} aria-hidden="true" /></Link></p>
+                  <p className="fs-more"><Link to="/apps">{allProjects.length ? `부원 앱 ${allProjects.length}개 전체 보기` : '부원 앱 보기'}<ArrowRight size={15} aria-hidden="true" /></Link></p>
                 </div>
               )}
               </div>
@@ -506,18 +470,48 @@ export default function FolioScroll({ member, settings, activity, recentActivity
           <Rule />
           <div className="fs-head"><p className="fs-label" aria-hidden="true"><Count to={4} run={motion && inView('fs-learn')} pad={2} /></p><h2 id="fs-learn-h" tabIndex={-1}>배울 것</h2></div>
           <div className="fs-const">
-            <svg viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-              {map.lines.map(([x, y], k) => <line key={k} pathLength={1} style={{ '--k': k } as React.CSSProperties} x1={map.pts[x].x * 10} y1={map.pts[x].y * 4.2} x2={map.pts[y].x * 10} y2={map.pts[y].y * 4.2} />)}
+            <svg viewBox={`0 0 ${MAP_ASPECT[0]} ${MAP_ASPECT[1]}`} aria-hidden="true" focusable="false">
+              <defs>
+                <marker id="fs-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1.5 10 5 0 8.5z" /></marker>
+              </defs>
+              {smap.edges.map((e, k) => {
+                const a = smap.pos[e.from]
+                const b = smap.pos[e.to]
+                const x1 = (a.x * MAP_ASPECT[0]) / 100
+                const y1 = (a.y * MAP_ASPECT[1]) / 100
+                const x2 = (b.x * MAP_ASPECT[0]) / 100
+                const y2 = (b.y * MAP_ASPECT[1]) / 100
+                const sx = Math.sign(x2 - x1)
+                const sy = Math.sign(y2 - y1)
+                const flat = Math.abs(x2 - x1) < 30
+                const d = flat
+                  ? `M${x1} ${y1 + sy * 14}L${x2} ${y2 - sy * 14}`
+                  : `M${x1 + sx * 14} ${y1}C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2 - sx * 16} ${y2}`
+                return <path key={k} className="fs-edge" data-cross={e.cross || undefined} style={{ '--k': k } as React.CSSProperties} d={d} />
+              })}
             </svg>
-            <ul className="fs-tracks">
-              {tracks.map((t, i) => (
-                <li key={t.id} data-flip={map.pts[i].x > 84 || undefined} style={{ left: `${map.pts[i].x}%`, top: `${map.pts[i].y}%`, '--i': i, '--d': 10 + Math.min(14, t.chapters) } as React.CSSProperties}>
-                  <Link to={`/study/${t.id}`}>
-                    <i className="fs-star" aria-hidden="true" />
-                    <strong>{t.title}</strong>
-                    <span className="fs-label">{t.chapters}단원</span>
-                  </Link>
-                </li>
+            <ul className="fs-tracks" aria-label="스터디 트랙과 권장 순서">
+              {smap.groups.map((g) => (
+                <Fragment key={g.id}>
+                  <li className="fs-gl" style={{ left: `${g.x}%`, top: `${g.y}%` }}><span className="fs-label">{g.title}</span></li>
+                  {g.courses.map((id) => {
+                    const t = trackById.get(id)
+                    const at = smap.pos[id]
+                    if (!t || !at) return null
+                    const i = tracks.indexOf(t)
+                    const after = smap.edges.filter((e) => e.to === id).map((e) => trackById.get(e.from)?.title).filter(Boolean)
+                    return (
+                      <li key={id} style={{ left: `${at.x}%`, top: `${at.y}%`, '--i': i, '--d': 10 + Math.min(14, t.chapters) } as React.CSSProperties}>
+                        <Link to={`/study/${t.id}`}>
+                          <i className="fs-star" aria-hidden="true" />
+                          <strong>{t.title}</strong>
+                          <span className="fs-label">{t.chapters}단원</span>
+                          {after.length > 0 && <span className="fs-sr">, 먼저 {after.join(', ')}</span>}
+                        </Link>
+                      </li>
+                    )
+                  })}
+                </Fragment>
               ))}
             </ul>
           </div>
