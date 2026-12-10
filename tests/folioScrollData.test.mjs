@@ -46,7 +46,7 @@ assert.equal(rs.latest[0].kind, '해커톤')
 
 assert.equal(summarizeCohorts([]), null)
 assert.equal(summarizeCohorts([{ generation: '19기', members: 0 }]), null)
-assert.deepEqual(summarizeCohorts([{ generation: '60기', members: 12 }, { generation: '19기', members: 5 }, { generation: '30기', members: 0 }]), { oldest: 19, newest: 60, generations: 2, members: 17, to: '/cohorts' })
+assert.deepEqual(summarizeCohorts([{ generation: '60기', members: 12 }, { generation: '19기', members: 5 }, { generation: '30기', members: 0 }]), { founded: 1969, oldest: 19, newest: 60, generations: 2, members: 17, to: '/cohorts' })
 
 assert.equal(summarizeHackathon([]), null)
 assert.equal(summarizeHackathon(undefined), null)
@@ -56,6 +56,7 @@ assert.deepEqual([hk.id, hk.state, hk.to], [2, '진행 중', '/hackathon/2'])
 assert.equal(summarizeSponsors([]), null)
 assert.equal(summarizeSponsors([{ id: 1, name: '빈 등급', sponsors: [] }]), null)
 const sp = summarizeSponsors([{ id: 1, name: '골드', sponsors: [{ id: 5, name: 'ACME', logoUrl: '/api/sponsors/images/3', linkUrl: 'https://acme.test', anonymous: false }, { id: 6, name: '개인', logoUrl: null, linkUrl: 'javascript:x', anonymous: false }] }])
+assert.equal(summarizeSponsors([{ id: 1, name: '골드', sponsors: [{ id: 5, name: '비밀', anonymous: true }, { id: 6, name: '익명 후원자', anonymous: false }] }]), null)
 assert.equal(sp.count, 2)
 assert.deepEqual(sp.sponsors.map((x) => x.href), ['https://acme.test', null])
 

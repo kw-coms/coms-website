@@ -2,7 +2,7 @@ import type { PublicTimelineActivity } from '../../../data/activityTimelineMerge
 import type { AlbumSummary } from '../../../services/albumApi'
 import { RECORD_CATEGORIES, type CohortCard, type RecordOverview } from '../../../services/clubRecordApi'
 import type { HackathonEventSummary, HackathonStatus } from '../../../services/hackathonApi'
-import { visibleSponsorGroups, type SponsorTierGroup } from '../../../utils/sponsors'
+import { ANONYMOUS_SPONSOR_NAME, visibleSponsorGroups, type SponsorTierGroup } from '../../../utils/sponsors'
 import { ROADMAP_EDGES, ROADMAP_TRACKS } from '../../study/roadmap/roadmapData'
 
 // What the folio scroll home says about the club, counted from the public timeline and project list the home already fetches.
@@ -120,11 +120,11 @@ export function summarizeRecords(overview: RecordOverview | undefined | null, ma
 }
 
 /** Generations that have members: "19기부터 60기까지". Generation strings are like "19기"; numbers are read from them. */
-export function summarizeCohorts(cohorts: CohortCard[] | undefined | null): { oldest: number; newest: number; generations: number; members: number; to: string } | null {
+export function summarizeCohorts(cohorts: CohortCard[] | undefined | null): { founded: number; oldest: number; newest: number; generations: number; members: number; to: string } | null {
   const withMembers = list<CohortCard>(cohorts).filter((c) => Number(c?.members) > 0)
   const numbers = withMembers.map((c) => parseInt(String(c.generation), 10)).filter(Number.isFinite)
   if (!withMembers.length || !numbers.length) return null
-  return { oldest: Math.min(...numbers), newest: Math.max(...numbers), generations: withMembers.length, members: withMembers.reduce((n, c) => n + Number(c.members), 0), to: '/cohorts' }
+  return { founded: FOUNDED_YEAR, oldest: Math.min(...numbers), newest: Math.max(...numbers), generations: withMembers.length, members: withMembers.reduce((n, c) => n + Number(c.members), 0), to: '/cohorts' }
 }
 
 const HACKATHON_LABEL: Record<HackathonStatus, string> = { UPCOMING: '예정', IN_PROGRESS: '진행 중', REVIEWING: '심사 중', DONE: '마침' }
@@ -139,8 +139,9 @@ export function summarizeHackathon(events: HackathonEventSummary[] | undefined |
 export type SponsorRow = { name: string; logoUrl: string | null; href: string | null }
 /** Visible sponsors from /api/sponsors (tier groups). `logoUrl` is the API path: pass it through `sponsorImageSrc`. `href` is http(s) only. */
 export function summarizeSponsors(groups: SponsorTierGroup[] | undefined | null): { count: number; sponsors: SponsorRow[]; to: string } | null {
+  // Anonymous sponsors (flag, or the fixed display name) are not shown on a home.
   const sponsors = visibleSponsorGroups(list<SponsorTierGroup>(groups)).flatMap((g) => g.sponsors)
-    .filter((s) => text(s.name))
+    .filter((s) => !s.anonymous && text(s.name) && text(s.name) !== ANONYMOUS_SPONSOR_NAME)
     .map((s) => ({ name: text(s.name), logoUrl: text(s.logoUrl) || null, href: /^https?:\/\//i.test(text(s.linkUrl)) ? text(s.linkUrl) : null }))
   return sponsors.length ? { count: sponsors.length, sponsors, to: '/sponsors' } : null
 }
