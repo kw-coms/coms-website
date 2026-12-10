@@ -111,6 +111,9 @@ class CommunityServiceAuditLogTest {
     @Autowired
     private NotificationRepository notificationRepository;
 
+    @Autowired
+    private org.springframework.transaction.support.TransactionTemplate transactionTemplate;
+
     @BeforeEach
     @AfterEach
     void clean() {
@@ -748,6 +751,32 @@ class CommunityServiceAuditLogTest {
         assertThat(post.getImageStoredName()).isEqualTo(oldName);
         assertThat(post.getImageOriginalName()).isEqualTo("cover.png");
         assertThat(java.nio.file.Files.exists(UPLOADS.resolve(oldName))).isTrue();
+    }
+
+    @Test
+    void coverReplaceRolledBackAfterTheStoreRemovesTheNewFileAndKeepsTheOld() {
+        Member author = member("2025123456", "작성자", Member.Role.USER);
+        memberRepository.save(author);
+        var created = communityService.create(author.getStudentId(),
+                new CommunityPostRequest("표지 교체", "본문", "GENERAL", false),
+                new MockMultipartFile("image", "cover.png", "image/png", COVER_PNG));
+        String oldName = communityPostRepository.findById(created.id()).orElseThrow().getImageStoredName();
+        String[] newName = new String[1];
+
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(status -> {
+            communityService.update(author.getStudentId(), created.id(),
+                    new CommunityPostRequest("표지 교체", "본문", "GENERAL", false),
+                    new MockMultipartFile("image", "next.png", "image/png", INLINE_PNG));
+            newName[0] = communityPostRepository.findById(created.id()).orElseThrow().getImageStoredName();
+            assertThat(java.nio.file.Files.exists(UPLOADS.resolve(newName[0]))).isTrue();
+            // Something after the store fails, so the whole update rolls back.
+            throw new IllegalStateException("failure after the store");
+        })).isInstanceOf(IllegalStateException.class);
+
+        assertThat(newName[0]).isNotEqualTo(oldName);
+        assertThat(java.nio.file.Files.exists(UPLOADS.resolve(newName[0]))).isFalse();
+        assertThat(java.nio.file.Files.exists(UPLOADS.resolve(oldName))).isTrue();
+        assertThat(communityPostRepository.findById(created.id()).orElseThrow().getImageStoredName()).isEqualTo(oldName);
     }
 
     @Test

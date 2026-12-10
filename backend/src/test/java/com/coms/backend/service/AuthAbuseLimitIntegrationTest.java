@@ -4,6 +4,7 @@ import com.coms.backend.domain.BannedStudent;
 import com.coms.backend.domain.Member;
 import com.coms.backend.repository.BannedStudentRepository;
 import com.coms.backend.repository.LoginFailureRepository;
+import com.coms.backend.repository.RefreshSessionRepository;
 import com.coms.backend.repository.MemberRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,8 @@ class AuthAbuseLimitIntegrationTest {
     @Autowired private LoginFailureRepository loginFailureRepository;
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private BannedStudentRepository bannedStudentRepository;
+    @Autowired private RefreshSessionService refreshSessionService;
+    @Autowired private RefreshSessionRepository refreshSessionRepository;
 
     @BeforeEach
     void setUp() {
@@ -125,9 +128,9 @@ class AuthAbuseLimitIntegrationTest {
         memberRepository.save(banned);
         bannedStudentRepository.save(new BannedStudent("2026123487", null));
         try {
-            MvcResult unknown = confirmPasswordReset("nobody-reset@example.com");
-            MvcResult registeredWithoutCode = confirmPasswordReset("auth-abuse-limit@example.com");
-            MvcResult bannedWithWrongCode = confirmPasswordReset("banned-reset@example.com");
+            MvcResult unknown = confirmPasswordReset("nobody-reset@example.com", "000000");
+            MvcResult registeredWithoutCode = confirmPasswordReset("auth-abuse-limit@example.com", "000000");
+            MvcResult bannedWithWrongCode = confirmPasswordReset("banned-reset@example.com", "000000");
 
             assertThat(unknown.getResponse().getStatus()).isEqualTo(400);
             assertThat(unknown.getResponse().getContentAsString(StandardCharsets.UTF_8))
@@ -141,13 +144,55 @@ class AuthAbuseLimitIntegrationTest {
         }
     }
 
-    private MvcResult confirmPasswordReset(String email) throws Exception {
+    @Test
+    void expiredPasswordResetCodeGetsTheSameAnswerAndIsCleared() throws Exception {
+        Member member = memberRepository.findByStudentId(STUDENT_ID).orElseThrow();
+        member.setPasswordResetCodeHash(passwordEncoder.encode("123456"));
+        member.setPasswordResetExpiresAt(LocalDateTime.now(clock).minusMinutes(1));
+        memberRepository.save(member);
+
+        MvcResult unknown = confirmPasswordReset("nobody-reset@example.com", "123456");
+        // The right code, one minute too late.
+        MvcResult expired = confirmPasswordReset(member.getEmail(), "123456");
+
+        assertThat(expired.getResponse().getStatus()).isEqualTo(400);
+        assertThat(expired.getResponse().getContentAsByteArray()).isEqualTo(unknown.getResponse().getContentAsByteArray());
+        Member after = memberRepository.findByStudentId(STUDENT_ID).orElseThrow();
+        assertThat(after.getPasswordResetCodeHash()).isNull();
+        assertThat(after.getPasswordResetExpiresAt()).isNull();
+    }
+
+    @Test
+    void bannedAccountWithTheRightResetCodeIsRefusedAndKeepsItsPasswordAndSessions() {
+        Member member = memberRepository.findByStudentId(STUDENT_ID).orElseThrow();
+        member.setPasswordResetCodeHash(passwordEncoder.encode("123456"));
+        member.setPasswordResetExpiresAt(LocalDateTime.now(clock).plusMinutes(10));
+        memberRepository.save(member);
+        Member before = memberRepository.findByStudentId(STUDENT_ID).orElseThrow();
+        String family = refreshSessionService.openSession(STUDENT_ID, false).family();
+        bannedStudentRepository.save(new BannedStudent(STUDENT_ID, null));
+        try {
+            assertThatThrownBy(() -> authService.confirmPasswordReset(null, before.getEmail(), "123456", "NewPassword1!", "198.51.100.8"))
+                    .isInstanceOfSatisfying(ResponseStatusException.class,
+                            ex -> assertThat(ex.getStatusCode().value()).isEqualTo(403));
+
+            Member after = memberRepository.findByStudentId(STUDENT_ID).orElseThrow();
+            assertThat(after.getPassword()).isEqualTo(before.getPassword());
+            assertThat(after.getTokenVersion()).isEqualTo(before.getTokenVersion());
+            assertThat(refreshSessionRepository.existsByFamilyAndRevokedAtIsNull(family)).isTrue();
+        } finally {
+            bannedStudentRepository.deleteAll();
+            refreshSessionRepository.deleteAll();
+        }
+    }
+
+    private MvcResult confirmPasswordReset(String email, String code) throws Exception {
         return mockMvc.perform(post("/api/auth/password-reset/confirm")
                         .header(HttpHeaders.ORIGIN, "https://coms.kw.ac.kr")
                         .header("X-Real-IP", "203.0.113.20")
                         .with(request -> { request.setRemoteAddr("172.18.0.1"); return request; })
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + email + "\",\"code\":\"000000\",\"newPassword\":\"NewPassword1!\"}"))
+                        .content("{\"email\":\"" + email + "\",\"code\":\"" + code + "\",\"newPassword\":\"NewPassword1!\"}"))
                 .andReturn();
     }
 
