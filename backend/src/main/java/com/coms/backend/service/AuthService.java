@@ -356,11 +356,22 @@ public class AuthService implements UserDetailsService {
         // Until a code checks out, no account, a banned one, no code, an expired code and a wrong
         // code all get the same answer after the same BCrypt work. "Request a code first" for a
         // registered address told anyone, without a mail, which addresses have accounts.
-        Member member = lockPasswordResetMember(studentId, normalizedEmail).orElse(null);
-        String codeHash = member == null ? null : member.getPasswordResetCodeHash();
+        // The BCrypt runs before any row lock: with the lock held, two confirms for a registered
+        // address queued behind each other and took twice as long, an unknown one did not. The code
+        // is read as plain columns so no unlocked Member copy is left behind (see lockPasswordResetMember).
+        MemberRepository.PasswordResetCode pending = findPasswordResetCode(studentId, normalizedEmail).orElse(null);
+        String codeHash = pending == null ? null : pending.getCodeHash();
         boolean codeMatches = passwordEncoder.matches(code, codeHash == null ? timingEqualizerHash : codeHash);
-        if (member == null || codeHash == null || member.getPasswordResetExpiresAt() == null) {
+        if (codeHash == null || pending.getExpiresAt() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, PASSWORD_RESET_REJECTED_MESSAGE);
+        }
+        Member member = memberRepository.findWithLockById(pending.getId()).orElse(null);
+        if (member == null || member.getPasswordResetCodeHash() == null || member.getPasswordResetExpiresAt() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, PASSWORD_RESET_REJECTED_MESSAGE);
+        }
+        if (!codeHash.equals(member.getPasswordResetCodeHash()) || !pending.getExpiresAt().equals(member.getPasswordResetExpiresAt())) {
+            // A new code was sent while this one was being checked: the guess was against the old one.
+            codeMatches = false;
         }
         if (member.getPasswordResetExpiresAt().isBefore(LocalDateTime.now(clock))) {
             clearPasswordResetCode(member);
@@ -564,10 +575,11 @@ public class AuthService implements UserDetailsService {
         return member.getEmail() != null && member.getEmail().equalsIgnoreCase(email);
     }
 
-    // Code requests and confirms lock the member on the first read. Reading it unlocked first and
+    // Code requests lock the member on the first read. Reading it unlocked first and
     // locking it by id afterwards kept the unlocked copy in the persistence context: a confirm
     // that waited on another one went on with the old attempt count, and with the version column
-    // it failed with a 409 instead.
+    // it failed with a 409 instead. Confirms read only the code columns before they lock (see
+    // findPasswordResetCode), which leaves no such copy.
     private java.util.Optional<Member> lockPasswordResetMember(String studentId, String email) {
         String normalizedStudentId = normalizeNullable(studentId);
         if (normalizedStudentId != null) {
@@ -575,6 +587,16 @@ public class AuthService implements UserDetailsService {
                     .filter(member -> emailMatches(member, email));
         }
         return memberRepository.findWithLockByEmailIgnoreCase(email);
+    }
+
+    /** The same lookup as {@link #lockPasswordResetMember}, without the lock and without loading a Member. */
+    private java.util.Optional<MemberRepository.PasswordResetCode> findPasswordResetCode(String studentId, String email) {
+        String normalizedStudentId = normalizeNullable(studentId);
+        if (normalizedStudentId != null) {
+            return memberRepository.findPasswordResetCodeByStudentId(normalizedStudentId)
+                    .filter(code -> code.getEmail() != null && code.getEmail().equalsIgnoreCase(email));
+        }
+        return memberRepository.findPasswordResetCodeByEmail(email);
     }
 
     private java.util.Optional<Member> lockMemberByIdentifier(String identifier) {

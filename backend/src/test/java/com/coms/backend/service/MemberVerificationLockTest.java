@@ -103,6 +103,51 @@ class MemberVerificationLockTest {
                 .isEqualTo(2);
     }
 
+    @Test
+    void aResetConfirmForAnAddressWithoutACodeNeverWaitsForTheRowLock() {
+        Member member = saveMember("2026100103");
+
+        // With the row locked elsewhere, an address with no pending code must answer like an unknown
+        // one: if the confirm queued behind the lock, timing would show the address is registered.
+        Throwable confirm = transactionTemplate.execute(status -> {
+            memberRepository.findWithLockById(member.getId()).orElseThrow();
+            Future<?> other = pool.submit(() -> authService.confirmPasswordReset(
+                    null, member.getEmail(), "000000", "NewPassword1!", "203.0.113.3"));
+            try {
+                other.get(5, TimeUnit.SECONDS);
+                return null;
+            } catch (ExecutionException ex) {
+                return ex.getCause();
+            } catch (Exception ex) {
+                return ex;
+            }
+        });
+
+        assertThat(confirm).isInstanceOfSatisfying(ResponseStatusException.class,
+                ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+    }
+
+    @Test
+    void resetConfirmsThatWaitOnEachOtherBothCountTheirWrongCode() throws Exception {
+        Member member = saveMember("2026100104");
+        member.setPasswordResetCodeHash(passwordEncoder.encode("123456"));
+        member.setPasswordResetExpiresAt(LocalDateTime.now().plusDays(1));
+        memberRepository.save(member);
+
+        Throwable second = race(() -> {
+            try {
+                authService.confirmPasswordReset(null, member.getEmail(), "000000", "NewPassword1!", "203.0.113.4");
+            } catch (ResponseStatusException expectedWrongCode) {
+                // The held transaction still commits its attempt.
+            }
+        }, () -> authService.confirmPasswordReset(null, member.getEmail(), "000000", "NewPassword1!", "203.0.113.5"));
+
+        assertThat(second).isInstanceOfSatisfying(ResponseStatusException.class,
+                ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+        assertThat(memberRepository.findById(member.getId()).orElseThrow().getPasswordResetAttempts())
+                .isEqualTo(2);
+    }
+
     /**
      * Runs {@code held} in a transaction that stays open until {@code other} finishes or 300 ms pass,
      * so {@code other} starts while the held request still has the row. Returns what {@code other} threw.
