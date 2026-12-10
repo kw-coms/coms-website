@@ -1,23 +1,22 @@
 import { useEffect, useRef } from 'react'
 import { createCanvasLoop, type CanvasLoop } from '../../kit/canvasLoop'
 
-// The background of the terminal scroll home: a slow field of dim characters, like a screen with old output still faintly
-// burning in. It drifts slower than the page (parallax), flickers a character now and then, wakes under the pointer (the
-// glyphs there scramble and brighten), is denser behind the opening and the join call than behind reading text, and answers
-// the judge: every test case that finishes sends a bright band across the screen at the height of its row. The loop's
-// lifecycle (resolution cap, pausing, frame-time tiers, one still frame when calm) is the kit's; this file only draws.
+// The background of the terminal home: one layer of slow columns of dim characters falling behind the panes, like old output
+// still burning in. It is thin where text is read and brightens in the opening, the judge and the closing (the scene follows the
+// session step, `data-step` on the page root). The pointer lifts the columns near it, and every judge case that finishes sends a
+// bright band across the screen at the height of its row. The loop's lifecycle (resolution cap, pausing, frame-time tiers, one
+// still frame when calm) is the kit's; this file only draws.
 
 const GLYPHS = '0123456789ABCDEF{}[]<>/;=+-*#$%&|~^_:.?!'
 type Scene = { dens: number; bright: number }
-const SCENES: Record<string, Scene> = {
-  hero: { dens: 1, bright: 1 },
-  'tm-now': { dens: 0.5, bright: 0.7 },
-  'tm-club': { dens: 0.4, bright: 0.6 },
-  'tm-try': { dens: 0.75, bright: 0.9 },
-  'tm-learn': { dens: 0.4, bright: 0.6 },
-  'tm-join': { dens: 1, bright: 1 },
-}
-const SCENE_ORDER: [string, string][] = [['hero', '.tm-opening'], ['tm-now', '#tm-now'], ['tm-club', '#tm-club'], ['tm-try', '#tm-try'], ['tm-learn', '#tm-learn'], ['tm-join', '#tm-join']]
+const SCENES: Scene[] = [
+  { dens: 1, bright: 1 },
+  { dens: 0.4, bright: 0.55 },
+  { dens: 0.32, bright: 0.5 },
+  { dens: 0.7, bright: 0.85 },
+  { dens: 0.32, bright: 0.5 },
+  { dens: 1, bright: 1 },
+]
 
 type Band = { y: number; w: number; a: number }
 const frac = (v: number) => v - Math.floor(v)
@@ -35,9 +34,8 @@ export default function TerminalField({ calm }: { calm: boolean }) {
     const phone = window.matchMedia?.('(max-width: 699px)').matches ?? false
     const CW = phone ? 15 : 18
     const CH = phone ? 22 : 27
-    const cur: Scene = { ...SCENES.hero }
-    let target: Scene = SCENES.hero
-    let scrollY = window.scrollY
+    const cur: Scene = { ...SCENES[0] }
+    let target: Scene = SCENES[0]
     let W = 0
     let H = 0
     let tier = 0
@@ -71,15 +69,7 @@ export default function TerminalField({ calm }: { calm: boolean }) {
       atlas = a
     }
 
-    const pickScene = () => {
-      const mid = window.innerHeight * 0.5
-      let key = SCENE_ORDER[0][0]
-      for (const [name, sel] of SCENE_ORDER) {
-        const node = main.querySelector(sel)
-        if (node && node.getBoundingClientRect().top <= mid) key = name
-      }
-      target = SCENES[key]
-    }
+    const pickScene = () => { target = SCENES[Number(main.dataset.step) || 0] ?? SCENES[0] }
 
     const draw = (t: number, dt: number) => {
       if (!loop || !atlas) return
@@ -90,14 +80,11 @@ export default function TerminalField({ calm }: { calm: boolean }) {
       cur.bright += (target.bright - cur.bright) * k
       pointer.power += ((pointer.on ? 1 : 0) - pointer.power) * (1 - Math.exp(-dt * 6))
       ctx.clearRect(0, 0, W, H)
-      const drift = scrollY * 0.12
-      const row0 = Math.floor(drift / CH)
-      const off = drift - row0 * CH
       const cols = Math.ceil(W / CW) + 1
       const rows = Math.ceil(H / CH) + 1
-      const baseDens = (phone ? 0.1 : 0.14) * cur.dens * (tier >= 2 ? 0.5 : 1)
+      const share = (phone ? 0.16 : 0.24) * cur.dens * (tier >= 2 ? 0.5 : 1)
       const step = tier >= 1 ? 2 : 1
-      const R = 120
+      const R = 140
       const R2 = R * R
       for (let n = bands.length - 1; n >= 0; n--) {
         const b = bands[n]
@@ -105,31 +92,36 @@ export default function TerminalField({ calm }: { calm: boolean }) {
         b.w += dt * 240
         if (b.a <= 0) bands.splice(n, 1)
       }
-      for (let j = 0; j < rows; j += step) {
-        const abs = row0 + j
-        const y = j * CH - off
-        const cy = y + CH / 2
-        let bandBoost = 0
-        for (const b of bands) {
-          const d = Math.abs(cy - b.y)
-          if (d < b.w) bandBoost += (1 - d / b.w) * b.a * 0.55
-        }
-        const dyp = cy - pointer.y
-        for (let i = 0; i < cols; i++) {
-          const h = hash(i, abs, 1)
-          const x = i * CW
+      for (let i = 0; i < cols; i++) {
+        const h = hash(i, 7, 1)
+        if (h > share) continue
+        // One column: a stream with a bright head falling at its own slow speed, a tail that fades behind it.
+        const len = 7 + Math.floor(hash(i, 3, 2) * 10)
+        const speed = 0.9 + hash(i, 5, 3) * 1.6
+        const span = rows + len * 2
+        const head = (time * speed + hash(i, 9, 4) * span) % span - len
+        const x = i * CW
+        for (let j = Math.max(0, Math.floor(head - len)); j <= Math.min(rows, Math.ceil(head)); j += step) {
+          const behind = head - j
+          if (behind < 0 || behind > len) continue
+          const y = j * CH
+          const cy = y + CH / 2
+          let boost = 0
+          for (const b of bands) {
+            const d = Math.abs(cy - b.y)
+            if (d < b.w) boost += (1 - d / b.w) * b.a * 0.5
+          }
           let near = 0
           if (pointer.power > 0.02) {
             const dx = x + CW / 2 - pointer.x
-            const d2 = dx * dx + dyp * dyp
+            const dy = cy - pointer.y
+            const d2 = dx * dx + dy * dy
             if (d2 < R2) near = (1 - d2 / R2) * pointer.power
           }
-          if (h > baseDens + near * 0.5 + bandBoost * 0.35) continue
-          const phase = Math.floor(time * 0.35 + h * 24 + near * time * 6)
-          const g = Math.floor(hash(i, abs, phase + 3) * GLYPHS.length)
-          const tw = 0.5 + 0.5 * Math.sin(time * (0.5 + h * 1.6) + h * 60)
-          const a = (0.05 + 0.1 * tw) * cur.bright + near * 0.26 + bandBoost
-          ctx.globalAlpha = Math.min(0.85, a)
+          const g = Math.floor(hash(i, j, Math.floor(time * 0.5 + h * 20) + 3) * GLYPHS.length)
+          const fade = 1 - behind / len
+          const a = (0.04 + 0.16 * fade * fade) * cur.bright + near * 0.2 + boost + (behind < 1 ? 0.12 * cur.bright : 0)
+          ctx.globalAlpha = Math.min(0.8, a)
           ctx.drawImage(atlas, g * CW, 0, CW, CH, x, y, CW, CH)
         }
       }
@@ -147,13 +139,11 @@ export default function TerminalField({ calm }: { calm: boolean }) {
       tick: () => {
         if (!loop) return
         tier = loop.state.tier
-        scrollY = window.scrollY
         pickScene()
         const color = readGlyph()
         if (color !== glyph) buildAtlas()
       },
       prepareStill: () => {
-        scrollY = window.scrollY
         pickScene()
         Object.assign(cur, target)
         buildAtlas()

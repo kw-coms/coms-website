@@ -2,8 +2,9 @@ import { expect, test } from '@playwright/test'
 import { mockOptionalApis } from './visualSupport.js'
 import { STUDIES } from '../../src/pages/study/studies.ts'
 
-// The scroll home of the terminal theme (folio + home layout "scenes"): its own page, one left edge, a code judge that
-// really runs in the browser, and everything readable without motion.
+// The scroll home of the terminal theme (home layout "scenes"): one terminal that stays on screen (tree, main pane, monitor,
+// status line), scrolling advances the session, the prompt really works, the judge really runs in the browser, and without
+// motion or on a phone everything is one readable log.
 // Shape of the live guest response: a term and a status per item, no calendar date.
 const TIMELINE = [
   { id: 11, title: '종강총회 · 에버랜드', kind: 'ACTIVITY', categoryName: '행사', kindLabel: '행사', resolvedStatus: 'PLANNED', dateLabel: '2026 2학기', timelineTerm: '2026 2학기' },
@@ -55,28 +56,95 @@ test('terminal + scenes renders its own scroll home; compact keeps the shared on
   await expect(compact.locator('.tm-scroll')).toHaveCount(0)
 })
 
-test('the intro line and both buttons are there from the first frame; headings are whole when scrolling stops', async ({ page }) => {
+test('the intro line and both buttons are there from the first frame, inside the pinned window', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/', { waitUntil: 'commit' })
   await expect(page.locator('.tm-scroll')).toHaveAttribute('data-motion', 'on')
-  const first = await page.evaluate(() => [...document.querySelectorAll('.tm-opening h1 .tm-hline, .tm-opening .tm-actions, .tm-opening .tm-cta')].map((el) => [getComputedStyle(el).animationName, getComputedStyle(el).opacity, getComputedStyle(el).clipPath]))
+  await expect(page.locator('.tm-scroll')).toHaveAttribute('data-pin', '')
+  const first = await page.evaluate(() => [...document.querySelectorAll('#tm-intro h1 .tm-hline, #tm-intro .tm-actions, #tm-intro .tm-cta')].map((el) => [getComputedStyle(el).animationName, getComputedStyle(el).opacity, getComputedStyle(el).clipPath]))
   expect(first.length).toBeGreaterThan(2)
   for (const [name, opacity, clip] of first) { expect(name).toBe('none'); expect(opacity).toBe('1'); expect(clip).toBe('none') }
-  for (const id of ['tm-now', 'tm-club', 'tm-try', 'tm-learn', 'tm-join']) {
-    await page.evaluate((x) => scrollTo(0, document.getElementById(x).getBoundingClientRect().top + scrollY - 140), id)
-    await expect.poll(() => page.evaluate((x) => { const h = document.querySelector(`#${x} h2`); const cs = getComputedStyle(h); const t = h.querySelector('.tm-typed'); return `${cs.opacity}|${cs.transform}|${cs.clipPath}|${getComputedStyle(t).clipPath}` }, id)).toMatch(/^1\|none\|none\|inset\(0px( 0%)?( 0px){0,2}( 0px)?\)$/)
-  }
+  const box = await page.locator('#tm-intro .tm-cta--go').boundingBox()
+  expect(box.y + box.height).toBeLessThan(900)
+  for (const name of ['파일 목록', '상태', '이 페이지의 구성']) await expect(page.getByRole('navigation', { name }).or(page.getByLabel(name, { exact: true })).first()).toBeAttached()
 })
 
-test('headings are real, named in Korean, and the status line navigates', async ({ page }) => {
+test('scrolling advances the session; the tree and the status line follow; the end releases to the footer', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
-  for (const name of ['지금', '활동과 작품', '직접 풀어 보기', '배울 것', '함께하려면']) await expect(page.getByRole('heading', { level: 2, name })).toBeAttached()
-  const nav = page.getByRole('navigation', { name: '이 페이지의 구성' })
-  await nav.getByRole('link', { name: /직접 풀기/ }).click()
-  await expect(nav.getByRole('link', { name: /직접 풀기/ })).toHaveAttribute('aria-current', 'location')
+  const stepOf = () => page.locator('.tm-scroll').getAttribute('data-step')
+  await expect.poll(stepOf).toBe('0')
+  const track = await page.evaluate(() => document.querySelector('.tm-track').offsetHeight)
+  expect(track).toBeGreaterThan(900 * 3)
+  const order = await page.evaluate(() => [...document.querySelectorAll('.tm-step')].map((s) => s.id))
+  expect(order).toEqual(['tm-intro', 'tm-now', 'tm-club', 'tm-try', 'tm-learn', 'tm-join'])
+  const seen = new Set()
+  for (let i = 0; i < 40; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(30); seen.add(await stepOf()) }
+  expect([...seen].sort()).toEqual(['0', '1', '2', '3', '4', '5'].slice(0, seen.size))
+  expect(seen.size).toBeGreaterThanOrEqual(4)
+  const step = Number(await stepOf())
+  const tree = page.getByRole('navigation', { name: '파일 목록' })
+  await expect(tree.locator('a[aria-current="location"]').first()).toBeVisible()
+  const status = page.getByRole('navigation', { name: '이 페이지의 구성' })
+  await expect(status.locator('a[aria-current="location"]')).toHaveCount(1)
+  const logY = await page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.tm-log')).transform).f)
+  expect(Math.round(logY)).toBeLessThan(0)
+  expect(step).toBeGreaterThan(0)
+  await status.getByRole('link', { name: '지금', exact: true }).click()
+  await expect.poll(stepOf).toBe('1')
+  await tree.getByRole('link', { name: 'study/' }).click()
+  await expect.poll(stepOf).toBe('4')
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await expect(page.locator('footer').first()).toBeInViewport({ timeout: 5000 })
+})
+
+test('the prompt really works: help, ls, unknown commands, jumps, Tab completion, history, clear', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  const input = page.getByRole('textbox', { name: 'guest@coms:~$' })
+  const stepOf = () => page.locator('.tm-scroll').getAttribute('data-step')
+  const run = async (text) => { await input.fill(text); await input.press('Enter') }
+  const log = page.getByRole('log', { name: '명령 결과' })
+  await run('help')
+  for (const c of ['cat now.txt', 'ls activities', 'ls apps', 'tree study', './judge', './join', 'clear']) await expect(log).toContainText(c)
+  await run('ls')
+  await expect(log.getByRole('link', { name: 'now.txt' })).toBeVisible()
+  await run('rm -rf /')
+  await expect(log).toContainText('command not found: rm')
+  await run('cat now.txt')
+  await expect.poll(stepOf).toBe('1')
+  await run('ls apps')
+  await expect.poll(stepOf).toBe('2')
+  await run('tree study')
+  await expect.poll(stepOf).toBe('4')
+  await run('./judge')
+  await expect.poll(stepOf).toBe('3')
+  await run('./join')
+  await expect.poll(stepOf).toBe('5')
+  await input.fill('./j')
+  await input.press('Tab')
+  await expect(log).toContainText('./judge')
+  await input.fill('cat n')
+  await input.press('Tab')
+  await expect(input).toHaveValue('cat now.txt')
+  await input.fill('')
+  await input.press('ArrowUp')
+  await expect(input).toHaveValue('./join')
+  await run('help')
+  await run('clear')
+  await expect(page.locator('.tm-sh[data-open]')).toHaveCount(0)
+})
+
+test('tabbing into a step that is not on screen brings it on screen', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await page.locator('#tm-learn a').first().focus()
+  await expect.poll(() => page.locator('.tm-scroll').getAttribute('data-step')).toBe('4')
+  expect(await page.evaluate(() => document.querySelector('.tm-view').scrollTop)).toBe(0)
 })
 
 test('real data: activities, apps, figures and the roadmap order are drawn from their sources', async ({ page }) => {
@@ -87,61 +155,82 @@ test('real data: activities, apps, figures and the roadmap order are drawn from 
   const rows = page.locator('#tm-club .tm-ls:not(.tm-ls--apps) > li')
   await expect(rows).toHaveCount(TIMELINE.length)
   for (const text of await rows.allInnerTexts()) expect(text).toMatch(/진행 중|예정|마침/)
-  await expect(page.locator('#tm-club .tm-ls--apps > li')).toHaveCount(PROJECTS.length)
+  // The featured work leads the now screen, a few more apps are listed, the rest is one real link.
+  await expect(page.locator('#tm-club .tm-ls--apps > li')).toHaveCount(PROJECTS.length - 1)
+  await expect(page.locator('#tm-club').getByRole('link', { name: `… 1개 더 보기` })).toHaveAttribute('href', '/apps')
   await expect(page.locator('#tm-club .tm-total').first()).toContainText(`total ${TIMELINE.length}`)
   expect(await spoken(page.locator('.tm-boot'))).toContain(`1969년 · ${new Date().getFullYear() - 1969}주년`)
-  await expect(page.locator('#tm-now .tm-now').first()).toContainText(TIMELINE[1].title)
-  const ctf = page.locator('.tm-figs li', { hasText: 'CTF 문제' })
+  const now = page.locator('#tm-now .tm-now')
+  await expect(now.locator('.tm-card--lead')).toContainText(TIMELINE[1].title)
+  await expect(now.locator('.tm-card--work')).toContainText(PROJECTS[0].title)
+  await expect(now.locator('.tm-card--recruit')).toContainText('모집')
+  const ctf = page.locator('.tm-figs--mon li', { hasText: 'CTF 문제' })
   expect((await spoken(ctf.locator('.tm-figs__n'))).replace(/,/g, '')).toBe(String(CTF.length))
   await expect(page.locator('#tm-learn .tm-grp')).toHaveCount(5)
   await expect(page.locator('#tm-learn .tm-grp a')).toHaveCount(STUDIES.length)
-  const first = await page.evaluate(() => document.querySelector('#tm-now .tm-now').compareDocumentPosition(document.querySelector('.tm-figs')) & Node.DOCUMENT_POSITION_FOLLOWING)
-  expect(first).toBeTruthy()
 })
 
-test('the judge loads on approach, runs itself once with motion, and judges for real by hand', async ({ page }) => {
+test('the judge runs itself once with motion when its step is reached, and judges for real by hand', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   await expect(page.locator('.tm-scroll')).toHaveAttribute('data-motion', 'on')
-  await page.locator('#tm-try').scrollIntoViewIfNeeded()
-  await page.mouse.wheel(0, 200)
+  await page.getByRole('navigation', { name: '이 페이지의 구성' }).getByRole('link', { name: '직접 풀기' }).click()
   await expect(page.locator('.tm-judge__verdict[data-v="ac"]')).toBeVisible({ timeout: 25000 })
   await expect(page.locator('.tm-case[data-c="ok"]')).toHaveCount(10)
+  await expect(page.locator('.tm-mon__judge')).toHaveText('AC')
   const editor = page.getByRole('textbox', { name: /JavaScript 코드 편집기/ })
   const code = await editor.inputValue()
   await editor.fill(code.replace('tails[mid] < x', 'tails[mid] <= x'))
   await editor.press('ControlOrMeta+Enter')
   await expect(page.locator('.tm-judge__verdict[data-v="wa"]')).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('.tm-mon__judge')).toHaveText('FAIL')
 })
 
-test('no sideways overflow at 390, phone gets the short judge example, nothing is clipped', async ({ page }) => {
+test('no sideways overflow at 390: one column log, collapsible tree, short judge example, nothing clipped', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   await expect(page.locator('.tm-scroll h1')).toBeVisible()
+  await expect(page.locator('.tm-scroll')).not.toHaveAttribute('data-pin', '')
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+  await expect(page.locator('.tm-mon')).toBeHidden()
+  const toggle = page.getByRole('button', { name: /파일 목록/ })
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('#tm-tree-list')).toBeHidden()
+  await toggle.click()
+  await expect(page.locator('#tm-tree-list')).toBeVisible()
+  await page.locator('#tm-tree-list').getByRole('link', { name: 'study/' }).click()
+  await expect(page.locator('#tm-learn')).toBeInViewport()
   await expect(page.locator('.tm-judge__open').getByRole('link', { name: '문제 열기' })).toBeAttached()
   await expect(page.locator('.tm-cases')).toHaveCount(0)
   const wide = await page.evaluate(() => [...document.querySelectorAll('.tm-scroll *')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1 && !el.closest('.tm-status') && !el.closest('.tm-field') && !el.closest('.tm-judge__code') }).map((el) => el.className).slice(0, 5))
   expect(wide).toEqual([])
 })
 
-test('reduced motion gives the finished still page: nothing hidden, no animation', async ({ page }) => {
+test('reduced motion gives the finished plain log: no pinning, nothing hidden, no animation', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await setup(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   await expect(page.locator('.tm-scroll h1')).toBeVisible()
   await expect(page.locator('.tm-scroll')).not.toHaveAttribute('data-motion', 'on')
+  await expect(page.locator('.tm-scroll')).not.toHaveAttribute('data-pin', '')
   const state = await page.evaluate(() => ({
     typed: [...document.querySelectorAll('.tm-typed')].map((el) => getComputedStyle(el).clipPath),
-    hidden: [...document.querySelectorAll('.tm-ls > li, .tm-now, .tm-grp')].filter((el) => getComputedStyle(el).opacity !== '1').length,
+    hidden: [...document.querySelectorAll('.tm-ls > li, .tm-card, .tm-grp')].filter((el) => getComputedStyle(el).opacity !== '1').length,
     anim: getComputedStyle(document.querySelector('.tm-mark rect')).animationName,
+    sticky: getComputedStyle(document.querySelector('.tm-stage')).position,
+    mon: getComputedStyle(document.querySelector('.tm-mon')).display,
+    log: getComputedStyle(document.querySelector('.tm-log')).transform,
   }))
   expect(state.typed.every((c) => c === 'none')).toBe(true)
   expect(state.hidden).toBe(0)
   expect(state.anim).toBe('none')
+  expect(state.sticky).toBe('static')
+  expect(state.mon).toBe('none')
+  expect(state.log).toBe('none')
+  await expect(page.locator('.tm-figs--log')).toBeVisible()
   await page.locator('#tm-try').scrollIntoViewIfNeeded()
   await expect(page.locator('.tm-judge__frame')).toHaveCount(0)
   await page.getByRole('button', { name: /^제출/ }).click()
