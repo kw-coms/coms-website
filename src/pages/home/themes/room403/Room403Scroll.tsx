@@ -522,7 +522,7 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
     </Link>
   )
   const notesEl = noteRows && (
-    <ul className="rm-thing rm-thing--notes" aria-label="공지" {...nearNum(1)} style={at({ x: 1668, y: 470, w: 124 })}>
+    <ul className="rm-thing rm-thing--notes" aria-label="공지" {...nearNum(1)} style={at({ x: 1668, y: 360, w: 124 })}>
       {noteRows.map((n) => <li key={n.id}><Link to={n.to}><strong>{n.title}</strong>{n.date && <small>{shortDate(n.date)}</small>}</Link></li>)}
     </ul>
   )
@@ -533,7 +533,7 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
     </div>
   )
   const thanksEl = sponsors && (
-    <div className="rm-thing rm-thing--thanks" {...nearNum(6)} style={at({ x: 8200, y: 590, w: 200 })}>
+    <div className="rm-thing rm-thing--thanks" {...nearNum(6)} style={at({ x: 8200, y: 670, w: 200 })}>
       <Link to={sponsors.to}>후원해 주신 {sponsors.count}곳, 고맙습니다</Link>
       <ul>{sponsors.sponsors.slice(0, 4).map((sp) => <li key={sp.name}>{sp.href ? <a href={sp.href} rel="noopener noreferrer" target="_blank">{sp.name}</a> : sp.name}</li>)}</ul>
     </div>
