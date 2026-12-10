@@ -264,17 +264,19 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
   useEffect(() => {
     const el = root.current
     if (!el) return
+    let clearJudge = 0
     const on = (event: Event) => {
       const detail = (event as CustomEvent).detail as { stage?: string; verdict?: { kind?: string } } | undefined
       if (detail?.stage === 'start') { el.dataset.judge = 'run'; setJudge('run') }
       else if (detail?.stage === 'verdict') {
         el.dataset.judge = 'done'
         setJudge(detail.verdict?.kind === 'ac' ? 'ok' : 'bad')
-        window.setTimeout(() => { if (el.dataset.judge === 'done') delete el.dataset.judge }, 1600)
+        window.clearTimeout(clearJudge)
+        clearJudge = window.setTimeout(() => { if (el.dataset.judge === 'done') delete el.dataset.judge }, 1600)
       }
     }
     window.addEventListener('fs:judge', on)
-    return () => window.removeEventListener('fs:judge', on)
+    return () => { window.removeEventListener('fs:judge', on); window.clearTimeout(clearJudge) }
   }, [])
 
   const jump = useCallback((to: number) => {

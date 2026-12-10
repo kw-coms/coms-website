@@ -2407,7 +2407,7 @@
 		}
 
 		& .tm-prompt {
-			padding-inline: 0.75rem;
+			padding-inline: 0.75rem 3.6rem; /* the 44px ask launcher floats over the right edge; keep the input clear of it */
 		}
 
 		& .tm-sh__files,
