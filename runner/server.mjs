@@ -14,7 +14,7 @@ import { createJudgeProgress } from './judge-progress.mjs';
 import { ClubError, createClubStore } from './club-store.mjs';
 import { createClubBattles } from './club-battles.mjs';
 import { createClubSocial } from './club-social.mjs';
-import { createClubAnswers, loadJudgeAnswers } from './club-answers.mjs';
+import { createClubAnswers, loadJudgeAnswersOrEmpty } from './club-answers.mjs';
 import { createClubComments } from './club-comments.mjs';
 import { createClubTournaments } from './club-tournaments.mjs';
 import { createClubProblems } from './club-problems.mjs';
@@ -405,13 +405,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const clubComments = createClubComments({ numberedProblems, judgeProgress, store: createClubStore({
     directory: clubDirectory, filename: 'comments.json', initial: () => ({ version: 1, comments: [] }), maxBytes: 16 * 1024 * 1024,
   }) });
-  // Answers are optional: a broken bank turns off "답 보기" (503) instead of stopping grading.
-  let clubAnswers = null;
-  try {
-    clubAnswers = createClubAnswers({ answers: loadJudgeAnswers(resolvePath('/opt/runner', 'answers.json')), store: createClubStore({
-      directory: clubDirectory, filename: 'answers.json', initial: () => ({ version: 1, published: [] }),
-    }) });
-  } catch (error) { log({ event: 'answers-disabled', ...errorInfo(error) }); }
+  // The answers live on the server only (docker-compose mounts secrets/answers read-only). A missing or broken file
+  // is logged once and acts as an empty bank: no problem has a published answer, grading is unaffected.
+  const answersFile = process.env.ANSWERS_FILE || '/server-answers/answers.json';
+  const clubAnswers = createClubAnswers({ answers: loadJudgeAnswersOrEmpty(answersFile, error => log({ event: 'answers-disabled', file: answersFile, ...errorInfo(error) })), store: createClubStore({
+    directory: clubDirectory, filename: 'answers.json', initial: () => ({ version: 1, published: [] }),
+  }) });
   await clubProblems.hydrate();
   // A record left behind means the previous process died mid-job (OOM, SIGKILL, crash): blame its client.
   const crashed = inflight?.recover();

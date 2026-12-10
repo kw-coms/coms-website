@@ -3,7 +3,7 @@ import { ClubError, clubMemberId } from './club-store.mjs';
 
 const ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
 
-/** runner/answers.json, written by scripts/gen-judge-answers.mjs: the reference answers the web build leaves out. */
+/** answers.json of the server-only directory (docs/server-only-answers.md), written by scripts/gen-judge-answers.mjs: the reference answers the web build leaves out. */
 export function loadJudgeAnswers(file) {
   const data = JSON.parse(readFileSync(file, 'utf8'));
   if (data?.version !== 1 || !data.answers || typeof data.answers !== 'object') throw new Error('Invalid judge answers');
@@ -16,6 +16,11 @@ export function loadJudgeAnswers(file) {
     answers.set(id, { solution: { ...entry.solution }, explain: entry.explain });
   }
   return answers;
+}
+
+/** The server-only bank may be absent or broken: report it once through onError and act as a bank with no answers. */
+export function loadJudgeAnswersOrEmpty(file, onError) {
+  try { return loadJudgeAnswers(file); } catch (error) { onError(error); return new Map(); }
 }
 
 /**

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRunnerServer } from '../server.mjs';
-import { createClubAnswers, loadJudgeAnswers } from '../club-answers.mjs';
+import { createClubAnswers, loadJudgeAnswers, loadJudgeAnswersOrEmpty } from '../club-answers.mjs';
 import { createClubStore } from '../club-store.mjs';
 
 const bank = { version: 1, answers: {
@@ -12,10 +12,26 @@ const bank = { version: 1, answers: {
   'web-box': { solution: { html: '<p>', css: 'p{}', js: '' }, explain: '' },
 } };
 
-test('the shipped answer bank loads and every entry has code', () => {
-  const answers = loadJudgeAnswers(new URL('../answers.json', import.meta.url));
-  assert.ok(answers.size >= 100);
-  for (const [id, entry] of answers) assert.ok(Object.values(entry.solution).some(code => code.length > 0), id);
+test('the answer bank is not in the image or the repository', async () => {
+  await assert.rejects(access(new URL('../answers.json', import.meta.url)), { code: 'ENOENT' });
+  assert.doesNotMatch(await readFile(new URL('../Dockerfile', import.meta.url), 'utf8'), /^COPY .*answers\.json/m);
+});
+
+test('a missing or broken answers file is reported once and acts as a bank with no answers', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'coms-answers-missing-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const broken = join(directory, 'broken.json');
+  await writeFile(broken, '{ not json');
+  for (const file of [join(directory, 'absent.json'), broken, directory]) {
+    const errors = [];
+    const answers = loadJudgeAnswersOrEmpty(file, error => errors.push(error));
+    assert.equal(answers.size, 0);
+    assert.equal(errors.length, 1);
+  }
+  const clubAnswers = createClubAnswers({ answers: new Map(), store: createClubStore({
+    directory: join(directory, 'club'), filename: 'answers.json', initial: () => ({ version: 1, published: [] }),
+  }) });
+  assert.deepEqual(await clubAnswers.handle('m:student', { action: 'answer-list' }, { canManage: false }), { published: [], canManage: false });
 });
 
 test('an answer bank with a bad entry is refused at startup', async t => {

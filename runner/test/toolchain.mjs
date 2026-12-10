@@ -252,6 +252,14 @@ test('Python: /etc/shadow cannot be read', options('python', true), async () => 
   const r = await run('python', 'try:\n open("/etc/shadow").read()\n print("UNSAFE")\nexcept PermissionError:\n print("denied")');
   assert.equal(r.stdout, 'denied\n'); assert.equal(r.exitCode, 0, JSON.stringify(r));
 });
+// docker-compose mounts the server-only answers directory at /server-answers. Run with that directory (or a copy with
+// the same modes: answers.json root:root 0600, ctf-digests.json root:101 0640) mounted; without it there is nothing to check.
+test('Python: the mounted server-only answers cannot be read by a job', options('python', true), async () => {
+  const dir = '/server-answers';
+  if (!existsSync(dir)) return;
+  const r = await run('python', `import os\nd=${JSON.stringify(dir)}\nfor n in os.listdir(d):\n try:\n  open(os.path.join(d,n),'rb').read(1)\n  print('UNSAFE '+n)\n except OSError:\n  print('denied')`);
+  assert.equal(r.exitCode, 0, JSON.stringify(r)); assert.doesNotMatch(r.stdout, /UNSAFE/); assert.match(r.stdout, /denied/);
+});
 test('Python: network none leaves no routable interface and external connects fail', options('python', true), async () => {
   // Docker/linuxkit also create DOWN fallback tunnel devices (tunl0, gre0, sit0, ...) in a none-mode
   // netns; the property that matters is that only loopback is UP and no route/address exists.
