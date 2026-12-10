@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { access, chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, chmod, symlink, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRunnerServer } from '../server.mjs';
-import { createClubAnswers, loadJudgeAnswers, answersFileExposed, loadJudgeAnswersOrEmpty } from '../club-answers.mjs';
+import { createClubAnswers, loadJudgeAnswers, answersFileProblem, loadJudgeAnswersOrEmpty } from '../club-answers.mjs';
 import { createClubStore } from '../club-store.mjs';
 
 const bank = { version: 1, answers: {
   'core-sum': { solution: { c: 'int main(void) { return 0; }', python: 'print(1)' }, explain: '합을 출력합니다.' },
-  'web-box': { solution: { html: '<p>', css: 'p{}', js: '' }, explain: '' },
+  'web-box': { solution: { html: '<p>', css: 'p{}', js: 'x()' }, explain: '' },
 } };
 
 test('the answer bank is not in the image or the repository', async () => {
@@ -17,15 +17,52 @@ test('the answer bank is not in the image or the repository', async () => {
   assert.doesNotMatch(await readFile(new URL('../Dockerfile', import.meta.url), 'utf8'), /^COPY .*answers\.json/m);
 });
 
-test('an answers file readable by group or others is reported as exposed', async t => {
+test('an answers file is loaded only when it is a root-owned regular file with no group or other access', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'coms-answers-mode-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const file = join(directory, 'answers.json');
-  await writeFile(file, '{}', { mode: 0o600 });
-  assert.equal(answersFileExposed(file), false);
-  await chmod(file, 0o640);
-  assert.equal(answersFileExposed(file), true);
-  assert.equal(answersFileExposed(join(directory, 'absent.json')), false);
+  await writeFile(file, JSON.stringify(bank), { mode: 0o600 });
+  await chmod(file, 0o600);
+  const me = process.getuid();
+  assert.equal(answersFileProblem(file, { expectedUid: me }), null);
+  assert.match(answersFileProblem(file, { expectedUid: me + 1 }), /owned by uid/, 'wrong owner');
+  for (const mode of [0o640, 0o604, 0o660, 0o644]) {
+    await chmod(file, mode);
+    assert.match(answersFileProblem(file, { expectedUid: me }), /mode is/, `mode ${mode.toString(8)}`);
+  }
+  await chmod(file, 0o600);
+  assert.match(answersFileProblem(directory, { expectedUid: me }), /not a regular file/, 'directory');
+  const link = join(directory, 'link.json');
+  await symlink(file, link);
+  assert.match(answersFileProblem(link, { expectedUid: me }), /symbolic link/, 'symlink');
+  assert.match(answersFileProblem(join(directory, 'absent.json'), { expectedUid: me }), /missing/);
+  // The loader refuses each of them and reports once; the good file still loads.
+  for (const [target, options] of [[file, { expectedUid: me + 1 }], [directory, { expectedUid: me }], [link, { expectedUid: me }]]) {
+    const errors = [];
+    assert.equal(loadJudgeAnswersOrEmpty(target, error => errors.push(error), options).size, 0);
+    assert.equal(errors.length, 1);
+    assert.doesNotMatch(errors[0].message, /core-sum|print\(1\)/, 'no content in the report');
+  }
+  assert.equal(loadJudgeAnswersOrEmpty(file, () => assert.fail('no error expected'), { expectedUid: me }).size, 2);
+});
+
+test('answers must be plain objects with supported languages and non-empty code', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'coms-answers-shape-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const file = join(directory, 'answers.json');
+  const entry = bank.answers['core-sum'];
+  for (const body of [
+    { version: 1, answers: [] },
+    { version: 1, answers: { ok: [] } },
+    { version: 1, answers: { ok: { solution: ['int main(void){}'], explain: '' } } },
+    { version: 1, answers: { ok: { solution: { cobol: 'x' }, explain: '' } } },
+    { version: 1, answers: { ok: { solution: { c: '   ' }, explain: '' } } },
+    { version: 1, answers: { ok: { solution: { c: '' }, explain: '' } } },
+    { version: 1, answers: { ok: { solution: entry.solution } } },
+  ]) {
+    await writeFile(file, JSON.stringify(body));
+    assert.throws(() => loadJudgeAnswers(file), /Invalid judge answer/);
+  }
 });
 
 test('a missing or broken answers file is reported once and acts as a bank with no answers', async t => {
@@ -33,9 +70,10 @@ test('a missing or broken answers file is reported once and acts as a bank with 
   t.after(() => rm(directory, { recursive: true, force: true }));
   const broken = join(directory, 'broken.json');
   await writeFile(broken, '{ not json');
+  await chmod(broken, 0o600);
   for (const file of [join(directory, 'absent.json'), broken, directory]) {
     const errors = [];
-    const answers = loadJudgeAnswersOrEmpty(file, error => errors.push(error));
+    const answers = loadJudgeAnswersOrEmpty(file, error => errors.push(error), { expectedUid: process.getuid() });
     assert.equal(answers.size, 0);
     assert.equal(errors.length, 1);
   }

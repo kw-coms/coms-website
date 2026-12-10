@@ -14,7 +14,7 @@ import { createJudgeProgress } from './judge-progress.mjs';
 import { ClubError, createClubStore } from './club-store.mjs';
 import { createClubBattles } from './club-battles.mjs';
 import { createClubSocial } from './club-social.mjs';
-import { createClubAnswers, answersFileExposed, loadJudgeAnswersOrEmpty } from './club-answers.mjs';
+import { createClubAnswers, loadJudgeAnswersOrEmpty } from './club-answers.mjs';
 import { createClubComments } from './club-comments.mjs';
 import { createClubTournaments } from './club-tournaments.mjs';
 import { createClubProblems } from './club-problems.mjs';
@@ -408,8 +408,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   // The answers live on the server only (docker-compose mounts secrets/answers read-only). A missing or broken file
   // is logged once and acts as an empty bank: no problem has a published answer, grading is unaffected.
   const answersFile = process.env.ANSWERS_FILE || '/server-answers/answers.json';
-  if (answersFileExposed(answersFile)) log({ event: 'answers-file-exposed', file: answersFile, warning: 'readable by group or others; use root:root 0600' });
-  const clubAnswers = createClubAnswers({ answers: loadJudgeAnswersOrEmpty(answersFile, error => log({ event: 'answers-disabled', file: answersFile, ...errorInfo(error) })), store: createClubStore({
+  const clubAnswers = createClubAnswers({ answers: loadJudgeAnswersOrEmpty(answersFile, error => log({ event: 'answers-disabled', level: 'error', file: answersFile, ...errorInfo(error) })), store: createClubStore({
     directory: clubDirectory, filename: 'answers.json', initial: () => ({ version: 1, published: [] }),
   }) });
   await clubProblems.hydrate();
