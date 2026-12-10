@@ -100,7 +100,8 @@ class CommunityCommentService {
                             c.getContent(), c.getCreatedAt(), c.getUpdatedAt(), c.isEdited(),
                             isAdmin || c.getStudentId().equals(studentId),
                             canEdit || c.getStudentId().equals(studentId),
-                            publicName);
+                            publicName,
+                            anonymousPost ? null : c.getStudentId());
                 })
                 .toList();
     }
@@ -210,7 +211,8 @@ class CommunityCommentService {
                 comment.getStudentId().equals(currentMember.getStudentId()) || access.isAdmin(currentMember),
                 access.isAnonymous(post)
                         ? anonymousIdentity.anonymousDisplayName(comment.getAnonymousName(), comment.getIpAddress())
-                        : commentAuthorName(post, currentMember, comment));
+                        : commentAuthorName(post, currentMember, comment),
+                access.isAnonymous(post) ? null : comment.getStudentId());
     }
 
     private String commentAuthorName(CommunityPost post, Member currentMember, CommunityComment comment) {

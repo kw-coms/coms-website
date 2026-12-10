@@ -20,6 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -60,7 +61,8 @@ public class NoticeService {
                 ? repo.findByPublicVisibleTrueOrderByPinnedDescPinnedAtDescCreatedAtDescIdDesc()
                 : repo.findAllByOrderByPinnedDescPinnedAtDescCreatedAtDescIdDesc();
         Map<Long, VoteSummary> stats = voteStats(notices);
-        return notices.stream().map(notice -> toResponse(notice, stats, studentId)).toList();
+        Map<String, Member> authors = authorsOf(notices, studentId);
+        return notices.stream().map(notice -> toResponse(notice, stats, studentId, authors)).toList();
     }
 
     /**
@@ -76,7 +78,8 @@ public class NoticeService {
                 ? repo.findByPublicVisibleTrueOrderByPinnedDescPinnedAtDescCreatedAtDescIdDesc(pageable)
                 : repo.findAllByOrderByPinnedDescPinnedAtDescCreatedAtDescIdDesc(pageable);
         Map<Long, VoteSummary> stats = voteStats(notices);
-        return new PagedNotices(notices.stream().map(notice -> toResponse(notice, stats, studentId)).toList(),
+        Map<String, Member> authors = authorsOf(notices, studentId);
+        return new PagedNotices(notices.stream().map(notice -> toResponse(notice, stats, studentId, authors)).toList(),
                 studentId == null ? repo.countByPublicVisibleTrue() : repo.count());
     }
 
@@ -91,7 +94,8 @@ public class NoticeService {
         List<Notice> notices = repo.findAllByOrderByPinnedDescPinnedAtDescCreatedAtDescIdDesc(
                 org.springframework.data.domain.PageRequest.of(0, limit));
         Map<Long, VoteSummary> stats = voteStats(notices);
-        return notices.stream().map(notice -> toResponse(notice, stats, studentId)).toList();
+        Map<String, Member> authors = authorsOf(notices, studentId);
+        return notices.stream().map(notice -> toResponse(notice, stats, studentId, authors)).toList();
     }
 
     @Transactional(readOnly = true)
@@ -273,7 +277,23 @@ public class NoticeService {
     }
 
     private NoticeResponse toResponse(Notice notice, Map<Long, VoteSummary> voteStats, String studentId) {
+        return toResponse(notice, voteStats, studentId, authorsOf(List.of(notice), studentId));
+    }
+
+    /** The members behind the notices' authors, in one query; nothing for a guest, who never gets a profile link. */
+    private Map<String, Member> authorsOf(List<Notice> notices, String viewer) {
+        if (viewer == null) {
+            return Map.of();
+        }
+        Set<String> ids = notices.stream().map(Notice::getAuthorStudentId).filter(Objects::nonNull).collect(Collectors.toSet());
+        return ids.isEmpty() ? Map.of() : memberRepository.findByStudentIdIn(ids).stream()
+                .collect(Collectors.toMap(Member::getStudentId, member -> member, (a, b) -> a));
+    }
+
+    private NoticeResponse toResponse(Notice notice, Map<Long, VoteSummary> voteStats, String studentId, Map<String, Member> authors) {
         VoteSummary votes = voteStats.getOrDefault(notice.getId(), VoteSummary.EMPTY);
+        Member author = notice.getAuthorStudentId() == null ? null : authors.get(notice.getAuthorStudentId());
+        Member namedAuthor = author != null && author.getName().equals(notice.getAuthor()) ? author : null;
         return new NoticeResponse(
                 notice.getId(),
                 notice.getVersion(),
@@ -281,6 +301,8 @@ public class NoticeService {
                 notice.getContent(),
                 studentId == null ? "COM's 운영진" : notice.getAuthor(),
                 studentId == null ? null : notice.getAuthorStudentId(),
+                namedAuthor == null ? null : namedAuthor.getStudentId(),
+                namedAuthor == null ? null : CommunityDisplayNames.generationNumber(namedAuthor.getGeneration(), namedAuthor.getStudentId()),
                 notice.isPublicVisible(),
                 notice.isPinned(),
                 notice.getCategory().name(),

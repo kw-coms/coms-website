@@ -284,6 +284,28 @@ class NoticeServiceTest {
     }
 
     @Test
+    void aNamedAuthorOpensTheirProfileForMembersOnlyAndACustomLabelNeverDoes() {
+        Member writer = admin("2026123001", "홍길동");
+        writer.setGeneration("60");
+        memberRepository.save(writer);
+        var notice = noticeService.create("2026123001", new NoticeRequest("공지", "내용", null, false, null, true));
+
+        var forMember = noticeService.list("2026123000").stream().filter(item -> item.id().equals(notice.id())).findFirst().orElseThrow();
+        assertThat(forMember.authorProfileId()).isEqualTo("2026123001");
+        assertThat(forMember.authorGeneration()).isEqualTo("60");
+        var forGuest = noticeService.list(null).stream().filter(item -> item.id().equals(notice.id())).findFirst().orElseThrow();
+        assertThat(forGuest.author()).isEqualTo("COM's 운영진");
+        assertThat(forGuest.authorProfileId()).isNull();
+        assertThat(forGuest.authorGeneration()).isNull();
+
+        // The president types a label over the author: the stale author id must not make the label a link.
+        var relabelled = noticeService.updateAuthor("2026123000", notice.id(), "동아리 임원진", null);
+        assertThat(relabelled.author()).isEqualTo("동아리 임원진");
+        assertThat(relabelled.authorProfileId()).isNull();
+        assertThat(relabelled.authorGeneration()).isNull();
+    }
+
+    @Test
     void noticeAuthorUpdateRejectsBothModesAndNonAdminReassignment() {
         memberRepository.save(user("2026000001", "일반회원"));
         memberRepository.save(user("2026000002", "새작성자"));
