@@ -176,7 +176,9 @@
 	}
 
 	/* Regions */
+	/* Regions hug their content, so the sheet keeps empty paper where there is nothing to draw instead of padded blue bands. */
 	& .bp-master[data-cam] .bp-region {
+		align-self: start;
 		position: relative;
 		z-index: 1;
 		display: flex;
@@ -187,6 +189,7 @@
 	& .bp-region__paper {
 		position: relative;
 		flex: 1;
+		min-height: 0;
 		min-width: 0;
 		padding: 2rem 2.4rem 2.4rem;
 		border: 4px solid var(--bp-ink);
@@ -472,5 +475,62 @@
 	from {
 		opacity: 0;
 		transform: translateY(-50%) rotate(-32deg) scale(1.6);
+	}
+}
+
+/* Test procedure: three drawn steps joined by one heavy rule. No app on the drawing. */
+:root[data-appearance-theme='blueprint'] {
+	& .bp-steps {
+		position: relative;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1.2rem;
+		margin: 1.8rem 0 1.4rem;
+		padding: 0;
+		list-style: none;
+	}
+
+	& .bp-steps::before {
+		content: '';
+		position: absolute;
+		left: 1.6rem;
+		right: 1.6rem;
+		top: 1.6rem;
+		border-top: var(--bp-heavy) dashed var(--bp-ink);
+	}
+
+	& .bp-steps li {
+		position: relative;
+		display: grid;
+		gap: 0.3rem;
+		justify-items: start;
+	}
+
+	& .bp-steps__n {
+		display: grid;
+		place-items: center;
+		width: 3.2rem;
+		height: 3.2rem;
+		border: var(--bp-heavy) solid var(--bp-ink);
+		border-radius: 50%;
+		background: var(--bp-paper);
+		font-family: var(--bp-font-label);
+		font-size: 1.3rem;
+		font-weight: 700;
+	}
+
+	& .bp-steps strong {
+		margin-top: 0.5rem;
+		font-size: 1.25rem;
+	}
+
+	& .bp-steps small {
+		font-size: 0.875rem;
+		color: var(--bp-ink-2);
+	}
+
+	& .bp-assembly__n {
+		font-size: 12px;
+		fill: var(--bp-ink-2);
 	}
 }

@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { type SiteSettings } from '../../../../services/siteSettingsApi'
@@ -7,14 +7,11 @@ import { useCalm } from '../../../../hooks/useCalm'
 import { projectImageHref } from '../../../../utils/appProjectUrls'
 import { FOUNDED_YEAR, STATUS_LABEL, studyMap, type StatusKey } from '../../kit/summaries'
 import { Count } from '../../kit/Count'
-import JudgeStill from '../../kit/JudgeStill'
-import { CASE_SIZES } from '../../../study/exercises/liveJudge/judgeCases'
 import { useHomeData, useRecruit, shortDate } from '../../kit/useHomeData'
-import { useNear, useReveal, useScrollLoop, useWide } from '../../kit/useScroll'
+import { useReveal, useScrollLoop, useWide } from '../../kit/useScroll'
 import RoomNowCard from '../../RoomNowCard'
 import Sheet, { Refs, TitleBlockView, type TitleBlock } from './Sheet'
 import Wordmark from './Wordmark'
-import Bench from './Bench'
 import Assembly from './Assembly'
 import KeyPlan from './KeyPlan'
 import { NOMINAL, REGIONS, fit, refOf, type Geo } from './layout'
@@ -22,8 +19,6 @@ import { NOMINAL, REGIONS, fit, refOf, type Geo } from './layout'
 // The scroll home of the blueprint theme: the club as a set of engineering drawings. Everything is drafted and scrolling draws it.
 // Each sheet shows only real data (site settings, the public timeline, projects, notices, the roadmap data) and one working piece,
 // the judge. A sheet with nothing to show says so. Motion is switched on by the kit only when allowed; otherwise every line is drawn.
-
-const BpJudge = lazy(() => import('../../kit/JudgePanel'))
 
 type Props = {
   member: boolean
@@ -67,13 +62,10 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
   const calm = useCalm()
   const wide = useWide()
   const root = useRef<HTMLElement | null>(null)
-  const tryRef = useRef<HTMLDivElement | null>(null)
   const [active, setActive] = useState<string>(SHEETS[0].id)
   const { motion, seen, setSeen } = useReveal(root, calm)
   const big = useBig()
   const cam = big && motion
-  const nearJudgeIo = useNear(tryRef, '700px 0px')
-  const nearJudge = nearJudgeIo || cam
   const [geo, setGeo] = useState<Geo | null>(null)
   const [cur, setCur] = useState(-1)
   const runway = useRef<HTMLDivElement | null>(null)
@@ -125,8 +117,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
     while (cursor < t1) { months.push({ at: ((cursor - t0) / (t1 - t0)) * 100, label: `${new Date(cursor).getUTCMonth() + 1}월` }); const c = new Date(cursor); cursor = Date.UTC(c.getUTCFullYear(), c.getUTCMonth() + 1, 1) }
   }
 
-  const categories = mix.map((m) => m.key)
-  const apps = allProjects.slice(0, cam ? 5 : 8)
+    const apps = allProjects.slice(0, cam ? 5 : 8)
 
   const smap = studyMap()
   const trackById = new Map(tracks.map((t) => [t.id, t]))
@@ -388,7 +379,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
       <p className="bp-empty">부원 앱이 올라오면 이곳에 나타납니다.</p>
     ) : (
       <>
-        <Assembly apps={apps} categories={categories} />
+        <Assembly apps={apps} kinds={mix} />
         {mix.length > 0 && (
           <ul className="bp-legend" aria-label={`부원 앱 ${allProjects.length}개 분야별`}>
             {mix.slice(0, 5).map((m, k) => (
@@ -416,15 +407,17 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
 
   const bodyTry = (
     <>
-    <p className="bp-lede">코드를 고치고 제출하면 {CASE_SIZES.length}개 테스트 케이스(최대 N={Math.max(...CASE_SIZES).toLocaleString('ko-KR')}, 케이스당 1,000 ms)가 이 브라우저 안에서 채점됩니다. 서버를 거치지 않고, 격리된 실행기가 케이스마다 새로 돌아갑니다. <Link className="bp-link" to="/study/algorithms">알고리즘 문제 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
-    {wide && <Bench />}
-    <div className="bp-fixture" ref={tryRef}>
-      {wide && nearJudge ? (
-        <Suspense fallback={<JudgeStill compact={false} prefix="bp" />}><BpJudge auto={motion} prefix="bp" /></Suspense>
-      ) : (
-        <JudgeStill compact={!wide} prefix="bp" />
-      )}
-    </div>
+    <p className="bp-lede">문제마다 제출한 코드는 서버를 거치지 않고 이 브라우저 안에서, 케이스마다 새로 만든 격리 실행기에서 판정됩니다.</p>
+    <ol className="bp-steps" aria-label="시험 절차">
+      {[['제출', '코드를 고쳐 제출'], ['격리 실행', '케이스마다 새 실행기'], ['케이스 판정', '맞음 · 틀림 · 시간 초과']].map(([t, d], k) => (
+        <li key={t}>
+          <span className="bp-steps__n" aria-hidden="true">{k + 1}</span>
+          <strong>{t}</strong>
+          <small>{d}</small>
+        </li>
+      ))}
+    </ol>
+    <p className="bp-more"><Link to="/study/algorithms">{problemCount ? `알고리즘 문제 ${problemCount.toLocaleString('ko-KR')}개 보기` : '알고리즘 문제 보기'}<ArrowRight size={15} aria-hidden="true" /></Link></p>
     </>
   )
 
@@ -539,8 +532,8 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
   const g = geo ?? NOMINAL
   const tbMaster = tb('A-00 – A-06', '동아리 도면 세트', 'NTS')
   const bodies: Record<string, ReactNode> = { 'bp-now': bodyNow, 'bp-club': bodyClub, 'bp-apps': bodyApps, 'bp-try': bodyTry, 'bp-learn': bodyLearn, 'bp-join': bodyJoin }
-  const titles: Record<string, string> = { 'bp-now': '지금', 'bp-club': '활동 일정', 'bp-apps': '부원 작품', 'bp-try': '직접 풀어 보기', 'bp-learn': '배울 것', 'bp-join': '함께하려면' }
-  const sheetTitles: Record<string, string> = { 'bp-now': '지금', 'bp-club': '활동 일정', 'bp-apps': '부원 작품', 'bp-try': '채점 시험대', 'bp-learn': '배선도: 스터디 순서', 'bp-join': '승인란' }
+  const titles: Record<string, string> = { 'bp-now': '지금', 'bp-club': '활동 일정', 'bp-apps': '부원 작품', 'bp-try': '시험 절차', 'bp-learn': '배울 것', 'bp-join': '함께하려면' }
+  const sheetTitles: Record<string, string> = { 'bp-now': '지금', 'bp-club': '활동 일정', 'bp-apps': '부원 작품', 'bp-try': '시험 절차', 'bp-learn': '배선도: 스터디 순서', 'bp-join': '승인란' }
 
   // Leaders: from where the route leaves one region to where it enters the next, with a continuation mark naming the next sheet.
   const edge = (r: { x: number; y: number; w: number; h: number }, tx: number, ty: number) => {

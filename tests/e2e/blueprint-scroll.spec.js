@@ -4,8 +4,7 @@ import { STUDIES } from '../../src/pages/study/studies.ts'
 import { studyOutline } from '../../src/pages/study/studyOutline.ts'
 import { ROADMAP_EDGES } from '../../src/pages/study/roadmap/roadmapData.ts'
 
-// The scroll home of the blueprint theme (blueprint + home layout "scenes"): the club as a set of drawings, a code judge that
-// really runs in the browser, and everything readable without motion.
+// The scroll home of the blueprint theme (blueprint + home layout "scenes"): the club as a set of drawings, a drawn test procedure, and everything readable without motion.
 // Shape of the live guest response: a term and a status per item, no calendar date.
 const TIMELINE = [
   { id: 11, title: '종강총회 · 에버랜드', kind: 'ACTIVITY', categoryName: '행사', kindLabel: '행사', resolvedStatus: 'PLANNED', dateLabel: '2026 2학기', timelineTerm: '2026 2학기' },
@@ -54,7 +53,7 @@ test('blueprint + scenes renders its own scroll home; the other theme homes are 
   await expect(page.locator('.fs-scroll')).toHaveCount(0)
   // Wide screen with motion: the key plan replaces the sheet index; one button per region plus the whole sheet.
   await expect(page.getByRole('complementary', { name: '도면 위치' }).getByRole('button')).toHaveCount(8)
-  for (const name of ['지금', '활동 일정', '부원 작품', '직접 풀어 보기', '배울 것', '함께하려면']) await expect(page.getByRole('heading', { level: 2, name })).toBeAttached()
+  for (const name of ['지금', '활동 일정', '부원 작품', '시험 절차', '배울 것', '함께하려면']) await expect(page.getByRole('heading', { level: 2, name })).toBeAttached()
 })
 
 test('the introduction and both buttons are readable on the first frame, before the drawing is finished', async ({ page }) => {
@@ -86,28 +85,19 @@ test('no sideways overflow at 390, and nothing is hidden under reduced motion', 
   // Under reduced motion every stroke is complete: no dash offset left on a drawn path.
   const hidden = await page.evaluate(() => [...document.querySelectorAll('.bp-scroll .bp-d, .bp-glyph__line')].filter((el) => getComputedStyle(el).strokeDashoffset !== '0px' && getComputedStyle(el).strokeDasharray !== 'none').length)
   expect(hidden).toBe(0)
-  await expect(page.locator('.bp-judge[data-compact] a[href^="/study/algorithms"], .bp-judge[data-compact] a[href*="/problems"]').first()).toBeAttached()
-  await expect(page.locator('.bp-judge .lj-src')).toHaveCount(0)
+  await expect(page.locator('#bp-try a[href="/study/algorithms"]')).toBeAttached()
 })
 
-test('the judge runs for real and each case lights its probe on the bench', async ({ page }) => {
+test('the test-procedure region is drawn, not an app: three steps and one real link, no editor', async ({ page }) => {
   await setup(page)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   await page.locator('#bp-try').scrollIntoViewIfNeeded()
-  await expect(page.getByRole('textbox', { name: /JavaScript 코드 편집기/ })).toBeVisible()
-  await expect(page.locator('.bp-bench__bus li[data-c="idle"]')).toHaveCount(10)
-  await page.getByRole('button', { name: /^제출/ }).click()
-  await expect(page.locator('.bp-judge__verdict[data-v="ac"]')).toBeVisible({ timeout: 20000 })
-  await expect(page.locator('.bp-bench__bus li[data-c="ok"]')).toHaveCount(10)
-  await expect(page.locator('.bp-bench__out')).toHaveAttribute('data-v', 'ac')
-  // A wrong answer is measured too: the bench shows it as a failed probe.
-  const editor = page.getByRole('textbox', { name: /JavaScript 코드 편집기/ })
-  await editor.fill((await editor.inputValue()).replace('tails[mid] < x', 'tails[mid] <= x'))
-  await editor.press('ControlOrMeta+Enter')
-  await expect(page.locator('.bp-judge__verdict[data-v="wa"]')).toBeVisible({ timeout: 20000 })
-  await expect(page.locator('.bp-bench__out')).toHaveAttribute('data-v', 'wa')
+  await expect(page.getByRole('heading', { level: 2, name: '시험 절차' })).toBeVisible()
+  await expect(page.getByRole('list', { name: '시험 절차' }).getByRole('listitem')).toHaveText([/제출/, /격리 실행/, /케이스 판정/])
+  await expect(page.locator('#bp-try').getByRole('link', { name: /알고리즘 문제/ })).toHaveAttribute('href', '/study/algorithms')
+  await expect(page.locator('.bp-scroll textarea, .bp-scroll [role="textbox"], .bp-scroll iframe')).toHaveCount(0)
 })
 
 test('every region heading is complete once the camera rests on it, light and dark', async ({ page }) => {
@@ -188,8 +178,9 @@ test('with a guest-shaped response every sheet is drawn from the same data', asy
   await expect(page.locator('#bp-club .bp-rows > li')).toHaveCount(TIMELINE.length)
   await expect(page.locator('#bp-club .bp-sched')).toHaveAttribute('data-mode', 'lane')
   for (const text of await page.locator('#bp-club .bp-rows > li').allInnerTexts()) expect(text).toMatch(/진행 중|예정|마침/)
-  // A-03: one plate, balloon and list entry per app.
-  await expect(page.locator('#bp-apps .bp-plate')).toHaveCount(PROJECTS.length)
+  // A-03: one stack per kind (web, game), one plate per app in it, one list entry per app.
+  await expect(page.locator('#bp-apps g.bp-plate')).toHaveCount(2)
+  await expect(page.locator('#bp-apps .bp-plate__top')).toHaveCount(PROJECTS.length)
   await expect(page.locator('#bp-apps .bp-parts > li')).toHaveCount(PROJECTS.length)
   // A-05: the wiring has exactly the roadmap's edges and one link per study.
   await expect(page.locator('#bp-learn .bp-wire__edge')).toHaveCount(ROADMAP_EDGES.length)

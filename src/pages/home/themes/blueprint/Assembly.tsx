@@ -4,18 +4,26 @@ import { ArrowUpRight } from 'lucide-react'
 import { projectAddressLabel, safeProjectLinkUrl } from '../../../../utils/appProjectUrls'
 import type { HomeProject } from '../../kit/useHomeData'
 
-// Sheet A-03: the member apps as an exploded assembly. One plate per app, numbered with a balloon, the hatching says which category
-// the app is in; the parts list beside it is the accessible reading of the same numbers. Nothing here is sized by invented data.
+// Sheet A-03: the member apps as an exploded assembly grouped by kind. Each stack is one kind and each plate in it is one real app,
+// so the drawing is a count; the hatching names the kind. The parts list beside it is the accessible reading. Nothing here is invented.
 
-const GAP = 78
 const HATCH_N = 5
 
-export default function Assembly({ apps, categories }: { apps: HomeProject[]; categories: string[] }) {
+type Kind = { key: string; name: string; count: number }
+
+export default function Assembly({ apps, kinds }: { apps: HomeProject[]; kinds: Kind[] }) {
   const [hot, setHot] = useState<number | null>(null)
-  const n = apps.length
-  const top = 18
-  const h = top + 56 + (n - 1) * GAP + 54
-  const kind = (app: HomeProject) => Math.max(0, categories.indexOf(app.category || app.categoryName || '')) % HATCH_N
+  // One stack per kind of app (web, game, app): a plate is one real app, so the height of the stack is the count.
+  // Hatching names the kind; the apps listed beside it light up their own stack.
+  const shown = kinds.slice(0, 3)
+  const STEP = 22
+  const PW = 70
+  const PH = 24
+  const cap = 12
+  const tallest = Math.min(cap, Math.max(1, ...shown.map((k) => k.count)))
+  const h = 70 + tallest * STEP + 90
+  const colW = 520 / Math.max(1, shown.length)
+  const stackOf = (app: HomeProject) => shown.findIndex((k) => k.key === (app.category || app.categoryName || ''))
   return (
     <div className="bp-assembly" data-hot={hot ?? undefined}>
       <svg viewBox={`0 0 520 ${h}`} aria-hidden="true" focusable="false" data-draw="">
@@ -26,17 +34,26 @@ export default function Assembly({ apps, categories }: { apps: HomeProject[]; ca
             </pattern>
           ))}
         </defs>
-        <path className="bp-d bp-axis" pathLength={1} d={`M200 ${top - 6}V${h - 14}`} />
-        {apps.map((app, i) => {
-          const y = top + 34 + i * GAP
+        {shown.map((k, c) => {
+          const cx = colW * c + colW / 2
+          const n = Math.min(cap, k.count)
+          const base = 40 + tallest * STEP
+          const on = hot !== null && stackOf(apps[hot]) === c
           return (
-            <g key={app.id} className="bp-plate" data-on={hot === i ? '' : undefined} style={{ '--i': i } as CSSProperties}>
-              <path className="bp-plate__side bp-d" pathLength={1} d={`M100 ${y}V${y + 12}L200 ${y + 42}L300 ${y + 12}V${y}`} />
-              <path className="bp-plate__top bp-d" pathLength={1} d={`M100 ${y}L200 ${y - 30}L300 ${y}L200 ${y + 30}Z`} />
-              <path className="bp-plate__hatch" d={`M100 ${y}L200 ${y - 30}L300 ${y}L200 ${y + 30}Z`} fill={`url(#bp-h${kind(app)})`} />
-              <path className="bp-lead bp-d" pathLength={1} d={`M300 ${y}H388`} />
-              <circle className="bp-balloon bp-d" pathLength={1} cx="404" cy={y} r="15" />
-              <text x="404" y={y + 5} textAnchor="middle">{i + 1}</text>
+            <g key={k.key} className="bp-plate" data-on={on ? '' : undefined} style={{ '--i': c } as CSSProperties}>
+              <path className="bp-axis bp-d" pathLength={1} d={`M${cx} ${base - n * STEP - 22}V${base + 34}`} />
+              {Array.from({ length: n }, (_, p) => {
+                const y = base - p * STEP
+                return (
+                  <g key={p}>
+                    <path className="bp-plate__side bp-d" pathLength={1} d={`M${cx - PW} ${y}V${y + 6}L${cx} ${y + PH + 6}L${cx + PW} ${y + 6}V${y}`} />
+                    <path className="bp-plate__top bp-d" pathLength={1} d={`M${cx - PW} ${y}L${cx} ${y - PH}L${cx + PW} ${y}L${cx} ${y + PH}Z`} />
+                    <path className="bp-plate__hatch" d={`M${cx - PW} ${y}L${cx} ${y - PH}L${cx + PW} ${y}L${cx} ${y + PH}Z`} fill={`url(#bp-h${c % HATCH_N})`} />
+                  </g>
+                )
+              })}
+              <text x={cx} y={base + 62} textAnchor="middle">{k.name}</text>
+              <text x={cx} y={base + 82} textAnchor="middle" className="bp-assembly__n">{k.count}개{k.count > cap ? ` · 위 ${cap}장만 그림` : ''}</text>
             </g>
           )
         })}
