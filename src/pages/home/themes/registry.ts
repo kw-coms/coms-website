@@ -11,4 +11,5 @@ export const SCROLL_HOMES: Partial<Record<AppearanceTheme, ScrollHome>> = {
   terminal: lazy(() => import('./terminal/TerminalScroll')),
   retro: lazy(() => import('./retro/RetroScroll')),
   blueprint: lazy(() => import('./blueprint/BlueprintScroll')),
+  room403: lazy(() => import('./room403/Room403Scroll')),
 }
