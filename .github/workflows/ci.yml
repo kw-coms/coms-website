@@ -401,7 +401,10 @@ jobs:
       - name: Resolve backend dependencies outside the image build
         working-directory: backend
         continue-on-error: true
-        run: ./gradlew --no-daemon testClasses bootJar
+        # The same tasks the image build runs (backend/Dockerfile). Compiling alone (testClasses) leaves out the
+        # jars only needed to run a test (the JUnit engine and launcher, Objenesis), and the image build then asked
+        # Maven Central for exactly those and got 429.
+        run: ./gradlew --no-daemon test --tests com.coms.backend.MigrationVersionTest bootJar
 
       - name: Hand the resolved dependencies to the image build
         continue-on-error: true
