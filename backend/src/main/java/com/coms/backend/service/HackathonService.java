@@ -10,6 +10,8 @@ import com.coms.backend.dto.HackathonReviewRequest;
 import com.coms.backend.dto.HackathonReviewResponse;
 import com.coms.backend.dto.HackathonScoresRequest;
 import com.coms.backend.repository.HackathonReviewRepository;
+import com.coms.backend.repository.MemberRepository;
+import com.coms.backend.domain.Member;
 
 import com.coms.backend.security.SlidingWindowRateLimiter;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -36,16 +38,18 @@ public class HackathonService {
     private final HackathonReviewRepository reviews;
     private final HackathonEventRepository events;
     private final HackathonProjectRepository projects;
+    private final MemberRepository members;
     private final Clock clock;
     private final TransactionTemplate transactions;
     private final SlidingWindowRateLimiter guestSubmissionsByIp;
     private final SlidingWindowRateLimiter memberSubmissionsById;
 
     public HackathonService(HackathonReviewRepository reviews, HackathonEventRepository events,
-                            HackathonProjectRepository projects, Clock clock, PlatformTransactionManager transactionManager) {
+                            HackathonProjectRepository projects, MemberRepository members, Clock clock, PlatformTransactionManager transactionManager) {
         this.reviews = reviews;
         this.events = events;
         this.projects = projects;
+        this.members = members;
         this.clock = clock;
         transactions = new TransactionTemplate(transactionManager);
         guestSubmissionsByIp = new SlidingWindowRateLimiter(10, Duration.ofMinutes(1), clock);
@@ -77,11 +81,16 @@ public class HackathonService {
             if (legacyRoute) throw invalid();
             throw notFound();
         }
-        int generation = checkedInt(request.generation(), 1, currentGeneration(clock));
-        String name = request.name() == null ? "" : Normalizer.normalize(request.name(), Normalizer.Form.NFKC)
+        // 로그인한 평가자의 이름·기수는 계정에서 가져온다. 요청 본문 값은 비회원 평가에만 쓴다.
+        Member reviewer = reviewerStudentId == null ? null : members.findByStudentId(reviewerStudentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        int generation = reviewer == null ? checkedInt(request.generation(), 1, currentGeneration(clock))
+                : accountGeneration(reviewer, clock);
+        String name = (reviewer == null ? request.name() : reviewer.getName()) == null ? "" : Normalizer.normalize(
+                        reviewer == null ? request.name() : reviewer.getName(), Normalizer.Form.NFKC)
                 .strip().replaceAll("(?U)\\s+", " ");
         String nameKey = name.replaceAll("(?U)\\s+", "").toLowerCase(Locale.ROOT);
-        if (name.length() < 2 || name.length() > 40 || nameKey.isEmpty()
+        if (name.length() > 40 || nameKey.isEmpty() || (reviewer == null && name.length() < 2)
                 || name.codePoints().anyMatch(Character::isISOControl)) throw invalid();
         String feedback = checkedFeedback(request.feedback());
         int[] scores = checkedScores(request.themeFit(), request.creativity(), request.technology(),
@@ -100,6 +109,10 @@ public class HackathonService {
                     throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "비회원 평가는 허용되지 않습니다.");
                 }
                 if (!projects.existsByEventIdAndIdAndPublishedTrue(eventId, request.projectId())) throw notFound();
+                if (reviewer != null && projects.findForMember(eventId, reviewer.getId()).stream()
+                        .anyMatch(p -> p.getId().equals(request.projectId()))) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "내가 속한 팀의 작품은 평가할 수 없습니다.");
+                }
                 if (reviewerStudentId == null && reviews.existsByEventIdAndProjectIdAndGenerationAndNameKeyAndReviewerStudentIdIsNull(eventId, request.projectId(), generation, nameKey)) {
                     throw duplicate();
                 }
@@ -245,6 +258,18 @@ public class HackathonService {
     /** 올해 들어오는 기수(서울 기준 연도 - 1966). 화면의 currentGeneration()과 같은 기준이다. */
     static int currentGeneration(Clock clock) {
         return Year.now(clock.withZone(ZoneId.of("Asia/Seoul"))).getValue() - 1966;
+    }
+
+    /** 계정의 기수 숫자. 숫자가 없거나 범위를 벗어나면 올해 기수를 쓴다(가입 때의 기준과 같다). */
+    private static int accountGeneration(Member member, Clock clock) {
+        int max = currentGeneration(clock);
+        String digits = member.getGeneration() == null ? "" : member.getGeneration().replaceAll("\\D", "");
+        try {
+            int value = Integer.parseInt(digits);
+            return value >= 1 && value <= max ? value : max;
+        } catch (NumberFormatException ex) {
+            return max;
+        }
     }
 
     private static int checkedInt(BigDecimal value, int min, int max) {
