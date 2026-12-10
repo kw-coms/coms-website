@@ -363,3 +363,36 @@ test('B: the first block after the opening shows the current activity and a memb
   const order = await page.evaluate(() => document.querySelector('.fs-feature').compareDocumentPosition(document.querySelector('.fs-figures')) & Node.DOCUMENT_POSITION_FOLLOWING)
   expect(order).toBeTruthy()
 })
+
+// Optional blocks (photos, record line, sponsors): present only with public data, and never an empty heading or gap.
+const OPTIONAL = {
+  '**/api/albums': [{ id: 7, title: '봄 MT', description: null, activityId: null, publicAlbum: true, photoCount: 12, coverPhotoId: 71, createdAt: '2026-04-01T00:00:00Z', groupId: null, groupName: null, eventDate: '2026-04-01' }],
+  '**/api/records': { records: [{ id: 1, title: '교내 해커톤 대상', category: 'HACKATHON', awardedOn: '2026-05-01', award: '대상', medal: 'GOLD', members: [], status: 'APPROVED' }], stats: { total: 4, thisYear: 1, gold: 1, silver: 0, bronze: 0 } },
+  '**/api/cohorts': [{ generation: '19기', year: 2019, members: 8, projects: 1, studyGroups: 0, events: null, awards: 0, hasCover: false, coverRev: null, summary: null }, { generation: '60기', year: 2026, members: 20, projects: 2, studyGroups: 1, events: 3, awards: 1, hasCover: false, coverRev: null, summary: null }],
+  '**/api/hackathon/events': [{ id: 3, title: '2026 가을 해커톤', year: 2026, semester: 2, open: true, allowGuestReviews: false, startsAt: null, endsAt: null, status: 'IN_PROGRESS', resultsPublished: false, theme: 'x', projectCount: 2 }],
+  '**/api/sponsors': [{ id: 1, name: '골드', color: null, description: null, sortOrder: 0, sponsors: [{ id: 9, name: 'ACME 후원', tierId: 1, logoUrl: null, linkUrl: 'https://acme.example', description: null, sinceDate: null, untilDate: null, anonymous: false }] }],
+}
+
+test('public photos, records line and sponsors appear when the API has them', async ({ page }) => {
+  await setup(page)
+  for (const [url, json] of Object.entries(OPTIONAL)) await page.route(url, (route) => route.fulfill({ json }))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.fs-band--photos a[href="/albums/7"]')).toBeVisible()
+  const record = page.locator('.fs-record')
+  await expect(record).toContainText('19기부터 60기까지')
+  await expect(record).toContainText('4건')
+  await expect(record.locator('a[href="/hackathon/3"]')).toContainText('2026 가을 해커톤')
+  await expect(page.locator('.fs-sponsors a[href="https://acme.example"]')).toContainText('ACME 후원')
+})
+
+test('empty or failing sources leave no optional block, heading or gap', async ({ page }) => {
+  await setup(page)
+  for (const url of Object.keys(OPTIONAL)) await page.route(url, (route) => route.fulfill(url.includes('records') ? { json: { records: [], stats: { total: 0 } } } : url.includes('albums') ? { status: 500, json: {} } : { json: [] }))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.fs-scroll h1')).toBeVisible()
+  await expect(page.locator('.fs-band')).toHaveCount(0)
+  await expect(page.locator('.fs-photos, .fs-record, .fs-sponsors')).toHaveCount(0)
+  await expect(page.locator('.fs-scroll h2:empty')).toHaveCount(0)
+})

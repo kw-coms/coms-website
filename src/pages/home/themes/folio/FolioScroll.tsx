@@ -2,8 +2,9 @@ import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { type SiteSettings } from '../../../../services/siteSettingsApi'
-import { photoUrl, type AlbumSummary } from '../../../../services/albumApi'
+import { photoUrl } from '../../../../services/albumApi'
 import { useCalm } from '../../../../hooks/useCalm'
+import { sponsorImageSrc } from '../../../../services/sponsorApi'
 import { projectAddressLabel, projectImageHref, safeProjectLinkUrl } from '../../../../utils/appProjectUrls'
 import { FOLIO_SCROLL_SECTIONS, FOUNDED_YEAR, MAP_ASPECT, STATUS_LABEL, studyMap } from '../../kit/summaries'
 import { Count, Settle } from '../../kit/Count'
@@ -44,7 +45,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
   const nearJudge = useNear(tryRef, '700px 0px')
   const [active, setActive] = useState<string>(FOLIO_SCROLL_SECTIONS[0].id)
   const { motion, seen, setSeen } = useReveal(root, calm)
-  const { ctf, projects, rollGo, latestNotice, publicAlbums, covers, photoTotal, summary, allProjects, mix, ctfList, tracks, problemCount } = useHomeData()
+  const { ctf, projects, rollGo, latestNotice, blocks, summary, allProjects, mix, ctfList, tracks, problemCount } = useHomeData()
   const mixMax = Math.max(1, ...mix.map((m) => m.count))
   const projectRows = allProjects.slice(0, wide ? 4 : 2)
   const liveRows = summary.rows.filter((row) => row.status === 'live')
@@ -234,6 +235,22 @@ export default function FolioScroll({ member, settings, activity, recentActivity
           </ul>
         </section>
 
+        {blocks.albums && (
+          <div className="fs-band fs-band--photos">
+            <ul className="fs-photos" aria-label="동아리 사진">
+              {blocks.albums.photos.slice(0, wide ? 4 : 2).map((p) => (
+                <li key={p.photoId}>
+                  <Link to={p.to}>
+                    <img src={photoUrl(p.photoId, 'thumb')} alt="" loading="lazy" decoding="async" width={480} height={360} />
+                    <span>{p.title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="fs-more"><Link to="/albums">사진 {blocks.albums.photoTotal}장 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
+          </div>
+        )}
+
         <section {...attrs('fs-club')} aria-labelledby="fs-club-h">
           <Rule />
           <div className="fs-head"><p className="fs-label" aria-hidden="true"><Count to={2} run={motion && inView('fs-club')} pad={2} /></p><h2 id="fs-club-h" tabIndex={-1}>활동과 작품</h2></div>
@@ -293,21 +310,21 @@ export default function FolioScroll({ member, settings, activity, recentActivity
                 </div>
               )}
               </div>
-              {covers.length > 0 && (
-                <ul className="fs-photos">
-                  {covers.slice(0, 3).map((album: AlbumSummary) => (
-                    <li key={album.id}>
-                      <Link to={`/albums/${album.id}`}>
-                        <img src={photoUrl(album.coverPhotoId as number, 'thumb')} alt="" loading="lazy" decoding="async" width={480} height={360} />
-                        <span>{album.title}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
             </>
           )}
         </section>
+
+        {(blocks.cohorts || blocks.records || blocks.hackathon) && (
+          <div className="fs-band fs-record">
+            <Rule />
+            <p className="fs-label">기록</p>
+            <ul aria-label="동아리 기록">
+              {blocks.cohorts && <li><Link to={blocks.cohorts.to}><strong>{blocks.cohorts.founded}년 창립 · {blocks.cohorts.oldest}기부터 {blocks.cohorts.newest}기까지</strong><small>{blocks.cohorts.generations}개 기수 · 부원 {blocks.cohorts.members}명</small></Link></li>}
+              {blocks.records && <li><Link to={blocks.records.to}><strong>수상·대회 기록 {blocks.records.total}건</strong><small>{blocks.records.latest[0]?.title}</small></Link></li>}
+              {blocks.hackathon && <li><Link to={blocks.hackathon.to}><strong>{blocks.hackathon.title}</strong><small>해커톤 · {blocks.hackathon.state}</small></Link></li>}
+            </ul>
+          </div>
+        )}
 
         <section {...attrs('fs-try')} aria-labelledby="fs-try-h">
           <Rule />
@@ -396,6 +413,15 @@ export default function FolioScroll({ member, settings, activity, recentActivity
             </div>
           </div>
         </section>
+
+        {blocks.sponsors && (
+          <ul className="fs-band fs-sponsors" aria-label="후원">
+            {blocks.sponsors.sponsors.slice(0, 8).map((sp) => {
+              const body = sp.logoUrl ? <img src={sponsorImageSrc(sp.logoUrl)} alt={sp.name} loading="lazy" decoding="async" height={28} /> : sp.name
+              return <li key={sp.name}>{sp.href ? <a href={sp.href} target="_blank" rel="noreferrer noopener">{body}</a> : <Link to={blocks.sponsors!.to}>{body}</Link>}</li>
+            })}
+          </ul>
+        )}
 
         <p className="fs-wordmark" aria-hidden="true">COM’s</p>
       </div>

@@ -6,12 +6,15 @@ import { listAlbums, type AlbumSummary } from '../../../services/albumApi'
 import { listClubActivityTimeline } from '../../../services/clubActivityApi'
 import { listClubProjects } from '../../../services/clubProjectApi'
 import { listCtfChallenges } from '../../../services/ctfApi'
+import { getRecordOverview, listCohorts } from '../../../services/clubRecordApi'
+import { listHackathonEvents } from '../../../services/hackathonApi'
+import { listSponsors } from '../../../services/sponsorApi'
 import { STUDIES } from '../../study/studies'
 import { studyOutline } from '../../study/studyOutline'
 import { numberedProblemCount } from '../../study/exercises/problemIndex'
 import { useRecruitClock } from '../../../hooks/useRecruitClock'
 import { recruitState } from '../../../utils/recruitState'
-import { projectMix, summarizeTimeline } from './summaries'
+import { projectMix, summarizeAlbums, summarizeCohorts, summarizeHackathon, summarizeNotices, summarizeRecords, summarizeSponsors, summarizeTimeline } from './summaries'
 
 // The real data a themed scroll home may show, in one place. Every query fails soft (retry off): a block with no data says so.
 
@@ -34,6 +37,11 @@ export function useHomeData() {
   const projects = useQuery({ queryKey: ['home', 'folio-projects'], queryFn: listClubProjects, ...soft })
   const ctf = useQuery({ queryKey: ['home', 'folio-ctf'], queryFn: listCtfChallenges, ...soft })
 
+  const records = useQuery({ queryKey: ['home', 'records'], queryFn: getRecordOverview, ...soft })
+  const cohorts = useQuery({ queryKey: ['home', 'cohorts'], queryFn: listCohorts, ...soft })
+  const hackathon = useQuery({ queryKey: ['home', 'hackathon'], queryFn: listHackathonEvents, ...soft })
+  const sponsors = useQuery({ queryKey: ['home', 'sponsors'], queryFn: listSponsors, ...soft })
+
   // Figures that need the API wait for it, but only for a short window, so the numerals can start together.
   const [rollWindowOver, setRollWindowOver] = useState(false)
   useEffect(() => {
@@ -51,7 +59,16 @@ export function useHomeData() {
   const mix = projectMix(allProjects)
   const ctfList = Array.isArray(ctf.data) ? ctf.data : []
   const tracks = STUDIES.map((study) => ({ id: study.id, title: study.title, chapters: studyOutline[study.id]?.length ?? 0 }))
-  return { notices, albums, timeline, projects, ctf, rollGo, latestNotice, publicAlbums, covers, photoTotal, summary, allProjects, mix, ctfList, tracks, problemCount: numberedProblemCount }
+  // Optional blocks: null = nothing to show (empty, still loading or failed), so a home leaves the block out entirely.
+  const blocks = {
+    albums: summarizeAlbums(albums.data),
+    records: summarizeRecords(records.data),
+    cohorts: summarizeCohorts(cohorts.data),
+    hackathon: summarizeHackathon(hackathon.data),
+    sponsors: summarizeSponsors(sponsors.data),
+    notices: summarizeNotices(Array.isArray(notices.data) ? notices.data : []),
+  }
+  return { blocks, notices, albums, timeline, projects, ctf, rollGo, latestNotice, publicAlbums, covers, photoTotal, summary, allProjects, mix, ctfList, tracks, problemCount: numberedProblemCount }
 }
 
 /** Recruitment as a theme should show it: the live state label, and whether the period text is only the settings default (then do not print it as a fact). */
