@@ -31,11 +31,12 @@ export const PLACE = {
   now: { x: segX(1, 222), y: 208, w: 766, h: 380 },
   term: { x: segX(2, 100), y: 100, w: 550, h: 330 },
   works: { x: segX(3, 60), y: 108, w: 1070, h: 130 },
-  try: { x: segX(4, 40), y: 190, w: 240 },
-  monitor: { x: segX(4, 300), y: 100, w: 800 },
+  try: { x: segX(4, 40), y: 180, w: 260 },
   learn: { x: segX(5, 20), y: 96, w: 860 },
   join: { x: segX(6, 790), y: 110, w: 390 },
 }
+/** The workstation's drawn screen (world units), which the lamp's flare blooms on. */
+export const MONITOR = { x: segX(4, 346), y: 166, w: 708, h: 408 }
 /** The three monitors of the shelf: each project sits on one screen (segment-local, drawn by the same numbers). */
 export const SCREENS = [0, 1, 2].map((k) => ({ x: segX(3, 60 + k * 365), y: 262, w: 350, h: 250 }))
 
@@ -49,14 +50,13 @@ export type Waypoint = {
   /** Scroll length spent resting here, in viewport heights. */
   hold: number
 }
-/** The route: where the view rests, in order. Stage 4 has two stops, arriving at the desk and pushing in on the monitor. */
+/** The route: where the view rests, in order, one stop per station. */
 export const ROUTE: Waypoint[] = [
   { st: 0, cam: { x: 800, y: 470, z: 1 }, ride: 0, hold: 0.25 },
   { st: 1, cam: { x: segX(1, 605), y: 400, z: 1.32 }, ride: 1, hold: 0.45 },
   { st: 2, cam: { x: segX(2, 530), y: 380, z: 1.14 }, ride: 1, hold: 0.45 },
   { st: 3, cam: { x: segX(3, 600), y: 400, z: 1.2 }, ride: 1, hold: 0.45 },
-  { st: 4, cam: { x: segX(4, 640), y: 440, z: 1 }, ride: 1, hold: 0.15 },
-  { st: 4, cam: { x: segX(4, 700), y: 352, z: 1.36 }, ride: 0.6, hold: 1.1 },
+  { st: 4, cam: { x: segX(4, 640), y: 430, z: 1.12 }, ride: 1, hold: 0.45 },
   { st: 5, cam: { x: segX(5, 450), y: 430, z: 1.1 }, ride: 1.1, hold: 0.45 },
   { st: 6, cam: { x: segX(6, 780), y: 430, z: 1.14 }, ride: 1, hold: 0.6 },
 ]
@@ -69,5 +69,5 @@ export const ROUTE_AT = (() => {
   return { starts, total: at }
 })()
 
-/** The waypoint to land on for each station (the last stop of a station that has two). */
-export const STATION_WAYPOINT = [0, 1, 2, 3, 5, 6, 7]
+/** The waypoint to land on for each station. */
+export const STATION_WAYPOINT = [0, 1, 2, 3, 4, 5, 6]
