@@ -234,11 +234,14 @@ public class EligibleMemberService {
 
     /**
      * 가입 시작에서 쓴다. PendingSignupService가 이미 가입한 학번인지 먼저 본 다음에 부른다.
+     *
+     * @return 명부에 이메일이 있고 가입 이메일이 그것과 같으면 true (인증코드가 명부 이메일로 간다)
      */
-    public void requireRosterEmailForSignup(long eligibleMemberId, String email) {
+    public boolean requireRosterEmailForSignup(long eligibleMemberId, String email) {
         EligibleMember member = eligibleMemberRepository.findById(eligibleMemberId)
                 .orElseThrow(() -> invalidRoster());
         requireRosterEmail(member, email);
+        return member.getEmail() != null && !member.getEmail().isBlank();
     }
 
     /**

@@ -70,6 +70,13 @@ public class PendingSignup {
     // for the 회장 (PendingSignupService.approve / reject) instead of creating the account.
     private LocalDateTime approvalRequestedAt;
 
+    // Codes mailed for this signup, the first included (PendingSignupService caps it).
+    @Column(nullable = false)
+    private int codesSent = 1;
+
+    // A code was used up by wrong guesses: no new code is mailed before this.
+    private LocalDateTime codeLockedUntil;
+
     @PrePersist
     void setExpiryDefaults() {
         if (createdAt == null) {
@@ -117,4 +124,8 @@ public class PendingSignup {
     public void setInitialRole(Member.Role initialRole) { this.initialRole = initialRole; }
     public LocalDateTime getApprovalRequestedAt() { return approvalRequestedAt; }
     public void setApprovalRequestedAt(LocalDateTime approvalRequestedAt) { this.approvalRequestedAt = approvalRequestedAt; }
+    public int getCodesSent() { return codesSent; }
+    public void setCodesSent(int codesSent) { this.codesSent = codesSent; }
+    public LocalDateTime getCodeLockedUntil() { return codeLockedUntil; }
+    public void setCodeLockedUntil(LocalDateTime codeLockedUntil) { this.codeLockedUntil = codeLockedUntil; }
 }

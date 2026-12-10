@@ -9,6 +9,8 @@ import com.coms.backend.dto.SignupRequest;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.PendingSignupRepository;
 import com.coms.backend.repository.BannedStudentRepository;
+import com.coms.backend.security.ClientIpResolver;
+import com.coms.backend.security.SlidingWindowRateLimiter;
 import jakarta.persistence.EntityManager;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -40,6 +42,19 @@ public class PendingSignupService {
     private static final int EMAIL_VERIFICATION_EXPIRES_MINUTES = 10;
     private static final int EMAIL_VERIFICATION_RESEND_COOLDOWN_MINUTES = 1;
     private static final int MAX_EMAIL_VERIFICATION_ATTEMPTS = 5;
+    // A code used up by wrong guesses blocks the next one this long, and one signup gets this many
+    // codes in all; after that it has to expire and be started again. With the five tries per code
+    // that is at most 25 guesses at a six-digit code per signup.
+    private static final int CODE_LOCK_MINUTES = 15;
+    private static final int MAX_CODES_PER_SIGNUP = 5;
+    // Counted from the first submission and never extended by a resubmission, so someone who only
+    // knows a 학번 cannot keep a signup alive to block the real member.
+    static final java.time.Duration SIGNUP_LIFETIME = java.time.Duration.ofHours(1);
+    // Wrong codes per 학번 across every signup and code for it, and confirm calls per client network.
+    private static final int MAX_WRONG_CODES_PER_STUDENT = 10;
+    private static final java.time.Duration WRONG_CODE_WINDOW = java.time.Duration.ofHours(1);
+    private static final int MAX_CONFIRMS_PER_CLIENT = 30;
+    private static final java.time.Duration CONFIRM_CLIENT_WINDOW = java.time.Duration.ofMinutes(10);
     // How long a verified signup waits for the 회장 before the daily purge drops it.
     private static final int APPROVAL_WAIT_DAYS = 30;
     private static final int MAX_SIGNUPS_PER_WINDOW = 30;
@@ -50,7 +65,15 @@ public class PendingSignupService {
     private static final String PENDING_EMAIL_UNIQUE_CONSTRAINT = "uq_pending_signups_email_ci";
     static final String SIGNUP_IN_PROGRESS_MESSAGE =
             "이 학번으로 진행 중인 가입 신청이 있습니다. 처음 신청할 때 입력한 비밀번호로 다시 제출하거나, "
-                    + "메일로 받은 인증코드를 입력해 주세요. 비밀번호가 기억나지 않으면 하루 뒤 다시 신청할 수 있습니다.";
+                    + "메일로 받은 인증코드를 입력해 주세요. 직접 신청한 적이 없거나 비밀번호가 기억나지 않으면 "
+                    + "처음 신청한 때부터 1시간 뒤 다시 신청하거나, 운영진에게 신청을 지워 달라고 요청해 주세요.";
+    static final String SIGNUP_AWAITING_APPROVAL_IN_PROGRESS_MESSAGE =
+            "이 학번으로 이메일 인증을 마치고 운영진 확인을 기다리는 가입 신청이 있습니다. "
+                    + "고칠 내용이 있거나 직접 신청한 적이 없다면 운영진에게 연락해 주세요.";
+    static final String CODE_LOCKED_MESSAGE =
+            "인증코드를 여러 번 틀려 " + CODE_LOCK_MINUTES + "분 동안 새 코드를 보낼 수 없습니다. 잠시 후 다시 시도해 주세요.";
+    static final String CODES_USED_UP_MESSAGE =
+            "이 가입 신청으로 보낼 수 있는 인증코드를 모두 보냈습니다. 처음 신청한 때부터 1시간이 지나면 다시 신청해 주세요.";
 
     private final PendingSignupRepository pendingSignupRepository;
     private final MemberRepository memberRepository;
@@ -69,6 +92,8 @@ public class PendingSignupService {
     private final Map<String, java.util.Deque<LocalDateTime>> signupAttemptsByClient = new ConcurrentHashMap<>();
     private final Map<String, java.util.Deque<LocalDateTime>> signupEmailAttemptsByClient = new ConcurrentHashMap<>();
     private final Object[] pendingEmailLocks = createPendingEmailLocks();
+    private final SlidingWindowRateLimiter wrongCodesByStudent;
+    private final SlidingWindowRateLimiter confirmsByClient;
 
     public PendingSignupService(PendingSignupRepository pendingSignupRepository,
                                 MemberRepository memberRepository,
@@ -97,6 +122,8 @@ public class PendingSignupService {
         this.transactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.entityManager = entityManager;
         this.clock = clock;
+        this.wrongCodesByStudent = new SlidingWindowRateLimiter(MAX_WRONG_CODES_PER_STUDENT, WRONG_CODE_WINDOW, clock);
+        this.confirmsByClient = new SlidingWindowRateLimiter(MAX_CONFIRMS_PER_CLIENT, CONFIRM_CLIENT_WINDOW, clock);
     }
 
     public AuthResponse start(SignupRequest request, String clientIp) {
@@ -117,22 +144,34 @@ public class PendingSignupService {
                     EligibleMemberService.PreparedSignup prepared = eligibleMemberService.prepareSignup(request);
                     bannedStudentService.ensureNotBanned(prepared.studentId());
                     requireMemberStudentIdAvailable(prepared.studentId());
-                    eligibleMemberService.requireRosterEmailForSignup(prepared.eligibleMemberId(), request.email());
+                    boolean toRosterEmail = eligibleMemberService.requireRosterEmailForSignup(
+                            prepared.eligibleMemberId(), request.email());
                     deleteExpiredPendingEmailConflicts(normalizedEmail, prepared.studentId());
                     requireEmailAvailableForStart(normalizedEmail, prepared.studentId());
 
                     PendingSignup pending = pendingSignupRepository.findByStudentIdForUpdate(prepared.studentId())
                             .orElseGet(PendingSignup::new);
+                    boolean fresh = pending.getId() == null || pending.getExpiresAt().isBefore(now());
                     // A live signup for this 학번 is replaced only by someone who knows the password it
                     // was started with. Name and 학번 are not secret: without this, anyone could swap
-                    // the email (or, with the roster email, the password) of someone else's signup.
-                    // The form keeps its values, so the person correcting a typo resubmits the same one.
-                    if (pending.getId() != null && !pending.getExpiresAt().isBefore(now())
-                            && !passwordEncoder.matches(request.password(), pending.getPasswordHash())) {
-                        throw new ResponseStatusException(HttpStatus.CONFLICT, SIGNUP_IN_PROGRESS_MESSAGE);
+                    // the email of someone else's signup. The form keeps its values, so the person
+                    // correcting a typo resubmits the same one. The one exception is a roster row with
+                    // an email: every signup for it mails that inbox, so a new one may replace the old
+                    // and only whoever reads the inbox can finish it.
+                    if (!fresh && !passwordEncoder.matches(request.password(), pending.getPasswordHash())) {
+                        if (!toRosterEmail) {
+                            throw new ResponseStatusException(HttpStatus.CONFLICT, SIGNUP_IN_PROGRESS_MESSAGE);
+                        }
+                        fresh = true;
+                    }
+                    if (!fresh) {
+                        if (pending.getApprovalRequestedAt() != null) {
+                            throw new ResponseStatusException(HttpStatus.CONFLICT, SIGNUP_AWAITING_APPROVAL_IN_PROGRESS_MESSAGE);
+                        }
+                        requireNewCodeAllowed(pending);
                     }
                     String code = newSixDigitCode();
-                    applyPending(pending, request, prepared, normalizedEmail, code, signupType);
+                    applyPending(pending, request, prepared, normalizedEmail, code, signupType, fresh);
                     PendingSignup saved = pendingSignupRepository.saveAndFlush(pending);
                     return new PendingSend(saved.getId(), saved.getVerificationCodeHash(), saved.getEmail(), code,
                             saved.getStudentId(), saved.getName());
@@ -177,6 +216,7 @@ public class PendingSignupService {
                 return null;
             }
             try {
+                requireNewCodeAllowed(pending);
                 enforceResendCooldown(pending);
             } catch (ResponseStatusException ignored) {
                 return null;
@@ -186,6 +226,7 @@ public class PendingSignupService {
             pending.setVerificationCodeHash(passwordEncoder.encode(code));
             pending.setCodeExpiresAt(now().plusMinutes(EMAIL_VERIFICATION_EXPIRES_MINUTES));
             pending.setVerificationAttempts(0);
+            pending.setCodesSent(pending.getCodesSent() + 1);
             PendingSignup saved = pendingSignupRepository.saveAndFlush(pending);
             return new PendingSend(saved.getId(), saved.getVerificationCodeHash(), saved.getEmail(), code,
                     saved.getStudentId(), saved.getName());
@@ -207,25 +248,32 @@ public class PendingSignupService {
      *         has no email, so the signup now waits for the 회장 ({@link #approve} / {@link #reject}).
      */
     @Transactional(noRollbackFor = ResponseStatusException.class)
-    public boolean confirm(String studentId, String code) {
-        PendingSignup pending = pendingSignupRepository.findByStudentIdForUpdate(normalizeRequired(studentId))
-                .orElseThrow(() -> invalidCode());
+    public boolean confirm(String studentId, String code, String clientIp) {
+        // Six digits behind a 학번 anyone may know: besides the five tries per code, wrong codes
+        // are capped per 학번 (whatever signup or code they hit) and calls per client network.
+        String key = normalizeRequired(studentId);
+        if (!confirmsByClient.tryAcquire(ClientIpResolver.bucket(clientIp)) || wrongCodesByStudent.isExhausted(key)) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 시도해주세요.");
+        }
+        PendingSignup pending = pendingSignupRepository.findByStudentIdForUpdate(key)
+                .orElseThrow(() -> wrongCode(key));
         if (pending.getExpiresAt().isBefore(now())) {
             pendingSignupRepository.delete(pending);
-            throw invalidCode();
+            throw wrongCode(key);
         }
         // This endpoint needs only a 학번, so it never deletes a live signup: a used-up or expired
         // code is answered like a wrong one and "코드 재전송" mails a fresh code to the signup's email.
         if (pending.getCodeExpiresAt().isBefore(now())) {
-            throw invalidCode();
+            throw wrongCode(key);
         }
         if (!passwordEncoder.matches(code, pending.getVerificationCodeHash())) {
             pending.setVerificationAttempts(pending.getVerificationAttempts() + 1);
             if (pending.getVerificationAttempts() >= MAX_EMAIL_VERIFICATION_ATTEMPTS) {
                 pending.setCodeExpiresAt(now().minusSeconds(1));
+                pending.setCodeLockedUntil(now().plusMinutes(CODE_LOCK_MINUTES));
             }
             pendingSignupRepository.save(pending);
-            throw invalidCode();
+            throw wrongCode(key);
         }
 
         ensureNotBannedWithoutMarkingConfirmRollbackOnly(pending.getStudentId());
@@ -250,14 +298,19 @@ public class PendingSignupService {
         return true;
     }
 
-    /** 회장 화면: 명부에 이메일이 없어 확인을 기다리는 가입 신청. */
+    /**
+     * 회장 화면: 살아 있는 가입 신청 전부. 명부에 이메일이 없어 확인을 기다리는 신청과, 아직 이메일
+     * 인증 중인 신청(학번만 아는 사람이 막고 있을 때 지울 수 있게)이 함께 온다.
+     */
     @Transactional(readOnly = true)
-    public List<PendingSignupApprovalResponse> listAwaitingApproval() {
-        return pendingSignupRepository.findAwaitingApproval(now()).stream()
+    public List<PendingSignupApprovalResponse> listLive() {
+        return pendingSignupRepository.findLive(now()).stream()
                 .map(pending -> new PendingSignupApprovalResponse(
                         pending.getId(), pending.getStudentId(), pending.getName(), pending.getEmail(),
                         pending.getPhone(), pending.getDepartment(), pending.getGeneration(), pending.getSignupType(),
-                        pending.getApprovalRequestedAt(), pending.getEligibleMember().getPhone()))
+                        pending.getApprovalRequestedAt() != null ? pending.getApprovalRequestedAt() : pending.getCreatedAt(),
+                        pending.getEligibleMember().getPhone(), pending.getApprovalRequestedAt() != null,
+                        pending.getExpiresAt()))
                 .toList();
     }
 
@@ -274,13 +327,21 @@ public class PendingSignupService {
         return approved.getStudentId();
     }
 
-    /** 회장이 거절했다: 신청을 지워 그 명부 자리로 다시 가입할 수 있게 한다. 지운 신청의 학번을 돌려준다. */
+    /**
+     * 회장이 거절하거나 지웠다: 신청을 지워 그 명부 자리로 다시 가입할 수 있게 한다. 지운 신청의 학번을
+     * 돌려준다. 아직 이메일 인증 전인 신청은 그 이메일이 신청자 것인지 모르므로 메일을 보내지 않는다.
+     */
     public String reject(UUID id) {
         PendingSignup rejected = transactionTemplate.execute(status -> {
-            PendingSignup pending = awaitingApprovalForUpdate(id);
+            PendingSignup pending = pendingSignupRepository.findByIdForUpdate(id)
+                    .filter(live -> !live.getExpiresAt().isBefore(now()))
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "지울 가입 신청이 없습니다."));
             pendingSignupRepository.delete(pending);
             return pending;
         });
+        if (rejected.getApprovalRequestedAt() == null) {
+            return rejected.getStudentId();
+        }
         emailVerificationSender.sendExternalInvite(rejected.getEmail(), "[COM's] 가입 신청을 받지 않았습니다",
                 rejected.getName() + "님, 운영진이 명부와 가입 정보를 맞춰 보았지만 본인임을 확인하지 못해 "
                         + "이번 가입 신청을 받지 않았습니다.\n\n본인이 맞다면 운영진에게 연락해 주세요.");
@@ -338,7 +399,7 @@ public class PendingSignupService {
 
     private void applyPending(PendingSignup pending, SignupRequest request,
                               EligibleMemberService.PreparedSignup prepared, String normalizedEmail,
-                              String code, String signupType) {
+                              String code, String signupType, boolean fresh) {
         pending.setEligibleMember(entityManager.getReference(EligibleMember.class, prepared.eligibleMemberId()));
         pending.setStudentId(prepared.studentId());
         pending.setName(normalizeRequired(request.name()));
@@ -358,11 +419,16 @@ public class PendingSignupService {
         pending.setSignupType(signupType);
         pending.setInitialRole(prepared.initialRole());
         pending.setApprovalRequestedAt(null);
-        LocalDateTime now = now();
-        if (pending.getCreatedAt() == null) {
-            pending.setCreatedAt(now);
+        if (!fresh) {
+            // Resubmitting the same signup: its expiry and code count carry on.
+            pending.setCodesSent(pending.getCodesSent() + 1);
+            return;
         }
-        pending.setExpiresAt(now.plusHours(24));
+        LocalDateTime now = now();
+        pending.setCreatedAt(now);
+        pending.setExpiresAt(now.plus(SIGNUP_LIFETIME));
+        pending.setCodesSent(1);
+        pending.setCodeLockedUntil(null);
     }
 
     private void requireEmailAvailableForStart(String email, String studentId) {
@@ -473,8 +539,19 @@ public class PendingSignupService {
         }
     }
 
-    private ResponseStatusException invalidCode() {
+    private ResponseStatusException wrongCode(String studentKey) {
+        wrongCodesByStudent.record(studentKey);
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, "이메일 인증코드가 올바르지 않습니다.");
+    }
+
+    /** A new code is mailed only after a used-up code's lock passes, and only so many per signup. */
+    private void requireNewCodeAllowed(PendingSignup pending) {
+        if (pending.getCodeLockedUntil() != null && pending.getCodeLockedUntil().isAfter(now())) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, CODE_LOCKED_MESSAGE);
+        }
+        if (pending.getCodesSent() >= MAX_CODES_PER_SIGNUP) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, CODES_USED_UP_MESSAGE);
+        }
     }
 
     private LocalDateTime now() {

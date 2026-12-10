@@ -427,8 +427,8 @@ public class AuthService implements UserDetailsService {
         return pendingSignupService.resend(studentId, clientIp);
     }
 
-    public boolean confirmSignupEmailVerification(String studentId, String code) {
-        return pendingSignupService.confirm(studentId, code);
+    public boolean confirmSignupEmailVerification(String studentId, String code, String clientIp) {
+        return pendingSignupService.confirm(studentId, code, clientIp);
     }
 
     public boolean requestEmailVerification(String studentId) {

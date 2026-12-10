@@ -25,10 +25,10 @@ public interface PendingSignupRepository extends JpaRepository<PendingSignup, UU
 
     @Query("""
             select pendingSignup from PendingSignup pendingSignup join fetch pendingSignup.eligibleMember
-            where pendingSignup.approvalRequestedAt is not null and pendingSignup.expiresAt >= :now
-            order by pendingSignup.approvalRequestedAt
+            where pendingSignup.expiresAt >= :now
+            order by pendingSignup.createdAt
             """)
-    List<PendingSignup> findAwaitingApproval(@Param("now") LocalDateTime now);
+    List<PendingSignup> findLive(@Param("now") LocalDateTime now);
 
     /** Login identifier is a 학번 (a graduate's is G{year}-{id}, upper-case G) or an email. */
     @Query("""
