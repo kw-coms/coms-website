@@ -2,7 +2,10 @@ package com.coms.backend.service;
 
 import com.coms.backend.dto.CtfDto.CtfArtifact;
 import com.coms.backend.dto.CtfDto.CtfAttachment;
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -74,7 +77,7 @@ public class CtfCatalog {
             }
         }
         if (loaded.isEmpty()) throw new IllegalStateException("No CTF challenges were packaged");
-        Map<String, String> digests = readDigests(json, digestsFile);
+        Map<String, String> digests = readDigests(digestsFile);
         long unknown = digests.keySet().stream().filter(id -> !loaded.containsKey(id)).count();
         loaded.replaceAll((id, entry) -> entry.withDigest(digests.get(id)));
         long missing = loaded.values().stream().filter(entry -> entry.answerDigest() == null).count();
@@ -85,7 +88,10 @@ public class CtfCatalog {
     }
 
     /** Absent, unreadable or malformed file: no digests at all. A single bad value drops only that entry. Digests are never logged. */
-    private static Map<String, String> readDigests(ObjectMapper json, Path file) {
+    private static Map<String, String> readDigests(Path file) {
+        // Strict: a duplicate key or anything after the object rejects the whole file, so one ambiguous file never grades anything.
+        ObjectMapper json = JsonMapper.builder().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
+                .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
         Map<String, String> digests = new LinkedHashMap<>();
         if (!Files.isRegularFile(file)) return digests;
         try {

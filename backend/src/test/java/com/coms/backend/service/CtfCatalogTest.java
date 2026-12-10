@@ -37,7 +37,11 @@ class CtfCatalogTest {
     @Test void missingOrMalformedDigestFileStillStartsWithEveryChallengeListedUngradable() throws Exception {
         var absent = new CtfCatalog(dir.resolve("absent.json"));
         assertThat(absent.all()).hasSize(244).allSatisfy(item -> assertThat(item.answerDigest()).isNull());
-        for (String broken : new String[]{"", "not json", "[1,2]", "{\"a\":", "null"})
+        String first = absent.all().get(0).id(), good = "\"" + first + "\":\"" + "a".repeat(64) + "\"";
+        for (String broken : new String[]{"", "not json", "[1,2]", "{\"a\":", "null",
+                "{" + good + "," + good + "}",                           // duplicate key
+                "{" + good + "} {\"x\":\"" + "b".repeat(64) + "\"}",   // a second value after the object
+                "{" + good + "} garbage"})
             assertThat(withFile(broken).all()).as(broken).hasSize(244).allSatisfy(item -> assertThat(item.answerDigest()).isNull());
         String id = absent.all().get(0).id();
         // A bad value costs only its own entry; a directory in place of the file is simply unreadable.
