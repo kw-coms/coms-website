@@ -80,8 +80,13 @@ class StudyGroupIntegrationTest {
                 .andExpect(jsonPath("$[0].name").value("자바 스터디"))
                 .andExpect(jsonPath("$[0].leaderName").value(LEADER))
                 .andExpect(jsonPath("$[0].leaderStudentId").doesNotExist())
+                // a guest gets the leader's name only, no profile id or 기수
+                .andExpect(jsonPath("$[0].leaderProfileId").doesNotExist())
+                .andExpect(jsonPath("$[0].leaderGeneration").doesNotExist())
                 .andExpect(jsonPath("$[0].interestCount").doesNotExist())
                 .andExpect(jsonPath("$[0].createdBy").doesNotExist());
+        mvc.perform(get("/api/study-groups").cookie(cookie(MANAGER))).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].leaderProfileId").value(org.hamcrest.Matchers.matchesPattern(com.coms.backend.domain.ProfileIds.PATTERN)));
     }
 
     @Test void interestIsIdempotentAndNamesAreManagerOnly() throws Exception {

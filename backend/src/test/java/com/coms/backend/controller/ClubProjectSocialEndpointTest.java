@@ -125,8 +125,12 @@ class ClubProjectSocialEndpointTest {
                 .andExpect(jsonPath("$[0].editable").value(false))
                 .andExpect(jsonPath("$[1].parentCommentId").value(parent))
                 .andExpect(jsonPath("$[0].studentId").doesNotExist())
-                // a guest gets the public profile id (to link once signed in) and never a student id
-                .andExpect(jsonPath("$[0].authorProfileId").value(org.hamcrest.Matchers.matchesPattern(com.coms.backend.domain.ProfileIds.PATTERN)));
+                // a guest gets a name only, as before: no profile id, no 기수, no student id
+                .andExpect(jsonPath("$[0].authorProfileId").doesNotExist())
+                .andExpect(jsonPath("$[0].authorGeneration").doesNotExist());
+        mvc.perform(get("/api/club-projects/{id}/comments", id).cookie(other))
+                .andExpect(jsonPath("$[0].authorProfileId").value(org.hamcrest.Matchers.matchesPattern(com.coms.backend.domain.ProfileIds.PATTERN)))
+                .andExpect(jsonPath("$[0].studentId").doesNotExist());
         mvc.perform(get("/api/club-projects/{id}/comments", id).cookie(owner))
                 .andExpect(jsonPath("$[0].editable").value(true))
                 .andExpect(jsonPath("$[1].editable").value(false));

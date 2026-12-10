@@ -125,7 +125,10 @@ class MeetingPollIntegrationTest {
                 .andExpect(jsonPath("$.participants[1].name").value("다른부원"))
                 .andExpect(jsonPath("$.participants[1].mine").value(true))
                 .andReturn();
-        // Members get the student id and generation that open a name's profile (2026 admission year: 60기).
+        // Other members are shown names only.
+        String body = saved.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(body).doesNotContain(CREATOR).doesNotContain(OTHER).doesNotContain("studentId");
+        // Members get the profile id and generation that open a name's profile (2026 admission year: 60기).
         mockMvc.perform(get("/api/meeting-polls/{id}", id).cookie(otherCookie))
                 .andExpect(jsonPath("$.poll.creatorProfileId").value(org.hamcrest.Matchers.matchesPattern(com.coms.backend.domain.ProfileIds.PATTERN)))
                 .andExpect(jsonPath("$.poll.creatorGeneration").value("60"))

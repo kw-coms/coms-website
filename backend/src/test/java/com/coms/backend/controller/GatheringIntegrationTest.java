@@ -166,7 +166,12 @@ class GatheringIntegrationTest {
                 .andReturn();
         mockMvc.perform(get("/api/gatherings").cookie(presidentCookie)).andExpect(jsonPath("$[0].joined").value(false));
 
-        // Signed-in members get the student id and generation that open a name's profile; nobody else gets the list.
+        // No student id leaves the server.
+        for (MvcResult result : new MvcResult[]{created, asMember, asHost, list}) {
+            assertThat(result.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                    .doesNotContain(HOST).doesNotContain(MEMBER).doesNotContain(OTHER).doesNotContain("studentId");
+        }
+        // Signed-in members get the profile id and generation that open a name's profile; nobody else gets the list.
         mockMvc.perform(get("/api/gatherings")).andExpect(status().isUnauthorized());
         assertThat(json(created).get("gathering").get("creatorProfileId").asText()).matches(com.coms.backend.domain.ProfileIds.PATTERN).isNotEqualTo(HOST);
         // 2026 admission year, no stored generation: the student id gives 60 (2026 - 1966).

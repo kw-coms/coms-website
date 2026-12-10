@@ -167,8 +167,8 @@ class CtfControllerIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.solvedIds").isEmpty());
         mvc.perform(get("/api/ctf/challenges"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].solvedCount").value(1));
-        // Signed-in members see who solved it by name, and the student id and generation that open the profile
-        // (the community already shows both to the same readers). The public list stays free of any member.
+        // Signed-in members see who solved it by name and the profile id and generation that open the profile,
+        // never the student id. The public list stays free of any member.
         mvc.perform(get("/api/ctf/challenges")).andExpect(content().string(not(containsString("2099000032"))));
         mvc.perform(get("/api/ctf/challenges/{id}/solvers", ID).cookie(other))
                 .andExpect(status().isOk())
@@ -176,7 +176,8 @@ class CtfControllerIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].name").value("가상 회원"))
                 .andExpect(jsonPath("$[0].solvedAt").isNotEmpty())
-                .andExpect(jsonPath("$[0].profileId").isNotEmpty()).andExpect(jsonPath("$[0].studentId").doesNotExist());
+                .andExpect(jsonPath("$[0].profileId").isNotEmpty()).andExpect(jsonPath("$[0].studentId").doesNotExist())
+                .andExpect(content().string(not(containsString("2099000032"))));
         mvc.perform(get("/api/ctf/challenges/missing/solvers").cookie(other)).andExpect(status().isNotFound());
         assertThat(jdbc.sql("SELECT COUNT(*) FROM ctf_solves WHERE student_id = :id")
                 .param("id", "2099000032").query(Integer.class).single()).isEqualTo(1);

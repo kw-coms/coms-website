@@ -141,7 +141,9 @@ class AttendanceIntegrationTest {
                 .andExpect(jsonPath("$.members[2].name").value("부원"))
                 .andExpect(jsonPath("$.members[2].count").value(1))
                 .andReturn();
-        // Same-named members are told apart by the id that opens each profile; 2026 admission year gives 60기.
+        assertThat(summary.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .doesNotContain(MEMBER).doesNotContain(OTHER).doesNotContain(namesake).doesNotContain("studentId");
+        // Same-named members are told apart by the profile id that opens each; 2026 admission year gives 60기.
         JsonNode members = objectMapper.readTree(summary.getResponse().getContentAsString(StandardCharsets.UTF_8)).get("members");
         assertThat(members.get(0).get("profileId").asText()).matches(com.coms.backend.domain.ProfileIds.PATTERN);
         assertThat(members.get(0).get("generation").asText()).isEqualTo("60");
@@ -196,6 +198,7 @@ class AttendanceIntegrationTest {
                 .andExpect(jsonPath("$.attendees.length()").value(1))
                 .andExpect(jsonPath("$.attendees[0].name").value("부원"))
                 .andReturn();
+        assertThat(detail.getResponse().getContentAsString(StandardCharsets.UTF_8)).doesNotContain(MEMBER).doesNotContain("studentId");
         JsonNode body = objectMapper.readTree(detail.getResponse().getContentAsString(StandardCharsets.UTF_8));
         assertThat(body.get("attendees").get(0).get("profileId").asText()).matches(com.coms.backend.domain.ProfileIds.PATTERN);
         assertThat(body.get("attendees").get(0).get("generation").asText()).isEqualTo("60");
