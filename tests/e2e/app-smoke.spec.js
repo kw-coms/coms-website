@@ -1017,11 +1017,12 @@ test('signup does not offer login until code confirmation creates the account', 
     }
     await route.fulfill({
       status: 200,
-      json: { studentId: '2026123456', name: '홍길동', role: 'ASSOCIATE', emailVerified: false },
+      json: { studentId: '2026123456', name: '홍길동', message: '회원가입 신청이 완료되었습니다.', attemptToken: 'attempt-token-1' },
     })
   })
   await page.route('**/api/auth/email-verification/confirm-signup', async (route) => {
-    expect(route.request().postDataJSON()).toEqual({ studentId: '2026123456', code: '123456' })
+    // The confirm carries the attempt token the start returned to this browser.
+    expect(route.request().postDataJSON()).toEqual({ studentId: '2026123456', code: '123456', attemptToken: 'attempt-token-1' })
     await route.fulfill({
       status: 200,
       json: { studentId: '2026123456', name: '홍길동', role: 'ASSOCIATE', emailVerified: true },

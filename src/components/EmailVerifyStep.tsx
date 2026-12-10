@@ -3,9 +3,11 @@ import { confirmSignupEmailVerification, requestSignupEmailVerification } from '
 
 const RESEND_COOLDOWN_SECONDS = 60
 
-export function EmailVerifyStep({ studentId, email, onDone }: {
+export function EmailVerifyStep({ studentId, email, attemptToken, onDone }: {
   studentId?: string | null
   email?: string
+  // From the signup start; binds resend and confirm to the browser that started the signup.
+  attemptToken?: string | null
   // awaitingApproval: the email is verified but the roster row has no email, so the account waits
   // for the 회장 to approve it.
   onDone: (result: { awaitingApproval?: boolean }) => void
@@ -35,7 +37,7 @@ export function EmailVerifyStep({ studentId, email, onDone }: {
     setResending(true)
     setError('')
     try {
-      await requestSignupEmailVerification(studentId || null, email)
+      await requestSignupEmailVerification(studentId || null, email, attemptToken || null)
       setCooldown(RESEND_COOLDOWN_SECONDS)
       clearInterval(timerRef.current)
       timerRef.current = setInterval(() => {
@@ -57,7 +59,7 @@ export function EmailVerifyStep({ studentId, email, onDone }: {
     setVerifying(true)
     setError('')
     try {
-      const result = await confirmSignupEmailVerification(studentId || null, code.trim(), email)
+      const result = await confirmSignupEmailVerification(studentId || null, code.trim(), email, attemptToken || null)
       onDone(result ?? {})
     } catch (err) {
       setError(err.message || '인증코드가 올바르지 않습니다.')
