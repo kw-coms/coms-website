@@ -822,11 +822,11 @@
 
 /* member screens: the calendar is a bare section under the route, the profile cover is an inline light gradient */
 :root[data-appearance-theme='retro'] {
-	& #main-content > .club-calendar-section {
+	& #main-content > :is(.club-calendar-section, .activity-proof-section, .study-page, section:only-child) {
 		--rp-bar: 32px;
 		position: relative;
 		width: min(1360px, 100% - 2rem);
-		margin: calc(var(--rp-bar) + 34px) auto 28px !important;
+		margin: calc(var(--rp-bar) + 110px) auto 28px !important;
 		padding: 1.25rem 1.5rem 1.75rem !important;
 		border: 3px solid transparent;
 		border-top-width: var(--rp-bar);
@@ -840,7 +840,7 @@
 		overflow-x: clip;
 	}
 
-	& #main-content > .club-calendar-section::before {
+	& #main-content > :is(.club-calendar-section, .activity-proof-section, .study-page, section:only-child)::before {
 		content: var(--rs-page-title, 'COM’s');
 		position: absolute;
 		top: calc(var(--rp-bar) * -1 + 3px);
@@ -851,12 +851,12 @@
 		pointer-events: none;
 	}
 
-	& #main-content > .club-calendar-section :is(h1, h2, h3, .apple-eyebrow) {
+	& #main-content > :is(.club-calendar-section, .activity-proof-section, .study-page, section:only-child) :is(h1, h2, h3, .apple-eyebrow) {
 		color: var(--rs-ink);
 	}
 
 	@media (max-width: 699px) {
-		& #main-content > .club-calendar-section {
+		& #main-content > :is(.club-calendar-section, .activity-proof-section, .study-page, section:only-child) {
 			width: calc(100% - 12px);
 			padding: 0.7rem !important;
 			box-shadow: 0 0 0 1px var(--rs-edge), 4px 4px 0 var(--rs-drop);
@@ -866,4 +866,51 @@
 
 :root[data-appearance-theme='retro'][data-theme-mode='dark'] .member-hero-cover[data-art-key='bg:plain'] {
 	background: linear-gradient(120deg, #1c3a52, #2b5d7a) !important;
+}
+
+/* workspace: example wells stay dark sunken fields in both modes (the zone sets dark ink, the retro light surface must not leak in) */
+:root[data-appearance-theme='retro'] {
+	& .judge-zone :is(.pj-example, .pj-statement) pre {
+		background: #141519 !important;
+		color: #f2f3f5 !important;
+		border: 0;
+		border-radius: 0;
+		box-shadow: inset 2px 2px 0 #000, inset -1px -1px 0 var(--rs-face-lo);
+	}
+
+	/* tab strip: the strip itself is invisible, the baseline and the tabs live in the content column */
+	& .pj > .pj-tabs {
+		background: var(--rs-field) !important;
+		border-bottom: 0 !important;
+		box-shadow: none;
+	}
+
+	& .pj > .pj-tabs > div {
+		border-bottom: 2px solid var(--rs-edge);
+	}
+
+	/* a multi-day event is one solid bar; only the first segment (and the first cell of a week) carries the label */
+	& .cal-event-range {
+		background: var(--calendar-event-color, var(--rs-select)) !important;
+		color: var(--rs-title-ink);
+		border-left: 0 !important;
+		border-radius: 0;
+		box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.3);
+	}
+
+	& .cal-event-range-start,
+	& .cal-event-range-single {
+		border-left: 2px solid var(--rs-edge) !important;
+	}
+}
+
+/* a window margin must not collapse out through the page and uncover the bare <html> above the wallpaper */
+:root[data-appearance-theme='retro'] #main-content:has(> :is(.club-calendar-section, .activity-proof-section, .study-page, section:only-child)),
+:root[data-appearance-theme='retro'] #main-content:has(.judge-zone > main.ex-page) {
+	display: flow-root;
+}
+
+:root[data-appearance-theme='retro'] .calendar-source-badge {
+	background: rgb(0 0 0 / 0.42) !important;
+	color: #fff !important;
 }
