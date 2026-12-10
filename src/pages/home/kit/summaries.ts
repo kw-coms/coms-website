@@ -1,4 +1,8 @@
 import type { PublicTimelineActivity } from '../../../data/activityTimelineMerge'
+import type { AlbumSummary } from '../../../services/albumApi'
+import { RECORD_CATEGORIES, type CohortCard, type RecordOverview } from '../../../services/clubRecordApi'
+import type { HackathonEventSummary, HackathonStatus } from '../../../services/hackathonApi'
+import { ANONYMOUS_SPONSOR_NAME, visibleSponsorGroups, type SponsorTierGroup } from '../../../utils/sponsors'
 import { ROADMAP_EDGES, ROADMAP_TRACKS } from '../../study/roadmap/roadmapData'
 
 // What the folio scroll home says about the club, counted from the public timeline and project list the home already fetches.
@@ -82,4 +86,70 @@ export function studyMap(): StudyMap {
   const pos = Object.fromEntries(Object.entries(MAP_POS).map(([id, [x, y]]) => [id, { x, y }]))
   const edges = ROADMAP_EDGES.map(([from, to, why]) => ({ from, to, cross: trackOf.get(from) !== trackOf.get(to), why }))
   return { groups, pos, edges }
+}
+
+// Optional blocks of a home. Each summarizer returns null when there is nothing to show; a home renders the block only then
+// and reserves no space for it. Input is whatever the API sent: anything that is not the expected shape counts as empty.
+
+const list = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : [])
+const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
+
+export type AlbumPhotoSummary = { albumId: number; photoId: number; title: string; to: string }
+/** The newest public albums' cover photos (an album with no cover has no image and is skipped). `albums` is the /api/albums list. */
+export function summarizeAlbums(albums: AlbumSummary[] | undefined | null, max = 6): { photos: AlbumPhotoSummary[]; photoTotal: number } | null {
+  const shown = list<AlbumSummary>(albums).filter((a) => a?.publicAlbum && a.coverPhotoId)
+  const photos = shown
+    .sort((a, b) => (text(b.eventDate) || text(b.createdAt)).localeCompare(text(a.eventDate) || text(a.createdAt)))
+    .slice(0, max)
+    .map((a) => ({ albumId: a.id, photoId: a.coverPhotoId as number, title: text(a.title), to: `/albums/${a.id}` }))
+  return photos.length ? { photos, photoTotal: shown.reduce((n, a) => n + (Number(a.photoCount) || 0), 0) } : null
+}
+
+export type RecordRow = { id: number; title: string; date: string; kind: string }
+/** Latest approved-and-public records from /api/records (guests only get public ones) and the server's total. */
+export function summarizeRecords(overview: RecordOverview | undefined | null, max = 3): { total: number; latest: RecordRow[]; to: string } | null {
+  const rows = list<RecordOverview['records'][number]>(overview?.records).filter((r) => text(r?.title))
+  const total = Math.max(Number(overview?.stats?.total) || 0, rows.length)
+  if (!total) return null
+  const kind = new Map<string, string>(RECORD_CATEGORIES.map((c) => [c.value, c.label]))
+  const latest = [...rows]
+    .sort((a, b) => text(b.awardedOn).localeCompare(text(a.awardedOn)))
+    .slice(0, max)
+    .map((r) => ({ id: r.id, title: text(r.title), date: text(r.awardedOn), kind: kind.get(r.category) ?? '' }))
+  return { total, latest, to: '/records' }
+}
+
+/** Generations that have members: "19기부터 60기까지". Generation strings are like "19기"; numbers are read from them. */
+export function summarizeCohorts(cohorts: CohortCard[] | undefined | null): { founded: number; oldest: number; newest: number; generations: number; members: number; to: string } | null {
+  const withMembers = list<CohortCard>(cohorts).filter((c) => Number(c?.members) > 0)
+  const numbers = withMembers.map((c) => parseInt(String(c.generation), 10)).filter(Number.isFinite)
+  if (!withMembers.length || !numbers.length) return null
+  return { founded: FOUNDED_YEAR, oldest: Math.min(...numbers), newest: Math.max(...numbers), generations: withMembers.length, members: withMembers.reduce((n, c) => n + Number(c.members), 0), to: '/cohorts' }
+}
+
+const HACKATHON_LABEL: Record<HackathonStatus, string> = { UPCOMING: '예정', IN_PROGRESS: '진행 중', REVIEWING: '심사 중', DONE: '마침' }
+/** The newest hackathon (by year, semester, then id) from /api/hackathon/events. */
+export function summarizeHackathon(events: HackathonEventSummary[] | undefined | null): { id: number; title: string; state: string; status: HackathonStatus; to: string } | null {
+  const latest = list<HackathonEventSummary>(events)
+    .filter((e) => e && text(e.title))
+    .sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0) || (Number(b.semester) || 0) - (Number(a.semester) || 0) || (Number(b.id) || 0) - (Number(a.id) || 0))[0]
+  return latest ? { id: latest.id, title: text(latest.title), state: HACKATHON_LABEL[latest.status] ?? '', status: latest.status, to: `/hackathon/${latest.id}` } : null
+}
+
+export type SponsorRow = { name: string; logoUrl: string | null; href: string | null }
+/** Visible sponsors from /api/sponsors (tier groups). `logoUrl` is the API path: pass it through `sponsorImageSrc`. `href` is http(s) only. */
+export function summarizeSponsors(groups: SponsorTierGroup[] | undefined | null): { count: number; sponsors: SponsorRow[]; to: string } | null {
+  // Anonymous sponsors (flag, or the fixed display name) are not shown on a home.
+  const sponsors = visibleSponsorGroups(list<SponsorTierGroup>(groups)).flatMap((g) => g.sponsors)
+    .filter((s) => !s.anonymous && text(s.name) && text(s.name) !== ANONYMOUS_SPONSOR_NAME)
+    .map((s) => ({ name: text(s.name), logoUrl: text(s.logoUrl) || null, href: /^https?:\/\//i.test(text(s.linkUrl)) ? text(s.linkUrl) : null }))
+  return sponsors.length ? { count: sponsors.length, sponsors, to: '/sponsors' } : null
+}
+
+export type NoticeRow = { id: number | string; title: string; date: string; to: string }
+/** The first `max` public notices of /api/notices (the server already puts pinned and newest first). */
+export function summarizeNotices(notices: { id: number | string; title: string; createdAt?: string }[] | undefined | null, max = 2): NoticeRow[] | null {
+  const rows = list<{ id: number | string; title: string; createdAt?: string }>(notices).filter((n) => n && n.id != null && text(n.title)).slice(0, max)
+    .map((n) => ({ id: n.id, title: text(n.title), date: text(n.createdAt), to: `/notices/${encodeURIComponent(n.id)}` }))
+  return rows.length ? rows : null
 }
