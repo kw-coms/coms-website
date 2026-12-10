@@ -100,7 +100,7 @@
 	}
 
 	& :is(.site-page-inner, .study-hub-inner, .apple-route > .apple-page-shell-main > .page-transition, .judge-zone .ex-container)::before {
-		content: 'COM’s 탐색기';
+		content: var(--rs-page-title, 'COM’s');
 		position: absolute;
 		top: calc(var(--rp-bar) * -1 + 3px);
 		left: 10px;
@@ -319,5 +319,372 @@
 	& .apps-directory .apps-group-head,
 	& .apps-directory .apps-group-head :is(h2, span) {
 		color: #1d2632 !important;
+	}
+}
+
+/* ====================================================================== second pass: titles, wide tools, own-background pages, controls, dialogs */
+:root[data-appearance-theme='retro'] {
+	/* wide tools (study map, workspace, tables) get a wider window and nothing hangs out of it */
+	& :is(.study-hub-inner, .judge-zone .ex-container) {
+		max-width: min(1320px, calc(100vw - 2rem)) !important;
+		width: calc(100% - 2rem);
+		margin-inline: auto !important;
+	}
+
+	& :is(.site-page-inner, .study-hub-inner, .judge-zone .ex-container, .apple-page-shell-main .page-transition) :is(.rm-section, .rm, .rm-stage) {
+		width: 100% !important;
+		max-width: 100% !important;
+		margin-inline: 0 !important;
+		left: auto;
+		transform: none;
+	}
+
+	/* pages that paint a whole-page background: the content column becomes the window */
+	& :is(.activities-page, .about-story, .apple-detail-page:not(.not-found-page)) {
+		background: transparent !important;
+	}
+
+	& :is(.activities-page, .about-story) > :is(.apple-detail-main, .about-story__main) {
+		--rp-bar: 32px;
+		position: relative;
+		box-sizing: border-box;
+		width: min(1240px, calc(100% - 2rem));
+		margin: calc(var(--rp-bar) + 14px) auto 28px;
+		border: 3px solid transparent;
+		border-top-width: var(--rp-bar);
+		background:
+			var(--rs-title) border-box 3px 3px / calc(100% - 6px) calc(var(--rp-bar) - 3px) no-repeat,
+			linear-gradient(var(--rs-field), var(--rs-field)) padding-box,
+			var(--rs-face) border-box !important;
+		box-shadow: 0 0 0 1px var(--rs-edge), 8px 8px 0 var(--rs-drop);
+		color: var(--rs-ink);
+		overflow: visible;
+	}
+
+	& :is(.activities-page, .about-story) > :is(.apple-detail-main, .about-story__main)::before {
+		content: var(--rs-page-title, 'COM’s');
+		position: absolute;
+		top: calc(var(--rp-bar) * -1 + 3px);
+		left: 10px;
+		z-index: 1;
+		height: calc(var(--rp-bar) - 3px);
+		color: var(--rs-title-ink);
+		font: 800 0.875rem/calc(var(--rp-bar) - 3px) var(--rs-ui);
+		pointer-events: none;
+	}
+
+	& :is(.activities-page, .about-story) :is(.coms-sec, .about-story__hero, section) {
+		background-color: transparent;
+	}
+
+	/* the 404 page is an error dialog on the desktop */
+	& .not-found-page {
+		background: transparent !important;
+		min-height: 70vh;
+	}
+
+	& .not-found-page > .home-hero-surface {
+		display: none;
+	}
+
+	& .not-found-page > div:last-child {
+		--rp-bar: 32px;
+		position: relative;
+		box-sizing: border-box;
+		width: min(46rem, 100%);
+		margin-top: var(--rp-bar);
+		padding: 1.5rem;
+		border: 3px solid transparent;
+		border-top-width: var(--rp-bar);
+		background:
+			linear-gradient(90deg, #7a1c1c, #c0392b) border-box 3px 3px / calc(100% - 6px) calc(var(--rp-bar) - 3px) no-repeat,
+			linear-gradient(var(--rs-face), var(--rs-face)) padding-box,
+			var(--rs-face) border-box;
+		box-shadow: 0 0 0 1px var(--rs-edge), 8px 8px 0 var(--rs-drop);
+		color: var(--rs-ink);
+	}
+
+	& .not-found-page > div:last-child::before {
+		content: '오류';
+		position: absolute;
+		top: calc(var(--rp-bar) * -1 + 3px);
+		left: 10px;
+		color: #fff;
+		font: 800 0.875rem/calc(var(--rp-bar) - 3px) var(--rs-ui);
+	}
+
+	& .not-found-page img {
+		display: none;
+	}
+
+	& .not-found-page .apple-display {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		color: var(--rs-ink) !important;
+		text-shadow: none !important;
+		-webkit-text-fill-color: currentcolor !important;
+		background: none !important;
+	}
+
+	& .not-found-page .apple-display::before {
+		content: '×';
+		display: inline-grid;
+		place-items: center;
+		width: 1.1em;
+		height: 1.1em;
+		border-radius: 50%;
+		background: #c0392b;
+		box-shadow: inset -2px -2px 0 #7a1c1c, inset 2px 2px 0 #ff8a7c;
+		color: #fff;
+		font: 800 0.7em/1 var(--rs-ui);
+	}
+
+	& .not-found-page :is(h1, h2, p, a, div) {
+		color: var(--rs-ink);
+	}
+
+	/* error and empty states: a message box and an empty folder */
+	& .coms-error-state {
+		position: relative;
+		border: 0 !important;
+		border-radius: 0 !important;
+		padding-top: 2.75rem !important;
+		background: var(--rs-face) !important;
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge), 6px 6px 0 var(--rs-drop) !important;
+		color: var(--rs-ink);
+	}
+
+	& .coms-error-state::before {
+		content: '오류';
+		position: absolute;
+		inset: 3px 3px auto;
+		height: 24px;
+		padding-inline: 8px;
+		background: linear-gradient(90deg, #7a1c1c, #c0392b);
+		color: #fff;
+		font: 800 0.8125rem/24px var(--rs-ui);
+	}
+
+	& .ui-empty {
+		border: 2px dashed var(--rs-face-lo) !important;
+		background: var(--rs-field) !important;
+		box-shadow: none !important;
+	}
+
+	/* dialogs: the command palette, confirm boxes, modal cards */
+	& :is(.coms-quick-panel, .coms-confirm-card, [role='dialog'][aria-modal='true']):not(.coms-ask-panel) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: var(--rs-face) !important;
+		color: var(--rs-ink);
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge), 8px 8px 0 var(--rs-drop) !important;
+	}
+
+	& .coms-quick-field,
+	& .coms-confirm-title {
+		background: var(--rs-title);
+		color: var(--rs-title-ink);
+		font-family: var(--rs-ui);
+		font-weight: 800;
+	}
+
+	& .coms-confirm-title {
+		margin: -1rem -1rem 0.75rem;
+		padding: 0.35rem 0.75rem;
+	}
+
+	& .coms-quick-input {
+		border-radius: 0;
+		background: var(--rs-field) !important;
+		box-shadow: var(--rs-sunk);
+		color: var(--rs-ink);
+	}
+
+	& .coms-quick-field svg {
+		color: var(--rs-title-ink) !important;
+	}
+
+	& .coms-quick-option.is-active {
+		background: var(--rs-select) !important;
+		color: var(--rs-accent-on) !important;
+		border-radius: 0 !important;
+	}
+
+	& .coms-quick-option.is-active * {
+		color: inherit !important;
+	}
+
+	& .coms-quick-list,
+	& .coms-quick-foot {
+		background: var(--rs-field);
+		color: var(--rs-ink);
+	}
+
+	& :is(.coms-confirm-ok, .coms-confirm-cancel, .coms-quick-esc) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: var(--rs-face) !important;
+		color: var(--rs-ink) !important;
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge) !important;
+		font-weight: 800;
+	}
+
+	& .coms-confirm-ok.is-danger {
+		color: #8b1a1a !important;
+	}
+
+	/* toasts: balloon tips on the taskbar side */
+	& .coms-toast {
+		position: relative;
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: #fffbd0 !important;
+		color: #1d2632 !important;
+		box-shadow: 0 0 0 1px var(--rs-edge), 4px 4px 0 var(--rs-drop) !important;
+	}
+
+	& .coms-toast-error {
+		background: #ffe0dc !important;
+	}
+
+	& .coms-toast * {
+		color: inherit !important;
+	}
+
+	/* tabs: folder tabs */
+	& .ui-tabs {
+		border-bottom: 2px solid var(--rs-edge);
+	}
+
+	& .ui-tabs a {
+		height: 38px;
+		border: 0 !important;
+		margin: 0 2px -2px 0;
+		background: var(--rs-face);
+		color: var(--rs-ink) !important;
+		font-family: var(--rs-ui);
+		font-weight: 800;
+		box-shadow: inset 1px 1px 0 var(--rs-face-hi), inset -1px 0 0 var(--rs-edge), inset 0 1px 0 var(--rs-edge);
+	}
+
+	& .ui-tabs a[aria-current='page'] {
+		height: 42px;
+		background: var(--rs-field);
+		margin-top: -4px;
+	}
+
+	/* badges and chips */
+	& :is(.ui-chip, .calendar-admin-mode-badge, .judge-table-state) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: var(--rs-face) !important;
+		color: var(--rs-ink) !important;
+		box-shadow: var(--rs-raise);
+	}
+
+	/* checkboxes, radios, selects, progress, scrollbars */
+	& .coms-inner-page input[type='checkbox'] {
+		appearance: none;
+		width: 18px;
+		height: 18px;
+		margin: 0;
+		background: var(--rs-field);
+		box-shadow: var(--rs-sunk);
+		border-radius: 0;
+	}
+
+	& .coms-inner-page input[type='checkbox']:checked {
+		background: var(--rs-field) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><path d='M1 4l2 2 4-4' fill='none' stroke='%23141c26' stroke-width='1.4' shape-rendering='crispEdges'/></svg>") center / 12px no-repeat;
+	}
+
+	& .coms-inner-page input[type='radio'] {
+		accent-color: var(--rs-select);
+	}
+
+	& .coms-inner-page select {
+		padding-right: 1.6rem;
+		appearance: none;
+		background-image: linear-gradient(45deg, transparent 50%, var(--rs-ink) 50%), linear-gradient(135deg, var(--rs-ink) 50%, transparent 50%);
+		background-position: calc(100% - 14px) 55%, calc(100% - 9px) 55%;
+		background-size: 5px 5px;
+		background-repeat: no-repeat;
+	}
+
+	& :is(progress, .tp-progress, .unit-progress) {
+		border-radius: 0 !important;
+	}
+
+	& :is(.unit-progress-bar, .tp-progress > *, [role='progressbar']) {
+		border-radius: 0 !important;
+		background-image: repeating-linear-gradient(90deg, var(--rs-select) 0 10px, transparent 10px 12px) !important;
+	}
+
+	& * {
+		scrollbar-color: var(--rs-face-lo) var(--rs-face);
+	}
+
+	& ::-webkit-scrollbar {
+		width: 16px;
+		height: 16px;
+	}
+
+	& ::-webkit-scrollbar-track {
+		background: repeating-conic-gradient(var(--rs-face) 0 25%, var(--rs-field) 0 50%) 0 0 / 4px 4px;
+	}
+
+	& ::-webkit-scrollbar-thumb {
+		background: var(--rs-face);
+		box-shadow: var(--rs-raise);
+	}
+
+	/* tooltips and pagination */
+	& :is([role='tooltip'], .coms-tooltip) {
+		border-radius: 0 !important;
+		border: 1px solid var(--rs-edge) !important;
+		background: #fffbd0 !important;
+		color: #1d2632 !important;
+		box-shadow: 2px 2px 0 var(--rs-drop) !important;
+	}
+
+	& :is([aria-label='페이지'], .pagination, nav[aria-label*='페이지']) :is(a, button) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: var(--rs-face) !important;
+		color: var(--rs-ink) !important;
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge);
+	}
+
+	/* phone: windows go full width and keep their title bar; the floating ask button leaves the content alone */
+	@media (max-width: 699px) {
+		& :is(.site-page-inner, .study-hub-inner, .apple-route > .apple-page-shell-main > .page-transition, .judge-zone .ex-container, .activities-page > .apple-detail-main, .about-story > .about-story__main) {
+			width: calc(100% - 12px) !important;
+			max-width: none !important;
+			margin-inline: 6px !important;
+			box-shadow: 0 0 0 1px var(--rs-edge), 4px 4px 0 var(--rs-drop);
+		}
+
+		& :is(.site-page-inner, .study-hub-inner, .apple-route > .apple-page-shell-main > .page-transition) {
+			padding: 0.7rem !important;
+		}
+
+		& .coms-ask-trigger {
+			inset-inline-end: 8px;
+			bottom: 56px !important;
+			width: 48px;
+			min-width: 0;
+			padding: 0;
+			justify-content: center;
+		}
+
+		& .coms-ask-trigger :is(span, .coms-ask-label) {
+			display: none;
+		}
+	}
+}
+
+:root[data-appearance-theme='retro'] {
+	& :is(.activities-page, .about-story) {
+		padding-top: calc(var(--apple-nav-height, 44px) + 4px);
 	}
 }
