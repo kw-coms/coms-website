@@ -819,3 +819,51 @@
 		color: var(--rs-ink-soft);
 	}
 }
+
+/* member screens: the calendar is a bare section under the route, the profile cover is an inline light gradient */
+:root[data-appearance-theme='retro'] {
+	& #main-content > .club-calendar-section {
+		--rp-bar: 32px;
+		position: relative;
+		width: min(1360px, 100% - 2rem);
+		margin: calc(var(--rp-bar) + 34px) auto 28px !important;
+		padding: 1.25rem 1.5rem 1.75rem !important;
+		border: 3px solid transparent;
+		border-top-width: var(--rp-bar);
+		background:
+			var(--rs-title) border-box 3px 3px / calc(100% - 6px) calc(var(--rp-bar) - 3px) no-repeat,
+			linear-gradient(var(--rs-field), var(--rs-field)) padding-box,
+			var(--rs-face) border-box !important;
+		box-shadow: 0 0 0 1px var(--rs-edge), 8px 8px 0 var(--rs-drop);
+		color: var(--rs-ink);
+		box-sizing: border-box;
+		overflow-x: clip;
+	}
+
+	& #main-content > .club-calendar-section::before {
+		content: var(--rs-page-title, 'COM’s');
+		position: absolute;
+		top: calc(var(--rp-bar) * -1 + 3px);
+		left: 10px;
+		display: block;
+		font: 800 0.875rem/calc(var(--rp-bar) - 3px) var(--rs-ui);
+		color: var(--rs-title-ink);
+		pointer-events: none;
+	}
+
+	& #main-content > .club-calendar-section :is(h1, h2, h3, .apple-eyebrow) {
+		color: var(--rs-ink);
+	}
+
+	@media (max-width: 699px) {
+		& #main-content > .club-calendar-section {
+			width: calc(100% - 12px);
+			padding: 0.7rem !important;
+			box-shadow: 0 0 0 1px var(--rs-edge), 4px 4px 0 var(--rs-drop);
+		}
+	}
+}
+
+:root[data-appearance-theme='retro'][data-theme-mode='dark'] .member-hero-cover[data-art-key='bg:plain'] {
+	background: linear-gradient(120deg, #1c3a52, #2b5d7a) !important;
+}
