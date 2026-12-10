@@ -35,7 +35,7 @@ for (const { key: KEY, face: FACE } of CASES) for (const width of [390, 768, 144
     await page.route(/\/api\/members\/[^/]+\/profile$/, (route) => route.fulfill({
       status: 200,
       json: {
-        studentId: '2024000001', name: '김보안', generation: '15', mine: false, headline: '', bio: '', interests: [], links: [], color: 'violet',
+        profileId: 'k7m2xq9p4d', name: '김보안', generation: '15', mine: false, headline: '', bio: '', interests: [], links: [], color: 'violet',
         featuredBadges: [], badges: [], ctf: { solved: 0, byCategory: {}, recent: [] },
         study: { chaptersDone: 0, practicesDone: 0, coursesCompleted: 0, courses: [] },
         avatar: null, background: { id: KEY, artKey: KEY, imageUrl: null },
@@ -46,7 +46,7 @@ for (const { key: KEY, face: FACE } of CASES) for (const width of [390, 768, 144
     await page.route('**/study/api/club', (route) => route.fulfill({ status: 200, json: { problems: [], solved: [], recent: [] } }))
     await page.route(`**/reward-art/bg/${KEY.slice(3)}.webp`, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: art }))
 
-    await page.goto('/members/2024000001')
+    await page.goto('/members/k7m2xq9p4d')
     const cover = page.locator('header[data-background] [data-art-key]')
     const image = cover.locator('img')
     await expect(image).toBeVisible()
