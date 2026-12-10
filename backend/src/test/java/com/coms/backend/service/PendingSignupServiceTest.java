@@ -386,6 +386,35 @@ class PendingSignupServiceTest {
     }
 
     @Test
+    @DisplayName("an address that is not a roster email gets at most five codes a day, start and resend together, whatever its case")
+    void addressOffTheRosterGetsAtMostFiveCodesADay() {
+        saveEligible("2026123479", "홍길동", "60", "01012345678", Member.Role.USER);
+        SignupRequest form = currentStudentRequest("2026123479", "Flood@Example.com");
+        start(form, "198.51.100.140");
+        for (int i = 0; i < 3; i++) {
+            start(withToken(form, token), "198.51.100.140");
+        }
+        PendingSignup pending = pendingRepository.findByStudentId("2026123479").orElseThrow();
+        pending.setCodeExpiresAt(LocalDateTime.now().plusMinutes(8));
+        pendingRepository.save(pending);
+        service.resend("2026123479", token, "198.51.100.140");
+        verify(emailVerificationSender, org.mockito.Mockito.times(5)).sendVerificationCode(anyString(), anyString());
+
+        // Another roster row without an email, the same inbox written another way: nothing is mailed or kept.
+        pending = pendingRepository.findByStudentId("2026123479").orElseThrow();
+        pending.setExpiresAt(LocalDateTime.now().minusSeconds(1));
+        pendingRepository.save(pending);
+        saveEligible("2026123478", "홍길동", "60", "01012345678", Member.Role.USER);
+        assertThatThrownBy(() -> start(currentStudentRequest("2026123478", "flood@example.COM"), "198.51.100.141"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+                    assertThat(ex.getReason()).isEqualTo(PendingSignupService.INBOX_FULL_MESSAGE);
+                });
+        verify(emailVerificationSender, org.mockito.Mockito.times(5)).sendVerificationCode(anyString(), anyString());
+        assertThat(pendingRepository.findByStudentId("2026123478")).isEmpty();
+    }
+
+    @Test
     @DisplayName("a roster row's own inbox gets at most ten codes a day, however the signups are restarted")
     void rosterInboxGetsAtMostTenCodesADay() {
         saveEligibleWithEmail("2026123493", "inbox93@example.com");
@@ -402,7 +431,7 @@ class PendingSignupServiceTest {
         verify(emailVerificationSender, org.mockito.Mockito.times(10)).sendVerificationCode(anyString(), anyString());
         assertThatThrownBy(() -> start(form, "198.51.100.130"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
-                        assertThat(ex.getReason()).isEqualTo(PendingSignupService.ROSTER_INBOX_FULL_MESSAGE));
+                        assertThat(ex.getReason()).isEqualTo(PendingSignupService.INBOX_FULL_MESSAGE));
     }
 
     @Test

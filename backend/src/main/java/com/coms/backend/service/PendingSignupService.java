@@ -55,9 +55,11 @@ public class PendingSignupService {
     // Counted from the first submission and never extended by a resubmission, so someone who only
     // knows a 학번 cannot keep a signup alive to block the real member.
     static final java.time.Duration SIGNUP_LIFETIME = java.time.Duration.ofHours(1);
-    // Codes mailed to one roster row's own email per day, whoever asks: replacing a signup through
-    // the roster email is allowed, so this keeps that inbox from being flooded.
+    // Codes mailed per inbox per day, whoever asks. A roster row's own email gets ten (a signup to it
+    // may replace the one before); any other address five, keyed by the lower-cased address, so a
+    // roster row without an email cannot be used to fill a stranger's inbox.
     private static final int MAX_CODES_PER_ROSTER_INBOX_PER_DAY = 10;
+    private static final int MAX_CODES_PER_RECIPIENT_PER_DAY = 5;
     // Confirm calls per client network. Only the browser holding the attempt token reaches a
     // signup's code, so this is the one limit on requests without it.
     private static final int MAX_CONFIRMS_PER_CLIENT = 30;
@@ -74,18 +76,18 @@ public class PendingSignupService {
     private static final int PENDING_EMAIL_LOCK_STRIPES = 64;
     private static final String PENDING_EMAIL_UNIQUE_CONSTRAINT = "uq_pending_signups_email_ci";
     static final String SIGNUP_IN_PROGRESS_MESSAGE =
-            "이 학번으로 진행 중인 가입 신청이 있습니다. 신청한 브라우저에서 메일로 받은 인증코드를 입력해 주세요. "
-                    + "직접 신청한 적이 없거나 그 화면을 닫았다면 처음 신청한 때부터 1시간 뒤 다시 신청하거나, "
-                    + "운영진에게 신청을 지워 달라고 요청해 주세요.";
+            "이 학번으로 진행 중인 가입 신청이 있습니다. 직접 신청했다면 신청한 창에서 메일로 받은 인증코드를 입력해 주세요. "
+                    + "직접 신청한 적이 없다면 운영진에게 알려 주세요. 운영진이 그 신청을 지우거나 명부에 이메일을 넣어 주면 "
+                    + "바로 가입할 수 있습니다. 그대로 두어도 처음 신청한 때부터 1시간이 지나면 다시 신청할 수 있습니다.";
     // Answered with 410 so the page can tell it apart from other conflicts, drop its token and go back
     // to the form, where submitting again starts a new signup or replaces the old one.
     static final String ATTEMPT_INVALID_MESSAGE =
             "이 화면의 가입 신청은 다시 신청되었거나 만료되어 더 이상 이어갈 수 없습니다. 가입 정보를 확인하고 다시 제출해 주세요.";
-    static final String ROSTER_INBOX_FULL_MESSAGE =
-            "오늘 이 명부 이메일로 보낼 수 있는 인증코드를 모두 보냈습니다. 내일 다시 시도해 주세요.";
+    static final String INBOX_FULL_MESSAGE =
+            "오늘 이 이메일 주소로 보낼 수 있는 인증코드를 모두 보냈습니다. 내일 다시 시도해 주세요.";
     static final String WAITING_FULL_MESSAGE =
-            "이 학번으로 운영진 확인을 기다리는 가입 신청이 이미 " + MAX_WAITING_PER_ROSTER_ROW + "건 있습니다. "
-                    + "직접 신청한 적이 없다면 운영진에게 연락해 주세요.";
+            "이 학번으로 운영진 확인을 기다리는 가입 신청이 이미 " + MAX_WAITING_PER_ROSTER_ROW + "건 있어 더 받을 수 없습니다. "
+                    + "운영진에게 알려 주세요. 운영진이 본인이 아닌 신청을 지우거나 명부에 이메일을 넣어 주면 바로 가입할 수 있습니다.";
     // Followed by the minutes left, e.g. " 12분 뒤 다시 시도해 주세요."
     static final String CODE_LOCKED_MESSAGE = "인증코드를 여러 번 틀려 잠시 새 코드를 보낼 수 없습니다.";
     static final String CODES_USED_UP_MESSAGE =
@@ -109,6 +111,7 @@ public class PendingSignupService {
     private final Map<String, java.util.Deque<LocalDateTime>> signupEmailAttemptsByClient = new ConcurrentHashMap<>();
     private final Object[] pendingEmailLocks = createPendingEmailLocks();
     private final SlidingWindowRateLimiter codesByRosterInbox;
+    private final SlidingWindowRateLimiter codesByRecipient;
     private final SlidingWindowRateLimiter confirmsByClient;
 
     public PendingSignupService(PendingSignupRepository pendingSignupRepository,
@@ -140,6 +143,8 @@ public class PendingSignupService {
         this.clock = clock;
         this.codesByRosterInbox = new SlidingWindowRateLimiter(
                 MAX_CODES_PER_ROSTER_INBOX_PER_DAY, java.time.Duration.ofDays(1), clock);
+        this.codesByRecipient = new SlidingWindowRateLimiter(
+                MAX_CODES_PER_RECIPIENT_PER_DAY, java.time.Duration.ofDays(1), clock);
         this.confirmsByClient = new SlidingWindowRateLimiter(MAX_CONFIRMS_PER_CLIENT, CONFIRM_CLIENT_WINDOW, clock);
     }
 
@@ -195,9 +200,7 @@ public class PendingSignupService {
                     if (!fresh) {
                         requireNewCodeAllowed(pending);
                     }
-                    if (toRosterEmail && !codesByRosterInbox.tryAcquire("roster:" + prepared.eligibleMemberId())) {
-                        throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, ROSTER_INBOX_FULL_MESSAGE);
-                    }
+                    takeMailSlot(toRosterEmail, prepared.eligibleMemberId(), normalizedEmail);
                     String code = newSixDigitCode();
                     applyPending(pending, request, prepared, normalizedEmail, code, signupType, fresh);
                     pending.setAttemptTokenHash(hashAttemptToken(attemptToken));
@@ -247,10 +250,7 @@ public class PendingSignupService {
             requireNewCodeAllowed(pending);
             enforceResendCooldown(pending);
             String rosterEmail = pending.getEligibleMember().getEmail();
-            if (rosterEmail != null && !rosterEmail.isBlank()
-                    && !codesByRosterInbox.tryAcquire("roster:" + pending.getEligibleMember().getId())) {
-                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, ROSTER_INBOX_FULL_MESSAGE);
-            }
+            takeMailSlot(rosterEmail != null && !rosterEmail.isBlank(), pending.getEligibleMember().getId(), pending.getEmail());
             ensureNotBannedWithoutMarkingConfirmRollbackOnly(pending.getStudentId());
             String code = newSixDigitCode();
             pending.setVerificationCodeHash(passwordEncoder.encode(code));
@@ -585,6 +585,15 @@ public class PendingSignupService {
                 .plusMinutes(EMAIL_VERIFICATION_EXPIRES_MINUTES - EMAIL_VERIFICATION_RESEND_COOLDOWN_MINUTES);
         if (expiresAt.isAfter(cooldownBoundary)) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "이메일 인증코드는 1분 후 다시 요청할 수 있습니다.");
+        }
+    }
+
+    private void takeMailSlot(boolean toRosterEmail, long eligibleMemberId, String email) {
+        boolean allowed = toRosterEmail
+                ? codesByRosterInbox.tryAcquire("roster:" + eligibleMemberId)
+                : codesByRecipient.tryAcquire(email.trim().toLowerCase(Locale.ROOT));
+        if (!allowed) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, INBOX_FULL_MESSAGE);
         }
     }
 
