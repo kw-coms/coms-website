@@ -1197,6 +1197,14 @@
 	}
 }
 
+/* 두 칸 배치가 가장 좁은 폭대: 글꼴이 조금 넓은 환경에서 가장 긴 코드 줄이 편집기를 가로로 밀지 않게 오른쪽 여백을 줄인다. */
+@media (min-width: 1100px) and (max-width: 1279px) {
+	.fs-judge .lj-hl,
+	.fs-judge .lj-src {
+		padding-right: 12px;
+	}
+}
+
 @media (max-width: 1099px) {
 	.fs-judge__body {
 		grid-template-columns: minmax(0, 1fr);
