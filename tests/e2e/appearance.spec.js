@@ -167,12 +167,6 @@ test.describe('desktop popover', () => {
     const apply = opening.getByRole('button', { name: '지원하기', exact: true })
     expect((await bounds(intro)).bottom).toBeLessThanOrEqual((await bounds(apply)).top)
 
-    await choose('레트로')
-    await expect(marker('retro')).toBeVisible()
-    await expect(opening.locator('.home-mode-terminal-output')).toBeHidden()
-    await expect(intro.locator('.home-mode-action-icon')).toBeVisible()
-    expect((await bounds(graphic)).bottom).toBeLessThanOrEqual((await bounds(intro)).top)
-
     await choose('청사진')
     await expect(marker('blueprint')).toBeVisible()
     await expect(opening.locator('.home-mode-blueprint-note')).toBeVisible()
@@ -180,6 +174,17 @@ test.describe('desktop popover', () => {
     await dialog(page).getByRole('button', { name: '화면 설정 닫기' }).click()
     await intro.click()
     await expect(page.locator('#about')).toBeInViewport()
+
+    // Retro is a spatial desktop, not a scenes variant: the scroll home replaces the opening scene.
+    await page.goto('/')
+    await openFromFooter(page)
+    await choose('레트로')
+    await expect(page.locator('.rs-scroll')).toBeVisible()
+    await expect(page.locator('#opening')).toHaveCount(0)
+    await expect(page.locator('#main-content h1').first()).toBeVisible()
+    await expect(page.getByRole('navigation', { name: '바탕화면 바로가기' })).toBeVisible()
+    expect(await page.evaluate(() => localStorage.getItem('kwcoms-appearance-theme:v1'))).toBe('retro')
+    await dialog(page).getByRole('button', { name: '화면 설정 닫기' }).click()
   })
 
   test('site theme stays selected across pages and remembers its own accent', async ({ page }) => {

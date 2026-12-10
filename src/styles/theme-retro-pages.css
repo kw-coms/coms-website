@@ -73,6 +73,11 @@
 		background-color: var(--rs-wall);
 	}
 
+	/* text that lands straight on the teal wallpaper (everything else sits in a window with its own ink) */
+	&[data-theme-mode='light'] body {
+		color: #fff;
+	}
+
 	/* Pages that hold a framed window sit on the wallpaper; pages that paint straight onto the page keep a window-coloured surface. */
 	& :is(.apple-route:has(.apple-page-shell-main), .site-page:has(> .site-page-inner), .study-hub:has(> .study-hub-inner), .judge-zone:has(.ex-container)) {
 		background: transparent !important;
@@ -238,7 +243,7 @@
 	}
 
 	& .coms-inner-page :is(.ui-field, input, textarea, select):focus-visible {
-		outline: 2px dotted var(--rs-ink);
+		outline: 2px solid var(--rs-ink);
 		outline-offset: 2px;
 	}
 
