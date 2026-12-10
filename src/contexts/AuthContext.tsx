@@ -12,7 +12,7 @@ import { AuthContext } from './useAuth'
 import { clearMemberDrafts } from '../utils/editorDraft'
 import { clearNoticeReadState } from '../utils/noticeReads'
 import { setProgressOwner } from '../pages/study/exercises/progress'
-import { beginMemberLogout, cancelMemberLogout, finishMemberLogout, isMemberSessionCurrent, isMemberSessionFenced, restoreMemberSessionFence, setMemberSessionOwner } from '../utils/memberSession'
+import { beginMemberLogout, cancelMemberLogout, finishMemberLogout, isMemberSessionCurrent, setMemberSessionOwner } from '../utils/memberSession'
 import { forgetDrawStorage } from '../utils/draw'
 import { defaultPermissionsForRole } from '../utils/roleAccess'
 
@@ -52,9 +52,6 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [])
   const [loading, setLoading] = useState(() => hasSessionHint())
   const [authError, setAuthError] = useState(null)
-  // While a fenced tab asks the server whose session the cookies carry, a refused answer is handled by
-  // that logout, which must not tell the other tabs anything.
-  const checkingFencedSession = useRef(false)
 
   // Keep Sentry's user context in sync with the session (no-op when Sentry is disabled).
   useEffect(() => {
@@ -82,7 +79,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       // Logged-out visitors reach this on every page load (/me is refused, and so is the
       // refresh). There is no session to end, and clearing the query cache here would cancel
       // the public queries that are still loading.
-      if (!userRef.current || checkingFencedSession.current) return
+      if (!userRef.current) return
       notifyOtherTabs(userRef.current.id)
       forgetDrawStorage(userRef.current.id)
       void releasePushDeviceLocally()
@@ -198,17 +195,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   // Forget the session on this device without asking the server. Called on its own when the
   // server has already ended it — a password change revokes every token the member holds.
-  // `shared` false: the cookies may now carry another account's session (signed in from another tab), so the
-  // session hint, the owner record and this browser's push subscription are that account's and stay as they are.
-  const clearSession = useCallback((notify = true, shared = true) => {
+  const clearSession = useCallback((notify = true) => {
     // The session-expired handler reads this ref; clearing it now keeps a request that fails
     // before the next render from announcing an expiry on top of the caller's own message.
     if (notify) notifyOtherTabs(userRef.current?.id)
     forgetDrawStorage(userRef.current?.id)
-    if (shared) void releasePushDeviceLocally()
+    void releasePushDeviceLocally()
     setUser(null)
-    if (shared) clearSessionHint()
-    else advanceSessionGeneration()
+    clearSessionHint()
     setLoading(false)
     setAuthError(null)
     // Drop every cached query so the next account on a shared device can't see the previous
@@ -227,36 +221,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const logout = useCallback(async () => {
     const owner = userRef.current?.studentId
-    // Another tab's login or logout fences this one (ended, and a reload keeps it ended), yet it still shows the
-    // member. The cookies are shared and only the server knows whose session they carry now: the same member
-    // takes the session back so the logout below can run; anyone else, or none, means this tab's own session is
-    // already over, and ending it here must not touch what belongs to the other tab. A logout in flight is left alone.
-    let readopted = false
-    if (owner != null && isMemberSessionFenced(owner)) {
-      let current = null
-      checkingFencedSession.current = true
-      try {
-        current = await getCurrentUser()
-      } catch (error) {
-        if (!isLoggedOutAuthError(error)) {
-          showToast({ message: '로그인 상태를 확인하지 못했습니다. 잠시 후 다시 시도해주세요.', tone: 'error' })
-          return false
-        }
-      } finally {
-        checkingFencedSession.current = false
-      }
-      if (userRef.current?.studentId !== owner) return false
-      if (current?.studentId == null || String(current.studentId) !== String(owner)) {
-        clearSession(false, false)
-        showToast({ message: '이 탭의 로그인은 이미 끝난 상태였습니다.' })
-        return true
-      }
-      setMemberSessionOwner(owner, true)
-      readopted = true
-    }
+    // The same account signing in again in another tab fences this one (ended, and a reload keeps it ended).
+    // The cookies are shared, so this tab still shows the member as signed in: adopt the session again so
+    // the logout below can run instead of silently doing nothing. A logout already in flight is left alone.
+    if (owner != null && !isMemberSessionCurrent(owner)) setMemberSessionOwner(owner, true)
     if (!isMemberSessionCurrent(owner)) return false
     if (!beginMemberLogout()) {
-      if (readopted) restoreMemberSessionFence()
       showToast({ message: '로그아웃 상태를 동기화하지 못했습니다. 잠시 후 다시 시도해주세요.', tone: 'error' })
       return false
     }
@@ -265,8 +235,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     try {
       await logoutUser()
     } catch {
-      if (readopted) restoreMemberSessionFence()
-      else cancelMemberLogout()
+      cancelMemberLogout()
       // The auth cookies are HttpOnly, so only the server can end the session. If the request
       // did not go through, the member is still signed in and a reload would bring the account
       // straight back: keep the session on screen and say so rather than show a logged-out shell.
