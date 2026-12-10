@@ -82,7 +82,7 @@ body:has(.coms-tour, .coms-ask-backdrop[data-tour-preview='true'], .coms-quick, 
 @media (max-width: 767px) {
   .coms-ask-trigger { padding: 0; transition: opacity 180ms ease, transform 180ms ease; }
   .coms-ask-trigger span { display: none; }
-  .coms-ask-trigger[data-scrolling='true'] { opacity: 0; transform: translateY(8px); pointer-events: none; }
+  .coms-ask-trigger[data-scrolling='true']:not(:focus-visible) { opacity: 0; pointer-events: none; }
   /* The last row of the page can always be scrolled clear of the button. */
   body:has(.coms-ask-trigger) { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
 }

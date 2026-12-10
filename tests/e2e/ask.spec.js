@@ -616,6 +616,7 @@ test.describe('ask button on a phone', () => {
     await expect(trigger).toBeVisible()
     const opacity = () => trigger.evaluate((node) => Number(getComputedStyle(node).opacity))
     await expect.poll(opacity).toBe(1)
+    await page.waitForFunction(() => document.documentElement.scrollHeight > window.innerHeight + 300)
     await page.evaluate(() => window.scrollBy({ top: 300, behavior: 'instant' }))
     await expect(trigger).toHaveCSS('opacity', '0')
     await expect(trigger).toHaveCSS('pointer-events', 'none')
@@ -636,6 +637,8 @@ test.describe('ask button on a phone', () => {
       const trigger = page.locator('.coms-ask-trigger')
       await expect(trigger).toBeVisible()
       await expect(trigger).toHaveCSS('transition-duration', '0s')
+      // 화면이 아직 짧으면 scrollBy가 아무 일도 하지 않아 scroll 이벤트가 나지 않는다.
+      await page.waitForFunction(() => document.documentElement.scrollHeight > window.innerHeight + 300)
       await page.evaluate(() => window.scrollBy({ top: 300, behavior: 'instant' }))
       await expect(trigger).toHaveCSS('opacity', '0')
       await expect(trigger).toHaveCSS('opacity', '1', { timeout: 3000 })
