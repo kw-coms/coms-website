@@ -242,8 +242,8 @@ class PendingSignupServiceTest {
         verify(emailVerificationSender, org.mockito.Mockito.times(1)).sendVerificationCode(anyString(), anyString());
 
         PendingSignup locked = pendingRepository.findByStudentId("2026123458").orElseThrow();
-        assertThat(locked.getCodeLockedUntil()).isAfter(LocalDateTime.now().plusMinutes(14));
-        locked.setCodeLockedUntil(LocalDateTime.now().minusSeconds(1));
+        assertThat(locked.getCodeLockedUntil()).isAfter(LocalDateTime.now(clock).plusMinutes(14));
+        locked.setCodeLockedUntil(LocalDateTime.now(clock).minusSeconds(1));
         pendingRepository.save(locked);
         service.resend("2026123458", token, "198.51.100.10");
         assertThat(service.confirm("2026123458", sentCode(), token, clientIp)).isTrue();
@@ -274,7 +274,7 @@ class PendingSignupServiceTest {
 
         // After the lock, codes two to five can be had; a sixth cannot, by either route.
         PendingSignup pending = pendingRepository.findByStudentId("2026123495").orElseThrow();
-        pending.setCodeLockedUntil(LocalDateTime.now().minusSeconds(1));
+        pending.setCodeLockedUntil(LocalDateTime.now(clock).minusSeconds(1));
         pendingRepository.save(pending);
         for (int i = 0; i < 4; i++) {
             start(withToken(form, token), "198.51.100.95");
@@ -478,10 +478,10 @@ class PendingSignupServiceTest {
         start(squat, "198.51.100.97");
         String squatToken = token;
         PendingSignup first = pendingRepository.findByStudentId("2026123497").orElseThrow();
-        assertThat(first.getExpiresAt()).isBefore(LocalDateTime.now().plus(PendingSignupService.SIGNUP_LIFETIME).plusMinutes(1));
+        assertThat(first.getExpiresAt()).isBefore(LocalDateTime.now(clock).plus(PendingSignupService.SIGNUP_LIFETIME).plusMinutes(1));
 
         // Fifty minutes later they resubmit to keep it alive: the expiry does not move.
-        LocalDateTime firstExpiry = LocalDateTime.now().plusMinutes(10).withNano(0);
+        LocalDateTime firstExpiry = LocalDateTime.now(clock).plusMinutes(10).withNano(0);
         first.setExpiresAt(firstExpiry);
         pendingRepository.save(first);
         start(withToken(squat, squatToken), "198.51.100.97");
@@ -1168,7 +1168,7 @@ class PendingSignupServiceTest {
         assertThat(memberRepository.findByStudentId("2026123482")).isEmpty();
         PendingSignup waiting = pendingRepository.findByStudentId("2026123482").orElseThrow();
         assertThat(waiting.getApprovalRequestedAt()).isNotNull();
-        assertThat(waiting.getExpiresAt()).isAfter(LocalDateTime.now().plusDays(29));
+        assertThat(waiting.getExpiresAt()).isAfter(LocalDateTime.now(clock).plusDays(29));
         // Its code is used up: neither a second confirm nor a resend touches it.
         assertThatThrownBy(() -> service.confirm("2026123482", sentCode(), token, clientIp))
                 .isInstanceOf(ResponseStatusException.class);
