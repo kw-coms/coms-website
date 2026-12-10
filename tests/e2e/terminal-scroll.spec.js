@@ -247,3 +247,52 @@ test('light mode is its own paper design, not an inverted dark one', async ({ pa
   expect(css.img).toContain('repeating-linear-gradient')
   expect(css.scan).toBe('none')
 })
+
+// Optional blocks: terminal form (history lines, photos/, tail notices/, thanks), only while the API has them.
+const OPTIONAL = {
+  '**/api/albums': [{ id: 7, title: '봄 MT', description: null, activityId: null, publicAlbum: true, photoCount: 12, coverPhotoId: 71, createdAt: '2026-04-01T00:00:00Z', groupId: null, groupName: null, eventDate: '2026-04-01' }],
+  '**/api/records': { records: [{ id: 1, title: '교내 해커톤 대상', category: 'HACKATHON', awardedOn: '2026-05-01', award: '대상', medal: 'GOLD', members: [], status: 'APPROVED' }], stats: { total: 4, thisYear: 1, gold: 1, silver: 0, bronze: 0 } },
+  '**/api/cohorts': [{ generation: '19기', year: 2019, members: 8, projects: 1, studyGroups: 0, events: null, awards: 0, hasCover: false, coverRev: null, summary: null }, { generation: '60기', year: 2026, members: 20, projects: 2, studyGroups: 1, events: 3, awards: 1, hasCover: false, coverRev: null, summary: null }],
+  '**/api/hackathon/events': [{ id: 3, title: '2026 가을 해커톤', year: 2026, semester: 2, open: true, allowGuestReviews: false, startsAt: null, endsAt: null, status: 'IN_PROGRESS', resultsPublished: false, theme: 'x', projectCount: 2 }],
+  '**/api/sponsors': [{ id: 1, name: '골드', color: null, description: null, sortOrder: 0, sponsors: [{ id: 9, name: 'ACME 후원', tierId: 1, logoUrl: null, linkUrl: 'https://acme.example', description: null, sinceDate: null, untilDate: null, anonymous: false }] }],
+  '**/api/notices': [{ id: 5, title: '정기 모임 안내', createdAt: '2026-12-01T00:00:00Z' }],
+}
+
+test('optional blocks show real values and links, with their own files and commands', async ({ page }) => {
+  await setup(page)
+  for (const [url, json] of Object.entries(OPTIONAL)) await page.route(url, (route) => route.fulfill({ json }))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  const log = page.locator('.tm-log')
+  await expect(log.locator('.tm-boot')).toContainText('19기–60기')
+  await expect(log.locator('.tm-boot')).toContainText('부원 28명')
+  await expect(log.locator('.tm-boot a[href="/hackathon/3"]')).toContainText('2026 가을 해커톤')
+  await expect(log.locator('.tm-boot')).toContainText('수상·대회 4건')
+  await expect(log.locator('.tm-photos a[href="/albums/7"] img')).toHaveCount(1)
+  await expect(log.locator('.tm-photos')).toContainText('봄 MT')
+  await expect(log.locator('.tm-tail')).toContainText('정기 모임 안내')
+  await expect(log.locator('.tm-thanks a[href="https://acme.example"]')).toContainText('ACME 후원')
+  const tree = page.locator('.tm-tree')
+  for (const name of ['history.log', 'photos/', 'notices/', 'thanks']) await expect(tree).toContainText(name)
+  await page.getByRole('textbox', { name: 'guest@coms:~$' }).fill('help')
+  await page.getByRole('textbox', { name: 'guest@coms:~$' }).press('Enter')
+  await expect(page.locator('.tm-sh__help')).toContainText('cat history.log')
+  await page.getByRole('textbox', { name: 'guest@coms:~$' }).fill('ls photos')
+  await page.getByRole('textbox', { name: 'guest@coms:~$' }).press('Enter')
+  await expect(page.locator('.tm-scroll')).toHaveAttribute('data-step', '2')
+})
+
+test('with no optional data there is no block, heading, command or file for them', async ({ page }) => {
+  await setup(page)
+  for (const url of Object.keys(OPTIONAL)) await page.route(url, (route) => route.fulfill(url.includes('records') ? { json: { records: [], stats: { total: 0 } } } : url.includes('albums') ? { status: 500, json: {} } : { json: [] }))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.tm-scroll h1')).toBeVisible()
+  await expect(page.locator('.tm-photos, .tm-tail, .tm-thanks')).toHaveCount(0)
+  await expect(page.locator('.tm-boot')).not.toContainText('이력')
+  await expect(page.locator('.tm-tree')).not.toContainText(/history\.log|photos\/|notices\/|thanks/)
+  await page.getByRole('textbox', { name: 'guest@coms:~$' }).fill('help')
+  await page.getByRole('textbox', { name: 'guest@coms:~$' }).press('Enter')
+  await expect(page.locator('.tm-sh__help')).not.toContainText(/history|photos|notices|thanks/)
+  await expect(page.locator('.tm-scroll h2:empty')).toHaveCount(0)
+})
