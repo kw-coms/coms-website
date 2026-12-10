@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useLocation, type NavigateOptions, type To } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, CalendarDays } from 'lucide-react'
@@ -26,8 +26,8 @@ import { useHomeLayout } from '../../utils/homeLayout'
 import { useSiteLayout } from '../../utils/siteLayout'
 import { useAppearanceTheme } from '../../utils/useAppearanceTheme'
 import CompactHome from './CompactHome'
-import FolioScroll from './FolioScroll'
 import FolioHome from './FolioHome'
+import { SCROLL_HOMES } from './themes/registry'
 import Room403Slot from './room403/Room403Slot'
 import RoomNowCard from './RoomNowCard'
 
@@ -210,11 +210,17 @@ export default function HomeView() {
     recruit: <Recruit key="recruit" index={number('recruit')} actions={actions.recruit} backdrop={backdrop('recruit')} />,
   }
 
-  // The folio theme has its own two homes: compact is FolioHome, the scroll layout is FolioScroll.
-  if (appearance === 'folio') {
-    return homeLayout === 'compact'
-      ? <FolioHome member={member} settings={siteSettings} activity={activity} recentActivity={recentActivity} />
-      : <FolioScroll member={member} settings={siteSettings} activity={activity} recentActivity={recentActivity} />
+  // The folio theme has its own compact home; every theme in the registry has its own scroll home (the scenes layout).
+  if (appearance === 'folio' && homeLayout === 'compact') {
+    return <FolioHome member={member} settings={siteSettings} activity={activity} recentActivity={recentActivity} />
+  }
+  const ScrollHome = homeLayout === 'compact' ? undefined : SCROLL_HOMES[appearance]
+  if (ScrollHome) {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[var(--app-bg)]" aria-hidden="true" />}>
+        <ScrollHome member={member} settings={siteSettings} activity={activity} recentActivity={recentActivity} />
+      </Suspense>
+    )
   }
 
   if (homeLayout === 'compact') return (

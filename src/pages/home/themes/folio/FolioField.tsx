@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { createCanvasLoop, type CanvasLoop } from '../../kit/canvasLoop'
 
 // The one visual system of the folio scroll home: a circuit lattice drawn on a canvas that stays behind the page. Nodes and traces are
 // the club's own subject (circuits, graphs); signals travel along them in the accent. It has a state per scene (dense and bright behind
@@ -81,8 +82,8 @@ export default function FolioField({ calm }: { calm: boolean }) {
 
     let W = 0
     let H = 0
-    let dpr = 1
     let tier = 0
+    let loop: CanvasLoop | null = null
     const cell = phone ? 92 : 68
     let pal = readPalette(ctx, main)
     let sprite = glowSprite(pal.accent)
@@ -96,24 +97,6 @@ export default function FolioField({ calm }: { calm: boolean }) {
     let particles: Particle[] = []
     let assembleStart = 0
     let energy = 0
-    let running = false
-    let raf = 0
-    let last = 0
-    let ema = 16
-    let drawMs = 0
-    let slow = 0
-    let visible = true
-    let lastScene = 0
-
-    const resize = () => {
-      const r = box.getBoundingClientRect()
-      W = Math.max(1, Math.round(r.width))
-      H = Math.max(1, Math.round(r.height))
-      dpr = Math.min(window.devicePixelRatio || 1, tier === 0 ? 1.15 : 1)
-      el.width = Math.round(W * dpr)
-      el.height = Math.round(H * dpr)
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    }
 
     // A node by absolute cell (i, j); row0 and off are the scroll parallax (rows scrolled past, and the remainder in px).
     const nodeAt = (i: number, j: number, row0: number, off: number) => ({
@@ -358,25 +341,6 @@ export default function FolioField({ calm }: { calm: boolean }) {
       target = SCENES[SCENE_KEYS[idx]]
     }
 
-    const frame = (t: number) => {
-      raf = 0
-      if (!running) return
-      const dt = Math.min(0.05, (t - last) / 1000 || 0.016)
-      last = t
-      scrollY = window.scrollY
-      if (t - lastScene > 120) { lastScene = t; pickScene() }
-      const palKey = readPaletteKey()
-      if (palKey !== pal.key) { pal = readPalette(ctx, main); sprite = glowSprite(pal.accent) }
-      const t0 = performance.now()
-      draw(t, dt)
-      drawMs += (performance.now() - t0 - drawMs) * 0.05
-      ;(window as unknown as { __fsField?: { ms: number; tier: number } }).__fsField = { ms: drawMs, tier }
-      // Frame-time governor: if frames stay slow, lower the resolution, then drop the glow sprites, then halve the signals.
-      ema += ((dt * 1000) - ema) * 0.08
-      if (ema > 26) slow += dt; else slow = Math.max(0, slow - dt)
-      if (slow > 1.6 && tier < 2) { tier++; slow = 0; ema = 16; if (tier === 1) resize() }
-      raf = requestAnimationFrame(frame)
-    }
     let palCache = ''
     let palAt = 0
     const readPaletteKey = () => {
@@ -385,39 +349,47 @@ export default function FolioField({ calm }: { calm: boolean }) {
       return palCache || pal.key
     }
 
-    const start = () => { if (running || still || !visible) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame) }
-    const stop = () => { running = false; if (raf) cancelAnimationFrame(raf); raf = 0 }
-
-    // One still frame (reduced motion, lite, data saver): the lattice at its calm state, repainted as the page scrolls.
-    let stillFrame = 0
-    const paintStill = () => {
-      stillFrame = 0
-      scrollY = window.scrollY
-      pickScene()
-      Object.assign(cur, target)
-      pal = readPalette(ctx, main)
-      pointer.sx = W * 0.62; pointer.sy = H * 0.3
-      draw(0, 0)
-    }
-    const queueStill = () => { if (!stillFrame) stillFrame = requestAnimationFrame(paintStill) }
-
-    resize()
+    // Loop lifecycle (resolution cap, pause, governor, still frame) is the kit's; this file only draws and picks the scene.
+    let lastScene = 0
+    loop = createCanvasLoop({
+      canvas: el,
+      host: box,
+      watch: main,
+      calm,
+      draw: (t, dt) => draw(t, dt),
+      onResize: (w, h) => { W = w; H = h },
+      tick: (t) => {
+        if (!loop) return
+        tier = loop.state.tier
+        scrollY = window.scrollY
+        if (t - lastScene > 120) { lastScene = t; pickScene() }
+        const palKey = readPaletteKey()
+        if (palKey !== pal.key) { pal = readPalette(ctx, main); sprite = glowSprite(pal.accent) }
+      },
+      prepareStill: () => {
+        scrollY = window.scrollY
+        pickScene()
+        Object.assign(cur, target)
+        pal = readPalette(ctx, main)
+        pointer.sx = W * 0.62; pointer.sy = H * 0.3
+      },
+    })
+    if (!loop) return
+    const queueStill = loop.queueStill
     pickScene()
     Object.assign(cur, target)
     if (!still) {
       main.dataset.field = 'on'
-      const go = () => { prepareAssembly(); start() }
+      const go = () => { prepareAssembly(); loop?.start() }
       if (document.fonts?.ready) void document.fonts.ready.then(() => requestAnimationFrame(go)); else go()
     } else {
-      paintStill()
-      window.addEventListener('scroll', queueStill, { passive: true })
+      loop.queueStill()
     }
 
     const onMove = (event: PointerEvent) => {
       if (event.pointerType === 'touch') return
       pointer.x = event.clientX; pointer.y = event.clientY; pointer.last = performance.now(); pointer.active = true
     }
-    const onVisibility = () => { visible = !document.hidden; if (visible) start(); else stop() }
     const onJudge = (event: Event) => {
       const d = (event as CustomEvent).detail as { stage: string; index?: number; state?: string; verdict?: { kind: string } }
       const panel = main.querySelector('.fs-judge__panel')?.getBoundingClientRect()
@@ -440,24 +412,16 @@ export default function FolioField({ calm }: { calm: boolean }) {
         for (let n = 0; n < 16; n++) spawnPulse(x + (Math.random() - 0.5) * panel.width, y + (Math.random() - 0.5) * panel.height)
       }
     }
-    const ro = new ResizeObserver(() => { resize(); if (still) queueStill() })
-    ro.observe(box)
     const mo = new MutationObserver(() => { pal = readPalette(ctx, main); sprite = glowSprite(pal.accent); if (still) queueStill() })
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme-mode', 'data-appearance-theme', 'class', 'style'] })
-    const io = new IntersectionObserver((entries) => { visible = entries.some((e) => e.isIntersecting) && !document.hidden; if (visible) start(); else stop() })
-    io.observe(main)
     window.addEventListener('pointermove', onMove, { passive: true })
     window.addEventListener('fs:judge', onJudge)
-    document.addEventListener('visibilitychange', onVisibility)
     return () => {
-      stop()
-      if (stillFrame) cancelAnimationFrame(stillFrame)
+      loop?.dispose()
       delete main.dataset.field
-      ro.disconnect(); mo.disconnect(); io.disconnect()
+      mo.disconnect()
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('fs:judge', onJudge)
-      window.removeEventListener('scroll', queueStill)
-      document.removeEventListener('visibilitychange', onVisibility)
       void sceneIdx
     }
   }, [calm])

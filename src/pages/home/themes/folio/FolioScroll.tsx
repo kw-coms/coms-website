@@ -1,99 +1,30 @@
-import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
-import { defaultSiteSettings, type SiteSettings } from '../../services/siteSettingsApi'
-import { listPublicNotices } from '../../services/noticeApi'
-import { listAlbums, photoUrl, type AlbumSummary } from '../../services/albumApi'
-import { listClubActivityTimeline } from '../../services/clubActivityApi'
-import { listClubProjects } from '../../services/clubProjectApi'
-import { listCtfChallenges } from '../../services/ctfApi'
-import { STUDIES } from '../study/studies'
-import { studyOutline } from '../study/studyOutline'
-import { numberedProblemCount } from '../study/exercises/problemIndex'
-import { useRecruitClock } from '../../hooks/useRecruitClock'
-import { useCalm } from '../../hooks/useCalm'
-import { recruitState } from '../../utils/recruitState'
-import { numberedProblemPath } from '../study/exercises/problemNumbers'
-import { CASE_SIZES, LIVE_PROBLEM_NUMBER, STARTER } from '../study/exercises/liveJudge/judgeCases'
-import { projectAddressLabel, projectImageHref, safeProjectLinkUrl } from '../../utils/appProjectUrls'
-import { FOLIO_SCROLL_SECTIONS, FOUNDED_YEAR, MAP_ASPECT, projectMix, STATUS_LABEL, studyMap, summarizeTimeline } from './folioScrollData'
-import RoomNowCard from './RoomNowCard'
+import { type SiteSettings } from '../../../../services/siteSettingsApi'
+import { photoUrl, type AlbumSummary } from '../../../../services/albumApi'
+import { useCalm } from '../../../../hooks/useCalm'
+import { projectAddressLabel, projectImageHref, safeProjectLinkUrl } from '../../../../utils/appProjectUrls'
+import { FOLIO_SCROLL_SECTIONS, FOUNDED_YEAR, MAP_ASPECT, STATUS_LABEL, studyMap } from '../../kit/summaries'
+import { Count, Settle } from '../../kit/Count'
+import JudgeStill from '../../kit/JudgeStill'
+import { CASE_SIZES } from '../../../study/exercises/liveJudge/judgeCases'
+import { useHomeData, useRecruit, shortDate } from '../../kit/useHomeData'
+import { useNear, useReveal, useScrollLoop, useWide } from '../../kit/useScroll'
+import RoomNowCard from '../../RoomNowCard'
 import FolioField from './FolioField'
 
 // The scroll-type home of the folio theme (folio + home layout "scenes"). One dark surface, one accent, one left edge.
 // Every block is real: the site settings, the public timeline, notices, albums and projects a visitor may read, and one
 // working piece (a code judge that runs in this browser). A block with nothing to show says so instead of inventing content.
 
-const FolioJudge = lazy(() => import('./FolioJudge'))
+const FolioJudge = lazy(() => import('../../kit/JudgePanel'))
 
 type Props = {
   member: boolean
   settings: SiteSettings
   activity: { title: string; days: number; live: boolean } | null
   recentActivity: { title: string; date: string } | null
-}
-
-const dateFormat = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', timeZone: 'Asia/Seoul' })
-function shortDate(value?: string | null) {
-  const time = value ? Date.parse(value) : NaN
-  return Number.isFinite(time) ? dateFormat.format(time) : ''
-}
-
-const WIDE = '(min-width: 700px)'
-function useWide() {
-  const [wide, setWide] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia(WIDE).matches)
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia(WIDE)
-    const on = () => setWide(mq.matches)
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
-  }, [])
-  return wide
-}
-
-/** True once the element has come within `margin` of the viewport; stays true. */
-function useNear(ref: React.RefObject<Element | null>, margin: string) {
-  const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined')
-  useEffect(() => {
-    const el = ref.current
-    if (near || !el) return
-    const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { setNear(true); io.disconnect() } }, { rootMargin: margin })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [ref, margin, near])
-  return near
-}
-
-/** A number that settles once, when its section is first seen. The final number is always in the page (sizer + screen reader text), so nothing moves. */
-function Count({ to, run, pad = 0, wait = false }: { to: number; run: boolean; pad?: number; wait?: boolean }) {
-  const [shown, setShown] = useState(0)
-  useEffect(() => {
-    if (!run || wait) return
-    let frame = 0
-    const start = performance.now()
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / 700)
-      setShown(Math.round(to * (1 - (1 - t) ** 3)))
-      if (t < 1) frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [to, run, wait])
-  const text = (n: number) => String(n).padStart(pad, '0')
-  return (
-    <span className="fs-num">
-      <span className="fs-num__sizer" aria-hidden="true">{text(to)}</span>
-      <span className="fs-num__live" aria-hidden="true">{text(run ? shown : to)}</span>
-      <span className="fs-sr">{text(to)}</span>
-    </span>
-  )
-}
-
-/** Digits inside a readout string count up like an instrument switching on; the text itself is never different. */
-function Settle({ text, run }: { text: string; run: boolean }) {
-  return <>{text.split(/(\d+)/).map((part, i) => (/^\d+$/.test(part) && part.length < 7 && !part.startsWith('0') ? <Count key={i} to={Number(part)} run={run} /> : part))}</>
 }
 
 function Letters({ text }: { text: string }) {
@@ -104,81 +35,20 @@ function Rule() {
   return <span className="fs-rule" aria-hidden="true" />
 }
 
-function JudgeStill({ compact }: { compact: boolean }) {
-  // On a phone the panel is one short example with a way into the real problem, not a long read-only listing.
-  const lines = STARTER.trimEnd().split('\n').slice(0, compact ? 7 : undefined)
-  return (
-    <div className="fs-judge" data-state="still" data-compact={compact || undefined}>
-      <div className="fs-judge__bar">
-        <code>solution.js</code>
-        <Link className="fs-judge__prob" to={numberedProblemPath(LIVE_PROBLEM_NUMBER)}><code>{LIVE_PROBLEM_NUMBER}</code><span>가장 긴 증가하는 부분 수열</span></Link>
-      </div>
-      <div className="fs-judge__body">
-        <pre className="fs-judge__code" aria-label="풀이 코드 예시"><code>{lines.map((line, i) => <span key={i} className="fs-line" data-n={i + 1}>{line}{'\n'}</span>)}</code></pre>
-        {compact ? (
-          <div className="fs-judge__open">
-            <p>제출하면 테스트 케이스 {CASE_SIZES.length}개를 이 브라우저 안에서 채점합니다.</p>
-            <Link className="apple-action-primary" to={numberedProblemPath(LIVE_PROBLEM_NUMBER)}>문제 열기<ArrowRight size={16} aria-hidden="true" /></Link>
-          </div>
-        ) : (
-          <div className="fs-judge__panel">
-            <p className="fs-judge__head">테스트 케이스 {CASE_SIZES.length}개</p>
-            <ol className="fs-cases">
-              {CASE_SIZES.map((n, i) => <li key={i} className="fs-case" data-c="idle"><b>{i + 1}</b><span>N={n.toLocaleString('ko-KR')}</span><em className="fs-bar"><i /></em><code>대기</code></li>)}
-            </ol>
-            <p className="fs-judge__verdict">제출하면 이 브라우저 안에서 채점합니다.</p>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
 export default function FolioScroll({ member, settings, activity, recentActivity }: Props) {
-  useRecruitClock(settings)
-  const recruit = recruitState(settings)
+  const { recruit, periodIsDefault, cohortState } = useRecruit(settings)
   const calm = useCalm()
   const wide = useWide()
   const root = useRef<HTMLElement | null>(null)
   const tryRef = useRef<HTMLDivElement | null>(null)
   const nearJudge = useNear(tryRef, '700px 0px')
   const [active, setActive] = useState<string>(FOLIO_SCROLL_SECTIONS[0].id)
-  const [seen, setSeen] = useState<Set<string>>(() => new Set())
-  const [motion, setMotion] = useState(false)
-  const motionRef = useRef(false)
-  const wideRef = useRef(wide)
-  useEffect(() => { motionRef.current = motion; wideRef.current = wide })
-
-  const notices = useQuery({ queryKey: ['home', 'folio-notices'], queryFn: listPublicNotices, retry: false, refetchOnWindowFocus: false })
-  const albums = useQuery({ queryKey: ['home', 'folio-albums'], queryFn: () => listAlbums(), retry: false, refetchOnWindowFocus: false })
-  const timeline = useQuery({ queryKey: ['home', 'activity-timeline'], queryFn: async () => { const items = await listClubActivityTimeline(); return Array.isArray(items) ? items : [] }, retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false })
-  const projects = useQuery({ queryKey: ['home', 'folio-projects'], queryFn: listClubProjects, retry: false, refetchOnWindowFocus: false })
-
-  const ctf = useQuery({ queryKey: ['home', 'folio-ctf'], queryFn: listCtfChallenges, retry: false, refetchOnWindowFocus: false })
-  // The four numerals roll together: the figures that need the API wait for it, but only for a short window.
-  const [rollWindowOver, setRollWindowOver] = useState(false)
-  useEffect(() => {
-    const id = window.setTimeout(() => setRollWindowOver(true), 700)
-    return () => window.clearTimeout(id)
-  }, [])
-  const figuresSettled = !ctf.isPending && !projects.isPending
-  const rollGo = figuresSettled || rollWindowOver
-
-  const latestNotice = (Array.isArray(notices.data) ? notices.data : [])[0] as { id: number | string; title: string; createdAt?: string } | undefined
-  const publicAlbums = (albums.data ?? []).filter((a: AlbumSummary) => a.publicAlbum)
-  const covers = publicAlbums.filter((a: AlbumSummary) => a.coverPhotoId).slice(0, 4)
-  const photoTotal = publicAlbums.reduce((sum: number, a: AlbumSummary) => sum + (Number(a.photoCount) || 0), 0)
-  const summary = summarizeTimeline(timeline.data)
-  const allProjects = Array.isArray(projects.data) ? projects.data : []
-  const mix = projectMix(allProjects)
+  const { motion, seen, setSeen } = useReveal(root, calm)
+  const { ctf, projects, rollGo, latestNotice, publicAlbums, covers, photoTotal, summary, allProjects, mix, ctfList, tracks, problemCount } = useHomeData()
   const mixMax = Math.max(1, ...mix.map((m) => m.count))
-  const projectRows = allProjects.slice(0, wide ? 4 : 2) as { id: number; title: string; eyebrow?: string; category?: string; description?: string; madeBy?: string; displayUrl?: string; linkUrl?: string; images?: { id: number; url: string }[] }[]
-
-  // The settings default sentence is not a fact about this semester: show the recruiting state instead, and the sentence only once, at the end.
-  const periodIsDefault = !settings.recruitmentPeriod?.trim() || settings.recruitmentPeriod === defaultSiteSettings.recruitmentPeriod
-  const cohortState = `${settings.recruitCohort ? `${settings.recruitCohort} ` : ''}${recruit.label}`.trim()
-  const nextText = activity ? `${activity.title} · ${activity.live ? '진행 중' : activity.days === 0 ? '오늘' : `D-${activity.days}`}` : ''
+  const projectRows = allProjects.slice(0, wide ? 4 : 2)
   const liveRows = summary.rows.filter((row) => row.status === 'live')
+  const nextText = activity ? `${activity.title} · ${activity.live ? '진행 중' : activity.days === 0 ? '오늘' : `D-${activity.days}`}` : ''
 
   const year = new Date().getFullYear()
   const readout: [string, string][] = [
@@ -189,21 +59,19 @@ export default function FolioScroll({ member, settings, activity, recentActivity
     ...(settings.recruitRoom ? [['동아리방', settings.recruitRoom] as [string, string]] : []),
   ]
 
-  const ctfList = Array.isArray(ctf.data) ? ctf.data : []
   // The first screen after the opening is what the club is doing now: one current activity and one member work, both from real data.
   const liveNow = liveRows[0]
   const nowItem = liveNow
     ? { title: liveNow.title, tag: STATUS_LABEL.live, meta: [liveNow.kind, liveNow.when].filter(Boolean).join(' · '), to: '/activities' }
     : activity ? { title: activity.title, tag: activity.live ? STATUS_LABEL.live : activity.days === 0 ? '오늘' : `D-${activity.days}`, meta: summary.term, to: '/activities#act-upcoming' } : null
-  const featuredWork = ([...allProjects] as typeof projectRows).sort((a, b) => (b.images?.length ? 1 : 0) - (a.images?.length ? 1 : 0) || (Number((b as { viewCount?: number }).viewCount) || 0) - (Number((a as { viewCount?: number }).viewCount) || 0))[0]
+  const featuredWork = [...allProjects].sort((a, b) => (b.images?.length ? 1 : 0) - (a.images?.length ? 1 : 0) || (Number(b.viewCount) || 0) - (Number(a.viewCount) || 0))[0]
   const featuredImage = projectImageHref(featuredWork?.images?.[0]?.url)
-  const tracks = STUDIES.map((study) => ({ id: study.id, title: study.title, chapters: studyOutline[study.id]?.length ?? 0 }))
   // Each number comes from its own source; a number that is not available yet or not at all is left out of the band.
   const smap = studyMap()
   const trackById = new Map(tracks.map((t) => [t.id, t]))
   // The two API-backed figures keep their place (hidden) while the request is in flight, so a late answer never moves the others.
   const figures: { key: string; value: number | null; label: string; hint: string; to: string }[] = [
-    { key: 'problems', value: numberedProblemCount, label: '알고리즘 문제', hint: '브라우저에서 바로 채점', to: '/study/algorithms' },
+    { key: 'problems', value: problemCount, label: '알고리즘 문제', hint: '브라우저에서 바로 채점', to: '/study/algorithms' },
     ...(ctfList.length ? [{ key: 'ctf', value: ctfList.length, label: 'CTF 문제', hint: `${new Set(ctfList.map((c) => c.category)).size}개 분야`, to: '/study/ctf' }] : ctf.isPending ? [{ key: 'ctf', value: null, label: 'CTF 문제', hint: '\u00a0', to: '/study/ctf' }] : []),
     { key: 'tracks', value: tracks.length, label: '스터디 트랙', hint: `${tracks.reduce((n, t) => n + t.chapters, 0)}개 단원`, to: '/study' },
     ...(allProjects.length ? [{ key: 'apps', value: allProjects.length, label: '부원 앱', hint: `${mix.length}개 분야`, to: '/apps' }] : projects.isPending ? [{ key: 'apps', value: null, label: '부원 앱', hint: '\u00a0', to: '/apps' }] : []),
@@ -225,66 +93,31 @@ export default function FolioScroll({ member, settings, activity, recentActivity
   ] as [string, string][]).filter(([, value]) => value?.trim())
   const contacts = (settings.contactLinks ?? []).filter((link) => link?.label && /^(https?:|mailto:)/.test(link.href))
 
-  // Motion is switched on only when it is allowed and observable; without it the page is already in its finished state.
-  useLayoutEffect(() => {
-    const el = root.current
-    if (!el || calm || typeof IntersectionObserver === 'undefined') return
-    const visible = new Set<string>()
-    for (const section of el.querySelectorAll<HTMLElement>('[data-fs-section]')) {
-      if (section.getBoundingClientRect().top < window.innerHeight) visible.add(section.id)
-    }
-    setSeen(visible)
-    setMotion(true)
-    return () => setMotion(false)
-  }, [calm])
-
-  // One scroll loop, reads first and writes after: the page progress, which section is current, each section's entrance
-  // progress (--sp), the opening mark's squeeze (--mp) and the closing wordmark's wipe (--wp). Only custom properties are
-  // written; CSS turns them into transform, opacity and clip-path, so scrolling never triggers layout.
-  useEffect(() => {
-    const el = root.current
-    if (!el) return
-    const sections = [...el.querySelectorAll<HTMLElement>('[data-fs-section]')]
-    const mark = el.querySelector<HTMLElement>('.fs-opening__mark')
-    const rest = el.querySelector<HTMLElement>('.fs-opening__rest')
-    const word = el.querySelector<HTMLElement>('.fs-wordmark')
-    const clamp = (v: number) => Math.min(1, Math.max(0, v))
-    const last = new Map<Element, string>()
-    const put = (target: HTMLElement, name: string, value: string) => { const key = `${name}`; if (last.get(target) !== key + value) { last.set(target, key + value); target.style.setProperty(name, value) } }
-    let frame = 0
-    const measure = () => {
-      frame = 0
-      const vh = window.innerHeight
-      const range = el.scrollHeight - vh
-      const top = el.getBoundingClientRect().top
-      const tops = sections.map((s) => s.getBoundingClientRect().top)
+  // The folio's own writes ride in the kit's scroll batch: the opening mark's squeeze (--mp) and the closing wordmark's wipe (--wp).
+  // The mark is squeezed exactly as far as the content rising from below leaves room for it.
+  const wideRef = useRef(wide)
+  useEffect(() => { wideRef.current = wide })
+  useScrollLoop(root, {
+    motion,
+    deps: [wide],
+    onActive: setActive,
+    setSeen,
+    read: ({ el, vh }) => {
+      const mark = el.querySelector<HTMLElement>('.fs-opening__mark')
+      const rest = el.querySelector<HTMLElement>('.fs-opening__rest')
+      const word = el.querySelector<HTMLElement>('.fs-wordmark')
       const restTop = rest ? rest.getBoundingClientRect().top : 0
       const markH = mark ? mark.offsetHeight : 0
       const wordTop = word ? word.getBoundingClientRect().top : 0
       const stick = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--apple-nav-height')) || 44) + 54
-      // writes
-      put(el, '--fs-p', String(range > 0 ? clamp(-top / range) : 0))
-      let current = sections[0]?.id
-      sections.forEach((s, i) => { if (tops[i] <= vh * 0.35) current = s.id })
-      if (current) setActive(current)
-      if (motionRef.current) {
-        sections.forEach((s, i) => put(s, '--sp', clamp((vh * 0.94 - tops[i]) / (vh * 0.42)).toFixed(3)))
+      const clamp = (v: number) => Math.min(1, Math.max(0, v))
+      return ({ put, motion: on }) => {
+        if (!on) return
         if (word) put(el, '--wp', clamp((vh * 1.02 - wordTop) / (vh * 0.4)).toFixed(3))
-        // The opening mark is squeezed exactly as far as the content rising from below leaves room for it.
         put(el, '--mp', mark && wideRef.current ? (1 - Math.min(1, Math.max(0.14, markH ? (restTop - stick - 12) / markH : 1))).toFixed(3) : '0')
       }
-      setSeen((prev) => {
-        let next: Set<string> | null = null
-        sections.forEach((s, i) => { if (!prev.has(s.id) && tops[i] < vh * 0.85) { next = next ?? new Set(prev); next.add(s.id) } })
-        return next ?? prev
-      })
-    }
-    const on = () => { if (!frame) frame = requestAnimationFrame(measure) }
-    measure()
-    window.addEventListener('scroll', on, { passive: true })
-    window.addEventListener('resize', on)
-    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); if (frame) cancelAnimationFrame(frame) }
-  }, [motion, wide])
+    },
+  })
 
   const onPointerMove = (event: React.PointerEvent) => {
     if (!motion) return

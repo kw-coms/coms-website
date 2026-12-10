@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-const { projectMix, summarizeTimeline, studyMap } = await import('../src/pages/home/folioScrollData.ts')
+const { projectMix, summarizeTimeline, studyMap } = await import('../src/pages/home/kit/summaries.ts')
 const { STUDIES } = await import('../src/pages/study/studies.ts')
 const { ROADMAP_EDGES } = await import('../src/pages/study/roadmap/roadmapData.ts')
 

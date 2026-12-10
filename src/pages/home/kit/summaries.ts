@@ -1,5 +1,5 @@
-import type { PublicTimelineActivity } from '../../data/activityTimelineMerge'
-import { ROADMAP_EDGES, ROADMAP_TRACKS } from '../study/roadmap/roadmapData'
+import type { PublicTimelineActivity } from '../../../data/activityTimelineMerge'
+import { ROADMAP_EDGES, ROADMAP_TRACKS } from '../../study/roadmap/roadmapData'
 
 // What the folio scroll home says about the club, counted from the public timeline and project list the home already fetches.
 // A guest's timeline items usually carry a term ("2026 2학기") and a status but no calendar date, so nothing here needs a date:
