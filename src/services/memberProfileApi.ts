@@ -50,8 +50,10 @@ export async function resolveProfileId(studentId: string): Promise<string | null
   try {
     const found: { profileId?: string } = await request(`/api/member-profile-ids/${encodeURIComponent(studentId)}`)
     return found.profileId ?? null
-  } catch {
-    return null
+  } catch (error) {
+    // Only "no such member" is an answer; a network error or a 500 must not read as one.
+    if ((error as { status?: number } | null)?.status === 404) return null
+    throw error
   }
 }
 

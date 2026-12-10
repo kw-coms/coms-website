@@ -87,11 +87,13 @@ export default function MemberProfile() {
     )
   }
   if (!profile) {
-    const missing = !isProfileId || (profileQuery.error as { status?: number } | null)?.status === 404
+    const failed = isProfileId ? profileQuery.error : legacy.error
+    const missing = !failed || (failed as { status?: number }).status === 404
     return (
       <div className="member-profile min-w-0">
         <PageHeading className={titleClass}>{missing ? '회원을 찾을 수 없습니다.' : '프로필을 불러오지 못했습니다.'}</PageHeading>
         <p className="mt-3 text-lg leading-relaxed text-[var(--app-muted)]">{missing ? '주소가 바뀌었거나 탈퇴한 회원일 수 있어요.' : '잠시 후 다시 시도해 주세요.'}</p>
+        {!missing && <button type="button" className={`${secondaryButtonClass} mt-6 mr-3`} onClick={() => void (isProfileId ? profileQuery.refetch() : legacy.refetch())}>다시 시도</button>}
         <Link to="/community" className={`${secondaryButtonClass} mt-6`}>커뮤니티로 가기</Link>
       </div>
     )

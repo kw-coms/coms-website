@@ -98,6 +98,20 @@ test('an old student-id address nobody holds says so, without leaking anything',
   await expect(page).toHaveURL(/\/members\/2099999999$/)
 })
 
+test('an old address whose lookup fails offers a retry instead of saying nobody has it', async ({ page }) => {
+  await mockProfileApis(page, { [OTHER_PID]: otherProfile }, {})
+  let calls = 0
+  await page.route(/\/api\/member-profile-ids\/[^/]+$/, (route) => {
+    calls += 1
+    return calls === 1 ? route.fulfill({ status: 500, json: { message: 'boom' } }) : route.fulfill({ status: 200, json: { profileId: OTHER_PID } })
+  })
+  await page.goto(`/members/${OTHER}`)
+  await expect(page.getByRole('heading', { name: '프로필을 불러오지 못했습니다.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '회원을 찾을 수 없습니다.' })).toHaveCount(0)
+  await page.getByRole('button', { name: '다시 시도' }).click()
+  await expect(page).toHaveURL(new RegExp(`/members/${OTHER_PID}$`))
+})
+
 test('my profile: 내 프로필 in the header, next actions when empty, and 프로필 꾸미기 saves through the editor', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   let mine = emptyProfile(ME, '홍길동', true)
