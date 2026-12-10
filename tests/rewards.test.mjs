@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 
-import { backgroundArtUrl, backgroundImageName, BACKGROUND_ART_KEYS, badgeImageName, BADGE_ART_KEYS, parseStudentIds, progressPercent, RARITY_LABELS, rewardDate, TINTS } from '../src/features/rewards/rewards.ts'
+import { backgroundArtUrl, backgroundImageName, BACKGROUND_ART_KEYS, badgeImageName, BADGE_ART_KEYS, parseStudentIds, progressPercent, RARITY_LABELS, rewardDate, TINTS, FOCAL, DEFAULT_FOCAL } from '../src/features/rewards/rewards.ts'
 import { documentTitleFor } from '../src/routes/pageTitles.ts'
 import { adminTabsForRole, PERMISSIONS, TAB_PERMISSIONS } from '../src/utils/roleAccess.ts'
 
@@ -58,3 +58,14 @@ assert.equal(TAB_PERMISSIONS.rewards, PERMISSIONS.activityWrite)
 const rewardsTab = [{ id: 'rewards' }]
 assert.deepEqual(adminTabsForRole('USER', [PERMISSIONS.activityWrite], rewardsTab), rewardsTab)
 assert.deepEqual(adminTabsForRole('USER', [], rewardsTab), [])
+
+// Every picture has a focal point (percent of the art, used as its object-position) so a narrow crop never loses the subject;
+// bg:plain is drawn in CSS and has none, and nothing is listed that the catalog does not have.
+for (const key of BACKGROUND_ART_KEYS.filter((key) => key !== 'bg:plain')) {
+  const point = FOCAL[key]
+  assert.ok(point, `no focal point for ${key}`)
+  assert.ok(point.every((value) => Number.isFinite(value) && value >= 0 && value <= 100), `focal point of ${key} is outside 0-100`)
+}
+assert.equal(FOCAL['bg:plain'], undefined)
+assert.deepEqual(Object.keys(FOCAL).filter((key) => !BACKGROUND_ART_KEYS.includes(key)), [])
+assert.ok(DEFAULT_FOCAL.every((value) => value >= 0 && value <= 100))
