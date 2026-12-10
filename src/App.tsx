@@ -68,6 +68,7 @@ import AskWidget from './components/ask/AskWidget'
 import AppearanceControl from './components/AppearanceControl'
 import PerfNotice from './components/PerfNotice'
 import NotFoundPage from './components/NotFoundPage'
+import { retroWindowTitle } from './pages/home/themes/retro/windowTitles'
 import HomeView from './pages/home/HomeView'
 import { useSpotlight } from './hooks/useSpotlight'
 // Detail pages pull in the heavy activity-log / club-event / calendar sections.
@@ -243,7 +244,7 @@ function App() {
       {(introPreview || (location.pathname === '/' && introStyle !== 'off')) && <IntroPlayback home={location.pathname === '/'} introStyle={introStyle} preview={introPreview} onComplete={finishIntroPreview} />}
       <ScrollToTop />
       <GlobalNavigation />
-      <div key={pageKey(location.pathname)} id="main-content" tabIndex={-1} className={`coms-page-enter${location.pathname === '/' ? '' : ' coms-inner-page'}`}>
+      <div key={pageKey(location.pathname)} id="main-content" tabIndex={-1} className={`coms-page-enter${location.pathname === '/' ? '' : ' coms-inner-page'}`} style={{ '--rs-page-title': JSON.stringify(retroWindowTitle(location.pathname)) } as React.CSSProperties}>
       <RouteErrorBoundary>
       <Routes location={location}>
         <Route path="/" element={<HomeView />} />

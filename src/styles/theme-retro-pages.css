@@ -1,0 +1,925 @@
+/* The rest of the site under the retro theme: the same desktop as the scroll home (theme-retro-scroll.css). Pages are windows on the
+   teal wallpaper; the global header is the menu bar; controls keep the bevels of site-theme-layouts.css. Only theme-scoped CSS on
+   existing class hooks; no component is changed. Light and dark are two designs of one system. */
+
+:root[data-appearance-theme='retro'] {
+	--rs-wall: #147f82;
+	--rs-wall-hi: #229393;
+	--rs-wall-lo: #0b5f63;
+	--rs-face: #dfe3e8;
+	--rs-face-hi: #ffffff;
+	--rs-face-mid: #b9c1cb;
+	--rs-face-lo: #66727f;
+	--rs-edge: #141c26;
+	--rs-field: #f8fafc;
+	--rs-ink: #17263a;
+	--rs-ink-soft: #34485a;
+	--rs-accent: #26539b;
+	--rs-accent-on: #ffffff;
+	--rs-select: #1b3f86;
+	--rs-title: linear-gradient(95deg, #18285d, #2d68b8);
+	--rs-title-off: linear-gradient(95deg, #55616e, #6f7c8a);
+	--rs-title-ink: #ffffff;
+	--rs-ok: #0d6232;
+	--rs-bad: #a51d29;
+	--rs-warn: #8a4a0b;
+	--rs-drop: rgb(0 0 0 / 30%);
+	--rs-glow: #f2fbf9;
+	--rs-word-shadow: #0a3f42;
+	--rs-label: #ffffff;
+	--rs-mono: 'Courier New', Courier, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+	--rs-ui: var(--apple-font-family, system-ui, sans-serif);
+	--rs-raise: inset -1px -1px 0 var(--rs-edge), inset 1px 1px 0 var(--rs-face-hi), inset -2px -2px 0 var(--rs-face-lo), inset 2px 2px 0 var(--rs-face-mid);
+	--rs-sunk: inset 1px 1px 0 var(--rs-face-lo), inset -1px -1px 0 var(--rs-face-hi), inset 2px 2px 0 var(--rs-edge), inset -2px -2px 0 var(--rs-face-mid);
+
+	--rs-dot: rgb(255 255 255 / 6%);
+	--rs-field-line: color-mix(in srgb, var(--rs-ink) 18%, transparent);
+}
+
+:root[data-appearance-theme='retro'][data-theme-mode='dark'] {
+
+	--rs-wall: #0b2a31;
+	--rs-wall-hi: #12404a;
+	--rs-wall-lo: #06191e;
+	--rs-face: #2a3a47;
+	--rs-face-hi: #5d7588;
+	--rs-face-mid: #3b5061;
+	--rs-face-lo: #162129;
+	--rs-edge: #05090c;
+	--rs-field: #17232c;
+	--rs-ink: #f1f7fc;
+	--rs-ink-soft: #c3d6e4;
+	--rs-accent: #91c6ff;
+	--rs-accent-on: #0b1e33;
+	--rs-select: #2e5f9a;
+	--rs-title: linear-gradient(95deg, #1b3874, #3b7bc8);
+	--rs-title-off: linear-gradient(95deg, #2f3d49, #435463);
+	--rs-title-ink: #f4f9ff;
+	--rs-ok: #7ee7a3;
+	--rs-bad: #ff9a92;
+	--rs-warn: #f0c36a;
+	--rs-drop: rgb(0 0 0 / 55%);
+	--rs-glow: #bfe9ff;
+	--rs-word-shadow: #04141a;
+		--rs-dot: rgb(255 255 255 / 3.5%);
+}
+
+:root[data-appearance-theme='retro'] {
+	/* ------------------------------------------------------------------ wallpaper */
+	& body {
+		background:
+			repeating-conic-gradient(var(--rs-dot) 0 25%, transparent 0 50%) 0 0 / 4px 4px,
+			linear-gradient(180deg, var(--rs-wall-hi) 0, var(--rs-wall) 42vh, var(--rs-wall) 100%);
+		background-color: var(--rs-wall);
+	}
+
+	/* Pages that hold a framed window sit on the wallpaper; pages that paint straight onto the page keep a window-coloured surface. */
+	& :is(.apple-route:has(.apple-page-shell-main), .site-page:has(> .site-page-inner), .study-hub:has(> .study-hub-inner), .judge-zone:has(.ex-container)) {
+		background: transparent !important;
+	}
+
+	& .apple-route .coms-page-backdrop,
+	& .apple-route .home-hero-surface {
+		display: none;
+	}
+
+	/* ------------------------------------------------------------------ the window: a title bar painted into the top border */
+	& :is(.site-page-inner, .study-hub-inner, .apple-route > .apple-page-shell-main > .page-transition, .judge-zone .ex-container) {
+		--rp-bar: 32px;
+		position: relative;
+		margin-block: calc(var(--rp-bar) + 14px) 28px !important;
+		border: 3px solid transparent;
+		border-top-width: var(--rp-bar);
+		background:
+			var(--rs-title) border-box 3px 3px / calc(100% - 6px) calc(var(--rp-bar) - 3px) no-repeat,
+			linear-gradient(var(--rs-field), var(--rs-field)) padding-box,
+			var(--rs-face) border-box !important;
+		box-shadow: 0 0 0 1px var(--rs-edge), 8px 8px 0 var(--rs-drop);
+		color: var(--rs-ink);
+		box-sizing: border-box;
+	}
+
+	& :is(.site-page-inner, .study-hub-inner, .apple-route > .apple-page-shell-main > .page-transition, .judge-zone .ex-container)::before {
+		content: var(--rs-page-title, 'COM’s');
+		position: absolute;
+		top: calc(var(--rp-bar) * -1 + 3px);
+		left: 10px;
+		z-index: 1;
+		display: block;
+		height: calc(var(--rp-bar) - 3px);
+		line-height: calc(var(--rp-bar) - 3px);
+		color: var(--rs-title-ink);
+		font: 800 0.875rem/calc(var(--rp-bar) - 3px) var(--rs-ui);
+		letter-spacing: 0.01em;
+		pointer-events: none;
+	}
+}
+
+:root[data-appearance-theme='retro'] {
+	/* ------------------------------------------------------------------ inside a window: heads sit on the window face, not the wallpaper */
+	& :is(.site-page-inner, .study-hub-inner, .apple-page-shell-main .page-transition, .judge-zone .ex-container)
+		:is(.page-heading, .site-head, .act-term-head, .apple-board-hero, .study-hub-head) {
+		background: transparent !important;
+		border: 0;
+		box-shadow: none;
+		color: var(--rs-ink);
+	}
+
+	& :is(.site-page-inner, .study-hub-inner, .apple-page-shell-main .page-transition, .judge-zone .ex-container)
+		:is(h1, h2, h3, .page-title, .site-head-lead, .page-crumb, .site-head-eyebrow, .apple-eyebrow) {
+		color: var(--rs-ink);
+	}
+
+	/* ------------------------------------------------------------------ menu bar */
+	& .apple-global-nav .apple-topbar {
+		background: var(--rs-face) !important;
+		border-bottom: 0 !important;
+		box-shadow: 0 2px 0 var(--rs-edge), inset 0 1px 0 var(--rs-face-hi), inset 0 -2px 0 var(--rs-face-mid) !important;
+		color: var(--rs-ink);
+	}
+
+	& .apple-global-nav :is(.nav-group-btn, .nav-search, .nav-m-login, .apple-global-nav-brand) {
+		color: var(--rs-ink);
+		font-family: var(--rs-ui);
+	}
+
+	& .apple-global-nav .nav-group-btn {
+		background: transparent;
+		border: 0;
+		box-shadow: none;
+		border-radius: 0;
+	}
+
+	& .apple-global-nav .nav-group-btn:hover,
+	& .apple-global-nav .nav-group-btn[aria-expanded='true'] {
+		background: var(--rs-select);
+		color: var(--rs-accent-on);
+	}
+
+	& .apple-global-nav .nav-group-btn[data-active='true'] {
+		box-shadow: var(--rs-sunk);
+		background: var(--rs-face);
+		color: var(--rs-ink);
+	}
+
+	& .apple-global-nav .nav-search {
+		background: var(--rs-field);
+		box-shadow: var(--rs-sunk);
+		border: 0;
+		border-radius: 0;
+	}
+
+	& .apple-global-nav .nav-m-login {
+		background: var(--rs-face);
+		color: var(--rs-ink);
+		border: 0;
+		border-radius: 0;
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge);
+		font-weight: 800;
+	}
+
+	/* ------------------------------------------------------------------ footer: the taskbar and the folder tree under the desktop */
+	& .apple-footer-surface {
+		position: relative;
+		z-index: 2;
+		background: var(--rs-face) !important;
+		border-top: 0 !important;
+		box-shadow: 0 -2px 0 var(--rs-edge), inset 0 2px 0 var(--rs-face-hi);
+		color: var(--rs-ink);
+	}
+
+	& .apple-footer-surface :is(p, span, a, li, .coms-footer-link, .apple-footer-note) {
+		color: var(--rs-ink-soft);
+	}
+
+	& .apple-footer-surface .apple-footer-directory {
+		background: transparent !important;
+		gap: 1rem;
+	}
+
+	& .apple-footer-surface .apple-footer-directory > div {
+		border: 0;
+		border-radius: 0;
+		background: var(--rs-field);
+		box-shadow: 0 0 0 1px var(--rs-edge), 4px 4px 0 var(--rs-drop);
+		padding: 0.7rem;
+	}
+
+	& .apple-footer-surface .apple-footer-directory h3 {
+		margin: -0.7rem -0.7rem 0.55rem;
+		padding: 0.3rem 0.7rem;
+		border: 0;
+		background: var(--rs-title);
+		color: var(--rs-title-ink) !important;
+		font: 800 0.8125rem/1.4 var(--rs-ui);
+	}
+
+	& .apple-footer-surface :is(.appearance-actions > button, .appearance-popover) {
+		border: 0;
+		border-radius: 0;
+		background: var(--rs-face);
+		color: var(--rs-ink);
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge);
+	}
+}
+
+:root[data-appearance-theme='retro'] {
+	/* ------------------------------------------------------------------ inside windows: padding, fields, buttons, panels, tables */
+	& :is(.site-page-inner, .study-hub-inner, .apple-route > .apple-page-shell-main > .page-transition) {
+		padding: clamp(0.9rem, 2.4vw, 1.6rem) !important;
+	}
+
+	& .coms-inner-page :is(.ui-field, input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select):not(:is(.cm-editor, .ex-editor, .authoring-code, .ex-zone) *) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background-color: var(--rs-field) !important;
+		color: var(--rs-ink);
+		box-shadow: var(--rs-sunk) !important;
+	}
+
+	& .coms-inner-page :is(.ui-field, input, textarea, select):focus-visible {
+		outline: 2px dotted var(--rs-ink);
+		outline-offset: 2px;
+	}
+
+	& .coms-inner-page :is(.ui-btn, .apple-action-secondary, .apple-action-primary, button.nav-chip, .apps-chip):not(:is(.cm-editor, .ex-editor, .authoring-code) *) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: var(--rs-face);
+		color: var(--rs-ink);
+		font-family: var(--rs-ui);
+		font-weight: 800;
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge) !important;
+		transform: none !important;
+	}
+
+	& .coms-inner-page :is(.ui-btn--primary, .apple-action-primary) {
+		background: var(--rs-select);
+		color: var(--rs-accent-on);
+		box-shadow: inset 1px 1px 0 rgb(255 255 255 / 40%), inset -1px -1px 0 rgb(0 0 0 / 45%), 0 0 0 1px var(--rs-edge) !important;
+	}
+
+	& .coms-inner-page :is(.ui-btn, .apple-action-secondary, .apple-action-primary):active:not(:disabled) {
+		box-shadow: var(--rs-sunk), 0 0 0 1px var(--rs-edge) !important;
+	}
+
+	& .coms-inner-page :is(.apple-product-panel, .apple-soft-panel, .coms-card, .study-card, .act-card, .ui-empty, .judge-challenge, .algorithm-card, .site-stats) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: var(--rs-face) !important;
+		color: var(--rs-ink);
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge), 4px 4px 0 var(--rs-drop) !important;
+	}
+
+	& .coms-inner-page :is(.apple-product-panel, .apple-soft-panel, .coms-card, .study-card):hover {
+		transform: translate(-1px, -1px);
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge), 6px 6px 0 var(--rs-drop) !important;
+	}
+
+	/* app cards keep their own navy title row from site-theme-layouts.css; tint it with the retro title colours */
+	& .apps-directory .app-card-showcase {
+		--retro-card-title: var(--rs-select);
+	}
+
+	& .coms-inner-page :is(table, .apple-table) {
+		border-collapse: separate;
+		border-spacing: 0;
+		background: var(--rs-field);
+		box-shadow: var(--rs-sunk);
+	}
+
+	& .coms-inner-page :is(.apple-table thead th, .judge-table-head) {
+		background: var(--rs-face);
+		color: var(--rs-ink);
+		box-shadow: var(--rs-raise);
+	}
+
+	& .coms-inner-page .judge-table {
+		background: var(--rs-field);
+		box-shadow: var(--rs-sunk);
+		border: 0;
+		border-radius: 0;
+	}
+
+	& .coms-inner-page .judge-table-item {
+		border-radius: 0;
+	}
+
+	& .coms-inner-page .judge-table-item:hover {
+		background: var(--rs-select);
+		color: var(--rs-accent-on);
+	}
+
+	& .coms-inner-page .judge-table-item:hover * {
+		color: inherit;
+	}
+}
+
+:root[data-appearance-theme='retro'] {
+	& .apps-directory .apps-group-head,
+	& .apps-directory .apps-group-head :is(h2, span) {
+		color: #1d2632 !important;
+	}
+}
+
+/* ====================================================================== second pass: titles, wide tools, own-background pages, controls, dialogs */
+:root[data-appearance-theme='retro'] {
+	/* wide tools (study map, workspace, tables) get a wider window and nothing hangs out of it */
+	& :is(.study-hub-inner, .judge-zone .ex-container) {
+		max-width: min(1320px, calc(100vw - 2rem)) !important;
+		width: calc(100% - 2rem);
+		margin-inline: auto !important;
+	}
+
+	& :is(.site-page-inner, .study-hub-inner, .judge-zone .ex-container, .apple-page-shell-main .page-transition) :is(.rm-section, .rm, .rm-stage) {
+		width: 100% !important;
+		max-width: 100% !important;
+		margin-inline: 0 !important;
+		left: auto;
+		transform: none;
+	}
+
+	/* pages that paint a whole-page background: the content column becomes the window */
+	& :is(.activities-page, .about-story, .apple-detail-page:not(.not-found-page)) {
+		background: transparent !important;
+	}
+
+	& :is(.activities-page, .about-story) > :is(.apple-detail-main, .about-story__main) {
+		--rp-bar: 32px;
+		position: relative;
+		box-sizing: border-box;
+		width: min(1240px, calc(100% - 2rem));
+		margin: calc(var(--rp-bar) + 14px) auto 28px;
+		border: 3px solid transparent;
+		border-top-width: var(--rp-bar);
+		background:
+			var(--rs-title) border-box 3px 3px / calc(100% - 6px) calc(var(--rp-bar) - 3px) no-repeat,
+			linear-gradient(var(--rs-field), var(--rs-field)) padding-box,
+			var(--rs-face) border-box !important;
+		box-shadow: 0 0 0 1px var(--rs-edge), 8px 8px 0 var(--rs-drop);
+		color: var(--rs-ink);
+		overflow: visible;
+	}
+
+	& :is(.activities-page, .about-story) > :is(.apple-detail-main, .about-story__main)::before {
+		content: var(--rs-page-title, 'COM’s');
+		position: absolute;
+		top: calc(var(--rp-bar) * -1 + 3px);
+		left: 10px;
+		z-index: 1;
+		height: calc(var(--rp-bar) - 3px);
+		color: var(--rs-title-ink);
+		font: 800 0.875rem/calc(var(--rp-bar) - 3px) var(--rs-ui);
+		pointer-events: none;
+	}
+
+	& :is(.activities-page, .about-story) :is(.coms-sec, .about-story__hero, section) {
+		background-color: transparent;
+	}
+
+	/* the 404 page is an error dialog on the desktop */
+	& .not-found-page {
+		background: transparent !important;
+		min-height: 70vh;
+	}
+
+	& .not-found-page > .home-hero-surface {
+		display: none;
+	}
+
+	& .not-found-page > div:last-child {
+		--rp-bar: 32px;
+		position: relative;
+		box-sizing: border-box;
+		width: min(46rem, 100%);
+		margin-top: var(--rp-bar);
+		padding: 1.5rem;
+		border: 3px solid transparent;
+		border-top-width: var(--rp-bar);
+		background:
+			linear-gradient(90deg, #7a1c1c, #c0392b) border-box 3px 3px / calc(100% - 6px) calc(var(--rp-bar) - 3px) no-repeat,
+			linear-gradient(var(--rs-face), var(--rs-face)) padding-box,
+			var(--rs-face) border-box;
+		box-shadow: 0 0 0 1px var(--rs-edge), 8px 8px 0 var(--rs-drop);
+		color: var(--rs-ink);
+	}
+
+	& .not-found-page > div:last-child::before {
+		content: '오류';
+		position: absolute;
+		top: calc(var(--rp-bar) * -1 + 3px);
+		left: 10px;
+		color: #fff;
+		font: 800 0.875rem/calc(var(--rp-bar) - 3px) var(--rs-ui);
+	}
+
+	& .not-found-page img {
+		display: none;
+	}
+
+	& .not-found-page .apple-display {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		color: var(--rs-ink) !important;
+		text-shadow: none !important;
+		-webkit-text-fill-color: currentcolor !important;
+		background: none !important;
+	}
+
+	& .not-found-page .apple-display::before {
+		content: '×';
+		display: inline-grid;
+		place-items: center;
+		width: 1.1em;
+		height: 1.1em;
+		border-radius: 50%;
+		background: #c0392b;
+		box-shadow: inset -2px -2px 0 #7a1c1c, inset 2px 2px 0 #ff8a7c;
+		color: #fff;
+		font: 800 0.7em/1 var(--rs-ui);
+	}
+
+	& .not-found-page :is(h1, h2, p, a, div) {
+		color: var(--rs-ink);
+	}
+
+	/* error and empty states: a message box and an empty folder */
+	& .coms-error-state {
+		position: relative;
+		border: 0 !important;
+		border-radius: 0 !important;
+		padding-top: 2.75rem !important;
+		background: var(--rs-face) !important;
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge), 6px 6px 0 var(--rs-drop) !important;
+		color: var(--rs-ink);
+	}
+
+	& .coms-error-state::before {
+		content: '오류';
+		position: absolute;
+		inset: 3px 3px auto;
+		height: 24px;
+		padding-inline: 8px;
+		background: linear-gradient(90deg, #7a1c1c, #c0392b);
+		color: #fff;
+		font: 800 0.8125rem/24px var(--rs-ui);
+	}
+
+	& .ui-empty {
+		border: 2px dashed var(--rs-face-lo) !important;
+		background: var(--rs-field) !important;
+		box-shadow: none !important;
+	}
+
+	/* dialogs: the command palette, confirm boxes, modal cards */
+	& :is(.coms-quick-panel, .coms-confirm-card, [role='dialog'][aria-modal='true']):not(.coms-ask-panel) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: var(--rs-face) !important;
+		color: var(--rs-ink);
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge), 8px 8px 0 var(--rs-drop) !important;
+	}
+
+	& .coms-quick-field,
+	& .coms-confirm-title {
+		background: var(--rs-title);
+		color: var(--rs-title-ink);
+		font-family: var(--rs-ui);
+		font-weight: 800;
+	}
+
+	& .coms-confirm-title {
+		margin: -1rem -1rem 0.75rem;
+		padding: 0.35rem 0.75rem;
+	}
+
+	& .coms-quick-input {
+		border-radius: 0;
+		background: var(--rs-field) !important;
+		box-shadow: var(--rs-sunk);
+		color: var(--rs-ink);
+	}
+
+	& .coms-quick-field svg {
+		color: var(--rs-title-ink) !important;
+	}
+
+	& .coms-quick-option.is-active {
+		background: var(--rs-select) !important;
+		color: var(--rs-accent-on) !important;
+		border-radius: 0 !important;
+	}
+
+	& .coms-quick-option.is-active * {
+		color: inherit !important;
+	}
+
+	& .coms-quick-list,
+	& .coms-quick-foot {
+		background: var(--rs-field);
+		color: var(--rs-ink);
+	}
+
+	& :is(.coms-confirm-ok, .coms-confirm-cancel, .coms-quick-esc) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: var(--rs-face) !important;
+		color: var(--rs-ink) !important;
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge) !important;
+		font-weight: 800;
+	}
+
+	& .coms-confirm-ok.is-danger {
+		color: #8b1a1a !important;
+	}
+
+	/* toasts: balloon tips on the taskbar side */
+	& .coms-toast {
+		position: relative;
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: #fffbd0 !important;
+		color: #1d2632 !important;
+		box-shadow: 0 0 0 1px var(--rs-edge), 4px 4px 0 var(--rs-drop) !important;
+	}
+
+	& .coms-toast-error {
+		background: #ffe0dc !important;
+	}
+
+	& .coms-toast * {
+		color: inherit !important;
+	}
+
+	/* tabs: folder tabs */
+	& .ui-tabs {
+		border-bottom: 2px solid var(--rs-edge);
+	}
+
+	& .ui-tabs a {
+		height: 38px;
+		border: 0 !important;
+		margin: 0 2px -2px 0;
+		background: var(--rs-face);
+		color: var(--rs-ink) !important;
+		font-family: var(--rs-ui);
+		font-weight: 800;
+		box-shadow: inset 1px 1px 0 var(--rs-face-hi), inset -1px 0 0 var(--rs-edge), inset 0 1px 0 var(--rs-edge);
+	}
+
+	& .ui-tabs a[aria-current='page'] {
+		height: 42px;
+		background: var(--rs-field);
+		margin-top: -4px;
+	}
+
+	/* badges and chips */
+	& :is(.ui-chip, .calendar-admin-mode-badge, .judge-table-state) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: var(--rs-face) !important;
+		color: var(--rs-ink) !important;
+		box-shadow: var(--rs-raise);
+	}
+
+	/* checkboxes, radios, selects, progress, scrollbars */
+	& .coms-inner-page input[type='checkbox'] {
+		appearance: none;
+		width: 18px;
+		height: 18px;
+		margin: 0;
+		background: var(--rs-field);
+		box-shadow: var(--rs-sunk);
+		border-radius: 0;
+	}
+
+	& .coms-inner-page input[type='checkbox']:checked {
+		background: var(--rs-field) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><path d='M1 4l2 2 4-4' fill='none' stroke='%23141c26' stroke-width='1.4' shape-rendering='crispEdges'/></svg>") center / 12px no-repeat;
+	}
+
+	& .coms-inner-page input[type='radio'] {
+		accent-color: var(--rs-select);
+	}
+
+	& .coms-inner-page select {
+		padding-right: 1.6rem;
+		appearance: none;
+		background-image: linear-gradient(45deg, transparent 50%, var(--rs-ink) 50%), linear-gradient(135deg, var(--rs-ink) 50%, transparent 50%);
+		background-position: calc(100% - 14px) 55%, calc(100% - 9px) 55%;
+		background-size: 5px 5px;
+		background-repeat: no-repeat;
+	}
+
+	& :is(progress, .tp-progress, .unit-progress) {
+		border-radius: 0 !important;
+	}
+
+	& :is(.unit-progress-bar, .tp-progress > *, [role='progressbar']) {
+		border-radius: 0 !important;
+		background-image: repeating-linear-gradient(90deg, var(--rs-select) 0 10px, transparent 10px 12px) !important;
+	}
+
+	& * {
+		scrollbar-color: var(--rs-face-lo) var(--rs-face);
+	}
+
+	& ::-webkit-scrollbar {
+		width: 16px;
+		height: 16px;
+	}
+
+	& ::-webkit-scrollbar-track {
+		background: repeating-conic-gradient(var(--rs-face) 0 25%, var(--rs-field) 0 50%) 0 0 / 4px 4px;
+	}
+
+	& ::-webkit-scrollbar-thumb {
+		background: var(--rs-face);
+		box-shadow: var(--rs-raise);
+	}
+
+	/* tooltips and pagination */
+	& :is([role='tooltip'], .coms-tooltip) {
+		border-radius: 0 !important;
+		border: 1px solid var(--rs-edge) !important;
+		background: #fffbd0 !important;
+		color: #1d2632 !important;
+		box-shadow: 2px 2px 0 var(--rs-drop) !important;
+	}
+
+	& :is([aria-label='페이지'], .pagination, nav[aria-label*='페이지']) :is(a, button) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: var(--rs-face) !important;
+		color: var(--rs-ink) !important;
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge);
+	}
+
+	/* phone: windows go full width and keep their title bar; the floating ask button leaves the content alone */
+	@media (max-width: 699px) {
+		& :is(.site-page-inner, .study-hub-inner, .apple-route > .apple-page-shell-main > .page-transition, .judge-zone .ex-container, .activities-page > .apple-detail-main, .about-story > .about-story__main) {
+			width: calc(100% - 12px) !important;
+			max-width: none !important;
+			margin-inline: 6px !important;
+			box-shadow: 0 0 0 1px var(--rs-edge), 4px 4px 0 var(--rs-drop);
+		}
+
+		& :is(.site-page-inner, .study-hub-inner, .apple-route > .apple-page-shell-main > .page-transition) {
+			padding: 0.7rem !important;
+		}
+
+		& .coms-ask-trigger {
+			inset-inline-end: 6px;
+			bottom: 10px !important;
+			width: 44px;
+			min-width: 0;
+			padding: 0;
+			justify-content: center;
+		}
+
+		&:has(.rs-scroll) .coms-ask-trigger {
+			bottom: 4px !important;
+			z-index: 95;
+		}
+
+		&:has(.rs-win[data-full]) .coms-ask-trigger,
+		&:has(.rs-win[data-full]) .coms-to-top {
+			display: none;
+		}
+
+		& body {
+			padding-bottom: 56px;
+		}
+
+		& .coms-ask-trigger :is(span, .coms-ask-label) {
+			display: none;
+		}
+	}
+}
+
+:root[data-appearance-theme='retro'] {
+	& :is(.activities-page, .about-story) {
+		padding-top: calc(var(--apple-nav-height, 44px) + 4px);
+	}
+}
+
+/* ====================================================================== third pass: clipping, gate dialogs, 404 list, phone icons */
+:root[data-appearance-theme='retro'] {
+	/* nothing hangs out of a window sideways; the title bar above it is not clipped */
+	& :is(.site-page-inner, .study-hub-inner, .judge-zone .ex-container, .apple-page-shell-main .page-transition) {
+		overflow-x: clip;
+	}
+
+	& :is(.study-hub-inner, .site-page-inner) :is(.rm-stage, .rm) {
+		max-width: 100%;
+		overflow: hidden;
+	}
+
+	/* the problem and challenge pages are windows too (workspace: the widest window) */
+	& .judge-zone > main.ex-page:not(.judge-catalog) {
+		--rp-bar: 32px;
+		position: relative;
+		box-sizing: border-box;
+		width: min(1500px, calc(100% - 2rem));
+		margin: calc(var(--rp-bar) + 58px) auto 28px;
+		padding: 0.75rem 1rem 1.25rem;
+		border: 3px solid transparent;
+		border-top-width: var(--rp-bar);
+		background:
+			var(--rs-title) border-box 3px 3px / calc(100% - 6px) calc(var(--rp-bar) - 3px) no-repeat,
+			linear-gradient(var(--rs-field), var(--rs-field)) padding-box,
+			var(--rs-face) border-box;
+		box-shadow: 0 0 0 1px var(--rs-edge), 8px 8px 0 var(--rs-drop);
+		color: var(--rs-ink);
+		overflow-x: clip;
+	}
+
+	& .judge-zone > main.ex-page:not(.judge-catalog)::before {
+		content: var(--rs-page-title, 'COM’s');
+		position: absolute;
+		top: calc(var(--rp-bar) * -1 + 3px);
+		left: 10px;
+		z-index: 1;
+		height: calc(var(--rp-bar) - 3px);
+		color: var(--rs-title-ink);
+		font: 800 0.875rem/calc(var(--rp-bar) - 3px) var(--rs-ui);
+		pointer-events: none;
+	}
+
+	& .judge-zone > main.ex-page:not(.judge-catalog) :is(h1, h2, .page-title, .page-crumb) {
+		color: var(--rs-ink);
+	}
+
+	/* the gate is an information box with its own title bar, wherever it appears */
+	& [data-members-gate],
+	& .coms-inner-page [role='alert'].mx-auto {
+		--rp-bar: 30px;
+		position: relative;
+		box-sizing: border-box;
+		margin: calc(var(--rp-bar) + 1.5rem) auto 1.5rem !important;
+		padding: 1.4rem 1.5rem !important;
+		border: 3px solid transparent !important;
+		border-top-width: var(--rp-bar) !important;
+		border-radius: 0 !important;
+		background:
+			var(--rs-title) border-box 3px 3px / calc(100% - 6px) calc(var(--rp-bar) - 3px) no-repeat,
+			linear-gradient(var(--rs-face), var(--rs-face)) padding-box,
+			var(--rs-face) border-box !important;
+		box-shadow: 0 0 0 1px var(--rs-edge), 6px 6px 0 var(--rs-drop) !important;
+		color: var(--rs-ink);
+	}
+
+	& [data-members-gate]::before,
+	& .coms-inner-page [role='alert'].mx-auto::before {
+		content: '로그인이 필요해요';
+		position: absolute;
+		top: calc(var(--rp-bar) * -1 + 3px);
+		left: 10px;
+		height: calc(var(--rp-bar) - 3px);
+		color: var(--rs-title-ink);
+		font: 800 0.8125rem/calc(var(--rp-bar) - 3px) var(--rs-ui);
+	}
+
+	& .coms-inner-page [role='alert'].mx-auto::before {
+		content: '확인하지 못했어요';
+	}
+
+	& [data-members-gate] :is(h1, h2),
+	& [data-members-gate] .page-title {
+		font-size: 1.3rem !important;
+		line-height: 1.35 !important;
+		color: var(--rs-ink) !important;
+	}
+
+	& [data-members-gate] :is(.page-crumb, .page-heading > p) {
+		display: none;
+	}
+
+	& [data-members-gate] :is(p, svg) {
+		color: var(--rs-ink-soft);
+	}
+
+	/* the 404 link index is a plain list of blue underlined links */
+	& .not-found-page nav a {
+		display: inline;
+		padding: 0 !important;
+		background: transparent !important;
+		box-shadow: none !important;
+		color: var(--rs-accent) !important;
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+
+	& .not-found-page nav ul {
+		list-style: square;
+		padding-left: 1.1rem;
+	}
+
+	& .not-found-page nav li::marker {
+		color: var(--rs-ink-soft);
+	}
+}
+
+/* member screens: the calendar is a bare section under the route, the profile cover is an inline light gradient */
+:root[data-appearance-theme='retro'] {
+	& #main-content > :is(.club-calendar-section, .activity-proof-section, .study-page, section:only-child) {
+		--rp-bar: 32px;
+		position: relative;
+		width: min(1360px, 100% - 2rem);
+		margin: calc(var(--rp-bar) + 110px) auto 28px !important;
+		padding: 1.25rem 1.5rem 1.75rem !important;
+		border: 3px solid transparent;
+		border-top-width: var(--rp-bar);
+		background:
+			var(--rs-title) border-box 3px 3px / calc(100% - 6px) calc(var(--rp-bar) - 3px) no-repeat,
+			linear-gradient(var(--rs-field), var(--rs-field)) padding-box,
+			var(--rs-face) border-box !important;
+		box-shadow: 0 0 0 1px var(--rs-edge), 8px 8px 0 var(--rs-drop);
+		color: var(--rs-ink);
+		box-sizing: border-box;
+		overflow-x: clip;
+	}
+
+	& #main-content > :is(.club-calendar-section, .activity-proof-section, .study-page, section:only-child)::before {
+		content: var(--rs-page-title, 'COM’s');
+		position: absolute;
+		top: calc(var(--rp-bar) * -1 + 3px);
+		left: 10px;
+		display: block;
+		font: 800 0.875rem/calc(var(--rp-bar) - 3px) var(--rs-ui);
+		color: var(--rs-title-ink);
+		pointer-events: none;
+	}
+
+	& #main-content > :is(.club-calendar-section, .activity-proof-section, .study-page, section:only-child) :is(h1, h2, h3, .apple-eyebrow) {
+		color: var(--rs-ink);
+	}
+
+	@media (max-width: 699px) {
+		& #main-content > :is(.club-calendar-section, .activity-proof-section, .study-page, section:only-child) {
+			width: calc(100% - 12px);
+			padding: 0.7rem !important;
+			box-shadow: 0 0 0 1px var(--rs-edge), 4px 4px 0 var(--rs-drop);
+		}
+	}
+}
+
+:root[data-appearance-theme='retro'][data-theme-mode='dark'] .member-hero-cover[data-art-key='bg:plain'] {
+	background: linear-gradient(120deg, #1c3a52, #2b5d7a) !important;
+}
+
+/* workspace: example wells stay dark sunken fields in both modes (the zone sets dark ink, the retro light surface must not leak in) */
+:root[data-appearance-theme='retro'] {
+	& .judge-zone :is(.pj-example, .pj-statement) pre {
+		background: #141519 !important;
+		color: #f2f3f5 !important;
+		border: 0;
+		border-radius: 0;
+		box-shadow: inset 2px 2px 0 #000, inset -1px -1px 0 var(--rs-face-lo);
+	}
+
+	/* tab strip: the strip itself is invisible, the baseline and the tabs live in the content column */
+	& .pj > .pj-tabs {
+		background: var(--rs-field) !important;
+		border-bottom: 0 !important;
+		box-shadow: none;
+	}
+
+	& .pj > .pj-tabs > div {
+		border-bottom: 2px solid var(--rs-edge);
+	}
+
+	/* a multi-day event is one solid bar; only the first segment (and the first cell of a week) carries the label */
+	& .cal-event-range {
+		background: var(--calendar-event-color, var(--rs-select)) !important;
+		color: var(--rs-title-ink);
+		border-left: 0 !important;
+		border-radius: 0;
+		box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.3);
+	}
+
+	& .cal-event-range-start,
+	& .cal-event-range-single {
+		border-left: 2px solid var(--rs-edge) !important;
+	}
+}
+
+/* a window margin must not collapse out through the page and uncover the bare <html> above the wallpaper */
+:root[data-appearance-theme='retro'] #main-content:has(> :is(.club-calendar-section, .activity-proof-section, .study-page, section:only-child)),
+:root[data-appearance-theme='retro'] #main-content:has(.judge-zone > main.ex-page) {
+	display: flow-root;
+}
+
+:root[data-appearance-theme='retro'] .calendar-source-badge {
+	background: rgb(0 0 0 / 0.42) !important;
+	color: #fff !important;
+}
+
+/* continuation segments are a bare bar; only the start segment keeps its label */
+:root[data-appearance-theme='retro'] :is(.cal-event-range-middle, .cal-event-range-end) {
+	color: transparent !important;
+	font-size: 0;
+	& .calendar-source-badge {
+		display: none;
+	}
+}
