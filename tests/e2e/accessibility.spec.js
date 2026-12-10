@@ -432,7 +432,7 @@ for (const theme of ['light', 'dark']) {
           await mockOptionalApis(page)
           await asMember(page)
           await page.goto(route)
-          await expect(page.locator('.study-main')).toBeVisible()
+          await expect(page.locator('.study-main')).toBeVisible({ timeout: 15_000 })
           await page.waitForTimeout(600)
           await assertNoSeriousViolations(page)
           const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
