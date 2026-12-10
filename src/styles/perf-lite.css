@@ -18,6 +18,10 @@
 
 /* The translucent tints below were meant to sit over a blurred picture. Without the blur they
    need to be (nearly) opaque so the text over them stays readable. */
+:root[data-perf='lite'] .fs-index {
+	/* Folio's sticky section index: page text scrolls under it, so without the blur it must be solid. */
+	background: var(--app-bg);
+}
 :root[data-perf='lite'] .coms-quick {
 	background: color-mix(in srgb, var(--app-bg) 82%, transparent);
 }
