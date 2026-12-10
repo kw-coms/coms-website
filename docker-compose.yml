@@ -37,6 +37,7 @@ services:
       PGUSER: ${DB_USER:-coms}
       PGPASSWORD: ${DB_PASSWORD}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_READ_GID: ${COMS_BACKUP_READ_GID:-23117}
       TZ: Asia/Seoul
     volumes:
       - ./scripts/db-backup.sh:/usr/local/bin/coms-db-backup.sh:ro
@@ -56,6 +57,8 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      args:
+        BACKUP_READ_GID: ${COMS_BACKUP_READ_GID:-23117}
     container_name: coms-backend
     logging: *default-logging
     restart: unless-stopped
@@ -77,6 +80,8 @@ services:
       MAIL_FROM: ${MAIL_FROM:-no-reply@coms.kw.ac.kr}
       ASK_GLOBAL_DAILY_LIMIT: ${ASK_GLOBAL_DAILY_LIMIT:-60}
       RECRUIT_MAIL_TO: ${RECRUIT_MAIL_TO:-}
+      COMS_BACKUP_MAIL_TO: ${COMS_BACKUP_MAIL_TO:-}
+      COMS_BACKUP_MAIL_PASSPHRASE: ${COMS_BACKUP_MAIL_PASSPHRASE:-}
       BOOTSTRAP_SECRET: ${BOOTSTRAP_SECRET:-}
       YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
       SMTP_HOST: ${SMTP_HOST:-localhost}
@@ -85,6 +90,7 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_AUTH: ${SMTP_AUTH:-true}
       SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      SMTP_STARTTLS_REQUIRED: ${SMTP_STARTTLS_REQUIRED:-true}
       COMS_FLYWAY_AUTO_REPAIR: ${COMS_FLYWAY_AUTO_REPAIR:-false}
       COOKIE_SECURE: "true"
       COOKIE_SAME_SITE: ${COOKIE_SAME_SITE:-Lax}
@@ -115,6 +121,8 @@ services:
       start_period: 120s
     volumes:
       - ./backend-data:/app/data
+      # Daily dumps, read-only, for the encrypted off-server backup mail (COMS_BACKUP_MAIL_TO).
+      - ${COMS_BACKUP_DIR:-../coms-backups}:/coms-backups:ro
       - backend-uploads:/app/uploads
       # The study runner's socket (0660, group 101): the backend asks it how many algorithm problems a member
       # solved, for profile background unlocks. The app user's group is 101 (backend/Dockerfile). Read-only is enough.
