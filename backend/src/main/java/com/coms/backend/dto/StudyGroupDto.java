@@ -58,7 +58,8 @@ public final class StudyGroupDto {
                        StudyInterest.Level level, String roadmapNodeId,
                        @Schema(description = "Only for managers") String inviteCode, boolean hidden,
                        @JsonInclude(JsonInclude.Include.NON_NULL) String leaderGeneration,
-                       @JsonInclude(JsonInclude.Include.NON_NULL) String leaderProfileId) {}
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String leaderProfileId,
+                       boolean leader) {}
     @Schema(name = "StudyGroupJoinWrite")
     public record JoinWrite(@Size(max = 100) String invite) {}
     @Schema(name = "StudyGroupHiddenWrite")

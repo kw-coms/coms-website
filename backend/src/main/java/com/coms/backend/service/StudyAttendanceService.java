@@ -149,6 +149,8 @@ public class StudyAttendanceService {
         if (group.getKind() == StudyGroup.Kind.CLUB) access.requireRoomMember(groupId, actor);
         else access.requireParticipant(groupId, actor);
         StudySession round = require(groupId, sessionId, actor);
+        // Only whoever marks attendance needs the ids; members see each other by name and profile link.
+        boolean manager = group.getKind() == StudyGroup.Kind.CLUB ? actor.equals(group.getLeaderStudentId()) : access.isManager(groupId, actor);
         Optional<AttendanceSession> check = attendanceSessions.findByStudySessionId(round.getId());
         Map<String, AttendanceRecord> recorded = check.map(s -> records.findBySessionIdOrderByCheckedAtAscIdAsc(s.getId()).stream()
                 .collect(Collectors.toMap(AttendanceRecord::getStudentId, r -> r)))
@@ -159,14 +161,14 @@ public class StudyAttendanceService {
         List<StudyAttendanceDto.RosterRow> rows = new ArrayList<>(approved.stream().map(m -> {
             AttendanceRecord r = recorded.get(m.getStudentId());
             Member person = people.get(m.getStudentId());
-            return new StudyAttendanceDto.RosterRow(m.getStudentId(), person == null ? "탈퇴한 회원" : person.getName(),
+            return new StudyAttendanceDto.RosterRow(idFor(m.getStudentId(), manager, actor), person == null ? "탈퇴한 회원" : person.getName(),
                     r == null ? null : r.getStatus(), r == null ? null : r.getSource(), r == null ? null : r.getCheckedAt(), true, generationOf(person),
                     person == null ? null : person.getProfileId());
         }).toList());
         Set<String> currentIds = approved.stream().map(StudyGroupMember::getStudentId).collect(Collectors.toSet());
         recorded.values().stream().filter(r -> !currentIds.contains(r.getStudentId()))
                 .sorted(Comparator.comparing(AttendanceRecord::getStudentId))
-                .forEach(r -> rows.add(new StudyAttendanceDto.RosterRow(r.getStudentId(), r.getMemberName(),
+                .forEach(r -> rows.add(new StudyAttendanceDto.RosterRow(idFor(r.getStudentId(), manager, actor), r.getMemberName(),
                         r.getStatus(), r.getSource(), r.getCheckedAt(), false, null, null)));
         return new StudyAttendanceDto.Roster(rows);
     }
@@ -286,6 +288,10 @@ public class StudyAttendanceService {
         return new StudyAttendanceDto.Session(round.getId(), round.getGroupId(), round.getRoundNo(), round.getDate(), round.getTopic(),
                 round.getNotes(), check == null ? null : check.getId(), open,
                 open && manager ? check.getCode() : null, round.getVersion());
+    }
+
+    private static String idFor(String studentId, boolean manager, String actor) {
+        return manager || studentId.equals(actor) ? studentId : null;
     }
 
     private static String generationOf(Member person) {

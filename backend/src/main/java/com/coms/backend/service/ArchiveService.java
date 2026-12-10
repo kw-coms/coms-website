@@ -369,7 +369,8 @@ public class ArchiveService {
         Map<Long, VoteSummary> stats = voteStats(files);
         Map<Long, List<ArchiveAttachment>> attachments = attachmentsFor(files);
         Map<String, Member> uploaders = studentId == null ? Map.of() : uploadersOf(files);
-        return files.stream().map(file -> toResponse(file, stats, studentId, attachments.get(file.getId()), uploaders)).toList();
+        boolean manager = archiveManager(viewer);
+        return files.stream().map(file -> toResponse(file, stats, studentId, attachments.get(file.getId()), uploaders, manager)).toList();
     }
 
     /**
@@ -383,7 +384,8 @@ public class ArchiveService {
         Map<Long, VoteSummary> stats = voteStats(files);
         Map<Long, List<ArchiveAttachment>> attachments = attachmentsFor(files);
         Map<String, Member> uploaders = studentId == null ? Map.of() : uploadersOf(files);
-        return files.stream().map(file -> toResponse(file, stats, studentId, attachments.get(file.getId()), uploaders)).toList();
+        boolean manager = archiveManager(viewer);
+        return files.stream().map(file -> toResponse(file, stats, studentId, attachments.get(file.getId()), uploaders, manager)).toList();
     }
 
     @Transactional(readOnly = true)
@@ -592,11 +594,18 @@ public class ArchiveService {
 
     private ArchiveFileResponse toResponse(ArchiveFile file, Map<Long, VoteSummary> voteStats, String studentId,
                                            List<ArchiveAttachment> attachments) {
-        return toResponse(file, voteStats, studentId, attachments, studentId == null ? Map.of() : uploadersOf(List.of(file)));
+        return toResponse(file, voteStats, studentId, attachments, studentId == null ? Map.of() : uploadersOf(List.of(file)),
+                archiveManager(member(studentId)));
+    }
+
+    /** The uploader's student id goes only to the uploader and to holders of an archive grant (the admin files tab). */
+    private boolean archiveManager(Member member) {
+        return member != null && java.util.stream.Stream.of(Permission.ARCHIVE_EDIT_ANY, Permission.ARCHIVE_DELETE,
+                Permission.ARCHIVE_VISIBILITY, Permission.ARCHIVE_AUTHOR_CHANGE).anyMatch(p -> permissionService.has(member, p));
     }
 
     private ArchiveFileResponse toResponse(ArchiveFile file, Map<Long, VoteSummary> voteStats, String studentId,
-                                           List<ArchiveAttachment> attachments, Map<String, Member> uploaders) {
+                                           List<ArchiveAttachment> attachments, Map<String, Member> uploaders, boolean manager) {
         // Signed-in viewers get a profile link only while the shown name is still the uploader's own name (an edited label stays plain).
         Member uploader = uploaders.get(file.getUploadedBy());
         boolean link = uploader != null && uploader.getName() != null && uploader.getName().equals(file.getUploaderName());
@@ -614,7 +623,7 @@ public class ArchiveService {
                 file.getOriginalName(),
                 file.getMimeType(),
                 file.getFileSize(),
-                studentId == null ? null : file.getUploadedBy(),
+                manager || Objects.equals(file.getUploadedBy(), studentId) ? file.getUploadedBy() : null,
                 file.getUploaderName(),
                 file.getCategory().name(),
                 file.getVisibility().name(),
