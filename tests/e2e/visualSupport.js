@@ -397,12 +397,11 @@ export async function expectLiteHome(page, { root = 'main' } = {}) {
   await page.evaluate(async () => {
     for (let y = 0; y <= document.documentElement.scrollHeight; y += 500) {
       window.scrollTo(0, y)
-      await new Promise((resolve) => setTimeout(resolve, 40))
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     }
     window.scrollTo(0, 0)
   })
-  await page.waitForTimeout(300)
-  const found = await page.evaluate((sel) => {
+  const measure = () => page.evaluate((sel) => {
     const stuck = []
     const headings = []
     const seen = (el) => {
@@ -430,7 +429,9 @@ export async function expectLiteHome(page, { root = 'main' } = {}) {
     }
     return { stuck, headings, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, h2: document.querySelectorAll(`${sel} h2`).length }
   }, root)
-  expect(found.stuck, 'text stuck in a pre-animation state').toEqual([])
+  // A fade that is still finishing is not stuck: poll until the list is empty.
+  await expect.poll(async () => (await measure()).stuck, { message: 'text stuck in a pre-animation state', timeout: 3000 }).toEqual([])
+  const found = await measure()
   expect(found.headings, 'headings missing or moved off the page').toEqual([])
   expect(found.h2, 'the page has its section headings').toBeGreaterThanOrEqual(3)
   expect(found.overflow, 'sideways overflow').toBeLessThanOrEqual(0)

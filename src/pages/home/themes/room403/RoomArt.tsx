@@ -376,6 +376,7 @@ export function RoomWorld({ seen }: { seen: boolean[] }) {
 }
 
 /** One segment as a header picture for the phone and for calm modes: the same drawing, cropped to the furniture, with its light baked in. */
+// The tight door crop (640x760) is the ratio of `.rm-banner--door` in theme-room403-scroll.css: change both together.
 export function StationArt({ index, tight = false }: { index: number; tight?: boolean }) {
   const Seg = SEGMENTS[index]
   const lamp = LAMPS[index]

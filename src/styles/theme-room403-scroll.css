@@ -263,7 +263,7 @@
 			grid-column: 2;
 			grid-row: 1 / span 6;
 			height: auto;
-			aspect-ratio: 640 / 760;
+			aspect-ratio: 640 / 760; /* the door crop's viewBox in RoomArt.tsx (StationArt tight): change both together */
 			margin: 0;
 			align-self: start;
 		}

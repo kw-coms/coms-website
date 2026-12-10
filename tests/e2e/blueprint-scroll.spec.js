@@ -316,7 +316,7 @@ test('on a phone the ask button is the 44px icon at the corner, as in the defaul
 })
 
 // Lite look (effects off): the page must still be a finished composition at both sizes, with no page error.
-for (const [size, view] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
+for (const [size, view] of [['desktop', { width: 1440, height: 900 }], ['tablet', { width: 800, height: 1000 }], ['phone', { width: 390, height: 844 }]]) {
   test(`lite look keeps every section readable on blueprint (${size})`, async ({ page }) => {
     const errors = trackPageErrors(page)
     await setup(page)

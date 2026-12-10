@@ -298,7 +298,7 @@ test('with no optional data there is no block, heading, command or file for them
 })
 
 // Lite look (effects off): the page must still be a finished composition at both sizes, with no page error.
-for (const [size, view] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
+for (const [size, view] of [['desktop', { width: 1440, height: 900 }], ['tablet', { width: 800, height: 1000 }], ['phone', { width: 390, height: 844 }]]) {
   test(`lite look keeps every section readable on terminal (${size})`, async ({ page }) => {
     const errors = trackPageErrors(page)
     await setup(page)
