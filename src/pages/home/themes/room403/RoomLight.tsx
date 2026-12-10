@@ -52,7 +52,7 @@ export default function RoomLight({ view, calm, host, watch }: { view: React.Mut
         const tier = loop!.state.tier
         ctx.globalCompositeOperation = 'source-over'
         ctx.clearRect(0, 0, w, h)
-        const S = h / 1000
+        const S = v.u
         const lit = clamp((performance.now() - litSince - 500) / 1400)
         // A work lamp warming up: two stutters, then steady.
         const flick = lit < 1 ? lit * (0.7 + 0.3 * Math.sin(lit * 38)) : 1
@@ -66,9 +66,9 @@ export default function RoomLight({ view, calm, host, watch }: { view: React.Mut
         type Lit = { sx: number; sy: number; k: number; spec: (typeof LAMPS)[number]; i: number }
         const lamps: Lit[] = []
         LAMPS.forEach((spec, i) => {
-          const sx = (LEAD + spec.seg * SEG_W + spec.x) * S - v.cam
-          const sy = spec.y * S
-          const d = Math.abs(sx - (v.focus * w)) / (SEG_W * S)
+          const sx = (LEAD + spec.seg * SEG_W + spec.x) * S + v.tx
+          const sy = spec.y * S + v.ty
+          const d = Math.abs(sx - w * 0.5) / (SEG_W * S)
           let k = clamp(1.25 - d * 1.1) ** 1.2
           if (i === 4) k = clamp(k * 0.85 + energy * 0.55, 0, 1.3)
           if (i === 0) k *= flick
@@ -167,21 +167,23 @@ export default function RoomLight({ view, calm, host, watch }: { view: React.Mut
           ctx.fillRect(0, 0, w, h)
           for (const win of WINDOWS) {
             if (!win.w) continue
-            const x0 = (LEAD + win.seg * SEG_W + win.x) * S - v.cam
+            const x0 = (LEAD + win.seg * SEG_W + win.x) * S + v.tx
             const x1 = x0 + win.w * S
-            const yb = (win.y + win.h) * S
-            const reach = 1 - clamp(Math.abs(x0 + (win.w * S) / 2 - w * v.focus) / (w * 0.9)) * 0.8
+            const yt = win.y * S + v.ty
+            const yb = (win.y + win.h) * S + v.ty
+            const yf = 905 * S + v.ty
+            const reach = 1 - clamp(Math.abs(x0 + (win.w * S) / 2 - w * 0.5) / (w * 0.9)) * 0.8
             const shift = (360 + (v.px - 0.5) * 80) * S
-            const g = ctx.createLinearGradient(0, win.y * S, 0, h)
+            const g = ctx.createLinearGradient(0, yt, 0, Math.max(yt + 1, yf))
             g.addColorStop(0, col(0.46 * reach, DAY))
             g.addColorStop(1, col(0.02, DAY))
             ctx.fillStyle = g
             ctx.beginPath()
-            ctx.moveTo(x0, win.y * S)
-            ctx.lineTo(x1, win.y * S)
+            ctx.moveTo(x0, yt)
+            ctx.lineTo(x1, yt)
             ctx.lineTo(x1, yb)
-            ctx.lineTo(x1 - shift * 0.85, 905 * S)
-            ctx.lineTo(x0 - shift * 1.1, 905 * S)
+            ctx.lineTo(x1 - shift * 0.85, yf)
+            ctx.lineTo(x0 - shift * 1.1, yf)
             ctx.lineTo(x0, yb)
             ctx.closePath()
             ctx.fill()
@@ -228,8 +230,8 @@ export default function RoomLight({ view, calm, host, watch }: { view: React.Mut
           }
           if (!v.dark && !a) {
             const win = WINDOWS[0]
-            const x0 = (LEAD + win.seg * SEG_W + win.x) * S - v.cam
-            if (x > x0 - 300 * S && x < x0 + win.w * S && y > win.y * S) a = 0.5 * clamp(1 - Math.abs(x - x0 - win.w * S / 2) / (w * 0.5))
+            const x0 = (LEAD + win.seg * SEG_W + win.x) * S + v.tx
+            if (x > x0 - 300 * S && x < x0 + win.w * S && y > win.y * S + v.ty) a = 0.5 * clamp(1 - Math.abs(x - x0 - win.w * S / 2) / (w * 0.5))
           }
           if (a < 0.03) continue
           ctx.fillStyle = v.dark ? col(a * 0.7) : col(a * 0.9, [255, 200, 120])

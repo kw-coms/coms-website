@@ -47,50 +47,113 @@ test.use({ serviceWorkers: 'block' })
 const spoken = (locator) => locator.evaluate((el) => { const walk = (n) => (n.nodeType === 3 ? n.textContent : n.nodeType === 1 && n.getAttribute('aria-hidden') !== 'true' ? [...n.childNodes].map(walk).join('') : ''); return walk(el) })
 
 
-test('room403 + scenes renders its own scroll home with a stage; compact keeps the compact one', async ({ page }) => {
+// The camera's transform as numbers: [scale, x, y].
+const camOf = (page) => page.evaluate(() => { const m = new DOMMatrix(getComputedStyle(document.querySelector('.rm-cam--front')).transform); return [m.a, m.e, m.f] })
+// Wait until the camera has stopped (two reads a moment apart agree).
+const rest = async (page) => {
+  let prev = ''
+  await expect.poll(async () => { const now = JSON.stringify(await camOf(page)); const same = now === prev; prev = now; return same }, { timeout: 15000, intervals: [300] }).toBe(true)
+}
+const goStation = async (page, n) => {
+  await page.locator(`.rm-map a[aria-label^="${n}."]`).dispatchEvent('click')
+  await rest(page)
+}
+
+test('room403 + scenes renders its own scroll home on a camera stage; compact keeps the compact one', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   await expect(page.locator('.rm-scroll h1')).toBeVisible()
   await expect(page.locator('.cine-root')).toHaveCount(0)
   await expect(page.locator('.rm-scroll')).toHaveAttribute('data-stage', 'on')
-  await expect(page.locator('.rm-stage')).toHaveAttribute('aria-hidden', 'true')
+  // One room: the drawing is decorative, the real content lives in the same world as a second layer, in reading order.
+  await expect(page.locator('.rm-cam[aria-hidden="true"] svg')).toHaveCount(1)
+  const order = await page.locator('.rm-cam--front > [data-st]').evaluateAll((els) => els.map((el) => el.id))
+  expect(order).toEqual(['rm-door', 'rm-now', 'rm-term', 'rm-works', 'rm-try', 'rm-learn', 'rm-join'])
+  await expect(page.locator('.rm-cam--front section[aria-labelledby]')).toHaveCount(6)
   const compact = await page.context().newPage()
   await setup(compact, { layout: 'compact' })
   await compact.goto('/')
   await expect(compact.locator('.rm-scroll')).toHaveCount(0)
 })
 
-test('the intro line and both buttons are there from the first frame; headings are whole when scrolling stops', async ({ page }) => {
+test('the intro line and both buttons are on screen from the first frame', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/', { waitUntil: 'commit' })
   await expect(page.locator('.rm-scroll')).toHaveAttribute('data-motion', 'on')
-  const first = await page.evaluate(() => [...document.querySelectorAll('.rm-opening h1 .rm-hline, .rm-opening .rm-actions')].map((el) => [getComputedStyle(el).animationName, getComputedStyle(el).opacity, getComputedStyle(el).clipPath]))
+  const first = await page.evaluate(() => [...document.querySelectorAll('.rm-st--door h1 .rm-hline, .rm-st--door .rm-actions')].map((el) => [getComputedStyle(el).animationName, getComputedStyle(el).opacity, getComputedStyle(el).clipPath]))
   expect(first.length).toBeGreaterThan(1)
   for (const [name, opacity, clip] of first) { expect(name).toBe('none'); expect(opacity).toBe('1'); expect(clip).toBe('none') }
-  await expect(page.getByRole('link', { name: /지원하기|모집 알림 받기/ }).first()).toBeVisible()
-  await expect(page.getByRole('link', { name: '활동 둘러보기' })).toBeVisible()
-  for (const id of ['rm-now', 'rm-term', 'rm-works', 'rm-try', 'rm-learn', 'rm-join']) {
-    await page.evaluate((x) => scrollTo(0, document.getElementById(x).getBoundingClientRect().top + scrollY - 80), id)
-    await expect.poll(() => page.evaluate((x) => { const h = document.querySelector(`#${x} h2`); const cs = getComputedStyle(h); const b = getComputedStyle(h.closest('.rm-st__body')); return `${cs.opacity}|${cs.clipPath}|${b.opacity}|${b.transform}` }, id)).toBe('1|none|1|none')
-  }
+  for (const name of ['지원하기', '활동 둘러보기']) await expect(page.getByRole('link', { name: new RegExp(name === '지원하기' ? '지원하기|모집 알림 받기' : name) }).first()).toBeInViewport({ ratio: 0.98 })
+  await expect(page.locator('.rm-st--door h1')).toBeInViewport({ ratio: 0.98 })
 })
 
-test('the camera follows the scroll, reversibly, and the plan lights the current station', async ({ page }) => {
+test('scrolling moves a camera through the room: sideways, with scale changes, reversibly; the plan follows and jumps', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   await expect(page.locator('.rm-scroll')).toHaveAttribute('data-motion', 'on')
-  const cam = () => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.rm-world')).transform).m41)
-  await page.evaluate(() => scrollTo(0, 0))
-  await expect.poll(cam).toBeLessThanOrEqual(0)
-  const start = await cam()
-  await page.evaluate(() => { const el = document.getElementById('rm-try'); scrollTo(0, el.getBoundingClientRect().top + scrollY) })
-  await expect.poll(cam).toBeLessThan(start - 3000)
-  await expect(page.locator('.rm-map a[aria-current]')).toHaveAttribute('aria-label', /직접 풀어 보기/)
-  await page.evaluate(() => scrollTo(0, 0))
-  await expect.poll(cam).toBeCloseTo(start, 0)
+  await rest(page)
+  const [s0, x0] = await camOf(page)
+  const seen = []
+  for (const n of [1, 2, 3, 4, 5, 6]) {
+    await goStation(page, n)
+    await expect(page.locator('.rm-map a[aria-current]')).toHaveAttribute('aria-label', new RegExp(`^${n}\\.`))
+    seen.push(await camOf(page))
+    // Each station's own heading (the judge's monitor on the way) is whole on screen where the camera rests.
+    if (n === 4) await expect(page.locator('.rm-monitor__bezel')).toBeInViewport({ ratio: 0.95 })
+    else await expect(page.locator(`.rm-cam--front [data-st="${n}"] h2`)).toBeInViewport({ ratio: 0.98 })
+  }
+  // Sideways travel: the view's centre moves right along the room at every stop. Scale changes: the push-in on the monitor is larger than the opening view.
+  const centre = ([scale, x]) => (720 - x) / scale
+  for (let i = 1; i < seen.length; i++) expect(centre(seen[i]), `centre at stop ${i + 1}`).toBeGreaterThan(centre(seen[i - 1]))
+  expect(seen[3][0]).toBeGreaterThan(s0 * 1.25)
+  expect(seen[0][0]).not.toBeCloseTo(seen[2][0], 2)
+  // Midway between two stops the view pulls back (scale dips under both ends).
+  await page.evaluate(() => { const t = document.querySelector('.rm-track'); scrollTo(0, t.getBoundingClientRect().top + scrollY + innerHeight * 2.2) })
+  await rest(page)
+  const mid = await camOf(page)
+  expect(mid[0]).toBeLessThan(Math.min(seen[0][0], seen[1][0]))
+  // Back to the door: the first view again, reversibly.
+  await page.locator('.rm-map__door').dispatchEvent('click')
+  await rest(page)
+  const [s1, x1] = await camOf(page)
+  expect(s1).toBeCloseTo(s0, 2)
+  expect(x1).toBeCloseTo(x0, 0)
+})
+
+test('a thing in the room leads to its station, and keyboard focus brings the view there', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.rm-scroll')).toHaveAttribute('data-motion', 'on')
+  await page.locator('.rm-go[data-go="rm-learn"] .rm-hit').dispatchEvent('click')
+  await expect(page.locator('.rm-scroll')).toHaveAttribute('data-station', 'rm-learn')
+  await rest(page)
+  await expect(page.locator('#rm-learn h2')).toBeInViewport({ ratio: 0.98 })
+  await page.locator('.rm-go[data-go="rm-term"] .rm-hit').dispatchEvent('click')
+  await expect(page.locator('.rm-scroll')).toHaveAttribute('data-station', 'rm-term')
+  await rest(page)
+  // Focus moves into a station that is off screen: the camera comes to it.
+  await page.locator('#rm-works a[href="/apps"]').focus()
+  await expect(page.locator('.rm-scroll')).toHaveAttribute('data-station', 'rm-works')
+  await rest(page)
+  await expect(page.locator('#rm-works h2')).toBeInViewport({ ratio: 0.98 })
+  await expect(page.locator('#rm-works a[href="/apps"]')).toBeInViewport({ ratio: 0.98 })
+})
+
+test('the stage is pinned for the whole route and lets go at the end; no sideways overflow', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1100, height: 800 })
+  await page.goto('/')
+  await expect(page.locator('.rm-scroll')).toHaveAttribute('data-stage', 'on')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+  await page.evaluate(() => scrollTo(0, document.querySelector('.rm-track').getBoundingClientRect().top + scrollY + innerHeight * 4))
+  await expect.poll(() => page.locator('.rm-stage').evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBe(0)
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await expect.poll(() => page.locator('.rm-stage').evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight)).toBe(true)
+  await expect(page.locator('footer').first()).toBeInViewport()
 })
 
 test('no sideways overflow at 390 and 1100, and nothing is hidden or pinned under reduced motion', async ({ page }) => {
@@ -102,6 +165,7 @@ test('no sideways overflow at 390 and 1100, and nothing is hidden or pinned unde
     await expect(page.locator('.rm-scroll h1')).toBeVisible()
     await expect(page.locator('.rm-scroll')).not.toHaveAttribute('data-motion', 'on')
     await expect(page.locator('.rm-stage')).toHaveCount(0)
+    await expect(page.locator('.rm-cam')).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `overflow at ${width}`).toBe(0)
     if (width === 390) await expect(page.locator('.rm-judge[data-compact] a[href^="/study/algorithms"]').first()).toBeAttached()
   }
@@ -130,13 +194,19 @@ test('the judge on the workstation loads on approach, waits for the visitor, the
   await expect(page.locator('.rm-judge__verdict[data-v="wa"]')).toBeVisible({ timeout: 20000 })
 })
 
-test('with motion allowed the judge runs itself once per visit', async ({ page }) => {
+test('on the stage the judge fills the view at a readable size and runs itself once per visit', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
-  await page.locator('#rm-try').scrollIntoViewIfNeeded()
-  await page.mouse.wheel(0, 200)
-  await expect(page.locator('.rm-judge__verdict[data-v="ac"]')).toBeVisible({ timeout: 25000 })
+  await expect(page.locator('.rm-scroll')).toHaveAttribute('data-motion', 'on')
+  await goStation(page, 4)
+  const box = await page.locator('.rm-monitor__bezel').boundingBox()
+  expect(box.width).toBeGreaterThan(1440 * 0.7)
+  expect(box.height).toBeGreaterThan(900 * 0.6)
+  const editor = page.getByRole('textbox', { name: /JavaScript 코드 편집기/ })
+  await expect(editor).toBeVisible()
+  expect(await editor.evaluate((el) => parseFloat(getComputedStyle(el).fontSize) * el.getBoundingClientRect().width / el.offsetWidth)).toBeGreaterThan(16)
+  await expect(page.locator('.rm-judge__verdict[data-v="ac"]')).toBeVisible({ timeout: 30000 })
 })
 
 test('every station shows real data: rows, works, the roadmap order and the figures', async ({ page }) => {
@@ -169,13 +239,13 @@ test('a guest without CTF data gets no invented figure', async ({ page }) => {
   await expect(page.locator('.rm-figures li', { hasText: 'CTF 문제' })).toHaveCount(0)
 })
 
-test('phone: one column, no stage or plan, two works and a short judge example with a way into the problem', async ({ page }) => {
+test('phone: one column, no camera or plan, two works and a short judge example with a way into the problem', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   await expect(page.locator('.rm-scroll h1')).toBeVisible()
   await expect(page.locator('.rm-stage')).toHaveCount(0)
-  await expect(page.locator('.rm-map')).toBeHidden()
+  await expect(page.locator('.rm-map')).toHaveCount(0)
   await expect(page.locator('#rm-works .rm-card')).toHaveCount(2)
   await expect(page.locator('.rm-judge__open').getByRole('link', { name: '문제 열기' })).toBeVisible()
   await expect(page.locator('.rm-case')).toHaveCount(0)

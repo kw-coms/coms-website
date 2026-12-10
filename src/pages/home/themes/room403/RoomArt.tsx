@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 // visitor needs is real text in the page; the few words drawn here are labels (room number, station names).
 // Coordinates are segment-local (0..1200 x 0..1000). Ceiling 0-70, rail 70-84, wall to 800, baseboard 800-822, floor below.
 
-import { SEG_COUNT, SEG_W, LEAD, WORLD_W, LAMPS } from './roomGeometry'
+import { SEG_W, LEAD, WORLD_W, WORLD_H, LAMPS, SCREENS, segX } from './roomGeometry'
 
 const hash = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s) }
 
@@ -82,6 +82,16 @@ const scribble = (x: number, y: number, w: number, seed: number) => {
   return d
 }
 
+/** A thing in the room that can be clicked to go there. Invisible until hovered, when it shows where it leads. The page binds the click. */
+function Go({ to, x, y, w, h, label }: { to: string; x: number; y: number; w: number; h: number; label: string }) {
+  return (
+    <g className="rm-go" data-go={to}>
+      <rect x={x} y={y} width={w} height={h} className="rm-hit" />
+      <text x={x + w / 2} y={y + h + 34} textAnchor="middle" className="rm-hint">{label}</text>
+    </g>
+  )
+}
+
 // ---------------------------------------------------------------- 0 door
 function Door() {
   return (
@@ -115,9 +125,9 @@ function Door() {
       <text x="1025" y="438" textAnchor="middle" className="rm-plate2">COM’s</text>
       <rect x="930" y="500" width="22" height="34" className="rm-obj rm-l2" />
       <circle cx="941" cy="517" r="6" className="rm-l3 rm-nofill" />
-      <Leader d="M1025 346 V270 H1090" ex={1025} ey={346} />
-      <Note x={1100} y={276}>방 번호판</Note>
-      <path d="M0 560 V800" className="rm-l3" />
+      <Leader d="M1025 346 V292" ex={1025} ey={346} />
+      <Note x={1025} y={278} anchor="middle">방 번호판</Note>
+      <Go to="rm-now" x={620} y={150} w={280} h={650} label="안으로 들어가기" />
     </g>
   )
 }
@@ -136,20 +146,9 @@ function Whiteboard() {
       <rect x="196" y="600" width="818" height="20" className="rm-obj rm-l" />
       {[300, 332, 364].map((x, k) => <rect key={x} x={x} y={603} width={26} height={9} rx="3" className={k === 1 ? 'rm-acfill' : 'rm-obj rm-l2'} />)}
       <rect x="470" y="602" width="46" height="13" rx="2" className="rm-obj rm-l2" />
-      <path d="M610 208 V588" className="rm-l3" strokeDasharray="4 6" />
-      <path d={scribble(250, 250, 300, 3)} className="rm-l2" />
-      <path d={scribble(250, 290, 250, 8)} className="rm-l2" />
-      <path d={scribble(250, 330, 280, 13)} className="rm-l2" />
-      <path d={scribble(250, 400, 200, 21)} className="rm-l2" />
-      <path d={scribble(250, 440, 260, 34)} className="rm-l2" />
-      <path d={scribble(640, 250, 300, 40)} className="rm-l2" />
-      <path d={scribble(640, 290, 180, 44)} className="rm-l2" />
-      <rect x="650" y="350" width="150" height="110" transform="rotate(-3 725 405)" className="rm-note-paper" />
-      <rect x="820" y="370" width="120" height="104" transform="rotate(2.5 880 422)" className="rm-note-paper" />
-      <path d={scribble(668, 384, 110, 52)} className="rm-l2" transform="rotate(-3 725 405)" />
-      <path d={scribble(668, 412, 80, 61)} className="rm-l2" transform="rotate(-3 725 405)" />
-      <path d="M270 520 q60 -50 120 -8 t110 -6 t120 4 t110 -4" pathLength={1} className="rm-ac rm-marker" />
-      <circle cx="725" cy="360" r="5" className="rm-acfill" /><circle cx="880" cy="380" r="5" className="rm-acfill" />
+      <path d="M236 586 q60 -10 120 -3 t110 2 t120 -2 t110 3" pathLength={1} className="rm-ac rm-marker" />
+      <path d={scribble(630, 556, 200, 91)} className="rm-l3" />
+      <path d={scribble(236, 560, 150, 92)} className="rm-l3" />
       <g>
         <circle cx="1100" cy="190" r="48" className="rm-obj rm-l" />
         <circle cx="1100" cy="190" r="40" className="rm-l3 rm-nofill" />
@@ -159,6 +158,7 @@ function Whiteboard() {
       </g>
       <Leader d="M900 196 V150 H800" ex={900} ey={196} />
       <Note x={790} y={156} anchor="end">화이트보드</Note>
+      <Go to="rm-now" x={196} y={196} w={818} h={424} label="지금" />
     </g>
   )
 }
@@ -199,7 +199,6 @@ function LongDesk() {
       <rect x="820" y="590" width="240" height="210" className="rm-obj rm-l2" />
       {[600, 660, 720].map((y) => <g key={y}><rect x="832" y={y} width="216" height="52" className="rm-l3 rm-nofill" /><line x1="906" y1={y + 26} x2="974" y2={y + 26} className="rm-l" /></g>)}
       <path d="M270 560 V500 Q270 430 320 430 H370 Q420 430 420 500 V560" className="rm-obj rm-l" />
-      <path d="M690 560 V500 Q690 430 740 430 H790 Q840 430 840 500 V560" className="rm-obj rm-l" transform="translate(-470 0)" opacity="0" />
       <Laptop x={170} w={190} />
       <Laptop x={470} w={190} />
       <rect x="400" y="518" width="30" height="40" rx="3" className="rm-obj rm-l2" /><path d="M430 530 q14 0 14 12 t-14 12" className="rm-l2" />
@@ -210,27 +209,29 @@ function LongDesk() {
         <path d="M900 320 L970 322 L950 360 L920 354Z" className="rm-obj rm-l" />
       </g>
       <path d="M130 800 L100 830 M1070 800 L1100 830" className="rm-l3" />
-      <Pendant x={330} y={190} />
+      <g>
+        <rect x="124" y="124" width="480" height="270" className="rm-paper rm-l" />
+        <path d="M150 168 H300 M150 214 H570 M150 254 H570 M150 294 H570 M150 334 H570" className="rm-l3" />
+        <circle cx="364" cy="124" r="6" className="rm-acfill" />
+      </g>
+      <Pendant x={684} y={186} />
       <ellipse cx="620" cy="868" rx="470" ry="20" fill="var(--rm-shadow)" opacity="0.5" />
-      <Leader d="M600 440 V380 H520" ex={600} ey={440} />
-      <Note x={510} y={386} anchor="end">공용 책상</Note>
+      <Leader d="M140 700 H80 V730" ex={140} ey={700} />
+      <Note x={24} y={760}>공용 책상</Note>
+      <Go to="rm-term" x={100} y={430} w={1000} h={370} label="이번 학기" />
     </g>
   )
 }
 
 // ---------------------------------------------------------------- 3 monitors
-function Screen({ x, y, w, h, seed }: { x: number; y: number; w: number; h: number; seed: number }) {
-  const rows = Array.from({ length: 4 }, (_, k) => k)
+function Screen({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
   return (
     <g>
       <rect x={x} y={y} width={w} height={h} rx="8" className="rm-obj rm-l" />
       <rect x={x + 12} y={y + 12} width={w - 24} height={h - 24} className="rm-screen" />
       <rect x={x + 12} y={y + 12} width={w - 24} height="22" className="rm-l3 rm-nofill" />
       {[0, 1, 2].map((k) => <circle key={k} cx={x + 26 + k * 14} cy={y + 23} r="3.4" className="rm-l3 rm-nofill" />)}
-      {rows.map((k) => <rect key={k} x={x + 26} y={y + 52 + k * 26} width={(w - 120) * (0.4 + hash(seed + k) * 0.55)} height="9" rx="2" className="rm-l2 rm-nofill" />)}
-      <rect x={x + w - 96} y={y + 48} width="70" height={h - 100} className="rm-l3 rm-nofill" />
-      <path d={`M${x + w - 90} ${y + h - 70} l14 -18 l14 8 l16 -26 l14 12 l12 -10`} className="rm-ac rm-ink" pathLength={1} />
-      <rect x={x + 26} y={y + h - 42} width="9" height="14" className="rm-acfill rm-cursor" />
+
     </g>
   )
 }
@@ -238,22 +239,20 @@ function Monitors() {
   return (
     <g>
       <Frame i={3} />
-      <rect x="90" y="650" width="1020" height="22" className="rm-obj rm-l" />
-      <rect x="90" y="650" width="1020" height="22" fill="url(#rm-hatch2)" opacity="0.4" />
-      {[160, 600, 1040].map((x) => <path key={x} d={`M${x} 672 V730 H${x + 30}`} className="rm-l2" />)}
-      <Screen x={110} y={300} w={320} h={220} seed={4} />
-      <Screen x={470} y={250} w={330} h={250} seed={9} />
-      <Screen x={840} y={310} w={260} h={190} seed={15} />
-      {[270, 635, 970].map((x, k) => <g key={x}><path d={`M${x - 14} 650 L${x - 24} ${[520, 500, 500][k]} H${x + 24} L${x + 14} 650Z`} className="rm-obj rm-l2" /><rect x={x - 54} y="638" width="108" height="12" className="rm-obj rm-l" /></g>)}
-      <path d="M180 672 q-6 70 20 90 M760 672 q6 60 -14 100" className="rm-l3" />
+      <rect x="40" y="650" width="1120" height="22" className="rm-obj rm-l" />
+      <rect x="40" y="650" width="1120" height="22" fill="url(#rm-hatch2)" opacity="0.4" />
+      {[110, 600, 1090].map((x) => <path key={x} d={`M${x} 672 V730 H${x + 30}`} className="rm-l2" />)}
+      {SCREENS.map((sc, k) => <Screen key={k} x={sc.x - segX(3, 0)} y={sc.y} w={sc.w} h={sc.h} />)}
+      {SCREENS.map((sc, k) => {
+        const x = sc.x - segX(3, 0) + sc.w / 2
+        return <g key={k}><path d={`M${x - 16} 650 L${x - 26} ${sc.y + sc.h} H${x + 26} L${x + 16} 650Z`} className="rm-obj rm-l2" /><rect x={x - 58} y="638" width="116" height="12" className="rm-obj rm-l" /></g>
+      })}
+      <path d="M160 672 q-6 70 20 90 M760 672 q6 60 -14 100" className="rm-l3" />
       <g>
-        <path d="M1050 650 L1040 590 H1100 L1090 650Z" className="rm-obj rm-l" />
-        <path d="M1070 590 q-34 -40 -50 -70 M1070 590 q4 -60 -4 -100 M1070 590 q36 -30 54 -64" className="rm-l" />
+        <path d="M1130 650 L1120 590 H1180 L1170 650Z" className="rm-obj rm-l" />
+        <path d="M1150 590 q-34 -40 -50 -70 M1150 590 q4 -60 -4 -100" className="rm-l" />
       </g>
-      <rect x="110" y="610" width="130" height="40" className="rm-obj rm-l2" /><circle cx="130" cy="630" r="4" className="rm-acfill" />
-      <rect x="116" y="800" width="980" height="0" />
-      <Leader d="M620 250 V196 H720" ex={620} ey={250} />
-      <Note x={730} y={202}>부원 작품</Note>
+      <Go to="rm-works" x={40} y={238} w={1120} h={434} label="부원 작품" />
     </g>
   )
 }
@@ -266,18 +265,26 @@ function Workstation() {
       <rect x="40" y="680" width="1120" height="28" className="rm-obj rm-l" />
       <rect x="40" y="680" width="1120" height="28" fill="url(#rm-hatch2)" opacity="0.4" />
       <path d="M90 708 V800 M1110 708 V800" className="rm-l" />
-      <rect x="110" y="730" width="980" height="0" />
-      <g className="rm-armlamp">
-        <rect x="1010" y="664" width="90" height="16" className="rm-obj rm-l" />
-        <path d="M1055 664 L1090 440 L860 270" className="rm-l" />
-        <circle cx="1090" cy="440" r="7" className="rm-obj rm-l2" /><circle cx="860" cy="270" r="7" className="rm-obj rm-l2" />
-        <path d="M898 232 L780 262 L820 318 L924 286Z" className="rm-obj rm-l" />
-        <ellipse cx="858" cy="300" rx="38" ry="9" className="rm-bulb" transform="rotate(-14 858 300)" />
+      <g>
+        <rect x="330" y="150" width="740" height="440" rx="10" className="rm-obj rm-l" />
+        <rect x="346" y="166" width="708" height="408" className="rm-screen" />
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => <rect key={k} x="372" y={198 + k * 36} width={120 + hash(k + 40) * 260} height="10" rx="2" className="rm-l2 rm-nofill" />)}
+        <rect x="372" y="498" width="10" height="16" className="rm-acfill rm-cursor" />
+        <rect x="870" y="198" width="150" height="360" className="rm-l3 rm-nofill" />
+        <path d="M660 590 L650 648 H750 L740 590Z" className="rm-obj rm-l2" />
+        <rect x="610" y="648" width="180" height="14" className="rm-obj rm-l" />
       </g>
-      <rect x="130" y="620" width="70" height="60" className="rm-obj rm-l2" /><path d="M200 640 q22 0 22 20 t-22 20" className="rm-l2" />
-      <Leader d="M780 262 H690" ex={780} ey={262} />
-      <Note x={680} y={268} anchor="end">작업등</Note>
+      <g className="rm-armlamp">
+        <rect x="1100" y="664" width="90" height="16" className="rm-obj rm-l" />
+        <path d="M1146 664 L1162 440 L1130 300" className="rm-l" />
+        <circle cx="1162" cy="440" r="7" className="rm-obj rm-l2" /><circle cx="1130" cy="300" r="7" className="rm-obj rm-l2" />
+        <path d="M1166 236 L1090 262 L1118 318 L1190 292Z" className="rm-obj rm-l" />
+        <ellipse cx="1136" cy="306" rx="30" ry="8" className="rm-bulb" transform="rotate(-18 1136 306)" />
+      </g>
+      <rect x="90" y="620" width="70" height="60" className="rm-obj rm-l2" /><path d="M160 640 q22 0 22 20 t-22 20" className="rm-l2" />
+      <Leader d="M1190 292 H1196" ex={1190} ey={292} />
       <ellipse cx="600" cy="870" rx="520" ry="20" fill="var(--rm-shadow)" opacity="0.5" />
+      <Go to="rm-try" x={40} y={96} w={1060} h={612} label="직접 풀어 보기" />
     </g>
   )
 }
@@ -287,13 +294,13 @@ function Bookcase() {
   const shelves = [196, 316, 436, 556, 676]
   const books: ReactNode[] = []
   shelves.forEach((top, s) => {
-    let x = 144
+    let x = 944
     let k = 0
-    while (x < 1040) {
+    while (x < 1140) {
       const w = 16 + Math.floor(hash(s * 50 + k) * 26)
       const h = 70 + Math.floor(hash(s * 90 + k + 3) * 40)
       const lean = hash(s * 31 + k) > 0.93
-      if (x + w > 1052) break
+      if (x + w > 1152) break
       books.push(
         <g key={`${s}-${k}`} transform={lean ? `rotate(-9 ${x} ${top + 116})` : undefined}>
           <rect x={x} y={top + 116 - h} width={w} height={h} className="rm-obj rm-l2" />
@@ -309,17 +316,20 @@ function Bookcase() {
   return (
     <g>
       <Frame i={5} />
-      <rect x="110" y="170" width="950" height="636" className="rm-obj rm-l" />
-      <rect x="126" y="186" width="918" height="604" className="rm-room2" />
-      {shelves.map((t) => <rect key={t} x="126" y={t + 116} width="918" height="10" className="rm-obj rm-l2" />)}
+      <g>
+        <rect x="150" y="140" width="680" height="500" className="rm-paper rm-l" />
+        <path d="M180 190 H420 M180 250 H800 M180 310 H800 M180 370 H800 M180 430 H800 M180 490 H800" className="rm-l3" />
+        <circle cx="490" cy="140" r="6" className="rm-acfill" />
+      </g>
+      <rect x="920" y="170" width="250" height="636" className="rm-obj rm-l" />
+      <rect x="936" y="186" width="218" height="604" className="rm-room2" />
+      {shelves.map((t) => <rect key={t} x="936" y={t + 116} width="218" height="10" className="rm-obj rm-l2" />)}
       {books}
-      <path d="M1080 800 V170 L1110 170 V800" className="rm-l3" />
-      <rect x="1090" y="620" width="90" height="180" className="rm-obj rm-l2" />
-      <circle cx="1135" cy="610" r="30" className="rm-obj rm-l2" /><path d="M1135 580 V640 M1105 610 H1165" className="rm-l3" />
-      <Pendant x={600} y={170} />
-      <Leader d="M110 400 H60 V320" ex={110} ey={400} />
-      <Note x={30} y={310}>서가</Note>
-      <ellipse cx="600" cy="868" rx="500" ry="20" fill="var(--rm-shadow)" opacity="0.5" />
+      <Pendant x={1045} y={150} />
+      <Leader d="M920 400 H890 V330" ex={920} ey={400} />
+      <Note x={880} y={320} anchor="end">서가</Note>
+      <ellipse cx="600" cy="868" rx="560" ry="20" fill="var(--rm-shadow)" opacity="0.5" />
+      <Go to="rm-learn" x={920} y={170} w={250} h={636} label="배울 것" />
     </g>
   )
 }
@@ -329,31 +339,25 @@ function Exit() {
   return (
     <g>
       <Frame i={6} />
-      <rect x="500" y="170" width="280" height="630" className="rm-obj rm-l" />
-      <rect x="520" y="190" width="240" height="610" className="rm-out" />
+      <rect x="300" y="170" width="280" height="630" className="rm-obj rm-l" />
+      <rect x="320" y="190" width="240" height="610" className="rm-out" />
       <g className="rm-leaf2">
-        <path d="M520 190 L650 214 V780 L520 800Z" className="rm-obj rm-l" />
-        <path d="M545 250 L626 266 V410 L545 400Z" className="rm-glass rm-lit rm-l2" />
-        <circle cx="632" cy="520" r="8" className="rm-obj rm-l" />
+        <path d="M320 190 L450 214 V780 L320 800Z" className="rm-obj rm-l" />
+        <path d="M345 250 L426 266 V410 L345 400Z" className="rm-glass rm-lit rm-l2" />
+        <circle cx="432" cy="520" r="8" className="rm-obj rm-l" />
       </g>
-      <path d="M650 800 L770 800 L860 1000 L560 1000Z" fill="url(#rm-spill)" opacity="0.7" />
-      <rect x="500" y="110" width="280" height="44" className="rm-obj rm-l" />
-      <text x="640" y="140" textAnchor="middle" className="rm-exit">EXIT</text>
+      <path d="M450 800 L570 800 L660 1000 L360 1000Z" fill="url(#rm-spill)" opacity="0.7" />
+      <rect x="300" y="110" width="280" height="44" className="rm-obj rm-l" />
+      <text x="440" y="140" textAnchor="middle" className="rm-exit">EXIT</text>
       <g>
-        <rect x="860" y="230" width="290" height="400" transform="rotate(1.2 1005 430)" className="rm-paper rm-l" />
-        <g transform="rotate(1.2 1005 430)">
-          <rect x="884" y="254" width="242" height="34" className="rm-l3 rm-nofill" />
-          {Array.from({ length: 9 }, (_, k) => <line key={k} x1="884" y1={322 + k * 34} x2="1126" y2={322 + k * 34} className="rm-l3" />)}
-          <line x1="980" y1="296" x2="980" y2="600" className="rm-l3" />
-          {[0, 1, 2, 3, 4].map((k) => <path key={k} d={scribble(992, 316 + k * 34, 60 + hash(k + 70) * 80, 80 + k)} className="rm-l2" />)}
-          {[0, 1, 2].map((k) => <path key={k} d={`M892 ${320 + k * 34} l8 8 l14 -16`} className="rm-ac rm-ink" pathLength={1} />)}
+        <rect x="790" y="96" width="390" height="560" transform="rotate(0.8 985 376)" className="rm-paper rm-l" />
+        <g transform="rotate(0.8 985 376)">
+          {Array.from({ length: 6 }, (_, k) => <line key={k} x1="820" y1={470 + k * 34} x2="1150" y2={470 + k * 34} className="rm-l3" />)}
+          {[0, 1].map((k) => <path key={k} d={`M820 ${462 + k * 34} l8 8 l14 -16`} className="rm-ac rm-ink" pathLength={1} />)}
         </g>
-        <circle cx="1005" cy="238" r="6" className="rm-acfill" />
-        <path d="M1130 600 q40 40 10 90 l-6 -4" className="rm-l2" />
-        <rect x="1128" y="590" width="10" height="46" rx="3" transform="rotate(-18 1133 612)" className="rm-obj rm-l2" />
+        <circle cx="980" cy="98" r="6" className="rm-acfill" />
       </g>
-      <rect x="300" y="540" width="160" height="260" className="rm-l3 rm-nofill" />
-      <Leader d="M780 300 H850" ex={780} ey={300} />
+      <Go to="rm-join" x={790} y={96} w={390} h={560} label="함께하려면" />
     </g>
   )
 }
@@ -363,7 +367,7 @@ const SEGMENTS = [Door, Whiteboard, LongDesk, Monitors, Workstation, Bookcase, E
 /** The whole strip: seven segments side by side. `seen` marks the segments whose orange lines have inked in. */
 export function RoomWorld({ seen }: { seen: boolean[] }) {
   return (
-    <svg className="rm-art" viewBox={`0 0 ${WORLD_W} 1000`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <svg className="rm-art" viewBox={`0 0 ${WORLD_W} ${WORLD_H}`} aria-hidden="true" focusable="false">
       <Defs />
       <g transform={`translate(${LEAD - SEG_W} 0)`}><Frame i={7} /></g>
       {SEGMENTS.map((Seg, i) => <g key={i} className={`rm-seg rm-seg${i}${seen[i] ? ' is-in' : ''}`} transform={`translate(${LEAD + i * SEG_W} 0)`}><Seg /></g>)}
