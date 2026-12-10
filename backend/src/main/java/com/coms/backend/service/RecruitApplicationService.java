@@ -270,14 +270,15 @@ public class RecruitApplicationService {
         eligibleMemberService.ensureStudentIdNotTakenByOtherName(application.getStudentId(), application.getName());
         String generation = String.valueOf(Year.now(clock).getValue() - FIRST_GENERATION_YEAR);
         // 리크루팅 합격자는 가입하면 준회원(ASSOCIATE)으로 시작한다. 정회원 승격은 관리자 수기 처리.
-        eligibleMemberService.addSingle(
+        // 지원서 이메일이 명부 이메일이 되어, 그 이메일로 가입하면 회장 승인 없이 바로 계정이 생긴다.
+        eligibleMemberService.addAcceptedRecruit(
                 application.getStudentId(),
                 application.getName(),
                 generation,
                 application.getPhone(),
                 application.getDepartment(),
-                com.coms.backend.domain.Member.Role.ASSOCIATE,
-                true
+                application.getEmail(),
+                com.coms.backend.domain.Member.Role.ASSOCIATE
         );
 
         RecruitPromotionLog log = new RecruitPromotionLog();

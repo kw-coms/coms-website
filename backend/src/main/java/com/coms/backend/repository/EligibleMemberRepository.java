@@ -27,6 +27,13 @@ public interface EligibleMemberRepository extends JpaRepository<EligibleMember, 
     @Query("select member from EligibleMember member where member.id = :id")
     Optional<EligibleMember> findByIdForUpdate(@Param("id") long id);
 
+    // A row without a 학번 counts as another row.
+    @Query("""
+            select count(member) > 0 from EligibleMember member
+            where lower(member.email) = lower(:email) and (member.studentId is null or member.studentId <> :studentId)
+            """)
+    boolean emailUsedByAnotherRow(@Param("email") String email, @Param("studentId") String studentId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<EligibleMember> findAllByNameAndAdmissionYear(String name, Integer admissionYear);
 

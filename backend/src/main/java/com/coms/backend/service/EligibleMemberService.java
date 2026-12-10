@@ -105,6 +105,40 @@ public class EligibleMemberService {
         addSingle(studentId, name, generation, phone, department, null, initialRole, keepExistingDepartment, null);
     }
 
+    /**
+     * 리크루팅 합격자를 명부로 옮긴다. 지원서 이메일도 명부 이메일로 넣어, 합격자가 그 이메일로
+     * 가입하면 회장 승인 없이 바로 계정이 생긴다. 다만 명부 행에 이미 이메일이 있거나, 다른 명부
+     * 행이나 회원이 같은 주소를 쓰거나, 가입에 쓸 수 없는 주소(형식 오류, ASCII 밖 글자)면 넣지 않는다.
+     * 그런 주소가 명부에 들어가면 그 사람은 그 주소로만 가입할 수 있는데 그 주소로는 가입할 수 없다.
+     */
+    public void addAcceptedRecruit(String studentId, String name, String generation, String phone,
+                                   String department, String email, Member.Role initialRole) {
+        addSingle(studentId, name, generation, phone, department, unclaimedRosterEmail(studentId, email),
+                initialRole, true, null);
+    }
+
+    private String unclaimedRosterEmail(String studentId, String email) {
+        String candidate;
+        try {
+            candidate = normalizeEmail(email);
+        } catch (ResponseStatusException invalid) {
+            return null;
+        }
+        if (candidate == null || !candidate.chars().allMatch(ch -> ch < 0x80)) {
+            return null;
+        }
+        String normalizedStudentId = normalize(studentId);
+        boolean rowHasEmail = eligibleMemberRepository.findByStudentId(normalizedStudentId)
+                .map(EligibleMember::getEmail)
+                .filter(existing -> !existing.isBlank())
+                .isPresent();
+        if (rowHasEmail || memberRepository.findByEmailIgnoreCase(candidate).isPresent()
+                || eligibleMemberRepository.emailUsedByAnotherRow(candidate, normalizedStudentId)) {
+            return null;
+        }
+        return candidate;
+    }
+
     private void addSingle(String studentId, String name, String generation, String phone,
                            String department, String email, Member.Role initialRole, boolean keepExistingDepartment,
                            String officerHistory) {
