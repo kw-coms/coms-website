@@ -123,3 +123,14 @@ test('a reloaded tab still requires fresh login after missing a remote logout ev
     else delete globalThis.sessionStorage
   }
 })
+
+test('a tab fenced by the same account logging in elsewhere can adopt the session again before logout', () => {
+  first.setMemberSessionOwner('stale', true)
+  second.setMemberSessionOwner('stale', true)
+  assert.equal(first.isMemberSessionCurrent('stale'), false, 'the other tab\'s fresh login ended this tab')
+  assert.equal(first.beginMemberLogout(), false, 'so its logout would be refused')
+  first.setMemberSessionOwner('stale', true)
+  assert.equal(first.isMemberSessionCurrent('stale'), true)
+  assert.equal(first.beginMemberLogout(), true, 'after adopting again the logout can start')
+  first.cancelMemberLogout()
+})

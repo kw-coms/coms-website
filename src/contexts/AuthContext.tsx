@@ -221,6 +221,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const logout = useCallback(async () => {
     const owner = userRef.current?.studentId
+    // The same account signing in again in another tab fences this one (ended, and a reload keeps it ended).
+    // The cookies are shared, so this tab still shows the member as signed in: adopt the session again so
+    // the logout below can run instead of silently doing nothing. A logout already in flight is left alone.
+    if (owner != null && !isMemberSessionCurrent(owner)) setMemberSessionOwner(owner, true)
     if (!isMemberSessionCurrent(owner)) return false
     if (!beginMemberLogout()) {
       showToast({ message: '로그아웃 상태를 동기화하지 못했습니다. 잠시 후 다시 시도해주세요.', tone: 'error' })
