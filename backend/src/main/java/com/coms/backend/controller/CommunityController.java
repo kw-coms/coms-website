@@ -43,7 +43,10 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.util.HtmlUtils;
 
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 
+import java.util.HexFormat;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -62,10 +65,16 @@ public class CommunityController {
     // lets the browser keep the bytes but forces a request, so the auth check always runs.
     private static final CacheControl MEMBER_BLOB = CacheControl.noCache().cachePrivate();
 
-    // Blob bytes never change under one URL, so the stored name (new per upload) is a stable ETag. Call this
-    // only after the permission check: a caller without access never reaches it and so never sees a 304.
+    // Blob bytes never change under one URL, so the stored name (new per upload) identifies them. Only its SHA-256
+    // goes out: the name may end in the uploader's own filename, and Hangul or quotes are not valid in a header.
+    // Call this only after the permission check: a caller without access never reaches it and so never sees a 304.
     private static boolean notModified(WebRequest request, String storedName) {
-        return request.checkNotModified("\"" + storedName + "\"");
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(String.valueOf(storedName).getBytes(StandardCharsets.UTF_8));
+            return request.checkNotModified("\"" + HexFormat.of().formatHex(digest) + "\"");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is unavailable", e);
+        }
     }
 
     private final CommunityService communityService;
