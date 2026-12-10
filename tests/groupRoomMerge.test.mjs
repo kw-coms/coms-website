@@ -30,3 +30,15 @@ test('history pages keep their own tombstones as rows', () => {
   const cache = mergeMessages([], [gone(3), text(4)], new Set(), true)
   assert.deepEqual(cache.map((m) => [m.id, m.deleted]), [[3, true], [4, false]])
 })
+
+test('a late message turned into a deleted row keeps no author at all', () => {
+  const tombs = new Set()
+  let cache = mergeMessages([], [gone(7)], tombs, false)
+  cache = mergeMessages(cache, [{ ...text(7), authorGeneration: '60' }], tombs, true)
+  const row = cache.find((m) => m.id === 7)
+  assert.equal(row.deleted, true)
+  assert.equal(row.body, null)
+  assert.equal(row.authorName, null)
+  assert.equal(row.authorProfileId, null)
+  assert.equal(row.authorGeneration, null)
+})

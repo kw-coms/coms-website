@@ -168,7 +168,7 @@ export function ChatPanel({ group, onRead }: { group: GroupView; onRead: () => v
     mutationFn: (id: number) => deleteGroupMessage(group.id, id),
     onSuccess: (_, id) => {
       tombs.current.add(id)
-      client.setQueryData<GroupMessage[]>(key, previous => (previous ?? []).map(item => item.id === id ? { ...item, deleted: true, body: null, authorName: null, authorStudentId: null } : item))
+      client.setQueryData<GroupMessage[]>(key, previous => (previous ?? []).map(item => item.id === id ? { ...item, deleted: true, body: null, authorName: null, authorProfileId: null, authorGeneration: null } : item))
     },
     onError: cause => setError(errorText(cause)),
   })
@@ -196,7 +196,7 @@ export function ChatPanel({ group, onRead }: { group: GroupView; onRead: () => v
       {query.isError && !lost && items.length === 0 && <ErrorState title="대화를 불러오지 못했습니다." onRetry={() => void query.refetch()} />}
       {query.isSuccess && !lost && items.length === 0 && <p>아직 대화가 없습니다. 첫 메시지를 보내 보세요.</p>}
       {items.map(message => <div key={message.id} className={`group-chat-message${message.authorProfileId === user?.profileId ? ' is-mine' : ''}`}>
-        <div className="group-chat-meta"><strong><MemberLink profileId={message.authorProfileId} name={message.authorName ?? ''} generation={message.authorGeneration} /></strong><span>{when(message.createdAt)}</span>
+        <div className="group-chat-meta">{!message.deleted && <strong><MemberLink profileId={message.authorProfileId} name={message.authorName ?? ''} generation={message.authorGeneration} /></strong>}<span>{when(message.createdAt)}</span>
           {!message.deleted && !ended && (message.authorProfileId === user?.profileId || group.manager) &&
             <button type="button" className="group-chat-delete" disabled={remove.isPending} onClick={() => remove.mutate(message.id)} aria-label={`${message.authorName}의 메시지 삭제`}>삭제</button>}
         </div>
