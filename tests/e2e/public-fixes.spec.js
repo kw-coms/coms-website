@@ -113,6 +113,7 @@ test.describe('404 page (item 4)', () => {
     await page.goto('/no-such-page')
     await expect(page.getByRole('heading', { name: '페이지를 찾을 수 없어요' })).toBeVisible()
     await expect(page.locator('meta[name="robots"][content="noindex"]')).toHaveCount(1)
+    await expect(page).toHaveTitle(/페이지를 찾을 수 없음/)
     const steps = page.getByRole('navigation', { name: '이런 페이지는 어때요' })
     for (const group of ['동아리', '배움', '멤버', '도구']) await expect(steps.getByText(group, { exact: true })).toBeVisible()
     await expect(steps.getByRole('link', { name: '소개' })).toHaveAttribute('href', '/about')
@@ -122,6 +123,7 @@ test.describe('404 page (item 4)', () => {
     await steps.getByRole('link', { name: '소개' }).click()
     await expect(page).toHaveURL(/\/about$/)
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
+    await expect(page).not.toHaveTitle(/페이지를 찾을 수 없음/)
   })
 
 })
