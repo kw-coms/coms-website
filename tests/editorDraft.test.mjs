@@ -57,6 +57,15 @@ const multi = { keys: ['kwcoms-draft:v1:a:post:new', 'kwcoms-draft:v1:a:notice:3
 clearMemberDrafts('a', multi)
 assert.deepEqual(multi.keys, ['kwcoms-draft:v1:b:post:new', 'other'])
 
+// It also removes that member's playground code (local) and problem question drafts (this tab's session),
+// leaving guests' and other members' keys, including an id that merely starts with the same digits.
+const listable = (keys) => ({ keys, removeItem(k) { this.keys = this.keys.filter((x) => x !== k) }, get length() { return this.keys.length }, key(i) { return this.keys[i] ?? null }, getItem: () => null, setItem() {} })
+const local = listable(['coms-study-playground:a:basics:0-x', 'coms-study-playground:guest:basics:0-x', 'coms-study-playground:ab:basics:0-x', 'coms-study-exercises:v1:a'])
+const session = listable(['coms-question-draft:a:12', 'coms-question-draft:a:ctf:3', 'coms-question-draft:guest:12', 'coms-question-draft:b:12', 'coms-question-draft:ab:12'])
+clearMemberDrafts('a', local, session)
+assert.deepEqual(local.keys, ['coms-study-playground:guest:basics:0-x', 'coms-study-playground:ab:basics:0-x', 'coms-study-exercises:v1:a'])
+assert.deepEqual(session.keys, ['coms-question-draft:guest:12', 'coms-question-draft:b:12', 'coms-question-draft:ab:12'])
+
 // A pending or completed logout must fence off late writes from the old editor.
 setMemberSessionOwner('a')
 const memberStore = store()
