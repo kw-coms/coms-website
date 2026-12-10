@@ -391,7 +391,8 @@ public class StudyGroupService {
         return new Card(group.getId(), group.getName(), tags(group.getTopicTags()), group.getSchedule(),
                 leaderName, group.getStatus(), signedIn ? interests.countByGroupId(group.getId()) : null,
                 group.getKind(), unread, group.getJoinMode(), group.getLevel(), group.isHidden(),
-                MemberGenerations.pid(leaders, leaderId), MemberGenerations.gen(leaders, leaderId));
+                // identity of the leader only for signed-in viewers: guests got the leader's name and nothing more on main
+                signedIn ? MemberGenerations.pid(leaders, leaderId) : null, signedIn ? MemberGenerations.gen(leaders, leaderId) : null);
     }
 
     private void applyWrite(StudyGroup group, Write write) {

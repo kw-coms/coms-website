@@ -64,7 +64,9 @@ public class ClubProjectSocialService {
     public List<ClubProjectCommentResponse> listComments(Long projectId, String studentId, boolean manager) {
         requireProject(projectId);
         List<ClubProjectComment> rows = comments.findByClubProjectIdOrderByCreatedAtAscIdAsc(projectId);
-        Map<String, MemberGenerations.Person> people = generations.of(rows.stream().map(ClubProjectComment::getStudentId).toList());
+        // Guests read the comments as on main (a name only); profile id and 기수 go to signed-in viewers.
+        Map<String, MemberGenerations.Person> people = studentId == null ? Map.of()
+                : generations.of(rows.stream().map(ClubProjectComment::getStudentId).toList());
         return rows.stream().map(comment -> response(comment, studentId, manager, people)).toList();
     }
 

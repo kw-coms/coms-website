@@ -681,7 +681,7 @@ public class ClubActivityService {
         VoteSummary votes = voteStats.getOrDefault(activity.getId(), VoteSummary.EMPTY);
         // The creator's name links only while the shown name is still that member's own name (withdrawn or renamed: plain text).
         Member creator = creators.get(activity.getCreatedBy());
-        boolean linkCreator = creator != null && creator.getName() != null && creator.getName().equals(activity.getCreatedByName());
+        boolean linkCreator = studentId != null && creator != null && creator.getName() != null && creator.getName().equals(activity.getCreatedByName());
         List<ClubActivityImage> images = imagesByActivity.getOrDefault(activity.getId(), List.of());
         List<ClubActivityFile> files = filesByActivity.getOrDefault(activity.getId(), List.of());
 
