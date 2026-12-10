@@ -277,3 +277,249 @@
 		}
 	}
 }
+
+
+/* ------------------------------------------------------------------------------------------------------------------
+   Each page type is a piece of the room (still paint on existing class hooks; nothing moves the content). The strips and
+   corners are line drawings used as masks, so one set serves dark and light and takes the ink and lamp colours below.
+   Wall strip over page headers: 동아리 a notice board, 배움 a bookcase, 멤버 the door and coat hooks, 도구 the monitor. */
+:root[data-appearance-theme='room403'] {
+	--rm-wall-ink: color-mix(in srgb, var(--app-text) 34%, transparent);
+	--rm-wall-lamp: var(--app-accent);
+	--rm-art-club: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20320%20110%27%20fill=%27none%27%20stroke=%27black%27%20stroke-width=%272%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Crect%20x=%2724%27%20y=%2712%27%20width=%27176%27%20height=%2786%27/%3E%3Crect%20x=%2736%27%20y=%2724%27%20width=%2746%27%20height=%2736%27/%3E%3Crect%20x=%2792%27%20y=%2720%27%20width=%2742%27%20height=%2748%27/%3E%3Crect%20x=%27144%27%20y=%2728%27%20width=%2744%27%20height=%2732%27/%3E%3Cpath%20d=%27M36%2076h140M36%2086h88%27/%3E%3Ccircle%20cx=%2759%27%20cy=%2724%27%20r=%273%27%20fill=%27black%27/%3E%3Ccircle%20cx=%27113%27%20cy=%2720%27%20r=%273%27%20fill=%27black%27/%3E%3Ccircle%20cx=%27166%27%20cy=%2728%27%20r=%273%27%20fill=%27black%27/%3E%3Cpath%20d=%27M292%20100V54l-20-16%27/%3E%3Cpath%20d=%27M258%2040l26-14%2018%2022z%27/%3E%3Cpath%20d=%27M6%20100h308%27/%3E%3C/svg%3E");
+	--rm-art-study: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20320%20110%27%20fill=%27none%27%20stroke=%27black%27%20stroke-width=%272%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Crect%20x=%2724%27%20y=%278%27%20width=%27150%27%20height=%2790%27/%3E%3Cpath%20d=%27M24%2038h150M24%2068h150%27/%3E%3Cpath%20d=%27M34%2038V16h8v22M46%2038V20h10v18M60%2038V14h7v24M72%2068V46h9v22M86%2068V50h8v22M100%2068V44h10v24M120%2098V76h8v22M134%2098V80h10v18%27/%3E%3Cpath%20d=%27M200%2098V70h40v28%27/%3E%3Cpath%20d=%27M292%20100V54l-20-16%27/%3E%3Cpath%20d=%27M258%2040l26-14%2018%2022z%27/%3E%3Cpath%20d=%27M6%20100h308%27/%3E%3C/svg%3E");
+	--rm-art-members: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20320%20110%27%20fill=%27none%27%20stroke=%27black%27%20stroke-width=%272%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Crect%20x=%2728%27%20y=%278%27%20width=%2784%27%20height=%2790%27/%3E%3Ccircle%20cx=%2798%27%20cy=%2754%27%20r=%273%27%20fill=%27black%27/%3E%3Cpath%20d=%27M136%2030h54M146%2030v14M162%2030v18M178%2030v10%27/%3E%3Cpath%20d=%27M150%2098V76h40v22M158%2076V58h24v18%27/%3E%3Cpath%20d=%27M292%20100V54l-20-16%27/%3E%3Cpath%20d=%27M258%2040l26-14%2018%2022z%27/%3E%3Cpath%20d=%27M6%20100h308%27/%3E%3C/svg%3E");
+	--rm-art-tools: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20320%20110%27%20fill=%27none%27%20stroke=%27black%27%20stroke-width=%272%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Crect%20x=%2728%27%20y=%2710%27%20width=%27150%27%20height=%2770%27%20rx=%274%27/%3E%3Crect%20x=%2738%27%20y=%2720%27%20width=%27130%27%20height=%2750%27/%3E%3Cpath%20d=%27M44%2032h50M44%2042h82M54%2052h40M44%2062h30%27/%3E%3Cpath%20d=%27M96%2080v14M72%2094h50%27/%3E%3Cpath%20d=%27M200%2098V80h30v18%27/%3E%3Cpath%20d=%27M292%20100V54l-20-16%27/%3E%3Cpath%20d=%27M258%2040l26-14%2018%2022z%27/%3E%3Cpath%20d=%27M6%20100h308%27/%3E%3C/svg%3E");
+	--rm-art-corner: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20120%20110%27%20fill=%27none%27%20stroke=%27black%27%20stroke-width=%272%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M4%204v100M4%20100h112M4%20100L44%2070M4%204l40%2030M44%2034v36M44%2034h72M44%2070h72%27/%3E%3Cpath%20d=%27M96%204v14M84%2018h24l-6%2014H90z%27/%3E%3C/svg%3E");
+	--rm-art-cal: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20320%20110%27%20fill=%27none%27%20stroke=%27black%27%20stroke-width=%272%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M4%208h312%27/%3E%3C/svg%3E");
+
+	& :is(.apple-board-hero, .site-head, .study-hub-head, .ex-head, .pj-head) {
+		--rm-wall: var(--rm-art-club);
+		position: relative;
+	}
+
+	& :is(.study-hub-head, .ex-head, .study-groups-head, .judge-catalog) { --rm-wall: var(--rm-art-study); }
+	& :is(.pj-head, .about-story__hero) { --rm-wall: var(--rm-art-members); }
+	& .apps-directory { --rm-wall: var(--rm-art-tools); }
+
+	@media (min-width: 900px) {
+		& :is(.apple-board-hero, .site-head, .study-hub-head, .ex-head, .pj-head)::after {
+			content: '';
+			position: absolute;
+			inset: auto 3% 0 auto;
+			width: 288px;
+			height: 99px;
+			background: linear-gradient(90deg, var(--rm-wall-ink) 0 66%, var(--rm-wall-lamp) 92%);
+			-webkit-mask: var(--rm-wall) right bottom / contain no-repeat;
+			mask: var(--rm-wall) right bottom / contain no-repeat;
+			opacity: 0.8;
+			pointer-events: none;
+		}
+	}
+
+	/* Notice board: the list sits on a cork-dotted wall and every row is a sheet pinned to it, offset a little in turn. */
+	& .apple-board-shell {
+		background-image: radial-gradient(color-mix(in srgb, var(--app-text) 14%, transparent) 1px, transparent 1.4px);
+		background-size: 14px 14px;
+	}
+
+	& .apple-board-shell .apple-table {
+		border-collapse: separate;
+		border-spacing: 0 8px;
+	}
+
+	& .apple-board-shell .apple-table thead { background: transparent; }
+
+	& .apple-board-shell .apple-table tbody tr {
+		background: var(--app-surface);
+		box-shadow: var(--appearance-card-frame), 0 10px 22px -18px rgb(0 0 0 / 0.55);
+		transition: transform 0.2s ease;
+	}
+
+	& .apple-board-shell .apple-table tbody tr:nth-child(even) { transform: translateX(10px); }
+	& .apple-board-shell .apple-table tbody tr:hover { transform: translateX(0) translateY(-1px); }
+
+	& .apple-board-shell .apple-table tbody td:first-child {
+		position: relative;
+	}
+
+	& .apple-board-shell .apple-table tbody td:first-child::before {
+		content: '';
+		position: absolute;
+		top: -3px;
+		left: 12px;
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--app-accent);
+		box-shadow: 0 0 0 2px var(--app-surface);
+	}
+
+	/* Shelves: each card stands on a plank, and neighbours' planks join into one board per row. */
+	& :is(.apps-grid, .study-hub-grid) { row-gap: 2.25rem; column-gap: 1.25rem; }
+
+	& :is(.apps-grid > *, .study-hub-grid > *) {
+		position: relative;
+	}
+
+	& :is(.apps-grid > *, .study-hub-grid > *)::after {
+		content: '';
+		position: absolute;
+		inset: auto -0.625rem -1.125rem;
+		height: 4px;
+		background: var(--app-hairline-strong);
+		border-radius: 1px;
+		box-shadow: 0 5px 0 -1px var(--app-hairline), 0 14px 18px -10px rgb(0 0 0 / 0.5);
+		pointer-events: none;
+	}
+
+	/* Forms: a clipboard. A steel clip on the top edge, ruled lines, one red margin line. */
+	& .appearance-auth-frame {
+		position: relative;
+		margin-top: 22px;
+	}
+
+	& .appearance-auth-frame::before {
+		content: '';
+		position: absolute;
+		top: -16px;
+		left: 50%;
+		z-index: 2;
+		width: 88px;
+		height: 26px;
+		translate: -50% 0;
+		border: 2px solid var(--app-hairline-strong);
+		border-radius: 6px 6px 3px 3px;
+		background:
+			radial-gradient(circle at 50% 38%, var(--app-accent) 0 3px, transparent 3.5px),
+			var(--app-surface-soft);
+		pointer-events: none;
+	}
+
+	& .appearance-auth-panel {
+		background-image:
+			linear-gradient(90deg, transparent 31px, color-mix(in srgb, var(--app-accent) 55%, transparent) 31px 32px, transparent 32px),
+			repeating-linear-gradient(transparent 0 33px, color-mix(in srgb, var(--app-text) 6%, transparent) 33px 34px);
+	}
+
+	/* Problem workspace: the workstation. A monitor bezel around the editor; the desk lamp lights the result panel. */
+	& .ex-page .ex-editor {
+		border: 7px solid color-mix(in srgb, var(--app-text) 16%, var(--app-surface-soft));
+		border-radius: 12px;
+		box-shadow: 0 0 0 1px var(--app-hairline-strong), 0 26px 30px -26px rgb(0 0 0 / 0.65);
+	}
+
+	& .ex-page .ex-results {
+		position: relative;
+		background-image: radial-gradient(520px 220px at 100% 0, rgb(var(--rm-lamp) / 0.14), transparent 72%);
+	}
+
+	& .ex-page .ex-summary.ex-success { box-shadow: inset 0 3px 0 var(--appearance-success-text); }
+	& .ex-page .ex-summary:not(.ex-success) { box-shadow: inset 0 3px 0 var(--appearance-error-text); }
+	& .ex-page .ex-results:has(.ex-success) { background-image: radial-gradient(560px 240px at 100% 0, rgb(var(--rm-lamp) / 0.26), transparent 72%); }
+
+	/* CTF: a steel cabinet. The catalog gets a frame and each challenge is a drawer with a handle and a label slot. */
+	& .ctf-catalog .ctf-problem,
+	& .ctf-catalog .ctf-card {
+		position: relative;
+		border: 1px solid var(--app-hairline-strong);
+		border-radius: 3px;
+		background-image: linear-gradient(var(--app-hairline) 0 1px, transparent 1px);
+		background-size: 100% 18px;
+		background-repeat: no-repeat;
+	}
+
+	& .ctf-catalog .ctf-card::after {
+		content: '';
+		position: absolute;
+		inset: auto 50% 7px auto;
+		width: 34px;
+		height: 5px;
+		translate: 50% 0;
+		border-radius: 3px;
+		border: 1.5px solid var(--app-hairline-strong);
+		pointer-events: none;
+	}
+
+	& .ctf-catalog .ctf-card:hover::after { border-color: var(--app-accent); }
+
+	/* Study map: the wall chart, taped at its corners on a ruled grid. */
+	& .rm-section:not(.rm-section--list) {
+		position: relative;
+		background-image:
+			linear-gradient(color-mix(in srgb, var(--app-text) 6%, transparent) 1px, transparent 1px),
+			linear-gradient(90deg, color-mix(in srgb, var(--app-text) 6%, transparent) 1px, transparent 1px);
+		background-size: 32px 32px;
+		border: 1px solid var(--app-hairline-strong);
+	}
+
+	& .rm-section:not(.rm-section--list)::before,
+	& .rm-section:not(.rm-section--list)::after {
+		content: '';
+		position: absolute;
+		top: -8px;
+		width: 56px;
+		height: 14px;
+		background: color-mix(in srgb, var(--app-accent) 50%, transparent);
+		pointer-events: none;
+	}
+
+	& .rm-section:not(.rm-section--list)::before { left: 22px; rotate: -3deg; }
+	& .rm-section:not(.rm-section--list)::after { right: 22px; rotate: 2deg; }
+
+	/* Calendar: the wall calendar. Binder rings along the top, a heavy band under the month. */
+	& .cal-panel {
+		position: relative;
+		padding-top: 1.75rem;
+		border-top: 3px solid var(--app-hairline-strong);
+	}
+
+	& .cal-panel::before {
+		content: '';
+		position: absolute;
+		inset: -9px 0 auto;
+		height: 18px;
+		background: radial-gradient(ellipse 5px 8px at 50% 50%, var(--app-accent) 0 2.5px, var(--app-hairline-strong) 2.5px 4px, transparent 4.5px) 0 0 / 56px 18px repeat-x;
+		pointer-events: none;
+	}
+
+	/* Empty states and 404: an unlit corner of the room, one lamp off, drawn in its own line. */
+	& .ui-empty {
+		position: relative;
+		overflow: hidden;
+		background-image: radial-gradient(ellipse 70% 90% at 100% 100%, rgb(0 0 0 / 0.22), transparent 70%);
+	}
+
+	&:not([data-theme-mode='dark']) .ui-empty {
+		background-image: radial-gradient(ellipse 70% 90% at 100% 100%, rgb(60 50 30 / 0.07), transparent 70%);
+	}
+
+	& .ui-empty::after,
+	& .not-found-page > .relative::after {
+		content: '';
+		position: absolute;
+		inset: auto 0 0 auto;
+		width: 110px;
+		height: 100px;
+		background: var(--rm-wall-ink);
+		-webkit-mask: var(--rm-art-corner) right bottom / contain no-repeat;
+		mask: var(--rm-art-corner) right bottom / contain no-repeat;
+		opacity: 0.7;
+		pointer-events: none;
+	}
+
+	& .not-found-page > .relative::after {
+		inset: auto -40% -3rem auto;
+		width: 180px;
+		height: 160px;
+	}
+
+	@media (max-width: 899px) {
+		& .apple-board-shell .apple-table tbody tr:nth-child(even) { transform: none; }
+		& :is(.apps-grid, .study-hub-grid) { row-gap: 1.75rem; }
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		& .apple-board-shell .apple-table tbody tr { transition: none; }
+	}
+}
