@@ -453,7 +453,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
       {grade?.solved && <div className="ex-busy" role="status"><p>문제를 해결했어요!{grade.progress && ` 누적 ${grade.progress.solved.length}문제 해결${grade.progress.streak > 0 ? `, ${grade.progress.streak}일 연속 풀이` : ''}`}</p>{nextLink}</div>}
       {shareButton}
     </>
-    return <main className="study-page ex-page pj" data-view={view}>
+    return <main className="study-page ex-page pj" data-view={view} data-pid={number} data-lang={lang} data-verdict={attempt?.state === 'pending' ? 'RUN' : attempt?.state === 'done' ? (attempt.grade?.solved ? 'AC' : 'WA') : '--'}>
       <ProblemHeader backTo="/study/algorithms" backLabel="알고리즘 문제" number={number} title={problem.title} family={family}
         badge={<JudgeTierBadge problem={problem} stats={stats} />} chips={problem.topics} limits={<ProblemLimits problem={problem} stats={stats} />}
         actions={<>{favorite}{report}</>} compact={view === 'submit'}
