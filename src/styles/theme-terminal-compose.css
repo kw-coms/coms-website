@@ -587,8 +587,20 @@
 		opacity: 0.7;
 	}
 
-	& .cal-event-range:not(.cal-event-range-start, .cal-event-range-single)::before {
-		content: none;
+	& .cal-event {
+		box-shadow: none;
+	}
+
+	/* A multi-day event reads as one line: the start prints the title, the days after it are a plain run of rules. */
+	& .cal-event-range:is(.cal-event-range-middle, .cal-event-range-end)::before {
+		content: '\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500';
+		opacity: 1;
+		letter-spacing: 0;
+	}
+
+	& .cal-event-range:is(.cal-event-range-middle, .cal-event-range-end) {
+		overflow: hidden;
+		margin-inline: -0.4rem;
 	}
 
 	& .cal-panel {

@@ -174,6 +174,12 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
   const nowItem = liveNow
     ? { title: liveNow.title, tag: STATUS_LABEL.live, meta: [liveNow.kind, liveNow.when].filter(Boolean).join(' · '), to: '/activities' }
     : activity ? { title: activity.title, tag: activity.live ? STATUS_LABEL.live : activity.days === 0 ? '오늘' : `D-${activity.days}`, meta: summary.term, to: '/activities#act-upcoming' } : null
+  const leadRows = ([
+    ['진행 중', liveRows.length ? `활동 ${liveRows.length}개` : ''],
+    ['모집', cohortState],
+    ['다음', nextText],
+  ] as [string, string | undefined][]).filter(([, value]) => value)
+  const leadFacts = leadRows.length > 0 && <dl className="tm-lead__facts">{leadRows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
   const featuredWork = [...allProjects].sort((a, b) => (b.images?.length ? 1 : 0) - (a.images?.length ? 1 : 0) || (Number(b.viewCount) || 0) - (Number(a.viewCount) || 0))[0]
   const featuredImage = projectImageHref(featuredWork?.images?.[0]?.url)
   const recruitMeta = settings.recruitCohort ? `${settings.recruitCohort}${periodIsDefault ? '' : ` · ${settings.recruitmentPeriod}`}` : periodIsDefault ? '' : settings.recruitmentPeriod
@@ -426,12 +432,14 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
                           <b className="tm-tag">{nowItem.tag}</b>
                           <strong className="tm-big">{nowItem.title}</strong>
                           {nowItem.meta && <small>{nowItem.meta}</small>}
+                          {leadFacts}
                         </Link>
                       ) : (
                         <Link className="tm-card tm-card--lead" to="/activities" style={{ '--i': 0 } as CSSProperties}>
                           <span className="tm-key">지금 하는 일</span>
                           <strong className="tm-big">공개된 진행 중 활동이 아직 없습니다</strong>
                           <small>활동 기록 보기</small>
+                          {leadFacts}
                         </Link>
                       )}
                       {featuredWork ? (

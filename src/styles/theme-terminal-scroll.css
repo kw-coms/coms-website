@@ -2446,6 +2446,40 @@
 		color: var(--tm-ink);
 		opacity: 0.85;
 	}
+
+	& .tm-card--lead .tm-big {
+		margin-top: 0.4rem;
+	}
+
+	& .tm-lead__facts {
+		display: grid;
+		gap: 0.1rem;
+		width: 100%;
+		margin: auto 0 0;
+		padding-top: 1rem;
+		border-top: 1px dashed var(--tm-line);
+	}
+
+	& .tm-lead__facts > div {
+		display: grid;
+		grid-template-columns: 5rem minmax(0, 1fr);
+		gap: 0.75rem;
+		padding-block: 0.4rem;
+		border-bottom: 1px dashed var(--tm-line);
+	}
+
+	& .tm-lead__facts dt {
+		color: var(--tm-dim);
+		font-size: 0.8125rem;
+		letter-spacing: 0.08em;
+	}
+
+	& .tm-lead__facts dd {
+		margin: 0;
+		font-size: 1rem;
+		line-height: 1.45;
+		overflow-wrap: anywhere;
+	}
 }
 
 @keyframes tm-boot {
@@ -2484,5 +2518,4 @@
 	14% { opacity: 1; }
 	24% { opacity: 0.55; }
 	36%, 100% { opacity: 1; }
-
 }
