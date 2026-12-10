@@ -65,7 +65,7 @@ function useNear(ref: React.RefObject<Element | null>, margin: string) {
 }
 
 /** A number that settles once, when its section is first seen. The final number is always in the page (sizer + screen reader text), so nothing moves. */
-function Count({ to, run }: { to: number; run: boolean }) {
+function Count({ to, run, pad = 0 }: { to: number; run: boolean; pad?: number }) {
   const [shown, setShown] = useState(0)
   useEffect(() => {
     if (!run) return
@@ -79,13 +79,35 @@ function Count({ to, run }: { to: number; run: boolean }) {
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
   }, [to, run])
+  const text = (n: number) => String(n).padStart(pad, '0')
   return (
     <span className="fs-num">
-      <span className="fs-num__sizer" aria-hidden="true">{to}</span>
-      <span className="fs-num__live" aria-hidden="true">{run ? shown : to}</span>
-      <span className="fs-sr">{to}</span>
+      <span className="fs-num__sizer" aria-hidden="true">{text(to)}</span>
+      <span className="fs-num__live" aria-hidden="true">{text(run ? shown : to)}</span>
+      <span className="fs-sr">{text(to)}</span>
     </span>
   )
+}
+
+/** Digits inside a readout string count up like an instrument switching on; the text itself is never different. */
+function Settle({ text, run }: { text: string; run: boolean }) {
+  return <>{text.split(/(\d+)/).map((part, i) => (/^\d+$/.test(part) && part.length < 7 && !part.startsWith('0') ? <Count key={i} to={Number(part)} run={run} /> : part))}</>
+}
+
+const clockDay = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', timeZone: 'Asia/Seoul' })
+const clockTime = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'Asia/Seoul' })
+/** The only ticking thing on the page: the real time in Seoul. */
+function Clock() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+  return <>{clockDay.format(now)} <span className="fs-clock">{clockTime.format(now)}</span></>
+}
+
+function Letters({ text }: { text: string }) {
+  return <>{[...text].map((ch, i) => <span key={i} className="fs-letter" style={{ '--i': i } as React.CSSProperties}>{ch}</span>)}</>
 }
 
 function Rule() {
@@ -125,6 +147,9 @@ export default function FolioScroll({ member, settings, activity, recentActivity
   const [active, setActive] = useState<string>(FOLIO_SCROLL_SECTIONS[0].id)
   const [seen, setSeen] = useState<Set<string>>(() => new Set())
   const [motion, setMotion] = useState(false)
+  const motionRef = useRef(false)
+  const wideRef = useRef(wide)
+  useEffect(() => { motionRef.current = motion; wideRef.current = wide })
 
   const notices = useQuery({ queryKey: ['home', 'folio-notices'], queryFn: listPublicNotices, retry: false, refetchOnWindowFocus: false })
   const albums = useQuery({ queryKey: ['home', 'folio-albums'], queryFn: () => listAlbums(), retry: false, refetchOnWindowFocus: false })
@@ -162,7 +187,6 @@ export default function FolioScroll({ member, settings, activity, recentActivity
     ['모집', cohortState],
     ...(summary.total ? [['이번 학기', `${summary.term ? `${summary.term} · ` : ''}활동 ${summary.total}건`] as [string, string]] : []),
     ...(nextText ? [['다음', nextText] as [string, string]] : []),
-    ...(settings.recruitFee ? [['회비', settings.recruitFee] as [string, string]] : []),
     ...(settings.recruitRoom ? [['동아리방', settings.recruitRoom] as [string, string]] : []),
   ]
 
@@ -205,24 +229,44 @@ export default function FolioScroll({ member, settings, activity, recentActivity
     return () => setMotion(false)
   }, [calm])
 
-  // Which section is current, and the page's own progress: a scroll-linked index, no animation of its own.
+  // One scroll loop, reads first and writes after: the page progress, which section is current, each section's entrance
+  // progress (--sp), the opening mark's squeeze (--mp) and the closing wordmark's wipe (--wp). Only custom properties are
+  // written; CSS turns them into transform, opacity and clip-path, so scrolling never triggers layout.
   useEffect(() => {
     const el = root.current
     if (!el) return
     const sections = [...el.querySelectorAll<HTMLElement>('[data-fs-section]')]
+    const mark = el.querySelector<HTMLElement>('.fs-opening__mark')
+    const rest = el.querySelector<HTMLElement>('.fs-opening__rest')
+    const word = el.querySelector<HTMLElement>('.fs-wordmark')
+    const clamp = (v: number) => Math.min(1, Math.max(0, v))
+    const last = new Map<Element, string>()
+    const put = (target: HTMLElement, name: string, value: string) => { const key = `${name}`; if (last.get(target) !== key + value) { last.set(target, key + value); target.style.setProperty(name, value) } }
     let frame = 0
     const measure = () => {
       frame = 0
-      const range = el.scrollHeight - window.innerHeight
+      const vh = window.innerHeight
+      const range = el.scrollHeight - vh
       const top = el.getBoundingClientRect().top
-      el.style.setProperty('--fs-p', String(range > 0 ? Math.min(1, Math.max(0, -top / range)) : 0))
-      const line = window.innerHeight * 0.35
+      const tops = sections.map((s) => s.getBoundingClientRect().top)
+      const restTop = rest ? rest.getBoundingClientRect().top : 0
+      const markH = mark ? mark.offsetHeight : 0
+      const wordTop = word ? word.getBoundingClientRect().top : 0
+      const stick = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--apple-nav-height')) || 44) + 54
+      // writes
+      put(el, '--fs-p', String(range > 0 ? clamp(-top / range) : 0))
       let current = sections[0]?.id
-      for (const s of sections) if (s.getBoundingClientRect().top <= line) current = s.id
+      sections.forEach((s, i) => { if (tops[i] <= vh * 0.35) current = s.id })
       if (current) setActive(current)
+      if (motionRef.current) {
+        sections.forEach((s, i) => put(s, '--sp', clamp((vh * 0.94 - tops[i]) / (vh * 0.42)).toFixed(3)))
+        if (word) put(el, '--wp', clamp((vh * 1.02 - wordTop) / (vh * 0.4)).toFixed(3))
+        // The opening mark is squeezed exactly as far as the content rising from below leaves room for it.
+        put(el, '--mp', mark && wideRef.current ? (1 - Math.min(1, Math.max(0.14, markH ? (restTop - stick - 12) / markH : 1))).toFixed(3) : '0')
+      }
       setSeen((prev) => {
         let next: Set<string> | null = null
-        for (const s of sections) if (!prev.has(s.id) && s.getBoundingClientRect().top < window.innerHeight * 0.85) { next = next ?? new Set(prev); next.add(s.id) }
+        sections.forEach((s, i) => { if (!prev.has(s.id) && tops[i] < vh * 0.85) { next = next ?? new Set(prev); next.add(s.id) } })
         return next ?? prev
       })
     }
@@ -231,7 +275,16 @@ export default function FolioScroll({ member, settings, activity, recentActivity
     window.addEventListener('scroll', on, { passive: true })
     window.addEventListener('resize', on)
     return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); if (frame) cancelAnimationFrame(frame) }
-  }, [])
+  }, [motion, wide])
+
+  const onPointerMove = (event: React.PointerEvent) => {
+    if (!motion) return
+    const card = (event.target as Element).closest<HTMLElement>('.fs-card')
+    if (!card) return
+    const box = card.getBoundingClientRect()
+    card.style.setProperty('--mx', `${Math.round(event.clientX - box.left)}px`)
+    card.style.setProperty('--my', `${Math.round(event.clientY - box.top)}px`)
+  }
 
   const goTo = (id: string) => (event: React.MouseEvent) => {
     event.preventDefault()
@@ -245,21 +298,27 @@ export default function FolioScroll({ member, settings, activity, recentActivity
   const run = motion && inView('fs-club')
 
   return (
-    <main className="fs-scroll theme-home" ref={root} data-motion={motion ? 'on' : undefined}>
+    <main className="fs-scroll theme-home" ref={root} data-motion={motion ? 'on' : undefined} onPointerMove={onPointerMove}>
       <div className="fs-scroll__inner">
         <header className="fs-opening">
           <p className="fs-label fs-opening__label">{settings.homeHeroTitle} / {settings.semesterLabel}</p>
-          <p className="fs-opening__mark" aria-hidden="true">COM’s</p>
-          <div className="fs-opening__main">
-            <h1>{settings.homeHeroCopy}</h1>
-            <div className="fs-actions">
-              <Link className="apple-action-primary" to="/recruit">{recruit.canApply ? '지원하기' : '모집 알림 받기'}<ArrowRight size={16} aria-hidden="true" /></Link>
-              <Link className="apple-action-secondary" to="/activities">활동 둘러보기</Link>
+          <p className="fs-opening__mark" aria-hidden="true">
+            <span className="fs-opening__fill"><Letters text="COM’s" /></span>
+            <span className="fs-opening__line"><Letters text="COM’s" /></span>
+          </p>
+          <div className="fs-opening__rest">
+            <div className="fs-opening__main">
+              <h1>{String(settings.homeHeroCopy ?? '').split('\n').map((line, i) => <span key={i} className="fs-hline" style={{ '--i': i } as React.CSSProperties}>{line}{i < String(settings.homeHeroCopy ?? '').split('\n').length - 1 ? '\n' : ''}</span>)}</h1>
+              <div className="fs-actions">
+                <Link className="apple-action-primary" to="/recruit">{recruit.canApply ? '지원하기' : '모집 알림 받기'}<ArrowRight size={16} aria-hidden="true" /></Link>
+                <Link className="apple-action-secondary" to="/activities">활동 둘러보기</Link>
+              </div>
             </div>
+            <dl className="fs-readout" aria-label="동아리 현재 상태">
+              {readout.map(([term, value], i) => <div key={term} style={{ '--i': i } as React.CSSProperties}><dt>{term}</dt><dd><Settle text={value} run={motion} /></dd></div>)}
+              <div style={{ '--i': readout.length } as React.CSSProperties}><dt>오늘</dt><dd><Clock /></dd></div>
+            </dl>
           </div>
-          <dl className="fs-readout" aria-label="동아리 현재 상태">
-            {readout.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}
-          </dl>
         </header>
       </div>
 
@@ -283,9 +342,9 @@ export default function FolioScroll({ member, settings, activity, recentActivity
           {figures.map((f) => (
             <li key={f.key}>
               <Link to={f.to}>
-                <b className="fs-figures__n">{f.value === null ? '—' : f.value.toLocaleString('ko-KR')}</b>
+                <b className="fs-figures__n">{f.value === null ? '—' : <Count to={f.value} run={motion} />}</b>
                 <span className="fs-figures__label">{f.label}</span>
-                <small>{f.hint}</small>
+                <small><span>{f.hint}</span><em aria-hidden="true">{f.to} →</em></small>
               </Link>
             </li>
           ))}
@@ -295,7 +354,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
 
         <section {...attrs('fs-now')} aria-labelledby="fs-now-h">
           <Rule />
-          <div className="fs-head"><p className="fs-label">01</p><h2 id="fs-now-h" tabIndex={-1}>지금</h2></div>
+          <div className="fs-head"><p className="fs-label" aria-hidden="true"><Count to={1} run={motion && inView('fs-now')} pad={2} /></p><h2 id="fs-now-h" tabIndex={-1}>지금</h2></div>
           <ul className="fs-board" data-n={board.length}>
             {board.map((item) => (
               <li key={item.key}>
@@ -312,7 +371,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
 
         <section {...attrs('fs-club')} aria-labelledby="fs-club-h">
           <Rule />
-          <div className="fs-head"><p className="fs-label">02</p><h2 id="fs-club-h" tabIndex={-1}>활동과 작품</h2></div>
+          <div className="fs-head"><p className="fs-label" aria-hidden="true"><Count to={2} run={motion && inView('fs-club')} pad={2} /></p><h2 id="fs-club-h" tabIndex={-1}>활동과 작품</h2></div>
           {summary.total + allProjects.length === 0 ? (
             <p className="fs-empty">공개된 활동 기록과 프로젝트가 올라오면 이곳에 나타납니다.</p>
           ) : (
@@ -332,8 +391,8 @@ export default function FolioScroll({ member, settings, activity, recentActivity
                 <div className="fs-club__list">
                   <p className="fs-label">{summary.term ? `${summary.term} · ` : ''}활동 {summary.total}개</p>
                   <ol className="fs-rows" aria-label="이번 학기 활동">
-                    {summary.rows.slice(0, 6).map((row) => (
-                      <li key={row.id} data-s={row.status}>
+                    {summary.rows.slice(0, 6).map((row, i) => (
+                      <li key={row.id} data-s={row.status} style={{ '--i': i } as React.CSSProperties}>
                         <span className="fs-status">{STATUS_LABEL[row.status]}</span>
                         <strong>{row.title}</strong>
                         <small>{[row.kind, row.when].filter(Boolean).join(' · ')}</small>
@@ -346,11 +405,11 @@ export default function FolioScroll({ member, settings, activity, recentActivity
               {projectRows.length > 0 && (
                 <div className="fs-club__apps">
                   <ul className="fs-cards">
-                    {projectRows.map((row) => {
+                    {projectRows.map((row, i) => {
                       const image = projectImageHref(row.images?.[0]?.url)
                       const href = safeProjectLinkUrl(row.linkUrl)
                       return (
-                        <li key={row.id} className="fs-card">
+                        <li key={row.id} className="fs-card" style={{ '--i': i } as React.CSSProperties}>
                           {image && <Link to={`/apps/${row.id}`} className="fs-card__img" tabIndex={-1} aria-hidden="true"><img src={image} alt="" loading="lazy" decoding="async" width={640} height={400} /></Link>}
                           <div className="fs-card__body">
                             <span className="fs-label">{row.eyebrow || row.category || '프로젝트'}</span>
@@ -388,13 +447,13 @@ export default function FolioScroll({ member, settings, activity, recentActivity
         <section {...attrs('fs-try')} aria-labelledby="fs-try-h">
           <Rule />
           <div className="fs-head">
-            <p className="fs-label">03</p>
+            <p className="fs-label" aria-hidden="true"><Count to={3} run={motion && inView('fs-try')} pad={2} /></p>
             <h2 id="fs-try-h" tabIndex={-1}>직접 풀어 보기</h2>
           </div>
           <p className="fs-try__lede">코드를 고치고 제출하면 {CASE_SIZES.length}개 테스트 케이스(최대 N={Math.max(...CASE_SIZES).toLocaleString('ko-KR')}, 케이스당 1,000 ms)가 이 브라우저 안에서 채점됩니다. 서버를 거치지 않고, 격리된 실행기가 케이스마다 새로 돌아갑니다. <Link className="fs-link" to="/study/algorithms">알고리즘 문제 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
           <div className="fs-try__panel" ref={tryRef}>
             {wide && nearJudge ? (
-              <Suspense fallback={<JudgeStill compact={false} />}><FolioJudge /></Suspense>
+              <Suspense fallback={<JudgeStill compact={false} />}><FolioJudge auto={motion} /></Suspense>
             ) : (
               <JudgeStill compact={!wide} />
             )}
@@ -403,7 +462,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
 
         <section {...attrs('fs-learn')} aria-labelledby="fs-learn-h">
           <Rule />
-          <div className="fs-head"><p className="fs-label">04</p><h2 id="fs-learn-h" tabIndex={-1}>배울 것</h2></div>
+          <div className="fs-head"><p className="fs-label" aria-hidden="true"><Count to={4} run={motion && inView('fs-learn')} pad={2} /></p><h2 id="fs-learn-h" tabIndex={-1}>배울 것</h2></div>
           <ul className="fs-tracks">
             {tracks.map((t) => (
               <li key={t.id}>
@@ -418,7 +477,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
 
         <section {...attrs('fs-join')} aria-labelledby="fs-join-h">
           <Rule />
-          <div className="fs-head"><p className="fs-label">05</p><h2 id="fs-join-h" tabIndex={-1}>함께하려면</h2></div>
+          <div className="fs-head"><p className="fs-label" aria-hidden="true"><Count to={5} run={motion && inView('fs-join')} pad={2} /></p><h2 id="fs-join-h" tabIndex={-1}>함께하려면</h2></div>
           <div className="fs-join">
             <p className="fs-join__state">{cohortState}</p>
             <div>

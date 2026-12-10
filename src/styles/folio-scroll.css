@@ -41,16 +41,8 @@
 
 /* Opening: a solid wordmark first, the headline as the second voice, then one strip of live facts. */
 .fs-opening {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	gap: 0 clamp(1.5rem, 4vw, 3rem);
-	align-items: end;
 	padding-top: calc(var(--apple-nav-height, 44px) + clamp(1rem, 2.5vw, 1.75rem));
 	padding-bottom: clamp(1.25rem, 2.5vw, 2rem);
-}
-
-.fs-opening > * {
-	grid-column: 1 / -1;
 }
 
 .fs-opening__mark {
@@ -64,6 +56,36 @@
 	letter-spacing: -0.05em;
 	color: var(--app-text);
 	user-select: none;
+	position: relative;
+	z-index: 0;
+}
+
+.fs-opening__fill,
+.fs-opening__line {
+	display: block;
+}
+
+.fs-opening__line {
+	position: absolute;
+	inset: 0;
+	color: transparent;
+	-webkit-text-stroke: 1px var(--app-hairline-strong);
+	opacity: 0;
+}
+
+.fs-letter {
+	display: inline-block;
+}
+
+.fs-hline {
+	display: block;
+}
+
+.fs-opening__rest {
+	position: relative;
+	z-index: 1;
+	margin-top: 12px;
+	background: var(--app-bg);
 }
 
 .fs-opening__main {
@@ -240,9 +262,41 @@
 }
 
 .fs-figures small {
+	position: relative;
+	display: block;
+	overflow: hidden;
 	font-family: var(--al-font-mono, ui-monospace, monospace);
 	font-size: 0.75rem;
 	color: var(--app-muted);
+}
+
+.fs-figures small em {
+	position: absolute;
+	inset: 0;
+	font-style: normal;
+	color: var(--app-accent-text);
+	opacity: 0;
+	transform: translateY(100%);
+}
+
+.fs-scroll[data-motion='on'] .fs-figures small span,
+.fs-scroll[data-motion='on'] .fs-figures small em {
+	transition: opacity var(--al-dur-2, 180ms) var(--al-ease-out, ease), transform var(--al-dur-2, 180ms) var(--al-ease-out, ease);
+}
+
+@media (hover: hover) {
+	.fs-figures a:hover small em,
+	.fs-figures a:focus-visible small em {
+		opacity: 1;
+		transform: none;
+	}
+
+	.fs-figures a:hover small span,
+	.fs-figures a:focus-visible small span {
+		opacity: 0;
+		transform: translateY(-100%);
+		display: block;
+	}
 }
 
 .fs-figures a:hover .fs-figures__n {
@@ -263,10 +317,6 @@
 	background: var(--al-rule-color, var(--app-hairline-strong));
 	transform-origin: left;
 	transition: transform var(--al-dur-3, 0ms) var(--al-ease-io, ease);
-}
-
-.fs-scroll[data-motion='on'] .fs-section:not(.is-in) .fs-rule {
-	transform: scaleX(0);
 }
 
 .fs-head {
@@ -538,6 +588,7 @@
 }
 
 .fs-card {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	border: var(--al-rule, 1px) solid var(--app-hairline-strong);
@@ -1275,5 +1326,179 @@
 	.fs-actions > a {
 		flex: 1 1 auto;
 		justify-content: center;
+	}
+}
+
+
+/* Motion. Everything below is inside [data-motion='on'], which the component sets only when motion is allowed (no reduced motion, no
+   lite mode); without it the page is the finished still page. All of it is transform, opacity or clip-path, driven by custom
+   properties that one scroll loop writes (--sp per section, --mp for the opening mark, --wp for the closing wordmark) or by one-time
+   load animations. Nothing here changes layout. */
+.fs-scroll[data-motion='on'] .fs-letter {
+	animation: fs-letter 640ms var(--al-ease-out, cubic-bezier(0.2, 0.7, 0.2, 1)) both;
+	animation-delay: calc(var(--i) * 70ms);
+}
+
+.fs-scroll[data-motion='on'] .fs-opening__line .fs-letter {
+	animation: none;
+}
+
+.fs-scroll[data-motion='on'] .fs-hline {
+	animation: fs-letter 560ms var(--al-ease-out, cubic-bezier(0.2, 0.7, 0.2, 1)) both;
+	animation-delay: calc(520ms + var(--i) * 140ms);
+}
+
+.fs-scroll[data-motion='on'] .fs-opening__main .fs-actions,
+.fs-scroll[data-motion='on'] .fs-readout > div {
+	animation: fs-rise 520ms var(--al-ease-out, ease) both;
+	animation-delay: calc(900ms + var(--i, 0) * 70ms);
+}
+
+@keyframes fs-letter {
+	from {
+		clip-path: inset(0 0 100% 0);
+		transform: translateY(16%);
+	}
+
+	to {
+		clip-path: inset(0 0 -20% 0);
+		transform: none;
+	}
+}
+
+@keyframes fs-rise {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+.fs-clock {
+	font-variant-numeric: tabular-nums;
+}
+
+/* The signature move: past the first screen the mark is pinned under the header and squeezed exactly as far as the rising
+   content leaves room for it, turning from fill to outline; the opaque content then slides over it. A pure function of the scroll
+   position, so it runs the same backwards. Wide screens only: a phone never pins. */
+@media (min-width: 700px) {
+	.fs-scroll[data-motion='on'] .fs-opening__mark {
+		position: sticky;
+		top: calc(var(--apple-nav-height, 44px) + 54px);
+		transform-origin: 0 0;
+		transform: scale(calc(1 - var(--mp, 0)));
+		will-change: transform;
+	}
+
+	.fs-scroll[data-motion='on'] .fs-opening__fill {
+		opacity: clamp(0, calc(1 - (var(--mp, 0) - 0.2) * 2.4), 1);
+	}
+
+	.fs-scroll[data-motion='on'] .fs-opening__line {
+		opacity: clamp(0, calc((var(--mp, 0) - 0.12) * 2.6), 1);
+	}
+}
+
+/* Scenes: a section's rule draws, its title is wiped in along the left edge and its content rises, all bound to the scroll. */
+.fs-scroll[data-motion='on'] .fs-rule {
+	transform: scaleX(var(--sp, 1));
+}
+
+.fs-scroll[data-motion='on'] .fs-head h2 {
+	clip-path: inset(-6px calc((1 - var(--sp, 1)) * 100%) -6px 0);
+}
+
+.fs-scroll[data-motion='on'] .fs-section > :not(.fs-rule, .fs-head, .fs-club, #fs-club > .fs-mix) {
+	opacity: var(--sp, 1);
+	transform: translateY(calc((1 - var(--sp, 1)) * 28px));
+}
+
+.fs-scroll[data-motion='on'] .fs-mix {
+	opacity: var(--sp, 1);
+}
+
+.fs-scroll[data-motion='on'] #fs-club .fs-rows > li,
+.fs-scroll[data-motion='on'] .fs-card {
+	--e: clamp(0, calc(var(--sp, 1) * 1.9 - var(--i, 0) * 0.16), 1);
+	opacity: var(--e);
+	transform: translateY(calc((1 - var(--e)) * 26px));
+}
+
+.fs-scroll[data-motion='on'] #fs-join .fs-join__state {
+	clip-path: inset(-6px calc((1 - var(--sp, 1)) * 100%) -6px 0);
+	opacity: 1;
+	transform: none;
+}
+
+.fs-scroll[data-motion='on'] .fs-wordmark {
+	clip-path: inset(0 calc((1 - var(--wp, 1)) * 100%) 0 0);
+}
+
+/* Headings pin briefly under the index while their content scrolls beneath, so each section reads as a scene (not on the judge,
+   whose panel needs the room, and not on short or narrow screens). */
+@media (min-width: 1000px) and (min-height: 700px) {
+	.fs-scroll[data-motion='on'] .fs-section:not(#fs-try) .fs-head {
+		position: sticky;
+		top: calc(var(--apple-nav-height, 44px) + 46px);
+		z-index: 3;
+		margin-bottom: 0;
+		padding-bottom: clamp(0.75rem, 1.6vw, 1.25rem);
+		background: var(--app-bg);
+	}
+}
+
+/* Pointer: a light that follows the cursor along a card's border. */
+@media (hover: hover) {
+	.fs-scroll[data-motion='on'] .fs-card::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border: 1px solid var(--app-accent);
+		border-radius: inherit;
+		pointer-events: none;
+		opacity: 0;
+		transition: opacity var(--al-dur-2, 180ms) var(--al-ease-out, ease);
+		-webkit-mask: radial-gradient(150px circle at var(--mx, 50%) var(--my, 50%), #000, transparent 72%);
+		mask: radial-gradient(150px circle at var(--mx, 50%) var(--my, 50%), #000, transparent 72%);
+	}
+
+	.fs-scroll[data-motion='on'] .fs-card:hover::after {
+		opacity: 1;
+	}
+}
+
+/* Index: the current number ticks over. */
+.fs-scroll[data-motion='on'] .fs-index a[aria-current='location'] .fs-index__n {
+	animation: fs-tick 320ms var(--al-ease-out, ease);
+}
+
+@keyframes fs-tick {
+	from {
+		opacity: 0;
+		transform: translateY(-60%);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* The judge runs itself once: the code is revealed line by line, then the cases execute. */
+.fs-judge[data-reveal] .fs-judge__editor {
+	animation: fs-lines 740ms steps(16, end) both;
+}
+
+@keyframes fs-lines {
+	from {
+		clip-path: inset(0 0 100% 0);
+	}
+
+	to {
+		clip-path: inset(0 0 0 0);
 	}
 }

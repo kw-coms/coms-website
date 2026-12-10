@@ -9,8 +9,10 @@ import { firstDifference, tokens, TIME_LIMIT_MS, verdictLabel, type Verdict } fr
 import { numberedProblemPath } from '../study/exercises/problemNumbers'
 
 // The working piece of the folio scroll home: the algorithm hub's judge (the same sandbox, runner and verdict rules), trimmed to
-// a panel that sits in the page grid. It is loaded when its section nears the viewport and does nothing until the visitor submits;
+// a panel that sits in the page grid. It is loaded when its section nears the viewport and, when motion is allowed, runs itself once per visit; otherwise it waits for the visitor;
 // the frame itself is only created on the first submission or the first touch of the editor. No typing show, no pacing.
+
+const AUTO_KEY = 'coms.folio.autorun:v1'
 
 type CaseState = 'idle' | 'run' | 'ok' | 'bad' | 'tle' | 'ole' | 're' | 'skip'
 type Panel = { cases: { state: CaseState; ms?: number }[]; verdict: Verdict | null; running: boolean; submissions: number }
@@ -63,13 +65,15 @@ function deferred() {
   return { promise, resolve }
 }
 
-export default function FolioJudge() {
+export default function FolioJudge({ auto = false }: { auto?: boolean }) {
   const [code, setCode] = useState(STARTER)
   const [panel, dispatch] = useReducer(reduce, undefined, () => idle())
   const [armed, setArmed] = useState(false)
   const [frameKey, setFrameKey] = useState(0)
   const [announce, setAnnounce] = useState('')
   const [change, setChange] = useState('')
+  const root = useRef<HTMLDivElement | null>(null)
+  const [reveal, setReveal] = useState(false)
   const editorBox = useRef<HTMLDivElement | null>(null)
   const frame = useRef<HTMLIFrameElement | null>(null)
   const loaded = useRef(deferred())
@@ -139,6 +143,24 @@ export default function FolioJudge() {
     }
   }, [getSandbox, resetSandbox])
 
+  // Once per visit, when the panel is mostly in view, the page runs the real judge by itself: the code is revealed line by line,
+  // then the ten cases execute and their bars grow as the results arrive. Not a recording; the same path as the submit button.
+  useEffect(() => {
+    const el = root.current
+    if (!auto || !el || typeof IntersectionObserver === 'undefined') return
+    try { if (sessionStorage.getItem(AUTO_KEY)) return } catch { /* storage blocked: run once per mount */ }
+    let timer = 0
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return
+      io.disconnect()
+      try { sessionStorage.setItem(AUTO_KEY, '1') } catch { /* ignore */ }
+      setReveal(true)
+      timer = window.setTimeout(() => { setReveal(false); if (alive.current) void submit() }, 760)
+    }, { threshold: 0.6 })
+    io.observe(el)
+    return () => { io.disconnect(); window.clearTimeout(timer) }
+  }, [auto, submit])
+
   const submitted = panel.submissions > 0
   const calm = useCalm()
   const measured = panel.cases.filter((c) => c.state === 'ok').map((c) => c.ms ?? 0)
@@ -154,7 +176,7 @@ export default function FolioJudge() {
   }
 
   return (
-    <div className="fs-judge" data-state={panel.running ? 'run' : submitted ? 'done' : 'ready'} onFocusCapture={() => setArmed(true)} onPointerDownCapture={() => setArmed(true)}>
+    <div className="fs-judge" ref={root} data-reveal={reveal || undefined} data-state={panel.running ? 'run' : submitted ? 'done' : 'ready'} onFocusCapture={() => setArmed(true)} onPointerDownCapture={() => setArmed(true)}>
       <div className="fs-judge__bar">
         <code>solution.js</code>
         <Link className="fs-judge__prob" to={numberedProblemPath(LIVE_PROBLEM_NUMBER)}><code>{LIVE_PROBLEM_NUMBER}</code><span>가장 긴 증가하는 부분 수열</span></Link>

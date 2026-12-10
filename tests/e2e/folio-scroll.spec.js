@@ -42,6 +42,9 @@ const setup = async (page, { layout = 'scenes', theme = 'dark' } = {}) => {
 
 test.use({ serviceWorkers: 'block' })
 
+// Text as a screen reader gets it: counted numbers repeat their value in a hidden sizer and a visible counter, so drop aria-hidden parts.
+const spoken = (locator) => locator.evaluate((el) => { const walk = (n) => (n.nodeType === 3 ? n.textContent : n.nodeType === 1 && n.getAttribute('aria-hidden') !== 'true' ? [...n.childNodes].map(walk).join('') : ''); return walk(el) })
+
 test('folio + scenes renders its own scroll home; compact keeps the compact one', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -95,6 +98,7 @@ test('no sideways overflow at 390, and nothing is hidden under reduced motion', 
 
 test('the judge panel loads on approach, waits for the visitor, then really judges', async ({ page }) => {
   await setup(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   await expect(page.locator('.fs-scroll h1')).toBeVisible()
@@ -117,6 +121,7 @@ test('the judge panel loads on approach, waits for the visitor, then really judg
 
 test('judge panel: nothing clips or collides at 1440 and 1920, before and after a run', async ({ page }) => {
   await setup(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const width of [1100, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
@@ -158,6 +163,7 @@ test('section 01 has no empty row, and the settings default sentence is not show
 
 test('"틀리게 만들어 보기" edits the code in view but never submits by itself', async ({ page }) => {
   await setup(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   await page.locator('#fs-try').scrollIntoViewIfNeeded()
@@ -182,7 +188,7 @@ test('with a guest-shaped response (undated items, no notice) every block is dra
   await expect(rows).toHaveCount(TIMELINE.length)
   for (const text of await rows.allInnerTexts()) expect(text, 'row text').toMatch(/진행 중|예정|마침/)
   await expect(page.locator('#fs-club .fs-club__list .fs-label')).toContainText(`활동 ${TIMELINE.length}개`)
-  await expect(page.locator('.fs-readout')).toContainText(`활동 ${TIMELINE.length}건`)
+  expect(await spoken(page.locator('.fs-readout'))).toContain(`활동 ${TIMELINE.length}건`)
   // 02: project mix bars are proportional to the real counts (2 websites, 1 game).
   const widths = await page.locator('#fs-club .fs-mix__bar i').evaluateAll((els) => els.map((el) => Number(el.style.flexGrow)))
   expect(widths).toEqual([2, 1])
@@ -220,7 +226,7 @@ test('the facts band shows exactly what its sources hold, and each number links 
   await expect(page.locator('.fs-scroll h1')).toBeVisible()
   const read = async (label) => {
     const item = page.locator('.fs-figures li', { hasText: label })
-    return { n: (await item.locator('.fs-figures__n').innerText()).replace(/,/g, ''), hint: await item.locator('small').innerText(), href: await item.locator('a').getAttribute('href') }
+    return { n: (await spoken(item.locator('.fs-figures__n'))).replace(/,/g, ''), hint: await item.locator('small span').innerText(), href: await item.locator('a').getAttribute('href') }
   }
   const ctf = await read('CTF 문제')
   expect(ctf).toEqual({ n: String(CTF.length), hint: `${new Set(CTF.map((c) => c.category)).size}개 분야`, href: '/study/ctf' })
@@ -233,7 +239,7 @@ test('the facts band shows exactly what its sources hold, and each number links 
   // The track list in 04 has one link per study with its unit count.
   await expect(page.locator('#fs-learn .fs-tracks a')).toHaveCount(STUDIES.length)
   // The opening readout carries the founding year and the anniversary computed from it.
-  await expect(page.locator('.fs-readout')).toContainText(`1969년 · ${new Date().getFullYear() - 1969}주년`)
+  expect(await spoken(page.locator('.fs-readout'))).toContain(`1969년 · ${new Date().getFullYear() - 1969}주년`)
 })
 
 test('a guest without CTF data gets no empty or invented figure', async ({ page }) => {
@@ -252,7 +258,7 @@ test('no block is separated from the next by a tall empty band, and the page is 
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   await expect(page.locator('.fs-scroll h1')).toBeVisible()
-  await expect.poll(async () => page.locator('.fs-figures__n').first().innerText()).toMatch(/\d/)
+  await expect.poll(async () => spoken(page.locator('.fs-figures__n').first())).toMatch(/\d/)
   const gaps = await page.evaluate(() => {
     const blocks = [...document.querySelectorAll('.fs-opening > *, .fs-figures, .fs-section > *:not(.fs-rule), .fs-wordmark')]
       .map((el) => { const r = el.getBoundingClientRect(); return { name: el.className || el.tagName, top: r.top + scrollY, bottom: r.bottom + scrollY, h: r.height } })
@@ -266,4 +272,47 @@ test('no block is separated from the next by a tall empty band, and the page is 
   for (const g of gaps) expect(g.gap, `gap above ${g.name}`).toBeLessThanOrEqual(120)
   const height = await page.evaluate(() => document.documentElement.scrollHeight)
   expect(height).toBeLessThan(4000)
+})
+
+test('with motion allowed the judge runs itself once per visit, and not under reduced motion', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.fs-scroll')).toHaveAttribute('data-motion', 'on')
+  await page.locator('#fs-try').scrollIntoViewIfNeeded()
+  await page.mouse.wheel(0, 200)
+  // No click: the ten real cases execute and the verdict arrives.
+  await expect(page.locator('.fs-judge__verdict[data-v="ac"]')).toBeVisible({ timeout: 25000 })
+  await expect(page.locator('.fs-case[data-c="ok"]')).toHaveCount(10)
+  // Same visit, page rebuilt: it does not run again by itself.
+  await page.reload()
+  await page.locator('#fs-try').scrollIntoViewIfNeeded()
+  await page.mouse.wheel(0, 200)
+  await page.waitForTimeout(2500)
+  await expect(page.locator('.fs-judge__verdict[data-v]')).toHaveCount(0)
+})
+
+test('the opening wordmark is squeezed by scroll, exactly and reversibly, and leaves nothing hidden without motion', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.fs-scroll')).toHaveAttribute('data-motion', 'on')
+  const mp = () => page.evaluate(() => Number(getComputedStyle(document.querySelector('.fs-scroll')).getPropertyValue('--mp') || 0))
+  await page.evaluate(() => scrollTo(0, 0))
+  await expect.poll(mp).toBe(0)
+  await page.evaluate(() => scrollTo(0, 150))
+  await expect.poll(mp).toBeGreaterThan(0.2)
+  const mid = await mp()
+  await page.evaluate(() => scrollTo(0, 280))
+  await expect.poll(mp).toBeGreaterThan(mid)
+  await page.evaluate(() => scrollTo(0, 150))
+  await expect.poll(mp).toBeCloseTo(mid, 1)
+  await page.evaluate(() => scrollTo(0, 0))
+  await expect.poll(mp).toBe(0)
+  // Reduced motion: the finished page, no pinning, nothing clipped.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.reload()
+  await expect(page.locator('.fs-scroll')).not.toHaveAttribute('data-motion', 'on')
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.fs-opening__mark')).position)).not.toBe('sticky')
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('#fs-club .fs-head h2')).clipPath)).toBe('none')
 })
