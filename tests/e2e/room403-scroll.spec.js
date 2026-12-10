@@ -250,3 +250,64 @@ test('phone: one column, no camera or plan, two works and a short judge example 
   await expect(page.locator('.rm-judge__open').getByRole('link', { name: '문제 열기' })).toBeVisible()
   await expect(page.locator('.rm-case')).toHaveCount(0)
 })
+
+// Optional things in the room: each object exists only when the kit has data for it, and is readable where the camera rests.
+const OPTIONAL = {
+  '**/api/albums': [{ id: 7, title: '봄 MT', description: null, activityId: null, publicAlbum: true, photoCount: 12, coverPhotoId: 71, createdAt: '2026-04-01T00:00:00Z', groupId: null, groupName: null, eventDate: '2026-04-01' }],
+  '**/api/records': { records: [{ id: 1, title: '교내 해커톤 대상', category: 'HACKATHON', awardedOn: '2026-05-01', award: '대상', medal: 'GOLD', members: [], status: 'APPROVED' }], stats: { total: 4, thisYear: 1, gold: 1, silver: 0, bronze: 0 } },
+  '**/api/cohorts': [{ generation: '19기', year: 2019, members: 8, projects: 1, studyGroups: 0, events: null, awards: 0, hasCover: false, coverRev: null, summary: null }, { generation: '60기', year: 2026, members: 20, projects: 2, studyGroups: 1, events: 3, awards: 1, hasCover: false, coverRev: null, summary: null }],
+  '**/api/hackathon/events': [{ id: 3, title: '2026 가을 해커톤', year: 2026, semester: 2, open: true, allowGuestReviews: false, startsAt: null, endsAt: null, status: 'IN_PROGRESS', resultsPublished: false, theme: 'x', projectCount: 2 }],
+  '**/api/sponsors': [{ id: 1, name: '골드', color: null, description: null, sortOrder: 0, sponsors: [{ id: 9, name: 'ACME 후원', tierId: 1, logoUrl: null, linkUrl: 'https://acme.example', description: null, sinceDate: null, untilDate: null, anonymous: false }] }],
+  '**/api/notices': [{ id: 5, title: '정기 모임 안내', createdAt: '2026-12-01T09:00:00' }, { id: 4, title: '동아리방 청소', createdAt: '2026-11-20T09:00:00' }],
+}
+
+test('optional blocks become objects in the room, each readable at the stop where it hangs', async ({ page }) => {
+  await setup(page)
+  for (const [url, json] of Object.entries(OPTIONAL)) await page.route(url, (route) => route.fulfill({ json }))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.rm-scroll')).toHaveAttribute('data-stage', 'on')
+  // Door: the brass plaque with the cohort line and the polaroid string with a real thumbnail.
+  const plaque = page.locator('.rm-thing--plaque')
+  await expect(plaque).toContainText('1969 창립')
+  await expect(plaque).toContainText('19기–60기')
+  await expect(plaque).toContainText('2개 기수')
+  await expect(plaque).toContainText('부원 28명')
+  await expect(plaque).toBeInViewport({ ratio: 0.98 })
+  await expect(page.locator('.rm-thing--string a[href="/albums/7"] img')).toHaveAttribute('src', /71/)
+  await expect(page.locator('.rm-thing--string a[href="/albums/7"]')).toBeInViewport({ ratio: 0.98 })
+  // Whiteboard: the hackathon poster and the extra pinned notes.
+  await goStation(page, 1)
+  await expect(page.locator('.rm-thing--poster')).toContainText('2026 가을 해커톤')
+  await expect(page.locator('.rm-thing--poster')).toContainText('진행 중')
+  await expect(page.locator('.rm-thing--poster')).toBeInViewport({ ratio: 0.9 })
+  await expect(page.locator('.rm-thing--notes a[href="/notices/5"]')).toContainText('정기 모임 안내')
+  await expect(page.locator('.rm-thing--notes')).toBeInViewport({ ratio: 0.98 })
+  // Exit: the record shelf and the thanks plate.
+  await goStation(page, 6)
+  await expect(page.locator('.rm-thing--shelf')).toContainText('기록 4건')
+  await expect(page.locator('.rm-thing--shelf')).toContainText('교내 해커톤 대상')
+  await expect(page.locator('.rm-thing--shelf')).toBeInViewport({ ratio: 0.98 })
+  await expect(page.locator('.rm-thing--thanks a[href="https://acme.example"]')).toContainText('ACME 후원')
+  await expect(page.locator('.rm-thing--thanks')).toBeInViewport({ ratio: 0.98 })
+})
+
+test('with no optional data none of those objects is in the room', async ({ page }) => {
+  await setup(page)
+  for (const url of Object.keys(OPTIONAL)) await page.route(url, (route) => route.fulfill(url.includes('records') ? { json: { records: [], stats: { total: 0 } } } : url.includes('albums') ? { status: 500, json: {} } : { json: [] }))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.rm-scroll h1')).toBeVisible()
+  await expect(page.locator('.rm-thing')).toHaveCount(0)
+})
+
+test('on a phone the same objects sit in the single column', async ({ page }) => {
+  await setup(page)
+  for (const [url, json] of Object.entries(OPTIONAL)) await page.route(url, (route) => route.fulfill({ json }))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await expect(page.locator('.rm-thing--plaque')).toBeVisible()
+  await expect(page.locator('.rm-thing--poster')).toBeVisible()
+  await expect(page.locator('.rm-thing--shelf')).toBeAttached()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
+})
