@@ -631,4 +631,179 @@
 		background: none;
 		padding: 0 0 var(--al-head-gap);
 	}
+
+	/* ---- Detail story pages (activities, projects): the hero is a head, not a stage ---- */
+	/* The lit art panel, the glow field and the full-height hero go; text starts on the shared edge. */
+	& .apple-detail-hero {
+		display: block;
+		min-height: 0;
+		padding-block: var(--al-top) var(--al-gap) !important;
+		border-bottom: var(--al-rule) solid var(--al-rule-color);
+	}
+
+	& .apple-detail-hero > :is(.coms-visual, div:has(> .coms-visual)),
+	& .apple-detail-hero > .relative:last-child {
+		display: none;
+	}
+
+	& .apple-detail-hero .apple-copy {
+		max-width: var(--al-measure);
+		font-size: 1.0625rem;
+		line-height: 1.65;
+	}
+
+	& .apple-detail-hero .page-back {
+		margin-bottom: 0.75rem;
+	}
+
+	/* The "one lit panel" is a ruled block: no glow, no tinted gradient. */
+	& .coms-cta {
+		background: none;
+		border: 0;
+		border-block: var(--al-rule) solid var(--al-rule-color);
+		border-radius: 0;
+		box-shadow: none;
+	}
+
+	& .coms-cta::before,
+	& .coms-cta::after {
+		display: none;
+	}
+
+	& .coms-sec-inner .coms-icon {
+		border-radius: var(--al-radius-sm);
+		box-shadow: none;
+		background: var(--app-accent-soft);
+	}
+
+	/* ---- Radius: small notes, pills and tiles follow the page radius; round dots and avatars stay round ---- */
+	& :is(
+		.about-story__activities, .act-guest-note, .about-story__photo, .study-group-note, .judge-sub-note, .rm-seg, .rm-seg button,
+		.album-thumb, .coms-draw-modes, .coms-draw-mode, .bk-grid, .coding-settings-editor, .zone-island, .lj-chip, .pm-chip, .pm-grid,
+		.coms-lab-node, .activity-proof-note, .site-stats, .judge-table-row
+	) {
+		border-radius: var(--al-radius);
+		box-shadow: none;
+	}
+
+	& :is(.judge-sub-note, .study-group-note) a,
+	& .judge-catalog-filters :is(select, input),
+	& .judge-status-page :is(select, input),
+	& .coding-settings-editor :is(select, button) {
+		border-radius: var(--al-radius-sm);
+	}
+
+	/* Reading column on the study lesson pages: on the shared edge, not centred in the measure. */
+	& .study-page > div.mx-auto.max-w-2xl {
+		margin-inline: 0;
+		max-width: var(--al-w-read);
+		padding-inline: 0;
+	}
+
+	& :is(.study-back, .study-progress-controls) {
+		padding-inline: 0;
+	}
+
+	/* The members gate and the error panel, when they stand in for a page: left, flat, one rule above. */
+	& :is([data-members-gate], [role='alert'].mx-auto) {
+		align-items: flex-start;
+		text-align: left;
+		margin-inline: 0;
+		max-width: var(--al-w-read);
+		padding: 1.5rem 0 0;
+		border: 0;
+		border-top: var(--al-rule) solid var(--al-rule-color);
+		border-radius: 0;
+		background: none;
+		box-shadow: none !important;
+	}
+
+	/* ---- Pages that carried their own wrapper width: onto the one measure ---- */
+	& :is(.activity-proof-section:not(.activity-proof-section-compact), .club-event-section) {
+		padding-inline: max(var(--al-gutter), calc((100% - var(--al-w)) / 2)) !important;
+		padding-top: var(--al-top);
+		background: var(--app-bg);
+	}
+
+	& :is(.activity-proof-section, .club-event-section) > .mx-auto {
+		max-width: none;
+		margin-inline: 0;
+	}
+
+	& .study-page {
+		width: 100%;
+		max-width: var(--al-box);
+		margin-inline: auto;
+		padding-inline: var(--al-gutter);
+		padding-top: var(--al-top);
+		box-sizing: border-box;
+	}
+
+	/* A page that ends in a message (404, a failed route) is left-aligned on the edge like every other page. */
+	& .not-found-page {
+		align-items: flex-start;
+		justify-content: flex-start;
+		width: 100%;
+		max-width: var(--al-box);
+		min-height: 0;
+		margin-inline: auto;
+		padding: var(--al-top) var(--al-gutter) var(--al-gap);
+		text-align: left;
+		background: none;
+		box-sizing: border-box;
+	}
+
+	& .not-found-page > .home-hero-surface,
+	& .not-found-page img {
+		display: none;
+	}
+
+	& .not-found-page > div {
+		align-items: flex-start;
+	}
+
+	& .not-found-page .justify-center {
+		justify-content: flex-start;
+	}
+
+	& .not-found-page :is(.coms-3d-title, .coms-cinema-title) {
+		background: none;
+		color: var(--app-text);
+		-webkit-text-fill-color: currentColor;
+		text-shadow: none;
+		filter: none;
+	}
+
+	& .not-found-page .apple-display {
+		line-height: 1;
+		margin-bottom: 0.75rem;
+	}
+
+	& .route-error {
+		max-width: var(--al-box);
+		margin-inline: auto;
+		padding: var(--al-top) var(--al-gutter) var(--al-gap);
+	}
+
+	& .route-error > * {
+		max-width: var(--al-w-read);
+	}
+
+	& :is(.act-jump, .act-photo, .act-founding, .act-live, .act-recruit, .rm-stage, .rm-info, .coms-draw-result,
+		.coms-checklist li, .study-group-related a, .apple-control-strip > .rounded-full) {
+		border-radius: var(--al-radius);
+		box-shadow: none;
+	}
+
+	/* A page that is a bare padded section holding one max-w-* column (weekly and similar): the column becomes the measure. */
+	& #main-content > :not(main, .apple-page-shell-main):has(> .mx-auto:is(.max-w-2xl, .max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl, .max-w-7xl)) {
+		padding-inline: max(var(--al-gutter), calc((100% - var(--al-w)) / 2)) !important;
+		padding-top: var(--al-top);
+		background: var(--app-bg);
+	}
+
+	& #main-content > :not(main, .apple-page-shell-main) > .mx-auto:is(.max-w-2xl, .max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl, .max-w-7xl) {
+		max-width: none;
+		margin-inline: 0;
+	}
 }

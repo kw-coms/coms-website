@@ -30,7 +30,7 @@ export default class RouteErrorBoundary extends Component<RouteErrorBoundaryProp
   render() {
     if (this.state.hasError) {
       return (
-        <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
+        <div className="route-error mx-auto max-w-2xl px-4 py-16 sm:px-6">
           <ErrorState
             title="페이지를 표시할 수 없습니다."
             message="일시적인 오류가 발생했습니다. 다시 시도해주세요."
