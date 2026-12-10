@@ -101,6 +101,7 @@ export async function mockAdminApis(page) {
       id: 1,
       name: '관리자',
       studentId: '2020123456',
+      profileId: 'a1d5n9m2qw',
       role: 'ADMIN',
       emailVerified: true,
     },
