@@ -1,5 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { ClubError, clubMemberId } from './club-store.mjs';
+import { validGeneration } from './judge-progress.mjs';
 
 const GRACE_MS = 60_000;
 const MAX_EVENTS = 50;
@@ -16,6 +17,7 @@ const shuffleParticipants = participants => {
   }
   return seeded;
 };
+const ALIAS = /^참가자 \d+$/;
 const cleanName = name => typeof name === 'string' && name.trim() && name.trim().length <= 30
   ? name.trim() : null;
 
@@ -146,6 +148,12 @@ function displayName(event, member) {
   return event.participants.find(item => item.member === member)?.name ?? null;
 }
 
+/** Who a name belongs to, so the page can show "60기 홍길동" and link the profile; null for nobody. */
+function personOf(event, member) {
+  const found = member ? event.participants.find(item => item.member === member) : null;
+  return found ? { name: found.name, studentId: found.studentId ?? null, generation: found.generation ?? null } : null;
+}
+
 function view(event, member, canManage, time) {
   const summary = { id: event.id, title: event.title, startsAt: event.startsAt,
     capacity: event.capacity, durationMinutes: event.durationMinutes, breakMinutes: event.breakMinutes,
@@ -153,9 +161,11 @@ function view(event, member, canManage, time) {
     scoring: event.scoring ?? 'legacy',
     status: event.status, participantCount: event.participants.length,
     registered: event.participants.some(item => item.member === member),
-    champion: event.champion ? displayName(event, event.champion) : null };
+    champion: event.champion ? displayName(event, event.champion) : null,
+    championPerson: personOf(event, event.champion) };
   return { ...summary, rules: event.rules,
     participants: event.participants.map(item => item.name),
+    participantPeople: event.participants.map(item => personOf(event, item.member)),
     problemNumbers: canManage ? [...event.problemNumbers] : null,
     roundsConfig: canManage && event.roundsConfig ? event.roundsConfig.map(settings => ({
       durationMinutes: settings.durationMinutes,
@@ -171,7 +181,9 @@ function view(event, member, canManage, time) {
         status: match.result ? 'finished' : time < round.startsAt ? 'waiting'
           : time < round.endsAt ? 'active' : 'settling',
         players: match.players.map(value => value ? displayName(event, value) : null),
+        playerPeople: match.players.map(value => personOf(event, value)),
         winner: match.winner ? displayName(event, match.winner) : null,
+        winnerPerson: personOf(event, match.winner),
         winnerSlot: match.winner ? match.players.indexOf(match.winner) : null,
         result: match.result,
         scores: match.result && event.roundsConfig
@@ -190,7 +202,8 @@ function summary(event, member) {
     scoring: event.scoring ?? 'legacy',
     status: event.status, participantCount: event.participants.length,
     registered: event.participants.some(item => item.member === member),
-    champion: event.champion ? displayName(event, event.champion) : null };
+    champion: event.champion ? displayName(event, event.champion) : null,
+    championPerson: personOf(event, event.champion) };
 }
 
 export function createClubTournaments({ store, numberedProblems, now = Date.now, shuffle = shuffleParticipants }) {
@@ -214,8 +227,25 @@ export function createClubTournaments({ store, numberedProblems, now = Date.now,
     }
     return { event, round, match };
   };
+  const known = new Map();
   return {
-    async handle(key, body, { canManage = false, displayName: name = null } = {}) {
+    /** Participants who joined before student ids were kept get their id and 기수 the next time they use the club pages. */
+    async remember(key, name, generation) {
+      const identity = `${name}\0${generation ?? ''}`;
+      if (typeof name !== 'string' || !name || known.get(key) === identity) return;
+      const member = clubMemberId(key);
+      await store.update(state => {
+        for (const event of state.events) {
+          for (const item of event.participants) {
+            if (item.member !== member || ALIAS.test(item.name)) continue;
+            item.studentId = key.slice(2);
+            if (validGeneration(generation)) item.generation = generation; else delete item.generation;
+          }
+        }
+      });
+      known.set(key, identity);
+    },
+    async handle(key, body, { canManage = false, displayName: name = null, generation = null } = {}) {
       const member = clubMemberId(key);
       if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.action !== 'string') {
         fail(400, '대회 요청을 확인해 주세요.');
@@ -306,7 +336,9 @@ export function createClubTournaments({ store, numberedProblems, now = Date.now,
           if (event.participants.some(item => item.member === member)) fail(409, '이미 참가 신청했어요.');
           if (event.participants.length >= event.capacity) fail(409, '참가 인원이 가득 찼어요.');
           const label = cleanName(name) ?? `참가자 ${event.participants.length + 1}`;
-          event.participants.push({ member, name: label });
+          // A member without a usable name joins as an alias ("참가자 N"): no id and no 기수 to find them by.
+          event.participants.push({ member, name: label, ...(cleanName(name) ? { studentId: key.slice(2) } : {}),
+            ...(cleanName(name) && validGeneration(generation) ? { generation } : {}) });
         } else if (body.action === 'tournament-leave') {
           if (event.status !== 'registration' || time >= (event.registrationClosesAt ?? event.startsAt)) fail(409, '참가 취소 기간이 지났어요.');
           const index = event.participants.findIndex(item => item.member === member);

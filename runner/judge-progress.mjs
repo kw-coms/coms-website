@@ -16,6 +16,27 @@ export function validMemberName(name) {
   return typeof name === 'string' && name.length <= 40 && name.trim() === name && /^[^\p{Cc}\p{Cf}]+$/u.test(name);
 }
 
+/** A member's generation ("60") as nginx forwards it; anything else is not stored. */
+export function validGeneration(generation) {
+  return typeof generation === 'string' && /^\d{1,3}$/.test(generation) && Number(generation) >= 1;
+}
+
+const MEMBER_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Writes who the record belongs to (name, 기수, student id for the profile link); true when something changed. */
+function setIdentity(record, key, name, generation) {
+  const studentId = key.startsWith('m:') ? key.slice(2) : undefined;
+  const next = { name, generation: validGeneration(generation) ? generation : undefined,
+    studentId: studentId && MEMBER_ID.test(studentId) ? studentId : undefined };
+  let changed = false;
+  for (const field of Object.keys(next)) {
+    if (record[field] === next[field]) continue;
+    changed = true;
+    if (next[field] === undefined) delete record[field]; else record[field] = next[field];
+  }
+  return changed;
+}
+
 function validDetail(detail) {
   return detail && typeof detail === 'object' && !Array.isArray(detail) &&
     typeof detail.lang === 'string' && /^[a-z0-9+#-]{1,16}$/.test(detail.lang) &&
@@ -56,6 +77,8 @@ function validateRecord(value) {
     if (entry.context !== undefined && entry.context !== 'battle' && entry.context !== 'tournament') delete entry.context;
   }
   if (value.name !== undefined && !validMemberName(value.name)) delete value.name;
+  if (value.generation !== undefined && !validGeneration(value.generation)) delete value.generation;
+  if (value.studentId !== undefined && !(typeof value.studentId === 'string' && MEMBER_ID.test(value.studentId))) delete value.studentId;
   if (value.attempts !== undefined) {
     if (!Array.isArray(value.attempts)) throw new Error('Invalid judge progress record');
     const attemptNumbers = new Set();
@@ -174,8 +197,8 @@ export function createJudgeProgress({ directory, now = Date.now }) {
     async recordSolved(key, number) {
       return this.recordAttempt(key, number, true);
     },
-    /** `name` (optional) is the member's current display name, kept for the solver list. */
-    async recordAttempt(key, number, solved, detail, name) {
+    /** `name` and `generation` (optional) are the member's current display name and 기수, kept for the solver list. */
+    async recordAttempt(key, number, solved, detail, name, generation) {
       const file = memberFile(directory, key);
       if (!Number.isSafeInteger(number) || number < 1) throw new TypeError('A positive problem number is required');
       if (typeof solved !== 'boolean') throw new TypeError('A grading result is required');
@@ -192,7 +215,7 @@ export function createJudgeProgress({ directory, now = Date.now }) {
         // Listed from now on: the time shown is the practice solve, not the earlier match.
         // An older contest-only solve (no time, only contest acceptances) counts from this practice solve as well.
         else if (solved && context === 'practice' && (first.context || (first.at === undefined && contestOnly(record, number)))) { delete first.context; first.at = now(); }
-        if (validMemberName(name)) record.name = name;
+        if (validMemberName(name)) setIdentity(record, key, name, generation);
         const attempt = (record.attempts ??= []).find(entry => entry.number === number);
         // The log keeps only the last 200 submissions, so contest attempts are counted on the record itself.
         if (attempt && attempt.contestAccepted === undefined) {
@@ -223,18 +246,16 @@ export function createJudgeProgress({ directory, now = Date.now }) {
       });
     },
     /** Keeps the member's display name current, so solves from before names were stored get one. Never creates a record. */
-    async rememberName(key, name) {
+    async rememberName(key, name, generation) {
       const file = memberFile(directory, key);
-      if (!validMemberName(name) || knownNames.get(key) === name) return;
+      const identity = `${name}\0${generation ?? ''}`;
+      if (!validMemberName(name) || knownNames.get(key) === identity) return;
       await serialize(file, async () => {
         await ensureDirectory();
         const record = await readRecord(file);
         if (!record.solved.length && !record.attempts?.length) return;
-        if (record.name !== name) {
-          record.name = name;
-          await writeRecord(file, record);
-        }
-        knownNames.set(key, name);
+        if (setIdentity(record, key, name, generation)) await writeRecord(file, record);
+        knownNames.set(key, identity);
       });
     },
     /** Who solved `number` outside battles and tournaments, first solver first. A solve without a time counts from the start of its KST day. */
@@ -243,7 +264,7 @@ export function createJudgeProgress({ directory, now = Date.now }) {
       for await (const record of readAll({ skipDamaged: true })) {
         const entry = record.solved.find(solve => solve.number === number);
         if (!entry || entry.context || (entry.at === undefined && contestOnly(record, number))) continue;
-        solvers.push({ name: record.name ?? null, solvedAt: entry.at ?? entry.day * DAY_MS - KST_OFFSET_MS });
+        solvers.push({ name: record.name ?? null, ...(record.studentId ? { studentId: record.studentId } : {}), ...(record.generation ? { generation: record.generation } : {}), solvedAt: entry.at ?? entry.day * DAY_MS - KST_OFFSET_MS });
       }
       solvers.sort((a, b) => a.solvedAt - b.solvedAt || String(a.name).localeCompare(String(b.name), 'ko'));
       return { total: solvers.length, solvers: solvers.slice(0, MAX_SOLVERS) };

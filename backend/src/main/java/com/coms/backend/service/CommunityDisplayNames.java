@@ -5,7 +5,7 @@ package com.coms.backend.service;
  * the member's admission "generation" (기) so lists and detail views read consistently. Pure and
  * stateless: shared by post and comment rendering without pulling in the wider CommunityService.
  */
-final class CommunityDisplayNames {
+public final class CommunityDisplayNames {
     private CommunityDisplayNames() {}
 
     static String displayName(String studentId, String name) {
@@ -24,7 +24,7 @@ final class CommunityDisplayNames {
     }
 
     /** The generation as digits ("60") for a name tag, or null when there is none to show. Same rule as the label. */
-    static String generationNumber(String generation, String studentId) {
+    public static String generationNumber(String generation, String studentId) {
         String label = generationLabel(generation, studentId);
         return label.isEmpty() ? null : label.substring(0, label.length() - 1);
     }

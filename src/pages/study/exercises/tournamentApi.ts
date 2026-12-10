@@ -18,6 +18,9 @@ export type TournamentSavePayload = {
   problemNumbers: number[]
 }
 
+/** Who a bracket name belongs to: what turns the name into "60기 홍길동" linking to the profile. Null for an alias. */
+export type TournamentPerson = { name: string; studentId: string | null; generation: string | null }
+
 export interface TournamentSummary {
   id: string
   title: string
@@ -31,6 +34,7 @@ export interface TournamentSummary {
   participantCount: number
   registered: boolean
   champion: string | null
+  championPerson?: TournamentPerson | null
 }
 
 export interface TournamentMatch {
@@ -38,7 +42,9 @@ export interface TournamentMatch {
   number: number
   status: 'waiting' | 'active' | 'settling' | 'finished'
   players: [string | null, string | null]
+  playerPeople?: [TournamentPerson | null, TournamentPerson | null]
   winner: string | null
+  winnerPerson?: TournamentPerson | null
   winnerSlot: 0 | 1 | null
   result: 'solved' | 'score' | 'bye' | 'no-score' | null
   scores?: [number, number] | null
@@ -58,6 +64,7 @@ export interface TournamentRound {
 export interface TournamentDetail extends TournamentSummary {
   rules: string
   participants: string[]
+  participantPeople?: Array<TournamentPerson | null>
   problemNumbers: number[] | null
   roundsConfig?: TournamentRoundConfig[] | null
   rounds: TournamentRound[]

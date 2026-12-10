@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CalendarClock, Check, Copy, Plus, Trash2, Trophy, Users } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import PageHeading from '../../../components/PageHeading'
+import MemberLink from '../../../components/MemberLink'
+import { memberLabel } from '../../../utils/memberProfile'
 import MembersGate, { AuthCheckFailed } from '../../../components/MembersGate'
 import { useAuth } from '../../../contexts/useAuth'
 import { useNumberedCatalog } from './useNumberedCatalog'
-import { requestTournament, type TournamentDetail, type TournamentRound, type TournamentSavePayload, type TournamentSummary, type TournamentStatus, type TournamentScoring } from './tournamentApi'
+import { requestTournament, type TournamentDetail, type TournamentRound, type TournamentSavePayload, type TournamentPerson, type TournamentSummary, type TournamentStatus, type TournamentScoring } from './tournamentApi'
 import '../study.css'
 import './club-tournaments.css'
 
@@ -15,6 +17,9 @@ const statusLabel: Record<TournamentStatus, string> = {
 }
 const matchLabel = { waiting: '대진 대기', active: '풀이 중', settling: '채점 정리 중', finished: '경기 종료' }
 const resultLabel = { solved: '정답 시각', score: '획득 점수', bye: '부전승', 'no-score': '미해결' }
+/** A bracket name: "60기 홍길동" as a profile link; an alias or an older record stays plain text. */
+const Person = ({ name, person }: { name: string; person?: TournamentPerson | null }) =>
+  <MemberLink studentId={person?.studentId} name={name} generation={person?.generation} dense />
 const visibleProblems = (round: TournamentRound) => round.problems ??
   (round.problemNumber !== null ? [{ number: round.problemNumber, points: null }] : null)
 
@@ -235,7 +240,7 @@ function TournamentList({ canManage }: { canManage: boolean }) {
         <h2>{event.title}</h2>
         <p><CalendarClock size={16} aria-hidden="true" />{seoulTime(event.startsAt)}</p>
         <p><Users size={16} aria-hidden="true" />{event.participantCount}/{event.capacity}명{event.registered && ' · 참가 신청 완료'}</p>
-        {event.champion && <strong>우승 {event.champion}</strong>}
+        {event.champion && <strong>우승 {memberLabel(event.champion, event.championPerson?.generation)}</strong>}
         <span className="club-tournament-card-arrow">대회 보기 <ArrowRight size={17} aria-hidden="true" /></span>
       </Link>)}</div>
     </div>
@@ -303,7 +308,7 @@ function TournamentDetailPage({ id, canManage }: { id: string; canManage: boolea
         <div className="club-tournament-summary">
           <span><Users size={17} aria-hidden="true" />{event.participantCount}/{event.capacity}명 참가</span>
           {event.registered && <strong>참가 신청 완료</strong>}
-          {event.champion && <strong>우승 {event.champion}</strong>}
+          {event.champion && <strong>우승 <Person name={event.champion} person={event.championPerson} /></strong>}
           {event.registrationClosesAt && event.status === 'registration' && <span>신청 마감 {seoulTime(event.registrationClosesAt)}</span>}
         </div>
         <div className="club-tournament-actions">
@@ -316,7 +321,7 @@ function TournamentDetailPage({ id, canManage }: { id: string; canManage: boolea
         </div>
         {editing && canManage && event.status === 'draft' && <TournamentForm event={event} busy={busy} onSave={save} />}
         <section className="club-tournament-panel club-tournament-rules"><h2>대회 규칙</h2><p>{event.rules}</p><ul><li>대진 순서는 시작 시 무작위로 정해집니다.</li><li>{event.scoring === 'partial' ? '통과한 테스트 비율까지 배점에 반영합니다.' : '정답을 낸 문제의 배점을 합산합니다.'} 동점이면 점수를 획득한 서버 접수 시각으로 판정합니다.</li><li>제한 시간 안에 접수된 제출은 최대 60초 동안 채점 결과를 기다립니다.</li></ul></section>
-        {event.status === 'registration' && <section className="club-tournament-panel"><h2>참가자 {event.participantCount}명</h2><div className="club-tournament-participants">{event.participants.map((name, index) => <span key={`${index}-${name}`}>{name}</span>)}</div><p>대회 시작 전까지 참가 신청을 받을 수 있어요.</p></section>}
+        {event.status === 'registration' && <section className="club-tournament-panel"><h2>참가자 {event.participantCount}명</h2><div className="club-tournament-participants">{event.participants.map((name, index) => <span key={`${index}-${name}`}><Person name={name} person={event.participantPeople?.[index]} /></span>)}</div><p>대회 시작 전까지 참가 신청을 받을 수 있어요.</p></section>}
         {event.rounds.length > 0 && <section className="club-tournament-bracket" aria-label="대진표">
           <div className="club-tournament-section-head">
             <h2>대진표</h2>
@@ -333,7 +338,7 @@ function TournamentDetailPage({ id, canManage }: { id: string; canManage: boolea
               </p>)}
             <div className="club-tournament-matches">{round.matches.map(match => <article key={match.id} className="club-tournament-match" data-status={match.status}>
               <div className="club-tournament-match-top"><span>경기 {match.number}</span><small>{matchLabel[match.status]}</small></div>
-              <div className="club-tournament-players">{match.players.map((player, index) => <span key={index} data-winner={match.winnerSlot === index}>{player ?? '대기'}</span>)}</div>
+              <div className="club-tournament-players">{match.players.map((player, index) => <span key={index} data-winner={match.winnerSlot === index}>{player === null ? '대기' : <Person name={player} person={match.playerPeople?.[index]} />}</span>)}</div>
               {match.result && <small className="club-tournament-result">{match.result === 'score' && event.scoring === 'legacy' ? '통과한 테스트' : resultLabel[match.result]}</small>}
               {match.scores && <p className="club-tournament-scores">획득 점수 {match.scores[0]} : {match.scores[1]}</p>}
               {match.canSubmit && visibleProblems(round)?.map(problem =>

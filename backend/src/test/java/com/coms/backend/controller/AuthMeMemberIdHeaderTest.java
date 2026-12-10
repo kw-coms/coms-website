@@ -42,7 +42,9 @@ class AuthMeMemberIdHeaderTest {
                 .andExpect(header().string("X-Member-Id", "2026123499"))
                 .andExpect(header().string("X-Member-Role", "USER"))
                 .andExpect(header().string("X-Member-Name", Base64.getUrlEncoder().withoutPadding()
-                        .encodeToString("테스트회원".getBytes(StandardCharsets.UTF_8))));
+                        .encodeToString("테스트회원".getBytes(StandardCharsets.UTF_8))))
+                // no stored 기수: the admission year of the student id gives it (2026 - 1966), the way community names do
+                .andExpect(header().string("X-Member-Generation", "60"));
     }
 
     @Test
@@ -51,7 +53,8 @@ class AuthMeMemberIdHeaderTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().doesNotExist("X-Member-Id"))
                 .andExpect(header().doesNotExist("X-Member-Role"))
-                .andExpect(header().doesNotExist("X-Member-Name"));
+                .andExpect(header().doesNotExist("X-Member-Name"))
+                .andExpect(header().doesNotExist("X-Member-Generation"));
         mockMvc.perform(get("/api/auth/me").cookie(new Cookie("token", "not-a-jwt")))
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().doesNotExist("X-Member-Id"));

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import MemberLink from '../../../components/MemberLink'
 import { requestJudgeClub } from './clubApi'
 import './club-social.css'
 
@@ -7,7 +8,7 @@ export type ReviewList = {
   canView: boolean
   canPost: boolean
   total: number
-  comments: Array<{ id: string; name: string | null; content: string; at: number; mine: boolean }>
+  comments: Array<{ id: string; name: string | null; content: string; at: number; mine: boolean; studentId?: string | null; generation?: string | null }>
 }
 
 export type ReviewAdapter = {
@@ -86,7 +87,7 @@ export default function ClubReviews({ adapter }: { adapter: ReviewAdapter }) {
         : <ul className="club-review-list">
           {[...data.comments].sort((a, b) => b.at - a.at).map((item) => <li key={item.id} data-mine={item.mine || undefined}>
             <div className="club-review-meta">
-              <strong>{item.name ?? '이름 미확인 회원'}</strong>
+              <strong><MemberLink studentId={item.studentId} name={item.name ?? '이름 미확인 회원'} generation={item.name ? item.generation : null} dense /></strong>
               {Number.isFinite(new Date(item.at).getTime()) && <time dateTime={new Date(item.at).toISOString()}>{day.format(item.at)}</time>}
               {item.mine && <button type="button" onClick={() => void remove(item.id)} disabled={busy} aria-label="내 후기 삭제">삭제</button>}
             </div>

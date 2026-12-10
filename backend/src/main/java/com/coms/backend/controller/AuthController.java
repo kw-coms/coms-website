@@ -18,6 +18,7 @@ import com.coms.backend.dto.WithdrawAccountRequest;
 import com.coms.backend.security.JwtTokenProvider;
 import com.coms.backend.security.ClientIpResolver;
 import com.coms.backend.service.AuthService;
+import com.coms.backend.service.CommunityDisplayNames;
 import com.coms.backend.service.PendingSignupService;
 import com.coms.backend.service.RefreshSessionService;
 import jakarta.servlet.http.Cookie;
@@ -194,10 +195,13 @@ public class AuthController {
         MemberResponse member = authService.getMe(authentication.getName());
         String encodedName = Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(member.name().getBytes(StandardCharsets.UTF_8));
+        // The 기수 for "60기 홍길동" in the judge's solver lists; an empty value makes nginx send no header at all.
+        String generation = CommunityDisplayNames.generationNumber(member.generation(), authentication.getName());
         return ResponseEntity.ok()
                 .header("X-Member-Id", authentication.getName())
                 .header("X-Member-Role", member.role())
                 .header("X-Member-Name", encodedName)
+                .header("X-Member-Generation", generation == null ? "" : generation)
                 .body(member);
     }
 

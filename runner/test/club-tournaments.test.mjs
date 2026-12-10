@@ -439,3 +439,28 @@ test('scoring is public, publishing after the registration deadline is refused, 
   await f.tournaments.handle(members[0], { action: 'tournament-list' });
   assert.equal(JSON.stringify(f.state()), before);
 });
+
+test('named entrants carry the student id and 기수 for the profile link; aliases carry nobody', async () => {
+  const f = fixture();
+  const id = await published(f);
+  await f.tournaments.handle('m:a', { action: 'tournament-join', id }, { displayName: '가람', generation: '60' });
+  await f.tournaments.handle('m:b', { action: 'tournament-join', id }, { displayName: '나래' });
+  await f.tournaments.handle('m:c', { action: 'tournament-join', id }, { generation: '60' });
+  const event = (await f.tournaments.handle('m:a', { action: 'tournament-get', id })).event;
+  assert.deepEqual(event.participantPeople, [
+    { name: '가람', studentId: 'a', generation: '60' },
+    { name: '나래', studentId: 'b', generation: null },
+    { name: '참가자 3', studentId: null, generation: null },
+  ]);
+  // A later visit with a name must not attach an identity to an alias entry.
+  await f.tournaments.remember('m:c', '다온', '60');
+  assert.deepEqual((await f.tournaments.handle('m:a', { action: 'tournament-get', id })).event.participantPeople[2],
+    { name: '참가자 3', studentId: null, generation: null });
+  // A named entrant from before ids were kept is filled in on the next visit.
+  const old = fixture({ version: 1, events: [] });
+  const oldId = await published(old);
+  await old.tournaments.handle('m:a', { action: 'tournament-join', id: oldId }, { displayName: '가람' });
+  await old.tournaments.remember('m:a', '가람', '59');
+  assert.deepEqual((await old.tournaments.handle('m:a', { action: 'tournament-get', id: oldId })).event.participantPeople,
+    [{ name: '가람', studentId: 'a', generation: '59' }]);
+});
