@@ -69,6 +69,11 @@ export default function StepReaderUi(props: Props) {
   const shown = chapters.length > 0
   const alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
+  // The chapter on screen now, for a save that finishes after the reader has already paged elsewhere.
+  const here = useRef(index)
+  useEffect(() => { here.current = index }, [index])
+  // One save at a time, decided before the next render: a second press in the same tick must not mark twice.
+  const inflight = useRef(false)
   // The notice is for a lesson opened at its first page: any move on from there answers it.
   useEffect(() => { if (resume && index !== 0) onDismissResume() }, [resume, index, onDismissResume])
 
@@ -84,10 +89,11 @@ export default function StepReaderUi(props: Props) {
     return () => { watch?.disconnect(); page.style.removeProperty('--step-h') }
   }, [shown])
 
-  // The achievement is skippable: Escape, Enter, Space or a click anywhere.
+  // The achievement is skippable: Escape or a click anywhere. Enter and Space are left alone, so they still work on
+  // whatever has focus while the notice is up.
   useEffect(() => {
     if (!achievement) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skip.current?.() } }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); skip.current?.() } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [achievement])
@@ -97,7 +103,8 @@ export default function StepReaderUi(props: Props) {
 
   const advance = useCallback(async (i: number, markIt: boolean) => {
     const chapter = chapters[i]
-    if (!chapter || busy) return
+    if (!chapter || busy || inflight.current) return
+    inflight.current = true
     setBusy(true)
     try {
       if (markIt && !done.has(chapter.id)) {
@@ -112,9 +119,12 @@ export default function StepReaderUi(props: Props) {
         if (!alive.current) return
         setAchievement(null)
       }
+      // The reader paged away by key, swipe or stepper while this was saving: leave them where they went.
+      if (here.current !== i) return
       if (i < total - 1) go(i + 1, { user: true })
       else requestAnimationFrame(() => { const panel = document.getElementById('step-complete'); panel?.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior }); panel?.focus({ preventScroll: true }) })
     } finally {
+      inflight.current = false
       if (alive.current) setBusy(false)
     }
   }, [busy, calm, chapters, done, doneCount, go, mark, total])

@@ -77,6 +77,20 @@ test('the achievement can be skipped', async ({ page }) => {
   expect(Date.now() - began).toBeLessThan(1000)
 })
 
+test('a reader who pages on while the achievement shows is left where they went', async ({ page }) => {
+  await member(page, 'git')
+  await visit(page, '/study/git')
+  await next(page).click()
+  await expect(page.locator('.step-achieve')).toBeVisible()
+  await page.keyboard.press(']')
+  await page.keyboard.press(']')
+  await expect(segments(page).nth(2)).toHaveAttribute('aria-current', 'step')
+  await expect(page.locator('.step-achieve')).toHaveCount(0, { timeout: 4000 })
+  // Not pulled back to the chapter after the one that was marked.
+  await expect(segments(page).nth(2)).toHaveAttribute('aria-current', 'step')
+  await expect(segments(page).first()).toHaveAttribute('data-done', 'true')
+})
+
 test('"아직이에요, 다음 장만 보기" moves on without marking, and a finished chapter can be undone', async ({ page }) => {
   const progress = await member(page, 'git')
   await visit(page, '/study/git')
