@@ -96,7 +96,7 @@ class StudyGroupIntegrationTest {
                 .andExpect(jsonPath("$.levels.BEGINNER").value(1))
                 .andExpect(jsonPath("$.names").value(nullValue()));
         mvc.perform(get("/api/study-groups/{id}/interest", id).cookie(cookie(LEADER)))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.names[0].studentId").value(ASSOCIATE));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.names[0].profileId").value(org.hamcrest.Matchers.matchesPattern(com.coms.backend.domain.ProfileIds.PATTERN))).andExpect(jsonPath("$.names[0].studentId").doesNotExist());
         mvc.perform(put("/api/study-groups/{id}/interest", id).cookie(cookie(MEMBER)).header("Origin", ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"slots\":[\"BAD\"]}"))
                 .andExpect(status().isBadRequest());

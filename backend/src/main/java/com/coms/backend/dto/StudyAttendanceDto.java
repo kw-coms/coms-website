@@ -28,10 +28,12 @@ public final class StudyAttendanceDto {
     @Schema(name = "StudyAttendanceRosterRow")
     public record RosterRow(String studentId, String name, AttendanceRecord.Status status,
                             AttendanceRecord.Source source, LocalDateTime checkedAt, boolean approvedMember,
-                            @JsonInclude(JsonInclude.Include.NON_NULL) String generation) {}
+                            @JsonInclude(JsonInclude.Include.NON_NULL) String generation,
+                            @JsonInclude(JsonInclude.Include.NON_NULL) String profileId) {}
     @Schema(name = "StudyAttendanceRoster")
     public record Roster(List<RosterRow> members) {}
     @Schema(name = "StudyAttendanceRate")
     public record Rate(String studentId, String name, int attended, int eligible, double rate,
-                       @JsonInclude(JsonInclude.Include.NON_NULL) String generation) {}
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String generation,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String profileId) {}
 }

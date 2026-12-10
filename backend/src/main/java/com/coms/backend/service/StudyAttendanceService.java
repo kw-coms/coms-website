@@ -160,13 +160,14 @@ public class StudyAttendanceService {
             AttendanceRecord r = recorded.get(m.getStudentId());
             Member person = people.get(m.getStudentId());
             return new StudyAttendanceDto.RosterRow(m.getStudentId(), person == null ? "탈퇴한 회원" : person.getName(),
-                    r == null ? null : r.getStatus(), r == null ? null : r.getSource(), r == null ? null : r.getCheckedAt(), true, generationOf(person));
+                    r == null ? null : r.getStatus(), r == null ? null : r.getSource(), r == null ? null : r.getCheckedAt(), true, generationOf(person),
+                    person == null ? null : person.getProfileId());
         }).toList());
         Set<String> currentIds = approved.stream().map(StudyGroupMember::getStudentId).collect(Collectors.toSet());
         recorded.values().stream().filter(r -> !currentIds.contains(r.getStudentId()))
                 .sorted(Comparator.comparing(AttendanceRecord::getStudentId))
                 .forEach(r -> rows.add(new StudyAttendanceDto.RosterRow(r.getStudentId(), r.getMemberName(),
-                        r.getStatus(), r.getSource(), r.getCheckedAt(), false, null)));
+                        r.getStatus(), r.getSource(), r.getCheckedAt(), false, null, null)));
         return new StudyAttendanceDto.Roster(rows);
     }
 
@@ -196,7 +197,8 @@ public class StudyAttendanceService {
             }
             Member person = people.get(member.getStudentId());
             return new StudyAttendanceDto.Rate(member.getStudentId(), person == null ? "탈퇴한 회원" : person.getName(),
-                    attended, eligible, eligible == 0 ? 0 : (double) attended / eligible, generationOf(person));
+                    attended, eligible, eligible == 0 ? 0 : (double) attended / eligible, generationOf(person),
+                    person == null ? null : person.getProfileId());
         }).toList();
     }
 

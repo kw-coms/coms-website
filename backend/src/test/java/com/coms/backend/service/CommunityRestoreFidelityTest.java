@@ -117,7 +117,7 @@ class CommunityRestoreFidelityTest {
         assertThat(changed.authorName()).isEqualTo("외부 연사 김OO");
         assertThat(changed.authorDisplayName()).isEqualTo("외부 연사 김OO");
         assertThat(changed.authorNameOverridden()).isTrue();
-        assertThat(changed.authorStudentId()).isEqualTo(AUTHOR);
+        assertThat(changed.authorProfileId()).isEqualTo(memberRepository.findByStudentId(AUTHOR).orElseThrow().getProfileId());
         assertThat(communityService.get(VOTER_A, id).authorDisplayName()).isEqualTo("외부 연사 김OO");
         assertThat(communityService.list(VOTER_A)).singleElement()
                 .satisfies(row -> assertThat(row.authorDisplayName()).isEqualTo("외부 연사 김OO"));
@@ -134,7 +134,7 @@ class CommunityRestoreFidelityTest {
 
         CommunityPostResponse reassigned = communityService.updateAuthor(ADMIN, id, VOTER_A, null);
 
-        assertThat(reassigned.authorStudentId()).isEqualTo(VOTER_A);
+        assertThat(reassigned.authorProfileId()).isEqualTo(memberRepository.findByStudentId(VOTER_A).orElseThrow().getProfileId());
         assertThat(reassigned.authorName()).isEqualTo("투표자A");
         assertThat(reassigned.authorDisplayName()).isEqualTo("60기 투표자A");
         assertThat(reassigned.authorNameOverridden()).isFalse();
@@ -174,7 +174,7 @@ class CommunityRestoreFidelityTest {
         assertThat(seenByMember.authorDisplayName()).isEqualTo(shownBefore);
         assertThat(seenByMember.authorName()).isEqualTo(shownBefore);
         assertThat(seenByMember.authorNameOverridden()).isFalse();
-        assertThat(seenByMember.authorStudentId()).isNull();
+        assertThat(seenByMember.authorProfileId()).isNull();
     }
 
     // ---- 삭제 → 복원 ---------------------------------------------------------------------------

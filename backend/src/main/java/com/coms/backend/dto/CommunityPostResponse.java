@@ -7,7 +7,7 @@ public record CommunityPostResponse(
         Long id,
         String title,
         String content,
-        String authorStudentId,
+        String authorProfileId,
         String authorName,
         String authorDisplayName,
         /**

@@ -185,7 +185,7 @@ public class StudyCourseProgressService {
             Member member = activeMembers.get(entry.getStudentId());
             if (member == null) continue;
             int[] done = counts.getOrDefault(member.getStudentId(), new int[2]);
-            result.add(new GroupMember(member.getStudentId(), member.getName(), done[0], done[1],
+            result.add(new GroupMember(member.getProfileId(), member.getName(), done[0], done[1],
                     CommunityDisplayNames.generationNumber(member.getGeneration(), member.getStudentId())));
         }
         return result;

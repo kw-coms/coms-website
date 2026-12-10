@@ -72,7 +72,7 @@ class CtfRailIntegrationTest {
         mvc.perform(get("/api/ctf/challenges/{id}", ID).cookie(cookies[3])).andExpect(jsonPath("$.explanation").value("풀이 설명"));
     }
 
-    @Test void solversCarryTheStudentIdAndGenerationThatLetANameOpenTheProfile() throws Exception {
+    @Test void solversCarryTheProfileIdAndGenerationThatLetANameOpenTheProfile() throws Exception {
         stub(false);
         Cookie reader = member("2099000230", "읽는 회원");
         Member stored = member("2099000231", "기수 있음", "60");
@@ -82,14 +82,14 @@ class CtfRailIntegrationTest {
             jdbc.sql("INSERT INTO ctf_solves (student_id, challenge_id) VALUES (:s, :c)").param("s", solver.getStudentId()).param("c", ID).update();
 
         mvc.perform(get("/api/ctf/challenges/{id}/solvers", ID).cookie(reader)).andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].studentId").value("2099000231")).andExpect(jsonPath("$[0].generation").value("60"))
+                .andExpect(jsonPath("$[0].profileId").value(org.hamcrest.Matchers.matchesPattern(com.coms.backend.domain.ProfileIds.PATTERN))).andExpect(jsonPath("$[0].studentId").doesNotExist()).andExpect(jsonPath("$[0].generation").value("60"))
                 // a stored generation wins; without one the student id's admission year gives it, like the community names
                 .andExpect(jsonPath("$[1].generation").value("133"))
                 // no stored generation and no admission year in the id: no generation field value, so the name stands alone
-                .andExpect(jsonPath("$[2].studentId").value("staff-ctf-1")).andExpect(jsonPath("$[2].generation").doesNotExist());
+                .andExpect(jsonPath("$[2].profileId").isNotEmpty()).andExpect(jsonPath("$[2].generation").doesNotExist());
         mvc.perform(get("/api/ctf/challenges/{id}", ID).cookie(reader)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.firstBlood.studentId").value("2099000231"))
-                .andExpect(jsonPath("$.recentSolvers[0].studentId").value("staff-ctf-1"));
+                .andExpect(jsonPath("$.firstBlood.profileId").value(org.hamcrest.Matchers.matchesPattern(com.coms.backend.domain.ProfileIds.PATTERN)))
+                .andExpect(jsonPath("$.recentSolvers[0].profileId").isNotEmpty());
     }
 
     private void stub(boolean credited) {

@@ -124,9 +124,9 @@ class GroupRoomIntegrationTest {
 
         // a stored generation wins; MEMBER has none stored, so the student id's admission year gives it (2026 - 1966)
         mvc.perform(get("/api/study-groups/{id}/notices", id).cookie(cookie(MEMBER))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.pinned[0].authorStudentId").value(LEADER)).andExpect(jsonPath("$.pinned[0].authorGeneration").value("58"));
+                .andExpect(jsonPath("$.pinned[0].authorProfileId").value(org.hamcrest.Matchers.matchesPattern(com.coms.backend.domain.ProfileIds.PATTERN))).andExpect(jsonPath("$.pinned[0].authorStudentId").doesNotExist()).andExpect(jsonPath("$.pinned[0].authorGeneration").value("58"));
         mvc.perform(get(messages(id)).cookie(cookie(LEADER))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.messages[0].authorStudentId").value(MEMBER)).andExpect(jsonPath("$.messages[0].authorGeneration").value("60"));
+                .andExpect(jsonPath("$.messages[0].authorProfileId").value(org.hamcrest.Matchers.matchesPattern(com.coms.backend.domain.ProfileIds.PATTERN))).andExpect(jsonPath("$.messages[0].authorGeneration").value("60"));
         mvc.perform(get("/api/study-groups/{id}/members", id).cookie(cookie(MEMBER))).andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.studentId=='" + LEADER + "')].generation").value("58"))
                 .andExpect(jsonPath("$[?(@.studentId=='" + MEMBER + "')].generation").value("60"));
@@ -138,7 +138,7 @@ class GroupRoomIntegrationTest {
                 .andExpect(status().isNoContent());
         mvc.perform(get(messages(id)).cookie(cookie(LEADER))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.messages[0].deleted").value(true)).andExpect(jsonPath("$.messages[0].authorGeneration").doesNotExist())
-                .andExpect(jsonPath("$.messages[0].authorStudentId").doesNotExist());
+                .andExpect(jsonPath("$.messages[0].authorProfileId").doesNotExist());
     }
 
     @Test void chatPagesBySeqKeepsNewlinesAndTracksUnread() throws Exception {

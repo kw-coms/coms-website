@@ -18,28 +18,43 @@ import java.util.stream.Collectors;
  */
 @Component
 public class MemberGenerations {
+    /** What a name needs to be shown and linked: the public profile id and the 기수 (null when there is none). */
+    public record Person(String profileId, String generation) {}
+
     private final MemberRepository members;
 
     public MemberGenerations(MemberRepository members) {
         this.members = members;
     }
 
-    public Map<String, String> of(Collection<String> studentIds) {
+    public static String gen(Map<String, Person> people, String studentId) {
+        Person person = people.get(studentId);
+        return person == null ? null : person.generation();
+    }
+
+    public static String pid(Map<String, Person> people, String studentId) {
+        Person person = people.get(studentId);
+        return person == null ? null : person.profileId();
+    }
+
+    public Map<String, Person> of(Collection<String> studentIds) {
         Set<String> ids = studentIds.stream().filter(Objects::nonNull).collect(Collectors.toSet());
-        Map<String, String> result = new HashMap<>();
+        Map<String, Person> result = new HashMap<>();
         if (ids.isEmpty()) {
             return result;
         }
         for (Member member : members.findByStudentIdIn(ids)) {
-            String generation = CommunityDisplayNames.generationNumber(member.getGeneration(), member.getStudentId());
-            if (generation != null) {
-                result.put(member.getStudentId(), generation);
-            }
+            result.put(member.getStudentId(), new Person(member.getProfileId(),
+                    CommunityDisplayNames.generationNumber(member.getGeneration(), member.getStudentId())));
         }
         return result;
     }
 
     public String of(String studentId) {
-        return studentId == null ? null : of(Set.of(studentId)).get(studentId);
+        return studentId == null ? null : gen(of(Set.of(studentId)), studentId);
+    }
+
+    public String profileId(String studentId) {
+        return studentId == null ? null : pid(of(Set.of(studentId)), studentId);
     }
 }

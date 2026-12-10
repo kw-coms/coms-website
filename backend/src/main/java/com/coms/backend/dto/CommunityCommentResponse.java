@@ -31,5 +31,5 @@ public record CommunityCommentResponse(
          * Lets the name open the member's profile. Null on an anonymous board for everyone, moderators included:
          * they see the real name there, but the page never links an identity the board hides.
          */
-        String authorStudentId
+        String authorProfileId
 ) {}

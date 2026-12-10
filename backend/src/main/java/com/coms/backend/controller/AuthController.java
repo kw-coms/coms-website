@@ -202,6 +202,7 @@ public class AuthController {
                 .header("X-Member-Role", member.role())
                 .header("X-Member-Name", encodedName)
                 .header("X-Member-Generation", generation == null ? "" : generation)
+                .header("X-Member-Profile-Id", member.profileId())
                 .body(member);
     }
 

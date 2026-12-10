@@ -9,8 +9,8 @@ public record MeetingPollDetailResponse(
         MeetingPollSummaryResponse poll,
         List<Participant> participants
 ) {
-    /** One member's answer. {@code mine} marks the asking member's own row; the student id and generation open the profile. */
-    public record Participant(String name, boolean mine, String slots, String studentId,
+    /** One member's answer. {@code mine} marks the asking member's own row; the profile id and generation open the profile. */
+    public record Participant(String name, boolean mine, String slots, String profileId,
                               @JsonInclude(JsonInclude.Include.NON_NULL) String generation) {
     }
 }

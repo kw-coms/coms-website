@@ -15,10 +15,10 @@ public final class CtfDto {
                           @JsonInclude(JsonInclude.Include.NON_NULL) Integer votedTier) {}
 
     /**
-     * A member who solved a challenge, for signed-in members only. {@code studentId} and {@code generation} let the
+     * A member who solved a challenge, for signed-in members only. {@code profileId} and {@code generation} let the
      * name open the member's profile and read "60기 홍길동"; both are what the profile page itself shows them.
      */
-    public record CtfSolver(String name, LocalDateTime solvedAt, String studentId, String generation) {}
+    public record CtfSolver(String name, LocalDateTime solvedAt, String profileId, String generation) {}
 
     public record CtfArtifact(String name, String content) {}
 
@@ -45,8 +45,8 @@ public final class CtfDto {
 
     public record CtfVoteRequest(Number tier) {}
 
-    /** {@code at} is epoch milliseconds; {@code name} is the author's display name, {@code studentId} and {@code generation} complete it. */
-    public record CtfComment(String id, String name, String content, long at, boolean mine, String studentId, String generation) {}
+    /** {@code at} is epoch milliseconds; {@code name} is the author's display name, {@code profileId} and {@code generation} complete it. */
+    public record CtfComment(String id, String name, String content, long at, boolean mine, String profileId, String generation) {}
 
     public record CtfComments(boolean canView, boolean canPost, int total, List<CtfComment> comments) {}
 

@@ -10,8 +10,8 @@ public record AttendanceDetailResponse(
         AttendanceSessionResponse session,
         List<Attendee> attendees
 ) {
-    /** One check-in; the student id and generation let the name open the profile. */
-    public record Attendee(String name, LocalDateTime checkedAt, String studentId,
+    /** One check-in; the profile id and generation let the name open the profile. */
+    public record Attendee(String name, LocalDateTime checkedAt, String profileId,
                            @JsonInclude(JsonInclude.Include.NON_NULL) String generation) {
     }
 }

@@ -78,7 +78,7 @@ public class GatheringService {
                 .stream()
                 .collect(Collectors.groupingBy(GatheringSignup::getGatheringId));
         LocalDateTime now = LocalDateTime.now(clock);
-        Map<String, String> gens = generations.of(gatherings.stream().map(Gathering::getCreatorStudentId).toList());
+        Map<String, MemberGenerations.Person> gens = generations.of(gatherings.stream().map(Gathering::getCreatorStudentId).toList());
         return gatherings.stream()
                 .map(gathering -> toResponse(gathering, byGathering.getOrDefault(gathering.getId(), List.of()), member, now, gens))
                 .toList();
@@ -248,7 +248,7 @@ public class GatheringService {
     }
 
     private GatheringResponse toResponse(Gathering gathering, List<GatheringSignup> signups, Member member, LocalDateTime now,
-                                         Map<String, String> gens) {
+                                         Map<String, MemberGenerations.Person> gens) {
         return new GatheringResponse(
                 gathering.getId(),
                 gathering.getOpportunityId(),
@@ -265,8 +265,8 @@ public class GatheringService {
                 signups.size(),
                 signups.stream().anyMatch(signup -> signup.getStudentId().equals(member.getStudentId())),
                 gathering.getCreatedAt(),
-                gathering.getCreatorStudentId(),
-                gens.get(gathering.getCreatorStudentId())
+                MemberGenerations.pid(gens, gathering.getCreatorStudentId()),
+                MemberGenerations.gen(gens, gathering.getCreatorStudentId())
         );
     }
 
@@ -275,7 +275,7 @@ public class GatheringService {
         boolean manager = canManage(gathering, member);
         Set<String> people = new HashSet<>(signups.stream().map(GatheringSignup::getStudentId).toList());
         people.add(gathering.getCreatorStudentId());
-        Map<String, String> gens = generations.of(people);
+        Map<String, MemberGenerations.Person> gens = generations.of(people);
         return new GatheringDetailResponse(
                 toResponse(gathering, signups, member, LocalDateTime.now(clock), gens),
                 signups.stream()
@@ -287,8 +287,8 @@ public class GatheringService {
                                     mine,
                                     manager || mine ? signup.getNote() : null,
                                     signup.getCreatedAt(),
-                                    signup.getStudentId(),
-                                    gens.get(signup.getStudentId()));
+                                    MemberGenerations.pid(gens, signup.getStudentId()),
+                                    MemberGenerations.gen(gens, signup.getStudentId()));
                         })
                         .toList());
     }

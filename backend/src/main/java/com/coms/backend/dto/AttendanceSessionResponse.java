@@ -21,8 +21,8 @@ public record AttendanceSessionResponse(
         int attendeeCount,
         boolean attended,
         String code,
-        /** Who opened it, for the profile link; null once that member left. */
-        String openedByStudentId,
+        /** Who opened it, the public profile id for the link; null once that member left. */
+        String openedByProfileId,
         @JsonInclude(JsonInclude.Include.NON_NULL) String openedByGeneration
 ) {
 }

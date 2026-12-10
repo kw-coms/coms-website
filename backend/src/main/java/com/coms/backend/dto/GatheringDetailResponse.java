@@ -11,12 +11,12 @@ public record GatheringDetailResponse(
         List<GatheringParticipant> participants
 ) {
     /**
-     * One name on the gathering, with the student id and generation that open the profile and read "60기 홍길동".
+     * One name on the gathering, with the profile id and generation that open the profile and read "60기 홍길동".
      * Only signed-in members reach this list. {@code note} is sent to
      * whoever may manage the gathering and to the member who wrote it, and is null for
      * everyone else.
      */
     public record GatheringParticipant(Long id, String name, boolean mine, String note, LocalDateTime signedUpAt,
-                                       String studentId, @JsonInclude(JsonInclude.Include.NON_NULL) String generation) {
+                                       String profileId, @JsonInclude(JsonInclude.Include.NON_NULL) String generation) {
     }
 }

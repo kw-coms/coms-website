@@ -89,7 +89,7 @@ public class AttendanceService {
                 .stream()
                 .collect(Collectors.groupingBy(AttendanceRecord::getSessionId));
         LocalDateTime now = LocalDateTime.now(clock);
-        Map<String, String> gens = generations.of(sessions.stream().map(AttendanceSession::getOpenedByStudentId).toList());
+        Map<String, MemberGenerations.Person> gens = generations.of(sessions.stream().map(AttendanceSession::getOpenedByStudentId).toList());
         return sessions.stream()
                 .map(session -> toResponse(session, bySession.getOrDefault(session.getId(), List.of()), member, manager, now, gens))
                 .toList();
@@ -148,12 +148,12 @@ public class AttendanceService {
         AttendanceSession session = requireSession(id);
         if (session.getStudySessionId() != null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         List<AttendanceRecord> records = recordRepository.findBySessionIdOrderByCheckedAtAscIdAsc(session.getId());
-        Map<String, String> gens = generations.of(Stream.concat(records.stream().map(AttendanceRecord::getStudentId),
+        Map<String, MemberGenerations.Person> gens = generations.of(Stream.concat(records.stream().map(AttendanceRecord::getStudentId),
                 Stream.of(session.getOpenedByStudentId())).toList());
         return new AttendanceDetailResponse(
                 toResponse(session, records, member, true, LocalDateTime.now(clock), gens),
                 records.stream().map(r -> new AttendanceDetailResponse.Attendee(r.getMemberName(), r.getCheckedAt(),
-                        r.getStudentId(), gens.get(r.getStudentId()))).toList());
+                        MemberGenerations.pid(gens, r.getStudentId()), MemberGenerations.gen(gens, r.getStudentId()))).toList());
     }
 
     /**
@@ -169,7 +169,7 @@ public class AttendanceService {
                 .findBySessionIdIn(sessions.stream().map(AttendanceSession::getId).toList());
         Map<Long, Long> headCount = records.stream()
                 .collect(Collectors.groupingBy(AttendanceRecord::getSessionId, Collectors.counting()));
-        Map<String, String> gens = generations.of(records.stream().map(AttendanceRecord::getStudentId).toList());
+        Map<String, MemberGenerations.Person> gens = generations.of(records.stream().map(AttendanceRecord::getStudentId).toList());
         List<AttendanceSummaryResponse.SummaryMember> members = records.stream()
                 .collect(Collectors.groupingBy(AttendanceRecord::getStudentId))
                 .values().stream()
@@ -307,7 +307,7 @@ public class AttendanceService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "출석을 찾을 수 없습니다."));
     }
 
-    private static AttendanceSummaryResponse.SummaryMember toSummaryMember(List<AttendanceRecord> ofOneMember, Map<String, String> gens) {
+    private static AttendanceSummaryResponse.SummaryMember toSummaryMember(List<AttendanceRecord> ofOneMember, Map<String, MemberGenerations.Person> gens) {
         AttendanceRecord latest = ofOneMember.stream()
                 .max(Comparator.comparing(AttendanceRecord::getCheckedAt).thenComparing(AttendanceRecord::getId))
                 .orElseThrow();
@@ -315,8 +315,8 @@ public class AttendanceService {
                 latest.getMemberName(),
                 ofOneMember.size(),
                 ofOneMember.stream().map(AttendanceRecord::getSessionId).sorted().toList(),
-                latest.getStudentId(),
-                gens.get(latest.getStudentId()));
+                MemberGenerations.pid(gens, latest.getStudentId()),
+                MemberGenerations.gen(gens, latest.getStudentId()));
     }
 
     private static String displayName(Member member) {
@@ -326,7 +326,7 @@ public class AttendanceService {
 
     private AttendanceSessionResponse toResponse(AttendanceSession session, List<AttendanceRecord> records,
                                                  Member member, boolean manager, LocalDateTime now,
-                                                 Map<String, String> gens) {
+                                                 Map<String, MemberGenerations.Person> gens) {
         boolean open = session.isOpenAt(now);
         // What the list shows as the end: the moment it was closed by hand, or the planned end.
         LocalDateTime end = session.getClosedAt() != null ? session.getClosedAt() : session.getClosesAt();
@@ -341,8 +341,8 @@ public class AttendanceService {
                 records.size(),
                 records.stream().anyMatch(record -> record.getStudentId().equals(member.getStudentId())),
                 manager && open ? session.getCode() : null,
-                REMOVED_MEMBER_ID.equals(session.getOpenedByStudentId()) ? null : session.getOpenedByStudentId(),
-                gens.get(session.getOpenedByStudentId())
+                MemberGenerations.pid(gens, session.getOpenedByStudentId()),
+                MemberGenerations.gen(gens, session.getOpenedByStudentId())
         );
     }
 }

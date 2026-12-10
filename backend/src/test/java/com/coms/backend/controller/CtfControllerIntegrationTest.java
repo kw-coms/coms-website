@@ -159,7 +159,7 @@ class CtfControllerIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].name").value("가상 회원"))
                 .andExpect(jsonPath("$[0].solvedAt").isNotEmpty())
-                .andExpect(jsonPath("$[0].studentId").value("2099000032"));
+                .andExpect(jsonPath("$[0].profileId").isNotEmpty()).andExpect(jsonPath("$[0].studentId").doesNotExist());
         mvc.perform(get("/api/ctf/challenges/missing/solvers").cookie(other)).andExpect(status().isNotFound());
         assertThat(jdbc.sql("SELECT COUNT(*) FROM ctf_solves WHERE student_id = :id")
                 .param("id", "2099000032").query(Integer.class).single()).isEqualTo(1);

@@ -168,10 +168,10 @@ class GatheringIntegrationTest {
 
         // Signed-in members get the student id and generation that open a name's profile; nobody else gets the list.
         mockMvc.perform(get("/api/gatherings")).andExpect(status().isUnauthorized());
-        assertThat(json(created).get("gathering").get("creatorStudentId").asText()).isEqualTo(HOST);
+        assertThat(json(created).get("gathering").get("creatorProfileId").asText()).matches(com.coms.backend.domain.ProfileIds.PATTERN).isNotEqualTo(HOST);
         // 2026 admission year, no stored generation: the student id gives 60 (2026 - 1966).
         assertThat(json(created).get("gathering").get("creatorGeneration").asText()).isEqualTo("60");
-        assertThat(json(asHost).get("participants").get(0).get("studentId").asText()).isEqualTo(MEMBER);
+        assertThat(json(asHost).get("participants").get(0).get("profileId").asText()).matches(com.coms.backend.domain.ProfileIds.PATTERN);
         assertThat(json(asHost).get("participants").get(0).get("generation").asText()).isEqualTo("60");
     }
 

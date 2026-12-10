@@ -146,8 +146,8 @@ class CommunityPrivacyAndIntegrityTest {
         assertThat(moderatorView.authorName()).isEqualTo("60기 댓글러");
         assertThat(moderatorView.mentionName()).startsWith("지나가던(").doesNotContain("댓글러");
         // The board hides who wrote it: even the moderator's view carries no id to open a profile with.
-        assertThat(moderatorView.authorStudentId()).isNull();
-        assertThat(communityService.listComments(post.id(), OTHER).get(0).authorStudentId()).isNull();
+        assertThat(moderatorView.authorProfileId()).isNull();
+        assertThat(communityService.listComments(post.id(), OTHER).get(0).authorProfileId()).isNull();
         assertThat(communityService.listComments(post.id(), OTHER).get(0).mentionName())
                 .isEqualTo(moderatorView.mentionName());
 
@@ -501,7 +501,7 @@ class CommunityPrivacyAndIntegrityTest {
 
         var seen = communityService.listComments(post.id(), OTHER).get(0);
 
-        assertThat(seen.authorStudentId()).isEqualTo(COMMENTER);
+        assertThat(seen.authorProfileId()).isEqualTo(memberRepository.findByStudentId(COMMENTER).orElseThrow().getProfileId()).doesNotContain(COMMENTER);
         assertThat(seen.authorName()).isEqualTo("60기 댓글러");
     }
 

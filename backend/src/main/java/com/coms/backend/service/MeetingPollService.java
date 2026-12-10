@@ -71,7 +71,7 @@ public class MeetingPollService {
                 .findByPollIdIn(polls.stream().map(MeetingPoll::getId).toList())
                 .stream()
                 .collect(Collectors.groupingBy(MeetingPollAvailability::getPollId));
-        Map<String, String> gens = generations.of(polls.stream().map(MeetingPoll::getCreatorStudentId).toList());
+        Map<String, MemberGenerations.Person> gens = generations.of(polls.stream().map(MeetingPoll::getCreatorStudentId).toList());
         return polls.stream()
                 .map(poll -> toSummary(poll, member, byPoll.getOrDefault(poll.getId(), List.of()), false, gens))
                 .toList();
@@ -91,7 +91,7 @@ public class MeetingPollService {
         List<MeetingPoll> polls = pollRepository.findByStudyGroupIdOrderByCreatedAtDescIdDesc(groupId);
         if (polls.isEmpty()) return List.of();
         java.util.Set<Long> confirmed = new java.util.HashSet<>(events.confirmedPollIds(polls.stream().map(MeetingPoll::getId).toList()));
-        Map<String, String> gens = generations.of(polls.stream().map(MeetingPoll::getCreatorStudentId).toList());
+        Map<String, MemberGenerations.Person> gens = generations.of(polls.stream().map(MeetingPoll::getCreatorStudentId).toList());
         return polls.stream().map(poll -> toSummary(poll, member, availabilityRepository.findByPollIdOrderByUpdatedAtAscIdAsc(poll.getId()), confirmed.contains(poll.getId()), gens)).toList();
     }
 
@@ -276,7 +276,7 @@ public class MeetingPollService {
     }
 
     private MeetingPollSummaryResponse toSummary(MeetingPoll poll, Member member, List<MeetingPollAvailability> availabilities, boolean confirmed,
-                                               Map<String, String> gens) {
+                                               Map<String, MemberGenerations.Person> gens) {
         boolean answered = availabilities.stream().anyMatch(a -> a.getStudentId().equals(member.getStudentId()));
         return new MeetingPollSummaryResponse(
                 poll.getId(),
@@ -294,8 +294,8 @@ public class MeetingPollService {
                 answered,
                 poll.getStudyGroupId(),
                 confirmed,
-                poll.getCreatorStudentId(),
-                gens.get(poll.getCreatorStudentId())
+                MemberGenerations.pid(gens, poll.getCreatorStudentId()),
+                MemberGenerations.gen(gens, poll.getCreatorStudentId())
         );
     }
 
@@ -308,14 +308,14 @@ public class MeetingPollService {
                 .toList();
         java.util.Set<String> people = new java.util.HashSet<>(availabilities.stream().map(MeetingPollAvailability::getStudentId).toList());
         people.add(poll.getCreatorStudentId());
-        Map<String, String> gens = generations.of(people);
+        Map<String, MemberGenerations.Person> gens = generations.of(people);
         List<MeetingPollDetailResponse.Participant> participants = availabilities.stream()
                 .map(a -> new MeetingPollDetailResponse.Participant(
                         a.getMemberName(),
                         a.getStudentId().equals(member.getStudentId()),
                         a.getSlots(),
-                        a.getStudentId(),
-                        gens.get(a.getStudentId())))
+                        MemberGenerations.pid(gens, a.getStudentId()),
+                        MemberGenerations.gen(gens, a.getStudentId())))
                 .toList();
         return new MeetingPollDetailResponse(toSummary(poll, member, availabilities, poll.getStudyGroupId() != null && events.existsBySourcePollId(poll.getId()), gens), participants);
     }

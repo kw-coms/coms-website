@@ -90,13 +90,13 @@ public class CtfService {
                 item.author(), item.source(), item.sourceUrl(), item.publishedAt(), explanation, first, recent);
     }
 
-    private static final String SOLVER_SELECT = "SELECT m.name, s.solved_at, m.student_id, m.generation FROM ctf_solves s JOIN members m ON m.student_id = s.student_id";
+    private static final String SOLVER_SELECT = "SELECT m.name, s.solved_at, m.profile_id, m.generation, m.student_id FROM ctf_solves s JOIN members m ON m.student_id = s.student_id";
     private static final org.springframework.jdbc.core.RowMapper<CtfSolver> SOLVER_ROW =
             (rs, row) -> solver(rs);
 
     private static CtfSolver solver(java.sql.ResultSet rs) throws java.sql.SQLException {
         return new CtfSolver(rs.getString(1), rs.getTimestamp(2).toLocalDateTime(), rs.getString(3),
-                CommunityDisplayNames.generationNumber(rs.getString(4), rs.getString(3)));
+                CommunityDisplayNames.generationNumber(rs.getString(4), rs.getString(5)));
     }
 
     /** A listed attachment, streamed from the classpath. Only a name in the challenge's own list resolves, so no request text reaches the lookup. */
@@ -117,7 +117,7 @@ public class CtfService {
     public List<CtfSolver> solvers(String id) {
         required(id);
         return jdbc.sql("""
-                SELECT m.name, s.solved_at, m.student_id, m.generation FROM ctf_solves s JOIN members m ON m.student_id = s.student_id
+                SELECT m.name, s.solved_at, m.profile_id, m.generation, m.student_id FROM ctf_solves s JOIN members m ON m.student_id = s.student_id
                 WHERE s.challenge_id = :id ORDER BY s.id LIMIT 100""")
                 .param("id", id)
                 .query((rs, row) -> solver(rs)).list();
@@ -157,12 +157,12 @@ public class CtfService {
         int total = count("SELECT COUNT(*) FROM ctf_comments WHERE challenge_id = :id", id, null);
         if (!canDiscuss(member, id)) return new CtfComments(false, false, total, List.of());
         List<CtfComment> newestFirst = jdbc.sql("""
-                SELECT c.id, m.name, c.content, c.created_at, c.student_id, m.generation
+                SELECT c.id, m.name, c.content, c.created_at, c.student_id, m.generation, m.profile_id
                 FROM ctf_comments c JOIN members m ON m.student_id = c.student_id
                 WHERE c.challenge_id = :id ORDER BY c.id DESC LIMIT :limit""")
                 .param("id", id).param("limit", MAX_COMMENTS_PER_CHALLENGE)
                 .query((rs, row) -> new CtfComment(rs.getString(1), rs.getString(2), rs.getString(3),
-                        rs.getTimestamp(4).getTime(), studentId.equals(rs.getString(5)), rs.getString(5),
+                        rs.getTimestamp(4).getTime(), studentId.equals(rs.getString(5)), rs.getString(7),
                         CommunityDisplayNames.generationNumber(rs.getString(6), rs.getString(5)))).list();
         var oldestFirst = new ArrayList<>(newestFirst);
         Collections.reverse(oldestFirst);
@@ -198,7 +198,7 @@ public class CtfService {
                 .param("id", id).param("studentId", studentId).param("content", content).param("at", at)
                 .update(keys, "id");
         return new CtfComment(String.valueOf(keys.getKey().longValue()), member.getName(), content, at.getTime(), true,
-                studentId, CommunityDisplayNames.generationNumber(member.getGeneration(), studentId));
+                member.getProfileId(), CommunityDisplayNames.generationNumber(member.getGeneration(), studentId));
     }
 
     @Transactional

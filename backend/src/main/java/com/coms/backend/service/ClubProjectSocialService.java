@@ -21,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @Transactional
@@ -33,15 +34,17 @@ public class ClubProjectSocialService {
     private final ClubProjectLikeRepository likes;
     private final ClubProjectCommentRepository comments;
     private final MemberRepository members;
+    private final MemberGenerations generations;
     private final CommunityTextService textService;
 
     public ClubProjectSocialService(ClubProjectRepository projects, ClubProjectLikeRepository likes,
                                     ClubProjectCommentRepository comments, MemberRepository members,
-                                    CommunityTextService textService) {
+                                    MemberGenerations generations, CommunityTextService textService) {
         this.projects = projects;
         this.likes = likes;
         this.comments = comments;
         this.members = members;
+        this.generations = generations;
         this.textService = textService;
     }
 
@@ -60,8 +63,9 @@ public class ClubProjectSocialService {
     @Transactional(readOnly = true)
     public List<ClubProjectCommentResponse> listComments(Long projectId, String studentId, boolean manager) {
         requireProject(projectId);
-        return comments.findByClubProjectIdOrderByCreatedAtAscIdAsc(projectId).stream()
-                .map(comment -> response(comment, studentId, manager)).toList();
+        List<ClubProjectComment> rows = comments.findByClubProjectIdOrderByCreatedAtAscIdAsc(projectId);
+        Map<String, MemberGenerations.Person> people = generations.of(rows.stream().map(ClubProjectComment::getStudentId).toList());
+        return rows.stream().map(comment -> response(comment, studentId, manager, people)).toList();
     }
 
     public ClubProjectCommentResponse addComment(Long projectId, String studentId, ClubProjectCommentRequest request) {
@@ -83,7 +87,7 @@ public class ClubProjectSocialService {
         limitCommentWrites(studentId);
         ClubProjectComment saved = comments.save(new ClubProjectComment(projectId, member.getStudentId(), member.getName(),
                 content, request.parentCommentId(), depth));
-        return response(saved, studentId, false);
+        return response(saved, studentId, false, generations.of(List.of(studentId)));
     }
 
     public ClubProjectCommentResponse updateComment(Long projectId, Long commentId, String studentId,
@@ -94,7 +98,7 @@ public class ClubProjectSocialService {
         String content = safeContent(request.content());
         limitCommentWrites(studentId);
         comment.updateContent(content);
-        return response(comments.save(comment), studentId, false);
+        return response(comments.save(comment), studentId, false, generations.of(List.of(studentId)));
     }
 
     public void deleteComment(Long projectId, Long commentId, String studentId, boolean manager) {
@@ -142,9 +146,11 @@ public class ClubProjectSocialService {
         }
     }
 
-    private ClubProjectCommentResponse response(ClubProjectComment comment, String viewer, boolean manager) {
+    private ClubProjectCommentResponse response(ClubProjectComment comment, String viewer, boolean manager,
+                                                Map<String, MemberGenerations.Person> people) {
         boolean own = viewer != null && viewer.equals(comment.getStudentId());
         return new ClubProjectCommentResponse(comment.getId(), comment.getParentCommentId(), comment.getAuthorName(),
-                comment.getContent(), comment.getCreatedAt(), comment.getUpdatedAt(), own, own || manager);
+                comment.getContent(), comment.getCreatedAt(), comment.getUpdatedAt(), own, own || manager,
+                MemberGenerations.pid(people, comment.getStudentId()), MemberGenerations.gen(people, comment.getStudentId()));
     }
 }

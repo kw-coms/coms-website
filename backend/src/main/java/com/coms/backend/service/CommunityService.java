@@ -1089,7 +1089,7 @@ public class CommunityService {
         String anonymousDisplay = anonymousIdentity.anonymousDisplayName(post.getAnonymousName(), post.getIpAddress());
         String authorName = maskAnonymous ? anonymousDisplay
                 : (!nameOverridden && author != null ? author.getName() : post.getAuthorName());
-        String authorStudentId = maskAnonymous ? null : post.getAuthorStudentId();
+        String authorProfileId = maskAnonymous || author == null ? null : author.getProfileId();
         String authorDisplayName = maskAnonymous ? anonymousDisplay
                 : nameOverridden ? authorName
                 : CommunityDisplayNames.displayName(author == null ? null : author.getGeneration(), post.getAuthorStudentId(), authorName);
@@ -1134,7 +1134,7 @@ public class CommunityService {
                 post.getId(),
                 post.getTitle(),
                 includeContent ? post.getContent() : preview(post.getContent()),
-                authorStudentId,
+                authorProfileId,
                 authorName,
                 authorDisplayName,
                 nameOverridden,

@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * Who attended how often, for members who may run attendance: the recent checks, newest
- * first, and one row per member who checked in to at least one of them. The student id and
+ * first, and one row per member who checked in to at least one of them. The profile id and
  * generation let a name open the profile.
  */
 public record AttendanceSummaryResponse(
@@ -18,7 +18,7 @@ public record AttendanceSummaryResponse(
     }
 
     /** {@code sessionIds} are the checks this member attended. */
-    public record SummaryMember(String name, int count, List<Long> sessionIds, String studentId,
+    public record SummaryMember(String name, int count, List<Long> sessionIds, String profileId,
                                 @JsonInclude(JsonInclude.Include.NON_NULL) String generation) {
     }
 }
