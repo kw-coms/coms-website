@@ -15,8 +15,7 @@
         "name": "check.py.dis",
         "content": "  0           RESUME                   0\n\n  1           LOAD_CONST               0 (<code object check at 0x103974b30, file \"check.py\", line 1>)\n              MAKE_FUNCTION\n              STORE_NAME               0 (check)\n              LOAD_CONST               1 (None)\n              RETURN_VALUE\n\nDisassembly of <code object check at 0x103974b30, file \"check.py\", line 1>:\n   1           RESUME                   0\n\n   2           LOAD_GLOBAL              1 (len + NULL)\n               LOAD_FAST_BORROW         0 (key)\n               CALL                     1\n               LOAD_SMALL_INT          12\n               COMPARE_OP              72 (==)\n               COPY                     1\n               TO_BOOL\n               POP_JUMP_IF_FALSE       40 (to L5)\n               NOT_TAKEN\n               POP_TOP\n               LOAD_FAST_BORROW         0 (key)\n               GET_ITER\n               LOAD_FAST_AND_CLEAR      1 (c)\n               SWAP                     2\n       L1:     BUILD_LIST               0\n               SWAP                     2\n       L2:     FOR_ITER                21 (to L3)\n               STORE_FAST               1 (c)\n               LOAD_GLOBAL              3 (ord + NULL)\n               LOAD_FAST_BORROW         1 (c)\n               CALL                     1\n               LOAD_SMALL_INT           3\n               BINARY_OP                0 (+)\n               LIST_APPEND              2\n               JUMP_BACKWARD           23 (to L2)\n       L3:     END_FOR\n               POP_ITER\n       L4:     SWAP                     2\n               STORE_FAST               1 (c)\n               BUILD_LIST               0\n               LOAD_CONST               1 ((103, 108, 118, 98, 117, 104, 100, 103, 118, 98, 108, 119))\n               LIST_EXTEND              1\n               COMPARE_OP              72 (==)\n       L5:     RETURN_VALUE\n\n  --   L6:     SWAP                     2\n               POP_TOP\n\n   2           SWAP                     2\n               STORE_FAST               1 (c)\n               RERAISE                  0\nExceptionTable:\n  L1 to L4 -> L6 [2]\n"
       }
-    ],
-    "answerDigest": "b8643e097a826d1390737b2940b1bc8533b4133b0af0fa010019be3e44c11e20"
+    ]
   },
   {
     "id": "reversing-asm-xor-single",
@@ -34,8 +33,7 @@
         "name": "check.s",
         "content": "    .intel_syntax noprefix\ncheck:\n    push    rbp\n    mov     rbp, rsp\n    mov     qword ptr [rbp - 16], rdi\n    mov     dword ptr [rbp - 20], 0\n.LBB0_1:\n    cmp     dword ptr [rbp - 20], 13\n    jge     .LBB0_6\n    mov     rax, qword ptr [rbp - 16]\n    movsxd  rcx, dword ptr [rbp - 20]\n    movzx   eax, byte ptr [rax + rcx]\n    xor     eax, 90\n    movsxd  rcx, dword ptr [rbp - 20]\n    movzx   ecx, byte ptr [1*rcx + check.tbl]\n    cmp     eax, ecx\n    je      .LBB0_4\n    mov     dword ptr [rbp - 4], 0\n    jmp     .LBB0_7\n.LBB0_4:\n    jmp     .LBB0_5\n.LBB0_5:\n    mov     eax, dword ptr [rbp - 20]\n    add     eax, 1\n    mov     dword ptr [rbp - 20], eax\n    jmp     .LBB0_1\n.LBB0_6:\n    mov     rax, qword ptr [rbp - 16]\n    movsx   eax, byte ptr [rax + 13]\n    cmp     eax, 0\n    sete    al\n    and     al, 1\n    movzx   eax, al\n    mov     dword ptr [rbp - 4], eax\n.LBB0_7:\n    mov     eax, dword ptr [rbp - 4]\n    pop     rbp\n    ret\n.section .rodata\ncheck.tbl:\n    .byte 0x29, 0x2e, 0x3b, 0x39, 0x31, 0x05, 0x33, 0x29, 0x05, 0x35, 0x2a, 0x3f, 0x34\n"
       }
-    ],
-    "answerDigest": "158d2b69ceec8cdae1ec69bed644755c9075c19c9aaf03506746b3471f3c371c"
+    ]
   },
   {
     "id": "reversing-nm-call-order",
@@ -57,8 +55,7 @@
         "name": "calltable.hex",
         "content": "004c5100: 00 23 45 00 00 00 00 00 80 23 45 00 00 00 00 00  .#E......#E.....\n004c5110: 40 22 45 00 00 00 00 00 c0 21 45 00 00 00 00 00  @\"E......!E.....\n004c5120: 00 00 00 00 00 00 00 00                          ........\n"
       }
-    ],
-    "answerDigest": "e8b6a904347e527b731315ac2abf01c83c6b743ba8feb9b693c1f957970c9732"
+    ]
   },
   {
     "id": "reversing-smali-index-shift",
@@ -76,8 +73,7 @@
         "name": "KeyCheck.smali",
         "content": ".class public Lorg/example/coms/KeyCheck;\n.super Ljava/lang/Object;\n\n# static boolean check(String input)\n.method public static check(Ljava/lang/String;)Z\n    .locals 5\n\n    const-string v0, \"sl_ieZqZdbiTXXj\"\n\n    invoke-virtual {v0}, Ljava/lang/String;->length()I\n    move-result v1\n\n    invoke-virtual {p0}, Ljava/lang/String;->length()I\n    move-result v2\n\n    if-ne v1, v2, :fail\n\n    const/4 v3, 0x0\n\n    :loop\n    if-ge v3, v1, :done\n\n    invoke-virtual {p0, v3}, Ljava/lang/String;->charAt(I)C\n    move-result v2\n\n    sub-int/2addr v2, v3\n\n    invoke-virtual {v0, v3}, Ljava/lang/String;->charAt(I)C\n    move-result v4\n\n    if-ne v2, v4, :fail\n\n    add-int/lit8 v3, v3, 0x1\n    goto :loop\n\n    :done\n    const/4 v0, 0x1\n    return v0\n\n    :fail\n    const/4 v0, 0x0\n    return v0\n.end method\n"
       }
-    ],
-    "answerDigest": "7aad0d26b4d821a1ad85e220e63b7ad11141608274f563517afad6e364a8b431"
+    ]
   },
   {
     "id": "reversing-js-array-rotate",
@@ -95,8 +91,7 @@
         "name": "obfuscated.js",
         "content": "var _0x4f1a=['\\x64\\x61\\x65\\x72\\x5f','\\x6c\\x6f\\x67','\\x74\\x6f\\x72','\\x6e\\x65\\x68\\x74\\x5f','\\x70\\x75\\x73\\x68','\\x73\\x70\\x6c\\x69\\x74','\\x72\\x65\\x76\\x65\\x72\\x73\\x65','\\x6a\\x6f\\x69\\x6e','\\x65\\x74\\x61','\\x6c\\x65\\x6e\\x67\\x74\\x68'];\n(function(_0x2b,_0x5c){var _0x1d=function(_0x7e){while(--_0x7e){_0x2b['push'](_0x2b['shift']());}};_0x1d(++_0x5c);}(_0x4f1a,0x9b));\nvar _0x3a2e=function(_0x1c,_0x6f){_0x1c=_0x1c-0x1a3;var _0x44=_0x4f1a[_0x1c];return _0x44;};\nfunction check(_0x2e){var _0x91=_0x2e[_0x3a2e('0x1a3')]('')[_0x3a2e('0x1a4')]()[_0x3a2e('0x1a5')]('');return _0x91===_0x3a2e('0x1a8')+_0x3a2e('0x1ab')+_0x3a2e('0x1a6')+_0x3a2e('0x1aa');}\n"
       }
-    ],
-    "answerDigest": "bc31fddd40cdaed9bc5254b1b2b29fb2fcbf979cd0e0ed2d97233398c6995d77"
+    ]
   },
   {
     "id": "reversing-javap-mul-mask",
@@ -114,8 +109,7 @@
         "name": "KeyCheck.javap",
         "content": "public final class KeyCheck {\n  public static boolean check(java.lang.String);\n    Code:\n       0: bipush        14\n       2: newarray       int\n       4: dup\n       5: iconst_0\n       6: sipush        230\n       9: iastore\n      10: dup\n      11: iconst_1\n      12: bipush        59\n      14: iastore\n      15: dup\n      16: iconst_2\n      17: sipush        253\n      20: iastore\n      21: dup\n      22: iconst_3\n      23: sipush        156\n      26: iastore\n      27: dup\n      28: iconst_4\n      29: bipush        41\n      31: iastore\n      32: dup\n      33: iconst_5\n      34: bipush        49\n      36: iastore\n      37: dup\n      38: bipush        6\n      40: sipush        173\n      43: iastore\n      44: dup\n      45: bipush        7\n      47: sipush        188\n      50: iastore\n      51: dup\n      52: bipush        8\n      54: sipush        245\n      57: iastore\n      58: dup\n      59: bipush        9\n      61: sipush        162\n      64: iastore\n      65: dup\n      66: bipush        10\n      68: iconst_5\n      69: iastore\n      70: dup\n      71: bipush        11\n      73: sipush        178\n      76: iastore\n      77: dup\n      78: bipush        12\n      80: bipush        56\n      82: iastore\n      83: dup\n      84: bipush        13\n      86: sipush        229\n      89: iastore\n      90: astore_1\n      91: aload_0\n      92: invokevirtual #7                  // Method java/lang/String.length:()I\n      95: aload_1\n      96: arraylength\n      97: if_icmpeq     102\n     100: iconst_0\n     101: ireturn\n     102: iconst_0\n     103: istore_2\n     104: iload_2\n     105: aload_1\n     106: arraylength\n     107: if_icmpge     138\n     110: aload_0\n     111: iload_2\n     112: invokevirtual #13                 // Method java/lang/String.charAt:(I)C\n     115: bipush        7\n     117: imul\n     118: iload_2\n     119: iadd\n     120: sipush        255\n     123: iand\n     124: aload_1\n     125: iload_2\n     126: iaload\n     127: if_icmpeq     132\n     130: iconst_0\n     131: ireturn\n     132: iinc          2, 1\n     135: goto          104\n     138: iconst_1\n     139: ireturn\n}\n"
       }
-    ],
-    "answerDigest": "0a38e76d8415e9d1c2595dd88a7eb930fe0cb88b85fcb9dcbf01cb0b5cf6acd6"
+    ]
   },
   {
     "id": "reversing-crc-small-space",
@@ -133,8 +127,7 @@
         "name": "license_check.py",
         "content": "import zlib\n\nWORDS = ['falcon', 'harbor', 'iris', 'jungle', 'lotus', 'maple', 'nova', 'orbit']\n\ndef check(code):\n    word, _, num = code.partition(\"-\")\n    if word not in WORDS or len(num) != 4 or not num.isdigit():\n        return False\n    if sum(code.encode()) % 251 != 65:\n        return False\n    return zlib.crc32(code.encode()) == 0x1059c8c7\n"
       }
-    ],
-    "answerDigest": "b36104d20b2630eec8669455a471321ea0e16b99658e28ca3175f20305113ea2"
+    ]
   },
   {
     "id": "reversing-il-reverse-xor",
@@ -152,8 +145,7 @@
         "name": "Verify.il",
         "content": ".method public hidebysig static bool Verify(string input) cil managed\n{\n  .maxstack 4\n  .locals init (char[] V_0, int32[] V_1, int32 V_2, string V_3)\n  IL_0000: ldarg.0\n  IL_0001: callvirt instance char[] [mscorlib]System.String::ToCharArray()\n  IL_0006: stloc.0\n  IL_0007: ldloc.0\n  IL_0008: call void [mscorlib]System.Array::Reverse(class [mscorlib]System.Array)\n  IL_000d: ldc.i4.s 14\n  IL_000f: newarr [mscorlib]System.Int32\n  IL_0014: dup\n  IL_0015: ldtoken field valuetype '<PrivateImplementationDetails>'/'__StaticArrayInitTypeSize=56' '<PrivateImplementationDetails>'::'D0A93C5E'\n  IL_001a: call void [mscorlib]System.Runtime.CompilerServices.RuntimeHelpers::InitializeArray(class [mscorlib]System.Array, valuetype [mscorlib]System.RuntimeFieldHandle)\n  IL_001f: stloc.1\n  IL_0020: ldloc.0\n  IL_0021: ldlen\n  IL_0022: conv.i4\n  IL_0023: ldloc.1\n  IL_0024: ldlen\n  IL_0025: conv.i4\n  IL_0026: bne.un.s IL_0050\n  IL_0028: ldstr \"k3y!\"\n  IL_002d: stloc.3\n  IL_002e: ldc.i4.0\n  IL_002f: stloc.2\n  IL_0030: br.s IL_0048\n  IL_0032: ldloc.0\n  IL_0033: ldloc.2\n  IL_0034: ldelem.u2\n  IL_0035: ldloc.3\n  IL_0036: ldloc.2\n  IL_0037: ldc.i4.3\n  IL_0038: and\n  IL_0039: callvirt instance char [mscorlib]System.String::get_Chars(int32)\n  IL_003e: xor\n  IL_003f: ldloc.1\n  IL_0040: ldloc.2\n  IL_0041: ldelem.i4\n  IL_0042: bne.un.s IL_0050\n  IL_0044: ldloc.2\n  IL_0045: ldc.i4.1\n  IL_0046: add\n  IL_0047: stloc.2\n  IL_0048: ldloc.2\n  IL_0049: ldloc.1\n  IL_004a: ldlen\n  IL_004b: conv.i4\n  IL_004c: blt.s IL_0032\n  IL_004e: ldc.i4.1\n  IL_004f: ret\n  IL_0050: ldc.i4.0\n  IL_0051: ret\n}\n\n.class private abstract auto ansi sealed '<PrivateImplementationDetails>'\n{\n  .data cil I_00002050 = bytearray (\n    12 00 00 00 56 00 00 00 12 00 00 00 7E 00 00 00 19 00 00 00 5C 00 00 00 01 00 00 00 7E 00 00 00 1D 00 00 00 56 00 00 00 0B 00 00 00 7E 00 00 00 07 00 00 00 5A 00 00 00)\n}\n"
       }
-    ],
-    "answerDigest": "e7bf408fb7f5345588a7a52be9e97fb56290647b54a237c70e15fd29a97a6f52"
+    ]
   },
   {
     "id": "reversing-vm-bytecode",
@@ -175,8 +167,7 @@
         "name": "program.hex",
         "content": "00000000: 02 00 01 3e 04 05 04 01 de 03 01 82 06 02 01 01  ...>............\n00000010: 99 04 05 06 01 9d 03 01 d9 06 02 02 01 ce 04 05  ................\n00000020: 04 01 a6 03 01 b0 06 02 03 01 fc 04 05 04 01 44  ...............D\n00000030: 03 01 9c 06 02 04 01 67 04 05 02 01 fd 03 01 dd  .......g........\n00000040: 06 02 05 01 d2 04 05 06 01 cd 03 01 f6 06 02 06  ................\n00000050: 01 b9 04 05 03 01 a0 03 01 46 06 02 07 01 4b 04  .........F....K.\n00000060: 05 06 01 41 03 01 46 06 02 08 01 a8 04 05 01 01  ...A..F.........\n00000070: a9 03 01 60 06 02 09 01 d6 04 05 06 01 19 03 01  ...`............\n00000080: 87 06 02 0a 01 ef 04 05 07 01 9f 03 01 60 06 02  .............`..\n00000090: 0b 01 f4 04 05 01 01 93 03 01 98 06 02 0c 01 2c  ...............,\n000000a0: 04 05 01 01 08 03 01 9a 06 02 0d 01 39 04 05 03  ............9...\n000000b0: 01 20 03 01 0a 06 ff                             . .....\n"
       }
-    ],
-    "answerDigest": "3298178ccfa59bb3de05a45ec8b7365aeccbb7e48fa04a4b290043d421b1b90e"
+    ]
   },
   {
     "id": "reversing-cff-chain",
@@ -194,8 +185,7 @@
         "name": "flat.c",
         "content": "int check(const char *in) {\n    static const unsigned char s[] = {0xd2, 0xcd, 0xd5, 0xd3, 0xc1, 0xd7, 0xe9, 0xd3, 0xcb, 0xd5, 0xd7, 0xd3, 0xc6, 0xd3};\n    int i = 0, st = 0x3f1;\n    for (;;) {\n        switch (st) {\n        case 0x3f1: st = (in[0] == 0x66) ? 0x2b8 : 0x7d0; break;\n        case 0x2b8: i = 0; st = 0x15e; break;\n        case 0x15e: st = (i < 14) ? 0x6a4 : 0x4c9; break;\n        case 0x6a4: st = (in[i] + in[i + 1] == s[i]) ? 0x0d3 : 0x7d0; break;\n        case 0x0d3: i++; st = 0x15e; break;\n        case 0x9e1: st = 0x2b8 ^ 0x15e; break;\n        case 0x4c9: return in[15] == 0;\n        case 0x7d0: return 0;\n        default: return 0;\n        }\n    }\n}\n"
       }
-    ],
-    "answerDigest": "fc6bd3415f4da5201cd4832c3563a3aeac70473deb573291248eb4b83a57e7ef"
+    ]
   },
   {
     "id": "reversing-antidebug-table",
@@ -213,8 +203,7 @@
         "name": "check.s",
         "content": "    .intel_syntax noprefix\ncheck:\n    push    r14\n    push    rbx\n    push    rax\n    mov     r14, rdi\n    xor     ebx, ebx\n    xor     edi, edi\n    xor     esi, esi\n    xor     edx, edx\n    xor     ecx, ecx\n    call    ptrace\n    cmp     rax, -1\n    mov     ecx, offset check.ka\n    mov     eax, offset check.kb\n    cmove   rax, rcx\n    mov     ecx, 33\n    xor     edx, edx\n.LBB0_2:\n    movzx   esi, byte ptr [r14 + rdx]\n    xor     esi, ecx\n    movzx   edi, byte ptr [rax + rdx]\n    cmp     esi, edi\n    jne     .LBB0_4\n    inc     rdx\n    add     ecx, 7\n    cmp     rdx, 17\n    jne     .LBB0_2\n    xor     ebx, ebx\n    cmp     byte ptr [r14 + 17], 0\n    sete    bl\n.LBB0_4:\n    mov     eax, ebx\n    add     rsp, 8\n    pop     rbx\n    pop     r14\n    ret\n.section .rodata\ncheck.ka:\n    .byte 0x47, 0x49, 0x44, 0x53, 0x62, 0x22, 0x27, 0x33, 0x3e, 0x3f, 0x09, 0x01, 0x01, 0x14, 0xea, 0xe4, 0xf6\ncheck.kb:\n    .byte 0x51, 0x5c, 0x5d, 0x57, 0x5e, 0x21, 0x14, 0x26, 0x2b, 0x01, 0x04, 0x0b, 0x18, 0x19, 0xdc, 0xe5, 0xfa\n"
       }
-    ],
-    "answerDigest": "acac3d0ba7f57bdd278892a0ac3026e071556908f52f0bf449ed6e350f52cb3a"
+    ]
   },
   {
     "id": "reversing-asm-rol-table",
@@ -232,7 +221,6 @@
         "name": "check.s",
         "content": "    .intel_syntax noprefix\ncheck:\n    xor     eax, eax\n    xor     ecx, ecx\n.LBB0_2:\n    movzx   edx, byte ptr [rdi + rcx]\n    rol     dl, 3\n    movzx   edx, dl\n    add     edx, ecx\n    xor     dl, byte ptr [rcx + check.t]\n    cmp     dl, -91\n    jne     .LBB0_4\n    inc     rcx\n    cmp     rcx, 14\n    jne     .LBB0_2\n    xor     eax, eax\n    cmp     byte ptr [rdi + 14], 0\n    sete    al\n.LBB0_4:\n    ret\n.section .rodata\ncheck.t:\n    .byte 0x36, 0xd9, 0xc0, 0x58, 0xaa, 0x8d, 0x8c, 0xa4, 0x06, 0x09, 0xb0, 0xf3, 0x3a, 0x0d\n"
       }
-    ],
-    "answerDigest": "4a1b116f676a868789dbf363d163090df8582a8bdbe650ae410934f847e52b9d"
+    ]
   }
 ]

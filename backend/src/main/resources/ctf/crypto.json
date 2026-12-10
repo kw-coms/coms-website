@@ -15,8 +15,7 @@
         "name": "note.hex",
         "content": "6c 61 6d 70 5f 6f 6e"
       }
-    ],
-    "answerDigest": "82162c4340a00784c05a9a6fcab63b93801d250be788779cb4cab14d3a47179d"
+    ]
   },
   {
     "id": "crypto-base64-title",
@@ -34,8 +33,7 @@
         "name": "title.b64",
         "content": "c21hbGxfc3Rhcg=="
       }
-    ],
-    "answerDigest": "916db384acafd07cb56811afdbb7dbb1665512ef19b5d9d2abfb6550e9719d92"
+    ]
   },
   {
     "id": "crypto-caesar-label",
@@ -53,8 +51,7 @@
         "name": "label.txt",
         "content": "Ciphertext: eoxh_sdwk"
       }
-    ],
-    "answerDigest": "1d7259e9242ca9c849752c2fc9117c3fb04765b9f6e296981a13cf5fce1cf121"
+    ]
   },
   {
     "id": "crypto-atbash-board",
@@ -72,8 +69,7 @@
         "name": "board.txt",
         "content": "Ciphertext: hrnkov_xziw"
       }
-    ],
-    "answerDigest": "f7437381e3e9636572c6bf359b7486a13d4aa28c379be057cf45f37220fe6d07"
+    ]
   },
   {
     "id": "crypto-reverse-pairs",
@@ -91,8 +87,7 @@
         "name": "scramble.txt",
         "content": "Ciphertext: errkmal_aitr"
       }
-    ],
-    "answerDigest": "b72635be2820b87ac832e8870a06a5f043d24185729b9181396326b973570e09"
+    ]
   },
   {
     "id": "crypto-number-shifts",
@@ -110,8 +105,7 @@
         "name": "shifts.csv",
         "content": "cipher,shift\np,3\nb,1\nt,4\ns,1\nt,5\nx,9\no,2\nseparator_after_plain_letter=3"
       }
-    ],
-    "answerDigest": "920f0d667021b6657093581fcea51cf8ed0efbf7902285e9f0a5c0275c606371"
+    ]
   },
   {
     "id": "crypto-xor-card",
@@ -129,8 +123,7 @@
         "name": "card.hex",
         "content": "key_decimal=19\ncipher_hex=70 7f 7c 70 78 4c 60 6a 7d 70"
       }
-    ],
-    "answerDigest": "18e3e7295b6acc6d65e7db0b58e9b16971d6a373ad9d82017ae293f596de7e6a"
+    ]
   },
   {
     "id": "crypto-column-read",
@@ -148,7 +141,6 @@
         "name": "columns.txt",
         "content": "width=4\nlength=11\ncolumn_stream=seairtl_evg"
       }
-    ],
-    "answerDigest": "2d4dfccff986a9542a53db4b49427f0302389fce704a43fa88a23879f6627669"
+    ]
   }
 ]

@@ -15,8 +15,7 @@
         "name": "payload.txt",
         "content": "# intercepted relay payload (single line, no wrapping)\nNTA0MjVhNDY3YjYyNjE3NjYyNjE1Zjc1NmU2NjVmNjc3NTY1NzI3MjVmNjY3ODc2NjE2Njdk\n"
       }
-    ],
-    "answerDigest": "1853ff1888dfa363cb8286bb73c8d05ca8d47207553eb628836ce4d6f3a3fb17"
+    ]
   },
   {
     "id": "crypto-base-zoo",
@@ -34,8 +33,7 @@
         "name": "zoo.txt",
         "content": "# three fragments, three encodings\nA: NBQXEYTPOI======\nB: 6c616e7465726e\nC: CH6Vu\n"
       }
-    ],
-    "answerDigest": "44c972a7e5ebfc22b03af5d975f73751f476712a581bbbaa0f905c8827fc2812"
+    ]
   },
   {
     "id": "crypto-xor-single-byte",
@@ -53,8 +51,7 @@
         "name": "relay.log",
         "content": "2026-03-02T10:14:02Z relay[218]: session 7f3a opened from 192.0.2.17\n2026-03-02T10:14:05Z relay[218]: obfuscation=xor1 keysource=local\n2026-03-02T10:14:09Z relay[218]: forwarded 27 bytes blob=373b39270f071d1a1318112b160d00112b1d072b0311151f2b4309\n2026-03-02T10:14:09Z relay[218]: session 7f3a closed\n"
       }
-    ],
-    "answerDigest": "551f55202a92c06f57e351f1b6fd3169e377d411c74d15e5acd459ba172f8120"
+    ]
   },
   {
     "id": "crypto-rail-fence",
@@ -72,8 +69,7 @@
         "name": "cipher.txt",
         "content": "# rail fence, 4 rails, plaintext starts on the top rail\nCifakOzg_orio}M{zgu_l_Sars\n"
       }
-    ],
-    "answerDigest": "8b088519d602a1f77bf24d72f015f0f59e57125f6345d2f74d7a48b7b6215e45"
+    ]
   },
   {
     "id": "crypto-salted-hash",
@@ -95,8 +91,7 @@
         "name": "wordlist.txt",
         "content": "anchor\nbamboo\nbeacon\nblossom\nbreeze\nbridge\ncanyon\ncastle\ncedar\ncherry\ncloud\ncomet\ncoral\ncotton\ncrystal\ndaisy\ndelta\ndesert\ndragon\neagle\nember\nfalcon\nfeather\nforest\ngarden\nginger\nglacier\ngranite\nharvest\nhazel\nisland\njasmine\njungle\nkitten\nladder\nlagoon\nlemon\nlotus\nmaple\nmeadow\nmirror\nmonsoon\nnectar\norchid\notter\npanda\npebble\npepper\npillow\npinecone\nplanet\nquartz\nrabbit\nriver\nsaddle\nsailor\nshadow\nsilver\nspruce\nsummit\nsunrise\nthunder\ntimber\ntulip\nvelvet\nwalnut\nwillow\nwinter\n"
       }
-    ],
-    "answerDigest": "ac33ee5ca24fad9d8c97ad8ee88a69bd304fac8c8180e11f331470aabff56a87"
+    ]
   },
   {
     "id": "crypto-rsa-fermat",
@@ -114,8 +109,7 @@
         "name": "rsa.txt",
         "content": "# toy RSA key, the two primes were chosen carelessly\nn = 8437191044470602800442479011136649688200004836710880158842706994713359489101652240012892790287629190892071623730099592523354252491146051123116575626807207\ne = 65537\nc = 885497755723983026233528737516262714676294357752119746035222836833632992117890093657447405526889345945368563050966068731097264212330175308810774100212794\n"
       }
-    ],
-    "answerDigest": "159a30170ed871204fbf5beb6b9e105bcbe43d6e642b2cea8915a500f5f2d644"
+    ]
   },
   {
     "id": "crypto-keystream-reuse",
@@ -141,8 +135,7 @@
         "name": "msg2.hex",
         "content": "80e53b06beffe8b2610d56922a39d030dc7f627bb8e91d51ca96216460037d26\n"
       }
-    ],
-    "answerDigest": "cb4419f286ce73a2727c011398731c68f027cbe2d1d151ae60d9eb6518acc781"
+    ]
   },
   {
     "id": "crypto-columnar-brute",
@@ -160,7 +153,6 @@
         "name": "cipher.txt",
         "content": "# columnar transposition, 6 columns, no padding\nMpevcke_p}Cetml{ls_sS_reeOetoa\n"
       }
-    ],
-    "answerDigest": "4d82e16214ceb3457427d36e28d706b9c850583c3f2a07308f50107aa1b6a48f"
+    ]
   }
 ]

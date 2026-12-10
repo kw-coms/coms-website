@@ -17,30 +17,27 @@ const packs = [...sections.flatMap((section) => [
   // Reversing and steganography started as their own categories with one balanced pack each.
   ...['reversing', 'stego'].map((section) => ({ section, file: `${section}.json`, expected: { BEGINNER: 4, INTERMEDIATE: 4, ADVANCED: 4 } }))]
 
-test('the CTF categories preserve the first packs and add unique digest-only challenges', () => {
+test('the CTF categories preserve the first packs and add unique challenges without committed answers', () => {
   assert.deepEqual(readdirSync(directory).filter((file) => file.endsWith('.json')).sort(), [...packs.map((pack) => pack.file), 'attachments.json'].sort())
   const ids = new Set()
   const titles = new Set()
-  const digests = new Set()
 
   for (const { section, file, expected } of packs) {
     const exercises = JSON.parse(readFileSync(new URL(file, directory), 'utf8'))
     assert.equal(exercises.length, Object.values(expected).reduce((sum, count) => sum + count, 0), file)
     const levels = { BEGINNER: 0, INTERMEDIATE: 0, ADVANCED: 0 }
     for (const exercise of exercises) {
-      const { id, title, category, difficulty, briefing, summary, hint, flagFormat, artifacts, answerDigest } = exercise
+      const { id, title, category, difficulty, briefing, summary, hint, flagFormat, artifacts } = exercise
       assert.match(id, new RegExp(`^${section}-[a-z0-9-]+$`))
       assert.equal(ids.has(id), false)
       assert.equal(titles.has(title), false)
-      assert.equal(digests.has(answerDigest), false)
       assert.equal(Object.hasOwn(exercise, 'answer'), false)
       ids.add(id)
       titles.add(title)
-      digests.add(answerDigest)
       assert.equal(category.toLowerCase(), section)
       assert.ok(Object.hasOwn(levels, difficulty), `${id} has an unknown difficulty`)
       levels[difficulty] += 1
-      assert.match(answerDigest, /^[0-9a-f]{64}$/)
+      assert.equal(Object.hasOwn(exercise, 'answerDigest'), false, `${id}: digests live only on the server`)
       for (const text of [title, briefing, summary, hint, flagFormat]) assert.ok(text?.trim(), id)
       assert.ok(artifacts.length > 0, id)
       const filenames = new Set()
@@ -57,11 +54,11 @@ test('the CTF categories preserve the first packs and add unique digest-only cha
   const withFiles = JSON.parse(readFileSync(new URL('attachments.json', directory), 'utf8'))
   assert.equal(withFiles.length, 4)
   for (const exercise of withFiles) {
-    const { id, title, category, answerDigest, attachments } = exercise
+    const { id, title, category, attachments } = exercise
     assert.ok(id.startsWith(`${category.toLowerCase()}-`) && /^[a-z0-9-]+$/.test(id), id)
-    assert.equal(ids.has(id) || titles.has(title) || digests.has(answerDigest), false, id)
-    ids.add(id); titles.add(title); digests.add(answerDigest)
-    assert.match(answerDigest, /^[0-9a-f]{64}$/)
+    assert.equal(ids.has(id) || titles.has(title), false, id)
+    ids.add(id); titles.add(title)
+    assert.equal(Object.hasOwn(exercise, 'answerDigest'), false, `${id}: digests live only on the server`)
     assert.ok(attachments.length > 0, id)
     for (const { name, size, sha256 } of attachments) {
       assert.match(name, /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/)

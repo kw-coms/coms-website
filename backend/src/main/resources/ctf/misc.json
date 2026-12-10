@@ -19,8 +19,7 @@
         "name": "formats.csv",
         "content": "first_bytes,format\n50 4b 03 04,zip\n89 50 4e 47,png\n25 50 44 46,pdf\n"
       }
-    ],
-    "answerDigest": "9b413b4eb8e91d95d01cacf0303333bfdf8bca41d778044cbaff64c74ddb1bfe"
+    ]
   },
   {
     "id": "misc-header-order",
@@ -38,8 +37,7 @@
         "name": "exports.csv",
         "content": "name,columns\nalpha.tsv,id|title|state\nbeta.tsv,id|author|price\ngamma.tsv,title|state|date\n"
       }
-    ],
-    "answerDigest": "ac673a6aedcace43217a84dd815f5af2e6c51ee6931a50b18d93fe0d87308875"
+    ]
   },
   {
     "id": "misc-percent-path",
@@ -57,8 +55,7 @@
         "name": "route.txt",
         "content": "path=%2Fguide%2Ffirst%5Fstep\n"
       }
-    ],
-    "answerDigest": "835cae01ca807839642ddde6f9bc9a4434e99f2ec78452cedfb225e5f1716aa1"
+    ]
   },
   {
     "id": "misc-newline-style",
@@ -76,8 +73,7 @@
         "name": "line_endings.csv",
         "content": "name,crlf,lf\nnotice.txt,4,0\noutline.txt,0,7\narchive.txt,2,2\n"
       }
-    ],
-    "answerDigest": "c258cdf92478a3fc88ec03792b02d90cd86227191d340b240f4d9f13ac2fa440"
+    ]
   },
   {
     "id": "misc-manifest-join",
@@ -99,8 +95,7 @@
         "name": "availability.csv",
         "content": "asset_id,available\nK11,yes\nK12,no\nK13,yes\n"
       }
-    ],
-    "answerDigest": "7426d1aafcae268e880c7812182b0c5ebb636b458eac4f1d3e1447762151ff5c"
+    ]
   },
   {
     "id": "misc-bom-choice",
@@ -118,8 +113,7 @@
         "name": "encoding.csv",
         "content": "file,prefix_hex,body_hex\nmenu.txt,ef bb bf,6d 65 6e 75\nplan.txt,ff fe,70 6c 61 6e\nreport.txt,ef bb bf,72 65 70 6f 72 74\n"
       }
-    ],
-    "answerDigest": "79a2f79053de34d5f4c22b4b867a528f8e651295616fa127f22fd37a5de7545b"
+    ]
   },
   {
     "id": "misc-quoted-csv",
@@ -137,8 +131,7 @@
         "name": "files.csv",
         "content": "id,filename,label\n01,\"guide,old.csv\",old\n02,\"guide,new.csv\",new\n03,\"source,final.csv\",final\n"
       }
-    ],
-    "answerDigest": "5700d4e9105565737e382d2d076876d5284c5c5624366dccef8510b1771964fe"
+    ]
   },
   {
     "id": "misc-version-numbers",
@@ -156,8 +149,7 @@
         "name": "releases.csv",
         "content": "build,version,state\na,2.9.14,ready\nb,2.10.3,ready\nc,2.11.0,failed\nd,2.10.12,ready\n"
       }
-    ],
-    "answerDigest": "d2cb72b5592df6ed8c1714c29c3efe670720beee01d5bdd0539770f24ca3edfa"
+    ]
   },
   {
     "id": "misc-day-boundary",
@@ -175,8 +167,7 @@
         "name": "tasks.csv",
         "content": "task,utc_time\nalpha,2026-03-01T14:50:00Z\nbeta,2026-03-01T15:15:00Z\ngamma,2026-03-01T23:00:00Z\n"
       }
-    ],
-    "answerDigest": "af47d75eb3f53b9ba482e29458b827dbfbe8d5a5de79dde430af1c38604e49f5"
+    ]
   },
   {
     "id": "misc-sequence-gap",
@@ -194,8 +185,7 @@
         "name": "segments.csv",
         "content": "part,sequence\na,17\nb,18\nc,20\nd,21\n"
       }
-    ],
-    "answerDigest": "8b36b593c0410ded06904ebadf42c610311ac369c4557568444c486cfae7bafb"
+    ]
   },
   {
     "id": "misc-json-crossref",
@@ -213,8 +203,7 @@
         "name": "layout.json",
         "content": "{\"widgets\":[{\"id\":\"a\",\"enabled\":false,\"slot\":2},{\"id\":\"b\",\"enabled\":true,\"slot\":3},{\"id\":\"c\",\"enabled\":true,\"slot\":1}],\"activeSlot\":1}"
       }
-    ],
-    "answerDigest": "1228a4426f4abe887fdef12a15800b185eac6870a1dab57610f458a9aedb768e"
+    ]
   },
   {
     "id": "misc-revision-join",
@@ -236,8 +225,7 @@
         "name": "checks.csv",
         "content": "id,state,checked_at_utc\nA1,ok,2026-07-10T08:00:00Z\nA2,rejected,2026-07-10T10:00:00Z\nA3,ok,2026-07-10T11:00:00Z\nA4,ok,2026-07-10T09:00:00Z\n"
       }
-    ],
-    "answerDigest": "6094f3c3ce38b4085320c967bd243de11368acf8d001b8bfce719a15efc64016"
+    ]
   },
   {
     "id": "misc-byte-order",
@@ -255,8 +243,7 @@
         "name": "integers.csv",
         "content": "file,stored_hex,endianness\nalpha.bin,00 19,big\nbeta.bin,19 00,little\ngamma.bin,00 1b,big\ndelta.bin,1a 00,little\n"
       }
-    ],
-    "answerDigest": "a582ef3d42bc7630d3a8407b7c82ed7da32cb64ca149e78f730b0b922adff041"
+    ]
   },
   {
     "id": "misc-dependency-block",
@@ -278,8 +265,7 @@
         "name": "states.csv",
         "content": "name,state\nalpha,ready\nbeta,ready\ngamma,ready\ndelta,blocked\nepsilon,ready\n"
       }
-    ],
-    "answerDigest": "d799dcf0cd978d03420ac03ef942b192c750204476deb5e1d1e5ecb96903b908"
+    ]
   },
   {
     "id": "misc-latest-record",
@@ -297,8 +283,7 @@
         "name": "changes.csv",
         "content": "id,version,state\na,1,ready\nb,1,ready\na,3,held\nc,1,ready\nb,2,ready\na,2,ready\nc,2,ready\n"
       }
-    ],
-    "answerDigest": "250d20763b650b20b26903c843a86cdc241f99cfe79066b1741be5f002ec5b9b"
+    ]
   },
   {
     "id": "misc-interval-window",
@@ -316,7 +301,6 @@
         "name": "windows.csv",
         "content": "name,starts_utc,ends_utc,priority\nblue,2026-05-02T00:30:00Z,2026-05-02T02:10:00Z,2\ngreen,2026-05-02T01:00:00Z,2026-05-02T01:50:00Z,3\nred,2026-05-02T01:30:00Z,2026-05-02T03:00:00Z,1\nyellow,2026-05-02T02:30:00Z,2026-05-02T04:00:00Z,4\n"
       }
-    ],
-    "answerDigest": "97523072516fabc5f7238d9d6edaa83794fa499903f5f0873080135c973a896d"
+    ]
   }
 ]

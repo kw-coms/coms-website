@@ -124,6 +124,23 @@ class CtfControllerIntegrationTest {
         mvc.perform(get("/api/ctf/challenges/{id}/files/{name}", "missing", "sample.bin").cookie(member)).andExpect(status().isNotFound());
     }
 
+    /** The server-only digest file is absent: the challenge is listed, a submission is answered "preparing", and nothing is recorded. */
+    @Test void challengeWithoutDigestAnswersPreparingAndRecordsNothing() throws Exception {
+        var fixture = fixture();
+        var source = new CtfCatalog.Source(fixture.id(), fixture.number(), fixture.title(), fixture.category(), fixture.difficulty(), fixture.tier(),
+                fixture.summary(), fixture.briefing(), fixture.hint(), fixture.flagFormat(), fixture.artifacts(), null);
+        when(catalog.all()).thenReturn(List.of(source));
+        when(catalog.get(ID)).thenReturn(source);
+        Cookie account = member("2099000041", Member.Role.USER);
+        mvc.perform(get("/api/ctf/challenges")).andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(ID));
+        mvc.perform(post("/api/ctf/challenges/{id}/submissions", ID).cookie(account)
+                .header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content("{\"flag\":\"" + FLAG + "\"}"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(content().string(containsString("채점을 준비")))
+                .andExpect(content().string(not(containsString(FLAG))));
+        mvc.perform(get("/api/ctf/progress").cookie(account)).andExpect(jsonPath("$.solvedIds").isEmpty());
+    }
+
     @Test void memberSolveIsAccountScopedAndRetriesAreIdempotent() throws Exception {
         var source = fixture();
         when(catalog.all()).thenReturn(List.of(source));

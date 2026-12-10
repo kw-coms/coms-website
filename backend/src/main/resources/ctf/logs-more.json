@@ -19,8 +19,7 @@
         "name": "approved.csv",
         "content": "release_id,reviewed_at\nrel_cedar,08:54\nrel_lime,09:01\nrel_ocean,09:15"
       }
-    ],
-    "answerDigest": "63ae209e17f4aa96f44f5f4827ccf11b35885551d1adaed9b78dd6f4a4ee4d60"
+    ]
   },
   {
     "id": "logs-session-order",
@@ -38,8 +37,7 @@
         "name": "sessions.csv",
         "content": "time_utc,session_id,event\n12:00,sess_amber,begin\n12:01,sess_blue,begin\n12:02,sess_amber,end\n12:03,sess_green,begin\n12:05,sess_green,end"
       }
-    ],
-    "answerDigest": "b0300d91a12e6ddbd707ecd6de8ebab813c5496f6c2e0eae98ca10d6d987b717"
+    ]
   },
   {
     "id": "logs-owner-mismatch",
@@ -61,8 +59,7 @@
         "name": "access.csv",
         "content": "event_id,doc_id,actor_id\nev_811,doc_a,user_1\nev_812,doc_b,user_2\nev_813,doc_c,user_4"
       }
-    ],
-    "answerDigest": "a229f7bc40f5ff9c0d6c73152b3c73856af8146434cd17785bd75e3f12237237"
+    ]
   },
   {
     "id": "logs-stale-report",
@@ -80,8 +77,7 @@
         "name": "health.csv",
         "content": "service_id,last_seen_utc\nsvc_dawn,10:11\nsvc_fjord,10:09\nsvc_grove,10:10\nsvc_hill,10:19"
       }
-    ],
-    "answerDigest": "fc2255e8584d69409030b2d139e0d0f31881e08d6ed388899bf86835fb0d5915"
+    ]
   },
   {
     "id": "logs-missing-audit-pair",
@@ -99,8 +95,7 @@
         "name": "audit.csv",
         "content": "audit_id,stage\naud_31,start\naud_32,start\naud_31,end\naud_33,start\naud_32,end"
       }
-    ],
-    "answerDigest": "bb3bd149259ccdb844f3d1410dbbbe82f5776bccb3864fe7e0bf198662816271"
+    ]
   },
   {
     "id": "logs-utc-kst-review",
@@ -122,8 +117,7 @@
         "name": "operator.csv",
         "content": "time_kst,trace_id\n2026-12-08 00:06:30,tr_b"
       }
-    ],
-    "answerDigest": "02b72e2eb022a1eae3870d8ac17d869b7fb342ab820b12757f20c8a827f08d53"
+    ]
   },
   {
     "id": "logs-last-effective-grant",
@@ -141,8 +135,7 @@
         "name": "grants.csv",
         "content": "time_kst,user_id,event,permission\n11:40,user_a,grant,reader\n11:42,user_b,grant,reader\n11:50,user_a,revoke,reader\n11:55,user_c,grant,writer\n11:59,user_b,grant,reader"
       }
-    ],
-    "answerDigest": "bddf15159cecae0cefbe92becdcf1d188ce6e66605539756276f42903e936af5"
+    ]
   },
   {
     "id": "logs-dedupe-client-events",
@@ -160,8 +153,7 @@
         "name": "requests.csv",
         "content": "client_id,request_id,status\nclient_ash,r1,ok\nclient_ash,r1,ok\nclient_ash,r2,ok\nclient_birch,r3,ok\nclient_birch,r4,ok\nclient_birch,r5,error\nclient_cove,r6,ok\nclient_cove,r7,ok\nclient_cove,r8,ok"
       }
-    ],
-    "answerDigest": "ea0b0907274e3e8a198db441db40690296ddad3205a3cbb80aab025f32eae8c8"
+    ]
   },
   {
     "id": "logs-interval-boundary",
@@ -183,8 +175,7 @@
         "name": "changes.csv",
         "content": "event_id,time_kst,approval_id\nevt_51,09:15,ap_a\nevt_52,10:21,ap_b\nevt_53,10:20,ap_b"
       }
-    ],
-    "answerDigest": "7a6c783b46cfa037b140634fe0d772597694208edc0c856ba1e0e97baa1e68cf"
+    ]
   },
   {
     "id": "logs-trace-tail",
@@ -206,8 +197,7 @@
         "name": "worker.csv",
         "content": "time_utc,trace_id,state\n10:00,tr_1,recovered\n10:01,tr_1,stopped\n10:02,tr_2,waiting\n10:03,tr_2,recovered\n10:04,tr_3,recovered"
       }
-    ],
-    "answerDigest": "a0e95c4895f9db09e86f90ac7c6cbc126631b8221997e7e54cb382d7bcf7c127"
+    ]
   },
   {
     "id": "logs-latency-outlier",
@@ -225,8 +215,7 @@
         "name": "latency.csv",
         "content": "service_id,latency_ms\nsvc_iris,20\nsvc_iris,90\nsvc_iris,21\nsvc_moss,35\nsvc_moss,37\nsvc_moss,36\nsvc_wind,18\nsvc_wind,19\nsvc_wind,500"
       }
-    ],
-    "answerDigest": "20755daaf952a26fd0f6530986d8721d6d803d7a3d3a4f37c070830756cad8c4"
+    ]
   },
   {
     "id": "logs-reviewed-unobserved",
@@ -252,8 +241,7 @@
         "name": "observe.csv",
         "content": "release_id,status\nrel_pine,ok\nrel_reef,warning\nrel_wheat,ok"
       }
-    ],
-    "answerDigest": "60686e0be0c3b2abef53a33f226b1eb72136d517d7accf3aea00f3faea7784f6"
+    ]
   },
   {
     "id": "logs-identity-chain",
@@ -275,8 +263,7 @@
         "name": "login.csv",
         "content": "time_kst,event_id,account_id,decision\n14:00,ev_601,acct_seed,deny\n14:01,ev_602,acct_oak,deny\n14:02,ev_603,acct_seed,deny\n14:03,ev_604,acct_cedar,allow"
       }
-    ],
-    "answerDigest": "556429583c72cf9caae65a19b194d3ae8ef89a36f208383f38c493469dc39d62"
+    ]
   },
   {
     "id": "logs-replay-gap",
@@ -298,8 +285,7 @@
         "name": "final.csv",
         "content": "job_id,status\njob_alpha,done\njob_beta,pending\njob_gamma,done"
       }
-    ],
-    "answerDigest": "c44b54eb3c8deb46a724b70da85d1c1f7125266b7a8bb04eb597f2717a65f895"
+    ]
   },
   {
     "id": "logs-windowed-failure-rate",
@@ -317,8 +303,7 @@
         "name": "requests.csv",
         "content": "time_utc,service_id,request_id,status\n09:59:59,svc_a,a0,error\n10:00:00,svc_a,a1,error\n10:01:00,svc_a,a1,error\n10:02:00,svc_a,a2,ok\n10:03:00,svc_b,b1,error\n10:04:00,svc_b,b2,error\n10:04:59,svc_b,b3,ok\n10:05:00,svc_b,b4,error\n10:04:30,svc_c,c1,ok"
       }
-    ],
-    "answerDigest": "e47a016a3d54f56db16225fb19e646bf2ca04518ebdbb895b4476b73e1eaf595"
+    ]
   },
   {
     "id": "logs-clock-skew-provenance",
@@ -344,7 +329,6 @@
         "name": "events.csv",
         "content": "time_device,device_id,event_id,asset_id,digest\n15:00:04,dev_a,ev_701,a_1,zzzz\n14:59:57,dev_b,ev_702,a_2,ccaa\n15:00:16,dev_a,ev_703,a_1,bbbb\n14:59:56,dev_b,ev_704,a_2,bbbb"
       }
-    ],
-    "answerDigest": "4b1baf658ed0490b453b9423ef24d6f5b54cfc4e85b6b3ed1fc30f225177dd0b"
+    ]
   }
 ]
