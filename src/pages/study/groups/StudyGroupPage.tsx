@@ -136,7 +136,8 @@ function RoundCard({ group, session, canEditRounds, refresh }: { group: GroupVie
   const [draft, setDraft] = useState<(SessionWrite & { version: number }) | null>(null)
   const [code, setCode] = useState('')
   const action = useAction(refresh)
-  const rosterQuery = useQuery({ queryKey: ['study', group.id, user?.studentId, 'session', session.id, 'roster'], queryFn: () => getStudyRoster(group.id, session.id), enabled: Boolean(group.manager || group.myMembership?.status === 'APPROVED') })
+  // Only a manager gets the other members' ids, so a roster read before a role change is never reused after it.
+  const rosterQuery = useQuery({ queryKey: ['study', group.id, user?.studentId, 'session', session.id, 'roster', manage], queryFn: () => getStudyRoster(group.id, session.id), enabled: Boolean(group.manager || group.myMembership?.status === 'APPROVED') })
   const roster = rosterQuery.data ?? []
   const refreshRoster = () => { void rosterQuery.refetch(); refresh() }
   const mark = useAction(refreshRoster)
@@ -176,7 +177,7 @@ function RoundCard({ group, session, canEditRounds, refresh }: { group: GroupVie
     {action.error && <p role="alert" className="ui-error">{action.error}</p>}
     {rosterQuery.isPending && <p role="status">출석 명단을 불러오는 중…</p>}
     {rosterQuery.isError && <p role="alert" className="ui-error">출석 명단을 불러오지 못했습니다.</p>}
-    {rosterQuery.isSuccess && <div className="study-group-roster"><h4>이번 출석 · {roster.filter(row => row.status === 'PRESENT' || row.status === 'LATE').length}명</h4>{roster.map((row, index) => <div key={row.studentId ?? row.profileId ?? `row-${index}`} className="study-group-roster-row"><span><MemberLink profileId={row.profileId} name={row.name} generation={row.generation} dense /></span><span>{row.status === 'PRESENT' ? '출석' : row.status === 'LATE' ? '지각' : row.status === 'ABSENT' ? '결석' : '미기록'}{row.checkedAt ? ` · ${row.checkedAt.slice(11, 16)}` : ''}{row.source === 'MANUAL' && manage ? ' · 수동' : ''}</span>{manage && row.approvedMember && <select aria-label={`${row.name} 출석 상태`} value={row.status ?? ''} disabled={mark.busy} onChange={event => void mark.run(() => markStudyAttendance(group.id, session.id, row.studentId, event.target.value as 'PRESENT' | 'ABSENT' | 'LATE'))}><option value="" disabled>미기록</option><option value="PRESENT">출석</option><option value="LATE">지각</option><option value="ABSENT">결석</option></select>}</div>)}</div>}
+    {rosterQuery.isSuccess && <div className="study-group-roster"><h4>이번 출석 · {roster.filter(row => row.status === 'PRESENT' || row.status === 'LATE').length}명</h4>{roster.map((row, index) => <div key={row.studentId ?? row.profileId ?? `row-${index}`} className="study-group-roster-row"><span><MemberLink profileId={row.profileId} name={row.name} generation={row.generation} dense /></span><span>{row.status === 'PRESENT' ? '출석' : row.status === 'LATE' ? '지각' : row.status === 'ABSENT' ? '결석' : '미기록'}{row.checkedAt ? ` · ${row.checkedAt.slice(11, 16)}` : ''}{row.source === 'MANUAL' && manage ? ' · 수동' : ''}</span>{manage && row.approvedMember && Boolean(row.studentId) && <select aria-label={`${row.name} 출석 상태`} value={row.status ?? ''} disabled={mark.busy} onChange={event => void mark.run(() => markStudyAttendance(group.id, session.id, row.studentId, event.target.value as 'PRESENT' | 'ABSENT' | 'LATE'))}><option value="" disabled>미기록</option><option value="PRESENT">출석</option><option value="LATE">지각</option><option value="ABSENT">결석</option></select>}</div>)}</div>}
     {mark.error && <p role="alert" className="ui-error">{mark.error}</p>}
   </article>
 }
