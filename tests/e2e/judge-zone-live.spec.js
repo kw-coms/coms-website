@@ -234,6 +234,12 @@ test.describe('with motion', () => {
 test.describe('the map view and who gets what', () => {
   test.use({ serviceWorkers: 'block' })
   const cells = (page) => page.locator('#problem-map .pm-block[data-kind="a"] .pm-cell')
+  // Puts the pointer where the cell is drawn, as a hand does. locator.hover() would refuse: on a tilted board the taller column in
+  // front covers the middle of some cells, so Playwright's hit-target check never lets the mouse move and the board never gets touched.
+  const pointAt = async (page, i) => {
+    const box = await cells(page).nth(i).boundingBox()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  }
 
   test('visitors start on 입체, the 평면 | 입체 choice is remembered and a hand on the board lays it flat', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -251,8 +257,28 @@ test.describe('the map view and who gets what', () => {
     await expect(block).toHaveAttribute('data-view', 'flat')
     await page.getByRole('button', { name: '입체' }).click()
     await expect(block).not.toHaveAttribute('data-flat', /.*/)
-    await cells(page).nth(3).hover()
+    await pointAt(page, 3)
     await expect(block).toHaveAttribute('data-flat', 'true')
+  })
+
+  test('a pointer put on any drawn cell of the tilted board lays it flat and it stays flat', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await setup(page)
+    await page.goto(HUB)
+    const block = page.locator('#problem-map .pm-block[data-kind="a"]')
+    await expect(cells(page).first()).toBeAttached({ timeout: 15_000 })
+    await expect(block).toHaveAttribute('data-view', 'tilt')
+    await block.scrollIntoViewIfNeeded()
+    // 0, 2, 3, 210, 316 and 342 are cells whose middle another column covers while the board is tilted.
+    for (const i of [0, 2, 3, 100, 210, 316, 342, 400]) {
+      await page.mouse.move(5, 5)
+      await expect(block).not.toHaveAttribute('data-flat', /.*/)
+      await expect(block).not.toHaveAttribute('data-rising', /.*/, { timeout: 5_000 })
+      await pointAt(page, i)
+      await expect(block).toHaveAttribute('data-flat', 'true')
+      await page.waitForTimeout(700)
+      await expect(block).toHaveAttribute('data-flat', 'true')
+    }
   })
 
   test('in 입체 a higher tier stands higher: its top face is lifted out of the board, and laying the board flat drops it', async ({ page }) => {

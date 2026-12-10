@@ -574,17 +574,23 @@ for (const [width, height] of [[1440, 900], [1280, 720]]) {
       const seen = new Set()
       for (const y of [...stops, ...[...stops].reverse()]) {
         await page.evaluate((to) => window.scrollTo(0, to), y)
-        // The scene whose box holds the middle line.
-        const expected = await page.evaluate(() => {
-          const middle = window.innerHeight / 2
-          return [...document.querySelectorAll('main > section')].find((el) => { const r = el.getBoundingClientRect(); return r.top <= middle && middle < r.bottom })?.id
-        })
-        if (!expected) continue
-        seen.add(expected)
-        const index = ids.indexOf(expected)
-        await expect(chapters.nth(index), `y=${y} scene ${expected}`).toHaveAttribute('aria-current', 'true')
-        await expect(menu.locator('[aria-current="true"]')).toHaveCount(1)
-        await expect(rail.locator('.scene-rail__marker[aria-current="true"]')).toHaveAccessibleName(await chapters.nth(index).textContent())
+        // The scene whose box holds the middle line. A member's second scene fills in after its data arrives and
+        // pushes the later scenes down while the page is still, so the expected scene is read again on every try
+        // instead of once: the rail must agree with where the scenes are now, not where they were a moment ago.
+        let settled
+        await expect(async () => {
+          const expected = await page.evaluate(() => {
+            const middle = window.innerHeight / 2
+            return [...document.querySelectorAll('main > section')].find((el) => { const r = el.getBoundingClientRect(); return r.top <= middle && middle < r.bottom })?.id
+          })
+          settled = expected
+          if (!expected) return
+          const index = ids.indexOf(expected)
+          await expect(chapters.nth(index), `y=${y} scene ${expected}`).toHaveAttribute('aria-current', 'true', { timeout: 1000 })
+          await expect(menu.locator('[aria-current="true"]')).toHaveCount(1, { timeout: 1000 })
+          await expect(rail.locator('.scene-rail__marker[aria-current="true"]')).toHaveAccessibleName(await chapters.nth(index).textContent(), { timeout: 1000 })
+        }).toPass({ timeout: 8000 })
+        if (settled) seen.add(settled)
       }
       expect([...seen].sort()).toEqual([...ids].sort())
     })
