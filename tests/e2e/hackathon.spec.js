@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { mockAdminApis, mockOptionalApis } from './visualSupport.js'
+import { mockAdminApis, mockOptionalApis, signInHint } from './visualSupport.js'
 import { legacyEvent, futureEvent, summary, adminSummary } from '../hackathonFixture.mjs'
 
 test.use({ serviceWorkers: 'block' })
@@ -43,6 +43,30 @@ for (const width of [320, 390, 1280]) {
     await expect(page.locator('video[preload="none"]')).toHaveCount(3)
   })
 }
+
+test('a signed-in team member cannot score their own team', async ({ page }) => {
+  await mockOptionalApis(page)
+  await mockEvents(page)
+  await signInHint(page)
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { id: 1, name: '김하나', studentId: '2020000001', role: 'USER', emailVerified: true } }))
+  await page.route('**/api/hackathon/team-work/1', route => route.fulfill({ json: { editable: false, projects: [legacyEvent.projects[0]] } }))
+  const submissions = []
+  await page.route('**/api/hackathon/events/1/reviews', async (route) => {
+    submissions.push(route.request().postDataJSON())
+    return route.fulfill({ status: 201, json: { projectId: legacyEvent.projects[1].projectId } })
+  })
+  await page.goto('/hackathon/1')
+  const own = legacyEvent.projects[0].projectId
+  const other = legacyEvent.projects[1].projectId
+  await expect(page.locator(`#${own}`)).toContainText('내가 속한 팀의 작품은 평가할 수 없습니다.')
+  await expect(page.locator(`#${own} form`)).toHaveCount(0)
+  await expect(page.getByLabel('기수', { exact: true })).toHaveCount(0)
+  const form = page.getByRole('form', { name: `${other} 채점` })
+  for (const select of await form.locator('select').all()) await select.selectOption('10')
+  await form.getByRole('button', { name: '평가 제출', exact: true }).click()
+  await expect(page.locator(`#${other}`)).toContainText('평가가 접수되었습니다')
+  expect(submissions).toHaveLength(1)
+})
 
 test('duplicate errors preserve scores and a closed event disables submissions', async ({ page }) => {
   await mockOptionalApis(page)

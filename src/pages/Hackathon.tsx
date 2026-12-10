@@ -5,7 +5,7 @@ import { ArrowUpRight, Copy } from 'lucide-react'
 import PageHeading from '../components/PageHeading'
 import { useAuth } from '../contexts/useAuth'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import { getHackathonEvent, submitEventReview, type AlumniIdentity, type HackathonMaterial, type HackathonProject, type HackathonResult } from '../services/hackathonApi'
+import { getHackathonEvent, getHackathonTeamWork, submitEventReview, type AlumniIdentity, type HackathonMaterial, type HackathonProject, type HackathonResult } from '../services/hackathonApi'
 import HackathonScoreForm from '../features/hackathon/HackathonScoreForm'
 import TeamWorkPanel from '../features/hackathon/TeamWorkPanel'
 import HackathonStatusBadge from '../features/hackathon/HackathonStatusBadge'
@@ -56,7 +56,7 @@ function Results({ results }: { results: HackathonResult[] }) {
   </section>
 }
 
-function ProjectEvaluation({ project, eventId, identity, open }: { project: HackathonProject; eventId: number; identity: AlumniIdentity | null; open: boolean }) {
+function ProjectEvaluation({ project, eventId, identity, open, own }: { project: HackathonProject; eventId: number; identity: AlumniIdentity | null; open: boolean; own: boolean }) {
   const [submittedFor, setSubmittedFor] = useState('')
   const identityKey = identity ? `${eventId}:${identity.generation}:${identity.name.normalize('NFKC').replace(/\s/g, '').toLocaleLowerCase('en')}` : ''
   const submitted = Boolean(identityKey && submittedFor === identityKey)
@@ -72,7 +72,8 @@ function ProjectEvaluation({ project, eventId, identity, open }: { project: Hack
       </div>
       <Materials materials={project.materials} title={project.title} />
     </header>
-    {open && (submitted ? <p role="status" className="rounded-lg bg-[var(--app-accent-soft)] p-5 text-sm font-semibold">{project.title} 평가가 접수되었습니다. 소중한 평가와 피드백 감사합니다.</p> : <HackathonScoreForm projectId={project.projectId} disabled={!identity} note={!identity ? '먼저 위에서 기수와 이름을 입력해 주세요.' : '제출 후에는 수정할 수 없습니다. 점수와 피드백을 확인해 주세요.'} onSubmit={async (scores) => {
+    {open && own && <p role="status" className="rounded-lg bg-[var(--app-accent-soft)] p-5 text-sm font-semibold">내가 속한 팀의 작품은 평가할 수 없습니다.</p>}
+    {open && !own && (submitted ? <p role="status" className="rounded-lg bg-[var(--app-accent-soft)] p-5 text-sm font-semibold">{project.title} 평가가 접수되었습니다. 소중한 평가와 피드백 감사합니다.</p> : <HackathonScoreForm projectId={project.projectId} disabled={!identity} note={!identity ? '먼저 위에서 기수와 이름을 입력해 주세요.' : '제출 후에는 수정할 수 없습니다. 점수와 피드백을 확인해 주세요.'} onSubmit={async (scores) => {
       await submitEventReview(eventId, { ...scores, ...identity, projectId: project.projectId })
       setSubmittedFor(identityKey)
     }} />)}
@@ -93,8 +94,12 @@ export default function Hackathon() {
   const event = detail.data
   useDocumentTitle(event?.title)
   const normalizedName = name.normalize('NFKC').trim()
-  const identity = /^\d{1,3}$/.test(generation) && Number(generation) >= 1 && Number(generation) <= currentGeneration() && normalizedName.replace(/\s/g, '').length >= 2 && normalizedName.length <= 40
+  const memberTeams = useQuery({ queryKey: ['hackathon', 'team-work', eventId, user?.studentId], queryFn: () => getHackathonTeamWork(eventId), enabled: validEventId && Boolean(user), retry: 1 })
+  const ownProjects = new Set((memberTeams.data?.projects ?? []).map(project => project.projectId))
+  // 로그인한 평가자의 이름·기수는 서버가 계정에서 가져온다. 본문 값은 비회원 평가에만 쓰인다.
+  const formIdentity = /^\d{1,3}$/.test(generation) && Number(generation) >= 1 && Number(generation) <= currentGeneration() && normalizedName.replace(/\s/g, '').length >= 2 && normalizedName.length <= 40
     ? { generation: Number(generation), name: normalizedName } : null
+  const identity: AlumniIdentity | null = user ? { generation: 1, name: user.name || user.studentId } : formIdentity
   const link = sharePath(eventId)
   return <div className="site-page"><main className="site-page-inner hackathon-page">
     {(!validEventId || detail.isError) && <div role="alert" className="hackathon-project"><PageHeading>해커톤을 찾을 수 없습니다.</PageHeading><Link to="/hackathon" className="mt-4 inline-block underline">해커톤 아카이브로 돌아가기</Link></div>}
@@ -128,7 +133,7 @@ export default function Hackathon() {
         <Materials materials={event.materials} title={event.title} />
       </section>
       {event.resultsPublished && (event.results.length > 0 ? <Results results={event.results} /> : <p role="status" className="hackathon-intro mt-6 text-sm font-semibold">집계 중입니다. 결과가 정리되면 이곳에 순위가 표시됩니다.</p>)}
-      {event.open && (user || event.allowGuestReviews) && event.projects.length > 0 && <section className="hackathon-identity mt-6" aria-labelledby="hackathon-identity-title">
+      {event.open && !user && event.allowGuestReviews && event.projects.length > 0 && <section className="hackathon-identity mt-6" aria-labelledby="hackathon-identity-title">
         <h2 id="hackathon-identity-title" className="text-lg font-bold">평가자 정보</h2>
         <p className="mt-2 text-sm leading-6 text-[var(--app-muted)]">기수와 이름으로 팀별 중복 평가를 확인합니다. 각 팀을 한 번씩 평가해 주세요. 입력 정보와 피드백은 운영진만 확인합니다.</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-[140px_1fr]">
@@ -140,7 +145,7 @@ export default function Hackathon() {
       {!event.open && <p role="status" className="ui-empty mt-6 font-semibold">{event.status === 'DONE' ? '평가가 마감되었습니다. 작품 자료는 계속 보실 수 있습니다.' : event.status === 'UPCOMING' ? '아직 시작 전인 행사입니다. 평가는 개발이 끝난 뒤에 열립니다.' : '팀들이 작품을 만들고 있습니다. 평가는 개발이 끝난 뒤에 열립니다.'}</p>}
       {event.projects.length === 0 && <p className="ui-empty mt-6">{event.status === 'DONE' ? '등록된 작품이 없습니다.' : '참가 작품은 추후 공개됩니다.'}</p>}
       <nav aria-label="작품 바로가기" className="my-6 flex flex-wrap gap-3">{event.projects.map(project => <a key={project.projectId} href={`#${project.projectId}`} className="inline-flex min-h-11 items-center rounded-full border border-[var(--app-hairline)] px-4 text-sm font-semibold">{project.title}</a>)}</nav>
-      <div className="space-y-6">{event.projects.map(project => <ProjectEvaluation key={`${eventId}:${project.projectId}`} eventId={eventId} project={project} identity={identity} open={event.open && Boolean(user || event.allowGuestReviews)} />)}</div>
+      <div className="space-y-6">{event.projects.map(project => <ProjectEvaluation key={`${eventId}:${project.projectId}`} eventId={eventId} project={project} identity={identity} own={ownProjects.has(project.projectId)} open={event.open && Boolean(user || event.allowGuestReviews)} />)}</div>
       <p className="mt-8 text-sm leading-7 text-[var(--app-muted)]">{event.open ? '작품을 살펴봐 주셔서 감사합니다.' : '이 페이지는 행사 기록으로 보관됩니다.'}</p>
     </>}
   </main></div>
