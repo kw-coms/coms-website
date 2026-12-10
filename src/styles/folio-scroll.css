@@ -1532,7 +1532,6 @@
 
 .fs-index {
 	background: color-mix(in srgb, var(--app-bg) 72%, transparent);
-	-webkit-backdrop-filter: blur(14px);
 	backdrop-filter: blur(14px);
 }
 
