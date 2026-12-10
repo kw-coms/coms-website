@@ -609,14 +609,14 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
               <i className="bp-frame" aria-hidden="true" />
               <Refs master />
               <svg className="bp-leaders" viewBox={`0 0 ${g.W} ${g.H}`} aria-hidden="true" focusable="false">
-                <defs><marker id="bp-lead-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 1 10 5 0 9z" /></marker></defs>
+                <defs><marker id="bp-lead-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" orient="auto"><path d="M0 1 10 5 0 9z" /></marker></defs>
                 {leaders.map((l) => <path key={`b${l.id}`} className="bp-leader__base" d={`M${l.x1} ${l.y1}L${l.x2} ${l.y2}`} />)}
                 {leaders.map((l) => <path key={l.id} data-leader="" className="bp-leader" pathLength={1} d={`M${l.x1} ${l.y1}L${l.x2} ${l.y2}`} markerEnd="url(#bp-lead-arrow)" />)}
                 {leaders.map((l) => {
                   const side = Math.abs(l.x2 - l.x1) > Math.abs(l.y2 - l.y1)
                   return (
                     <g key={`m${l.id}`} className="bp-leader__mark" transform={`translate(${(l.x1 + l.x2) / 2} ${(l.y1 + l.y2) / 2})`}>
-                      <circle cx={(l.x1 - l.x2) / 2} cy={(l.y1 - l.y2) / 2} r="16" />
+                      <circle cx={(l.x1 - l.x2) / 2} cy={(l.y1 - l.y2) / 2} r="10" />
                       <text transform={side ? 'translate(-14 0) rotate(-90)' : 'translate(0 -14)'} textAnchor="middle">{`→ ${l.next.no} (${l.ref})`}</text>
                     </g>
                   )

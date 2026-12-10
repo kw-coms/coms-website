@@ -186,14 +186,10 @@
 		min-height: 0;
 		min-width: 0;
 		padding: 2rem 2.4rem 2.4rem;
-		border: var(--bp-mid) solid var(--bp-ink);
+		border: 2px solid var(--bp-ink);
 		background: color-mix(in srgb, var(--bp-paper) 82%, var(--bp-page));
-		transition: border-color 0.3s ease;
 	}
 
-	& .bp-region[data-cur] .bp-region__paper {
-		border-color: var(--bp-acc);
-	}
 
 	& .bp-region__head {
 		display: flex;
@@ -289,15 +285,15 @@
 	& .bp-leader__base {
 		fill: none;
 		stroke: var(--bp-ink-2);
-		stroke-width: 3;
-		stroke-dasharray: 16 12;
-		opacity: 0.6;
+		stroke-width: 2;
+		stroke-dasharray: 14 10;
+		opacity: 0.55;
 	}
 
 	& .bp-leader {
 		fill: none;
 		stroke: var(--bp-acc);
-		stroke-width: 7;
+		stroke-width: 3;
 		stroke-dasharray: 1;
 		stroke-dashoffset: 1;
 		stroke-linecap: butt;
@@ -310,18 +306,18 @@
 	& .bp-leader__mark circle {
 		fill: var(--bp-paper);
 		stroke: var(--bp-acc);
-		stroke-width: 5;
+		stroke-width: 2;
 	}
 
 	& .bp-leader__mark text {
 		font-family: var(--bp-font-label);
-		font-size: 26px;
-		font-weight: 700;
-		letter-spacing: 0.05em;
-		fill: var(--bp-ink);
+		font-size: 14px;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		fill: var(--bp-ink-2);
 		paint-order: stroke;
 		stroke: var(--bp-paper);
-		stroke-width: 8px;
+		stroke-width: 5px;
 	}
 
 	/* The sheet's one title block with the approval stamp above it, in the lower left cell next to the approval region. */

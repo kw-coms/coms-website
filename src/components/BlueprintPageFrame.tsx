@@ -25,18 +25,37 @@ function sheetNo(pathname: string) {
   return hit
 }
 
+function routeName(pathname: string) {
+  let best = ''
+  let label = ''
+  for (const g of navGroups) for (const item of g.items) {
+    const path = (item as { path?: string }).path
+    if (path && path !== '/' && (pathname === path || pathname.startsWith(`${path}/`)) && path.length > best.length) { best = path; label = (item as { label?: string }).label ?? '' }
+  }
+  return label
+}
+
 const today = () => new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Seoul' }).format(new Date()).replace(/\.\s*/g, '.').replace(/\.$/, '')
 
 function Frame() {
   const { pathname } = useLocation()
   const settings = useQuery({ queryKey: ['site-settings', 'public'], queryFn: getPublicSiteSettings }).data
-  const [name, setName] = useState('')
+  const fromRoute = routeName(pathname)
+  const [seen, setSeen] = useState({ path: pathname, name: '' })
   useEffect(() => {
-    // Pages set their own document title a moment after they render.
-    const read = () => setName(document.title.split('|')[0].trim())
-    const t = window.setTimeout(read, 350)
-    return () => window.clearTimeout(t)
+    // The route's menu label is right on first paint; the page's own h1 refines it as soon as it is in the DOM.
+    const root = document.getElementById('main-content')
+    if (!root) return
+    const read = () => {
+      const h = root.querySelector('h1')?.textContent?.trim()
+      if (h) setSeen((cur) => (cur.path === pathname && cur.name === h ? cur : { path: pathname, name: h }))
+    }
+    read()
+    const mo = new MutationObserver(read)
+    mo.observe(root, { childList: true, subtree: true, characterData: true })
+    return () => mo.disconnect()
   }, [pathname])
+  const name = (seen.path === pathname && seen.name) || fromRoute
   return (
     <>
       <div className="bp-pg-frame" aria-hidden="true">

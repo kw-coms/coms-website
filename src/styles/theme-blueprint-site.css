@@ -437,3 +437,260 @@
 		border-radius: 14px;
 	}
 }
+
+/* ---- Dedicated compositions: schedule/BOM lists, test bench, wiring map, part datasheet, specification page ---- */
+:root[data-appearance-theme='blueprint'] {
+	/* Lists as a schedule: panel is the frame, the table is a ruled schedule inside it, item numbers in the first column. */
+	& .apple-board-shell {
+		border: 2px solid var(--bp-line);
+		border-radius: 0;
+		box-shadow: none;
+	}
+
+	& .apple-board-shell > div:has(> .apple-table) {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+	}
+
+	& .apple-table {
+		border-collapse: collapse;
+		width: 100%;
+	}
+
+	& .apple-table thead tr {
+		border-top: 2px solid var(--bp-line);
+		border-bottom: 2px solid var(--bp-line);
+	}
+
+	& .apple-table :is(th, td) {
+		border-left: 1px solid var(--bp-fine);
+	}
+
+	& .apple-table :is(th, td):first-child {
+		border-left: 0;
+		font-family: var(--appearance-font-mono);
+		font-variant-numeric: tabular-nums;
+		text-align: center;
+	}
+
+	& .apple-table tbody tr {
+		border-bottom: 1px solid var(--bp-rule);
+	}
+
+	& .apple-table tbody tr:last-child {
+		border-bottom: 2px solid var(--bp-line);
+	}
+
+	/* Totals line: the pagination summary closes the schedule. */
+	& .community-pagination-summary {
+		font-family: var(--appearance-font-mono);
+		font-size: 0.8125rem;
+		letter-spacing: 0.04em;
+	}
+
+	& .apple-board-shell > .apple-control-strip:last-child {
+		border-top: 2px solid var(--bp-line);
+	}
+
+	/* Empty rows and lists: an unfilled detail frame with a dashed outline. */
+	& .apple-board-shell :is(p, td, div):is([class*='py-10'], [class*='py-12'], [class*='py-16'])[class*='text-center']:not(.apple-board-hero *) {
+		margin: 1.25rem;
+		border: 1px dashed var(--bp-line);
+		border-radius: 0;
+		background: transparent;
+	}
+
+	& .apple-board-shell :is(p, td, div):is([class*='py-10'], [class*='py-12'], [class*='py-16'])[class*='text-center']::after {
+		content: 'NOT TO SCALE';
+		display: block;
+		margin-top: 0.4rem;
+		font-family: var(--appearance-font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.14em;
+		color: var(--app-muted);
+	}
+
+	/* Test bench: problem and CTF screens. Statement sections are numbered clauses, example I/O are test points, the rail is the instrument panel. */
+	& .pj {
+		counter-reset: bp-clause bp-tp;
+	}
+
+	& .pj-rule {
+		height: 0;
+		border-top: 2px solid var(--bp-line);
+		background: none;
+	}
+
+	& .pj-statement > section > h2 {
+		counter-increment: bp-clause;
+		display: flex;
+		align-items: baseline;
+		gap: 0.6rem;
+		padding-bottom: 0.35rem;
+		border-bottom: 1px solid var(--bp-rule);
+		font-variant: small-caps;
+		letter-spacing: 0.06em;
+	}
+
+	& .pj-statement > section > h2::before {
+		content: counter(bp-clause, decimal-leading-zero);
+		font-family: var(--appearance-font-mono);
+		font-size: 0.8125rem;
+		color: var(--app-muted);
+	}
+
+	& .pj-io {
+		counter-increment: bp-tp;
+		position: relative;
+		padding-left: 2.2rem;
+	}
+
+	& .pj-io::before {
+		content: 'TP' counter(bp-tp);
+		position: absolute;
+		left: 0;
+		top: 0.2rem;
+		display: grid;
+		place-items: center;
+		width: 1.6rem;
+		height: 1.6rem;
+		border: 2px solid var(--bp-line);
+		border-radius: 50%;
+		font-family: var(--appearance-font-mono);
+		font-size: 0.5625rem;
+		font-weight: 700;
+	}
+
+	& .pj-io pre {
+		border: 1px solid var(--bp-line);
+		border-radius: 0;
+		background: transparent;
+	}
+
+	& .pj-rail {
+		border: 2px solid var(--bp-line);
+		border-radius: 0;
+		background: transparent;
+		box-shadow: none;
+	}
+
+	& .pj-facts > div {
+		border-bottom: 1px dashed var(--bp-rule);
+	}
+
+	& .pj-facts dt {
+		font-family: var(--appearance-font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.08em;
+		color: var(--app-muted);
+	}
+
+	& .ctf-state,
+	& .ctf-problem .ctf-flag {
+		border-radius: 0;
+	}
+
+	/* Wiring map: nodes are boxes on wires with arrowheads; no cards, no glow, no dot field. */
+	& .rm-stage {
+		border: 2px solid var(--bp-line);
+		border-radius: 0;
+		background:
+			linear-gradient(var(--bp-grid-fine, var(--bp-fine)) 1px, transparent 1px) 0 0 / 20px 20px,
+			linear-gradient(90deg, var(--bp-grid-fine, var(--bp-fine)) 1px, transparent 1px) 0 0 / 20px 20px,
+			var(--app-surface);
+	}
+
+	& .rm-node .rm-body {
+		rx: 0;
+		fill: var(--app-bg);
+		stroke: var(--bp-line);
+		stroke-width: 2;
+	}
+
+	& .rm-edge {
+		stroke: var(--bp-line);
+		stroke-width: 1.4;
+	}
+
+	& .rm-edge--cross {
+		stroke-dasharray: 8 5;
+	}
+
+	& .rm-edge--walked,
+	& .rm-edge--hot {
+		stroke: var(--app-accent);
+		stroke-width: 2.2;
+	}
+
+	/* Part datasheet: the profile is one data sheet. The cover stays; sections are numbered, the stats are a ruled spec table. */
+	& .member-profile {
+		counter-reset: bp-part;
+	}
+
+	& .member-profile dl {
+		border: 2px solid var(--bp-line);
+		border-radius: 0;
+		background: transparent;
+	}
+
+	& .member-profile dt {
+		font-family: var(--appearance-font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.08em;
+	}
+
+	& .member-profile > div > section,
+	& .member-profile > section {
+		border: 2px solid var(--bp-line);
+		border-radius: 0;
+		background: transparent;
+		box-shadow: none;
+		counter-increment: bp-part;
+	}
+
+	& .member-profile section h2 {
+		font-variant: small-caps;
+		letter-spacing: 0.06em;
+	}
+
+	& .member-profile section h2::after {
+		content: 'ITEM ' counter(bp-part, decimal-leading-zero);
+		margin-left: auto;
+		font-family: var(--appearance-font-mono);
+		font-size: 0.75rem;
+		font-variant: normal;
+		color: var(--app-muted);
+	}
+
+	/* Specification page: the post is a numbered specification, comments are dated revision notes lettered A, B, C. */
+	& .apple-board-shell article {
+		counter-reset: bp-rev;
+	}
+
+	& .community-post-text {
+		border-left: 2px solid var(--bp-line);
+		padding-left: 1.2rem;
+	}
+
+	& .apple-board-shell article [class*='divide-y'] > div {
+		counter-increment: bp-rev;
+		position: relative;
+		padding-left: 2.4rem;
+	}
+
+	& .apple-board-shell article [class*='divide-y'] > div::before {
+		content: 'REV ' counter(bp-rev, upper-alpha);
+		position: absolute;
+		left: 0;
+		top: 0.9rem;
+		font-family: var(--appearance-font-mono);
+		font-size: 0.6875rem;
+		letter-spacing: 0.06em;
+		color: var(--app-muted);
+		writing-mode: vertical-rl;
+		transform: rotate(180deg);
+	}
+}
