@@ -31,10 +31,10 @@ type Props = {
   recentActivity: { title: string; date: string } | null
 }
 
-type Id = 'rs-sys' | 'rs-welcome' | 'rs-now' | 'rs-club' | 'rs-apps' | 'rs-try' | 'rs-learn' | 'rs-join'
+type Id = 'rs-sys' | 'rs-welcome' | 'rs-now' | 'rs-club' | 'rs-apps' | 'rs-try' | 'rs-learn' | 'rs-join' | 'rs-hist' | 'rs-photos' | 'rs-msg'
 type WinState = { open: boolean; min: boolean; z: number; dx: number; dy: number }
-/** The judge is never part of the tour: it opens only when the visitor opens it. */
-const MANUAL: Id = 'rs-try'
+/** The judge and the optional data windows are never part of the tour: they open only when the visitor opens them (at >= MANUAL_AT). */
+const MANUAL_AT = 99
 
 /** Where each window sits on the desktop (fractions of the free area) and the tour step at which scrolling opens it. */
 const WINS: { id: Id; at: number; x: number; y: number; w: number; icon: keyof typeof ART; label: string; file: string }[] = [
@@ -46,10 +46,12 @@ const WINS: { id: Id; at: number; x: number; y: number; w: number; icon: keyof t
   { id: 'rs-try', at: 99, x: 0.08, y: 0.03, w: 0.84, icon: 'term', label: '채점기', file: 'JUDGE.EXE' },
   { id: 'rs-learn', at: 4, x: 0.27, y: 0.1, w: 0.62, icon: 'book', label: '스터디', file: 'STUDY.HLP' },
   { id: 'rs-join', at: 5, x: 0.34, y: 0.22, w: 0.52, icon: 'app', label: '가입', file: 'SETUP.EXE' },
+  { id: 'rs-hist', at: 99, x: 0.56, y: 0.05, w: 0.4, icon: 'doc', label: '연혁', file: 'HISTORY.TXT' },
+  { id: 'rs-photos', at: 99, x: 0.57, y: 0.12, w: 0.41, icon: 'folder', label: '사진', file: 'PHOTOS' },
+  { id: 'rs-msg', at: 99, x: 0.6, y: 0.3, w: 0.34, icon: 'doc', label: '공지', file: 'NOTICE.TXT' },
 ]
 const STEPS = 6
 const ICONS: Id[] = ['rs-now', 'rs-club', 'rs-apps', 'rs-try', 'rs-learn', 'rs-join']
-const LINK_ICONS: [string, string, keyof typeof ART][] = [['공지', '/notices', 'doc'], ['앨범', '/albums', 'folder']]
 const win = (id: Id) => WINS.find((w) => w.id === id)!
 
 const START_LINKS: [string, string][] = [['지원하기', '/recruit'], ['활동', '/activities'], ['부원 앱', '/apps'], ['스터디', '/study'], ['알고리즘 문제', '/study/algorithms'], ['CTF', '/study/ctf'], ['공지', '/notices'], ['앨범', '/albums']]
@@ -60,7 +62,7 @@ const tileColor = (key: string) => TILE_COLORS[[...key].reduce((n, ch) => (n * 3
 function tourState(step: number, prev?: Record<Id, WinState>): Record<Id, WinState> {
   const out = {} as Record<Id, WinState>
   WINS.forEach((w, i) => {
-    if (w.id === MANUAL) {
+    if (w.at >= MANUAL_AT) {
       out[w.id] = prev?.[w.id] ?? { open: false, min: false, z: 20, dx: 0, dy: 0 }
       return
     }
@@ -139,7 +141,7 @@ export default function RetroScroll({ member, settings, activity, recentActivity
   const [full, setFull] = useState<Id | null>(null)
   const top = useRef(60)
   const focusRef = useRef<Id>('rs-welcome')
-  const { ctf, projects, rollGo, latestNotice, covers, summary, allProjects, ctfList, tracks, problemCount } = useHomeData()
+  const { blocks, ctf, projects, rollGo, latestNotice, covers, summary, allProjects, ctfList, tracks, problemCount } = useHomeData()
   const [pick, setPick] = useState<number | null>(null)
   const [topicId, setTopicId] = useState<string | null>(null)
   const appRows = allProjects.slice(0, desk ? 9 : wide ? 12 : 6)
@@ -174,6 +176,12 @@ export default function RetroScroll({ member, settings, activity, recentActivity
   ] as [string, string][]).filter(([, value]) => value?.trim())
   const contacts = (settings.contactLinks ?? []).filter((link) => link?.label && /^(https?:|mailto:)/.test(link.href))
 
+
+  // Optional data windows exist only when the block has data: no icon, window, task or space otherwise.
+  const { cohorts, records, hackathon, albums, notices: noticeRows, sponsors } = blocks
+  const hasHistory = Boolean(cohorts || records || hackathon)
+  const icons = [...ICONS, ...(hasHistory ? ['rs-hist' as const] : []), ...(albums ? ['rs-photos' as const] : []), ...(noticeRows ? ['rs-msg' as const] : [])].map(win)
+  const historyTo = cohorts?.to ?? records?.to ?? hackathon?.to ?? '/about'
 
   const shown = (id: Id) => !desk || (ws[id].open && !ws[id].min)
   const on = (id: Id) => desk && shown(id)
@@ -268,6 +276,10 @@ export default function RetroScroll({ member, settings, activity, recentActivity
     else patch(id, { open: false })
     ;(document.querySelector(`[data-icon="${id}"]`) as HTMLElement | null)?.focus()
   }
+  const onTask = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault()
+    openWin(event.currentTarget.dataset.task as Id)
+  }
   const task = (id: Id) => (ws[id].min || focus !== id ? raise(id) : patch(id, { min: true }))
 
   const onPointerMove = (event: React.PointerEvent) => {
@@ -289,6 +301,7 @@ export default function RetroScroll({ member, settings, activity, recentActivity
     ['TERM', settings.semesterLabel || summary.term || '—'],
     ['RECRUIT', cohortState],
     ...(allProjects.length ? [['MEMBER APPS', `${allProjects.length}개`] as [string, ReactNode]] : []),
+    ...(sponsors ? [['SPONSORS', <Link key="sp" to={sponsors.to}>{sponsors.count <= 3 ? sponsors.sponsors.map((row) => row.name).join(' · ') : `${sponsors.sponsors[0].name} 외 ${sponsors.count - 1}곳`}</Link>] as [string, ReactNode]] : []),
     ['ALGORITHMS', `${problemCount.toLocaleString('ko-KR')}문제`],
     ['STUDY TRACKS', `${tracks.length}개`],
   ]
@@ -312,13 +325,10 @@ export default function RetroScroll({ member, settings, activity, recentActivity
           </Win>
 
           <nav className="rs-icons" aria-label="바탕화면 바로가기">
-            {ICONS.map((id, i) => (
+            {icons.map(({ id, icon, label }, i) => (
               <a key={id} href={`#${id}`} data-icon={id} data-on={desk && shown(id) ? '' : undefined} style={{ '--i': i } as CSSProperties} onClick={(event) => { event.preventDefault(); openWin(id) }}>
-                <Px art={ART[win(id).icon]} /><span>{id === 'rs-try' ? '채점기' : win(id).label}</span>
+                <Px art={ART[icon]} /><span>{label}</span>
               </a>
-            ))}
-            {LINK_ICONS.map(([label, to, icon], i) => (
-              <Link key={to} to={to} style={{ '--i': ICONS.length + i } as CSSProperties}><Px art={ART[icon]} /><span>{label}</span></Link>
             ))}
           </nav>
 
@@ -532,6 +542,58 @@ export default function RetroScroll({ member, settings, activity, recentActivity
           </div>
         </Win>
 
+        {hasHistory && (
+          <Win id="rs-hist" title="연혁" more={historyTo} moreLabel="연혁 더 보기" className="rs-hist" {...w('rs-hist')}
+            status={<><Cell>{cohorts ? `${cohorts.generations}개 기수` : '기수 정보 없음'}</Cell>{records && <Cell>수상 {records.total}건</Cell>}</>}>
+            <p className="rs-hist__head">COM’S HISTORY.TXT</p>
+            <dl className="rs-hist__list">
+              {cohorts && (
+                <>
+                  <div><dt>창립</dt><dd>{cohorts.founded}년 · {year - cohorts.founded}주년</dd></div>
+                  <div><dt>기수</dt><dd><Link to={cohorts.to}>{cohorts.oldest}기 – {cohorts.newest}기 · {cohorts.generations}개 기수</Link></dd></div>
+                  <div><dt>부원</dt><dd>{cohorts.members.toLocaleString('ko-KR')}명</dd></div>
+                </>
+              )}
+              {hackathon && <div><dt>해커톤</dt><dd><Link to={hackathon.to}>{hackathon.title}</Link>{hackathon.state && <em>{hackathon.state}</em>}</dd></div>}
+              {records && (
+                <div>
+                  <dt>수상 기록</dt>
+                  <dd>
+                    <Link to={records.to}>{records.total}건</Link>
+                    <ul className="rs-hist__records">
+                      {records.latest.map((row) => <li key={row.id}><span>{row.date}</span>{row.title}{row.kind && <em>{row.kind}</em>}</li>)}
+                    </ul>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </Win>
+        )}
+
+        {albums && (
+          <Win id="rs-photos" title="사진" more="/albums" moreLabel="사진첩 전체 보기" className="rs-photos" {...w('rs-photos')}
+            status={<><Cell>사진 {albums.photoTotal.toLocaleString('ko-KR')}장</Cell><Cell>앨범 {albums.photos.length}개</Cell></>}>
+            <ul className="rs-photos__grid">
+              {albums.photos.map((photo) => (
+                <li key={photo.photoId}>
+                  <Link to={photo.to}><img src={photoUrl(photo.photoId, 'thumb')} alt="" loading="lazy" decoding="async" /><span>{photo.title}</span></Link>
+                </li>
+              ))}
+            </ul>
+          </Win>
+        )}
+
+        {noticeRows && (
+          <Win id="rs-msg" title="공지" more="/notices" moreLabel="공지 전체 보기" className="rs-msg" {...w('rs-msg')}
+            status={<Cell>공지 {noticeRows.length}건</Cell>}>
+            <ul className="rs-msg__list">
+              {noticeRows.map((row) => (
+                <li key={row.id}><Link to={row.to}><strong>{row.title}</strong>{row.date && <small>{shortDate(row.date)}</small>}</Link></li>
+              ))}
+            </ul>
+          </Win>
+        )}
+
         <Win id="rs-join" title="함께하려면" more="/recruit-notice" moreLabel="모집 공지 보기" className="rs-setup" {...w('rs-join')}
           status={<><Cell>{cohortState}</Cell>{settings.recruitRoom && <Cell>{settings.recruitRoom}</Cell>}</>}>
           <div className="rs-wizard">
@@ -562,8 +624,8 @@ export default function RetroScroll({ member, settings, activity, recentActivity
                 ? WINS.filter((x) => ws[x.id].open).map((x) => (
                   <li key={x.id}><button type="button" aria-pressed={shown(x.id) && focus === x.id} onClick={() => task(x.id)}><Px art={ART[x.icon]} /><span>{x.label}</span></button></li>
                 ))
-                : ICONS.map((id) => (
-                  <li key={id}><a href={`#${id}`} onClick={(event) => { event.preventDefault(); openWin(id) }}><Px art={ART[win(id).icon]} /><span>{win(id).label}</span></a></li>
+                : icons.map(({ id, icon, label }) => (
+                  <li key={id}><a href={`#${id}`} data-task={id} onClick={onTask}><Px art={ART[icon]} /><span>{label}</span></a></li>
                 ))}
             </ul>
             <span className="rs-tray" aria-hidden="true"><Px className="rs-glass" art={ART.glass} /><i className="rs-led" /></span>

@@ -45,7 +45,6 @@ test('retro + scenes renders its own desktop home; compact keeps the compact one
   await expect(page.locator('.rs-scroll[data-mode="desk"] h1')).toBeVisible()
   await expect(page.locator('.cine-root')).toHaveCount(0)
   await expect(page.locator('.rs-icons a[data-icon]')).toHaveCount(6)
-  await expect(page.locator('.rs-icons a[href="/notices"]')).toBeVisible()
   const compact = await page.context().newPage()
   await setup(compact, { layout: 'compact' })
   await compact.goto('/')
@@ -261,4 +260,90 @@ test('on a phone an icon opens its window full screen with a title bar and a clo
   await page.keyboard.press('Escape')
   await expect(win).not.toHaveAttribute('data-full', 'true')
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+})
+
+// Optional data windows (HISTORY.TXT, PHOTOS, NOTICE.TXT, a sponsors line): present only with public data; otherwise no icon, window, task or gap.
+const OPTIONAL = {
+  '**/api/albums': [{ id: 7, title: '봄 MT', description: null, activityId: null, publicAlbum: true, photoCount: 12, coverPhotoId: 71, createdAt: '2026-04-01T00:00:00Z', groupId: null, groupName: null, eventDate: '2026-04-01' }],
+  '**/api/records': { records: [{ id: 1, title: '교내 해커톤 대상', category: 'HACKATHON', awardedOn: '2026-05-01', award: '대상', medal: 'GOLD', members: [], status: 'APPROVED' }], stats: { total: 4, thisYear: 1, gold: 1, silver: 0, bronze: 0 } },
+  '**/api/cohorts': [{ generation: '19기', year: 2019, members: 8, projects: 1, studyGroups: 0, events: null, awards: 0, hasCover: false, coverRev: null, summary: null }, { generation: '60기', year: 2026, members: 20, projects: 2, studyGroups: 1, events: 3, awards: 1, hasCover: false, coverRev: null, summary: null }],
+  '**/api/hackathon/events': [{ id: 3, title: '2026 가을 해커톤', year: 2026, semester: 2, open: true, allowGuestReviews: false, startsAt: null, endsAt: null, status: 'IN_PROGRESS', resultsPublished: false, theme: 'x', projectCount: 2 }],
+  '**/api/sponsors': [{ id: 1, name: '골드', color: null, description: null, sortOrder: 0, sponsors: [{ id: 9, name: 'ACME 후원', tierId: 1, logoUrl: null, linkUrl: 'https://acme.example', description: null, sinceDate: null, untilDate: null, anonymous: false }] }],
+  '**/api/notices': [{ id: 5, title: '정기 모임 안내', createdAt: '2026-12-01T09:00:00' }],
+}
+const OPTIONAL_IDS = ['rs-hist', 'rs-photos', 'rs-msg']
+
+test('the optional blocks become icons and windows when the API has data', async ({ page }) => {
+  await setup(page)
+  for (const [url, json] of Object.entries(OPTIONAL)) await page.route(url, (route) => route.fulfill({ json }))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.rs-icons a[data-icon]')).toHaveCount(9)
+  await expect(page.locator('#rs-sys .rs-post__line a[href="/sponsors"]')).toContainText('ACME 후원')
+
+  await page.locator('.rs-icons a[data-icon="rs-hist"]').click()
+  const hist = page.locator('#rs-hist')
+  await expect(hist).toHaveAttribute('data-state', 'open')
+  await expect(hist).toContainText('19기 – 60기')
+  await expect(hist).toContainText('4건')
+  await expect(hist.locator('a[href="/hackathon/3"]')).toContainText('2026 가을 해커톤')
+  await expect(hist).toContainText('교내 해커톤 대상')
+
+  await page.locator('.rs-icons a[data-icon="rs-photos"]').click()
+  const photos = page.locator('#rs-photos')
+  await expect(photos).toHaveAttribute('data-state', 'open')
+  await expect(photos.locator('a[href="/albums/7"] img')).toHaveAttribute('src', /\/api\/albums\/photos\/71\/thumb/)
+
+  await page.locator('.rs-icons a[data-icon="rs-msg"]').click()
+  await expect(page.locator('#rs-msg a[href="/notices/5"]')).toContainText('정기 모임 안내')
+  for (const label of ['연혁', '사진', '공지']) await expect(page.locator('.rs-tasks button', { hasText: label })).toHaveCount(1)
+})
+
+for (const width of [1440, 1280]) {
+  test(`the optional windows open beside the welcome window, never over its headline or buttons at ${width}`, async ({ page }) => {
+    await setup(page)
+    for (const [url, json] of Object.entries(OPTIONAL)) await page.route(url, (route) => route.fulfill({ json }))
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    const covered = ['.rs-welcome h1', '.rs-welcome .rs-actions']
+    for (const id of OPTIONAL_IDS) {
+      await page.locator(`.rs-icons a[data-icon="${id}"]`).click()
+      await expect(page.locator(`#${id}`)).toHaveAttribute('data-state', 'open')
+      const hit = await page.evaluate(([win, targets]) => {
+        const a = document.getElementById(win).getBoundingClientRect()
+        return targets.some((sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top })
+      }, [id, covered])
+      expect(hit, `${id} at ${width}`).toBe(false)
+    }
+  })
+}
+
+test('on a phone the optional blocks add three icons and three taskbar entries, and none when empty', async ({ page }) => {
+  await setup(page)
+  for (const [url, json] of Object.entries(OPTIONAL)) await page.route(url, (route) => route.fulfill({ json }))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await expect(page.locator('.rs-icons a[data-icon]')).toHaveCount(9)
+  await expect(page.locator('.rs-tasks a[data-task]')).toHaveCount(9)
+  for (const id of OPTIONAL_IDS) {
+    await expect(page.locator(`.rs-icons a[data-icon="${id}"]`)).toHaveCount(1)
+    await expect(page.locator(`.rs-tasks a[data-task="${id}"]`)).toHaveCount(1)
+  }
+})
+
+test('with no public data there is no icon, window, task or sponsors line for the optional blocks', async ({ page }) => {
+  await setup(page)
+  for (const url of Object.keys(OPTIONAL)) await page.route(url, (route) => route.fulfill(url.includes('records') ? { json: { records: [], stats: { total: 0 } } } : url.includes('albums') ? { status: 500, json: {} } : { json: [] }))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.rs-scroll[data-mode="desk"] h1')).toBeVisible()
+  await expect(page.locator('.rs-icons a[data-icon]')).toHaveCount(6)
+  for (const id of OPTIONAL_IDS) {
+    await expect(page.locator(`#${id}, [data-icon="${id}"], [data-task="${id}"]`)).toHaveCount(0)
+  }
+  await expect(page.locator('#rs-sys .rs-post__line a[href="/sponsors"]')).toHaveCount(0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.rs-icons a[data-icon]')).toHaveCount(6)
+  await expect(page.locator('.rs-tasks a[data-task]')).toHaveCount(6)
+  await expect(page.locator('#rs-hist, #rs-photos, #rs-msg, [data-task="rs-hist"], [data-task="rs-photos"], [data-task="rs-msg"]')).toHaveCount(0)
 })
