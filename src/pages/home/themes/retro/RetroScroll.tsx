@@ -33,6 +33,8 @@ type Props = {
 
 type Id = 'rs-sys' | 'rs-welcome' | 'rs-now' | 'rs-club' | 'rs-apps' | 'rs-try' | 'rs-learn' | 'rs-join'
 type WinState = { open: boolean; min: boolean; z: number; dx: number; dy: number }
+/** The judge is never part of the tour: it opens only when the visitor opens it. */
+const MANUAL: Id = 'rs-try'
 
 /** Where each window sits on the desktop (fractions of the free area) and the tour step at which scrolling opens it. */
 const WINS: { id: Id; at: number; x: number; y: number; w: number; icon: keyof typeof ART; label: string; file: string }[] = [
@@ -41,11 +43,11 @@ const WINS: { id: Id; at: number; x: number; y: number; w: number; icon: keyof t
   { id: 'rs-now', at: 1, x: 0.05, y: 0.06, w: 0.6, icon: 'doc', label: '지금', file: 'README.TXT' },
   { id: 'rs-club', at: 2, x: 0.2, y: 0.12, w: 0.7, icon: 'folder', label: '활동', file: 'ACTIVITY' },
   { id: 'rs-apps', at: 3, x: 0.12, y: 0.08, w: 0.68, icon: 'app', label: '부원 앱', file: 'C:\\COMS\\APPS' },
-  { id: 'rs-try', at: 4, x: 0.1, y: 0.03, w: 0.8, icon: 'term', label: '채점기', file: 'JUDGE.EXE' },
-  { id: 'rs-learn', at: 5, x: 0.27, y: 0.1, w: 0.62, icon: 'book', label: '스터디', file: 'STUDY.HLP' },
-  { id: 'rs-join', at: 6, x: 0.34, y: 0.22, w: 0.52, icon: 'app', label: '가입', file: 'SETUP.EXE' },
+  { id: 'rs-try', at: 99, x: 0.08, y: 0.03, w: 0.84, icon: 'term', label: '채점기', file: 'JUDGE.EXE' },
+  { id: 'rs-learn', at: 4, x: 0.27, y: 0.1, w: 0.62, icon: 'book', label: '스터디', file: 'STUDY.HLP' },
+  { id: 'rs-join', at: 5, x: 0.34, y: 0.22, w: 0.52, icon: 'app', label: '가입', file: 'SETUP.EXE' },
 ]
-const STEPS = 7
+const STEPS = 6
 const ICONS: Id[] = ['rs-now', 'rs-club', 'rs-apps', 'rs-try', 'rs-learn', 'rs-join']
 const LINK_ICONS: [string, string, keyof typeof ART][] = [['공지', '/notices', 'doc'], ['앨범', '/albums', 'folder']]
 const win = (id: Id) => WINS.find((w) => w.id === id)!
@@ -58,6 +60,10 @@ const tileColor = (key: string) => TILE_COLORS[[...key].reduce((n, ch) => (n * 3
 function tourState(step: number, prev?: Record<Id, WinState>): Record<Id, WinState> {
   const out = {} as Record<Id, WinState>
   WINS.forEach((w, i) => {
+    if (w.id === MANUAL) {
+      out[w.id] = prev?.[w.id] ?? { open: false, min: false, z: 20, dx: 0, dy: 0 }
+      return
+    }
     const open = step >= w.at
     out[w.id] = { open, min: open && step - w.at >= 3, z: 10 + i + (w.at === step ? 30 : 0), dx: prev?.[w.id].dx ?? 0, dy: prev?.[w.id].dy ?? 0 }
   })
@@ -133,6 +139,7 @@ export default function RetroScroll({ member, settings, activity, recentActivity
   const focusRef = useRef<Id>('rs-welcome')
   const { ctf, projects, rollGo, latestNotice, covers, summary, allProjects, ctfList, tracks, problemCount } = useHomeData()
   const [pick, setPick] = useState<number | null>(null)
+  const [topicId, setTopicId] = useState<string | null>(null)
   const appRows = allProjects.slice(0, desk ? 9 : wide ? 12 : 6)
   const picked = appRows.find((a) => a.id === pick) ?? appRows[0]
   const liveRows = summary.rows.filter((row) => row.status === 'live')
@@ -146,6 +153,9 @@ export default function RetroScroll({ member, settings, activity, recentActivity
   const featuredImage = projectImageHref(featuredWork?.images?.[0]?.url)
   const smap = studyMap()
   const trackById = new Map(tracks.map((t) => [t.id, t]))
+  const topic = trackById.get(topicId ?? '') ?? tracks[0]
+  const before = smap.edges.filter((e) => e.to === topic?.id && trackById.has(e.from))
+  const after = smap.edges.filter((e) => e.from === topic?.id && trackById.has(e.to))
   const noticeLine = latestNotice ? { text: latestNotice.title, date: shortDate(latestNotice.createdAt), to: `/notices/${encodeURIComponent(latestNotice.id)}` } : null
   const recentLine = !nowItem && recentActivity ? { text: recentActivity.title, date: shortDate(recentActivity.date) } : null
 
@@ -440,7 +450,7 @@ export default function RetroScroll({ member, settings, activity, recentActivity
           <p className="rs-lede">코드를 고치고 제출하면 이 브라우저 안에서 채점합니다. 서버를 거치지 않고, 격리된 실행기가 케이스마다 새로 돌아갑니다. <Link className="rs-link" to="/study/algorithms">알고리즘 문제 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
           <div className="rs-try__panel" ref={tryRef}>
             {wide && (desk ? judgeLoaded : nearJudge) ? (
-              <Suspense fallback={<JudgeStill compact={false} prefix="rs" />}><RetroJudge auto={desk} prefix="rs" /></Suspense>
+              <Suspense fallback={<JudgeStill compact={false} prefix="rs" />}><RetroJudge auto={false} prefix="rs" /></Suspense>
             ) : (
               <JudgeStill compact={!wide} prefix="rs" />
             )}
@@ -452,7 +462,7 @@ export default function RetroScroll({ member, settings, activity, recentActivity
           <div className="rs-help">
             <div className="rs-help__tree">
               <p className="rs-help__k">목차</p>
-              <ul aria-label="스터디 트랙과 권장 순서">
+              <ul aria-label="스터디 트랙">
                 {smap.groups.map((g) => (
                   <li key={g.id} className="rs-group">
                     <p><Px art={ART.folder} /><span>{g.title}</span></p>
@@ -460,15 +470,13 @@ export default function RetroScroll({ member, settings, activity, recentActivity
                       {g.courses.map((id) => {
                         const t = trackById.get(id)
                         if (!t) return null
-                        const after = smap.edges.filter((e) => e.to === id).map((e) => trackById.get(e.from)?.title).filter(Boolean)
                         return (
                           <li key={id}>
-                            <Link to={`/study/${t.id}`}>
+                            <button type="button" aria-pressed={topic?.id === id} onClick={() => setTopicId(id)}>
                               <Px art={ART.doc} />
                               <strong>{t.title}</strong>
                               <small>{t.chapters}단원</small>
-                              {after.length > 0 && <span className="rs-sr">, 먼저 {after.join(', ')}</span>}
-                            </Link>
+                            </button>
                           </li>
                         )
                       })}
@@ -477,17 +485,36 @@ export default function RetroScroll({ member, settings, activity, recentActivity
                 ))}
               </ul>
             </div>
-            <div className="rs-help__page">
-              <p className="rs-help__k">권장 순서</p>
-              <ol className="rs-order" aria-label="이어서 배우면 좋은 순서">
-                {smap.edges.map((e) => {
-                  const a = trackById.get(e.from)
-                  const b = trackById.get(e.to)
-                  if (!a || !b) return null
-                  return <li key={`${e.from}-${e.to}`} data-cross={e.cross || undefined}><Link to={`/study/${a.id}`}>{a.title}</Link><span aria-hidden="true">▶</span><Link to={`/study/${b.id}`}>{b.title}</Link><small>{e.why}</small></li>
-                })}
-              </ol>
-            </div>
+            <article className="rs-help__page" aria-live="polite">
+              {topic ? (
+                <>
+                  <p className="rs-help__k">{topic.title}</p>
+                  <p className="rs-help__lead">{topic.chapters}개 단원으로 이루어진 스터디 트랙입니다.</p>
+                  {before.length > 0 && (
+                    <>
+                      <h3>먼저 보면 좋은 것</h3>
+                      <ul className="rs-order">
+                        {before.map((e) => <li key={e.from} data-cross={e.cross || undefined}><Link to={`/study/${e.from}`}>{trackById.get(e.from)?.title}</Link><small>{e.why}</small></li>)}
+                      </ul>
+                    </>
+                  )}
+                  {after.length > 0 && (
+                    <>
+                      <h3>이어서 보면 좋은 것</h3>
+                      <ul className="rs-order">
+                        {after.map((e) => <li key={e.to} data-cross={e.cross || undefined}><Link to={`/study/${e.to}`}>{trackById.get(e.to)?.title}</Link><small>{e.why}</small></li>)}
+                      </ul>
+                    </>
+                  )}
+                  <div className="rs-actions">
+                    <Link className="rs-btn rs-btn--go" to={`/study/${topic.id}`}>{topic.title} 시작하기<ArrowRight size={16} aria-hidden="true" /></Link>
+                  </div>
+                </>
+              ) : (
+                <p className="rs-empty">왼쪽 목차에서 트랙을 고르면 이곳에 설명이 나타납니다.</p>
+              )}
+              <p className="rs-more"><Link to="/study/algorithms">알고리즘 문제 {problemCount.toLocaleString('ko-KR')}개 풀어 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
+            </article>
           </div>
         </Win>
 

@@ -1150,7 +1150,7 @@
 	& .rs-judge__editor,
 	& .rs-judge__code {
 		min-width: 0;
-		height: 26rem;
+		height: 30rem;
 		background: var(--rs-field);
 		box-shadow: var(--rs-sunk);
 	}
@@ -1159,7 +1159,7 @@
 		margin: 0;
 		padding: 16px 20px 16px 0;
 		overflow: hidden;
-		font: 14px/23px var(--rs-mono);
+		font: 15px/25px var(--rs-mono);
 		white-space: pre;
 		color: var(--rs-ink-soft);
 	}
@@ -1190,10 +1190,10 @@
 		margin: 0;
 		padding: 16px 14px 20px 20px;
 		background: var(--rs-field);
-		color: var(--rs-face-lo);
+		color: var(--rs-ink-soft);
 		font: inherit;
-		font-size: 14px;
-		line-height: 23px;
+		font-size: 15px;
+		line-height: 25px;
 		text-align: right;
 		user-select: none;
 	}
@@ -1207,8 +1207,8 @@
 		margin: 0;
 		padding: 16px 28px 20px 4px;
 		font: inherit;
-		font-size: 14px;
-		line-height: 23px;
+		font-size: 15px;
+		line-height: 25px;
 		tab-size: 2;
 		white-space: pre;
 	}
@@ -1267,7 +1267,7 @@
 		flex-direction: column;
 		gap: 0.7rem;
 		min-width: 0;
-		height: 26rem;
+		height: 30rem;
 		padding: 0.9rem 1rem;
 		box-sizing: border-box;
 		background: var(--rs-face);
@@ -1440,8 +1440,9 @@
 	/* ------------------------------------------------------------------ STUDY.HLP */
 	& .rs-help {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr);
+		grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
 		gap: 10px;
+		align-items: start;
 	}
 
 	& .rs-help__tree,
@@ -1465,8 +1466,11 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		column-count: 3;
-		column-gap: 1.5rem;
+	}
+
+	& .rs-scroll[data-mode='desk'] .rs-help__tree {
+		max-height: calc(100svh - 17rem);
+		overflow: auto;
 	}
 
 	& .rs-group {
@@ -1497,7 +1501,12 @@
 		border-left: 1px dotted var(--rs-ink-soft);
 	}
 
-	& .rs-group li a {
+	& .rs-group li :is(a, button) {
+		width: 100%;
+		border: 0;
+		background: transparent;
+		font: inherit;
+		text-align: left;
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
@@ -1508,7 +1517,7 @@
 		position: relative;
 	}
 
-	& .rs-group li a::before {
+	& .rs-group li :is(a, button)::before {
 		content: '';
 		position: absolute;
 		left: -0.6rem;
@@ -1516,31 +1525,47 @@
 		border-top: 1px dotted var(--rs-ink-soft);
 	}
 
-	& .rs-group li a strong {
+	& .rs-group li :is(a, button) strong {
 		font-size: 0.9375rem;
 		font-weight: 700;
 		word-break: keep-all;
 	}
 
-	& .rs-group li a small {
+	& .rs-group li :is(a, button) small {
 		margin-left: auto;
 		color: var(--rs-ink-soft);
 		font-size: 0.8125rem;
 		white-space: nowrap;
 	}
 
-	& .rs-group li a:is(:hover, :focus-visible) {
+	& .rs-group li :is(a, button):is(:hover, :focus-visible),
+	& .rs-group li button[aria-pressed='true'] {
 		background: var(--rs-select);
 		color: #fff;
 	}
 
-	& .rs-group li a:is(:hover, :focus-visible) small {
+	& .rs-group li :is(a, button):is(:hover, :focus-visible) small,
+	& .rs-group li button[aria-pressed='true'] small {
 		color: #fff;
 	}
 
+	& .rs-help__lead {
+		margin: 0 0 0.9rem;
+		color: var(--rs-ink-soft);
+		font-size: 0.9375rem;
+	}
+
+	& .rs-help__page h3 {
+		margin: 1rem 0 0.2rem;
+		font: 800 0.9375rem var(--rs-ui);
+		color: var(--rs-ink);
+	}
+
+	& .rs-help__page .rs-actions {
+		margin-top: 1rem;
+	}
+
 	& .rs-order {
-		column-count: 2;
-		column-gap: 2rem;
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -1887,8 +1912,8 @@
 			grid-template-columns: minmax(0, 1fr);
 		}
 
-		& .rs-help__tree > ul {
-			column-count: 2;
+		& .rs-help {
+			grid-template-columns: minmax(0, 1fr);
 		}
 
 		& .rs-judge__body {
@@ -1987,10 +2012,6 @@
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 
-		& .rs-help__tree > ul,
-		& .rs-order {
-			column-count: 1;
-		}
 
 		& .rs-judge[data-compact] .rs-judge__code {
 			height: 11.5rem;

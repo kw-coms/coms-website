@@ -35,7 +35,7 @@ const setup = async (page, { layout = 'scenes', theme = 'dark' } = {}) => {
 
 test.use({ serviceWorkers: 'block' })
 
-const tourTo = (page, step) => page.evaluate((k) => { const t = document.querySelector('.rs-track'); const range = t.offsetHeight - innerHeight; scrollTo(0, t.getBoundingClientRect().top + scrollY + ((k + 0.5) / 7) * range) }, step)
+const tourTo = (page, step) => page.evaluate((k) => { const t = document.querySelector('.rs-track'); const range = t.offsetHeight - innerHeight; scrollTo(0, t.getBoundingClientRect().top + scrollY + ((k + 0.5) / 6) * range) }, step)
 const state = (page, id) => page.locator(`#${id}`).getAttribute('data-state')
 
 test('retro + scenes renders its own desktop home; compact keeps the compact one', async ({ page }) => {
@@ -70,7 +70,7 @@ test('the intro and both buttons are there from the first frame; the welcome win
   expect(top).toBe(0)
 })
 
-test('scrolling is a guided tour: windows open one after another, older ones go to the taskbar, scrolling back closes them', async ({ page }) => {
+test('scrolling is a guided tour: windows open one after another, older ones go to the taskbar, scrolling back closes them; the judge is not part of it', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
@@ -78,14 +78,48 @@ test('scrolling is a guided tour: windows open one after another, older ones go 
   await tourTo(page, 1)
   await expect.poll(() => state(page, 'rs-now')).toBe('open')
   await tourTo(page, 4)
-  await expect.poll(() => state(page, 'rs-try')).toBe('open')
+  await expect.poll(() => state(page, 'rs-learn')).toBe('open')
   expect(await state(page, 'rs-now')).toBe('min')
-  expect(await state(page, 'rs-learn')).toBe('closed')
+  expect(await state(page, 'rs-join')).toBe('closed')
   await expect(page.locator('.rs-tasks button', { hasText: '지금' })).toBeVisible()
+  for (const step of [0, 1, 2, 3, 4, 5]) { await tourTo(page, step); await page.waitForTimeout(100); expect(await state(page, 'rs-try')).toBe('closed') }
+  await expect(page.locator('.rs-judge .lj-src')).toHaveCount(0)
   await tourTo(page, 0)
-  await expect.poll(() => state(page, 'rs-try')).toBe('closed')
+  await expect.poll(() => state(page, 'rs-learn')).toBe('closed')
   // all window content stays in the page, in reading order, with its heading
   for (const name of ['지금', '활동', '부원 앱', '직접 풀어 보기', '배울 것', '함께하려면']) await expect(page.getByRole('heading', { level: 2, name })).toBeAttached()
+})
+
+test('JUDGE.EXE opens only from its icon, loads then, shows readable code, and really judges', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.rs-scroll[data-mode="desk"] h1')).toBeVisible()
+  expect(await state(page, 'rs-try')).toBe('closed')
+  await page.locator('.rs-icons a[data-icon="rs-try"]').click()
+  expect(await state(page, 'rs-try')).toBe('open')
+  const editor = page.getByRole('textbox', { name: /JavaScript 코드 편집기/ })
+  await expect(editor).toBeVisible()
+  expect(await page.locator('.rs-judge .lj-hl').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(13)
+  expect((await page.locator('#rs-try').boundingBox()).width).toBeGreaterThan(900)
+  await expect(page.locator('.rs-case[data-c="ok"]')).toHaveCount(0)
+  await page.getByRole('button', { name: /^제출/ }).click()
+  await expect(page.locator('.rs-judge__verdict[data-v="ac"]')).toBeVisible({ timeout: 25000 })
+  await expect(page.locator('.rs-scroll')).toHaveAttribute('data-judge', 'ac')
+  await expect(page.locator('.rs-tasks button', { hasText: '채점기' })).toBeVisible()
+})
+
+test('the study window is a two-pane help viewer: contents left, one topic right, one real link to the problems', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await page.locator('.rs-icons a[data-icon="rs-learn"]').click()
+  const buttons = page.locator('#rs-learn .rs-help__tree button')
+  await expect(buttons.first()).toBeVisible()
+  await buttons.nth(1).click()
+  await expect(buttons.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('#rs-learn .rs-help__page .rs-help__k')).toHaveText(await buttons.nth(1).locator('strong').innerText())
+  await expect(page.locator('#rs-learn a[href="/study/algorithms"]')).toBeVisible()
 })
 
 test('icons open windows; windows can be focused, minimised from the taskbar, closed with Escape, and focus returns to the icon', async ({ page }) => {
@@ -181,16 +215,6 @@ test('wide screens under reduced motion get the plain column, not the pinned des
   await expect(page.locator('.rs-judge__verdict[data-v="wa"]')).toBeVisible({ timeout: 20000 })
 })
 
-test('with motion allowed the judge runs itself once when its window opens, and the desktop shows the run', async ({ page }) => {
-  await setup(page)
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/')
-  await expect(page.locator('.rs-scroll')).toHaveAttribute('data-motion', 'on')
-  await tourTo(page, 4)
-  await expect(page.locator('.rs-judge__verdict[data-v="ac"]')).toBeVisible({ timeout: 25000 })
-  await expect(page.locator('.rs-scroll')).toHaveAttribute('data-judge', 'ac')
-})
-
 test('the start menu holds real links and Escape closes it', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -202,7 +226,7 @@ test('the start menu holds real links and Escape closes it', async ({ page }) =>
   await expect(page.locator('.rs-startmenu')).toHaveCount(0)
 })
 
-test('every activity row and app icon is a real link; the roadmap draws only the real order', async ({ page }) => {
+test('every activity row and app icon is a real link; ', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
@@ -215,5 +239,4 @@ test('every activity row and app icon is a real link; the roadmap draws only the
   await expect(page.locator('#rs-apps .rs-grid a')).toHaveCount(PROJECTS.length)
   await page.locator('#rs-apps .rs-grid a').nth(1).hover()
   await expect(page.locator('#rs-apps .rs-props h3')).toHaveText('프로젝트 2')
-  await expect(page.locator('#rs-learn .rs-order li').first()).toBeAttached()
-})
+  })
