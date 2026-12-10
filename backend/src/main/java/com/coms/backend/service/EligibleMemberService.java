@@ -185,6 +185,19 @@ public class EligibleMemberService {
         return member;
     }
 
+    /**
+     * 가입 확인 시점에 부른다. 명부 이메일이 비어 있으면 true: 학번과 이름은 남도 알 수 있으니,
+     * 이메일 인증만으로는 본인인지 알 수 없어 회장 확인을 거친다. 이메일이 있으면 가입 이메일과
+     * 같아야 한다(신청 뒤 운영진이 바꿨을 수 있다).
+     */
+    @Transactional(noRollbackFor = ResponseStatusException.class)
+    public boolean rosterEmailMissing(long eligibleMemberId, String email) {
+        EligibleMember member = eligibleMemberRepository.findByIdForUpdate(eligibleMemberId)
+                .orElseThrow(() -> invalidRoster());
+        requireRosterEmail(member, email);
+        return member.getEmail() == null || member.getEmail().isBlank();
+    }
+
     private PreparedSignup prepareStudentSignup(SignupRequest request, String normalizedStudentId, String normalizedName) {
         if (!STUDENT_ID_PATTERN.matcher(normalizedStudentId).matches()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "학번은 숫자 10자리여야 합니다.");
@@ -738,6 +751,7 @@ public class EligibleMemberService {
         EligibleMember member = eligibleMemberRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "명부에서 해당 항목을 찾을 수 없습니다."));
         DeletedEligibleMemberSnapshot snapshot = DeletedEligibleMemberSnapshot.from(member);
+        eligibleMemberRepository.deletePendingSignupsFor(member.getId());
         eligibleMemberRepository.delete(member);
         return snapshot;
     }

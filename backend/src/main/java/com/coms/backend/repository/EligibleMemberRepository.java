@@ -3,6 +3,7 @@ package com.coms.backend.repository;
 import com.coms.backend.domain.EligibleMember;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -31,4 +32,9 @@ public interface EligibleMemberRepository extends JpaRepository<EligibleMember, 
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<EligibleMember> findAllByName(String name);
+
+    /** 가입 신청(pending_signups)이 명부 행을 가리킨다. 행을 지우기 전에 그 행으로 낸 신청을 먼저 지운다. */
+    @Modifying
+    @Query("delete from PendingSignup pending where pending.eligibleMember.id = :id")
+    int deletePendingSignupsFor(@Param("id") long id);
 }

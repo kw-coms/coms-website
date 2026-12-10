@@ -130,7 +130,7 @@ class PendingSignupServiceTest {
     @Test
     @DisplayName("signup start creates only pending data and confirm creates exactly one verified member")
     void startDoesNotCreateMemberAndConfirmCreatesExactlyOneVerifiedMember() {
-        saveEligible("2026123456", "홍길동", "60", "01012345678", Member.Role.USER);
+        saveEligibleWithEmail("2026123456", "new@example.com");
 
         AuthResponse started = service.start(currentStudentRequest("2026123456", "new@example.com"), "198.51.100.8");
 
@@ -181,7 +181,7 @@ class PendingSignupServiceTest {
     @Test
     @DisplayName("concurrent confirmation creates only one member for one pending signup")
     void concurrentConfirmationCreatesOneMember() throws Exception {
-        saveEligible("2026123457", "홍길동", "60", "01012345678", Member.Role.USER);
+        saveEligibleWithEmail("2026123457", "race@example.com");
         service.start(currentStudentRequest("2026123457", "race@example.com"), "198.51.100.9");
         String code = sentCode();
 
@@ -278,7 +278,7 @@ class PendingSignupServiceTest {
     @Test
     @DisplayName("resend replaces the pending verification code instead of using an unverified member")
     void resendReplacesPendingVerificationCode() {
-        saveEligible("2026123460", "홍길동", "60", "01012345678", Member.Role.USER);
+        saveEligibleWithEmail("2026123460", "resend@example.com");
         service.start(currentStudentRequest("2026123460", "resend@example.com"), "198.51.100.12");
         String oldCode = sentCode();
         PendingSignup oldPending = pendingRepository.findByStudentId("2026123460").orElseThrow();
@@ -651,7 +651,9 @@ class PendingSignupServiceTest {
     @DisplayName("signup takes the roster's generation and ignores the one in the request")
     void signupUsesRosterGenerationNotRequestGeneration() {
         // 명부에는 60기로 올라가 있는데 가입 요청은 학번 연도에서 뽑은 58기를 들고 온다.
-        saveEligible("2024707153", "홍길동", "60", "01012345678", Member.Role.USER);
+        EligibleMember eligible = saveEligible("2024707153", "홍길동", "60", "01012345678", Member.Role.USER);
+        eligible.setEmail("gen@example.com");
+        eligibleMemberRepository.save(eligible);
 
         AuthResponse started = service.start(
                 currentStudentRequest("2024707153", "gen@example.com", "홍길동", "01012345678", "58"),
@@ -665,7 +667,9 @@ class PendingSignupServiceTest {
     @Test
     @DisplayName("a roster row without a generation gets the signup year's generation")
     void signupFallsBackToCurrentGenerationWhenRosterHasNone() {
-        saveEligible("2026123470", "홍길동", null, "01012345678", Member.Role.USER);
+        EligibleMember eligible = saveEligible("2026123470", "홍길동", null, "01012345678", Member.Role.USER);
+        eligible.setEmail("nogen@example.com");
+        eligibleMemberRepository.save(eligible);
 
         AuthResponse started = service.start(
                 currentStudentRequest("2026123470", "nogen@example.com", "홍길동", "01012345678", "58"),
@@ -686,7 +690,10 @@ class PendingSignupServiceTest {
         AuthResponse byGeneration = service.start(
                 graduateRequest("김졸업", "GENERATION", "50", "grad-gen@example.com", "01099998888"), "198.51.100.41");
         assertThat(byGeneration.studentId()).isEqualTo("2015123456");
-        assertThat(service.confirm(byGeneration.studentId(), sentCode())).isTrue();
+        // The roster row has no email, so the signup waits for the 회장 before the account exists.
+        assertThat(service.confirm(byGeneration.studentId(), sentCode())).isFalse();
+        assertThat(memberRepository.findByStudentId("2015123456")).isEmpty();
+        service.approve(pendingRepository.findByStudentId("2015123456").orElseThrow().getId());
         Member member = memberRepository.findByStudentId("2015123456").orElseThrow();
         assertThat(member.getGeneration()).isEqualTo("50");
 
@@ -814,7 +821,7 @@ class PendingSignupServiceTest {
     }
 
     @Test
-    @DisplayName("signup through a roster row without an email alerts every 회장, and one with an email does not")
+    @DisplayName("a verified signup through a roster row without an email creates no account, waits, and alerts every 회장; one with an email does not")
     void signupWithoutRosterEmailAlertsAdmins() {
         notificationRepository.deleteAll();
         Member admin = saveMember("2020000001", "admin@example.com");
@@ -823,14 +830,30 @@ class PendingSignupServiceTest {
         saveEligible("2026123482", "홍길동", "60", "01012345678", Member.Role.USER);
 
         AuthResponse started = service.start(currentStudentRequest("2026123482", "noroster@example.com"), "198.51.100.54");
-        assertThat(service.confirm(started.studentId(), sentCode())).isTrue();
+        assertThat(service.confirm(started.studentId(), sentCode())).isFalse();
+
+        assertThat(memberRepository.findByStudentId("2026123482")).isEmpty();
+        PendingSignup waiting = pendingRepository.findByStudentId("2026123482").orElseThrow();
+        assertThat(waiting.getApprovalRequestedAt()).isNotNull();
+        assertThat(waiting.getExpiresAt()).isAfter(LocalDateTime.now().plusDays(29));
+        // Its code is used up: neither a second confirm nor a resend touches it.
+        assertThatThrownBy(() -> service.confirm("2026123482", sentCode()))
+                .isInstanceOf(ResponseStatusException.class);
+        reset(emailVerificationSender);
+        service.resend("2026123482", "198.51.100.54");
+        verify(emailVerificationSender, org.mockito.Mockito.never()).sendVerificationCode(anyString(), anyString());
+        assertThat(service.listAwaitingApproval()).singleElement().satisfies(row -> {
+            assertThat(row.studentId()).isEqualTo("2026123482");
+            assertThat(row.email()).isEqualTo("noroster@example.com");
+            assertThat(row.rosterPhone()).isEqualTo("01012345678");
+        });
 
         List<Notification> alerts = notificationRepository.findAll();
         assertThat(alerts).singleElement().satisfies(alert -> {
             assertThat(alert.getRecipientStudentId()).isEqualTo("2020000001");
             assertThat(alert.getType()).isEqualTo(Notification.Type.SIGNUP_WITHOUT_ROSTER_EMAIL);
             assertThat(alert.getMessage())
-                    .isEqualTo("명부에 이메일이 없는 회원이 가입했어요: 홍길동/2026123482/noroster@example.com");
+                    .isEqualTo("명부에 이메일이 없는 가입 신청이 확인을 기다려요: 홍길동/2026123482/noroster@example.com");
         });
 
         notificationRepository.deleteAll();

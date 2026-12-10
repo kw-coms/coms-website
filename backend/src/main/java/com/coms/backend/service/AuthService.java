@@ -53,6 +53,9 @@ public class AuthService implements UserDetailsService {
     private static final int MAX_FAILURES_PER_ID = 20;
     private static final int MAX_FAILURES_PER_IP = 30;
     private static final int LOCKOUT_WINDOW_MINUTES = 15;
+    static final String SIGNUP_AWAITING_APPROVAL_MESSAGE =
+            "가입 신청이 운영진 확인을 기다리고 있습니다. 명부에 이메일이 없어 운영진이 본인인지 확인한 뒤 로그인할 수 있고, "
+                    + "확인되면 가입한 이메일로 알려 드립니다. 그동안 동아리 소개와 활동 같은 공개 페이지는 로그인 없이 볼 수 있습니다.";
     // Password-reset abuse limits. The per-IP numbers follow the signup-mail limit (a campus NAT
     // puts many members behind one address); the per-account cap is what actually bounds mail
     // bombing and code guessing: five codes an hour at five guesses each.
@@ -132,7 +135,15 @@ public class AuthService implements UserDetailsService {
                     // Spend the same BCrypt work as a real check. Without it an unknown identifier
                     // answered roughly a hundred milliseconds sooner than a known one, which told
                     // anyone timing the endpoint which 학번 and e-mail addresses have accounts.
-                    passwordEncoder.matches(request.password(), timingEqualizerHash);
+                    // A signup waiting for the 회장 is checked against its own password, and only that
+                    // password learns that it is waiting.
+                    String awaitingHash = pendingSignupService.awaitingApprovalPasswordHash(normalizedIdentifier)
+                            .orElse(null);
+                    boolean matches = passwordEncoder.matches(request.password(),
+                            awaitingHash != null ? awaitingHash : timingEqualizerHash);
+                    if (awaitingHash != null && matches) {
+                        throw new ResponseStatusException(HttpStatus.FORBIDDEN, SIGNUP_AWAITING_APPROVAL_MESSAGE);
+                    }
                     recordLoginFailure(normalizedIdentifier, clientIp);
                     auditLogService.record(null, "LOGIN_FAILURE", "AUTH", null, "identifier=" + maskIdentifier(normalizedIdentifier), clientIp);
                     throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다.");

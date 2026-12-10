@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import jakarta.persistence.LockModeType;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,4 +22,20 @@ public interface PendingSignupRepository extends JpaRepository<PendingSignup, UU
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select pendingSignup from PendingSignup pendingSignup where pendingSignup.id = :id")
     Optional<PendingSignup> findByIdForUpdate(@Param("id") UUID id);
+
+    @Query("""
+            select pendingSignup from PendingSignup pendingSignup join fetch pendingSignup.eligibleMember
+            where pendingSignup.approvalRequestedAt is not null and pendingSignup.expiresAt >= :now
+            order by pendingSignup.approvalRequestedAt
+            """)
+    List<PendingSignup> findAwaitingApproval(@Param("now") LocalDateTime now);
+
+    /** Login identifier is a 학번 (a graduate's is G{year}-{id}, upper-case G) or an email. */
+    @Query("""
+            select pendingSignup.passwordHash from PendingSignup pendingSignup
+            where pendingSignup.approvalRequestedAt is not null and pendingSignup.expiresAt >= :now
+              and (pendingSignup.studentId = :identifier or lower(pendingSignup.email) = lower(:identifier))
+            """)
+    List<String> findAwaitingApprovalPasswordHashes(@Param("identifier") String identifier,
+                                                    @Param("now") LocalDateTime now);
 }

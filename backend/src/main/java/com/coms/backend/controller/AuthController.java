@@ -302,8 +302,11 @@ public class AuthController {
     @PostMapping("/email-verification/confirm-signup")
     public ResponseEntity<EmailVerificationStatusResponse> confirmSignupEmail(
             @Valid @RequestBody ConfirmSignupEmailRequest request) {
-        boolean verified = pendingSignupService.confirm(request.studentId(), request.code());
-        return ResponseEntity.ok(new EmailVerificationStatusResponse("이메일 인증이 완료되었습니다.", verified));
+        if (pendingSignupService.confirm(request.studentId(), request.code())) {
+            return ResponseEntity.ok(new EmailVerificationStatusResponse("이메일 인증이 완료되었습니다.", true));
+        }
+        return ResponseEntity.ok(new EmailVerificationStatusResponse(
+                "이메일 인증이 완료되었습니다. 운영진이 명부를 확인하면 로그인할 수 있습니다.", true, true));
     }
 
     @PostMapping("/email-verification/request")

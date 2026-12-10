@@ -66,6 +66,10 @@ public class PendingSignup {
     @Column(nullable = false, length = 20)
     private Member.Role initialRole = Member.Role.USER;
 
+    // Set once the email code is confirmed for a roster row without an email: the signup then waits
+    // for the 회장 (PendingSignupService.approve / reject) instead of creating the account.
+    private LocalDateTime approvalRequestedAt;
+
     @PrePersist
     void setExpiryDefaults() {
         if (createdAt == null) {
@@ -111,4 +115,6 @@ public class PendingSignup {
     public void setSignupType(String signupType) { this.signupType = signupType; }
     public Member.Role getInitialRole() { return initialRole; }
     public void setInitialRole(Member.Role initialRole) { this.initialRole = initialRole; }
+    public LocalDateTime getApprovalRequestedAt() { return approvalRequestedAt; }
+    public void setApprovalRequestedAt(LocalDateTime approvalRequestedAt) { this.approvalRequestedAt = approvalRequestedAt; }
 }

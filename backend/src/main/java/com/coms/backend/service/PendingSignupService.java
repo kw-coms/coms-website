@@ -4,6 +4,7 @@ import com.coms.backend.domain.EligibleMember;
 import com.coms.backend.domain.Member;
 import com.coms.backend.domain.PendingSignup;
 import com.coms.backend.dto.AuthResponse;
+import com.coms.backend.dto.PendingSignupApprovalResponse;
 import com.coms.backend.dto.SignupRequest;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.PendingSignupRepository;
@@ -25,8 +26,10 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.Year;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -37,6 +40,8 @@ public class PendingSignupService {
     private static final int EMAIL_VERIFICATION_EXPIRES_MINUTES = 10;
     private static final int EMAIL_VERIFICATION_RESEND_COOLDOWN_MINUTES = 1;
     private static final int MAX_EMAIL_VERIFICATION_ATTEMPTS = 5;
+    // How long a verified signup waits for the 회장 before the daily purge drops it.
+    private static final int APPROVAL_WAIT_DAYS = 30;
     private static final int MAX_SIGNUPS_PER_WINDOW = 30;
     private static final java.time.Duration SIGNUP_WINDOW = java.time.Duration.ofHours(1);
     private static final int MAX_SIGNUP_EMAIL_REQUESTS_PER_WINDOW = 20;
@@ -167,6 +172,10 @@ public class PendingSignupService {
                 pendingSignupRepository.delete(pending);
                 return null;
             }
+            // Its email is verified already; a new code would only re-run that step.
+            if (pending.getApprovalRequestedAt() != null) {
+                return null;
+            }
             try {
                 enforceResendCooldown(pending);
             } catch (ResponseStatusException ignored) {
@@ -193,6 +202,10 @@ public class PendingSignupService {
         return false;
     }
 
+    /**
+     * @return true when the account was created; false when the email is verified but the roster row
+     *         has no email, so the signup now waits for the 회장 ({@link #approve} / {@link #reject}).
+     */
     @Transactional(noRollbackFor = ResponseStatusException.class)
     public boolean confirm(String studentId, String code) {
         PendingSignup pending = pendingSignupRepository.findByStudentIdForUpdate(normalizeRequired(studentId))
@@ -218,9 +231,84 @@ public class PendingSignupService {
         ensureNotBannedWithoutMarkingConfirmRollbackOnly(pending.getStudentId());
         requireMemberStudentIdAvailable(pending.getStudentId());
         requireMemberEmailAvailable(pending.getEmail());
+        // The roster has no email to compare with, so a verified inbox proves nothing about who this
+        // is: name and 학번 are known to classmates. No account until the 회장 approves.
+        if (eligibleMemberService.rosterEmailMissing(pending.getEligibleMember().getId(), pending.getEmail())) {
+            LocalDateTime now = now();
+            pending.setApprovalRequestedAt(now);
+            pending.setCodeExpiresAt(now.minusSeconds(1));
+            pending.setVerificationAttempts(0);
+            pending.setExpiresAt(now.plusDays(APPROVAL_WAIT_DAYS));
+            pendingSignupRepository.save(pending);
+            auditLogService.record(pending.getStudentId(), "SIGNUP_AWAITING_APPROVAL",
+                    "PENDING_SIGNUP", pending.getStudentId(), null, null);
+            notificationService.notifySignupWithoutRosterEmail(
+                    pending.getName(), pending.getStudentId(), pending.getEmail());
+            return false;
+        }
+        createMember(pending);
+        return true;
+    }
+
+    /** 회장 화면: 명부에 이메일이 없어 확인을 기다리는 가입 신청. */
+    @Transactional(readOnly = true)
+    public List<PendingSignupApprovalResponse> listAwaitingApproval() {
+        return pendingSignupRepository.findAwaitingApproval(now()).stream()
+                .map(pending -> new PendingSignupApprovalResponse(
+                        pending.getId(), pending.getStudentId(), pending.getName(), pending.getEmail(),
+                        pending.getPhone(), pending.getDepartment(), pending.getGeneration(), pending.getSignupType(),
+                        pending.getApprovalRequestedAt(), pending.getEligibleMember().getPhone()))
+                .toList();
+    }
+
+    /** 회장이 본인임을 확인했다: 계정을 만들고 신청자에게 알린다. 만든 계정의 학번을 돌려준다. */
+    public String approve(UUID id) {
+        PendingSignup approved = transactionTemplate.execute(status -> {
+            PendingSignup pending = awaitingApprovalForUpdate(id);
+            createMember(pending);
+            return pending;
+        });
+        emailVerificationSender.sendExternalInvite(approved.getEmail(), "[COM's] 가입이 확인되었습니다",
+                approved.getName() + "님, 운영진이 명부를 확인해 가입을 승인했습니다.\n\n"
+                        + "이제 가입할 때 쓴 학번이나 이메일과 비밀번호로 로그인할 수 있습니다.");
+        return approved.getStudentId();
+    }
+
+    /** 회장이 거절했다: 신청을 지워 그 명부 자리로 다시 가입할 수 있게 한다. 지운 신청의 학번을 돌려준다. */
+    public String reject(UUID id) {
+        PendingSignup rejected = transactionTemplate.execute(status -> {
+            PendingSignup pending = awaitingApprovalForUpdate(id);
+            pendingSignupRepository.delete(pending);
+            return pending;
+        });
+        emailVerificationSender.sendExternalInvite(rejected.getEmail(), "[COM's] 가입 신청을 받지 않았습니다",
+                rejected.getName() + "님, 운영진이 명부와 가입 정보를 맞춰 보았지만 본인임을 확인하지 못해 "
+                        + "이번 가입 신청을 받지 않았습니다.\n\n본인이 맞다면 운영진에게 연락해 주세요.");
+        return rejected.getStudentId();
+    }
+
+    /** 로그인: 아직 계정이 없고 확인을 기다리는 신청이면 그 신청의 비밀번호 해시. */
+    @Transactional(readOnly = true)
+    public Optional<String> awaitingApprovalPasswordHash(String identifier) {
+        if (identifier == null || identifier.isBlank()) {
+            return Optional.empty();
+        }
+        return pendingSignupRepository.findAwaitingApprovalPasswordHashes(identifier, now())
+                .stream().findFirst();
+    }
+
+    private PendingSignup awaitingApprovalForUpdate(UUID id) {
+        return pendingSignupRepository.findByIdForUpdate(id)
+                .filter(pending -> pending.getApprovalRequestedAt() != null && !pending.getExpiresAt().isBefore(now()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "확인을 기다리는 가입 신청이 없습니다."));
+    }
+
+    private void createMember(PendingSignup pending) {
+        ensureNotBannedWithoutMarkingConfirmRollbackOnly(pending.getStudentId());
+        requireMemberStudentIdAvailable(pending.getStudentId());
+        requireMemberEmailAvailable(pending.getEmail());
         EligibleMember eligibleMember = eligibleMemberService.claimPreparedSignup(
                 pending.getEligibleMember().getId(), pending.getStudentId(), pending.getEmail());
-        boolean rosterEmailMissing = eligibleMember.getEmail() == null || eligibleMember.getEmail().isBlank();
 
         Member member = new Member();
         member.setStudentId(pending.getStudentId());
@@ -238,12 +326,6 @@ public class PendingSignupService {
         pendingSignupRepository.delete(pending);
         auditLogService.record(pending.getStudentId(), "SIGNUP_EMAIL_VERIFIED_MEMBER_CREATE",
                 "MEMBER", pending.getStudentId(), null, null);
-        // 회원에게 승인 대기 상태가 없어서 가입은 그대로 받고, 대조할 이메일이 없었다는 것만 회장에게 알린다.
-        if (rosterEmailMissing) {
-            notificationService.notifySignupWithoutRosterEmail(
-                    member.getName(), member.getStudentId(), member.getEmail());
-        }
-        return true;
     }
 
     @Transactional
@@ -275,6 +357,7 @@ public class PendingSignupService {
         pending.setInterests(signupType.equals("CURRENT") ? normalizeNullable(request.interests()) : null);
         pending.setSignupType(signupType);
         pending.setInitialRole(prepared.initialRole());
+        pending.setApprovalRequestedAt(null);
         LocalDateTime now = now();
         if (pending.getCreatedAt() == null) {
             pending.setCreatedAt(now);
