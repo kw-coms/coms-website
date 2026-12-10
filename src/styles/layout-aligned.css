@@ -695,7 +695,6 @@
 
 	/* Reading column on the study lesson pages: on the shared edge, not centred in the measure. */
 	& .study-page > div.mx-auto.max-w-2xl {
-		margin-inline: 0;
 		max-width: var(--al-w-read);
 		padding-inline: 0;
 	}
@@ -728,15 +727,6 @@
 	& :is(.activity-proof-section, .club-event-section) > .mx-auto {
 		max-width: none;
 		margin-inline: 0;
-	}
-
-	& .study-page {
-		width: 100%;
-		max-width: var(--al-box);
-		margin-inline: auto;
-		padding-inline: var(--al-gutter);
-		padding-top: var(--al-top);
-		box-sizing: border-box;
 	}
 
 	/* A page that ends in a message (404, a failed route) is left-aligned on the edge like every other page. */
@@ -796,14 +786,46 @@
 	}
 
 	/* A page that is a bare padded section holding one max-w-* column (weekly and similar): the column becomes the measure. */
-	& #main-content > :not(main, .apple-page-shell-main):has(> .mx-auto:is(.max-w-2xl, .max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl, .max-w-7xl)) {
+	& #main-content > :not(main, .apple-page-shell-main, .club-calendar-section):has(> :not(main).mx-auto:is(.max-w-2xl, .max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl, .max-w-7xl)) {
 		padding-inline: max(var(--al-gutter), calc((100% - var(--al-w)) / 2)) !important;
 		padding-top: var(--al-top);
 		background: var(--app-bg);
 	}
 
-	& #main-content > :not(main, .apple-page-shell-main) > .mx-auto:is(.max-w-2xl, .max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl, .max-w-7xl) {
+	& #main-content > :not(main, .apple-page-shell-main, .club-calendar-section) > :not(main).mx-auto:is(.max-w-2xl, .max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl, .max-w-7xl) {
 		max-width: none;
 		margin-inline: 0;
+	}
+
+	/* The study map no longer breaks out of the measure on both sides: its left edge is the page's. */
+	& .rm-section {
+		margin-inline: 0 !important;
+		width: auto !important;
+		max-width: none !important;
+	}
+
+	& :is(.rm-hint, .rm-tree-total, .rm-trk-h, .rm-chip, .pm-grid, .pm-gridbox, .pm-chip) {
+		border-radius: var(--al-radius-sm);
+	}
+
+	& :is(.rm-seg, .rm-tree) a {
+		border-radius: var(--al-radius-sm);
+	}
+
+	& .club-calendar-section label {
+		box-shadow: none;
+	}
+
+	& .coms-timeline-num {
+		box-shadow: none;
+	}
+
+	/* Count and status pills (a padded span) follow the pill radius; bare round dots stay round. */
+	& span.rounded-full:where([class*='px-']) {
+		border-radius: var(--al-radius-pill);
+	}
+
+	& :is(.rm-quick a, .ex-hub-count) {
+		border-radius: var(--al-radius-sm);
 	}
 }

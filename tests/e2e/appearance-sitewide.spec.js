@@ -321,3 +321,78 @@ for (const route of ['/study/algorithms/1001', '/study/ctf/c-0']) {
     })
   }
 }
+
+// The folio full pass: on every fixed route the page head shares the header's left edge, and the page is flat
+// (no outer shadow, no radius above 8px except round dots and avatars). Both widths, dark and light.
+const folioFlatRoutes = {
+  guest: ['/', '/login', '/signup', '/about', '/contact', '/activities', '/projects', '/study', '/study/groups', '/study/ctf', '/albums', '/records', '/notices', '/apps', '/recruit', '/study/web', '/nope-404'],
+  member: ['/weekly', '/activity-log', '/monthly-calendar', '/community', '/study/algorithms'],
+}
+for (const [who, list] of Object.entries(folioFlatRoutes)) {
+  for (const route of list) {
+    for (const width of [1440, 1920]) {
+      test(`folio is flat and on the shared edge: ${who} ${route} at ${width}`, async ({ page }) => {
+        test.setTimeout(60_000)
+        await page.addInitScript(() => {
+          localStorage.setItem('kwcoms-appearance-theme:v1', 'folio')
+          localStorage.setItem('kwcoms-theme-mode:v2', 'dark')
+          localStorage.setItem('kwcoms-intro-style:v1', 'off')
+          sessionStorage.setItem('coms.intro.played:v1', '1')
+        })
+        await page.route('**/api/**', (r) => r.fulfill({ status: 200, json: r.request().method() === 'GET' ? [] : {} }))
+        await mockOptionalApis(page)
+        if (who === 'member') await asMember(page)
+        await page.route('**/api/site-settings', (request) => request.fulfill({ json: {} }))
+        await page.route('**/api/weekly', (request) => request.fulfill({ json: { weekStart: '2026-12-07', weekEnd: '2026-12-13', sections: [{ key: 'schedule', title: '이번 주 일정', items: [{ title: '정기 회의', when: '12월 9일 (수) 18:00', detail: null, path: '/monthly-calendar' }] }] } }))
+        await page.setViewportSize({ width, height: 900 })
+        await page.goto(route)
+        await expect(page.locator('#main-content h1').first()).toBeVisible()
+        await page.waitForTimeout(400)
+        const result = await page.evaluate(() => {
+          const logo = Math.round(document.querySelector('.apple-global-nav-brand img').getBoundingClientRect().left)
+          const h1 = Math.round(document.querySelector('#main-content h1').getBoundingClientRect().left)
+          const bad = []
+          for (const el of document.querySelectorAll('#main-content *')) {
+            const box = el.getBoundingClientRect()
+            if (!box.width || !box.height || box.width < 40 || box.height < 24 || el.matches('img, svg, svg *')) continue
+            if (el.closest('dialog, [role="dialog"], [role="menu"], [role="listbox"]')) continue
+            const style = getComputedStyle(el)
+            const outer = style.boxShadow !== 'none' && style.boxShadow.split(/,\s*(?=rgba?\(|color\()/).some((layer) => !/inset/.test(layer))
+            const radius = parseFloat(style.borderTopLeftRadius) || 0
+            const round = Math.abs(box.width - box.height) < 3
+            if (outer || (radius > 8 && !round)) bad.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)} ${outer ? 'shadow' : ''}${radius > 8 && !round ? ` r${Math.round(radius)}` : ''}`)
+          }
+          return { logo, h1, bad: bad.slice(0, 6), over: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+        })
+        expect(result.over, 'sideways scroll').toBe(0)
+        expect(result.h1, 'page title on the header edge').toBe(result.logo)
+        expect(result.bad, 'shadows and large radii on the page').toEqual([])
+      })
+    }
+  }
+}
+
+test('folio home is the same page in both home layouts, and the layout choice says why it is off', async ({ page }) => {
+  for (const layout of ['compact', 'scenes']) {
+    await page.addInitScript((value) => {
+      localStorage.setItem('kwcoms-appearance-theme:v1', 'folio')
+      localStorage.setItem('kwcoms-home-layout:v1', value)
+      localStorage.setItem('kwcoms-intro-style:v1', 'off')
+      sessionStorage.setItem('coms.intro.played:v1', '1')
+    }, layout)
+  }
+  await mockOptionalApis(page)
+  await page.route('**/api/site-settings', (request) => request.fulfill({ json: {} }))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  for (const layout of ['scenes', 'compact']) {
+    await page.evaluate((value) => localStorage.setItem('kwcoms-home-layout:v1', value), layout).catch(() => {})
+    await page.goto('/')
+    await page.evaluate((value) => localStorage.setItem('kwcoms-home-layout:v1', value), layout)
+    await page.reload()
+    await expect(page.locator('.folio-home h1')).toBeVisible()
+    await expect(page.locator('.scenes')).toHaveCount(0)
+  }
+  await page.getByRole('button', { name: /화면 설정/ }).first().click()
+  await expect(page.locator('[data-home-layout-note]')).toBeVisible()
+  await expect(page.locator('[data-home-layout]')).toHaveCount(0)
+})
