@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { type SiteSettings } from '../../../../services/siteSettingsApi'
@@ -11,14 +11,16 @@ import JudgeStill from '../../kit/JudgeStill'
 import { JUDGE_EVENT } from '../../kit/JudgePanel'
 import { CASE_SIZES } from '../../../study/exercises/liveJudge/judgeCases'
 import { useHomeData, useRecruit, shortDate } from '../../kit/useHomeData'
-import { useNear, useReveal, useScrollLoop, useWide } from '../../kit/useScroll'
+import { useNear, useWide } from '../../kit/useScroll'
 import RoomNowCard from '../../RoomNowCard'
 import { Px, Wordmark } from './pixel'
 import { ART } from './pixelData'
 
-// The scroll home of the retro theme: a 1990s desktop the club has run since forever. The page is the desktop; scrolling opens its
-// windows one after another. Every window shows real data (site settings, public timeline, projects, notices, albums, roadmap) and
-// one really works (JUDGE.EXE, the browser judge). Calm gating comes from the kit: reduced motion / lite give the finished page.
+// The scroll home of the retro theme: one 1990s desktop that stays on screen. Icons sit on the wallpaper, windows open on it
+// (click an icon, or scroll: the page is a pinned stage and scrolling is a guided tour that opens the windows one after another).
+// Windows can be moved, focused, minimised to the taskbar and closed. Every window is always in the page, in reading order; a window
+// that is closed is only invisible, and moving focus into it opens it. Under reduced motion / lite, and on a phone, the same
+// windows are a plain readable column with no pinning. Every window shows real data; JUDGE.EXE really judges.
 
 const RetroJudge = lazy(() => import('../../kit/JudgePanel'))
 
@@ -29,67 +31,84 @@ type Props = {
   recentActivity: { title: string; date: string } | null
 }
 
-const SECTIONS = [
-  { id: 'rs-now', label: '지금', icon: 'doc' },
-  { id: 'rs-club', label: '활동', icon: 'folder' },
-  { id: 'rs-apps', label: '부원 앱', icon: 'app' },
-  { id: 'rs-try', label: '채점기', icon: 'term' },
-  { id: 'rs-learn', label: '스터디', icon: 'book' },
-  { id: 'rs-join', label: '지원', icon: 'app' },
-] as const
+type Id = 'rs-sys' | 'rs-welcome' | 'rs-now' | 'rs-club' | 'rs-apps' | 'rs-try' | 'rs-learn' | 'rs-join'
+type WinState = { open: boolean; min: boolean; z: number; dx: number; dy: number }
+
+/** Where each window sits on the desktop (fractions of the free area) and the tour step at which scrolling opens it. */
+const WINS: { id: Id; at: number; x: number; y: number; w: number; icon: keyof typeof ART; label: string; file: string }[] = [
+  { id: 'rs-sys', at: 0, x: 0.62, y: 0.55, w: 0.36, icon: 'term', label: '시스템', file: 'SYSTEM.LOG' },
+  { id: 'rs-welcome', at: 0, x: 0.02, y: 0.2, w: 0.54, icon: 'doc', label: '환영', file: 'WELCOME.TXT' },
+  { id: 'rs-now', at: 1, x: 0.05, y: 0.06, w: 0.6, icon: 'doc', label: '지금', file: 'README.TXT' },
+  { id: 'rs-club', at: 2, x: 0.2, y: 0.12, w: 0.7, icon: 'folder', label: '활동', file: 'ACTIVITY' },
+  { id: 'rs-apps', at: 3, x: 0.12, y: 0.08, w: 0.68, icon: 'app', label: '부원 앱', file: 'C:\\COMS\\APPS' },
+  { id: 'rs-try', at: 4, x: 0.1, y: 0.03, w: 0.8, icon: 'term', label: '채점기', file: 'JUDGE.EXE' },
+  { id: 'rs-learn', at: 5, x: 0.27, y: 0.1, w: 0.62, icon: 'book', label: '스터디', file: 'STUDY.HLP' },
+  { id: 'rs-join', at: 6, x: 0.34, y: 0.22, w: 0.52, icon: 'app', label: '가입', file: 'SETUP.EXE' },
+]
+const STEPS = 7
+const ICONS: Id[] = ['rs-now', 'rs-club', 'rs-apps', 'rs-try', 'rs-learn', 'rs-join']
+const LINK_ICONS: [string, string, keyof typeof ART][] = [['공지', '/notices', 'doc'], ['앨범', '/albums', 'folder']]
+const win = (id: Id) => WINS.find((w) => w.id === id)!
 
 const START_LINKS: [string, string][] = [['지원하기', '/recruit'], ['활동', '/activities'], ['부원 앱', '/apps'], ['스터디', '/study'], ['알고리즘 문제', '/study/algorithms'], ['CTF', '/study/ctf'], ['공지', '/notices'], ['앨범', '/albums']]
 const TILE_COLORS = ['#2c63b8', '#b04a3a', '#2f7d4f', '#7a4aa8', '#b8860b', '#1f7f86']
 const tileColor = (key: string) => TILE_COLORS[[...key].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7) % TILE_COLORS.length]
 
-/** One window: title bar (heading, file name, a link to the full page, roll-up), body, status bar. Draggable by mouse on wide screens; it springs back on release. */
-function Win({ id, file, title, icon, more, moreLabel, active, status, className = '', children, sectionProps, drag }: {
-  id: string; file: string; title: string; icon: keyof typeof ART; more?: string; moreLabel?: string; active: boolean; status: ReactNode
-  className?: string; children: ReactNode; sectionProps: Record<string, unknown>; drag: boolean
+/** The state of the windows at tour step `step`: opened in order, the last one focused, the ones three steps back minimised to the taskbar. */
+function tourState(step: number, prev?: Record<Id, WinState>): Record<Id, WinState> {
+  const out = {} as Record<Id, WinState>
+  WINS.forEach((w, i) => {
+    const open = step >= w.at
+    out[w.id] = { open, min: open && step - w.at >= 3, z: 10 + i + (w.at === step ? 30 : 0), dx: prev?.[w.id].dx ?? 0, dy: prev?.[w.id].dy ?? 0 }
+  })
+  return out
+}
+
+/** One window: title bar (heading, file name, link to the full page, minimise, close), body, status bar. Moves by its title bar (mouse). */
+function Win({ id, title, plain, more, moreLabel, state, focus, desk, status, className = '', children, onRaise, onMin, onClose, onMove }: {
+  id: Id; title: string; plain?: boolean; more?: string; moreLabel?: string; state: WinState; focus: boolean; desk: boolean; status: ReactNode
+  className?: string; children: ReactNode; onRaise: () => void; onMin: () => void; onClose: () => void; onMove: (dx: number, dy: number) => void
 }) {
-  const [rolled, setRolled] = useState(false)
-  const win = useRef<HTMLDivElement | null>(null)
-  const start = useRef<{ x: number; y: number } | null>(null)
+  const w = win(id)
+  const el = useRef<HTMLElement | null>(null)
+  const grab = useRef<{ x: number; y: number; dx: number; dy: number; left: number; top: number } | null>(null)
   const down = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const el = win.current
-    if (!drag || !el || event.pointerType !== 'mouse' || event.button !== 0 || (event.target as Element).closest('a, button')) return
-    start.current = { x: event.clientX, y: event.clientY }
+    if (!desk || !el.current || event.pointerType !== 'mouse' || event.button !== 0 || (event.target as Element).closest('a, button')) return
+    const box = el.current.getBoundingClientRect()
+    grab.current = { x: event.clientX, y: event.clientY, dx: state.dx, dy: state.dy, left: box.left - state.dx, top: box.top - state.dy }
     event.currentTarget.setPointerCapture(event.pointerId)
-    el.dataset.drag = ''
+    el.current.dataset.drag = ''
   }
   const move = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const el = win.current
-    if (!start.current || !el) return
-    const box = el.getBoundingClientRect()
-    const home = { left: box.left - (parseFloat(el.style.getPropertyValue('--dx')) || 0), top: box.top - (parseFloat(el.style.getPropertyValue('--dy')) || 0) }
-    const dx = Math.min(window.innerWidth - home.left - box.width, Math.max(-home.left, event.clientX - start.current.x))
-    const dy = Math.min(window.innerHeight - home.top - 60, Math.max(44 - home.top, event.clientY - start.current.y))
-    el.style.setProperty('--dx', `${Math.round(dx)}px`)
-    el.style.setProperty('--dy', `${Math.round(dy)}px`)
+    const g = grab.current
+    if (!g || !el.current) return
+    const box = el.current.getBoundingClientRect()
+    const dx = Math.min(window.innerWidth - 60 - g.left, Math.max(60 - box.width - g.left, g.dx + event.clientX - g.x))
+    const dy = Math.min(window.innerHeight - 100 - g.top, Math.max(44 - g.top, g.dy + event.clientY - g.y))
+    onMove(Math.round(dx), Math.round(dy))
   }
-  const up = () => {
-    const el = win.current
-    if (!el) return
-    start.current = null
-    delete el.dataset.drag
-    el.style.setProperty('--dx', '0px')
-    el.style.setProperty('--dy', '0px')
-  }
+  const up = () => { grab.current = null; delete el.current?.dataset.drag }
   return (
-    <section {...sectionProps} id={id} aria-labelledby={`${id}-h`}>
-      <div className={`rs-win ${className}`} ref={win} data-active={active || undefined} data-rolled={rolled || undefined}>
-        <div className="rs-win__bar" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-          <Px className="rs-win__icon" art={ART[icon]} />
-          <h2 id={`${id}-h`} tabIndex={-1}>{title}</h2>
-          <span className="rs-win__file" aria-hidden="true">{file}</span>
-          <span className="rs-win__ctl">
-            {more && <Link className="rs-ctl" to={more} aria-label={moreLabel ?? `${title} 전체 보기`} title={moreLabel ?? '전체 보기'}>?</Link>}
-            <button type="button" className="rs-ctl" aria-expanded={!rolled} aria-controls={`${id}-body`} aria-label={`${title} 창 ${rolled ? '펼치기' : '접기'}`} onClick={() => setRolled((v) => !v)}>{rolled ? '▭' : '_'}</button>
-          </span>
-        </div>
-        <div className="rs-win__body" id={`${id}-body`} hidden={rolled}>{children}</div>
-        <div className="rs-win__status" hidden={rolled}>{status}</div>
+    <section
+      ref={el} id={id} aria-labelledby={`${id}-h`} className={`rs-win ${className}`}
+      data-state={desk ? (state.open ? (state.min ? 'min' : 'open') : 'closed') : state.min ? 'rolled' : 'open'}
+      data-focus={focus || undefined}
+      style={{ '--x': w.x, '--y': w.y, '--w': w.w, '--dx': `${state.dx}px`, '--dy': `${state.dy}px`, zIndex: desk ? state.z : undefined } as CSSProperties}
+      onPointerDownCapture={desk ? onRaise : undefined}
+      onFocusCapture={desk ? onRaise : undefined}
+    >
+      <div className="rs-win__bar" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={desk ? onMin : undefined}>
+        <Px className="rs-win__icon" art={ART[w.icon]} />
+        {plain ? <p className="rs-win__name" id={`${id}-h`}>{title}</p> : <h2 id={`${id}-h`} tabIndex={-1}>{title}</h2>}
+        <span className="rs-win__file" aria-hidden="true">{w.file}</span>
+        <span className="rs-win__ctl">
+          {more && <Link className="rs-ctl" to={more} aria-label={moreLabel ?? `${title} 전체 보기`} title={moreLabel ?? '전체 보기'}>?</Link>}
+          <button type="button" className="rs-ctl" aria-label={desk ? `${title} 창을 작업표시줄로 내리기` : `${title} 창 ${state.min ? '펼치기' : '접기'}`} aria-expanded={desk ? undefined : !state.min} aria-controls={desk ? undefined : `${id}-body`} onClick={onMin}>{!desk && state.min ? '▭' : '_'}</button>
+          {desk && <button type="button" className="rs-ctl" aria-label={`${title} 창 닫기`} onClick={onClose}>×</button>}
+        </span>
       </div>
+      <div className="rs-win__body" id={`${id}-body`} hidden={!desk && state.min}>{children}</div>
+      <div className="rs-win__status" hidden={!desk && state.min}>{status}</div>
     </section>
   )
 }
@@ -100,15 +119,21 @@ export default function RetroScroll({ member, settings, activity, recentActivity
   const { recruit, periodIsDefault, cohortState } = useRecruit(settings)
   const calm = useCalm()
   const wide = useWide()
+  const desk = wide && !calm
   const root = useRef<HTMLElement | null>(null)
+  const track = useRef<HTMLDivElement | null>(null)
   const tryRef = useRef<HTMLDivElement | null>(null)
   const nearJudge = useNear(tryRef, '700px 0px')
-  const [active, setActive] = useState<string>(SECTIONS[0].id)
   const [menu, setMenu] = useState(false)
-  const { motion, seen, setSeen } = useReveal(root, calm)
+  const [step, setStep] = useState(0)
+  const [ws, setWs] = useState(() => tourState(0))
+  const [focus, setFocus] = useState<Id>('rs-welcome')
+  const [judgeLoaded, setJudgeLoaded] = useState(false)
+  const top = useRef(60)
+  const focusRef = useRef<Id>('rs-welcome')
   const { ctf, projects, rollGo, latestNotice, covers, summary, allProjects, ctfList, tracks, problemCount } = useHomeData()
   const [pick, setPick] = useState<number | null>(null)
-  const appRows = allProjects.slice(0, wide ? 12 : 6)
+  const appRows = allProjects.slice(0, desk ? 9 : wide ? 12 : 6)
   const picked = appRows.find((a) => a.id === pick) ?? appRows[0]
   const liveRows = summary.rows.filter((row) => row.status === 'live')
   const year = new Date().getFullYear()
@@ -137,29 +162,57 @@ export default function RetroScroll({ member, settings, activity, recentActivity
   ] as [string, string][]).filter(([, value]) => value?.trim())
   const contacts = (settings.contactLinks ?? []).filter((link) => link?.label && /^(https?:|mailto:)/.test(link.href))
 
-  // Scroll writes (kit batch): the wallpaper wordmark drifts and its shadows open with the opening's progress (--op).
-  useScrollLoop(root, {
-    motion,
-    deps: [wide],
-    onActive: setActive,
-    setSeen,
-    read: ({ el, vh }) => {
-      const top = el.getBoundingClientRect().top
-      return ({ put, motion: on }) => { if (on) put(el, '--op', Math.min(1, Math.max(0, -top / (vh * 0.8))).toFixed(3)) }
-    },
-  })
+
+  const shown = (id: Id) => !desk || (ws[id].open && !ws[id].min)
+  const on = (id: Id) => desk && shown(id)
+
+  // Scrolling is the tour: the pinned stage reports its progress and the window set follows the step.
+  useEffect(() => {
+    const el = root.current
+    const tr = track.current
+    if (!desk || !el || !tr) return
+    let frame = 0
+    const measure = () => {
+      frame = 0
+      const r = tr.getBoundingClientRect()
+      const range = r.height - window.innerHeight
+      const p = range > 0 ? Math.min(1, Math.max(0, -r.top / range)) : 0
+      el.style.setProperty('--fs-p', p.toFixed(3))
+      el.style.setProperty('--op', Math.min(1, p * 4).toFixed(3))
+      setStep(Math.min(STEPS - 1, Math.floor(p * STEPS)))
+    }
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(measure) }
+    measure()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    return () => { window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); if (frame) cancelAnimationFrame(frame) }
+  }, [desk])
+
+  useEffect(() => {
+    if (!desk) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setWs((prev) => tourState(step, prev))
+    const lead = [...WINS].reverse().find((w) => w.at === step)!.id
+    focusRef.current = lead
+    setFocus(lead)
+  }, [desk, step])
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (desk && ws['rs-try'].open && !ws['rs-try'].min) setJudgeLoaded(true)
+  }, [desk, ws])
 
   // The judge's run is real work: the page shows it (disk LED, hourglass) while it lasts.
   useEffect(() => {
     const el = root.current
     if (!el) return
-    const on = (event: Event) => {
+    const onJudge = (event: Event) => {
       const stage = (event as CustomEvent).detail?.stage
       if (stage === 'start') el.dataset.judge = 'run'
       else if (stage === 'verdict') el.dataset.judge = (event as CustomEvent).detail.verdict?.kind === 'ac' ? 'ac' : 'bad'
     }
-    window.addEventListener(JUDGE_EVENT, on)
-    return () => window.removeEventListener(JUDGE_EVENT, on)
+    window.addEventListener(JUDGE_EVENT, onJudge)
+    return () => window.removeEventListener(JUDGE_EVENT, onJudge)
   }, [])
 
   useEffect(() => {
@@ -171,23 +224,41 @@ export default function RetroScroll({ member, settings, activity, recentActivity
     return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', key) }
   }, [menu])
 
+  const raise = useCallback((id: Id) => {
+    if (focusRef.current === id && ws[id].open && !ws[id].min) return
+    focusRef.current = id
+    top.current += 1
+    const z = top.current
+    setFocus(id)
+    setWs((prev) => ({ ...prev, [id]: { ...prev[id], open: true, min: false, z } }))
+  }, [ws])
+  const patch = (id: Id, change: Partial<WinState>) => setWs((prev) => ({ ...prev, [id]: { ...prev[id], ...change } }))
+  const openWin = (id: Id) => {
+    if (desk) raise(id)
+    else {
+      patch(id, { min: false })
+      document.getElementById(id)?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' })
+    }
+    requestAnimationFrame(() => document.getElementById(`${id}-h`)?.focus({ preventScroll: true }))
+  }
+  const minimise = (id: Id) => (desk ? (ws[id].min ? raise(id) : patch(id, { min: true })) : patch(id, { min: !ws[id].min }))
+  const close = (id: Id) => {
+    patch(id, { open: false })
+    ;(document.querySelector(`[data-icon="${id}"]`) as HTMLElement | null)?.focus()
+  }
+  const task = (id: Id) => (ws[id].min || focus !== id ? raise(id) : patch(id, { min: true }))
+
   const onPointerMove = (event: React.PointerEvent) => {
-    if (!motion || !root.current || event.clientY > window.innerHeight) return
+    if (!desk || !root.current) return
     root.current.style.setProperty('--lx', ((event.clientX / window.innerWidth - 0.5) * 2).toFixed(2))
     root.current.style.setProperty('--ly', ((event.clientY / window.innerHeight - 0.4) * 2).toFixed(2))
   }
-  const goTo = (id: string) => (event: React.MouseEvent) => {
-    event.preventDefault()
-    const target = document.getElementById(id)
-    if (!target) return
-    target.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' })
-    target.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true })
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (!desk || event.key !== 'Escape' || menu) return
+    const id = (event.target as Element).closest?.('.rs-win')?.id as Id | undefined
+    if (id) close(id)
   }
-  const inView = (id: string) => (motion ? seen.has(id) : true)
-  const sp = (id: string) => ({ 'data-fs-section': '', className: `rs-section${inView(id) ? ' is-in' : ''}` })
-  const act = (id: string) => active === id
-  const drag = wide
-  const run = motion && inView('rs-club')
+  const w = (id: Id) => ({ state: ws[id], focus: desk && focus === id && shown(id), desk, onRaise: () => raise(id), onMin: () => minimise(id), onClose: () => close(id), onMove: (dx: number, dy: number) => patch(id, { dx, dy }) })
 
   const post: [string, ReactNode][] = [
     ['FOUNDED', `${FOUNDED_YEAR} · ${year - FOUNDED_YEAR}주년`],
@@ -199,55 +270,46 @@ export default function RetroScroll({ member, settings, activity, recentActivity
   ]
 
   return (
-    <main className="rs-scroll theme-home" ref={root} data-motion={motion ? 'on' : undefined} onPointerMove={onPointerMove}>
+    <main className="rs-scroll theme-home" ref={root} data-mode={desk ? 'desk' : 'flow'} data-motion={desk ? 'on' : undefined} onPointerMove={onPointerMove} onKeyDown={onKeyDown}>
       <div className="rs-wall" aria-hidden="true"><i /><i /><i /><b /></div>
       <div className="rs-crt" aria-hidden="true" />
+      <div className="rs-track" ref={track}>
+        <div className="rs-stage">
+          <p className="rs-mark" aria-hidden="true"><Wordmark /></p>
 
-      <header className="rs-opening">
-        <div className="rs-desk">
+          <Win id="rs-welcome" title={settings.homeHeroTitle || 'COM’s'} plain className="rs-welcome" {...w('rs-welcome')}
+            status={<><Cell>{cohortState}</Cell>{settings.recruitRoom && <Cell>{settings.recruitRoom}</Cell>}</>}>
+            <p className="rs-welcome__label">{settings.homeHeroTitle} / {settings.semesterLabel}</p>
+            <h1>{String(settings.homeHeroCopy ?? '').split('\n').map((line, i, all) => <span key={i} className="rs-hline">{line}{i < all.length - 1 ? '\n' : ''}</span>)}</h1>
+            <div className="rs-actions">
+              <Link className="rs-btn rs-btn--go" to="/recruit">{recruit.canApply ? '지원하기' : '모집 알림 받기'}<ArrowRight size={16} aria-hidden="true" /></Link>
+              <Link className="rs-btn" to="/activities">활동 둘러보기</Link>
+            </div>
+          </Win>
+
           <nav className="rs-icons" aria-label="바탕화면 바로가기">
-            {([['활동', '/activities', 'folder'], ['부원 앱', '/apps', 'app'], ['스터디', '/study', 'book'], ['문제 풀기', '/study/algorithms', 'term']] as const).map(([label, to, icon], i) => (
-              <Link key={to} to={to} style={{ '--i': i } as CSSProperties}><Px art={ART[icon]} /><span>{label}</span></Link>
+            {ICONS.map((id, i) => (
+              <a key={id} href={`#${id}`} data-icon={id} data-on={desk && shown(id) ? '' : undefined} style={{ '--i': i } as CSSProperties} onClick={(event) => { event.preventDefault(); openWin(id) }}>
+                <Px art={ART[win(id).icon]} /><span>{id === 'rs-try' ? '채점기' : win(id).label}</span>
+              </a>
+            ))}
+            {LINK_ICONS.map(([label, to, icon], i) => (
+              <Link key={to} to={to} style={{ '--i': ICONS.length + i } as CSSProperties}><Px art={ART[icon]} /><span>{label}</span></Link>
             ))}
           </nav>
-          <div className="rs-opening__main">
-            <p className="rs-opening__mark"><Wordmark /></p>
-            <div className="rs-opening__row">
-              <div className="rs-post" aria-label="시스템 점검 기록">
-                <p className="rs-post__head">COM’s BIOS (C) {FOUNDED_YEAR}–{year}</p>
-                <p className="rs-post__mem">MEMORY TEST <Count to={FOUNDED_YEAR} run={motion} prefix="rs" />K OK</p>
-                {post.map(([k, v], i) => <p key={k} className="rs-post__line" style={{ '--i': i } as CSSProperties}><span>{k}</span><i aria-hidden="true" /><b>{v}</b></p>)}
-                <p className="rs-post__boot">Starting COM’s<span aria-hidden="true" className="rs-post__cursor" /></p>
-              </div>
-              <div className="rs-win rs-welcome" data-active>
-                <div className="rs-win__bar">
-                  <Px className="rs-win__icon" art={ART.doc} />
-                  <p className="rs-win__name">{settings.homeHeroTitle || 'COM’s'}</p>
-                  <span className="rs-win__file" aria-hidden="true">WELCOME.TXT</span>
-                </div>
-                <div className="rs-win__body">
-                  <p className="rs-welcome__label">{settings.homeHeroTitle} / {settings.semesterLabel}</p>
-                  <h1>{String(settings.homeHeroCopy ?? '').split('\n').map((line, i, all) => <span key={i} className="rs-hline">{line}{i < all.length - 1 ? '\n' : ''}</span>)}</h1>
-                  <div className="rs-actions">
-                    <Link className="rs-btn rs-btn--go" to="/recruit">{recruit.canApply ? '지원하기' : '모집 알림 받기'}<ArrowRight size={16} aria-hidden="true" /></Link>
-                    <Link className="rs-btn" to="/activities">활동 둘러보기</Link>
-                  </div>
-                </div>
-                <div className="rs-win__status">
-                  <Cell>{cohortState}</Cell>
-                  {settings.recruitRoom && <Cell>{settings.recruitRoom}</Cell>}
-                </div>
-              </div>
+
+          <Win id="rs-sys" title="시스템 점검" className="rs-sys" {...w('rs-sys')} status={<><Cell>COM’s BIOS</Cell><Cell>{FOUNDED_YEAR}–{year}</Cell></>}>
+            <div className="rs-post" aria-label="시스템 점검 기록">
+              <p className="rs-post__head">COM’s BIOS (C) {FOUNDED_YEAR}–{year}</p>
+              <p className="rs-post__mem">MEMORY TEST <Count to={FOUNDED_YEAR} run={on('rs-sys')} prefix="rs" />K OK</p>
+              {post.map(([k, v], i) => <p key={k} className="rs-post__line" style={{ '--i': i } as CSSProperties}><span>{k}</span><i aria-hidden="true" /><b>{v}</b></p>)}
+              <p className="rs-post__boot">Starting COM’s<span aria-hidden="true" className="rs-post__cursor" /></p>
             </div>
-          </div>
-        </div>
-      </header>
+          </Win>
 
-      <div className="rs-wrap">
-        {member && <RoomNowCard />}
-
-        <Win id="rs-now" file="README.TXT" title="지금" icon="doc" more="/activities" moreLabel="활동 전체 보기" active={act('rs-now')} sectionProps={sp('rs-now')} drag={drag}
+        <Win id="rs-now" title="지금" more="/activities" moreLabel="활동 전체 보기" {...w('rs-now')}
           status={<><Cell>{nowItem ? '진행 중인 활동 1' : '활동 없음'}</Cell><Cell>{featuredWork ? `부원 작품 ${allProjects.length}` : '부원 작품 없음'}</Cell><Cell>{cohortState}</Cell></>}>
+          {member && <RoomNowCard />}
           <div className="rs-now">
             {nowItem && (
               <Link className="rs-note" to={nowItem.to}>
@@ -285,7 +347,7 @@ export default function RetroScroll({ member, settings, activity, recentActivity
             {figures.map((f) => (
               <li key={f.key} data-pending={f.value === null ? '' : undefined} aria-hidden={f.value === null ? true : undefined}>
                 <Link to={f.to} tabIndex={f.value === null ? -1 : undefined}>
-                  <b>{f.value === null ? '00' : <Count to={f.value} run={motion} wait={!rollGo} prefix="rs" />}</b>
+                  <b>{f.value === null ? '00' : <Count to={f.value} run={on('rs-now')} wait={!rollGo} prefix="rs" />}</b>
                   <span>{f.label}</span>
                 </Link>
               </li>
@@ -293,17 +355,17 @@ export default function RetroScroll({ member, settings, activity, recentActivity
           </ul>
         </Win>
 
-        <Win id="rs-club" file={`C:\\COMS\\${summary.term || 'ACTIVITY'}`} title="활동" icon="folder" more="/activities" moreLabel="활동 전체 보기" active={act('rs-club')} sectionProps={sp('rs-club')} drag={drag}
+        <Win id="rs-club" title="활동" more="/activities" moreLabel="활동 전체 보기" {...w('rs-club')}
           status={<><Cell>{summary.total}개 개체</Cell><Cell>진행 중 {summary.live}</Cell><Cell>예정 {summary.planned}</Cell><Cell>마침 {summary.done}</Cell></>}>
           {summary.total === 0 ? (
             <p className="rs-empty">공개된 활동 기록이 올라오면 이곳에 나타납니다.</p>
           ) : (
             <div className="rs-explorer">
               <ul className="rs-tree" aria-label="분류">
-                <li><Px art={ART.folder} /><span>{summary.term || '활동'}</span><b><Count to={summary.total} run={run} prefix="rs" /></b></li>
-                <li data-s="live"><span>{STATUS_LABEL.live}</span><b><Count to={summary.live} run={run} prefix="rs" /></b></li>
-                <li data-s="planned"><span>{STATUS_LABEL.planned}</span><b><Count to={summary.planned} run={run} prefix="rs" /></b></li>
-                <li data-s="done"><span>{STATUS_LABEL.done}</span><b><Count to={summary.done} run={run} prefix="rs" /></b></li>
+                <li><Px art={ART.folder} /><span>{summary.term || '활동'}</span><b><Count to={summary.total} run={on('rs-club')} prefix="rs" /></b></li>
+                <li data-s="live"><span>{STATUS_LABEL.live}</span><b><Count to={summary.live} run={on('rs-club')} prefix="rs" /></b></li>
+                <li data-s="planned"><span>{STATUS_LABEL.planned}</span><b><Count to={summary.planned} run={on('rs-club')} prefix="rs" /></b></li>
+                <li data-s="done"><span>{STATUS_LABEL.done}</span><b><Count to={summary.done} run={on('rs-club')} prefix="rs" /></b></li>
               </ul>
               <div className="rs-files">
                 <p className="rs-files__head" aria-hidden="true"><span>이름</span><span>종류</span><span>상태</span><span>날짜</span></p>
@@ -337,7 +399,7 @@ export default function RetroScroll({ member, settings, activity, recentActivity
           )}
         </Win>
 
-        <Win id="rs-apps" file="C:\COMS\APPS" title="부원 앱" icon="app" more="/apps" moreLabel="부원 앱 전체 보기" active={act('rs-apps')} sectionProps={sp('rs-apps')} drag={drag}
+        <Win id="rs-apps" title="부원 앱" more="/apps" moreLabel="부원 앱 전체 보기" {...w('rs-apps')}
           status={<><Cell>{allProjects.length}개 프로그램</Cell>{picked && <Cell>{picked.title}</Cell>}</>}>
           {appRows.length === 0 ? (
             <p className="rs-empty">공개된 부원 앱이 올라오면 이곳에 아이콘으로 나타납니다.</p>
@@ -373,19 +435,19 @@ export default function RetroScroll({ member, settings, activity, recentActivity
           {allProjects.length > appRows.length && <p className="rs-more"><Link to="/apps">부원 앱 {allProjects.length}개 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>}
         </Win>
 
-        <Win id="rs-try" file="JUDGE.EXE" title="직접 풀어 보기" icon="term" more="/study/algorithms" moreLabel="알고리즘 문제 전체 보기" active={act('rs-try')} className="rs-judgewin" sectionProps={sp('rs-try')} drag={drag}
+        <Win id="rs-try" title="직접 풀어 보기" more="/study/algorithms" moreLabel="알고리즘 문제 전체 보기" className="rs-judgewin" {...w('rs-try')}
           status={<><Cell>테스트 케이스 {CASE_SIZES.length}개</Cell><Cell>최대 N={Math.max(...CASE_SIZES).toLocaleString('ko-KR')}</Cell><Cell>케이스당 1,000 ms</Cell></>}>
           <p className="rs-lede">코드를 고치고 제출하면 이 브라우저 안에서 채점합니다. 서버를 거치지 않고, 격리된 실행기가 케이스마다 새로 돌아갑니다. <Link className="rs-link" to="/study/algorithms">알고리즘 문제 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
           <div className="rs-try__panel" ref={tryRef}>
-            {wide && nearJudge ? (
-              <Suspense fallback={<JudgeStill compact={false} prefix="rs" />}><RetroJudge auto={motion} prefix="rs" /></Suspense>
+            {wide && (desk ? judgeLoaded : nearJudge) ? (
+              <Suspense fallback={<JudgeStill compact={false} prefix="rs" />}><RetroJudge auto={desk} prefix="rs" /></Suspense>
             ) : (
               <JudgeStill compact={!wide} prefix="rs" />
             )}
           </div>
         </Win>
 
-        <Win id="rs-learn" file="STUDY.HLP" title="배울 것" icon="book" more="/study" moreLabel="스터디 전체 보기" active={act('rs-learn')} sectionProps={sp('rs-learn')} drag={drag}
+        <Win id="rs-learn" title="배울 것" more="/study" moreLabel="스터디 전체 보기" {...w('rs-learn')}
           status={<><Cell>트랙 {tracks.length}개</Cell><Cell>단원 {tracks.reduce((n, t) => n + t.chapters, 0)}개</Cell><Cell>권장 순서 {smap.edges.length}</Cell></>}>
           <div className="rs-help">
             <div className="rs-help__tree">
@@ -429,7 +491,7 @@ export default function RetroScroll({ member, settings, activity, recentActivity
           </div>
         </Win>
 
-        <Win id="rs-join" file="SETUP.EXE" title="함께하려면" icon="app" more="/recruit-notice" moreLabel="모집 공지 보기" active={act('rs-join')} className="rs-setup" sectionProps={sp('rs-join')} drag={drag}
+        <Win id="rs-join" title="함께하려면" more="/recruit-notice" moreLabel="모집 공지 보기" className="rs-setup" {...w('rs-join')}
           status={<><Cell>{cohortState}</Cell>{settings.recruitRoom && <Cell>{settings.recruitRoom}</Cell>}</>}>
           <div className="rs-wizard">
             <div className="rs-wizard__art" aria-hidden="true"><Wordmark /><span>{FOUNDED_YEAR}</span></div>
@@ -450,23 +512,29 @@ export default function RetroScroll({ member, settings, activity, recentActivity
             </div>
           </div>
         </Win>
-      </div>
 
-      <nav className="rs-taskbar" aria-label="이 페이지의 창 목록">
-        <button type="button" className="rs-start" aria-expanded={menu} aria-controls="rs-startmenu" onClick={() => setMenu((v) => !v)} data-open={menu || undefined}><Px art={ART.app} /><span>시작</span></button>
-        <ul className="rs-tasks">
-          {SECTIONS.map((s) => (
-            <li key={s.id}><a href={`#${s.id}`} onClick={goTo(s.id)} aria-current={active === s.id ? 'location' : undefined}><Px art={ART[s.icon]} /><span>{s.label}</span></a></li>
-          ))}
-        </ul>
-        <span className="rs-tray" aria-hidden="true"><Px className="rs-glass" art={ART.glass} /><i className="rs-led" /></span>
-        {menu && (
-          <ul className="rs-startmenu" id="rs-startmenu" aria-label="시작 메뉴">
-            <li className="rs-startmenu__side" aria-hidden="true"><span>COM’s {FOUNDED_YEAR}</span></li>
-            {START_LINKS.map(([label, to]) => <li key={to}><Link to={to} onClick={() => setMenu(false)}>{label}</Link></li>)}
-          </ul>
-        )}
-      </nav>
+
+          <nav className="rs-taskbar" aria-label="이 페이지의 창 목록">
+            <button type="button" className="rs-start" aria-expanded={menu} aria-controls="rs-startmenu" onClick={() => setMenu((v) => !v)} data-open={menu || undefined}><Px art={ART.app} /><span>시작</span></button>
+            <ul className="rs-tasks">
+              {desk
+                ? WINS.filter((x) => ws[x.id].open).map((x) => (
+                  <li key={x.id}><button type="button" aria-pressed={shown(x.id) && focus === x.id} onClick={() => task(x.id)}><Px art={ART[x.icon]} /><span>{x.label}</span></button></li>
+                ))
+                : ICONS.map((id) => (
+                  <li key={id}><a href={`#${id}`} onClick={(event) => { event.preventDefault(); openWin(id) }}><Px art={ART[win(id).icon]} /><span>{win(id).label}</span></a></li>
+                ))}
+            </ul>
+            <span className="rs-tray" aria-hidden="true"><Px className="rs-glass" art={ART.glass} /><i className="rs-led" /></span>
+            {menu && (
+              <ul className="rs-startmenu" id="rs-startmenu" aria-label="시작 메뉴">
+                <li className="rs-startmenu__side" aria-hidden="true"><span>COM’s {FOUNDED_YEAR}</span></li>
+                {START_LINKS.map(([label, to]) => <li key={to}><Link to={to} onClick={() => setMenu(false)}>{label}</Link></li>)}
+              </ul>
+            )}
+          </nav>
+        </div>
+      </div>
     </main>
   )
 }

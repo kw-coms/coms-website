@@ -7,8 +7,6 @@
 	& .rs-scroll {
 		position: relative;
 		isolation: isolate;
-		min-height: 100vh;
-		padding-bottom: 5.5rem;
 		overflow-x: clip;
 		background: var(--rs-wall) !important; /* beats the shared .theme-home rule in dark-overrides.css */
 		color: var(--rs-ink) !important;
@@ -16,7 +14,7 @@
 		cursor: default;
 	}
 
-	&:has(.rs-scroll) body {
+	&:has(.rs-scroll[data-mode='flow']) body {
 		padding-bottom: 44px;
 	}
 
@@ -101,69 +99,6 @@
 	}
 
 	/* ------------------------------------------------------------------ the opening: wallpaper wordmark, POST, welcome window */
-	& .rs-opening {
-		position: relative;
-		z-index: 1;
-		padding: calc(var(--apple-nav-height, 44px) + clamp(1.25rem, 3vw, 2.25rem)) var(--al-gutter, 20px) clamp(1rem, 3vw, 2rem);
-	}
-
-	& .rs-desk {
-		display: grid;
-		grid-template-columns: 112px minmax(0, 1fr);
-		gap: clamp(1rem, 2.4vw, 2rem);
-		width: 100%;
-		max-width: 1244px;
-		margin-inline: auto;
-	}
-
-	& .rs-icons {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		align-self: start;
-	}
-
-	& .rs-icons a {
-		display: grid;
-		justify-items: center;
-		gap: 0.4rem;
-		min-height: 44px;
-		padding: 0.5rem 0.25rem;
-		color: var(--rs-label);
-		font-size: 0.8125rem;
-		font-weight: 700;
-		line-height: 1.25;
-		text-align: center;
-		text-decoration: none;
-		text-shadow: 1px 1px 0 rgb(0 0 0 / 70%);
-	}
-
-	& .rs-icons svg {
-		width: 40px;
-		height: auto;
-		filter: drop-shadow(2px 2px 0 rgb(0 0 0 / 35%));
-	}
-
-	& .rs-icons a:is(:hover, :focus-visible) span {
-		background: var(--rs-select);
-		outline: 1px dotted #fff;
-	}
-
-	& .rs-icons span {
-		padding: 1px 5px;
-	}
-
-	& .rs-opening__main {
-		display: grid;
-		gap: clamp(1rem, 2.4vw, 1.75rem);
-		min-width: 0;
-	}
-
-	& .rs-opening__mark {
-		margin: 0;
-		line-height: 0;
-		user-select: none;
-	}
 
 	& .rs-word {
 		display: block;
@@ -186,13 +121,6 @@
 		fill: var(--rs-word-shadow);
 		opacity: 0.8;
 		transform: translate(calc((0.85 + var(--op, 0) * 1 + var(--lx, 0) * 0.25) * 1px), calc((0.85 + var(--op, 0) * 1 + var(--ly, 0) * 0.2) * 1px));
-	}
-
-	& .rs-opening__row {
-		display: grid;
-		grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-		gap: clamp(1rem, 2.4vw, 2rem);
-		align-items: stretch;
 	}
 
 	& .rs-post {
@@ -280,6 +208,194 @@
 		50% { opacity: 0; }
 	}
 
+	/* ------------------------------------------------------------------ the desktop: a pinned stage, icons and windows on it */
+	& .rs-track {
+		position: relative;
+		z-index: 1;
+	}
+
+	& .rs-stage {
+		position: relative;
+		display: grid;
+		gap: 1rem;
+		padding: calc(var(--apple-nav-height, 44px) + 1rem) var(--al-gutter, 20px) 4.5rem;
+	}
+
+	& .rs-mark {
+		margin: 0;
+		line-height: 0;
+		user-select: none;
+	}
+
+	& .rs-word {
+		display: block;
+		width: 100%;
+		height: auto;
+		overflow: visible;
+	}
+
+	& .rs-icons {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 0.5rem 0.25rem;
+		margin: 0;
+	}
+
+	& .rs-icons a {
+		display: grid;
+		justify-items: center;
+		align-content: start;
+		gap: 0.4rem;
+		min-height: 76px;
+		padding: 0.5rem 0.25rem;
+		color: var(--rs-label);
+		font-size: 0.8125rem;
+		font-weight: 700;
+		line-height: 1.25;
+		text-align: center;
+		text-decoration: none;
+		text-shadow: 1px 1px 0 rgb(0 0 0 / 70%);
+	}
+
+	& .rs-icons svg {
+		width: 44px;
+		height: auto;
+		filter: drop-shadow(2px 2px 0 rgb(0 0 0 / 35%));
+	}
+
+	& .rs-icons span {
+		padding: 1px 5px;
+	}
+
+	& .rs-icons a:is(:hover, :focus-visible) span,
+	& .rs-icons a[data-on] span {
+		background: var(--rs-select);
+		outline: 1px dotted #fff;
+	}
+
+	& .rs-scroll[data-mode='flow'] .rs-win {
+		position: relative;
+	}
+
+	& .rs-scroll[data-mode='flow'] .rs-icons {
+		order: -1;
+	}
+
+	/* the pinned desk (wide, motion allowed): the stage stays on screen while the track scrolls, windows are placed on it */
+	& .rs-scroll[data-mode='desk'] {
+		--rs-fl: 120px;
+		--rs-fr: 20px;
+		--rs-ft: calc(var(--apple-nav-height, 44px) + 12px);
+		--rs-fb: 56px;
+	}
+
+	& .rs-scroll[data-mode='desk'] .rs-track {
+		height: calc(100svh + (var(--rs-steps, 7) - 1) * 52svh);
+	}
+
+	& .rs-scroll[data-mode='desk'] .rs-stage {
+		position: sticky;
+		top: 0;
+		display: block;
+		height: 100svh;
+		padding: 0;
+		overflow: hidden;
+	}
+
+	& .rs-scroll[data-mode='desk'] .rs-mark {
+		position: absolute;
+		top: calc(var(--rs-ft) + 1.5vh);
+		right: var(--rs-fr);
+		width: min(44vw, 68svh);
+		z-index: 1;
+	}
+
+	& .rs-scroll[data-mode='desk'] .rs-icons {
+		position: absolute;
+		z-index: 4;
+		top: var(--rs-ft);
+		left: 14px;
+		bottom: var(--rs-fb);
+		display: grid;
+		grid-auto-flow: column;
+		grid-template-columns: none;
+		grid-template-rows: repeat(auto-fill, 88px);
+		grid-auto-columns: 92px;
+		align-content: start;
+		gap: 4px 0;
+		order: 0;
+	}
+
+	& .rs-scroll[data-mode='desk'] .rs-win {
+		position: absolute;
+		left: calc(var(--rs-fl) + (100% - var(--rs-fl) - var(--rs-fr)) * var(--x));
+		top: calc(var(--rs-ft) + (100% - var(--rs-ft) - var(--rs-fb)) * var(--y));
+		width: calc((100% - var(--rs-fl) - var(--rs-fr)) * var(--w));
+		max-height: calc(100% - var(--rs-ft) - var(--rs-fb));
+		display: flex;
+		flex-direction: column;
+		transform: translate(var(--dx, 0px), var(--dy, 0px));
+		transform-origin: 50% 100%;
+		transition: opacity 120ms steps(3, end), transform 240ms steps(6, end);
+	}
+
+	& .rs-scroll[data-mode='desk'] .rs-win__body {
+		min-height: 0;
+		overflow: auto;
+		overscroll-behavior: auto;
+	}
+
+	/* closed and minimised windows stay in the page (readable, focusable: focus opens them) but are not seen */
+	& .rs-scroll[data-mode='desk'] .rs-win:is([data-state='closed'], [data-state='min']) {
+		opacity: 0;
+		pointer-events: none;
+		transform: translate(var(--dx, 0px), calc(var(--dy, 0px) + 12px)) scale(0.96);
+	}
+
+	& .rs-scroll[data-mode='desk'] .rs-win[data-drag] {
+		transition: none;
+	}
+
+	& .rs-scroll[data-mode='desk'] .rs-win[data-state='open']::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 3;
+		border: 2px dotted var(--rs-label);
+		outline: 2px dotted var(--rs-edge);
+		pointer-events: none;
+		transform-origin: 50% 110%;
+		animation: rs-zoom 400ms steps(8, end) both;
+	}
+
+	/* ------------------------------------------------------------------ windows */
+	& .rs-win {
+		position: relative;
+		padding: 3px;
+		min-width: 0;
+		scroll-margin-top: calc(var(--apple-nav-height, 44px) + 16px);
+		background: var(--rs-face);
+		box-shadow: var(--rs-raise), 8px 8px 0 var(--rs-drop);
+	}
+
+	& .rs-win[data-drag] .rs-win__bar {
+		cursor: grabbing;
+	}
+
+	& .rs-win[data-focus] .rs-win__bar {
+		background: var(--rs-title);
+	}
+
+	& .rs-win[data-state='rolled'] .rs-win__bar {
+		background: var(--rs-title-off);
+	}
+
+	@keyframes rs-zoom {
+		0% { transform: scale(0.12, 0.08); opacity: 1; }
+		70% { transform: scale(1); opacity: 1; }
+		100% { transform: scale(1); opacity: 0; }
+	}
+
 	/* ------------------------------------------------------------------ number counters (kit Count, prefix rs) */
 	& .rs-num {
 		display: inline-grid;
@@ -295,41 +411,6 @@
 	}
 
 	/* ------------------------------------------------------------------ windows */
-	& .rs-wrap {
-		position: relative;
-		z-index: 1;
-		display: grid;
-		gap: clamp(5rem, 14vh, 9rem);
-		width: 100%;
-		max-width: 1244px;
-		margin: clamp(2rem, 8vh, 5rem) auto 0;
-		padding-inline: var(--al-gutter, 20px);
-		box-sizing: border-box;
-	}
-
-	& .rs-section {
-		min-width: 0;
-		scroll-margin-top: calc(var(--apple-nav-height, 44px) + 16px);
-	}
-
-	& .rs-win {
-		position: relative;
-		z-index: 1;
-		padding: 3px;
-		background: var(--rs-face);
-		box-shadow: var(--rs-raise), 8px 8px 0 var(--rs-drop);
-		transform: translate(var(--dx, 0px), var(--dy, 0px));
-		transition: transform 240ms steps(6, end);
-	}
-
-	& .rs-win[data-drag] {
-		z-index: 20;
-		transition: none;
-	}
-
-	& .rs-win[data-drag] .rs-win__bar {
-		cursor: grabbing;
-	}
 
 	& .rs-win__bar {
 		display: flex;
@@ -342,10 +423,6 @@
 		user-select: none;
 		touch-action: pan-y;
 		cursor: grab;
-	}
-
-	& .rs-win[data-active] .rs-win__bar {
-		background: var(--rs-title);
 	}
 
 	& .rs-win__icon {
@@ -451,36 +528,6 @@
 	}
 
 	/* opening of a window: the dotted outline zooms out of the taskbar, then the window appears */
-	& .rs-scroll[data-motion='on'] .rs-section:not(.is-in) .rs-win {
-		opacity: 0;
-	}
-
-	& .rs-scroll[data-motion='on'] .rs-section.is-in .rs-win {
-		animation: rs-pop 400ms step-end both;
-	}
-
-	& .rs-scroll[data-motion='on'] .rs-section.is-in .rs-win::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		z-index: 3;
-		border: 2px dotted var(--rs-label);
-		outline: 2px dotted var(--rs-edge);
-		pointer-events: none;
-		transform-origin: 50% 110%;
-		animation: rs-zoom 400ms steps(8, end) both;
-	}
-
-	@keyframes rs-pop {
-		0% { opacity: 0; }
-		70% { opacity: 1; }
-	}
-
-	@keyframes rs-zoom {
-		0% { transform: scale(0.12, 0.08); opacity: 1; }
-		70% { transform: scale(1); opacity: 1; }
-		100% { transform: scale(1); opacity: 0; }
-	}
 
 	/* ------------------------------------------------------------------ buttons and links */
 	& .rs-scroll .rs-btn {
@@ -568,8 +615,6 @@
 
 	/* welcome */
 	& .rs-welcome {
-		display: grid;
-		grid-template-rows: auto 1fr auto;
 		min-width: 0;
 	}
 
@@ -592,10 +637,13 @@
 		white-space: pre-line;
 	}
 
-	& .rs-welcome .rs-win__body {
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
+	& .rs-sys .rs-win__body {
+		padding: 0;
+	}
+
+	& .rs-sys .rs-post {
+		border: 0;
+		box-shadow: none;
 	}
 
 	/* ------------------------------------------------------------------ 지금 */
@@ -922,7 +970,7 @@
 
 	& .rs-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
 		gap: 6px;
 		align-content: start;
 		margin: 0;
@@ -1654,7 +1702,7 @@
 	& .rs-taskbar {
 		position: fixed;
 		inset: auto 0 0;
-		z-index: 60;
+		z-index: 80;
 		display: flex;
 		align-items: center;
 		gap: 4px;
@@ -1665,8 +1713,12 @@
 		box-shadow: inset 0 1px 0 var(--rs-face-hi), inset 0 2px 0 var(--rs-face-mid), 0 -2px 0 var(--rs-edge);
 	}
 
+	& .rs-scroll[data-mode='desk'] .rs-taskbar {
+		position: absolute;
+	}
+
 	& .rs-start,
-	& .rs-tasks a {
+	& .rs-tasks :is(a, button) {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -1690,7 +1742,7 @@
 	}
 
 	& .rs-start[data-open],
-	& .rs-tasks a[aria-current] {
+	& .rs-tasks :is(a[aria-current], button[aria-pressed='true']) {
 		box-shadow: var(--rs-sunk);
 		background: repeating-conic-gradient(var(--rs-field) 0 25%, var(--rs-face) 0 50%) 0 0 / 4px 4px;
 		font-weight: 800;
@@ -1713,21 +1765,22 @@
 		min-width: 44px;
 	}
 
-	& .rs-tasks a {
+	& .rs-tasks :is(a, button) {
 		width: 100%;
 		box-sizing: border-box;
 		justify-content: flex-start;
 		overflow: hidden;
 	}
 
-	& .rs-tasks a::after {
+	& .rs-tasks :is(a, button)::after {
 		content: '';
 		position: absolute;
 		inset: -4px 0;
 	}
 
-	& .rs-tasks a {
+	& .rs-tasks :is(a, button) {
 		position: relative;
+		cursor: pointer;
 	}
 
 	& .rs-tray {
@@ -1820,7 +1873,7 @@
 	}
 
 	/* ------------------------------------------------------------------ narrow screens: stacked full-width windows, one column, no dragging */
-	@media (max-width: 1099px) {
+	@media (max-width: 1299px) {
 		& .rs-now {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		}
@@ -1847,55 +1900,33 @@
 		}
 	}
 
-	@media (max-width: 899px) {
-		& .rs-opening__row {
-			grid-template-columns: minmax(0, 1fr);
-		}
-	}
-
 	@media (max-width: 699px) {
-		& .rs-scroll {
-			padding-bottom: 4.5rem;
-		}
-
-		& .rs-desk {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 0.75rem;
-		}
-
-		& .rs-icons {
-			order: 2;
-			flex-direction: row;
-			justify-content: space-between;
-		}
-
-		& .rs-icons a {
-			flex: 1;
-			min-width: 0;
-			font-size: 0.75rem;
-		}
-
-		& .rs-icons svg {
-			width: 34px;
-		}
-
 		& .rs-post {
 			font-size: 0.75rem;
 		}
 
-		& .rs-wrap {
-			gap: 3.25rem;
+		& .rs-stage {
 			padding-inline: 10px;
+			gap: 0.9rem;
 		}
 
-		& .rs-opening {
-			padding-inline: 10px;
+		& .rs-icons {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+
+		& .rs-icons a {
+			min-height: 84px;
+			font-size: 0.8125rem;
+		}
+
+		& .rs-icons svg {
+			width: 48px;
 		}
 
 		& .rs-win {
-			transform: none;
 			box-shadow: var(--rs-raise), 4px 4px 0 var(--rs-drop);
 		}
+
 
 		& .rs-win__file {
 			display: none;
@@ -1992,13 +2023,9 @@
 			display: none;
 		}
 
-		& .rs-tasks a {
+		& .rs-tasks :is(a, button) {
 			justify-content: center;
 			padding: 0;
-		}
-
-		& .rs-tasks a[aria-current] {
-			flex: none;
 		}
 
 		& .rs-startmenu {
