@@ -443,7 +443,7 @@ function GatheringView({ id }: { id: string }) {
           <div className="coms-gather-panel">
             <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[var(--app-muted)]">
               <StateChip gathering={gathering} />
-              <span><MemberLink studentId={gathering.creatorStudentId} name={gathering.creatorName} generation={gathering.creatorGeneration} /> 님이 열었습니다</span>
+              <span><MemberLink profileId={gathering.creatorProfileId} name={gathering.creatorName} generation={gathering.creatorGeneration} /> 님이 열었습니다</span>
             </p>
             <p className="mt-4 text-lg"><Places gathering={gathering} /></p>
             {gathering.closesAt && (
@@ -520,7 +520,7 @@ function GatheringView({ id }: { id: string }) {
                     <span className="coms-gather-order" aria-hidden="true">{index + 1}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-bold text-[var(--app-text)]">
-                        <MemberLink studentId={participant.studentId} name={participant.name} generation={participant.generation} dense />
+                        <MemberLink profileId={participant.profileId} name={participant.name} generation={participant.generation} dense />
                         {participant.mine && <span className="ml-1.5 text-xs font-semibold text-[var(--app-accent-text)]">나</span>}
                       </span>
                       {participant.note && <span className="mt-0.5 block break-words text-xs text-[var(--app-muted)]">{participant.note}</span>}

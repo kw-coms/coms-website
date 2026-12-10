@@ -855,7 +855,7 @@ function NoticeBoard() {
                 {selectedNotice.title}
               </h2>
               <p className="mt-3 text-xs text-[var(--app-subtle)]">
-                작성자 <MemberLink studentId={selectedNotice.authorProfileId} name={selectedNotice.author} generation={selectedNotice.authorGeneration} /> · {new Date(selectedNotice.createdAt).toLocaleString('ko-KR')}
+                작성자 <MemberLink profileId={selectedNotice.authorProfileId} name={selectedNotice.author} generation={selectedNotice.authorGeneration} /> · {new Date(selectedNotice.createdAt).toLocaleString('ko-KR')}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--app-subtle)]">
                 <span>조회 {selectedNotice.viewCount ?? 0}</span>

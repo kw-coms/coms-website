@@ -4,13 +4,13 @@ import { AuthContext } from '../contexts/useAuth'
 import { memberLabel, memberProfilePath } from '../utils/memberProfile'
 
 /**
- * The one way to show another member: "60기 홍길동" as a link to their profile (/members/:studentId).
- * Plain text, same wording, when there is no student id (an anonymous post, a withdrawn member, an API that hides it)
+ * The one way to show another member: "60기 홍길동" as a link to their profile (/members/:profileId).
+ * Plain text, same wording, when there is no profile id (an anonymous post, a withdrawn member, an API that hides it)
  * or nobody is signed in (the profile page needs a login, so a guest would only bounce to it).
  * `dense` gives the link a 24px tall target for tables and tight lists.
  */
-export default function MemberLink({ studentId, name, generation, className = '', children, onNavigate, dense = false }: {
-  studentId?: string | null
+export default function MemberLink({ profileId, name, generation, className = '', children, onNavigate, dense = false }: {
+  profileId?: string | null
   name: string
   generation?: string | number | null
   className?: string
@@ -20,10 +20,10 @@ export default function MemberLink({ studentId, name, generation, className = ''
 }) {
   const signedIn = Boolean((useContext(AuthContext) as { user?: unknown } | null)?.user)
   const label = memberLabel(name, generation)
-  if (!studentId || !signedIn) return <span className={className}>{children ?? label}</span>
+  if (!profileId || !signedIn) return <span className={className}>{children ?? label}</span>
   return (
     <Link
-      to={memberProfilePath(studentId)}
+      to={memberProfilePath(profileId)}
       onClick={(event) => {
         // A name inside a clickable row: opening the profile must not also open the row.
         event.stopPropagation()

@@ -10,7 +10,7 @@ export type MeetingPollSummary = {
   title: string
   description?: string | null
   creatorName: string
-  creatorStudentId?: string | null
+  creatorProfileId?: string | null
   creatorGeneration?: string | null
   mine: boolean
   canDelete: boolean
@@ -25,7 +25,7 @@ export type MeetingPollSummary = {
   confirmed?: boolean
 }
 
-export type MeetingPollParticipant = { name: string; mine: boolean; slots: string; studentId?: string | null; generation?: string | null }
+export type MeetingPollParticipant = { name: string; mine: boolean; slots: string; profileId?: string | null; generation?: string | null }
 
 export type MeetingPollDetail = { poll: MeetingPollSummary; participants: MeetingPollParticipant[] }
 

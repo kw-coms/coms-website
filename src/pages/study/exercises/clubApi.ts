@@ -118,7 +118,7 @@ export const publishProblemAnswer = (problem: string, published: boolean) =>
   requestJudgeClub<{ problem: string; published: boolean }>({ action: 'answer-publish', problem, published })
 
 /** Members who solved a numbered problem, first solver first (at most 100). `solvedAt` is epoch ms; older solves only know the day. */
-export interface ProblemSolver { name: string | null; solvedAt: number; studentId?: string | null; generation?: string | null }
+export interface ProblemSolver { name: string | null; solvedAt: number; profileId?: string | null; generation?: string | null }
 export interface ProblemSolvers { total: number; solvers: ProblemSolver[] }
 
 export const requestProblemSolvers = (problem: number, signal?: AbortSignal) =>

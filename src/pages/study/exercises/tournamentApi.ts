@@ -19,7 +19,7 @@ export type TournamentSavePayload = {
 }
 
 /** Who a bracket name belongs to: what turns the name into "60기 홍길동" linking to the profile. Null for an alias. */
-export type TournamentPerson = { name: string; studentId: string | null; generation: string | null }
+export type TournamentPerson = { name: string; profileId: string | null; generation: string | null }
 
 export interface TournamentSummary {
   id: string

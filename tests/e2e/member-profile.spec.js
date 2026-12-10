@@ -3,10 +3,13 @@ import { asMember, mockOptionalApis } from './visualSupport.js'
 
 const ME = '2023000002'
 const OTHER = '2024000001'
+const ME_PID = 'h3n8vw5r2c'
+const OTHER_PID = 'k7m2xq9p4d'
+const PID = { [ME]: ME_PID, [OTHER]: OTHER_PID }
 const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 19)
 
 const emptyProfile = (studentId, name, mine) => ({
-  studentId, name, generation: null, mine, headline: '', bio: '', interests: [], links: [], color: 'blue',
+  profileId: PID[studentId], name, generation: null, mine, headline: '', bio: '', interests: [], links: [], color: 'blue',
   featuredBadges: [], badges: [], ctf: { solved: 0, byCategory: {}, recent: [] },
   study: { chaptersDone: 0, practicesDone: 0, coursesCompleted: 0, courses: [] },
 })
@@ -29,6 +32,11 @@ async function mockProfileApis(page, profiles, solves) {
   await mockOptionalApis(page)
   await asMember(page)
   await page.route('**/api/notifications**', (route) => route.fulfill({ status: 200, json: [] }))
+  // An old /members/<student id> address asks the server for the profile id (members only).
+  await page.route(/\/api\/member-profile-ids\/[^/]+$/, (route) => {
+    const pid = PID[decodeURIComponent(route.request().url().split('/').at(-1))]
+    return pid ? route.fulfill({ status: 200, json: { profileId: pid } }) : route.fulfill({ status: 404, json: { message: '회원을 찾을 수 없습니다.' } })
+  })
   await page.route(/\/api\/members\/[^/]+\/profile$/, (route) => {
     const id = decodeURIComponent(route.request().url().split('/').at(-2))
     return profiles[id] ? route.fulfill({ status: 200, json: profiles[id] }) : route.fulfill({ status: 404, json: { message: '회원을 찾을 수 없습니다.' } })
@@ -37,17 +45,18 @@ async function mockProfileApis(page, profiles, solves) {
     status: 200, json: { score: 12, tier: 'ACTIVE', tierLabel: '활동', generation: null, breakdown: { posts: 2, comments: 4, upvotes: 1 } },
   }))
   await page.route(/\/api\/community\/posts\/by-author\//, (route) => route.fulfill({ status: 200, json: [] }))
-  await page.route('**/study/api/club', (route) => {
-    const body = route.request().postDataJSON()
-    if (body.action === 'progress-member') return route.fulfill({ status: 200, json: solves[body.studentId] ?? { solved: [], recent: [] } })
-    return route.fulfill({ status: 200, json: { problems: [] } })
+  await page.route('**/study/api/club', (route) => route.fulfill({ status: 200, json: { problems: [] } }))
+  await page.route(/\/api\/members\/[^/]+\/algorithm-solves$/, (route) => {
+    const id = decodeURIComponent(route.request().url().split('/').at(-2))
+    return route.fulfill({ status: 200, json: solves[id] ?? { solved: [], recent: [] } })
   })
 }
 
 test('the community profile address opens the site-wide profile, with links, badges and every section', async ({ page }) => {
-  await mockProfileApis(page, { [OTHER]: otherProfile }, { [OTHER]: { solved: [1001, 1002], recent: [{ number: 1002, at: Date.now() }, { number: 1001, at: Date.now() - 86400000 }] } })
+  await mockProfileApis(page, { [OTHER_PID]: otherProfile }, { [OTHER_PID]: { solved: [1001, 1002], recent: [{ number: 1002, at: Date.now() }, { number: 1001, at: Date.now() - 86400000 }] } })
   await page.goto(`/community/members/${OTHER}`)
-  await expect(page).toHaveURL(new RegExp(`/members/${OTHER}$`))
+  // The old student-id address is swapped for the random profile id.
+  await expect(page).toHaveURL(new RegExp(`/members/${OTHER_PID}$`))
   await expect(page.getByRole('heading', { name: '김보안', level: 1 })).toBeVisible()
   await expect(page).toHaveTitle(/^김보안 \| 회원 프로필/)
   await expect(page.getByText('리버싱과 포렌식을 좋아해요')).toBeVisible()
@@ -78,8 +87,15 @@ test('the community profile address opens the site-wide profile, with links, bad
 
 test('an unknown member says so', async ({ page }) => {
   await mockProfileApis(page, {}, {})
+  await page.goto('/members/z9z9z9z9z9')
+  await expect(page.getByRole('heading', { name: '회원을 찾을 수 없습니다.' })).toBeVisible()
+})
+
+test('an old student-id address nobody holds says so, without leaking anything', async ({ page }) => {
+  await mockProfileApis(page, {}, {})
   await page.goto('/members/2099999999')
   await expect(page.getByRole('heading', { name: '회원을 찾을 수 없습니다.' })).toBeVisible()
+  await expect(page).toHaveURL(/\/members\/2099999999$/)
 })
 
 test('my profile: 내 프로필 in the header, next actions when empty, and 프로필 꾸미기 saves through the editor', async ({ page }) => {
@@ -87,18 +103,18 @@ test('my profile: 내 프로필 in the header, next actions when empty, and 프�
   let mine = emptyProfile(ME, '홍길동', true)
   mine.badges = [{ id: 'study:web', kind: 'STUDY', label: '강의 완주' }]
   const saved = []
-  await mockProfileApis(page, { [ME]: mine }, {})
+  await mockProfileApis(page, { [ME_PID]: mine }, {})
   await page.route('**/api/members/me/profile', async (route) => {
     const body = route.request().postDataJSON()
     saved.push(body)
     mine = { ...mine, ...body }
     await route.fulfill({ status: 200, json: mine })
   })
-  await page.route(/\/api\/members\/2023000002\/profile$/, (route) => route.fulfill({ status: 200, json: mine }))
+  await page.route(new RegExp(`/api/members/${ME_PID}/profile$`), (route) => route.fulfill({ status: 200, json: mine }))
 
   await page.goto('/')
   await page.getByRole('button', { name: '내 프로필' }).click()
-  await expect(page).toHaveURL(new RegExp(`/members/${ME}$`))
+  await expect(page).toHaveURL(new RegExp(`/members/${ME_PID}$`))
   for (const action of ['알고리즘 문제 풀러 가기', 'CTF 문제 풀러 가기', '스터디 강의 보러 가기', '커뮤니티에 글 쓰러 가기']) {
     await expect(page.getByRole('link', { name: action })).toBeVisible()
   }
@@ -135,7 +151,7 @@ test('my profile: 내 프로필 in the header, next actions when empty, and 프�
 })
 
 test('settings: a section list beside the content on desktop, one column on phones', async ({ page }) => {
-  await mockProfileApis(page, { [ME]: emptyProfile(ME, '홍길동', true) }, {})
+  await mockProfileApis(page, { [ME_PID]: emptyProfile(ME, '홍길동', true) }, {})
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/settings')
   const nav = page.getByRole('navigation', { name: '설정 바로가기' })

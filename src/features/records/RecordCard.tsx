@@ -42,7 +42,7 @@ export default function RecordCard({ record, showStatus = false, children }: { r
           <ul className="record-members" aria-label="팀원">
             {record.members.map((member, index) => (
               <li key={`${member.name}-${index}`}>
-                {member.studentId ? <Link to={memberProfilePath(member.studentId)}>{member.name}</Link> : member.name}
+                {member.profileId ? <Link to={memberProfilePath(member.profileId)}>{member.name}</Link> : member.name}
               </li>
             ))}
           </ul>

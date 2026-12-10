@@ -9,7 +9,7 @@ export type Gathering = {
   title: string
   description?: string | null
   creatorName: string
-  creatorStudentId?: string | null
+  creatorProfileId?: string | null
   creatorGeneration?: string | null
   /** Opened by the member asking. */
   mine: boolean
@@ -34,7 +34,7 @@ export type GatheringParticipant = {
   /** Sent to whoever manages the gathering and to the member who wrote it. */
   note?: string | null
   signedUpAt: string
-  studentId?: string | null
+  profileId?: string | null
   generation?: string | null
 }
 

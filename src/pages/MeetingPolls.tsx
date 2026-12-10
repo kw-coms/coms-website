@@ -459,7 +459,7 @@ function PollView({ id }: { id: string }) {
               )}
             </PageHead>
             <p className="border-b border-[var(--app-hairline)] px-5 py-3 text-xs font-semibold text-[var(--app-muted)] sm:px-8">
-              {summarizeDates(poll.dates)} · {formatMinute(poll.startMinute)} ~ {formatMinute(poll.endMinute)} · <MemberLink studentId={poll.creatorStudentId} name={poll.creatorName} generation={poll.creatorGeneration} /> · {participants.length}명 응답
+              {summarizeDates(poll.dates)} · {formatMinute(poll.startMinute)} ~ {formatMinute(poll.endMinute)} · <MemberLink profileId={poll.creatorProfileId} name={poll.creatorName} generation={poll.creatorGeneration} /> · {participants.length}명 응답
             </p>
 
             <div className="grid gap-6 p-4 sm:p-6 xl:grid-cols-2">
@@ -514,7 +514,7 @@ function PollView({ id }: { id: string }) {
                   <ul className="mt-3 flex flex-wrap gap-2">
                     {participants.map((participant, index) => (
                       <li key={`${participant.name}-${index}`} className={`rounded-full border px-3 py-1 text-xs font-semibold ${participant.mine ? 'border-[var(--app-accent)] text-[var(--app-accent-text)]' : 'border-[var(--app-hairline)] text-[var(--app-text)]'}`}>
-                        <MemberLink studentId={participant.studentId} name={participant.name} generation={participant.generation} />{participant.mine ? ' (나)' : ''}
+                        <MemberLink profileId={participant.profileId} name={participant.name} generation={participant.generation} />{participant.mine ? ' (나)' : ''}
                       </li>
                     ))}
                   </ul>

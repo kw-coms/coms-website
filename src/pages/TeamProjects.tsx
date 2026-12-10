@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import MemberLink from '../components/MemberLink'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import PageHeading from '../components/PageHeading'
@@ -121,7 +122,7 @@ function TeamCard({ team, mine, admin }: { team: Team; mine: boolean; admin: boo
     <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="min-w-0 break-words text-lg font-bold">{team.name}</h3>{mine && <span className="tp-chip" data-tone="accent">내 팀</span>}</div>
     {team.topic && <p className="mt-1 break-words text-sm font-semibold text-[var(--app-accent-text)]">{team.topic}</p>}
     {team.intro && <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-[var(--app-muted)]">{team.intro}</p>}
-    <p className="mt-3 break-words text-sm">{team.members.length ? team.members.map(member => `${member.name}${member.generation ? ` (${member.generation}기)` : ''}`).join(', ') : '팀원 미정'}</p>
+    <p className="mt-3 break-words text-sm">{team.members.length ? team.members.map((member, index) => <span key={member.profileId ?? `${member.name}-${index}`}>{index > 0 && ', '}<MemberLink profileId={member.profileId} name={member.name} generation={member.generation} /></span>) : '팀원 미정'}</p>
     {admin && <p className="mt-2 text-xs text-[var(--app-muted)]">제출 내용은 관리 화면의 제출 현황에서 볼 수 있습니다.</p>}
   </li>
 }

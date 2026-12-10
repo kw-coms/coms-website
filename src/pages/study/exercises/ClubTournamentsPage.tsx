@@ -19,7 +19,7 @@ const matchLabel = { waiting: '대진 대기', active: '풀이 중', settling: '
 const resultLabel = { solved: '정답 시각', score: '획득 점수', bye: '부전승', 'no-score': '미해결' }
 /** A bracket name: "60기 홍길동" as a profile link; an alias or an older record stays plain text. */
 const Person = ({ name, person }: { name: string; person?: TournamentPerson | null }) =>
-  <MemberLink studentId={person?.studentId} name={name} generation={person?.generation} dense />
+  <MemberLink profileId={person?.profileId} name={name} generation={person?.generation} dense />
 const visibleProblems = (round: TournamentRound) => round.problems ??
   (round.problemNumber !== null ? [{ number: round.problemNumber, points: null }] : null)
 

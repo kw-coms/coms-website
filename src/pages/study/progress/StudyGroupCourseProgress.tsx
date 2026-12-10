@@ -21,7 +21,7 @@ export default function StudyGroupCourseProgress({ groupId, managerId }: { group
     {courseId && roster.isPending && <p role="status">학습 진도를 불러오는 중…</p>}
     {roster.isError && <p role="alert">학습 진도를 불러오지 못했습니다. <button type="button" onClick={() => void roster.refetch()}>다시 시도</button></p>}
     {roster.isSuccess && (roster.data.length > 0 ? <ul aria-label="참여자 학습 진도">
-      {roster.data.map((row) => <li className="study-group-rate" key={row.studentId}><span><MemberLink studentId={row.studentId} name={row.name} generation={row.generation} dense /></span><span>강의 {row.chaptersDone}개 · 실습 {row.practicesDone}개</span></li>)}
+      {roster.data.map((row) => <li className="study-group-rate" key={row.profileId}><span><MemberLink profileId={row.profileId} name={row.name} generation={row.generation} dense /></span><span>강의 {row.chaptersDone}개 · 실습 {row.practicesDone}개</span></li>)}
     </ul> : <p>승인된 참여자가 없습니다.</p>)}
   </section>
 }

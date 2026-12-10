@@ -338,7 +338,7 @@ export async function autoDriveModals(page, { promptValue = '' } = {}) {
 /** A signed-in member on top of mockOptionalApis (routes are LIFO, so call it after): study content and exercises are members-only. */
 export async function asMember(page) {
   await signInHint(page)
-  await page.route('**/api/auth/me', (route) => route.fulfill({ json: { id: 5, studentId: '2023000002', name: '홍길동', role: 'USER', emailVerified: true } }))
+  await page.route('**/api/auth/me', (route) => route.fulfill({ json: { id: 5, studentId: '2023000002', profileId: 'h3n8vw5r2c', name: '홍길동', role: 'USER', emailVerified: true } }))
 }
 
 const timelineItems = [

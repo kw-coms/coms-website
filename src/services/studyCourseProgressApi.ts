@@ -9,7 +9,7 @@ export type StudyCourseProgress = {
 export type CourseProgress = StudyCourseProgress
 
 export type StudyGroupCourseProgress = {
-  studentId: string
+  profileId: string
   name: string
   chaptersDone: number
   practicesDone: number

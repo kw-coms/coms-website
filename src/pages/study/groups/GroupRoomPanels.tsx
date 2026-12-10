@@ -95,7 +95,7 @@ export function NoticesPanel({ group, focusId }: { group: GroupView; focusId?: n
     {items.map(notice => editing === notice.id
       ? <NoticeForm key={notice.id} initial={notice} busy={save.isPending} error={error} onSubmit={value => save.mutate({ id: notice.id, value })} onCancel={() => { setEditing(null); setError('') }} />
       : <article id={`group-notice-${notice.id}`} className={`study-group-panel${notice.id === focusId ? ' group-room-focused' : ''}`} aria-current={notice.id === focusId ? 'true' : undefined} key={notice.id}>
-        <header className="study-group-round-head"><div><h3>{notice.pinned && <span className="study-group-state">고정</span>} {notice.title}</h3><p><MemberLink studentId={notice.authorStudentId} name={notice.authorName} generation={notice.authorGeneration} /> · {when(notice.createdAt)}</p></div></header>
+        <header className="study-group-round-head"><div><h3>{notice.pinned && <span className="study-group-state">고정</span>} {notice.title}</h3><p><MemberLink profileId={notice.authorProfileId} name={notice.authorName} generation={notice.authorGeneration} /> · {when(notice.createdAt)}</p></div></header>
         <p className="study-group-description">{notice.body}</p>
         {group.manager && <div className="study-group-actions">
           <button type="button" className="apple-action-secondary" onClick={() => { setEditing(notice.id); setError('') }}>수정</button>
@@ -195,9 +195,9 @@ export function ChatPanel({ group, onRead }: { group: GroupView; onRead: () => v
       {lost && <p role="alert">더 이상 이 대화방을 볼 수 없습니다.</p>}
       {query.isError && !lost && items.length === 0 && <ErrorState title="대화를 불러오지 못했습니다." onRetry={() => void query.refetch()} />}
       {query.isSuccess && !lost && items.length === 0 && <p>아직 대화가 없습니다. 첫 메시지를 보내 보세요.</p>}
-      {items.map(message => <div key={message.id} className={`group-chat-message${message.authorStudentId === user?.studentId ? ' is-mine' : ''}`}>
-        <div className="group-chat-meta"><strong><MemberLink studentId={message.authorStudentId} name={message.authorName ?? ''} generation={message.authorGeneration} /></strong><span>{when(message.createdAt)}</span>
-          {!message.deleted && !ended && (message.authorStudentId === user?.studentId || group.manager) &&
+      {items.map(message => <div key={message.id} className={`group-chat-message${message.authorProfileId === user?.profileId ? ' is-mine' : ''}`}>
+        <div className="group-chat-meta"><strong><MemberLink profileId={message.authorProfileId} name={message.authorName ?? ''} generation={message.authorGeneration} /></strong><span>{when(message.createdAt)}</span>
+          {!message.deleted && !ended && (message.authorProfileId === user?.profileId || group.manager) &&
             <button type="button" className="group-chat-delete" disabled={remove.isPending} onClick={() => remove.mutate(message.id)} aria-label={`${message.authorName}의 메시지 삭제`}>삭제</button>}
         </div>
         {message.deleted ? <p className="group-chat-deleted">삭제된 메시지입니다</p> : <p className="group-chat-body">{message.body}</p>}

@@ -52,7 +52,7 @@ function Solvers({ id, studentId, total }: { id: string; studentId: string; tota
       const { at, iso } = parseServerTime(solver.solvedAt)
       return <li key={`${index}:${solver.name}`} data-first={index === 0 || undefined}>
         <span className="judge-solver-rank">{index + 1}</span>
-        <span className="judge-solver-name"><MemberLink studentId={solver.studentId} name={solver.name} generation={solver.generation} dense /></span>
+        <span className="judge-solver-name"><MemberLink profileId={solver.profileId} name={solver.name} generation={solver.generation} dense /></span>
         {index === 0 && <span className="judge-solver-first">첫 해결</span>}
         {Number.isFinite(at.getTime()) && <time dateTime={iso}>{solvedDate.format(at)}</time>}
       </li>
@@ -64,7 +64,7 @@ function Solvers({ id, studentId, total }: { id: string; studentId: string; tota
 
 function RailSolver({ solver }: { solver: CtfSolver }) {
   const { at, iso } = parseServerTime(solver.solvedAt)
-  return <><span><MemberLink studentId={solver.studentId} name={solver.name} generation={solver.generation} dense /></span>{Number.isFinite(at.getTime()) && <time dateTime={iso} title={solvedDate.format(at)}>{relativeTime(at)}</time>}</>
+  return <><span><MemberLink profileId={solver.profileId} name={solver.name} generation={solver.generation} dense /></span>{Number.isFinite(at.getTime()) && <time dateTime={iso} title={solvedDate.format(at)}>{relativeTime(at)}</time>}</>
 }
 
 /** Dreamhack-style facts beside the statement: who made it, who solved it first and lately, and where the member stands. */

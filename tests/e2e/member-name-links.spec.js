@@ -2,9 +2,10 @@ import { expect, test } from '@playwright/test'
 import { asMember, mockOptionalApis } from './visualSupport.js'
 
 // A member's name reads "기수 이름" and opens that member's profile, wherever other members are listed.
-const OTHER = '2024000001'
+const OTHER = 'k7m2xq9p4d'
+const SECOND = 'p4r6s8t2vx'
 const profile = {
-  studentId: OTHER, name: '김보안', generation: '58', mine: false, headline: '', bio: '', interests: [], links: [], color: 'blue',
+  profileId: OTHER, name: '김보안', generation: '58', mine: false, headline: '', bio: '', interests: [], links: [], color: 'blue',
   featuredBadges: [], badges: [], ctf: { solved: 0, byCategory: {}, recent: [] },
   study: { chaptersDone: 0, practicesDone: 0, coursesCompleted: 0, courses: [] },
 }
@@ -26,10 +27,10 @@ test('a solver of an algorithm problem opens that member\'s profile', async ({ p
     if (body.action === 'progress-member') return route.fulfill({ json: { solved: [], recent: [] } })
     if (body.action !== 'progress-solvers') return route.fulfill({ json: { problems: [] } })
     return route.fulfill({ json: { total: 3, solvers: [
-      { name: '김보안', generation: '58', studentId: OTHER, solvedAt: Date.UTC(2026, 10, 30, 15, 30) },
+      { name: '김보안', generation: '58', profileId: OTHER, solvedAt: Date.UTC(2026, 10, 30, 15, 30) },
       // Two members with the same name: the generation tells them apart.
-      { name: '김보안', generation: '61', studentId: '2027000009', solvedAt: Date.UTC(2026, 11, 1, 15, 30) },
-      // An older record without an id or generation stays plain text, not a link to nowhere.
+      { name: '김보안', generation: '61', profileId: SECOND, solvedAt: Date.UTC(2026, 11, 1, 15, 30) },
+      // A record without a profile id or generation stays plain text, not a link to nowhere.
       { name: '옛 기록', solvedAt: Date.UTC(2026, 11, 2, 15, 30) },
     ] } })
   })
@@ -61,8 +62,8 @@ test('a solver of a CTF challenge opens that member\'s profile', async ({ page }
     challenge, briefing: '가상', hint: '힌트', flagFormat: 'COMS{...}', artifacts: [], author: "COM's 운영진", recentSolvers: [],
   } }))
   await page.route('**/api/ctf/challenges/*/solvers', (route) => route.fulfill({ json: [
-    { name: '김보안', generation: '58', studentId: OTHER, solvedAt: '2026-12-01T09:00:00' },
-    { name: '운영진', studentId: 'staff1', solvedAt: '2026-12-02T09:00:00' },
+    { name: '김보안', generation: '58', profileId: OTHER, solvedAt: '2026-12-01T09:00:00' },
+    { name: '운영진', solvedAt: '2026-12-02T09:00:00' },
   ] }))
   await page.route('**/study/api/club', (route) => route.fulfill({ json: { solved: [], recent: [] } }))
   await page.goto('/study/ctf/1/solvers')

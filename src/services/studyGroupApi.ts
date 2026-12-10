@@ -4,16 +4,16 @@ export type GroupStatus = 'PROPOSED' | 'RECRUITING' | 'ACTIVE' | 'ENDED'
 export type GroupKind = 'STUDY' | 'CLUB'
 export type JoinMode = 'OPEN' | 'APPROVAL' | 'INVITE'
 export type GroupLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
-export type GroupCard = { id: number; name: string; topicTags: string[]; schedule: string | null; leaderName: string | null; status: GroupStatus; interestCount?: number | null; kind?: GroupKind; unreadCount?: number | null; joinMode?: JoinMode; level?: GroupLevel | null; hidden?: boolean }
+export type GroupCard = { id: number; name: string; topicTags: string[]; schedule: string | null; leaderName: string | null; status: GroupStatus; interestCount?: number | null; kind?: GroupKind; unreadCount?: number | null; joinMode?: JoinMode; level?: GroupLevel | null; hidden?: boolean; leaderProfileId?: string | null; leaderGeneration?: string | null }
 export type GroupWrite = { name: string; description: string; topicTags: string[]; term: string; schedule: string; place: string; capacity: number | null; leaderStudentId?: string; kind?: GroupKind; joinMode?: JoinMode; scheduleDays?: string[]; startTime?: string; onlineUrl?: string; level?: GroupLevel | 'NONE'; roadmapNodeId?: string }
 export type Interest = { level?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | null; slots: string[] }
-export type InterestSummary = { total: number; levels: Record<string, number>; slots: Record<string, number>; names: { studentId: string; name: string; generation?: string | null }[] | null }
-export type Membership = { studentId: string; name: string; role: 'LEADER' | 'MEMBER'; status: 'PENDING' | 'APPROVED' | 'REMOVED'; joinedAt: string; generation?: string | null }
-export type GroupView = GroupCard & { description: string | null; leaderStudentId: string | null; leaderGeneration?: string | null; term: string; place: string | null; capacity: number | null; createdBy: string; createdAt: string; updatedAt: string; myMembership?: Membership | null; myInterest?: Interest | null; manager: boolean; interestSummary: InterestSummary; version: number; scheduleDays?: string[]; startTime?: string | null; onlineUrl?: string | null; roadmapNodeId?: string | null; inviteCode?: string | null }
+export type InterestSummary = { total: number; levels: Record<string, number>; slots: Record<string, number>; names: { profileId: string; name: string; generation?: string | null }[] | null }
+export type Membership = { studentId: string; name: string; role: 'LEADER' | 'MEMBER'; status: 'PENDING' | 'APPROVED' | 'REMOVED'; joinedAt: string; generation?: string | null; profileId?: string | null }
+export type GroupView = GroupCard & { description: string | null; leaderStudentId: string | null; leaderGeneration?: string | null; leaderProfileId?: string | null; term: string; place: string | null; capacity: number | null; createdBy: string; createdAt: string; updatedAt: string; myMembership?: Membership | null; myInterest?: Interest | null; manager: boolean; interestSummary: InterestSummary; version: number; scheduleDays?: string[]; startTime?: string | null; onlineUrl?: string | null; roadmapNodeId?: string | null; inviteCode?: string | null }
 export type StudySession = { id: number; groupId: number; roundNo: number; date: string; topic: string; notes: string | null; attendanceSessionId: number | null; attendanceOpen: boolean; attendanceCode: string | null; version: number }
 export type SessionWrite = { date: string; topic: string; notes: string }
-export type RosterRow = { studentId: string; name: string; status: 'PRESENT' | 'ABSENT' | 'LATE' | null; source: 'CODE' | 'MANUAL' | null; checkedAt: string | null; approvedMember: boolean; generation?: string | null }
-export type RateRow = { studentId: string; name: string; attended: number; eligible: number; rate: number; generation?: string | null }
+export type RosterRow = { studentId: string; name: string; status: 'PRESENT' | 'ABSENT' | 'LATE' | null; source: 'CODE' | 'MANUAL' | null; checkedAt: string | null; approvedMember: boolean; generation?: string | null; profileId?: string | null }
+export type RateRow = { studentId: string; name: string; attended: number; eligible: number; rate: number; generation?: string | null; profileId?: string | null }
 export type Material = { id: number; title: string; description: string | null; studyGroupId: number | null; studySessionId: number | null; createdAt?: string; uploadedAt?: string; originalName?: string }
 
 const base = '/api/study-groups'
@@ -62,9 +62,9 @@ export const uploadStudyMaterial = (groupId: number, data: { title: string; desc
   return request('/api/files', { method: 'POST', body })
 }
 
-export type GroupNotice = { id: number; title: string; body: string; pinned: boolean; authorStudentId: string | null; authorName: string; createdAt: string; updatedAt: string; authorGeneration?: string | null }
+export type GroupNotice = { id: number; title: string; body: string; pinned: boolean; authorProfileId: string | null; authorName: string; createdAt: string; updatedAt: string; authorGeneration?: string | null }
 export type NoticeWrite = { title: string; body: string; pinned: boolean }
-export type GroupMessage = { id: number; authorStudentId: string | null; authorName: string | null; body: string | null; deleted: boolean; createdAt: string; authorGeneration?: string | null }
+export type GroupMessage = { id: number; authorProfileId: string | null; authorName: string | null; body: string | null; deleted: boolean; createdAt: string; authorGeneration?: string | null }
 export type NoticePage = { pinned: GroupNotice[]; notices: GroupNotice[]; hasMore: boolean }
 export const listGroupNotices = (id: number, before?: number): Promise<NoticePage> => request(`${groupPath(id)}/notices${before ? `?before=${before}` : ''}`)
 export const createGroupNotice = (id: number, data: NoticeWrite): Promise<GroupNotice> => request(`${groupPath(id)}/notices`, { method: 'POST', body: JSON.stringify(data) })

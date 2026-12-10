@@ -35,7 +35,7 @@ export default function ProblemSolvers({ number }: { number: number }) {
         <ol className="judge-solver-list">
           {rows.map((solver, index) => <li key={`${index}:${solver.solvedAt}:${solver.name}`} data-first={index === 0 || undefined}>
             <span className="judge-solver-rank">{index + 1}</span>
-            <span className="judge-solver-name"><MemberLink studentId={solver.studentId} name={solver.name ?? '이름 미확인 회원'} generation={solver.name ? solver.generation : null} dense /></span>
+            <span className="judge-solver-name"><MemberLink profileId={solver.profileId} name={solver.name ?? '이름 미확인 회원'} generation={solver.name ? solver.generation : null} dense /></span>
             {index === 0 && <span className="judge-solver-first">첫 해결</span>}
             {validTime(solver.solvedAt) ? <time dateTime={new Date(solver.solvedAt).toISOString()}>{formatDay(solver.solvedAt)}</time> : <span>날짜 모름</span>}
           </li>)}

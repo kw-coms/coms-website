@@ -8,12 +8,15 @@ import {
   updateClubProjectComment,
 } from '../../services/clubProjectApi'
 import { confirmDialog } from '../common/ConfirmDialog'
+import MemberLink from '../MemberLink'
 import { orderWorkComments, removeWorkCommentThread } from './workCommentUtils'
 
 type WorkComment = {
   id: number
   parentCommentId: number | null
   authorName: string
+  authorProfileId?: string | null
+  authorGeneration?: string | null
   content: string
   createdAt: string
   updatedAt: string
@@ -117,7 +120,7 @@ export default function WorkComments({ workId, onCountChange }: { workId: number
             <li key={comment.id} className="min-w-0" style={{ paddingInlineStart: `${Math.min(depth, 2) * 14}px` }}>
               <article className="rounded-xl border border-[var(--app-hairline)] bg-[var(--app-surface)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--app-muted)]">
-                  <span className="font-semibold text-[var(--app-text)]">{comment.authorName}</span>
+                  <span className="font-semibold text-[var(--app-text)]"><MemberLink profileId={comment.authorProfileId} name={comment.authorName} generation={comment.authorGeneration} dense /></span>
                   <time dateTime={comment.createdAt}>{new Date(comment.createdAt).toLocaleString('ko-KR')}</time>
                 </div>
                 {editingId === comment.id ? (
