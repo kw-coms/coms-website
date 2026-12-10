@@ -1361,7 +1361,7 @@
 	}
 
 	to {
-		clip-path: inset(0 0 -20% 0);
+		clip-path: inset(-40% -40% -40% -40%);
 		transform: none;
 	}
 }
@@ -1429,26 +1429,13 @@
 }
 
 .fs-scroll[data-motion='on'] #fs-join .fs-join__state {
-	clip-path: inset(-6px calc((1 - var(--sp, 1)) * 100%) -6px 0);
+	clip-path: inset(-120px calc((1 - var(--sp, 1)) * 100%) -120px -60px);
 	opacity: 1;
 	transform: none;
 }
 
 .fs-scroll[data-motion='on'] .fs-wordmark {
 	clip-path: inset(0 calc((1 - var(--wp, 1)) * 100%) 0 0);
-}
-
-/* Headings pin briefly under the index while their content scrolls beneath, so each section reads as a scene (not on the judge,
-   whose panel needs the room, and not on short or narrow screens). */
-@media (min-width: 1000px) and (min-height: 700px) {
-	.fs-scroll[data-motion='on'] .fs-section:not(#fs-try) .fs-head {
-		position: sticky;
-		top: calc(var(--apple-nav-height, 44px) + 46px);
-		z-index: 3;
-		margin-bottom: 0;
-		padding-bottom: clamp(0.75rem, 1.6vw, 1.25rem);
-		background: var(--app-bg);
-	}
 }
 
 /* Pointer: a light that follows the cursor along a card's border. */
@@ -1500,5 +1487,735 @@
 
 	to {
 		clip-path: inset(0 0 0 0);
+	}
+}
+
+/* ==========================================================================================================================
+   Visual layer. One system: a circuit lattice on a canvas behind the page (FolioField), one key light, one material for every
+   surface (a lit edge over a faint gradient), the accent as the only colour that glows. Scenes get room to breathe; the room is
+   filled by the field, light and large type rather than by rows of small text. */
+
+.fs-scroll {
+	position: relative;
+	isolation: isolate;
+	--fs-panel: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.022));
+	--fs-edge: rgba(255, 255, 255, 0.13);
+	--fs-lift: 0 34px 60px -34px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+	--fs-glow: color-mix(in srgb, var(--app-accent) 46%, transparent);
+	--fs-ink-glow: 0 0 56px color-mix(in srgb, var(--app-accent) 38%, transparent);
+}
+
+:root:not([data-theme-mode='dark']) .fs-scroll {
+	--fs-panel: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.6));
+	--fs-edge: rgba(22, 24, 29, 0.1);
+	--fs-lift: 0 30px 54px -32px rgba(22, 24, 29, 0.45), inset 0 1px 0 #fff;
+	--fs-glow: color-mix(in srgb, var(--app-accent) 34%, transparent);
+	--fs-ink-glow: 0 0 40px color-mix(in srgb, var(--app-accent) 22%, transparent);
+}
+
+.fs-field {
+	position: sticky;
+	top: 0;
+	z-index: 0;
+	height: 100svh;
+	margin-bottom: -100svh;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.fs-field canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.fs-scroll__inner {
+	position: relative;
+	z-index: 1;
+}
+
+.fs-index {
+	background: color-mix(in srgb, var(--app-bg) 72%, transparent);
+	-webkit-backdrop-filter: blur(14px);
+	backdrop-filter: blur(14px);
+}
+
+/* Shared material and the light that follows the cursor over it. */
+.fs-board a,
+.fs-readout > div,
+.fs-facts > div,
+.fs-card {
+	background: var(--fs-panel);
+	box-shadow: 0 0 0 1px var(--fs-edge), var(--fs-lift);
+	border: 0;
+	border-radius: 14px;
+	overflow: hidden;
+}
+
+.fs-board a::before,
+.fs-readout > div::before,
+.fs-facts > div::before,
+.fs-card::before,
+.fs-figures a::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
+	opacity: 0;
+	background: radial-gradient(closest-side circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--app-accent) 20%, transparent), transparent 72%);
+	transition: opacity var(--al-dur-2, 200ms) var(--al-ease-out, ease);
+}
+
+@media (hover: hover) {
+	.fs-board a:hover::before,
+	.fs-readout > div:hover::before,
+	.fs-facts > div:hover::before,
+	.fs-card:hover::before,
+	.fs-figures a:hover::before {
+		opacity: 1;
+	}
+}
+
+.fs-board a,
+.fs-readout > div,
+.fs-facts > div,
+.fs-figures a {
+	position: relative;
+}
+
+/* Opening: the wordmark is the first thing, lit and extruded; the facts are chips of the same material beneath it. */
+.fs-opening {
+	display: flex;
+	flex-direction: column;
+	min-height: 100svh;
+	padding-bottom: clamp(1.5rem, 4vh, 3rem);
+}
+
+.fs-opening__rest {
+	margin-top: auto;
+	background: none;
+}
+
+.fs-opening__mark {
+	overflow: visible;
+	font-size: clamp(5.5rem, 24.5vw, 22rem);
+	margin-top: clamp(0.5rem, 3vh, 2rem);
+	color: var(--app-text);
+}
+
+.fs-opening__fill {
+	text-shadow:
+		calc(var(--lx, 0.3) * -1.2px) calc(var(--ly, 0.5) * -1.2px) 0 color-mix(in srgb, var(--app-accent) 60%, #000),
+		calc(var(--lx, 0.3) * -2.6px) calc(var(--ly, 0.5) * -2.6px) 0 color-mix(in srgb, var(--app-accent) 48%, #000),
+		calc(var(--lx, 0.3) * -4.2px) calc(var(--ly, 0.5) * -4.2px) 0 color-mix(in srgb, var(--app-accent) 38%, #000),
+		calc(var(--lx, 0.3) * -6px) calc(var(--ly, 0.5) * -6px) 0 color-mix(in srgb, var(--app-accent) 28%, #000),
+		calc(var(--lx, 0.3) * -8.4px) calc(var(--ly, 0.5) * -8.4px) 12px color-mix(in srgb, var(--app-accent) 22%, transparent),
+		0 0 36px color-mix(in srgb, var(--app-accent) 16%, transparent);
+}
+
+:root:not([data-theme-mode='dark']) .fs-opening__fill {
+	text-shadow:
+		calc(var(--lx, 0.3) * -1.2px) calc(var(--ly, 0.5) * -1.2px) 0 color-mix(in srgb, var(--app-accent) 85%, #fff),
+		calc(var(--lx, 0.3) * -2.8px) calc(var(--ly, 0.5) * -2.8px) 0 color-mix(in srgb, var(--app-accent) 70%, #fff),
+		calc(var(--lx, 0.3) * -4.6px) calc(var(--ly, 0.5) * -4.6px) 0 color-mix(in srgb, var(--app-accent) 52%, #fff),
+		calc(var(--lx, 0.3) * -7px) calc(var(--ly, 0.5) * -7px) 14px color-mix(in srgb, var(--app-accent) 26%, transparent);
+}
+
+.fs-opening__line {
+	-webkit-text-stroke: 1.5px var(--app-accent);
+	opacity: 0.5;
+}
+
+.fs-opening h1 {
+	max-width: 22ch;
+	font-size: clamp(1.75rem, 1rem + 2.2vw, 3.25rem);
+	font-weight: 750;
+	letter-spacing: -0.04em;
+}
+
+.fs-opening__main {
+	margin-bottom: clamp(1.5rem, 4vh, 2.75rem);
+}
+
+.fs-actions > a {
+	min-height: 52px;
+	padding-inline: 1.6rem;
+	font-size: 1rem;
+	border-radius: 999px;
+}
+
+.fs-actions > .apple-action-primary {
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--app-accent) 70%, transparent), 0 14px 44px -10px var(--fs-glow);
+}
+
+.fs-readout {
+	grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+	gap: 0.75rem;
+	margin-top: 0;
+	border-top: 0;
+}
+
+.fs-readout > div,
+.fs-readout > div + div {
+	gap: 0.45rem;
+	padding: 1rem 1.15rem;
+	border-left: 0;
+}
+
+.fs-readout dt {
+	font-size: 0.6875rem;
+}
+
+.fs-readout dd {
+	font-size: 1.0625rem;
+	font-weight: 650;
+	letter-spacing: -0.02em;
+}
+
+.fs-clock {
+	display: block;
+	font-size: 1.0625rem;
+}
+
+/* Figures: a scene of its own, numerals large enough to carry it. */
+.fs-figures {
+	gap: 1rem;
+	padding-block: clamp(4rem, 12vh, 8rem);
+	border-bottom: 0;
+}
+
+.fs-figures li + li {
+	border-left: 0;
+}
+
+.fs-figures a,
+.fs-figures li + li a {
+	gap: 0.5rem;
+	padding: 1.5rem 0 0;
+	border-radius: 0;
+}
+
+.fs-figures li::before {
+	content: '';
+	display: block;
+	width: 2.5rem;
+	height: 3px;
+	margin-bottom: 0.5rem;
+	background: var(--app-accent);
+	box-shadow: 0 0 18px var(--fs-glow);
+}
+
+.fs-figures li {
+	position: relative;
+}
+
+.fs-figures__n {
+	font-size: clamp(3.75rem, 1.5rem + 7.2vw, 9rem);
+	font-weight: 800;
+	letter-spacing: -0.055em;
+	text-shadow: var(--fs-ink-glow);
+}
+
+.fs-figures__label {
+	font-size: 1.125rem;
+}
+
+.fs-figures a::before {
+	inset: -1rem -1rem -1rem -1rem;
+}
+
+/* Scenes: room above and below, display-size titles. */
+.fs-section {
+	padding-block: clamp(4.5rem, 12vh, 8.5rem);
+}
+
+.fs-head {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.5rem;
+	margin-bottom: clamp(1.75rem, 4vw, 3rem);
+}
+
+.fs-head h2 {
+	font-size: clamp(2.5rem, 1.3rem + 4.6vw, 5.75rem);
+	font-weight: 800;
+	line-height: 1.04;
+	letter-spacing: -0.05em;
+}
+
+.fs-head .fs-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6rem;
+	color: var(--app-accent-text);
+}
+
+.fs-head .fs-label::after {
+	content: '';
+	width: 2.5rem;
+	height: 1px;
+	background: currentColor;
+	opacity: 0.6;
+}
+
+/* 01 */
+.fs-board {
+	gap: 1rem;
+	border-top: 0;
+}
+
+.fs-board li + li {
+	border-left: 0;
+}
+
+.fs-board a,
+.fs-board li:first-child a {
+	min-height: 11rem;
+	padding: 1.75rem 1.75rem 1.5rem;
+	gap: 0.7rem;
+	transition: transform var(--al-dur-2, 200ms) var(--al-ease-out, ease);
+}
+
+.fs-board strong {
+	font-size: clamp(2rem, 1.2rem + 2.6vw, 3.75rem);
+	font-weight: 800;
+	letter-spacing: -0.045em;
+	text-shadow: var(--fs-ink-glow);
+}
+
+.fs-board svg {
+	width: 2.5rem;
+	height: 2.5rem;
+	padding: 0.65rem;
+	border-radius: 50%;
+	color: var(--app-accent-text);
+	box-shadow: 0 0 0 1px var(--fs-edge);
+}
+
+@media (hover: hover) {
+	.fs-board a:hover {
+		transform: translateY(-4px);
+	}
+}
+
+/* 02 */
+.fs-club {
+	gap: 2rem clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.fs-rows > li {
+	padding-block: 1rem;
+	grid-template-columns: 6.25rem minmax(0, 1fr);
+}
+
+.fs-rows {
+	border-top: 0;
+}
+
+.fs-rows strong {
+	font-size: 1.3125rem;
+	letter-spacing: -0.03em;
+}
+
+.fs-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.fs-status::before {
+	content: '';
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--app-subtle);
+}
+
+.fs-rows > li[data-s='live'] .fs-status::before {
+	background: var(--app-accent);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 22%, transparent), 0 0 14px var(--app-accent);
+}
+
+.fs-mix {
+	margin-bottom: 2rem;
+}
+
+.fs-mix__bar {
+	height: 14px;
+}
+
+.fs-mix__bar i {
+	border-radius: 3px;
+	box-shadow: 0 0 22px -2px var(--fs-glow);
+}
+
+.fs-cards {
+	gap: 1rem;
+}
+
+.fs-card {
+	transition: transform var(--al-dur-2, 200ms) var(--al-ease-out, ease);
+}
+
+@media (hover: hover) {
+	.fs-card:hover {
+		transform: translateY(-4px);
+	}
+}
+
+.fs-card__art {
+	height: 5rem;
+	border-bottom: 1px solid var(--fs-edge);
+	background: color-mix(in srgb, var(--app-bg) 40%, transparent);
+}
+
+.fs-card__art svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.fs-art__trace {
+	fill: none;
+	stroke: var(--app-accent);
+	stroke-opacity: 0.55;
+	stroke-width: 1.2;
+}
+
+.fs-art__pad {
+	fill: var(--app-text);
+	fill-opacity: 0.55;
+}
+
+.fs-art__lit {
+	fill: var(--app-accent);
+}
+
+.fs-art__ring {
+	fill: none;
+	stroke: var(--app-accent);
+	stroke-opacity: 0.5;
+}
+
+.fs-card__body {
+	padding: 1rem 1.15rem 0.35rem;
+	gap: 0.45rem;
+}
+
+.fs-card h3 {
+	font-size: 1.25rem;
+}
+
+/* 03: the centrepiece sits in its own light. */
+.fs-try__panel {
+	position: relative;
+}
+
+.fs-try__panel::before {
+	content: '';
+	position: absolute;
+	inset: -2.5rem -2rem;
+	z-index: -1;
+	background: radial-gradient(60% 55% at 50% 50%, color-mix(in srgb, var(--app-accent) 14%, transparent), transparent 75%);
+	opacity: 0.7;
+	pointer-events: none;
+}
+
+.fs-judge {
+	border: 0;
+	border-radius: 16px;
+	background: var(--fs-panel), color-mix(in srgb, var(--app-bg) 55%, transparent);
+	background-color: color-mix(in srgb, var(--app-surface-soft) 78%, transparent);
+	box-shadow: 0 0 0 1px var(--fs-edge), var(--fs-lift), 0 0 90px -30px var(--fs-glow);
+	transition: box-shadow 400ms var(--al-ease-out, ease);
+}
+
+.fs-judge[data-state='run'] {
+	box-shadow: 0 0 0 1px var(--app-accent), var(--fs-lift), 0 0 120px -10px var(--fs-glow);
+}
+
+.fs-bar i {
+	box-shadow: 0 0 14px color-mix(in srgb, var(--app-accent) 70%, transparent);
+}
+
+.fs-case[data-c='ok'] {
+	animation: fs-case-ok 900ms var(--al-ease-out, ease) both;
+}
+
+.fs-case[data-c='run'] {
+	background: color-mix(in srgb, var(--app-accent) 8%, transparent);
+	box-shadow: inset 2px 0 0 var(--app-accent);
+}
+
+.fs-judge__verdict[data-v='ac'] {
+	animation: fs-verdict 900ms var(--al-ease-out, ease) both;
+	text-shadow: 0 0 24px var(--fs-glow);
+}
+
+@keyframes fs-case-ok {
+	from {
+		background: color-mix(in srgb, var(--app-accent) 26%, transparent);
+	}
+
+	to {
+		background: transparent;
+	}
+}
+
+@keyframes fs-verdict {
+	0% {
+		transform: scale(0.94);
+		opacity: 0;
+	}
+
+	40% {
+		transform: scale(1.06);
+		opacity: 1;
+	}
+
+	100% {
+		transform: none;
+	}
+}
+
+/* 04: the tracks as a map of stars. */
+.fs-const {
+	position: relative;
+	height: clamp(24rem, 36vw, 32rem);
+}
+
+.fs-const svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+
+.fs-const line {
+	stroke: var(--app-accent);
+	stroke-opacity: 0.34;
+	stroke-width: 1.3;
+}
+
+.fs-scroll[data-motion='on'] .fs-const line {
+	stroke-dasharray: 1;
+	stroke-dashoffset: calc(1 - clamp(0, var(--sp, 1) * 2.4 - var(--k, 0) * 0.04, 1));
+}
+
+.fs-tracks {
+	position: absolute;
+	inset: 0;
+	display: block;
+	border: 0;
+	margin: 0;
+	padding: 0;
+}
+
+.fs-tracks li {
+	position: absolute;
+	border: 0;
+	transform: translate(-0.5rem, -50%);
+}
+
+.fs-tracks li[data-flip] {
+	transform: translate(calc(-100% + 0.5rem), -50%);
+}
+
+.fs-tracks a {
+	display: flex;
+	align-items: center;
+	gap: 0.7rem;
+	min-height: 44px;
+	padding: 0;
+	white-space: nowrap;
+}
+
+.fs-tracks li[data-flip] a {
+	flex-direction: row-reverse;
+}
+
+.fs-star {
+	position: relative;
+	flex: none;
+	width: calc(var(--d, 12) * 1px);
+	height: calc(var(--d, 12) * 1px);
+	border-radius: 50%;
+	background: var(--app-accent);
+	box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-accent) 16%, transparent), 0 0 24px 2px var(--fs-glow);
+	transition: transform var(--al-dur-2, 200ms) var(--al-ease-out, ease);
+}
+
+.fs-scroll[data-motion='on'] .fs-star::after {
+	content: '';
+	position: absolute;
+	inset: -6px;
+	border-radius: 50%;
+	border: 1px solid var(--app-accent);
+	opacity: 0;
+	animation: fs-twinkle 3.6s ease-in-out infinite;
+	animation-delay: calc(var(--i, 0) * 0.43s);
+}
+
+@keyframes fs-twinkle {
+	0%,
+	70%,
+	100% {
+		opacity: 0;
+		transform: scale(0.7);
+	}
+
+	82% {
+		opacity: 0.7;
+		transform: scale(1.35);
+	}
+}
+
+.fs-tracks strong {
+	font-size: 1.0625rem;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+
+.fs-tracks .fs-label {
+	font-size: 0.6875rem;
+}
+
+@media (hover: hover) {
+	.fs-tracks a:hover .fs-star {
+		transform: scale(1.6);
+	}
+}
+
+/* 05: the finale. */
+.fs-join {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 2rem;
+}
+
+.fs-join__state {
+	font-size: clamp(3rem, 1.4rem + 6.4vw, 8rem);
+	font-weight: 800;
+	line-height: 1;
+	letter-spacing: -0.055em;
+	text-shadow: 0 0 80px var(--fs-glow);
+}
+
+.fs-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	border-top: 0;
+}
+
+.fs-facts > div,
+.fs-facts > div + div {
+	padding: 0.85rem 1.15rem;
+	border-left: 0;
+	min-width: 9rem;
+}
+
+.fs-wordmark {
+	overflow: visible;
+	margin-top: clamp(1.5rem, 5vh, 4rem);
+	font-size: clamp(4.5rem, 24.5vw, 22rem);
+	-webkit-text-stroke: 2px color-mix(in srgb, var(--app-accent) calc(var(--wp, 1) * 100%), var(--app-hairline-strong));
+	text-shadow: 0 0 calc(var(--wp, 1) * 36px) color-mix(in srgb, var(--app-accent) calc(var(--wp, 1) * 30%), transparent);
+}
+
+/* Motion changes that the new composition needs. */
+.fs-scroll[data-motion='on'] .fs-opening__mark {
+	opacity: clamp(0, calc((0.84 - var(--mp, 0)) * 9), 1);
+}
+
+[data-field='on'].fs-scroll[data-motion='on'] .fs-letter {
+	animation-delay: calc(1250ms + var(--i) * 80ms);
+}
+
+[data-field='on'].fs-scroll[data-motion='on'] .fs-opening__line {
+	transition: opacity 600ms ease 1900ms;
+}
+
+[data-field='on'].fs-scroll[data-motion='on'] .fs-hline {
+	animation-delay: calc(1500ms + var(--i) * 140ms);
+}
+
+[data-field='on'].fs-scroll[data-motion='on'] .fs-opening__main .fs-actions,
+[data-field='on'].fs-scroll[data-motion='on'] .fs-readout > div {
+	animation-delay: calc(1900ms + var(--i, 0) * 90ms);
+}
+
+.fs-scroll[data-motion='on'] .fs-figures li {
+	opacity: var(--sp-f, 1);
+}
+
+.fs-scroll[data-motion='on'] .fs-card::after {
+	display: none;
+}
+
+@media (max-width: 699px) {
+	.fs-opening {
+		min-height: 0;
+	}
+
+	.fs-opening__rest {
+		margin-top: 1.5rem;
+	}
+
+	.fs-figures {
+		padding-block: 2.5rem;
+	}
+
+	.fs-const {
+		height: auto;
+	}
+
+	.fs-const svg {
+		display: none;
+	}
+
+	.fs-tracks {
+		position: static;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0 1rem;
+	}
+
+	.fs-tracks li,
+	.fs-tracks li[data-flip] {
+		position: static;
+		transform: none;
+	}
+
+	.fs-tracks li[data-flip] a {
+		flex-direction: row;
+	}
+
+	.fs-tracks .fs-label {
+		display: none;
+	}
+
+	.fs-board a,
+	.fs-board li:first-child a {
+		min-height: 0;
+	}
+
+	.fs-rows > li {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.fs-readout {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 699px) {
+	.fs-opening__mark {
+		font-size: 27vw;
+	}
+
+	.fs-wordmark {
+		font-size: 27vw;
 	}
 }

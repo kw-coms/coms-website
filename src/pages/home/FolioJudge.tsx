@@ -124,6 +124,7 @@ export default function FolioJudge({ auto = false }: { auto?: boolean }) {
     busy.current = true
     setArmed(true)
     dispatch({ stage: 'start' })
+    window.dispatchEvent(new CustomEvent('fs:judge', { detail: { stage: 'start' } }))
     try {
       let box: JudgeSandbox
       try {
@@ -136,7 +137,7 @@ export default function FolioJudge({ auto = false }: { auto?: boolean }) {
         setAnnounce(verdictLabel(verdict))
         return
       }
-      const verdict = await runJudge({ sandbox: box, code: codeRef.current, onEvent: (event) => { if (alive.current) dispatch(event) }, onSandboxError: resetSandbox })
+      const verdict = await runJudge({ sandbox: box, code: codeRef.current, onEvent: (event) => { if (alive.current) { dispatch(event); window.dispatchEvent(new CustomEvent('fs:judge', { detail: event })) } }, onSandboxError: resetSandbox })
       if (alive.current) setAnnounce(verdict.kind === 'wa' ? `${verdictLabel(verdict)}, 케이스 ${verdict.caseNo}` : verdictLabel(verdict))
     } finally {
       busy.current = false

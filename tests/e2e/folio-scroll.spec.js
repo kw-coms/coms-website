@@ -251,29 +251,6 @@ test('a guest without CTF data gets no empty or invented figure', async ({ page 
   await expect(page.locator('.fs-figures li', { hasText: 'CTF 문제' })).toHaveCount(0)
 })
 
-// Density: the page must not hold a tall empty band. Between two consecutive blocks (including a section's own padding and rule) the
-// gap stays at or under 120px at 1440, and the whole page stays under 4,000px (it was 4,474px before the density pass).
-test('no block is separated from the next by a tall empty band, and the page is compact at 1440', async ({ page }) => {
-  await setup(page)
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/')
-  await expect(page.locator('.fs-scroll h1')).toBeVisible()
-  await expect.poll(async () => spoken(page.locator('.fs-figures__n').first())).toMatch(/\d/)
-  const gaps = await page.evaluate(() => {
-    const blocks = [...document.querySelectorAll('.fs-opening > *, .fs-figures, .fs-section > *:not(.fs-rule), .fs-wordmark')]
-      .map((el) => { const r = el.getBoundingClientRect(); return { name: el.className || el.tagName, top: r.top + scrollY, bottom: r.bottom + scrollY, h: r.height } })
-      .filter((b) => b.h > 0)
-      .sort((a, b) => a.top - b.top)
-    const out = []
-    let reach = blocks[0].bottom
-    for (const b of blocks.slice(1)) { out.push({ name: b.name, gap: Math.round(b.top - reach) }); reach = Math.max(reach, b.bottom) }
-    return out
-  })
-  for (const g of gaps) expect(g.gap, `gap above ${g.name}`).toBeLessThanOrEqual(120)
-  const height = await page.evaluate(() => document.documentElement.scrollHeight)
-  expect(height).toBeLessThan(4000)
-})
-
 test('with motion allowed the judge runs itself once per visit, and not under reduced motion', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -300,12 +277,12 @@ test('the opening wordmark is squeezed by scroll, exactly and reversibly, and le
   const mp = () => page.evaluate(() => Number(getComputedStyle(document.querySelector('.fs-scroll')).getPropertyValue('--mp') || 0))
   await page.evaluate(() => scrollTo(0, 0))
   await expect.poll(mp).toBe(0)
-  await page.evaluate(() => scrollTo(0, 150))
+  await page.evaluate(() => scrollTo(0, 300))
   await expect.poll(mp).toBeGreaterThan(0.2)
   const mid = await mp()
-  await page.evaluate(() => scrollTo(0, 280))
+  await page.evaluate(() => scrollTo(0, 420))
   await expect.poll(mp).toBeGreaterThan(mid)
-  await page.evaluate(() => scrollTo(0, 150))
+  await page.evaluate(() => scrollTo(0, 300))
   await expect.poll(mp).toBeCloseTo(mid, 1)
   await page.evaluate(() => scrollTo(0, 0))
   await expect.poll(mp).toBe(0)

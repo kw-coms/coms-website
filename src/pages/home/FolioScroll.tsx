@@ -18,6 +18,7 @@ import { CASE_SIZES, LIVE_PROBLEM_NUMBER, STARTER } from '../study/exercises/liv
 import { projectAddressLabel, projectImageHref, safeProjectLinkUrl } from '../../utils/appProjectUrls'
 import { FOLIO_SCROLL_SECTIONS, FOUNDED_YEAR, projectMix, STATUS_LABEL, summarizeTimeline } from './folioScrollData'
 import RoomNowCard from './RoomNowCard'
+import FolioField from './FolioField'
 
 // The scroll-type home of the folio theme (folio + home layout "scenes"). One dark surface, one accent, one left edge.
 // Every block is real: the site settings, the public timeline, notices, albums and projects a visitor may read, and one
@@ -110,6 +111,37 @@ function Letters({ text }: { text: string }) {
   return <>{[...text].map((ch, i) => <span key={i} className="fs-letter" style={{ '--i': i } as React.CSSProperties}>{ch}</span>)}</>
 }
 
+const rnd = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v) }
+
+/** A small circuit drawn from the project's id: the visual of a card that has no picture. Same material as the page's lattice. */
+function CardArt({ seed }: { seed: number }) {
+  const pts = Array.from({ length: 6 }, (_, i) => [14 + i * 26 + (rnd(seed, i) - 0.5) * 12, 10 + rnd(seed, i + 9) * 44])
+  const lit = Math.floor(rnd(seed, 77) * pts.length)
+  return (
+    <svg viewBox="0 0 160 64" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <path className="fs-art__trace" d={pts.map(([x, y], i) => (i === 0 ? `M${x} ${y}` : `H${(pts[i - 1][0] + x) / 2}V${y}H${x}`)).join('')} />
+      {pts.map(([x, y], i) => (i === lit ? <g key={i}><circle className="fs-art__ring" cx={x} cy={y} r="7" /><rect className="fs-art__lit" x={x - 3} y={y - 3} width="6" height="6" /></g> : <rect key={i} className="fs-art__pad" x={x - 2} y={y - 2} width="4" height="4" />))}
+    </svg>
+  )
+}
+
+/** The study tracks as a map: every track is a star sized by its units, joined to its neighbours by traces that draw themselves. */
+function trackMap(n: number) {
+  const cols = 5
+  const pts = Array.from({ length: n }, (_, i) => {
+    const c = i % cols
+    const r = Math.floor(i / cols)
+    return { x: 6 + (c / (cols - 1)) * 80 + (rnd(i, 3) - 0.5) * 3 + (r % 2 ? 2.5 : -1), y: 12 + (r / Math.max(1, Math.ceil(n / cols) - 1)) * 76 + (rnd(i, 5) - 0.5) * 12 }
+  })
+  const lines: [number, number][] = []
+  pts.forEach((_, i) => {
+    if (i % cols < cols - 1 && i + 1 < n) lines.push([i, i + 1])
+    if (i + cols < n && rnd(i, 8) < 0.85) lines.push([i, i + cols])
+    if (i % cols < cols - 1 && i + cols + 1 < n && rnd(i, 9) < 0.3) lines.push([i, i + cols + 1])
+  })
+  return { pts, lines }
+}
+
 function Rule() {
   return <span className="fs-rule" aria-hidden="true" />
 }
@@ -193,6 +225,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
   const ctfList = Array.isArray(ctf.data) ? ctf.data : []
   const tracks = STUDIES.map((study) => ({ id: study.id, title: study.title, chapters: studyOutline[study.id]?.length ?? 0 }))
   // Each number comes from its own source; a number that is not available yet or not at all is left out of the band.
+  const map = trackMap(tracks.length)
   const figures: { key: string; value: number | null; label: string; hint: string; to: string }[] = [
     { key: 'problems', value: problems.data ?? null, label: '알고리즘 문제', hint: '브라우저에서 바로 채점', to: '/study/algorithms' },
     ...(ctfList.length ? [{ key: 'ctf', value: ctfList.length, label: 'CTF 문제', hint: `${new Set(ctfList.map((c) => c.category)).size}개 분야`, to: '/study/ctf' }] : []),
@@ -279,7 +312,11 @@ export default function FolioScroll({ member, settings, activity, recentActivity
 
   const onPointerMove = (event: React.PointerEvent) => {
     if (!motion) return
-    const card = (event.target as Element).closest<HTMLElement>('.fs-card')
+    if (event.clientY < window.innerHeight && root.current) {
+      root.current.style.setProperty('--lx', ((event.clientX / window.innerWidth - 0.5) * 2).toFixed(2))
+      root.current.style.setProperty('--ly', ((event.clientY / window.innerHeight - 0.4) * 2).toFixed(2))
+    }
+    const card = (event.target as Element).closest<HTMLElement>('.fs-card, .fs-board a, .fs-readout > div, .fs-figures a, .fs-facts > div')
     if (!card) return
     const box = card.getBoundingClientRect()
     card.style.setProperty('--mx', `${Math.round(event.clientX - box.left)}px`)
@@ -299,6 +336,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
 
   return (
     <main className="fs-scroll theme-home" ref={root} data-motion={motion ? 'on' : undefined} onPointerMove={onPointerMove}>
+      <FolioField calm={calm} />
       <div className="fs-scroll__inner">
         <header className="fs-opening">
           <p className="fs-label fs-opening__label">{settings.homeHeroTitle} / {settings.semesterLabel}</p>
@@ -410,6 +448,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
                       const href = safeProjectLinkUrl(row.linkUrl)
                       return (
                         <li key={row.id} className="fs-card" style={{ '--i': i } as React.CSSProperties}>
+                          {!image && <div className="fs-card__art"><CardArt seed={row.id} /></div>}
                           {image && <Link to={`/apps/${row.id}`} className="fs-card__img" tabIndex={-1} aria-hidden="true"><img src={image} alt="" loading="lazy" decoding="async" width={640} height={400} /></Link>}
                           <div className="fs-card__body">
                             <span className="fs-label">{row.eyebrow || row.category || '프로젝트'}</span>
@@ -463,16 +502,22 @@ export default function FolioScroll({ member, settings, activity, recentActivity
         <section {...attrs('fs-learn')} aria-labelledby="fs-learn-h">
           <Rule />
           <div className="fs-head"><p className="fs-label" aria-hidden="true"><Count to={4} run={motion && inView('fs-learn')} pad={2} /></p><h2 id="fs-learn-h" tabIndex={-1}>배울 것</h2></div>
-          <ul className="fs-tracks">
-            {tracks.map((t) => (
-              <li key={t.id}>
-                <Link to={`/study/${t.id}`}>
-                  <strong>{t.title}</strong>
-                  <span className="fs-label">{t.chapters}단원</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <div className="fs-const">
+            <svg viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              {map.lines.map(([x, y], k) => <line key={k} pathLength={1} style={{ '--k': k } as React.CSSProperties} x1={map.pts[x].x * 10} y1={map.pts[x].y * 4.2} x2={map.pts[y].x * 10} y2={map.pts[y].y * 4.2} />)}
+            </svg>
+            <ul className="fs-tracks">
+              {tracks.map((t, i) => (
+                <li key={t.id} data-flip={map.pts[i].x > 84 || undefined} style={{ left: `${map.pts[i].x}%`, top: `${map.pts[i].y}%`, '--i': i, '--d': 10 + Math.min(14, t.chapters) } as React.CSSProperties}>
+                  <Link to={`/study/${t.id}`}>
+                    <i className="fs-star" aria-hidden="true" />
+                    <strong>{t.title}</strong>
+                    <span className="fs-label">{t.chapters}단원</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
 
         <section {...attrs('fs-join')} aria-labelledby="fs-join-h">
