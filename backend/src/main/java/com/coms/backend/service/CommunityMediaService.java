@@ -384,7 +384,18 @@ class CommunityMediaService {
         if (storedName == null || preservedStoredNames.contains(storedName) || deletionArchiveService.isArchivedStoredName(storedName)) {
             return;
         }
-        AfterCommit.run(() -> storageService.delete(storedName));
+        // Asked again once committed: a post deletion that ran meanwhile may have archived this name, and the
+        // archive must keep its file. A file that could not be removed is named in the log so it can be found.
+        AfterCommit.run(() -> {
+            if (deletionArchiveService.isArchivedStoredName(storedName)) {
+                return;
+            }
+            try {
+                storageService.delete(storedName);
+            } catch (RuntimeException e) {
+                throw new IllegalStateException("Stored file left on disk: " + storedName, e);
+            }
+        });
     }
 
     /**
