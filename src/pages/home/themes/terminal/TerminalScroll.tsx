@@ -337,7 +337,7 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
     cursor.current = history.current.length
     const key = line.replace(/ -[a-zA-Z]+\b/g, '')
     if (key === 'clear') { setEntries([]); setAnnounce('화면을 지웠습니다.'); return }
-    if (key in openMap) {
+    if (Object.hasOwn(openMap, key)) {
       const to = openMap[key]
       setEntries([])
       setAnnounce(`${line}: ${STEPS[to].label} 화면으로 이동했습니다.`)

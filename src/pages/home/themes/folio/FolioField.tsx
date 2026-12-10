@@ -375,12 +375,14 @@ export default function FolioField({ calm }: { calm: boolean }) {
       },
     })
     if (!loop) return
+    // 글꼴을 기다리는 동안 언마운트되면 떼어 낸 캔버스에서 루프를 다시 켜지 않는다.
+    let dead = false
     const queueStill = loop.queueStill
     pickScene()
     Object.assign(cur, target)
     if (!still) {
       main.dataset.field = 'on'
-      const go = () => { prepareAssembly(); loop?.start() }
+      const go = () => { if (dead) return; prepareAssembly(); loop?.start() }
       if (document.fonts?.ready) void document.fonts.ready.then(() => requestAnimationFrame(go)); else go()
     } else {
       loop.queueStill()
@@ -417,6 +419,7 @@ export default function FolioField({ calm }: { calm: boolean }) {
     window.addEventListener('pointermove', onMove, { passive: true })
     window.addEventListener('fs:judge', onJudge)
     return () => {
+      dead = true
       loop?.dispose()
       delete main.dataset.field
       mo.disconnect()

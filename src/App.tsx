@@ -245,7 +245,7 @@ function App() {
       {(introPreview || (location.pathname === '/' && introStyle !== 'off')) && <IntroPlayback home={location.pathname === '/'} introStyle={introStyle} preview={introPreview} onComplete={finishIntroPreview} />}
       <ScrollToTop />
       <GlobalNavigation />
-      <div key={pageKey(location.pathname)} id="main-content" tabIndex={-1} className={`coms-page-enter${location.pathname === '/' ? '' : ' coms-inner-page'}`} style={{ '--rs-page-title': JSON.stringify(retroWindowTitle(location.pathname)) } as React.CSSProperties}>
+      <div key={pageKey(location.pathname)} id="main-content" tabIndex={-1} className={`coms-page-enter${location.pathname === '/' ? '' : ' coms-inner-page'}`} style={appearanceTheme === 'retro' ? { '--rs-page-title': JSON.stringify(retroWindowTitle(location.pathname)) } as React.CSSProperties : undefined}>
       <RouteErrorBoundary>
       <Routes location={location}>
         <Route path="/" element={<HomeView />} />
