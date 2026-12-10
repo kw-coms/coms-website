@@ -158,15 +158,8 @@ test.describe('desktop popover', () => {
     const choose = (name) => dialog(page).getByRole('radiogroup', { name: '사이트 테마' }).getByRole('radio', { name, exact: true }).click()
     const bounds = (locator) => locator.evaluate((element) => element.getBoundingClientRect().toJSON())
 
-    await choose('터미널')
-    await expect(marker('terminal')).toBeVisible()
-    await expect(marker('retro')).toBeHidden()
-    await expect(opening.locator('.home-mode-terminal-output')).toBeVisible()
-    expect((await bounds(wordmark)).x).toBeLessThan((await bounds(graphic)).x)
+    // 터미널은 자기 스크롤 홈이 있어 이 장면 레이아웃을 쓰지 않는다 (terminal-scroll.spec.js가 검증).
     const intro = opening.getByRole('button', { name: '동아리 소개', exact: true })
-    const apply = opening.getByRole('button', { name: '지원하기', exact: true })
-    expect((await bounds(intro)).bottom).toBeLessThanOrEqual((await bounds(apply)).top)
-
     await choose('레트로')
     await expect(marker('retro')).toBeVisible()
     await expect(opening.locator('.home-mode-terminal-output')).toBeHidden()
