@@ -378,6 +378,263 @@
 		overflow: hidden;
 	}
 
+	& .pj.ctf-problem::after {
+		content: ' ctf #' attr(data-pid) '  |  ' attr(data-lang) ' ';
+	}
+
 	& .judge-badge::before { content: '['; opacity: 0.7; }
 	& .judge-badge::after { content: ']'; opacity: 0.7; }
+
+	/* Square everything that still asks for a corner (utility radii bypass the tokens); avatars and dots stay round. */
+	& main [class*='rounded-']:not([class*='rounded-full']) {
+		border-radius: 0;
+	}
+
+	/* (h) Profile: whoami for the cover, finger for the card, ps-style numbers, sections as cat. */
+	& .member-hero-cover[data-art-key='bg:plain'] {
+		position: relative;
+		height: 3.5rem !important;
+		background:
+			repeating-linear-gradient(180deg, transparent 0 3px, color-mix(in srgb, var(--app-accent) 7%, transparent) 3px 4px),
+			var(--app-surface-soft) !important;
+		border-bottom: 1px dashed var(--term-rule);
+	}
+
+	& .member-hero-cover[data-art-key='bg:plain'] > * {
+		display: none;
+	}
+
+	& .member-hero-cover[data-art-key='bg:plain']::before {
+		content: '$ whoami';
+		position: absolute;
+		left: 6.25rem;
+		bottom: 0.55rem;
+		font: 700 0.82rem var(--term-mono);
+		color: var(--app-accent-text);
+	}
+
+	& .member-hero {
+		border-color: var(--term-rule);
+	}
+
+	& .member-hero :is(p, ul)[aria-label='관심 분야']::before,
+	& .member-hero ul[aria-label='링크']::before {
+		font: 700 0.78rem var(--term-mono);
+		color: var(--app-subtle);
+		align-self: center;
+		margin-right: 0.5rem;
+	}
+
+	& .member-hero ul[aria-label='관심 분야']::before { content: 'interests:'; }
+	& .member-hero ul[aria-label='링크']::before { content: 'links:'; }
+	& .member-hero ul[aria-label='대표 배지']::before { content: 'badges:'; font: 700 0.78rem var(--term-mono); color: var(--app-subtle); margin-right: 0.5rem; align-self: center; }
+
+	& .member-hero .max-w-prose::before {
+		content: 'plan: ';
+	}
+
+	& .member-hero :is(.max-w-prose)::before {
+		font: 700 0.78rem var(--term-mono);
+		color: var(--app-subtle);
+	}
+
+	& .member-hero-cover[data-art-key='bg:plain'] + div .-mt-10 {
+		margin-top: 0.9rem;
+	}
+
+	& .member-hero .page-crumb::before {
+		content: 'coms@kw:~$ finger ' attr(data-path);
+	}
+
+	& .member-hero p.whitespace-pre-line::before {
+		content: 'bio: ';
+	}
+
+	& .member-profile dl[aria-label='활동 요약']::before {
+		content: '$ wc -l activity';
+		grid-column: 1 / -1;
+		padding: 0.4rem 0.75rem;
+		border-bottom: 1px dashed var(--term-rule);
+		font: 700 0.78rem var(--term-mono);
+		color: var(--app-accent-text);
+	}
+
+	& .member-profile dl[aria-label='활동 요약'] {
+		border-color: var(--term-rule);
+	}
+
+	& .member-profile section[aria-label] > :is(header, div) h2 > svg {
+		display: none;
+	}
+
+	& .member-profile section[aria-label] > :is(header, div) h2::before {
+		content: '$ cat ';
+		color: var(--app-accent-text);
+		font-family: var(--term-mono);
+	}
+
+	/* (c) Cards: a directory listing / tree, not a grid of rounded tiles. */
+	& .study-groups-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0;
+	}
+
+	& .study-group-card {
+		position: relative;
+		display: grid;
+		gap: 0.15rem;
+		padding: 0.7rem 0.75rem 0.7rem 3rem;
+		border: 0;
+		border-bottom: 1px dashed var(--term-rule);
+		background: transparent;
+		box-shadow: none;
+	}
+
+	& .study-group-card::before {
+		content: '\251C\2500\2500';
+		position: absolute;
+		left: 0.5rem;
+		top: 0.7rem;
+		font: 700 0.9rem var(--term-mono);
+		color: var(--app-subtle);
+	}
+
+	& .study-group-card:last-child::before {
+		content: '\2514\2500\2500';
+	}
+
+	& .study-group-card .study-group-state {
+		justify-self: start;
+		padding: 0;
+		background: none;
+		color: var(--app-accent-text);
+		font-family: var(--term-mono);
+	}
+
+	& .study-group-card strong::after {
+		content: '/';
+		color: var(--app-accent-text);
+	}
+
+	& .study-group-card:is(:hover, :focus-visible) {
+		background: var(--app-accent);
+		color: var(--app-bg);
+	}
+
+	& .study-group-card:is(:hover, :focus-visible) :is(strong, span) {
+		color: var(--app-bg);
+	}
+
+	& .app-card-title::after {
+		content: '/';
+		color: var(--app-accent-text);
+	}
+
+	& .app-card-eyebrow {
+		font-family: var(--term-mono);
+		text-transform: lowercase;
+	}
+
+	/* (a) Calendar as cal: the month board, then the day's events listed under it. */
+	& .cal-layout:has(.cal-panel) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	& .cal-board {
+		border-radius: 0;
+		border-color: var(--term-rule);
+	}
+
+	& .cal-board::before {
+		content: '$ cal';
+		display: block;
+		padding: 0.5rem 0.75rem;
+		border-bottom: 1px dashed var(--term-rule);
+		font: 700 0.82rem var(--term-mono);
+		color: var(--app-accent-text);
+	}
+
+	& .cal-weekdays span {
+		font-family: var(--term-mono);
+		text-transform: uppercase;
+		letter-spacing: 0.1em;
+		color: var(--app-subtle);
+	}
+
+	& .cal-day {
+		font-family: var(--term-mono);
+		border-radius: 0;
+	}
+
+	& .cal-day-today .cal-day-number {
+		background: var(--app-accent);
+		color: var(--app-bg);
+		border-radius: 0;
+	}
+
+	& .cal-event {
+		border-radius: 0;
+		border-left: 0;
+		background: transparent;
+		font-family: var(--term-mono);
+		font-size: 0.75rem;
+		color: var(--app-accent-text);
+	}
+
+	& .cal-event::before {
+		content: '> ';
+		opacity: 0.7;
+	}
+
+	& .cal-event-range:not(.cal-event-range-start, .cal-event-range-single)::before {
+		content: none;
+	}
+
+	& .cal-panel {
+		border-radius: 0;
+		border-color: var(--term-rule);
+	}
+
+	& .cal-panel::before {
+		content: '$ cat events';
+		display: block;
+		margin-bottom: 0.75rem;
+		font: 700 0.82rem var(--term-mono);
+		color: var(--app-accent-text);
+	}
+
+	/* (h) Dialogs: the title sits in the top border like a TUI box. */
+	& .coms-confirm-card {
+		position: relative;
+		border-top-width: 1px !important;
+		border: 1px solid var(--app-accent);
+		overflow: visible;
+	}
+
+	& .coms-confirm-title {
+		position: absolute;
+		top: -0.8em;
+		left: 1rem;
+		margin: 0;
+		padding: 0 0.5rem;
+		background: var(--app-surface);
+		font: 700 0.8rem var(--term-mono);
+		color: var(--app-accent-text);
+	}
+
+	& .coms-confirm-card:not(:has(.coms-confirm-title))::before {
+		content: attr(aria-label);
+		position: absolute;
+		top: -0.8em;
+		left: 1rem;
+		max-width: calc(100% - 2rem);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		padding: 0 0.5rem;
+		background: var(--app-surface);
+		font: 700 0.8rem var(--term-mono);
+		color: var(--app-accent-text);
+	}
 }
