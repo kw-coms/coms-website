@@ -6,7 +6,9 @@ const RESEND_COOLDOWN_SECONDS = 60
 export function EmailVerifyStep({ studentId, email, onDone }: {
   studentId?: string | null
   email?: string
-  onDone: () => void
+  // awaitingApproval: the email is verified but the roster row has no email, so the account waits
+  // for the 회장 to approve it.
+  onDone: (result: { awaitingApproval?: boolean }) => void
 }) {
   const [code, setCode] = useState('')
   const [verifying, setVerifying] = useState(false)
@@ -55,8 +57,8 @@ export function EmailVerifyStep({ studentId, email, onDone }: {
     setVerifying(true)
     setError('')
     try {
-      await confirmSignupEmailVerification(studentId || null, code.trim(), email)
-      onDone()
+      const result = await confirmSignupEmailVerification(studentId || null, code.trim(), email)
+      onDone(result ?? {})
     } catch (err) {
       setError(err.message || '인증코드가 올바르지 않습니다.')
     } finally {

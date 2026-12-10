@@ -1,6 +1,6 @@
 import PageHeading from '../components/PageHeading'
 import { useState } from 'react'
-import { CheckCircle2, Mail, Send, UserRound } from 'lucide-react'
+import { CheckCircle2, Hourglass, Mail, Send, UserRound } from 'lucide-react'
 import { signupUser } from '../services/authApi'
 import { EmailVerifyStep } from '../components/EmailVerifyStep'
 import { PASSWORD_PATTERN, PASSWORD_TOO_LONG_MESSAGE, isPasswordTooLong } from '../utils/passwordPolicy'
@@ -291,9 +291,11 @@ export default function Signup({ onBack }: { onBack: () => void }) {
     ? '이메일 인증을 완료하면 계정이 생성됩니다.'
     : step === 'done'
       ? '인증이 완료되어 계정이 생성되었습니다.'
-      : isGraduateSignup
-        ? '졸업생 명부 인증 정보를 확인한 뒤 이메일 인증으로 계정을 생성합니다.'
-        : "COM's 명부 정보를 확인한 뒤 이메일 인증으로 계정을 생성합니다."
+      : step === 'awaiting'
+        ? '이메일 인증이 끝났고, 운영진 확인을 기다리고 있습니다.'
+        : isGraduateSignup
+          ? '졸업생 명부 인증 정보를 확인한 뒤 이메일 인증으로 계정을 생성합니다.'
+          : "COM's 명부 정보를 확인한 뒤 이메일 인증으로 계정을 생성합니다."
 
   return (
     <div className="w-full min-w-0 space-y-4 text-[var(--app-text)]">
@@ -461,7 +463,7 @@ export default function Signup({ onBack }: { onBack: () => void }) {
               <EmailVerifyStep
                 studentId={signedUpStudentId}
                 email={signedUpEmail}
-                onDone={() => setStep('done')}
+                onDone={(result) => setStep(result.awaitingApproval ? 'awaiting' : 'done')}
               />
               {/* The form keeps its values, and submitting it again replaces the pending signup and
                   mails a fresh code. That is the way to correct a mistyped address. The server only
@@ -478,6 +480,26 @@ export default function Signup({ onBack }: { onBack: () => void }) {
                   가입 정보 수정 후 다시 제출
                 </button>
               </p>
+            </div>
+          )}
+
+          {step === 'awaiting' && (
+            <div className="space-y-5 text-center" role="status">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]">
+                <Hourglass size={30} />
+              </div>
+              <p className="text-base font-semibold text-[var(--app-accent-text)]">이메일 인증이 끝났고, 운영진 확인을 기다리고 있습니다.</p>
+              <div className="space-y-2 text-left text-sm leading-6 text-[var(--app-muted)]">
+                <p>명부에 등록된 이메일이 없어서, 운영진이 명부와 가입 정보를 맞춰 본 뒤 계정을 열어 드립니다. 확인이 끝나면 가입한 이메일로 알려 드리고, 그때부터 로그인할 수 있습니다.</p>
+                <p>그동안 동아리 소개와 활동 같은 공개 페이지는 로그인 없이 볼 수 있습니다. 며칠이 지나도 소식이 없으면 운영진에게 이름과 학번을 알려 주세요.</p>
+              </div>
+              <button
+                type="button"
+                onClick={onBack}
+                className="apple-action-secondary inline-flex w-full items-center justify-center px-4 py-3 text-base"
+              >
+                로그인 화면으로 돌아가기
+              </button>
             </div>
           )}
 
@@ -522,7 +544,7 @@ export default function Signup({ onBack }: { onBack: () => void }) {
             </div>
 
             <p className="text-xs leading-5 text-[var(--app-subtle)]">
-              이메일 인증 전에는 계정이 생성되지 않아 로그인할 수 없습니다. 인증코드를 확인하면 계정이 생성되고 로그인할 수 있습니다.
+              이메일 인증 전에는 계정이 생성되지 않아 로그인할 수 없습니다. 인증코드를 확인하면 계정이 생성되고 로그인할 수 있습니다. 명부에 이메일이 등록되어 있지 않으면 운영진이 본인인지 확인한 뒤 계정이 생성됩니다.
             </p>
           </aside>
         </div>
