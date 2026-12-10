@@ -1,0 +1,237 @@
+package com.coms.backend.service;
+
+import com.coms.backend.domain.BackupMailState;
+import com.coms.backend.repository.BackupMailStateRepository;
+import jakarta.annotation.PostConstruct;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+
+import java.io.IOException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.security.MessageDigest;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.HexFormat;
+
+/**
+ * Mails the newest daily database dump, encrypted, to an address the owner configures, so a copy
+ * survives the loss of the server's disk. Off unless both {@code COMS_BACKUP_MAIL_TO} and
+ * {@code COMS_BACKUP_MAIL_PASSPHRASE} (20+ characters) are set; an unencrypted dump is never sent.
+ *
+ * <p>The dump holds members' names, student numbers, phone numbers and password hashes, so the
+ * passphrase and the full recipient address never reach the logs.
+ */
+@Service
+public class BackupMailJob {
+
+    private static final Logger log = LoggerFactory.getLogger(BackupMailJob.class);
+    static final int MIN_PASSPHRASE_LENGTH = 20;
+    static final long MIN_DUMP_BYTES = 1024;
+    static final Duration MAX_DUMP_AGE = Duration.ofHours(36);
+    static final Duration STALE_AFTER = Duration.ofDays(3);
+    private static final String SENDER_NAME = "KW COM's";
+
+    private final BackupMailStateRepository stateRepository;
+    private final JavaMailSender mailSender;
+    private final Clock clock;
+    private final boolean mailEnabled;
+    private final String from;
+    private final String to;
+    private final String passphrase;
+    private final Path dir;
+    private final long maxBytes;
+    private final boolean active;
+
+    public BackupMailJob(BackupMailStateRepository stateRepository, JavaMailSender mailSender, Clock clock,
+                         @Value("${mail.enabled:false}") boolean mailEnabled,
+                         @Value("${mail.from:no-reply@coms.kw.ac.kr}") String from,
+                         @Value("${coms.backup-mail.to:}") String to,
+                         @Value("${coms.backup-mail.passphrase:}") String passphrase,
+                         @Value("${coms.backup-mail.dir:/coms-backups}") String dir,
+                         @Value("${coms.backup-mail.max-bytes:20971520}") long maxBytes) {
+        this.stateRepository = stateRepository;
+        this.mailSender = mailSender;
+        this.clock = clock;
+        this.mailEnabled = mailEnabled;
+        this.from = from;
+        this.to = to == null ? "" : to.trim();
+        this.passphrase = passphrase == null ? "" : passphrase.trim();
+        this.dir = Path.of(dir);
+        this.maxBytes = maxBytes;
+        this.active = decideActive();
+    }
+
+    private boolean decideActive() {
+        boolean hasTo = !to.isEmpty();
+        boolean hasPass = !passphrase.isEmpty();
+        if (!hasTo && !hasPass) {
+            return false; // not configured: stay quiet
+        }
+        if (hasTo != hasPass) {
+            log.warn("Backup mail is off: set both COMS_BACKUP_MAIL_TO and COMS_BACKUP_MAIL_PASSPHRASE (only {} is set).",
+                    hasTo ? "the recipient" : "the passphrase");
+            return false;
+        }
+        if (passphrase.length() < MIN_PASSPHRASE_LENGTH) {
+            log.warn("Backup mail is off: COMS_BACKUP_MAIL_PASSPHRASE must be at least {} characters.", MIN_PASSPHRASE_LENGTH);
+            return false;
+        }
+        if (!mailEnabled) {
+            log.warn("Backup mail is off: MAIL_ENABLED is false, so no mail can be sent.");
+            return false;
+        }
+        return true;
+    }
+
+    @PostConstruct
+    void logStartup() {
+        if (active) {
+            log.info("Backup mail enabled: newest daily dump goes encrypted to {} once a day.", mask(to));
+        }
+    }
+
+    boolean isActive() { return active; }
+
+    /** Daily, after the dump is normally written. Never throws: a failure waits for the next run. */
+    @Scheduled(cron = "${coms.backup-mail.cron:0 30 7 * * *}", zone = "Asia/Seoul")
+    public synchronized void run() {
+        if (!active) {
+            return;
+        }
+        try {
+            runOnce();
+        } catch (Exception e) {
+            log.warn("Backup mail run failed, will retry next run: {}", describe(e));
+        }
+    }
+
+    private void runOnce() throws Exception {
+        LocalDateTime now = LocalDateTime.now(clock);
+        BackupMailState state = stateRepository.findById(BackupMailState.SINGLETON_ID)
+                .orElseGet(() -> stateRepository.save(new BackupMailState(now)));
+
+        Path file = newestEligible();
+        if (file != null && !file.getFileName().toString().equals(state.getLastSentFile())) {
+            send(file, state, now);
+            return;
+        }
+        notifyIfStale(state, now);
+    }
+
+    /** Newest regular (not symlink) daily dump, written within 36 hours, at least 1 KB. */
+    private Path newestEligible() throws IOException {
+        if (!Files.isDirectory(dir)) {
+            log.warn("Backup mail: backup directory {} is not mounted.", dir);
+            return null;
+        }
+        Instant oldest = clock.instant().minus(MAX_DUMP_AGE);
+        Path best = null;
+        Instant bestTime = null;
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir, "daily-*.dump")) {
+            for (Path p : stream) {
+                BasicFileAttributes a = Files.readAttributes(p, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+                Instant modified = a.lastModifiedTime().toInstant();
+                if (!a.isRegularFile() || a.size() < MIN_DUMP_BYTES || modified.isBefore(oldest)) {
+                    continue;
+                }
+                if (bestTime == null || modified.isAfter(bestTime)) {
+                    best = p;
+                    bestTime = modified;
+                }
+            }
+        }
+        return best;
+    }
+
+    private void send(Path file, BackupMailState state, LocalDateTime now) throws Exception {
+        String name = file.getFileName().toString();
+        long size = Files.size(file);
+        if (size > maxBytes) {
+            log.warn("Backup mail: {} is {} bytes, over the {} byte limit; sending a notice instead.", name, size, maxBytes);
+            deliver("[COM's] DB 백업이 너무 커서 메일로 보내지 못했습니다",
+                    "서버의 최신 DB 백업 " + name + " (" + size + " 바이트)이 메일로 보낼 수 있는 크기("
+                            + maxBytes + " 바이트)를 넘어 첨부하지 못했습니다.\n"
+                            + "서버의 coms-backups 폴더에서 직접 복사해 두세요.\n", null, null);
+        } else {
+            byte[] plain = Files.readAllBytes(file);
+            String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(plain));
+            byte[] enc = OpensslCompatibleCrypto.encrypt(plain, passphrase);
+            String encName = name + ".enc";
+            deliver("[COM's] DB 백업 " + name,
+                    "오늘의 DB 백업을 암호화해 첨부했습니다.\n\n"
+                            + "파일 이름: " + name + "\n"
+                            + "크기: " + size + " 바이트\n"
+                            + "원본 SHA-256: " + sha + "\n\n"
+                            + "복호화 (비밀번호는 서버의 환경 파일(.env)에 있고 이 메일에는 없습니다):\n"
+                            + "openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -in " + encName
+                            + " -out " + name + "\n\n"
+                            + "복호화한 뒤 shasum -a 256 " + name + " 값이 위 SHA-256과 같은지 꼭 확인하세요. "
+                            + "다르면 파일이 바뀐 것이니 쓰지 마세요.\n"
+                            + "복원 방법은 docs/operations/backup-and-rollback.md를 보세요. "
+                            + "업로드 파일은 이 메일에 들어 있지 않습니다.\n",
+                    encName, enc);
+        }
+        // Send first, record second. If the record fails (or the JVM dies between the two) the same
+        // file is mailed again on the next run: a duplicate is harmless, a backup that is never sent is not.
+        state.markSent(name, now);
+        stateRepository.save(state);
+        log.info("Backup mail: handled {} ({} bytes) for {}.", name, size, mask(to));
+    }
+
+    private void notifyIfStale(BackupMailState state, LocalDateTime now) throws Exception {
+        LocalDateTime base = state.getLastSentAt() != null ? state.getLastSentAt() : state.getCreatedAt();
+        LocalDate today = now.toLocalDate();
+        if (now.isBefore(base.plus(STALE_AFTER)) || today.equals(state.getLastStaleNoticeDate())) {
+            return;
+        }
+        log.warn("Backup mail: no new backup mailed since {}.", base);
+        deliver("[COM's] DB 백업 메일이 3일 넘게 없습니다",
+                "마지막으로 백업을 보낸 때: " + base + "\n"
+                        + "서버에서 매일 백업이 만들어지지 않고 있을 수 있습니다. "
+                        + "db-backup 서비스와 coms-backups 폴더를 확인하세요.\n", null, null);
+        state.markStaleNotice(today);
+        stateRepository.save(state);
+    }
+
+    private void deliver(String subject, String text, String attachmentName, byte[] attachment) throws Exception {
+        MimeMessage message = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(message, attachment != null, "UTF-8");
+        helper.setFrom(new InternetAddress(from, SENDER_NAME, "UTF-8"));
+        helper.setTo(to);
+        helper.setSubject(subject);
+        helper.setText(text, false);
+        if (attachment != null) {
+            helper.addAttachment(attachmentName, new ByteArrayResource(attachment), "application/octet-stream");
+        }
+        mailSender.send(message);
+    }
+
+    /** Exception class plus message with the recipient and passphrase removed (SMTP errors echo addresses). */
+    private String describe(Exception e) {
+        String msg = String.valueOf(e.getMessage()).replace(to, mask(to)).replace(passphrase, "***");
+        return e.getClass().getSimpleName() + ": " + msg;
+    }
+
+    private static String mask(String email) {
+        int at = email.indexOf('@');
+        if (at <= 0) {
+            return "***";
+        }
+        return email.substring(0, Math.min(3, at)) + "***" + email.substring(at);
+    }
+}
