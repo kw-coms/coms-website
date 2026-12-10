@@ -54,7 +54,7 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
   const { recruit, periodIsDefault, cohortState } = useRecruit(settings)
   const calm = useCalm()
   const wide = useWide()
-  const { ctf, projects, rollGo, latestNotice, covers, summary, allProjects, mix, ctfList, tracks, problemCount } = useHomeData()
+  const { blocks, ctf, projects, rollGo, latestNotice, covers, summary, allProjects, mix, ctfList, tracks, problemCount } = useHomeData()
   const projectRows = allProjects.slice(0, wide ? 3 : 2)
   const liveRows = summary.rows.filter((row) => row.status === 'live')
   const nextText = activity ? `${activity.title} · ${activity.live ? '진행 중' : activity.days === 0 ? '오늘' : `D-${activity.days}`}` : ''
@@ -247,9 +247,9 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
   }
   /** Keyboard focus that lands in a station brings the view there. */
   const onStationFocus = (event: React.FocusEvent) => {
-    const st = (event.target as Element).closest<HTMLElement>('[data-st]')
+    const st = (event.target as Element).closest<HTMLElement>('[data-st], [data-near]')
     if (!st) return
-    const i = Number(st.dataset.st)
+    const i = Number(st.dataset.st ?? st.dataset.near)
     if (i !== activeRef.current) goToStation(i)
   }
 
@@ -493,7 +493,53 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
     </section>
   )
 
-  const stations = <>{doorEl}{nowEl}{termEl}{worksEl}{tryEl}{learnEl}{joinEl}</>
+  // Optional things in the room (shown only when the kit has data for them; otherwise the object is not in the room at all).
+  const { cohorts, hackathon, records, notices: noteRows, albums: albumBlock, sponsors } = blocks
+  const nearNum = (n: number) => ({ 'data-near': n }) as const
+  const plaqueEl = cohorts && (
+    <Link className="rm-thing rm-thing--plaque" to={cohorts.to} {...nearNum(0)} style={at({ x: 1336, y: 552, w: 184 })}>
+      <b>{cohorts.founded} 창립</b>
+      <span>{cohorts.oldest}기–{cohorts.newest}기</span>
+      <span>{cohorts.generations}개 기수</span>
+      <span>부원 {cohorts.members}명</span>
+    </Link>
+  )
+  const stringEl = albumBlock && (
+    <div className="rm-thing rm-thing--string" role="group" aria-label="동아리 사진" {...nearNum(0)} style={at({ x: 180, y: 70, w: 700 })}>
+      {albumBlock.photos.slice(0, stage ? 5 : 6).map((photo, i) => (
+        <Link key={photo.photoId} to={photo.to} className="rm-polaroid" style={{ '--i': i } as React.CSSProperties}>
+          <img src={photoUrl(photo.photoId, 'thumb')} alt="" loading="lazy" decoding="async" width={160} height={120} />
+          <span>{photo.title}</span>
+        </Link>
+      ))}
+    </div>
+  )
+  const posterEl = hackathon && (
+    <Link className="rm-thing rm-thing--poster" to={hackathon.to} {...nearNum(1)} style={at({ x: 2612, y: 250, w: 138 })}>
+      <small>해커톤</small>
+      <strong>{hackathon.title}</strong>
+      {hackathon.state && <em>{hackathon.state}</em>}
+    </Link>
+  )
+  const notesEl = noteRows && (
+    <ul className="rm-thing rm-thing--notes" aria-label="공지" {...nearNum(1)} style={at({ x: 1664, y: 232, w: 140 })}>
+      {noteRows.map((n) => <li key={n.id}><Link to={n.to}><strong>{n.title}</strong>{n.date && <small>{shortDate(n.date)}</small>}</Link></li>)}
+    </ul>
+  )
+  const shelfEl = records && (
+    <div className="rm-thing rm-thing--shelf" {...nearNum(6)} style={at({ x: 8200, y: 250, w: 180 })}>
+      <p>기록 {records.total}건</p>
+      <ul>{records.latest.map((r) => <li key={r.id}><Link to={records.to}><strong>{r.title}</strong>{r.date && <small>{shortDate(r.date)}</small>}</Link></li>)}</ul>
+    </div>
+  )
+  const thanksEl = sponsors && (
+    <div className="rm-thing rm-thing--thanks" {...nearNum(6)} style={at({ x: 8420, y: 692, w: 300 })}>
+      <Link to={sponsors.to}>후원해 주신 {sponsors.count}곳, 고맙습니다</Link>
+      <ul>{sponsors.sponsors.slice(0, 4).map((sp) => <li key={sp.name}>{sp.href ? <a href={sp.href} rel="noopener noreferrer" target="_blank">{sp.name}</a> : sp.name}</li>)}</ul>
+    </div>
+  )
+
+  const stations = <>{doorEl}{plaqueEl}{stringEl}{nowEl}{posterEl}{notesEl}{termEl}{worksEl}{tryEl}{learnEl}{shelfEl}{thanksEl}{joinEl}</>
 
   return (
     <main className="rm-scroll theme-home" ref={root} data-motion={motion ? 'on' : undefined} data-stage={stage ? 'on' : undefined} data-station={STATIONS[active].id} onPointerMove={onPointerMove}>
@@ -521,8 +567,8 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
         </div>
       ) : (
         <div className="rm-inner">
-          {doorEl}
-          {nowEl}{termEl}{worksEl}{tryEl}{learnEl}{joinEl}
+          {doorEl}{plaqueEl}{stringEl}
+          {nowEl}{posterEl}{notesEl}{termEl}{worksEl}{tryEl}{learnEl}{shelfEl}{thanksEl}{joinEl}
           <p className="rm-wordmark" aria-hidden="true">COM’s</p>
         </div>
       )}
