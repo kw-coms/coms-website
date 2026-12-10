@@ -209,14 +209,17 @@ export default function AskWidget() {
       const button = trigger.getBoundingClientRect()
       const topButton = document.querySelector('.coms-to-top.is-visible')
       const keyboardOpen = keyboardInset > 120
-      const stackHeight = topButton && !keyboardOpen ? topButton.getBoundingClientRect().height + 12 : 0
+      // On phones the two buttons share one slot side by side (ask.css); wider screens stack them.
+      const narrow = window.innerWidth < 768
+      const stackHeight = topButton && !keyboardOpen && !narrow ? topButton.getBoundingClientRect().height + 12 : 0
+      const left = narrow && topButton ? Math.min(button.left, topButton.getBoundingClientRect().left) : button.left
       const obstacles = [...document.querySelectorAll(ASK_OBSTACLE_SELECTOR)]
         .filter((element) => {
           const style = getComputedStyle(element)
           return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0
         })
         .map((element) => element.getBoundingClientRect())
-        .filter((box) => box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < window.innerHeight && button.left < box.right && button.right > box.left)
+        .filter((box) => box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < window.innerHeight && left < box.right && button.right > box.left)
         .sort((a, b) => b.bottom - a.bottom)
       let top = button.top
       for (const obstacle of obstacles) {
@@ -242,6 +245,15 @@ export default function AskWidget() {
       if (frame) return
       frame = requestAnimationFrame(() => { frame = 0; measure() })
     }
+    // On phones the button steps aside while the page moves and returns shortly after it stops.
+    let settle = 0
+    const onScrolling = () => {
+      const trigger = triggerRef.current
+      if (!trigger || window.innerWidth >= 768) return
+      trigger.dataset.scrolling = 'true'
+      window.clearTimeout(settle)
+      settle = window.setTimeout(() => { delete trigger.dataset.scrolling }, 600)
+    }
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(positionTrigger)
     const onObstacles = () => {
       resize?.disconnect()
@@ -253,6 +265,7 @@ export default function AskWidget() {
     }
     window.addEventListener(ASK_OBSTACLES_EVENT, onObstacles)
     window.addEventListener('scroll', positionTrigger, { passive: true })
+    window.addEventListener('scroll', onScrolling, { passive: true })
     window.addEventListener('resize', positionTrigger)
     viewport?.addEventListener('resize', positionTrigger)
     viewport?.addEventListener('scroll', positionTrigger)
@@ -260,6 +273,8 @@ export default function AskWidget() {
     onObstacles()
     return () => {
       if (frame) cancelAnimationFrame(frame)
+      window.clearTimeout(settle)
+      window.removeEventListener('scroll', onScrolling)
       resize?.disconnect()
       window.removeEventListener(ASK_OBSTACLES_EVENT, onObstacles)
       document.documentElement.style.removeProperty('--coms-ask-bottom')

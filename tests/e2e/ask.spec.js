@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mockOptionalApis, signInHint } from './visualSupport.js'
+import { asMember, mockOptionalApis, signInHint } from './visualSupport.js'
 import { defaultSiteSettings } from '../../src/services/siteSettingsApi'
 
 test.use({ serviceWorkers: 'block' })
@@ -532,4 +532,113 @@ test('launcher clears footer controls that move up without scroll or resize', as
   const controlsBox = await page.locator('.appearance-actions').boundingBox()
   expect(controlsBox.y, 'the footer controls are now on the first screen').toBeLessThan(844)
   await expectClearRightCorner(page, 390)
+})
+
+// ---- Phone width: the launcher never covers content (re-audit B1) ----------------------------
+test.describe('ask button on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  // At phone width the floating "질문하기" button must never sit over something the visitor can tap, must
+  // share one slot with "맨 위로", and must step aside while the page moves.
+
+  const ASK_TAPPABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, label, summary, [role="button"], [tabindex]:not([tabindex="-1"])'
+
+  async function prepareMobileAsk(page) {
+    await page.addInitScript(() => {
+      localStorage.setItem('coms.tour.guest.seen:v1', '1')
+      localStorage.setItem('coms.tour.member.seen:v1', '1')
+      sessionStorage.setItem('coms.intro.played:v1', '1')
+    })
+    await mockOptionalApis(page)
+    await page.route('**/api/site-settings', (route) => route.fulfill({ json: { askEnabled: true } }))
+    await page.route('**/api/notifications**', (route) => route.fulfill({ json: [] }))
+  }
+
+  const settleAsk = (page) => page.evaluate(() => new Promise((resolve) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(resolve)), 400)))
+
+  // Tappable elements the button covers, as seen by a real tap: an element counts when it is the thing
+  // found at a point inside the button's box.
+  const coveredByAsk = (page) => page.evaluate((selector) => {
+    const trigger = document.querySelector('.coms-ask-trigger')
+    const box = trigger.getBoundingClientRect()
+    const hits = new Set()
+    for (const x of [box.left + 2, box.left + box.width / 2, box.right - 2]) {
+      for (const y of [box.top + 2, box.top + box.height / 2, box.bottom - 2]) {
+        for (const node of document.elementsFromPoint(x, y)) {
+          if (node === trigger || trigger.contains(node)) continue
+          if (node.closest(selector) && !node.closest('.coms-ask-root')) hits.add(node.closest(selector).outerHTML.slice(0, 80))
+        }
+      }
+    }
+    const top = document.querySelector('.coms-to-top.is-visible')
+    const sharing = top ? top.getBoundingClientRect() : null
+    return { hits: [...hits], stacksWithTop: Boolean(sharing && box.left < sharing.right && box.right > sharing.left && box.top < sharing.bottom && box.bottom > sharing.top) }
+  }, ASK_TAPPABLE)
+
+  const boardPost = (index) => ({
+    id: index + 1, title: `모바일 게시글 ${index + 1}`, content: '본문', category: 'GENERAL', authorName: '작성자', authorDisplayName: '작성자',
+    authorStudentId: '2025123456', authorAdmin: false, createdAt: '2026-06-21T12:00:00', updatedAt: '2026-06-21T12:00:00',
+    viewCount: 3, upvoteCount: 0, downvoteCount: 0, commentCount: 0, pinned: false, imageInfos: [], videoInfos: [], fileInfos: [],
+  })
+
+  for (const [name, path, ready] of [
+    ['community list', '/community', (page) => page.getByText('모바일 게시글 1', { exact: true }).first()],
+    ['booking page', '/booking', (page) => page.getByRole('heading', { name: '예약·대여', level: 1 })],
+  ]) {
+    test(`the ask button covers nothing tappable at the bottom of the ${name}`, async ({ page }) => {
+      await prepareMobileAsk(page)
+      await asMember(page)
+      await page.route('**/api/community/posts{,?*}', (route) => route.fulfill({ json: Array.from({ length: 30 }, (_, i) => boardPost(i)) }))
+      await page.route('**/api/room-bookings?**', (route) => route.fulfill({ json: { bookings: [], blocks: [], canBook: true } }))
+      await page.route('**/api/room-bookings/pending', (route) => route.fulfill({ json: [] }))
+      await page.route('**/api/equipment**', (route) => route.fulfill({ json: [] }))
+      await page.goto(path)
+      await expect(ready(page)).toBeVisible()
+      await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+      await settleAsk(page)
+      await expect(page.locator('.coms-to-top.is-visible')).toBeVisible()
+      const trigger = page.locator('.coms-ask-trigger')
+      await expect(trigger).toBeVisible()
+      const box = await trigger.boundingBox()
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.height).toBeGreaterThanOrEqual(44)
+      await expect(trigger.locator('span')).toBeHidden()
+      await expect(trigger).toHaveAccessibleName('질문하기')
+      const { hits, stacksWithTop } = await coveredByAsk(page)
+      expect(hits, 'tappable things under the button').toEqual([])
+      expect(stacksWithTop, 'the back-to-top button shares the slot instead of stacking').toBe(false)
+    })
+  }
+
+  test('the ask button steps aside while the page scrolls and returns after it stops', async ({ page }) => {
+    await prepareMobileAsk(page)
+    await page.goto('/about')
+    const trigger = page.locator('.coms-ask-trigger')
+    await expect(trigger).toBeVisible()
+    const opacity = () => trigger.evaluate((node) => Number(getComputedStyle(node).opacity))
+    await expect.poll(opacity).toBe(1)
+    await page.evaluate(() => window.scrollBy({ top: 300, behavior: 'instant' }))
+    await expect(trigger).toHaveCSS('opacity', '0')
+    await expect(trigger).toHaveCSS('pointer-events', 'none')
+    await expect(trigger).toHaveCSS('opacity', '1', { timeout: 3000 })
+    await expect(trigger).toHaveCSS('pointer-events', 'auto')
+    await trigger.click()
+    await expect(page.getByRole('dialog', { name: "COM's 질문하기" })).toBeVisible()
+  })
+
+  for (const [label, setup] of [
+    ['reduced motion', (page) => page.emulateMedia({ reducedMotion: 'reduce' })],
+    ['lite mode', (page) => page.addInitScript(() => localStorage.setItem('kwcoms-perf-mode:v1', 'lite'))],
+  ]) {
+    test(`hide and show are instant in ${label}`, async ({ page }) => {
+      await prepareMobileAsk(page)
+      await setup(page)
+      await page.goto('/about')
+      const trigger = page.locator('.coms-ask-trigger')
+      await expect(trigger).toBeVisible()
+      await expect(trigger).toHaveCSS('transition-duration', '0s')
+      await page.evaluate(() => window.scrollBy({ top: 300, behavior: 'instant' }))
+      await expect(trigger).toHaveCSS('opacity', '0')
+      await expect(trigger).toHaveCSS('opacity', '1', { timeout: 3000 })
+    })
+  }
 })
