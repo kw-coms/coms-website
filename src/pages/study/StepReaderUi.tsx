@@ -69,7 +69,8 @@ export default function StepReaderUi(props: Props) {
   const shown = chapters.length > 0
   const alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
-  useEffect(() => { if (resume && index !== chapters.indexOf(resume)) onDismissResume() }, [resume, index, chapters, onDismissResume])
+  // The notice is for a lesson opened at its first page: any move on from there answers it.
+  useEffect(() => { if (resume && index !== 0) onDismissResume() }, [resume, index, onDismissResume])
 
   // Anchors scroll to just under the sticky stepper: publish its height (it grows when the resume notice shows).
   useLayoutEffect(() => {

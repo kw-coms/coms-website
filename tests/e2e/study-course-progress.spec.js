@@ -25,22 +25,26 @@ test('lesson progress restores from the account and imports browser progress onl
   })
 
   await page.goto('/study/git')
-  const initial = page.locator('input[data-done=start]')
-  const legacy = page.locator('input[data-done=branch]')
-  await expect(initial).toBeChecked()
-  await expect(legacy).not.toBeChecked()
+  // A finished chapter fills its segment in the stepper (the markup's own checkbox follows it, but is no longer shown).
+  const initial = page.locator('.step-nav .step-seg').nth(0)
+  const legacy = page.locator('.step-nav .step-seg').nth(1)
+  await expect(initial).toHaveAttribute('data-done', 'true')
+  await expect(legacy).not.toHaveAttribute('data-done', 'true')
+  await expect(page.locator('input[data-done=start]')).toBeChecked()
   expect(imports).toEqual([])
 
   await page.getByRole('button', { name: /이 브라우저의 내 진도 1개 가져오기/ }).click()
-  await expect(legacy).toBeChecked()
+  await expect(legacy).toHaveAttribute('data-done', 'true')
+  await expect(page.locator('input[data-done=branch]')).toBeChecked()
   expect(imports).toEqual([['branch']])
   await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), legacyKey)).toContain('branch')
 
-  await initial.click()
+  // The finished chapter says so at its end and takes its mark back.
+  await page.locator('section#start .step-finish').getByRole('button', { name: '완료 취소' }).click()
   await expect.poll(() => chapters.has('start')).toBe(false)
   await page.reload()
-  await expect(legacy).toBeChecked()
-  await expect(initial).not.toBeChecked()
+  await expect(legacy).toHaveAttribute('data-done', 'true')
+  await expect(initial).not.toHaveAttribute('data-done', 'true')
   await expect(page.getByRole('button', { name: /진도 .*가져오기/ })).toHaveCount(0)
 
   await page.goto('/study')
@@ -62,9 +66,10 @@ test('a progress outage offers a retry without moving an open lesson', async ({ 
     return route.fulfill({ json: { courseId: 'git', chapters: ['start'], practices: [] } })
   })
 
-  await page.goto('/study/git')
+  // The lesson opens on the chapter of the deep link (one chapter per page).
+  await page.goto('/study/git#release')
   const heading = page.locator('#release h2')
-  await heading.scrollIntoViewIfNeeded()
+  await expect(heading).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   const position = () => heading.evaluate((element) => element.getBoundingClientRect().top + window.scrollY)
   const before = await position()
@@ -73,5 +78,5 @@ test('a progress outage offers a retry without moving an open lesson', async ({ 
   await expect(retry).toBeVisible()
   expect(Math.abs((await position()) - before)).toBeLessThanOrEqual(1)
   await retry.click()
-  await expect(page.locator('input[data-done=start]')).toBeChecked()
+  await expect(page.locator('.step-nav .step-seg').nth(0)).toHaveAttribute('data-done', 'true')
 })

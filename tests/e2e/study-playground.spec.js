@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { asMember, mockOptionalApis } from './visualSupport.js'
+import { asMember, mockOptionalApis, openChapterOf } from './visualSupport.js'
 
 // "직접 해보기" on the study pages. /study/api/run is mocked (the real runner is a separate service);
 // HTML/JS blocks run through the real /study-sandbox.html iframe.
@@ -26,6 +26,7 @@ async function openStudy(page, id) {
 
 const editorOf = (page, n) => page.locator(`#code-${n} .cm-content`)
 async function openEditor(page, n) {
+  await openChapterOf(page, page.locator(`#code-${n}`)) // the lesson shows one chapter at a time
   await page.locator(`#code-${n}`).getByRole('button', { name: /직접 해보기/ }).click()
   await expect(page.locator(`#code-${n} .cm-editor`)).toBeVisible()
 }
@@ -228,6 +229,7 @@ test('HTML/JS blocks run in the real sandbox iframe and show console output with
   await expect(out.locator('.pg-stdout')).toContainText('[경고] 조심')
   await expect(out.locator('.pg-stderr')).toContainText('notDefined')
   // block 1: an HTML fragment renders in the preview frame
+  await openChapterOf(page, page.locator('#code-1'))
   await runBtn(page, 1).click()
   await expect(page.locator('#code-1 iframe').contentFrame().getByText('안녕하세요')).toBeVisible()
   expect(calls).toHaveLength(0) // never touched the server runner
