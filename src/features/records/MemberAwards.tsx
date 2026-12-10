@@ -8,11 +8,11 @@ import { MedalIcon } from './RecordEmblem'
 const categoryLabel = (value: string) => RECORD_CATEGORIES.find((item) => item.value === value)?.label ?? value
 
 /** A member's approved awards, for their profile. Renders nothing while loading, on error, or when there are none. */
-export default function MemberAwards({ studentId, className = '' }: { studentId: string; className?: string }) {
+export default function MemberAwards({ profileId, className = '' }: { profileId: string; className?: string }) {
   const { user } = useAuth()
   const query = useQuery({
-    queryKey: ['club-records', 'member', studentId, audienceOf(user)],
-    queryFn: () => listMemberRecords(studentId),
+    queryKey: ['club-records', 'member', profileId, audienceOf(user)],
+    queryFn: () => listMemberRecords(profileId),
     staleTime: 60_000,
     retry: false,
   })

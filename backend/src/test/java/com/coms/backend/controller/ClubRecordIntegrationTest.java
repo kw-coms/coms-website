@@ -110,9 +110,9 @@ class ClubRecordIntegrationTest {
                 .andExpect(jsonPath("$.stats.silver").value(1));
         mvc.perform(get("/api/records").cookie(login(regular)))
                 .andExpect(jsonPath("$.records[0].members[0].studentId").value(regular.getStudentId()));
-        mvc.perform(get("/api/records/member/" + regular.getStudentId()).cookie(login(regular)))
+        mvc.perform(get("/api/records/member/" + regular.getProfileId()).cookie(login(regular)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
-        mvc.perform(get("/api/records/member/" + regular.getStudentId())).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/records/member/" + regular.getProfileId())).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -251,9 +251,9 @@ class ClubRecordIntegrationTest {
         mvc.perform(post("/api/records/" + rejected + "/reject").header("Origin", ORIGIN).cookie(login(staff))
                 .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isOk());
 
-        mvc.perform(get("/api/records/member/" + member.getStudentId()).cookie(login(staff)))
+        mvc.perform(get("/api/records/member/" + member.getProfileId()).cookie(login(staff)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].status").value("APPROVED"));
-        mvc.perform(get("/api/records/member/2099200999").cookie(login(staff)))
+        mvc.perform(get("/api/records/member/k7m2xq9p4d").cookie(login(staff)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
         assertThat(pending).isNotEqualTo(rejected);
     }

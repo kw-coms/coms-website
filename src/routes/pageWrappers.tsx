@@ -230,6 +230,7 @@ export function RewardsPage() {
 /** The profile used to live under the community; old links and bookmarks land on the site-wide page. */
 export function LegacyMemberProfileRedirect() {
   const { studentId = '' } = useParams()
+  // A student id here is the old form; the profile page swaps it for the profile id.
   return <Navigate to={memberProfilePath(studentId)} replace />
 }
 

@@ -79,9 +79,32 @@ public class JudgeSolveClient {
      * or one member could hide every member's algorithm rewards. One deadline covers connect, write and read.
      */
     OptionalInt fetch(String studentId) {
+        String response = call(studentId);
+        return response == null ? OptionalInt.empty() : parse(response);
+    }
+
+    /**
+     * What the runner answers about one member's practice solves ({"solved":[...],"recent":[...]}), for the profile page,
+     * which only has the member's public profile id. Empty when the runner cannot be reached or does not answer 200.
+     */
+    public java.util.Optional<JsonNode> memberSolves(String studentId) {
+        String response = call(studentId);
+        if (response == null || !response.startsWith("HTTP/1.1 200")) return java.util.Optional.empty();
+        int open = response.indexOf('{'), close = response.lastIndexOf('}');
+        if (open < 0 || close < open) return java.util.Optional.empty();
+        try {
+            JsonNode body = JSON.readTree(response.substring(open, close + 1));
+            return body.has("solved") ? java.util.Optional.of(body) : java.util.Optional.empty();
+        } catch (Exception e) {
+            return java.util.Optional.empty();
+        }
+    }
+
+    /** The raw HTTP answer, or null when none came. */
+    private String call(String studentId) {
         // The id goes into a header: only what the runner itself accepts as a client key.
-        if (studentId == null || !studentId.matches("[A-Za-z0-9_-]{1,64}")) return OptionalInt.empty();
-        if (!Files.exists(socket)) return runnerDown();
+        if (studentId == null || !studentId.matches("[A-Za-z0-9_-]{1,64}")) return null;
+        if (!Files.exists(socket)) { runnerDown(); return null; }
         long deadline = System.nanoTime() + TIMEOUT_MS * 1_000_000L;
         try (SocketChannel channel = SocketChannel.open(StandardProtocolFamily.UNIX)) {
             channel.configureBlocking(false);
@@ -104,16 +127,17 @@ public class JudgeSolveClient {
                 if (read == 0) pause(deadline);
                 in.write(buffer.array(), 0, buffer.position());
                 buffer.clear();
-                if (in.size() > 1 << 20) return OptionalInt.empty();
+                if (in.size() > 1 << 20) return null;
             }
-            return parse(in.toString(StandardCharsets.UTF_8));
+            return in.toString(StandardCharsets.UTF_8);
         } catch (InterruptedException e) {
             // Not the runner's fault: keep the interrupt for the caller and do not pause lookups.
             Thread.currentThread().interrupt();
-            return OptionalInt.empty();
+            return null;
         } catch (Exception e) {
             log.debug("The judge solve count is unavailable: {}", e.toString());
-            return runnerDown();
+            runnerDown();
+            return null;
         }
     }
 

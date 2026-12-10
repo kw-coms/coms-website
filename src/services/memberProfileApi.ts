@@ -13,7 +13,7 @@ export type ProfileAvatar = { small: string; large: string }
 export type ProfileBackground = { id: string; artKey: string; imageUrl: string | null }
 export type CourseSummary = { courseId: string; chaptersDone: number; chapterTotal: number; practicesDone: number; completed: boolean }
 export type MemberProfile = {
-  studentId: string
+  profileId: string
   name: string
   generation: string | null
   /** The viewer's own profile. */
@@ -41,8 +41,18 @@ export type ProfileUpdate = Pick<MemberProfile, 'headline' | 'bio' | 'interests'
 /** From the judge runner: practice solves only (battle and tournament solves stay private), `at` in epoch ms. */
 export type MemberSolves = { solved: number[]; recent: Array<{ number: number; at: number }> }
 
-export function getMemberProfile(studentId: string): Promise<MemberProfile> {
-  return request(`/api/members/${encodeURIComponent(studentId)}/profile`)
+export function getMemberProfile(profileId: string): Promise<MemberProfile> {
+  return request(`/api/members/${encodeURIComponent(profileId)}/profile`)
+}
+
+/** An old address (/members/<student id>) asks for the profile id to move to; null when nobody has that id. */
+export async function resolveProfileId(studentId: string): Promise<string | null> {
+  try {
+    const found: { profileId?: string } = await request(`/api/member-profile-ids/${encodeURIComponent(studentId)}`)
+    return found.profileId ?? null
+  } catch {
+    return null
+  }
 }
 
 export function updateMyProfile(profile: ProfileUpdate): Promise<MemberProfile> {
@@ -121,7 +131,7 @@ export const adminRewardsApi = {
     requestNoContent(`/api/admin/rewards/${id}/grants/${encodeURIComponent(studentId)}`, { method: 'DELETE' }),
 }
 
-/** The judge runner's club endpoint (behind nginx's members-only auth check), not the backend. */
-export function getMemberSolves(studentId: string, signal?: AbortSignal): Promise<MemberSolves> {
-  return request('/study/api/club', { method: 'POST', body: JSON.stringify({ action: 'progress-member', studentId }), signal })
+/** The backend asks the judge runner and answers with its numbers; the page only knows the profile id. */
+export function getMemberSolves(profileId: string, signal?: AbortSignal): Promise<MemberSolves> {
+  return request(`/api/members/${encodeURIComponent(profileId)}/algorithm-solves`, { signal })
 }

@@ -10,6 +10,8 @@ import com.coms.backend.service.MemberRewardService;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -29,19 +31,49 @@ public class MemberProfileController {
     private final MemberProfileService profiles;
     private final MemberAvatarService avatars;
     private final MemberRewardService rewards;
+    private final com.coms.backend.service.JudgeSolveClient judge;
 
-    public MemberProfileController(MemberProfileService profiles, MemberAvatarService avatars, MemberRewardService rewards) {
+    public MemberProfileController(MemberProfileService profiles, MemberAvatarService avatars, MemberRewardService rewards,
+                                   com.coms.backend.service.JudgeSolveClient judge) {
         this.profiles = profiles;
         this.avatars = avatars;
         this.rewards = rewards;
+        this.judge = judge;
     }
 
     @PreAuthorize("hasRole('ASSOCIATE')")
-    @GetMapping("/api/members/{studentId}/profile")
-    public ResponseEntity<Profile> getMemberProfile(@PathVariable String studentId, Authentication auth) {
+    @GetMapping("/api/members/{profileId}/profile")
+    public ResponseEntity<Profile> getMemberProfile(@PathVariable String profileId, Authentication auth) {
+        String studentId = profiles.studentIdOf(profileId);
+        if (studentId == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다.");
         OptionalInt algo = profiles.exists(studentId) ? rewards.algoCount(studentId) : OptionalInt.empty();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(profiles.get(auth.getName(), studentId, algo));
     }
+
+    /**
+     * The old address form: a link written with a student id (/members/2026...) asks here for the profile id to go
+     * to. Same sign-in as the profile itself, and the answer is the profile id and nothing else.
+     */
+    @PreAuthorize("hasRole('ASSOCIATE')")
+    @GetMapping("/api/member-profile-ids/{studentId}")
+    public ResponseEntity<ProfileIdResponse> resolveProfileId(@PathVariable String studentId) {
+        String profileId = profiles.profileIdOf(studentId);
+        if (profileId == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다.");
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(new ProfileIdResponse(profileId));
+    }
+
+    /** A member's practice solves from the judge, asked through the profile id; the runner is reached the way the reward counts reach it. */
+    @PreAuthorize("hasRole('ASSOCIATE')")
+    @GetMapping("/api/members/{profileId}/algorithm-solves")
+    public ResponseEntity<com.fasterxml.jackson.databind.JsonNode> algorithmSolves(@PathVariable String profileId) {
+        String studentId = profiles.studentIdOf(profileId);
+        if (studentId == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다.");
+        return judge.memberSolves(studentId)
+                .map(body -> ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(body))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "풀이 기록을 잠시 이용할 수 없어요."));
+    }
+
+    public record ProfileIdResponse(String profileId) {}
 
     @PreAuthorize("hasRole('ASSOCIATE')")
     @PutMapping("/api/members/me/profile")
@@ -64,8 +96,10 @@ public class MemberProfileController {
 
     /** 96 or 400 px. Members only, like the profile; revalidated each time, and the URL carries a version. */
     @PreAuthorize("hasRole('ASSOCIATE')")
-    @GetMapping("/api/members/{studentId}/avatar")
-    public ResponseEntity<Resource> getMemberAvatar(@PathVariable String studentId, @RequestParam(defaultValue = "96") int size, WebRequest request) {
+    @GetMapping("/api/members/{profileId}/avatar")
+    public ResponseEntity<Resource> getMemberAvatar(@PathVariable String profileId, @RequestParam(defaultValue = "96") int size, WebRequest request) {
+        String studentId = profiles.studentIdOf(profileId);
+        if (studentId == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "프로필 사진이 없습니다.");
         MemberAvatarService.AvatarFile file = avatars.file(studentId, size > 96);
         return image(file.resource(), file.name(), file.lastModifiedMillis(), request);
     }

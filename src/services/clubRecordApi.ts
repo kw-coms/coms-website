@@ -105,8 +105,8 @@ export const cohortCoverUrl = (generation: string, thumb = false, rev?: number |
 export const getRecordOverview = (): Promise<RecordOverview> => request('/api/records')
 export const listManagedRecords = (): Promise<ClubRecord[]> => request('/api/records/manage')
 export const listMyRecords = (): Promise<ClubRecord[]> => request('/api/records/mine')
-export const listMemberRecords = (studentId: string): Promise<ClubRecord[]> =>
-  request(`/api/records/member/${encodeURIComponent(studentId)}`)
+export const listMemberRecords = (profileId: string): Promise<ClubRecord[]> =>
+  request(`/api/records/member/${encodeURIComponent(profileId)}`)
 
 export const createRecord = (payload: RecordPayload): Promise<ClubRecord> =>
   request('/api/records', { method: 'POST', body: JSON.stringify(payload) })

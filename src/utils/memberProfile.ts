@@ -2,8 +2,11 @@
 // that decides; these only drive the form and the display.
 import { findStudy } from '../pages/study/studies.ts'
 
-export function memberProfilePath(studentId: string) {
-  return `/members/${encodeURIComponent(studentId)}`
+/** The address of a member's profile: the public profile id, never the student id. */
+export const PROFILE_ID_PATTERN = /^[abcdefghjkmnpqrstvwxyz][abcdefghjkmnpqrstvwxyz23456789]{9}$/
+
+export function memberProfilePath(profileId: string) {
+  return `/members/${encodeURIComponent(profileId)}`
 }
 
 /**

@@ -421,7 +421,7 @@ export default function GlobalNavigation() {
             <NotificationButton />
             <button
               type="button"
-              onClick={() => goPageTop(memberProfilePath(user.studentId))}
+              onClick={() => goPageTop(memberProfilePath(user.profileId))}
               className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-[var(--app-muted)] transition hover:bg-black/5 hover:text-[var(--app-text)]"
               title="내 프로필"
               aria-label="내 프로필"
