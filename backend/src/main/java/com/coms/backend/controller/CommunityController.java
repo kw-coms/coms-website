@@ -24,6 +24,7 @@ import com.coms.backend.service.LinkPreviewService;
 import com.coms.backend.security.ClientIpResolver;
 import com.coms.backend.security.ShareLinkSigner;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.context.request.WebRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -59,7 +60,13 @@ public class CommunityController {
     // /api/community/** is members-only: a long-lived cache entry would be served to the
     // next member on a shared browser without a permission check. no-cache (private)
     // lets the browser keep the bytes but forces a request, so the auth check always runs.
-    private static final CacheControl IMMUTABLE_BLOB = CacheControl.noCache().cachePrivate();
+    private static final CacheControl MEMBER_BLOB = CacheControl.noCache().cachePrivate();
+
+    // Blob bytes never change under one URL, so the stored name (new per upload) is a stable ETag. Call this
+    // only after the permission check: a caller without access never reaches it and so never sees a 304.
+    private static boolean notModified(WebRequest request, String storedName) {
+        return request.checkNotModified("\"" + storedName + "\"");
+    }
 
     private final CommunityService communityService;
     private final CommunityDeletionArchiveService communityDeletionArchiveService;
@@ -399,14 +406,15 @@ public class CommunityController {
     }
 
     @GetMapping("/{id}/images/{imageId}")
-    public ResponseEntity<Resource> getImage(Authentication authentication, @PathVariable Long id, @PathVariable Long imageId) {
+    public ResponseEntity<Resource> getImage(Authentication authentication, @PathVariable Long id, @PathVariable Long imageId, WebRequest request) {
         communityService.requireReadablePost(authentication.getName(), id);
         com.coms.backend.domain.CommunityPostImage meta = communityService.loadExtraImageMeta(id, imageId);
+        if (notModified(request, meta.getStoredName())) return ResponseEntity.status(HttpStatus.NOT_MODIFIED).cacheControl(MEMBER_BLOB).build();
         Resource resource = communityService.loadExtraImage(id, imageId);
         String mimeType = meta.getMimeType();
         String filename = meta.getOriginalName() == null ? "image" : meta.getOriginalName();
         return ResponseEntity.ok()
-                .cacheControl(IMMUTABLE_BLOB)
+                .cacheControl(MEMBER_BLOB)
                 .contentType(mediaType(mimeType))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
                         .filename(filename, StandardCharsets.UTF_8).build().toString())
@@ -414,13 +422,14 @@ public class CommunityController {
     }
 
     @GetMapping("/{id}/images/{imageId}/download")
-    public ResponseEntity<Resource> downloadExtraImage(Authentication authentication, @PathVariable Long id, @PathVariable Long imageId) {
+    public ResponseEntity<Resource> downloadExtraImage(Authentication authentication, @PathVariable Long id, @PathVariable Long imageId, WebRequest request) {
         communityService.requireReadablePost(authentication.getName(), id);
         com.coms.backend.domain.CommunityPostImage meta = communityService.loadExtraImageMeta(id, imageId);
+        if (notModified(request, meta.getStoredName())) return ResponseEntity.status(HttpStatus.NOT_MODIFIED).cacheControl(MEMBER_BLOB).build();
         Resource resource = communityService.loadExtraImage(id, imageId);
         String filename = filenameOrFallback(meta.getOriginalName(), meta.getMimeType(), "image");
         return ResponseEntity.ok()
-                .cacheControl(IMMUTABLE_BLOB)
+                .cacheControl(MEMBER_BLOB)
                 .contentType(mediaType(meta.getMimeType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename(filename, StandardCharsets.UTF_8).build().toString())
@@ -444,13 +453,14 @@ public class CommunityController {
     }
 
     @GetMapping("/{id}/videos/{videoId}")
-    public ResponseEntity<Resource> streamVideo(Authentication authentication, @PathVariable Long id, @PathVariable Long videoId) {
+    public ResponseEntity<Resource> streamVideo(Authentication authentication, @PathVariable Long id, @PathVariable Long videoId, WebRequest request) {
         communityService.requireReadablePost(authentication.getName(), id);
         com.coms.backend.domain.CommunityPostVideo meta = communityService.loadVideoMeta(id, videoId);
+        if (notModified(request, meta.getStoredName())) return ResponseEntity.status(HttpStatus.NOT_MODIFIED).cacheControl(MEMBER_BLOB).build();
         Resource resource = communityService.loadVideo(id, videoId);
         String filename = meta.getOriginalName() == null ? "video" : meta.getOriginalName();
         return ResponseEntity.ok()
-                .cacheControl(IMMUTABLE_BLOB)
+                .cacheControl(MEMBER_BLOB)
                 .contentType(mediaType(meta.getMimeType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
                         .filename(filename, StandardCharsets.UTF_8).build().toString())
@@ -458,13 +468,14 @@ public class CommunityController {
     }
 
     @GetMapping("/{id}/videos/{videoId}/download")
-    public ResponseEntity<Resource> downloadVideo(Authentication authentication, @PathVariable Long id, @PathVariable Long videoId) {
+    public ResponseEntity<Resource> downloadVideo(Authentication authentication, @PathVariable Long id, @PathVariable Long videoId, WebRequest request) {
         communityService.requireReadablePost(authentication.getName(), id);
         com.coms.backend.domain.CommunityPostVideo meta = communityService.loadVideoMeta(id, videoId);
+        if (notModified(request, meta.getStoredName())) return ResponseEntity.status(HttpStatus.NOT_MODIFIED).cacheControl(MEMBER_BLOB).build();
         Resource resource = communityService.loadVideo(id, videoId);
         String filename = filenameOrFallback(meta.getOriginalName(), meta.getMimeType(), "video");
         return ResponseEntity.ok()
-                .cacheControl(IMMUTABLE_BLOB)
+                .cacheControl(MEMBER_BLOB)
                 .contentType(mediaType(meta.getMimeType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename(filename, StandardCharsets.UTF_8).build().toString())
@@ -496,13 +507,14 @@ public class CommunityController {
     }
 
     @GetMapping("/{id}/files/{fileId}/download")
-    public ResponseEntity<Resource> downloadFile(Authentication authentication, @PathVariable Long id, @PathVariable Long fileId) {
+    public ResponseEntity<Resource> downloadFile(Authentication authentication, @PathVariable Long id, @PathVariable Long fileId, WebRequest request) {
         communityService.requireReadablePost(authentication.getName(), id);
         CommunityPostFile meta = communityService.loadFileMeta(id, fileId);
+        if (notModified(request, meta.getStoredName())) return ResponseEntity.status(HttpStatus.NOT_MODIFIED).cacheControl(MEMBER_BLOB).build();
         Resource resource = communityService.loadFile(id, fileId);
         String filename = filenameOrFallback(meta.getOriginalName(), meta.getMimeType(), "attachment");
         return ResponseEntity.ok()
-                .cacheControl(IMMUTABLE_BLOB)
+                .cacheControl(MEMBER_BLOB)
                 .contentType(mediaType(meta.getMimeType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename(filename, StandardCharsets.UTF_8).build().toString())

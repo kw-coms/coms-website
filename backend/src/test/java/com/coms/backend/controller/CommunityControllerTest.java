@@ -177,9 +177,23 @@ class CommunityControllerTest {
         // stamps no-store on this response and the browser re-downloads the blob on
         // every view. The image row id is stable and its bytes never change, so it is
         // safe to keep — but only in the member's own browser, never a shared cache.
-        mockMvc.perform(get("/api/community/posts/{id}/images/{imageId}", postId, imageId).cookie(authCookie))
+        String etag = mockMvc.perform(get("/api/community/posts/{id}/images/{imageId}", postId, imageId).cookie(authCookie))
                 .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-cache, private"))
+                .andExpect(header().exists("ETag"))
+                .andReturn().getResponse().getHeader("ETag");
+
+        // Revalidation happens after the permission check: a reader gets 304, nobody else gets past it.
+        mockMvc.perform(get("/api/community/posts/{id}/images/{imageId}", postId, imageId).cookie(authCookie)
+                        .header("If-None-Match", etag))
+                .andExpect(status().isNotModified())
                 .andExpect(header().string("Cache-Control", "no-cache, private"));
+        int withoutValidator = mockMvc.perform(get("/api/community/posts/{id}/images/{imageId}", postId, imageId))
+                .andReturn().getResponse().getStatus();
+        mockMvc.perform(get("/api/community/posts/{id}/images/{imageId}", postId, imageId)
+                        .header("If-None-Match", etag))
+                .andExpect(status().is(withoutValidator));
+        org.junit.jupiter.api.Assertions.assertEquals(401, withoutValidator);
     }
 
     /** The upload path sniffs the bytes, so a real PNG is required. */
