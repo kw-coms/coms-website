@@ -101,14 +101,15 @@ test('scrolling moves a camera through the room: sideways, with scale changes, r
     await goStation(page, n)
     await expect(page.locator('.rm-map a[aria-current]')).toHaveAttribute('aria-label', new RegExp(`^${n}\\.`))
     seen.push(await camOf(page))
-    // Each station's own heading is whole on screen where the camera rests.
-    await expect(page.locator(`.rm-cam--front [data-st="${n}"] h2`)).toBeInViewport({ ratio: 0.98 })
+    // Each station's own heading (the judge's monitor on the way) is whole on screen where the camera rests.
+    if (n === 4) await expect(page.locator('.rm-monitor__bezel')).toBeInViewport({ ratio: 0.95 })
+    else await expect(page.locator(`.rm-cam--front [data-st="${n}"] h2`)).toBeInViewport({ ratio: 0.98 })
   }
-  // Sideways travel: the view's centre moves right along the room at every stop. Scale changes: the close-up on the whiteboard is larger than the opening view.
+  // Sideways travel: the view's centre moves right along the room at every stop. Scale changes: the push-in on the monitor is larger than the opening view.
   const centre = ([scale, x]) => (720 - x) / scale
   for (let i = 1; i < seen.length; i++) expect(centre(seen[i]), `centre at stop ${i + 1}`).toBeGreaterThan(centre(seen[i - 1]))
-  expect(seen[0][0]).toBeGreaterThan(s0 * 1.25)
-  expect(seen[0][0]).not.toBeCloseTo(seen[3][0], 2)
+  expect(seen[3][0]).toBeGreaterThan(s0 * 1.25)
+  expect(seen[0][0]).not.toBeCloseTo(seen[2][0], 2)
   // Midway between two stops the view pulls back (scale dips under both ends).
   await page.evaluate(() => { const t = document.querySelector('.rm-track'); scrollTo(0, t.getBoundingClientRect().top + scrollY + innerHeight * 2.2) })
   await rest(page)
@@ -166,6 +167,7 @@ test('no sideways overflow at 390 and 1100, and nothing is hidden or pinned unde
     await expect(page.locator('.rm-stage')).toHaveCount(0)
     await expect(page.locator('.rm-cam')).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `overflow at ${width}`).toBe(0)
+    if (width === 390) await expect(page.locator('.rm-judge[data-compact] a[href^="/study/algorithms"]').first()).toBeAttached()
   }
   await expect(page.locator('#rm-term .rm-rows > li')).toHaveCount(TIMELINE.length)
   for (const name of ['지금', '이번 학기', '부원 작품', '직접 풀어 보기', '배울 것', '함께하려면']) await expect(page.getByRole('heading', { level: 2, name })).toBeAttached()
@@ -173,18 +175,38 @@ test('no sideways overflow at 390 and 1100, and nothing is hidden or pinned unde
   await expect(page.locator('.rm-banner[aria-hidden="true"]')).toHaveCount(7)
 })
 
-test('the workstation states the real problem count and links to the problems; no live judge on this home', async ({ page }) => {
+test('the judge on the workstation loads on approach, waits for the visitor, then really judges', async ({ page }) => {
+  await setup(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.rm-scroll h1')).toBeVisible()
+  await page.locator('#rm-try').scrollIntoViewIfNeeded()
+  const editor = page.getByRole('textbox', { name: /JavaScript 코드 편집기/ })
+  await expect(editor).toBeVisible()
+  await expect(page.locator('.rm-judge__frame')).toHaveCount(0)
+  await page.getByRole('button', { name: /^제출/ }).click()
+  await expect(page.locator('.rm-judge__verdict[data-v="ac"]')).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('.rm-case[data-c="ok"]')).toHaveCount(10)
+  const code = await editor.inputValue()
+  await editor.fill(code.replace('tails[mid] < x', 'tails[mid] <= x'))
+  await editor.press('ControlOrMeta+Enter')
+  await expect(page.locator('.rm-judge__verdict[data-v="wa"]')).toBeVisible({ timeout: 20000 })
+})
+
+test('on the stage the judge fills the view at a readable size and runs itself once per visit', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   await expect(page.locator('.rm-scroll')).toHaveAttribute('data-motion', 'on')
   await goStation(page, 4)
-  await expect(page.locator('#rm-try h2')).toBeInViewport({ ratio: 0.98 })
-  const n = (await spoken(page.locator('#rm-try .rm-try__n b'))).replace(/,/g, '')
-  expect(Number(n)).toBeGreaterThan(100)
-  await expect(page.locator('#rm-try a[href="/study/algorithms"]')).toBeInViewport({ ratio: 0.98 })
-  await expect(page.locator('#rm-try a[href="/study/ctf"]')).toContainText(String(CTF.length))
-  await expect(page.locator('.rm-judge, textarea, iframe')).toHaveCount(0)
+  const box = await page.locator('.rm-monitor__bezel').boundingBox()
+  expect(box.width).toBeGreaterThan(1440 * 0.7)
+  expect(box.height).toBeGreaterThan(900 * 0.6)
+  const editor = page.getByRole('textbox', { name: /JavaScript 코드 편집기/ })
+  await expect(editor).toBeVisible()
+  expect(await editor.evaluate((el) => parseFloat(getComputedStyle(el).fontSize) * el.getBoundingClientRect().width / el.offsetWidth)).toBeGreaterThan(16)
+  await expect(page.locator('.rm-judge__verdict[data-v="ac"]')).toBeVisible({ timeout: 30000 })
 })
 
 test('every station shows real data: rows, works, the roadmap order and the figures', async ({ page }) => {
@@ -217,7 +239,7 @@ test('a guest without CTF data gets no invented figure', async ({ page }) => {
   await expect(page.locator('.rm-figures li', { hasText: 'CTF 문제' })).toHaveCount(0)
 })
 
-test('phone: one column, no camera or plan, two works and the problem count with its link', async ({ page }) => {
+test('phone: one column, no camera or plan, two works and a short judge example with a way into the problem', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
@@ -225,6 +247,6 @@ test('phone: one column, no camera or plan, two works and the problem count with
   await expect(page.locator('.rm-stage')).toHaveCount(0)
   await expect(page.locator('.rm-map')).toHaveCount(0)
   await expect(page.locator('#rm-works .rm-card')).toHaveCount(2)
-  await expect(page.locator('#rm-try').getByRole('link', { name: /알고리즘 문제 보기/ })).toBeVisible()
-  await expect(page.locator('.rm-judge')).toHaveCount(0)
+  await expect(page.locator('.rm-judge__open').getByRole('link', { name: '문제 열기' })).toBeVisible()
+  await expect(page.locator('.rm-case')).toHaveCount(0)
 })
