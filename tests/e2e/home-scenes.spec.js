@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mockAdminApis, mockOptionalApis } from './visualSupport.js'
+import { expectLiteHome, mockAdminApis, mockOptionalApis, trackPageErrors } from './visualSupport.js'
 
 // The home page is a film in scenes (docs/design/specs/2026-11-10-cinematic-redesign.md).
 // These checks cover what a visitor sees and what must hold under every switch: reduced
@@ -574,19 +574,39 @@ for (const [width, height] of [[1440, 900], [1280, 720]]) {
       const seen = new Set()
       for (const y of [...stops, ...[...stops].reverse()]) {
         await page.evaluate((to) => window.scrollTo(0, to), y)
-        // The scene whose box holds the middle line.
-        const expected = await page.evaluate(() => {
-          const middle = window.innerHeight / 2
-          return [...document.querySelectorAll('main > section')].find((el) => { const r = el.getBoundingClientRect(); return r.top <= middle && middle < r.bottom })?.id
-        })
-        if (!expected) continue
-        seen.add(expected)
-        const index = ids.indexOf(expected)
-        await expect(chapters.nth(index), `y=${y} scene ${expected}`).toHaveAttribute('aria-current', 'true')
-        await expect(menu.locator('[aria-current="true"]')).toHaveCount(1)
-        await expect(rail.locator('.scene-rail__marker[aria-current="true"]')).toHaveAccessibleName(await chapters.nth(index).textContent())
+        // The scene whose box holds the middle line. A member's second scene fills in after its data arrives and
+        // pushes the later scenes down while the page is still, so the expected scene is read again on every try
+        // instead of once: the rail must agree with where the scenes are now, not where they were a moment ago.
+        let settled
+        await expect(async () => {
+          const expected = await page.evaluate(() => {
+            const middle = window.innerHeight / 2
+            return [...document.querySelectorAll('main > section')].find((el) => { const r = el.getBoundingClientRect(); return r.top <= middle && middle < r.bottom })?.id
+          })
+          settled = expected
+          if (!expected) return
+          const index = ids.indexOf(expected)
+          await expect(chapters.nth(index), `y=${y} scene ${expected}`).toHaveAttribute('aria-current', 'true', { timeout: 1000 })
+          await expect(menu.locator('[aria-current="true"]')).toHaveCount(1, { timeout: 1000 })
+          await expect(rail.locator('.scene-rail__marker[aria-current="true"]')).toHaveAccessibleName(await chapters.nth(index).textContent(), { timeout: 1000 })
+        }).toPass({ timeout: 8000 })
+        if (settled) seen.add(settled)
       }
       expect([...seen].sort()).toEqual([...ids].sort())
     })
   }
+}
+
+// Lite look on the standard home: both sizes stay finished, readable and error free.
+for (const [size, view] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
+  test(`lite look keeps every scene readable on the standard home (${size})`, async ({ page }) => {
+    const errors = trackPageErrors(page)
+    await mockOptionalApis(page)
+    await forceLite(page)
+    await skipIntro(page)
+    await page.setViewportSize(view)
+    await page.goto('/')
+    await expectLiteHome(page)
+    expect(errors).toEqual([])
+  })
 }

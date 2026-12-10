@@ -198,12 +198,17 @@ jobs:
               echo "Container output was saved on the server in ~/deploy-logs/$stamp-*.log and is not printed here." >&2
             }
 
+            # Every request has a time limit: a connection that is accepted and never answered must not hang the deploy.
             # Waits for the new release: first the backend on loopback, then the public site
             # through the host proxy. The prod backend may take up to its 120 s healthcheck
             # start_period (Flyway + schema validation), so the first loop allows ~3 minutes.
+            # Given 0 (the containers did not even start), it fails at once without waiting.
             site_is_healthy() {
+              if [ "${1:-1}" = 0 ]; then
+                return 1
+              fi
               for attempt in $(seq 1 60); do
-                if curl -fsS -o /dev/null http://127.0.0.1:8080/actuator/health; then
+                if curl -fsS --max-time 10 -o /dev/null http://127.0.0.1:8080/actuator/health; then
                   break
                 fi
                 if [ "$attempt" -eq 60 ]; then
@@ -212,9 +217,9 @@ jobs:
                 sleep 3
               done
               for attempt in $(seq 1 20); do
-                if curl -fsI -o /dev/null "$PUBLIC_BASE_URL/" &&
-                   curl -fsS -o /dev/null "$PUBLIC_BASE_URL/api/server/time" &&
-                   health="$(curl -fsS "$PUBLIC_BASE_URL/actuator/health")" &&
+                if curl -fsI --max-time 10 -o /dev/null "$PUBLIC_BASE_URL/" &&
+                   curl -fsS --max-time 10 -o /dev/null "$PUBLIC_BASE_URL/api/server/time" &&
+                   health="$(curl -fsS --max-time 10 "$PUBLIC_BASE_URL/actuator/health")" &&
                    grep -Eq '"status"[[:space:]]*:[[:space:]]*"UP"' <<< "$health"; then
                   return 0
                 fi
@@ -270,6 +275,21 @@ jobs:
                 ;;
             esac
 
+            # The same goes for the database backups (COMS_BACKUP_DIR, default ../coms-backups): inside the
+            # checkout the clean below would delete every dump, the one meant to undo a bad migration included.
+            BACKUP_CHECK="$(sed -n 's/^COMS_BACKUP_DIR=//p' .env 2>/dev/null | tail -n 1)"
+            BACKUP_CHECK="${BACKUP_CHECK%\"}"
+            BACKUP_CHECK="${BACKUP_CHECK#\"}"
+            BACKUP_CHECK="${BACKUP_CHECK:-../coms-backups}"
+            case "$BACKUP_CHECK" in /*) BACKUP_ABS="$BACKUP_CHECK" ;; *) BACKUP_ABS="$DEPLOY_PATH/$BACKUP_CHECK" ;; esac
+            BACKUP_ABS="$(realpath -m "$BACKUP_ABS")"
+            case "$BACKUP_ABS/" in
+              "$CHECKOUT_ABS"/*)
+                echo "Refusing deploy: COMS_BACKUP_DIR ($BACKUP_CHECK -> $BACKUP_ABS) is inside the checkout $CHECKOUT_ABS, and the deploy's git clean would delete the database backups. Put it outside, e.g. ../coms-backups." >&2
+                exit 1
+                ;;
+            esac
+
             # Keep only persistent secrets/data; remove every other untracked or ignored build artifact.
             # secrets/ holds the optional Firebase service-account file mounted by docker-compose.yml.
             # member-media/ holds the members-only photos mounted into coms-frontend (git-ignored, so
@@ -282,6 +302,26 @@ jobs:
             if [ ! -f .env ]; then
               echo "Missing $DEPLOY_PATH/.env on the server. Create it from .env.example before deploying." >&2
               exit 1
+            fi
+
+            # The Flyway check and the pre-deploy dump below need the database running. A database that is
+            # stopped (after a reboot or a manual `compose stop`) used to skip both, and the new release then
+            # migrated it with no dump to go back to. Start it first; a first install just gets an empty one.
+            # Readiness is asked over TCP: a first start answers on its socket from a temporary server that restarts.
+            if ! $COMPOSE --env-file .env -f docker-compose.yml exec -T db true >/dev/null 2>&1; then
+              echo "The database is not running: starting it so it can be checked and backed up before the deploy."
+              $COMPOSE --env-file .env -f docker-compose.yml up -d db
+              for attempt in $(seq 1 30); do
+                if $COMPOSE --env-file .env -f docker-compose.yml exec -T db \
+                     sh -c 'pg_isready -q -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' >/dev/null 2>&1; then
+                  break
+                fi
+                if [ "$attempt" -eq 30 ]; then
+                  echo "Refusing deploy: the database did not start, so it cannot be backed up before migrating." >&2
+                  exit 1
+                fi
+                sleep 2
+              done
             fi
 
             if $COMPOSE --env-file .env -f docker-compose.yml exec -T db true >/dev/null 2>&1; then
@@ -344,6 +384,9 @@ jobs:
               fi
               # Keep the ten most recent pre-deploy dumps.
               ls -1t "$BACKUP_DIR"/predeploy-*.dump 2>/dev/null | tail -n +11 | xargs -r rm -f || true
+            else
+              echo "Refusing deploy: the database stopped answering, so it cannot be backed up before migrating." >&2
+              exit 1
             fi
 
             # Remember the images the site runs right now, so a release that fails its health
@@ -368,13 +411,16 @@ jobs:
             sidecars_build
             # The site's services by name: a bare `up -d` would also start the compiler, whose
             # failure must not abort the deploy. (A new service in docker-compose.yml needs adding here.)
-            $COMPOSE --env-file .env -f docker-compose.yml up -d --remove-orphans db db-backup coms-backend coms-frontend
+            # A failed `up` (a container that cannot be created or started) goes to the same rollback as a
+            # failed health check: under `set -e` it used to end the script with the site down.
+            UP_OK=1
+            $COMPOSE --env-file .env -f docker-compose.yml up -d --remove-orphans db db-backup coms-backend coms-frontend || UP_OK=0
 
-            if ! site_is_healthy; then
+            if ! site_is_healthy "$UP_OK"; then
               $COMPOSE --env-file .env -f docker-compose.yml ps
               save_container_logs coms-backend coms-frontend
               if [ "$ROLLBACK_READY" = 1 ]; then
-                echo "The new release failed its health check. Rolling back to the previous release." >&2
+                echo "The new release did not start or failed its health check. Rolling back to the previous release." >&2
                 docker tag coms-backend:previous coms-backend:latest
                 docker tag coms-frontend:previous coms-frontend:latest
                 COMS_IMAGE_TAG=previous $COMPOSE --env-file .env -f docker-compose.yml up -d --no-build coms-backend coms-frontend

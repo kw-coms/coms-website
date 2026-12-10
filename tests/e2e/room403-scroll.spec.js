@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mockOptionalApis } from './visualSupport.js'
+import { expectLiteHome, forceLite, mockOptionalApis, trackPageErrors } from './visualSupport.js'
 import { STUDIES } from '../../src/pages/study/studies.ts'
 import { studyOutline } from '../../src/pages/study/studyOutline.ts'
 import { ROADMAP_EDGES } from '../../src/pages/study/roadmap/roadmapData.ts'
@@ -314,4 +314,46 @@ test('on a phone the same objects sit in the single column', async ({ page }) =>
   await expect(page.locator('.rm-thing--poster')).toBeVisible()
   await expect(page.locator('.rm-thing--shelf')).toBeAttached()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
+})
+
+// Lite look (effects off): the page must still be a finished composition at both sizes, with no page error.
+for (const [size, view] of [['desktop', { width: 1440, height: 900 }], ['tablet', { width: 800, height: 1000 }], ['phone', { width: 390, height: 844 }]]) {
+  test(`lite look keeps every section readable on room403 (${size})`, async ({ page }) => {
+    const errors = trackPageErrors(page)
+    await setup(page)
+    await forceLite(page)
+    await page.setViewportSize(view)
+    await page.goto('/')
+    await expectLiteHome(page)
+    const door = await page.locator('.rm-st--door').boundingBox()
+    const art = await page.locator('.rm-st--door .rm-banner').boundingBox()
+    const h1 = await page.locator('.rm-st--door h1').boundingBox()
+    if (size !== 'phone') {
+      // The door picture is its own column beside the text: no wide frame with an empty half.
+      expect(art.x).toBeGreaterThanOrEqual(h1.x + h1.width - 1)
+      expect(art.width).toBeLessThan(door.width * 0.45)
+      expect(art.y + art.height).toBeLessThanOrEqual(view.height)
+    } else {
+      expect(art.width).toBeGreaterThan(300)
+    }
+    await expect(page.locator('.rm-banner svg text', { hasText: '403호' }).first()).toBeAttached()
+    expect(errors).toEqual([])
+  })
+}
+
+// Reduced motion (full effects mode) takes the same still composition at 700px and wider.
+test('reduced motion puts the door picture beside the opening text', async ({ page }) => {
+  const errors = trackPageErrors(page)
+  await setup(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('data-perf', 'full')
+  await expect(page.locator('.rm-scroll')).not.toHaveAttribute('data-stage', 'on')
+  const art = await page.locator('.rm-st--door .rm-banner--door').boundingBox()
+  const h1 = await page.locator('.rm-st--door h1').boundingBox()
+  expect(art.x).toBeGreaterThanOrEqual(h1.x + h1.width - 1)
+  expect(art.width).toBeLessThan(1440 * 0.4)
+  expect(art.y + art.height).toBeLessThanOrEqual(900)
+  expect(errors).toEqual([])
 })

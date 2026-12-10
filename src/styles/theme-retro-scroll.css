@@ -281,6 +281,19 @@
 		order: -1;
 	}
 
+	/* Wide but still (lite, reduced motion): a full-width wordmark pushed the welcome window below the fold and spread the
+	   icons across the screen; keep both compact at the left like the desk. */
+	@media (min-width: 700px) {
+		& .rs-scroll[data-mode='flow'] .rs-mark {
+			width: min(100%, 36rem);
+		}
+
+		& .rs-scroll[data-mode='flow'] .rs-icons {
+			grid-template-columns: repeat(auto-fill, 5.75rem);
+			justify-content: start;
+		}
+	}
+
 	/* the pinned desk (wide, motion allowed): the stage stays on screen while the track scrolls, windows are placed on it */
 	& .rs-scroll[data-mode='desk'] {
 		--rs-fl: 120px;

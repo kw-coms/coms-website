@@ -239,6 +239,39 @@
 		inset: 0;
 	}
 
+	/* Wide: keep the picture's own proportions (a 1200x800 drawing cropped to a thin strip showed only half a desk). */
+	@media (min-width: 700px) {
+		& .rm-banner:not(.rm-banner--door) {
+			height: auto;
+			aspect-ratio: 11 / 5;
+			max-height: 32rem;
+		}
+	}
+
+	/* Wide and still: the opening text on the left, the door and its plate on the right (the stage's own composition, without the camera). */
+	@media (min-width: 700px) {
+		& .rm-scroll:not([data-stage='on']) .rm-st--door {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) clamp(13rem, 34vw, 27rem);
+			column-gap: clamp(1.5rem, 4vw, 3.5rem);
+			align-content: start;
+		}
+		& .rm-scroll:not([data-stage='on']) .rm-st--door > * {
+			grid-column: 1;
+		}
+		& .rm-scroll:not([data-stage='on']) .rm-st--door > .rm-banner--door {
+			grid-column: 2;
+			grid-row: 1 / span 6;
+			height: auto;
+			aspect-ratio: 640 / 760; /* the door crop's viewBox in RoomArt.tsx (StationArt tight): change both together */
+			margin: 0;
+			align-self: start;
+		}
+		& .rm-scroll:not([data-stage='on']) .rm-st--door .rm-opening__mark {
+			font-size: clamp(3.5rem, 13vw, 12rem);
+		}
+	}
+
 	/* ------------------------------------------------------------------ stations: shared */
 	& .rm-st {
 		position: relative;

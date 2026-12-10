@@ -382,3 +382,66 @@ export async function openChapterOf(page, locator) {
   await page.locator('.step-nav .step-seg').nth(index).click()
   await page.waitForFunction((i) => document.querySelectorAll('.study-main > section.part')[i]?.classList.contains('is-current'), index)
 }
+
+/** Pin the lite look (effects off) before the page loads. */
+export const forceLite = (page) => page.addInitScript(() => {
+  try { localStorage.setItem('kwcoms-perf-mode:v1', 'lite') } catch { /* sandboxed judge frame has no storage */ }
+})
+
+/** Page errors from now on (call before goto). */
+export function trackPageErrors(page) {
+  const errors = []
+  page.on('pageerror', (error) => errors.push(`${error.message}\n${error.stack ?? ''}`))
+  return errors
+}
+
+/**
+ * What the lite look must hold on a themed home, from the first paint to the bottom of the page:
+ * every h1/h2 is rendered inside the viewport width, no text sits at opacity < 0.5 (a muted label is not stuck), hidden, or in a layer that is moved off the
+ * page, and nothing overflows sideways. The page is scrolled through first so lazy sections have mounted.
+ */
+export async function expectLiteHome(page, { root = 'main' } = {}) {
+  await expect(page.locator('html')).toHaveAttribute('data-perf', 'lite')
+  await expect(page.locator(`${root} h1`).first()).toBeVisible()
+  await page.evaluate(async () => {
+    for (let y = 0; y <= document.documentElement.scrollHeight; y += 500) {
+      window.scrollTo(0, y)
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    }
+    window.scrollTo(0, 0)
+  })
+  const measure = () => page.evaluate((sel) => {
+    const stuck = []
+    const headings = []
+    const seen = (el) => {
+      const rects = el.getClientRects()
+      if (!rects.length) return null
+      return el.getBoundingClientRect()
+    }
+    for (const el of document.querySelectorAll(`${sel} *`)) {
+      if (el.closest('.sr-only, [hidden], [aria-hidden="true"], [inert], :disabled, [aria-disabled="true"]')) continue
+      const own = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim())
+      const isHeading = /^H[12]$/.test(el.tagName)
+      if (!own && !isHeading) continue
+      const rect = seen(el)
+      const label = `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)} "${el.textContent.trim().slice(0, 24)}"`
+      if (!rect) { if (isHeading) headings.push(`${label} is not rendered`); continue }
+      let opacity = 1
+      for (let node = el; node && node !== document.body; node = node.parentElement) {
+        const cs = getComputedStyle(node)
+        opacity *= Number(cs.opacity)
+        if (cs.visibility === 'hidden') opacity = 0
+      }
+      if (opacity < 0.5) stuck.push(`${label} opacity=${opacity.toFixed(2)}`)
+      // A heading is the page's own text: it must sit inside the viewport's width, not in a layer moved aside.
+      if (isHeading && (rect.right <= 0 || rect.left >= document.documentElement.clientWidth)) headings.push(`${label} is off the page at x=${Math.round(rect.left)}`)
+    }
+    return { stuck, headings, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, h2: document.querySelectorAll(`${sel} h2`).length }
+  }, root)
+  // A fade that is still finishing is not stuck: poll until the list is empty.
+  await expect.poll(async () => (await measure()).stuck, { message: 'text stuck in a pre-animation state', timeout: 3000 }).toEqual([])
+  const found = await measure()
+  expect(found.headings, 'headings missing or moved off the page').toEqual([])
+  expect(found.h2, 'the page has its section headings').toBeGreaterThanOrEqual(3)
+  expect(found.overflow, 'sideways overflow').toBeLessThanOrEqual(0)
+}

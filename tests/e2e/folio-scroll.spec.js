@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mockOptionalApis } from './visualSupport.js'
+import { expectLiteHome, forceLite, mockOptionalApis, trackPageErrors } from './visualSupport.js'
 import { STUDIES } from '../../src/pages/study/studies.ts'
 import { studyOutline } from '../../src/pages/study/studyOutline.ts'
 import { ROADMAP_EDGES } from '../../src/pages/study/roadmap/roadmapData.ts'
@@ -396,3 +396,20 @@ test('empty or failing sources leave no optional block, heading or gap', async (
   await expect(page.locator('.fs-photos, .fs-record, .fs-sponsors')).toHaveCount(0)
   await expect(page.locator('.fs-scroll h2:empty')).toHaveCount(0)
 })
+
+// Lite look (effects off): the page must still be a finished composition at both sizes, with no page error.
+for (const [size, view] of [['desktop', { width: 1440, height: 900 }], ['tablet', { width: 800, height: 1000 }], ['phone', { width: 390, height: 844 }]]) {
+  test(`lite look keeps every section readable on folio (${size})`, async ({ page }) => {
+    const errors = trackPageErrors(page)
+    await setup(page)
+    await forceLite(page)
+    await page.setViewportSize(view)
+    await page.goto('/')
+    await expectLiteHome(page)
+    // The sticky index sits over scrolling text: without the blur it must be solid.
+    await page.evaluate(() => window.scrollTo(0, 1200))
+    const alpha = await page.locator('.fs-index').evaluate((el) => { const m = getComputedStyle(el).backgroundColor.match(/[\d.]+/g); return m.length > 3 ? Number(m[3]) : 1 })
+    expect(alpha).toBeGreaterThanOrEqual(0.9)
+    expect(errors).toEqual([])
+  })
+}
