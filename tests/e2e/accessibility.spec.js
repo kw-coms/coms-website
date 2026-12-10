@@ -143,6 +143,52 @@ test.describe('mobile navigation', () => {
     await expect(page.getByRole('heading', { name: '로그인' })).toBeVisible()
     await assertNoSeriousViolations(page)
   })
+
+  test('a login error is announced once and tied to the fields it is about', async ({ page }) => {
+    await mockOptionalApis(page)
+    await page.route('**/api/auth/login', (route) => route.fulfill({ status: 401, json: { message: '학번 또는 비밀번호가 올바르지 않습니다.' } }))
+    await page.goto('/login')
+    const identifier = page.getByLabel('학번 또는 이메일')
+    const password = page.getByLabel('비밀번호', { exact: true })
+    await expect(identifier).not.toHaveAttribute('aria-invalid', 'true')
+    await identifier.fill('2026000001')
+    await password.fill('wrong-password-1!')
+    await page.getByRole('button', { name: '로그인', exact: true }).click()
+    const alert = page.getByRole('alert').filter({ hasText: '올바르지 않습니다' })
+    await expect(alert).toHaveCount(1)
+    await expect(alert).toHaveAttribute('id', 'login-error')
+    for (const field of [identifier, password]) {
+      await expect(field).toHaveAttribute('aria-invalid', 'true')
+      await expect(field).toHaveAttribute('aria-describedby', 'login-error')
+    }
+    // One live region says it; the fields only point at it.
+    await expect(page.locator('[aria-live="assertive"], [aria-live="polite"]').filter({ hasText: '올바르지 않습니다' })).toHaveCount(0)
+    await assertNoSeriousViolations(page)
+  })
+
+  test('the reset form points at the field its error is about', async ({ page }) => {
+    await mockOptionalApis(page)
+    await page.goto('/login')
+    await page.getByRole('button', { name: '비밀번호 찾기' }).click()
+    await page.getByRole('button', { name: '인증코드 받기' }).click()
+    const email = page.getByLabel('가입 이메일')
+    await expect(page.getByRole('alert').filter({ hasText: '가입 이메일을 입력해주세요.' })).toHaveAttribute('id', 'reset-error')
+    await expect(email).toHaveAttribute('aria-invalid', 'true')
+    await expect(email).toHaveAttribute('aria-describedby', 'reset-error')
+  })
+
+  test('the sign-up form flags the one field that failed validation', async ({ page }) => {
+    await mockOptionalApis(page)
+    await page.goto('/signup')
+    await page.getByLabel('학번', { exact: true }).fill('2026123456')
+    await page.getByLabel('이름', { exact: true }).fill('홍길동')
+    await page.getByRole('button', { name: '회원가입', exact: true }).click()
+    const message = page.getByRole('alert').filter({ hasText: '이메일을 입력해주세요.' })
+    await expect(message).toHaveAttribute('id', 'signup-error')
+    await expect(page.getByLabel('이메일', { exact: true })).toHaveAttribute('aria-describedby', 'signup-error')
+    await expect(page.getByLabel('이메일', { exact: true })).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByLabel('이름', { exact: true })).not.toHaveAttribute('aria-invalid', 'true')
+  })
 })
 
 test('community list has no serious or critical accessibility violations', async ({ page }) => {

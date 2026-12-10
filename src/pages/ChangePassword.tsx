@@ -29,6 +29,7 @@ import { usePermissions } from '../contexts/usePermissions'
 import SettingsSection from '../components/common/SettingsSection'
 import ProfileEditor from './members/ProfileEditor'
 import WithdrawSection from './WithdrawSection'
+import { fieldErrorProps } from '../utils/fieldError'
 const SETTINGS_LINKS = [
   ['settings-profile', '회원 정보'],
   ['settings-customize', '프로필 꾸미기'],
@@ -279,6 +280,9 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
   const [profileError, setProfileError] = useState('')
   const [emailError, setEmailError] = useState('')
   const [passwordError, setPasswordError] = useState('')
+  const [passwordErrorField, setPasswordErrorField] = useState('')
+  const failPassword = (message: string, field = '') => { setPasswordError(message); setPasswordErrorField(field) }
+  const passwordInvalid = (field: string) => Boolean(passwordError) && passwordErrorField === field
   const [loadingAction, setLoadingAction] = useState('')
   const [fonts, setFonts] = useState([])
   const [miniAppDocuments, setMiniAppDocuments] = useState({ worldcup: [], tier: [] })
@@ -441,15 +445,15 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
     resetMessages()
 
     if (!PASSWORD_PATTERN.test(newPassword)) {
-      setPasswordError(PASSWORD_MESSAGE)
+      failPassword(PASSWORD_MESSAGE, 'new-password')
       return
     }
     if (isPasswordTooLong(newPassword)) {
-      setPasswordError(PASSWORD_TOO_LONG_MESSAGE)
+      failPassword(PASSWORD_TOO_LONG_MESSAGE, 'new-password')
       return
     }
     if (newPassword !== confirmPassword) {
-      setPasswordError('새 비밀번호가 일치하지 않습니다.')
+      failPassword('새 비밀번호가 일치하지 않습니다.', 'confirm-password')
       return
     }
 
@@ -463,7 +467,8 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
       showToast({ message: '비밀번호가 변경되었습니다. 새 비밀번호로 다시 로그인해주세요.', tone: 'success' })
       clearSession()
     } catch (err) {
-      setPasswordError(err.message || '비밀번호 변경 중 오류가 발생했습니다.')
+      const message = err.message || '비밀번호 변경 중 오류가 발생했습니다.'
+      failPassword(message, message.includes('현재 비밀번호') ? 'current-password' : '')
     } finally {
       setLoadingAction('')
     }
@@ -643,11 +648,13 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
               <p className={helperTextClass}>변경하면 이 기기를 포함한 모든 기기에서 로그아웃되며, 새 비밀번호로 다시 로그인해야 합니다.</p>
             </div>
             <div className={fieldCardClass}>
-              <label className="mb-1.5 block text-sm font-semibold text-[var(--app-text)]">현재 비밀번호</label>
+              <label htmlFor="current-password" className="mb-1.5 block text-sm font-semibold text-[var(--app-text)]">현재 비밀번호</label>
               <div className={frameClass}>
                 <input
+                  id="current-password"
                   type="password"
                   value={currentPassword}
+                  {...fieldErrorProps(passwordInvalid('current-password'), 'password-error')}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   placeholder="현재 비밀번호를 입력하세요"
                   autoComplete="current-password"
@@ -658,11 +665,13 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className={fieldCardClass}>
-                <label className="mb-1.5 block text-sm font-semibold text-[var(--app-text)]">새 비밀번호</label>
+                <label htmlFor="new-password" className="mb-1.5 block text-sm font-semibold text-[var(--app-text)]">새 비밀번호</label>
                 <div className={frameClass}>
                   <input
+                    id="new-password"
                     type="password"
                     value={newPassword}
+                    {...fieldErrorProps(passwordInvalid('new-password'), 'password-error')}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="8자 이상, 영문·숫자·특수문자 포함"
                     autoComplete="new-password"
@@ -671,11 +680,13 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
                 </div>
               </div>
               <div className={fieldCardClass}>
-                <label className="mb-1.5 block text-sm font-semibold text-[var(--app-text)]">새 비밀번호 확인</label>
+                <label htmlFor="confirm-password" className="mb-1.5 block text-sm font-semibold text-[var(--app-text)]">새 비밀번호 확인</label>
                 <div className={frameClass}>
                   <input
+                    id="confirm-password"
                     type="password"
                     value={confirmPassword}
+                    {...fieldErrorProps(passwordInvalid('confirm-password'), 'password-error')}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="새 비밀번호를 다시 입력하세요"
                     autoComplete="new-password"
@@ -701,7 +712,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
               </div>
             </div>
 
-            {passwordError && <div role="alert" className="ui-error">{passwordError}</div>}
+            {passwordError && <div id="password-error" role="alert" className="ui-error">{passwordError}</div>}
 
             <button type="submit" className={btnClass} disabled={loadingAction === 'password'}>
               {loadingAction === 'password' ? '변경 중...' : '비밀번호 변경'}
