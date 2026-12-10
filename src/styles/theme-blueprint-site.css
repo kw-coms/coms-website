@@ -1,0 +1,191 @@
+/* Blueprint theme, every page outside the home: the same drawing language as the scroll home (theme-blueprint-scroll.css).
+   Three line weights: heavy 2px (frames, page-head rules, button outlines), mid 1px (panels, table rules, inputs), fine (grid).
+   Mostly tokens: appearance-components.css already reads the --appearance-* variables below, so panels, controls, dialogs and
+   tables follow them. Cyanotype in dark mode, dark-blue line on vellum in light mode. Everything is scoped to the blueprint theme. */
+
+:root[data-appearance-theme='blueprint'] {
+	--bp-line: color-mix(in srgb, var(--app-text) 78%, transparent);
+	--bp-rule: color-mix(in srgb, var(--app-text) 52%, transparent);
+	--bp-fine: color-mix(in srgb, var(--app-text) 20%, transparent);
+	--appearance-font-label: var(--appearance-font-mono);
+	--appearance-label-case: uppercase;
+	--appearance-label-spacing: 0.08em;
+	--appearance-caption-style: normal;
+	--appearance-card-stroke: var(--bp-rule);
+	--appearance-frame-ink: var(--bp-rule);
+	--appearance-focus: var(--app-accent-text);
+	--appearance-control-shadow: inset 0 0 0 2px var(--bp-line);
+	--appearance-section-rule:
+		repeating-linear-gradient(135deg, var(--bp-line) 0 1px, transparent 1px 5px) right bottom 5px / 7rem 8px no-repeat,
+		linear-gradient(var(--bp-line), var(--bp-line)) left bottom / 100% 2px no-repeat,
+		linear-gradient(90deg, var(--bp-line) 2px, transparent 2px calc(100% - 2px), var(--bp-line) calc(100% - 2px)) left bottom / 100% 11px no-repeat;
+	--preset-line: color-mix(in srgb, var(--preset-ink) 11%, transparent);
+}
+
+:root[data-appearance-theme='blueprint'][data-theme-mode='light'],
+:root[data-appearance-theme='blueprint']:not([data-theme-mode='dark']) {
+	--app-bg: #e3ecf6;
+	--app-text: #12335e;
+	--app-muted: #3a5b86;
+}
+
+/* Dark is the cyanotype: panels are the blue print paper, the page behind is the dark table. */
+:root[data-appearance-theme='blueprint'][data-theme-mode='dark'] {
+	--app-bg: #0a1424;
+	--app-surface: #0f3366;
+	--app-surface-soft: #0c2a56;
+	--app-surface-elevated: #144079;
+	--app-text: #e6f2ff;
+	--app-muted: #b4d3f4;
+	--app-subtle: #a3c6ee;
+	--preset-ink: #9ccbf5;
+}
+
+:root[data-appearance-theme='blueprint'] {
+	& ::selection {
+		background: var(--app-accent);
+		color: var(--app-accent-on);
+	}
+
+	/* Page heads: a sheet title strip. A heavy rule with end ticks and a hatched tail; the crumb is a boxed drawing label. */
+	& :is(.page-heading, .act-term-head, .coms-sec .detail-head) {
+		padding-block-end: 0.9rem;
+	}
+
+	& :is(.page-heading h1, .page-title, .site-head h1, .apple-display) {
+		font-weight: 800;
+		letter-spacing: -0.01em;
+	}
+
+	& :is(.page-crumb, .apple-eyebrow, .site-head-eyebrow) {
+		display: inline-block;
+		padding: 0.1rem 0.5rem;
+		border: 1px solid var(--bp-line);
+		background: var(--app-surface);
+		color: var(--app-text);
+		font-size: 0.6875rem;
+		font-weight: 600;
+	}
+
+	& :is(.apple-board-hero, .study-hub-head, .coms-inner-page .apple-board-hero) {
+		border-block-end: 2px solid var(--bp-line);
+		background: var(--app-surface);
+	}
+
+	/* Frames: a top-level panel is a drawing frame, a double line (one rule, one offset line) with the hatch of a section view in its corner. */
+	& .apple-board-shell {
+		outline: 1px solid var(--bp-fine);
+		outline-offset: 4px;
+	}
+
+	& :is(.apple-board-shell, .apple-soft-panel, .judge-challenge, .study-card, .act-card, .app-card, .ui-empty, .coms-card) {
+		position: relative;
+		background-image: repeating-linear-gradient(135deg, var(--bp-fine) 0 1px, transparent 1px 6px);
+		background-repeat: no-repeat;
+		background-position: right top;
+		background-size: 2.5rem 2.5rem;
+		background-color: var(--app-surface);
+	}
+
+	& .ui-empty {
+		border: 1px dashed var(--bp-line) !important;
+		box-shadow: none !important;
+		color: var(--app-muted);
+		text-align: center;
+	}
+
+	& :is(.ui-error, .ui-error--box, .coms-error-state) {
+		border-radius: 0;
+		border-left: 6px solid var(--appearance-error-text);
+	}
+
+	/* Controls: a pointer reads as a mark on paper. */
+	& :is(.apple-action-primary, .apple-action-secondary, .ui-btn, .apps-chip, .apple-chip, .ui-chip) {
+		font-weight: 700;
+	}
+
+	& :is(.apple-action-secondary, .ui-btn--secondary) {
+		background: transparent;
+	}
+
+	& :is(.apple-chip, .apps-chip, .ui-chip, .judge-tier, [role='tab']) {
+		border-radius: 0;
+	}
+
+	& :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden']), select, textarea:not(.study-page textarea, .cm-editor textarea)) {
+		box-shadow: inset 0 0 0 1px var(--bp-rule);
+	}
+
+	& :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden']), select, textarea):focus-visible {
+		box-shadow: inset 0 0 0 2px var(--app-accent);
+		outline-offset: 1px;
+	}
+
+	/* Tables and lists: heavy rule under the head, mid rules between rows, label type in the head. */
+	& :is(.apple-table, .hackathon-results, .coms-roster-table, .ui-table) thead,
+	& :is(.judge-table-head, .activity-community-table-head) {
+		background: var(--app-surface-soft);
+		box-shadow: inset 0 -2px var(--bp-line);
+	}
+
+	& :is(.apple-table, .hackathon-results, .judge-table, .coms-roster-table, .ui-table) :is(th, td),
+	& .judge-table-row {
+		box-shadow: inset 0 -1px var(--bp-fine);
+	}
+
+	& :is(.apple-table, .judge-table-row):hover,
+	& .judge-table-row:hover {
+		background: var(--app-accent-soft);
+	}
+
+	/* Dialogs, popovers, the palette and toasts: framed by a double line; a toast carries a heavy bar. */
+	& :is(dialog, [role='dialog'], [role='alertdialog'], .appearance-popover, .coms-quick-panel, .coms-confirm-card, .coms-tour-card, .coms-ask-panel) {
+		box-shadow: inset 0 0 0 2px var(--bp-line);
+		outline: 1px solid var(--bp-fine);
+		outline-offset: 4px;
+	}
+
+	& .coms-toast {
+		box-shadow: inset 6px 0 0 var(--app-accent), inset 0 0 0 1px var(--bp-rule);
+	}
+
+	/* Footer: the drawing's title block. */
+	& .apple-footer-surface {
+		background: var(--app-bg);
+		border-top: 2px solid var(--bp-line);
+	}
+
+	& .apple-footer-surface .apple-footer-directory {
+		gap: 0;
+		padding: 0;
+		border: 2px solid var(--bp-line);
+		outline: 0;
+		background: var(--app-surface);
+	}
+
+	& .apple-footer-surface .apple-footer-directory > div {
+		padding: 1rem;
+	}
+
+	& .apple-footer-surface .apple-footer-directory > div + div {
+		border-left: 1px solid var(--bp-rule);
+	}
+
+	& .apple-footer-surface .apple-footer-directory h3 {
+		margin: -1rem -1rem 0.75rem;
+		padding: 0.45rem 1rem;
+		border-bottom: 1px solid var(--bp-rule);
+		background: var(--app-surface-soft);
+		font-family: var(--appearance-font-mono);
+		font-size: 0.6875rem;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+
+	@media (max-width: 699px) {
+		& .apple-footer-surface .apple-footer-directory > div + div {
+			border-left: 0;
+			border-top: 1px solid var(--bp-rule);
+		}
+	}
+}
