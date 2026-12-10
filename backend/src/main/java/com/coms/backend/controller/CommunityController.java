@@ -55,13 +55,11 @@ public class CommunityController {
     // Extra images, videos and attachments are addressed by their own row id and a
     // replacement upload always creates a NEW row, so the bytes behind one of these
     // URLs never change. Spring Security's default CacheControlHeadersWriter stamps
-    // no-store on anything that does not set its own Cache-Control, which made a
-    // 4.7 MB post image a fresh download on every view.
-    // cachePrivate, not public: /api/community/** is members-only and a shared cache
-    // must not hold member content. The post cover at /{id}/image is deliberately
-    // left uncached — attachImage() replaces it in place under the same URL.
-    private static final CacheControl IMMUTABLE_BLOB =
-            CacheControl.maxAge(30, TimeUnit.DAYS).cachePrivate().immutable();
+    // no-store on anything that does not set its own Cache-Control.
+    // /api/community/** is members-only: a long-lived cache entry would be served to the
+    // next member on a shared browser without a permission check. no-cache (private)
+    // lets the browser keep the bytes but forces a request, so the auth check always runs.
+    private static final CacheControl IMMUTABLE_BLOB = CacheControl.noCache().cachePrivate();
 
     private final CommunityService communityService;
     private final CommunityDeletionArchiveService communityDeletionArchiveService;

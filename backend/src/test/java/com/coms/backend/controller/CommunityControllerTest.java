@@ -179,7 +179,7 @@ class CommunityControllerTest {
         // safe to keep — but only in the member's own browser, never a shared cache.
         mockMvc.perform(get("/api/community/posts/{id}/images/{imageId}", postId, imageId).cookie(authCookie))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Cache-Control", "max-age=2592000, private, immutable"));
+                .andExpect(header().string("Cache-Control", "no-cache, private"));
     }
 
     /** The upload path sniffs the bytes, so a real PNG is required. */
