@@ -4,10 +4,13 @@ import { asMember, mockOptionalApis } from './visualSupport.js'
 // The profile cover crops a 3:1 picture into a wider strip; the subject (a "face" rectangle in a made-up 1200x400 picture)
 // must stay inside the visible part at every width. The real art lives on the server, so a drawn fixture stands in for it.
 
-const KEY = 'bg:mascot-c-library'
-const FACE = { x: 790, y: 60, w: 120, h: 100 } // in the 1200x400 picture, where that picture's subject sits
+// In the 1200x400 picture, where each picture's subjects sit (one face, and a wide group of three).
+const CASES = [
+  { key: 'bg:mascot-c-library', face: { x: 790, y: 60, w: 120, h: 100 } },
+  { key: 'bg:mascot-group-clubroom', face: { x: 480, y: 30, w: 660, h: 150 } },
+]
 
-async function fixture(page) {
+async function fixture(page, FACE) {
   const url = await page.evaluate(({ x, y, w, h }) => {
     const canvas = document.createElement('canvas')
     canvas.width = 1200
@@ -22,10 +25,10 @@ async function fixture(page) {
   return Buffer.from(url.split(',')[1], 'base64')
 }
 
-for (const width of [390, 1440, 1920]) {
-  test(`cover keeps the subject inside the strip at ${width}px`, async ({ page }) => {
+for (const { key: KEY, face: FACE } of CASES) for (const width of [390, 768, 1440, 1920]) {
+  test(`cover keeps the subject of ${KEY} inside the strip at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
-    const art = await fixture(page)
+    const art = await fixture(page, FACE)
     await mockOptionalApis(page)
     await asMember(page)
     await page.route('**/api/notifications**', (route) => route.fulfill({ status: 200, json: [] }))
@@ -41,7 +44,7 @@ for (const width of [390, 1440, 1920]) {
     await page.route(/\/api\/community\/members\/[^/]+\/reputation$/, (route) => route.fulfill({ status: 200, json: { score: 0, tier: 'NEW', tierLabel: '새내기', generation: null, breakdown: { posts: 0, comments: 0, upvotes: 0 } } }))
     await page.route(/\/api\/community\/posts\/by-author\//, (route) => route.fulfill({ status: 200, json: [] }))
     await page.route('**/study/api/club', (route) => route.fulfill({ status: 200, json: { problems: [], solved: [], recent: [] } }))
-    await page.route('**/reward-art/bg/mascot-c-library.webp', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: art }))
+    await page.route(`**/reward-art/bg/${KEY.slice(3)}.webp`, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: art }))
 
     await page.goto('/members/2024000001')
     const cover = page.locator('header[data-background] [data-art-key]')

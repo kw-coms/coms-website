@@ -13,7 +13,7 @@ export default function ProfileBackground({ artKey, className = '', imageUrl, ea
 }) {
   const [from, to] = TINTS[artKey] ?? TINTS['bg:plain']
   const src = imageUrl || backgroundArtUrl(artKey)
-  const [x, y] = (!imageUrl && FOCAL[artKey]) || DEFAULT_FOCAL
+  const [x, y] = (!imageUrl && Object.hasOwn(FOCAL, artKey) && FOCAL[artKey]) || DEFAULT_FOCAL
   // A guest (401), a file missing on the server or a failed load keeps the gradient; the failure is remembered per src.
   const [failed, setFailed] = useState<string | null>(null)
   return (
