@@ -46,9 +46,9 @@ const WINS: { id: Id; at: number; x: number; y: number; w: number; icon: keyof t
   { id: 'rs-try', at: 99, x: 0.08, y: 0.03, w: 0.84, icon: 'term', label: '채점기', file: 'JUDGE.EXE' },
   { id: 'rs-learn', at: 4, x: 0.27, y: 0.1, w: 0.62, icon: 'book', label: '스터디', file: 'STUDY.HLP' },
   { id: 'rs-join', at: 5, x: 0.34, y: 0.22, w: 0.52, icon: 'app', label: '가입', file: 'SETUP.EXE' },
-  { id: 'rs-hist', at: 99, x: 0.3, y: 0.1, w: 0.46, icon: 'doc', label: '연혁', file: 'HISTORY.TXT' },
-  { id: 'rs-photos', at: 99, x: 0.18, y: 0.16, w: 0.56, icon: 'folder', label: '사진', file: 'PHOTOS' },
-  { id: 'rs-msg', at: 99, x: 0.5, y: 0.34, w: 0.3, icon: 'doc', label: '공지', file: 'NOTICE.TXT' },
+  { id: 'rs-hist', at: 99, x: 0.56, y: 0.05, w: 0.4, icon: 'doc', label: '연혁', file: 'HISTORY.TXT' },
+  { id: 'rs-photos', at: 99, x: 0.57, y: 0.12, w: 0.41, icon: 'folder', label: '사진', file: 'PHOTOS' },
+  { id: 'rs-msg', at: 99, x: 0.6, y: 0.3, w: 0.34, icon: 'doc', label: '공지', file: 'NOTICE.TXT' },
 ]
 const STEPS = 6
 const ICONS: Id[] = ['rs-now', 'rs-club', 'rs-apps', 'rs-try', 'rs-learn', 'rs-join']
@@ -301,7 +301,7 @@ export default function RetroScroll({ member, settings, activity, recentActivity
     ['TERM', settings.semesterLabel || summary.term || '—'],
     ['RECRUIT', cohortState],
     ...(allProjects.length ? [['MEMBER APPS', `${allProjects.length}개`] as [string, ReactNode]] : []),
-    ...(sponsors ? [['SPONSORS', <Link key="sp" to={sponsors.to}>{sponsors.count}곳</Link>] as [string, ReactNode]] : []),
+    ...(sponsors ? [['SPONSORS', <Link key="sp" to={sponsors.to}>{sponsors.count <= 3 ? sponsors.sponsors.map((row) => row.name).join(' · ') : `${sponsors.sponsors[0].name} 외 ${sponsors.count - 1}곳`}</Link>] as [string, ReactNode]] : []),
     ['ALGORITHMS', `${problemCount.toLocaleString('ko-KR')}문제`],
     ['STUDY TRACKS', `${tracks.length}개`],
   ]
