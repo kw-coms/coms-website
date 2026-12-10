@@ -8,4 +8,5 @@ export type ScrollHome = LazyExoticComponent<ComponentType<any>>
 
 export const SCROLL_HOMES: Partial<Record<AppearanceTheme, ScrollHome>> = {
   folio: lazy(() => import('./folio/FolioScroll')),
+  room403: lazy(() => import('./room403/Room403Scroll')),
 }
