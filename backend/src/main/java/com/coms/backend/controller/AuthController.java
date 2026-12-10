@@ -12,6 +12,7 @@ import com.coms.backend.dto.PasswordResetStatusResponse;
 import com.coms.backend.dto.RequestPasswordResetRequest;
 import com.coms.backend.dto.RequestSignupEmailRequest;
 import com.coms.backend.dto.SignupRequest;
+import com.coms.backend.dto.SignupStartResponse;
 import com.coms.backend.dto.UpdateProfileRequest;
 import com.coms.backend.dto.WithdrawAccountRequest;
 import com.coms.backend.security.JwtTokenProvider;
@@ -83,7 +84,7 @@ public class AuthController {
     }
 
     @PostMapping("/signup")
-    public ResponseEntity<AuthResponse> signup(@Valid @RequestBody SignupRequest request,
+    public ResponseEntity<SignupStartResponse> signup(@Valid @RequestBody SignupRequest request,
                                                HttpServletRequest servletRequest) {
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(pendingSignupService.start(request, clientIpResolver.resolve(servletRequest)));
@@ -295,7 +296,7 @@ public class AuthController {
             HttpServletRequest servletRequest) {
         // Constant response regardless of whether the identifier resolves — the service masks
         // enumeration and rate-limits by IP internally.
-        pendingSignupService.resend(request.studentId(), clientIpResolver.resolve(servletRequest));
+        pendingSignupService.resend(request.studentId(), request.attemptToken(), clientIpResolver.resolve(servletRequest));
         return ResponseEntity.ok(new EmailVerificationStatusResponse("인증코드를 이메일로 보냈습니다.", false));
     }
 
@@ -303,7 +304,8 @@ public class AuthController {
     public ResponseEntity<EmailVerificationStatusResponse> confirmSignupEmail(
             @Valid @RequestBody ConfirmSignupEmailRequest request,
             HttpServletRequest servletRequest) {
-        if (pendingSignupService.confirm(request.studentId(), request.code(), clientIpResolver.resolve(servletRequest))) {
+        if (pendingSignupService.confirm(request.studentId(), request.code(), request.attemptToken(),
+                clientIpResolver.resolve(servletRequest))) {
             return ResponseEntity.ok(new EmailVerificationStatusResponse("이메일 인증이 완료되었습니다.", true));
         }
         return ResponseEntity.ok(new EmailVerificationStatusResponse(

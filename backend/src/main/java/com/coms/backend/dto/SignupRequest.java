@@ -25,5 +25,14 @@ public record SignupRequest(
         @NotBlank @Pattern(regexp = "^(?:\\D*\\d){9,}\\D*$", message = "전화번호를 정확히 입력해주세요.") @Size(max = 30) String phone,
         @Size(max = 2000) String aspiration,
         @Size(max = 500) String interests,
-        @Size(max = 20) String signupType
-) {}
+        @Size(max = 20) String signupType,
+        // Set when this browser edits the signup it started (the token the start returned).
+        @Size(max = 100) String attemptToken
+) {
+    public SignupRequest(String studentId, String name, String graduateVerificationType,
+                         String graduateVerificationValue, String email, String password, String department,
+                         String generation, String phone, String aspiration, String interests, String signupType) {
+        this(studentId, name, graduateVerificationType, graduateVerificationValue, email, password, department,
+                generation, phone, aspiration, interests, signupType, null);
+    }
+}

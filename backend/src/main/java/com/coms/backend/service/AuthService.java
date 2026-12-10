@@ -6,6 +6,7 @@ import com.coms.backend.dto.AuthResponse;
 import com.coms.backend.dto.LoginRequest;
 import com.coms.backend.dto.MemberResponse;
 import com.coms.backend.dto.SignupRequest;
+import com.coms.backend.dto.SignupStartResponse;
 import com.coms.backend.dto.UpdateProfileRequest;
 import com.coms.backend.repository.LoginFailureRepository;
 import com.coms.backend.repository.MemberRepository;
@@ -121,7 +122,7 @@ public class AuthService implements UserDetailsService {
         this.timingEqualizerHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
-    public AuthResponse signup(SignupRequest request, String clientIp) {
+    public SignupStartResponse signup(SignupRequest request, String clientIp) {
         return pendingSignupService.start(request, clientIp);
     }
 
@@ -424,12 +425,12 @@ public class AuthService implements UserDetailsService {
         );
     }
 
-    public boolean requestSignupEmailVerification(String studentId, String clientIp) {
-        return pendingSignupService.resend(studentId, clientIp);
+    public boolean requestSignupEmailVerification(String studentId, String attemptToken, String clientIp) {
+        return pendingSignupService.resend(studentId, attemptToken, clientIp);
     }
 
-    public boolean confirmSignupEmailVerification(String studentId, String code, String clientIp) {
-        return pendingSignupService.confirm(studentId, code, clientIp);
+    public boolean confirmSignupEmailVerification(String studentId, String code, String attemptToken, String clientIp) {
+        return pendingSignupService.confirm(studentId, code, attemptToken, clientIp);
     }
 
     public boolean requestEmailVerification(String studentId) {

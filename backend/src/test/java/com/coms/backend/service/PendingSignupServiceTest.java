@@ -4,7 +4,7 @@ import com.coms.backend.domain.EligibleMember;
 import com.coms.backend.domain.Member;
 import com.coms.backend.domain.Notification;
 import com.coms.backend.domain.PendingSignup;
-import com.coms.backend.dto.AuthResponse;
+import com.coms.backend.dto.SignupStartResponse;
 import com.coms.backend.dto.SignupRequest;
 import com.coms.backend.repository.AuditLogRepository;
 import com.coms.backend.repository.BannedStudentRepository;
@@ -65,6 +65,9 @@ class PendingSignupServiceTest {
     // The service is shared across tests and limits confirm calls per client, so each test confirms
     // from its own address.
     private final String clientIp = "203.0.113." + NEXT_CLIENT.incrementAndGet() % 250;
+
+    // The attempt token the last successful start returned, as the browser that started it keeps it.
+    private String token;
 
     @Autowired
     private PendingSignupService service;
@@ -138,16 +141,17 @@ class PendingSignupServiceTest {
     void startDoesNotCreateMemberAndConfirmCreatesExactlyOneVerifiedMember() {
         saveEligibleWithEmail("2026123456", "new@example.com");
 
-        AuthResponse started = service.start(currentStudentRequest("2026123456", "new@example.com"), "198.51.100.8");
+        SignupStartResponse started = start(currentStudentRequest("2026123456", "new@example.com"), "198.51.100.8");
 
-        assertThat(started.token()).isNull();
-        assertThat(started.refreshToken()).isNull();
+        assertThat(started.attemptToken()).hasSizeGreaterThanOrEqualTo(22);
         assertThat(started.studentId()).isEqualTo("2026123456");
         assertThat(memberRepository.findByStudentId(started.studentId())).isEmpty();
         PendingSignup pending = pendingRepository.findByStudentId(started.studentId()).orElseThrow();
+        // Only a hash of the attempt token is stored.
+        assertThat(pending.getAttemptTokenHash()).hasSize(64).isNotEqualTo(started.attemptToken());
         assertThat(passwordEncoder.matches("Password1!", pending.getPasswordHash())).isTrue();
 
-        assertThat(service.confirm(started.studentId(), sentCode(), clientIp)).isTrue();
+        assertThat(service.confirm(started.studentId(), sentCode(), token, clientIp)).isTrue();
 
         Member member = memberRepository.findByStudentId(started.studentId()).orElseThrow();
         assertThat(member.isEmailVerified()).isTrue();
@@ -163,7 +167,7 @@ class PendingSignupServiceTest {
     void currentStudentSignupSucceedsWithPhoneDifferentFromRoster() {
         saveEligible("2026123459", "홍길동", "60", "01011111111", Member.Role.USER);
 
-        AuthResponse started = service.start(
+        SignupStartResponse started = start(
                 currentStudentRequest("2026123459", "phone-b@example.com", "홍길동", "01022223333"), "198.51.100.20");
 
         assertThat(started.studentId()).isEqualTo("2026123459");
@@ -174,11 +178,11 @@ class PendingSignupServiceTest {
     void graduateSignupByGenerationUsesStoredGeneration() {
         eligibleMemberService.addGraduateSingle("박늦깎", "05", "40", "01011112222");
 
-        AuthResponse started = service.start(graduateRequest("박늦깎", "GENERATION", "40", "grad-ok@example.com", "01099998888"),
+        SignupStartResponse started = start(graduateRequest("박늦깎", "GENERATION", "40", "grad-ok@example.com", "01099998888"),
                 "198.51.100.21");
         assertThat(started.studentId()).isNotBlank();
 
-        assertThatThrownBy(() -> service.start(
+        assertThatThrownBy(() -> start(
                 graduateRequest("박늦깎", "GENERATION", "39", "grad-bad@example.com", "01099998888"), "198.51.100.22"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
@@ -188,13 +192,13 @@ class PendingSignupServiceTest {
     @DisplayName("concurrent confirmation creates only one member for one pending signup")
     void concurrentConfirmationCreatesOneMember() throws Exception {
         saveEligibleWithEmail("2026123457", "race@example.com");
-        service.start(currentStudentRequest("2026123457", "race@example.com"), "198.51.100.9");
+        start(currentStudentRequest("2026123457", "race@example.com"), "198.51.100.9");
         String code = sentCode();
 
         try (var executor = Executors.newFixedThreadPool(2)) {
             Callable<Boolean> confirm = () -> {
                 try {
-                    return service.confirm("2026123457", code, clientIp);
+                    return service.confirm("2026123457", code, token, clientIp);
                 } catch (ResponseStatusException ex) {
                     return false;
                 }
@@ -212,15 +216,15 @@ class PendingSignupServiceTest {
     @DisplayName("five wrong signup codes use up the code but keep the signup; a code resent after the lock still works")
     void wrongCodeFiveTimesClearsPendingVerificationCode() {
         saveEligibleWithEmail("2026123458", "wrong-code@example.com");
-        service.start(currentStudentRequest("2026123458", "wrong-code@example.com"), "198.51.100.10");
+        start(currentStudentRequest("2026123458", "wrong-code@example.com"), "198.51.100.10");
         String correctCode = sentCode();
 
         for (int i = 0; i < 5; i++) {
-            assertThatThrownBy(() -> service.confirm("2026123458", "000000", clientIp))
+            assertThatThrownBy(() -> service.confirm("2026123458", "000000", token, clientIp))
                     .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                             assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
         }
-        assertThatThrownBy(() -> service.confirm("2026123458", correctCode, clientIp))
+        assertThatThrownBy(() -> service.confirm("2026123458", correctCode, token, clientIp))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
         assertThat(memberRepository.existsByStudentId("2026123458")).isFalse();
@@ -228,15 +232,15 @@ class PendingSignupServiceTest {
         assertThat(pendingRepository.findByStudentId("2026123458")).isPresent();
 
         // A resend straight away mails nothing: the code is locked for a while.
-        service.resend("2026123458", "198.51.100.10");
+        service.resend("2026123458", token, "198.51.100.10");
         verify(emailVerificationSender, org.mockito.Mockito.times(1)).sendVerificationCode(anyString(), anyString());
 
         PendingSignup locked = pendingRepository.findByStudentId("2026123458").orElseThrow();
         assertThat(locked.getCodeLockedUntil()).isAfter(LocalDateTime.now().plusMinutes(14));
         locked.setCodeLockedUntil(LocalDateTime.now().minusSeconds(1));
         pendingRepository.save(locked);
-        service.resend("2026123458", "198.51.100.10");
-        assertThat(service.confirm("2026123458", sentCode(), clientIp)).isTrue();
+        service.resend("2026123458", token, "198.51.100.10");
+        assertThat(service.confirm("2026123458", sentCode(), token, clientIp)).isTrue();
         assertThat(memberRepository.existsByStudentId("2026123458")).isTrue();
     }
 
@@ -245,15 +249,15 @@ class PendingSignupServiceTest {
     void codeAttemptCapCannotBeBypassedByNewCodes() {
         saveEligibleWithEmail("2026123495", "cap@example.com");
         SignupRequest form = currentStudentRequest("2026123495", "cap@example.com");
-        service.start(form, "198.51.100.95");
+        start(form, "198.51.100.95");
         for (int i = 0; i < 5; i++) {
-            assertThatThrownBy(() -> service.confirm("2026123495", "000000", clientIp))
+            assertThatThrownBy(() -> service.confirm("2026123495", "000000", token, clientIp))
                     .isInstanceOf(ResponseStatusException.class);
         }
 
         // Neither "코드 재전송" nor resubmitting the form mails a new code during the lock.
-        service.resend("2026123495", "198.51.100.95");
-        assertThatThrownBy(() -> service.start(form, "198.51.100.95"))
+        service.resend("2026123495", token, "198.51.100.95");
+        assertThatThrownBy(() -> start(withToken(form, token), "198.51.100.95"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
                     assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
                     assertThat(ex.getReason()).isEqualTo(PendingSignupService.CODE_LOCKED_MESSAGE);
@@ -265,74 +269,139 @@ class PendingSignupServiceTest {
         pending.setCodeLockedUntil(LocalDateTime.now().minusSeconds(1));
         pendingRepository.save(pending);
         for (int i = 0; i < 4; i++) {
-            service.start(form, "198.51.100.95");
+            start(withToken(form, token), "198.51.100.95");
         }
         verify(emailVerificationSender, org.mockito.Mockito.times(5)).sendVerificationCode(anyString(), anyString());
-        assertThatThrownBy(() -> service.start(form, "198.51.100.95"))
+        assertThatThrownBy(() -> start(withToken(form, token), "198.51.100.95"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                         assertThat(ex.getReason()).isEqualTo(PendingSignupService.CODES_USED_UP_MESSAGE));
         PendingSignup usedUp = pendingRepository.findByStudentId("2026123495").orElseThrow();
         usedUp.setCodeExpiresAt(LocalDateTime.now().minusMinutes(1));
         pendingRepository.save(usedUp);
-        service.resend("2026123495", "198.51.100.95");
+        service.resend("2026123495", token, "198.51.100.95");
         verify(emailVerificationSender, org.mockito.Mockito.times(5)).sendVerificationCode(anyString(), anyString());
 
         // Once it expires it can be started again from scratch.
         usedUp = pendingRepository.findByStudentId("2026123495").orElseThrow();
         usedUp.setExpiresAt(LocalDateTime.now().minusSeconds(1));
         pendingRepository.save(usedUp);
-        service.start(form, "198.51.100.95");
+        start(form, "198.51.100.95");
         assertThat(pendingRepository.findByStudentId("2026123495").orElseThrow().getCodesSent()).isEqualTo(1);
     }
 
     @Test
-    @DisplayName("confirm caps wrong codes per 학번 across new codes, and calls per client")
-    void confirmIsRateLimitedPerStudentAndPerClient() {
+    @DisplayName("codes posted without this browser's attempt token never touch the signup, and confirms are capped per client")
+    void codesWithoutTheAttemptTokenNeverTouchTheOwnersCode() {
         saveEligibleWithEmail("2026123496", "limit@example.com");
-        SignupRequest form = currentStudentRequest("2026123496", "limit@example.com");
-        service.start(form, "198.51.100.96");
-        for (int i = 0; i < 4; i++) {
-            assertThatThrownBy(() -> service.confirm("2026123496", "000000", "198.51.100.1"))
-                    .isInstanceOf(ResponseStatusException.class);
+        start(currentStudentRequest("2026123496", "limit@example.com"), "198.51.100.96");
+        String ownersCode = sentCode();
+        // Someone who knows the 학번 posts wrong codes, and even the right one, without the token.
+        for (int i = 0; i < 12; i++) {
+            String guess = i == 0 ? ownersCode : String.format("%06d", i);
+            String forgedToken = i % 2 == 0 ? null : "forged-" + i;
+            String address = "198.51.100." + (110 + i);
+            assertThatThrownBy(() -> service.confirm("2026123496", guess, forgedToken, address))
+                    .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                        assertThat(ex.getReason()).isEqualTo(PendingSignupService.ATTEMPT_INVALID_MESSAGE);
+                    });
         }
-        // Each fresh code resets the five tries, but not the ten wrong codes per 학번 per hour,
-        // whichever address they come from.
-        service.start(form, "198.51.100.96");
-        for (int i = 0; i < 4; i++) {
-            assertThatThrownBy(() -> service.confirm("2026123496", "000000", "198.51.100.2"))
-                    .isInstanceOf(ResponseStatusException.class);
-        }
-        service.start(form, "198.51.100.96");
-        for (int i = 0; i < 2; i++) {
-            assertThatThrownBy(() -> service.confirm("2026123496", "000000", "198.51.100.3"))
-                    .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
-                            assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
-        }
-        String liveCode = sentCode();
-        assertThatThrownBy(() -> service.confirm("2026123496", liveCode, "198.51.100.4"))
-                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
-                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
-        assertThat(memberRepository.existsByStudentId("2026123496")).isFalse();
+        PendingSignup untouched = pendingRepository.findByStudentId("2026123496").orElseThrow();
+        assertThat(untouched.getVerificationAttempts()).isZero();
+        assertThat(untouched.getCodeLockedUntil()).isNull();
+        assertThat(service.confirm("2026123496", ownersCode, token, clientIp)).isTrue();
 
-        // One client gets thirty confirm calls per ten minutes, whatever 학번 they name.
+        // One client gets thirty confirm calls per ten minutes, with or without a token.
         for (int i = 0; i < 30; i++) {
             String studentId = "20261240" + String.format("%02d", i);
-            assertThatThrownBy(() -> service.confirm(studentId, "000000", "198.51.100.5"))
+            assertThatThrownBy(() -> service.confirm(studentId, "000000", null, "198.51.100.5"))
                     .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
-                            assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+                            assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
         }
-        assertThatThrownBy(() -> service.confirm("2026124099", "000000", "198.51.100.5"))
+        assertThatThrownBy(() -> service.confirm("2026124099", "000000", null, "198.51.100.5"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
     }
 
     @Test
-    @DisplayName("a resubmitted squat keeps its first expiry, and a signup to the roster email replaces it")
+    @DisplayName("resend without this browser's attempt token mails nothing and uses up nothing")
+    void resendWithoutTheAttemptTokenSendsNothing() {
+        saveEligibleWithEmail("2026123492", "resend92@example.com");
+        start(currentStudentRequest("2026123492", "resend92@example.com"), "198.51.100.120");
+        PendingSignup pending = pendingRepository.findByStudentId("2026123492").orElseThrow();
+        pending.setCodeExpiresAt(LocalDateTime.now().plusMinutes(8));
+        pendingRepository.save(pending);
+
+        assertThat(service.resend("2026123492", null, "198.51.100.121")).isFalse();
+        assertThat(service.resend("2026123492", "forged-token", "198.51.100.121")).isFalse();
+        verify(emailVerificationSender, org.mockito.Mockito.times(1)).sendVerificationCode(anyString(), anyString());
+        assertThat(pendingRepository.findByStudentId("2026123492").orElseThrow().getCodesSent()).isEqualTo(1);
+
+        service.resend("2026123492", token, "198.51.100.120");
+        verify(emailVerificationSender, org.mockito.Mockito.times(2)).sendVerificationCode(anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("problem A: replacing the owner's signup through the roster email cannot hand the account to the replacer")
+    void rosterEmailReplacementCannotHandTheAccountToTheReplacer() {
+        saveEligibleWithEmail("2026123491", "owner91@example.com");
+        SignupRequest owner = withPassword(currentStudentRequest("2026123491", "owner91@example.com"), "Owner1234!");
+        start(owner, "198.51.100.101");
+        String ownerToken = token;
+
+        // While the owner is mid-way, someone who knows the roster email submits with their own password.
+        start(withPassword(currentStudentRequest("2026123491", "owner91@example.com"), "Attack123!"), "198.51.100.102");
+        String attackerToken = token;
+        // The new code reaches only the owner's inbox; the owner types it into their own form.
+        String codeInOwnersInbox = sentCode();
+        assertThatThrownBy(() -> service.confirm("2026123491", codeInOwnersInbox, ownerToken, clientIp))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(ex.getReason()).isEqualTo(PendingSignupService.ATTEMPT_INVALID_MESSAGE);
+                });
+        assertThat(memberRepository.existsByStudentId("2026123491")).isFalse();
+
+        // The owner starts again from the same form, which replaces the attacker's signup in turn.
+        start(withToken(owner, ownerToken), "198.51.100.101");
+        String ownerNewToken = token;
+        assertThatThrownBy(() -> service.confirm("2026123491", sentCode(), attackerToken, clientIp))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getReason()).isEqualTo(PendingSignupService.ATTEMPT_INVALID_MESSAGE));
+        assertThat(service.confirm("2026123491", sentCode(), ownerNewToken, clientIp)).isTrue();
+
+        Member member = memberRepository.findByStudentId("2026123491").orElseThrow();
+        assertThat(passwordEncoder.matches("Owner1234!", member.getPassword())).isTrue();
+        assertThat(passwordEncoder.matches("Attack123!", member.getPassword())).isFalse();
+    }
+
+    @Test
+    @DisplayName("a roster row's own inbox gets at most ten codes a day, however the signups are restarted")
+    void rosterInboxGetsAtMostTenCodesADay() {
+        saveEligibleWithEmail("2026123493", "inbox93@example.com");
+        SignupRequest form = currentStudentRequest("2026123493", "inbox93@example.com");
+        for (int round = 0; round < 2; round++) {
+            start(form, "198.51.100.130");
+            for (int i = 0; i < 4; i++) {
+                start(withToken(form, token), "198.51.100.130");
+            }
+            PendingSignup pending = pendingRepository.findByStudentId("2026123493").orElseThrow();
+            pending.setExpiresAt(LocalDateTime.now().minusSeconds(1));
+            pendingRepository.save(pending);
+        }
+        verify(emailVerificationSender, org.mockito.Mockito.times(10)).sendVerificationCode(anyString(), anyString());
+        assertThatThrownBy(() -> start(form, "198.51.100.130"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getReason()).isEqualTo(PendingSignupService.ROSTER_INBOX_FULL_MESSAGE));
+    }
+
+    @Test
+    @DisplayName("a resubmitted squat keeps its first expiry, and a signup to the roster email replaces it without resetting its limits")
     void squatKeepsItsExpiryAndRosterEmailReplacesIt() {
         saveEligibleWithEmail("2026123497", "real@example.com");
         // Someone who knows the 학번 and the roster email signs up first with their own password.
         SignupRequest squat = withPassword(currentStudentRequest("2026123497", "real@example.com"), "Squat1234!");
-        service.start(squat, "198.51.100.97");
+        start(squat, "198.51.100.97");
+        String squatToken = token;
         PendingSignup first = pendingRepository.findByStudentId("2026123497").orElseThrow();
         assertThat(first.getExpiresAt()).isBefore(LocalDateTime.now().plus(PendingSignupService.SIGNUP_LIFETIME).plusMinutes(1));
 
@@ -340,19 +409,22 @@ class PendingSignupServiceTest {
         LocalDateTime firstExpiry = LocalDateTime.now().plusMinutes(10).withNano(0);
         first.setExpiresAt(firstExpiry);
         pendingRepository.save(first);
-        service.start(squat, "198.51.100.97");
+        start(withToken(squat, squatToken), "198.51.100.97");
         assertThat(pendingRepository.findByStudentId("2026123497").orElseThrow().getExpiresAt()).isEqualTo(firstExpiry);
 
         // The real member submits with their own password: the code goes to the roster inbox,
         // which only they read, so the new signup replaces the squat.
         reset(emailVerificationSender);
         SignupRequest real = withPassword(currentStudentRequest("2026123497", "real@example.com"), "Real12345!");
-        service.start(real, "198.51.100.98");
+        start(real, "198.51.100.98");
         PendingSignup replaced = pendingRepository.findByStudentId("2026123497").orElseThrow();
         assertThat(passwordEncoder.matches("Real12345!", replaced.getPasswordHash())).isTrue();
-        assertThat(replaced.getCodesSent()).isEqualTo(1);
+        assertThat(replaced.getExpiresAt()).isEqualTo(firstExpiry);
+        assertThat(replaced.getCodesSent()).isEqualTo(3);
         verify(emailVerificationSender).sendVerificationCode(org.mockito.ArgumentMatchers.eq("real@example.com"), anyString());
-        assertThat(service.confirm("2026123497", sentCode(), clientIp)).isTrue();
+        assertThatThrownBy(() -> service.confirm("2026123497", sentCode(), squatToken, clientIp))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThat(service.confirm("2026123497", sentCode(), token, clientIp)).isTrue();
         assertThat(passwordEncoder.matches("Real12345!",
                 memberRepository.findByStudentId("2026123497").orElseThrow().getPassword())).isTrue();
     }
@@ -362,9 +434,9 @@ class PendingSignupServiceTest {
     void officerClearsSquatOnRosterRowWithoutEmail() {
         saveEligible("2026123498", "홍길동", "60", "01012345678", Member.Role.USER);
         SignupRequest squat = withPassword(currentStudentRequest("2026123498", "squat@example.com"), "Squat1234!");
-        service.start(squat, "198.51.100.99");
+        start(squat, "198.51.100.99");
         SignupRequest real = withPassword(currentStudentRequest("2026123498", "real98@example.com"), "Real12345!");
-        assertThatThrownBy(() -> service.start(real, "198.51.100.100"))
+        assertThatThrownBy(() -> start(real, "198.51.100.100"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
 
@@ -377,7 +449,7 @@ class PendingSignupServiceTest {
         // Its email was never verified, so clearing it mails nobody.
         verify(emailVerificationSender, org.mockito.Mockito.never()).sendExternalInvite(anyString(), anyString(), anyString());
 
-        service.start(real, "198.51.100.100");
+        start(real, "198.51.100.100");
         assertThat(pendingRepository.findByStudentId("2026123498").orElseThrow().getEmail()).isEqualTo("real98@example.com");
     }
 
@@ -385,13 +457,13 @@ class PendingSignupServiceTest {
     @DisplayName("an expired code cannot create a member and does not delete the signup")
     void expiredCodeCannotCreateMember() {
         saveEligible("2026123459", "홍길동", "60", "01012345678", Member.Role.USER);
-        service.start(currentStudentRequest("2026123459", "expired@example.com"), "198.51.100.11");
+        start(currentStudentRequest("2026123459", "expired@example.com"), "198.51.100.11");
         String code = sentCode();
         PendingSignup pending = pendingRepository.findByStudentId("2026123459").orElseThrow();
         pending.setCodeExpiresAt(LocalDateTime.now().minusSeconds(1));
         pendingRepository.save(pending);
 
-        assertThatThrownBy(() -> service.confirm("2026123459", code, clientIp))
+        assertThatThrownBy(() -> service.confirm("2026123459", code, token, clientIp))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
 
@@ -400,14 +472,15 @@ class PendingSignupServiceTest {
     }
 
     @Test
-    @DisplayName("a live signup is replaced only with the password it was started with")
-    void liveSignupCannotBeOverwrittenWithoutItsPassword() {
+    @DisplayName("a live signup is edited only by the browser that started it, not by knowing its password")
+    void liveSignupCannotBeOverwrittenWithoutItsAttemptToken() {
         saveEligible("2026123490", "홍길동", "60", "01012345678", Member.Role.USER);
-        service.start(currentStudentRequest("2026123490", "owner@example.com"), "198.51.100.90");
+        start(currentStudentRequest("2026123490", "owner@example.com"), "198.51.100.90");
+        String ownerToken = token;
         PendingSignup original = pendingRepository.findByStudentId("2026123490").orElseThrow();
 
         SignupRequest intruder = withPassword(currentStudentRequest("2026123490", "intruder@example.com"), "Other1234!");
-        assertThatThrownBy(() -> service.start(intruder, "198.51.100.91"))
+        assertThatThrownBy(() -> start(intruder, "198.51.100.91"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
                     assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
                     assertThat(ex.getReason()).isEqualTo(PendingSignupService.SIGNUP_IN_PROGRESS_MESSAGE);
@@ -416,8 +489,11 @@ class PendingSignupServiceTest {
         assertThat(kept.getEmail()).isEqualTo("owner@example.com");
         assertThat(kept.getPasswordHash()).isEqualTo(original.getPasswordHash());
 
-        // The owner fixing a typo resubmits the same form, password included.
-        service.start(currentStudentRequest("2026123490", "owner-fixed@example.com"), "198.51.100.92");
+        // The password alone is not enough any more; the owner's browser holds the token.
+        assertThatThrownBy(() -> start(currentStudentRequest("2026123490", "owner-fixed@example.com"), "198.51.100.92"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+        start(withToken(currentStudentRequest("2026123490", "owner-fixed@example.com"), ownerToken), "198.51.100.92");
         assertThat(pendingRepository.findByStudentId("2026123490").orElseThrow().getEmail())
                 .isEqualTo("owner-fixed@example.com");
 
@@ -425,7 +501,7 @@ class PendingSignupServiceTest {
         PendingSignup expiring = pendingRepository.findByStudentId("2026123490").orElseThrow();
         expiring.setExpiresAt(LocalDateTime.now().minusMinutes(1));
         pendingRepository.saveAndFlush(expiring);
-        service.start(intruder, "198.51.100.93");
+        start(intruder, "198.51.100.93");
         assertThat(pendingRepository.findByStudentId("2026123490").orElseThrow().getEmail())
                 .isEqualTo("intruder@example.com");
     }
@@ -434,18 +510,18 @@ class PendingSignupServiceTest {
     @DisplayName("resend replaces the pending verification code instead of using an unverified member")
     void resendReplacesPendingVerificationCode() {
         saveEligibleWithEmail("2026123460", "resend@example.com");
-        service.start(currentStudentRequest("2026123460", "resend@example.com"), "198.51.100.12");
+        start(currentStudentRequest("2026123460", "resend@example.com"), "198.51.100.12");
         String oldCode = sentCode();
         PendingSignup oldPending = pendingRepository.findByStudentId("2026123460").orElseThrow();
         oldPending.setCodeExpiresAt(LocalDateTime.now().plusMinutes(8));
         pendingRepository.save(oldPending);
 
-        assertThat(service.resend("2026123460", "198.51.100.12")).isFalse();
+        assertThat(service.resend("2026123460", token, "198.51.100.12")).isFalse();
         String newCode = sentCode();
 
-        assertThatThrownBy(() -> service.confirm("2026123460", oldCode, clientIp))
+        assertThatThrownBy(() -> service.confirm("2026123460", oldCode, token, clientIp))
                 .isInstanceOf(ResponseStatusException.class);
-        assertThat(service.confirm("2026123460", newCode, clientIp)).isTrue();
+        assertThat(service.confirm("2026123460", newCode, token, clientIp)).isTrue();
         assertThat(memberRepository.findByStudentId("2026123460")).isPresent();
     }
 
@@ -453,7 +529,7 @@ class PendingSignupServiceTest {
     @DisplayName("resend sends SMTP after commit and failed cleanup cannot remove a newer pending version")
     void resendSendsAfterCommitAndFailureCleanupCannotTouchNewerVersion() {
         saveEligible("2026123472", "홍길동", "60", "01012345678", Member.Role.USER);
-        service.start(currentStudentRequest("2026123472", "resend-failure@example.com"), "198.51.100.22");
+        start(currentStudentRequest("2026123472", "resend-failure@example.com"), "198.51.100.22");
         PendingSignup pending = pendingRepository.findByStudentId("2026123472").orElseThrow();
         pending.setCodeExpiresAt(LocalDateTime.now().plusMinutes(8));
         pendingRepository.save(pending);
@@ -470,7 +546,7 @@ class PendingSignupServiceTest {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "이메일 발송에 실패했습니다.");
         }).when(emailVerificationSender).sendVerificationCode(anyString(), anyString());
 
-        assertThatThrownBy(() -> service.resend("2026123472", "198.51.100.22"))
+        assertThatThrownBy(() -> service.resend("2026123472", token, "198.51.100.22"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
 
@@ -482,22 +558,22 @@ class PendingSignupServiceTest {
     @DisplayName("confirm rechecks bans and duplicate email before member creation")
     void confirmRechecksBansAndDuplicateEmail() {
         saveEligible("2026123461", "홍길동", "60", "01012345678", Member.Role.USER);
-        service.start(currentStudentRequest("2026123461", "recheck@example.com"), "198.51.100.13");
+        start(currentStudentRequest("2026123461", "recheck@example.com"), "198.51.100.13");
         String bannedCode = sentCode();
         bannedStudentService.ban("2026123461", "6H");
 
-        assertThatThrownBy(() -> service.confirm("2026123461", bannedCode, clientIp))
+        assertThatThrownBy(() -> service.confirm("2026123461", bannedCode, token, clientIp))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
         assertThat(memberRepository.existsByStudentId("2026123461")).isFalse();
 
         bannedStudentRepository.deleteAll();
         saveEligible("2026123462", "홍길동", "60", "01012345678", Member.Role.USER);
-        service.start(currentStudentRequest("2026123462", "duplicate-confirm@example.com"), "198.51.100.14");
+        start(currentStudentRequest("2026123462", "duplicate-confirm@example.com"), "198.51.100.14");
         String duplicateCode = sentCode();
         saveMember("2026999999", "duplicate-confirm@example.com");
 
-        assertThatThrownBy(() -> service.confirm("2026123462", duplicateCode, clientIp))
+        assertThatThrownBy(() -> service.confirm("2026123462", duplicateCode, token, clientIp))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
         assertThat(memberRepository.existsByStudentId("2026123462")).isFalse();
@@ -508,15 +584,15 @@ class PendingSignupServiceTest {
     void startRejectsDuplicateEmailAcrossMembersAndPendingRows() {
         saveMember("2026000001", "taken@example.com");
         saveEligible("2026123463", "홍길동", "60", "01012345678", Member.Role.USER);
-        assertThatThrownBy(() -> service.start(currentStudentRequest("2026123463", "TAKEN@example.com"), "198.51.100.15"))
+        assertThatThrownBy(() -> start(currentStudentRequest("2026123463", "TAKEN@example.com"), "198.51.100.15"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
 
         saveEligible("2026123464", "김철수", "60", "01012345679", Member.Role.USER);
-        service.start(currentStudentRequest("2026123464", "pending@example.com", "김철수", "01012345679"), "198.51.100.16");
+        start(currentStudentRequest("2026123464", "pending@example.com", "김철수", "01012345679"), "198.51.100.16");
         saveEligible("2026123465", "이영희", "60", "01012345670", Member.Role.USER);
 
-        assertThatThrownBy(() -> service.start(currentStudentRequest("2026123465", "PENDING@example.com", "이영희", "01012345670"), "198.51.100.17"))
+        assertThatThrownBy(() -> start(currentStudentRequest("2026123465", "PENDING@example.com", "이영희", "01012345670"), "198.51.100.17"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
     }
@@ -525,13 +601,13 @@ class PendingSignupServiceTest {
     @DisplayName("start deletes an expired conflicting pending email so another student can reuse it")
     void startDeletesExpiredConflictingPendingEmailBeforeDuplicateValidation() {
         saveEligible("2026123473", "김철수", "60", "01012345679", Member.Role.USER);
-        service.start(currentStudentRequest("2026123473", "reuse@example.com", "김철수", "01012345679"), "198.51.100.23");
+        start(currentStudentRequest("2026123473", "reuse@example.com", "김철수", "01012345679"), "198.51.100.23");
         PendingSignup expired = pendingRepository.findByStudentId("2026123473").orElseThrow();
         expired.setExpiresAt(LocalDateTime.now().minusMinutes(1));
         pendingRepository.saveAndFlush(expired);
 
         saveEligible("2026123474", "이영희", "60", "01012345670", Member.Role.USER);
-        AuthResponse started = service.start(currentStudentRequest("2026123474", "REUSE@example.com", "이영희", "01012345670"), "198.51.100.24");
+        SignupStartResponse started = start(currentStudentRequest("2026123474", "REUSE@example.com", "이영희", "01012345670"), "198.51.100.24");
 
         assertThat(started.studentId()).isEqualTo("2026123474");
         assertThat(pendingRepository.findByStudentId("2026123473")).isEmpty();
@@ -600,11 +676,11 @@ class PendingSignupServiceTest {
         jdbcTemplate.execute("CREATE UNIQUE INDEX uq_pending_signups_phone_test ON pending_signups(phone)");
         try {
             saveEligible("2026123479", "김철수", "60", "01012345679", Member.Role.USER);
-            service.start(currentStudentRequest(
+            start(currentStudentRequest(
                     "2026123479", "phone-one@example.com", "김철수", "01012345679"), "198.51.100.26");
             saveEligible("2026123480", "이영희", "60", "01012345679", Member.Role.USER);
 
-            assertThatThrownBy(() -> service.start(currentStudentRequest(
+            assertThatThrownBy(() -> start(currentStudentRequest(
                     "2026123480", "phone-two@example.com", "이영희", "01012345679"), "198.51.100.27"))
                     .isInstanceOf(DataIntegrityViolationException.class);
         } finally {
@@ -619,7 +695,7 @@ class PendingSignupServiceTest {
         doThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "이메일 발송에 실패했습니다."))
                 .when(emailVerificationSender).sendVerificationCode(anyString(), anyString());
 
-        assertThatThrownBy(() -> service.start(currentStudentRequest("2026123466", "smtp-failure@example.com"), "198.51.100.18"))
+        assertThatThrownBy(() -> start(currentStudentRequest("2026123466", "smtp-failure@example.com"), "198.51.100.18"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
 
@@ -631,9 +707,9 @@ class PendingSignupServiceTest {
     @DisplayName("daily retention deletes expired pending signups")
     void deleteExpiredRemovesRowsPastCutoff() {
         saveEligible("2026123467", "홍길동", "60", "01012345678", Member.Role.USER);
-        service.start(currentStudentRequest("2026123467", "old@example.com"), "198.51.100.19");
+        start(currentStudentRequest("2026123467", "old@example.com"), "198.51.100.19");
         saveEligible("2026123468", "김철수", "60", "01012345679", Member.Role.USER);
-        service.start(currentStudentRequest("2026123468", "fresh@example.com", "김철수", "01012345679"), "198.51.100.20");
+        start(currentStudentRequest("2026123468", "fresh@example.com", "김철수", "01012345679"), "198.51.100.20");
         PendingSignup old = pendingRepository.findByStudentId("2026123467").orElseThrow();
         old.setExpiresAt(LocalDateTime.now().minusDays(1));
         pendingRepository.save(old);
@@ -796,6 +872,19 @@ class PendingSignupServiceTest {
         }
     }
 
+    private SignupStartResponse start(SignupRequest request, String clientIp) {
+        SignupStartResponse started = service.start(request, clientIp);
+        token = started.attemptToken();
+        return started;
+    }
+
+    private SignupRequest withToken(SignupRequest request, String attemptToken) {
+        return new SignupRequest(request.studentId(), request.name(), request.graduateVerificationType(),
+                request.graduateVerificationValue(), request.email(), request.password(), request.department(),
+                request.generation(), request.phone(), request.aspiration(), request.interests(), request.signupType(),
+                attemptToken);
+    }
+
     private String sentCode() {
         var captor = org.mockito.ArgumentCaptor.forClass(String.class);
         verify(emailVerificationSender, org.mockito.Mockito.atLeastOnce()).sendVerificationCode(anyString(), captor.capture());
@@ -810,10 +899,10 @@ class PendingSignupServiceTest {
         eligible.setEmail("gen@example.com");
         eligibleMemberRepository.save(eligible);
 
-        AuthResponse started = service.start(
+        SignupStartResponse started = start(
                 currentStudentRequest("2024707153", "gen@example.com", "홍길동", "01012345678", "58"),
                 "198.51.100.30");
-        assertThat(service.confirm(started.studentId(), sentCode(), clientIp)).isTrue();
+        assertThat(service.confirm(started.studentId(), sentCode(), token, clientIp)).isTrue();
 
         assertThat(memberRepository.findByStudentId("2024707153").orElseThrow().getGeneration())
                 .isEqualTo("60");
@@ -826,10 +915,10 @@ class PendingSignupServiceTest {
         eligible.setEmail("nogen@example.com");
         eligibleMemberRepository.save(eligible);
 
-        AuthResponse started = service.start(
+        SignupStartResponse started = start(
                 currentStudentRequest("2026123470", "nogen@example.com", "홍길동", "01012345678", "58"),
                 "198.51.100.31");
-        assertThat(service.confirm(started.studentId(), sentCode(), clientIp)).isTrue();
+        assertThat(service.confirm(started.studentId(), sentCode(), token, clientIp)).isTrue();
 
         String expected = String.valueOf(Year.now(clock).getValue() - 1966);
         assertThat(eligibleMemberService.currentGeneration()).isEqualTo(expected);
@@ -842,11 +931,11 @@ class PendingSignupServiceTest {
     void graduateWithStudentIdCanSignUpByGenerationAndByStudentId() {
         eligibleMemberService.addGraduateSingle("김졸업", null, "50", "01011112222", null, null, "2015123456", null);
 
-        AuthResponse byGeneration = service.start(
+        SignupStartResponse byGeneration = start(
                 graduateRequest("김졸업", "GENERATION", "50", "grad-gen@example.com", "01099998888"), "198.51.100.41");
         assertThat(byGeneration.studentId()).isEqualTo("2015123456");
         // The roster row has no email, so the signup waits for the 회장 before the account exists.
-        assertThat(service.confirm(byGeneration.studentId(), sentCode(), clientIp)).isFalse();
+        assertThat(service.confirm(byGeneration.studentId(), sentCode(), token, clientIp)).isFalse();
         assertThat(memberRepository.findByStudentId("2015123456")).isEmpty();
         service.approve(pendingRepository.findByStudentId("2015123456").orElseThrow().getId());
         Member member = memberRepository.findByStudentId("2015123456").orElseThrow();
@@ -854,13 +943,13 @@ class PendingSignupServiceTest {
 
         memberRepository.deleteAll();
         pendingRepository.deleteAll();
-        AuthResponse byYear = service.start(
+        SignupStartResponse byYear = start(
                 graduateRequest("김졸업", "YEAR", "15", "grad-year@example.com", "01099998888"), "198.51.100.42");
         assertThat(byYear.studentId()).isEqualTo("2015123456");
 
         memberRepository.deleteAll();
         pendingRepository.deleteAll();
-        AuthResponse byStudentId = service.start(
+        SignupStartResponse byStudentId = start(
                 new SignupRequest("2015123456", "김졸업", null, null, "grad-id@example.com", "Password1!", "컴퓨터공학과",
                         null, "01099998888", null, null, "GRADUATE"), "198.51.100.43");
         assertThat(byStudentId.studentId()).isEqualTo("2015123456");
@@ -873,7 +962,7 @@ class PendingSignupServiceTest {
         eligible.setEmail("hong@example.com");
         eligibleMemberRepository.save(eligible);
 
-        assertThatThrownBy(() -> service.start(currentStudentRequest("2026123480", "attacker@example.com"), "198.51.100.50"))
+        assertThatThrownBy(() -> start(currentStudentRequest("2026123480", "attacker@example.com"), "198.51.100.50"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
                     assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
                     assertThat(ex.getReason())
@@ -883,8 +972,8 @@ class PendingSignupServiceTest {
         assertThat(pendingRepository.findByStudentId("2026123480")).isEmpty();
         verify(emailVerificationSender, org.mockito.Mockito.never()).sendVerificationCode(anyString(), anyString());
 
-        AuthResponse started = service.start(currentStudentRequest("2026123480", "  HONG@Example.com "), "198.51.100.51");
-        assertThat(service.confirm(started.studentId(), sentCode(), clientIp)).isTrue();
+        SignupStartResponse started = start(currentStudentRequest("2026123480", "  HONG@Example.com "), "198.51.100.51");
+        assertThat(service.confirm(started.studentId(), sentCode(), token, clientIp)).isTrue();
         assertThat(memberRepository.findByStudentId("2026123480").orElseThrow().getEmail()).isEqualTo("HONG@Example.com");
     }
 
@@ -900,7 +989,7 @@ class PendingSignupServiceTest {
         for (int i = 0; i < lookalikes.length; i++) {
             String email = lookalikes[i];
             String ip = "198.51.100.6" + i;
-            assertThatThrownBy(() -> service.start(currentStudentRequest("2026123482", email), ip))
+            assertThatThrownBy(() -> start(currentStudentRequest("2026123482", email), ip))
                     .as(email)
                     .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
@@ -927,13 +1016,13 @@ class PendingSignupServiceTest {
             SignupRequest noInterests = new SignupRequest(valid.studentId(), valid.name(), null, null, email,
                     valid.password(), valid.department(), valid.generation(), valid.phone(), valid.aspiration(),
                     "", valid.signupType());
-            assertThatThrownBy(() -> service.start(noInterests, firstIp))
+            assertThatThrownBy(() -> start(noInterests, firstIp))
                     .as(email)
                     .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
                         assertThat(ex.getReason()).isEqualTo("재학생은 관심 분야를 입력해주세요.");
                     });
-            assertThatThrownBy(() -> service.start(currentStudentRequest("2026123483", email), secondIp))
+            assertThatThrownBy(() -> start(currentStudentRequest("2026123483", email), secondIp))
                     .as(email)
                     .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
@@ -949,7 +1038,7 @@ class PendingSignupServiceTest {
     void graduateSignupMustUseRosterEmail() {
         eligibleMemberService.addGraduateSingle("김졸업", null, "50", "01011112222", null, "grad@example.com", "2015123456", null);
 
-        assertThatThrownBy(() -> service.start(
+        assertThatThrownBy(() -> start(
                 graduateRequest("김졸업", "GENERATION", "50", "other@example.com", "01099998888"), "198.51.100.52"))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
@@ -962,14 +1051,14 @@ class PendingSignupServiceTest {
         EligibleMember eligible = saveEligible("2026123481", "홍길동", "60", "01012345678", Member.Role.USER);
         eligible.setEmail("old@example.com");
         eligibleMemberRepository.save(eligible);
-        AuthResponse started = service.start(currentStudentRequest("2026123481", "old@example.com"), "198.51.100.53");
+        SignupStartResponse started = start(currentStudentRequest("2026123481", "old@example.com"), "198.51.100.53");
         String code = sentCode();
 
         EligibleMember changed = eligibleMemberRepository.findById(eligible.getId()).orElseThrow();
         changed.setEmail("new@example.com");
         eligibleMemberRepository.save(changed);
 
-        assertThatThrownBy(() -> service.confirm(started.studentId(), code, clientIp))
+        assertThatThrownBy(() -> service.confirm(started.studentId(), code, token, clientIp))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
         assertThat(memberRepository.findByStudentId("2026123481")).isEmpty();
@@ -984,18 +1073,18 @@ class PendingSignupServiceTest {
         memberRepository.save(admin);
         saveEligible("2026123482", "홍길동", "60", "01012345678", Member.Role.USER);
 
-        AuthResponse started = service.start(currentStudentRequest("2026123482", "noroster@example.com"), "198.51.100.54");
-        assertThat(service.confirm(started.studentId(), sentCode(), clientIp)).isFalse();
+        SignupStartResponse started = start(currentStudentRequest("2026123482", "noroster@example.com"), "198.51.100.54");
+        assertThat(service.confirm(started.studentId(), sentCode(), token, clientIp)).isFalse();
 
         assertThat(memberRepository.findByStudentId("2026123482")).isEmpty();
         PendingSignup waiting = pendingRepository.findByStudentId("2026123482").orElseThrow();
         assertThat(waiting.getApprovalRequestedAt()).isNotNull();
         assertThat(waiting.getExpiresAt()).isAfter(LocalDateTime.now().plusDays(29));
         // Its code is used up: neither a second confirm nor a resend touches it.
-        assertThatThrownBy(() -> service.confirm("2026123482", sentCode(), clientIp))
+        assertThatThrownBy(() -> service.confirm("2026123482", sentCode(), token, clientIp))
                 .isInstanceOf(ResponseStatusException.class);
         reset(emailVerificationSender);
-        service.resend("2026123482", "198.51.100.54");
+        service.resend("2026123482", token, "198.51.100.54");
         verify(emailVerificationSender, org.mockito.Mockito.never()).sendVerificationCode(anyString(), anyString());
         assertThat(service.listLive()).singleElement().satisfies(row -> {
             assertThat(row.awaitingApproval()).isTrue();
@@ -1016,8 +1105,8 @@ class PendingSignupServiceTest {
         EligibleMember withEmail = saveEligible("2026123483", "홍길동", "60", "01012345678", Member.Role.USER);
         withEmail.setEmail("roster@example.com");
         eligibleMemberRepository.save(withEmail);
-        AuthResponse second = service.start(currentStudentRequest("2026123483", "roster@example.com"), "198.51.100.55");
-        assertThat(service.confirm(second.studentId(), sentCode(), clientIp)).isTrue();
+        SignupStartResponse second = start(currentStudentRequest("2026123483", "roster@example.com"), "198.51.100.55");
+        assertThat(service.confirm(second.studentId(), sentCode(), token, clientIp)).isTrue();
         assertThat(notificationRepository.findAll()).isEmpty();
     }
 

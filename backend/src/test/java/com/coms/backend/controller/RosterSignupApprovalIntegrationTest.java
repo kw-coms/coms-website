@@ -70,6 +70,8 @@ class RosterSignupApprovalIntegrationTest {
 
     private Cookie adminCookie;
     private Cookie userCookie;
+    // The attempt token the last accepted signup returned, as that browser keeps it.
+    private String attemptToken;
 
     @BeforeEach
     void setUp() {
@@ -279,27 +281,36 @@ class RosterSignupApprovalIntegrationTest {
     }
 
     private ResultActions signup(String studentId, String email, String password) throws Exception {
-        return mockMvc.perform(post("/api/auth/signup").header("Origin", ORIGIN)
+        return remember(mockMvc.perform(post("/api/auth/signup").header("Origin", ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"studentId":"%s","name":"%s","email":"%s","password":"%s","phone":"01099998888",
                          "interests":"웹","aspiration":"열심히 하겠습니다.","signupType":"CURRENT"}
-                        """.formatted(studentId, VICTIM_NAME, email, password)));
+                        """.formatted(studentId, VICTIM_NAME, email, password))));
+    }
+
+    private ResultActions remember(ResultActions result) throws Exception {
+        var response = result.andReturn().getResponse();
+        if (response.getStatus() == 202) {
+            attemptToken = com.jayway.jsonpath.JsonPath.read(response.getContentAsString(), "$.attemptToken");
+        }
+        return result;
     }
 
     private ResultActions graduateSignup(String name, String year, String email) throws Exception {
-        return mockMvc.perform(post("/api/auth/signup").header("Origin", ORIGIN)
+        return remember(mockMvc.perform(post("/api/auth/signup").header("Origin", ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name":"%s","graduateVerificationType":"YEAR","graduateVerificationValue":"%s",
                          "email":"%s","password":"Password1!","phone":"01099998888","signupType":"GRADUATE"}
-                        """.formatted(name, year, email)));
+                        """.formatted(name, year, email))));
     }
 
     private ResultActions confirm(String studentId, String code) throws Exception {
         return mockMvc.perform(post("/api/auth/email-verification/confirm-signup").header("Origin", ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"studentId\":\"%s\",\"code\":\"%s\"}".formatted(studentId, code)));
+                .content("{\"studentId\":\"%s\",\"code\":\"%s\",\"attemptToken\":\"%s\"}"
+                        .formatted(studentId, code, attemptToken)));
     }
 
     private ResultActions login(String identifier, String password) throws Exception {

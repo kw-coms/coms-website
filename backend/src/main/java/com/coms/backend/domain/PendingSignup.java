@@ -77,6 +77,10 @@ public class PendingSignup {
     // A code was used up by wrong guesses: no new code is mailed before this.
     private LocalDateTime codeLockedUntil;
 
+    // SHA-256 (hex) of the attempt token the start returned to the browser that owns this signup.
+    @Column(length = 64)
+    private String attemptTokenHash;
+
     @PrePersist
     void setExpiryDefaults() {
         if (createdAt == null) {
@@ -128,4 +132,6 @@ public class PendingSignup {
     public void setCodesSent(int codesSent) { this.codesSent = codesSent; }
     public LocalDateTime getCodeLockedUntil() { return codeLockedUntil; }
     public void setCodeLockedUntil(LocalDateTime codeLockedUntil) { this.codeLockedUntil = codeLockedUntil; }
+    public String getAttemptTokenHash() { return attemptTokenHash; }
+    public void setAttemptTokenHash(String attemptTokenHash) { this.attemptTokenHash = attemptTokenHash; }
 }
