@@ -80,6 +80,15 @@
 		z-index: 2;
 	}
 
+	/* the floating launcher and back-to-top button ride above the taskbar instead of covering its buttons */
+	&:has(.rs-scroll) .coms-ask-trigger {
+		bottom: 56px;
+	}
+
+	&:has(.rs-scroll) .coms-to-top {
+		bottom: 112px;
+	}
+
 	& .rs-scroll :is(a, button) {
 		cursor: pointer;
 	}
@@ -675,8 +684,8 @@
 
 	& .rs-note__k {
 		color: var(--rs-ink-soft);
-		font: 700 0.75rem/1.4 var(--rs-mono);
-		letter-spacing: 0.08em;
+		font: 700 0.8125rem/1.4 var(--rs-ui);
+		letter-spacing: 0.02em;
 	}
 
 	& .rs-note strong {
@@ -732,8 +741,8 @@
 	}
 
 	& .rs-ticker span {
-		font: 700 0.75rem var(--rs-mono);
-		letter-spacing: 0.08em;
+		font: 700 0.8125rem var(--rs-ui);
+		letter-spacing: 0.02em;
 		color: var(--rs-ink-soft);
 	}
 
@@ -1031,8 +1040,8 @@
 	& .rs-props__k {
 		margin: 0;
 		color: var(--rs-ink-soft);
-		font: 700 0.75rem/1.4 var(--rs-mono);
-		letter-spacing: 0.08em;
+		font: 700 0.8125rem/1.4 var(--rs-ui);
+		letter-spacing: 0.02em;
 	}
 
 	& .rs-props h3 {
@@ -1454,8 +1463,8 @@
 		margin: 0 0 0.6rem;
 		padding-bottom: 0.4rem;
 		border-bottom: 2px groove var(--rs-face-lo);
-		font: 800 0.8125rem var(--rs-mono);
-		letter-spacing: 0.1em;
+		font: 800 0.875rem var(--rs-ui);
+		letter-spacing: 0.04em;
 		color: var(--rs-ink-soft);
 	}
 
@@ -1637,8 +1646,8 @@
 
 	& .rs-wizard__k {
 		margin: 0;
-		font: 700 0.8125rem var(--rs-mono);
-		letter-spacing: 0.08em;
+		font: 700 0.875rem var(--rs-ui);
+		letter-spacing: 0.02em;
 		color: var(--rs-ink-soft);
 	}
 
@@ -2007,6 +2016,14 @@
 			column-count: 1;
 		}
 
+		& .rs-judge[data-compact] .rs-judge__code {
+			height: 11.5rem;
+		}
+
+		& .rs-judge[data-compact] .rs-judge__bar > code {
+			display: none;
+		}
+
 		& .rs-wizard {
 			grid-template-columns: minmax(0, 1fr);
 		}
@@ -2041,6 +2058,10 @@
 
 		& .rs-startmenu {
 			left: 4px;
+		}
+
+		&:has(.rs-scroll) .coms-to-top {
+			bottom: 56px;
 		}
 	}
 
