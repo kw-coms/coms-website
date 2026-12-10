@@ -3,11 +3,15 @@ import { mockOptionalApis } from './visualSupport.js'
 
 // The scroll home of the folio theme (folio + home layout "scenes"): its own page, one left edge, a code judge that
 // really runs in the browser, and everything readable without motion.
+// Shape of the live guest response: a term and a status per item, no calendar date.
 const TIMELINE = [
-  { id: 1, title: '알고리즘 스터디', kind: 'STUDY', kindLabel: '스터디', resolvedStatus: 'DONE', eventDate: '2026-10-02' },
-  { id: 2, title: '해커톤', kind: 'EVENT', kindLabel: '행사', resolvedStatus: 'DONE', eventDate: '2026-11-14' },
-  { id: 3, title: '송년회', kind: 'EVENT', kindLabel: '행사', resolvedStatus: 'PLANNED', eventDate: '2027-01-10' },
+  { id: 11, title: '종강총회 · 에버랜드', kind: 'ACTIVITY', categoryName: '행사', kindLabel: '행사', resolvedStatus: 'PLANNED', dateLabel: '2026 2학기', timelineTerm: '2026 2학기' },
+  { id: 9, title: '아두이노 · 알고리즘 스터디', kind: 'ACTIVITY', categoryName: '스터디', kindLabel: '스터디', resolvedStatus: 'LIVE', dateLabel: '2026 2학기', timelineTerm: '2026 2학기' },
+  { id: 10, title: '팀 프로젝트', kind: 'ACTIVITY', categoryName: '프로젝트', kindLabel: '프로젝트', resolvedStatus: 'LIVE', dateLabel: '2026 2학기', timelineTerm: '2026 2학기' },
+  { id: 8, title: '해커톤 결과 · 시상 공지', kind: 'ACTIVITY', categoryName: '성과', kindLabel: '해커톤', resolvedStatus: 'DONE', dateLabel: '평가 완료 후', timelineTerm: '2026 2학기' },
 ]
+const project = (id, category, description) => ({ id, category, categoryName: category === 'WEBSITE' ? '웹사이트' : '게임', title: `프로젝트 ${id}`, description, eyebrow: 'Tool', madeBy: '최준혁', linkUrl: `https://example.com/p${id}`, displayUrl: `example.com/p${id}`, images: [] })
+const PROJECTS = [project(1, 'WEBSITE', '짧은 설명'), project(2, 'WEBSITE', '둘 중 하나를 고르며 개발 언어, 야식, 밈, 세미나 주제의 최종 우승자를 뽑는 COMS 미니게임입니다. 설명이 훨씬 길어서 줄이 여러 개로 나뉩니다.'), project(3, 'GAME', '중간 길이의 설명 문장입니다.')]
 
 const setup = async (page, { layout = 'scenes', theme = 'dark' } = {}) => {
   await page.addInitScript(([l, t]) => {
@@ -22,6 +26,7 @@ const setup = async (page, { layout = 'scenes', theme = 'dark' } = {}) => {
   await mockOptionalApis(page)
   await page.route('**/api/site-settings', (route) => route.fulfill({ json: {} }))
   await page.route('**/api/club-activities/timeline', (route) => route.fulfill({ json: TIMELINE }))
+  await page.route('**/api/club-projects', (route) => route.fulfill({ json: PROJECTS }))
 }
 
 test.use({ serviceWorkers: 'block' })
@@ -70,7 +75,7 @@ test('no sideways overflow at 390, and nothing is hidden under reduced motion', 
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(over).toBe(0)
   // Finished numbers and every heading are already there without scrolling.
-  await expect(page.locator('.fs-legend')).toContainText('마친 활동 2')
+  await expect(page.locator('#fs-club .fs-club__list .fs-rows > li')).toHaveCount(4)
   for (const name of ['지금', '동아리가 한 일', '직접 풀어 보기', '부원이 만든 것', '함께하려면']) await expect(page.getByRole('heading', { level: 2, name })).toBeAttached()
   // Phones get the read-only still with a link to the full feature.
   await expect(page.locator('.fs-judge[data-compact] a[href^="/study/algorithms"]').first()).toBeAttached()
@@ -154,4 +159,43 @@ test('"틀리게 만들어 보기" edits the code in view but never submits by i
   await expect(page.locator('.fs-case[data-c="idle"]')).toHaveCount(10)
   await page.getByRole('button', { name: /^제출/ }).click()
   await expect(page.locator('.fs-judge__verdict[data-v="wa"]')).toBeVisible({ timeout: 20000 })
+})
+
+test('with a guest-shaped response (undated items, no notice) every block is drawn from the same data and nothing is empty or uneven', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.fs-scroll h1')).toBeVisible()
+  // 02: one row per timeline item with a status and a date label; the counts in the readout and the label agree with the rows.
+  const rows = page.locator('#fs-club .fs-club__list .fs-rows > li')
+  await expect(rows).toHaveCount(TIMELINE.length)
+  for (const text of await rows.allInnerTexts()) expect(text, 'row text').toMatch(/진행 중|예정|마침/)
+  await expect(page.locator('#fs-club .fs-club__list .fs-label')).toContainText(`활동 ${TIMELINE.length}개`)
+  await expect(page.locator('.fs-readout')).toContainText(`진행 2 · 예정 1 · 마침 1`)
+  // 02: project mix bars are proportional to the real counts (2 websites, 1 game).
+  const widths = await page.locator('#fs-club .fs-mix .fs-bar i').evaluateAll((els) => els.map((el) => Number(el.style.getPropertyValue('--w'))))
+  expect(widths).toEqual([1, 0.5])
+  // 01: no notice, so two cells (recruiting, live) and each has text; one board never reads as a stretched single cell.
+  const cells = page.locator('#fs-now .fs-board > li')
+  await expect(cells).toHaveCount(2)
+  await expect(page.locator('#fs-now .fs-board')).toHaveAttribute('data-n', '2')
+  for (const text of await cells.allInnerTexts()) expect(text.trim().length).toBeGreaterThan(5)
+  // 04: three cards of equal height whose footers line up.
+  const cards = await page.locator('#fs-made .fs-card').evaluateAll((els) => els.map((el) => { const b = el.getBoundingClientRect(); const m = el.querySelector('.fs-card__meta').getBoundingClientRect(); return [Math.round(b.height), Math.round(m.bottom)] }))
+  expect(cards).toHaveLength(3)
+  expect(new Set(cards.map((c) => c[0])).size, 'card heights').toBe(1)
+  expect(new Set(cards.map((c) => c[1])).size, 'card footer rows').toBe(1)
+  // 05: the recruit state is said once, large; the table does not repeat it.
+  await expect(page.locator('#fs-join .fs-facts')).not.toContainText('모집 상태')
+  await expect(page.locator('#fs-join .fs-facts')).not.toContainText('모집 기수')
+})
+
+test('a single cell in 01 keeps its own width', async ({ page }) => {
+  await setup(page)
+  await page.route('**/api/club-activities/timeline', (route) => route.fulfill({ json: [] }))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('#fs-now .fs-board > li')).toHaveCount(1)
+  const width = await page.locator('#fs-now .fs-board').evaluate((el) => el.getBoundingClientRect().width)
+  expect(width).toBeLessThan(700)
 })

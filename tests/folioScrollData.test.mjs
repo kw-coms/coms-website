@@ -1,17 +1,21 @@
 import assert from 'node:assert/strict'
-const { monthStrip, summarizeTimeline } = await import('../src/pages/home/folioScrollData.ts')
+const { projectMix, summarizeTimeline } = await import('../src/pages/home/folioScrollData.ts')
 
-const items = [
-  { id: 1, title: 'a', kind: 'X', resolvedStatus: 'DONE', eventDate: '2026-10-02' },
-  { id: 2, title: 'b', kind: 'X', resolvedStatus: 'DONE', eventDate: '2026-10-20' },
-  { id: 3, title: 'c', kind: 'X', resolvedStatus: 'PLANNED', eventDate: '2027-01-10' },
-  { id: 4, title: 'd', kind: 'X', resolvedStatus: 'DONE', eventDate: 'garbage' },
+// Shape copied from the live /api/club-activities/timeline response a guest gets: a term and a status, no calendar date.
+const real = [
+  { id: 11, title: '종강총회 · 에버랜드', kind: 'ACTIVITY', category: 'EVENT', categoryName: '행사', kindLabel: '행사', resolvedStatus: 'PLANNED', dateLabel: '2026 2학기', timelineTerm: '2026 2학기' },
+  { id: 9, title: '아두이노 · 알고리즘 스터디', kind: 'ACTIVITY', categoryName: '스터디', kindLabel: '스터디', resolvedStatus: 'LIVE', dateLabel: '2026 2학기', timelineTerm: '2026 2학기' },
+  { id: 8, title: '해커톤 결과 · 시상 공지', kind: 'ACTIVITY', categoryName: '성과', kindLabel: '해커톤', resolvedStatus: 'DONE', dateLabel: '평가 완료 후', timelineTerm: '2026 2학기' },
 ]
-const strip = monthStrip(items, new Date(2026, 11, 10))
-assert.equal(strip.length, 12)
-assert.equal(strip.at(-1).key, '2027-01')
-assert.equal(strip.at(-1).ahead, 1)
-assert.equal(strip.find((c) => c.key === '2026-10').done, 2)
-assert.equal(monthStrip(undefined, new Date(2026, 0, 5)).at(-1).key, '2026-01')
-assert.equal(summarizeTimeline(items).done, 3)
+const s = summarizeTimeline(real)
+assert.deepEqual([s.total, s.live, s.planned, s.done, s.term], [3, 1, 1, 1, '2026 2학기'])
+assert.deepEqual(s.rows.map((r) => r.status), ['live', 'planned', 'done'])
+assert.equal(s.rows[2].when, '평가 완료 후')
+assert.equal(summarizeTimeline([{ ...real[0], eventDate: '2026-12-24' }]).rows[0].when, '2026-12-24')
+assert.equal(summarizeTimeline([{ ...real[0], title: ' ' }, { ...real[0], resolvedStatus: 'X' }]).total, 0)
+assert.equal(summarizeTimeline(undefined).total, 0)
+
+const mix = projectMix([{ category: 'WEBSITE', categoryName: '웹사이트' }, { category: 'GAME', categoryName: '게임' }, { category: 'WEBSITE', categoryName: '웹사이트' }, {}])
+assert.deepEqual(mix.map((m) => [m.name, m.count]), [['웹사이트', 2], ['게임', 1]])
+assert.deepEqual(projectMix(null), [])
 console.log('folioScrollData tests passed')

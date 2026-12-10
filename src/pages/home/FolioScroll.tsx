@@ -13,7 +13,7 @@ import { recruitState } from '../../utils/recruitState'
 import { numberedProblemPath } from '../study/exercises/problemNumbers'
 import { CASE_SIZES, LIVE_PROBLEM_NUMBER, STARTER } from '../study/exercises/liveJudge/judgeCases'
 import { projectAddressLabel, projectImageHref, safeProjectLinkUrl } from '../../utils/appProjectUrls'
-import { FOLIO_SCROLL_SECTIONS, monthStrip, summarizeTimeline } from './folioScrollData'
+import { FOLIO_SCROLL_SECTIONS, projectMix, STATUS_LABEL, summarizeTimeline } from './folioScrollData'
 import RoomNowCard from './RoomNowCard'
 
 // The scroll-type home of the folio theme (folio + home layout "scenes"). One dark surface, one accent, one left edge.
@@ -122,7 +122,6 @@ export default function FolioScroll({ member, settings, activity, recentActivity
   const [active, setActive] = useState<string>(FOLIO_SCROLL_SECTIONS[0].id)
   const [seen, setSeen] = useState<Set<string>>(() => new Set())
   const [motion, setMotion] = useState(false)
-  const [today] = useState(() => new Date())
 
   const notices = useQuery({ queryKey: ['home', 'folio-notices'], queryFn: listPublicNotices, retry: false, refetchOnWindowFocus: false })
   const albums = useQuery({ queryKey: ['home', 'folio-albums'], queryFn: () => listAlbums(), retry: false, refetchOnWindowFocus: false })
@@ -134,36 +133,41 @@ export default function FolioScroll({ member, settings, activity, recentActivity
   const covers = publicAlbums.filter((a: AlbumSummary) => a.coverPhotoId).slice(0, 4)
   const photoTotal = publicAlbums.reduce((sum: number, a: AlbumSummary) => sum + (Number(a.photoCount) || 0), 0)
   const summary = summarizeTimeline(timeline.data)
-  const months = monthStrip(timeline.data, today)
-  const peak = Math.max(3, ...months.map((m) => m.done + m.ahead))
-  const projectRows = (Array.isArray(projects.data) ? projects.data : []).slice(0, 3) as { id: number; title: string; eyebrow?: string; category?: string; description?: string; madeBy?: string; displayUrl?: string; linkUrl?: string; images?: { id: number; url: string }[] }[]
+  const allProjects = Array.isArray(projects.data) ? projects.data : []
+  const mix = projectMix(allProjects)
+  const mixMax = Math.max(1, ...mix.map((m) => m.count))
+  const projectRows = allProjects.slice(0, 3) as { id: number; title: string; eyebrow?: string; category?: string; description?: string; madeBy?: string; displayUrl?: string; linkUrl?: string; images?: { id: number; url: string }[] }[]
 
   // The settings default sentence is not a fact about this semester: show the recruiting state instead, and the sentence only once, at the end.
   const periodIsDefault = !settings.recruitmentPeriod?.trim() || settings.recruitmentPeriod === defaultSiteSettings.recruitmentPeriod
   const cohortState = `${settings.recruitCohort ? `${settings.recruitCohort} ` : ''}${recruit.label}`.trim()
   const nextText = activity ? `${activity.title} · ${activity.live ? '진행 중' : activity.days === 0 ? '오늘' : `D-${activity.days}`}` : ''
+  const liveRows = summary.rows.filter((row) => row.status === 'live')
 
   const readout: [string, string][] = [
     ['모집', cohortState],
     ...(nextText ? [['다음', nextText] as [string, string]] : recentActivity ? [['최근', recentActivity.title] as [string, string]] : []),
-    ...(summary.total ? [['활동', `${summary.total}건 · 마침 ${summary.done} · 예정 ${summary.upcoming}`] as [string, string]] : []),
+    ...(summary.total ? [['활동', `${summary.term ? `${summary.term} ` : ''}${summary.total}건 · 진행 ${summary.live} · 예정 ${summary.planned} · 마침 ${summary.done}`] as [string, string]] : []),
+    ...(allProjects.length ? [['부원 앱', `${allProjects.length}개 공개`] as [string, string]] : []),
     ...(photoTotal ? [['사진', `공개 ${photoTotal}장`] as [string, string]] : []),
+    ...(settings.recruitRoom ? [['동아리방', settings.recruitRoom] as [string, string]] : []),
   ]
 
   const board: { key: string; label: string; value: string; meta: string; to: string }[] = [
     { key: 'recruit', label: '모집', value: recruit.label, meta: settings.recruitCohort ? `${settings.recruitCohort}${periodIsDefault ? '' : ` · ${settings.recruitmentPeriod}`}` : periodIsDefault ? '' : settings.recruitmentPeriod, to: '/recruit' },
   ]
   if (activity) board.push({ key: 'next', label: '다음 일정', value: activity.live ? '진행 중' : activity.days === 0 ? '오늘' : `D-${activity.days}`, meta: activity.title, to: '/activities#act-upcoming' })
+  else if (liveRows.length) board.push({ key: 'live', label: '진행 중', value: `${liveRows.length}개 활동`, meta: liveRows.slice(0, 2).map((row) => row.title).join(' · ') + (liveRows.length > 2 ? ` 외 ${liveRows.length - 2}` : ''), to: '/activities' })
   else if (recentActivity) board.push({ key: 'recent', label: '최근 활동', value: shortDate(recentActivity.date), meta: recentActivity.title, to: '/activities#timeline' })
   if (latestNotice) board.push({ key: 'notice', label: '최근 공지', value: shortDate(latestNotice.createdAt) || '공지', meta: latestNotice.title, to: `/notices/${encodeURIComponent(latestNotice.id)}` })
 
+  // The recruit state is said once, large, in 05; the table carries only what that line does not say.
   const facts: [string, string][] = ([
-    ['모집 기수', settings.recruitCohort],
-    ['모집 상태', recruit.label],
     ...(periodIsDefault ? [] : [['모집 기간', settings.recruitmentPeriod]]),
     ['회비', settings.recruitFee],
     ['동아리방', settings.recruitRoom],
   ] as [string, string][]).filter(([, value]) => value?.trim())
+  const contacts = (settings.contactLinks ?? []).filter((link) => link?.label && /^(https?:|mailto:)/.test(link.href))
 
   // Motion is switched on only when it is allowed and observable; without it the page is already in its finished state.
   useLayoutEffect(() => {
@@ -229,9 +233,12 @@ export default function FolioScroll({ member, settings, activity, recentActivity
               <Link className="apple-action-secondary" to="/activities">활동 둘러보기</Link>
             </div>
           </div>
-          <dl className="fs-readout" aria-label="동아리 현재 상태">
-            {readout.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}
-          </dl>
+          <div className="fs-opening__side">
+            <p className="fs-opening__mark" aria-hidden="true">COM’s</p>
+            <dl className="fs-readout" aria-label="동아리 현재 상태">
+              {readout.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}
+            </dl>
+          </div>
         </header>
       </div>
 
@@ -256,7 +263,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
         <section {...attrs('fs-now')} aria-labelledby="fs-now-h">
           <Rule />
           <div className="fs-head"><p className="fs-label">01</p><h2 id="fs-now-h" tabIndex={-1}>지금</h2></div>
-          <ul className="fs-board">
+          <ul className="fs-board" data-n={board.length}>
             {board.map((item) => (
               <li key={item.key}>
                 <Link to={item.to}>
@@ -273,42 +280,41 @@ export default function FolioScroll({ member, settings, activity, recentActivity
         <section {...attrs('fs-club')} aria-labelledby="fs-club-h">
           <Rule />
           <div className="fs-head"><p className="fs-label">02</p><h2 id="fs-club-h" tabIndex={-1}>동아리가 한 일</h2></div>
-          <div className="fs-club">
-            <figure className="fs-strip">
-              <ol className="fs-strip__months" aria-label="최근 열두 달의 활동 수">
-                {months.map((m) => (
-                  <li key={m.key} data-now={m.key === `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}` || undefined}>
-                    <span className="fs-sr">{m.year}년 {m.month}월 {m.done + m.ahead}건</span>
-                    <span className="fs-strip__stack" aria-hidden="true" style={{ '--n': peak } as React.CSSProperties}>
-                      {Array.from({ length: Math.min(m.done + m.ahead, peak) }, (_, i) => <i key={i} data-k={i < m.done ? 'done' : 'ahead'} />)}
-                    </span>
-                    <span className="fs-strip__m" aria-hidden="true">{m.month}{m.month === 1 || m.key === months[0].key ? <b>{m.year}</b> : null}</span>
-                  </li>
-                ))}
-              </ol>
-              <figcaption className="fs-legend">
-                <span><i data-k="done" aria-hidden="true" />마친 활동 <b><Count to={summary.done} run={run} /></b></span>
-                <span><i data-k="ahead" aria-hidden="true" />예정 <b><Count to={summary.upcoming} run={run} /></b></span>
-                {photoTotal > 0 && <span>공개 사진 <b><Count to={photoTotal} run={run} /></b></span>}
-              </figcaption>
-            </figure>
-            <div className="fs-club__side">
-              {summary.recent.length > 0 ? (
-                <ol className="fs-rows" aria-label="최근에 마친 활동">
-                  {summary.recent.map((item) => (
-                    <li key={item.id}>
-                      <small>{shortDate(item.date)}</small>
-                      <strong>{item.title}</strong>
-                      <span className="fs-label">{item.kind || '활동'}</span>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="fs-empty">마친 활동 기록이 올라오면 이곳에 날짜순으로 나타납니다.</p>
+          {summary.total + mix.length === 0 ? (
+            <p className="fs-empty">공개된 활동 기록과 프로젝트가 올라오면 이곳에 나타납니다.</p>
+          ) : (
+            <div className="fs-club">
+              {summary.total > 0 && (
+                <div className="fs-club__list">
+                  <p className="fs-label">{summary.term ? `${summary.term} · ` : ''}활동 {summary.total}개</p>
+                  <ol className="fs-rows" aria-label="이번 학기 활동">
+                    {summary.rows.slice(0, 6).map((row) => (
+                      <li key={row.id} data-s={row.status}>
+                        <span className="fs-status">{STATUS_LABEL[row.status]}</span>
+                        <strong>{row.title}</strong>
+                        <small>{[row.kind, row.when].filter(Boolean).join(' · ')}</small>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
               )}
-              <p className="fs-more"><Link to="/activities">활동 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
+              {mix.length > 0 && (
+                <div className="fs-club__mix">
+                  <p className="fs-label">부원이 만든 것 {allProjects.length}개</p>
+                  <ul className="fs-mix">
+                    {mix.slice(0, 5).map((m) => (
+                      <li key={m.key}>
+                        <span>{m.name}</span>
+                        <em className="fs-bar"><i style={{ '--w': m.count / mixMax } as React.CSSProperties} /></em>
+                        <b><Count to={m.count} run={run} /></b>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
-          </div>
+          )}
+          <p className="fs-more"><Link to="/activities">활동 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link>{photoTotal > 0 && <Link to="/albums">공개 사진 {photoTotal}장<ArrowRight size={15} aria-hidden="true" /></Link>}</p>
         </section>
 
         <section {...attrs('fs-try')} aria-labelledby="fs-try-h">
@@ -375,21 +381,19 @@ export default function FolioScroll({ member, settings, activity, recentActivity
               )}
             </>
           )}
-          <p className="fs-more"><Link to="/apps">프로젝트 보기<ArrowRight size={15} aria-hidden="true" /></Link><Link to="/albums">사진첩 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
+          <p className="fs-more"><Link to="/apps">{allProjects.length ? `프로젝트 ${allProjects.length}개 보기` : '프로젝트 보기'}<ArrowRight size={15} aria-hidden="true" /></Link><Link to="/albums">사진첩 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
         </section>
 
         <section {...attrs('fs-join')} aria-labelledby="fs-join-h">
           <Rule />
           <div className="fs-head"><p className="fs-label">05</p><h2 id="fs-join-h" tabIndex={-1}>함께하려면</h2></div>
           <div className="fs-join">
+            <p className="fs-join__state">{cohortState}</p>
             <div>
-              <p className="fs-join__state">{cohortState}</p>
-              {settings.recruitHeadline && <p className="fs-join__lede">{settings.recruitHeadline}</p>}
-            </div>
-            <div>
-              {facts.length > 0 && (
+              {(facts.length > 0 || contacts.length > 0) && (
                 <dl className="fs-facts">
                   {facts.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}
+                  {contacts.length > 0 && <div><dt>문의</dt><dd>{contacts.map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}</dd></div>}
                 </dl>
               )}
               <div className="fs-actions">
