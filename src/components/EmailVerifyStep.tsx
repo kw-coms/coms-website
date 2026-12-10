@@ -3,11 +3,13 @@ import { confirmSignupEmailVerification, requestSignupEmailVerification } from '
 
 const RESEND_COOLDOWN_SECONDS = 60
 
-export function EmailVerifyStep({ studentId, email, attemptToken, onDone }: {
+export function EmailVerifyStep({ studentId, email, attemptToken, onDone, onAttemptInvalid }: {
   studentId?: string | null
   email?: string
   // From the signup start; binds resend and confirm to the browser that started the signup.
   attemptToken?: string | null
+  // The server answered 410: this signup was replaced or has expired and cannot be finished here.
+  onAttemptInvalid?: (message: string) => void
   // awaitingApproval: the email is verified but the roster row has no email, so the account waits
   // for the 회장 to approve it.
   onDone: (result: { awaitingApproval?: boolean }) => void
@@ -47,6 +49,7 @@ export function EmailVerifyStep({ studentId, email, attemptToken, onDone }: {
         })
       }, 1000)
     } catch (err) {
+      if (err.status === 410 && onAttemptInvalid) { onAttemptInvalid(err.message); return }
       setError(err.message || '재전송 중 오류가 발생했습니다.')
     } finally {
       setResending(false)
@@ -62,6 +65,7 @@ export function EmailVerifyStep({ studentId, email, attemptToken, onDone }: {
       const result = await confirmSignupEmailVerification(studentId || null, code.trim(), email, attemptToken || null)
       onDone(result ?? {})
     } catch (err) {
+      if (err.status === 410 && onAttemptInvalid) { onAttemptInvalid(err.message); return }
       setError(err.message || '인증코드가 올바르지 않습니다.')
     } finally {
       setVerifying(false)

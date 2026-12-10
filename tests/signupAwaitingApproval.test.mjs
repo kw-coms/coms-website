@@ -14,6 +14,10 @@ window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventLi
 const { default: Signup } = await import('../src/pages/Signup.tsx')
 
 let awaitingApproval = true
+let attemptGone = false
+const ATTEMPT_KEY = 'kwcoms-signup-attempt:v1'
+const GONE_MESSAGE = '이 화면의 가입 신청은 다시 신청되었거나 만료되어 더 이상 이어갈 수 없습니다. 가입 정보를 확인하고 다시 제출해 주세요.'
+let storedDuringCode = null
 let issuedTokens = 0
 const requests = []
 const bodies = []
@@ -28,6 +32,7 @@ globalThis.fetch = async (url, init = {}) => {
     }, { status: 202 })
   }
   if (path === '/api/auth/email-verification/confirm-signup') {
+    if (attemptGone) return Response.json({ message: GONE_MESSAGE }, { status: 410 })
     return Response.json({ message: '이메일 인증이 완료되었습니다.', emailVerified: true, awaitingApproval })
   }
   throw new Error(`Unexpected request: ${path}`)
@@ -68,6 +73,7 @@ async function signUpAndVerify() {
   })
   await act(async () => { container.querySelector('form').requestSubmit() })
   await flush()
+  storedDuringCode = window.sessionStorage.getItem(ATTEMPT_KEY)
   await act(async () => { setValue(container.querySelector('input[autocomplete="one-time-code"]'), '123456') })
   await act(async () => { container.querySelectorAll('form')[0].requestSubmit() })
   await flush()
@@ -86,6 +92,12 @@ assert.equal(signupBodies[1].attemptToken, 'token-1', 'the edit carries the toke
 const confirmBody = bodies.find((entry) => entry.path === '/api/auth/email-verification/confirm-signup').body
 assert.equal(confirmBody.attemptToken, 'token-2', 'confirm carries the latest token')
 assert.ok(requests.every((path) => !path.includes('token-')), 'the token is never put in a URL')
+// Kept for this tab during the code step so a reload does not lose it, never in localStorage,
+// and dropped once the signup reaches the waiting notice.
+assert.equal(JSON.parse(storedDuringCode).token, 'token-2')
+assert.equal(JSON.parse(storedDuringCode).studentId, '2026999991')
+assert.ok(!JSON.stringify({ ...window.localStorage }).includes('token-'), 'never in localStorage')
+assert.equal(window.sessionStorage.getItem(ATTEMPT_KEY), null)
 assert.match(waitingText, /운영진 확인을 기다리고 있습니다/)
 assert.match(waitingText, /명부에 등록된 이메일이 없어서/)
 assert.match(waitingText, /공개 페이지는 로그인 없이 볼 수 있습니다/, 'it says what the person can do meanwhile')
@@ -95,5 +107,14 @@ awaitingApproval = false
 const createdText = await signUpAndVerify()
 assert.match(createdText, /인증이 완료되어 계정이 생성되었습니다/)
 assert.doesNotMatch(createdText, /운영진 확인을 기다리고 있습니다/)
+
+assert.equal(window.sessionStorage.getItem(ATTEMPT_KEY), null, 'dropped once the account exists')
+
+// A signup replaced elsewhere or expired: back to the form with what to do next, token dropped.
+attemptGone = true
+const goneText = await signUpAndVerify()
+assert.match(goneText, /가입 정보를 확인하고 다시 제출해 주세요/)
+assert.doesNotMatch(goneText, /인증코드 6자리/, 'the code step is gone')
+assert.equal(window.sessionStorage.getItem(ATTEMPT_KEY), null)
 
 console.log('signup awaiting-approval message contract passed')

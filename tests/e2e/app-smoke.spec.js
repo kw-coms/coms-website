@@ -1067,6 +1067,57 @@ test('signup does not offer login until code confirmation creates the account', 
   await expect(page.getByRole('button', { name: '로그인하러 가기' })).toBeVisible()
 })
 
+test('a reload during the code step keeps the signup, and resend says why no code is coming', async ({ page }) => {
+  await mockOptionalApis(page)
+  await page.clock.install({ time: new Date('2026-12-10T03:00:00Z') })
+  let resendBody = null
+  const confirmBodies = []
+  await page.route('**/api/auth/signup', (route) => route.fulfill({
+    status: 202,
+    json: { studentId: '2026123457', name: '홍길동', message: '회원가입 신청이 완료되었습니다.', attemptToken: 'attempt-token-reload' },
+  }))
+  await page.route('**/api/auth/email-verification/request-signup', async (route) => {
+    resendBody = route.request().postDataJSON()
+    await route.fulfill({ status: 429, json: { message: '인증코드를 여러 번 틀려 잠시 새 코드를 보낼 수 없습니다. 12분 뒤 다시 시도해 주세요.' } })
+  })
+  await page.route('**/api/auth/email-verification/confirm-signup', async (route) => {
+    confirmBodies.push(route.request().postDataJSON())
+    await route.fulfill({ status: 200, json: { message: '이메일 인증이 완료되었습니다.', emailVerified: true } })
+  })
+
+  await page.goto('/signup')
+  await page.getByLabel('학번').fill('2026123457')
+  await page.getByLabel('이름').fill('홍길동')
+  await page.getByLabel('이메일').fill('reload-member@example.com')
+  await page.getByLabel('학과').fill('소프트웨어학부')
+  await page.getByLabel('전화번호').fill('01012345678')
+  await page.getByLabel('비밀번호', { exact: true }).fill('Strong!234')
+  await page.getByLabel('비밀번호 확인').fill('Strong!234')
+  await page.getByRole('button', { name: '웹' }).click()
+  await page.getByLabel('포부').fill('열심히 활동하겠습니다.')
+  await page.getByRole('button', { name: '회원가입' }).click()
+  await expect(page.getByText('이메일로 인증코드를 발송했습니다.')).toBeVisible()
+
+  await page.reload()
+  await expect(page.getByText('이메일로 인증코드를 발송했습니다.')).toBeVisible()
+  await expect(page.getByText('reload-member@example.com 받은편지함을 확인해주세요.', { exact: false })).toBeVisible()
+
+  // After the cooldown, a resend the server cannot send says why instead of "sent".
+  await page.clock.runFor(61_000)
+  await page.getByRole('button', { name: '코드 재전송' }).click()
+  await expect(page.getByText('12분 뒤 다시 시도해 주세요.', { exact: false })).toBeVisible()
+  expect(resendBody).toEqual({ studentId: '2026123457', attemptToken: 'attempt-token-reload' })
+
+  await page.locator('input[autocomplete="one-time-code"]').fill('123456')
+  await page.getByRole('button', { name: '인증 완료' }).click()
+  await expect(page.getByText('인증이 완료되어 계정이 생성되었습니다.')).toBeVisible()
+  expect(confirmBodies).toEqual([{ studentId: '2026123457', code: '123456', attemptToken: 'attempt-token-reload' }])
+  // Kept for this tab only, never in a URL or localStorage, and dropped once the account exists.
+  expect(page.url()).not.toContain('attempt-token')
+  expect(await page.evaluate(() => JSON.stringify(window.localStorage))).not.toContain('attempt-token')
+  expect(await page.evaluate(() => window.sessionStorage.getItem('kwcoms-signup-attempt:v1'))).toBeNull()
+})
+
 test('president adds a verified member from member management', async ({ page }) => {
   await mockAdminApis(page)
   let members = [

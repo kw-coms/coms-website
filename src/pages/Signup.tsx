@@ -173,15 +173,45 @@ function normalizeGraduateValue(value) {
   return value.trim().replace(/[^0-9]/g, '')
 }
 
+// The attempt token the signup start returned. Confirm, resend and resubmitting the form must present
+// it, so nobody else who knows the 학번 can touch the signup. It is kept for this tab only
+// (sessionStorage, never localStorage or a URL) so a reload during the code step does not shut the
+// person out of their own signup, and dropped once the signup is finished or the server says it is gone.
+const ATTEMPT_STORAGE_KEY = 'kwcoms-signup-attempt:v1'
+
+type SignupAttempt = { studentId: string, email: string, token: string }
+
+function readStoredAttempt(): SignupAttempt | null {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(ATTEMPT_STORAGE_KEY) || 'null')
+    return saved?.token && saved?.studentId ? saved : null
+  } catch {
+    return null
+  }
+}
+
+function storeAttempt(attempt: SignupAttempt | null) {
+  try {
+    if (attempt) window.sessionStorage.setItem(ATTEMPT_STORAGE_KEY, JSON.stringify(attempt))
+    else window.sessionStorage.removeItem(ATTEMPT_STORAGE_KEY)
+  } catch {
+    // Storage blocked: the token still lives in memory for this page.
+  }
+}
+
 export default function Signup({ onBack }: { onBack: () => void }) {
-  const [step, setStep] = useState('form')
+  const [storedAttempt] = useState(readStoredAttempt)
+  // A reload during the code step comes back to the code step.
+  const [step, setStep] = useState(storedAttempt ? 'verify' : 'form')
   useScrollReveal([step])
   const [signupType, setSignupType] = useState(CURRENT_SIGNUP)
-  const [signedUpStudentId, setSignedUpStudentId] = useState('')
-  const [signedUpEmail, setSignedUpEmail] = useState('')
-  // Returned by the signup start and kept only in memory: confirm, resend and resubmitting the form
-  // must present it, so nobody else who knows the 학번 can touch this signup.
-  const [attemptToken, setAttemptToken] = useState('')
+  const [signedUpStudentId, setSignedUpStudentId] = useState(storedAttempt?.studentId || '')
+  const [signedUpEmail, setSignedUpEmail] = useState(storedAttempt?.email || '')
+  const [attempt, setAttempt] = useState<SignupAttempt | null>(storedAttempt)
+  const saveAttempt = (next: SignupAttempt | null) => {
+    setAttempt(next)
+    storeAttempt(next)
+  }
   const [form, setForm] = useState(initialForm)
   const [selectedInterests, setSelectedInterests] = useState([])
   const [otherInterest, setOtherInterest] = useState('')
@@ -285,10 +315,12 @@ export default function Signup({ onBack }: { onBack: () => void }) {
         phone: form.phone.trim(),
         aspiration: isCurrentSignup ? form.aspiration.trim() : null,
         interests: isCurrentSignup ? buildInterestsString() : null,
-        attemptToken: attemptToken || null,
+        // Only for the same 학번 (a 졸업생 form has none; the server ignores a token that is not its own).
+        attemptToken: attempt && (!studentId || attempt.studentId === studentId) ? attempt.token : null,
       })
-      setAttemptToken(result.attemptToken || '')
-      setSignedUpStudentId(result.studentId || studentId || email)
+      const signedUpId = result.studentId || studentId || email
+      saveAttempt(result.attemptToken ? { studentId: signedUpId, email, token: result.attemptToken } : null)
+      setSignedUpStudentId(signedUpId)
       setSignedUpEmail(email)
       setStep('verify')
     } catch (err) {
@@ -482,8 +514,17 @@ export default function Signup({ onBack }: { onBack: () => void }) {
               <EmailVerifyStep
                 studentId={signedUpStudentId}
                 email={signedUpEmail}
-                attemptToken={attemptToken}
-                onDone={(result) => setStep(result.awaitingApproval ? 'awaiting' : 'done')}
+                attemptToken={attempt?.token}
+                onDone={(result) => {
+                  saveAttempt(null)
+                  setStep(result.awaitingApproval ? 'awaiting' : 'done')
+                }}
+                onAttemptInvalid={(message) => {
+                  // The signup was replaced or has expired: back to the form, which submits a new one.
+                  saveAttempt(null)
+                  setError(message)
+                  setStep('form')
+                }}
               />
               {/* The form keeps its values, and submitting it again edits the pending signup and
                   mails a fresh code. That is the way to correct a mistyped address. The server only
