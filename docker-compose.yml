@@ -124,11 +124,11 @@ services:
       #   FIREBASE_CREDENTIALS_PATH=/app/secrets/firebase-service-account.json
       # - ./secrets/firebase-service-account.json:/app/secrets/firebase-service-account.json:ro
       # (the deploy's `git clean` keeps ./secrets/, and .gitignore keeps it out of git)
-      # Server-only answer material (docs/server-only-answers.md): ctf-digests.json lives here, never in git.
-      # The same directory is mounted in coms-study-runner; ctf-digests.json is root:101 0640 so only this
-      # container's group reads it, and answers.json is root 0600 so the runner's jobs and this app cannot.
-      # Override the host path with COMS_ANSWERS_DIR. COMS_CTF_DIGESTS_FILE overrides the file inside the container.
-      - ${COMS_ANSWERS_DIR:-./secrets/answers}:/server-answers:ro
+      # Server-only CTF answer digests (docs/server-only-answers.md), never in git. Only this one file is mounted:
+      # the runner's answers and the reference solutions are not visible here. Host path: COMS_ANSWERS_DIR
+      # (default ./secrets/answers); in-container path override: COMS_CTF_DIGESTS_FILE. Create the file first: a
+      # missing host file makes Docker create a directory, which the app treats like a missing file (degraded, no crash).
+      - ${COMS_ANSWERS_DIR:-./secrets/answers}/ctf-digests.json:/server-answers/ctf-digests.json:ro
     depends_on:
       db:
         condition: service_healthy
@@ -195,10 +195,11 @@ services:
       - study-runner-socket:/run/coms-study
       # Disk-backed so it survives process and container restarts: the abuse deny-list.
       - study-runner-state:/var/lib/coms-study
-      # The reference answers of the built-in exercises (answers.json), server-only, read-only. Jobs run as uid/gid
-      # 10100 with no supplementary groups, so the files stay unreadable to them: answers.json must be root:root 0600
-      # and ctf-digests.json root:101 0640 (docs/server-only-answers.md). Missing file: "답 보기" shows no answers.
-      - ${COMS_ANSWERS_DIR:-./secrets/answers}:/server-answers:ro
+      # The reference answers of the built-in exercises, server-only: this container executes untrusted code, so it
+      # gets that single file (read-only) and never the CTF digests or the reference solutions. Jobs run as uid/gid
+      # 10100 with no supplementary groups: keep the file root:root 0600 (the runner warns at startup if group/others
+      # can read it). Missing file or a directory in its place: "답 보기" shows no answers (docs/server-only-answers.md).
+      - ${COMS_ANSWERS_DIR:-./secrets/answers}/answers.json:/server-answers/answers.json:ro
     read_only: true
     tmpfs:
       # The only place the job uid can write besides /dev/shm and /dev/mqueue (wiped after every job).

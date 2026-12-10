@@ -10,7 +10,7 @@
 | `answers.json` | study-runner | 내장 연습 문제의 공식 풀이(`scripts/gen-judge-answers.mjs`가 만듭니다) |
 | `case-gens-ref/<번호>.ref.py` | 관리자 작업 PC | 숨은 케이스의 기대 출력 지문을 만드는 참조 풀이. 서버 컨테이너는 읽지 않습니다 |
 
-`docker-compose.yml`이 이 디렉터리를 `backend`와 `coms-study-runner`에 `/server-answers`로 읽기 전용 마운트합니다. 호스트 경로는 `COMS_ANSWERS_DIR`로 바꿉니다(기본 `./secrets/answers`).
+`docker-compose.yml`은 컨테이너마다 **필요한 파일 하나만** 읽기 전용으로 마운트합니다. `backend`에는 `ctf-digests.json`, `coms-study-runner`에는 `answers.json`입니다. 러너는 신뢰할 수 없는 코드를 실행하므로 CTF 해시 파일과 `case-gens-ref/`는 러너 안에서 아예 보이지 않습니다. 호스트 경로는 `COMS_ANSWERS_DIR`로 바꿉니다(기본 `./secrets/answers`). **마운트 전에 두 파일을 먼저 만들어 두세요.** 호스트에 파일이 없으면 Docker가 그 자리에 디렉터리를 만드는데, 앱은 디렉터리나 읽을 수 없는 경로를 "파일 없음"과 똑같이 처리합니다(경고, 줄어든 동작, 종료 없음). 파일을 교체할 때는 제자리에서 내용을 덮어쓰세요(`mv`로 바꾸면 컨테이너가 옛 파일을 계속 봅니다). 바꾼 뒤 해당 컨테이너를 다시 시작합니다.
 
 ## 권한 (채점 코드가 정답을 못 읽게)
 
@@ -20,12 +20,11 @@
 cd <배포 디렉터리>/secrets/answers
 sudo chown root:root answers.json        && sudo chmod 0600 answers.json
 sudo chown root:101  ctf-digests.json    && sudo chmod 0640 ctf-digests.json   # 101 = backend의 spring 그룹
-sudo chmod 0755 .
 ```
 
-- `answers.json`: 러너 서버(컨테이너 root, 소유자)만 읽습니다. 작업 UID와 backend는 못 읽습니다.
-- `ctf-digests.json`: backend(gid 101)만 읽습니다. 러너 작업 UID(gid 10100)는 못 읽습니다.
-- `runner/test/toolchain.mjs`의 "mounted server-only answers cannot be read by a job"이 이것을 확인합니다(`runner/README.md`의 `docker run`에 디렉터리를 마운트해서 실행).
+- `answers.json`: 러너 서버(컨테이너 root, 소유자)만 읽습니다. 작업 UID는 못 읽습니다. 그룹·다른 사용자가 읽을 수 있으면 러너가 시작할 때 `answers-file-exposed` 경고를 남깁니다.
+- `ctf-digests.json`: backend(gid 101)만 읽습니다(러너에는 마운트되지 않습니다).
+- `runner/test/toolchain.mjs`의 "mounted server-only answers cannot be read by a job"이 이것을 확인합니다(`runner/README.md`의 `docker run`에 `answers.json`을 마운트해서 실행).
 
 ## 파일이 없으면
 

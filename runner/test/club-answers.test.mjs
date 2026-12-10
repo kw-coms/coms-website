@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRunnerServer } from '../server.mjs';
-import { createClubAnswers, loadJudgeAnswers, loadJudgeAnswersOrEmpty } from '../club-answers.mjs';
+import { createClubAnswers, loadJudgeAnswers, answersFileExposed, loadJudgeAnswersOrEmpty } from '../club-answers.mjs';
 import { createClubStore } from '../club-store.mjs';
 
 const bank = { version: 1, answers: {
@@ -15,6 +15,17 @@ const bank = { version: 1, answers: {
 test('the answer bank is not in the image or the repository', async () => {
   await assert.rejects(access(new URL('../answers.json', import.meta.url)), { code: 'ENOENT' });
   assert.doesNotMatch(await readFile(new URL('../Dockerfile', import.meta.url), 'utf8'), /^COPY .*answers\.json/m);
+});
+
+test('an answers file readable by group or others is reported as exposed', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'coms-answers-mode-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const file = join(directory, 'answers.json');
+  await writeFile(file, '{}', { mode: 0o600 });
+  assert.equal(answersFileExposed(file), false);
+  await chmod(file, 0o640);
+  assert.equal(answersFileExposed(file), true);
+  assert.equal(answersFileExposed(join(directory, 'absent.json')), false);
 });
 
 test('a missing or broken answers file is reported once and acts as a bank with no answers', async t => {

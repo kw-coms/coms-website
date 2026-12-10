@@ -252,8 +252,8 @@ test('Python: /etc/shadow cannot be read', options('python', true), async () => 
   const r = await run('python', 'try:\n open("/etc/shadow").read()\n print("UNSAFE")\nexcept PermissionError:\n print("denied")');
   assert.equal(r.stdout, 'denied\n'); assert.equal(r.exitCode, 0, JSON.stringify(r));
 });
-// docker-compose mounts the server-only answers directory at /server-answers. Run with that directory (or a copy with
-// the same modes: answers.json root:root 0600, ctf-digests.json root:101 0640) mounted; without it there is nothing to check.
+// docker-compose mounts only answers.json at /server-answers/answers.json. Run with that file (or a copy with
+// the same mode, root:root 0600) mounted; without it there is nothing to check.
 test('Python: the mounted server-only answers cannot be read by a job', options('python', true), async () => {
   const dir = '/server-answers';
   if (!existsSync(dir)) return;

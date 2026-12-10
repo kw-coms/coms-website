@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { ClubError, clubMemberId } from './club-store.mjs';
 
 const ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
@@ -16,6 +16,11 @@ export function loadJudgeAnswers(file) {
     answers.set(id, { solution: { ...entry.solution }, explain: entry.explain });
   }
   return answers;
+}
+
+/** True when group or others can read or write the answers file (it should be root 0600). A missing file is not exposed. */
+export function answersFileExposed(file) {
+  try { return (statSync(file).mode & 0o077) !== 0; } catch { return false; }
 }
 
 /** The server-only bank may be absent or broken: report it once through onError and act as a bank with no answers. */
