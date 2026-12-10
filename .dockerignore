@@ -17,5 +17,7 @@ playwright-report
 blob-report
 *.log
 .DS_Store
+# Server-only answers are mounted into backend and the study runner at run time, never built into an image
+secrets
 # Members-only photos live on the server (mounted into coms-frontend), never in an image or its build cache
 member-media

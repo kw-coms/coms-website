@@ -15,8 +15,7 @@
         "name": "name.hex",
         "content": "73 74 61 72 5f 70 61 74 68"
       }
-    ],
-    "answerDigest": "62ec75c87770d65a9ba6fefb50609be62bf87910476e0d6a9751ce416f729db4"
+    ]
   },
   {
     "id": "crypto-base64-notebook",
@@ -34,8 +33,7 @@
         "name": "memo.b64",
         "content": "cGFwZXJfbW9vbg=="
       }
-    ],
-    "answerDigest": "63224dad36ebdf06dc4f37943bd8a6b19e114b7f17b0e57ea8dfc95a2529d0c5"
+    ]
   },
   {
     "id": "crypto-rot13-banner",
@@ -53,8 +51,7 @@
         "name": "banner.txt",
         "content": "zbba_nebhaq"
       }
-    ],
-    "answerDigest": "4aa23729fb75d2aca1b8f710acc9694ba516776460ca9d7ff37147db4a40263e"
+    ]
   },
   {
     "id": "crypto-decimal-label",
@@ -72,8 +69,7 @@
         "name": "codes.csv",
         "content": "98,108,117,101,95,115,104,101,108,102"
       }
-    ],
-    "answerDigest": "947c5bacfb614cbf08819cbc9308dc0d7514c28d89d4dbbeaf381782e974a42e"
+    ]
   },
   {
     "id": "crypto-binary-label",
@@ -91,8 +87,7 @@
         "name": "bits.txt",
         "content": "01110011 01100001 01100110 01100101 01011111 01110010 01101111 01110101 01110100 01100101"
       }
-    ],
-    "answerDigest": "161507eff92e88c321445ad2277be334a39557005e03c2d72c644cc47393bda6"
+    ]
   },
   {
     "id": "crypto-caesar-five",
@@ -110,8 +105,7 @@
         "name": "label.txt",
         "content": "qnlmy_sjxy"
       }
-    ],
-    "answerDigest": "e7091c42e6fa6668d09ec608c63ab484531f4c4919c15799e1fa9fadb004693e"
+    ]
   },
   {
     "id": "crypto-alphabet-mirror",
@@ -129,8 +123,7 @@
         "name": "mirror.txt",
         "content": "xzon_mrtsg"
       }
-    ],
-    "answerDigest": "d339b4b41e6fca4ec688c17db700e6f77483e9689bb8cd56d4268e28f4d78564"
+    ]
   },
   {
     "id": "crypto-numbered-letters",
@@ -148,8 +141,7 @@
         "name": "letters.txt",
         "content": "13 15 15 14 0 4 15 15 18"
       }
-    ],
-    "answerDigest": "0faeb10413abcdd324d8e61508bdbcbb34d8538c2dfc00499d6aa615c5f66544"
+    ]
   },
   {
     "id": "crypto-reversed-lines",
@@ -167,8 +159,7 @@
         "name": "lines.txt",
         "content": "enots\nrevir"
       }
-    ],
-    "answerDigest": "3e58de0cc7688dc0afb316c97efe54bb8167e520527b87c6f36c3efa934ae420"
+    ]
   },
   {
     "id": "crypto-paired-swap",
@@ -186,8 +177,7 @@
         "name": "pairs.txt",
         "content": "arnib_wo"
       }
-    ],
-    "answerDigest": "e81ac5060e72f79502e55b8ba83350767a25b702d32b4666a58754b859a353d7"
+    ]
   },
   {
     "id": "crypto-toy-xor",
@@ -205,8 +195,7 @@
         "name": "xor.txt",
         "content": "key=12\nbytes=62,7b,7c,77,4d,62,73,66,7a"
       }
-    ],
-    "answerDigest": "28993753937dda7e2442a15e9bdb532312c3656b51adbba7103c58dff8c20026"
+    ]
   },
   {
     "id": "crypto-position-shift",
@@ -224,8 +213,7 @@
         "name": "shifts.txt",
         "content": "cipher=oquuj_vucu"
       }
-    ],
-    "answerDigest": "bf542f29eeeab03bcaab55f1b619dfb7d379b41d09c6ae6ad2c4d95e9ff4fdd6"
+    ]
   },
   {
     "id": "crypto-vigenere-demo",
@@ -243,8 +231,7 @@
         "name": "cipher.txt",
         "content": "key=cat\ncipher=uoyvlxcf"
       }
-    ],
-    "answerDigest": "f0577aaa872def0e160c2f6bf11c8c88a56b05682d530fa1d77b08bb92fec5dc"
+    ]
   },
   {
     "id": "crypto-affine-demo",
@@ -262,8 +249,7 @@
         "name": "affine.txt",
         "content": "cipher=kewcz_niy"
       }
-    ],
-    "answerDigest": "e155175edd0388d19ec2d8547a53f4ce12b544eb44cf3bf2baa08a28142952e2"
+    ]
   },
   {
     "id": "crypto-digest-candidates",
@@ -285,8 +271,7 @@
         "name": "target.sha256",
         "content": "adb7be0ffc1c28728423b4cd8fe7d914a9f28ec738bd651def84458685bfd24e"
       }
-    ],
-    "answerDigest": "81a53046cdddc634160b84991ab98aa5daf139ef1c80512a2c13ea21e7bdbdab"
+    ]
   },
   {
     "id": "crypto-toy-checksum",
@@ -304,7 +289,6 @@
         "name": "checks.csv",
         "content": "label,zone,code,salt,check\nslate,cold,19,4,41\nmarble,warm,21,3,53\nclay,hot,17,8,31"
       }
-    ],
-    "answerDigest": "87999fb62e6ff17fd6234411363ca8564958f3ec78bd1da3036d9df5292a48a6"
+    ]
   }
 ]

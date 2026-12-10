@@ -23,55 +23,8 @@ const problems: Exercise[] = [
       { stdin: '3 2\n100000 100000 100000\n1 3\n2 2\n', expected: '300000\n100000\n' },
       { stdin: '5 2\n0 0 0 0 0\n3 5\n1 1\n', expected: '0\n0\n' },
     ],
-    starter, solution: {
-      c: `#include <stdio.h>
-int main(void) {
-    int n, q, left, right;
-    scanf("%d%d", &n, &q);
-    long long prefix[100001] = {0};
-    for (int i = 1; i <= n; i++) {
-        long long value;
-        scanf("%lld", &value);
-        prefix[i] = prefix[i - 1] + value;
-    }
-    while (q--) {
-        scanf("%d%d", &left, &right);
-        printf("%lld\\n", prefix[right] - prefix[left - 1]);
-    }
-    return 0;
-}
-`,
-      java: `import java.io.*;
-import java.util.*;
-public class Main {
-    public static void main(String[] args) throws Exception {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt(), q = sc.nextInt();
-        long[] prefix = new long[n + 1];
-        for (int i = 1; i <= n; i++) prefix[i] = prefix[i - 1] + sc.nextLong();
-        StringBuilder result = new StringBuilder();
-        while (q-- > 0) {
-            int left = sc.nextInt(), right = sc.nextInt();
-            result.append(prefix[right] - prefix[left - 1]).append('\\n');
-        }
-        System.out.print(result);
-    }
-}
-`,
-      python: `import sys
-values = list(map(int, sys.stdin.buffer.read().split()))
-n, q = values[:2]
-prefix = [0]
-for value in values[2:2+n]:
-    prefix.append(prefix[-1] + value)
-answers = []
-for i in range(2+n, 2+n+2*q, 2):
-    left, right = values[i:i+2]
-    answers.append(str(prefix[right] - prefix[left-1]))
-print('\\n'.join(answers))
-`,
-    },
-    explain: 'prefix[i]를 처음 i개 원소의 합으로 두면 L..R의 합은 prefix[R] − prefix[L−1]입니다.',
+    starter, solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ['prefix[0]은 0입니다.', '각 질문은 이미 계산한 누적 합 두 개를 빼서 답합니다.'],
   },
   {
@@ -87,67 +40,8 @@ print('\\n'.join(answers))
       { stdin: '4 0\n-3 1 3 5\n', expected: 'YES\n' },
       { stdin: '4 100\n10 20 30 40\n', expected: 'NO\n' },
     ],
-    starter, solution: {
-      c: `#include <stdio.h>
-#include <stdlib.h>
-int compare(const void *a, const void *b) {
-    int x = *(const int *)a, y = *(const int *)b;
-    return (x > y) - (x < y);
-}
-int main(void) {
-    int n, target, values[2000];
-    scanf("%d%d", &n, &target);
-    for (int i = 0; i < n; i++) scanf("%d", &values[i]);
-    qsort(values, n, sizeof(int), compare);
-    int left = 0, right = n - 1;
-    while (left < right) {
-        int sum = values[left] + values[right];
-        if (sum == target) { puts("YES"); return 0; }
-        if (sum < target) left++;
-        else right--;
-    }
-    puts("NO");
-    return 0;
-}
-`,
-      java: `import java.util.*;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt(), target = sc.nextInt();
-        int[] values = new int[n];
-        for (int i = 0; i < n; i++) values[i] = sc.nextInt();
-        Arrays.sort(values);
-        int left = 0, right = n - 1;
-        while (left < right) {
-            int sum = values[left] + values[right];
-            if (sum == target) { System.out.println("YES"); return; }
-            if (sum < target) left++;
-            else right--;
-        }
-        System.out.println("NO");
-    }
-}
-`,
-      python: `import sys
-data = list(map(int, sys.stdin.buffer.read().split()))
-n, target = data[:2]
-values = sorted(data[2:2+n])
-left, right = 0, n-1
-while left < right:
-    total = values[left] + values[right]
-    if total == target:
-        print('YES')
-        break
-    if total < target:
-        left += 1
-    else:
-        right -= 1
-else:
-    print('NO')
-`,
-    },
-    explain: '오름차순 정렬 후 양 끝에서 시작합니다. 합이 작으면 왼쪽을, 크면 오른쪽을 옮깁니다.',
+    starter, solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ['두 포인터가 같은 위치를 가리키면 원소 하나만 고른 상태입니다.', '값이 같아도 서로 다른 위치라면 함께 쓸 수 있습니다.'],
   },
   {
@@ -163,67 +57,8 @@ else:
       { stdin: '4\n5 7\n1 4\n3 6\n10 12\n', expected: '2\n' },
       { stdin: '3\n0 10\n2 3\n5 6\n', expected: '1\n' },
     ],
-    starter, solution: {
-      c: `#include <stdio.h>
-#include <stdlib.h>
-typedef struct { int left, right; } Interval;
-int compare(const void *a, const void *b) {
-    const Interval *x = a, *y = b;
-    return (x->left > y->left) - (x->left < y->left);
-}
-int main(void) {
-    int n, count = 0, end = 0;
-    Interval intervals[1000];
-    scanf("%d", &n);
-    for (int i = 0; i < n; i++) scanf("%d%d", &intervals[i].left, &intervals[i].right);
-    qsort(intervals, n, sizeof(Interval), compare);
-    for (int i = 0; i < n; i++) {
-        if (count == 0 || intervals[i].left > end) {
-            count++;
-            end = intervals[i].right;
-        } else if (intervals[i].right > end) end = intervals[i].right;
-    }
-    printf("%d\\n", count);
-    return 0;
-}
-`,
-      java: `import java.util.*;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt(), count = 0, end = 0;
-        int[][] intervals = new int[n][2];
-        for (int i = 0; i < n; i++) {
-            intervals[i][0] = sc.nextInt();
-            intervals[i][1] = sc.nextInt();
-        }
-        Arrays.sort(intervals, Comparator.comparingInt(a -> a[0]));
-        for (int[] interval : intervals) {
-            if (count == 0 || interval[0] > end) {
-                count++;
-                end = interval[1];
-            } else end = Math.max(end, interval[1]);
-        }
-        System.out.println(count);
-    }
-}
-`,
-      python: `import sys
-data = list(map(int, sys.stdin.buffer.read().split()))
-n = data[0]
-intervals = sorted((data[i], data[i+1]) for i in range(1, 1+2*n, 2))
-count = 0
-end = None
-for left, right in intervals:
-    if end is None or left > end:
-        count += 1
-        end = right
-    else:
-        end = max(end, right)
-print(count)
-`,
-    },
-    explain: '시작 위치로 정렬하면 앞 구간의 오른쪽 끝만 기억하면 됩니다. 새 구간이 겹치면 끝을 늘립니다.',
+    starter, solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ['끝점에서 만나는 구간도 겹칩니다.', '포함된 작은 구간이 큰 구간의 끝을 줄이지 않게 주의하세요.'],
   },
   {
@@ -240,52 +75,8 @@ print(count)
       { stdin: '4\n2 2 2 2\n', expected: '1\n' },
       { stdin: '6\n1 3 2 4 3 5\n', expected: '4\n' },
     ],
-    starter, solution: {
-      c: `#include <stdio.h>
-int main(void) {
-    int n, values[1000], length[1000], best = 0;
-    scanf("%d", &n);
-    for (int i = 0; i < n; i++) scanf("%d", &values[i]);
-    for (int i = 0; i < n; i++) {
-        length[i] = 1;
-        for (int j = 0; j < i; j++)
-            if (values[j] < values[i] && length[j] + 1 > length[i])
-                length[i] = length[j] + 1;
-        if (length[i] > best) best = length[i];
-    }
-    printf("%d\\n", best);
-    return 0;
-}
-`,
-      java: `import java.util.*;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt(), best = 0;
-        int[] values = new int[n], length = new int[n];
-        for (int i = 0; i < n; i++) values[i] = sc.nextInt();
-        for (int i = 0; i < n; i++) {
-            length[i] = 1;
-            for (int j = 0; j < i; j++)
-                if (values[j] < values[i]) length[i] = Math.max(length[i], length[j] + 1);
-            best = Math.max(best, length[i]);
-        }
-        System.out.println(best);
-    }
-}
-`,
-      python: `import sys
-data = list(map(int, sys.stdin.buffer.read().split()))
-values = data[1:1+data[0]]
-lengths = [1] * len(values)
-for i in range(len(values)):
-    for j in range(i):
-        if values[j] < values[i]:
-            lengths[i] = max(lengths[i], lengths[j] + 1)
-print(max(lengths))
-`,
-    },
-    explain: 'dp[i]를 i번째 원소로 끝나는 최장 길이로 두고, 더 작은 이전 원소의 길이에 1을 더합니다.',
+    starter, solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ['같은 값은 엄격한 증가가 아닙니다.', '모든 i에 대해 이전 j를 살펴보면 O(N²)입니다.'],
   },
   {
@@ -302,46 +93,8 @@ print(max(lengths))
       { stdin: '())(()\n', expected: 'NO\n' },
       { stdin: '(())()\n', expected: 'YES\n' },
     ],
-    starter, solution: {
-      c: `#include <stdio.h>
-int main(void) {
-    char text[1001];
-    int balance = 0, valid = 1;
-    scanf("%1000s", text);
-    for (int i = 0; text[i]; i++) {
-        balance += text[i] == '(' ? 1 : -1;
-        if (balance < 0) valid = 0;
-    }
-    puts(valid && balance == 0 ? "YES" : "NO");
-    return 0;
-}
-`,
-      java: `import java.util.*;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        String text = sc.next();
-        int balance = 0;
-        boolean valid = true;
-        for (int i = 0; i < text.length(); i++) {
-            balance += text.charAt(i) == '(' ? 1 : -1;
-            if (balance < 0) valid = false;
-        }
-        System.out.println(valid && balance == 0 ? "YES" : "NO");
-    }
-}
-`,
-      python: `text = input().strip()
-balance = 0
-valid = True
-for char in text:
-    balance += 1 if char == '(' else -1
-    if balance < 0:
-        valid = False
-print('YES' if valid and balance == 0 else 'NO')
-`,
-    },
-    explain: '왼쪽부터 여는 괄호는 +1, 닫는 괄호는 −1로 셉니다. 중간에 음수가 되지 않고 끝에 0이면 올바릅니다.',
+    starter, solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ['닫는 괄호를 만났을 때 이전 여는 괄호가 있어야 합니다.', '마지막에 남은 여는 괄호도 없어야 합니다.'],
   },
   {
@@ -358,53 +111,8 @@ print('YES' if valid and balance == 0 else 'NO')
       { stdin: '2 12\n4 6\n', expected: '2\n' },
       { stdin: '1 1\n5\n', expected: '-1\n' },
     ],
-    starter, solution: {
-      c: `#include <stdio.h>
-int main(void) {
-    int n, target, coins[20], best[1001];
-    scanf("%d%d", &n, &target);
-    for (int i = 0; i < n; i++) scanf("%d", &coins[i]);
-    best[0] = 0;
-    for (int amount = 1; amount <= target; amount++) {
-        best[amount] = target + 1;
-        for (int i = 0; i < n; i++)
-            if (coins[i] <= amount && best[amount - coins[i]] + 1 < best[amount])
-                best[amount] = best[amount - coins[i]] + 1;
-    }
-    printf("%d\\n", best[target] <= target ? best[target] : -1);
-    return 0;
-}
-`,
-      java: `import java.util.*;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt(), target = sc.nextInt();
-        int[] coins = new int[n], best = new int[target + 1];
-        for (int i = 0; i < n; i++) coins[i] = sc.nextInt();
-        Arrays.fill(best, target + 1);
-        best[0] = 0;
-        for (int amount = 1; amount <= target; amount++)
-            for (int coin : coins)
-                if (coin <= amount) best[amount] = Math.min(best[amount], best[amount - coin] + 1);
-        System.out.println(best[target] <= target ? best[target] : -1);
-    }
-}
-`,
-      python: `import sys
-data = list(map(int, sys.stdin.buffer.read().split()))
-n, target = data[:2]
-coins = data[2:2+n]
-best = [target + 1] * (target + 1)
-best[0] = 0
-for amount in range(1, target + 1):
-    for coin in coins:
-        if coin <= amount:
-            best[amount] = min(best[amount], best[amount-coin] + 1)
-print(best[target] if best[target] <= target else -1)
-`,
-    },
-    explain: 'dp[금액]에 최소 동전 수를 저장합니다. 모든 동전 종류를 확인하며 더 작은 금액의 답에 1을 더합니다.',
+    starter, solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ['만들 수 없는 금액은 T+1처럼 큰 값으로 표시하세요.', '목표 금액까지 작은 금액부터 순서대로 계산하세요.'],
   },
 ]

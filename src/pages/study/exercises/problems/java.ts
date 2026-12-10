@@ -15,15 +15,8 @@ public class Main {
     // 이름을 읽고 인사말을 출력하세요.
   }
 }` },
-    solution: { java: `import java.util.Scanner;
-public class Main {
-  public static void main(String[] args) {
-    Scanner sc = new Scanner(System.in);
-    String name = sc.next();
-    System.out.println("Hello, " + name + "!");
-  }
-}` },
-    explain: '`main`에서 이름을 읽고 문자열을 이어 붙여 출력합니다.', hints: ['`Scanner`의 `next()`로 이름을 읽으세요.', '`System.out.println`에 인사말을 전달하세요.'],
+    solution: { "java": '' },
+    explain: '', hints: ['`Scanner`의 `next()`로 이름을 읽으세요.', '`System.out.println`에 인사말을 전달하세요.'],
   },
   {
     id: 'java-start-number', title: '번호표 알리기', level: 1,
@@ -38,15 +31,8 @@ public class Main {
     // 번호를 읽고 출력하세요.
   }
 }` },
-    solution: { java: `import java.util.Scanner;
-public class Main {
-  public static void main(String[] args) {
-    Scanner sc = new Scanner(System.in);
-    int number = sc.nextInt();
-    System.out.println("번호: " + number);
-  }
-}` },
-    explain: '`nextInt()`로 정수를 읽은 뒤 문자열과 이어 붙입니다.', hints: ['번호는 `int` 변수에 저장하세요.', '문자열과 숫자를 `+`로 이어 붙일 수 있습니다.'],
+    solution: { "java": '' },
+    explain: '', hints: ['번호는 `int` 변수에 저장하세요.', '문자열과 숫자를 `+`로 이어 붙일 수 있습니다.'],
   },
   {
     id: 'java-anatomy-two-lines', title: '프로그램의 두 출력문', level: 1,
@@ -61,16 +47,8 @@ public class Main {
     // 두 줄을 차례대로 출력하세요.
   }
 }` },
-    solution: { java: `import java.util.Scanner;
-public class Main {
-  public static void main(String[] args) {
-    Scanner sc = new Scanner(System.in);
-    String activity = sc.next();
-    System.out.println("START");
-    System.out.println(activity);
-  }
-}` },
-    explain: '자바는 `main` 안의 문장을 위에서 아래로 실행합니다.', hints: ['입력할 활동 이름을 먼저 읽으세요.', '`println`을 두 번 호출하세요.'],
+    solution: { "java": '' },
+    explain: '', hints: ['입력할 활동 이름을 먼저 읽으세요.', '`println`을 두 번 호출하세요.'],
   },
   {
     id: 'java-anatomy-print-parts', title: '두 문장으로 한 줄 출력', level: 2,
@@ -85,15 +63,8 @@ public class Main {
     // print와 println을 차례로 사용하세요.
   }
 }` },
-    solution: { java: `import java.util.Scanner;
-public class Main {
-  public static void main(String[] args) {
-    Scanner sc = new Scanner(System.in);
-    System.out.print("참가자 ");
-    System.out.println(sc.nextInt());
-  }
-}` },
-    explain: '`print`는 줄바꿈 없이 문구를 쓰고 `println`은 번호 뒤에서 줄을 바꿉니다.', hints: ['번호는 `nextInt()`로 읽으세요.', '첫 문구는 `print`, 번호는 `println`으로 출력하세요.'],
+    solution: { "java": '' },
+    explain: '', hints: ['번호는 `nextInt()`로 읽으세요.', '첫 문구는 `print`, 번호는 `println`으로 출력하세요.'],
   },
   {
     id: 'java-vars-score', title: '변수에 담은 새 점수', level: 1,
@@ -108,17 +79,8 @@ public class Main {
     // 두 값을 변수에 저장하고 계산하세요.
   }
 }` },
-    solution: { java: `import java.util.Scanner;
-public class Main {
-  public static void main(String[] args) {
-    Scanner sc = new Scanner(System.in);
-    int score = sc.nextInt();
-    int bonus = sc.nextInt();
-    int total = score + bonus;
-    System.out.println(total);
-  }
-}` },
-    explain: '입력값과 계산 결과를 각각 `int` 변수에 저장합니다.', hints: ['`nextInt()`를 두 번 호출하세요.', '두 변수를 더한 결과를 출력하세요.'],
+    solution: { "java": '' },
+    explain: '', hints: ['`nextInt()`를 두 번 호출하세요.', '두 변수를 더한 결과를 출력하세요.'],
   },
   {
     id: 'java-vars-ticket', title: '입장권 비용 계산', level: 2,
@@ -133,16 +95,8 @@ public class Main {
     // 네 정수를 읽어 판매 총액을 계산하세요.
   }
 }` },
-    solution: { java: `import java.util.Scanner;
-public class Main {
-  public static void main(String[] args) {
-    Scanner sc = new Scanner(System.in);
-    int regularCount = sc.nextInt(), studentCount = sc.nextInt();
-    int regularPrice = sc.nextInt(), studentPrice = sc.nextInt();
-    System.out.println(regularCount * regularPrice + studentCount * studentPrice);
-  }
-}` },
-    explain: '종류별 장수에 가격을 곱한 뒤 두 금액을 합합니다.', hints: ['각 종류의 금액을 따로 구하세요.', '마지막에 두 금액을 더하세요.'],
+    solution: { "java": '' },
+    explain: '', hints: ['각 종류의 금액을 따로 구하세요.', '마지막에 두 금액을 더하세요.'],
   },
   {
     id: 'java-unique-list', title: 'ArrayList로 출석 번호 정리', level: 2,
@@ -168,18 +122,8 @@ public class Main {
     return "";
   }
 }` },
-    solution: { java: `class UniqueList {
-  static String distinct(int[] numbers) {
-    ArrayList<Integer> seen = new ArrayList<>();
-    for (int number : numbers) {
-      if (!seen.contains(number)) seen.add(number);
-    }
-    StringJoiner result = new StringJoiner(" ");
-    for (int number : seen) result.add(String.valueOf(number));
-    return result.toString();
-  }
-}` },
-    explain: '목록에 없는 번호만 추가하면 첫 등장 순서가 보존됩니다.', hints: ['`ArrayList<Integer>`를 만드세요.', '`contains`가 거짓일 때만 `add`하세요.'],
+    solution: { "java": '' },
+    explain: '', hints: ['`ArrayList<Integer>`를 만드세요.', '`contains`가 거짓일 때만 `add`하세요.'],
   },
   {
     id: 'java-bank-account', title: '잔액을 지키는 계좌', level: 2,
@@ -207,17 +151,8 @@ public class Main {
   void withdraw(int amount) { }
   int getBalance() { return balance; }
 }` },
-    solution: { java: `class Account {
-  private int balance;
-  Account(int initial) { balance = initial; }
-  void deposit(int amount) { balance += amount; }
-  void withdraw(int amount) {
-    // 잔액이 부족하면 아무것도 변경하지 않는다.
-    if (amount <= balance) balance -= amount;
-  }
-  int getBalance() { return balance; }
-}` },
-    explain: '잔액은 필드로 감추고, 메서드가 유효한 변화만 허용합니다.', hints: ['`deposit`에서는 필드에 더합니다.', '출금 전 `amount <= balance`를 확인하세요.'],
+    solution: { "java": '' },
+    explain: '', hints: ['`deposit`에서는 필드에 더합니다.', '출금 전 `amount <= balance`를 확인하세요.'],
   },
   {
     id: 'java-rectangle-class', title: '직사각형의 넓이와 둘레', level: 2,
@@ -242,13 +177,8 @@ public class Main {
   int area() { return 0; }
   int perimeter() { return 0; }
 }` },
-    solution: { java: `class Rectangle {
-  private int width, height;
-  Rectangle(int width, int height) { this.width = width; this.height = height; }
-  int area() { return width * height; }
-  int perimeter() { return 2 * (width + height); }
-}` },
-    explain: '생성자는 치수를 필드에 저장하고 두 메서드는 그 필드를 읽어 계산합니다.', hints: ['필드 `width`, `height`를 사용하세요.', '둘레는 가로와 세로의 합을 두 배 합니다.'],
+    solution: { "java": '' },
+    explain: '', hints: ['필드 `width`, `height`를 사용하세요.', '둘레는 가로와 세로의 합을 두 배 합니다.'],
   },
   {
     id: 'java-student-tostring', title: '학생 카드의 문자열 표현', level: 2,
@@ -271,12 +201,8 @@ public class Main {
   StudentCard(String name, int score) { this.name = name; this.score = score; }
   @Override public String toString() { return ""; }
 }` },
-    solution: { java: `class StudentCard {
-  private String name; private int score;
-  StudentCard(String name, int score) { this.name = name; this.score = score; }
-  @Override public String toString() { return name + ":" + score + "점"; }
-}` },
-    explain: '`println(객체)`는 객체의 `toString()` 결과를 출력합니다.', hints: ['`toString()`의 반환형은 `String`입니다.', '이름, 콜론, 점수, `점`을 이어 붙이세요.'],
+    solution: { "java": '' },
+    explain: '', hints: ['`toString()`의 반환형은 `String`입니다.', '이름, 콜론, 점수, `점`을 이어 붙이세요.'],
   },
   {
     id: 'java-shape-polymorphism', title: '여러 도형의 넓이 합', level: 3,
@@ -311,18 +237,8 @@ class Triangle extends Shape {
   Triangle(int base, int height) { this.base = base; this.height = height; }
   @Override int area() { return 0; }
 }` },
-    solution: { java: `class Shape { int area() { return 0; } }
-class Square extends Shape {
-  private int side;
-  Square(int side) { this.side = side; }
-  @Override int area() { return side * side; }
-}
-class Triangle extends Shape {
-  private int base, height;
-  Triangle(int base, int height) { this.base = base; this.height = height; }
-  @Override int area() { return base * height / 2; }
-}` },
-    explain: '`Shape` 변수는 서로 다른 자식 객체를 담고, 호출된 `area()`는 실제 객체의 구현을 따릅니다.', hints: ['두 자식 클래스 모두 `Shape`를 상속합니다.', '각 `area()`에서 자신의 필드로 넓이를 구하세요.'],
+    solution: { "java": '' },
+    explain: '', hints: ['두 자식 클래스 모두 `Shape`를 상속합니다.', '각 `area()`에서 자신의 필드로 넓이를 구하세요.'],
   },
   {
     id: 'java-delivery-interface', title: '배달비 규칙을 인터페이스로', level: 3,
@@ -348,13 +264,8 @@ public class Main {
 class CarFee implements DeliveryFee {
   public int cost(int distance) { return 0; }
 }` },
-    solution: { java: `class BikeFee implements DeliveryFee {
-  public int cost(int distance) { return distance * 2; }
-}
-class CarFee implements DeliveryFee {
-  public int cost(int distance) { return 5 + distance * 3; }
-}` },
-    explain: '두 클래스가 같은 `cost` 약속을 지키므로 호출부는 방식에 관계없이 계산할 수 있습니다.', hints: ['`implements DeliveryFee`와 `public int cost`가 필요합니다.', '자동차의 기본요금 5는 거리 0에도 적용됩니다.'],
+    solution: { "java": '' },
+    explain: '', hints: ['`implements DeliveryFee`와 `public int cost`가 필요합니다.', '자동차의 기본요금 5는 거리 0에도 적용됩니다.'],
   },
   {
     id: 'java-word-hashmap', title: 'HashMap 단어 빈도', level: 3,
@@ -377,14 +288,8 @@ public class Main {
     starter: { java: `class WordCounter {
   static int count(String[] words, String target) { return 0; }
 }` },
-    solution: { java: `class WordCounter {
-  static int count(String[] words, String target) {
-    Map<String, Integer> counts = new HashMap<>();
-    for (String word : words) counts.put(word, counts.getOrDefault(word, 0) + 1);
-    return counts.getOrDefault(target, 0);
-  }
-}` },
-    explain: '`getOrDefault`로 아직 없는 단어를 0회로 취급해 빈도를 누적합니다.', hints: ['단어를 키로, 횟수를 값으로 저장하세요.', '`getOrDefault(word, 0) + 1`을 사용하세요.'],
+    solution: { "java": '' },
+    explain: '', hints: ['단어를 키로, 횟수를 값으로 저장하세요.', '`getOrDefault(word, 0) + 1`을 사용하세요.'],
   },
   {
     id: 'java-safe-integer', title: '잘못된 정수 입력 다루기', level: 3,
@@ -405,19 +310,8 @@ public class Main {
     starter: { java: `class SafeInteger {
   static String twice(String input) { return "오류"; }
 }` },
-    solution: { java: `class SafeInteger {
-  static String twice(String input) {
-    try {
-      int value = Integer.parseInt(input);
-      // 문제에서 정한 입력 범위도 함께 확인한다.
-      if (Math.abs((long) value) > 10000) return "오류";
-      return String.valueOf(value * 2);
-    } catch (NumberFormatException e) {
-      return "오류";
-    }
-  }
-}` },
-    explain: '`parseInt`가 실패하면 `NumberFormatException`이 발생합니다. 숫자로 바뀌어도 허용 범위를 확인합니다.', hints: ['변환 코드를 `try` 안에 두세요.', '`catch (NumberFormatException e)`에서 `오류`를 반환하세요.'],
+    solution: { "java": '' },
+    explain: '', hints: ['변환 코드를 `try` 안에 두세요.', '`catch (NumberFormatException e)`에서 `오류`를 반환하세요.'],
   },
   {
     id: 'java-stringbuilder-chain', title: 'StringBuilder로 이름표 만들기', level: 2,
@@ -440,17 +334,8 @@ public class Main {
     starter: { java: `class NameTag {
   static String join(String[] names) { return ""; }
 }` },
-    solution: { java: `class NameTag {
-  static String join(String[] names) {
-    StringBuilder result = new StringBuilder();
-    for (int i = 0; i < names.length; i++) {
-      if (i > 0) result.append('-');
-      result.append(names[i]);
-    }
-    return result.toString();
-  }
-}` },
-    explain: '두 번째 이름부터 앞에 구분자를 넣으면 마지막에 불필요한 하이픈이 남지 않습니다.', hints: ['`StringBuilder`를 먼저 만드세요.', '`i > 0`일 때 구분자를 추가하세요.'],
+    solution: { "java": '' },
+    explain: '', hints: ['`StringBuilder`를 먼저 만드세요.', '`i > 0`일 때 구분자를 추가하세요.'],
   },
   {
     id: 'java-season-enum', title: 'enum으로 계절 이름 정하기', level: 3,
@@ -472,13 +357,8 @@ public class Main {
   SPRING, SUMMER, AUTUMN, WINTER;
   String korean() { return ""; }
 }` },
-    solution: { java: `enum Season {
-  SPRING("봄"), SUMMER("여름"), AUTUMN("가을"), WINTER("겨울");
-  private final String label;
-  Season(String label) { this.label = label; }
-  String korean() { return label; }
-}` },
-    explain: '각 enum 상수에 한국어 이름을 저장해 두면 조건문 없이 대응하는 이름을 돌려줄 수 있습니다.', hints: ['각 상수를 `SPRING("봄")`처럼 선언하세요.', '생성자에서 전달된 이름을 필드에 저장하세요.'],
+    solution: { "java": '' },
+    explain: '', hints: ['각 상수를 `SPRING("봄")`처럼 선언하세요.', '생성자에서 전달된 이름을 필드에 저장하세요.'],
   },
   {
     id: 'java-array-first', title: '첫 번째 출석 번호', level: 1,
@@ -493,17 +373,8 @@ public class Main {
     // 정수를 배열에 저장하고 첫 칸을 출력하세요.
   }
 }` },
-    solution: { java: `import java.util.Scanner;
-public class Main {
-  public static void main(String[] args) {
-    Scanner sc = new Scanner(System.in);
-    int n = sc.nextInt();
-    int[] numbers = new int[n];
-    for (int i = 0; i < n; i++) numbers[i] = sc.nextInt();
-    System.out.println(numbers[0]);
-  }
-}` },
-    explain: '배열의 인덱스는 0부터 시작하므로 첫 값은 `numbers[0]`입니다.', hints: ['크기가 `n`인 `int[]`를 만드세요.', '첫 칸의 인덱스는 0입니다.'],
+    solution: { "java": '' },
+    explain: '', hints: ['크기가 `n`인 `int[]`를 만드세요.', '첫 칸의 인덱스는 0입니다.'],
   },
   {
     id: 'java-class-name-card', title: '이름을 기억하는 카드', level: 1,
@@ -525,12 +396,8 @@ public class Main {
   NameCard(String name) { value = ""; }
   String name() { return value; }
 }` },
-    solution: { java: `class NameCard {
-  private String value;
-  NameCard(String name) { value = name; }
-  String name() { return value; }
-}` },
-    explain: '객체의 필드는 생성자로 받은 값을 이후 메서드 호출까지 기억합니다.', hints: ['생성자의 `name`을 필드에 저장하세요.', '`name()`은 필드를 반환합니다.'],
+    solution: { "java": '' },
+    explain: '', hints: ['생성자의 `name`을 필드에 저장하세요.', '`name()`은 필드를 반환합니다.'],
   },
   {
     id: 'java-inherit-greeting', title: '상속한 인사말 바꾸기', level: 1,
@@ -552,10 +419,8 @@ public class Main {
     starter: { java: `class ClubGreeting extends Greeting {
   @Override String message(String name) { return ""; }
 }` },
-    solution: { java: `class ClubGreeting extends Greeting {
-  @Override String message(String name) { return name + "님, 환영합니다"; }
-}` },
-    explain: '부모형 변수로 호출해도 실제 자식 객체의 재정의한 메서드가 실행됩니다.', hints: ['`extends Greeting`을 유지하세요.', '`message`에서 이름과 인사말을 이어 반환하세요.'],
+    solution: { "java": '' },
+    explain: '', hints: ['`extends Greeting`을 유지하세요.', '`message`에서 이름과 인사말을 이어 반환하세요.'],
   },
   {
     id: 'java-exception-fallback', title: '없는 번호를 읽었을 때', level: 1,
@@ -575,17 +440,8 @@ public class Main {
     starter: { java: `class ItemLookup {
   static String find(int index) { return "없음"; }
 }` },
-    solution: { java: `class ItemLookup {
-  static String find(int index) {
-    String[] items = {"노트", "펜", "가방"};
-    try {
-      return items[index];
-    } catch (ArrayIndexOutOfBoundsException e) {
-      return "없음";
-    }
-  }
-}` },
-    explain: '유효한 인덱스는 배열 값을 반환하고, 범위를 벗어난 접근만 예외 처리합니다.', hints: ['배열 접근을 `try` 안에 두세요.', '`ArrayIndexOutOfBoundsException`을 잡으세요.'],
+    solution: { "java": '' },
+    explain: '', hints: ['배열 접근을 `try` 안에 두세요.', '`ArrayIndexOutOfBoundsException`을 잡으세요.'],
   },
   {
     id: 'java-project-ticket-balance', title: '행사 입장권 정산', level: 1,
@@ -600,16 +456,8 @@ public class Main {
     // 판매 수입을 구한 뒤 비용을 빼세요.
   }
 }` },
-    solution: { java: `import java.util.Scanner;
-public class Main {
-  public static void main(String[] args) {
-    Scanner sc = new Scanner(System.in);
-    int count = sc.nextInt(), price = sc.nextInt(), cost = sc.nextInt();
-    int revenue = count * price;
-    System.out.println(revenue - cost);
-  }
-}` },
-    explain: '장수와 가격으로 수입을 먼저 계산한 뒤 행사 비용을 차감합니다.', hints: ['수입은 `장수 × 가격`입니다.', '수입에서 비용을 빼세요.'],
+    solution: { "java": '' },
+    explain: '', hints: ['수입은 `장수 × 가격`입니다.', '수입에서 비용을 빼세요.'],
   },
 ]
 

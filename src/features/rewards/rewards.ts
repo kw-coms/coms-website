@@ -60,6 +60,31 @@ export const TINTS: Record<string, [string, string]> = {
   'bg:campus-spring': ['#fbcfe8', '#bbf7d0'], 'bg:campus-mascots-lawn': ['#15803d', '#4ade80'],
 }
 
+/**
+ * Where the subject of each picture sits, as [x, y] in percent of the 1200x400 art, used as its object-position so a
+ * narrower box (the profile cover, a thumbnail) crops around the subject: faces, the group, the logo, the trophy or the
+ * building. Abstract scenes use their visual centre. bg:plain has no picture and no entry.
+ * Located by eye on every file; a group wider than a thumbnail (mascot-trio-rooftop, mascot-group-clubroom,
+ * campus-mascots-lawn) shows two faces and part of the third in a 64px thumbnail, the profile cover shows all of them.
+ */
+export const FOCAL: Record<string, [number, number]> = {
+  'bg:contest-gold': [80, 45], 'bg:contest-silver': [79, 45], 'bg:contest-bronze': [78, 72],
+  'bg:grid': [87, 50], 'bg:dots': [85, 45], 'bg:circuit': [65, 60], 'bg:topo': [65, 40], 'bg:constellation': [70, 45],
+  'bg:aurora': [60, 40], 'bg:blueprint': [85, 45], 'bg:pixel': [75, 45], 'bg:city-night': [80, 60], 'bg:sunrise': [75, 55],
+  'bg:nebula': [65, 45], 'bg:wave': [70, 60], 'bg:blossom': [75, 40], 'bg:snow': [65, 50], 'bg:desk-night': [62, 55],
+  'bg:logo-blueprint': [70, 45], 'bg:logo-hologram-desk': [74, 45], 'bg:logo-monument-plaza': [77, 48],
+  'bg:logo-neon-clubroom': [76, 47], 'bg:logo-pattern-navy': [50, 50], 'bg:logo-rooftop-sign': [75, 50],
+  'bg:mascot-a-whiteboard': [88, 18], 'bg:mascot-b-trophy': [62, 42], 'bg:mascot-c-library': [70, 30],
+  'bg:mascot-group-clubroom': [78, 14], 'bg:mascot-trio-rooftop': [80, 28],
+  'bg:char-allnighter': [68, 38], 'bg:char-hardware-workbench': [62, 45], 'bg:char-senior-seminar': [60, 40],
+  'bg:campus-plaza-cartoon': [60, 55], 'bg:campus-plaza-sunset': [65, 45], 'bg:campus-plaza-pixel': [60, 55],
+  'bg:campus-plaza-snow': [60, 40], 'bg:campus-night': [75, 55], 'bg:campus-diorama': [80, 48],
+  'bg:campus-spring': [60, 50], 'bg:campus-mascots-lawn': [62, 50],
+}
+
+/** An operator-uploaded picture has no entry: centre, a little above the middle. A per-upload focal point would need a backend field. */
+export const DEFAULT_FOCAL: [number, number] = [50, 40]
+
 /** `2026-03-01T21:00:00` (server time, KST, no zone) as 2026. 3. 1. */
 export function rewardDate(value: string | null) {
   const match = value && /^(\d{4})-(\d{2})-(\d{2})/.exec(value)

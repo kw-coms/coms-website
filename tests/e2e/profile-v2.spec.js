@@ -106,7 +106,8 @@ test('another member: cover from the equipped background, photo, link icons, fea
   // The art is served by the server at /reward-art/ (members only); here it is not there, so only the gradient stays.
   await expect(header.locator('[data-art-key="bg:aurora"] img')).toHaveCount(0)
   const cover = await header.locator('[data-art-key="bg:aurora"]').boundingBox()
-  expect(cover.height).toBe(140)
+  // A ratio box capped at 260px: 9:2 of the 1200px content would be 267.
+  expect(cover.height).toBe(260)
   await expect(header.locator('img[src*="/avatar?v=1&size=400"]')).toBeVisible()
   expect(photoSizes).toContain('400')
 
@@ -155,7 +156,8 @@ test('on a phone the profile is one tight column with no sideways scroll', async
   await page.goto(`/members/${OTHER_PID}`)
   await expect(page.getByRole('heading', { name: '김보안' })).toBeVisible()
   const cover = await page.locator('header[data-background] [data-art-key="bg:aurora"]').boundingBox()
-  expect(cover.height).toBe(100)
+  // 5:2 of the column, so most of the 3:1 picture shows on a phone.
+  expect(cover.height).toBeCloseTo(cover.width * 0.4, 0)
   await expect(page.getByRole('definition')).toHaveCount(4)
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)

@@ -17,30 +17,27 @@ const packs = [...sections.flatMap((section) => [
   // Reversing and steganography started as their own categories with one balanced pack each.
   ...['reversing', 'stego'].map((section) => ({ section, file: `${section}.json`, expected: { BEGINNER: 4, INTERMEDIATE: 4, ADVANCED: 4 } }))]
 
-test('the CTF categories preserve the first packs and add unique digest-only challenges', () => {
+test('the CTF categories preserve the first packs and add unique challenges without committed answers', () => {
   assert.deepEqual(readdirSync(directory).filter((file) => file.endsWith('.json')).sort(), [...packs.map((pack) => pack.file), 'attachments.json'].sort())
   const ids = new Set()
   const titles = new Set()
-  const digests = new Set()
 
   for (const { section, file, expected } of packs) {
     const exercises = JSON.parse(readFileSync(new URL(file, directory), 'utf8'))
     assert.equal(exercises.length, Object.values(expected).reduce((sum, count) => sum + count, 0), file)
     const levels = { BEGINNER: 0, INTERMEDIATE: 0, ADVANCED: 0 }
     for (const exercise of exercises) {
-      const { id, title, category, difficulty, briefing, summary, hint, flagFormat, artifacts, answerDigest } = exercise
+      const { id, title, category, difficulty, briefing, summary, hint, flagFormat, artifacts } = exercise
       assert.match(id, new RegExp(`^${section}-[a-z0-9-]+$`))
       assert.equal(ids.has(id), false)
       assert.equal(titles.has(title), false)
-      assert.equal(digests.has(answerDigest), false)
       assert.equal(Object.hasOwn(exercise, 'answer'), false)
       ids.add(id)
       titles.add(title)
-      digests.add(answerDigest)
       assert.equal(category.toLowerCase(), section)
       assert.ok(Object.hasOwn(levels, difficulty), `${id} has an unknown difficulty`)
       levels[difficulty] += 1
-      assert.match(answerDigest, /^[0-9a-f]{64}$/)
+      assert.equal(Object.hasOwn(exercise, 'answerDigest'), false, `${id}: digests live only on the server`)
       for (const text of [title, briefing, summary, hint, flagFormat]) assert.ok(text?.trim(), id)
       assert.ok(artifacts.length > 0, id)
       const filenames = new Set()
@@ -57,11 +54,11 @@ test('the CTF categories preserve the first packs and add unique digest-only cha
   const withFiles = JSON.parse(readFileSync(new URL('attachments.json', directory), 'utf8'))
   assert.equal(withFiles.length, 4)
   for (const exercise of withFiles) {
-    const { id, title, category, answerDigest, attachments } = exercise
+    const { id, title, category, attachments } = exercise
     assert.ok(id.startsWith(`${category.toLowerCase()}-`) && /^[a-z0-9-]+$/.test(id), id)
-    assert.equal(ids.has(id) || titles.has(title) || digests.has(answerDigest), false, id)
-    ids.add(id); titles.add(title); digests.add(answerDigest)
-    assert.match(answerDigest, /^[0-9a-f]{64}$/)
+    assert.equal(ids.has(id) || titles.has(title), false, id)
+    ids.add(id); titles.add(title)
+    assert.equal(Object.hasOwn(exercise, 'answerDigest'), false, `${id}: digests live only on the server`)
     assert.ok(attachments.length > 0, id)
     for (const { name, size, sha256 } of attachments) {
       assert.match(name, /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/)
@@ -83,3 +80,34 @@ test('CTF and course progress keep distinct OpenAPI response schemas', () => {
   assert.deepEqual(properties('/api/ctf/progress'), ['solvedIds'])
   assert.deepEqual(properties('/api/study-progress/{courseId}'), ['chapters', 'courseId', 'practices'])
 })
+
+// Digests are server-only (docs/server-only-answers.md). The check below is the old per-challenge digest check, run on a
+// digest map; it covers the server file when COMS_ANSWERS_DIR is given and a fixture map always.
+function digestProblems(ids, digests) {
+  const found = []
+  const seen = new Set()
+  for (const id of ids) {
+    const digest = digests[id]
+    if (!/^[0-9a-f]{64}$/.test(digest ?? '')) found.push(`${id}: missing or malformed digest`)
+    else if (seen.has(digest)) found.push(`${id}: duplicate digest`)
+    else seen.add(digest)
+  }
+  for (const id of Object.keys(digests)) if (!ids.includes(id)) found.push(`${id}: digest for no challenge`)
+  return found
+}
+const allIds = () => [...packs.map((pack) => pack.file), 'attachments.json'].flatMap((file) => JSON.parse(readFileSync(new URL(file, directory), 'utf8')).map((item) => item.id))
+
+test('digest check accepts distinct digests and catches missing, malformed, duplicate and unknown ones', () => {
+  const ids = ['a-one', 'a-two', 'a-three']
+  const good = Object.fromEntries(ids.map((id, i) => [id, String(i).repeat(64)]))
+  assert.deepEqual(digestProblems(ids, good), [])
+  assert.equal(digestProblems(ids, { ...good, 'a-two': good['a-one'] }).length, 1)
+  assert.equal(digestProblems(ids, { 'a-one': good['a-one'], 'a-two': 'zz' }).length, 2)
+  assert.equal(digestProblems(ids, { ...good, 'no-such': 'f'.repeat(64) }).length, 1)
+})
+
+test('the server ctf-digests.json has a unique digest for every challenge (needs COMS_ANSWERS_DIR)',
+  { skip: process.env.COMS_ANSWERS_DIR ? false : 'COMS_ANSWERS_DIR is not set; the digests are server-only' }, () => {
+    const digests = JSON.parse(readFileSync(`${process.env.COMS_ANSWERS_DIR}/ctf-digests.json`, 'utf8'))
+    assert.deepEqual(digestProblems(allIds(), digests), [])
+  })

@@ -19,8 +19,7 @@
         "name": "services.csv",
         "content": "canonical,service_id\nportal.example,svc_delta\ngallery.example,svc_harbor"
       }
-    ],
-    "answerDigest": "b7e6dc92a77774ea0013b3b549bfd4a6b03d4c3a3203ee02fb132d458a232df0"
+    ]
   },
   {
     "id": "network-health-port-label",
@@ -42,8 +41,7 @@
         "name": "monitor.csv",
         "content": "service_id,observed_port\nsvc_rose,443\nsvc_river,443\nsvc_fern,443"
       }
-    ],
-    "answerDigest": "e8ee070806d75df96ecbe15d416cc1ff679da66d4d7042de353de6f830a1ea75"
+    ]
   },
   {
     "id": "network-tls-expiry-week",
@@ -61,8 +59,7 @@
         "name": "certs.csv",
         "content": "cert_id,not_after_utc\ncert_oak,2027-03-01\ncert_lark,2027-01-17\ncert_fir,2027-02-05\ncert_swan,2027-01-25"
       }
-    ],
-    "answerDigest": "c5e213ac644d906ea34954e4b79bbb6a18962f3cc5bfe9e28b59d96db998530c"
+    ]
   },
   {
     "id": "network-flow-no-response",
@@ -80,8 +77,7 @@
         "name": "flows.csv",
         "content": "flow_id,request_count,response_count\nflow_201,1,1\nflow_202,0,0\nflow_203,1,0\nflow_204,2,1"
       }
-    ],
-    "answerDigest": "c81ee92ceaf42d14bb6dcdb8a7eacb46cae592ef82df0a24cd9ee3c3764db7c5"
+    ]
   },
   {
     "id": "network-dns-ttl-check",
@@ -99,8 +95,7 @@
         "name": "cache.csv",
         "content": "client_id,obtained_utc,ttl_seconds\ncl_ash,11:00:00,60\ncl_bay,11:00:10,20\ncl_cove,11:00:25,20"
       }
-    ],
-    "answerDigest": "a1d11b0a2e54f97daf81d7bbe5f641ec3dd232c1f845de2bfdce07545d9a9559"
+    ]
   },
   {
     "id": "network-dns-record-chain",
@@ -122,8 +117,7 @@
         "name": "services.csv",
         "content": "canonical,service_id\norigin.example,svc_meadow\nfiles.example,svc_tide"
       }
-    ],
-    "answerDigest": "aac252eb06d1ca5de75598f7c0f15c45a93a286f17d6cfabace3c1c7c9aa7630"
+    ]
   },
   {
     "id": "network-dns-expiry-observation",
@@ -145,8 +139,7 @@
         "name": "use.csv",
         "content": "use_id,query_id,used_at_utc\nuse_a,q_a,12:00:40\nuse_b,q_b,12:00:30\nuse_c,q_c,12:00:40"
       }
-    ],
-    "answerDigest": "0601beaf9ecce3a2313bbf2b028e9012d6e9edbd015cad30799019143a94591d"
+    ]
   },
   {
     "id": "network-tls-san-coverage",
@@ -168,8 +161,7 @@
         "name": "certs.csv",
         "content": "cert_id,names\ncert_1,alpha.example|beta.example\ncert_2,blob.example|delta.example\ncert_3,charlie.example|echo.example"
       }
-    ],
-    "answerDigest": "d8e567d09fbb2094ece46f575f87e0fb004eef054609d13846812adebc9f11f9"
+    ]
   },
   {
     "id": "network-flow-retry-join",
@@ -187,8 +179,7 @@
         "name": "flow.csv",
         "content": "client_id,request_id,sensor,status\ncl_a,r1,east,ok\ncl_a,r1,west,ok\ncl_a,r2,east,ok\ncl_b,r3,east,ok\ncl_b,r4,west,ok\ncl_b,r5,east,ok\ncl_c,r6,west,ok\ncl_c,r7,east,error"
       }
-    ],
-    "answerDigest": "e4081fea0535270153428b48f9132a30dfe9c408ed3ef49314154f49995fa6aa"
+    ]
   },
   {
     "id": "network-tls-chain-state",
@@ -210,8 +201,7 @@
         "name": "chain.csv",
         "content": "intermediate_id,status\nint_1,valid\nint_2,expired\nint_3,valid"
       }
-    ],
-    "answerDigest": "98d558ac250d63a690b97b3a1e8521e71e6b1527dc0bdbb04f3556821b012917"
+    ]
   },
   {
     "id": "network-counter-reset",
@@ -233,8 +223,7 @@
         "name": "restarts.csv",
         "content": "device_id,time_utc\ndev_blue,09:04"
       }
-    ],
-    "answerDigest": "dcb406b8a7811164cfeb3712d47c26ceed002c685b4ce32732bb3d6428200a0c"
+    ]
   },
   {
     "id": "network-certificate-window-overlap",
@@ -256,8 +245,7 @@
         "name": "replacement.csv",
         "content": "service_id,from_utc,until_utc,state\nsrv_fir,10:30,10:45,ready\nsrv_sage,11:10,11:20,pending\nsrv_rain,12:26,12:45,pending"
       }
-    ],
-    "answerDigest": "762f380e940c47ce17b8b84936ed22e2b7253a5af96a5a31df494785b449dd38"
+    ]
   },
   {
     "id": "network-dns-identity-flow",
@@ -283,8 +271,7 @@
         "name": "flow.csv",
         "content": "flow_id,address_id,state\nfl_801,addr_21,answered\nfl_802,addr_22,unanswered\nfl_803,addr_21,unanswered"
       }
-    ],
-    "answerDigest": "6e0bae3b99a2e8459c0392728a68fa3510047672c60ca91b8e6cc425e5c9ff63"
+    ]
   },
   {
     "id": "network-sensor-clock-match",
@@ -306,8 +293,7 @@
         "name": "sensor_b.csv",
         "content": "time_device,trace_id,flow_id\n10:01:34,tr_a,fl_711\n10:03:09,tr_b,fl_712\n10:02:00,tr_c,fl_713"
       }
-    ],
-    "answerDigest": "0cb6dd4129742d538ca52d3735f0bbbd34d77eb0839c539069131244f18d3a99"
+    ]
   },
   {
     "id": "network-routing-change-assessment",
@@ -329,8 +315,7 @@
         "name": "metrics.csv",
         "content": "route_id,baseline_ms,latency_ms\nroute_1,30,48\nroute_2,27,61\nroute_3,30,80\nroute_4,20,55"
       }
-    ],
-    "answerDigest": "c0768f8fa78477329b3ff66a50dc13f01e4e7372a653a4a181cfe1ae7c88b97c"
+    ]
   },
   {
     "id": "network-dns-cache-provenance",
@@ -352,7 +337,6 @@
         "name": "tls.csv",
         "content": "cert_id,state\ncert_1,expired\ncert_2,expired\ncert_3,valid"
       }
-    ],
-    "answerDigest": "9783a5742e52b227a0f81065a1da9520d122c346a226c144311b841c27268f63"
+    ]
   }
 ]

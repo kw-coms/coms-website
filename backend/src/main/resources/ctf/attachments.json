@@ -17,8 +17,7 @@
         "size": 1915,
         "sha256": "80fb8b34604535d0383814d4bfd3681b4aa000b3a83f1687563055f151f3d2fe"
       }
-    ],
-    "answerDigest": "8dd4e00394c947310a393d20ea370513c0103c9ad574be85d62824ddd6aa9599"
+    ]
   },
   {
     "id": "stego-red-lsb",
@@ -38,8 +37,7 @@
         "size": 103513,
         "sha256": "2734e2dd14f313922e3ef8b43016e34e60ea737c1305b618571bce0b37d2d901"
       }
-    ],
-    "answerDigest": "2d901caac46294c5db83e408fa77c2243d4de3e4f0a3203481c5fed88e668fb6"
+    ]
   },
   {
     "id": "logs-internal-export",
@@ -59,8 +57,7 @@
         "size": 228808,
         "sha256": "1beb709ac29a0af302fd8d2981d5b7f150478ce74a88814ecd9995d4b5b5bd11"
       }
-    ],
-    "answerDigest": "d5fabd74cf4ae3d6bb9aa591d900595ce7bc279ac409271445bd1538967b53df"
+    ]
   },
   {
     "id": "crypto-short-key-xor",
@@ -85,7 +82,6 @@
         "size": 79,
         "sha256": "88a8905c2feb2d1673a8986fca56b6d21b877fc6e7e5e09163c1e57cd8b52613"
       }
-    ],
-    "answerDigest": "9f57e834adbbdcc4d6beb27c626b1247a338f8a149965e0cdc182c30a7afef26"
+    ]
   }
 ]

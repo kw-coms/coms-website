@@ -1,21 +1,45 @@
-import { readFileSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import { ClubError, clubMemberId } from './club-store.mjs';
 
 const ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
+// The languages an exercise answer can be in: the judge's five and the web parts.
+const LANGUAGES = new Set(['c', 'cpp', 'java', 'python', 'javascript', 'html', 'css', 'js']);
+const isPlainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype;
 
-/** runner/answers.json, written by scripts/gen-judge-answers.mjs: the reference answers the web build leaves out. */
+/** answers.json of the server-only directory (docs/server-only-answers.md), written by scripts/gen-judge-answers.mjs: the reference answers the web build leaves out. */
 export function loadJudgeAnswers(file) {
   const data = JSON.parse(readFileSync(file, 'utf8'));
-  if (data?.version !== 1 || !data.answers || typeof data.answers !== 'object') throw new Error('Invalid judge answers');
+  if (data?.version !== 1 || !isPlainObject(data.answers)) throw new Error('Invalid judge answers');
   const answers = new Map();
   for (const [id, entry] of Object.entries(data.answers)) {
-    if (!ID.test(id) || typeof entry?.explain !== 'string' || !entry.solution || typeof entry.solution !== 'object' ||
-        !Object.keys(entry.solution).length || Object.values(entry.solution).some(code => typeof code !== 'string')) {
+    if (!ID.test(id) || !isPlainObject(entry) || typeof entry.explain !== 'string' || !isPlainObject(entry.solution) ||
+        !Object.keys(entry.solution).length ||
+        Object.entries(entry.solution).some(([lang, code]) => !LANGUAGES.has(lang) || typeof code !== 'string' || !code.trim())) {
       throw new Error(`Invalid judge answer: ${id}`);
     }
     answers.set(id, { solution: { ...entry.solution }, explain: entry.explain });
   }
   return answers;
+}
+
+/**
+ * Why the answers file must not be loaded, or null. A job runs as another uid in this container, so the file has to be
+ * a regular file (not a symlink or directory) owned by root with no group or other permission bits.
+ */
+export function answersFileProblem(file, { expectedUid = 0 } = {}) {
+  let info;
+  try { info = lstatSync(file); } catch (error) { return error?.code === 'ENOENT' ? 'file is missing' : 'file cannot be inspected'; }
+  if (!info.isFile()) return info.isSymbolicLink() ? 'path is a symbolic link' : 'path is not a regular file';
+  if (info.uid !== expectedUid) return `file is owned by uid ${info.uid}, not ${expectedUid}`;
+  if (info.mode & 0o077) return `file mode is ${(info.mode & 0o777).toString(8)}, group and others must have no access`;
+  return null;
+}
+
+/** The server-only bank may be absent, unsafe or broken: report it once through onError (reason only, never content) and act as a bank with no answers. */
+export function loadJudgeAnswersOrEmpty(file, onError, options) {
+  const problem = answersFileProblem(file, options);
+  if (problem) { onError(new Error(`answers file not loaded: ${problem}`)); return new Map(); }
+  try { return loadJudgeAnswers(file); } catch (error) { onError(error); return new Map(); }
 }
 
 /**
