@@ -51,7 +51,8 @@ class BackupMailJobTest {
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final Instant NOW = ZonedDateTime.of(2026, 12, 10, 7, 30, 0, 0, SEOUL).toInstant();
 
-    @TempDir Path dir;
+    @TempDir Path tempDir;
+    private Path dir;
     private final AtomicReference<BackupMailState> stored = new AtomicReference<>();
     private BackupMailStateRepository repository;
     private JavaMailSender mailSender;
@@ -61,6 +62,7 @@ class BackupMailJobTest {
 
     @BeforeEach
     void setUp() {
+        dir = tempDir;
         repository = mock(BackupMailStateRepository.class);
         when(repository.findById(BackupMailState.SINGLETON_ID)).thenAnswer(i -> Optional.ofNullable(stored.get()));
         when(repository.save(any(BackupMailState.class))).thenAnswer(i -> {
@@ -206,6 +208,55 @@ class BackupMailJobTest {
             String all = e.getFormattedMessage() + (e.getThrowableProxy() == null ? "" : e.getThrowableProxy().getMessage());
             assertThat(all).doesNotContain(PASS).doesNotContain(TO);
         }
+    }
+
+    @Test
+    void notifiesStaleEvenWhenDirectoryIsUnreadable() throws Exception {
+        dir = dir.resolve("missing");
+        job(TO, PASS).run();
+        clock = Clock.fixed(NOW.plusSeconds(3 * 86400 + 60), SEOUL);
+        BackupMailJob later = job(TO, PASS);
+        later.run();
+        later.run();
+        assertThat(sent(1).get(0).getSubject()).contains("3일 넘게");
+    }
+
+    @Test
+    void notifiesStaleWhenSendKeepsFailingAndNoticeFailureDoesNotThrow() throws Exception {
+        Instant t0 = NOW;
+        dump("daily-20261210T040000.dump", 5000, hoursAgo(3));
+        doThrow(new MailSendException("down")).when(mailSender).send(any(MimeMessage.class));
+        job(TO, PASS).run(); // fails, state created at t0
+        clock = Clock.fixed(t0.plusSeconds(3 * 86400 + 60), SEOUL);
+        job(TO, PASS).run(); // notice attempt fails too, no exception
+        Mockito.reset(mailSender);
+        when(mailSender.createMimeMessage()).thenAnswer(i -> new MimeMessage(Session.getInstance(new Properties())));
+        Files.setLastModifiedTime(dir.resolve("daily-20261210T040000.dump"), FileTime.from(t0.minusSeconds(7 * 86400)));
+        BackupMailJob j = job(TO, PASS);
+        j.run();
+        j.run();
+        assertThat(sent(1).get(0).getSubject()).contains("3일 넘게");
+    }
+
+    @Test
+    void sizeLimitIsAppliedToTheEncodedMessage() throws Exception {
+        dump("daily-20261210T040000.dump", 5000, hoursAgo(3));
+        long est = BackupMailJob.estimatedMessageBytes(5000);
+        assertThat(est).isGreaterThan(5000L * 4 / 3);
+        new BackupMailJob(repository, mailSender, clock, true, "a@b.c", TO, PASS, dir.toString(), est).run();
+        assertThat(sent(1).get(0).getSubject()).contains("daily-20261210T040000.dump");
+        stored.set(null);
+        new BackupMailJob(repository, mailSender, clock, true, "a@b.c", TO, PASS, dir.toString(), est - 1).run();
+        assertThat(sent(2).get(1).getSubject()).contains("너무 커서");
+    }
+
+    @Test
+    void warnsAboutRiskyPassphraseCharactersWithoutRevealingIt() {
+        String risky = "pa$$word with spaces 1234567890";
+        BackupMailJob j = job(TO, risky);
+        assertThat(j.isActive()).isTrue();
+        assertThat(logs.list.stream().map(ILoggingEvent::getFormattedMessage))
+                .anyMatch(m -> m.contains("openssl rand -hex 32")).noneMatch(m -> m.contains(risky));
     }
 
     // --- helpers ---

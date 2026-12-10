@@ -57,12 +57,11 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      args:
+        BACKUP_READ_GID: ${COMS_BACKUP_READ_GID:-23117}
     container_name: coms-backend
     logging: *default-logging
     restart: unless-stopped
-    # Dedicated group that may read the daily dumps (see scripts/db-backup.sh); no other service gets it.
-    group_add:
-      - "${COMS_BACKUP_READ_GID:-23117}"
     environment:
       SPRING_PROFILES_ACTIVE: prod
       COMS_OPPORTUNITIES_ENABLED: ${COMS_OPPORTUNITIES_ENABLED:-true}

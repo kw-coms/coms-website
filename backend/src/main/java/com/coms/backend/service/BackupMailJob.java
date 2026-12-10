@@ -44,7 +44,11 @@ public class BackupMailJob {
     static final long MIN_DUMP_BYTES = 1024;
     static final Duration MAX_DUMP_AGE = Duration.ofHours(36);
     static final Duration STALE_AFTER = Duration.ofDays(3);
+    /** Headers, body text and MIME framing on top of the encoded attachment. */
+    private static final long MESSAGE_MARGIN_BYTES = 4096;
     private static final String SENDER_NAME = "KW COM's";
+
+    private static final java.util.regex.Pattern SAFE_PASSPHRASE = java.util.regex.Pattern.compile("[A-Za-z0-9._\\-+=/@:,]+");
 
     private final BackupMailStateRepository stateRepository;
     private final JavaMailSender mailSender;
@@ -63,7 +67,7 @@ public class BackupMailJob {
                          @Value("${coms.backup-mail.to:}") String to,
                          @Value("${coms.backup-mail.passphrase:}") String passphrase,
                          @Value("${coms.backup-mail.dir:/coms-backups}") String dir,
-                         @Value("${coms.backup-mail.max-bytes:20971520}") long maxBytes) {
+                         @Value("${coms.backup-mail.max-bytes:25165824}") long maxBytes) {
         this.stateRepository = stateRepository;
         this.mailSender = mailSender;
         this.clock = clock;
@@ -95,6 +99,12 @@ public class BackupMailJob {
             log.warn("Backup mail is off: MAIL_ENABLED is false, so no mail can be sent.");
             return false;
         }
+        if (!SAFE_PASSPHRASE.matcher(passphrase).matches()) {
+            // docker compose rewrites "$" in .env values and shells eat quotes and spaces, so the text in
+            // .env may not be what the server uses. Not refused, but the first mail must be test-decrypted.
+            log.warn("Backup mail: the passphrase has characters other than letters, digits and . _ - + = / @ : , "
+                    + "which .env/compose handling can alter. Use `openssl rand -hex 32` and test-decrypt the first mail.");
+        }
         return true;
     }
 
@@ -125,12 +135,27 @@ public class BackupMailJob {
         BackupMailState state = stateRepository.findById(BackupMailState.SINGLETON_ID)
                 .orElseGet(() -> stateRepository.save(new BackupMailState(now)));
 
-        Path file = newestEligible();
-        if (file != null && !file.getFileName().toString().equals(state.getLastSentFile())) {
-            send(file, state, now);
-            return;
+        // A failure to list or send must not hide a long silence: the stale notice is still evaluated.
+        try {
+            Path file = newestEligible();
+            if (file != null && !file.getFileName().toString().equals(state.getLastSentFile())) {
+                send(file, state, now);
+                return;
+            }
+        } catch (Exception e) {
+            log.warn("Backup mail could not be sent this run, will retry next run: {}", describe(e));
         }
-        notifyIfStale(state, now);
+        try {
+            notifyIfStale(state, now);
+        } catch (Exception e) {
+            log.warn("Backup mail stale notice could not be sent: {}", describe(e));
+        }
+    }
+
+    /** Size of the whole mail: AES-CBC padded ciphertext + salt header, base64 (4/3), plus framing. */
+    static long estimatedMessageBytes(long plainSize) {
+        long encrypted = 16 + (plainSize / 16 + 1) * 16;
+        return (encrypted + 2) / 3 * 4 + MESSAGE_MARGIN_BYTES;
     }
 
     /** Newest regular (not symlink) daily dump, written within 36 hours, at least 1 KB. */
@@ -161,10 +186,10 @@ public class BackupMailJob {
     private void send(Path file, BackupMailState state, LocalDateTime now) throws Exception {
         String name = file.getFileName().toString();
         long size = Files.size(file);
-        if (size > maxBytes) {
-            log.warn("Backup mail: {} is {} bytes, over the {} byte limit; sending a notice instead.", name, size, maxBytes);
+        if (estimatedMessageBytes(size) > maxBytes) {
+            log.warn("Backup mail: {} is {} bytes, its mail would exceed the {} byte limit; sending a notice instead.", name, size, maxBytes);
             deliver("[COM's] DB 백업이 너무 커서 메일로 보내지 못했습니다",
-                    "서버의 최신 DB 백업 " + name + " (" + size + " 바이트)이 메일로 보낼 수 있는 크기("
+                    "서버의 최신 DB 백업 " + name + " (" + size + " 바이트)이 암호화·인코딩하면 메일 크기 한도("
                             + maxBytes + " 바이트)를 넘어 첨부하지 못했습니다.\n"
                             + "서버의 coms-backups 폴더에서 직접 복사해 두세요.\n", null, null);
         } else {
