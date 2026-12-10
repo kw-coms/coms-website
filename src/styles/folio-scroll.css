@@ -2279,7 +2279,7 @@
 @media (min-width: 1000px) {
 	.fs-const {
 		height: auto;
-		aspect-ratio: 1000 / 560;
+		aspect-ratio: 1000 / 600;
 	}
 
 	.fs-tracks li {
@@ -2392,4 +2392,58 @@
 
 .fs-tracks a {
 	justify-content: flex-start;
+}
+
+/* ---- v7 ---- */
+/* 02: both columns end together; the grid of works takes the list's height by growing its cards, not by adding anything. */
+@media (min-width: 1000px) {
+	.fs-club {
+		align-items: stretch;
+	}
+
+	.fs-club__apps {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.fs-club__apps .fs-cards {
+		flex: 1;
+		grid-auto-rows: 1fr;
+	}
+
+	.fs-card__body {
+		gap: 0.6rem;
+		padding: 1.4rem 1.5rem 0.4rem;
+	}
+
+	.fs-card h3 {
+		font-size: 1.5rem;
+		letter-spacing: -0.035em;
+	}
+
+	.fs-card p {
+		-webkit-line-clamp: 3;
+		font-size: 0.9375rem;
+	}
+}
+
+/* 04: larger labels, group names readable at a glance. */
+@media (min-width: 1000px) {
+	.fs-tracks strong {
+		font-size: 1.125rem;
+	}
+
+	.fs-tracks .fs-label {
+		font-size: 0.75rem;
+	}
+
+	.fs-gl .fs-label {
+		font-size: 0.9375rem;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+	}
+
+	.fs-gl .fs-label::after {
+		width: 3.5rem;
+	}
 }

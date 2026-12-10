@@ -55,17 +55,16 @@ export const FOLIO_SCROLL_SECTIONS = [
 
 // The study map of 04: the five areas and the recommended order are the roadmap's own data (roadmapData.ts), so the map says
 // nothing the /study roadmap does not. Only the placement (percent of the map box) is chosen here.
-export const MAP_ASPECT = [1000, 560] as const
+export const MAP_ASPECT = [1000, 600] as const
 const MAP_POS: Record<string, [number, number]> = {
-  'cs-basics': [6, 12], 'linux-basics': [20, 12], git: [34, 12],
-  python: [6, 40], sql: [20, 40], c: [34, 40],
-  java: [6, 60], app: [20, 60], web: [34, 60],
-  arduino: [6, 88], prompt: [20, 88],
-  security: [50, 24], misc: [62, 6], 'log-analysis': [74, 6], forensics: [86, 6],
-  'system-hacking': [86, 24], reversing: [68, 42], 'app-hacking': [86, 42], 'web-hacking': [68, 64], pwnable: [86, 60],
+  'cs-basics': [7, 14], 'linux-basics': [22, 14], git: [37, 14],
+  python: [12, 42], sql: [32, 42], java: [12, 64], c: [32, 64], app: [12, 86], web: [32, 86],
+  security: [52, 24], misc: [64, 6], 'log-analysis': [76, 6], forensics: [90, 6],
+  'system-hacking': [90, 24], reversing: [68, 44], 'app-hacking': [90, 44], 'web-hacking': [68, 64], pwnable: [90, 62],
+  arduino: [60, 90], prompt: [82, 90],
 }
 /** Group label anchors, in reading order (which is also the DOM order of the map). */
-const MAP_GROUPS: [string, number, number][] = [['tools', 0, 2], ['dev', 0, 30], ['hardware', 0, 77], ['ai', 15, 77], ['security', 44, 2]]
+const MAP_GROUPS: [string, number, number][] = [['tools', 0, 2], ['dev', 0, 29], ['security', 46, 2], ['hardware', 54, 77], ['ai', 76, 77]]
 
 export type StudyMap = {
   groups: { id: string; title: string; x: number; y: number; courses: string[] }[]
