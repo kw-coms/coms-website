@@ -914,3 +914,12 @@
 	background: rgb(0 0 0 / 0.42) !important;
 	color: #fff !important;
 }
+
+/* continuation segments are a bare bar; only the start segment keeps its label */
+:root[data-appearance-theme='retro'] :is(.cal-event-range-middle, .cal-event-range-end) {
+	color: transparent !important;
+	font-size: 0;
+	& .calendar-source-badge {
+		display: none;
+	}
+}
