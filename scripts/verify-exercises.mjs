@@ -3,6 +3,8 @@
 //        node scripts/verify-exercises.mjs --runner http://localhost:3000
 // The runner image has no node_modules. Problem files only use erasable types, so there
 // run it with `node --experimental-strip-types` (Node 22.6+; default from 23.6).
+// The reference solutions and explanations are server-only (docs/server-only-answers.md): set COMS_ANSWERS_DIR to the
+// directory holding answers.json to verify them too. Without it only the starters are checked.
 import { readdir, readFile, mkdtemp, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { resolve, join } from 'node:path'
@@ -17,6 +19,7 @@ try {
   if (err?.code !== 'ERR_MODULE_NOT_FOUND') throw err
 }
 const root = fileURLToPath(new URL('../', import.meta.url))
+export const serverAnswersDir = process.env.COMS_ANSWERS_DIR || ''
 const markers = { c: '/*@USER@*/', java: '/*@USER@*/', python: '#@USER@' }
 
 export async function loadProblems() {
@@ -27,6 +30,10 @@ export async function loadProblems() {
     const { default: entries } = await import(pathToFileURL(join(dir, file)).href)
     if (!Array.isArray(entries)) throw new Error(`${file}: default export must be an array`)
     problems.push(...entries)
+  }
+  if (serverAnswersDir) {
+    const { answers } = JSON.parse(await readFile(join(serverAnswersDir, 'answers.json'), 'utf8'))
+    for (const problem of problems) if (answers[problem.id]) Object.assign(problem, { solution: { ...answers[problem.id].solution }, explain: answers[problem.id].explain })
   }
   return problems
 }
@@ -153,7 +160,7 @@ export function runRemote(endpoint, lang, code, tests) {
 export function validateWeb(problem) {
   const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
   if (!problem || typeof problem.chapter !== 'string' || !chapters.web.includes(problem.chapter)) throw new Error(`Invalid web chapter ${String(problem?.chapter)}`)
-  for (const key of ['id', 'title', 'statement', 'explain']) if (typeof problem[key] !== 'string' || !problem[key].trim()) throw new Error(`Missing web ${key}`)
+  for (const key of serverAnswersDir ? ['id', 'title', 'statement', 'explain'] : ['id', 'title', 'statement']) if (typeof problem[key] !== 'string' || !problem[key].trim()) throw new Error(`Missing web ${key}`)
   if (!Number.isInteger(problem.level) || problem.level < 1 || problem.level > 5) throw new Error('Invalid web level')
   for (const key of ['topics', 'hints']) if (!Array.isArray(problem[key]) || !problem[key].length || problem[key].some(s => typeof s !== 'string' || !s.trim())) throw new Error(`Invalid web ${key}`)
   if (problem.hints.length > 3) throw new Error('Too many web hints')
@@ -193,7 +200,7 @@ async function main() {
     for (const lang of p.langs) {
       const row = { id: p.id, lang }
       let valid = true
-      for (const kind of ['solution', 'starter']) {
+      for (const kind of serverAnswersDir ? ['solution', 'starter'] : ['starter']) {
         try {
           const code = buildProgram(p, lang, kind)
           const result = backend === 'local' ? await runLocal(lang, code, cases.map(c => c.stdin)) : await runRemote(endpoint, lang, code, cases.map(c => c.stdin))

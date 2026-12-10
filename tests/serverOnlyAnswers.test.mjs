@@ -18,6 +18,16 @@ test('the judge reference answers are not in the repository', () => {
   assert.equal(existsSync(new URL('runner/answers.json', root)), false, 'runner/answers.json must stay server-only')
 })
 
+test('the committed problem sources hold no solution or explanation text', async () => {
+  const { answerSourceExercises } = await import('../scripts/exercise-answers.mjs')
+  const found = []
+  for (const exercise of await answerSourceExercises()) {
+    if (exercise.explain) found.push(`${exercise.id}: explain`)
+    for (const [lang, code] of Object.entries(exercise.solution ?? {})) if (code) found.push(`${exercise.id}: solution.${lang}`)
+  }
+  assert.deepEqual(found, [])
+})
+
 test('no hidden-case reference solution is in the repository', () => {
   const refs = readdirSync(new URL('runner/case-gens/', root)).filter((name) => name.includes('.ref.'))
   assert.deepEqual(refs, [])
