@@ -67,6 +67,8 @@ public class AuthService implements UserDetailsService {
     private static final Duration PASSWORD_RESET_ACCOUNT_WINDOW = Duration.ofHours(1);
     private static final int MAX_PASSWORD_RESET_CONFIRMS_PER_IP = 30;
     private static final Duration PASSWORD_RESET_CONFIRM_IP_WINDOW = Duration.ofMinutes(10);
+    static final String PASSWORD_RESET_REJECTED_MESSAGE =
+            "이메일 또는 인증코드가 올바르지 않거나 만료되었습니다. 다시 확인하거나 인증코드를 다시 받아주세요.";
     private static final int MAX_CURRENT_PASSWORD_FAILURES = 10;
     private static final Duration CURRENT_PASSWORD_FAILURE_WINDOW = Duration.ofMinutes(15);
 
@@ -348,28 +350,32 @@ public class AuthService implements UserDetailsService {
         }
         String normalizedEmail = normalizeNullable(email);
         if (normalizedEmail == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "인증 정보가 올바르지 않습니다.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, PASSWORD_RESET_REJECTED_MESSAGE);
         }
 
-        Member member = lockPasswordResetMember(studentId, normalizedEmail)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "인증 정보가 올바르지 않습니다."));
-        bannedStudentService.ensureNotBanned(member.getStudentId());
-
-        if (member.getPasswordResetCodeHash() == null || member.getPasswordResetExpiresAt() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "먼저 비밀번호 재설정 인증코드를 요청해주세요.");
+        // Until a code checks out, no account, a banned one, no code, an expired code and a wrong
+        // code all get the same answer after the same BCrypt work. "Request a code first" for a
+        // registered address told anyone, without a mail, which addresses have accounts.
+        Member member = lockPasswordResetMember(studentId, normalizedEmail).orElse(null);
+        String codeHash = member == null ? null : member.getPasswordResetCodeHash();
+        boolean codeMatches = passwordEncoder.matches(code, codeHash == null ? timingEqualizerHash : codeHash);
+        if (member == null || codeHash == null || member.getPasswordResetExpiresAt() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, PASSWORD_RESET_REJECTED_MESSAGE);
         }
         if (member.getPasswordResetExpiresAt().isBefore(LocalDateTime.now(clock))) {
             clearPasswordResetCode(member);
             memberRepository.save(member);
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "비밀번호 재설정 인증코드가 만료되었습니다.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, PASSWORD_RESET_REJECTED_MESSAGE);
         }
-        if (!passwordEncoder.matches(code, member.getPasswordResetCodeHash())) {
+        if (!codeMatches) {
             if (member.incrementPasswordResetAttempts() >= MAX_PASSWORD_RESET_ATTEMPTS) {
                 clearPasswordResetCode(member);
             }
             memberRepository.save(member);
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "비밀번호 재설정 인증코드가 올바르지 않습니다.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, PASSWORD_RESET_REJECTED_MESSAGE);
         }
+        // Past the code, the caller has the mailbox: telling them the account is banned is fine.
+        bannedStudentService.ensureNotBanned(member.getStudentId());
 
         member.setPassword(passwordEncoder.encode(newPassword));
         member.incrementTokenVersion();
