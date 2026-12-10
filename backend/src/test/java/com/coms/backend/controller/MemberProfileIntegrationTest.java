@@ -61,6 +61,14 @@ class MemberProfileIntegrationTest {
         other = member(OTHER, "다른 회원", Member.Role.ASSOCIATE);
     }
 
+    @Test void sweepingStudentIdsThroughTheResolverIsStopped() throws Exception {
+        Cookie sweeper = member("2099000555", "훑는 회원", Member.Role.ASSOCIATE);
+        for (int i = 0; i < 20; i++) mvc.perform(get("/api/member-profile-ids/{id}", "20990005" + (10 + i)).cookie(sweeper));
+        mvc.perform(get("/api/member-profile-ids/{id}", OWNER).cookie(sweeper)).andExpect(status().isTooManyRequests());
+        // another member is not affected
+        mvc.perform(get("/api/member-profile-ids/{id}", OWNER).cookie(other)).andExpect(status().isOk());
+    }
+
     @Test void profileAddressIsARandomIdAndTheOldStudentIdFormResolvesOnlyForMembers() throws Exception {
         String id = pid(OWNER);
         org.junit.jupiter.api.Assertions.assertTrue(com.coms.backend.domain.ProfileIds.isValid(id));

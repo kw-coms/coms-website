@@ -56,7 +56,9 @@ public class MemberProfileController {
      */
     @PreAuthorize("hasRole('ASSOCIATE')")
     @GetMapping("/api/member-profile-ids/{studentId}")
-    public ResponseEntity<ProfileIdResponse> resolveProfileId(@PathVariable String studentId) {
+    public ResponseEntity<ProfileIdResponse> resolveProfileId(@PathVariable String studentId, Authentication auth) {
+        // Old links are followed one at a time; a sweep of student ids would rebuild the student id to profile id map.
+        if (!resolveLimit.tryAcquire(auth.getName())) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 시도해 주세요.");
         String profileId = profiles.profileIdOf(studentId);
         if (profileId == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다.");
         return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(new ProfileIdResponse(profileId));
@@ -65,13 +67,16 @@ public class MemberProfileController {
     /** A member's practice solves from the judge, asked through the profile id; the runner is reached the way the reward counts reach it. */
     @PreAuthorize("hasRole('ASSOCIATE')")
     @GetMapping("/api/members/{profileId}/algorithm-solves")
-    public ResponseEntity<com.fasterxml.jackson.databind.JsonNode> algorithmSolves(@PathVariable String profileId) {
+    public ResponseEntity<com.fasterxml.jackson.databind.JsonNode> algorithmSolves(@PathVariable String profileId, Authentication auth) {
         String studentId = profiles.studentIdOf(profileId);
         if (studentId == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다.");
-        return judge.memberSolves(studentId)
+        return judge.memberSolves(auth.getName(), studentId)
                 .map(body -> ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(body))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "풀이 기록을 잠시 이용할 수 없어요."));
     }
+
+    private final com.coms.backend.security.SlidingWindowRateLimiter resolveLimit =
+            new com.coms.backend.security.SlidingWindowRateLimiter(20, java.time.Duration.ofMinutes(1), java.time.Clock.systemUTC());
 
     public record ProfileIdResponse(String profileId) {}
 

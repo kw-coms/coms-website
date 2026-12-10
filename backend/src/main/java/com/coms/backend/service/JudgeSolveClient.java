@@ -35,6 +35,8 @@ public class JudgeSolveClient {
     private static final int MAX_ENTRIES = 2000;
 
     private record Cached(int count, long at) {}
+    private record CachedSolves(JsonNode body, long at) {}
+    private static final long SOLVES_FRESH_MS = 60 * 1000L;
 
     private final Path socket;
     private final Map<String, Cached> cache = new LinkedHashMap<>(16, 0.75f, true) {
@@ -43,6 +45,9 @@ public class JudgeSolveClient {
     /** When a member was last refused or unanswered, so a member the runner keeps refusing is not asked on every read. */
     private final Map<String, Long> failures = new LinkedHashMap<>(16, 0.75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Long> eldest) { return size() > MAX_ENTRIES; }
+    };
+    private final Map<String, CachedSolves> solves = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, CachedSolves> eldest) { return size() > MAX_ENTRIES; }
     };
     private volatile long downUntil;
 
@@ -87,23 +92,39 @@ public class JudgeSolveClient {
      * What the runner answers about one member's practice solves ({"solved":[...],"recent":[...]}), for the profile page,
      * which only has the member's public profile id. Empty when the runner cannot be reached or does not answer 200.
      */
-    public java.util.Optional<JsonNode> memberSolves(String studentId) {
-        String response = call(studentId);
-        if (response == null || !response.startsWith("HTTP/1.1 200")) return java.util.Optional.empty();
-        int open = response.indexOf('{'), close = response.lastIndexOf('}');
-        if (open < 0 || close < open) return java.util.Optional.empty();
-        try {
-            JsonNode body = JSON.readTree(response.substring(open, close + 1));
-            return body.has("solved") ? java.util.Optional.of(body) : java.util.Optional.empty();
-        } catch (Exception e) {
-            return java.util.Optional.empty();
+    public java.util.Optional<JsonNode> memberSolves(String viewerStudentId, String ownerStudentId) {
+        long now = System.currentTimeMillis();
+        CachedSolves cached;
+        synchronized (solves) { cached = solves.get(ownerStudentId); }
+        if (cached != null && now - cached.at() < SOLVES_FRESH_MS) return java.util.Optional.of(cached.body());
+        // The viewer's own key pays the runner's rate limit, never the profile owner's.
+        String response = now < downUntil ? null : call(viewerStudentId, ownerStudentId);
+        JsonNode body = null;
+        if (response != null && response.startsWith("HTTP/1.1 200")) {
+            int open = response.indexOf('{'), close = response.lastIndexOf('}');
+            if (open >= 0 && close >= open) {
+                try {
+                    JsonNode parsed = JSON.readTree(response.substring(open, close + 1));
+                    if (parsed.has("solved")) body = parsed;
+                } catch (Exception e) {
+                    body = null;
+                }
+            }
         }
+        if (body != null) synchronized (solves) { solves.put(ownerStudentId, new CachedSolves(body, now)); }
+        return java.util.Optional.ofNullable(body != null ? body : cached == null ? null : cached.body());
     }
 
     /** The raw HTTP answer, or null when none came. */
     private String call(String studentId) {
-        // The id goes into a header: only what the runner itself accepts as a client key.
-        if (studentId == null || !studentId.matches("[A-Za-z0-9_-]{1,64}")) return null;
+        return call(studentId, studentId);
+    }
+
+    /** {@code client} is who the runner counts the request against; {@code about} is whose solves are asked for. */
+    private String call(String client, String about) {
+        // The ids go into a header and a body: only what the runner itself accepts as a client key.
+        String studentId = client;
+        if (client == null || about == null || !client.matches("[A-Za-z0-9_-]{1,64}") || !about.matches("[A-Za-z0-9_-]{1,64}")) return null;
         if (!Files.exists(socket)) { runnerDown(); return null; }
         long deadline = System.nanoTime() + TIMEOUT_MS * 1_000_000L;
         try (SocketChannel channel = SocketChannel.open(StandardProtocolFamily.UNIX)) {
@@ -111,7 +132,7 @@ public class JudgeSolveClient {
             if (!channel.connect(UnixDomainSocketAddress.of(socket))) {
                 while (!channel.finishConnect()) pause(deadline);
             }
-            byte[] body = JSON.writeValueAsBytes(Map.of("action", "progress-member", "studentId", studentId));
+            byte[] body = JSON.writeValueAsBytes(Map.of("action", "progress-member", "studentId", about));
             String head = "POST /study/api/club HTTP/1.1\r\nHost: runner\r\nX-Runner-Client: " + studentId
                     + "\r\nContent-Type: application/json\r\nContent-Length: " + body.length + "\r\nConnection: close\r\n\r\n";
             ByteBuffer out = ByteBuffer.allocate(head.length() + body.length).put(head.getBytes(StandardCharsets.US_ASCII)).put(body).flip();
