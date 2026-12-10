@@ -152,9 +152,6 @@ test.describe('desktop popover', () => {
     await page.addInitScript(() => localStorage.setItem('kwcoms-home-layout:v1', 'scenes'))
     await page.goto('/')
     const opening = page.locator('#opening')
-    const wordmark = opening.getByRole('heading', { level: 1 })
-    const graphic = opening.locator('.scene-opening__art')
-    const marker = (theme) => opening.locator(`.home-mode-bar__${theme}`)
     await expect(opening.locator('.home-mode-bar')).toBeHidden()
     await openFromFooter(page)
     const choose = (name) => dialog(page).getByRole('radiogroup', { name: '사이트 테마' }).getByRole('radio', { name, exact: true }).click()
@@ -181,21 +178,18 @@ test.describe('desktop popover', () => {
     await expect(compactPage.locator('.tm-scroll')).toHaveCount(0)
     await compactPage.evaluate(() => localStorage.setItem('kwcoms-home-layout:v1', 'scenes'))
     await compactPage.close()
-    const intro = opening.getByRole('button', { name: '동아리 소개', exact: true })
-    await choose('레트로')
-    await expect(marker('retro')).toBeVisible()
-    await expect(opening.locator('.home-mode-terminal-output')).toBeHidden()
-    await expect(intro.locator('.home-mode-action-icon')).toBeVisible()
-    expect((await bounds(graphic)).bottom).toBeLessThanOrEqual((await bounds(intro)).top)
-
-    await dialog(page).getByRole('button', { name: '화면 설정 닫기' }).click()
-    await intro.click()
-    await expect(page.locator('#about')).toBeInViewport()
-
-    // Blueprint no longer shares the scenes opening: it draws its own scroll home.
-    await openFromFooter(page)
+    // 청사진과 레트로도 장면 홈의 변형이 아니라 자기 스크롤 홈을 쓴다. 장면 홈의 "동아리 소개" 버튼 동작은 app-smoke가 기본 테마에서 검사한다.
     await choose('청사진')
     await expect(page.locator('.bp-scroll h1')).toBeVisible()
+    await expect(page.locator('#opening')).toHaveCount(0)
+
+    await choose('레트로')
+    await expect(page.locator('.rs-scroll')).toBeVisible()
+    await expect(page.locator('#opening')).toHaveCount(0)
+    await expect(page.locator('#main-content h1').first()).toBeVisible()
+    await expect(page.getByRole('navigation', { name: '바탕화면 바로가기' })).toBeVisible()
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('kwcoms-appearance-theme:v1'))).toBe('retro')
+    await dialog(page).getByRole('button', { name: '화면 설정 닫기' }).click()
   })
 
   test('site theme stays selected across pages and remembers its own accent', async ({ page }) => {

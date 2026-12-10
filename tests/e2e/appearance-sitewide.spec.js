@@ -99,8 +99,10 @@ for (const theme of themes) {
         }[route]
         if (cardSelector && theme !== 'standard' && theme !== 'folio') {
           const card = page.locator(`#main-content ${cardSelector}`).first()
-          await expect(card).toHaveCSS('border-top-left-radius', { terminal: '0px', retro: '4px', blueprint: '2px', room403: '2px' }[theme])
-          await expect(card).toHaveCSS('box-shadow', theme === 'retro' ? /0px 0px 0px 2px inset.*3px 3px 0px/ : /0px 0px 0px 1px inset/)
+          // Retro: the activity and study cards are raised panels (square, four-line bevel, hard 4px drop shadow); the board and auth panels keep the flat 4px card.
+          const retroPanel = theme === 'retro' && (route === '/activities' || route === '/study')
+          await expect(card).toHaveCSS('border-top-left-radius', retroPanel ? '0px' : { terminal: '0px', retro: '4px', blueprint: '2px', room403: '2px' }[theme])
+          await expect(card).toHaveCSS('box-shadow', retroPanel ? /-1px -1px 0px 0px inset.*4px 4px 0px 0px$/ : theme === 'retro' ? /0px 0px 0px 2px inset.*3px 3px 0px/ : /0px 0px 0px 1px inset/)
         }
 
         if (theme === 'terminal') {
@@ -178,7 +180,7 @@ for (const theme of themes) {
           await expect(page.locator('#main-content .act-card-title').first()).not.toHaveCSS('background-image', 'none')
           const shadow = await page.locator('#main-content .act-card').first().evaluate((element) => getComputedStyle(element).boxShadow)
           // offset-x offset-y blur spread: the outer shadow has zero blur.
-          expect(shadow).toMatch(/ 3px 3px 0px 0px$/)
+          expect(shadow).toMatch(/ 4px 4px 0px 0px$/)
         }
 
         if ((theme === 'blueprint' || theme === 'retro') && route === '/login') {
