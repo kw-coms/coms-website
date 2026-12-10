@@ -1,5 +1,6 @@
 package com.coms.backend.service;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -10,6 +11,7 @@ import java.security.MessageDigest;
 import java.util.HexFormat;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CtfCatalogTest {
     @TempDir Path dir;
@@ -48,6 +50,31 @@ class CtfCatalogTest {
         var partial = withFile("{\"" + id + "\":\"not-a-digest\"}");
         assertThat(partial.get(id).answerDigest()).isNull();
         assertThat(new CtfCatalog(dir)).extracting(c -> c.all().size()).isEqualTo(244);
+    }
+
+    /** Every challenge is gradable and no two share a digest. */
+    private static void assertEveryChallengeHasAUniqueDigest(CtfCatalog catalog) {
+        assertThat(catalog.all()).allSatisfy(item -> assertThat(item.answerDigest()).as(item.id()).matches("[0-9a-f]{64}"));
+        assertThat(catalog.all().stream().map(CtfCatalog.Source::answerDigest)).doesNotHaveDuplicates();
+    }
+
+    /** Runs where the server-only digest file is given (COMS_CTF_DIGESTS_FILE); CI has none, so it is skipped with that reason. */
+    @Test void serverDigestFileGradesEveryChallengeWithUniqueDigests() throws Exception {
+        String file = System.getenv("COMS_CTF_DIGESTS_FILE");
+        Assumptions.assumeTrue(file != null && Files.isRegularFile(Path.of(file)), "COMS_CTF_DIGESTS_FILE is not set; the digests are server-only");
+        var catalog = new CtfCatalog(Path.of(file));
+        assertThat(catalog.all()).hasSize(244);
+        assertEveryChallengeHasAUniqueDigest(catalog);
+    }
+
+    /** Always runs: the same uniqueness check on fixture digests built here, and it does catch a repeated digest. */
+    @Test void uniquenessCheckOnFixtureDigests() throws Exception {
+        var ids = new CtfCatalog(dir.resolve("absent.json")).all().stream().map(CtfCatalog.Source::id).toList();
+        var body = new StringBuilder("{");
+        for (int i = 0; i < ids.size(); i++) body.append(i == 0 ? "" : ",").append("\"").append(ids.get(i)).append("\":\"").append(digestOf(ids.get(i), "COMS{fixture_" + i + "}")).append("\"");
+        assertEveryChallengeHasAUniqueDigest(withFile(body + "}"));
+        var repeated = body.toString().replace(digestOf(ids.get(1), "COMS{fixture_1}"), digestOf(ids.get(0), "COMS{fixture_0}")) + "}";
+        assertThatThrownBy(() -> assertEveryChallengeHasAUniqueDigest(withFile(repeated))).isInstanceOf(AssertionError.class);
     }
 
     @Test void loadsEveryAuthoredChallengeWithUniqueIds() throws Exception {

@@ -80,3 +80,34 @@ test('CTF and course progress keep distinct OpenAPI response schemas', () => {
   assert.deepEqual(properties('/api/ctf/progress'), ['solvedIds'])
   assert.deepEqual(properties('/api/study-progress/{courseId}'), ['chapters', 'courseId', 'practices'])
 })
+
+// Digests are server-only (docs/server-only-answers.md). The check below is the old per-challenge digest check, run on a
+// digest map; it covers the server file when COMS_ANSWERS_DIR is given and a fixture map always.
+function digestProblems(ids, digests) {
+  const found = []
+  const seen = new Set()
+  for (const id of ids) {
+    const digest = digests[id]
+    if (!/^[0-9a-f]{64}$/.test(digest ?? '')) found.push(`${id}: missing or malformed digest`)
+    else if (seen.has(digest)) found.push(`${id}: duplicate digest`)
+    else seen.add(digest)
+  }
+  for (const id of Object.keys(digests)) if (!ids.includes(id)) found.push(`${id}: digest for no challenge`)
+  return found
+}
+const allIds = () => [...packs.map((pack) => pack.file), 'attachments.json'].flatMap((file) => JSON.parse(readFileSync(new URL(file, directory), 'utf8')).map((item) => item.id))
+
+test('digest check accepts distinct digests and catches missing, malformed, duplicate and unknown ones', () => {
+  const ids = ['a-one', 'a-two', 'a-three']
+  const good = Object.fromEntries(ids.map((id, i) => [id, String(i).repeat(64)]))
+  assert.deepEqual(digestProblems(ids, good), [])
+  assert.equal(digestProblems(ids, { ...good, 'a-two': good['a-one'] }).length, 1)
+  assert.equal(digestProblems(ids, { 'a-one': good['a-one'], 'a-two': 'zz' }).length, 2)
+  assert.equal(digestProblems(ids, { ...good, 'no-such': 'f'.repeat(64) }).length, 1)
+})
+
+test('the server ctf-digests.json has a unique digest for every challenge (needs COMS_ANSWERS_DIR)',
+  { skip: process.env.COMS_ANSWERS_DIR ? false : 'COMS_ANSWERS_DIR is not set; the digests are server-only' }, () => {
+    const digests = JSON.parse(readFileSync(`${process.env.COMS_ANSWERS_DIR}/ctf-digests.json`, 'utf8'))
+    assert.deepEqual(digestProblems(allIds(), digests), [])
+  })

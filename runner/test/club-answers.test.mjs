@@ -12,6 +12,14 @@ const bank = { version: 1, answers: {
   'web-box': { solution: { html: '<p>', css: 'p{}', js: 'x()' }, explain: '' },
 } };
 
+// The shipped bank is server-only (docs/server-only-answers.md): checked when COMS_ANSWERS_DIR points at its directory.
+test('the server answer bank loads and every entry has code',
+  { skip: process.env.COMS_ANSWERS_DIR ? false : 'COMS_ANSWERS_DIR is not set; the answers file is server-only' }, () => {
+    const answers = loadJudgeAnswers(join(process.env.COMS_ANSWERS_DIR, 'answers.json'));
+    assert.ok(answers.size >= 100);
+    for (const [id, entry] of answers) assert.ok(Object.values(entry.solution).some(code => code.length > 0), id);
+  });
+
 test('the answer bank is not in the image or the repository', async () => {
   await assert.rejects(access(new URL('../answers.json', import.meta.url)), { code: 'ENOENT' });
   assert.doesNotMatch(await readFile(new URL('../Dockerfile', import.meta.url), 'utf8'), /^COPY .*answers\.json/m);
