@@ -37,10 +37,11 @@ while :; do
   final="$backup_dir/daily-$stamp.dump"
 
   if pg_dump --format=custom --file="$partial" && [ -s "$partial" ]; then
-    mv "$partial" "$final"
-    chown "$owner" "$final" 2>/dev/null || true
-    chgrp "$read_gid" "$final" && chmod 640 "$final" ||
+    # Owner and mode are set before the rename so the final name never exists unreadable for the group.
+    chown "$owner" "$partial" 2>/dev/null || true
+    chgrp "$read_gid" "$partial" && chmod 640 "$partial" ||
       echo "db-backup: could not give group $read_gid read access to $(basename "$final"); the backup mail will skip it" >&2
+    mv "$partial" "$final"
     echo "db-backup: wrote $(basename "$final") ($(du -h "$final" | cut -f1))"
   else
     rm -f "$partial"

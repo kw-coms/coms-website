@@ -199,7 +199,7 @@ class BackupMailJobTest {
     void logsNeverHoldPassphraseOrFullRecipient() throws Exception {
         dump("daily-20261210T040000.dump", 5000, hoursAgo(3));
         doThrow(new MailSendException("rejected " + TO + " using " + PASS)).doNothing().when(mailSender).send(any(MimeMessage.class));
-        BackupMailJob j = job(TO, PASS);
+        BackupMailJob j = job("이름 <" + TO + ">", PASS);
         j.logStartup();
         j.run();
         j.run();
@@ -244,10 +244,32 @@ class BackupMailJobTest {
         long est = BackupMailJob.estimatedMessageBytes(5000);
         assertThat(est).isGreaterThan(5000L * 4 / 3);
         new BackupMailJob(repository, mailSender, clock, true, "a@b.c", TO, PASS, dir.toString(), est).run();
-        assertThat(sent(1).get(0).getSubject()).contains("daily-20261210T040000.dump");
+        MimeMessage real = sent(1).get(0);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        real.writeTo(out);
+        assertThat((long) out.size()).isLessThanOrEqualTo(est).isGreaterThan(est - 3000);
         stored.set(null);
         new BackupMailJob(repository, mailSender, clock, true, "a@b.c", TO, PASS, dir.toString(), est - 1).run();
         assertThat(sent(2).get(1).getSubject()).contains("너무 커서");
+    }
+
+    @Test
+    void oversizeNoticeDoesNotCountAsDeliveredSoStaleAlarmStillFires() throws Exception {
+        dump("daily-20261210T040000.dump", 1_500_000, hoursAgo(3));
+        job(TO, PASS).run(); // oversize notice
+        assertThat(stored.get().getLastSentFile()).isNull();
+        assertThat(stored.get().getLastNoticeFile()).isEqualTo("daily-20261210T040000.dump");
+        clock = Clock.fixed(NOW.plusSeconds(3 * 86400 + 60), SEOUL);
+        Files.setLastModifiedTime(dir.resolve("daily-20261210T040000.dump"), FileTime.from(NOW.plusSeconds(3 * 86400)));
+        job(TO, PASS).run(); // same file already noticed, so only the stale alarm goes
+        assertThat(sent(2).get(1).getSubject()).contains("3일 넘게");
+    }
+
+    @Test
+    void whitespaceAroundPassphraseKeepsItOffWithoutLoggingIt() {
+        BackupMailJob j = job(TO, PASS + " ");
+        assertThat(j.isActive()).isFalse();
+        assertThat(logs.list.stream().map(ILoggingEvent::getFormattedMessage)).noneMatch(m -> m.contains(PASS));
     }
 
     @Test

@@ -23,6 +23,10 @@ public class BackupMailState {
 
     private LocalDateTime lastSentAt;
 
+    /** Last dump too large to attach, for which only a notice was mailed (not a delivered backup). */
+    @Column(length = 255)
+    private String lastNoticeFile;
+
     private LocalDate lastStaleNoticeDate;
 
     @Column(nullable = false)
@@ -35,6 +39,7 @@ public class BackupMailState {
     }
 
     public String getLastSentFile() { return lastSentFile; }
+    public String getLastNoticeFile() { return lastNoticeFile; }
     public LocalDateTime getLastSentAt() { return lastSentAt; }
     public LocalDate getLastStaleNoticeDate() { return lastStaleNoticeDate; }
     public LocalDateTime getCreatedAt() { return createdAt; }
@@ -43,6 +48,8 @@ public class BackupMailState {
         this.lastSentFile = file;
         this.lastSentAt = at;
     }
+
+    public void markNotice(String file) { this.lastNoticeFile = file; }
 
     public void markStaleNotice(LocalDate day) { this.lastStaleNoticeDate = day; }
 }

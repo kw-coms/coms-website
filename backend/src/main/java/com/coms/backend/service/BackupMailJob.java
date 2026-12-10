@@ -74,13 +74,18 @@ public class BackupMailJob {
         this.mailEnabled = mailEnabled;
         this.from = from;
         this.to = to == null ? "" : to.trim();
-        this.passphrase = passphrase == null ? "" : passphrase.trim();
+        this.passphrase = passphrase == null ? "" : passphrase;
         this.dir = Path.of(dir);
         this.maxBytes = maxBytes;
         this.active = decideActive();
     }
 
     private boolean decideActive() {
+        if (!passphrase.isEmpty() && !passphrase.equals(passphrase.strip())) {
+            log.warn("Backup mail is off: COMS_BACKUP_MAIL_PASSPHRASE has leading or trailing whitespace, "
+                    + "which .env handling may or may not keep; remove it.");
+            return false;
+        }
         boolean hasTo = !to.isEmpty();
         boolean hasPass = !passphrase.isEmpty();
         if (!hasTo && !hasPass) {
@@ -138,7 +143,8 @@ public class BackupMailJob {
         // A failure to list or send must not hide a long silence: the stale notice is still evaluated.
         try {
             Path file = newestEligible();
-            if (file != null && !file.getFileName().toString().equals(state.getLastSentFile())) {
+            String fileName = file == null ? null : file.getFileName().toString();
+            if (file != null && !fileName.equals(state.getLastSentFile()) && !fileName.equals(state.getLastNoticeFile())) {
                 send(file, state, now);
                 return;
             }
@@ -155,7 +161,9 @@ public class BackupMailJob {
     /** Size of the whole mail: AES-CBC padded ciphertext + salt header, base64 (4/3), plus framing. */
     static long estimatedMessageBytes(long plainSize) {
         long encrypted = 16 + (plainSize / 16 + 1) * 16;
-        return (encrypted + 2) / 3 * 4 + MESSAGE_MARGIN_BYTES;
+        long base64 = (encrypted + 2) / 3 * 4;
+        long lineBreaks = (base64 / 76 + 1) * 2; // CRLF after every 76 characters
+        return base64 + lineBreaks + MESSAGE_MARGIN_BYTES;
     }
 
     /** Newest regular (not symlink) daily dump, written within 36 hours, at least 1 KB. */
@@ -192,6 +200,10 @@ public class BackupMailJob {
                     "서버의 최신 DB 백업 " + name + " (" + size + " 바이트)이 암호화·인코딩하면 메일 크기 한도("
                             + maxBytes + " 바이트)를 넘어 첨부하지 못했습니다.\n"
                             + "서버의 coms-backups 폴더에서 직접 복사해 두세요.\n", null, null);
+            // A notice is not a delivered backup: only the notice marker moves, so the 3-day alarm still fires.
+            state.markNotice(name);
+            stateRepository.save(state);
+            return;
         } else {
             byte[] plain = Files.readAllBytes(file);
             String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(plain));
@@ -202,11 +214,15 @@ public class BackupMailJob {
                             + "파일 이름: " + name + "\n"
                             + "크기: " + size + " 바이트\n"
                             + "원본 SHA-256: " + sha + "\n\n"
-                            + "복호화 (비밀번호는 서버의 환경 파일(.env)에 있고 이 메일에는 없습니다):\n"
+                            + "복호화 (비밀번호는 서버의 환경 파일(.env)에 있고 이 메일에는 없습니다).\n"
+                            + "복호화한 파일은 암호화되지 않은 회원 개인정보입니다. 본인만 읽을 수 있는 폴더에서 아래 세 줄을 실행하세요:\n"
+                            + "umask 077\n"
+                            + "mkdir -p ~/restore && cd ~/restore\n"
                             + "openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -in " + encName
                             + " -out " + name + "\n\n"
                             + "복호화한 뒤 shasum -a 256 " + name + " 값이 위 SHA-256과 같은지 꼭 확인하세요. "
                             + "다르면 파일이 바뀐 것이니 쓰지 마세요.\n"
+                            + "복원이 끝나면 복호화한 " + name + " 파일을 지우세요.\n"
                             + "복원 방법은 docs/operations/backup-and-rollback.md를 보세요. "
                             + "업로드 파일은 이 메일에 들어 있지 않습니다.\n",
                     encName, enc);
@@ -246,13 +262,18 @@ public class BackupMailJob {
         mailSender.send(message);
     }
 
-    /** Exception class plus message with the recipient and passphrase removed (SMTP errors echo addresses). */
-    private String describe(Exception e) {
-        String msg = String.valueOf(e.getMessage()).replace(to, mask(to)).replace(passphrase, "***");
-        return e.getClass().getSimpleName() + ": " + msg;
+    /**
+     * Only the exception class: SMTP and DB messages can echo the recipient (with or without a display name)
+     * or other private values, so the message text is never logged.
+     */
+    private static String describe(Exception e) {
+        return e.getClass().getSimpleName();
     }
 
-    private static String mask(String email) {
+    private static String mask(String configured) {
+        int lt = configured.indexOf('<');
+        int gt = configured.indexOf('>', lt + 1);
+        String email = lt >= 0 && gt > lt ? configured.substring(lt + 1, gt).trim() : configured;
         int at = email.indexOf('@');
         if (at <= 0) {
             return "***";
