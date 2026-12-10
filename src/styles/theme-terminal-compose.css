@@ -600,6 +600,7 @@
 
 	& .cal-event-range:is(.cal-event-range-middle, .cal-event-range-end) {
 		overflow: hidden;
+		text-overflow: clip;
 		margin-inline: -0.4rem;
 	}
 
