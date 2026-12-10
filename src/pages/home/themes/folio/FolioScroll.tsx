@@ -315,11 +315,15 @@ export default function FolioScroll({ member, settings, activity, recentActivity
         </section>
 
         {(blocks.cohorts || blocks.records || blocks.hackathon) && (
-          <ul className="fs-band fs-record" aria-label="동아리 기록">
-            {blocks.cohorts && <li><Link to={blocks.cohorts.to}><span className="fs-label">기수</span><strong>{blocks.cohorts.oldest}기부터 {blocks.cohorts.newest}기까지</strong><small>{blocks.cohorts.generations}개 기수 · 부원 {blocks.cohorts.members}명</small></Link></li>}
-            {blocks.records && <li><Link to={blocks.records.to}><span className="fs-label">수상·대회 기록</span><strong>{blocks.records.total}건</strong><small>{blocks.records.latest[0]?.title}</small></Link></li>}
-            {blocks.hackathon && <li><Link to={blocks.hackathon.to}><span className="fs-label">해커톤 · {blocks.hackathon.state}</span><strong>{blocks.hackathon.title}</strong></Link></li>}
-          </ul>
+          <div className="fs-band fs-record">
+            <Rule />
+            <p className="fs-label">기록</p>
+            <ul aria-label="동아리 기록">
+              {blocks.cohorts && <li><Link to={blocks.cohorts.to}><strong>{blocks.cohorts.founded}년 창립 · {blocks.cohorts.oldest}기부터 {blocks.cohorts.newest}기까지</strong><small>{blocks.cohorts.generations}개 기수 · 부원 {blocks.cohorts.members}명</small></Link></li>}
+              {blocks.records && <li><Link to={blocks.records.to}><strong>수상·대회 기록 {blocks.records.total}건</strong><small>{blocks.records.latest[0]?.title}</small></Link></li>}
+              {blocks.hackathon && <li><Link to={blocks.hackathon.to}><strong>{blocks.hackathon.title}</strong><small>해커톤 · {blocks.hackathon.state}</small></Link></li>}
+            </ul>
+          </div>
         )}
 
         <section {...attrs('fs-try')} aria-labelledby="fs-try-h">
