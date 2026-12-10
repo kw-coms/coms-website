@@ -108,10 +108,10 @@ function ProfileHeader({ profile }: { profile: Profile }) {
   const links = profile.links.filter((link) => isSafeLink(link.type, link.url))
   const background = profile.background ?? { id: 'bg:plain', artKey: 'bg:plain', imageUrl: null }
   return (
-    // A cover from the equipped background, the photo over its lower edge, then who the member is in a few lines.
+    // A cover from the equipped background (a ratio, not pixels, so the box is reserved at every width and most of the 3:1 art shows), the photo over its lower edge, then who the member is in a few lines.
     <header className="member-hero mb-4 overflow-hidden rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)]"
       aria-labelledby="member-profile-name" data-profile-color={profile.color} data-background={background.id}>
-      <ProfileBackground artKey={background.artKey} imageUrl={background.imageUrl ? apiUrl(background.imageUrl) : null} eager className="member-hero-cover h-[100px] w-full sm:h-[140px]" />
+      <ProfileBackground artKey={background.artKey} imageUrl={background.imageUrl ? apiUrl(background.imageUrl) : null} eager className="member-hero-cover aspect-[5/2] max-h-[260px] w-full sm:aspect-[7/2] lg:aspect-[9/2]" />
       <div className="px-4 pb-4 sm:px-6 sm:pb-5">
         <div className="-mt-10 flex items-end justify-between gap-3 sm:-mt-12">
           <ProfileAvatar name={profile.name} color={profile.color} size="lg" src={profile.avatar?.large}
