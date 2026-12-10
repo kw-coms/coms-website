@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// Usage: node scripts/gen-hidden-cases.mjs [number ...]
+// Usage: COMS_REFS_DIR=<dir> node scripts/gen-hidden-cases.mjs [--refs <dir>] [number ...]
 // Writes runner/numbered-hidden.json from runner/case-gens: every <number>.mjs recipe, or only the given numbers
-// (the other entries are kept). For each problem the reference solution <number>.ref.py first has to reproduce
+// (the other entries are kept). The reference solutions are not in the repository: they live in the server-only
+// directory (docs/server-only-answers.md, case-gens-ref/) and are given with --refs or COMS_REFS_DIR.
+// For each problem the reference solution <number>.ref.py first has to reproduce
 // every visible case of runner/numbered-problems.json, or the script stops. It then runs on each generated input
 // with CHECK_LIMITS=1, where it asserts the statement's constraints, and its normalized output becomes the
 // fingerprint. tests/judgeHidden.test.mjs fails when the committed bank is stale. See docs/judge-hidden-cases.md.
@@ -15,6 +17,8 @@ import { HIDDEN_EXPECTED_BYTES, generateInputs, loadRecipe } from '../runner/hid
 export const recipeDir = fileURLToPath(new URL('../runner/case-gens/', import.meta.url))
 export const hiddenBankPath = fileURLToPath(new URL('../runner/numbered-hidden.json', import.meta.url))
 export const numberedBankPath = fileURLToPath(new URL('../runner/numbered-problems.json', import.meta.url))
+/** Where the <number>.ref.py files are; they are never committed. */
+export const refsDirectory = (argument) => argument ?? process.env.COMS_REFS_DIR
 const sha256 = (text) => createHash('sha256').update(text).digest('hex')
 
 export const recipeNumbers = () => readdirSync(recipeDir)
@@ -31,13 +35,15 @@ function runReference(number, program, stdin, env = {}) {
 }
 
 /** The bank entries of one problem, after its reference solution reproduced every visible case. */
-export async function buildHiddenEntries(number, problems = loadNumberedProblems(numberedBankPath)) {
+export async function buildHiddenEntries(number, problems = loadNumberedProblems(numberedBankPath), refsDir = refsDirectory()) {
+  if (!refsDir) throw new Error('The reference solutions are not in the repository. Give their directory with --refs <dir> or COMS_REFS_DIR (server-only copy: case-gens-ref/, see docs/server-only-answers.md).')
+  if (!existsSync(`${refsDir}/${number}.ref.py`)) throw new Error(`${number}: no reference solution ${refsDir}/${number}.ref.py`)
   const problem = problems[number]
   if (!problem) throw new Error(`${number}: no such numbered problem`)
   if (problem.compare !== undefined && typeof problem.compare !== 'string') throw new Error(`${number}: float comparison has no fingerprint; leave it without hidden cases`)
   if (problem.harness && !problem.harness.python) throw new Error(`${number}: function problem without a Python harness`)
   const recipe = await loadRecipe(recipeDir, number)
-  const program = buildNumberedCode(problem, 'python', readFileSync(`${recipeDir}${number}.ref.py`, 'utf8'))
+  const program = buildNumberedCode(problem, 'python', readFileSync(`${refsDir}/${number}.ref.py`, 'utf8'))
   problem.cases.forEach(({ stdin, expected }, index) => {
     const actual = runReference(number, program, stdin)
     if (!matchesOutput(actual, expected, problem.compare)) {
@@ -59,14 +65,17 @@ export const formatHiddenBank = (bank) =>
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const numbers = recipeNumbers()
-  const only = process.argv.slice(2).map(Number)
+  const args = process.argv.slice(2)
+  const flag = args.indexOf('--refs')
+  const refsDir = refsDirectory(flag >= 0 ? args.splice(flag, 2)[1] : undefined)
+  const only = args.map(Number)
   for (const number of only) if (!numbers.includes(number)) throw new Error(`No recipe runner/case-gens/${number}.mjs`)
   const previous = existsSync(hiddenBankPath) ? JSON.parse(readFileSync(hiddenBankPath, 'utf8')) : {}
   const problems = loadNumberedProblems(numberedBankPath)
   const bank = {}
   for (const number of numbers) {
     if (only.length && !only.includes(number) && previous[number]) { bank[number] = previous[number]; continue }
-    bank[number] = await buildHiddenEntries(number, problems)
+    bank[number] = await buildHiddenEntries(number, problems, refsDir)
     console.log(`${number}: ${bank[number].length} hidden cases`)
   }
   writeFileSync(hiddenBankPath, formatHiddenBank(bank))

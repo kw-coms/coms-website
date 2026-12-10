@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import viteConfig from '../vite.config.js'
@@ -8,11 +9,19 @@ import { ANSWER_SOURCE_FILES, answerSourceExercises, answerSourcePath, buildAnsw
 
 const root = new URL('../', import.meta.url)
 
-test('runner/answers.json matches the problem sources (run scripts/gen-judge-answers.mjs)', async () => {
-  const committed = JSON.parse(readFileSync(new URL('runner/answers.json', root), 'utf8'))
-  assert.deepEqual(committed, buildAnswerBank(await answerSourceExercises()))
-  assert.ok(Object.keys(committed.answers).length >= 100)
+// runner/answers.json is server-only now (docs/server-only-answers.md). The bank built from the sources is always
+// checked for shape; comparing the server's copy with it needs COMS_ANSWERS_DIR, so CI cannot tell a stale server file.
+test('the answer bank builds from the problem sources', async () => {
+  const bank = buildAnswerBank(await answerSourceExercises())
+  assert.equal(bank.version, 1)
+  assert.ok(Object.keys(bank.answers).length >= 100)
 })
+
+test('the server answers.json matches the problem sources (needs COMS_ANSWERS_DIR; run scripts/gen-judge-answers.mjs)',
+  { skip: process.env.COMS_ANSWERS_DIR ? false : 'COMS_ANSWERS_DIR is not set; the answers file is server-only' }, async () => {
+    const committed = JSON.parse(readFileSync(join(process.env.COMS_ANSWERS_DIR, 'answers.json'), 'utf8'))
+    assert.deepEqual(committed, buildAnswerBank(await answerSourceExercises()))
+  })
 
 test('the build copy of every problem file keeps no solution or explanation', async () => {
   for (const name of ANSWER_SOURCE_FILES) {
