@@ -43,6 +43,9 @@ public class PendingSignupService {
     private static final java.time.Duration SIGNUP_EMAIL_REQUEST_WINDOW = java.time.Duration.ofMinutes(10);
     private static final int PENDING_EMAIL_LOCK_STRIPES = 64;
     private static final String PENDING_EMAIL_UNIQUE_CONSTRAINT = "uq_pending_signups_email_ci";
+    static final String SIGNUP_IN_PROGRESS_MESSAGE =
+            "이 학번으로 진행 중인 가입 신청이 있습니다. 처음 신청할 때 입력한 비밀번호로 다시 제출하거나, "
+                    + "메일로 받은 인증코드를 입력해 주세요. 비밀번호가 기억나지 않으면 하루 뒤 다시 신청할 수 있습니다.";
 
     private final PendingSignupRepository pendingSignupRepository;
     private final MemberRepository memberRepository;
@@ -115,6 +118,14 @@ public class PendingSignupService {
 
                     PendingSignup pending = pendingSignupRepository.findByStudentIdForUpdate(prepared.studentId())
                             .orElseGet(PendingSignup::new);
+                    // A live signup for this 학번 is replaced only by someone who knows the password it
+                    // was started with. Name and 학번 are not secret: without this, anyone could swap
+                    // the email (or, with the roster email, the password) of someone else's signup.
+                    // The form keeps its values, so the person correcting a typo resubmits the same one.
+                    if (pending.getId() != null && !pending.getExpiresAt().isBefore(now())
+                            && !passwordEncoder.matches(request.password(), pending.getPasswordHash())) {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, SIGNUP_IN_PROGRESS_MESSAGE);
+                    }
                     String code = newSixDigitCode();
                     applyPending(pending, request, prepared, normalizedEmail, code, signupType);
                     PendingSignup saved = pendingSignupRepository.saveAndFlush(pending);
@@ -186,17 +197,21 @@ public class PendingSignupService {
     public boolean confirm(String studentId, String code) {
         PendingSignup pending = pendingSignupRepository.findByStudentIdForUpdate(normalizeRequired(studentId))
                 .orElseThrow(() -> invalidCode());
-        if (pending.getExpiresAt().isBefore(now()) || pending.getCodeExpiresAt().isBefore(now())) {
+        if (pending.getExpiresAt().isBefore(now())) {
             pendingSignupRepository.delete(pending);
+            throw invalidCode();
+        }
+        // This endpoint needs only a 학번, so it never deletes a live signup: a used-up or expired
+        // code is answered like a wrong one and "코드 재전송" mails a fresh code to the signup's email.
+        if (pending.getCodeExpiresAt().isBefore(now())) {
             throw invalidCode();
         }
         if (!passwordEncoder.matches(code, pending.getVerificationCodeHash())) {
             pending.setVerificationAttempts(pending.getVerificationAttempts() + 1);
             if (pending.getVerificationAttempts() >= MAX_EMAIL_VERIFICATION_ATTEMPTS) {
-                pendingSignupRepository.delete(pending);
-            } else {
-                pendingSignupRepository.save(pending);
+                pending.setCodeExpiresAt(now().minusSeconds(1));
             }
+            pendingSignupRepository.save(pending);
             throw invalidCode();
         }
 

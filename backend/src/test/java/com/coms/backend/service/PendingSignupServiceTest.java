@@ -203,9 +203,9 @@ class PendingSignupServiceTest {
     }
 
     @Test
-    @DisplayName("wrong signup code is checked with BCrypt and expires after five attempts")
+    @DisplayName("five wrong signup codes use up the code but keep the signup, and a resent code still works")
     void wrongCodeFiveTimesClearsPendingVerificationCode() {
-        saveEligible("2026123458", "홍길동", "60", "01012345678", Member.Role.USER);
+        saveEligibleWithEmail("2026123458", "wrong-code@example.com");
         service.start(currentStudentRequest("2026123458", "wrong-code@example.com"), "198.51.100.10");
         String correctCode = sentCode();
 
@@ -217,12 +217,17 @@ class PendingSignupServiceTest {
         assertThatThrownBy(() -> service.confirm("2026123458", correctCode))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
-        assertThat(pendingRepository.findByStudentId("2026123458")).isEmpty();
         assertThat(memberRepository.existsByStudentId("2026123458")).isFalse();
+        // Anyone who knows the 학번 can send wrong codes; that must not throw the signup away.
+        assertThat(pendingRepository.findByStudentId("2026123458")).isPresent();
+
+        service.resend("2026123458", "198.51.100.10");
+        assertThat(service.confirm("2026123458", sentCode())).isTrue();
+        assertThat(memberRepository.existsByStudentId("2026123458")).isTrue();
     }
 
     @Test
-    @DisplayName("expired pending code cannot create a member")
+    @DisplayName("an expired code cannot create a member and does not delete the signup")
     void expiredCodeCannotCreateMember() {
         saveEligible("2026123459", "홍길동", "60", "01012345678", Member.Role.USER);
         service.start(currentStudentRequest("2026123459", "expired@example.com"), "198.51.100.11");
@@ -236,7 +241,38 @@ class PendingSignupServiceTest {
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
 
         assertThat(memberRepository.existsByStudentId("2026123459")).isFalse();
-        assertThat(pendingRepository.findByStudentId("2026123459")).isEmpty();
+        assertThat(pendingRepository.findByStudentId("2026123459")).isPresent();
+    }
+
+    @Test
+    @DisplayName("a live signup is replaced only with the password it was started with")
+    void liveSignupCannotBeOverwrittenWithoutItsPassword() {
+        saveEligible("2026123490", "홍길동", "60", "01012345678", Member.Role.USER);
+        service.start(currentStudentRequest("2026123490", "owner@example.com"), "198.51.100.90");
+        PendingSignup original = pendingRepository.findByStudentId("2026123490").orElseThrow();
+
+        SignupRequest intruder = withPassword(currentStudentRequest("2026123490", "intruder@example.com"), "Other1234!");
+        assertThatThrownBy(() -> service.start(intruder, "198.51.100.91"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(ex.getReason()).isEqualTo(PendingSignupService.SIGNUP_IN_PROGRESS_MESSAGE);
+                });
+        PendingSignup kept = pendingRepository.findByStudentId("2026123490").orElseThrow();
+        assertThat(kept.getEmail()).isEqualTo("owner@example.com");
+        assertThat(kept.getPasswordHash()).isEqualTo(original.getPasswordHash());
+
+        // The owner fixing a typo resubmits the same form, password included.
+        service.start(currentStudentRequest("2026123490", "owner-fixed@example.com"), "198.51.100.92");
+        assertThat(pendingRepository.findByStudentId("2026123490").orElseThrow().getEmail())
+                .isEqualTo("owner-fixed@example.com");
+
+        // Once the signup has expired, the 학번 is free again for anyone on the roster.
+        PendingSignup expiring = pendingRepository.findByStudentId("2026123490").orElseThrow();
+        expiring.setExpiresAt(LocalDateTime.now().minusMinutes(1));
+        pendingRepository.saveAndFlush(expiring);
+        service.start(intruder, "198.51.100.93");
+        assertThat(pendingRepository.findByStudentId("2026123490").orElseThrow().getEmail())
+                .isEqualTo("intruder@example.com");
     }
 
     @Test
@@ -814,6 +850,18 @@ class PendingSignupServiceTest {
         eligible.setPhone(phone);
         eligible.setInitialRole(role);
         return eligibleMemberRepository.save(eligible);
+    }
+
+    private EligibleMember saveEligibleWithEmail(String studentId, String email) {
+        EligibleMember eligible = saveEligible(studentId, "홍길동", "60", "01012345678", Member.Role.USER);
+        eligible.setEmail(email);
+        return eligibleMemberRepository.save(eligible);
+    }
+
+    private SignupRequest withPassword(SignupRequest request, String password) {
+        return new SignupRequest(request.studentId(), request.name(), request.graduateVerificationType(),
+                request.graduateVerificationValue(), request.email(), password, request.department(),
+                request.generation(), request.phone(), request.aspiration(), request.interests(), request.signupType());
     }
 
     private Member saveMember(String studentId, String email) {
