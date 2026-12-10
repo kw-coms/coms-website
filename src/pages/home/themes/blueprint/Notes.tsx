@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { photoUrl } from '../../../../services/albumApi'
 import { sponsorImageSrc } from '../../../../services/sponsorApi'
@@ -34,12 +35,13 @@ export default function Notes({ blocks }: { blocks: Blocks }) {
         </div>
       )}
       {albums && (
-        <div className="bp-refphotos">
+        <div className={`bp-refphotos${albums.photos.length === 1 ? ' bp-refphotos--one' : ''}`}>
           <h3>참고 사진 REFERENCE PHOTOS</h3>
-          <ol>
-            {albums.photos.map((p, k) => (
+          <ol style={{ '--n': Math.min(6, albums.photos.length) } as CSSProperties}>
+            {albums.photos.slice(0, 6).map((p, k) => (
               <li key={`${p.albumId}-${p.photoId}`}>
                 <Link to={p.to}><span className="bp-refphotos__n" aria-hidden="true">{k + 1}</span><img src={photoUrl(p.photoId, 'thumb')} alt={p.title} loading="lazy" decoding="async" width={240} height={180} /></Link>
+                {albums.photos.length === 1 && <Link className="bp-refphotos__t" to={p.to}>{p.title}</Link>}
               </li>
             ))}
           </ol>

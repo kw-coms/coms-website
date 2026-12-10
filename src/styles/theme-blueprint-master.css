@@ -774,3 +774,86 @@
 		width: auto;
 	}
 }
+
+:root[data-appearance-theme='blueprint'] {
+	/* At a stop the title block under the notes region is out of frame: it fades, and returns in the overview. */
+	& .bp-board:not([data-far]) .bp-board__tb--in {
+		opacity: 0;
+	}
+
+	& .bp-board__tb--in {
+		transition: opacity 0.3s ease;
+	}
+
+	/* Title block in the overview: the sheet range and the date stay on one line. */
+	& .bp-board__tb .bp-tb {
+		grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.7fr) minmax(0, 1.7fr) minmax(0, 0.7fr) minmax(0, 1.2fr);
+	}
+
+	& .bp-board__tb .bp-tb > div:nth-child(2) dd,
+	& .bp-board__tb .bp-tb > div:nth-child(3) dd {
+		overflow-wrap: normal;
+		white-space: nowrap;
+	}
+
+	& .bp-board__tb .bp-tb .bp-tb__approved {
+		grid-column: 1 / -1;
+		border-left: 0;
+		border-top: var(--bp-mid) solid var(--bp-ink);
+	}
+
+	/* General notes: numbered in mono, on the revision table's column grid (number, date, text). */
+	& .bp-gnotes ol {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		counter-reset: bp-note;
+	}
+
+	& .bp-gnotes li {
+		counter-increment: bp-note;
+		display: grid;
+		grid-template-columns: 3.4rem 7.5rem minmax(0, 1fr);
+		align-items: baseline;
+		padding: 0.3rem 0.7rem;
+		border-bottom: 1px solid var(--bp-fine, var(--bp-ink-2));
+	}
+
+	& .bp-gnotes li::before {
+		content: counter(bp-note) '.';
+		font-family: var(--bp-font-label);
+		font-weight: 700;
+		text-align: center;
+	}
+
+	& .bp-gnotes small {
+		grid-column: 2;
+		grid-row: 1;
+		margin: 0;
+		font-size: 0.8125rem;
+	}
+
+	& .bp-gnotes li a {
+		grid-column: 3;
+		grid-row: 1;
+	}
+
+	/* Reference photos: one row filling the region width, up to six; a single photo keeps its frame and its title beside it. */
+	& .bp-refphotos ol {
+		grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr));
+	}
+
+	& .bp-refphotos--one li {
+		display: grid;
+		grid-template-columns: 12rem minmax(0, 1fr);
+		gap: 1.2rem;
+		align-items: center;
+	}
+
+	& .bp-refphotos li a.bp-refphotos__t {
+		border: 0;
+		font-size: 1rem;
+		font-weight: 600;
+		color: inherit;
+	}
+}
