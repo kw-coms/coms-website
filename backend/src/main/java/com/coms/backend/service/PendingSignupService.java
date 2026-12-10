@@ -351,6 +351,12 @@ public class PendingSignupService {
      */
     public String approve(UUID id) {
         List<PendingSignup> decided = transactionTemplate.execute(status -> {
+            // The roster row first, then the signup. Approving one signup deletes the others for the
+            // same roster row, so two approvals that each held their own signup first would wait on
+            // each other (a deadlock, then a 500). On the roster row the second waits for the first
+            // and then finds its signup gone.
+            pendingSignupRepository.findById(id)
+                    .ifPresent(found -> eligibleMemberService.lockRosterRow(found.getEligibleMember().getId()));
             PendingSignup pending = awaitingApprovalForUpdate(id);
             createMember(pending);
             List<PendingSignup> others = pendingSignupRepository.findAllForRosterRow(pending.getEligibleMember().getId())
@@ -425,7 +431,9 @@ public class PendingSignupService {
         member.setEmail(pending.getEmail());
         member.setPassword(pending.getPasswordHash());
         member.setEmailVerified(true);
-        member.setRole(pending.getInitialRole());
+        // The roster row as it is now (locked by claimPreparedSignup), not as it was when the person
+        // applied: the 회장 may have changed it while the signup waited.
+        member.setRole(EligibleMemberService.allowedInitialRole(eligibleMember.getInitialRole()));
         member.setDepartment(pending.getDepartment());
         member.setGeneration(pending.getGeneration() == null ? eligibleMember.getGeneration() : pending.getGeneration());
         member.setPhone(pending.getPhone());

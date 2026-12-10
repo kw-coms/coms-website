@@ -415,6 +415,41 @@ class PendingSignupServiceTest {
     }
 
     @Test
+    @DisplayName("approval takes the role the roster row has then, and two approvals for one roster row give one member and a 404")
+    void approvalReadsTheRosterRowAndConcurrentApprovalsGiveOneMember() throws Exception {
+        EligibleMember row = saveEligible("2026123477", "홍길동", "60", "01012345678", Member.Role.ASSOCIATE);
+        for (String email : List.of("first77@example.com", "second77@example.com")) {
+            start(currentStudentRequest("2026123477", email), "198.51.100.142");
+            assertThat(service.confirm("2026123477", sentCode(), token, clientIp)).isFalse();
+        }
+        // The 회장 changes the row while the two wait.
+        row.setInitialRole(Member.Role.USER);
+        eligibleMemberRepository.save(row);
+        List<java.util.UUID> waiting = pendingRepository.findAll().stream().map(PendingSignup::getId).toList();
+        assertThat(waiting).hasSize(2);
+
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            List<Future<Boolean>> results = executor.invokeAll(waiting.stream()
+                    .map(id -> (Callable<Boolean>) () -> {
+                        try {
+                            service.approve(id);
+                            return true;
+                        } catch (ResponseStatusException ex) {
+                            assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+                            return false;
+                        }
+                    })
+                    .toList());
+            assertThat(results.stream().filter(this::completedSuccessfully).count()).isEqualTo(1);
+            for (Future<Boolean> result : results) {
+                result.get(); // an unexpected exception (a deadlock, a 500) fails here
+            }
+        }
+        assertThat(memberRepository.findByStudentId("2026123477").orElseThrow().getRole()).isEqualTo(Member.Role.USER);
+        assertThat(pendingRepository.findAll()).isEmpty();
+    }
+
+    @Test
     @DisplayName("a roster row's own inbox gets at most ten codes a day, however the signups are restarted")
     void rosterInboxGetsAtMostTenCodesADay() {
         saveEligibleWithEmail("2026123493", "inbox93@example.com");

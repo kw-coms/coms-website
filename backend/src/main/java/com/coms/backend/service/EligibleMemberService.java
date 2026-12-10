@@ -224,6 +224,12 @@ public class EligibleMemberService {
      * 이메일 인증만으로는 본인인지 알 수 없어 회장 확인을 거친다. 이메일이 있으면 가입 이메일과
      * 같아야 한다(신청 뒤 운영진이 바꿨을 수 있다).
      */
+    /** Locks the roster row for the rest of the caller's transaction. */
+    @Transactional
+    public void lockRosterRow(long eligibleMemberId) {
+        eligibleMemberRepository.findByIdForUpdate(eligibleMemberId).orElseThrow(() -> invalidRoster());
+    }
+
     @Transactional(noRollbackFor = ResponseStatusException.class)
     public boolean rosterEmailMissing(long eligibleMemberId, String email) {
         EligibleMember member = eligibleMemberRepository.findByIdForUpdate(eligibleMemberId)
@@ -335,7 +341,7 @@ public class EligibleMemberService {
         return currentGeneration();
     }
 
-    private static Member.Role allowedInitialRole(Member.Role role) {
+    static Member.Role allowedInitialRole(Member.Role role) {
         return role == Member.Role.ASSOCIATE ? Member.Role.ASSOCIATE : Member.Role.USER;
     }
 
