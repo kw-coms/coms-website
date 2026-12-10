@@ -802,6 +802,9 @@ class CommunityServiceTest {
         assertThat(visibleToMember.anonymousName()).isEqualTo("반고닉");
         assertThat(visibleToMember.authorProfileId()).isNull();
         assertThat(visibleToAdmin.authorDisplayName()).contains("작성자");
+        // Staff still see who wrote it in the name, but never get a profile link to follow on an anonymous post.
+        assertThat(visibleToAdmin.authorProfileId()).isNull();
+        assertThat(visibleToAdmin.mine()).isFalse();
     }
 
     @Test

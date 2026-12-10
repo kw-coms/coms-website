@@ -117,7 +117,8 @@ class CommunityRestoreFidelityTest {
         assertThat(changed.authorName()).isEqualTo("외부 연사 김OO");
         assertThat(changed.authorDisplayName()).isEqualTo("외부 연사 김OO");
         assertThat(changed.authorNameOverridden()).isTrue();
-        assertThat(changed.authorProfileId()).isEqualTo(memberRepository.findByStudentId(AUTHOR).orElseThrow().getProfileId());
+        // a typed-in display name (e.g. an outside speaker) never links to the account that wrote it, as with notices
+        assertThat(changed.authorProfileId()).isNull();
         assertThat(communityService.get(VOTER_A, id).authorDisplayName()).isEqualTo("외부 연사 김OO");
         assertThat(communityService.list(VOTER_A)).singleElement()
                 .satisfies(row -> assertThat(row.authorDisplayName()).isEqualTo("외부 연사 김OO"));
