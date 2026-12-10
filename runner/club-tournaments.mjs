@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { ClubError, clubMemberId } from './club-store.mjs';
-import { validGeneration } from './judge-progress.mjs';
+import { validGeneration, validProfileId } from './judge-progress.mjs';
 
 const GRACE_MS = 60_000;
 const MAX_EVENTS = 50;
@@ -151,7 +151,7 @@ function displayName(event, member) {
 /** Who a name belongs to, so the page can show "60기 홍길동" and link the profile; null for nobody. */
 function personOf(event, member) {
   const found = member ? event.participants.find(item => item.member === member) : null;
-  return found ? { name: found.name, studentId: found.studentId ?? null, generation: found.generation ?? null } : null;
+  return found ? { name: found.name, profileId: found.profileId ?? null, generation: found.generation ?? null } : null;
 }
 
 function view(event, member, canManage, time) {
@@ -230,22 +230,23 @@ export function createClubTournaments({ store, numberedProblems, now = Date.now,
   const known = new Map();
   return {
     /** Participants who joined before student ids were kept get their id and 기수 the next time they use the club pages. */
-    async remember(key, name, generation) {
-      const identity = `${name}\0${generation ?? ''}`;
+    async remember(key, name, generation, profileId) {
+      const identity = `${name}\0${generation ?? ''}\0${profileId ?? ''}`;
       if (typeof name !== 'string' || !name || known.get(key) === identity) return;
       const member = clubMemberId(key);
       await store.update(state => {
         for (const event of state.events) {
           for (const item of event.participants) {
             if (item.member !== member || ALIAS.test(item.name)) continue;
-            item.studentId = key.slice(2);
+            delete item.studentId;
+            if (validProfileId(profileId)) item.profileId = profileId; else delete item.profileId;
             if (validGeneration(generation)) item.generation = generation; else delete item.generation;
           }
         }
       });
       known.set(key, identity);
     },
-    async handle(key, body, { canManage = false, displayName: name = null, generation = null } = {}) {
+    async handle(key, body, { canManage = false, displayName: name = null, generation = null, profileId = null } = {}) {
       const member = clubMemberId(key);
       if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.action !== 'string') {
         fail(400, '대회 요청을 확인해 주세요.');
@@ -337,7 +338,7 @@ export function createClubTournaments({ store, numberedProblems, now = Date.now,
           if (event.participants.length >= event.capacity) fail(409, '참가 인원이 가득 찼어요.');
           const label = cleanName(name) ?? `참가자 ${event.participants.length + 1}`;
           // A member without a usable name joins as an alias ("참가자 N"): no id and no 기수 to find them by.
-          event.participants.push({ member, name: label, ...(cleanName(name) ? { studentId: key.slice(2) } : {}),
+          event.participants.push({ member, name: label, ...(cleanName(name) && validProfileId(profileId) ? { profileId } : {}),
             ...(cleanName(name) && validGeneration(generation) ? { generation } : {}) });
         } else if (body.action === 'tournament-leave') {
           if (event.status !== 'registration' || time >= (event.registrationClosesAt ?? event.startsAt)) fail(409, '참가 취소 기간이 지났어요.');

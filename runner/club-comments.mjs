@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { ClubError, clubMemberId } from './club-store.mjs';
-import { validGeneration, validMemberName } from './judge-progress.mjs';
+import { validGeneration, validMemberName, validProfileId } from './judge-progress.mjs';
 
 const MAX_PER_PROBLEM = 500;
 const MAX_PER_MEMBER_PER_PROBLEM = 20;
@@ -23,7 +23,7 @@ export function createClubComments({ store, numberedProblems, judgeProgress, now
   };
   const view = (entry, member) => ({
     id: entry.id, name: entry.name ?? null, content: entry.content, at: entry.at, mine: entry.member === member,
-    studentId: entry.studentId ?? null, generation: entry.generation ?? null,
+    profileId: entry.profileId ?? null, generation: entry.generation ?? null,
   });
   const listView = (state, number, member, allowed) => {
     const all = state.comments.filter(entry => entry.problemNumber === number).sort((a, b) => a.at - b.at);
@@ -35,21 +35,22 @@ export function createClubComments({ store, numberedProblems, judgeProgress, now
 
   const known = new Map();
   return {
-    /** Comments written before student ids were kept get the author's id and 기수 the next time they use the club pages. */
-    async remember(key, name, generation) {
-      const identity = `${name}\0${generation ?? ''}`;
+    /** Comments written before profile ids were kept get the author's id and 기수 the next time they use the club pages. */
+    async remember(key, name, generation, profileId) {
+      const identity = `${name}\0${generation ?? ''}\0${profileId ?? ''}`;
       if (!validMemberName(name) || known.get(key) === identity) return;
       const member = clubMemberId(key);
       await store.update(state => {
         for (const entry of state.comments) {
           if (entry.member !== member || entry.name === undefined) continue;
-          entry.studentId = key.slice(2);
+          delete entry.studentId;
+          if (validProfileId(profileId)) entry.profileId = profileId; else delete entry.profileId;
           if (validGeneration(generation)) entry.generation = generation; else delete entry.generation;
         }
       });
       known.set(key, identity);
     },
-    async handle(key, body, { canManage = false, displayName = null, generation = null } = {}) {
+    async handle(key, body, { canManage = false, displayName = null, generation = null, profileId = null } = {}) {
       const member = clubMemberId(key);
       requireProblem(body?.problemNumber);
       const number = body.problemNumber;
@@ -77,7 +78,7 @@ export function createClubComments({ store, numberedProblems, judgeProgress, now
             const entry = { id: randomUUID(), problemNumber: number, member, content, at,
               ...(validMemberName(displayName) ? { name: displayName } : {}),
               // An entry without a name stays anonymous: no id, no 기수 to find the member by.
-              ...(validMemberName(displayName) ? { studentId: key.slice(2) } : {}),
+              ...(validMemberName(displayName) && validProfileId(profileId) ? { profileId } : {}),
               ...(validMemberName(displayName) && validGeneration(generation) ? { generation } : {}) };
             state.comments.push(entry);
             recent.push({ member, at });

@@ -96,26 +96,29 @@ test('a solver carries the student id and 기수 that open the profile; a bad �
   t.after(async () => { await new Promise(resolve => server.close(resolve)); await rm(directory, { recursive: true, force: true }); });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}/study/api`;
-  const post = async (path, body, actor, name, generation) => {
+  const post = async (path, body, actor, name, generation, profileId) => {
     const headers = { 'Content-Type': 'application/json', 'X-Runner-Client': actor };
     if (name) headers['X-Runner-Name'] = name;
     if (generation) headers['X-Runner-Generation'] = generation;
+    if (profileId) headers['X-Runner-Profile-Id'] = profileId;
     const response = await fetch(base + path, { method: 'POST', body: JSON.stringify(body), headers });
     return { status: response.status, data: await response.json() };
   };
-  await post('/run', { problemNumber: 1001, lang: 'python', code: '42' }, '2021000001', encoded('홍길동'), '60');
-  await post('/run', { problemNumber: 1001, lang: 'python', code: '42' }, 'staff1', encoded('운영진'));
+  await post('/run', { problemNumber: 1001, lang: 'python', code: '42' }, '2021000001', encoded('홍길동'), '60', 'k7m2xq9p4d');
+  await post('/run', { problemNumber: 1001, lang: 'python', code: '42' }, 'staff1', encoded('운영진'), undefined, 'not-a-profile-id');
   await post('/run', { problemNumber: 1001, lang: 'python', code: '42' }, '2021000002', encoded('김철수'), '0');
 
   const { data } = await post('/club', { action: 'progress-solvers', problem: 1001 }, '2021000003');
   const byName = Object.fromEntries(data.solvers.map(solver => [solver.name, solver]));
-  assert.equal(byName['홍길동'].studentId, '2021000001');
+  assert.equal(byName['홍길동'].profileId, 'k7m2xq9p4d');
+  // The student id never reaches the runner's state or its answers.
+  assert.equal(JSON.stringify(data).includes('2021000001'), false);
   assert.equal(byName['홍길동'].generation, '60');
   // No 기수 header, or one that is not a number: the name stands alone.
-  assert.equal(byName['운영진'].studentId, 'staff1');
+  assert.equal('profileId' in byName['운영진'], false);
   assert.equal('generation' in byName['운영진'], false);
   assert.equal('generation' in byName['김철수'], false);
   // A 기수 change reaches the stored record the next time the member opens a club page.
-  await post('/club', { action: 'progress-solvers', problem: 1001 }, '2021000001', encoded('홍길동'), '61');
+  await post('/club', { action: 'progress-solvers', problem: 1001 }, '2021000001', encoded('홍길동'), '61', 'k7m2xq9p4d');
   assert.equal((await post('/club', { action: 'progress-solvers', problem: 1001 }, '2021000003')).data.solvers.find(solver => solver.name === '홍길동').generation, '61');
 });

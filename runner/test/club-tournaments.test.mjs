@@ -440,27 +440,27 @@ test('scoring is public, publishing after the registration deadline is refused, 
   assert.equal(JSON.stringify(f.state()), before);
 });
 
-test('named entrants carry the student id and 기수 for the profile link; aliases carry nobody', async () => {
+test('named entrants carry the profile id and 기수 for the profile link; aliases carry nobody', async () => {
   const f = fixture();
   const id = await published(f);
-  await f.tournaments.handle('m:a', { action: 'tournament-join', id }, { displayName: '가람', generation: '60' });
-  await f.tournaments.handle('m:b', { action: 'tournament-join', id }, { displayName: '나래' });
-  await f.tournaments.handle('m:c', { action: 'tournament-join', id }, { generation: '60' });
+  await f.tournaments.handle('m:a', { action: 'tournament-join', id }, { displayName: '가람', generation: '60', profileId: 'k7m2xq9p4d' });
+  await f.tournaments.handle('m:b', { action: 'tournament-join', id }, { displayName: '나래', profileId: 'h3n8vw5r2c' });
+  await f.tournaments.handle('m:c', { action: 'tournament-join', id }, { generation: '60', profileId: 'p4r6s8t2vx' });
   const event = (await f.tournaments.handle('m:a', { action: 'tournament-get', id })).event;
   assert.deepEqual(event.participantPeople, [
-    { name: '가람', studentId: 'a', generation: '60' },
-    { name: '나래', studentId: 'b', generation: null },
-    { name: '참가자 3', studentId: null, generation: null },
+    { name: '가람', profileId: 'k7m2xq9p4d', generation: '60' },
+    { name: '나래', profileId: 'h3n8vw5r2c', generation: null },
+    { name: '참가자 3', profileId: null, generation: null },
   ]);
   // A later visit with a name must not attach an identity to an alias entry.
-  await f.tournaments.remember('m:c', '다온', '60');
+  await f.tournaments.remember('m:c', '다온', '60', 'p4r6s8t2vx');
   assert.deepEqual((await f.tournaments.handle('m:a', { action: 'tournament-get', id })).event.participantPeople[2],
-    { name: '참가자 3', studentId: null, generation: null });
+    { name: '참가자 3', profileId: null, generation: null });
   // A named entrant from before ids were kept is filled in on the next visit.
   const old = fixture({ version: 1, events: [] });
   const oldId = await published(old);
   await old.tournaments.handle('m:a', { action: 'tournament-join', id: oldId }, { displayName: '가람' });
-  await old.tournaments.remember('m:a', '가람', '59');
+  await old.tournaments.remember('m:a', '가람', '59', 'k7m2xq9p4d');
   assert.deepEqual((await old.tournaments.handle('m:a', { action: 'tournament-get', id: oldId })).event.participantPeople,
-    [{ name: '가람', studentId: 'a', generation: '59' }]);
+    [{ name: '가람', profileId: 'k7m2xq9p4d', generation: '59' }]);
 });

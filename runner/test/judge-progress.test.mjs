@@ -204,7 +204,7 @@ test('a battle or tournament solve stays off the solver list until the member so
   time += 3_600_000;
   await progress.recordAttempt('m:fighter', 1100, true, detail('practice'), '대회 참가자');
   await progress.recordAttempt('m:duelist', 1100, true, detail('battle'), '배틀 참가자');
-  assert.deepEqual(await progress.getSolvers(1100), { total: 1, solvers: [{ name: '대회 참가자', studentId: 'fighter', solvedAt: Date.parse('2026-12-01T04:00:00Z') }] });
+  assert.deepEqual(await progress.getSolvers(1100), { total: 1, solvers: [{ name: '대회 참가자', solvedAt: Date.parse('2026-12-01T04:00:00Z') }] });
 });
 
 test('older records: contest-only solves stay hidden and a damaged file does not hide everyone else', async t => {
