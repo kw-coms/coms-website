@@ -1,0 +1,175 @@
+import { expect, test } from '@playwright/test'
+import { mockOptionalApis } from './visualSupport.js'
+
+// The scroll home of the retro theme (retro + home layout "scenes"): a desktop whose windows open as you scroll, a judge that
+// really runs, and everything readable and in place without motion.
+const TIMELINE = [
+  { id: 11, title: '종강총회 · 에버랜드', kind: 'ACTIVITY', categoryName: '행사', kindLabel: '행사', resolvedStatus: 'PLANNED', dateLabel: '2026 2학기', timelineTerm: '2026 2학기' },
+  { id: 9, title: '아두이노 · 알고리즘 스터디', kind: 'ACTIVITY', categoryName: '스터디', kindLabel: '스터디', resolvedStatus: 'LIVE', dateLabel: '2026 2학기', timelineTerm: '2026 2학기' },
+  { id: 10, title: '팀 프로젝트', kind: 'ACTIVITY', categoryName: '프로젝트', kindLabel: '프로젝트', resolvedStatus: 'LIVE', dateLabel: '2026 2학기', timelineTerm: '2026 2학기' },
+  { id: 8, title: '해커톤 결과 · 시상 공지', kind: 'ACTIVITY', categoryName: '성과', kindLabel: '해커톤', resolvedStatus: 'DONE', dateLabel: '평가 완료 후', timelineTerm: '2026 2학기' },
+]
+const project = (id, category, description) => ({ id, category, categoryName: category === 'WEBSITE' ? '웹사이트' : '게임', title: `프로젝트 ${id}`, description, eyebrow: 'Tool', madeBy: '최준혁', linkUrl: `https://example.com/p${id}`, displayUrl: `example.com/p${id}`, images: [] })
+const PROJECTS = [project(1, 'WEBSITE', '짧은 설명'), project(2, 'WEBSITE', '둘 중 하나를 고르며 개발 언어, 야식, 밈, 세미나 주제의 최종 우승자를 뽑는 COMS 미니게임입니다.'), project(3, 'GAME', '중간 길이의 설명 문장입니다.')]
+const CTF = [
+  { id: 'a', number: 1, title: 'A', category: 'WEB', difficulty: 'BEGINNER', points: 100, summary: '', solvedCount: 0, tier: 1 },
+  { id: 'c', number: 3, title: 'C', category: 'CRYPTO', difficulty: 'BEGINNER', points: 100, summary: '', solvedCount: 0, tier: 1 },
+]
+
+const setup = async (page, { layout = 'scenes', theme = 'dark' } = {}) => {
+  await page.addInitScript(([l, t]) => {
+    try {
+      localStorage.setItem('kwcoms-appearance-theme:v1', 'retro')
+      localStorage.setItem('kwcoms-home-layout:v1', l)
+      localStorage.setItem('kwcoms-theme-mode:v2', t)
+      localStorage.setItem('kwcoms-intro-style:v1', 'off')
+      sessionStorage.setItem('coms.intro.played:v1', '1')
+    } catch { /* sandboxed judge frame has no storage */ }
+  }, [layout, theme])
+  await mockOptionalApis(page)
+  await page.route('**/api/site-settings', (route) => route.fulfill({ json: {} }))
+  await page.route('**/api/club-activities/timeline', (route) => route.fulfill({ json: TIMELINE }))
+  await page.route('**/api/club-projects', (route) => route.fulfill({ json: PROJECTS }))
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: CTF }))
+}
+
+test.use({ serviceWorkers: 'block' })
+
+test('retro + scenes renders its own desktop home; compact keeps the compact one', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.rs-scroll h1')).toBeVisible()
+  await expect(page.locator('.cine-root')).toHaveCount(0)
+  await expect(page.locator('.rs-taskbar a[href^="#rs-"]')).toHaveCount(6)
+  const compact = await page.context().newPage()
+  await setup(compact, { layout: 'compact' })
+  await compact.goto('/')
+  await expect(compact.locator('.rs-scroll')).toHaveCount(0)
+})
+
+test('the intro line and both buttons are there from the first frame; window headings are whole at rest', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/', { waitUntil: 'commit' })
+  await expect(page.locator('.rs-scroll')).toHaveAttribute('data-motion', 'on')
+  const first = await page.evaluate(() => [...document.querySelectorAll('.rs-welcome h1, .rs-welcome .rs-actions')].map((el) => [getComputedStyle(el).animationName, getComputedStyle(el).opacity, getComputedStyle(el).clipPath]))
+  expect(first.length).toBe(2)
+  for (const [name, opacity, clip] of first) { expect(name).toBe('none'); expect(opacity).toBe('1'); expect(clip).toBe('none') }
+  await expect(page.getByRole('link', { name: '지원하기' }).first()).toBeVisible()
+  await expect(page.getByRole('link', { name: '활동 둘러보기' })).toBeVisible()
+  for (const id of ['rs-now', 'rs-club', 'rs-apps', 'rs-try', 'rs-learn', 'rs-join']) {
+    await page.evaluate((x) => scrollTo(0, document.getElementById(x).getBoundingClientRect().top + scrollY - 140), id)
+    await expect.poll(() => page.evaluate((x) => { const w = document.querySelector(`#${x} .rs-win`); const h = document.querySelector(`#${x} h2`); const cs = getComputedStyle(w); return `${cs.opacity}|${getComputedStyle(h).clipPath}` }, id)).toBe('1|none')
+  }
+})
+
+test('no sideways overflow at 390 and nothing is hidden under reduced motion; phones get the short judge example', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await setup(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await expect(page.locator('.rs-scroll h1')).toBeVisible()
+  await expect(page.locator('.rs-scroll')).not.toHaveAttribute('data-motion', 'on')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+  for (const name of ['지금', '활동', '부원 앱', '직접 풀어 보기', '배울 것', '함께하려면']) await expect(page.getByRole('heading', { level: 2, name })).toBeAttached()
+  await expect(page.locator('#rs-club .rs-files ol > li')).toHaveCount(TIMELINE.length)
+  await expect(page.locator('.rs-judge[data-compact]').getByRole('link', { name: '문제 열기' })).toBeVisible()
+  await expect(page.locator('.rs-cases')).toHaveCount(0)
+  // the finished page: no window waits for an entrance
+  for (const o of await page.locator('.rs-win').evaluateAll((els) => els.map((el) => getComputedStyle(el).opacity))) expect(o).toBe('1')
+})
+
+test('the judge loads on approach, waits under reduced motion, then really judges', async ({ page }) => {
+  await setup(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.rs-judge .lj-src')).toHaveCount(0)
+  await page.locator('#rs-try').scrollIntoViewIfNeeded()
+  const editor = page.getByRole('textbox', { name: /JavaScript 코드 편집기/ })
+  await expect(editor).toBeVisible()
+  await expect(page.locator('.rs-case[data-c="ok"]')).toHaveCount(0)
+  await page.getByRole('button', { name: /^제출/ }).click()
+  await expect(page.locator('.rs-judge__verdict[data-v="ac"]')).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('.rs-case[data-c="ok"]')).toHaveCount(10)
+  const code = await editor.inputValue()
+  await editor.fill(code.replace('tails[mid] < x', 'tails[mid] <= x'))
+  await editor.press('ControlOrMeta+Enter')
+  await expect(page.locator('.rs-judge__verdict[data-v="wa"]')).toBeVisible({ timeout: 20000 })
+})
+
+test('with motion allowed the judge runs itself once, and the desktop shows the run', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.rs-scroll')).toHaveAttribute('data-motion', 'on')
+  await page.locator('#rs-try').scrollIntoViewIfNeeded()
+  await page.mouse.wheel(0, 200)
+  await expect(page.locator('.rs-judge__verdict[data-v="ac"]')).toBeVisible({ timeout: 25000 })
+  await expect(page.locator('.rs-scroll')).toHaveAttribute('data-judge', 'ac')
+})
+
+test('windows are listed in the taskbar, the current one is pressed, and the start menu holds real links', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.rs-scroll h1')).toBeVisible()
+  await page.evaluate(() => scrollTo(0, document.getElementById('rs-learn').getBoundingClientRect().top + scrollY - 100))
+  await expect(page.locator('.rs-taskbar a[aria-current="location"]')).toHaveAttribute('href', '#rs-learn')
+  await page.getByRole('button', { name: '시작', exact: true }).click()
+  await expect(page.locator('.rs-startmenu a[href="/recruit"]')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.rs-startmenu')).toHaveCount(0)
+})
+
+test('dragging a window by its title bar moves it, springs back, and never stops the page from scrolling', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('#rs-club .rs-files ol > li')).toHaveCount(TIMELINE.length)
+  await page.evaluate(() => scrollTo(0, document.getElementById('rs-club').getBoundingClientRect().top + scrollY - 120))
+  const bar = page.locator('#rs-club .rs-win__bar')
+  const win = page.locator('#rs-club .rs-win')
+  const start = await win.boundingBox()
+  const at = await bar.boundingBox()
+  await page.mouse.move(at.x + 200, at.y + 15)
+  await page.mouse.down()
+  await page.mouse.move(at.x + 260, at.y + 75, { steps: 5 })
+  const moved = await win.boundingBox()
+  expect(Math.round(moved.x - start.x)).toBeGreaterThan(30)
+  await page.mouse.wheel(0, 300)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0)
+  await page.mouse.up()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+  await expect.poll(async () => Math.round(((await win.boundingBox()).x) - start.x)).toBe(0)
+  // links in the title bar are still links, not drag handles
+  await expect(page.locator('#rs-club .rs-win__bar a[href="/activities"]')).toBeVisible()
+})
+
+test('the roll-up button folds a window to its title bar and back', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.rs-scroll h1')).toBeVisible()
+  const fold = page.getByRole('button', { name: '활동 창 접기' })
+  await fold.scrollIntoViewIfNeeded()
+  await fold.click()
+  await expect(page.locator('#rs-club-body')).toBeHidden()
+  await page.getByRole('button', { name: '활동 창 펼치기' }).click()
+  await expect(page.locator('#rs-club-body')).toBeVisible()
+})
+
+test('every activity row and app icon is a real link; the roadmap draws only the real order', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('#rs-club .rs-files ol > li')).toHaveCount(TIMELINE.length)
+  const hrefs = await page.locator('#rs-club .rs-files ol a').evaluateAll((els) => els.map((el) => el.getAttribute('href')))
+  expect(hrefs).toHaveLength(TIMELINE.length)
+  for (const h of hrefs) expect(h).toMatch(/^\/activities/)
+  await expect(page.locator('#rs-apps .rs-grid a')).toHaveCount(PROJECTS.length)
+  await page.locator('#rs-apps .rs-grid a').nth(1).hover()
+  await expect(page.locator('#rs-apps .rs-props h3')).toHaveText('프로젝트 2')
+  await expect(page.locator('#rs-learn .rs-order li').first()).toBeVisible()
+})
