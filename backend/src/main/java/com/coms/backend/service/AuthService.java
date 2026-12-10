@@ -27,6 +27,7 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Locale;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -137,11 +138,11 @@ public class AuthService implements UserDetailsService {
                     // anyone timing the endpoint which 학번 and e-mail addresses have accounts.
                     // A signup waiting for the 회장 is checked against its own password, and only that
                     // password learns that it is waiting.
-                    String awaitingHash = pendingSignupService.awaitingApprovalPasswordHash(normalizedIdentifier)
-                            .orElse(null);
-                    boolean matches = passwordEncoder.matches(request.password(),
-                            awaitingHash != null ? awaitingHash : timingEqualizerHash);
-                    if (awaitingHash != null && matches) {
+                    // Several applicants may wait for one 학번, each checked against its own password.
+                    List<String> awaitingHashes = pendingSignupService.awaitingApprovalPasswordHashes(normalizedIdentifier);
+                    if (awaitingHashes.isEmpty()) {
+                        passwordEncoder.matches(request.password(), timingEqualizerHash);
+                    } else if (awaitingHashes.stream().anyMatch(hash -> passwordEncoder.matches(request.password(), hash))) {
                         throw new ResponseStatusException(HttpStatus.FORBIDDEN, SIGNUP_AWAITING_APPROVAL_MESSAGE);
                     }
                     recordLoginFailure(normalizedIdentifier, clientIp);

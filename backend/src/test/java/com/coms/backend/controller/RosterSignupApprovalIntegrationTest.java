@@ -109,8 +109,51 @@ class RosterSignupApprovalIntegrationTest {
         assertThat(notificationRepository.findAll()).singleElement()
                 .satisfies(alert -> assertThat(alert.getRecipientStudentId()).isEqualTo("2020000001"));
 
-        // The real member cannot replace the waiting signup without its password.
-        signup(VICTIM_ID, "victim@example.com", "Victim123!").andExpect(status().isConflict());
+        // The waiting signup does not lock the real member out: they can sign up beside it.
+        signup(VICTIM_ID, "victim@example.com", "Victim123!").andExpect(status().isAccepted());
+    }
+
+    @Test
+    @DisplayName("two verified applicants for one roster row without an email both wait; approving one rejects the other")
+    void twoApplicantsForOneRowWaitSideBySide() throws Exception {
+        rosterRow(VICTIM_ID, null);
+        signup(VICTIM_ID, "attacker@example.com", "Attack123!").andExpect(status().isAccepted());
+        confirm(VICTIM_ID, lastCode()).andExpect(jsonPath("$.awaitingApproval").value(true));
+        signup(VICTIM_ID, "victim@example.com", "Victim123!").andExpect(status().isAccepted());
+        confirm(VICTIM_ID, lastCode()).andExpect(jsonPath("$.awaitingApproval").value(true));
+
+        // Each learns that it waits only with its own password.
+        login(VICTIM_ID, "Attack123!").andExpect(status().isForbidden());
+        login(VICTIM_ID, "Victim123!").andExpect(status().isForbidden());
+        login("victim@example.com", "Victim123!").andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/admin/pending-signups").cookie(adminCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].email").value("attacker@example.com"))
+                .andExpect(jsonPath("$[0].awaitingApproval").value(true))
+                .andExpect(jsonPath("$[1].email").value("victim@example.com"))
+                .andExpect(jsonPath("$[1].awaitingApproval").value(true));
+
+        // At most three may wait for one row, so the list cannot be flooded.
+        signup(VICTIM_ID, "third@example.com", "Third1234!").andExpect(status().isAccepted());
+        confirm(VICTIM_ID, lastCode()).andExpect(jsonPath("$.awaitingApproval").value(true));
+        signup(VICTIM_ID, "fourth@example.com", "Fourth123!")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("이 학번으로 운영진 확인을 기다리는 가입 신청이 이미 3건")));
+
+        String victimId = pendingRepository.findAll().stream()
+                .filter(pending -> "victim@example.com".equals(pending.getEmail()))
+                .findFirst().orElseThrow().getId().toString();
+        mockMvc.perform(post("/api/admin/pending-signups/" + victimId + "/approve").cookie(adminCookie).header("Origin", ORIGIN))
+                .andExpect(status().isNoContent());
+
+        assertThat(memberRepository.findByStudentId(VICTIM_ID).orElseThrow().getEmail()).isEqualTo("victim@example.com");
+        assertThat(pendingRepository.findAll()).isEmpty();
+        verify(emailVerificationSender).sendExternalInvite(eq("attacker@example.com"), eq("[COM's] 가입 신청을 받지 않았습니다"), anyString());
+        verify(emailVerificationSender).sendExternalInvite(eq("third@example.com"), eq("[COM's] 가입 신청을 받지 않았습니다"), anyString());
+        login(VICTIM_ID, "Victim123!").andExpect(status().isOk());
+        login(VICTIM_ID, "Attack123!").andExpect(status().isUnauthorized());
     }
 
     @Test

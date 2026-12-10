@@ -15,9 +15,23 @@ import java.util.UUID;
 public interface PendingSignupRepository extends JpaRepository<PendingSignup, UUID> {
     Optional<PendingSignup> findByStudentId(String studentId);
 
+    /** The signup at the email-code step for this 학번 (at most one); verified ones waiting for the 회장 are not. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select pendingSignup from PendingSignup pendingSignup where pendingSignup.studentId = :studentId")
+    @Query("""
+            select pendingSignup from PendingSignup pendingSignup
+            where pendingSignup.studentId = :studentId and pendingSignup.approvalRequestedAt is null
+            """)
     Optional<PendingSignup> findByStudentIdForUpdate(@Param("studentId") String studentId);
+
+    @Query("""
+            select count(pendingSignup) from PendingSignup pendingSignup
+            where pendingSignup.eligibleMember.id = :eligibleMemberId
+              and pendingSignup.approvalRequestedAt is not null and pendingSignup.expiresAt >= :now
+            """)
+    long countWaitingFor(@Param("eligibleMemberId") long eligibleMemberId, @Param("now") LocalDateTime now);
+
+    @Query("select pendingSignup from PendingSignup pendingSignup where pendingSignup.eligibleMember.id = :eligibleMemberId")
+    List<PendingSignup> findAllForRosterRow(@Param("eligibleMemberId") long eligibleMemberId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select pendingSignup from PendingSignup pendingSignup where pendingSignup.id = :id")
@@ -26,7 +40,7 @@ public interface PendingSignupRepository extends JpaRepository<PendingSignup, UU
     @Query("""
             select pendingSignup from PendingSignup pendingSignup join fetch pendingSignup.eligibleMember
             where pendingSignup.expiresAt >= :now
-            order by pendingSignup.createdAt
+            order by pendingSignup.studentId, pendingSignup.createdAt
             """)
     List<PendingSignup> findLive(@Param("now") LocalDateTime now);
 

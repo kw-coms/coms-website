@@ -57,6 +57,9 @@ public class PendingSignupService {
     private static final java.time.Duration CONFIRM_CLIENT_WINDOW = java.time.Duration.ofMinutes(10);
     // How long a verified signup waits for the 회장 before the daily purge drops it.
     private static final int APPROVAL_WAIT_DAYS = 30;
+    // Verified applicants that may wait side by side for one roster row without an email, so a
+    // squatter cannot shut the real member out but cannot flood the 회장's list either.
+    static final int MAX_WAITING_PER_ROSTER_ROW = 3;
     private static final int MAX_SIGNUPS_PER_WINDOW = 30;
     private static final java.time.Duration SIGNUP_WINDOW = java.time.Duration.ofHours(1);
     private static final int MAX_SIGNUP_EMAIL_REQUESTS_PER_WINDOW = 20;
@@ -67,9 +70,9 @@ public class PendingSignupService {
             "이 학번으로 진행 중인 가입 신청이 있습니다. 처음 신청할 때 입력한 비밀번호로 다시 제출하거나, "
                     + "메일로 받은 인증코드를 입력해 주세요. 직접 신청한 적이 없거나 비밀번호가 기억나지 않으면 "
                     + "처음 신청한 때부터 1시간 뒤 다시 신청하거나, 운영진에게 신청을 지워 달라고 요청해 주세요.";
-    static final String SIGNUP_AWAITING_APPROVAL_IN_PROGRESS_MESSAGE =
-            "이 학번으로 이메일 인증을 마치고 운영진 확인을 기다리는 가입 신청이 있습니다. "
-                    + "고칠 내용이 있거나 직접 신청한 적이 없다면 운영진에게 연락해 주세요.";
+    static final String WAITING_FULL_MESSAGE =
+            "이 학번으로 운영진 확인을 기다리는 가입 신청이 이미 " + MAX_WAITING_PER_ROSTER_ROW + "건 있습니다. "
+                    + "직접 신청한 적이 없다면 운영진에게 연락해 주세요.";
     static final String CODE_LOCKED_MESSAGE =
             "인증코드를 여러 번 틀려 " + CODE_LOCK_MINUTES + "분 동안 새 코드를 보낼 수 없습니다. 잠시 후 다시 시도해 주세요.";
     static final String CODES_USED_UP_MESSAGE =
@@ -148,7 +151,13 @@ public class PendingSignupService {
                             prepared.eligibleMemberId(), request.email());
                     deleteExpiredPendingEmailConflicts(normalizedEmail, prepared.studentId());
                     requireEmailAvailableForStart(normalizedEmail, prepared.studentId());
+                    if (!toRosterEmail && pendingSignupRepository.countWaitingFor(prepared.eligibleMemberId(), now())
+                            >= MAX_WAITING_PER_ROSTER_ROW) {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, WAITING_FULL_MESSAGE);
+                    }
 
+                    // Only the email-code step is one per 학번; verified applicants waiting for the
+                    // 회장 do not block a new signup.
                     PendingSignup pending = pendingSignupRepository.findByStudentIdForUpdate(prepared.studentId())
                             .orElseGet(PendingSignup::new);
                     boolean fresh = pending.getId() == null || pending.getExpiresAt().isBefore(now());
@@ -165,9 +174,6 @@ public class PendingSignupService {
                         fresh = true;
                     }
                     if (!fresh) {
-                        if (pending.getApprovalRequestedAt() != null) {
-                            throw new ResponseStatusException(HttpStatus.CONFLICT, SIGNUP_AWAITING_APPROVAL_IN_PROGRESS_MESSAGE);
-                        }
                         requireNewCodeAllowed(pending);
                     }
                     String code = newSixDigitCode();
@@ -209,10 +215,6 @@ public class PendingSignupService {
             }
             if (pending.getExpiresAt().isBefore(now())) {
                 pendingSignupRepository.delete(pending);
-                return null;
-            }
-            // Its email is verified already; a new code would only re-run that step.
-            if (pending.getApprovalRequestedAt() != null) {
                 return null;
             }
             try {
@@ -281,7 +283,13 @@ public class PendingSignupService {
         requireMemberEmailAvailable(pending.getEmail());
         // The roster has no email to compare with, so a verified inbox proves nothing about who this
         // is: name and 학번 are known to classmates. No account until the 회장 approves.
+        // Several verified applicants may wait for one such row; the 회장 sees them side by side.
+        // rosterEmailMissing locks the roster row, so the cap holds against concurrent confirms.
         if (eligibleMemberService.rosterEmailMissing(pending.getEligibleMember().getId(), pending.getEmail())) {
+            if (pendingSignupRepository.countWaitingFor(pending.getEligibleMember().getId(), now())
+                    >= MAX_WAITING_PER_ROSTER_ROW) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, WAITING_FULL_MESSAGE);
+            }
             LocalDateTime now = now();
             pending.setApprovalRequestedAt(now);
             pending.setCodeExpiresAt(now.minusSeconds(1));
@@ -314,16 +322,26 @@ public class PendingSignupService {
                 .toList();
     }
 
-    /** 회장이 본인임을 확인했다: 계정을 만들고 신청자에게 알린다. 만든 계정의 학번을 돌려준다. */
+    /**
+     * 회장이 본인임을 확인했다: 계정을 만들고 신청자에게 알린다. 같은 명부 자리의 다른 신청은 거절된다.
+     * 만든 계정의 학번을 돌려준다.
+     */
     public String approve(UUID id) {
-        PendingSignup approved = transactionTemplate.execute(status -> {
+        List<PendingSignup> decided = transactionTemplate.execute(status -> {
             PendingSignup pending = awaitingApprovalForUpdate(id);
             createMember(pending);
-            return pending;
+            List<PendingSignup> others = pendingSignupRepository.findAllForRosterRow(pending.getEligibleMember().getId())
+                    .stream().filter(other -> !other.getId().equals(pending.getId())).toList();
+            pendingSignupRepository.deleteAll(others);
+            List<PendingSignup> result = new java.util.ArrayList<>(others);
+            result.addFirst(pending);
+            return result;
         });
+        PendingSignup approved = decided.getFirst();
         emailVerificationSender.sendExternalInvite(approved.getEmail(), "[COM's] 가입이 확인되었습니다",
                 approved.getName() + "님, 운영진이 명부를 확인해 가입을 승인했습니다.\n\n"
                         + "이제 가입할 때 쓴 학번이나 이메일과 비밀번호로 로그인할 수 있습니다.");
+        decided.stream().skip(1).forEach(this::mailRejection);
         return approved.getStudentId();
     }
 
@@ -339,23 +357,30 @@ public class PendingSignupService {
             pendingSignupRepository.delete(pending);
             return pending;
         });
+        mailRejection(rejected);
+        return rejected.getStudentId();
+    }
+
+    /** 이메일 인증 전인 신청은 그 이메일이 신청자 것인지 모르므로 보내지 않는다. */
+    private void mailRejection(PendingSignup rejected) {
         if (rejected.getApprovalRequestedAt() == null) {
-            return rejected.getStudentId();
+            return;
         }
         emailVerificationSender.sendExternalInvite(rejected.getEmail(), "[COM's] 가입 신청을 받지 않았습니다",
                 rejected.getName() + "님, 운영진이 명부와 가입 정보를 맞춰 보았지만 본인임을 확인하지 못해 "
                         + "이번 가입 신청을 받지 않았습니다.\n\n본인이 맞다면 운영진에게 연락해 주세요.");
-        return rejected.getStudentId();
     }
 
-    /** 로그인: 아직 계정이 없고 확인을 기다리는 신청이면 그 신청의 비밀번호 해시. */
+    /**
+     * 로그인: 아직 계정이 없고 확인을 기다리는 신청들의 비밀번호 해시. 학번 하나에 여러 신청이
+     * 기다릴 수 있다(최대 {@link #MAX_WAITING_PER_ROSTER_ROW}).
+     */
     @Transactional(readOnly = true)
-    public Optional<String> awaitingApprovalPasswordHash(String identifier) {
+    public List<String> awaitingApprovalPasswordHashes(String identifier) {
         if (identifier == null || identifier.isBlank()) {
-            return Optional.empty();
+            return List.of();
         }
-        return pendingSignupRepository.findAwaitingApprovalPasswordHashes(identifier, now())
-                .stream().findFirst();
+        return pendingSignupRepository.findAwaitingApprovalPasswordHashes(identifier, now());
     }
 
     private PendingSignup awaitingApprovalForUpdate(UUID id) {
@@ -435,7 +460,8 @@ public class PendingSignupService {
         requireMemberEmailAvailable(email);
         Long otherPending = entityManager.createQuery("""
                         select count(pending) from PendingSignup pending
-                        where lower(pending.email) = lower(:email) and pending.studentId <> :studentId
+                        where lower(pending.email) = lower(:email)
+                          and (pending.studentId <> :studentId or pending.approvalRequestedAt is not null)
                         """, Long.class)
                 .setParameter("email", email)
                 .setParameter("studentId", studentId)
@@ -449,7 +475,7 @@ public class PendingSignupService {
         entityManager.createQuery("""
                         delete from PendingSignup pending
                         where lower(pending.email) = lower(:email)
-                          and pending.studentId <> :studentId
+                          and (pending.studentId <> :studentId or pending.approvalRequestedAt is not null)
                           and pending.expiresAt < :now
                         """)
                 .setParameter("email", email)
