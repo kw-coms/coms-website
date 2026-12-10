@@ -300,6 +300,7 @@
 
 	& :is(.study-hub-head, .ex-head, .study-groups-head, .judge-catalog) { --rm-wall: var(--rm-art-study); }
 	& :is(.pj-head, .about-story__hero) { --rm-wall: var(--rm-art-members); }
+	& .ex-page :is(.ex-head, .pj-head) { --rm-wall: var(--rm-art-study); }
 	& .apps-directory { --rm-wall: var(--rm-art-tools); }
 
 	@media (min-width: 900px) {

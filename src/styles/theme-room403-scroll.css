@@ -7,9 +7,9 @@
 	& .rm-scroll {
 		--rm-acc: var(--app-accent, #ff8a2e);
 		--rm-acc-text: var(--app-accent-text, #ff8a2e);
-		--rm-ink: rgba(226, 229, 224, 0.62);
-		--rm-ink2: rgba(226, 229, 224, 0.3);
-		--rm-ink3: rgba(226, 229, 224, 0.13);
+		--rm-ink: rgba(226, 229, 224, 0.84);
+		--rm-ink2: rgba(226, 229, 224, 0.5);
+		--rm-ink3: rgba(226, 229, 224, 0.24);
 		--rm-wall: #14181a;
 		--rm-ceil: #0d1011;
 		--rm-floor: #0b0e0f;
@@ -22,7 +22,7 @@
 		--rm-sheet: #15191b;
 		--rm-sheet-edge: rgba(226, 229, 224, 0.2);
 		--rm-glass: #4a3319;
-		--rm-screenbg: #0d1113;
+		--rm-screenbg: #1a2226;
 		--rm-sw: 1.6;
 		background: var(--app-bg);
 		color: var(--app-text);
@@ -1122,9 +1122,9 @@
 		border: 0;
 		background: transparent;
 		color: #e8eae6;
-		--app-text: #e8eae6;
-		--app-muted: #c0c6c3;
-		--rm-acc-text: #ff9a4a;
+		--app-text: #f4f6f3;
+		--app-muted: #d6dbd8;
+		--rm-acc-text: #ffab66;
 		overflow: hidden;
 	}
 	& .rm-scroll[data-stage='on'] .rm-card__body { padding: 0.6rem 0.8rem; gap: 0.3rem; }
@@ -1152,9 +1152,13 @@
 	& .rm-scroll[data-stage='on'] .rm-tracks strong { font-size: 0.8125rem; }
 	& .rm-scroll[data-stage='on'] .rm-tracks .rm-label { font-size: 0.6875rem; }
 	& .rm-scroll[data-stage='on'] .rm-gl .rm-label { font-size: 0.75rem; }
-	& .rm-scroll[data-stage='on'] .rm-figures { grid-template-columns: repeat(4, 1fr); }
-	& .rm-scroll[data-stage='on'] .rm-figures a { padding: 0.6rem 0.9rem; }
-	& .rm-scroll[data-stage='on'] .rm-figures__n { font-size: 1.75rem; }
+	/* On the wall chart the four figures shrink to one small line of annotation. */
+	& .rm-scroll[data-stage='on'] .rm-figures { display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; margin-top: 0.7rem; padding: 0.5rem 0 0; border-top: 1px solid var(--app-hairline); }
+	& .rm-scroll[data-stage='on'] .rm-figures li { border: 0; }
+	& .rm-scroll[data-stage='on'] .rm-figures a { display: inline-flex; align-items: baseline; gap: 0.4rem; padding: 0; min-height: 32px; }
+	& .rm-scroll[data-stage='on'] .rm-figures__n { font-size: 1rem; }
+	& .rm-scroll[data-stage='on'] .rm-figures__label { font-size: 0.8125rem; }
+	& .rm-scroll[data-stage='on'] .rm-figures small { display: none; }
 
 	/* the sign-up sheet */
 	& .rm-scroll[data-stage='on'] .rm-st--join .rm-head h2 { font-size: 2rem; }

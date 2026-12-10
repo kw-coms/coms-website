@@ -14,10 +14,10 @@ export const segX = (seg: number, x: number) => LEAD + seg * SEG_W + x
 /** Where each light sits (segment-local x, y), and what kind it is. The canvas reads this to place its cones. */
 export type LampSpec = { seg: number; x: number; y: number; kind: 'cone' | 'glow'; w: number; len: number }
 export const LAMPS: LampSpec[] = [
-  { seg: 0, x: 130, y: 330, kind: 'glow', w: 1100, len: 520 },
+  { seg: 0, x: 130, y: 330, kind: 'glow', w: 1500, len: 700 },
   { seg: 1, x: 600, y: 134, kind: 'cone', w: 620, len: 700 },
   { seg: 2, x: 690, y: 250, kind: 'cone', w: 520, len: 620 },
-  { seg: 3, x: 610, y: 200, kind: 'glow', w: 1000, len: 520 },
+  { seg: 3, x: 610, y: 190, kind: 'glow', w: 1500, len: 760 },
   { seg: 4, x: 1140, y: 290, kind: 'cone', w: 900, len: 560 },
   { seg: 5, x: 1045, y: 250, kind: 'cone', w: 460, len: 600 },
   { seg: 6, x: 1000, y: 330, kind: 'glow', w: 560, len: 520 },
@@ -55,8 +55,8 @@ export const ROUTE: Waypoint[] = [
   { st: 1, cam: { x: segX(1, 605), y: 400, z: 1.32 }, ride: 1, hold: 0.45 },
   { st: 2, cam: { x: segX(2, 530), y: 380, z: 1.14 }, ride: 1, hold: 0.45 },
   { st: 3, cam: { x: segX(3, 600), y: 400, z: 1.2 }, ride: 1, hold: 0.45 },
-  { st: 4, cam: { x: segX(4, 640), y: 440, z: 1 }, ride: 1, hold: 0.15 },
-  { st: 4, cam: { x: segX(4, 700), y: 352, z: 1.36 }, ride: 0.6, hold: 1.1 },
+  { st: 4, cam: { x: segX(4, 640), y: 440, z: 1 }, ride: 1, hold: 0.3 },
+  { st: 4, cam: { x: segX(4, 700), y: 352, z: 1.36 }, ride: 0.35, hold: 0.5 },
   { st: 5, cam: { x: segX(5, 450), y: 430, z: 1.1 }, ride: 1.1, hold: 0.45 },
   { st: 6, cam: { x: segX(6, 780), y: 430, z: 1.14 }, ride: 1, hold: 0.6 },
 ]

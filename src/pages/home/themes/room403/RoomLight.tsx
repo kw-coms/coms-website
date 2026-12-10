@@ -78,7 +78,7 @@ export default function RoomLight({ view, calm, host, watch }: { view: React.Mut
         })
 
         if (v.dark) {
-          ctx.fillStyle = 'rgba(4,5,6,0.66)'
+          ctx.fillStyle = 'rgba(4,5,6,0.56)'
           ctx.fillRect(0, 0, w, h)
           ctx.globalCompositeOperation = 'destination-out'
           for (const L of lamps) {
