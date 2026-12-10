@@ -91,6 +91,8 @@ export default function AdminSignupApprovals() {
       </h3>
       <p className="mt-1 text-xs leading-5 text-[var(--theme-body-muted)]">
         명부에 이메일이 없어 학번과 이름만으로 맞춘 가입 신청입니다. 이메일 인증은 끝났지만, 다른 사람이 대신 신청했을 수 있어 승인 전에는 계정이 없습니다. 같은 학번으로 여러 명(최대 3명)이 기다릴 수 있고, 하나를 승인하면 나머지는 거절됩니다.
+        <br />
+        회원의 이메일을 명부에 넣어 두면, 그 회원은 승인 없이 그 이메일로 바로 가입할 수 있습니다.
       </p>
       {error && <p className="ui-error mt-2 text-sm">{error.message || '가입 신청을 불러오지 못했습니다.'}</p>}
       <ul className="mt-3 space-y-2">
