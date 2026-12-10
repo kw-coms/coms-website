@@ -97,7 +97,7 @@ export default function TerminalField({ calm }: { calm: boolean }) {
       const rows = Math.ceil(H / CH) + 1
       const baseDens = (phone ? 0.1 : 0.14) * cur.dens * (tier >= 2 ? 0.5 : 1)
       const step = tier >= 1 ? 2 : 1
-      const R = 150
+      const R = 120
       const R2 = R * R
       for (let n = bands.length - 1; n >= 0; n--) {
         const b = bands[n]
@@ -128,7 +128,7 @@ export default function TerminalField({ calm }: { calm: boolean }) {
           const phase = Math.floor(time * 0.35 + h * 24 + near * time * 6)
           const g = Math.floor(hash(i, abs, phase + 3) * GLYPHS.length)
           const tw = 0.5 + 0.5 * Math.sin(time * (0.5 + h * 1.6) + h * 60)
-          const a = (0.05 + 0.1 * tw) * cur.bright + near * 0.5 + bandBoost
+          const a = (0.05 + 0.1 * tw) * cur.bright + near * 0.26 + bandBoost
           ctx.globalAlpha = Math.min(0.85, a)
           ctx.drawImage(atlas, g * CW, 0, CW, CH, x, y, CW, CH)
         }
