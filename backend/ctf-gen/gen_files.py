@@ -5,7 +5,8 @@ The flags are never stored in the repo: pass each one in the environment when ru
   CTF_FLAG_PCAP='COMS{...}' CTF_FLAG_PNG=... CTF_FLAG_LOG=... CTF_FLAG_XOR=... python3 backend/ctf-gen/gen_files.py
 The PCAP, PNG and log are seeded, so the same flags give byte-identical files; the crypto key is random (see xor()). The script prints
 name/size/sha256 for each file to paste into the challenge JSON, then the digest of each flag
-(sha256 of "<challenge id>\\n<flag>", the way CtfService checks answers).
+(sha256 of "<challenge id>\\n<flag>", the way CtfService checks answers). Digests go into the server-only
+ctf-digests.json (docs/server-only-answers.md), never into the challenge JSON.
 Needs Pillow for the PNG.
 """
 import re, base64, hashlib, os, random, struct, sys
@@ -154,4 +155,4 @@ if __name__ == "__main__":
     write("crypto-short-key-xor", "ciphertext.hex", xor(flag("CTF_FLAG_XOR")))
     for challenge, env in [("forensics-pcap-notes", "CTF_FLAG_PCAP"), ("stego-red-lsb", "CTF_FLAG_PNG"),
                            ("logs-internal-export", "CTF_FLAG_LOG"), ("crypto-short-key-xor", "CTF_FLAG_XOR")]:
-        print(challenge, "answerDigest", hashlib.sha256(f"{challenge}\n{os.environ[env]}".encode()).hexdigest())
+        print(challenge, "digest (server-only file)", hashlib.sha256(f"{challenge}\n{os.environ[env]}".encode()).hexdigest())
