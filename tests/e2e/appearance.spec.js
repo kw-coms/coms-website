@@ -177,6 +177,7 @@ test.describe('desktop popover', () => {
     await compactPage.goto('/')
     await expect(compactPage.locator('.compact-home')).toBeVisible()
     await expect(compactPage.locator('.tm-scroll')).toHaveCount(0)
+    await compactPage.evaluate(() => localStorage.setItem('kwcoms-home-layout:v1', 'scenes'))
     await compactPage.close()
     const intro = opening.getByRole('button', { name: '동아리 소개', exact: true })
     await choose('레트로')
