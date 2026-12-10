@@ -347,3 +347,20 @@ test('with no public data there is no icon, window, task or sponsors line for th
   await expect(page.locator('.rs-tasks a[data-task]')).toHaveCount(6)
   await expect(page.locator('#rs-hist, #rs-photos, #rs-msg, [data-task="rs-hist"], [data-task="rs-photos"], [data-task="rs-msg"]')).toHaveCount(0)
 })
+
+test('on a phone the ask button sits above the taskbar, never on it', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const bar = page.locator('.rs-taskbar')
+  const ask = page.locator('.coms-ask-trigger')
+  await expect(bar).toBeVisible()
+  await expect(ask).toBeVisible()
+  await expect.poll(async () => {
+    const [a, b] = [await ask.boundingBox(), await bar.boundingBox()]
+    return Math.round(b.y - (a.y + a.height))
+  }).toBeGreaterThanOrEqual(4)
+  const size = await ask.boundingBox()
+  expect(Math.round(size.width)).toBe(44)
+  expect(Math.round(size.height)).toBe(44)
+})

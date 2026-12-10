@@ -680,9 +680,8 @@
 			justify-content: center;
 		}
 
-		/* the home's fixed 44px taskbar: the button sits one gap above it, never on its buttons */
+		/* the home's fixed taskbar is an ask obstacle (askObstacles.ts): the widget lifts the button above it and still follows the keyboard */
 		&:has(.rs-scroll) .coms-ask-trigger {
-			bottom: 60px !important;
 			z-index: 95;
 		}
 
