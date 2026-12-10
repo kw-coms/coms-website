@@ -128,7 +128,9 @@ class GroupRoomIntegrationTest {
         mvc.perform(get(messages(id)).cookie(cookie(LEADER))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.messages[0].authorProfileId").value(org.hamcrest.Matchers.matchesPattern(com.coms.backend.domain.ProfileIds.PATTERN))).andExpect(jsonPath("$.messages[0].authorGeneration").value("60"));
         mvc.perform(get("/api/study-groups/{id}/members", id).cookie(cookie(MEMBER))).andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.studentId=='" + LEADER + "')].generation").value("58"))
+                // a member who does not manage the group no longer gets another member's student id: find the leader by role
+                .andExpect(jsonPath("$[?(@.role=='LEADER')].generation").value("58"))
+                .andExpect(jsonPath("$[?(@.studentId=='" + LEADER + "')]").isEmpty())
                 .andExpect(jsonPath("$[?(@.studentId=='" + MEMBER + "')].generation").value("60"));
         mvc.perform(get("/api/study-groups/{id}", id).cookie(cookie(MEMBER))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.leaderGeneration").value("58"));
