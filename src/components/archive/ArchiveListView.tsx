@@ -1,4 +1,5 @@
 import { Download, RefreshCw, Search } from 'lucide-react'
+import { memberLabel } from '../../utils/memberProfile'
 import { ListSelect } from '../common/ListTools'
 import { downloadUrl } from '../../services/archiveApi'
 import { richBodyToPlainText } from '../richEditor/renderRichBody'
@@ -189,7 +190,7 @@ export function ArchiveListView({
                       </span>
                     )}
                     <span className="mt-3 block truncate text-xs font-semibold text-[var(--app-subtle)]">
-                      {file.uploaderName || file.uploadedBy || '-'} · {formatDate(file.uploadedAt)} · 조회 {file.viewCount ?? 0} · 추천 {file.upvotes ?? 0}
+                      {file.uploaderName ? memberLabel(file.uploaderName, file.uploaderGeneration) : file.uploadedBy || '-'} · {formatDate(file.uploadedAt)} · 조회 {file.viewCount ?? 0} · 추천 {file.upvotes ?? 0}
                     </span>
                   </button>
                   <div className="mt-3.5 flex justify-end border-t border-[var(--app-hairline)] pt-3.5">
@@ -256,7 +257,7 @@ export function ArchiveListView({
                         )}
                       </td>
                       <td {...clickableCell(open)} className="cursor-pointer px-4 py-4">{formatSize(archiveFileSize(file))}</td>
-                      <td {...clickableCell(open)} className="cursor-pointer px-4 py-4">{file.uploaderName || file.uploadedBy || '-'}</td>
+                      <td {...clickableCell(open)} className="cursor-pointer px-4 py-4">{file.uploaderName ? memberLabel(file.uploaderName, file.uploaderGeneration) : file.uploadedBy || '-'}</td>
                       <td {...clickableCell(open)} className="cursor-pointer px-4 py-4">
                         <span className="block">{formatDate(file.uploadedAt)}</span>
                         <span className="mt-0.5 block text-xs text-[var(--app-subtle)]">조회 {file.viewCount ?? 0} · 추천 {file.upvotes ?? 0}</span>

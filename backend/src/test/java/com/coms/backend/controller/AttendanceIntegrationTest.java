@@ -145,6 +145,7 @@ class AttendanceIntegrationTest {
         JsonNode members = objectMapper.readTree(summary.getResponse().getContentAsString(StandardCharsets.UTF_8)).get("members");
         assertThat(members.get(0).get("profileId").asText()).matches(com.coms.backend.domain.ProfileIds.PATTERN);
         assertThat(members.get(0).get("generation").asText()).isEqualTo("60");
+        assertThat(members.get(0).has("studentId")).isFalse();
         assertThat(members.get(2).get("profileId").asText()).matches(com.coms.backend.domain.ProfileIds.PATTERN).isNotEqualTo(members.get(0).get("profileId").asText());
     }
 
@@ -198,6 +199,7 @@ class AttendanceIntegrationTest {
         JsonNode body = objectMapper.readTree(detail.getResponse().getContentAsString(StandardCharsets.UTF_8));
         assertThat(body.get("attendees").get(0).get("profileId").asText()).matches(com.coms.backend.domain.ProfileIds.PATTERN);
         assertThat(body.get("attendees").get(0).get("generation").asText()).isEqualTo("60");
+        assertThat(body.get("attendees").get(0).has("studentId")).isFalse();
         assertThat(body.get("session").get("openedByProfileId").asText()).matches(com.coms.backend.domain.ProfileIds.PATTERN).isNotEqualTo(PRESIDENT);
     }
 

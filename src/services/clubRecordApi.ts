@@ -20,6 +20,7 @@ export interface RecordMember {
   /** Null for visitors and for people who are not club members. */
   studentId: string | null
   profileId: string | null
+  generation?: string | null
   name: string
 }
 

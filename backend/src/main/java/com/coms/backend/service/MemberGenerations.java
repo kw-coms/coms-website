@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 @Component
 public class MemberGenerations {
     /** What a name needs to be shown and linked: the public profile id and the 기수 (null when there is none). */
-    public record Person(String profileId, String generation) {}
+    public record Person(String profileId, String generation, String name) {}
 
     private final MemberRepository members;
 
@@ -37,6 +37,32 @@ public class MemberGenerations {
         return person == null ? null : person.profileId();
     }
 
+    /**
+     * The person to link for a name that was shown: only when the record points at a real member and the shown name
+     * is that member's own name (a typed-in label, an old snapshot or a withdrawn member stays plain text).
+     */
+    public static Person named(Person person, String shownName) {
+        return person != null && person.name() != null && person.name().equals(shownName) ? person : null;
+    }
+
+    /** The same lookup for records that hold the member's row id instead of the student id. */
+    public Map<Long, Person> ofIds(Collection<Long> memberIds) {
+        Set<Long> ids = memberIds.stream().filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<Long, Person> result = new HashMap<>();
+        if (ids.isEmpty()) {
+            return result;
+        }
+        for (Member member : members.findAllById(ids)) {
+            result.put(member.getId(), person(member));
+        }
+        return result;
+    }
+
+    private static Person person(Member member) {
+        return new Person(member.getProfileId(),
+                CommunityDisplayNames.generationNumber(member.getGeneration(), member.getStudentId()), member.getName());
+    }
+
     public Map<String, Person> of(Collection<String> studentIds) {
         Set<String> ids = studentIds.stream().filter(Objects::nonNull).collect(Collectors.toSet());
         Map<String, Person> result = new HashMap<>();
@@ -44,8 +70,7 @@ public class MemberGenerations {
             return result;
         }
         for (Member member : members.findByStudentIdIn(ids)) {
-            result.put(member.getStudentId(), new Person(member.getProfileId(),
-                    CommunityDisplayNames.generationNumber(member.getGeneration(), member.getStudentId())));
+            result.put(member.getStudentId(), person(member));
         }
         return result;
     }

@@ -173,6 +173,9 @@ class GatheringIntegrationTest {
         assertThat(json(created).get("gathering").get("creatorGeneration").asText()).isEqualTo("60");
         assertThat(json(asHost).get("participants").get(0).get("profileId").asText()).matches(com.coms.backend.domain.ProfileIds.PATTERN);
         assertThat(json(asHost).get("participants").get(0).get("generation").asText()).isEqualTo("60");
+        // the member-only responses never carry a student id
+        assertThat(json(asHost).get("participants").get(0).has("studentId")).isFalse();
+        assertThat(json(created).get("gathering").has("creatorStudentId")).isFalse();
     }
 
     @Test

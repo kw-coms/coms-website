@@ -30,7 +30,8 @@ public final class ClubRecordDtos {
      * {@code profileId} (the profile link) is null for visitors: only signed-in members get it. {@code studentId} is
      * only for the people who may edit the record (staff and the submitter), whose form needs it.
      */
-    public record Member(String studentId, String name, String profileId) {
+    public record Member(String studentId, String name, String profileId,
+                         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String generation) {
     }
 
     public record Item(Long id, String title, String category, LocalDate awardedOn, String award, String medal,

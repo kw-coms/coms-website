@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import MemberLink from '../../components/MemberLink'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import ErrorState from '../../components/common/ErrorState'
 import { confirmDialog } from '../../components/common/ConfirmDialog'
@@ -155,7 +156,7 @@ function ManagerLoans({ onChanged, fail }: { onChanged: () => void; fail: (err: 
       <ul className="mt-2 grid gap-2">
         {open.map((loan) => (
           <li key={loan.id} className="bk-line">
-            <span>{loan.memberName ?? '회원'} · {loan.equipmentName} · {loan.startDate} ~ {loan.dueDate} · <b className={loan.overdue ? 'bk-late' : ''}>{statusText(loan)}</b>{loan.note ? ` · ${loan.note}` : ''}</span>
+            <span>{loan.memberName ? <MemberLink profileId={loan.memberProfileId} name={loan.memberName} generation={loan.memberGeneration} dense /> : '회원'} · {loan.equipmentName} · {loan.startDate} ~ {loan.dueDate} · <b className={loan.overdue ? 'bk-late' : ''}>{statusText(loan)}</b>{loan.note ? ` · ${loan.note}` : ''}</span>
             <span className="flex gap-2">
               {loan.status === 'REQUESTED' && <>
                 <button type="button" className="apple-action min-h-11 px-3 text-sm" onClick={() => decide.mutate({ id: loan.id, action: 'approve' })}>승인 {loan.memberName}</button>

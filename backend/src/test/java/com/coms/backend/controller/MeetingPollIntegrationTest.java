@@ -131,6 +131,9 @@ class MeetingPollIntegrationTest {
                 .andExpect(jsonPath("$.poll.creatorGeneration").value("60"))
                 .andExpect(jsonPath("$.participants[0].profileId").value(org.hamcrest.Matchers.matchesPattern(com.coms.backend.domain.ProfileIds.PATTERN)))
                 .andExpect(jsonPath("$.participants[0].generation").value("60"));
+        mockMvc.perform(get("/api/meeting-polls/{id}", id).cookie(otherCookie))
+                .andExpect(jsonPath("$.participants[0].studentId").doesNotExist())
+                .andExpect(jsonPath("$.poll.creatorStudentId").doesNotExist());
         mockMvc.perform(get("/api/meeting-polls/{id}", id)).andExpect(status().isUnauthorized());
 
         // Answering again replaces the earlier answer instead of adding a second one.

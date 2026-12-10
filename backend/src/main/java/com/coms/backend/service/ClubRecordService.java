@@ -370,7 +370,8 @@ public class ClubRecordService {
             List<ClubRecordDtos.Member> team = byRecord.getOrDefault(r.getId(), List.of()).stream().map(m -> {
                 Member person = m.getMemberId() == null ? null : linked.get(m.getMemberId());
                 return new ClubRecordDtos.Member(sees && person != null ? person.getStudentId() : null, m.getDisplayName(),
-                        person == null ? null : person.getProfileId());
+                        person == null ? null : person.getProfileId(),
+                        person == null ? null : CommunityDisplayNames.generationNumber(person.getGeneration(), person.getStudentId()));
             }).toList();
             return new ClubRecordDtos.Item(r.getId(), r.getTitle(), r.getCategory().name(), r.getAwardedOn(), r.getAward(),
                     r.getMedal().name(), r.getTeamName(), r.getLinkUrl(), r.getPhotoName() != null,

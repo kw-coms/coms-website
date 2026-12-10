@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import MemberLink from '../../components/MemberLink'
 import { useQueryClient } from '@tanstack/react-query'
 import { Download, ThumbsUp, X } from 'lucide-react'
 import { confirmDialog } from '../../components/common/ConfirmDialog'
@@ -122,7 +123,7 @@ function ActivityDetailModal({
               {categoryLabel(activity.category, activity.categoryName)} · {formatActivityDate(activity.eventDate)}
             </p>
             <h3 id="activity-detail-title">{activity.title}</h3>
-            <p>{activity.createdByName || 'COM\'s'} 작성</p>
+            <p>{activity.createdByName ? <MemberLink profileId={activity.createdByProfileId} name={activity.createdByName} generation={activity.createdByGeneration} /> : 'COM\'s'} 작성</p>
           </div>
           <button type="button" className="activity-detail-close" onClick={onClose} aria-label="활동 기록 닫기">
             <X size={18} aria-hidden="true" />

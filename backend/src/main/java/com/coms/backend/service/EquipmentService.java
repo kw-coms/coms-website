@@ -287,7 +287,9 @@ public class EquipmentService {
         boolean overdue = l.getStatus() == EquipmentLoan.Status.APPROVED && l.getDueDate().isBefore(today());
         return new BookingDto.Loan(l.getId(), l.getEquipmentId(), e == null ? "" : e.getName(),
                 manager ? (l.getMemberId() == null ? "탈퇴 회원 · 미반납" : who != null && who.getName() != null ? who.getName() : "회원") : null,
-                l.getStartDate(), l.getDueDate(), l.getNote(), l.getStatus().name(), overdue, l.getRequestedAt(), l.getMemberId() != null && l.getMemberId().equals(viewerId));
+                l.getStartDate(), l.getDueDate(), l.getNote(), l.getStatus().name(), overdue, l.getRequestedAt(), l.getMemberId() != null && l.getMemberId().equals(viewerId),
+                manager && who != null ? who.getProfileId() : null,
+                manager && who != null ? CommunityDisplayNames.generationNumber(who.getGeneration(), who.getStudentId()) : null);
     }
 
     private Equipment lock(Long id) {

@@ -1,5 +1,6 @@
 package com.coms.backend.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -32,7 +33,9 @@ public record ClubActivityResponse(
         boolean showOnTimeline,
         String timelineTerm,
         String dateLabel,
-        String memberFacts
+        String memberFacts,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String createdByProfileId,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String createdByGeneration
 ) {
     public record MediaInfo(Long id, String url, String originalName) {}
 
@@ -43,6 +46,6 @@ public record ClubActivityResponse(
                                 long viewCount, long upvotes, int myVote, LocalDateTime createdAt, LocalDateTime updatedAt) {
         this(id, kind, category, categoryName, title, description, eventDate, endDate, startTime,
                 endTime, colorHex, imageUrl, imageOriginalName, imageInfos, fileInfos, createdByName,
-                viewCount, upvotes, myVote, createdAt, updatedAt, null, null, false, null, null, null);
+                viewCount, upvotes, myVote, createdAt, updatedAt, null, null, false, null, null, null, null, null);
     }
 }

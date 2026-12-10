@@ -368,7 +368,8 @@ public class ArchiveService {
                         && (studySessionId == null || studySessionId.equals(file.getStudySessionId()))).toList();
         Map<Long, VoteSummary> stats = voteStats(files);
         Map<Long, List<ArchiveAttachment>> attachments = attachmentsFor(files);
-        return files.stream().map(file -> toResponse(file, stats, studentId, attachments.get(file.getId()))).toList();
+        Map<String, Member> uploaders = studentId == null ? Map.of() : uploadersOf(files);
+        return files.stream().map(file -> toResponse(file, stats, studentId, attachments.get(file.getId()), uploaders)).toList();
     }
 
     /**
@@ -381,7 +382,8 @@ public class ArchiveService {
         List<ArchiveFile> files = repo.findVisible(studentId(viewer), officer(viewer), admin(viewer), activityWriter(viewer), PageRequest.of(0, limit));
         Map<Long, VoteSummary> stats = voteStats(files);
         Map<Long, List<ArchiveAttachment>> attachments = attachmentsFor(files);
-        return files.stream().map(file -> toResponse(file, stats, studentId, attachments.get(file.getId()))).toList();
+        Map<String, Member> uploaders = studentId == null ? Map.of() : uploadersOf(files);
+        return files.stream().map(file -> toResponse(file, stats, studentId, attachments.get(file.getId()), uploaders)).toList();
     }
 
     @Transactional(readOnly = true)
@@ -583,8 +585,21 @@ public class ArchiveService {
         return toResponse(file, voteStats, studentId, attachmentsFor(file));
     }
 
+    private Map<String, Member> uploadersOf(List<ArchiveFile> files) {
+        return memberRepository.findByStudentIdIn(files.stream().map(ArchiveFile::getUploadedBy).filter(Objects::nonNull).distinct().toList())
+                .stream().collect(Collectors.toMap(Member::getStudentId, java.util.function.Function.identity()));
+    }
+
     private ArchiveFileResponse toResponse(ArchiveFile file, Map<Long, VoteSummary> voteStats, String studentId,
                                            List<ArchiveAttachment> attachments) {
+        return toResponse(file, voteStats, studentId, attachments, studentId == null ? Map.of() : uploadersOf(List.of(file)));
+    }
+
+    private ArchiveFileResponse toResponse(ArchiveFile file, Map<Long, VoteSummary> voteStats, String studentId,
+                                           List<ArchiveAttachment> attachments, Map<String, Member> uploaders) {
+        // Signed-in viewers get a profile link only while the shown name is still the uploader's own name (an edited label stays plain).
+        Member uploader = uploaders.get(file.getUploadedBy());
+        boolean link = uploader != null && uploader.getName() != null && uploader.getName().equals(file.getUploaderName());
         VoteSummary votes = voteStats.getOrDefault(file.getId(), VoteSummary.EMPTY);
         List<ArchiveAttachmentResponse> attachmentResponses = attachments == null || attachments.isEmpty()
                 ? List.of(new ArchiveAttachmentResponse(null, file.getOriginalName(), file.getMimeType(),
@@ -611,7 +626,9 @@ public class ArchiveService {
                 votes.myVote(studentId),
                 file.getUploadedAt(),
                 contentVersion(file.getStoredName()),
-                attachmentResponses
+                attachmentResponses,
+                link ? uploader.getProfileId() : null,
+                link ? CommunityDisplayNames.generationNumber(uploader.getGeneration(), uploader.getStudentId()) : null
         );
     }
 

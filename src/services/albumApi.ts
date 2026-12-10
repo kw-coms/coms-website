@@ -21,6 +21,8 @@ export interface AlbumPhoto {
   id: number
   /** Null for visitors: guests see the photos but not who took them. */
   uploaderName: string | null
+  uploaderProfileId?: string | null
+  uploaderGeneration?: string | null
   createdAt: string
   width: number
   height: number

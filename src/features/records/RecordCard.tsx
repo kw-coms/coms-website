@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import MemberLink from '../../components/MemberLink'
 import { ExternalLink } from 'lucide-react'
 import { RECORD_CATEGORIES, recordPhotoUrl, type ClubRecord } from '../../services/clubRecordApi'
 import { memberProfilePath } from '../../utils/memberProfile'
@@ -42,7 +43,7 @@ export default function RecordCard({ record, showStatus = false, children }: { r
           <ul className="record-members" aria-label="팀원">
             {record.members.map((member, index) => (
               <li key={`${member.name}-${index}`}>
-                {member.profileId ? <Link to={memberProfilePath(member.profileId)}>{member.name}</Link> : member.name}
+                <MemberLink profileId={member.profileId} name={member.name} generation={member.generation} />
               </li>
             ))}
           </ul>
