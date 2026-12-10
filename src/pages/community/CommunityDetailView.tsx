@@ -181,7 +181,7 @@ export default function CommunityDetailView({
           </div>
         </SkeletonGroup>
       ) : (
-        <article className="m-0 overflow-hidden bg-[var(--app-surface)] sm:m-5 sm:rounded-lg sm:border sm:border-[var(--app-hairline)]">
+        <article className="post-article m-0 overflow-hidden bg-[var(--app-surface)] sm:m-5 sm:rounded-lg sm:border sm:border-[var(--app-hairline)]">
           <div className="border-b border-[var(--app-hairline)] px-4 py-4 sm:px-5">
             <div className="mb-2 flex flex-wrap items-center gap-2 text-xs font-black text-[var(--app-accent-text)]">
               {currentPost.pinned && <Chip variant="pinned">고정</Chip>}
