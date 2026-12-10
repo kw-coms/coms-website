@@ -2347,6 +2347,105 @@
 			z-index: 6;
 		}
 	}
+
+	/* --- monitor follows the session: one compact wc -l line, the big numbers only on now.txt --- */
+	& .tm-scroll[data-pin]:not([data-step='1']) .tm-figs--mon {
+		display: flex;
+		flex: none;
+		flex-wrap: wrap;
+		align-content: flex-start;
+		grid-auto-rows: auto;
+		gap: 0.1rem 0.9rem;
+		padding: 0 1rem 0.7rem;
+	}
+
+	& .tm-scroll[data-pin]:not([data-step='1']) .tm-figs--mon li {
+		min-width: 0;
+		min-height: 0;
+		height: auto;
+	}
+
+	& .tm-scroll[data-pin]:not([data-step='1']) .tm-figs--mon a {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.35rem;
+		padding: 0;
+		border: 0;
+	}
+
+	& .tm-scroll[data-pin]:not([data-step='1']) .tm-figs--mon .tm-figs__n {
+		font-size: 1rem;
+	}
+
+	& .tm-scroll[data-pin]:not([data-step='1']) .tm-figs--mon .tm-figs__label {
+		font-size: 0.75rem;
+		font-weight: 500;
+		color: var(--tm-dim);
+	}
+
+	& .tm-scroll[data-pin]:not([data-step='1']) .tm-figs--mon small {
+		display: none;
+	}
+
+	& .tm-mon__facts code {
+		font-family: inherit;
+		color: var(--app-accent-text);
+	}
+
+	/* --- ./judge takes the main pane: the monitor steps aside, code and results get bigger --- */
+	& .tm-scroll[data-pin][data-step='3'] .tm-win {
+		grid-template-columns: 14.5rem minmax(0, 1fr);
+		grid-template-areas: 'tree main' 'bar bar';
+	}
+
+	& .tm-scroll[data-pin][data-step='3'] .tm-mon {
+		display: none;
+	}
+
+	& .tm-scroll[data-pin] .tm-judge :is(.lj-gut, .lj-src, .lj-hl, .tm-judge__code) {
+		font-size: 15px;
+		line-height: 25px;
+	}
+
+	& .tm-scroll[data-pin] .tm-judge__head,
+	& .tm-scroll[data-pin] .tm-judge__sum {
+		font-size: 0.8125rem;
+	}
+
+	& .tm-scroll[data-pin] .tm-case {
+		font-size: 0.9375rem;
+	}
+
+	& .tm-scroll[data-pin] .tm-judge__verdict {
+		font-size: 1rem;
+	}
+
+	& .tm-scroll[data-pin] .tm-judge__verdict[data-v='ac'] {
+		font-size: 1.5rem;
+	}
+
+	/* --- now.txt: the three cards carry the same weight --- */
+	& .tm-now {
+		grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+	}
+
+	& .tm-card {
+		border-color: var(--tm-edge);
+	}
+
+	& .tm-card--lead .tm-big {
+		font-size: clamp(1.9rem, 1.2rem + 2vw, 2.9rem);
+	}
+
+	& :is(.tm-card--work .tm-big--s, .tm-card--recruit .tm-mid) {
+		font-size: clamp(1.6rem, 1.1rem + 1.2vw, 2.2rem);
+		color: var(--tm-ink);
+	}
+
+	& .tm-card:not(.tm-card--lead) small {
+		color: var(--tm-ink);
+		opacity: 0.85;
+	}
 }
 
 @keyframes tm-boot {
@@ -2385,4 +2484,5 @@
 	14% { opacity: 1; }
 	24% { opacity: 0.55; }
 	36%, 100% { opacity: 1; }
+
 }

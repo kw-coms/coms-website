@@ -42,6 +42,9 @@ const STEPS = [
 ] as const
 const [INTRO, NOW, CLUB, TRY, LEARN, JOIN] = [0, 1, 2, 3, 4, 5]
 const N = STEPS.length
+// What the monitor shows for the current step: the open file and the command that continues the session.
+const MON_FILE = ['motd', 'now.txt', 'activities/  apps/', 'judge', 'study/', 'join']
+const MON_NEXT = ['cat now.txt', 'ls activities', './judge', 'tree study', './join', 'help']
 
 // The "filesystem": what the tree shows and what `ls` prints. `step` is where opening it takes the session.
 const FILES = [
@@ -623,10 +626,12 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
               <p className="tm-mon__cmd" aria-hidden="true">$ wc -l problems ctf study apps</p>
               {figureList('mon')}
               <dl className="tm-mon__facts">
-                <div><dt>모집</dt><dd>{cohortState}</dd></div>
-                {nextText && <div><dt>다음</dt><dd>{nextText}</dd></div>}
-                {latestNotice && <div><dt>최근 공지</dt><dd>{shortDate(latestNotice.createdAt)} {latestNotice.title}</dd></div>}
-                <div><dt>채점기</dt><dd className="tm-mon__judge" data-j={judge}>{judge === 'idle' ? '대기' : judge === 'run' ? '채점 중' : judge === 'ok' ? 'AC' : 'FAIL'}</dd></div>
+                <div><dt>파일</dt><dd><code>{MON_FILE[step]}</code></dd></div>
+                {[INTRO, NOW, CLUB, LEARN, JOIN].includes(step) && <div><dt>모집</dt><dd>{cohortState}</dd></div>}
+                {(step === NOW || step === JOIN) && nextText && <div><dt>다음</dt><dd>{nextText}</dd></div>}
+                {(step === NOW || step === CLUB) && latestNotice && <div><dt>최근 공지</dt><dd>{shortDate(latestNotice.createdAt)} {latestNotice.title}</dd></div>}
+                {(step === NOW || step === TRY || judge !== 'idle') && <div><dt>채점기</dt><dd className="tm-mon__judge" data-j={judge}>{judge === 'idle' ? '대기' : judge === 'run' ? '채점 중' : judge === 'ok' ? 'AC' : 'FAIL'}</dd></div>}
+                <div><dt>다음 명령</dt><dd><code>{MON_NEXT[step]}</code></dd></div>
               </dl>
               <ol className="tm-mon__steps" aria-hidden="true">
                 {STEPS.map((s, i) => <li key={s.id} data-on={i === step ? '' : undefined} data-done={i < step ? '' : undefined}><span>{i}</span>{s.label}</li>)}
