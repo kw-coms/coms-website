@@ -30,8 +30,11 @@ import java.util.List;
 public class ClubRecordController {
     private final ClubRecordService service;
 
-    public ClubRecordController(ClubRecordService service) {
+    private final com.coms.backend.service.MemberProfileService profiles;
+
+    public ClubRecordController(ClubRecordService service, com.coms.backend.service.MemberProfileService profiles) {
         this.service = service;
+        this.profiles = profiles;
     }
 
     @GetMapping
@@ -51,9 +54,11 @@ public class ClubRecordController {
     }
 
     /** Approved records of one member, for the profile page. */
-    @GetMapping("/member/{studentId}")
-    public List<ClubRecordDtos.Item> forMember(@PathVariable String studentId, Authentication authentication) {
-        return service.forMember(authentication, studentId);
+    @GetMapping("/member/{profileId}")
+    public List<ClubRecordDtos.Item> forMember(@PathVariable String profileId, Authentication authentication) {
+        // An unknown id answers like a member with no records, so the list says nothing about who exists.
+        String studentId = profiles.studentIdOf(profileId);
+        return studentId == null ? List.of() : service.forMember(authentication, studentId);
     }
 
     @PostMapping

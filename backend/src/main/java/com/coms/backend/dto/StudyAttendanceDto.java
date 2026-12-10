@@ -1,6 +1,7 @@
 package com.coms.backend.dto;
 
 import com.coms.backend.domain.AttendanceRecord;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -26,9 +27,13 @@ public final class StudyAttendanceDto {
                           Long attendanceSessionId, boolean attendanceOpen, String attendanceCode, long version) {}
     @Schema(name = "StudyAttendanceRosterRow")
     public record RosterRow(String studentId, String name, AttendanceRecord.Status status,
-                            AttendanceRecord.Source source, LocalDateTime checkedAt, boolean approvedMember) {}
+                            AttendanceRecord.Source source, LocalDateTime checkedAt, boolean approvedMember,
+                            @JsonInclude(JsonInclude.Include.NON_NULL) String generation,
+                            @JsonInclude(JsonInclude.Include.NON_NULL) String profileId) {}
     @Schema(name = "StudyAttendanceRoster")
     public record Roster(List<RosterRow> members) {}
     @Schema(name = "StudyAttendanceRate")
-    public record Rate(String studentId, String name, int attended, int eligible, double rate) {}
+    public record Rate(String studentId, String name, int attended, int eligible, double rate,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String generation,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String profileId) {}
 }

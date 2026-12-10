@@ -46,13 +46,13 @@ class DevProfileSchemaTest {
         members.saveAndFlush(member);
         Cookie cookie = new Cookie("token", tokens.generateToken(STUDENT, 0));
 
-        mvc.perform(get("/api/members/{id}/profile", STUDENT).cookie(cookie))
+        mvc.perform(get("/api/members/{id}/profile", members.findByStudentId(STUDENT).orElseThrow().getProfileId()).cookie(cookie))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.background.id").value("bg:plain"));
         mvc.perform(put("/api/members/me/rewards/equip").cookie(cookie).header("Origin", ORIGIN)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"featuredBadges\":[],\"background\":\"bg:dots\"}"))
                 .andExpect(status().isOk());
-        mvc.perform(get("/api/members/{id}/profile", STUDENT).cookie(cookie))
+        mvc.perform(get("/api/members/{id}/profile", members.findByStudentId(STUDENT).orElseThrow().getProfileId()).cookie(cookie))
                 .andExpect(jsonPath("$.background.id").value("bg:dots"));
     }
 }

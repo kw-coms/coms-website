@@ -1,6 +1,7 @@
 package com.coms.backend.service;
 
 import com.coms.backend.domain.Member;
+import com.coms.backend.domain.ProfileIds;
 import com.coms.backend.dto.MemberProfileDto.*;
 import com.coms.backend.dto.MemberRewardDto.Reward;
 import com.coms.backend.dto.StudyCourseProgressDto.CourseSummary;
@@ -90,6 +91,23 @@ public class MemberProfileService {
         this.catalog = catalog;
     }
 
+    /** The student id behind a public profile id; the controller turns the address into this before anything else. */
+    public String studentIdOf(String profileId) {
+        return ProfileIds.isValid(profileId) ? members.findByProfileId(profileId).map(Member::getStudentId).orElse(null) : null;
+    }
+
+    /** The student id behind a profile id taken from an address; 404 when no member has it. */
+    public String requireStudentId(String profileId) {
+        String studentId = studentIdOf(profileId);
+        if (studentId == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다.");
+        return studentId;
+    }
+
+    /** The public profile id of a student id (the old address form), null when no member has it. */
+    public String profileIdOf(String studentId) {
+        return members.findByStudentId(studentId).map(Member::getProfileId).orElse(null);
+    }
+
     /** Whether a member has this id: checked before the runner is asked about it, so a made-up id costs no runner call. */
     public boolean exists(String studentId) {
         return members.existsByStudentId(studentId);
@@ -123,10 +141,10 @@ public class MemberProfileService {
                 .map(r -> new Badge(r.id(), r.kind(), r.name(), r.artKey(), r.rarity(), r.imageUrl())).toList();
         String backgroundId = MemberRewardService.shown(all, "BACKGROUND").contains(row.background()) ? row.background() : MemberRewardService.DEFAULT_BACKGROUND;
         Reward background = all.stream().filter(r -> r.id().equals(backgroundId)).findFirst().orElseThrow();
-        return new Profile(target.getStudentId(), target.getName(), target.getGeneration(), owner,
+        return new Profile(target.getProfileId(), target.getName(), target.getGeneration(), owner,
                 row.headline(), row.bio(), interests, read(row.links(), LINKS),
                 COLORS.contains(row.color()) ? row.color() : DEFAULT_COLOR, featured, badges, ctf(records.solves()), study(records.courses()),
-                avatars.avatar(studentId), new Background(background.id(), background.artKey(), background.imageUrl()));
+                avatars.avatar(studentId, target.getProfileId()), new Background(background.id(), background.artKey(), background.imageUrl()));
     }
 
     /**

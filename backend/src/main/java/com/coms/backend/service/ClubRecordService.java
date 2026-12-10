@@ -360,16 +360,19 @@ public class ClubRecordService {
                 .collect(Collectors.groupingBy(ClubRecordMember::getRecordId, LinkedHashMap::new, Collectors.toList()));
         Set<Long> linkedIds = byRecord.values().stream().flatMap(Collection::stream)
                 .map(ClubRecordMember::getMemberId).filter(java.util.Objects::nonNull).collect(Collectors.toSet());
-        Map<Long, String> studentIds = new LinkedHashMap<>();
+        Map<Long, Member> linked = new LinkedHashMap<>();
         if (trusted(viewer) && !linkedIds.isEmpty()) {
-            members.findAllById(linkedIds).forEach(m -> studentIds.put(m.getId(), m.getStudentId()));
+            members.findAllById(linkedIds).forEach(m -> linked.put(m.getId(), m));
         }
         boolean staff = viewer != null && isStaff(viewer);
         return rows.stream().map(r -> {
-            List<ClubRecordDtos.Member> team = byRecord.getOrDefault(r.getId(), List.of()).stream()
-                    .map(m -> new ClubRecordDtos.Member(m.getMemberId() == null ? null : studentIds.get(m.getMemberId()), m.getDisplayName()))
-                    .toList();
             boolean sees = staff || (viewer != null && viewer.getId().equals(r.getSubmittedByMemberId()));
+            List<ClubRecordDtos.Member> team = byRecord.getOrDefault(r.getId(), List.of()).stream().map(m -> {
+                Member person = m.getMemberId() == null ? null : linked.get(m.getMemberId());
+                return new ClubRecordDtos.Member(sees && person != null ? person.getStudentId() : null, m.getDisplayName(),
+                        person == null ? null : person.getProfileId(),
+                        person == null ? null : CommunityDisplayNames.generationNumber(person.getGeneration(), person.getStudentId()));
+            }).toList();
             return new ClubRecordDtos.Item(r.getId(), r.getTitle(), r.getCategory().name(), r.getAwardedOn(), r.getAward(),
                     r.getMedal().name(), r.getTeamName(), r.getLinkUrl(), r.getPhotoName() != null,
                     r.getPhotoName() == null ? null : r.getUpdatedAt().atZone(SEOUL).toInstant().toEpochMilli(), team,

@@ -16,7 +16,7 @@ public final class MemberProfileDto {
      * {@code badges} are every badge the server finds the member has earned; {@code featuredBadges} is the subset
      * (at most three) the member chose to show, in their order.
      */
-    public record Profile(String studentId, String name, String generation, boolean mine,
+    public record Profile(String profileId, String name, String generation, boolean mine,
                           String headline, String bio, List<String> interests, List<Link> links, String color,
                           List<String> featuredBadges, List<Badge> badges, Ctf ctf, Study study,
                           Avatar avatar, Background background) {}

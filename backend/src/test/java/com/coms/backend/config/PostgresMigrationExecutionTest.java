@@ -145,7 +145,7 @@ class PostgresMigrationExecutionTest {
         assertThat(jdbc.queryForObject("SELECT kind FROM study_groups WHERE id = ?", String.class, groupId)).isEqualTo("STUDY");
         assertThat(jdbc.queryForObject("SELECT room_seq FROM study_groups WHERE id = ?", Long.class, groupId)).isZero();
         Long memberId = jdbc.queryForObject(
-                "INSERT INTO members (student_id, name, email, password, role) VALUES ('2025123456', '작성자', 'a@example.com', 'x', 'USER') RETURNING id", Long.class);
+                "INSERT INTO members (student_id, name, email, password, role, profile_id) VALUES ('2025123456', '작성자', 'a@example.com', 'x', 'USER', 'k7m2xq9p4d') RETURNING id", Long.class);
         jdbc.update("INSERT INTO group_notices (group_id, author_member_id, title, body) VALUES (?, ?, 't', 'b')", groupId, memberId);
         jdbc.update("INSERT INTO group_messages (group_id, author_member_id, body, changed_seq) VALUES (?, ?, 'hi', 1)", groupId, memberId);
         jdbc.update("INSERT INTO group_read_states (group_id, member_id, last_read_message_id) VALUES (?, ?, 1)", groupId, memberId);

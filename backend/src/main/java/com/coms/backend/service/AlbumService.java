@@ -146,7 +146,9 @@ public class AlbumService {
         if (more) {
             items = items.subList(0, PAGE_SIZE);
         }
-        List<AlbumDtos.Photo> rows = items.stream().map(p -> toPhoto(p, viewer)).toList();
+        Map<Long, Member> uploaders = viewer == null ? Map.of() : members.findAllById(items.stream().map(AlbumPhoto::getUploaderMemberId).distinct().toList()).stream()
+                .collect(java.util.stream.Collectors.toMap(Member::getId, java.util.function.Function.identity()));
+        List<AlbumDtos.Photo> rows = items.stream().map(p -> toPhoto(p, viewer, uploaders)).toList();
         Long next = more ? items.get(items.size() - 1).getId() : null;
         return new AlbumDtos.Detail(summaryOf(album), rows, canUpload(viewer), canManage(album, viewer), canModeratePhotos(album, viewer), next);
     }
@@ -290,7 +292,7 @@ public class AlbumService {
                         throw new java.io.UncheckedIOException(e);
                     }
                 });
-                uploaded.add(toPhoto(photo, uploader));
+                uploaded.add(toPhoto(photo, uploader, Map.of(uploader.getId(), uploader)));
             } catch (AlbumImageProcessor.BusyException e) {
                 // Nothing was stored yet: tell the client to retry the request as a whole. Otherwise
                 // keep what already went in and report this photo as one to send again.
@@ -528,10 +530,14 @@ public class AlbumService {
                 album.getCreatedAt(), album.getStudyGroupId(), groupName, album.getEventDate());
     }
 
-    /** Guests see the photos but not who took them. */
-    private static AlbumDtos.Photo toPhoto(AlbumPhoto photo, Member viewer) {
+    /** Guests see the photos but not who took them. The name links only while it is still the uploader's own name. */
+    private static AlbumDtos.Photo toPhoto(AlbumPhoto photo, Member viewer, Map<Long, Member> uploaders) {
+        Member who = viewer == null ? null : uploaders.get(photo.getUploaderMemberId());
+        boolean link = who != null && who.getName() != null && who.getName().equals(photo.getUploaderName());
         return new AlbumDtos.Photo(photo.getId(), viewer == null ? null : photo.getUploaderName(), photo.getCreatedAt(),
-                photo.getWidth(), photo.getHeight(), viewer != null && viewer.getId().equals(photo.getUploaderMemberId()));
+                photo.getWidth(), photo.getHeight(), viewer != null && viewer.getId().equals(photo.getUploaderMemberId()),
+                link ? who.getProfileId() : null,
+                link ? CommunityDisplayNames.generationNumber(who.getGeneration(), who.getStudentId()) : null);
     }
 
     private static String blankToNull(String value) {

@@ -102,7 +102,7 @@ export default function MobileNavMenu({ frequent, activePath, onGo, onLogout, on
                 <span>{user.name}</span>
                 <span className="ml-auto text-xs text-[var(--app-muted)]">계정 설정</span>
               </button>
-              <button type="button" onClick={() => onGo(memberProfilePath(user.studentId))} className="apple-mobile-menu-item">
+              <button type="button" onClick={() => onGo(memberProfilePath(user.profileId))} className="apple-mobile-menu-item">
                 <UserRound size={15} aria-hidden="true" />
                 <span>내 프로필</span>
               </button>

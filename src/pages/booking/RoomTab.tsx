@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import MemberLink from '../../components/MemberLink'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Clock } from 'lucide-react'
@@ -216,7 +217,7 @@ function PendingQueue({ onChanged, fail }: { onChanged: () => void; fail: (err: 
       <ul className="mt-2 grid gap-2">
         {list.map((b) => (
           <li key={b.id} className="bk-line">
-            <span>{b.name ?? '회원'}{b.groupName ? ` (${b.groupName})` : ''} · {b.startAt.slice(5, 10).replace('-', '/')} {timeOf(b.startAt)}~{timeOf(b.endAt)}{b.purpose ? ` · ${b.purpose}` : ''}</span>
+            <span>{b.name ? <MemberLink profileId={b.profileId} name={b.name} generation={b.generation} dense /> : '회원'}{b.groupName ? ` (${b.groupName})` : ''} · {b.startAt.slice(5, 10).replace('-', '/')} {timeOf(b.startAt)}~{timeOf(b.endAt)}{b.purpose ? ` · ${b.purpose}` : ''}</span>
             <span className="flex gap-2">
               <button type="button" className="apple-action min-h-11 px-3 text-sm" disabled={approve.isPending} onClick={() => approve.mutate(b.id)}>승인 {b.name} {slotName(b)}</button>
               <button type="button" className="apple-action-secondary min-h-11 px-3 text-sm" disabled={reject.isPending} onClick={() => askReject(b)}>거절 {b.name} {slotName(b)}</button>

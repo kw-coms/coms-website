@@ -16,8 +16,8 @@ export const queryKeys = {
   },
   members: {
     all: ['members'],
-    profile: (studentId) => [...queryKeys.members.all, 'profile', String(studentId)],
-    solves: (studentId) => [...queryKeys.members.all, 'solves', String(studentId)],
+    profile: (profileId) => [...queryKeys.members.all, 'profile', String(profileId)],
+    solves: (profileId) => [...queryKeys.members.all, 'solves', String(profileId)],
     rewards: (studentId) => [...queryKeys.members.all, 'rewards', String(studentId)],
   },
   permissions: {

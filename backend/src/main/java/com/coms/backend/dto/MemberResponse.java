@@ -13,6 +13,7 @@ public record MemberResponse(
         String aspiration,
         String interests,
         Long selectedFontId,
-        String selectedBuiltinFontKey
+        String selectedBuiltinFontKey,
+        String profileId
 ) {
 }

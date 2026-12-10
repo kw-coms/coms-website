@@ -29,7 +29,8 @@ public final class TeamProjectDto {
                                            LocalDateTime dueAt, boolean allDay, boolean submittable, int position) {}
 
     /** studentId 는 회장에게만 내려간다. */
-    public record TeamProjectMemberView(String studentId, String name, String generation) {}
+    public record TeamProjectMemberView(String studentId, String name, String generation,
+                                        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String profileId) {}
 
     public record TeamProjectTeamView(Long id, String name, String topic, String intro,
                                       List<TeamProjectMemberView> members) {}

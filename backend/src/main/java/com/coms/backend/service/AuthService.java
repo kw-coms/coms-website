@@ -260,7 +260,8 @@ public class AuthService implements UserDetailsService {
                 member.getAspiration(),
                 member.getInterests(),
                 member.getSelectedFontId(),
-                member.getSelectedBuiltinFontKey()
+                member.getSelectedBuiltinFontKey(),
+                member.getProfileId()
         );
     }
 
@@ -421,7 +422,8 @@ public class AuthService implements UserDetailsService {
                 aspiration,
                 interests,
                 selectedFontId,
-                selectedBuiltinFontKey
+                selectedBuiltinFontKey,
+                member.getProfileId()
         );
     }
 

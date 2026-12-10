@@ -303,7 +303,9 @@ class EquipmentLoanIntegrationTest extends StudyConcurrencyDatabase {
         assertThat(kept.getMemberId()).isNull();
         assertThat(service.list().get(0).freeNow()).isZero();
         mockMvc.perform(get("/api/equipment/loans").cookie(cookie(OFFICER))).andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].memberName").value("탈퇴 회원 · 미반납"));
+                .andExpect(jsonPath("$[0].memberName").value("탈퇴 회원 · 미반납"))
+                // a withdrawn borrower has no profile to open
+                .andExpect(jsonPath("$[0].memberProfileId").doesNotExist());
         decide(OFFICER, out, "return").andExpect(status().isOk());
         assertThat(service.list().get(0).freeNow()).isEqualTo(1);
     }

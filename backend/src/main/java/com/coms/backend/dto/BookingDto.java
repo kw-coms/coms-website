@@ -1,5 +1,6 @@
 package com.coms.backend.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -17,7 +18,14 @@ public final class BookingDto {
 
     /** {@code memberName} is filled for managers only. {@code overdue}: approved, past the due date, not returned. */
     public record Loan(Long id, Long equipmentId, String equipmentName, String memberName, LocalDate startDate, LocalDate dueDate,
-                       String note, String status, boolean overdue, LocalDateTime requestedAt, boolean mine) {}
+                       String note, String status, boolean overdue, LocalDateTime requestedAt, boolean mine,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String memberProfileId,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String memberGeneration) {
+        public Loan(Long id, Long equipmentId, String equipmentName, String memberName, LocalDate startDate, LocalDate dueDate,
+                    String note, String status, boolean overdue, LocalDateTime requestedAt, boolean mine) {
+            this(id, equipmentId, equipmentName, memberName, startDate, dueDate, note, status, overdue, requestedAt, mine, null, null);
+        }
+    }
 
     /** {@code groupId}: optional; the group's leader books the room for that group. */
     public record BookingRequest(LocalDateTime startAt, LocalDateTime endAt, String purpose, Long groupId) {
@@ -34,7 +42,20 @@ public final class BookingDto {
      * {@code groupId} and {@code groupName} are set on a booking made for a group, to whoever may see the name and to the group's members.
      */
     public record Booking(Long id, LocalDateTime startAt, LocalDateTime endAt, String name, String purpose, boolean mine,
-                          String status, String rejectReason, LocalDateTime requestedAt, Long groupId, String groupName) {}
+                          String status, String rejectReason, LocalDateTime requestedAt, Long groupId, String groupName,
+                          @JsonInclude(JsonInclude.Include.NON_NULL) String profileId,
+                          @JsonInclude(JsonInclude.Include.NON_NULL) String generation) {
+        public Booking(Long id, LocalDateTime startAt, LocalDateTime endAt, String name, String purpose, boolean mine,
+                       String status, String rejectReason, LocalDateTime requestedAt, Long groupId, String groupName) {
+            this(id, startAt, endAt, name, purpose, mine, status, rejectReason, requestedAt, groupId, groupName, null, null);
+        }
+
+        /** The same booking with the booker's profile id and 기수, so the shown name can link and read "60기 홍길동". */
+        public Booking linked(String profileId, String generation) {
+            return new Booking(id, startAt, endAt, name, purpose, mine, status, rejectReason, requestedAt, groupId, groupName,
+                    profileId, generation);
+        }
+    }
 
     /** A group the viewer leads and may book the room for. {@code kind}: STUDY or CLUB. */
     public record LedGroup(Long id, String name, String kind) {}

@@ -76,7 +76,7 @@ class NoticeServiceTest {
         assertThat(noticeService.list(null)).extracting("id").containsExactly(publicNotice.id());
         assertThat(noticeService.listPaged(null, 0, 10).total()).isEqualTo(1);
         assertThat(noticeService.list("2026123000")).hasSize(2);
-        assertThat(noticeService.getAndIncrementView(publicNotice.id(), null).authorStudentId()).isNull();
+        assertThat(noticeService.getAndIncrementView(publicNotice.id(), null).authorProfileId()).isNull();
         assertThatThrownBy(() -> noticeService.getAndIncrementView(privateNotice.id(), null))
                 .isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class,
                         ex -> assertThat(ex.getStatusCode().value()).isEqualTo(404));
@@ -261,12 +261,13 @@ class NoticeServiceTest {
 
         var overridden = noticeService.updateAuthor("2026123000", notice.id(), "  동아리 임원진  ", null);
         assertThat(overridden.author()).isEqualTo("동아리 임원진");
-        assertThat(overridden.authorStudentId()).isEqualTo("2026123000");
+        // a typed-in label never points at the member who first wrote the notice
+        assertThat(overridden.authorProfileId()).isNull();
 
         var updated = noticeService.update("2026123000", notice.id(),
                 new NoticeRequest("수정", "내용", null, false, "GENERAL", null, overridden.version()));
         assertThat(updated.author()).isEqualTo("동아리 임원진");
-        assertThat(updated.authorStudentId()).isEqualTo("2026123000");
+        assertThat(updated.authorProfileId()).isNull();
     }
 
     @Test
@@ -276,11 +277,33 @@ class NoticeServiceTest {
 
         var displayOnly = noticeService.updateAuthor("2026123000", notice.id(), "동아리 임원진", null);
         assertThat(displayOnly.author()).isEqualTo("동아리 임원진");
-        assertThat(displayOnly.authorStudentId()).isEqualTo("2026123000");
+        assertThat(displayOnly.authorProfileId()).isNull();
 
         var reassigned = noticeService.updateAuthor("2026123000", notice.id(), null, "2026000001");
         assertThat(reassigned.author()).isEqualTo("새작성자");
-        assertThat(reassigned.authorStudentId()).isEqualTo("2026000001");
+        assertThat(reassigned.authorProfileId()).isEqualTo(memberRepository.findByStudentId("2026000001").orElseThrow().getProfileId());
+    }
+
+    @Test
+    void aNamedAuthorOpensTheirProfileForMembersOnlyAndACustomLabelNeverDoes() {
+        Member writer = admin("2026123001", "홍길동");
+        writer.setGeneration("60");
+        memberRepository.save(writer);
+        var notice = noticeService.create("2026123001", new NoticeRequest("공지", "내용", null, false, null, true));
+
+        var forMember = noticeService.list("2026123000").stream().filter(item -> item.id().equals(notice.id())).findFirst().orElseThrow();
+        assertThat(forMember.authorProfileId()).matches(com.coms.backend.domain.ProfileIds.PATTERN).isNotEqualTo("2026123001");
+        assertThat(forMember.authorGeneration()).isEqualTo("60");
+        var forGuest = noticeService.list(null).stream().filter(item -> item.id().equals(notice.id())).findFirst().orElseThrow();
+        assertThat(forGuest.author()).isEqualTo("COM's 운영진");
+        assertThat(forGuest.authorProfileId()).isNull();
+        assertThat(forGuest.authorGeneration()).isNull();
+
+        // The president types a label over the author: the stale author id must not make the label a link.
+        var relabelled = noticeService.updateAuthor("2026123000", notice.id(), "동아리 임원진", null);
+        assertThat(relabelled.author()).isEqualTo("동아리 임원진");
+        assertThat(relabelled.authorProfileId()).isNull();
+        assertThat(relabelled.authorGeneration()).isNull();
     }
 
     @Test

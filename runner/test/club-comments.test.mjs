@@ -25,7 +25,7 @@ async function fixture(t, { clock = { value: 1000 } } = {}) {
 test('only solvers and admins see or post comments; the total stays public', async t => {
   const { comments, clock } = await fixture(t);
   const posted = await comments.handle(alice, { action: 'comment-post', problemNumber: 1001, content: '  정렬이 핵심\n두 번째 줄  ' }, { displayName: '앨리스' });
-  assert.deepEqual(posted, { id: posted.id, name: '앨리스', content: '정렬이 핵심\n두 번째 줄', at: 1000, mine: true });
+  assert.deepEqual(posted, { id: posted.id, name: '앨리스', content: '정렬이 핵심\n두 번째 줄', at: 1000, mine: true, profileId: null, generation: null });
   clock.value = 2000;
   await comments.handle(bob, { action: 'comment-post', problemNumber: 1001, content: '익명 후기' });
 
@@ -154,4 +154,20 @@ test('club action reaches the comment service, and answers 503 without one', asy
   const listed = await post(servers[0], { action: 'comment-list', problemNumber: 1001 });
   assert.equal(listed.status, 200);
   assert.deepEqual(listed.data, { canView: false, canPost: false, total: 0, comments: [] });
+});
+
+test('a comment carries its author\'s profile id and 기수 only when it carries a name', async t => {
+  const { comments } = await fixture(t);
+  const named = await comments.handle(alice, { action: 'comment-post', problemNumber: 1001, content: '이름 있음' }, { displayName: '앨리스', generation: '60', profileId: 'k7m2xq9p4d' });
+  assert.equal(named.profileId, 'k7m2xq9p4d');
+  assert.equal('studentId' in named, false);
+  assert.equal(named.generation, '60');
+  const anonymous = await comments.handle(bob, { action: 'comment-post', problemNumber: 1001, content: '이름 없음' }, { generation: '60', profileId: 'h3n8vw5r2c' });
+  assert.equal(anonymous.name, null);
+  assert.equal(anonymous.profileId, null);
+  assert.equal(anonymous.generation, null);
+  // A later visit with a name does not turn the nameless comment into an identified one.
+  await comments.remember(bob, '밥', '60', 'h3n8vw5r2c');
+  const listed = await comments.handle(alice, { action: 'comment-list', problemNumber: 1001 });
+  assert.equal(listed.comments.find(entry => entry.content === '이름 없음').profileId, null);
 });

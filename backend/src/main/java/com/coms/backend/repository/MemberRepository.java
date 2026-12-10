@@ -120,5 +120,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     long countByRole(Member.Role role);
     boolean existsByRole(Member.Role role);
     boolean existsByStudentId(String studentId);
+
+    Optional<Member> findByProfileId(String profileId);
     boolean existsByEmail(String email);
 }

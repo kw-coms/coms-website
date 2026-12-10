@@ -1,4 +1,5 @@
 import { Download, ThumbsUp, Trash2 } from 'lucide-react'
+import MemberLink from '../MemberLink'
 import { attachmentDownloadUrl, downloadUrl } from '../../services/archiveApi'
 import { renderRichBody } from '../richEditor/renderRichBody'
 import { ARCHIVE_VISIBILITY_LABELS, archiveAttachments, categoryLabel, formatDate, formatSize } from './archiveUtils'
@@ -32,7 +33,7 @@ export function ArchiveDetailView({
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[var(--app-subtle)]">
           <span className="rounded-full bg-[var(--app-accent-soft)] px-2.5 py-1 font-bold text-[var(--app-accent-text)]">{categoryLabel(detailFile.category || 'GENERAL')}</span>
           <span className="rounded-full bg-[var(--app-surface-soft)] px-2.5 py-1 font-bold">{ARCHIVE_VISIBILITY_LABELS[(detailFile.visibility || 'MEMBERS') as ArchiveVisibility]}</span>
-          <span>{detailFile.uploaderName || detailFile.uploadedBy || '-'} · {formatDate(detailFile.uploadedAt)}</span>
+          <span>{detailFile.uploaderName ? <MemberLink profileId={detailFile.uploaderProfileId} name={detailFile.uploaderName} generation={detailFile.uploaderGeneration} /> : detailFile.uploadedBy || '-'} · {formatDate(detailFile.uploadedAt)}</span>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--app-subtle)]">
           <span>조회 {detailFile.viewCount ?? 0}</span>

@@ -19,7 +19,8 @@ export type CtfSummary = {
   votedTier?: number
 }
 /** `solvedAt` is the server's local time (KST) without a zone, as the other club APIs send it. */
-export type CtfSolver = { name: string; solvedAt: string }
+/** `profileId` and `generation` turn the name into "60기 홍길동" linking to the profile; either may be missing. */
+export type CtfSolver = { name: string; solvedAt: string; profileId?: string | null; generation?: string | null }
 export type CtfDetail = {
   challenge: CtfSummary
   briefing: string
@@ -58,7 +59,7 @@ export const getCtfVote = (id: string, signal?: AbortSignal): Promise<CtfVote> =
 export const putCtfVote = (id: string, tier: number): Promise<CtfVote> =>
   request(`${base}/${encodeURIComponent(id)}/vote`, { method: 'PUT', body: JSON.stringify({ tier }) })
 
-export type CtfReviewList = { canView: boolean; canPost: boolean; total: number; comments: Array<{ id: string; name: string | null; content: string; at: number; mine: boolean }> }
+export type CtfReviewList = { canView: boolean; canPost: boolean; total: number; comments: Array<{ id: string; name: string | null; content: string; at: number; mine: boolean; profileId?: string | null; generation?: string | null }> }
 export const listCtfReviews = (id: string, signal?: AbortSignal): Promise<CtfReviewList> => request(`${base}/${encodeURIComponent(id)}/comments`, { signal })
 export const postCtfReview = (id: string, content: string): Promise<unknown> =>
   request(`${base}/${encodeURIComponent(id)}/comments`, { method: 'POST', body: JSON.stringify({ content }) })

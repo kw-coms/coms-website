@@ -271,7 +271,7 @@ export default function Community({ onBack }: { onBack: () => void }) {
       ? await promptDialog({ message: '삭제 사유를 입력하세요. 감사 로그에 기록됩니다.', defaultValue: '' })
       : ''
     if (reason === null) return
-    if (canModerateCommunity(permissions) && post.authorStudentId !== user.studentId && !reason.trim()) {
+    if (canModerateCommunity(permissions) && !post.mine && !reason.trim()) {
       showToast({ message: '관리자가 다른 회원의 글을 삭제하려면 삭제 사유가 필요합니다.', tone: 'error' })
       return
     }
@@ -324,12 +324,9 @@ export default function Community({ onBack }: { onBack: () => void }) {
     }
   }
 
-  // 신고는 로그인한 회원만, 자기 글은 제외. 익명 글은 authorStudentId가 서버에서
-  // 마스킹되어(CommunityService: `maskAnonymous ? null : …`) 작성자 판별이 불가능한데,
-  // 익명 게시판이야말로 신고가 필요한 곳이라 coms-member-app과 동일하게 노출한다.
-  const canReportCurrentPost = Boolean(
-    user?.studentId && currentPost && currentPost.authorStudentId !== user.studentId,
-  )
+  // 신고는 로그인한 회원만, 자기 글은 제외. 자기 글 여부는 서버가 계산한 mine으로 판별한다
+  // (익명 글은 작성자 번호가 내려오지 않는다).
+  const canReportCurrentPost = Boolean(user && currentPost && !currentPost.mine)
 
   const handleReport = async (reason, detail) => {
     await reportCommunityPost(currentPost.id, reason, detail)

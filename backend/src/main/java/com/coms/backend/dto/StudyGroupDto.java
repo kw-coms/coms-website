@@ -29,16 +29,19 @@ public final class StudyGroupDto {
     public record Card(Long id, String name, List<String> topicTags, String schedule, String leaderName,
                        StudyGroup.Status status, @JsonInclude(JsonInclude.Include.NON_NULL) Long interestCount,
                        StudyGroup.Kind kind, @JsonInclude(JsonInclude.Include.NON_NULL) Long unreadCount,
-                       StudyGroup.JoinMode joinMode, StudyInterest.Level level, boolean hidden) {}
+                       StudyGroup.JoinMode joinMode, StudyInterest.Level level, boolean hidden,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String leaderProfileId,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String leaderGeneration) {}
     @Schema(name = "StudyGroupMemberView")
     public record MemberView(String studentId, String name, StudyGroupMember.Role role,
-                             StudyGroupMember.Status status, LocalDateTime joinedAt) {}
+                             StudyGroupMember.Status status, LocalDateTime joinedAt,
+                             @JsonInclude(JsonInclude.Include.NON_NULL) String generation, String profileId) {}
     @Schema(name = "StudyInterestWrite")
     public record InterestWrite(List<String> slots, StudyInterest.Level level) {}
     @Schema(name = "StudyInterestOwn")
     public record InterestOwn(List<String> slots, StudyInterest.Level level) {}
     @Schema(name = "StudyInterestName")
-    public record InterestName(String studentId, String name) {}
+    public record InterestName(String profileId, String name, @JsonInclude(JsonInclude.Include.NON_NULL) String generation) {}
     @Schema(name = "StudyInterestSummary")
     public record InterestSummary(long total, Map<String, Long> slots,
                                   Map<String, Long> levels, List<InterestName> names) {}
@@ -53,7 +56,9 @@ public final class StudyGroupDto {
                        StudyGroup.Kind kind, Long unreadCount,
                        StudyGroup.JoinMode joinMode, List<String> scheduleDays, String startTime, String onlineUrl,
                        StudyInterest.Level level, String roadmapNodeId,
-                       @Schema(description = "Only for managers") String inviteCode, boolean hidden) {}
+                       @Schema(description = "Only for managers") String inviteCode, boolean hidden,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String leaderGeneration,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String leaderProfileId) {}
     @Schema(name = "StudyGroupJoinWrite")
     public record JoinWrite(@Size(max = 100) String invite) {}
     @Schema(name = "StudyGroupHiddenWrite")

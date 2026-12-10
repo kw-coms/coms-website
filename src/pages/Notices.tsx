@@ -43,6 +43,8 @@ import { confirmEditorLeave, useEditorDraft } from '../hooks/useEditorDraft'
 import { draftIsStale, draftRevision, draftStorageKey, readDraft } from '../utils/editorDraft'
 import { isNoticeUnread, loadNoticeReadState, markAllNoticesRead, markNoticeRead, saveNoticeReadState, visitList } from '../utils/noticeReads'
 import { memberSessionEpoch } from '../utils/memberSession'
+import { memberLabel } from '../utils/memberProfile'
+import MemberLink from '../components/MemberLink'
 import { fieldErrorProps } from '../utils/fieldError'
 
 function NewDot() {
@@ -583,7 +585,7 @@ function NoticeBoard() {
                       <span className="min-w-0">
                         <span className="flex items-center gap-1.5 text-xs font-black text-[var(--app-accent-text)]">{meta.featuredLabel}{notice.pinned && <Chip variant="pinned">고정</Chip>}</span>
                         <span className="mt-1 block line-clamp-2 text-sm font-black leading-5 text-[var(--app-text)] sm:text-[15px]">{notice.title}</span>
-                        <span className="mt-1 block truncate text-xs font-semibold text-[var(--app-subtle)]">{formatDate(notice.createdAt)} · {notice.author}</span>
+                        <span className="mt-1 block truncate text-xs font-semibold text-[var(--app-subtle)]">{formatDate(notice.createdAt)} · {memberLabel(notice.author, notice.authorGeneration)}</span>
                       </span>
                     </button>
                   )
@@ -716,7 +718,7 @@ function NoticeBoard() {
                         <span className="notice-mobile-title-frame">
                           <span className="line-clamp-2 text-[15px] font-bold leading-6 text-[var(--app-text)]">{notice.title}</span>
                         </span>
-                        <span className="mt-auto truncate text-xs font-semibold text-[var(--app-subtle)]">{notice.author}</span>
+                        <span className="mt-auto truncate text-xs font-semibold text-[var(--app-subtle)]">{memberLabel(notice.author, notice.authorGeneration)}</span>
                       </button>
                     )
                   })}
@@ -762,7 +764,7 @@ function NoticeBoard() {
                                 <span className="min-w-0 truncate">{notice.title}</span>
                               </span>
                             </td>
-                            <td className="cursor-pointer px-4 py-3.5 text-center text-xs">{notice.author}</td>
+                            <td className="cursor-pointer px-4 py-3.5 text-center text-xs">{memberLabel(notice.author, notice.authorGeneration)}</td>
                             <td className="cursor-pointer px-4 py-3.5 text-center text-xs text-[var(--app-subtle)]">{formatDate(notice.createdAt)}</td>
                           </tr>
                         )
@@ -853,7 +855,7 @@ function NoticeBoard() {
                 {selectedNotice.title}
               </h2>
               <p className="mt-3 text-xs text-[var(--app-subtle)]">
-                작성자 {selectedNotice.author} · {new Date(selectedNotice.createdAt).toLocaleString('ko-KR')}
+                작성자 <MemberLink profileId={selectedNotice.authorProfileId} name={selectedNotice.author} generation={selectedNotice.authorGeneration} /> · {new Date(selectedNotice.createdAt).toLocaleString('ko-KR')}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--app-subtle)]">
                 <span>조회 {selectedNotice.viewCount ?? 0}</span>

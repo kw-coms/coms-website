@@ -73,7 +73,7 @@ export default function RewardsPage() {
           <p className="mt-1 text-sm text-[var(--app-muted)]">활동하면 배지와 프로필 배경이 열려요. 대표 배지 {MAX_FEATURED}개와 배경 1개를 프로필에 걸 수 있어요.</p>
         </div>
         {user?.studentId && (
-          <Link to={memberProfilePath(user.studentId)} className="apple-action-secondary inline-flex h-9 items-center px-3.5 text-[13px]">내 프로필 보기</Link>
+          <Link to={memberProfilePath(user.profileId)} className="apple-action-secondary inline-flex h-9 items-center px-3.5 text-[13px]">내 프로필 보기</Link>
         )}
       </header>
 

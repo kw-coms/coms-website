@@ -271,14 +271,19 @@ public class GroupRoomService {
 
     private static NoticeView noticeView(GroupNotice n, Map<Long, Member> authors) {
         Member author = authors.get(n.getAuthorMemberId());
-        return new NoticeView(n.getId(), n.getTitle(), n.getBody(), n.isPinned(), author == null ? null : author.getStudentId(),
-                author == null ? "탈퇴한 회원" : author.getName(), n.getCreatedAt(), n.getUpdatedAt());
+        return new NoticeView(n.getId(), n.getTitle(), n.getBody(), n.isPinned(), author == null ? null : author.getProfileId(),
+                author == null ? "탈퇴한 회원" : author.getName(), n.getCreatedAt(), n.getUpdatedAt(), generationOf(author));
     }
 
     private static MessageView messageView(GroupMessage m, Map<Long, Member> authors) {
         boolean deleted = m.getDeletedAt() != null;
         Member author = deleted || m.getAuthorMemberId() == null ? null : authors.get(m.getAuthorMemberId());
-        return new MessageView(m.getId(), author == null ? null : author.getStudentId(),
-                deleted ? null : author == null ? "탈퇴한 회원" : author.getName(), deleted ? null : m.getBody(), deleted, m.getCreatedAt());
+        return new MessageView(m.getId(), author == null ? null : author.getProfileId(),
+                deleted ? null : author == null ? "탈퇴한 회원" : author.getName(), deleted ? null : m.getBody(), deleted, m.getCreatedAt(),
+                generationOf(author));
+    }
+
+    private static String generationOf(Member author) {
+        return author == null ? null : CommunityDisplayNames.generationNumber(author.getGeneration(), author.getStudentId());
     }
 }

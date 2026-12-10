@@ -72,6 +72,26 @@ class CtfRailIntegrationTest {
         mvc.perform(get("/api/ctf/challenges/{id}", ID).cookie(cookies[3])).andExpect(jsonPath("$.explanation").value("풀이 설명"));
     }
 
+    @Test void solversCarryTheProfileIdAndGenerationThatLetANameOpenTheProfile() throws Exception {
+        stub(false);
+        Cookie reader = member("2099000230", "읽는 회원");
+        Member stored = member("2099000231", "기수 있음", "60");
+        Member derived = member("2099000232", "기수 모름", null);
+        Member staff = member("staff-ctf-1", "운영진", null);
+        for (Member solver : List.of(stored, derived, staff))
+            jdbc.sql("INSERT INTO ctf_solves (student_id, challenge_id) VALUES (:s, :c)").param("s", solver.getStudentId()).param("c", ID).update();
+
+        mvc.perform(get("/api/ctf/challenges/{id}/solvers", ID).cookie(reader)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].profileId").value(org.hamcrest.Matchers.matchesPattern(com.coms.backend.domain.ProfileIds.PATTERN))).andExpect(jsonPath("$[0].studentId").doesNotExist()).andExpect(jsonPath("$[0].generation").value("60"))
+                // a stored generation wins; without one the student id's admission year gives it, like the community names
+                .andExpect(jsonPath("$[1].generation").value("133"))
+                // no stored generation and no admission year in the id: no generation field value, so the name stands alone
+                .andExpect(jsonPath("$[2].profileId").isNotEmpty()).andExpect(jsonPath("$[2].generation").doesNotExist());
+        mvc.perform(get("/api/ctf/challenges/{id}", ID).cookie(reader)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.firstBlood.profileId").value(org.hamcrest.Matchers.matchesPattern(com.coms.backend.domain.ProfileIds.PATTERN)))
+                .andExpect(jsonPath("$.recentSolvers[0].profileId").isNotEmpty());
+    }
+
     private void stub(boolean credited) {
         var source = new CtfCatalog.Source(ID, 3, "가상 기록", "WEB", "BEGINNER", 3, "요약", "설명", "힌트", "COMS{...}",
                 List.of(new CtfArtifact("a.txt", "x")), "0".repeat(64), List.of(),
@@ -82,14 +102,22 @@ class CtfRailIntegrationTest {
     }
 
     private Cookie member(String studentId, String name) {
+        return cookieFor(member(studentId, name, null));
+    }
+
+    private Cookie cookieFor(Member member) {
+        return new Cookie("token", tokens.generateToken(member.getStudentId(), 0));
+    }
+
+    private Member member(String studentId, String name, String generation) {
         Member member = new Member();
+        member.setGeneration(generation);
         member.setStudentId(studentId);
         member.setName(name);
         member.setEmail(studentId + "@example.invalid");
         member.setPassword("unused");
         member.setRole(Member.Role.USER);
         member.setEmailVerified(true);
-        members.saveAndFlush(member);
-        return new Cookie("token", tokens.generateToken(studentId, 0));
+        return members.saveAndFlush(member);
     }
 }

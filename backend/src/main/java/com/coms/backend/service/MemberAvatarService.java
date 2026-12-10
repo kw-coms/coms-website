@@ -1,5 +1,6 @@
 package com.coms.backend.service;
 
+import com.coms.backend.domain.Member;
 import com.coms.backend.domain.MemberAvatar;
 import com.coms.backend.dto.MemberProfileDto.Avatar;
 import com.coms.backend.repository.MemberAvatarRepository;
@@ -62,8 +63,8 @@ public class MemberAvatarService {
     }
 
     /** The photo's two addresses, versioned so a replaced photo is fetched again; null when the member has none. */
-    public Avatar avatar(String studentId) {
-        return avatars.findById(studentId).map(MemberAvatarService::urls).orElse(null);
+    public Avatar avatar(String studentId, String profileId) {
+        return avatars.findById(studentId).map(a -> urls(a, profileId)).orElse(null);
     }
 
     /**
@@ -76,7 +77,7 @@ public class MemberAvatarService {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "프로필 사진은 하루에 " + MAX_UPLOADS_PER_DAY + "번까지 바꿀 수 있습니다.");
         List<byte[]> squares = images.squares(file, MAX_BYTES, "프로필 사진은 5MB 이하만 올릴 수 있습니다.", SMALL, LARGE);
         return transaction.execute(status -> {
-            members.findWithLockByStudentId(studentId)
+            Member member = members.findWithLockByStudentId(studentId)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
             List<String> names = StoredFiles.store(storage, FILE_PREFIX, squares);
             MemberAvatar avatar = avatars.findById(studentId).orElse(null);
@@ -91,7 +92,7 @@ public class MemberAvatarService {
             // A new version every upload, even within the same second, so the browser never keeps the old photo.
             LocalDateTime now = LocalDateTime.now(clock);
             avatar.setUpdatedAt(avatar.getUpdatedAt() != null && !now.isAfter(avatar.getUpdatedAt()) ? avatar.getUpdatedAt().plusNanos(1_000_000) : now);
-            return urls(avatars.saveAndFlush(avatar));
+            return urls(avatars.saveAndFlush(avatar), member.getProfileId());
         });
     }
 
@@ -122,9 +123,8 @@ public class MemberAvatarService {
         return StoredFiles.sweepOrphans(storage, FILE_PREFIX, referenced);
     }
 
-    private static Avatar urls(MemberAvatar avatar) {
-        String base = "/api/members/" + java.net.URLEncoder.encode(avatar.getStudentId(), java.nio.charset.StandardCharsets.UTF_8)
-                + "/avatar?v=" + millis(avatar) + "&size=";
+    private static Avatar urls(MemberAvatar avatar, String profileId) {
+        String base = "/api/members/" + profileId + "/avatar?v=" + millis(avatar) + "&size=";
         return new Avatar(base + SMALL, base + LARGE);
     }
 

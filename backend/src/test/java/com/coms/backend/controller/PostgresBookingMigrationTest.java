@@ -29,7 +29,7 @@ class PostgresBookingMigrationTest {
 
         assertThatThrownBy(() -> jdbc.update("INSERT INTO equipment(name,quantity,created_at) VALUES ('음수',-1,now())")).hasMessageContaining("equipment_quantity_check");
         jdbc.update("INSERT INTO equipment(name,quantity,created_at) VALUES ('노트북',1,now())");
-        jdbc.update("INSERT INTO members(student_id,name,email,password,role,email_verified,created_at) VALUES ('2026000999','탈퇴예정','gone@example.com','x','USER',TRUE,now())");
+        jdbc.update("INSERT INTO members(student_id,name,email,password,role,email_verified,created_at,profile_id) VALUES ('2026000999','탈퇴예정','gone@example.com','x','USER',TRUE,now(),'t3st4bcdef')");
         Long memberId = jdbc.queryForObject("SELECT id FROM members WHERE student_id = '2026000999'", Long.class);
         Long equipmentId = jdbc.queryForObject("SELECT id FROM equipment WHERE name = '노트북'", Long.class);
 
@@ -58,7 +58,7 @@ class PostgresBookingMigrationTest {
         jdbc.update("DELETE FROM members WHERE id = ?", memberId);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM equipment_loans WHERE member_id IS NULL AND status = 'APPROVED'", Integer.class)).isEqualTo(1);
         // Deleting the officer who decided leaves the decision on record with no one attached.
-        jdbc.update("INSERT INTO members(student_id,name,email,password,role,email_verified,created_at) VALUES ('2026000997','결정자','dec@example.com','x','OFFICER',TRUE,now())");
+        jdbc.update("INSERT INTO members(student_id,name,email,password,role,email_verified,created_at,profile_id) VALUES ('2026000997','결정자','dec@example.com','x','OFFICER',TRUE,now(),'t3st4bcdeg')");
         Long officerId = jdbc.queryForObject("SELECT id FROM members WHERE student_id = '2026000997'", Long.class);
         Long ownerId = jdbc.queryForObject("SELECT id FROM members WHERE student_id = '2026000998'", Long.class);
         jdbc.update("INSERT INTO room_bookings(member_id,start_at,end_at,created_at,status,decided_by,decided_at) VALUES (?,TIMESTAMP '2030-02-01 10:00',TIMESTAMP '2030-02-01 11:00',now(),'APPROVED',?,now())", ownerId, officerId);

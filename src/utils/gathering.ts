@@ -9,6 +9,8 @@ export type Gathering = {
   title: string
   description?: string | null
   creatorName: string
+  creatorProfileId?: string | null
+  creatorGeneration?: string | null
   /** Opened by the member asking. */
   mine: boolean
   /** The member asking may close it, delete it and take names off it. */
@@ -32,6 +34,8 @@ export type GatheringParticipant = {
   /** Sent to whoever manages the gathering and to the member who wrote it. */
   note?: string | null
   signedUpAt: string
+  profileId?: string | null
+  generation?: string | null
 }
 
 export type GatheringDetail = { gathering: Gathering; participants: GatheringParticipant[] }

@@ -68,6 +68,7 @@ public class CommunityController {
     private final LinkPreviewService linkPreviewService;
     private final ClientIpResolver clientIpResolver;
     private final ShareLinkSigner shareLinkSigner;
+    private final com.coms.backend.service.MemberProfileService profiles;
     private final String publicBaseUrl;
 
     public CommunityController(CommunityService communityService,
@@ -75,12 +76,14 @@ public class CommunityController {
                                LinkPreviewService linkPreviewService,
                                ClientIpResolver clientIpResolver,
                                ShareLinkSigner shareLinkSigner,
+                               com.coms.backend.service.MemberProfileService profiles,
                                @Value("${app.public-base-url:}") String publicBaseUrl) {
         this.communityService = communityService;
         this.communityDeletionArchiveService = communityDeletionArchiveService;
         this.linkPreviewService = linkPreviewService;
         this.clientIpResolver = clientIpResolver;
         this.shareLinkSigner = shareLinkSigner;
+        this.profiles = profiles;
         this.publicBaseUrl = publicBaseUrl == null ? "" : publicBaseUrl.trim();
     }
 
@@ -118,12 +121,12 @@ public class CommunityController {
         return ListPagination.paginate(communityService.listBookmarked(authentication.getName()), page, size);
     }
 
-    @GetMapping("/by-author/{studentId}")
+    @GetMapping("/by-author/{profileId}")
     public ResponseEntity<List<CommunityPostResponse>> postsByAuthor(Authentication authentication,
-                                                                     @PathVariable String studentId,
+                                                                     @PathVariable String profileId,
                                                                      @RequestParam(required = false) Integer page,
                                                                      @RequestParam(required = false) Integer size) {
-        return ListPagination.paginate(communityService.listByAuthor(studentId, authentication.getName()), page, size);
+        return ListPagination.paginate(communityService.listByAuthor(profiles.requireStudentId(profileId), authentication.getName()), page, size);
     }
 
     @GetMapping("/deleted/{id}/images/{imageId}")

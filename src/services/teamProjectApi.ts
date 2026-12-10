@@ -6,7 +6,7 @@ export type TeamProjectWrite = { title: string; description: string; open: boole
 // (start 00:00, due until 23:59:59 of that day).
 export type Milestone = { id: number; title: string; description: string; startsAt: string | null; dueAt: string | null; allDay: boolean; submittable: boolean; position: number }
 export type MilestoneWrite = { title: string; description: string; startsAt: string | null; dueAt: string | null; allDay: boolean; submittable: boolean }
-export type TeamMember = { studentId: string | null; name: string; generation: string | null }
+export type TeamMember = { studentId: string | null; name: string; generation: string | null; profileId?: string | null }
 export type Team = { id: number; name: string; topic: string; intro: string; members: TeamMember[] }
 export type TeamWrite = { name: string; topic: string; intro: string }
 export type TeamProjectDetail = {

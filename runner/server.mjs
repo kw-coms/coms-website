@@ -113,6 +113,18 @@ function memberName(request) {
     ? Buffer.from(encoded, 'base64url').toString('utf8') : null;
 }
 
+/** The member's 기수 digits, forwarded by nginx from the auth response; null when absent or malformed. */
+function memberGeneration(request) {
+  const value = request.headers['x-runner-generation'];
+  return typeof value === 'string' && /^\d{1,3}$/.test(value) ? value : null;
+}
+
+/** The member's public profile id, forwarded by nginx from the auth response; null when absent or malformed. */
+function memberProfileId(request) {
+  const value = request.headers['x-runner-profile-id'];
+  return typeof value === 'string' && /^[abcdefghjkmnpqrstvwxyz][abcdefghjkmnpqrstvwxyz23456789]{9}$/.test(value) ? value : null;
+}
+
 export function createRunnerServer({
   executor = runCode, healthCheck = runnerHealthy,
   queue = createRunQueue(),
@@ -191,7 +203,11 @@ export function createRunnerServer({
         const displayName = memberName(request);
         // Solves recorded before names were kept get the member's name the next time they use the club pages.
         if (judgeProgress && displayName) {
-          judgeProgress.rememberName(key, displayName).catch(error => logger({ event: 'error', id, ...errorInfo(error) }));
+          judgeProgress.rememberName(key, displayName, memberGeneration(request), memberProfileId(request)).catch(error => logger({ event: 'error', id, ...errorInfo(error) }));
+        }
+        const generation = memberGeneration(request);
+        for (const service of [clubComments, clubTournaments]) {
+          service?.remember(key, displayName, generation, memberProfileId(request)).catch(error => logger({ event: 'error', id, ...errorInfo(error) }));
         }
         if (action === 'progress-solvers') {
           if (!judgeProgress) return send(503, rejected('푼 사람 목록을 잠시 이용할 수 없어요.'));
@@ -211,7 +227,7 @@ export function createRunnerServer({
         }
         if (action.startsWith('comment-')) {
           if (!clubComments) return send(503, rejected('후기 기능을 잠시 이용할 수 없어요.'));
-          return send(200, await clubComments.handle(key, body, { canManage, displayName }));
+          return send(200, await clubComments.handle(key, body, { canManage, displayName, generation: memberGeneration(request), profileId: memberProfileId(request) }));
         }
         if (action.startsWith('problem-')) {
           if (!clubProblems) return send(503, rejected('문제 관리 기능을 잠시 이용할 수 없어요.'));
@@ -219,7 +235,7 @@ export function createRunnerServer({
         }
         if (action.startsWith('tournament-')) {
           if (!clubTournaments) return send(503, rejected('대회 기능을 잠시 이용할 수 없어요.'));
-          return send(200, await clubTournaments.handle(key, body, { canManage, displayName }));
+          return send(200, await clubTournaments.handle(key, body, { canManage, displayName, generation: memberGeneration(request), profileId: memberProfileId(request) }));
         }
         const service = action.startsWith('battle-') ? clubBattles : clubSocial;
         if (!service) return send(503, rejected('모임 기능을 잠시 이용할 수 없어요.'));
@@ -306,7 +322,7 @@ export function createRunnerServer({
             lang: body.lang, verdict: submissionVerdict(judge), passed: judge.passed, total: judge.total,
             timeMs: Number.isFinite(judge.timeMs) && judge.timeMs >= 0 ? judge.timeMs : 0,
             context: body.tournamentId ? 'tournament' : body.battleCode && !battleClosed ? 'battle' : 'practice',
-          }, memberName(request))
+          }, memberName(request), memberGeneration(request), memberProfileId(request))
           : { solved: [], solvedToday: 0, streak: 0 };
         send(200, battleClosed ? { judge, progress, battleClosed } : { judge, progress });
       } else if (result !== null) send(200, result);

@@ -11,6 +11,8 @@ export type Loan = {
   equipmentName: string
   /** Only for those who may manage loans. */
   memberName: string | null
+  memberProfileId?: string | null
+  memberGeneration?: string | null
   startDate: string
   dueDate: string
   note: string
@@ -29,6 +31,8 @@ export type RoomBooking = {
   startAt: string
   endAt: string
   name: string | null
+  profileId?: string | null
+  generation?: string | null
   purpose: string
   mine: boolean
   status: RoomBookingStatus

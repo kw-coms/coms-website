@@ -7,7 +7,7 @@ public record CommunityPostResponse(
         Long id,
         String title,
         String content,
-        String authorStudentId,
+        String authorProfileId,
         String authorName,
         String authorDisplayName,
         /**
@@ -39,7 +39,8 @@ public record CommunityPostResponse(
         boolean edited,
         boolean editable,
         boolean pinned,
-        boolean bookmarked
+        boolean bookmarked,
+        boolean mine
 ) {
     public record MediaInfo(Long id, String url, String originalName) {}
     public record PollResult(String pollId, List<Long> optionCounts, Integer myOption, LocalDateTime closesAt, LocalDateTime closedAt, boolean closed) {}

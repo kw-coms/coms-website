@@ -2,8 +2,24 @@
 // that decides; these only drive the form and the display.
 import { findStudy } from '../pages/study/studies.ts'
 
-export function memberProfilePath(studentId: string) {
-  return `/members/${encodeURIComponent(studentId)}`
+/** The address of a member's profile: the public profile id, never the student id. */
+export const PROFILE_ID_PATTERN = /^[abcdefghjkmnpqrstvwxyz][abcdefghjkmnpqrstvwxyz23456789]{9}$/
+
+export function memberProfilePath(profileId: string) {
+  return `/members/${encodeURIComponent(profileId)}`
+}
+
+/**
+ * "60기 홍길동": the generation in front of the name so two members with the same name can be told apart. Without a
+ * usable generation (alumni, staff, old accounts) it is the name alone, never "null기" or "0기". A name that already
+ * starts with its generation (the community's authorDisplayName) is left as it is.
+ */
+export function memberLabel(name: string, generation?: string | number | null) {
+  const trimmed = (name ?? '').trim()
+  const digits = String(generation ?? '').trim().replace(/기$/, '')
+  if (!/^\d{1,3}$/.test(digits) || Number(digits) < 1) return trimmed
+  const prefix = `${Number(digits)}기`
+  return trimmed === prefix || trimmed.startsWith(`${prefix} `) ? trimmed : `${prefix} ${trimmed}`
 }
 
 export const PROFILE_INTERESTS = ['알고리즘', '웹', '앱', '보안', 'CTF', '리버싱', '포렌식', 'AI', '게임', '임베디드', '디자인', '인프라']

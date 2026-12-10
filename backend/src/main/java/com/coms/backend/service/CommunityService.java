@@ -1089,7 +1089,10 @@ public class CommunityService {
         String anonymousDisplay = anonymousIdentity.anonymousDisplayName(post.getAnonymousName(), post.getIpAddress());
         String authorName = maskAnonymous ? anonymousDisplay
                 : (!nameOverridden && author != null ? author.getName() : post.getAuthorName());
-        String authorStudentId = maskAnonymous ? null : post.getAuthorStudentId();
+        // No profile link on an anonymous post (even for moderators) or under a typed-in name; the client decides
+        // "mine" from the server's flag, never from comparing the author's id.
+        String authorProfileId = !showAccount || access.isAnonymous(post) || author == null ? null : author.getProfileId();
+        boolean mine = post.getAuthorStudentId() != null && post.getAuthorStudentId().equals(currentMember.getStudentId());
         String authorDisplayName = maskAnonymous ? anonymousDisplay
                 : nameOverridden ? authorName
                 : CommunityDisplayNames.displayName(author == null ? null : author.getGeneration(), post.getAuthorStudentId(), authorName);
@@ -1134,7 +1137,7 @@ public class CommunityService {
                 post.getId(),
                 post.getTitle(),
                 includeContent ? post.getContent() : preview(post.getContent()),
-                authorStudentId,
+                authorProfileId,
                 authorName,
                 authorDisplayName,
                 nameOverridden,
@@ -1162,7 +1165,8 @@ public class CommunityService {
                 post.isEdited(),
                 editable,
                 post.isPinned(),
-                bookmarked
+                bookmarked,
+                mine
         );
     }
 

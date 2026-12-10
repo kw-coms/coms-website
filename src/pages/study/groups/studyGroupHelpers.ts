@@ -7,7 +7,7 @@ export const groupCounts = (groups: GroupCard[]) => groups.reduce((counts, group
 export const interestBars = (values: Record<string, number>, total: number) => Object.entries(values).sort((a, b) => b[1] - a[1]).map(([key, count]) => ({ key, count, width: total ? Math.round(count / total * 100) : 0 }))
 export const attendancePercent = (row: Pick<RateRow, 'attended' | 'eligible'>) => row.eligible ? Math.round(row.attended / row.eligible * 100) : 0
 
-const tombstone = (item: GroupMessage): GroupMessage => ({ ...item, deleted: true, body: null, authorName: null, authorStudentId: null })
+const tombstone = (item: GroupMessage): GroupMessage => ({ ...item, deleted: true, body: null, authorName: null, authorProfileId: null, authorGeneration: null })
 
 /**
  * Merges a server page into the latest cache by id. Every deletion seen is remembered by id in `tombs`, even for a

@@ -20,7 +20,7 @@ class PostgresMemberRewardsMigrationTest {
         assertThat(flyway.migrate().success).isTrue();
         var jdbc = new JdbcTemplate(data);
 
-        jdbc.update("INSERT INTO members(student_id,name,email,password,role,email_verified,created_at) VALUES ('2026000998','보상','reward@example.com','x','USER',TRUE,now())");
+        jdbc.update("INSERT INTO members(student_id,name,email,password,role,email_verified,created_at,profile_id) VALUES ('2026000998','보상','reward@example.com','x','USER',TRUE,now(),'t3st4bcdej')");
         jdbc.update("INSERT INTO member_profiles(student_id, links) VALUES ('2026000998', ?)", "x".repeat(2400));
         assertThat(jdbc.queryForObject("SELECT background FROM member_profiles WHERE student_id = '2026000998'", String.class)).isEqualTo("bg:plain");
         jdbc.update("INSERT INTO member_avatars(student_id,small_name,large_name,updated_at) VALUES ('2026000998','a.jpg','b.jpg',now())");
@@ -38,7 +38,7 @@ class PostgresMemberRewardsMigrationTest {
             assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM " + table, Integer.class)).as(table).isZero();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM custom_rewards", Integer.class)).isEqualTo(1);
 
-        jdbc.update("INSERT INTO members(student_id,name,email,password,role,email_verified,created_at) VALUES ('2026000997','보상2','reward2@example.com','x','USER',TRUE,now())");
+        jdbc.update("INSERT INTO members(student_id,name,email,password,role,email_verified,created_at,profile_id) VALUES ('2026000997','보상2','reward2@example.com','x','USER',TRUE,now(),'t3st4bcdek')");
         jdbc.update("INSERT INTO reward_grants(reward_id,student_id,granted_at) VALUES (?, '2026000997', now())", reward);
         jdbc.update("DELETE FROM custom_rewards WHERE id = ?", reward);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM reward_grants", Integer.class)).isZero();

@@ -142,9 +142,17 @@ class AlbumIntegrationTest {
         upload(open, login(uploader), file("a.jpg", jpeg())).andExpect(status().isOk());
 
         mvc.perform(get("/api/albums/" + open.getId())).andExpect(status().isOk())
-                .andExpect(jsonPath("$.photos[0].uploaderName").doesNotExist());
+                .andExpect(jsonPath("$.photos[0].uploaderName").doesNotExist())
+                .andExpect(jsonPath("$.photos[0].uploaderProfileId").doesNotExist());
         mvc.perform(get("/api/albums/" + open.getId()).cookie(login(uploader))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.photos[0].uploaderName").value(uploader.getName()));
+                .andExpect(jsonPath("$.photos[0].uploaderName").value(uploader.getName()))
+                .andExpect(jsonPath("$.photos[0].uploaderProfileId").value(uploader.getProfileId()))
+                .andExpect(jsonPath("$.photos[0].uploaderGeneration").exists());
+        // A renamed member no longer matches the name stored with the photo: plain text, no link.
+        uploader.setName("다른이름");
+        members.save(uploader);
+        mvc.perform(get("/api/albums/" + open.getId()).cookie(login(uploader))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.photos[0].uploaderProfileId").doesNotExist());
     }
 
     @Test

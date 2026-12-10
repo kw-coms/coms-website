@@ -13,13 +13,16 @@ public class CommunityReputationController {
 
     private final CommunityService communityService;
 
-    public CommunityReputationController(CommunityService communityService) {
+    private final com.coms.backend.service.MemberProfileService profiles;
+
+    public CommunityReputationController(CommunityService communityService, com.coms.backend.service.MemberProfileService profiles) {
         this.communityService = communityService;
+        this.profiles = profiles;
     }
 
-    @GetMapping("/api/community/members/{studentId}/reputation")
+    @GetMapping("/api/community/members/{profileId}/reputation")
     public ResponseEntity<CommunityReputationResponse> reputation(Authentication authentication,
-                                                                  @PathVariable String studentId) {
-        return ResponseEntity.ok(communityService.reputation(authentication.getName(), studentId));
+                                                                  @PathVariable String profileId) {
+        return ResponseEntity.ok(communityService.reputation(authentication.getName(), profiles.requireStudentId(profileId)));
     }
 }
