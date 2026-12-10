@@ -467,9 +467,10 @@ export default function Signup({ onBack }: { onBack: () => void }) {
               />
               {/* The form keeps its values, and submitting it again replaces the pending signup and
                   mails a fresh code. That is the way to correct a mistyped address. The server only
-                  accepts it with the password the signup was started with, so someone else who knows
-                  the 학번 cannot replace it. Wrong or expired codes keep the signup: "코드 재전송"
-                  mails a new one. */}
+                  accepts it with the password the signup was started with (or, for a roster row with
+                  an email, a new signup to that same inbox), so someone else who knows the 학번
+                  cannot replace it. Wrong or expired codes keep the signup: "코드 재전송" mails a new
+                  one, up to a limit per signup, which lives one hour from the first submission. */}
               <p className="text-center text-sm text-[var(--theme-body-muted)]">
                 이메일 주소를 잘못 입력했거나 인증코드가 계속 맞지 않나요?{' '}
                 <button
