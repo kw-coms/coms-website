@@ -19,8 +19,7 @@
         "name": "archive.csv",
         "content": "file,fingerprint,tag\nposter_a.png,7c2e,ok\nposter_b.png,90af,delta\nposter_c.png,ae11,ok"
       }
-    ],
-    "answerDigest": "5e6cebfadfe0b82224eec6e2a000012d7d0247f7daee93125754c4a8538da4cd"
+    ]
   },
   {
     "id": "forensics-export-order",
@@ -38,8 +37,7 @@
         "name": "backup.csv",
         "content": "bundle,revision,status,completed_at_utc\nsnapshot_a,r1,complete,2026-01-08T11:20:00Z\nsnapshot_b,r2,failed,2026-01-08T12:05:00Z\nsnapshot_c,r3,complete,2026-01-08T11:59:00Z\nsnapshot_d,r4,queued,2026-01-08T12:10:00Z"
       }
-    ],
-    "answerDigest": "3c4021a6a60ccb1a350456ebc61c0f83ad95f120174394ff422546453edf127b"
+    ]
   },
   {
     "id": "forensics-copy-source",
@@ -61,8 +59,7 @@
         "name": "copies.csv",
         "content": "copy_id,byte_length,digest_prefix,zone\ncopy_07,2048,902d,cold\ncopy_08,3072,902d,warm"
       }
-    ],
-    "answerDigest": "d2fcd3eb4da6b44e0c30fc6cb8cd2c2041bf03f85048d800ac12340ee55a8d9a"
+    ]
   },
   {
     "id": "forensics-checksum-ledger",
@@ -80,8 +77,7 @@
         "name": "transfers.csv",
         "content": "asset,phase,byte_1,byte_2,byte_3,check\nslide_a,ingest,3,8,6,7\nslide_b,review,5,2,7,4\nslide_c,publish,4,9,1,5\nslide_d,archive,8,8,3,9"
       }
-    ],
-    "answerDigest": "a546cf416d7cc50c84413a3e25973c131ef0e5365ce1b422595b52b463dd3827"
+    ]
   },
   {
     "id": "forensics-file-pair",
@@ -103,8 +99,7 @@
         "name": "store_b.csv",
         "content": "path,content_id,shelf\n/g1/readme.txt,aa73,blue\n/g2/chart.csv,bc29,red\n/g3/plan.md,ffa8,green"
       }
-    ],
-    "answerDigest": "7d944d60d561a68d79a50d72fdecce350cdf8b6d0ae1ee9bca18d3fb9130cb33"
+    ]
   },
   {
     "id": "forensics-fragment-rebuild",
@@ -122,8 +117,7 @@
         "name": "fragments.csv",
         "content": "bundle,seq,token,state\nn7,3,ledger,verified\nn8,1,other,verified\nn7,2,quiet,verified\nn7,2,noisy,rejected\nn7,1,blue,verified"
       }
-    ],
-    "answerDigest": "74d0c9a416e7708810287a6bc40717a5a8f24cc588ca3123076b6c9b6354d5dd"
+    ]
   },
   {
     "id": "forensics-review-chain",
@@ -141,8 +135,7 @@
         "name": "reviews.csv",
         "content": "doc,revision,parent,status,approved_at_utc,marker\nmanual_a,v1,root,approved,2026-02-02T10:00:00Z,seed\nmanual_a,v2,v1,approved,2026-02-02T10:20:00Z,steady\nmanual_a,v3,v2,approved,2026-02-02T11:00:00Z,final\nmanual_b,v1,root,approved,2026-02-02T09:00:00Z,seed\nmanual_b,v2,v1,rejected,2026-02-02T09:20:00Z,skip\nmanual_b,v3,v2,approved,2026-02-02T10:30:00Z,wrong\nmanual_c,v1,root,approved,2026-02-02T08:00:00Z,seed\nmanual_c,v2,v1,approved,2026-02-02T08:30:00Z,close"
       }
-    ],
-    "answerDigest": "8c2fe82539e3752c4c44c22c987b814ca4e18db3bf5f97ed1666e5634f104533"
+    ]
   },
   {
     "id": "forensics-day-boundary",
@@ -160,7 +153,6 @@
         "name": "restore.csv",
         "content": "device,build,timestamp_utc,result,elapsed_ms\nunit_alpha,b1,2026-03-04T14:59:00Z,restored,40\nunit_beta,b2,2026-03-04T15:10:00Z,restored,82\nunit_gamma,b3,2026-03-04T22:20:00Z,restored,58\nunit_delta,b4,2026-03-05T03:10:00Z,failed,10\nunit_epsilon,b5,2026-03-05T15:00:00Z,restored,33"
       }
-    ],
-    "answerDigest": "8abd3986c952100645df479fd13c0b3bebcd899228df998772581d3d7b859b14"
+    ]
   }
 ]

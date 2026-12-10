@@ -127,9 +127,12 @@ docker run --rm --network none --user 0:101 --read-only \
   --sysctl kernel.shmmax=4194304 --sysctl kernel.shmall=4096 --sysctl kernel.shmmni=64 --sysctl kernel.msgmax=8192 \
   --sysctl kernel.msgmnb=16384 --sysctl kernel.msgmni=32 --sysctl 'kernel.sem=32 1024 32 64' \
   --sysctl fs.mqueue.queues_max=16 --sysctl fs.mqueue.msg_max=10 --sysctl fs.mqueue.msgsize_max=8192 \
+  -v "$PWD/../secrets/answers/answers.json:/server-answers/answers.json:ro" \
   -e RUNNER_TOOLCHAIN_TESTS=1 -e RUNNER_CONTAINER_ATTACK_TESTS=1 \
   -w /app coms-study-runner:local node test/toolchain.mjs
 ```
+
+`-v .../server-answers` 줄은 서버 전용 `answers.json`(`docs/server-only-answers.md`)이 있을 때만 씁니다(없는 호스트 경로를 마운트하면 Docker가 빈 디렉터리를 만듭니다). 있으면 `toolchain.mjs`가 작업 UID로 그 파일을 읽어 보고, 하나라도 읽히면 실패합니다.
 
 `test/toolchain.mjs`는 실제 컴파일러·런타임과 공격 시나리오(권한 상승, 서버 신호·ptrace, 쓰기 범위, 소켓 접근, 작업 간 잔여물, IPC/POSIX 큐, 포크·스레드·multiprocessing 폭탄, stdin 폭주, 이진·초장문 출력, 네트워크 차단 등)를 실행합니다. 프로덕션과 같은 제한의 일회용 컨테이너에서 `node --test` 없이 직접 실행해야 하며(작업 UID 프로세스를 전부 종료함), 호스트에서는 건너뜁니다. 명령은 `--user 0:101`(root, 그룹 101)로 프로덕션 Compose의 `user: "0:$NGINX_GID"`와 같은 형태입니다. 실제 서비스 경로는 `NGINX_GID=101 docker compose up -d` 후 `docker exec`로 소켓에 요청하여 확인할 수 있습니다.
 

@@ -15,8 +15,7 @@
         "name": "cards.csv",
         "content": "id,public,personal,title\nintro_01,true,true,회원 소개\nevent_02,true,false,공개 세미나\nledger_03,false,false,내부 회계\n"
       }
-    ],
-    "answerDigest": "7fb8453e3099b80cf226ff6a168d1645901a61725daec04b250620f7d650f284"
+    ]
   },
   {
     "id": "web-cache-policy",
@@ -34,8 +33,7 @@
         "name": "responses.csv",
         "content": "route_id,page,cache_control\nnews_01,공지 목록,public max-age=60\naccount_02,내 계정,private no-store\nhelp_03,도움말,public max-age=600\n"
       }
-    ],
-    "answerDigest": "cdf0006d449111343b8b4b20d00ca29be5831f477f50b48d56846e449b1dca76"
+    ]
   },
   {
     "id": "web-status-note",
@@ -53,8 +51,7 @@
         "name": "request-log.csv",
         "content": "trace_id,path,status,note\nt_14,/guide,200,문서 전송\nt_21,/guide,304,변경 없음\nt_25,/missing,404,경로 없음\n"
       }
-    ],
-    "answerDigest": "7a5df668c912f581608f4b5807ec443aed6a551ec1475b9336235893e08fdaf2"
+    ]
   },
   {
     "id": "web-review-lag",
@@ -72,8 +69,7 @@
         "name": "publications.csv",
         "content": "id,collected_utc,published_utc\nnotice_a,2026-10-03T09:20Z,2026-10-03T09:30Z\nnotice_b,2026-10-03T10:10Z,2026-10-03T10:55Z\nnotice_c,2026-10-03T11:00Z,2026-10-03T11:30Z\n"
       }
-    ],
-    "answerDigest": "592b12a49b76618f3beb55664e9b23c3414c36ad7d83db0469584d0b1e0c91e8"
+    ]
   },
   {
     "id": "web-review-owner",
@@ -95,8 +91,7 @@
         "name": "review-log.csv",
         "content": "queue_id,trace_id,state\nq_8,r_204,closed\nq_5,r_203,reviewed\nq_2,r_201,open\n"
       }
-    ],
-    "answerDigest": "03ff897d82647062d32a244383e12b0223b2b5435ee65e3c101d5ff683929fc4"
+    ]
   },
   {
     "id": "web-date-conversion",
@@ -114,8 +109,7 @@
         "name": "event.json",
         "content": "{\"event_id\":\"ev_81\",\"start_utc\":\"2026-12-06T16:45:00Z\",\"time_zone\":\"Asia/Seoul\"}\n"
       }
-    ],
-    "answerDigest": "1f7797367a97d18d1825e3f53545be6e2c76704b9f7f2c940419a271236d7e52"
+    ]
   },
   {
     "id": "web-export-review",
@@ -137,8 +131,7 @@
         "name": "export-audit.csv",
         "content": "export_id,fields\ne_401,\"title,date\"\ne_402,\"title,date,category\"\ne_403,\"title,date,category,attendee_email\"\n"
       }
-    ],
-    "answerDigest": "d5c49c79e0f83437992ffa741e0a4fd7a9983ed3ac7e2983a3b10d348f8426d9"
+    ]
   },
   {
     "id": "web-revision-audit",
@@ -160,7 +153,6 @@
         "name": "documents.csv",
         "content": "doc_id,revision,updated_utc\nd_11,4,2026-09-04T11:00Z\nd_12,4,2026-09-05T12:00Z\nd_13,8,2026-09-06T12:00Z\nd_14,7,2026-09-07T08:00Z\n"
       }
-    ],
-    "answerDigest": "0b5bfa9b9e5f280783e285d5008cc53183abc63d1082e56e25832f55cc173385"
+    ]
   }
 ]

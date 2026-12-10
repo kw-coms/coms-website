@@ -19,8 +19,7 @@
         "name": "formats.csv",
         "content": "format,signature\npng,89504e47\npdf,25504446\njpg,ffd8ffe0"
       }
-    ],
-    "answerDigest": "0041dcff9d1b6edf2ebd44609f27612f0369a686870e6b904b550a9a08e4e08a"
+    ]
   },
   {
     "id": "forensics-stable-copy",
@@ -42,8 +41,7 @@
         "name": "copies.csv",
         "content": "copy,size,digest_prefix,zone\nbackup_4,2048,ad20,cold"
       }
-    ],
-    "answerDigest": "1ce4c8c0a09a9ec128ace7e6c233b19219a78f791ba660bae1b8bcf28a7f29cb"
+    ]
   },
   {
     "id": "forensics-late-complete",
@@ -61,8 +59,7 @@
         "name": "jobs.csv",
         "content": "batch,lane,status,started_at_utc,completed_at_utc\nbatch_a,alpha,complete,09:10,10:30\nbatch_b,beta,failed,09:20,11:50\nbatch_c,gamma,complete,10:40,11:25\nbatch_d,delta,queued,11:00,12:00"
       }
-    ],
-    "answerDigest": "5d4c612d21c6081d940cf8b4275e93355c4d9c291d94f44d4eda49513efe8141"
+    ]
   },
   {
     "id": "forensics-missing-sequence",
@@ -84,8 +81,7 @@
         "name": "register.csv",
         "content": "seal,label\n313,case_fog"
       }
-    ],
-    "answerDigest": "82f1e15bc019c0d1115636aeb585fcaff286fddb4512e438318a823dacd31646"
+    ]
   },
   {
     "id": "forensics-duplicate-upload",
@@ -103,8 +99,7 @@
         "name": "uploads.csv",
         "content": "upload_id,file,content_id\nu_a,poster.png,aa31\nu_b,note.pdf,bc42\nu_c,poster_copy.png,aa31\nu_d,diagram.svg,da27"
       }
-    ],
-    "answerDigest": "6915a546e6e8434703cae2fea71180fd9a6e28a29d8ef3d976b8e9740a1e16fb"
+    ]
   },
   {
     "id": "forensics-checksum-tail",
@@ -122,8 +117,7 @@
         "name": "transfers.csv",
         "content": "asset,phase,b1,b2,b3,check\nalpha,ingest,6,9,3,8\nbeta,review,1,4,7,2\ngamma,release,5,3,4,9\ndelta,archive,8,2,1,1"
       }
-    ],
-    "answerDigest": "498da56a4bb6ce0030f3f2b9597f54482a5d4497f7f8c1f4ec4a966496c09057"
+    ]
   },
   {
     "id": "forensics-timezone-pair",
@@ -145,8 +139,7 @@
         "name": "events.csv",
         "content": "event,seen_utc,zone\nevent_a,2026-04-06T06:12:00Z,west\nevent_b,2026-04-06T06:22:00Z,north\nevent_c,2026-04-06T15:22:00Z,east"
       }
-    ],
-    "answerDigest": "da7170bfc9ff9e8ee488ab648b1fb523d8f919075fd0e11659fa104a3a021fc1"
+    ]
   },
   {
     "id": "forensics-declared-media",
@@ -164,8 +157,7 @@
         "name": "media.csv",
         "content": "asset,owner,declared_mime,signature\nleaf,ops,image/png,89504e47\nriver,design,image/jpeg,25504446\nstone,research,application/pdf,25504446"
       }
-    ],
-    "answerDigest": "18ffd855fddd8b87016870b1fe84e46e4a9f513f307ee2fa0af900ccf5ad631b"
+    ]
   },
   {
     "id": "forensics-split-provenance",
@@ -187,8 +179,7 @@
         "name": "copies.csv",
         "content": "copy_id,parent,shelf\ncopy_2,source_a,blue\ncopy_5,source_c,green"
       }
-    ],
-    "answerDigest": "6d78cdb4ce341df060cb3081b6fedbf74bb87ab4266a212149487fd7b201ebb7"
+    ]
   },
   {
     "id": "forensics-revised-note",
@@ -206,8 +197,7 @@
         "name": "revisions.csv",
         "content": "asset,revision,approved,label,digest_prefix\nminutes,1,1,draft_a,aa11\nminutes,2,1,ready_b,bc31\nminutes,3,0,hold_c,ce18\nchart,4,1,other_d,de12"
       }
-    ],
-    "answerDigest": "479646fefbb4b97e3db2c229afcbc4ec8d5df0ef3b32a98dd33cc08ef9bc7d26"
+    ]
   },
   {
     "id": "forensics-paired-fragments",
@@ -225,8 +215,7 @@
         "name": "pieces.csv",
         "content": "set,part,token\nblue,2,bay\nred,1,skip\nblue,3,seven\nblue,1,quiet"
       }
-    ],
-    "answerDigest": "5321b16dcb19d967700aa6bf774afb467c6f05ffb6db76dea40290dad73cc422"
+    ]
   },
   {
     "id": "forensics-two-ledgers",
@@ -248,8 +237,7 @@
         "name": "receipt.csv",
         "content": "content_id,zone,signed\nid_a,east,0\nid_b,north,1\nid_c,west,1"
       }
-    ],
-    "answerDigest": "9591abfc499a69a56a11fabf0f35910dc7e806c56e3b614967f868df1b0e45a0"
+    ]
   },
   {
     "id": "forensics-quorum-copy",
@@ -267,8 +255,7 @@
         "name": "replicas.csv",
         "content": "asset,node,content_id,seen_utc\nledger,node_a,31ac,08:20\nledger,node_b,51cd,09:10\nledger,node_c,31ac,08:30"
       }
-    ],
-    "answerDigest": "a20f80e9d6608a8ca127e378cee9b25c1fa402ee1415eb014a8c68685f1a319d"
+    ]
   },
   {
     "id": "forensics-timeline-window",
@@ -286,8 +273,7 @@
         "name": "events.csv",
         "content": "asset,keeper,time_utc,review\na,alex,09:09,approved\nb,blair,09:14,pending\nc,casey,09:20,approved\nd,drew,09:25,approved"
       }
-    ],
-    "answerDigest": "9f66d7b6376e429ee78bb4fe30b695983f2a6c51e8e6da795a62eab65d4f7664"
+    ]
   },
   {
     "id": "forensics-metadata-drift",
@@ -309,8 +295,7 @@
         "name": "after.csv",
         "content": "item,size,digest,queue\nmap_a,512,aa10,green\nmap_b,512,bc22,amber\nmap_c,2048,cc31,red"
       }
-    ],
-    "answerDigest": "cf950ef77247c563753cfc9b28467f6b6337c8de85328ab91f5a9ba27b3bad96"
+    ]
   },
   {
     "id": "forensics-handoff-chain",
@@ -328,7 +313,6 @@
         "name": "chain.csv",
         "content": "case,seq,from,to,cabinet\ncase_9,2,mina,joon,green\ncase_9,1,archive,mina,blue\ncase_4,4,joon,other,red\ncase_9,3,joon,soo,amber"
       }
-    ],
-    "answerDigest": "560aba6a0e8b41b47f589584157ba63f059ee30bfc53b6a9208a07055f0e42d4"
+    ]
   }
 ]

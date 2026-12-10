@@ -74,34 +74,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int a, b;
-    scanf("%d%d", &a, &b);
-    printf("%d\\n%d\\n", a+b, a-b);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int a = sc.nextInt(), b = sc.nextInt();
-        System.out.println(a+b);
-        System.out.println(a-b);
-    }
-}
-`,
-      python: `a = int(input())
-b = int(input())
-print(a+b)
-print(a-b)
-`
-    },
-    explain: "두 값을 각각 변수에 저장하고 `+`와 `-`를 적용합니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["두 정수를 차례로 읽어 보세요.", "차는 입력 순서가 중요합니다."]
   },
   {
@@ -177,34 +151,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int w, h;
-    scanf("%d%d", &w, &h);
-    printf("%d\\n%d\\n", 2*(w+h), w*h);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int w = sc.nextInt(), h = sc.nextInt();
-        System.out.println(2*(w+h));
-        System.out.println(w*h);
-    }
-}
-`,
-      python: `w = int(input())
-h = int(input())
-print(2*(w+h))
-print(w*h)
-`
-    },
-    explain: "둘레는 `(가로+세로)×2`, 넓이는 `가로×세로`입니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["가로 두 변과 세로 두 변을 더합니다."]
   },
   {
@@ -272,31 +220,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int m;
-    scanf("%d", &m);
-    printf("%d %d\\n", m/60, m%60);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int m = sc.nextInt();
-        System.out.println((m/60) + " " + (m%60));
-    }
-}
-`,
-      python: `m = int(input())
-print(m//60, m%60)
-`
-    },
-    explain: "`60`으로 나눈 몫이 시간, 나머지가 분입니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["60분이 한 시간입니다.", "몫과 나머지를 각각 구하세요."]
   },
   {
@@ -368,32 +293,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int n, k;
-    scanf("%d%d", &n, &k);
-    printf("%d %d\\n", n/k, n%k);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt(), k = sc.nextInt();
-        System.out.println((n/k) + " " + (n%k));
-    }
-}
-`,
-      python: `n = int(input())
-k = int(input())
-print(n//k, n%k)
-`
-    },
-    explain: "정수 나눗셈의 몫은 완성된 묶음 수, 나머지는 남은 장수입니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["나눗셈의 몫과 나머지를 사용합니다."]
   },
   {
@@ -465,32 +366,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int s, b;
-    scanf("%d%d", &s, &b);
-    printf("%d\\n", s+b);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int s = sc.nextInt(), b = sc.nextInt();
-        System.out.println(s+b);
-    }
-}
-`,
-      python: `s = int(input())
-b = int(input())
-print(s+b)
-`
-    },
-    explain: "보너스가 음수여도 덧셈 하나로 처리됩니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["두 수를 읽고 더합니다."]
   },
   {
@@ -566,33 +443,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int a, b, c;
-    scanf("%d%d%d", &a, &b, &c);
-    printf("%d\\n", a+b+c);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int a = sc.nextInt(), b = sc.nextInt(), c = sc.nextInt();
-        System.out.println(a+b+c);
-    }
-}
-`,
-      python: `a = int(input())
-b = int(input())
-c = int(input())
-print(a+b+c)
-`
-    },
-    explain: "세 변수에 하루씩 저장한 뒤 합합니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["세 줄을 각각 읽습니다."]
   },
   {
@@ -660,31 +512,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int n;
-    scanf("%d", &n);
-    printf("%s\\n", n%2==0 ? "EVEN" : "ODD");
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        System.out.println(n%2==0 ? "EVEN" : "ODD");
-    }
-}
-`,
-      python: `n = int(input())
-print("EVEN" if n%2 == 0 else "ODD")
-`
-    },
-    explain: "`n % 2 == 0`이면 짝수입니다. 음수에도 같은 판별을 쓸 수 있습니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["2로 나눈 나머지를 확인하세요."]
   },
   {
@@ -752,38 +581,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int t;
-    scanf("%d", &t);
-    if (t<0) puts("COLD"); else if (t>0) puts("WARM"); else puts("ZERO");
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int t = sc.nextInt();
-        if (t<0) System.out.println("COLD");
-        else if (t>0) System.out.println("WARM");
-        else System.out.println("ZERO");
-    }
-}
-`,
-      python: `t = int(input())
-if t < 0:
-    print("COLD")
-elif t > 0:
-    print("WARM")
-else:
-    print("ZERO")
-`
-    },
-    explain: "0보다 작은지, 큰지, 어느 쪽도 아닌지 차례로 확인합니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["0과 비교하는 세 경우를 만드세요."]
   },
   {
@@ -859,44 +658,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int a,b,c;
-    scanf("%d%d%d", &a,&b,&c);
-    int best=a;
-    if (b>best) best=b;
-    if (c>best) best=c;
-    printf("%d\\n", best);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int a=sc.nextInt(), b=sc.nextInt(), c=sc.nextInt();
-        int best=a;
-        if (b>best) best=b;
-        if (c>best) best=c;
-        System.out.println(best);
-    }
-}
-`,
-      python: `a = int(input())
-b = int(input())
-c = int(input())
-best = a
-if b > best:
-    best = b
-if c > best:
-    best = c
-print(best)
-`
-    },
-    explain: "첫 값을 임시 최댓값으로 두고 남은 두 값을 비교합니다. 음수만 있어도 작동합니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["최댓값의 초기값은 첫 입력으로 두세요.", "각 값이 더 크면 갱신합니다."]
   },
   {
@@ -971,41 +734,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int s;
-    scanf("%d", &s);
-    if (s>=90) puts("A"); else if (s>=80) puts("B"); else if (s>=70) puts("C"); else puts("D");
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int s=sc.nextInt();
-        if (s>=90) System.out.println("A");
-        else if (s>=80) System.out.println("B");
-        else if (s>=70) System.out.println("C");
-        else System.out.println("D");
-    }
-}
-`,
-      python: `s = int(input())
-if s >= 90:
-    print("A")
-elif s >= 80:
-    print("B")
-elif s >= 70:
-    print("C")
-else:
-    print("D")
-`
-    },
-    explain: "높은 점수 구간부터 검사하면 앞 구간에 걸리지 않은 값은 다음 구간으로 내려갑니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["90, 80, 70 순서로 비교하세요."]
   },
   {
@@ -1080,31 +810,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int y;
-    scanf("%d", &y);
-    puts((y%400==0 || (y%4==0 && y%100!=0)) ? "LEAP" : "COMMON");
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int y=sc.nextInt();
-        System.out.println((y%400==0 || (y%4==0 && y%100!=0)) ? "LEAP" : "COMMON");
-    }
-}
-`,
-      python: `y = int(input())
-print("LEAP" if y%400 == 0 or (y%4 == 0 and y%100 != 0) else "COMMON")
-`
-    },
-    explain: "400의 배수 조건을 먼저 포함하고, 100의 배수 예외를 4의 배수 분기에 적용합니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["100으로 나누어떨어지는 해는 특별히 살펴보세요.", "400의 배수는 다시 윤년입니다."]
   },
   {
@@ -1179,38 +886,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int age;
-    scanf("%d", &age);
-    if (age<=12) puts("5000"); else if (age>=65) puts("7000"); else puts("10000");
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int age=sc.nextInt();
-        if (age<=12) System.out.println(5000);
-        else if (age>=65) System.out.println(7000);
-        else System.out.println(10000);
-    }
-}
-`,
-      python: `age = int(input())
-if age <= 12:
-    print(5000)
-elif age >= 65:
-    print(7000)
-else:
-    print(10000)
-`
-    },
-    explain: "어린이 구간, 시니어 구간, 나머지 구간으로 나눕니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["12와 65를 포함하도록 부등호를 정하세요."]
   },
   {
@@ -1278,36 +955,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int n, sum=0;
-    scanf("%d", &n);
-    for (int day=1; day<=n; day++) sum+=day;
-    printf("%d\\n", sum);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n=sc.nextInt(), sum=0;
-        for (int day=1; day<=n; day++) sum+=day;
-        System.out.println(sum);
-    }
-}
-`,
-      python: `n = int(input())
-total = 0
-for day in range(1, n+1):
-    total += day
-print(total)
-`
-    },
-    explain: "합계 변수를 0으로 시작해 1부터 `n`까지 누적합니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["반복할 때마다 현재 날짜를 합계에 더합니다."]
   },
   {
@@ -1399,32 +1048,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int n;
-    scanf("%d", &n);
-    for (int i=n; i>=0; i--) printf("%d\\n", i);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n=sc.nextInt();
-        for (int i=n; i>=0; i--) System.out.println(i);
-    }
-}
-`,
-      python: `n = int(input())
-for i in range(n, -1, -1):
-    print(i)
-`
-    },
-    explain: "시작값을 `n`, 종료값을 0으로 두고 1씩 줄입니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["0도 출력해야 합니다.", "Python의 range 종료값은 포함되지 않습니다."],
     compare: "lines"
   },
@@ -1525,32 +1150,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int n;
-    scanf("%d", &n);
-    for (int i=1; i<=9; i++) printf("%d x %d = %d\\n", n, i, n*i);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n=sc.nextInt();
-        for (int i=1; i<=9; i++) System.out.println(n+" x "+i+" = "+(n*i));
-    }
-}
-`,
-      python: `n = int(input())
-for i in range(1, 10):
-    print(n, "x", i, "=", n*i)
-`
-    },
-    explain: "`i`를 1부터 9까지 바꾸며 같은 출력 문장을 반복합니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["반복 변수는 곱하는 수입니다.", "출력 모양에서 공백 위치도 맞춰 보세요."],
     compare: "lines"
   },
@@ -1619,36 +1220,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int n, product=1;
-    scanf("%d", &n);
-    for (int i=2; i<=n; i++) product*=i;
-    printf("%d\\n", product);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n=sc.nextInt(), product=1;
-        for (int i=2; i<=n; i++) product*=i;
-        System.out.println(product);
-    }
-}
-`,
-      python: `n = int(input())
-product = 1
-for i in range(2, n+1):
-    product *= i
-print(product)
-`
-    },
-    explain: "곱셈 누적 변수는 1로 시작합니다. `n=0`이면 반복하지 않아 그대로 1입니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["합계의 0과 달리 곱의 시작값은 1입니다."]
   },
   {
@@ -1723,37 +1296,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int n, sum=0;
-    scanf("%d", &n);
-    while (n>0) { sum+=n%10; n/=10; }
-    printf("%d\\n", sum);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n=sc.nextInt(), sum=0;
-        while (n>0) { sum+=n%10; n/=10; }
-        System.out.println(sum);
-    }
-}
-`,
-      python: `n = int(input())
-total = 0
-while n > 0:
-    total += n % 10
-    n //= 10
-print(total)
-`
-    },
-    explain: "10으로 나눈 나머지가 마지막 자리입니다. 10으로 나눈 몫으로 다음 자리를 준비합니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["마지막 자리부터 하나씩 꺼내세요.", "0은 반복하지 않아 합계 0이 됩니다."]
   },
   {
@@ -1821,37 +1365,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int n, count=0;
-    scanf("%d", &n);
-    for (int d=1; d<=n; d++) if (n%d==0) count++;
-    printf("%d\\n", count);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n=sc.nextInt(), count=0;
-        for (int d=1; d<=n; d++) if (n%d==0) count++;
-        System.out.println(count);
-    }
-}
-`,
-      python: `n = int(input())
-count = 0
-for d in range(1, n+1):
-    if n % d == 0:
-        count += 1
-print(count)
-`
-    },
-    explain: "1부터 `n`까지 후보로 나누어 보고 나머지가 0인 경우만 셉니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["1과 자기 자신도 약수입니다.", "나머지가 0인지 검사하세요."]
   },
   {
@@ -1941,40 +1456,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-
-int main(void) {
-    int n;
-    scanf("%d", &n);
-    for (int row=1; row<=n; row++) {
-        for (int col=0; col<row; col++) putchar('*');
-        putchar('\\n');
-    }
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n=sc.nextInt();
-        for (int row=1; row<=n; row++) {
-            for (int col=0; col<row; col++) System.out.print("*");
-            System.out.println();
-        }
-    }
-}
-`,
-      python: `n = int(input())
-for row in range(1, n+1):
-    for col in range(row):
-        print("*", end="")
-    print()
-`
-    },
-    explain: "바깥 반복이 줄 번호, 안쪽 반복이 그 줄의 별 개수를 결정합니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["한 줄의 별을 모두 찍은 뒤 줄바꿈합니다.", "줄 번호만큼 별을 반복합니다."],
     compare: "lines"
   },
@@ -2064,44 +1547,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-int main(void) {
-    int n, value, best = -101, position = 0;
-    scanf("%d", &n);
-    for (int i = 1; i <= n; i++) {
-        scanf("%d", &value);
-        if (value > best) { best = value; position = i; }
-    }
-    printf("%d %d\\n", best, position);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt(), best = -101, position = 0;
-        for (int i = 1; i <= n; i++) {
-            int value = sc.nextInt();
-            if (value > best) { best = value; position = i; }
-        }
-        System.out.println(best + " " + position);
-    }
-}
-`,
-      python: `n = int(input())
-best = -101
-position = 0
-for i in range(1, n + 1):
-    value = int(input())
-    if value > best:
-        best = value
-        position = i
-print(best, position)
-`
-    },
-    explain: "현재 최고점보다 **클 때만** 점수와 자리를 갱신하면 동점에서는 앞자리가 남습니다. 점수를 하나씩 읽으며 처리할 수 있습니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["가능한 최솟값보다 작은 값으로 최고점을 시작하세요.", "동점에서는 자리를 바꾸지 않습니다."]
   },
   {
@@ -2189,44 +1636,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-int main(void) {
-    int n, a[100], sum = 0, count = 0;
-    scanf("%d", &n);
-    for (int i = 0; i < n; i++) { scanf("%d", &a[i]); sum += a[i]; }
-    for (int i = 0; i < n; i++) if (a[i] * n > sum) count++;
-    printf("%d\\n", count);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt(), sum = 0, count = 0;
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) { a[i] = sc.nextInt(); sum += a[i]; }
-        for (int value : a) if (value * n > sum) count++;
-        System.out.println(count);
-    }
-}
-`,
-      python: `n = int(input())
-a = []
-total = 0
-for _ in range(n):
-    value = int(input())
-    a.append(value)
-    total += value
-count = 0
-for value in a:
-    if value * n > total:
-        count += 1
-print(count)
-`
-    },
-    explain: "먼저 전체 합을 구하고 값을 다시 확인합니다. `점수 × 개수 > 합계`이면 평균보다 높으므로 소수 계산이 필요 없습니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["전체 합을 알아야 개별 점수가 평균을 넘는지 판단할 수 있습니다.", "평균과 같은 점수는 제외하세요."]
   },
   {
@@ -2303,39 +1714,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-int main(void) {
-    int n, a[20];
-    scanf("%d", &n);
-    for (int i = 0; i < n; i++) scanf("%d", &a[i]);
-    for (int i = n - 1; i >= 0; i--) printf("%d%c", a[i], i ? ' ' : '\\n');
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
-        for (int i = n - 1; i >= 0; i--) {
-            System.out.print(a[i]);
-            System.out.print(i == 0 ? "\\n" : " ");
-        }
-    }
-}
-`,
-      python: `n = int(input())
-a = []
-for _ in range(n):
-    a.append(int(input()))
-for i in range(n - 1, -1, -1):
-    print(a[i], end="\\n" if i == 0 else " ")
-`
-    },
-    explain: "마지막 인덱스 `n-1`부터 0까지 거꾸로 순회합니다. Python은 슬라이스 `[::-1]`을 써도 됩니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["배열의 마지막 인덱스는 `n-1`입니다.", "C·Java는 반복 변수를 하나씩 줄여 보세요."]
   },
   {
@@ -2424,44 +1804,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-int main(void) {
-    int n, target, count = 0, a[30];
-    scanf("%d", &n);
-    for (int i = 0; i < n; i++) scanf("%d", &a[i]);
-    scanf("%d", &target);
-    for (int i = 0; i < n; i++) if (a[i] == target) count++;
-    printf("%d\\n", count);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
-        int target = sc.nextInt(), count = 0;
-        for (int x : a) if (x == target) count++;
-        System.out.println(count);
-    }
-}
-`,
-      python: `n = int(input())
-a = []
-for _ in range(n):
-    a.append(int(input()))
-target = int(input())
-count = 0
-for value in a:
-    if value == target:
-        count += 1
-print(count)
-`
-    },
-    explain: "값을 모두 읽은 다음 목표값과 하나씩 비교합니다. 같은 값이 나올 때마다 개수를 1 늘립니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["목표값은 배열 입력 뒤에 나옵니다.", "목록이 비어 있어도 개수는 0으로 출력하세요."]
   },
   {
@@ -2538,42 +1882,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-int main(void) {
-    int n, a[20];
-    scanf("%d", &n);
-    for (int i = 0; i < n; i++) scanf("%d", &a[i]);
-    printf("%d", a[n - 1]);
-    for (int i = 0; i < n - 1; i++) printf(" %d", a[i]);
-    printf("\\n");
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
-        System.out.print(a[n - 1]);
-        for (int i = 0; i < n - 1; i++) System.out.print(" " + a[i]);
-        System.out.println();
-    }
-}
-`,
-      python: `n = int(input())
-a = []
-for _ in range(n):
-    a.append(int(input()))
-print(a[n - 1], end="")
-for i in range(n - 1):
-    print(" " + str(a[i]), end="")
-print()
-`
-    },
-    explain: "마지막 값을 먼저 출력하고 0번부터 `n-2`번까지 차례로 출력합니다. 한 사람만 있어도 그대로 유지됩니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["마지막 번호가 이동 후 첫 번째입니다.", "나머지 번호는 원래 순서를 유지합니다."]
   },
   {
@@ -2644,36 +1954,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-int main(void) {
-    char s[31];
-    int n = 0, ok = 1;
-    scanf("%30s", s);
-    while (s[n] != '\\0') n++;
-    for (int i = 0; i < n / 2; i++) if (s[i] != s[n - 1 - i]) ok = 0;
-    puts(ok ? "YES" : "NO");
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        String s = sc.next();
-        boolean ok = true;
-        for (int i = 0; i < s.length() / 2; i++) {
-            if (s.charAt(i) != s.charAt(s.length() - 1 - i)) ok = false;
-        }
-        System.out.println(ok ? "YES" : "NO");
-    }
-}
-`,
-      python: `s = input()
-print("YES" if s == s[::-1] else "NO")
-`
-    },
-    explain: "양 끝 글자를 하나씩 안쪽으로 비교합니다. Java에서 글자 수는 `s.length()`, i번째 글자는 `s.charAt(i)`로 얻습니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["왼쪽 i번째와 오른쪽 `길이-1-i`번째를 비교하세요.", "한 글자 단어는 언제나 회문입니다. Java에서는 `s.length()`와 `s.charAt(i)`를 사용합니다."]
   },
   {
@@ -2744,44 +2026,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-int main(void) {
-    char s[101];
-    int count = 0;
-    scanf("%100s", s);
-    for (int i = 0; s[i] != '\\0'; i++) {
-        char ch = s[i];
-        if (ch >= 'A' && ch <= 'Z') ch += 'a' - 'A';
-        if (ch == 'a' || ch == 'e' || ch == 'i' || ch == 'o' || ch == 'u') count++;
-    }
-    printf("%d\\n", count);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        String s = sc.next().toLowerCase();
-        int count = 0;
-        for (int i = 0; i < s.length(); i++) {
-            char ch = s.charAt(i);
-            if (ch == 'a' || ch == 'e' || ch == 'i' || ch == 'o' || ch == 'u') count++;
-        }
-        System.out.println(count);
-    }
-}
-`,
-      python: `s = input().lower()
-count = 0
-for ch in s:
-    if ch in "aeiou":
-        count += 1
-print(count)
-`
-    },
-    explain: "대소문자를 같은 글자로 바꾼 뒤 모음 다섯 글자와 비교합니다. Java의 `toLowerCase()`가 소문자 문자열을 만듭니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["모음을 다섯 개로 정해 두세요.", "대문자와 소문자를 모두 고려하세요.", "Java에서는 `s.charAt(i)`로 글자를 읽고 `s.toLowerCase()`로 소문자 문자열을 만듭니다."]
   },
   {
@@ -2858,40 +2104,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-int main(void) {
-    char s[102];
-    int count = 0, in_word = 0;
-    fgets(s, sizeof(s), stdin);
-    for (int i = 0; s[i] != '\\0'; i++) {
-        if (s[i] == ' ' || s[i] == '\\n') in_word = 0;
-        else if (!in_word) { count++; in_word = 1; }
-    }
-    printf("%d\\n", count);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        String s = sc.nextLine();
-        int count = 0;
-        boolean inWord = false;
-        for (int i = 0; i < s.length(); i++) {
-            if (s.charAt(i) == ' ') inWord = false;
-            else if (!inWord) { count++; inWord = true; }
-        }
-        System.out.println(count);
-    }
-}
-`,
-      python: `s = input()
-print(len(s.split()))
-`
-    },
-    explain: "공백 뒤에서 새 글자를 만날 때마다 새 단어가 시작됩니다. Python의 `split()`은 연속 공백을 한 구분자로 다룹니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["단어 안에 있는지 상태를 기억하세요.", "빈 줄에는 단어가 없습니다.", "Java에서는 `s.length()`와 `s.charAt(i)`로 한 글자씩 확인할 수 있습니다."]
   },
   {
@@ -2980,35 +2194,8 @@ print(is_prime(n))
     return 0
 `
     },
-    solution: {
-      c: `int is_prime(int n) {
-    if (n < 2) return 0;
-    for (int i = 2; i * i <= n; i++)
-        if (n % i == 0) return 0;
-    return 1;
-}
-`,
-      java: `    static int isPrime(int n) {
-        if (n < 2)
-            return 0;
-        for (int i = 2; i * i <= n; i++)
-            if (n % i == 0)
-                return 0;
-        return 1;
-    }
-`,
-      python: `def is_prime(n):
-    if n < 2:
-        return 0
-    for i in range(2, n + 1):
-        if i * i > n:
-            break
-        if n % i == 0:
-            return 0
-    return 1
-`
-    },
-    explain: "2 미만은 바로 제외합니다. 2부터 `i*i ≤ n`인 약수까지만 확인하면 충분해요.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["1은 소수가 아닙니다.", "약수는 제곱근을 기준으로 짝을 이룹니다."]
   },
   {
@@ -3103,32 +2290,8 @@ print(gcd(a,b))
     return 0
 `
     },
-    solution: {
-      c: `int gcd(int a, int b) {
-    while (b != 0) {
-        int t = a % b;
-        a = b;
-        b = t;
-    }
-    return a;
-}
-`,
-      java: `    static int gcd(int a, int b) {
-        while (b != 0) {
-            int t = a % b;
-            a = b;
-            b = t;
-        }
-        return a;
-    }
-`,
-      python: `def gcd(a, b):
-    while b != 0:
-        a, b = b, a % b
-    return a
-`
-    },
-    explain: "나머지를 이용해 `(a,b)`를 `(b,a%b)`로 바꾸면 최대공약수가 보존돼요. `b=0`에서 멈춥니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["한쪽이 0이면 다른 쪽 길이가 답이에요.", "작은 수로 큰 수를 나눈 나머지를 이용하세요."]
   },
   {
@@ -3229,30 +2392,8 @@ print(clamp(x,low,high))
     return 0
 `
     },
-    solution: {
-      c: `int clamp(int x, int low, int high) {
-    if (x < low) return low;
-    if (x > high) return high;
-    return x;
-}
-`,
-      java: `    static int clamp(int x, int low, int high) {
-        if (x < low)
-            return low;
-        if (x > high)
-            return high;
-        return x;
-    }
-`,
-      python: `def clamp(x, low, high):
-    if x < low:
-        return low
-    if x > high:
-        return high
-    return x
-`
-    },
-    explain: "하한보다 작으면 하한을, 상한보다 크면 상한을 반환합니다. 그 외에는 원래 값입니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["두 경계와 차례로 비교하세요."]
   },
   {
@@ -3341,34 +2482,8 @@ print(count_digits(n))
     return 0
 `
     },
-    solution: {
-      c: `int count_digits(int n) {
-    int count = 1;
-    while (n >= 10) {
-        n /= 10;
-        count++;
-    }
-    return count;
-}
-`,
-      java: `    static int countDigits(int n) {
-        int count = 1;
-        while (n >= 10) {
-            n /= 10;
-            count++;
-        }
-        return count;
-    }
-`,
-      python: `def count_digits(n):
-    count = 1
-    while n >= 10:
-        n //= 10
-        count += 1
-    return count
-`
-    },
-    explain: "0이면 한 자리입니다. 그 외에는 10으로 나눈 몫이 0이 될 때까지 반복하며 횟수를 셉니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["0은 한 자리입니다.", "`n /= 10`은 마지막 자리를 제거해요."]
   },
   {
@@ -3463,27 +2578,8 @@ print(power(a,b))
     return 0
 `
     },
-    solution: {
-      c: `int power(int a, int b) {
-    int result = 1;
-    for (int i = 0; i < b; i++) result *= a;
-    return result;
-}
-`,
-      java: `    static int power(int a, int b) {
-        int result = 1;
-        for (int i = 0; i < b; i++) result *= a;
-        return result;
-    }
-`,
-      python: `def power(a, b):
-    result = 1
-    for _ in range(b):
-        result *= a
-    return result
-`
-    },
-    explain: "결과를 1에서 시작해 밑을 정확히 `b`번 곱하면 됩니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["0번 곱하는 경우를 먼저 생각하세요.", "초깃값은 1입니다."]
   },
   {
@@ -3547,35 +2643,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-int factorial(int n) { return n <= 1 ? 1 : n * factorial(n - 1); }
-int main(void) {
-    int n;
-    scanf("%d", &n);
-    printf("%d\\n", factorial(n));
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-public class Main {
-    static int factorial(int n) {
-        return n <= 1 ? 1 : n * factorial(n - 1);
-    }
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        System.out.println(factorial(sc.nextInt()));
-    }
-}
-`,
-      python: `def factorial(n):
-    if n <= 1:
-        return 1
-    return n * factorial(n - 1)
-print(factorial(int(input())))
-`
-    },
-    explain: "`n <= 1`일 때 1을 반환하는 종료 조건을 두고, 나머지는 `n * factorial(n-1)`로 연결합니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["재귀 함수에는 반드시 멈추는 경우가 필요해요.", "0과 1에서는 더 작게 호출하지 마세요."]
   },
   {
@@ -3639,35 +2708,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-int moves(int n) { return n == 0 ? 0 : 2 * moves(n - 1) + 1; }
-int main(void) {
-    int n;
-    scanf("%d", &n);
-    printf("%d\\n", moves(n));
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-public class Main {
-    static int moves(int n) {
-        return n == 0 ? 0 : 2 * moves(n - 1) + 1;
-    }
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        System.out.println(moves(sc.nextInt()));
-    }
-}
-`,
-      python: `def moves(n):
-    if n == 0:
-        return 0
-    return 2 * moves(n - 1) + 1
-print(moves(int(input())))
-`
-    },
-    explain: "`n=0`에서 멈춥니다. `n`개는 `n-1`개를 두 번 옮기고 가장 큰 것 한 번을 더 옮깁니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["작은 탑을 치우는 횟수와 다시 쌓는 횟수는 같아요.", "점화식은 `2*T(n-1)+1`입니다."]
   },
   {
@@ -3758,69 +2800,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-int main(void) {
-    int n, x, a[100];
-    scanf("%d%d", &n, &x);
-    for (int i = 0; i < n; i++) scanf("%d", &a[i]);
-    int l = 0, r = n - 1;
-    while (l <= r) {
-        int m = l + (r - l) / 2;
-        if (a[m] == x) {
-            printf("%d\\n", m);
-            return 0;
-        }
-        if (a[m] < x)
-            l = m + 1;
-        else
-            r = m - 1;
-    }
-    puts("-1");
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt(), x = sc.nextInt();
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
-        int l = 0, r = n - 1;
-        while (l <= r) {
-            int m = l + (r - l) / 2;
-            if (a[m] == x) {
-                System.out.println(m);
-                return;
-            }
-            if (a[m] < x)
-                l = m + 1;
-            else
-                r = m - 1;
-        }
-        System.out.println(-1);
-    }
-}
-`,
-      python: `n=int(input())
-x=int(input())
-a=[int(input()) for _ in range(n)]
-l,r=0,n-1
-answer=-1
-while l<=r:
-    m=(l+r)//2
-    if a[m]==x:
-        answer=m
-        break
-    if a[m]<x:
-        l=m+1
-    else:
-        r=m-1
-print(answer)
-`
-    },
-    explain: "가운데 값이 목표보다 작으면 왼쪽 절반은 버리고, 크면 오른쪽 절반을 버립니다. 범위가 뒤집히면 없습니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["왼쪽·오른쪽 경계를 인덱스로 둡니다.", "중간값을 본 뒤 경계 하나를 갱신하세요."]
   },
   {
@@ -3908,64 +2889,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-int main(void) {
-    int n, a[30], count = 0;
-    scanf("%d", &n);
-    for (int i = 0; i < n; i++) scanf("%d", &a[i]);
-    for (int end = n - 1; end > 0; end--)
-        for (int i = 0; i < end; i++)
-            if (a[i] > a[i + 1]) {
-                int t = a[i];
-                a[i] = a[i + 1];
-                a[i + 1] = t;
-                count++;
-            }
-    printf("%d\\n", count);
-    for (int i = 0; i < n; i++) printf(i ? " %d" : "%d", a[i]);
-    puts("");
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt(), count = 0;
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
-        for (int end = n - 1; end > 0; end--)
-            for (int i = 0; i < end; i++)
-                if (a[i] > a[i + 1]) {
-                    int t = a[i];
-                    a[i] = a[i + 1];
-                    a[i + 1] = t;
-                    count++;
-                }
-        System.out.println(count);
-        for (int i = 0; i < n; i++) {
-            if (i > 0)
-                System.out.print(" ");
-            System.out.print(a[i]);
-        }
-        System.out.println();
-    }
-}
-`,
-      python: `n=int(input())
-a=[int(input()) for _ in range(n)]
-count=0
-for end in range(n-1,0,-1):
-    for i in range(end):
-        if a[i]>a[i+1]:
-            a[i],a[i+1]=a[i+1],a[i]
-            count+=1
-print(count)
-print(*a)
-`
-    },
-    explain: "인접한 두 수를 비교해 왼쪽이 더 클 때만 교환합니다. 한 바퀴마다 가장 큰 수가 끝으로 갑니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["같은 숫자는 바꾸지 않아요.", "교환할 때만 횟수를 올리세요."]
   },
   {
@@ -4054,77 +2979,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-int main(void) {
-    int n, m, a[30], b[30];
-    scanf("%d%d", &n, &m);
-    for (int i = 0; i < n; i++) scanf("%d", &a[i]);
-    for (int j = 0; j < m; j++) scanf("%d", &b[j]);
-    if (n + m == 0) {
-        puts("EMPTY");
-        return 0;
-    }
-    int i = 0, j = 0, k = 0;
-    while (i < n || j < m) {
-        int x;
-        if (j == m || (i < n && a[i] <= b[j]))
-            x = a[i++];
-        else
-            x = b[j++];
-        printf(k++ ? " %d" : "%d", x);
-    }
-    puts("");
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt(), m = sc.nextInt();
-        int[] a = new int[n], b = new int[m];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
-        for (int i = 0; i < m; i++) b[i] = sc.nextInt();
-        if (n + m == 0) {
-            System.out.println("EMPTY");
-            return;
-        }
-        int i = 0, j = 0, k = 0;
-        while (i < n || j < m) {
-            int x;
-            if (j == m || (i < n && a[i] <= b[j]))
-                x = a[i++];
-            else
-                x = b[j++];
-            if (k++ > 0)
-                System.out.print(" ");
-            System.out.print(x);
-        }
-        System.out.println();
-    }
-}
-`,
-      python: `n=int(input())
-m=int(input())
-a=[int(input()) for _ in range(n)]
-b=[int(input()) for _ in range(m)]
-if n+m==0:
-    print("EMPTY")
-else:
-    i=j=0
-    result=[]
-    while i<n or j<m:
-        if j==m or (i<n and a[i]<=b[j]):
-            result.append(a[i])
-            i+=1
-        else:
-            result.append(b[j])
-            j+=1
-    print(*result)
-`
-    },
-    explain: "각 줄의 현재 위치를 따로 기억하고 더 작은 값을 결과에 넣습니다. 한 줄이 끝나면 나머지를 그대로 이어 붙입니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["두 인덱스 `i`, `j`를 따로 움직이세요.", "같은 값이면 어느 쪽을 먼저 골라도 결과는 같습니다."]
   },
   {
@@ -4273,83 +3129,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-int main(void) {
-    int coin[4] = {500, 100, 50, 10}, stock[4], n;
-    for (int i = 0; i < 4; i++) scanf("%d", &stock[i]);
-    scanf("%d", &n);
-    for (int k = 0; k < n; k++) {
-        int price, paid, use[4], remain;
-        scanf("%d%d", &price, &paid);
-        remain = paid - price;
-        for (int i = 0; i < 4; i++) {
-            use[i] = remain / coin[i];
-            if (use[i] > stock[i]) use[i] = stock[i];
-            remain -= use[i] * coin[i];
-        }
-        if (remain) {
-            puts("FAIL");
-        } else {
-            printf("OK");
-            for (int i = 0; i < 4; i++) {
-                printf(" %d", use[i]);
-                stock[i] -= use[i];
-            }
-            puts("");
-        }
-    }
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int[] coin = {500, 100, 50, 10}, stock = new int[4];
-        for (int i = 0; i < 4; i++) stock[i] = sc.nextInt();
-        int n = sc.nextInt();
-        for (int k = 0; k < n; k++) {
-            int price = sc.nextInt(), paid = sc.nextInt(), remain = paid - price;
-            int[] use = new int[4];
-            for (int i = 0; i < 4; i++) {
-                use[i] = Math.min(remain / coin[i], stock[i]);
-                remain -= use[i] * coin[i];
-            }
-            if (remain > 0) {
-                System.out.println("FAIL");
-            } else {
-                System.out.print("OK");
-                for (int i = 0; i < 4; i++) {
-                    System.out.print(" " + use[i]);
-                    stock[i] -= use[i];
-                }
-                System.out.println();
-            }
-        }
-    }
-}
-`,
-      python: `coin=[500,100,50,10]
-stock=list(map(int,input().split()))
-n=int(input())
-for _ in range(n):
-    price,paid=map(int,input().split())
-    remain=paid-price
-    used=[]
-    for i in range(4):
-        take=min(remain//coin[i],stock[i])
-        used.append(take)
-        remain-=take*coin[i]
-    if remain:
-        print("FAIL")
-    else:
-        print("OK",*used)
-        for i in range(4):
-            stock[i]-=used[i]
-`
-    },
-    explain: "각 요청마다 남은 금액으로 큰 동전부터 임시로 고릅니다. 10원까지 처리한 뒤에도 금액이 남으면 실패로 처리하고 재고를 보존합니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["동전 종류별 사용 개수를 임시 배열에 저장하세요.", "성공이 확정될 때만 실제 재고에서 빼세요."]
   },
   {
@@ -4481,80 +3262,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-#include <stdlib.h>
-int main(void) {
-    int n, a[20], used[20] = {0}, floor = 1, total = 0;
-    scanf("%d%d", &floor, &n);
-    for (int i = 0; i < n; i++) scanf("%d", &a[i]);
-    if (n == 0) puts("EMPTY");
-    for (int k = 0; k < n; k++) {
-        int best = -1;
-        for (int i = 0; i < n; i++)
-            if (!used[i] && (best < 0 || abs(a[i] - floor) < abs(a[best] - floor) ||
-                             (abs(a[i] - floor) == abs(a[best] - floor) && a[i] < a[best])))
-                best = i;
-        total += abs(a[best] - floor);
-        floor = a[best];
-        used[best] = 1;
-        printf(k ? " %d" : "%d", floor);
-    }
-    if (n) puts("");
-    printf("%d\\n", total);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int floor = sc.nextInt(), n = sc.nextInt(), total = 0;
-        int[] a = new int[n];
-        boolean[] used = new boolean[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
-        if (n == 0)
-            System.out.println("EMPTY");
-        for (int k = 0; k < n; k++) {
-            int best = -1;
-            for (int i = 0; i < n; i++)
-                if (!used[i]
-                    && (best < 0 || Math.abs(a[i] - floor) < Math.abs(a[best] - floor)
-                        || (Math.abs(a[i] - floor) == Math.abs(a[best] - floor) && a[i] < a[best])))
-                    best = i;
-            total += Math.abs(a[best] - floor);
-            floor = a[best];
-            used[best] = true;
-            if (k > 0)
-                System.out.print(" ");
-            System.out.print(floor);
-        }
-        if (n > 0)
-            System.out.println();
-        System.out.println(total);
-    }
-}
-`,
-      python: `floor=int(input())
-n=int(input())
-a=[int(input()) for _ in range(n)]
-used=[False]*n
-total=0
-order=[]
-for _ in range(n):
-    best=None
-    for i in range(n):
-        if not used[i] and (best is None or abs(a[i]-floor)<abs(a[best]-floor) or (abs(a[i]-floor)==abs(a[best]-floor) and a[i]<a[best])):
-            best=i
-    total+=abs(a[best]-floor)
-    floor=a[best]
-    used[best]=True
-    order.append(floor)
-print(*order) if order else print("EMPTY")
-print(total)
-`
-    },
-    explain: "매 단계에서 아직 처리하지 않은 요청을 모두 비교합니다. 거리 최소를 고르고 동점이면 층 번호가 낮은 것을 골라 방문 표시와 이동 거리를 갱신합니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["요청별 처리 여부를 저장하세요.", "거리 비교가 동점일 때 낮은 층을 선택하세요."]
   },
   {
@@ -4744,65 +3453,8 @@ public class Main {
       python: `# 여기에 코드를 작성하세요
 `
     },
-    solution: {
-      c: `#include <stdio.h>
-int main(void) {
-    int stock[3], n, rejected = 0;
-    for (int i = 0; i < 3; i++) scanf("%d", &stock[i]);
-    scanf("%d", &n);
-    for (int k = 0; k < n; k++) {
-        int d[3], ok = 1;
-        for (int i = 0; i < 3; i++) {
-            scanf("%d", &d[i]);
-            if (stock[i] + d[i] < 0) ok = 0;
-        }
-        if (ok) {
-            for (int i = 0; i < 3; i++) stock[i] += d[i];
-        } else
-            rejected++;
-    }
-    printf("%d %d %d %d\\n", stock[0], stock[1], stock[2], rejected);
-    return 0;
-}
-`,
-      java: `import java.util.Scanner;
-public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int[] stock = new int[3];
-        for (int i = 0; i < 3; i++) stock[i] = sc.nextInt();
-        int n = sc.nextInt(), rejected = 0;
-        for (int k = 0; k < n; k++) {
-            int[] d = new int[3];
-            boolean ok = true;
-            for (int i = 0; i < 3; i++) {
-                d[i] = sc.nextInt();
-                if (stock[i] + d[i] < 0)
-                    ok = false;
-            }
-            if (ok) {
-                for (int i = 0; i < 3; i++) stock[i] += d[i];
-            } else
-                rejected++;
-        }
-        System.out.println(stock[0] + " " + stock[1] + " " + stock[2] + " " + rejected);
-    }
-}
-`,
-      python: `stock=list(map(int,input().split()))
-n=int(input())
-rejected=0
-for _ in range(n):
-    d=list(map(int,input().split()))
-    if any(stock[i]+d[i]<0 for i in range(3)):
-        rejected+=1
-    else:
-        for i in range(3):
-            stock[i]+=d[i]
-print(*stock,rejected)
-`
-    },
-    explain: "주문을 읽은 뒤 세 품목 모두 적용 가능한지 먼저 확인합니다. 하나라도 부족하면 거절 횟수만 늘리고, 가능할 때만 세 재고를 함께 갱신합니다.",
+    solution: { "c": '', "java": '', "python": '' },
+    explain: '',
     hints: ["변화량 세 개를 모두 읽고 검사하세요.", "검사가 끝나기 전에 어느 재고도 바꾸지 마세요."]
   }
 ] satisfies Exercise[]

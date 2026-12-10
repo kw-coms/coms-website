@@ -313,8 +313,11 @@ jobs:
           RUNNER_SOCKET_VOLUME: ci-socket
           RUNNER_STATE_VOLUME: ci-state
         run: |
+          # A throwaway root-owned 0600 file at the answers path: the isolation test checks a job cannot read it.
+          sudo install -m 0600 -o root -g root /dev/null "$RUNNER_TEMP/answers.json"
           docker compose -p studyrt -f docker-compose.yml run --rm --no-deps \
-            -e RUNNER_TOOLCHAIN_TESTS=1 -e RUNNER_CONTAINER_ATTACK_TESTS=1 -e RUNNER_EXPECT_IPC_LIMITS=1 \
+            -v "$RUNNER_TEMP/answers.json:/server-answers/answers.json:ro" \
+            -e RUNNER_TOOLCHAIN_TESTS=1 -e RUNNER_CONTAINER_ATTACK_TESTS=1 -e RUNNER_EXPECT_IPC_LIMITS=1 -e RUNNER_EXPECT_ANSWERS_MOUNT=1 \
             runner node test/toolchain.mjs
           docker compose -p studyrt -f docker-compose.yml down -v
 

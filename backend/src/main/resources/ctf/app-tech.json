@@ -15,8 +15,7 @@
         "name": "AndroidManifest.xml",
         "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"org.example.coms\">\n    <uses-permission android:name=\"android.permission.INTERNET\" />\n    <permission android:name=\"org.example.coms.permission.ADMIN\" android:protectionLevel=\"signature\" />\n    <application android:label=\"COMS\" android:allowBackup=\"false\">\n        <activity android:name=\".MainActivity\" android:exported=\"true\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.MAIN\" />\n                <category android:name=\"android.intent.category.LAUNCHER\" />\n            </intent-filter>\n        </activity>\n        <activity android:name=\".SettingsActivity\" android:exported=\"false\" />\n        <activity android:name=\".AdminLinkActivity\" android:exported=\"true\" android:permission=\"org.example.coms.permission.ADMIN\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.VIEW\" />\n                <category android:name=\"android.intent.category.DEFAULT\" />\n                <category android:name=\"android.intent.category.BROWSABLE\" />\n                <data android:scheme=\"coms\" android:host=\"adminlink\" android:pathPrefix=\"/open\" />\n            </intent-filter>\n        </activity>\n        <activity android:name=\".PreviewActivity\" android:exported=\"false\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.VIEW\" />\n                <category android:name=\"android.intent.category.DEFAULT\" />\n                <category android:name=\"android.intent.category.BROWSABLE\" />\n                <data android:scheme=\"coms\" android:host=\"preview\" android:pathPrefix=\"/card\" />\n            </intent-filter>\n        </activity>\n        <activity android:name=\".HelpActivity\" android:exported=\"true\">\n            <intent-filter>\n                <action android:name=\"org.example.coms.action.HELP\" />\n                <category android:name=\"android.intent.category.DEFAULT\" />\n                <data android:scheme=\"coms\" android:host=\"help\" android:pathPrefix=\"/faq\" />\n            </intent-filter>\n        </activity>\n        <activity android:name=\".VoucherActivity\" android:exported=\"true\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.VIEW\" />\n                <category android:name=\"android.intent.category.DEFAULT\" />\n                <category android:name=\"android.intent.category.BROWSABLE\" />\n                <data android:scheme=\"coms\" android:host=\"claimvoucher\" android:pathPrefix=\"/redeem\" />\n            </intent-filter>\n        </activity>\n    </application>\n</manifest>\n"
       }
-    ],
-    "answerDigest": "0368795df4787bd1f97d3027a8e3e8a30c5ee68f7e7e55bc3c9db395b44f9a68"
+    ]
   },
   {
     "id": "app-prefs-recovery-blob",
@@ -34,8 +33,7 @@
         "name": "auth_prefs.xml",
         "content": "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <string name=\"theme\">dark</string>\n    <boolean name=\"onboarded\" value=\"true\" />\n    <int name=\"launch_count\" value=\"14\" />\n    <string name=\"locale_b64\">a28tS1I=</string>\n    <string name=\"last_screen\">home</string>\n    <string name=\"recovery_blob\">cmVjb3ZlcnlfY29kZT1sYW50ZXJuXzQ0OTE7dmVyPTI=</string>\n    <string name=\"push_enabled_b64\">dHJ1ZQ==</string>\n    <long name=\"last_sync\" value=\"1741910400000\" />\n</map>\n"
       }
-    ],
-    "answerDigest": "c27cb223b6405435398f52565ba006581517805e6262cc42497e34fa2d79a0ac"
+    ]
   },
   {
     "id": "app-xor-unlock-code",
@@ -53,8 +51,7 @@
         "name": "UnlockActivity.java",
         "content": "package org.example.coms.ui;\n\nimport android.app.Activity;\n\npublic class UnlockActivity extends Activity {\n    private static final String KEY = \"coms\";\n    private static final int[] ENC_TAG = {16, 12, 31, 22, 6, 1, 50, 5, 10, 10, 26};\n    private static final int[] ENC_CODE = {21, 14, 24, 31, 23, 48, 2, 3, 6, 1, 50, 70, 1};\n\n    private static String decode(int[] enc) {\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < enc.length; i++) {\n            sb.append((char) (enc[i] ^ KEY.charAt(i % KEY.length())));\n        }\n        return sb.toString();\n    }\n\n    public static String analyticsTag() {\n        return decode(ENC_TAG);\n    }\n\n    public static String unlockCode() {\n        return decode(ENC_CODE);\n    }\n}\n"
       }
-    ],
-    "answerDigest": "a2013db17f933070e2e7a5d9f942d547648819ed445095fe625420ae21c402f7"
+    ]
   },
   {
     "id": "app-cleartext-release-domain",
@@ -76,8 +73,7 @@
         "name": "network_security_config_debug.xml",
         "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- 디버그 빌드 전용 리소스 (src/debug/res/xml). 릴리스 빌드에는 포함되지 않음 -->\n<network-security-config>\n    <domain-config cleartextTrafficPermitted=\"true\">\n        <domain includeSubdomains=\"false\">10.0.2.2</domain>\n        <domain includeSubdomains=\"false\">dev.coms.test</domain>\n    </domain-config>\n</network-security-config>\n"
       }
-    ],
-    "answerDigest": "77eee8fdae5cd700b3646ba92ca49db2ab4e6cda3aacc536a917e8e081a2191c"
+    ]
   },
   {
     "id": "app-rn-string-array",
@@ -95,8 +91,7 @@
         "name": "index.bundle.js",
         "content": "var _0x4b1e=['release','token','mode','dark','apiKey','relay','sync','ember','cfg','lamp','x9q'];\n(function(_0x3a,_0x5){var _0x7=function(_0x9){while(--_0x9){_0x3a['push'](_0x3a['shift']());}};_0x7(++_0x5);}(_0x4b1e,0x93));\nvar _0x1c2d=function(_0xa,_0xb){_0xa=_0xa-0x0;var _0xc=_0x4b1e[_0xa];return _0xc;};\nvar cfg={mode:_0x1c2d('0x9'),theme:_0x1c2d('0xa')};\nfunction sessionLabel(){return [_0x1c2d('0x3'),_0x1c2d('0x2'),_0x1c2d('0x6')]['join']('_');}\nfunction legacyLabel(){return [_0x1c2d('0x1'),_0x1c2d('0x5')]['join']('-');}\nmodule.exports={sessionLabel:sessionLabel};\n"
       }
-    ],
-    "answerDigest": "8e3a053c2b66194961330de7af2aa5afac551f31891193b75e4a23f3c9947494"
+    ]
   },
   {
     "id": "app-layered-token-factory",
@@ -114,8 +109,7 @@
         "name": "TokenFactory.java",
         "content": "package org.example.coms.net;\n\nimport android.util.Base64;\n\npublic final class TokenFactory {\n    private static final String PART_A = \"u8TM5MjLFMyO28DK\";\n    private static final String OLD_PART = \"Z5XVEpkQIVlfF1kT\";\n    private static final char[] SUFFIX = {'9', 'f', '2', 'k'};\n\n    private static byte[] unmask(byte[] d) {\n        for (int i = 0; i < d.length; i++) {\n            d[i] = (byte) (d[i] ^ 0x5A);\n        }\n        return d;\n    }\n\n    public static String buildToken() {\n        String s = new StringBuilder(PART_A).reverse().toString();\n        byte[] raw = unmask(Base64.decode(s, 0));\n        return new String(raw) + \"_\" + new String(SUFFIX);\n    }\n\n    @Deprecated\n    public static String buildLegacyToken() {\n        String s = new StringBuilder(OLD_PART).reverse().toString();\n        byte[] raw = Base64.decode(s, 0);\n        for (int i = 0; i < raw.length; i++) {\n            raw[i] = (byte) (raw[i] ^ 0x21);\n        }\n        return new String(raw);\n    }\n}\n"
       }
-    ],
-    "answerDigest": "04729db665afe8dc5e8a0c8c77d9fc1e579c69690b865cec0477f54e150a8cfa"
+    ]
   },
   {
     "id": "app-ios-ats-weakest-domain",
@@ -133,8 +127,7 @@
         "name": "Info.plist",
         "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>CFBundleName</key>\n\t<string>COMS</string>\n\t<key>CFBundleIdentifier</key>\n\t<string>org.example.coms</string>\n\t<key>CFBundleURLTypes</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLName</key>\n\t\t\t<string>org.example.coms</string>\n\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>comsapp</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>\n\t<key>NSAppTransportSecurity</key>\n\t<dict>\n\t\t<key>NSAllowsArbitraryLoads</key>\n\t\t<false/>\n\t\t<key>NSExceptionDomains</key>\n\t\t<dict>\n\t\t\t<key>cdn.example.com</key>\n\t\t\t<dict>\n\t\t\t\t<key>NSIncludesSubdomains</key>\n\t\t\t\t<true/>\n\t\t\t\t<key>NSExceptionAllowsInsecureHTTPLoads</key>\n\t\t\t\t<false/>\n\t\t\t\t<key>NSExceptionMinimumTLSVersion</key>\n\t\t\t\t<string>TLSv1.2</string>\n\t\t\t</dict>\n\t\t\t<key>legacy-sync.example.org</key>\n\t\t\t<dict>\n\t\t\t\t<key>NSIncludesSubdomains</key>\n\t\t\t\t<true/>\n\t\t\t\t<key>NSExceptionAllowsInsecureHTTPLoads</key>\n\t\t\t\t<true/>\n\t\t\t\t<key>NSExceptionMinimumTLSVersion</key>\n\t\t\t\t<string>TLSv1.0</string>\n\t\t\t</dict>\n\t\t\t<key>dev.coms.test</key>\n\t\t\t<dict>\n\t\t\t\t<key>NSIncludesSubdomains</key>\n\t\t\t\t<false/>\n\t\t\t\t<key>NSExceptionAllowsInsecureHTTPLoads</key>\n\t\t\t\t<true/>\n\t\t\t\t<key>NSExceptionMinimumTLSVersion</key>\n\t\t\t\t<string>TLSv1.0</string>\n\t\t\t</dict>\n\t\t\t<key>reports.example.com</key>\n\t\t\t<dict>\n\t\t\t\t<key>NSIncludesSubdomains</key>\n\t\t\t\t<true/>\n\t\t\t\t<key>NSExceptionAllowsInsecureHTTPLoads</key>\n\t\t\t\t<false/>\n\t\t\t\t<key>NSExceptionMinimumTLSVersion</key>\n\t\t\t\t<string>TLSv1.0</string>\n\t\t\t</dict>\n\t\t\t<key>static.example.org</key>\n\t\t\t<dict>\n\t\t\t\t<key>NSIncludesSubdomains</key>\n\t\t\t\t<true/>\n\t\t\t\t<key>NSExceptionAllowsInsecureHTTPLoads</key>\n\t\t\t\t<true/>\n\t\t\t\t<key>NSExceptionMinimumTLSVersion</key>\n\t\t\t\t<string>TLSv1.2</string>\n\t\t\t</dict>\n\t\t\t<key>mail.example.com</key>\n\t\t\t<dict>\n\t\t\t\t<key>NSIncludesSubdomains</key>\n\t\t\t\t<false/>\n\t\t\t\t<key>NSExceptionAllowsInsecureHTTPLoads</key>\n\t\t\t\t<false/>\n\t\t\t\t<key>NSExceptionMinimumTLSVersion</key>\n\t\t\t\t<string>TLSv1.0</string>\n\t\t\t</dict>\n\t\t</dict>\n\t</dict>\n\t<key>UIRequiredDeviceCapabilities</key>\n\t<array>\n\t\t<string>arm64</string>\n\t</array>\n</dict>\n</plist>\n"
       }
-    ],
-    "answerDigest": "fa8593b0deb97130ed4a8fd5e0429bbabeb7adbfd1235218b9055e2ed727f5b1"
+    ]
   },
   {
     "id": "app-strings-config-fragments",
@@ -152,7 +145,6 @@
         "name": "strings.txt",
         "content": "0001a000  https://api.example.com/v1/\n0001a00e  x509 certificate routines\n0001a03a  GLIBC_2.17\n0001a046  java/lang/StringBuilder\n0001a07e  cfg.frag.0=68696464\n0001a09a  User-Agent: coms-android/2.4\n0001a0ac  User-Agent: coms-android/2.4\n0001a0b7  Landroid/os/Bundle;\n0001a0d6  getSharedPreferences\n0001a102  libc.so.6\n0001a117  Landroid/os/Bundle;\n0001a150  x509 certificate routines\n0001a183  libc.so.6\n0001a19a  User-Agent: coms-android/2.4\n0001a1d2  dbg.frag.1=62656566\n0001a1dc  java/lang/StringBuilder\n0001a200  assets/fonts/NotoSansKR.otf\n0001a227  TLS_AES_128_GCM_SHA256\n0001a238  ro.build.version.sdk\n0001a269  x509 certificate routines\n0001a28a  cfg.owner=coms-mobile\n0001a295  Landroid/os/Bundle;\n0001a2cc  x509 certificate routines\n0001a2f5  AndroidRuntime\n0001a329  __cxa_finalize\n0001a35e  AndroidRuntime\n0001a36f  cfg.frag.2=646b5f6b\n0001a3a7  getSharedPreferences\n0001a3e1  TLS_AES_128_GCM_SHA256\n0001a408  /system/lib64/libz.so\n0001a424  /system/lib64/libz.so\n0001a458  onCreate\n0001a488  cfg.frag.1=656e5f73\n0001a4b8  libc.so.6\n0001a4d3  java/lang/StringBuilder\n0001a4e1  cfg.frag.3=65795f61\n0001a516  release-2025.03\n0001a531  Landroid/os/Bundle;\n0001a55b  ro.build.version.sdk\n0001a588  dbg.frag.3=6f6c6421\n0001a5ad  x509 certificate routines\n0001a5c2  getSharedPreferences\n0001a5dc  java/lang/StringBuilder\n0001a614  libc.so.6\n0001a61d  cfg.frag.4=623132\n0001a628  onCreate\n0001a645  assets/fonts/NotoSansKR.otf\n0001a658  TLS_AES_128_GCM_SHA256\n0001a66d  AndroidRuntime\n0001a6a2  getSharedPreferences\n0001a6c3  dbg.frag.0=64656164\n0001a6f2  java/lang/StringBuilder\n0001a72b  assets/fonts/NotoSansKR.otf\n0001a73f  User-Agent: coms-android/2.4\n0001a766  AndroidRuntime\n"
       }
-    ],
-    "answerDigest": "43a304c83d9dad5f7c2728714f5d1f5c44e37cb2a3b7a5231ac4a1a66d0090e2"
+    ]
   }
 ]

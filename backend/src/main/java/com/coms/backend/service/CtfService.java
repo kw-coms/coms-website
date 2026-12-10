@@ -234,6 +234,9 @@ public class CtfService {
     public CtfVerdict submit(String studentId, String id, CtfSubmission submission) {
         var item = required(id);
         requireMember(studentId);
+        // No digest on this server (see CtfCatalog): say so, count nothing as a wrong attempt, reveal nothing.
+        if (item.answerDigest() == null)
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "이 문제의 채점을 준비하고 있어요. 잠시 뒤에 다시 제출해 주세요.");
         String candidate = submission == null || submission.flag() == null ? "" : submission.flag().trim();
         if (!FLAG.matcher(candidate).matches()) return new CtfVerdict(false, false);
         boolean correct = MessageDigest.isEqual(digest(id, candidate), HexFormat.of().parseHex(item.answerDigest()));

@@ -1,15 +1,86 @@
 package com.coms.backend.service;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CtfCatalogTest {
-    @Test void loadsEveryAuthoredChallengeWithUniqueIdsAndDigests() throws Exception {
-        var catalog = new CtfCatalog();
+    @TempDir Path dir;
+
+    /** Digest of a flag invented here; the real digests live only on the server. */
+    private static String digestOf(String id, String flag) throws Exception {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest((id + "\n" + flag).getBytes(StandardCharsets.UTF_8)));
+    }
+
+    private CtfCatalog withFile(String content) throws Exception {
+        Path file = dir.resolve("ctf-digests.json");
+        Files.writeString(file, content);
+        return new CtfCatalog(file);
+    }
+
+    @Test void digestsComeFromTheServerFileAndUnknownIdsAreIgnored() throws Exception {
+        String id = new CtfCatalog(dir.resolve("absent.json")).all().get(0).id();
+        var catalog = withFile("{\"" + id + "\":\"" + digestOf(id, "COMS{invented_for_this_test}") + "\",\"no-such-challenge\":\"" + "a".repeat(64) + "\"}");
+        assertThat(catalog.get(id).answerDigest()).isEqualTo(digestOf(id, "COMS{invented_for_this_test}"));
+        assertThat(catalog.get("no-such-challenge")).isNull();
+        assertThat(catalog.all()).hasSize(244);
+        assertThat(catalog.all().stream().filter(item -> item.answerDigest() == null)).hasSize(243);
+    }
+
+    @Test void missingOrMalformedDigestFileStillStartsWithEveryChallengeListedUngradable() throws Exception {
+        var absent = new CtfCatalog(dir.resolve("absent.json"));
+        assertThat(absent.all()).hasSize(244).allSatisfy(item -> assertThat(item.answerDigest()).isNull());
+        String first = absent.all().get(0).id(), good = "\"" + first + "\":\"" + "a".repeat(64) + "\"";
+        for (String broken : new String[]{"", "not json", "[1,2]", "{\"a\":", "null",
+                "{" + good + "," + good + "}",                           // duplicate key
+                "{" + good + "} {\"x\":\"" + "b".repeat(64) + "\"}",   // a second value after the object
+                "{" + good + "} garbage"})
+            assertThat(withFile(broken).all()).as(broken).hasSize(244).allSatisfy(item -> assertThat(item.answerDigest()).isNull());
+        String id = absent.all().get(0).id();
+        // A bad value costs only its own entry; a directory in place of the file is simply unreadable.
+        var partial = withFile("{\"" + id + "\":\"not-a-digest\"}");
+        assertThat(partial.get(id).answerDigest()).isNull();
+        assertThat(new CtfCatalog(dir)).extracting(c -> c.all().size()).isEqualTo(244);
+    }
+
+    /** Every challenge is gradable and no two share a digest. */
+    private static void assertEveryChallengeHasAUniqueDigest(CtfCatalog catalog) {
+        assertThat(catalog.all()).allSatisfy(item -> assertThat(item.answerDigest()).as(item.id()).matches("[0-9a-f]{64}"));
+        assertThat(catalog.all().stream().map(CtfCatalog.Source::answerDigest)).doesNotHaveDuplicates();
+    }
+
+    /** Runs where the server-only digest file is given (COMS_CTF_DIGESTS_FILE); CI has none, so it is skipped with that reason. */
+    @Test void serverDigestFileGradesEveryChallengeWithUniqueDigests() throws Exception {
+        String file = System.getenv("COMS_CTF_DIGESTS_FILE");
+        Assumptions.assumeTrue(file != null && Files.isRegularFile(Path.of(file)), "COMS_CTF_DIGESTS_FILE is not set; the digests are server-only");
+        var catalog = new CtfCatalog(Path.of(file));
+        assertThat(catalog.all()).hasSize(244);
+        assertEveryChallengeHasAUniqueDigest(catalog);
+    }
+
+    /** Always runs: the same uniqueness check on fixture digests built here, and it does catch a repeated digest. */
+    @Test void uniquenessCheckOnFixtureDigests() throws Exception {
+        var ids = new CtfCatalog(dir.resolve("absent.json")).all().stream().map(CtfCatalog.Source::id).toList();
+        var body = new StringBuilder("{");
+        for (int i = 0; i < ids.size(); i++) body.append(i == 0 ? "" : ",").append("\"").append(ids.get(i)).append("\":\"").append(digestOf(ids.get(i), "COMS{fixture_" + i + "}")).append("\"");
+        assertEveryChallengeHasAUniqueDigest(withFile(body + "}"));
+        var repeated = body.toString().replace(digestOf(ids.get(1), "COMS{fixture_1}"), digestOf(ids.get(0), "COMS{fixture_0}")) + "}";
+        assertThatThrownBy(() -> assertEveryChallengeHasAUniqueDigest(withFile(repeated))).isInstanceOf(AssertionError.class);
+    }
+
+    @Test void loadsEveryAuthoredChallengeWithUniqueIds() throws Exception {
+        var catalog = new CtfCatalog(dir.resolve("absent.json"));
         assertThat(catalog.all()).hasSize(244);
         assertThat(catalog.all().stream().map(CtfCatalog.Source::id)).doesNotHaveDuplicates();
-        assertThat(catalog.all().stream().map(CtfCatalog.Source::answerDigest)).doesNotHaveDuplicates();
         assertThat(catalog.all().stream().map(CtfCatalog.Source::number)).doesNotHaveDuplicates().allSatisfy(number -> assertThat(number).isPositive());
         assertThat(catalog.all().stream().map(CtfCatalog.Source::category).distinct())
                 .containsExactlyInAnyOrder("WEB", "APP", "LOGS", "NETWORK", "FORENSICS", "CRYPTO", "MISC", "REVERSING", "STEGO");
@@ -31,7 +102,7 @@ class CtfCatalogTest {
 
     /** Load itself verifies every listed file (present, size, SHA-256, within 5 MB); this also rejects files nobody lists. */
     @Test void everyPackagedAttachmentIsListedAndWithinTheLimit() throws Exception {
-        var catalog = new CtfCatalog();
+        var catalog = new CtfCatalog(dir.resolve("absent.json"));
         var listed = catalog.all().stream().flatMap(item -> item.attachments().stream().map(file -> item.id() + "/" + file.name()))
                 .collect(java.util.stream.Collectors.toSet());
         assertThat(listed).hasSizeGreaterThanOrEqualTo(5);

@@ -46,6 +46,9 @@ uploads/
 .tools/
 # Server-only credential files (e.g. the Firebase service account mounted by docker-compose.yml)
 secrets/
+# Server-only answer material (docs/server-only-answers.md): never committed, even by accident
+runner/answers.json
+runner/case-gens/*.ref.*
 # Members-only photos, uploaded to the server by hand and mounted into coms-frontend (never commit)
 member-media/
 
