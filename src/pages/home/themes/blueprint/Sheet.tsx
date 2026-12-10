@@ -1,15 +1,27 @@
 import type { CSSProperties, ReactNode } from 'react'
+import KeyPlan from './KeyPlan'
 
 // One sheet of the drawing set: border, grid references (columns 1-8, rows A-D) and a title block. The title block only prints
 // facts: the sheet number and title, the date of the data it shows, the scale (NTS when the drawing is not to scale) and the
 // revision, which is the club's own semester label.
 
-const COLS = ['1', '2', '3', '4', '5', '6', '7', '8']
-const ROWS = ['A', 'B', 'C', 'D']
+const COLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
+const ROWS = ['1', '2', '3', '4']
+const MROWS = ['1', '2', '3', '4', '5', '6', '7', '8']
 
 export type TitleBlock = { no: string; title: string; date: string; scale: string; rev: string }
 
-export function Refs() {
+export function Refs({ master = false }: { master?: boolean }) {
+  if (master) {
+    return (
+      <>
+        <ol className="bp-mrefs bp-mrefs--top" aria-hidden="true">{COLS.map((c) => <li key={c}>{c}</li>)}</ol>
+        <ol className="bp-mrefs bp-mrefs--bottom" aria-hidden="true">{COLS.map((c) => <li key={c}>{c}</li>)}</ol>
+        <ol className="bp-mrefs bp-mrefs--left" aria-hidden="true">{MROWS.map((c) => <li key={c}>{c}</li>)}</ol>
+        <ol className="bp-mrefs bp-mrefs--right" aria-hidden="true">{MROWS.map((c) => <li key={c}>{c}</li>)}</ol>
+      </>
+    )
+  }
   return (
     <>
       <ol className="bp-refs bp-refs--col bp-refs--top" aria-hidden="true">{COLS.map((c) => <li key={c}>{c}</li>)}</ol>
@@ -32,13 +44,14 @@ export function TitleBlockView({ tb, project }: { tb: TitleBlock; project: strin
   )
 }
 
-export default function Sheet({ id, tb, project, heading, className = '', attrs, children }: {
+export default function Sheet({ id, tb, project, heading, className = '', attrs, gridRef, children }: {
   id: string
   tb: TitleBlock
   project: string
   heading: ReactNode
   className?: string
   attrs: { 'data-fs-section': string; className: string }
+  gridRef?: string
   children: ReactNode
 }) {
   return (
@@ -50,6 +63,8 @@ export default function Sheet({ id, tb, project, heading, className = '', attrs,
           <div className="bp-sheet__head" style={{ '--i': 0 } as CSSProperties}>
             <span className="bp-no" aria-hidden="true">{tb.no}</span>
             {heading}
+            {gridRef && <span className="bp-ref" aria-hidden="true">{gridRef}</span>}
+            <KeyPlan active={id} />
           </div>
           {children}
           <TitleBlockView tb={tb} project={project} />

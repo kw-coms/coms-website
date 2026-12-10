@@ -1,0 +1,476 @@
+/* Blueprint home as one master sheet. On a wide screen the page is a pinned stage whose window travels over a single large drawing
+   (regions laid out on a 3 x 3 grid, A-H across and 1-8 down); scroll moves the camera along the route. Everywhere else the same
+   regions are separate sheets in a column. Selectors are scoped to the blueprint theme; tokens come from theme-blueprint-scroll.css. */
+
+:root[data-appearance-theme='blueprint'] {
+	/* ---- Shared by both modes: grid reference chip and key plan ---- */
+	& .bp-ref {
+		margin-left: auto;
+		padding: 0.1rem 0.45rem;
+		border: var(--bp-mid) solid var(--bp-ink);
+		font-family: var(--bp-font-label);
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		color: var(--bp-ink);
+		white-space: nowrap;
+	}
+
+	& .bp-keyplan {
+		flex: none;
+		width: 4.6rem;
+		height: auto;
+		color: var(--bp-ink);
+	}
+
+	& .bp-keyplan rect {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1;
+		vector-effect: non-scaling-stroke;
+	}
+
+	& .bp-keyplan rect:not(.bp-keyplan__sheet) {
+		fill: color-mix(in srgb, var(--bp-ink) 10%, transparent);
+		stroke-opacity: 0.5;
+	}
+
+	& .bp-keyplan .bp-keyplan__on {
+		fill: var(--bp-acc);
+		stroke: var(--bp-acc);
+		stroke-opacity: 1;
+	}
+
+	@media (max-width: 699px) {
+		& .bp-keyplan {
+			width: 3.6rem;
+		}
+
+		& .bp-sheet__head {
+			flex-wrap: wrap;
+		}
+
+		& .bp-sheet__head .bp-ref {
+			margin-left: 0;
+		}
+
+		& .bp-cover__label {
+			flex-wrap: wrap;
+		}
+	}
+
+	& .bp-sheet__head .bp-keyplan,
+	& .bp-cover__label .bp-keyplan {
+		margin-left: 0.25rem;
+	}
+
+	/* ---- Camera mode ---- */
+	& .bp-master[data-cam] {
+		--bp-nav: calc(var(--apple-nav-height, 44px) + env(safe-area-inset-top, 0px));
+		--dp: 1;
+		--bp-ptn: 1;
+	}
+
+	& .bp-master[data-cam] .bp-runway {
+		position: relative;
+		z-index: 1;
+		height: calc(100svh - var(--bp-nav) + 8 * 95svh);
+	}
+
+	& .bp-master[data-cam] .bp-stage {
+		position: sticky;
+		top: var(--bp-nav);
+		height: calc(100svh - var(--bp-nav));
+	}
+
+	& .bp-master[data-cam] .bp-view {
+		position: absolute;
+		inset: 0;
+		overflow: clip;
+		background: var(--bp-page);
+	}
+
+	& .bp-master[data-cam] .bp-board {
+		position: relative;
+		display: grid;
+		grid-template-columns: repeat(4, 1000px);
+		gap: 90px;
+		width: max-content;
+		padding: 130px;
+		box-sizing: border-box;
+		transform-origin: 0 0;
+		will-change: transform;
+		background:
+			linear-gradient(var(--bp-grid-fine) 1px, transparent 1px) 0 0 / 20px 20px,
+			linear-gradient(90deg, var(--bp-grid-fine) 1px, transparent 1px) 0 0 / 20px 20px,
+			linear-gradient(var(--bp-grid-coarse) 1px, transparent 1px) 0 0 / 100px 100px,
+			linear-gradient(90deg, var(--bp-grid-coarse) 1px, transparent 1px) 0 0 / 100px 100px,
+			var(--bp-paper);
+	}
+
+	/* Border: a thin outer line, a heavy inner one, and the reference band between them. */
+	& .bp-frame {
+		position: absolute;
+		inset: 14px;
+		border: var(--bp-mid) solid var(--bp-ink);
+		pointer-events: none;
+	}
+
+	& .bp-frame::after {
+		content: '';
+		position: absolute;
+		inset: 32px;
+		border: 4px solid var(--bp-ink);
+	}
+
+	& .bp-mrefs {
+		position: absolute;
+		z-index: 1;
+		display: grid;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-family: var(--bp-font-label);
+		font-size: 22px;
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		color: var(--bp-ink-2);
+		pointer-events: none;
+	}
+
+	& .bp-mrefs li {
+		display: grid;
+		place-items: center;
+	}
+
+	& .bp-mrefs--top,
+	& .bp-mrefs--bottom {
+		left: 46px;
+		right: 46px;
+		height: 32px;
+		grid-template-columns: repeat(8, 1fr);
+	}
+
+	& .bp-mrefs--top { top: 14px; }
+	& .bp-mrefs--bottom { bottom: 14px; }
+
+	& .bp-mrefs--left,
+	& .bp-mrefs--right {
+		top: 46px;
+		bottom: 46px;
+		width: 32px;
+		grid-template-rows: repeat(8, 1fr);
+	}
+
+	& .bp-mrefs--left { left: 14px; }
+	& .bp-mrefs--right { right: 14px; }
+
+	& .bp-mrefs--top li + li,
+	& .bp-mrefs--bottom li + li {
+		border-left: var(--bp-mid) solid var(--bp-fine);
+	}
+
+	& .bp-mrefs--left li + li,
+	& .bp-mrefs--right li + li {
+		border-top: var(--bp-mid) solid var(--bp-fine);
+	}
+
+	/* Regions */
+	& .bp-master[data-cam] .bp-region {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		min-width: 0;
+		scroll-margin: 0;
+	}
+
+	& .bp-region__paper {
+		position: relative;
+		flex: 1;
+		min-width: 0;
+		padding: 2rem 2.4rem 2.4rem;
+		border: 4px solid var(--bp-ink);
+		background: color-mix(in srgb, var(--bp-paper) 82%, var(--bp-page));
+		transition: border-color 0.3s ease, box-shadow 0.3s ease;
+	}
+
+	& .bp-region[data-cur] .bp-region__paper {
+		border-color: var(--bp-acc);
+		box-shadow: 0 0 0 10px color-mix(in srgb, var(--bp-acc) 22%, transparent);
+	}
+
+	& .bp-region__head {
+		display: flex;
+		align-items: center;
+		gap: 1.2rem;
+		padding-bottom: 1.1rem;
+		margin-bottom: 1.8rem;
+		border-bottom: var(--bp-heavy) solid var(--bp-ink);
+	}
+
+	& .bp-region__head .bp-no {
+		font-size: 1.3rem;
+		padding: 0.25rem 0.8rem;
+	}
+
+	& .bp-region__head h2 {
+		margin: 0;
+		font-family: var(--bp-font-title);
+		font-size: 3.6rem;
+		font-weight: 800;
+		letter-spacing: -0.01em;
+		line-height: 1.05;
+		color: var(--bp-ink);
+	}
+
+	& .bp-region__head h2:focus {
+		outline: none;
+	}
+
+	& .bp-region__head h2:focus-visible {
+		outline: 3px solid var(--bp-acc);
+		outline-offset: 6px;
+	}
+
+	& .bp-region__head .bp-ref {
+		font-size: 1.1rem;
+	}
+
+	& .bp-region__extra {
+		margin-top: 1.5rem;
+	}
+
+	/* The cover is a poster at overview scale: one column, large type, real buttons that stay readable when the whole sheet is in view. */
+	& .bp-region--cover .bp-cover {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2rem;
+	}
+
+	& .bp-region--cover .bp-cover__label {
+		font-size: 1.05rem;
+		margin-bottom: 1.4rem;
+	}
+
+	& .bp-region--cover .bp-cover__label .bp-no {
+		font-size: 1.3rem;
+		padding: 0.25rem 0.8rem;
+	}
+
+	& .bp-region--cover .bp-cover__copy h1 {
+		font-size: 4.4rem;
+		line-height: 1.14;
+	}
+
+	& .bp-region--cover .bp-actions {
+		gap: 1.2rem;
+		margin-top: 2rem;
+	}
+
+	& .bp-region--cover .bp-actions > a {
+		min-height: 96px;
+		padding: 0 2.8rem;
+		font-size: 2.1rem;
+		gap: 0.8rem;
+	}
+
+	& .bp-region--cover .bp-cover__state {
+		font-size: 1.5rem;
+		margin-top: 2rem;
+		padding-top: 1.2rem;
+	}
+
+	/* Leaders and continuation marks */
+	& .bp-leaders {
+		position: absolute;
+		inset: 0;
+		z-index: 3;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+		pointer-events: none;
+	}
+
+	& .bp-leader__base {
+		fill: none;
+		stroke: var(--bp-ink-2);
+		stroke-width: 3;
+		stroke-dasharray: 16 12;
+		opacity: 0.6;
+	}
+
+	& .bp-leader {
+		fill: none;
+		stroke: var(--bp-acc);
+		stroke-width: 7;
+		stroke-dasharray: 1;
+		stroke-dashoffset: 1;
+		stroke-linecap: butt;
+	}
+
+	& .bp-leaders marker path {
+		fill: var(--bp-acc);
+	}
+
+	& .bp-leader__mark circle {
+		fill: var(--bp-paper);
+		stroke: var(--bp-acc);
+		stroke-width: 5;
+	}
+
+	& .bp-leader__mark text {
+		font-family: var(--bp-font-label);
+		font-size: 26px;
+		font-weight: 700;
+		letter-spacing: 0.05em;
+		fill: var(--bp-ink);
+		paint-order: stroke;
+		stroke: var(--bp-paper);
+		stroke-width: 8px;
+	}
+
+	/* The sheet's one title block with the approval stamp above it, in the lower left cell next to the approval region. */
+	& .bp-board__tb {
+		grid-column: 1;
+		grid-row: 2;
+		z-index: 1;
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		align-items: flex-start;
+	}
+
+	& .bp-board__tb .bp-tb {
+		margin: 0;
+		width: 100%;
+		max-width: none;
+	}
+
+	& .bp-board__tb .bp-tb dt { font-size: 0.9rem; }
+	& .bp-board__tb .bp-tb dd { font-size: 1.2rem; }
+
+	/* The approval stamp lands when the route reaches the last region and stays through the final overview. */
+	& .bp-master[data-cam] .bp-stamp {
+		opacity: 0;
+		transform: translateY(-50%) rotate(-30deg) scale(1.5);
+	}
+
+	& .bp-master[data-cam] .bp-board[data-stamp] .bp-stamp {
+		animation: bp-stamp 700ms cubic-bezier(0.2, 0.9, 0.2, 1.1) 200ms both;
+	}
+
+	& .bp-master[data-cam] .bp-region .bp-stamp {
+		display: none;
+	}
+
+	& .bp-master[data-cam] .bp-board__tb .bp-stamp {
+		position: absolute;
+		left: 50%;
+		top: 38%;
+		width: 640px;
+		margin-left: -320px;
+		transform: translateY(-50%) rotate(-12deg);
+		opacity: 0;
+	}
+
+	& .bp-master[data-cam] .bp-board[data-stamp] .bp-board__tb .bp-stamp {
+		opacity: 0.9;
+		transform: translateY(-50%) rotate(-12deg);
+		animation: bp-stamp-m 800ms cubic-bezier(0.2, 0.9, 0.2, 1.1) 100ms both;
+	}
+
+	& .bp-master[data-cam] .bp-assembly > svg {
+		position: static;
+	}
+
+	/* Heads-up display: the grid reference of the current region and the key plan with the viewport rectangle. */
+	& .bp-hud {
+		position: absolute;
+		inset: 0;
+		z-index: 5;
+		pointer-events: none;
+	}
+
+	& .bp-hud__ref {
+		position: absolute;
+		left: 1rem;
+		top: 1rem;
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		margin: 0;
+		padding: 0.35rem 0.8rem;
+		border: var(--bp-heavy) solid var(--bp-ink);
+		background: var(--bp-paper);
+		font-family: var(--bp-font-label);
+		font-size: 0.8125rem;
+		letter-spacing: 0.06em;
+		color: var(--bp-ink);
+	}
+
+	& .bp-hud__ref b {
+		color: var(--bp-acc);
+	}
+
+	& .bp-keymap {
+		position: absolute;
+		left: 1rem;
+		bottom: 1rem;
+		width: 11rem;
+		overflow: clip;
+		border: var(--bp-heavy) solid var(--bp-ink);
+		background: color-mix(in srgb, var(--bp-paper) 94%, transparent);
+		pointer-events: auto;
+	}
+
+	& .bp-keymap button {
+		position: absolute;
+		padding: 0;
+		border: var(--bp-mid) solid var(--bp-ink);
+		background: color-mix(in srgb, var(--bp-ink) 9%, transparent);
+		color: var(--bp-ink);
+		font-family: var(--bp-font-label);
+		font-size: 0.6rem;
+		font-weight: 700;
+		cursor: pointer;
+		display: grid;
+		place-items: center;
+	}
+
+	& .bp-keymap button:hover {
+		background: color-mix(in srgb, var(--bp-acc) 30%, transparent);
+	}
+
+	& .bp-keymap button[aria-current='true']:not(.bp-keymap__all) {
+		background: var(--bp-acc);
+		border-color: var(--bp-acc);
+		color: var(--bp-acc-on);
+	}
+
+	& .bp-keymap button:focus-visible {
+		outline: 2px solid var(--bp-acc);
+		outline-offset: 1px;
+		z-index: 2;
+	}
+
+	& .bp-keymap .bp-keymap__all {
+		inset: 0;
+		border: 0;
+		background: transparent;
+	}
+
+	& .bp-keymap__view {
+		position: absolute;
+		z-index: 1;
+		border: 2px solid var(--bp-acc);
+		background: color-mix(in srgb, var(--bp-acc) 14%, transparent);
+		pointer-events: none;
+	}
+}
+
+@keyframes bp-stamp-m {
+	from {
+		opacity: 0;
+		transform: translateY(-50%) rotate(-32deg) scale(1.6);
+	}
+}

@@ -52,7 +52,8 @@ test('blueprint + scenes renders its own scroll home; the other theme homes are 
   await page.goto('/')
   await expect(page.locator('.bp-scroll h1')).toBeVisible()
   await expect(page.locator('.fs-scroll')).toHaveCount(0)
-  await expect(page.getByRole('navigation', { name: '도면 목록' })).toBeVisible()
+  // Wide screen with motion: the key plan replaces the sheet index; one button per region plus the whole sheet.
+  await expect(page.getByRole('complementary', { name: '도면 위치' }).getByRole('button')).toHaveCount(8)
   for (const name of ['지금', '활동 일정', '부원 작품', '직접 풀어 보기', '배울 것', '함께하려면']) await expect(page.getByRole('heading', { level: 2, name })).toBeAttached()
 })
 
@@ -109,26 +110,73 @@ test('the judge runs for real and each case lights its probe on the bench', asyn
   await expect(page.locator('.bp-bench__out')).toHaveAttribute('data-v', 'wa')
 })
 
-test('every sheet heading is complete once the page rests, light and dark', async ({ page }) => {
+test('every region heading is complete once the camera rests on it, light and dark', async ({ page }) => {
   for (const theme of ['dark', 'light']) {
     await setup(page, { theme })
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
     await expect(page.locator('.bp-scroll')).toHaveAttribute('data-motion', 'on')
-    for (const id of ['bp-now', 'bp-club', 'bp-apps', 'bp-try', 'bp-learn', 'bp-join']) {
-      await page.locator(`#${id}`).scrollIntoViewIfNeeded()
-      await page.waitForTimeout(500)
+    await expect(page.locator('.bp-runway')).toBeVisible()
+    for (const [no, id] of [['A-01', 'bp-now'], ['A-02', 'bp-club'], ['A-03', 'bp-apps'], ['A-04', 'bp-try'], ['A-05', 'bp-learn'], ['A-06', 'bp-join']]) {
+      await page.getByRole('button', { name: new RegExp(`${no} .* 영역으로 이동`) }).click()
+      await expect(page.locator(`#${id}[data-cur]`)).toHaveCount(1, { timeout: 8000 })
+      await page.waitForTimeout(900)
       const state = await page.evaluate((i) => {
         const h = document.querySelector(`#${i} h2`)
-        const sheet = document.getElementById(i).querySelector('.bp-sheet__paper')
+        const paper = document.getElementById(i).querySelector('.bp-region__paper')
         const hb = h.getBoundingClientRect()
-        const sb = sheet.getBoundingClientRect()
-        return { clipped: h.scrollWidth > h.clientWidth + 1, inside: hb.left >= sb.left && hb.right <= sb.right, sp: getComputedStyle(document.getElementById(i)).getPropertyValue('--sp') }
+        const pb = paper.getBoundingClientRect()
+        return { clipped: h.scrollWidth > h.clientWidth + 1, inside: hb.left >= pb.left && hb.right <= pb.right, onScreen: hb.top >= 0 && hb.bottom <= window.innerHeight && hb.left >= 0 && hb.right <= window.innerWidth }
       }, id)
       expect(state.clipped, `${theme} ${id} heading clipped`).toBe(false)
-      expect(state.inside, `${theme} ${id} heading outside the sheet`).toBe(true)
+      expect(state.inside, `${theme} ${id} heading outside the region`).toBe(true)
+      expect(state.onScreen, `${theme} ${id} heading not in view`).toBe(true)
     }
   }
+})
+
+test('the home is one master sheet: overview first, the camera follows scroll and focus, the stamp lands at the end', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.bp-runway')).toBeVisible()
+  // Overview: the whole sheet is in the window, and the introduction and both buttons are real, visible, clickable controls.
+  await page.waitForTimeout(600)
+  const board = await page.locator('.bp-board').boundingBox()
+  expect(board.x).toBeGreaterThanOrEqual(-1)
+  expect(board.x + board.width).toBeLessThanOrEqual(1442)
+  expect(board.y + board.height).toBeLessThanOrEqual(902)
+  await expect(page.locator('.bp-hud__ref')).toContainText('전체 도면')
+  await expect(page.getByRole('link', { name: /지원하기|모집 알림 받기/ }).first()).toBeVisible()
+  // Every region is in the DOM in reading order, each with a heading.
+  const ids = await page.locator('.bp-region').evaluateAll((els) => els.map((e) => e.id))
+  expect(ids).toEqual(['bp-cover', 'bp-now', 'bp-club', 'bp-apps', 'bp-try', 'bp-learn', 'bp-join'])
+  // Keyboard focus moving into a region brings the camera there.
+  await page.locator('#bp-apps a').first().focus()
+  await expect(page.locator('#bp-apps[data-cur]')).toHaveCount(1, { timeout: 8000 })
+  await expect(page.locator('.bp-hud__ref')).toContainText('A-03')
+  // The key plan jumps; the route's end is the whole sheet again with the approval stamp.
+  await page.getByRole('button', { name: /A-06 .* 영역으로 이동/ }).click()
+  await expect(page.locator('#bp-join[data-cur]')).toHaveCount(1, { timeout: 8000 })
+  await page.evaluate(() => { const rw = document.querySelector('.bp-runway'); const st = document.querySelector('.bp-stage'); window.scrollTo(0, window.scrollY + rw.getBoundingClientRect().bottom - st.offsetHeight - parseFloat(getComputedStyle(st).top) - 4) })
+  await expect(page.locator('.bp-board[data-stamp]')).toHaveCount(1, { timeout: 8000 })
+  await expect(page.locator('.bp-hud__ref')).toContainText('전체 도면')
+})
+
+test('without the camera (phone, reduced motion) the regions are separate sheets, each with a grid reference and a key plan', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await expect(page.locator('.bp-runway')).toHaveCount(0)
+  await expect(page.locator('.bp-sheet')).toHaveCount(7)
+  await expect(page.locator('.bp-sheet .bp-keyplan')).toHaveCount(7)
+  await expect(page.locator('.bp-sheet .bp-ref')).toHaveCount(7)
+  await expect(page.locator('#bp-now .bp-ref')).toHaveText(/^[A-H]\d/)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.bp-runway')).toHaveCount(0)
+  await expect(page.locator('.bp-sheet')).toHaveCount(7)
 })
 
 test('with a guest-shaped response every sheet is drawn from the same data', async ({ page }) => {
