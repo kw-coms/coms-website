@@ -205,7 +205,7 @@ function CommentNode({
     <div className="divide-y divide-black/8">
       <div
         id={`comment-${comment.id}`}
-        className={`scroll-mt-28 flex items-start gap-3 px-4 py-3 ${level > 0 ? 'border-l-2 border-[var(--app-accent-border)]/20 bg-black/[0.02]' : ''}`}
+        className={`comment-row scroll-mt-28 flex items-start gap-3 px-4 py-3 ${level > 0 ? 'border-l-2 border-[var(--app-accent-border)]/20 bg-black/[0.02]' : ''}`}
         style={{ marginLeft: indent }}
       >
         <div className="min-w-0 flex-1">
