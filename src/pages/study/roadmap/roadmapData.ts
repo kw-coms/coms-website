@@ -15,11 +15,11 @@ export interface RoadmapTrack {
 
 /** Clockwise order on the map; the first track is centred at ROADMAP_FIRST_TRACK_ANGLE degrees (0 = right, 90 = down). */
 export const ROADMAP_TRACKS: RoadmapTrack[] = [
-  { id: 'security', title: '보안', note: '기초를 익힌 뒤 분야별로 깊게 간다', courses: ['security', 'crypto', 'misc', 'log-analysis', 'forensics', 'system-hacking', 'app-hacking', 'web-hacking', 'reversing', 'pwnable'] },
-  { id: 'dev', title: '개발', note: '코드를 쓰고 앱과 데이터를 만든다', courses: ['c', 'c-intermediate', 'web', 'web-intermediate', 'python', 'python-intermediate', 'app', 'sql', 'sql-intermediate', 'java'] },
+  { id: 'security', title: '보안', note: '기초를 익힌 뒤 분야별로 깊게 간다', courses: ['security', 'network', 'secure-coding', 'crypto', 'misc', 'log-analysis', 'forensics', 'system-hacking', 'app-hacking', 'web-hacking', 'reversing', 'pwnable'] },
+  { id: 'dev', title: '개발', note: '코드를 쓰고 앱과 데이터를 만든다', courses: ['c', 'c-intermediate', 'web', 'web-intermediate', 'python', 'python-intermediate', 'android', 'app', 'app-intermediate', 'sql', 'sql-intermediate', 'java', 'java-intermediate'] },
   { id: 'hardware', title: '하드웨어', note: '회로를 직접 만지고 코드로 움직인다', courses: ['arduino'] },
   { id: 'ai', title: 'AI', note: 'AI에게 일을 맡기는 법', courses: ['prompt'] },
-  { id: 'tools', title: '기초·도구', note: '컴퓨터와 리눅스 기초, 함께 일하는 도구', courses: ['git', 'linux-basics', 'cs-basics'] },
+  { id: 'tools', title: '기초·도구', note: '컴퓨터와 리눅스 기초, 함께 일하는 도구', courses: ['git', 'git-intermediate', 'linux-basics', 'cs-basics'] },
 ]
 export const ROADMAP_FIRST_TRACK_ANGLE = 10
 
@@ -29,6 +29,12 @@ export const ROADMAP_EDGES: ReadonlyArray<readonly [string, string, string]> = [
   ['web', 'web-intermediate', '웹 기초 3장 JavaScript — 동작에서 익힌 함수와 이벤트를 웹 중급 2장 비동기 실행 제대로 이해하기에서 확장'],
   ['python', 'python-intermediate', 'Python 기초 6장 함수와 7장 모듈과 파일을 Python 중급 2장 함수 더 깊이와 3장 모듈과 패키지에서 확장'],
   ['sql', 'sql-intermediate', 'SQL 기초 3장 두 표 연결하기와 5장 요약 결과 검증하기가 SQL 중급 2장 조인 더 깊이와 4장 윈도 함수 더 깊이의 바탕'],
+  ['java', 'java-intermediate', 'Java 기초 5장 배열과 ArrayList, 8장 상속과 인터페이스를 Java 중급 1장 컬렉션과 3장 인터페이스와 추상화에서 확장'],
+  ['git', 'git-intermediate', 'Git 기초 4장 실수에서 돌아오기와 9장 기록에서 원인 찾기를 Git 중급 2장 되돌리기의 안전망과 3장 히스토리 다듬기에서 확장'],
+  ['android', 'app-intermediate', 'Android 첫걸음 5장 상태와 입력, 6장 목록과 화면 이동을 앱 중급 2장 상태 기계와 3장 목록 다루기에 연결'],
+  ['app', 'app-intermediate', '앱 기초 2장 상태와 입력, 6장 불확실한 요청 처리를 앱 중급 2장 상태 기계와 4장 캐시와 오프라인에서 확장'],
+  ['security', 'network', '보안 기초 10장 네트워크 기록과 연결 상태 읽기를 네트워크와 보안 2장 IP와 라우팅, 3장 TCP와 UDP에서 확장'],
+  ['security', 'secure-coding', '보안 기초 2장 웹 요청과 세션, 3장 접근 권한 확인을 시큐어 코딩 4장 인증과 세션, 5장 권한 검사에 연결'],
   ['security', 'crypto', '보안 기초 12장 암호·해시·서명의 역할 구별을 암호학 기초 3장 해시와 7장 공개키에서 확장'],
   ['cs-basics', 'crypto', '컴퓨터 기초 3장 비트 연산과 마스크와 6장 문자 인코딩이 암호학 기초 2장 고전 암호와 깨는 법의 바탕'],
   ['cs-basics', 'security', '컴퓨터 기초 6장 인코딩·Base64와 3장 XOR이 보안 기초 12장 암호 기초의 바탕'],

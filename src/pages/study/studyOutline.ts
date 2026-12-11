@@ -228,6 +228,40 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
       "title": "11. 막힐 때 · 다음 단계"
     }
   ],
+  "java-intermediate": [
+    {
+      "id": "collect",
+      "title": "1. 컬렉션: 알맞은 그릇 고르기"
+    },
+    {
+      "id": "generic",
+      "title": "2. 제네릭: 타입을 나중에 정하기"
+    },
+    {
+      "id": "abstract",
+      "title": "3. 인터페이스와 추상화: 약속에 기대기"
+    },
+    {
+      "id": "excdesign",
+      "title": "4. 예외 설계: 던지고, 감싸고, 잡는 자리"
+    },
+    {
+      "id": "immutable",
+      "title": "5. 불변 객체와 record: 바뀌지 않는 값"
+    },
+    {
+      "id": "stream",
+      "title": "6. 람다와 스트림: 동작을 값처럼 넘기기"
+    },
+    {
+      "id": "filetest",
+      "title": "7. 파일과 테스트: 읽고 쓰고 확인하기"
+    },
+    {
+      "id": "clubapp",
+      "title": "8. 작은 프로젝트: 동아리 출석 집계"
+    }
+  ],
   "python": [
     {
       "id": "start",
@@ -398,6 +432,74 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
       "title": "6. 불확실한 요청 처리"
     }
   ],
+  "app-intermediate": [
+    {
+      "id": "arch",
+      "title": "1. 구조 나누기"
+    },
+    {
+      "id": "machine",
+      "title": "2. 상태 기계로 생각하기"
+    },
+    {
+      "id": "paging",
+      "title": "3. 목록 다루기"
+    },
+    {
+      "id": "cache",
+      "title": "4. 캐시와 오프라인"
+    },
+    {
+      "id": "session",
+      "title": "5. 인증과 세션"
+    },
+    {
+      "id": "notify",
+      "title": "6. 알림과 백그라운드"
+    },
+    {
+      "id": "quality",
+      "title": "7. 품질"
+    },
+    {
+      "id": "core",
+      "title": "8. 작은 프로젝트와 다음에 볼 것"
+    }
+  ],
+  "android": [
+    {
+      "id": "setup",
+      "title": "1. 준비: 무엇을 설치하나"
+    },
+    {
+      "id": "project",
+      "title": "2. 첫 프로젝트 만들기"
+    },
+    {
+      "id": "run",
+      "title": "3. 에뮬레이터와 실제 폰에서 실행"
+    },
+    {
+      "id": "compose",
+      "title": "4. 화면 그리기: Compose 기초"
+    },
+    {
+      "id": "state",
+      "title": "5. 상태와 입력"
+    },
+    {
+      "id": "lists",
+      "title": "6. 목록과 화면 이동"
+    },
+    {
+      "id": "fix",
+      "title": "7. 고치기: 오류 읽는 법"
+    },
+    {
+      "id": "capstone",
+      "title": "8. 작은 프로젝트: 동아리 행사 신청 앱"
+    }
+  ],
   "git": [
     {
       "id": "start",
@@ -446,6 +548,40 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
     {
       "id": "recovery_plan",
       "title": "12. 되돌린 뒤 상태 확인하기"
+    }
+  ],
+  "git-intermediate": [
+    {
+      "id": "inside",
+      "title": "1. Git 안쪽 들여다보기"
+    },
+    {
+      "id": "safety",
+      "title": "2. 되돌리기의 안전망"
+    },
+    {
+      "id": "reshape",
+      "title": "3. 히스토리 다듬기"
+    },
+    {
+      "id": "parking",
+      "title": "4. stash와 임시 작업"
+    },
+    {
+      "id": "remotes",
+      "title": "5. 원격 깊이 보기"
+    },
+    {
+      "id": "teamflow",
+      "title": "6. 팀 워크플로"
+    },
+    {
+      "id": "autogit",
+      "title": "7. 자동화: ignore, 줄 끝, 훅, CI"
+    },
+    {
+      "id": "drill",
+      "title": "8. 사고 대응 연습"
     }
   ],
   "prompt": [
@@ -626,6 +762,74 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
     {
       "id": "misc",
       "title": "13. Misc와 파일 형식·인코딩 읽기"
+    }
+  ],
+  "network": [
+    {
+      "id": "layers",
+      "title": "1. 계층으로 보기"
+    },
+    {
+      "id": "routing",
+      "title": "2. IP와 라우팅"
+    },
+    {
+      "id": "transport",
+      "title": "3. TCP와 UDP"
+    },
+    {
+      "id": "dns",
+      "title": "4. DNS"
+    },
+    {
+      "id": "httptls",
+      "title": "5. HTTP와 TLS"
+    },
+    {
+      "id": "attacks",
+      "title": "6. 네트워크에서 생기는 공격과 방어"
+    },
+    {
+      "id": "firewall",
+      "title": "7. 방화벽과 관찰"
+    },
+    {
+      "id": "project",
+      "title": "8. 작은 프로젝트: 패킷 읽기 연습"
+    }
+  ],
+  "secure-coding": [
+    {
+      "id": "trust",
+      "title": "1. 믿지 않는 입력"
+    },
+    {
+      "id": "inject",
+      "title": "2. 인젝션 막기"
+    },
+    {
+      "id": "encode",
+      "title": "3. 출력과 인코딩"
+    },
+    {
+      "id": "authn",
+      "title": "4. 인증과 세션"
+    },
+    {
+      "id": "authz",
+      "title": "5. 권한 검사"
+    },
+    {
+      "id": "files",
+      "title": "6. 파일과 경로"
+    },
+    {
+      "id": "secrets",
+      "title": "7. 비밀과 오류"
+    },
+    {
+      "id": "review",
+      "title": "8. 작은 프로젝트: 코드 리뷰 실습"
     }
   ],
   "crypto": [

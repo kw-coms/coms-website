@@ -47,6 +47,27 @@ for (const [page, expected] of Object.entries(MIXED)) {
   mixedTotal += runnable
 }
 assert.equal(mixedTotal, 118)
+
+// Check the real lesson markup as well as the rule examples below. New blocks
+// require an explicit review of the runner language and any local dependencies.
+const addedLessons = {
+  'java-intermediate': { total: 57, runnable: { java: 34 } },
+  'git-intermediate': { total: 2, runnable: {} },
+  'app-intermediate': { total: 59, runnable: { js: 1 } },
+  network: { total: 43, runnable: {} },
+  'secure-coding': { total: 68, runnable: { python: 34 } },
+  android: { total: 34, runnable: {} },
+}
+for (const [id, expected] of Object.entries(addedLessons)) {
+  const doc = new JSDOM(readFileSync(resolve(root, `backend/src/main/resources/study-lessons/${id}.html`), 'utf8')).window.document
+  const blocks = [...doc.querySelectorAll('pre.code')]
+  const runnable = {}
+  for (const pre of blocks) {
+    const { run, lang } = classifyBlock(id, pre.textContent, pre.dataset)
+    if (run) runnable[lang] = (runnable[lang] ?? 0) + 1
+  }
+  assert.deepEqual({ total: blocks.length, runnable }, expected, id)
+}
 // The reversing lesson's hero button goes to its CTF category, and its Python blocks run.
 assert.deepEqual(ctfLinkFor('reversing'), { to: '/study/ctf?category=REVERSING', label: '리버싱' })
 
@@ -58,7 +79,15 @@ for (const [course, base, code] of [
   ['python-intermediate', 'python', 'print("hello")'],
   ['sql-intermediate', 'sql', 'SELECT 1;'],
   ['crypto', 'security', 'import hashlib'],
+  ['java-intermediate', 'java', 'class Main { public static void main(String[] args) {} }'],
+  ['app-intermediate', 'web', 'console.log(1)'],
+  ['secure-coding', 'python', 'import html\nprint(html.escape("<p>"))'],
 ]) assert.deepEqual(c(course, code), c(base, code), `${course} inherits ${base} classification`)
+for (const id of ['git-intermediate', 'network', 'android']) {
+  assert.equal(c(id, 'print(1)', { lang: 'python', run: 'true' }).run, false, `${id} requires its local environment`)
+}
+assert.equal(c('app-intermediate', 'const fs = require("node:fs");', { run: 'false' }).run, false)
+assert.equal(c('secure-coding', 'import subprocess', { run: 'false' }).run, false)
 assert.equal(c('c', '#include <stdio.h>\nint main(void) { return 0; }').run, true)
 assert.equal(c('c', 'gcc hello.c -o hello').lang, 'shell')
 assert.equal(c('c', 'int x = 5;\nprintf("%d", x);').run, false, 'statements without main are not runnable by default')
