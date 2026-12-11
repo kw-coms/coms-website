@@ -65,6 +65,31 @@
 
     <h3 id="pw_scope-environment"><span class="num">1-2</span>로컬 VM과 컨테이너 준비</h3>
     <p>실습 기준은 <b>Linux, ELF, x86-64 SysV</b>입니다. VM을 쓰면 실습 전 스냅샷을 만들고, 네트워크를 끄고, 공유 폴더와 클립보드를 끈 상태에서 일반 사용자 계정으로 작업합니다. 준비된 컨테이너를 쓰면 외부 통신, 포트 공개, 호스트 디렉터리 마운트 없이 시작합니다. 컨테이너는 호스트 환경의 커널을 공유하므로 출처를 신뢰할 수 없는 파일의 동적 분석에는 별도 VM을 씁니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 300" width="520" role="img" aria-label="실습 환경의 격리 구조. 호스트 PC 안의 VM 또는 컨테이너에서만 작업하며 실습 전 스냅샷, 네트워크 끄기, 공유 폴더와 클립보드 끄기, 일반 사용자 계정을 지킴. 그 안에서 내가 빌드한 layout, frame, grade만 다루고, 공용 서버와 호스트의 계정 파일과 타인의 참가 데이터는 연결하거나 복사하지 않음">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="10" width="500" height="280" rx="12" opacity="0.6" stroke-dasharray="5 4"/>
+        <rect x="30" y="48" width="290" height="230" rx="10" stroke="var(--accent)"/>
+        <rect x="46" y="196" width="258" height="66" rx="8" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="340" y="60" width="160" height="200" rx="8" opacity="0.7" stroke-dasharray="5 4"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="26" y="34">호스트 PC</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="46" y="72">VM · 컨테이너</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="48" y="98">· 실습 전 스냅샷</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="48" y="120">· 네트워크 끄기</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="48" y="142">· 공유 폴더·클립보드 끄기</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="48" y="164">· 일반 사용자 계정으로 작업</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="175" y="220">내가 빌드한 실습 파일</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="175" y="244">layout · frame · grade</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="420" y="84">범위 밖</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="420" y="114">공용 서버</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="420" y="144">호스트의 계정 파일</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="420" y="174">타인의 참가 데이터</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="420" y="208">연결·복사 금지</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="420" y="230">보이면 즉시 중단</text></g>
+    </svg>
+    <figcaption>범위 안: 내가 만든 프로그램. 범위 밖(점선)은 연결하거나 복사하지 않는다</figcaption>
+  </figure>
 <pre class="code" data-run="false"># cc, binutils, gdb가 있는 로컬 실습 이미지 이름으로 지정합니다.
 IMAGE=coms-study-local
 docker run --rm -it --pull=never --network none --cap-drop ALL \
@@ -118,6 +143,44 @@ readelf --version</pre>
       <tr><td><code>.symtab</code>, <code>.debug_info</code></td><td>심볼과 디버그 정보</td><td>이름 삭제 여부와 실행에 필요한 부분의 유무를 구분합니다.</td></tr>
     </table></div>
     <p>예를 들어 <code>.bss</code> 행에 오프셋이 보인다고 해서 파일의 그 위치에 0이 가득 들어 있는 것은 아닙니다. 쓰기 가능한 <code>LOAD</code>의 <code>MemSiz</code>가 <code>FileSiz</code>보다 큰 부분을 함께 확인합니다. 또한 <code>.rodata</code>가 속하는 세그먼트의 권한은 링커 구성에 따라 달라집니다. 섹션 플래그만 보고 페이지 권한을 단정하지 않습니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 272" width="520" role="img" aria-label="섹션과 세그먼트의 관계. 섹션은 링커와 분석 도구의 분류 단위이고 세그먼트는 프로그램 헤더가 로더에 주는 단위. .text와 .rodata는 읽기·실행 쪽 PT_LOAD, .data와 .bss는 읽기·쓰기 PT_LOAD에 담기고, .symtab과 .debug_info 같은 디버그 정보는 파일에는 있으나 실행 중 매핑이 필요 없음">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="20" y="36" width="180" height="28" rx="4"/>
+        <rect x="20" y="68" width="180" height="28" rx="4"/>
+        <rect x="20" y="124" width="180" height="28" rx="4"/>
+        <rect x="20" y="156" width="180" height="28" rx="4"/>
+        <rect x="20" y="208" width="180" height="28" rx="4"/>
+        <rect x="20" y="240" width="180" height="28" rx="4"/>
+        <rect x="290" y="30" width="220" height="80" rx="8" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="290" y="124" width="220" height="80" rx="8" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="290" y="222" width="220" height="40" rx="8" opacity="0.7" stroke-dasharray="5 4"/>
+        <path d="M200 50 L290 70" marker-end="url(#pwnable-2)"/>
+        <path d="M200 82 L290 82" marker-end="url(#pwnable-2)"/>
+        <path d="M200 138 L290 152" marker-end="url(#pwnable-2)"/>
+        <path d="M200 170 L290 170" marker-end="url(#pwnable-2)"/>
+        <path d="M200 222 L290 238" opacity="0.6" marker-end="url(#pwnable-2)"/>
+        <path d="M200 254 L290 246" opacity="0.6" marker-end="url(#pwnable-2)"/>
+      </g>
+      <defs><marker id="pwnable-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="110" y="18">섹션</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="420" y="18">세그먼트 (프로그램 헤더)</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="110" y="55">.text</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="110" y="87">.rodata</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="110" y="143">.data</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="110" y="175">.bss</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="110" y="227">.symtab</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="110" y="259">.debug_info</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="400" y="56">PT_LOAD</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="400" y="78">읽기 · 실행 (R E)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="400" y="98">.text, .rodata</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="400" y="150">PT_LOAD</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="400" y="172">읽기 · 쓰기 (RW)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="400" y="192">.data, .bss</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="400" y="247">파일에만 있음 (매핑 안 함)</text></g>
+    </svg>
+    <figcaption>섹션(링커·분석 도구 시점)과 세그먼트(로더 시점)는 다른 표다. 예: 2-2의 AArch64 빌드</figcaption>
+  </figure>
 
     <h3 id="pw_memory-layout"><span class="num">2-2</span>작은 C 프로그램의 객체 위치</h3>
     <p>다음을 <code>layout.c</code>로 저장합니다. 전역 상수, 초기화된 전역 변수, 0으로 시작하는 전역 변수, 지역 변수, 동적 할당, 익명 매핑을 한 번씩 사용합니다. 두 종류의 동적 자원은 각각 획득한 API에 맞춰 정리합니다.</p>
@@ -183,10 +246,65 @@ global=7 zero=0 local=3 heap=H mmap=M</pre>
       <li>쓰기 가능한 <code>LOAD</code> 행의 크기 두 개를 비교합니다. <code>0x2a8 - 0x29c</code>는 12바이트입니다. 이 빌드에서는 해당 차이와 <code>.bss</code>의 <code>0x00000c</code> 크기가 대응합니다.</li>
       <li>심볼 표에서 <code>heap</code>과 <code>mapped</code>의 데이터가 보이지 않는 까닭을 설명합니다. 두 포인터가 가리키는 메모리는 실행 중 생성됩니다. 포인터 변수 자체와 가리키는 객체는 저장 위치와 수명이 다를 수 있습니다.</li>
     </ol>
+  <figure class="figure">
+    <svg viewBox="0 0 520 280" width="520" role="img" aria-label="AArch64 빌드의 두 LOAD 세그먼트. 읽기·실행 LOAD는 FileSiz와 MemSiz가 모두 0x000b1c이고 .text(0x7c0, 크기 0x218)와 .rodata(0x9f0, 크기 0x44)를 담음. 읽기·쓰기 LOAD는 FileSiz 0x29c, MemSiz 0x2a8로 12바이트 차이이며 이는 NOBITS인 .bss의 크기 0x00000c와 대응하고 .data(0x20050, 크기 0x14)는 파일에도 있음">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="32" width="360" height="36" rx="4"/>
+        <rect x="370" y="32" width="140" height="36" rx="4"/>
+        <rect x="60" y="118" width="330" height="30" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="60" y="164" width="330" height="30" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="390" y="164" width="120" height="30" rx="4" stroke="var(--accent)" stroke-dasharray="5 4"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="20" xml:space="preserve">LOAD  R E   FileSiz = MemSiz = 0x000b1c</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="120" y="55" xml:space="preserve">.text  0x7c0  (0x218)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="440" y="55">.rodata 0x44</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="106" xml:space="preserve">LOAD  RW   FileSiz 0x29c · MemSiz 0x2a8</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="134">파일</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="225" y="138" xml:space="preserve">.data  0x20050  (0x14) …</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="180">메모리</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="225" y="184">.data … (파일에서 읽음)</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="450" y="184">.bss 0xc</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="450" y="214">12바이트</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="450" y="232">NOBITS · 0으로 채움</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.6"><text x="60" y="214">폭은 비례하지 않음</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="10" y="266">.bss 행의 오프셋이 보인다고 파일에 0이 가득 있는 것은 아니다</text></g>
+    </svg>
+    <figcaption>쓰기 가능한 LOAD: MemSiz - FileSiz = 0x2a8 - 0x29c = 12바이트 = .bss (파일에는 없고 메모리에서 0으로 채움)</figcaption>
+  </figure>
 
     <h3 id="pw_memory-maps"><span class="num">2-3</span>스택, 힙, mmap과 바이트 순서</h3>
     <p>일반적인 스택에는 호출 프레임과 일부 지역 변수, 레지스터 보관 공간이 들어갑니다. 최적화된 빌드에서 <code>local</code>처럼 단순한 변수는 레지스터에만 있거나 상수로 접힐 수 있습니다. 동적으로 할당한 객체는 <code>free</code>까지 살아 있으며, 할당기는 크기나 정책에 따라 서로 다른 매핑을 사용합니다. <code>[heap]</code> 한 줄은 모든 <code>malloc</code> 결과를 뜻하지 않습니다.</p>
     <p><code>mmap</code>은 페이지 단위 매핑을 생성합니다. 예제는 파일과 연결하지 않은 사적 익명 매핑을 생성하고, 읽기·쓰기 권한으로 바이트 한 개를 씁니다. 공유 라이브러리와 파일을 매핑하는 경우에는 권한과 파일 오프셋을 같이 읽습니다. 운영체제의 가상 주소와 물리 주소는 별개이며, 연속인 가상 주소가 물리 메모리에서도 연속이라는 보장은 없습니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 332" width="520" role="img" aria-label="프로세스 주소 공간의 영역과 layout.c의 객체 위치. 낮은 주소부터 .text와 .rodata(문자열 title), .data(global=7)와 .bss(zero=0), 힙(malloc으로 받은 heap), 사적 익명 매핑 mmap(mapped), 스택(지역 변수 local=3과 호출 프레임)이 놓이며 실제 배치는 /proc/PID/maps나 GDB 매핑 표로 확인">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="26" width="500" height="34" rx="4" opacity="0.7"/>
+        <rect x="10" y="66" width="500" height="34" rx="4" opacity="0.7"/>
+        <rect x="10" y="106" width="500" height="34" rx="4" opacity="0.7"/>
+        <rect x="10" y="146" width="500" height="34" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="10" y="186" width="500" height="34" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="10" y="226" width="500" height="34" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="10" y="266" width="500" height="34" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="18">높은 주소</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="24" y="48">스택</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.85"><text x="496" y="48">local=3, 호출 프레임</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="24" y="88">mmap 영역</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.85"><text x="496" y="88">익명 매핑 mapped, 공유 라이브러리</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="24" y="128">힙</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.85"><text x="496" y="128">malloc으로 받은 heap</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="24" y="168">.bss</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.85"><text x="496" y="168">zero=0 (0으로 시작)</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="24" y="208">.data</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.85"><text x="496" y="208">global=7 (초기값 있음)</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="24" y="248">.rodata</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.85"><text x="496" y="248">title (읽기 전용 문자열)</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="24" y="288">.text</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.85"><text x="496" y="288">main 같은 함수의 기계어</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="322">낮은 주소 (실행 파일이 올라간 쪽)</text></g>
+    </svg>
+    <figcaption>객체마다 사는 영역이 다르다. 실제 배치는 OS와 로더에 따르므로 매핑 표로 확인한다</figcaption>
+  </figure>
 <pre class="code" data-run="false">gdb -q ./layout
 (gdb) set disable-randomization off
 (gdb) start
@@ -205,6 +323,33 @@ print("bytes:", data.hex(" "))
 print(f"kind=0x{kind:04x} count={count}")</pre>
 <pre class="output">bytes: 34 12 07 00 00 00
 kind=0x1234 count=7</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 186" width="520" role="img" aria-label="리틀 엔디언 저장. kind=0x1234는 2바이트로 34 12, count=7은 4바이트로 07 00 00 00으로 주소가 증가하는 순서로 저장되어 낮은 자리 바이트가 낮은 주소에 놓임">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="32" width="64" height="44" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="80" y="32" width="64" height="44" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="150" y="32" width="64" height="44" rx="4"/>
+        <rect x="220" y="32" width="64" height="44" rx="4"/>
+        <rect x="290" y="32" width="64" height="44" rx="4"/>
+        <rect x="360" y="32" width="64" height="44" rx="4"/>
+        <path d="M10 90 V96 H138 V90" opacity="0.6"/>
+        <path d="M150 90 V96 H430 V90" opacity="0.6"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="20">낮은 주소 →</text></g>
+      <g fill="currentColor" stroke="none" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="42" y="60">34</text></g>
+      <g fill="currentColor" stroke="none" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="112" y="60">12</text></g>
+      <g fill="currentColor" stroke="none" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="182" y="60">07</text></g>
+      <g fill="currentColor" stroke="none" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="252" y="60">00</text></g>
+      <g fill="currentColor" stroke="none" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="322" y="60">00</text></g>
+      <g fill="currentColor" stroke="none" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="392" y="60">00</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="74" y="116">kind (2바이트)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="290" y="116">count (4바이트)</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="74" y="146">0x1234</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="290" y="146">7</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="260" y="178">34 12 로 저장되지만 값은 0x1234</text></g>
+    </svg>
+    <figcaption>주소가 올라가는 순서로 읽으면 낮은 자리 바이트가 먼저 나온다 (bytes: 34 12 07 00 00 00)</figcaption>
+  </figure>
     <div class="note"><b>메모리 주소와 바이트 순서</b>첫 바이트가 <code>34</code>이고 다음이 <code>12</code>여도 리틀 엔디언 16비트 정수는 <code>0x1234</code>입니다. GDB에서 바이트 크기로 읽은 결과와 워드 크기로 읽은 결과를 비교할 때도 단위를 먼저 기록합니다.</div>
 
     <div class="quiz">
@@ -230,6 +375,45 @@ kind=0x1234 count=7</pre>
       <tr><td>피호출자가 바꾸면 복원</td><td><code>rbx</code>, <code>rbp</code>, <code>r12</code>~<code>r15</code></td><td>반환 전 호출자가 넘긴 값을 되돌립니다. 스택 포인터도 규약대로 복원합니다.</td></tr>
     </table></div>
     <p>이 장과 같은 보통의 호출 직전에는 <code>rsp</code>가 16바이트에 맞춰지고, <code>call</code>이 8바이트 반환 주소를 저장한 직후에는 <code>rsp + 8</code>이 16바이트에 맞습니다. 반환 주소는 호출자에서 이어서 실행할 명령어의 위치입니다. Linux x86-64 실습의 일반 함수 규약을 사용하며, 시스템 호출이나 다른 운영체제의 ABI를 비교할 때는 해당 규약을 따로 확인합니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 252" width="520" role="img" aria-label="x86-64 SysV 호출에서 정수 인자 레지스터. 순서대로 rdi, rsi, rdx, rcx, r8, r9이고 weighted(4, 3) 호출에서는 edi에 4, esi에 3이 들어가며 반환값은 eax의 11. 호출자가 보관할 레지스터는 rax, rcx, rdx, rsi, rdi, r8~r11이고 피호출자가 바꾸면 복원할 레지스터는 rbx, rbp, r12~r15">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="40" width="78" height="44" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="94" y="40" width="78" height="44" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="178" y="40" width="78" height="44" rx="6" opacity="0.5"/>
+        <rect x="262" y="40" width="78" height="44" rx="6" opacity="0.5"/>
+        <rect x="346" y="40" width="78" height="44" rx="6" opacity="0.5"/>
+        <rect x="430" y="40" width="78" height="44" rx="6" opacity="0.5"/>
+        <path d="M260 128 L260 148" marker-end="url(#pwnable-6)"/>
+        <rect x="190" y="150" width="140" height="44" rx="6" stroke="var(--accent)"/>
+      </g>
+      <defs><marker id="pwnable-6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="49" y="60">rdi</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="49" y="78">4</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="49" y="32">1번째</text></g>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="133" y="60">rsi</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="133" y="78">3</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="133" y="32">2번째</text></g>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="217" y="60">rdx</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="217" y="78"></text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="217" y="32">3번째</text></g>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="301" y="60">rcx</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="301" y="78"></text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="301" y="32">4번째</text></g>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="385" y="60">r8</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="385" y="78"></text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="385" y="32">5번째</text></g>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="469" y="60">r9</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="469" y="78"></text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="469" y="32">6번째</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="10" y="112">↳ 32비트 이름: edi, esi</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="260" y="170">rax / eax</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="260" y="188">반환값 11</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="10" y="222">호출자 보관: rax rcx rdx rsi rdi r8~r11</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="10" y="242">피호출자 복원: rbx rbp r12~r15</text></g>
+    </svg>
+    <figcaption>weighted(4, 3) 호출: 인자는 edi=4, esi=3, 반환값은 eax=11</figcaption>
+  </figure>
 
     <h3 id="pw_stack-frame"><span class="num">3-2</span>프롤로그와 에필로그 읽기</h3>
     <p><code>frame.c</code>에서 <code>weighted(4, 3)</code>은 11을 반환합니다. <code>main</code>은 검사가 맞으면 종료 상태 0을 냅니다. 숫자는 소스 안에 정해져 있으며 디버거에서 변경하지 않고 관찰합니다.</p>
@@ -273,6 +457,38 @@ Disassembly of section .text:
       <li><b>계산</b>에서 인자를 지역 슬롯에 적고, <code>shl eax</code>로 한 비트 왼쪽 이동한 값을 보관합니다. 이 예제는 부호 없는 타입과 고정된 작은 값으로 실행하며, 이어서 두 번째 인자를 더합니다.</li>
       <li><b>복귀</b>에서 <code>pop rbp</code>가 이전 기준점을 복원하고 <code>ret</code>이 호출자 명령 다음의 정상 실행을 이어 갑니다. 반환값은 <code>eax</code>에서 읽습니다.</li>
     </ul>
+  <figure class="figure">
+    <svg viewBox="0 0 520 332" width="520" role="img" aria-label="weighted(4, 3)의 스택 프레임. 위쪽이 높은 주소로 반환 주소(rbp+8), 저장된 rbp(rbp), 지역 슬롯 rbp-0x4의 base=4(edi), rbp-0x8의 extra=3(esi), rbp-0xc의 twice=8(shl 결과)이 있음. 진입에서 push rbp와 mov rbp, rsp가 기준점을 만들고 복귀에서 pop rbp와 ret이 호출자로 돌아감">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="150" y="30" width="200" height="40" rx="4"/>
+        <rect x="150" y="76" width="200" height="40" rx="4"/>
+        <rect x="150" y="122" width="200" height="40" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="150" y="168" width="200" height="40" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="150" y="214" width="200" height="40" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="20">높은 주소</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="250" y="55">반환 주소</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.85" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="140" y="55">rbp + 8</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="250" y="101">저장된 rbp</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.85" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="140" y="101">rbp</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="250" y="147">base = 4</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.85" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="140" y="147">rbp - 0x4</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="250" y="193">extra = 3</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.85" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="140" y="193">rbp - 0x8</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="250" y="239">twice = 8</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.85" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="140" y="239">rbp - 0xc</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="364" y="56">call이 저장</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="364" y="102">push rbp로 보관</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="364" y="148">edi 저장</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="364" y="194">esi 저장</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="364" y="240">shl eax 결과</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="250" y="276">낮은 주소 ↓</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="10" y="304">진입: push rbp · mov rbp, rsp</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="510" y="304">복귀: pop rbp · ret</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="10" y="324">반환값은 eax (11)</text></g>
+    </svg>
+    <figcaption>x86-64 프레임: 지역 슬롯은 rbp보다 낮은 주소에 있다 (-O0 빌드의 weighted)</figcaption>
+  </figure>
     <div class="note"><b>프레임의 모양은 빌드가 정합니다</b>이 리프 함수는 일부 지역 상태에 SysV의 레드 존을 사용할 수 있어 별도의 <code>sub rsp, ...</code>가 보이지 않습니다. 최적화 시 프레임 포인터 생략, 인라인, 꼬리 호출이 가능하며, 디버거는 가능한 경우 언와인드 정보를 사용합니다. 호출 규약의 논리와 한 빌드에서 본 프레임 모양을 구분합니다.</div>
 
     <h3 id="pw_stack-debug"><span class="num">3-3</span>GDB로 내 함수의 프레임 읽기</h3>
@@ -317,6 +533,47 @@ Disassembly of section .text:
     <p><b>스택 버퍼 오버플로</b>는 스택에 놓인 객체의 끝을 넘어 접근하는 경우입니다. 예를 들어 크기가 4인 지역 문자 배열은 문자열 본문에 최대 3바이트를 쓰고 나머지 1바이트를 종료 문자에 써야 합니다. 예제의 <code>stack_copy</code>는 복사 전에 이 조건을 확인합니다. ISO C 배열 경계와 컴파일러가 스택에 배치하는 객체의 형태는 서로 다른 층의 정보입니다.</p>
     <p><b>힙 버퍼 오버플로</b>는 동적 할당으로 받은 객체의 용량을 넘는 접근입니다. 예제의 <code>heap_copy</code>는 바이트 복사 API이므로 문자열 종료를 붙이지 않습니다. 복사 길이, 목적지 용량, 소스에서 실제 읽을 수 있는 바이트 수를 각각 확인할 계약이 필요합니다. 단 하나의 길이 필드가 세 값을 대표한다고 가정하면 검사 위치를 놓치기 쉽습니다.</p>
     <p><b>Off-by-one</b>은 시작이나 끝의 포함 여부를 한 칸 틀리는 실수입니다. 원소가 3개인 배열의 마지막 인덱스는 2입니다. <code>read_slot</code>는 <code>index &gt;= count</code>에서 반환하므로 빈 배열과 마지막 다음 인덱스를 같은 조건으로 처리합니다. ASan은 실행된 접근이 계측 범위를 벗어났을 때 저장 위치에 따라 분류하며, <b>off-by-one</b> 자체를 별도 진단 이름으로 붙이지 않습니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 258" width="520" role="img" aria-label="경계의 한 칸 차이. 크기 4인 문자 배열은 본문 최대 3바이트와 종료 문자 1바이트를 담고, 크기 4인 바이트 배열은 4바이트가 정확히 맞음. 원소가 3개인 배열의 마지막 인덱스는 2이고 index &gt;= count에서 거절">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="30" width="48" height="40" rx="4"/>
+        <rect x="62" y="30" width="48" height="40" rx="4"/>
+        <rect x="114" y="30" width="48" height="40" rx="4"/>
+        <rect x="166" y="30" width="48" height="40" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="218" y="30" width="48" height="40" rx="4" opacity="0.5" stroke-dasharray="5 4"/>
+        <rect x="10" y="120" width="48" height="40" rx="4"/>
+        <rect x="62" y="120" width="48" height="40" rx="4"/>
+        <rect x="114" y="120" width="48" height="40" rx="4"/>
+        <rect x="166" y="120" width="48" height="40" rx="4"/>
+        <rect x="218" y="120" width="48" height="40" rx="4" opacity="0.5" stroke-dasharray="5 4"/>
+        <rect x="10" y="210" width="48" height="36" rx="4"/>
+        <rect x="62" y="210" width="48" height="36" rx="4"/>
+        <rect x="114" y="210" width="48" height="36" rx="4"/>
+        <rect x="166" y="210" width="48" height="36" rx="4" stroke="var(--accent)" stroke-dasharray="5 4"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="20">char text[4] (문자열)</text></g>
+      <g fill="currentColor" stroke="none" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="34" y="56">a</text></g>
+      <g fill="currentColor" stroke="none" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="86" y="56">b</text></g>
+      <g fill="currentColor" stroke="none" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="138" y="56">c</text></g>
+      <g fill="currentColor" stroke="none" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="190" y="56">\0</text></g>
+      <g fill="currentColor" stroke="none" font-size="16" text-anchor="middle" opacity="0.6"><text x="242" y="56">×</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="280" y="56">본문 최대 3바이트 + 종료 문자</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="110">uint8_t data[4] (바이트 배열)</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" opacity="0.5"><text x="34" y="146">■</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" opacity="0.5"><text x="86" y="146">■</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" opacity="0.5"><text x="138" y="146">■</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" opacity="0.5"><text x="190" y="146">■</text></g>
+      <g fill="currentColor" stroke="none" font-size="16" text-anchor="middle" opacity="0.6"><text x="242" y="146">×</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="280" y="146">4바이트가 정확히 맞음</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="200">원소 3개 배열</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="34" y="233">[0]</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="86" y="233">[1]</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="138" y="233">[2]</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="190" y="233">[3]</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="228" y="233">index &gt;= count → 거절</text></g>
+    </svg>
+    <figcaption>문자열은 종료 문자 자리가 필요해 4칸에 본문 3바이트, 바이트 배열은 4칸 모두 쓴다</figcaption>
+  </figure>
 
     <h3 id="pw_bugs-lifetime"><span class="num">4-2</span>포맷 문자열, 수명, 정수 폭</h3>
     <div class="table-wrap"><table class="ref">
@@ -499,6 +756,30 @@ size: multiplication and narrowing checked</pre>
       <tr><td>섀도 스택</td><td>지원 하드웨어가 별도의 반환 주소 기록을 유지하고, 정상 스택의 반환 주소와 불일치할 때 예외를 냅니다.</td><td>x86 GCC에서 CET용 <code>-fcf-protection=return</code> 등 도구 체인의 옵션을 확인합니다. 최종 ELF의 <code>SHSTK</code> 노트와 실행 스레드의 활성 상태를 함께 확인합니다.</td></tr>
     </table></div>
     <p>카나리가 보호하는 범위는 빌드가 선택한 스택 프레임입니다. NX는 페이지의 실행 권한에 작용합니다. CFI의 간접 호출 검사와 섀도 스택의 복귀 주소 검사는 서로 다른 제어 흐름에 적용됩니다. 경계 검사와 수명 관리의 정확성은 이 완화들과 별도로 확인합니다. <a href="https://gcc.gnu.org/onlinedocs/gcc/Instrumentation-Options.html">GCC 계측 옵션</a>, <a href="https://sourceware.org/binutils/docs/ld/Options.html">GNU ld 옵션</a>, <a href="https://sourceware.org/glibc/manual/latest/html_node/Source-Fortification.html">glibc 강화 검사</a>, <a href="https://clang.llvm.org/docs/ControlFlowIntegrity.html">Clang CFI</a></p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 438" width="520" role="img" aria-label="완화 기법이 작용하는 단계. 빌드 단계는 스택 카나리(-fstack-protector-strong), FORTIFY(-D_FORTIFY_SOURCE=2), PIE(-fPIE와 -pie), RELRO(-z relro, -z now), NX(-z noexecstack), CFI(-fsanitize=cfi-icall), 실행 단계는 ASLR과 실행 권한 없는 페이지, 하드웨어 단계는 섀도 스택">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="10" width="500" height="188" rx="8" opacity="0.7"/>
+        <rect x="10" y="208" width="500" height="140" rx="8" stroke="var(--accent)"/>
+        <rect x="10" y="358" width="500" height="70" rx="8" opacity="0.7"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="24" y="34">빌드 (컴파일·링크)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="56" xml:space="preserve">카나리  -fstack-protector-strong</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="80" xml:space="preserve">FORTIFY  -D_FORTIFY_SOURCE=2</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="104" xml:space="preserve">PIE  -fPIE · -pie</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="128" xml:space="preserve">RELRO  -z relro · -z now</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="152" xml:space="preserve">NX  -z noexecstack</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="176" xml:space="preserve">CFI  -fsanitize=cfi-icall</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="24" y="232">실행 (OS·로더)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="24" y="254">ASLR: 시작 때 주소 공간 배치를 무작위화</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="24" y="278">PIE: 서로 다른 베이스에 적재</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="24" y="302">RELRO: 초기화 뒤 일부 읽기 전용</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="24" y="326">NX: 실행 권한 없는 페이지에서 명령 가져오기 제한</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="24" y="382">하드웨어</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="24" y="404">섀도 스택: 별도 반환 주소 기록과 대조 (CPU·커널·로더 지원 필요)</text></g>
+    </svg>
+    <figcaption>같은 "완화"라도 켜는 곳(빌드)과 작동하는 곳(실행·하드웨어)이 다르다</figcaption>
+  </figure>
 
     <h3 id="pw_mitigation-build"><span class="num">5-2</span>보호 옵션을 켜고 ELF에서 확인하기</h3>
     <p><code>harden.c</code>는 한 개의 문자열을 작은 지역 버퍼에 복사하고 출력합니다. 길이가 버퍼 크기보다 작을 때만 종료 문자를 포함해 복사합니다. 복사 조건은 소스의 방어이고, 아래 옵션은 산출물에 적용하는 추가 완화입니다.</p>
@@ -541,6 +822,36 @@ __stack_chk_fail@GLIBC_2.17</pre>
       <li><code>__stack_chk_fail</code> 참조는 이 빌드에 카나리 검사 경로가 있다는 증거입니다. 함수별 확정은 그 함수의 역어셈블리에서 저장·비교·실패 경로를 확인합니다.</li>
       <li><code>__printf_chk</code>는 이 호출이 강화된 변형으로 컴파일되었다는 단서입니다. 모든 호출에 <code>_chk</code> 심볼이 생기지는 않습니다. 컴파일러가 안전을 증명하거나 호출이 인라인될 수 있습니다.</li>
     </ol>
+  <figure class="figure">
+    <svg viewBox="0 0 520 262" width="520" role="img" aria-label="ELF에서 읽는 보호 근거(Linux AArch64 캡처). PIE는 Type이 DYN, NX는 GNU_STACK이 RW로 E가 없음, RELRO는 GNU_RELRO와 BIND_NOW 및 Flags NOW PIE, 스택 카나리는 __stack_chk_fail@GLIBC_2.17 참조, FORTIFY는 __printf_chk@GLIBC_2.17 참조">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="6" y="28" width="508" height="40" rx="6" opacity="0.6"/>
+        <rect x="6" y="74" width="508" height="40" rx="6" opacity="0.6"/>
+        <rect x="6" y="120" width="508" height="40" rx="6" opacity="0.6"/>
+        <rect x="6" y="166" width="508" height="40" rx="6" opacity="0.6"/>
+        <rect x="6" y="212" width="508" height="40" rx="6" opacity="0.6"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="18">보호</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="100" y="18">읽는 곳</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="250" y="18">이 빌드에서 보이는 값</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="14" y="53">PIE</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="100" y="53">Type</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="250" y="53">DYN</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="14" y="99">NX</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="100" y="99">GNU_STACK</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="250" y="99">RW (E 없음)</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="14" y="145">RELRO</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="100" y="145">GNU_RELRO · FLAGS</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="250" y="145">BIND_NOW, Flags: NOW PIE</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="14" y="191">카나리</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="100" y="191">심볼</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="250" y="191">__stack_chk_fail@GLIBC_2.17</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="14" y="237">FORTIFY</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="100" y="237">심볼</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="250" y="237">__printf_chk@GLIBC_2.17</text></g>
+    </svg>
+    <figcaption>예시 출력 값을 읽은 표 (그림). 심볼은 단서이고 함수별 확정은 역어셈블리에서 한다</figcaption>
+  </figure>
 
     <h3 id="pw_mitigation-runtime"><span class="num">5-3</span>파일 근거와 실행 중 근거</h3>
     <p><code>readelf -nW</code>가 보여 주는 GNU property는 산출물의 표시입니다. 섀도 스택이 실제로 켜지려면 CPU, 커널, 사용자 공간 로더·라이브러리의 지원이 맞아야 합니다. 지원하는 Linux에서는 대상 스레드의 <code>/proc/PID/status</code>에서 <code>x86_Thread_features</code>의 <code>shstk</code>를 확인할 수 있습니다. 이 표시는 x86 지원 환경을 전제로 합니다. <a href="https://docs.kernel.org/arch/x86/shstk.html">Linux x86 CET 섀도 스택 문서</a></p>
@@ -649,6 +960,37 @@ Disassembly of section .text:
       <tr><td><code>0x3c</code>~<code>0x45</code></td><td>인덱스 슬롯을 증가시키고 낮은 위치로 분기</td><td>다음 원소로 넘어가 조건을 다시 검사합니다.</td></tr>
       <tr><td><code>0x47</code>~<code>0x4b</code></td><td>누적값을 <code>eax</code>로 가져오고 복귀</td><td>집계한 수를 호출자에 반환합니다.</td></tr>
     </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 520 350" width="520" role="img" aria-label="count_ready 함수의 제어 흐름. 0x19~0x1f에서 인덱스와 개수를 비교해 jae로 반복 종료, 0x28~0x2f에서 점수와 0x46(70)을 비교해 작으면 건너뜀, 0x31~0x37에서 누적값에 1 더함, 0x3c~0x45에서 인덱스를 증가시키고 0x19로 되돌아감, 0x47~0x4b에서 누적값을 eax로 반환">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="10" width="210" height="50" rx="6"/>
+        <rect x="10" y="80" width="210" height="50" rx="6"/>
+        <rect x="10" y="150" width="210" height="50" rx="6"/>
+        <rect x="10" y="220" width="210" height="50" rx="6"/>
+        <rect x="10" y="290" width="210" height="50" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <path d="M115 60 L115 70" marker-end="url(#pwnable-11)"/>
+        <path d="M115 130 L115 140" marker-end="url(#pwnable-11)"/>
+        <path d="M115 200 L115 210" marker-end="url(#pwnable-11)"/>
+      </g>
+      <defs><marker id="pwnable-11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="18" y="30">0x19~0x1f</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="18" y="50">i &lt; count ?</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="236" y="40">i &gt;= count 이면 종료 (jae)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="18" y="100">0x28~0x2f</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="18" y="120">scores[i] &gt;= 70 ?</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="236" y="110">cmp 0x46 · jl 이면 건너뜀</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="18" y="170">0x31~0x37</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="18" y="190">집계 + 1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="236" y="180">누적 슬롯에 1 더함</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="18" y="240">0x3c~0x45</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="18" y="260">i++</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="236" y="250">0x19로 되돌아감 (jmp)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="18" y="310">0x47~0x4b</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="18" y="330">return 집계</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="236" y="320">eax로 가져와 반환</text></g>
+    </svg>
+    <figcaption>역어셈블리 주소 구간을 C의 for 루프와 if로 대응시킨 흐름</figcaption>
+  </figure>
     <p>두 분기가 <code>jae</code>와 <code>jl</code>로 서로 다릅니다. 첫 번째는 부호 없는 인덱스 비교입니다. 두 번째는 바이트가 0 확장된 뒤 정수 승격된 값과 70을 비교합니다. 0~255 범위에 있으므로 유효한 값에 대한 판정은 원본의 <code>scores[i] &gt;= 70</code>과 일치합니다. 조건 분기 명령 하나만 보고 원본 매개변수의 타입을 확정하기보다, 바로 앞의 값과 확장 방식을 같이 봅니다.</p>
 
     <h3 id="reversing-decompile"><span class="num">6-3</span>디컴파일러의 표현과 GDB로 확인</h3>
@@ -743,6 +1085,28 @@ gdb -q ./snapshot snapshot.core
 <pre class="output">* thread #1, name = 'snapshot', stop reason = SIGABRT: sent by tkill system call (sender pid=7, uid=0)
     frame #3: 0x0000aaaacb9607dc snapshot`check_contract(expected=3, actual=2) at snapshot.c:9:9
     frame #4: 0x0000aaaacb9607fc snapshot`main at snapshot.c:15:5</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 258" width="520" role="img" aria-label="코어 파일의 호출 스택. 정지 이유는 SIGABRT, 위쪽 라이브러리의 중단 처리 함수 아래에서 프레임 3의 check_contract(expected=3, actual=2)(snapshot.c:9:9)와 프레임 4의 main(snapshot.c:15:5)을 읽어 계약이 어긋난 곳을 찾음">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="14" width="500" height="36" rx="6" opacity="0.6"/>
+        <rect x="10" y="66" width="500" height="36" rx="6" opacity="0.5" stroke-dasharray="5 4"/>
+        <rect x="10" y="118" width="500" height="44" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="10" y="178" width="500" height="44" rx="6"/>
+        <path d="M260 50 L260 66" opacity="0.6" marker-end="url(#pwnable-12)"/>
+        <path d="M260 102 L260 118" opacity="0.6" marker-end="url(#pwnable-12)"/>
+        <path d="M260 162 L260 178" opacity="0.6" marker-end="url(#pwnable-12)"/>
+      </g>
+      <defs><marker id="pwnable-12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="38">stop reason = SIGABRT</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="20" y="90" xml:space="preserve">frame #0 ~ #2  라이브러리의 중단 처리 함수</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="138" xml:space="preserve">frame #3  check_contract(expected=3, actual=2)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="20" y="156" xml:space="preserve">snapshot.c:9:9  ← 어긴 계약을 읽는 곳</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="198" xml:space="preserve">frame #4  main</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="20" y="216" xml:space="preserve">snapshot.c:15:5  ← 호출자</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="10" y="248">표준 오류: contract mismatch: expected=3 actual=2 → Aborted</text></g>
+    </svg>
+    <figcaption>위(최근)에서 아래(호출자)로: 라이브러리의 중단 처리 → check_contract → main</figcaption>
+  </figure>
     <div class="note"><b>코어와 ASan은 서로 다른 증거를 남깁니다</b>코어의 스택은 중단 당시 상황입니다. ASan 기록은 감지한 접근과 관련 할당·해제 이력도 보여 줄 수 있습니다. 제일 먼저 나타난 이상과 운영체제에서 보인 마지막 증상을 시각·스레드·빌드별로 맞춰 봅니다.</div>
 
     <h3 id="pw_fix-root"><span class="num">7-2</span>원인에서 검사 조건으로 돌아오기</h3>
@@ -862,6 +1226,21 @@ int main(void)
 <pre class="output">boundary checks: passed
 header variations: 1280 cases, 4 accepted</pre>
     <p>퍼징은 여러 입력을 만들어 대상 함수가 예상한 계약 안에서 동작하는지 검사합니다. 변이 기반 방식은 시드 입력의 바이트를 바꾸거나 일부를 삭제하는 식으로 새 케이스를 만듭니다. 커버리지 기반 방식은 어떤 입력이 새 코드 경로를 실행했는지 기록하고 다음 입력 선택에 반영합니다. 위 실습은 정해진 1,280가지 조합을 검사하는 하네스입니다. 본문 바이트와 다른 용량의 조합을 더 검사하려면 사례를 추가해야 합니다. <a href="https://llvm.org/docs/LibFuzzer.html">LLVM 커버리지 기반 퍼징 개념</a></p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 190" width="520" role="img" aria-label="테스트 하네스 결과. 헤더 바이트와 논리 길이를 정해진 범위에서 모두 바꾼 1280개 케이스 중 4개만 받아들이고 나머지는 거절했으며 boundary checks는 passed. 실제 배열은 4바이트라 어떤 케이스도 배열보다 긴 길이를 주지 않음">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="34" width="500" height="34" rx="4" opacity="0.6"/>
+        <rect x="10" y="34" width="4" height="34" rx="1" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.9"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="10" y="22">header variations: 1280 cases</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="10" y="90">accepted 4</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="510" y="90">rejected 1276</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="10" y="126">입력: 헤더 바이트 × 논리 길이를 정해진 범위에서 전부 시도</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="10" y="150">실제 배열은 4바이트 → 배열보다 긴 길이는 주지 않는다</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="10" y="178">boundary checks: passed</text></g>
+    </svg>
+    <figcaption>예시 출력: header variations: 1280 cases, 4 accepted (경계 검사 통과)</figcaption>
+  </figure>
     <div class="tip"><b>시드는 작게, 판정은 구체적으로</b>합성 시드에는 빈 레코드, 정상 레코드, 본문이 짧은 레코드, 허용하지 않는 문자, 용량이 딱 맞는 문자열을 넣습니다. 입력마다 반환 상태와 출력 계약을 독립적으로 검사합니다. 예상과 다른 결과가 있으면 케이스를 줄여 회귀 테스트의 한 줄로 남깁니다.</div>
 
     <div class="quiz">
@@ -903,6 +1282,30 @@ objdump -t ./grade</pre>
       <tr><td><code>count_ready</code>에서 <code>0x46</code>과 비교합니다.</td><td>점수 70을 경계로 하는 판정일 수 있습니다.</td><td>비교 뒤 두 경로와 바로 아래의 누적 증가를 대조합니다.</td></tr>
       <tr><td>정상 예제의 출력은 <code>ready</code>입니다.</td><td>집계값 2에서 <code>ready</code>가 선택될 수 있습니다.</td><td>6장의 점수 경계값으로 반환값 1과 2의 차이를 확인합니다.</td></tr>
     </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 520 190" width="520" role="img" aria-label="관찰, 가설, 다음 확인의 한 줄 예. 관찰: .rodata 표에 두 문구가 있음, count_ready에서 0x46과 비교함. 가설: 점수 집계에 따른 두 출력 경로일 수 있음, 점수 70을 경계로 하는 판정일 수 있음. 다음 확인: main에서 두 문자열을 쓰는 위치와 비교 뒤 두 경로를 대조">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="30" width="160" height="80" rx="8"/>
+        <path d="M170 70 L182 70" marker-end="url(#pwnable-15)"/>
+        <rect x="182" y="30" width="160" height="80" rx="8"/>
+        <path d="M342 70 L354 70" marker-end="url(#pwnable-15)"/>
+        <rect x="354" y="30" width="160" height="80" rx="8" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <path d="M430 112 V150 H90 V114" opacity="0.6" marker-end="url(#pwnable-15)"/>
+      </g>
+      <defs><marker id="pwnable-15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="90" y="54">관찰</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="90" y="78">.rodata에 두 문구</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="90" y="98">0x46과 비교</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="262" y="54">가설</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="262" y="78">점수 70을 경계로</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="262" y="98">하는 판정일 수 있음</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="434" y="54">다음 확인</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="434" y="78">비교 뒤 두 경로와</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="434" y="98">누적 증가를 대조</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="260" y="172">틀리면 지우지 말고 무엇과 맞지 않았는지 한 줄 적는다</text></g>
+    </svg>
+    <figcaption>관찰 → 가설 → 다음 확인. 틀린 가설은 지우지 않고 무엇과 맞지 않았는지 적는다</figcaption>
+  </figure>
     <p>가설이 틀리면 삭제하기보다 무엇과 맞지 않았는지 한 줄 적습니다. 예를 들어 <code>ready</code>가 마지막 점수 100 때문이라고 가설을 세울 수 있습니다. 비교 분기가 <code>count_ready</code>의 반환값을 사용하고, 호출자가 개수의 경계를 검사하면 가설을 고칩니다. 실패한 가설의 근거도 남기면 팀원은 검증을 반복하지 않고 다음 분기를 읽을 수 있습니다.</p>
     <div class="tip"><b>증거의 단위를 짧게 남깁니다</b>발견 시각, 파일 해시, 파일 내부 위치나 함수 이름, 명령, 결과 한 줄이면 다시 확인할 실마리가 됩니다. 도구 화면 전체 대신 결론을 뒷받침하는 부분만 복사합니다.</div>
 
