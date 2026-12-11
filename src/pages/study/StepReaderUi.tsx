@@ -5,6 +5,7 @@ import ReaderControls from './ReaderControls'
 import type { ReaderSettings, TocItem } from './reader'
 import type { StepChapter, GoOptions } from './stepReader'
 import { hasCoursePractice } from './practice/coursePracticeIds'
+import { formatMinutes, TIER_LABELS, UNITS } from './units'
 
 const ChapterQuestions = lazy(() => import('./practice/ChapterQuestions'))
 const CourseComplete = lazy(() => import('./CourseComplete'))
@@ -16,6 +17,8 @@ type Props = {
   index: number
   go: (index: number, options?: GoOptions) => void
   chapterOf: (hash: string) => number
+  /** Mount point at the end of the lesson's title block, for the course facts. */
+  heroMeta: HTMLElement | null
   resume: StepChapter | null
   onDismissResume: () => void
   items: TocItem[]
@@ -42,14 +45,66 @@ function Segments({ chapters, index, done, onPick, fresh }: { chapters: StepChap
   return <ol className="step-segs">
     {chapters.map((chapter, i) => {
       const isDone = done.has(chapter.id)
-      const label = `${i + 1}번째 장, ${chapter.title}${isDone ? ', 완료' : ''}`
+      const label = `${chapter.title}${isDone ? ', 완료' : ''}`
       return <li key={chapter.id}>
         {onPick
-          ? <button type="button" className="step-seg" title={chapter.title} aria-label={label} aria-current={i === index ? 'step' : undefined} data-done={isDone || undefined} data-fresh={chapter.id === fresh || undefined} onClick={() => onPick(i)} />
+          ? <button type="button" className="step-seg" data-label={`${chapter.title}${isDone ? ' · 완료' : ''}`} aria-label={label} aria-current={i === index ? 'step' : undefined} data-done={isDone || undefined} data-fresh={chapter.id === fresh || undefined} onClick={() => onPick(i)} />
           : <span className="step-seg" data-done={isDone || undefined} data-fresh={chapter.id === fresh || undefined} />}
       </li>
     })}
   </ol>
+}
+
+/** Reading time, section count and the sections of a chapter, drawn into the two slots `opener()` in stepReader.ts leaves in the markup. */
+function Opener({ chapter }: { chapter: StepChapter }) {
+  return <>
+    {createPortal(<p className="step-opener-eyebrow"><span>읽는 데 약 {chapter.minutes}분</span>{chapter.subs.length > 1 && <span>· 소절 {chapter.subs.length}개</span>}</p>, chapter.slots.head)}
+    {chapter.subs.length > 1 && createPortal(
+      <nav className="step-opener-subs" aria-label={`${chapter.title}에서 다루는 내용`}>
+        <p>이 장에서</p>
+        <ul>{chapter.subs.map((sub) => <li key={sub.id}><a href={`#${sub.id}`}>{sub.title}</a></li>)}</ul>
+      </nav>, chapter.slots.intro)}
+  </>
+}
+
+/** Course facts (chapters, time, level, prerequisite) in the lesson's title block. */
+function CourseMeta({ courseId, total, host }: { courseId: string; total: number; host: HTMLElement | null }) {
+  const unit = UNITS[courseId]
+  if (!host || !unit) return null
+  const facts: Array<[string, string]> = [['장', `${total}개`], ['예상 시간', formatMinutes(unit.minutes)], ['난이도', TIER_LABELS[unit.tier]], ['선수 과정', unit.prerequisites[0] ?? '없음']]
+  return createPortal(<dl className="hero-meta">{facts.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>, host)
+}
+
+/** Sticky "이 장의 구성" in the empty margin of wide screens (CSS hides it below 1400px); follows the section being read. */
+function ChapterOutline({ chapter, onGo }: { chapter: StepChapter; onGo: (id: string) => void }) {
+  const [active, setActive] = useState('')
+  // Only while the stepper is stuck under the site bar: at the top of the page the back links and the hero fill that space.
+  const [stuck, setStuck] = useState(false)
+  useEffect(() => {
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const stepper = document.querySelector<HTMLElement>('.study-stepper')
+      const bar = stepper?.getBoundingClientRect()
+      setStuck(!!stepper && !!bar && bar.top <= (parseFloat(getComputedStyle(stepper).top) || 0) + 2)
+      const line = window.innerHeight * 0.3
+      let at = ''
+      for (const sub of chapter.subs) {
+        const node = document.getElementById(sub.id)
+        if (node && node.getBoundingClientRect().top <= line) at = sub.id
+      }
+      setActive(at)
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update) }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(frame) }
+  }, [chapter])
+  if (chapter.subs.length < 2) return null
+  return <nav className="step-outline" aria-label="이 장의 구성" data-stuck={stuck || undefined}>
+    <p>이 장의 구성</p>
+    <ol>{chapter.subs.map((sub) => <li key={sub.id}><a href={`#${sub.id}`} aria-current={sub.id === active ? 'location' : undefined} onClick={(e) => { e.preventDefault(); onGo(sub.id) }}>{sub.title}</a></li>)}</ol>
+  </nav>
 }
 
 /**
@@ -57,7 +112,7 @@ function Segments({ chapters, index, done, onPick, fresh }: { chapters: StepChap
  * block (확인 문제, 실습 카드, 다 읽었어요) portalled into the end of each chapter, and the short achievement moment.
  */
 export default function StepReaderUi(props: Props) {
-  const { courseId, title, chapters, index, go, chapterOf, resume, onDismissResume, items, settings, onSettings, done, practices, progressReady, progressFailed, saving, mark, pass, calm } = props
+  const { courseId, title, chapters, index, go, chapterOf, heroMeta, resume, onDismissResume, items, settings, onSettings, done, practices, progressReady, progressFailed, saving, mark, pass, calm } = props
   const [sheet, setSheet] = useState(false)
   const [achievement, setAchievement] = useState<Achievement | null>(null)
   // Chapters seen so far keep their questions mounted, so answers survive paging; the question code loads when a chapter is first shown.
@@ -88,6 +143,18 @@ export default function StepReaderUi(props: Props) {
     watch?.observe(node)
     return () => { watch?.disconnect(); page.style.removeProperty('--step-h') }
   }, [shown])
+
+  // The floating 질문하기 / 맨 위로 buttons would sit on the text: study.css keeps them away until the end of the chapter is on screen.
+  const currentEl = chapters[index]?.el
+  useEffect(() => {
+    const page = stepper.current?.closest<HTMLElement>('.study-page')
+    const end = currentEl?.querySelector('.step-end')
+    if (!page || !end || typeof IntersectionObserver === 'undefined') return
+    page.setAttribute('data-lesson', '')
+    const watch = new IntersectionObserver(([entry]) => page.toggleAttribute('data-at-end', !!entry && (entry.isIntersecting || entry.boundingClientRect.bottom < 0)))
+    watch.observe(end)
+    return () => { watch.disconnect(); page.removeAttribute('data-lesson'); page.removeAttribute('data-at-end') }
+  }, [currentEl])
 
   // The achievement is skippable: Escape or a click anywhere. Enter and Space are left alone, so they still work on
   // whatever has focus while the notice is up.
@@ -155,6 +222,8 @@ export default function StepReaderUi(props: Props) {
         </div>
       )}
     </div>
+    <CourseMeta courseId={courseId} total={total} host={heroMeta} />
+    <ChapterOutline chapter={current} onGo={(id) => go(index, { user: true, anchor: id })} />
     <ReaderControls open={sheet} onClose={() => setSheet(false)} items={items} current={current.id} done={done} settings={settings} onSettings={onSettings}
       onGo={(id) => { const at = chapterOf(`#${id}`); if (at >= 0) go(at, { user: true, anchor: id === chapters[at].id ? undefined : id }) }} />
     <p className="step-live" role="status" aria-live="polite">{achievement ? `${achievement.position}장 완료. 진도 ${achievement.count} / ${achievement.total}${achievement.last ? '. 과정을 마쳤어요.' : ''}` : ''}</p>
@@ -175,6 +244,7 @@ export default function StepReaderUi(props: Props) {
         <Suspense fallback={null}><ChapterQuestions courseId={courseId} chapterId={chapter.id} completedIds={practices} onPass={pass} /></Suspense>, chapter.slots.quiz) : null
       const canMark = progressReady && !saving
       return <div key={chapter.id} style={{ display: 'contents' }}>
+        <Opener chapter={chapter} />
         {questionHost}
         {createPortal(
           <div className="step-finish" data-done={isDone || undefined}>

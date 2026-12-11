@@ -1,7 +1,7 @@
 import PageHeading from '../../components/PageHeading'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import NotFoundPage from '../../components/NotFoundPage'
 import { findStudy } from './studies'
 import { loadStudyChapters, loadStudyHtml } from './studyContent'
@@ -206,7 +206,7 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
       <div className="study-back">
         <Link to="/study"><ArrowLeft size={14} aria-hidden="true" /> 스터디 자료</Link>
         <Link to={`/study/units/${id}`}>Unit 상세 · 평점</Link>
-        {hasCoursePractice(id) && <Link className="apple-action-secondary" to={`/study/${id}/practice`}>실습 문제 풀기</Link>}
+        {hasCoursePractice(id) && <Link className="study-back-practice" to={`/study/${id}/practice`}>실습 문제 풀기 <ArrowRight size={14} aria-hidden="true" /></Link>}
       </div>
       {legacy.length > 0 && <div className="study-progress-controls">
         <button type="button" className="apple-action-secondary" disabled={savingProgress} onClick={() => void importLegacy()}>이 브라우저의 내 진도 {legacy.length}개 가져오기</button>
@@ -216,7 +216,7 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
         <>
           <StepReaderUi
             courseId={id} title={study.title} chapters={step.chapters} index={step.index} go={step.go} chapterOf={step.chapterOf}
-            resume={step.resume} onDismissResume={step.clearResume} items={reader.items} settings={readerSettings} onSettings={setReaderSettings}
+            heroMeta={step.heroMeta} resume={step.resume} onDismissResume={step.clearResume} items={reader.items} settings={readerSettings} onSettings={setReaderSettings}
             done={doneChapters} practices={progress.data?.practices ?? []} progressReady={progress.isSuccess} progressFailed={progressUnavailable}
             saving={savingProgress} mark={markChapter} pass={(questionId) => void passQuestion(questionId)} calm={calm}
           />
