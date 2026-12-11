@@ -1,0 +1,2326 @@
+
+<nav class="toc" aria-label="목차">
+  <div class="toc-title">COM's 웹 중급 스터디</div>
+  <div class="progress"><div id="progress-bar"></div></div>
+  <div class="progress-label" id="progress-label">진도 0 / 8</div>
+  <ol>
+    <li><a href="#review">1. 자바스크립트 다시 보기</a></li>
+    <li class="sub"><a href="#review-scope">스코프 · 클로저</a></li>
+    <li class="sub"><a href="#review-array">배열 메서드 이어 쓰기</a></li>
+    <li class="sub"><a href="#review-destructure">구조 분해와 전개</a></li>
+    <li class="sub"><a href="#review-copy">복사와 참조</a></li>
+    <li class="sub"><a href="#review-nullish"></a></li>
+    <li><a href="#async">2. 비동기 실행 제대로 이해하기</a></li>
+    <li class="sub"><a href="#async-loop">이벤트 루프</a></li>
+    <li class="sub"><a href="#async-promise">콜백 · Promise</a></li>
+    <li class="sub"><a href="#async-await">async / await</a></li>
+    <li class="sub"><a href="#async-parallel">Promise.all</a></li>
+    <li class="sub"><a href="#async-forgot">await 빠뜨림</a></li>
+    <li><a href="#server">3. 서버와 대화하기</a></li>
+    <li class="sub"><a href="#server-http">요청 · 응답 · 상태 코드</a></li>
+    <li class="sub"><a href="#server-json">JSON 깊이 보기</a></li>
+    <li class="sub"><a href="#server-fetch">fetch 감싸기</a></li>
+    <li class="sub"><a href="#server-states">화면의 여러 상태</a></li>
+    <li class="sub"><a href="#server-stale">오래된 응답 무시</a></li>
+    <li><a href="#forms">4. 폼과 입력 검증</a></li>
+    <li class="sub"><a href="#forms-native">브라우저 검사의 한계</a></li>
+    <li class="sub"><a href="#forms-api">제약 검증 API</a></li>
+    <li class="sub"><a href="#forms-a11y">접근 가능한 오류 메시지</a></li>
+    <li class="sub"><a href="#forms-server">서버가 다시 검사</a></li>
+    <li><a href="#state">5. 상태와 화면</a></li>
+    <li class="sub"><a href="#state-idea">상태와 render</a></li>
+    <li class="sub"><a href="#state-render">render 함수</a></li>
+    <li class="sub"><a href="#state-delegate">이벤트 위임 다시</a></li>
+    <li class="sub"><a href="#state-storage">localStorage</a></li>
+    <li><a href="#layout">6. 반응형 레이아웃 더 깊이</a></li>
+    <li class="sub"><a href="#layout-areas">영역 이름 붙이기</a></li>
+    <li class="sub"><a href="#layout-fluid">auto-fit 과 minmax</a></li>
+    <li class="sub"><a href="#layout-clamp">clamp()</a></li>
+    <li class="sub"><a href="#layout-img">이미지와 레이아웃 밀림</a></li>
+    <li class="sub"><a href="#layout-dark">다크 모드</a></li>
+    <li><a href="#quality">7. 접근성과 품질</a></li>
+    <li class="sub"><a href="#quality-landmarks">랜드마크와 제목</a></li>
+    <li class="sub"><a href="#quality-keyboard">키보드와 초점</a></li>
+    <li class="sub"><a href="#quality-contrast">색 대비</a></li>
+    <li class="sub"><a href="#quality-motion">움직임 줄이기</a></li>
+    <li class="sub"><a href="#quality-debug">개발자 도구 읽기</a></li>
+    <li><a href="#capstone">8. 작은 프로젝트: 스터디 신청 게시판</a></li>
+    <li class="sub"><a href="#capstone-plan">설계</a></li>
+    <li class="sub"><a href="#capstone-code">완성 코드</a></li>
+    <li class="sub"><a href="#capstone-check">점검표</a></li>
+    <li class="sub"><a href="#capstone-next">다음에 볼 것</a></li>
+  </ol>
+</nav>
+
+<div class="study-main">
+
+<header class="hero">
+  <p class="cine-hud page-crumb">COM'S / 스터디 · WEB 201</p>
+  <h1 class="page-title cine-lines"><span class="cine-m"><span>작은 웹앱 만들기<br>비동기 · 폼 · 상태 · 반응형 · 접근성</span></span></h1>
+  <p>웹 기초를 마친 분을 위한 중급 과정입니다. 서버에서 데이터를 받아 보여 주고, 입력을 검사하고, 화면을 한곳의 상태에서 그리는 <b>진짜 작은 웹앱</b>을 만들 수 있게 구성했습니다. 코드 예제는 <b>이 페이지 안에서 바로 고쳐 보고 결과를 확인</b>할 수 있어요.</p>
+  <div class="chips"><span class="chip html">HTML</span><span class="chip css">CSS</span><span class="chip js">JavaScript</span></div>
+</header>
+
+<!-- =============================== 1. 자바스크립트 다시 보기 =============================== -->
+<section class="part" id="review" data-part="review">
+  <h2>1. 자바스크립트 다시 보기</h2>
+  <p class="lead">기초에서 쓴 <code>const</code>, <code>map</code>, <code>filter</code>는 "되니까 쓰는" 도구였습니다. 중급에서는 <b>왜 그렇게 동작하는지</b>를 알아야 버그를 직접 찾습니다. 이 장에서 뒤의 모든 장이 쓰는 도구를 한 번 정비합니다.</p>
+
+  <p>기초에서 다룬 <code>map</code> · <code>filter</code> · <code>find</code> · <code>reduce</code> · 템플릿 리터럴 · <code>?.</code>은 다시 설명하지 않고, 그 도구들이 <b>데이터 모양이 복잡해졌을 때</b> 어디서 틀리는지를 봅니다. 예제는 동아리 출석 기록 같은 가상의 데이터입니다. 이 장의 코드는 DOM이 필요 없어 <b>직접 해보기</b>나 <code>node 파일이름.js</code>로 실행할 수 있고, 아래 결과는 실제로 Node로 실행한 값입니다. 객체를 <code>console.log</code>로 찍을 때의 모양(따옴표, 줄바꿈)은 Node, 브라우저 콘솔, 이 페이지의 실행 상자마다 조금씩 다르지만 값은 같습니다.</p>
+
+  <h3 id="review-scope"><span class="num">1-1</span>스코프와 클로저: 변수는 어디까지 보일까</h3>
+  <p><b>스코프</b>(scope)는 "이 이름이 어디까지 보이는가"입니다. <code>let</code>과 <code>const</code>는 중괄호 <code>{ }</code> 하나가 한 칸의 범위(블록 스코프)입니다. 옛 방식인 <code>var</code>는 중괄호가 아니라 <b>함수 전체</b>가 범위라서 반복문의 변수가 밖으로 새어 나옵니다. 아래는 같은 반복을 <code>var</code>와 <code>let</code>으로 쓰고, 각 반복에서 0초 뒤에 이름을 출력하게 맡겨 두는 코드입니다.</p>
+
+<pre class="code"><span class="k">const</span> events = [<span class="s">"스터디"</span>, <span class="s">"해커톤"</span>, <span class="s">"MT"</span>];
+
+<span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; events.length; i++) {
+  setTimeout(() =&gt; console.log(<span class="s">"var"</span>, i, events[i]), <span class="s">0</span>);
+}
+
+<span class="k">for</span> (<span class="k">let</span> j = <span class="s">0</span>; j &lt; events.length; j++) {
+  setTimeout(() =&gt; console.log(<span class="s">"let"</span>, j, events[j]), <span class="s">0</span>);
+}</pre>
+<pre class="output">var 3 undefined
+var 3 undefined
+var 3 undefined
+let 0 스터디
+let 1 해커톤
+let 2 MT</pre>
+
+  <p><code>var</code>쪽은 세 번 모두 <code>3 undefined</code>입니다. 타이머가 실행될 때는 반복이 이미 끝나 <code>i</code>가 3이고, 세 함수가 <b>같은 <code>i</code> 하나</b>를 보기 때문입니다. <code>let</code>은 반복마다 새 <code>j</code>를 만들어서 각 함수가 자기 <code>j</code>를 기억합니다. 이렇게 <b>함수가 자기가 만들어진 자리의 변수를 기억하는 성질</b>을 <b>클로저</b>(closure)라고 부릅니다. 클로저는 이벤트 리스너와 타이머 콜백이 "나중에 실행되는데도 값을 아는" 이유입니다.</p>
+
+  <p>이제 <code>const</code>와 <code>let</code>이 헷갈리는 두 가지 순간을 봅니다. 하나는 <b><code>const</code>는 변수를 못 바꾸게 할 뿐 객체 안은 못 막는다</b>는 것, 다른 하나는 <b>선언 전에 쓰면 오류</b>라는 것입니다.</p>
+
+<pre class="code"><span class="k">const</span> club = { name: <span class="s">"COM's"</span>, members: <span class="s">40</span> };
+club.members = <span class="s">41</span>;                     <span class="c">// 객체 안쪽은 바꿀 수 있다</span>
+console.log(club);
+
+<span class="k">try</span> {
+  club = { name: <span class="s">"다른 동아리"</span> };      <span class="c">// 변수 자체를 바꾸는 것은 오류</span>
+} <span class="k">catch</span> (e) {
+  console.log(e.name + <span class="s">": "</span> + e.message);
+}
+
+<span class="k">try</span> {
+  console.log(late);                   <span class="c">// 선언 위에서 쓰면 오류</span>
+  <span class="k">let</span> late = <span class="s">1</span>;
+} <span class="k">catch</span> (e) {
+  console.log(e.name + <span class="s">": "</span> + e.message);
+}
+
+Object.freeze(club);                   <span class="c">// 정말 못 바꾸게 하려면</span>
+club.members = <span class="s">99</span>;
+console.log(club.members);</pre>
+<pre class="output">{ name: "COM's", members: 41 }
+TypeError: Assignment to constant variable.
+ReferenceError: Cannot access 'late' before initialization
+41</pre>
+
+  <div class="tip"><b>오류 문구는 브라우저마다 다릅니다</b>위 <code>TypeError</code>와 <code>ReferenceError</code>의 설명 문장은 Node와 Chrome(V8 엔진)의 표현입니다. Firefox나 Safari는 문장이 다를 수 있으니, 문구를 외우기보다 <b>오류 이름(TypeError, ReferenceError)</b>과 줄 번호로 원인을 찾으세요. 또 <code>Object.freeze</code>로 얼린 객체에 값을 넣으면 일반 스크립트에서는 조용히 무시되고, <code>"use strict"</code>나 모듈에서는 오류가 납니다.</div>
+  <h3 id="review-array"><span class="num">1-2</span>배열 메서드를 이어 쓰기</h3>
+  <p>기초에서는 <code>map</code>, <code>filter</code>를 하나씩 썼습니다. 실제 코드는 <b>걸러내고 → 바꾸고 → 합치는</b> 흐름을 점(<code>.</code>)으로 이어 붙입니다. <code>filter</code>와 <code>map</code>이 배열을 돌려주므로 다음 배열 메서드를 이어 쓸 수 있습니다. 마지막 <code>reduce</code>의 결과는 누적값의 종류에 따라 달라집니다. 아래 데이터로 "3주차까지 두 번 이상 출석한 사람"을 구합니다.</p>
+
+<pre class="code"><span class="k">const</span> records = [
+  { name: <span class="s">"민수"</span>, week: <span class="s">1</span>, present: <span class="k">true</span> },
+  { name: <span class="s">"지은"</span>, week: <span class="s">1</span>, present: <span class="k">true</span> },
+  { name: <span class="s">"도윤"</span>, week: <span class="s">1</span>, present: <span class="k">false</span> },
+  { name: <span class="s">"민수"</span>, week: <span class="s">2</span>, present: <span class="k">true</span> },
+  { name: <span class="s">"지은"</span>, week: <span class="s">2</span>, present: <span class="k">false</span> },
+  { name: <span class="s">"도윤"</span>, week: <span class="s">2</span>, present: <span class="k">true</span> },
+  { name: <span class="s">"민수"</span>, week: <span class="s">3</span>, present: <span class="k">true</span> },
+  { name: <span class="s">"지은"</span>, week: <span class="s">3</span>, present: <span class="k">true</span> },
+  { name: <span class="s">"도윤"</span>, week: <span class="s">3</span>, present: <span class="k">false</span> },
+];
+
+<span class="c">// 1) 출석한 기록만 → 이름만 → 이름별 횟수로 합치기</span>
+<span class="k">const</span> counts = records
+  .filter((r) =&gt; r.present)
+  .map((r) =&gt; r.name)
+  .reduce((acc, name) =&gt; {
+    acc[name] = (acc[name] ?? <span class="s">0</span>) + <span class="s">1</span>;     <span class="c">// 처음 보는 이름이면 0에서 시작</span>
+    <span class="k">return</span> acc;
+  }, {});
+console.log(counts);
+
+<span class="c">// 2) 객체를 [이름, 횟수] 쌍의 배열로 바꾸고 조건에 맞는 이름만</span>
+<span class="k">const</span> regulars = Object.entries(counts)
+  .filter(([, n]) =&gt; n &gt;= <span class="s">2</span>)
+  .map(([name]) =&gt; name);
+console.log(regulars);
+
+<span class="c">// 3) 하나라도 / 전부 조건을 만족하는지</span>
+console.log(records.some((r) =&gt; r.week === <span class="s">3</span> &amp;&amp; !r.present));
+console.log(records.every((r) =&gt; r.week &lt;= <span class="s">3</span>));</pre>
+<pre class="output">{ '민수': 3, '지은': 2, '도윤': 1 }
+[ '민수', '지은' ]
+true
+true</pre>
+
+  <p><code>reduce</code>의 첫 인자 <code>acc</code>(누적값)가 처음에는 시작값 <code>{}</code>이고, 함수가 돌려준 값이 다음 반복의 <code>acc</code>가 됩니다. <code>Object.entries(객체)</code>는 <code>[키, 값]</code> 쌍의 배열을 만들어 주므로 객체도 <code>filter</code>와 <code>map</code>으로 다룰 수 있습니다. <code>.filter(([, n]) =&gt; ...)</code>의 <code>[, n]</code>은 다음 절에서 배우는 구조 분해로, 쌍의 첫 칸은 버리고 둘째 칸만 <code>n</code>으로 받는다는 뜻입니다. <code>some</code>은 "하나라도", <code>every</code>는 "전부"를 확인합니다.</p>
+
+  <p>배열 메서드에서 가장 자주 틀리는 것은 <b><code>sort</code></b>입니다. 비교 함수를 안 주면 숫자도 글자로 보고 정렬합니다.</p>
+
+<pre class="code"><span class="k">const</span> scores = [<span class="s">10</span>, <span class="s">9</span>, <span class="s">100</span>, <span class="s">1</span>];
+
+console.log([...scores].sort());                 <span class="c">// 비교 함수 없음: 글자 순서</span>
+console.log([...scores].sort((a, b) =&gt; a - b));  <span class="c">// 숫자 오름차순</span>
+console.log([...scores].sort((a, b) =&gt; b - a));  <span class="c">// 숫자 내림차순</span>
+console.log(scores.toSorted((a, b) =&gt; a - b));   <span class="c">// 원본을 바꾸지 않는 최신 메서드</span>
+console.log(scores);                             <span class="c">// 원본은 그대로</span>
+
+<span class="k">const</span> wrong = scores;                            <span class="c">// 복사가 아니라 같은 배열</span>
+wrong.sort((a, b) =&gt; a - b);
+console.log(scores);                             <span class="c">// sort는 원본을 바꾼다</span></pre>
+<pre class="output">[ 1, 10, 100, 9 ]
+[ 1, 9, 10, 100 ]
+[ 100, 10, 9, 1 ]
+[ 1, 9, 10, 100 ]
+[ 10, 9, 100, 1 ]
+[ 1, 9, 10, 100 ]</pre>
+
+  <p><code>sort</code>는 <b>원본 배열을 바꿉니다</b>. 그래서 <code>[...배열].sort(...)</code>처럼 복사본을 정렬하거나, 최신 브라우저에서 쓸 수 있는 <code>toSorted</code>를 씁니다. 비교 함수 <code>(a, b) =&gt; a - b</code>는 "음수면 a가 앞, 양수면 b가 앞"이라는 약속입니다. 한글 이름을 가나다순으로 정렬할 때는 <code>a.localeCompare(b, "ko")</code>를 씁니다.</p>
+
+  <div class="warn"><b>같은 이름의 변수를 고치는 습관</b>위 마지막 두 줄에서 <code>scores</code>가 바뀐 이유는 <code>const wrong = scores</code>가 새 배열을 만든 것이 아니라 <b>같은 배열에 이름을 하나 더 붙인 것</b>이기 때문입니다. 4절에서 그림으로 자세히 봅니다.</div>
+
+  <h3 id="review-destructure"><span class="num">1-3</span>구조 분해 · 나머지 · 전개</h3>
+  <p>객체나 배열에서 필요한 값을 꺼내 변수로 만드는 문법을 <b>구조 분해</b>(destructuring)라고 합니다. 함수의 매개변수에서 쓰면 "이 함수가 어떤 값을 필요로 하는지"가 첫 줄에 드러나서 읽기 쉬워집니다.</p>
+
+<pre class="code"><span class="k">const</span> applicant = {
+  name: <span class="s">"서연"</span>,
+  dept: <span class="s">"정보융합학부"</span>,
+  tags: [<span class="s">"웹"</span>, <span class="s">"알고리즘"</span>, <span class="s">"보안"</span>],
+};
+
+<span class="c">// 필요한 것만 꺼내기. 없으면 기본값, :로 이름 바꾸기</span>
+<span class="k">const</span> { name, year = <span class="s">1</span>, dept: department } = applicant;
+console.log(name, year, department);
+
+<span class="c">// 배열은 위치로 꺼내고, ...로 나머지를 모은다</span>
+<span class="k">const</span> [first, ...others] = applicant.tags;
+console.log(first, others);
+
+<span class="c">// 매개변수에서 바로 분해</span>
+<span class="k">function</span> describe({ name, dept, year = <span class="s">1</span> }) {
+  <span class="k">return</span> <span class="s">`${name} (${dept}, ${year}학년)`</span>;
+}
+console.log(describe(applicant));
+console.log(describe({ name: <span class="s">"도윤"</span>, dept: <span class="s">"컴퓨터정보공학부"</span>, year: <span class="s">3</span> }));
+
+<span class="c">// 객체의 나머지를 모으기</span>
+<span class="k">const</span> { tags, ...basic } = applicant;
+console.log(tags.length, basic);</pre>
+<pre class="output">서연 1 정보융합학부
+웹 [ '알고리즘', '보안' ]
+서연 (정보융합학부, 1학년)
+도윤 (컴퓨터정보공학부, 3학년)
+3 { name: '서연', dept: '정보융합학부' }</pre>
+
+  <p><code>...</code>는 자리에 따라 두 얼굴입니다. <b>왼쪽(받는 쪽)</b>에서는 나머지를 모으고(rest), <b>오른쪽(쓰는 쪽)</b>에서는 펼칩니다(spread). 펼치기는 객체를 합쳐 새 객체를 만들 때 특히 많이 씁니다. 같은 키가 겹치면 <b>나중에 쓴 것이 이깁니다</b>.</p>
+
+<pre class="code"><span class="k">const</span> defaults = { size: <span class="s">4</span>, online: <span class="k">false</span>, place: <span class="s">"학생회관"</span> };
+<span class="k">const</span> request = { size: <span class="s">6</span>, place: <span class="k">undefined</span> };
+
+console.log({ ...defaults, ...request });              <span class="c">// place가 undefined로 덮인다!</span>
+console.log({ ...request, ...defaults });              <span class="c">// 순서를 바꾸면 기본값이 이긴다</span>
+
+<span class="c">// undefined는 덮어쓰지 않게 하려면 값을 걸러서 합친다</span>
+<span class="k">const</span> given = Object.fromEntries(
+  Object.entries(request).filter(([, v]) =&gt; v !== <span class="k">undefined</span>)
+);
+console.log({ ...defaults, ...given });</pre>
+<pre class="output">{ size: 6, online: false, place: undefined }
+{ size: 4, place: '학생회관', online: false }
+{ size: 6, online: false, place: '학생회관' }</pre>
+
+  <div class="tip"><b>기본값은 undefined에만 적용됩니다</b><code>const { year = 1 } = obj</code>의 기본값 <code>1</code>은 <code>year</code>가 <b><code>undefined</code>일 때만</b> 쓰입니다. <code>null</code>이나 <code>0</code>이 들어 있으면 그대로 그 값을 씁니다. 위 <code>{ ...defaults, ...request }</code>처럼 "값이 비어 있다고 보내 온 키"가 기본값을 지우는 것은 폼 값을 합칠 때 실제로 자주 만나는 버그입니다.</div>
+
+  <h3 id="review-copy"><span class="num">1-4</span>복사와 참조: 왜 원본이 바뀔까</h3>
+  <p>숫자, 글자, 참/거짓은 변수에 <b>값 그 자체</b>가 들어갑니다. 객체와 배열은 변수에 <b>"그 객체가 있는 곳"을 가리키는 연결</b>이 들어갑니다. 그래서 <code>b = a</code>는 복사가 아니라 <b>같은 객체에 이름을 하나 더 붙이는 것</b>입니다. 그림으로 보면 이렇습니다.</p>
+
+  <figure class="figure">
+    <svg viewBox="0 0 460 210" width="460" role="img" aria-label="참조와 복사. 왼쪽: b = a 이면 a와 b가 객체 하나를 함께 가리킴. 오른쪽: c = { ...a } 이면 바깥 객체는 둘이지만 members 배열은 하나를 함께 가리킴">
+      <defs><marker id="web-intermediate-arrow-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <line x1="222" y1="8" x2="222" y2="200" stroke-opacity="0.3"/>
+        <rect x="10" y="44" width="34" height="26" rx="5"/>
+        <rect x="10" y="100" width="34" height="26" rx="5"/>
+        <line x1="44" y1="57" x2="98" y2="76" marker-end="url(#web-intermediate-arrow-1)"/>
+        <line x1="44" y1="113" x2="98" y2="94" marker-end="url(#web-intermediate-arrow-1)"/>
+        <rect x="234" y="30" width="32" height="26" rx="5"/>
+        <rect x="234" y="118" width="32" height="26" rx="5"/>
+        <line x1="266" y1="43" x2="298" y2="43" marker-end="url(#web-intermediate-arrow-1)"/>
+        <line x1="266" y1="131" x2="298" y2="131" marker-end="url(#web-intermediate-arrow-1)"/>
+        <rect x="300" y="24" width="74" height="40" rx="5"/>
+        <rect x="300" y="112" width="74" height="40" rx="5"/>
+        <line x1="374" y1="56" x2="398" y2="80" marker-end="url(#web-intermediate-arrow-1)"/>
+        <line x1="374" y1="120" x2="398" y2="98" marker-end="url(#web-intermediate-arrow-1)"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="100" y="56" width="106" height="58" rx="5"/>
+        <rect x="400" y="66" width="52" height="44" rx="5"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="13" text-anchor="middle">
+        <text x="115" y="16" opacity="0.75">b = a</text>
+        <text x="342" y="16" opacity="0.75">c = { ...a }</text>
+        <text x="27" y="62">a</text>
+        <text x="27" y="118">b</text>
+        <text x="153" y="82">name</text>
+        <text x="153" y="102">members</text>
+        <text x="250" y="48">a</text>
+        <text x="250" y="136">c</text>
+        <text x="337" y="40">name</text>
+        <text x="337" y="58">members</text>
+        <text x="337" y="128">name</text>
+        <text x="337" y="146">members</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle">
+        <text x="115" y="152" opacity="0.75">객체 1개</text>
+        <text x="115" y="172" opacity="0.75">b로 바꿔도 a에 보임</text>
+        <text x="342" y="172" opacity="0.75">바깥 객체 2개, 안쪽 배열 1개</text>
+        <text x="342" y="192" opacity="0.75">c.members.push는 a에도 보임</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" style="color:var(--accent-text)">
+        <text x="426" y="92">배열</text>
+      </g>
+    </svg>
+    <figcaption>왼쪽: <code>b = a</code>는 객체를 복사하지 않고 같은 것을 가리킵니다. 오른쪽: <code>{ ...a }</code>는 바깥 객체만 새로 만들고, 안쪽 배열 <code>members</code>는 둘이 함께 씁니다(얕은 복사).</figcaption>
+  </figure>
+
+<pre class="code"><span class="k">const</span> a = { name: <span class="s">"스터디A"</span>, members: [<span class="s">"민수"</span>, <span class="s">"지은"</span>] };
+
+<span class="k">const</span> b = a;                            <span class="c">// 같은 객체</span>
+b.name = <span class="s">"스터디B"</span>;
+console.log(a.name);                    <span class="c">// a도 바뀌어 보인다</span>
+
+<span class="k">const</span> c = { ...a };                     <span class="c">// 얕은 복사: 바깥 객체만 새로 만듦</span>
+c.name = <span class="s">"스터디C"</span>;
+console.log(a.name);                    <span class="c">// 이번에는 a가 그대로</span>
+c.members.push(<span class="s">"도윤"</span>);                 <span class="c">// 하지만 안쪽 배열은 공유 중</span>
+console.log(a.members);
+
+<span class="k">const</span> d = structuredClone(a);           <span class="c">// 깊은 복사: 안쪽까지 전부 새로 만듦</span>
+d.members.push(<span class="s">"서연"</span>);
+console.log(a.members, d.members);
+
+console.log({} === {}, [<span class="s">1</span>] === [<span class="s">1</span>], a === b);   <span class="c">// 객체 비교는 "같은 곳인가"를 본다</span></pre>
+<pre class="output">스터디B
+스터디B
+[ '민수', '지은', '도윤' ]
+[ '민수', '지은', '도윤' ] [ '민수', '지은', '도윤', '서연' ]
+false false true</pre>
+
+  <p>바깥 한 겹만 복사하는 것을 <b>얕은 복사</b>(shallow copy), 안쪽까지 전부 새로 만드는 것을 <b>깊은 복사</b>(deep copy)라고 합니다. <code>{ ...객체 }</code>, <code>[...배열]</code>, <code>배열.slice()</code>는 얕은 복사이고, 최신 브라우저와 Node의 <code>structuredClone(값)</code>은 깊은 복사입니다. <code>structuredClone</code>은 함수를 담고 있으면 오류를 내므로, 함수가 든 객체에는 쓸 수 없습니다. <code>JSON.parse(JSON.stringify(값))</code>으로 복사하는 옛 방법은 날짜가 글자로, <code>undefined</code>가 사라지는 등 값이 변하니 권하지 않습니다.</p>
+
+  <p>5장에서 화면 상태를 다룰 때는 <b>원본을 고치지 않고 바뀐 부분만 새 객체로 만드는</b> 습관(<code>{ ...state, members: state.members.map(...) }</code>)을 씁니다. 그 모양은 5장에서 직접 실행해 봅니다.</p>
+
+  <h3 id="review-nullish"><span class="num">1-5</span>비어 있음을 다루기:</h3>
+  <p>기초에서 <code>?.</code>와 <code>??</code>를 짧게 봤습니다. 여기서는 <code>||</code>와의 차이가 만드는 실제 버그를 봅니다. JavaScript는 조건을 볼 때 어떤 값을 거짓처럼 취급합니다. 이 값들을 <b>falsy</b>라고 부르며 <code>false</code>, <code>0</code>, <code>""</code>(빈 글자), <code>null</code>, <code>undefined</code>, <code>NaN</code>, <code>0n</code>이 falsy입니다. 숫자 <code>-0</code>도 0과 마찬가지로 falsy이고, 브라우저에는 레거시 예외인 <code>document.all</code>도 있습니다. 나머지는 모두 참처럼 취급하는데, 빈 배열 <code>[]</code>과 빈 객체 <code>{}</code>도 참입니다.</p>
+
+<pre class="code"><span class="k">function</span> countLabel(count) {
+  <span class="k">return</span> (count || <span class="s">"집계 전"</span>) + <span class="s">"명"</span>;        <span class="c">// 0명도 "집계 전"이 된다!</span>
+}
+<span class="k">function</span> countLabelFixed(count) {
+  <span class="k">return</span> (count ?? <span class="s">"집계 전"</span>) + <span class="s">"명"</span>;        <span class="c">// null / undefined 일 때만 기본값</span>
+}
+
+console.log(countLabel(<span class="s">12</span>), countLabelFixed(<span class="s">12</span>));
+console.log(countLabel(<span class="s">0</span>), countLabelFixed(<span class="s">0</span>));
+console.log(countLabel(<span class="k">undefined</span>), countLabelFixed(<span class="k">undefined</span>));
+
+console.log([<span class="s">0</span>, <span class="s">""</span>, <span class="k">null</span>, <span class="k">undefined</span>, NaN, [], {}, <span class="s">"0"</span>].map((v) =&gt; (v ? <span class="s">"참"</span> : <span class="s">"거짓"</span>)).join(<span class="s">" "</span>));   <span class="c">// 0 "" null undefined NaN [] {} "0"</span>
+
+<span class="k">const</span> member = { name: <span class="s">"민수"</span>, contact: { email: <span class="s">"minsu@example.com"</span> } };
+console.log(member.contact?.email ?? <span class="s">"이메일 없음"</span>);
+console.log(member.phone?.number ?? <span class="s">"전화 없음"</span>);</pre>
+<pre class="output">12명 12명
+집계 전명 0명
+집계 전명 집계 전명
+거짓 거짓 거짓 거짓 거짓 참 참 참
+minsu@example.com
+전화 없음</pre>
+
+  <p>정리하면 <code>||</code>는 "falsy면 오른쪽"이고, <code>??</code>는 "비어 있음(<code>null</code>/<code>undefined</code>)일 때만 오른쪽"입니다. 0과 빈 글자가 <b>정상 값</b>일 수 있는 곳(개수, 점수, 메모)에서는 <code>??</code>를 쓰세요. 배열이 비었는지는 <code>if (list)</code>가 아니라 <code>if (list.length === 0)</code>으로 확인합니다.</p>
+
+  <div class="quiz">
+    <h4>확인 문제</h4>
+    <details><summary>Q1. <code>for (var i = 0; i &lt; 3; i++) { setTimeout(() =&gt; console.log(i), 0); }</code>은 무엇을 출력할까요?</summary><span class="ans"><code>3</code>이 세 번</span> — 타이머가 실행될 때는 반복이 끝나 <code>i</code>가 3이고, <code>var</code>는 반복마다 새 변수를 만들지 않아서 세 함수가 같은 <code>i</code>를 봅니다. <code>let</code>으로 바꾸면 0, 1, 2입니다.</details>
+    <details><summary>Q2. <code>const copy = { ...original }</code> 뒤에 <code>copy.members.push("도윤")</code>을 하면 <code>original.members</code>는 어떻게 될까요?</summary><span class="ans">같이 바뀝니다</span> — 펼치기는 바깥 객체만 새로 만드는 얕은 복사라서 안쪽 배열 <code>members</code>는 둘이 공유합니다. 깊은 복사가 필요하면 <code>structuredClone</code>을 씁니다.</details>
+    <details><summary>Q3. <code>count</code>가 <code>0</code>일 때 <code>(count || "없음")</code>과 <code>(count ?? "없음")</code>의 결과는?</summary><span class="ans">각각 <code>"없음"</code>과 <code>0</code></span> — <code>||</code>는 0을 거짓으로 보고 오른쪽으로 넘어가지만, <code>??</code>는 <code>null</code>/<code>undefined</code>만 비어 있다고 봅니다.</details>
+  </div>
+  <div class="tip"><b>1장 미니 과제</b>위 <code>records</code> 데이터를 쓰되, <b>주차별로 출석한 사람 수</b>를 <code>{ 1: 2, 2: 2, 3: 2 }</code> 같은 객체로 만드는 함수를 <code>reduce</code>로 작성하세요. 조건: ① 원본 <code>records</code>를 바꾸지 않는다 ② 결과를 <code>Object.entries</code>와 구조 분해로 <code>"1주차: 2명"</code> 형태의 글자 배열로 바꾼다 ③ 아무도 안 온 주차도 <code>0명</code>으로 나온다.</div>
+
+  <label class="done-check"><input type="checkbox" data-done="review"> 1장 자바스크립트 다시 보기 완료!</label>
+</section>
+
+<!-- =============================== 2. 비동기 실행 제대로 이해하기 =============================== -->
+<section class="part" id="async" data-part="async">
+  <h2>2. 비동기 실행 제대로 이해하기</h2>
+  <p class="lead">기초에서는 <code>fetch</code>와 <code>await</code>를 "이렇게 쓰면 된다"로 만났습니다. 이 장에서는 <b>JavaScript가 기다림을 어떻게 처리하는지</b>를 한 장의 그림으로 이해하고, 콜백에서 Promise, <code>async</code>/<code>await</code>로 이어지는 흐름과 가장 흔한 버그 두 가지(<code>await</code> 빠뜨림, <code>forEach</code> 안의 <code>await</code>)를 직접 재현해 봅니다.</p>
+
+  <p>이 장의 예제는 서버 없이 돌아가도록 <code>setTimeout</code>으로 "잠깐 걸리는 일"을 흉내 냅니다. 결과는 Node로 실제 실행한 값이고, 소요 시간처럼 환경마다 달라지는 값은 숫자 대신 "빠른가 느린가"의 비교 결과만 보여 줍니다.</p>
+
+  <h3 id="async-loop"><span class="num">2-1</span>이벤트 루프 한 장으로 보기</h3>
+  <p>JavaScript는 <b>한 번에 한 가지 일만</b> 합니다. 그런데도 버튼을 누르고, 타이머가 돌고, 서버 응답이 오는 일이 동시에 일어나는 것처럼 보입니다. 비결은 "기다리는 일은 브라우저에 맡기고, 끝나면 줄을 서서 차례로 실행하는" 구조입니다. 이 구조를 <b>이벤트 루프</b>(event loop)라고 합니다. 먼저 순서를 맞혀 보세요. 아래 코드는 어떤 순서로 출력될까요?</p>
+
+<pre class="code">console.log(<span class="s">"A 동기 코드"</span>);
+setTimeout(() =&gt; console.log(<span class="s">"D 타이머 (0초 뒤)"</span>), <span class="s">0</span>);
+Promise.resolve().then(() =&gt; console.log(<span class="s">"C Promise의 then"</span>));
+queueMicrotask(() =&gt; console.log(<span class="s">"C2 queueMicrotask"</span>));
+console.log(<span class="s">"B 동기 코드"</span>);</pre>
+<pre class="output">A 동기 코드
+B 동기 코드
+C Promise의 then
+C2 queueMicrotask
+D 타이머 (0초 뒤)</pre>
+
+  <p>타이머가 0초인데도 <code>D</code>가 가장 마지막입니다. 그림의 규칙을 따라가 보세요.</p>
+
+  <figure class="figure">
+    <svg viewBox="0 0 460 212" width="460" role="img" aria-label="이벤트 루프. 콜 스택(A, B)이 비면 마이크로태스크 큐(C, C2)를 모두 실행하고, 그다음 태스크 큐(D)에서 하나를 꺼냄. 브라우저 대기 구역의 타이머와 네트워크가 끝나면 태스크 큐로 들어감">
+      <defs><marker id="web-intermediate-arrow-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="160" y="26" width="146" height="44" rx="6"/>
+        <rect x="160" y="78" width="146" height="44" rx="6"/>
+        <rect x="330" y="26" width="120" height="96" rx="6" stroke-opacity="0.7"/>
+        <line x1="330" y1="100" x2="308" y2="100" marker-end="url(#web-intermediate-arrow-2)"/>
+        <line x1="160" y1="48" x2="136" y2="48" marker-end="url(#web-intermediate-arrow-2)"/>
+        <line x1="160" y1="100" x2="136" y2="100" marker-end="url(#web-intermediate-arrow-2)"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="10" y="26" width="124" height="96" rx="6"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle">
+        <text x="72" y="48">콜 스택</text>
+        <text x="72" y="68" opacity="0.75">지금 실행 중</text>
+        <text x="72" y="98">동기 코드</text>
+        <text x="233" y="44">마이크로태스크 큐</text>
+        <text x="233" y="96">태스크 큐</text>
+        <text x="390" y="46">브라우저</text>
+        <text x="390" y="66">대기 구역</text>
+        <text x="390" y="94" opacity="0.75">타이머</text>
+        <text x="390" y="112" opacity="0.75">네트워크</text>
+        <text x="10" y="156" text-anchor="start">1) 스택이 비면 마이크로태스크를 전부 실행합니다</text>
+        <text x="10" y="178" text-anchor="start">2) 그다음 태스크를 하나 꺼내 실행합니다</text>
+        <text x="10" y="200" text-anchor="start">3) 필요하면 화면을 다시 그리고 1)로 돌아갑니다</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">
+        <text x="72" y="114">A, B</text>
+        <text x="233" y="62">C, C2</text>
+        <text x="233" y="114">D</text>
+      </g>
+    </svg>
+    <figcaption>콜 스택이 비면 마이크로태스크를 모두 실행하고, 그다음 태스크를 하나 꺼냅니다. <code>setTimeout</code> 콜백은 대기 시간이 끝난 뒤 태스크 큐에 들어가므로 <code>then</code>보다 늦습니다.</figcaption>
+  </figure>
+
+  <p>정리하면, 콜 스택은 지금 실행 중인 코드, 마이크로태스크 큐는 <code>then</code> · <code>await</code> 이후 · <code>queueMicrotask</code>, 태스크 큐는 <code>setTimeout</code> · 클릭 · 네트워크 응답이 기다리는 줄입니다. 이 규칙에서 가장 중요한 결론은 <b>"긴 동기 코드는 모든 것을 멈춘다"</b>입니다. 큐에 있는 일은 스택이 비어야 실행되기 때문입니다. 0초짜리 타이머도 마찬가지입니다.</p>
+
+  <p>웹페이지에서는 이것이 곧 <b>화면이 얼어붙는 현상</b>입니다. 아래 상자에서 직접 확인하세요. 숫자는 0.2초마다 올라가는 타이머입니다. "2초간 계산하기"를 누르면 그동안 숫자도, 버튼 누름도 처리되지 못합니다.</p>
+
+  <div class="demo" data-height="190" data-hint="계산하는 동안 숫자가 멈추는지 보세요. 아래 JS의 2000을 500으로 바꾸면 멈추는 시간이 짧아집니다. &quot;나눠서 계산하기&quot;는 계산을 잘게 나눠 중간중간 타이머가 실행될 틈을 줍니다.">
+<textarea data-lang="html"><p>숫자: <b id="tick">0</b></p>
+<p>
+  <button id="block">2초간 계산하기 (멈춤)</button>
+  <button id="split">나눠서 계산하기</button>
+</p>
+<p id="status">대기 중</p></textarea>
+<textarea data-lang="js">const tick = document.querySelector("#tick");
+const statusEl = document.querySelector("#status");
+let n = 0;
+setInterval(() => { n += 1; tick.textContent = n; }, 200);
+
+document.querySelector("#block").addEventListener("click", () => {
+  const end = Date.now() + 2000;
+  while (Date.now() < end) {}            // 2초 동안 스택을 붙잡고 있음
+  statusEl.textContent = "멈춤 계산 끝";
+});
+
+document.querySelector("#split").addEventListener("click", () => {
+  const end = Date.now() + 2000;
+  statusEl.textContent = "나눠서 계산 중...";
+  function step() {
+    const sliceEnd = Date.now() + 20;    // 20ms만 일하고
+    while (Date.now() < sliceEnd) {}
+    if (Date.now() < end) setTimeout(step, 0);   // 나머지는 다음 차례로 넘김
+    else statusEl.textContent = "나눠서 계산 끝";
+  }
+  step();
+});</textarea>
+  </div>
+
+  <h3 id="async-promise"><span class="num">2-2</span>콜백에서 Promise로</h3>
+  <p>비동기 일이 끝났을 때 실행할 함수를 미리 넘겨 두는 방식을 <b>콜백</b>(callback)이라고 합니다. 단순할 때는 괜찮지만 "회원 1을 읽고, 그다음 회원 2를 읽고…"처럼 순서가 있는 일을 이어 가면 함수가 안으로 계속 들어갑니다. 아래 <code>loadMember(id, 콜백)</code>은 50ms 뒤에 <code>콜백(오류, 회원)</code>을 부르는 가짜 서버입니다(첫 인자가 오류인 것은 Node 쪽의 오랜 약속입니다).</p>
+
+<pre class="code" data-run="false">loadMember(<span class="s">1</span>, (err, m1) =&gt; {
+  <span class="k">if</span> (err) <span class="k">return</span> console.log(<span class="s">"실패:"</span>, err.message);
+  loadMember(<span class="s">2</span>, (err, m2) =&gt; {
+    <span class="k">if</span> (err) <span class="k">return</span> console.log(<span class="s">"실패:"</span>, err.message);
+    loadMember(<span class="s">3</span>, (err, m3) =&gt; {                           <span class="c">// 점점 오른쪽으로 들어간다</span>
+      <span class="k">if</span> (err) <span class="k">return</span> console.log(<span class="s">"실패:"</span>, err.message);
+      console.log(m1.name, m2.name, m3.name);
+    });
+  });
+});</pre>
+
+  <p>매번 <code>if (err)</code>를 써야 하고 들여쓰기가 깊어집니다. <b>Promise</b>는 "나중에 값이 도착한다는 약속"을 객체로 만든 것입니다. 세 가지 상태 중 하나를 갖습니다.</p>
+
+  <div class="table-wrap"><table class="ref">
+    <tr><th>상태</th><th>뜻</th><th>다음에 실행되는 것</th></tr>
+    <tr><td>대기 중(pending)</td><td>아직 결과가 없음</td><td>없음</td></tr>
+    <tr><td>이행됨(fulfilled)</td><td>성공해서 값이 도착함</td><td><code>then</code>에 넘긴 함수</td></tr>
+    <tr><td>거부됨(rejected)</td><td>실패해서 오류가 도착함</td><td><code>catch</code>에 넘긴 함수</td></tr>
+  </table></div>
+
+<pre class="code"><span class="k">function</span> loadMember(id) {
+  <span class="k">return</span> <span class="k">new</span> Promise((resolve, reject) =&gt; {
+    setTimeout(() =&gt; {
+      <span class="k">if</span> (id &lt; <span class="s">0</span>) reject(<span class="k">new</span> Error(<span class="s">"없는 회원: "</span> + id));
+      <span class="k">else</span> resolve({ id, name: <span class="s">"회원"</span> + id });
+    }, <span class="s">50</span>);
+  });
+}
+
+loadMember(<span class="s">1</span>)
+  .then((m1) =&gt; {
+    console.log(<span class="s">"1번:"</span>, m1.name);
+    <span class="k">return</span> loadMember(<span class="s">2</span>);                 <span class="c">// Promise를 돌려주면 다음 then이 그 결과를 기다린다</span>
+  })
+  .then((m2) =&gt; {
+    console.log(<span class="s">"2번:"</span>, m2.name);
+    <span class="k">return</span> loadMember(-<span class="s">1</span>);                <span class="c">// 여기서 거부됨</span>
+  })
+  .then((m3) =&gt; {
+    console.log(<span class="s">"실행되지 않음"</span>, m3);     <span class="c">// 오류가 나면 이 단계는 건너뛴다</span>
+  })
+  .<span class="k">catch</span>((err) =&gt; {
+    console.log(<span class="s">"오류:"</span>, err.message);    <span class="c">// 중간 어디서 실패하든 여기서 한 번에 처리</span>
+  })
+  .<span class="k">finally</span>(() =&gt; {
+    console.log(<span class="s">"끝 (성공이든 실패든 실행)"</span>);
+  });</pre>
+<pre class="output">1번: 회원1
+2번: 회원2
+오류: 없는 회원: -1
+끝 (성공이든 실패든 실행)</pre>
+
+  <p><code>then</code>은 <b>새 Promise를 돌려주기 때문에</b> 점으로 이어 붙일 수 있고, 어느 단계에서 실패해도 가장 가까운 <code>catch</code>로 건너뜁니다. 들여쓰기가 일정하게 유지되고 오류 처리가 한 군데로 모입니다. <code>finally</code>는 로딩 표시를 끄는 것처럼 성공과 실패에 상관없이 해야 하는 일에 씁니다.</p>
+
+  <div class="warn"><b>then 안에서 return을 빼먹지 마세요</b>위 <code>.then((m1) =&gt; { ...; return loadMember(2); })</code>에서 <code>return</code>을 빼면 다음 <code>then</code>은 2번을 기다리지 않고 <code>undefined</code>를 받아 바로 실행됩니다. 중간에 도는 비동기 작업을 이어 가려면 반드시 Promise를 돌려주어야 합니다.</div>
+
+  <h3 id="async-await"><span class="num">2-3</span>async/await와 오류 처리</h3>
+  <p><code>async</code>/<code>await</code>는 Promise를 <b>위에서 아래로 읽히는 코드</b>로 쓰게 해 주는 문법입니다. <code>async</code> 함수는 항상 Promise를 돌려주고, 안에서 <code>await 값</code>을 만나면 Promise가 끝날 때까지 그 함수만 잠시 멈춥니다(프로그램 전체가 멈추는 것이 아닙니다). 오류는 평범한 <code>try</code>/<code>catch</code>로 잡습니다.</p>
+
+<pre class="code"><span class="k">const</span> wait = (ms, value) =&gt; <span class="k">new</span> Promise((resolve) =&gt; setTimeout(() =&gt; resolve(value), ms));
+
+<span class="k">async</span> <span class="k">function</span> loadMember(id) {
+  <span class="k">await</span> wait(<span class="s">50</span>);
+  <span class="k">if</span> (id &lt; <span class="s">0</span>) <span class="k">throw</span> <span class="k">new</span> Error(<span class="s">"없는 회원: "</span> + id);    <span class="c">// async 안의 throw는 "거부된 Promise"가 된다</span>
+  <span class="k">return</span> { id, name: <span class="s">"회원"</span> + id };
+}
+
+<span class="k">async</span> <span class="k">function</span> main() {
+  <span class="k">try</span> {
+    <span class="k">const</span> m1 = <span class="k">await</span> loadMember(<span class="s">1</span>);
+    <span class="k">const</span> m2 = <span class="k">await</span> loadMember(<span class="s">2</span>);
+    console.log(m1.name, m2.name);
+    <span class="k">const</span> m3 = <span class="k">await</span> loadMember(-<span class="s">1</span>);                   <span class="c">// 여기서 오류 → catch로 점프</span>
+    console.log(<span class="s">"실행되지 않음"</span>, m3);
+  } <span class="k">catch</span> (err) {
+    console.log(<span class="s">"오류:"</span>, err.message);
+  } <span class="k">finally</span> {
+    console.log(<span class="s">"끝"</span>);
+  }
+}
+
+<span class="k">const</span> result = main();
+console.log(<span class="s">"main()은 Promise를 돌려준다:"</span>, result <span class="k">instanceof</span> Promise);</pre>
+<pre class="output">main()은 Promise를 돌려준다: true
+회원1 회원2
+오류: 없는 회원: -1
+끝</pre>
+
+  <p>마지막 줄이 <code>끝</code>보다 먼저 출력된 점에 주목하세요. <code>main()</code>을 부르면 첫 <code>await</code>에서 함수가 멈추고 호출한 쪽은 바로 다음 줄로 넘어갑니다. 그 뒤 마이크로태스크와 타이머가 차례로 돌며 <code>main</code>이 이어집니다.</p>
+
+  <p>반복문과 함께 쓸 때 <b>가장 많이 틀리는 곳</b>이 <code>forEach</code>입니다. <code>forEach</code>는 콜백이 Promise를 돌려줘도 기다려 주지 않습니다.</p>
+
+<pre class="code"><span class="k">const</span> wait = (ms) =&gt; <span class="k">new</span> Promise((resolve) =&gt; setTimeout(resolve, ms));
+<span class="k">const</span> names = [<span class="s">"민수"</span>, <span class="s">"지은"</span>, <span class="s">"도윤"</span>];
+
+<span class="k">async</span> <span class="k">function</span> sendWithForEach() {
+  names.forEach(<span class="k">async</span> (name) =&gt; {
+    <span class="k">await</span> wait(<span class="s">10</span>);
+    console.log(<span class="s">"[forEach] 보냄:"</span>, name);
+  });
+  console.log(<span class="s">"[forEach] 모두 보냈다고 표시"</span>);          <span class="c">// 아직 아무도 안 보냈는데 실행됨</span>
+}
+
+<span class="k">async</span> <span class="k">function</span> sendWithForOf() {
+  <span class="k">for</span> (<span class="k">const</span> name <span class="k">of</span> names) {
+    <span class="k">await</span> wait(<span class="s">10</span>);
+    console.log(<span class="s">"[for-of] 보냄:"</span>, name);
+  }
+  console.log(<span class="s">"[for-of] 모두 보냈다고 표시"</span>);           <span class="c">// 전부 보낸 뒤에 실행됨</span>
+}
+
+<span class="k">async</span> <span class="k">function</span> main() {
+  <span class="k">await</span> sendWithForEach();
+  <span class="k">await</span> wait(<span class="s">100</span>);                                      <span class="c">// forEach 쪽이 끝나길 넉넉히 기다림</span>
+  <span class="k">await</span> sendWithForOf();
+}
+main();</pre>
+<pre class="output">[forEach] 모두 보냈다고 표시
+[forEach] 보냄: 민수
+[forEach] 보냄: 지은
+[forEach] 보냄: 도윤
+[for-of] 보냄: 민수
+[for-of] 보냄: 지은
+[for-of] 보냄: 도윤
+[for-of] 모두 보냈다고 표시</pre>
+
+  <p><code>forEach</code> 안의 <code>async</code> 콜백은 각각 따로 시작되고 <code>forEach</code> 자신은 즉시 끝납니다. 순서대로 하나씩 기다려야 하면 <code>for...of</code>와 <code>await</code>를, 동시에 실행해도 되면 다음 절의 <code>Promise.all</code>을 쓰세요.</p>
+
+  <h3 id="async-parallel"><span class="num">2-4</span>동시에 실행하기: Promise.all</h3>
+  <p>서로 상관없는 일 세 개를 <code>await</code>로 한 줄씩 쓰면 세 번의 대기 시간이 <b>더해집니다</b>. 한꺼번에 시작해 놓고 모두 끝나길 기다리면 가장 오래 걸리는 시간 하나만 걸립니다.</p>
+
+  <figure class="figure">
+    <svg viewBox="0 0 460 176" width="460" role="img" aria-label="시간 막대. 순서대로 await 하면 100밀리초짜리 A, B, C가 이어져 300밀리초, Promise.all은 동시에 시작해 100밀리초에 끝남">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="110" y="30" width="100" height="24" rx="4" fill="currentColor" fill-opacity="0.1"/>
+        <rect x="210" y="30" width="100" height="24" rx="4" fill="currentColor" fill-opacity="0.1"/>
+        <rect x="310" y="30" width="100" height="24" rx="4" fill="currentColor" fill-opacity="0.1"/>
+        <rect x="110" y="70" width="100" height="20" rx="4" fill="currentColor" fill-opacity="0.1"/>
+        <rect x="110" y="92" width="100" height="20" rx="4" fill="currentColor" fill-opacity="0.1"/>
+        <rect x="110" y="114" width="100" height="20" rx="4" fill="currentColor" fill-opacity="0.1"/>
+        <line x1="110" y1="150" x2="410" y2="150"/>
+        <line x1="110" y1="145" x2="110" y2="155"/>
+        <line x1="210" y1="145" x2="210" y2="155"/>
+        <line x1="310" y1="145" x2="310" y2="155"/>
+        <line x1="410" y1="145" x2="410" y2="155"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3" style="color:var(--accent)">
+        <line x1="210" y1="62" x2="210" y2="146"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13">
+        <text x="8" y="47">순서대로</text>
+        <text x="8" y="107">동시에</text>
+        <text x="110" y="170" text-anchor="middle">0</text>
+        <text x="210" y="170" text-anchor="middle">100</text>
+        <text x="310" y="170" text-anchor="middle">200</text>
+        <text x="410" y="170" text-anchor="middle">300ms</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">
+        <text x="160" y="47">A</text>
+        <text x="260" y="47">B</text>
+        <text x="360" y="47">C</text>
+        <text x="160" y="85">A</text>
+        <text x="160" y="107">B</text>
+        <text x="160" y="129">C</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" style="color:var(--accent-text)">
+        <text x="222" y="107">Promise.all은 100ms에 끝</text>
+      </g>
+    </svg>
+    <figcaption>같은 일 세 개(각 100ms)를 순서대로 기다리면 300ms, <code>Promise.all</code>로 동시에 시작하면 약 100ms입니다. 세 일이 서로의 결과를 쓰지 않을 때만 이렇게 합니다.</figcaption>
+  </figure>
+
+<pre class="code"><span class="k">const</span> wait = (ms, value) =&gt; <span class="k">new</span> Promise((resolve) =&gt; setTimeout(() =&gt; resolve(value), ms));
+
+<span class="k">async</span> <span class="k">function</span> sequential() {
+  <span class="k">const</span> a = <span class="k">await</span> wait(<span class="s">100</span>, <span class="s">"회원"</span>);
+  <span class="k">const</span> b = <span class="k">await</span> wait(<span class="s">100</span>, <span class="s">"행사"</span>);
+  <span class="k">const</span> c = <span class="k">await</span> wait(<span class="s">100</span>, <span class="s">"공지"</span>);
+  <span class="k">return</span> [a, b, c];
+}
+
+<span class="k">async</span> <span class="k">function</span> parallel() {
+  <span class="k">return</span> Promise.all([wait(<span class="s">100</span>, <span class="s">"회원"</span>), wait(<span class="s">100</span>, <span class="s">"행사"</span>), wait(<span class="s">100</span>, <span class="s">"공지"</span>)]);
+}
+
+<span class="k">async</span> <span class="k">function</span> main() {
+  <span class="k">let</span> t = Date.now();
+  console.log(<span class="k">await</span> sequential());
+  <span class="k">const</span> seq = Date.now() - t;
+
+  t = Date.now();
+  console.log(<span class="k">await</span> parallel());                        <span class="c">// 결과 순서는 넘긴 순서 그대로</span>
+  <span class="k">const</span> par = Date.now() - t;
+
+  console.log(<span class="s">"순서대로가 250ms 이상:"</span>, seq &gt;= <span class="s">250</span>);
+  console.log(<span class="s">"동시에가 250ms 미만:"</span>, par &lt; <span class="s">250</span>);
+}
+main();</pre>
+<pre class="output">[ '회원', '행사', '공지' ]
+[ '회원', '행사', '공지' ]
+순서대로가 250ms 이상: true
+동시에가 250ms 미만: true</pre>
+
+  <p>실패를 다루는 방식은 도구마다 다릅니다. 세 가지를 비교해 두세요.</p>
+
+  <div class="table-wrap"><table class="ref">
+    <tr><th>도구</th><th>결과</th><th>하나가 실패하면</th></tr>
+    <tr><td><code>Promise.all(배열)</code></td><td>모든 값의 배열 (넘긴 순서대로)</td><td>즉시 전체가 거부됨. 나머지 일은 계속 돌지만 결과는 못 받는다</td></tr>
+    <tr><td><code>Promise.allSettled(배열)</code></td><td>각각 <code>{ status, value 또는 reason }</code></td><td>실패해도 나머지 결과를 모두 받는다</td></tr>
+  </table></div>
+
+<pre class="code"><span class="k">const</span> later = (ms, value, fail = <span class="k">false</span>) =&gt;
+  <span class="k">new</span> Promise((resolve, reject) =&gt;
+    setTimeout(() =&gt; (fail ? reject(<span class="k">new</span> Error(value)) : resolve(value)), ms)
+  );
+
+<span class="k">async</span> <span class="k">function</span> main() {
+  <span class="k">try</span> {
+    <span class="k">await</span> Promise.all([later(<span class="s">30</span>, <span class="s">"회원 목록"</span>), later(<span class="s">10</span>, <span class="s">"행사 목록 실패"</span>, <span class="k">true</span>), later(<span class="s">50</span>, <span class="s">"공지"</span>)]);
+  } <span class="k">catch</span> (err) {
+    console.log(<span class="s">"all: 하나라도 실패하면 전체 실패 →"</span>, err.message);
+  }
+
+  <span class="k">const</span> results = <span class="k">await</span> Promise.allSettled([
+    later(<span class="s">30</span>, <span class="s">"회원 목록"</span>),
+    later(<span class="s">10</span>, <span class="s">"행사 목록 실패"</span>, <span class="k">true</span>),
+    later(<span class="s">50</span>, <span class="s">"공지"</span>),
+  ]);
+  <span class="k">for</span> (<span class="k">const</span> r <span class="k">of</span> results) {
+    console.log(<span class="s">"allSettled:"</span>, r.status === <span class="s">"fulfilled"</span> ? r.value : <span class="s">"실패 - "</span> + r.reason.message);
+  }
+
+}
+main();</pre>
+<pre class="output">all: 하나라도 실패하면 전체 실패 → 행사 목록 실패
+allSettled: 회원 목록
+allSettled: 실패 - 행사 목록 실패
+allSettled: 공지</pre>
+
+  <div class="tip"><b>화면에서는 allSettled가 편할 때가 많습니다</b>대시보드에서 "회원 목록은 보이고 공지만 실패했다"를 보여 주려면 <code>allSettled</code>로 성공한 부분은 그리고 실패한 부분만 오류 상자를 띄웁니다. 셋 다 있어야 의미가 있는 화면은 <code>Promise.all</code>이 맞습니다. 요청이 수십 개 이상이면 한꺼번에 보내지 말고 나눠서 보냅니다.</div>
+
+  <h3 id="async-forgot"><span class="num">2-5</span>await를 빠뜨리면: 대표 버그 세 가지</h3>
+  <p><code>await</code>를 잊으면 오류 없이 이상하게 동작해서 찾기 어렵습니다. 값이 아니라 <b>Promise 객체</b>가 변수에 들어가기 때문입니다. Promise 객체는 비어 있어도 항상 "참"으로 취급됩니다.</p>
+
+<pre class="code"><span class="k">const</span> wait = (ms, value) =&gt; <span class="k">new</span> Promise((resolve) =&gt; setTimeout(() =&gt; resolve(value), ms));
+
+<span class="k">async</span> <span class="k">function</span> isOpen(day) {
+  <span class="k">await</span> wait(<span class="s">10</span>);
+  <span class="k">return</span> day !== <span class="s">"일요일"</span>;
+}
+
+<span class="k">async</span> <span class="k">function</span> main() {
+  <span class="k">const</span> open = isOpen(<span class="s">"일요일"</span>);                        <span class="c">// await를 빼먹음</span>
+  console.log(<span class="k">typeof</span> open, open <span class="k">instanceof</span> Promise, <span class="s">`${open}`</span>);
+  <span class="k">if</span> (open) console.log(<span class="s">"잘못된 판단: Promise는 항상 참이라서 일요일도 열린 날로 처리됨"</span>);
+
+  <span class="k">const</span> openOk = <span class="k">await</span> isOpen(<span class="s">"일요일"</span>);
+  console.log(<span class="s">"올바른 값:"</span>, openOk);
+}
+main();</pre>
+<pre class="output">object true [object Promise]
+잘못된 판단: Promise는 항상 참이라서 일요일도 열린 날로 처리됨
+올바른 값: false</pre>
+
+  <p>세 번째로 위험한 것은 <code>try</code>/<code>catch</code> 안에서 <code>await</code> 없이 부르는 경우입니다. 이 코드는 일부러 실행 버튼을 달지 않았습니다. 오류가 나기 때문입니다.</p>
+
+<pre class="code" data-run="false"><span class="k">async</span> <span class="k">function</span> fail() {
+  <span class="k">throw</span> <span class="k">new</span> Error(<span class="s">"서버 오류"</span>);
+}
+
+<span class="k">async</span> <span class="k">function</span> bad() {
+  <span class="k">try</span> {
+    fail();                       <span class="c">// await 없음: 오류는 Promise 안에 갇혀서 try 밖으로 안 나온다</span>
+  } <span class="k">catch</span> (e) {
+    console.log(<span class="s">"잡힘"</span>);          <span class="c">// 실행되지 않는다</span>
+  }
+  console.log(<span class="s">"bad 끝"</span>);          <span class="c">// 이 줄은 정상 출력되지만...</span>
+}                                 <span class="c">// 콘솔에는 "Uncaught (in promise)" 오류가 따로 찍힌다</span>
+
+<span class="k">async</span> <span class="k">function</span> good() {
+  <span class="k">try</span> {
+    <span class="k">await</span> fail();                 <span class="c">// await가 있어야 오류가 catch로 온다</span>
+  } <span class="k">catch</span> (e) {
+    console.log(<span class="s">"잡힘:"</span>, e.message);
+  }
+}</pre>
+
+  <div class="quiz">
+    <h4>확인 문제</h4>
+    <details><summary>Q1. 다음 코드의 출력 순서는? <code>console.log("1"); setTimeout(() =&gt; console.log("2"), 0); Promise.resolve().then(() =&gt; console.log("3")); console.log("4");</code></summary><span class="ans">1, 4, 3, 2</span> — 동기 코드(1, 4)가 먼저 끝나고, 마이크로태스크인 <code>then</code>(3)이 태스크인 <code>setTimeout</code>(2)보다 먼저 실행됩니다.</details>
+    <details><summary>Q2. <code>names.forEach(async (n) =&gt; { await send(n); }); console.log("끝");</code>에서 <code>끝</code>은 언제 출력될까요?</summary><span class="ans">모든 전송이 끝나기 전에</span> — <code>forEach</code>는 콜백이 돌려주는 Promise를 기다리지 않습니다. 순서대로 기다리려면 <code>for...of</code>, 동시에 하려면 <code>Promise.all(names.map(send))</code>입니다.</details>
+    <details><summary>Q3. <code>const ok = checkAttendance(); if (!ok) { alert("출석 실패"); }</code>에서 <code>checkAttendance</code>가 <code>async</code> 함수일 때 문제는?</summary><span class="ans"><code>ok</code>가 Promise라서 <code>!ok</code>가 항상 거짓이다</span> — <code>await</code>를 빠뜨리면 값 대신 Promise가 들어가고, Promise는 항상 참이라 실패 분기가 실행되지 않습니다.</details>
+  </div>
+  <div class="tip"><b>2장 미니 과제</b><code>wait(ms, value)</code>를 만들고, 서로 상관없는 세 일(<code>회원</code>, <code>행사</code>, <code>공지</code>)을 <code>Promise.allSettled</code>로 동시에 불러 오세요. 조건: ① 하나는 일부러 실패시킨다 ② 성공한 것은 값을, 실패한 것은 <code>"공지를 불러오지 못했습니다"</code> 같은 안내 문구를 출력한다 ③ <code>async</code> 함수가 끝났을 때 <code>"완료"</code>를 마지막에 한 번만 출력한다(<code>forEach</code>에 <code>await</code>를 쓰지 않기).</div>
+
+  <label class="done-check"><input type="checkbox" data-done="async"> 2장 비동기 실행 제대로 이해하기 완료!</label>
+</section>
+
+<!-- =============================== 3. 서버와 대화하기 =============================== -->
+<section class="part" id="server" data-part="server">
+  <h2>3. 서버와 대화하기</h2>
+  <p class="lead">화면은 서버가 가진 데이터를 요청해서 받아 옵니다. 이 장에서는 요청과 응답을 구성하는 부분, 꼭 알아야 할 상태 코드, 오류를 안전하게 다루는 <code>fetch</code> 사용법, 그리고 화면에 <b>불러오는 중 · 비어 있음 · 오류</b>를 보여 주는 방법과 늦게 도착한 오래된 응답을 무시하는 방법을 배웁니다.</p>
+
+  <p>실제 서버 없이 연습하도록 이 장의 예제는 <code>fetch</code>처럼 Promise를 돌려주고 진짜 <code>Response</code> 객체를 만드는 <b>가짜 <code>fakeFetch</code></b>를 씁니다. <code>Response</code>는 브라우저와 Node에 모두 있는 표준 객체라서 가짜를 진짜 <code>fetch</code>로 바꿔도 나머지 코드는 그대로입니다. 외부 주소로는 한 번도 요청하지 않습니다.</p>
+
+  <h3 id="server-http"><span class="num">3-1</span>요청과 응답은 한 쌍입니다</h3>
+  <p>브라우저와 서버는 <b>요청(request) 하나에 응답(response) 하나</b>로 대화합니다. 둘 다 같은 구성입니다. 첫 줄(무엇을 하려는지 또는 결과가 어떤지), 헤더(부가 정보), 그리고 있을 수도 없을 수도 있는 본문입니다.</p>
+
+  <figure class="figure">
+    <svg viewBox="0 0 460 226" width="460" role="img" aria-label="요청은 메서드와 주소(POST /api/studies), Content-Type application/json 헤더와 JSON 본문으로, 응답은 상태 코드(201 Created), Content-Type application/json 헤더와 JSON 본문으로 구성됨. 2xx 성공, 4xx 요청 쪽 문제, 5xx 서버 쪽 문제">
+      <defs><marker id="web-intermediate-arrow-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="8" y="28" width="200" height="150" rx="6"/>
+        <rect x="252" y="28" width="200" height="150" rx="6"/>
+        <line x1="8" y1="76" x2="208" y2="76" stroke-opacity="0.4"/>
+        <line x1="8" y1="124" x2="208" y2="124" stroke-opacity="0.4"/>
+        <line x1="252" y1="76" x2="452" y2="76" stroke-opacity="0.4"/>
+        <line x1="252" y1="124" x2="452" y2="124" stroke-opacity="0.4"/>
+        <line x1="210" y1="70" x2="250" y2="70" marker-end="url(#web-intermediate-arrow-3)"/>
+        <line x1="250" y1="134" x2="210" y2="134" marker-end="url(#web-intermediate-arrow-3)"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13">
+        <text x="108" y="18" text-anchor="middle">요청 (브라우저가 보냄)</text>
+        <text x="352" y="18" text-anchor="middle">응답 (서버가 돌려줌)</text>
+        <g opacity="0.75">
+          <text x="20" y="46">메서드와 주소</text>
+          <text x="20" y="94">헤더</text>
+          <text x="20" y="142">본문</text>
+          <text x="264" y="46">상태 코드</text>
+          <text x="264" y="94">헤더</text>
+          <text x="264" y="142">본문</text>
+        </g>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">
+        <text x="20" y="64">POST /api/studies</text>
+        <text x="20" y="104">Content-Type:</text>
+        <text x="20" y="119">application/json</text>
+        <text x="20" y="160">{"title":"웹 중급"}</text>
+        <text x="264" y="104">Content-Type:</text>
+        <text x="264" y="119">application/json</text>
+        <text x="264" y="160">{"id":3}</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" style="color:var(--accent-text)">
+        <text x="264" y="64">201 Created</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle">
+        <text x="230" y="200">상태 코드 2xx는 성공, 4xx는 요청한 쪽의 문제,</text>
+        <text x="230" y="218">5xx는 서버 쪽의 문제입니다</text>
+      </g>
+    </svg>
+    <figcaption>요청과 응답의 구성. 개발자 도구의 Network 탭은 같은 정보를 표로 보여 줍니다. 주소는 모두 예시입니다.</figcaption>
+  </figure>
+
+  <p>글자로 쓰면 이런 모양입니다(HTTP/2에서는 전송 방식이 다르지만 담긴 정보는 같고, 개발자 도구는 같은 정보를 표로 보여 줍니다). 아래는 스터디 목록을 읽는 <code>GET</code> 요청과 응답입니다(<code>example.com</code>은 문서용 가짜 주소입니다).</p>
+
+<pre class="code" data-run="false">GET /api/studies?year=2026 HTTP/1.1
+Host: example.com
+Accept: application/json
+
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+[{"id":1,"title":"웹 중급"},{"id":2,"title":"알고리즘 스터디"}]</pre>
+
+  <p>메서드는 "무엇을 하려는지"입니다. 읽기는 <code>GET</code>, 새로 만들기는 <code>POST</code>, 바꾸기는 <code>PUT</code>/<code>PATCH</code>, 지우기는 <code>DELETE</code>를 씁니다. <code>GET</code>은 서버의 데이터를 바꾸지 않는 요청이어야 합니다. 주소의 <code>?year=2026</code>처럼 물음표 뒤에 붙는 것이 <b>쿼리 문자열</b>로, 조건을 전달할 때 씁니다.</p>
+
+  <p>응답의 <b>상태 코드</b>는 세 자리 숫자이고 첫 자리가 큰 갈래를 알려 줍니다. <code>2xx</code>는 성공, <code>4xx</code>는 <b>요청한 쪽의 문제</b>(주소가 틀림, 로그인 안 함, 입력이 틀림), <code>5xx</code>는 <b>서버 쪽의 문제</b>입니다. 화면은 코드마다 다르게 반응해야 합니다.</p>
+
+  <div class="table-wrap"><table class="ref">
+    <tr><th>코드</th><th>이름</th><th>뜻</th><th>화면에서 할 일</th></tr>
+    <tr><td>200</td><td>OK</td><td>성공, 본문에 결과</td><td>데이터를 그린다. 본문이 빈 배열이면 "비어 있음" 화면</td></tr>
+    <tr><td>201</td><td>Created</td><td>새로 만들어졌다</td><td>성공 안내, 목록 갱신</td></tr>
+    <tr><td>400</td><td>Bad Request</td><td>요청 내용이 틀렸다</td><td>서버가 알려 준 문구를 입력칸 옆에 보여 준다</td></tr>
+    <tr><td>401 · 403</td><td>Unauthorized · Forbidden</td><td>로그인이 필요하다 · 권한이 없다</td><td>로그인 화면으로, 또는 "권한이 없습니다" 안내</td></tr>
+    <tr><td>404</td><td>Not Found</td><td>그런 것이 없다</td><td>"찾을 수 없습니다" 안내. 주소 오타도 의심</td></tr>
+    <tr><td>409</td><td>Conflict</td><td>이미 있어서 충돌한다</td><td>"이미 신청했습니다"처럼 구체적으로 안내</td></tr>
+    <tr><td>500 · 503</td><td>Internal Server Error · Service Unavailable</td><td>서버 쪽 문제</td><td>"잠시 후 다시 시도" + 재시도 버튼</td></tr>
+  </table></div>
+
+  <h3 id="server-json"><span class="num">3-2</span>JSON을 보내고 받을 때 알아둘 것</h3>
+  <p>기초에서 <code>JSON.parse</code>와 <code>JSON.stringify</code>를 만났습니다. 그런데 JSON은 JavaScript 값을 <b>전부</b> 담을 수 있는 형식이 아닙니다. 어떤 값이 바뀌거나 사라지는지 직접 확인해 봅시다.</p>
+
+<pre class="code"><span class="k">const</span> application = {
+  name: <span class="s">"민수"</span>,
+  year: <span class="s">2</span>,
+  joined: <span class="k">new</span> Date(<span class="s">"2026-03-02T00:00:00Z"</span>),   <span class="c">// 날짜</span>
+  nickname: <span class="k">undefined</span>,                        <span class="c">// 값 없음</span>
+  greet: () =&gt; <span class="s">"안녕"</span>,                        <span class="c">// 함수</span>
+  score: NaN,                                 <span class="c">// 숫자가 아닌 숫자</span>
+  tags: [<span class="s">"웹"</span>],
+};
+
+<span class="k">const</span> text = JSON.stringify(application);
+console.log(text);
+
+<span class="k">const</span> back = JSON.parse(text);
+console.log(back.joined <span class="k">instanceof</span> Date, <span class="k">typeof</span> back.joined);   <span class="c">// 날짜는 글자로 돌아온다</span>
+console.log(Object.keys(back));                                 <span class="c">// undefined와 함수는 사라진다</span></pre>
+<pre class="output">{"name":"민수","year":2,"joined":"2026-03-02T00:00:00.000Z","score":null,"tags":["웹"]}
+false string
+[ 'name', 'year', 'joined', 'score', 'tags' ]</pre>
+
+  <p>위 결과의 규칙은 이렇습니다. 날짜는 ISO 글자가 되어 돌아오고(필요하면 <code>new Date(글자)</code>로 다시 만듭니다), <code>undefined</code>와 함수는 객체에서 사라지고, <code>NaN</code>은 <code>null</code>이 됩니다. 서버와 약속할 것은 <b>성공했을 때의 모양</b>만이 아닙니다. 실패했을 때도 <code>{ "message": "...", "errors": { "email": "..." } }</code>처럼 정해진 모양의 JSON을 주도록 약속해 두면, 화면은 <code>message</code>는 위에, <code>errors</code>는 각 입력칸 옆에 보여 줄 수 있습니다. 4장 폼에서 이 모양을 그대로 쓰게 됩니다.</p>
+
+  <h3 id="server-fetch"><span class="num">3-3</span>fetch를 안전하게 감싸기</h3>
+  <p><code>fetch</code>가 헷갈리는 이유는 <b>성공의 기준이 두 단계</b>이기 때문입니다.</p>
+
+  <div class="table-wrap"><table class="ref">
+    <tr><th>상황</th><th><code>fetch</code>의 결과</th><th>그래서</th></tr>
+    <tr><td>서버에서 응답이 왔다 (200, 404, 500 모두)</td><td>Promise가 이행됨</td><td><code>response.ok</code>(200~299)를 직접 확인해야 한다</td></tr>
+    <tr><td>네트워크 끊김, 주소를 못 찾음, 취소</td><td>Promise가 거부됨 (<code>TypeError</code>, <code>AbortError</code>, <code>TimeoutError</code> 등)</td><td><code>catch</code>로 온다</td></tr>
+    <tr><td>응답은 왔지만 본문이 JSON이 아니다</td><td><code>response.json()</code>이 거부됨</td><td>본문을 읽기 전에 <code>Content-Type</code>을 확인한다</td></tr>
+  </table></div>
+
+  <p>이 세 가지를 매번 쓰지 않으려고 보통 <code>fetch</code>를 한 번 감싼 함수를 만들어 둡니다. 아래는 그 함수입니다. 실제 <code>fetch</code> 대신 <b>가짜 서버로 연결한 <code>fakeFetch</code></b>를 써서 이 페이지에서 바로 실행됩니다. 가짜 서버는 <code>GET /api/studies</code>, <code>POST /api/studies</code>, 깨진 응답을 돌려주는 <code>/api/broken</code>을 알고, 그 밖의 주소에는 404를 돌려줍니다.</p>
+
+<pre class="code"><span class="c">// ---- 가짜 서버 (실제 서비스에서는 이 부분이 진짜 서버입니다) ----</span>
+<span class="k">const</span> json = (status, data) =&gt;
+  <span class="k">new</span> Response(JSON.stringify(data), { status, headers: { <span class="s">"Content-Type"</span>: <span class="s">"application/json"</span> } });
+
+<span class="k">function</span> route(url, options) {
+  <span class="k">const</span> method = options.method ?? <span class="s">"GET"</span>;
+  <span class="k">if</span> (url === <span class="s">"/api/studies"</span> &amp;&amp; method === <span class="s">"GET"</span>) {
+    <span class="k">return</span> json(<span class="s">200</span>, [{ id: <span class="s">1</span>, title: <span class="s">"웹 중급"</span> }, { id: <span class="s">2</span>, title: <span class="s">"알고리즘 스터디"</span> }]);
+  }
+  <span class="k">if</span> (url === <span class="s">"/api/studies"</span> &amp;&amp; method === <span class="s">"POST"</span>) {
+    <span class="k">const</span> body = JSON.parse(options.body);
+    <span class="k">if</span> (!body.title) <span class="k">return</span> json(<span class="s">400</span>, { message: <span class="s">"제목이 필요합니다"</span> });
+    <span class="k">return</span> json(<span class="s">201</span>, { id: <span class="s">3</span>, ...body });
+  }
+  <span class="k">if</span> (url === <span class="s">"/api/broken"</span>) <span class="k">return</span> <span class="k">new</span> Response(<span class="s">"&lt;html&gt;Bad Gateway&lt;/html&gt;"</span>, { status: <span class="s">502</span> });
+  <span class="k">return</span> json(<span class="s">404</span>, { message: <span class="s">"없는 주소입니다"</span> });
+}
+
+<span class="k">function</span> fakeFetch(url, options = {}) {            <span class="c">// fetch처럼 Promise&lt;Response&gt;를 돌려준다</span>
+  <span class="k">return</span> <span class="k">new</span> Promise((resolve) =&gt; setTimeout(() =&gt; resolve(route(url, options)), <span class="s">20</span>));
+}
+
+<span class="c">// ---- 우리가 만드는 부분: fetch를 감싼 함수 ----</span>
+<span class="k">async</span> <span class="k">function</span> requestJson(url, { method = <span class="s">"GET"</span>, body } = {}) {
+  <span class="k">const</span> response = <span class="k">await</span> fakeFetch(url, {          <span class="c">// 실제로는 fetch(url, ...)</span>
+    method,
+    headers: { <span class="s">"Content-Type"</span>: <span class="s">"application/json"</span> },
+    body: body === <span class="k">undefined</span> ? <span class="k">undefined</span> : JSON.stringify(body),
+  });
+
+  <span class="k">const</span> type = response.headers.get(<span class="s">"Content-Type"</span>) ?? <span class="s">""</span>;
+  <span class="k">const</span> isJson = /^application\/json(?:\s*;|$)/i.test(type);
+  <span class="k">let</span> data = <span class="k">null</span>;
+  <span class="k">if</span> (isJson) {
+    <span class="k">try</span> { data = <span class="k">await</span> response.json(); }
+    <span class="k">catch</span> (cause) {
+      <span class="k">throw</span> Object.assign(<span class="k">new</span> Error(<span class="s">`응답 JSON 해석 실패 (${response.status})`</span>, { cause }), { status: response.status });
+    }
+  }
+
+  <span class="k">if</span> (!response.ok) {                              <span class="c">// 404, 500 같은 응답은 우리가 오류로 만든다</span>
+    <span class="k">const</span> message = data?.message ?? <span class="s">`요청 실패 (${response.status})`</span>;
+    <span class="k">throw</span> Object.assign(<span class="k">new</span> Error(message), { status: response.status });
+  }
+  <span class="k">if</span> (!isJson) <span class="k">throw</span> Object.assign(<span class="k">new</span> Error(<span class="s">`JSON 응답이 아닙니다 (${response.status})`</span>), { status: response.status });
+  <span class="k">return</span> data;
+}
+
+<span class="k">async</span> <span class="k">function</span> main() {
+  console.log(<span class="k">await</span> requestJson(<span class="s">"/api/studies"</span>));
+  console.log(<span class="k">await</span> requestJson(<span class="s">"/api/studies"</span>, { method: <span class="s">"POST"</span>, body: { title: <span class="s">"보안 입문"</span> } }));
+
+  <span class="k">for</span> (<span class="k">const</span> [url, options] <span class="k">of</span> [
+    [<span class="s">"/api/studies"</span>, { method: <span class="s">"POST"</span>, body: { title: <span class="s">""</span> } }],
+    [<span class="s">"/api/nothing"</span>, {}],
+    [<span class="s">"/api/broken"</span>, {}],
+  ]) {
+    <span class="k">try</span> {
+      <span class="k">await</span> requestJson(url, options);
+    } <span class="k">catch</span> (err) {
+      console.log(url, <span class="s">"→"</span>, err.status, err.message);
+    }
+  }
+}
+main();</pre>
+<pre class="output">[ { id: 1, title: '웹 중급' }, { id: 2, title: '알고리즘 스터디' } ]
+{ id: 3, title: '보안 입문' }
+/api/studies → 400 제목이 필요합니다
+/api/nothing → 404 없는 주소입니다
+/api/broken → 502 요청 실패 (502)</pre>
+
+  <p>실제 서비스에서는 전송 함수를 <code>fetch</code>로 바꿀 수 있습니다. 이 함수는 JSON 응답을 기대하며, 본문 해석 실패에도 HTTP 상태를 붙여 오류로 돌려줍니다. 아래가 실제로 서버에 요청할 때의 모양입니다(네트워크가 필요하므로 이 페이지에서는 실행하지 않습니다).</p>
+
+<pre class="code" data-run="false"><span class="k">const</span> response = <span class="k">await</span> fetch(<span class="s">"/api/studies"</span>, {
+  method: <span class="s">"POST"</span>,
+  headers: { <span class="s">"Content-Type"</span>: <span class="s">"application/json"</span> },
+  body: JSON.stringify({ title: <span class="s">"보안 입문"</span> }),     <span class="c">// 객체를 글자로 바꿔 본문에 넣는다</span>
+});</pre>
+
+  <h3 id="server-states"><span class="num">3-4</span>불러오는 중, 비어 있음, 오류</h3>
+  <p>요청은 시간이 걸리고 실패할 수 있습니다. 그래서 목록 화면은 "목록이 보이는 상태" 하나만 만들면 부족하고, <b>불러오는 중 · 목록 있음 · 비어 있음 · 오류</b>를 모두 준비해야 합니다.</p>
+
+  <figure class="figure">
+    <svg viewBox="0 0 460 200" width="460" role="img" aria-label="불러오기 상태. 처음에서 불러오는 중으로 가고, 200과 데이터면 목록, 200과 빈 배열이면 비어 있음 안내, 4xx 5xx 네트워크 끊김이면 오류와 다시 시도. 오류에서 다시 시도하면 불러오는 중으로 돌아감">
+      <defs><marker id="web-intermediate-arrow-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="8" y="76" width="64" height="36" rx="6"/>
+        <rect x="100" y="76" width="104" height="36" rx="6"/>
+        <rect x="268" y="8" width="184" height="44" rx="6"/>
+        <rect x="268" y="62" width="184" height="44" rx="6"/>
+        <line x1="72" y1="94" x2="98" y2="94" marker-end="url(#web-intermediate-arrow-4)"/>
+        <path d="M204 94 H236 V30 H266" marker-end="url(#web-intermediate-arrow-4)"/>
+        <path d="M204 94 H236 V84 H266" marker-end="url(#web-intermediate-arrow-4)"/>
+        <path d="M236 94 V138 H266" marker-end="url(#web-intermediate-arrow-4)"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="268" y="116" width="184" height="44" rx="6"/>
+        <path d="M360 160 V182 H152 V114" marker-end="url(#web-intermediate-arrow-4)"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle">
+        <text x="40" y="99">처음</text>
+        <text x="152" y="99">불러오는 중</text>
+        <text x="360" y="26">목록 보여 주기</text>
+        <text x="360" y="80">비어 있음 안내</text>
+        <g opacity="0.75">
+          <text x="360" y="44">200 + 데이터 있음</text>
+          <text x="360" y="98">200 + 빈 배열 []</text>
+        </g>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" style="color:var(--accent-text)">
+        <text x="360" y="134">오류 + 다시 시도</text>
+        <text x="360" y="152">4xx · 5xx · 네트워크 끊김</text>
+        <text x="212" y="176">다시 시도</text>
+      </g>
+    </svg>
+    <figcaption>불러오기의 상태. 응답이 200이어도 목록이 비어 있으면 "비어 있음" 화면이 따로 필요합니다. 오류에서는 반드시 다시 시도할 길을 줍니다.</figcaption>
+  </figure>
+
+  <p>코드로는 <code>state.status</code> 변수 하나에 <code>"loading"</code>, <code>"success"</code>, <code>"empty"</code>, <code>"error"</code> 중 하나를 넣고, <code>render()</code>가 그 값만 보고 화면을 그립니다(예: <code>if (state.status === "loading") ...</code>). 이 구조는 5장에서 본격적으로 다루고, 8장 프로젝트에서 모든 상태가 실제로 움직입니다. 오류 화면에는 반드시 <b>다시 시도 버튼</b>을, 비어 있음 화면에는 <b>왜 비었는지</b>를 적어 줍니다. 상태가 여러 개의 참/거짓 변수(<code>isLoading</code>, <code>hasError</code>)로 흩어지면 "로딩 중인데 오류도 떠 있는" 모순이 생기므로 하나의 값으로 관리하세요.</p>
+
+  <div class="tip"><b>로딩 중에 버튼을 잠그는 이유</b>요청이 진행 중일 때 같은 버튼을 다시 누를 수 있으면 요청이 여러 번 나가고, 신청 버튼이라면 <b>신청이 두 번 접수</b>될 수 있습니다. 화면에서 잠그는 것은 사용자를 돕는 장치이고, 중복 신청을 확실히 막으려면 서버도 같은 요청을 한 번만 처리하도록 만들어야 합니다(4장에서 다시 만납니다). 서버에서 온 글을 화면에 넣을 때는 항상 <code>textContent</code>를 씁니다. <code>innerHTML</code>에 넣으면 글 속의 HTML이 그대로 실행될 수 있어 위험합니다(자세한 공격 방식은 보안 과정에서 다룹니다).</div>
+
+  <h3 id="server-stale"><span class="num">3-5</span>늦게 도착한 오래된 응답 무시하기</h3>
+  <p>검색칸에 <code>c</code>, <code>co</code>, <code>com</code>을 차례로 치면 요청이 세 번 나갑니다. 서버는 요청마다 걸리는 시간이 다르므로, <b>먼저 보낸 요청이 나중에 도착</b>할 수 있습니다. 그러면 입력은 <code>com</code>인데 화면에는 <code>c</code>의 결과가 남는 버그가 생깁니다. 가짜 서버가 <code>c</code>는 80ms, <code>co</code>는 20ms, <code>com</code>은 50ms 만에 돌려준다고 정하고 재현해 봅시다.</p>
+
+  <figure class="figure">
+    <svg viewBox="0 0 460 200" width="460" role="img" aria-label="검색어 c, co, com 요청을 동시에 보냈지만 응답 시간이 80, 20, 50밀리초라서 co, com, c 순으로 도착하고, 마지막에 도착한 c의 결과가 화면에 남음">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="90" y="58" width="60" height="24" rx="4" fill="currentColor" fill-opacity="0.1"/>
+        <rect x="90" y="90" width="150" height="24" rx="4" fill="currentColor" fill-opacity="0.1"/>
+        <line x1="90" y1="130" x2="330" y2="130"/>
+        <line x1="90" y1="125" x2="90" y2="135"/>
+        <line x1="150" y1="125" x2="150" y2="135"/>
+        <line x1="240" y1="125" x2="240" y2="135"/>
+        <line x1="330" y1="125" x2="330" y2="135"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="90" y="26" width="240" height="24" rx="4" fill="currentColor" fill-opacity="0.1"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">
+        <text x="10" y="43">c</text>
+        <text x="10" y="75">co</text>
+        <text x="10" y="107">com</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13">
+        <text x="158" y="75">1번째 도착</text>
+        <text x="248" y="107">2번째 도착</text>
+        <text x="90" y="150" text-anchor="middle">0</text>
+        <text x="150" y="150" text-anchor="middle">20</text>
+        <text x="240" y="150" text-anchor="middle">50</text>
+        <text x="330" y="150" text-anchor="middle">80ms</text>
+        <text x="440" y="150" text-anchor="end" opacity="0.75">시간</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" style="color:var(--accent-text)">
+        <text x="338" y="43">3번째 도착</text>
+        <text x="10" y="176">가장 늦게 도착한 c의 결과가 화면을 덮어씁니다.</text>
+        <text x="10" y="194">입력은 com인데 화면에는 c의 결과가 남습니다.</text>
+      </g>
+    </svg>
+    <figcaption>세 요청을 모두 0ms에 보냈지만 도착은 <code>co</code> → <code>com</code> → <code>c</code> 순서입니다. 마지막에 도착한 <code>c</code>의 결과가 화면을 덮어씁니다.</figcaption>
+  </figure>
+
+
+  <p><b>방법 1. 요청 번호표.</b> 요청을 보낼 때마다 번호를 올리고, 응답이 도착했을 때 "내 번호가 아직 최신인가"를 확인해 아니면 버립니다. 가장 단순하고 <code>fetch</code>가 아닌 곳(타이머, 다른 라이브러리)에도 씁니다.</p>
+
+<pre class="code"><span class="k">const</span> delays = { c: <span class="s">80</span>, co: <span class="s">20</span>, com: <span class="s">50</span> };           <span class="c">// 요청마다 걸리는 시간이 다른 가짜 서버</span>
+<span class="k">const</span> fakeSearch = (q) =&gt;
+  <span class="k">new</span> Promise((resolve) =&gt; setTimeout(() =&gt; resolve(<span class="s">`"${q}" 검색 결과`</span>), delays[q]));
+
+<span class="c">// (1) 도착한 순서대로 화면을 바꾸는 코드: 버그</span>
+<span class="k">async</span> <span class="k">function</span> searchBad(q) {
+  console.log(<span class="s">"화면(버그):"</span>, <span class="k">await</span> fakeSearch(q));
+}
+
+<span class="c">// (2) 요청 번호표: 도착했을 때 "내가 아직 최신인가"를 확인한다</span>
+<span class="k">let</span> latest = <span class="s">0</span>;
+<span class="k">async</span> <span class="k">function</span> searchGood(q) {
+  <span class="k">const</span> ticket = ++latest;
+  <span class="k">const</span> result = <span class="k">await</span> fakeSearch(q);
+  console.log(ticket !== latest ? <span class="s">`무시: ${q}`</span> : <span class="s">`화면: ${result}`</span>);
+}
+
+<span class="k">async</span> <span class="k">function</span> main() {
+  [<span class="s">"c"</span>, <span class="s">"co"</span>, <span class="s">"com"</span>].forEach(searchBad);             <span class="c">// 사용자가 c, co, com을 연달아 입력</span>
+  <span class="k">await</span> <span class="k">new</span> Promise((resolve) =&gt; setTimeout(resolve, <span class="s">150</span>));   <span class="c">// 앞의 요청이 모두 끝나길 기다림</span>
+  [<span class="s">"c"</span>, <span class="s">"co"</span>, <span class="s">"com"</span>].forEach(searchGood);
+}
+main();</pre>
+<pre class="output">화면(버그): "co" 검색 결과
+화면(버그): "com" 검색 결과
+화면(버그): "c" 검색 결과
+무시: co
+화면: "com" 검색 결과
+무시: c</pre>
+
+  <p>(1)은 도착 순서가 <code>co</code>, <code>com</code>, <code>c</code>라서 마지막에 <code>c</code>의 결과가 화면에 남습니다. 입력은 <code>com</code>인데 화면은 <code>c</code>입니다. 해결 방법은 둘입니다.</p>
+
+  <p><b>방법 1. 요청 번호표.</b> 요청을 보낼 때마다 번호를 올리고, 응답이 도착했을 때 "내 번호가 아직 최신인가"를 확인해 아니면 버립니다(위 (2)). 가장 단순하고 <code>fetch</code>가 아닌 곳(타이머, 다른 라이브러리)에도 씁니다.</p>
+
+<pre class="code" data-run="false"><span class="k">let</span> controller;
+<span class="k">async</span> <span class="k">function</span> search(q) {
+  controller?.abort();                               <span class="c">// 이전 요청이 있으면 취소</span>
+  controller = <span class="k">new</span> AbortController();
+  <span class="k">try</span> {
+    <span class="k">const</span> response = <span class="k">await</span> fetch(<span class="s">"/api/search?q="</span> + encodeURIComponent(q), { signal: controller.signal });
+    render(<span class="k">await</span> response.json());
+  } <span class="k">catch</span> (err) {
+    <span class="k">if</span> (err.name !== <span class="s">"AbortError"</span>) <span class="k">throw</span> err;        <span class="c">// 취소는 오류로 보이면 안 된다</span>
+  }
+}</pre>
+
+  <p>위 예제처럼 인자 없이 <code>abort()</code>하면 <code>AbortError</code>로 거부됩니다. 5초 시간 제한은 <code>fetch(url, { signal: AbortSignal.timeout(5000) })</code>로 만들 수 있으며(최신 브라우저), 이때는 <code>TimeoutError</code>가 날 수 있습니다. 또 검색처럼 글자를 칠 때마다 요청하는 입력은 마지막 입력 후 0.3초쯤 기다렸다가 보내는 <b>디바운스</b>를 함께 쓰면 요청 수 자체를 줄일 수 있습니다.</p>
+
+  <div class="quiz">
+    <h4>확인 문제</h4>
+    <details><summary>Q1. <code>fetch("/api/studies/999")</code>가 404 응답을 받았습니다. <code>await fetch(...)</code> 다음 줄에서 <code>catch</code>로 점프할까요?</summary><span class="ans">점프하지 않는다</span> — 서버에서 응답이 오기만 하면 <code>fetch</code>의 Promise는 이행됩니다. <code>response.ok</code>가 false인지 직접 확인해서 오류로 바꿔야 합니다. <code>catch</code>로 오는 것은 네트워크 실패·취소·잘못된 요청 등입니다.</details>
+    <details><summary>Q2. 스터디 신청 목록이 비어 있는데(서버가 <code>200</code>과 <code>[]</code>를 돌려줌) 화면이 하얗게만 보입니다. 무엇이 빠졌을까요?</summary><span class="ans">"비어 있음" 상태</span> — 성공 응답이어도 목록이 비었으면 안내 문구가 필요합니다. 상태를 <code>loading</code>/<code>success</code>/<code>empty</code>/<code>error</code>로 나눠 각각 화면을 그리세요.</details>
+    <details><summary>Q3. 신청 요청이 <code>409</code>를 받았습니다. 사용자에게는 어떻게 안내할까요?</summary><span class="ans">"이미 신청했습니다"처럼 충돌의 이유를 구체적으로</span> — 409는 이미 있는 것과 충돌한다는 뜻입니다. "오류가 발생했습니다" 같은 두루뭉술한 문구보다 사용자가 다음에 할 일을 알 수 있는 문구가 좋습니다.</details>
+  </div>
+  <div class="tip"><b>3장 미니 과제</b>위 <code>requestJson</code>에 <b>시간 제한</b>을 넣어 보세요. <code>AbortController</code>와 <code>setTimeout</code>으로 60ms 안에 응답이 없으면 요청을 취소하고 <code>"응답이 늦습니다"</code> 오류를 던지게 하고(가짜 <code>fakeFetch</code>는 이번에는 <code>signal</code>을 받아 취소를 처리하도록 고쳐야 합니다), 빠른 응답에는 영향이 없는지 확인하세요.</div>
+
+  <label class="done-check"><input type="checkbox" data-done="server"> 3장 서버와 대화하기 완료!</label>
+</section>
+
+<!-- =============================== 4. 폼과 입력 검증 =============================== -->
+<section class="part" id="forms" data-part="forms">
+  <h2>4. 폼과 입력 검증</h2>
+  <p class="lead">기초에서 <code>required</code>, <code>type="email"</code>, <code>pattern</code> 같은 속성으로 입력을 검사했습니다. 이 장에서는 그 검사가 <b>무엇을 알려 주는지</b>(제약 검증 API), 오류를 <b>모두가 알아볼 수 있게 보여 주는 방법</b>, 그리고 브라우저 검사를 믿으면 안 되는 이유를 배웁니다. 스터디 신청서를 예제로 씁니다.</p>
+
+  <h3 id="forms-native"><span class="num">4-1</span>브라우저 검사의 한계와 :user-invalid</h3>
+  <p>HTML 속성만으로 검사하면 편하지만 그대로는 불편한 점이 두 가지 있습니다. 첫째, 입력칸을 CSS의 <code>:invalid</code>로 꾸미면 <b>아직 아무것도 안 쳤는데도</b> 처음부터 빨갛게 보입니다(필수칸은 비어 있으면 곧 invalid이기 때문입니다). 사용자가 입력을 마친 뒤에만 오류 모양을 주고 싶다면 <code>:user-invalid</code>를 씁니다. 둘째, <code>setCustomValidity()</code>로 말풍선 문구는 바꿀 수 있지만, 기본 말풍선의 모양을 화면 구성에 맞게 직접 꾸미기는 어렵습니다.</p>
+
+<pre class="code" data-run="false"><span class="c">/* 처음부터 빨간 테두리가 된다 */</span>
+<span class="k">input:invalid</span> { <span class="p">border-color</span>: <span class="s">#b3261e</span>; }
+
+<span class="c">/* 사용자가 입력하거나 벗어난 뒤에만 오류 모양 (최신 브라우저) */</span>
+<span class="k">input:user-invalid</span> { <span class="p">border-color</span>: <span class="s">#b3261e</span>; }</pre>
+
+  <p>말풍선 대신 내 오류 문구를 쓰려면 <code>&lt;form&gt;</code>에 <code>novalidate</code>를 붙여 <b>자동 검사만 끄고</b>, 검사는 JavaScript가 직접 합니다. 이때 검사에 필요한 값은 <code>FormData</code>로 한꺼번에 읽을 수 있습니다. 모바일에서 숫자 키보드가 필요한 칸에는 <code>inputmode="numeric"</code>을, 저장된 이름이나 이메일을 채워 주길 바라는 칸에는 <code>autocomplete="name"</code>, <code>autocomplete="email"</code>을 붙입니다.</p>
+
+
+<pre class="code" data-run="false">form.addEventListener(<span class="s">"submit"</span>, (event) =&gt; {
+  event.preventDefault();
+  <span class="k">const</span> data = Object.fromEntries(<span class="k">new</span> FormData(form));   <span class="c">// { name: "...", studentId: "...", ... }</span>
+  console.log(data);
+});</pre>
+
+  <h3 id="forms-api"><span class="num">4-2</span>제약 검증 API: validity와 setCustomValidity</h3>
+  <p>HTML 속성 검사의 결과는 JavaScript에서도 읽을 수 있습니다. 이것을 <b>제약 검증 API</b>(constraint validation API)라고 합니다. 입력칸의 <code>validity</code>는 "어떤 검사에서 걸렸는지"를 알려 주는 체크리스트입니다.</p>
+
+  <div class="table-wrap"><table class="ref">
+    <tr><th><code>input.validity.…</code></th><th>true가 되는 경우</th></tr>
+    <tr><td><code>valueMissing</code></td><td><code>required</code>인데 비어 있음</td></tr>
+    <tr><td><code>typeMismatch</code></td><td><code>type="email"</code> 등의 모양이 아님</td></tr>
+    <tr><td><code>patternMismatch</code></td><td><code>pattern</code>과 맞지 않음</td></tr>
+    <tr><td><code>tooShort</code> / <code>tooLong</code></td><td><code>minlength</code> / <code>maxlength</code>를 벗어남. 사람이 직접 입력해서 바꾼 값에서만 검사됨</td></tr>
+    <tr><td><code>rangeUnderflow</code> / <code>rangeOverflow</code></td><td><code>min</code> / <code>max</code>를 벗어남</td></tr>
+    <tr><td><code>customError</code></td><td><code>setCustomValidity</code>로 오류를 직접 지정함</td></tr>
+    <tr><td><code>valid</code></td><td>위 항목 중 걸린 것이 없음</td></tr>
+  </table></div>
+
+  <p>속성으로 표현할 수 없는 규칙(두 칸이 같아야 함, 학번 앞 두 자리가 입학 연도여야 함)은 <code>input.setCustomValidity("오류 문구")</code>로 직접 걸 수 있습니다. 가장 중요한 규칙은 <b>문제가 없어지면 반드시 빈 글자 <code>""</code>로 되돌려야 한다</b>는 것입니다. 되돌리지 않으면 값을 고쳐도 입력칸이 계속 invalid로 남습니다. 아래 상자에서 입력칸마다 어떤 항목이 걸리는지 보세요.</p>
+
+  <div class="demo" data-height="340" data-hint="학번에 숫자 9자리만 쳐 보고, 이메일 두 칸을 다르게 쳐 보세요. 두 이메일이 같아지면 customError가 사라지는지 확인하세요. checkMatch의 `&quot;&quot;`를 지우면 어떻게 되는지도 실험해 보세요.">
+<textarea data-lang="html"><form id="f" novalidate>
+  <p><label for="sid">학번 (숫자 10자리)</label><br>
+  <input id="sid" required pattern="[0-9]{10}" inputmode="numeric" autocomplete="off"></p>
+  <p><label for="mail">이메일</label><br>
+  <input id="mail" type="email" required></p>
+  <p><label for="mail2">이메일 확인 (위와 같아야 함)</label><br>
+  <input id="mail2" type="email" required></p>
+  <button>검사하기</button>
+</form>
+<pre id="report">입력해 보세요</pre></textarea>
+<textarea data-lang="js">const form = document.querySelector("#f");
+const fields = [document.querySelector("#sid"), document.querySelector("#mail"), document.querySelector("#mail2")];
+const [sid, mail, mail2] = fields;
+const report = document.querySelector("#report");
+const flags = ["valueMissing", "typeMismatch", "patternMismatch", "customError"];
+
+function checkMatch() {
+  // 다르면 오류 문구, 같으면 반드시 "" 로 되돌린다
+  mail2.setCustomValidity(mail2.value &amp;&amp; mail.value !== mail2.value ? "이메일이 서로 다릅니다" : "");
+}
+
+function update() {
+  checkMatch();
+  const lines = fields.map((input) => {
+    const on = flags.filter((flag) => input.validity[flag]);
+    return input.id + ": " + (on.length ? on.join(", ") : "통과");
+  });
+  report.textContent = lines.join("\n") + "\n폼 전체: " + (form.checkValidity() ? "제출 가능" : "제출 불가");
+}
+
+form.addEventListener("input", update);
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!form.reportValidity()) return;        // 걸린 칸에 말풍선을 띄우고 첫 칸에 초점을 줌
+  report.textContent = "모든 칸 통과. 서버로 보낼 준비가 됐습니다.";
+});
+update();</textarea>
+  </div>
+
+  <h3 id="forms-a11y"><span class="num">4-3</span>누구나 알아볼 수 있는 오류 메시지</h3>
+  <p>오류 안내를 빨간 테두리로만 하면 색을 구분하기 어려운 사람과 화면 읽기 프로그램(스크린 리더) 사용자는 오류가 있다는 것도 모릅니다. 필요한 것은 네 가지입니다.</p>
+
+  <div class="table-wrap"><table class="ref">
+    <tr><th>무엇을</th><th>어떻게</th><th>왜</th></tr>
+    <tr><td>입력칸의 이름</td><td><code>&lt;label for="입력칸id"&gt;</code></td><td>입력칸에 초점이 가면 이름을 읽어 준다. <code>placeholder</code>는 이름이 아니다</td></tr>
+    <tr><td>오류와 입력칸 연결</td><td>입력칸에 <code>aria-describedby="오류글id"</code></td><td>초점이 갈 때 오류 글도 함께 읽어 준다</td></tr>
+    <tr><td>오류 상태 표시</td><td>오류인 동안만 <code>aria-invalid="true"</code></td><td>"잘못된 입력"이라고 알려 준다</td></tr>
+    <tr><td>색만으로 전달하지 않기</td><td>테두리 색에 더해 <b>글자</b>로 이유를 쓴다</td><td>색 구분이 어려운 사람도, 읽어 주는 프로그램도 알 수 있다</td></tr>
+  </table></div>
+
+  <figure class="figure">
+    <svg viewBox="0 0 460 248" width="460" role="img" aria-label="label은 for와 id로 입력칸에 이어지고, 입력칸의 aria-describedby가 안내 글(sid-hint)과 오류 글(sid-error)을 가리킴. 입력칸에는 aria-invalid true가 있음">
+      <defs><marker id="web-intermediate-arrow-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="8" width="250" height="32" rx="6"/>
+        <rect x="10" y="70" width="320" height="66" rx="6"/>
+        <rect x="10" y="164" width="270" height="30" rx="6"/>
+        <line x1="170" y1="40" x2="170" y2="68" marker-end="url(#web-intermediate-arrow-5)"/>
+        <path d="M330 112 H352 V179 H282" marker-end="url(#web-intermediate-arrow-5)"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="10" y="206" width="316" height="30" rx="6"/>
+        <path d="M330 98 H374 V221 H328" marker-end="url(#web-intermediate-arrow-5)"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">
+        <text x="20" y="29">&lt;label for="sid"&gt;학번&lt;/label&gt;</text>
+        <text x="20" y="90">&lt;input id="sid"</text>
+        <text x="20" y="126">aria-describedby="sid-hint sid-error"&gt;</text>
+        <text x="20" y="184">&lt;p id="sid-hint"&gt;숫자 10자리&lt;/p&gt;</text>
+        <text x="180" y="60" opacity="0.75">for = id</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" style="color:var(--accent-text)">
+        <text x="20" y="108">aria-invalid="true"</text>
+        <text x="20" y="226">&lt;p id="sid-error"&gt;학번은 숫자 10자리&lt;/p&gt;</text>
+      </g>
+    </svg>
+    <figcaption>입력칸 하나에 연결되는 것. <code>label</code>은 <code>for</code>와 <code>id</code>로, 안내와 오류 글은 <code>aria-describedby</code>로 입력칸에 이어집니다.</figcaption>
+  </figure>
+
+  <p>제출 버튼을 눌렀을 때의 순서도 중요합니다. 틀린 칸이 있으면 <b>첫 번째 틀린 입력칸으로 초점을 옮깁니다</b>. 키보드와 읽어 주는 프로그램 사용자는 그 칸의 이름과 오류 글을 바로 듣고 고칠 수 있습니다. 검사 규칙은 화면 코드와 분리해서 <b>값을 받아 오류 목록을 돌려주는 함수</b>로 만들면, 테스트하기 쉽고 이 장의 4절에서 서버가 같은 규칙을 재사용하기 쉽습니다. 먼저 이 함수를 확인합니다.</p>
+
+<pre class="code"><span class="c">// 코드 포인트 수를 센다. 복합 이모지의 시각적 글자 수와는 다를 수 있다</span>
+<span class="k">const</span> countChars = (text) =&gt; [...text].length;
+
+<span class="k">function</span> validateApplication(data) {
+  <span class="k">const</span> errors = {};
+  <span class="k">const</span> name = (data.name ?? <span class="s">""</span>).trim();
+  <span class="k">if</span> (name === <span class="s">""</span>) errors.name = <span class="s">"이름을 입력해 주세요"</span>;
+  <span class="k">else</span> <span class="k">if</span> (countChars(name) &lt; <span class="s">2</span> || countChars(name) &gt; <span class="s">10</span>) errors.name = <span class="s">"이름은 2자 이상 10자 이하로 입력해 주세요"</span>;
+
+  <span class="k">if</span> (!/^[<span class="s">0</span>-<span class="s">9</span>]{<span class="s">10</span>}$/.test(data.studentId ?? <span class="s">""</span>)) errors.studentId = <span class="s">"학번은 숫자 10자리입니다"</span>;
+
+  <span class="k">if</span> (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email ?? <span class="s">""</span>)) errors.email = <span class="s">"이메일 모양이 올바르지 않습니다"</span>;
+  <span class="k">return</span> errors;
+}
+
+console.log(validateApplication({ name: <span class="s">"민수"</span>, studentId: <span class="s">"2026123456"</span>, email: <span class="s">"minsu@example.com"</span> }));
+console.log(validateApplication({ name: <span class="s">"   "</span>, studentId: <span class="s">"12345"</span>, email: <span class="s">"minsu"</span> }));
+console.log(validateApplication({ name: <span class="s">"도"</span>, studentId: <span class="s">"2026123456"</span>, email: <span class="s">"do@example.com"</span> }));
+
+<span class="c">// 글자 수를 .length로 세면 안 되는 경우</span>
+console.log(<span class="s">"한글"</span>.length, <span class="s">"𠮷"</span>.length, countChars(<span class="s">"𠮷"</span>));</pre>
+<pre class="output">{}
+{
+  name: '이름을 입력해 주세요',
+  studentId: '학번은 숫자 10자리입니다',
+  email: '이메일 모양이 올바르지 않습니다'
+}
+{ name: '이름은 2자 이상 10자 이하로 입력해 주세요' }
+2 2 1</pre>
+
+  <p><code>.length</code>는 글자가 아니라 <b>내부 단위</b>를 셉니다. 한글 낱글자는 1이지만 이모지나 아주 드문 한자(<code>𠮷</code> 같은 글자)는 2입니다. <code>[...글자]</code>처럼 펼치면 사람이 보는 글자에 가깝게 셀 수 있습니다(국기나 합쳐 쓰는 이모지처럼 더 복잡한 글자는 <code>Intl.Segmenter</code>가 필요합니다). 앞뒤 공백만 있는 이름을 막기 위해 <code>trim()</code>도 잊지 마세요.</p>
+
+  <p>아래 상자는 같은 검사 함수를 쓰는 접근 가능한 신청서입니다. 폼에 <code>novalidate</code>를 주고, 틀린 칸마다 오류 글과 <code>aria-invalid</code>를 켜고, 첫 틀린 칸에 초점을 줍니다. 입력을 고치면 그 칸의 오류가 바로 지워집니다.</p>
+
+  <div class="demo" data-height="400" data-hint="모두 비운 채로 신청을 눌러 보세요. 틀린 칸 중 첫 번째에 초점이 가는지, Tab으로 이동할 때 오류 글이 이어지는지 확인하세요. 마우스 없이 Tab과 Enter만으로도 끝까지 해 보세요.">
+<textarea data-lang="html"><form id="apply" novalidate>
+  <p><label for="name">이름</label><br>
+  <input id="name" name="name" autocomplete="name" aria-describedby="name-error">
+  <span class="error" id="name-error"></span></p>
+  <p><label for="studentId">학번</label><br>
+  <input id="studentId" name="studentId" inputmode="numeric" autocomplete="off" aria-describedby="studentId-hint studentId-error">
+  <small id="studentId-hint">숫자 10자리</small>
+  <span class="error" id="studentId-error"></span></p>
+  <p><label for="email">이메일</label><br>
+  <input id="email" name="email" type="email" autocomplete="email" aria-describedby="email-error">
+  <span class="error" id="email-error"></span></p>
+  <button type="submit">신청</button>
+</form>
+<p id="result" role="status"></p></textarea>
+<textarea data-lang="css">.error { display: block; color: #b3261e; font-size: 14px; }
+.error:empty { display: none; }
+input[aria-invalid="true"] { border: 2px solid #b3261e; }
+small { color: #555; }</textarea>
+<textarea data-lang="js">const form = document.querySelector("#apply");
+const result = document.querySelector("#result");
+const countChars = (text) => [...text].length;
+
+function validateApplication(data) {
+  const errors = {};
+  const name = (data.name ?? "").trim();
+  if (name === "") errors.name = "이름을 입력해 주세요";
+  else if (countChars(name) < 2 || countChars(name) > 10) errors.name = "이름은 2자 이상 10자 이하로 입력해 주세요";
+  if (!/^[0-9]{10}$/.test(data.studentId ?? "")) errors.studentId = "학번은 숫자 10자리입니다";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email ?? "")) errors.email = "이메일 모양이 올바르지 않습니다";
+  return errors;
+}
+
+function showError(field, message) {
+  const input = form.elements[field];
+  document.querySelector("#" + field + "-error").textContent = message ?? "";   // 글자는 textContent로
+  if (message) input.setAttribute("aria-invalid", "true");
+  else input.removeAttribute("aria-invalid");
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  result.textContent = "";
+  const data = Object.fromEntries(new FormData(form));
+  const errors = validateApplication(data);
+  for (const field of ["name", "studentId", "email"]) showError(field, errors[field]);
+
+  const firstBad = Object.keys(errors)[0];
+  if (firstBad) {
+    form.elements[firstBad].focus();               // 첫 틀린 칸으로 초점 이동
+    return;
+  }
+  result.textContent = data.name.trim() + "님, 신청이 접수되었습니다.";
+  form.reset();
+});
+
+form.addEventListener("input", (event) => showError(event.target.name, ""));   // 고치기 시작하면 오류 지우기</textarea>
+  </div>
+
+  <div class="warn"><b>오류 글에 innerHTML을 쓰지 마세요</b>오류 문구나 사용자가 입력한 값을 화면에 다시 보여 줄 때는 <code>textContent</code>를 씁니다. <code>innerHTML</code>에 사용자 글을 넣으면 그 글 속의 HTML이 그대로 실행될 수 있어 위험합니다(자세한 공격 방식은 보안 과정에서 다룹니다). 위 코드의 <code>textContent</code> 한 줄이 그 방어입니다.</div>
+
+  <h3 id="forms-server"><span class="num">4-4</span>서버가 다시 검사해야 하는 이유</h3>
+  <p>브라우저의 검사는 사용자를 돕는 장치이지 <b>보안 장치가 아닙니다</b>. 개발자 도구로 <code>required</code>를 지우거나, 화면을 거치지 않고 <code>fetch</code>나 다른 프로그램으로 서버에 직접 요청하면 어떤 값이든 보낼 수 있기 때문입니다. 그래서 서버는 <b>모든 값을 처음부터 다시 검사</b>합니다. 아래는 화면을 우회해 잘못된 값을 보내는 상황을 가짜 서버로 재현한 것입니다. 서버는 <code>400</code>과 필드별 오류를, 이미 신청한 학번에는 <code>409</code>를 돌려줍니다.</p>
+
+<pre class="code"><span class="c">// ---- 가짜 서버 (실제로는 백엔드 코드) ----</span>
+<span class="k">const</span> applied = <span class="k">new</span> Set([<span class="s">"2026123456"</span>]);                    <span class="c">// 이미 신청한 학번</span>
+
+<span class="k">function</span> serverSubmit(data) {
+  <span class="k">const</span> errors = {};
+  <span class="k">if</span> (<span class="k">typeof</span> data?.name !== <span class="s">"string"</span> || [...data.name.trim()].length &lt; <span class="s">2</span> || [...data.name.trim()].length &gt; <span class="s">10</span>) errors.name = <span class="s">"이름이 올바르지 않습니다"</span>;
+  <span class="k">if</span> (<span class="k">typeof</span> data?.studentId !== <span class="s">"string"</span> || !/^[<span class="s">0</span>-<span class="s">9</span>]{<span class="s">10</span>}$/.test(data.studentId)) errors.studentId = <span class="s">"학번은 숫자 10자리입니다"</span>;
+  <span class="k">if</span> (Object.keys(errors).length &gt; <span class="s">0</span>) <span class="k">return</span> { status: <span class="s">400</span>, body: { message: <span class="s">"입력을 확인해 주세요"</span>, errors } };
+
+  <span class="k">if</span> (applied.has(data.studentId)) <span class="k">return</span> { status: <span class="s">409</span>, body: { message: <span class="s">"이미 신청한 학번입니다"</span> } };
+  applied.add(data.studentId);
+  <span class="k">return</span> { status: <span class="s">201</span>, body: { message: <span class="s">"접수되었습니다"</span> } };
+}
+
+<span class="c">// ---- 화면을 거치지 않고 직접 보낸 요청들 ----</span>
+<span class="k">const</span> requests = [
+  { name: <span class="s">"민수"</span>, studentId: <span class="s">"2026000001"</span> },                <span class="c">// 정상</span>
+  { name: <span class="s">"민수"</span>, studentId: <span class="s">"2026000001"</span> },                <span class="c">// 같은 것을 다시 (이중 제출)</span>
+  { name: <span class="s">"x"</span>, studentId: <span class="s">"abc"</span> },                          <span class="c">// 화면 검사 없이 보낸 잘못된 값</span>
+  { name: [<span class="s">"배열"</span>], studentId: <span class="s">12345</span> },                     <span class="c">// 글자가 아닌 값</span>
+];
+<span class="k">for</span> (<span class="k">const</span> data <span class="k">of</span> requests) {
+  <span class="k">const</span> { status, body } = serverSubmit(data);
+  console.log(status, JSON.stringify(body));
+}</pre>
+<pre class="output">201 {"message":"접수되었습니다"}
+409 {"message":"이미 신청한 학번입니다"}
+400 {"message":"입력을 확인해 주세요","errors":{"name":"이름이 올바르지 않습니다","studentId":"학번은 숫자 10자리입니다"}}
+400 {"message":"입력을 확인해 주세요","errors":{"name":"이름이 올바르지 않습니다","studentId":"학번은 숫자 10자리입니다"}}</pre>
+
+  <p>서버가 돌려준 <code>errors</code> 객체는 화면의 <code>showError(field, message)</code>로 그대로 이어집니다. 화면에서 검사한 것과 서버가 알려 준 것 모두 같은 자리에 보이게 됩니다. 정리하면 역할이 이렇게 나뉩니다.</p>
+
+  <div class="table-wrap"><table class="ref">
+    <tr><th>위치</th><th>검사의 목적</th><th>빠지면</th></tr>
+    <tr><td>브라우저 (HTML 속성, JS)</td><td>빨리 알려 주기. 사용자가 고칠 수 있게 돕기</td><td>서버까지 갔다 와야 오류를 알아서 느리고 불편하다</td></tr>
+    <tr><td>서버</td><td><b>믿을 수 있는 최종 검사</b>. 형식, 중복, 권한</td><td>누구나 잘못된 값이나 남의 이름으로 신청할 수 있다</td></tr>
+  </table></div>
+
+  <div class="quiz">
+    <h4>확인 문제</h4>
+    <details><summary>Q1. 이름 칸에 공백만 세 번 쳤습니다. <code>required</code>만 걸려 있으면 통과할까요?</summary><span class="ans">통과한다</span> — 공백도 글자라서 비어 있지 않다고 봅니다. JS에서 <code>trim()</code>한 뒤 비었는지 검사하고 서버도 같은 처리를 해야 합니다.</details>
+    <details><summary>Q2. 두 번째 이메일 칸에 <code>setCustomValidity("서로 다릅니다")</code>를 걸었는데, 값을 고쳐도 계속 오류입니다. 무엇이 빠졌을까요?</summary><span class="ans">같아졌을 때 <code>setCustomValidity("")</code></span> — 한 번 지정한 사용자 정의 오류는 빈 글자로 되돌리기 전까지 남아 있습니다.</details>
+    <details><summary>Q3. 입력칸의 오류 글이 화면에는 보이지만 스크린 리더 사용자가 모릅니다. 가장 먼저 확인할 것은?</summary><span class="ans">입력칸의 <code>aria-describedby</code>가 오류 글의 <code>id</code>를 가리키는지</span> — 오류 글이 입력칸과 연결되어 있지 않으면 초점이 갔을 때 읽어 주지 않습니다. 틀린 칸으로 초점을 옮기는지도 확인하세요.</details>
+  </div>
+  <div class="tip"><b>4장 미니 과제</b>신청서에 "참가 인원(1~4)" 칸(<code>type="number"</code>)을 하나 더 만들고, ① <code>validity</code>의 <code>rangeOverflow</code>/<code>rangeUnderflow</code>가 걸리면 <code>"1명에서 4명까지 신청할 수 있습니다"</code>를 <code>aria-describedby</code>로 연결된 칸에 보여 주고 ② 위 <code>serverSubmit</code>에도 같은 범위 검사를 추가해 <code>5</code>를 직접 보내면 <code>400</code>이 오는지 확인하세요.</div>
+
+  <label class="done-check"><input type="checkbox" data-done="forms"> 4장 폼과 입력 검증 완료!</label>
+</section>
+
+<!-- =============================== 5. 상태와 화면 =============================== -->
+<section class="part" id="state" data-part="state">
+  <h2>5. 상태와 화면</h2>
+  <p class="lead">기초의 할 일 목록은 화면(DOM)에 있는 요소를 직접 만들고 지웠습니다. 항목이 많아지고 필터, 개수, 저장이 붙으면 "지금 무엇이 맞는 값인지" 알 수 없게 됩니다. 이 장에서는 <b>값은 한곳(state)에만 두고, 화면은 그 값으로 그린다</b>는 방법을 배웁니다. 프레임워크가 하는 일의 핵심이기도 합니다.</p>
+
+  <h3 id="state-idea"><span class="num">5-1</span>상태 한곳, 화면은 거기서 그리기</h3>
+  <p><b>상태</b>(state)는 화면을 결정하는 값 전부입니다. 출석 체크판이라면 "부원 목록, 각자 출석 여부, 지금 선택한 필터"입니다. 규칙은 단순합니다. <b>이벤트가 오면 state만 바꾸고, 화면은 <code>render(state)</code>가 처음부터 다시 그린다.</b> 요소를 하나하나 찾아 고치지 않습니다.</p>
+
+  <figure class="figure">
+    <svg viewBox="0 0 460 200" width="460" role="img" aria-label="상태 중심의 흐름. 사용자 조작이 state를 갱신하고, render가 state로 화면(DOM)을 다시 그리며, 사용자는 그 화면을 다시 조작함">
+      <defs><marker id="web-intermediate-arrow-6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="14" width="170" height="44" rx="6"/>
+        <rect x="280" y="114" width="170" height="44" rx="6"/>
+        <rect x="10" y="114" width="170" height="44" rx="6"/>
+        <line x1="182" y1="36" x2="278" y2="36" marker-end="url(#web-intermediate-arrow-6)"/>
+        <line x1="365" y1="60" x2="365" y2="112" marker-end="url(#web-intermediate-arrow-6)"/>
+        <line x1="278" y1="136" x2="182" y2="136" marker-end="url(#web-intermediate-arrow-6)"/>
+        <line x1="95" y1="112" x2="95" y2="60" marker-end="url(#web-intermediate-arrow-6)"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="280" y="14" width="170" height="44" rx="6"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle">
+        <text x="95" y="41">사용자 조작</text>
+        <text x="95" y="141">화면 (DOM)</text>
+        <text x="365" y="41" font-family="ui-monospace,Menlo,Consolas,monospace">state</text>
+        <text x="365" y="141" font-family="ui-monospace,Menlo,Consolas,monospace">render(state)</text>
+        <g opacity="0.75">
+          <text x="230" y="28" font-family="ui-monospace,Menlo,Consolas,monospace">갱신</text>
+          <text x="230" y="128">그려서 반영</text>
+          <text x="425" y="90">다시 그리기</text>
+          <text x="147" y="90">클릭, 입력</text>
+        </g>
+        <text x="230" y="192">원칙: DOM을 직접 고치지 않고 state만 바꾼 뒤 render를 부른다</text>
+      </g>
+    </svg>
+    <figcaption>상태 중심의 흐름. 화면(DOM)을 직접 고치는 곳이 <code>render</code> 하나뿐이어서 "화면과 데이터가 어긋나는" 버그가 줄어듭니다.</figcaption>
+  </figure>
+
+  <p>또 하나의 규칙은 <b>계산할 수 있는 값은 state에 저장하지 않는다</b>입니다. "출석 인원"은 목록에서 세면 나오므로 따로 저장하면 어긋날 수 있습니다. 목록을 바꾸는 함수는 1장에서 본 것처럼 새 상태를 돌려주게 만들고, 화면에 필요한 값은 함수로 계산합니다. 먼저 DOM 없이 이 부분만 확인해 봅니다.</p>
+
+<pre class="code"><span class="k">const</span> initial = {
+  filter: <span class="s">"all"</span>,                                          <span class="c">// "all" | "present" | "absent"</span>
+  members: [
+    { id: <span class="s">1</span>, name: <span class="s">"민수"</span>, present: <span class="k">true</span> },
+    { id: <span class="s">2</span>, name: <span class="s">"지은"</span>, present: <span class="k">false</span> },
+    { id: <span class="s">3</span>, name: <span class="s">"도윤"</span>, present: <span class="k">false</span> },
+  ],
+};
+
+<span class="c">// 상태를 바꾸는 함수: 원본을 고치지 않고 새 상태를 돌려준다</span>
+<span class="k">const</span> togglePresent = (state, id) =&gt; ({
+  ...state,
+  members: state.members.map((m) =&gt; (m.id === id ? { ...m, present: !m.present } : m)),
+});
+<span class="k">const</span> setFilter = (state, filter) =&gt; ({ ...state, filter });
+
+<span class="c">// 상태에서 계산하는 값: 저장하지 않는다</span>
+<span class="k">const</span> visibleMembers = (state) =&gt;
+  state.members.filter((m) =&gt; state.filter === <span class="s">"all"</span> || (state.filter === <span class="s">"present"</span>) === m.present);
+<span class="k">const</span> presentCount = (state) =&gt; state.members.filter((m) =&gt; m.present).length;
+
+<span class="k">let</span> state = initial;
+state = togglePresent(state, <span class="s">2</span>);
+state = setFilter(state, <span class="s">"present"</span>);
+
+console.log(visibleMembers(state).map((m) =&gt; m.name));
+console.log(<span class="s">`출석 ${presentCount(state)} / ${state.members.length}`</span>);
+console.log(<span class="s">"원본 그대로:"</span>, initial.members[<span class="s">1</span>].present, initial.filter);</pre>
+<pre class="output">[ '민수', '지은' ]
+출석 2 / 3
+원본 그대로: false all</pre>
+
+  <h3 id="state-render"><span class="num">5-2</span>작은 render 함수 만들기</h3>
+  <p>위 함수들을 그대로 쓰는 출석 체크판입니다. <code>render()</code>는 매번 목록을 비우고(<code>replaceChildren</code>) state로 다시 만듭니다. 이벤트 코드는 state를 바꾸고 <code>render()</code>만 부릅니다. 부원 이름을 <code>textContent</code>로 넣는 것에 주목하세요. 목록이 지금은 우리가 쓴 값이지만, 나중에 서버나 입력칸에서 온 글이 들어와도 안전한 습관입니다.</p>
+
+  <div class="demo" data-height="330" data-hint="이름을 눌러 출석을 바꾸고 필터 버튼을 눌러 보세요. 아래 JS의 members에 한 명을 더 추가하면 아무 코드도 고치지 않아도 목록과 출석 수에 반영됩니다.">
+<textarea data-lang="html"><p id="filters">
+  <button data-filter="all">전체</button>
+  <button data-filter="present">출석</button>
+  <button data-filter="absent">결석</button>
+</p>
+<ul id="list"></ul>
+<p id="summary"></p></textarea>
+<textarea data-lang="css">ul { padding-left: 0; list-style: none; }
+li { padding: 6px 8px; margin: 4px 0; border: 1px solid #aaa; border-radius: 6px; cursor: pointer; }
+li[data-present="true"] { background: #e3f1e3; }
+button[aria-pressed="true"] { font-weight: 700; text-decoration: underline; }</textarea>
+<textarea data-lang="js">let state = {
+  filter: "all",
+  members: [
+    { id: 1, name: "민수", present: true },
+    { id: 2, name: "지은", present: false },
+    { id: 3, name: "도윤", present: false },
+  ],
+};
+
+const togglePresent = (s, id) => ({ ...s, members: s.members.map((m) => (m.id === id ? { ...m, present: !m.present } : m)) });
+const visibleMembers = (s) => s.members.filter((m) => s.filter === "all" || (s.filter === "present") === m.present);
+const presentCount = (s) => s.members.filter((m) => m.present).length;
+
+const list = document.querySelector("#list");
+const summary = document.querySelector("#summary");
+const filterButtons = document.querySelectorAll("#filters button");
+
+function render() {
+  list.replaceChildren();
+  for (const m of visibleMembers(state)) {
+    const li = document.createElement("li");
+    li.dataset.id = m.id;                                  // 어떤 항목인지 표시
+    li.dataset.present = m.present;
+    li.textContent = (m.present ? "출석 · " : "결석 · ") + m.name;
+    list.append(li);
+  }
+  if (list.children.length === 0) list.textContent = "해당하는 부원이 없습니다.";
+  summary.textContent = `출석 ${presentCount(state)} / ${state.members.length}`;
+  filterButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filter === state.filter)));
+}
+
+// 이벤트 위임: ul 하나에만 리스너를 달고, 눌린 항목을 closest로 찾는다
+list.addEventListener("click", (event) => {
+  const li = event.target.closest("li[data-id]");
+  if (!li) return;
+  state = togglePresent(state, Number(li.dataset.id));    // dataset 값은 글자라서 숫자로 바꾼다
+  render();
+});
+document.querySelector("#filters").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-filter]");
+  if (!button) return;
+  state = { ...state, filter: button.dataset.filter };
+  render();
+});
+render();</textarea>
+  </div>
+
+  <h3 id="state-delegate"><span class="num">5-3</span>이벤트 위임과 dataset의 함정</h3>
+  <p>위 코드가 <code>li</code>마다 리스너를 달지 않고 <code>ul</code> 하나에만 단 이유는, <code>render</code>가 항목을 매번 새로 만들어서 <b>리스너를 다시 달아야 하는 번거로움</b>이 없기 때문입니다. 위임에서 가장 많이 틀리는 곳은 <code>dataset</code>입니다. HTML의 <code>data-id="2"</code>는 항상 <b>글자</b>로 읽혀서 숫자 <code>id</code>와 <code>===</code>로 비교하면 같지 않습니다.</p>
+
+<pre class="code"><span class="k">const</span> members = [{ id: <span class="s">1</span>, name: <span class="s">"민수"</span> }, { id: <span class="s">2</span>, name: <span class="s">"지은"</span> }];
+<span class="k">const</span> li = { dataset: { id: <span class="s">"2"</span> } };                      <span class="c">// 실제 li.dataset.id가 이렇게 글자로 나온다</span>
+
+console.log(members.find((m) =&gt; m.id === li.dataset.id));          <span class="c">// 2 === "2" → 못 찾음</span>
+console.log(members.find((m) =&gt; m.id === Number(li.dataset.id)));  <span class="c">// 숫자로 바꿔서 비교</span>
+console.log(<span class="s">2</span> == <span class="s">"2"</span>, <span class="s">2</span> === <span class="s">"2"</span>);                                  <span class="c">// 둘이 다른 이유</span></pre>
+<pre class="output">undefined
+{ id: 2, name: '지은' }
+true false</pre>
+
+  <p>이 방식(매번 처음부터 다시 그리기)에는 한계도 있습니다. 항목이 수천 개이면 느려질 수 있고, <b>입력칸이 <code>render</code> 안에 있으면 다시 그릴 때 쓰던 글자와 초점이 사라집니다</b>. 그래서 입력칸은 <code>render</code>가 지우는 영역 밖에 두거나, 입력 중인 값도 state에 넣고 <code>value</code>를 다시 채웁니다. 규모가 커지면 바뀐 부분만 고치는 React 같은 도구가 이 일을 대신해 줍니다.</p>
+
+  <h3 id="state-storage"><span class="num">5-4</span>localStorage에 안전하게 저장하기</h3>
+  <p>기초에서 <code>JSON.parse(localStorage.getItem(...)) || []</code>를 썼습니다. 실제 서비스에서 이 한 줄은 세 가지로 터집니다. ① 저장된 값이 깨져서 <code>JSON.parse</code>가 오류를 낸다 ② 브라우저 설정이나 용량 때문에 <code>localStorage</code> 접근 자체가 오류를 낸다 ③ 나중에 state 모양을 바꿨는데 옛 모양의 값이 저장되어 있다. 아래는 이 셋을 막는 읽기/쓰기 함수입니다. 이 페이지의 예제 상자는 <code>localStorage</code>가 막혀 있으므로, 같은 메서드를 가진 <b>가짜 저장소</b>로 연습합니다. 실제 저장소에는 <code>loadState(() =&gt; localStorage, fallback)</code>처럼 접근을 함수로 감싸서 전달합니다. 그러면 저장소를 얻는 과정의 오류도 처리할 수 있습니다.</p>
+
+<pre class="code"><span class="c">// 가짜 저장소: 글자만 저장하는 localStorage 흉내</span>
+<span class="k">function</span> makeStorage(initial = {}) {
+  <span class="k">const</span> data = { ...initial };
+  <span class="k">return</span> {
+    getItem: (key) =&gt; (key <span class="k">in</span> data ? data[key] : <span class="k">null</span>),
+    setItem: (key, value) =&gt; { data[key] = String(value); },
+  };
+}
+
+<span class="k">const</span> KEY = <span class="s">"attendance:v2"</span>;                         <span class="c">// 모양이 바뀌면 v3로 올려서 옛 값을 버린다</span>
+
+<span class="k">function</span> loadState(getStorage, fallback) {
+  <span class="k">try</span> {
+    <span class="k">const</span> saved = JSON.parse(getStorage().getItem(KEY));  <span class="c">// 없으면 null → JSON.parse(null)은 null</span>
+    <span class="k">if</span> (saved &amp;&amp; [<span class="s">"all"</span>, <span class="s">"present"</span>, <span class="s">"absent"</span>].includes(saved.filter) &amp;&amp; Array.isArray(saved.members) &amp;&amp;
+        saved.members.every((m) =&gt; m &amp;&amp; <span class="k">typeof</span> m === <span class="s">"object"</span> &amp;&amp;
+          <span class="k">typeof</span> m.id === <span class="s">"number"</span> &amp;&amp; <span class="k">typeof</span> m.name === <span class="s">"string"</span> &amp;&amp; <span class="k">typeof</span> m.present === <span class="s">"boolean"</span>)) <span class="k">return</span> saved;
+  } <span class="k">catch</span> (e) {
+    console.log(<span class="s">"저장된 값을 읽지 못해 처음 상태로 시작:"</span>, e.name);
+  }
+  <span class="k">return</span> fallback;
+}
+
+<span class="k">function</span> saveState(getStorage, state) {
+  <span class="k">try</span> {
+    getStorage().setItem(KEY, JSON.stringify(state));
+    <span class="k">return</span> <span class="k">true</span>;
+  } <span class="k">catch</span> (e) {
+    <span class="k">return</span> <span class="k">false</span>;                                     <span class="c">// 용량 초과, 접근 차단 등: 화면은 계속 동작해야 한다</span>
+  }
+}
+
+<span class="k">const</span> fallback = { filter: <span class="s">"all"</span>, members: [] };
+
+<span class="k">const</span> empty = makeStorage();
+console.log(loadState(() =&gt; empty, fallback));              <span class="c">// 처음 방문</span>
+
+<span class="k">const</span> store = makeStorage();
+saveState(() =&gt; store, { filter: <span class="s">"present"</span>, members: [{ id: <span class="s">1</span>, name: <span class="s">"민수"</span>, present: <span class="k">true</span> }] });
+console.log(loadState(() =&gt; store, fallback));              <span class="c">// 저장했다가 복원</span>
+
+console.log(loadState(() =&gt; makeStorage({ [KEY]: <span class="s">"{깨진 값"</span> }), fallback));          <span class="c">// 깨진 JSON</span>
+console.log(loadState(() =&gt; makeStorage({ [KEY]: <span class="s">'{"members":"문자열"}'</span> }), fallback));  <span class="c">// 모양이 다른 값</span></pre>
+<pre class="output">{ filter: 'all', members: [] }
+{
+  filter: 'present',
+  members: [ { id: 1, name: '민수', present: true } ]
+}
+저장된 값을 읽지 못해 처음 상태로 시작: SyntaxError
+{ filter: 'all', members: [] }
+{ filter: 'all', members: [] }</pre>
+
+  <div class="table-wrap"><table class="ref">
+    <tr><th>저장해도 되는 것</th><th>저장하면 안 되는 것</th></tr>
+    <tr><td>화면 설정(필터, 정렬, 다크 모드)</td><td>비밀번호, 로그인 토큰, 개인정보(학번, 연락처)</td></tr>
+    <tr><td>쓰던 중인 입력의 임시 저장</td><td>서버가 판단해야 하는 값 (출석 확정, 권한, 결제 여부)</td></tr>
+    <tr><td>마지막으로 본 탭이나 목록 위치</td><td>다른 사용자와 공유되어야 하는 데이터</td></tr>
+  </table></div>
+
+  <div class="warn"><b>localStorage는 사용자가 마음대로 고칠 수 있습니다</b>개발자 도구의 Application 탭에서 누구나 값을 바꿀 수 있고, 같은 사이트의 어떤 스크립트든 읽을 수 있습니다. 그래서 <b>"저장된 값을 믿고" 권한이나 출석을 판단하면 안 됩니다</b>. 위 <code>loadState</code>처럼 읽을 때마다 모양을 확인하고, 중요한 판단은 서버가 합니다. 같은 브라우저의 다른 탭과는 값을 공유합니다. 탭을 닫으면 지워지는 <code>sessionStorage</code>도 메서드는 같습니다.</div>
+
+  <div class="quiz">
+    <h4>확인 문제</h4>
+    <details><summary>Q1. <code>render()</code> 안에서 "출석 인원"을 <code>state.presentCount</code>에 저장했다가 토글할 때 따로 <code>+1</code>을 해 줍니다. 어떤 문제가 생길 수 있을까요?</summary><span class="ans">목록과 인원이 어긋날 수 있다</span> — 목록에서 계산할 수 있는 값을 따로 저장하면 어느 한쪽만 고치는 실수가 생깁니다. 필요할 때마다 목록에서 계산하세요.</details>
+    <details><summary>Q2. <code>li.dataset.id</code>가 <code>"3"</code>일 때 <code>members.find((m) =&gt; m.id === li.dataset.id)</code>가 <code>undefined</code>인 이유는?</summary><span class="ans"><code>dataset</code> 값은 항상 글자라서 숫자 3과 <code>===</code>가 아니다</span> — <code>Number(li.dataset.id)</code>로 바꿔서 비교하거나, id를 글자로 통일합니다.</details>
+    <details><summary>Q3. <code>JSON.parse(localStorage.getItem("data"))</code>가 방문자 일부에게서 오류를 냅니다. 안전하게 만들려면?</summary><span class="ans"><code>try</code>/<code>catch</code>로 감싸고 읽은 값의 모양을 확인한 뒤 실패하면 처음 상태를 쓴다</span> — 저장된 값은 깨지거나 옛 모양일 수 있고, 저장소 접근 자체가 막힌 환경도 있습니다.</details>
+  </div>
+  <div class="tip"><b>5장 미니 과제</b>위 출석 체크판에 이름 입력칸과 "추가" 버튼을 만드세요. 조건: ① 이름을 trim해서 빈 칸이면 추가하지 않는다 ② 새 <code>id</code>는 현재 가장 큰 <code>id</code> + 1 ③ <code>addMember(state, name)</code>을 새 상태를 돌려주는 함수로 만들고 <code>render()</code>만 부른다 ④ 입력칸은 <code>render</code>가 지우는 영역 밖에 둔다.</div>
+
+  <label class="done-check"><input type="checkbox" data-done="state"> 5장 상태와 화면 완료!</label>
+</section>
+
+<!-- =============================== 6. 반응형 레이아웃 더 깊이 =============================== -->
+<section class="part" id="layout" data-part="layout">
+  <h2>6. 반응형 레이아웃 더 깊이</h2>
+  <p class="lead">기초에서 Flexbox, Grid, 미디어 쿼리, CSS 변수를 한 번씩 써 봤습니다. 이 장에서는 <b>화면 폭이 변해도 알아서 맞춰지는 레이아웃</b>을 만드는 도구를 더합니다. 영역에 이름 붙이기(<code>grid-template-areas</code>), 칸 수를 브라우저에 맡기기(<code>auto-fit</code>), 값이 범위 안에서 자라게 하기(<code>clamp()</code>), 그리고 다크 모드입니다.</p>
+
+  <h3 id="layout-areas"><span class="num">6-1</span>grid-template-areas: 영역에 이름 붙이기</h3>
+  <p>기초에서는 Grid의 열 수와 간격을 정했습니다. 페이지 전체 틀처럼 "머리말은 맨 위, 메뉴는 왼쪽, 본문은 가운데…"인 구조는 영역에 <b>이름을 붙여 그림처럼</b> 쓰면 읽기 쉽습니다. 각 요소에 <code>grid-area: 이름</code>을 주고, 부모의 <code>grid-template-areas</code>에 이름을 배치도처럼 적습니다. 같은 이름을 여러 칸에 쓰면 그 영역이 그 칸들을 차지합니다.</p>
+
+  <figure class="figure">
+    <svg viewBox="0 0 460 230" width="460" role="img" aria-label="같은 다섯 영역의 두 배치. 넓은 화면은 header 아래 nav, main, aside 3열과 footer, 좁은 화면은 header, nav, main, aside, footer가 한 줄로 쌓임">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="24" width="270" height="180" rx="8" stroke-opacity="0.5"/>
+        <rect x="16" y="30" width="258" height="24" rx="4"/>
+        <rect x="16" y="60" width="50" height="106" rx="4"/>
+        <rect x="208" y="60" width="66" height="106" rx="4"/>
+        <rect x="16" y="172" width="258" height="26" rx="4"/>
+        <rect x="310" y="24" width="130" height="180" rx="8" stroke-opacity="0.5"/>
+        <rect x="316" y="30" width="118" height="24" rx="4"/>
+        <rect x="316" y="58" width="118" height="24" rx="4"/>
+        <rect x="316" y="144" width="118" height="24" rx="4"/>
+        <rect x="316" y="172" width="118" height="26" rx="4"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="72" y="60" width="130" height="106" rx="4"/>
+        <rect x="316" y="86" width="118" height="54" rx="4"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">
+        <text x="145" y="47">header</text>
+        <text x="41" y="117">nav</text>
+        <text x="241" y="117">aside</text>
+        <text x="145" y="190">footer</text>
+        <text x="375" y="47">header</text>
+        <text x="375" y="75">nav</text>
+        <text x="375" y="161">aside</text>
+        <text x="375" y="190">footer</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" style="color:var(--accent-text)">
+        <text x="137" y="117">main</text>
+        <text x="375" y="117">main</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75">
+        <text x="145" y="18">넓은 화면</text>
+        <text x="375" y="18">좁은 화면</text>
+        <text x="145" y="224">3열 배치</text>
+        <text x="375" y="224">한 줄로 쌓기</text>
+      </g>
+    </svg>
+    <figcaption>같은 HTML 순서에서 <code>grid-template-areas</code>만 바꿔 넓은 화면은 3열, 좁은 화면은 한 줄 쌓기로 바꿉니다. HTML을 다시 쓰지 않습니다.</figcaption>
+  </figure>
+
+  <div class="demo" data-height="360" data-hint="&quot;좁은 화면처럼 보기&quot;를 눌러 배치가 바뀌는 것을 보세요. 버튼은 실제 @media (max-width) 규칙이 하는 일을 흉내 낸 것입니다. 브라우저 창을 좁혀도 같은 일이 일어납니다. 두 번째 areas 문장의 순서를 바꿔 aside를 main 위로 올려 보세요.">
+<textarea data-lang="html"><p><button id="toggle" aria-pressed="false">좁은 화면처럼 보기</button></p>
+<div class="page" id="page">
+  <header>header</header>
+  <nav>nav</nav>
+  <main>main</main>
+  <aside>aside</aside>
+  <footer>footer</footer>
+</div></textarea>
+<textarea data-lang="css">.page {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: 90px 1fr 110px;
+  grid-template-areas:
+    "header header header"
+    "nav    main   aside"
+    "footer footer footer";
+}
+header { grid-area: header; }
+nav    { grid-area: nav; }
+main   { grid-area: main; min-height: 80px; }
+aside  { grid-area: aside; }
+footer { grid-area: footer; }
+.page > * { border: 1px solid #888; border-radius: 6px; padding: 8px; }
+
+/* 실제 서비스에서는 이 규칙이 화면 폭이 520px 이하일 때 적용됩니다 */
+.page.narrow {
+  grid-template-columns: 1fr;
+  grid-template-areas: "header" "nav" "main" "aside" "footer";
+}
+@media (max-width: 520px) {
+  .page {
+    grid-template-columns: 1fr;
+    grid-template-areas: "header" "nav" "main" "aside" "footer";
+  }
+}</textarea>
+<textarea data-lang="js">const page = document.querySelector("#page");
+const toggle = document.querySelector("#toggle");
+toggle.addEventListener("click", () => {
+  const narrow = page.classList.toggle("narrow");
+  toggle.setAttribute("aria-pressed", String(narrow));
+});</textarea>
+  </div>
+
+  <div class="tip"><b>순서는 HTML, 배치는 CSS</b><code>grid-template-areas</code>는 화면의 시각적 순서만 바꿉니다. 키보드 Tab 순서와 읽어 주는 순서는 <b>HTML 순서</b>를 따르므로, 보이는 순서와 HTML 순서가 크게 달라지지 않게 하세요(7장에서 다시 다룹니다).</div>
+
+  <h3 id="layout-fluid"><span class="num">6-2</span>칸 수는 브라우저가 정하게 하기</h3>
+  <p>기초에서 <code>repeat(auto-fit, minmax(140px, 1fr))</code>을 "반응형 갤러리의 정석"이라고 소개했습니다. 이 한 줄은 두 가지 선택이 들어 있습니다. <code>minmax(140px, 1fr)</code>은 "칸은 최소 140px, 남는 폭은 똑같이 나눠 가진다"이고, <code>auto-fit</code>은 "들어가는 만큼 칸을 만든다"입니다. 그런데 <code>auto-fit</code>과 <code>auto-fill</code>은 <b>항목이 적을 때</b> 결과가 다릅니다.</p>
+
+  <div class="demo" data-height="270" data-hint="위쪽이 auto-fill, 아래쪽이 auto-fit입니다. 카드를 지우거나 더해 보고, minmax의 120px를 200px로 바꿔서 한 줄에 몇 칸이 되는지 보세요.">
+<textarea data-lang="html"><p>auto-fill</p>
+<div class="grid fill"><div>1</div><div>2</div><div>3</div></div>
+<p>auto-fit</p>
+<div class="grid fit"><div>1</div><div>2</div><div>3</div></div></textarea>
+<textarea data-lang="css">.grid { display: grid; gap: 8px; }
+.fill { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.fit  { grid-template-columns: repeat(auto-fit,  minmax(120px, 1fr)); }
+.grid > div { background: #dde5f7; border-radius: 6px; padding: 14px; text-align: center; }</textarea>
+  </div>
+
+  <p>한 가지 더 있습니다. 컨테이너가 최소 칸 너비보다 좁은 휴대폰에서는 <code>minmax(240px, 1fr)</code>의 240px이 컨테이너를 넘쳐서 <b>가로 스크롤</b>이 생깁니다. 이때 최솟값을 <code>min()</code>으로 감싸면 "240px이거나, 컨테이너가 더 좁으면 그 폭"이 됩니다.</p>
+
+<pre class="code" data-run="false"><span class="k">.cards</span> {
+  <span class="p">display</span>: <span class="s">grid</span>;
+  <span class="p">gap</span>: <span class="s">12px</span>;
+  <span class="p">grid-template-columns</span>: <span class="s">repeat(auto-fit, minmax(min(100%, 240px), 1fr))</span>;
+}
+
+<span class="c">/* 본문 폭: 화면이 넓어도 읽기 편한 줄 길이(약 70자)를 넘지 않게 */</span>
+<span class="k">.content</span> {
+  <span class="p">width</span>: <span class="s">min(100% - 2rem, 70ch)</span>;     <span class="c">/* ch: 글자 "0" 하나의 너비. 글 길이를 가늠하는 단위 */</span>
+  <span class="p">margin-inline</span>: <span class="s">auto</span>;               <span class="c">/* 좌우 가운데 */</span>
+}
+
+<span class="c">/* 부모 폭에 따라 바뀌는 카드 (최신 브라우저). 화면 폭이 아니라 "놓인 자리의 폭"이 기준 */</span>
+<span class="k">.card-wrap</span> { <span class="p">container-type</span>: <span class="s">inline-size</span>; }
+<span class="k">@container (min-width: 400px)</span> {
+<span class="k">  .card</span> { <span class="p">display</span>: <span class="s">flex</span>; <span class="p">gap</span>: <span class="s">12px</span>; }
+}</pre>
+
+  <p>마지막 규칙의 <code>@container</code>는 <b>컨테이너 쿼리</b>입니다. 미디어 쿼리는 브라우저 창 폭을 보지만, 같은 카드가 넓은 메인 영역에도, 좁은 사이드바에도 놓인다면 카드가 놓인 <b>자리의 폭</b>을 보는 쪽이 맞습니다. 미디어 쿼리로 "큰 틀"을 바꾸고 컨테이너 쿼리로 "부품"을 바꾼다고 기억하세요.</p>
+
+  <h3 id="layout-clamp"><span class="num">6-3</span>clamp()로 글자와 간격이 부드럽게 자라게</h3>
+  <p>미디어 쿼리는 폭이 기준을 넘는 순간 값이 <b>계단처럼</b> 바뀝니다. <code>clamp(최소, 선호값, 최대)</code>는 선호값이 최소와 최대 사이면 그 값을 쓰고, 벗어나면 최소나 최대로 붙잡아 줍니다. 선호값에 <code>vw</code>(화면 폭의 1%)를 쓰면 폭에 따라 값이 매끄럽게 자라면서도 너무 작거나 커지지 않습니다. <code>h1 { font-size: clamp(1.25rem, 4vw, 2rem); }</code>가 화면 폭마다 몇 px이 되는지 계산해 봅시다(<code>rem</code>은 보통 16px).</p>
+
+<pre class="code"><span class="k">const</span> rem = <span class="s">16</span>;
+<span class="k">const</span> clamp = (min, preferred, max) =&gt; Math.min(Math.max(preferred, min), max);
+
+<span class="k">for</span> (<span class="k">const</span> viewport <span class="k">of</span> [<span class="s">320</span>, <span class="s">400</span>, <span class="s">500</span>, <span class="s">600</span>, <span class="s">800</span>, <span class="s">1000</span>, <span class="s">1440</span>]) {
+  <span class="k">const</span> preferred = viewport * <span class="s">0.04</span>;                 <span class="c">// 4vw = 화면 폭의 4%</span>
+  <span class="k">const</span> size = clamp(<span class="s">1.25</span> * rem, preferred, <span class="s">2</span> * rem);
+  <span class="k">const</span> note = size === <span class="s">1.25</span> * rem ? <span class="s">"최소에 붙음"</span> : size === <span class="s">2</span> * rem ? <span class="s">"최대에 붙음"</span> : <span class="s">"자라는 중"</span>;
+  console.log(<span class="s">`${viewport}px → ${size}px (${note})`</span>);
+}</pre>
+<pre class="output">320px → 20px (최소에 붙음)
+400px → 20px (최소에 붙음)
+500px → 20px (최소에 붙음)
+600px → 24px (자라는 중)
+800px → 32px (최대에 붙음)
+1000px → 32px (최대에 붙음)
+1440px → 32px (최대에 붙음)</pre>
+
+  <p>글자뿐 아니라 여백에도 씁니다. <code>padding: clamp(12px, 3vw, 32px);</code>처럼 쓰면 휴대폰에서는 12px, 넓은 화면에서는 32px 사이에서 자랍니다. 단, 글자 크기를 <code>vw</code>만으로 정하면 사용자가 브라우저의 글자 크기 설정을 바꿔도 반응하지 않으니 <b><code>rem</code>을 섞어서</b> 씁니다(<code>clamp(1rem, 0.9rem + 1vw, 1.5rem)</code>처럼).</p>
+
+  <h3 id="layout-img"><span class="num">6-4</span>이미지가 레이아웃을 밀지 않게</h3>
+  <p>이미지는 내려받기 전에는 크기를 몰라서 처음에 높이 0으로 그려지고, 다 받으면 아래 내용을 밀어냅니다. 읽던 글이 갑자기 아래로 밀리거나 눌러야 할 버튼이 움직이는 이런 현상을 <b>레이아웃 밀림</b>(layout shift)이라고 합니다. 해결은 간단합니다. <b><code>width</code>와 <code>height</code> 속성에 이미지의 원래 크기를 적으면</b> 브라우저가 그 비율로 미리 자리를 잡아 둡니다. CSS의 <code>aspect-ratio</code>는 이미지가 아닌 상자의 비율도 고정하고, <code>object-fit: cover</code>는 비율이 달라도 틀을 꽉 채우며 넘치는 곳을 자릅니다. <code>loading="lazy"</code>는 화면 가까이 올 때 내려받게 하지만 <b>첫 화면의 이미지에는 쓰지 않습니다</b>.</p>
+
+<pre class="code" data-run="false"><span class="k">&lt;img</span> <span class="p">src</span>=<span class="s">"poster.jpg"</span> <span class="p">alt</span>=<span class="s">"3월 스터디 모집 포스터"</span> <span class="p">width</span>=<span class="s">"800"</span> <span class="p">height</span>=<span class="s">"450"</span> <span class="p">loading</span>=<span class="s">"lazy"</span><span class="k">&gt;</span></pre>
+<pre class="code" data-run="false"><span class="k">img</span> { <span class="p">max-width</span>: <span class="s">100%</span>; <span class="p">height</span>: <span class="s">auto</span>; }        <span class="c">/* 화면이 좁으면 줄어들되, 속성의 비율은 유지 */</span>
+
+<span class="k">.thumb</span> {
+  <span class="p">width</span>: <span class="s">100%</span>;
+  <span class="p">aspect-ratio</span>: <span class="s">16 / 9</span>;                       <span class="c">/* 이미지가 오기 전에도 이 비율의 자리를 잡는다 */</span>
+  <span class="p">object-fit</span>: <span class="s">cover</span>;                          <span class="c">/* 비율이 달라도 찌그러지지 않게 채우고 넘치는 곳은 자름 */</span>
+}</pre>
+
+  <h3 id="layout-dark"><span class="num">6-5</span>다크 모드: CSS 변수와 prefers-color-scheme</h3>
+  <p>기초에서 배운 CSS 변수가 여기서 빛을 냅니다. 색을 변수로 정해 두면 다크 모드는 <b>변수 값만 바꾸는 일</b>입니다. 운영체제의 설정은 <code>@media (prefers-color-scheme: dark)</code>로 알 수 있습니다. 여기에 사용자가 직접 고르는 버튼을 더하려면, 선택을 <code>&lt;html&gt;</code>의 <code>data-theme</code> 속성에 적고 CSS는 그 속성만 보게 하는 것이 가장 단순합니다.</p>
+
+<pre class="code" data-run="false"><span class="k">:root</span> {
+  <span class="p">color-scheme</span>: <span class="s">light dark</span>;           <span class="c">/* 기본 부품은 운영체제 색상 설정을 따른다 */</span>
+  <span class="p">--bg</span>: <span class="s">#ffffff</span>;
+  <span class="p">--text</span>: <span class="s">#1b1b1b</span>;
+  <span class="p">--card</span>: <span class="s">#f1f3f7</span>;
+}
+<span class="k">:root[data-theme="dark"]</span> {
+  <span class="p">--bg</span>: <span class="s">#15171c</span>;
+  <span class="p">--text</span>: <span class="s">#ececec</span>;
+  <span class="p">--card</span>: <span class="s">#23262d</span>;
+}
+<span class="k">body</span> { <span class="p">background</span>: <span class="s">var(--bg)</span>; <span class="p">color</span>: <span class="s">var(--text)</span>; }</pre>
+  <p>수동 선택은 CSS 변수만 바꾸므로 기본 입력칸과 스크롤바 색은 운영체제 설정을 계속 따를 수 있습니다. 이 부품까지 선택한 테마와 맞추려면 테마별로 <code>color-scheme: light</code> 또는 <code>dark</code>를 지정합니다.</p>
+
+  <div class="demo" data-height="250" data-hint="처음에는 운영체제 설정을 따라가고, 버튼을 누르면 직접 바꿉니다. JS가 선택을 data-theme에 적는 것만 보세요. 색 값은 CSS에만 있습니다. 운영체제의 다크 모드를 켜고 껐다가 새로고침하면 처음 상태가 달라질 수 있습니다.">
+<textarea data-lang="html"><div class="card">
+  <h3>다음 스터디</h3>
+  <p>수요일 18:00, 학생회관 2층</p>
+  <button id="theme">테마 바꾸기</button>
+</div></textarea>
+<textarea data-lang="css">:root { color-scheme: light dark; --bg: #ffffff; --text: #1b1b1b; --card: #f1f3f7; }
+:root[data-theme="dark"] { --bg: #15171c; --text: #ececec; --card: #23262d; }
+body { background: var(--bg); color: var(--text); }
+.card { background: var(--card); padding: 12px 16px; border-radius: 10px; }</textarea>
+<textarea data-lang="js">const root = document.documentElement;
+const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;   // 운영체제 설정
+root.dataset.theme = dark ? "dark" : "light";
+
+document.querySelector("#theme").addEventListener("click", () => {
+  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+});</textarea>
+  </div>
+
+  <div class="quiz">
+    <h4>확인 문제</h4>
+    <details><summary>Q1. <code>repeat(auto-fit, minmax(150px, 1fr))</code> 컨테이너에 카드가 2개뿐이고 폭이 넓습니다. 카드는 얼마나 넓어질까요?</summary><span class="ans">남는 폭을 두 카드가 나눠 가져서 넓어진다</span> — <code>auto-fit</code>은 빈 칸을 접습니다. <code>auto-fill</code>이었다면 빈 칸이 남아 카드가 150px 안팎으로 좁게 남습니다.</details>
+    <details><summary>Q2. <code>font-size: clamp(1.25rem, 4vw, 2rem)</code>일 때 폭 320px에서 글자 크기는?</summary><span class="ans">20px</span> — 4vw는 12.8px로 최소값 1.25rem(20px)보다 작아서 최소에 붙습니다.</details>
+    <details><summary>Q3. 이미지가 늦게 도착할 때 아래 글이 밀리는 것을 막는 가장 쉬운 방법은?</summary><span class="ans"><code>width</code>와 <code>height</code> 속성(또는 <code>aspect-ratio</code>)으로 자리를 미리 잡는다</span> — 브라우저가 그 비율의 공간을 먼저 확보해 줍니다.</details>
+  </div>
+  <div class="tip"><b>6장 미니 과제</b>기초 과정의 카드 목록 또는 이 장의 레이아웃에 다크 모드를 넣어 보세요. 조건: ① 모든 색을 CSS 변수로 모은다 ② 처음에는 <code>prefers-color-scheme</code>을 따르고 버튼으로 바꿀 수 있다 ③ 본문 폭을 <code>min(100% - 2rem, 70ch)</code>로 제한한다 ④ 창 폭을 320px까지 줄여도 가로 스크롤이 없는지 확인한다.</div>
+
+  <label class="done-check"><input type="checkbox" data-done="layout"> 6장 반응형 레이아웃 더 깊이 완료!</label>
+</section>
+
+<!-- =============================== 7. 접근성과 품질 =============================== -->
+<section class="part" id="quality" data-part="quality">
+  <h2>7. 접근성과 품질</h2>
+  <p class="lead">"화면에서 되면 됐다"에서 한 걸음 더 나아가, <b>키보드만 쓰는 사람, 화면 읽기 프로그램을 쓰는 사람, 밝은 야외에서 휴대폰을 보는 사람</b>도 쓸 수 있는지 확인합니다. 이 장의 규칙은 대부분 코드 몇 줄로 지킬 수 있고, 지키지 않으면 아예 못 쓰는 사람이 생깁니다. 마지막 절에서는 문제가 났을 때 개발자 도구에서 어디를 보는지 정리합니다.</p>
+
+  <h3 id="quality-landmarks"><span class="num">7-1</span>시맨틱 랜드마크와 제목 구조</h3>
+  <p>화면 읽기 프로그램 사용자는 페이지를 위에서 아래로 다 듣지 않고, <b>구역 목록</b>에서 "본문으로 바로 가기"를 고릅니다. 그 구역 목록이 바로 HTML의 시맨틱 태그입니다. 기초에서 배운 태그가 각각 이름 붙은 구역(<b>랜드마크</b>)이 됩니다.</p>
+
+  <figure class="figure">
+    <svg viewBox="0 0 460 216" width="460" role="img" aria-label="구역 이름. header는 banner, nav는 navigation, main은 main(페이지에 하나), aside는 complementary, footer는 contentinfo">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="10" width="440" height="34" rx="5"/>
+        <rect x="10" y="50" width="440" height="34" rx="5"/>
+        <rect x="316" y="90" width="134" height="76" rx="5"/>
+        <rect x="10" y="172" width="440" height="34" rx="5"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="10" y="90" width="300" height="76" rx="5"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">
+        <text x="20" y="32">&lt;header&gt;</text>
+        <text x="20" y="72">&lt;nav aria-label="주 메뉴"&gt;</text>
+        <text x="326" y="112">&lt;aside&gt;</text>
+        <text x="326" y="144">complementary</text>
+        <text x="20" y="194">&lt;footer&gt;</text>
+        <text x="440" y="32" text-anchor="end">banner</text>
+        <text x="440" y="72" text-anchor="end">navigation</text>
+        <text x="440" y="194" text-anchor="end">contentinfo</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" style="color:var(--accent-text)">
+        <text x="20" y="112">&lt;main&gt;  →  main</text>
+        <text x="20" y="132">&lt;h1&gt; 한 개</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" opacity="0.75">
+        <text x="20" y="152">페이지에 하나만</text>
+      </g>
+    </svg>
+    <figcaption>페이지의 구역 이름. 화면 읽기 프로그램은 오른쪽의 역할 이름으로 구역을 소개하고 건너뛸 수 있습니다.</figcaption>
+  </figure>
+
+  <div class="table-wrap"><table class="ref">
+    <tr><th>태그</th><th>역할</th><th>규칙</th></tr>
+    <tr><td><code>&lt;header&gt;</code>, <code>&lt;footer&gt;</code></td><td>페이지의 머리말과 꼬리말</td><td><code>&lt;article&gt;</code>·<code>&lt;aside&gt;</code>·<code>&lt;main&gt;</code>·<code>&lt;nav&gt;</code>·<code>&lt;section&gt;</code> 안이 아니고 같은 역할(<code>role="main"</code> 등)을 가진 조상 안도 아니면 페이지 랜드마크가 된다</td></tr>
+    <tr><td><code>&lt;nav&gt;</code></td><td>이동 메뉴</td><td>메뉴가 둘 이상이면 <code>aria-label="주 메뉴"</code>, <code>aria-label="하위 메뉴"</code>처럼 구별한다</td></tr>
+    <tr><td><code>&lt;main&gt;</code></td><td>페이지의 핵심 내용</td><td><b>페이지에 하나만</b></td></tr>
+    <tr><td><code>&lt;h1&gt;</code>~<code>&lt;h6&gt;</code></td><td>제목 단계</td><td><code>h1</code>은 한 개. <b>크기가 아니라 구조</b>로 고른다. <code>h2</code> 다음에 <code>h4</code>로 건너뛰지 않는다</td></tr>
+    <tr><td><code>&lt;button&gt;</code>, <code>&lt;a&gt;</code></td><td>행동 / 이동</td><td>눌러서 무엇이 바뀌면 <code>button</code>, 다른 주소로 가면 <code>a</code></td></tr>
+  </table></div>
+
+  <p>제목은 글씨를 키우려고 쓰는 도구가 아닙니다. 모양은 CSS로 정하고, 태그는 구조에 맞게 고르세요. 읽기 프로그램 사용자는 제목 목록으로 페이지를 훑습니다. 반복되는 메뉴가 길다면 첫 줄에 <b>건너뛰기 링크</b>(<code>&lt;a href="#content"&gt;본문으로 건너뛰기&lt;/a&gt;</code>)를 두어 키보드 사용자가 매 페이지마다 메뉴를 수십 번 Tab으로 지나지 않게 합니다. 이 링크는 평소에는 숨겨 두고 초점을 받을 때만 보이게 하는 것이 보통입니다.</p>
+
+  <h3 id="quality-keyboard"><span class="num">7-2</span>키보드 순서와 초점</h3>
+  <p>마우스 없이 <code>Tab</code>으로 이동하며 쓰는 사람이 많습니다. 포커스(초점)를 받는 요소는 링크, 버튼, 입력칸처럼 <b>원래 눌리는 태그</b>들이고, 이동 순서는 HTML에 쓴 순서입니다. 여기서 흔한 실수가 두 가지 있습니다.</p>
+
+  <div class="table-wrap"><table class="ref">
+    <tr><th>실수</th><th>결과</th><th>고치는 법</th></tr>
+    <tr><td><code>&lt;div onclick&gt;</code>을 버튼처럼 씀</td><td>Tab으로 닿지 않고 Enter/Space로 안 눌린다. 읽기 프로그램은 버튼이라고 알려 주지 않는다</td><td><code>&lt;button&gt;</code>을 쓴다. 모양은 CSS로 바꾼다</td></tr>
+    <tr><td><code>outline: none</code>으로 초점 표시를 지움</td><td>지금 어디에 있는지 알 수 없다</td><td>지우지 말고 <code>:focus-visible</code>에 눈에 띄는 모양을 준다</td></tr>
+    <tr><td><code>tabindex="3"</code>처럼 양수</td><td>이동 순서가 뒤죽박죽이 된다</td><td>쓰지 않는다. <code>0</code>(순서에 넣기)과 <code>-1</code>(코드로만 초점 주기)만 쓴다</td></tr>
+  </table></div>
+
+  <div class="demo" data-height="250" data-hint="먼저 마우스 없이 Tab 키만 눌러 보세요. 진짜 버튼에는 초점이 가고 Enter로 숫자가 오르지만, div 버튼에는 닿지 않습니다. 마지막 CSS 규칙의 outline을 none으로 바꿨을 때 초점이 보이는지도 확인해 보세요.">
+<textarea data-lang="html"><p><a class="skip" href="#content">본문으로 건너뛰기</a></p>
+<nav aria-label="주 메뉴"><a href="#content">스터디</a> · <a href="#content">행사</a></nav>
+<main id="content" tabindex="-1">
+  <div class="fake" id="fake">div 버튼: 0</div>
+  <p><button id="real">진짜 button: 0</button></p>
+</main></textarea>
+<textarea data-lang="css">.skip { position: absolute; left: -999px; }          /* 평소에는 화면 밖 */
+.skip:focus { position: static; background: #ffe58a; padding: 4px 8px; }   /* 초점을 받으면 나타남 */
+.fake { display: inline-block; margin: 8px 0; padding: 6px 10px; border: 1px solid #888; border-radius: 6px; cursor: pointer; }
+button { padding: 6px 10px; }
+:focus-visible { outline: 3px solid #2b59c3; outline-offset: 2px; }</textarea>
+<textarea data-lang="js">let fake = 0, real = 0;
+document.querySelector("#fake").addEventListener("click", (e) => { fake += 1; e.target.textContent = "div 버튼: " + fake; });
+document.querySelector("#real").addEventListener("click", (e) => { real += 1; e.target.textContent = "진짜 button: " + real; });</textarea>
+  </div>
+
+  <p>화면의 어떤 부분이 나타나거나 사라질 때(메뉴 열기, 오류 상자)는 <b>초점을 어디에 둘지</b>도 정해야 합니다. 앞 장에서 틀린 입력칸으로 <code>focus()</code>를 옮겼던 것이 그 예입니다. 키보드만 쓰는 사람이 눌렀던 버튼이 사라져서 초점이 문서 맨 위로 되돌아가는 일이 없도록, 항목을 지우면 다음 항목이나 목록 자체로 초점을 옮겨 줍니다.</p>
+
+  <h3 id="quality-contrast"><span class="num">7-3</span>색 대비와 색만으로 전달하지 않기</h3>
+  <p>글자색과 배경색의 밝기 차이를 <b>명암비</b>(contrast ratio)라고 합니다. WCAG라는 접근성 지침은 보통 글자에 <b>4.5 : 1 이상</b>, 큰 글자(약 24px 이상이거나 18.7px 이상의 굵은 글자)와 입력칸 테두리 같은 부품에 3 : 1 이상을 요구합니다. 계산은 각 색의 상대 밝기를 구하고 밝은 쪽 +0.05를 어두운 쪽 +0.05로 나누는 것입니다. 이 코드로 이 페이지 예제에서 쓴 색을 직접 재 봅니다.</p>
+
+<pre class="code"><span class="k">function</span> luminance(hex) {
+  <span class="k">const</span> channels = [<span class="s">1</span>, <span class="s">3</span>, <span class="s">5</span>].map((i) =&gt; parseInt(hex.slice(i, i + <span class="s">2</span>), <span class="s">16</span>) / <span class="s">255</span>);
+  <span class="k">const</span> [r, g, b] = channels.map((c) =&gt; (c &lt;= <span class="s">0.03928</span> ? c / <span class="s">12.92</span> : ((c + <span class="s">0.055</span>) / <span class="s">1.055</span>) ** <span class="s">2.4</span>));
+  <span class="k">return</span> <span class="s">0.2126</span> * r + <span class="s">0.7152</span> * g + <span class="s">0.0722</span> * b;
+}
+<span class="k">function</span> contrast(a, b) {
+  <span class="k">const</span> [light, dark] = [luminance(a), luminance(b)].sort((x, y) =&gt; y - x);
+  <span class="k">return</span> (light + <span class="s">0.05</span>) / (dark + <span class="s">0.05</span>);
+}
+
+<span class="k">const</span> pairs = [
+  [<span class="s">"본문 글자"</span>, <span class="s">"#1b1b1b"</span>, <span class="s">"#ffffff"</span>],
+  [<span class="s">"연한 회색 안내문"</span>, <span class="s">"#999999"</span>, <span class="s">"#ffffff"</span>],
+  [<span class="s">"회색 안내문(조금 진하게)"</span>, <span class="s">"#767676"</span>, <span class="s">"#ffffff"</span>],
+  [<span class="s">"오류 빨강"</span>, <span class="s">"#b3261e"</span>, <span class="s">"#ffffff"</span>],
+  [<span class="s">"링크 파랑"</span>, <span class="s">"#2b59c3"</span>, <span class="s">"#ffffff"</span>],
+  [<span class="s">"파란 버튼의 흰 글자"</span>, <span class="s">"#ffffff"</span>, <span class="s">"#2b59c3"</span>],
+  [<span class="s">"다크 모드 글자"</span>, <span class="s">"#ececec"</span>, <span class="s">"#15171c"</span>],
+];
+<span class="k">for</span> (<span class="k">const</span> [name, fg, bg] <span class="k">of</span> pairs) {
+  <span class="k">const</span> ratio = contrast(fg, bg);
+  console.log(<span class="s">`${name}: ${ratio.toFixed(2)} : 1  ${ratio &gt;= 4.5 ? "통과" : "미달"}`</span>);
+}</pre>
+<pre class="output">본문 글자: 17.22 : 1  통과
+연한 회색 안내문: 2.85 : 1  미달
+회색 안내문(조금 진하게): 4.54 : 1  통과
+오류 빨강: 6.54 : 1  통과
+링크 파랑: 6.33 : 1  통과
+파란 버튼의 흰 글자: 6.33 : 1  통과
+다크 모드 글자: 15.18 : 1  통과</pre>
+
+  <p>흔한 실수는 안내문을 "연한 회색"으로 예쁘게 만드는 것입니다. 위 결과의 <code>#999999</code>는 흰 배경에서 기준에 한참 모자랍니다. 색을 고를 때는 명암비 검사 도구로 숫자를 확인하고, <b>다크 모드 색도 따로 검사</b>하세요. 또 하나, <b>색만으로 뜻을 전하지 마세요</b>. "빨간 글씨는 오류, 초록 글씨는 성공"이라면 색을 구분하기 어려운 사람은 알 수 없습니다. 3장과 4장에서처럼 "오류:" 같은 글자, 아이콘 모양, 밑줄을 함께 씁니다.</p>
+
+  <h3 id="quality-motion"><span class="num">7-4</span>움직임을 줄이고 싶은 사람</h3>
+  <p>화면이 크게 움직이거나 빙글 도는 효과는 어지럼증을 느끼는 사람에게 실제 불편을 줍니다. 운영체제에 "동작 줄이기" 설정을 켠 사람은 CSS가 이를 알 수 있습니다. 규칙은 <b>필수가 아닌 움직임은 끄는 것</b>입니다.</p>
+
+<pre class="code" data-run="false"><span class="k">.banner</span> { <span class="p">animation</span>: <span class="s">slide-in 600ms ease-out</span>; }
+
+<span class="k">@media (prefers-reduced-motion: reduce)</span> {
+<span class="k">  .banner</span> { <span class="p">animation</span>: <span class="s">none</span>; }            <span class="c">/* 움직임을 없애고 바로 보여 준다 */</span>
+<span class="k">  html</span> { <span class="p">scroll-behavior</span>: <span class="s">auto</span>; }
+}</pre>
+  <div class="warn"><b>번쩍이는 화면</b>1초에 3번 넘게 번쩍이는 화면은 일부 사람에게 발작을 일으킬 수 있습니다. 쓰지 마세요. 자동으로 계속 움직이는 영상이나 슬라이드는 멈춤 버튼을 달아야 합니다.</div>
+
+  <h3 id="quality-debug"><span class="num">7-5</span>개발자 도구로 문제 찾기</h3>
+  <p>기초에서 F12의 탭들을 소개했습니다. 중급에서는 <b>증상에서 거꾸로 도구를 고르는</b> 연습을 합니다. 아래 표는 이 과정에서 만난 문제를 어디서 확인하는지 정리한 것입니다.</p>
+
+  <div class="table-wrap"><table class="ref">
+    <tr><th>증상</th><th>먼저 볼 곳</th><th>확인할 것</th></tr>
+    <tr><td>목록이 안 나온다</td><td>Network → 해당 요청</td><td>상태 코드(404, 500), 응답(Response) 탭의 내용이 JSON이 맞는지</td></tr>
+    <tr><td>요청은 갔는데 화면이 안 바뀐다</td><td>Console</td><td>빨간 오류. 응답이 4xx인데 <code>response.ok</code>를 확인하지 않았는지도 코드에서 본다</td></tr>
+    <tr><td>느리다</td><td>Network의 막대 그래프(Waterfall)</td><td>오래 걸리는 요청, 큰 이미지. 속도 제한을 <code>Slow 4G</code>로 두고 확인</td></tr>
+    <tr><td>값이 이상하다</td><td>Sources에서 줄 번호를 눌러 중단점(breakpoint)</td><td>멈춘 시점의 변수 값. <code>console.log</code>보다 정확하다</td></tr>
+    <tr><td>스타일이 안 먹는다</td><td>Elements의 Styles</td><td>취소선이 그어진 규칙, 실제로 적용된 값(Computed)</td></tr>
+    <tr><td>접근성이 걱정된다</td><td>Elements의 접근성 정보, Lighthouse</td><td>입력칸 이름 누락, 명암비 미달, 이미지 <code>alt</code> 누락</td></tr>
+  </table></div>
+
+  <figure class="figure">
+    <svg viewBox="0 0 460 162" width="460" role="img" aria-label="Network 탭 예시. index.html 200, app.js 200, api/studies 500(강조), banner.jpg 200이며 banner.jpg의 막대가 가장 길어 가장 느림">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="6" y="6" width="448" height="148" rx="8"/>
+        <rect x="6" y="6" width="448" height="26" rx="8" fill="currentColor" fill-opacity="0.1"/>
+        <line x1="6" y1="62" x2="454" y2="62" stroke-opacity="0.5"/>
+        <rect x="222" y="72" width="22" height="12" rx="2" fill="currentColor" fill-opacity="0.25"/>
+        <rect x="240" y="92" width="36" height="12" rx="2" fill="currentColor" fill-opacity="0.25"/>
+        <rect x="278" y="132" width="164" height="12" rx="2" fill="currentColor" fill-opacity="0.25"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="10" y="108" width="440" height="20" rx="3" fill="currentColor" fill-opacity="0.12"/>
+        <rect x="278" y="112" width="60" height="12" rx="2" fill="currentColor" fill-opacity="0.35"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13">
+        <text x="230" y="24" text-anchor="middle" opacity="0.75">예시 그림 · Network</text>
+        <text x="16" y="52" font-weight="700">Name</text>
+        <text x="156" y="52" font-weight="700">Status</text>
+        <text x="222" y="52" font-weight="700">Waterfall</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">
+        <text x="16" y="82">index.html</text>
+        <text x="156" y="82">200</text>
+        <text x="16" y="102">app.js</text>
+        <text x="156" y="102">200</text>
+        <text x="16" y="142">banner.jpg</text>
+        <text x="156" y="142">200</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" style="color:var(--accent-text)">
+        <text x="16" y="122">api/studies</text>
+        <text x="156" y="122">500</text>
+      </g>
+    </svg>
+    <figcaption>예시 그림입니다. 개발자 도구의 Network 탭을 단순화해서 그렸고, 열 이름과 모양은 브라우저마다 다릅니다. 숫자와 막대 길이는 실제 측정값이 아닙니다.</figcaption>
+  </figure>
+
+  <p>오류가 나면 코드에 <code>console.log</code>를 흩뿌리기 전에 <b>첫 빨간 오류의 파일과 줄 번호</b>부터 클릭하세요. 값을 한눈에 비교하고 싶을 때는 <code>console.table(배열)</code>이 목록을 표로 보여 줍니다. 그리고 <code>Network</code> 탭의 <code>Preserve log</code>를 켜 두면 폼 제출로 페이지가 바뀌어도 방금 요청이 지워지지 않습니다.</p>
+
+  <div class="quiz">
+    <h4>확인 문제</h4>
+    <details><summary>Q1. <code>&lt;div class="btn" onclick="..."&gt;</code>을 눌러서 동작하게 만들었습니다. 접근성 문제는 무엇일까요?</summary><span class="ans">Tab으로 닿지 않고 Enter/Space로 안 눌리며 버튼이라는 의미가 없다</span> — <code>&lt;button&gt;</code>을 쓰면 키보드 동작과 의미가 기본으로 들어옵니다.</details>
+    <details><summary>Q2. 흰 배경에 <code>#999999</code> 안내 글씨를 썼더니 명암비가 기준(4.5 : 1)에 모자랍니다. 어떻게 할까요?</summary><span class="ans">더 진한 색(예: <code>#767676</code>보다 어두운 색)으로 바꾼다</span> — 글자 색을 어둡게 해서 명암비를 올립니다. 숫자는 검사 도구나 계산으로 확인합니다.</details>
+    <details><summary>Q3. 요청이 500을 받았는데 화면은 "불러오는 중"에서 멈춰 있습니다. 가장 먼저 확인할 곳은?</summary><span class="ans">Network 탭에서 그 요청의 상태 코드와 응답, 그리고 Console의 오류</span> — <code>response.ok</code>를 확인하지 않아 오류 상태로 가지 못했는지 코드에서 봅니다.</details>
+  </div>
+  <div class="tip"><b>7장 미니 과제</b>지난 장에서 만든 신청서(또는 출석 체크판)를 <b>키보드만으로</b> 끝까지 사용해 보세요. 조건: ① Tab 순서가 화면 순서와 같다 ② 모든 눌리는 것에 초점 표시가 보인다 ③ 오류 글의 명암비를 위 <code>contrast</code> 코드로 재서 4.5 : 1 이상이다 ④ Lighthouse의 접근성 점수에서 지적된 항목 하나를 고친다.</div>
+
+  <label class="done-check"><input type="checkbox" data-done="quality"> 7장 접근성과 품질 완료!</label>
+</section>
+
+<!-- =============================== 8. 작은 프로젝트: 스터디 신청 게시판 =============================== -->
+<section class="part" id="capstone" data-part="capstone">
+  <h2>8. 작은 프로젝트: 스터디 신청 게시판</h2>
+  <p class="lead">지금까지 배운 것을 한 페이지에 모읍니다. 서버에서 스터디 목록을 받아 보여 주고, 검색하고, 신청서를 검사해서 보내고, 오류와 마감을 안내하는 <b>스터디 신청 게시판</b>입니다. 새로운 문법은 없습니다. 앞 장의 조각을 어떻게 이어 붙이는지를 봅니다.</p>
+
+  <h3 id="capstone-plan"><span class="num">8-1</span>만들 것과 설계</h3>
+  <p>코드를 쓰기 전에 <b>무엇을 만들고, 값이 어디를 흐르는지</b>를 정합니다.</p>
+
+  <p>요구사항은 여섯 줄입니다. ① 서버(가짜)에서 스터디 목록을 받아 카드로 보여 주고 불러오는 중, 오류(다시 시도), 비어 있음을 구분한다(3장). ② 이름으로 검색하고, 입력이 빠르게 바뀌어도 화면이 어긋나지 않는다(3, 5장). ③ 신청서(이름, 학번, 스터디)를 검사해 틀린 칸을 알리고 제출 중에는 버튼을 잠근다(4장). ④ 서버도 다시 검사해 <code>400</code>(입력 오류), <code>409</code>(중복, 마감)를 돌려주고 화면이 구분해 안내한다(3, 4장). ⑤ 상태는 <code>state</code> 한곳에 두고 <code>render()</code>가 그리며, 사용자 글은 <code>textContent</code>로만 넣는다(5장). ⑥ 좁은 화면, 다크 모드, 키보드 사용을 지원한다(6, 7장).</p>
+
+  <figure class="figure">
+    <svg viewBox="0 0 460 224" width="460" role="img" aria-label="데이터 흐름. 사용자 조작이 state를 바꾸고 render가 화면을 그림. state는 requestJson으로 요청과 응답을 주고받고, 가짜 서버는 validate를 다시 실행함">
+      <defs><marker id="web-intermediate-arrow-7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="12" width="230" height="44" rx="6"/>
+        <rect x="10" y="166" width="230" height="44" rx="6"/>
+        <rect x="290" y="12" width="160" height="44" rx="6" stroke-opacity="0.7"/>
+        <rect x="290" y="88" width="160" height="44" rx="6"/>
+        <line x1="125" y1="58" x2="125" y2="86" marker-end="url(#web-intermediate-arrow-7)"/>
+        <line x1="125" y1="134" x2="125" y2="164" marker-end="url(#web-intermediate-arrow-7)"/>
+        <line x1="242" y1="102" x2="288" y2="102" marker-end="url(#web-intermediate-arrow-7)"/>
+        <line x1="288" y1="120" x2="242" y2="120" marker-end="url(#web-intermediate-arrow-7)"/>
+        <line x1="370" y1="86" x2="370" y2="58" marker-start="url(#web-intermediate-arrow-7)" marker-end="url(#web-intermediate-arrow-7)"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="10" y="88" width="230" height="46" rx="6"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle">
+        <text x="125" y="32">사용자 조작</text>
+        <text x="125" y="50" opacity="0.75">검색 · 신청 · 다시 시도</text>
+        <text x="125" y="186" font-family="ui-monospace,Menlo,Consolas,monospace">render()</text>
+        <text x="125" y="204" opacity="0.75">state로 DOM을 다시 그림</text>
+        <text x="370" y="32">가짜 서버</text>
+        <text x="370" y="50" opacity="0.75">validate()를 다시 실행</text>
+        <text x="370" y="108" font-family="ui-monospace,Menlo,Consolas,monospace">requestJson()</text>
+        <text x="370" y="126" opacity="0.75">fetch를 감싼 함수</text>
+        <text x="265" y="94" opacity="0.75">요청</text>
+        <text x="265" y="136" opacity="0.75">응답</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" style="color:var(--accent-text)">
+        <text x="125" y="108" font-family="ui-monospace,Menlo,Consolas,monospace">state</text>
+        <text x="125" y="126" font-family="ui-monospace,Menlo,Consolas,monospace">status, studies, errors</text>
+      </g>
+    </svg>
+    <figcaption>데이터의 흐름. 목록과 안내의 상태 변화는 <code>state</code>를 거쳐 <code>render()</code>에 반영합니다. 폼 입력값과 초점은 DOM에서 직접 다룹니다. 서버(가짜)는 신청서를 받으면 <code>validate()</code>를 다시 실행합니다.</figcaption>
+  </figure>
+
+  <p>코드는 이 그림 순서로 위에서 아래로 다섯 덩어리입니다. ① 가짜 서버(<code>fakeFetch</code>, 실제 서비스에서는 백엔드) ② <code>validate</code>(화면과 서버가 같은 규칙) ③ <code>requestJson</code>(<code>fetch</code>를 감싼 함수) ④ <code>state</code>와 <code>loadStudies</code>(서버에서 불러와 상태를 바꾸고, 최신 요청이 아닌 응답은 버림) ⑤ <code>render</code>와 이벤트(상태로 화면을 그림).</p>
+
+  <h3 id="capstone-code"><span class="num">8-2</span>완성 코드</h3>
+  <p>아래 상자에 전체가 들어 있습니다. 먼저 <b>실행해서 써 보고</b>, 그다음 코드를 위에서부터 읽으세요. "다음 불러오기를 실패시키기" 버튼으로 오류 화면을 볼 수 있고, 학번 <code>2026000001</code>로 신청하면 <code>409</code>(이미 신청)를 확인할 수 있습니다. 이 상자의 가짜 서버는 새로고침하면 처음 상태로 돌아갑니다.</p>
+
+  <div class="demo" data-height="640" data-hint="신청해 보고, 일부러 틀려 보세요. 빈 칸 제출, 학번 9자리, 이미 신청한 학번(2026000001), 정원이 찬 스터디(알고리즘 스터디)를 모두 시도해 보세요. Tab 키만으로도 끝까지 되는지 확인하세요. 코드를 고쳐 보며 읽을 때는 맨 아래 loadStudies(); 줄이 시작점입니다.">
+<textarea data-lang="html"><div class="app">
+  <h1>스터디 신청 게시판</h1>
+
+  <section aria-labelledby="list-title">
+    <h2 id="list-title">모집 중인 스터디</h2>
+    <p>
+      <label for="q">스터디 검색</label>
+      <input id="q" type="search" autocomplete="off">
+    </p>
+    <div id="board" class="board"></div>
+    <p><button id="fail" type="button">다음 불러오기를 실패시키기 (시험용)</button></p>
+  </section>
+
+  <section aria-labelledby="form-title">
+    <h2 id="form-title">신청하기</h2>
+    <form id="apply" novalidate>
+      <div class="field">
+        <label for="name">이름</label>
+        <input id="name" name="name" autocomplete="name" aria-describedby="name-error">
+        <p class="error" id="name-error"></p>
+      </div>
+      <div class="field">
+        <label for="studentId">학번</label>
+        <input id="studentId" name="studentId" inputmode="numeric" autocomplete="off" aria-describedby="studentId-hint studentId-error">
+        <p class="hint" id="studentId-hint">숫자 10자리</p>
+        <p class="error" id="studentId-error"></p>
+      </div>
+      <div class="field">
+        <label for="studyId">스터디</label>
+        <select id="studyId" name="studyId" aria-describedby="studyId-error"></select>
+        <p class="error" id="studyId-error"></p>
+      </div>
+      <button id="send" type="submit">신청</button>
+      <p id="message" role="status"></p>
+    </form>
+  </section>
+</div></textarea>
+<textarea data-lang="css">:root { color-scheme: light dark; --bg: #ffffff; --text: #1b1b1b; --muted: #555555; --card: #f1f3f7; --line: #b8bcc6; --accent: #2b59c3; --error: #b3261e; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #15171c; --text: #ececec; --muted: #b4b8c2; --card: #23262d; --line: #4a4f5b; --accent: #8fb0ff; --error: #ff8a80; }
+}
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+.app { width: min(100% - 2rem, 44rem); margin-inline: auto; padding-block: 1rem; }
+h1 { font-size: clamp(1.25rem, 4vw, 1.75rem); }
+.board { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.card h3 { margin: 0 0 4px; font-size: clamp(1rem, 0.9rem + 1vw, 1.2rem); }
+label { display: block; font-weight: 600; }
+input, select, button { font: inherit; padding: 6px 10px; min-height: 40px; max-width: 100%; }
+.field { margin-bottom: 12px; }
+.hint { color: var(--muted); margin: 4px 0 0; font-size: 0.9rem; }
+.error { color: var(--error); margin: 4px 0 0; font-size: 0.9rem; }
+.error:empty { display: none; }
+[aria-invalid="true"] { border: 2px solid var(--error); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .card { transition: transform 0.15s; }
+  .card:hover { transform: translateY(-2px); }
+}</textarea>
+<textarea data-lang="js">// ===== 1. 가짜 서버: 실제 서비스에서는 이 부분이 백엔드입니다 =====
+const SEED = '[{"id":1,"title":"웹 중급","capacity":3,"applicants":["2026000001"]},'
+  + '{"id":2,"title":"알고리즘 스터디","capacity":2,"applicants":["2026000002","2026000003"]},'
+  + '{"id":3,"title":"보안 입문","capacity":10,"applicants":[]}]';
+const db = { studies: JSON.parse(SEED) };
+let failNext = false;
+
+const countChars = (text) => [...text].length;
+function validate(data) {                       // 화면과 서버가 같은 규칙을 쓴다. 서버는 항상 다시 부른다
+  const errors = {};
+  const name = typeof data?.name === "string" ? data.name.trim() : "";
+  if (countChars(name) < 2 || countChars(name) > 10) errors.name = "이름은 2자 이상 10자 이하로 입력해 주세요";
+  if (typeof data?.studentId !== "string" || !/^[0-9]{10}$/.test(data.studentId)) errors.studentId = "학번은 숫자 10자리입니다";
+  if (typeof data?.studyId !== "string" || !/^[0-9]+$/.test(data.studyId)) errors.studyId = "스터디를 선택해 주세요";
+  return errors;
+}
+
+function respond(status, data) {                // 0.4초 뒤에 진짜 Response를 돌려준다
+  return new Promise((resolve) => setTimeout(() => resolve(
+    new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } })
+  ), 400));
+}
+function fakeFetch(url, options = {}) {
+  const method = options.method ?? "GET";
+  if (url === "/api/studies" &amp;&amp; method === "GET") {
+    if (failNext) { failNext = false; return respond(500, { message: "서버에 문제가 생겼습니다" }); }
+    return respond(200, db.studies.map((s) => ({ id: s.id, title: s.title, capacity: s.capacity, applied: s.applicants.length })));
+  }
+  if (url === "/api/applications" &amp;&amp; method === "POST") {
+    const body = JSON.parse(options.body);
+    const errors = validate(body);
+    if (Object.keys(errors).length > 0) return respond(400, { message: "입력을 확인해 주세요", errors });
+    const study = db.studies.find((s) => s.id === Number(body.studyId));
+    if (!study) return respond(404, { message: "없는 스터디입니다" });
+    if (study.applicants.includes(body.studentId)) return respond(409, { message: "이미 신청한 학번입니다" });
+    if (study.applicants.length >= study.capacity) return respond(409, { message: "정원이 찼습니다" });
+    study.applicants.push(body.studentId);
+    return respond(201, { message: "접수되었습니다" });
+  }
+  return respond(404, { message: "없는 주소입니다" });
+}
+
+// ===== 2. fetch를 감싼 함수 (3장) =====
+async function requestJson(url, { method = "GET", body } = {}) {
+  const response = await fakeFetch(url, {       // 실제 서비스에서는 fetch(url, ...)
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!response.ok) throw Object.assign(new Error(data.message), { status: response.status, errors: data.errors });
+  return data;
+}
+
+// ===== 3. 상태 (5장): 목록과 안내 상태를 보관한다 =====
+const state = { status: "loading", studies: [], message: "", query: "", errors: {}, notice: "", sending: false };
+
+let latest = 0;                                 // 오래된 응답을 버리기 위한 번호표 (3장)
+async function loadStudies(showLoading = true) {
+  const ticket = ++latest;
+  if (showLoading) { state.status = "loading"; render(); }
+  try {
+    const studies = await requestJson("/api/studies");
+    if (ticket !== latest) return;
+    state.studies = studies;
+    state.status = "ready";
+  } catch (err) {
+    if (ticket !== latest) return;
+    state.status = "error";
+    state.message = err.message;
+  }
+  render();
+}
+
+// ===== 4. 화면 (5장): 상태로 그린다. 글은 항상 textContent =====
+const board = document.querySelector("#board");
+const form = document.querySelector("#apply");
+const studySelect = document.querySelector("#studyId");
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function renderBoard() {
+  board.replaceChildren();
+  if (state.status === "loading") { board.textContent = "불러오는 중..."; return; }
+  if (state.status === "error") {
+    const retry = el("button", null, "다시 시도");
+    retry.type = "button";
+    retry.addEventListener("click", () => loadStudies());
+    board.append(el("p", "error", "불러오지 못했습니다: " + state.message), retry);
+    return;
+  }
+  const query = state.query.trim().toLowerCase();
+  const shown = state.studies.filter((s) => s.title.toLowerCase().includes(query));
+  if (shown.length === 0) { board.textContent = "조건에 맞는 스터디가 없습니다."; return; }
+  for (const study of shown) {
+    const full = study.applied >= study.capacity;
+    const pick = el("button", null, full ? "마감" : "이 스터디 신청");
+    pick.type = "button";
+    pick.disabled = full;
+    pick.dataset.id = study.id;
+    const card = el("article", "card");
+    card.append(el("h3", null, study.title), el("p", null, `신청 ${study.applied} / 정원 ${study.capacity}`), pick);
+    board.append(card);
+  }
+}
+
+function renderForm() {
+  const keep = studySelect.value;
+  studySelect.replaceChildren(new Option("선택하세요", ""));
+  for (const s of state.studies) {
+    const option = new Option(s.title + (s.applied >= s.capacity ? " (마감)" : ""), s.id);
+    option.disabled = s.applied >= s.capacity;
+    studySelect.add(option);
+  }
+  studySelect.value = keep;
+  for (const field of ["name", "studentId", "studyId"]) {
+    document.querySelector("#" + field + "-error").textContent = state.errors[field] ?? "";
+    if (state.errors[field]) form.elements[field].setAttribute("aria-invalid", "true");
+    else form.elements[field].removeAttribute("aria-invalid");
+  }
+  const send = document.querySelector("#send");
+  send.disabled = state.sending;
+  send.textContent = state.sending ? "보내는 중..." : "신청";
+  document.querySelector("#message").textContent = state.notice;
+}
+
+function render() { renderBoard(); renderForm(); }
+
+// ===== 5. 이벤트: 상태와 폼 입력을 다룬다 =====
+document.querySelector("#q").addEventListener("input", (event) => { state.query = event.target.value; render(); });
+document.querySelector("#fail").addEventListener("click", () => { failNext = true; loadStudies(); });
+
+board.addEventListener("click", (event) => {   // 이벤트 위임
+  const button = event.target.closest("button[data-id]");
+  if (!button) return;
+  studySelect.value = button.dataset.id;
+  form.elements.name.focus();
+});
+
+form.addEventListener("input", (event) => {    // 고치기 시작하면 그 칸의 오류를 지운다
+  delete state.errors[event.target.name];
+  render();
+});
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (state.sending) return;
+  const data = Object.fromEntries(new FormData(form));
+  state.errors = validate(data);
+  state.notice = "";
+  if (Object.keys(state.errors).length > 0) {
+    render();
+    form.elements[Object.keys(state.errors)[0]].focus();   // 첫 틀린 칸으로 초점
+    return;
+  }
+  state.sending = true;
+  render();
+  try {
+    await requestJson("/api/applications", { method: "POST", body: data });
+    state.notice = `${data.name.trim()}님, 신청이 접수되었습니다.`;
+    form.reset();
+    await loadStudies(false);                   // 서버의 최신 인원으로 다시 불러온다
+  } catch (err) {
+    if (err.errors) state.errors = err.errors;  // 400: 서버가 알려 준 칸별 오류
+    else state.notice = err.message;            // 409, 404: 전체 안내
+  } finally {
+    state.sending = false;
+    render();
+    const first = Object.keys(state.errors)[0];
+    if (first) form.elements[first].focus();
+  }
+});
+
+loadStudies();</textarea>
+  </div>
+
+  <div class="tip"><b>코드를 읽는 순서</b>① 맨 아래 <code>loadStudies()</code>가 시작점입니다. ② <code>state.status</code>가 <code>loading</code> → <code>ready</code>로 가면서 <code>render()</code>가 불립니다. ③ <code>render</code>는 상태와 폼의 현재 선택값을 읽어 화면을 그립니다. ④ 검색 입력은 <code>state</code>를 바꾸고, 폼 입력과 초점은 DOM에서 직접 다룹니다. 이 네 걸음이 이해되면 React 같은 도구가 무엇을 자동화해 주는지 보입니다.</div>
+
+  <h3 id="capstone-check"><span class="num">8-3</span>점검표와 확장 과제</h3>
+  <p>동작한다고 끝이 아닙니다. 아래를 하나씩 실제로 해 보세요. 3분이면 됩니다. 각 항목은 "되는지 직접 확인"이 기준입니다.</p>
+
+  <div class="table-wrap"><table class="ref">
+    <tr><th>확인</th><th>방법</th></tr>
+    <tr><td>목록 오류와 다시 시도</td><td>"실패시키기" 버튼을 누르고 다시 시도를 눌러 목록이 돌아오는지</td></tr>
+    <tr><td>검증과 초점</td><td>빈 칸으로 신청해서 첫 틀린 칸에 초점이 가고, 오류 글이 보이고, 고치면 지워지는지</td></tr>
+    <tr><td>서버 오류 안내</td><td>학번 <code>2026000001</code>(중복)과 정원이 찬 스터디가 각각 다른 문구로 안내되는지</td></tr>
+    <tr><td>중복 제출</td><td>신청을 연타해서 한 번만 접수되는지(버튼 잠금)</td></tr>
+    <tr><td>키보드</td><td>마우스 없이 검색, 신청 카드 선택, 제출까지 되고 초점 표시가 보이는지</td></tr>
+    <tr><td>좁은 화면</td><td>창 폭을 320px까지 줄여 가로 스크롤이 없는지, 카드가 한 열이 되는지</td></tr>
+    <tr><td>다크 모드</td><td>운영체제 다크 모드에서 글자와 오류 글이 잘 읽히는지</td></tr>
+    <tr><td>보안</td><td>이름 칸에 <code>&lt;b&gt;굵게&lt;/b&gt;</code>를 입력해도 글자 그대로 보이는지(<code>textContent</code>)</td></tr>
+  </table></div>
+
+  <p>마지막 행의 확인은 이 앱에서 직접 하세요. 이 앱은 사용자가 입력한 글을 <code>innerHTML</code>로 넣는 곳이 없습니다. 만약 <code>innerHTML = "&lt;p&gt;" + 이름 + "&lt;/p&gt;"</code>처럼 썼다면 글자 속의 태그가 실제 요소가 되어, 악의적인 글이 페이지 안에서 코드를 실행할 수 있습니다. 이 위험의 원리와 방어는 보안 과정에서 자세히 배웁니다. 지금은 <b>사용자 글은 <code>textContent</code></b>만 기억하세요.</p>
+
+  <div class="tip"><b>확장 과제</b>① 신청한 학번을 가린 채("2026****56") 보여 주는 "신청 현황" 줄 만들기 ② 마지막 검색어를 <code>localStorage</code>에 안전하게 저장(5장의 <code>loadState</code>) ③ 스터디에 마감일을 더하고 지난 스터디는 <code>&lt;time datetime&gt;</code>으로 표시 ④ 신청 취소(<code>DELETE</code>) 기능과 <code>204</code> 응답 처리 ⑤ <code>validate</code>를 Node로 따로 테스트하는 파일 만들기.</div>
+
+  <h3 id="capstone-next"><span class="num">8-4</span>다음에 볼 것</h3>
+  <p>여기까지 오면 "화면 + 서버와의 대화 + 상태 + 품질"이라는 웹 프론트엔드의 뼈대를 모두 한 번씩 만들어 본 것입니다. 이 다음 길은 크게 세 갈래입니다. 설명은 한 단락뿐이고, 자세한 실습은 각 주제의 스터디에서 이어 가세요.</p>
+
+  <p><b>프레임워크.</b> React, Vue, Svelte 같은 도구는 이 장에서 손으로 한 일, 즉 "상태가 바뀌면 <code>render</code>가 알아서 필요한 부분만 다시 그린다"를 대신해 주고, 화면을 <code>컴포넌트</code>라는 부품으로 나눠 재사용하게 합니다. 지금처럼 상태와 render를 직접 만들어 본 사람은 프레임워크의 <code>useState</code> 같은 것이 무엇을 하는지 바로 이해합니다. 함께 쓰는 TypeScript는 값의 모양을 코드에서 검사해서 4장의 <code>validate</code>나 <code>requestJson</code> 같은 곳의 실수를 일찍 잡아 줍니다.</p>
+
+  <p><b>백엔드.</b> 가짜 서버가 하던 일은 진짜 서버에서 이렇게 이루어집니다. 요청을 받고, 값을 검사하고, 데이터베이스에 저장하고, 로그인한 사람인지 확인하고, 응답을 돌려줍니다. Java, Python, Node 어느 것으로도 만들 수 있고, 이 동아리의 Java, SQL 스터디가 그 입구입니다. 이 장의 <code>400</code>, <code>409</code>를 서버에서 직접 만들어 보면 상태 코드의 의미가 훨씬 또렷해집니다.</p>
+
+  <p><b>배포와 운영.</b> HTML, CSS, JS 파일만으로 된 페이지는 GitHub Pages 같은 정적 호스팅에 올릴 수 있습니다. 서버가 필요하면 서버 컴퓨터나 클라우드를 빌려 올립니다. 이때 알아야 할 것은 HTTPS(주소가 <code>https://</code>인 것), 환경별 설정, 그리고 <b>비밀번호와 API 키를 저장소에 올리지 않는 것</b>입니다. 파일이 많아지면 Vite 같은 빌드 도구가 합쳐 주고, 코드를 고칠 때마다 자동으로 확인하는 테스트와 자동 배포를 붙이면 안심하고 고칠 수 있습니다.</p>
+
+  <div class="quiz">
+    <h4>확인 문제</h4>
+    <details><summary>Q1. <code>render()</code>가 상태를 읽어 화면을 그리는데, 신청 성공 뒤 목록의 신청 인원이 그대로입니다. 어디를 확인할까요?</summary><span class="ans">성공 뒤 서버에서 목록을 다시 불러와 <code>state.studies</code>를 바꾸는지</span> — 화면은 상태의 결과일 뿐이므로 상태를 갱신하지 않으면 그림도 바뀌지 않습니다.</details>
+    <details><summary>Q2. 같은 학번으로 두 번 신청하면 서버가 어떤 응답을 돌려주고, 화면은 어떻게 해야 할까요?</summary><span class="ans"><code>409</code>와 "이미 신청한 학번입니다" 같은 구체적인 문구를 보여 준다</span> — 중복은 서버만 알 수 있어서 화면의 검사로는 막을 수 없습니다. 서버가 알려 준 이유를 사용자에게 전달합니다.</details>
+    <details><summary>Q3. 이 게시판에서 사용자 글이 안전한 가장 큰 이유는?</summary><span class="ans">글을 <code>textContent</code>로만 화면에 넣기 때문이다</span> — <code>innerHTML</code>로 넣으면 글 속의 태그가 실제 요소가 되어 실행될 수 있습니다.</details>
+  </div>
+  <div class="tip"><b>8장 미니 과제</b>위 코드에 <b>신청 취소</b>를 더해 보세요. 조건: ① 신청이 접수되면 화면에 "신청 취소" 버튼이 나타난다 ② 가짜 서버에 <code>DELETE /api/applications</code>를 만들고 <code>204</code>를 돌려준다(본문이 없으니 <code>response.json()</code>을 부르면 안 된다) ③ 취소 뒤 목록을 다시 불러 신청 인원이 줄어드는지 확인한다 ④ 취소 중에도 버튼을 잠근다.</div>
+
+  <label class="done-check"><input type="checkbox" data-done="capstone"> 8장 작은 프로젝트: 스터디 신청 게시판 완료!</label>
+
+  <footer>COM's 웹 중급 스터디 · 광운대학교 중앙 컴퓨터 학술동아리 COM's</footer>
+</section>
+
+
+</div>

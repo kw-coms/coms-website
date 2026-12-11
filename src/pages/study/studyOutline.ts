@@ -26,6 +26,40 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
       "title": "5. 막힐 때 · 다음 단계"
     }
   ],
+  "web-intermediate": [
+    {
+      "id": "review",
+      "title": "1. 자바스크립트 다시 보기"
+    },
+    {
+      "id": "async",
+      "title": "2. 비동기 실행 제대로 이해하기"
+    },
+    {
+      "id": "server",
+      "title": "3. 서버와 대화하기"
+    },
+    {
+      "id": "forms",
+      "title": "4. 폼과 입력 검증"
+    },
+    {
+      "id": "state",
+      "title": "5. 상태와 화면"
+    },
+    {
+      "id": "layout",
+      "title": "6. 반응형 레이아웃 더 깊이"
+    },
+    {
+      "id": "quality",
+      "title": "7. 접근성과 품질"
+    },
+    {
+      "id": "capstone",
+      "title": "8. 작은 프로젝트: 스터디 신청 게시판"
+    }
+  ],
   "arduino": [
     {
       "id": "start",
@@ -108,6 +142,40 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
     {
       "id": "next",
       "title": "10. 막힐 때 · 다음 단계"
+    }
+  ],
+  "c-intermediate": [
+    {
+      "id": "ptrmore",
+      "title": "1. 포인터 다시 보기"
+    },
+    {
+      "id": "heap",
+      "title": "2. 동적 메모리"
+    },
+    {
+      "id": "safestr",
+      "title": "3. 문자열 안전하게"
+    },
+    {
+      "id": "design",
+      "title": "4. 구조체와 자료 설계"
+    },
+    {
+      "id": "modules",
+      "title": "5. 여러 파일로 나누기"
+    },
+    {
+      "id": "fileio",
+      "title": "6. 파일 입출력"
+    },
+    {
+      "id": "ds",
+      "title": "7. 자료구조 직접 만들기"
+    },
+    {
+      "id": "capstone",
+      "title": "8. 작은 프로젝트: 출석 기록 관리"
     }
   ],
   "java": [
@@ -210,6 +278,40 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
       "title": "11. 막힐 때 · 다음 단계"
     }
   ],
+  "python-intermediate": [
+    {
+      "id": "comp",
+      "title": "1. 컴프리헨션과 언패킹"
+    },
+    {
+      "id": "deepfn",
+      "title": "2. 함수 더 깊이"
+    },
+    {
+      "id": "pkg",
+      "title": "3. 모듈과 패키지"
+    },
+    {
+      "id": "oop",
+      "title": "4. 클래스 다시 보기"
+    },
+    {
+      "id": "exc",
+      "title": "5. 예외와 자원 관리"
+    },
+    {
+      "id": "iter",
+      "title": "6. 이터레이터와 제너레이터"
+    },
+    {
+      "id": "test",
+      "title": "7. 타입 힌트와 테스트"
+    },
+    {
+      "id": "proj",
+      "title": "8. 프로젝트: 출석 기록 도구"
+    }
+  ],
   "sql": [
     {
       "id": "start",
@@ -234,6 +336,40 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
     {
       "id": "integrity",
       "title": "6. 잘못된 기록 막기"
+    }
+  ],
+  "sql-intermediate": [
+    {
+      "id": "subq",
+      "title": "1. 서브쿼리와 CTE"
+    },
+    {
+      "id": "joins2",
+      "title": "2. 조인 더 깊이"
+    },
+    {
+      "id": "sets",
+      "title": "3. 집합 연산과 조건 집계"
+    },
+    {
+      "id": "winmore",
+      "title": "4. 윈도 함수 더 깊이"
+    },
+    {
+      "id": "recurse",
+      "title": "5. 재귀와 계층"
+    },
+    {
+      "id": "design",
+      "title": "6. 설계와 정규화"
+    },
+    {
+      "id": "plan",
+      "title": "7. 인덱스와 실행 계획"
+    },
+    {
+      "id": "report",
+      "title": "8. 작은 프로젝트: 학기 출석 리포트"
     }
   ],
   "app": [
@@ -490,6 +626,40 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
     {
       "id": "misc",
       "title": "13. Misc와 파일 형식·인코딩 읽기"
+    }
+  ],
+  "crypto": [
+    {
+      "id": "goals",
+      "title": "1. 암호가 지키는 것"
+    },
+    {
+      "id": "classic",
+      "title": "2. 고전 암호와 깨는 법"
+    },
+    {
+      "id": "hash",
+      "title": "3. 해시"
+    },
+    {
+      "id": "password",
+      "title": "4. 비밀번호 저장"
+    },
+    {
+      "id": "mac",
+      "title": "5. 메시지 인증"
+    },
+    {
+      "id": "block",
+      "title": "6. 대칭 암호와 운용 모드"
+    },
+    {
+      "id": "pubkey",
+      "title": "7. 공개키"
+    },
+    {
+      "id": "capstone",
+      "title": "8. 작은 프로젝트와 실수 모음"
     }
   ],
   "web-hacking": [

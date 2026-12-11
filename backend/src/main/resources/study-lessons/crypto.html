@@ -1,0 +1,1825 @@
+<nav class="toc" aria-label="목차">
+  <div class="toc-title">COM's 암호학 기초 스터디</div>
+  <div class="progress"><div id="progress-bar"></div></div>
+  <div class="progress-label" id="progress-label">진도 0 / 8</div>
+  <ol>
+    <li><a href="#goals">1. 암호가 지키는 것</a></li>
+    <li class="sub"><a href="#goals-three">지키려는 세 가지: 기밀성 · 무결성 · 인증</a></li>
+    <li class="sub"><a href="#goals-which">어느 도구를 쓸지는 질문으로 고른다</a></li>
+    <li class="sub"><a href="#goals-kerckhoffs">케르크호프스의 원칙: 비밀은 키에만</a></li>
+    <li class="sub"><a href="#goals-threat">위협 모델을 한 장으로 그리기</a></li>
+    <li><a href="#classic">2. 고전 암호와 깨는 법</a></li>
+    <li class="sub"><a href="#classic-space">키가 많다고 안전한 것은 아니다</a></li>
+    <li class="sub"><a href="#classic-xor">XOR 암호: 한 바이트 키와 반복 키</a></li>
+    <li class="sub"><a href="#classic-otp">일회용 패드: 증명된 완벽한 암호</a></li>
+    <li class="sub"><a href="#classic-twotime">패드를 두 번 쓰면: 투타임 패드</a></li>
+    <li><a href="#hash">3. 해시</a></li>
+    <li class="sub"><a href="#hash-props">해시가 약속하는 것</a></li>
+    <li class="sub"><a href="#hash-hashlib">hashlib를 쓸 때의 함정</a></li>
+    <li class="sub"><a href="#hash-retired">MD5와 SHA-1은 왜 은퇴했나</a></li>
+    <li class="sub"><a href="#hash-birthday">생일 한계: 짧게 자르면 충돌이 쉽다</a></li>
+    <li><a href="#password">4. 비밀번호 저장</a></li>
+    <li class="sub"><a href="#password-fast">빠른 해시는 왜 실패하는가</a></li>
+    <li class="sub"><a href="#password-salt">솔트: 같은 비밀번호가 다른 해시가 되게</a></li>
+    <li class="sub"><a href="#password-slow">느린 해시: 후보 하나의 값을 비싸게</a></li>
+    <li class="sub"><a href="#password-format">저장 형식, 페퍼, 업그레이드</a></li>
+    <li><a href="#mac">5. 메시지 인증</a></li>
+    <li class="sub"><a href="#mac-notenough">해시만 붙이면 인증이 안 된다</a></li>
+    <li class="sub"><a href="#mac-hmac">HMAC: 사용법과 구조</a></li>
+    <li class="sub"><a href="#mac-extension">hash(key + msg)는 왜 안 되나</a></li>
+    <li class="sub"><a href="#mac-compare">태그를 == 로 비교하면 안 되는 이유</a></li>
+    <li class="sub"><a href="#mac-token">토큰을 서명하고 검증하는 순서</a></li>
+    <li><a href="#block">6. 대칭 암호와 운용 모드</a></li>
+    <li class="sub"><a href="#block-toy">블록 암호와 장난감 구현</a></li>
+    <li class="sub"><a href="#block-ecb">ECB: 같은 평문이 같은 암호문이 된다</a></li>
+    <li class="sub"><a href="#block-cbc">CBC: 앞 블록을 섞고 IV로 시작</a></li>
+    <li class="sub"><a href="#block-ctr">CTR: 블록 암호를 스트림처럼, 그리고 nonce 재사용</a></li>
+    <li class="sub"><a href="#block-aead">인증된 암호화: 암호화한 뒤 태그</a></li>
+    <li><a href="#pubkey">7. 공개키</a></li>
+    <li class="sub"><a href="#pubkey-dh">키 배송 문제와 디피-헬먼</a></li>
+    <li class="sub"><a href="#pubkey-rsa">RSA: 작은 소수로 키 만들기</a></li>
+    <li class="sub"><a href="#pubkey-padding">교과서 RSA는 왜 위험한가: 패딩</a></li>
+    <li class="sub"><a href="#pubkey-sign">서명: 개인키로 만들고 공개키로 확인</a></li>
+    <li class="sub"><a href="#pubkey-cert">인증서와 신뢰 사슬</a></li>
+    <li><a href="#capstone">8. 작은 프로젝트와 실수 모음</a></li>
+    <li class="sub"><a href="#capstone-design">설계: 무엇을 막을 것인가</a></li>
+    <li class="sub"><a href="#capstone-build">구현과 변조 시험</a></li>
+    <li class="sub"><a href="#capstone-ops">시험 결과 읽기와 운영</a></li>
+    <li class="sub"><a href="#capstone-mistakes">자주 하는 실수 점검표</a></li>
+    <li class="sub"><a href="#capstone-next">다음에 볼 것</a></li>
+  </ol>
+</nav>
+<div class="study-main">
+  <header class="hero">
+    <p class="cine-hud page-crumb">COM'S / 스터디 · CRYPTO 101</p>
+    <h1 class="page-title cine-lines"><span class="cine-m"><span>쓰는 법과 깨지는 이유로 배우는 암호학 기초</span></span></h1>
+    <p>해시와 비밀번호 저장, 메시지 인증, 블록 암호의 운용 모드, 공개키까지 직접 만든 작은 가짜 자료와 장난감 구현으로 확인하고, 실제 코드에서 무엇을 고르고 무엇을 피해야 하는지 정리하는 보안 기초 다음 과정입니다.</p>
+    <div class="chips"><span class="chip">해시·HMAC</span><span class="chip">블록 암호·공개키</span><span class="chip">흔한 실수와 점검</span></div>
+  </header>
+
+  <section class="part" id="goals" data-part="goals">
+    <h2>1. 암호가 지키는 것</h2>
+    <p class="lead">암호학은 "비밀 글자를 만드는 기술"이 아니라, 누가 무엇을 읽고, 바꾸고, 보냈는지를 수학으로 묶어 두는 기술입니다. 이 장에서는 암호가 지키려는 세 가지와, 도구를 고르기 전에 던져야 할 질문을 정합니다.</p>
+    <p>보안 기초 12장에서 인코딩·암호화·해시·서명을 구별했습니다. 이 과정은 그 위에서 <b>어떻게 만들어지고, 어디서 깨지며, 코드에서는 무엇을 골라야 하는지</b>를 다룹니다. 실행 실습 코드는 파이썬 표준 라이브러리(<code>hashlib</code>, <code>hmac</code>, <code>secrets</code>, <code>base64</code>, <code>os.urandom</code>, 큰 정수 <code>pow</code>)만 씁니다. 표준 라이브러리에는 AES나 RSA가 들어 있지 않으므로, 6장과 7장에서는 원리를 눈으로 보려고 <b>일부러 작은 장난감 구현</b>을 직접 만듭니다. 장난감은 매번 장난감이라고 밝히고, 바로 뒤에 어디서 깨지는지와 실제로는 무엇을 쓰는지를 붙입니다.</p>
+    <div class="warn"><b>이 과정의 실습 대상은 내가 만든 것뿐입니다</b>모든 예제의 대상은 이 페이지에서 내가 만든 문자열, 가짜 비밀번호 표, 가짜 토큰, 작은 함수입니다. 남의 계정·서비스·통신에 같은 방법을 시도하지 않습니다(보안 기초 1장의 허가 규칙 그대로입니다). 그리고 이 과정에 나오는 장난감 암호는 <b>학습용</b>이라서 실제 서비스에 넣지 않습니다. 직접 만든 암호는 만든 사람이 깨 보지 못한 방법으로 깨집니다.</div>
+
+    <h3 id="goals-three"><span class="num">1-1</span>지키려는 세 가지: 기밀성 · 무결성 · 인증</h3>
+    <p>동아리 출석 앱이 "회원 7번이 오늘 스터디에 출석했다"는 정보를 주고받는다고 해 봅시다. 이 정보에 대해 걱정할 일은 크게 세 가지입니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>목표</th><th>묻는 말</th><th>깨지면 생기는 일</th><th>주로 쓰는 도구</th></tr>
+      <tr><td>기밀성(confidentiality)</td><td>허락받은 사람만 읽는가?</td><td>회원 명단과 출석 기록이 남에게 읽힘</td><td>암호화(6장)</td></tr>
+      <tr><td>무결성(integrity)</td><td>중간에 바뀌지 않았는가?</td><td>출석 횟수나 납부 여부가 몰래 고쳐짐</td><td>신뢰한 기준 해시(3장), MAC(5장)</td></tr>
+      <tr><td>인증(authenticity)</td><td>정말 그 사람이(또는 서버가) 만든 것인가?</td><td>운영진이 발급하지 않은 출석 토큰이 통과함</td><td>HMAC(5장), 서명(7장)</td></tr>
+    </table></div>
+    <p>세 가지는 서로 다른 문제입니다. 특히 <b>암호화만 하면 무결성도 지켜진다</b>고 생각하기 쉬운데, 그렇지 않습니다. 장난감 스트림 암호(2장에서 배울 XOR 방식)로 직접 확인해 봅시다. 아래 키는 수업용 가짜 값입니다.</p>
+<pre class="code">key = <span class="p">bytes</span>(<span class="p">range</span>(<span class="num">16</span>))                       <span class="c"># 수업용 가짜 키(16바이트)</span>
+
+<span class="k">def</span> xor(data, k):
+    <span class="k">return</span> <span class="p">bytes</span>(b ^ k[i % <span class="p">len</span>(k)] <span class="k">for</span> i, b <span class="k">in</span> <span class="p">enumerate</span>(data))
+
+msg = <span class="s">b"member=7;paid=NO"</span>                    <span class="c"># 정확히 16바이트</span>
+ct = xor(msg, key)                           <span class="c"># 암호화만 했다</span>
+<span class="p">print</span>(<span class="s">"암호문:"</span>, ct.<span class="p">hex</span>())
+
+<span class="c"># 키를 모르는 사람이 암호문의 같은 위치만 골라 고친다</span>
+pos = msg.index(<span class="s">b"NO"</span>)
+forged = <span class="p">bytearray</span>(ct)
+forged[pos]     ^= <span class="p">ord</span>(<span class="s">"N"</span>) ^ <span class="p">ord</span>(<span class="s">"O"</span>)       <span class="c"># N -&gt; O</span>
+forged[pos + <span class="num">1</span>] ^= <span class="p">ord</span>(<span class="s">"O"</span>) ^ <span class="p">ord</span>(<span class="s">"K"</span>)       <span class="c"># O -&gt; K</span>
+<span class="p">print</span>(<span class="s">"복호화:"</span>, xor(<span class="p">bytes</span>(forged), key))</pre>
+<pre class="output">암호문: 6d646f6161773b3033796b6268304040
+복호화: b'member=7;paid=OK'</pre>
+    <p>키를 모르는데도 <code>paid=NO</code>가 <code>paid=OK</code>로 바뀌었습니다. 암호문은 읽지 못하게 막았지만 <b>바뀌었는지 알려 주지는 못한 것</b>입니다. 해결책은 암호문에 <b>인증 태그</b>(MAC)를 붙이고, 받은 쪽이 먼저 태그를 확인하는 것입니다. 5장에서 자세히 배울 HMAC을 미리 써 보면 이렇습니다.</p>
+<pre class="code"><span class="k">import</span> hmac, hashlib
+
+key = <span class="p">bytes</span>(<span class="p">range</span>(<span class="num">16</span>))                       <span class="c"># 암호화 키(수업용 가짜)</span>
+mac_key = <span class="p">bytes</span>(<span class="p">range</span>(<span class="num">100</span>, <span class="num">116</span>))             <span class="c"># 태그용 키는 따로 둔다</span>
+<span class="k">def</span> xor(data, k):
+    <span class="k">return</span> <span class="p">bytes</span>(b ^ k[i % <span class="p">len</span>(k)] <span class="k">for</span> i, b <span class="k">in</span> <span class="p">enumerate</span>(data))
+
+msg = <span class="s">b"member=7;paid=NO"</span>
+ct = xor(msg, key)
+tag = hmac.new(mac_key, ct, hashlib.sha256).digest()
+
+forged = <span class="p">bytearray</span>(ct)
+forged[-<span class="num">2</span>] ^= <span class="p">ord</span>(<span class="s">"N"</span>) ^ <span class="p">ord</span>(<span class="s">"O"</span>)
+forged[-<span class="num">1</span>] ^= <span class="p">ord</span>(<span class="s">"O"</span>) ^ <span class="p">ord</span>(<span class="s">"K"</span>)
+
+<span class="k">def</span> receive(ciphertext, tag):
+    expect = hmac.new(mac_key, ciphertext, hashlib.sha256).digest()
+    <span class="k">if</span> <span class="k">not</span> hmac.compare_digest(expect, tag):
+        <span class="k">return</span> <span class="s">"거부: 태그가 맞지 않음"</span>
+    <span class="k">return</span> xor(ciphertext, key)
+
+<span class="p">print</span>(receive(ct, tag))
+<span class="p">print</span>(receive(<span class="p">bytes</span>(forged), tag))</pre>
+<pre class="output">b'member=7;paid=NO'
+거부: 태그가 맞지 않음</pre>
+    <p>고쳐진 암호문은 복호화되기 전에 거부됩니다. <b>탐지 방법</b>은 단순합니다. 받는 쪽이 태그를 다시 계산해 보고, 맞지 않는 요청은 내용을 해석하지 않은 채 버리고 로그에 남깁니다.</p>
+    <div class="note"><b>네 번째 목표: 부인 방지</b>"내가 보낸 적 없다"고 잡아떼지 못하게 하는 성질을 부인 방지라고 합니다. 비밀키를 둘이 나눠 가지는 MAC은 둘 중 누가 만들었는지 가릴 수 없어서, 개인키 하나만 가진 쪽이 만드는 <b>전자서명</b>(7장)이 필요합니다.</div>
+
+    <h3 id="goals-which"><span class="num">1-2</span>어느 도구를 쓸지는 질문으로 고른다</h3>
+    <p>보안 기초에서 Base64와 해시를 구별했습니다. 코드에서 도구를 고를 때는 이름이 아니라 <b>질문</b>으로 고르는 편이 실수가 적습니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>질문</th><th>쓰는 것</th><th>이 과정에서</th></tr>
+      <tr><td>글자가 아닌 바이트를 글자로 옮기고 싶다</td><td>인코딩(Base64, 16진수)</td><td>1·8장</td></tr>
+      <tr><td>파일이 그대로인지(실수로 깨지지 않았는지) 보고 싶다</td><td>해시(SHA-256)</td><td>3장</td></tr>
+      <tr><td>비밀번호를 저장하고 싶다</td><td>솔트가 있는 느린 해시</td><td>4장</td></tr>
+      <tr><td>키를 가진 쪽이 만든 메시지인지, 바뀌지 않았는지 보고 싶다</td><td>HMAC</td><td>5장</td></tr>
+      <tr><td>내용을 가리면서 바뀌지도 않았는지 보고 싶다</td><td>인증된 암호화(AES-GCM 등)</td><td>6장</td></tr>
+      <tr><td>미리 키를 나누지 않은 상대에게 보내거나 서명을 확인하고 싶다</td><td>공개키(키 교환, 서명)</td><td>7장</td></tr>
+    </table></div>
+    <p>출력 모양으로도 구별할 수 있습니다. 입력 길이를 바꿔 가며 길이를 재 보면 <b>인코딩은 입력에 비례해 늘고, 해시와 HMAC은 항상 같은 길이</b>입니다.</p>
+<pre class="code"><span class="k">import</span> base64, hashlib, hmac
+
+<span class="k">for</span> text <span class="k">in</span> [<span class="s">b"hi"</span>, <span class="s">b"hi"</span> * <span class="num">20</span>]:
+    b64 = base64.b64encode(text)
+    sha = hashlib.sha256(text).hexdigest()
+    mac = hmac.new(<span class="s">b"demo-key"</span>, text, hashlib.sha256).hexdigest()
+    <span class="p">print</span>(<span class="p">len</span>(text), <span class="p">len</span>(b64), <span class="p">len</span>(sha), <span class="p">len</span>(mac))</pre>
+<pre class="output">2 4 64 64
+40 56 64 64</pre>
+    <p>열은 차례대로 입력 길이, Base64 길이, SHA-256 16진수 길이, HMAC 16진수 길이입니다. 입력이 2바이트일 때와 40바이트일 때 Base64만 늘었습니다. Base64 결과는 키 없이 되돌릴 수 있으므로 <b>비밀을 숨기는 장치가 아닙니다</b>.</p>
+    <div class="tip"><b>"암호화"라는 말이 헷갈릴 때</b>기사나 회의에서 "비밀번호를 암호화해서 저장한다"고 하면 대부분 "해시로 저장한다"는 뜻으로 쓴 말입니다. 코드에서는 말 대신 함수 이름을 확인하세요. <code>hashlib</code>나 <code>pbkdf2_hmac</code>면 해시이고, 복호화 함수가 있으면 되돌릴 수 있다는 뜻이라 비밀번호 저장에는 맞지 않습니다.</div>
+
+    <h3 id="goals-kerckhoffs"><span class="num">1-3</span>케르크호프스의 원칙: 비밀은 키에만</h3>
+    <p>19세기 암호학자 케르크호프스는 "<b>시스템의 모든 것이 알려져도 키만 비밀이면 안전해야 한다</b>"고 정리했습니다. 알고리즘을 숨기면 안전할 것 같지만, 알고리즘은 결국 새어 나가고(프로그램은 배포되고, 직원은 이직합니다), 바꾸기도 어렵습니다. 반면 키는 잃어버렸을 때 새로 만들어 바꾸면 됩니다.</p>
+    <p>"우리만 아는 비밀 방식"이 얼마나 쉽게 풀리는지 보겠습니다. 아래 <code>scramble</code>은 바이트마다 7을 더하고 순서를 뒤집는 방식이라고 합시다. 코드를 모르는 사람도 입력과 출력 한두 쌍만 얻으면 규칙이 드러납니다.</p>
+<pre class="code"><span class="k">def</span> scramble(data):                          <span class="c"># "비밀 알고리즘"(키 없음)</span>
+    <span class="k">return</span> <span class="p">bytes</span>((b + <span class="num">7</span>) % <span class="num">256</span> <span class="k">for</span> b <span class="k">in</span> data)[::-<span class="num">1</span>]
+
+pairs = [(<span class="s">b"COMS"</span>, scramble(<span class="s">b"COMS"</span>)), (<span class="s">b"club"</span>, scramble(<span class="s">b"club"</span>))]
+<span class="k">for</span> plain, secret <span class="k">in</span> pairs:
+    back = secret[::-<span class="num">1</span>]                      <span class="c"># 순서를 뒤집어 맞춰 본다</span>
+    <span class="p">print</span>(plain, secret.<span class="p">hex</span>(), [(c - p) % <span class="num">256</span> <span class="k">for</span> p, c <span class="k">in</span> <span class="p">zip</span>(plain, back)])</pre>
+<pre class="output">b'COMS' 5a54564a [7, 7, 7, 7]
+b'club' 697c736a [7, 7, 7, 7]</pre>
+    <p>두 쌍 모두 차이가 <code>[7, 7, 7, 7]</code>로 일정하므로 규칙이 한눈에 보입니다. 알고리즘을 숨기는 것으로는 보호가 안 됩니다. 반대로 HMAC-SHA256은 알고리즘이 완전히 공개되어 있지만, 키를 모르면 같은 입력에서 어떤 태그가 나올지 알 수 없습니다. 서로 다른 키라면 일반적으로 태그도 달라집니다. 다만 HMAC에서 짧은 바이트 키 뒤의 0바이트는 내부 패딩 때문에 같은 결과를 낼 수 있습니다.</p>
+<pre class="code"><span class="k">import</span> hmac, hashlib
+
+<span class="k">for</span> k <span class="k">in</span> [<span class="s">b"demo-key-1"</span>, <span class="s">b"demo-key-2"</span>]:
+    <span class="p">print</span>(k.decode(), hmac.new(k, <span class="s">b"member=7"</span>, hashlib.sha256).hexdigest()[:<span class="num">24</span>])</pre>
+<pre class="output">demo-key-1 47f22bbce44607ed5f1c5b3b
+demo-key-2 42a0f417edc06f33a2fbf1c4</pre>
+    <p>그래서 알고리즘은 <b>공개되어 오래 검증된 것</b>(AES, SHA-256, HMAC, RSA, Ed25519 등)을 고르고, 비밀은 키에 모읍니다. 공개 표준은 전 세계 연구자가 오랫동안 깨 보려 한 결과를 믿는 방식이라, 혼자 만든 방식보다 훨씬 믿을 만합니다.</p>
+
+    <h3 id="goals-threat"><span class="num">1-4</span>위협 모델을 한 장으로 그리기</h3>
+    <p>"안전하다"는 말은 <b>누구에게서 무엇을 지킨다</b>는 말이 있어야 뜻이 생깁니다. 이것을 한 장으로 정리한 것이 위협 모델입니다. 거창한 문서가 아니라 아래 네 칸을 채우는 정도로 시작합니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>칸</th><th>출석 토큰 예시</th></tr>
+      <tr><td>지킬 것</td><td>"회원 7번이 행사 12에 출석했다"는 사실</td></tr>
+      <tr><td>상대(공격자)</td><td>같은 와이파이의 다른 사람, 로그 파일을 읽을 수 있는 사람, 토큰을 받아 쓰는 일반 회원</td></tr>
+      <tr><td>상대가 할 수 있는 것</td><td>엿보기, 고치기, 꾸미기, 받아 둔 것 다시 내기(그림)</td></tr>
+      <tr><td>범위 밖</td><td>서버 자체가 뚫린 경우, 운영진 기기에서 키가 유출된 경우(별도 대책 필요)</td></tr>
+    </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 460 262" width="460" role="img" aria-label="출석 토큰의 위협 모델. 회원 앱이 서버로 출석 토큰을 보내는 길 한가운데에 공격자가 있고, 공격자는 토큰을 엿보기, 전송 중 고치기, 없던 토큰 꾸며 보내기, 받아 둔 토큰 다시 보내기의 네 가지를 할 수 있다. 각각 기밀성, 무결성, 인증, 신선도 문제에 해당한다">
+      <defs><marker id="crypto-threat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="8" y="14" width="104" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="60" y="40.55">회원 앱</text></g>
+      <rect x="348" y="14" width="104" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="400" y="40.55">서버</text></g>
+      <path d="M112 36 L346 36" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-threat)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="229" y="28">출석 토큰</text></g>
+      <rect x="179" y="92" width="100" height="40" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="229" y="116.55">공격자</text></g>
+      <path d="M229 92 L229 42" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#crypto-threat)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="14" y="168">① 엿보기: 토큰 내용을 읽는다 → 기밀성</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="14" y="194">② 고치기: 가는 도중 값을 바꾼다 → 무결성</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="14" y="220">③ 꾸미기: 없던 토큰을 만든다 → 인증</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="14" y="246">④ 다시 내기: 받아 둔 것을 또 보낸다 → 신선도</text></g>
+    </svg>
+    <figcaption>길 한가운데의 공격자가 할 수 있는 네 가지. 암호는 이 가운데 어느 것을 막는지 말할 수 있어야 합니다.</figcaption>
+  </figure>
+    <p>그림의 네 가지 중 무엇을 막을지에 따라 도구가 정해집니다. 출석 토큰의 본문을 암호화할 필요는 없더라도 토큰 자체는 엿보는 사람이 먼저 제출하지 못하게 전송을 보호해야 합니다. <b>HMAC 태그로 ②③을 막고, 만료 시각과 1회 사용 기록으로 ④를 줄이는</b> 설계가 알맞습니다. 제출자 확인이 필요하다면 토큰을 인증된 제출자에 결합해야 합니다. 8장에서 이 토큰을 직접 만듭니다. 반대로 회원 연락처를 보관한다면 ①이 핵심이므로 암호화가 필요합니다. 위협 모델이 없으면 필요 없는 암호는 붙이고 필요한 보호는 빼먹기 쉽습니다.</p>
+    <div class="warn"><b>"암호를 썼다"는 보안의 증거가 아닙니다</b>"토큰을 AES로 암호화했으니 안전하다"는 설명은 어떤 공격을 막는지가 빠져 있습니다. 위의 장난감 예제처럼 암호화만 하면 내용은 가려져도 값은 바뀔 수 있습니다. 설계를 리뷰할 때는 "이것은 ①~④ 중 무엇을 막는가?"를 먼저 물어보세요.</div>
+    <p>이 장의 질문은 CTF 암호학 분야에서도 그대로 쓰입니다. 문제 파일이 "어떤 목표를 어떤 도구로 지키려다 어디서 틀렸는가"를 보여 주는 경우가 많아서, 도구 이름보다 먼저 목표(기밀성·무결성·인증)를 짚으면 약점이 보입니다. 플래그 형식은 이 강의에서 <code>COMS{example_...}</code>처럼 가상으로만 씁니다.</p>
+    <p><a href="/study/ctf?category=CRYPTO">관련 CTF 문제(암호학)에서 가상 자료 분석하기</a></p>
+
+    <div class="quiz">
+      <h4>확인 문제</h4>
+      <details><summary>Q1. 암호문의 한 바이트를 공격자가 고쳤더니 복호화된 값의 같은 위치가 바뀌었습니다. 어떤 목표가 깨진 걸까요?</summary><span class="ans">무결성</span> — 기밀성은 지켜졌지만(내용을 읽지는 못함) 바뀐 것을 알아채지 못했습니다. MAC 태그로 확인합니다.</details>
+      <details><summary>Q2. 팀원이 "우리 알고리즘은 비밀이라 안전하다"고 합니다. 케르크호프스의 원칙으로 어떻게 답할까요?</summary><span class="ans">알고리즘이 공개돼도 키만 비밀이면 안전해야 한다</span> — 알고리즘은 새어 나가기 쉽고 바꾸기 어렵습니다. 검증된 공개 알고리즘과 비밀 키를 씁니다.</details>
+      <details><summary>Q3. 입력 길이가 늘어도 결과 길이가 일정한 것은 Base64, SHA-256 중 무엇인가요?</summary><span class="ans">SHA-256</span> — Base64는 입력에 비례해 길어지고 키 없이 되돌립니다.</details>
+    </div>
+    <div class="tip"><b>1장 미니 과제</b>내가 만들고 싶은 기능(예: 행사 신청 링크, 출석 QR) 하나를 골라 위의 네 칸(지킬 것·상대·할 수 있는 것·범위 밖) 표를 직접 채우세요. 그다음 ①~④ 각각을 어떤 도구가 막는지 한 줄씩 적고, 막지 않기로 한 항목은 이유를 적습니다.</div>
+    <label class="done-check"><input type="checkbox" data-done="goals"> 1장 완료</label>
+  </section>
+
+
+  <section class="part" id="classic" data-part="classic">
+    <h2>2. 고전 암호와 깨는 법</h2>
+    <p class="lead">고전 암호는 지금 쓰지 않지만, 암호가 왜 깨지는지를 가장 작은 크기로 보여 주는 교재입니다. 시저와 비즈네르는 보안 기초와 MISC 과정에서 풀어 봤으니, 여기서는 그 밑에 깔린 원리인 키 공간, XOR, 일회용 패드, 키 재사용에 집중합니다.</p>
+    <p>MISC 과정 3장에서는 시저·비즈네르·치환 암호를 푸는 요령(키 길이 추정, 빈도표, 단어 모양)을 다뤘습니다. 이 장은 같은 이야기를 <b>설계자의 눈</b>으로 다시 봅니다. "키가 아주 많으면 안전한가?", "XOR은 왜 암호의 재료이자 함정인가?", "완벽한 암호는 정말 있는가?" 같은 질문입니다. 모든 데이터는 직접 만든 가짜 문장입니다.</p>
+
+    <h3 id="classic-space"><span class="num">2-1</span>키가 많다고 안전한 것은 아니다</h3>
+    <p>시저 암호의 키는 26가지뿐이라 전부 시도하면 끝납니다. 그렇다면 알파벳을 아무렇게나 섞는 <b>단순 치환</b>은 어떨까요? 키가 26!(26의 계승)가지입니다.</p>
+<pre class="code"><span class="k">import</span> math
+
+keys = math.factorial(<span class="num">26</span>)
+<span class="p">print</span>(keys)
+per_second = <span class="num">10</span>**<span class="num">9</span>                           <span class="c"># 1초에 10억 개를 시도한다고 가정</span>
+years = keys / per_second / (<span class="num">3600</span> * <span class="num">24</span> * <span class="num">365</span>)
+<span class="p">print</span>(<span class="s">f"{keys:.2e}가지, 전부 시도하면 약 {years:.1e}년"</span>)</pre>
+<pre class="output">403291461126605635584000000
+4.03e+26가지, 전부 시도하면 약 1.3e+10년</pre>
+    <p>무려 4×10<sup>26</sup>가지, 초당 10억 개를 시도해도 100억 년이 넘게 걸립니다. 그런데도 단순 치환은 손으로 풉니다. <b>키가 많아도 암호문이 평문의 통계를 그대로 들고 있기</b> 때문입니다. 글자를 일대일로 바꾸면 "가장 자주 나오는 글자", "두 번째로 자주 나오는 글자"의 <b>횟수 분포는 그대로</b>이고 이름만 바뀝니다.</p>
+<pre class="code"><span class="k">from</span> collections <span class="k">import</span> Counter
+
+plain = (<span class="s">"the club meets on friday and the club reads one short paper each week "</span>
+         <span class="s">"and the club asks every member to bring one question to the meeting"</span>).replace(<span class="s">" "</span>, <span class="s">""</span>)
+table = <span class="p">str</span>.maketrans(<span class="s">"abcdefghijklmnopqrstuvwxyz"</span>, <span class="s">"qwertyuiopasdfghjklzxcvbnm"</span>)
+cipher = plain.translate(table)              <span class="c"># 비밀 치환표로 암호화</span>
+
+cp, cc = Counter(plain), Counter(cipher)
+<span class="p">print</span>(<span class="s">"평문  상위"</span>, cp.most_common(<span class="num">4</span>))
+<span class="p">print</span>(<span class="s">"암호문 상위"</span>, cc.most_common(<span class="num">4</span>))
+<span class="p">print</span>(<span class="s">"횟수 분포가 같은가:"</span>, <span class="p">sorted</span>(cp.values()) == <span class="p">sorted</span>(cc.values()))</pre>
+<pre class="output">평문  상위 [('e', 20), ('t', 10), ('n', 8), ('o', 7)]
+암호문 상위 [('t', 20), ('z', 10), ('f', 8), ('g', 7)]
+횟수 분포가 같은가: True</pre>
+    <p>상위 글자는 이름만 다를 뿐 횟수가 같고, 횟수를 정렬한 목록은 완전히 일치합니다. 공격자는 영어에서 흔한 글자(<code>e</code>, <code>t</code>, <code>a</code>…)와 흔한 단어(<code>the</code>)를 짝지어 가며 표를 복원합니다. 설계자가 배워야 할 교훈은 이것입니다.</p>
+    <div class="warn"><b>키 공간이 크다는 것은 필요조건일 뿐입니다</b>"키가 26!가지나 된다"는 말로 안전을 주장할 수 없습니다. 좋은 암호는 암호문에서 평문의 규칙(빈도, 단어 모양, 반복)을 읽을 수 없게 만들어야 합니다. 현대 암호가 글자 하나씩이 아니라 블록 전체를 섞고(6장), 같은 평문 블록도 매번 다르게 만들려고 하는 이유입니다.</div>
+
+    <h3 id="classic-xor"><span class="num">2-2</span>XOR 암호: 한 바이트 키와 반복 키</h3>
+    <p>XOR은 같은 키로 두 번 적용하면 원래대로 돌아오는 성질(<code>a ^ k ^ k = a</code>) 때문에 암호의 재료로 널리 쓰입니다. 하지만 <b>키가 짧으면 반복되고, 반복은 약점</b>입니다. 먼저 한 바이트 키를 전부 시도해 읽히는 결과를 고르는 코드입니다. "영문자와 공백이 많을수록 점수가 높다"는 단순한 채점만으로도 충분합니다.</p>
+<pre class="code"><span class="k">def</span> xor_key(data, key):
+    <span class="k">return</span> <span class="p">bytes</span>(b ^ key <span class="k">for</span> b <span class="k">in</span> data)
+
+ct = xor_key(<span class="s">b"meeting moved to room 204 on friday"</span>, <span class="num">0x5B</span>)   <span class="c"># 키 하나를 모른다고 가정</span>
+<span class="p">print</span>(ct.<span class="p">hex</span>())
+
+<span class="k">def</span> score(text):                                <span class="c"># 영문 소문자와 공백이 많을수록 높은 점수</span>
+    <span class="k">return</span> <span class="p">sum</span>(<span class="num">97</span> &lt;= b &lt;= <span class="num">122</span> <span class="k">or</span> b == <span class="num">32</span> <span class="k">for</span> b <span class="k">in</span> text)
+
+best = <span class="p">max</span>(<span class="p">range</span>(<span class="num">256</span>), key=<span class="k">lambda</span> k: score(xor_key(ct, k)))
+<span class="p">print</span>(<span class="p">hex</span>(best), xor_key(ct, best))</pre>
+<pre class="output">363e3e2f32353c7b36342d3e3f7b2f347b293434367b696b6f7b34357b3d29323f3a22
+0x5b b'meeting moved to room 204 on friday'</pre>
+    <p>256가지를 모두 시도하는 데 걸리는 시간은 거의 0입니다. 키가 한 바이트라서 생기는 문제만은 아닙니다. 키가 4바이트라서 <code>key</code>가 반복된다면, 평문의 일부를 알 때(예: 파일 머리말이나 <code>COMS</code> 같은 고정 문구) 키가 곧바로 드러납니다.</p>
+<pre class="code"><span class="k">def</span> xor_rep(data, key):
+    <span class="k">return</span> <span class="p">bytes</span>(b ^ key[i % <span class="p">len</span>(key)] <span class="k">for</span> i, b <span class="k">in</span> <span class="p">enumerate</span>(data))
+
+secret_key = <span class="s">b"k3y!"</span>                          <span class="c"># 수업용 가짜 키(4바이트)</span>
+ct = xor_rep(<span class="s">b"COMS-ATTEND;member=7;event=12"</span>, secret_key)
+
+known = <span class="s">b"COMS"</span>                               <span class="c"># 문서가 이 단어로 시작한다는 것을 안다</span>
+recovered = <span class="p">bytes</span>(c ^ p <span class="k">for</span> c, p <span class="k">in</span> <span class="p">zip</span>(ct, known))
+<span class="p">print</span>(recovered)
+<span class="p">print</span>(xor_rep(ct, recovered))</pre>
+<pre class="output">b'k3y!'
+b'COMS-ATTEND;member=7;event=12'</pre>
+    <p>알고 있는 앞 4바이트로 키 4바이트가 그대로 복원되고, 나머지 문장도 전부 풀렸습니다. 이 방식을 <b>알려진 평문 공격</b>이라고 합니다. 실제 파일에는 알려진 머리말이 많고(이미지·압축 파일의 매직 바이트, 보안 기초 11장), 프로토콜 메시지도 형식이 정해져 있어서 암호문의 일부를 추측하기 쉽습니다.</p>
+    <div class="tip"><b>CTF에서 만나는 모양</b>"암호문 hex가 주어지고, 키는 짧은 단어(1~4바이트)"라면 위 두 방법이 열쇠입니다. 키가 한 바이트면 전수 시도, 반복 키면 알려진 단어(<code>COMS{</code>) 맞춰 보기입니다.</div>
+
+    <h3 id="classic-otp"><span class="num">2-3</span>일회용 패드: 증명된 완벽한 암호</h3>
+    <p>단순 XOR이 약한 이유는 키가 짧아서 반복되기 때문입니다. 그렇다면 키를 <b>메시지만큼 길게, 완전히 무작위로, 딱 한 번만</b> 쓰면 어떨까요? 이것이 <b>일회용 패드(one-time pad)</b>이고, 섀넌이 수학적으로 "암호문만으로는 평문에 대한 정보를 전혀 얻을 수 없다"(완전 비밀성)고 증명한 대표적인 방식입니다. 같은 길이의 어떤 평문을 골라도 각 암호문이 나올 확률이 같아 평문에 관한 정보가 새지 않습니다. 아래에서는 같은 암호문에 두 평문을 연결하는 키를 보여 줍니다.</p>
+<pre class="code"><span class="k">import</span> random
+
+p1 = <span class="s">b"MEET AT NOON"</span>
+p2 = <span class="s">b"HOLD OFF NOW"</span>                          <span class="c"># 같은 길이의 전혀 다른 문장</span>
+rng = random.Random(<span class="num">2026</span>)                      <span class="c"># 수업용 고정 시드(보안용이 아님)</span>
+pad = rng.randbytes(<span class="p">len</span>(p1))                   <span class="c"># 메시지만큼 긴 임의 키</span>
+
+<span class="k">def</span> xor(a, b):
+    <span class="k">return</span> <span class="p">bytes</span>(x ^ y <span class="k">for</span> x, y <span class="k">in</span> <span class="p">zip</span>(a, b))
+
+ct = xor(p1, pad)
+<span class="p">print</span>(<span class="s">"암호문:"</span>, ct.<span class="p">hex</span>())
+fake_pad = xor(ct, p2)                         <span class="c"># p2로 풀리게 만드는 다른 키</span>
+<span class="p">print</span>(<span class="s">"진짜 키로:"</span>, xor(ct, pad))
+<span class="p">print</span>(<span class="s">"다른 키로:"</span>, xor(ct, fake_pad))</pre>
+<pre class="output">암호문: 54e13b4a50fd9d711490ebce
+진짜 키로: b'MEET AT NOON'
+다른 키로: b'HOLD OFF NOW'</pre>
+    <p>같은 암호문이 <code>MEET AT NOON</code>으로도, <code>HOLD OFF NOW</code>로도 풀립니다. 공격자는 어느 쪽이 맞는지 가려낼 방법이 없습니다. 하지만 이 방식은 실용성이 낮습니다. 키가 메시지만큼 길어야 하고, 그 키를 안전하게 전달해야 하는데(전달할 수 있다면 메시지를 직접 전달하면 됩니다), 한 번 쓴 키는 버려야 합니다.</p>
+    <div class="warn"><b>위 코드의 <code>random</code>은 설명용입니다</b>파이썬 <code>random</code> 모듈은 예측 가능한 난수라서, 시드를 아는 순간 키가 그대로 재현됩니다. 이 강의에서 시드를 고정한 것은 같은 결과를 다시 재현하려는 목적일 뿐이고, 진짜 키는 <code>secrets</code>나 <code>os.urandom</code>으로 만들어야 합니다(8장).</div>
+    <p>현대의 스트림 암호(ChaCha20 등)와 AES-CTR은 이 아이디어를 현실로 옮긴 것입니다. 짧은 키와 <b>nonce</b>(한 번만 쓰는 값)에서 메시지만큼 긴 가짜 패드(키스트림)를 만들어 XOR합니다. 대가로 "패드는 한 번만 쓴다"는 규칙이 "<b>같은 키에 같은 nonce를 두 번 쓰지 않는다</b>"로 바뀝니다. 이 규칙이 깨지는 모습을 다음 절에서 봅니다.</p>
+
+    <h3 id="classic-twotime"><span class="num">2-4</span>패드를 두 번 쓰면: 투타임 패드</h3>
+    <p>같은 키(패드)로 두 메시지를 암호화하면, 두 암호문의 공통 길이 구간을 XOR할 때 키가 상쇄됩니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 214" width="460" role="img" aria-label="같은 키를 두 번 쓴 XOR 암호. 첫 암호문은 평문1을 키 K와 XOR한 것이고 두 번째 암호문은 평문2를 같은 키 K와 XOR한 것이다. 두 암호문을 서로 XOR하면 K가 양쪽에서 사라져 평문1과 평문2를 XOR한 값만 남고, 이것만으로 추측 단어를 대어 보며 평문의 일부를 추정할 수 있다">
+      <defs><marker id="crypto-twotime" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="8" y="12" width="214" height="40" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="115" y="36.55">c1 = p1 ⊕ K</text></g>
+      <rect x="238" y="12" width="214" height="40" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="345" y="36.55">c2 = p2 ⊕ K</text></g>
+      <path d="M115 52 L115 78 L230 78 L230 96" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-twotime)"/>
+      <path d="M345 52 L345 78 L230 78" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <rect x="48" y="96" width="364" height="44" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-weight="700" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="230" y="122.55">c1 ⊕ c2 = p1 ⊕ p2</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="230" y="166">같은 K가 양쪽에서 사라집니다</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="230" y="190">추측 단어(crib)로 일부를 추정할 수 있습니다</text></g>
+    </svg>
+    <figcaption>키가 상쇄되면 암호문 두 개만으로 두 평문의 관계가 드러납니다.</figcaption>
+  </figure>
+    <p>남은 <code>p1 ⊕ p2</code>는 읽을 수 있는 두 문장이 겹친 모양이라, 한쪽에 들어 있을 만한 단어(<b>crib</b>)를 대어 보면 다른 쪽 문장의 조각이 튀어나옵니다. 아래 코드는 <code> room </code>(앞뒤 공백 포함)이 첫 메시지에 있을 것이라고 추측하고 모든 위치에 대어 봅니다.</p>
+<pre class="code"><span class="k">import</span> random
+
+p1 = <span class="s">b"the study room is b204 today"</span>
+p2 = <span class="s">b"bring your own laptop please"</span>
+pad = random.Random(<span class="num">7</span>).randbytes(<span class="p">len</span>(p1))      <span class="c"># 수업용 고정 시드: 같은 패드를 두 번 쓴 상황</span>
+
+<span class="k">def</span> xor(a, b):
+    <span class="k">return</span> <span class="p">bytes</span>(x ^ y <span class="k">for</span> x, y <span class="k">in</span> <span class="p">zip</span>(a, b))
+
+c1, c2 = xor(p1, pad), xor(p2, pad)
+mix = xor(c1, c2)                               <span class="c"># == p1 ^ p2, 키 없이 계산됨</span>
+<span class="p">print</span>(<span class="s">"키 없이 계산한 값이 p1^p2와 같은가:"</span>, mix == xor(p1, p2))
+
+crib = <span class="s">b" room "</span>                                <span class="c"># p1에 들어 있을 것 같은 단어(앞뒤 공백 포함)</span>
+<span class="k">for</span> i <span class="k">in</span> <span class="p">range</span>(<span class="p">len</span>(mix) - <span class="p">len</span>(crib) + <span class="num">1</span>):
+    frag = xor(mix[i:i + <span class="p">len</span>(crib)], crib)      <span class="c"># 위치 i에 crib가 있다면 p2의 조각</span>
+    <span class="k">if</span> <span class="p">all</span>(<span class="num">97</span> &lt;= b &lt;= <span class="num">122</span> <span class="k">or</span> b == <span class="num">32</span> <span class="k">for</span> b <span class="k">in</span> frag):   <span class="c"># 소문자와 공백만 나오면 후보</span>
+        <span class="p">print</span>(i, frag)</pre>
+<pre class="output">키 없이 계산한 값이 p1^p2와 같은가: True
+9 b'r own '</pre>
+    <p>후보는 위치 9 하나뿐이고, 거기서 두 번째 메시지의 조각 <code>r own </code>이 나왔습니다. 사람이 보면 <code>your own</code>이라는 새 추측이 떠오르고, 그 추측을 다시 대면 첫 메시지의 다른 부분이 풀립니다. 이렇게 두 메시지가 번갈아 복원됩니다. 추측 단어가 짧으면 우연한 후보가 여러 개 나오므로 앞뒤 공백을 붙여 길게 대고, 최종 판단은 사람이 읽어서 합니다.</p>
+    <div class="note"><b>고치는 방법과 탐지 방법</b>이 일회용 패드는 메시지마다 독립적인 새 패드를 써야 합니다. CTR처럼 nonce로 키스트림을 만드는 방식에서는 같은 키와 nonce의 재사용을 막습니다. nonce는 암호문과 함께 보내도 됩니다. (키 번호, nonce) 쌍의 중복을 검사하거나 카운터가 증가하는지 확인할 수 있습니다. 6장에서 CTR의 nonce 재사용을 확인합니다.</div>
+    <p>CTF 암호학 문제에서는 "같은 키로 암호화한 암호문이 두 개 이상 주어진다"는 설정이 이 구조를 가리킬 때가 많습니다. 반복 키 XOR, 한 바이트 XOR, 두 번 쓴 패드는 모두 이 장의 도구로 풉니다.</p>
+    <p><a href="/study/ctf?category=CRYPTO">관련 CTF 문제(암호학)에서 가상 자료 분석하기</a></p>
+
+    <div class="quiz">
+      <h4>확인 문제</h4>
+      <details><summary>Q1. 단순 치환의 키가 26!가지나 되는데도 풀리는 이유는?</summary><span class="ans">암호문이 평문의 글자 빈도 분포를 그대로 유지하기 때문</span> — 일대일 치환은 이름만 바꿀 뿐 횟수 분포를 바꾸지 않습니다. 키가 많다는 것은 안전의 필요조건일 뿐입니다.</details>
+      <details><summary>Q2. 4바이트 반복 XOR 키로 암호화한 파일이 항상 <code>COMS</code>로 시작합니다. 키를 구하는 가장 빠른 방법은?</summary><span class="ans">암호문의 앞 4바이트와 <code>COMS</code>를 XOR한다</span> — 알려진 평문 공격입니다. 반복 키는 알려진 조각 하나로 전체 키가 드러납니다.</details>
+      <details><summary>Q3. 같은 패드로 만든 암호문 <code>c1</code>, <code>c2</code>를 XOR한 값은 무엇과 같을까요?</summary><span class="ans">평문 <code>p1 ⊕ p2</code></span> — 키가 양쪽에서 사라져서, 키를 몰라도 두 평문의 관계가 드러납니다. 키(또는 nonce)를 재사용하면 안 되는 이유입니다.</details>
+    </div>
+    <div class="tip"><b>2장 미니 과제</b>내가 쓴 영어 문장(40자 이상)을 반복 키 XOR(키 길이 3)로 암호화하고, 같은 키로 두 번째 문장도 암호화해 보세요. 두 암호문만 가지고 <code>c1 ⊕ c2</code>를 구한 뒤, 단어 <code> the </code>를 모든 위치에 대어 보며 읽히는 조각이 나오는 위치를 찾아 적습니다. 마지막에 "어떻게 막았어야 하는가"를 한 줄로 씁니다.</div>
+    <label class="done-check"><input type="checkbox" data-done="classic"> 2장 완료</label>
+  </section>
+
+
+  <section class="part" id="hash" data-part="hash">
+    <h2>3. 해시</h2>
+    <p class="lead">해시는 데이터의 지문을 만드는 함수입니다. 안전한 해시가 약속하는 것은 정확히 세 가지이고, 길이와 생일 한계를 이해하면 "얼마나 짧게 잘라 써도 되는가"에 답할 수 있습니다.</p>
+    <p>보안 기초 11·12장에서 SHA-256으로 파일이 그대로인지 확인하고 해시가 일방향이라는 것을 봤습니다. 이 장은 그 약속이 <b>구체적으로 무엇인지</b>, 파이썬 <code>hashlib</code>를 쓸 때 어디서 실수하는지, 그리고 왜 MD5와 SHA-1은 은퇴했는지를 직접 숫자로 확인합니다.</p>
+
+    <h3 id="hash-props"><span class="num">3-1</span>해시가 약속하는 것</h3>
+    <p>해시 함수 <code>H</code>는 길이가 제각각인 입력을 고정 길이 출력으로 바꿉니다. 안전한 해시라면 아래 세 가지를 만족해야 합니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>성질</th><th>뜻</th><th>깨지면</th></tr>
+      <tr><td>원상(preimage) 저항</td><td>출력 <code>h</code>만 보고 <code>H(x) = h</code>인 <code>x</code>를 찾기 어렵다</td><td>해시만으로 그 값에 대응하는 입력을 찾을 수 있음</td></tr>
+      <tr><td>제2 원상 저항</td><td>입력 <code>x</code>가 주어졌을 때 같은 해시를 내는 다른 <code>x'</code>를 찾기 어렵다</td><td>정상 파일을 악성 파일로 바꿔치기해도 해시가 같음</td></tr>
+      <tr><td>충돌(collision) 저항</td><td>같은 해시를 내는 아무 두 입력 <code>x, x'</code>을 찾기 어렵다</td><td>한쪽에 서명을 받고 다른 쪽을 내밀 수 있음</td></tr>
+    </table></div>
+    <p>여기에 설계 목표 하나가 더 있습니다. <b>눈사태 효과</b>(avalanche)입니다. 입력이 한 비트만 달라져도 출력의 약 절반이 달라져야, 비슷한 입력의 해시를 비교해서 입력에 대한 단서를 얻을 수 없습니다. 입력 비트 하나씩을 바꿔 가며 출력이 몇 비트나 달라지는지 세어 보겠습니다.</p>
+<pre class="code"><span class="k">import</span> hashlib
+
+<span class="k">def</span> diff_bits(a, b):
+    <span class="k">return</span> <span class="p">sum</span>(<span class="p">bin</span>(x ^ y).count(<span class="s">"1"</span>) <span class="k">for</span> x, y <span class="k">in</span> <span class="p">zip</span>(a, b))
+
+base = <span class="s">b"member=7;event=12"</span>
+h0 = hashlib.sha256(base).digest()
+<span class="k">for</span> byte_pos <span class="k">in</span> (<span class="num">0</span>, <span class="num">5</span>, <span class="num">10</span>, <span class="num">16</span>):
+    mutated = <span class="p">bytearray</span>(base)
+    mutated[byte_pos] ^= <span class="num">0b00000001</span>               <span class="c"># 입력의 딱 한 비트만 뒤집는다</span>
+    h1 = hashlib.sha256(<span class="p">bytes</span>(mutated)).digest()
+    <span class="p">print</span>(<span class="s">f"{byte_pos:2d}번째 바이트의 1비트를 바꿈 -&gt; 출력 {diff_bits(h0, h1)}비트 변화 / 256"</span>)</pre>
+<pre class="output"> 0번째 바이트의 1비트를 바꿈 -&gt; 출력 128비트 변화 / 256
+ 5번째 바이트의 1비트를 바꿈 -&gt; 출력 109비트 변화 / 256
+10번째 바이트의 1비트를 바꿈 -&gt; 출력 123비트 변화 / 256
+16번째 바이트의 1비트를 바꿈 -&gt; 출력 136비트 변화 / 256</pre>
+    <p>네 번 모두 출력 256비트 중 절반(128) 안팎이 달라졌습니다. 이 실험에서는 비슷한 입력도 다른 해시가 나왔습니다. 눈사태 효과만으로 원상 저항성이 증명되지는 않습니다. 이상적인 해시에서 원상은 후보를 하나씩 해시해 비교하는 대입으로 찾으며, 약한 설계에는 더 빠른 공격도 있을 수 있습니다. 4장에서는 비밀번호 후보 대입을 늦추는 방법을 다룹니다.</p>
+    <div class="note"><b>해시는 비밀 보호 장치가 아닙니다</b>입력이 짧거나 추측하기 쉬우면(예: 출석 번호 4자리, 흔한 비밀번호) 해시를 대입으로 되돌릴 수 있습니다. "해시했으니 안전하다"는 말은 입력의 엔트로피(예측 불가능한 정도)가 충분할 때만 성립합니다.</div>
+
+    <h3 id="hash-hashlib"><span class="num">3-2</span>hashlib를 쓸 때의 함정</h3>
+    <p>파이썬에서 SHA-256을 쓰는 방법은 간단하지만, 입문자가 자주 걸리는 지점이 세 곳 있습니다. 첫째는 <b>문자열이 아니라 바이트</b>를 넣어야 한다는 것입니다.</p>
+<pre class="code"><span class="k">import</span> hashlib
+
+<span class="k">try</span>:
+    hashlib.sha256(<span class="s">"coms"</span>)                      <span class="c"># str을 그대로 넣으면</span>
+<span class="k">except</span> TypeError <span class="k">as</span> e:
+    <span class="p">print</span>(<span class="s">"TypeError:"</span>, e)
+
+<span class="p">print</span>(hashlib.sha256(<span class="s">"coms"</span>.encode(<span class="s">"utf-8"</span>)).hexdigest()[:<span class="num">16</span>])   <span class="c"># 인코딩 방식을 분명히 한다</span></pre>
+<pre class="output">TypeError: Strings must be encoded before hashing
+cd9efaf6b6004e85</pre>
+    <p>(오류 문구는 파이썬 버전마다 조금 다를 수 있습니다.) 같은 글자라도 인코딩(UTF-8, EUC-KR 등)에 따라 바이트가 다르면 해시도 다릅니다. 양쪽 프로그램이 같은 인코딩(보통 UTF-8)으로 맞춰야 합니다. 둘째는 큰 파일을 한 번에 읽지 않고 <b>조각으로 나눠 <code>update</code></b>하는 방법입니다. 결과는 한 번에 계산한 것과 똑같습니다.</p>
+<pre class="code"><span class="k">import</span> hashlib, io
+
+data = <span class="s">b"COMS attendance sheet line\n"</span> * <span class="num">5000</span>       <span class="c"># 가짜 파일 내용</span>
+f = io.BytesIO(data)                                 <span class="c"># 실제로는 open(path, "rb")</span>
+h = hashlib.sha256()
+<span class="k">while</span> chunk := f.read(<span class="num">4096</span>):                         <span class="c"># 4096바이트씩</span>
+    h.update(chunk)
+
+<span class="p">print</span>(h.hexdigest() == hashlib.sha256(data).hexdigest())
+<span class="p">print</span>(<span class="p">len</span>(h.digest()), <span class="p">len</span>(h.hexdigest()))           <span class="c"># digest()는 32바이트, hexdigest()는 글자 64개</span></pre>
+<pre class="output">True
+32 64</pre>
+    <p><code>digest()</code>는 원래 바이트열 32개이고, <code>hexdigest()</code>는 그것을 16진수 글자 64개로 쓴 것입니다. 둘을 섞어 비교하면(<code>bytes</code>와 <code>str</code>) 언제나 <code>False</code>가 되므로, 저장·비교는 한쪽으로 통일합니다.</p>
+    <p>셋째는 가장 위험한 실수로, <b>여러 값을 이어 붙여 해시할 때 경계가 사라지는 것</b>입니다. 회원 번호와 행사 번호를 그냥 이어 붙이면 서로 다른 두 쌍이 같은 해시가 됩니다.</p>
+<pre class="code"><span class="k">import</span> hashlib
+
+<span class="k">def</span> tag(*parts):                                      <span class="c"># 부분을 그냥 이어 붙이는 나쁜 방식</span>
+    <span class="k">return</span> hashlib.sha256(<span class="s">b""</span>.join(parts)).hexdigest()[:<span class="num">16</span>]
+
+<span class="p">print</span>(tag(<span class="s">b"member=1"</span>, <span class="s">b"2"</span>), tag(<span class="s">b"member="</span>, <span class="s">b"12"</span>))
+<span class="p">print</span>(tag(<span class="s">b"member=1"</span>, <span class="s">b"2"</span>) == tag(<span class="s">b"member="</span>, <span class="s">b"12"</span>))
+
+<span class="k">def</span> tag_safe(*parts):                                 <span class="c"># 부분마다 길이를 앞에 붙인다</span>
+    out = <span class="s">b""</span>.join(<span class="p">len</span>(p).to_bytes(<span class="num">4</span>, <span class="s">"big"</span>) + p <span class="k">for</span> p <span class="k">in</span> parts)
+    <span class="k">return</span> hashlib.sha256(out).hexdigest()[:<span class="num">16</span>]
+
+<span class="p">print</span>(tag_safe(<span class="s">b"member=1"</span>, <span class="s">b"2"</span>) == tag_safe(<span class="s">b"member="</span>, <span class="s">b"12"</span>))</pre>
+<pre class="output">1e8d8ffbf6c63c01 1e8d8ffbf6c63c01
+True
+False</pre>
+    <p>("member=1", "2")와 ("member=", "12")는 의미가 다른 입력인데 이어 붙인 바이트는 <code>member=12</code>로 같아서 충돌했습니다. 고치는 방법은 <b>부분마다 길이를 붙이거나 정해진 구분자와 형식(JSON 등)을 쓰는 것</b>입니다. 이런 모호성은 서명·토큰 설계(5·8장)에서 같은 모양으로 다시 나옵니다. 탐지하려면 "서로 다른 입력 쌍이 같은 이어 붙인 결과를 내는가?"를 시험 코드로 확인합니다.</p>
+
+    <h3 id="hash-retired"><span class="num">3-3</span>MD5와 SHA-1은 왜 은퇴했나</h3>
+    <p>해시의 길이는 안전의 상한입니다. <code>hashlib</code>로 알고리즘별 출력 길이를 확인해 봅니다.</p>
+<pre class="code"><span class="k">import</span> hashlib
+
+<span class="k">for</span> name <span class="k">in</span> [<span class="s">"md5"</span>, <span class="s">"sha1"</span>, <span class="s">"sha256"</span>, <span class="s">"sha512"</span>, <span class="s">"sha3_256"</span>, <span class="s">"blake2b"</span>]:
+    h = hashlib.new(name)
+    <span class="p">print</span>(<span class="s">f"{name:9s} {h.digest_size * 8:3d}비트"</span>)</pre>
+<pre class="output">md5       128비트
+sha1      160비트
+sha256    256비트
+sha512    512비트
+sha3_256  256비트
+blake2b   512비트</pre>
+    <p>길이만 보면 SHA-1(160비트)도 충분히 길어 보입니다. 하지만 해시를 깨는 방법은 대입만이 아니라 <b>설계의 약점을 파고드는 수학적 공격</b>도 있고, 이쪽이 먼저 현실이 됐습니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>알고리즘</th><th>출력</th><th>상태</th><th>무엇이 일어났나</th></tr>
+      <tr><td>MD5</td><td>128비트</td><td>충돌이 쉬움. 무결성·서명·비밀번호에 쓰지 않음</td><td>2004년 충돌이 공개되었고, 2008년에는 MD5 충돌을 이용해 가짜 인증서 발급 권한을 만들 수 있음이 시연됨</td></tr>
+      <tr><td>SHA-1</td><td>160비트</td><td>충돌이 현실적. 서명·인증서에 쓰지 않음</td><td>2017년 실제 충돌 쌍(SHAttered)이 공개됨</td></tr>
+      <tr><td>SHA-256 / SHA-512</td><td>256 / 512비트</td><td>현재 널리 쓰는 기본 선택</td><td>충돌이나 원상을 찾는 실용적 공격이 알려지지 않음</td></tr>
+      <tr><td>SHA-3, BLAKE2</td><td>SHA3-224/256/384/512는 고정 길이(SHAKE는 가변), BLAKE2s는 최대 256비트·BLAKE2b는 최대 512비트</td><td>다른 설계의 안전한 선택</td><td>SHA-2와 내부 구조가 달라서, SHA-2에 약점이 나올 때의 대안이 됨</td></tr>
+    </table></div>
+    <p>이 강의는 충돌 파일을 만드는 방법은 다루지 않습니다. 필요한 결론은 이것입니다. <b>은퇴한 해시는 "누군가 일부러 충돌을 만드는" 상황(서명, 인증서, 파일 무결성, 버전 관리의 신뢰)에서 쓰면 안 됩니다.</b> 반면 "실수로 파일이 깨졌는지" 정도의 비보안 체크섬은 MD5로도 가능하지만, 나중에 용도가 바뀌어도 모르고 지나가기 쉬우니 처음부터 SHA-256을 쓰는 편이 안전합니다.</p>
+    <div class="warn"><b>코드에서 찾아낼 신호</b><code>hashlib.md5(</code>, <code>hashlib.sha1(</code>, <code>MessageDigest.getInstance("MD5")</code>가 비밀번호·토큰·서명 검증 근처에 있으면 코드 리뷰에서 바로 지적합니다. 비밀번호에는 4장의 느린 해시를 씁니다. 토큰은 검증된 MAC·서명 구성으로 확인하고, 오래된 전자서명은 지원하는 안전한 서명 방식으로 이전합니다. 일반 파일 체크섬에는 SHA-256 등을 씁니다.</div>
+
+    <h3 id="hash-birthday"><span class="num">3-4</span>생일 한계: 짧게 자르면 충돌이 쉽다</h3>
+    <p>이상적인 n비트 해시에서 주어진 해시값의 <b>원상</b>을 찾으려면 평균 2<sup>n</sup>번쯤 시도해야 하지만, <b>아무 두 입력</b>이 충돌하는 쌍을 찾는 데는 2<sup>n/2</sup>번쯤이면 됩니다. 한 반에 생일이 같은 두 사람이 있을 확률이 생각보다 높은 것과 같은 이유라서 <b>생일 한계</b>라고 부릅니다. 해시를 일부러 잘라서 짧은 해시를 만들고, 실제로 충돌이 나오는 횟수를 세어 보겠습니다.</p>
+<pre class="code"><span class="k">import</span> hashlib
+
+<span class="k">def</span> short(data, bits):                               <span class="c"># SHA-256의 앞쪽 bits비트만 쓴다</span>
+    <span class="k">return</span> <span class="p">int</span>.from_bytes(hashlib.sha256(data).digest(), <span class="s">"big"</span>) &gt;&gt; (<span class="num">256</span> - bits)
+
+<span class="k">for</span> bits <span class="k">in</span> (<span class="num">16</span>, <span class="num">24</span>, <span class="num">32</span>):
+    seen = {}
+    i = <span class="num">0</span>
+    <span class="k">while</span> <span class="k">True</span>:
+        h = short(<span class="s">f"member-{i}"</span>.encode(), bits)
+        <span class="k">if</span> h <span class="k">in</span> seen:                                 <span class="c"># 이미 본 해시가 또 나오면 충돌</span>
+            <span class="k">break</span>
+        seen[h] = i
+        i += <span class="num">1</span>
+    <span class="p">print</span>(<span class="s">f"{bits}비트: {i + 1}번째 입력에서 충돌 (member-{seen[h]} 와 member-{i}), 2^(n/2) = {2 ** (bits // 2)}"</span>)</pre>
+<pre class="output">16비트: 410번째 입력에서 충돌 (member-121 와 member-409), 2^(n/2) = 256
+24비트: 5284번째 입력에서 충돌 (member-4607 와 member-5283), 2^(n/2) = 4096
+32비트: 102996번째 입력에서 충돌 (member-86326 와 member-102995), 2^(n/2) = 65536</pre>
+    <p>16비트는 400번쯤, 24비트는 5천 번쯤, 32비트는 10만 번쯤에서 충돌이 나왔고, 이 숫자는 각각 2<sup>8</sup>, 2<sup>12</sup>, 2<sup>16</sup>과 같은 자릿수입니다. 같은 길이에서 <b>특정한 값의 원상</b>을 찾는 것과 비교해 보겠습니다. 16비트 해시에서 목표 값과 같은 입력을 찾으면 시도 횟수가 훨씬 커집니다.</p>
+<pre class="code"><span class="k">import</span> hashlib
+
+<span class="k">def</span> short(data, bits):
+    <span class="k">return</span> <span class="p">int</span>.from_bytes(hashlib.sha256(data).digest(), <span class="s">"big"</span>) &gt;&gt; (<span class="num">256</span> - bits)
+
+target = short(<span class="s">b"target"</span>, <span class="num">16</span>)
+i = <span class="num">0</span>
+<span class="k">while</span> short(<span class="s">f"guess-{i}"</span>.encode(), <span class="num">16</span>) != target:
+    i += <span class="num">1</span>
+<span class="p">print</span>(<span class="s">f"16비트 원상: {i + 1}번째 시도에서 발견 (2^16 = {2 ** 16})"</span>)</pre>
+<pre class="output">16비트 원상: 65877번째 시도에서 발견 (2^16 = 65536)</pre>
+    <p>같은 16비트에서 충돌은 410번인데 원상은 6만 번이 넘었습니다. 이 차이가 해시 길이를 정할 때 쓰는 규칙입니다. <b>충돌이 문제가 되는 용도라면 안전 수준의 두 배 길이</b>가 필요합니다. 128비트 안전을 원하면 256비트 해시를 씁니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 288" width="460" role="img" aria-label="해시 길이별 필요한 시도 횟수. 충돌 찾기는 대략 2의 n/2제곱, 주어진 해시의 원상 찾기는 이상적 해시에서 대략 2의 n제곱이다. 16비트는 2의 8제곱과 2의 16제곱, 32비트는 2의 16제곱과 2의 32제곱, 64비트는 2의 32제곱과 2의 64제곱, 128비트는 2의 64제곱과 2의 128제곱, 256비트는 2의 128제곱과 2의 256제곱이며 막대 길이는 지수에 비례한다">
+      
+      <rect x="70" y="8" width="12" height="12" rx="3" fill="var(--accent)" stroke="none"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="88" y="19">충돌 찾기 (≈ 2^(n/2))</text></g>
+      <rect x="250" y="8" width="12" height="12" rx="3" fill="currentColor" stroke="none" opacity="0.55"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="268" y="19">원상 찾기 (≈ 2^n)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-weight="700"><text x="8" y="60">16비트</text></g>
+      <rect x="70" y="36" width="9.6" height="16" rx="3" fill="var(--accent)" stroke="none"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="85.6" y="49">2^8</text></g>
+      <rect x="70" y="58" width="19.2" height="16" rx="3" fill="currentColor" opacity="0.55" stroke="none"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="95.2" y="71">2^16</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-weight="700"><text x="8" y="109">32비트</text></g>
+      <rect x="70" y="85" width="19.2" height="16" rx="3" fill="var(--accent)" stroke="none"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="95.2" y="98">2^16</text></g>
+      <rect x="70" y="107" width="38.4" height="16" rx="3" fill="currentColor" opacity="0.55" stroke="none"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="114.4" y="120">2^32</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-weight="700"><text x="8" y="158">64비트</text></g>
+      <rect x="70" y="134" width="38.4" height="16" rx="3" fill="var(--accent)" stroke="none"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="114.4" y="147">2^32</text></g>
+      <rect x="70" y="156" width="76.8" height="16" rx="3" fill="currentColor" opacity="0.55" stroke="none"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="152.8" y="169">2^64</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-weight="700"><text x="8" y="207">128비트</text></g>
+      <rect x="70" y="183" width="76.8" height="16" rx="3" fill="var(--accent)" stroke="none"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="152.8" y="196">2^64</text></g>
+      <rect x="70" y="205" width="153.6" height="16" rx="3" fill="currentColor" opacity="0.55" stroke="none"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="229.6" y="218">2^128</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-weight="700"><text x="8" y="256">256비트</text></g>
+      <rect x="70" y="232" width="153.6" height="16" rx="3" fill="var(--accent)" stroke="none"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="229.6" y="245">2^128</text></g>
+      <rect x="70" y="254" width="307.2" height="16" rx="3" fill="currentColor" opacity="0.55" stroke="none"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="383.2" y="267">2^256</text></g>
+    </svg>
+    <figcaption>막대 길이는 지수에 비례합니다. 해시가 두 배로 길어지면 충돌에 드는 일은 지수가 두 배가 됩니다.</figcaption>
+  </figure>
+    <div class="warn"><b>"해시를 8자리만 잘라 쓰면 되겠지"를 조심하세요</b>공유 링크 ID나 파일 이름에 해시를 잘라 쓰는 일은 흔합니다. 8자리 16진수는 32비트라서 위 실험처럼 <b>10만 개 안팎에서 충돌이 나올 수 있습니다</b>. 그래서 (1) 잘라 쓰는 값은 DB에서 유일성을 검사하고 충돌하면 입력을 바꾸거나 더 긴 식별자를 쓰며, (2) 보안 판단(서명·인증)에 해시를 임의로 짧게 잘라 쓰지 않습니다. Git이 짧은 커밋 해시를 쓰다가 모호해지면 더 긴 이름을 요구하는 것도 같은 이유입니다.</div>
+    <p>CTF 암호학 문제에서 해시가 나오면 "잘려 있지는 않은가", "이어 붙이는 방식이 모호하지 않은가", "입력의 후보 공간이 작지 않은가"를 먼저 확인합니다. 모두 위에서 직접 해 본 세 가지입니다.</p>
+    <p><a href="/study/ctf?category=CRYPTO">관련 CTF 문제(암호학)에서 가상 자료 분석하기</a></p>
+
+    <div class="quiz">
+      <h4>확인 문제</h4>
+      <details><summary>Q1. 입력의 한 비트를 바꿨더니 SHA-256 출력이 128비트쯤 달라졌습니다. 이 성질의 이름과 의미는?</summary><span class="ans">눈사태 효과: 비슷한 입력의 해시가 서로 전혀 닮지 않는다</span> — 해시를 보고 입력을 점차 좁혀 가는 방법이 통하지 않게 합니다.</details>
+      <details><summary>Q2. <code>H(a + b)</code>로 두 값을 이어 붙여 해시하는데, <code>("ab", "c")</code>와 <code>("a", "bc")</code>가 같은 해시를 냅니다. 어떻게 고칠까요?</summary><span class="ans">부분마다 길이를 붙이거나 구분자·고정 형식을 쓴다</span> — 이어 붙이면 경계 정보가 사라집니다. 길이 접두사나 JSON 같은 명확한 형식으로 경계를 보존합니다.</details>
+      <details><summary>Q3. 해시를 32비트로 잘라 짧은 ID로 씁니다. 항목이 약 10만 개쯤 되면 무엇을 걱정해야 하나요?</summary><span class="ans">서로 다른 항목이 같은 ID를 얻는 충돌</span> — 생일 한계 때문에 2<sup>16</sup>(약 6.5만) 안팎부터 충돌이 흔해집니다. 유일성 검사가 필요합니다.</details>
+    </div>
+    <div class="tip"><b>3장 미니 과제</b>위의 짧은 해시 실험을 40비트로 바꿔 돌려 보고 시도 횟수를 2<sup>20</sup>과 비교하세요. 그다음 <code>member-{i}</code> 대신 내가 정한 가상 입력 규칙을 쓰면 횟수가 어떻게 달라지는지 적습니다(규칙을 바꿔도 비슷한 자릿수가 나와야 정상입니다). 40비트는 파이썬에서 몇 초 걸릴 수 있습니다.</div>
+    <label class="done-check"><input type="checkbox" data-done="hash"> 3장 완료</label>
+  </section>
+
+
+  <section class="part" id="password" data-part="password">
+    <h2>4. 비밀번호 저장</h2>
+    <p class="lead">비밀번호 저장소는 언젠가 유출된다고 가정하고 설계합니다. 유출된 뒤에 공격자가 원문을 얻는 속도를 얼마나 늦추는가가 이 장의 주제이고, 솔트·느린 해시·페퍼가 각각 다른 일을 맡습니다.</p>
+    <p>보안 기초 5장에서 비밀번호는 암호화가 아니라 솔트가 있는 해시로 저장한다는 것을 봤습니다. 이 장은 그 선택이 <b>왜 필요한지를 가짜 유출 표로 직접 보고</b>, 파이썬 표준 라이브러리(<code>hashlib.pbkdf2_hmac</code>, <code>hashlib.scrypt</code>)로 안전하게 저장·검증·업그레이드하는 코드를 만듭니다. 모든 비밀번호와 해시는 이 강의에서 만든 가짜입니다.</p>
+
+    <h3 id="password-fast"><span class="num">4-1</span>빠른 해시는 왜 실패하는가</h3>
+    <p>서비스가 비밀번호를 SHA-256 한 번으로만 저장했고, 이 표가 유출됐다고 가정합니다(회원 이름과 비밀번호는 모두 가짜입니다). 공격자는 해시만 보고도 아래처럼 사전 대입을 합니다.</p>
+<pre class="code"><span class="k">import</span> hashlib
+
+<span class="k">def</span> sha(s):
+    <span class="k">return</span> hashlib.sha256(s.encode()).hexdigest()
+
+<span class="c"># 서비스가 만든 표: 솔트 없이 SHA-256 한 번(가짜 계정)</span>
+leaked = {
+    <span class="s">"member01"</span>: sha(<span class="s">"coms2026"</span>), <span class="s">"member02"</span>: sha(<span class="s">"qwerty"</span>),
+    <span class="s">"member03"</span>: sha(<span class="s">"coms2026"</span>), <span class="s">"member04"</span>: sha(<span class="s">"tr0ub4dor-synthetic-pw-93"</span>),
+    <span class="s">"member05"</span>: sha(<span class="s">"123456"</span>),
+}
+
+<span class="c"># 공격자가 가진 것: 해시 표와 흔한 비밀번호 목록</span>
+wordlist = [<span class="s">"123456"</span>, <span class="s">"password"</span>, <span class="s">"qwerty"</span>, <span class="s">"coms2026"</span>, <span class="s">"club1234"</span>, <span class="s">"letmein"</span>]
+lookup = {sha(w): w <span class="k">for</span> w <span class="k">in</span> wordlist}          <span class="c"># 후보를 미리 해시해 둔 표</span>
+
+<span class="k">for</span> user, h <span class="k">in</span> leaked.items():
+    <span class="p">print</span>(user, h[:<span class="num">12</span>], lookup.get(h, <span class="s">"(목록에 없음)"</span>))</pre>
+<pre class="output">member01 821619a9bc06 coms2026
+member02 65e84be33532 qwerty
+member03 821619a9bc06 coms2026
+member04 b73c72481382 (목록에 없음)
+member05 8d969eef6eca 123456</pre>
+    <p>세 가지가 드러났습니다. 흔한 비밀번호(<code>123456</code>, <code>qwerty</code>, <code>coms2026</code>)는 해시를 보자마자 원문이 나옵니다. <code>member01</code>과 <code>member03</code>은 해시 앞부분이 같습니다. 출력된 접두사만으로 동일 비밀번호를 확정할 수는 없지만, 이 예제의 전체 해시도 같고 두 계정 모두 <code>coms2026</code> 후보로 확인됩니다. 길고 특이한 비밀번호(<code>member04</code>)는 목록에 없어서 이 방법으로는 풀리지 않았지만, 문제가 사라진 것은 아닙니다. 공격자는 목록을 계속 늘리고 규칙(숫자 붙이기 등)을 더해 가며 같은 일을 반복할 수 있고, <b>빠른 해시일수록 이 반복이 싸기 때문</b>입니다.</p>
+    <div class="note"><b>방어는 세 겹입니다</b>① 솔트: 같은 비밀번호가 같은 해시가 되지 않게 하고 미리 계산해 둔 표를 못 쓰게 한다. ② 느린 해시: 후보 하나를 검사하는 비용을 크게 올린다. ③ 페퍼: 해시 표만 유출됐을 때 대입 자체를 어렵게 하는 서버 비밀값. 아래에서 하나씩 만듭니다.</div>
+
+    <h3 id="password-salt"><span class="num">4-2</span>솔트: 같은 비밀번호가 다른 해시가 되게</h3>
+    <p>솔트는 사용자마다 따로 만든 임의의 값이고, 비밀이 아니라 해시와 함께 저장해도 됩니다. 효과는 (1) 같은 비밀번호도 다른 해시가 되고, (2) 공격자가 목록을 미리 해시해 둔 표(레인보 테이블)를 쓸 수 없으며, (3) 사용자마다 따로 대입해야 합니다. 효과를 계산한 횟수로 비교합니다.</p>
+<pre class="code"><span class="k">import</span> hashlib, os
+
+passwords = {<span class="s">"member01"</span>: <span class="s">"coms2026"</span>, <span class="s">"member02"</span>: <span class="s">"qwerty"</span>, <span class="s">"member03"</span>: <span class="s">"coms2026"</span>,
+             <span class="s">"member04"</span>: <span class="s">"club1234"</span>, <span class="s">"member05"</span>: <span class="s">"123456"</span>}
+wordlist = [<span class="s">"123456"</span>, <span class="s">"password"</span>, <span class="s">"qwerty"</span>, <span class="s">"coms2026"</span>, <span class="s">"club1234"</span>, <span class="s">"letmein"</span>]
+
+<span class="k">def</span> h(salt, pw):
+    <span class="k">return</span> hashlib.sha256(salt + pw.encode()).hexdigest()
+
+salts = {u: os.urandom(<span class="num">16</span>) <span class="k">for</span> u <span class="k">in</span> passwords}               <span class="c"># 사용자마다 새로 뽑는다</span>
+stored = {u: h(salts[u], pw) <span class="k">for</span> u, pw <span class="k">in</span> passwords.items()}
+
+<span class="p">print</span>(<span class="s">"같은 비밀번호인데 해시가 같은가:"</span>, stored[<span class="s">"member01"</span>] == stored[<span class="s">"member03"</span>])
+
+ops = <span class="num">0</span>                                                       <span class="c"># 공격자가 해시를 계산한 횟수</span>
+<span class="k">for</span> user <span class="k">in</span> stored:                                           <span class="c"># 사용자마다 후보를 전부 시도한다</span>
+    <span class="k">for</span> w <span class="k">in</span> wordlist:
+        ops += <span class="num">1</span>
+        h(salts[user], w)                                     <span class="c"># 후보마다 사용자의 솔트로 다시 계산</span>
+<span class="p">print</span>(<span class="s">"솔트 없을 때 필요한 계산:"</span>, <span class="p">len</span>(wordlist), <span class="s">"회 (표 하나로 모든 사용자)"</span>)
+<span class="p">print</span>(<span class="s">"솔트가 있을 때 필요한 계산:"</span>, ops, <span class="s">"회 (후보 6개 x 사용자 5명)"</span>)</pre>
+<pre class="output">같은 비밀번호인데 해시가 같은가: False
+솔트 없을 때 필요한 계산: 6 회 (표 하나로 모든 사용자)
+솔트가 있을 때 필요한 계산: 30 회 (후보 6개 x 사용자 5명)</pre>
+    <p>솔트가 없을 때는 후보 6개만 해시해 두면 다섯 명 모두에게 쓸 수 있었지만, 솔트가 있으면 사용자마다 후보를 다시 해시해야 해서 계산이 사용자 수에 비례해 늘어납니다. 솔트는 <b>길이 16바이트 이상의 <code>os.urandom</code>(또는 <code>secrets</code>)</b>으로 만들고, 사용자마다 달라야 하며, 비밀번호를 바꿀 때마다 새로 뽑습니다. 그래도 솔트는 후보를 시도하는 속도를 늦추지는 못합니다. 그 일은 다음 절의 몫입니다.</p>
+
+    <h3 id="password-slow"><span class="num">4-3</span>느린 해시: 후보 하나의 값을 비싸게</h3>
+    <p>SHA-256은 빠르게 만들어진 함수라 컴퓨터 한 대가 1초에 수백만~수억 번을 계산합니다. 비밀번호 저장에는 반대가 필요합니다. 정상 로그인 한 번은 0.1~0.3초가 걸려도 괜찮지만, 공격자가 후보 수억 개를 시도하려면 그 시간이 곱해져 감당할 수 없게 되어야 합니다. <b>PBKDF2</b>는 해시를 수십만 번 되풀이해서 이 비용을 만듭니다. 이 컴퓨터에서 직접 잰 값입니다.</p>
+<pre class="code"><span class="k">import</span> hashlib, time
+
+pw, salt = <span class="s">b"coms2026"</span>, <span class="s">b"demo-salt-16byte"</span>
+t = time.perf_counter()
+<span class="k">for</span> _ <span class="k">in</span> <span class="p">range</span>(<span class="num">100_000</span>):
+    hashlib.sha256(salt + pw).digest()
+fast = (time.perf_counter() - t) / <span class="num">100_000</span>
+
+t = time.perf_counter()
+hashlib.pbkdf2_hmac(<span class="s">"sha256"</span>, pw, salt, <span class="num">600_000</span>)
+slow = time.perf_counter() - t
+
+<span class="p">print</span>(<span class="s">f"SHA-256 한 번       : {fast * 1e6:8.2f} 마이크로초"</span>)
+<span class="p">print</span>(<span class="s">f"PBKDF2 (60만 반복) : {slow * 1e3:8.2f} 밀리초"</span>)
+<span class="p">print</span>(<span class="s">f"비용 비율           : 약 {slow / fast:,.0f}배"</span>)</pre>
+<pre class="output">SHA-256 한 번       :     0.29 마이크로초
+PBKDF2 (60만 반복) :    50.60 밀리초
+비용 비율           : 약 177,497배</pre>
+    <p>위 숫자는 이 문서를 만든 컴퓨터의 한 번 측정값이라 <b>실행할 때마다, 컴퓨터마다 다릅니다</b>. 읽을 것은 비율입니다. 이 환경에서 후보 하나의 계산 비용은 약 수십만 배로 늘었습니다. 실제 공격 비용의 배율은 구현과 하드웨어에 따라 달라집니다. 반복 횟수는 하드웨어가 빨라지는 만큼 올려야 하므로, 실제 서비스에서는 <b>해마다 갱신되는 OWASP 권고값(PBKDF2-HMAC-SHA256은 2023년 기준 600,000회)</b>을 확인해서 씁니다.</p>
+    <p>PBKDF2는 계산 시간만 늘리는 방식이라 GPU나 전용 장비로 병렬화하기 쉽다는 약점이 있습니다. <b>scrypt</b>와 <b>Argon2</b>는 계산할 때 <b>메모리</b>도 많이 쓰게 만들어서 이 병렬화를 비싸게 만듭니다. 표준 라이브러리에는 scrypt가 들어 있습니다(운영체제에 따라 없을 수도 있어 확인하고 씁니다).</p>
+<pre class="code"><span class="k">import</span> hashlib
+
+<span class="k">if</span> hasattr(hashlib, <span class="s">"scrypt"</span>):
+    n, r, p = <span class="num">2</span>**<span class="num">14</span>, <span class="num">8</span>, <span class="num">1</span>                            <span class="c"># 비용 매개변수</span>
+    key = hashlib.scrypt(<span class="s">b"coms2026"</span>, salt=<span class="s">b"demo-salt-16byte"</span>, n=n, r=r, p=p, dklen=<span class="num">32</span>)
+    <span class="p">print</span>(key.<span class="p">hex</span>()[:<span class="num">32</span>])
+    <span class="p">print</span>(<span class="s">"필요 메모리 약"</span>, <span class="num">128</span> * n * r // <span class="num">2</span>**<span class="num">20</span>, <span class="s">"MiB"</span>)
+<span class="k">else</span>:
+    <span class="p">print</span>(<span class="s">"이 파이썬에는 hashlib.scrypt가 없습니다"</span>)</pre>
+<pre class="output">416e90ca5bf1dc1a04bdafaee27ddaed
+필요 메모리 약 16 MiB</pre>
+    <p>같은 입력이면 같은 키가 나오고, 한 번 계산하는 데 약 16MiB가 필요합니다. 공격자가 병렬로 수천 개를 돌리려면 그만큼의 메모리가 필요해서 비용이 크게 올라갑니다. 지금 새로 만드는 서비스라면 <b>Argon2id</b>가 가장 먼저 권장되지만 표준 라이브러리에는 없고 <code>argon2-cffi</code> 같은 검증된 라이브러리를 설치해 씁니다.</p>
+<pre class="code" data-run="false"><span class="c"># 라이브러리를 설치한 환경에서의 모양(이 페이지에서는 실행하지 않습니다)</span>
+<span class="k">from</span> argon2 <span class="k">import</span> PasswordHasher
+
+ph = PasswordHasher()                    <span class="c"># 솔트와 매개변수를 알아서 처리한다</span>
+stored = ph.hash(<span class="s">"my-passphrase"</span>)        <span class="c"># '$argon2id$v=19$m=...' 형식 문자열</span>
+ph.verify(stored, <span class="s">"my-passphrase"</span>)       <span class="c"># 틀리면 예외가 난다</span>
+ph.check_needs_rehash(stored)            <span class="c"># 매개변수가 낡았으면 True</span></pre>
+    <div class="tip"><b>직접 만들지 않는다</b>아래 코드는 원리를 보이려는 것이고, 실제 서비스에서는 <b>사용하는 프레임워크의 검증된 비밀번호 해시 기능</b>(Django, Spring Security의 <code>PasswordEncoder</code> 등)을 쓰는 것이 가장 안전합니다. 직접 만든 저장 코드에서 틀리는 곳은 대개 알고리즘이 아니라 <b>형식·비교·업그레이드</b> 같은 주변 코드입니다.</div>
+
+    <h3 id="password-format"><span class="num">4-4</span>저장 형식, 페퍼, 업그레이드</h3>
+    <p>저장 값에는 해시만이 아니라 <b>알고리즘 이름, 반복 횟수, 솔트</b>를 함께 적습니다. 그래야 (1) 검증할 때 어떤 설정으로 계산할지 알 수 있고, (2) 나중에 횟수를 올릴 때 낡은 레코드를 찾아낼 수 있습니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 232" width="460" role="img" aria-label="비밀번호 저장 레코드와 로그인 확인 순서. 저장 레코드는 알고리즘 이름, 반복 횟수, 솔트, 해시 네 칸으로 이루어진다. 로그인 때는 입력한 비밀번호에 페퍼를 적용하고, 레코드에서 읽은 솔트와 반복 횟수로 느린 해시를 계산한 뒤, 저장된 해시와 상수 시간 비교를 한다">
+      <defs><marker id="crypto-pwflow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-weight="700"><text x="8" y="20">저장된 레코드 (DB 한 칸)</text></g>
+      <rect x="8" y="30" width="120" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="68" y="52.55">pbkdf2_sha256</text></g>
+      <rect x="132" y="30" width="80" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="172" y="52.55">600000</text></g>
+      <rect x="216" y="30" width="94" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="263" y="52.55">솔트 16B</text></g>
+      <rect x="314" y="30" width="138" height="36" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="383" y="52.55">해시 32B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="68" y="86">알고리즘</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="172" y="86">반복 횟수</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="263" y="86">솔트</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="383" y="86">해시</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-weight="700"><text x="8" y="124">로그인할 때</text></g>
+      <rect x="8" y="134" width="96" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="56" y="156">입력</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="56" y="174">비밀번호</text></g>
+      <path d="M104 159 L124 159" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-pwflow)"/>
+      <rect x="124" y="134" width="96" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="172" y="156">페퍼</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="172" y="174">HMAC</text></g>
+      <path d="M220 159 L240 159" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-pwflow)"/>
+      <rect x="240" y="134" width="96" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="288" y="156">느린 해시</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="288" y="174">솔트·횟수</text></g>
+      <path d="M336 159 L356 159" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-pwflow)"/>
+      <rect x="356" y="134" width="96" height="50" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="404" y="156">비교</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="404" y="174">상수 시간</text></g>
+      <path d="M430 66 L430 134" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#crypto-pwflow)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="14" y="214">솔트와 횟수는 레코드에서 읽어 옵니다</text></g>
+    </svg>
+    <figcaption>레코드에 알고리즘과 반복 횟수를 함께 적어 두면 나중에 약한 레코드를 찾아 올릴 수 있습니다.</figcaption>
+  </figure>
+    <p>이 구조를 코드로 만들면 아래와 같습니다. 페퍼는 DB가 아니라 <b>서버의 비밀 저장소</b>(환경 변수 등)에 두는 값이라 DB만 유출됐을 때 대입 자체를 막아 줍니다(이 코드의 페퍼는 수업용 가짜 값입니다). 비교는 <code>hmac.compare_digest</code>로 하고(5장), 로그인에 성공했을 때 낡은 레코드를 조용히 새 설정으로 바꿉니다.</p>
+<pre class="code"><span class="k">import</span> base64, hashlib, hmac, os
+
+PEPPER = <span class="s">b"demo-pepper-not-a-real-secret"</span>            <span class="c"># 실제로는 DB 밖의 비밀 저장소에서 읽는다</span>
+TARGET = <span class="num">600_000</span>                                      <span class="c"># 현재 권고 반복 횟수</span>
+
+<span class="k">def</span> b64(b):
+    <span class="k">return</span> base64.b64encode(b).decode()
+
+<span class="k">def</span> derive(password, salt, iters):
+    pre = hmac.new(PEPPER, password.encode(), hashlib.sha256).digest()   <span class="c"># 페퍼 적용</span>
+    <span class="k">return</span> hashlib.pbkdf2_hmac(<span class="s">"sha256"</span>, pre, salt, iters)
+
+<span class="k">def</span> make_record(password, iters=TARGET):
+    salt = os.urandom(<span class="num">16</span>)
+    <span class="k">return</span> <span class="s">f"pbkdf2_sha256${iters}${b64(salt)}${b64(derive(password, salt, iters))}"</span>
+
+<span class="k">def</span> verify(password, record):
+    algo, iters, salt, digest = record.split(<span class="s">"$"</span>)
+    <span class="k">if</span> algo != <span class="s">"pbkdf2_sha256"</span>:
+        <span class="k">return</span> <span class="k">False</span>, record
+    ok = hmac.compare_digest(derive(password, base64.b64decode(salt), <span class="p">int</span>(iters)), base64.b64decode(digest))
+    <span class="k">if</span> ok <span class="k">and</span> <span class="p">int</span>(iters) &lt; TARGET:                    <span class="c"># 낡은 레코드는 로그인 성공 때 새로 만든다</span>
+        <span class="k">return</span> <span class="k">True</span>, make_record(password)
+    <span class="k">return</span> ok, record
+
+old = make_record(<span class="s">"coms2026"</span>, iters=<span class="num">100_000</span>)          <span class="c"># 예전에 낮은 횟수로 저장된 레코드</span>
+<span class="p">print</span>(old.split(<span class="s">"$"</span>)[:<span class="num">2</span>])
+<span class="p">print</span>(verify(<span class="s">"wrong-pw"</span>, old)[<span class="num">0</span>])
+ok, upgraded = verify(<span class="s">"coms2026"</span>, old)
+<span class="p">print</span>(ok, upgraded.split(<span class="s">"$"</span>)[:<span class="num">2</span>], upgraded != old)
+<span class="p">print</span>(verify(<span class="s">"coms2026"</span>, upgraded)[<span class="num">0</span>])</pre>
+<pre class="output">['pbkdf2_sha256', '100000']
+False
+True ['pbkdf2_sha256', '600000'] True
+True</pre>
+    <p>틀린 비밀번호는 거부되고, 맞는 비밀번호로 로그인하면 100,000회였던 레코드가 600,000회짜리 새 레코드로 바뀌었습니다(솔트도 새로 뽑혔습니다). 새 레코드로도 같은 비밀번호가 통과합니다. 마지막으로 <b>점검 목록</b>을 정리합니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>점검 항목</th><th>맞는 모습</th><th>틀린 모습(코드에서 찾는 법)</th></tr>
+      <tr><td>알고리즘</td><td>PBKDF2·scrypt·Argon2·bcrypt</td><td><code>md5(</code>, <code>sha1(</code>, <code>sha256(</code>만으로 비밀번호 처리</td></tr>
+      <tr><td>솔트</td><td>사용자마다 16바이트 이상 임의값</td><td>고정 문자열 하나, 회원 번호나 이메일을 솔트로 사용</td></tr>
+      <tr><td>비교</td><td><code>hmac.compare_digest</code></td><td>해시 문자열 <code>==</code> 비교</td></tr>
+      <tr><td>업그레이드</td><td>레코드에 횟수를 적고 로그인 때 갱신</td><td>횟수가 코드에 박혀 있어 올릴 수 없음</td></tr>
+      <tr><td>비밀번호 찾기</td><td>재설정 링크(1회용, 만료)</td><td>이메일로 원래 비밀번호를 보내 줌</td></tr>
+      <tr><td>로그</td><td>비밀번호·해시를 남기지 않음</td><td>요청 본문 전체를 로그에 기록</td></tr>
+    </table></div>
+    <p>CTF 암호학·웹 문제에서는 유출된 해시 표를 주고 비밀번호를 찾게 하는 유형이 많습니다. 보통 "목록에 있는 단어에 규칙을 붙여" 푸는 것을 의도하고, 위의 사전 대입 코드가 그대로 뼈대입니다. 이 강의에서 쓴 플래그 형식 예시는 <code>COMS{example_...}</code>뿐입니다.</p>
+    <p><a href="/study/ctf?category=CRYPTO">관련 CTF 문제(암호학)에서 가상 자료 분석하기</a></p>
+
+    <div class="quiz">
+      <h4>확인 문제</h4>
+      <details><summary>Q1. 유출된 표에서 두 회원의 해시가 완전히 같습니다. 솔트 없이 저장했다는 뜻 말고 어떤 사실이 새어 나갔나요?</summary><span class="ans">같은 설정의 강한 해시라면 같은 비밀번호를 썼을 강한 단서</span> — 해시 충돌 가능성은 남습니다. 한쪽에서 찾은 후보가 다른 쪽에서도 검증되는지 확인할 수 있습니다. 솔트가 있으면 같은 비밀번호도 해시가 달라집니다.</details>
+      <details><summary>Q2. SHA-256 한 번과 PBKDF2(60만 반복)의 비용 차이가 크다는 것은 정상 사용자와 공격자에게 각각 어떤 의미인가요?</summary><span class="ans">정상 사용자는 로그인 한 번에 조금 더 기다리고, 공격자는 후보마다 더 큰 비용을 낸다</span> — 로그인은 가끔 한 번이지만 대입은 수억 번이라 비용이 곱해집니다.</details>
+      <details><summary>Q3. 저장 레코드에 반복 횟수를 함께 적어 두는 이유는?</summary><span class="ans">나중에 횟수를 올릴 때 낡은 레코드를 찾아 로그인 성공 시 새로 만들기 위해</span> — 횟수가 코드에 박혀 있으면 기존 레코드를 구분할 수 없습니다.</details>
+    </div>
+    <div class="tip"><b>4장 미니 과제</b>4-1의 가짜 유출 표에 비밀번호 세 명을 더하고, 사전 대입으로 풀리는 사람과 안 풀리는 사람을 가려 보세요. 그다음 4-4의 코드에 <code>needs_rehash(record)</code> 함수를 만들어, 횟수가 낮거나 알고리즘 이름이 다른 레코드를 찾아 개수를 세는 점검 스크립트로 바꿉니다.</div>
+    <label class="done-check"><input type="checkbox" data-done="password"> 4장 완료</label>
+  </section>
+
+
+  <section class="part" id="mac" data-part="mac">
+    <h2>5. 메시지 인증</h2>
+    <p class="lead">메시지가 바뀌지 않았고 키를 가진 쪽이 만들었다는 것을 확인하는 도구가 MAC이고, 가장 널리 쓰는 것이 HMAC입니다. 이 장은 HMAC을 쓰는 법과 함께 흔한 세 가지 실수(해시와 혼동, 이어 붙이기, 일반 비교)를 확인합니다.</p>
+    <p>1장의 장난감 예제에서 태그를 붙이면 변조가 막히는 것을 이미 한 번 봤습니다. 여기서는 그 태그가 왜 단순한 해시가 아니라 <b>키가 들어간 해시(HMAC)</b>여야 하는지, 직접 구현해 보면 무엇이 보이는지, 토큰을 서명하고 검증할 때 어떤 순서를 지켜야 하는지를 다룹니다.</p>
+
+    <h3 id="mac-notenough"><span class="num">5-1</span>해시만 붙이면 인증이 안 된다</h3>
+    <p>"메시지와 함께 SHA-256 해시를 보내면 바뀐 것을 알 수 있다"는 생각은 절반만 맞습니다. 전송 중 실수로 깨진 것은 알 수 있지만, 해시 함수는 공개되어 있어서 <b>일부러 고친 사람이 해시도 다시 계산해서 붙이면</b> 받는 쪽이 구별할 수 없습니다.</p>
+<pre class="code"><span class="k">import</span> hashlib, hmac
+
+SECRET = <span class="s">b"demo-shared-secret-0001"</span>            <span class="c"># 정상 앱과 서버만 아는 가짜 키</span>
+
+<span class="k">def</span> receive_hash_only(msg, tag):               <span class="c"># 수신 쪽 확인 1: 해시만 비교</span>
+    <span class="k">return</span> tag == hashlib.sha256(msg).hexdigest()
+
+<span class="k">def</span> receive_hmac(msg, tag):                    <span class="c"># 수신 쪽 확인 2: 키가 들어간 HMAC 비교</span>
+    expect = hmac.new(SECRET, msg, hashlib.sha256).hexdigest()
+    <span class="k">return</span> hmac.compare_digest(tag, expect)
+
+forged = <span class="s">b"member=7;event=99"</span>                  <span class="c"># 공격자가 내용을 바꿨다</span>
+forged_tag = hashlib.sha256(forged).hexdigest()     <span class="c"># 키가 없어도 계산할 수 있는 값</span>
+
+<span class="p">print</span>(<span class="s">"해시만 붙인 경우:"</span>, receive_hash_only(forged, forged_tag))
+<span class="p">print</span>(<span class="s">"HMAC을 붙인 경우:"</span>, receive_hmac(forged, forged_tag))</pre>
+<pre class="output">해시만 붙인 경우: True
+HMAC을 붙인 경우: False</pre>
+    <p>해시만 확인하는 수신자는 위조된 메시지를 받아들였고, HMAC을 확인하는 수신자는 거부했습니다. 공격자는 키를 모르므로 올바른 HMAC 태그를 만들 수 없습니다. 정리하면 <b>신뢰한 경로로 전달받은 기준 해시는 파일만 바뀐 경우를 탐지하고, HMAC은 키가 없는 상대의 변조·위조를 막는 도구</b>입니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>도구</th><th>키</th><th>실수로 깨짐</th><th>일부러 고침</th><th>누가 만들었는지</th></tr>
+      <tr><td>해시</td><td>없음</td><td>탐지</td><td>탐지 못 함</td><td>알 수 없음</td></tr>
+      <tr><td>HMAC</td><td>공유 비밀키</td><td>탐지</td><td>탐지(키가 없으면 못 만듦)</td><td>키를 가진 쪽(둘 중 누구인지는 모름)</td></tr>
+      <tr><td>전자서명</td><td>개인키/공개키</td><td>탐지</td><td>탐지</td><td>개인키 소유자 한 명(7장)</td></tr>
+    </table></div>
+
+    <h3 id="mac-hmac"><span class="num">5-2</span>HMAC: 사용법과 구조</h3>
+    <p>파이썬 <code>hmac</code> 모듈로 태그를 만들고 확인하는 기본 모양입니다. 키는 <b>예측할 수 없는 임의 바이트 32개 이상</b>으로 <code>secrets</code>에서 얻습니다(아래 코드의 고정 키는 출력을 재현하려는 가짜 값입니다).</p>
+<pre class="code"><span class="k">import</span> hmac, hashlib, secrets
+
+key = <span class="p">bytes</span>(<span class="p">range</span>(<span class="num">32</span>))                         <span class="c"># 수업용 고정 키. 실제로는 secrets.token_bytes(32)</span>
+msg = <span class="s">b"member=7;event=12"</span>
+
+tag = hmac.new(key, msg, hashlib.sha256).digest()
+<span class="p">print</span>(<span class="p">len</span>(tag), tag.<span class="p">hex</span>()[:<span class="num">24</span>])
+<span class="p">print</span>(hmac.digest(key, msg, <span class="s">"sha256"</span>) == tag)  <span class="c"># 한 번에 계산하는 함수도 있다</span>
+<span class="p">print</span>(<span class="p">len</span>(secrets.token_bytes(<span class="num">32</span>)))            <span class="c"># 새 키를 만드는 방법(길이만 출력)</span></pre>
+<pre class="output">32 c77d38edcd33a44411429382
+True
+32</pre>
+    <p>HMAC의 구조는 해시 두 겹입니다. 키를 두 가지 고정 값(<code>ipad = 0x36</code>, <code>opad = 0x5c</code>을 반복한 값)과 각각 XOR해서 안쪽·바깥쪽 해시에 넣습니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 268" width="460" role="img" aria-label="HMAC의 구조. 키에 ipad를 XOR한 값과 메시지를 이어 SHA-256으로 안쪽 해시를 만들고, 키에 opad를 XOR한 값과 안쪽 해시를 이어 다시 SHA-256을 계산한 것이 태그다. 해시를 두 번 겹쳐 쓰는 것이 단순히 키와 메시지를 이어 붙이는 방식과 다른 점이다">
+      <defs><marker id="crypto-hmacflow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="8" y="8" width="130" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="73" y="30.55">키 ⊕ ipad</text></g>
+      <rect x="146" y="8" width="130" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="211" y="30.55">메시지</text></g>
+      <path d="M73 44 L73 72" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-hmacflow)"/>
+      <path d="M211 44 L211 72" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-hmacflow)"/>
+      <rect x="60" y="72" width="170" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="145" y="94.55">SHA-256</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="244" y="94">= 안쪽 해시</text></g>
+      <path d="M145 108 L145 128 L211 128 L211 150" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-hmacflow)"/>
+      <rect x="8" y="150" width="130" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="73" y="172.55">키 ⊕ opad</text></g>
+      <rect x="146" y="150" width="130" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="211" y="172.55">안쪽 해시</text></g>
+      <path d="M73 186 L73 214" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-hmacflow)"/>
+      <path d="M211 186 L211 214" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-hmacflow)"/>
+      <rect x="60" y="214" width="170" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="145" y="236.55">SHA-256</text></g>
+      <path d="M230 232 L300 232" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#crypto-hmacflow)"/>
+      <rect x="300" y="214" width="100" height="36" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="350" y="236.55">태그</text></g>
+    </svg>
+    <figcaption>HMAC은 해시를 두 겹으로 겹칩니다. 키를 아는 사람만 두 겹을 다시 만들 수 있습니다.</figcaption>
+  </figure>
+    <p>직접 구현해 보면 구조가 눈에 들어옵니다. 아래 <code>my_hmac</code>는 학습용이고, 표준 라이브러리의 <code>hmac</code> 결과와 똑같이 나옵니다. 키가 블록 크기(64바이트)보다 길면 먼저 해시하고, 짧으면 0으로 채우는 규칙까지 포함합니다.</p>
+<pre class="code"><span class="k">import</span> hashlib, hmac
+
+<span class="k">def</span> my_hmac(key, msg):
+    block = <span class="num">64</span>                                     <span class="c"># SHA-256의 블록 크기(바이트)</span>
+    <span class="k">if</span> <span class="p">len</span>(key) &gt; block:
+        key = hashlib.sha256(key).digest()
+    key = key.ljust(block, <span class="s">b"\x00"</span>)
+    ipad = <span class="p">bytes</span>(k ^ <span class="num">0x36</span> <span class="k">for</span> k <span class="k">in</span> key)
+    opad = <span class="p">bytes</span>(k ^ <span class="num">0x5C</span> <span class="k">for</span> k <span class="k">in</span> key)
+    inner = hashlib.sha256(ipad + msg).digest()
+    <span class="k">return</span> hashlib.sha256(opad + inner).digest()
+
+msg = <span class="s">b"member=7;event=12"</span>
+<span class="k">for</span> key <span class="k">in</span> (<span class="s">b"demo-shared-secret-0001"</span>, <span class="s">b"k"</span> * <span class="num">100</span>):
+    <span class="p">print</span>(<span class="p">len</span>(key), my_hmac(key, msg) == hmac.new(key, msg, hashlib.sha256).digest())</pre>
+<pre class="output">23 True
+100 True</pre>
+    <p>짧은 키와 긴 키 모두 일치합니다. 실제 코드에서는 <code>my_hmac</code> 같은 직접 구현을 쓰지 않고 <code>hmac</code> 모듈을 씁니다. 구현해 본 목적은 "HMAC이 해시를 어떻게 겹치는지"를 이해하는 것입니다.</p>
+    <div class="note"><b>태그 길이와 키 관리</b>HMAC-SHA256 태그는 32바이트이고, 일부(예: 앞 16바이트)만 쓰기도 하지만 보안 수준이 줄어듭니다. 키는 소스 코드에 박지 않고 환경 변수·비밀 저장소에서 읽으며(8장), 용도마다 키를 따로 둡니다(출석 토큰용 키와 비밀번호 재설정 링크용 키를 같이 쓰지 않습니다).</div>
+
+    <h3 id="mac-extension"><span class="num">5-3</span>hash(key + msg)는 왜 안 되나</h3>
+    <p>"키가 들어간 해시"를 가장 쉽게 만드는 방법은 <code>sha256(key + msg)</code>입니다. 그런데 SHA-256 같은 해시는 입력을 블록 단위로 처리하면서 <b>내부 상태를 이어 가는</b> 구조(머클-담고르)이고, 출력이 그 내부 상태를 거의 그대로 드러냅니다. 그래서 누군가 <code>sha256(key + msg)</code>의 값과 길이를 알면, 키를 모르는 채로 상태를 이어서 <code>msg + (패딩) + 덧붙인 내용</code>에 대한 올바른 해시를 계산할 수 있습니다. 이것을 <b>길이 확장(length extension)</b>이라고 부릅니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 150" width="460" role="img" aria-label="SHA-256 같은 해시의 길이 확장 약점의 개념. 키와 메시지를 이어 붙여 해시하면 출력이 곧 내부 상태이므로 공개된 해시 값에서 키를 모른 채로 계산을 이어 갈 수 있다. HMAC은 해시를 두 겹으로 겹쳐서 이 문제를 막는다">
+      <defs><marker id="crypto-extend" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="4" y="14" width="128" height="54" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="68" y="38">key + msg</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85"><text x="68" y="56">SHA-256 처리</text></g>
+      <path d="M132 41 L166 41" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-extend)"/>
+      <rect x="166" y="14" width="128" height="54" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="230" y="38">출력 = 상태</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="230" y="56">그대로 공개됨</text></g>
+      <path d="M294 41 L328 41" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#crypto-extend)"/>
+      <rect x="328" y="14" width="128" height="54" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="392" y="38">이어서 계산</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="392" y="56">키 없이 덧붙임</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="230" y="100">출력이 곧 해시 내부 상태라서</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="230" y="124">키를 몰라도 뒤에 이어 붙일 수 있습니다</text></g>
+    </svg>
+    <figcaption>hash(key + msg)가 위험한 이유의 개념도. 이어서 계산하는 도구는 이 강의에서 만들지 않습니다.</figcaption>
+  </figure>
+    <p>이 강의는 이어서 계산하는 도구를 만들지 않습니다. 필요한 것은 개념과 방어입니다. 방어는 간단합니다. <b>직접 이어 붙이지 말고 HMAC을 쓰는 것</b>입니다. HMAC은 바깥쪽에서 한 번 더 해시하기 때문에 안쪽 해시의 내부 상태를 이어 갈 수 없습니다. SHA-3와 BLAKE2는 이 약점이 없지만, 그래도 서명용 태그는 정해진 구성(HMAC, 또는 BLAKE2의 키 모드)을 씁니다.</p>
+    <div class="warn"><b>코드 리뷰에서 찾을 모양</b><code>hashlib.sha256(secret + data)</code>, <code>sha1(data + secret)</code>, <code>md5(f"{secret}{data}")</code>처럼 비밀과 데이터를 이어 붙여 해시한 뒤 "서명"이나 "토큰 검증"에 쓰는 코드는 모두 위험 신호입니다. 고치는 방법은 <code>hmac.new(secret, data, hashlib.sha256)</code> 한 줄입니다.</div>
+
+    <h3 id="mac-compare"><span class="num">5-4</span>태그를 == 로 비교하면 안 되는 이유</h3>
+    <p>아래 모의 함수처럼 앞에서부터 비교하다 다른 바이트에서 멈추는 구현은 정보가 새어 나갈 수 있습니다. 파이썬 <code>==</code>의 비교 순서는 보장되지 않습니다. 맞은 바이트가 많을수록 비교가 조금 더 오래 걸리고, 그 시간 차이를 측정하면 태그를 앞에서부터 한 바이트씩 알아낼 수 있다는 것이 <b>타이밍 공격</b>의 원리입니다. 실제 네트워크에서는 잡음이 커서 어렵지만, 같은 서버 안이나 반복 측정이 가능한 환경에서 현실로 확인된 적이 있어서 방어가 표준입니다. 시간을 재는 대신 <b>비교가 몇 바이트까지 갔는지</b>를 세는 모의 실험으로 원리를 봅니다.</p>
+<pre class="code"><span class="k">import</span> hmac, hashlib
+
+secret_tag = hmac.new(<span class="s">b"demo-key"</span>, <span class="s">b"member=7"</span>, hashlib.sha256).digest()
+
+<span class="k">def</span> naive_equal(a, b):                              <span class="c"># 앞에서부터 비교하다 멈추는 모의 함수</span>
+    steps = <span class="num">0</span>
+    <span class="k">for</span> x, y <span class="k">in</span> <span class="p">zip</span>(a, b):
+        steps += <span class="num">1</span>
+        <span class="k">if</span> x != y:
+            <span class="k">return</span> <span class="k">False</span>, steps
+    <span class="k">return</span> <span class="p">len</span>(a) == <span class="p">len</span>(b), steps
+
+<span class="p">print</span>(<span class="s">"첫 바이트가 틀린 추측:"</span>, naive_equal(secret_tag, <span class="p">bytes</span>([secret_tag[<span class="num">0</span>] ^ <span class="num">1</span>]) + <span class="p">bytes</span>(<span class="num">31</span>)))
+<span class="p">print</span>(<span class="s">"첫 바이트가 맞은 추측:"</span>, naive_equal(secret_tag, <span class="p">bytes</span>([secret_tag[<span class="num">0</span>]]) + <span class="p">bytes</span>(<span class="num">31</span>)))
+
+<span class="c"># 비교 횟수가 가장 많은 후보가 곧 첫 바이트다</span>
+best = <span class="p">max</span>(<span class="p">range</span>(<span class="num">256</span>), key=<span class="k">lambda</span> v: naive_equal(secret_tag, <span class="p">bytes</span>([v]) + <span class="p">bytes</span>(<span class="num">31</span>))[<span class="num">1</span>])
+<span class="p">print</span>(<span class="s">"횟수만 보고 알아낸 첫 바이트:"</span>, best == secret_tag[<span class="num">0</span>])</pre>
+<pre class="output">첫 바이트가 틀린 추측: (False, 1)
+첫 바이트가 맞은 추측: (False, 2)
+횟수만 보고 알아낸 첫 바이트: True</pre>
+    <p>맞은 바이트가 하나 늘자 비교 횟수가 1에서 2로 늘었고, 이 차이만으로 첫 바이트를 알아냈습니다. 같은 일을 둘째, 셋째 바이트로 반복하면 태그 전체가 드러납니다. 방어는 <b>비교 시간이 내용과 무관한 함수</b>를 쓰는 것입니다.</p>
+<pre class="code"><span class="k">import</span> hmac, hashlib
+
+secret_tag = hmac.new(<span class="s">b"demo-key"</span>, <span class="s">b"member=7"</span>, hashlib.sha256).digest()
+good = secret_tag
+bad = <span class="p">bytes</span>([secret_tag[<span class="num">0</span>] ^ <span class="num">1</span>]) + secret_tag[<span class="num">1</span>:]
+
+<span class="p">print</span>(hmac.compare_digest(secret_tag, good), hmac.compare_digest(secret_tag, bad))</pre>
+<pre class="output">True False</pre>
+    <p><code>hmac.compare_digest</code>는 내용에 따른 조기 종료를 피합니다. 길이나 타입 차이는 드러날 수 있으므로 같은 형식의 값을 비교합니다. 같은 이름의 함수는 다른 언어에도 있습니다(Java의 <code>MessageDigest.isEqual</code> 등). HMAC 태그처럼 <b>공격자가 추측을 반복할 수 있는 비밀값의 비교</b>에는 이 함수를 씁니다. 전자서명은 해당 서명 방식의 검증 API로 확인합니다.</p>
+
+    <h3 id="mac-token"><span class="num">5-5</span>토큰을 서명하고 검증하는 순서</h3>
+    <p>HMAC의 가장 흔한 용도는 서버가 발급한 토큰(로그인 쿠키, 이메일 인증 링크, 출석 QR)에 "내가 만든 것"이라는 도장을 찍는 것입니다. 형식은 <code>본문.태그</code>로 하고, 본문은 JSON을 URL 안전한 Base64로 바꾼 것입니다. 이 코드에서 가장 중요한 줄은 <b>순서</b>입니다.</p>
+<pre class="code"><span class="k">import</span> base64, hashlib, hmac, json
+
+KEY = <span class="s">b"demo-signing-key-0001"</span>                   <span class="c"># 수업용 가짜 키</span>
+
+<span class="k">def</span> b64e(b):
+    <span class="k">return</span> base64.urlsafe_b64encode(b).rstrip(<span class="s">b"="</span>).decode()
+
+<span class="k">def</span> b64d(s):
+    <span class="k">return</span> base64.urlsafe_b64decode(s + <span class="s">"="</span> * (-<span class="p">len</span>(s) % <span class="num">4</span>))
+
+<span class="k">def</span> tag_of(body):
+    <span class="k">return</span> b64e(hmac.new(KEY, body.encode(), hashlib.sha256).digest())
+
+<span class="k">def</span> sign(payload):
+    body = b64e(json.dumps(payload, separators=(<span class="s">","</span>, <span class="s">":"</span>), sort_keys=<span class="k">True</span>).encode())
+    <span class="k">return</span> body + <span class="s">"."</span> + tag_of(body)
+
+<span class="k">def</span> verify(token):
+    <span class="k">if</span> <span class="k">not</span> <span class="p">isinstance</span>(token, <span class="p">str</span>) <span class="k">or</span> <span class="k">not</span> token.isascii():
+        <span class="k">return</span> <span class="k">None</span>
+    body, _, tag = token.partition(<span class="s">"."</span>)
+    <span class="k">if</span> <span class="k">not</span> hmac.compare_digest(tag_of(body), tag):    <span class="c"># 1) 먼저 태그를 확인한다</span>
+        <span class="k">return</span> <span class="k">None</span>
+    <span class="k">return</span> json.loads(b64d(body))                     <span class="c"># 2) 통과한 뒤에야 내용을 해석한다</span>
+
+token = sign({<span class="s">"member"</span>: <span class="num">7</span>, <span class="s">"event"</span>: <span class="num">12</span>})
+<span class="p">print</span>(token)
+<span class="p">print</span>(verify(token))
+
+<span class="c"># 공격자: 본문을 바꾸고 태그는 그대로 둔다</span>
+body, _, tag = token.partition(<span class="s">"."</span>)
+forged_body = b64e(json.dumps({<span class="s">"member"</span>: <span class="num">1</span>, <span class="s">"event"</span>: <span class="num">12</span>}, separators=(<span class="s">","</span>, <span class="s">":"</span>), sort_keys=<span class="k">True</span>).encode())
+<span class="p">print</span>(verify(forged_body + <span class="s">"."</span> + tag))</pre>
+<pre class="output">eyJldmVudCI6MTIsIm1lbWJlciI6N30.b_Rg_Gr_w_G9Sy-BaQU4fEOBlVDDLwLjJcb-oOfGQZs
+{'event': 12, 'member': 7}
+None</pre>
+    <p>바뀐 본문은 태그가 맞지 않아 <code>None</code>이 됐습니다. 이제 <b>순서를 뒤집은 코드</b>가 어떤 일을 하는지 봅니다. 아래 <code>bad_verify</code>는 본문을 먼저 해석하고 나서 태그를 확인합니다.</p>
+<pre class="code"><span class="k">import</span> base64, hashlib, hmac, json
+
+KEY = <span class="s">b"demo-signing-key-0001"</span>
+
+<span class="k">def</span> b64e(b):
+    <span class="k">return</span> base64.urlsafe_b64encode(b).rstrip(<span class="s">b"="</span>).decode()
+
+<span class="k">def</span> b64d(s):
+    <span class="k">return</span> base64.urlsafe_b64decode(s + <span class="s">"="</span> * (-<span class="p">len</span>(s) % <span class="num">4</span>))
+
+<span class="k">def</span> tag_of(body):
+    <span class="k">return</span> b64e(hmac.new(KEY, body.encode(), hashlib.sha256).digest())
+
+<span class="k">def</span> bad_verify(token):
+    body, _, tag = token.partition(<span class="s">"."</span>)
+    data = json.loads(b64d(body))                     <span class="c"># 위험: 아직 믿을 수 없는 입력을 먼저 해석</span>
+    <span class="p">print</span>(<span class="s">"  (이미 실행된 부분) 요청 처리 로그:"</span>, data)
+    <span class="k">return</span> data <span class="k">if</span> hmac.compare_digest(tag_of(body), tag) <span class="k">else</span> <span class="k">None</span>
+
+forged_body = b64e(<span class="s">b'{"member":1,"role":"admin"}'</span>)
+<span class="p">print</span>(bad_verify(forged_body + <span class="s">".AAAA"</span>))</pre>
+<pre class="output">  (이미 실행된 부분) 요청 처리 로그: {'member': 1, 'role': 'admin'}
+None</pre>
+    <p>결과는 거부(<code>None</code>)였지만, 거부되기 전에 공격자가 쓴 값(<code>role: admin</code>)을 읽고 로그에 남기는 코드가 이미 실행됐습니다. 이 "이미 실행된 부분"이 로그 주입, 예외, 느린 파서, 역직렬화 취약점의 입구가 됩니다. 원칙은 한 줄입니다. <b>검증하기 전에는 내용을 해석하지 않는다(verify before use)</b>. 같은 맥락에서 서명 대상은 <b>실제로 전송되는 바이트 그대로</b>(위의 <code>body</code>)로 하고, 나중에 파싱한 값을 다시 직렬화해서 서명하지 않습니다. 직렬화 방식이 달라져 서명이 어긋나거나, 같은 의미의 다른 표현이 따로 통과하는 문제가 생깁니다.</p>
+    <div class="tip"><b>토큰 안의 값으로 검증 방식을 고르지 않는다</b>토큰 헤더에 "알고리즘: none", "키 번호: 1"처럼 검증 방식을 고르는 값이 있더라도, 서버는 <b>자기가 정한 알고리즘과 키</b>로만 검증합니다. JWT에서 이런 실수가 어떻게 생기는지는 웹 해킹 과정 3장에서 다룹니다.</div>
+    <p>CTF 암호학·웹 문제에서는 "서명 대신 해시를 썼다", "키를 앞에 붙여 해시했다", "태그 비교가 ==이다" 같은 설계 실수가 약점이 되는 경우가 많습니다. 문제 코드를 읽을 때 이 장의 세 줄(<code>sha256(key+</code>, <code>==</code>, 파싱 순서)을 먼저 찾아보세요.</p>
+    <p><a href="/study/ctf?category=CRYPTO">관련 CTF 문제(암호학)에서 가상 자료 분석하기</a></p>
+
+    <div class="quiz">
+      <h4>확인 문제</h4>
+      <details><summary>Q1. 메시지와 SHA-256 해시를 함께 보냅니다. 공격자가 메시지를 바꾸고 해시도 새로 계산해 붙이면 수신자는 알아챌 수 있을까요?</summary><span class="ans">알아챌 수 없다</span> — 해시에는 키가 없어 누구나 계산할 수 있습니다. 키가 들어간 HMAC이면 공격자가 새 태그를 만들 수 없습니다.</details>
+      <details><summary>Q2. <code>sha256(secret + data)</code>로 만든 태그가 위험한 이유는?</summary><span class="ans">길이 확장으로 키를 모른 채 뒤에 내용을 덧붙인 태그를 계산할 수 있다</span> — HMAC은 해시를 두 겹으로 써서 이 구조적 약점을 피합니다.</details>
+      <details><summary>Q3. 토큰을 받았을 때 올바른 처리 순서는?</summary><span class="ans">태그 확인 → 통과하면 본문 해석 → 만료·권한 확인</span> — 확인하기 전의 내용은 공격자가 쓴 값이라 해석하는 것 자체가 위험합니다. 태그 비교는 <code>hmac.compare_digest</code>로 합니다.</details>
+    </div>
+    <div class="tip"><b>5장 미니 과제</b>5-5의 <code>sign</code>·<code>verify</code>에 <code>"exp"</code>(만료 시각, 초 단위 정수) 값을 넣고, 검증 후 만료를 확인하도록 고쳐 보세요. 현재 시각을 함수 인자로 받게 하면 만료된 토큰을 테스트하기 쉽습니다. 본문을 한 글자 바꾼 경우, 태그를 한 글자 바꾼 경우, 만료된 경우를 각각 시험해 표로 정리하세요.</div>
+    <label class="done-check"><input type="checkbox" data-done="mac"> 5장 완료</label>
+  </section>
+
+
+  <section class="part" id="block" data-part="block">
+    <h2>6. 대칭 암호와 운용 모드</h2>
+    <p class="lead">블록 암호는 정해진 크기의 덩어리 하나를 섞는 함수일 뿐이고, 긴 메시지를 안전하게 암호화하는 일은 "운용 모드"가 맡습니다. 모드를 잘못 고르거나 nonce를 재사용하면 암호 자체가 안전해도 전체가 무너집니다.</p>
+    <div class="warn"><b>이 장의 암호는 장난감입니다</b>표준 라이브러리에는 AES가 없어서, 모드의 동작을 눈으로 보려고 <b>8바이트 블록, 4라운드짜리 장난감 블록 암호</b>를 이 페이지에서 직접 만듭니다. 장난감은 원리 설명용이며 어떤 서비스에도 넣지 않습니다. 실제 코드에서는 검증된 라이브러리의 <b>AES-GCM이나 ChaCha20-Poly1305</b>를 쓰고, 직접 만든 암호를 쓰지 않습니다(6-5에서 사용법을 봅니다).</div>
+
+    <h3 id="block-toy"><span class="num">6-1</span>블록 암호와 장난감 구현</h3>
+    <p><b>블록 암호</b>는 고정 길이 블록(AES는 16바이트)을 같은 길이의 블록으로 바꾸는, 키로 정해지는 순열입니다. 키가 같으면 같은 입력이 항상 같은 출력이 되고, 복호화는 그 역함수입니다. 반면 <b>스트림 암호</b>는 짧은 키에서 긴 키스트림을 만들어 XOR합니다(2장의 일회용 패드의 현실판). 블록 암호를 카운터 모드(CTR)로 쓰면 스트림 암호처럼 동작합니다.</p>
+    <p>장난감 구현은 <b>파이스텔 구조</b>를 씁니다. 블록을 왼쪽 반(L)과 오른쪽 반(R)으로 나누고, 라운드마다 <code>L, R = R, L ⊕ F(키, R)</code>로 섞습니다. 복호화는 라운드를 거꾸로 돌리기만 하면 됩니다(F가 어떤 함수여도 성립하는 것이 이 구조의 장점입니다). 라운드 함수 <code>F</code>는 SHA-256의 앞 4바이트를 씁니다.</p>
+<pre class="code"><span class="k">import</span> hashlib
+
+<span class="k">def</span> F(key, i, half):                       <span class="c"># 라운드 함수: 4바이트를 섞는다</span>
+    <span class="k">return</span> hashlib.sha256(key + <span class="p">bytes</span>([i]) + half).digest()[:<span class="num">4</span>]
+
+<span class="k">def</span> xor(a, b):
+    <span class="k">return</span> <span class="p">bytes</span>(x ^ y <span class="k">for</span> x, y <span class="k">in</span> <span class="p">zip</span>(a, b))
+
+<span class="k">def</span> enc_block(key, blk):                   <span class="c"># 장난감 블록 암호: 8바이트 -&gt; 8바이트</span>
+    L, R = blk[:<span class="num">4</span>], blk[<span class="num">4</span>:]
+    <span class="k">for</span> i <span class="k">in</span> <span class="p">range</span>(<span class="num">4</span>):
+        L, R = R, xor(L, F(key, i, R))
+    <span class="k">return</span> L + R
+
+<span class="k">def</span> dec_block(key, blk):
+    L, R = blk[:<span class="num">4</span>], blk[<span class="num">4</span>:]
+    <span class="k">for</span> i <span class="k">in</span> <span class="p">reversed</span>(<span class="p">range</span>(<span class="num">4</span>)):
+        L, R = xor(R, F(key, i, L)), L
+    <span class="k">return</span> L + R
+
+key = <span class="s">b"demo-toy-key-0001"</span>                 <span class="c"># 수업용 가짜 키</span>
+blk = <span class="s">b"COMS2026"</span>
+c = enc_block(key, blk)
+<span class="p">print</span>(c.<span class="p">hex</span>(), dec_block(key, c) == blk)
+
+blk2 = <span class="p">bytes</span>([blk[<span class="num">0</span>] ^ <span class="num">1</span>]) + blk[<span class="num">1</span>:]        <span class="c"># 평문 딱 1비트만 다르게</span>
+diff = <span class="p">sum</span>(<span class="p">bin</span>(x ^ y).count(<span class="s">"1"</span>) <span class="k">for</span> x, y <span class="k">in</span> <span class="p">zip</span>(c, enc_block(key, blk2)))
+<span class="p">print</span>(<span class="s">"평문 1비트 차이 -&gt; 암호문"</span>, diff, <span class="s">"비트 차이 / 64"</span>)</pre>
+<pre class="output">bab8562b8fb5d761 True
+평문 1비트 차이 -&gt; 암호문 26 비트 차이 / 64</pre>
+    <p>암호화한 것이 복호화로 되돌아오고(<code>True</code>), 평문이 1비트만 달라도 암호문 64비트 중 26비트가 달라졌습니다(이상적인 값은 32 안팎이고, 한 번의 관찰만으로 장난감 암호의 균일성을 판단할 수는 없습니다). 이것이 이 장에서 쓸 <b>8바이트짜리 블록 암호</b>입니다. 이제부터는 이 두 함수(<code>enc_block</code>, <code>dec_block</code>)를 "AES 대신 쓰는 부품"으로만 생각하고, 이 부품을 <b>어떻게 이어 붙이느냐</b>(모드)에 집중합니다.</p>
+    <div class="note"><b>왜 블록 8바이트가 문제인가</b>64비트 블록 암호 자체는 고정 키에서 순열이므로 서로 다른 입력 블록이 같은 출력 블록으로 바뀌지 않습니다. 다만 CBC 같은 모드에서 2<sup>32</sup>블록쯤 처리하면 내부 입력이나 암호문 블록이 다시 나타날 위험이 커집니다. 그래서 실제 블록 암호는 16바이트(128비트) 블록을 쓰고, 64비트 블록 암호(3DES 등)는 사용이 중단되는 추세입니다. 이 장의 장난감은 눈으로 보기 쉽게 작게 만든 것입니다.</div>
+
+    <h3 id="block-ecb"><span class="num">6-2</span>ECB: 같은 평문이 같은 암호문이 된다</h3>
+    <p>가장 단순한 모드는 <b>ECB</b>입니다. 메시지를 블록으로 자르고 블록마다 따로 암호화합니다. 문제는 같은 평문 블록이 항상 같은 암호문 블록이 된다는 것이고, 이 눈에 띄는 성질이 내용의 모양을 새게 합니다. 블록 단위로 그려진 그림(16×8 블록, 한 블록은 8글자)을 암호화해서 확인해 보겠습니다.</p>
+<pre class="code"><span class="k">import</span> hashlib
+
+<span class="k">def</span> F(key, i, half):                       <span class="c"># 라운드 함수: 4바이트를 섞는다</span>
+    <span class="k">return</span> hashlib.sha256(key + <span class="p">bytes</span>([i]) + half).digest()[:<span class="num">4</span>]
+
+<span class="k">def</span> xor(a, b):
+    <span class="k">return</span> <span class="p">bytes</span>(x ^ y <span class="k">for</span> x, y <span class="k">in</span> <span class="p">zip</span>(a, b))
+
+<span class="k">def</span> enc_block(key, blk):                   <span class="c"># 장난감 블록 암호: 8바이트 -&gt; 8바이트</span>
+    L, R = blk[:<span class="num">4</span>], blk[<span class="num">4</span>:]
+    <span class="k">for</span> i <span class="k">in</span> <span class="p">range</span>(<span class="num">4</span>):
+        L, R = R, xor(L, F(key, i, R))
+    <span class="k">return</span> L + R
+
+<span class="k">def</span> dec_block(key, blk):
+    L, R = blk[:<span class="num">4</span>], blk[<span class="num">4</span>:]
+    <span class="k">for</span> i <span class="k">in</span> <span class="p">reversed</span>(<span class="p">range</span>(<span class="num">4</span>)):
+        L, R = xor(R, F(key, i, L)), L
+    <span class="k">return</span> L + R
+
+art = [
+    <span class="s">"................"</span>,
+    <span class="s">"...##########..."</span>,
+    <span class="s">"..####....####.."</span>,
+    <span class="s">"..###......###.."</span>,
+    <span class="s">"..###......###.."</span>,
+    <span class="s">"..####....####.."</span>,
+    <span class="s">"...##########..."</span>,
+    <span class="s">"................"</span>,
+]
+<span class="c"># 한 칸을 8바이트 블록 하나로 만든다: '.'은 "........", '#'은 "########"</span>
+plain = <span class="s">b""</span>.join((c * <span class="num">8</span>).encode() <span class="k">for</span> row <span class="k">in</span> art <span class="k">for</span> c <span class="k">in</span> row)
+
+key = <span class="s">b"demo-toy-key-0001"</span>
+ecb = <span class="s">b""</span>.join(enc_block(key, plain[i:i + <span class="num">8</span>]) <span class="k">for</span> i <span class="k">in</span> <span class="p">range</span>(<span class="num">0</span>, <span class="p">len</span>(plain), <span class="num">8</span>))
+
+<span class="k">def</span> show(blocks):
+    sym = <span class="s">".:-=+*#%@"</span>                            <span class="c"># 블록의 첫 바이트를 기호로 바꿔 그린다</span>
+    <span class="k">for</span> r <span class="k">in</span> <span class="p">range</span>(<span class="num">8</span>):
+        <span class="p">print</span>(<span class="s">""</span>.join(sym[blocks[(r * <span class="num">16</span> + c) * <span class="num">8</span>] % <span class="num">9</span>] <span class="k">for</span> c <span class="k">in</span> <span class="p">range</span>(<span class="num">16</span>)))
+
+<span class="p">print</span>(<span class="s">"평문"</span>); show(plain)
+<span class="p">print</span>(<span class="s">"ECB 암호문"</span>); show(ecb)
+<span class="p">print</span>(<span class="s">"서로 다른 암호문 블록 수:"</span>, <span class="p">len</span>({ecb[i:i + <span class="num">8</span>] <span class="k">for</span> i <span class="k">in</span> <span class="p">range</span>(<span class="num">0</span>, <span class="p">len</span>(ecb), <span class="num">8</span>)}), <span class="s">"/"</span>, <span class="p">len</span>(ecb) // <span class="num">8</span>)</pre>
+<pre class="output">평문
+::::::::::::::::
+:::@@@@@@@@@@:::
+::@@@@::::@@@@::
+::@@@::::::@@@::
+::@@@::::::@@@::
+::@@@@::::@@@@::
+:::@@@@@@@@@@:::
+::::::::::::::::
+ECB 암호문
+++++++++++++++++
++++==========+++
+++====++++====++
+++===++++++===++
+++===++++++===++
+++====++++====++
++++==========+++
+++++++++++++++++
+서로 다른 암호문 블록 수: 2 / 128</pre>
+    <p>암호문(ECB)을 읽을 수는 없지만, 그림의 테두리가 그대로 보입니다. 128개 블록 중 서로 다른 암호문 블록은 단 2종류(배경 블록, 글자 블록)뿐이라서 같은 평문 블록이 같은 암호문 블록이 된다는 사실이 그대로 드러납니다. 실제 이미지·표·데이터베이스 열처럼 반복이 많은 자료는 같은 방식으로 새어 나갑니다. 또 공격자가 블록을 <b>잘라 붙이거나 순서를 바꿔도</b> 복호화가 정상적으로 되어 내용이 조작됩니다.</p>
+    <div class="warn"><b>ECB는 쓰지 않습니다</b>일부 프로바이더에서 모드를 생략한 <code>Cipher.getInstance("AES")</code>가 ECB로 해석될 수 있어서 코드 리뷰에서 가장 먼저 확인하는 항목입니다. <code>ECB</code>, <code>AES/ECB/PKCS5Padding</code> 같은 문자열이 보이면 지적합니다. 고치는 방법은 CBC가 아니라 6-5의 <b>인증된 모드(GCM 등)</b>로 바꾸는 것입니다.</div>
+
+    <h3 id="block-cbc"><span class="num">6-3</span>CBC: 앞 블록을 섞고 IV로 시작</h3>
+    <p><b>CBC</b>는 평문 블록을 앞 암호문 블록과 XOR한 다음 암호화합니다. 그래서 같은 평문이라도 앞이 다르면 암호문이 달라집니다. 첫 블록은 앞 블록이 없으므로 <b>IV(초기화 벡터)</b>라는 임의의 한 블록을 씁니다. IV는 비밀일 필요는 없지만 <b>메시지마다 예측할 수 없는 새 값</b>이어야 합니다. 메시지 길이가 블록의 배수가 아닐 때를 위한 <b>패딩</b>도 필요하며, 여기서는 널리 쓰는 PKCS#7(부족한 바이트 수만큼 그 숫자로 채우며, 이미 블록 크기의 배수여도 패딩 블록 하나를 더 붙임)을 씁니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 232" width="460" role="img" aria-label="ECB와 CBC의 차이. ECB는 평문 블록마다 따로 암호화해서 같은 평문 블록이 같은 암호문 블록이 된다. CBC는 평문 블록을 앞 암호문 블록과 XOR한 뒤 암호화하므로 같은 평문 블록도 위치에 따라 다른 암호문이 된다. 첫 블록에는 앞 암호문 대신 IV를 쓴다">
+      <defs><marker id="crypto-modes" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-weight="700"><text x="8" y="18">ECB: 블록마다 따로</text></g>
+      <rect x="8" y="30" width="56" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="36" y="52.55">P1</text></g>
+      <path d="M64 48 L84 48" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-modes)"/>
+      <rect x="84" y="30" width="40" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="104" y="52.55">E</text></g>
+      <path d="M124 48 L144 48" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-modes)"/>
+      <rect x="144" y="30" width="56" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="172" y="52.55">C1</text></g>
+      <rect x="248" y="30" width="56" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="276" y="52.55">P2</text></g>
+      <path d="M304 48 L324 48" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-modes)"/>
+      <rect x="324" y="30" width="40" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="344" y="52.55">E</text></g>
+      <path d="M364 48 L384 48" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-modes)"/>
+      <rect x="384" y="30" width="56" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="412" y="52.55">C2</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-weight="700"><text x="8" y="118">CBC: 앞 암호문을 섞은 뒤 암호화</text></g>
+      <rect x="8" y="130" width="76" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="46" y="152.55">IV⊕P1</text></g>
+      <path d="M84 148 L100 148" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-modes)"/>
+      <rect x="100" y="130" width="40" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="120" y="152.55">E</text></g>
+      <path d="M140 148 L156 148" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-modes)"/>
+      <rect x="156" y="130" width="56" height="36" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="184" y="152.55">C1</text></g>
+      <path d="M212 148 L244 148" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#crypto-modes)"/>
+      <rect x="244" y="130" width="76" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="282" y="152.55">C1⊕P2</text></g>
+      <path d="M320 148 L336 148" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-modes)"/>
+      <rect x="336" y="130" width="40" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="356" y="152.55">E</text></g>
+      <path d="M376 148 L392 148" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-modes)"/>
+      <rect x="392" y="130" width="56" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="420" y="152.55">C2</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="230" y="200">같은 P라도 앞 블록이 다르면 C도 다릅니다</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="230" y="222">IV: 첫 블록에 쓰는 임의값(비밀일 필요는 없음)</text></g>
+    </svg>
+    <figcaption>ECB는 블록이 서로 독립이라 같은 평문이 같은 암호문이 됩니다. CBC는 앞 암호문이 다음 블록을 섞습니다.</figcaption>
+  </figure>
+<pre class="code"><span class="k">import</span> hashlib
+
+<span class="k">def</span> F(key, i, half):                       <span class="c"># 라운드 함수: 4바이트를 섞는다</span>
+    <span class="k">return</span> hashlib.sha256(key + <span class="p">bytes</span>([i]) + half).digest()[:<span class="num">4</span>]
+
+<span class="k">def</span> xor(a, b):
+    <span class="k">return</span> <span class="p">bytes</span>(x ^ y <span class="k">for</span> x, y <span class="k">in</span> <span class="p">zip</span>(a, b))
+
+<span class="k">def</span> enc_block(key, blk):                   <span class="c"># 장난감 블록 암호: 8바이트 -&gt; 8바이트</span>
+    L, R = blk[:<span class="num">4</span>], blk[<span class="num">4</span>:]
+    <span class="k">for</span> i <span class="k">in</span> <span class="p">range</span>(<span class="num">4</span>):
+        L, R = R, xor(L, F(key, i, R))
+    <span class="k">return</span> L + R
+
+<span class="k">def</span> dec_block(key, blk):
+    L, R = blk[:<span class="num">4</span>], blk[<span class="num">4</span>:]
+    <span class="k">for</span> i <span class="k">in</span> <span class="p">reversed</span>(<span class="p">range</span>(<span class="num">4</span>)):
+        L, R = xor(R, F(key, i, L)), L
+    <span class="k">return</span> L + R
+
+<span class="k">def</span> pad(data):                                       <span class="c"># PKCS#7: 모자란 바이트 수 n을 n번 붙인다</span>
+    n = <span class="num">8</span> - <span class="p">len</span>(data) % <span class="num">8</span>
+    <span class="k">return</span> data + <span class="p">bytes</span>([n]) * n
+
+<span class="k">def</span> unpad(data):
+    <span class="k">if</span> <span class="k">not</span> data <span class="k">or</span> <span class="p">len</span>(data) % <span class="num">8</span>:
+        <span class="k">raise</span> ValueError(<span class="s">"잘못된 패딩"</span>)
+    n = data[-<span class="num">1</span>]
+    <span class="k">if</span> <span class="k">not</span> <span class="num">1</span> &lt;= n &lt;= <span class="num">8</span> <span class="k">or</span> data[-n:] != <span class="p">bytes</span>([n]) * n:
+        <span class="k">raise</span> ValueError(<span class="s">"잘못된 패딩"</span>)
+    <span class="k">return</span> data[:-n]
+
+<span class="k">def</span> cbc_encrypt(key, iv, data):
+    prev, out = iv, <span class="s">b""</span>
+    <span class="k">for</span> i <span class="k">in</span> <span class="p">range</span>(<span class="num">0</span>, <span class="p">len</span>(data), <span class="num">8</span>):
+        prev = enc_block(key, xor(data[i:i + <span class="num">8</span>], prev))
+        out += prev
+    <span class="k">return</span> out
+
+<span class="k">def</span> cbc_decrypt(key, iv, ct):
+    prev, out = iv, <span class="s">b""</span>
+    <span class="k">for</span> i <span class="k">in</span> <span class="p">range</span>(<span class="num">0</span>, <span class="p">len</span>(ct), <span class="num">8</span>):
+        out += xor(dec_block(key, ct[i:i + <span class="num">8</span>]), prev)
+        prev = ct[i:i + <span class="num">8</span>]
+    <span class="k">return</span> out
+
+key = <span class="s">b"demo-toy-key-0001"</span>
+msg = pad(<span class="s">b"ABCDEFGH"</span> * <span class="num">3</span> + <span class="s">b"end"</span>)                    <span class="c"># 같은 8바이트가 세 번 반복되는 평문</span>
+iv1, iv2 = <span class="p">bytes</span>(<span class="p">range</span>(<span class="num">8</span>)), <span class="p">bytes</span>(<span class="p">range</span>(<span class="num">8</span>, <span class="num">16</span>))     <span class="c"># 수업용 고정 IV(출력 재현용). 실제로는 매번 os.urandom(8)</span>
+c1 = cbc_encrypt(key, iv1, msg)
+blocks = [c1[i:i + <span class="num">8</span>].<span class="p">hex</span>() <span class="k">for</span> i <span class="k">in</span> <span class="p">range</span>(<span class="num">0</span>, <span class="p">len</span>(c1), <span class="num">8</span>)]
+<span class="p">print</span>(<span class="s">"CBC에서 반복 평문 블록의 암호문:"</span>, blocks[:<span class="num">3</span>])
+<span class="p">print</span>(<span class="s">"블록 3개가 모두 다른가:"</span>, <span class="p">len</span>(<span class="p">set</span>(blocks[:<span class="num">3</span>])) == <span class="num">3</span>)
+<span class="p">print</span>(<span class="s">"복호화 후 패딩 제거:"</span>, unpad(cbc_decrypt(key, iv1, c1)))
+<span class="p">print</span>(<span class="s">"IV를 바꾸면 같은 메시지의 암호문도 달라지는가:"</span>, cbc_encrypt(key, iv2, msg) != c1)
+<span class="p">print</span>(<span class="s">"같은 IV를 다시 쓰면:"</span>, cbc_encrypt(key, iv1, msg) == c1)</pre>
+<pre class="output">CBC에서 반복 평문 블록의 암호문: ['d1ec63700c22b809', '033e10f7f9273d2d', '6288b03341d21e3c']
+블록 3개가 모두 다른가: True
+복호화 후 패딩 제거: b'ABCDEFGHABCDEFGHABCDEFGHend'
+IV를 바꾸면 같은 메시지의 암호문도 달라지는가: True
+같은 IV를 다시 쓰면: True</pre>
+    <p>ECB에서는 같았을 세 블록이 CBC에서는 모두 달라졌고, 새 IV를 쓰면 같은 메시지도 다른 암호문이 됩니다. 반면 같은 IV를 다시 쓰면 암호문이 완전히 똑같아져서 "같은 메시지를 또 보냈다"는 사실이 보입니다. 위 코드의 IV는 출력을 재현하려고 고정한 값이고, 실제로는 매번 <code>os.urandom</code>(또는 <code>secrets</code>)으로 새로 만듭니다. CBC에는 또 하나의 문제가 있습니다. 복호화가 끝난 뒤에야 패딩이 맞는지 알 수 있어서, <b>"패딩 오류"와 "정상"을 다르게 알려 주는 서버</b>가 있으면 암호문을 조금씩 바꿔 가며 평문을 알아내는 <b>패딩 오라클</b> 공격이 가능합니다. 이 강의는 그 공격을 만들지 않습니다. 대신 방어를 기억합니다. 복호화 전에 반드시 MAC을 검증하고(6-5), 가능하면 CBC 대신 인증된 모드를 씁니다.</p>
+
+    <h3 id="block-ctr"><span class="num">6-4</span>CTR: 블록 암호를 스트림처럼, 그리고 nonce 재사용</h3>
+    <p><b>CTR</b>은 블록 암호로 <code>(nonce, 카운터)</code>를 암호화해 키스트림을 만들고 평문과 XOR합니다. 패딩이 필요 없고, 복호화도 같은 함수를 한 번 더 부르면 됩니다. 대신 <b>같은 키와 nonce로 같은 시작 카운터부터 암호화하면 같은 키스트림이 나옵니다</b>. 두 메시지의 공통 길이에서 2장의 투타임 패드가 재현됩니다.</p>
+<pre class="code"><span class="k">import</span> hashlib
+
+<span class="k">def</span> F(key, i, half):                       <span class="c"># 라운드 함수: 4바이트를 섞는다</span>
+    <span class="k">return</span> hashlib.sha256(key + <span class="p">bytes</span>([i]) + half).digest()[:<span class="num">4</span>]
+
+<span class="k">def</span> xor(a, b):
+    <span class="k">return</span> <span class="p">bytes</span>(x ^ y <span class="k">for</span> x, y <span class="k">in</span> <span class="p">zip</span>(a, b))
+
+<span class="k">def</span> enc_block(key, blk):                   <span class="c"># 장난감 블록 암호: 8바이트 -&gt; 8바이트</span>
+    L, R = blk[:<span class="num">4</span>], blk[<span class="num">4</span>:]
+    <span class="k">for</span> i <span class="k">in</span> <span class="p">range</span>(<span class="num">4</span>):
+        L, R = R, xor(L, F(key, i, R))
+    <span class="k">return</span> L + R
+
+<span class="k">def</span> dec_block(key, blk):
+    L, R = blk[:<span class="num">4</span>], blk[<span class="num">4</span>:]
+    <span class="k">for</span> i <span class="k">in</span> <span class="p">reversed</span>(<span class="p">range</span>(<span class="num">4</span>)):
+        L, R = xor(R, F(key, i, L)), L
+    <span class="k">return</span> L + R
+
+<span class="k">import</span> os
+
+<span class="k">def</span> ctr(key, nonce, data):                          <span class="c"># nonce 4바이트 + 카운터 4바이트 = 한 블록</span>
+    out = <span class="s">b""</span>
+    <span class="k">for</span> i <span class="k">in</span> <span class="p">range</span>(<span class="num">0</span>, <span class="p">len</span>(data), <span class="num">8</span>):
+        ks = enc_block(key, nonce + (i // <span class="num">8</span>).to_bytes(<span class="num">4</span>, <span class="s">"big"</span>))
+        out += xor(data[i:i + <span class="num">8</span>], ks)
+    <span class="k">return</span> out
+
+key = <span class="s">b"demo-toy-key-0001"</span>
+p1 = <span class="s">b"study room is B204 today"</span>
+p2 = <span class="s">b"bring your own laptop pl"</span>
+n1, n2 = os.urandom(<span class="num">4</span>), os.urandom(<span class="num">4</span>)
+
+c1, c2 = ctr(key, n1, p1), ctr(key, n1, p2)         <span class="c"># 같은 nonce를 두 번 썼다</span>
+<span class="p">print</span>(<span class="s">"nonce 재사용: c1^c2 == p1^p2 :"</span>, xor(c1, c2) == xor(p1, p2))
+c3 = ctr(key, n2, p2)                                <span class="c"># 다른 nonce를 썼다</span>
+<span class="p">print</span>(<span class="s">"nonce를 바꿈: c1^c3 == p1^p2 :"</span>, xor(c1, c3) == xor(p1, p2))
+<span class="p">print</span>(<span class="s">"복호화(같은 함수):"</span>, ctr(key, n1, c1))</pre>
+<pre class="output">nonce 재사용: c1^c2 == p1^p2 : True
+nonce를 바꿈: c1^c3 == p1^p2 : False
+복호화(같은 함수): b'study room is B204 today'</pre>
+    <p>같은 nonce와 시작 카운터를 재사용한 두 메시지의 공통 길이에서는 키 없이도 <code>c1 ^ c2 == p1 ^ p2</code>가 성립해서 2장의 크립 드래깅이 그대로 통하고, nonce를 바꾸면 성립하지 않습니다. 이 사고는 CTR 모드, GCM, ChaCha20 등 <b>스트림처럼 동작하는 모든 모드</b>에서 같습니다. 방어와 탐지는 2장과 같습니다. nonce의 길이·생성법·호출 한도는 모드와 프로토콜에 따라 다릅니다. 위 장난감은 4바이트라 쉽게 겹칩니다. AES-GCM의 96비트 무작위 IV는 키당 총 호출 수 상한을 지켜야 하며, IETF ChaCha20-Poly1305의 96비트 nonce는 같은 키에서 절대 반복하지 않도록 카운터 등으로 관리합니다.</p>
+
+    <h3 id="block-aead"><span class="num">6-5</span>인증된 암호화: 암호화한 뒤 태그</h3>
+    <p>1장에서 암호화만 하면 값이 바뀌어도 모른다는 것을 봤습니다. CTR도 같습니다(암호문의 한 비트를 뒤집으면 평문의 같은 비트가 뒤집힙니다). 그래서 현대 설계는 <b>암호화와 인증을 한 묶음으로</b> 다룹니다. 가장 안전하다고 알려진 순서가 <b>암호화한 뒤 그 결과(nonce와 암호문)에 태그를 붙이는 것</b>(encrypt-then-MAC)이고, 받는 쪽은 태그를 먼저 확인합니다. 암호화 키와 태그 키는 서로 다른 키를 씁니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 228" width="460" role="img" aria-label="암호화 후 태그(encrypt-then-MAC) 순서. 보내는 쪽은 평문을 CTR로 암호화하고, nonce와 암호문에 대한 HMAC 태그를 만든 뒤, nonce와 암호문과 태그를 묶어 보낸다. 받는 쪽은 태그를 먼저 확인하고 맞을 때만 복호화한다">
+      <defs><marker id="crypto-etm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-weight="700"><text x="8" y="18">보내는 쪽</text></g>
+      <rect x="8" y="28" width="96" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="56" y="57.55">평문</text></g>
+      <path d="M104 53 L124 53" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-etm)"/>
+      <rect x="124" y="28" width="96" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="172" y="50">CTR 암호화</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="172" y="68">nonce·키1</text></g>
+      <path d="M220 53 L240 53" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-etm)"/>
+      <rect x="240" y="28" width="96" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="288" y="50">HMAC 태그</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="288" y="68">키2</text></g>
+      <path d="M336 53 L356 53" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-etm)"/>
+      <rect x="356" y="28" width="96" height="50" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="404" y="43">전송 묶음</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="404" y="60">nonce·암호문</text><text x="404" y="73">태그</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-weight="700"><text x="8" y="122">받는 쪽</text></g>
+      <rect x="8" y="132" width="96" height="50" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="56" y="154">태그 확인</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="56" y="172">먼저</text></g>
+      <path d="M104 157 L124 157" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-etm)"/>
+      <rect x="124" y="132" width="96" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="172" y="154">복호화</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="172" y="172">통과한 때만</text></g>
+      <path d="M220 157 L240 157" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-etm)"/>
+      <rect x="240" y="132" width="96" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="288" y="161.55">평문</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="356" y="150">태그가 덮는 것:</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="356" y="170">nonce+암호문</text></g>
+      <path d="M56 182 L56 200" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#crypto-etm)"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="68" y="214">불일치하면 버리고 기록합니다</text></g>
+    </svg>
+    <figcaption>보내는 쪽은 암호화한 뒤 태그를 만들고, 받는 쪽은 태그를 먼저 확인한 뒤에야 복호화합니다.</figcaption>
+  </figure>
+<pre class="code"><span class="k">import</span> hashlib
+
+<span class="k">def</span> F(key, i, half):                       <span class="c"># 라운드 함수: 4바이트를 섞는다</span>
+    <span class="k">return</span> hashlib.sha256(key + <span class="p">bytes</span>([i]) + half).digest()[:<span class="num">4</span>]
+
+<span class="k">def</span> xor(a, b):
+    <span class="k">return</span> <span class="p">bytes</span>(x ^ y <span class="k">for</span> x, y <span class="k">in</span> <span class="p">zip</span>(a, b))
+
+<span class="k">def</span> enc_block(key, blk):                   <span class="c"># 장난감 블록 암호: 8바이트 -&gt; 8바이트</span>
+    L, R = blk[:<span class="num">4</span>], blk[<span class="num">4</span>:]
+    <span class="k">for</span> i <span class="k">in</span> <span class="p">range</span>(<span class="num">4</span>):
+        L, R = R, xor(L, F(key, i, R))
+    <span class="k">return</span> L + R
+
+<span class="k">def</span> dec_block(key, blk):
+    L, R = blk[:<span class="num">4</span>], blk[<span class="num">4</span>:]
+    <span class="k">for</span> i <span class="k">in</span> <span class="p">reversed</span>(<span class="p">range</span>(<span class="num">4</span>)):
+        L, R = xor(R, F(key, i, L)), L
+    <span class="k">return</span> L + R
+
+<span class="k">import</span> hmac, os
+
+<span class="k">def</span> ctr(key, nonce, data):
+    out = <span class="s">b""</span>
+    <span class="k">for</span> i <span class="k">in</span> <span class="p">range</span>(<span class="num">0</span>, <span class="p">len</span>(data), <span class="num">8</span>):
+        out += xor(data[i:i + <span class="num">8</span>], enc_block(key, nonce + (i // <span class="num">8</span>).to_bytes(<span class="num">4</span>, <span class="s">"big"</span>)))
+    <span class="k">return</span> out
+
+<span class="k">def</span> seal(k_enc, k_mac, pt):
+    nonce = os.urandom(<span class="num">4</span>)
+    ct = ctr(k_enc, nonce, pt)
+    tag = hmac.new(k_mac, nonce + ct, <span class="s">"sha256"</span>).digest()   <span class="c"># nonce와 암호문 전체에 태그</span>
+    <span class="k">return</span> nonce + ct + tag
+
+<span class="k">def</span> open_(k_enc, k_mac, packet):
+    nonce, ct, tag = packet[:<span class="num">4</span>], packet[<span class="num">4</span>:-<span class="num">32</span>], packet[-<span class="num">32</span>:]
+    expect = hmac.new(k_mac, nonce + ct, <span class="s">"sha256"</span>).digest()
+    <span class="k">if</span> <span class="k">not</span> hmac.compare_digest(tag, expect):                 <span class="c"># 태그를 먼저 확인</span>
+        <span class="k">raise</span> ValueError(<span class="s">"태그 불일치: 버림"</span>)
+    <span class="k">return</span> ctr(k_enc, nonce, ct)
+
+k_enc, k_mac = <span class="s">b"demo-enc-key-0001"</span>, <span class="s">b"demo-mac-key-0001"</span>    <span class="c"># 용도가 다른 두 키(가짜)</span>
+pkt = seal(k_enc, k_mac, <span class="s">b"member=7;paid=NO"</span>)
+<span class="p">print</span>(open_(k_enc, k_mac, pkt))
+
+forged = <span class="p">bytearray</span>(pkt)
+forged[<span class="num">4</span> + <span class="num">14</span>] ^= <span class="p">ord</span>(<span class="s">"N"</span>) ^ <span class="p">ord</span>(<span class="s">"O"</span>)                        <span class="c"># 암호문의 한 곳을 고친다(1장의 공격)</span>
+forged[<span class="num">4</span> + <span class="num">15</span>] ^= <span class="p">ord</span>(<span class="s">"O"</span>) ^ <span class="p">ord</span>(<span class="s">"K"</span>)
+<span class="k">try</span>:
+    open_(k_enc, k_mac, <span class="p">bytes</span>(forged))
+<span class="k">except</span> ValueError <span class="k">as</span> e:
+    <span class="p">print</span>(<span class="s">"거부:"</span>, e)</pre>
+<pre class="output">b'member=7;paid=NO'
+거부: 태그 불일치: 버림</pre>
+    <p>1장의 변조가 이번에는 복호화되기도 전에 거부되었습니다. 이 예제는 CTR과 HMAC으로 암호화 후 인증 순서를 보여 줍니다. AES-GCM은 GHASH, ChaCha20-Poly1305는 Poly1305를 쓰는 표준 <b>AEAD</b>(인증된 암호화 + 추가 인증 데이터)이며 암호화와 태그 계산을 결합합니다. 실제 코드는 아래 모양이며, 외부 라이브러리(<code>cryptography</code>)가 필요해서 이 페이지에서는 실행하지 않습니다.</p>
+<pre class="code" data-run="false"><span class="c"># 실제 서비스에서 쓰는 모양(cryptography 라이브러리를 설치한 환경)</span>
+<span class="k">import</span> os
+<span class="k">from</span> cryptography.hazmat.primitives.ciphers.aead <span class="k">import</span> AESGCM
+
+key = AESGCM.generate_key(bit_length=<span class="num">256</span>)   <span class="c"># 키는 비밀 저장소에 보관한다</span>
+aes = AESGCM(key)
+nonce = os.urandom(<span class="num">12</span>)                      <span class="c"># 메시지마다 새 nonce(같은 키로 재사용 금지)</span>
+header = <span class="s">b"event=12"</span>                        <span class="c"># 암호화하지 않지만 변조를 막고 싶은 값(AAD)</span>
+sealed = aes.encrypt(nonce, <span class="s">b"member=7;paid=NO"</span>, header)   <span class="c"># 암호문 + 태그</span>
+plain = aes.decrypt(nonce, sealed, header)  <span class="c"># 변조되면 InvalidTag 예외</span></pre>
+    <div class="tip"><b>실제로 지킬 규칙</b>① AES-GCM이나 ChaCha20-Poly1305처럼 <b>AEAD</b>를 쓴다. ② AES-GCM의 96비트 무작위 IV는 키당 총 2<sup>32</sup>회 호출 상한을 지킨다. IETF ChaCha20-Poly1305의 96비트 nonce는 카운터 등으로 같은 키에서 절대 반복되지 않게 한다. CTR은 구현의 nonce·카운터 배치와 한도를 따른다. ③ 복호화 실패(<code>InvalidTag</code>)를 "그냥 다시 시도"하지 말고 요청을 거부하고 기록한다. ④ 키는 코드에 박지 않고 용도별로 분리한다. 직접 만든 모드와 암호는 어디에도 쓰지 않습니다.</div>
+    <p>CTF 암호학 문제의 단골 구조가 이 장에 모두 있습니다. 이미지나 표가 암호화되어 모양이 보이는 문제(ECB), 같은 nonce로 암호화된 두 메시지가 주어지는 문제(CTR·스트림), 암호문 한 블록을 바꿔 평문을 조작하는 문제(CBC·무인증)입니다. 문제를 받으면 먼저 모드와 nonce·IV가 어떻게 만들어졌는지를 찾습니다.</p>
+    <p><a href="/study/ctf?category=CRYPTO">관련 CTF 문제(암호학)에서 가상 자료 분석하기</a></p>
+
+    <div class="quiz">
+      <h4>확인 문제</h4>
+      <details><summary>Q1. 암호화된 그림에서 원래 그림의 윤곽이 희미하게 보입니다. 어떤 모드를 의심하나요?</summary><span class="ans">ECB</span> — 같은 평문 블록이 같은 암호문 블록이 되어 반복 구조가 그대로 남습니다. 인증된 모드(GCM 등)로 바꿉니다.</details>
+      <details><summary>Q2. CTR로 같은 키·nonce·시작 카운터를 사용해 같은 길이의 두 메시지를 암호화했습니다. 암호문 둘을 XOR하면 무엇이 나올까요?</summary><span class="ans">두 평문을 XOR한 값</span> — 키스트림이 같아서 상쇄됩니다. 키 없이도 추측 단어로 평문의 일부를 추정할 수 있습니다.</details>
+      <details><summary>Q3. 암호문 한 바이트를 고쳐서 보냈는데 받은 쪽은 아무 오류 없이 복호화했습니다. 어떤 구성이 빠졌나요?</summary><span class="ans">암호문에 대한 인증 태그(MAC)와 복호화 전 검증</span> — 암호화만으로는 변조를 알 수 없습니다. AEAD를 쓰거나 암호화 후 HMAC을 붙이고 태그를 먼저 확인합니다.</details>
+    </div>
+    <div class="tip"><b>6장 미니 과제</b>6-2의 그림을 나만의 8줄 그림으로 바꿔 ECB 암호문을 출력하세요. 그다음 6-3의 <code>cbc_encrypt</code>로 같은 그림을 암호화해 서로 다른 암호문 블록 수를 세어 ECB 결과와 비교합니다. 패딩을 적용하면 출력 블록도 하나 늘어납니다. 마지막으로 6-5의 <code>open_</code>에서 태그 검증 줄을 주석 처리하고 변조 시험을 다시 돌려 무엇이 달라지는지 적습니다(시험 뒤에 되돌립니다).</div>
+    <label class="done-check"><input type="checkbox" data-done="block"> 6장 완료</label>
+  </section>
+
+
+  <section class="part" id="pubkey" data-part="pubkey">
+    <h2>7. 공개키</h2>
+    <p class="lead">대칭 암호는 빠르지만 키를 어떻게 나눌지가 문제입니다. 공개키 방식은 만난 적 없는 상대와 키를 합의하고(디피-헬먼), 개인키 하나로만 만들 수 있는 서명을 만들게(RSA 등) 해 줍니다. 작은 숫자로 원리를 보고, 왜 크기와 패딩이 중요한지 확인합니다.</p>
+    <p>보안 기초 12장에서 대칭·비대칭 암호를 표로 비교했습니다. 이 장은 <b>같은 일을 작은 숫자로 직접 계산</b>해 봅니다. 파이썬의 큰 정수와 <code>pow(밑, 지수, 법)</code>이면 충분합니다. <code>pow(a, b, n)</code>은 <code>a**b % n</code>을 수백 자리 숫자에서도 빠르게 계산합니다. 이 장의 숫자는 모두 <b>교육용으로 일부러 작게</b> 잡은 것이라 실제 보안 강도는 없으며, 어디서 깨지는지까지 같이 보여 줍니다.</p>
+
+    <h3 id="pubkey-dh"><span class="num">7-1</span>키 배송 문제와 디피-헬먼</h3>
+    <p>대칭 암호를 쓰려면 둘이 같은 키를 가져야 하는데, 키를 보내려면 안전한 길이 이미 있어야 합니다. 디피-헬먼(DH)은 <b>도청하는 사람이 모든 오가는 값을 봐도, 둘만 같은 비밀을 얻게</b> 해 줍니다. 원리는 "계산은 쉽지만 거꾸로 하기는 어려운 수학"입니다. 소수 <code>p</code>와 <code>g</code>를 공개하고, 각자 비밀 지수를 정해 <code>g^비밀 mod p</code>만 주고받습니다.</p>
+<pre class="code">p, g = <span class="num">23</span>, <span class="num">5</span>                       <span class="c"># 공개값(교과서 숫자)</span>
+a, b = <span class="num">6</span>, <span class="num">15</span>                       <span class="c"># 앨리스와 밥의 비밀. 밖으로 보내지 않는다</span>
+
+A = <span class="p">pow</span>(g, a, p)                   <span class="c"># 앨리스가 보내는 값</span>
+B = <span class="p">pow</span>(g, b, p)                   <span class="c"># 밥이 보내는 값</span>
+<span class="p">print</span>(<span class="s">"오가는 값:"</span>, A, B)
+
+<span class="p">print</span>(<span class="s">"앨리스가 계산한 공유 비밀:"</span>, <span class="p">pow</span>(B, a, p))
+<span class="p">print</span>(<span class="s">"밥이 계산한 공유 비밀    :"</span>, <span class="p">pow</span>(A, b, p))</pre>
+<pre class="output">오가는 값: 8 19
+앨리스가 계산한 공유 비밀: 2
+밥이 계산한 공유 비밀    : 2</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 460 210" width="460" role="img" aria-label="디피-헬먼 키 교환의 흐름. 공개값은 p=23과 g=5이다. 앨리스는 비밀 a=6으로 A=5의 6제곱을 23으로 나눈 나머지 8을 보내고, 밥은 비밀 b=15로 B=5의 15제곱을 23으로 나눈 나머지 19를 보낸다. 각자 받은 값에 자기 비밀을 거듭제곱하면 둘 다 같은 공유 비밀 2를 얻는다">
+      <defs><marker id="crypto-dh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="8" y="8" width="110" height="38" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="63" y="31.55">앨리스</text></g>
+      <rect x="342" y="8" width="110" height="38" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="397" y="31.55">밥</text></g>
+      <rect x="8" y="58" width="110" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="63" y="80.55">a = 6</text></g>
+      <rect x="342" y="58" width="110" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="397" y="80.55">b = 15</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.9"><text x="230" y="66">p = 23, g = 5 (공개)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="230" y="92">A = 5^6 mod 23 = 8</text></g>
+      <path d="M126 100 L334 100" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-dh)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="230" y="128">B = 5^15 mod 23 = 19</text></g>
+      <path d="M334 136 L126 136" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-dh)"/>
+      <path d="M63 94 L63 150" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-dh)" opacity="0.6"/>
+      <path d="M397 94 L397 150" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-dh)" opacity="0.6"/>
+      <rect x="8" y="150" width="150" height="50" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="83" y="172">s = B^a mod p</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85"><text x="83" y="190">19^6 mod 23 = 2</text></g>
+      <rect x="302" y="150" width="150" height="50" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="377" y="172">s = A^b mod p</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85"><text x="377" y="190">8^15 mod 23 = 2</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="230" y="180">같은 값</text></g>
+    </svg>
+    <figcaption>오가는 것은 8과 19뿐이고, 비밀 6과 15는 밖으로 나가지 않는데도 둘은 같은 값 2를 얻습니다.</figcaption>
+  </figure>
+    <p>둘 다 2를 얻었습니다. <code>(g^b)^a = (g^a)^b = g^(ab)</code>이기 때문입니다. 도청자는 <code>p, g, 8, 19</code>를 모두 알지만 비밀 6이나 15를 모르면 계산이 안 됩니다. 단, 이것은 <b>비밀을 거꾸로 구하기가 어려울 때</b>만 성립하고, 어려움은 수의 크기에서 나옵니다. 이번에는 <code>p</code>를 100만쯤으로 키운 경우에도 처음부터 차례로 시도(대입)하면 비밀을 찾는 데 몇 번이나 걸리는지 봅니다.</p>
+<pre class="code">p, g = <span class="num">1_000_003</span>, <span class="num">2</span>                <span class="c"># 100만쯤의 소수: 아직 너무 작다</span>
+a, b = <span class="num">123_457</span>, <span class="num">654_321</span>
+A, B = <span class="p">pow</span>(g, a, p), <span class="p">pow</span>(g, b, p)
+shared = <span class="p">pow</span>(B, a, p)
+
+x = <span class="num">1</span>                              <span class="c"># 도청자는 p, g, A, B만 안다</span>
+<span class="k">while</span> <span class="p">pow</span>(g, x, p) != A:           <span class="c"># g^x == A 인 x를 1부터 찾는다</span>
+    x += <span class="num">1</span>
+<span class="p">print</span>(<span class="s">"시도 횟수:"</span>, x)
+<span class="p">print</span>(<span class="s">"찾은 x로 같은 공유 비밀을 계산했는가:"</span>, <span class="p">pow</span>(B, x, p) == shared)</pre>
+<pre class="output">시도 횟수: 123457
+찾은 x로 같은 공유 비밀을 계산했는가: True</pre>
+    <p>겨우 12만 번쯤 시도해서 비밀을 찾았고, 그 값으로 공유 비밀도 계산됐습니다. 실제 DH는 2048비트 이상의 소수나 타원 곡선(X25519 같은 것)을 써서 <b>같은 일을 하는 데 현재 알려진 공격으로는 계산하기 어렵게</b> 만듭니다. 안전성은 크기뿐 아니라 그룹·매개변수와 상대 공개값의 검증에도 달려 있습니다. 권장 크기는 알려진 공격과 지침에 따라 조정됩니다.</p>
+    <p>DH에는 더 중요한 약점이 있습니다. <b>상대가 진짜 밥인지는 알려 주지 않는다</b>는 것입니다. 중간에 있는 맬러리가 앨리스와는 맬러리의 값으로, 밥과는 또 맬러리의 값으로 각각 DH를 하면 두 사람 모두 맬러리와 비밀을 나눈 셈이 됩니다.</p>
+<pre class="code">p, g = <span class="num">23</span>, <span class="num">5</span>
+a, b, m = <span class="num">6</span>, <span class="num">15</span>, <span class="num">9</span>                          <span class="c"># 앨리스, 밥, 중간자 맬러리의 비밀</span>
+A, B, M = <span class="p">pow</span>(g, a, p), <span class="p">pow</span>(g, b, p), <span class="p">pow</span>(g, m, p)
+
+alice_key = <span class="p">pow</span>(M, a, p)                    <span class="c"># 앨리스는 M을 밥의 값으로 믿는다</span>
+bob_key = <span class="p">pow</span>(M, b, p)                      <span class="c"># 밥은 M을 앨리스의 값으로 믿는다</span>
+<span class="p">print</span>(<span class="s">"맬러리가 앨리스와 같은 키를 가짐:"</span>, <span class="p">pow</span>(A, m, p) == alice_key)
+<span class="p">print</span>(<span class="s">"맬러리가 밥과 같은 키를 가짐    :"</span>, <span class="p">pow</span>(B, m, p) == bob_key)
+<span class="p">print</span>(<span class="s">"앨리스와 밥의 키가 같은가       :"</span>, alice_key == bob_key)</pre>
+<pre class="output">맬러리가 앨리스와 같은 키를 가짐: True
+맬러리가 밥과 같은 키를 가짐    : True
+앨리스와 밥의 키가 같은가       : False</pre>
+    <p>앨리스와 밥은 서로 다른 키를 쓰는데 서로 모른 채 대화하고, 맬러리는 양쪽 키를 모두 가지고 중계하며 읽고 고칠 수 있습니다. 방어는 <b>교환 값에 서명을 붙여 상대가 맞는지 확인</b>하는 것이고, 그 서명을 믿게 해 주는 것이 7-5의 인증서입니다. TLS(HTTPS)가 임시 키 교환(ECDHE)과 서버 인증서 서명을 함께 쓰는 이유입니다.</p>
+
+    <h3 id="pubkey-rsa"><span class="num">7-2</span>RSA: 작은 소수로 키 만들기</h3>
+    <p>RSA의 아이디어는 "<b>큰 수 두 개를 곱하기는 쉽고, 곱한 결과에서 두 수를 되찾기는 어렵다</b>"입니다. 소수 <code>p, q</code>를 고르고 <code>n = p·q</code>를 공개키의 일부로 공개합니다. 공개 지수 <code>e</code>와, <code>(p-1)(q-1)</code>에 대한 <code>e</code>의 역원 <code>d</code>가 개인키입니다. 암호화는 <code>c = m^e mod n</code>, 복호화는 <code>m = c^d mod n</code>입니다. 가장 유명한 교과서 숫자로 확인합니다.</p>
+<pre class="code">p, q = <span class="num">61</span>, <span class="num">53</span>                       <span class="c"># 교과서의 작은 소수(실제로는 1024비트급 이상)</span>
+n = p * q
+phi = (p - <span class="num">1</span>) * (q - <span class="num">1</span>)
+e = <span class="num">17</span>                              <span class="c"># 공개 지수</span>
+d = <span class="p">pow</span>(e, -<span class="num">1</span>, phi)                 <span class="c"># e의 역원(파이썬 3.8 이상)</span>
+
+<span class="p">print</span>(<span class="s">"공개키 (n, e) ="</span>, (n, e))
+<span class="p">print</span>(<span class="s">"개인키 d ="</span>, d)
+m = <span class="num">65</span>                              <span class="c"># 메시지는 n보다 작은 숫자</span>
+c = <span class="p">pow</span>(m, e, n)
+<span class="p">print</span>(<span class="s">"암호문:"</span>, c, <span class="s">"복호화:"</span>, <span class="p">pow</span>(c, d, n))</pre>
+<pre class="output">공개키 (n, e) = (3233, 17)
+개인키 d = 2753
+암호문: 2790 복호화: 65</pre>
+    <p>공개키 <code>(3233, 17)</code>로 암호화한 값을 개인키 <code>d = 2753</code>으로 되돌렸습니다. 공격자가 <code>n = 3233</code>에서 <code>61 × 53</code>을 찾는 것은 순식간입니다. 크기가 중요한 이유를 조금 더 큰 키로 확인합니다. 소수를 직접 찾아 42비트짜리 <code>n</code>을 만들고, 4바이트 글자를 암호화한 뒤, <b>공개키 <code>n</code>만 가지고 인수분해</b>해 개인키를 복원합니다(내가 만든 장난감 키에 대한 실습입니다).</p>
+<pre class="code"><span class="k">def</span> is_prime(n):
+    <span class="k">if</span> n &lt; <span class="num">2</span>:
+        <span class="k">return</span> <span class="k">False</span>
+    i = <span class="num">2</span>
+    <span class="k">while</span> i * i &lt;= n:
+        <span class="k">if</span> n % i == <span class="num">0</span>:
+            <span class="k">return</span> <span class="k">False</span>
+        i += <span class="num">1</span>
+    <span class="k">return</span> <span class="k">True</span>
+
+<span class="k">def</span> next_prime(n):
+    <span class="k">while</span> <span class="k">not</span> is_prime(n):
+        n += <span class="num">1</span>
+    <span class="k">return</span> n
+
+p, q = next_prime(<span class="num">1_500_000</span>), next_prime(<span class="num">1_800_000</span>)
+n, e = p * q, <span class="num">65537</span>
+d = <span class="p">pow</span>(e, -<span class="num">1</span>, (p - <span class="num">1</span>) * (q - <span class="num">1</span>))
+<span class="p">print</span>(<span class="s">"n ="</span>, n, <span class="s">"("</span>, n.bit_length(), <span class="s">"비트 )"</span>)
+
+m = <span class="p">int</span>.from_bytes(<span class="s">b"COMS"</span>, <span class="s">"big"</span>)           <span class="c"># 4바이트 글자를 숫자로</span>
+c = <span class="p">pow</span>(m, e, n)
+
+f = <span class="num">2</span>                                         <span class="c"># 공격자: 공개된 n만 보고 약수를 찾는다</span>
+<span class="k">while</span> n % f:
+    f += <span class="num">1</span>
+d2 = <span class="p">pow</span>(e, -<span class="num">1</span>, (f - <span class="num">1</span>) * (n // f - <span class="num">1</span>))
+<span class="p">print</span>(<span class="s">"찾은 약수:"</span>, f, <span class="s">" 개인키 복원:"</span>, d2 == d)
+<span class="p">print</span>(<span class="s">"복호화:"</span>, <span class="p">pow</span>(c, d2, n).to_bytes(<span class="num">4</span>, <span class="s">"big"</span>))</pre>
+<pre class="output">n = 2700038100119 ( 42 비트 )
+찾은 약수: 1500007  개인키 복원: True
+복호화: b'COMS'</pre>
+    <p>150만 번쯤의 나눗셈만으로 인수분해가 끝나고 개인키가 복원되었습니다. 실제 RSA는 <code>n</code>이 <b>2048비트(약 617자리)</b> 이상이라 이 방식으로는 불가능하고, 더 똑똑한 인수분해 알고리즘으로도 현재 기술로는 풀 수 없는 크기를 고릅니다. 현재 권고는 RSA 2048비트 이상(오래 지켜야 하면 3072비트), 타원 곡선이면 P-256·Ed25519·X25519급입니다. 타원 곡선은 훨씬 짧은 키로 비슷한 안전 수준을 줍니다.</p>
+
+    <h3 id="pubkey-padding"><span class="num">7-3</span>교과서 RSA는 왜 위험한가: 패딩</h3>
+    <p>지금까지 쓴 <code>pow(m, e, n)</code>은 <b>교과서 RSA</b>이고, 그대로 쓰면 안 됩니다. 두 가지 이유를 작은 키로 직접 확인합니다. 첫째, 결정적입니다. 같은 메시지는 항상 같은 암호문이 되므로 가능한 메시지가 몇 가지뿐이면(투표의 "찬성/반대") 공개키로 후보를 암호화해 비교하면 끝입니다. 둘째, 변형이 가능합니다. 암호문에 <code>E(2)</code>를 곱하면 평문이 2배가 됩니다.</p>
+<pre class="code">n, e, d = <span class="num">3233</span>, <span class="num">17</span>, <span class="num">2753</span>                     <span class="c"># 7-2의 교과서 키</span>
+
+<span class="c"># 1) 결정적: 후보를 공개키로 암호화해서 비교</span>
+vote_c = <span class="p">pow</span>(<span class="num">1234</span>, e, n)                     <span class="c"># 누군가 "찬성"(1234)을 암호화해 보냈다</span>
+candidates = {<span class="s">"찬성"</span>: <span class="num">1234</span>, <span class="s">"반대"</span>: <span class="num">2345</span>}
+<span class="k">for</span> name, m <span class="k">in</span> candidates.items():
+    <span class="p">print</span>(name, <span class="p">pow</span>(m, e, n) == vote_c)
+
+<span class="c"># 2) 변형 가능: 암호문끼리 곱하면 평문끼리 곱해진다</span>
+amount = <span class="num">100</span>
+c = <span class="p">pow</span>(amount, e, n)
+tampered = c * <span class="p">pow</span>(<span class="num">2</span>, e, n) % n              <span class="c"># 키를 몰라도 만들 수 있다</span>
+<span class="p">print</span>(<span class="s">"변조된 암호문을 복호화하면:"</span>, <span class="p">pow</span>(tampered, d, n))</pre>
+<pre class="output">찬성 True
+반대 False
+변조된 암호문을 복호화하면: 200</pre>
+    <p>첫째는 공개키만으로 투표 내용이 알려졌고, 둘째는 개인키 없이 금액 100을 200으로 바꿨습니다. 방어는 <b>패딩</b>입니다. 암호화에는 <b>OAEP</b>를, 서명에는 <b>PSS</b>를 씁니다. 메시지에 임의의 값과 구조를 섞고 해시를 이용해 같은 메시지도 매번 다른 암호문이 되게 하며, 곱해서 변형하는 것이 복호화 때 깨지게 합니다. 이 패딩은 구현에 미묘한 부분이 많아서 <b>직접 만들지 말고 검증된 라이브러리</b>에 맡깁니다. 대부분의 실무에서는 RSA로 데이터를 직접 암호화하지 않고, 대칭 키를 합의하는 데(키 교환) 쓰거나 서명에만 씁니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>쓰임</th><th>피할 것</th><th>쓸 것</th></tr>
+      <tr><td>RSA 암호화</td><td>패딩 없는 <code>pow</code>, PKCS#1 v1.5 암호화</td><td>OAEP (또는 키 교환은 ECDH)</td></tr>
+      <tr><td>RSA 서명</td><td>패딩 없는 서명, 해시를 자른 서명</td><td>PSS (또는 Ed25519)</td></tr>
+      <tr><td>키 크기</td><td>RSA 1024비트 이하</td><td>RSA 2048비트 이상, 또는 타원 곡선</td></tr>
+    </table></div>
+
+    <h3 id="pubkey-sign"><span class="num">7-4</span>서명: 개인키로 만들고 공개키로 확인</h3>
+    <p>전자서명은 개인키로 메시지에 대한 서명값을 만들고 공개키로 검증합니다. 아래 장난감 RSA는 메시지 해시에 개인키 지수를 적용하고 공개키로 값을 확인하지만, 실제 RSA-PSS는 해시를 인코딩·패딩해 검증하고 Ed25519는 별도의 서명 검증식을 씁니다. 개인키를 가진 사람만 서명을 만들 수 있지만 누구나 확인할 수 있어서, 메시지를 보낸 사람을 가려 주는 부인 방지(1장)가 가능합니다. MAC과 달리 확인하는 쪽이 서명을 위조할 수 없습니다.</p>
+<pre class="code"><span class="k">import</span> hashlib
+
+p, q = <span class="num">1_500_007</span>, <span class="num">1_800_017</span>                  <span class="c"># 7-2에서 찾은 소수(장난감 키)</span>
+n, e = p * q, <span class="num">65537</span>
+d = <span class="p">pow</span>(e, -<span class="num">1</span>, (p - <span class="num">1</span>) * (q - <span class="num">1</span>))
+
+<span class="k">def</span> short_hash(msg):                          <span class="c"># n보다 작게 하려고 SHA-256의 앞 4바이트만 쓴다</span>
+    <span class="k">return</span> <span class="p">int</span>.from_bytes(hashlib.sha256(msg).digest()[:<span class="num">4</span>], <span class="s">"big"</span>)
+
+<span class="k">def</span> sign(msg):
+    <span class="k">return</span> <span class="p">pow</span>(short_hash(msg), d, n)         <span class="c"># 개인키로 해시를 계산</span>
+
+<span class="k">def</span> verify(msg, sig):
+    <span class="k">return</span> <span class="p">pow</span>(sig, e, n) == short_hash(msg)  <span class="c"># 공개키로 되돌려 비교</span>
+
+msg = <span class="s">b"member=7;event=12"</span>
+sig = sign(msg)
+<span class="p">print</span>(<span class="s">"정상:"</span>, verify(msg, sig))
+<span class="p">print</span>(<span class="s">"내용을 바꾼 메시지:"</span>, verify(<span class="s">b"member=7;event=99"</span>, sig))</pre>
+<pre class="output">정상: True
+내용을 바꾼 메시지: False</pre>
+    <p>정상 메시지는 통과하고 바뀐 메시지는 거부됩니다. 그런데 이 장난감 서명에는 일부러 넣어 둔 결함이 있습니다. 해시를 <b>32비트로 잘랐다</b>는 점입니다. 3장의 생일 한계에 따르면 32비트 해시는 10만 번쯤에서 충돌이 나옵니다. 같은 해시를 내는 두 메시지를 찾으면, 한쪽에서 받은 서명이 다른 쪽에도 그대로 유효합니다.</p>
+<pre class="code"><span class="k">import</span> hashlib
+
+p, q = <span class="num">1_500_007</span>, <span class="num">1_800_017</span>
+n, e = p * q, <span class="num">65537</span>
+d = <span class="p">pow</span>(e, -<span class="num">1</span>, (p - <span class="num">1</span>) * (q - <span class="num">1</span>))
+
+<span class="k">def</span> short_hash(msg):
+    <span class="k">return</span> <span class="p">int</span>.from_bytes(hashlib.sha256(msg).digest()[:<span class="num">4</span>], <span class="s">"big"</span>)
+
+seen = {}
+<span class="k">for</span> i <span class="k">in</span> <span class="p">range</span>(<span class="num">10</span>**<span class="num">6</span>):                        <span class="c"># 3장의 방법으로 32비트 충돌을 찾는다</span>
+    msg = <span class="s">f"member-{i}"</span>.encode()
+    h = short_hash(msg)
+    <span class="k">if</span> h <span class="k">in</span> seen:
+        <span class="k">break</span>
+    seen[h] = msg
+
+legit, forged = seen[h], msg
+sig = <span class="p">pow</span>(short_hash(legit), d, n)            <span class="c"># 정상 메시지에 서명을 받았다</span>
+<span class="p">print</span>(legit, forged)
+<span class="p">print</span>(<span class="s">"다른 메시지에도 같은 서명이 통과:"</span>, <span class="p">pow</span>(sig, e, n) == short_hash(forged))</pre>
+<pre class="output">b'member-86326' b'member-102995'
+다른 메시지에도 같은 서명이 통과: True</pre>
+    <p>서명받은 메시지(<code>member-86326</code>)와 다른 메시지(<code>member-102995</code>)가 같은 서명을 공유했습니다. 이 결함은 <b>서명할 때는 잘라 쓰지 않은 전체 해시(SHA-256 256비트)</b>를 쓰고 PSS 패딩으로 감싸는 것으로 고칩니다. 키가 충분히 커야 전체 해시가 들어갑니다(RSA 2048비트). 탐지하려면 서명 코드에서 해시 길이와 패딩 방식(<code>PSS</code>)을 찾아봅니다. Ed25519는 자체 서명 절차를 사용하며 RSA식 패딩을 쓰지 않습니다.</p>
+
+    <h3 id="pubkey-cert"><span class="num">7-5</span>인증서와 신뢰 사슬</h3>
+    <p>공개키 방식에 남은 문제는 "이 공개키가 정말 그 사람의 것인가"입니다. 중간자가 자기 공개키를 내밀면 지금까지의 모든 수학이 무너집니다. 그래서 <b>인증서</b>가 있습니다. 인증서는 "도메인 이름 <code>example.test</code>의 공개키는 이것이다"라는 문장에 <b>인증기관(CA)이 서명</b>한 것입니다. 인증기관의 공개키는 또 다른 인증기관이 서명하고, 이 사슬은 운영체제·브라우저의 <b>신뢰 저장소</b>에 미리 들어 있는 루트 CA에서 끝납니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 222" width="460" role="img" aria-label="인증서의 신뢰 사슬. 운영체제나 브라우저의 신뢰 저장소에 들어 있는 루트 CA가 중간 CA를 서명하고, 중간 CA가 서버 인증서 example.test를 서명한다. 접속한 쪽은 서명 사슬이 루트까지 이어지는지, 이름이 접속한 주소와 같은지, 유효 기간이 지나지 않았는지, 폐지 검사가 설정된 경우 그 결과를 확인한다">
+      <defs><marker id="crypto-chain" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="8" y="10" width="156" height="54" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="86" y="34">루트 CA</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="86" y="52">신뢰 저장소에 내장</text></g>
+      <rect x="8" y="84" width="156" height="54" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="86" y="108">중간 CA</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="86" y="126">루트가 서명</text></g>
+      <rect x="8" y="158" width="156" height="54" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="86" y="182">서버 인증서</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="86" y="200">example.test</text></g>
+      <path d="M86 64 L86 84" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-chain)"/>
+      <path d="M86 138 L86 158" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-chain)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="98" y="79">서명</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="98" y="153">서명</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-weight="700"><text x="190" y="30">접속한 쪽이 확인하는 것</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="190" y="60">① 서명 사슬이 루트까지 이어지는가</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="190" y="86">② 루트가 내 신뢰 저장소에 있는가</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="190" y="112">③ 이름이 접속한 주소와 같은가</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="190" y="138">④ 유효 기간이 지나지 않았는가</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="190" y="164">⑤ 폐지 검사 설정 시 확인</text></g>
+    </svg>
+    <figcaption>서버 인증서는 사슬을 따라 올라가 신뢰 저장소의 루트에서 끝나야 믿을 수 있습니다.</figcaption>
+  </figure>
+    <p>접속한 쪽은 서명 사슬이 신뢰하는 루트로 이어지는지, 이름이 접속한 주소와 같은지, 유효 기간을 확인합니다. 폐지 여부는 별도로 검사를 설정했을 때 확인합니다. 이 확인이 TLS(HTTPS)의 핵심이고, 보안 기초 12장의 HTTPS 그림(처음에는 비대칭 방식으로 키를 합의하고 본문은 대칭 암호로 보낸다)과 10장의 TLS 단계 구분으로 이어집니다. 아래 파이썬 기본 설정은 인증서 검증과 이름 검사를 보여 주며 CRL 검사는 기본으로 켜지지 않습니다. 이 컴퓨터에서 설정을 읽어 보면 이렇습니다.</p>
+<pre class="code" data-run="false"><span class="k">import</span> ssl
+
+ctx = ssl.create_default_context()
+<span class="p">print</span>(ctx.verify_mode.name, ctx.check_hostname)</pre>
+<pre class="output" data-run="false">CERT_REQUIRED True</pre>
+    <div class="warn"><b>"일단 되게" 하려고 검증을 끄지 않습니다</b><code>verify=False</code>, <code>ssl._create_unverified_context()</code>, <code>rejectUnauthorized: false</code>, curl의 <code>-k</code>가 코드에 있으면 인증서 확인을 끈 것이라 중간자가 끼어도 알 수 없습니다. 테스트 서버가 자체 서명 인증서를 쓴다면 검증을 끄지 말고 <b>그 인증서(또는 사설 CA)를 신뢰 목록에 추가</b>합니다. 위의 경고는 내가 운영하는 서비스에 관한 것이고, 남의 서비스의 인증서를 우회하는 방법은 이 과정에서 다루지 않습니다.</div>
+    <p>CTF 암호학에서 RSA 문제는 대개 "키가 약하게 만들어졌다"를 확인하는 문제입니다. 소수가 너무 작거나, 서로 가깝거나, 여러 키가 소수를 공유하거나, 패딩 없이 같은 메시지를 보냈습니다. 위에서 해 본 인수분해, 결정적 암호화, 변형 가능성이 곧 점검 순서입니다. 문제에서 주어진 <code>n</code>의 크기부터 확인하세요.</p>
+    <p><a href="/study/ctf?category=CRYPTO">관련 CTF 문제(암호학)에서 가상 자료 분석하기</a></p>
+
+    <div class="quiz">
+      <h4>확인 문제</h4>
+      <details><summary>Q1. 디피-헬먼으로 키를 합의했는데, 상대가 진짜인지 확인하지 않았습니다. 어떤 공격이 가능한가요?</summary><span class="ans">중간자 공격</span> — 중간자가 양쪽과 각각 키를 합의해 중계합니다. 검증된 인증서의 키로 현재 키 교환 기록에 서명하는 등 인증된 키 교환을 사용해야 합니다.</details>
+      <details><summary>Q2. 교과서 RSA(패딩 없음)로 "찬성"/"반대" 두 가지 중 하나를 암호화해 보냈습니다. 공개키를 아는 사람은 어떻게 알아낼 수 있나요?</summary><span class="ans">두 후보를 공개키로 암호화해서 받은 암호문과 비교한다</span> — 패딩 없는 RSA는 같은 메시지가 항상 같은 암호문이 됩니다. OAEP 패딩이 필요합니다.</details>
+      <details><summary>Q3. 인증서 사슬이 루트까지 이어지는데 접속 주소와 인증서의 이름이 다릅니다. 연결해도 될까요?</summary><span class="ans">안 된다</span> — 이름 확인도 검증의 일부입니다. 다른 도메인의 정당한 인증서를 내미는 공격을 막는 것이므로 <code>check_hostname</code>을 끄지 않습니다.</details>
+    </div>
+    <div class="tip"><b>7장 미니 과제</b>7-2의 장난감 RSA에서 소수 두 개를 직접 골라(1,000,000 근처의 서로 다른 소수) 키를 만들고, UTF-8로 인코딩한 4바이트 이하의 짧은 영문 문자열을 암호화·복호화하세요. 메시지 정수는 <code>n</code>보다 작아야 합니다. 그다음 인수분해 코드를 돌려 걸리는 반복 횟수를 세어 보고, 소수를 두 배 크기로 키우면 횟수가 어떻게 변하는지 적습니다.</div>
+    <label class="done-check"><input type="checkbox" data-done="pubkey"> 7장 완료</label>
+  </section>
+
+
+  <section class="part" id="capstone" data-part="capstone">
+    <h2>8. 작은 프로젝트와 실수 모음</h2>
+    <p class="lead">이 장에서는 지금까지 배운 것을 모아 "서명된 출석 토큰"을 만들고, 변조 시험으로 확인합니다. 그다음 현장에서 가장 자주 틀리는 실수를 점검표로 정리하고, 다음에 볼 것을 안내합니다.</p>
+    <p>1장의 위협 모델을 다시 꺼내 봅니다. 출석 QR 토큰의 본문을 암호화할 필요는 없지만, 토큰이 노출되면 다른 사람이 먼저 제출할 수 있습니다. 전송을 보호하고 제출자 확인이 필요하면 인증된 제출자에 토큰을 결합해야 합니다. 이 예제에서는 <b>② 고치기, ③ 꾸미기, ④ 다시 내기</b>를 검사합니다. 필요한 도구는 HMAC(5장)과 만료 시각, 한 번만 쓰는 값(nonce)이고, 새로운 암호는 만들지 않습니다. 모든 키와 회원 번호는 이 강의에서 만든 가짜입니다.</p>
+
+    <h3 id="capstone-design"><span class="num">8-1</span>설계: 무엇을 막을 것인가</h3>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>위협(1장)</th><th>이 토큰에서 쓰는 방어</th><th>검증 단계</th></tr>
+      <tr><td>② 고치기</td><td>본문 전체를 덮는 HMAC 태그</td><td>② 태그 확인</td></tr>
+      <tr><td>③ 꾸미기</td><td>서버만 아는 키로만 만들 수 있는 태그, 버전 접두사</td><td>① 모양, ② 태그</td></tr>
+      <tr><td>④ 다시 내기</td><td>만료 시각(<code>exp</code>), 한 번만 쓰는 값(<code>n</code>)과 사용 기록</td><td>④ 만료, ⑤ 재사용</td></tr>
+      <tr><td>다른 행사에 쓰기</td><td>토큰에 행사 번호(<code>e</code>)를 넣고 검증할 때 대조</td><td>③ 해석 뒤 확인</td></tr>
+    </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 460 262" width="460" role="img" aria-label="서명된 출석 토큰의 모양과 검증 순서. 토큰은 버전, 본문, 태그를 점으로 이은 문자열이다. 검증은 모양 확인, 태그 확인, 본문 해석, 만료 확인, 재사용 확인의 순서로 하고, 태그 확인이 본문 해석보다 먼저다. 어느 단계에서든 실패하면 거부하고 기록한다">
+      <defs><marker id="crypto-tokenflow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="8" y="10" width="52" height="34" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="34" y="31.55">v1</text></g>
+      <rect x="66" y="10" width="262" height="34" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="197" y="31.55">본문 (JSON → Base64URL)</text></g>
+      <rect x="334" y="10" width="118" height="34" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="393" y="31.55">태그 (HMAC)</text></g>
+      <rect x="8" y="78" width="120" height="52" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="68" y="101">① 모양 확인</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="68" y="119">3조각, v1</text></g>
+      <path d="M128 104 L170 104" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-tokenflow)"/>
+      <rect x="170" y="78" width="120" height="52" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="230" y="101">② 태그 확인</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="230" y="119">해석보다 먼저</text></g>
+      <path d="M290 104 L332 104" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-tokenflow)"/>
+      <rect x="332" y="78" width="120" height="52" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="392" y="101">③ 본문 해석</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="392" y="119">통과한 뒤에만</text></g>
+      <path d="M392 130 L392 146 L68 146 L68 160" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-tokenflow)"/>
+      <rect x="8" y="160" width="120" height="52" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="68" y="183">④ 만료 확인</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="68" y="201">exp와 현재 시각</text></g>
+      <path d="M128 186 L170 186" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-tokenflow)"/>
+      <rect x="170" y="160" width="120" height="52" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="230" y="183">⑤ 재사용 확인</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="230" y="201">nonce 기록</text></g>
+      <path d="M290 186 L332 186" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#crypto-tokenflow)"/>
+      <rect x="332" y="160" width="120" height="52" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="392" y="183">⑥ 통과</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="392" y="201">출석 처리</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="8" y="244">어느 단계든 실패하면 거부하고 사유를 기록합니다</text></g>
+    </svg>
+    <figcaption>검증 순서가 핵심입니다. 태그를 통과하기 전에는 본문을 해석하지 않습니다.</figcaption>
+  </figure>
+    <p>형식은 <code>v1.본문.태그</code>입니다. 태그는 <code>v1.본문</code> 전체에 대한 HMAC-SHA256이라서 버전 문자열을 바꿔도 태그가 어긋납니다. 키는 코드에 박지 않고 환경 변수에서 읽으며 길이를 확인한 뒤 시작합니다. 운영용 키는 암호학적 난수로 생성해야 합니다(아래 코드의 <code>setdefault</code>는 수업용 가짜 키를 넣어 실행되게 하려는 한 줄이고, 실제 서버에서는 지웁니다).</p>
+
+    <h3 id="capstone-build"><span class="num">8-2</span>구현과 변조 시험</h3>
+    <p>코드는 발급(<code>issue</code>)과 검증(<code>verify</code>) 두 함수가 전부입니다. 현재 시각을 인자로 받게 해서 만료도 시험할 수 있습니다. 아래 시험은 열두 가지 입력이 통과하거나 어떤 거부 사유로 끝나는지 확인합니다.</p>
+<pre class="code"><span class="k">import</span> base64, hashlib, hmac, json, os, secrets
+
+os.environ.setdefault(<span class="s">"COMS_TOKEN_KEY"</span>, <span class="s">"lesson-only-fake-key-do-not-reuse-0001"</span>)   <span class="c"># 수업용 가짜 키</span>
+
+<span class="k">def</span> load_key():
+    raw = os.environ.get(<span class="s">"COMS_TOKEN_KEY"</span>)
+    <span class="k">if</span> <span class="k">not</span> raw <span class="k">or</span> <span class="p">len</span>(raw) &lt; <span class="num">32</span>:
+        <span class="k">raise</span> RuntimeError(<span class="s">"COMS_TOKEN_KEY가 없거나 너무 짧습니다"</span>)
+    <span class="k">return</span> raw.encode()
+
+<span class="k">def</span> b64e(b):
+    <span class="k">return</span> base64.urlsafe_b64encode(b).rstrip(<span class="s">b"="</span>).decode()
+
+<span class="k">def</span> b64d(s):
+    <span class="k">return</span> base64.urlsafe_b64decode(s + <span class="s">"="</span> * (-<span class="p">len</span>(s) % <span class="num">4</span>))
+
+<span class="k">def</span> make_tag(key, signed):
+    <span class="k">return</span> b64e(hmac.new(key, signed.encode(), hashlib.sha256).digest())
+
+<span class="k">def</span> issue(key, member, event, now, ttl=<span class="num">600</span>):
+    claims = {<span class="s">"m"</span>: member, <span class="s">"e"</span>: event, <span class="s">"exp"</span>: now + ttl, <span class="s">"n"</span>: secrets.token_hex(<span class="num">8</span>)}
+    body = b64e(json.dumps(claims, separators=(<span class="s">","</span>, <span class="s">":"</span>), sort_keys=<span class="k">True</span>).encode())
+    signed = <span class="s">"v1."</span> + body
+    <span class="k">return</span> signed + <span class="s">"."</span> + make_tag(key, signed)
+
+<span class="k">def</span> verify(key, token, now, used, event):
+    <span class="k">if</span> <span class="k">not</span> token.isascii():                                   <span class="c"># 비ASCII는 비교 함수가 예외를 내므로 먼저 거른다</span>
+        <span class="k">return</span> <span class="s">"거부: 형식 오류"</span>
+    parts = token.split(<span class="s">"."</span>)
+    <span class="k">if</span> <span class="p">len</span>(parts) != <span class="num">3</span> <span class="k">or</span> parts[<span class="num">0</span>] != <span class="s">"v1"</span>:
+        <span class="k">return</span> <span class="s">"거부: 형식 오류"</span>
+    <span class="k">if</span> <span class="k">not</span> hmac.compare_digest(make_tag(key, parts[<span class="num">0</span>] + <span class="s">"."</span> + parts[<span class="num">1</span>]).encode(), parts[<span class="num">2</span>].encode()):
+        <span class="k">return</span> <span class="s">"거부: 서명 불일치"</span>                             <span class="c"># 태그를 통과하기 전에는 본문을 해석하지 않는다</span>
+    <span class="k">try</span>:
+        c = json.loads(b64d(parts[<span class="num">1</span>]))
+        member, ev, exp, nonce = c[<span class="s">"m"</span>], c[<span class="s">"e"</span>], c[<span class="s">"exp"</span>], c[<span class="s">"n"</span>]
+        <span class="k">if</span> <span class="p">type</span>(member) <span class="k">is</span> <span class="k">not</span> <span class="p">int</span> <span class="k">or</span> <span class="p">type</span>(ev) <span class="k">is</span> <span class="k">not</span> <span class="p">int</span>:
+            <span class="k">return</span> <span class="s">"거부: 본문 오류"</span>
+        <span class="k">if</span> <span class="p">type</span>(exp) <span class="k">is</span> <span class="k">not</span> <span class="p">int</span> <span class="k">or</span> <span class="k">not</span> <span class="p">isinstance</span>(nonce, <span class="p">str</span>):
+            <span class="k">return</span> <span class="s">"거부: 본문 오류"</span>
+        <span class="k">if</span> member &lt; <span class="num">1</span> <span class="k">or</span> ev &lt; <span class="num">1</span> <span class="k">or</span> exp &lt; <span class="num">0</span> <span class="k">or</span> <span class="k">not</span> nonce:
+            <span class="k">return</span> <span class="s">"거부: 본문 오류"</span>
+    <span class="k">except</span> (ValueError, KeyError, TypeError):
+        <span class="k">return</span> <span class="s">"거부: 본문 오류"</span>
+    <span class="k">if</span> ev != event:
+        <span class="k">return</span> <span class="s">"거부: 다른 행사"</span>
+    <span class="k">if</span> now &gt;= exp:
+        <span class="k">return</span> <span class="s">"거부: 만료"</span>
+    <span class="k">if</span> nonce <span class="k">in</span> used:
+        <span class="k">return</span> <span class="s">"거부: 재사용"</span>
+    used.add(nonce)
+    <span class="k">return</span> <span class="s">f"통과: 회원 {member} 출석"</span>
+
+KEY, NOW, EVENT = load_key(), <span class="num">1_700_000_000</span>, <span class="num">12</span>             <span class="c"># NOW는 시험용 고정 시각(초). 실제로는 time.time()</span>
+<span class="k">def</span> fresh():
+    <span class="k">return</span> issue(KEY, <span class="num">7</span>, EVENT, NOW)
+
+<span class="k">def</span> swap(token, i, value):
+    p = token.split(<span class="s">"."</span>); p[i] = value
+    <span class="k">return</span> <span class="s">"."</span>.join(p)
+
+forged_body = b64e(json.dumps({<span class="s">"e"</span>: <span class="num">12</span>, <span class="s">"exp"</span>: NOW + <span class="num">600</span>, <span class="s">"m"</span>: <span class="num">1</span>, <span class="s">"n"</span>: <span class="s">"00"</span>}, separators=(<span class="s">","</span>, <span class="s">":"</span>), sort_keys=<span class="k">True</span>).encode())
+good = fresh()
+body_tag = fresh().rsplit(<span class="s">"."</span>, <span class="num">1</span>)
+flipped_tag = (<span class="s">"A"</span> <span class="k">if</span> body_tag[<span class="num">1</span>][<span class="num">0</span>] != <span class="s">"A"</span> <span class="k">else</span> <span class="s">"B"</span>) + body_tag[<span class="num">1</span>][<span class="num">1</span>:]      <span class="c"># 태그의 첫 글자만 바꾼다</span>
+used = <span class="p">set</span>()
+cases = [
+    (<span class="s">"정상 토큰"</span>,              good, NOW + <span class="num">60</span>),
+    (<span class="s">"같은 토큰을 다시 냄"</span>,     good, NOW + <span class="num">61</span>),
+    (<span class="s">"본문을 다른 회원으로 교체"</span>, swap(fresh(), <span class="num">1</span>, forged_body), NOW + <span class="num">60</span>),
+    (<span class="s">"태그 한 글자 변경"</span>,       body_tag[<span class="num">0</span>] + <span class="s">"."</span> + flipped_tag, NOW + <span class="num">60</span>),
+    (<span class="s">"다른 키로 서명한 토큰"</span>,    issue(<span class="s">b"x"</span> * <span class="num">32</span>, <span class="num">7</span>, EVENT, NOW), NOW + <span class="num">60</span>),
+    (<span class="s">"만료 뒤에 사용"</span>,          fresh(), NOW + <span class="num">601</span>),
+    (<span class="s">"다른 행사의 토큰"</span>,         issue(KEY, <span class="num">7</span>, <span class="num">9</span>, NOW), NOW + <span class="num">60</span>),
+    (<span class="s">"버전을 v2로 바꿈"</span>,        swap(fresh(), <span class="num">0</span>, <span class="s">"v2"</span>), NOW + <span class="num">60</span>),
+    (<span class="s">"점이 하나 더 있음"</span>,       fresh() + <span class="s">".x"</span>, NOW + <span class="num">60</span>),
+    (<span class="s">"태그 조각이 없음"</span>,        fresh().rsplit(<span class="s">"."</span>, <span class="num">1</span>)[<span class="num">0</span>], NOW + <span class="num">60</span>),
+    (<span class="s">"비ASCII 문자 포함"</span>,       fresh()[:-<span class="num">1</span>] + <span class="s">"서"</span>, NOW + <span class="num">60</span>),
+    (<span class="s">"빈 문자열"</span>,              <span class="s">""</span>, NOW + <span class="num">60</span>),
+]
+<span class="k">for</span> name, token, now <span class="k">in</span> cases:
+    <span class="p">print</span>(<span class="s">f"{name} -&gt; {verify(KEY, token, now, used, EVENT)}"</span>)</pre>
+<pre class="output">정상 토큰 -&gt; 통과: 회원 7 출석
+같은 토큰을 다시 냄 -&gt; 거부: 재사용
+본문을 다른 회원으로 교체 -&gt; 거부: 서명 불일치
+태그 한 글자 변경 -&gt; 거부: 서명 불일치
+다른 키로 서명한 토큰 -&gt; 거부: 서명 불일치
+만료 뒤에 사용 -&gt; 거부: 만료
+다른 행사의 토큰 -&gt; 거부: 다른 행사
+버전을 v2로 바꿈 -&gt; 거부: 형식 오류
+점이 하나 더 있음 -&gt; 거부: 형식 오류
+태그 조각이 없음 -&gt; 거부: 형식 오류
+비ASCII 문자 포함 -&gt; 거부: 형식 오류
+빈 문자열 -&gt; 거부: 형식 오류</pre>
+    <p>열두 가지 중 통과한 것은 첫 줄 하나이고, 나머지 열한 입력은 서명 불일치 3건, 형식 오류 5건, 만료·재사용·다른 행사 각 1건으로 거부됐습니다. 두 번째 줄의 재전송은 <b>태그가 완벽하게 맞는 진짜 토큰</b>인데도 막혔다는 점에 주목하세요. 서명만으로는 막을 수 없는 ④ 다시 내기를 사용 기록이 막은 것입니다. 시험 코드에 일부러 넣은 "비ASCII 문자" 항목은 실제로 일어나는 실수입니다. <code>hmac.compare_digest</code>는 ASCII가 아닌 문자열을 받으면 예외를 내서 서버가 "거부" 대신 500 오류를 내게 되므로, 먼저 형식을 걸러 냅니다.</p>
+
+    <h3 id="capstone-ops"><span class="num">8-3</span>시험 결과 읽기와 운영</h3>
+    <p>각 거부 사유가 막는 것은 다음과 같습니다. 새 요구가 생겨 코드를 고칠 때마다 이 시험 열두 줄을 돌려, <b>이전에 거부되던 것이 통과하게 되지 않았는지</b> 먼저 확인합니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>거부 사유</th><th>막는 것</th><th>운영에서 챙길 것</th></tr>
+      <tr><td>서명 불일치</td><td>② 고치기, ③ 꾸미기, 다른 키</td><td>짧은 시간에 많이 나오면 위조 시도나 키 불일치. 알림과 차단 기준을 둔다</td></tr>
+      <tr><td>만료</td><td>④ 오래된 토큰 재사용</td><td>서버 시계가 어긋나면 정상 토큰이 거부된다. 시계를 동기화한다</td></tr>
+      <tr><td>재사용</td><td>④ 받아 둔 토큰 다시 내기</td><td>운영에서는 공유 저장소의 원자적 사용 처리와 출석 기록을 함께 관리한다</td></tr>
+      <tr><td>다른 행사</td><td>한 번 받은 토큰을 다른 곳에 쓰기</td><td>토큰에 쓰임새를 넣고 검증할 때 대조한다</td></tr>
+      <tr><td>형식·본문 오류</td><td>파서를 노린 이상한 입력</td><td>오류 사유는 로그에만 남기고, 응답에는 일반적인 "거부"만 돌려준다</td></tr>
+    </table></div>
+    <p>키의 비밀성이 유지되는 계획 교체에는 토큰에 <b>키 번호</b>(<code>kid</code>)를 넣고 두 키를 잠시 함께 허용할 수 있습니다. 키 유출이 의심되면 이전 키와 그 키로 만든 토큰을 폐기하고 새 키로 재발급합니다. 이 키 번호는 "어떤 키로 검증할지 고르는 값"이므로, 서버가 가진 키 목록 안에서만 고르고 목록에 없으면 거부합니다(5장의 주의와 같은 원칙입니다).</p>
+    <div class="note"><b>탐지와 기록</b>거부된 요청은 시각, 거부 사유, 요청한 쪽의 정보(IP 등)를 남기되 <b>토큰 전체나 키는 로그에 남기지 않습니다</b>(토큰이 곧 출석 증명서이기 때문입니다). 같은 사유가 짧은 시간에 몰리는지 보는 것이 가장 쉬운 이상 징후 탐지입니다(보안 기초 4·9장).</div>
+
+    <h3 id="capstone-mistakes"><span class="num">8-4</span>자주 하는 실수 점검표</h3>
+    <p>지금까지 7개 장에서 본 실수를 한 표로 모았습니다. 코드 리뷰나 CTF 문제 코드를 읽을 때 이 표의 "코드에서 찾는 법" 열을 위에서부터 훑어보세요.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>실수</th><th>왜 위험한가(장)</th><th>코드에서 찾는 법</th><th>고치는 법</th></tr>
+      <tr><td>직접 만든 암호·섞기</td><td>만든 사람이 못 깬 방법으로 깨짐(1, 6)</td><td>XOR 반복, 바이트 더하기, 자작 해시</td><td>검증된 라이브러리(AEAD)</td></tr>
+      <tr><td>코드에 키 박기</td><td>저장소가 유출되면 키도 유출(8)</td><td><code>KEY = "..."</code>, <code>SECRET = b"</code></td><td>환경 변수·비밀 저장소, 키 교체 절차</td></tr>
+      <tr><td><code>random</code>으로 토큰·키 생성</td><td>예측 가능한 난수(2, 8)</td><td><code>import random</code> 근처의 token, key, salt</td><td><code>secrets</code>, <code>os.urandom</code></td></tr>
+      <tr><td>nonce·IV 재사용</td><td>CTR·GCM 등은 키스트림 재사용으로 평문 노출, CBC는 같은 평문 접두부 노출 위험(2, 6)</td><td>고정 nonce, <code>iv = b"0" * 16</code></td><td>메시지마다 새 값, 중복 점검</td></tr>
+      <tr><td>HMAC 태그를 <code>==</code>로 비교</td><td>구현에 따라 내용별 시간 차이가 날 수 있음(5)</td><td>태그를 직접 <code>==</code>로 비교</td><td><code>hmac.compare_digest</code>; 전자서명은 검증 API</td></tr>
+      <tr><td>MD5·SHA-1·ECB 사용</td><td>충돌, 모양 노출(3, 6)</td><td><code>md5(</code>, <code>sha1(</code>, <code>MODE_ECB</code></td><td>용도에 맞는 검증된 해시·MAC·서명 방식과 AES-GCM</td></tr>
+      <tr><td>비밀번호를 빠른 해시로</td><td>유출 뒤 대입이 쌈(4)</td><td><code>sha256(password</code></td><td>PBKDF2·scrypt·Argon2, 솔트</td></tr>
+      <tr><td>검증 전에 내용 사용</td><td>파서·로직 공격 면적(5)</td><td><code>json.loads(</code>가 검증보다 앞</td><td>태그 확인 뒤에만 해석</td></tr>
+      <tr><td><code>hash(key + msg)</code></td><td>길이 확장(5)</td><td><code>sha256(secret +</code></td><td>HMAC</td></tr>
+      <tr><td>인증서 검증 끄기</td><td>중간자를 못 알아봄(7)</td><td><code>verify=False</code>, <code>-k</code></td><td>사설 CA를 신뢰 목록에 추가</td></tr>
+      <tr><td>작은 키·자른 해시</td><td>인수분해·충돌(3, 7)</td><td>RSA 1024 이하, <code>[:8]</code>로 자른 서명</td><td>RSA 2048+/타원 곡선, 전체 해시</td></tr>
+    </table></div>
+    <p>이 가운데 <code>random</code>은 겉보기에 가장 안전해 보여서 자주 틀립니다. 시각으로 시드를 정한 토큰 발급기를 공격자가 어떻게 되짚는지 내가 만든 가짜 발급기로 확인합니다.</p>
+<pre class="code"><span class="k">import</span> random, secrets
+
+issued_at = <span class="num">1_700_000_123</span>                          <span class="c"># 서버가 토큰을 만든 시각(초)</span>
+rng = random.Random(issued_at)                     <span class="c"># 나쁜 발급기: 시각으로 시드를 정했다</span>
+token = <span class="s">""</span>.join(rng.choices(<span class="s">"0123456789abcdef"</span>, k=<span class="num">16</span>))
+
+<span class="c"># 공격자는 토큰이 대략 이 10분 안에 만들어졌다는 것만 안다</span>
+<span class="k">for</span> seed <span class="k">in</span> <span class="p">range</span>(issued_at - <span class="num">300</span>, issued_at + <span class="num">300</span>):
+    <span class="k">if</span> <span class="s">""</span>.join(random.Random(seed).choices(<span class="s">"0123456789abcdef"</span>, k=<span class="num">16</span>)) == token:
+        <span class="p">print</span>(<span class="s">"시드를 찾음:"</span>, seed, <span class="s">"(시도"</span>, seed - (issued_at - <span class="num">300</span>) + <span class="num">1</span>, <span class="s">"번째)"</span>)
+        <span class="k">break</span>
+
+<span class="p">print</span>(<span class="s">"서로 다른 secrets 토큰:"</span>, secrets.token_hex(<span class="num">8</span>) != secrets.token_hex(<span class="num">8</span>))</pre>
+<pre class="output">시드를 찾음: 1700000123 (시도 301 번째)
+서로 다른 secrets 토큰: True</pre>
+    <p>대략적인 발급 시각과 관찰한 토큰을 사용해 600개 후보를 시도하면 시드가 드러나고, 시드를 알면 그 발급기가 만든 다른 토큰도 모두 계산할 수 있습니다. <code>secrets</code>는 운영체제의 안전한 난수원을 쓰므로 이런 되짚기가 불가능합니다. 이 방법은 <b>내가 만든 가짜 발급기</b>에서만 시험합니다.</p>
+
+    <h3 id="capstone-next"><span class="num">8-5</span>다음에 볼 것</h3>
+    <p>이 과정은 "직접 만든 암호를 쓰지 않고, 검증된 도구를 올바르게 쓴다"를 목표로 했습니다. 이어서 볼 만한 곳을 정리합니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>주제</th><th>무엇을 하는가</th><th>어디서</th></tr>
+      <tr><td>JWT와 세션 토큰</td><td>이 장의 토큰을 표준 형식으로 쓸 때의 함정(알고리즘 혼동 등)</td><td>웹 해킹 과정 3장</td></tr>
+      <tr><td>해시와 증거 보존</td><td>해시로 무결성을 기록하고 사슬로 묶기</td><td>디지털 포렌식 과정</td></tr>
+      <tr><td>TLS 트래픽 읽기</td><td>핸드셰이크 단계와 인증서 필드 구별</td><td>디지털 포렌식 과정 7장, 로그 분석 과정</td></tr>
+      <tr><td>검증된 암호 라이브러리</td><td><code>cryptography</code>, PyNaCl(libsodium), <code>argon2-cffi</code>의 올바른 쓰임</td><td>각 라이브러리 공식 문서</td></tr>
+      <tr><td>CTF 암호학 분야</td><td>이 과정의 점검 순서(모드, nonce, 키 크기, 패딩)로 문제 풀기</td><td>CTF 문제실 CRYPTO 분류</td></tr>
+      <tr><td>표준 문서 읽기</td><td>HMAC(RFC 2104), TLS 1.3(RFC 8446), Argon2(RFC 9106), SHA-2(FIPS 180-4), AES(FIPS 197)</td><td>RFC Editor, NIST 공개 문서</td></tr>
+    </table></div>
+    <p>CTF 암호학 분야는 이 장 전체의 연습장입니다. 서명 대신 해시를 쓴 토큰, 약한 난수로 만든 키, 재사용된 nonce, 패딩 없는 RSA 같은 설정을 문제가 바꿔 가며 내밉니다. 플래그 형식은 문제마다 다르므로, 이 강의에서 쓴 가상 형식 <code>COMS{example_...}</code>를 실제 답으로 착각하지 마세요.</p>
+    <p><a href="/study/ctf?category=CRYPTO">관련 CTF 문제(암호학)에서 가상 자료 분석하기</a></p>
+
+    <div class="quiz">
+      <h4>확인 문제</h4>
+      <details><summary>Q1. 토큰 검증에서 <code>json.loads</code>를 태그 확인보다 먼저 호출하면 어떤 문제가 생기나요?</summary><span class="ans">공격자가 쓴 값을 검증 전에 해석하게 된다</span> — 거부되더라도 해석 과정의 부작용(로그, 예외, 파서 취약점)은 이미 일어납니다. 태그를 먼저 확인합니다.</details>
+      <details><summary>Q2. 태그가 완벽하게 맞는 진짜 토큰을 두 번 제출했습니다. 어떤 방어가 두 번째를 막나요?</summary><span class="ans">한 번만 쓰는 값(nonce)의 사용 기록</span> — 서명은 "서버가 만든 것"만 증명하므로 유효 시간 안의 재사용은 사용 기록으로 막습니다.</details>
+      <details><summary>Q3. 토큰 발급기가 <code>random.seed(현재 시각)</code> 뒤에 토큰을 만듭니다. 무엇이 문제이고 어떻게 고치나요?</summary><span class="ans">대략적인 시각과 관찰한 토큰으로 시드를 되짚을 수 있다. <code>secrets</code>나 <code>os.urandom</code>을 쓴다</span> — 예측 가능한 난수는 토큰·키·솔트에 쓰지 않습니다.</details>
+    </div>
+    <div class="tip"><b>8장 미니 과제</b>8-2의 시험에 두 가지를 더하세요. (1) <code>exp</code>를 <code>"9999999999"</code>처럼 문자열로 넣은 본문(태그는 올바르게 계산)이 "본문 오류"로 거부되는지, (2) 사용 기록을 <code>set</code>에서 파일(JSON 줄)로 바꿔도 같은 결과가 나오는지 확인합니다. 마지막으로 8-4의 표에서 내가 만든 코드 중 하나에 해당하는 항목을 찾아 고친 전후를 적습니다.</div>
+    <label class="done-check"><input type="checkbox" data-done="capstone"> 8장 완료</label>
+  </section>
+
+</div>

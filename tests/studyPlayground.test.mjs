@@ -52,6 +52,13 @@ assert.deepEqual(ctfLinkFor('reversing'), { to: '/study/ctf?category=REVERSING',
 
 // ---------- 2. classification rules ----------
 const c = (page, code, attrs) => classifyBlock(page, code, attrs)
+for (const [course, base, code] of [
+  ['web-intermediate', 'web', '<p>hello</p>'],
+  ['c-intermediate', 'c', 'int main(void) { return 0; }'],
+  ['python-intermediate', 'python', 'print("hello")'],
+  ['sql-intermediate', 'sql', 'SELECT 1;'],
+  ['crypto', 'security', 'import hashlib'],
+]) assert.deepEqual(c(course, code), c(base, code), `${course} inherits ${base} classification`)
 assert.equal(c('c', '#include <stdio.h>\nint main(void) { return 0; }').run, true)
 assert.equal(c('c', 'gcc hello.c -o hello').lang, 'shell')
 assert.equal(c('c', 'int x = 5;\nprintf("%d", x);').run, false, 'statements without main are not runnable by default')

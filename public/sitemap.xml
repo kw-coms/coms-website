@@ -13,7 +13,9 @@
   <url><loc>https://coms.kw.ac.kr/study/git</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://coms.kw.ac.kr/study/prompt</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://coms.kw.ac.kr/study/security</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://coms.kw.ac.kr/study/crypto</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://coms.kw.ac.kr/study/sql</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://coms.kw.ac.kr/study/sql-intermediate</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://coms.kw.ac.kr/study/web-hacking</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://coms.kw.ac.kr/study/app-hacking</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://coms.kw.ac.kr/study/system-hacking</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
@@ -27,10 +29,13 @@
   <url><loc>https://coms.kw.ac.kr/opportunities</loc><changefreq>daily</changefreq><priority>0.7</priority></url>
   <url><loc>https://coms.kw.ac.kr/notices</loc><changefreq>daily</changefreq><priority>0.7</priority></url>
   <url><loc>https://coms.kw.ac.kr/study/web</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://coms.kw.ac.kr/study/web-intermediate</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://coms.kw.ac.kr/study/arduino</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://coms.kw.ac.kr/study/c</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://coms.kw.ac.kr/study/c-intermediate</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://coms.kw.ac.kr/study/java</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://coms.kw.ac.kr/study/python</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://coms.kw.ac.kr/study/python-intermediate</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://coms.kw.ac.kr/apps</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://coms.kw.ac.kr/sponsors</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://coms.kw.ac.kr/privacy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>

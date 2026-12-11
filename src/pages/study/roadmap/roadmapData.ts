@@ -15,16 +15,22 @@ export interface RoadmapTrack {
 
 /** Clockwise order on the map; the first track is centred at ROADMAP_FIRST_TRACK_ANGLE degrees (0 = right, 90 = down). */
 export const ROADMAP_TRACKS: RoadmapTrack[] = [
-  { id: 'security', title: '보안', note: '기초를 익힌 뒤 분야별로 깊게 간다', courses: ['security', 'misc', 'log-analysis', 'forensics', 'system-hacking', 'app-hacking', 'web-hacking', 'reversing', 'pwnable'] },
-  { id: 'dev', title: '개발', note: '코드를 쓰고 앱과 데이터를 만든다', courses: ['c', 'web', 'app', 'python', 'sql', 'java'] },
+  { id: 'security', title: '보안', note: '기초를 익힌 뒤 분야별로 깊게 간다', courses: ['security', 'crypto', 'misc', 'log-analysis', 'forensics', 'system-hacking', 'app-hacking', 'web-hacking', 'reversing', 'pwnable'] },
+  { id: 'dev', title: '개발', note: '코드를 쓰고 앱과 데이터를 만든다', courses: ['c', 'c-intermediate', 'web', 'web-intermediate', 'python', 'python-intermediate', 'app', 'sql', 'sql-intermediate', 'java'] },
   { id: 'hardware', title: '하드웨어', note: '회로를 직접 만지고 코드로 움직인다', courses: ['arduino'] },
   { id: 'ai', title: 'AI', note: 'AI에게 일을 맡기는 법', courses: ['prompt'] },
   { id: 'tools', title: '기초·도구', note: '컴퓨터와 리눅스 기초, 함께 일하는 도구', courses: ['git', 'linux-basics', 'cs-basics'] },
 ]
-export const ROADMAP_FIRST_TRACK_ANGLE = 16
+export const ROADMAP_FIRST_TRACK_ANGLE = 10
 
 /** [from, to, why]. An edge inside one track is drawn solid, an edge between tracks dashed. The reasons cite chapters of studyOutline.ts. */
 export const ROADMAP_EDGES: ReadonlyArray<readonly [string, string, string]> = [
+  ['c', 'c-intermediate', 'C 기초 7장 포인터가 C 중급 1장 포인터 다시 보기와 2장 동적 메모리의 바탕'],
+  ['web', 'web-intermediate', '웹 기초 3장 JavaScript — 동작에서 익힌 함수와 이벤트를 웹 중급 2장 비동기 실행 제대로 이해하기에서 확장'],
+  ['python', 'python-intermediate', 'Python 기초 6장 함수와 7장 모듈과 파일을 Python 중급 2장 함수 더 깊이와 3장 모듈과 패키지에서 확장'],
+  ['sql', 'sql-intermediate', 'SQL 기초 3장 두 표 연결하기와 5장 요약 결과 검증하기가 SQL 중급 2장 조인 더 깊이와 4장 윈도 함수 더 깊이의 바탕'],
+  ['security', 'crypto', '보안 기초 12장 암호·해시·서명의 역할 구별을 암호학 기초 3장 해시와 7장 공개키에서 확장'],
+  ['cs-basics', 'crypto', '컴퓨터 기초 3장 비트 연산과 마스크와 6장 문자 인코딩이 암호학 기초 2장 고전 암호와 깨는 법의 바탕'],
   ['cs-basics', 'security', '컴퓨터 기초 6장 인코딩·Base64와 3장 XOR이 보안 기초 12장 암호 기초의 바탕'],
   ['linux-basics', 'security', '리눅스 기초 5장 파이프와 6장 텍스트 도구가 보안 기초 9장 로그 분석을 손으로 해 보는 밑바탕'],
   ['cs-basics', 'c', '컴퓨터 기초 7장 메모리와 포인터 개념이 C 기초 7장 포인터를 읽는 바탕'],

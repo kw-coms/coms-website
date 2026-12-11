@@ -48,9 +48,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(page).toHaveURL(/\/study\/paths\/dev$/)
       await expect(page.getByRole('heading', { level: 1, name: '개발 Path' })).toBeVisible()
       await expect(page.getByText('총 약').first()).toBeVisible()
-      // Unit cards in learning order: web before c before sql.
+      // Unit cards in learning order: web before c before sql; the 중급 courses (tier 2) come after every 기초 course.
       const titles = await page.locator('.path-card h3').allTextContents()
-      expect(titles).toEqual(['웹 기초', 'Python 기초', 'C 기초', '앱 기초', 'SQL 기초', 'Java 기초'])
+      expect(titles).toEqual(['웹 기초', 'Python 기초', 'C 기초', '앱 기초', 'SQL 기초', 'Java 기초', 'C 중급', '웹 중급', 'Python 중급', 'SQL 중급'])
       await noOverflow(page)
       if (phone) expect(await page.locator('.path-strip').evaluate((el) => getComputedStyle(el).flexDirection)).toBe('column')
       await page.getByRole('link', { name: /시작하기 웹 기초/ }).click()

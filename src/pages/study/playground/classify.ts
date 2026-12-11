@@ -143,7 +143,16 @@ function decide(lang: BlockLang, run: boolean, reason: string, template: Templat
   return { lang, run, template, strip, reason: strip ? `${reason}+annotations-stripped` : reason, stdin: run && needsStdin(lang, code) }
 }
 
-export function classifyBlock(page: PageLang | string, code: string, attrs: BlockAttrs = {}): BlockDecision {
+const BASE_COURSES: Readonly<Partial<Record<string, string>>> = {
+  'python-intermediate': 'python',
+  'c-intermediate': 'c',
+  'web-intermediate': 'web',
+  'sql-intermediate': 'sql',
+  crypto: 'security',
+}
+
+export function classifyBlock(courseId: PageLang | string, code: string, attrs: BlockAttrs = {}): BlockDecision {
+  const page = BASE_COURSES[courseId] ?? courseId
   const forced = attrs.lang as BlockLang | null | undefined
   const annotated = ANNOTATION.test(code)
   const body = (annotated ? stripAnnotations(code) : code).replace(/\s+$/, '')

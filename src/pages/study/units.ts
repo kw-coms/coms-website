@@ -33,6 +33,14 @@ export const UNITS: Record<string, UnitMeta> = {
     prerequisites: ['기본적인 컴퓨터 사용 능력'],
     tier: 0, minutes: 150,
   },
+  'web-intermediate': {
+    summary: '비동기와 서버 통신, 폼 검증, 상태 관리, 접근성을 익혀 스터디 신청 게시판을 완성해요.',
+    keywords: ['비동기', 'fetch', '폼 검증', '상태 관리', '접근성'],
+    outcomes: ['클로저와 복사의 함정을 알고 데이터를 안전하게 다뤄요', 'Promise와 async/await로 순서와 동시 실행을 구분해요', '서버 응답의 상태 코드를 읽고 불러오는 중, 비어 있음, 오류 화면을 만들어요', '폼 입력을 검사하고 접근성 있는 오류 안내를 보여 줘요', 'state와 render로 화면을 일관되게 그리고 저장해요', '반응형 레이아웃, 다크 모드, 키보드 접근성을 점검해요'],
+    audience: ['웹 기초를 끝내고 한 단계 더 나아가고 싶은 분', '서버와 통신하는 화면을 직접 만들어 보고 싶은 분', '프레임워크를 배우기 전에 기본기를 다지고 싶은 분'],
+    prerequisites: ['웹 기초 과정(HTML, CSS, JavaScript)'],
+    tier: 2, minutes: 280,
+  },
   arduino: {
     summary: 'LED부터 센서와 모터까지, 회로를 직접 꾸미고 코드로 움직여요.',
     keywords: ['Arduino', '회로', '센서', 'PWM', '시리얼'],
@@ -48,6 +56,14 @@ export const UNITS: Record<string, UnitMeta> = {
     audience: ['프로그래밍을 처음 시작하는 분', '메모리와 포인터를 제대로 이해하고 싶은 분', '리버싱과 포너블로 이어가고 싶은 분'],
     prerequisites: ['기본적인 컴퓨터 사용 능력'],
     tier: 1, minutes: 330,
+  },
+  'c-intermediate': {
+    summary: 'C 기초 다음 단계로 힙 메모리와 파일, 연결 리스트를 익혀 작은 프로그램을 끝까지 만들어요.',
+    keywords: ['C 언어', '동적 메모리', '파일 입출력', '연결 리스트', 'qsort'],
+    outcomes: ['이중 포인터, 포인터 연산, const로 포인터를 정확히 읽을 수 있어요', 'malloc과 free로 메모리를 빌리고 소유자를 정해 누수와 해제 후 사용을 피할 수 있어요', 'fgets, snprintf, sscanf로 입력 한 줄을 넘치지 않게 읽고 쪼갤 수 있어요', '구조체와 enum으로 자료를 설계하고 여러 파일로 나누어 Makefile로 빌드할 수 있어요', '파일을 열고 읽고 쓰며 모든 반환값과 errno를 확인할 수 있어요', '연결 리스트와 큐를 만들고 qsort와 주소 새니타이저로 완성한 프로그램을 검사할 수 있어요'],
+    audience: ['C 기초 스터디를 마치고 다음 단계가 궁금한 분', '포인터와 메모리를 제대로 다룬 작은 프로젝트를 만들어 보고 싶은 분', '포너블과 리버싱을 배우기 전에 C의 메모리 모델을 다지고 싶은 분'],
+    prerequisites: ['이 사이트의 C 기초 스터디 수준 (포인터, 배열, 구조체, 함수)'],
+    tier: 2, minutes: 420,
   },
   java: {
     summary: '클래스와 객체로 프로그램을 짜는 객체지향의 기본기를 Java로 익혀요.',
@@ -65,6 +81,14 @@ export const UNITS: Record<string, UnitMeta> = {
     prerequisites: ['기본적인 컴퓨터 사용 능력'],
     tier: 0, minutes: 300,
   },
+  'python-intermediate': {
+    summary: '파이썬 기초 다음 단계로 작은 도구를 나눠 만들고 테스트로 확인해요.',
+    keywords: ['Python', '모듈', 'dataclass', '제너레이터', '테스트'],
+    outcomes: ['컴프리헨션과 언패킹으로 데이터를 짧고 읽기 쉽게 다룰 수 있어요', '기본값 인자와 클로저의 함정을 피해 함수를 만들 수 있어요', '코드를 모듈과 패키지로 나누고 가상환경에서 실행할 수 있어요', 'dataclass와 예외, with로 안전하게 객체와 자원을 다룰 수 있어요', '제너레이터로 큰 데이터를 한 줄씩 처리할 수 있어요', 'unittest로 테스트를 쓰고 실패 결과를 읽을 수 있어요'],
+    audience: ['Python 기초를 마치고 다음 단계가 궁금한 분', '작은 도구나 프로젝트를 끝까지 만들어 보고 싶은 분'],
+    prerequisites: ['이 사이트의 Python 기초 스터디 수준(함수, 리스트·딕셔너리, 예외 처리, 클래스 맛보기)'],
+    tier: 2, minutes: 360,
+  },
   sql: {
     summary: '동아리 활동 데이터를 예로 들어 필요한 기록을 안전하게 찾아요.',
     keywords: ['SQL', '데이터베이스', 'JOIN', '집계', '무결성'],
@@ -72,6 +96,14 @@ export const UNITS: Record<string, UnitMeta> = {
     audience: ['데이터를 조회하고 정리하고 싶은 분', '백엔드나 데이터 분야에 관심 있는 분'],
     prerequisites: ['프로그래밍 경험은 없어도 돼요'],
     tier: 1, minutes: 150,
+  },
+  'sql-intermediate': {
+    summary: 'SQL 기초 다음 단계로 서브쿼리, 윈도 함수, 재귀, 설계와 인덱스를 직접 실행하며 익히고 학기 출석 리포트를 만들어요.',
+    keywords: ['서브쿼리', 'CTE', '윈도 함수', '재귀 쿼리', '인덱스'],
+    outcomes: ['서브쿼리와 CTE로 긴 질문을 단계로 나눠 쓸 수 있어요', '조인에서 행이 곱해지는 문제와 NULL 함정을 찾아 피할 수 있어요', 'UNION, INTERSECT, FILTER로 집합과 조건부 집계를 쓸 수 있어요', '윈도 프레임과 LAG, 순위 함수로 추이와 연속 구간을 구할 수 있어요', '재귀 CTE로 트리와 날짜 시리즈를 만들고 무한 반복을 막을 수 있어요', 'EXPLAIN QUERY PLAN을 읽고 인덱스를 만들지 말지 근거 있게 정할 수 있어요'],
+    audience: ['SQL 기초를 마치고 쿼리를 더 정확하게 쓰고 싶은 분', '리포트나 통계 쿼리를 직접 짜야 하는 분'],
+    prerequisites: ['이 사이트의 SQL 기초 스터디 수준(SELECT, JOIN, GROUP BY, 기본 윈도 함수)'],
+    tier: 2, minutes: 330,
   },
   app: {
     summary: '작은 앱의 화면을 설계하고 입력부터 저장까지 흐름을 그려요.',
@@ -120,6 +152,14 @@ export const UNITS: Record<string, UnitMeta> = {
     audience: ['보안과 CTF를 처음 시작하는 분', '서비스를 만들며 안전한 방법을 알고 싶은 분'],
     prerequisites: ['웹 사이트를 사용해 본 경험', '인터넷 주소와 로그인 정도의 개념'],
     tier: 1, minutes: 390,
+  },
+  crypto: {
+    summary: '해시와 HMAC, 비밀번호 저장, 암호 운용 모드, 공개키를 직접 실행하며 올바르게 쓰는 법과 깨지는 이유를 익혀요.',
+    keywords: ['해시', 'HMAC', '비밀번호 저장', '블록 암호 모드', '공개키'],
+    outcomes: ['암호가 지키는 기밀성·무결성·인증을 구별하고 도구를 질문으로 골라요', '해시의 성질과 생일 한계를 실험으로 확인할 수 있어요', '솔트와 느린 해시로 비밀번호를 저장하고 검증할 수 있어요', 'HMAC으로 메시지를 인증하고 토큰을 검증 순서에 맞게 처리할 수 있어요', 'ECB, CBC, CTR 모드의 약점과 nonce 재사용의 결과를 설명할 수 있어요', '디피-헬먼, RSA, 서명, 인증서 사슬의 역할과 흔한 실수를 짚어낼 수 있어요'],
+    audience: ['보안 기초를 마치고 CTF 암호학 분야를 시작하려는 분', '서비스에 로그인이나 토큰을 직접 구현해야 하는 분'],
+    prerequisites: ['보안 기초 과정(암호·해시·서명의 역할 구별)', '파이썬 기본 문법(함수, 반복문, 문자열과 바이트)'],
+    tier: 2, minutes: 330,
   },
   'web-hacking': {
     summary: 'HTTP 요청을 직접 읽고 대표적인 웹 취약점을 공격자 시선으로 점검한 뒤 고쳐요.',

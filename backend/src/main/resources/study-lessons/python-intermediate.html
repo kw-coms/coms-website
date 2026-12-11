@@ -1,0 +1,1948 @@
+
+<nav class="toc" aria-label="목차">
+  <div class="toc-title">COM's 파이썬 중급 스터디</div>
+  <div class="progress"><div id="progress-bar"></div></div>
+  <div class="progress-label" id="progress-label">진도 0 / 8</div>
+  <ol>
+    <li><a href="#comp">1. 컴프리헨션과 언패킹</a></li>
+    <li class="sub"><a href="#comp-list">리스트 컴프리헨션</a></li>
+    <li class="sub"><a href="#comp-dict">딕셔너리 · 집합</a></li>
+    <li class="sub"><a href="#comp-unpack">언패킹 · zip</a></li>
+    <li class="sub"><a href="#comp-sort">정렬 기준 key</a></li>
+    <li class="sub"><a href="#comp-when">반복문이 나을 때</a></li>
+    <li><a href="#deepfn">2. 함수 더 깊이</a></li>
+    <li class="sub"><a href="#dfn-default">기본값 함정</a></li>
+    <li class="sub"><a href="#dfn-args">*args · **kwargs</a></li>
+    <li class="sub"><a href="#dfn-value">함수는 값</a></li>
+    <li class="sub"><a href="#dfn-closure">클로저</a></li>
+    <li class="sub"><a href="#dfn-deco">데코레이터</a></li>
+    <li><a href="#pkg">3. 모듈과 패키지</a></li>
+    <li class="sub"><a href="#pkg-split">파일 나누기</a></li>
+    <li class="sub"><a href="#pkg-import">import 모양 · 검색 순서</a></li>
+    <li class="sub"><a href="#pkg-package">패키지</a></li>
+    <li class="sub"><a href="#pkg-venv">가상환경 · pip</a></li>
+    <li class="sub"><a href="#pkg-stdlib">표준 라이브러리</a></li>
+    <li><a href="#oop">4. 클래스 다시 보기</a></li>
+    <li class="sub"><a href="#oop-repr">출력과 비교</a></li>
+    <li class="sub"><a href="#oop-dc">dataclass</a></li>
+    <li class="sub"><a href="#oop-prop">property</a></li>
+    <li class="sub"><a href="#oop-attr">클래스 속성 함정</a></li>
+    <li class="sub"><a href="#oop-inherit">상속 vs 합성</a></li>
+    <li><a href="#exc">5. 예외와 자원 관리</a></li>
+    <li class="sub"><a href="#exc-tree">예외 계층</a></li>
+    <li class="sub"><a href="#exc-raise">raise와 직접 만든 예외</a></li>
+    <li class="sub"><a href="#exc-order">else · finally 순서</a></li>
+    <li class="sub"><a href="#exc-with">with와 자원 정리</a></li>
+    <li class="sub"><a href="#exc-swallow">오류를 삼키지 않기</a></li>
+    <li><a href="#iter">6. 이터레이터와 제너레이터</a></li>
+    <li class="sub"><a href="#itr-proto">반복 규약</a></li>
+    <li class="sub"><a href="#itr-yield">yield</a></li>
+    <li class="sub"><a href="#itr-lazy">게으른 파이프라인</a></li>
+    <li class="sub"><a href="#itr-tools">itertools</a></li>
+    <li class="sub"><a href="#itr-once">한 번뿐인 제너레이터</a></li>
+    <li><a href="#test">7. 타입 힌트와 테스트</a></li>
+    <li class="sub"><a href="#tst-hint">타입 힌트</a></li>
+    <li class="sub"><a href="#tst-assert">assert</a></li>
+    <li class="sub"><a href="#tst-unittest">unittest</a></li>
+    <li class="sub"><a href="#tst-pure">테스트하기 쉬운 함수</a></li>
+    <li class="sub"><a href="#tst-fail">실패한 테스트 읽기</a></li>
+    <li><a href="#proj">8. 프로젝트: 출석 기록 도구</a></li>
+    <li class="sub"><a href="#prj-plan">설계</a></li>
+    <li class="sub"><a href="#prj-read">읽기 records.py</a></li>
+    <li class="sub"><a href="#prj-stats">집계 stats.py</a></li>
+    <li class="sub"><a href="#prj-main">합치기 main.py</a></li>
+    <li class="sub"><a href="#prj-test">테스트</a></li>
+    <li class="sub"><a href="#prj-next">다음에 볼 것</a></li>
+  </ol>
+</nav>
+
+<div class="study-main">
+
+<header class="hero">
+  <p class="cine-hud page-crumb">COM'S / 스터디 · PYTHON 201</p>
+  <h1 class="page-title cine-lines"><span class="cine-m"><span>작은 프로그램을 제대로<br>Python 중급</span></span></h1>
+  <p>기초 과정을 마친 사람이 <b>작은 프로그램을 끝까지 만들고, 남의 코드를 읽을 수 있게</b> 되도록 구성했습니다. 컴프리헨션과 함수의 깊은 곳, 모듈과 패키지, 클래스와 예외, 제너레이터, 테스트까지 다루고 마지막에 출석 기록 정리 도구를 직접 만듭니다. 이 페이지의 <b>모든 실행 결과는 실제로 실행해서 얻은 출력</b>입니다. 꼭 내 컴퓨터에서 직접 입력하고 실행해 보세요.</p>
+  <div class="chips"><span class="chip">컴프리헨션 · 클로저</span><span class="chip">모듈 · 패키지 · 가상환경</span><span class="chip">dataclass · 예외 · with</span><span class="chip">제너레이터 · 테스트</span></div>
+</header>
+
+<!-- =============================== 1. 컴프리헨션과 언패킹 =============================== -->
+<section class="part" id="comp" data-part="comp">
+  <h2>1. 컴프리헨션과 언패킹</h2>
+  <p class="lead">반복문으로 리스트를 만들고, 묶음을 풀어 담고, 정렬 기준을 정하는 일은 거의 모든 프로그램에 나옵니다. 이 장에서는 그 일을 짧고 읽기 쉽게 쓰는 방법과, 일부러 짧게 쓰지 않는 편이 나은 때를 함께 봅니다.</p>
+
+  <h3 id="comp-list"><span class="num">1-1</span>리스트 컴프리헨션</h3>
+  <p>기초 과정에서는 리스트를 만들 때 빈 리스트를 하나 만들고 <code>for</code>로 돌면서 <code>append</code>를 했습니다. 같은 일을 식 하나로 쓰는 문법이 <b>리스트 컴프리헨션</b>(list comprehension)입니다. 이름은 어렵지만 "반복해서 모은 값으로 리스트를 만든다"를 한 줄에 쓴 것이라고 생각하면 됩니다. 이 장의 예제는 동아리의 이번 달 출석 횟수를 다룹니다.</p>
+<pre class="code">counts = [<span class="num">3</span>, <span class="num">0</span>, <span class="num">5</span>, <span class="num">2</span>, <span class="num">4</span>]
+
+<span class="c"># 반복문: 출석 횟수에 보너스 1회를 더한 새 리스트</span>
+with_bonus = []
+<span class="k">for</span> n <span class="k">in</span> counts:
+    with_bonus.<span class="p">append</span>(n + <span class="num">1</span>)
+
+<span class="c"># 컴프리헨션: 같은 결과</span>
+with_bonus2 = [n + <span class="num">1</span> <span class="k">for</span> n <span class="k">in</span> counts]
+
+<span class="p">print</span>(with_bonus)
+<span class="p">print</span>(with_bonus2)
+<span class="p">print</span>(with_bonus == with_bonus2)</pre>
+<pre class="output">[4, 1, 6, 3, 5]
+[4, 1, 6, 3, 5]
+True</pre>
+  <p>컴프리헨션은 세 부분으로 읽습니다. 맨 앞은 <b>리스트에 담을 값</b>(<code>n + 1</code>), 가운데는 <b>어디서 하나씩 꺼내 올지</b>(<code>for n in counts</code>), 맨 뒤는 <b>걸러낼 조건</b>(<code>if ...</code>, 생략 가능)입니다. 아래 그림에서 반복문의 각 줄이 어느 부분에 해당하는지 맞춰 보세요.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 232" width="460" role="img" aria-label="리스트 컴프리헨션의 세 부분과 같은 일을 하는 반복문. 대괄호 안의 n + 1이 ① 담을 값, for n in counts가 2번 꺼내 오는 곳, if n &gt;= 3이 3번 거를 조건이다. 아래 반복문에서는 result.append(n + 1)이 1번, for n in counts가 2번, if n &gt;= 3이 3번에 해당한다">
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="104" y="30" width="136" height="30" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="248" y="30" width="96" height="30" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="10" y="120" width="440" height="104" rx="5" stroke-dasharray="5 4"/>
+        <rect x="20" y="150" width="230" height="20" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="20" y="174" width="230" height="20" rx="5" fill="currentColor" fill-opacity=".07"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="30" y="30" width="66" height="30" rx="5" fill="currentColor" fill-opacity=".16"/>
+        <rect x="20" y="198" width="230" height="20" rx="5" fill="currentColor" fill-opacity=".16"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">
+        <text x="14" y="50" font-size="16" text-anchor="start">[</text>
+        <text x="172" y="50">for n in counts</text>
+        <text x="296" y="50">if n &gt;= 3</text>
+        <text x="352" y="50" font-size="16" text-anchor="start">]</text>
+        <text x="24" y="142" text-anchor="start">result = []</text>
+        <text x="30" y="165" text-anchor="start">for n in counts:</text>
+        <text x="61.2" y="189" text-anchor="start">if n &gt;= 3:</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle">
+        <text x="14" y="18" text-anchor="start" opacity="0.75">컴프리헨션 한 줄</text>
+        <text x="63" y="80">① 담을 값</text>
+        <text x="172" y="80">② 꺼내 오는 곳</text>
+        <text x="296" y="80">③ 거를 조건</text>
+        <text x="14" y="112" text-anchor="start" opacity="0.75">같은 일을 반복문으로</text>
+        <text x="300" y="165" text-anchor="start">② 꺼내 오는 곳</text>
+        <text x="300" y="189" text-anchor="start">③ 거를 조건</text>
+        <text x="300" y="213" text-anchor="start">① 담을 값</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" style="color:var(--accent-text)">
+        <text x="63" y="50">n + 1</text>
+        <text x="92.4" y="213" text-anchor="start">result.append(n + 1)</text>
+      </g>
+    </svg>
+    <figcaption>컴프리헨션의 세 부분은 반복문의 각 줄과 하나씩 대응합니다. 반복문 쪽 순서(꺼내기, 조건, 담기)와 한 줄 쪽 순서(담기, 꺼내기, 조건)가 다른 점을 눈여겨보세요.</figcaption>
+  </figure>
+  <p>맨 뒤에 <code>if</code>를 붙이면 조건이 참인 값만 남습니다. 반대로 값에 따라 <b>다른 결과를 담고</b> 싶을 때는 맨 앞에 <code>A if 조건 else B</code>를 씁니다. 두 <code>if</code>는 위치가 다르고 하는 일도 다릅니다.</p>
+<pre class="code">counts = [<span class="num">3</span>, <span class="num">0</span>, <span class="num">5</span>, <span class="num">2</span>, <span class="num">4</span>]
+
+active = [n <span class="k">for</span> n <span class="k">in</span> counts <span class="k">if</span> n &gt;= <span class="num">3</span>]
+<span class="p">print</span>(active)
+
+labels = [<span class="s">"활발"</span> <span class="k">if</span> n &gt;= <span class="num">3</span> <span class="k">else</span> <span class="s">"보통"</span> <span class="k">for</span> n <span class="k">in</span> counts]
+<span class="p">print</span>(labels)</pre>
+<pre class="output">[3, 5, 4]
+['활발', '보통', '활발', '보통', '활발']</pre>
+  <p>컴프리헨션 안에서 쓴 변수(<code>n</code>)는 컴프리헨션 안에서만 삽니다. 바깥에 같은 이름의 변수가 있어도 건드리지 않습니다. 아래는 대화형 모드(REPL)에서 확인한 결과입니다.</p>
+<pre class="code">&gt;&gt;&gt; total = <span class="num">100</span>
+&gt;&gt;&gt; [total <span class="k">for</span> total <span class="k">in</span> <span class="p">range</span>(<span class="num">3</span>)]
+[0, 1, 2]
+&gt;&gt;&gt; total
+100</pre>
+  <div class="note"><b>대화형 모드 표시는 버전마다 조금 다릅니다</b><code>&gt;&gt;&gt;</code> 줄이 내가 치는 코드이고 그 아래 줄이 파이썬의 대답입니다. 오류가 났을 때 나오는 <code>Traceback</code> 줄과 오류 문구도 버전에 따라 조금씩 다릅니다. 이 강의의 실행 결과는 Python 3.14에서 얻은 것이고, 오류는 오류 이름이 있는 마지막 줄을 중심으로 읽습니다. 3.10 이상이면 모든 예제가 동작합니다.</div>
+
+  <h3 id="comp-dict"><span class="num">1-2</span>딕셔너리·집합 컴프리헨션</h3>
+  <p>대괄호 대신 중괄호를 쓰면 딕셔너리나 집합을 같은 방식으로 만듭니다. 딕셔너리는 <code>키: 값</code>을 맨 앞에 쓰고, 집합은 값 하나만 씁니다.</p>
+<pre class="code">records = [(<span class="s">"민수"</span>, <span class="num">3</span>), (<span class="s">"지수"</span>, <span class="num">0</span>), (<span class="s">"하늘"</span>, <span class="num">5</span>), (<span class="s">"도윤"</span>, <span class="num">2</span>), (<span class="s">"서연"</span>, <span class="num">4</span>)]
+
+count_of = {name: n <span class="k">for</span> name, n <span class="k">in</span> records}
+<span class="p">print</span>(count_of)
+
+doubled = {name: n * <span class="num">2</span> <span class="k">for</span> name, n <span class="k">in</span> count_of.<span class="p">items</span>() <span class="k">if</span> n &gt; <span class="num">0</span>}
+<span class="p">print</span>(doubled)
+
+active_names = {name <span class="k">for</span> name, n <span class="k">in</span> records <span class="k">if</span> n &gt;= <span class="num">3</span>}
+<span class="p">print</span>(<span class="p">sorted</span>(active_names))</pre>
+<pre class="output">{'민수': 3, '지수': 0, '하늘': 5, '도윤': 2, '서연': 4}
+{'민수': 6, '하늘': 10, '도윤': 4, '서연': 8}
+['민수', '서연', '하늘']</pre>
+  <p><code>for name, n in records</code>처럼 반복 변수를 두 개 쓸 수 있는 이유는 1-3절의 언패킹 덕분입니다. 집합은 순서가 없어서, 문자열 집합을 그대로 출력하면 실행할 때마다 순서가 달라질 수 있습니다. 위 예제처럼 <code>sorted()</code>로 정렬해서 출력하면 항상 같은 결과를 얻습니다.</p>
+  <div class="warn"><b>키를 뒤집을 때 값이 사라질 수 있습니다</b>딕셔너리의 키는 중복될 수 없습니다. 값과 키를 뒤집는 <code>{n: name for name, n in records}</code>에서 같은 횟수를 가진 사람이 둘이면, 나중 사람이 앞사람을 덮어씁니다. 에러가 나지 않아서 알아차리기 어렵습니다.</div>
+  <p>이런 뒤집기가 필요하면 한 키에 여러 값을 모으는 방법(<code>defaultdict(list)</code>, 3장)을 쓰세요.</p>
+
+  <h3 id="comp-unpack"><span class="num">1-3</span>언패킹과 zip</h3>
+  <p>기초 과정에서 <code>x, y = point</code>로 묶음을 여러 변수에 풀어 담는 <b>언패킹</b>을 잠깐 봤습니다. 이 문법은 이름 앞에 <code>*</code>를 붙이면 "나머지 전부"를 리스트로 받을 수 있고, 값을 맞바꿀 때도 씁니다.</p>
+<pre class="code">name, n = (<span class="s">"민수"</span>, <span class="num">3</span>)
+<span class="p">print</span>(name, n)
+
+first, *rest = [<span class="num">3</span>, <span class="num">0</span>, <span class="num">5</span>, <span class="num">2</span>, <span class="num">4</span>]
+<span class="p">print</span>(first, rest)
+
+*body, last = [<span class="num">3</span>, <span class="num">0</span>, <span class="num">5</span>, <span class="num">2</span>, <span class="num">4</span>]
+<span class="p">print</span>(body, last)
+
+date, _, status = <span class="s">"2026-12-04,민수,출석"</span>.<span class="p">split</span>(<span class="s">","</span>)
+<span class="p">print</span>(date, status)
+
+a, b = <span class="num">1</span>, <span class="num">2</span>
+a, b = b, a
+<span class="p">print</span>(a, b)</pre>
+<pre class="output">민수 3
+3 [0, 5, 2, 4]
+[3, 0, 5, 2] 4
+2026-12-04 출석
+2 1</pre>
+  <p><code>_</code>는 "쓰지 않을 값"이라는 관습적인 이름입니다. 개수가 맞지 않으면 파이썬이 바로 알려 줍니다.</p>
+<pre class="code">x, y = [<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>]</pre>
+<pre class="output">ValueError: too many values to unpack (expected 2, got 3)</pre>
+  <p>두 리스트를 나란히 돌 때는 <code>zip</code>이 짝을 지어 줍니다. 짝 하나는 튜플이므로 <code>for</code>에서 바로 언패킹할 수 있습니다. 번호도 필요하면 <code>enumerate</code>와 겹쳐 쓰고, 이때 짝은 괄호로 묶습니다.</p>
+<pre class="code">names = [<span class="s">"민수"</span>, <span class="s">"지수"</span>, <span class="s">"하늘"</span>]
+counts = [<span class="num">3</span>, <span class="num">0</span>, <span class="num">5</span>]
+
+<span class="k">for</span> name, n <span class="k">in</span> <span class="p">zip</span>(names, counts):
+    <span class="p">print</span>(name, n)
+
+<span class="k">for</span> i, (name, n) <span class="k">in</span> <span class="p">enumerate</span>(<span class="p">zip</span>(names, counts), <span class="num">1</span>):
+    <span class="p">print</span>(i, name, n)
+
+<span class="p">print</span>(<span class="p">dict</span>(<span class="p">zip</span>(names, counts)))</pre>
+<pre class="output">민수 3
+지수 0
+하늘 5
+1 민수 3
+2 지수 0
+3 하늘 5
+{'민수': 3, '지수': 0, '하늘': 5}</pre>
+  <div class="warn"><b>zip은 짧은 쪽에서 조용히 멈춥니다</b>길이가 다른 두 리스트를 <code>zip</code>하면 에러 없이 짧은 쪽에 맞춰 끝납니다. 이름이 4명인데 횟수가 3개뿐이면 마지막 사람이 결과에서 사라집니다.</div>
+<pre class="code">names = [<span class="s">"민수"</span>, <span class="s">"지수"</span>, <span class="s">"하늘"</span>, <span class="s">"도윤"</span>]
+counts = [<span class="num">3</span>, <span class="num">0</span>, <span class="num">5</span>]
+<span class="p">print</span>(<span class="p">list</span>(<span class="p">zip</span>(names, counts)))</pre>
+<pre class="output">[('민수', 3), ('지수', 0), ('하늘', 5)]</pre>
+  <p>길이가 같아야 하는 자리라면 <code>strict=True</code>(3.10 이상)를 붙여 두세요. 길이가 다르면 그때 에러가 납니다.</p>
+<pre class="code">names = [<span class="s">"민수"</span>, <span class="s">"지수"</span>, <span class="s">"하늘"</span>, <span class="s">"도윤"</span>]
+counts = [<span class="num">3</span>, <span class="num">0</span>, <span class="num">5</span>]
+<span class="p">print</span>(<span class="p">list</span>(<span class="p">zip</span>(names, counts, strict=<span class="k">True</span>)))</pre>
+<pre class="output">ValueError: zip() argument 2 is shorter than argument 1</pre>
+  <p><code>*</code>와 <code>**</code>는 값을 풀어서 펼치는 데에도 씁니다. 리스트를 이어 붙이거나 딕셔너리를 합칠 때 편합니다. 키가 겹치면 뒤에 쓴 값이 이깁니다.</p>
+<pre class="code">week1 = [<span class="num">3</span>, <span class="num">0</span>]
+week2 = [<span class="num">5</span>, <span class="num">2</span>]
+<span class="p">print</span>([*week1, *week2])
+
+base = {<span class="s">"장소"</span>: <span class="s">"공학관"</span>, <span class="s">"시간"</span>: <span class="s">"18:00"</span>}
+today = {<span class="s">"시간"</span>: <span class="s">"19:00"</span>}
+<span class="p">print</span>({**base, **today})</pre>
+<pre class="output">[3, 0, 5, 2]
+{'장소': '공학관', '시간': '19:00'}</pre>
+
+  <h3 id="comp-sort"><span class="num">1-4</span>sorted와 key</h3>
+  <p><code>sorted(자료)</code>는 값 자체를 비교해서 정렬합니다. 튜플 목록이면 첫 번째 값(이름)부터 비교합니다. 다른 기준으로 정렬하려면 <code>key=</code>에 <b>"값 하나를 받아 정렬 기준을 돌려주는 함수"</b>를 넘깁니다. <code>sorted</code>는 각 값에 그 함수를 한 번씩 적용해 나온 결과로 순서를 정합니다.</p>
+<pre class="code">records = [(<span class="s">"민수"</span>, <span class="num">3</span>), (<span class="s">"지수"</span>, <span class="num">0</span>), (<span class="s">"하늘"</span>, <span class="num">5</span>), (<span class="s">"도윤"</span>, <span class="num">2</span>), (<span class="s">"서연"</span>, <span class="num">4</span>)]
+
+<span class="k">def</span> <span class="p">count_of</span>(record):
+    <span class="k">return</span> record[<span class="num">1</span>]
+
+<span class="p">print</span>(<span class="p">sorted</span>(records))
+<span class="p">print</span>(<span class="p">sorted</span>(records, key=count_of))
+<span class="p">print</span>(<span class="p">sorted</span>(records, key=count_of, reverse=<span class="k">True</span>))
+<span class="p">print</span>(<span class="p">max</span>(records, key=count_of))</pre>
+<pre class="output">[('도윤', 2), ('민수', 3), ('서연', 4), ('지수', 0), ('하늘', 5)]
+[('지수', 0), ('도윤', 2), ('민수', 3), ('서연', 4), ('하늘', 5)]
+[('하늘', 5), ('서연', 4), ('민수', 3), ('도윤', 2), ('지수', 0)]
+('하늘', 5)</pre>
+  <p>이런 한 줄짜리 함수는 이름 없이 <code>lambda</code>로 쓰는 일이 많습니다. <code>lambda r: r[1]</code>은 "r을 받아 <code>r[1]</code>을 돌려주는 함수"이고, 2장에서 자세히 봅니다. 기준이 두 개일 때는 기준을 <b>튜플</b>로 돌려줍니다. 앞 값이 같을 때만 다음 값을 비교하기 때문입니다. 숫자 앞에 <code>-</code>를 붙이면 그 기준만 내림차순이 됩니다.</p>
+<pre class="code">records = [(<span class="s">"민수"</span>, <span class="num">3</span>), (<span class="s">"지수"</span>, <span class="num">0</span>), (<span class="s">"하늘"</span>, <span class="num">5</span>), (<span class="s">"현우"</span>, <span class="num">3</span>), (<span class="s">"서연"</span>, <span class="num">4</span>)]
+
+<span class="c"># 횟수가 많은 순, 같으면 이름 가나다순</span>
+ranked = <span class="p">sorted</span>(records, key=<span class="k">lambda</span> r: (-r[<span class="num">1</span>], r[<span class="num">0</span>]))
+<span class="k">for</span> name, n <span class="k">in</span> ranked:
+    <span class="p">print</span>(name, n)</pre>
+<pre class="output">하늘 5
+서연 4
+민수 3
+현우 3
+지수 0</pre>
+  <div class="warn"><b>list.sort()는 None을 돌려줍니다</b><code>sorted(a)</code>는 정렬된 <b>새 리스트</b>를 돌려주지만, <code>a.sort()</code>는 <code>a</code> 자체를 바꾸고 <code>None</code>을 돌려줍니다. <code>result = a.sort()</code>라고 쓰면 <code>result</code>가 <code>None</code>이 됩니다.</div>
+<pre class="code">counts = [<span class="num">3</span>, <span class="num">0</span>, <span class="num">5</span>]
+result = counts.<span class="p">sort</span>()
+<span class="p">print</span>(result)
+<span class="p">print</span>(counts)</pre>
+<pre class="output">None
+[0, 3, 5]</pre>
+
+  <h3 id="comp-when"><span class="num">1-5</span>반복문이 더 나을 때</h3>
+  <p>컴프리헨션은 "리스트 하나를 만드는 일"에 어울립니다. 한 줄이 짧아 보여도 읽는 사람이 한 번에 이해하지 못하면 좋은 코드가 아닙니다. 아래는 같은 일을 두 방식으로 쓴 것입니다. 표(행 리스트)를 한 줄로 펴면서 0을 빼는 예입니다.</p>
+<pre class="code">rows = [[<span class="num">3</span>, <span class="num">0</span>, <span class="num">5</span>], [<span class="num">2</span>, <span class="num">4</span>, <span class="num">0</span>]]
+
+<span class="c"># 한 줄: for가 두 개, if가 하나. 순서를 머릿속으로 풀어야 한다</span>
+flat1 = [n <span class="k">for</span> row <span class="k">in</span> rows <span class="k">for</span> n <span class="k">in</span> row <span class="k">if</span> n &gt; <span class="num">0</span>]
+
+<span class="c"># 반복문: 길지만 위에서 아래로 읽힌다</span>
+flat2 = []
+<span class="k">for</span> row <span class="k">in</span> rows:
+    <span class="k">for</span> n <span class="k">in</span> row:
+        <span class="k">if</span> n &gt; <span class="num">0</span>:
+            flat2.<span class="p">append</span>(n)
+
+<span class="p">print</span>(flat1)
+<span class="p">print</span>(flat2 == flat1)</pre>
+<pre class="output">[3, 5, 2, 4]
+True</pre>
+  <p>경험칙은 간단합니다. <b>한 줄에 <code>for</code>는 하나, <code>if</code>는 많아야 하나</b>까지만 쓰고, 그 이상이면 반복문으로 풀어 쓰세요. 다음 경우에도 반복문을 씁니다.</p>
+  <ul>
+    <li>값을 모으는 것이 목적이면 <b>컴프리헨션</b>이 좋습니다. 의도가 한 줄에 드러납니다.</li>
+    <li>출력, 파일 쓰기처럼 <b>일을 시키는 것</b>이 목적이거나, 중간에 <code>try/except</code>, <code>break</code>, <code>continue</code>가 필요하거나, 조건이 길어서 설명(주석)이 필요하면 <b>반복문</b>을 씁니다.</li>
+  </ul>
+  <p>가장 흔한 오용은 출력하려고 컴프리헨션을 쓰는 것입니다. 동작은 하지만 쓸모없는 리스트가 만들어집니다.</p>
+<pre class="code">&gt;&gt;&gt; counts = [<span class="num">3</span>, <span class="num">0</span>, <span class="num">5</span>]
+&gt;&gt;&gt; [<span class="p">print</span>(n) <span class="k">for</span> n <span class="k">in</span> counts]
+3
+0
+5
+[None, None, None]</pre>
+  <p><code>print</code>가 돌려주는 값은 <code>None</code>이라서 <code>[None, None, None]</code> 리스트가 만들어졌습니다. 이럴 때는 평범한 <code>for</code> 반복문이 맞습니다.</p>
+  <div class="tip"><b>1장 미니 과제</b>(1) 출석 횟수 리스트에서 <b>0회인 사람의 번호(인덱스)</b>만 모은 리스트를 컴프리헨션으로 만들어 보세요. 힌트: <code>enumerate</code>. (2) 이름 리스트와 횟수 리스트로 <code>{이름: 횟수}</code> 딕셔너리를 만들고, 횟수가 많은 순으로 상위 3명만 출력하세요. 힌트: <code>sorted(..., key=...)</code>와 슬라이싱 <code>[:3]</code>.</div>
+
+  <label class="done-check"><input type="checkbox" data-done="comp"> 1장 완료!</label>
+</section>
+
+<!-- =============================== 2. 함수 더 깊이 =============================== -->
+<section class="part" id="deepfn" data-part="deepfn">
+  <h2>2. 함수 더 깊이</h2>
+  <p class="lead">기초 과정에서 함수를 만들고 부르는 법을 배웠습니다. 이 장에서는 함수를 실제로 쓰다가 만나는 함정(기본값 인자), 인자를 유연하게 받는 방법, 함수를 값처럼 다루는 법, 함수가 바깥 변수를 기억하는 클로저를 다룹니다.</p>
+
+  <h3 id="dfn-default"><span class="num">2-1</span>기본값 인자의 함정</h3>
+  <p>기초에서 <code>def power(base, exp=2)</code>처럼 기본값을 주는 법을 배웠습니다. 숫자나 문자열 기본값은 문제가 없습니다. 그런데 <b>리스트처럼 바뀌는 값</b>을 기본값으로 두면 이상한 일이 생깁니다. 동아리 팀에 사람을 추가하는 함수를 봅시다.</p>
+<pre class="code"><span class="k">def</span> <span class="p">add_member</span>(name, members=[]):
+    members.<span class="p">append</span>(name)
+    <span class="k">return</span> members
+
+team_a = <span class="p">add_member</span>(<span class="s">"민수"</span>)
+team_b = <span class="p">add_member</span>(<span class="s">"지수"</span>)
+<span class="p">print</span>(team_a)
+<span class="p">print</span>(team_b)
+<span class="p">print</span>(team_a <span class="k">is</span> team_b)</pre>
+<pre class="output">['민수', '지수']
+['민수', '지수']
+True</pre>
+  <p>A팀과 B팀을 따로 만들었는데 두 팀이 같은 리스트입니다. 원인은 기본값이 <b>함수를 부를 때가 아니라 <code>def</code> 줄이 실행될 때 딱 한 번</b> 계산되기 때문입니다. 그때 만들어진 빈 리스트 하나를, 기본값을 쓰는 모든 호출이 함께 씁니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 160" width="460" role="img" aria-label="기본값 리스트는 def 줄이 실행될 때 한 번만 만들어진다. add_member(&quot;민수&quot;)와 add_member(&quot;지수&quot;) 두 호출이 모두 같은 기본값 리스트를 가리키고, 그 안에 민수와 지수가 함께 쌓인다">
+      <defs><marker id="python-intermediate-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="10" y="40" width="170" height="32" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="10" y="100" width="170" height="32" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <path d="M182 56L268 76" marker-end="url(#python-intermediate-b)"/>
+        <path d="M182 116L268 96" marker-end="url(#python-intermediate-b)"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="270" y="36" width="180" height="100" rx="5" fill="currentColor" fill-opacity=".16"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">
+        <text x="95" y="61">add_member("민수")</text>
+        <text x="95" y="121">add_member("지수")</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle">
+        <text x="450" y="20" text-anchor="end" opacity="0.75">def 줄이 실행될 때 딱 한 번 만들어짐</text>
+        <text x="360" y="116" opacity="0.75">두 호출이 함께 씀</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" style="color:var(--accent-text)">
+        <text x="360" y="88">['민수', '지수']</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" style="color:var(--accent-text)">
+        <text x="360" y="62">기본값 리스트</text>
+      </g>
+    </svg>
+    <figcaption>기본값 <code>[]</code>는 함수를 정의할 때 한 번 만들어져서 함수 객체에 붙어 있습니다. 인자를 생략한 호출은 모두 그 리스트를 가리킵니다.</figcaption>
+  </figure>
+  <p>이 기본값은 함수 객체에 붙어 있어서 <code>add_member.__defaults__</code>로도 볼 수 있고, 위의 두 호출을 거친 뒤에는 <code>(['민수', '지수'],)</code>가 들어 있습니다.</p>
+  <p>고치는 방법은 기본값을 <code>None</code>으로 두고, 함수 안에서 새 리스트를 만드는 것입니다. <code>None</code>은 바뀌지 않는 값이라 공유해도 안전합니다.</p>
+<pre class="code"><span class="k">def</span> <span class="p">add_member</span>(name, members=<span class="k">None</span>):
+    <span class="k">if</span> members <span class="k">is</span> <span class="k">None</span>:
+        members = []
+    members.<span class="p">append</span>(name)
+    <span class="k">return</span> members
+
+<span class="p">print</span>(<span class="p">add_member</span>(<span class="s">"민수"</span>))
+<span class="p">print</span>(<span class="p">add_member</span>(<span class="s">"지수"</span>))
+mine = [<span class="s">"하늘"</span>]
+<span class="p">print</span>(<span class="p">add_member</span>(<span class="s">"도윤"</span>, mine))
+<span class="p">print</span>(mine)</pre>
+<pre class="output">['민수']
+['지수']
+['하늘', '도윤']
+['하늘', '도윤']</pre>
+  <div class="warn"><b>if not members가 아니라 is None으로 검사합니다</b>호출한 쪽이 일부러 빈 리스트 <code>[]</code>를 넘겨도 <code>if not members</code>는 참이 되어, 넘겨받은 리스트를 버리고 새 리스트를 만듭니다. 호출한 쪽의 리스트에는 아무것도 추가되지 않고 빈 채로 남습니다.</div>
+  <div class="tip"><b>기본값으로 써도 되는 것</b>숫자, 문자열, <code>True/False</code>, <code>None</code>은 기본값으로 써도 안전합니다. 튜플도 내부에 리스트처럼 바뀌는 객체가 없을 때 안전합니다. 호출마다 새 가변 객체가 필요하면 <code>None</code>을 기본값으로 쓰고 함수 안에서 새로 만듭니다. 4장의 <code>dataclass</code>에서도 같은 문제를 만나고, 거기서는 <code>field(default_factory=list)</code>로 해결합니다.</div>
+
+  <h3 id="dfn-args"><span class="num">2-2</span>*args, **kwargs, 키워드 전용 인자</h3>
+  <p>인자 개수가 정해지지 않은 함수가 필요할 때가 있습니다. 매개변수 앞에 <code>*</code>를 붙이면 남는 위치 인자를 전부 <b>튜플</b>로, <code>**</code>를 붙이면 남는 키워드 인자를 전부 <b>딕셔너리</b>로 받습니다. 관습적으로 <code>*args</code>, <code>**kwargs</code>라고 부르지만 이름은 자유입니다.</p>
+<pre class="code"><span class="k">def</span> <span class="p">total_hours</span>(*hours):
+    <span class="p">print</span>(hours)
+    <span class="k">return</span> <span class="p">sum</span>(hours)
+
+<span class="p">print</span>(<span class="p">total_hours</span>(<span class="num">2</span>, <span class="num">3</span>, <span class="num">1</span>))
+<span class="p">print</span>(<span class="p">total_hours</span>())
+
+<span class="k">def</span> <span class="p">make_event</span>(title, **options):
+    <span class="p">print</span>(title, options)
+
+<span class="p">make_event</span>(<span class="s">"스터디"</span>, place=<span class="s">"공학관"</span>, time=<span class="s">"18:00"</span>)</pre>
+<pre class="output">(2, 3, 1)
+6
+()
+0
+스터디 {'place': '공학관', 'time': '18:00'}</pre>
+  <p>거꾸로 호출할 때 <code>*</code>를 리스트 앞에, <code>**</code>를 딕셔너리 앞에 붙이면 값을 풀어서 인자로 넘깁니다(1장에서 본 "펼치기"와 같은 모양). 예를 들어 <code>make_event(*["스터디"], place="공학관")</code>는 <code>make_event("스터디", place="공학관")</code>과, <code>make_event("세미나", **{"place": "도서관"})</code>는 <code>make_event("세미나", place="도서관")</code>과 같습니다.</p>
+  <p>매개변수 목록에서 <code>*</code>(이름 없이 별표만)를 쓰면, 그 뒤의 매개변수는 <b>반드시 이름을 붙여서만</b> 넘길 수 있는 <b>키워드 전용 인자</b>가 됩니다. 호출하는 줄만 읽어도 값의 뜻이 보이게 만들 때 씁니다.</p>
+<pre class="code"><span class="k">def</span> <span class="p">format_name</span>(name, *, suffix=<span class="s">"님"</span>):
+    <span class="k">return</span> name + suffix
+
+<span class="p">print</span>(<span class="p">format_name</span>(<span class="s">"민수"</span>))
+<span class="p">print</span>(<span class="p">format_name</span>(<span class="s">"민수"</span>, suffix=<span class="s">"씨"</span>))
+<span class="p">print</span>(<span class="p">format_name</span>(<span class="s">"민수"</span>, <span class="s">"씨"</span>))</pre>
+<pre class="output">민수님
+민수씨
+TypeError: format_name() takes 1 positional argument but 2 were given</pre>
+  <p><code>save(rows, True)</code>는 <code>True</code>가 무슨 뜻인지 읽는 사람이 알 수 없지만, <code>save(rows, overwrite=True)</code>는 한눈에 보입니다. 참/거짓을 켜고 끄는 인자는 키워드 전용으로 만드는 습관이 좋습니다. 매개변수는 이 순서로 씁니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>순서</th><th>종류</th><th>예</th></tr>
+    <tr><td>1</td><td>일반 매개변수</td><td><code>title</code></td></tr>
+    <tr><td>2</td><td>기본값이 있는 매개변수</td><td><code>place="미정"</code></td></tr>
+    <tr><td>3</td><td>남는 위치 인자 (또는 별표만)</td><td><code>*args</code> 또는 <code>*</code></td></tr>
+    <tr><td>4</td><td>키워드 전용 매개변수</td><td><code>suffix="님"</code></td></tr>
+    <tr><td>5</td><td>남는 키워드 인자</td><td><code>**options</code></td></tr>
+  </table></div>
+
+  <h3 id="dfn-value"><span class="num">2-3</span>함수는 값이다</h3>
+  <p>파이썬에서 함수는 숫자나 문자열처럼 <b>값</b>입니다. 변수에 담고, 다른 함수에 넘기고, 딕셔너리에 넣을 수 있습니다. 1장에서 <code>key=count_of</code>로 함수를 넘긴 것도 이 성질을 쓴 것입니다. 이름 뒤에 괄호를 붙이면 호출이고, 괄호가 없으면 함수 자체를 가리킵니다.</p>
+<pre class="code"><span class="k">def</span> <span class="p">square</span>(n):
+    <span class="k">return</span> n * n
+
+f = square                 <span class="c"># 괄호 없음: 함수 자체를 다른 이름에 담는다</span>
+<span class="p">print</span>(<span class="p">f</span>(<span class="num">4</span>))
+<span class="p">print</span>(f <span class="k">is</span> square, f.__name__)
+
+<span class="k">def</span> <span class="p">apply_twice</span>(func, value):
+    <span class="k">return</span> <span class="p">func</span>(<span class="p">func</span>(value))
+
+<span class="p">print</span>(<span class="p">apply_twice</span>(square, <span class="num">3</span>))
+<span class="p">print</span>(<span class="p">apply_twice</span>(<span class="k">lambda</span> s: s + <span class="s">"!"</span>, <span class="s">"출석"</span>))
+
+actions = {<span class="s">"합계"</span>: sum, <span class="s">"최대"</span>: max, <span class="s">"최소"</span>: min}
+counts = [<span class="num">3</span>, <span class="num">0</span>, <span class="num">5</span>, <span class="num">2</span>, <span class="num">4</span>]
+<span class="k">for</span> label, func <span class="k">in</span> actions.<span class="p">items</span>():
+    <span class="p">print</span>(label, <span class="p">func</span>(counts))</pre>
+<pre class="output">16
+True square
+81
+출석!!
+합계 14
+최대 5
+최소 0</pre>
+  <p>딕셔너리에 함수를 담아 두면 <code>if/elif</code>를 길게 늘어놓지 않고 이름으로 동작을 고를 수 있습니다. 입력받은 명령 문자열로 함수를 찾아 부르는 코드에서 자주 보입니다.</p>
+  <p><b><code>lambda</code></b>는 이름 없는 한 줄짜리 함수입니다. <code>lambda 매개변수: 식</code> 모양이고, 식의 결과가 곧 돌려주는 값입니다. 한계가 분명합니다.</p>
+  <ul>
+    <li><b>식 하나만</b> 쓸 수 있습니다. <code>return</code>, 대입문, <code>for</code> 문장, <code>if</code> 문장은 못 씁니다. (<code>A if 조건 else B</code> 식은 가능)</li>
+    <li>이름이 없어서 오류가 났을 때 <code>&lt;lambda&gt;</code>라고만 표시됩니다.</li>
+    <li>두 번 이상 쓰거나 설명이 필요하면 <code>def</code>로 이름을 붙이세요. <code>key=</code>처럼 바로 넘기고 끝나는 자리에만 쓰는 것이 좋습니다.</li>
+  </ul>
+  <p><code>map</code>과 <code>filter</code>도 남의 코드에서 자주 보입니다. <code>list(map(lambda n: n + 1, counts))</code>는 <code>[n + 1 for n in counts]</code>와, <code>list(filter(lambda n: n >= 3, counts))</code>는 <code>[n for n in counts if n >= 3]</code>와 결과가 같습니다. 새로 쓸 때는 대부분 컴프리헨션이 더 읽기 쉽습니다.</p>
+
+  <h3 id="dfn-closure"><span class="num">2-4</span>클로저: 바깥 변수를 기억하는 함수</h3>
+  <p>함수 안에서 함수를 만들어 돌려줄 수 있습니다. 안쪽 함수는 바깥 함수의 변수를 <b>기억한 채</b> 살아남습니다. 이렇게 바깥 변수를 붙들고 있는 함수를 <b>클로저</b>(closure)라고 합니다.</p>
+<pre class="code"><span class="k">def</span> <span class="p">make_prefixer</span>(prefix):
+    <span class="k">def</span> <span class="p">add</span>(text):
+        <span class="k">return</span> prefix + text
+    <span class="k">return</span> add
+
+notice = <span class="p">make_prefixer</span>(<span class="s">"[공지] "</span>)
+event = <span class="p">make_prefixer</span>(<span class="s">"[행사] "</span>)
+<span class="p">print</span>(<span class="p">notice</span>(<span class="s">"정기 모임"</span>))
+<span class="p">print</span>(<span class="p">event</span>(<span class="s">"MT 신청"</span>))
+<span class="p">print</span>(<span class="p">notice</span>(<span class="s">"시험 기간 휴식"</span>))</pre>
+<pre class="output">[공지] 정기 모임
+[행사] MT 신청
+[공지] 시험 기간 휴식</pre>
+  <p>안쪽 함수에서 <b>바깥 함수의 이름에 새 값을 대입</b>하려면 <code>nonlocal</code>을 씁니다. 아래 예제에서 <code>nonlocal count</code>를 빼면 <code>count += 1</code>이 아직 값이 없는 지역 변수 <code>count</code>를 먼저 읽으므로 <code>UnboundLocalError</code>가 납니다. 바깥 리스트에 <code>append</code>하는 등 객체의 내용만 바꿀 때는 <code>nonlocal</code>이 필요 없습니다.</p>
+<pre class="code"><span class="k">def</span> <span class="p">make_counter</span>():
+    count = <span class="num">0</span>
+    <span class="k">def</span> <span class="p">hit</span>():
+        <span class="k">nonlocal</span> count
+        count += <span class="num">1</span>
+        <span class="k">return</span> count
+    <span class="k">return</span> hit
+
+c1 = <span class="p">make_counter</span>()
+c2 = <span class="p">make_counter</span>()
+<span class="p">print</span>(<span class="p">c1</span>(), <span class="p">c1</span>(), <span class="p">c1</span>())
+<span class="p">print</span>(<span class="p">c2</span>())</pre>
+<pre class="output">1 2 3
+1</pre>
+  <div class="warn"><b>반복문에서 만든 람다는 마지막 값을 봅니다</b>클로저는 값이 아니라 <b>변수 자체</b>를 기억합니다. 반복문에서 함수를 여러 개 만들면 모두 같은 변수 <code>i</code>를 보고, 나중에 부를 때는 이미 마지막 값이 들어 있습니다.</div>
+<pre class="code">funcs = [<span class="k">lambda</span>: i <span class="k">for</span> i <span class="k">in</span> <span class="p">range</span>(<span class="num">3</span>)]
+<span class="p">print</span>([<span class="p">f</span>() <span class="k">for</span> f <span class="k">in</span> funcs])
+
+fixed = [<span class="k">lambda</span> i=i: i <span class="k">for</span> i <span class="k">in</span> <span class="p">range</span>(<span class="num">3</span>)]      <span class="c"># 기본값으로 지금 값을 붙잡는다</span>
+<span class="p">print</span>([<span class="p">f</span>() <span class="k">for</span> f <span class="k">in</span> fixed])</pre>
+<pre class="output">[2, 2, 2]
+[0, 1, 2]</pre>
+  <p>두 번째 줄의 <code>i=i</code>는 "만드는 시점의 <code>i</code>를 기본값으로 붙잡아 둔다"는 뜻입니다. 이 패턴은 읽기 어려우니, 가능하면 클로저를 만드는 함수를 따로 두어 값을 매개변수로 받는 쪽(위의 <code>make_prefixer</code>처럼)이 더 분명합니다.</p>
+
+  <h3 id="dfn-deco"><span class="num">2-5</span>데코레이터 읽기</h3>
+  <p>남의 코드를 읽다 보면 함수 위에 <code>@이름</code> 줄이 붙어 있습니다. 이것이 <b>데코레이터</b>입니다. 함수를 받아서 <b>감싼 새 함수</b>로 바꿔 주는 함수이고, 클로저의 대표적인 쓰임입니다. 직접 만들 일은 적어도, 읽을 수는 있어야 합니다.</p>
+<pre class="code"><span class="k">import</span> functools
+
+<span class="k">def</span> <span class="p">log_call</span>(func):
+    @functools.<span class="p">wraps</span>(func)
+    <span class="k">def</span> <span class="p">wrapper</span>(*args, **kwargs):
+        <span class="p">print</span>(<span class="s">"호출:"</span>, func.__name__, args, kwargs)
+        result = <span class="p">func</span>(*args, **kwargs)
+        <span class="p">print</span>(<span class="s">"결과:"</span>, result)
+        <span class="k">return</span> result
+    <span class="k">return</span> wrapper
+
+@log_call
+<span class="k">def</span> <span class="p">add_hours</span>(a, b):
+    <span class="k">return</span> a + b
+
+<span class="p">add_hours</span>(<span class="num">2</span>, b=<span class="num">3</span>)
+<span class="p">print</span>(add_hours.__name__)</pre>
+<pre class="output">호출: add_hours (2,) {'b': 3}
+결과: 5
+add_hours</pre>
+  <p><code>@log_call</code>은 <code>add_hours = log_call(add_hours)</code>와 같은 뜻입니다. 이제 <code>add_hours</code>라는 이름은 <code>wrapper</code>를 가리키고, <code>wrapper</code>가 원래 함수를 불러 줍니다. <code>*args, **kwargs</code>로 받아서 그대로 넘기므로 어떤 인자 모양의 함수도 감쌀 수 있습니다. <code>functools.wraps</code>는 원래 함수의 이름과 설명을 유지해 줍니다.</p>
+  <p>이 강의에서 곧 만날 <code>@dataclass</code>, <code>@property</code>와 기초 과정 끝에서 본 Flask의 <code>@app.route("/")</code>도 모두 같은 문법입니다. <code>@이름</code>을 보면 "아래 함수나 클래스를 어떤 함수에 통과시켜 바꾼다"로 읽으면 됩니다.</p>
+  <div class="tip"><b>2장 미니 과제</b>(1) <code>make_multiplier(k)</code>를 만들어, 호출하면 "받은 값에 <code>k</code>를 곱하는 함수"를 돌려주게 하세요. <code>triple = make_multiplier(3)</code>일 때 <code>triple(5)</code>가 15가 되어야 합니다. (2) 호출 횟수를 세는 데코레이터 <code>count_calls</code>를 만들어, 감싼 함수가 몇 번 불렸는지 <code>wrapper.calls</code>에 저장해 보세요. 힌트: 함수에도 속성을 붙일 수 있습니다.</div>
+
+  <label class="done-check"><input type="checkbox" data-done="deepfn"> 2장 완료!</label>
+</section>
+
+<!-- =============================== 3. 모듈과 패키지 =============================== -->
+<section class="part" id="pkg" data-part="pkg">
+  <h2>3. 모듈과 패키지</h2>
+  <p class="lead">프로그램이 커지면 한 파일에 다 담을 수 없습니다. 파일을 나누는 법(모듈), 폴더로 묶는 법(패키지), 프로젝트마다 도구를 따로 설치하는 법(가상환경), 그리고 설치 없이 바로 쓸 수 있는 표준 라이브러리의 대표 도구를 봅니다.</p>
+
+  <h3 id="pkg-split"><span class="num">3-1</span>스크립트를 모듈로 나누기</h3>
+  <p>파이썬 파일 하나(<code>.py</code>)가 곧 <b>모듈</b>입니다. 기초 과정에서 <code>import random</code>으로 가져온 것도 누군가 만들어 둔 <code>random.py</code>입니다. 내 파일도 같은 방식으로 가져올 수 있습니다. 출석률 계산 함수를 <code>stats.py</code>로 빼고, <code>main.py</code>에서 가져다 써 봅시다. 두 파일은 같은 폴더에 둡니다.</p>
+<pre class="code" data-run="false"><span class="c"># stats.py</span>
+<span class="p">print</span>(<span class="s">"stats.py를 읽었습니다. __name__ ="</span>, __name__)
+
+<span class="k">def</span> <span class="p">average</span>(nums):
+    <span class="k">return</span> <span class="p">sum</span>(nums) / <span class="p">len</span>(nums)</pre>
+<pre class="code" data-run="false"><span class="c"># main.py</span>
+<span class="k">import</span> stats
+
+<span class="p">print</span>(<span class="s">"main.py 시작. __name__ ="</span>, __name__)
+<span class="p">print</span>(stats.<span class="p">average</span>([<span class="num">3</span>, <span class="num">0</span>, <span class="num">5</span>, <span class="num">2</span>, <span class="num">4</span>]))</pre>
+<pre class="code" data-run="false">$ python3 main.py</pre>
+<pre class="output">stats.py를 읽었습니다. __name__ = stats
+main.py 시작. __name__ = __main__
+2.8</pre>
+  <p><code>import stats</code>를 하는 순간 <code>stats.py</code>가 위에서 아래로 한 번 <b>실행</b>됩니다. 그래서 <code>stats.py</code>의 맨 바깥에 있던 <code>print</code>가 <code>main.py</code>의 첫 출력보다 먼저 나왔습니다. 또 모듈 안에서 <code>__name__</code>은 모듈 이름(<code>stats</code>)이고, 파일을 직접 실행했을 때만 <code>"__main__"</code>입니다.</p>
+  <p>이 성질을 이용한 관용구가 <code>if __name__ == "__main__":</code>입니다. "이 파일을 직접 실행했을 때만 아래를 실행하라"는 뜻이라서, 가져다 쓰는 쪽에는 영향을 주지 않는 시험 코드나 시작 코드를 넣을 수 있습니다.</p>
+<pre class="code" data-run="false"><span class="c"># stats.py</span>
+<span class="k">def</span> <span class="p">average</span>(nums):
+    <span class="k">return</span> <span class="p">sum</span>(nums) / <span class="p">len</span>(nums)
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    <span class="p">print</span>(<span class="s">"직접 실행:"</span>, <span class="p">average</span>([<span class="num">3</span>, <span class="num">0</span>, <span class="num">5</span>, <span class="num">2</span>, <span class="num">4</span>]))</pre>
+<pre class="code" data-run="false"><span class="c"># main.py</span>
+<span class="k">import</span> stats
+
+<span class="p">print</span>(<span class="s">"가져다 쓰기:"</span>, stats.<span class="p">average</span>([<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>]))</pre>
+<pre class="code" data-run="false">$ python3 main.py</pre>
+<pre class="output">가져다 쓰기: 2.0</pre>
+<pre class="code" data-run="false">$ python3 stats.py</pre>
+<pre class="output">직접 실행: 2.8</pre>
+
+  <h3 id="pkg-import"><span class="num">3-2</span>import의 여러 모양과 찾는 순서</h3>
+  <p><code>import</code>에는 몇 가지 모양이 있습니다. 어느 것을 쓰든 모듈은 처음 한 번만 실행되고, 이후에는 이미 읽은 것을 재사용합니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>모양</th><th>이후 쓰는 방법</th><th>언제</th></tr>
+    <tr><td><code>import statistics</code></td><td><code>statistics.mean(...)</code></td><td>기본형. 어디서 온 것인지 보임</td></tr>
+    <tr><td><code>import statistics as st</code></td><td><code>st.mean(...)</code></td><td>이름이 길 때 (관습적인 별칭이 있는 경우)</td></tr>
+    <tr><td><code>from statistics import mean</code></td><td><code>mean(...)</code></td><td>몇 개만 자주 쓸 때</td></tr>
+    <tr><td><code>from statistics import mean as avg</code></td><td><code>avg(...)</code></td><td>이름이 겹칠 때</td></tr>
+    <tr><td><code>from statistics import *</code></td><td><code>mean(...)</code></td><td><b>피합니다.</b> 어느 이름이 어디서 왔는지 알 수 없고 내 이름을 덮어쓸 수 있음</td></tr>
+  </table></div>
+  <p><code>import x</code>를 만나면 파이썬은 <b>정해진 순서로 폴더를 뒤져</b> <code>x.py</code>를 찾습니다. 첫 번째로 보는 곳이 <b>실행한 파일이 있는 폴더</b>이고, 그다음이 표준 라이브러리, 설치한 패키지 순입니다. 그래서 내 폴더에 표준 모듈과 같은 이름의 파일을 만들면, 표준 모듈 대신 내 파일이 먼저 읽힙니다. 기초 과정에서 <code>random.py</code>라는 이름을 피하라고 했던 이유입니다.</p>
+<pre class="code" data-run="false"><span class="c"># json.py: 표준 모듈과 같은 이름을 붙여 버렸다</span>
+<span class="k">def</span> <span class="p">dumps</span>(x):
+    <span class="k">return</span> <span class="s">"내 함수"</span></pre>
+<pre class="code" data-run="false"><span class="c"># main.py</span>
+<span class="k">import</span> json
+
+<span class="p">print</span>(json.<span class="p">loads</span>(<span class="s">"[1, 2]"</span>))</pre>
+<pre class="code" data-run="false">$ python3 main.py</pre>
+<pre class="output">AttributeError: module 'json' has no attribute 'loads' (consider renaming 'json.py' since it has the same name as the standard library module named 'json' and prevents importing that standard library module)</pre>
+  <p>오류 문구의 경로는 사람마다 다르게 나오며, 위에서는 폴더 부분을 뺐습니다. 이런 오류가 나면 <b>내 폴더에 표준 모듈과 이름이 같은 파일</b>이 있는지 먼저 확인하세요. 파일을 지우거나 이름을 바꾸고, 남아 있는 <code>__pycache__</code> 폴더도 지우면 됩니다.</p>
+
+  <h3 id="pkg-package"><span class="num">3-3</span>패키지: 폴더로 묶기</h3>
+  <p>모듈이 늘어나면 폴더로 묶습니다. <code>__init__.py</code> 파일이 들어 있는 폴더가 <b>패키지</b>입니다. 이 파일은 비어 있어도 되고, 패키지를 가져올 때 가장 먼저 실행됩니다. 아래는 <code>club</code> 패키지 안의 두 모듈과 그것을 쓰는 <code>main.py</code>입니다. 같은 패키지 안의 모듈끼리는 앞에 점(<code>.</code>)을 붙인 <b>상대 import</b>로 서로를 가져옵니다.</p>
+<pre class="code" data-run="false">project/
+├── main.py
+└── club/
+    ├── __init__.py
+    ├── members.py
+    └── stats.py</pre>
+<pre class="code" data-run="false"><span class="c"># club/stats.py</span>
+<span class="k">def</span> <span class="p">attendance_rate</span>(attended, total):
+    <span class="k">return</span> attended / total</pre>
+<pre class="code" data-run="false"><span class="c"># club/members.py</span>
+<span class="k">from</span> .stats <span class="k">import</span> attendance_rate
+
+<span class="k">def</span> <span class="p">summary_line</span>(name, attended, total):
+    <span class="k">return</span> <span class="s">f"{name}: {attendance_rate(attended, total):.0%}"</span>
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    <span class="p">print</span>(<span class="p">summary_line</span>(<span class="s">"테스트"</span>, <span class="num">1</span>, <span class="num">2</span>))</pre>
+<pre class="code" data-run="false"><span class="c"># main.py</span>
+<span class="k">from</span> club.members <span class="k">import</span> summary_line
+
+<span class="p">print</span>(<span class="p">summary_line</span>(<span class="s">"민수"</span>, <span class="num">3</span>, <span class="num">4</span>))</pre>
+<pre class="code" data-run="false">$ python3 main.py</pre>
+<pre class="output">민수: 75%</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 460 196" width="460" role="img" aria-label="main.py가 club 패키지 안의 members.py를 import하고, members.py는 같은 패키지의 stats.py를 상대 import로 가져온다. club 폴더 안에는 패키지 표시용 __init__.py, members.py, stats.py가 있다">
+      <defs><marker id="python-intermediate-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="10" y="76" width="110" height="34" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="170" y="8" width="280" height="180" rx="5" stroke-dasharray="5 4"/>
+        <rect x="186" y="40" width="124" height="30" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="186" y="152" width="124" height="30" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <path d="M122 94L184 108" marker-end="url(#python-intermediate-c)"/>
+        <path d="M248 128L248 150" marker-end="url(#python-intermediate-c)"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="186" y="96" width="124" height="30" rx="5" fill="currentColor" fill-opacity=".16"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">
+        <text x="65" y="98">main.py</text>
+        <text x="248" y="60">__init__.py</text>
+        <text x="248" y="172">stats.py</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle">
+        <text x="182" y="28" text-anchor="start" opacity="0.75">club/ (패키지 폴더)</text>
+        <text x="322" y="60" text-anchor="start" opacity="0.75">패키지 표시</text>
+        <text x="146" y="68">import</text>
+        <text x="262" y="144" text-anchor="start">상대 import</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" style="color:var(--accent-text)">
+        <text x="248" y="116">members.py</text>
+      </g>
+    </svg>
+    <figcaption><code>main.py</code>는 <code>club.members</code>를 가져오고, <code>members.py</code>는 같은 폴더의 <code>stats.py</code>를 <code>.stats</code>로 가져옵니다. 점 하나는 "이 파일이 있는 패키지"입니다.</figcaption>
+  </figure>
+  <p>상대 import가 들어 있는 파일은 <b>패키지의 일부로서만</b> 실행할 수 있습니다. 파일 경로로 직접 실행하면 파이썬이 "이 파일이 어느 패키지 소속인지" 모릅니다. 프로젝트 맨 위 폴더에서 <code>-m 패키지.모듈</code> 형태로 실행하면 됩니다.</p>
+<pre class="code" data-run="false">$ python3 club/members.py</pre>
+<pre class="output">ImportError: attempted relative import with no known parent package</pre>
+<pre class="code" data-run="false">$ python3 -m club.members</pre>
+<pre class="output">테스트: 50%</pre>
+  <div class="warn"><b>서로를 가져오는 순환 import</b><code>members.py</code>가 <code>events.py</code>를 import하고 <code>events.py</code>도 <code>members.py</code>의 이름을 import하면, 먼저 읽기 시작한 쪽이 아직 끝까지 실행되지 않은 상태에서 이름을 찾게 되어 <code>ImportError</code>가 납니다. 어느 파일을 먼저 읽느냐에 따라 되기도 하고 안 되기도 해서 더 헷갈립니다.</div>
+  <p>공통으로 쓰는 코드를 세 번째 모듈로 옮겨 두 파일이 그것만 가져오게 하면 해결됩니다. 서로를 알아야만 하는 설계라면 구조를 다시 생각해 보세요.</p>
+
+  <h3 id="pkg-venv"><span class="num">3-4</span>가상환경과 pip</h3>
+  <p>프로젝트마다 필요한 외부 패키지와 버전이 다릅니다. 모든 프로젝트가 컴퓨터에 하나뿐인 파이썬에 패키지를 섞어 설치하면 버전이 충돌합니다. <b>가상환경</b>(virtual environment)은 프로젝트 폴더 안에 만드는 "그 프로젝트 전용 파이썬과 패키지 보관함"입니다. 아래는 터미널에 입력하는 명령어입니다. 파이썬 코드가 아닙니다.</p>
+<pre class="code" data-run="false">$ cd club-tool
+$ python3 -m venv .venv
+$ source .venv/bin/activate
+(.venv) $ pip install requests
+(.venv) $ pip freeze &gt; requirements.txt
+(.venv) $ deactivate
+$</pre>
+  <ol>
+    <li><code>python3 -m venv .venv</code>: 현재 폴더 안에 <code>.venv</code> 폴더를 만들어 이 프로젝트 전용 파이썬 실행 환경을 준비합니다. (Windows에서는 <code>python -m venv .venv</code>)</li>
+    <li><code>source .venv/bin/activate</code>: 이 터미널을 가상환경에 연결합니다. 프롬프트 앞에 <code>(.venv)</code>가 붙습니다. Windows PowerShell에서는 <code>.venv\Scripts\Activate.ps1</code>, 명령 프롬프트에서는 <code>.venv\Scripts\activate.bat</code>입니다.</li>
+    <li><code>pip install requests</code>: 이제 설치는 이 가상환경 안에만 들어갑니다. 다른 프로젝트에는 영향이 없습니다.</li>
+    <li><code>pip freeze &gt; requirements.txt</code>: 지금 설치된 패키지와 버전의 목록을 파일로 저장합니다.</li>
+    <li><code>deactivate</code>: 가상환경에서 빠져나옵니다.</li>
+  </ol>
+  <p>팀원이 같은 환경을 만들 때는 저장소를 받은 뒤 가상환경을 만들고 활성화한 다음 <code>pip install -r requirements.txt</code>를 실행합니다. <b>가상환경 폴더(<code>.venv</code>) 자체는 Git에 올리지 않고</b> <code>.gitignore</code>에 적어 둡니다. 목록(<code>requirements.txt</code>)만 있으면 누구든 다시 만들 수 있기 때문입니다.</p>
+  <p>지금 터미널이 가상환경 안에 있는지는 파이썬 안에서도 확인할 수 있습니다. 가상환경 안에서는 현재 파이썬의 <code>sys.prefix</code>가 원래 파이썬의 <code>sys.base_prefix</code>와 다릅니다.</p>
+<pre class="code" data-run="false"><span class="k">import</span> sys
+<span class="p">print</span>(sys.prefix != sys.base_prefix)</pre>
+  <p>이 두 줄을 가상환경을 활성화하기 전 파이썬과 방금 만든 <code>.venv</code>의 파이썬으로 각각 실행해 보니, 앞쪽은 <code>False</code>, <code>.venv</code> 쪽은 <code>True</code>가 나왔습니다. 또 새로 만든 가상환경에서 <code>pip freeze</code>를 실행하면 설치된 패키지가 없어서 아무것도 출력되지 않았습니다.</p>
+  <div class="warn"><b>활성화를 잊으면 엉뚱한 곳에 설치됩니다</b><code>pip install</code>을 하기 전에 프롬프트 앞의 <code>(.venv)</code>를 확인하세요. 비활성 상태에서 설치하면 전역 파이썬에 들어갑니다. 에디터(VS Code)에서도 실행할 파이썬으로 <code>.venv</code>의 파이썬을 선택해야 같은 환경을 씁니다.</div>
+
+  <h3 id="pkg-stdlib"><span class="num">3-5</span>표준 라이브러리 둘러보기</h3>
+  <p>파이썬에는 설치 없이 쓸 수 있는 도구가 아주 많습니다. 새 기능이 필요할 때는 먼저 표준 라이브러리에 있는지 찾아보세요. 이 강의에서 계속 쓰는 네 가지를 한 번씩 써 봅니다.</p>
+  <p><b>pathlib</b>은 파일 경로를 문자열이 아니라 <b>객체</b>로 다룹니다. <code>/</code> 연산자로 경로를 이어 붙이면 운영체제에 맞는 구분자가 쓰입니다. 아래 예제는 연습 파일로 내 폴더를 어지럽히지 않도록 임시 폴더(<code>tempfile</code>)를 만들었다가 끝나면 지웁니다.</p>
+<pre class="code"><span class="k">import</span> tempfile
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">with</span> tempfile.<span class="p">TemporaryDirectory</span>() <span class="k">as</span> tmp:
+    base = <span class="p">Path</span>(tmp)
+    (base / <span class="s">"data"</span>).<span class="p">mkdir</span>()
+    report = base / <span class="s">"data"</span> / <span class="s">"출석-12월.csv"</span>
+    report.<span class="p">write_text</span>(<span class="s">"date,name\n2026-12-04,민수\n"</span>, encoding=<span class="s">"utf-8"</span>)
+
+    <span class="p">print</span>(report.name)
+    <span class="p">print</span>(report.stem, report.suffix)
+    <span class="p">print</span>(report.parent.name, report.<span class="p">exists</span>())
+    <span class="p">print</span>(report.<span class="p">read_text</span>(encoding=<span class="s">"utf-8"</span>).<span class="p">splitlines</span>()[<span class="num">1</span>])
+    <span class="k">for</span> p <span class="k">in</span> <span class="p">sorted</span>(base.<span class="p">glob</span>(<span class="s">"data/*.csv"</span>)):
+        <span class="p">print</span>(<span class="s">"찾음:"</span>, p.name)</pre>
+<pre class="output">출석-12월.csv
+출석-12월 .csv
+data True
+2026-12-04,민수
+찾음: 출석-12월.csv</pre>
+  <p><b>collections</b>에는 세는 도구 <code>Counter</code>와, 없는 키에 자동으로 빈 값을 만들어 주는 <code>defaultdict</code>가 있습니다. 1장에서 본 "키를 뒤집을 때 값이 덮어써지는" 문제도 <code>defaultdict(list)</code>로 풉니다.</p>
+<pre class="code"><span class="k">from</span> collections <span class="k">import</span> Counter, defaultdict
+
+log = [<span class="s">"민수"</span>, <span class="s">"지수"</span>, <span class="s">"민수"</span>, <span class="s">"하늘"</span>, <span class="s">"민수"</span>, <span class="s">"지수"</span>]
+c = <span class="p">Counter</span>(log)
+<span class="p">print</span>(c)
+<span class="p">print</span>(c.<span class="p">most_common</span>(<span class="num">2</span>))
+<span class="p">print</span>(c[<span class="s">"도윤"</span>])                 <span class="c"># 없는 키는 KeyError가 아니라 0</span>
+
+by_day = <span class="p">defaultdict</span>(list)
+<span class="k">for</span> day, name <span class="k">in</span> [(<span class="s">"12-04"</span>, <span class="s">"민수"</span>), (<span class="s">"12-04"</span>, <span class="s">"지수"</span>), (<span class="s">"12-11"</span>, <span class="s">"민수"</span>)]:
+    by_day[day].<span class="p">append</span>(name)     <span class="c"># 처음 보는 날짜는 빈 리스트가 자동으로 생긴다</span>
+<span class="p">print</span>(<span class="p">dict</span>(by_day))</pre>
+<pre class="output">Counter({'민수': 3, '지수': 2, '하늘': 1})
+[('민수', 3), ('지수', 2)]
+0
+{'12-04': ['민수', '지수'], '12-11': ['민수']}</pre>
+  <p><b>datetime</b>은 날짜와 시간 계산을 맡습니다. 날짜끼리 빼면 <code>timedelta</code>가 나오고, <code>weekday()</code>는 월요일이 0, 일요일이 6입니다.</p>
+<pre class="code"><span class="k">from</span> datetime <span class="k">import</span> date, timedelta
+
+d = <span class="p">date</span>(<span class="num">2026</span>, <span class="num">12</span>, <span class="num">4</span>)
+<span class="p">print</span>(d, d.<span class="p">weekday</span>())
+<span class="p">print</span>(d + <span class="p">timedelta</span>(days=<span class="num">7</span>))
+<span class="p">print</span>((<span class="p">date</span>(<span class="num">2026</span>, <span class="num">12</span>, <span class="num">25</span>) - d).days)
+<span class="p">print</span>(date.<span class="p">fromisoformat</span>(<span class="s">"2026-12-25"</span>))
+<span class="p">print</span>(d.<span class="p">strftime</span>(<span class="s">"%Y/%m/%d"</span>))</pre>
+<pre class="output">2026-12-04 4
+2026-12-11
+21
+2026-12-25
+2026/12/04</pre>
+  <p><b>json</b>은 파이썬 값을 문자열로, 문자열을 파이썬 값으로 바꿉니다. 프로그램끼리 데이터를 주고받는 가장 흔한 형식입니다. 한글이 그대로 보이게 하려면 <code>ensure_ascii=False</code>를 줍니다.</p>
+<pre class="code"><span class="k">import</span> json
+
+event = {<span class="s">"title"</span>: <span class="s">"정기 모임"</span>, <span class="s">"date"</span>: <span class="s">"2026-12-11"</span>, <span class="s">"members"</span>: [<span class="s">"민수"</span>, <span class="s">"지수"</span>], <span class="s">"online"</span>: <span class="k">False</span>}
+text = json.<span class="p">dumps</span>(event, ensure_ascii=<span class="k">False</span>, indent=<span class="num">2</span>)
+<span class="p">print</span>(text)
+back = json.<span class="p">loads</span>(text)
+<span class="p">print</span>(back == event, <span class="p">type</span>(back[<span class="s">"online"</span>]).__name__)
+<span class="p">print</span>(json.<span class="p">dumps</span>({<span class="s">"이름"</span>: <span class="s">"민수"</span>}))</pre>
+<pre class="output">{
+  "title": "정기 모임",
+  "date": "2026-12-11",
+  "members": [
+    "민수",
+    "지수"
+  ],
+  "online": false
+}
+True bool
+{"\uc774\ub984": "\ubbfc\uc218"}</pre>
+  <p>JSON에는 파이썬 값 중 일부만 담을 수 있어서, 왕복하면 모양이 바뀌는 경우가 있습니다. 튜플은 리스트가 되고, 정수 키는 문자열 키가 되며, 집합은 아예 변환되지 않습니다.</p>
+<pre class="code"><span class="k">import</span> json
+
+data = {<span class="num">1</span>: <span class="s">"a"</span>, <span class="s">"t"</span>: (<span class="num">1</span>, <span class="num">2</span>)}
+<span class="p">print</span>(json.<span class="p">loads</span>(json.<span class="p">dumps</span>(data)))
+json.<span class="p">dumps</span>({<span class="s">"set"</span>: {<span class="num">1</span>, <span class="num">2</span>}})</pre>
+<pre class="output">{'1': 'a', 't': [1, 2]}
+TypeError: Object of type set is not JSON serializable
+when serializing dict item 'set'</pre>
+  <div class="tip"><b>3장 미니 과제</b>(1) 1장의 정렬·집계 함수들을 <code>club/stats.py</code>로 옮기고 <code>main.py</code>에서 불러 쓰세요. 함수 밖에서 <code>print</code>가 실행되지 않도록 <code>__main__</code> 가드를 확인하세요. (2) <code>Counter</code>로 출석 이름 리스트에서 가장 자주 나온 이름 1명을 구해 보세요. (3) 오늘부터 이번 학기 종강일(원하는 날짜)까지 남은 일수를 <code>datetime</code>으로 계산해 보세요.</div>
+
+  <label class="done-check"><input type="checkbox" data-done="pkg"> 3장 완료!</label>
+</section>
+
+<!-- =============================== 4. 클래스 다시 보기 =============================== -->
+<section class="part" id="oop" data-part="oop">
+  <h2>4. 클래스 다시 보기</h2>
+  <p class="lead">기초에서는 클래스로 객체를 만들고 메서드를 부르는 법을 맛봤습니다. 이 장에서는 객체를 출력하고 비교하는 방법, 반복 코드를 줄여 주는 <code>dataclass</code>, 속성처럼 쓰는 함수 <code>property</code>, 그리고 클래스를 쓸 때 가장 자주 만나는 함정과 상속·합성의 선택을 다룹니다.</p>
+
+  <h3 id="oop-repr"><span class="num">4-1</span>객체를 출력하고 비교하기</h3>
+  <p>기초에서 만든 클래스의 객체를 그냥 <code>print</code>하면 읽을 수 없는 문구가 나옵니다. 또 속성값이 완전히 같은 두 객체를 <code>==</code>로 비교해도 <code>False</code>입니다. 기본 동작은 "같은 객체인가"만 보기 때문입니다.</p>
+<pre class="code"><span class="k">class</span> <span class="p">Member</span>:
+    <span class="k">def</span> <span class="p">__init__</span>(self, name, level):
+        self.name = name
+        self.level = level
+
+m = <span class="p">Member</span>(<span class="s">"민수"</span>, <span class="num">2</span>)
+<span class="p">print</span>(m)
+<span class="p">print</span>(m == <span class="p">Member</span>(<span class="s">"민수"</span>, <span class="num">2</span>))</pre>
+<pre class="output">&lt;__main__.Member object at 0x103758590&gt;
+False</pre>
+  <p>첫 줄의 <code>0x...</code> 숫자는 객체가 메모리에 놓인 주소라서 실행할 때마다 달라집니다. 이 문구를 바꾸는 특별한 메서드가 <code>__repr__</code>(개발자가 보는 표현)과 <code>__str__</code>(사용자에게 보여 줄 표현)이고, 비교를 바꾸는 것이 <code>__eq__</code>입니다. 이렇게 앞뒤에 밑줄 두 개가 붙은 메서드를 파이썬이 정해진 순간에 알아서 부르는 <b>특별 메서드</b>라고 합니다.</p>
+<pre class="code"><span class="k">class</span> <span class="p">Member</span>:
+    <span class="k">def</span> <span class="p">__init__</span>(self, name, level):
+        self.name = name
+        self.level = level
+
+    <span class="k">def</span> <span class="p">__repr__</span>(self):
+        <span class="k">return</span> <span class="s">f"Member(name={self.name!r}, level={self.level!r})"</span>
+
+    <span class="k">def</span> <span class="p">__str__</span>(self):
+        <span class="k">return</span> <span class="s">f"{self.name} (Lv.{self.level})"</span>
+
+    <span class="k">def</span> <span class="p">__eq__</span>(self, other):
+        <span class="k">if</span> <span class="k">not</span> <span class="p">isinstance</span>(other, Member):
+            <span class="k">return</span> NotImplemented
+        <span class="k">return</span> (self.name, self.level) == (other.name, other.level)
+
+m = <span class="p">Member</span>(<span class="s">"민수"</span>, <span class="num">2</span>)
+<span class="p">print</span>(m)
+<span class="p">print</span>([m])
+<span class="p">print</span>(<span class="p">repr</span>(m))
+<span class="p">print</span>(m == <span class="p">Member</span>(<span class="s">"민수"</span>, <span class="num">2</span>), m == <span class="p">Member</span>(<span class="s">"민수"</span>, <span class="num">3</span>), m == <span class="s">"민수"</span>)</pre>
+<pre class="output">민수 (Lv.2)
+[Member(name='민수', level=2)]
+Member(name='민수', level=2)
+True False False</pre>
+  <p><code>print(m)</code>은 <code>__str__</code>을 쓰고, 리스트 안에 든 객체나 대화형 모드의 결과 표시는 <code>__repr__</code>을 씁니다. <code>__repr__</code>은 <code>Member(name='민수', level=2)</code>처럼 <b>코드처럼 읽히게</b> 쓰는 것이 관습입니다. <code>{self.name!r}</code>의 <code>!r</code>은 값을 <code>repr</code> 형태(문자열이면 따옴표 포함)로 넣으라는 뜻입니다. 둘 중 하나만 만든다면 <code>__repr__</code>을 만드세요. <code>__str__</code>이 없을 때는 <code>__repr__</code>이 대신 쓰입니다.</p>
+  <p><code>__eq__</code>에서 다른 종류의 값(문자열 등)을 만나면 <code>False</code>를 직접 돌려주는 대신 <code>NotImplemented</code>를 돌려주는 것이 관례입니다. 상대의 비교 메서드가 결과를 돌려주면 그 결과를 쓰고, 양쪽 모두 <code>NotImplemented</code>를 돌려주면 <code>==</code>는 객체 동일성을 확인합니다. 위의 문자열 비교 결과는 <code>False</code>입니다.</p>
+
+  <h3 id="oop-dc"><span class="num">4-2</span>dataclass: 값을 담는 클래스</h3>
+  <p>위처럼 <code>__init__</code>, <code>__repr__</code>, <code>__eq__</code>을 매번 쓰는 일은 지루하고 실수하기 쉽습니다. <code>@dataclass</code>(2장에서 본 데코레이터)를 붙이고 <b>속성 이름과 타입</b>만 적으면 세 가지를 만들어 줍니다.</p>
+<pre class="code"><span class="k">from</span> dataclasses <span class="k">import</span> dataclass, field
+
+@dataclass
+<span class="k">class</span> <span class="p">Member</span>:
+    name: str
+    level: int = <span class="num">1</span>
+    tags: list[str] = <span class="p">field</span>(default_factory=list)
+
+a = <span class="p">Member</span>(<span class="s">"민수"</span>)
+b = <span class="p">Member</span>(<span class="s">"민수"</span>)
+<span class="p">print</span>(a)
+<span class="p">print</span>(a == b)
+a.tags.<span class="p">append</span>(<span class="s">"운영진"</span>)
+<span class="p">print</span>(a.tags, b.tags)</pre>
+<pre class="output">Member(name='민수', level=1, tags=[])
+True
+['운영진'] []</pre>
+  <p><code>이름: 타입</code> 줄이 곧 속성 목록이고, <code>= 값</code>이 기본값입니다. 타입은 설명 역할이라 실제로 검사하지는 않습니다(7장). 리스트를 기본값으로 직접 쓰면 오류가 납니다. Python 3.11 이상은 해시할 수 없는 기본값을 거부하지만, 해시 가능한 가변 객체도 인스턴스끼리 공유될 수 있습니다. <code>field(default_factory=list)</code>를 쓰면 기본값이 필요한 인스턴스마다 새 리스트가 만들어집니다.</p>
+<pre class="code"><span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+
+@dataclass
+<span class="k">class</span> <span class="p">Member</span>:
+    name: str
+    tags: list[str] = []</pre>
+<pre class="output">ValueError: mutable default &lt;class 'list'&gt; for field tags is not allowed: use default_factory</pre>
+  <p><code>@dataclass(frozen=True)</code>는 필드의 재대입과 삭제를 막습니다. 필드에 담긴 리스트의 내용은 바꿀 수 있습니다. 기본 비교 설정(<code>eq=True</code>)에서 <code>frozen=True</code>를 쓰면 해시 메서드가 생성되며, 이 메서드가 사용하는 필드값도 해시 가능해야 객체를 집합에 넣거나 딕셔너리 키로 쓸 수 있습니다. 아래의 <code>A</code>처럼 <code>eq=True</code>, <code>frozen=False</code>인 기본 설정에서는 객체를 해시할 수 없습니다.</p>
+<pre class="code"><span class="k">from</span> dataclasses <span class="k">import</span> dataclass, replace
+
+@dataclass
+<span class="k">class</span> <span class="p">A</span>:
+    name: str
+
+@<span class="p">dataclass</span>(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="p">B</span>:
+    name: str
+
+<span class="k">try</span>:
+    {<span class="p">A</span>(<span class="s">"민수"</span>)}
+<span class="k">except</span> TypeError <span class="k">as</span> e:
+    <span class="p">print</span>(<span class="s">"A:"</span>, e)
+
+<span class="p">print</span>({<span class="p">B</span>(<span class="s">"민수"</span>), <span class="p">B</span>(<span class="s">"민수"</span>)})
+
+b = <span class="p">B</span>(<span class="s">"민수"</span>)
+<span class="k">try</span>:
+    b.name = <span class="s">"지수"</span>
+<span class="k">except</span> Exception <span class="k">as</span> e:
+    <span class="p">print</span>(<span class="p">type</span>(e).__name__, e)
+<span class="p">print</span>(<span class="p">replace</span>(b, name=<span class="s">"지수"</span>))</pre>
+<pre class="output">A: cannot use 'A' as a set element (unhashable type: 'A')
+{B(name='민수')}
+FrozenInstanceError cannot assign to field 'name'
+B(name='지수')</pre>
+  <div class="tip"><b>바꾼 사본은 replace로</b><code>frozen</code> 객체의 값을 바꾸려면 <code>dataclasses.replace(객체, 속성=새 값)</code>으로 일부만 바꾼 <b>새 객체</b>를 만듭니다. 원래 객체는 그대로 남습니다. 딕셔너리로 바꾸는 <code>asdict(객체)</code>도 JSON으로 저장할 때 자주 씁니다.</div>
+
+  <h3 id="oop-prop"><span class="num">4-3</span>property: 속성처럼 쓰는 함수</h3>
+  <p>다른 속성에서 계산할 수 있는 값은 따로 저장하지 않는 편이 안전합니다. 저장해 두면 원래 값이 바뀔 때 같이 고치는 것을 잊기 쉽기 때문입니다. <code>@property</code>를 붙인 메서드는 <b>괄호 없이 속성처럼</b> 읽을 수 있습니다.</p>
+<pre class="code"><span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+
+@dataclass
+<span class="k">class</span> <span class="p">Attendance</span>:
+    name: str
+    attended: int
+    total: int
+
+    @property
+    <span class="k">def</span> <span class="p">rate</span>(self):
+        <span class="k">if</span> self.total == <span class="num">0</span>:
+            <span class="k">return</span> <span class="num">0.0</span>
+        <span class="k">return</span> self.attended / self.total
+
+a = <span class="p">Attendance</span>(<span class="s">"민수"</span>, <span class="num">3</span>, <span class="num">4</span>)
+<span class="p">print</span>(a.rate)
+a.attended = <span class="num">4</span>
+<span class="p">print</span>(a.rate)
+a.rate = <span class="num">1.0</span></pre>
+<pre class="output">0.75
+1.0
+AttributeError: property 'rate' of 'Attendance' object has no setter</pre>
+  <p><code>rate</code>는 읽을 때마다 새로 계산하므로 <code>attended</code>가 바뀌면 같이 바뀝니다. 대입은 막혀 있어서(마지막 줄의 오류) 계산된 값이 실수로 덮어써지지 않습니다.</p>
+  <p>값을 넣을 때 검사하고 싶다면 <code>@이름.setter</code>를 더합니다. 중요한 점은 <b>처음부터 getter/setter를 쓰지 않아도 된다</b>는 것입니다. 지금은 평범한 속성으로 두었다가, 검사가 필요해진 때 <code>property</code>로 바꿔도 <code>m.level = 3</code> 같은 사용 코드는 하나도 바뀌지 않습니다. 실제 값은 <code>_level</code>처럼 밑줄로 시작하는 이름에 저장합니다. "클래스 바깥에서 직접 건드리지 말라"는 관습적인 표시입니다.</p>
+<pre class="code"><span class="k">class</span> <span class="p">Member</span>:
+    <span class="k">def</span> <span class="p">__init__</span>(self, name, level):
+        self.name = name
+        self.level = level             <span class="c"># 아래 setter가 호출된다</span>
+
+    @property
+    <span class="k">def</span> <span class="p">level</span>(self):
+        <span class="k">return</span> self._level
+
+    @level.setter
+    <span class="k">def</span> <span class="p">level</span>(self, value):
+        <span class="k">if</span> <span class="k">not</span> <span class="num">1</span> &lt;= value &lt;= <span class="num">4</span>:
+            <span class="k">raise</span> <span class="p">ValueError</span>(<span class="s">f"level은 1~4여야 합니다: {value}"</span>)
+        self._level = value
+
+m = <span class="p">Member</span>(<span class="s">"민수"</span>, <span class="num">2</span>)
+m.level = <span class="num">3</span>
+<span class="p">print</span>(m.level)
+m.level = <span class="num">7</span></pre>
+<pre class="output">3
+ValueError: level은 1~4여야 합니다: 7</pre>
+
+  <h3 id="oop-attr"><span class="num">4-4</span>클래스 속성과 인스턴스 속성</h3>
+  <p>클래스 안에 <code>def</code> 밖에서 직접 쓴 변수는 <b>클래스 속성</b>이고, 클래스 이름에 붙어 있어서 그 클래스로 만든 모든 객체가 <b>하나를 함께 봅니다</b>. <code>self.x = ...</code>로 만든 <b>인스턴스 속성</b>만 객체마다 따로 있습니다. 클래스 속성에 리스트를 두면 2장의 기본값 함정과 똑같은 일이 벌어집니다.</p>
+<pre class="code"><span class="k">class</span> <span class="p">Group</span>:
+    members = []                 <span class="c"># 클래스 속성: 모든 Group이 공유</span>
+
+    <span class="k">def</span> <span class="p">__init__</span>(self, title):
+        self.title = title
+
+    <span class="k">def</span> <span class="p">add</span>(self, name):
+        self.members.<span class="p">append</span>(name)
+
+a = <span class="p">Group</span>(<span class="s">"알고리즘"</span>)
+b = <span class="p">Group</span>(<span class="s">"웹"</span>)
+a.<span class="p">add</span>(<span class="s">"민수"</span>)
+b.<span class="p">add</span>(<span class="s">"지수"</span>)
+<span class="p">print</span>(a.members)
+<span class="p">print</span>(b.members)
+<span class="p">print</span>(a.members <span class="k">is</span> Group.members)</pre>
+<pre class="output">['민수', '지수']
+['민수', '지수']
+True</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 460 160" width="460" role="img" aria-label="왼쪽은 클래스 속성에 둔 리스트: 객체 a와 b가 하나뿐인 리스트 [민수, 지수]를 함께 가리킨다. 오른쪽은 __init__에서 만든 인스턴스 속성: a는 [민수], b는 [지수]라는 자기만의 리스트를 가진다">
+      <defs><marker id="python-intermediate-d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="30" y="34" width="60" height="26" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="140" y="34" width="60" height="26" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <path d="M62 62L92 90" marker-end="url(#python-intermediate-d)"/>
+        <path d="M168 62L138 90" marker-end="url(#python-intermediate-d)"/>
+        <rect x="260" y="34" width="60" height="26" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="370" y="34" width="60" height="26" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="250" y="92" width="80" height="34" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="360" y="92" width="80" height="34" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <path d="M290 62L290 90" marker-end="url(#python-intermediate-d)"/>
+        <path d="M400 62L400 90" marker-end="url(#python-intermediate-d)"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="40" y="92" width="150" height="34" rx="5" fill="currentColor" fill-opacity=".16"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">
+        <text x="60" y="52">a</text>
+        <text x="170" y="52">b</text>
+        <text x="290" y="52">a</text>
+        <text x="400" y="52">b</text>
+        <text x="290" y="114">['민수']</text>
+        <text x="400" y="114">['지수']</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle">
+        <text x="115" y="18" opacity="0.75">잘못: 클래스에 둔 리스트</text>
+        <text x="115" y="150" opacity="0.75">하나뿐인 리스트를 함께 씀</text>
+        <text x="345" y="18" opacity="0.75">올바름: 객체마다 따로</text>
+        <text x="345" y="150" opacity="0.75">각자 자기 리스트를 가짐</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" style="color:var(--accent-text)">
+        <text x="115" y="114">['민수', '지수']</text>
+      </g>
+    </svg>
+    <figcaption>왼쪽은 클래스 속성(리스트가 하나뿐), 오른쪽은 <code>__init__</code>에서 <code>self.members = []</code>로 만든 인스턴스 속성(객체마다 하나씩)입니다.</figcaption>
+  </figure>
+  <p>고치려면 리스트를 <code>__init__</code> 안에서 <code>self.members = []</code>로 만듭니다. 클래스 속성은 <code>MAX_LEVEL = 4</code>처럼 <b>모두가 같은 값을 읽는 상수</b>에 쓰세요.</p>
+  <p>숫자도 비슷한 사고가 납니다. <code>self.count += 1</code>은 클래스의 <code>count</code>를 읽어 1을 더한 뒤 그 결과를 <b>객체 자신에게 새 속성으로</b> 저장하므로 클래스의 값은 그대로이고, 객체마다 따로 세게 됩니다. 클래스 전체의 합계를 세려면 <code>Visit.count += 1</code>처럼 클래스 이름으로 써야 합니다.</p>
+
+  <h3 id="oop-inherit"><span class="num">4-5</span>상속과 합성</h3>
+  <p><b>상속</b>은 기존 클래스를 이어받아 일부만 바꾸는 방법입니다. 자식 클래스의 <code>__init__</code>에서는 <code>super().__init__(...)</code>으로 부모의 초기화를 먼저 불러 줍니다. 부모와 같은 이름의 메서드를 자식이 다시 정의하면(<b>오버라이드</b>) 자식 객체에서는 자식 것이 쓰입니다.</p>
+<pre class="code"><span class="k">class</span> <span class="p">Member</span>:
+    <span class="k">def</span> <span class="p">__init__</span>(self, name):
+        self.name = name
+
+    <span class="k">def</span> <span class="p">role</span>(self):
+        <span class="k">return</span> <span class="s">"회원"</span>
+
+    <span class="k">def</span> <span class="p">intro</span>(self):
+        <span class="k">return</span> <span class="s">f"{self.name} ({self.role()})"</span>
+
+<span class="k">class</span> <span class="p">Officer</span>(Member):
+    <span class="k">def</span> <span class="p">__init__</span>(self, name, post):
+        <span class="p">super</span>().<span class="p">__init__</span>(name)
+        self.post = post
+
+    <span class="k">def</span> <span class="p">role</span>(self):
+        <span class="k">return</span> <span class="s">f"운영진-{self.post}"</span>
+
+people = [<span class="p">Member</span>(<span class="s">"민수"</span>), <span class="p">Officer</span>(<span class="s">"지수"</span>, <span class="s">"총무"</span>)]
+<span class="k">for</span> p <span class="k">in</span> people:
+    <span class="p">print</span>(p.<span class="p">intro</span>())
+<span class="p">print</span>(<span class="p">isinstance</span>(people[<span class="num">1</span>], Member), <span class="p">isinstance</span>(people[<span class="num">0</span>], Officer))</pre>
+<pre class="output">민수 (회원)
+지수 (운영진-총무)
+True False</pre>
+  <p><code>intro</code>는 부모에만 있는데도 <code>Officer</code> 객체에서는 <code>self.role()</code>이 자식 것으로 연결되었습니다. <code>isinstance(객체, 클래스)</code>는 "그 클래스이거나 자손인가"를 알려 줍니다.</p>
+  <p><b>합성</b>은 상속 대신, 다른 객체를 <b>속성으로 들고 있는</b> 방법입니다. 스터디가 회원들을 가지고 있는 관계가 그렇습니다.</p>
+<pre class="code"><span class="k">class</span> <span class="p">Member</span>:
+    <span class="k">def</span> <span class="p">__init__</span>(self, name):
+        self.name = name
+
+<span class="k">class</span> <span class="p">Study</span>:
+    <span class="k">def</span> <span class="p">__init__</span>(self, title, members):
+        self.title = title
+        self.members = members
+
+    <span class="k">def</span> <span class="p">roster</span>(self):
+        <span class="k">return</span> <span class="s">", "</span>.<span class="p">join</span>(m.name <span class="k">for</span> m <span class="k">in</span> self.members)
+
+study = <span class="p">Study</span>(<span class="s">"알고리즘"</span>, [<span class="p">Member</span>(<span class="s">"민수"</span>), <span class="p">Member</span>(<span class="s">"지수"</span>)])
+<span class="p">print</span>(study.<span class="p">roster</span>())</pre>
+<pre class="output">민수, 지수</pre>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>질문</th><th>답이 "예"면</th><th>예</th></tr>
+    <tr><td>A는 B의 <b>한 종류</b>인가? (A를 B 자리에 써도 말이 되는가)</td><td>상속</td><td>운영진은 회원의 한 종류</td></tr>
+    <tr><td>A가 B를 <b>가지고 있는가</b>?</td><td>합성</td><td>스터디는 회원들을 가지고 있음</td></tr>
+  </table></div>
+  <div class="warn"><b>코드를 재사용하려고 상속하지 마세요</b><code>class Study(list)</code>처럼 편해서 상속하면 <code>list</code>의 모든 메서드가 그대로 노출되어, 의도하지 않은 사용(<code>study.sort()</code>, <code>study.pop()</code>)이 생깁니다. 상속 단계가 깊어질수록 어느 메서드가 어디서 오는지 찾기도 어렵습니다. 헷갈리면 합성부터 시도하세요.</div>
+  <div class="tip"><b>4장 미니 과제</b><code>@dataclass</code>로 <code>Event</code>(제목 <code>title</code>, 정원 <code>capacity</code>, 신청자 이름 리스트 <code>attendees</code>)를 만드세요. <code>@property</code> <code>is_full</code>(정원이 찼는지)과 신청자를 추가하는 메서드 <code>join(name)</code>을 만들고, 정원이 찼을 때 <code>join</code>은 5장에서 배울 예외를 일으키도록 계획해 보세요. (예외는 5장에서 이어서 구현합니다.)</div>
+
+  <label class="done-check"><input type="checkbox" data-done="oop"> 4장 완료!</label>
+</section>
+
+<!-- =============================== 5. 예외와 자원 관리 =============================== -->
+<section class="part" id="exc" data-part="exc">
+  <h2>5. 예외와 자원 관리</h2>
+  <p class="lead">기초에서는 <code>try/except</code>로 오류를 잡는 법을 배웠습니다. 이 장에서는 예외가 어떤 계층으로 이루어져 있는지, 직접 예외를 일으키는 법, <code>try</code> 블록의 전체 순서, <code>with</code>로 자원을 정리하는 법을 배우고, 오류를 삼켜서 생기는 사고를 막는 원칙을 정리합니다.</p>
+
+  <h3 id="exc-tree"><span class="num">5-1</span>예외는 계층이다</h3>
+  <p>파이썬의 예외는 모두 클래스이고, <b>상속 관계</b>로 연결되어 있습니다. <code>except 부모예외</code>는 그 부모의 자식 예외도 함께 잡습니다. 어떤 예외가 어디에 속하는지 직접 확인해 봅시다.</p>
+<pre class="code"><span class="k">for</span> cls <span class="k">in</span> (KeyError, FileNotFoundError, ZeroDivisionError):
+    chain = [c.__name__ <span class="k">for</span> c <span class="k">in</span> cls.__mro__]
+    <span class="p">print</span>(<span class="s">" -&gt; "</span>.<span class="p">join</span>(chain))</pre>
+<pre class="output">KeyError -&gt; LookupError -&gt; Exception -&gt; BaseException -&gt; object
+FileNotFoundError -&gt; OSError -&gt; Exception -&gt; BaseException -&gt; object
+ZeroDivisionError -&gt; ArithmeticError -&gt; Exception -&gt; BaseException -&gt; object</pre>
+  <p><code>__mro__</code>는 "이 클래스에서 시작해 부모 쪽으로 올라가는 순서"입니다. 대부분의 예외는 <code>Exception</code> 아래에 있고, <code>KeyError</code>와 <code>IndexError</code>는 둘 다 <code>LookupError</code>의 자식입니다. 그림은 이 포함 관계를 상자로 나타낸 것입니다. <code>except LookupError</code>는 안쪽 상자를 모두 잡습니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 244" width="460" role="img" aria-label="예외의 포함 관계. BaseException 안에 Exception이 있고, Exception 안에 ValueError, LookupError, OSError가 있다. LookupError 안에는 KeyError와 IndexError, OSError 안에는 FileNotFoundError가 있다. KeyboardInterrupt는 BaseException 안이지만 Exception 밖에 있다">
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="4" width="452" height="236" rx="5" stroke-dasharray="5 4"/>
+        <rect x="14" y="32" width="432" height="148" rx="5" stroke-dasharray="5 4"/>
+        <rect x="24" y="62" width="95" height="34" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="141" y="90" width="130" height="30" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="141" y="128" width="130" height="30" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="290" y="60" width="150" height="112" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="293" y="90" width="144" height="30" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="14" y="194" width="150" height="30" rx="5" fill="currentColor" fill-opacity=".07"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="131" y="60" width="150" height="112" rx="5" fill="currentColor" fill-opacity=".16"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">
+        <text x="14" y="22" text-anchor="start" opacity="0.75">BaseException</text>
+        <text x="24" y="50" text-anchor="start" opacity="0.75">Exception</text>
+        <text x="71" y="84">ValueError</text>
+        <text x="206" y="110">KeyError</text>
+        <text x="206" y="148">IndexError</text>
+        <text x="365" y="78">OSError</text>
+        <text x="365" y="110">FileNotFoundError</text>
+        <text x="89" y="214">KeyboardInterrupt</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle">
+        <text x="176" y="214" text-anchor="start" opacity="0.75">Ctrl+C, except Exception으로 안 잡힘</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" style="color:var(--accent-text)">
+        <text x="206" y="78">LookupError</text>
+      </g>
+    </svg>
+    <figcaption>안쪽 상자는 바깥 상자의 한 종류입니다. <code>except ValueError</code>는 <code>ValueError</code>와 그 하위 예외를 잡습니다. <code>except Exception</code>은 <code>Exception</code>과 그 하위 예외를 잡습니다. <code>KeyboardInterrupt</code>는 <code>Exception</code> 밖에 있습니다.</figcaption>
+  </figure>
+<pre class="code"><span class="k">for</span> data, key <span class="k">in</span> [({<span class="s">"a"</span>: <span class="num">1</span>}, <span class="s">"b"</span>), ([<span class="num">1</span>, <span class="num">2</span>], <span class="num">5</span>)]:
+    <span class="k">try</span>:
+        data[key]
+    <span class="k">except</span> LookupError <span class="k">as</span> e:
+        <span class="p">print</span>(<span class="p">type</span>(e).__name__, e)</pre>
+<pre class="output">KeyError 'b'
+IndexError list index out of range</pre>
+  <p><code>except</code> 절은 <b>위에서부터 차례로</b> 검사해서 처음 맞는 것 하나만 실행합니다. 그래서 구체적인 예외를 먼저, 넓은 예외를 나중에 씁니다. 거꾸로 쓰면(<code>except Exception</code>을 <code>except ValueError</code>보다 먼저 쓰면) 넓은 쪽이 다 가져가서 구체적인 절은 영영 실행되지 않지만, 에러도 나지 않습니다.</p>
+
+  <h3 id="exc-raise"><span class="num">5-2</span>직접 예외를 일으키기</h3>
+  <p>함수가 받은 값이 잘못되었을 때는 조용히 넘어가지 말고 <code>raise</code>로 예외를 일으킵니다. 문제가 생긴 곳에서 가장 가까운 지점에서 일으켜야 원인을 찾기 쉽습니다. 메시지에는 <b>어떤 값이 왜 잘못되었는지</b>를 넣으세요.</p>
+  <p>내장 예외(<code>ValueError</code>, <code>TypeError</code> 등)로 충분하면 그것을 쓰고, 호출하는 쪽이 <b>이 프로그램의 오류만 골라서 잡고 싶다면</b> <code>Exception</code>을 상속한 자기 예외 클래스를 만듭니다. 클래스 본문은 보통 설명 한 줄이면 됩니다.</p>
+<pre class="code"><span class="k">class</span> <span class="p">AttendanceError</span>(Exception):
+    <span class="s">"""출석 기록이 잘못되었을 때."""</span>
+
+<span class="k">def</span> <span class="p">parse_status</span>(text):
+    <span class="k">if</span> text <span class="k">not</span> <span class="k">in</span> (<span class="s">"출석"</span>, <span class="s">"지각"</span>, <span class="s">"결석"</span>):
+        <span class="k">raise</span> <span class="p">AttendanceError</span>(<span class="s">f"알 수 없는 상태: {text!r}"</span>)
+    <span class="k">return</span> text
+
+<span class="p">print</span>(<span class="p">parse_status</span>(<span class="s">"출석"</span>))
+<span class="k">try</span>:
+    <span class="p">parse_status</span>(<span class="s">"조퇴"</span>)
+<span class="k">except</span> AttendanceError <span class="k">as</span> e:
+    <span class="p">print</span>(<span class="s">"잡음:"</span>, e)</pre>
+<pre class="output">출석
+잡음: 알 수 없는 상태: '조퇴'</pre>
+  <p>낮은 수준의 오류(<code>ValueError</code>)를 프로그램의 말(<code>AttendanceError</code>)로 바꿔 던질 때는 <code>raise 새예외 from 원래예외</code>를 씁니다. 원인이 <code>__cause__</code>에 남아서 오류 메시지에도 "위 예외가 원인이다"라고 함께 표시됩니다. <code>except</code> 안에서 아무것도 붙이지 않은 <code>raise</code>는 지금 처리 중인 예외를 <b>그대로 다시</b> 던집니다. 기록만 남기고 위로 넘길 때 씁니다.</p>
+<pre class="code"><span class="k">class</span> <span class="p">AttendanceError</span>(Exception):
+    <span class="k">pass</span>
+
+<span class="k">def</span> <span class="p">read_hours</span>(text):
+    <span class="k">try</span>:
+        <span class="k">return</span> <span class="p">int</span>(text)
+    <span class="k">except</span> ValueError <span class="k">as</span> e:
+        <span class="k">raise</span> <span class="p">AttendanceError</span>(<span class="s">f"시간이 숫자가 아닙니다: {text!r}"</span>) <span class="k">from</span> e
+
+<span class="k">try</span>:
+    <span class="p">read_hours</span>(<span class="s">"세 시간"</span>)
+<span class="k">except</span> AttendanceError <span class="k">as</span> e:
+    <span class="p">print</span>(e)
+    <span class="p">print</span>(<span class="p">type</span>(e.__cause__).__name__)</pre>
+<pre class="output">시간이 숫자가 아닙니다: '세 시간'
+ValueError</pre>
+
+  <h3 id="exc-order"><span class="num">5-3</span>try / except / else / finally의 순서</h3>
+  <p><code>try</code>에는 <code>except</code> 말고도 두 절이 더 붙을 수 있습니다. <code>else</code>는 <b>오류가 없었을 때만</b>, <code>finally</code>는 <b>무슨 일이 있어도 마지막에</b> 실행됩니다. 아래 함수는 <code>return</code>이 여러 곳에 있는데도 <code>finally</code>가 항상 실행되는 것을 보여 줍니다.</p>
+<pre class="code"><span class="k">def</span> <span class="p">check</span>(value):
+    <span class="k">try</span>:
+        n = <span class="p">int</span>(value)
+        <span class="p">print</span>(<span class="s">"  try: 변환 성공"</span>)
+    <span class="k">except</span> ValueError:
+        <span class="p">print</span>(<span class="s">"  except: 변환 실패"</span>)
+        <span class="k">return</span> <span class="s">"오류"</span>
+    <span class="k">else</span>:
+        <span class="p">print</span>(<span class="s">"  else: 오류가 없을 때만"</span>)
+        <span class="k">return</span> n
+    <span class="k">finally</span>:
+        <span class="p">print</span>(<span class="s">"  finally: 항상"</span>)
+
+<span class="k">for</span> v <span class="k">in</span> [<span class="s">"3"</span>, <span class="s">"x"</span>]:
+    <span class="p">print</span>(v, <span class="s">"-&gt;"</span>, <span class="p">check</span>(v))</pre>
+<pre class="output">  try: 변환 성공
+  else: 오류가 없을 때만
+  finally: 항상
+3 -&gt; 3
+  except: 변환 실패
+  finally: 항상
+x -&gt; 오류</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 460 190" width="460" role="img" aria-label="try 블록을 실행한다. 오류가 나면 맞는 except로 가고, 오류가 없으면 else로 가고, 처리하지 못한 오류가 있으면 그대로 위로 전달된다. 세 경우 모두 마지막에 finally를 거친다">
+      <defs><marker id="python-intermediate-f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="10" y="78" width="70" height="36" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="150" y="12" width="130" height="46" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="150" y="72" width="130" height="46" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="150" y="132" width="130" height="46" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <path d="M80 90L148 40" marker-end="url(#python-intermediate-f)"/>
+        <path d="M80 96L148 96" marker-end="url(#python-intermediate-f)"/>
+        <path d="M80 104L148 152" marker-end="url(#python-intermediate-f)"/>
+        <path d="M282 38L328 84" marker-end="url(#python-intermediate-f)"/>
+        <path d="M282 96L328 96" marker-end="url(#python-intermediate-f)"/>
+        <path d="M282 156L328 106" marker-end="url(#python-intermediate-f)"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="330" y="72" width="120" height="46" rx="5" fill="currentColor" fill-opacity=".16"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">
+        <text x="45" y="101">try</text>
+        <text x="215" y="31">except</text>
+        <text x="215" y="91">else</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle">
+        <text x="215" y="49">오류가 났을 때</text>
+        <text x="215" y="109">오류가 없었을 때</text>
+        <text x="215" y="151">처리 못한 오류</text>
+        <text x="215" y="169" opacity="0.75">위로 전달됨</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" style="color:var(--accent-text)">
+        <text x="390" y="91">finally</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" style="color:var(--accent-text)">
+        <text x="390" y="109">무슨 일이든</text>
+      </g>
+    </svg>
+    <figcaption><code>try</code> 다음에 어디로 가든 마지막에는 <code>finally</code>를 지납니다. 처리하지 못한 예외도 <code>finally</code>를 실행한 뒤에야 위로 전달됩니다.</figcaption>
+  </figure>
+  <p><code>else</code>는 왜 있을까요? <code>try</code> 안에 코드를 많이 넣으면 <b>예상하지 못한 줄의 오류까지 의도치 않게 잡힙니다.</b> 오류가 날 수 있는 줄만 <code>try</code>에 두고, 성공한 뒤에 할 일은 <code>else</code>에 두면 잡을 범위가 좁아집니다. <code>finally</code>는 파일 닫기, 임시 파일 지우기, 연결 끊기처럼 <b>성공 여부와 상관없는 마무리</b>에 씁니다. (다음 절의 <code>with</code>가 이 일을 더 간단하게 해 줍니다.)</p>
+  <div class="warn"><b>finally 안에서 return하지 마세요</b><code>finally</code> 안의 <code>return</code>은 진행 중이던 예외를 조용히 지워 버립니다. 마무리 코드에서는 <code>return</code>, <code>break</code>를 쓰지 않는 것이 안전합니다.</div>
+
+  <h3 id="exc-with"><span class="num">5-4</span>with와 컨텍스트 매니저</h3>
+  <p>기초에서 <code>with open(...) as f:</code>를 배웠습니다. <code>with</code>는 블록이 끝나면 <b>오류가 났더라도</b> 자원을 정리해 줍니다. 파일을 닫는 것이 대표적입니다. 아래는 블록 안에서 일부러 예외를 일으켜도 파일이 닫히고, 그 전에 쓴 내용은 저장되는 것을 확인합니다. (연습 파일은 임시 폴더에 만들었다가 지웁니다.)</p>
+<pre class="code"><span class="k">import</span> tempfile
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">with</span> tempfile.<span class="p">TemporaryDirectory</span>() <span class="k">as</span> tmp:
+    path = <span class="p">Path</span>(tmp) / <span class="s">"log.txt"</span>
+    <span class="k">try</span>:
+        <span class="k">with</span> <span class="p">open</span>(path, <span class="s">"w"</span>, encoding=<span class="s">"utf-8"</span>) <span class="k">as</span> f:
+            f.<span class="p">write</span>(<span class="s">"첫 줄\n"</span>)
+            <span class="k">raise</span> <span class="p">RuntimeError</span>(<span class="s">"쓰다가 문제 발생"</span>)
+    <span class="k">except</span> RuntimeError <span class="k">as</span> e:
+        <span class="p">print</span>(<span class="s">"오류:"</span>, e)
+    <span class="p">print</span>(<span class="s">"닫혔나요?"</span>, f.closed)
+    <span class="p">print</span>(path.<span class="p">read_text</span>(encoding=<span class="s">"utf-8"</span>).<span class="p">strip</span>())</pre>
+<pre class="output">오류: 쓰다가 문제 발생
+닫혔나요? True
+첫 줄</pre>
+  <p><code>with 대상 as 이름:</code>의 <b>대상</b>이 <b>컨텍스트 매니저</b>입니다. 들어갈 때 준비하고 나올 때 정리하는 약속(<code>__enter__</code>, <code>__exit__</code>)을 지킨 객체라면 무엇이든 <code>with</code>에 쓸 수 있습니다. 직접 만들 때는 <code>contextlib.contextmanager</code>로 함수 하나면 됩니다. <code>yield</code>를 기준으로 앞은 들어갈 때, 뒤는 나올 때 실행됩니다. (<code>yield</code>는 6장에서 자세히 봅니다.)</p>
+<pre class="code"><span class="k">from</span> contextlib <span class="k">import</span> contextmanager
+
+@contextmanager
+<span class="k">def</span> <span class="p">step</span>(title):
+    <span class="p">print</span>(<span class="s">f"[시작] {title}"</span>)
+    <span class="k">try</span>:
+        <span class="k">yield</span>
+    <span class="k">finally</span>:
+        <span class="p">print</span>(<span class="s">f"[끝] {title}"</span>)
+
+<span class="k">with</span> <span class="p">step</span>(<span class="s">"출석 집계"</span>):
+    <span class="p">print</span>(<span class="s">"집계하는 중"</span>)
+
+<span class="k">try</span>:
+    <span class="k">with</span> <span class="p">step</span>(<span class="s">"저장"</span>):
+        <span class="k">raise</span> <span class="p">ValueError</span>(<span class="s">"디스크가 가득 찼음"</span>)
+<span class="k">except</span> ValueError <span class="k">as</span> e:
+    <span class="p">print</span>(<span class="s">"오류:"</span>, e)</pre>
+<pre class="output">[시작] 출석 집계
+집계하는 중
+[끝] 출석 집계
+[시작] 저장
+[끝] 저장
+오류: 디스크가 가득 찼음</pre>
+
+  <h3 id="exc-swallow"><span class="num">5-5</span>오류를 삼키지 않기</h3>
+  <p>프로그램이 "멈추지 않게" 하려고 모든 예외를 잡고 넘기는 코드를 자주 봅니다. 이 습관이 가장 찾기 어려운 버그를 만듭니다. 아래 합계 함수는 <code>"hous"</code>라는 오타가 있는데도 에러 없이 끝나고, 답은 조용히 틀립니다.</p>
+<pre class="code"><span class="k">def</span> <span class="p">total_hours</span>(rows):
+    total = <span class="num">0</span>
+    <span class="k">for</span> row <span class="k">in</span> rows:
+        <span class="k">try</span>:
+            total += <span class="p">int</span>(row[<span class="s">"hous"</span>])      <span class="c"># 오타: hours</span>
+        <span class="k">except</span> Exception:
+            <span class="k">pass</span>
+    <span class="k">return</span> total
+
+<span class="p">print</span>(<span class="p">total_hours</span>([{<span class="s">"hours"</span>: <span class="s">"3"</span>}, {<span class="s">"hours"</span>: <span class="s">"2"</span>}]))</pre>
+<pre class="output">0</pre>
+  <p>원래 기대한 합계는 5인데 0이 나왔고, 어디에도 오류 표시가 없습니다. <code>except Exception: pass</code>가 <code>KeyError</code>를 포함한 모든 오류를 삼켰기 때문입니다. 원칙은 네 가지입니다.</p>
+  <ol>
+    <li><b>예상한 예외만 잡습니다.</b> 여기서는 숫자가 아닌 값에서 나는 <code>ValueError</code>뿐입니다. 오타로 인한 <code>KeyError</code>는 프로그램의 버그이니 터지는 것이 낫습니다.</li>
+    <li><b>잡았으면 의미 있는 일을 합니다.</b> 기본값을 쓰거나, 다시 시도하거나, 기록을 남기거나, 다시 던집니다. <code>pass</code>만 쓰지 않습니다.</li>
+    <li><b>try 안에는 오류가 날 줄만</b> 둡니다.</li>
+    <li><code>except:</code>(이름 없음)는 쓰지 않습니다. <code>Ctrl+C</code>를 뜻하는 <code>KeyboardInterrupt</code>까지 잡아서 프로그램을 멈출 수 없게 만듭니다.</li>
+  </ol>
+<pre class="code"><span class="k">import</span> logging
+
+logging.<span class="p">basicConfig</span>(format=<span class="s">"%(levelname)s: %(message)s"</span>)
+
+<span class="k">def</span> <span class="p">total_hours</span>(rows):
+    total = <span class="num">0</span>
+    <span class="k">for</span> i, row <span class="k">in</span> <span class="p">enumerate</span>(rows, <span class="num">1</span>):
+        <span class="k">try</span>:
+            total += <span class="p">int</span>(row[<span class="s">"hours"</span>])
+        <span class="k">except</span> ValueError:
+            logging.<span class="p">warning</span>(<span class="s">"%d번째 줄을 건너뜁니다: %r"</span>, i, row[<span class="s">"hours"</span>])
+    <span class="k">return</span> total
+
+<span class="p">print</span>(<span class="p">total_hours</span>([{<span class="s">"hours"</span>: <span class="s">"3"</span>}, {<span class="s">"hours"</span>: <span class="s">"?"</span>}, {<span class="s">"hours"</span>: <span class="s">"2"</span>}]))</pre>
+<pre class="output">WARNING: 2번째 줄을 건너뜁니다: '?'
+5</pre>
+  <p><code>logging</code>은 화면 출력(<code>print</code>)과 달리 중요도(<code>warning</code>, <code>error</code> 등)를 붙여 기록하는 표준 도구입니다. 건너뛴 줄이 있다는 사실이 남았고, 오타(<code>row["hour"]</code>)가 있었다면 이제는 <code>KeyError</code>로 바로 드러납니다.</p>
+  <div class="tip"><b>5장 미니 과제</b>4장의 <code>Event</code>를 이어서 만드세요. 정원이 찼을 때 <code>join(name)</code>이 직접 만든 <code>EventFullError</code>를 일으키게 하고, 이미 신청한 이름이면 <code>ValueError</code>를 일으키게 합니다. 호출하는 쪽에서는 <code>EventFullError</code>일 때만 "마감되었습니다"를 출력하고, 그 밖의 오류는 잡지 않아야 합니다.</div>
+
+  <label class="done-check"><input type="checkbox" data-done="exc"> 5장 완료!</label>
+</section>
+
+<!-- =============================== 6. 이터레이터와 제너레이터 =============================== -->
+<section class="part" id="iter" data-part="iter">
+  <h2>6. 이터레이터와 제너레이터</h2>
+  <p class="lead"><code>for</code> 반복문은 리스트뿐 아니라 파일, 딕셔너리, <code>range</code>에도 똑같이 동작합니다. 그 비결인 "반복 규약"과, 값을 필요할 때 하나씩 만들어 내는 제너레이터를 배웁니다. 큰 데이터를 한꺼번에 올리지 않고 흘려 보내며 처리하는 법이 이 장의 핵심입니다.</p>
+
+  <h3 id="itr-proto"><span class="num">6-1</span>반복 규약: iter와 next</h3>
+  <p><code>for x in 무엇:</code>이 하는 일은 사실 두 단계입니다. 먼저 <code>iter(무엇)</code>으로 <b>이터레이터</b>(iterator, 현재 위치를 기억하는 일꾼)를 얻고, 그다음 <code>next(이터레이터)</code>를 되풀이해서 부르다가 <code>StopIteration</code>이 나오면 멈춥니다. 직접 해 봅시다.</p>
+<pre class="code">scores = [<span class="num">3</span>, <span class="num">0</span>, <span class="num">5</span>]
+it = <span class="p">iter</span>(scores)
+<span class="p">print</span>(<span class="p">type</span>(it).__name__)
+<span class="p">print</span>(<span class="p">next</span>(it))
+<span class="p">print</span>(<span class="p">next</span>(it))
+<span class="p">print</span>(<span class="p">next</span>(it))
+<span class="p">print</span>(<span class="p">next</span>(it))</pre>
+<pre class="output">list_iterator
+3
+0
+5
+StopIteration</pre>
+  <p><b>이터러블</b>(iterable)은 <code>iter()</code>에 넣을 수 있는 것(리스트, 문자열, 딕셔너리, 파일, <code>range</code> 등)이고, <b>이터레이터</b>는 <code>next()</code>로 값을 하나씩 꺼내는 일꾼입니다. 이터레이터는 지나간 값으로 되돌아가지 못하고 <b>한 번만 훑을 수 있습니다.</b> 이 점은 6-5절의 함정으로 이어집니다.</p>
+  <p>내가 만든 클래스도 <code>__iter__</code>(자기 자신을 돌려줌)와 <code>__next__</code>(다음 값을 돌려주고, 끝이면 <code>StopIteration</code>을 일으킴)를 만들면 <code>for</code>에 쓸 수 있습니다. 다만 직접 쓸 일은 드물고, 다음 절의 <code>yield</code>가 훨씬 쉽습니다.</p>
+
+  <h3 id="itr-yield"><span class="num">6-2</span>yield: 멈췄다가 이어서 달리는 함수</h3>
+  <p>함수 안에 <code>return</code> 대신 <code>yield</code>를 쓰면 <b>제너레이터 함수</b>가 됩니다. 이 함수를 부르면 본문이 실행되지 않고 <b>제너레이터 객체</b>(이터레이터의 한 종류)만 돌아옵니다. <code>next</code>가 불릴 때마다 <code>yield</code>를 만날 때까지 실행하고, 값을 내보낸 뒤 <b>그 자리에서 멈춰 상태(변수 값)를 기억</b>합니다. 실행 순서를 <code>print</code>로 확인해 보세요.</p>
+<pre class="code"><span class="k">def</span> <span class="p">countdown</span>(n):
+    <span class="p">print</span>(<span class="s">"시작"</span>)
+    <span class="k">while</span> n &gt; <span class="num">0</span>:
+        <span class="k">yield</span> n
+        <span class="p">print</span>(<span class="s">"  재개"</span>)
+        n -= <span class="num">1</span>
+    <span class="p">print</span>(<span class="s">"끝"</span>)
+
+gen = <span class="p">countdown</span>(<span class="num">3</span>)
+<span class="p">print</span>(<span class="s">"만들었음"</span>)
+<span class="p">print</span>(<span class="p">next</span>(gen))
+<span class="p">print</span>(<span class="p">next</span>(gen))
+<span class="k">for</span> x <span class="k">in</span> gen:
+    <span class="p">print</span>(<span class="s">"for:"</span>, x)</pre>
+<pre class="output">만들었음
+시작
+3
+  재개
+2
+  재개
+for: 1
+  재개
+끝</pre>
+  <p><code>countdown(3)</code>을 부른 줄에서는 아무것도 출력되지 않았고, 첫 <code>next</code>에서야 "시작"이 나왔습니다. 값이 다 떨어지면 함수 끝에서 자동으로 <code>StopIteration</code>이 일어나 <code>for</code>가 깔끔하게 끝납니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 232" width="460" role="img" aria-label="제너레이터를 next로 세 번 부르는 과정. 호출하는 쪽이 next(gen)을 부르면 제너레이터는 yield 3에서 멈추며 3을 돌려준다. 다시 부르면 멈춘 자리에서 재개해 yield 2에서 멈추고 2를 돌려준다. 세 번째는 1을 돌려준다">
+      <defs><marker id="python-intermediate-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="10" y="36" width="140" height="32" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <path d="M152 44L248 44" marker-end="url(#python-intermediate-g)"/>
+        <path d="M248 60L152 60" stroke-dasharray="5 4" marker-end="url(#python-intermediate-g)"/>
+        <rect x="10" y="102" width="140" height="32" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="250" y="96" width="200" height="46" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <path d="M152 110L248 110" marker-end="url(#python-intermediate-g)"/>
+        <path d="M248 126L152 126" stroke-dasharray="5 4" marker-end="url(#python-intermediate-g)"/>
+        <rect x="10" y="168" width="140" height="32" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="250" y="162" width="200" height="46" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <path d="M152 176L248 176" marker-end="url(#python-intermediate-g)"/>
+        <path d="M248 192L152 192" stroke-dasharray="5 4" marker-end="url(#python-intermediate-g)"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="250" y="30" width="200" height="46" rx="5" fill="currentColor" fill-opacity=".16"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">
+        <text x="80" y="57">next(gen) → 3</text>
+        <text x="80" y="123">next(gen) → 2</text>
+        <text x="80" y="189">next(gen) → 1</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle">
+        <text x="75" y="18" opacity="0.75">호출하는 쪽</text>
+        <text x="350" y="18" opacity="0.75">countdown 제너레이터</text>
+        <text x="350" y="66" opacity="0.75">n = 3 을 기억</text>
+        <text x="350" y="114">yield 2 에서 멈춤</text>
+        <text x="350" y="132" opacity="0.75">n = 2 를 기억</text>
+        <text x="350" y="180">yield 1 에서 멈춤</text>
+        <text x="350" y="198" opacity="0.75">n = 1 을 기억</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" style="color:var(--accent-text)">
+        <text x="350" y="48">yield 3 에서 멈춤</text>
+      </g>
+    </svg>
+    <figcaption>실선 화살표는 <code>next(gen)</code> 호출, 점선 화살표는 <code>yield</code>가 값을 돌려주는 것입니다. 제너레이터는 매번 멈춘 자리에서 이어 달립니다.</figcaption>
+  </figure>
+  <div class="tip"><b>return과 yield의 차이</b><code>return</code>은 함수를 끝내고 값을 돌려줍니다. <code>yield</code>는 값을 돌려주고 <b>멈출 뿐</b>이라서 다음에 이어서 달릴 수 있습니다. 모든 결과를 담은 리스트를 만들어 돌려주는 함수는, 대부분 <code>yield</code>로 하나씩 내보내도록 바꿀 수 있습니다.</div>
+
+  <h3 id="itr-lazy"><span class="num">6-3</span>게으른 파이프라인</h3>
+  <p>제너레이터는 값을 <b>필요할 때만</b> 만듭니다(게으른 계산, lazy evaluation). 제너레이터 여러 개를 이어 붙이면 데이터가 공장 라인처럼 한 건씩 단계를 통과합니다. 한 단계가 모든 데이터를 처리한 뒤에 다음 단계로 넘기지 않습니다. 단계마다 무슨 일이 일어나는지 출력해 봅시다.</p>
+<pre class="code"><span class="k">def</span> <span class="p">read_lines</span>(lines):
+    <span class="k">for</span> line <span class="k">in</span> lines:
+        <span class="p">print</span>(<span class="s">"  읽음"</span>, line)
+        <span class="k">yield</span> line
+
+<span class="k">def</span> <span class="p">parse</span>(lines):
+    <span class="k">for</span> line <span class="k">in</span> lines:
+        name, hours = line.<span class="p">split</span>(<span class="s">","</span>)
+        <span class="k">yield</span> name, <span class="p">int</span>(hours)
+
+<span class="k">def</span> <span class="p">only_long</span>(records):
+    <span class="k">for</span> name, hours <span class="k">in</span> records:
+        <span class="k">if</span> hours &gt;= <span class="num">2</span>:
+            <span class="k">yield</span> name
+
+raw = [<span class="s">"민수,3"</span>, <span class="s">"지수,1"</span>, <span class="s">"하늘,2"</span>]
+pipeline = <span class="p">only_long</span>(<span class="p">parse</span>(<span class="p">read_lines</span>(raw)))
+<span class="p">print</span>(<span class="s">"파이프라인을 만들었음"</span>)
+<span class="k">for</span> name <span class="k">in</span> pipeline:
+    <span class="p">print</span>(<span class="s">"결과:"</span>, name)</pre>
+<pre class="output">파이프라인을 만들었음
+  읽음 민수,3
+결과: 민수
+  읽음 지수,1
+  읽음 하늘,2
+결과: 하늘</pre>
+  <p>"민수"의 결과가 나온 뒤에야 다음 줄을 읽습니다. 만약 마지막 줄까지 갈 필요가 없다면(예: 처음 결과 하나만 필요) 나머지는 읽지도 않습니다. 이 방식이면 <b>수 GB짜리 파일도 줄 단위로 처리</b>할 수 있습니다. 파일 객체 자체가 이미 한 줄씩 내어 주는 이터레이터이기 때문에 <code>for line in f:</code>가 메모리를 아끼는 것입니다.</p>
+  <p>간단한 변환은 <b>제너레이터 식</b>이 편합니다. 리스트 컴프리헨션의 대괄호를 소괄호로 바꾸면 리스트를 만들지 않고 하나씩 내어 주는 제너레이터가 됩니다. 함수 호출의 유일한 인자라면 소괄호를 생략할 수 있습니다. 다른 제너레이터를 통째로 내보낼 때는 <code>yield from</code>을 씁니다.</p>
+<pre class="code">counts = [<span class="num">3</span>, <span class="num">0</span>, <span class="num">5</span>, <span class="num">2</span>, <span class="num">4</span>]
+<span class="p">print</span>(<span class="p">sum</span>(n <span class="k">for</span> n <span class="k">in</span> counts <span class="k">if</span> n &gt;= <span class="num">3</span>))
+<span class="p">print</span>(<span class="p">any</span>(n == <span class="num">0</span> <span class="k">for</span> n <span class="k">in</span> counts))
+<span class="p">print</span>(<span class="p">max</span>((n * <span class="num">2</span> <span class="k">for</span> n <span class="k">in</span> counts), default=<span class="num">0</span>))
+
+<span class="k">def</span> <span class="p">flatten</span>(rows):
+    <span class="k">for</span> row <span class="k">in</span> rows:
+        <span class="k">yield</span> <span class="k">from</span> row
+
+<span class="p">print</span>(<span class="p">list</span>(<span class="p">flatten</span>([[<span class="num">3</span>, <span class="num">0</span>], [<span class="num">5</span>], [<span class="num">2</span>, <span class="num">4</span>]])))</pre>
+<pre class="output">12
+True
+10
+[3, 0, 5, 2, 4]</pre>
+
+  <h3 id="itr-tools"><span class="num">6-4</span>itertools 맛보기</h3>
+  <p><code>itertools</code>는 이터레이터를 다루는 도구 모음입니다. 결과는 반복할 때 하나씩 나오지만, <code>combinations</code>처럼 입력 원소를 미리 모으는 도구도 있습니다.</p>
+<pre class="code"><span class="k">from</span> itertools <span class="k">import</span> islice, chain, count, combinations
+
+<span class="p">print</span>(<span class="p">list</span>(<span class="p">islice</span>(<span class="p">count</span>(<span class="num">1</span>), <span class="num">5</span>)))
+<span class="p">print</span>(<span class="p">list</span>(<span class="p">chain</span>([<span class="num">1</span>, <span class="num">2</span>], [<span class="num">3</span>], [<span class="num">4</span>, <span class="num">5</span>])))
+
+names = [<span class="s">"민수"</span>, <span class="s">"지수"</span>, <span class="s">"하늘"</span>]
+<span class="p">print</span>(<span class="p">list</span>(<span class="p">combinations</span>(names, <span class="num">2</span>)))</pre>
+<pre class="output">[1, 2, 3, 4, 5]
+[1, 2, 3, 4, 5]
+[('민수', '지수'), ('민수', '하늘'), ('지수', '하늘')]</pre>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>도구</th><th>하는 일</th></tr>
+    <tr><td><code>count(1)</code></td><td>1, 2, 3, ... 끝없이 (<code>islice</code>로 자르기)</td></tr>
+    <tr><td><code>islice(it, n)</code></td><td>이터레이터의 앞 n개만</td></tr>
+    <tr><td><code>chain(a, b)</code></td><td>여러 반복 가능한 것을 이어 붙이기</td></tr>
+    <tr><td><code>combinations(xs, 2)</code></td><td>순서 없이 2개씩 짝 짓기 (스터디 짝 후보 등)</td></tr>
+    <tr><td><code>groupby(xs, key=f)</code></td><td><b>이웃한</b> 같은 값끼리 묶기</td></tr>
+  </table></div>
+  <p><code>groupby</code>는 이름과 달리 데이터 전체에서 같은 키를 모아 주지 않고, <b>바로 이어진 같은 값</b>끼리만 묶습니다. 같은 기준으로 먼저 정렬해야 기대한 대로 동작합니다.</p>
+<pre class="code"><span class="k">from</span> itertools <span class="k">import</span> groupby
+
+rows = [(<span class="s">"12-04"</span>, <span class="s">"민수"</span>), (<span class="s">"12-11"</span>, <span class="s">"민수"</span>), (<span class="s">"12-04"</span>, <span class="s">"지수"</span>)]
+
+<span class="p">print</span>([k <span class="k">for</span> k, _ <span class="k">in</span> <span class="p">groupby</span>(rows, key=<span class="k">lambda</span> r: r[<span class="num">0</span>])])
+<span class="p">print</span>([k <span class="k">for</span> k, _ <span class="k">in</span> <span class="p">groupby</span>(<span class="p">sorted</span>(rows), key=<span class="k">lambda</span> r: r[<span class="num">0</span>])])
+
+<span class="k">for</span> day, group <span class="k">in</span> <span class="p">groupby</span>(<span class="p">sorted</span>(rows), key=<span class="k">lambda</span> r: r[<span class="num">0</span>]):
+    <span class="p">print</span>(day, [name <span class="k">for</span> _, name <span class="k">in</span> group])</pre>
+<pre class="output">['12-04', '12-11', '12-04']
+['12-04', '12-11']
+12-04 ['민수', '지수']
+12-11 ['민수']</pre>
+
+  <h3 id="itr-once"><span class="num">6-5</span>제너레이터는 한 번뿐이다</h3>
+  <p>이터레이터는 한 번 훑으면 끝입니다. 같은 제너레이터를 두 번 쓰면 두 번째는 <b>에러 없이 빈 결과</b>가 나옵니다. 그래서 더 찾기 어려운 실수입니다.</p>
+<pre class="code">hours = (h <span class="k">for</span> h <span class="k">in</span> [<span class="num">3</span>, <span class="num">0</span>, <span class="num">5</span>])
+<span class="p">print</span>(<span class="p">sum</span>(hours), <span class="p">sum</span>(hours))
+<span class="p">print</span>(<span class="p">list</span>(hours))
+<span class="p">print</span>(<span class="p">bool</span>(hours))
+
+<span class="k">try</span>:
+    <span class="p">len</span>(hours)
+<span class="k">except</span> TypeError <span class="k">as</span> e:
+    <span class="p">print</span>(e)</pre>
+<pre class="output">8 0
+[]
+True
+object of type 'generator' has no len()</pre>
+  <ul>
+    <li>첫 <code>sum</code>이 값을 모두 꺼냈으므로 두 번째 <code>sum</code>은 0, <code>list</code>는 빈 리스트입니다.</li>
+    <li>제너레이터 객체는 비어 있어도 <code>bool()</code>이 항상 <code>True</code>입니다. "값이 남았나"를 <code>if</code>로 확인할 수 없습니다.</li>
+    <li>길이를 모르므로 <code>len()</code>도 쓸 수 없습니다.</li>
+  </ul>
+  <p>여러 번 써야 한다면 <b>(1)</b> <code>list()</code>로 한 번 리스트로 바꿔 두거나, <b>(2)</b> 제너레이터 함수를 필요할 때마다 다시 호출해서 새 제너레이터를 얻습니다. 파일 객체도 끝까지 읽으면 반복이 끝납니다. 위치를 이동할 수 있는 파일은 <code>f.seek(0)</code>으로 되감거나 다시 열어 처음부터 읽을 수 있습니다.</p>
+  <div class="warn"><b>리스트인지 제너레이터인지 헷갈리지 마세요</b>함수가 리스트를 돌려주는지 제너레이터를 돌려주는지 문서나 이름에 드러나게 쓰세요. 제너레이터를 돌려주는 함수의 결과를 변수에 담아 두고 여러 번 쓰면 위의 사고가 납니다. 한 번 이상 쓸 값이면 <code>list()</code>로 감싸세요.</div>
+  <div class="tip"><b>6장 미니 과제</b>(1) 1부터 시작해서 짝수만 내놓는 제너레이터 <code>evens()</code>를 만들고 <code>islice</code>로 앞 5개를 출력하세요. (2) 로그 줄 리스트에서 <code>"ERROR"</code>가 포함된 줄만 하나씩 내놓는 제너레이터 <code>errors(lines)</code>를 만들고, 첫 번째 오류 줄 하나만 구해 보세요(<code>next(errors(lines), None)</code>). 나머지 줄은 처리되지 않는지 <code>print</code>로 확인해 보세요.</div>
+
+  <label class="done-check"><input type="checkbox" data-done="iter"> 6장 완료!</label>
+</section>
+
+<!-- =============================== 7. 타입 힌트와 테스트 =============================== -->
+<section class="part" id="test" data-part="test">
+  <h2>7. 타입 힌트와 테스트</h2>
+  <p class="lead">프로그램이 커지면 "방금 고친 곳이 다른 곳을 망가뜨리지 않았나"를 사람이 일일이 확인할 수 없습니다. 함수가 받고 돌려주는 값의 종류를 적어 두는 타입 힌트, 가정을 코드로 적는 <code>assert</code>, 그리고 표준 라이브러리 <code>unittest</code>로 확인 작업을 자동화하는 법을 배웁니다.</p>
+
+  <h3 id="tst-hint"><span class="num">7-1</span>타입 힌트는 설명서다</h3>
+  <p>함수 매개변수 뒤에 <code>: 타입</code>, 닫는 괄호 뒤에 <code>-&gt; 타입</code>을 적으면 "이 함수는 이런 값을 받아 이런 값을 돌려준다"를 코드에 남길 수 있습니다. 4장의 <code>dataclass</code>에서 이미 <code>name: str</code>을 썼습니다.</p>
+<pre class="code"><span class="k">def</span> <span class="p">attendance_rate</span>(attended: int, total: int) -&gt; float:
+    <span class="s">"""출석 횟수를 전체 횟수로 나눈 비율."""</span>
+    <span class="k">return</span> attended / total
+
+<span class="p">print</span>(attendance_rate.__annotations__)</pre>
+<pre class="output">{'attended': &lt;class 'int'&gt;, 'total': &lt;class 'int'&gt;, 'return': &lt;class 'float'&gt;}</pre>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>적는 법</th><th>뜻</th></tr>
+    <tr><td><code>list[str]</code></td><td>문자열 리스트 (3.9 이상)</td></tr>
+    <tr><td><code>dict[str, int]</code></td><td>키가 문자열, 값이 정수인 딕셔너리</td></tr>
+    <tr><td><code>tuple[str, int]</code></td><td>문자열 하나와 정수 하나로 된 튜플</td></tr>
+    <tr><td><code>int | None</code></td><td>정수이거나 <code>None</code> (3.10 이상. 예전 문법은 <code>Optional[int]</code>)</td></tr>
+  </table></div>
+  <p>중요한 사실은 <b>파이썬이 타입 힌트를 검사하지 않는다</b>는 점입니다. 힌트는 읽는 사람과 도구를 위한 설명서입니다.</p>
+<pre class="code"><span class="k">def</span> <span class="p">double</span>(text: str) -&gt; str:
+    <span class="k">return</span> text * <span class="num">2</span>
+
+<span class="p">print</span>(<span class="p">double</span>(<span class="s">"가"</span>))
+<span class="p">print</span>(<span class="p">double</span>(<span class="num">3</span>))        <span class="c"># 힌트는 str인데 에러 없이 실행된다</span></pre>
+<pre class="output">가가
+6</pre>
+  <p>그럼 왜 쓸까요? 코드 편집기(VS Code의 Python 확장 등)가 힌트를 읽어서 <b>실행하기 전에</b> 잘못된 호출에 밑줄을 그어 주고, 자동 완성도 정확해집니다. <code>mypy</code> 같은 검사 도구도 있지만 따로 설치해야 하므로 이 강의에서는 실행하지 않습니다. 처음에는 <b>함수의 입력과 출력</b>에만 적는 것으로 충분합니다.</p>
+
+  <h3 id="tst-assert"><span class="num">7-2</span>assert: 가정을 코드로 적기</h3>
+  <p><code>assert 조건, 메시지</code>는 조건이 거짓이면 <code>AssertionError</code>를 일으킵니다. "여기서는 이것이 반드시 참이어야 한다"는 가정을 적어 두면, 가정이 깨진 순간 그 줄에서 바로 멈춥니다.</p>
+<pre class="code"><span class="k">def</span> <span class="p">attendance_rate</span>(attended, total):
+    <span class="k">assert</span> total &gt; <span class="num">0</span>, <span class="s">f"total은 양수여야 합니다: {total}"</span>
+    <span class="k">return</span> attended / total
+
+<span class="p">print</span>(<span class="p">attendance_rate</span>(<span class="num">3</span>, <span class="num">4</span>))
+<span class="p">print</span>(<span class="p">attendance_rate</span>(<span class="num">1</span>, <span class="num">0</span>))</pre>
+<pre class="output">0.75
+AssertionError: total은 양수여야 합니다: 0</pre>
+  <p>하지만 <code>assert</code>는 <b>사용자 입력을 검사하는 데 쓰면 안 됩니다.</b> 파이썬을 <code>-O</code> 옵션으로 실행하면 <code>assert</code>는 통째로 무시됩니다.</p>
+<pre class="code" data-run="false">$ python3 -O -c "assert False, 'x'; print('assert를 건너뜀')"
+assert를 건너뜀</pre>
+  <p>위 출력은 실제로 실행한 결과입니다. 그래서 외부에서 들어오는 값이 잘못될 수 있는 곳에는 5장의 <code>raise ValueError(...)</code>를 쓰고, <code>assert</code>는 <b>내 코드의 내부 가정</b>이나 테스트에 씁니다.</p>
+
+  <h3 id="tst-unittest"><span class="num">7-3</span>unittest로 첫 테스트</h3>
+  <p>테스트는 "함수에 값을 넣어 보고 결과가 기대와 같은지 코드로 확인하는 또 하나의 프로그램"입니다. 표준 라이브러리 <code>unittest</code>를 쓰면 설치 없이 바로 시작할 수 있습니다. (외부 도구 <code>pytest</code>는 더 짧게 쓸 수 있지만 설치가 필요해서 이 강의에서는 쓰지 않습니다.) 먼저 시험 대상인 함수입니다.</p>
+<pre class="code" data-run="false"><span class="c"># stats.py</span>
+<span class="k">def</span> <span class="p">attendance_rate</span>(attended, total):
+    <span class="s">"""출석률(0.0~1.0). total이 0 이하이면 ValueError."""</span>
+    <span class="k">if</span> total &lt;= <span class="num">0</span>:
+        <span class="k">raise</span> <span class="p">ValueError</span>(<span class="s">f"total은 양수여야 합니다: {total}"</span>)
+    <span class="k">return</span> attended / total</pre>
+<pre class="code" data-run="false"><span class="c"># test_stats.py</span>
+<span class="k">import</span> unittest
+<span class="k">from</span> stats <span class="k">import</span> attendance_rate
+
+<span class="k">class</span> <span class="p">AttendanceRateTest</span>(unittest.TestCase):
+    <span class="k">def</span> <span class="p">test_normal</span>(self):
+        self.<span class="p">assertEqual</span>(<span class="p">attendance_rate</span>(<span class="num">3</span>, <span class="num">4</span>), <span class="num">0.75</span>)
+
+    <span class="k">def</span> <span class="p">test_all_absent</span>(self):
+        self.<span class="p">assertEqual</span>(<span class="p">attendance_rate</span>(<span class="num">0</span>, <span class="num">4</span>), <span class="num">0.0</span>)
+
+    <span class="k">def</span> <span class="p">test_third</span>(self):
+        self.<span class="p">assertAlmostEqual</span>(<span class="p">attendance_rate</span>(<span class="num">1</span>, <span class="num">3</span>), <span class="num">0.3333</span>, places=<span class="num">4</span>)
+
+    <span class="k">def</span> <span class="p">test_zero_total</span>(self):
+        <span class="k">with</span> self.<span class="p">assertRaises</span>(ValueError):
+            <span class="p">attendance_rate</span>(<span class="num">1</span>, <span class="num">0</span>)
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    unittest.<span class="p">main</span>()</pre>
+<pre class="code" data-run="false">$ python3 -m unittest</pre>
+<pre class="output">....
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK</pre>
+  <ul>
+    <li>테스트 파일 이름은 <code>test</code>로 시작하고, 클래스는 <code>unittest.TestCase</code>를 상속합니다. 메서드 이름도 <code>test</code>로 시작해야 실행됩니다.</li>
+    <li>출력의 점(<code>.</code>) 하나가 통과한 테스트 하나입니다. <code>Ran 4 tests in 0.000s</code>의 시간 숫자는 실행할 때마다 다릅니다.</li>
+    <li><code>assertEqual(실제, 기대)</code>는 같은지, <code>assertAlmostEqual</code>은 소수 계산 오차를 허용해 비슷한지, <code>assertRaises</code>는 <b>그 예외가 나는지</b> 확인합니다. 예외가 나야 정상인 경우도 테스트합니다.</li>
+    <li>테스트 하나는 한 가지만 확인하고, 서로 순서나 결과에 의존하지 않게 씁니다.</li>
+  </ul>
+
+  <h3 id="tst-pure"><span class="num">7-4</span>테스트하기 쉬운 함수</h3>
+  <p>아래처럼 <code>input()</code>으로 입력받고 <code>print()</code>로 출력하는 함수는 테스트하기 어렵습니다. 테스트가 키보드 입력을 흉내 내야 하고, 결과를 화면에서 읽어 와야 합니다.</p>
+<pre class="code" data-run="false"><span class="k">def</span> <span class="p">report</span>():
+    total = <span class="p">int</span>(<span class="p">input</span>(<span class="s">"전체 횟수: "</span>))
+    attended = <span class="p">int</span>(<span class="p">input</span>(<span class="s">"출석 횟수: "</span>))
+    <span class="p">print</span>(<span class="s">f"출석률 {attended / total:.0%}"</span>)</pre>
+  <p>해결책은 <b>계산하는 부분</b>을 입출력에서 떼어 내는 것입니다. 입력이 같으면 항상 출력이 같고, 화면·파일·시계 같은 바깥 세계를 건드리지 않는 함수를 <b>순수 함수</b>라고 합니다. 순수 함수는 값만 넣어 보면 되니 테스트가 쉽습니다. 입출력은 얇은 껍데기에 남겨 둡니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 176" width="460" role="img" aria-label="입력(input, 파일)에서 값을 읽고, 가운데의 순수 함수가 계산만 해서 결과를 돌려주고, 출력(print, 파일)이 그것을 보여 준다. 테스트는 가운데 순수 함수를 직접 불러 결과를 확인한다">
+      <defs><marker id="python-intermediate-h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="10" y="44" width="110" height="48" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <rect x="340" y="44" width="110" height="48" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <path d="M122 68L153 68" marker-end="url(#python-intermediate-h)"/>
+        <path d="M307 68L338 68" marker-end="url(#python-intermediate-h)"/>
+        <rect x="155" y="130" width="150" height="34" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <path d="M230 128L230 104" marker-end="url(#python-intermediate-h)"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="155" y="34" width="150" height="68" rx="5" fill="currentColor" fill-opacity=".16"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle">
+        <text x="65" y="64">입력</text>
+        <text x="65" y="82" opacity="0.75">input · 파일</text>
+        <text x="395" y="64">출력</text>
+        <text x="395" y="82" opacity="0.75">print · 파일</text>
+        <text x="230" y="152">테스트</text>
+        <text x="314" y="150" text-anchor="start" opacity="0.75">직접 부르고 비교</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" style="color:var(--accent-text)">
+        <text x="230" y="58" font-weight="700">순수 함수</text>
+        <text x="230" y="80">계산만 한다</text>
+      </g>
+    </svg>
+    <figcaption>계산은 가운데 순수 함수에 모으고, 입력·출력은 양쪽 바깥에 둡니다. 테스트는 순수 함수만 직접 부릅니다.</figcaption>
+  </figure>
+<pre class="code"><span class="k">import</span> unittest
+
+<span class="k">def</span> <span class="p">format_rate</span>(attended, total):
+    <span class="s">"""순수 함수: 입력이 같으면 결과도 같다."""</span>
+    <span class="k">return</span> <span class="s">f"출석률 {attended / total:.0%}"</span>
+
+<span class="k">def</span> <span class="p">report</span>():
+    <span class="s">"""얇은 껍데기: 입출력만 한다."""</span>
+    total = <span class="p">int</span>(<span class="p">input</span>(<span class="s">"전체 횟수: "</span>))
+    attended = <span class="p">int</span>(<span class="p">input</span>(<span class="s">"출석 횟수: "</span>))
+    <span class="p">print</span>(<span class="p">format_rate</span>(attended, total))
+
+<span class="k">class</span> <span class="p">FormatRateTest</span>(unittest.TestCase):
+    <span class="k">def</span> <span class="p">test_table</span>(self):
+        cases = [((<span class="num">3</span>, <span class="num">4</span>), <span class="s">"출석률 75%"</span>), ((<span class="num">0</span>, <span class="num">4</span>), <span class="s">"출석률 0%"</span>), ((<span class="num">4</span>, <span class="num">4</span>), <span class="s">"출석률 100%"</span>)]
+        <span class="k">for</span> args, expected <span class="k">in</span> cases:
+            <span class="k">with</span> self.<span class="p">subTest</span>(args=args):
+                self.<span class="p">assertEqual</span>(<span class="p">format_rate</span>(*args), expected)
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    unittest.<span class="p">main</span>(argv=[<span class="s">"test"</span>], exit=<span class="k">False</span>)</pre>
+<pre class="output">.
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK</pre>
+  <p><code>subTest</code>를 쓰면 표 형태의 여러 경우를 한 테스트에서 돌리고, 하나가 실패해도 나머지를 계속 확인하며 어떤 입력이 실패했는지 알려 줍니다. 좋은 테스트는 평범한 값뿐 아니라 <b>경계</b>(0, 빈 리스트, 가장 큰 값, 잘못된 값)를 함께 넣습니다. 7-3절의 <code>test_zero_total</code>처럼요.</p>
+
+  <h3 id="tst-fail"><span class="num">7-5</span>실패한 테스트 읽기</h3>
+  <p>테스트의 진짜 가치는 <b>실패했을 때</b> 나옵니다. 누군가 <code>attendance_rate</code>를 고치다가 <code>/</code>를 <code>//</code>(몫만 구하는 나눗셈)로 잘못 바꿨다고 합시다. 같은 테스트를 다시 돌립니다.</p>
+<pre class="code" data-run="false">$ python3 -m unittest</pre>
+<pre class="output">.FF.
+======================================================================
+FAIL: test_normal (test_stats.AttendanceRateTest.test_normal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_stats.py", line 7, in test_normal
+    self.assertEqual(attendance_rate(3, 4), 0.75)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 0.75
+
+======================================================================
+FAIL: test_third (test_stats.AttendanceRateTest.test_third)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_stats.py", line 13, in test_third
+    self.assertAlmostEqual(attendance_rate(1, 3), 0.3333, places=4)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 0.3333 within 4 places (0.3333 difference)
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+FAILED (failures=2)</pre>
+  <ol>
+    <li>맨 위 <code>.FF.</code>: 4개 중 <b>실패(<code>F</code>)한 것이 둘</b>(2번째와 3번째)입니다. 맨 아래 <code>FAILED (failures=2)</code>도 같은 요약입니다.</li>
+    <li><code>FAIL: test_normal ...</code>: <b>어느 테스트</b>가 실패했는지 알려 줍니다.</li>
+    <li>그 아래 <code>File "test_stats.py", line ...</code>: <b>테스트 파일의 몇 번째 줄</b>의 확인이 틀렸는지 보여 줍니다.</li>
+    <li><code>AssertionError: 0 != 0.75</code>: 앞이 <b>실제 결과</b>, 뒤가 <b>기대한 값</b>입니다. 함수가 0.75가 아니라 0을 돌려주었다는 뜻이고, 이제 함수의 나눗셈을 의심하면 됩니다.</li>
+  </ol>
+  <p><code>F</code>(<b>FAIL</b>)는 확인이 틀린 것이고, <code>E</code>(<b>ERROR</b>)는 테스트나 함수 안에서 예상하지 못한 예외가 터진 것입니다. 둘 다 위처럼 <b>맨 아래 오류 줄부터</b> 읽으면 됩니다. 원인을 고치고 다시 돌려 <code>OK</code>가 나오면 끝입니다. 이 테스트들이 없었다면 이 오타는 출석률이 0%나 100%로만 나오는 것을 누군가 눈으로 발견할 때까지 숨어 있었을 것입니다.</p>
+  <div class="tip"><b>테스트를 먼저 쓰거나, 버그를 고치기 전에 쓰기</b>버그를 발견하면 고치기 전에 <b>그 버그를 재현하는 테스트를 먼저</b> 추가하세요. 처음에는 실패하고, 고치면 통과합니다. 이 테스트는 같은 버그가 다시 돌아오지 못하게 지키는 울타리가 됩니다.</div>
+  <div class="tip"><b>7장 미니 과제</b>1장의 순위 매기기를 <code>rank(records)</code> 함수로 만들고(<code>[("민수", 3), ...]</code>를 받아 횟수 많은 순, 같으면 이름순으로 정렬한 새 리스트를 돌려줌), 다음을 테스트하세요. (1) 일반적인 경우 (2) 빈 리스트 (3) 동점일 때 이름순 (4) 원래 리스트가 바뀌지 않는지. 매개변수와 반환값에 타입 힌트도 붙여 보세요.</div>
+
+  <label class="done-check"><input type="checkbox" data-done="test"> 7장 완료!</label>
+</section>
+
+<!-- =============================== 8. 작은 프로젝트: 출석 기록 정리 도구 =============================== -->
+<section class="part" id="proj" data-part="proj">
+  <h2>8. 작은 프로젝트: 출석 기록 정리 도구</h2>
+  <p class="lead">지금까지 배운 것을 하나로 묶어 실제로 쓸 수 있는 작은 도구를 만듭니다. 출석 기록 CSV 파일을 읽어 사람별 출석률을 구하고, 화면에 보여 주고 JSON 파일로도 저장합니다. 파일을 역할별로 나누고, 데이터는 <code>dataclass</code>로, 읽기는 제너레이터로, 잘못된 줄은 예외로 다루고, 계산은 테스트로 확인합니다.</p>
+
+  <h3 id="prj-plan"><span class="num">8-1</span>무엇을 만들까</h3>
+  <p>입력은 동아리 스터디의 출석 기록 CSV 파일입니다. 한 줄이 한 번의 출석을 뜻하고, 상태는 <code>출석</code>, <code>지각</code>, <code>결석</code> 중 하나입니다. 일부러 잘못된 줄 두 개(알 수 없는 상태 <code>조퇴</code>, 칸이 빠진 줄)를 넣었습니다. 이름은 모두 가상의 이름입니다. <b>잘못된 줄이 섞여 있어도 도구가 멈추면 안 됩니다.</b></p>
+<pre class="code" data-run="false">date,name,status
+2026-12-04,민수,출석
+2026-12-04,지수,지각
+2026-12-04,하늘,출석
+2026-12-04,도윤,결석
+2026-12-11,민수,출석
+2026-12-11,지수,출석
+2026-12-11,하늘,결석
+2026-12-11,도윤,출석
+2026-12-18,민수,지각
+2026-12-18,지수,출석
+2026-12-18,하늘,조퇴
+2026-12-18,도윤,출석
+2026-12-25,민수</pre>
+  <p>출력은 두 가지입니다. 화면에는 사람별 출석 횟수와 출석률(출석과 지각을 출석으로 인정)을 출석률 높은 순으로, <code>--json 파일</code> 옵션을 주면 같은 내용을 JSON 파일로 저장합니다. 파일은 다음처럼 역할별로 나눕니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>파일</th><th>역할</th><th>쓰는 것</th></tr>
+    <tr><td><code>records.py</code></td><td>CSV 한 줄을 검사해 <code>Record</code>로 바꾸고, 잘못된 줄은 모아서 건너뜀</td><td>dataclass, 예외, 제너레이터, <code>csv</code></td></tr>
+    <tr><td><code>stats.py</code></td><td>Record들을 사람별 <code>Summary</code>로 집계하고 순서를 매김</td><td>dataclass, property, <code>sorted(key=)</code>, 타입 힌트</td></tr>
+    <tr><td><code>main.py</code></td><td>명령줄 인자를 받아 위 둘을 잇고 출력</td><td><code>argparse</code>, <code>with</code>, <code>json</code>, <code>__main__</code> 가드</td></tr>
+    <tr><td><code>test_stats.py</code></td><td>집계와 읽기가 맞는지 확인</td><td><code>unittest</code></td></tr>
+  </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 460 170" width="460" role="img" aria-label="출석 CSV 파일을 records.py의 read_records 제너레이터가 한 줄씩 읽어 Record로 만들고, stats.py의 summarize가 사람별 요약으로 모으고, main.py가 화면과 JSON 파일로 출력한다. test_stats.py는 read_records와 summarize를 확인한다">
+      <defs><marker id="python-intermediate-i" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="155" y="6" width="300" height="92" rx="5" stroke-dasharray="5 4"/>
+        <rect x="10" y="38" width="130" height="36" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <path d="M142 56L163 56" marker-end="url(#python-intermediate-i)"/>
+        <path d="M297 56L318 56" marker-end="url(#python-intermediate-i)"/>
+        <rect x="320" y="118" width="130" height="36" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <path d="M420 100L420 116" marker-end="url(#python-intermediate-i)"/>
+        <rect x="165" y="118" width="130" height="36" rx="5" fill="currentColor" fill-opacity=".07"/>
+        <path d="M318 136L297 136" marker-end="url(#python-intermediate-i)"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="165" y="38" width="130" height="36" rx="5" fill="currentColor" fill-opacity=".16"/>
+        <rect x="320" y="38" width="130" height="36" rx="5" fill="currentColor" fill-opacity=".16"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">
+        <text x="75" y="61">attendance.csv</text>
+        <text x="385" y="141">main.py</text>
+        <text x="165" y="91" text-anchor="start" opacity="0.75">records.py</text>
+        <text x="320" y="91" text-anchor="start" opacity="0.75">stats.py</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle">
+        <text x="165" y="25" text-anchor="start" opacity="0.75">test_stats.py가 확인하는 곳</text>
+        <text x="230" y="141">화면 · JSON</text>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" style="color:var(--accent-text)">
+        <text x="230" y="61">read_records</text>
+        <text x="385" y="61">summarize</text>
+      </g>
+    </svg>
+    <figcaption>데이터는 왼쪽에서 오른쪽으로 흐르고, 화면에 보여 주거나 파일에 쓰는 일은 맨 끝의 <code>main.py</code>만 합니다. 점선 안쪽이 테스트가 직접 확인하는 곳입니다.</figcaption>
+  </figure>
+
+  <h3 id="prj-read"><span class="num">8-2</span>읽기: records.py</h3>
+  <p>먼저 데이터의 모양을 정합니다. 불변(<code>frozen</code>) <code>dataclass</code> <code>Record</code> 하나가 "한 번의 출석"입니다. 한 줄을 검사하는 <code>parse_row</code>는 규칙에 어긋나면 이 프로그램 전용 예외 <code>RecordError</code>를 일으키고, 원인(<code>ValueError</code>)은 <code>from e</code>로 남깁니다. <code>read_records</code>는 제너레이터라서 파일 전체를 한꺼번에 읽지 않습니다. 잘못된 줄은 건너뛰고, 줄 번호와 이유는 <code>problems</code> 리스트에 계속 쌓입니다.</p>
+<pre class="code" data-run="false"><span class="c"># records.py</span>
+<span class="k">import</span> csv
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+<span class="k">from</span> datetime <span class="k">import</span> date
+
+STATUSES = (<span class="s">"출석"</span>, <span class="s">"지각"</span>, <span class="s">"결석"</span>)
+
+
+<span class="k">class</span> <span class="p">RecordError</span>(Exception):
+    <span class="s">"""CSV 한 줄이 규칙에 맞지 않을 때."""</span>
+
+
+@<span class="p">dataclass</span>(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="p">Record</span>:
+    day: date
+    name: str
+    status: str
+
+
+<span class="k">def</span> <span class="p">parse_row</span>(row: dict) -&gt; Record:
+    <span class="k">if</span> <span class="k">None</span> <span class="k">in</span> row.<span class="p">values</span>() <span class="k">or</span> <span class="k">not</span> row[<span class="s">"name"</span>].<span class="p">strip</span>():
+        <span class="k">raise</span> <span class="p">RecordError</span>(<span class="s">f"빈 칸이 있습니다: {row}"</span>)
+    <span class="k">try</span>:
+        day = date.<span class="p">fromisoformat</span>(row[<span class="s">"date"</span>])
+    <span class="k">except</span> ValueError <span class="k">as</span> e:
+        <span class="k">raise</span> <span class="p">RecordError</span>(<span class="s">f"날짜 형식이 잘못되었습니다: {row['date']!r}"</span>) <span class="k">from</span> e
+    status = row[<span class="s">"status"</span>].<span class="p">strip</span>()
+    <span class="k">if</span> status <span class="k">not</span> <span class="k">in</span> STATUSES:
+        <span class="k">raise</span> <span class="p">RecordError</span>(<span class="s">f"알 수 없는 상태: {status!r}"</span>)
+    <span class="k">return</span> <span class="p">Record</span>(day, row[<span class="s">"name"</span>].<span class="p">strip</span>(), status)
+
+
+<span class="k">def</span> <span class="p">read_records</span>(lines, problems: list):
+    <span class="s">"""CSV 줄들을 Record로 하나씩 내보낸다. 잘못된 줄은 problems에 모으고 건너뛴다."""</span>
+    reader = csv.<span class="p">DictReader</span>(lines)
+    <span class="k">for</span> row <span class="k">in</span> reader:
+        <span class="k">try</span>:
+            <span class="k">yield</span> <span class="p">parse_row</span>(row)
+        <span class="k">except</span> RecordError <span class="k">as</span> e:
+            problems.<span class="p">append</span>(<span class="s">f"{reader.line_num}번째 줄: {e}"</span>)</pre>
+  <div class="tip"><b>이 코드에서 지금까지 배운 것을 찾아보세요</b><b>3장</b> <code>csv</code>·<code>datetime</code>·모듈 / <b>4장</b> <code>frozen</code> dataclass / <b>5장</b> 예외 클래스, <code>raise ... from</code>, 예상한 예외만 잡기 / <b>6장</b> <code>yield</code> / <b>7장</b> 타입 힌트. <code>problems</code>를 바깥에서 받는 것은 단순함을 위한 선택입니다. 더 커지면 오류도 함께 내보내는 반환 방식을 고민해 보세요.</div>
+
+  <h3 id="prj-stats"><span class="num">8-3</span>집계: stats.py</h3>
+  <p><code>Summary</code>는 한 사람의 횟수를 담는 <code>dataclass</code>이고, 합계(<code>total</code>)와 출석률(<code>rate</code>)은 저장하지 않고 <code>property</code>로 계산합니다. 4장에서 본 것처럼 횟수가 바뀌면 자동으로 따라 바뀝니다. <code>summarize</code>는 <code>Record</code>를 받아 <code>dict.setdefault</code>(없으면 새로 만들어 넣고, 있으면 기존 값을 돌려줌)로 사람별 <code>Summary</code>를 모으고, 1장에서 본 <code>key=(-비율, 이름)</code>으로 정렬합니다. <code>Record</code> 리스트를 넘기면 입력을 바꾸지 않고 계산하므로 파일 없이 테스트할 수 있습니다. <code>main.py</code>처럼 파일 제너레이터를 넘기면 반복 중에 파일을 읽고 <code>problems</code>에 오류를 모읍니다.</p>
+<pre class="code" data-run="false"><span class="c"># stats.py</span>
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+
+
+@dataclass
+<span class="k">class</span> <span class="p">Summary</span>:
+    name: str
+    present: int = <span class="num">0</span>
+    late: int = <span class="num">0</span>
+    absent: int = <span class="num">0</span>
+
+    @property
+    <span class="k">def</span> <span class="p">total</span>(self) -&gt; int:
+        <span class="k">return</span> self.present + self.late + self.absent
+
+    @property
+    <span class="k">def</span> <span class="p">rate</span>(self) -&gt; float:
+        <span class="s">"""출석률. 출석과 지각을 출석으로 인정한다."""</span>
+        <span class="k">if</span> self.total == <span class="num">0</span>:
+            <span class="k">return</span> <span class="num">0.0</span>
+        <span class="k">return</span> (self.present + self.late) / self.total
+
+
+<span class="k">def</span> <span class="p">summarize</span>(records) -&gt; list[Summary]:
+    <span class="s">"""Record들을 사람별로 요약해 출석률 높은 순(같으면 이름순)으로 돌려준다."""</span>
+    by_name: dict[str, Summary] = {}
+    <span class="k">for</span> r <span class="k">in</span> records:
+        s = by_name.<span class="p">setdefault</span>(r.name, <span class="p">Summary</span>(r.name))
+        <span class="k">if</span> r.status == <span class="s">"출석"</span>:
+            s.present += <span class="num">1</span>
+        <span class="k">elif</span> r.status == <span class="s">"지각"</span>:
+            s.late += <span class="num">1</span>
+        <span class="k">else</span>:
+            s.absent += <span class="num">1</span>
+    <span class="k">return</span> <span class="p">sorted</span>(by_name.<span class="p">values</span>(), key=<span class="k">lambda</span> s: (-s.rate, s.name))</pre>
+
+  <h3 id="prj-main"><span class="num">8-4</span>합치기와 실행: main.py</h3>
+  <p><code>main.py</code>는 얇은 껍데기입니다. <code>argparse</code>로 명령줄 인자(CSV 경로와 <code>--json</code> 옵션)를 받고, 파일을 <code>with</code>로 열어 <code>read_records</code>의 제너레이터를 <code>summarize</code>에 넘깁니다. <code>summarize</code>가 제너레이터를 끝까지 소비하므로 그 뒤에는 <code>problems</code>가 다 채워져 있습니다. 한글 이름의 줄맞춤이 터미널에서 어긋나는 것을 피하려고 표 대신 문장형으로 출력합니다.</p>
+<pre class="code" data-run="false"><span class="c"># main.py</span>
+<span class="k">import</span> argparse
+<span class="k">import</span> json
+<span class="k">from</span> dataclasses <span class="k">import</span> asdict
+
+<span class="k">from</span> records <span class="k">import</span> read_records
+<span class="k">from</span> stats <span class="k">import</span> summarize
+
+
+<span class="k">def</span> <span class="p">main</span>(argv=<span class="k">None</span>):
+    parser = argparse.<span class="p">ArgumentParser</span>(description=<span class="s">"출석 CSV를 요약합니다."</span>)
+    parser.<span class="p">add_argument</span>(<span class="s">"csv_path"</span>, help=<span class="s">"출석 CSV 파일"</span>)
+    parser.<span class="p">add_argument</span>(<span class="s">"--json"</span>, dest=<span class="s">"json_path"</span>, help=<span class="s">"요약을 저장할 JSON 파일"</span>)
+    args = parser.<span class="p">parse_args</span>(argv)
+
+    problems = []
+    <span class="k">with</span> <span class="p">open</span>(args.csv_path, encoding=<span class="s">"utf-8"</span>, newline=<span class="s">""</span>) <span class="k">as</span> f:
+        summaries = <span class="p">summarize</span>(<span class="p">read_records</span>(f, problems))
+
+    <span class="k">for</span> s <span class="k">in</span> summaries:
+        <span class="p">print</span>(<span class="s">f"{s.name}: 출석 {s.present} 지각 {s.late} 결석 {s.absent} (출석률 {s.rate:.0%})"</span>)
+    <span class="k">if</span> problems:
+        <span class="p">print</span>(<span class="s">f"건너뛴 줄 {len(problems)}개"</span>)
+        <span class="k">for</span> p <span class="k">in</span> problems:
+            <span class="p">print</span>(<span class="s">"  -"</span>, p)
+
+    <span class="k">if</span> args.json_path:
+        data = [{**<span class="p">asdict</span>(s), <span class="s">"rate"</span>: <span class="p">round</span>(s.rate, <span class="num">3</span>)} <span class="k">for</span> s <span class="k">in</span> summaries]
+        <span class="k">with</span> <span class="p">open</span>(args.json_path, <span class="s">"w"</span>, encoding=<span class="s">"utf-8"</span>) <span class="k">as</span> f:
+            json.<span class="p">dump</span>(data, f, ensure_ascii=<span class="k">False</span>, indent=<span class="num">2</span>)
+        <span class="p">print</span>(<span class="s">"저장:"</span>, args.json_path)
+
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    <span class="p">main</span>()</pre>
+<pre class="code" data-run="false">$ python3 main.py data/attendance.csv --json summary.json</pre>
+<pre class="output">민수: 출석 2 지각 1 결석 0 (출석률 100%)
+지수: 출석 2 지각 1 결석 0 (출석률 100%)
+도윤: 출석 2 지각 0 결석 1 (출석률 67%)
+하늘: 출석 1 지각 0 결석 1 (출석률 50%)
+건너뛴 줄 2개
+  - 12번째 줄: 알 수 없는 상태: '조퇴'
+  - 14번째 줄: 빈 칸이 있습니다: {'date': '2026-12-25', 'name': '민수', 'status': None}
+저장: summary.json</pre>
+<pre class="code" data-run="false">$ cat summary.json</pre>
+<pre class="output">[
+  {
+    "name": "민수",
+    "present": 2,
+    "late": 1,
+    "absent": 0,
+    "rate": 1.0
+  },
+  {
+    "name": "지수",
+    "present": 2,
+    "late": 1,
+    "absent": 0,
+    "rate": 1.0
+  },
+  {
+    "name": "도윤",
+    "present": 2,
+    "late": 0,
+    "absent": 1,
+    "rate": 0.667
+  },
+  {
+    "name": "하늘",
+    "present": 1,
+    "late": 0,
+    "absent": 1,
+    "rate": 0.5
+  }
+]</pre>
+  <p>잘못된 두 줄(<code>12번째 줄</code>의 <code>조퇴</code>, <code>14번째 줄</code>의 빠진 칸)은 건너뛰고 나머지로 집계했으며, 건너뛴 줄이 어디인지 알려 줍니다. 파일 줄 번호는 머리글 줄을 1번으로 센 값입니다. 하늘의 기록은 3번 중 2번이 유효하다는 점에도 주의하세요. 출석률은 <b>유효한 기록만</b>으로 계산되었습니다.</p>
+
+  <h3 id="prj-test"><span class="num">8-5</span>테스트로 마무리</h3>
+  <p>7장에서 배운 대로 계산과 읽기의 핵심을 테스트합니다. 횟수 집계와 출석률, 정렬 순서, 빈 입력, 잘못된 줄을 건너뛰고 보고하는지, 잘못된 날짜에서 예외가 나는지를 확인합니다.</p>
+<pre class="code" data-run="false"><span class="c"># test_stats.py</span>
+<span class="k">import</span> unittest
+<span class="k">from</span> datetime <span class="k">import</span> date
+
+<span class="k">from</span> records <span class="k">import</span> Record, RecordError, parse_row, read_records
+<span class="k">from</span> stats <span class="k">import</span> summarize
+
+
+<span class="k">def</span> <span class="p">rec</span>(name, status):
+    <span class="k">return</span> <span class="p">Record</span>(<span class="p">date</span>(<span class="num">2026</span>, <span class="num">12</span>, <span class="num">4</span>), name, status)
+
+
+<span class="k">class</span> <span class="p">SummarizeTest</span>(unittest.TestCase):
+    <span class="k">def</span> <span class="p">test_counts_and_rate</span>(self):
+        s = <span class="p">summarize</span>([<span class="p">rec</span>(<span class="s">"민수"</span>, <span class="s">"출석"</span>), <span class="p">rec</span>(<span class="s">"민수"</span>, <span class="s">"지각"</span>), <span class="p">rec</span>(<span class="s">"민수"</span>, <span class="s">"결석"</span>)])[<span class="num">0</span>]
+        self.<span class="p">assertEqual</span>((s.present, s.late, s.absent), (<span class="num">1</span>, <span class="num">1</span>, <span class="num">1</span>))
+        self.<span class="p">assertAlmostEqual</span>(s.rate, <span class="num">2</span> / <span class="num">3</span>)
+
+    <span class="k">def</span> <span class="p">test_order_by_rate_then_name</span>(self):
+        records = [<span class="p">rec</span>(<span class="s">"지수"</span>, <span class="s">"출석"</span>), <span class="p">rec</span>(<span class="s">"민수"</span>, <span class="s">"출석"</span>), <span class="p">rec</span>(<span class="s">"하늘"</span>, <span class="s">"결석"</span>)]
+        self.<span class="p">assertEqual</span>([s.name <span class="k">for</span> s <span class="k">in</span> <span class="p">summarize</span>(records)], [<span class="s">"민수"</span>, <span class="s">"지수"</span>, <span class="s">"하늘"</span>])
+
+    <span class="k">def</span> <span class="p">test_empty</span>(self):
+        self.<span class="p">assertEqual</span>(<span class="p">summarize</span>([]), [])
+
+
+<span class="k">class</span> <span class="p">ReadRecordsTest</span>(unittest.TestCase):
+    <span class="k">def</span> <span class="p">test_skips_bad_rows_and_reports_them</span>(self):
+        lines = [<span class="s">"date,name,status"</span>, <span class="s">"2026-12-04,민수,출석"</span>, <span class="s">"2026-12-04,지수,조퇴"</span>, <span class="s">"2026-12-04,하늘"</span>]
+        problems = []
+        records = <span class="p">list</span>(<span class="p">read_records</span>(lines, problems))
+        self.<span class="p">assertEqual</span>([r.name <span class="k">for</span> r <span class="k">in</span> records], [<span class="s">"민수"</span>])
+        self.<span class="p">assertEqual</span>(<span class="p">len</span>(problems), <span class="num">2</span>)
+
+    <span class="k">def</span> <span class="p">test_parse_row_rejects_bad_date</span>(self):
+        <span class="k">with</span> self.<span class="p">assertRaises</span>(RecordError):
+            <span class="p">parse_row</span>({<span class="s">"date"</span>: <span class="s">"12/04"</span>, <span class="s">"name"</span>: <span class="s">"민수"</span>, <span class="s">"status"</span>: <span class="s">"출석"</span>})
+
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    unittest.<span class="p">main</span>()</pre>
+<pre class="code" data-run="false">$ python3 -m unittest</pre>
+<pre class="output">.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK</pre>
+  <p>모든 테스트가 통과했습니다. 이제 기능을 더하거나 구조를 바꿀 때마다 이 명령 하나로 기존 동작이 유지되는지 확인할 수 있습니다. 아래 도전 과제를 하나씩 더해 보세요. 기능을 하나 더할 때마다 <b>테스트를 먼저</b> 쓰면 좋습니다.</p>
+  <ol>
+    <li><b>날짜 범위</b>: <code>--since 2026-12-11</code> 옵션을 받아 그 날짜 이후의 기록만 집계하세요. 제너레이터 단계를 하나 더 끼우면 됩니다(<code>filter_since(records, since)</code>).</li>
+    <li><b>날짜별 요약</b>: 6장의 <code>groupby</code>로 날짜마다 출석/지각/결석 인원을 출력하세요. 먼저 날짜순으로 정렬해야 합니다.</li>
+    <li><b>오류 종료 코드</b>: 건너뛴 줄이 하나라도 있으면 프로그램이 종료 코드 1로 끝나게 하세요(<code>sys.exit(1)</code>). 자동화에 쓸 때 실패를 알 수 있습니다.</li>
+    <li><b>다른 형식 입력</b>: JSON 파일(<code>[{"date": ..., "name": ..., "status": ...}]</code>)도 읽을 수 있게 <code>read_json_records</code>를 만들어 보세요. <code>summarize</code>는 한 줄도 고치지 않아도 됩니다. 왜 그럴까요?</li>
+  </ol>
+
+  <h3 id="prj-next"><span class="num">8-6</span>다음에 볼 것</h3>
+  <p>중급 과정은 여기까지입니다. 이 강의에서 일부러 다루지 않은 주제들을, 만들고 싶은 것에 맞춰 골라 보세요.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>하고 싶은 일</th><th>살펴볼 것</th></tr>
+    <tr><td>테스트를 더 편하게 쓰고 싶다</td><td><code>pytest</code>(외부 도구라 가상환경에 설치), <code>unittest.mock</code>으로 바깥 세계 흉내 내기</td></tr>
+    <tr><td>코드 품질을 도구로 지키고 싶다</td><td><code>mypy</code>(타입 검사), <code>ruff</code> 같은 린터와 포매터</td></tr>
+    <tr><td>데이터를 DB에 저장하고 싶다</td><td>표준 라이브러리 <code>sqlite3</code>. 이 사이트의 SQL 기초 스터디와 이어집니다.</td></tr>
+    <tr><td>웹과 주고받고 싶다</td><td><code>requests</code>(HTTP 호출), <code>Flask</code>·<code>FastAPI</code>(내 코드를 웹 서버로)</td></tr>
+    <tr><td>내 도구를 남에게 주고 싶다</td><td><code>pyproject.toml</code>로 패키지 만들기, <code>pip install</code>로 설치되게 하기</td></tr>
+    <tr><td>문제 풀이 실력을 키우고 싶다</td><td><code>heapq</code>, <code>bisect</code>, <code>collections.deque</code> 같은 알고리즘용 자료구조</td></tr>
+    <tr><td>팀으로 같이 만들고 싶다</td><td>이 사이트의 Git 협업 기초 스터디. 오늘 만든 프로젝트를 저장소에 올려 보세요(<code>.venv</code>와 <code>summary.json</code>은 <code>.gitignore</code>에).</td></tr>
+  </table></div>
+  <div class="tip"><b>중급 다음 단계의 가장 좋은 연습</b>만들고 싶은 작은 도구를 하나 정하고, 이 강의의 구조(역할별 모듈, 데이터 클래스, 입출력과 계산의 분리, 테스트)로 끝까지 만들어 보세요. 막히면 기초 과정에서 배운 에러 메시지 읽는 법과 7장의 실패한 테스트 읽는 법으로 돌아오면 됩니다.</div>
+
+  <label class="done-check"><input type="checkbox" data-done="proj"> 8장 완료!</label>
+
+  <footer>COM's 파이썬 중급 스터디 · 광운대학교 중앙 컴퓨터 학술동아리 COM's</footer>
+</section>
+
+</div>
