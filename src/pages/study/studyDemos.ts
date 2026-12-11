@@ -287,7 +287,7 @@ export function initStudyPage(root: HTMLElement, onProgressChange: (chapter: str
   // Tables and code blocks that scroll sideways must be reachable by keyboard (axe: scrollable-region-focusable).
   // Only the ones that actually overflow become a focusable, labelled region, so short ones add no tab stops.
   const scrollers = Array.from(root.querySelectorAll<HTMLElement>('.table-wrap, pre, figure.figure'))
-  const scrollLabel = (el: HTMLElement) => (el.matches('.table-wrap') ? '표 (가로로 스크롤할 수 있습니다)' : el.tagName === 'FIGURE' ? '그림 (가로로 스크롤할 수 있습니다)' : el.matches('.output') ? '출력 예시 (가로로 스크롤할 수 있습니다)' : '코드 (가로로 스크롤할 수 있습니다)')
+  const scrollLabel = (el: HTMLElement) => (el.matches('.table-wrap') ? '표 (가로로 스크롤할 수 있습니다)' : el.tagName === 'FIGURE' ? `${el.querySelector('figcaption')?.textContent?.trim() || '그림'} (그림, 가로로 스크롤할 수 있습니다)` : el.matches('.output') ? '출력 예시 (가로로 스크롤할 수 있습니다)' : '코드 (가로로 스크롤할 수 있습니다)')
   // Measure every block first, then change attributes: a read after a write forces a fresh layout of the whole lesson,
   // which with a hundred overflowing code blocks on a narrow screen added up to seconds of blocked main thread.
   const markScrollers = () => {

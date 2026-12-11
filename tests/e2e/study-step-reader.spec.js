@@ -329,8 +329,10 @@ test('on a phone a wide drawing keeps readable labels and scrolls inside its fig
     const svg = el.querySelector('svg')
     const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width
     const sizes = [...svg.querySelectorAll('text')].map((t) => parseFloat(getComputedStyle(t).fontSize) * scale)
-    return { smallest: Math.min(...sizes), scrolls: el.scrollWidth > el.clientWidth, page: document.documentElement.scrollWidth - innerWidth }
+    return { labels: sizes.length, drawn: svg.getBoundingClientRect().width, smallest: Math.min(...sizes), scrolls: el.scrollWidth > el.clientWidth, page: document.documentElement.scrollWidth - innerWidth }
   })
+  expect(m.labels).toBeGreaterThan(0)
+  expect(m.drawn).toBeGreaterThanOrEqual(419)
   expect(m.smallest).toBeGreaterThanOrEqual(9)
   expect(m.scrolls).toBe(true)
   expect(m.page).toBeLessThanOrEqual(0)
