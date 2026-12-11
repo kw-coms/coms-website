@@ -6,14 +6,21 @@
     "category": "FORENSICS",
     "difficulty": "BEGINNER",
     "tier": 4,
-    "summary": "PNG의 IEND 청크 뒤에 덧붙은 바이트를 찾아 디코딩합니다.",
-    "briefing": "poster.hex는 poster.png 파일 전체를 16진수로 덤프한 것입니다(각 줄: 오프셋, 바이트). PNG는 IEND 청크로 끝나는데, 이 파일은 IEND 뒤에 누군가 데이터를 덧붙였습니다. IEND 청크는 길이 4바이트, 이름 49 45 4e 44, CRC 4바이트로 이루어집니다. 그 CRC 바로 뒤부터 파일 끝까지의 바이트를 ASCII로 읽고 Base64로 디코딩한 문자열(COMS{...} 전체)을 제출하세요.",
-    "hint": "49 45 4e 44를 찾으세요. 그 뒤 4바이트는 CRC이고, 그다음부터가 덧붙은 데이터입니다. 첫 줄(#로 시작)을 뺀 뒤 xxd -r 로 파일을 복원하고 tail로 잘라 볼 수도 있습니다.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "이미지 끝 표시(IEND) 뒤에 덧붙은 ZIP을 binwalk로 찾아 꺼냅니다.",
+    "briefing": "poster.png 는 이미지 뷰어에서 정상으로 열립니다. PNG 는 IEND 청크에서 끝나는데 그 뒤에 무언가 더 붙어 있습니다. 붙어 있는 데이터를 꺼내 note.txt 의 확인 코드(base64)를 디코딩해 제출하세요. 방어 관점에서는 외부에 올리는 이미지의 끝 뒤 바이트를 점검해야 합니다.",
+    "hint": "binwalk poster.png 로 구조를 보고, binwalk -e 나 unzip 으로 꺼내 보세요.",
+    "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
     "artifacts": [
       {
-        "name": "poster.hex",
-        "content": "# xxd-style dump of poster.png (offset: bytes), whole file\n00000000: 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52\n00000010: 00 00 00 10 00 00 00 10 08 00 00 00 00 3a 98 a0\n00000020: bd 00 00 00 0f 49 44 41 54 78 9c 63 68 40 03 0c\n00000030: 23 5b 00 00 05 0c 80 01 5a 48 e5 cd 00 00 00 00\n00000040: 49 45 4e 44 ae 42 60 82 51 30 39 4e 55 33 74 6b\n00000050: 59 58 52 68 58 32 46 6d 64 47 56 79 58 32 6c 6c\n00000060: 62 6d 52 66 59 32 68 31 62 6d 74 39\n"
+        "name": "case-note.txt",
+        "content": "사건 메모: 이미지는 정상으로 열린다. 그러나 구조를 확인해야 한다.\n사용할 만한 도구: file, binwalk -e, unzip, xxd\n제출: 디코딩한 값 전체(COMS{...})"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "poster.png",
+        "size": 65550,
+        "sha256": "0d6cabef1bd33d866d0c85bf63284cf91c59c570abdcde01c11c9d6bb6287ad7"
       }
     ]
   },
@@ -24,14 +31,21 @@
     "category": "FORENSICS",
     "difficulty": "BEGINNER",
     "tier": 4,
-    "summary": "확장자와 매직 바이트가 어긋난 파일을 찾아 안의 텍스트 청크를 읽습니다.",
-    "briefing": "heads.txt는 다섯 파일의 처음 128바이트를 16진수로 덤프한 것입니다. 확장자가 알려주는 형식과 첫 바이트(매직 넘버)가 맞지 않는 파일이 정확히 하나 있습니다. 참고로 JPEG는 ff d8 ff, PDF는 25 50 44 46(%PDF), ZIP은 50 4b 03 04, PNG는 89 50 4e 47 0d 0a 1a 0a로 시작합니다. 어긋난 파일은 사실 PNG이고, 그 안에는 키워드가 Comment인 tEXt 청크가 있습니다(청크: 길이 4바이트, 74 45 58 74, 키워드, 00, 텍스트, CRC). 그 텍스트(COMS{...} 전체)를 제출하세요.",
-    "hint": "각 파일의 첫 몇 바이트만 비교하세요. 어긋난 파일을 찾으면 74 45 58 74(tEXt)를 검색해, 00 뒤부터 CRC 전까지를 ASCII로 읽습니다. 길이 필드가 텍스트 길이를 알려 줍니다.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "파일 첫 8바이트가 망가진 PNG의 매직을 고쳐 숨은 텍스트 청크를 읽습니다.",
+    "briefing": "snapshot.dat 는 file 명령이 그냥 data 라고만 답합니다. 사실은 PNG 인데 파일 첫 8바이트가 전송 중 변형되었습니다. 올바른 PNG 시그니처(89 50 4E 47 0D 0A 1A 0A)로 고친 뒤, 압축 텍스트 청크(zTXt)에 든 repair note 의 base64 값을 디코딩해 제출하세요.",
+    "hint": "xxd snapshot.dat | head 와 정상 PNG 의 첫 줄을 비교하세요. 고친 뒤 exiftool 이나 pngcheck -t 로 텍스트 청크를 읽을 수 있습니다.",
+    "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
     "artifacts": [
       {
-        "name": "heads.txt",
-        "content": "# first 128 bytes of each file (xxd style: offset: bytes)\n## quarterly.jpg\n00000000: ff d8 ff e0 00 10 4a 46 49 46 00 01 01 00 00 01\n00000010: 00 01 00 00 ff db 00 43 00 08 09 0a 0b 0c 0d 0e\n00000020: 0f 10 11 12 13 14 15 16 17 18 19 1a 1b 1c 1d 1e\n00000030: 1f 20 21 22 23 24 25 26 27 28 29 2a 2b 2c 2d 2e\n00000040: 2f 30 31 32 33 34 35 36 37 38 39 3a 3b 3c 3d 3e\n00000050: 3f 40 41 42 43 44 45 46 47 48 49 4a 4b 4c 4d 4e\n00000060: 4f 50 51 52 53 54 55 56 57 58 59 5a 5b 5c 5d 5e\n00000070: 5f 60 61 62 63 64 65 66 67\n## manual.pdf\n00000000: 25 50 44 46 2d 31 2e 37 0a 25 e2 e3 cf d3 0a 31\n00000010: 20 30 20 6f 62 6a 0a 3c 3c 20 2f 54 79 70 65 20\n00000020: 2f 43 61 74 61 6c 6f 67 20 2f 50 61 67 65 73 20\n00000030: 32 20 30 20 52 20 3e 3e 0a 65 6e 64 6f 62 6a 0a\n00000040: 32 20 30 20 6f 62 6a 0a 3c 3c 20 2f 54 79 70 65\n00000050: 20 2f 50 61 67 65 73 20 2f 43 6f 75 6e 74 20 31\n00000060: 20 3e 3e 0a 65 6e 64 6f 62 6a 0a\n## roster.zip\n00000000: 50 4b 03 04 14 00 00 00 00 00 21 6a 41 5a 4d 3c\n00000010: 2b 1a 14 00 00 00 14 00 00 00 09 00 00 00 6e 6f\n00000020: 74 65 73 2e 74 78 74 0a 6d 65 65 74 69 6e 67 20\n00000030: 61 74 20 72 6f 6f 6d 20 32 30 34 0a\n## budget.pdf\n00000000: 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52\n00000010: 00 00 00 10 00 00 00 10 08 00 00 00 00 3a 98 a0\n00000020: bd 00 00 00 28 74 45 58 74 43 6f 6d 6d 65 6e 74\n00000030: 00 43 4f 4d 53 7b 6d 61 67 69 63 5f 62 79 74 65\n00000040: 73 5f 62 65 61 74 5f 65 78 74 65 6e 73 69 6f 6e\n00000050: 7d 78 c4 de cc 00 00 00 0f 49 44 41 54 78 9c 63\n00000060: 68 40 03 0c 23 5b 00 00 05 0c 80 01 5a 48 e5 cd\n00000070: 00 00 00 00 49 45 4e 44 ae 42 60 82\n## logo.png\n00000000: 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52\n00000010: 00 00 00 10 00 00 00 10 08 00 00 00 00 3a 98 a0\n00000020: bd 00 00 00 18 74 45 58 74 53 6f 66 74 77 61 72\n00000030: 65 00 70 6f 73 74 65 72 2d 74 6f 6f 6c 20 31 2e\n00000040: 32 b1 fa ad 1e 00 00 00 0f 49 44 41 54 78 9c 63\n00000050: 68 40 03 0c 23 5b 00 00 05 0c 80 01 5a 48 e5 cd\n00000060: 00 00 00 00 49 45 4e 44 ae 42 60 82\n"
+        "name": "case-note.txt",
+        "content": "사건 메모: 확장자는 .dat, 실제 형식은 헤더가 말해 준다.\n사용할 만한 도구: file, xxd, 헥스 편집기, exiftool 또는 pngcheck\n제출: 디코딩한 값 전체(COMS{...})"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "snapshot.dat",
+        "size": 44521,
+        "sha256": "11dd6df673c4c2c3af5f43d322aa7987fb241d9562576192c43e9810f2ac0e2a"
       }
     ]
   },
@@ -42,14 +56,21 @@
     "category": "FORENSICS",
     "difficulty": "INTERMEDIATE",
     "tier": 9,
-    "summary": "EXIF의 도분초 좌표를 십진도로 바꿔 위치를 적습니다.",
-    "briefing": "exif.txt는 동아리 카메라로 찍은 사진 네 장의 EXIF 요약(exiftool 형식)입니다. 위치 정보(GPS Latitude/Longitude)가 남아 있는 사진은 한 장뿐입니다. 그 사진의 위도와 경도를 십진도로 바꾸세요. 십진도 = 도 + 분/60 + 초/3600이며, 각각 절댓값을 소수 넷째 자리까지 반올림합니다. 소수점은 p로 바꾸고, 뒤에 방위 N/S/E/W를 소문자로 붙입니다. 위도, 경도 순서로 밑줄을 사이에 두어 COMS{위도_경도} 형태로 제출하세요. 예: 12.3456 북위, 78.9012 동경이면 COMS{12p3456n_78p9012e}입니다.",
-    "hint": "분은 60으로, 초는 3600으로 나눕니다. 반올림은 마지막에 한 번만 하세요. 남위와 서경은 부호 대신 방위 글자 s, w로 표시합니다.",
-    "flagFormat": "COMS{위도_경도}",
+    "summary": "JPEG EXIF의 GPS 좌표를 십진도로 바꿔 UserComment의 XOR 키로 씁니다.",
+    "briefing": "IMG_0412.jpg 에는 촬영 위치(GPS)와 설명이 EXIF 에 들어 있습니다. ImageDescription 의 키 규칙대로 위도를 십진도로 바꿔 소수점 넷째 자리까지 쓰고 점을 뺀 숫자열이 키입니다. UserComment 의 16진수를 그 키(ASCII 숫자)로 반복 XOR 하면 제출할 값이 나옵니다. 방어 관점에서는 사진을 공유하기 전에 GPS 태그를 지워야 합니다.",
+    "hint": "exiftool -n -GPSLatitude -UserComment IMG_0412.jpg 로 숫자 그대로 값을 얻으세요.",
+    "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
     "artifacts": [
       {
-        "name": "exif.txt",
-        "content": "======== IMG_0412.jpg\nMake                            : COMS Club\nCamera Model Name               : Loaner Cam A\nCreate Date                     : 2026:03:08 14:22:10\nImage Size                      : 4032x3024\n======== IMG_0413.jpg\nMake                            : COMS Club\nCamera Model Name               : Loaner Cam A\nCreate Date                     : 2026:03:08 14:22:41\nImage Size                      : 4032x3024\n======== IMG_0414.jpg\nMake                            : COMS Club\nCamera Model Name               : Loaner Cam B\nCreate Date                     : 2026:03:08 14:35:02\nImage Size                      : 4032x3024\nGPS Latitude Ref                : South\nGPS Longitude Ref               : West\nGPS Latitude                    : 49 deg 45' 15.04\" S\nGPS Longitude                   : 151 deg 26' 0.30\" W\n======== IMG_0415.jpg\nMake                            : COMS Club\nCamera Model Name               : Loaner Cam B\nCreate Date                     : 2026:03:08 14:35:30\nImage Size                      : 4032x3024\n"
+        "name": "case-note.txt",
+        "content": "사건 메모: 사진 한 장, 메타데이터에 모든 단서가 있다.\n사용할 만한 도구: exiftool(-n 옵션), Python\n제출: 복호한 값 전체(COMS{...})"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "IMG_0412.jpg",
+        "size": 2208,
+        "sha256": "3899e7dd3ebe55e912d5cf1b04bb118315a2077876330873e4ee3b5f8523462a"
       }
     ]
   },
@@ -60,14 +81,21 @@
     "category": "FORENSICS",
     "difficulty": "INTERMEDIATE",
     "tier": 9,
-    "summary": "브라우저 기록의 WebKit 타임스탬프를 KST로 바꿔 시간 창 안의 방문을 찾습니다.",
-    "briefing": "history.csv는 학생 PC에서 꺼낸 크롬 방문 기록의 일부입니다. visit_time은 WebKit 타임스탬프, 즉 1601-01-01 00:00:00 UTC부터 센 마이크로초입니다(유닉스 시각 = visit_time / 1,000,000 - 11,644,473,600초). 한국 표준시(KST, UTC+9) 기준 2026-03-14 09:00 이상 10:00 미만에 host가 paste.example.test인 페이지를 연 방문은 정확히 한 건입니다. 그 방문의 id 앞에 v를 붙이고, 밑줄, KST 시분 네 자리(HHMM)를 이어 COMS{v<id>_<HHMM>} 형태로 제출하세요. 예: id 7001, 08시 05분이면 COMS{v7001_0805}.",
-    "hint": "변환 순서는 마이크로초를 초로 나누기, 11,644,473,600을 빼기, UTC에서 +9시간입니다. UTC로 읽거나 1970년 기준으로 잘못 읽으면 다른 행이 걸립니다. 경계 시각(10:00:00 정각)은 제외입니다.",
-    "flagFormat": "COMS{v아이디_시분}",
+    "summary": "브라우저 History(SQLite)의 WebKit 타임스탬프를 KST로 바꿔 시간 창 안의 방문을 찾습니다.",
+    "briefing": "History 는 Chrome 계열 브라우저의 방문 기록 SQLite 파일입니다. visits.visit_time 은 1601-01-01 UTC 부터의 마이크로초(WebKit 시각)입니다. KST 기준 2026-03-11 22:00~22:30 사이에 방문한 주소 중 memo= 값이 달린 것의 값(base64)을 디코딩해 제출하세요.",
+    "hint": "sqlite3 History 에서 datetime(visit_time/1000000-11644473600,'unixepoch','+9 hours') 로 변환해 urls 와 조인하세요.",
+    "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
     "artifacts": [
       {
-        "name": "history.csv",
-        "content": "id,url,title,visit_time\n4105,https://wiki.example.test/club/schedule,Schedule,13417922405509783\n4102,https://wiki.example.test/club/rules,Club rules,13417918872374788\n4107,https://paste.example.test/p/f93,paste f93,13417923600376800\n4108,https://paste.example.test/p/d44,paste d44,13417954269068287\n4110,https://news.example.test/today,\"News, today\",13417921203425197\n4103,https://paste.example.test/p/a81,paste a81,13417919998483729\n4106,https://mail.example.test/inbox,Inbox,13417923151345819\n4104,https://paste.example.test/p/c07,paste c07,13417922240175729\n4109,https://paste.example.test/p/b12,paste b12,13417862744350910\n"
+        "name": "case-note.txt",
+        "content": "사건 메모: 같은 페이지의 방문이 여러 번 있고 memo 값이 모두 다르다.\n사용할 만한 도구: sqlite3\n제출: 디코딩한 값 전체(COMS{...})"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "History",
+        "size": 16384,
+        "sha256": "39a12d18e19b8f2a6d46f740a37100400e5e1fdb4be508de2282c12469d86621"
       }
     ]
   },
@@ -78,32 +106,46 @@
     "category": "FORENSICS",
     "difficulty": "INTERMEDIATE",
     "tier": 9,
-    "summary": "TSK body 타임라인에서 생성 직후 삭제된 파일을 골라 삭제 시각을 계산합니다.",
-    "briefing": "fls.body는 학생 계정의 디스크 이미지에서 뽑은 TSK body 형식 타임라인입니다. 필드는 MD5|이름|inode|모드|UID|GID|크기|atime|mtime|ctime|crtime이고 시각은 UTC 유닉스 초입니다. 이름 끝에 (deleted)가 붙은 줄은 삭제된 파일입니다. /home/mina/ 아래 삭제된 파일 중, 삭제 시 갱신된 ctime이 생성 시각 crtime보다 300초 이하로 늦은 파일, 즉 만들고 5분 안에 지운 파일은 정확히 하나입니다. 그 파일 이름에서 경로와 확장자를 뺀 이름, 밑줄, 그 파일 ctime의 UTC 시분초 여섯 자리(HHMMSS)를 이어 COMS{이름_HHMMSS} 형태로 제출하세요.",
-    "hint": "삭제된 줄만 거른 뒤 ctime - crtime을 계산하세요. mtime이 아니라 ctime을 씁니다. date -u -d @값 또는 Python의 datetime.fromtimestamp(값, timezone.utc)로 변환합니다.",
-    "flagFormat": "COMS{이름_시분초}",
+    "summary": "FAT12 디스크 이미지에서 삭제된 디렉터리 항목을 찾아 클러스터에서 파일 내용을 복구합니다.",
+    "briefing": "club_disk.img 는 작은 FAT12 디스크 이미지(360KB 플로피 규격, file 명령과 macOS fsck_msdos 로 형식을 확인했습니다)입니다. 지워진 파일 3개의 디렉터리 항목은 첫 글자만 0xE5 로 바뀌고 시작 클러스터와 크기는 남아 있습니다. 디스크 시계로 2026-03-11 14시대에 만들어진 삭제 파일의 내용에서 restore key(base64)를 복구해 디코딩해 제출하세요. 방어 관점에서는 삭제만으로는 내용이 지워지지 않으므로 민감 자료는 덮어쓰거나 암호화해야 합니다.",
+    "hint": "Sleuth Kit 이 있으면 fls -r -d, istat, icat 을 쓰세요. 없으면 루트 디렉터리(32바이트 항목)를 직접 읽고 데이터 영역은 클러스터 번호 2부터 시작합니다.",
+    "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
     "artifacts": [
       {
-        "name": "fls.body",
-        "content": "# TSK body file: MD5|name|inode|mode|UID|GID|size|atime|mtime|ctime|crtime  (times are Unix epoch, UTC)\n0|/home/mina/docs/plan.txt|1201|r/rrw-r--r--|1000|1000|2048|1772701200|1772701200|1772701200|1772439000\n0|/home/mina/docs/old_draft.txt (deleted)|1202|r/rrw-r--r--|1000|1000|5120|1772622000|1772532000|1772782200|1772355600\n0|/home/mina/tmp/scratch_export.tmp (deleted)|1203|r/rrw-r--r--|1000|1000|884736|1772853460|1772853461|1772853462|1772853252\n0|/home/mina/tmp/build.log|1204|r/rrw-r--r--|1000|1000|40960|1772852700|1772853600|1772853600|1772853580\n0|/home/mina/pictures/trip.png|1205|r/rrw-r--r--|1000|1000|1048576|1772539200|1772539200|1772539200|1772539200\n0|/home/mina/tmp/cache.db (deleted)|1206|r/rrw-r--r--|1000|1000|262144|1772853000|1772853510|1772853511|1772841000\n0|/home/mina/docs/notes.md|1207|r/rrw-r--r--|1000|1000|3072|1772830800|1772830800|1772830800|1772830740\n0|/home/mina/tmp/pipe.sock (deleted)|1208|r/rrw-r--r--|1000|1000|0|1772853660|1772853660|1772854800|1772853660\n0|/var/tmp/other_user.tmp (deleted)|1209|r/rrw-r--r--|1000|1000|100|1772852460|1772852461|1772852462|1772852460\n"
+        "name": "case-note.txt",
+        "content": "사건 메모: 파일 시스템은 FAT12, 섹터 512바이트, 클러스터 2섹터.\n사용할 만한 도구: file, fls/icat(Sleuth Kit), xxd, Python\n제출: 디코딩한 값 전체(COMS{...})"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "club_disk.img",
+        "size": 368640,
+        "sha256": "82612e44d4a7966325686229ef40b47c3a34d015355ea273492b110fc08e8e57"
       }
     ]
   },
   {
     "id": "forensics-zip-directory",
     "number": 86,
-    "title": "중앙 디렉터리를 따라가며",
+    "title": "끝 기록 뒤에 이어진 압축 파일",
     "category": "FORENSICS",
     "difficulty": "ADVANCED",
     "tier": 17,
-    "summary": "ZIP의 중앙 디렉터리와 로컬 헤더를 16진수에서 직접 읽습니다.",
-    "briefing": "bundle.hex는 bundle.zip 전체를 16진수로 덤프한 것입니다(ASCII 열 없음). 파일 끝의 EOCD 레코드(50 4b 05 06)가 중앙 디렉터리의 위치를 알려 줍니다. 중앙 디렉터리 항목(50 4b 01 02)에는 이름, CRC-32, 크기, 로컬 헤더 오프셋이 있고, 오프셋을 따라가면 로컬 헤더(50 4b 03 04) 뒤에 이름과 압축하지 않은(저장 방식 0) 데이터가 있습니다. 모든 정수는 리틀 엔디안입니다. 이름이 정확히 config/token.txt인 항목의 데이터는 Base64 단어입니다. 그 디코딩 결과, 밑줄, 이름이 logs/last.txt인 항목의 CRC-32를 소문자 16진수 8자리로 이어 COMS{단어_crc} 형태로 제출하세요. 비슷한 이름의 config/token.old는 함정입니다.",
-    "hint": "첫 줄(#로 시작)을 뺀 뒤 xxd -r 로 복원해 unzip, zipinfo로 확인해도 됩니다. 직접 읽으려면 EOCD의 마지막 오프셋 필드에서 시작하세요. CRC-32는 중앙 디렉터리 항목의 오프셋 16부터 4바이트(리틀 엔디안)입니다.",
-    "flagFormat": "COMS{단어_crc8자리}",
+    "summary": "두 ZIP이 이어 붙은 파일에서 중앙 디렉터리에 빠진 항목의 로컬 헤더를 직접 읽습니다.",
+    "briefing": "bundle.zip 을 unzip -l 로 보면 항목 몇 개만 보이고 extra bytes 경고가 납니다. 사실 이 파일은 ZIP 두 개가 이어진 것이고, 뒤쪽 ZIP 의 항목 하나는 중앙 디렉터리 기록이 빠져 일반 도구에는 보이지 않습니다. 로컬 파일 헤더(PK 03 04)를 따라가 모든 항목을 꺼내, 마지막 항목의 확인 코드(base64)를 디코딩해 제출하세요.",
+    "hint": "binwalk 로 ZIP 이 두 번 나오는지 보고, zip -FF 로 고치거나 로컬 헤더(이름 길이·압축 크기)를 직접 읽어 deflate 를 푸세요.",
+    "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
     "artifacts": [
       {
-        "name": "bundle.hex",
-        "content": "# xxd-style dump of bundle.zip (offset: bytes), whole file, no ASCII column\n00000000: 50 4b 03 04 14 00 00 00 00 00 21 6a 41 5a eb ab\n00000010: 40 44 24 00 00 00 24 00 00 00 0f 00 00 00 64 6f\n00000020: 63 73 2f 72 65 61 64 6d 65 2e 74 78 74 42 61 63\n00000030: 6b 75 70 20 62 75 6e 64 6c 65 2e 20 44 6f 20 6e\n00000040: 6f 74 20 65 64 69 74 20 62 79 20 68 61 6e 64 2e\n00000050: 0a 50 4b 03 04 14 00 00 00 00 00 21 6a 41 5a 5a\n00000060: 3b 50 3e 21 00 00 00 21 00 00 00 10 00 00 00 63\n00000070: 6f 6e 66 69 67 2f 74 6f 6b 65 6e 2e 6f 6c 64 63\n00000080: 33 52 68 62 47 56 66 64 6d 46 73 64 57 56 66 5a\n00000090: 47 39 66 62 6d 39 30 58 33 56 7a 5a 51 3d 3d 0a\n000000a0: 50 4b 03 04 14 00 00 00 00 00 21 6a 41 5a bb 4a\n000000b0: d3 fe 19 00 00 00 19 00 00 00 10 00 00 00 63 6f\n000000c0: 6e 66 69 67 2f 74 6f 6b 65 6e 2e 74 78 74 59 32\n000000d0: 56 75 64 48 4a 68 62 46 39 6b 61 58 4a 66 61 32\n000000e0: 35 76 64 33 4d 3d 0a 50 4b 03 04 14 00 00 00 00\n000000f0: 00 21 6a 41 5a 45 c7 1c 28 5b 00 00 00 5b 00 00\n00000100: 00 0d 00 00 00 6c 6f 67 73 2f 6c 61 73 74 2e 74\n00000110: 78 74 32 30 32 36 2d 30 33 2d 30 37 54 30 33 3a\n00000120: 31 37 3a 34 32 5a 20 62 61 63 6b 75 70 64 3a 20\n00000130: 61 72 63 68 69 76 65 20 73 65 61 6c 65 64 2c 20\n00000140: 33 20 66 69 6c 65 73 0a 32 30 32 36 2d 30 33 2d\n00000150: 30 37 54 30 33 3a 31 37 3a 34 33 5a 20 62 61 63\n00000160: 6b 75 70 64 3a 20 65 78 69 74 20 30 0a 50 4b 01\n00000170: 02 14 00 14 00 00 00 00 00 21 6a 41 5a 45 c7 1c\n00000180: 28 5b 00 00 00 5b 00 00 00 0d 00 00 00 00 00 00\n00000190: 00 00 00 00 00 00 00 e7 00 00 00 6c 6f 67 73 2f\n000001a0: 6c 61 73 74 2e 74 78 74 50 4b 01 02 14 00 14 00\n000001b0: 00 00 00 00 21 6a 41 5a 5a 3b 50 3e 21 00 00 00\n000001c0: 21 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00\n000001d0: 00 00 51 00 00 00 63 6f 6e 66 69 67 2f 74 6f 6b\n000001e0: 65 6e 2e 6f 6c 64 50 4b 01 02 14 00 14 00 00 00\n000001f0: 00 00 21 6a 41 5a eb ab 40 44 24 00 00 00 24 00\n00000200: 00 00 0f 00 00 00 00 00 00 00 00 00 00 00 00 00\n00000210: 00 00 00 00 64 6f 63 73 2f 72 65 61 64 6d 65 2e\n00000220: 74 78 74 50 4b 01 02 14 00 14 00 00 00 00 00 21\n00000230: 6a 41 5a bb 4a d3 fe 19 00 00 00 19 00 00 00 10\n00000240: 00 00 00 00 00 00 00 00 00 00 00 00 00 a0 00 00\n00000250: 00 63 6f 6e 66 69 67 2f 74 6f 6b 65 6e 2e 74 78\n00000260: 74 50 4b 05 06 00 00 00 00 04 00 04 00 f4 00 00\n00000270: 00 6d 01 00 00 00 00\n"
+        "name": "case-note.txt",
+        "content": "사건 메모: 목록에 안 보이는 항목이 있다.\n사용할 만한 도구: unzip -l, binwalk, zip -FF, zipdetails, Python\n제출: 디코딩한 값 전체(COMS{...})"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "bundle.zip",
+        "size": 964,
+        "sha256": "362409e767b671867144164149578b5edf06adfdd79f700e0b893e54def4bfbf"
       }
     ]
   },
@@ -114,14 +156,21 @@
     "category": "FORENSICS",
     "difficulty": "ADVANCED",
     "tier": 15,
-    "summary": "셸 히스토리의 파일 조작을 순서대로 재현해 전송 시점의 파일 내용을 복원합니다.",
-    "briefing": "bash_history.txt는 침해된 계정의 셸 기록입니다(#숫자 줄은 직전 명령의 시각). 공격자는 work 디렉터리에서 조각 파일들을 이리저리 만들고 합쳐 key.txt를 만든 뒤 scp로 외부 192.0.2.44에 보냈습니다. 명령은 모두 work 디렉터리 안에서 실행되었고, 기록의 echo, cat, cp, mv, rm 명령은 문자 그대로 동작한다고 보세요(echo는 줄바꿈을 붙이고, >는 덮어쓰기, >>는 이어쓰기). scp를 실행한 바로 그 시점의 key.txt 내용에서 줄 단위 단어를 위에서 아래로 읽어 밑줄로 이어 COMS{...} 형태로 제출하세요. scp 이후의 명령은 반영하지 않습니다. 명령을 실제로 실행하지 말고 손이나 스크립트로 추적하세요.",
-    "hint": "빈 상태에서 파일별 내용을 적어 가며 한 줄씩 따라가세요. mv로 이름이 바뀐 파일과, 같은 이름으로 다시 만든 파일을 구별해야 합니다. key.txt는 한 번 덮어써진 뒤 >>로 두 번 늘어납니다.",
-    "flagFormat": "COMS{단어_단어_...}",
+    "summary": "타임스탬프가 붙은 셸 히스토리를 전송 직전까지 재생해 key.txt 내용을 복원합니다.",
+    "briefing": "member_home.tar 의 .bash_history 에는 각 명령 앞에 #에포크초 시각이 붙어 있습니다. 한 회원이 key.txt 를 만들어 scp 로 백업 서버에 보낸 뒤 파일을 지웠습니다. 마지막으로 key.txt 를 새로 만든 명령(>)부터 scp 직전까지의 텍스트 처리 명령만 빈 임시 폴더에서 재생하면 전송된 key.txt 가 복원됩니다. 그 파일 둘째 줄을 제출하세요. scp 줄과 그 뒤 명령은 실행하지 마세요. 방어 관점에서는 비밀을 명령줄에 쓰지 말고 HISTCONTROL 등으로 히스토리 기록을 관리해야 합니다.",
+    "hint": "mktemp -d 로 만든 빈 폴더에서 bash 로 재생하세요. cd, ls, cat 은 건너뛰어도 됩니다. 앞쪽 시도는 > 로 덮어써져 사라집니다.",
+    "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
     "artifacts": [
       {
-        "name": "bash_history.txt",
-        "content": "# HISTTIMEFORMAT-style history, '#epoch' line then the command\n#1710400100\nmkdir work\n#1710400137\ncd work\n#1710400174\nls -la\n#1710400211\necho \"test\" > key.txt\n#1710400248\necho \"draft\" > part_1\n#1710400285\necho \"river\" > part_2\n#1710400322\necho \"stone\" > part_3\n#1710400359\nvim notes.md\n#1710400396\necho \"moss\" > part_1\n#1710400433\necho \"lantern\" >> part_2\n#1710400470\ngit status\n#1710400507\ncat part_2 part_1 part_3 > key.txt\n#1710400544\nmv part_3 old_3\n#1710400581\necho \"ember\" > part_3\n#1710400618\ncat part_3 >> key.txt\n#1710400655\nrm part_1\n#1710400692\ncp key.txt key.bak\n#1710400729\necho \"ash\" >> key.txt\n#1710400766\nls\n#1710400803\nscp key.txt backup@192.0.2.44:/srv/in/\n#1710400840\necho \"late\" >> key.txt\n#1710400877\nrm -f key.bak\n#1710400914\nhistory\n"
+        "name": "case-note.txt",
+        "content": "사건 메모: 재생 대상은 printf/echo/tr/rev/base64 같은 텍스트 처리뿐이다.\n사용할 만한 도구: tar, bash, tr, rev, base64\n제출: key.txt 둘째 줄 전체(COMS{...})"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "member_home.tar",
+        "size": 10240,
+        "sha256": "11a589c538c8f64843b004063f6def3dda127c7ac94c30b01d230650506c7cfc"
       }
     ]
   },
@@ -132,14 +181,21 @@
     "category": "FORENSICS",
     "difficulty": "ADVANCED",
     "tier": 12,
-    "summary": "메모리 덤프의 프로세스 환경 변수 표에서 올바른 프로세스의 조각을 모읍니다.",
-    "briefing": "envars.txt는 의심 호스트의 메모리 덤프에서 뽑은 프로세스별 환경 변수 표입니다(열: PID, PPID, COMM, KEY, VALUE). 이름이 backupd인 프로세스가 둘 있는데, 부모 PPID가 1(init)인 진짜 데몬만 BK_PART_01부터 BK_PART_05까지의 값에 플래그 본문을 나누어 두었습니다. 다른 backupd는 사용자 셸에서 직접 띄운 것이라 가짜 값입니다. 진짜 backupd의 BK_PART 값을 번호 순서(01, 02, ...)대로 밑줄로 이어 COMS{...} 형태로 제출하세요. 표의 줄 순서는 섞여 있습니다.",
-    "hint": "COMM이 backupd인 줄만 보고 PPID가 1인 PID를 하나로 정하세요. 그 PID의 BK_PART_NN 줄만 골라 번호로 정렬합니다. grep과 sort -k로 충분합니다.",
-    "flagFormat": "COMS{조각_조각_...}",
+    "summary": "작은 메모리 덤프 모양 파일에서 프로세스 표를 따라 환경 변수 블록의 세 조각을 모읍니다.",
+    "briefing": "mem.raw 는 512KiB 짜리 연습용 덤프입니다. Volatility 로 여는 실제 메모리 이미지가 아니라, 오프셋 4096 부터 프로세스 표(레코드마다 매직 TASK, pid, ppid, 환경 블록 오프셋 u64, 길이 u32, 이름 16바이트, 상태 8바이트, 모두 리틀엔디언)가 있고 표가 가리키는 위치에 환경 변수(KEY=VALUE\\0) 블록이 흩어져 있습니다. 같은 이름 backupd 의 프로세스가 둘 있는데 pid 4121 의 BK_SEG_1~3 을 이어 base64 디코딩해 제출하세요. 방어 관점에서는 환경 변수에 비밀을 넣지 마세요.",
+    "hint": "strings -t d mem.raw | grep BK_ 로 위치를 보고, 프로세스 표의 오프셋과 맞는 블록이 pid 4121 의 것입니다.",
+    "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
     "artifacts": [
       {
-        "name": "envars.txt",
-        "content": "# envars (vol3 linux.envars style), whitespace separated, VALUE has no spaces\nPID     PPID    COMM        KEY            VALUE\n3187    1       backupd     BK_PART_05     ram\n3187    1       backupd     PATH           /usr/local/bin:/usr/bin:/bin\n4021    2210    backupd     BK_PART_01     temp\n4021    2210    backupd     LANG           en_US.UTF-8\n3187    1       backupd     BK_PART_01     env\n3187    1       backupd     USER           backupd\n3187    1       backupd     BK_PART_04     in\n4021    2210    backupd     BK_PART_05     nothing\n812     1       sshd        LANG           C.UTF-8\n4021    2210    backupd     HOME           /home/dongwon\n2210    812     bash        USER           dongwon\n655     1       cron        PATH           /usr/bin:/bin\n3187    1       backupd     BK_PART_02     vars\n2210    812     bash        PWD            /home/dongwon\n2210    812     bash        LANG           en_US.UTF-8\n3187    1       backupd     LANG           C.UTF-8\n4021    2210    backupd     PATH           /usr/bin:/bin\n3187    1       backupd     BK_MODE        nightly\n901     1       nginx       NGINX          1.24\n2210    812     bash        SHLVL          1\n655     1       cron        LANG           C.UTF-8\n3187    1       backupd     HOME           /var/lib/backupd\n901     1       nginx       LANG           C.UTF-8\n812     1       sshd        SSH_CONNECTION 192.0.2.17_51234_192.0.2.9_22\n2210    812     bash        TERM           xterm-256color\n901     1       nginx       PATH           /usr/bin:/bin\n4021    2210    backupd     BK_MODE        manual\n2210    812     bash        HOME           /home/dongwon\n3187    1       backupd     BK_PART_03     survive\n4021    2210    backupd     BK_PART_03     listing\n812     1       sshd        NOTIFY_SOCKET  /run/systemd/notify\n4021    2210    backupd     USER           dongwon\n2210    812     bash        SHELL          /bin/bash\n655     1       cron        SHELL          /bin/sh\n4021    2210    backupd     BK_PART_02     dir\n4021    2210    backupd     BK_PART_04     of\n"
+        "name": "case-note.txt",
+        "content": "사건 메모: 덤프는 연습용 단순 형식이며 실제 Volatility 이미지가 아님.\n사용할 만한 도구: strings -t d, xxd, grep -aob, Python struct\n제출: 디코딩한 값 전체(COMS{...})"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "mem.raw",
+        "size": 524288,
+        "sha256": "45728e9c0935745215ff74357bc2718e71a0805b59f1e909459a44fe751847be"
       }
     ]
   }
