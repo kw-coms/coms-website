@@ -29,6 +29,7 @@ const RecruitApply = lazy(() => import('../pages/RecruitApply'))
 const RecruitNotice = lazy(() => import('../pages/RecruitNotice'))
 const Sponsors = lazy(() => import('../pages/Sponsors'))
 const Privacy = lazy(() => import('../pages/Privacy'))
+const UpdateNotes = lazy(() => import('../pages/UpdateNotes'))
 const EmailUnsubscribe = lazy(() => import('../pages/EmailUnsubscribe'))
 const RecruitAlertLink = lazy(() => import('../pages/RecruitAlertLink'))
 const Draw = lazy(() => import('../pages/Draw'))
@@ -123,6 +124,10 @@ export function PrivacyPage() {
       <Privacy />
     </PageShell>
   )
+}
+
+export function UpdateNotesPage() {
+  return <PageShell wide full><UpdateNotes /></PageShell>
 }
 
 export function EmailUnsubscribePage() {

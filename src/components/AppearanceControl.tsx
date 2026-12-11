@@ -615,6 +615,7 @@ export default function AppearanceControl({
             <a href="https://github.com/kw-coms" target="_blank" rel="noreferrer" className="coms-footer-link hover:text-[var(--app-text)]">GitHub</a>
             <a href="https://www.youtube.com/@kw_coms" target="_blank" rel="noreferrer" className="coms-footer-link hover:text-[var(--app-text)]">YouTube</a>
             <a href="mailto:kwcoms69@gmail.com" className="coms-footer-link hover:text-[var(--app-text)]">메일</a>
+            <Link to="/updates" className="coms-footer-link font-semibold hover:text-[var(--app-text)]">업데이트 소식</Link>
             <Link to="/privacy" className="coms-footer-link font-semibold hover:text-[var(--app-text)]">개인정보처리방침</Link>
           </div>
         </div>

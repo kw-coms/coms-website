@@ -4,20 +4,37 @@ import { setImmediate } from 'node:timers/promises'
 import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
+import { createChunkRecovery, isChunkLoadError } from '../src/chunkRecovery.ts'
 
-// Run the real startup module with Vite's import.meta values and a fake browser.
-const source = readFileSync(new URL('../src/pwaAutoUpdate.ts', import.meta.url), 'utf8')
-const { outputText } = ts.transpileModule(source.replaceAll('import.meta', '__vite_import_meta__'), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-})
+const scope = 'https://coms.kw.ac.kr/'
+const appCache = `workbox-precache-v2-${scope}`
+const failure = new TypeError('Failed to fetch dynamically imported module: /assets/Admin-old.js')
 
-function openPage({ stored = new Map(), build = 'old', dev = false, storageError } = {}) {
-  const window = new EventTarget()
-  let reloads = 0
-  const registrations = []
-  window.location = { reload() { reloads++ } }
-  Object.defineProperty(window, 'sessionStorage', {
-    get() {
+function openPage({ stored = new Map(), build = 'old', storageError, answer = false, workerOptions = {} } = {}) {
+  const events = []
+  const worker = Object.assign(new EventTarget(), {
+    controller: {},
+    async getRegistration(url) {
+      assert.equal(url, scope)
+      return {
+        scope,
+        installing: workerOptions.installing ? {} : null,
+        waiting: null,
+        async update() {
+          events.push('update')
+          if (workerOptions.controls) {
+            worker.controller = {}
+            worker.dispatchEvent(new Event('controllerchange'))
+          }
+          if (workerOptions.rejects) throw new Error('network unavailable')
+          return this
+        },
+        async unregister() { events.push('unregister'); return true },
+      }
+    },
+  })
+  const window = {
+    get sessionStorage() {
       if (storageError === 'access') throw new Error('SecurityError')
       return {
         getItem: (key) => stored.get(key) ?? null,
@@ -27,81 +44,183 @@ function openPage({ stored = new Map(), build = 'old', dev = false, storageError
         },
       }
     },
-  })
-  const exports = {}
-  runInNewContext(outputText, {
-    window,
-    exports,
-    __vite_import_meta__: { env: { DEV: dev }, url: `https://coms.kw.ac.kr/assets/index-${build}.js` },
-    require(id) {
-      assert.equal(id, 'virtual:pwa-register')
-      return { registerSW: (options) => registrations.push(options.immediate) }
+    location: { reload() { events.push('reload') } },
+    caches: {
+      async keys() { return [appCache, 'coms-lazy-chunks', 'another-app', `${appCache}lab/`] },
+      async delete(key) { events.push(`delete ${key}`); return true },
     },
-  })
-  exports.setupPwaAutoUpdate()
-  return {
-    get reloads() { return reloads },
-    registrations,
-    failPreload() {
-      const event = new Event('vite:preloadError', { cancelable: true })
-      window.dispatchEvent(event)
-      return event
-    },
+    confirm(message) { assert.match(message, /저장하지 않은 입력/); events.push('confirm'); return answer },
   }
+  const navigator = { serviceWorker: workerOptions.disabled ? undefined : worker }
+  const recovery = createChunkRecovery(build, scope, window, navigator.serviceWorker, 12)
+  return { events, recovery, worker, window, navigator }
 }
 
-test('one failed preload reloads once and suppresses the error during recovery', () => {
-  const page = openPage()
-  assert.equal(page.failPreload().defaultPrevented, true)
-  assert.equal(page.reloads, 1)
-  page.failPreload()
-  assert.equal(page.reloads, 1, 'simultaneous failed preloads must not reload again')
+test('recognizes Chrome, Firefox, Safari, MIME and Vite CSS preload errors', () => {
+  for (const message of [
+    failure.message,
+    'error loading dynamically imported module: https://coms.kw.ac.kr/assets/x.js',
+    'Importing a module script failed.',
+    'Failed to load module script: Expected a JavaScript module script but the server responded with a MIME type of "text/html".',
+    'Unable to preload CSS for /assets/Notice-old.css',
+  ]) {
+    assert.equal(isChunkLoadError(new TypeError(message)), true, message)
+    assert.equal(isChunkLoadError(message), true, message)
+  }
+  for (const error of [null, {}, new Error('Failed to fetch'), new Error('Cannot read properties of undefined')]) {
+    assert.equal(isChunkLoadError(error), false, error?.message)
+  }
 })
 
-test('the same failing build stops reloading after a document reload', () => {
+test('the first failure waits for a new controller and simultaneous failures share one recovery', async () => {
+  const { events, recovery, worker } = openPage({ workerOptions: { installing: true } })
+  const pending = recovery.recover(failure)
+  assert.equal(recovery.recover(failure), pending)
+  assert.equal(recovery.getStatus(), 'recovering')
+  await setImmediate()
+  assert.deepEqual(events, ['update'])
+  worker.controller = {}
+  worker.dispatchEvent(new Event('controllerchange'))
+  await pending
+  assert.deepEqual(events, ['update', 'reload'])
+  assert.equal(recovery.getStatus(), 'stopped', 'a document left open by a cancelled reload can offer a retry')
+})
+
+test('the same build clears only its caches once, keeps the worker registered, then stops and offers a manual reload', async () => {
   const stored = new Map()
-  openPage({ stored }).failPreload()
-  const nextPage = openPage({ stored })
-  assert.equal(nextPage.failPreload().defaultPrevented, false, 'leave the failure visible to the error boundary')
-  assert.equal(nextPage.reloads, 0, 'a fresh document must remember the previous recovery')
+  const first = openPage({ stored, workerOptions: { installing: true } })
+  await first.recovery.recover(failure)
+  assert.deepEqual(first.events, ['update', 'reload'], 'the first reload proceeds when the controller wait expires')
+  const second = openPage({ stored })
+  await second.recovery.recover(failure)
+  assert.deepEqual(second.events, [`delete ${appCache}`, 'delete coms-lazy-chunks', 'reload'], 'no unregister: a push subscription lives on the registration')
+  const third = openPage({ stored })
+  await third.recovery.recover(failure)
+  await third.recovery.recover(failure)
+  assert.equal(third.recovery.getStatus(), 'stopped')
+  assert.deepEqual(third.events, [])
+  third.recovery.reloadManually()
+  assert.deepEqual(third.events, ['reload'])
 })
 
-test('a later build still gets one recovery attempt', () => {
+test('a new build or an independent tab starts at attempt one', async () => {
   const stored = new Map()
-  openPage({ stored }).failPreload()
-  const nextBuild = openPage({ stored, build: 'new' })
-  nextBuild.failPreload()
-  assert.equal(nextBuild.reloads, 1)
-  const reloadedBuild = openPage({ stored, build: 'new' })
-  reloadedBuild.failPreload()
-  assert.equal(reloadedBuild.reloads, 0)
+  await openPage({ stored }).recovery.recover(failure)
+  for (const page of [openPage({ stored, build: 'new' }), openPage()]) {
+    await page.recovery.recover(failure)
+    assert.deepEqual(page.events, ['update', 'reload'])
+  }
+  const previous = openPage({ stored })
+  await previous.recovery.recover(failure)
+  assert.deepEqual(previous.events, [`delete ${appCache}`, 'delete coms-lazy-chunks', 'reload'])
 })
 
-test('an independent tab can recover even when another tab already tried', () => {
-  openPage().failPreload()
-  const otherTab = openPage()
-  otherTab.failPreload()
-  assert.equal(otherTab.reloads, 1)
+test('when the update check finds nothing new to install, the first recovery reloads without waiting', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { events, window, navigator } = openPage()
+  const recovery = createChunkRecovery('old', scope, window, navigator.serviceWorker, 60_000)
+  void recovery.recover(failure)
+  for (let tick = 0; tick < 20 && !events.includes('reload'); tick++) await setImmediate()
+  assert.deepEqual(events, ['update', 'reload'], 'no time has passed: it did not sit out the 60 s controller wait')
+})
+
+test('the attempt window expires', async () => {
+  const stored = new Map()
+  await openPage({ stored }).recovery.recover(failure)
+  const [key, value] = [...stored][0]
+  stored.set(key, JSON.stringify({ ...JSON.parse(value), attempt: 2, startedAt: Date.now() - 6 * 60_000 }))
+  const page = openPage({ stored })
+  await page.recovery.recover(failure)
+  assert.deepEqual(page.events, ['update', 'reload'])
 })
 
 for (const storageError of ['access', 'write']) {
-  test(`blocked session storage (${storageError}) cannot cause a reload loop`, () => {
+  test(`blocked session storage (${storageError}) cannot cause a reload loop`, async () => {
     const page = openPage({ storageError })
-    assert.equal(page.failPreload().defaultPrevented, false)
-    assert.equal(page.reloads, 0, 'do not reload without a durable guard')
+    await page.recovery.recover(failure)
+    assert.equal(page.recovery.getStatus(), 'stopped')
+    assert.deepEqual(page.events, [])
   })
 }
 
-test('service worker auto registration remains enabled in production', async () => {
-  const page = openPage()
+test('workers update silently in the background; edits during recovery require confirmation', async () => {
+  const quiet = openPage({ workerOptions: { controls: true } })
+  quiet.recovery.markEdited()
+  await quiet.recovery.checkForUpdate()
+  assert.deepEqual(quiet.events, ['update'])
+
+  const { events, recovery, worker } = openPage({ workerOptions: { installing: true } })
+  const pending = recovery.recover(failure)
   await setImmediate()
-  assert.deepEqual(page.registrations, [true])
+  recovery.markEdited()
+  worker.controller = {}
+  worker.dispatchEvent(new Event('controllerchange'))
+  await pending
+  assert.equal(recovery.getStatus(), 'stopped')
+  assert.deepEqual(events, ['update', 'confirm'])
+
+  const approved = openPage({ answer: true, workerOptions: { controls: true } })
+  approved.recovery.markEdited()
+  await approved.recovery.recover(failure)
+  assert.deepEqual(approved.events, ['confirm', 'update', 'reload'])
 })
 
-test('development installs neither the recovery handler nor the service worker', async () => {
-  const page = openPage({ dev: true })
-  await setImmediate()
-  page.failPreload()
-  assert.equal(page.reloads, 0)
-  assert.deepEqual(page.registrations, [])
+test('only chunk errors start recovery, and a missing or failed worker still permits a guarded reload', async () => {
+  for (const [workerOptions, expected] of [[{ disabled: true }, ['reload']], [{ rejects: true }, ['update', 'reload']]]) {
+    const page = openPage({ workerOptions })
+    assert.equal(page.recovery.recover(new Error('ordinary render error')), undefined)
+    assert.equal(page.recovery.getStatus(), 'idle')
+    await page.recovery.recover(failure)
+    assert.deepEqual(page.events, expected)
+  }
 })
+
+// Exercise the integration module with Vite's compile-time values and a fake browser.
+const source = readFileSync(new URL('../src/pwaAutoUpdate.ts', import.meta.url), 'utf8')
+const { outputText } = ts.transpileModule(source.replaceAll('import.meta', '__vite_import_meta__'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+})
+
+for (const dev of [false, true]) {
+  test(`startup wiring in ${dev ? 'development' : 'production'}`, async () => {
+    const exports = {}
+    const { events, recovery, window, navigator } = openPage({ workerOptions: { controls: true } })
+    const registered = []
+    const document = Object.assign(new EventTarget(), { querySelector: () => null, visibilityState: 'visible' })
+    const target = new EventTarget()
+    window.addEventListener = target.addEventListener.bind(target)
+    window.setInterval = (callback) => registered.push(callback)
+    window.location.href = scope
+    runInNewContext(outputText, {
+      exports, window, document, navigator, URL,
+      __vite_import_meta__: { env: { DEV: dev, BASE_URL: '/' }, url: `${scope}assets/index-old.js` },
+      require(id) {
+        if (id === './chunkRecovery') return { createChunkRecovery: () => recovery, isChunkLoadError }
+        if (id === './components/common/Toast') return { showToast() {} }
+        assert.equal(id, 'virtual:pwa-register')
+        return { registerSW(options) { registered.push(options); options.onRegisteredSW('/sw.js', {}) } }
+      },
+    })
+    exports.setupPwaAutoUpdate()
+    await setImmediate()
+    if (!dev) {
+      assert.equal(registered[0].immediate, true)
+      registered[0].onNeedReload()
+      assert.deepEqual(events, [], 'activation cannot reload the page')
+      document.dispatchEvent(new Event('visibilitychange'))
+      registered[1]()
+      await setImmediate()
+      assert.deepEqual(events.splice(0), ['update', 'update'])
+    } else {
+      assert.deepEqual(registered, [])
+    }
+    const preload = Object.assign(new Event('vite:preloadError', { cancelable: true }), { payload: failure })
+    target.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason: new Error('ordinary rejection') }))
+    assert.deepEqual(events, [])
+    target.dispatchEvent(preload)
+    target.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason: failure }))
+    await setImmediate()
+    assert.equal(preload.defaultPrevented, false, 'let React receive the rejected import')
+    assert.deepEqual(events, dev ? [] : ['update', 'reload'])
+  })
+}

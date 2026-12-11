@@ -8,7 +8,9 @@ import App from './App'
 import { AuthProvider } from './contexts/AuthContext'
 import { queryClient } from './services/queryClient'
 import { captureError, initObservability } from './services/observability'
-import { setupPwaAutoUpdate } from './pwaAutoUpdate'
+import { recoverChunk, setupPwaAutoUpdate } from './pwaAutoUpdate'
+import { isChunkLoadError } from './chunkRecovery'
+import ChunkRecoveryNotice from './components/common/ChunkRecoveryNotice'
 import { applyAppearanceTheme, getStoredAppearanceTheme, getStoredThemeMode } from './utils/themeColors'
 import { initPerfMode } from './utils/perfMode'
 
@@ -24,19 +26,27 @@ const APP_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0
 class ErrorBoundary extends Component<any, any> {
   constructor(props) {
     super(props)
-    this.state = { hasError: false }
+    this.state = { hasError: false, chunkFailed: false }
   }
 
-  static getDerivedStateFromError() {
-    return { hasError: true }
+  static getDerivedStateFromError(error: unknown) {
+    return { hasError: true, chunkFailed: isChunkLoadError(error) }
   }
 
   componentDidCatch(error, info) {
+    recoverChunk(error)
     captureError(error, { componentStack: info?.componentStack })
   }
 
   render() {
     if (this.state.hasError) {
+      if (this.state.chunkFailed) {
+        return (
+          <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
+            <ChunkRecoveryNotice />
+          </div>
+        )
+      }
       return (
         <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#0a0e1a] text-white">
           <p className="text-lg font-semibold">문제가 발생했습니다.</p>
@@ -53,6 +63,8 @@ class ErrorBoundary extends Component<any, any> {
     return this.props.children
   }
 }
+
+setupPwaAutoUpdate()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -76,5 +88,3 @@ if (typeof requestIdleCallback === 'function') {
 } else {
   setTimeout(startObservability, 0)
 }
-
-setupPwaAutoUpdate()

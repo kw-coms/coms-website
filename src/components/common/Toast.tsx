@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
 import { useAskObstacle } from '../ask/askObstacles'
 
 // ─── Lightweight, dependency-free toast ──────────────────────────────────────
@@ -9,10 +10,9 @@ import { useAskObstacle } from '../ask/askObstacles'
 
 type ToastTone = 'default' | 'success' | 'error'
 
-type ToastAction = {
-  label: string
-  onClick: () => void
-}
+type ToastAction = { label: string } & (
+  { to: string; onClick?: never } | { onClick: () => void; to?: never }
+)
 
 type ToastInput = {
   message: string
@@ -109,12 +109,16 @@ export function ToastHost() {
           role="status"
         >
           <span className="coms-toast-message">{toast.message}</span>
-          {toast.action ? (
+          {toast.action?.to ? (
+            <Link className="coms-toast-action" to={toast.action.to} onClick={() => dismissToast(toast.id)}>
+              {toast.action.label}
+            </Link>
+          ) : toast.action ? (
             <button
               type="button"
               className="coms-toast-action"
               onClick={() => {
-                toast.action?.onClick()
+                toast.action?.onClick?.()
                 dismissToast(toast.id)
               }}
             >

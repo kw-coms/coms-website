@@ -5,7 +5,7 @@ import { listFonts } from './services/fontApi'
 import { BUILT_IN_FONTS, buildFontFaceCss, fontFamilyValue, injectBuiltinFontStylesheet } from './services/fontPreferences'
 import { useAuth } from './contexts/useAuth'
 import PageFallback from './components/home/PageFallback'
-import { ToastHost } from './components/common/Toast'
+import { showToast, ToastHost } from './components/common/Toast'
 import { ConfirmHost } from './components/common/ConfirmDialog'
 import RouteErrorBoundary from './components/common/RouteErrorBoundary'
 import {
@@ -52,6 +52,7 @@ import {
   RecruitNoticePage,
   SponsorsPage,
   PrivacyPage,
+  UpdateNotesPage,
   EmailUnsubscribePage,
   RecruitAlertLinkPage,
   DrawPage,
@@ -72,6 +73,7 @@ import NotFoundPage from './components/NotFoundPage'
 import { retroWindowTitle } from './pages/home/themes/retro/windowTitles'
 import HomeView from './pages/home/HomeView'
 import { useSpotlight } from './hooks/useSpotlight'
+import { claimUpdateNote, UPDATE_NOTES_PATH, UPDATE_NOTE_SEEN_KEY } from './updateNotes'
 // Detail pages pull in the heavy activity-log / club-event / calendar sections.
 // They are not the landing route, so lazy-load them out of the main bundle
 // (App already wraps <Routes> in <Suspense fallback={<PageFallback />}>).
@@ -114,12 +116,29 @@ const ProjectsDetailPage = lazy(() => import('./pages/home/detailPages').then((m
 
 const IntroPlayback = lazy(() => import('./components/common/ComsIntro').then(({ IntroPlayback }) => ({ default: IntroPlayback })))
 
+function announceUpdateNote() {
+  const announce = () => {
+    try {
+      if (!claimUpdateNote(window.localStorage)) return
+      showToast({
+        message: '사이트가 업데이트됐어요',
+        action: { label: '무엇이 바뀌었나 보기', to: UPDATE_NOTES_PATH },
+        duration: 0,
+      })
+    } catch { /* Storage can be unavailable in restricted browsers. */ }
+  }
+  // Serialize the read and write when two tabs load the new build together.
+  if (navigator.locks) void navigator.locks.request(UPDATE_NOTE_SEEN_KEY, announce).catch(announce)
+  else announce()
+}
+
 const FONTS_QUERY_KEY = ['app-shell', 'fonts']
 
 // A judge or CTF problem keeps its workspace (typed code, flag) when only the trailing view segment changes.
 const pageKey = (pathname: string) => pathname.replace(/(.)\/$/, '$1').replace(/^(\/study\/(?:algorithms\/[1-9]\d*|ctf\/[^/]+))\/(?:submit|status|solvers|reviews|help)$/, '$1')
 
 function App() {
+  useEffect(announceUpdateNote, [])
   const { user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -309,6 +328,7 @@ function App() {
         <Route path="/draw" element={<DrawPage />} />
         <Route path="/sponsors" element={<SponsorsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path={UPDATE_NOTES_PATH} element={<UpdateNotesPage />} />
         <Route path="/notifications/unsubscribe" element={<EmailUnsubscribePage />} />
         <Route path="/recruit/alerts/confirm" element={<RecruitAlertLinkPage kind="confirm" />} />
         <Route path="/recruit/alerts/unsubscribe" element={<RecruitAlertLinkPage kind="unsubscribe" />} />

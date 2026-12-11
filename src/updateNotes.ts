@@ -1,0 +1,137 @@
+type NoteCategory = 'feature' | 'improvement' | 'fix'
+type UpdateNote = { id: string; category: NoteCategory; text: string }
+type UpdateDay = { date: string; notes: readonly UpdateNote[] }
+
+export const UPDATE_NOTES_PATH = '/updates'
+export const UPDATE_NOTE_SEEN_KEY = 'kwcoms-update-note-seen:v1'
+
+// Dates are in Korea Standard Time. Add new dates and notes at the top.
+// Keep IDs stable and use an increasing two-digit suffix for notes on the same day.
+export const UPDATE_NOTES: readonly UpdateDay[] = [
+  {
+    date: '2026-12-12',
+    notes: [
+      { id: '02', category: 'feature', text: '사이트에 새로 생긴 기능과 달라진 점을 업데이트 소식에서 볼 수 있어요.' },
+      { id: '01', category: 'fix', text: '새 버전 배포 뒤에 페이지를 열지 못하면 사이트가 자동으로 새 버전을 불러와요.' },
+      { id: '00', category: 'feature', text: 'SQL 중급 강의에서 쿼리 연습 문제 11개를 풀 수 있어요.' },
+    ],
+  },
+  {
+    date: '2026-12-11',
+    notes: [
+      { id: '05', category: 'feature', text: 'Python·웹·C·SQL·Java·Git·앱 중급부터 암호학 기초, 네트워크, 시큐어 코딩, Android 첫걸음까지 강의 11개를 추가했어요.' },
+      { id: '04', category: 'improvement', text: '개발·보안 강의에 구조도와 실행 화면을 추가했어요. 휴대폰에서는 큰 그림을 좌우로 밀어 볼 수 있어요.' },
+      { id: '03', category: 'feature', text: '강의를 한 장씩 넘겨 읽고, 장 끝에서 확인 문제와 관련 연습 문제를 풀 수 있어요.' },
+      { id: '02', category: 'improvement', text: '테마마다 홈과 페이지 배치를 다르게 구성하고, 화면 효과를 가볍게 설정했을 때도 잘 보이도록 다듬었어요.' },
+      { id: '01', category: 'fix', text: '보안 관련 문제를 고쳤어요.' },
+    ],
+  },
+  {
+    date: '2026-12-10',
+    notes: [
+      { id: '03', category: 'improvement', text: '회원 이름에 기수를 함께 표시하고, 이름을 눌러 프로필을 열 수 있게 했어요.' },
+      { id: '02', category: 'fix', text: '휴대폰에서 질문 버튼이 내용을 가리는 문제를 고치고, 댓글과 입력 양식의 오류 안내를 다듬었어요.' },
+      { id: '01', category: 'fix', text: '보안 관련 문제를 고쳤어요.' },
+    ],
+  },
+  {
+    date: '2026-12-09',
+    notes: [
+      { id: '09', category: 'feature', text: '컴퓨터 과학과 리눅스 기초 강의를 추가했어요. 스터디 지도에서 어떤 강의부터 들으면 좋을지 확인할 수 있어요.' },
+      { id: '08', category: 'improvement', text: '알고리즘 문제의 시간·메모리 제한을 표시하고, 입체 문제 지도를 더 부드럽게 움직이도록 다듬었어요.' },
+      { id: '07', category: 'improvement', text: 'CTF 목록을 정렬하거나 아직 못 푼 문제만 볼 수 있어요. 문제에는 자료와 질문·풀이 탭을 모았어요.' },
+      { id: '06', category: 'feature', text: '모임 방에서 날짜를 투표하고 확정 일정을 달력에 추가할 수 있어요. 모임원끼리 보는 사진첩도 생겼어요.' },
+      { id: '05', category: 'feature', text: '403호와 장비를 예약하고 승인을 받을 수 있어요. 모임장은 모임 이름으로도 예약할 수 있어요.' },
+      { id: '04', category: 'feature', text: '프로필에 표지 사진과 링크를 넣고, 활동으로 얻은 배지와 캠퍼스 배경을 적용할 수 있어요.' },
+      { id: '03', category: 'feature', text: '수상 기록과 기수별 기록을 열고, 외부 대회 달력에서 일정과 참가자 모집을 볼 수 있게 했어요.' },
+      { id: '02', category: 'feature', text: '회원은 회비 안내를 보고 입금을 알릴 수 있어요. 운영진은 납부 상태를 확인할 수 있어요.' },
+      { id: '01', category: 'improvement', text: '홈 달력에서 날짜를 누르면 그 자리에서 당일 일정을 볼 수 있어요.' },
+    ],
+  },
+  {
+    date: '2026-12-08',
+    notes: [
+      { id: '04', category: 'feature', text: '한 주 소식을 사이트에서 확인하고, 이메일이나 웹 푸시 알림을 원하는 항목만 켤 수 있어요.' },
+      { id: '03', category: 'feature', text: '동아리 일정을 휴대폰 캘린더에서 구독할 수 있어요. 행사 사진을 모아 보는 사진첩도 열었어요.' },
+      { id: '02', category: 'improvement', text: '알고리즘의 문제·제출·채점 현황과 CTF 목록을 찾아보기 쉽게 정리했어요.' },
+      { id: '01', category: 'feature', text: '403호 도면을 살린 외관 테마를 추가했어요.' },
+    ],
+  },
+  {
+    date: '2026-12-07',
+    notes: [
+      { id: '03', category: 'feature', text: '보안 심화 강의와 리버싱 스터디를 열고, 자격증 10개의 학습 자료와 실습을 보강했어요.' },
+      { id: '02', category: 'feature', text: '알고리즘과 CTF 문제에 난이도를 투표하고, 후기를 남기거나 오류를 알려 줄 수 있어요.' },
+      { id: '01', category: 'fix', text: '보안 관련 문제를 고쳤어요.' },
+    ],
+  },
+  {
+    date: '2026-12-06',
+    notes: [
+      { id: '02', category: 'feature', text: '동아리에서 만든 CTF 문제를 직접 풀고 풀이 기록을 남길 수 있는 문제실을 열었어요.' },
+      { id: '01', category: 'improvement', text: '스터디 자료에서 실습을 시작하고 학습 진도를 바로 확인할 수 있게 했어요.' },
+    ],
+  },
+  {
+    date: '2026-12-05',
+    notes: [{ id: '01', category: 'improvement', text: '사이트에서 개인정보처리방침을 확인할 수 있어요.' }],
+  },
+  {
+    date: '2026-12-04',
+    notes: [
+      { id: '02', category: 'improvement', text: '팀 프로젝트 제출 글에서 마크다운으로 제목, 목록, 코드 등을 쓸 수 있어요.' },
+      { id: '01', category: 'improvement', text: '동아리 소개에 활동을 보여 주는 숫자와 사진을 더했어요.' },
+    ],
+  },
+  {
+    date: '2026-12-03',
+    notes: [{ id: '01', category: 'improvement', text: '외부 일정을 지역과 진행 방식으로 찾아볼 수 있어요. 해커톤·CTF·세미나를 더 모으고 중복 공고를 줄였어요.' }],
+  },
+  {
+    date: '2026-11-25',
+    notes: [{ id: '01', category: 'improvement', text: '공개 공지는 로그인 없이 볼 수 있어요. 홈에서는 다음 일정까지 남은 시간을 확인할 수 있어요.' }],
+  },
+  {
+    date: '2026-11-24',
+    notes: [
+      { id: '04', category: 'feature', text: '오늘·주간 알고리즘 문제, 친구 배틀, 공유 문제집과 동아리 대회를 열었어요.' },
+      { id: '03', category: 'feature', text: '스터디 모임에서 회차별 출석과 학습 자료를 확인하고, 스터디 수요조사에 참여할 수 있어요.' },
+      { id: '02', category: 'improvement', text: '한눈에 보기 홈에 동아리 소식과 자주 쓰는 메뉴를 정리하고, 터미널·레트로·청사진 테마를 적용할 수 있게 했어요.' },
+      { id: '01', category: 'improvement', text: '활동 목록에서 예정·진행 중·종료 상태를 확인할 수 있어요.' },
+    ],
+  },
+  {
+    date: '2026-11-23',
+    notes: [{ id: '01', category: 'feature', text: '동아리 행사와 수요조사에 사이트에서 신청할 수 있어요.' }],
+  },
+  {
+    date: '2026-11-21',
+    notes: [
+      { id: '02', category: 'feature', text: '해커톤 작품과 행사 진행 상태를 회차별로 볼 수 있고, 졸업생도 작품 평가에 참여할 수 있어요.' },
+      { id: '01', category: 'feature', text: '팀 프로젝트 일정과 팀 구성을 확인할 수 있는 공간을 열고, 역대 회장단 페이지를 추가했어요.' },
+    ],
+  },
+  {
+    date: '2026-11-15',
+    notes: [{ id: '01', category: 'improvement', text: '사이트 안내에서 실제 메뉴와 버튼을 따라가며 기능을 배울 수 있어요.' }],
+  },
+]
+
+export const LATEST_UPDATE_NOTE = `${UPDATE_NOTES[0].date}:${UPDATE_NOTES[0].notes[0].id}`
+
+export function shouldShowUpdateNote(seen: string | null, latest: string): boolean {
+  return !!seen && /^\d{4}-\d{2}-\d{2}:\d{2}$/.test(seen) && seen < latest
+}
+
+export function claimUpdateNote(storage: Pick<Storage, 'getItem' | 'setItem'>, latest = LATEST_UPDATE_NOTE): boolean {
+  try {
+    const seen = storage.getItem(UPDATE_NOTE_SEEN_KEY)
+    const shouldShow = shouldShowUpdateNote(seen, latest)
+    if (shouldShow || !seen || !/^\d{4}-\d{2}-\d{2}:\d{2}$/.test(seen)) {
+      storage.setItem(UPDATE_NOTE_SEEN_KEY, latest)
+    }
+    return shouldShow
+  } catch {
+    return false
+  }
+}

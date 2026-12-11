@@ -1,28 +1,54 @@
-// With registerType:'autoUpdate', a new deploy activates as soon as the service
-// worker installs (the plugin forces skipWaiting + clientsClaim) — no user prompt.
-// If the swap purges an old lazy chunk a stale tab still needs, Vite fires
-// 'vite:preloadError' on the failed dynamic import; try reloading once per build.
-const PRELOAD_RECOVERY_KEY = 'kwcoms-preload-recovery:v1'
+import { createChunkRecovery, isChunkLoadError } from './chunkRecovery'
+import { showToast } from './components/common/Toast'
+
+const UPDATE_INTERVAL_MS = 5 * 60_000
+const build = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src ?? import.meta.url
+const appScope = new URL(import.meta.env.BASE_URL, window.location.href).href
+export const chunkRecovery = createChunkRecovery(build, appScope, window, navigator.serviceWorker)
+
+export function recoverChunk(error: unknown) {
+  if (!import.meta.env.DEV) return chunkRecovery.recover(error)
+}
 
 export function setupPwaAutoUpdate() {
   if (import.meta.env.DEV) return
+  let recoveryToastShown = false
   window.addEventListener('vite:preloadError', (event) => {
-    try {
-      // The hashed entry URL survives reloads in storage, even if the SW serves the same broken build.
-      if (window.sessionStorage.getItem(PRELOAD_RECOVERY_KEY) === import.meta.url) return
-      window.sessionStorage.setItem(PRELOAD_RECOVERY_KEY, import.meta.url)
-    } catch {
-      // Without persistent storage, leave the error visible instead of risking another reload loop.
-      return
-    }
-    event.preventDefault()
-    window.location.reload()
+    // Let React receive the original rejection. Preventing it gives lazy routes
+    // an undefined module while the asynchronous recovery is in progress.
+    recoverChunk((event as Event & { payload?: unknown }).payload)
   })
+  window.addEventListener('unhandledrejection', async (event) => {
+    if (!isChunkLoadError(event.reason)) return
+    await recoverChunk(event.reason)
+    if (!recoveryToastShown && chunkRecovery.getStatus() === 'stopped') {
+      recoveryToastShown = true
+      showToast({
+        message: '새 버전을 불러오지 못했어요.',
+        action: { label: '새로고침', onClick: chunkRecovery.reloadManually },
+      })
+    }
+  })
+  document.addEventListener('input', chunkRecovery.markEdited, true)
+  document.addEventListener('change', chunkRecovery.markEdited, true)
+
   import('virtual:pwa-register')
     .then(({ registerSW }) => {
-      registerSW({ immediate: true })
+      registerSW({
+        immediate: true,
+        // The plug-in otherwise reloads on activation, even during editing.
+        onNeedReload: () => {},
+        onRegisteredSW(_url, registration) {
+          if (!registration) return
+          const checkVisible = () => {
+            if (document.visibilityState === 'visible') void chunkRecovery.checkForUpdate()
+          }
+          document.addEventListener('visibilitychange', checkVisible)
+          window.setInterval(checkVisible, UPDATE_INTERVAL_MS)
+        },
+      })
     })
     .catch(() => {
-      // PWA disabled (e2e builds) or unsupported browser — nothing to do.
+      // PWA disabled (e2e builds) or unsupported browser — nothing to register.
     })
 }
