@@ -1839,7 +1839,7 @@ document.querySelector("#theme").addEventListener("click", () => {
 
   <div class="table-wrap"><table class="ref">
     <tr><th>태그</th><th>역할</th><th>규칙</th></tr>
-    <tr><td><code>&lt;header&gt;</code>, <code>&lt;footer&gt;</code></td><td>페이지의 머리말과 꼬리말</td><td><code>&lt;article&gt;</code>·<code>&lt;aside&gt;</code>·<code>&lt;main&gt;</code>·<code>&lt;nav&gt;</code>·<code>&lt;section&gt;</code> 안이 아니면 페이지 랜드마크가 된다</td></tr>
+    <tr><td><code>&lt;header&gt;</code>, <code>&lt;footer&gt;</code></td><td>페이지의 머리말과 꼬리말</td><td><code>&lt;article&gt;</code>·<code>&lt;aside&gt;</code>·<code>&lt;main&gt;</code>·<code>&lt;nav&gt;</code>·<code>&lt;section&gt;</code> 안이 아니고 같은 역할(<code>role="main"</code> 등)을 가진 조상 안도 아니면 페이지 랜드마크가 된다</td></tr>
     <tr><td><code>&lt;nav&gt;</code></td><td>이동 메뉴</td><td>메뉴가 둘 이상이면 <code>aria-label="주 메뉴"</code>, <code>aria-label="하위 메뉴"</code>처럼 구별한다</td></tr>
     <tr><td><code>&lt;main&gt;</code></td><td>페이지의 핵심 내용</td><td><b>페이지에 하나만</b></td></tr>
     <tr><td><code>&lt;h1&gt;</code>~<code>&lt;h6&gt;</code></td><td>제목 단계</td><td><code>h1</code>은 한 개. <b>크기가 아니라 구조</b>로 고른다. <code>h2</code> 다음에 <code>h4</code>로 건너뛰지 않는다</td></tr>
