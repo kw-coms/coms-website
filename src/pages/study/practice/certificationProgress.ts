@@ -80,7 +80,7 @@ export function useCertProgress(owner: string | null | undefined, trackId: strin
   return { progress, recordAnswers, recordPractical }
 }
 
-export interface ProgressTotals { correct: number; wrong: number; solved: number }
+export interface ProgressTotals { correct: number; wrong: number }
 
 /** Counts only ids that still exist in the track, so removed questions never inflate the numbers. */
 export function writtenTotals(questions: readonly ChoiceQuestion[], progress: CertProgress): ProgressTotals {
@@ -90,7 +90,7 @@ export function writtenTotals(questions: readonly ChoiceQuestion[], progress: Ce
     if (progress.q[question.id] === 1) correct++
     else if (progress.q[question.id] === 0) wrong++
   }
-  return { correct, wrong, solved: new Set(progress.p).size }
+  return { correct, wrong }
 }
 
 export function practicalsSolved(track: Pick<CertificationTrack, 'practicals'>, progress: CertProgress) {

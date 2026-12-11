@@ -210,3 +210,88 @@ for (const [scheme, perf] of [['light', 'full'], ['dark', 'full'], ['light', 'li
     await scan('hub')
   })
 }
+
+const activeHeading = (page) => page.evaluate(() => ({ tag: document.activeElement?.tagName, text: document.activeElement?.textContent }))
+
+test('focus follows the content when the pressed control goes away', async ({ page }) => {
+  await openTrack(page, 'sqld', { width: 390, height: 844 })
+  // Topic select (phone) and, on desktop, the topic list: focus lands on the new topic heading.
+  await page.locator('.cert-topic-select select').selectOption({ index: 3 })
+  expect(await activeHeading(page)).toEqual({ tag: 'H2', text: sqld.sections[3].title })
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.locator('.cert-toc ol button').nth(5).click()
+  expect(await activeHeading(page)).toEqual({ tag: 'H2', text: sqld.sections[5].title })
+  await page.getByRole('button', { name: '다음 주제 →' }).click()
+  expect(await activeHeading(page)).toEqual({ tag: 'H2', text: sqld.sections[6].title })
+  // 이 주제 문제 풀기 -> the first question of that topic.
+  const own = sqld.questions.filter((question) => question.chapter === sqld.sections[6].title)
+  await page.getByRole('button', { name: /이 주제 문제 풀기/ }).click()
+  expect(await activeHeading(page)).toEqual({ tag: 'H2', text: own[0].prompt })
+  // 풀기 in the per-topic table -> the first question of that topic.
+  await page.locator('.cert-score summary').click()
+  const target = sqld.sections[2].title
+  await page.getByRole('button', { name: `${target} 문제 풀기` }).click()
+  expect(await activeHeading(page)).toEqual({ tag: 'H2', text: sqld.questions.find((question) => question.chapter === target).prompt })
+  // 답 확인 -> 다음 문제, then the next question's heading.
+  const [first] = sqld.questions.filter((question) => question.chapter === target)
+  await page.getByRole('radio', { name: first.choices[first.answer], exact: true }).check()
+  await page.getByRole('button', { name: '답 확인' }).click()
+  await expect(page.getByRole('button', { name: '다음 문제' })).toBeFocused()
+  await page.getByRole('button', { name: '다음 문제' }).click()
+  const second = sqld.questions.filter((question) => question.chapter === target)[1]
+  expect(await activeHeading(page)).toEqual({ tag: 'H2', text: second.prompt })
+})
+
+test('submitting or running out the mock exam puts focus on the result heading and announces only the score', async ({ page }) => {
+  await page.clock.install()
+  await openTrack(page)
+  await page.getByRole('button', { name: /필기 연습/ }).click()
+  await page.getByRole('button', { name: /모의고사 20문항/ }).click()
+  await page.getByRole('button', { name: '지금 제출하기' }).click()
+  const finish = page.locator('.study-practice-finish')
+  await expect(finish.getByRole('heading', { level: 2 })).toBeFocused()
+  await expect(finish.getByRole('status')).toHaveText(/^모의고사 \d+ \/ 20개 정답$/)
+  expect(await finish.locator('[role="status"], [aria-live]').count()).toBe(1)
+  // Run out of time instead.
+  await page.getByRole('button', { name: '새 모의고사' }).click()
+  await expect(page.locator('.cert-mock h2')).toBeFocused()
+  await page.clock.fastForward('30:05')
+  await expect(page.locator('.study-practice-finish').getByRole('heading', { level: 2 })).toBeFocused()
+})
+
+test('the mock exam clock announces 5 minutes and 1 minute left, once each', async ({ page }) => {
+  await page.clock.install()
+  await openTrack(page)
+  await page.getByRole('button', { name: /필기 연습/ }).click()
+  await page.getByRole('button', { name: /모의고사 20문항/ }).click()
+  const note = page.locator('.cert-time-note')
+  await expect(note).toHaveCount(0)
+  await page.clock.runFor('25:01')
+  await expect(note).toHaveText('남은 시간 5분')
+  await expect(note).toHaveAttribute('role', 'status')
+  await expect(page.getByRole('timer')).toHaveAttribute('aria-live', 'off')
+  await page.clock.runFor('04:00')
+  await expect(note).toHaveText('남은 시간 1분')
+  await expect(page.locator('.cert-time-note')).toHaveCount(1)
+})
+
+test('every control on the certification screens is at least 44px high and wide at 390px', async ({ page }) => {
+  await openTrack(page, 'sqld', { width: 390, height: 844 })
+  const small = () => page.evaluate(() => [...document.querySelectorAll('.cert-course :is(a, button, select, summary, input:not([type="radio"]), label:has(input[type="radio"]))')]
+    .filter((el) => el.getClientRects().length > 0 && !el.closest('[hidden]') && !el.closest('.cert-sr'))
+    .map((el) => { const box = el.getBoundingClientRect(); return { label: (el.textContent || el.getAttribute('aria-label') || el.tagName).trim().slice(0, 30), w: Math.round(box.width), h: Math.round(box.height) } })
+    .filter((item) => item.h < 44 || item.w < 44))
+  expect.soft(await small(), 'material').toEqual([])
+  await page.locator('details.cert-exam summary').click()
+  expect.soft(await small(), 'exam panel').toEqual([])
+  await page.getByRole('button', { name: /필기 연습/ }).click()
+  await page.locator('.cert-score summary').click()
+  expect.soft(await small(), 'written + scoreboard').toEqual([])
+  await page.getByRole('radio').first().check()
+  await page.getByRole('button', { name: '답 확인' }).click()
+  expect.soft(await small(), 'answered').toEqual([])
+  await page.getByRole('button', { name: /모의고사 20문항/ }).click()
+  expect.soft(await small(), 'mock').toEqual([])
+  await page.getByRole('button', { name: /실무 연습/ }).click()
+  expect.soft(await small(), 'practical').toEqual([])
+})

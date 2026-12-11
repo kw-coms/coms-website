@@ -33,7 +33,7 @@ test('wrong answers form the 오답 노트 and leave it when answered correctly'
   assert.deepEqual(wrongQuestions(questions, progress).map((question) => question.id), [one.id, three.id])
   progress = { ...progress, q: { ...progress.q, [one.id]: 1 } }
   assert.deepEqual(wrongQuestions(questions, progress).map((question) => question.id), [three.id])
-  assert.deepEqual(writtenTotals(questions, progress), { correct: 2, wrong: 1, solved: 0 })
+  assert.deepEqual(writtenTotals(questions, progress), { correct: 2, wrong: 1 })
 })
 
 test('a mock exam is a unique random sample that every track can fill', () => {

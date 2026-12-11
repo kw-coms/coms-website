@@ -84,7 +84,7 @@ export function CertificationPractice({ trackId, owner }: { trackId?: string; ow
       <button type="button" aria-current={tab === 'practical' ? 'page' : undefined} onClick={() => open('practical')}>실무 연습<small>{solvedCount}/{track.practicals.length}</small></button>
     </nav>
     {tab === 'material' && <StudyMaterial track={track} progress={progress} onPractice={practiceTopic} />}
-    {opened.has('written') && <WrittenPractice key={`${track.id}:${request.nonce}`} track={track} hidden={tab !== 'written'} progress={progress} record={recordAnswers} initialScope={request.scope} />}
+    {opened.has('written') && <WrittenPractice key={`${track.id}:${request.nonce}`} track={track} hidden={tab !== 'written'} progress={progress} record={recordAnswers} initialScope={request.scope} focusStart={request.nonce > 0} />}
     {opened.has('practical') && <PracticalPractice key={track.id} track={track} hidden={tab !== 'practical'} solved={progress.p} onSolved={recordPractical} />}
   </div>
 }

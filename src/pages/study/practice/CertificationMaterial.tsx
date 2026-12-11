@@ -1,11 +1,11 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import type { CertificationSection, CertificationTrack } from './certificationTypes'
 import { topicStats, type CertProgress } from './certificationProgress'
 
-function Article({ section, questionCount, onPractice }: { section: CertificationSection; questionCount: number; onPractice: () => void }) {
+function Article({ section, questionCount, onPractice, headingRef }: { section: CertificationSection; questionCount: number; onPractice: () => void; headingRef: Ref<HTMLHeadingElement> }) {
   return <article id={`cert-${section.id}`}>
     <header className="cert-article-head">
-      <h2>{section.title}</h2>
+      <h2 ref={headingRef} tabIndex={-1}>{section.title}</h2>
       {questionCount > 0 && <button type="button" className="cert-secondary" onClick={onPractice}>이 주제 문제 풀기 · {questionCount}문항</button>}
     </header>
     {section.keyPoints && section.keyPoints.length > 0 && <div className="cert-summary">
@@ -41,14 +41,17 @@ function Article({ section, questionCount, onPractice }: { section: Certificatio
 
 export function StudyMaterial({ track, progress, onPractice }: { track: CertificationTrack; progress: CertProgress; onPractice: (title: string) => void }) {
   const [index, setIndex] = useState(0)
-  const top = useRef<HTMLDivElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const first = useRef(true)
   const list = useRef<HTMLOListElement>(null)
   const stats = topicStats(track, progress)
-  const go = (next: number) => {
-    setIndex(next)
-    // Opening a topic from far down the page would leave its heading above the screen.
-    requestAnimationFrame(() => { if ((top.current?.getBoundingClientRect().top ?? 0) < 0) top.current?.scrollIntoView({ block: 'start' }) })
-  }
+  // The topic list, select and pager buttons all change the content under the pressed control; focus follows to the new heading
+  // (which also scrolls it into view when the reader was far down the page).
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    heading.current?.focus()
+  }, [index])
+  const go = setIndex
   const onKeyDown = (event: KeyboardEvent) => {
     const keys: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, Home: -Infinity, End: Infinity }
     if (!(event.key in keys)) return
@@ -60,7 +63,7 @@ export function StudyMaterial({ track, progress, onPractice }: { track: Certific
   }
   const section = track.sections[index]
   const row = stats[index]
-  return <section className="cert-panel cert-material" aria-label="학습 자료" ref={top}>
+  return <section className="cert-panel cert-material" aria-label="학습 자료">
     <nav className="cert-toc" aria-label="주제 목차">
       <label className="cert-topic-select">주제
         <select value={index} onChange={(event) => go(Number(event.target.value))}>
@@ -78,7 +81,7 @@ export function StudyMaterial({ track, progress, onPractice }: { track: Certific
       </li>)}</ol>
     </nav>
     <div className="cert-sections">
-      <Article key={section.id} section={section} questionCount={row.total} onPractice={() => onPractice(section.title)} />
+      <Article key={section.id} section={section} questionCount={row.total} onPractice={() => onPractice(section.title)} headingRef={heading} />
       <div className="cert-pager">
         <button type="button" className="cert-secondary" disabled={index === 0} onClick={() => go(index - 1)}>← 이전 주제</button>
         <span>{index + 1} / {track.sections.length}</span>

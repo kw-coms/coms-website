@@ -8,7 +8,7 @@ import {
 
 type RecordFn = (results: readonly { id: string; ok: boolean }[]) => void
 export type WrittenScope = 'all' | 'wrong' | `topic:${string}`
-type Session = { kind: 'practice'; scope: WrittenScope; ids: string[]; run: number } | { kind: 'mock'; ids: string[]; run: number }
+type Session = { kind: 'practice'; scope: WrittenScope; ids: string[]; run: number; focus: boolean } | { kind: 'mock'; ids: string[]; run: number; focus: boolean }
 
 function choicesFor(question: ChoiceQuestion) {
   const offset = [...question.id].reduce((sum, character) => sum + character.charCodeAt(0), 0) % 3
@@ -28,8 +28,13 @@ function Finish({ questions, answers, heading, onAgain, againLabel, onWrong }: {
   questions: ChoiceQuestion[]; answers: (number | undefined)[]; heading: string; onAgain: () => void; againLabel: string; onWrong?: () => void
 }) {
   const score = answers.filter((answer, i) => answer === questions[i].answer).length
-  return <div className="study-practice-finish" role="status">
-    <h2>{heading.replace('{score}', String(score))}</h2>
+  const title = heading.replace('{score}', String(score))
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  // The button that opened the result is gone by now; put focus on the result instead of dropping it to the page.
+  useEffect(() => { headingRef.current?.focus() }, [])
+  return <div className="study-practice-finish">
+    <p role="status" className="cert-sr">{title}</p>
+    <h2 ref={headingRef} tabIndex={-1}>{title}</h2>
     <ol>{questions.map((item, i) => <li key={item.id}>
       <strong>{item.chapter} · {answers[i] === undefined ? '풀지 않음' : answers[i] === item.answer ? '정답' : '오답'}</strong>
       <p>{item.explanation}</p>
@@ -41,25 +46,35 @@ function Finish({ questions, answers, heading, onAgain, againLabel, onWrong }: {
   </div>
 }
 
-function PracticeRun({ questions, record, onAgain, onWrong }: { questions: ChoiceQuestion[]; record: RecordFn; onAgain: () => void; onWrong: () => void }) {
+function PracticeRun({ questions, record, onAgain, onWrong, focusStart }: { questions: ChoiceQuestion[]; record: RecordFn; onAgain: () => void; onWrong: () => void; focusStart: boolean }) {
   const [index, setIndex] = useState(0)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const nextRef = useRef<HTMLButtonElement>(null)
+  const skip = useRef(!focusStart)
   const [selected, setSelected] = useState<number | null>(null)
   const [answers, setAnswers] = useState<number[]>([])
   const finished = index === questions.length
   const question = questions[index]
   const checked = answers.length > index
+  // Each press below replaces the button that was pressed, so focus follows the content: the new question's
+  // heading after 다음 문제 (or when this run was started from another button), the next-step button after 답 확인.
+  useEffect(() => {
+    if (skip.current) { skip.current = false; return }
+    headingRef.current?.focus()
+  }, [index])
+  useEffect(() => { if (checked) nextRef.current?.focus() }, [checked])
   if (finished) return <Finish questions={questions} answers={answers} heading={`{score} / ${questions.length}개 정답`} onAgain={onAgain} againLabel="다시 풀기" onWrong={onWrong} />
   const correct = answers[index] === question.answer
   return <article className="study-practice-question">
     <p className="study-practice-step" role="status">{index + 1} / {questions.length} · {question.chapter}</p>
-    <h2>{question.prompt}</h2>
+    <h2 ref={headingRef} tabIndex={-1}>{question.prompt}</h2>
     <Choices question={question} selected={selected} disabled={checked} onSelect={setSelected} label={`${index + 1}번 답`} />
     {checked ? <>
       <p role="status" aria-live="polite" className={correct ? 'study-practice-correct' : 'study-practice-incorrect'}>
         <strong>{correct ? '정답이에요.' : '오답이에요.'}</strong> {question.explanation}
       </p>
       {!correct && <p className="cert-note-hint">오답 노트에 담았어요.</p>}
-      <button type="button" onClick={() => { setIndex(index + 1); setSelected(null) }}>{index + 1 === questions.length ? '결과 보기' : '다음 문제'}</button>
+      <button type="button" ref={nextRef} onClick={() => { setIndex(index + 1); setSelected(null) }}>{index + 1 === questions.length ? '결과 보기' : '다음 문제'}</button>
     </> : <button type="button" disabled={selected === null} onClick={() => {
       setAnswers((current) => [...current, selected!])
       record([{ id: question.id, ok: selected === question.answer }])
@@ -69,12 +84,16 @@ function PracticeRun({ questions, record, onAgain, onWrong }: { questions: Choic
 
 const clock = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
 
-function MockRun({ questions, record, onAgain }: { questions: ChoiceQuestion[]; record: RecordFn; onAgain: () => void }) {
+function MockRun({ questions, record, onAgain, focusStart }: { questions: ChoiceQuestion[]; record: RecordFn; onAgain: () => void; focusStart: boolean }) {
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { if (focusStart) headingRef.current?.focus() }, [focusStart])
   const [index, setIndex] = useState(0)
   const [picked, setPicked] = useState<Partial<Record<string, number>>>({})
   const [submitted, setSubmitted] = useState(false)
   const [left, setLeft] = useState(MOCK_MINUTES * 60)
   const [end] = useState(() => Date.now() + MOCK_MINUTES * 60_000)
+  const [notice, setNotice] = useState('')
+  const warned = useRef(0)
   // The interval and the 제출 button both finish through here with the latest picks.
   const pickedRef = useRef(picked)
   const finish = useCallback(() => {
@@ -87,6 +106,9 @@ function MockRun({ questions, record, onAgain }: { questions: ChoiceQuestion[]; 
     const timer = window.setInterval(() => {
       const remaining = Math.max(0, Math.round((end - Date.now()) / 1000))
       setLeft(remaining)
+      // Crossing, not equality, so a throttled background tab still gets each notice once.
+      if (remaining <= 60 && warned.current < 2) { warned.current = 2; setNotice('남은 시간 1분') }
+      else if (remaining <= 300 && warned.current < 1) { warned.current = 1; setNotice('남은 시간 5분') }
       if (remaining === 0) finish()
     }, 1000)
     return () => window.clearInterval(timer)
@@ -102,7 +124,8 @@ function MockRun({ questions, record, onAgain }: { questions: ChoiceQuestion[]; 
       <p className="study-practice-step">모의고사 {index + 1} / {questions.length} · {question.chapter}</p>
       <p className="cert-timer" role="timer" aria-live="off" aria-label={`남은 시간 ${clock(left)}`}>{clock(left)}</p>
     </div>
-    <h2>{question.prompt}</h2>
+    {notice && <p role="status" className="cert-time-note">{notice}</p>}
+    <h2 ref={headingRef} tabIndex={-1}>{question.prompt}</h2>
     <Choices question={question} selected={picked[question.id] ?? null} onSelect={(choice) => { pickedRef.current = { ...pickedRef.current, [question.id]: choice }; setPicked(pickedRef.current) }} label={`${index + 1}번 답`} />
     <div className="cert-mock-nav">
       <button type="button" className="cert-secondary" disabled={index === 0} onClick={() => setIndex(index - 1)}>이전</button>
@@ -132,16 +155,18 @@ function Scoreboard({ track, progress, onTopic }: { track: CertificationTrack; p
   </details>
 }
 
-export function WrittenPractice({ track, hidden, progress, record, initialScope = 'all' }: {
-  track: CertificationTrack; hidden: boolean; progress: CertProgress; record: RecordFn; initialScope?: WrittenScope
+export function WrittenPractice({ track, hidden, progress, record, initialScope = 'all', focusStart = false }: {
+  track: CertificationTrack; hidden: boolean; progress: CertProgress; record: RecordFn; initialScope?: WrittenScope; focusStart?: boolean
 }) {
   const byId = useMemo(() => new Map(track.questions.map((question) => [question.id, question])), [track])
   const idsFor = (scope: WrittenScope) => (scope === 'all' ? track.questions
     : scope === 'wrong' ? wrongQuestions(track.questions, progress)
       : track.questions.filter((question) => question.chapter === scope.slice(6))).map((question) => question.id)
-  const [session, setSession] = useState<Session>(() => ({ kind: 'practice', scope: initialScope, ids: idsFor(initialScope), run: 0 }))
-  const startPractice = (scope: WrittenScope) => setSession((current) => ({ kind: 'practice', scope, ids: idsFor(scope), run: current.run + 1 }))
-  const startMock = () => setSession((current) => ({ kind: 'mock', ids: pickMockExam(track.questions, MOCK_QUESTIONS).map((question) => question.id), run: current.run + 1 }))
+  const [session, setSession] = useState<Session>(() => ({ kind: 'practice', scope: initialScope, ids: idsFor(initialScope), run: 0, focus: focusStart }))
+  // `focus`: the button that started this run is about to disappear, so the first question takes focus. A run started
+  // from the 범위 select or the 모의고사 button leaves focus where it is.
+  const startPractice = (scope: WrittenScope, focus = false) => setSession((current) => ({ kind: 'practice', scope, ids: idsFor(scope), run: current.run + 1, focus }))
+  const startMock = (focus = false) => setSession((current) => ({ kind: 'mock', ids: pickMockExam(track.questions, MOCK_QUESTIONS).map((question) => question.id), run: current.run + 1, focus }))
   const questions = useMemo(() => session.ids.map((id) => byId.get(id)).filter((question): question is ChoiceQuestion => Boolean(question)), [session.ids, byId])
   const scope: WrittenScope = session.kind === 'practice' ? session.scope : 'all'
   const wrongCount = wrongQuestions(track.questions, progress).length
@@ -155,14 +180,14 @@ export function WrittenPractice({ track, hidden, progress, record, initialScope 
           <optgroup label="주제별">{track.sections.map((section) => <option key={section.id} value={`topic:${section.title}`}>{section.title}</option>)}</optgroup>
         </select>
       </label>
-      <button type="button" className={session.kind === 'mock' ? 'cert-secondary is-on' : 'cert-secondary'} onClick={startMock}>모의고사 {MOCK_QUESTIONS}문항 · {MOCK_MINUTES}분</button>
+      <button type="button" className={session.kind === 'mock' ? 'cert-secondary is-on' : 'cert-secondary'} onClick={() => startMock()}>모의고사 {MOCK_QUESTIONS}문항 · {MOCK_MINUTES}분</button>
     </div>
-    <Scoreboard track={track} progress={progress} onTopic={(title) => startPractice(`topic:${title}`)} />
+    <Scoreboard track={track} progress={progress} onTopic={(title) => startPractice(`topic:${title}`, true)} />
     {session.kind === 'mock'
-      ? <MockRun key={session.run} questions={questions} record={record} onAgain={startMock} />
+      ? <MockRun key={session.run} questions={questions} record={record} focusStart={session.focus} onAgain={() => startMock(true)} />
       : questions.length === 0
         ? <p className="cert-empty" role="status">{scope === 'wrong' ? '오답 노트가 비었어요. 틀린 문제가 생기면 여기에 모여요.' : '이 범위에 문제가 없어요.'}</p>
         : <PracticeRun key={`${session.run}:${scope}`} questions={questions} record={record}
-          onAgain={() => startPractice(scope)} onWrong={() => startPractice('wrong')} />}
+          focusStart={session.focus} onAgain={() => startPractice(scope, true)} onWrong={() => startPractice('wrong', true)} />}
   </section>
 }
