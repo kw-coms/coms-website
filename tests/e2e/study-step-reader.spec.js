@@ -317,6 +317,27 @@ test('the arduino lesson (circuits, tables) fits a phone in every chapter', asyn
   }
 })
 
+test('on a phone a wide drawing keeps readable labels and scrolls inside its figure', async ({ page }) => {
+  await member(page, 'forensics')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await visit(page, '/study/forensics')
+  const figure = current(page).locator('figure.figure').first()
+  await expect(figure).toHaveAttribute('data-scroll-region', '')
+  await expect(figure).toHaveAttribute('tabindex', '0')
+  await expect(figure).toHaveAttribute('aria-label', /그림/)
+  const m = await figure.evaluate((el) => {
+    const svg = el.querySelector('svg')
+    const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width
+    const sizes = [...svg.querySelectorAll('text')].map((t) => parseFloat(getComputedStyle(t).fontSize) * scale)
+    return { labels: sizes.length, drawn: svg.getBoundingClientRect().width, smallest: Math.min(...sizes), scrolls: el.scrollWidth > el.clientWidth, page: document.documentElement.scrollWidth - innerWidth }
+  })
+  expect(m.labels).toBeGreaterThan(0)
+  expect(m.drawn).toBeGreaterThanOrEqual(419)
+  expect(m.smallest).toBeGreaterThanOrEqual(9)
+  expect(m.scrolls).toBe(true)
+  expect(m.page).toBeLessThanOrEqual(0)
+})
+
 test.describe('calm: no slide', () => {
   test.use({ reducedMotion: 'reduce' })
   test('under reduced motion the page changes at once and the achievement is still', async ({ page }) => {
