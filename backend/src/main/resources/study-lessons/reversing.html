@@ -65,6 +65,33 @@
       <tr><td>동적 분석</td><td>프로그램을 <b>실행하며</b> 중단점으로 멈추고 레지스터·메모리를 본다</td><td>gdb(+pwndbg), x64dbg, ltrace, strace</td><td>실제 값이 바로 보이지만, 위험한 코드를 실행하게 되고 안티디버그에 막힐 수 있다</td></tr>
     </table></div>
     <p>CTF 크랙미의 기본 흐름은 <b>① 파일 종류와 문자열 확인 → ② 정적 분석으로 검사 함수를 찾아 읽기 → ③ 동적 분석으로 가설 확인 → ④ 키를 계산하는 코드를 직접 작성</b>입니다. 6장에서 이 흐름을 처음부터 끝까지 한 번 따라갑니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 314" width="520" role="img" aria-label="크랙미의 기본 흐름 4단계. 1 파일 종류와 문자열 확인(file, strings), 2 정적 분석으로 검사 함수 찾아 읽기(Ghidra, IDA Free, objdump), 3 동적 분석으로 가설 확인(gdb, x64dbg, ltrace, strace), 4 키를 계산하는 코드를 직접 작성(Python)">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="10" width="500" height="58" rx="8"/>
+        <path d="M260 68 L260 86" opacity="0.6" marker-end="url(#reversing-1)"/>
+        <rect x="10" y="86" width="500" height="58" rx="8"/>
+        <path d="M260 144 L260 162" opacity="0.6" marker-end="url(#reversing-1)"/>
+        <rect x="10" y="162" width="500" height="58" rx="8" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <path d="M260 220 L260 238" opacity="0.6" marker-end="url(#reversing-1)"/>
+        <rect x="10" y="238" width="500" height="58" rx="8"/>
+      </g>
+      <defs><marker id="reversing-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="start" font-weight="700"><text x="24" y="36">① 파일 종류·문자열</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="56">file · strings</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="end" opacity="0.75"><text x="496" y="44">정적</text></g>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="start" font-weight="700"><text x="24" y="112">② 검사 함수 찾아 읽기</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="132">Ghidra · IDA Free · objdump</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="end" opacity="0.75"><text x="496" y="120">정적</text></g>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="start" font-weight="700"><text x="24" y="188">③ 가설 확인</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="208">gdb · x64dbg · ltrace · strace</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="end"><text x="496" y="196">동적</text></g>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="start" font-weight="700"><text x="24" y="264">④ 키 계산 코드 작성</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="284">Python</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="end" opacity="0.75"><text x="496" y="272">직접 작성</text></g>
+    </svg>
+    <figcaption>정적 분석과 동적 분석을 번갈아 쓰며 6장에서 이 흐름을 한 번 따라간다</figcaption>
+  </figure>
 
     <h3 id="rv_scope-law"><span class="num">1-2</span>법과 윤리, 그리고 연습할 자료</h3>
     <ul>
@@ -115,6 +142,26 @@
       <tr><td><code>rflags</code></td><td>—</td><td>비교·산술 결과를 담은 <b>플래그</b>(2-5)</td></tr>
     </table></div>
     <p>32비트 레지스터(<code>eax</code>)에 값을 쓰면 상위 32비트가 0으로 채워집니다. 그래서 <code>mov eax, 0</code>이나 <code>xor eax, eax</code>가 "rax를 0으로" 만드는 흔한 관용구입니다. <code>al</code>은 바이트 비교(문자 하나)에 자주 나옵니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 212" width="520" role="img" aria-label="rax 레지스터의 폭. 64비트 rax 안에 하위 32비트 eax, 그 안에 하위 16비트 ax, 그 안에 하위 8비트 al이 들어 있음. 32비트 레지스터에 값을 쓰면 상위 32비트가 0으로 채워져 xor eax, eax가 rax를 0으로 만듦">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="20" width="500" height="40" rx="6"/>
+        <rect x="10" y="70" width="250" height="40" rx="6" opacity="0.6" stroke-dasharray="5 4"/>
+        <rect x="260" y="70" width="250" height="40" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.12"/>
+        <rect x="385" y="120" width="125" height="36" rx="6"/>
+        <rect x="448" y="166" width="62" height="34" rx="6" stroke="var(--accent)"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="24" y="45" xml:space="preserve">rax  (64비트)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.75"><text x="496" y="45">반환값, 계산</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="135" y="95">상위 32비트 → 0으로 채워짐</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="385" y="95" xml:space="preserve">eax  (하위 32비트)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="447" y="143" xml:space="preserve">ax  (16)</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="479" y="188">al (8)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="10" y="142" xml:space="preserve">xor eax, eax  →  rax = 0</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="10" y="188">al: 문자 하나(바이트) 비교에 자주 나옴</text></g>
+    </svg>
+    <figcaption>하위 이름은 같은 레지스터의 일부다. eax에 쓰면 상위 32비트는 0이 된다</figcaption>
+  </figure>
 
     <h3 id="rv_x86-call"><span class="num">2-2</span>호출 규약: 인자는 어디로 들어가나</h3>
     <p>함수를 부를 때 인자를 어디에 두고 결과를 어디서 받을지의 약속이 <b>호출 규약</b>입니다. 디스어셈블리에서 함수가 무엇을 받는지 알려면 이 약속을 외워야 합니다.</p>
@@ -127,6 +174,43 @@
       <tr><td>호출된 함수가 보존해야 하는 레지스터(callee-saved)</td><td><code>rbx, rbp, r12 ~ r15</code></td><td><code>rbx, rbp, rdi, rsi, r12 ~ r15</code> (xmm6 이후도)</td></tr>
     </table></div>
     <p>예를 들어 C의 <code>strncmp(a, b, 8)</code>은 리눅스에서 <code>rdi=a</code>, <code>rsi=b</code>, <code>rdx=8</code>로 준비한 뒤 <code>call</code>합니다. 그래서 <code>call</code> 바로 앞의 <code>mov rdi, …</code>, <code>lea rsi, […]</code>를 보면 인자가 무엇인지 알 수 있습니다. <b>호출 직전의 레지스터 설정을 먼저 읽는 것</b>이 디스어셈블리 읽기의 첫 요령입니다. 32비트 x86은 인자를 모두 스택에 넣는 <code>cdecl</code> 같은 다른 규약을 씁니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 248" width="520" role="img" aria-label="strncmp(a, b, 8) 호출 준비. 리눅스 System V에서는 rdi에 a, rsi에 b, rdx에 8을 넣고 call strncmp를 실행하며 반환값은 rax. 윈도 Microsoft x64에서는 인자 순서가 rcx, rdx, r8, r9">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="64" width="92" height="46" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.12"/>
+        <rect x="110" y="64" width="92" height="46" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.12"/>
+        <rect x="210" y="64" width="92" height="46" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.12"/>
+        <rect x="330" y="64" width="92" height="46" rx="6"/>
+        <path d="M310 87 L328 87" marker-end="url(#reversing-3)"/>
+        <rect x="432" y="64" width="78" height="46" rx="6"/>
+        <rect x="10" y="150" width="68" height="34" rx="6" opacity="0.6"/>
+        <rect x="86" y="150" width="68" height="34" rx="6" opacity="0.6"/>
+        <rect x="162" y="150" width="68" height="34" rx="6" opacity="0.6"/>
+        <rect x="238" y="150" width="68" height="34" rx="6" opacity="0.6"/>
+      </g>
+      <defs><marker id="reversing-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="10" y="24" xml:space="preserve">C:  strncmp(a, b, 8)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="56">리눅스 System V</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="56" y="84">rdi</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="56" y="102">= a</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="156" y="84">rsi</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="156" y="102">= b</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="256" y="84">rdx</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="256" y="102">= 8</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="376" y="84">call</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="376" y="102">strncmp</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="471" y="84">rax</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="471" y="102">반환값</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="142">윈도 Microsoft x64</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="44" y="172">rcx</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="120" y="172">rdx</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="196" y="172">r8</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="272" y="172">r9</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="10" y="214">나머지 인자는 스택으로 전달된다</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="236">(SysV: 오른쪽 인자부터 push · Windows: 32바이트 shadow space 확보)</text></g>
+    </svg>
+    <figcaption>call 바로 앞의 mov rdi / lea rsi를 보면 인자가 무엇인지 알 수 있다</figcaption>
+  </figure>
 
     <h3 id="rv_x86-frame"><span class="num">2-3</span>스택과 스택 프레임</h3>
     <p>스택은 높은 주소에서 낮은 주소로 자랍니다. <code>push</code>는 <code>rsp</code>를 8 줄이고 값을 저장하고, <code>pop</code>은 읽고 8 늘립니다. <code>call 함수</code>는 <b>돌아올 주소를 push하고 점프</b>하며, <code>ret</code>은 그 주소를 pop해서 돌아갑니다. 함수 하나가 쓰는 스택 영역을 <b>스택 프레임</b>이라 하며, 최적화하지 않은 코드의 머리와 꼬리는 거의 같은 모양입니다.</p>
@@ -139,6 +223,30 @@ mov    [rbp-0x14], edi   ; 첫 인자(edi)를 지역 변수 자리에 저장: rb
 leave                 ; mov rsp, rbp ; pop rbp 와 같음
 ret</pre>
     <p>스택에 놓인 변수는 <code>[rbp-0x14]</code>처럼 <b>rbp를 기준으로 한 음수 오프셋</b>으로 접근합니다. 최적화(<code>-O2</code>)된 코드는 <code>rbp</code>를 쓰지 않고 <code>[rsp+0x8]</code>로 접근하기도 합니다. <code>[rbp+0x10]</code>처럼 양수 오프셋은 보통 호출자가 스택으로 넘긴 인자입니다. 스택 오버플로 같은 메모리 공격은 <a href="/study/pwnable#pw_stack">포너블 스터디의 스택 장</a>에서 다룹니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 268" width="520" role="img" aria-label="스택 프레임. push rbp로 호출자의 rbp를 저장, mov rbp, rsp로 프레임 기준점을 만들고, sub rsp, 0x20으로 지역 변수 공간 0x20바이트를 확보함. 지역 변수는 [rbp-0x14]처럼 rbp 기준 음수 오프셋으로, 호출자가 스택으로 넘긴 인자는 [rbp+0x10]처럼 양수 오프셋으로 접근. 스택은 높은 주소에서 낮은 주소로 자람">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="26" width="500" height="38" rx="4"/>
+        <rect x="10" y="70" width="500" height="38" rx="4"/>
+        <rect x="10" y="114" width="500" height="38" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.1"/>
+        <rect x="10" y="158" width="500" height="38" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.1"/>
+        <rect x="10" y="202" width="500" height="38" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.1"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="18">높은 주소</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="24" y="50">[rbp+0x10]</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.85"><text x="496" y="50">호출자가 스택으로 넘긴 인자 (양수 오프셋)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="24" y="94">반환 주소</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.85"><text x="496" y="94">call이 push</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="24" y="138">저장된 rbp</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.85"><text x="496" y="138" xml:space="preserve">push rbp  ← rbp가 가리킴</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="24" y="182">[rbp-0x14]</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.85"><text x="496" y="182">edi(첫 인자)를 저장한 지역 변수 자리</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="24" y="226">… 0x20바이트 …</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.85"><text x="496" y="226" xml:space="preserve">sub rsp, 0x20 으로 확보  ← rsp</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="258">낮은 주소 ↓</text></g>
+    </svg>
+    <figcaption>스택은 높은 주소에서 낮은 주소로 자란다. 지역 변수는 rbp보다 낮은 쪽(음수 오프셋)</figcaption>
+  </figure>
 
     <h3 id="rv_x86-insn"><span class="num">2-4</span>자주 나오는 명령어</h3>
     <div class="table-wrap"><table class="ref">
@@ -209,6 +317,43 @@ jmp    .end
       <tr><td><b>Console</b>·<b>Bookmarks</b> 등</td><td>스크립트 출력, 표시해 둔 위치</td><td>창은 <b>Window</b> 메뉴에서 다시 연다</td></tr>
     </table></div>
     <p>시작할 때는 <b>Symbol Tree의 Functions에서 <code>main</code></b>을 찾습니다. <b>stripped</b> 바이너리(<code>file</code>에서 "stripped")는 심볼이 없어 <code>FUN_001011a9</code> 같은 이름만 남는데, 이때는 진입점 <code>entry</code>를 열어 <code>__libc_start_main</code>의 <b>첫 번째 인자</b>가 <code>main</code>의 주소라는 점을 이용합니다(버전에 따라 이미 main이라는 이름이 붙기도 합니다).</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 308" width="520" role="img" aria-label="Ghidra CodeBrowser 화면 구성. 왼쪽에 Symbol Tree와 Program Trees, 가운데에 Listing, 오른쪽에 Decompiler, 아래에 Console·Bookmarks, 자료형은 Data Type Manager에서 관리하며 Listing과 Decompiler는 커서가 연동됨">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="10" width="500" height="288" rx="8" opacity="0.6"/>
+        <rect x="20" y="20" width="130" height="150" rx="4"/>
+        <rect x="20" y="178" width="130" height="56" rx="4"/>
+        <rect x="20" y="242" width="130" height="46" rx="4"/>
+        <rect x="160" y="20" width="170" height="150" rx="4" stroke="var(--accent)"/>
+        <rect x="340" y="20" width="160" height="150" rx="4" stroke="var(--accent)"/>
+        <path d="M330 100 L340 100" stroke="var(--accent)" marker-end="url(#reversing-5)"/>
+        <path d="M340 116 L330 116" stroke="var(--accent)" marker-end="url(#reversing-5)"/>
+        <rect x="160" y="242" width="340" height="46" rx="4"/>
+      </g>
+      <defs><marker id="reversing-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="85" y="42">Symbol Tree</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="85" y="66">Functions</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="85" y="86">Labels</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="85" y="106">Imports</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="85" y="136">필터: main, check</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="85" y="200">Program Trees</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="85" y="222">섹션 구조</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="85" y="262">Data Type</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="85" y="280">Manager</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="245" y="42">Listing</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="245" y="68">주소 · 바이트</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="245" y="90">어셈블리 · 주석</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="245" y="120">L 이름 바꾸기</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="245" y="142">; 주석</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="420" y="42">Decompiler</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="420" y="68">C 비슷한 코드</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="330" y="196">Listing ↔ Decompiler: 커서 연동</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="330" y="216">(줄을 클릭하면 대응하는 어셈블리가 강조)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="330" y="262">Console · Bookmarks</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="330" y="280">Window 메뉴에서 다시 연다</text></g>
+    </svg>
+    <figcaption>CodeBrowser의 창 배치 (개념도). Listing과 Decompiler는 커서가 연동된다</figcaption>
+  </figure>
 <pre class="code" data-run="false">// 예시 출력: stripped ELF의 entry 디컴파일 (이름과 주소는 실제와 다를 수 있음)
 void entry(undefined8 param_1, undefined8 param_2, undefined8 param_3)
 {
@@ -284,6 +429,48 @@ void entry(undefined8 param_1, undefined8 param_2, undefined8 param_3)
       <tr><td>이전 위치로 돌아가기</td><td>Alt+← (뒤로)</td><td><code>Esc</code> (뒤로), <code>Ctrl+Enter</code> (앞으로)</td></tr>
       <tr><td>북마크</td><td><code>Ctrl+D</code></td><td><code>Alt+M</code> (표시), <code>Ctrl+M</code> (목록)</td></tr>
     </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 520 326" width="520" role="img" aria-label="Ghidra와 IDA Free의 같은 작업 단축키. 이름 바꾸기는 L과 N, 상호 참조는 Ctrl+Shift+F와 X, 그래프와 텍스트 전환은 Function Graph 창과 Space, 디컴파일은 Decompiler 창과 F5, 주소 이동은 둘 다 G, 주석은 ;와 ; 또는 :, 문자열 목록은 Window의 Defined Strings와 Shift+F12, 뒤로 가기는 Alt+←와 Esc">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="6" y="28" width="508" height="32" rx="4" opacity="0.5"/>
+        <rect x="6" y="65" width="508" height="32" rx="4" opacity="0.5"/>
+        <rect x="6" y="102" width="508" height="32" rx="4" opacity="0.5"/>
+        <rect x="6" y="139" width="508" height="32" rx="4" opacity="0.5"/>
+        <rect x="6" y="176" width="508" height="32" rx="4" opacity="0.5"/>
+        <rect x="6" y="213" width="508" height="32" rx="4" opacity="0.5"/>
+        <rect x="6" y="250" width="508" height="32" rx="4" opacity="0.5"/>
+        <rect x="6" y="287" width="508" height="32" rx="4" opacity="0.5"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="20">하는 일</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="170" y="20">Ghidra</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="390" y="20">IDA Free</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="14" y="50">이름 바꾸기</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="170" y="50">L</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="390" y="50">N</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="14" y="87">상호 참조</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="170" y="87">Ctrl+Shift+F</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="390" y="87">X</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="14" y="124">그래프 ↔ 텍스트</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="170" y="124">Function Graph 창</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="390" y="124">Space</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="14" y="161">디컴파일</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="170" y="161">Decompiler 창</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="390" y="161">F5</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="14" y="198">주소로 이동</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="170" y="198">G</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="390" y="198">G</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="14" y="235">주석</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="170" y="235">;</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="390" y="235" xml:space="preserve">;  /  :</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="14" y="272">문자열 목록</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="170" y="272">Window → Defined Strings</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="390" y="272">Shift+F12</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="14" y="309">이전 위치로</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="170" y="309">Alt+←</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="390" y="309">Esc</text></g>
+    </svg>
+    <figcaption>같은 작업을 두 도구에서 하는 방법 (일부)</figcaption>
+  </figure>
     <p>패치는 <b>Edit → Patch program</b> 메뉴에서 바이트를 바꾸고 <b>Apply patches to input file</b>로 원본에 쓰는 흐름입니다. 어셈블 기능을 쓸 수 있는지는 버전에 따라 다름이므로, 없으면 바이트를 직접 바꿉니다. 구조체는 <b>Local Types</b> 창에서 C 선언으로 정의해 변수에 적용합니다. 이 단축키들은 설정에서 바뀌므로 메뉴의 단축키 표시를 먼저 확인하세요.</p>
 
     <h3 id="rv_ida-vs"><span class="num">4-3</span>Ghidra와 IDA Free, 무엇을 고를까</h3>
@@ -317,6 +504,24 @@ printf("password: ")                 = 10
 __isoc99_scanf(0x55d1c3e0a00f, 0x7ffd1a2b3c40) = 1      # glibc 2.38 이상에서는 __isoc23_scanf로 표시되기도 함
 strlen("abcdefghijkl")               = 12
 puts("Wrong.")                       = 7</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 162" width="520" role="img" aria-label="ltrace 실행 화면을 그린 그림. 크랙미에 잘못된 12글자를 넣었을 때 printf, scanf, strlen(&quot;abcdefghijkl&quot;)이 12를 반환하고 puts(&quot;Wrong.&quot;)이 호출되며, strlen 뒤에 strcmp 같은 비교 호출이 보이지 않음">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="10" width="500" height="120" rx="8"/>
+        <path d="M10 36 L510 36" opacity="0.5"/>
+        <circle cx="26" cy="23" r="4.5" opacity="0.6"/>
+        <circle cx="42" cy="23" r="4.5" opacity="0.6"/>
+        <circle cx="58" cy="23" r="4.5" opacity="0.6"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="260" y="28">터미널 — ltrace ./crackme (예시)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="55" xml:space="preserve">printf("password: ")                 = 10</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="74">__isoc99_scanf(0x55d1c3e0a00f, 0x7ffd1a2b3c40) = 1</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="93" xml:space="preserve">strlen("abcdefghijkl")               = 12</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="112" xml:space="preserve">puts("Wrong.")                       = 7</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="260" y="150">strlen 뒤에 strcmp 같은 호출이 없다 → 비교는 안쪽 반복문</text></g>
+    </svg>
+    <figcaption>예시 출력 (그림). 주석은 생략했다. strlen 뒤에 비교 호출이 없다는 것 자체가 단서다</figcaption>
+  </figure>
     <p>이 출력에서 얻을 수 있는 단서: ① 길이 검사에 <code>strlen</code>을 쓰고 ② 그 뒤에 <code>strcmp</code> 같은 비교 호출이 <b>없으므로</b> 비교는 프로그램 안의 반복문으로 직접 한다는 것입니다. 호출이 보이지 않는다는 사실 자체가 단서입니다. 정적으로 링크된 파일이나 심볼을 가린 파일에서는 ltrace가 호출을 잘 못 잡기도 합니다.</p>
 
     <h3 id="rv_dynamic-gdb"><span class="num">5-2</span>gdb와 pwndbg</h3>
@@ -467,7 +672,84 @@ mov    eax, 1                     ; 다 통과하면 return 1
 .L_end:
 leave
 ret</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 478" width="520" role="img" aria-label="crackme의 check 함수를 세 가지로 본 대응표. 길이 검사는 C의 strlen(s) != 12, 어셈블리의 cmp rax, 0xc와 je, 디컴파일러의 sVar1 == 0xc. 반복은 for i &lt; 12, cmp [rbp-4], 0xb와 jle, local_c &lt; 0xc. 검사식은 (s[i] ^ 0x37) + i != enc[i], movzx와 xor eax, 0x37과 add와 cmp cl, al, 디컴파일러의 (byte)(param_1[local_c] ^ 0x37U) + (char)local_c. 반환은 return 0과 return 1, mov eax 0과 1">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="6" y="10" width="508" height="86" rx="6" opacity="0.6"/>
+        <rect x="6" y="102" width="508" height="86" rx="6" opacity="0.6"/>
+        <rect x="6" y="194" width="508" height="86" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.1"/>
+        <rect x="6" y="286" width="508" height="86" rx="6" opacity="0.6"/>
+        <rect x="6" y="378" width="508" height="86" rx="6" opacity="0.6"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="14" y="30">길이 검사</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="14" y="52">소스 C</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="52">strlen(s) != 12</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="14" y="70">어셈블리</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="70">cmp rax, 0xc · je</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="14" y="88">디컴파일러</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="88">sVar1 == 0xc</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="14" y="122">반복</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="14" y="144">소스 C</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="144">i &lt; 12</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="14" y="162">어셈블리</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="162">cmp [rbp-4], 0xb · jle</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="14" y="180">디컴파일러</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="180">local_c &lt; 0xc</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="14" y="214">검사식</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="14" y="236">소스 C</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="236">(s[i] ^ 0x37) + i</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="14" y="254">어셈블리</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="254">movzx · xor eax, 0x37 · add eax, edx</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="14" y="272">디컴파일러</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="272">(byte)(param_1[local_c] ^ 0x37U) + (char)local_c</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="14" y="306">비교</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="14" y="328">소스 C</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="328">!= enc[i]</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="14" y="346">어셈블리</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="346">cmp cl, al · je</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="14" y="364">디컴파일러</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="364">!= (&amp;DAT_00102010)[local_c]</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="14" y="398">결과</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="14" y="420">소스 C</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="420">return 0 / 1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="14" y="438">어셈블리</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="438">mov eax, 0 / 1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="14" y="456">디컴파일러</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="456">return 0 / 1</text></g>
+    </svg>
+    <figcaption>같은 검사를 소스 · 어셈블리 · 디컴파일러로 한 줄씩 맞춰 본다 (예시 출력)</figcaption>
+  </figure>
     <p>이제 읽은 내용을 <b>Ghidra에 반영</b>합니다. <code>FUN_00101189</code>를 <code>check_password</code>로(<code>L</code>), <code>param_1</code>을 <code>input</code>으로, <code>local_c</code>를 <code>i</code>로 바꾸고, <code>DAT_00102010</code>을 <code>enc_table</code>로 바꿉니다. 그러면 위 코드는 사실상 소스와 같은 모양이 됩니다. 이름을 바꾸는 순간 "무엇을 하는 코드인가"가 문장처럼 읽힙니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 232" width="520" role="img" aria-label="Ghidra에서 읽은 내용을 반영해 이름을 바꾼 전후. FUN_00101189는 check_password로, param_1은 input으로, local_c는 i로, DAT_00102010은 enc_table로 바꿈">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="30" width="230" height="40" rx="6" opacity="0.6"/>
+        <path d="M244 50 L274 50" marker-end="url(#reversing-9)"/>
+        <rect x="280" y="30" width="230" height="40" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="10" y="78" width="230" height="40" rx="6" opacity="0.6"/>
+        <path d="M244 98 L274 98" marker-end="url(#reversing-9)"/>
+        <rect x="280" y="78" width="230" height="40" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="10" y="126" width="230" height="40" rx="6" opacity="0.6"/>
+        <path d="M244 146 L274 146" marker-end="url(#reversing-9)"/>
+        <rect x="280" y="126" width="230" height="40" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="10" y="174" width="230" height="40" rx="6" opacity="0.6"/>
+        <path d="M244 194 L274 194" marker-end="url(#reversing-9)"/>
+        <rect x="280" y="174" width="230" height="40" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+      </g>
+      <defs><marker id="reversing-9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="20">자동 이름</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="280" y="20">붙인 이름</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="125" y="56">FUN_00101189</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="395" y="56">check_password</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="125" y="104">param_1</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="395" y="104">input</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="125" y="152">local_c</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="395" y="152">i</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="125" y="200">DAT_00102010</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="395" y="200">enc_table</text></g>
+    </svg>
+    <figcaption>읽으면서 이름을 붙이면 디컴파일 결과가 문장처럼 읽힌다 (L 키)</figcaption>
+  </figure>
     <div class="note"><b>읽는 순서의 요령</b>① 반환값을 먼저 봅니다(<code>return 1</code>과 <code>return 0</code>이 성공·실패). ② 실패로 가는 모든 조건을 모읍니다(여기서는 길이 12, 12글자 각각의 비교). ③ 그 조건을 만족하는 입력을 역으로 계산합니다.</div>
 
     <h3 id="rv_crackme-solve"><span class="num">6-3</span>역연산으로 키 계산하기</h3>
@@ -476,6 +758,40 @@ ret</pre>
       <li>덧셈의 역: 양변에서 <code>i</code>를 빼기 → <code>입력[i] ^ 0x37 == enc[i] - i</code> (8비트 범위 유지)</li>
       <li>XOR의 역: 같은 값을 다시 XOR → <code>입력[i] == (enc[i] - i) ^ 0x37</code></li>
     </ul>
+  <figure class="figure">
+    <svg viewBox="0 0 520 232" width="520" role="img" aria-label="검사식을 거꾸로 푸는 순서. 검사식 (입력[i] ^ 0x37) + i == enc[i]에서 먼저 양변에서 i를 빼 입력[i] ^ 0x37 == enc[i] - i로 만들고, 같은 값을 다시 XOR하면 입력[i] == (enc[i] - i) ^ 0x37이 됨. 계산 순서의 반대로 하나씩 되돌림">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="32" width="112" height="38" rx="6"/>
+        <path d="M122 51 L140 51" marker-end="url(#reversing-10)"/>
+        <rect x="140" y="32" width="112" height="38" rx="6"/>
+        <path d="M252 51 L270 51" marker-end="url(#reversing-10)"/>
+        <rect x="270" y="32" width="112" height="38" rx="6"/>
+        <rect x="400" y="32" width="110" height="38" rx="6" stroke="var(--accent)"/>
+        <path d="M382 51 L400 51" marker-end="url(#reversing-10)"/>
+        <rect x="10" y="128" width="112" height="38" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.1"/>
+        <path d="M122 147 L140 147" marker-end="url(#reversing-10)"/>
+        <rect x="140" y="128" width="112" height="38" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.1"/>
+        <path d="M252 147 L270 147" marker-end="url(#reversing-10)"/>
+        <rect x="270" y="128" width="112" height="38" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.1"/>
+        <rect x="400" y="128" width="110" height="38" rx="6" stroke="var(--accent)"/>
+        <path d="M382 147 L400 147" marker-end="url(#reversing-10)"/>
+      </g>
+      <defs><marker id="reversing-10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="22">프로그램의 계산 (정방향)</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="66" y="56">입력[i]</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="196" y="56">XOR 0x37</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="326" y="56">+ i</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="455" y="56">== enc[i]</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="118">우리가 푸는 계산 (역방향)</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="66" y="152">enc[i]</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="196" y="152">− i</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="326" y="152">XOR 0x37</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="455" y="152">입력[i]</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="196" y="186">8비트 범위 유지</text></g>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="260" y="218">입력[i] == (enc[i] − i) ^ 0x37</text></g>
+    </svg>
+    <figcaption>계산의 역순으로 되돌린다: 마지막에 한 덧셈 → 먼저 뺀다, 그 앞의 XOR → 다시 XOR</figcaption>
+  </figure>
     <p>Ghidra의 Listing에서 테이블(<code>enc_table</code>)의 12바이트를 읽어 옮기고, 아래 코드로 계산합니다. <b>키를 계산하는 코드</b>를 쓰는 습관은 CTF에서 가장 중요한 기술입니다(수작업은 틀리기 쉽습니다).</p>
 <pre class="code">enc = [0x74, 0x79, 0x7C, 0x67, 0x50, 0x4A, 0x58, 0x48, 0x70, 0x61, 0x66, 0x55]
 
@@ -527,6 +843,35 @@ for key in range(256):
     if plain.startswith(b"COMS{"):
         print(f"key=0x{key:02x}", plain.decode())</pre>
 <pre class="output">key=0x41 COMS{xor_loop}</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 208" width="520" role="img" aria-label="XOR의 가역성과 알려진 평문. 평문 C(0x43)를 키 0x41과 XOR하면 암호문 0x02가 되고 같은 키로 다시 XOR하면 0x43으로 돌아옴. 정답 형식 COMS{의 첫 글자 C와 암호문 첫 바이트 0x02를 XOR하면 키 0x41이 나옴">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="30" width="92" height="48" rx="6" opacity="0.8"/>
+        <path d="M102 54 L112 54" marker-end="url(#reversing-11)"/>
+        <rect x="112" y="30" width="92" height="48" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.1"/>
+        <path d="M204 54 L214 54" marker-end="url(#reversing-11)"/>
+        <rect x="214" y="30" width="92" height="48" rx="6" opacity="0.8"/>
+        <path d="M306 54 L316 54" marker-end="url(#reversing-11)"/>
+        <rect x="316" y="30" width="92" height="48" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.1"/>
+        <path d="M408 54 L418 54" marker-end="url(#reversing-11)"/>
+        <rect x="418" y="30" width="92" height="48" rx="6" opacity="0.8"/>
+      </g>
+      <defs><marker id="reversing-11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="56" y="52">평문 'C'</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="56" y="70">0x43</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="158" y="52">^ 0x41</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="260" y="52">0x02</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="260" y="70">암호문</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="362" y="52">^ 0x41</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="464" y="52">0x43 = 'C'</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="464" y="70">복원</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="118">알려진 평문으로 키 찾기</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="10" y="146">정답 형식 COMS{ 의 첫 글자 'C' = 0x43</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="10" y="168">암호문 첫 바이트 = 0x02</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="10" y="196" xml:space="preserve">0x02 ^ 0x43 = 0x41  → 키</text></g>
+    </svg>
+    <figcaption>같은 키로 두 번 XOR하면 원래대로. 정답 형식(COMS{)을 알면 키를 복원할 수 있다</figcaption>
+  </figure>
     <p>디스어셈블리에서 알아보는 법: <code>xor eax, 0x41</code>처럼 상수와 XOR, 또는 <code>xor</code>가 레지스터 두 개 사이에서 반복문 안에 있으면 변환입니다. <code>xor eax, eax</code>(0 만들기)와 혼동하지 않습니다. 변환 순서가 여러 개면 <b>실행 순서의 반대로</b> 되돌립니다(6장의 덧셈 → XOR 예).</p>
 
     <h3 id="rv_patterns-b64"><span class="num">7-2</span>Base64와 커스텀 테이블</h3>
@@ -541,6 +886,29 @@ standard = secret.translate(str.maketrans(CUSTOM, STD))   # 커스텀 → 표준
 print(base64.b64decode(standard).decode())</pre>
 <pre class="output">COMS{custom_b64}</pre>
     <p>원리는 간단합니다. <b>글자를 표준 테이블의 글자로 바꾼 뒤</b> 표준 디코더로 디코딩합니다. 테이블 외에 패딩(<code>=</code>) 처리나 비트 순서까지 바꾼 경우는 디코더를 직접 써야 하지만, 대부분은 이 치환으로 풀립니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 210" width="520" role="img" aria-label="커스텀 Base64 풀이 순서. 프로그램 안에서 찾은 64글자 테이블의 글자를 표준 테이블(ABC…xyz0…9+/)의 같은 위치 글자로 치환하고 그 결과를 표준 Base64 디코더로 디코딩함">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="20" width="150" height="60" rx="8"/>
+        <rect x="190" y="20" width="150" height="60" rx="8" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="370" y="20" width="140" height="60" rx="8"/>
+        <path d="M160 50 L188 50" marker-end="url(#reversing-12)"/>
+        <path d="M340 50 L368 50" marker-end="url(#reversing-12)"/>
+      </g>
+      <defs><marker id="reversing-12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="85" y="44">프로그램의 문자열</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="85" y="64">(커스텀 알파벳)</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="265" y="44">치환</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="265" y="64">CUSTOM → STD</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="440" y="44">표준 Base64</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="440" y="64">디코더</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="10" y="112" xml:space="preserve">STD     ABCDEFGHIJKLMNOPQRSTUVWXYZab…+/</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="10" y="134" xml:space="preserve">CUSTOM  ZYXWVUTSRQPONMLKJIHGFEDCBAzy…+/</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="10" y="168">같은 위치의 글자끼리 짝지어 바꾼다 (str.maketrans)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="10" y="196">패딩(=) 처리나 비트 순서까지 바뀐 경우는 디코더를 직접 쓴다</text></g>
+    </svg>
+    <figcaption>커스텀 테이블 글자 → 표준 테이블 글자로 치환 → 표준 디코더</figcaption>
+  </figure>
 
     <h3 id="rv_patterns-anti"><span class="num">7-3</span>안티디버그 검사</h3>
     <p>일부 문제와 실제 악성코드는 "디버거가 붙어 있으면 다르게 동작"하도록 만듭니다. 흔한 형태와 우회 방향을 정리합니다. 이 지식은 <b>내 연습 파일과 CTF를 풀기 위한 것</b>입니다.</p>
@@ -560,6 +928,30 @@ print(base64.b64decode(standard).decode())</pre>
       <li><b>풀기</b>: <code>upx -d 패킹파일 -o 풀린파일</code>. 헤더를 일부러 망가뜨린 경우는 <code>upx -t</code>가 실패하므로 헤더(<code>UPX!</code> 마커, PE라면 섹션 이름)를 복원하거나, 5장처럼 <b>실행해서 메모리에 풀린 코드를 덤프</b>합니다.</li>
       <li><b>직접 만든 패커</b>: 풀린 코드로 점프하는 지점(OEP)을 디버거로 찾고(압축 해제 루프 이후 첫 큰 점프) 그 시점에 덤프합니다. 쉽지 않으므로 먼저 UPX 여부부터 확인합니다.</li>
     </ul>
+  <figure class="figure">
+    <svg viewBox="0 0 520 226" width="520" role="img" aria-label="UPX로 패킹한 실행 파일의 모습. 정적 분석에서는 함수가 거의 없고 strings가 비어 있는 것이 증상이며 UPX! 표식 같은 문구로 알아봄. upx -d로 풀거나, 실행해서 메모리에 풀린 코드를 덤프하며, 직접 만든 패커는 풀린 코드로 점프하는 지점(OEP)을 디버거로 찾음">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="24" width="200" height="100" rx="8" stroke="var(--accent)"/>
+        <rect x="310" y="24" width="200" height="100" rx="8"/>
+        <path d="M212 56 L308 56" marker-end="url(#reversing-13)"/>
+        <path d="M212 98 L308 98" opacity="0.7" stroke-dasharray="5 4" marker-end="url(#reversing-13)"/>
+      </g>
+      <defs><marker id="reversing-13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="110" y="48">패킹된 파일</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="110" y="72">함수 거의 없음</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="110" y="92">strings 비어 있음</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="110" y="112">UPX! 표식</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="410" y="48">풀린 파일</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="410" y="72">원래 함수·문자열</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="410" y="92">정적 분석 가능</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="260" y="46">upx -d</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="260" y="118">헤더가 망가졌다면</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="10" y="160">헤더 복원 또는 실행 후 메모리 덤프로 대신한다</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="10" y="186">직접 만든 패커: 압축 해제 루프 이후 첫 큰 점프(OEP)에서 덤프</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="10" y="212">패킹된 샘플은 격리 환경 안에서만 푼다</text></g>
+    </svg>
+    <figcaption>패킹된 파일은 정적으로 읽을 코드가 거의 없다. upx -d로 풀면 원래 코드가 보인다</figcaption>
+  </figure>
     <div class="warn"><b>패킹된 샘플을 실행하기 전에</b>패킹 자체는 악성코드의 증거가 아니지만(상용 프로그램도 씁니다), 풀리면서 실행되는 코드는 무엇인지 알 수 없습니다. CTF·연습 파일이 아닌 샘플은 격리된 가상 머신 안에서 풉니다.</div>
 
     <h3 id="rv_patterns-managed"><span class="num">7-5</span>.NET, Java, 파이썬 등 관리형·인터프리터 언어</h3>
