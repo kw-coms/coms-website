@@ -1901,7 +1901,7 @@ $ git commit -m "feat: 공용 훅 폴더를 추가한다"
  create mode 100755 .githooks/commit-msg
  create mode 100755 .githooks/pre-commit
 $ git ls-files -s .githooks
-100755 9771a0e08e57c68f32c88d2847634973a830f542 0	.githooks/commit-msg
+100755 b7ccc5c37f2ae36f196515c0fe183d5e8aba12c6 0	.githooks/commit-msg
 100755 4c5da5cbe0496b67613f995bc20be8841439d33f 0	.githooks/pre-commit</pre>
   <p>순서를 읽어 봅니다. (1) <code>.githooks</code> 폴더를 만들고 기존 훅을 옮깁니다. (2) <code>git config core.hooksPath .githooks</code>로 “훅은 이 폴더에서 찾으라”고 설정합니다(저장소 설정이라 <code>--global</code>이 아닙니다). (3) 형식에 안 맞는 <code>"수정"</code>은 막히고, 규칙에 맞는 메시지는 통과합니다. (4) 마지막 <code>ls-files -s</code>의 <code>100755</code>가 중요합니다. 훅 스크립트는 <b>실행 권한이 있는 파일로 커밋</b>되어야 합니다(1장 모드 표의 그 값). 이렇게 저장소에 들어간 훅은 clone한 팀원도 받습니다.</p>
   <p>하지만 설정(<code>core.hooksPath</code>)은 저장소 설정(<code>.git/config</code>)에 들어가므로 <b>역시 clone으로 따라오지 않습니다.</b> 팀원이 clone한 직후를 봅니다.</p>
