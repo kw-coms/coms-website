@@ -20,7 +20,7 @@ function MemberOpportunityGatherings({ opportunity, ended }: { opportunity: Oppo
       </Link>
     </li>)}</ul>}
     {list.isSuccess && linked.length === 0 && <p className="mt-2 text-sm text-[var(--app-muted)]">아직 이 일정의 모집이 없어요.</p>}
-    {!ended && <Link to={`/gatherings?opportunity=${opportunity.id}&create=1`} className="mt-3 inline-flex min-h-10 items-center text-sm font-semibold text-[var(--app-accent-text)] underline-offset-2 hover:underline">함께 갈 사람 모집하기</Link>}
+    {!ended && <Link to={`/gatherings?opportunity=${opportunity.id}&create=1`} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--app-accent-text)] underline-offset-2 hover:underline">함께 갈 사람 모집하기</Link>}
   </div>
 }
 
@@ -29,6 +29,6 @@ export default function ExternalOpportunityGatherings({ opportunity, now }: { op
   const location = useLocation()
   const ended = opportunityPhases(opportunity, now).overall === 'ended'
   if (loading) return null
-  if (!user) return ended ? null : <Link to="/login" state={{ from: location }} className="mt-3 inline-flex min-h-10 items-center text-sm font-semibold text-[var(--app-accent-text)] underline-offset-2 hover:underline">로그인하고 함께 갈 사람 모집하기</Link>
+  if (!user) return ended ? null : <Link to="/login" state={{ from: location }} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--app-accent-text)] underline-offset-2 hover:underline">로그인하고 함께 갈 사람 모집하기</Link>
   return <MemberOpportunityGatherings opportunity={opportunity} ended={ended} />
 }

@@ -109,3 +109,11 @@ tasks.named('test') {
 					?: System.getenv('SPRING_PROFILES_ACTIVE')
 					?: 'test'
 }
+
+tasks.register('opportunityDryRun', JavaExec) {
+	group = 'verification'
+	description = 'Read the public opportunity sources without starting Spring or accessing a database.'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.coms.backend.service.opportunity.OpportunityDryRun'
+	javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}

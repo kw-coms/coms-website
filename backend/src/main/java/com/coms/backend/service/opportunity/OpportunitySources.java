@@ -24,6 +24,7 @@ import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -41,6 +42,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Flow;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -129,9 +131,10 @@ public class OpportunitySources {
     private static final String DEV_EVENT_README = "https://raw.githubusercontent.com/brave-people/Dev-Event/master/README.md";
     private static final String WEVITY_LIST = "https://www.wevity.com/?c=find&s=1&gub=1&cidx=";
     private static final String WEVITY_DETAIL = "https://www.wevity.com/?c=find&s=1&gbn=view&ix=";
+    private static final String WEVITY_DETAIL_VIEW = "https://www.wevity.com/?c=find&s=1&gbn=viewok&gp=1&ix=";
     // 20 = 웹/모바일/IT, 21 = 게임/소프트웨어
     private static final List<String> WEVITY_CATEGORIES = List.of("20", "21");
-    private static final int DEVPOST_PAGES = 2;
+    private static final int MAX_DEVPOST_PAGES = 12;
 
     private static final Pattern ICPC_LINK = Pattern.compile("https://icpckorea\\.org/archives/([1-9]\\d{0,10})/?");
     private static final Pattern BOOSTCAMP_POST = Pattern.compile(
@@ -148,8 +151,10 @@ public class OpportunitySources {
     private static final Pattern DEV_EVENT_MONTH = Pattern.compile("^## `(\\d{2})년 (\\d{1,2})월`");
     private static final Pattern DEV_EVENT_ENTRY = Pattern.compile("^__\\[(.+?)]\\((https://[^)\\s]+)\\)__[^\\n]*");
     private static final Pattern DEV_EVENT_TAGS = Pattern.compile("(?m)^[ \\t]*- 분류:(.*)$");
-    private static final Pattern DEV_EVENT_DATE = Pattern.compile("(?m)^[ \\t]*- (접수|일시):(.*)$");
-    private static final Pattern DEV_EVENT_DAY = Pattern.compile("(\\d{1,2})\\.\\s*(\\d{1,2})(?:\\([^)]*\\))?(?:\\s+(\\d{1,2}):(\\d{2}))?");
+    private static final Pattern DEV_EVENT_DATE = Pattern.compile(
+            "(?m)^[ \\t]*- (접수(?:\\s*기간)?|신청(?:\\s*기간)?|일시|(?:행사\\s*)?기간)\\s*[:：](.*)$");
+    private static final Pattern DEV_EVENT_DAY = Pattern.compile(
+            "(?:(20\\d{2})[.\\-/]\\s*)?(\\d{1,2})\\.\\s*(\\d{1,2})(?:\\([^)]*\\))?(?:\\s+(\\d{1,2}):(\\d{2}))?");
     private static final Pattern K_CTF_CARD = Pattern.compile("location\\.href='/contests/([0-9a-f]{24})'");
     private static final Pattern WEVITY_ID = Pattern.compile("\\?c=find&s=1&gub=1&cidx=\\d{1,3}&gbn=view(?:&gp=\\d{1,3})?&ix=([1-9]\\d{0,10})");
     private static final Pattern D_DAY = Pattern.compile("D-(\\d{1,3})(?!\\d)|D-?DAY", Pattern.CASE_INSENSITIVE);
@@ -159,7 +164,7 @@ public class OpportunitySources {
             "\\bCTF\\b|LISAthon|캡처\\s*더\\s*플래그|모의\\s*해킹|해킹\\s*방어|(?:정보|사이버|AI)\\s*보안\\s*(?:경진|대회)",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern DEVELOPER_TITLE = Pattern.compile(
-            "개발|프로그래밍|코딩|소프트웨어|(?<![A-Za-z])SW(?![A-Za-z])|알고리즘|보안|데이터|경진대회|웹|앱",
+            "개발|프로그래밍|코딩|소프트웨어|(?<![A-Za-z])SW(?![A-Za-z])|알고리즘|보안|데이터|경진대회|웹|앱|인공지능\\s*올림피아드",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern NON_DEVELOPER_TITLE = Pattern.compile(
             "영상|광고|UCC|사진|미술|디자인|그래픽|시나리오|웹툰|문학|글쓰기|논문|교정|서포터즈|기자단|체험단|e-?스포츠|이스포츠|창업",
@@ -193,6 +198,7 @@ public class OpportunitySources {
             .connectTimeout(Duration.ofSeconds(4))
             .followRedirects(HttpClient.Redirect.NEVER)
             .build();
+    private long lastRequestNanos = System.nanoTime() - TimeUnit.SECONDS.toNanos(1);
 
     public List<Source> sources() {
         return List.of(
@@ -209,21 +215,59 @@ public class OpportunitySources {
                 source("ctftime", CTFTIME_NAME, this::ctftimeEvents),
                 source("dreamhack", DREAMHACK_NAME, () -> parseDreamhack(download(DREAMHACK_API, "application/json"))),
                 source("k-ctf", "K-CTF", this::kCtfEvents),
-                source("dev-event", DEV_EVENT_NAME, () -> parseDevEvent(download(DEV_EVENT_README, "text/plain, text/markdown, */*"), dateToday())));
+                source("dev-event", DEV_EVENT_NAME, () -> devEventNotices(
+                        download(DEV_EVENT_README, "text/plain, text/markdown, */*"), Instant.now(), this::html)));
     }
 
     private List<OpportunityNotice> ctftimeEvents() {
         Instant now = Instant.now();
-        return parseCtftime(download(CTFTIME_API + "&start=" + now.getEpochSecond()
-                + "&finish=" + now.plus(Duration.ofDays(45)).getEpochSecond(), "application/json"));
+        return parseCtftime(download(CTFTIME_API + "&start=" + now.minus(Duration.ofDays(7)).getEpochSecond()
+                + "&finish=" + now.plus(Duration.ofDays(45)).getEpochSecond(), "application/json"), now);
     }
 
     private List<OpportunityNotice> devpostHackathons() {
         List<OpportunityNotice> items = new ArrayList<>();
-        for (int page = 1; page <= DEVPOST_PAGES; page++) {
-            items.addAll(parseDevpost(download(DEVPOST_API + page, "application/json"), dateToday()));
+        Instant now = Instant.now();
+        LocalDate today = now.atZone(SEOUL).toLocalDate();
+        for (int page = 1; page <= MAX_DEVPOST_PAGES; page++) {
+            String response = download(DEVPOST_API + page, "application/json");
+            // The API's dates are displayed in event-local time and may be a day behind Seoul.
+            items.addAll(parseDevpost(response, today.minusDays(1)));
+            if (!hasMoreDevpostPages(response, page) || items.size() >= MAX_ITEMS) break;
         }
-        return unique(items);
+        return devpostCurrent(unique(items), this::html, now, today);
+    }
+
+    // Devpost answers server-side detail requests with 403/429; after the first refusal keep the list dates.
+    static List<OpportunityNotice> devpostCurrent(List<OpportunityNotice> items,
+                                                  java.util.function.Function<String, Document> fetch,
+                                                  Instant now, LocalDate today) {
+        List<OpportunityNotice> current = new ArrayList<>();
+        boolean refused = false;
+        for (OpportunityNotice item : items) {
+            OpportunityNotice details = item;
+            if (!refused) {
+                try {
+                    details = devpostDetails(item, fetch.apply(item.sourceUrl()), now);
+                } catch (IllegalStateException unavailable) {
+                    String reason = String.valueOf(unavailable.getMessage());
+                    refused = reason.startsWith("HTTP 403") || reason.startsWith("HTTP 429");
+                }
+            }
+            if (details != null && endsOnOrAfter(new Dates(details.applicationStart(), details.applicationEnd()), today)) {
+                current.add(details);
+            }
+        }
+        return current;
+    }
+
+    static OpportunityNotice devpostDetails(OpportunityNotice notice, Document page, Instant now) {
+        var details = OpportunityEventPage.parse(page, notice.sourceUrl(), now);
+        Dates event = details.event();
+        if (event == null || event.end() == null) return notice;
+        if (event.end().compareTo(SEOUL_MINUTE.format(now)) < 0) return null;
+        return notice(notice.sourceKey(), notice.externalId(), notice.sourceName(), notice.sourceUrl(), notice.category(),
+                notice.title(), new Dates(null, event.end()), event, null);
     }
 
     private List<OpportunityNotice> wevityContests() {
@@ -231,7 +275,22 @@ public class OpportunitySources {
         for (String category : WEVITY_CATEGORIES) {
             items.addAll(parseWevity(html(WEVITY_LIST + category), dateToday()));
         }
-        return unique(items);
+        return unique(items).stream().map(notice -> {
+            try {
+                return wevityDetails(notice, html(WEVITY_DETAIL_VIEW + notice.externalId()));
+            } catch (IllegalStateException unavailable) {
+                return notice;
+            }
+        }).toList();
+    }
+
+    static OpportunityNotice wevityDetails(OpportunityNotice notice, Document page) {
+        Element range = page.selectFirst(".dday-area");
+        if (range == null) return notice;
+        Dates application = parseRange(range.ownText(), null);
+        if (application.end() == null) return notice;
+        return notice(notice.sourceKey(), notice.externalId(), notice.sourceName(), notice.sourceUrl(),
+                notice.category(), notice.title(), application, null, null);
     }
 
     private static List<OpportunityNotice> unique(List<OpportunityNotice> items) {
@@ -241,6 +300,10 @@ public class OpportunitySources {
 
     /** Open CTFtime events: online ones, plus onsite ones held in Korea. Links are built from the numeric id. */
     static List<OpportunityNotice> parseCtftime(String response) {
+        return parseCtftime(response, null);
+    }
+
+    static List<OpportunityNotice> parseCtftime(String response, Instant now) {
         try {
             JsonNode rows = JSON.readTree(response);
             if (rows == null || !rows.isArray()) {
@@ -255,7 +318,11 @@ public class OpportunitySources {
                     continue;
                 }
                 try {
-                    Dates event = new Dates(seoulMinute(row.path("start").asText()), seoulMinute(row.path("finish").asText()));
+                    OffsetDateTime start = OffsetDateTime.parse(row.path("start").asText());
+                    OffsetDateTime end = OffsetDateTime.parse(row.path("finish").asText());
+                    if (!end.isAfter(start) || now != null && !end.toInstant().isAfter(now)) continue;
+                    // https://ctftime.org/faq/ describes CTFtime teams and scoring. Each organizer handles registration.
+                    Dates event = new Dates(SEOUL_MINUTE.format(start), SEOUL_MINUTE.format(end));
                     add(items, notice("ctftime", Long.toString(id), CTFTIME_NAME, "https://ctftime.org/event/" + id + "/",
                             SECURITY, row.path("title").asText(), null, event, null,
                             onsite ? Region.DOMESTIC : null, onsite ? Mode.OFFLINE : null));
@@ -353,7 +420,30 @@ public class OpportunitySources {
         return HACKATHON_TITLE.matcher(title).find() ? HACKATHON : CONTEST;
     }
 
-    /** Upcoming contests and seminars from the Dev-Event README, between the month headings and the archive heading. */
+    static List<OpportunityNotice> devEventNotices(String markdown, Instant now, Function<String, Document> detail) {
+        LocalDate today = now.atZone(SEOUL).toLocalDate();
+        return parseDevEvent(markdown, today.minusDays(7)).stream().map(notice -> {
+            if (!OpportunityEventPage.supports(notice.sourceUrl())) return notice;
+            try {
+                var details = OpportunityEventPage.parse(detail.apply(notice.sourceUrl()), notice.sourceUrl(), now);
+                Dates event = details.event() == null ? new Dates(notice.eventStart(), notice.eventEnd()) : details.event();
+                Dates application = details.application() == null
+                        ? new Dates(notice.applicationStart(), notice.applicationEnd()) : details.application();
+                // A curated deadline that overlaps a verified event does not establish continued registration.
+                if (details.event() != null && details.application() == null && event.start() != null
+                        && application.end() != null && application.end().compareTo(event.start()) > 0) {
+                    application = new Dates(null, null);
+                }
+                return notice(notice.sourceKey(), notice.externalId(), notice.sourceName(), notice.sourceUrl(),
+                        notice.category(), notice.title(), application, event, null, notice.region(), notice.mode());
+            } catch (IllegalStateException unavailable) {
+                return notice;
+            }
+        }).filter(notice -> endsOnOrAfter(new Dates(notice.applicationStart(), notice.applicationEnd()), today)
+                || endsOnOrAfter(new Dates(notice.eventStart(), notice.eventEnd()), today)).toList();
+    }
+
+    /** Developer events in the dated README sections, before the archive. */
     static List<OpportunityNotice> parseDevEvent(String markdown, LocalDate today) {
         List<OpportunityNotice> items = new ArrayList<>();
         Set<String> seen = new HashSet<>();
@@ -368,6 +458,7 @@ public class OpportunitySources {
             }
             sawMonth = true;
             int year = 2000 + Integer.parseInt(month.group(1));
+            int headingMonth = Integer.parseInt(month.group(2));
             for (String block : section.split("(?m)^- (?=__\\[)")) {
                 if (block.length() > MAX_DEV_EVENT_BLOCK) {
                     continue;
@@ -382,12 +473,17 @@ public class OpportunitySources {
                 String link = entry.group(2);
                 String tagText = tags.group(1);
                 String category = tagText.contains("`대회`") ? contestCategory(title)
-                        : tagText.contains("`세미나`") ? CONFERENCE : null;
+                        : tagText.contains("`세미나`") ? CONFERENCE
+                        : tagText.contains("`교육`") ? TRAINING
+                        : tagText.contains("`모임`") && (DEVELOPER_TITLE.matcher(title).find()
+                                || tagText.matches(".*`(?:AI|클라우드|기술일반|웹|앱|보안|데이터)`.*")) ? CONFERENCE : null;
                 Dates application = null;
                 Dates event = null;
                 while (when.find()) {
-                    Dates period = devEventPeriod(when.group(2), year);
-                    if (when.group(1).equals("접수")) application = period;
+                    String field = when.group(1);
+                    Dates period = devEventPeriod(when.group(2), year, headingMonth);
+                    if (period == null) continue;
+                    if (field.startsWith("접수") || field.startsWith("신청")) application = period;
                     else event = period;
                 }
                 String id = sha256Prefix(link);
@@ -411,29 +507,37 @@ public class OpportunitySources {
     }
 
     private static boolean endsOnOrAfter(Dates period, LocalDate today) {
-        return period != null && !LocalDate.parse(period.end().substring(0, 10)).isBefore(today);
+        if (period == null) return false;
+        String last = period.end() == null ? period.start() : period.end();
+        return last != null && !LocalDate.parse(last.substring(0, 10)).isBefore(today);
     }
 
     /** "10. 30(금) ~ 11. 27(금) 18:00"; the heading year belongs to the end, an earlier-year start has a larger month. */
-    private static Dates devEventPeriod(String text, int year) {
-        String[] sides = text.split("~", -1);
+    private static Dates devEventPeriod(String text, int year, int headingMonth) {
+        String[] sides = text.split("[~∼～–—]|\\s+-\\s+", -1);
         Matcher from = DEV_EVENT_DAY.matcher(sides[0]);
         Matcher to = DEV_EVENT_DAY.matcher(sides.length > 1 ? sides[1] : sides[0]);
         if (sides.length > 2 || !from.find() || !to.find()) {
             return null;
         }
         try {
-            int endMonth = Integer.parseInt(to.group(1));
-            int startMonth = Integer.parseInt(from.group(1));
-            return new Dates(devEventDay(from, startMonth > endMonth ? year - 1 : year), devEventDay(to, year));
+            int endMonth = Integer.parseInt(to.group(2));
+            int startMonth = Integer.parseInt(from.group(2));
+            int endYear = to.group(1) != null ? Integer.parseInt(to.group(1))
+                    : endMonth - headingMonth > 6 ? year - 1 : headingMonth - endMonth > 6 ? year + 1 : year;
+            String start = devEventDay(from, startMonth > endMonth ? endYear - 1 : endYear);
+            String end = devEventDay(to, endYear);
+            return start.compareTo(end) > 0 ? null : new Dates(start, end);
         } catch (DateTimeException invalidDate) {
             return null;
         }
     }
 
     private static String devEventDay(Matcher day, int year) {
-        String date = LocalDate.of(year, Integer.parseInt(day.group(1)), Integer.parseInt(day.group(2))).toString();
-        return day.group(3) == null ? date : date + String.format("T%02d:%s", Integer.parseInt(day.group(3)), day.group(4));
+        int statedYear = day.group(1) == null ? year : Integer.parseInt(day.group(1));
+        LocalDate date = LocalDate.of(statedYear, Integer.parseInt(day.group(2)), Integer.parseInt(day.group(3)));
+        return day.group(4) == null ? date.toString()
+                : date.atTime(LocalTime.of(Integer.parseInt(day.group(4)), Integer.parseInt(day.group(5)))).toString();
     }
 
     /** True for sesac.seoul.kr and its subdomains, and for links that cannot be parsed at all. */
@@ -475,11 +579,25 @@ public class OpportunitySources {
                 if (period == null || LocalDate.parse(period.end()).isBefore(today)) {
                     continue;
                 }
+                // https://help.devpost.com/article/162-dates: registration is allowed during submissions
+                // and can open before them. The submission deadline blocks new registrations.
                 add(items, notice("devpost", Long.toString(id), DEVPOST_NAME, "https://" + link.group(1) + ".devpost.com/",
-                        HACKATHON, row.path("title").asText(), period, null, null));
+                        HACKATHON, row.path("title").asText(), new Dates(null, period.end()), period, null));
             }
             return items;
         } catch (IOException invalidResponse) {
+            throw unavailable();
+        }
+    }
+
+    static boolean hasMoreDevpostPages(String response, int page) {
+        try {
+            JsonNode body = JSON.readTree(response);
+            JsonNode meta = body.path("meta");
+            int perPage = meta.path("per_page").asInt();
+            int total = meta.path("total_count").asInt(-1);
+            return perPage > 0 && total >= 0 ? (long) page * perPage < total : !body.path("hackathons").isEmpty();
+        } catch (IOException malformed) {
             throw unavailable();
         }
     }
@@ -557,13 +675,16 @@ public class OpportunitySources {
                 long id = row.path("id").asLong();
                 long duration = row.path("durationSeconds").asLong();
                 long epoch = row.path("startTimeSeconds").asLong();
-                if (!"BEFORE".equals(row.path("phase").asText()) || id < 1 || epoch < 1 || duration < 1 || duration > 2_592_000) {
+                String phase = row.path("phase").asText();
+                if (!(phase.equals("BEFORE") || phase.equals("CODING"))
+                        || id < 1 || epoch < 1 || duration < 1 || duration > 2_592_000) {
                     continue;
                 }
                 Instant starts = Instant.ofEpochSecond(epoch);
-                if (starts.isBefore(now.minus(Duration.ofHours(1))) || starts.isAfter(now.plus(Duration.ofDays(366)))) {
+                if (!starts.plusSeconds(duration).isAfter(now) || starts.isAfter(now.plus(Duration.ofDays(366)))) {
                     continue;
                 }
+                // https://codeforces.com/api/contest.list?gym=false reports phases, not a registration deadline.
                 add(items, notice("codeforces", Long.toString(id), CF_NAME, "https://codeforces.com/contest/" + id, CONTEST,
                         row.path("name").asText(), null,
                         new Dates(SEOUL_MINUTE.format(starts), SEOUL_MINUTE.format(starts.plusSeconds(duration))), null));
@@ -578,12 +699,13 @@ public class OpportunitySources {
     }
 
     static List<OpportunityNotice> parseAtCoder(Document page, Instant now) {
-        if (page.selectFirst("#contest-table-upcoming, #contest-table-daily") == null) {
+        String tables = "#contest-table-action, #contest-table-upcoming, #contest-table-daily";
+        if (page.selectFirst(tables) == null) {
             throw unavailable();
         }
         List<OpportunityNotice> items = new ArrayList<>();
         Set<String> seen = new HashSet<>();
-        for (Element row : page.select("#contest-table-upcoming tbody tr, #contest-table-daily tbody tr")) {
+        for (Element row : page.select(tables).select("tbody tr")) {
             var cells = row.select("> td");
             if (cells.size() < 3 || row.selectFirst("time") == null) {
                 continue;
@@ -599,15 +721,20 @@ public class OpportunitySources {
             }
             try {
                 Instant starts = OffsetDateTime.parse(row.selectFirst("time").text(), ATCODER_TIME).toInstant();
-                if (starts.isBefore(now.minus(Duration.ofHours(1))) || starts.isAfter(now.plus(Duration.ofDays(366)))
-                        || !seen.add(path.group(1))) {
+                if (starts.isAfter(now.plus(Duration.ofDays(366))) || seen.contains(path.group(1))) {
                     continue;
                 }
                 String end = null;
                 if (length.matches()) {
                     Duration duration = Duration.ofHours(Long.parseLong(length.group(1))).plusMinutes(Long.parseLong(length.group(2)));
-                    end = SEOUL_MINUTE.format(starts.plus(duration));
+                    Instant ends = starts.plus(duration);
+                    if (!ends.isAfter(now)) continue;
+                    end = SEOUL_MINUTE.format(ends);
+                } else if (starts.isBefore(now)) {
+                    continue;
                 }
+                seen.add(path.group(1));
+                // https://info.atcoder.jp/overview/contest/algorithm: late registration varies by contest.
                 add(items, notice("atcoder", path.group(1), ATCODER_NAME, "https://atcoder.jp" + path.group(0), CONTEST, link.text(),
                         null, new Dates(SEOUL_MINUTE.format(starts), end), null));
             } catch (DateTimeException malformedTime) {
@@ -897,21 +1024,32 @@ public class OpportunitySources {
                 .header("User-Agent", "COMs-Website/1.0 (+https://coms.kw.ac.kr)")
                 .header("Accept", accept)
                 .GET().build();
-        var exchange = http.sendAsync(request, info -> new LimitedBody());
+        CompletableFuture<HttpResponse<byte[]>> exchange = null;
         try {
+            exchange = sendPaced(request);
             HttpResponse<byte[]> response = exchange.get(10, TimeUnit.SECONDS);
             if (response.statusCode() != 200) {
-                throw unavailable();
+                throw new IllegalStateException("HTTP " + response.statusCode() + " from " + request.uri().getHost());
             }
             return new String(response.body(), StandardCharsets.UTF_8);
         } catch (InterruptedException interrupted) {
-            exchange.cancel(true);
+            if (exchange != null) exchange.cancel(true);
             Thread.currentThread().interrupt();
             throw unavailable();
         } catch (ExecutionException | TimeoutException unavailable) {
-            exchange.cancel(true);
-            throw unavailable();
+            if (exchange != null) exchange.cancel(true);
+            Throwable cause = unavailable.getCause();
+            String reason = cause == null ? unavailable.getClass().getSimpleName() : cause.getClass().getSimpleName();
+            throw new IllegalStateException(reason + " from " + request.uri().getHost());
         }
+    }
+
+    private synchronized CompletableFuture<HttpResponse<byte[]>> sendPaced(HttpRequest request)
+            throws InterruptedException {
+        long remaining = TimeUnit.SECONDS.toNanos(1) - (System.nanoTime() - lastRequestNanos);
+        if (remaining > 0) TimeUnit.NANOSECONDS.sleep(remaining);
+        lastRequestNanos = System.nanoTime();
+        return http.sendAsync(request, info -> new LimitedBody());
     }
 
     private static IllegalStateException unavailable() {

@@ -6,8 +6,8 @@ import ErrorState from '../components/common/ErrorState'
 import ExternalOpportunityGatherings from '../features/opportunities/ExternalOpportunityGatherings'
 import { OpportunityDates, OpportunitySourceLink, OpportunityStatusBadges } from '../features/opportunities/OpportunityDetails'
 import {
-  compareOpportunitiesDeadline, compareOpportunitiesSoon, deadlineWithinWeek, matchesMode, matchesRegion,
-  opportunityNextLabel, opportunityPhases, sharesEventDate, type OpportunityPhase,
+  compareOpportunitiesDeadline, compareOpportunitiesSoon, deadlineWithinWeek, isJoinableListItem,
+  matchesMode, matchesRegion, opportunityPhases, sharesEventDate, type OpportunityApplyStatus,
 } from '../features/opportunities/opportunityStatus'
 import { useAuth } from '../contexts/useAuth'
 import { listOpenOpportunityGatherings } from '../services/gatheringApi'
@@ -25,8 +25,9 @@ import {
 import '../styles/site-pages.css'
 
 const categoryChoices = Object.entries(OPPORTUNITY_CATEGORIES) as [OpportunityCategory, string][]
-const phaseChoices: [OpportunityPhase, string][] = [
-  ['upcoming', '시작 전'], ['ongoing', '진행 중'], ['ended', '종료'], ['unknown', '일정 미정'],
+const phaseChoices: [OpportunityApplyStatus, string][] = [
+  ['planned', '신청 예정'], ['open', '신청 중'], ['closed', '신청 마감 (행사 전)'],
+  ['running', '행사 진행 중'], ['ended', '종료'], ['unknown', '신청 기간 미정'],
 ]
 
 const select = 'mt-1 block min-h-11 w-full rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-3 text-base'
@@ -42,7 +43,7 @@ export default function ExternalOpportunities() {
   const rawCategory = params.get('category')
   const category = isOpportunityCategory(rawCategory) ? rawCategory : ''
   const rawPhase = params.get('phase')
-  const phase = phaseChoices.some(([value]) => value === rawPhase) ? rawPhase as OpportunityPhase : ''
+  const phase = rawPhase === 'all' || phaseChoices.some(([value]) => value === rawPhase) ? rawPhase as OpportunityApplyStatus | 'all' : ''
   const rawRegion = params.get('region')
   const region = isOpportunityRegion(rawRegion) ? rawRegion : ''
   const rawMode = params.get('mode')
@@ -66,20 +67,6 @@ export default function ExternalOpportunities() {
     setParams(next, { replace: true })
   }
   const list = useQuery({ queryKey: opportunityQuery, queryFn: listOpportunities, retry: 1 })
-  // Ended events are hidden by default, so a link to one (e.g. from a gathering) turns the "종료" filter on first.
-  useEffect(() => {
-    // Once per hash: later filter changes by the user must not be undone or re-scrolled.
-    if (!list.isSuccess || !/^#opportunity-\d+$/.test(hash) || handledHash.current === hash) return
-    const id = Number(hash.slice('#opportunity-'.length))
-    const target = (list.data ?? []).find(item => item.id === id || item.relatedSources?.some(source => source.id === id))
-    if (target && !phase && opportunityPhases(target, Date.now()).overall === 'ended') {
-      changeFilter('phase', 'ended')
-      return
-    }
-    handledHash.current = hash
-    document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hash, list.isSuccess, phase])
   // /api/gatherings/opportunities requires login (SecurityConfig anyRequest().authenticated()).
   const { user } = useAuth()
   const gatherings = useQuery({ queryKey: ['gatherings', 'opportunities'], queryFn: listOpenOpportunityGatherings, enabled: Boolean(user) })
@@ -93,6 +80,37 @@ export default function ExternalOpportunities() {
       if (linked) openCounts.set(item.id, (openCounts.get(item.id) ?? 0) + linked)
     }
   }
+  // Follow a linked item even when the default participation filter hides it.
+  useEffect(() => {
+    // Once per hash: later filter changes by the user must not be undone or re-scrolled.
+    if (!list.isSuccess || !/^#opportunity-\d+$/.test(hash) || handledHash.current === hash) return
+    // The recruiting filter can only be judged once the open gatherings are known.
+    if (recruiting && user && gatherings.isPending) return
+    const id = Number(hash.slice('#opportunity-'.length))
+    const target = (list.data ?? []).find(item => item.id === id || item.relatedSources?.some(source => source.id === id))
+    if (target) {
+      const status = opportunityPhases(target, Date.now()).overall
+      const next = new URLSearchParams(pendingParams.current)
+      const hiddenByStatus = phase && phase !== 'all' ? phase !== status : !phase && !isJoinableListItem(target, Date.now())
+      if (hiddenByStatus) next.set('phase', status)
+      if (category && category !== target.category) next.delete('category')
+      if (region && region !== target.region) next.delete('region')
+      if (mode && !matchesMode(target.mode, mode)) next.delete('mode')
+      if (recruiting && !(user && [target.id, ...(target.relatedSources ?? []).map(source => source.id)]
+        .some(linkedId => openCounts.has(linkedId)))) next.delete('recruiting')
+      if (query && ![target.title, target.sourceName, ...(target.relatedSources ?? []).map(source => source.name)]
+        .some(value => value.toLocaleLowerCase('ko-KR').includes(query.trim().toLocaleLowerCase('ko-KR')))) next.delete('q')
+      if (deadline && !deadlineWithinWeek(target, Date.now())) next.delete('deadline')
+      if (next.toString() !== pendingParams.current.toString()) {
+        pendingParams.current = next
+        setParams(next, { replace: true })
+        return
+      }
+    }
+    handledHash.current = hash
+    document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hash, list.isSuccess, phase, params, gatherings.isPending])
   const term = query.trim().toLocaleLowerCase('ko-KR')
   const filtered = (list.data ?? [])
     .filter(item => !category || item.category === category)
@@ -100,10 +118,13 @@ export default function ExternalOpportunities() {
     .filter(item => !user || !recruiting || openCounts.has(item.id))
     .filter(item => !term || [item.title, item.sourceName, ...(item.relatedSources ?? []).map(source => source.name)]
       .some(value => value.toLocaleLowerCase('ko-KR').includes(term)))
-  // Ended events stay out of the default list; picking a phase (including "종료") shows exactly that phase.
-  const endedItems = filtered.filter(item => opportunityPhases(item, now).overall === 'ended')
-  const endedCount = phase ? 0 : endedItems.filter(item => !deadline || deadlineWithinWeek(item, now)).length
-  const shown = filtered.filter(item => (phase ? opportunityPhases(item, now).overall === phase : opportunityPhases(item, now).overall !== 'ended'))
+  const endedCount = phase ? 0 : filtered.filter(item => opportunityPhases(item, now).overall === 'ended').length
+  const hiddenCount = phase ? 0 : filtered.filter(item => {
+    const overall = opportunityPhases(item, now).overall
+    return overall === 'closed' || overall === 'running'
+  }).length
+  const shown = filtered.filter(item => phase === 'all' || (phase
+    ? opportunityPhases(item, now).overall === phase : isJoinableListItem(item, now)))
   const withinWeek = shown.filter(item => deadlineWithinWeek(item, now))
   const weekCount = withinWeek.length
   const visible = deadline ? withinWeek : shown
@@ -129,14 +150,14 @@ export default function ExternalOpportunities() {
         <input type="search" value={query} onChange={event => changeFilter('q', event.target.value)}
           placeholder="제목 또는 수집 출처" className={select} />
       </label>
-      <label className="text-sm font-semibold">진행 상태
+      <label className="text-sm font-semibold">신청 상태
         <select value={phase} onChange={event => changeFilter('phase', event.target.value)} className={select}>
-          <option value="">전체</option>{phaseChoices.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          <option value="">참가 가능</option><option value="all">전체</option>{phaseChoices.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
       <label className="text-sm font-semibold">정렬
         <select value={sort} onChange={event => changeFilter('sort', event.target.value === 'soon' ? '' : event.target.value)} className={select}>
-          <option value="soon">진행·예정순</option><option value="deadline">신청 마감순</option><option value="newest">최근 공개순</option>
+          <option value="soon">신청 마감·시작순</option><option value="deadline">신청 마감순</option><option value="newest">최근 공개순</option>
         </select>
       </label>
     </div>
@@ -165,10 +186,9 @@ export default function ExternalOpportunities() {
     </div>
     {list.isPending && <p role="status" className="mt-6">공개 일정을 불러오는 중…</p>}
     {list.isError && <ErrorState className="mt-6" title="공개 일정을 불러오지 못했습니다." onRetry={() => void list.refetch()} retryLabel="다시 불러오기" />}
-    {list.isSuccess && visible.length === 0 && <p role="status" className="ui-empty mt-6">{!phase && endedCount > 0 && !(category || term || region || mode || recruiting || deadline) ? '지금 진행 중이거나 예정된 외부 일정이 없어요.' : phase || term || region || mode || recruiting || deadline ? '조건에 맞는 공개 일정이 없습니다.' : '이 종류에 공개된 일정이 없습니다.'}</p>}
+    {list.isSuccess && visible.length === 0 && <p role="status" className="ui-empty mt-6">{phase || term || region || mode || recruiting || deadline ? '조건에 맞는 공개 일정이 없습니다.' : category ? '이 종류에 참가 가능한 일정이 없습니다.' : '참가 가능한 외부 일정이 없어요.'}</p>}
     {visible.length > 0 && <ul className="mt-4 grid list-none gap-3 p-0 sm:grid-cols-2">
         {visible.map(item => {
-          const next = opportunityNextLabel(item, now)
           const open = openCounts.get(item.id) ?? 0
           const publishedTime = Date.parse(item.publishedAt ?? '')
           const comparing = dateComparison === item.id
@@ -186,32 +206,34 @@ export default function ExternalOpportunities() {
           {sort === 'newest' && <p className="mt-1 text-xs text-[var(--app-muted)]">
             {Number.isFinite(publishedTime) ? `사이트 공개 ${publicationDate.format(publishedTime)}` : '사이트 공개일 미상'}
           </p>}
-          {next && <p className="mt-1 text-base font-bold text-[var(--app-accent-text)]">{next}</p>}
           <OpportunityStatusBadges dates={item} now={now} />
           <OpportunityDates dates={item} />
-          {item.eventStart && <div className="mt-3 text-sm">
-            <button type="button" className="apps-chip min-h-11" aria-label={`${item.title} 같은 날짜 비교`}
-              aria-expanded={comparing} onClick={() => setDateComparison(comparing ? null : item.id)}>같은 날짜 비교</button>
-            {comparing && <div className="mt-2 rounded-lg border border-[var(--app-hairline)] p-3">
-              {sameDate.length === 0 ? <p>확인된 행사일이 같은 다른 일정이 없어요.</p> : <>
-                <p>행사일이 같은 일정 {sameDate.length}건</p>
-                <ul className="mt-1 space-y-1 pl-4">
-                  {sameDate.map(other => <li key={other.id}>
-                    <Link className="break-words underline" to={`/opportunities#opportunity-${other.id}`} onClick={() => setDateComparison(null)}>{other.title}</Link>
-                  </li>)}
-                </ul>
-              </>}
-            </div>}
-          </div>}
           <div className="mt-auto flex flex-wrap gap-2 pt-5">
             <OpportunitySourceLink url={item.sourceUrl} title={item.title} />
             {item.relatedSources?.filter(source => source.url !== item.sourceUrl).map(source =>
               <OpportunitySourceLink key={source.id} url={source.url} title={item.title} label={`${source.name} 공고`} />)}
+            {item.eventStart && <button type="button" className="apps-chip min-h-11" aria-label={`${item.title} 같은 날짜 비교`}
+              aria-expanded={comparing} onClick={() => setDateComparison(comparing ? null : item.id)}>같은 날짜 비교</button>}
           </div>
+          {comparing && <div className="mt-2 rounded-lg border border-[var(--app-hairline)] p-3 text-sm">
+            {sameDate.length === 0 ? <p>확인된 행사일이 같은 다른 일정이 없어요.</p> : <>
+              <p>행사일이 같은 일정 {sameDate.length}건</p>
+              <ul className="mt-1 space-y-1 pl-4">
+                {sameDate.map(other => <li key={other.id}>
+                  <Link className="break-words underline" to={`/opportunities#opportunity-${other.id}`} onClick={() => setDateComparison(null)}>{other.title}</Link>
+                </li>)}
+              </ul>
+            </>}
+          </div>}
           <ExternalOpportunityGatherings opportunity={item} now={now} />
         </li>
         })}
       </ul>}
+    {list.isSuccess && hiddenCount > 0 && <p className="mt-4 flex flex-wrap items-center gap-x-3 text-sm">
+      <span>신청이 끝났거나 이미 시작한 일정 {hiddenCount}개는 숨겼어요</span>
+      <button type="button" className="min-h-11 cursor-pointer font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]"
+        onClick={() => changeFilter('phase', 'all')}>모두 보기</button>
+    </p>}
     {list.isSuccess && endedCount > 0 && <p className="mt-4">
       <button type="button" className="min-h-11 cursor-pointer text-sm font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]"
         onClick={() => changeFilter('phase', 'ended')}>종료된 일정 {endedCount}개 보기</button>
