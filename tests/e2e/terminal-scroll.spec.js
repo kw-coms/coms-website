@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { expectLiteHome, forceLite, mockOptionalApis, trackPageErrors } from './visualSupport.js'
 import { STUDIES } from '../../src/pages/study/studies.ts'
+import { ROADMAP_TRACKS } from '../../src/pages/study/roadmap/roadmapData.ts'
 
 // The scroll home of the terminal theme (home layout "scenes"): one terminal that stays on screen (tree, main pane, monitor,
 // status line), scrolling advances the session, the prompt really works, the judge really runs in the browser, and without
@@ -166,7 +167,8 @@ test('real data: activities, apps, figures and the roadmap order are drawn from 
   await expect(now.locator('.tm-card--recruit')).toContainText('모집')
   const ctf = page.locator('.tm-figs--mon li', { hasText: 'CTF 문제' })
   expect((await spoken(ctf.locator('.tm-figs__n'))).replace(/,/g, '')).toBe(String(CTF.length))
-  await expect(page.locator('#tm-learn .tm-grp')).toHaveCount(5)
+  await expect(page.locator('#tm-learn .tm-grp')).toHaveCount(ROADMAP_TRACKS.length)
+  await expect(page.locator('#tm-learn .tm-grp').getByRole('list', { name: '알고리즘 트랙', exact: true })).toBeVisible()
   await expect(page.locator('#tm-learn .tm-grp a')).toHaveCount(STUDIES.length)
 })
 
