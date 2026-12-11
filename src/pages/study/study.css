@@ -55,6 +55,15 @@
   font-size: 0.88em;
   overflow-wrap: anywhere;
 }
+/* Lessons only: the judge, CTF and practice pages share .study-page and keep the bordered look. */
+.study-page .study-main :not(pre) > code {
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface-2));
+  border: 0;
+  padding: 0.08em 0.4em;
+  /* a pill that wraps keeps its own padding on both lines instead of being cut open */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
 
 /* The site's CSS reset strips default margins, list markers and heading weights the content relies on. */
 .study-page p { margin: 1em 0; }
@@ -175,9 +184,7 @@
 .study-page .warn {
   border-left: 4px solid var(--warn);
 }
-.study-page .note b:first-child,
-.study-page .tip b:first-child,
-.study-page .warn b:first-child {
+.study-page .callout-label + b {
   display: block;
   margin-bottom: 2px;
 }
@@ -502,6 +509,8 @@
 .study-page .study-back { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; max-width: calc(var(--step-col) + 48px); margin: 0 auto; padding: 20px 24px 0; font-size: 14px; }
 .study-page .study-back a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; font-weight: 600; }
 .study-page .study-back a:hover { color: var(--text); }
+.study-page .study-back a { min-height: 32px; }
+.study-page .study-back a.study-back-practice { margin-left: auto; color: var(--accent-text); font-weight: 700; }
 .study-page .study-loading { max-width: calc(var(--step-col) + 48px); margin: 0 auto; padding: 60px 24px; color: var(--muted); }
 
 /* plain .chip (no html/css/js modifier): neutral accent */
@@ -640,7 +649,6 @@
 .study-practice-shell > h1 { margin-block: 12px 20px; }
 .study-practice-status, .study-progress-controls { margin-block: 12px; color: var(--app-muted); }
 .study-progress-controls { width: min(100% - 32px, 74rem); margin-inline: auto; }
-.study-back:has(.apple-action-secondary) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 
 @media (max-width: 899px) {
   .study-hub-head { grid-template-columns: 1fr; align-items: start; margin-bottom: 28px; }
@@ -838,21 +846,39 @@
 .study-page .step-segs li { flex: 1 1 0; min-width: 0; margin: 0; }
 .study-page .step-seg { position: relative; display: block; width: 100%; height: 32px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .study-page span.step-seg { height: 10px; cursor: default; }
+.study-page .step-achieve span.step-seg::before { inset: 0; }
+.study-page .step-achieve span.step-seg[data-done]::before { inset: 0; }
 .study-page .step-seg::before {
   content: '';
   position: absolute;
-  inset: 12px 0;
-  border: 1.5px solid var(--app-hairline-strong, var(--line));
+  inset: 13px 0;
   border-radius: var(--r-pill);
-  background: transparent;
-  transition: background-color 0.2s, border-color 0.2s, inset 0.2s;
+  background: color-mix(in srgb, var(--text) 16%, transparent);
+  transition: background-color 0.2s, inset 0.2s, box-shadow 0.2s;
 }
 .study-page span.step-seg::before { inset: 0; }
-.study-page .step-seg[data-done]::before { border-color: var(--accent); background: var(--accent); }
-.study-page .step-seg[aria-current]::before { inset: 10px 0; border-width: 2px; border-color: var(--accent-text); }
-.study-page .step-seg[aria-current][data-done]::before { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent-text); inset: 12px 0; }
-.study-page button.step-seg:hover::before { border-color: var(--accent); }
-.study-page .step-seg:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 0; border-radius: var(--r-sm); }
+/* three shapes, not only three colours: todo is a thin faint rail, done a solid bar, current the tallest one with a halo */
+.study-page .step-seg[data-done]::before { inset: 11px 0; background: var(--accent); }
+.study-page .step-seg[aria-current]::before { inset: 9px 0; background: var(--accent-text); box-shadow: 0 0 0 3px var(--accent-soft); }
+.study-page button.step-seg:hover::before { background: var(--accent-text); }
+.study-page .step-seg:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 1px; border-radius: var(--r-sm); }
+/* chapter name on hover and keyboard focus (touch readers see it in the chapter opener) */
+.study-page button.step-seg::after {
+  content: attr(data-label);
+  position: absolute; top: calc(100% - 2px); left: 50%; z-index: 2;
+  max-width: 260px; padding: 4px 9px; border-radius: var(--r-sm);
+  background: var(--text); color: var(--bg);
+  font: 600 12px/1.4 var(--apple-font-family); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transform: translate(-50%, -2px); opacity: 0; pointer-events: none;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.study-page .step-segs li:first-child button.step-seg::after { left: 0; transform: translate(0, -2px); }
+.study-page .step-segs li:last-child button.step-seg::after { left: auto; right: 0; transform: translate(0, -2px); }
+.study-page button.step-seg:is(:hover, :focus-visible)::after { opacity: 1; transform: translate(-50%, 0); }
+.study-page .step-segs li:first-child button.step-seg:is(:hover, :focus-visible)::after,
+.study-page .step-segs li:last-child button.step-seg:is(:hover, :focus-visible)::after { transform: none; }
+@media (hover: none) { .study-page button.step-seg::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { .study-page button.step-seg::after, .study-page .step-seg::before { transition: none; } }
 .study-page .step-toc {
   display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px;
   border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--text);
@@ -1041,3 +1067,112 @@
 .rm-quick svg { color: var(--app-accent-text); }
 .study-hub .page-heading > h1.page-title { font-size: clamp(1.875rem, 3vw, 2.25rem); line-height: 1.15; }
 .study-hub .page-crumb { margin-bottom: .5rem; }
+
+/* ---------- 읽기 시각 체계: 읽는 폭, 글 무게, 장 시작, 안내 상자, 떠 있는 버튼 ----------
+   One scale for every lesson (the markup of the 42 lessons is untouched): a reading measure for text, wide room for code and figures,
+   bold kept for the few phrases that need it, and every callout named in words. Light, dark, 가볍게 and 화려하게 share it. */
+.study-page { --box-pr: max(20px, calc(100% - 48em - 24px)); --measure: 48em; /* about 48 Hangul per line; em, not ch, so a late web font cannot re-wrap the page */ --ink: color-mix(in srgb, var(--text) 90%, var(--bg)); --callout-note: var(--accent-text); --callout-tip: var(--ok); --callout-warn: var(--warn); }
+.study-page[data-reader-wide] { --measure: none; --box-pr: 20px; }
+:root[data-theme-mode='dark'] .study-page { --ink: color-mix(in srgb, var(--text) 86%, var(--bg)); }
+
+/* Text takes the measure; code, tables, figures, demos and the chapter finish keep the full column. */
+.study-page .study-main { line-height: 1.8; }
+.study-page .study-main :is(p, ul, ol, dl, h3, h4, blockquote) { max-width: var(--measure); }
+/* Bordered boxes line up with code and tables; the text inside keeps the measure (p, ul, ol above; bare text through the right padding). */
+.study-page .study-main :is(.note, .tip, .warn) { padding-right: var(--box-pr); }
+.study-page .study-main :is(.hero, .hero > p):not(.page-crumb) { max-width: none; }
+.study-page .study-main > section.part { color: var(--ink); }
+.study-page .study-main p { margin: 0.9em 0; }
+.study-page .study-main li { margin: 0.3em 0; }
+.study-page .study-main h3 { margin: 44px 0 10px; padding-top: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.45; }
+.study-page .study-main h4 { font-size: 16px; }
+.study-page .study-main .lead { font-size: 1.06em; color: var(--muted); }
+.study-page .study-main :is(table.ref, .table-wrap, pre, .demo, figure, .trio) { max-width: 100%; }
+
+/* Bold is for the one phrase a paragraph is about: lighter and no brighter than the text around it. */
+.study-page .study-main :is(b, strong) { font-weight: 600; color: var(--text); }
+.study-page .study-main :is(th, summary, .callout-label + b, .quiz h4, .step-opener-subs p) :is(b, strong),
+.study-page .study-main :is(th, .callout-label + b) { font-weight: 700; }
+.study-page .study-main li > b:first-child { font-weight: 700; }
+
+/* Hero: one quiet title block with the course facts, not a template of outlined chips. */
+.study-page.study-page .study-main .hero { padding: 40px 0 26px; }
+.study-page.study-page .study-main .hero h1.page-title.page-title { font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.03em; margin-bottom: 14px; }
+.study-page .study-main .hero > p:not(.page-crumb) { max-width: min(100%, 56em); font-size: 1.05em; color: var(--ink); }
+.study-page .study-main .hero .chips { gap: 4px 18px; margin-top: 4px; }
+.study-page .study-main .hero .chip { display: inline-flex; align-items: center; gap: 7px; border: 0; padding: 4px 0; font-size: 13px; font-weight: 700; }
+.study-page .study-main .hero .chip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.study-page .hero-meta { display: grid; grid-template-columns: repeat(4, minmax(0, auto)); justify-content: start; gap: 0; margin: 22px 0 18px; padding: 0; }
+.study-page .hero-meta > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 2px 28px 2px 0; margin-right: 28px; border-right: 1px solid var(--line); }
+.study-page .hero-meta > div:last-child { margin-right: 0; padding-right: 0; border-right: 0; }
+.study-page .hero-meta dt { font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--muted); }
+.study-page .hero-meta dd { margin: 0; font-size: 15px; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .study-page .hero-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 0; }
+  .study-page .hero-meta > div { padding-right: 12px; margin-right: 12px; }
+  .study-page .hero-meta > div:nth-child(2n) { border-right: 0; margin-right: 0; padding-right: 0; }
+}
+
+/* Chapter opener: number and time above the title, the sections under the lead. */
+.study-page .study-main .step-opener-eyebrow { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; max-width: none; font-size: 13px; font-weight: 600; color: var(--muted); }
+.study-page .step-opener-eyebrow > span:first-child { color: var(--accent-text); font-weight: 700; }
+.study-page .study-main[data-step] > section.part > h2 { margin-bottom: 10px; font-size: clamp(1.625rem, 1.3rem + 1vw, 2rem); font-weight: 800; letter-spacing: -0.025em; }
+.study-page .step-opener-subs { margin: 22px 0 8px; padding: 14px 20px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.study-page .step-opener-subs p { margin: 0 0 6px; font-size: 12.5px; font-weight: 700; letter-spacing: 0.04em; color: var(--muted); }
+.study-page .step-opener-subs ul { margin: 0; padding: 0; list-style: none; counter-reset: sub; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0 20px; }
+.study-page .step-opener-subs li { counter-increment: sub; margin: 0; }
+.study-page .step-opener-subs li::marker { content: none; }
+.study-page .step-opener-subs li a { display: flex; gap: 10px; align-items: baseline; min-height: 32px; padding: 4px 0; color: var(--text); font-size: 14.5px; line-height: 1.5; text-decoration: none; }
+.study-page .step-opener-subs li a::before { content: counter(sub, decimal-leading-zero); flex: none; font: 700 12px var(--study-mono); color: var(--accent-text); }
+.study-page .step-opener-subs li a:hover { color: var(--accent-text); }
+.study-page .step-opener-subs li a:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: var(--r-sm); }
+
+/* Callouts: icon + word + shape (left bar), tinted by kind. */
+.study-page .note, .study-page .tip, .study-page .warn {
+  --kind: var(--callout-note);
+  padding: 14px 20px 16px;
+  margin: 22px 0;
+  border: 1px solid color-mix(in srgb, var(--kind) 26%, var(--line));
+  border-left: 4px solid var(--kind);
+  background: color-mix(in srgb, var(--kind) 6%, var(--surface));
+}
+.study-page .tip { --kind: var(--callout-tip); }
+.study-page .warn { --kind: var(--callout-warn); }
+.study-page .console .warn { padding: 0; margin: 0; border: 0; border-left: 0; background: none; }
+.study-page .callout-label { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 12.5px; font-weight: 800; letter-spacing: 0.04em; color: color-mix(in srgb, var(--kind) 78%, var(--text)); }
+.study-page .callout-label svg { flex: none; }
+.study-page .callout-label + b { font-size: 1.02em; }
+
+/* Floating buttons (질문하기, 맨 위로) sit on the text of a narrow page: they wait until the end of the chapter is on screen. */
+.study-page .step-end { padding-bottom: 8px; }
+.study-page .step-outline { display: none; }
+@media (max-width: 1279px) {
+  body:has(.study-page[data-lesson]:not([data-at-end])) :is(.coms-ask-trigger, .coms-to-top) { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.18s, visibility 0s 0.18s; }
+  .study-page[data-lesson] .step-end { padding-bottom: 72px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:has(.study-page[data-lesson]) :is(.coms-ask-trigger, .coms-to-top) { transition: none !important; }
+}
+
+/* Wide screens: the section list of the chapter in the margin beside the column. */
+@media (min-width: 1400px) {
+  .study-page:not([data-reader-wide]) .step-outline {
+    display: block; position: fixed; z-index: 20;
+    top: calc(var(--apple-nav-height, 44px) + var(--step-h, 64px) + 30px);
+    left: calc(50% + var(--step-col) / 2 + 20px);
+    width: calc(50vw - var(--step-col) / 2 - 40px); max-width: 230px;
+    max-height: calc(100vh - var(--apple-nav-height, 44px) - var(--step-h, 64px) - 60px); overflow-y: auto;
+    padding-left: 14px; border-left: 1px solid var(--line);
+  }
+  .study-page:not([data-reader-wide]) .step-outline:not([data-stuck]) { display: none; }
+  .study-page .step-outline p { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: var(--muted); }
+  .study-page .step-outline ol { margin: 0; padding: 0; list-style: none; }
+  .study-page .step-outline li { margin: 0; }
+  .study-page .step-outline a { display: block; padding: 5px 0; color: var(--muted); font-size: 13px; line-height: 1.45; text-decoration: none; }
+  .study-page .step-outline a:hover { color: var(--text); }
+  .study-page .step-outline a[aria-current] { color: var(--accent-text); font-weight: 700; }
+  .study-page .step-outline a:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: var(--r-sm); }
+}
+
+/* Printing: no floating or sticky aids, black on white measure stays. */
+@media print { .study-page .step-outline { display: none !important; } }

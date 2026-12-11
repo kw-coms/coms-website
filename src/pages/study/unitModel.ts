@@ -63,11 +63,7 @@ export function nextItem(id: string, done: CourseDone | null | undefined): NextI
   return null
 }
 
-export const formatMinutes = (minutes: number) => {
-  const h = Math.floor(minutes / 60)
-  const m = minutes % 60
-  return h && m ? `약 ${h}시간 ${m}분` : h ? `약 ${h}시간` : `약 ${m}분`
-}
+export { formatMinutes } from './units'
 
 export interface Rated { average: number | null; count: number }
 /** Average of several rated units, weighted by how many members rated each. Null while nobody rated. */

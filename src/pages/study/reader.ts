@@ -27,6 +27,13 @@ export function useReaderSettings() {
   return [settings, update] as const
 }
 
+/** Callouts say what they are in words and with a shape, so colour is never the only cue. Icon paths are lucide's info, lightbulb and triangle-alert. */
+const CALLOUTS: Record<string, { label: string; icon: string }> = {
+  note: { label: '참고', icon: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>' },
+  tip: { label: '팁', icon: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>' },
+  warn: { label: '주의', icon: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>' },
+}
+
 export function isTyping(target: EventTarget | null) {
   return target instanceof HTMLElement && !!target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), .cm-editor, dialog[open]')
 }
@@ -45,6 +52,16 @@ export function useReader(rootRef: RefObject<HTMLElement | null>, ready: boolean
       id: a.getAttribute('href')!.slice(1), title: (a.textContent ?? '').trim(), sub: !!a.closest('li.sub'),
     })).filter((item) => document.getElementById(item.id)))
     const cleanups: Array<() => void> = []
+
+    root.querySelectorAll<HTMLElement>('div.note, div.tip, div.warn').forEach((box) => {
+      const kind = CALLOUTS[box.classList.contains('warn') ? 'warn' : box.classList.contains('tip') ? 'tip' : 'note']
+      const tag = document.createElement('span')
+      tag.className = 'callout-label'
+      tag.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${kind.icon}</svg>`
+      tag.append(kind.label)
+      box.prepend(tag)
+      cleanups.push(() => tag.remove())
+    })
 
     // "정답 모두 펼치기" on every quiz.
     root.querySelectorAll<HTMLElement>('.quiz').forEach((quiz) => {

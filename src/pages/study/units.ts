@@ -24,6 +24,12 @@ export interface UnitMeta {
   minutes: number
 }
 
+export const formatMinutes = (minutes: number) => {
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return h && m ? `약 ${h}시간 ${m}분` : h ? `약 ${h}시간` : `약 ${m}분`
+}
+
 export const UNITS: Record<string, UnitMeta> = {
   web: {
     summary: 'HTML, CSS, JavaScript로 첫 웹페이지를 만들고 할 일 목록까지 완성해요.',

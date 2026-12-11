@@ -7,7 +7,23 @@ export type StepChapter = {
   title: string
   el: HTMLElement
   /** React portal targets at the end of the chapter: choice questions, the algorithm cards owned by exercises/inline.ts, the buttons. */
-  slots: { quiz: HTMLElement; problems: HTMLElement; actions: HTMLElement }
+  slots: { quiz: HTMLElement; problems: HTMLElement; actions: HTMLElement; head: HTMLElement; intro: HTMLElement }
+  /** Estimated reading time in minutes, from the chapter's text and code blocks. */
+  minutes: number
+  /** The chapter's sections (`h3[id]`), for the "이 장에서" list and the side outline. */
+  subs: { id: string; title: string }[]
+}
+
+/** A heading's text with a space after its `.num` ("1-1" + "값의 종류"); the markup has none, the layout spaces them with a margin. */
+function headingText(h: HTMLElement) {
+  const num = h.querySelector('.num')?.textContent?.trim()
+  const rest = Array.from(h.childNodes).filter((n) => !(n instanceof Element && n.classList.contains('num'))).map((n) => n.textContent).join('').trim()
+  return num ? `${num} ${rest}` : (h.textContent ?? '').trim()
+}
+
+/** Korean prose reads at roughly 500 characters a minute; a code block costs half a minute. */
+function readingMinutes(el: HTMLElement) {
+  return Math.max(1, Math.round((el.textContent ?? '').replace(/\s+/g, '').length / 500 + el.querySelectorAll('pre.code').length * 0.5))
 }
 
 export type GoOptions = {
@@ -50,6 +66,18 @@ function scrollsSideways(target: Element | null, stop: Element) {
   return false
 }
 
+/** The two spots of a generated chapter opener: `head` above the title (chapter number, reading time), `intro` under the lead ("이 장에서"). */
+function opener(el: HTMLElement, cleanups: Array<() => void>) {
+  const make = (name: string) => { const node = document.createElement('div'); node.className = `step-opener-${name}`; cleanups.push(() => node.remove()); return node }
+  const head = make('head')
+  const intro = make('intro')
+  const title = el.querySelector(':scope > h2')
+  title?.before(head)
+  const lead = el.querySelector(':scope > p.lead')
+  ;(lead ?? title)?.after(intro)
+  return { head, intro }
+}
+
 /**
  * The lesson as pages: one chapter on screen, the rest laid out sideways (CSS in study.css, `.study-main[data-step]`).
  * This hook only toggles state on the trusted lesson markup (current / leaving / offset), and moves between chapters from
@@ -59,6 +87,7 @@ export function useStepReader(rootRef: RefObject<HTMLElement | null>, ready: boo
   const [chapters, setChapters] = useState<StepChapter[]>([])
   const [index, setIndex] = useState(0)
   const [resume, setResume] = useState<StepChapter | null>(null)
+  const [heroMeta, setHeroMeta] = useState<HTMLElement | null>(null)
   const calmRef = useRef(calm)
   const indexRef = useRef(0)
   const listRef = useRef<StepChapter[]>([])
@@ -134,10 +163,12 @@ export function useStepReader(rootRef: RefObject<HTMLElement | null>, ready: boo
       const end = document.createElement('div')
       end.className = 'step-end'
       const slot = (name: string) => { const node = document.createElement('div'); node.className = `step-slot step-slot-${name}`; end.appendChild(node); return node }
-      const slots = { quiz: slot('quiz'), problems: slot('problems'), actions: slot('actions') }
+      const slots = { quiz: slot('quiz'), problems: slot('problems'), actions: slot('actions'), ...opener(el, cleanups) }
+      const minutes = readingMinutes(el)
+      const subs = Array.from(el.querySelectorAll<HTMLElement>('h3[id]')).map((h) => ({ id: h.id, title: headingText(h) }))
       el.appendChild(end)
       cleanups.push(() => end.remove())
-      return { id: el.id, title: titles.get(el.id) ?? el.querySelector('h2')?.textContent?.trim() ?? el.id, el, slots }
+      return { id: el.id, title: titles.get(el.id) ?? el.querySelector('h2')?.textContent?.trim() ?? el.id, el, slots, minutes, subs }
     })
     // The lesson's title block belongs to its first page.
     const hero = main.querySelector<HTMLElement>(':scope > header.hero')
@@ -145,6 +176,13 @@ export function useStepReader(rootRef: RefObject<HTMLElement | null>, ready: boo
       const before = hero.nextSibling
       sections[0].prepend(hero)
       cleanups.push(() => main.insertBefore(hero, before))
+      const meta = document.createElement('div')
+      meta.className = 'hero-meta-slot'
+      const chips = hero.querySelector('.chips')
+      if (chips) chips.before(meta)
+      else hero.appendChild(meta)
+      cleanups.push(() => meta.remove())
+      setHeroMeta(meta)
     }
     main.setAttribute('data-step', '')
     main.toggleAttribute('data-calm', calmRef.current)
@@ -174,6 +212,7 @@ export function useStepReader(rootRef: RefObject<HTMLElement | null>, ready: boo
       listRef.current = []
       setChapters([])
       setResume(null)
+      setHeroMeta(null)
     }
   }, [rootRef, ready, courseId, apply])
 
@@ -242,5 +281,5 @@ export function useStepReader(rootRef: RefObject<HTMLElement | null>, ready: boo
     }
   }, [rootRef, ready, chapters, go, chapterOfHash])
 
-  return { chapters, index, go, reveal, chapterOf: chapterOfHash, resume, clearResume: useCallback(() => setResume(null), []) }
+  return { chapters, heroMeta, index, go, reveal, chapterOf: chapterOfHash, resume, clearResume: useCallback(() => setResume(null), []) }
 }
