@@ -332,6 +332,27 @@ test('04 groups the tracks and draws only the roadmap order; there is no clock c
   await expect(page.locator('#fs-learn .fs-gl')).toHaveCount(ROADMAP_TRACKS.length)
   await expect(page.locator('#fs-learn .fs-gl').getByText('알고리즘', { exact: true })).toBeVisible()
   await expect(page.locator('#fs-learn .fs-edge')).toHaveCount(ROADMAP_EDGES.length)
+  const labelOverlaps = await page.locator('#fs-learn').evaluate(async (section) => {
+    await document.fonts.ready
+    const labels = [...section.querySelectorAll('.fs-tracks li > a > strong, .fs-tracks li > a > .fs-label, .fs-tracks li.fs-gl > .fs-label')]
+      .filter((el) => getComputedStyle(el).display !== 'none')
+      .map((el) => ({ text: el.textContent.trim(), box: el.getBoundingClientRect() }))
+    const overlaps = []
+    for (let i = 0; i < labels.length; i++) {
+      for (let j = i + 1; j < labels.length; j++) {
+        const a = labels[i]
+        const b = labels[j]
+        if (Math.min(a.box.right, b.box.right) > Math.max(a.box.left, b.box.left)
+          && Math.min(a.box.bottom, b.box.bottom) > Math.max(a.box.top, b.box.top)) {
+          overlaps.push(`${a.text} / ${b.text}`)
+        }
+      }
+    }
+    return { count: labels.length, overlaps }
+  })
+  // Course names, chapter counts and track names: a selector that finds nothing must not pass silently.
+  expect(labelOverlaps.count).toBeGreaterThanOrEqual(STUDIES.length * 2)
+  expect(labelOverlaps.overlaps).toEqual([])
   await expect(page.locator('.fs-clock')).toHaveCount(0)
   await expect(page.locator('.fs-readout')).not.toContainText('오늘')
 })
