@@ -90,6 +90,30 @@
       <tr><td>연락처</td><td>문제가 생기면 누구에게 알리는가?</td><td>스터디장 연락처, 환경 담당자</td></tr>
     </table></div>
     <p>한 항목이라도 답이 "잘 모르겠다"라면 <b>시작하지 않는 것</b>이 규칙입니다. 범위가 애매할 때는 더 넓게 해석하지 말고 허가자에게 묻습니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 230" width="460" role="img" aria-label="점검 시작 전 판단 흐름. 대상, 제외, 허가자, 기간, 방법, 자료 처리, 연락처 일곱 항목에 모두 답할 수 있으면 점검을 시작하고, 한 항목이라도 잘 모르겠다면 시작하지 않고 허가자에게 묻는다">
+      <defs><marker id="security-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="6" y="55" width="146" height="82" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="79" y="76">ROE 7항목</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="79" y="96">대상 · 제외 · 허가자</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="79" y="114">기간 · 방법</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="79" y="132">자료 처리 · 연락처</text></g>
+      <path d="M152 96 L176 96" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-1)"/>
+      <polygon points="252,44 330,96 252,148 174,96" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="252" y="92">모두</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="252" y="110">답했나?</text></g>
+      <path d="M330 96 L358 96" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-1)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="344" y="88">예</text></g>
+      <rect x="358" y="72" width="96" height="48" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle"><text x="406" y="101">점검 시작</text></g>
+      <path d="M252 148 L252 176" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-1)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="260" y="168">아니오 ("잘 모르겠다")</text></g>
+      <rect x="162" y="178" width="180" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="252" y="196">시작하지 않음</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="252" y="214">허가자에게 묻기</text></g>
+    </svg>
+    <figcaption>한 항목이라도 답이 "잘 모르겠다"이면 시작하지 않습니다.</figcaption>
+  </figure>
     <div class="tip"><b>문서용 주소를 쓰는 이유</b>예제에 실제 서비스 주소를 쓰면 누군가 따라 하다가 남의 서버를 건드릴 수 있습니다. 그래서 이 강의는 문서·예제 전용으로 예약된 주소 <code>192.0.2.0/24</code>, <code>198.51.100.0/24</code>, <code>203.0.113.0/24</code>와 <code>example.com</code>, <code>*.test</code> 도메인만 씁니다.</div>
 
     <h3 id="scope-lab"><span class="num">1-2</span>실습 환경 만들기</h3>
@@ -102,6 +126,38 @@
       <tr><td>CTF·교육 플랫폼</td><td>COM'S CTF 문제실, Dreamhack처럼 허가된 문제 환경</td><td>플랫폼이 관리</td></tr>
     </table></div>
     <p>로컬에서 서버를 열 때는 <b>밖에서 접속되지 않게</b> 주소를 <code>127.0.0.1</code>로 묶는 것이 기본입니다. <code>0.0.0.0</code>으로 열면 같은 와이파이의 다른 사람도 접속할 수 있습니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 500 215" width="500" role="img" aria-label="같은 포트 8000의 실습 서버를 127.0.0.1에 묶으면 내 PC 안에서만 접속되고 다른 기기의 접속은 막히며, 0.0.0.0으로 열면 같은 와이파이의 다른 기기도 접속할 수 있다">
+      <defs><marker id="security-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="8" y="8" width="236" height="198" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="126" y="32">--bind 127.0.0.1</text></g>
+      <rect x="20" y="52" width="92" height="100" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="66" y="72">내 PC</text></g>
+      <rect x="30" y="88" width="72" height="46" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="66" y="116">서버 :8000</text></g>
+      <rect x="168" y="78" width="68" height="48" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="202" y="98">다른</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="202" y="114">기기</text></g>
+      <path d="M168 102 L120 102" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.6" marker-end="url(#security-2)"/>
+      <path d="M138 92 L152 112" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M152 92 L138 112" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="144" y="142">접속 안 됨</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="126" y="184">내 PC 안에서만 (루프백)</text></g>
+      <rect x="256" y="8" width="236" height="198" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="374" y="32">--bind 0.0.0.0</text></g>
+      <rect x="268" y="52" width="92" height="100" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="314" y="72">내 PC</text></g>
+      <rect x="278" y="88" width="72" height="46" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="314" y="116">서버 :8000</text></g>
+      <rect x="416" y="78" width="68" height="48" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="450" y="98">다른</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="450" y="114">기기</text></g>
+      <path d="M416 102 L368 102" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#security-2)"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="392" y="142">접속됨</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="374" y="184">같은 와이파이 사람도 접속 가능</text></g>
+    </svg>
+    <figcaption>--bind 127.0.0.1 과 0.0.0.0 의 차이</figcaption>
+  </figure>
 <pre class="code">$ python3 -m http.server 8000 --bind 127.0.0.1
 Serving HTTP on 127.0.0.1 port 8000 (http://127.0.0.1:8000/) ...</pre>
     <p>VM은 작업 전에 <b>스냅샷</b>을 만들어 두면 실수해도 되돌릴 수 있습니다. 실습 중에는 개인 계정(학교 메일, SNS)에 로그인한 브라우저를 같이 쓰지 않는 것이 좋습니다.</p>
@@ -165,6 +221,37 @@ Content-Length: 57
       <li><b>빈 줄 뒤가 본문</b>: 요청에도 응답에도 있을 수 있습니다. <code>POST</code>는 보통 본문에 폼 값을 담습니다.</li>
       <li><b>응답 첫 줄(상태 줄)</b>: 상태 코드 <code>200</code>과 사유 문구 <code>OK</code>.</li>
     </ul>
+  <figure class="figure">
+    <svg viewBox="0 0 520 296" width="520" role="img" aria-label="HTTP 요청과 응답의 구조. 요청은 GET /my-attendance HTTP/1.1 요청 줄, Host, Cookie sid=f3a9c1d27b, Accept, User-Agent 헤더, 빈 줄 순서이고, 응답은 HTTP/1.1 200 OK 상태 줄, Content-Type, Cache-Control, Content-Length 헤더, 빈 줄, JSON 본문 순서이다">
+      
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="8" y="26">GET /my-attendance HTTP/1.1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="8" y="49">Host: club.example.com</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="8" y="72">Cookie: sid=f3a9c1d27b</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="8" y="95">Accept: application/json</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="8" y="118">User-Agent: Mozilla/5.0</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="8" y="164">HTTP/1.1 200 OK</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="8" y="187">Content-Type: application/json; charset=utf-8</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="8" y="210">Cache-Control: no-store</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="8" y="233">Content-Length: 57</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.65"><text x="8" y="279">{ ... JSON 본문 ... }</text></g>
+      <path d="M8 149 L380 149" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.4"/>
+      <path d="M386 14 H392 V30 H386" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="400" y="27.0">요청 줄</text></g>
+      <path d="M386 37 H392 V122 H386" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="400" y="84.5">헤더 (Cookie = 나)</text></g>
+      <path d="M386 129 H392 V145 H386" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="400" y="142.0">빈 줄 = 헤더 끝</text></g>
+      <path d="M386 152 H392 V168 H386" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="400" y="165.0">상태 줄</text></g>
+      <path d="M386 175 H392 V237 H386" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="400" y="211.0">헤더</text></g>
+      <path d="M386 244 H392 V260 H386" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="400" y="257.0">빈 줄</text></g>
+      <path d="M386 267 H392 V283 H386" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="400" y="280.0">본문</text></g>
+    </svg>
+    <figcaption>빈 줄을 경계로 위는 줄·헤더, 아래는 본문입니다.</figcaption>
+  </figure>
     <p>로그인 요청은 이런 모양입니다. 비밀번호가 본문에 들어가므로 반드시 HTTPS 위에서만 보내야 합니다.</p>
 <pre class="output">POST /login HTTP/1.1
 Host: club.example.com
@@ -177,6 +264,29 @@ HTTP/1.1 302 Found
 Location: /my-attendance
 Set-Cookie: sid=f3a9c1d27b; Path=/; Secure; HttpOnly; SameSite=Lax</pre>
     <p>서버가 <code>Set-Cookie</code>로 세션 번호를 주면, 브라우저는 이후 같은 사이트 요청마다 <code>Cookie</code> 헤더로 되돌려 보냅니다. 서버는 그 번호로 "이 요청은 study01"이라고 알아봅니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 260" width="520" role="img" aria-label="로그인 뒤 세션 쿠키가 오가는 순서. 브라우저가 POST /login을 보내면 서버가 302 Found와 Set-Cookie sid=f3a9c1d27b를 돌려주고, 브라우저는 이후 GET /my-attendance 요청마다 Cookie sid=f3a9c1d27b를 되돌려 보내며 서버는 200 OK로 답한다">
+      <defs><marker id="security-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="10" y="8" width="120" height="32" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="70" y="29">브라우저</text></g>
+      <rect x="380" y="8" width="130" height="32" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="445" y="29">club.example.com</text></g>
+      <path d="M70 40 L70 250" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.4"/>
+      <path d="M445 40 L445 250" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.4"/>
+      <path d="M74 78 L441 78" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-4)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="258" y="56">POST /login</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.7"><text x="258" y="72">username=study01&amp;password=*****</text></g>
+      <path d="M441 128 L74 128" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-4)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="258" y="108">302 Found</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.7"><text x="258" y="122">Set-Cookie: sid=f3a9c1d27b</text></g>
+      <path d="M74 184 L441 184" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#security-4)"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="258" y="162">GET /my-attendance</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="258" y="178">Cookie: sid=f3a9c1d27b</text></g>
+      <path d="M441 232 L74 232" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-4)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="258" y="224">200 OK (출석 기록)</text></g>
+    </svg>
+    <figcaption>서버는 sid 번호로 "이 요청은 study01"이라고 알아봅니다.</figcaption>
+  </figure>
     <div class="table-wrap"><table class="ref">
       <tr><th>메서드</th><th>용도</th><th>본문</th><th>비고</th></tr>
       <tr><td><code>GET</code></td><td>자료 조회</td><td>보통 없음</td><td>주소에 값이 남음 → 비밀 값을 주소에 넣지 않기</td></tr>
@@ -211,6 +321,26 @@ Set-Cookie: sid=f3a9c1d27b; Path=/; Secure; HttpOnly; SameSite=Lax</pre>
       <tr><td><code>Domain</code></td><td>쿠키를 보낼 도메인 범위</td><td>넓게 지정하면 관련 없는 하위 사이트에도 전송</td></tr>
     </table></div>
 <pre class="code">Set-Cookie: sid=f3a9c1d27b; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 500 232" width="500" role="img" aria-label="Set-Cookie 한 줄의 구성. sid=f3a9c1d27b는 세션 번호, Path=/는 모든 경로에 전송, Max-Age=3600은 수명 3600초이고, Secure는 HTTPS에서만 전송, HttpOnly는 자바스크립트가 읽지 못함, SameSite=Lax는 다른 사이트에서 시작된 요청을 제한하는 세션 보호 속성이다">
+      
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="10" y="24">Set-Cookie:</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="40" y="52">sid=f3a9c1d27b</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="230" y="52">세션 번호 (서버가 알아보는 값)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="40" y="80">Path=/</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="230" y="80">쿠키가 전송되는 경로 범위</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="40" y="108">Max-Age=3600</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="230" y="108">수명 3600초</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="40" y="136">Secure</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="230" y="136">HTTPS 연결에서만 전송</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="40" y="164">HttpOnly</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="230" y="164">자바스크립트로 읽을 수 없음</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="40" y="192">SameSite=Lax</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="230" y="192">다른 사이트에서 시작된 요청 제한</text></g>
+      <path d="M26 128 H20 V198 H26" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="12" y="215">세션 쿠키를 묶는 3가지 속성</text></g>
+    </svg>
+  </figure>
     <p>한 줄에 세션 쿠키 보호가 모두 들어 있습니다. 개발자 도구 Application(저장소) 탭의 Cookies 목록에서 이 속성들이 켜져 있는지 확인하는 것이 가장 쉬운 점검입니다.</p>
 
     <h3 id="web-session"><span class="num">2-3</span>세션과 토큰</h3>
@@ -223,6 +353,31 @@ Set-Cookie: sid=f3a9c1d27b; Path=/; Secure; HttpOnly; SameSite=Lax</pre>
       <tr><td>주로 저장하는 곳</td><td>HttpOnly 쿠키</td><td>쿠키 또는 앱 저장소</td></tr>
       <tr><td>주의</td><td>세션 고정·탈취</td><td>서명 검증 생략, 토큰 안에 비밀을 넣는 실수</td></tr>
     </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 520 250" width="520" role="img" aria-label="서버 세션과 토큰의 차이. 서버 세션은 브라우저가 sid 번호만 보관하고 서버가 f3a9c1d27b에 study01을 대응시킨 세션 표를 가져 삭제하면 즉시 로그아웃되고, 토큰은 토큰 자체에 정보가 담겨 있어 서버 저장이 적지만 만료 전까지 유효해 별도 차단 목록이 필요하다">
+      <defs><marker id="security-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="middle" font-weight="700"><text x="130" y="22">서버 세션</text></g>
+      <rect x="8" y="36" width="244" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="130" y="66">브라우저: 번호만 보관</text></g>
+      <path d="M130 86 L130 122" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#security-5)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="140" y="108">sid=f3a9c1d27b</text></g>
+      <rect x="8" y="124" width="244" height="64" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="130" y="146">서버가 세션 표를 가짐</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="130" y="170">f3a9c1d27b → study01</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="130" y="214">삭제하면 즉시 로그아웃</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="130" y="234"></text></g>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="middle" font-weight="700"><text x="390" y="22">토큰 (예: JWT)</text></g>
+      <rect x="268" y="36" width="244" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="390" y="66">브라우저: 토큰 안에 정보</text></g>
+      <path d="M390 86 L390 122" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-5)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="400" y="108">토큰 전송</text></g>
+      <rect x="268" y="124" width="244" height="64" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="390" y="146">서명만 검증</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="390" y="170">서버 저장이 적음</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="390" y="214">만료 전까지 유효</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="390" y="234">별도 차단 목록 필요</text></g>
+    </svg>
+  </figure>
     <div class="warn"><b>토큰은 암호화가 아닙니다</b>JWT의 앞 두 부분은 Base64URL로 <b>인코딩</b>만 되어 있어 누구나 내용을 읽을 수 있습니다(12장). 서명이 위조를 막을 뿐이므로 비밀번호나 개인정보를 토큰 본문에 넣지 않습니다.</div>
     <p>HTTPS는 이동 중인 정보를 보호합니다. 쿠키 설정과 만료, 로그인 해제 후 처리도 중요합니다. 앱은 인증 서버가 잠시 응답하지 않을 때 ‘로그아웃됨’으로 단정하지 말고 다시 시도할 방법을 보여줄 수 있습니다.</p>
     <p><b>확인 질문</b> — 로그인되지 않은 요청을 <code>401</code>로 응답하는 경우와, 로그인은 됐지만 자료를 볼 권한이 없는 요청을 <code>403</code>으로 응답하는 경우를 구별해 보세요.</p>
@@ -256,6 +411,40 @@ Set-Cookie: sid=f3a9c1d27b; Path=/; Secure; HttpOnly; SameSite=Lax</pre>
       <tr><td>인가(Authorization)</td><td>이 자료에 접근해도 되는가?</td><td><code>403</code>(또는 <code>404</code>)</td><td>내 기록만, 운영진만, 같은 팀만</td></tr>
     </table></div>
     <p>인가는 <b>기능 단위</b>(이 API를 쓸 수 있는가)와 <b>자료 단위</b>(이 기록의 주인인가)로 나뉩니다. 많은 사고는 기능 단위만 검사하고 자료 단위를 빠뜨려서 생깁니다. 로그인만 확인하고 "누구의 기록인지"를 안 보는 경우입니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 204" width="520" role="img" aria-label="요청이 거치는 두 관문. 먼저 인증에서 당신은 누구인가를 확인해 실패하면 401, 통과하면 인가에서 이 자료에 접근해도 되는가를 확인해 실패하면 403 또는 404, 통과하면 200과 함께 자료를 돌려준다">
+      <defs><marker id="security-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="8" y="38" width="58" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="37" y="65">요청</text></g>
+      <path d="M66 60 L92 60" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-1)"/>
+      <rect x="92" y="18" width="124" height="84" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="154" y="40">인증</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="154" y="60">당신은</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="154" y="78">누구인가?</text></g>
+      <path d="M216 60 L248 60" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-1)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="232" y="52">예</text></g>
+      <rect x="248" y="18" width="124" height="84" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="310" y="40">인가</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="310" y="60">이 자료에</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="310" y="78">접근해도 되나?</text></g>
+      <path d="M372 60 L404 60" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-1)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="388" y="52">예</text></g>
+      <rect x="404" y="38" width="108" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="458" y="56">200</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="458" y="74">자료 반환</text></g>
+      <path d="M154 102 L154 140" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-1)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="162" y="126">아니오</text></g>
+      <rect x="94" y="142" width="120" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="154" y="160">401</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="154" y="178">로그인 필요</text></g>
+      <path d="M310 102 L310 140" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-1)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="318" y="126">아니오</text></g>
+      <rect x="238" y="142" width="144" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="310" y="160">403 (또는 404)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="310" y="178">허용되지 않음</text></g>
+    </svg>
+    <figcaption>누구인지 모르면 401, 알지만 허용되지 않으면 403입니다.</figcaption>
+  </figure>
     <div class="note"><b>서버 측 검사 원칙</b>권한 검사는 항상 <b>서버</b>에서, <b>요청마다</b> 합니다. 화면의 버튼 숨김, 앱 내부 조건문, 요청 값에 들어 있는 <code>role=admin</code> 같은 필드는 모두 사용자가 바꿀 수 있는 값이므로 근거가 될 수 없습니다. 판단 근거는 서버가 가진 세션과 DB의 소유 관계뿐입니다.</div>
 
     <h3 id="access-idor"><span class="num">3-2</span>IDOR / BOLA</h3>
@@ -266,6 +455,38 @@ Set-Cookie: sid=f3a9c1d27b; Path=/; Secure; HttpOnly; SameSite=Lax</pre>
 요청 2  GET /api/attendance/m-0108   → 200 {"member":"m-0108","attended":9}    ← 문제
 요청 3  GET /api/attendance/m-0108   → 403 {"error":"forbidden"}              ← 기대</pre>
     <p>요청 2는 study01이 <b>다른 부원의 번호</b>로 요청했는데 200이 돌아온 경우입니다. 번호가 순차적이라 추측하기 쉬운 점도 문제를 키우지만, <b>번호를 숨기는 것은 해결이 아닙니다.</b> 서버가 "요청한 사람이 이 기록의 주인(또는 허용된 운영자)인가"를 확인해야 합니다. 서버 코드(Express 형태의 의사 코드)로 비교합니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 262" width="520" role="img" aria-label="IDOR 취약 코드와 수정 코드의 검사 위치 비교. 로그인한 study01 m-0107이 m-0108의 출석 기록을 요청할 때, 취약 코드는 로그인만 확인하고 DB 조회 후 200으로 남의 기록을 돌려주고, 수정 코드는 세션의 사용자가 기록의 주인이거나 STAFF인지 서버에서 대조해 아니면 403 forbidden을 돌려준다">
+      <defs><marker id="security-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="8" y="18">로그인: study01 (m-0107)  요청: GET /api/attendance/m-0108</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="8" y="52">취약</text></g>
+      <rect x="8" y="60" width="150" height="52" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="83" y="82">requireLogin</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="83" y="102">로그인만 확인</text></g>
+      <path d="M158 86 L188 86" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-2)"/>
+      <rect x="188" y="60" width="110" height="52" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="243" y="91">DB 조회</text></g>
+      <path d="M298 86 L328 86" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-2)"/>
+      <rect x="328" y="60" width="184" height="52" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="420" y="82">200  m-0108 기록</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="420" y="102">남의 자료가 열림</text></g>
+      <path d="M8 134 L512 134" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="8" y="166">수정</text></g>
+      <rect x="8" y="176" width="150" height="52" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="83" y="198">requireLogin</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="83" y="218">로그인 확인</text></g>
+      <path d="M158 202 L184 202" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-2)"/>
+      <rect x="184" y="172" width="170" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="269" y="194">세션 사용자 = 주인?</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="269" y="212">또는 STAFF?</text></g>
+      <path d="M354 202 L380 202" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-2)"/>
+      <rect x="380" y="176" width="132" height="24" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="446" y="193">맞으면 → 조회·200</text></g>
+      <rect x="380" y="206" width="132" height="24" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="446" y="223">아니면 → 403</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="269" y="252">↑ 서버가 세션과 DB의 소유 관계로 판단</text></g>
+    </svg>
+  </figure>
 <pre class="code"><span class="c">// 취약: 로그인만 확인하고 기록의 주인은 확인하지 않는다</span>
 app.get('/api/attendance/:memberId', requireLogin, async (req, res) =&gt; {
   const row = await db.attendance.findByMember(req.params.memberId);
@@ -338,6 +559,37 @@ public Attendance get(@PathVariable String memberId) {
 <pre class="output">2026-03-14T01:02:16Z INFO  rid=a91f POST /login user=m-0107 status=200 ip=203.0.113.50
 2026-03-14T01:02:20Z INFO  rid=a920 GET  /my-attendance user=m-0107 status=200 sid=f3a9****
 2026-03-14T01:03:02Z WARN  rid=a923 GET  /api/attendance/m-0108 user=m-0107 status=403</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 246" width="520" role="img" aria-label="로그 한 줄을 칸으로 나눈 그림. 2026-03-14T01:02:20Z INFO rid=a920 GET /my-attendance user=m-0107 status=200 sid=f3a9****에서 시각은 UTC 표시 Z, 수준 INFO, 요청 번호 rid, 요청 메서드와 경로, 사용자는 학번 대신 내부 번호 m-0107, 결과 status, 세션 번호는 앞 4자리만 남기는 마스킹이다">
+      
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="10" y="26">시각</text></g>
+      <rect x="86" y="7" width="226" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="26">2026-03-14T01:02:20Z</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="326" y="26">UTC 표시(Z)로 서버 간 대조</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="10" y="58">수준</text></g>
+      <rect x="86" y="39" width="226" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="58">INFO</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="10" y="90">요청 번호</text></g>
+      <rect x="86" y="71" width="226" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="90">rid=a920</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="326" y="90">서버·앱 로그에서 추적</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="10" y="122">요청</text></g>
+      <rect x="86" y="103" width="226" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="122">GET  /my-attendance</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="10" y="154">사용자</text></g>
+      <rect x="86" y="135" width="226" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="154">user=m-0107</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="326" y="154">학번 대신 내부 번호</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="10" y="186">결과</text></g>
+      <rect x="86" y="167" width="226" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="186">status=200</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="10" y="218">세션</text></g>
+      <rect x="86" y="199" width="226" height="28" rx="5" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="96" y="218">sid=f3a9****</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="326" y="218">앞 4자리만 (마스킹)</text></g>
+    </svg>
+    <figcaption>위 합성 로그의 두 번째 줄을 칸으로 나눈 그림</figcaption>
+  </figure>
     <div class="warn"><b>로그 주입을 조심하세요</b>사용자 입력(예: 이름 칸)에 줄바꿈이 들어 있으면 가짜 로그 줄이 만들어질 수 있습니다. 로그에 사용자 입력을 남길 때는 줄바꿈 등 제어 문자를 이스케이프하고, 입력 값은 따옴표로 감싸 한 줄로 기록합니다.</div>
 
     <h3 id="operate-change"><span class="num">4-2</span>변경 기록과 배포 점검</h3>
@@ -413,6 +665,26 @@ Cache-Control: no-store</pre>
     <span class="p">print</span>(w, hashlib.md5(w.encode()).hexdigest(), hashlib.sha256(w.encode()).hexdigest()[:16])</pre>
 <pre class="output">password 5f4dcc3b5aa765d61d8327deb882cf99 5e884898da280471
 password1 7c6a180b36896a0a8c02787eeafb0e4c 0b14d501a594442a</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 236" width="520" role="img" aria-label="같은 비밀번호를 쓰는 두 사용자 A와 B의 저장 값 비교. 평문은 password가 그대로 보여 유출 즉시 노출되고, MD5는 5f4dcc3b5aa765d61d8327deb882cf99로 A와 B가 같은 값이며, 솔트와 scrypt는 솔트가 달라 저장 값이 서로 달라 a == b가 False이다">
+      
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="8" y="20">두 사용자 A, B가 같은 비밀번호를 쓸 때 저장되는 값</text></g>
+      <rect x="8" y="34" width="504" height="52" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-weight="700"><text x="18" y="65.0">평문</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="108" y="65.0">password</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="380" y="65.0">DB 유출 = 즉시 노출</text></g>
+      <rect x="8" y="96" width="504" height="52" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-weight="700"><text x="18" y="127.0">MD5</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="108" y="127.0">5f4dcc3b5aa765d61d8327deb882cf99</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="380" y="127.0">A와 B가 같은 값</text></g>
+      <rect x="8" y="158" width="504" height="62" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-weight="700"><text x="18" y="194.0">솔트 + scrypt</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="108" y="182">A: 솔트A$해시A</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="108" y="204">B: 솔트B$해시B</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="380" y="194.0">a == b → False</text></g>
+    </svg>
+    <figcaption>솔트가 있으면 같은 비밀번호도 저장 값이 달라져 미리 계산한 표를 쓸 수 없습니다.</figcaption>
+  </figure>
     <p>이제 솔트(사용자마다 다른 무작위 값)와 느린 해시를 같이 쓰는 모습입니다. 표준 라이브러리의 <code>scrypt</code>로 같은 비밀번호를 두 번 저장해 봅니다.</p>
 <pre class="code"><span class="k">import</span> hashlib, os, hmac
 
@@ -458,6 +730,25 @@ if (verifyPassword(user, input)) {
     res.redirect('/my-attendance');
   });
 }</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 176" width="520" role="img" aria-label="로그인 성공 직후 세션 번호를 새로 발급하는 그림. 로그인 전의 세션 번호 1은 req.session.regenerate 호출로 폐기되고 새 세션 번호 2가 발급되므로 공격자가 정해 둔 번호는 쓸모가 없어진다">
+      <defs><marker id="security-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="8" y="30" width="130" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="73" y="56">세션 번호 ①</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="73" y="78">로그인 전</text></g>
+      <path d="M138 60 L382 60" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#security-3)"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="260" y="48">로그인 성공 직후</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85"><text x="260" y="82">req.session.regenerate()</text></g>
+      <rect x="382" y="30" width="130" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="447" y="56">세션 번호 ②</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="447" y="78">새로 발급</text></g>
+      <path d="M73 90 L73 118" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+      <path d="M58 104 L88 120" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.7"/>
+      <path d="M88 104 L58 120" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.7"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="110" y="118">①은 폐기: 공격자가 정해 둔 번호는 쓸모없음</text></g>
+    </svg>
+    <figcaption>세션 고정 방어: 로그인 전에 알려진 번호가 로그인 후에 쓰이지 않게 합니다.</figcaption>
+  </figure>
     <div class="tip"><b>MFA의 현실적 시작점</b>동아리 사이트 전체에 한 번에 적용하기 어렵다면 <b>운영진·관리자 계정부터</b> 의무화합니다. 피해 범위가 가장 큰 계정을 먼저 지키는 것이 효율적입니다.</div>
 
     <h3 id="account-limit"><span class="num">5-3</span>계정 잠금과 레이트 리밋</h3>
@@ -489,6 +780,46 @@ fails = defaultdict(list)
 6 429 locked
 7 429 locked
 200 ok</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 196" width="520" role="img" aria-label="로그인 레이트 리밋 실행 결과. 최근 300초 안에 실패 5번이 쌓이면 시도 1부터 5까지 401 fail, 시도 6과 7은 비밀번호가 맞아도 429 locked, 300초가 지난 now 400에는 200 ok가 된다">
+      
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="260" y="20">최근 300초 안의 실패 5번 → 잠금</text></g>
+      <rect x="8" y="34" width="52" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="34" y="52">1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="34" y="70">401</text></g>
+      <rect x="66" y="34" width="52" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="92" y="52">2</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="92" y="70">401</text></g>
+      <rect x="124" y="34" width="52" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="150" y="52">3</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="150" y="70">401</text></g>
+      <rect x="182" y="34" width="52" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="208" y="52">4</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="208" y="70">401</text></g>
+      <rect x="240" y="34" width="52" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="266" y="52">5</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="266" y="70">401</text></g>
+      <rect x="298" y="34" width="52" height="44" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="324" y="52">6</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="324" y="70">429</text></g>
+      <rect x="356" y="34" width="52" height="44" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="382" y="52">7</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="382" y="70">429</text></g>
+      <g fill="currentColor" stroke="none" font-size="16" text-anchor="middle" opacity="0.7"><text x="430" y="60">···</text></g>
+      <rect x="452" y="34" width="60" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.7"><text x="482" y="52">now=400</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="482" y="70">200</text></g>
+      <path d="M8 90 V96 H292 V90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="150" y="118">실패 5번이 쌓임 (limit=5)</text></g>
+      <path d="M300 90 V96 H408 V90" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity="0.6"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="354" y="118">맞는 비밀번호도</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="354" y="136">거절</text></g>
+      <path d="M452 90 V96 H512 V90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="482" y="118">300초 뒤</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="482" y="136">다시 허용</text></g>
+    </svg>
+    <figcaption>슬라이딩 윈도우: 최근 300초 안의 실패가 limit=5에 닿으면 잠급니다.</figcaption>
+  </figure>
     <p>6번째와 7번째 시도는 비밀번호가 맞아도 <code>429</code>로 막혔고, 300초가 지난 뒤에야 <code>200</code>이 됩니다. 이처럼 잠금 중에는 맞는 비밀번호도 거절하는 것이 핵심이지만, 반대로 공격자가 일부러 남의 계정을 잠그는 일이 없도록 "영구 잠금"보다 <b>짧은 대기</b>가 낫습니다.</p>
     <div class="warn"><b>실패 메시지로 계정 존재를 알려 주지 마세요</b>"없는 아이디입니다"와 "비밀번호가 틀렸습니다"를 구분해 알려 주면 가입자 명단을 추측할 수 있습니다. 로그인 실패와 비밀번호 재설정 안내 문구는 <b>항상 같은 문장</b>("아이디 또는 비밀번호가 올바르지 않습니다")으로 씁니다. 응답 시간 차이로 새지 않는지도 점검 대상입니다.</div>
     <p><b>독립 실습</b> — 스터디 모임장이 역할을 내려놓은 뒤 기존 브라우저에서 출석 명단을 여는 상황을 설계해 보세요. 화면, API, 다운로드 각각의 기대 결과를 적으세요.</p>
@@ -519,6 +850,40 @@ fails = defaultdict(list)
       <tr><td>5. 복구</td><td>정상 서비스로 되돌리고 확인</td><td>정상 회원 흐름과 제한 자료 접근 결과를 둘 다 점검</td></tr>
       <tr><td>6. 교훈</td><td>무엇이 부족했는지 기록하고 개선</td><td>권한 설정 변경도 배포 점검 항목에 추가</td></tr>
     </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 520 234" width="520" role="img" aria-label="사고 대응 여섯 단계와 합성 사례. 1 탐지 10:01부터 403 알림이 연속으로 옴, 2 분류 배포와 설정 변경 기록을 대조해 권한 변경과 겹침, 3 격리 피해 확산을 막되 증거는 남김, 4 제거 잘못된 매핑 파일 교체를 되돌림, 5 복구 정상 회원 흐름과 제한 자료 접근을 점검, 6 교훈 권한 설정 변경도 배포 점검 항목에 추가">
+      <defs><marker id="security-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="6" y="12" width="156" height="84" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="84" y="36">1. 탐지</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="84" y="60">10:01부터 403</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="84" y="78">알림이 연속으로</text></g>
+      <path d="M162 54 L182 54" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-4)"/>
+      <rect x="182" y="12" width="156" height="84" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="260" y="36">2. 분류</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="260" y="60">배포·설정 변경 기록</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="260" y="78">대조 → 권한 변경</text></g>
+      <path d="M338 54 L358 54" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-4)"/>
+      <rect x="358" y="12" width="156" height="84" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="436" y="36">3. 격리</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="436" y="60">피해 확산을 막되</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="436" y="78">증거는 남김</text></g>
+      <rect x="6" y="130" width="156" height="84" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="84" y="154">4. 제거</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="84" y="178">원인을 없앰:</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="84" y="196">매핑 파일 되돌림</text></g>
+      <path d="M162 172 L182 172" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-4)"/>
+      <rect x="182" y="130" width="156" height="84" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="260" y="154">5. 복구</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="260" y="178">정상 회원 흐름과</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="260" y="196">제한 자료 둘 다 점검</text></g>
+      <path d="M338 172 L358 172" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-4)"/>
+      <rect x="358" y="130" width="156" height="84" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="436" y="154">6. 교훈</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="436" y="178">권한 설정 변경도</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="436" y="196">배포 점검 항목에</text></g>
+      <path d="M434 96 V113 H84 V130" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-4)"/>
+    </svg>
+  </figure>
     <ol>
       <li>실패한 로그인과 권한 거부가 평소보다 늘었는지 집계로 확인합니다.</li>
       <li>해당 시간대의 배포·설정 변경과 서비스 장애를 대조합니다.</li>
@@ -540,6 +905,40 @@ fails = defaultdict(list)
 10:08  이전 매핑 파일로 복구                              -- 조치
 10:09  403 감소 확인, 정상 회원 열람 확인                  -- 사실(로그·테스트)
 10:15  제한 자료에 비회원이 접근 불가함을 재확인            -- 사실(테스트)</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 288" width="520" role="img" aria-label="회원 조회 403 사건의 타임라인. 09:50 배포, 10:00 STAFF 권한 매핑 파일 교체, 10:01 403 연속 발생 시작, 10:03 운영진 문의, 10:04 교체 이력 확인은 사실이고, 10:06 매핑 파일 형식 오류로 STAFF 권한이 비어 있다는 것은 가설이며, 10:08 이전 매핑 파일로 복구는 조치, 10:09 403 감소 확인과 10:15 비회원 접근 불가 재확인은 사실이다">
+      
+      <path d="M76 18 L76 242" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="10" y="27">09:50</text></g>
+      <circle cx="76" cy="22" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="96" y="27">배포 v1.8.0 적용 (서연)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="10" y="55">10:00</text></g>
+      <circle cx="76" cy="50" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="96" y="55">STAFF 권한 매핑 파일 교체 (민준)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="10" y="83">10:01</text></g>
+      <circle cx="76" cy="78" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="96" y="83">회원 조회 403 연속 발생 시작</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="10" y="111">10:03</text></g>
+      <circle cx="76" cy="106" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="96" y="111">운영진 문의: "출석 명단이 안 열려요"</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="10" y="139">10:04</text></g>
+      <circle cx="76" cy="134" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="96" y="139">매핑 파일 교체 이력 확인 (민준)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="10" y="167">10:06</text></g>
+      <circle cx="76" cy="162" r="6" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="96" y="167">가설: 매핑 파일 형식 오류로 STAFF 권한이 비어 있음</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="10" y="195">10:08</text></g>
+      <rect x="70" y="184" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="96" y="195">이전 매핑 파일로 복구</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="10" y="223">10:09</text></g>
+      <circle cx="76" cy="218" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="96" y="223">403 감소, 정상 회원 열람 확인</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="10" y="251">10:15</text></g>
+      <circle cx="76" cy="246" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="96" y="251">제한 자료에 비회원이 접근 불가함을 재확인</text></g>
+    </svg>
+    <figcaption>시간대는 KST. 점은 사실, 점선 원은 가설, 네모는 조치입니다.</figcaption>
+  </figure>
     <div class="tip"><b>사실과 가설을 줄마다 표시</b>"-- 사실 / -- 가설"만 붙여도 보고서의 품질이 달라집니다. 가설은 나중에 확인되면 사실로 바꾸고, 틀렸다면 틀렸다고 남깁니다.</div>
 
     <h3 id="incident-evidence"><span class="num">6-3</span>증거 보존</h3>
@@ -553,6 +952,28 @@ fails = defaultdict(list)
     </table></div>
 <pre class="code">$ cp -p access.log evidence/access.log.20260314
 $ shasum -a 256 evidence/access.log.20260314 &gt;&gt; evidence/SHA256SUMS</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 190" width="520" role="img" aria-label="증거 보존 흐름. 원본 access.log는 건드리지 않고 cp -p로 evidence 폴더에 access.log.20260314 사본을 만들고, shasum -a 256 결과를 SHA256SUMS에 추가 기록한 뒤 분석은 사본으로 한다">
+      <defs><marker id="security-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="8" y="30" width="130" height="56" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="73" y="54">access.log</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="73" y="74">원본: 건드리지 않음</text></g>
+      <path d="M138 58 L190 58" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-5)"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="164" y="48">cp -p</text></g>
+      <rect x="190" y="30" width="180" height="56" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="280" y="54">evidence/</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="280" y="74">access.log.20260314</text></g>
+      <path d="M370 58 L404 58" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-5)"/>
+      <rect x="404" y="30" width="108" height="56" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="458" y="54">분석</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="458" y="74">사본으로</text></g>
+      <path d="M280 86 L280 126" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-5)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85"><text x="292" y="112">shasum -a 256 &gt;&gt;</text></g>
+      <rect x="190" y="128" width="180" height="40" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="280" y="153">evidence/SHA256SUMS</text></g>
+    </svg>
+    <figcaption>원본은 그대로 두고, 사본으로 분석하며, 해시를 기록해 둡니다.</figcaption>
+  </figure>
     <div class="warn"><b>증거를 먼저 지우지 마세요</b>서버를 재설치하거나 로그를 정리하면 원인을 영영 못 찾을 수 있습니다. 보고서에는 "확인된 것"과 "확인하지 못한 것(예: 로그가 보존되지 않은 기간)"을 모두 적습니다. 사용자에게 알려야 하는 개인정보 사고라면 담당 기관·학교 규정에 따른 절차를 확인하세요.</div>
     <p>로그는 요청 시간, 결과, 필요한 범위의 식별 정보로 진단하고 보존 기간과 접근자를 정합니다. 한 건의 실패만으로 원인을 단정하지 않고, 확인된 사실과 가설을 구분해 기록합니다.</p>
     <p><b>독립 실습</b> — 배포 직후 회원 자료 요청에서 권한 거부가 늘었다고 가정하세요. 로그 집계, 배포 기록, 정상 사용자 경험에서 무엇을 볼지 세 항목을 정하고 복구 후 통과 조건을 적으세요.</p>
@@ -599,6 +1020,30 @@ $ shasum -a 256 evidence/access.log.20260314 &gt;&gt; evidence/SHA256SUMS</pre>
 <span class="p">print</span>(html.escape(<span class="s">'&lt;script&gt;alert(1)&lt;/script&gt;'</span>))</pre>
 <pre class="output">&amp;lt;script&amp;gt;alert(1)&amp;lt;/script&amp;gt;</pre>
     <p>출력된 <code>&amp;lt;</code>는 브라우저 화면에서 글자 <code>&lt;</code>로 보이지만 <b>태그로는 해석되지 않습니다.</b> 그래서 입력이 "글자"로만 표시됩니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 236" width="520" role="img" aria-label="XSS 이스케이프 전과 후. 입력 script alert(1) 태그를 innerHTML로 끼우면 HTML로 해석되어 다른 사용자의 브라우저에서 실행되고, textContent나 html.escape를 쓰면 lt와 gt 엔티티로 바뀌어 글자로만 표시된다">
+      <defs><marker id="security-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="95" y="8" width="330" height="40" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="260" y="34">&lt;script&gt;alert(1)&lt;/script&gt;</text></g>
+      <path d="M190 48 L130 86" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-1)"/>
+      <path d="M330 48 L390 86" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-1)"/>
+      <rect x="10" y="88" width="240" height="62" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="130" y="112">취약: innerHTML</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="130" y="134">HTML로 해석 → 실행됨</text></g>
+      <rect x="270" y="88" width="240" height="62" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="390" y="112">수정: textContent · escape</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="390" y="134">글자로만 취급</text></g>
+      <path d="M130 150 L130 182" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-1)"/>
+      <path d="M390 150 L390 182" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-1)"/>
+      <rect x="10" y="184" width="240" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="130" y="203">다른 사용자의 브라우저에서</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="130" y="220">스크립트가 실행됨</text></g>
+      <rect x="270" y="184" width="240" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="390" y="203">화면에 보이는 글자:</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="390" y="220">&lt;script&gt;alert(1)&lt;/script&gt;</text></g>
+    </svg>
+    <figcaption>같은 입력도 출력하는 방식에 따라 "명령"이 되거나 "글자"가 됩니다.</figcaption>
+  </figure>
 <pre class="code"><span class="c">// 취약: 입력을 HTML로 끼워 넣는다</span>
 box.innerHTML = '안녕하세요, ' + name;
 
@@ -637,6 +1082,28 @@ db.executescript(<span class="s">"create table notices(id int, title text, membe
 []
 [(3, '세미나 일정')]</pre>
     <p>두 번째 줄을 보세요. <code>3 OR 1=1 --</code>이 문장의 구조를 바꿔서 <code>members_only=0</code> 조건이 주석(<code>--</code>) 뒤로 밀려나 <b>임원 회의록(2번)까지</b> 나왔습니다. 세 번째 줄은 바인딩으로 같은 입력을 "그냥 이상한 문자열"로 취급해 아무 것도 찾지 못합니다. 이것이 수정의 핵심입니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 292" width="520" role="img" aria-label="SQL 인젝션 비교. 문자열 연결로 만든 질의에 입력 3 OR 1 = 1 두 하이픈을 넣으면 members_only=0 조건이 주석 뒤로 밀려 임원 회의록 2번까지 결과에 나오고, 파라미터 바인딩은 같은 입력을 하나의 글자 값으로 취급해 결과가 빈 목록이다">
+      
+      <rect x="8" y="8" width="504" height="138" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="20" y="30">문자열 연결 (취약)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="54">select id,title from notices</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="74">where id=</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="90" y="74">3 OR 1=1 --</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.4"><text x="180" y="74"> and members_only=0</text></g>
+      <path d="M184 70 L330 70" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="255" y="94">↑ 주석(--) 뒤로 밀려나 조건이 사라짐</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="20" y="126">결과: 공개 모집 안내 · 임원 회의록(2번) · 세미나 일정</text></g>
+      <rect x="8" y="158" width="504" height="126" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="20" y="180">파라미터 바인딩 (수정)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="204">where id=? and members_only=0</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="20" y="226">? ←</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="56" y="226">"3 OR 1=1 --"</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="170" y="226">통째로 하나의 글자 값</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="20" y="262">결과: [ ]  (조건에 맞는 글을 찾지 못함)</text></g>
+    </svg>
+    <figcaption>입력이 문장의 구조를 바꾸는가, 값으로만 쓰이는가의 차이입니다.</figcaption>
+  </figure>
 <pre class="code"><span class="c">// Java(JDBC) 의사 코드</span>
 <span class="c">// 취약</span>
 stmt.executeQuery("SELECT * FROM notices WHERE id=" + id);
@@ -648,6 +1115,30 @@ ps.setInt(1, Integer.parseInt(id));</pre>
 <pre class="code"><span class="k">from</span> urllib.parse <span class="k">import</span> unquote
 <span class="p">print</span>(unquote(<span class="s">"/notices?id=3%27%20OR%201%3D1--"</span>))</pre>
 <pre class="output">/notices?id=3' OR 1=1--</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 236" width="520" role="img" aria-label="접근 로그의 주소를 읽는 법. 인코딩된 주소 notices?id=3%27%20OR%201%3D1 두 하이픈을 unquote로 풀면 id=3 작은따옴표 OR 1=1 두 하이픈이 되고, %27은 작은따옴표, %20은 공백, %3D는 등호이다. 응답 상태 500은 처리 오류 신호이며 성공이라 단정하지 않고, 응답 크기 310은 정상 응답 1024와 비교한다">
+      <defs><marker id="security-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="24">로그의 주소</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="10" y="46">/notices?id=3%27%20OR%201%3D1--</text></g>
+      <path d="M120 56 L120 84" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-2)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="130" y="76">unquote()</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="10" y="106">/notices?id=3' OR 1=1--</text></g>
+      <rect x="296" y="28" width="216" height="96" rx="6" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="308" y="52">%27 → '  작은따옴표</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="308" y="74">%20 → 공백</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="308" y="96">%3D → =  등호</text></g>
+      <path d="M8 140 L512 140" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"/>
+      <rect x="10" y="152" width="248" height="74" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="22" y="174">500</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="22" y="196">처리 중 오류가 났다는 신호</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="22" y="214">→ 성공이라 단정하지 않음</text></g>
+      <rect x="272" y="152" width="238" height="74" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="284" y="174">310</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="284" y="196">응답 크기(바이트)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="284" y="214">→ 정상 응답(1024)과 비교</text></g>
+    </svg>
+    <figcaption>위 접근 로그 한 줄에서 읽을 수 있는 것</figcaption>
+  </figure>
     <div class="table-wrap"><table class="ref">
       <tr><th>인코딩</th><th>글자</th></tr>
       <tr><td><code>%27</code></td><td><code>'</code> (작은따옴표)</td></tr>
@@ -668,6 +1159,33 @@ ps.setInt(1, Integer.parseInt(id));</pre>
       <tr><td>상태 변경은 <code>POST</code> 이상</td><td><code>GET</code> 요청으로 삭제·제출 금지</td><td>이미지 태그 하나로도 GET은 보내짐</td></tr>
       <tr><td><code>Origin</code>/<code>Referer</code> 확인</td><td>요청을 보낸 사이트 확인</td><td>보조 수단</td></tr>
     </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 520 262" width="520" role="img" aria-label="CSRF의 흐름과 방어. 다른 사이트의 공격 페이지가 사용자 모르게 요청을 만들게 하면 로그인 쿠키를 가진 브라우저가 쿠키를 자동으로 붙여 서버에 보내고 서버에는 정상 로그인 세션에서 온 요청으로 보인다. SameSite 쿠키와 CSRF 토큰 대조가 이를 막는다">
+      <defs><marker id="security-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="10" y="10" width="150" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="85" y="32">다른 사이트</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="85" y="49">(공격 페이지)</text></g>
+      <path d="M85 60 L85 98" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-3)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="100" y="84">사용자 모르게 요청 유도</text></g>
+      <rect x="10" y="100" width="150" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="85" y="122">내 브라우저</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="85" y="139">(로그인 쿠키 보유)</text></g>
+      <path d="M85 150 L85 198" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-3)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="100" y="170">요청 + 쿠키 자동 첨부</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="100" y="187">서버엔 정상 세션으로 보임</text></g>
+      <rect x="10" y="200" width="150" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="85" y="222">서버</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="85" y="239">club.example.com</text></g>
+      <rect x="318" y="100" width="194" height="150" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="415" y="124">방어</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="415" y="148">SameSite 쿠키:</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="415" y="166">다른 사이트발 요청엔</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="415" y="184">쿠키를 보내지 않음</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="415" y="208">CSRF 토큰:</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="415" y="226">값이 다르면 거부</text></g>
+      <path d="M318 200 L165 200" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.6" marker-end="url(#security-3)"/>
+    </svg>
+  </figure>
 <pre class="code"><span class="c"># 토큰을 세션에 묶어 만들고 비교하는 구조(합성 코드)</span>
 <span class="k">import</span> hmac, hashlib
 SECRET = b<span class="s">"server-secret"</span>
@@ -688,6 +1206,31 @@ base = Path(<span class="s">"/srv/files"</span>).resolve()
 <span class="p">print</span>(safe(<span class="s">"../../etc/passwd"</span>))</pre>
 <pre class="output">/srv/files/report.pdf
 None</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 192" width="520" role="img" aria-label="경로 조작 방어의 흐름. report.pdf는 최종 경로가 /srv/files/report.pdf로 허용 폴더 안이라 경로를 돌려주고, ../../etc/passwd는 최종 경로가 허용 폴더 밖이라 None을 돌려준다">
+      <defs><marker id="security-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="8" y="20">name</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="188" y="20">최종 경로 계산</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="392" y="20">허용 폴더 안인가?</text></g>
+      <rect x="8" y="34" width="150" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="83" y="61">report.pdf</text></g>
+      <path d="M158 56 L184 56" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-4)"/>
+      <rect x="188" y="34" width="170" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="273" y="61">/srv/files/report.pdf</text></g>
+      <path d="M358 56 L384 56" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-4)"/>
+      <rect x="388" y="34" width="124" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="450" y="61">안 → 경로 반환</text></g>
+      <rect x="8" y="104" width="150" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="83" y="131">../../etc/passwd</text></g>
+      <path d="M158 126 L184 126" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-4)"/>
+      <rect x="188" y="104" width="170" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="273" y="131">/etc/passwd</text></g>
+      <path d="M358 126 L384 126" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-4)"/>
+      <rect x="388" y="104" width="124" height="44" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="450" y="131">밖 → None</text></g>
+    </svg>
+    <figcaption>이름에서 ../ 를 지우는 대신, 최종 경로가 허용 폴더 안인지 검사합니다.</figcaption>
+  </figure>
     <p>서버가 400을 돌려준 것은 방어가 동작했다는 신호일 수 있지만, 같은 요청 직후 응답 크기가 큰 200이 이어졌는지도 확인해야 합니다. 방어의 핵심은 <b>최종 경로를 계산한 뒤 허용 폴더 안인지 검사</b>하는 것이고, 이름에서 <code>../</code>만 지우는 방식은 인코딩 변형에 뚫리기 쉽습니다.</p>
 
     <h3 id="web_hacking-ctf"><span class="num">7-5</span>CTF에서 웹 문제 푸는 요령</h3>
@@ -734,6 +1277,29 @@ AndroidManifest.xml
 META-INF/MANIFEST.MF
 META-INF/CERT.RSA
 classes.dex</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 252" width="520" role="img" aria-label="unzip 목록으로 본 APK 구조. resources.arsc, res 폴더의 layout과 network_security_config.xml, AndroidManifest.xml, META-INF의 MANIFEST.MF와 CERT.RSA, classes.dex가 들어 있고, Manifest는 권한과 컴포넌트, classes.dex는 앱 코드, res는 화면과 네트워크 보안 설정, META-INF는 서명 정보다">
+      
+      <rect x="8" y="8" width="330" height="230" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M8 32 L338 32" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+      <circle cx="22" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <circle cx="36" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <circle cx="50" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.6"><text x="173.0" y="25">$ unzip -Z1 study-demo.apk</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="54">resources.arsc</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="78">res/layout/activity_main.xml</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="102">res/xml/network_security_config.xml</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="126">AndroidManifest.xml</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="150">META-INF/MANIFEST.MF</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="174">META-INF/CERT.RSA</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="198">classes.dex</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="346" y="122">← 권한·컴포넌트</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="346" y="194">← 앱 코드</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="346" y="98">← 네트워크 설정</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="346" y="156">← 서명</text></g>
+    </svg>
+    <figcaption>예시 출력 (그림). 파일 이름 옆은 각 파일의 역할입니다.</figcaption>
+  </figure>
     <div class="table-wrap"><table class="ref">
       <tr><th>항목</th><th>들어 있는 것</th><th>점검 포인트</th></tr>
       <tr><td><code>AndroidManifest.xml</code></td><td>패키지 이름, 요청 권한, 화면·서비스 등 컴포넌트 선언</td><td>권한 과다, exported 컴포넌트, debuggable·backup 설정</td></tr>
@@ -781,6 +1347,28 @@ classes.dex</pre>
       <tr><td><code>debuggable="true"</code></td><td>배포 앱을 디버거로 붙일 수 있음</td><td>릴리스 빌드에서는 false</td></tr>
       <tr><td><code>allowBackup="true"</code></td><td>앱 데이터가 백업으로 빠져나갈 수 있음</td><td>민감 데이터가 있으면 false 또는 제외 규칙(Android 12 이상은 <code>dataExtractionRules</code>로 클라우드 백업·기기 간 전송을 나눠 제어)</td></tr>
     </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 520 262" width="520" role="img" aria-label="exported 컴포넌트 점검. 같은 기기의 다른 앱이 exported true인 MainActivity는 런처 화면이라 의도된 것이지만, AttendanceActivity는 로그인 확인 없이 출석 화면이 열리고 ExportProvider는 데이터 공급자에 질의할 수 있어 문제이므로 exported false로 바꾸거나 권한을 지정한다">
+      <defs><marker id="security-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="8" y="60" width="110" height="100" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="63" y="100">같은 기기의</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="63" y="120">다른 앱</text></g>
+      <rect x="200" y="8" width="312" height="246" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="356" y="30">test.coms.studyapp</text></g>
+      <rect x="212" y="44" width="288" height="56" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="224" y="66">MainActivity</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="224" y="88">exported="true" · 런처 화면 (의도)</text></g>
+      <path d="M118 110 L208 72" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5" marker-end="url(#security-5)"/>
+      <rect x="212" y="112" width="288" height="56" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="224" y="134">AttendanceActivity</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="224" y="156">exported="true" → 로그인 확인 없이 열림</text></g>
+      <path d="M118 110 L208 140" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#security-5)"/>
+      <rect x="212" y="180" width="288" height="56" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="224" y="202">ExportProvider</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="224" y="224">exported="true" → 질의 가능</text></g>
+      <path d="M118 110 L208 208" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#security-5)"/>
+    </svg>
+  </figure>
     <div class="tip"><b>exported 기본값</b>인텐트 필터가 있는 컴포넌트는 최근 안드로이드 버전에서 <code>exported</code>를 명시해야 합니다. "일단 true"로 두지 말고, 외부에서 부를 필요가 있을 때만 켭니다. 그리고 <b>외부에서 부를 수 있는 화면은 입력을 신뢰하지 않습니다.</b> 참고로 API 28(Android 9) 이상을 대상으로 하는 앱은 평문 HTTP가 기본으로 막혀 있어, <code>true</code>는 일부러 켜는 예외입니다.</div>
 
     <h3 id="app_hacking-storage"><span class="num">8-3</span>저장소와 하드코딩 비밀</h3>
@@ -793,6 +1381,31 @@ classes.dex</pre>
 <pre class="code">$ grep -nHiE 'key|secret|password|token' Config.java</pre>
 <pre class="output">Config.java:3:    static final String ADMIN_KEY = "COMS-demo-key-0000";   // 하드코딩된 관리 키 (문제)</pre>
     <p>이런 키가 앱 안에 있다면, 서버는 앱을 믿고 관리 기능을 열어 주고 있는 것입니다. 해결은 <b>비밀을 앱에서 빼고 서버에서 사용자별 인증·인가로 처리</b>하는 것입니다. 앱에는 공개되어도 되는 값(서버 주소 등)만 둡니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 232" width="520" role="img" aria-label="하드코딩된 비밀의 수정 전과 후. 수정 전에는 앱 코드 안의 ADMIN_KEY 값을 누구나 jadx와 grep으로 읽고 서버는 앱을 믿고 관리 기능을 열어 주며, 수정 후에는 앱에 공개되어도 되는 API_BASE만 두고 서버가 사용자별 인증과 인가로 처리한다">
+      <defs><marker id="security-6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="130" y="20">수정 전</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="390" y="20">수정 후</text></g>
+      <rect x="8" y="32" width="244" height="74" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="20" y="56">앱(classes.dex)</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="80">ADMIN_KEY = "COMS-demo-key-0000"</text></g>
+      <path d="M130 106 L130 140" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#security-6)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="140" y="128">키만 보내면 관리 기능 열림</text></g>
+      <rect x="8" y="142" width="244" height="56" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="130" y="164">서버: 앱을 믿고</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="130" y="182">관리 기능을 열어 줌</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="130" y="220">→ 앱을 푼 누구나 키를 읽음</text></g>
+      <rect x="268" y="32" width="244" height="74" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="280" y="56">앱</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="280" y="80">API_BASE = "(서버 주소)"</text></g>
+      <path d="M390 106 L390 140" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-6)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="400" y="128">사용자 로그인 요청</text></g>
+      <rect x="268" y="142" width="244" height="56" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="390" y="164">서버: 사용자별 인증·인가</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="390" y="182">비밀은 서버에만</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="390" y="220">→ 공개돼도 되는 값만 앱에</text></g>
+    </svg>
+  </figure>
     <p>기기에 저장하는 값도 같은 눈으로 봅니다.</p>
     <div class="table-wrap"><table class="ref">
       <tr><th>저장 위치</th><th>특징</th><th>무엇을 넣을까</th></tr>
@@ -808,6 +1421,29 @@ classes.dex</pre>
   &lt;string name="session_token"&gt;f3a9c1d27b...&lt;/string&gt;   <span class="c">&lt;!-- 문제: 평문 토큰 --&gt;</span>
   &lt;string name="application_text"&gt;지원 동기: ...&lt;/string&gt; <span class="c">&lt;!-- 문제: 지원서 본문 --&gt;</span>
 &lt;/map&gt;</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 232" width="520" role="img" aria-label="앱 저장소 파일 예시. shared_prefs의 auth.xml에는 member_id m-0107, 평문 session_token, 지원서 본문 application_text가 들어 있어 토큰은 로그아웃 때 삭제하고 지원서 본문은 서버에만 두어야 한다">
+      
+      <rect x="8" y="8" width="504" height="138" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M8 32 L512 32" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+      <circle cx="22" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <circle cx="36" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <circle cx="50" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.6"><text x="260.0" y="25">shared_prefs/auth.xml</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="54">&lt;map&gt;</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="72">  &lt;string name="member_id"&gt;m-0107&lt;/string&gt;</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="90">  &lt;string name="session_token"&gt;f3a9c1d27b...&lt;/string&gt;</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="108">  &lt;string name="application_text"&gt;지원 동기: ...&lt;/string&gt;</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="126">&lt;/map&gt;</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="14" y="172">session_token</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="130" y="172">평문 토큰 → 로그아웃 때 삭제</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="14" y="198">application_text</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="150" y="198">지원서 본문 → 서버에만 두고 필요할 때 불러옴</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.7"><text x="14" y="222">member_id</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="100" y="222">내부 번호만 → 비교적 안전</text></g>
+    </svg>
+    <figcaption>예시 파일 내용 (그림, 합성 자료)</figcaption>
+  </figure>
     <div class="warn"><b>앱 종료·로그아웃 뒤 남는 데이터를 정리하세요</b>세션 토큰은 로그아웃 때 삭제하고, 지원서 본문 같은 큰 개인정보는 서버에만 두고 필요할 때 불러옵니다. 그리고 서버는 앱이 보낸 값을 믿지 않습니다(3장).</div>
 
     <h3 id="app_hacking-network"><span class="num">8-4</span>네트워크 보안 설정</h3>
@@ -822,6 +1458,30 @@ classes.dex</pre>
   &lt;base-config cleartextTrafficPermitted="false"/&gt;
 &lt;/network-security-config&gt;</pre>
     <p><code>cleartextTrafficPermitted="true"</code>면 같은 와이파이의 다른 사람이 로그인 요청·토큰을 읽을 수 있는 HTTP 통신이 가능합니다(10장). 또한 인증서 검증을 끄는 코드(모든 인증서를 신뢰), 개발용 도메인 예외를 배포에 남기는 일도 점검 대상입니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 252" width="520" role="img" aria-label="평문 HTTP 허용 여부의 차이. cleartextTrafficPermitted가 true면 앱의 로그인 요청과 토큰이 평문 HTTP로 가서 같은 와이파이의 다른 사람이 읽을 수 있고, false면 HTTPS만 허용되어 중간에서 암호문만 보인다">
+      <defs><marker id="security-7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="8" y="24">cleartextTrafficPermitted="true"</text></g>
+      <rect x="8" y="38" width="90" height="48" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="53" y="67">앱</text></g>
+      <path d="M98 62 L262 62" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#security-7)"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="180" y="54">HTTP (평문)</text></g>
+      <rect x="262" y="38" width="90" height="48" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="307" y="67">서버</text></g>
+      <rect x="150" y="100" width="210" height="26" rx="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.7"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="255" y="118">로그인 요청·토큰이 그대로 보임</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="8" y="148">cleartextTrafficPermitted="false"</text></g>
+      <rect x="8" y="162" width="90" height="48" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="53" y="191">앱</text></g>
+      <path d="M98 186 L262 186" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-7)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="180" y="178">HTTPS (암호화)</text></g>
+      <rect x="262" y="162" width="90" height="48" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="307" y="191">서버</text></g>
+      <rect x="150" y="224" width="210" height="26" rx="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.7"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="255" y="242">암호문만 보임</text></g>
+    </svg>
+    <figcaption>같은 와이파이의 다른 사람은 평문은 읽지만 암호문은 읽지 못합니다.</figcaption>
+  </figure>
     <div class="tip"><b>점검 흐름 요약</b>① Manifest의 권한·exported ② 코드·리소스의 하드코딩 값 ③ 저장소에 남는 값 ④ 네트워크 설정. 네 곳을 표로 만들고 "고치는 방법"을 한 줄씩 적으면 CTF 풀이도 보고서도 됩니다.</div>
     <p><b>직접 해보기</b> — 가상 앱 기능 두 개에 필요한 권한과 저장 항목을 적고, 앱을 종료한 뒤 남아야 할 데이터와 지울 데이터를 구분하세요.</p>
     <p><a href="/study/security/practice">이 장의 실습 문제 풀기</a></p>
@@ -873,6 +1533,36 @@ classes.dex</pre>
       <tr><td><code>$10</code></td><td>112</td><td>응답 크기(바이트)</td></tr>
       <tr><td><code>$12</code></td><td>"python-requests/2.31"</td><td>클라이언트 프로그램(User-Agent). 위조 가능</td></tr>
     </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 520 232" width="520" role="img" aria-label="nginx 접근 로그 한 줄의 awk 필드. 203.0.113.50 - - [14/Mar/2026:01:02:11 +0000] &quot;POST /login HTTP/1.1&quot; 401 112 &quot;-&quot; &quot;python-requests/2.31&quot;에서 $1은 클라이언트 IP, $4는 요청 시각으로 +0000은 UTC, $6과 $7은 메서드와 경로, $9는 응답 상태 코드 401, $10은 응답 크기 112바이트, $12는 위조할 수 있는 User-Agent이다">
+      
+      <rect x="8" y="14" width="62" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="39" y="34">$1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="82" y="34">203.0.113.50</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="278" y="34">클라이언트 IP</text></g>
+      <rect x="8" y="46" width="62" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="39" y="66">$4</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="82" y="66">[14/Mar/2026:01:02:11</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="278" y="66">요청 시각 (+0000 = UTC)</text></g>
+      <rect x="8" y="78" width="62" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="39" y="98">$6 $7</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="82" y="98">"POST /login</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="278" y="98">메서드와 경로</text></g>
+      <rect x="8" y="110" width="62" height="28" rx="5" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="39" y="130">$9</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="82" y="130">401</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="278" y="130">응답 상태 코드</text></g>
+      <rect x="8" y="142" width="62" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="39" y="162">$10</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="82" y="162">112</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="278" y="162">응답 크기(바이트)</text></g>
+      <rect x="8" y="174" width="62" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="39" y="194">$12</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="82" y="194">"python-requests/2.31"</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="278" y="194">User-Agent (위조 가능)</text></g>
+    </svg>
+    <figcaption>위 접근 로그 한 줄을 필드별로 나눈 그림</figcaption>
+  </figure>
     <p>SSH 서버의 인증 로그는 형식이 다릅니다. 시간대 표기가 없고 서버의 지역 시간(여기서는 KST)으로 찍혀 있습니다.</p>
 <pre class="output">Mar 14 10:02:11 lab sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2
 Mar 14 10:02:13 lab sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51124 ssh2
@@ -897,6 +1587,44 @@ Mar 14 10:05:44 lab sshd[2120]: Accepted publickey for mentor from 198.51.100.7 
    1 403
    1 400
    1 304</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 200" width="520" role="img" aria-label="접근 로그 집계 결과 막대 그림. IP별 요청 수는 203.0.113.50이 7건, 198.51.100.7과 192.0.2.44가 각 3건, 198.51.100.23이 1건이고, 상태 코드별 개수는 401이 5, 200이 5, 500과 403과 400과 304가 각 1이다. 401 다섯 건은 모두 203.0.113.50에서 나왔다">
+      
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="8" y="22">IP별 요청 수</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="284" y="22">상태 코드별 개수</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="8" y="50">203.0.113.50</text></g>
+      <rect x="118" y="36" width="112" height="20" rx="3" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="236" y="51">7</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="8" y="84">198.51.100.7</text></g>
+      <rect x="118" y="70" width="48" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="172" y="85">3</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="8" y="118">192.0.2.44</text></g>
+      <rect x="118" y="104" width="48" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="172" y="119">3</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="8" y="152">198.51.100.23</text></g>
+      <rect x="118" y="138" width="16" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="140" y="153">1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="284" y="50">401</text></g>
+      <rect x="326" y="36" width="150" height="18" rx="3" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="482" y="50">5</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="284" y="76">200</text></g>
+      <rect x="326" y="62" width="150" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="482" y="76">5</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="284" y="102">500</text></g>
+      <rect x="326" y="88" width="30" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="362" y="102">1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="284" y="128">403</text></g>
+      <rect x="326" y="114" width="30" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="362" y="128">1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="284" y="154">400</text></g>
+      <rect x="326" y="140" width="30" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="362" y="154">1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="284" y="180">304</text></g>
+      <rect x="326" y="166" width="30" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="362" y="180">1</text></g>
+    </svg>
+    <figcaption>sort | uniq -c | sort -nr 의 출력을 막대로 그린 것</figcaption>
+  </figure>
     <p>401이 5번입니다. 어느 주소에서 났는지 좁혀 봅니다.</p>
 <pre class="code">$ awk '$9==401 {print $1}' access.log | sort | uniq -c | sort -nr | head -3</pre>
 <pre class="output">   5 203.0.113.50</pre>
@@ -932,6 +1660,33 @@ t = datetime(<span class="num">2026</span>,<span class="num">3</span>,<span clas
       <tr><td>10:02:19</td><td>01:02:19</td><td>SSH</td><td>203.0.113.50 study 계정 Accepted password</td></tr>
       <tr><td>10:02:20</td><td>01:02:20</td><td>웹</td><td>203.0.113.50 /my-attendance 200</td></tr>
     </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 520 246" width="520" role="img" aria-label="웹 로그와 SSH 로그를 KST로 맞춘 타임라인. 웹 access.log의 UTC 01:02:11은 10:02:11 KST로 203.0.113.50의 로그인 401이 시작되고 같은 시각 SSH auth.log에도 존재하지 않는 계정 admin 실패가 있으며, 10:02:16에 웹 로그인 200, 10:02:19에 SSH에서 study 계정 비밀번호 로그인 성공, 10:02:20에 웹에서 my-attendance 200이 기록된다">
+      
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="8" y="22">웹 access.log (UTC 01:02:xx)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="8" y="238">SSH auth.log (KST 10:02:xx)</text></g>
+      <path d="M24 122 L500 122" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+      <circle cx="40" cy="122" r="5" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="44" y="146">10:02:11</text></g>
+      <circle cx="285" cy="122" r="5" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="285" y="146">10:02:16</text></g>
+      <circle cx="431" cy="122" r="5" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="431" y="146">10:02:19</text></g>
+      <circle cx="480" cy="122" r="5" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="500" y="146">10:02:20</text></g>
+      <path d="M40 112 L40 86" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="40" y="74">/login 401 시작</text></g>
+      <path d="M285 112 L285 86" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="285" y="74">/login 200</text></g>
+      <path d="M480 112 L480 100" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end"><text x="500" y="92">/my-attendance 200</text></g>
+      <path d="M40 156 L40 186" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="40" y="204">admin 실패</text></g>
+      <path d="M431 156 L431 186" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="431" y="204">study 성공</text></g>
+    </svg>
+    <figcaption>모두 203.0.113.50. UTC에 9시간을 더하면 두 로그가 같은 사건으로 이어집니다.</figcaption>
+  </figure>
     <div class="warn"><b>날짜가 바뀌는 경계에 주의</b>UTC 15:00~23:59는 KST로는 다음 날 00:00~08:59입니다. 시각만 바꾸고 날짜를 안 바꾸면 하루가 어긋납니다. 또 학교·동아리 서버가 서머타임이 있는 지역(해외 클라우드)에 있다면 오프셋이 달라질 수 있어 <code>+0000</code> 같은 표기를 반드시 확인하세요.</div>
 
     <h3 id="log_analysis-brute"><span class="num">9-4</span>무차별 대입 뒤 성공 패턴</h3>
@@ -950,6 +1705,29 @@ t = datetime(<span class="num">2026</span>,<span class="num">3</span>,<span clas
 14/Mar/2026:01:02:14 401
 14/Mar/2026:01:02:15 401
 14/Mar/2026:01:02:16 200</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 196" width="520" role="img" aria-label="로그인 시도만 뽑은 출력. 14/Mar/2026 01:02:11부터 01:02:15까지 5초 동안 401이 다섯 번 이어지고 01:02:16에 200으로 성공한다">
+      
+      <rect x="8" y="8" width="300" height="180" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M8 32 L308 32" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+      <circle cx="22" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <circle cx="36" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <circle cx="50" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.6"><text x="158.0" y="25">POST /login 시도 (시각, 상태)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="54">14/Mar/2026:01:02:11 401</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="76">14/Mar/2026:01:02:12 401</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="98">14/Mar/2026:01:02:13 401</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="120">14/Mar/2026:01:02:14 401</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="142">14/Mar/2026:01:02:15 401</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="164">14/Mar/2026:01:02:16 200</text></g>
+      <path d="M316 58 H324 V158 H316" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="334" y="100">5초 동안</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="334" y="118">5번 실패</text></g>
+      <path d="M316 170 H324" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="334" y="164">→ 6번째에 성공</text></g>
+    </svg>
+    <figcaption>예시 출력 (그림). 5초 동안 5번 실패한 뒤 6번째에 성공한 모양입니다.</figcaption>
+  </figure>
     <p>5초 동안 5번 실패하고 6번째에 성공했으며, 4초 뒤 <code>/my-attendance</code>를 열었습니다. SSH 로그에서도 같은 IP를 세어 봅니다.</p>
 <pre class="code">$ grep 'Failed password' auth.log | grep -oE 'from [0-9.]+' | sort | uniq -c
 $ grep 'Accepted' auth.log</pre>
@@ -980,6 +1758,35 @@ Mar 14 10:05:44 lab sshd[2120]: Accepted publickey for mentor from 198.51.100.7 
 09:01 TLS 연결 성공
 09:02 HTTP 503
 판정: 이름 조회와 TLS는 성공, 서비스 응답은 실패</code></pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 176" width="520" role="img" aria-label="웹 페이지가 열리는 네 단계와 가상 모니터링 기록. 09:00 DNS 이름 조회는 192.0.2.10으로 성공, TCP 연결은 기록에 없음, 09:01 TLS 연결 성공, 09:02 HTTP 503으로 서비스 응답이 실패했으므로 이름 조회와 TLS는 성공하고 서비스 응답만 실패한 것이다">
+      <defs><marker id="security-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="6" y="14" width="112" height="78" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="62" y="36">DNS</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="62" y="56">이름 조회</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="62" y="78">성공</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.7"><text x="62" y="112">09:00</text></g>
+      <path d="M118 53 L136 53" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-1)"/>
+      <rect x="136" y="14" width="112" height="78" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="192" y="36">TCP</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="192" y="56">연결</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.6"><text x="192" y="78">기록에 없음</text></g>
+      <path d="M248 53 L266 53" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-1)"/>
+      <rect x="266" y="14" width="112" height="78" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="322" y="36">TLS</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="322" y="56">암호화 협상</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="322" y="78">성공</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.7"><text x="322" y="112">09:01</text></g>
+      <path d="M378 53 L396 53" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-1)"/>
+      <rect x="396" y="14" width="112" height="78" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="452" y="36">HTTP</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="452" y="56">요청·응답</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="452" y="78">503 실패</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.7"><text x="452" y="112">09:02</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="260" y="142">판정: 이름 조회와 TLS는 성공, 서비스 응답은 실패</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="260" y="164">→ 서버 앱·백엔드를 점검 (DNS 문제로 적지 않기)</text></g>
+    </svg>
+  </figure>
     <p><b>풀이 확인</b> — HTTP 503을 DNS 실패라고 적으면 복구 담당이 엉뚱한 단계를 점검합니다. 같은 요청의 시간·호스트·상태를 묶어 설명합니다.</p>
     <p>웹 페이지 하나가 열리기까지는 <b>이름 조회(DNS) → 연결(TCP) → 암호화 협상(TLS) → 요청·응답(HTTP)</b>이 순서대로 일어납니다. 어느 단계에서 멈췄는지 알면 원인이 절반은 좁혀집니다. 이 장의 패킷 기록은 모두 <b>합성한 텍스트</b>이고, 실제 캡처는 내 실습 환경이나 CTF가 준 파일에서만 합니다.</p>
 
@@ -988,6 +1795,29 @@ Mar 14 10:05:44 lab sshd[2120]: Accepted publickey for mentor from 198.51.100.7 
 <pre class="output">클라이언트 192.0.2.10 → 서버 198.51.100.20:443   SYN       "연결하고 싶어요"
 서버 198.51.100.20:443 → 클라이언트           SYN+ACK   "좋아요, 저도 준비됐어요"
 클라이언트 → 서버                              ACK       "확인했어요" → 연결 성립</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 252" width="520" role="img" aria-label="TCP 3-way handshake. 클라이언트 192.0.2.10 포트 51514가 서버 198.51.100.20 포트 443으로 SYN seq 1000을 보내고, 서버가 SYN+ACK seq 2000 ack 1001로 답하며, 클라이언트가 ACK ack 2001로 확인하면 연결이 성립한다">
+      <defs><marker id="security-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="8" y="6" width="160" height="42" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="88" y="24">클라이언트</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="88" y="41">192.0.2.10:51514</text></g>
+      <rect x="352" y="6" width="160" height="42" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="432" y="24">서버</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="432" y="41">198.51.100.20:443</text></g>
+      <path d="M88 48 L88 244" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.4"/>
+      <path d="M432 48 L432 244" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.4"/>
+      <path d="M92 98 L428 98" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-2)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="260" y="80">SYN  seq 1000</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="260" y="118">"연결하고 싶어요"</text></g>
+      <path d="M428 160 L92 160" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-2)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="260" y="142">SYN+ACK  seq 2000, ack 1001</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="260" y="180">"좋아요, 저도 준비됐어요"</text></g>
+      <path d="M92 218 L428 218" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#security-2)"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="260" y="204">ACK  ack 2001</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="260" y="238">"확인했어요" → 연결 성립</text></g>
+    </svg>
+    <figcaption>합성 tcpdump 기록(10-2)의 값을 그린 것</figcaption>
+  </figure>
     <p>tcpdump는 이 플래그를 <code>[S]</code>(SYN), <code>[S.]</code>(SYN+ACK), <code>[.]</code>(ACK), <code>[R]</code>/<code>[R.]</code>(RST, 연결 거부·중단), <code>[F.]</code>(FIN+ACK, 정상 종료), <code>[P.]</code>(PSH+ACK, 데이터 전달)로 표시합니다. 점(<code>.</code>)은 ACK가 함께 켜졌다는 뜻입니다.</p>
     <div class="table-wrap"><table class="ref">
       <tr><th>플래그 표시</th><th>의미</th><th>기록에서 읽을 점</th></tr>
@@ -1075,6 +1905,41 @@ $ grep 'Flags \[S\],' scan.txt | grep '192.0.2.44' | awk '{print $5}' | sed 's/:
 <pre class="code">$ grep 'Flags \[S\.\]' scan.txt | awk '{print $3}' | sed 's/.*\.//' | sort -n | tr '\n' ' '</pre>
 <pre class="output">22 80 443</pre>
     <p>열린 포트는 22(SSH), 80(HTTP), 443(HTTPS)입니다. 이 서버에서 <b>꼭 열려 있어야 하는 포트인지</b> 점검하고, 불필요한 것은 방화벽에서 닫습니다. 22번은 키 인증으로만 허용하고 접속 시도 횟수를 제한하는 것이 좋습니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 262" width="520" role="img" aria-label="포트 스캔 흔적. 192.0.2.44가 1초도 안 되는 사이 서버 192.0.2.10의 21, 22, 23, 80, 443번 다섯 포트에 SYN을 보냈고, 21과 23은 R 점 응답으로 닫혀 있고 22 SSH, 80 HTTP, 443 HTTPS는 S 점 응답으로 열려 있다. 198.51.100.7은 443 하나로 정상 접속했다">
+      
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="8" y="20">192.0.2.44 → 서버 192.0.2.10  (1초도 안 되는 사이)</text></g>
+      <rect x="8" y="34" width="504" height="28" rx="6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.7"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="53">SYN → 21</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="130" y="53">FTP</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="270" y="53">[R.]</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="340" y="53">닫힘</text></g>
+      <rect x="8" y="68" width="504" height="28" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="87">SYN → 22</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="130" y="87">SSH</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="270" y="87">[S.]</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-weight="700"><text x="340" y="87">열림</text></g>
+      <rect x="8" y="102" width="504" height="28" rx="6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.7"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="121">SYN → 23</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="130" y="121">Telnet</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="270" y="121">[R.]</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="340" y="121">닫힘</text></g>
+      <rect x="8" y="136" width="504" height="28" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="155">SYN → 80</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="130" y="155">HTTP</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="270" y="155">[S.]</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-weight="700"><text x="340" y="155">열림</text></g>
+      <rect x="8" y="170" width="504" height="28" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="189">SYN → 443</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="130" y="189">HTTPS</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="270" y="189">[S.]</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-weight="700"><text x="340" y="189">열림</text></g>
+      <path d="M8 216 L512 216" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="8" y="242">198.51.100.7 → 443 하나로 접속</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end"><text x="504" y="242">정상 접속</text></g>
+    </svg>
+    <figcaption>한 곳에서 여러 포트로 퍼지는 패턴이 스캔의 전형입니다.</figcaption>
+  </figure>
     <div class="warn"><b>스캔은 허가받은 곳에만</b>포트 스캔은 상대 서버에 요청을 보내는 행위입니다. 허가 없이 다른 사람의 서버를 스캔하면 점검이 아니라 침입 시도로 취급될 수 있습니다. 내 VM, 허가된 연습 서버에서만 실행하고, 이 강의는 <b>기록을 읽고 방어하는 법</b>까지만 다룹니다.</div>
     <p><b>직접 해보기</b> — DNS는 성공하지만 TLS 연결이 실패한 가상 기록과 TLS까지 성공했으나 앱이 오류를 보낸 기록을 각각 분류하세요.</p>
     <p><a href="/study/security/practice">이 장의 실습 문제 풀기</a></p>
@@ -1098,6 +1963,27 @@ $ grep 'Flags \[S\],' scan.txt | grep '192.0.2.44' | awk '{print $5}' | sed 's/:
 파일 B A의 같은 바이트 복사 SHA-256 앞 12자리: 929e2955e460
 파일 C "가상 실습 기록!\n" SHA-256 앞 12자리: 6a02879b95ea
 판정: A와 B의 요약값이 일치, C는 다시 확인</code></pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 176" width="520" role="img" aria-label="파일 A, B, C의 SHA-256 앞 12자리 비교. 파일 A 가상 실습 기록은 929e2955e460, 파일 B는 A의 같은 바이트를 복사한 것으로 929e2955e460이라 일치하고, 파일 C는 느낌표가 붙어 6a02879b95ea로 달라 다시 확인해야 한다">
+      
+      <rect x="8" y="14" width="150" height="92" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="83" y="36">파일 A</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="83" y="58">"가상 실습 기록\n"</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="83" y="92">929e2955e460</text></g>
+      <rect x="185" y="14" width="150" height="92" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="260" y="36">파일 B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="260" y="58">A의 복사본</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="260" y="92">929e2955e460</text></g>
+      <rect x="362" y="14" width="150" height="92" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="437" y="36">파일 C</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="437" y="58">"가상 실습 기록!\n"</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="437" y="92">6a02879b95ea</text></g>
+      <g fill="currentColor" stroke="none" font-size="22" text-anchor="middle" font-weight="700"><text x="167" y="66">=</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="22" text-anchor="middle" font-weight="700"><text x="344" y="66">≠</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="260" y="140">A와 B의 요약값이 일치, C는 다시 확인</text></g>
+    </svg>
+    <figcaption>해시는 "같은 바이트인가"만 알려 줍니다. 누가 언제 바꿨는지는 알 수 없습니다.</figcaption>
+  </figure>
     <p><b>풀이 확인</b> — 같은 이름의 파일이라도 내용이 같다는 근거가 되지 않습니다. 해시만으로 누가 언제 변경했는지도 결론낼 수 없으므로 보관 기록과 같이 봅니다.</p>
     <p>디지털 포렌식은 <b>"무슨 일이 있었는지"를 증거로 남기고 설명하는 일</b>입니다. 증거는 한 번 바뀌면 되돌릴 수 없으므로 <b>원본을 건드리지 않고, 수집 과정을 기록하고, 사본으로 분석</b>하는 것이 기본입니다. 이 장의 파일은 모두 직접 만든 합성 파일입니다.</p>
 
@@ -1141,6 +2027,34 @@ shasum: WARNING: 1 computed checksum did NOT match</pre>
       <tr><td>2026-03-14 11:05</td><td>민준</td><td>사본 분석, 원본 미접촉</td><td>access.copy.log</td></tr>
       <tr><td>2026-03-14 11:30</td><td>서연</td><td>원본 보관함에 봉인</td><td>access.log / 14366b704562…</td></tr>
     </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 520 246" width="520" role="img" aria-label="증거 보관 연속성 기록. 10:20 서연이 서버에서 로그를 복사해 수집하고 10:22 해시를 계산해 기록하며, 10:40 민준이 분석용 사본을 만들어 해시 일치를 확인하고, 11:05 민준이 사본만 분석하고 원본은 만지지 않으며, 11:30 서연이 원본을 보관함에 봉인한다">
+      <defs><marker id="security-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="290" y="18">원본</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="290" y="36">access.log</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="400" y="18">사본</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="400" y="36">access.copy.log</text></g>
+      <path d="M290 46 L290 236" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.4"/>
+      <path d="M400 46 L400 236" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.4"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="8" y="73">10:20</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="58" y="73">서연 · 서버에서 로그 복사(수집)</text></g>
+      <circle cx="290" cy="68" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="8" y="111">10:22</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="58" y="111">서연 · 해시 계산·기록</text></g>
+      <circle cx="290" cy="106" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="8" y="149">10:40</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="58" y="149">민준 · 분석용 사본 생성 (해시 일치)</text></g>
+      <circle cx="400" cy="144" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M296 144 L394 144" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-3)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="8" y="187">11:05</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="58" y="187">민준 · 사본 분석, 원본 미접촉</text></g>
+      <circle cx="400" cy="182" r="6" fill="currentColor" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="8" y="225">11:30</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="58" y="225">서연 · 원본 보관함에 봉인</text></g>
+      <circle cx="290" cy="220" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+    </svg>
+    <figcaption>2026-03-14 KST. 원본 해시 14366b704562…가 사본과 일치합니다.</figcaption>
+  </figure>
     <ol>
       <li><b>보존</b>: 원본은 읽기 전용으로 보관하고 작업은 사본에서 합니다.</li>
       <li><b>해시</b>: 수집 직후 원본과 사본의 해시를 계산해 기록하고 일치를 확인합니다.</li>
@@ -1174,6 +2088,52 @@ $ file evidence_note.txt</pre>
 <pre class="output">00000000: 8950 4e47 0d0a 1a0a 0000 000d 4948 4452  .PNG........IHDR
 00000010: 0000 0001 0000 0001 0806 0000 001f 15c4  ................
 evidence_note.txt: PNG image data, 1 x 1, 8-bit/color RGBA, non-interlaced</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 222" width="520" role="img" aria-label="xxd로 본 evidence_note.txt의 첫 16바이트. 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52이고 ASCII로는 점 P N G 점들 I H D R이며, 첫 바이트 89 50 4e 47이 PNG 시그니처라 이름은 txt지만 실제로는 PNG 파일이다">
+      
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="8" y="20">evidence_note.txt</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.7"><text x="8" y="60">00000000:</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="105" y="60">89</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="105" y="92">.</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="131" y="60">50</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="131" y="92">P</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="157" y="60">4e</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="157" y="92">N</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="183" y="60">47</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="183" y="92">G</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="209" y="60">0d</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="209" y="92">.</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="235" y="60">0a</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="235" y="92">.</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="261" y="60">1a</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="261" y="92">.</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="287" y="60">0a</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="287" y="92">.</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="313" y="60">00</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="313" y="92">.</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="339" y="60">00</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="339" y="92">.</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="365" y="60">00</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="365" y="92">.</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="391" y="60">0d</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="391" y="92">.</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="417" y="60">49</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="417" y="92">I</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="443" y="60">48</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="443" y="92">H</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="469" y="60">44</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="469" y="92">D</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="495" y="60">52</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="495" y="92">R</text></g>
+      <rect x="90" y="42" width="108" height="66" rx="6" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="8" y="92">ASCII</text></g>
+      <path d="M144 108 L144 130" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="144" y="146">시그니처 89 50 4E 47 → PNG</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="260" y="180">이름은 .txt 이지만 실제로는 PNG 이미지</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="260" y="204">file: PNG image data, 1 x 1, 8-bit/color RGBA, non-interlaced</text></g>
+    </svg>
+    <figcaption>확장자는 이름일 뿐, 맨 앞 바이트(시그니처)가 실제 형식을 알려 줍니다.</figcaption>
+  </figure>
     <p>이름은 텍스트(<code>.txt</code>)인데 첫 바이트가 <code>89 50 4E 47</code>이므로 <b>실제로는 PNG</b>입니다. 다른 파일들도 비교해 봅니다.</p>
 <pre class="code">$ xxd real.zip | head -1 ; file real.zip
 $ xxd r.pdf ; file r.pdf
@@ -1219,6 +2179,47 @@ note.txt: ASCII text</pre>
       <tr><td>MAC(HMAC)</td><td>무결성 + 키를 아는 쪽이 만들었는지</td><td>공유 비밀키</td><td>불가</td><td>HMAC-SHA256</td></tr>
       <tr><td>전자서명</td><td>작성자 확인 + 무결성</td><td>개인키로 서명, 공개키로 검증</td><td>검증만 가능</td><td>RSA·ECDSA·Ed25519 서명</td></tr>
     </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 520 246" width="520" role="img" aria-label="인코딩, 암호화, 해시, 서명의 차이. 인코딩은 키 없이 누구나 원문과 변환 결과를 서로 되돌릴 수 있고, 암호화는 키가 있으면 되돌릴 수 있으며, 해시는 일방향이라 되돌릴 수 없고, 서명은 개인키로 서명하고 공개키로 검증한다">
+      <defs><marker id="security-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="8" y="43">인코딩</text></g>
+      <rect x="92" y="22" width="66" height="38" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="125" y="46">원문</text></g>
+      <rect x="264" y="22" width="82" height="38" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="305" y="46">변환 결과</text></g>
+      <path d="M160 34 L262 34" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-4)"/>
+      <path d="M262 50 L160 50" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-4)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="358" y="38">키 없음</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="358" y="56">누구나 되돌림</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="8" y="101">암호화</text></g>
+      <rect x="92" y="80" width="66" height="38" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="125" y="104">평문</text></g>
+      <rect x="264" y="80" width="82" height="38" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="305" y="104">암호문</text></g>
+      <path d="M160 92 L262 92" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-4)"/>
+      <path d="M262 108 L160 108" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-4)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="211" y="88">키</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="358" y="96">키가 있으면</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="358" y="114">되돌릴 수 있음</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="8" y="159">해시</text></g>
+      <rect x="92" y="138" width="66" height="38" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="125" y="162">원문</text></g>
+      <rect x="264" y="138" width="82" height="38" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="305" y="162">지문</text></g>
+      <path d="M160 157 L262 157" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-4)"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="358" y="154">되돌릴 수 없음</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="358" y="172">(일방향)</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="8" y="217">서명</text></g>
+      <rect x="92" y="196" width="66" height="38" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="125" y="220">파일</text></g>
+      <rect x="264" y="196" width="82" height="38" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="305" y="220">서명</text></g>
+      <path d="M160 215 L262 215" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-4)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="211" y="207">개인키로 서명</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="358" y="212">공개키로 검증</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="358" y="230">(작성자·무결성)</text></g>
+    </svg>
+  </figure>
     <p>먼저 <b>Base64가 암호화가 아님</b>을 확인합니다. Base64는 이진 데이터를 글자로 바꾸는 방식이고, 디코드에 키가 필요 없습니다.</p>
 <pre class="code"><span class="k">import</span> base64
 s = <span class="s">"COMS{base64_is_not_crypto}"</span>
@@ -1265,6 +2266,28 @@ ct = <span class="p">bytes</span>(b ^ key <span class="k">for</span> b <span cla
       <tr><td>쓰임</td><td>데이터 본문 암호화</td><td>키 교환, 전자서명</td></tr>
     </table></div>
     <p>실제 HTTPS는 둘을 섞습니다. 처음에 비대칭 방식으로 비밀키를 안전하게 합의하고, 이후 본문은 빠른 대칭 암호로 보냅니다. <b>서명</b>은 반대로 개인키로 만들고 공개키로 검증하므로, 공식 배포 파일의 진위를 확인하는 데 쓰입니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 236" width="520" role="img" aria-label="HTTPS가 두 방식을 섞는 순서. 처음에는 느린 비대칭 방식으로 비밀키를 안전하게 합의하고, 이후 본문은 같은 비밀키를 쓰는 빠른 대칭 암호로 주고받는다">
+      <defs><marker id="security-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="8" y="6" width="110" height="38" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="63" y="30">브라우저</text></g>
+      <rect x="402" y="6" width="110" height="38" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="457" y="30">서버</text></g>
+      <path d="M63 44 L63 228" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.4"/>
+      <path d="M457 44 L457 228" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.4"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="260" y="70">① 처음: 비대칭 방식 (느림)</text></g>
+      <path d="M68 92 L452 92" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-5)"/>
+      <path d="M452 112 L68 112" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-5)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="260" y="86">공개키 · 인증서 확인</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="260" y="132">→ 비밀키를 안전하게 합의</text></g>
+      <path d="M8 148 L512 148" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.4"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="260" y="172">② 이후: 대칭 암호 (빠름)</text></g>
+      <path d="M68 192 L452 192" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#security-5)"/>
+      <path d="M452 212 L68 212" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#security-5)"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="260" y="186">같은 비밀키로 본문 암호화</text></g>
+    </svg>
+    <figcaption>비대칭은 키 교환에, 대칭은 본문 암호화에 씁니다.</figcaption>
+  </figure>
     <div class="note"><b>서명 검증이 해시 비교보다 강한 이유</b>배포 사이트 한 곳에서 파일과 해시를 같이 바꿔 버리면 해시 비교는 속습니다. 서명은 공개키로 검증하므로 개인키를 가진 배포자만 만들 수 있습니다.</div>
 
     <h3 id="crypto_basics-hash"><span class="num">12-3</span>해시 충돌 · 레인보 테이블 · 솔트</h3>
@@ -1298,6 +2321,106 @@ Hello COMS
 1 JGNNQ
 2 IFMMP
 3 HELLO</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 226" width="520" role="img" aria-label="시저 암호. 알파벳을 3칸 밀면 Hello COMS는 Khoor FRPV가 되고, 키를 모를 때는 KHOOR를 0칸에서 3칸까지 되돌려 보면 KHOOR, JGNNQ, IFMMP, HELLO가 나와 3칸 되돌린 HELLO가 정답이다">
+      
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="8" y="18">Hello COMS 를 3칸 밀면 Khoor FRPV</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="8" y="42">평문</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="8" y="82">+3칸</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="23" y="62">A</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="23" y="104">D</text></g>
+      <path d="M23 68 L23 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="42" y="62">B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="42" y="104">E</text></g>
+      <path d="M42 68 L42 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="61" y="62">C</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="61" y="104">F</text></g>
+      <path d="M61 68 L61 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="80" y="62">D</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="80" y="104">G</text></g>
+      <path d="M80 68 L80 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="99" y="62">E</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="99" y="104">H</text></g>
+      <path d="M99 68 L99 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="118" y="62">F</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="118" y="104">I</text></g>
+      <path d="M118 68 L118 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="137" y="62">G</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="137" y="104">J</text></g>
+      <path d="M137 68 L137 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="156" y="62">H</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="156" y="104">K</text></g>
+      <path d="M156 68 L156 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="175" y="62">I</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="175" y="104">L</text></g>
+      <path d="M175 68 L175 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="194" y="62">J</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="194" y="104">M</text></g>
+      <path d="M194 68 L194 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="213" y="62">K</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="213" y="104">N</text></g>
+      <path d="M213 68 L213 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="232" y="62">L</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="232" y="104">O</text></g>
+      <path d="M232 68 L232 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="251" y="62">M</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="251" y="104">P</text></g>
+      <path d="M251 68 L251 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="270" y="62">N</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="270" y="104">Q</text></g>
+      <path d="M270 68 L270 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="289" y="62">O</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="289" y="104">R</text></g>
+      <path d="M289 68 L289 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="308" y="62">P</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="308" y="104">S</text></g>
+      <path d="M308 68 L308 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="327" y="62">Q</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="327" y="104">T</text></g>
+      <path d="M327 68 L327 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="346" y="62">R</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="346" y="104">U</text></g>
+      <path d="M346 68 L346 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="365" y="62">S</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="365" y="104">V</text></g>
+      <path d="M365 68 L365 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="384" y="62">T</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="384" y="104">W</text></g>
+      <path d="M384 68 L384 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="403" y="62">U</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="403" y="104">X</text></g>
+      <path d="M403 68 L403 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="422" y="62">V</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="422" y="104">Y</text></g>
+      <path d="M422 68 L422 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="441" y="62">W</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="441" y="104">Z</text></g>
+      <path d="M441 68 L441 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="460" y="62">X</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="460" y="104">A</text></g>
+      <path d="M460 68 L460 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="479" y="62">Y</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="479" y="104">B</text></g>
+      <path d="M479 68 L479 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="498" y="62">Z</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="498" y="104">C</text></g>
+      <path d="M498 68 L498 90" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.25"/>
+      <rect x="8" y="124" width="120" height="48" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="68" y="142">n = 0</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="68" y="162">KHOOR</text></g>
+      <rect x="137" y="124" width="120" height="48" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="197" y="142">n = 1</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="197" y="162">JGNNQ</text></g>
+      <rect x="266" y="124" width="120" height="48" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="326" y="142">n = 2</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="326" y="162">IFMMP</text></g>
+      <rect x="395" y="124" width="120" height="48" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="455" y="142">n = 3</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="455" y="162">HELLO</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="260" y="204">KHOOR를 n칸 되돌려 보기 → 의미 있는 단어가 정답 (키 = 3)</text></g>
+    </svg>
+    <figcaption>26가지를 모두 시도해 의미 있는 단어가 나오는 줄을 찾습니다.</figcaption>
+  </figure>
     <p>KHOOR를 3칸 되돌리자 HELLO가 나왔습니다. 파일에서 의미 있는 단어가 나오는 줄이 정답입니다. ROT13은 13칸 시저로, 한 번 더 적용하면 원래대로 돌아옵니다(알파벳이 26자라서).</p>
 <pre class="code"><span class="k">import</span> codecs
 <span class="p">print</span>(codecs.encode(<span class="s">"COMS"</span>, <span class="s">"rot13"</span>))</pre>
@@ -1361,6 +2484,45 @@ ed 95 9c ea b8 80 c7 d1 b1 db
 2 6
 65 C [67, 79, 77, 83]</pre>
     <p>둘째 줄을 보세요. 같은 "한글"이 UTF-8에서는 6바이트(<code>ed 95 9c ea b8 80</code>), 오래된 한글 인코딩 EUC-KR에서는 4바이트(<code>c7d1 b1db</code>)입니다. 인코딩을 <b>틀리게 짐작해서 읽으면 글자가 깨집니다</b>(모지바케).</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 232" width="520" role="img" aria-label="한글이 인코딩에 따라 다른 바이트가 되는 그림. 한글 두 글자는 UTF-8에서 ed 95 9c와 ea b8 80의 6바이트, EUC-KR에서 c7 d1과 b1 db의 4바이트이며, 인코딩을 틀리게 짐작해 읽으면 글자가 깨진다">
+      
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="8" y="72">UTF-8</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="159.0" y="46">한</text></g>
+      <rect x="104" y="54" width="36" height="32" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="122" y="75">ed</text></g>
+      <rect x="142" y="54" width="36" height="32" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="160" y="75">95</text></g>
+      <rect x="180" y="54" width="36" height="32" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="198" y="75">9c</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="279.0" y="46">글</text></g>
+      <rect x="224" y="54" width="36" height="32" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="242" y="75">ea</text></g>
+      <rect x="262" y="54" width="36" height="32" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="280" y="75">b8</text></g>
+      <rect x="300" y="54" width="36" height="32" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="318" y="75">80</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="400" y="75">6바이트</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="8" y="138">EUC-KR</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="140.0" y="112">한</text></g>
+      <rect x="104" y="120" width="36" height="32" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="122" y="141">c7</text></g>
+      <rect x="142" y="120" width="36" height="32" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="160" y="141">d1</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="222.0" y="112">글</text></g>
+      <rect x="186" y="120" width="36" height="32" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="204" y="141">b1</text></g>
+      <rect x="224" y="120" width="36" height="32" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="242" y="141">db</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="400" y="141">4바이트</text></g>
+      <path d="M8 178 L512 178" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="8" y="200">EUC-KR 바이트를 UTF-8로 읽으면</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="300" y="200">�ѱ�</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="8" y="222">UTF-8 바이트를 EUC-KR로 읽으면</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="300" y="222">���湲�</text></g>
+    </svg>
+    <figcaption>같은 글자도 인코딩이 다르면 바이트가 다릅니다.</figcaption>
+  </figure>
 <pre class="code"><span class="p">print</span>(<span class="s">"한글"</span>.encode(<span class="s">"euc-kr"</span>).decode(<span class="s">"utf-8"</span>, errors=<span class="s">"replace"</span>))
 <span class="p">print</span>(<span class="s">"한글"</span>.encode(<span class="s">"utf-8"</span>).decode(<span class="s">"euc-kr"</span>, errors=<span class="s">"replace"</span>))</pre>
 <pre class="output">�ѱ�
@@ -1396,6 +2558,43 @@ code = <span class="s">"-.-. --- -- ..."</span>
 <span class="p">print</span>(<span class="s">""</span>.join(mm[x] <span class="k">for</span> x <span class="k">in</span> code.split()))</pre>
 <pre class="output">['-.-.', '---', '--', '...']
 COMS</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 256" width="520" role="img" aria-label="URL 인코딩과 모스 부호 풀이. 한글 동은 UTF-8로 EB 8F 99 세 바이트라 %EB%8F%99가 되고 공백은 %20, 작은따옴표는 %27이다. 모스 부호 점선 점선, 선 선 선, 선 선, 점 점 점은 표 대조로 C, O, M, S가 되어 COMS를 이룬다">
+      <defs><marker id="security-6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="8" y="20">URL(퍼센트) 인코딩</text></g>
+      <rect x="8" y="30" width="56" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="16" text-anchor="middle" font-weight="700"><text x="36" y="59">동</text></g>
+      <path d="M64 52 L108 52" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-6)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="86" y="44">UTF-8</text></g>
+      <rect x="108" y="30" width="120" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="168" y="50">EB 8F 99</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="168" y="66">3바이트</text></g>
+      <path d="M228 52 L272 52" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-6)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="250" y="44">% 붙임</text></g>
+      <rect x="272" y="30" width="140" height="44" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="342" y="58">%EB%8F%99</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85"><text x="8" y="98">공백 → %20      작은따옴표 → %27</text></g>
+      <path d="M8 116 L512 116" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="8" y="138">모스 부호 (문자 사이는 공백)</text></g>
+      <rect x="8" y="150" width="112" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="64" y="174">-.-.</text></g>
+      <path d="M64 186 L64 204" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-6)"/>
+      <g fill="currentColor" stroke="none" font-size="18" text-anchor="middle" font-weight="700"><text x="64" y="228">C</text></g>
+      <rect x="136" y="150" width="112" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="192" y="174">---</text></g>
+      <path d="M192 186 L192 204" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-6)"/>
+      <g fill="currentColor" stroke="none" font-size="18" text-anchor="middle" font-weight="700"><text x="192" y="228">O</text></g>
+      <rect x="264" y="150" width="112" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="320" y="174">--</text></g>
+      <path d="M320 186 L320 204" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-6)"/>
+      <g fill="currentColor" stroke="none" font-size="18" text-anchor="middle" font-weight="700"><text x="320" y="228">M</text></g>
+      <rect x="392" y="150" width="112" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="448" y="174">...</text></g>
+      <path d="M448 186 L448 204" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-6)"/>
+      <g fill="currentColor" stroke="none" font-size="18" text-anchor="middle" font-weight="700"><text x="448" y="228">S</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="end" font-weight="700"><text x="500" y="228">→ COMS</text></g>
+    </svg>
+  </figure>
     <div class="table-wrap"><table class="ref">
       <tr><th>생김새</th><th>의심할 인코딩</th><th>시도할 도구</th></tr>
       <tr><td><code>%EB%8F%99</code></td><td>URL(퍼센트) 인코딩</td><td><code>urllib.parse.unquote</code></td></tr>
@@ -1443,6 +2642,39 @@ B = {<span class="p">int</span>(r[<span class="s">'id'</span>]): r[<span class="
 99 (없음) 미정
 False True</pre>
     <p>7번은 연결되고, 99번은 표 A에 없어 <b>연결할 수 없는 행</b>으로 남습니다. "없음"을 억지로 채우지 않고 따로 표시하는 것이 정확한 처리입니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 226" width="520" role="img" aria-label="표 정규화로 두 가상 표를 합치는 그림. 표 A의 id 07 세미나와 12 스터디, 표 B의 7 완료, 12 진행, 99 미정에서 id를 숫자로 바꿔 07과 7을 같은 활동으로 연결해 7 세미나 완료, 12 스터디 진행이 되고, 표 A에 없는 99는 없음으로 따로 표시한다">
+      <defs><marker id="security-7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="73.0" y="22">표 A</text></g>
+      <rect x="8" y="36" width="130" height="30" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="18" y="56">07 세미나</text></g>
+      <rect x="8" y="74" width="130" height="30" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="18" y="94">12 스터디</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="261.0" y="22">표 B</text></g>
+      <rect x="196" y="36" width="130" height="30" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="206" y="56">7  완료</text></g>
+      <rect x="196" y="74" width="130" height="30" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="206" y="94">12 진행</text></g>
+      <rect x="196" y="112" width="130" height="30" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="206" y="132">99 미정</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="402" y="22">합친 결과</text></g>
+      <rect x="382" y="36" width="130" height="30" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="392" y="56">7 세미나 완료</text></g>
+      <path d="M326 51 L380 51" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-7)"/>
+      <rect x="382" y="74" width="130" height="30" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="392" y="94">12 스터디 진행</text></g>
+      <path d="M326 89 L380 89" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-7)"/>
+      <rect x="382" y="112" width="130" height="30" rx="5" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="392" y="132">99 (없음) 미정</text></g>
+      <path d="M326 127 L380 127" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.5" marker-end="url(#security-7)"/>
+      <path d="M138 51 L194 51" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#security-7)"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="166" y="45">int()</text></g>
+      <path d="M138 89 L194 89" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#security-7)"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="260" y="186">"07" == "7"   → False</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="260" y="208">int("07") == int("7") → True</text></g>
+    </svg>
+    <figcaption>"07"은 문자열로는 "7"과 다르지만 숫자로는 같습니다.</figcaption>
+  </figure>
     <div class="warn"><b>정규화는 문제가 지정한 규칙대로</b>앞의 0을 지우는 처리가 항상 옳은 것은 아닙니다(예: 우편번호 <code>01234</code>는 문자열). 문제에 적힌 변환 규칙을 먼저 읽고, 규칙에 없는 가정은 하지 않습니다. 두 기록을 이름만으로 합치는 일도 오판의 흔한 원인입니다.</div>
 
     <h3 id="misc-habit"><span class="num">13-4</span>문제 풀이 기록 습관</h3>
