@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { spawnSync } from 'node:child_process'
-import { SQL_EXERCISES } from '../src/pages/study/practice/sqlBank.ts'
-import { SQL_RUNNER_CODE } from '../src/pages/study/practice/sqlRunnerCode.ts'
+import { SQL_EXERCISES, SQL_EXERCISES_BY_COURSE } from '../src/pages/study/practice/sqlBank.ts'
+import { SQL_INTERMEDIATE_RUNNER_CODE, SQL_RUNNER_CODE } from '../src/pages/study/practice/sqlRunnerCode.ts'
 import { gradeSql } from '../src/pages/study/practice/sqlRunner.ts'
 
-function evaluate(query, reference, variant = 0) {
-  const result = spawnSync('python3', ['-I', '-c', SQL_RUNNER_CODE], {
+function evaluate(query, reference, variant = 0, code = SQL_RUNNER_CODE) {
+  const result = spawnSync('python3', ['-I', '-c', code], {
     input: JSON.stringify({ query, reference, variant }),
     encoding: 'utf8', timeout: 5000,
   })
@@ -28,6 +28,24 @@ test('all reference queries pass both data sets and incomplete starters do not',
       assert.equal(evaluate(exercise.solution, exercise.solution, variant).passed, true, `${exercise.id} reference, variant ${variant}`)
     }
     assert.equal(evaluate(exercise.starter, exercise.solution).passed, false, `${exercise.id} starter must need work`)
+  }
+})
+
+test('all 11 intermediate query exercises grade on distinct non-empty results', async (t) => {
+  const exercises = SQL_EXERCISES_BY_COURSE['sql-intermediate']
+  assert.equal(exercises.length, 11)
+  for (const { id, starter, solution } of exercises) {
+    await t.test(id, (exerciseTest) => {
+      const expected = [0, 1].map((variant) => {
+        const grade = evaluate(solution, solution, variant, SQL_INTERMEDIATE_RUNNER_CODE)
+        assert.equal(grade.passed, true, `reference on variant ${variant}: ${grade.error ?? ''}`)
+        assert.ok(grade.expected.length > 0, `non-empty reference on variant ${variant}`)
+        assert.equal(evaluate(starter, solution, variant, SQL_INTERMEDIATE_RUNNER_CODE).passed, false, `starter on variant ${variant}`)
+        return grade.expected
+      })
+      assert.notDeepEqual(expected[0], expected[1], 'a hard-coded answer for variant 0 must differ from variant 1')
+      exerciseTest.diagnostic(`expected rows v0/v1: ${expected[0].length}/${expected[1].length}`)
+    })
   }
 })
 

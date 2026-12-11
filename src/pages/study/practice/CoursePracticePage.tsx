@@ -6,6 +6,7 @@ import { useAuth } from '../../../contexts/useAuth'
 import { completeStudyPractice } from '../../../services/studyCourseProgressApi'
 import { useCourseProgress, useSaveCourseProgress } from '../progress/useCourseProgress'
 import { findStudy } from '../studies'
+import { isSqlCourse } from './sqlBank'
 import '../study.css'
 
 const SqlPractice = lazy(() => import('./SqlPractice'))
@@ -35,9 +36,8 @@ function MemberPractice({ id, studentId }: { id: string; studentId: string }) {
       실습 {failed.length}개의 완료 기록을 저장하지 못했습니다. <button type="button" className="apple-action-secondary" onClick={() => failed.forEach((exerciseId) => void recordPass(exerciseId))}>다시 저장</button>
     </div>}
     <Suspense fallback={<p role="status">실습을 불러오는 중…</p>}>
-      {id === 'sql'
-        ? <SqlPractice draftScope={studentId} completedIds={progress.data?.practices} onPass={savePass} />
-        : <CoursePractice studyId={id} completedIds={progress.data?.practices} onPass={(exerciseId) => void recordPass(exerciseId)} />}
+      {isSqlCourse(id) && <SqlPractice courseId={id} draftScope={studentId} completedIds={progress.data?.practices} onPass={savePass} />}
+      {id !== 'sql' && <CoursePractice studyId={id} completedIds={progress.data?.practices} onPass={(exerciseId) => void recordPass(exerciseId)} />}
     </Suspense>
   </>
 }

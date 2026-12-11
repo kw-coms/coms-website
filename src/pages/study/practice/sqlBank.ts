@@ -1,6 +1,15 @@
-export interface SqlExercise {
+import { SQL_INTERMEDIATE_EXERCISES } from './sqlIntermediateBank'
+
+type SqlChapter = {
+  sql: 'start' | 'read' | 'join' | 'practice' | 'analysis' | 'integrity'
+  'sql-intermediate': 'subq' | 'joins2' | 'sets' | 'winmore' | 'recurse' | 'design' | 'plan' | 'report'
+}
+
+export type SqlCourseId = keyof SqlChapter
+
+export interface SqlExercise<Course extends SqlCourseId = SqlCourseId> {
   id: string
-  chapter: 'start' | 'read' | 'join' | 'practice' | 'analysis' | 'integrity'
+  chapter: SqlChapter[Course]
   title: string
   task: string
   starter: string
@@ -8,8 +17,8 @@ export interface SqlExercise {
   explanation: string
 }
 
-// The fixture in sqlRunner.ts uses fictional club activities and attendance codes.
-export const SQL_EXERCISES: SqlExercise[] = [
+// The fixture in sqlRunnerCode.ts uses fictional club activities and attendance codes.
+export const SQL_EXERCISES: SqlExercise<'sql'>[] = [
   {
     id: 'sql-start-activities', chapter: 'start', title: '활동 목록 읽기',
     task: 'activity 표에서 id와 name을 id 오름차순으로 조회하세요.',
@@ -95,3 +104,12 @@ export const SQL_EXERCISES: SqlExercise[] = [
     explanation: '기존 기록을 점검한 다음 CHECK 제약으로 허용할 값을 명시할 수 있습니다.',
   },
 ]
+
+export const SQL_EXERCISES_BY_COURSE = {
+  sql: SQL_EXERCISES,
+  'sql-intermediate': SQL_INTERMEDIATE_EXERCISES,
+}
+
+export function isSqlCourse(id: string): id is SqlCourseId {
+  return id === 'sql' || id === 'sql-intermediate'
+}
