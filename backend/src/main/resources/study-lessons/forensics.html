@@ -78,6 +78,45 @@
       <tr><td>6</td><td>물리 구성, 네트워크 구성도</td><td>거의 변하지 않음</td><td>배선, 장비 사진</td></tr>
       <tr><td>7</td><td>보관 매체</td><td>수년</td><td>백업 테이프, USB</td></tr>
     </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 520 308" width="520" role="img" aria-label="증거를 모으는 순서. 빨리 사라지는 것부터 일곱 단계: 1 CPU 레지스터와 캐시(수 나노초~밀리초), 2 메모리·프로세스·연결(전원 차단·재부팅), 3 임시 파일 시스템(재부팅), 4 디스크(덮어쓰기·삭제), 5 원격 로그(일~월), 6 물리 구성(거의 변하지 않음), 7 보관 매체(수년)">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M24 32 L24 276" opacity="0.6" marker-end="url(#forensics-1)"/>
+        <rect x="44" y="30" width="466" height="30" rx="6" opacity="0.6"/>
+        <rect x="44" y="66" width="466" height="30" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="44" y="102" width="466" height="30" rx="6" opacity="0.6"/>
+        <rect x="44" y="138" width="466" height="30" rx="6" opacity="0.6"/>
+        <rect x="44" y="174" width="466" height="30" rx="6" opacity="0.6"/>
+        <rect x="44" y="210" width="466" height="30" rx="6" opacity="0.6"/>
+        <rect x="44" y="246" width="466" height="30" rx="6" opacity="0.6"/>
+      </g>
+      <defs><marker id="forensics-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="260" y="18">빨리 사라짐 → 먼저 수집</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="62" y="50">1</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start"><text x="84" y="50">CPU 레지스터·캐시</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.75"><text x="498" y="50">수 나노초~밀리초</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="62" y="86">2</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start"><text x="84" y="86">메모리·프로세스·연결</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.75"><text x="498" y="86">전원 차단·재부팅</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="62" y="122">3</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start"><text x="84" y="122">임시 파일 시스템</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.75"><text x="498" y="122">재부팅</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="62" y="158">4</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start"><text x="84" y="158">디스크</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.75"><text x="498" y="158">덮어쓰기·삭제</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="62" y="194">5</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start"><text x="84" y="194">원격 로그·모니터링</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.75"><text x="498" y="194">일~월</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="62" y="230">6</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start"><text x="84" y="230">물리 구성·구성도</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.75"><text x="498" y="230">거의 변하지 않음</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="62" y="266">7</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start"><text x="84" y="266">보관 매체</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.75"><text x="498" y="266">수년</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="44" y="300">오래 남음 (마지막)</text></g>
+    </svg>
+    <figcaption>휘발성 순서: 위쪽일수록 빨리 사라지므로 먼저 수집한다 (RFC 3227)</figcaption>
+  </figure>
     <p>수집을 시작하기 전에는 <b>수집 계획</b>을 적습니다. 무엇을 누가 언제 어떤 도구로 모을지, 도구가 시스템에 남길 흔적은 무엇인지 미리 정리합니다. 전원이 켜진 컴퓨터에서 도구를 실행하면 그 자체가 메모리와 로그를 바꿉니다. 그래서 <b>"바뀌는 것을 완전히 막을 수는 없으니, 무엇이 어떻게 바뀌었는지 기록한다"</b>가 현실적인 원칙입니다.</p>
     <div class="note"><b>전원을 꺼야 할까, 켜 둬야 할까</b>정답은 사건마다 다릅니다. 전원이 켜진 채라면 메모리와 네트워크 연결이 남아 있지만, 끄면 디스크 암호화 키가 메모리에서 사라져 이후 분석이 불가능해질 수도 있습니다. 반대로 켜 둔 기기는 원격에서 지워질 위험이 있습니다. 판단 근거와 시각을 반드시 기록합니다.</div>
 
@@ -98,6 +137,33 @@ b4a3706f85e4e05aa432fc1fba2c1e52 b.txt
 f6285d91b16cac8c33124ecc4a3303e2 c.txt
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  empty.bin</pre>
     <p>a.txt와 b.txt는 같은 값이고, 느낌표 하나가 붙은 c.txt는 전혀 다릅니다. 내용이 0바이트인 빈 파일도 해시를 가집니다. 빈 입력의 SHA-256은 항상 <code>e3b0c442…b855</code>로 시작하고, MD5는 <code>d41d8cd98f00b204e9800998ecf8427e</code>입니다. 이 값이 보이면 "비어 있는 파일의 해시"라고 바로 알아볼 수 있습니다. (macOS의 <code>md5 -r</code>는 리눅스의 <code>md5sum</code>과 같은 형식으로 출력합니다. 리눅스에서는 <code>sha256sum</code>을 씁니다.)</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 250" width="520" role="img" aria-label="해시 비교. a.txt와 b.txt(복사본)의 SHA-256은 929e2955…1084로 같고, 느낌표가 붙은 c.txt는 6a02879b…0532로 전혀 다름. 아래는 1MiB 가상 증거에서 1비트만 뒤집으면 SHA-256이 fbbab289…에서 4d77a396…으로 바뀌어 256비트 중 139비트가 달라짐">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="14" width="156" height="50" rx="6"/>
+        <rect x="182" y="14" width="156" height="50" rx="6"/>
+        <rect x="354" y="14" width="156" height="50" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <path d="M30 104 V110 H240 V104" opacity="0.6"/>
+        <path d="M10 142 L510 142" opacity="0.35" stroke-dasharray="5 4"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="middle" font-weight="700"><text x="88" y="36">a.txt</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="88" y="55">원본</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="88" y="86">929e2955…1084</text></g>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="middle" font-weight="700"><text x="260" y="36">b.txt</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="260" y="55">cp 복사본</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="260" y="86">929e2955…1084</text></g>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="middle" font-weight="700"><text x="432" y="36">c.txt</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="432" y="55">느낌표 하나 추가</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="432" y="86">6a02879b…0532</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="135" y="128">같다</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle"><text x="436" y="110">다르다</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start"><text x="10" y="166">1MiB 가상 증거, 딱 1비트만 뒤집으면</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="10" y="192" xml:space="preserve">원본   SHA-256 fbbab289f7f94b25736c58be</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="10" y="214">변조본 SHA-256 4d77a3963d60b9941d42a7b4</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start"><text x="10" y="238">256비트 중 139비트가 달라짐 (약 절반)</text></g>
+    </svg>
+    <figcaption>같은 바이트는 같은 해시, 1비트만 달라도 해시는 전혀 다르다 (눈사태 효과)</figcaption>
+  </figure>
     <p>파일이 크면 한 번에 읽지 않고 조각으로 나눠 해시를 쌓아 갑니다. 같은 일을 파이썬으로 하면 이렇습니다.</p>
 <pre class="code"><span class="k">import</span> hashlib
 <span class="k">import</span> io
@@ -163,6 +229,32 @@ f8ba9eaee2be6eaa0bf796c1b2bb90393d29a429fe073af06df3baf31e608baf  usb.dd
    65536 usb.dd
   131072 total</pre>
     <p><code>conv=noerror,sync</code>는 읽기 오류가 나도 멈추지 않고 그 자리를 0으로 채워 넘어가는 옵션이라 불량 섹터가 있는 매체에서 쓰입니다. 이미징 뒤에는 <b>원본과 이미지의 해시가 같은지</b> 확인하고 두 값을 모두 기록합니다. 위에서 두 SHA-256이 같다면 이미지가 원본과 바이트 단위로 같다는 뜻입니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 222" width="520" role="img" aria-label="디스크 이미징 흐름. 원본 usb.raw(65536바이트)를 쓰기 방지를 거쳐 dd if=usb.raw of=usb.dd bs=4096으로 복사하면 16+0 records in, 16+0 records out. 원본과 이미지의 SHA-256은 모두 f8ba9eae…608baf로 같고 크기도 65536바이트">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="30" width="120" height="64" rx="6"/>
+        <rect x="170" y="30" width="110" height="64" rx="10" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="330" y="30" width="120" height="64" rx="6"/>
+        <path d="M130 62 L168 62" marker-end="url(#forensics-3)"/>
+        <path d="M280 62 L328 62" marker-end="url(#forensics-3)"/>
+        <rect x="10" y="134" width="500" height="76" rx="8" opacity="0.6"/>
+      </g>
+      <defs><marker id="forensics-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="middle" font-weight="700"><text x="70" y="56">원본</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="70" y="76">usb.raw</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="225" y="56">쓰기 방지</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="225" y="76">(읽기만)</text></g>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="middle" font-weight="700"><text x="390" y="56">이미지</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="390" y="76">usb.dd</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="300" y="22">dd bs=4096</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="390" y="114">16+0 records in/out = 65536바이트</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="260" y="158">shasum -a 256</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="182" xml:space="preserve">usb.raw  f8ba9eae…608baf</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="202" xml:space="preserve">usb.dd   f8ba9eae…608baf</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="end"><text x="498" y="192">같다: 사본이 같은 바이트</text></g>
+    </svg>
+    <figcaption>쓰기 방지 → 비트 단위 복사 → 해시 비교. 분석은 이미지(usb.dd)로만 한다</figcaption>
+  </figure>
     <div class="note"><b>실수하기 쉬운 부분</b><code>dd</code>는 <code>if</code>(입력)와 <code>of</code>(출력)를 바꿔 쓰면 원본을 덮어씁니다. 그래서 이름이 "disk destroyer"라는 농담이 있습니다. 장치 이름(<code>/dev/disk2</code> 등)을 두 번 확인하고, 실습은 파일로 만든 가짜 이미지에서만 합니다.</div>
 
     <h3 id="principles-custody"><span class="num">1-4</span>증거 보관 연속성과 법·윤리</h3>
@@ -205,6 +297,40 @@ log[<span class="num">1</span>][<span class="s">"action"</span>] = <span class="
 <pre class="output" data-run="false">검증: OK
 변조 후: 1번 항목에서 끊김</pre>
     <p>중간 항목이 바뀌면 이후 모든 해시가 어긋나서 어디서 끊겼는지 바로 보입니다. 실제 업무에서는 서명된 PDF, 봉인 스티커, 보관함 출입 기록이 같은 역할을 합니다. 기록에는 <b>시각과 시간대</b>(KST 또는 UTC)를 항상 같이 적습니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 246" width="520" role="img" aria-label="증거 보관 연속성 기록은 앞 항목의 해시를 prev로 이어 붙이는 사슬. 0번 서연 수집 access.log, 1번 서연 해시 기록, 2번 민준 사본 생성 access.copy.log. 1번 항목의 action을 해시 생략으로 몰래 고치면 검증 결과가 1번 항목에서 끊김">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="20" width="156" height="112" rx="6"/>
+        <rect x="182" y="20" width="156" height="112" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="354" y="20" width="156" height="112" rx="6"/>
+        <path d="M166 76 L180 76" marker-end="url(#forensics-4)"/>
+        <path d="M338 76 L352 76" marker-end="url(#forensics-4)"/>
+        <path d="M266 166 V178" stroke="var(--accent)" marker-end="url(#forensics-4)"/>
+        <rect x="60" y="184" width="400" height="52" rx="8" opacity="0.6"/>
+      </g>
+      <defs><marker id="forensics-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="middle" font-weight="700"><text x="88" y="42">0번</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="88" y="64">서연 · 수집</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="88" y="84">access.log</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="88" y="104">10:20 KST</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="88" y="124">prev ← 앞 항목의 h</text></g>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="middle" font-weight="700"><text x="260" y="42">1번</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="260" y="64">서연 · 해시 기록</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="260" y="84">access.log</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="260" y="104">10:22 KST</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="260" y="124">prev ← 앞 항목의 h</text></g>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="middle" font-weight="700"><text x="432" y="42">2번</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="432" y="64">민준 · 사본 생성</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="432" y="84">access.copy.log</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="432" y="104">10:40 KST</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="432" y="124">prev ← 앞 항목의 h</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="266" y="14">h를 다음 항목의 prev로</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle"><text x="266" y="160">1번의 action을 "해시 생략"으로 고침</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="260" y="208" xml:space="preserve">검증: OK  →  변조 후: 1번 항목에서 끊김</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="260" y="228">1번의 h가 달라져 2번의 prev와 맞지 않는다</text></g>
+    </svg>
+    <figcaption>중간 항목을 고치면 그 항목부터 해시가 어긋난다</figcaption>
+  </figure>
     <p>법과 윤리 쪽 기본기도 정리해 둡니다. (법률 자문이 아니라 학습용 요약입니다.)</p>
     <ul>
       <li><b>권한</b>: 소유자나 관리자의 서면 동의, 또는 법원 영장 같은 정당한 근거가 있어야 수집합니다. 허가 없이 남의 계정이나 시스템에 접근하면 정보통신망법 제48조(정보통신망 침해행위 금지) 등에 걸릴 수 있습니다.</li>
@@ -258,6 +384,98 @@ log[<span class="num">1</span>][<span class="s">"action"</span>] = <span class="
       <tr><td>TAR</td><td>오프셋 257에서 <code>75 73 74 61 72</code></td><td><code>ustar</code></td><td>-</td></tr>
     </table></div>
     <p>JPEG의 <code>FF D8 FF</code>는 "SOI(이미지 시작) 마커와 다음 마커의 시작"이고, 그다음 바이트가 <code>E0</code>이면 JFIF, <code>E1</code>이면 Exif 정보를 담은 APP1입니다. PNG의 시그니처 8바이트에는 사연이 있습니다. <code>89</code>는 7비트로 줄이는 전송을 감지하고, <code>0D 0A</code>와 <code>1A</code>는 줄 바꿈 변환과 옛 DOS의 파일 끝 문자 때문에 깨졌는지 알아보기 위한 값입니다. 이런 형식의 흔적을 알면 "왜 이 숫자지?"가 덜 막막합니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 320" width="520" role="img" aria-label="파일 시그니처 예. 오프셋 0에서 PNG는 89 50 4E 47 0D 0A 1A 0A(.PNG....), JPEG는 FF D8 FF, PDF는 25 50 44 46 2D(%PDF-), ZIP은 50 4B 03 04(PK..), ELF는 7F 45 4C 46, PE는 4D 5A(MZ). MP4는 오프셋 4부터 66 74 79 70(ftyp)">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="70" y="28" width="32" height="28" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="105" y="28" width="32" height="28" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="140" y="28" width="32" height="28" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="175" y="28" width="32" height="28" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="210" y="28" width="32" height="28" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="245" y="28" width="32" height="28" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="280" y="28" width="32" height="28" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="315" y="28" width="32" height="28" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="70" y="66" width="32" height="28" rx="4"/>
+        <rect x="105" y="66" width="32" height="28" rx="4"/>
+        <rect x="140" y="66" width="32" height="28" rx="4"/>
+        <rect x="70" y="104" width="32" height="28" rx="4"/>
+        <rect x="105" y="104" width="32" height="28" rx="4"/>
+        <rect x="140" y="104" width="32" height="28" rx="4"/>
+        <rect x="175" y="104" width="32" height="28" rx="4"/>
+        <rect x="210" y="104" width="32" height="28" rx="4"/>
+        <rect x="70" y="142" width="32" height="28" rx="4"/>
+        <rect x="105" y="142" width="32" height="28" rx="4"/>
+        <rect x="140" y="142" width="32" height="28" rx="4"/>
+        <rect x="175" y="142" width="32" height="28" rx="4"/>
+        <rect x="70" y="180" width="32" height="28" rx="4"/>
+        <rect x="105" y="180" width="32" height="28" rx="4"/>
+        <rect x="140" y="180" width="32" height="28" rx="4"/>
+        <rect x="175" y="180" width="32" height="28" rx="4"/>
+        <rect x="70" y="218" width="32" height="28" rx="4"/>
+        <rect x="105" y="218" width="32" height="28" rx="4"/>
+        <rect x="70" y="256" width="32" height="28" rx="4" opacity="0.35" stroke-dasharray="5 4"/>
+        <rect x="105" y="256" width="32" height="28" rx="4" opacity="0.35" stroke-dasharray="5 4"/>
+        <rect x="140" y="256" width="32" height="28" rx="4" opacity="0.35" stroke-dasharray="5 4"/>
+        <rect x="175" y="256" width="32" height="28" rx="4" opacity="0.35" stroke-dasharray="5 4"/>
+        <rect x="210" y="256" width="32" height="28" rx="4"/>
+        <rect x="245" y="256" width="32" height="28" rx="4"/>
+        <rect x="280" y="256" width="32" height="28" rx="4"/>
+        <rect x="315" y="256" width="32" height="28" rx="4"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="70" y="18">형식</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="120" y="18">오프셋 0 →</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.7"><text x="500" y="18">ASCII</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="50">PNG</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="86" y="47">89</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="121" y="47">50</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="156" y="47">4E</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="191" y="47">47</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="226" y="47">0D</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="261" y="47">0A</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="296" y="47">1A</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="331" y="47">0A</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="500" y="48">.PNG....</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="88">JPEG</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="86" y="85">FF</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="121" y="85">D8</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="156" y="85">FF</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="126">PDF</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="86" y="123">25</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="121" y="123">50</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="156" y="123">44</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="191" y="123">46</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="226" y="123">2D</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="500" y="124">%PDF-</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="164">ZIP</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="86" y="161">50</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="121" y="161">4B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="156" y="161">03</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="191" y="161">04</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="500" y="162">PK..</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="202">ELF</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="86" y="199">7F</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="121" y="199">45</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="156" y="199">4C</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="191" y="199">46</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="500" y="200">.ELF</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="240">PE</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="86" y="237">4D</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="121" y="237">5A</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="500" y="238">MZ</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="278">MP4</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.5" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="86" y="275">··</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.5" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="121" y="275">··</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.5" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="156" y="275">··</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.5" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="191" y="275">··</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="226" y="275">66</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="261" y="275">74</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="296" y="275">79</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="331" y="275">70</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="500" y="276">ftyp</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="70" y="310">MP4는 오프셋 4에서 시작 (앞 4바이트는 길이 등)</text></g>
+    </svg>
+    <figcaption>형식을 정하는 것은 이름이 아니라 맨 앞 바이트(시그니처)다</figcaption>
+  </figure>
     <div class="note"><b>ZIP 계열이 많은 이유</b><code>.docx</code>, <code>.xlsx</code>, <code>.pptx</code>, <code>.jar</code>, <code>.apk</code>, <code>.odt</code>는 이름만 다른 ZIP입니다. 시그니처가 <code>50 4B 03 04</code>라고 해서 곧바로 "ZIP 파일"이라고 결론 내지 말고, 내부 파일 이름(<code>word/</code>, <code>AndroidManifest.xml</code> 등)으로 종류를 구분합니다(3장).</div>
 
     <h3 id="signatures-xxd"><span class="num">2-2</span>xxd와 hexdump 출력 읽는 법</h3>
@@ -277,6 +495,26 @@ $ xxd -s 0x12 -l 16 photo.jpg</pre>
 504b0304
 00000000: 5351 4c69 7465 2066 6f72 6d61 7420 3300  SQLite format 3.
 00000012: 0000 ffe1 0136 4578 6966 0000 4d4d 002a  .....6Exif..MM.*</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 560 226" width="560" role="img" aria-label="xxd 출력 읽기. 한 줄은 16바이트. 00000000: 8950 4e47 0d0a 1a0a 0000 000d 4948 4452 .PNG........IHDR 처럼 왼쪽은 16진수 주소, 가운데는 바이트(2바이트씩 묶음), 오른쪽은 ASCII. 다음 줄 주소는 00000010. 앞 8바이트 89 50 4e 47 0d 0a 1a 0a는 PNG 시그니처">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="95.3" y="30" width="152.77" height="26" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <path d="M20.0 96 V102 H90.47 V96" opacity="0.6"/>
+        <path d="M98.3 96 V102 H403.67 V96" opacity="0.6"/>
+        <path d="M419.33 96 V102 H544.61 V96" opacity="0.6"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="48" xml:space="preserve">00000000: 8950 4e47 0d0a 1a0a 0000 000d 4948 4452  .PNG........IHDR</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="76" xml:space="preserve">00000010: 0000 0030 0000 0020 0802 0000 00db b66c  ...0... .......l</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="55.235" y="120">주소(16진수)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="250.985" y="120">바이트 16개 (2바이트씩 묶음)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="481.97" y="120">ASCII</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="98.3" y="20">PNG 시그니처 8바이트</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="280" y="160">다음 줄 주소 00000010 = 16진수 10 = 십진수 16</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="280" y="184">(한 줄이 16바이트이므로 주소가 16씩 올라간다)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="280" y="214">-l 길이: 읽을 바이트 수 · -s 오프셋: 시작 위치 · -p: 이어진 16진수만</text></g>
+    </svg>
+    <figcaption>xxd 한 줄 = 주소 | 바이트 16개 | ASCII (출력 못 하는 값은 .)</figcaption>
+  </figure>
     <p>이 출력에서 읽을 것들입니다.</p>
     <ul>
       <li><code>xxd</code>의 기본은 <b>2바이트(4자) 단위 묶음</b>이라 <code>8950 4e47</code>처럼 보이고, <code>-g 1</code>을 주면 1바이트씩 <code>25 50 44 46</code>으로 나옵니다. <code>hexdump -C</code>는 1바이트 단위에 오른쪽 ASCII를 <code>|…|</code>로 감쌉니다.</li>
@@ -299,6 +537,25 @@ minutes.docx:      Microsoft Word 2007+
 photo.jpg:         JPEG image data, JFIF standard 1.01, aspect ratio, density 1x1, segment length 16, Exif Standard: [TIFF image data, big-endian, direntries=5, manufacturer=ExampleCam, model=EC-100, software=ExampleEdit 1.0, GPS-Data], baseline, precision 8, 64x48, components 3
 History:           SQLite 3.x database, last written using SQLite version 3050004, file counter 2, database pages 2, cookie 0x1, schema 4, UTF-8, version-valid-for 2
 evidence_note.png: PNG image data, 48 x 32, 8-bit/color RGB, non-interlaced</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 170" width="520" role="img" aria-label="file 명령 실행 화면을 그린 그림. file evidence_note.txt notes.txt budget.pdf minutes.docx photo.jpg History 실행 결과 중 notes.txt는 ASCII text, budget.pdf는 PDF document version 1.7, 1 pages, minutes.docx는 Microsoft Word 2007+. 확장자가 txt여도 evidence_note.txt는 PNG image data로 판별됨">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="10" width="500" height="158" rx="8"/>
+        <path d="M10 36 L510 36" opacity="0.5"/>
+        <circle cx="26" cy="23" r="4.5" opacity="0.6"/>
+        <circle cx="42" cy="23" r="4.5" opacity="0.6"/>
+        <circle cx="58" cy="23" r="4.5" opacity="0.6"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="260" y="28">터미널 — file</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="55">$ file evidence_note.txt notes.txt budget.pdf minutes.docx</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="74">evidence_note.txt: PNG image data, ...</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="93" xml:space="preserve">notes.txt:         ASCII text</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="112" xml:space="preserve">budget.pdf:        PDF document, version 1.7, 1 pages</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="131" xml:space="preserve">minutes.docx:      Microsoft Word 2007+</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="150">...</text></g>
+    </svg>
+    <figcaption>예시 출력 (그림). 일부 줄만 그렸다. file은 확장자가 아니라 시그니처로 판별한다</figcaption>
+  </figure>
     <p>이름이 <code>.txt</code>이든 <code>.png</code>이든 결과는 PNG입니다. 같은 일을 파이썬으로 해 보면 시그니처 표를 직접 만들 수 있고, <b>이름과 내용의 불일치</b>만 골라낼 수 있습니다. 아래는 <code>photo.png</code>인데 JPEG, <code>update.pdf</code>인데 윈도 실행 파일(<code>MZ</code>)인 파일이 섞인 합성 목록입니다.</p>
 <pre class="code"><span class="k">import</span> struct
 <span class="k">import</span> zlib
@@ -359,6 +616,42 @@ report.docx  첫 4바이트 504b0304 -&gt; ZIP 계열                 [OK]
 photo.png    첫 4바이트 ffd8ffe0 -&gt; JPEG                   [불일치!]
 video.mp4    첫 4바이트 00000018 -&gt; MP4/MOV 계열             [OK]
 update.pdf   첫 4바이트 4d5a9000 -&gt; Windows PE             [불일치!]</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 256" width="520" role="img" aria-label="확장자와 실제 형식을 비교한 결과. notice.txt는 첫 4바이트 89504e47로 PNG라서 불일치, photo.png는 ffd8ffe0으로 JPEG라서 불일치, update.pdf는 4d5a9000으로 Windows PE라서 불일치. invoice.pdf(25504446, PDF)와 report.docx(504b0304, ZIP 계열)는 일치">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="6" y="30" width="508" height="36" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="6" y="74" width="508" height="36" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="6" y="118" width="508" height="36" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="6" y="162" width="508" height="36" rx="6" opacity="0.5"/>
+        <rect x="6" y="206" width="508" height="36" rx="6" opacity="0.5"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="20">파일 이름</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="190" y="20">첫 4바이트</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="310" y="20">내용이 말하는 형식</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.7"><text x="510" y="20">판정</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="14" y="54">notice.txt</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="190" y="54">89504e47</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start"><text x="310" y="54">PNG</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="end" font-weight="700"><text x="504" y="54">불일치!</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="14" y="98">photo.png</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="190" y="98">ffd8ffe0</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start"><text x="310" y="98">JPEG</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="end" font-weight="700"><text x="504" y="98">불일치!</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="14" y="142">update.pdf</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="190" y="142">4d5a9000</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start"><text x="310" y="142">Windows PE</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="end" font-weight="700"><text x="504" y="142">불일치!</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="14" y="186">invoice.pdf</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="190" y="186">25504446</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start"><text x="310" y="186">PDF</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="end"><text x="504" y="186">OK</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="14" y="230">report.docx</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="190" y="230">504b0304</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start"><text x="310" y="230">ZIP 계열</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="end"><text x="504" y="230">OK</text></g>
+    </svg>
+    <figcaption>이름과 내용이 다른 파일은 확장자 위장을 의심한다</figcaption>
+  </figure>
     <p>실제 도구는 시그니처 수천 개를 갖고 있지만 원리는 위와 같습니다. 이 방법이 놓치는 것도 있습니다.</p>
     <ul>
       <li><b>폴리글롯(polyglot)</b>: 두 형식으로 동시에 해석되는 파일입니다. 예를 들어 JPEG 뒤에 ZIP을 이어 붙이면(<code>cat a.jpg b.zip &gt; c.jpg</code>) 이미지 뷰어는 JPEG로 열고, <code>unzip</code>은 끝의 중앙 디렉터리를 찾아 ZIP으로 엽니다. 시그니처 한 곳만 보면 하나만 잡힙니다(8장).</li>
@@ -448,7 +741,65 @@ jpg 시작 0x00af0 길이   102 sha256 3e83c3200133 원본과 일치: True
 jpg 헤더 0x00afc: 앞 파일 안쪽의 중첩 헤더라 건너뜀
 zip 시작 0x00e81 길이   127 sha256 a612f576a42f 원본과 일치: True
 pdf 시작 0x0122b 길이    33 sha256 df2fc30cd274 원본과 일치: True</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 198" width="520" role="img" aria-label="가상 디스크 이미지(5495바이트)에서 카빙한 결과. 무작위 바이트 사이에 PNG가 0x003e8에서 989바이트, JPEG가 0x00af0에서 102바이트, ZIP이 0x00e81에서 127바이트, PDF가 0x0122b에서 33바이트 길이로 묻혀 있고 모두 원본과 일치함">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="70" width="44" height="44" rx="4" opacity="0.5" stroke-dasharray="5 4"/>
+        <rect x="58" y="70" width="70" height="44" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <path d="M93 64 L93 70" opacity="0.5"/>
+        <rect x="132" y="70" width="34" height="44" rx="4" opacity="0.5" stroke-dasharray="5 4"/>
+        <rect x="170" y="70" width="54" height="44" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <path d="M197 64 L197 70" opacity="0.5"/>
+        <rect x="228" y="70" width="34" height="44" rx="4" opacity="0.5" stroke-dasharray="5 4"/>
+        <rect x="266" y="70" width="54" height="44" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <path d="M293 64 L293 70" opacity="0.5"/>
+        <rect x="324" y="70" width="34" height="44" rx="4" opacity="0.5" stroke-dasharray="5 4"/>
+        <rect x="362" y="70" width="54" height="44" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <path d="M389 64 L389 70" opacity="0.5"/>
+        <rect x="420" y="70" width="44" height="44" rx="4" opacity="0.5" stroke-dasharray="5 4"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="93" y="98">PNG</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="93" y="60">0x003e8</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="93" y="138">989B</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="197" y="98">JPG</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="197" y="60">0x00af0</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="197" y="138">102B</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="293" y="98">ZIP</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="293" y="60">0x00e81</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="293" y="138">127B</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="389" y="98">PDF</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="389" y="60">0x0122b</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="389" y="138">33B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="10" y="32">헤더 시그니처 위치(시작 오프셋) ↓</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="10" y="162">점선 칸 = 무작위 바이트. 실선 칸 = 카빙으로 되찾은 파일(원본과 일치)</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start"><text x="10" y="186">디스크 크기 5495바이트, 파일 4개 모두 sha256 일치</text></g>
+    </svg>
+    <figcaption>파일 시스템이 없어도 헤더 위치부터 트레일러까지 잘라 내면 파일이 나온다 (폭은 비례하지 않음)</figcaption>
+  </figure>
     <p>JPEG에서 눈여겨볼 점이 있습니다. JPEG 안의 EXIF에는 <b>썸네일 JPEG가 또 들어 있어서</b> <code>FF D8 FF</code> 헤더와 <code>FF D9</code> 트레일러가 파일 하나 안에 두 번 나옵니다. 첫 <code>FF D9</code>에서 멈추면 파일이 잘리고, 안쪽 헤더를 새 파일의 시작으로 오인하면 쪼가리가 늘어납니다. 위 코드는 안쪽 헤더를 건너뛰고, 다음 파일의 헤더 전까지의 마지막 트레일러를 썼습니다. 실제 카빙 도구는 JPEG 세그먼트 길이를 따라가는 식으로 구조를 검증합니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 224" width="520" role="img" aria-label="JPEG 안의 썸네일 때문에 FF D9가 두 번 나옴. 전체 JPEG는 102바이트로, 앞 12바이트(FF D8 FF E1, 길이, Exif), 26바이트 썸네일(FF D8 FF DB … FF D9), 64바이트 본체(FF DB … FF D9)로 구성됨. 첫 FF D9에서 멈추면 38바이트로 잘리고 마지막 FF D9까지 가야 102바이트">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="70" width="58.8235" height="44" rx="3"/>
+        <rect x="68.8235" y="70" width="127.451" height="44" rx="3" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="196.275" y="70" width="313.725" height="44" rx="3"/>
+        <path d="M10 160 V166 H196.27450980392157 V160" stroke="var(--accent)"/>
+        <path d="M10 190 V196 H510.00000000000006 V190" opacity="0.6"/>
+        <path d="M196.275 52 L196.275 70" stroke="var(--accent)"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="39.4118" y="97">머리</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="39.4118" y="134">12B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="132.549" y="97">썸네일 JPEG</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="132.549" y="134">26B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="353.137" y="97">본체</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="353.137" y="134">64B</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="103.137" y="184">첫 FF D9까지 = 38B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="260" y="214">마지막 FF D9까지 = 102B</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="196.275" y="48">FF D9 (썸네일 끝)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="508" y="48">FF D9 (끝)</text></g>
+    </svg>
+    <figcaption>첫 FF D9에서 자르면 38바이트, 마지막 FF D9까지 잘라야 전체 102바이트</figcaption>
+  </figure>
     <p>디스크 이미지에 <code>file</code>을 쓰면 형식 판별이 안 되고, <code>xxd -s</code>로 알려진 위치를 직접 볼 수 있습니다.</p>
 <pre class="code" data-run="false">$ file disk.img
 $ xxd -s 1000 -l 16 disk.img
@@ -520,6 +871,21 @@ GPSLongitude                    : 126.978
       <li><code>GPSLatitude/Longitude</code>: <b>도·분·초 세 개의 분수</b>로 저장되고 <code>N/S</code>, <code>E/W</code> 참조 값이 방향을 정합니다. 서쪽 경도와 남쪽 위도는 음수로 바꿔 지도 도구에 넣습니다. <code>-n</code>은 도구가 계산한 십진수(37.5665, 126.978)를 보여 줍니다.</li>
       <li><code>-all= -o clean.jpg</code>로 메타데이터를 모두 없앤 사본을 만들었더니 크기가 1261바이트에서 931바이트로 줄었고 <code>Make</code>와 GPS도 비었습니다. 올릴 사진에서 위치를 지우는 방어 쪽 사용법입니다.</li>
     </ul>
+  <figure class="figure">
+    <svg viewBox="0 0 520 184" width="520" role="img" aria-label="GPS 좌표 변환. 도분초 37도 33분 59.40초 N은 37 + 33/60 + 59.4/3600 = 37.5665, 126도 58분 40.80초 E는 126 + 58/60 + 40.8/3600 = 126.978. exiftool -n 출력의 GPSLatitude 37.5665, GPSLongitude 126.978과 같음">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="14" width="500" height="70" rx="6"/>
+        <rect x="10" y="100" width="500" height="70" rx="6"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="38" xml:space="preserve">GPSLatitude   37 deg 33' 59.40" N</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="64">= 37 + 33/60 + 59.4/3600</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="500" y="64">= 37.5665</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="124" xml:space="preserve">GPSLongitude  126 deg 58' 40.80" E</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" opacity="0.8" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="150">= 126 + 58/60 + 40.8/3600</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="500" y="150">= 126.978</text></g>
+    </svg>
+    <figcaption>도·분·초 세 개의 분수를 십진 도(°)로 바꾸면 -n 출력과 같다</figcaption>
+  </figure>
     <p>도구가 없을 때도 읽을 수 있도록, 바이트에서 직접 풀어 보는 코드도 해 봅니다. 합성 EXIF가 든 184바이트짜리 JPEG 조각을 16진수로 실어 두었으니 TIFF 머리글의 <b>엔디언</b>을 읽고, IFD(항목 표)를 따라 가서 GPS 분수를 십진수로 바꿉니다. 코드의 <code>read_ifd</code>는 이 샘플이 빅 엔디언(<code>MM</code>)이라 <code>&gt;</code>로 고정했으며, <code>II</code> 파일이면 모든 <code>&gt;</code>를 <code>&lt;</code>로 바꿔야 합니다.</p>
 <pre class="code"><span class="k">import</span> struct
 
@@ -572,6 +938,42 @@ lon = dms(geo[<span class="num">4</span>]) * (<span class="num">1</span> <span c
 제조사/모델: ExampleCam EC-100
 위도 37.5665, 경도 126.9780  (도분초 [37.0, 33.0, 59.4] / [126.0, 58.0, 40.8])</pre>
     <p>이 코드는 한 항목이 12바이트(태그, 형식, 개수, 값 또는 값의 위치)라는 EXIF의 핵심 구조를 그대로 따릅니다. 값이 4바이트보다 크면 그 자리에는 값이 아니라 <b>값이 있는 곳의 오프셋</b>이 들어갑니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 250" width="520" role="img" aria-label="합성 JPEG 184바이트의 EXIF 구조. FF D8, FF E1(APP1), 길이 00B2(178), Exif 00 00, TIFF 머리글(4D4D는 빅 엔디언, 002A, IFD 오프셋 00000008), IFD 항목들, FF D9. 항목 하나는 12바이트로 태그 010F(제조사), 형식 0002(ASCII), 개수 0000000B(11), 값 또는 오프셋 00000032. 값이 4바이트보다 크면 오프셋">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="34" width="6" height="34" rx="2"/>
+        <rect x="16" y="34" width="6" height="34" rx="2"/>
+        <rect x="22" y="34" width="6" height="34" rx="2"/>
+        <rect x="28" y="34" width="16.3043" height="34" rx="2"/>
+        <rect x="44.3043" y="34" width="461.957" height="34" rx="2" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="506.261" y="34" width="6" height="34" rx="2"/>
+        <path d="M100 68 L70 96" opacity="0.5"/>
+        <path d="M420 68 L450 96" opacity="0.5"/>
+        <rect x="10" y="120" width="83.3333" height="48" rx="3"/>
+        <rect x="93.3333" y="120" width="83.3333" height="48" rx="3"/>
+        <rect x="176.667" y="120" width="166.667" height="48" rx="3"/>
+        <rect x="343.333" y="120" width="166.667" height="48" rx="3" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="275.283" y="56">TIFF 머리글 + IFD 항목 (170B)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="10" y="24">JPEG 184B: FFD8 · FFE1 · 00B2(=178) · Exif00 00 · TIFF · FFD9</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="260" y="108" xml:space="preserve">TIFF: 4D4D(MM=빅 엔디언) 002A  IFD 오프셋 00000008  항목 수 0003</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="51.6667" y="140">010F</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="51.6667" y="160">태그</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="51.6667" y="190">Make</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="135" y="140">0002</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="135" y="160">형식</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="135" y="190">ASCII</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="260" y="140">0000000B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="260" y="160">개수</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="260" y="190">11</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="426.667" y="140">00000032</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="426.667" y="160">값 / 오프셋</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="426.667" y="190">4B 초과 → 오프셋</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="260" y="216">IFD 항목 하나 = 12바이트 (2 + 2 + 4 + 4)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="260" y="238">값이 4바이트에 안 들어가면 그 자리에는 값이 있는 곳의 오프셋</text></g>
+    </svg>
+    <figcaption>EXIF = JPEG 안의 APP1 조각. 항목은 12바이트, 큰 값은 오프셋으로 가리킨다</figcaption>
+  </figure>
     <div class="table-wrap"><table class="ref">
       <tr><th>태그(항목)</th><th>무엇을 알려 주나</th><th>분석 시 주의</th></tr>
       <tr><td>DateTimeOriginal / CreateDate</td><td>촬영·생성 시각</td><td>기기 시계를 고치면 틀어짐. 시간대 없음</td></tr>
@@ -608,6 +1010,40 @@ ModifyDate                      : 2026:03:14 01:20:00Z
 Application                     : ExampleWriter
 Company                         : COMS Club</pre>
     <p>이 문서는 서연이 2026-03-10 UTC 01:00(KST 10:00)에 만들고 민준이 2026-03-14 UTC 01:20(KST 10:20)에 마지막으로 저장했다고 말합니다. <code>revision</code>은 저장 횟수에 가깝고, <code>app.xml</code>의 <code>TotalTime</code>(ExifTool에서는 <code>TotalEditTime</code>)은 편집한 분 단위 시간입니다. 위 명령 출력에는 넣지 않았으니 실제 파일에서는 <code>-TotalEditTime</code>을 더해 확인합니다. 여기서 시각 뒤의 <code>Z</code>는 UTC라는 표시이므로 한국 시각은 +9시간입니다. 위 <code>unzip -l</code>의 <code>10:20</code>은 ZIP 안 파일의 MS-DOS 시각이라 시간대 정보가 없다는 점이 다릅니다(3-3).</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 302" width="520" role="img" aria-label="minutes.docx는 ZIP 안에 XML이 5개 든 구조(Content_Types, _rels/.rels, word/document.xml, docProps/core.xml, docProps/app.xml). core.xml이 말하는 이력은 서연이 2026-03-10 UTC 01:00(KST 10:00)에 만들었고 revision 7을 거쳐 민준이 2026-03-14 UTC 01:20(KST 10:20)에 마지막으로 저장함">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="14" width="190" height="176" rx="8"/>
+        <rect x="16" y="117" width="178" height="24" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <path d="M200 126 L222 126" stroke="var(--accent)" marker-end="url(#forensics-13)"/>
+        <rect x="224" y="14" width="286" height="176" rx="8" stroke="var(--accent)"/>
+        <path d="M30 232 L490 232" opacity="0.5"/>
+        <circle cx="80" cy="232" r="6" fill="currentColor" fill-opacity="0.6"/>
+        <circle cx="430" cy="232" r="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.8"/>
+      </g>
+      <defs><marker id="forensics-13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="105" y="36">minutes.docx (ZIP)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="28" y="56">[Content_Types].xml</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="28" y="82">_rels/.rels</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="28" y="108">word/document.xml</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="28" y="134">docProps/core.xml</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="28" y="160">docProps/app.xml</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="367" y="36">core.xml가 알려 주는 것</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="234" y="62">Creator: seoyeon</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="234" y="88">LastModifiedBy: minjun</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="234" y="114">RevisionNumber: 7</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="234" y="140">CreateDate: 2026:03:10 01:00:00Z</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="234" y="166">ModifyDate: 2026:03:14 01:20:00Z</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="80" y="256">서연이 만듦</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="80" y="274">UTC 03-10 01:00</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="80" y="292">(KST 10:00)</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle"><text x="430" y="256">민준이 마지막 저장</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="430" y="274">UTC 03-14 01:20</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="430" y="292">(KST 10:20)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="260" y="224">rev 7</text></g>
+    </svg>
+    <figcaption>DOCX는 ZIP이고, docProps/core.xml에 작성자와 시각이 남는다</figcaption>
+  </figure>
     <p>PDF는 두 곳에 정보가 있습니다. 문서 끝 쪽 <b>Info 딕셔너리</b>(<code>/Author</code>, <code>/Creator</code>, <code>/Producer</code>, <code>/CreationDate</code>)와 XML로 된 <b>XMP</b> 패킷입니다. 날짜는 <code>D:20260310100000+09'00'</code> 같은 고유 형식입니다.</p>
 <pre class="code" data-run="false">$ exiftool -s -Title -Author -Creator -Producer -CreateDate -ModifyDate budget.pdf
 $ grep -a -o '/Author ([^)]*)' budget.pdf
@@ -650,6 +1086,31 @@ Zip file size: 1616 bytes, number of entries: 5
 0000063a: 504b 0506 0000 0000 0500 0500 3601 0000  PK..........6...
 0000064a: 0405 0000 0000                           ......</pre>
     <p><code>zipinfo</code>의 <code>defN</code>은 deflate 일반 압축, <code>unx</code>는 만든 OS 표시, 날짜는 <b>MS-DOS 형식</b>입니다. 이 형식은 시간대 정보가 없고 초가 2초 단위입니다(그래서 홀수 초가 없음). 만든 사람의 지역 시계를 그대로 담으므로 UTC로 해석하면 안 됩니다. 마지막 두 줄이 EOCD로, <code>504b 0506</code> 뒤에 디스크 번호, 항목 수(<code>0005</code>), 중앙 디렉터리 크기·위치, 주석 길이(<code>0000</code>)가 이어집니다. 같은 구조를 코드로 직접 읽어 봅니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 262" width="520" role="img" aria-label="minutes.docx(1616바이트)의 ZIP 배치. 처음부터 1283번째 바이트까지는 로컬 파일 헤더와 압축 데이터 5개, 1284부터 1593까지 310바이트는 중앙 디렉터리, 파일 끝 22바이트(오프셋 0x63a)는 EOCD로 50 4B 05 06으로 시작하고 항목 수 5, 중앙 디렉터리 크기 0x136(310), 오프셋 0x504(1284)를 가리킴">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="40" width="330" height="40" rx="3"/>
+        <rect x="344" y="40" width="110" height="40" rx="3" stroke-dasharray="5 4"/>
+        <rect x="458" y="40" width="52" height="40" rx="3" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <path d="M484 106 L484 126" stroke="var(--accent)"/>
+        <rect x="10" y="128" width="500" height="60" rx="8" stroke="var(--accent)"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="175" y="65">로컬 파일 헤더 + 데이터 ×5</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="399" y="65">중앙 디렉터리</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="484" y="65">EOCD</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="10" y="30">0</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="344" y="30">1284</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="458" y="30">1594</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="399" y="100">310B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="484" y="100">22B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="152">0000063a: 504b 0506 0000 0000 0500 0500 3601 0000</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="176">0000064a: 0405 0000 0000</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="10" y="210">50 4B 05 06 = EOCD 표식 · 항목 수 0005</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="10" y="230">크기 0x0136 = 310 · 오프셋 0x0504 = 1284 · 주석 길이 0000</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="10" y="252">1284 + 310 = 1594 = 0x63a (중앙 디렉터리 바로 뒤에 EOCD)</text></g>
+    </svg>
+    <figcaption>압축 해제 도구는 파일 끝의 EOCD(22바이트)를 먼저 읽고 중앙 디렉터리로 간다</figcaption>
+  </figure>
 <pre class="code"><span class="k">import</span> io
 <span class="k">import</span> struct
 <span class="k">import</span> zipfile
@@ -752,6 +1213,26 @@ access =2026-03-14 10:20:31
 change =2026-12-07 14:55:03
 modify =2020-01-01 00:00:00  change =2026-12-07 14:55:04</pre>
     <p>원본(<code>budget.pdf</code>)은 내가 M·A를 2026-03-14 10:20:31로 맞춰 두었는데, 그렇게 맞춘 작업을 한 순간이 <code>change</code>(ctime)에 그대로 남았습니다(이 출력을 만든 시각). 복사본도 <code>touch -t</code>로 수정 시각을 2020-01-01로 돌렸지만 <code>change</code>는 방금 시각입니다. <b>"수정 시각은 과거인데 ctime은 최근"</b>인 파일은 시각을 되돌렸을 가능성이 있다는 단서입니다. (macOS에서는 수정 시각을 생성 시각보다 과거로 바꾸면 birth 값도 따라 내려가는 동작이 관찰되어, 위 <code>birth</code>가 수정 시각과 같게 보입니다. 파일 시스템 구현에 따라 B는 더 쉽게 믿기 어려운 값입니다.)</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 218" width="520" role="img" aria-label="touch로 수정 시각을 바꾼 budget_copy.pdf. cp 직후 modify는 2026-03-14 10:20:31이었는데 touch -t 202001010000 뒤 modify는 2020-01-01 00:00:00으로 내가 정한 값이 되고, change(ctime)는 운영체제가 기록한 2026-12-07 14:55:04가 됨">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="14" width="500" height="50" rx="8" opacity="0.6"/>
+        <path d="M260 64 L260 88" marker-end="url(#forensics-15)"/>
+        <rect x="10" y="92" width="242" height="86" rx="6"/>
+        <rect x="268" y="92" width="242" height="86" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+      </g>
+      <defs><marker id="forensics-15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="45">$ touch -t 202001010000 budget_copy.pdf</text></g>
+      <g fill="currentColor" stroke="none" font-size="15" text-anchor="middle" font-weight="700"><text x="131" y="116">M modify</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="131" y="142">2020-01-01 00:00:00</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="131" y="166">내가 정한 값 (위조 가능)</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="15" text-anchor="middle" font-weight="700"><text x="389" y="116">C change (ctime)</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="389" y="142">2026-12-07 14:55:04</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="389" y="166">OS가 "지금"으로 기록</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="260" y="206">두 시각이 어긋나면 누군가 시각을 만졌다는 단서</text></g>
+    </svg>
+    <figcaption>mtime은 내가 정할 수 있어도 ctime은 OS가 "지금"으로 적는다</figcaption>
+  </figure>
     <p>파일 시스템마다 시각의 정밀도와 기준이 다릅니다. 같은 파일이라도 USB(FAT)에서 복사하느냐 NTFS에서 복사하느냐에 따라 시각이 이렇게 달라집니다.</p>
     <div class="table-wrap"><table class="ref">
       <tr><th>파일 시스템</th><th>저장되는 시각</th><th>정밀도</th><th>시간대·기준</th></tr>
@@ -807,6 +1288,33 @@ gone[<span class="num">0</span>] = <span class="num">0xE5</span>                
 삭제됨  이름 '?ECRET  DOC'  시작 클러스터 9  크기 40960  수정 2026-03-14 10:20:30
 삭제 항목의 첫 바이트: 0xe5 -&gt; 첫 글자만 잃고 크기·클러스터·시각은 남는다</pre>
     <p>이름의 첫 글자만 잃고 <b>시작 클러스터(9)와 크기(40960)</b>가 남아 있으니, 그 클러스터가 아직 덮어써지지 않았다면 내용을 읽을 수 있습니다. 파일 이름이 긴 경우에는 앞에 <b>LFN(긴 이름) 항목</b>이 여러 개 붙고 속성이 <code>0x0F</code>인데, 이것도 같이 <code>E5</code>가 됩니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 262" width="520" role="img" aria-label="FAT 디렉터리 항목 삭제 전후. 사용 중인 항목 REPORT  TXT와 달리 삭제된 SECRET  DOC은 첫 바이트가 E5로 바뀌어 ?ECRET  DOC으로 보이지만 시작 클러스터 9, 크기 40960, 수정 2026-03-14 10:20:30은 그대로 남고 클러스터 9의 내용도 덮어쓰기 전까지 남음">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="32" width="500" height="40" rx="6"/>
+        <rect x="10" y="110" width="500" height="40" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="14" y="114" width="34" height="32" rx="3" stroke="var(--accent)"/>
+        <path d="M200 150 V186 H260 V196" opacity="0.7" marker-end="url(#forensics-16)"/>
+        <rect x="180" y="198" width="160" height="38" rx="4" stroke-dasharray="5 4"/>
+      </g>
+      <defs><marker id="forensics-16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="24">사용 중</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="57" xml:space="preserve">REPORT  TXT</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="170" y="57">클러스터 5</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="270" y="57">크기 1234</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="370" y="57">수정 10:20:30</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="102">삭제됨</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="31" y="136">E5</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="56" y="135" xml:space="preserve">ECRET  DOC</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="170" y="135">클러스터 9</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="270" y="135">크기 40960</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="370" y="135">수정 10:20:30</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="31" y="166">S → E5</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="260" y="222">클러스터 9 (내용)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="260" y="252">덮어쓰기 전이라 그대로 남아 있음</text></g>
+    </svg>
+    <figcaption>"삭제" = 목록 항목의 첫 바이트를 E5로 바꾸는 것뿐. 내용은 덮어쓰기 전까지 남는다</figcaption>
+  </figure>
     <div class="note"><b>휴지통·되돌리기도 단서</b>"삭제"는 대개 휴지통으로 이동(이름 변경)입니다. 윈도 <code>$Recycle.Bin</code>의 <code>$I…</code> 파일에는 원래 경로와 삭제 시각이, <code>$R…</code>에는 내용이 들어 있습니다. macOS의 <code>~/.Trash</code>, 리눅스의 <code>~/.local/share/Trash/info/*.trashinfo</code>(원래 경로·삭제 시각)도 같은 역할을 합니다.</div>
 
     <h3 id="timeline-mactime"><span class="num">4-3</span>mactime 방식 타임라인 만들기</h3>
@@ -911,6 +1419,26 @@ tool.exe     SI 2019-05-20 08:00:00Z  FN 2026-03-14 01:21:09.112908Z  -&gt; SI �
 unzipped.txt SI 2026-03-12 09:30:00.903511Z  FN 2026-03-14 01:22:40.077201Z  -&gt; SI 생성 &lt; FN 생성
 FILETIME 예: 134179248000000000 -&gt; Unix 초 1773451200</pre>
     <p>이 표에서 <code>tool.exe</code>는 SI 생성이 2019년인데 FN 생성(실제로 MFT에 올라온 때)은 2026년 3월 14일 01:21 UTC입니다. 게다가 SI의 소수점 이하가 <b>정확히 0</b>입니다. 정상적으로 만들어진 파일은 100나노초 단위가 우연히 모두 0일 확률이 극히 낮은데, 시각을 지정해 넣는 도구는 초 단위로 맞추는 경우가 많습니다. 마지막 줄은 FILETIME 정수를 유닉스 초로 바꾸는 법입니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 222" width="520" role="img" aria-label="tool.exe의 MFT 시각 비교. $STANDARD_INFORMATION 생성 시각은 2019-05-20 08:00:00Z인데 $FILE_NAME 생성 시각은 2026-03-14 01:21:09.112908Z로, SI가 FN보다 7년 가까이 이르고 SI의 소수점 이하가 0이라 타임스톰핑을 의심할 수 있음. 압축 해제나 이동도 같은 모양을 만들 수 있어 증명이 아닌 의심">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M30 100 L490 100" opacity="0.6"/>
+        <circle cx="60" cy="100" r="7" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.8"/>
+        <circle cx="450" cy="100" r="7" fill="currentColor" fill-opacity="0.6"/>
+      </g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="60" y="66">SI 생성</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="60" y="132">2019-05-20</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="60" y="152">08:00:00Z</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="60" y="176">소수점 이하 0</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="450" y="66">FN 생성</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="450" y="132">2026-03-14</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="450" y="152">01:21:09.112908Z</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="450" y="176">MFT에 올라온 때</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle"><text x="255" y="86">SI &lt; FN</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="260" y="210">다른 볼륨에서 이동·압축 해제도 같은 모양을 만든다 (거짓 양성)</text></g>
+    </svg>
+    <figcaption>SI 생성 시각이 FN보다 이르고 소수점 이하가 0이면 시각 조작 의심 (증명은 아님)</figcaption>
+  </figure>
     <div class="warn"><b>"의심"이지 "증명"이 아닙니다</b>SI 생성 시각이 FN보다 이른 경우는 압축 해제 도구가 시각을 보존할 때, 다른 볼륨에서 이동할 때도 생깁니다(위 <code>unzipped.txt</code>가 그 예). 소수점 이하가 0인 시각도 FAT에서 복사한 파일에서는 정상입니다. 반드시 <code>$UsnJrnl</code> 기록, 이벤트 로그, 프로그램 실행 흔적과 맞춰 봅니다. 실무에서는 MFT를 <code>MFTECmd</code>, <code>analyzeMFT</code> 같은 도구로 파싱합니다.</div>
     <p><b>자주 하는 실수</b></p>
     <ul>
@@ -1024,6 +1552,38 @@ $ sqlite3 -readonly History ".schema urls"</pre>
 4   13417925500000000  2026-03-14 10:31:40  8  https://mail.example.org/inbox      
 CREATE TABLE urls(id INTEGER PRIMARY KEY, url LONGVARCHAR, title LONGVARCHAR, visit_count INTEGER DEFAULT 0 NOT NULL, typed_count INTEGER DEFAULT 0 NOT NULL, last_visit_time INTEGER NOT NULL, hidden INTEGER DEFAULT 0 NOT NULL);</pre>
     <p><code>last_visit_time</code>의 <code>13417924800000000</code>은 이상한 숫자처럼 보이지만, <b>WebKit 시간</b>입니다. 1601-01-01 00:00 UTC부터 <b>마이크로초</b> 단위로 센 값이라 유닉스 시각 1970년과 <code>11644473600</code>초 차이가 납니다. 쿼리의 <code>/1000000-11644473600</code>이 이 보정이고, <code>'localtime'</code>이 실행 환경의 시간대로 바꿉니다(KST로 고정하려면 <code>'+9 hours'</code>). 브라우저·운영체제마다 쓰는 시계가 다르므로 한자리에 모아 둡니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 258" width="520" role="img" aria-label="Chrome의 last_visit_time 13417924800000000을 읽는 법. WebKit 시간은 1601년 기준 마이크로초라서 1,000,000으로 나누면 13417924800초, 1601과 1970의 차이 11644473600초를 빼면 Unix 초 1773451200, 이는 2026-03-14 01:20:00 UTC이고 KST로는 10:20:00">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="8" width="500" height="40" rx="6" opacity="0.6"/>
+        <path d="M110 48 L110 58" opacity="0.6" marker-end="url(#forensics-20)"/>
+        <rect x="10" y="58" width="500" height="40" rx="6" opacity="0.6"/>
+        <path d="M110 98 L110 108" opacity="0.6" marker-end="url(#forensics-20)"/>
+        <rect x="10" y="108" width="500" height="40" rx="6" opacity="0.6"/>
+        <path d="M110 148 L110 158" opacity="0.6" marker-end="url(#forensics-20)"/>
+        <rect x="10" y="158" width="500" height="40" rx="6" opacity="0.6"/>
+        <path d="M110 198 L110 208" opacity="0.6" marker-end="url(#forensics-20)"/>
+        <rect x="10" y="208" width="500" height="40" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+      </g>
+      <defs><marker id="forensics-20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="20" y="33">last_visit_time</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="190" y="33">13417924800000000</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.7"><text x="500" y="33">1601년 기준 마이크로초</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="20" y="83">÷ 1,000,000</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="190" y="83">13417924800</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.7"><text x="500" y="83">1601년 기준 초</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="20" y="133">− 11644473600</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="190" y="133">1773451200</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.7"><text x="500" y="133">Unix 초 (1970 기준)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="20" y="183">UTC로 읽기</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="190" y="183">2026-03-14 01:20:00</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.7"><text x="500" y="183">UTC</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="20" y="233">+ 9시간</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="190" y="233">2026-03-14 10:20:00</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.7"><text x="500" y="233">KST</text></g>
+    </svg>
+    <figcaption>WebKit 시간 → Unix 초 → UTC → KST</figcaption>
+  </figure>
 <pre class="code"><span class="k">from</span> datetime <span class="k">import</span> datetime, timedelta, timezone
 
 UTC = timezone.utc
@@ -1343,6 +1903,42 @@ explorer.exe (PID 3120, 00:59:40 UTC)
 - 낯선 프로세스 이름 svch0st.exe (PID 4460): 정상 이름 svchost.exe와 한 글자 차이
 - lsass.exe 개수: 1 (정상은 1개)</pre>
     <p>이 점검으로 <code>WINWORD.EXE → cmd.exe → powershell.exe → svch0st.exe</code> 사슬과 위장 이름이 드러납니다. 위의 netscan 표와 합치면 <b>PID 4460이 203.0.113.50:443에 ESTABLISHED</b>로 붙어 있습니다. 이 한 줄로 "언제(01:21:15 UTC = KST 10:21:15) 누가 어디로 접속했는가"의 가설이 세워지고, 4·5장의 타임라인·히스토리 시각과도 맞춰 볼 수 있습니다. (이 장의 윈도 사건은 같은 시간대에 맞춘 별개의 합성 예시입니다.)</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 350" width="520" role="img" aria-label="합성 메모리의 프로세스 트리. System 4, smss 360, wininit 480, services 592, svchost 744, lsass 608이 정상 줄기이고 explorer 3120 아래 WINWORD.EXE 4120이 cmd.exe 4388을 띄우고 powershell.exe 4412가 svch0st.exe 4460을 띄운 사슬이 수상함. svch0st는 svchost와 한 글자 차이">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M26 43 L32 43" opacity="0.5"/>
+        <path d="M48 70 L54 70" opacity="0.5"/>
+        <path d="M70 97 L76 97" opacity="0.5"/>
+        <path d="M92 124 L98 124" opacity="0.5"/>
+        <path d="M70 151 L76 151" opacity="0.5"/>
+        <rect x="30" y="193" width="230" height="24" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.14"/>
+        <path d="M26 205 L32 205" opacity="0.5"/>
+        <rect x="52" y="220" width="230" height="24" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.14"/>
+        <path d="M48 232 L54 232" opacity="0.5"/>
+        <rect x="74" y="247" width="230" height="24" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.14"/>
+        <path d="M70 259 L76 259" opacity="0.5"/>
+        <rect x="96" y="274" width="230" height="24" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.14"/>
+        <path d="M92 286 L98 286" opacity="0.5"/>
+        <path d="M26 313 L32 313" opacity="0.5"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="14" y="20">System (PID 4)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="36" y="47">smss.exe (360)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="58" y="74">wininit.exe (480)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="80" y="101">services.exe (592)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="102" y="128">svchost.exe (744)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="80" y="155">lsass.exe (608)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="14" y="182">explorer.exe (3120)</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="36" y="209">WINWORD.EXE (4120)</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="58" y="236">cmd.exe (4388)</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="80" y="263">powershell.exe (4412)</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="102" y="290">svch0st.exe (4460)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="36" y="317">chrome.exe (5012)</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="end"><text x="506" y="209">← 문서가 셸을 띄움</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="end"><text x="506" y="290">← 한 글자 차이</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.7"><text x="506" y="155">lsass.exe 1개 (정상)</text></g>
+    </svg>
+    <figcaption>WINWORD.EXE → cmd.exe → powershell.exe → svch0st.exe 사슬이 수상한 점</figcaption>
+  </figure>
     <div class="tip"><b>의심 → 추출 → 확인</b>수상한 프로세스를 찾았다면 ① <code>windows.malfind</code>로 실행 가능한 의심 영역을 찾고 ② <code>windows.dumpfiles</code>나 <code>windows.pslist --pid &lt;PID&gt; --dump</code>로 실행 파일을 꺼내 ③ 해시를 계산해 해시 평판 조회나 격리된 샌드박스 분석으로 넘깁니다. 파일 자체를 외부 서비스에 올리기 전에는 사건 정보가 유출되지 않는지 먼저 확인합니다. 꺼낸 파일은 <b>실행하지 않고</b> 격리 환경에서만 다룹니다(1장).</div>
 
     <h3 id="memory-limit"><span class="num">6-4</span>메모리 증거의 한계</h3>
@@ -1389,6 +1985,39 @@ explorer.exe (PID 3120, 00:59:40 UTC)
       <tr><td>패킷 헤더 0~7</td><td>초(UTC 유닉스 초) + 마이크로초</td><td>화면 표시는 도구가 로컬 시간대로 바꿈</td></tr>
       <tr><td>패킷 헤더 8~15</td><td>저장 길이(caplen), 원래 길이</td><td>둘이 다르면 잘린 패킷</td></tr>
     </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 520 292" width="520" role="img" aria-label="pcap 파일 구조. 24바이트 전역 헤더 뒤에 16바이트 패킷 헤더와 패킷 데이터가 반복됨. 전역 헤더의 매직 d4c3b2a1은 리틀 엔디언·마이크로초, 버전 0200 0400(2.4), snaplen ffff0000(65535), 링크 유형 01000000(1=Ethernet). 첫 패킷 헤더는 24b8b469 00000000 4d000000 4d000000으로 저장 길이와 원래 길이가 모두 77바이트">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="16" width="230" height="40" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="244" y="16" width="100" height="40" rx="4"/>
+        <rect x="348" y="16" width="110" height="40" rx="4" opacity="0.6"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="125" y="42">전역 헤더 24B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="294" y="42">패킷 헤더 16B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="403" y="42">패킷 데이터 77B</text></g>
+      <g fill="currentColor" stroke="none" font-size="16" text-anchor="middle"><text x="486" y="42">…</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="84">전역 0~3</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="100" y="84">d4c3b2a1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="210" y="84">매직: 리틀 엔디언·µs</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="110">전역 4~7</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="100" y="110">0200 0400</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="210" y="110">버전 2.4</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="136">전역 16~19</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="100" y="136">ffff0000</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="210" y="136">snaplen 65535</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="162">전역 20~23</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="100" y="162">01000000</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="210" y="162">링크 유형 1=Ethernet</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="204">패킷 0~7</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="100" y="204">24b8b469 00000000</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="260" y="204">초 + 마이크로초(UTC)</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="230">패킷 8~15</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="100" y="230">4d000000 4d000000</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="260" y="230">저장 길이 77 · 원래 길이 77</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="10" y="282">저장 길이와 원래 길이가 다르면 snaplen에 잘린 패킷</text></g>
+    </svg>
+    <figcaption>pcap = 전역 헤더 24B + (패킷 헤더 16B + 패킷 바이트) 반복 (캡처 hex는 위 출력)</figcaption>
+  </figure>
     <p>요즘 Wireshark는 기본으로 <b>pcapng</b>(매직 <code>0A 0D 0D 0A</code>)를 씁니다. 여러 인터페이스, 주석, 이름 해석 정보를 담을 수 있고, 구조는 "블록" 단위입니다. 아래는 만든 합성 캡처(<code>capture.pcap</code>)를 실제 도구로 읽은 결과입니다.</p>
 <pre class="code" data-run="false">$ xxd -l 40 capture.pcap
 $ file capture.pcap
@@ -1528,6 +2157,46 @@ streams, pos, no = {}, <span class="num">24</span>, <span class="num">0</span>
    본문 104 바이트, 시그니처 89 50 4e 47 0d 0a 1a 0a sha256 9ae3d80d3f72a723
 스트림 192.0.2.15:50555 -&gt; 198.51.100.77:443  조각 1개 -&gt; 77바이트
    TLS ClientHello, SNI = club.example.org</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 320" width="520" role="img" aria-label="TCP 스트림 재조립. 서버 응답 세그먼트는 8번 seq=5001, 9번 seq=5115, 10번 seq=5058, 11번 seq=5001(재전송) 순서로 도착했고 길이는 57, 55, 57, 57바이트. seq 순서로 5001(57), 5058(57), 5115(55)를 이어 붙이고 중복된 5001은 버려 169바이트의 HTTP 응답을 얻음">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="30" width="116" height="60" rx="6"/>
+        <rect x="136" y="30" width="116" height="60" rx="6"/>
+        <rect x="262" y="30" width="116" height="60" rx="6"/>
+        <rect x="388" y="30" width="116" height="60" rx="6" opacity="0.6" stroke-dasharray="5 4"/>
+        <path d="M258 134 V158" marker-end="url(#forensics-25)"/>
+        <rect x="10" y="192" width="168.639" height="60" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="178.639" y="192" width="168.639" height="60" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="347.278" y="192" width="162.722" height="60" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+      </g>
+      <defs><marker id="forensics-25" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="20">도착 순서 (프레임 8, 9, 10, 11)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="68" y="50">#8</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="68" y="70">seq=5001</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="68" y="86">57B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="194" y="50">#9</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="194" y="70">seq=5115</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="194" y="86">55B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="320" y="50">#10</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="320" y="70">seq=5058</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="320" y="86">57B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="446" y="50">#11</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="446" y="70">seq=5001</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="446" y="86">57B</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="10" y="124">11번은 같은 5001의 재전송이라 버린다</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="266" y="152">seq 순서로 정렬</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="180">재조립 결과 (조각 3개 = 169바이트)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="94.3195" y="216">seq=5001</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="94.3195" y="240">57B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="262.959" y="216">seq=5058</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="262.959" y="240">57B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="428.639" y="216">seq=5115</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="428.639" y="240">55B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="10" y="284">요청 쪽: SYN seq=1000 · SYN+ACK seq=5000 · ACK 1001 · GET 63바이트</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="10" y="306">서버의 ack = 1001 + 63 (요청 길이만큼 올라감)</text></g>
+    </svg>
+    <figcaption>도착 순서가 뒤섞여도 seq 번호로 정렬하고 중복을 버리면 169바이트가 된다</figcaption>
+  </figure>
     <p>이 출력에서 눈여겨볼 곳입니다.</p>
     <ul>
       <li><b>8~11번 패킷</b>: 서버 응답이 <code>seq=5001</code>, <code>5115</code>, <code>5058</code>, <code>5001</code> 순서로 도착했습니다. 두 번째 세그먼트(5058)가 늦게 왔고 첫 세그먼트(5001)는 <b>재전송</b>되었습니다. 줄 세우기와 중복 제거 덕에 네 조각이 169바이트 한 덩어리로 맞춰졌습니다.</li>
@@ -1595,6 +2264,37 @@ summarize(<span class="s">"사람 접속"</span>, human)</pre>
 <pre class="output" data-run="false">자동 접속   평균 간격   60.1초  표준편차   2.4  변동계수 0.04 -&gt; 주기적(비콘 의심)
 사람 접속   평균 간격   61.9초  표준편차  60.1  변동계수 0.97 -&gt; 불규칙</pre>
     <p>자동화된 프로그램은 일정한 주기(여기서는 60초 ±3초)로 접속하므로 <b>변동 계수(표준편차/평균)</b>가 매우 작습니다. 사람의 브라우징은 간격이 들쭉날쭉합니다. 이 방법만으로 악성이라고 결론 내지는 못하고(업데이트 확인, 시계 동기화도 주기적입니다), 목적지·바이트 수·프로세스(6장의 netscan)와 함께 판단합니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 226" width="520" role="img" aria-label="접속 간격 비교. 자동 접속은 평균 간격 60.1초, 표준편차 2.4, 변동계수 0.04로 주기적이라 비콘이 의심되고, 사람 접속은 평균 61.9초, 표준편차 60.1, 변동계수 0.97로 불규칙함">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M70 70 L500 70" opacity="0.5"/>
+        <path d="M70 150 L500 150" opacity="0.5"/>
+        <path d="M80 58 L80 82" stroke="var(--accent)"/>
+        <path d="M138 58 L138 82" stroke="var(--accent)"/>
+        <path d="M196 58 L196 82" stroke="var(--accent)"/>
+        <path d="M254 58 L254 82" stroke="var(--accent)"/>
+        <path d="M312 58 L312 82" stroke="var(--accent)"/>
+        <path d="M370 58 L370 82" stroke="var(--accent)"/>
+        <path d="M428 58 L428 82" stroke="var(--accent)"/>
+        <path d="M486 58 L486 82" stroke="var(--accent)"/>
+        <path d="M84 138 L84 162"/>
+        <path d="M100 138 L100 162"/>
+        <path d="M196 138 L196 162"/>
+        <path d="M214 138 L214 162"/>
+        <path d="M222 138 L222 162"/>
+        <path d="M320 138 L320 162"/>
+        <path d="M402 138 L402 162"/>
+        <path d="M440 138 L440 162"/>
+        <path d="M496 138 L496 162"/>
+      </g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="56">자동 접속</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="136">사람 접속</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="70" y="106" xml:space="preserve">평균 60.1초 · 표준편차 2.4 · 변동계수 0.04  → 주기적(비콘 의심)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="70" y="186" xml:space="preserve">평균 61.9초 · 표준편차 60.1 · 변동계수 0.97  → 불규칙</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="10" y="218">변동계수 = 표준편차 / 평균</text></g>
+    </svg>
+    <figcaption>간격이 거의 일정하면(변동계수가 작으면) 자동 프로그램을 의심한다 (눈금 위치는 모양을 보이려는 그림)</figcaption>
+  </figure>
     <p><b>자주 하는 실수</b></p>
     <ul>
       <li>pcap의 시각을 곧바로 KST로 읽는다 → 파일은 UTC이고, 도구가 표시할 때 로컬로 바꿉니다.</li>
@@ -1714,6 +2414,25 @@ R 채널 LSB 평면(처음 5줄, #=1):
 .##.#..#.##.###..###.##..##.#..#.###..##.##.#..#.##...#..##.##..
 .##..#.#.#####.#................................................
 표지의 R 채널 LSB는 전부 0이므로 위의 #들이 곧 메시지 비트다.</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 560 178" width="560" role="img" aria-label="PNG R 채널 LSB 평면의 처음 5줄을 그린 그림. 표지 이미지의 R 채널 LSB는 전부 0이므로 #으로 보이는 비트가 곧 메시지 비트. PNG 크기 4155바이트, 용량 192바이트 중 34바이트 사용">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="10" width="540" height="158" rx="8"/>
+        <path d="M10 36 L550 36" opacity="0.5"/>
+        <circle cx="26" cy="23" r="4.5" opacity="0.6"/>
+        <circle cx="42" cy="23" r="4.5" opacity="0.6"/>
+        <circle cx="58" cy="23" r="4.5" opacity="0.6"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="280" y="28">터미널 — R 채널 LSB 평면</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="55">R 채널 LSB 평면(처음 5줄, #=1):</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="74">..........#......#....##.#..####.#..##.#.#.#..##.####.##.##.##..</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="93">.###..##.##...#..#.#####.##.#..#.###..##.#.#####.###...#.###.#.#</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="112">.##.#..#.##..#.#.###.#...#.#####.##.###..##.####.###.#...#.#####</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="131">.##.#..#.##.###..###.##..##.#..#.###..##.##.#..#.##...#..##.##..</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="150">.##..#.#.#####.#................................................</text></g>
+    </svg>
+    <figcaption>예시 출력 (그림). 표지의 LSB는 전부 0이라 #이 곧 메시지 비트다</figcaption>
+  </figure>
     <p>출력에서 읽을 점들입니다.</p>
     <ul>
       <li><b>표지와 가장 크게 다른 값이 1</b>입니다. 사람이 구분할 수 없는 변화이고, 이것이 LSB의 장점입니다.</li>
@@ -1779,6 +2498,32 @@ pos, end = <span class="num">8</span>, <span class="k">None</span>
   140     0  IEND  OK       
 
 IEND 뒤에 남은 바이트: 58  -&gt; b'\nTRAILER: second half of the note is after the end marker\n'</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 232" width="520" role="img" aria-label="hidden.png의 청크 배치. 시그니처 8바이트 뒤에 IHDR(오프셋 8, 13바이트), tEXt(33, 29), 표준에 없는 stEg(74, 30), IDAT(116, 12), IEND(140, 0)이 이어지고 IEND 뒤에 58바이트의 꼬리 데이터가 남아 있음. 뷰어는 보조 청크와 꼬리를 무시해 그림은 정상으로 보임">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="80" width="19.0476" height="40" rx="2"/>
+        <rect x="29.0476" y="80" width="59.5238" height="40" rx="2"/>
+        <rect x="88.5714" y="80" width="97.619" height="40" rx="2"/>
+        <rect x="186.19" y="80" width="100" height="40" rx="2" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="286.19" y="80" width="57.1429" height="40" rx="2"/>
+        <rect x="343.333" y="80" width="28.5714" height="40" rx="2"/>
+        <rect x="371.905" y="80" width="138.095" height="40" rx="2" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="19.5238" y="142">서명</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="58.8095" y="70">IHDR</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="137.381" y="142">tEXt</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="236.19" y="70">stEg</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="314.762" y="142">IDAT</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="357.619" y="70">IEND</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="440.952" y="106">꼬리 58B</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="10" y="18">오프셋: 8 IHDR · 33 tEXt · 74 stEg · 116 IDAT · 140 IEND</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="10" y="36">152부터 꼬리 58바이트</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="10" y="176">보조(ancillary) 청크는 뷰어가 무시해도 그림은 정상이다 (tEXt, stEg)</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="10" y="200">exiftool 경고: Trailer data after PNG IEND chunk</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="10" y="222">stEg는 표준에 없는 청크, CRC는 모두 OK</text></g>
+    </svg>
+    <figcaption>IEND 뒤의 58바이트와 낯선 청크 stEg는 눈에 안 띄지만 파일에 남아 있다</figcaption>
+  </figure>
     <p>도구가 같은 파일을 어떻게 보여 주는지 봅니다. 코드로 만든 파일을 같은 이름(<code>hidden.png</code>)으로 저장한 것입니다.</p>
 <pre class="code" data-run="false">$ file hidden.png
 $ exiftool -s -Comment -Warning hidden.png
@@ -1812,6 +2557,22 @@ warning [holiday.jpg]:  1261 extra bytes at beginning or within zipfile
 COMS{zip_after_the_jpeg_end}
 000004e7: 031f b6a7 ffd9 504b 0304 1400 0000 0000  ......PK........</pre>
     <p><code>unzip</code>이 "1261 extra bytes at beginning"이라고 경고하는 숫자는 JPEG의 크기(1261바이트)와 정확히 같고, 이 값이 ZIP이 시작되는 위치입니다. 마지막 <code>xxd</code>에서 <code>ff d9</code>(JPEG의 끝) 바로 뒤에 <code>50 4b 03 04</code>(ZIP 시작)가 이어집니다. 다음 방법으로 점검합니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 184" width="520" role="img" aria-label="JPEG 뒤에 ZIP을 붙인 파일 holiday.jpg. JPEG는 FF D9에서 끝나고 바로 PK 03 04가 시작하며 ZIP이 시작되는 위치는 1261바이트. unzip은 파일 끝에서부터 구조를 찾으므로 &quot;1261 extra bytes at beginning&quot; 경고를 내고도 note.txt(29바이트)를 열어 줌">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="50" width="300" height="44" rx="4"/>
+        <rect x="310" y="50" width="200" height="44" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <path d="M310 42 L310 50" stroke="var(--accent)"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="160" y="77">JPEG (1261바이트)</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle"><text x="410" y="77">ZIP (note.txt 29B)</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="310" y="40">오프셋 1261</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="300" y="120">… ff d9 | 50 4b 03 04 …</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="10" y="150">이미지 뷰어: FF D9에서 끝으로 보고 정상 이미지로 연다</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="10" y="172">unzip: 끝의 구조를 찾아 열고 "1261 extra bytes at beginning" 경고</text></g>
+    </svg>
+    <figcaption>뷰어는 FF D9에서 읽기를 멈추고, unzip은 끝에서부터 읽으므로 한 파일이 두 가지로 열린다</figcaption>
+  </figure>
     <ul>
       <li><b>파일 크기 비교</b>: 해상도에 비해 지나치게 큰 파일은 의심합니다. 같은 사진의 다른 사본과도 비교합니다.</li>
       <li><b>끝 표시 뒤의 길이</b>: JPEG는 마지막 <code>FF D9</code>(썸네일 때문에 여러 번 나올 수 있음, 2장), PNG는 <code>IEND</code> 뒤에 남은 바이트 수.</li>
@@ -1856,6 +2617,77 @@ ascii 표현: '\ub3d9\uc544\ub9ac \uc815\uae30\u200b\u200c\u200c\u200b\u200c\u20
 
 줄 끝 공백/탭: ["' '", "'\\t'", "' '", "' '", "' '", "' '", "' '", "'\\t'"]
 복원: A</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 294" width="520" role="img" aria-label="공백과 제로폭 문자로 숨기기. 동아리 정기 뒤에 폭 0인 글자 16개(U+200B는 비트 0, U+200C는 비트 1)를 끼워 ok(01101111 01101011)를 숨기면 눈에 보이는 글자 수는 21인데 실제 글자 수는 37. 줄 끝 방식은 공백을 0, 탭을 1로 8줄 끝에 붙여 A(01000001)를 숨김">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="104" y="32" width="22" height="24" rx="3" opacity="0.6"/>
+        <rect x="129" y="32" width="22" height="24" rx="3" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="154" y="32" width="22" height="24" rx="3" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="179" y="32" width="22" height="24" rx="3" opacity="0.6"/>
+        <rect x="204" y="32" width="22" height="24" rx="3" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="229" y="32" width="22" height="24" rx="3" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="254" y="32" width="22" height="24" rx="3" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="279" y="32" width="22" height="24" rx="3" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="304" y="32" width="22" height="24" rx="3" opacity="0.6"/>
+        <rect x="329" y="32" width="22" height="24" rx="3" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="354" y="32" width="22" height="24" rx="3" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="379" y="32" width="22" height="24" rx="3" opacity="0.6"/>
+        <rect x="404" y="32" width="22" height="24" rx="3" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="429" y="32" width="22" height="24" rx="3" opacity="0.6"/>
+        <rect x="454" y="32" width="22" height="24" rx="3" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="479" y="32" width="22" height="24" rx="3" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <path d="M10 122 L510 122" opacity="0.35" stroke-dasharray="5 4"/>
+        <rect x="10" y="164" width="120" height="40" rx="4" opacity="0.6"/>
+        <rect x="138" y="164" width="120" height="40" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="266" y="164" width="120" height="40" rx="4" opacity="0.6"/>
+        <rect x="394" y="164" width="120" height="40" rx="4" opacity="0.6"/>
+        <rect x="10" y="214" width="120" height="40" rx="4" opacity="0.6"/>
+        <rect x="138" y="214" width="120" height="40" rx="4" opacity="0.6"/>
+        <rect x="266" y="214" width="120" height="40" rx="4" opacity="0.6"/>
+        <rect x="394" y="214" width="120" height="40" rx="4" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="22">제로폭 문자: 폭이 0이라 화면에 안 보임</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start"><text x="10" y="48">동아리 정기</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="115" y="49">0</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="140" y="49">1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="165" y="49">1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="190" y="49">0</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="215" y="49">1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="240" y="49">1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="265" y="49">1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="290" y="49">1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="315" y="49">0</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="340" y="49">1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="365" y="49">1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="390" y="49">0</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="415" y="49">1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="440" y="49">0</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="465" y="49">1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="490" y="49">1</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start"><text x="508" y="48">…</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="10" y="80" xml:space="preserve">칸 = 숨은 글자 16개.  U+200B = 0,  U+200C = 1 (채운 칸)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="10" y="100" xml:space="preserve">01101111 01101011 = "ok"   |   눈에 보이는 글자 21 · 실제 글자 37</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="10" y="148">줄 끝 공백/탭 (SNOW 방식)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="18" y="181">alpha line</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="18" y="198">끝: 공백 = 0</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="146" y="181">bravo line</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="146" y="198">끝: 탭 = 1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="274" y="181">charlie line</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="274" y="198">끝: 공백 = 0</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="402" y="181">delta line</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="402" y="198">끝: 공백 = 0</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="18" y="231">echo line</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="18" y="248">끝: 공백 = 0</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="146" y="231">foxtrot line</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="146" y="248">끝: 공백 = 0</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="274" y="231">golf line</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="274" y="248">끝: 공백 = 0</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="402" y="231">hotel line</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="402" y="248">끝: 탭 = 1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="10" y="282">01000001 = 문자 "A"</text></g>
+    </svg>
+    <figcaption>눈에 안 보이는 글자: 겉보기 21자, 실제 37자. 줄 끝 공백(0)/탭(1)도 같은 원리</figcaption>
+  </figure>
     <p>이 코드가 만든 파일(<code>zw.txt</code>, <code>snow.txt</code>)을 도구로 열어 보면 이렇게 보입니다.</p>
 <pre class="code" data-run="false">$ xxd -s 0x10 -l 32 zw.txt
 $ cat -et snow.txt</pre>
@@ -1931,6 +2763,36 @@ hotel line^I$</pre>
       <tr><td>tshark 옵션</td><td><code>-f "tcp port 80"</code></td><td><code>-Y 'http.request'</code> (파일 읽기 때)</td></tr>
       <tr><td>쓰임</td><td>파일이 너무 커질 때, 필요한 호스트만 잡을 때. 놓친 패킷은 되돌릴 수 없음</td><td>분석 단계의 거의 모든 작업</td></tr>
     </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 520 216" width="520" role="img" aria-label="캡처 필터와 표시 필터의 시점. 네트워크에서 패킷이 들어오면 캡처 필터(BPF, tshark -f &quot;tcp port 80&quot;)가 저장 여부를 정하고 맞지 않으면 저장하지 않으며 되돌릴 수 없음. 저장된 파일에는 표시 필터(tshark -Y http.request)를 적용해 보는 것만 바꾸므로 언제든 다시 할 수 있음">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="40" width="90" height="50" rx="6"/>
+        <rect x="130" y="34" width="110" height="62" rx="8" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="272" y="40" width="90" height="50" rx="6"/>
+        <rect x="392" y="34" width="118" height="62" rx="8"/>
+        <path d="M100 65 L128 65" marker-end="url(#forensics-31)"/>
+        <path d="M240 65 L270 65" marker-end="url(#forensics-31)"/>
+        <path d="M362 65 L390 65" marker-end="url(#forensics-31)"/>
+      </g>
+      <defs><marker id="forensics-31" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="55" y="70">네트워크</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="185" y="58">캡처 필터</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="185" y="80">(BPF) -f</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="317" y="63">저장된</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="317" y="81">pcapng</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="451" y="58">표시 필터</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="451" y="80">-Y</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="185" y="118">안 맞으면 저장 안 함</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="185" y="138">(되돌릴 수 없음)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="451" y="118">보기만 바꿈</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="451" y="138">(언제든 다시 가능)</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="10" y="180">tcp port 80</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="130" y="180">← 캡처 필터 예</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="10" y="204">http.request</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.75"><text x="130" y="204">← 표시 필터 예</text></g>
+    </svg>
+    <figcaption>캡처 필터는 저장 자체를 거르고, 표시 필터는 이미 저장된 패킷의 보기만 바꾼다</figcaption>
+  </figure>
     <p>모르는 상태로 처음 캡처할 때는 캡처 필터를 거의 쓰지 않고 넓게 잡은 뒤 표시 필터로 좁히는 것이 안전합니다. 아래는 표시 필터 입력 칸에 쓰는 <b>자주 쓰는 15개</b>입니다. 입력 칸이 초록색이면 문법이 맞고 빨간색이면 틀린 것입니다.</p>
     <div class="table-wrap"><table class="ref">
       <tr><th>#</th><th>표시 필터</th><th>찾는 것</th></tr>
@@ -1987,6 +2849,33 @@ $ tshark -r capture.pcapng -o tls.keylog_file:$HOME/tls-keys.log -Y http -T fiel
 # 키 로그를 pcapng 안에 넣어 한 파일로 전달하기 (Wireshark 도구 모음의 editcap)
 $ editcap --inject-secrets tls,$HOME/tls-keys.log capture.pcapng decrypted.pcapng</pre>
     <p>복호화가 되면 TLS 아래에 <b>Decrypted TLS</b> 탭이 생기고 Follow → TLS Stream에서 평문 HTTP가 보입니다. 안 되는 경우의 점검: ① 캡처가 <b>핸드셰이크부터</b> 시작됐는가(중간부터 잡으면 키를 알아도 풀 수 없음) ② 키 로그가 그 연결의 것인가 ③ 옵션 이름(구버전은 <code>ssl.keylog_file</code>). CTF에서 pcap과 키 로그 파일이 함께 주어지면 이 방법입니다. 키 로그에는 세션의 비밀이 들어 있으므로 다룰 때 증거와 같은 수준으로 보관합니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 300" width="520" role="img" aria-label="TLS 키 로그로 복호화하는 흐름. 브라우저를 SSLKEYLOGFILE=$HOME/tls-keys.log로 실행해 키 로그를 만들고 동시에 tshark -w capture.pcapng로 캡처. Wireshark의 TLS (Pre)-Master-Secret log filename 또는 tshark -o tls.keylog_file에 키 로그를 지정하면 Decrypted TLS 탭에 평문 HTTP가 보임">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="16" width="230" height="60" rx="8"/>
+        <rect x="280" y="16" width="230" height="60" rx="8"/>
+        <path d="M125 76 L125 106" marker-end="url(#forensics-32)"/>
+        <path d="M395 76 L395 106" marker-end="url(#forensics-32)"/>
+        <rect x="10" y="108" width="230" height="50" rx="8" stroke="var(--accent)" fill="var(--accent)" fill-opacity="0.15"/>
+        <rect x="280" y="108" width="230" height="50" rx="8"/>
+        <path d="M125 158 L230 196" marker-end="url(#forensics-32)"/>
+        <path d="M395 158 L290 196" marker-end="url(#forensics-32)"/>
+        <rect x="130" y="198" width="260" height="50" rx="10" stroke="var(--accent)"/>
+        <path d="M260 248 L260 268" marker-end="url(#forensics-32)"/>
+      </g>
+      <defs><marker id="forensics-32" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="125" y="40">브라우저 실행</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="125" y="62">SSLKEYLOGFILE 지정</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="395" y="40">동시에 캡처</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="395" y="62">tshark -w capture.pcapng</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="125" y="138">tls-keys.log (세션 키)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="395" y="138">capture.pcapng (암호문)</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="260" y="222">Wireshark / tshark</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="260" y="240">-o tls.keylog_file:…</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle"><text x="260" y="288">Decrypted TLS 탭 → 평문 HTTP</text></g>
+    </svg>
+    <figcaption>캡처 파일과 키 로그, 둘이 모두 있어야 TLS 본문을 풀 수 있다</figcaption>
+  </figure>
 
     <h3 id="wireshark-tshark"><span class="num">9-5</span>GUI 작업과 tshark 대응표</h3>
     <p><code>tshark</code>는 Wireshark의 명령줄 판입니다. 큰 파일, 자동화, 서버(화면이 없는 환경)에서 쓰고 결과를 <code>grep</code>·<code>sort</code>·Python으로 이어 처리할 수 있습니다. 아래 명령은 개념을 보이는 예시이며 이 환경에서는 실행하지 않았습니다(tshark가 설치되어 있지 않습니다).</p>
@@ -2025,6 +2914,23 @@ TCP Conversations
 12   0   GET   files.example.net   /index.html
 31   1   GET   files.example.net   /download?id=7
 58   2   POST  files.example.net   /api/ping</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 146" width="520" role="img" aria-label="tshark -Y http.request 예시 출력을 그린 그림. 프레임 12는 스트림 0의 GET files.example.net /index.html, 31은 스트림 1의 GET /download?id=7, 58은 스트림 2의 POST /api/ping. 다운로드 요청의 tcp.stream 열이 1">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="10" width="500" height="120" rx="8"/>
+        <path d="M10 36 L510 36" opacity="0.5"/>
+        <circle cx="26" cy="23" r="4.5" opacity="0.6"/>
+        <circle cx="42" cy="23" r="4.5" opacity="0.6"/>
+        <circle cx="58" cy="23" r="4.5" opacity="0.6"/>
+      </g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="260" y="28">터미널 — tshark (예시)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="55">(예시 출력)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="74" xml:space="preserve">12   0   GET   files.example.net   /index.html</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="93" xml:space="preserve">31   1   GET   files.example.net   /download?id=7</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="24" y="112" xml:space="preserve">58   2   POST  files.example.net   /api/ping</text></g>
+    </svg>
+    <figcaption>예시 출력 (그림). /download?id=7 의 tcp.stream 이 1 이므로 1번 스트림을 따라간다</figcaption>
+  </figure>
     <p><b>3단계. 파일과 본문 꺼내기</b>: 2단계 표에서 <code>/download?id=7</code>의 <b>tcp.stream 열이 1</b>입니다(Wireshark에서는 그 패킷을 골라 Follow → TCP Stream을 누르면 같은 번호로 열립니다). 이 스트림의 응답을 Export Objects로 저장하거나 Follow Stream으로 읽고, 7-3과 2장의 방법대로 시그니처(<code>file</code>)와 해시를 확인합니다. 헤더도 읽습니다.</p>
 <pre class="code" data-run="false">$ tshark -r suspicious.pcapng -q -z follow,tcp,ascii,1 | head -n 12</pre>
 <pre class="output" data-run="false">(예시 출력)
