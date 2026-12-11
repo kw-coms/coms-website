@@ -27,6 +27,12 @@ import java.util.Set;
 public class StudyCourseProgressService {
     private static final Set<String> PRACTICE_IDS = loadPracticeIds();
     private static final Map<String, Set<String>> CHAPTERS = Map.ofEntries(
+            Map.entry("java-intermediate", Set.of("collect", "generic", "abstract", "excdesign", "immutable", "stream", "filetest", "clubapp")),
+            Map.entry("git-intermediate", Set.of("inside", "safety", "reshape", "parking", "remotes", "teamflow", "autogit", "drill")),
+            Map.entry("app-intermediate", Set.of("arch", "machine", "paging", "cache", "session", "notify", "quality", "core")),
+            Map.entry("network", Set.of("layers", "routing", "transport", "dns", "httptls", "attacks", "firewall", "project")),
+            Map.entry("secure-coding", Set.of("trust", "inject", "encode", "authn", "authz", "files", "secrets", "review")),
+            Map.entry("android", Set.of("setup", "project", "run", "compose", "state", "lists", "fix", "capstone")),
             Map.entry("web", Set.of("start", "html", "css", "js", "project", "next")),
             Map.entry("web-intermediate", Set.of("review", "async", "server", "forms", "state", "layout", "quality", "capstone")),
             Map.entry("arduino", Set.of("start", "basics", "input", "serial", "analog", "sensor", "modules", "project", "next")),

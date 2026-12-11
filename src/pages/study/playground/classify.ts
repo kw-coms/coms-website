@@ -149,7 +149,16 @@ const BASE_COURSES: Readonly<Partial<Record<string, string>>> = {
   'web-intermediate': 'web',
   'sql-intermediate': 'sql',
   crypto: 'security',
+  'java-intermediate': 'java',
+  // The app courses use JavaScript; the intermediate lesson opts out of Node/project examples.
+  'app-intermediate': 'web',
+  'secure-coding': 'python',
+  'git-intermediate': 'shell',
+  network: 'text',
+  android: 'text',
 }
+
+const LOCAL_ONLY_COURSES = new Set(['git-intermediate', 'network', 'android'])
 
 export function classifyBlock(courseId: PageLang | string, code: string, attrs: BlockAttrs = {}): BlockDecision {
   const page = BASE_COURSES[courseId] ?? courseId
@@ -171,6 +180,7 @@ export function classifyBlock(courseId: PageLang | string, code: string, attrs: 
     else if (SHELL_START.test(first) && (!hasCode || /^\s*(\$ |gcc |javac? |python3? |pip3? )/.test(first))) lang = 'shell'
   }
 
+  if (LOCAL_ONLY_COURSES.has(courseId)) return no('requires-local-environment')
   if (override === false) return no('override:data-run=false')
   if (lang === 'shell' || lang === 'repl') return no(lang === 'repl' ? 'repl-transcript' : 'shell-commands')
   if (lang === 'text') return no('pseudo-code')

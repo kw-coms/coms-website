@@ -18,6 +18,7 @@ const EXPECTED_EDGES = [
   'cs-basics>security', 'linux-basics>security', 'cs-basics>c',
   'c>c-intermediate', 'web>web-intermediate', 'python>python-intermediate', 'sql>sql-intermediate',
   'security>crypto', 'cs-basics>crypto',
+  'java>java-intermediate', 'git>git-intermediate', 'android>app-intermediate', 'app>app-intermediate', 'security>network', 'security>secure-coding',
 ]
 
 test('the order lines are exactly the agreed set, each joins two known courses, with a reason and no cycle', () => {

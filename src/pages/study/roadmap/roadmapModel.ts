@@ -21,8 +21,8 @@ export const TRACK_H = 56
 export const CENTER_R = 66
 const RX = 1.55
 const RY = 1
-const R_TRACK = 216
-const R0 = 360
+const R_TRACK = 260
+const R0 = 480
 const RSTEP = 144
 const STAGGER = 96
 const radius = (depth: number) => (depth <= 2 ? R0 + (depth - 1) * RSTEP : R0 + RSTEP + (depth - 2) * 80)

@@ -21,7 +21,8 @@ public class StudyLessonController {
     private static final Set<String> COURSES = Set.of("web", "arduino", "c", "java", "python", "sql", "app", "git", "prompt", "security",
             "web-hacking", "app-hacking", "system-hacking", "pwnable", "reversing", "log-analysis", "forensics", "misc",
             "cs-basics", "linux-basics",
-            "web-intermediate", "c-intermediate", "python-intermediate", "sql-intermediate", "crypto");
+            "web-intermediate", "c-intermediate", "python-intermediate", "sql-intermediate", "crypto",
+            "java-intermediate", "git-intermediate", "app-intermediate", "network", "secure-coding", "android");
 
     @PreAuthorize("hasRole('ASSOCIATE')")
     @GetMapping("/api/study-lessons/{id}")

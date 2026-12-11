@@ -1,0 +1,1081 @@
+<nav class="toc" aria-label="목차">
+  <div class="toc-title">COM's Android 앱 첫걸음</div>
+  <div class="progress"><div id="progress-bar"></div></div>
+  <div class="progress-label" id="progress-label">진도 0 / 8</div>
+  <ol>
+    <li><a href="#setup">1. 준비: 무엇을 설치하나</a></li>
+    <li class="sub"><a href="#setup-pieces">설치하는 것은 네 가지입니다</a></li>
+    <li class="sub"><a href="#setup-req">내 컴퓨터가 되는지 확인하기</a></li>
+    <li class="sub"><a href="#setup-download">공식 페이지에서 내려받기</a></li>
+    <li class="sub"><a href="#setup-win">Windows에서 설치하기</a></li>
+    <li class="sub"><a href="#setup-mac">macOS에서 설치하기</a></li>
+    <li class="sub"><a href="#setup-trouble">설치에서 자주 막히는 곳</a></li>
+    <li><a href="#project">2. 첫 프로젝트 만들기</a></li>
+    <li class="sub"><a href="#proj-new">New Project에서 Empty Activity 고르기</a></li>
+    <li class="sub"><a href="#proj-sync">첫 Gradle 동기화가 오래 걸리는 이유</a></li>
+    <li class="sub"><a href="#proj-tree">파일 트리에서 읽어야 할 다섯 파일</a></li>
+    <li class="sub"><a href="#proj-code">처음 생긴 코드 읽기</a></li>
+    <li><a href="#run">3. 에뮬레이터와 실제 폰에서 실행</a></li>
+    <li class="sub"><a href="#run-avd">가상 폰(AVD) 만들기</a></li>
+    <li class="sub"><a href="#run-first">Run을 눌러 첫 실행</a></li>
+    <li class="sub"><a href="#run-phone">실제 안드로이드 폰에서 실행</a></li>
+    <li class="sub"><a href="#run-wireless">케이블 없이: 무선 디버깅 한 가지</a></li>
+    <li class="sub"><a href="#run-missing">기기가 목록에 안 보일 때</a></li>
+    <li><a href="#compose">4. 화면 그리기: Compose 기초</a></li>
+    <li class="sub"><a href="#comp-text">@Composable 함수와 Text</a></li>
+    <li class="sub"><a href="#comp-layout">Column과 Row로 배치하기</a></li>
+    <li class="sub"><a href="#comp-modifier">Modifier: 크기·여백·글자 모양</a></li>
+    <li class="sub"><a href="#comp-preview">Preview로 Run 없이 확인하기</a></li>
+    <li class="sub"><a href="#comp-error">가장 흔한 첫 오류: @Composable을 빼먹기</a></li>
+    <li><a href="#state">5. 상태와 입력</a></li>
+    <li class="sub"><a href="#st-remember">remember와 mutableStateOf: 숫자 세기</a></li>
+    <li class="sub"><a href="#st-recompose">리컴포지션을 한 장으로</a></li>
+    <li class="sub"><a href="#st-input">TextField로 입력받기: 출석 체크 폼</a></li>
+    <li class="sub"><a href="#st-validate">입력 검증은 보통 함수로 분리하기</a></li>
+    <li><a href="#lists">6. 목록과 화면 이동</a></li>
+    <li class="sub"><a href="#ls-data">행사 데이터를 코드로 적기</a></li>
+    <li class="sub"><a href="#ls-lazy">LazyColumn으로 긴 목록 그리기</a></li>
+    <li class="sub"><a href="#ls-detail">행사를 누르면 상세로: 상태로 화면 이동</a></li>
+    <li class="sub"><a href="#ls-back">뒤로 가기 처리</a></li>
+    <li><a href="#fix">7. 고치기: 오류 읽는 법</a></li>
+    <li class="sub"><a href="#fx-kinds">빌드 오류와 크래시는 다릅니다</a></li>
+    <li class="sub"><a href="#fx-logcat">Logcat 읽기</a></li>
+    <li class="sub"><a href="#fx-crash">일부러 앱을 멈추게 하고 스택 트레이스 읽기</a></li>
+    <li class="sub"><a href="#fx-rotate">화면을 돌리면 값이 사라질 때: rememberSaveable</a></li>
+    <li class="sub"><a href="#fx-gradle">Gradle 동기화가 실패할 때</a></li>
+    <li><a href="#capstone">8. 작은 프로젝트: 동아리 행사 신청 앱</a></li>
+    <li class="sub"><a href="#cap-plan">무엇을 만드나</a></li>
+    <li class="sub"><a href="#cap-code">화면 전환과 신청 코드</a></li>
+    <li class="sub"><a href="#cap-run">화면마다 확인하기</a></li>
+    <li class="sub"><a href="#cap-apk">친구에게 보낼 APK 만들기</a></li>
+    <li class="sub"><a href="#cap-next">다음에 볼 것</a></li>
+  </ol>
+</nav>
+<div class="study-main">
+  <header class="hero">
+    <p class="cine-hud page-crumb">COM'S / 스터디 · ANDROID 101</p>
+    <h1 class="page-title cine-lines"><span class="cine-m"><span>Android 앱 첫걸음<br>설치부터 내 폰에 띄우기까지</span></span></h1>
+    <p>Android Studio를 내려받는 것부터 시작해서, 내 손의 폰에서 직접 만든 앱이 도는 것까지 갑니다. Kotlin과 Jetpack Compose로 <b>‘동아리 행사 신청 앱’ 하나</b>를 장마다 조금씩 키우고, 설명마다 <b>실제 에뮬레이터 화면과 실제 로그</b>를 붙였습니다. 안드로이드 코드는 이 사이트에서 실행할 수 없으므로 코드 상자는 읽기용이고, 결과는 사진과 출력으로 보여 줍니다.</p>
+    <div class="chips"><span class="chip">입문</span><span class="chip">Android Studio</span><span class="chip">Kotlin · Compose</span><span class="chip">에뮬레이터 · 실제 폰</span></div>
+  </header>
+
+  <section class="part" id="setup" data-part="setup">
+    <h2>1. 준비: 무엇을 설치하나</h2>
+    <p class="lead">이 강의는 컴퓨터에 아무것도 설치되어 있지 않은 상태에서 시작합니다. 첫 장의 목표는 하나입니다. <b>Android Studio를 내려받아 설치하고, 첫 실행 마법사를 끝까지 통과하는 것</b>입니다. 그 전에 ‘설치한다’는 말에 들어 있는 부품이 몇 개인지부터 구분합니다. 부품 이름을 모르면 오류 메시지가 나올 때 어디를 고쳐야 하는지 알 수 없습니다.</p>
+
+    <h3 id="setup-pieces"><span class="num">1-1</span>설치하는 것은 네 가지입니다</h3>
+    <p>안드로이드 앱을 만든다는 것은 ‘글을 쓰는 곳’, ‘글을 앱으로 바꾸는 도구’, ‘앱을 돌려 보는 화면’을 갖춘다는 뜻입니다. 이 셋과, 결과를 확인할 기기가 따로 있다는 점을 먼저 그림으로 봅니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 250" width="460" role="img" aria-label="설치하는 것의 관계. 내 컴퓨터 안에 Android Studio, Android SDK, 에뮬레이터가 있다. Android Studio가 SDK에 빌드와 실행을 요청하고, SDK가 에뮬레이터에 앱을 설치한다. 컴퓨터 밖의 실제 폰에는 USB 케이블과 adb로 설치한다">
+      <defs><marker id="android-1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"><rect x="8" y="8" width="300" height="234" rx="8"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><rect x="24" y="40" width="128" height="44" rx="5" fill="currentColor" fill-opacity=".16"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="24" y="118" width="128" height="60" rx="5"/><rect x="188" y="118" width="104" height="60" rx="5"/><rect x="340" y="100" width="112" height="84" rx="14"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M88 84L88 118" marker-end="url(#android-1-a)"/><path d="M152 148L188 148" marker-end="url(#android-1-a)"/><path d="M88 178L88 214L396 214L396 184" marker-end="url(#android-1-a)"/></g>
+      <g fill="currentColor" stroke="none"><text x="20" y="28" font-size="13" text-anchor="start" opacity="0.75">내 컴퓨터</text><text x="88.0" y="144.1" font-size="13" text-anchor="middle">Android SDK</text><text x="88.0" y="161.1" font-size="13" text-anchor="middle">adb · 빌드 도구</text><text x="240.0" y="144.1" font-size="13" text-anchor="middle">에뮬레이터</text><text x="240.0" y="161.1" font-size="13" text-anchor="middle">(가상 폰)</text><text x="396.0" y="146.9" font-size="14" text-anchor="middle">실제 폰</text><text x="96" y="106" font-size="13" text-anchor="start">빌드 · 실행</text><text x="170" y="140" font-size="13" text-anchor="middle">설치</text><text x="242" y="206" font-size="13" text-anchor="middle">USB 케이블 · adb</text></g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)"><text x="88.0" y="66.9" font-size="14" text-anchor="middle">Android Studio</text></g>
+    </svg>
+  <figcaption>본뜬 그림 · Android Studio는 요청을 내고, SDK의 도구가 앱을 에뮬레이터나 실제 폰에 실어 보냅니다.</figcaption>
+  </figure>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>이름</th><th>하는 일</th><th>따로 설치하나요?</th></tr>
+      <tr><td><b>Android Studio</b></td><td>코드를 쓰고, 화면 미리보기를 보고, 실행 버튼을 누르는 프로그램(IDE)</td><td>예. 이번 장에서 내려받는 것</td></tr>
+      <tr><td><b>Android SDK</b></td><td>앱을 만들 때 필요한 도구와 안드로이드 버전별 부품 모음. <code>adb</code>, 빌드 도구, 안드로이드 플랫폼이 들어 있음</td><td>설치 마법사가 함께 내려받음</td></tr>
+      <tr><td><b>에뮬레이터</b></td><td>컴퓨터 안에서 도는 가상의 안드로이드 폰. 폰이 없어도 앱을 돌려 볼 수 있음</td><td>마법사가 기본 구성요소로 받음. 가상 폰 자체는 3장에서 만듦</td></tr>
+      <tr><td><b>실제 폰</b></td><td>내 손에 있는 안드로이드 기기. 실제 화면 크기와 터치 감각을 확인함</td><td>설치 없음. 3장에서 USB 디버깅만 켬</td></tr>
+    </table></div>
+    <p><b>IDE</b>는 ‘통합 개발 환경’의 줄임말로, 편집기·실행 버튼·오류 표시를 한 창에 모아 둔 프로그램입니다. <b>SDK</b>는 ‘소프트웨어 개발 키트’로, 앱을 만드는 데 필요한 도구 상자입니다. 이 강의에서 SDK를 직접 열어 볼 일은 거의 없지만, ‘SDK 경로’와 ‘SDK 플랫폼’이라는 말은 설정 화면과 오류 메시지에 자주 나옵니다.</p>
+    <div class="note"><b>폰이 없어도 괜찮습니다</b>2장과 3장 앞부분, 4장부터 8장까지는 모두 에뮬레이터만으로 따라 할 수 있습니다. 실제 폰은 3장의 후반부를 하려는 사람에게만 필요합니다.</div>
+
+    <h3 id="setup-req"><span class="num">1-2</span>내 컴퓨터가 되는지 확인하기</h3>
+    <p>Android Studio는 큰 프로그램이라 컴퓨터가 어느 정도 받쳐 줘야 합니다. 아래는 공식 설치 문서의 요구 사항을 줄인 것입니다. 에뮬레이터까지 함께 쓸 때의 값은 따로 적혀 있습니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>항목</th><th>Windows</th><th>macOS</th><th>Linux</th></tr>
+      <tr><td>운영체제</td><td>64비트 Windows 10 이상 (ARM CPU 윈도우는 미지원)</td><td>macOS 12 이상</td><td>64비트, GNU C 라이브러리 2.31 이상</td></tr>
+      <tr><td>메모리(RAM)</td><td colspan="3">Studio만 8 GB, Studio와 에뮬레이터를 같이 쓰려면 16 GB (권장 32 GB)</td></tr>
+      <tr><td>빈 디스크</td><td colspan="3">Studio만 8 GB, Studio와 에뮬레이터는 16 GB. SSD 권장. 가상 폰을 하나 더 만들 때마다 최대 6 GB가 더 듦</td></tr>
+      <tr><td>CPU</td><td>가상화 지원(Intel VT-x 또는 AMD-V)이 켜져 있어야 함. 2017년 이후 구조</td><td>Apple M1 이상, 또는 6세대 이후 Intel Core. 인텔 맥은 지원을 줄이는 중</td><td>Windows와 같음</td></tr>
+      <tr><td>화면 해상도</td><td colspan="3">최소 1280 x 800</td></tr>
+    </table></div>
+    <p>이 표는 설치 문서의 2026년 12월 시점 내용이며 Android Studio 버전이 바뀌면 숫자가 달라질 수 있으므로, 설치 전에 공식 페이지에서 한 번 더 확인하세요. 컴퓨터가 8 GB뿐이라면 Studio는 돌아가지만 에뮬레이터까지 같이 돌리기는 빡빡합니다. 그때는 3장의 실제 폰 방식이 더 가볍습니다.</p>
+    <p>맥이라면 터미널에서 CPU 종류를 확인할 수 있습니다. 아래는 이 강의를 쓴 맥에서 실행한 결과입니다. 컴퓨터에 따라 <code>x86_64</code>가 나올 수도 있고, 그 값이 곧 내려받을 파일 종류를 정합니다.</p>
+    <pre class="code" data-run="false">uname -m</pre>
+    <pre class="output">arm64</pre>
+    <p><code>arm64</code>는 Apple Silicon(M1 이후)이고 <code>x86_64</code>는 인텔 맥입니다. Windows에서는 시작 메뉴의 ‘설정 &gt; 시스템 &gt; 정보’에서 프로세서와 설치된 RAM을 볼 수 있습니다.</p>
+
+    <h3 id="setup-download"><span class="num">1-3</span>공식 페이지에서 내려받기</h3>
+    <p>내려받는 곳은 한 곳입니다. 검색 결과 맨 위에 광고나 비슷한 이름의 사이트가 끼어 있을 수 있으니, 주소가 HTTPS이고 호스트가 정확히 <code>developer.android.com</code>인지 확인합니다. 주소창에 직접 <code>https://developer.android.com/studio</code>를 입력해도 됩니다.</p>
+  <figure class="figure"><img src="/study-media/android/01-official-studio-download.webp" alt="developer.android.com/studio 공식 다운로드 페이지. 검은 배경 위에 Android Studio 제목과 다운로드 버튼이 있고 그 아래 편집기 화면 그림이 보임" width="1280" height="818" loading="lazy" decoding="async"><figcaption>실제 화면 · Android Developers의 Android Studio 페이지, 2026-12 기준 화면입니다. 가운데 흰 버튼이 다운로드 버튼이고, 버튼 이름에 현재 버전 이름이 들어 있습니다.</figcaption></figure>
+    <p>버튼을 누르면 사용 약관 동의 창이 뜨고, 동의하면 내 운영체제에 맞는 파일이 내려옵니다. 맥은 CPU에 따라 Apple Silicon용과 인텔용이 따로 있으니 앞에서 확인한 값과 맞는 쪽을 받습니다. 파일 크기는 1 GB 안팎이고, 설치 뒤 마법사가 추가 구성요소를 몇 GB 더 받습니다.</p>
+    <div class="note"><b>버전 이름이 낯설어도 놀라지 마세요</b>Android Studio는 ‘Rabbit 3 | 2026.2.3’처럼 동물 이름과 연도 기반 번호를 함께 씁니다. 2026년 12월 기준 공식 페이지의 최신 안정 버전이 이 이름이었습니다. 이 강의의 화면과 한두 단계 다른 버전을 받았더라도 메뉴 이름은 크게 다르지 않으니 그대로 따라오면 됩니다. 다만 새 프로젝트를 만들 때 자동으로 채워지는 라이브러리 버전 숫자는 버전마다 다릅니다. 2장에서 다룹니다.</div>
+
+    <h3 id="setup-win"><span class="num">1-4</span>Windows에서 설치하기</h3>
+    <div class="note"><b>확인한 범위</b>이 강의는 macOS에서 만들었고 모든 앱 실행 화면은 직접 돌려 얻었습니다. Windows와 Linux 설치 단계는 공식 설치 문서를 기준으로 적었으며, 이 컴퓨터에서 직접 실행해 확인한 것은 아닙니다. 화면이 조금 다르면 공식 페이지를 우선하세요.</div>
+    <ol>
+      <li>내려받은 <code>.exe</code> 파일을 더블클릭합니다. (<code>.zip</code>을 받았다면 압축을 풀고 <code>android-studio</code> 폴더를 <code>Program Files</code>로 옮긴 뒤 <code>bin\studio64.exe</code>를 실행합니다.)</li>
+      <li>설치 창에서 <b>Android Studio</b>와 <b>Android Virtual Device</b> 항목이 선택되어 있는지 보고, 기본 위치 그대로 ‘Next’를 눌러 끝까지 갑니다.</li>
+      <li>설치가 끝나면 ‘Start Android Studio’로 처음 실행합니다. 이전 설정을 가져올 것이냐고 물으면 ‘Do not import settings’를 고릅니다. 처음 설치이므로 가져올 것이 없습니다.</li>
+      <li><b>Setup Wizard</b>가 뜹니다. 설치 유형은 <b>Standard</b>를 고릅니다. 추천 구성요소를 알아서 고르는 방식이고, 입문 단계에서는 이것으로 충분합니다.</li>
+      <li>화면 테마(밝게/어둡게)를 고르고, 마지막 ‘Verify Settings’ 화면에서 내려받을 SDK 구성요소 목록과 크기를 확인합니다.</li>
+      <li>‘License Agreement’ 화면에서 각 항목을 선택하고 ‘Accept’를 고른 뒤 ‘Finish’를 누릅니다. 구성요소 다운로드가 시작되고, 인터넷 속도에 따라 몇 분에서 수십 분이 걸립니다.</li>
+      <li>다운로드가 끝나고 ‘Finish’ 버튼이 활성화되면 눌러서 환영 화면(Welcome to Android Studio)에 도착합니다. 여기가 1장의 도착점입니다.</li>
+    </ol>
+  <figure class="figure"><img src="/study-media/android/23-studio-wizard-welcome.webp" alt="Android Studio Setup Wizard의 Welcome 화면. 위쪽에 Android Studio 로고와 Welcome 글자, 가운데에 설정 마법사 안내문, 아래에 Cancel, Previous, Next, Finish 버튼이 있음" width="800" height="600" loading="lazy" decoding="async"><figcaption>실제 Android Studio 창 · 처음 실행하면 나오는 Setup Wizard의 첫 화면입니다. 이 캡처는 이 강의용 임시 설정으로 띄운 것이라 SDK가 이미 있다는 문구(Welcome back)가 나옵니다. 처음 설치한 컴퓨터에서는 SDK를 받겠다는 안내가 나옵니다.</figcaption></figure>
+  <figure class="figure"><img src="/study-media/android/24-studio-wizard-type.webp" alt="Setup Wizard의 Install Type 화면. Standard가 선택되어 있고 Custom이 그 아래에 있음. 아래에 Next 버튼" width="800" height="600" loading="lazy" decoding="async"><figcaption>실제 Android Studio 창 · 설치 유형 선택 화면입니다. Standard가 기본으로 선택되어 있습니다.</figcaption></figure>
+    <p>마법사가 받는 SDK 구성요소 중 이 강의와 직접 관련된 것은 다음 세 가지입니다. 이름은 ‘Settings &gt; Languages &amp; Frameworks &gt; Android SDK’ 화면에서 나중에 다시 볼 수 있습니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>구성요소</th><th>역할</th></tr>
+      <tr><td>Android SDK Platform (예: API 36)</td><td>앱을 그 안드로이드 버전용으로 컴파일할 때 쓰는 부품 모음</td></tr>
+      <tr><td>Android SDK Build-Tools / Platform-Tools</td><td>코드를 앱 파일(APK)로 묶는 도구와 <code>adb</code></td></tr>
+      <tr><td>Android Emulator + 시스템 이미지</td><td>가상 폰을 돌리는 프로그램과, 가상 폰에 올라가는 안드로이드 본체</td></tr>
+    </table></div>
+
+    <h3 id="setup-mac"><span class="num">1-5</span>macOS에서 설치하기</h3>
+    <ol>
+      <li>내려받은 <code>.dmg</code> 파일을 엽니다. 창에 Android Studio 아이콘과 ‘Applications’ 폴더가 나란히 보입니다.</li>
+      <li>Android Studio 아이콘을 Applications 폴더로 끌어다 놓습니다. 복사가 끝나면 dmg 창은 닫고, 휴지통 옆 ‘꺼내기’로 디스크 이미지를 빼 둡니다.</li>
+      <li>Launchpad나 Applications 폴더에서 Android Studio를 엽니다. 인터넷에서 받은 앱이라는 확인 창이 뜨면 ‘열기’를 누릅니다.</li>
+      <li>이후 단계는 Windows와 같습니다. 설정 가져오기는 건너뛰고, Setup Wizard에서 <b>Standard</b>를 고르고, 라이선스에 동의하고, 구성요소 다운로드가 끝나기를 기다립니다.</li>
+    </ol>
+    <p>맥에서는 SDK가 <code>~/Library/Android/sdk</code> 폴더에 설치됩니다. 홈 폴더 아래 <code>Library</code>는 Finder에서 기본적으로 숨겨져 있어서 직접 찾기보다는 Studio의 설정 화면에서 경로를 확인하는 편이 쉽습니다. 이 강의를 쓴 컴퓨터에서 설치된 SDK의 도구를 확인해 보면 다음과 같습니다. 이 실행은 3장에서 쓰는 <code>adb</code>가 SDK 안에 실제로 들어 있다는 증거입니다.</p>
+    <pre class="code" data-run="false">~/Library/Android/sdk/platform-tools/adb version | head -2</pre>
+    <pre class="output">Android Debug Bridge version 1.0.41
+Version 35.0.2-12147458</pre>
+    <p>버전 숫자는 설치 시점에 따라 달라집니다. 같은 숫자가 나오지 않아도 문제가 아니며, 이름과 버전이 나오면 설치된 것입니다. <code>| head -2</code>는 실제 출력 중 앞의 두 줄만 보여 주는 장치이고, 원래 출력에는 설치 경로가 적힌 줄이 더 있습니다.</p>
+
+    <h3 id="setup-trouble"><span class="num">1-6</span>설치에서 자주 막히는 곳</h3>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>증상</th><th>원인</th><th>할 일</th></tr>
+      <tr><td>에뮬레이터를 켜면 ‘hardware acceleration’이나 ‘WHPX’ 관련 오류가 남</td><td>CPU 가상화가 꺼져 있거나 윈도우의 가상화 기능이 비활성</td><td>BIOS/UEFI에서 Intel VT-x 또는 AMD-V(SVM)를 켭니다. 윈도우에서는 ‘Windows 기능 켜기/끄기’에서 <b>Windows 하이퍼바이저 플랫폼</b>을 켜고 재부팅합니다. Hyper-V와 함께 쓰는 설정은 버전마다 달라 공식 ‘하드웨어 가속 구성’ 문서를 확인합니다</td></tr>
+      <tr><td>다운로드 도중 ‘디스크 공간 부족’</td><td>SDK와 시스템 이미지가 수 GB</td><td>C 드라이브에 20 GB 이상을 비우고 마법사를 다시 시작합니다. ‘Settings &gt; Android SDK’에서 쓰지 않는 구성요소를 지울 수도 있습니다</td></tr>
+      <tr><td>설치는 되는데 이후 빌드·SDK 오류가 이상하게 남</td><td>Windows 사용자 이름에 한글이나 공백이 있어, 도구가 쓰는 경로가 깨짐</td><td>사용자 폴더 안(<code>C:\Users\홍길동\...</code>)에 SDK를 두지 말고, ‘Custom’ 설치를 골라 <code>C:\Android\Sdk</code>처럼 영문·공백 없는 폴더를 지정합니다</td></tr>
+      <tr><td>다운로드가 계속 멈추거나 중간에 끊김</td><td>학교·기숙사 방화벽, 느린 와이파이</td><td>유선이나 휴대폰 핫스팟으로 바꿔 보고, 마법사의 ‘Retry’ 또는 환영 화면의 ‘More Actions &gt; SDK Manager’에서 이어 받습니다</td></tr>
+      <tr><td>맥에서 ‘확인되지 않은 개발자’ 창이 뜨고 열리지 않음</td><td>Gatekeeper가 개발자를 확인하지 못함</td><td>경고 문구를 읽고 공식 배포본인지, 개발자 서명과 Apple 공증을 확인할 수 있는지 살펴봅니다. 파일 손상 경고가 나오면 공식 배포본을 다시 내려받습니다</td></tr>
+    </table></div>
+    <div class="warn"><b>경로의 한글과 공백</b>사용자 이름이 한글이거나 공백이 들어 있는 윈도우에서는 SDK 경로, 프로젝트 저장 위치, Gradle 캐시 위치가 모두 영향을 받습니다. 처음부터 <code>C:\dev\android</code>처럼 짧은 영문 경로를 정해 두면 이후 8장까지 같은 문제를 피할 수 있습니다. 프로젝트 이름에도 한글을 넣지 않습니다. 앱 화면에 보이는 이름은 나중에 한글로 바꿀 수 있습니다.</div>
+    <div class="tip"><b>1장 미니 과제</b>설치를 끝낸 뒤 환영 화면에서 ‘More Actions &gt; SDK Manager’를 열어 <b>SDK 경로</b>가 어디인지 적어 두세요. 그 경로 안에 <code>platform-tools</code> 폴더가 실제로 있는지 파일 탐색기로 열어 확인하고, 경로에 한글이나 공백이 들어 있지 않은지 점검합니다. 하나라도 있으면 지금 고치는 편이 가장 쌉니다.</div>
+    <label class="done-check"><input type="checkbox" data-done="setup"> 1장 완료</label>
+  </section>
+
+  <section class="part" id="project" data-part="project">
+    <h2>2. 첫 프로젝트 만들기</h2>
+    <p class="lead">설치가 끝났으니 앱 하나를 만들 차례입니다. Android Studio의 새 프로젝트 마법사가 ‘실행 가능한 가장 작은 앱’을 만들어 줍니다. 이 장에서는 마법사의 칸을 하나씩 채우고, 처음 생긴 파일 중 <b>읽어야 하는 다섯 개</b>만 골라 무슨 일을 하는지 봅니다. 나머지 수십 개 파일은 지금은 열지 않아도 됩니다.</p>
+
+    <h3 id="proj-new"><span class="num">2-1</span>New Project에서 Empty Activity 고르기</h3>
+    <p>환영 화면에서 <b>New Project</b>를 누르면 템플릿 목록이 나옵니다. 위쪽 탭이 ‘Phone and Tablet’인지 확인하고, 목록에서 <b>Empty Activity</b>를 고른 뒤 ‘Next’를 누릅니다. 이름이 비슷한 ‘No Activity’나 ‘Empty Views Activity’가 아니라 <b>Empty Activity</b>여야 합니다. 이 템플릿이 Jetpack Compose로 화면을 그리는 기본 앱을 만들어 줍니다.</p>
+    <p><b>Activity</b>는 안드로이드에서 ‘화면 하나를 담당하는 단위’를 부르는 이름입니다. 앱을 열면 처음 뜨는 Activity가 하나 있고, 그 안에서 Compose가 화면 내용을 그립니다. <b>Jetpack Compose</b>는 화면을 코드로 선언하는 안드로이드의 현재 표준 UI 도구입니다. 화면 한 장을 함수 하나로 적는 방식이고, 4장에서 직접 해 봅니다.</p>
+    <p>다음 화면에서 칸을 채웁니다. 이 강의에서 쓸 값은 오른쪽 열과 같습니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>칸</th><th>무슨 뜻인가</th><th>이 강의에서 넣을 값</th></tr>
+      <tr><td>Name</td><td>프로젝트 이름. 템플릿은 이 값을 초기 앱 이름(<code>app_name</code>)으로도 씁니다</td><td><code>COMsEvents</code> (영문, 공백 없이)</td></tr>
+      <tr><td>Package name</td><td>이 앱을 세상에서 구별하는 고유 주소. 보통 뒤집은 도메인 형태. 스토어에 올린 뒤에는 바꿀 수 없음</td><td><code>com.example.comsevents</code> (연습용이라 <code>com.example</code>을 씀)</td></tr>
+      <tr><td>Save location</td><td>프로젝트 폴더를 만들 위치</td><td>영문 경로, 예: <code>C:\dev\android</code> 또는 <code>~/dev/android</code></td></tr>
+      <tr><td>Language</td><td>코드 언어. 이 강의는 Kotlin</td><td><code>Kotlin</code> (Compose는 Kotlin 전용)</td></tr>
+      <tr><td>Minimum SDK</td><td>이 앱이 돌아가는 가장 낮은 안드로이드 버전(API 레벨). 낮출수록 오래된 폰도 지원하지만 쓸 수 있는 기능이 줄고 확인할 기기가 늘어남</td><td><code>API 24</code> (Android 7.0)</td></tr>
+      <tr><td>Build configuration language</td><td>빌드 설정 파일을 적는 문법</td><td><code>Kotlin DSL (build.gradle.kts)</code>, 기본값 그대로</td></tr>
+    </table></div>
+    <p>‘Finish’를 누르면 프로젝트가 열리면서 곧바로 Gradle 동기화가 시작됩니다. 아래 그림은 열린 뒤의 Android Studio 창입니다. 처음에는 낯설지만 쓰는 구역은 여섯 곳뿐입니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 300" width="460" role="img" aria-label="Android Studio 창의 배치 본뜬 그림. 맨 위 도구 줄에 1번 실행할 기기를 고르는 목록과 2번 실행 버튼이 있다. 왼쪽은 3번 Project 창, 가운데는 4번 코드 편집기, 오른쪽은 5번 Preview 미리보기, 맨 아래는 6번 Build와 Logcat 창이다">
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="444" height="284" rx="8"/><rect x="118" y="14" width="100" height="24" rx="5"/></g>
+      <g fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)"><circle cx="234" cy="26" r="10"/><circle cx="340" cy="26" r="10"/><circle cx="26" cy="66" r="10"/><circle cx="146" cy="66" r="10"/><circle cx="336" cy="66" r="10"/><circle cx="26" cy="254" r="10"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><rect x="262" y="14" width="60" height="24" rx="5" fill="currentColor" fill-opacity=".16"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"><rect x="356" y="92" width="70" height="120" rx="10"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 44L452 44"/><path d="M128 44L128 232"/><path d="M318 44L318 232"/><path d="M8 232L452 232"/><path d="M20 100L90 100" opacity="0.7"/><path d="M30 122L84 122" opacity="0.7"/><path d="M20 144L98 144" opacity="0.7"/><path d="M30 166L92 166" opacity="0.7"/><path d="M20 188L90 188" opacity="0.7"/><path d="M146 102L266 102" opacity="0.7"/><path d="M146 122L296 122" opacity="0.7"/><path d="M146 142L242 142" opacity="0.7"/><path d="M146 162L282 162" opacity="0.7"/><path d="M146 182L226 182" opacity="0.7"/></g>
+      <g fill="currentColor" stroke="none"><text x="18" y="31" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.75">COMsEvents</text><text x="168.0" y="30.6" font-size="13" text-anchor="middle">기기 선택 ▾</text><text x="42" y="71" font-size="13" text-anchor="start">Project 창</text><text x="162" y="71" font-size="13" text-anchor="start">코드 편집기</text><text x="352" y="71" font-size="13" text-anchor="start">Preview</text><text x="391" y="156" font-size="13" text-anchor="middle" opacity="0.75">미리보기</text><text x="42" y="259" font-size="13" text-anchor="start">Build · Logcat 창 (오류와 로그가 보이는 곳)</text></g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)"><text x="234" y="30.5" font-size="13" text-anchor="middle" font-weight="700">1</text><text x="292.0" y="30.6" font-size="13" text-anchor="middle">▶ 실행</text><text x="340" y="30.5" font-size="13" text-anchor="middle" font-weight="700">2</text><text x="26" y="70.5" font-size="13" text-anchor="middle" font-weight="700">3</text><text x="146" y="70.5" font-size="13" text-anchor="middle" font-weight="700">4</text><text x="336" y="70.5" font-size="13" text-anchor="middle" font-weight="700">5</text><text x="26" y="258.5" font-size="13" text-anchor="middle" font-weight="700">6</text></g>
+    </svg>
+  <figcaption>본뜬 그림 · Android Studio 창의 큰 구역입니다. 실제 화면은 버전과 테마에 따라 색과 아이콘이 다르지만 구역의 위치는 같습니다.</figcaption>
+  </figure>
+  <figure class="figure"><img src="/study-media/android/25-studio-welcome.webp" alt="Welcome to Android Studio 환영 화면. 왼쪽에 Projects, Customize, Plugins, Learn 메뉴가 있고 가운데에 New Project, Open, Clone Repository 세 버튼이 있음" width="800" height="650" loading="lazy" decoding="async"><figcaption>실제 Android Studio 창 · 환영 화면입니다. New Project로 새 프로젝트를 만들고, Open으로 있는 프로젝트 폴더를 엽니다. 오른쪽 아래의 알림은 새 버전이 나왔다는 안내입니다.</figcaption></figure>
+    <ol>
+      <li><b>기기 선택 목록</b>: 앱을 돌릴 가상 폰이나 연결된 실제 폰을 고릅니다. 3장에서 채웁니다.</li>
+      <li><b>실행 버튼</b>: 초록 삼각형. 누르면 빌드하고, 선택한 기기에 설치하고, 앱을 엽니다. 단축키는 맥 Control+R, 윈도우 Shift+F10 입니다.</li>
+      <li><b>Project 창</b>: 폴더와 파일 목록. 왼쪽 위 드롭다운이 ‘Android’일 때는 파일이 용도별로 모여 보이고, ‘Project’로 바꾸면 실제 폴더 구조가 보입니다.</li>
+      <li><b>코드 편집기</b>: 파일을 열어 고치는 곳.</li>
+      <li><b>Preview</b>: Compose 화면을 폰 없이 그려 보는 미리보기. 편집기 오른쪽 위의 Split 버튼으로 열고 닫습니다.</li>
+      <li><b>Build · Logcat 창</b>: 빌드 결과와 오류, 앱이 남기는 로그가 나오는 곳. 7장에서 가장 많이 씁니다.</li>
+    </ol>
+    <div class="note"><b>화면이 이 강의와 달라 보일 때</b>Android Studio는 반년에서 일 년 사이에 화면이 꽤 바뀝니다. 아래 첫 번째 그림(studio)은 구역의 위치만 보여 주는 <b>본뜬 그림</b>이고, 그 뒤의 Android Studio 캡처 세 장은 <b>실제 창</b>입니다. 메뉴 이름이 다르면 ‘Help &gt; Find Action’(맥 Cmd+Shift+A, 윈도우 Ctrl+Shift+A)에 메뉴 이름을 입력해서 찾습니다.</div>
+
+    <p>프로젝트 폴더를 처음 열면 아래 같은 창이 먼저 뜹니다. 폴더 안의 빌드 스크립트는 코드를 실행할 수 있으므로, 믿는 폴더인지 한 번 묻는 것입니다. 직접 만들었거나 믿는 곳에서 받은 프로젝트라면 ‘Trust Project’를 누릅니다.</p>
+  <figure class="figure"><img src="/study-media/android/26-studio-trust.webp" alt="Trust and Open Project coms-events 질문 창. 아래에 Don&#x27;t Open, Preview in Safe Mode, Trust Project 버튼" width="640" height="196" loading="lazy" decoding="async"><figcaption>실제 Android Studio 창 · 프로젝트를 처음 열 때 나오는 신뢰 확인 창입니다.</figcaption></figure>
+
+    <h3 id="proj-sync"><span class="num">2-2</span>첫 Gradle 동기화가 오래 걸리는 이유</h3>
+    <p><b>Gradle</b>은 안드로이드의 빌드 도구입니다. 코드와 설정 파일을 읽고, 필요한 라이브러리를 내려받고, 컴파일해서 설치 가능한 앱 파일(<b>APK</b>)로 묶는 일을 합니다. 프로젝트를 열면 Studio가 Gradle에게 ‘이 프로젝트에 무엇이 필요한지 읽어 와라’고 시키는데, 이것이 <b>동기화(sync)</b>입니다.</p>
+    <p>첫 동기화에서 인터넷으로 받는 것은 대략 다음과 같습니다.</p>
+    <ul>
+      <li>Gradle 본체(프로젝트가 정한 버전)</li>
+      <li>안드로이드용 Gradle 플러그인(AGP)과 Kotlin 컴파일러</li>
+      <li>Compose와 AndroidX 라이브러리 수십 개</li>
+    </ul>
+    <p>이것들은 한 번 받으면 내 컴퓨터의 캐시 폴더(사용자 폴더 아래 <code>.gradle</code>)에 쌓이므로 <b>두 번째부터는 몇 초</b>면 끝납니다. 첫 동기화가 5분에서 20분 걸려도 정상이고, 진행 상황은 창 아래쪽 Build 탭에서 볼 수 있습니다. 중간에 멈춘 것처럼 보이면 인터넷 연결부터 확인하고 5분은 기다려 보세요.</p>
+    <p>Studio가 하는 일은 명령줄로도 똑같이 할 수 있습니다. 프로젝트 폴더에서 아래 명령을 실행하면 Run 버튼이 맨 처음에 하는 ‘빌드’와 같은 일을 합니다. 이 명령은 이 강의의 예제 프로젝트에서 실제로 실행한 것이고, 마지막 부분만 옮겼습니다. 걸린 시간은 컴퓨터와 캐시 상태에 따라 다릅니다.</p>
+    <pre class="code" data-run="false">./gradlew assembleDebug</pre>
+<pre class="output">
+BUILD SUCCESSFUL in 2s
+36 actionable tasks: 36 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.3.1/userguide/configuration_cache_enabling.html</pre>
+    <p>동기화가 실패하면 Build 창에 이유가 나옵니다. 아래는 이 강의를 만들면서 실제로 겪은 경우입니다. 컴퓨터에 깔려 있던 Android Studio는 오래된 버전이었고, 예제 프로젝트가 쓰는 Android Gradle 플러그인(AGP 9.1.1)은 그 버전이 모르는 새 버전이라 동기화가 실패했습니다. 오류 문구는 ‘이 프로젝트가 호환되지 않는 AGP 버전을 쓴다’고 알려 줍니다.</p>
+  <figure class="figure"><img src="/study-media/android/27-studio-sync-error.webp" alt="Android Studio 창 아래쪽 Build 탭에 coms-events failed 가 보이고, 오른쪽에 The project is using an incompatible version (AGP 9.1.1) of the Android Gradle plugin 이라는 빨간 오류 문구와 파란 링크가 보임" width="1100" height="785" loading="lazy" decoding="async"><figcaption>실제 Android Studio 창 · 동기화 실패 예. 위쪽 Project 창에는 프로젝트의 폴더와 파일이, 오른쪽의 What&#x27;s New 창은 이 버전의 새 기능 안내입니다.</figcaption></figure>
+    <p>이럴 때의 해결은 두 가지 중 하나입니다. Android Studio를 새 버전으로 올리거나, 프로젝트의 AGP 버전을 그 Studio가 지원하는 버전으로 낮춥니다. 이 강의를 따라 새로 설치한 Studio는 예제와 맞는 최신 버전이므로 이 문제가 생기지 않지만, 예전 Studio가 깔려 있다면 먼저 버전을 올리세요.</p>
+    <p><code>gradlew</code>는 프로젝트에 들어 있는 ‘Gradle 실행 도우미’로, 프로젝트가 정한 Gradle 버전을 알아서 받아 실행합니다. 윈도우에서는 <code>gradlew.bat assembleDebug</code>입니다. <code>assembleDebug</code>는 ‘디버그용 앱 파일을 만들어라’는 작업 이름입니다.</p>
+
+    <h3 id="proj-tree"><span class="num">2-3</span>파일 트리에서 읽어야 할 다섯 파일</h3>
+    <p>프로젝트 폴더에는 파일이 많지만, 입문 단계에서 여는 것은 아래 다섯 개입니다. 그림의 번호와 아래 설명의 번호가 같습니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 260" width="460" role="img" aria-label="프로젝트 폴더 구조. 앱 폴더 안에 build.gradle.kts, src/main 아래의 AndroidManifest.xml, MainActivity.kt, strings.xml, 그리고 gradle 폴더의 libs.versions.toml이 중요한 다섯 파일이다. settings.gradle.kts는 지금은 건드리지 않는다">
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"><rect x="8" y="10" width="248" height="244" rx="8"/></g>
+      <g fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)"><circle cx="274" cy="84" r="10"/><circle cx="274" cy="136" r="10"/><circle cx="274" cy="162" r="10"/><circle cx="274" cy="188" r="10"/><circle cx="274" cy="214" r="10"/></g>
+      <g fill="currentColor" stroke="none"><text x="14" y="36" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700">COMsEvents/</text><text x="14" y="62" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">├─ app/</text><text x="14" y="88" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">│  ├─ build.gradle.kts</text><text x="292" y="88" font-size="13" text-anchor="start">앱 설정과 라이브러리</text><text x="14" y="114" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">│  └─ src/main/</text><text x="14" y="140" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">│     ├─ AndroidManifest.xml</text><text x="292" y="140" font-size="13" text-anchor="start">앱 신분증</text><text x="14" y="166" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">│     ├─ java/…/MainActivity.kt</text><text x="292" y="166" font-size="13" text-anchor="start">화면을 그리는 코드</text><text x="14" y="192" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">│     └─ res/values/strings.xml</text><text x="292" y="192" font-size="13" text-anchor="start">문자열 모음</text><text x="14" y="218" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">├─ gradle/libs.versions.toml</text><text x="292" y="218" font-size="13" text-anchor="start">라이브러리 버전 목록</text><text x="14" y="244" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.75">└─ settings.gradle.kts</text><text x="274" y="244" font-size="13" text-anchor="start" opacity="0.75">지금은 건드리지 않음</text></g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)"><text x="274" y="88.5" font-size="13" text-anchor="middle" font-weight="700">1</text><text x="274" y="140.5" font-size="13" text-anchor="middle" font-weight="700">2</text><text x="274" y="166.5" font-size="13" text-anchor="middle" font-weight="700">3</text><text x="274" y="192.5" font-size="13" text-anchor="middle" font-weight="700">4</text><text x="274" y="218.5" font-size="13" text-anchor="middle" font-weight="700">5</text></g>
+    </svg>
+  <figcaption>본뜬 그림 · 새 프로젝트에서 숫자가 붙은 다섯 파일이 이 강의에서 자주 열어 보는 곳입니다.</figcaption>
+  </figure>
+    <p><b>① <code>app/build.gradle.kts</code></b>는 앱 하나의 빌드 설정입니다. 앱 고유 주소(<code>applicationId</code>), 쓸 안드로이드 API 범위, 사용하는 라이브러리 목록이 여기 있습니다. 이 강의의 예제 프로젝트의 핵심 부분입니다.</p>
+<pre class="code" data-run="false">android {
+    namespace = "com.example.comsevents"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.example.comsevents"
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+        }
+    }</pre>
+    <p><code>compileSdk</code>는 ‘이 API 버전의 부품으로 코드를 컴파일한다’, <code>minSdk</code>는 ‘이 버전 이상 폰에만 설치된다’, <code>targetSdk</code>는 ‘이 버전의 동작 규칙에 맞춰 만들었다’는 선언입니다. 세 숫자는 역할이 다르며 같을 필요가 없습니다. <code>versionCode</code>와 <code>versionName</code>은 앱 버전 표시이고, 업데이트를 낼 때마다 <code>versionCode</code>를 올립니다.</p>
+    <p><b>② <code>AndroidManifest.xml</code></b>는 앱의 ‘신분증’입니다. 앱 이름, 아이콘, 그리고 어떤 Activity가 앱을 열 때 처음 뜨는지가 적혀 있습니다.</p>
+<pre class="code" data-run="false">
+    &lt;application
+        android:allowBackup="true"
+        android:icon="@android:drawable/sym_def_app_icon"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.COMsEvents"&gt;
+        &lt;activity
+            android:name=".MainActivity"
+            android:exported="true"&gt;
+            &lt;intent-filter&gt;
+                &lt;action android:name="android.intent.action.MAIN" /&gt;
+                &lt;category android:name="android.intent.category.LAUNCHER" /&gt;
+            &lt;/intent-filter&gt;
+        &lt;/activity&gt;
+    &lt;/application&gt;
+
+&lt;/manifest&gt;</pre>
+    <p><code>intent-filter</code> 안의 <code>MAIN</code>과 <code>LAUNCHER</code>가 ‘이 Activity가 홈 화면 아이콘으로 열리는 첫 화면’이라는 뜻입니다. <code>android:label</code>이 홈 화면 아이콘 아래에 보이는 앱 이름이며 <code>@string/app_name</code>은 ④번 파일의 값을 가리킵니다. 이 강의의 예제는 Studio 템플릿이 만드는 아이콘 파일 대신 안드로이드 기본 아이콘을 가리키도록 줄였기 때문에 아이콘 줄이 템플릿과 다릅니다.</p>
+    <p><b>③ <code>MainActivity.kt</code></b>가 화면을 그리는 코드입니다. 다음 절에서 읽습니다.</p>
+    <p><b>④ <code>res/values/strings.xml</code></b>는 화면에 쓰는 글자 모음입니다. 지금은 앱 이름 하나만 들어 있습니다.</p>
+<pre class="code" data-run="false">&lt;resources&gt;
+    &lt;string name="app_name"&gt;COM\'s 행사&lt;/string&gt;
+&lt;/resources&gt;</pre>
+    <p><b>⑤ <code>gradle/libs.versions.toml</code></b>는 라이브러리 이름과 버전을 한곳에 모은 목록입니다. <code>build.gradle.kts</code>의 <code>libs.androidx.activity.compose</code> 같은 이름이 이 파일의 항목을 가리킵니다.</p>
+<pre class="code" data-run="false">[versions]
+agp = "9.1.1"
+kotlin = "2.2.10"
+coreKtx = "1.17.0"
+activityCompose = "1.12.4"
+composeBom = "2026.04.01"</pre>
+    <div class="warn"><b>이 숫자들은 사람마다 다릅니다</b>예제 프로젝트는 Gradle 9.3.1, Android Gradle 플러그인(AGP) 9.1.1, Kotlin 2.2.10, Compose BOM 2026.04.01, compileSdk 36으로 빌드했고, 에뮬레이터에서 실행했습니다. 지금 설치하는 Android Studio가 만드는 새 프로젝트에는 이보다 새로운 숫자가 채워질 수 있습니다. 그 숫자를 이 강의의 숫자로 바꾸지 마세요. <b>숫자는 Studio가 정해 준 것을 쓰고, 4장부터의 코드는 <code>MainActivity.kt</code>에만 붙여 넣는다</b>는 규칙으로 가면 어떤 버전에서도 같은 화면이 나옵니다.</div>
+    <p>Compose BOM(Bill of Materials)은 ‘서로 잘 맞는 Compose 라이브러리 버전을 한 번에 정하는 묶음 번호’입니다. 라이브러리마다 버전을 따로 적지 않아도 됩니다. 라이브러리 버전이 서로 어긋나면 7장의 동기화 오류가 됩니다.</p>
+
+    <h3 id="proj-code"><span class="num">2-4</span>처음 생긴 코드 읽기</h3>
+    <p>템플릿이 만든 <code>MainActivity.kt</code>를 위에서부터 읽습니다. 앞쪽 <code>import</code> 줄은 ‘이 파일에서 쓸 도구를 가져온다’는 선언이라 지금은 접어 두고 읽지 않아도 됩니다. 핵심은 두 덩어리입니다.</p>
+<pre class="code" data-run="false"><span class="k">class</span> MainActivity : ComponentActivity() {
+    <span class="k">override</span> <span class="k">fun</span> onCreate(savedInstanceState: Bundle?) {
+        <span class="k">super</span>.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            COMsEventsTheme {
+                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding -&gt;
+                    Greeting(
+                        name = <span class="s">"Android"</span>,
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
+            }
+        }
+    }
+}</pre>
+    <p><code>MainActivity</code>는 앱이 열릴 때 안드로이드가 만들어 주는 Activity입니다. <code>onCreate</code>는 ‘화면이 처음 만들어질 때 한 번 불리는 함수’이고, 그 안의 <code>setContent { … }</code> 중괄호가 <b>Compose로 그리는 화면의 시작점</b>입니다. 바깥에서 안쪽으로 읽으면 다음과 같습니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>줄</th><th>하는 일</th></tr>
+      <tr><td><code>enableEdgeToEdge()</code></td><td>화면을 상태 표시줄과 내비게이션 바 뒤까지 채웁니다. 그래서 아래의 <code>innerPadding</code>이 필요합니다</td></tr>
+      <tr><td><code>COMsEventsTheme { … }</code></td><td>색과 글꼴의 기본값을 정한 테마로 화면을 감쌉니다. 파일은 <code>ui/theme</code> 폴더에 있습니다</td></tr>
+      <tr><td><code>Scaffold(…) { innerPadding -&gt; … }</code></td><td>상단 바, 하단 바 같은 화면 뼈대. 시스템 표시줄과 겹치지 않도록 안쪽 여백(<code>innerPadding</code>)을 계산해 줍니다</td></tr>
+      <tr><td><code>Greeting(name = "Android", …)</code></td><td>우리가 만든 함수를 부릅니다. 진짜 화면 내용은 여기</td></tr>
+    </table></div>
+<pre class="code" data-run="false"><span class="p">@Composable</span>
+<span class="k">fun</span> Greeting(name: String, modifier: Modifier = Modifier) {
+    Text(
+        text = <span class="s">"Hello $name!"</span>,
+        modifier = modifier
+    )
+}
+
+<span class="p">@Preview</span>(showBackground = <span class="k">true</span>)
+<span class="p">@Composable</span>
+<span class="k">fun</span> GreetingPreview() {
+    COMsEventsTheme {
+        Greeting(<span class="s">"Android"</span>)
+    }
+}</pre>
+    <p><code>@Composable</code>이 붙은 함수가 화면 조각을 그리는 함수입니다. <code>Greeting</code>은 글자 하나(<code>Text</code>)를 그립니다. <code>@Preview</code>가 붙은 함수는 앱을 실행하지 않고 Studio의 Preview 창에서 이 조각만 그려 보는 용도입니다. 이 함수는 폰에서 실행되지 않고 Studio에서만 쓰입니다.</p>
+    <p>정리하면 <b>앱 → MainActivity → setContent → (테마 → 뼈대 → 내 함수)</b>의 순서로 화면이 만들어집니다. 4장에서는 <code>Greeting</code>을 다른 함수로 바꿔 가며 화면을 그립니다. 그 전에 3장에서 지금 이대로 폰에 띄워 봅니다.</p>
+    <div class="tip"><b>2장 미니 과제</b><code>strings.xml</code>의 앱 이름을 바꿔서 홈 화면에 보이는 이름이 어떻게 바뀌는지 3장에서 확인할 수 있게 준비하세요. 이 강의의 예제는 <code>COM's 행사</code>입니다. 작은따옴표는 xml에서 <code>\'</code>로 적어야 하는 것도 직접 겪어 보세요. 파일의 어디가 바뀌었는지는 다시 열어 보면 됩니다.</div>
+    <label class="done-check"><input type="checkbox" data-done="project"> 2장 완료</label>
+  </section>
+
+  <section class="part" id="run" data-part="run">
+    <h2>3. 에뮬레이터와 실제 폰에서 실행</h2>
+    <p class="lead">앱은 컴퓨터 화면이 아니라 <b>안드로이드 기기</b>에서 돌아야 합니다. 이 장에서는 가상 폰(에뮬레이터)을 만들어 2장의 앱을 처음 실행하고, 이어서 내 폰에 연결하는 방법을 봅니다. 앞으로는 ‘코드를 고친다 → Run을 누른다 → 화면을 본다’를 수십 번 반복하므로, 이 순환이 한 번 돌아가는 것이 이 장의 목표입니다.</p>
+
+    <h3 id="run-avd"><span class="num">3-1</span>가상 폰(AVD) 만들기</h3>
+    <p>가상 폰 설정 하나를 <b>AVD(Android Virtual Device)</b>라고 부릅니다. 어떤 화면 크기의 폰인지, 어떤 안드로이드 버전을 올릴지가 담겨 있습니다. 만들고 관리하는 곳이 <b>Device Manager</b>입니다. 오른쪽 도구 모음의 폰 아이콘이나 메뉴 ‘View &gt; Tool Windows &gt; Device Manager’로 엽니다.</p>
+    <ol>
+      <li>Device Manager 위쪽의 <b>+</b> 버튼에서 ‘Create Virtual Device’를 고릅니다.</li>
+      <li><b>하드웨어 고르기</b>: 폰 모델 목록에서 Pixel 계열 하나를 고릅니다. 화면이 작을수록 컴퓨터 부담이 적습니다.</li>
+      <li><b>시스템 이미지 고르기</b>: 가상 폰에 올릴 안드로이드 본체입니다. 최신 안드로이드 버전 줄 옆의 ‘Download’를 눌러 내려받고 선택합니다. ‘Google APIs’나 ‘Google Play’가 붙은 이미지를 고르면 됩니다. 이미지는 CPU 종류와 맞아야 하며, Apple Silicon 맥은 <b>arm64</b>, 인텔 맥과 윈도우는 <b>x86_64</b>를 씁니다. 목록에서 내 CPU에 맞는 줄이 기본으로 먼저 나옵니다.</li>
+      <li><b>이름 확인</b>: AVD 이름을 정하고 ‘Finish’를 누릅니다. 목록에 새 가상 폰이 나타납니다.</li>
+    </ol>
+  <figure class="figure"><img src="/study-media/android/03-official-create-avd.webp" alt="developer.android.com의 가상 기기 만들기 및 관리하기 공식 문서 첫 화면. 왼쪽에 앱 실행 및 디버그 메뉴, 가운데에 AVD 설명과 Android CLI 안내 상자가 보임" width="1280" height="818" loading="lazy" decoding="async"><figcaption>실제 화면 · Android Developers 문서 ‘가상 기기 만들기 및 관리하기’, 2026-12 기준 화면입니다. Device Manager의 단계별 설명은 이 문서가 가장 최신입니다.</figcaption></figure>
+    <p>이 강의의 화면 캡처는 다음 가상 폰으로 찍었습니다. 가진 컴퓨터가 달라도 앱 화면은 같게 나옵니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>항목</th><th>값</th></tr>
+      <tr><td>화면</td><td>720 x 1280 픽셀 (작은 폰)</td></tr>
+      <tr><td>안드로이드 버전</td><td>16 (API 36), Google Play 이미지, arm64</td></tr>
+      <tr><td>시스템 언어</td><td>영어. 그래서 시스템이 띄우는 창(예: 앱이 멈췄을 때)은 영어로 나옵니다</td></tr>
+    </table></div>
+    <div class="note"><b>가상 폰은 용량을 먹습니다</b>가상 폰 하나마다 수 GB가 더 필요합니다. 연습용으로는 하나면 충분하고, 안 쓰는 가상 폰은 Device Manager의 메뉴에서 지울 수 있습니다. 가상 폰이 켜 있는 동안 메모리를 많이 쓰니 쓰지 않을 때는 에뮬레이터 창을 닫습니다.</div>
+
+    <h3 id="run-first"><span class="num">3-2</span>Run을 눌러 첫 실행</h3>
+    <p>도구 모음의 기기 선택 목록에서 방금 만든 가상 폰이 선택되어 있는지 보고, 초록색 <b>Run</b> 버튼을 누릅니다. 첫 실행에서는 가상 폰이 아직 꺼져 있으므로 에뮬레이터 창이 먼저 뜨고, 안드로이드가 부팅되는 데 1분 안팎이 걸립니다. 이때 일어나는 일을 그림으로 보면 다음과 같습니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 150" width="460" role="img" aria-label="Run 버튼을 누르면 일어나는 일. 내가 쓴 코드가 Gradle 빌드를 거쳐 APK 파일이 되고, adb로 기기에 설치되어 실행된다">
+      <defs><marker id="android-4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="24" width="90" height="48" rx="5"/><rect x="126" y="24" width="90" height="48" rx="5"/><rect x="244" y="24" width="90" height="48" rx="5"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><rect x="362" y="24" width="90" height="48" rx="5" fill="currentColor" fill-opacity=".16"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M98 48L126 48" marker-end="url(#android-4-a)"/><path d="M216 48L244 48" marker-end="url(#android-4-a)"/><path d="M334 48L362 48" marker-end="url(#android-4-a)"/><path d="M8 112L452 112" opacity="0.7"/><path d="M8 106L8 112" opacity="0.7"/><path d="M452 106L452 112" opacity="0.7"/></g>
+      <g fill="currentColor" stroke="none"><text x="53.0" y="44.0" font-size="13" text-anchor="middle">내가 쓴 코드</text><text x="53.0" y="61.0" font-size="13" text-anchor="middle">(.kt · .xml)</text><text x="171.0" y="44.0" font-size="13" text-anchor="middle">Gradle 빌드</text><text x="171.0" y="61.0" font-size="13" text-anchor="middle">컴파일 · 묶기</text><text x="289.0" y="44.0" font-size="13" text-anchor="middle">APK 파일</text><text x="289.0" y="61.0" font-size="13" text-anchor="middle">(앱 설치 파일)</text><text x="352" y="92" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.75">adb install · am start</text><text x="230" y="136" font-size="13" text-anchor="middle">Run 버튼 한 번이 이 네 단계를 차례로 실행합니다</text></g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)"><text x="407.0" y="44.0" font-size="13" text-anchor="middle">기기에서</text><text x="407.0" y="61.0" font-size="13" text-anchor="middle">실행</text></g>
+    </svg>
+  <figcaption>본뜬 그림 · Run 한 번에 일어나는 네 단계입니다. 3단계에서 4단계로 넘어갈 때 adb가 일합니다.</figcaption>
+  </figure>
+    <p>Build 창에서 이 흐름을 눈으로 볼 수 있습니다. 같은 일을 명령줄로 풀어 쓰면 아래와 같습니다. 이 두 명령은 이 강의의 에뮬레이터에서 실제로 실행한 것입니다. <code>adb</code>는 컴퓨터와 기기 사이의 통로 역할을 하는 도구이고, 위의 ‘설치’ 단계와 ‘앱 열기’ 단계를 담당합니다. 아래 명령과 이후의 <code>adb</code> 예제는 SDK의 <code>platform-tools</code>가 PATH에 있어야 하며, PATH에 추가하지 않았다면 <code>adb</code> 대신 실행 파일의 전체 경로를 씁니다. Windows PowerShell에서 <code>platform-tools</code> 폴더의 실행 파일을 직접 부를 때는 <code>.\adb.exe</code>로 실행합니다.</p>
+    <pre class="code" data-run="false">adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n com.example.comsevents/.MainActivity</pre>
+<pre class="output">Performing Streamed Install
+Success
+Starting: Intent { cmp=com.example.comsevents/.MainActivity }</pre>
+    <p>첫 줄의 <code>Success</code>가 설치 성공이고, 둘째 명령의 <code>Starting: Intent …</code>는 안드로이드에게 ‘이 앱의 이 Activity를 열어라’고 시킨 것입니다. <code>-r</code>은 이미 설치된 같은 앱이 있으면 덮어쓰라는 뜻입니다. 이 점 때문에 Run을 반복해도 앱이 여러 개 쌓이지 않고 같은 앱이 새 코드로 바뀝니다. 결과는 다음 화면입니다.</p>
+  <figure class="figure"><img src="/study-media/android/02-hello-template.webp" alt="에뮬레이터 화면 위쪽에 Hello Android! 라는 글자 한 줄이 왼쪽 위에 작게 보이고 나머지는 흰 빈 화면" width="576" height="240" loading="lazy" decoding="async"><figcaption>실제 에뮬레이터 캡처 · 템플릿 그대로 실행한 첫 화면입니다. 글자가 왼쪽 위에만 있고 나머지는 비어 있는 것이 정상입니다.</figcaption></figure>
+    <p>‘Hello Android!’ 한 줄이 보이면 설치부터 빌드, 실행까지의 길이 열린 것입니다. 이 순간부터는 코드만 고치면 됩니다. 코드를 고친 뒤 Run을 다시 누르면 같은 앱이 새 코드로 다시 설치됩니다. 홈 화면에는 <code>strings.xml</code>의 앱 이름이 아이콘 아래에 붙어 있습니다.</p>
+  <figure class="figure"><img src="/study-media/android/08-launcher-label.webp" alt="에뮬레이터 앱 목록에 COM&#x27;s 행사라는 이름의 기본 안드로이드 아이콘이 보임" width="576" height="136" loading="lazy" decoding="async"><figcaption>실제 에뮬레이터 캡처 · 앱 목록에 보이는 이름은 strings.xml의 app_name에서 옵니다.</figcaption></figure>
+    <div class="tip"><b>Apply Changes</b>Run 옆의 번개 모양 버튼들(Apply Changes)은 앱을 다시 설치하지 않고 바뀐 코드만 반영합니다. 입문 단계에서는 오류가 줄도록 항상 Run으로 전체를 다시 실행해도 충분합니다. Compose 화면은 Preview로 먼저 확인하면 Run 횟수를 줄일 수 있습니다.</div>
+
+    <h3 id="run-phone"><span class="num">3-3</span>실제 안드로이드 폰에서 실행</h3>
+    <p>에뮬레이터는 편하지만 실제 폰이 더 빠르고, 터치와 화면 크기도 진짜입니다. 폰으로 돌리려면 두 가지가 필요합니다. <b>개발자 옵션을 켜는 것</b>과 <b>USB 디버깅을 허용하는 것</b>입니다. 개발자 옵션은 보통 숨겨져 있고, 일반 사용자가 실수로 건드리지 않도록 기본값이 꺼져 있습니다.</p>
+    <ol>
+      <li>폰의 ‘설정 &gt; 휴대전화 정보(또는 디바이스 정보) &gt; 소프트웨어 정보’로 들어가 <b>빌드 번호</b>를 일곱 번 연속으로 누릅니다. ‘개발자가 되었습니다’ 같은 메시지가 뜨면 성공입니다. 제조사마다 메뉴 위치가 조금씩 다릅니다.</li>
+      <li>설정으로 돌아가 <b>개발자 옵션</b>을 엽니다. 위치는 시스템 메뉴 안쪽이거나 설정 맨 아래입니다.</li>
+      <li>개발자 옵션 안에서 <b>USB 디버깅</b>을 켭니다.</li>
+      <li>USB 케이블로 폰을 컴퓨터에 연결합니다. 충전만 되는 케이블이 있으니, 데이터 전송이 되는 케이블을 씁니다. 폰이 인식되지 않으면 USB 설정을 ‘파일 전송’으로 바꿔 봅니다.</li>
+      <li>폰에 <b>‘USB 디버깅을 허용하시겠습니까?’</b> 창이 뜹니다. 내 컴퓨터를 믿을 것인지 묻는 창이므로, 내가 쓰는 컴퓨터가 맞으면 ‘허용’을 누릅니다. ‘이 컴퓨터에서 항상 허용’을 체크하면 다음부터는 묻지 않습니다.</li>
+      <li>Studio 도구 모음의 기기 선택 목록에 내 폰 이름이 나타납니다. 고르고 Run을 누릅니다.</li>
+    </ol>
+    <p>실제 폰 화면의 이름이 에뮬레이터와 같은 곳이 많아서, 에뮬레이터의 같은 화면을 캡처해 보입니다. 설정 앱의 ‘정보’ 화면에서 <b>빌드 번호</b> 항목을 찾는 모습입니다.</p>
+  <figure class="figure"><img src="/study-media/android/06-settings-about.webp" alt="에뮬레이터 설정 앱의 About emulated device 화면. 기기 이름, 모델, 안드로이드 버전, Build number 항목이 목록으로 보임" width="432" height="540" loading="lazy" decoding="async"><figcaption>실제 에뮬레이터 캡처 · 설정 앱의 기기 정보 화면입니다. 맨 아래 가까이에 있는 Build number를 일곱 번 누르면 개발자 옵션이 열립니다. 에뮬레이터는 영어라 항목 이름이 영어로 보입니다.</figcaption></figure>
+  <figure class="figure"><img src="/study-media/android/07-developer-options.webp" alt="에뮬레이터 설정 앱의 Developer options 화면. 위쪽에 사용 스위치가 있고 아래로 USB debugging, Wireless debugging 같은 항목이 이어짐" width="396" height="616" loading="lazy" decoding="async"><figcaption>실제 에뮬레이터 캡처 · 개발자 옵션 화면입니다. USB debugging 항목이 이 화면에 있고, 폰 제조사에 따라 항목의 위치만 다릅니다.</figcaption></figure>
+    <p>공식 문서의 같은 설명은 다음 두 페이지에서 볼 수 있습니다. 제조사별 메뉴 이름이 다르면 이 문서가 기준입니다.</p>
+  <figure class="figure"><img src="/study-media/android/05-official-developer-options.webp" alt="developer.android.com의 온디바이스 개발자 옵션 구성 문서. 개발자 옵션 사용 설정 방법을 설명하는 첫 화면" width="1280" height="818" loading="lazy" decoding="async"><figcaption>실제 화면 · Android Developers ‘온디바이스 개발자 옵션 구성’, 2026-12 기준 화면입니다.</figcaption></figure>
+  <figure class="figure"><img src="/study-media/android/04-official-run-on-device.webp" alt="developer.android.com의 하드웨어 기기에서 앱 실행 문서. 기기를 개발용으로 설정하는 방법과 USB, Wi-Fi 연결 설명이 시작됨" width="1280" height="818" loading="lazy" decoding="async"><figcaption>실제 화면 · Android Developers ‘하드웨어 기기에서 앱 실행’, 2026-12 기준 화면입니다. 이 장의 폰 연결 방법이 단계별로 있습니다.</figcaption></figure>
+    <div class="warn"><b>USB 디버깅은 쓰고 나서 끄세요</b>USB 디버깅이 켜진 폰은 허용한 컴퓨터에서 앱 설치와 파일 접근이 가능합니다. 허용 창에 이유 없이 뜨는 ‘허용’은 누르지 말고, 공용 컴퓨터에서는 ‘항상 허용’을 체크하지 않습니다. 개발이 끝나면 USB 디버깅을 끄는 습관을 들이세요.</div>
+
+    <h3 id="run-wireless"><span class="num">3-4</span>케이블 없이: 무선 디버깅 한 가지</h3>
+    <p>안드로이드 11 이상에서는 같은 와이파이에 있는 컴퓨터와 폰을 케이블 없이 연결할 수도 있습니다. 개발자 옵션의 <b>무선 디버깅</b>을 켜고 ‘페어링 코드로 기기 페어링’을 누르면 폰에 IP 주소와 포트, 6자리 코드가 나옵니다. 이것을 컴퓨터에서 한 번 입력해 서로 믿게 만들면, 이후에는 케이블 없이 Run이 됩니다. Studio에서는 Device Manager의 ‘Pair using Wi-Fi’ 메뉴가 같은 일을 합니다. 명령줄로는 다음과 같이 합니다. 주소는 문서용 예시 주소입니다.</p>
+    <pre class="code" data-run="false">adb pair 192.0.2.10:37199
+adb connect 192.0.2.10:41215</pre>
+    <p>첫 줄이 한 번만 하는 페어링(폰에 보이는 코드 입력)이고, 둘째 줄이 접속입니다. 두 포트 번호가 서로 다른 것에 주의하세요. 학교 와이파이처럼 기기끼리의 통신을 막는 네트워크에서는 연결되지 않을 수 있습니다. 그때는 케이블 방식을 씁니다.</p>
+
+    <h3 id="run-missing"><span class="num">3-5</span>기기가 목록에 안 보일 때</h3>
+    <p>가장 먼저 해 볼 것은 <code>adb</code>가 기기를 보고 있는지 확인하는 것입니다. 터미널에서 <code>adb devices</code>를 실행하면 연결된 기기가 한 줄에 하나씩 나오고, 각 줄은 ‘기기 일련번호’와 그 기기의 <b>상태</b>로 이루어져 있습니다. 일련번호 자리에는 에뮬레이터라면 <code>emulator-5554</code> 같은 이름이, 실제 폰이라면 폰마다 다른 문자열이 나옵니다. 아래 표의 상태 열이 그 두 번째 열입니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>상태 또는 증상</th><th>뜻</th><th>할 일</th></tr>
+      <tr><td><code>device</code></td><td>연결되었고 쓸 수 있음</td><td>정상입니다</td></tr>
+      <tr><td><code>unauthorized</code></td><td>폰이 이 컴퓨터를 아직 믿지 않음</td><td>폰 화면에 USB 디버깅 허용 창이 떠 있는지 봅니다. 없으면 케이블을 뺐다 꽂고 개발자 옵션의 ‘USB 디버깅 인증 취소’ 후 다시 연결합니다</td></tr>
+      <tr><td><code>offline</code></td><td>연결은 되었지만 응답 없음</td><td>케이블을 다시 꽂고, 안 되면 <code>adb kill-server</code> 후 <code>adb devices</code>를 다시 실행합니다</td></tr>
+      <tr><td>목록이 비어 있음</td><td>컴퓨터가 폰을 기기로 인식하지 못함</td><td>충전 전용 케이블인지, USB 설정이 ‘충전만’인지, 개발자 옵션의 USB 디버깅이 켜졌는지 순서대로 확인합니다. 윈도우에서는 제조사 USB 드라이버가 필요한 폰도 있습니다</td></tr>
+      <tr><td>에뮬레이터가 켜지지 않음</td><td>가상화가 꺼져 있거나 디스크·메모리 부족</td><td>1장의 ‘자주 막히는 곳’과 Device Manager 오른쪽 메뉴의 ‘Cold Boot Now’를 시도합니다</td></tr>
+    </table></div>
+    <p>이 표의 시도를 순서대로 해 보고 그래도 안 되면 기기 문제인지 컴퓨터 문제인지 가르기 위해 <b>다른 케이블, 다른 USB 포트</b>를 바꿔 봅니다. 의외로 가장 많은 원인이 케이블입니다.</p>
+    <div class="tip"><b>3장 미니 과제</b>3-2의 두 명령을 따라 해 앱이 <b>둘 중 하나의 방식</b>으로 실행되게 하세요. 그리고 <code>strings.xml</code>의 <code>app_name</code>을 바꾼 뒤 Run을 다시 눌러 홈 화면의 앱 이름이 바뀌는지 봅니다. 마지막으로 <code>adb devices</code>의 결과를 한 줄 적어 두면 7장에서 기기 문제를 풀 때 기준이 됩니다.</div>
+    <label class="done-check"><input type="checkbox" data-done="run"> 3장 완료</label>
+  </section>
+
+  <section class="part" id="compose" data-part="compose">
+    <h2>4. 화면 그리기: Compose 기초</h2>
+    <p class="lead">Compose에서 화면은 <b>함수</b>입니다. 글자 하나도, 버튼 하나도, 화면 전체도 모두 <code>@Composable</code>이 붙은 함수 호출로 적습니다. 이 장에서는 2장의 <code>Greeting</code>을 지우고 ‘행사 카드’ 하나를 네 번에 걸쳐 키웁니다. 코드를 한 번 고칠 때마다 Run을 눌러 얻은 실제 화면을 바로 아래에 붙였으니, 따라 하면서 결과가 같은지 비교하세요.</p>
+
+    <h3 id="comp-text"><span class="num">4-1</span>@Composable 함수와 Text</h3>
+    <p><code>MainActivity.kt</code>에서 <code>Greeting</code> 함수와 <code>GreetingPreview</code> 함수를 지우고, 같은 자리에 아래 코드를 넣습니다. <code>onCreate</code> 안에서 <code>Greeting(...)</code>을 부르던 줄은 <code>EventCard(modifier = Modifier.padding(innerPadding))</code>로 바꿉니다. 바뀌는 곳은 이 두 곳뿐입니다.</p>
+<pre class="code" data-run="false"><span class="p">@Composable</span>
+<span class="k">fun</span> EventCard(modifier: Modifier = Modifier) {
+    Text(text = <span class="s">"COM's 스터디 발표회"</span>, modifier = modifier)
+}</pre>
+    <p>읽는 법을 순서대로 짚습니다.</p>
+    <ul>
+      <li><code>@Composable</code>: ‘이 함수는 화면을 그리는 함수다’라는 표시. 이 표시가 있어야 안에서 <code>Text</code> 같은 화면 부품을 부를 수 있습니다.</li>
+      <li><code>fun EventCard(...)</code>: 함수 이름은 <b>대문자로 시작</b>합니다. 일반 함수는 소문자로 시작하지만, Compose 함수는 ‘화면 부품’이라서 명사처럼 대문자로 씁니다.</li>
+      <li><code>Text(text = "…")</code>: 글자 하나를 그립니다. <code>text = </code>처럼 <b>이름을 붙여 값을 넘기는 방식</b>(이름 있는 인자)을 Compose에서 많이 씁니다. 순서가 아니라 이름으로 구별하기 때문에 읽기 쉽습니다.</li>
+      <li><code>modifier: Modifier = Modifier</code>: 이 부품을 바깥에서 꾸밀 수 있게 열어 두는 통로입니다. 다음 절에서 씁니다. 모든 부품 함수가 맨 앞의 선택 인자로 이것을 두는 것이 관례입니다.</li>
+    </ul>
+  <figure class="figure"><img src="/study-media/android/10-compose-text.webp" alt="에뮬레이터 화면 왼쪽 위에 COM&#x27;s 스터디 발표회 라는 글자 한 줄이 보임" width="576" height="240" loading="lazy" decoding="async"><figcaption>실제 에뮬레이터 캡처 · Text 한 줄. 글자 크기와 위치는 모두 기본값이라 왼쪽 위 구석에 붙어 있습니다.</figcaption></figure>
+    <p>글자가 왼쪽 위 모서리에 딱 붙어 있습니다. 위쪽 시계 표시줄과는 겹치지 않는데, 이것이 2장에서 본 <code>Scaffold</code>의 <code>innerPadding</code> 덕분입니다. 이제 줄을 늘립니다.</p>
+
+    <h3 id="comp-layout"><span class="num">4-2</span>Column과 Row로 배치하기</h3>
+    <p>같은 함수 안에서 <code>Text</code>를 세 번 부르면 어떻게 될까요? 이렇게 쓰면 세 글자가 한 자리에 겹쳐 그려집니다. 부품을 <b>세로로 쌓으려면 Column</b>, <b>가로로 놓으려면 Row</b>로 감쌉니다. 중괄호 안쪽이 그 상자의 자식입니다.</p>
+  <figure class="figure"><img src="/study-media/android/11b-compose-overlap.webp" alt="에뮬레이터 화면 왼쪽 위에 세 줄의 글자가 한 자리에 겹쳐 그려져 읽을 수 없는 덩어리로 보임" width="576" height="240" loading="lazy" decoding="async"><figcaption>실제 에뮬레이터 캡처 · Text 세 개를 Column 없이 부르면 이렇게 한 자리에 겹쳐 그려집니다.</figcaption></figure>
+<pre class="code" data-run="false"><span class="p">@Composable</span>
+<span class="k">fun</span> EventCard(modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(text = <span class="s">"COM's 스터디 발표회"</span>)
+        Text(text = <span class="s">"12월 20일 토요일 14:00"</span>)
+        Text(text = <span class="s">"공학관 301호"</span>)
+    }
+}</pre>
+  <figure class="figure"><img src="/study-media/android/11-compose-column.webp" alt="에뮬레이터 화면 왼쪽 위에 세 줄. COM&#x27;s 스터디 발표회, 12월 20일 토요일 14:00, 공학관 301호" width="576" height="240" loading="lazy" decoding="async"><figcaption>실제 에뮬레이터 캡처 · Column 안의 Text 세 개가 위에서 아래로 쌓였습니다.</figcaption></figure>
+    <p>이 구조를 그림으로 보면 코드의 중괄호와 화면 상자가 같은 모양이라는 것을 알 수 있습니다. 4-3에서 만들 코드의 구조도 같이 그렸습니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 226" width="460" role="img" aria-label="Compose 코드의 중첩과 화면 배치의 대응. 왼쪽 코드 구조는 Column 안에 Text, Row, Text가 있고 Row 안에 Text 두 개가 있다. 오른쪽 그림에서 Column 상자가 위아래로 쌓이고 Row 상자는 안의 두 Text를 좌우로 놓는다">
+      <defs><marker id="android-5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"><rect x="8" y="8" width="210" height="210" rx="8"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><rect x="242" y="8" width="210" height="210" rx="8" fill="currentColor" fill-opacity=".16"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="254" y="40" width="186" height="30" rx="5"/><rect x="254" y="80" width="186" height="70" rx="6"/><rect x="264" y="106" width="82" height="34" rx="5"/><rect x="354" y="106" width="78" height="34" rx="5"/><rect x="254" y="160" width="186" height="30" rx="5"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M222 112L238 112" marker-end="url(#android-5-a)"/></g>
+      <g fill="currentColor" stroke="none"><text x="18.0" y="34" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">Column {</text><text x="33.6" y="58" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">Text("제목")</text><text x="33.6" y="82" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">Row {</text><text x="49.2" y="106" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">Text("날짜")</text><text x="49.2" y="130" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">Text("장소")</text><text x="33.6" y="154" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">}</text><text x="33.6" y="178" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">Text("남은 자리")</text><text x="18.0" y="202" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">}</text><text x="252" y="28" font-size="13" text-anchor="start">Column (위에서 아래로)</text><text x="347.0" y="59.5" font-size="13" text-anchor="middle">Text 제목</text><text x="264" y="98" font-size="13" text-anchor="start">Row (왼쪽에서 오른쪽으로)</text><text x="305.0" y="127.5" font-size="13" text-anchor="middle">Text 날짜</text><text x="393.0" y="127.5" font-size="13" text-anchor="middle">Text 장소</text><text x="347.0" y="179.6" font-size="13" text-anchor="middle">Text 남은 자리</text></g>
+    </svg>
+  <figcaption>본뜬 그림 · 코드의 중괄호 안쪽이 화면에서는 상자 안쪽이 됩니다. Column은 세로, Row는 가로로 쌓습니다.</figcaption>
+  </figure>
+    <p>Compose에서 레이아웃은 <b>상자 안에 상자를 넣는 일</b>이 전부입니다. 복잡한 화면도 Column과 Row를 겹쳐 놓은 것이고, 그 밖에 <code>Box</code>(겹쳐 놓기)와 <code>LazyColumn</code>(긴 목록, 6장)이 있습니다.</p>
+
+    <h3 id="comp-modifier"><span class="num">4-3</span>Modifier: 크기·여백·글자 모양</h3>
+    <p>글자의 모양은 <code>Text</code>의 인자(<code>fontSize</code>, <code>fontWeight</code>, <code>color</code>)로 바꾸고, 부품의 <b>크기, 여백, 배경</b>은 <code>Modifier</code>로 바꿉니다. Modifier는 ‘이 부품에 붙일 장식 목록’이고 점(<code>.</code>)으로 이어서 씁니다.</p>
+<pre class="code" data-run="false"><span class="p">@Composable</span>
+<span class="k">fun</span> EventCard(modifier: Modifier = Modifier) {
+    Column(modifier = modifier.padding(<span class="num">16.</span>dp)) {
+        Text(
+            text = <span class="s">"COM's 스터디 발표회"</span>,
+            fontSize = <span class="num">22.</span>sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(<span class="num">8.</span>dp))
+        Row {
+            Text(text = <span class="s">"12월 20일 토요일 14:00"</span>)
+            Spacer(modifier = Modifier.width(<span class="num">12.</span>dp))
+            Text(text = <span class="s">"공학관 301호"</span>)
+        }
+        Text(
+            text = <span class="s">"남은 자리 8석"</span>,
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
+}</pre>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>코드</th><th>뜻</th></tr>
+      <tr><td><code>16.dp</code></td><td>화면 밀도와 무관한 길이 단위. 폰이 달라도 거의 같은 실제 크기로 보임</td></tr>
+      <tr><td><code>22.sp</code></td><td>글자 크기 단위. 사용자가 설정에서 글자를 키우면 같이 커짐</td></tr>
+      <tr><td><code>modifier.padding(16.dp)</code></td><td>부품 안쪽에 사방 16dp 여백. 앞의 <code>modifier</code>를 이어받아 바깥에서 준 장식을 지우지 않음</td></tr>
+      <tr><td><code>Spacer(Modifier.height(8.dp))</code></td><td>보이지 않는 빈 칸. 높이 8dp 만큼 띄움</td></tr>
+      <tr><td><code>MaterialTheme.colorScheme.primary</code></td><td>테마에서 정한 주요 색. 색 값을 직접 쓰지 않으면 다크 모드에서도 어울리게 바뀜</td></tr>
+    </table></div>
+  <figure class="figure"><img src="/study-media/android/12-compose-style.webp" alt="에뮬레이터 화면에 굵고 큰 제목 COM&#x27;s 스터디 발표회, 그 아래 날짜와 장소가 한 줄로 나란히, 그 아래 보라색 글씨 남은 자리 8석" width="576" height="264" loading="lazy" decoding="async"><figcaption>실제 에뮬레이터 캡처 · 제목은 굵고 크게, 날짜와 장소는 Row로 한 줄에, 남은 자리는 테마의 주요 색으로 나옵니다.</figcaption></figure>
+    <p><b>Modifier는 순서가 의미를 가집니다.</b> 위에서부터 차례로 적용되기 때문에, 배경색과 여백의 순서를 바꾸면 결과가 달라집니다. 아래 코드는 같은 글자에 <code>padding</code>과 <code>background</code>를 반대 순서로 붙인 것입니다.</p>
+<pre class="code" data-run="false"><span class="p">@Composable</span>
+<span class="k">fun</span> EventCard(modifier: Modifier = Modifier) {
+    Column(modifier = modifier.padding(<span class="num">16.</span>dp)) {
+        Text(
+            text = <span class="s">"바깥 여백 먼저 (padding → background)"</span>,
+            modifier = Modifier
+                .padding(<span class="num">16.</span>dp)
+                .background(Color.LightGray)
+        )
+        Spacer(modifier = Modifier.height(<span class="num">8.</span>dp))
+        Text(
+            text = <span class="s">"배경 먼저 (background → padding)"</span>,
+            modifier = Modifier
+                .background(Color.LightGray)
+                .padding(<span class="num">16.</span>dp)
+        )
+    }
+}
+</pre>
+  <figure class="figure"><img src="/study-media/android/13-modifier-order.webp" alt="에뮬레이터 화면 위쪽에 회색 배경의 글자 두 개. 위의 글자는 회색 상자가 글자 바로 둘레에만 칠해져 있고 바깥 여백이 상자 밖에 있음. 아래 글자는 회색 상자가 여백까지 넓게 칠해져 있음" width="576" height="432" loading="lazy" decoding="async"><figcaption>실제 에뮬레이터 캡처 · 위: padding 먼저, background 나중. 여백이 배경 밖에 남아 회색 상자가 글자에 딱 붙습니다. 아래: background 먼저, padding 나중. 여백이 배경 안쪽이 되어 상자가 넓어집니다.</figcaption></figure>
+    <div class="note"><b>외우지 말고 읽으세요</b>Modifier는 ‘왼쪽에서 오른쪽으로, 바깥에서 안쪽으로’ 읽습니다. <code>padding(16.dp).background(회색)</code>은 ‘16dp를 먼저 비워 두고 그 안쪽에 배경을 칠한다’, 반대는 ‘배경을 칠하고 그 안쪽에 여백을 둔다’입니다. 눈으로 확인하고 싶을 때는 위 코드를 따라 해 보면 됩니다.</div>
+
+    <h3 id="comp-preview"><span class="num">4-4</span>Preview로 Run 없이 확인하기</h3>
+    <p>글자 하나 바꿀 때마다 Run을 누르면 시간이 걸립니다. Compose는 <b>Preview</b>라는 길이 있습니다. 편집기 오른쪽 위의 ‘Split’ 또는 ‘Design’ 버튼을 누르면 2장 그림의 ⑤번 자리에 <code>@Preview</code> 함수의 결과가 그려집니다. 코드를 고치면 몇 초 안에 반영됩니다. 반영이 안 보이면 Preview 위쪽의 새로고침(Build &amp; Refresh) 링크를 누릅니다.</p>
+    <p>Preview의 장점은 빠르다는 것이고 한계도 분명합니다. 버튼을 눌러도 아무 일도 일어나지 않고(눌러 보는 모드는 있지만 기능이 제한적), 폰의 실제 상태나 로그도 없습니다. 화면 모양은 Preview로, 동작은 Run으로 확인하는 것이 가장 효율적입니다.</p>
+    <div class="note"><b>이 강의에서는 인자 없는 Preview 함수를 씁니다</b>미리보기용 함수 안에서 <code>EventCard()</code>처럼 화면 부품을 호출합니다. Preview 함수에 인자가 필요하면 기본값이나 <code>@PreviewParameter</code>로 값을 제공할 수 있습니다.</div>
+
+    <h3 id="comp-error"><span class="num">4-5</span>가장 흔한 첫 오류: @Composable을 빼먹기</h3>
+    <p>초보가 가장 먼저 만나는 Compose 오류는 <code>@Composable</code> 표시를 빼먹는 것입니다. 일부러 <code>EventCard</code> 위의 <code>@Composable</code> 한 줄을 지우고 빌드했더니 다음과 같이 나왔습니다. 명령은 <code>./gradlew assembleDebug</code>이고, 오류 줄만 골라 보였으며 경로 앞부분은 …로 줄였습니다.</p>
+<pre class="output">e: file:///…/app/src/main/java/com/example/comsevents/MainActivity.kt:32:5 Functions which invoke @Composable functions must be marked with the @Composable annotation
+e: file:///…/app/src/main/java/com/example/comsevents/MainActivity.kt:33:5 @Composable invocations can only happen from the context of a @Composable function</pre>
+    <p>메시지 끝의 <code>:32:5</code>는 ‘32번째 줄 5번째 칸’입니다. 첫 줄은 ‘<b>Composable 함수를 부르는 함수</b>에는 @Composable을 붙여야 한다’, 둘째 줄은 ‘<b>Composable은 Composable 안에서만</b> 부를 수 있다’는 같은 뜻의 두 얼굴입니다. 읽는 법은 간단합니다. 줄 번호로 가서, 그 줄이 속한 함수의 맨 위에 <code>@Composable</code>이 있는지 봅니다. Studio에서는 같은 오류가 빨간 밑줄로 나타나고, 밑줄에 마우스를 올리면 이 메시지가 뜹니다.</p>
+    <div class="tip"><b>4장 미니 과제</b><code>EventCard</code>의 문자열을 본인의 가상 행사로 바꾸고, 마지막 줄에 참가비 한 줄을 <code>Text</code>로 더하세요. 그리고 Row 안에 <code>Spacer</code>를 지웠을 때 글자 간격이 어떻게 변하는지 Run으로 확인해 보세요. 마지막으로 4-3의 두 번째 코드처럼 <code>background</code>를 달았을 때 상자가 글자에 딱 붙는 순서와 넓어지는 순서를 직접 만들어 봅니다.</div>
+    <label class="done-check"><input type="checkbox" data-done="compose"> 4장 완료</label>
+  </section>
+
+  <section class="part" id="state" data-part="state">
+    <h2>5. 상태와 입력</h2>
+    <p class="lead">4장의 화면은 그림이었습니다. 이제 버튼을 누르면 숫자가 오르고, 글자를 입력하면 검사 결과가 달라지는 <b>움직이는 화면</b>을 만듭니다. Compose에서 ‘움직인다’는 말은 <b>값(상태)이 바뀌고, 그 값으로 화면 함수가 다시 실행된다</b>는 뜻입니다. 이 한 문장을 몸으로 익히는 것이 이 장의 전부입니다. 기초 스터디의 ‘상태와 입력’ 장에서 개념으로 본 것을 실제 폰에서 확인합니다.</p>
+
+    <h3 id="st-remember"><span class="num">5-1</span>remember와 mutableStateOf: 숫자 세기</h3>
+    <p>가장 작은 움직이는 화면은 ‘참석 예정 인원’ 세기입니다. 4장의 <code>EventCard</code> 대신 아래 <code>Counter</code>를 넣고, <code>onCreate</code>에서 부르는 이름도 <code>Counter</code>로 바꿉니다.</p>
+<pre class="code" data-run="false"><span class="p">@Composable</span>
+<span class="k">fun</span> Counter(modifier: Modifier = Modifier) {
+    <span class="k">var</span> count <span class="k">by</span> remember { mutableIntStateOf(<span class="num">0</span>) }
+
+    Column(modifier = modifier.padding(<span class="num">16.</span>dp)) {
+        Text(text = <span class="s">"참석 예정 ${count}명"</span>, fontSize = <span class="num">22.</span>sp)
+        Button(onClick = { count++ }) {
+            Text(text = <span class="s">"+1"</span>)
+        }
+    }
+}</pre>
+    <p>핵심은 세 줄입니다.</p>
+    <ul>
+      <li><code>mutableIntStateOf(0)</code>: 값이 바뀌면 화면에 알려 주는 <b>상태 숫자</b>를 만듭니다. 처음 값은 0입니다. 값이 문자열이면 <code>mutableStateOf("")</code>, 참/거짓이면 <code>mutableStateOf(false)</code>처럼 만듭니다.</li>
+      <li><code>remember { … }</code>: 화면 함수가 다시 실행되어도 <b>이전 값을 기억</b>합니다. 이것이 없으면 함수가 다시 실행될 때마다 0으로 되돌아갑니다.</li>
+      <li><code>var count by …</code>: <code>by</code> 덕분에 <code>count.value</code> 대신 <code>count</code>로 읽고 <code>count++</code>로 쓸 수 있습니다. 이 줄이 동작하려면 <code>getValue</code>와 <code>setValue</code>를 import해야 합니다. Studio가 빨간 밑줄로 알려 주니 Alt+Enter(맥은 Option+Enter)로 불러오면 됩니다.</li>
+    </ul>
+    <p><code>Button(onClick = { count++ })</code>에서 <code>onClick</code>은 ‘눌렸을 때 실행할 코드’를 받는 칸입니다. 중괄호 안의 코드는 화면을 그리는 도중이 아니라 <b>사용자가 눌렀을 때</b> 실행됩니다. 앱을 실행하고 +1을 세 번 누른 결과입니다.</p>
+  <figure class="figure"><img src="/study-media/android/14-counter-before-after.webp" alt="에뮬레이터 화면 두 장을 나란히 붙인 사진. 왼쪽은 참석 예정 0명과 +1 버튼, 오른쪽은 +1 버튼을 세 번 누른 뒤 참석 예정 3명" width="876" height="198" loading="lazy" decoding="async"><figcaption>실제 에뮬레이터 캡처 · 왼쪽: 처음 화면(0명). 오른쪽: +1을 세 번 누른 뒤(3명). 두 장 모두 같은 앱입니다.</figcaption></figure>
+
+    <h3 id="st-recompose"><span class="num">5-2</span>리컴포지션을 한 장으로</h3>
+    <p>버튼을 누르면 <code>count</code>가 바뀌고, 어느새 화면의 글자도 바뀝니다. 코드에는 ‘글자를 바꿔라’는 줄이 없는데 어떻게 바뀐 걸까요? Compose는 <code>count</code>를 읽은 화면 함수를 기억해 두었다가, 값이 바뀌면 <b>그 함수를 다시 실행</b>합니다. 다시 실행해서 새 값으로 그린 화면이 이전 화면을 대신합니다. 이것을 <b>리컴포지션(recomposition)</b>이라고 부릅니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 230" width="460" role="img" aria-label="상태와 화면의 순환. 상태 count의 값을 읽어 화면의 Text를 그리고, 사용자가 버튼을 탭하면 이벤트가 count를 1 올리고, 상태가 바뀌면 Compose가 화면 함수를 다시 불러 화면이 새로 그려진다">
+      <defs><marker id="android-6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="24" width="130" height="56" rx="5"/><rect x="165" y="140" width="130" height="56" rx="5"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><rect x="322" y="24" width="130" height="56" rx="5" fill="currentColor" fill-opacity=".16"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M138 52L322 52" marker-end="url(#android-6-a)"/><path d="M387 80L387 168L295 168" marker-end="url(#android-6-a)"/><path d="M165 168L73 168L73 80" marker-end="url(#android-6-a)"/></g>
+      <g fill="currentColor" stroke="none"><text x="73.0" y="47.9" font-size="14" text-anchor="middle">상태 (State)</text><text x="73.0" y="65.9" font-size="14" text-anchor="middle">count</text><text x="230.0" y="163.9" font-size="14" text-anchor="middle">이벤트 (탭)</text><text x="230.0" y="181.9" font-size="14" text-anchor="middle">count++</text><text x="230" y="44" font-size="13" text-anchor="middle">값을 읽어 그림</text><text x="379" y="118" font-size="13" text-anchor="end">사용자가 탭</text><text x="84" y="118" font-size="13" text-anchor="start">값을 바꿈</text><text x="230" y="222" font-size="13" text-anchor="middle">상태가 바뀌면 Compose가 화면 함수를 다시 부릅니다</text></g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)"><text x="387.0" y="47.9" font-size="14" text-anchor="middle">화면</text><text x="387.0" y="65.9" font-size="14" text-anchor="middle">참석 예정 N명</text></g>
+    </svg>
+  <figcaption>본뜬 그림 · 화면은 상태를 그린 결과이고, 이벤트가 상태를 바꾸면 화면이 다시 그려집니다.</figcaption>
+  </figure>
+    <p>그래서 Compose의 화면 코드는 ‘글자를 바꿔라’가 아니라 <b>‘지금 값이 이것이면 이렇게 보인다’</b>고 적습니다. 상태를 바꾸는 쪽(이벤트)과 그린 결과(화면)가 분리되어 있어서, 입력 → 상태 → 화면의 한 방향 흐름만 보면 됩니다. 이 모양을 “상태는 아래로 흐르고 이벤트는 위로 올라간다”고 부르기도 합니다. 8장에서 화면이 여러 개가 될 때 이 규칙이 그대로 쓰입니다.</p>
+    <p>만약 <code>remember</code>와 <code>mutableIntStateOf</code> 없이 보통 변수로 적으면 어떻게 될까요? 일부러 한 줄을 <code>var count = 0</code>으로 바꿔 실행했습니다. 오류도 없이 빌드되고 앱도 열립니다.</p>
+    <pre class="code" data-run="false"><span class="k">var</span> count = <span class="num">0</span>   <span class="c">// 상태가 아닌 보통 변수</span></pre>
+  <figure class="figure"><img src="/study-media/android/15-plain-var-no-change.webp" alt="에뮬레이터 화면 두 장을 나란히 붙인 사진. 왼쪽은 참석 예정 0명, 오른쪽은 +1을 세 번 눌렀지만 여전히 참석 예정 0명" width="876" height="198" loading="lazy" decoding="async"><figcaption>실제 에뮬레이터 캡처 · 왼쪽: 처음. 오른쪽: +1을 세 번 눌렀지만 글자는 그대로 0명입니다. 변수의 값은 바뀌었어도 Compose는 그 사실을 모릅니다.</figcaption></figure>
+    <div class="warn"><b>오류도 경고도 없이 ‘안 움직이는’ 화면</b>이 실수는 컴파일 오류가 아니라서 가장 찾기 어렵습니다. 버튼이나 입력으로 화면을 갱신하려면 Compose가 읽고 관찰하는 상태가 바뀌어야 합니다. 이 예제는 <code>remember { mutableIntStateOf(…) }</code>를 쓰고, 상위의 관찰 가능한 상태를 값으로 전달받는 방법도 있습니다.</div>
+
+    <h3 id="st-input"><span class="num">5-3</span>TextField로 입력받기: 출석 체크 폼</h3>
+    <p>이제 같은 원리로 동아리 출석 체크 폼을 만듭니다. 글자 입력칸은 <code>OutlinedTextField</code>입니다. 이 칸은 <b>스스로 글자를 기억하지 않습니다</b>. 지금 보여 줄 글자(<code>value</code>)를 바깥에서 받고, 사용자가 키를 누르면 새 글자를 <code>onValueChange</code>로 알려 줄 뿐입니다. 그 글자를 상태에 저장하고 다시 넘겨주는 것은 내 코드의 몫입니다.</p>
+<pre class="code" data-run="false"><span class="p">@Composable</span>
+<span class="k">fun</span> AttendForm(modifier: Modifier = Modifier) {
+    <span class="k">var</span> name <span class="k">by</span> remember { mutableStateOf(<span class="s">""</span>) }
+    <span class="k">var</span> studentId <span class="k">by</span> remember { mutableStateOf(<span class="s">""</span>) }
+    <span class="k">var</span> error <span class="k">by</span> remember { mutableStateOf&lt;String?&gt;(<span class="k">null</span>) }
+    <span class="k">var</span> done <span class="k">by</span> remember { mutableStateOf(<span class="k">false</span>) }
+
+    Column(
+        modifier = modifier.padding(<span class="num">16.</span>dp),
+        verticalArrangement = Arrangement.spacedBy(<span class="num">8.</span>dp)
+    ) {
+        Text(text = <span class="s">"출석 체크"</span>, fontSize = <span class="num">22.</span>sp, fontWeight = FontWeight.Bold)
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = <span class="k">it</span> },
+            label = { Text(<span class="s">"이름"</span>) },
+            singleLine = <span class="k">true</span>
+        )
+        OutlinedTextField(
+            value = studentId,
+            onValueChange = { studentId = <span class="k">it</span> },
+            label = { Text(<span class="s">"학번 (8자리 숫자)"</span>) },
+            singleLine = <span class="k">true</span>,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+        )
+        Button(onClick = {
+            error = validate(name, studentId)
+            done = error == <span class="k">null</span>
+        }) {
+            Text(text = <span class="s">"출석하기"</span>)
+        }
+        error?.let {
+            Text(text = <span class="k">it</span>, color = MaterialTheme.colorScheme.error)
+        }
+        <span class="k">if</span> (done) {
+            Text(
+                text = <span class="s">"${name}님 출석을 확인했습니다"</span>,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}</pre>
+    <p>구조를 풀어 읽으면 다음과 같습니다.</p>
+    <ul>
+      <li><code>name</code>, <code>studentId</code>: 입력 글자 두 개를 각각 상태로 가집니다. <code>onValueChange = { name = it }</code>의 <code>it</code>는 ‘방금 바뀐 새 글자’입니다.</li>
+      <li><code>error</code>: 오류 문구를 담는 상태. 값이 <code>null</code>이면 오류 없음입니다. 타입 <code>String?</code>의 물음표는 ‘null일 수 있음’을 뜻합니다.</li>
+      <li><code>done</code>: 출석이 확인되었는지 담는 참/거짓 상태.</li>
+      <li><code>error?.let { … }</code>: <code>error</code>가 null이 아닐 때만 안쪽을 실행합니다. 오류가 있을 때만 빨간 글씨가 나옵니다.</li>
+      <li><code>KeyboardType.Number</code>: 숫자 키패드를 띄웁니다. 단 숫자 키패드가 떠도 키보드에 따라 숫자가 아닌 글자가 들어올 수 있으므로, 검사는 코드에서 따로 합니다.</li>
+    </ul>
+
+    <h3 id="st-validate"><span class="num">5-4</span>입력 검증은 보통 함수로 분리하기</h3>
+    <p>검사하는 코드는 화면 코드와 섞지 않고 <b>별도의 함수</b>로 뺍니다.</p>
+<pre class="code" data-run="false"><span class="k">fun</span> validate(name: String, studentId: String): String? = <span class="k">when</span> {
+    name.isBlank() -&gt; <span class="s">"이름을 입력해 주세요"</span>
+    studentId.length != <span class="num">8</span> || !studentId.all { <span class="k">it</span>.isDigit() } -&gt; <span class="s">"학번은 8자리 숫자입니다"</span>
+    <span class="k">else</span> -&gt; <span class="k">null</span>
+}</pre>
+    <p><code>validate</code>는 문제가 없으면 <code>null</code>을, 있으면 사용자에게 보여 줄 문구를 돌려줍니다. 이렇게 하면 화면과 무관한 <b>보통 함수</b>가 되어서 Run 없이도 시험하기 쉽고, 규칙(8자리 숫자)이 한곳에만 적혀 있게 됩니다. 기초 스터디의 입력 검증 장에서 본 ‘순수 함수로 규칙을 분리한다’는 원칙과 같습니다. 화면 쪽은 결과를 받아 보여 주기만 하면 됩니다. 아래는 이름은 <code>Mina</code>, 학번은 일부러 4자리(<code>2026</code>)로 넣고 ‘출석하기’를 누른 뒤, 이어서 8자리(<code>20261234</code>)로 고쳐 다시 누른 결과입니다. 학번은 합성한 예시 값입니다.</p>
+  <figure class="figure"><img src="/study-media/android/16-attend-error-ok.webp" alt="에뮬레이터 화면 두 장을 나란히 붙인 사진. 왼쪽은 이름 Mina, 학번 2026이 입력되고 학번은 8자리 숫자입니다 라는 빨간 오류 문구가 보임. 오른쪽은 학번 20261234로 고친 뒤 Mina님 출석을 확인했습니다 라는 문구가 보임" width="876" height="432" loading="lazy" decoding="async"><figcaption>실제 에뮬레이터 캡처 · 왼쪽: 학번이 4자리라서 빨간 오류가 나옵니다. 오른쪽: 8자리로 고치고 다시 누르면 확인 문구가 나옵니다. 에뮬레이터 키보드로는 한글을 입력하기 어려워 영문 이름을 썼습니다.</figcaption></figure>
+    <div class="note"><b>고친 뒤 확인 문구가 남는 문제</b>위 코드는 ‘출석하기’를 누를 때만 검사합니다. 출석이 확인된 뒤 이름을 바꾸면 문구에는 새 이름이 나오지만, 다시 검사하기 전까지 <code>done</code>은 그대로 참입니다. 입력이 바뀔 때 <code>done = false</code>로 되돌리는 한 줄을 더하면 고쳐집니다. 어디에 넣을지는 미니 과제로 풀어 보세요.</div>
+    <div class="tip"><b>5장 미니 과제</b>폼에 ‘참가 인원’ 입력칸을 더하고, 1 이상의 숫자가 아닐 때의 오류 문구를 <code>validate</code>에 추가하세요. 입력이 바뀌면 이전의 ‘확인했습니다’가 사라지게 하려면 어느 줄에 무엇을 넣어야 할지도 생각해서 고쳐 봅니다. 힌트: <code>onValueChange</code> 안쪽입니다. 단, ‘참가 인원’ 값을 숫자로 바꿀 때는 7장에서 이 폼이 앱을 멈추게 만드는 이유를 보게 되니, 지금은 <code>toInt()</code>를 쓰고 결과를 보세요.</div>
+    <label class="done-check"><input type="checkbox" data-done="state"> 5장 완료</label>
+  </section>
+
+  <section class="part" id="lists" data-part="lists">
+    <h2>6. 목록과 화면 이동</h2>
+    <p class="lead">동아리 행사가 하나일 리는 없습니다. 이 장에서는 행사 여섯 개를 <b>목록</b>으로 보여 주고, 하나를 누르면 <b>상세 화면</b>으로 가고, 뒤로 가기로 돌아오게 만듭니다. 화면이 둘이 되면 ‘지금 어느 화면인가’도 상태가 됩니다. 별도의 이동 라이브러리를 더하지 않고 5장에서 배운 상태만으로 만듭니다.</p>
+
+    <h3 id="ls-data"><span class="num">6-1</span>행사 데이터를 코드로 적기</h3>
+    <p>화면에 올릴 데이터를 먼저 정합니다. 행사 하나에 필요한 값은 이름, 날짜, 장소, 남은 자리입니다. 값 묶음을 만드는 가장 쉬운 방법이 <b>data class</b>입니다.</p>
+<pre class="code" data-run="false"><span class="k">data</span> <span class="k">class</span> Event(
+    <span class="k">val</span> title: String,
+    <span class="k">val</span> date: String,
+    <span class="k">val</span> place: String,
+    <span class="k">val</span> seats: Int
+)
+
+<span class="k">val</span> events = listOf(
+    Event(<span class="s">"COM's 스터디 발표회"</span>, <span class="s">"12월 20일 토요일 14:00"</span>, <span class="s">"공학관 301호"</span>, <span class="num">8</span>),
+    Event(<span class="s">"알고리즘 스터디 모임"</span>, <span class="s">"12월 22일 월요일 18:30"</span>, <span class="s">"도서관 스터디룸 2"</span>, <span class="num">4</span>),
+    Event(<span class="s">"보안 CTF 연습전"</span>, <span class="s">"12월 27일 토요일 13:00"</span>, <span class="s">"공학관 지하 실습실"</span>, <span class="num">15</span>),
+    Event(<span class="s">"연말 프로젝트 데모데이"</span>, <span class="s">"12월 30일 화요일 15:00"</span>, <span class="s">"공학관 301호"</span>, <span class="num">12</span>),
+    Event(<span class="s">"신입 부원 환영회"</span>, <span class="s">"1월 3일 토요일 17:00"</span>, <span class="s">"학생회관 소강당"</span>, <span class="num">30</span>),
+    Event(<span class="s">"깃 입문 특강"</span>, <span class="s">"1월 6일 화요일 19:00"</span>, <span class="s">"온라인"</span>, <span class="num">50</span>)
+)</pre>
+    <p><code>data class Event(…)</code>는 ‘이 네 값을 한 묶음으로 다룬다’는 선언입니다. <code>Event("보안 CTF 연습전", …)</code>처럼 값만 순서대로 적으면 행사 하나가 만들어지고, <code>event.title</code>처럼 이름으로 꺼냅니다. 두 행사의 모든 값이 같으면 같은 행사로 취급하는 등 묶음에 쓸모 있는 기능도 자동으로 따라옵니다. <code>listOf(…)</code>는 이것들을 줄 세운 목록입니다. 이 데이터는 일단 코드에 적습니다. 서버나 파일에서 불러오는 것은 ‘다음에 볼 것’에서 설명합니다.</p>
+
+    <h3 id="ls-lazy"><span class="num">6-2</span>LazyColumn으로 긴 목록 그리기</h3>
+    <p>Column에 <code>Text</code>를 여러 개 넣으면 목록이 되지만, 항목이 수백 개면 눈에 안 보이는 것까지 모두 만들어서 느려집니다. <b>LazyColumn</b>은 화면에 필요한 항목 위주로 구성하고 스크롤에 맞춰 다른 항목을 준비합니다. 화면 밖의 일부 항목도 미리 준비하거나 유지할 수 있습니다. 항목 하나를 그리는 방법만 알려 주면 됩니다.</p>
+<pre class="code" data-run="false"><span class="p">@Composable</span>
+<span class="k">fun</span> EventList(onSelect: (Event) -&gt; Unit, modifier: Modifier = Modifier) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(<span class="num">16.</span>dp),
+        verticalArrangement = Arrangement.spacedBy(<span class="num">12.</span>dp)
+    ) {
+        items(events) { event -&gt;
+            Card(
+                onClick = { onSelect(event) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(<span class="num">16.</span>dp)) {
+                    Text(
+                        text = event.title,
+                        fontSize = <span class="num">18.</span>sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(text = <span class="s">"${event.date} · ${event.place}"</span>)
+                    Text(
+                        text = <span class="s">"남은 자리 ${event.seats}석"</span>,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+    }
+}</pre>
+    <ul>
+      <li><code>items(events) { event -&gt; … }</code>: 목록의 각 행사마다 중괄호 안을 한 번씩 실행해 항목을 그립니다. <code>items</code>를 쓰려면 <code>androidx.compose.foundation.lazy.items</code>를 import해야 합니다.</li>
+      <li><code>Card(onClick = …)</code>: 눌리는 카드 상자입니다. 누르면 우리가 받은 <code>onSelect(event)</code>를 부릅니다. 카드가 누른 행사를 <b>자기 목록 밖으로 알려 주기만</b> 하고, 무엇을 할지는 부른 쪽이 정합니다.</li>
+      <li><code>contentPadding</code>, <code>verticalArrangement.spacedBy</code>: 목록 가장자리 여백과 항목 사이 간격입니다.</li>
+    </ul>
+    <p>상세 화면은 4장에서 한 Column 한 번이면 됩니다.</p>
+<pre class="code" data-run="false"><span class="p">@Composable</span>
+<span class="k">fun</span> EventDetail(event: Event, onBack: () -&gt; Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(<span class="num">16.</span>dp),
+        verticalArrangement = Arrangement.spacedBy(<span class="num">8.</span>dp)
+    ) {
+        Text(text = event.title, fontSize = <span class="num">24.</span>sp, fontWeight = FontWeight.Bold)
+        Text(text = <span class="s">"일시  ${event.date}"</span>)
+        Text(text = <span class="s">"장소  ${event.place}"</span>)
+        Text(text = <span class="s">"남은 자리  ${event.seats}석"</span>)
+        Button(onClick = onBack) {
+            Text(text = <span class="s">"목록으로"</span>)
+        }
+    }
+}</pre>
+    <h3 id="ls-detail"><span class="num">6-3</span>행사를 누르면 상세로: 상태로 화면 이동</h3>
+    <p>화면이 둘이면 ‘지금 어느 화면을 보여 줄지’를 하나의 값으로 정합니다. 여기서는 <b>선택한 행사</b>를 상태로 두고, 비어 있으면(<code>null</code>) 목록, 값이 있으면 그 행사의 상세를 보여 줍니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 200" width="460" role="img" aria-label="상태로 하는 화면 이동. selected가 null이면 목록 화면, 행사 값이 들어 있으면 그 행사의 상세 화면이다. 행사를 탭하면 selected에 행사를 넣고, 뒤로 가면 selected를 null로 되돌린다">
+      <defs><marker id="android-7-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="30" width="150" height="100" rx="5"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><rect x="302" y="30" width="150" height="100" rx="5" fill="currentColor" fill-opacity=".16"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M158 62L302 62" marker-end="url(#android-7-a)"/><path d="M302 108L158 108" marker-end="url(#android-7-a)"/></g>
+      <g fill="currentColor" stroke="none"><text x="83.0" y="66.9" font-size="14" text-anchor="middle">행사 목록</text><text x="83.0" y="84.9" font-size="14" text-anchor="middle"></text><text x="83.0" y="102.9" font-size="14" text-anchor="middle">LazyColumn</text><text x="230" y="54" font-size="13" text-anchor="middle">행사를 탭</text><text x="230" y="126" font-size="13" text-anchor="middle">뒤로 · 목록으로</text><text x="83" y="156" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">selected == null</text><text x="377" y="156" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">selected != null</text><text x="230" y="188" font-size="13" text-anchor="middle">화면을 고르는 값 하나(selected)가 이동의 전부입니다</text></g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)"><text x="377.0" y="66.9" font-size="14" text-anchor="middle">행사 상세</text><text x="377.0" y="84.9" font-size="14" text-anchor="middle"></text><text x="377.0" y="102.9" font-size="14" text-anchor="middle">제목 · 일시 · 장소</text></g>
+    </svg>
+  <figcaption>본뜬 그림 · 화면 이동은 상태 값 하나를 바꾸는 일입니다. 별도의 이동 라이브러리가 없어도 화면 둘은 이렇게 됩니다.</figcaption>
+  </figure>
+<pre class="code" data-run="false"><span class="p">@Composable</span>
+<span class="k">fun</span> EventApp(modifier: Modifier = Modifier) {
+    <span class="k">var</span> selected <span class="k">by</span> remember { mutableStateOf&lt;Event?&gt;(<span class="k">null</span>) }
+
+    BackHandler(enabled = selected != <span class="k">null</span>) { selected = <span class="k">null</span> }
+
+    <span class="k">val</span> event = selected
+    <span class="k">if</span> (event == <span class="k">null</span>) {
+        EventList(onSelect = { selected = <span class="k">it</span> }, modifier = modifier)
+    } <span class="k">else</span> {
+        EventDetail(event = event, onBack = { selected = <span class="k">null</span> }, modifier = modifier)
+    }
+}</pre>
+    <p>이 함수가 이동의 전부입니다. 목록의 <code>onSelect</code>가 불리면 <code>selected</code>에 그 행사가 들어가고, 상태가 바뀌었으니 5장의 원리대로 <code>EventApp</code>이 다시 실행되어 <code>else</code> 쪽이 그려집니다. 상세의 <code>onBack</code>은 <code>selected</code>를 다시 <code>null</code>로 돌려 목록으로 돌아갑니다. 목록과 상세는 서로를 모르고, 둘을 잇는 것은 <code>EventApp</code> 한 곳입니다. 앱을 실행하고 두 번째 행사를 눌렀을 때의 모습입니다.</p>
+  <figure class="figure"><img src="/study-media/android/17-list-and-detail.webp" alt="에뮬레이터 화면 두 장을 나란히 붙인 사진. 왼쪽은 행사 카드 여섯 개가 세로 목록으로 보임. 오른쪽은 알고리즘 스터디 모임 상세 화면으로 일시, 장소, 남은 자리 4석과 목록으로 버튼이 보임" width="660" height="576" loading="lazy" decoding="async"><figcaption>실제 에뮬레이터 캡처 · 왼쪽: 행사 목록. 오른쪽: 두 번째 카드를 눌러 연 상세 화면입니다.</figcaption></figure>
+
+    <h3 id="ls-back"><span class="num">6-4</span>뒤로 가기 처리</h3>
+    <p>안드로이드 폰에는 시스템 <b>뒤로 가기</b>(버튼이나 화면 가장자리에서 쓸어 넘기기)가 있습니다. 화면 이동을 우리가 상태로 만들었기 때문에, 안드로이드는 ‘상세 화면이 있다’는 것을 모릅니다. 처리하지 않으면 상세에서 뒤로 가기를 눌렀을 때 목록이 아니라 앱 자체가 닫힙니다. 그래서 <code>BackHandler</code>를 둡니다.</p>
+    <pre class="code" data-run="false"><span class="k">BackHandler</span>(enabled = selected != <span class="k">null</span>) { selected = <span class="k">null</span> }</pre>
+    <p>이 한 줄이 ‘상세를 보고 있는 동안에는 뒤로 가기를 내가 받아서 <code>selected</code>를 비운다’는 뜻입니다. <code>enabled</code> 조건이 중요합니다. 목록 화면에서는 꺼 두어야 뒤로 가기가 원래대로 앱을 닫습니다. 이 동작은 에뮬레이터에서 뒤로 가기 키(키코드 4)를 보내서 확인했습니다. 상세 화면에서 한 번 보내면 목록으로 돌아가고, 목록에서 한 번 더 보내면 앱이 닫혀 홈 화면이 됩니다. 아래는 그때마다 화면 상태를 읽은 결과입니다. 앞의 이름이 지금 맨 앞에 있는 화면(<code>nexuslauncher</code>는 홈 화면)이고, 뒤는 화면에 ‘목록으로’ 버튼이 있는지입니다.</p>
+<pre class="output">상세 화면      com.example.comsevents/.MainActivity  목록으로 버튼: 있음
+뒤로 가기 1회  com.example.comsevents/.MainActivity  목록으로 버튼: 없음
+뒤로 가기 2회  com.google.android.apps.nexuslauncher/.NexusLauncherActivity  목록으로 버튼: 없음</pre>
+    <div class="note"><b>Navigation Compose라는 라이브러리가 따로 있습니다</b>화면이 서너 개를 넘고, 화면으로 값을 넘기거나, 링크로 특정 화면을 바로 열어야 하면 직접 만든 상태 이동은 금방 복잡해집니다. 그때는 안드로이드 공식 라이브러리인 <b>Navigation Compose</b>(<code>androidx.navigation:navigation-compose</code>)를 씁니다. 화면 이름(경로)으로 이동하고 뒤로 가기 기록을 대신 관리해 줍니다. 이 강의는 라이브러리를 더하지 않는다는 규칙이라 쓰지 않았고, 8장의 앱까지는 상태 값 하나로 충분합니다.</div>
+    <div class="tip"><b>6장 미니 과제</b><code>events</code>에 본인이 만든 행사를 하나 더 추가하고, 상세 화면에 ‘신청 마감 D-3’ 같은 줄을 하나 더 보여 주세요. 그리고 일부러 <code>BackHandler</code> 줄을 지우고 실행해서 상세에서 뒤로 가기를 눌렀을 때 무슨 일이 일어나는지 직접 확인해 보세요.</div>
+    <label class="done-check"><input type="checkbox" data-done="lists"> 6장 완료</label>
+  </section>
+
+  <section class="part" id="fix" data-part="fix">
+    <h2>7. 고치기: 오류 읽는 법</h2>
+    <p class="lead">앱 개발의 절반은 오류를 읽는 시간입니다. 이 장은 새 기능을 만들지 않습니다. 대신 일부러 오류를 만들어서, <b>오류가 어느 단계에서 났는지 가르고, 그 단계에서 읽어야 하는 곳을 열어, 진짜 원인이 적힌 한 줄을 찾는 법</b>을 연습합니다. 메시지가 길어도 읽을 줄은 몇 줄뿐입니다.</p>
+
+    <h3 id="fx-kinds"><span class="num">7-1</span>빌드 오류와 크래시는 다릅니다</h3>
+    <p>오류를 만나면 먼저 ‘앱이 만들어지기 전인가, 켜진 뒤인가’를 묻습니다. 이 한 가지로 어디를 볼지 갈립니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 210" width="460" role="img" aria-label="오류가 나는 시점의 차이. 코드를 쓰고 빌드하는 단계에서 나는 것이 빌드 오류이고 Build 창에 나온다. 앱이 설치되어 켜진 뒤 실행 중에 멈추는 것이 크래시이고 Logcat에 스택 트레이스가 나온다">
+      <defs><marker id="android-8-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="16" width="90" height="40" rx="5"/><rect x="244" y="16" width="90" height="40" rx="5"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><rect x="126" y="16" width="90" height="40" rx="5" fill="currentColor" fill-opacity=".16"/><rect x="362" y="16" width="90" height="40" rx="5" fill="currentColor" fill-opacity=".16"/><rect x="126" y="84" width="90" height="78" rx="6" fill="currentColor" fill-opacity=".16"/><rect x="362" y="84" width="90" height="78" rx="6" fill="currentColor" fill-opacity=".16"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M98 36L126 36" marker-end="url(#android-8-a)"/><path d="M216 36L244 36" marker-end="url(#android-8-a)"/><path d="M334 36L362 36" marker-end="url(#android-8-a)"/><path d="M171 56L171 84"/><path d="M407 56L407 84"/></g>
+      <g fill="currentColor" stroke="none"><text x="53.0" y="40.9" font-size="14" text-anchor="middle">코드 쓰기</text><text x="289.0" y="40.9" font-size="14" text-anchor="middle">설치 · 열기</text><text x="171" y="106" font-size="14" text-anchor="middle" font-weight="700">빌드 오류</text><text x="171" y="126" font-size="13" text-anchor="middle">Build 창</text><text x="171" y="146" font-size="13" text-anchor="middle">e: … 줄 번호</text><text x="407" y="106" font-size="14" text-anchor="middle" font-weight="700">크래시</text><text x="407" y="126" font-size="13" text-anchor="middle">Logcat</text><text x="407" y="146" font-size="13" text-anchor="middle">스택 트레이스</text><text x="230" y="190" font-size="13" text-anchor="middle">앱이 만들어지기 전이냐, 켜진 뒤냐가 갈림길입니다</text></g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)"><text x="171.0" y="40.9" font-size="14" text-anchor="middle">빌드</text><text x="407.0" y="40.9" font-size="14" text-anchor="middle">실행 중</text></g>
+    </svg>
+  <figcaption>본뜬 그림 · 오류는 어느 단계에서 났는지로 먼저 나눕니다. 단계마다 읽어야 하는 곳이 다릅니다.</figcaption>
+  </figure>
+    <div class="table-wrap"><table class="ref">
+      <tr><th></th><th>빌드 오류</th><th>크래시 (실행 중 멈춤)</th></tr>
+      <tr><td>언제</td><td>Run을 누른 직후, 앱이 폰에 올라가기 전</td><td>앱이 켜진 뒤, 버튼을 누르는 순간처럼 특정 동작에서</td></tr>
+      <tr><td>보이는 모습</td><td>Build 창에 빨간 <code>e:</code> 줄, 코드에 빨간 밑줄. 폰에는 아무 변화 없음</td><td>폰에 ‘앱이 중지됨’ 창이 뜨고 앱이 꺼짐</td></tr>
+      <tr><td>읽을 곳</td><td>Build 창</td><td>Logcat 창 (<code>adb logcat</code>)</td></tr>
+      <tr><td>원인 예</td><td>철자 오류, 빠뜨린 <code>@Composable</code>, 버전 불일치</td><td>숫자가 아닌 글자를 숫자로 바꾸기, 비어 있는 목록의 첫 항목 꺼내기</td></tr>
+    </table></div>
+    <p>4장에서 본 <code>@Composable</code> 누락이 빌드 오류의 예입니다. 줄 번호가 정확히 나오고, 고치기 전에는 앱이 아예 만들어지지 않습니다. 반대로 크래시는 <b>빌드는 성공</b>하고 앱도 열립니다. 문제는 특정 입력이나 동작에서만 터진다는 점이라서, 어떤 동작에서 멈췄는지 기억해 두는 것이 중요합니다.</p>
+
+    <h3 id="fx-logcat"><span class="num">7-2</span>Logcat 읽기</h3>
+    <p><b>Logcat</b>은 안드로이드 시스템과 앱이 남기는 메시지(로그)를 시간 순서로 모아 보여 주는 곳입니다. Studio 아래쪽 Logcat 탭이 같은 내용을 보여 주고, 명령줄에서는 <code>adb logcat</code>으로 봅니다. 로그가 쉬지 않고 쏟아지므로 거르는 것이 필수입니다. 앱이 직접 로그를 남기는 방법은 한 줄입니다. 5장의 출석 폼 버튼에 로그를 하나 더했습니다.</p>
+    <pre class="code" data-run="false"><span class="k">import</span> android.util.Log
+
+Log.d(<span class="s">"Attend"</span>, <span class="s">"출석 버튼: 이름 길이=${name.length}, 학번 길이=${studentId.length}"</span>)</pre>
+    <p><code>Log.d</code>의 첫 인자 <code>"Attend"</code>는 <b>태그</b>(이 로그의 이름표), 둘째는 내용입니다. 앱을 실행해 이름과 4자리 학번을 넣고 버튼을 누른 뒤 아래 명령으로 그 태그만 거르면 다음과 같이 나옵니다. <code>-d</code>는 지금까지의 로그만 보여 주고 끝내라는 뜻, <code>-s Attend</code>는 이 태그만 보라는 뜻입니다. 로그에는 개인 정보가 남기 쉬우므로 일부러 이름과 학번의 내용이 아니라 <b>길이</b>만 남겼습니다.</p>
+    <pre class="code" data-run="false">adb logcat -d -s Attend</pre>
+<pre class="output">--------- beginning of main
+12-11 17:55:13.577  8491  8491 D Attend  : 출석 버튼: 이름 길이=4, 학번 길이=4</pre>
+    <p>한 줄은 왼쪽부터 <b>시각, 프로세스 번호, 스레드 번호, 수준(D), 태그, 내용</b>입니다. 번호와 시각은 실행마다 다릅니다. 수준 글자는 중요도를 나타냅니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>글자</th><th>이름</th><th>언제 쓰나</th></tr>
+      <tr><td><code>V</code></td><td>Verbose</td><td>아주 자세한 흐름</td></tr>
+      <tr><td><code>D</code></td><td>Debug</td><td>개발 중에 확인할 값 (<code>Log.d</code>)</td></tr>
+      <tr><td><code>I</code></td><td>Info</td><td>정상적인 진행 알림</td></tr>
+      <tr><td><code>W</code></td><td>Warn</td><td>문제가 될 수 있는 상황</td></tr>
+      <tr><td><code>E</code></td><td>Error</td><td>오류. 앱이 멈출 때도 이 수준으로 나옴</td></tr>
+    </table></div>
+    <p>Studio의 Logcat 창에서는 검색칸에 <code>package:mine level:error</code>처럼 적어서 ‘내 앱의 오류만’ 볼 수 있습니다. 로그가 많을 때는 먼저 <b>수준을 Error로 올리고</b>, 그다음 태그나 내용 단어로 좁히는 것이 빠릅니다.</p>
+  <figure class="figure"><img src="/study-media/android/09-official-logcat.webp" alt="developer.android.com의 Logcat 명령줄 도구 문서. 로깅 시스템 개요와 버퍼 종류 설명이 시작되는 화면" width="1280" height="818" loading="lazy" decoding="async"><figcaption>실제 화면 · Android Developers ‘Logcat 명령줄 도구’, 2026-12 기준 화면입니다. 옵션과 필터 형식은 이 문서가 기준입니다.</figcaption></figure>
+
+    <h3 id="fx-crash"><span class="num">7-3</span>일부러 앱을 멈추게 하고 스택 트레이스 읽기</h3>
+    <p>5장 미니 과제에서 ‘참가 인원’ 칸을 더하고 숫자로 바꾸는 줄에 <code>toInt()</code>를 썼다고 합시다. 한 줄만 보면 문제없어 보입니다.</p>
+<pre class="code" data-run="false">        Button(onClick = {
+            <span class="k">val</span> count = people.toInt()
+            error = validate(name, studentId)
+            done = error == <span class="k">null</span> &amp;&amp; count &gt; <span class="num">0</span>
+        }) {</pre>
+    <p>‘참가 인원’을 지우고 버튼을 눌러 보겠습니다. 빌드는 성공했고 앱도 열렸습니다. 그런데 눌러서 빈 칸이 들어가는 순간 앱이 꺼집니다. 에뮬레이터는 영어로 설정되어 있어 시스템 창이 영어입니다.</p>
+  <figure class="figure"><img src="/study-media/android/18-crash-dialog.webp" alt="에뮬레이터 화면 가운데에 흰 대화 상자가 떠 있고 COM&#x27;s 행사 keeps stopping 이라는 문구와 App info, Close app 버튼이 보임" width="503" height="489" loading="lazy" decoding="async"><figcaption>실제 에뮬레이터 캡처 · 앱이 비정상 종료되었을 때 시스템이 띄우는 창입니다. 이 창에는 원인이 없고, 원인은 Logcat에 있습니다.</figcaption></figure>
+    <p>시스템 창에는 ‘멈췄다’는 사실만 있고 이유는 없습니다. 이유는 Logcat의 <b>스택 트레이스</b>에 있습니다. 스택 트레이스는 ‘오류가 났을 때 함수 호출이 어떤 순서로 쌓여 있었는지’를 위에서부터 적은 목록입니다. 앱이 멈출 때의 로그는 <code>AndroidRuntime</code> 태그의 Error 수준으로 남습니다.</p>
+    <pre class="code" data-run="false">adb logcat -d -b crash</pre>
+<pre class="output">12-11 17:56:05.738  9107  9107 E AndroidRuntime: FATAL EXCEPTION: main
+12-11 17:56:05.738  9107  9107 E AndroidRuntime: Process: com.example.comsevents, PID: 9107
+12-11 17:56:05.738  9107  9107 E AndroidRuntime: java.lang.NumberFormatException: For input string: ""
+12-11 17:56:05.738  9107  9107 E AndroidRuntime: 	at java.lang.Integer.parseInt(Integer.java:791)
+12-11 17:56:05.738  9107  9107 E AndroidRuntime: 	at java.lang.Integer.parseInt(Integer.java:897)
+12-11 17:56:05.738  9107  9107 E AndroidRuntime: 	at com.example.comsevents.MainActivityKt.AttendForm$lambda$25$lambda$23$lambda$22(MainActivity.kt:84)</pre>
+    <p>위 출력은 지면 때문에 앞의 몇 줄만 옮긴 것입니다. 실제 스택 트레이스는 이 아래로 Compose 내부 함수가 수십 줄 더 이어지지만, 읽을 곳은 맨 위의 예외 줄과 그 바로 아래 <b>내 코드 줄</b>입니다.</p>
+    <p>읽는 순서는 다음과 같습니다.</p>
+    <ol>
+      <li><b><code>FATAL EXCEPTION: main</code></b>: 앱이 치명적 오류로 죽었다는 신호. 이 줄에서 시작합니다.</li>
+      <li><b>예외 이름과 이유</b> (<code>java.lang.NumberFormatException: For input string: ""</code>): <b>무엇이 일어났는지</b>입니다. ‘빈 문자열 <code>""</code>를 숫자로 바꾸려다 실패했다’는 뜻. 대부분의 크래시는 이 한 줄로 원인이 드러납니다.</li>
+      <li><b><code>at …</code> 줄들</b>: 오류가 난 지점에서 거꾸로 올라가는 호출 순서입니다. 위쪽에는 안드로이드 시스템이나 Kotlin 내부 줄이 있고, 그 줄들은 읽지 않아도 됩니다.</li>
+      <li><b>내 패키지가 처음 나오는 줄</b> (<code>com.example.comsevents … (MainActivity.kt:84)</code>): <b>내 코드의 몇 번째 줄인가</b>입니다. 84번 줄이 <code>people.toInt()</code>입니다.</li>
+    </ol>
+    <p>스택 트레이스를 읽는 요령은 <b>① 예외 이름과 이유, ② 내 패키지 이름이 처음 나오는 줄</b> 이 두 가지만 찾는 것입니다. 나머지 수십 줄은 다 읽지 않습니다. 고치는 방법은 변환이 실패할 수도 있다고 인정하는 것입니다. <code>toInt()</code>는 실패하면 앱을 멈추고, <code>toIntOrNull()</code>은 실패하면 <code>null</code>을 줍니다.</p>
+<pre class="code" data-run="false">        Button(onClick = {
+            <span class="k">val</span> count = people.toIntOrNull() ?: <span class="num">0</span>
+            error = validate(name, studentId)
+            done = error == <span class="k">null</span> &amp;&amp; count &gt; <span class="num">0</span>
+        }) {</pre>
+    <p><code>?: 0</code>은 ‘null이면 0을 써라’입니다. 0이면 뒤의 <code>count &gt; 0</code> 검사에서 걸러져 출석이 되지 않습니다. 실제 화면에 ‘참가 인원은 1 이상의 숫자입니다’를 보여 주는 것은 8장의 신청서에서 합니다. 고친 앱에서 같은 동작을 해도 이제 앱이 꺼지지 않습니다.</p>
+    <div class="warn"><b>로그에 개인 정보를 남기지 마세요</b>Logcat은 같은 폰에 연결한 개발자 도구와 일부 앱이 볼 수 있는 곳입니다. 이름, 학번, 비밀번호는 로그에 찍지 않습니다. 확인이 필요하면 7-2처럼 길이나 성공 여부만 남기고, 앱을 배포하기 전에 디버그용 <code>Log.d</code> 줄을 정리합니다.</div>
+
+    <h3 id="fx-rotate"><span class="num">7-4</span>화면을 돌리면 값이 사라질 때: rememberSaveable</h3>
+    <p>5장의 숫자 세기 앱으로 한 가지를 더 시험합니다. +1을 몇 번 눌러 숫자를 올린 다음 <b>폰을 가로로 돌립니다</b>. 안드로이드는 화면이 돌아가면 기본적으로 <b>Activity를 새로 만듭니다</b>. 가로 화면에 맞게 처음부터 다시 그리기 위해서입니다. 그러면 화면 함수가 처음부터 다시 실행되고, <code>remember</code>에 있던 값은 사라집니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 200" width="460" role="img" aria-label="화면을 돌렸을 때의 상태. 세로 화면에서 count가 3이었다가 가로로 돌리면 Activity가 새로 만들어진다. remember로 만든 값은 0으로 돌아가고 rememberSaveable로 만든 값은 3으로 복원된다">
+      <defs><marker id="android-9-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="16" width="130" height="56" rx="5"/><rect x="322" y="16" width="130" height="56" rx="5"/><rect x="8" y="92" width="444" height="40" rx="6"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><rect x="8" y="144" width="444" height="40" rx="6" fill="currentColor" fill-opacity=".16"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M138 44L322 44" marker-end="url(#android-9-a)"/></g>
+      <g fill="currentColor" stroke="none"><text x="73.0" y="39.9" font-size="14" text-anchor="middle">세로 화면</text><text x="73.0" y="57.9" font-size="14" text-anchor="middle">count = 3</text><text x="387.0" y="39.9" font-size="14" text-anchor="middle">가로 화면</text><text x="387.0" y="57.9" font-size="14" text-anchor="middle">화면을 새로 만듦</text><text x="230" y="36" font-size="13" text-anchor="middle">기기를 돌림</text><text x="18" y="117" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">remember</text><text x="120" y="117" font-size="13" text-anchor="start">→ count = 0 (값이 사라짐)</text><text x="18" y="169" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">rememberSaveable</text><text x="150" y="169" font-size="13" text-anchor="start">→ count = 3 (저장했다가 복원)</text></g>
+    </svg>
+  <figcaption>본뜬 그림 · 회전하면 화면 코드가 처음부터 다시 실행됩니다. 값을 살리고 싶으면 rememberSaveable을 씁니다.</figcaption>
+  </figure>
+  <figure class="figure"><img src="/study-media/android/19-rotate-remember.webp" alt="에뮬레이터 화면 두 장을 나란히 붙인 사진. 왼쪽은 세로 화면에서 참석 예정 3명. 오른쪽은 가로로 돌린 화면에서 참석 예정 0명" width="1112" height="181" loading="lazy" decoding="async"><figcaption>실제 에뮬레이터 캡처 · remember를 쓴 앱입니다. 왼쪽: 세로에서 3명으로 올려 둔 상태. 오른쪽: 가로로 돌리자 숫자가 0명으로 돌아갔습니다.</figcaption></figure>
+    <p>해결은 <code>remember</code> 대신 <b><code>rememberSaveable</code></b>을 쓰는 것입니다. 한 단어만 다릅니다. 이 값은 화면을 새로 만들기 직전에 안드로이드가 맡아 둔 저장 공간에 보관했다가, 새 화면에서 되살려 줍니다.</p>
+<pre class="code" data-run="false"><span class="k">fun</span> Counter(modifier: Modifier = Modifier) {
+    <span class="k">var</span> count <span class="k">by</span> rememberSaveable { mutableIntStateOf(<span class="num">0</span>) }
+</pre>
+  <figure class="figure"><img src="/study-media/android/20-rotate-saveable.webp" alt="에뮬레이터 화면 두 장을 나란히 붙인 사진. 왼쪽은 세로 화면에서 참석 예정 3명. 오른쪽은 가로로 돌린 화면에서도 참석 예정 3명" width="1112" height="181" loading="lazy" decoding="async"><figcaption>실제 에뮬레이터 캡처 · rememberSaveable을 쓴 앱입니다. 가로로 돌려도 3명이 그대로 남았습니다.</figcaption></figure>
+    <div class="note"><b>무엇이든 저장되는 것은 아닙니다</b>rememberSaveable은 숫자, 글자, 참/거짓처럼 안드로이드가 저장할 수 있는 종류의 값을 자동으로 맡아 둡니다. 8장에서는 현재 화면(enum)과 선택한 행사의 번호(숫자)를 이렇게 저장했습니다. 행사 데이터 같은 값 묶음(<code>Event</code>)을 통째로 맡기려면 별도의 저장 방식 설정이 필요하므로, 이 강의에서는 번호만 저장하는 방식을 썼습니다. 시스템이 프로세스를 종료해도 기존 작업(태스크)을 복원할 때 이 값을 되살릴 수 있습니다. 사용자가 최근 앱 목록에서 작업을 지운 뒤에도 남겨야 하는 값은 파일이나 데이터베이스에 저장합니다.</div>
+
+    <h3 id="fx-gradle"><span class="num">7-5</span>Gradle 동기화가 실패할 때</h3>
+    <p>코드 오류가 아니라 <b>설정과 라이브러리</b> 문제로 빌드가 멈추는 경우도 많습니다. 아래는 이 강의의 예제에서 Compose BOM을 더 최신 번호(<code>2026.11.01</code>)로 올렸더니 실제로 난 오류입니다. 새 라이브러리가 더 높은 <code>compileSdk</code>를 요구한 것입니다. 출력 중 처음 한 항목만 옮겼고 나머지 12개는 같은 형식입니다.</p>
+<pre class="output">* What went wrong:
+Execution failed for task ':app:checkDebugAarMetadata'.
+&gt; A failure occurred while executing com.android.build.gradle.internal.tasks.CheckAarMetadataWorkAction
+   &gt; 13 issues were found when checking AAR metadata:
+
+       1.  Dependency 'androidx.compose.material3:material3-ripple-android:1.5.0' requires libraries and applications that
+           depend on it to compile against version 37 or later of the
+           Android APIs.
+
+           :app is currently compiled against android-36.
+
+           Recommended action: Update this project to use a newer compileSdk
+           of at least 37, for example 37.</pre>
+    <p>메시지가 길지만 <b>맨 위 두 줄</b>이 핵심입니다. <code>* What went wrong:</code> 아래 첫 줄이 어느 작업(<code>checkDebugAarMetadata</code>)이 실패했는지, 그다음이 이유입니다. 그리고 <code>Recommended action</code>이 고치는 방법입니다. 이 경우는 <code>compileSdk</code>를 37로 올리면 되지만, 그러면 SDK Manager에서 API 37 플랫폼을 설치해야 합니다. 반대로 BOM을 원래 번호로 되돌려도 같은 효과입니다. 어느 쪽이든 ‘라이브러리 요구와 내 설정의 불일치’가 원인이라는 것을 읽는 것이 먼저입니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>순서</th><th>확인할 것</th><th>이유</th></tr>
+      <tr><td>1</td><td>Build 창에서 <code>What went wrong</code>의 첫 줄과 <code>Caused by</code> 줄을 소리 내어 읽기</td><td>원인은 거의 항상 맨 위나 맨 아래 한두 줄입니다</td></tr>
+      <tr><td>2</td><td>인터넷 연결, 학교·회사 프록시</td><td>‘Could not resolve …’, ‘connection timed out’ 계열은 다운로드 실패입니다. 다시 시도해 봅니다</td></tr>
+      <tr><td>3</td><td>방금 바꾼 숫자 되돌리기(버전, <code>compileSdk</code>)</td><td>어제까지 되던 것이 오늘 안 되면 방금 바꾼 것이 범인입니다</td></tr>
+      <tr><td>4</td><td>SDK Manager에서 필요한 플랫폼이 설치되어 있는지</td><td>‘Failed to find Platform SDK’ 계열은 설치 누락입니다</td></tr>
+      <tr><td>5</td><td>Gradle이 쓰는 JDK(설정의 ‘Gradle JDK’)가 17 이상인지</td><td>JDK가 오래되면 플러그인이 시작도 못합니다</td></tr>
+      <tr><td>6</td><td>‘File &gt; Sync Project with Gradle Files’ 다시, 그래도 안 되면 ‘Build &gt; Clean Project’</td><td>중간 파일이 어긋난 경우 정리하면 풀립니다</td></tr>
+      <tr><td>7</td><td>그래도 안 되면 오류의 첫 줄을 그대로 검색</td><td>같은 오류를 먼저 만난 사람이 거의 항상 있습니다</td></tr>
+    </table></div>
+    <div class="tip"><b>7장 미니 과제</b>① 5장의 폼에 <code>Log.d</code>를 하나 넣고 <code>adb logcat -d -s 태그</code>로 내 로그만 확인하세요. ② <code>toInt()</code> 크래시를 직접 만들어 보고, 스택 트레이스에서 내 파일명과 줄 번호를 찾아 노트에 적습니다. ③ 숫자 세기 앱에서 <code>remember</code>와 <code>rememberSaveable</code>을 바꿔 가며 에뮬레이터 화면을 돌려 봅니다(에뮬레이터 옆 도구 모음의 회전 버튼).</div>
+    <label class="done-check"><input type="checkbox" data-done="fix"> 7장 완료</label>
+  </section>
+
+  <section class="part" id="capstone" data-part="capstone">
+    <h2>8. 작은 프로젝트: 동아리 행사 신청 앱</h2>
+    <p class="lead">7장까지 쪼개서 배운 것을 한 앱으로 합칩니다. 목록(6장), 상세(6장), 입력 폼과 검증(5장), 상태 보존(7장)이 모두 들어가는 <b>동아리 행사 신청 앱</b>입니다. 기초 스터디가 화면과 흐름을 글과 그림으로 설계했던 바로 그 ‘행사 신청 앱’을 실제 폰에서 돌아가는 모양으로 옮긴 것입니다. 마지막에는 친구에게 보낼 수 있는 앱 파일(APK)을 만들고, 이 다음에 무엇을 배울지 정리합니다.</p>
+
+    <h3 id="cap-plan"><span class="num">8-1</span>무엇을 만드나</h3>
+    <p>화면은 네 개, 이동 길은 아래 그림과 같습니다. 기초 스터디의 흐름도(목록 → 상세 → 신청서 → 신청 완료)와 같은 모양입니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 200" width="460" role="img" aria-label="최종 앱의 화면 흐름. 목록에서 행사를 탭하면 상세, 신청하기를 누르면 신청서, 제출하면 완료 화면으로 간다. 뒤로 가기는 신청서에서 상세로, 상세에서 목록으로, 완료에서 목록으로 간다. 세 값 screen, selected, applicant는 EventApp 한 곳이 가진다">
+      <defs><marker id="android-10-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="16" width="92" height="48" rx="5"/><rect x="128" y="16" width="92" height="48" rx="5"/><rect x="248" y="16" width="92" height="48" rx="5"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><rect x="368" y="16" width="92" height="48" rx="5" fill="currentColor" fill-opacity=".16"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"><rect x="8" y="142" width="444" height="48" rx="6"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M100 40L128 40" marker-end="url(#android-10-a)"/><path d="M220 40L248 40" marker-end="url(#android-10-a)"/><path d="M340 40L368 40" marker-end="url(#android-10-a)"/><path d="M150 64L150 90L70 90L70 64" marker-end="url(#android-10-a)"/><path d="M270 64L270 104L190 104L190 64" marker-end="url(#android-10-a)"/><path d="M430 64L430 126L40 126L40 64" marker-end="url(#android-10-a)"/></g>
+      <g fill="currentColor" stroke="none"><text x="54.0" y="44.9" font-size="14" text-anchor="middle">목록</text><text x="174.0" y="44.9" font-size="14" text-anchor="middle">상세</text><text x="294.0" y="44.9" font-size="14" text-anchor="middle">신청서</text><text x="114" y="32" font-size="13" text-anchor="middle">탭</text><text x="234" y="32" font-size="13" text-anchor="middle">신청</text><text x="354" y="32" font-size="13" text-anchor="middle">제출</text><text x="110" y="84" font-size="13" text-anchor="middle">뒤로</text><text x="230" y="98" font-size="13" text-anchor="middle">뒤로</text><text x="235" y="120" font-size="13" text-anchor="middle">목록으로</text><text x="230" y="162" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">screen · selected · applicant</text><text x="230" y="181" font-size="13" text-anchor="middle">세 값은 EventApp 한 곳이 가집니다</text></g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)"><text x="414.0" y="44.9" font-size="14" text-anchor="middle">완료</text></g>
+    </svg>
+  <figcaption>본뜬 그림 · 네 화면과 이동 길입니다. 이동은 전부 EventApp 안의 상태 값을 바꾸는 일입니다.</figcaption>
+  </figure>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>화면</th><th>보여 주는 것</th><th>입력 / 동작</th><th>쓴 장</th></tr>
+      <tr><td>목록</td><td>행사 카드 여섯 개</td><td>카드를 탭</td><td>6장 LazyColumn</td></tr>
+      <tr><td>상세</td><td>일시, 장소, 남은 자리</td><td>신청하기, 목록으로</td><td>4장 Column · 6장 이동</td></tr>
+      <tr><td>신청서</td><td>이름, 학번, 참가 인원 입력칸</td><td>제출하면 검증, 틀리면 오류 문구</td><td>5장 TextField · 검증</td></tr>
+      <tr><td>완료</td><td>신청자 이름과 행사 정보</td><td>목록으로</td><td>6장 상태 이동</td></tr>
+    </table></div>
+    <p>6장과 달라지는 점은 두 가지입니다. 이동이 둘에서 넷으로 늘었기 때문에 ‘선택한 행사’ 하나로는 부족해서 <b>현재 화면을 나타내는 <code>enum</code></b>을 하나 둡니다. 그리고 화면을 돌려도 위치와 입력이 남도록 7장의 <code>rememberSaveable</code>을 씁니다. 현재 화면, 선택한 행사 번호, 제출한 이름은 <code>EventApp</code>이 관리하고, 신청서 입력과 오류는 <code>ApplyForm</code>에 둡니다.</p>
+
+    <h3 id="cap-code"><span class="num">8-2</span>화면 전환과 신청 코드</h3>
+    <p>파일은 지금까지와 같은 <code>MainActivity.kt</code> 하나입니다. 맨 위 <code>MainActivity</code> 클래스는 6장과 같아서 생략합니다. 앞쪽의 <code>import</code> 줄들은 Studio가 빨간 밑줄 위에서 Alt+Enter(맥은 Option+Enter)로 자동으로 채워 주므로 외울 필요가 없습니다. 먼저 <b>데이터와 화면 종류, 검증</b>입니다.</p>
+<pre class="code" data-run="false"><span class="k">enum</span> <span class="k">class</span> Screen { List, Detail, Form, Done }
+
+<span class="k">fun</span> validateApply(name: String, studentId: String, people: String, seats: Int): String? {
+    <span class="k">val</span> count = people.toIntOrNull()
+    <span class="k">return</span> <span class="k">when</span> {
+        name.isBlank() -&gt; <span class="s">"이름을 입력해 주세요"</span>
+        studentId.length != <span class="num">8</span> || !studentId.all { <span class="k">it</span>.isDigit() } -&gt; <span class="s">"학번은 8자리 숫자입니다"</span>
+        count == <span class="k">null</span> || count &lt; <span class="num">1</span> -&gt; <span class="s">"참가 인원은 1 이상의 숫자입니다"</span>
+        count &gt; seats -&gt; <span class="s">"남은 자리는 ${seats}석입니다"</span>
+        <span class="k">else</span> -&gt; <span class="k">null</span>
+    }
+}</pre>
+    <p><code>enum class Screen</code>은 ‘이 네 가지 중 하나’라는 닫힌 선택지입니다. 화면 이름을 문자열로 적으면 오타를 컴파일러가 못 잡지만 enum은 못 쓰는 값을 아예 쓸 수 없습니다. <code>validateApply</code>는 5장의 <code>validate</code>가 늘어난 것입니다. 7장의 <code>toInt()</code> 크래시를 막기 위해 <code>toIntOrNull()</code>을 쓰고, 값이 없거나 1보다 작으면 문구를, 남은 자리를 넘으면 또 다른 문구를 돌려줍니다. 다음은 <b>상태를 쥐고 화면을 고르는</b> 함수입니다.</p>
+<pre class="code" data-run="false"><span class="p">@Composable</span>
+<span class="k">fun</span> EventApp(modifier: Modifier = Modifier) {
+    <span class="k">var</span> screen <span class="k">by</span> rememberSaveable { mutableStateOf(Screen.List) }
+    <span class="k">var</span> selected <span class="k">by</span> rememberSaveable { mutableIntStateOf(<span class="num">0</span>) }
+    <span class="k">var</span> applicant <span class="k">by</span> rememberSaveable { mutableStateOf(<span class="s">""</span>) }
+
+    BackHandler(enabled = screen != Screen.List) {
+        screen = <span class="k">if</span> (screen == Screen.Form) Screen.Detail <span class="k">else</span> Screen.List
+    }
+
+    <span class="k">when</span> (screen) {
+        Screen.List -&gt; EventList(
+            onSelect = { index -&gt; selected = index; screen = Screen.Detail },
+            modifier = modifier
+        )
+        Screen.Detail -&gt; EventDetail(
+            event = events[selected],
+            onApply = { screen = Screen.Form },
+            onBack = { screen = Screen.List },
+            modifier = modifier
+        )
+        Screen.Form -&gt; ApplyForm(
+            event = events[selected],
+            onSubmit = { name -&gt; applicant = name; screen = Screen.Done },
+            onBack = { screen = Screen.Detail },
+            modifier = modifier
+        )
+        Screen.Done -&gt; DoneScreen(
+            event = events[selected],
+            applicant = applicant,
+            onHome = { screen = Screen.List },
+            modifier = modifier
+        )
+    }
+}</pre>
+    <ul>
+      <li><code>screen</code>, <code>selected</code>, <code>applicant</code> 세 값을 <code>rememberSaveable</code>로 가집니다. 돌려도 같은 화면에 남고, 어떤 행사의 어떤 화면이었는지 기억합니다. 행사는 통째로가 아니라 <b>번호(<code>selected</code>)</b>만 저장합니다. 7장에서 말한 방식입니다.</li>
+      <li><code>BackHandler</code>는 목록이 아닐 때만 켜지고, 신청서에서는 상세로, 나머지는 목록으로 돌아갑니다.</li>
+      <li><code>when (screen)</code>의 각 가지는 화면 함수를 부르면서 <b>값과 동작(람다)을 넘겨줍니다</b>. 화면 전환이 필요하면 화면 함수는 콜백으로 <code>EventApp</code>에 알립니다(5장의 ‘이벤트는 위로’).</li>
+    </ul>
+    <p>다음은 신청서와 완료 화면입니다. 목록 함수는 6장 코드를 바탕으로 <code>onSelect</code>가 행사 대신 목록 인덱스를 넘기도록 바꿉니다. 상세 함수에는 <code>onApply: () -&gt; Unit</code>을 추가하고 신청 버튼에서 호출합니다.</p>
+<pre class="code" data-run="false"><span class="p">@Composable</span>
+<span class="k">fun</span> ApplyForm(
+    event: Event,
+    onSubmit: (String) -&gt; Unit,
+    onBack: () -&gt; Unit,
+    modifier: Modifier = Modifier
+) {
+    <span class="k">var</span> name <span class="k">by</span> rememberSaveable { mutableStateOf(<span class="s">""</span>) }
+    <span class="k">var</span> studentId <span class="k">by</span> rememberSaveable { mutableStateOf(<span class="s">""</span>) }
+    <span class="k">var</span> people <span class="k">by</span> rememberSaveable { mutableStateOf(<span class="s">"1"</span>) }
+    <span class="k">var</span> error <span class="k">by</span> rememberSaveable { mutableStateOf&lt;String?&gt;(<span class="k">null</span>) }
+
+    Column(
+        modifier = modifier.padding(<span class="num">16.</span>dp),
+        verticalArrangement = Arrangement.spacedBy(<span class="num">8.</span>dp)
+    ) {
+        Text(text = <span class="s">"${event.title} 신청"</span>, fontSize = <span class="num">22.</span>sp, fontWeight = FontWeight.Bold)
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = <span class="k">it</span> },
+            label = { Text(<span class="s">"이름"</span>) },
+            singleLine = <span class="k">true</span>,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = studentId,
+            onValueChange = { studentId = <span class="k">it</span> },
+            label = { Text(<span class="s">"학번 (8자리 숫자)"</span>) },
+            singleLine = <span class="k">true</span>,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = people,
+            onValueChange = { people = <span class="k">it</span> },
+            label = { Text(<span class="s">"참가 인원"</span>) },
+            singleLine = <span class="k">true</span>,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth()
+        )
+        error?.let { Text(text = <span class="k">it</span>, color = MaterialTheme.colorScheme.error) }
+        Button(onClick = {
+            error = validateApply(name, studentId, people, event.seats)
+            <span class="k">if</span> (error == <span class="k">null</span>) onSubmit(name)
+        }) {
+            Text(text = <span class="s">"신청 제출"</span>)
+        }
+        TextButton(onClick = onBack) { Text(text = <span class="s">"뒤로"</span>) }
+    }
+}
+
+<span class="p">@Composable</span>
+<span class="k">fun</span> DoneScreen(
+    event: Event,
+    applicant: String,
+    onHome: () -&gt; Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.padding(<span class="num">16.</span>dp),
+        verticalArrangement = Arrangement.spacedBy(<span class="num">8.</span>dp)
+    ) {
+        Text(text = <span class="s">"신청이 접수되었습니다"</span>, fontSize = <span class="num">24.</span>sp, fontWeight = FontWeight.Bold)
+        Text(text = <span class="s">"${applicant}님, ${event.title}"</span>)
+        Text(text = <span class="s">"${event.date} · ${event.place}"</span>)
+        Button(onClick = onHome) { Text(text = <span class="s">"목록으로"</span>) }
+    }
+}</pre>
+    <p>신청서 화면은 5장의 폼과 같은 모양입니다. 달라진 점은 제출 때 <code>validateApply</code>가 <code>null</code>이면(통과면) 이름을 위로 올려서 완료 화면으로 보낸다는 것입니다. 화면 함수는 ‘완료’를 스스로 정하지 않고 <code>onSubmit(name)</code>만 부르며, 어느 화면으로 갈지는 <code>EventApp</code>이 정합니다.</p>
+
+    <h3 id="cap-run"><span class="num">8-3</span>화면마다 확인하기</h3>
+    <p>실행해서 네 화면을 차례로 지나갑니다. 아래 화면들은 에뮬레이터에서 실제로 누르고 입력해서 얻은 것입니다. 이름과 학번은 합성한 예시 값입니다. 먼저 목록에서 첫 행사를 눌러 상세로 가고, 신청하기를 눌러 신청서로 갔습니다.</p>
+  <figure class="figure"><img src="/study-media/android/21-final-detail-form.webp" alt="에뮬레이터 화면 두 장을 나란히 붙인 사진. 왼쪽은 COM&#x27;s 스터디 발표회 상세 화면으로 일시 장소 남은 자리 8석 신청하기 버튼과 목록으로 버튼. 오른쪽은 신청서로 이름 비어 있음, 학번, 참가 인원 1 입력칸과 신청 제출 버튼" width="804" height="495" loading="lazy" decoding="async"><figcaption>실제 에뮬레이터 캡처 · 왼쪽: 상세 화면. 오른쪽: 신청하기를 누르면 열리는 신청서(처음에는 참가 인원이 1로 채워져 있습니다).</figcaption></figure>
+    <p>신청서에서는 일부러 틀리게 제출해 봅니다. 이름 <code>Mina</code>, 학번 <code>20261234</code>, 참가 인원 <code>20</code>으로 제출하면 이 행사의 남은 자리(8석)를 넘으므로 오류가 나고, 인원을 <code>2</code>로 고쳐 다시 제출하면 완료 화면으로 갑니다.</p>
+  <figure class="figure"><img src="/study-media/android/22-final-error-done.webp" alt="에뮬레이터 화면 두 장을 나란히 붙인 사진. 왼쪽은 신청서에서 이름 Mina, 학번 20261234, 참가 인원 20이 입력되어 있고 남은 자리는 8석입니다 라는 빨간 오류 문구. 오른쪽은 신청이 접수되었습니다 제목과 Mina님 COM&#x27;s 스터디 발표회" width="804" height="495" loading="lazy" decoding="async"><figcaption>실제 에뮬레이터 캡처 · 왼쪽: 인원이 남은 자리를 넘어 빨간 오류가 나옵니다. 오른쪽: 인원을 고쳐 제출하면 신청 완료 화면이 열립니다.</figcaption></figure>
+    <p>두 가지를 더 확인하세요. 신청서에서 글자를 입력한 채 화면을 돌려도 입력이 남는지(7장), 완료 화면에서 ‘목록으로’를 눌러 목록으로 돌아가는지입니다. 시스템 뒤로 가기도 신청서 → 상세 → 목록 순서로 동작해야 합니다.</p>
+    <div class="note"><b>이 앱이 아직 하지 않는 것</b>제출해도 신청 내용은 어디에도 저장되지 않고, 남은 자리도 줄지 않습니다. 앱을 닫으면 모두 사라집니다. ‘저장’과 ‘서버로 보내기’는 이 강의의 범위가 아니라 다음에 배울 것입니다. 학번처럼 개인 정보가 들어가는 앱을 실제로 배포하기 전에는 저장 위치와 전송 방식을 반드시 먼저 설계해야 합니다.</div>
+
+    <h3 id="cap-apk"><span class="num">8-4</span>친구에게 보낼 APK 만들기</h3>
+    <p>지금까지의 Run은 컴퓨터와 폰이 연결되어 있을 때만 쓸 수 있습니다. 앱 파일 자체를 친구에게 건네려면 <b>APK</b> 파일이 필요합니다. 명령줄에서는 2장의 같은 명령이 파일을 만들어 줍니다.</p>
+    <pre class="code" data-run="false">./gradlew assembleDebug
+wc -c app/build/outputs/apk/debug/app-debug.apk</pre>
+<pre class="output">11415601 app/build/outputs/apk/debug/app-debug.apk</pre>
+    <p>Studio에서는 ‘Build &gt; Build Bundle(s) / APK(s) &gt; Build APK(s)’가 같은 일을 하고, 끝나면 알림에서 파일이 있는 폴더를 열 수 있습니다. 만들어진 <code>app-debug.apk</code>를 메신저나 USB로 상대 폰에 보내서 열면 설치됩니다. 상대 폰에서 ‘출처를 알 수 없는 앱 설치’를 허용해야 하고, 이것은 상대가 나를 믿어야 하는 일이므로 모르는 사람에게 받은 APK는 설치하지 않습니다.</p>
+    <p>이 파일이 누구의 것인지 보여 주는 것이 <b>서명</b>입니다. 안드로이드는 서명 없는 앱을 설치하지 않습니다. 확인해 보면 다음과 같습니다. 아래는 <code>apksigner verify --print-certs app-debug.apk</code> 출력의 첫 줄입니다. 뒤따르는 줄은 키의 지문(digest)이라 생략했습니다. 앞의 <code>wc -c</code>는 파일 크기를 바이트로 보여 주며, 크기는 라이브러리 버전에 따라 달라집니다.</p>
+<pre class="output">Signer #1 certificate DN: C=US, O=Android, CN=Android Debug</pre>
+    <p>디버그 빌드는 Studio와 Gradle이 자동으로 만든 <b>디버그용 서명 키</b>로 서명됩니다. 모든 개발자의 컴퓨터에 하나씩 자동으로 생기는 연습용 열쇠라서 스토어에 올릴 수 없습니다. 직접 서명해 배포할 때는 <b>앱 서명 키</b>를 <b>키스토어(keystore)</b>에 보관해 릴리스 빌드에 사용하며, 이 키를 잃으면 같은 앱을 업데이트할 수 없습니다. Play App Signing을 쓰면 Google Play가 앱 서명 키로 배포본에 서명하고, 개발자는 업로드 키로 제출 파일에 서명하며 잃어버린 업로드 키는 재설정을 요청할 수 있습니다. 그래서 키스토어 파일과 비밀번호는 코드 저장소에 절대 올리지 않습니다. 만드는 절차 자체는 이 강의에서 다루지 않으며, 공식 문서의 ‘앱 서명’을 보면서 하고 Studio의 ‘Build &gt; Generate Signed App Bundle / APK’ 메뉴가 그 길을 안내합니다.</p>
+    <div class="warn"><b>예제의 패키지 이름은 연습용입니다</b><code>com.example.comsevents</code>처럼 <code>com.example</code>로 시작하는 이름은 연습용 표시입니다. 실제로 배포할 때는 고유한 <code>applicationId</code>를 정하며, 보통 본인이 소유한 도메인을 뒤집어 씁니다. 같은 앱으로 업데이트하려면 이 ID를 유지합니다.</div>
+
+    <h3 id="cap-next"><span class="num">8-5</span>다음에 볼 것</h3>
+    <p>이 앱에서 ‘부족한 점’이 곧 다음 공부 주제입니다. 이 사이트의 앱 개발 스터디(기초와 중급)에서 이어서 다룹니다.</p>
+    <div class="table-wrap"><table class="ref">
+      <tr><th>이 앱의 부족한 점</th><th>다음에 볼 주제</th><th>한 줄 설명</th></tr>
+      <tr><td>앱을 닫으면 신청 내용이 사라짐</td><td>저장</td><td>설정값은 DataStore, 목록 같은 데이터는 Room(SQLite). 파일 저장도 선택지입니다</td></tr>
+      <tr><td>행사 목록이 코드에 적혀 있음, 신청이 어디에도 안 감</td><td>네트워크</td><td>서버에서 JSON을 받고 신청을 POST로 보내기. 비동기 처리를 위해 코루틴을 함께 배웁니다. 기초 스터디의 ‘불확실한 요청 처리’(재시도, 멱등성)가 여기서 실제로 쓰입니다</td></tr>
+      <tr><td>상태와 화면 코드가 <code>EventApp</code> 한 파일에 몰려 있음</td><td>아키텍처</td><td>ViewModel로 상태와 규칙을 화면 밖으로 빼고, 화면은 그리기에 집중하는 구조. 테스트하기도 쉬워집니다</td></tr>
+      <tr><td>화면이 늘면 <code>when</code>과 <code>BackHandler</code>가 복잡해짐</td><td>Navigation Compose</td><td>경로 이름으로 이동하고, 값을 넘기고, 링크로 바로 열기</td></tr>
+      <tr><td>직접 눌러서만 확인함</td><td>테스트</td><td>5장의 <code>validate</code> 같은 순수 함수는 폰 없이 단위 테스트로, 화면은 Compose 테스트로 확인</td></tr>
+      <tr><td>친구에게만 보낼 수 있음</td><td>배포</td><td>릴리스 서명, App Bundle, 스토어 등록과 심사</td></tr>
+    </table></div>
+    <div class="note"><b>공부 순서 제안</b>저장 → 네트워크 → 아키텍처 순서가 자연스럽습니다. 저장을 먼저 해야 ‘데이터가 화면 밖에도 산다’는 감각이 생기고, 그 감각이 있어야 ViewModel이 왜 필요한지 이해됩니다. 이 강의의 <code>MainActivity.kt</code>는 그대로 두고, 저장 기능만 더해 보는 것을 첫 과제로 권합니다.</div>
+    <div class="tip"><b>8장 미니 과제</b>① 행사 목록에 자기 동아리의 행사를 세 개 더 넣고, 신청 완료 화면에서 ‘목록으로’ 대신 ‘다른 행사 보기’ 문구로 바꿔 보세요. ② 참가비가 있는 행사를 위해 <code>Event</code>에 <code>fee: Int</code>를 추가하고 상세 화면에 보여 줍니다. 컴파일러가 알려 주는 오류 줄을 차례로 따라가면서 고치세요(7장). ③ 완성된 앱의 APK를 만들어 친구나 본인의 다른 폰에 설치해 보세요. 설치가 끝나면 앱 이름 <code>COM's 행사</code>가 홈 화면에 생깁니다.</div>
+    <label class="done-check"><input type="checkbox" data-done="capstone"> 8장 완료</label>
+  </section>
+</div>
