@@ -1,0 +1,2342 @@
+<nav class="toc" aria-label="목차">
+  <div class="toc-title">COM's Git·협업 중급</div>
+  <div class="progress"><div id="progress-bar"></div></div>
+  <div class="progress-label" id="progress-label">진도 0 / 8</div>
+  <ol>
+    <li><a href="#inside">1. Git 안쪽 들여다보기</a></li>
+    <li class="sub"><a href="#in-blob">.git 폴더와 blob: 파일 내용을 담는 객체</a></li>
+    <li class="sub"><a href="#in-tree">tree: 폴더 한 층을 기록하는 객체</a></li>
+    <li class="sub"><a href="#in-commit">commit: 트리 하나와 부모를 묶은 기록</a></li>
+    <li class="sub"><a href="#in-refs">브랜치와 HEAD는 작은 텍스트 파일</a></li>
+    <li class="sub"><a href="#in-tag">태그 객체, packed-refs, gc</a></li>
+    <li><a href="#safety">2. 되돌리기의 안전망</a></li>
+    <li class="sub"><a href="#sf-reflog">reflog 읽기와 삭제한 브랜치 되살리기</a></li>
+    <li class="sub"><a href="#sf-orig">amend와 병합을 취소하기: HEAD@{1}과 ORIG_HEAD</a></li>
+    <li class="sub"><a href="#sf-restore">restore와 switch가 checkout을 나눈 이유</a></li>
+    <li class="sub"><a href="#sf-limits">되살릴 수 있는 것과 없는 것</a></li>
+    <li><a href="#reshape">3. 히스토리 다듬기</a></li>
+    <li class="sub"><a href="#rs-pick">cherry-pick: 커밋 하나만 가져오기</a></li>
+    <li class="sub"><a href="#rs-fixup">--fixup과 --autosquash: 리뷰 반영을 제자리에 넣기</a></li>
+    <li class="sub"><a href="#rs-split">커밋 하나를 둘로 쪼개기</a></li>
+    <li class="sub"><a href="#rs-onto">rebase --onto: 엉뚱한 곳에서 갈라진 브랜치 옮기기</a></li>
+    <li class="sub"><a href="#rs-rule">다시 쓰기의 규칙: 공유한 기록은 건드리지 않는다</a></li>
+    <li><a href="#parking">4. stash와 임시 작업</a></li>
+    <li class="sub"><a href="#pk-list">여러 개를 쌓고 골라 꺼내기</a></li>
+    <li class="sub"><a href="#pk-untracked">새 파일과 무시된 파일은 따로 챙겨야 한다</a></li>
+    <li class="sub"><a href="#pk-conflict">꺼내다 충돌했을 때와 stash branch</a></li>
+    <li class="sub"><a href="#pk-choose">stash, WIP 커밋, worktree 중 고르기</a></li>
+    <li><a href="#remotes">5. 원격 깊이 보기</a></li>
+    <li class="sub"><a href="#rm-track">origin/main은 “마지막으로 본 원격”의 기록</a></li>
+    <li class="sub"><a href="#rm-refspec">refspec: 원격 이름과 로컬 이름의 대응표</a></li>
+    <li class="sub"><a href="#rm-upstream">upstream, pull --rebase, 갈라진 브랜치</a></li>
+    <li class="sub"><a href="#rm-prune">사라진 원격 브랜치 정리와 포크의 upstream</a></li>
+    <li class="sub"><a href="#rm-reject">push가 거부되는 두 가지 이유</a></li>
+    <li><a href="#teamflow">6. 팀 워크플로</a></li>
+    <li class="sub"><a href="#tf-models">브랜치를 얼마나 오래 둘까</a></li>
+    <li class="sub"><a href="#tf-pr">PR의 크기를 재 보기</a></li>
+    <li class="sub"><a href="#tf-message">커밋 메시지 규칙과 trailer</a></li>
+    <li class="sub"><a href="#tf-protect">main을 지키는 장치: 보호 규칙, 필수 검사, CODEOWNERS</a></li>
+    <li class="sub"><a href="#tf-merge">병합 방식 셋: merge commit, squash, rebase</a></li>
+    <li><a href="#autogit">7. 자동화: ignore, 줄 끝, 훅, CI</a></li>
+    <li class="sub"><a href="#ag-ignore">.gitignore 패턴을 정확히 읽기</a></li>
+    <li class="sub"><a href="#ag-attr">.gitattributes: 줄 끝 문자를 팀이 맞추기</a></li>
+    <li class="sub"><a href="#ag-hook">훅: 커밋 직전에 검사하기</a></li>
+    <li class="sub"><a href="#ag-ci">CI: 서버에서 한 번 더 검사하기</a></li>
+    <li><a href="#drill">8. 사고 대응 연습</a></li>
+    <li class="sub"><a href="#dr-secret">비밀 값이 올라갔다: 지워도 기록에 남는다</a></li>
+    <li class="sub"><a href="#dr-bad">병합을 되돌렸는데 다시 합치니 파일이 사라졌다</a></li>
+    <li class="sub"><a href="#dr-diverge">팀원이 force push해서 내 브랜치가 갈라졌다</a></li>
+    <li class="sub"><a href="#dr-project">작은 프로젝트: 한 사이클을 끝까지</a></li>
+    <li class="sub"><a href="#dr-next">다음에 볼 것</a></li>
+  </ol>
+</nav>
+<div class="study-main">
+  <header class="hero">
+    <p class="cine-hud page-crumb">COM'S / 스터디 · GIT 201</p>
+    <h1 class="page-title cine-lines"><span class="cine-m"><span>Git 안쪽 구조와 팀 운영</span></span></h1>
+    <p>기초 과정에서 명령을 익혔다면, 이 페이지는 <b>그 명령 아래에서 Git이 실제로 무엇을 하는지</b>와 <b>여럿이 같은 저장소를 쓸 때의 약속과 자동화</b>를 다룹니다. 객체와 참조 들여다보기, reflog 복구, cherry-pick·fixup·rebase --onto, stash, 원격과 refspec, 병합 방식과 보호 규칙, ignore·훅·CI, 그리고 사고 대응 연습까지 갑니다. 모든 결과는 연습 저장소에서 <b>실제로 실행한 출력</b>이고, 직접 따라 쳐 보는 것이 이 코스의 목적입니다.</p>
+    <div class="chips"><span class="chip">객체 · 참조</span><span class="chip">reflog · 복구</span><span class="chip">rebase · stash</span><span class="chip">원격 · 팀 워크플로</span><span class="chip">훅 · CI · 사고 대응</span></div>
+  </header>
+  <div class="note"><b>먼저 알아 둘 것</b>기초 과정(Git 협업 기초)을 마친 것을 전제로 하며, 브랜치·병합·PR·충돌·기초 rebase는 다시 설명하지 않습니다. <code>$</code>로 시작하는 줄은 <b>내가 치는 명령</b>, 그 아래는 Git이 보여 주는 결과이고, 맨 앞이 <code>#</code>인 줄은 설명입니다. 결과는 <b>Git 2.54.0, macOS</b>에서 고정한 이름과 날짜로 실행한 것이라 <b>커밋 ID(7글자 값), 날짜, 파일 순서는 여러분의 화면에서 다르게 나옵니다.</b> 팀원, 저장소 주소, 이메일은 모두 가상이며, GitHub 화면에서 하는 설정과 Actions 실행은 이 환경에서 실행할 수 없어 글로만 설명합니다(코드 상자에 실행하지 않았다고 표시). 중요한 저장소가 아니라 새 연습 폴더에서 따라 하세요.</div>
+  <section class="part" id="inside" data-part="inside">
+    <h2>1. Git 안쪽 들여다보기</h2>
+    <p class="lead">기초 과정에서는 “브랜치는 커밋에 붙은 이름표”라고만 했습니다. 이 장에서는 <code>.git</code> 폴더를 직접 열어, 커밋과 브랜치와 HEAD가 실제로 무엇인지 눈으로 확인합니다. 안쪽을 한 번 보고 나면 뒤 장의 reflog, rebase, 원격 이야기가 모두 같은 그림으로 읽힙니다. 아래 결과는 모두 연습용 저장소에서 실제로 실행한 것입니다. 커밋 ID는 시간과 작성자로 계산되므로 여러분의 값은 다르게 나옵니다.</p>
+
+  <h3 id="in-blob"><span class="num">1-1</span>.git 폴더와 blob: 파일 내용을 담는 객체</h3>
+  <p>Git이 기록하는 모든 것은 <code>.git/objects</code> 안의 <b>객체(object)</b> 파일로 저장됩니다. 객체는 네 종류(blob, tree, commit, tag)뿐입니다. 먼저 커밋 하나짜리 저장소를 만들고 폴더 안을 봅니다.</p>
+<pre class="output">$ git init
+Initialized empty Git repository in ~/coms-notes/.git/
+$ printf "# COM'S 스터디 노트\n" &gt; README.md
+$ git add README.md
+$ git commit -m "README를 추가한다"
+[main (root-commit) 2c28adc] README를 추가한다
+ 1 file changed, 1 insertion(+)
+ create mode 100644 README.md
+$ ls .git
+COMMIT_EDITMSG
+config
+description
+HEAD
+hooks
+index
+info
+logs
+objects
+refs
+$ find .git/objects -type f | sort
+.git/objects/2c/28adc61cde91cd85df24321fe4195cfb5100d9
+.git/objects/ec/9da82e83b8ab2220f2f49088d7f878b0821b06
+.git/objects/f6/b489cb42466cc39746612eff63245f7b8024b1</pre>
+  <p><code>ls .git</code>의 목록 순서는 운영체제 설정에 따라 다를 수 있습니다. 눈여겨볼 것은 마지막 결과입니다. 파일을 하나 커밋했을 뿐인데 객체 파일이 <b>3개</b> 생겼습니다. 이름은 40자리 16진수(SHA-1 해시)이고, 앞 2글자는 폴더 이름, 나머지 38글자는 파일 이름입니다. 이 3개가 무엇인지 <code>cat-file</code>로 물어봅니다. <code>-t</code>는 종류, <code>-s</code>는 바이트 크기, <code>-p</code>는 내용을 보여 줍니다.</p>
+<pre class="output">$ git cat-file -t HEAD:README.md
+blob
+$ git cat-file -s HEAD:README.md
+25
+$ git cat-file -p HEAD:README.md
+# COM'S 스터디 노트
+$ git rev-parse HEAD:README.md
+ec9da82e83b8ab2220f2f49088d7f878b0821b06
+$ git hash-object README.md
+ec9da82e83b8ab2220f2f49088d7f878b0821b06</pre>
+  <p><code>README.md</code>의 내용이 든 객체는 <b>blob</b>입니다. blob은 파일 <b>내용만</b> 담습니다. 파일 이름도, 폴더도, 권한도 들어 있지 않습니다. 크기가 25인 이유는 한글이 UTF-8에서 글자당 3바이트이기 때문입니다(<code># COM'S </code> 8바이트 + 한글 5글자 15바이트 + 공백 1 + 줄바꿈 1).</p>
+  <p>마지막 두 줄이 중요합니다. <code>git hash-object</code>는 파일 내용으로 해시를 계산하고, <code>git rev-parse HEAD:README.md</code>는 커밋에 기록된 해시를 읽습니다. 두 값이 같습니다. 객체의 이름은 <b>내용으로 계산한 값</b>입니다. 그래서 내용이 같으면 이름이 같습니다. 이를 <b>내용 주소 방식</b>(content-addressed)이라고 부릅니다. 직접 확인해 봅니다. 같은 내용의 파일을 복사해 커밋합니다.</p>
+<pre class="output">$ find .git/objects -type f | grep -c .
+3
+$ cp README.md copy.md
+$ git add copy.md
+$ find .git/objects -type f | grep -c .
+3
+$ git ls-files -s
+100644 ec9da82e83b8ab2220f2f49088d7f878b0821b06 0	README.md
+100644 ec9da82e83b8ab2220f2f49088d7f878b0821b06 0	copy.md
+$ git commit -m "같은 내용의 파일을 복사한다"
+[main 336e9c2] 같은 내용의 파일을 복사한다
+ 1 file changed, 1 insertion(+)
+ create mode 100644 copy.md
+$ find .git/objects -type f | grep -c .
+5</pre>
+  <p><code>copy.md</code>를 <code>git add</code> 해도 객체 파일은 그대로 3개입니다. 새 파일의 내용이 <code>README.md</code>와 같아서 이미 있는 blob 하나를 같이 쓰기 때문입니다. <code>git ls-files -s</code>를 보면 두 파일이 같은 해시를 가리킵니다. 커밋하면 새 트리와 새 커밋이 더해져 5개가 됩니다. 같은 내용을 100번 복사해도 blob은 1개입니다.</p>
+  <div class="warn"><b>“파일이 blob이다”는 틀린 말이에요</b>blob은 파일의 <b>내용</b>입니다. 파일 이름은 다음 절의 트리에 있습니다. 이름만 바꾼 파일(rename)이 저장 공간을 거의 늘리지 않는 것도 이 구조 때문입니다. SHA-256을 쓰는 저장소도 있지만 이 강의는 기본값인 SHA-1(40자리) 기준입니다.</div>
+
+  <h3 id="in-tree"><span class="num">1-2</span>tree: 폴더 한 층을 기록하는 객체</h3>
+  <p>blob에 이름이 없다면 이름은 어디에 있을까요? <b>tree</b>(트리) 객체입니다. 트리는 폴더 한 층의 목록입니다. 각 줄은 “권한, 종류, 해시, 이름”입니다. <code>notes</code> 폴더를 만들어 커밋하고 트리를 열어 봅니다. <code>HEAD^{tree}</code>는 “HEAD 커밋이 가리키는 최상위 트리”를 뜻하는 표기입니다.</p>
+<pre class="output">$ mkdir notes &amp;&amp; printf "SELECT 기본\n" &gt; notes/sql.md &amp;&amp; printf "init, add, commit\n" &gt; notes/git.md
+$ git add notes
+$ git commit -m "notes 폴더를 추가한다"
+[main b4e2519] notes 폴더를 추가한다
+ 2 files changed, 2 insertions(+)
+ create mode 100644 notes/git.md
+ create mode 100644 notes/sql.md
+$ git cat-file -p HEAD^{tree}
+100644 blob ec9da82e83b8ab2220f2f49088d7f878b0821b06	README.md
+100644 blob ec9da82e83b8ab2220f2f49088d7f878b0821b06	copy.md
+040000 tree b451637050ac2a68804a159f367a9a95f08115c9	notes
+$ git cat-file -p HEAD:notes
+100644 blob 3315fe17611d4585a74cd5dded16a15948fbe3d2	git.md
+100644 blob b3a025bcc8a1211baedcecf710e209ca71a1f295	sql.md
+$ git ls-tree -r HEAD
+100644 blob ec9da82e83b8ab2220f2f49088d7f878b0821b06	README.md
+100644 blob ec9da82e83b8ab2220f2f49088d7f878b0821b06	copy.md
+100644 blob 3315fe17611d4585a74cd5dded16a15948fbe3d2	notes/git.md
+100644 blob b3a025bcc8a1211baedcecf710e209ca71a1f295	notes/sql.md</pre>
+  <p>최상위 트리에 <code>README.md</code>와 <code>copy.md</code>가 <b>같은 blob 해시</b>로 적혀 있습니다. <code>notes</code> 줄은 종류가 <code>tree</code>입니다. 폴더 안의 폴더는 트리가 트리를 가리키는 식으로 이어집니다. <code>-r</code> 옵션을 주면 끝까지 펼쳐서 보여 줍니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>앞의 6자리(모드)</th><th>뜻</th></tr>
+    <tr><td><code>100644</code></td><td>보통 파일</td></tr>
+    <tr><td><code>100755</code></td><td>실행 권한이 있는 파일 (7장의 훅 스크립트가 이 값)</td></tr>
+    <tr><td><code>040000</code></td><td>폴더 (하위 트리)</td></tr>
+    <tr><td><code>120000</code></td><td>심볼릭 링크</td></tr>
+  </table></div>
+<figure class="figure">
+    <svg viewBox="0 0 460 268" width="460" role="img" aria-label="커밋 628bbee는 루트 트리 db28866를 가리키고 이전 커밋 336e9c2를 부모로 둔다. 루트 트리는 README.md와 copy.md라는 이름으로 같은 blob ec9da82를, notes라는 이름으로 하위 트리 b451637를 가리킨다. 하위 트리는 git.md로 blob 3315fe1를, sql.md로 blob b3a025b를 가리킨다.">
+      <defs><marker id="git-intermediate-1-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="100" y="8" width="160" height="32" rx="8"/><rect x="100" y="70" width="160" height="32" rx="8"/><rect x="250" y="150" width="130" height="32" rx="8"/><rect x="190" y="220" width="120" height="32" rx="8"/><rect x="330" y="220" width="120" height="32" rx="8"/><line x1="260" y1="24" x2="340" y2="24" marker-end="url(#git-intermediate-1-arrow)"/><line x1="180" y1="40" x2="180" y2="70" marker-end="url(#git-intermediate-1-arrow)"/><line x1="120" y1="102" x2="60" y2="150" marker-end="url(#git-intermediate-1-arrow)"/><line x1="170" y1="102" x2="110" y2="150" marker-end="url(#git-intermediate-1-arrow)"/><line x1="230" y1="102" x2="300" y2="150" marker-end="url(#git-intermediate-1-arrow)"/><line x1="290" y1="182" x2="262" y2="220" marker-end="url(#git-intermediate-1-arrow)"/><line x1="350" y1="182" x2="390" y2="220" marker-end="url(#git-intermediate-1-arrow)"/><rect x="340" y="8" width="108" height="32" rx="8" stroke-dasharray="4 3"/></g>
+      <g style="color:var(--accent)" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.5"><rect x="10" y="150" width="130" height="32" rx="8"/></g>
+      <g fill="currentColor" stroke="none"><text x="180" y="28.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">commit 628bbee</text><text x="394" y="28.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">336e9c2</text><text x="272" y="17" font-size="13">parent</text><text x="180" y="90.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">tree db28866</text><text x="75" y="170.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">blob ec9da82</text><text x="8" y="124" font-size="13">README.md</text><text x="148" y="124" font-size="13">copy.md</text><text x="315" y="170.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">tree b451637</text><text x="284" y="124" font-size="13">notes</text><text x="250" y="240.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">blob 3315fe1</text><text x="390" y="240.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">blob b3a025b</text><text x="214" y="204" font-size="13">git.md</text><text x="380" y="204" font-size="13">sql.md</text><text x="10" y="226" font-size="13">README.md와 copy.md는</text><text x="10" y="244" font-size="13">같은 blob 하나를 가리킵니다</text></g>
+    </svg>
+    <figcaption>커밋은 트리를, 트리는 이름 붙은 blob과 하위 트리를 가리킨다. 같은 내용의 두 파일은 blob 하나를 함께 쓴다.</figcaption>
+  </figure>
+  <div class="tip"><b>폴더 하나만 고쳐도 위로 번집니다</b><code>notes/git.md</code>를 고치면 그 blob의 해시가 바뀝니다. 그러면 <code>notes</code> 트리의 내용이 바뀌어 해시가 바뀌고, 다시 최상위 트리와 새 커밋까지 해시가 바뀝니다. 바뀌지 않은 파일의 blob은 그대로 다시 쓰입니다. 그래서 커밋을 많이 만들어도 저장소가 한 줄씩 부풀지 않습니다.</div>
+
+  <h3 id="in-commit"><span class="num">1-3</span>commit: 트리 하나와 부모를 묶은 기록</h3>
+  <p>마지막 객체는 <b>commit</b>입니다. 커밋 객체를 열어 보면 놀랄 만큼 짧습니다.</p>
+<pre class="output">$ git cat-file -p HEAD
+tree db288660737f78637085e461f600e20d01c61a53
+parent 336e9c2b28a77c05041eab479386b2e4e92714b0
+author Member &lt;member@example.com&gt; 1767576060 +0900
+committer Member &lt;member@example.com&gt; 1767576060 +0900
+
+notes 폴더를 추가한다
+$ git cat-file -p HEAD~1
+tree b689339fc4fe1cff4a93259f88d6ec8d3b92587e
+parent 2c28adc61cde91cd85df24321fe4195cfb5100d9
+author Member &lt;member@example.com&gt; 1767575820 +0900
+committer Member &lt;member@example.com&gt; 1767575820 +0900
+
+같은 내용의 파일을 복사한다
+$ git rev-parse HEAD HEAD~1 HEAD^{tree}
+b4e25198d0a1c9545aaea5bb788cced75ffb939b
+336e9c2b28a77c05041eab479386b2e4e92714b0
+db288660737f78637085e461f600e20d01c61a53</pre>
+  <p>커밋 객체에 들어 있는 것은 이게 전부입니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>줄</th><th>뜻</th></tr>
+    <tr><td><code>tree</code></td><td>이 시점의 <b>프로젝트 전체</b>를 가리키는 최상위 트리</td></tr>
+    <tr><td><code>parent</code></td><td>부모 커밋. 첫 커밋에는 없고, 병합 커밋에는 둘 이상 있음(두 갈래 병합은 둘)</td></tr>
+    <tr><td><code>author</code> / <code>committer</code></td><td>변경을 만든 사람 / 커밋을 기록한 사람, 이메일, 시각(1970년부터 센 초와 시간대)</td></tr>
+    <tr><td>빈 줄 아래</td><td>커밋 메시지</td></tr>
+  </table></div>
+  <p>여기서 흔한 오해 하나가 풀립니다. 커밋은 “변경분”이 아니라 <b>그 시점 전체의 스냅샷</b>(트리)과 부모 연결입니다. <code>git show</code>나 <code>git diff</code>가 보여 주는 “무엇이 바뀌었나”는 부모의 트리와 이 트리를 <b>비교해서 계산한 것</b>입니다. 한편 <code>author</code>와 <code>committer</code>가 따로 있는 것은 패치를 받아서 대신 커밋하는 경우를 위해서입니다. 보통은 둘이 같습니다.</p>
+  <p>커밋의 해시는 위 내용 전체(트리, 부모, 작성자, 시각, 메시지)로 계산합니다. 그래서 <b>메시지 한 글자만 고쳐도 해시가 바뀝니다.</b> 기초 과정의 <code>commit --amend</code>로 확인합니다.</p>
+<pre class="output">$ git rev-parse HEAD HEAD^{tree}
+b4e25198d0a1c9545aaea5bb788cced75ffb939b
+db288660737f78637085e461f600e20d01c61a53
+$ git commit --amend -m "notes 폴더에 노트 두 개를 추가한다"
+[main 628bbee] notes 폴더에 노트 두 개를 추가한다
+ Date: Mon Jan 5 10:21:00 2026 +0900
+ 2 files changed, 2 insertions(+)
+ create mode 100644 notes/git.md
+ create mode 100644 notes/sql.md
+$ git rev-parse HEAD HEAD^{tree}
+628bbeeec748c3a88051d8b094cd510b63d46702
+db288660737f78637085e461f600e20d01c61a53</pre>
+  <p>커밋 ID(위 줄)는 바뀌었는데 트리 ID(아래 줄)는 그대로입니다. 파일은 하나도 안 바뀌었고 메시지만 바꿨으니 당연합니다. 이것이 “rebase나 amend를 하면 커밋이 <b>새 ID로 다시 만들어진다</b>”는 말의 정체입니다. 같은 커밋을 고친 것이 아니라 <b>비슷한 새 커밋을 만들고 이름표를 옮긴 것</b>입니다. 부모가 바뀌면 그 아래 자식들의 해시도 줄줄이 바뀝니다. 3장에서 이 성질이 계속 나옵니다.</p>
+
+  <h3 id="in-refs"><span class="num">1-4</span>브랜치와 HEAD는 작은 텍스트 파일</h3>
+  <p>그럼 <code>main</code>은 무엇일까요? <code>.git/refs/heads/main</code>이라는 <b>텍스트 파일 하나</b>입니다. 안에는 커밋 해시가 한 줄 들어 있습니다. 브랜치를 만들면 파일이 하나 더 생길 뿐입니다. HEAD도 <code>.git/HEAD</code> 파일입니다.</p>
+<pre class="output">$ cat .git/HEAD
+ref: refs/heads/main
+$ cat .git/refs/heads/main
+628bbeeec748c3a88051d8b094cd510b63d46702
+$ git rev-parse HEAD
+628bbeeec748c3a88051d8b094cd510b63d46702
+$ git branch feat/quiz
+$ cat .git/refs/heads/feat/quiz
+628bbeeec748c3a88051d8b094cd510b63d46702
+$ git switch feat/quiz
+Switched to branch 'feat/quiz'
+$ cat .git/HEAD
+ref: refs/heads/feat/quiz
+$ git switch --detach main
+HEAD is now at 628bbee notes 폴더에 노트 두 개를 추가한다
+$ cat .git/HEAD
+628bbeeec748c3a88051d8b094cd510b63d46702
+$ git symbolic-ref HEAD
+fatal: ref HEAD is not a symbolic ref
+$ echo $?
+128
+$ git switch main
+Switched to branch 'main'
+$ git symbolic-ref HEAD
+refs/heads/main</pre>
+  <p>순서대로 읽어 봅니다.</p>
+  <ol>
+    <li><code>.git/HEAD</code>에 <code>ref: refs/heads/main</code>이 적혀 있습니다. “지금 main 브랜치 위에 있다”는 뜻입니다. HEAD는 커밋이 아니라 <b>브랜치 이름을 가리킵니다.</b></li>
+    <li><code>refs/heads/main</code> 파일은 커밋 해시를 담고 있고, <code>git rev-parse HEAD</code>와 같은 값입니다. HEAD → main → 커밋, 두 번 따라가는 구조입니다.</li>
+    <li><code>git branch feat/quiz</code>는 같은 해시를 담은 파일 <code>refs/heads/feat/quiz</code>를 하나 만들 뿐입니다. 브랜치 이름에 <code>/</code>가 있으면 하위 폴더가 됩니다. 파일이 복사되지 않으니 브랜치가 가벼운 이유입니다.</li>
+    <li><code>git switch feat/quiz</code>를 하면 <code>.git/HEAD</code>의 글자만 바뀝니다.</li>
+    <li><code>git switch --detach main</code>을 하면 HEAD에 <b>브랜치 이름 대신 커밋 해시가 직접</b> 적힙니다. 이것이 기초 과정에서 본 detached HEAD의 정체입니다. 이 상태에서 커밋하면 그 커밋을 가리키는 이름표가 없어서 다른 곳으로 가면 찾기 어려워집니다. 2장의 reflog가 이때 구해 줍니다.</li>
+  </ol>
+<figure class="figure">
+    <svg viewBox="0 0 460 176" width="460" role="img" aria-label="HEAD는 main 이름표를 가리키고, main 이름표는 커밋 628bbee를 가리킨다. feat/quiz 이름표는 그 위에 쌓인 커밋 88ca7c7를 가리킨다. 커밋 88ca7c7는 부모인 628bbee를 가리킨다.">
+      <defs><marker id="git-intermediate-2-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="150" y="104" width="90" height="30" rx="8"/><rect x="300" y="104" width="90" height="30" rx="8"/><rect x="171.4" y="50" width="47.2" height="24" rx="12.0"/><rect x="301.9" y="50" width="86.2" height="24" rx="12.0"/><line x1="300" y1="119" x2="240" y2="119" marker-end="url(#git-intermediate-2-arrow)"/><line x1="195" y1="74" x2="195" y2="104" marker-end="url(#git-intermediate-2-arrow)"/><line x1="345" y1="74" x2="345" y2="104" marker-end="url(#git-intermediate-2-arrow)"/><line x1="67.2" y1="62" x2="171.4" y2="62" marker-end="url(#git-intermediate-2-arrow)"/></g>
+      <g style="color:var(--accent)" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.5"><rect x="20.0" y="50" width="47.2" height="24" rx="12.0"/></g>
+      <g fill="currentColor" stroke="none"><text x="195" y="123.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">628bbee</text><text x="345" y="123.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">88ca7c7</text><text x="195" y="66.5" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">main</text><text x="345" y="66.5" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">feat/quiz</text><text x="43.6" y="66.5" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">HEAD</text><text x="10" y="164" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">.git/HEAD: ref: refs/heads/main</text></g>
+    </svg>
+    <figcaption>HEAD는 브랜치 이름표를, 브랜치 이름표는 커밋을 가리킨다. 이름표는 커밋 ID 한 줄이 든 작은 파일이다.</figcaption>
+  </figure>
+  <p>브랜치에서 커밋하면 무슨 일이 일어나는지도 파일로 확인합니다.</p>
+<pre class="output">$ git switch feat/quiz
+Switched to branch 'feat/quiz'
+$ printf "Q1\n" &gt; notes/quiz.md &amp;&amp; git add notes/quiz.md &amp;&amp; git commit -m "퀴즈 노트를 추가한다"
+[feat/quiz 88ca7c7] 퀴즈 노트를 추가한다
+ 1 file changed, 1 insertion(+)
+ create mode 100644 notes/quiz.md
+$ cat .git/refs/heads/feat/quiz
+88ca7c776d4cb318103c9fe164c125b364ddb750
+$ cat .git/refs/heads/main
+628bbeeec748c3a88051d8b094cd510b63d46702
+$ git switch main
+Switched to branch 'main'</pre>
+  <p>커밋하면 Git이 새 커밋 객체를 만들고 <b>HEAD가 가리키는 브랜치 파일의 내용만</b> 새 해시로 바꿉니다. <code>feat/quiz</code> 파일은 새 커밋 해시가 되었고 <code>main</code> 파일은 그대로입니다. “브랜치가 앞으로 나아간다”는 표현은 이 파일 한 줄이 바뀌는 일입니다.</p>
+
+  <h3 id="in-tag"><span class="num">1-5</span>태그 객체, packed-refs, gc</h3>
+  <p>네 번째 객체 종류인 <b>tag</b>는 <code>git tag -a</code>(annotated tag)로 만든 태그가 가집니다. 가벼운 태그(lightweight)는 브랜치처럼 해시가 든 파일일 뿐이고, 주석 태그는 “누가 언제 무슨 메시지로 달았나”를 담은 <b>태그 객체</b>를 따로 만들고 그것을 가리킵니다.</p>
+<pre class="output">$ git tag v0.1
+$ cat .git/refs/tags/v0.1
+628bbeeec748c3a88051d8b094cd510b63d46702
+$ git tag -a v0.2 -m "첫 배포 후보"
+$ cat .git/refs/tags/v0.2
+851ddf2675835a4a55d2f4179ba487579f3ce28f
+$ git cat-file -t v0.2
+tag
+$ git cat-file -p v0.2
+object 628bbeeec748c3a88051d8b094cd510b63d46702
+type commit
+tag v0.2
+tagger Member &lt;member@example.com&gt; 1767577800 +0900
+
+첫 배포 후보
+$ git rev-parse v0.2 v0.2^{commit}
+851ddf2675835a4a55d2f4179ba487579f3ce28f
+628bbeeec748c3a88051d8b094cd510b63d46702</pre>
+  <p><code>refs/tags/v0.1</code>에는 커밋 해시가 바로 들어 있습니다. <code>v0.2</code> 파일의 해시는 커밋이 아니라 <b>종류가 tag인 객체</b>의 것이고, 그 객체 안의 <code>object</code> 줄이 커밋을 가리킵니다. <code>v0.2^{commit}</code>은 “태그를 벗겨 안쪽 커밋을 달라”는 표기입니다. 배포 기록에는 누가 언제 달았는지가 남는 주석 태그를 쓰라는 기초 과정의 조언이 여기서 이유를 얻습니다.</p>
+  <p>이름표 파일이 수천 개로 늘면 폴더를 읽는 것이 느려집니다. 그때 Git은 이름표들을 한 파일 <code>.git/packed-refs</code>로 모읍니다. 직접 해 볼 수 있습니다.</p>
+<pre class="output">$ git pack-refs --all
+$ find .git/refs -type f
+$ cat .git/packed-refs
+# pack-refs with: peeled fully-peeled sorted
+88ca7c776d4cb318103c9fe164c125b364ddb750 refs/heads/feat/quiz
+628bbeeec748c3a88051d8b094cd510b63d46702 refs/heads/main
+628bbeeec748c3a88051d8b094cd510b63d46702 refs/tags/v0.1
+851ddf2675835a4a55d2f4179ba487579f3ce28f refs/tags/v0.2
+^628bbeeec748c3a88051d8b094cd510b63d46702
+$ git branch --list
+  feat/quiz
+* main</pre>
+  <p><code>.git/refs</code> 아래 파일이 모두 사라졌지만 <code>git branch --list</code>는 똑같이 동작합니다. 읽을 때는 “낱개 파일이 있으면 그것을 먼저, 없으면 <code>packed-refs</code>를” 봅니다. <code>^</code>로 시작하는 줄은 바로 윗줄의 주석 태그가 가리키는 커밋(벗겨 낸 값)입니다. 이 파일은 사람이 고치는 것이 아니고, 이런 파일이 있다는 것만 알면 충분합니다.</p>
+  <p>객체도 비슷합니다. 낱개(loose) 파일이 쌓이면 <code>git gc</code>가 <b>팩 파일</b> 하나로 묶고 압축합니다. 커밋 3개짜리 별도 저장소로 전후를 비교합니다.</p>
+<pre class="output">$ git init -q
+$ git count-objects -v | grep -E "^(count|packs|in-pack):"
+count: 9
+in-pack: 0
+packs: 0
+$ git gc --quiet
+$ git count-objects -v | grep -E "^(count|packs|in-pack):"
+count: 0
+in-pack: 9
+packs: 1
+$ ls .git/objects/pack
+pack-e88562cefe336b71932f75dd1c57549d5147e589.idx
+pack-e88562cefe336b71932f75dd1c57549d5147e589.pack
+pack-e88562cefe336b71932f75dd1c57549d5147e589.rev
+$ git log --oneline
+138c067 커밋 3
+c3a046c 커밋 2
+01d8f49 커밋 1</pre>
+  <p>낱개 객체 9개(<code>count</code>)가 팩 1개 안(<code>in-pack</code>)으로 들어갔습니다. 평소에는 Git이 가끔 알아서 <code>gc</code>를 돌리므로 직접 할 일은 거의 없습니다. 다만 “객체가 팩으로 묶여도 내용과 해시는 그대로”라는 점은 기억하세요. 커밋 로그는 전과 똑같이 나옵니다.</p>
+  <div class="note"><b>정리: 한 장 그림</b>HEAD(<code>.git/HEAD</code>)가 브랜치 이름표(<code>refs/heads/…</code>)를 가리키고, 이름표가 커밋을 가리키고, 커밋이 트리와 부모 커밋을 가리키고, 트리가 blob과 하위 트리를 가리킵니다. 이 연결을 따라갈 수 없는 객체는 이름표가 없는 “떠도는” 객체가 되고, 나중에 <code>gc</code>가 지웁니다. 2장은 이 “떠도는 객체를 되찾는 법”입니다.</div>
+
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. 내용이 같은 파일 두 개를 add하면 객체 파일(blob)이 몇 개 생기나요?</summary><span class="ans">1개</span> — blob의 이름은 내용으로 계산한 해시라서 내용이 같으면 하나를 함께 씁니다. 파일 이름은 blob이 아니라 트리에 적힙니다.</details>
+    <details><summary>Q2. 커밋 메시지 한 글자만 <code>--amend</code>로 고쳤습니다. 커밋 ID와 트리 ID는 각각 바뀌나요?</summary><span class="ans">커밋 ID만 바뀝니다</span> — 메시지는 커밋 객체의 내용이라 커밋 해시가 달라지고, 파일은 그대로라 트리 해시는 같습니다.</details>
+    <details><summary>Q3. <code>cat .git/HEAD</code> 결과가 <code>ref: refs/heads/main</code>이 아니라 40자리 해시입니다. 어떤 상태인가요?</summary><span class="ans">detached HEAD</span> — HEAD가 브랜치 이름이 아니라 커밋을 직접 가리킵니다. 여기서 커밋하면 가리키는 이름표가 없어서 다른 브랜치로 옮기면 찾기 어렵습니다.</details>
+    <details><summary>Q4. 브랜치를 새로 만들면 디스크에 무엇이 생기나요?</summary><span class="ans">커밋 해시 한 줄이 든 작은 파일</span> — 파일이 복사되지 않으므로 브랜치는 얼마든지 만들어도 가볍습니다.</details>
+  </div>
+  <div class="tip"><b>🧩 1장 미니 과제</b>새 폴더에서 커밋을 두 개 만들고 다음을 직접 해 보세요. (1) <code>git cat-file -p HEAD</code>로 <code>tree</code>와 <code>parent</code> 줄을 찾고, <code>git cat-file -p</code>에 그 두 해시를 각각 넣어 따라가 보기. (2) <code>git branch memo</code> 뒤 <code>cat .git/refs/heads/memo</code>가 <code>git rev-parse HEAD</code>와 같은지 확인. (3) <code>git switch --detach HEAD~1</code> 뒤 <code>cat .git/HEAD</code>를 확인하고 <code>git switch -</code>로 돌아오기.</div>
+
+    <label class="done-check"><input type="checkbox" data-done="inside"> 1장 완료</label>
+  </section>
+
+  <section class="part" id="safety" data-part="safety">
+    <h2>2. 되돌리기의 안전망</h2>
+    <p class="lead">기초 과정에서 reflog로 <code>reset --hard</code>를 되돌려 봤습니다. 이 장에서는 그 안전망을 더 넓게 씁니다. 삭제한 브랜치, <code>--amend</code>로 사라진 커밋, 잘못한 병합을 되살리고, 마지막에는 <b>무엇이 되살릴 수 있고 무엇이 안 되는지</b>의 경계를 직접 확인합니다. 1장에서 본 “이름표가 없는 객체는 아직 디스크에 남아 있다”가 이 장의 모든 기술의 바탕입니다.</p>
+
+  <h3 id="sf-reflog"><span class="num">2-1</span>reflog 읽기와 삭제한 브랜치 되살리기</h3>
+  <p>reflog는 <b>이름표(HEAD와 브랜치)가 움직일 때마다 적는 내 컴퓨터만의 기록</b>입니다. 커밋 기록(<code>git log</code>)은 부모를 따라가는 길이고, reflog는 “내가 어디에 있었나”의 시간순 일지입니다. 그래서 브랜치를 지워 <code>git log</code>에서 길이 끊겨도 reflog에는 남아 있습니다. 브랜치 하나를 만들고 커밋 두 개를 쌓은 뒤 병합하지 않고 <code>-D</code>(강제 삭제)로 지워 봅니다.</p>
+<pre class="output">$ git switch -c feat/poster
+Switched to a new branch 'feat/poster'
+$ printf "행사 포스터 초안\n" &gt; poster.md &amp;&amp; git add poster.md &amp;&amp; git commit -q -m "포스터 초안을 쓴다"
+$ printf "행사 포스터 초안\n문구 수정\n" &gt; poster.md &amp;&amp; git commit -q -am "포스터 문구를 고친다"
+$ git switch main
+Switched to branch 'main'
+$ git branch -D feat/poster
+Deleted branch feat/poster (was 5410b7e).
+$ git branch --list
+* main
+$ git reflog -6
+14939de HEAD@{0}: checkout: moving from feat/poster to main
+5410b7e HEAD@{1}: commit: 포스터 문구를 고친다
+f4214a7 HEAD@{2}: commit: 포스터 초안을 쓴다
+14939de HEAD@{3}: checkout: moving from main to feat/poster
+14939de HEAD@{4}: commit: 모임 장소를 적는다
+3a7063d HEAD@{5}: commit: 모임 시간을 적는다
+$ git branch feat/poster 5410b7e
+$ git log --oneline feat/poster -2
+5410b7e 포스터 문구를 고친다
+f4214a7 포스터 초안을 쓴다</pre>
+  <p>삭제 메시지 <code>Deleted branch … (was 5410b7e)</code>에 이미 답이 있습니다. 지워질 때의 끝 커밋 해시를 Git이 직접 알려 줍니다. 그 해시로 <code>git branch 이름 해시</code>를 하면 브랜치가 돌아옵니다. 메시지를 놓쳤다면 <code>git reflog</code>를 읽습니다. 브랜치로 옮겨 가 커밋한 줄(<code>commit: 포스터 문구를 고친다</code>)이 바로 그 브랜치의 마지막 상태입니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>reflog 줄의 앞부분</th><th>일어난 일</th></tr>
+    <tr><td><code>commit: …</code></td><td>일반 커밋</td></tr>
+    <tr><td><code>commit (initial): …</code></td><td>저장소의 첫 커밋</td></tr>
+    <tr><td><code>commit (amend): …</code></td><td><code>--amend</code>로 바꾼 커밋 (옛 커밋은 바로 아래 줄)</td></tr>
+    <tr><td><code>checkout: moving from A to B</code></td><td>브랜치를 옮김 (<code>switch</code>도 이렇게 적힘)</td></tr>
+    <tr><td><code>fetch: forced-update</code></td><td>원격이 기록을 다시 써서 강제로 따라감 (8장에서 다시 만남)</td></tr>
+  </table></div>
+  <p>reflog에는 두 종류가 있습니다. <code>HEAD@{n}</code>은 <b>HEAD의 일지</b>이고, <code>main@{n}</code>은 <b>main 브랜치의 일지</b>입니다. 같은 <code>@{1}</code>이라도 가리키는 곳이 다릅니다.</p>
+<pre class="output">$ git reflog show main
+14939de main@{0}: commit: 모임 장소를 적는다
+3a7063d main@{1}: commit: 모임 시간을 적는다
+8003c00 main@{2}: commit (initial): README를 추가한다
+$ git rev-parse HEAD@{1} main@{1}
+5410b7e05f6d83222d55d4e2d0d4743e7956cb61
+3a7063db8c8138392454dcc1d199f25dcc2b0e5d
+$ git log --oneline -1 HEAD@{2}
+f4214a7 포스터 초안을 쓴다</pre>
+  <p><code>HEAD@{1}</code>은 “HEAD가 직전에 있던 곳”(내가 마지막으로 커밋한 포스터 커밋)이고, <code>main@{1}</code>은 “main이 한 단계 전에 가리키던 곳”(모임 시간 커밋)입니다. 브랜치를 옮겨 다니며 일하면 HEAD의 일지가 더 길고 섞여 있어서, <b>잃어버린 커밋을 찾을 때는 HEAD의 reflog부터</b> 봅니다. <code>git reflog</code>만 치면 HEAD의 일지가 나옵니다.</p>
+  <div class="warn"><b>브랜치를 지우면 그 브랜치의 일지도 같이 지워져요</b><code>feat/poster@{1}</code> 같은 표기는 브랜치가 사라진 뒤에는 쓸 수 없습니다. 이때 길을 알려 주는 것이 HEAD의 reflog입니다. 그리고 reflog는 <b>내 컴퓨터에만</b> 있어서, 다른 사람의 저장소나 서버에는 없습니다.</div>
+
+  <h3 id="sf-orig"><span class="num">2-2</span>amend와 병합을 취소하기: HEAD@{1}과 ORIG_HEAD</h3>
+  <p>기초 과정의 <code>--amend</code>는 “방금 커밋을 고친다”고 했지만, 1장에서 봤듯이 실제로는 새 커밋을 만들고 이름표를 옮깁니다. 그러면 옛 커밋은 어디에 있을까요?</p>
+<pre class="output">$ git switch -q feat/poster
+$ printf "행사 포스터 초안\n문구 수정\n장소 204호\n" &gt; poster.md &amp;&amp; git commit -q -am "포스터에 장소를 넣는다"
+$ git commit -q --amend -m "포스터에 장소와 시간을 넣는다"
+$ git reflog -4
+5e81369 HEAD@{0}: commit (amend): 포스터에 장소와 시간을 넣는다
+0f026f6 HEAD@{1}: commit: 포스터에 장소를 넣는다
+5410b7e HEAD@{2}: checkout: moving from main to feat/poster
+14939de HEAD@{3}: checkout: moving from feat/poster to main
+$ git log --oneline -1 HEAD@{1}
+0f026f6 포스터에 장소를 넣는다
+$ git switch -q main</pre>
+  <p>reflog에 <code>commit (amend)</code> 줄이 새 커밋이고, 바로 아랫줄 <code>commit:</code>이 고치기 전의 커밋입니다. 브랜치를 옮기기 전에는 <code>HEAD@{1}</code>로 옛 커밋을 열 수 있습니다. 위처럼 <code>main</code>으로 옮긴 뒤 다시 쓰려면 <code>git branch rescue 0f026f6</code>처럼 확인한 옛 해시로 이름표를 붙여 두세요.</p>
+  <p>작업을 크게 바꾸는 명령(<code>merge</code>, <code>rebase</code>, <code>reset</code>, <code>pull</code>)은 시작하기 직전의 HEAD를 <b><code>ORIG_HEAD</code></b>라는 이름으로 따로 적어 둡니다. 번호를 세지 않고 “방금 그 명령 직전”으로 돌아갈 수 있어 편합니다. 병합을 해 보고 마음에 안 들어 취소합니다.</p>
+<pre class="output">$ printf "공지: 4월 행사\n" &gt; notice.md &amp;&amp; git add notice.md &amp;&amp; git commit -q -m "공지를 추가한다"
+$ git log --oneline -1 HEAD
+30d8dcc 공지를 추가한다
+$ git merge feat/poster -m "포스터 브랜치를 병합한다"
+Merge made by the 'ort' strategy.
+ poster.md | 3 +++
+ 1 file changed, 3 insertions(+)
+ create mode 100644 poster.md
+$ git log --oneline -1 ORIG_HEAD
+30d8dcc 공지를 추가한다
+$ git log --oneline --graph --decorate -5
+*   573101a (HEAD -&gt; main) 포스터 브랜치를 병합한다
+|\
+| * 5e81369 (feat/poster) 포스터에 장소와 시간을 넣는다
+| * 5410b7e 포스터 문구를 고친다
+| * f4214a7 포스터 초안을 쓴다
+* | 30d8dcc 공지를 추가한다
+|/
+$ git reset --hard ORIG_HEAD
+HEAD is now at 30d8dcc 공지를 추가한다
+$ git log --oneline -3
+30d8dcc 공지를 추가한다
+14939de 모임 장소를 적는다
+3a7063d 모임 시간을 적는다
+$ git status -sb
+## main</pre>
+  <p>병합 직후 <code>ORIG_HEAD</code>는 병합 전의 main(공지 커밋)입니다. <code>git reset --hard ORIG_HEAD</code>로 병합이 없던 일이 됩니다. 아직 push하지 않은 병합이라면 가장 빠른 취소법입니다. 이미 push한 뒤라면 reset이 아니라 기초 과정의 <code>revert</code>를 씁니다.</p>
+  <div class="warn"><b>ORIG_HEAD는 다음 명령이 덮어써요</b>그 사이에 reset이나 merge를 한 번 더 하면 ORIG_HEAD가 새 값으로 바뀝니다. 취소할 생각이면 다른 위험한 명령을 하기 전에 바로 쓰고, 확신이 없으면 <code>git reflog</code>로 해시를 보고 <code>reset --hard</code> 하세요. 그리고 <code>--hard</code>는 커밋하지 않은 수정도 함께 지우니, 앞서 <code>git status</code>로 확인하는 습관이 필요합니다.</div>
+
+  <h3 id="sf-restore"><span class="num">2-3</span>restore와 switch가 checkout을 나눈 이유</h3>
+  <p>기초 과정에서 <code>restore</code>와 <code>switch</code>를 썼습니다. 이 둘은 오래된 <code>checkout</code>이 하던 두 가지 일(브랜치 이동, 파일 되돌리기)을 갈라낸 명령입니다(Git 2.23에서 추가). 먼저 <code>restore</code>의 쓸모 있는 옵션을 봅니다. 파일 하나를 <b>옛 커밋의 내용으로</b> 되돌리거나, 스테이징만 취소할 수 있습니다.</p>
+<pre class="output">$ git log --oneline
+ae32362 모임 요일을 바꾼다
+dabf874 모임 장소를 적는다
+7a50366 모임 시간을 적는다
+$ git restore --source=HEAD~2 schedule.md
+$ cat schedule.md
+월요일 19시
+$ git status --short
+ M schedule.md
+$ git restore --source=HEAD~1 --staged --worktree schedule.md
+$ git status --short
+M  schedule.md
+$ cat schedule.md
+월요일 19시, 204호
+$ git restore --staged schedule.md
+$ git status --short
+ M schedule.md
+$ git restore schedule.md
+$ cat schedule.md
+화요일 19시, 204호</pre>
+  <p>핵심은 두 옵션입니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>하고 싶은 일</th><th>명령</th><th>예전 명령</th></tr>
+    <tr><td>작업 파일을 스테이징된 상태로</td><td><code>git restore 파일</code></td><td><code>git checkout -- 파일</code></td></tr>
+    <tr><td>스테이징만 취소 (파일 내용은 유지)</td><td><code>git restore --staged 파일</code></td><td><code>git reset HEAD 파일</code></td></tr>
+    <tr><td>옛 커밋의 내용으로 작업 파일만 바꾸기</td><td><code>git restore --source=HEAD~2 파일</code></td><td>작업 파일만 바꾸는 명령</td></tr>
+    <tr><td>스테이징과 작업 파일 둘 다 바꾸기</td><td><code>git restore --source=HEAD~1 --staged --worktree 파일</code></td><td><code>git checkout HEAD~1 -- 파일</code></td></tr>
+  </table></div>
+  <p>위 실행 결과를 보면, <code>--source=HEAD~2</code>만 주면 <b>작업 파일</b>만 옛 내용이 되고(<code> M</code>), <code>--staged --worktree</code>를 함께 주면 스테이징에도 올라갑니다(<code>M </code>). 원본을 생략한 <code>git restore 파일</code>은 스테이징된 내용을 작업 파일에 복원합니다. 옛 커밋의 내용으로 스테이징과 작업 파일을 함께 바꾸려면 두 옵션을 모두 쓰며, 이것이 <code>git checkout HEAD~2 -- 파일</code>에 대응합니다.</p>
+  <p>왜 나눴는지는 <code>checkout</code>의 한 가지 함정으로 알 수 있습니다. 파일 <code>notes</code>와 브랜치 <code>notes</code>가 둘 다 있고, 고치던 <code>notes</code> 파일을 버리려고 한 상황입니다.</p>
+<pre class="output">$ git branch --list
+* main
+  notes
+$ printf "고치는 중\n" &gt; notes &amp;&amp; git status --short
+ M notes
+$ git checkout notes
+M	notes
+Switched to branch 'notes'
+$ git branch --show-current
+notes
+$ git status --short
+ M notes
+$ git switch main
+M	notes
+Switched to branch 'main'
+$ git restore notes
+$ git status --short</pre>
+  <p><code>git checkout notes</code>는 파일이 아니라 <b>브랜치</b>로 이동했습니다. 오류도 없이, 파일은 여전히 고쳐진 채로(<code> M notes</code>)입니다. 파일을 되돌리려면 <code>git checkout -- notes</code>처럼 <code>--</code>를 붙여야 했는데, 이 규칙을 모르는 사람이 많았습니다. <code>restore</code>는 항상 파일만, <code>switch</code>는 항상 브랜치만 다루니 이런 혼동이 없습니다. 마지막의 <code>git restore notes</code>가 의도대로 파일을 되돌렸습니다.</p>
+  <div class="warn"><b>restore는 되돌릴 수 없는 명령이에요</b><code>git restore 파일</code>은 커밋하지 않은 수정을 덮어씁니다. 그 수정은 커밋에도 스테이징에도 없었으므로 다시 찾을 방법이 없습니다(다음 절). 확신이 서지 않으면 먼저 <code>git diff 파일</code>로 무엇이 사라지는지 보세요.</div>
+
+  <h3 id="sf-limits"><span class="num">2-4</span>되살릴 수 있는 것과 없는 것</h3>
+  <p>1장에서 객체는 <code>.git/objects</code>에 남고 이름표가 없으면 “떠도는 객체”가 된다고 했습니다. 이 사실이 복구의 범위를 정합니다. 변경이 <b>어느 단계까지 갔느냐</b>로 나뉩니다.</p>
+<figure class="figure">
+    <svg viewBox="0 0 460 210" width="460" role="img" aria-label="변경은 세 단계를 지난다. 수정만 한 단계에서 되돌리면 복구 방법이 없고, git add를 한 단계에서는 fsck로 blob을 찾을 수 있고, git commit을 한 단계에서는 reflog로 커밋을 찾을 수 있다.">
+      <defs><marker id="git-intermediate-3-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="40" width="110" height="44" rx="8"/><rect x="175" y="40" width="110" height="44" rx="8"/><line x1="115" y1="62" x2="175" y2="62" marker-end="url(#git-intermediate-3-arrow)"/><line x1="285" y1="62" x2="345" y2="62" marker-end="url(#git-intermediate-3-arrow)"/><line x1="60" y1="84" x2="60" y2="120" stroke-dasharray="4 3"/><line x1="230" y1="84" x2="230" y2="120" stroke-dasharray="4 3"/><line x1="400" y1="84" x2="400" y2="120" stroke-dasharray="4 3"/><rect x="5" y="120" width="110" height="56" rx="8" stroke-dasharray="4 3"/><rect x="175" y="120" width="110" height="56" rx="8" stroke-dasharray="4 3"/><rect x="345" y="120" width="110" height="56" rx="8" stroke-dasharray="4 3"/></g>
+      <g style="color:var(--accent)" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.5"><rect x="345" y="40" width="110" height="44" rx="8"/></g>
+      <g fill="currentColor" stroke="none"><text x="60" y="66.9" font-size="14" text-anchor="middle">수정만 함</text><text x="230" y="66.9" font-size="14" text-anchor="middle">add 함</text><text x="400" y="66.9" font-size="14" text-anchor="middle">commit 함</text><text x="132" y="54" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">add</text><text x="290" y="54" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">commit</text><text x="60" y="146" font-size="13" text-anchor="middle">복구 방법 없음</text><text x="60" y="163" font-size="13" text-anchor="middle" opacity="0.75">restore 뒤</text><text x="230" y="146" font-size="13" text-anchor="middle">fsck로 찾음</text><text x="230" y="163" font-size="13" text-anchor="middle" opacity="0.75">이름 없는 blob</text><text x="400" y="146" font-size="13" text-anchor="middle">reflog로 찾음</text><text x="400" y="163" font-size="13" text-anchor="middle" opacity="0.75">커밋 ID 기록</text><text x="10" y="28" font-size="13" opacity="0.75">복구 가능성</text></g>
+    </svg>
+    <figcaption>내 변경이 어느 단계까지 갔는지가 복구 가능 여부를 정한다. 오른쪽으로 갈수록 안전하다.</figcaption>
+  </figure>
+  <p>가운데 단계를 실험합니다. 새 파일을 <code>git add</code>까지 하고 커밋하지 않은 채 <code>reset --hard</code>로 지웁니다.</p>
+<pre class="output">$ printf "행사 신청 양식 초안\n" &gt; form.md &amp;&amp; git add form.md
+$ git reset --hard
+HEAD is now at 935635f README를 추가한다
+$ ls
+README.md
+$ git fsck --lost-found
+dangling blob 4ea031e1e67a7c3319be393ff920c5a432d95040
+$ git cat-file -p 4ea031e1e67a7c3319be393ff920c5a432d95040
+행사 신청 양식 초안
+$ git cat-file -p 4ea031e1e67a7c3319be393ff920c5a432d95040 &gt; form.md
+$ cat form.md
+행사 신청 양식 초안</pre>
+  <p>파일은 작업 폴더에서 사라졌지만, <code>git add</code>를 하는 순간 Git이 내용을 blob으로 저장해 두었습니다. <code>git fsck --lost-found</code>(저장소 검사)는 어떤 이름표도 가리키지 않는 객체를 <code>dangling</code>이라며 찾아 줍니다. <code>cat-file -p</code>로 내용을 꺼내 파일로 저장하면 복구입니다. 단, <b>파일 이름은 돌아오지 않습니다.</b> blob에는 이름이 없으니까요. 내용을 보고 직접 이름을 붙여야 합니다.</p>
+  <p>이제 첫 번째 단계입니다. 수정하기만 하고 <code>add</code>는 하지 않은 파일을 <code>restore</code>로 되돌립니다.</p>
+<pre class="output">$ printf "# COM'S 스터디 노트\n수정 중인 문장\n" &gt; README.md
+$ git restore README.md
+$ cat README.md
+# COM'S 스터디 노트
+$ git fsck --lost-found
+dangling blob 4ea031e1e67a7c3319be393ff920c5a432d95040
+$ echo $?
+0</pre>
+  <p><code>git fsck</code>에는 앞 실험의 blob만 다시 나왔습니다. 이번 수정은 <code>git add</code>를 한 적이 없으니 Git이 그 문장을 본 적이 없습니다. 이런 수정은 Git으로 복구할 방법이 없습니다. 에디터의 되돌리기(undo)나 로컬 기록 기능을 확인하세요.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>상태</th><th>복구 가능?</th><th>찾는 법</th></tr>
+    <tr><td>커밋한 적 있음 (브랜치 삭제, reset, amend, 잘못된 rebase)</td><td>예</td><td><code>git reflog</code>에서 해시를 찾아 <code>git branch 이름 해시</code></td></tr>
+    <tr><td><code>git add</code>만 하고 커밋 전에 날림</td><td>내용은 예, 이름은 아니오</td><td><code>git fsck --lost-found</code>로 dangling blob 찾기</td></tr>
+    <tr><td>수정만 하고 add도 안 함</td><td>아니오</td><td>없음. 에디터 기록을 확인</td></tr>
+    <tr><td>삭제한 stash (4장)</td><td>예, 한동안</td><td>드롭 메시지에 찍힌 해시로 <code>git stash apply 해시</code></td></tr>
+    <tr><td>push하지 않은 채 디스크가 고장</td><td>아니오</td><td>없음. 원격에 올려 두는 것이 백업</td></tr>
+  </table></div>
+  <div class="note"><b>복구에도 유통기한이 있어요</b>reflog 기록은 기본적으로 90일(어느 이름표에서도 닿지 않는 항목은 30일), 떠도는 객체는 <code>git gc</code>가 약 2주가 지나면 지웁니다. 기간은 설정으로 바뀝니다. “어제 지운 것”은 거의 항상 살릴 수 있지만 “몇 달 전 일”은 보장이 없습니다. 그래서 <b>위험한 명령을 하기 전에 <code>git branch backup/날짜</code> 이름표를 하나 붙여 두는 습관</b>이 가장 싸고 확실한 안전망입니다.</div>
+
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. <code>git branch -D feat/x</code> 직후 <code>Deleted branch feat/x (was 5410b7e)</code>가 찍혔습니다. 브랜치를 되살리는 한 줄은?</summary><span class="ans"><code>git branch feat/x 5410b7e</code></span> — 삭제 메시지의 해시가 브랜치 끝 커밋입니다. 메시지를 놓쳤다면 <code>git reflog</code>에서 찾습니다.</details>
+    <details><summary>Q2. <code>HEAD@{1}</code>과 <code>main@{1}</code>은 항상 같은 커밋인가요?</summary><span class="ans">아니요</span> — 앞은 HEAD의 일지(브랜치를 옮겨 다닌 기록 포함), 뒤는 main 브랜치의 일지입니다. 다른 브랜치에서 일했다면 다릅니다.</details>
+    <details><summary>Q3. 방금 한 <code>git merge</code>를 push 전에 취소하는 가장 짧은 명령은?</summary><span class="ans"><code>git reset --hard ORIG_HEAD</code></span> — merge가 시작 직전의 HEAD를 ORIG_HEAD로 적어 둡니다. 다른 위험한 명령을 하나라도 끼우면 값이 바뀔 수 있습니다.</details>
+    <details><summary>Q4. 새 파일을 <code>git add</code>까지 하고 <code>reset --hard</code>로 날렸습니다. 내용을 되찾는 방법과 되찾지 못하는 것은?</summary><span class="ans"><code>git fsck --lost-found</code>로 blob을 찾음 · 파일 이름</span> — blob은 내용만 담고 이름은 트리에 있어서, 이름은 직접 붙여야 합니다.</details>
+  </div>
+  <div class="tip"><b>🧩 2장 미니 과제</b>연습 저장소에서 (1) 브랜치를 만들어 커밋 두 개를 쌓고 <code>-D</code>로 지운 뒤 reflog 없이 삭제 메시지의 해시만으로 되살리기, (2) 같은 일을 이번에는 메시지를 보지 않고 <code>git reflog</code>만으로 하기, (3) 파일을 만들어 <code>git add</code>하고 <code>git reset --hard</code>로 날린 뒤 <code>fsck</code>로 내용을 되찾아 새 이름으로 저장하기. 마지막으로 각 방법이 되살린 것과 못 되살린 것을 한 줄씩 적어 보세요.</div>
+
+    <label class="done-check"><input type="checkbox" data-done="safety"> 2장 완료</label>
+  </section>
+
+  <section class="part" id="reshape" data-part="reshape">
+    <h2>3. 히스토리 다듬기</h2>
+    <p class="lead">기초 과정에서 <code>amend</code>, <code>add -p</code>, <code>rebase -i</code>의 <code>fixup</code>을 익혔습니다. 이 장은 그 위에 네 가지를 더합니다. 커밋 하나만 다른 브랜치로 복사하기(<code>cherry-pick</code>), 리뷰 지적을 커밋 더미 없이 반영하기(<code>--fixup</code>과 <code>--autosquash</code>), 한 커밋을 둘로 쪼개기, 브랜치가 엉뚱한 곳에서 갈라졌을 때 옮겨 붙이기(<code>rebase --onto</code>). 1장에서 본 대로 이 작업은 모두 “새 커밋을 만들고 이름표를 옮기는 일”이고, 마지막 절은 그래서 <b>어디까지 해도 되는지</b>의 규칙입니다.</p>
+
+  <h3 id="rs-pick"><span class="num">3-1</span>cherry-pick: 커밋 하나만 가져오기</h3>
+  <p>배포한 <code>release/1.0</code> 브랜치가 있고, main에는 새 기능 작업이 이어지는 중입니다. 그런데 main에서 고친 “깨진 링크 수정”은 배포판에도 급히 넣어야 합니다. main을 통째로 병합하면 아직 덜 끝난 기능까지 따라옵니다. 이럴 때 <b>그 커밋 하나의 변경만</b> 복사합니다.</p>
+<pre class="output">$ printf "SELECT 1\nFROM 절\n" &gt; sql.md &amp;&amp; git commit -q -am "SQL 노트에 FROM 절을 쓴다"
+$ printf "[링크](https://example.com/study)\n" &gt; link.md &amp;&amp; git commit -q -am "깨진 링크를 고친다"
+$ git log --oneline --graph --all --decorate
+* dc11355 (HEAD -&gt; main) 깨진 링크를 고친다
+* ebc2d93 SQL 노트에 FROM 절을 쓴다
+* 69342b7 (release/1.0) 노트를 만든다
+$ git switch release/1.0
+Switched to branch 'release/1.0'
+$ git cherry-pick dc11355
+[release/1.0 dc05ae0] 깨진 링크를 고친다
+ Date: Mon Jan 5 12:15:00 2026 +0900
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git log --oneline --graph --all --decorate
+* dc05ae0 (HEAD -&gt; release/1.0) 깨진 링크를 고친다
+| * dc11355 (main) 깨진 링크를 고친다
+| * ebc2d93 SQL 노트에 FROM 절을 쓴다
+|/
+* 69342b7 노트를 만든다
+$ git cherry -v release/1.0 main
++ ebc2d9303644ba3fe7c2c3e2459834b27836d639 SQL 노트에 FROM 절을 쓴다
+- dc11355ba6097ef56e9597be9f4d20b84d62dcb2 깨진 링크를 고친다</pre>
+  <p>먼저 <code>git log</code>에서 가져올 커밋의 해시를 찾고, 받는 브랜치로 이동해 <code>git cherry-pick 해시</code>를 합니다. 그림으로 봅니다.</p>
+<figure class="figure">
+    <svg viewBox="0 0 460 190" width="460" role="img" aria-label="main 줄에는 기준 커밋 69342b7, SQL 변경 ebc2d93, 링크 수정 dc11355가 이어져 있다. release/1.0 줄에는 기준 커밋에서 갈라진 커밋 dc05ae0가 있다. 링크 수정 dc11355의 변경이 복사되어 dc05ae0가 되었고 두 커밋은 내용은 같지만 ID가 다르다.">
+      <defs><marker id="git-intermediate-4-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="30" width="80" height="30" rx="8"/><rect x="120" y="30" width="80" height="30" rx="8"/><rect x="330.0" y="33" width="47.2" height="24" rx="12.0"/><rect x="220.0" y="133" width="101.8" height="24" rx="12.0"/><line x1="90" y1="45" x2="120" y2="45"/><line x1="200" y1="45" x2="230" y2="45"/><path d="M50,60 C50,145 80,145 120,145"/><path d="M270,60 C270,100 200,100 170,130" stroke-dasharray="4 3" marker-end="url(#git-intermediate-4-arrow)"/></g>
+      <g style="color:var(--accent)" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.5"><rect x="230" y="30" width="80" height="30" rx="8"/><rect x="120" y="130" width="80" height="30" rx="8"/></g>
+      <g fill="currentColor" stroke="none"><text x="50" y="49.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">69342b7</text><text x="160" y="49.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">ebc2d93</text><text x="270" y="49.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">dc11355</text><text x="353.6" y="49.5" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">main</text><text x="160" y="149.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">dc05ae0</text><text x="270.9" y="149.6" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">release/1.0</text><text x="252" y="108" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">cherry-pick</text><text x="10" y="178" font-size="13" opacity="0.75">같은 변경, 다른 ID</text></g>
+    </svg>
+    <figcaption>cherry-pick은 커밋 하나의 변경을 다른 브랜치에 새 커밋으로 복사한다. 내용은 같고 ID는 다르다.</figcaption>
+  </figure>
+  <p>그래프의 두 “깨진 링크를 고친다”는 <b>제목과 변경 내용이 같지만 커밋 ID가 다릅니다.</b> 부모가 다르니(한쪽은 SQL 변경 위, 한쪽은 기준 커밋 위) 해시가 다를 수밖에 없습니다. <code>git cherry -v</code>는 두 브랜치를 변경 내용으로 비교해, <code>-</code>는 “이미 같은 변경이 저쪽에 있음”, <code>+</code>는 “아직 없음”이라고 알려 줍니다. 위 결과에서 링크 수정만 <code>-</code>입니다.</p>
+  <p>어느 커밋에서 온 것인지 남기고 싶으면 <code>-x</code>를 붙입니다. 배포 브랜치에서는 나중에 추적할 수 있어서 습관으로 삼는 팀이 많습니다.</p>
+<pre class="output">$ git cherry-pick -x 314f0bb
+[release/1.0 c75002e] 자료 링크를 더한다
+ Date: Mon Jan 5 12:22:00 2026 +0900
+ 1 file changed, 1 insertion(+)
+$ git log -1 --format=%B
+자료 링크를 더한다
+
+(cherry picked from commit 314f0bbf5fd76a5b6dd44c627111fd2eac4ccce1)</pre>
+  <p>메시지 끝에 <code>(cherry picked from commit …)</code> 줄이 자동으로 붙었습니다. 쓰는 모양을 정리합니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>명령</th><th>뜻</th></tr>
+    <tr><td><code>git cherry-pick A</code></td><td>커밋 A 하나를 지금 브랜치 위에 새 커밋으로</td></tr>
+    <tr><td><code>git cherry-pick A B C</code></td><td>여러 커밋을 적은 순서대로</td></tr>
+    <tr><td><code>git cherry-pick A..B</code></td><td>A 다음부터 B까지 (<b>A는 빠지고</b> B는 포함)</td></tr>
+    <tr><td><code>git cherry-pick -n A</code></td><td>새 커밋 없이 변경을 인덱스와 작업 폴더에 적용 (여러 개를 합쳐 한 커밋으로 만들 때)</td></tr>
+    <tr><td><code>git cherry-pick -x A</code></td><td>메시지 끝에 원본 커밋 해시를 적음</td></tr>
+  </table></div>
+  <p>가져오는 커밋이 앞선 커밋에 기대고 있으면 충돌합니다. 받는 브랜치에서 그 줄이 이미 다르기 때문입니다. 실제로 일어나게 해 봅니다. release에서 같은 줄을 다르게 고정해 둔 상태입니다.</p>
+<pre class="output">$ git cherry-pick 47fd33d
+Auto-merging link.md
+CONFLICT (content): Merge conflict in link.md
+error: could not apply 47fd33d... 자료 링크 주소를 바꾼다
+hint: After resolving the conflicts, mark them with
+hint: "git add/rm &lt;pathspec&gt;", then run
+hint: "git cherry-pick --continue".
+hint: You can instead skip this commit with "git cherry-pick --skip".
+hint: To abort and get back to the state before "git cherry-pick",
+hint: run "git cherry-pick --abort".
+hint: Disable this message with "git config set advice.mergeConflict false"
+$ git status -sb
+## release/1.0
+UU link.md
+$ cat link.md
+[링크](https://example.com/study)
+&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+[자료](https://example.com/docs-v1)
+=======
+[자료](https://example.com/docs2)
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; 47fd33d (자료 링크 주소를 바꾼다)
+$ git cherry-pick --abort
+$ git status -sb
+## release/1.0</pre>
+  <p>충돌 표시를 읽는 법은 기초 과정 5장과 같습니다. <code>HEAD</code> 쪽이 받는 브랜치(release), 아래쪽이 가져오는 커밋입니다. 풀려면 파일을 고치고 <code>git add</code> 한 뒤 <code>git cherry-pick --continue</code>를 하고, 자신이 없으면 위처럼 <code>--abort</code>로 시작 전 상태로 돌아옵니다.</p>
+  <div class="warn"><b>cherry-pick은 같은 변경을 두 군데에 만들어요</b>나중에 두 브랜치를 병합할 때 Git이 같은 변경임을 알아보고 보통 문제없이 넘어가지만, 그 줄을 양쪽에서 더 고쳤다면 충돌할 수 있습니다. 배포 브랜치 보수용으로 쓰고, 일상적인 작업 공유에는 병합을 쓰세요.</div>
+
+  <h3 id="rs-fixup"><span class="num">3-2</span>--fixup과 --autosquash: 리뷰 반영을 제자리에 넣기</h3>
+  <p>기초 과정은 <code>rebase -i</code>에서 <code>fixup</code>으로 바꾸는 법을 익혔습니다. 번거로운 부분은 “어느 커밋 아래로 옮길지 줄을 직접 옮겨야 한다”는 점입니다. <code>git commit --fixup=대상커밋</code>으로 커밋을 <b>만들 때</b> 대상을 적어 두면, 나중에 Git이 줄을 알아서 옮겨 줍니다. 기능 브랜치에 커밋 세 개가 있고, 리뷰에서 첫 커밋의 오타(‘수용일’)와 둘째 커밋의 장소 표기를 고치라는 지적을 받은 상황입니다.</p>
+<pre class="output">$ printf "월요일 19시\n수용일 20시\n" &gt; schedule.md &amp;&amp; git add schedule.md &amp;&amp; git commit -q -m "일정 표를 추가한다"
+$ printf "204호\n" &gt; place.md &amp;&amp; git add place.md &amp;&amp; git commit -q -m "장소 안내를 추가한다"
+$ printf "학생회관 앞에서 모입니다\n" &gt; apply.md &amp;&amp; git add apply.md &amp;&amp; git commit -q -m "참가 방법을 적는다"
+$ git log --oneline
+ec20231 참가 방법을 적는다
+bce2743 장소 안내를 추가한다
+0f721fc 일정 표를 추가한다
+795a646 README를 추가한다
+$ printf "월요일 19시\n수요일 20시\n" &gt; schedule.md
+$ git commit -a --fixup=0f721fc
+[feat/schedule 5281dd8] fixup! 일정 표를 추가한다
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ printf "204호 (공학관 2층)\n" &gt; place.md
+$ git commit -a --fixup=bce2743
+[feat/schedule a278988] fixup! 장소 안내를 추가한다
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git log --oneline
+a278988 fixup! 장소 안내를 추가한다
+5281dd8 fixup! 일정 표를 추가한다
+ec20231 참가 방법을 적는다
+bce2743 장소 안내를 추가한다
+0f721fc 일정 표를 추가한다
+795a646 README를 추가한다</pre>
+  <p><code>-a</code>는 추적 중인 수정 파일을 모두 담는 옵션입니다. 커밋 제목이 <code>fixup! 일정 표를 추가한다</code>처럼 <b>대상 커밋의 제목에 <code>fixup!</code>을 붙인 모양</b>으로 만들어졌습니다. 이 접두어가 “여기에 합쳐 줘”라는 표시입니다. 이제 <code>--autosquash</code>와 함께 정리합니다. 아래 결과 위쪽 5줄은 편집기가 열렸을 때 보이는 작업 목록입니다(설명을 위해 목록을 출력하도록 하고, 고치지 않고 저장했습니다).</p>
+<pre class="output">$ git rebase -i --autosquash main
+pick 0f721fc # 일정 표를 추가한다
+fixup 5281dd8 # fixup! 일정 표를 추가한다
+pick bce2743 # 장소 안내를 추가한다
+fixup a278988 # fixup! 장소 안내를 추가한다
+pick ec20231 # 참가 방법을 적는다
+Rebasing (2/5)
+Rebasing (3/5)
+Rebasing (4/5)
+Rebasing (5/5)
+Successfully rebased and updated refs/heads/feat/schedule.
+$ git log --oneline
+d1bd610 참가 방법을 적는다
+b1f23d5 장소 안내를 추가한다
+a5f3c15 일정 표를 추가한다
+795a646 README를 추가한다
+$ cat schedule.md
+월요일 19시
+수요일 20시</pre>
+  <p>목록에서 <code>fixup</code> 줄이 알아서 대상 커밋 바로 아래로 옮겨져 있습니다. 저장하면 합쳐져서 커밋 세 개가 남고, 오타 수정은 첫 커밋 안에 들어갔습니다(마지막 <code>cat</code>). 세 커밋의 ID가 모두 바뀐 것도 눈여겨보세요. 1장에서 말한 “부모가 바뀌면 자식도 바뀐다”입니다.</p>
+  <div class="tip"><b>매번 --autosquash를 치기 싫다면</b>저장소 설정 <code>git config rebase.autoSquash true</code>를 해 두면 <code>rebase -i</code>가 항상 fixup 줄을 알아서 옮깁니다. 연습 저장소에서는 <code>--global</code> 없이 현재 저장소에만 적용됩니다. 메시지까지 고치고 싶으면 <code>--fixup=reword:해시</code>, 내용과 메시지를 함께 고치면 <code>--fixup=amend:해시</code> 형태가 있습니다.</div>
+  <div class="warn"><b>이미 push한 커밋이면 3-5절의 규칙부터 확인하세요</b>fixup으로 정리하면 커밋 ID가 바뀝니다. 아직 아무도 받아 가지 않은 내 PR 브랜치라면 5장의 <code>--force-with-lease</code>로 올릴 수 있지만, 리뷰하는 사람이 이미 그 커밋에 댓글을 달았다면 “이 커밋이 바뀌었다”고 알려 주세요.</div>
+
+  <h3 id="rs-split"><span class="num">3-3</span>커밋 하나를 둘로 쪼개기</h3>
+  <p>“일정과 장소를 정리한다”처럼 서로 다른 두 가지를 한 커밋에 담았다면, 리뷰와 되돌리기가 어려워집니다. 기초 과정의 <code>add -p</code>는 <b>커밋하기 전</b>에 나누는 도구였고, 이미 커밋한 것을 나누려면 <code>rebase -i</code>의 <code>edit</code>를 씁니다. 순서는 이렇습니다. (1) 쪼갤 커밋에서 rebase를 멈춘다. (2) 그 커밋을 풀어 변경을 작업 폴더로 되돌린다. (3) 나눠서 다시 커밋한다. (4) rebase를 이어 간다.</p>
+<pre class="output">$ printf "화요일 19시\n" &gt; schedule.md &amp;&amp; printf "204호\n" &gt; place.md &amp;&amp; git commit -q -am "일정과 장소를 정리한다"
+$ printf "참가 신청은 이 파일에\n" &gt; apply.md &amp;&amp; git add apply.md &amp;&amp; git commit -q -m "신청 안내를 추가한다"
+$ git log --oneline
+fc28f8b 신청 안내를 추가한다
+606a456 일정과 장소를 정리한다
+e515491 일정과 장소를 적는다
+$ git rebase -i HEAD~2   # 편집기에서 "일정과 장소를 정리한다" 줄의 pick을 edit로 바꾸고 저장
+Rebasing (1/2)
+Stopped at 606a456...  # 일정과 장소를 정리한다
+You can amend the commit now, with
+
+  git commit --amend
+
+Once you are satisfied with your changes, run
+
+  git rebase --continue
+$ git status -sb
+## HEAD (no branch)
+$ git reset HEAD^
+Unstaged changes after reset:
+M	place.md
+M	schedule.md
+$ git status --short
+ M place.md
+ M schedule.md
+$ git add schedule.md &amp;&amp; git commit -q -m "모임 요일을 화요일로 바꾼다"
+$ git add place.md &amp;&amp; git commit -q -m "모임 장소를 204호로 바꾼다"
+$ git rebase --continue
+Rebasing (2/2)
+Successfully rebased and updated refs/heads/main.
+$ git log --oneline
+0c8c960 신청 안내를 추가한다
+179e723 모임 장소를 204호로 바꾼다
+2327f6b 모임 요일을 화요일로 바꾼다
+e515491 일정과 장소를 적는다</pre>
+  <p>편집기에서 해당 줄의 <code>pick</code>을 <code>edit</code>로 바꿨습니다(저장한 뒤). <code>edit</code>는 “이 커밋을 적용한 직후에 멈춰라”는 뜻입니다. 멈춘 상태가 detached HEAD(<code>## HEAD (no branch)</code>)입니다. 거기서 <code>git reset HEAD^</code>(혼합 reset)를 하면 커밋만 풀리고 <b>변경은 작업 폴더에 수정 상태로 남습니다.</b> 파일 단위(같은 파일 안이면 <code>add -p</code>)로 담아 두 번 커밋하고 <code>--continue</code>를 하면 뒤의 커밋이 이어서 적용됩니다. 결과 로그에서 쪼갠 커밋은 둘이 되었고, 뒤의 “신청 안내” 커밋은 ID가 새로 바뀌었습니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>rebase -i 명령</th><th>하는 일</th></tr>
+    <tr><td><code>edit</code></td><td>그 커밋을 적용한 뒤 멈춤. 쪼개기, 내용 고치기에 씀</td></tr>
+    <tr><td><code>exec 명령</code></td><td>그 줄 앞의 커밋까지 적용한 뒤 명령을 실행. 실패하면 멈춤. 예: 각 커밋마다 검사 스크립트를 돌려 “모든 커밋이 통과하는지” 확인</td></tr>
+    <tr><td><code>break</code></td><td>그 자리에서 멈춤 (커밋 적용 없이)</td></tr>
+  </table></div>
+  <div class="note"><b>중간에 꼬였다면</b>rebase 도중 아무 때나 <code>git rebase --abort</code>를 하면 시작 전 상태로 돌아갑니다. 이미 끝난 rebase는 2장의 <code>ORIG_HEAD</code>나 reflog로 되돌립니다.</div>
+
+  <h3 id="rs-onto"><span class="num">3-4</span>rebase --onto: 엉뚱한 곳에서 갈라진 브랜치 옮기기</h3>
+  <p>기초 과정의 <code>rebase</code>는 “브랜치를 다른 브랜치 위로 옮긴다”였습니다. 그런데 옮길 때 <b>어디부터</b>의 커밋을 가져갈지 지정해야 하는 경우가 있습니다. 대표적인 실수입니다. <code>feat/b</code>를 만들 때 main이 아니라 아직 리뷰 중인 <code>feat/a</code>에서 갈라졌습니다. 그래서 b가 a의 커밋 두 개를 같이 달고 있습니다.</p>
+<pre class="output">$ git switch -q -c feat/a
+$ printf "A1\n" &gt; a.md &amp;&amp; git add a.md &amp;&amp; git commit -q -m "a: 첫 번째 변경"
+$ printf "A2\n" &gt;&gt; a.md &amp;&amp; git commit -q -am "a: 두 번째 변경"
+$ git switch -q -c feat/b
+$ printf "B1\n" &gt; b.md &amp;&amp; git add b.md &amp;&amp; git commit -q -m "b: 첫 번째 변경"
+$ printf "B2\n" &gt;&gt; b.md &amp;&amp; git commit -q -am "b: 두 번째 변경"
+$ git log --oneline --graph --all --decorate
+* 7c7ee32 (HEAD -&gt; feat/b) b: 두 번째 변경
+* ff31840 b: 첫 번째 변경
+* 66f72de (feat/a) a: 두 번째 변경
+* 401d616 a: 첫 번째 변경
+* a042d59 (main) README를 추가한다
+$ ls
+a.md
+b.md
+README.md</pre>
+  <p>b만 따로 리뷰받고 싶습니다. <code>git rebase --onto 새기준 옛기준 브랜치</code>는 <b>“옛 기준 다음부터 브랜치 끝까지”의 커밋만</b> 새 기준 위로 옮깁니다. 여기서 새 기준은 <code>main</code>, 옛 기준은 <code>feat/a</code>, 옮길 브랜치는 <code>feat/b</code>입니다.</p>
+<pre class="output">$ git rebase --onto main feat/a feat/b
+Rebasing (1/2)
+Rebasing (2/2)
+Successfully rebased and updated refs/heads/feat/b.
+$ git log --oneline --graph --all --decorate
+* 904e578 (HEAD -&gt; feat/b) b: 두 번째 변경
+* ac454ae b: 첫 번째 변경
+| * 66f72de (feat/a) a: 두 번째 변경
+| * 401d616 a: 첫 번째 변경
+|/
+* a042d59 (main) README를 추가한다
+$ ls
+b.md
+README.md
+$ git range-diff main ORIG_HEAD feat/b
+1:  401d616 &lt; -:  ------- a: 첫 번째 변경
+2:  66f72de &lt; -:  ------- a: 두 번째 변경
+3:  ff31840 = 1:  ac454ae b: 첫 번째 변경
+4:  7c7ee32 = 2:  904e578 b: 두 번째 변경</pre>
+<figure class="figure">
+    <svg viewBox="0 0 460 292" width="460" role="img" aria-label="합치기 전에는 main a042d59 위에 feat/a의 401d616, 66f72de가 있고 그 위에 feat/b의 ff31840, 7c7ee32가 이어져 있다. git rebase --onto main feat/a feat/b 뒤에는 feat/b의 두 커밋이 새 ID ac454ae, 904e578로 main a042d59 바로 위에 다시 쌓이고 feat/a는 401d616, 66f72de 그대로 남는다.">
+      <defs><marker id="git-intermediate-5-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="30" width="80" height="30" rx="8"/><rect x="100" y="30" width="80" height="30" rx="8"/><rect x="190" y="30" width="80" height="30" rx="8"/><rect x="26.4" y="70" width="47.2" height="24" rx="12.0"/><rect x="198.6" y="70" width="62.8" height="24" rx="12.0"/><rect x="378.6" y="70" width="62.8" height="24" rx="12.0"/><rect x="10" y="150" width="80" height="30" rx="8"/><rect x="100" y="150" width="80" height="30" rx="8"/><rect x="190" y="150" width="80" height="30" rx="8"/><rect x="280.0" y="153" width="62.8" height="24" rx="12.0"/><rect x="280.0" y="218" width="62.8" height="24" rx="12.0"/><rect x="26.4" y="188" width="47.2" height="24" rx="12.0"/><line x1="90" y1="45" x2="100" y2="45"/><line x1="180" y1="45" x2="190" y2="45"/><line x1="270" y1="45" x2="280" y2="45"/><line x1="360" y1="45" x2="370" y2="45"/><line x1="90" y1="165" x2="100" y2="165"/><line x1="180" y1="165" x2="190" y2="165"/><path d="M80,180 C80,230 90,230 100,230"/><line x1="180" y1="230" x2="190" y2="230"/></g>
+      <g style="color:var(--accent)" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.5"><rect x="280" y="30" width="80" height="30" rx="8"/><rect x="370" y="30" width="80" height="30" rx="8"/><rect x="100" y="215" width="80" height="30" rx="8"/><rect x="190" y="215" width="80" height="30" rx="8"/></g>
+      <g fill="currentColor" stroke="none"><text x="8" y="18" font-size="13" opacity="0.75">rebase 전</text><text x="50" y="49.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">a042d59</text><text x="140" y="49.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">401d616</text><text x="230" y="49.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">66f72de</text><text x="320" y="49.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">ff31840</text><text x="410" y="49.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">7c7ee32</text><text x="50" y="86.5" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">main</text><text x="230" y="86.5" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">feat/a</text><text x="410" y="86.5" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">feat/b</text><text x="8" y="134" font-size="13" opacity="0.75">rebase --onto main feat/a feat/b 뒤</text><text x="50" y="169.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">a042d59</text><text x="140" y="169.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">401d616</text><text x="230" y="169.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">66f72de</text><text x="311.4" y="169.6" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">feat/a</text><text x="140" y="234.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">ac454ae</text><text x="230" y="234.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">904e578</text><text x="311.4" y="234.6" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">feat/b</text><text x="50" y="204.6" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">main</text></g>
+    </svg>
+    <figcaption>rebase --onto는 feat/b가 feat/a에서 갈라진 뒤의 커밋만 골라 main 위로 옮긴다. 옮긴 커밋은 새 ID를 받는다.</figcaption>
+  </figure>
+  <p><code>feat/b</code>에 <code>a.md</code>가 사라지고 b의 커밋 두 개만 main 위로 옮겨졌습니다. <code>feat/a</code>는 그대로입니다. 마지막 <code>git range-diff</code>는 <b>다시 쓰기 전과 후를 커밋 단위로 비교</b>합니다. 줄 앞의 기호는 이렇게 읽습니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>기호</th><th>뜻</th></tr>
+    <tr><td><code>=</code></td><td>양쪽에 있고 변경 내용이 같음 (ID만 새로 바뀜)</td></tr>
+    <tr><td><code>!</code></td><td>양쪽에 있는데 변경 내용이 달라짐</td></tr>
+    <tr><td><code>&lt;</code></td><td>옛 쪽에만 있음 (여기서는 옮기지 않은 a의 커밋)</td></tr>
+    <tr><td><code>&gt;</code></td><td>새 쪽에만 있음</td></tr>
+  </table></div>
+  <p>b의 커밋 두 개가 <code>=</code>이므로 “내용은 그대로 두고 부모만 바꿨다”는 확인이 됩니다. rebase 뒤에 “뭔가 빠졌나?” 불안할 때 쓰는 검산 도구입니다.</p>
+  <div class="tip"><b>가장 흔한 쓰임: 스쿼시 병합된 브랜치 위에 쌓은 작업</b>a가 squash 병합(6장)으로 main에 들어갔다면 main의 해당 커밋은 a의 커밋들과 해시가 전혀 다릅니다. 이때 b를 그냥 <code>rebase main</code> 하면 a의 옛 커밋이 다시 따라와 충돌합니다. <code>rebase --onto main feat/a feat/b</code>로 a 이후만 가져가면 깔끔합니다.</div>
+
+  <h3 id="rs-rule"><span class="num">3-5</span>다시 쓰기의 규칙: 공유한 기록은 건드리지 않는다</h3>
+  <p>이 장의 모든 명령은 커밋을 <b>새 ID로 다시 만듭니다.</b> 내 컴퓨터에만 있는 커밋이라면 아무 문제가 없습니다. 하지만 누군가 그 커밋을 이미 받아 갔다면, 그 사람의 기록에는 옛 커밋이 남고 내 기록에는 새 커밋이 있어서 두 기록이 갈라집니다(8장에서 실제 모습을 봅니다). 그래서 규칙은 한 줄입니다.</p>
+  <div class="note"><b>규칙</b>이미 다른 사람이 가져갔을 수 있는 커밋은 다시 쓰지 않습니다. 되돌려야 하면 <code>revert</code>로 <b>새 커밋을 더합니다.</b></div>
+  <p>그럼 “이 커밋을 누가 가져갔을 수 있나”는 어떻게 알까요? 원격에 올렸는지가 첫 번째 기준입니다. 연습으로 b 브랜치를 원격에 올리고 커밋을 하나 더 만들어 봅니다.</p>
+<pre class="output">$ printf "B3\n" &gt;&gt; b.md &amp;&amp; git commit -q -am "b: 세 번째 변경"
+$ git log --oneline @{u}..HEAD
+4ff5bc2 b: 세 번째 변경
+$ git branch -r --contains HEAD~1
+  origin/feat/b
+$ git branch -r --contains HEAD</pre>
+  <p><code>@{u}</code>는 “이 브랜치가 추적하는 원격 브랜치”(upstream, 5장)입니다. <code>git log @{u}..HEAD</code>가 보여 주는 <b>아직 올리지 않은 커밋(세 번째)만 마음대로 다듬어도 됩니다.</b> 둘째 명령은 “이 커밋을 가진 원격 브랜치가 있는가”를 묻고, 첫 두 커밋은 <code>origin/feat/b</code>에 있다고 답합니다. 마지막 명령은 아무것도 출력하지 않았습니다. 원격에 없다는 뜻입니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>다듬으려는 커밋</th><th>다시 써도 되나</th></tr>
+    <tr><td>내 컴퓨터에만 있는 커밋</td><td>예. 얼마든지</td></tr>
+    <tr><td>내가 올렸고 나만 쓰는 PR 브랜치</td><td>대체로 예. <code>--force-with-lease</code>로 올리고, 리뷰 중이면 알림</td></tr>
+    <tr><td>여러 명이 같이 쓰는 기능 브랜치</td><td>합의가 있을 때만. 먼저 말하고, 각자 8장의 방법으로 따라오기</td></tr>
+    <tr><td><code>main</code>, 배포 브랜치, 태그가 가리키는 커밋</td><td>아니오. 보호 규칙이 막아 두는 것이 정상</td></tr>
+  </table></div>
+  <div class="warn"><b>“push 전에는 괜찮다”도 완전하지 않아요</b>push하지 않았어도 다른 브랜치에서 그 커밋을 <code>cherry-pick</code>이나 병합으로 가져갔다면 영향이 있습니다. 확신이 서지 않으면 다시 쓰기 전에 <code>git branch backup/이름</code>으로 이름표를 붙여 두세요. 되돌리고 싶을 때 한 줄로 돌아올 수 있습니다.</div>
+
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. <code>cherry-pick A..B</code>에서 커밋 A는 포함되나요?</summary><span class="ans">아니요</span> — <code>A..B</code>는 “A 다음부터 B까지”입니다. A도 가져오려면 <code>A^..B</code>처럼 부모부터 지정합니다.</details>
+    <details><summary>Q2. <code>git commit --fixup=해시</code>로 만든 커밋만으로는 기록이 어떻게 되나요? 합쳐지려면 무엇이 필요한가요?</summary><span class="ans">제목이 <code>fixup! …</code>인 새 커밋이 맨 뒤에 쌓임 · <code>rebase -i --autosquash</code></span> — 합치기는 rebase가 할 때 일어납니다.</details>
+    <details><summary>Q3. 커밋을 둘로 쪼개려고 <code>rebase -i</code>에서 <code>edit</code>로 멈췄습니다. 변경을 작업 폴더로 풀어내는 명령은?</summary><span class="ans"><code>git reset HEAD^</code></span> — 혼합 reset은 커밋을 풀고 변경은 수정 상태로 남깁니다. 다시 나눠서 add·commit한 뒤 <code>git rebase --continue</code>.</details>
+    <details><summary>Q4. <code>git range-diff</code> 결과의 <code>=</code>는 무슨 뜻인가요?</summary><span class="ans">변경 내용은 같고 ID만 바뀌었다</span> — rebase가 내용을 건드리지 않았다는 확인입니다.</details>
+    <details><summary>Q5. 친구가 이미 받아 간 커밋을 rebase로 정리하면 안 되는 이유는?</summary><span class="ans">기록이 갈라지기 때문</span> — 내 쪽은 새 ID, 친구 쪽은 옛 ID라 서로의 기록이 달라집니다. 되돌릴 때는 revert로 새 커밋을 더합니다.</details>
+  </div>
+  <div class="tip"><b>🧩 3장 미니 과제</b>연습 저장소에서 (1) main에 커밋 둘을 만들고 둘째를 <code>release</code> 브랜치에 <code>cherry-pick -x</code>로 가져가 <code>git cherry -v</code>로 확인하기, (2) 기능 브랜치의 첫 커밋에 <code>--fixup</code>을 만들고 <code>--autosquash</code>로 정리한 뒤 <code>git range-diff</code>로 “내용은 합쳐지고 ID만 달라졌나” 확인하기, (3) 파일 두 개를 한 번에 바꾼 커밋을 <code>edit</code>로 둘로 쪼개기.</div>
+
+    <label class="done-check"><input type="checkbox" data-done="reshape"> 3장 완료</label>
+  </section>
+
+  <section class="part" id="parking" data-part="parking">
+    <h2>4. stash와 임시 작업</h2>
+    <p class="lead">기초 과정의 stash는 “하나 넣고 하나 꺼내는” 모양이었습니다. 실제 작업에서는 급한 일이 연달아 오고, 새 파일이 섞여 있고, 꺼낼 때 충돌이 납니다. 이 장은 stash를 여러 개 다루는 법, 새 파일과 무시된 파일의 처리, 꺼내다 충돌했을 때의 대처를 익힌 뒤, 마지막에 <b>stash 말고 WIP 커밋이나 worktree가 더 나은 때</b>를 고르는 기준을 정리합니다.</p>
+
+  <h3 id="pk-list"><span class="num">4-1</span>여러 개를 쌓고 골라 꺼내기</h3>
+  <p>일정 표를 고치다가 급한 일로 stash하고, 계획 문서를 고치다가 또 stash했다고 해 봅시다. stash는 <b>스택</b>처럼 쌓입니다. 가장 최근 것이 <code>stash@{0}</code>이고, 새로 넣으면 번호가 하나씩 밀립니다. 이름(<code>-m</code>)을 붙여 두지 않으면 나중에 무엇이 들어 있는지 알 수 없으니 습관으로 붙이세요.</p>
+<pre class="output">$ printf "월요일 19시\n수요일 19시\n" &gt; schedule.md
+$ git stash push -m "일정 표 초안"
+Saved working directory and index state On main: 일정 표 초안
+$ printf "1주차: Git 기초\n2주차: 브랜치\n" &gt; plan.md
+$ git stash push -m "계획 문서 정리"
+Saved working directory and index state On main: 계획 문서 정리
+$ git stash list
+stash@{0}: On main: 계획 문서 정리
+stash@{1}: On main: 일정 표 초안
+$ git status --short
+$ git stash show stash@{1}
+ schedule.md | 1 +
+ 1 file changed, 1 insertion(+)
+$ git stash show -p stash@{1}
+diff --git a/schedule.md b/schedule.md
+index fe5607b..af65596 100644
+--- a/schedule.md
++++ b/schedule.md
+@@ -1 +1,2 @@
+ 월요일 19시
++수요일 19시</pre>
+  <p><code>stash show</code>는 요약(변경된 파일), <code>-p</code>를 붙이면 실제 diff를 보여 줍니다. 꺼내기 전에 “이게 내가 찾던 것인가”를 확인하는 용도입니다. 번호를 지정하지 않으면 <code>stash@{0}</code>이 대상입니다. 이제 꺼내는 두 가지 방법의 차이를 봅니다. 기초 과정에서 pop과 apply를 비교했는데, 여러 개일 때는 <b>번호가 어떻게 바뀌는지</b>가 중요합니다.</p>
+<pre class="output">$ git stash apply stash@{1}
+On branch main
+Changes not staged for commit:
+  (use "git add &lt;file&gt;..." to update what will be committed)
+  (use "git restore &lt;file&gt;..." to discard changes in working directory)
+	modified:   schedule.md
+
+no changes added to commit (use "git add" and/or "git commit -a")
+$ git stash list
+stash@{0}: On main: 계획 문서 정리
+stash@{1}: On main: 일정 표 초안
+$ git restore schedule.md
+$ git stash pop
+On branch main
+Changes not staged for commit:
+  (use "git add &lt;file&gt;..." to update what will be committed)
+  (use "git restore &lt;file&gt;..." to discard changes in working directory)
+	modified:   plan.md
+
+no changes added to commit (use "git add" and/or "git commit -a")
+Dropped refs/stash@{0} (d3e260a4db63b0cb62cbb5ded11f577464862456)
+$ git stash list
+stash@{0}: On main: 일정 표 초안
+$ git status --short
+ M plan.md</pre>
+  <p><code>apply stash@{1}</code>은 일정 표 변경을 작업 폴더에 적용하고 stash는 <b>그대로 둡니다</b>(목록이 안 줄었습니다). 같은 변경을 여러 브랜치에 적용해 볼 때 씁니다. 그다음 <code>git stash pop</code>은 꺼낼 번호를 생략했으므로 <code>stash@{0}</code>(계획 문서)을 적용하고 <b>목록에서 지웁니다.</b> 남은 일정 표 stash가 <code>stash@{0}</code>으로 번호가 당겨졌습니다. 번호를 외워 두고 쓰지 말고, 꺼내기 전에 늘 <code>stash list</code>를 보세요.</p>
+  <p>실수로 <code>drop</code>이나 <code>pop</code>을 한 뒤에도 방법이 있습니다. 지울 때 메시지에 찍힌 40자리 해시가 stash의 <b>커밋 ID</b>입니다(1장의 객체 그대로입니다). 이 해시를 <code>apply</code>에 넘기면 되살아납니다.</p>
+<pre class="output">$ git stash drop
+Dropped refs/stash@{0} (00e5e4b31d3f0779aafd7baf83fefe280cccbb08)
+$ git stash list
+$ git stash apply 00e5e4b31d3f0779aafd7baf83fefe280cccbb08
+On branch main
+Changes not staged for commit:
+  (use "git add &lt;file&gt;..." to update what will be committed)
+  (use "git restore &lt;file&gt;..." to discard changes in working directory)
+	modified:   plan.md
+	modified:   schedule.md
+
+no changes added to commit (use "git add" and/or "git commit -a")
+$ git status --short
+ M plan.md
+ M schedule.md
+$ git restore .</pre>
+  <p>방금 지운 stash가 해시로 다시 적용되었습니다(앞서 pop한 계획 문서 변경과 합쳐 두 파일이 수정 상태입니다). 해시를 놓쳤다면 <code>git fsck --unreachable | grep commit</code>으로 후보를 찾을 수 있지만 기록이 길어 번거롭습니다. 지우기 전에 한 번 더 <code>stash show -p</code>로 보는 쪽이 쉽습니다. 2장의 “떠도는 객체는 한동안 남는다”가 여기서도 같은 원리입니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>명령</th><th>하는 일</th></tr>
+    <tr><td><code>git stash push -m "이름"</code></td><td>추적 중인 파일의 수정을 이름 붙여 보관</td></tr>
+    <tr><td><code>git stash list</code></td><td>목록 (최신이 <code>@{0}</code>)</td></tr>
+    <tr><td><code>git stash show -p stash@{n}</code></td><td>들어 있는 변경 diff로 보기</td></tr>
+    <tr><td><code>git stash apply stash@{n}</code></td><td>적용만 (목록에 남김)</td></tr>
+    <tr><td><code>git stash pop stash@{n}</code></td><td>적용하고 목록에서 지움</td></tr>
+    <tr><td><code>git stash drop stash@{n}</code></td><td>목록에서 지움 (메시지에 해시가 찍힘)</td></tr>
+  </table></div>
+
+  <h3 id="pk-untracked"><span class="num">4-2</span>새 파일과 무시된 파일은 따로 챙겨야 한다</h3>
+  <p>기초 과정에서 <code>-u</code>를 한 줄 소개했습니다. 왜 필요한지 상황으로 확인합니다. 새로 만든 <code>draft.md</code>(아직 add 안 함)만 있는 상태에서 stash를 해 봅니다.</p>
+<pre class="output">$ printf "초안\n" &gt; draft.md
+$ git status --short
+?? draft.md
+$ git stash push -m "초안"
+No local changes to save
+$ printf "# COM'S 스터디 노트\n수정 중\n" &gt; README.md
+$ git stash push -m "README만 들어간다"
+Saved working directory and index state On main: README만 들어간다
+$ git status --short
+?? draft.md
+$ git stash show --include-untracked --stat
+ README.md | 1 +
+ 1 file changed, 1 insertion(+)
+$ git stash pop -q</pre>
+  <p><code>No local changes to save</code>, 즉 Git은 새 파일을 “로컬 변경”으로 치지 않습니다. 그리고 두 번째 stash에는 <code>README.md</code>만 들어갔고 <code>draft.md</code>는 작업 폴더에 남았습니다. 브랜치를 옮겨도 새 파일이 따라다니거나 충돌의 원인이 됩니다. <b>새 파일까지 치우려면 <code>-u</code></b>(<code>--include-untracked</code>)를 씁니다.</p>
+<pre class="output">$ git stash push -u -m "README와 초안"
+Saved working directory and index state On main: README와 초안
+$ git status --short
+$ git stash show --include-untracked --stat
+ README.md | 1 +
+ draft.md  | 1 +
+ 2 files changed, 2 insertions(+)
+$ git stash pop -q
+$ git status --short
+ M README.md
+?? draft.md</pre>
+  <p>이번에는 두 파일이 함께 들어갔고 작업 폴더가 깨끗해졌습니다. <code>stash show</code>에도 <code>--include-untracked</code>를 줘야 새 파일이 목록에 보입니다. 한 단계 더 있습니다. <code>.gitignore</code>에 적힌 파일(<code>*.log</code> 같은 것)은 <code>-u</code>도 건드리지 않습니다.</p>
+<pre class="output">$ printf "오류 기록\n" &gt; debug.log
+$ git status --short --ignored
+ M README.md
+?? draft.md
+!! debug.log
+$ git stash push -u -m "README와 초안"
+Saved working directory and index state On main: README와 초안
+$ git status --short --ignored
+!! debug.log
+$ git stash pop -q
+$ git stash push -a -m "무시된 파일까지"
+Saved working directory and index state On main: 무시된 파일까지
+$ git status --short --ignored
+$ git stash pop -q
+$ git status --short --ignored
+ M README.md
+?? draft.md
+!! debug.log</pre>
+  <p><code>-u</code>를 한 뒤에도 <code>!!</code>로 표시된 <code>debug.log</code>는 그 자리에 있었고, <code>-a</code>(<code>--all</code>)를 해야 무시된 파일까지 들어갔습니다. 다만 <code>-a</code>는 빌드 결과나 <code>node_modules</code> 같은 큰 폴더까지 몽땅 담아 느려질 수 있으니, 정말 필요할 때만 쓰세요. 일부만 담고 싶을 때는 경로를 지정합니다.</p>
+<pre class="output">$ printf "월요일 19시\n수요일 19시\n" &gt; schedule.md
+$ git status --short
+ M README.md
+ M schedule.md
+?? draft.md
+$ git stash push -m "일정만" -- schedule.md
+Saved working directory and index state On main: 일정만
+$ git status --short
+ M README.md
+?? draft.md
+$ git stash list
+stash@{0}: On main: 일정만
+$ git stash drop -q</pre>
+  <p><code>-- schedule.md</code>처럼 <code>--</code> 뒤에 경로를 적으면 그 파일만 stash하고 나머지 수정(<code>README.md</code>)과 새 파일은 그대로 남습니다. 방금 만든 stash는 정리를 위해 지웠습니다.</p>
+  <div class="note"><b>정리</b>stash 기본은 “추적 중인 파일의 수정”, <code>-u</code>는 “새 파일까지”, <code>-a</code>는 “무시된 파일까지”, <code>-- 경로</code>는 “그 파일만”입니다. 무엇이 들어갔는지는 stash 직후 <code>git status --short --ignored</code>로 확인합니다.</div>
+
+  <h3 id="pk-conflict"><span class="num">4-3</span>꺼내다 충돌했을 때와 stash branch</h3>
+  <p>stash를 하고 시간이 지나는 사이 같은 줄이 바뀌면, 꺼낼 때 충돌합니다. 새 연습 저장소에서 일정을 “월요일 19시 (온라인)”으로 고치다 stash하고, 그 사이 main에서 “월요일 20시”로 커밋한 상황입니다.</p>
+<pre class="output">$ printf "월요일 19시 (온라인)\n" &gt; schedule.md
+$ git stash push -m "온라인 표기"
+Saved working directory and index state On main: 온라인 표기
+$ printf "월요일 20시\n" &gt; schedule.md &amp;&amp; git commit -q -am "모임 시간을 20시로 바꾼다"
+$ git stash pop
+Auto-merging schedule.md
+CONFLICT (content): Merge conflict in schedule.md
+On branch main
+Unmerged paths:
+  (use "git restore --staged &lt;file&gt;..." to unstage)
+  (use "git add &lt;file&gt;..." to mark resolution)
+	both modified:   schedule.md
+
+no changes added to commit (use "git add" and/or "git commit -a")
+The stash entry is kept in case you need it again.
+$ git stash list
+stash@{0}: On main: 온라인 표기
+$ cat schedule.md
+&lt;&lt;&lt;&lt;&lt;&lt;&lt; Updated upstream
+월요일 20시
+=======
+월요일 19시 (온라인)
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; Stashed changes</pre>
+  <p>중요한 점은 마지막 문장입니다. <code>The stash entry is kept in case you need it again.</code> 충돌이 나면 pop은 <b>stash를 지우지 않습니다.</b> 실제로 <code>stash list</code>에 남아 있습니다. 충돌 표시를 읽는 법은 기초 과정 5장과 같습니다. 윗부분(<code>Updated upstream</code>)이 지금 브랜치의 내용, 아랫부분(<code>Stashed changes</code>)이 stash의 내용입니다. 의도대로 합친 뒤 마무리합니다.</p>
+<pre class="output">$ printf "월요일 20시 (온라인)\n" &gt; schedule.md
+$ git add schedule.md &amp;&amp; git reset -q
+$ git status --short
+ M schedule.md
+$ git stash drop
+Dropped refs/stash@{0} (9356ec1ffbb10c2c0ed25dc802137d1d3f567a12)
+$ git stash list
+$ git restore schedule.md</pre>
+  <p><code>git add</code>는 “충돌을 해결했다”는 표시이고, 바로 이어 <code>git reset</code>으로 스테이징을 풀어 일반 수정 상태(<code> M</code>)로 되돌렸습니다. 그리고 <b>내용이 안전하게 합쳐진 것을 확인한 뒤에야</b> <code>git stash drop</code>으로 stash를 지웠습니다. 순서를 바꾸면 안 됩니다. 충돌이 남은 채 drop하면 원본이 사라집니다.</p>
+  <p>이후 브랜치 변경과의 충돌을 피하는 방법도 있습니다. 깨끗한 작업 폴더에서 <code>git stash branch 이름</code>을 실행하면 <b>stash를 만든 그 커밋에서 새 브랜치를 만들고</b> 거기에 stash를 적용한 뒤 목록에서 지웁니다.</p>
+<pre class="output">$ printf "월요일 20시 (온라인)\n" &gt; schedule.md
+$ git stash push -m "온라인 표기 다시"
+Saved working directory and index state On main: 온라인 표기 다시
+$ printf "월요일 21시\n" &gt; schedule.md &amp;&amp; git commit -q -am "모임 시간을 21시로 바꾼다"
+$ git stash branch wip/online
+On branch wip/online
+Changes not staged for commit:
+  (use "git add &lt;file&gt;..." to update what will be committed)
+  (use "git restore &lt;file&gt;..." to discard changes in working directory)
+	modified:   schedule.md
+
+no changes added to commit (use "git add" and/or "git commit -a")
+Dropped refs/stash@{0} (85962597343902dd9a28008f917c526885200910)
+Switched to a new branch 'wip/online'
+$ git log --oneline --graph --all --decorate
+* 9d252e7 (main) 모임 시간을 21시로 바꾼다
+* caf5b07 (HEAD -&gt; wip/online) 모임 시간을 20시로 바꾼다
+* bfd29ea 노트 파일을 만든다
+$ git stash list</pre>
+  <p><code>wip/online</code>은 stash를 만들 때의 커밋(20시 커밋)에서 시작했고, main은 그 사이 21시 커밋으로 앞서 있습니다. 두 줄이 갈라져 있을 뿐 아무것도 깨지지 않았습니다. 이제 이 브랜치에서 커밋하고, 나중에 main과 합치면서 충돌을 <b>커밋 단위로 천천히</b> 풀면 됩니다. 시간이 오래 지난 stash를 안전하게 꺼내는 가장 쉬운 방법입니다.</p>
+  <div class="warn"><b>stash를 오래 쌓아 두지 마세요</b>stash는 브랜치에 붙어 있지 않고 이름도 없는 목록입니다. 몇 주 뒤에는 무엇이었는지 기억나지 않고, 그 사이 코드가 바뀌어 충돌이 납니다. <code>git stash list</code>가 두세 개를 넘으면 <code>stash branch</code>로 브랜치로 승격시키거나 지우세요.</div>
+
+  <h3 id="pk-choose"><span class="num">4-4</span>stash, WIP 커밋, worktree 중 고르기</h3>
+  <p>임시로 치워 두는 방법은 세 가지이고, 기준은 <b>얼마나 오래, 어디서 이어 가는가</b>입니다.</p>
+<figure class="figure">
+    <svg viewBox="0 0 460 214" width="460" role="img" aria-label="하던 일을 잠깐 멈춰야 할 때 세 가지 방법이 있다. stash는 몇 분에서 몇 시간 안에 돌아올 때, WIP 커밋은 하루 이상 두거나 다른 컴퓨터에서 이어야 할 때, worktree는 두 작업을 동시에 열어 두어야 할 때 쓴다.">
+      <defs><marker id="git-intermediate-6-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="82" width="130" height="34" rx="8"/><rect x="165" y="82" width="130" height="34" rx="8"/><rect x="320" y="82" width="130" height="34" rx="8"/><line x1="230" y1="42" x2="75" y2="82" marker-end="url(#git-intermediate-6-arrow)"/><line x1="230" y1="42" x2="230" y2="82" marker-end="url(#git-intermediate-6-arrow)"/><line x1="230" y1="42" x2="385" y2="82" marker-end="url(#git-intermediate-6-arrow)"/></g>
+      <g style="color:var(--accent)" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.5"><rect x="100" y="8" width="260" height="34" rx="8"/></g>
+      <g fill="currentColor" stroke="none"><text x="230" y="29.9" font-size="14" text-anchor="middle">하던 일을 잠깐 멈춰야 한다</text><text x="75" y="103.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">stash</text><text x="75" y="142" font-size="13" text-anchor="middle">몇 분에서 몇 시간</text><text x="75" y="164" font-size="13" text-anchor="middle">이 컴퓨터에서</text><text x="75" y="186" font-size="13" text-anchor="middle">금방 돌아옴</text><text x="230" y="103.9" font-size="14" text-anchor="middle">WIP 커밋</text><text x="230" y="142" font-size="13" text-anchor="middle">하루 이상</text><text x="230" y="164" font-size="13" text-anchor="middle">다른 컴퓨터에서도</text><text x="230" y="186" font-size="13" text-anchor="middle">push해서 이어 감</text><text x="385" y="103.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">worktree</text><text x="385" y="142" font-size="13" text-anchor="middle">두 작업을</text><text x="385" y="164" font-size="13" text-anchor="middle">동시에 열어 둠</text><text x="385" y="186" font-size="13" text-anchor="middle">폴더가 하나 더</text></g>
+    </svg>
+    <figcaption>얼마나 오래, 어디서 이어 갈지로 고른다. 셋 다 작업을 버리지 않는 방법이다.</figcaption>
+  </figure>
+  <p>두 번째 방법인 <b>WIP 커밋</b>은 “작업 중”임을 제목에 적은 임시 커밋입니다. 브랜치에 남고 push할 수 있으니 다른 컴퓨터에서도 이어 갈 수 있습니다(기초 과정 11장의 WIP 브랜치). 문제는 이 커밋을 <b>그대로 병합하면 안 된다</b>는 점입니다. 돌아와서 풀어 정리합니다.</p>
+<pre class="output">$ git commit -qam "WIP: 온라인 표기"
+$ git switch -q main
+$ git log --oneline -3 wip/online
+a03c357 WIP: 온라인 표기
+caf5b07 모임 시간을 20시로 바꾼다
+bfd29ea 노트 파일을 만든다
+$ git switch -q wip/online
+$ git reset HEAD^
+Unstaged changes after reset:
+M	schedule.md
+$ git status --short
+ M schedule.md
+$ git log --oneline -2
+caf5b07 모임 시간을 20시로 바꾼다
+bfd29ea 노트 파일을 만든다</pre>
+  <p><code>git reset HEAD^</code>(혼합 reset)는 WIP 커밋을 풀어 변경을 수정 상태로 돌려놓았고, 로그에서 WIP 커밋이 사라졌습니다. 풀지 않고 이어서 작업한 경우는 3장의 <code>fixup</code>으로 정리하면 됩니다. 제목을 <code>WIP:</code>로 시작하는 규칙을 팀이 정해 두면 병합 전에 <code>git log --grep="^WIP"</code>로 남은 것이 없는지 확인할 수 있습니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>상황</th><th>고를 것</th><th>이유</th></tr>
+    <tr><td>점심 먹고 돌아와 이어 갈 작업</td><td>stash</td><td>가장 가볍고 흔적이 안 남음</td></tr>
+    <tr><td>퇴근 전, 집에서 이어 갈 작업</td><td>WIP 커밋 + push</td><td>stash는 이 컴퓨터에만 있음</td></tr>
+    <tr><td>급한 수정을 하는 동안 지금 작업(빌드 중간 산출물 포함)을 그대로 두어야 함</td><td>worktree</td><td>폴더가 따로라 파일이 안 섞임 (기초 11-3)</td></tr>
+    <tr><td>며칠 이상 두는 작업</td><td>브랜치 (WIP 커밋)</td><td>이름과 날짜가 남아 잊지 않음</td></tr>
+    <tr><td>실험해 보다 버릴 수도 있는 작업</td><td>브랜치 + <code>backup/</code> 이름표</td><td>버려도 reflog와 이름표로 복구 가능</td></tr>
+  </table></div>
+
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. stash를 두 번 한 뒤 <code>git stash pop</code>을 번호 없이 치면 어느 것이 꺼내지나요?</summary><span class="ans">가장 나중에 넣은 것(<code>stash@{0}</code>)</span> — 꺼내면 나머지 번호가 하나씩 당겨집니다.</details>
+    <details><summary>Q2. 새로 만든 파일 하나만 있을 때 <code>git stash</code>를 하면?</summary><span class="ans"><code>No local changes to save</code></span> — 추적하지 않는 새 파일은 <code>-u</code>를 줘야 들어갑니다.</details>
+    <details><summary>Q3. <code>git stash pop</code>이 충돌을 냈습니다. stash는 목록에 남아 있나요?</summary><span class="ans">남아 있습니다</span> — 충돌이 나면 안전을 위해 지우지 않습니다. 해결과 확인이 끝난 뒤 <code>git stash drop</code>으로 직접 지웁니다.</details>
+    <details><summary>Q4. 두 주 전에 만든 stash를 이후 브랜치 변경과 충돌 없이 꺼내고 싶습니다.</summary><span class="ans"><code>git stash branch 새이름 stash@{n}</code></span> — 깨끗한 작업 폴더에서 stash를 만든 커밋으로 브랜치를 만들어 적용합니다.</details>
+  </div>
+  <div class="tip"><b>🧩 4장 미니 과제</b>연습 저장소에서 (1) 파일 둘을 고친 뒤 파일 하나씩 이름을 붙여 stash 두 개 만들고, 목록과 <code>show -p</code>로 내용을 확인한 뒤 오래된 것부터 <code>apply</code>로 꺼내기, (2) 새 파일과 <code>.gitignore</code>된 파일이 있는 상태에서 <code>-u</code>와 <code>-a</code>의 차이를 <code>status --ignored</code>로 확인하기, (3) 같은 줄을 main에서 바꿔 충돌을 일부러 만들고 <code>stash branch</code>로 피해 보기.</div>
+
+    <label class="done-check"><input type="checkbox" data-done="parking"> 4장 완료</label>
+  </section>
+
+  <section class="part" id="remotes" data-part="remotes">
+    <h2>5. 원격 깊이 보기</h2>
+    <p class="lead">기초 과정에서 <code>origin</code>, <code>fetch</code>, <code>pull</code>, <code>push</code>를 썼습니다. 그런데 “내 컴퓨터가 원격 상태를 어떻게 알고 있는가”는 아직 설명하지 않았습니다. <code>origin/main</code>의 정체, <code>-u</code>가 하는 일, 원격에서 지워진 브랜치가 내 목록에 남는 이유, 포크 저장소에서 원본을 따라가는 법, push가 거부되는 두 가지 이유를 차례로 봅니다. 이 장의 모든 원격은 <b>같은 컴퓨터의 폴더</b>입니다. GitHub 주소 대신 폴더 경로를 쓸 뿐, 명령과 결과는 똑같습니다.</p>
+
+  <h3 id="rm-track"><span class="num">5-1</span>origin/main은 “마지막으로 본 원격”의 기록</h3>
+  <p>원격 저장소 역할을 할 빈 저장소를 <code>--bare</code>로 만듭니다. bare 저장소는 작업 폴더가 없고 <code>.git</code> 내용만 있는 저장소로, GitHub 같은 서버가 쓰는 모양입니다. 거기에서 내가 clone하고, 팀원(<code>friend-notes</code>)도 clone합니다.</p>
+<pre class="output">$ git init --bare coms-remote.git
+Initialized empty Git repository in ~/coms-remote.git/
+$ git clone coms-remote.git coms-notes2
+Cloning into 'coms-notes2'...
+warning: You appear to have cloned an empty repository.
+done.
+$ cd coms-notes2
+$ printf "# COM'S 스터디 노트\n" &gt; README.md &amp;&amp; git add README.md &amp;&amp; git commit -q -m "README를 추가한다"
+$ printf "월요일 19시\n" &gt; schedule.md &amp;&amp; git add schedule.md &amp;&amp; git commit -q -m "모임 시간을 적는다"
+$ git push -u origin main
+branch 'main' set up to track 'origin/main'.
+To ~/coms-remote.git
+ * [new branch]      main -&gt; main
+$ cd ..
+$ git clone coms-remote.git friend-notes
+Cloning into 'friend-notes'...
+done.
+$ cd coms-notes2</pre>
+  <p>clone 명령은 현재 폴더를 바꾸지 않아 <code>cd</code>로 실습할 저장소를 선택합니다.</p>
+  <p>이제 내 저장소에서 브랜치와 원격 관련 정보를 봅니다.</p>
+<pre class="output">$ git branch -vv
+* main 3c0f3cc [origin/main] 모임 시간을 적는다
+$ git branch -a
+* main
+  remotes/origin/main
+$ cat .git/refs/remotes/origin/main
+3c0f3cc719c5e4b66216308acf85d9a78206cbf1
+$ git ls-remote origin
+3c0f3cc719c5e4b66216308acf85d9a78206cbf1	HEAD
+3c0f3cc719c5e4b66216308acf85d9a78206cbf1	refs/heads/main
+$ git remote show origin
+* remote origin
+  Fetch URL: ~/coms-remote.git
+  Push  URL: ~/coms-remote.git
+  HEAD branch: main
+  Remote branch:
+    main tracked
+  Local branch configured for 'git pull':
+    main merges with remote main
+  Local ref configured for 'git push':
+    main pushes to main (up to date)</pre>
+  <p>눈여겨볼 것이 네 가지입니다.</p>
+  <ol>
+    <li><code>git branch -vv</code>의 <code>[origin/main]</code>은 내 <code>main</code>이 <code>origin/main</code>을 따라간다는 표시입니다.</li>
+    <li><code>remotes/origin/main</code>은 <b>원격 추적 브랜치</b>(remote-tracking branch)입니다. 내 저장소 안에 있는 이름표이고, 파일(<code>.git/refs/remotes/origin/main</code>)로 존재하며 1장의 브랜치 파일과 똑같이 커밋 해시 한 줄입니다.</li>
+    <li>일반적인 사용에서는 <code>fetch</code>, <code>pull</code>, <code>push</code>가 이 이름표를 갱신합니다. 로컬 참조이지만 직접 수정하지 않습니다.</li>
+    <li><code>git ls-remote</code>는 이름표를 읽는 것이 아니라 <b>원격에 지금 직접 물어봅니다.</b> 값이 같지만, 다르게 나올 수도 있습니다.</li>
+  </ol>
+<figure class="figure">
+    <svg viewBox="0 0 460 214" width="460" role="img" aria-label="내 저장소에는 main과 원격 추적 브랜치 origin/main이 있고, 원격 저장소 origin에는 main이 있다. push는 내 main의 커밋을 원격 main으로 보내고, fetch는 원격 main의 위치를 내 origin/main에 기록한다.">
+      <defs><marker id="git-intermediate-7-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="28.0" y="150" width="101.8" height="24" rx="12.0"/><line x1="90" y1="86" x2="296" y2="118" marker-end="url(#git-intermediate-7-arrow)"/><line x1="296" y1="134" x2="130" y2="158" marker-end="url(#git-intermediate-7-arrow)"/><rect x="10" y="28" width="190" height="170" rx="8" stroke-dasharray="4 3"/><rect x="260" y="28" width="190" height="170" rx="8" stroke-dasharray="4 3"/></g>
+      <g style="color:var(--accent)" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.5"><rect x="28.0" y="74" width="47.2" height="24" rx="12.0"/><rect x="300.0" y="112" width="47.2" height="24" rx="12.0"/></g>
+      <g fill="currentColor" stroke="none"><text x="20" y="50" font-size="13">내 저장소</text><text x="270" y="50" font-size="13">원격 저장소</text><text x="51.6" y="90.5" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">main</text><text x="78.9" y="166.6" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">origin/main</text><text x="323.6" y="128.6" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">main</text><text x="176" y="90" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">push</text><text x="214" y="168" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">fetch</text></g>
+    </svg>
+    <figcaption>origin/main은 마지막으로 fetch했을 때 원격 main이 있던 위치를 적어 둔 이름표다. push와 fetch가 오가는 길이다.</figcaption>
+  </figure>
+  <p>그래서 <code>git status</code>가 “origin/main과 같습니다(up to date)”라고 해도 그것은 <b>마지막으로 fetch했을 때 기준</b>입니다. 팀원이 push한 뒤에 확인해 봅니다.</p>
+<pre class="output"># --- 팀원의 컴퓨터 ---
+$ cd ../friend-notes
+$ printf "장소는 204호\n" &gt;&gt; schedule.md &amp;&amp; git commit -q -am "모임 장소를 적는다" &amp;&amp; git push -q
+# --- 내 컴퓨터 ---
+$ cd ../coms-notes2
+$ git status -sb
+## main...origin/main
+$ git fetch
+From ~/coms-remote
+   3c0f3cc..aa947bc  main       -&gt; origin/main
+$ git status -sb
+## main...origin/main [behind 1]
+$ git branch -vv
+* main 3c0f3cc [origin/main: behind 1] 모임 시간을 적는다
+$ git log --oneline main..origin/main
+aa947bc 모임 장소를 적는다
+$ git merge --ff-only origin/main
+Updating 3c0f3cc..aa947bc
+Fast-forward
+ schedule.md | 1 +
+ 1 file changed, 1 insertion(+)</pre>
+  <p>팀원이 push한 직후에도 내 <code>status</code>는 여전히 “같다”고 합니다. 내가 아직 보지 못했기 때문입니다. <code>git fetch</code> 뒤에야 <code>[behind 1]</code>이 보입니다. <code>git log main..origin/main</code>은 “원격에는 있고 내 main에는 없는 커밋”을 보여 줍니다. 마지막의 <code>merge --ff-only</code>는 병합 커밋을 만들지 않고 <b>앞으로 감기만 가능할 때만</b> 합칩니다. 안전하게 따라가는 방법입니다.</p>
+
+  <h3 id="rm-refspec"><span class="num">5-2</span>refspec: 원격 이름과 로컬 이름의 대응표</h3>
+  <p>fetch는 원격의 <code>refs/heads/main</code>을 내 <code>refs/remotes/origin/main</code>에 기록합니다. 이 대응 규칙이 저장소 설정에 한 줄로 적혀 있습니다.</p>
+<pre class="output">$ git config --get-all remote.origin.fetch
++refs/heads/*:refs/remotes/origin/*
+$ cat .git/config
+[core]
+	repositoryformatversion = 0
+	filemode = true
+	bare = false
+	logallrefupdates = true
+	ignorecase = true
+	precomposeunicode = true
+[remote "origin"]
+	url = ~/coms-remote.git
+	fetch = +refs/heads/*:refs/remotes/origin/*
+[branch "main"]
+	remote = origin
+	merge = refs/heads/main</pre>
+  <p><code>fetch = +refs/heads/*:refs/remotes/origin/*</code>를 읽는 법입니다. 이런 모양을 <b>refspec</b>이라고 하고, <code>[+]원본:목적지</code> 구조입니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>부분</th><th>뜻</th></tr>
+    <tr><td><code>refs/heads/*</code></td><td>원격의 모든 브랜치 (<code>*</code>는 이름 아무거나)</td></tr>
+    <tr><td><code>refs/remotes/origin/*</code></td><td>내 저장소의 원격 추적 브랜치 자리</td></tr>
+    <tr><td>맨 앞 <code>+</code></td><td>원격이 기록을 다시 써서 앞으로 감기가 아니더라도 <b>강제로 따라감</b>. 팀원이 force push해도 내 <code>origin/…</code>이 따라가는 이유 (8장)</td></tr>
+  </table></div>
+  <p>push에서도 같은 모양을 직접 쓸 수 있습니다. <code>git push origin 내이름:원격이름</code>은 “내 이 브랜치를 원격의 저 이름으로 올려라”입니다. 이름을 다르게 올려 보고 지워 봅니다.</p>
+<pre class="output">$ git push origin main:release/2026
+To ~/coms-remote.git
+ * [new branch]      main -&gt; release/2026
+$ git ls-remote --heads origin
+aa947bced3520c69fec3c6a3848de2cf8aabe290	refs/heads/main
+aa947bced3520c69fec3c6a3848de2cf8aabe290	refs/heads/release/2026
+$ git push origin --delete release/2026
+To ~/coms-remote.git
+ - [deleted]         release/2026
+$ git ls-remote --heads origin
+aa947bced3520c69fec3c6a3848de2cf8aabe290	refs/heads/main</pre>
+  <p>내 <code>main</code>이 원격에 <code>release/2026</code>이라는 새 브랜치로 올라갔다가, <code>--delete</code>로 사라졌습니다. 쓰임새는 아래 표 정도로 충분합니다. 평소에는 <code>git push</code>만 쳐도 되고, 이름이 다르거나 원격 브랜치를 지울 때 이 모양이 필요합니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>명령</th><th>뜻</th></tr>
+    <tr><td><code>git push origin main</code></td><td>내 main을 원격 main으로 (이름이 같을 때)</td></tr>
+    <tr><td><code>git push origin HEAD</code></td><td>지금 브랜치를 같은 이름으로 (원격에 없으면 만듦)</td></tr>
+    <tr><td><code>git push origin 내이름:다른이름</code></td><td>이름을 바꿔서 올림</td></tr>
+    <tr><td><code>git push origin --delete 이름</code></td><td>원격 브랜치를 지움 (<code>git push origin :이름</code>도 같은 뜻)</td></tr>
+  </table></div>
+
+  <h3 id="rm-upstream"><span class="num">5-3</span>upstream, pull --rebase, 갈라진 브랜치</h3>
+  <p>내 <code>main</code>은 <code>origin/main</code>을 따라가도록 설정되어 있었습니다(<code>-u</code>로 올릴 때 설정). 이 짝을 <b>upstream</b>(추적 브랜치)이라고 합니다. 새 브랜치를 만들고 <code>-u</code> 없이 push하면 어떻게 될까요?</p>
+<pre class="output">$ git switch -c feat/poster
+Switched to a new branch 'feat/poster'
+$ printf "행사 포스터 초안\n" &gt; poster.md &amp;&amp; git add poster.md &amp;&amp; git commit -q -m "포스터 초안을 쓴다"
+$ git push
+fatal: The current branch feat/poster has no upstream branch.
+To push the current branch and set the remote as upstream, use
+
+    git push --set-upstream origin feat/poster
+
+To have this happen automatically for branches without a tracking
+upstream, see 'push.autoSetupRemote' in 'git help config'.
+$ echo $?
+128
+$ git push -u origin feat/poster
+branch 'feat/poster' set up to track 'origin/feat/poster'.
+To ~/coms-remote.git
+ * [new branch]      feat/poster -&gt; feat/poster
+$ git branch -vv
+* feat/poster fc12d6f [origin/feat/poster] 포스터 초안을 쓴다
+  main        aa947bc [origin/main] 모임 장소를 적는다</pre>
+  <p>Git이 거부하고 정확한 명령을 알려 줍니다. <code>-u</code>(= <code>--set-upstream</code>)는 push와 함께 “이 브랜치의 upstream은 <code>origin/feat/poster</code>”라는 설정을 <code>.git/config</code>에 적습니다. 이 설정이 있어야 <b>인자 없는 <code>git push</code>/<code>git pull</code>이 동작하고</b>, <code>git status</code>의 ahead/behind와 3장의 <code>@{u}</code>가 의미를 갖습니다. 브랜치를 만들 때마다 <code>-u</code>를 치기 싫다면 설정이 있습니다(연습 저장소에만 적용).</p>
+<pre class="output">$ git config push.autoSetupRemote true
+$ git switch -c feat/quiz
+Switched to a new branch 'feat/quiz'
+$ printf "Q1\n" &gt; quiz.md &amp;&amp; git add quiz.md &amp;&amp; git commit -q -m "퀴즈를 추가한다"
+$ git push
+branch 'feat/quiz' set up to track 'origin/feat/quiz'.
+To ~/coms-remote.git
+ * [new branch]      feat/quiz -&gt; feat/quiz
+$ git config --get-regexp "^branch\.feat/quiz"
+branch.feat/quiz.remote origin
+branch.feat/quiz.merge refs/heads/feat/quiz
+$ git switch -q main</pre>
+  <p><code>push.autoSetupRemote</code>를 켜자 첫 <code>git push</code>에서 upstream까지 자동으로 설정되었습니다(Git 2.37 이상). 마지막 두 줄은 그 설정이 <code>.git/config</code>의 <code>branch.&lt;이름&gt;.remote/.merge</code>에 적히는 것을 보여 줍니다.</p>
+  <p>이제 pull의 어려운 장면입니다. 팀원이 main에 커밋을 push했고, 나도 같은 main에서 로컬 커밋을 하나 만들었습니다. 두 줄이 <b>갈라졌습니다(diverged)</b>.</p>
+<pre class="output"># --- 팀원의 컴퓨터 ---
+$ cd ../friend-notes
+$ printf "간식은 각자\n" &gt;&gt; schedule.md &amp;&amp; git commit -q -am "간식 안내를 적는다" &amp;&amp; git push -q
+# --- 내 컴퓨터 ---
+$ cd ../coms-notes2
+$ printf "# COM'S 스터디 노트\n- 스터디 소개\n" &gt; README.md &amp;&amp; git commit -q -am "스터디 소개를 적는다"
+$ git fetch
+From ~/coms-remote
+   aa947bc..7e2a7f4  main       -&gt; origin/main
+$ git status -sb
+## main...origin/main [ahead 1, behind 1]
+$ git log --oneline --graph --decorate main origin/main
+* b7e9a38 (HEAD -&gt; main) 스터디 소개를 적는다
+| * 7e2a7f4 (origin/main, origin/HEAD) 간식 안내를 적는다
+|/
+* aa947bc 모임 장소를 적는다
+* 3c0f3cc 모임 시간을 적는다
+* f28f37e README를 추가한다</pre>
+  <p><code>[ahead 1, behind 1]</code>은 “내가 원격보다 1개 앞서고 1개 뒤처졌다”입니다. 이 상태에서 <code>git pull</code>은 어떻게 할까요?</p>
+<pre class="output">$ git pull
+hint: You have divergent branches and need to specify how to reconcile them.
+hint: You can do so by running one of the following commands sometime before
+hint: your next pull:
+hint:
+hint:   git config pull.rebase false  # merge
+hint:   git config pull.rebase true   # rebase
+hint:   git config pull.ff only       # fast-forward only
+hint:
+hint: You can replace "git config" with "git config --global" to set a default
+hint: preference for all repositories. You can also pass --rebase, --no-rebase,
+hint: or --ff-only on the command line to override the configured default per
+hint: invocation.
+fatal: Need to specify how to reconcile divergent branches.
+$ echo $?
+128
+$ git pull --ff-only
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint:
+hint: 	git merge --no-ff
+hint:
+hint: or:
+hint:
+hint: 	git rebase
+hint:
+hint: Disable this message with "git config set advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+$ echo $?
+128
+$ git pull --rebase
+Rebasing (1/1)
+Successfully rebased and updated refs/heads/main.
+$ git log --oneline --graph --decorate -4
+* dc8c329 (HEAD -&gt; main) 스터디 소개를 적는다
+* 7e2a7f4 (origin/main, origin/HEAD) 간식 안내를 적는다
+* aa947bc 모임 장소를 적는다
+* 3c0f3cc 모임 시간을 적는다
+$ git status -sb
+## main...origin/main [ahead 1]</pre>
+  <p>기초 과정의 <code>pull</code>은 “fetch + merge”라고 했습니다. 하지만 갈라진 경우에는 <b>병합할지(merge) 내 커밋을 위로 옮길지(rebase)</b> 정해야 하고, 최근 Git은 정하지 않으면 멈춥니다. 힌트가 보여 주는 세 가지 설정이 선택지입니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>방식</th><th>결과</th><th>쓰는 곳</th></tr>
+    <tr><td><code>git pull --rebase</code> (<code>pull.rebase true</code>)</td><td>현재 upstream에 없는 로컬 커밋을 원격 커밋 위에 새 ID로 다시 쌓음. 기록이 한 줄</td><td>내 기능 브랜치. 옮길 커밋을 다른 곳에 이미 공유했는지 먼저 확인</td></tr>
+    <tr><td><code>git pull --no-rebase</code> (<code>pull.rebase false</code>)</td><td>병합 커밋이 생김. 기록이 갈라졌다 합쳐짐</td><td>기록을 있는 그대로 남기고 싶을 때</td></tr>
+    <tr><td><code>git pull --ff-only</code> (<code>pull.ff only</code>)</td><td>앞으로 감기만 허용. 갈라졌으면 실패</td><td><b>main처럼 내가 직접 커밋하지 않는 브랜치</b>. 의도치 않은 병합 커밋 방지</td></tr>
+  </table></div>
+<figure class="figure">
+    <svg viewBox="0 0 460 262" width="460" role="img" aria-label="갈라진 상태에서는 공통 조상 aa947bc 위에 원격의 커밋 7e2a7f4와 내 커밋 b7e9a38가 따로 있다. git pull --rebase 뒤에는 내 커밋이 새 ID dc8c329로 원격 커밋 7e2a7f4 바로 위에 다시 쌓여 한 줄이 된다.">
+      <defs><marker id="git-intermediate-8-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="70" width="80" height="30" rx="8"/><rect x="130" y="36" width="80" height="30" rx="8"/><rect x="230.0" y="39" width="101.8" height="24" rx="12.0"/><rect x="230.0" y="107" width="47.2" height="24" rx="12.0"/><rect x="10" y="190" width="80" height="30" rx="8"/><rect x="110" y="190" width="80" height="30" rx="8"/><rect x="310.0" y="193" width="47.2" height="24" rx="12.0"/><rect x="99.1" y="228" width="101.8" height="24" rx="12.0"/><line x1="90" y1="85" x2="130" y2="51"/><line x1="90" y1="85" x2="130" y2="119"/><line x1="90" y1="205" x2="110" y2="205"/><line x1="190" y1="205" x2="210" y2="205"/></g>
+      <g style="color:var(--accent)" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.5"><rect x="130" y="104" width="80" height="30" rx="8"/><rect x="210" y="190" width="80" height="30" rx="8"/></g>
+      <g fill="currentColor" stroke="none"><text x="8" y="18" font-size="13" opacity="0.75">갈라진 상태 (ahead 1, behind 1)</text><text x="50" y="89.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">aa947bc</text><text x="170" y="55.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">7e2a7f4</text><text x="170" y="123.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">b7e9a38</text><text x="280.9" y="55.5" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">origin/main</text><text x="253.6" y="123.5" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">main</text><text x="8" y="168" font-size="13" opacity="0.75">pull --rebase 뒤</text><text x="50" y="209.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">aa947bc</text><text x="150" y="209.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">7e2a7f4</text><text x="250" y="209.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">dc8c329</text><text x="333.6" y="209.6" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">main</text><text x="150" y="244.6" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">origin/main</text></g>
+    </svg>
+    <figcaption>git pull --rebase는 내 커밋을 원격 커밋 위로 옮겨 한 줄로 만든다. 내 커밋의 ID는 바뀐다.</figcaption>
+  </figure>
+  <p>위에서 <code>--ff-only</code>는 갈라진 상태라 실패했고, <code>--rebase</code>는 내 커밋 하나를 원격 커밋 위로 옮겨(ID가 바뀜) 기록을 한 줄로 만들었습니다. 마지막 <code>[ahead 1]</code>은 이제 원격에 올릴 일만 남았다는 뜻입니다. 이 동아리에서 권하는 기본은 <b>main은 <code>--ff-only</code>, 내 기능 브랜치는 <code>--rebase</code></b>입니다.</p>
+
+  <h3 id="rm-prune"><span class="num">5-4</span>사라진 원격 브랜치 정리와 포크의 upstream</h3>
+  <p>PR을 병합한 뒤 GitHub의 “Delete branch”를 누르면 원격 브랜치가 지워집니다. 내 컴퓨터는 이 사실을 아직 모릅니다. 팀원이 <code>feat/poster</code>를 원격에서 지운 뒤를 봅니다.</p>
+<pre class="output"># --- 팀원의 컴퓨터 ---
+$ cd ../friend-notes
+$ git switch -q main &amp;&amp; git push origin --delete feat/poster
+To ~/coms-remote.git
+ - [deleted]         feat/poster
+# --- 내 컴퓨터 ---
+$ cd ../coms-notes2
+$ git branch -a
+* feat/poster
+  feat/quiz
+  main
+  remotes/origin/HEAD -&gt; origin/main
+  remotes/origin/feat/poster
+  remotes/origin/feat/quiz
+  remotes/origin/main
+$ git fetch
+$ git branch -a
+* feat/poster
+  feat/quiz
+  main
+  remotes/origin/HEAD -&gt; origin/main
+  remotes/origin/feat/poster
+  remotes/origin/feat/quiz
+  remotes/origin/main
+$ git fetch --prune
+From ~/coms-remote
+ - [deleted]         (none)     -&gt; origin/feat/poster
+$ git branch -a
+* feat/poster
+  feat/quiz
+  main
+  remotes/origin/HEAD -&gt; origin/main
+  remotes/origin/feat/quiz
+  remotes/origin/main
+$ git branch -vv
+* feat/poster c82a78d [origin/feat/poster: gone] 포스터 초안을 쓴다 (문구 정리)
+  feat/quiz   8f71670 [origin/feat/quiz] 퀴즈를 추가한다
+  main        a462577 [origin/main] 참가비 안내를 적는다</pre>
+  <p>그냥 <code>git fetch</code>로는 <code>origin/feat/poster</code>가 목록에서 사라지지 않았습니다. <code>git fetch --prune</code>을 해야 <code>[deleted]</code>로 정리됩니다. 그 결과 내 로컬 브랜치 <code>feat/poster</code>는 <code>[origin/feat/poster: gone]</code>이라고 표시됩니다. “짝이던 원격 브랜치가 없어졌다”는 뜻이므로 병합이 끝났는지 확인하고 <code>git branch -d</code>로 지우면 됩니다. 매번 <code>--prune</code>을 치기 싫다면 <code>git config fetch.prune true</code>(저장소별) 설정이 있습니다.</p>
+  <div class="warn"><b>gone이라고 곧바로 지우지 마세요</b><code>gone</code>은 “원격에서 사라졌다”일 뿐 “병합되었다”가 아닙니다. 위 예시의 로컬 브랜치에는 push하지 않은 amend 커밋이 있습니다. <code>-d</code>는 병합되지 않은 브랜치를 거부하니, 거부되면 정말 버려도 되는지 먼저 보세요.</div>
+  <p>다음은 <b>포크(fork)</b> 작업입니다. 오픈소스나 외부 저장소에는 쓰기 권한이 없어서, 원본을 내 계정으로 복사(fork)하고 거기에 push한 뒤 PR을 보냅니다. 이때 원격이 둘입니다. 관례로 <code>origin</code>은 내 fork, <code>upstream</code>은 원본을 가리킵니다. 여기서도 GitHub 대신 폴더 두 개(<code>club-upstream.git</code>, <code>my-fork.git</code>)로 연습합니다.</p>
+<figure class="figure">
+    <svg viewBox="0 0 460 232" width="460" role="img" aria-label="동아리 원본 저장소 upstream에서 내 계정으로 fork한 저장소 origin이 만들어지고, 내 컴퓨터로 clone한다. 원본의 새 변경은 git fetch upstream으로 내 컴퓨터에 받고, 내 변경은 git push origin으로 내 fork에 올린다.">
+      <defs><marker id="git-intermediate-9-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="20" width="150" height="44" rx="8"/><rect x="300" y="20" width="150" height="44" rx="8"/><line x1="160" y1="42" x2="300" y2="42" marker-end="url(#git-intermediate-9-arrow)"/><line x1="350" y1="64" x2="270" y2="170" marker-end="url(#git-intermediate-9-arrow)"/><line x1="190" y1="170" x2="85" y2="64" marker-end="url(#git-intermediate-9-arrow)"/><line x1="295" y1="170" x2="420" y2="64" stroke-dasharray="4 3" marker-end="url(#git-intermediate-9-arrow)"/></g>
+      <g style="color:var(--accent)" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.5"><rect x="155" y="170" width="150" height="44" rx="8"/></g>
+      <g fill="currentColor" stroke="none"><text x="85" y="40" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">upstream</text><text x="85" y="57" font-size="13" text-anchor="middle" opacity="0.75">동아리 원본</text><text x="375" y="40" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">origin</text><text x="375" y="57" font-size="13" text-anchor="middle" opacity="0.75">내 fork</text><text x="230" y="196.9" font-size="14" text-anchor="middle">내 컴퓨터</text><text x="207" y="34" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">fork</text><text x="264" y="112" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">clone</text><text x="10" y="120" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">fetch upstream</text><text x="348" y="156" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">push origin</text></g>
+    </svg>
+    <figcaption>fork 작업에는 원격이 둘이다. origin은 내 fork, upstream은 원본이다. 받는 곳과 올리는 곳이 다르다.</figcaption>
+  </figure>
+<pre class="output">$ cd ..
+$ git clone --bare club-upstream.git my-fork.git
+Cloning into bare repository 'my-fork.git'...
+done.
+$ git clone my-fork.git fork-notes
+Cloning into 'fork-notes'...
+done.
+$ cd fork-notes
+$ git remote add upstream ../club-upstream.git
+$ git remote -v
+origin	~/my-fork.git (fetch)
+origin	~/my-fork.git (push)
+upstream	../club-upstream.git (fetch)
+upstream	../club-upstream.git (push)
+$ git fetch upstream
+From ../club-upstream
+ * [new branch]      main       -&gt; upstream/main
+$ git log --oneline main..upstream/main
+1803d57 모임 시간을 적는다
+$ git merge --ff-only upstream/main
+Updating 306b7a7..1803d57
+Fast-forward
+ schedule.md | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 schedule.md
+$ git push origin main
+To ~/my-fork.git
+   306b7a7..1803d57  main -&gt; main
+$ git branch -vv
+* main 1803d57 [origin/main] 모임 시간을 적는다</pre>
+  <p>순서를 읽어 봅니다. (1) fork를 흉내 낸 <code>my-fork.git</code>을 만들고, (2) 거기서 clone하면 <code>origin</code>이 내 fork입니다. (3) 원본을 <code>upstream</code>이라는 이름으로 추가합니다. (4) 동아리 원본에 새 커밋이 생기면 <code>git fetch upstream</code>으로 받고, (5) <code>merge --ff-only upstream/main</code>으로 내 main을 최신으로 만든 뒤, (6) <code>git push origin main</code>으로 내 fork도 갱신합니다. 내 기능 브랜치는 <code>git rebase upstream/main</code>으로 최신 위에 올려 PR을 갱신합니다. 한 번 맞춰 두면 “내 fork가 원본보다 뒤처진다”는 흔한 문제가 사라집니다.</p>
+
+  <h3 id="rm-reject"><span class="num">5-5</span>push가 거부되는 두 가지 이유</h3>
+  <p>같은 main에 팀원이 먼저 push했는데 나도 push하려는 장면입니다. 거부 메시지가 두 번 다르게 나옵니다.</p>
+<pre class="output"># --- 팀원의 컴퓨터 ---
+$ cd ../friend-notes
+$ printf "발표자는 순번대로\n" &gt;&gt; schedule.md &amp;&amp; git commit -q -am "발표 순서를 적는다" &amp;&amp; git push -q
+# --- 내 컴퓨터 ---
+$ cd ../coms-notes2
+$ printf "참가비 없음\n" &gt; fee.md &amp;&amp; git add fee.md &amp;&amp; git commit -q -m "참가비 안내를 적는다"
+$ git push
+To ~/coms-remote.git
+ ! [rejected]        main -&gt; main (fetch first)
+error: failed to push some refs to '~/coms-remote.git'
+hint: Updates were rejected because the remote contains work that you do not
+hint: have locally. This is usually caused by another repository pushing to
+hint: the same ref. If you want to integrate the remote changes, use
+hint: 'git pull' before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+$ git fetch
+From ~/coms-remote
+   7e2a7f4..1eb35a2  main       -&gt; origin/main
+$ git push
+To ~/coms-remote.git
+ ! [rejected]        main -&gt; main (non-fast-forward)
+error: failed to push some refs to '~/coms-remote.git'
+hint: Updates were rejected because the tip of your current branch is behind
+hint: its remote counterpart. If you want to integrate the remote changes,
+hint: use 'git pull' before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+$ git pull --rebase
+Rebasing (1/2)
+Rebasing (2/2)
+Successfully rebased and updated refs/heads/main.
+$ git push
+To ~/coms-remote.git
+   1eb35a2..a462577  main -&gt; main</pre>
+  <p>두 거부 이유의 차이를 구분하면 대응이 빨라집니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>메시지</th><th>뜻</th><th>할 일</th></tr>
+    <tr><td><code>(fetch first)</code></td><td>원격에 <b>내 컴퓨터가 아직 받지 못한</b> 커밋이 있음</td><td><code>git fetch</code> 후 상황 확인</td></tr>
+    <tr><td><code>(non-fast-forward)</code></td><td>받았지만 내 브랜치가 그 위에 쌓여 있지 않음 (갈라짐)</td><td><code>git pull --rebase</code>(또는 병합) 후 다시 push</td></tr>
+  </table></div>
+  <p>두 경우 모두 해결은 같습니다. 원격의 새 커밋을 먼저 합치고(<code>pull --rebase</code>) 다시 push합니다. 위에서 push가 성공한 것이 그 결과입니다. <b>거부되었다고 <code>--force</code>로 밀어 넣으면 팀원의 커밋이 원격에서 사라집니다.</b> 기초 과정에서 안전한 대안으로 <code>--force-with-lease</code>를 배웠습니다. 이번에는 그것이 실제로 막아 주는 장면입니다. 내가 올린 <code>feat/poster</code>에 팀원이 커밋을 하나 더 올린 사이, 나는 amend로 내 커밋을 고쳐 force push를 하려는 상황입니다.</p>
+<pre class="output">$ git switch -q feat/poster
+# --- 팀원의 컴퓨터 ---
+$ cd ../friend-notes
+$ git fetch -q &amp;&amp; git switch -q feat/poster &amp;&amp; printf "장소 204호\n" &gt;&gt; poster.md &amp;&amp; git commit -q -am "포스터에 장소를 넣는다" &amp;&amp; git push -q
+# --- 내 컴퓨터 ---
+$ cd ../coms-notes2
+$ git commit -q --amend -m "포스터 초안을 쓴다 (문구 정리)"
+$ git push --force-with-lease
+To ~/coms-remote.git
+ ! [rejected]        feat/poster -&gt; feat/poster (stale info)
+error: failed to push some refs to '~/coms-remote.git'
+$ git fetch
+From ~/coms-remote
+   fc12d6f..b789da9  feat/poster -&gt; origin/feat/poster
+$ git status -sb
+## feat/poster...origin/feat/poster [ahead 1, behind 2]</pre>
+  <p><code>(stale info)</code>, 즉 “네가 알고 있는 원격 상태가 낡았다”며 거부되었습니다. 내가 마지막으로 본 <code>origin/feat/poster</code> 이후에 원격이 바뀌었기 때문입니다. 단순 <code>--force</code>였다면 팀원의 “장소 204호” 커밋이 말없이 사라졌을 겁니다. fetch로 확인하니 <code>[ahead 1, behind 2]</code>입니다. 팀원의 커밋을 가져와 내 amend를 그 위로 옮긴 뒤 다시 push해야 합니다(8장에서 이런 정리를 실습합니다).</p>
+  <div class="warn"><b>lease도 “내가 마지막으로 본 것”이 기준이에요</b>에디터나 도구가 뒤에서 자동으로 fetch를 해 두면, Git은 “이미 본 상태”로 여겨 lease를 통과시킬 수 있습니다. 중요한 브랜치라면 <code>--force-with-lease=브랜치:예상해시</code>처럼 기대하는 원격 위치를 직접 적을 수 있습니다. 그리고 애초에 force push가 필요한 상황은 팀원에게 먼저 알리세요.</div>
+
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. <code>git status</code>가 “origin/main과 같습니다”라고 했는데 팀원은 이미 push했습니다. 왜 모를까요?</summary><span class="ans">마지막 fetch 이후의 일은 모르기 때문</span> — <code>origin/main</code>은 내 저장소 안의 이름표이고 fetch/pull/push 때만 갱신됩니다.</details>
+    <details><summary>Q2. refspec <code>+refs/heads/*:refs/remotes/origin/*</code>에서 맨 앞 <code>+</code>의 역할은?</summary><span class="ans">앞으로 감기가 아니어도 강제로 갱신을 허용</span> — 원격이 기록을 다시 써도 내 <code>origin/…</code> 이름표가 따라갈 수 있습니다.</details>
+    <details><summary>Q3. <code>git pull</code>이 <code>Need to specify how to reconcile divergent branches</code>로 실패했습니다. 어떤 상태이고, 선택지는?</summary><span class="ans">내 커밋과 원격 커밋이 갈라진 상태 · <code>--rebase</code>, <code>--no-rebase</code>, <code>--ff-only</code></span> — 병합할지, 내 커밋을 위로 옮길지, 앞으로 감기만 허용할지 정해야 합니다.</details>
+    <details><summary>Q4. 로컬 브랜치에 <code>[origin/feat/x: gone]</code>이 보입니다. 곧바로 지워도 안전한가요?</summary><span class="ans">아니요</span> — 원격에서 지워졌다는 뜻일 뿐 병합되었다는 뜻이 아닙니다. 올리지 않은 커밋이 있을 수 있으니 <code>-d</code>가 거부하면 확인하세요.</details>
+    <details><summary>Q5. push가 <code>(fetch first)</code>로 거부되었습니다. 첫 대응은?</summary><span class="ans"><code>git fetch</code> 뒤 상황 확인(보통 <code>pull --rebase</code> 후 push)</span> — 강제 push는 팀원의 커밋을 지울 수 있습니다.</details>
+  </div>
+  <div class="tip"><b>🧩 5장 미니 과제</b><code>git init --bare</code>로 원격 폴더를 만들고 clone을 두 개(나와 팀원) 만든 뒤, (1) 팀원이 push한 뒤 내 <code>status</code>가 언제 달라지는지 확인하기, (2) 두 사람이 같은 main에 서로 다른 파일을 커밋하고 <code>pull --rebase</code>로 해결하기, (3) 팀원이 원격 브랜치를 지운 뒤 <code>git fetch --prune</code> 전후의 <code>git branch -vv</code> 비교하기.</div>
+
+    <label class="done-check"><input type="checkbox" data-done="remotes"> 5장 완료</label>
+  </section>
+
+  <section class="part" id="teamflow" data-part="teamflow">
+    <h2>6. 팀 워크플로</h2>
+    <p class="lead">Git 명령을 아는 것과 여럿이 같은 저장소를 오래 쓰는 것은 다른 기술입니다. 이 장은 명령보다 <b>약속</b>을 다룹니다. 브랜치를 얼마나 오래 두는지, PR을 얼마나 작게 만드는지, 커밋 메시지를 어떻게 쓰는지, main을 어떻게 지키는지, 병합 방식 세 가지가 기록을 어떻게 다르게 남기는지입니다. 규칙의 이유를 실제 저장소 결과로 확인하고, GitHub 화면 설정은 글로만 설명합니다(이 환경에서는 실행할 수 없습니다).</p>
+
+  <h3 id="tf-models"><span class="num">6-1</span>브랜치를 얼마나 오래 둘까</h3>
+  <p>팀마다 브랜치 전략이 다르지만, 소규모 팀과 동아리에서는 두 가지 극단 사이에서 고릅니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>방식</th><th>모양</th><th>장점</th><th>주의할 점</th></tr>
+    <tr><td>trunk 기반 (짧은 브랜치)</td><td>main에서 갈라져 하루~며칠 안에 되돌아옴</td><td>충돌이 작고 자주 풀림. 항상 배포 가능한 main</td><td>덜 끝난 기능을 숨길 방법(플래그, 화면에서 링크만 빼기)이 필요</td></tr>
+    <tr><td>오래 사는 기능 브랜치</td><td>기능 하나가 몇 주 동안 따로 자람</td><td>끝나기 전까지 main에 영향이 없음</td><td>합칠 때 충돌이 한꺼번에 터지고 리뷰할 양이 큼</td></tr>
+  </table></div>
+  <p>오래 사는 브랜치가 얼마나 위험한지는 숫자로 볼 수 있습니다. 아직 main에 합쳐지지 않은 브랜치를 찾아봅니다.</p>
+<pre class="output">$ git branch --no-merged main
+  feat/place
+  feat/redesign
+$ git log --oneline main..feat/redesign
+ee191b1 사이트 전체를 새로 만든다
+$ git branch --merged main
+* main</pre>
+  <p><code>git branch --no-merged main</code>은 “main에 아직 안 들어간 브랜치”를 보여 줍니다. 이 목록이 길다면 팀 안에 <b>합쳐지지 않은 작업이 쌓여 있다</b>는 신호입니다. <code>feat/redesign</code>은 커밋이 하나뿐인데 파일이 일곱 개 바뀌는 큰 작업입니다(다음 절에서 크기를 잽니다). 이렇게 큰 변경은 합치는 순간까지 아무도 제대로 본 적이 없다는 점이 문제입니다.</p>
+  <div class="tip"><b>이 동아리의 기본값을 하나 정한다면</b>“main은 항상 열어 볼 수 있는 상태, 기능 브랜치는 길어야 며칠, 크면 쪼갠다”입니다. 어쩔 수 없이 오래 걸리는 작업은 가끔 <code>git fetch</code> 후 <code>git rebase origin/main</code>(또는 병합)으로 main을 따라가며 충돌을 조금씩 풀어 두세요. 몇 주치 차이를 한 번에 푸는 것보다 훨씬 덜 아픕니다.</div>
+
+  <h3 id="tf-pr"><span class="num">6-2</span>PR의 크기를 재 보기</h3>
+  <p>리뷰어가 집중해서 읽을 수 있는 변경은 길어야 수백 줄입니다. 감으로 말하지 말고 PR을 올리기 전에 재면 됩니다. <code>git diff --shortstat main...HEAD</code>는 “main에서 갈라진 뒤 이 브랜치가 바꾼 것”의 요약입니다(점이 <b>세 개</b>인 것에 주의. 기초 과정의 <code>..</code>은 두 점입니다).</p>
+<p>앞 절에 나온 <code>feat/place</code>가 있는 실습 저장소에서 먼저 해당 브랜치의 커밋을 비교합니다. 이어서 임시 브랜치에서 큰 변경을 스테이징하고 <code>git diff --cached</code>로 커밋 전에 크기를 잽니다.</p>
+<pre class="output">$ git switch -q feat/place
+$ git diff --shortstat main...HEAD
+ 1 file changed, 1 insertion(+)
+$ git switch -q main &amp;&amp; git switch -q -c feat/redesign-preview
+$ for n in 1 2 3 4 5 6; do yes '새 페이지 내용' | head -40 &gt; page$n.md; done
+$ printf '새 일정\n' &gt;&gt; schedule.md &amp;&amp; git add page*.md schedule.md
+$ git diff --cached --shortstat
+ 7 files changed, 241 insertions(+)
+$ git diff --cached --stat
+ page1.md    | 40 ++++++++++++++++++++++++++++++++++++++++
+ page2.md    | 40 ++++++++++++++++++++++++++++++++++++++++
+ page3.md    | 40 ++++++++++++++++++++++++++++++++++++++++
+ page4.md    | 40 ++++++++++++++++++++++++++++++++++++++++
+ page5.md    | 40 ++++++++++++++++++++++++++++++++++++++++
+ page6.md    | 40 ++++++++++++++++++++++++++++++++++++++++
+ schedule.md |  1 +
+ 7 files changed, 241 insertions(+)</pre>
+  <p>장소 안내를 추가한 PR은 1파일 1줄이라 몇 초면 읽습니다. 사이트 전체를 새로 만든 변경은 7파일 241줄이고, 같은 내용의 페이지가 여섯 개 반복됩니다. 리뷰어는 여섯 번째쯤에서 대충 넘기게 되고, 거기서 실수가 샙니다. 큰 PR의 가장 큰 문제는 시간이 아니라 <b>리뷰의 질이 떨어진다</b>는 것입니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>크기 줄이는 법</th><th>방법</th></tr>
+    <tr><td>종류별로 쪼갬</td><td>이름 바꾸기·정리(리팩터링)와 기능 추가를 다른 PR로. 리뷰어가 “동작은 안 바뀐다”는 것만 확인하면 됨</td></tr>
+    <tr><td>단계별로 쪼갬</td><td>1단계 틀(비어 있어도 됨) → 2단계 내용. 각 PR이 main을 깨지 않으면 됨</td></tr>
+    <tr><td>PR 안에서 커밋을 읽기 좋게</td><td>커밋 하나가 한 가지만 하도록 3장의 쪼개기·fixup으로 정리</td></tr>
+    <tr><td>미리 보여주기</td><td>다 만들기 전에 draft PR이나 한 줄 설명으로 방향을 먼저 확인</td></tr>
+  </table></div>
+  <div class="note"><b>정해진 줄 수는 없어요</b>위 7파일 241줄이 “너무 크다”는 것은 같은 내용의 반복이 많아서이지, 숫자 자체가 기준은 아닙니다. 기계적으로 생성한 파일이나 이름 변경은 줄 수가 커도 읽기 쉽습니다. 팀이 합의한 “이 정도면 쪼개자”는 느낌을 <code>--shortstat</code>으로 확인하는 정도로 쓰세요.</div>
+
+  <h3 id="tf-message"><span class="num">6-3</span>커밋 메시지 규칙과 trailer</h3>
+  <p>커밋 메시지는 몇 달 뒤 <code>git log</code>와 <code>git blame</code>에서 “이게 왜 이렇게 됐지?”에 답하는 유일한 자료입니다. 형식을 팀이 정해 두면 기계도 읽을 수 있습니다. 널리 쓰는 형식이 <code>종류: 요약</code>이고, 종류는 <code>feat</code>(기능), <code>fix</code>(고침), <code>docs</code>(문서) 정도로 작게 시작하면 충분합니다. 괄호로 범위를 적을 수도 있습니다(<code>feat(place): …</code>). 이런 규칙을 따르는 두 사람이 만든 기록은 이렇습니다.</p>
+<pre class="output">$ printf "월요일 19시\n" &gt; schedule.md &amp;&amp; git add . &amp;&amp; git commit -q -m "feat: 모임 시간 안내를 추가한다"
+$ printf "월요일 19시\n" &gt; schedule.md; printf "[링크](https://example.com/study)\n" &gt; link.md &amp;&amp; git add . &amp;&amp; git commit -q -m "fix: 깨진 링크를 고친다"
+# --- 팀원의 컴퓨터 ---
+$ printf "204호\n" &gt; place.md &amp;&amp; git add . &amp;&amp; git commit -q -m "feat(place): 장소 안내를 추가한다"
+$ printf "문장을 다듬었다\n" &gt;&gt; README.md &amp;&amp; git commit -q -am "docs: 소개 문장을 다듬는다"
+# --- 내 컴퓨터 ---
+$ git log --oneline
+9d8a231 docs: 소개 문장을 다듬는다
+30ca77c feat(place): 장소 안내를 추가한다
+e80d984 fix: 깨진 링크를 고친다
+b82f58e feat: 모임 시간 안내를 추가한다
+c2af1c0 docs: README를 추가한다
+$ git log --oneline --grep="^feat"
+30ca77c feat(place): 장소 안내를 추가한다
+b82f58e feat: 모임 시간 안내를 추가한다
+$ git log --oneline --grep="^fix"
+e80d984 fix: 깨진 링크를 고친다
+$ git shortlog -sn --no-merges HEAD
+     3	Member
+     2	Friend</pre>
+  <p>마지막 두 명령이 보상입니다. <code>git log --grep="^feat"</code>는 메시지가 <code>feat</code>로 시작하는 커밋만 골라 주므로 “이번 학기에 추가한 기능 목록”이 한 줄로 나옵니다. <code>fix</code>도 마찬가지입니다. <code>git shortlog -sn</code>은 사람별 커밋 수입니다. (<code>HEAD</code>를 붙이지 않으면 입력을 기다리며 멈추는 환경이 있으니 붙여서 쓰세요. <code>-s</code>는 요약, <code>-n</code>은 많은 순, <code>--no-merges</code>는 병합 커밋 제외.)</p>
+  <p>메시지에는 요약 줄 말고 <b>본문과 trailer</b>도 쓸 수 있습니다. <code>-m</code>을 여러 번 주면 빈 줄로 구분된 문단이 됩니다. 요약 한 줄 / 빈 줄 / 왜 이렇게 바꿨는지 설명 / 빈 줄 / <code>키: 값</code> 줄들(trailer)이 기본 모양입니다. 아래의 <code>Closes #12</code>는 GitHub의 이슈 종료 키워드이며 Git trailer와는 다른 문법입니다.</p>
+<pre class="output">$ printf "참가비 없음\n" &gt; fee.md &amp;&amp; git add fee.md &amp;&amp; git commit -q -m "feat: 참가비 안내를 추가한다" -m "신청 문의가 반복되어 안내 문서를 따로 둔다." -m "Closes #12" -m "Co-authored-by: Friend &lt;friend@example.com&gt;"
+$ git log -1 --format=%B
+feat: 참가비 안내를 추가한다
+
+신청 문의가 반복되어 안내 문서를 따로 둔다.
+
+Closes #12
+
+Co-authored-by: Friend &lt;friend@example.com&gt;
+$ git log -1 --format="%(trailers:key=Co-authored-by,valueonly)"
+Friend &lt;friend@example.com&gt;</pre>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>메시지 표현</th><th>쓰임</th></tr>
+    <tr><td><code>Closes #12</code></td><td>GitHub가 이 커밋이 기본 브랜치에 들어가면 이슈 12번을 자동으로 닫음 (<code>Fixes</code>, <code>Resolves</code>도 같음)</td></tr>
+    <tr><td><code>Co-authored-by: 이름 &lt;이메일&gt;</code></td><td>공동 작성자 표시. GitHub이 여러 사람을 작성자로 보여 줌</td></tr>
+    <tr><td><code>Reviewed-by</code>, <code>Signed-off-by</code></td><td>검토자나 서명 표시 (프로젝트가 쓰기로 정했을 때)</td></tr>
+  </table></div>
+  <p><code>Closes #12</code>는 GitHub의 이슈 종료 키워드이고, <code>Co-authored-by: 이름 &lt;이메일&gt;</code>은 Git trailer입니다. <code>%(trailers:key=Co-authored-by,valueonly)</code>처럼 trailer만 뽑는 서식도 있어서 도구가 읽기 쉽습니다. <b>요약은 “무엇을”이 아니라 “왜/무슨 결과”까지 한 줄에</b> 담기를 권합니다. “수정”, “업데이트” 같은 말만 있는 메시지는 반 년 뒤 아무 도움이 되지 않습니다. 다만 7장의 훅으로 메시지 형식을 강제하기 전에, 먼저 팀이 형식에 동의하는 것이 순서입니다.</p>
+
+  <h3 id="tf-protect"><span class="num">6-4</span>main을 지키는 장치: 보호 규칙, 필수 검사, CODEOWNERS</h3>
+  <p>규칙은 사람이 기억하면 언젠가 깨집니다. main에 직접 push하거나 검사에 실패한 코드를 합치는 일은 <b>서버가 막게</b> 하는 것이 안전합니다. 아래는 GitHub에서 설정하는 것이고, 이 환경에서는 실행할 수 없어 어떤 항목이 있는지만 정리합니다. 항목 이름과 화면은 바뀔 수 있으니 실제로 설정할 때는 GitHub 문서의 “브랜치 보호 규칙(branch protection rules)”과 “CODEOWNERS” 항목을 확인하세요.</p>
+<figure class="figure">
+    <svg viewBox="0 0 460 232" width="460" role="img" aria-label="기능 브랜치 feat/apply에서 Pull Request를 열면 보호된 main의 규칙을 통과해야 한다. 규칙은 검사 통과 필수, 리뷰 승인 1명 이상, 강제 push 금지다. 통과하면 main에 합쳐진다.">
+      <defs><marker id="git-intermediate-11-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="20" width="130" height="34" rx="8"/><rect x="10" y="90" width="130" height="34" rx="8"/><line x1="75" y1="54" x2="75" y2="90" marker-end="url(#git-intermediate-11-arrow)"/><line x1="140" y1="107" x2="190" y2="122" marker-end="url(#git-intermediate-11-arrow)"/><line x1="320" y1="174" x2="320" y2="192" marker-end="url(#git-intermediate-11-arrow)"/><rect x="190" y="70" width="260" height="104" rx="8" stroke-dasharray="4 3"/></g>
+      <g style="color:var(--accent)" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.5"><rect x="260" y="192" width="120" height="32" rx="8"/></g>
+      <g fill="currentColor" stroke="none"><text x="75" y="41.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">feat/apply</text><text x="75" y="111.9" font-size="14" text-anchor="middle">Pull Request</text><text x="202" y="92" font-size="13" opacity="0.75">main의 보호 규칙</text><text x="202" y="118" font-size="13">검사(CI) 통과 필수</text><text x="202" y="140" font-size="13">리뷰 승인 1명 이상</text><text x="202" y="162" font-size="13">강제 push 금지</text><text x="320" y="212.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">main</text></g>
+    </svg>
+    <figcaption>보호 규칙은 합치기 직전의 관문이다. 검사와 승인이 모두 있어야 main으로 들어간다.</figcaption>
+  </figure>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>장치</th><th>막아 주는 것</th><th>설정 위치(이름은 화면에 따라 다를 수 있음)</th></tr>
+    <tr><td>PR 필수 (direct push 금지)</td><td>main에 바로 push</td><td>저장소 Settings → Branches → 규칙 추가</td></tr>
+    <tr><td>승인 필요 수</td><td>작성자가 혼자 승인하고 병합</td><td>같은 규칙의 “Require approvals”</td></tr>
+    <tr><td>필수 상태 검사</td><td>테스트·빌드가 실패한 PR의 병합</td><td>같은 규칙의 “Require status checks” (검사는 7장의 CI가 만듦)</td></tr>
+    <tr><td>force push 금지, 삭제 금지</td><td>3장·5장의 기록 다시 쓰기 사고</td><td>같은 규칙의 기본 옵션</td></tr>
+    <tr><td>CODEOWNERS 파일</td><td>중요한 폴더를 담당자 승인 없이 바꾸는 것</td><td>저장소 안의 <code>.github/CODEOWNERS</code> 파일</td></tr>
+  </table></div>
+  <p>CODEOWNERS는 파일 경로별 담당자를 적는 텍스트 파일입니다. 아래는 모양을 보여 주는 예시이고, 실행하는 명령이 아니라서 결과를 적지 않았습니다. 사용자 이름은 가상입니다.</p>
+  <pre class="code" data-run="false"># .github/CODEOWNERS (예시)
+# 경로 패턴   담당자(들)
+*             @example-lead
+/docs/        @example-docs-team
+/.github/     @example-lead</pre>
+  <p>보호 규칙에서 “Code Owners의 승인 필요”를 켜면, 위 경로를 바꾸는 PR은 담당자가 승인해야 병합됩니다. 처음부터 모든 항목을 켤 필요는 없습니다. 동아리라면 <b>“PR 필수 + 승인 1명 + force push 금지”</b>만으로도 대부분의 사고가 막힙니다. 검사가 생기면 필수 검사를 더하세요.</p>
+  <div class="warn"><b>보호 규칙은 “나쁜 사람”이 아니라 “바쁜 날의 나”를 막는 장치입니다</b>관리자도 규칙에 걸리게 두는 옵션이 있습니다. 급할 때 규칙을 잠깐 꺼서 병합한 뒤 다시 켜는 습관이 생기면 의미가 없어지니, 우회가 필요한 일이 잦다면 규칙이 아니라 프로세스를 고치세요.</div>
+
+  <h3 id="tf-merge"><span class="num">6-5</span>병합 방식 셋: merge commit, squash, rebase</h3>
+  <p>GitHub의 PR 병합 버튼에는 보통 세 가지 방식이 있습니다. 같은 브랜치(커밋 세 개)를 세 방식으로 합쳐 기록이 어떻게 달라지는지 비교합니다. 출발은 같습니다. main은 “공지” 커밋이 하나 앞서 있고, <code>feat/apply</code>가 신청 문서 커밋 세 개를 가졌습니다.</p>
+<figure class="figure">
+    <svg viewBox="0 0 460 336" width="460" role="img" aria-label="같은 브랜치를 세 방식으로 합친 결과. 병합 커밋 방식은 기능 커밋 b8e850c, df57701, 3da0ced와 병합 커밋 91d8ffa가 모두 남는다. squash 방식은 main에 커밋 35cdc7b 하나만 생기고 기능 커밋은 main에 이어지지 않는다. rebase 후 fast-forward는 기능 커밋 세 개가 새 ID 0399ba0, 237af71, ef5531a로 main 위에 일직선으로 놓인다.">
+      <defs><marker id="git-intermediate-10-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="100" y="28" width="80" height="30" rx="8"/><rect x="190" y="28" width="80" height="30" rx="8"/><rect x="280" y="28" width="80" height="30" rx="8"/><rect x="10" y="70" width="80" height="30" rx="8"/><rect x="100" y="70" width="80" height="30" rx="8"/><rect x="386.4" y="106" width="47.2" height="24" rx="12.0"/><rect x="10" y="166" width="80" height="30" rx="8"/><rect x="100" y="166" width="80" height="30" rx="8"/><rect x="290.0" y="169" width="47.2" height="24" rx="12.0"/><rect x="10" y="280" width="80" height="30" rx="8"/><rect x="100" y="280" width="80" height="30" rx="8"/><line x1="180" y1="43" x2="190" y2="43"/><line x1="270" y1="43" x2="280" y2="43"/><path d="M50,70 C50,43 70,43 100,43"/><line x1="90" y1="85" x2="100" y2="85"/><line x1="180" y1="85" x2="370" y2="85"/><path d="M360,43 C385,43 400,55 405,70"/><line x1="90" y1="181" x2="100" y2="181"/><line x1="180" y1="181" x2="190" y2="181"/><line x1="90" y1="295" x2="100" y2="295"/><line x1="180" y1="295" x2="190" y2="295"/><line x1="270" y1="295" x2="280" y2="295"/><line x1="360" y1="295" x2="370" y2="295"/></g>
+      <g style="color:var(--accent)" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.5"><rect x="370" y="70" width="80" height="30" rx="8"/><rect x="190" y="166" width="80" height="30" rx="8"/><rect x="190" y="280" width="80" height="30" rx="8"/><rect x="280" y="280" width="80" height="30" rx="8"/><rect x="370" y="280" width="80" height="30" rx="8"/></g>
+      <g fill="currentColor" stroke="none"><text x="8" y="18" font-size="13" opacity="0.75">병합 커밋 (--no-ff)</text><text x="140" y="47.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">b8e850c</text><text x="230" y="47.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">df57701</text><text x="320" y="47.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">3da0ced</text><text x="50" y="89.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">cc55f32</text><text x="140" y="89.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">73841b0</text><text x="410" y="89.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">91d8ffa</text><text x="410" y="122.5" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">main</text><text x="8" y="150" font-size="13" opacity="0.75">squash</text><text x="50" y="185.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">cc55f32</text><text x="140" y="185.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">73841b0</text><text x="230" y="185.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">35cdc7b</text><text x="313.6" y="185.6" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">main</text><text x="10" y="218" font-size="13" opacity="0.75">기능 커밋 세 개는 main에 이어지지 않고</text><text x="10" y="236" font-size="13" opacity="0.75">하나로 합쳐져 새 커밋이 된다</text><text x="8" y="266" font-size="13" opacity="0.75">rebase 뒤 fast-forward</text><text x="50" y="299.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">cc55f32</text><text x="140" y="299.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">73841b0</text><text x="230" y="299.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">0399ba0</text><text x="320" y="299.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">237af71</text><text x="410" y="299.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">ef5531a</text><text x="10" y="330" font-size="13" opacity="0.75">기능 커밋 세 개가 새 ID로 main 위에 놓인다</text></g>
+    </svg>
+    <figcaption>같은 변경을 합쳐도 방식에 따라 main의 기록 모양이 다르다. 진한 칸이 합친 결과다.</figcaption>
+  </figure>
+  <p>① <b>병합 커밋(merge commit)</b>. 기초 과정의 병합에 <code>--no-ff</code>를 붙이면 앞으로 감기가 가능해도 병합 커밋을 만듭니다. 그래프에 갈라짐이 그대로 남습니다.</p>
+<pre class="output">$ git log --oneline --graph --all --decorate
+* 73841b0 (HEAD -&gt; main) 공지를 추가한다
+| * 3da0ced (feat/apply) 학번 칸을 넣는다
+| * df57701 신청 양식에 이름 칸을 넣는다
+| * b8e850c 신청 문서 초안을 쓴다
+|/
+* cc55f32 노트를 만든다
+$ git merge --no-ff feat/apply -m "신청 문서를 병합한다"
+Merge made by the 'ort' strategy.
+ apply.md | 3 +++
+ 1 file changed, 3 insertions(+)
+ create mode 100644 apply.md
+$ git log --oneline --graph
+*   91d8ffa 신청 문서를 병합한다
+|\
+| * 3da0ced 학번 칸을 넣는다
+| * df57701 신청 양식에 이름 칸을 넣는다
+| * b8e850c 신청 문서 초안을 쓴다
+* | 73841b0 공지를 추가한다
+|/
+* cc55f32 노트를 만든다
+$ git log --oneline --first-parent
+91d8ffa 신청 문서를 병합한다
+73841b0 공지를 추가한다
+cc55f32 노트를 만든다</pre>
+  <p><code>--first-parent</code>는 병합 커밋의 첫 번째 부모만 따라가서 <b>main의 시선에서 본 기록</b>을 보여 줍니다. 신청 문서 작업은 병합 커밋 하나로 보입니다. 필요하면 안쪽 세 커밋도 그대로 남아 있어 상세 내용을 추적할 수 있습니다.</p>
+  <p>② <b>스쿼시(squash)</b>. 브랜치의 커밋 세 개를 <b>하나로 눌러</b> main에 새 커밋 하나로 올립니다.</p>
+<pre class="output">$ git merge --squash feat/apply
+Squash commit -- not updating HEAD
+Automatic merge went well; stopped before committing as requested
+$ git commit -m "신청 문서를 추가한다"
+[main 35cdc7b] 신청 문서를 추가한다
+ 1 file changed, 3 insertions(+)
+ create mode 100644 apply.md
+$ git log --oneline --graph --all --decorate
+* 35cdc7b (HEAD -&gt; main) 신청 문서를 추가한다
+* 73841b0 공지를 추가한다
+| * 3da0ced (feat/apply) 학번 칸을 넣는다
+| * df57701 신청 양식에 이름 칸을 넣는다
+| * b8e850c 신청 문서 초안을 쓴다
+|/
+* cc55f32 노트를 만든다
+$ git diff --stat main feat/apply -- apply.md
+$ git branch -d feat/apply
+error: the branch 'feat/apply' is not fully merged
+hint: If you are sure you want to delete it, run 'git branch -D feat/apply'
+hint: Disable this message with "git config set advice.forceDeleteBranch false"
+$ echo $?
+1
+$ git branch -D feat/apply
+Deleted branch feat/apply (was 3da0ced).</pre>
+  <p>main의 기록은 깔끔한 한 줄이고 커밋은 하나입니다. 하지만 두 가지를 눈여겨보세요. 첫째, 원래 브랜치의 세 커밋은 <code>main</code>과 이어지지 않은 채 남아 있습니다(그래프의 옆 가지). 둘째, <code>git diff --stat main feat/apply -- apply.md</code>의 결과가 비어 있어 <b>내용은 같다</b>고 말하는데도, <code>git branch -d feat/apply</code>는 <code>not fully merged</code>로 거부했습니다(종료 코드 1). Git은 커밋을 해시로 판단하므로 “브랜치의 커밋이 main에 없다”고 봅니다. 내용이 합쳐졌음을 직접 확인한 뒤에 <code>-D</code>로 지우면 됩니다. GitHub에서 스쿼시 병합 후 “Delete branch”를 누르는 것은 같은 확인을 사람이 한 것입니다.</p>
+  <div class="warn"><b>스쿼시 병합 뒤에는 그 브랜치 위에 쌓은 작업을 조심하세요</b>옛 브랜치를 기준으로 만든 다른 브랜치는, 그 커밋들이 main에 없는 것처럼 보여 충돌합니다. 3장의 <code>rebase --onto main 옛브랜치 새브랜치</code>가 정확히 이 상황의 해법입니다.</div>
+  <p>③ <b>리베이스 병합(rebase and merge)</b>. 브랜치의 커밋을 하나씩 main 위로 <b>새 ID로 옮겨 쌓고</b> 앞으로 감기로 끝냅니다.</p>
+<pre class="output">$ git switch feat/apply
+Switched to branch 'feat/apply'
+$ git rebase main
+Rebasing (1/3)
+Rebasing (2/3)
+Rebasing (3/3)
+Successfully rebased and updated refs/heads/feat/apply.
+$ git switch main
+Switched to branch 'main'
+$ git merge --ff-only feat/apply
+Updating 73841b0..ef5531a
+Fast-forward
+ apply.md | 3 +++
+ 1 file changed, 3 insertions(+)
+ create mode 100644 apply.md
+$ git log --oneline --graph --decorate
+* ef5531a (HEAD -&gt; main, feat/apply) 학번 칸을 넣는다
+* 237af71 신청 양식에 이름 칸을 넣는다
+* 0399ba0 신청 문서 초안을 쓴다
+* 73841b0 공지를 추가한다
+* cc55f32 노트를 만든다
+$ git branch -d feat/apply
+Deleted branch feat/apply (was ef5531a).</pre>
+  <p>그래프가 완전히 한 줄입니다. 커밋 세 개가 모두 살아 있지만 ID는 달라졌습니다(<code>b8e850c</code> → <code>0399ba0</code> 등, 앞의 병합 커밋 예시와 비교해 보세요). 이 방식도 브랜치 끝이 main과 같아져 <code>branch -d</code>가 통과합니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th></th><th>병합 커밋</th><th>스쿼시</th><th>리베이스 병합</th></tr>
+    <tr><td>main의 기록</td><td>갈라졌다 합쳐지는 그래프</td><td>PR당 커밋 하나</td><td>한 줄, 커밋 전부 유지</td></tr>
+    <tr><td>커밋 ID</td><td>원래 그대로</td><td>새 커밋 하나, 원래 커밋과 이어지지 않음</td><td>전부 새 ID</td></tr>
+    <tr><td>한 PR 되돌리기</td><td><code>git revert -m 1</code>로 한 번에 (8장)</td><td><code>git revert</code> 한 번</td><td>커밋 여러 개를 각각 되돌려야 함</td></tr>
+    <tr><td>어울리는 팀</td><td>작업 과정을 보존하고 싶을 때</td><td>PR 중간 커밋이 지저분해도 main은 깨끗이 두고 싶을 때</td><td>커밋을 이미 잘 정리해 올리는 팀</td></tr>
+    <tr><td>주의</td><td>그래프가 복잡해짐</td><td>브랜치 위에 쌓은 작업 처리(위 경고)</td><td>이미 공유한 브랜치에는 3-5절 규칙 위반</td></tr>
+  </table></div>
+  <p>이 동아리처럼 처음 시작하는 팀에게 권하는 기본은 <b>스쿼시</b>입니다. PR 하나가 main에서 커밋 하나, 되돌리기도 한 번이라 가장 설명하기 쉽습니다. 단, 스쿼시를 쓰려면 <b>PR 제목이 곧 커밋 메시지가 되므로</b> 6-3절의 형식으로 쓰는 습관이 필요합니다.</p>
+
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. <code>git diff --shortstat main...HEAD</code>의 점 세 개는 무엇을 비교하나요?</summary><span class="ans">main에서 갈라진 뒤 이 브랜치가 바꾼 것</span> — 두 점의 <code>git diff main..HEAD</code>는 두 끝점의 트리를 비교하고, 세 점의 diff는 갈라진 지점(공통 조상)부터의 변경입니다.</details>
+    <details><summary>Q2. 큰 PR이 문제인 가장 큰 이유는 무엇인가요?</summary><span class="ans">리뷰의 질이 떨어진다</span> — 읽는 사람이 지쳐 대충 넘기게 되어 실수가 통과합니다. 종류별·단계별로 쪼갭니다.</details>
+    <details><summary>Q3. 커밋 메시지 본문에 <code>Closes #12</code>를 적으면 어떻게 되나요?</summary><span class="ans">기본 브랜치에 들어갈 때 GitHub가 이슈 12번을 닫음</span> — 이는 GitHub의 이슈 종료 키워드입니다.</details>
+    <details><summary>Q4. 스쿼시 병합을 한 뒤 <code>git branch -d</code>가 <code>not fully merged</code>로 거부하는 이유는?</summary><span class="ans">브랜치의 커밋 해시가 main에 없어서</span> — 내용은 합쳐졌지만 Git은 커밋 단위로 판단합니다. 내용을 확인한 뒤 <code>-D</code>를 씁니다.</details>
+    <details><summary>Q5. 병합 커밋, 스쿼시, 리베이스 병합 중 main의 기록이 가장 짧은 것은?</summary><span class="ans">스쿼시</span> — PR 하나가 커밋 하나가 됩니다. 병합 커밋은 갈라짐이 남고, 리베이스 병합은 커밋 전부가 남습니다.</details>
+  </div>
+  <div class="tip"><b>🧩 6장 미니 과제</b>연습 저장소에서 (1) 같은 3커밋 브랜치를 세 번 복제해(<code>git branch</code>로 이름만 달리) 병합·스쿼시·리베이스 방식으로 각각 합치고 <code>git log --graph</code> 결과를 비교하기, (2) <code>feat:</code>, <code>fix:</code>, <code>docs:</code> 접두어로 커밋 여섯 개를 만들어 <code>--grep</code>으로 분류하고 <code>shortlog</code>로 사람별 수 세기, (3) 팀 문서(<code>CONTRIBUTING.md</code>)에 “브랜치 이름, PR 크기, 메시지 형식, 병합 방식” 네 줄 약속을 적어 보기.</div>
+
+    <label class="done-check"><input type="checkbox" data-done="teamflow"> 6장 완료</label>
+  </section>
+
+  <section class="part" id="autogit" data-part="autogit">
+    <h2>7. 자동화: ignore, 줄 끝, 훅, CI</h2>
+    <p class="lead">사람이 기억해야 하는 규칙은 결국 깨집니다. 이 장은 “실수를 도구가 먼저 막게 하는” 네 가지를 다룹니다. 올리면 안 되는 파일을 걸러 내는 <code>.gitignore</code>, 운영체제마다 다른 줄 끝을 맞추는 <code>.gitattributes</code>, 내 컴퓨터에서 커밋 직전에 검사하는 <b>훅(hook)</b>, 서버에서 한 번 더 검사하는 CI입니다. 앞의 셋은 연습 저장소에서 실제로 실행했고, GitHub Actions 파일은 실행할 수 없어 글로만 설명합니다.</p>
+
+  <h3 id="ag-ignore"><span class="num">7-1</span>.gitignore 패턴을 정확히 읽기</h3>
+  <p>기초 과정에서 <code>.gitignore</code>에 파일 이름을 적어 보았습니다. 실전에서는 패턴이 “생각과 다르게” 동작해서 놀랄 때가 많습니다. 여러 패턴을 한 번에 적고 실제로 어떤 파일이 걸러지는지 확인합니다.</p>
+<pre class="output">$ cat .gitignore
+*.log
+!keep.log
+/build/
+temp/
+*.tmp
+docs/**/*.pdf
+$ mkdir -p build src/build temp docs/a/b &amp;&amp; for f in a.log keep.log build/out.txt src/build/x.txt temp/x.txt notes.tmp docs/readme.pdf docs/a/b/c.pdf docs/a/b/c.md; do echo x &gt; $f; done
+$ git status --short -uall
+?? .gitignore
+?? docs/a/b/c.md
+?? keep.log
+?? src/build/x.txt
+$ git status --short -uall --ignored
+?? .gitignore
+?? docs/a/b/c.md
+?? keep.log
+?? src/build/x.txt
+!! a.log
+!! build/out.txt
+!! docs/a/b/c.pdf
+!! docs/readme.pdf
+!! notes.tmp
+!! temp/x.txt</pre>
+  <p>결과를 파일별로 읽어 봅니다. <code>git status</code>에 보이는 것(<code>??</code>)은 무시되지 않은 파일이고, <code>--ignored</code>를 붙이면 무시된 파일이 <code>!!</code>로 나옵니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>패턴</th><th>무시된 것</th><th>무시되지 않은 것 · 이유</th></tr>
+    <tr><td><code>*.log</code></td><td><code>a.log</code></td><td><code>keep.log</code> · 아래 <code>!keep.log</code>가 예외로 되살림</td></tr>
+    <tr><td><code>/build/</code></td><td><code>build/out.txt</code></td><td><code>src/build/x.txt</code> · 앞의 <code>/</code>는 <b>저장소 맨 위</b>의 build만 가리킴</td></tr>
+    <tr><td><code>temp/</code></td><td><code>temp/x.txt</code></td><td>(어느 깊이의 <code>temp</code> 폴더든 무시. 끝의 <code>/</code>는 폴더만 뜻함)</td></tr>
+    <tr><td><code>*.tmp</code></td><td><code>notes.tmp</code></td><td></td></tr>
+    <tr><td><code>docs/**/*.pdf</code></td><td><code>docs/readme.pdf</code>, <code>docs/a/b/c.pdf</code></td><td><code>docs/a/b/c.md</code> · <code>**</code>는 폴더 0개 이상의 깊이</td></tr>
+  </table></div>
+  <p>“어느 규칙 때문에 무시되는지” 모를 때는 추측하지 말고 <code>git check-ignore</code>에 물어봅니다. <code>-v</code>는 이유(파일 이름:줄 번호:패턴)를 보여 줍니다.</p>
+<pre class="output">$ git check-ignore -v a.log keep.log build/out.txt src/build/x.txt temp/x.txt docs/a/b/c.pdf
+.gitignore:1:*.log	a.log
+.gitignore:2:!keep.log	keep.log
+.gitignore:3:/build/	build/out.txt
+.gitignore:4:temp/	temp/x.txt
+.gitignore:6:docs/**/*.pdf	docs/a/b/c.pdf
+$ git check-ignore -v -n a.log keep.log src/build/x.txt docs/a/b/c.md
+.gitignore:1:*.log	a.log
+.gitignore:2:!keep.log	keep.log
+::	src/build/x.txt
+::	docs/a/b/c.md
+$ git check-ignore -q src/build/x.txt
+$ echo $?
+1
+$ git check-ignore -q a.log
+$ echo $?
+0</pre>
+  <p>첫 명령은 파일마다 “몇 번째 줄의 어떤 패턴 때문”인지 알려 줍니다. <code>keep.log</code>가 <code>!keep.log</code>(2번째 줄) 때문에 예외가 된 것도 보입니다. <code>-n</code>(<code>--non-matching</code>)을 같이 주면 무시되지 않는 파일도 <code>::</code>로 표시해서 “어느 패턴에도 안 걸렸다”를 확인할 수 있습니다. 스크립트에서는 <code>-q</code>(조용히)를 쓰고 종료 코드로 판단합니다. 무시되면 0, 아니면 1입니다.</p>
+  <p>예외(<code>!</code>)에는 함정이 하나 있습니다. <b>폴더가 통째로 무시되면 그 안의 파일은 되살릴 수 없습니다.</b> <code>cache/</code>를 무시하고 <code>!cache/keep.txt</code>로 한 파일만 살리려 하면 어떻게 되는지 봅니다. 아래 결과의 위쪽 명령은 <code>cache/</code> 패턴일 때, 아래쪽은 같은 줄을 <code>cache/*</code>로 바꾼 뒤입니다(바꾼 것은 <code>.gitignore</code> 파일 편집이라 명령으로는 보이지 않습니다).</p>
+<pre class="output">$ mkdir -p cache &amp;&amp; echo x &gt; cache/keep.txt &amp;&amp; echo x &gt; cache/tmp.bin
+$ git check-ignore -v -n cache/keep.txt cache/tmp.bin
+.gitignore:3:cache/	cache/keep.txt
+.gitignore:3:cache/	cache/tmp.bin
+$ git check-ignore -v -n cache/keep.txt cache/tmp.bin
+.gitignore:4:!cache/keep.txt	cache/keep.txt
+.gitignore:3:cache/*	cache/tmp.bin</pre>
+  <p>위쪽은 <code>keep.txt</code>도 3번째 줄 <code>cache/</code> 때문에 무시됩니다. Git은 무시된 <b>폴더</b>를 아예 열어 보지 않아서 4번째 줄의 예외를 보지 못합니다. 아래쪽처럼 <code>cache/*</code>(폴더 안의 항목 전부)로 쓰면 폴더는 열리고, <code>keep.txt</code>는 4번째 줄 예외가 적용되어 무시가 풀립니다. 그 폴더의 <code>tmp.bin</code>은 계속 무시됩니다.</p>
+  <p>마지막으로 가장 자주 만나는 상황입니다. <b>이미 커밋된 파일은 <code>.gitignore</code>에 적어도 계속 추적됩니다.</b> 처음에 <code>old.log</code>를 커밋해 버리고 나중에 <code>*.log</code>를 무시하기로 한 경우입니다.</p>
+<pre class="output">$ git ls-files -ci --exclude-standard
+old.log
+$ git rm --cached old.log
+rm 'old.log'</pre>
+  <p><code>git ls-files -ci --exclude-standard</code>는 “추적 중인데 무시 규칙에도 걸리는 파일”(<code>-c</code> 캐시됨 + <code>-i</code> 무시됨)을 찾아 줍니다. 이 파일은 <code>git rm --cached 파일</code>로 <b>추적만 끊으면</b>(작업 폴더의 파일은 그대로) 이후부터 무시됩니다. 그리고 이 삭제를 커밋하면 마무리입니다.</p>
+  <div class="warn"><b>.gitignore는 비밀을 지켜 주지 못해요</b>이 파일은 “앞으로 새로 추적하지 않기”만 정합니다. 이미 커밋된 비밀 값은 지금 지워도 기록(히스토리)에 남습니다. 8장에서 실제 사고로 확인하고 대응을 연습합니다. 그래서 비밀이 들어갈 파일(<code>.env</code> 등)은 <b>저장소를 만드는 첫날 먼저 무시</b>해야 합니다.</div>
+
+  <h3 id="ag-attr"><span class="num">7-2</span>.gitattributes: 줄 끝 문자를 팀이 맞추기</h3>
+  <p>윈도우는 줄 끝을 CR+LF(<code>\r\n</code>), 맥과 리눅스는 LF(<code>\n</code>)로 씁니다. 같은 저장소를 두 환경에서 쓰면, 편집기가 줄 끝을 몰래 바꿔서 <b>내용은 그대로인데 모든 줄이 바뀐 것처럼</b> 보이는 diff가 생깁니다. 일부러 상황을 만들어 봅니다. 저장소에는 LF 파일(<code>schedule.txt</code>)과 예전에 CRLF로 들어간 파일(<code>legacy.txt</code>)이 있습니다. <code>git ls-files --eol</code>은 파일마다 <code>i/</code>(저장소에 들어간 줄 끝), <code>w/</code>(작업 폴더의 줄 끝)를 보여 줍니다.</p>
+<pre class="output">$ git ls-files --eol
+i/crlf  w/crlf  attr/                 	legacy.txt
+i/lf    w/lf    attr/                 	schedule.txt
+$ printf "월요일 19시\r\n화요일 19시\r\n수요일 19시\r\n" &gt; schedule.txt
+$ git ls-files --eol
+i/crlf  w/crlf  attr/                 	legacy.txt
+i/lf    w/crlf  attr/                 	schedule.txt
+$ git diff --stat
+ schedule.txt | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+$ git diff --check
+schedule.txt:1: trailing whitespace.
++월요일 19시
+schedule.txt:2: trailing whitespace.
++화요일 19시
+schedule.txt:3: trailing whitespace.
++수요일 19시
+$ git restore schedule.txt</pre>
+  <p><code>schedule.txt</code>를 에디터가 CRLF로 저장한 것처럼 바꾸고 한 줄만 더했는데, <code>w/crlf</code>가 되자 diff 요약이 <b>3줄 추가, 2줄 삭제</b>로 나옵니다. 원래의 두 줄까지 “바뀐 줄”로 잡힌 것입니다. <code>git diff --check</code>는 줄 끝에 <code>\r</code>이 남은 줄을 “trailing whitespace”로 지적합니다. 리뷰어는 이 diff에서 진짜로 바뀐 한 줄을 찾을 수 없습니다.</p>
+  <p>해결은 규칙을 <b>저장소에 파일로 적어 두는 것</b>입니다. <code>.gitattributes</code>를 커밋하면 모든 팀원에게 같은 규칙이 적용됩니다.</p>
+<pre class="output">$ cat .gitattributes
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+$ git add .gitattributes &amp;&amp; git commit -q -m ".gitattributes로 줄 끝을 정한다"
+$ printf "월요일 19시\r\n화요일 19시\r\n수요일 19시\r\n" &gt; schedule.txt
+$ git ls-files --eol
+i/lf    w/lf    attr/text=auto eol=lf 	.gitattributes
+i/crlf  w/crlf  attr/text=auto eol=lf 	legacy.txt
+i/lf    w/crlf  attr/text=auto eol=lf 	schedule.txt
+$ git diff --stat
+ schedule.txt | 1 +
+ 1 file changed, 1 insertion(+)
+warning: in the working copy of 'schedule.txt', CRLF will be replaced by LF the next time Git touches it
+$ git diff
+diff --git a/schedule.txt b/schedule.txt
+index 60eb6bc..a0bfc69 100644
+--- a/schedule.txt
++++ b/schedule.txt
+@@ -1,2 +1,3 @@
+ 월요일 19시
+ 화요일 19시
++수요일 19시
+warning: in the working copy of 'schedule.txt', CRLF will be replaced by LF the next time Git touches it
+$ git restore schedule.txt
+$ printf "echo hello\n" &gt; run.bat &amp;&amp; git add run.bat &amp;&amp; git commit -q -m "run.bat을 추가한다"
+warning: in the working copy of 'run.bat', LF will be replaced by CRLF the next time Git touches it
+$ rm run.bat &amp;&amp; git restore run.bat
+$ git ls-files --eol
+i/lf    w/lf    attr/text=auto eol=lf 	.gitattributes
+i/crlf  w/crlf  attr/text=auto eol=lf 	legacy.txt
+i/lf    w/crlf  attr/text eol=crlf    	run.bat
+i/lf    w/lf    attr/text=auto eol=lf 	schedule.txt
+$ git add --renormalize . &amp;&amp; git status --short
+M  legacy.txt
+$ git ls-files --eol legacy.txt
+i/lf    w/crlf  attr/text=auto eol=lf 	legacy.txt</pre>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>줄</th><th>뜻</th></tr>
+    <tr><td><code>* text=auto eol=lf</code></td><td>모든 파일을 Git이 텍스트인지 판단해, 텍스트면 <b>저장소에는 LF로</b> 저장하고 작업 폴더에도 LF로 꺼냄</td></tr>
+    <tr><td><code>*.bat text eol=crlf</code></td><td>배치 파일은 윈도우에서만 돌기 때문에 작업 폴더에서 CRLF로 둠 (저장소 안은 LF)</td></tr>
+    <tr><td><code>*.png binary</code></td><td>이미지는 텍스트로 보지 말고 손대지 않음 (diff와 줄 끝 변환 모두 끔)</td></tr>
+  </table></div>
+  <p>결과를 읽습니다. 같은 CRLF 파일을 다시 만들어도 이번에는 diff가 <b>1줄 추가</b>로 정직하게 나오고, “CRLF will be replaced by LF the next time Git touches it”(다음에 Git이 만질 때 LF로 바뀝니다)이라는 경고만 나옵니다. <code>run.bat</code>은 반대로 <code>eol=crlf</code> 규칙 때문에 작업 폴더에서 CRLF로 꺼내지고(<code>w/crlf</code>), 저장소 안은 LF(<code>i/lf</code>)입니다. 마지막 <code>attr/</code> 열이 어느 규칙이 적용되는지 보여 줍니다.</p>
+  <p>다만 <b>규칙을 추가하기 전에 이미 CRLF로 커밋된 파일</b>(<code>legacy.txt</code>)은 자동으로 바뀌지 않습니다(<code>i/crlf</code>가 그대로). 이때 <code>git add --renormalize .</code>가 규칙대로 다시 변환해 스테이징합니다. 결과의 <code>M  legacy.txt</code>가 그것이고, 이 변경을 커밋하면 저장소 안이 LF로 통일됩니다. 이 커밋은 <b>줄마다 바뀐 것으로 보이는 큰 diff</b>가 되므로, 다른 변경과 섞지 말고 따로 커밋해 두세요(나중에 <code>git blame</code>에서 건너뛸 수 있습니다).</p>
+  <div class="tip"><b>어느 쪽을 고를까</b>새 프로젝트는 위 세 줄 정도로 시작하면 충분합니다. 윈도우 사용자가 많은 팀에서 <code>core.autocrlf</code>(개인 설정) 때문에 사람마다 결과가 달랐던 문제도, 저장소에 규칙을 두면 개인 설정보다 규칙이 우선되어 줄어듭니다. 이 강의는 연습 환경이 맥이라 윈도우 쪽 화면은 직접 실행하지 못했습니다.</div>
+
+  <h3 id="ag-hook"><span class="num">7-3</span>훅: 커밋 직전에 검사하기</h3>
+  <p><b>훅(hook)</b>은 Git이 특정 순간(커밋 직전, 메시지 작성 후, push 직전 등)에 실행해 주는 스크립트입니다. <code>pre-commit</code>, <code>commit-msg</code>, <code>pre-push</code>처럼 동작 전에 거부할 수 있는 훅이 <b>0이 아닌 값으로 끝나면 Git이 그 동작을 중단합니다.</b> <code>post-commit</code>처럼 동작 후 실행되는 훅은 이미 완료된 커밋을 취소하지 않습니다. 훅이 놓이는 곳은 <code>.git/hooks</code>이고, <code>.sample</code> 확장자가 붙은 예시 파일이 이미 들어 있습니다.</p>
+<figure class="figure">
+    <svg viewBox="0 0 460 262" width="460" role="img" aria-label="git commit을 하면 pre-commit이 스테이징된 내용을 검사하고, 메시지를 쓴 뒤 commit-msg가 메시지를 검사하고, 통과하면 커밋이 만들어진다. git push를 하면 pre-push가 마지막으로 검사한다. 검사가 실패하면 그 단계에서 멈춘다.">
+      <defs><marker id="git-intermediate-12-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="14" width="130" height="36" rx="8"/><rect x="10" y="74" width="130" height="36" rx="8"/><rect x="10" y="194" width="130" height="36" rx="8"/><line x1="75" y1="50" x2="75" y2="74" marker-end="url(#git-intermediate-12-arrow)"/><line x1="75" y1="110" x2="75" y2="134" marker-end="url(#git-intermediate-12-arrow)"/><line x1="75" y1="170" x2="75" y2="194" marker-end="url(#git-intermediate-12-arrow)"/><rect x="10" y="134" width="130" height="36" rx="8" stroke-dasharray="4 3"/></g>
+      <g fill="currentColor" stroke="none"><text x="75" y="36.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">pre-commit</text><text x="160" y="30" font-size="13">스테이징된 내용을 검사</text><text x="160" y="47" font-size="13" opacity="0.75">실패하면 커밋이 안 만들어짐</text><text x="75" y="96.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">commit-msg</text><text x="160" y="90" font-size="13">쓴 메시지를 검사</text><text x="160" y="107" font-size="13" opacity="0.75">실패하면 커밋이 안 만들어짐</text><text x="75" y="156.9" font-size="14" text-anchor="middle">커밋 생성</text><text x="160" y="150" font-size="13">커밋이 만들어짐</text><text x="75" y="216.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">pre-push</text><text x="160" y="210" font-size="13">push 직전에 검사</text><text x="160" y="227" font-size="13" opacity="0.75">실패하면 올라가지 않음</text></g>
+    </svg>
+    <figcaption>그림의 pre-commit, commit-msg, pre-push 훅은 실패하면 커밋 또는 push를 막는다.</figcaption>
+  </figure>
+  <p>가장 쓸모 있는 첫 훅은 <b>비밀 값이 커밋되는 것을 막는 <code>pre-commit</code></b>입니다. 스테이징된 변경에서 <code>API_KEY=값</code>처럼 생긴 줄을 찾아 있으면 중단합니다. 아래 스크립트는 연습용으로 아주 단순하게 만든 것이라 모든 경우를 잡지는 못합니다(진짜 운영에서는 검증된 도구를 쓰세요). 값은 모두 가짜입니다.</p>
+<pre class="output">$ ls .git/hooks | head -4
+applypatch-msg.sample
+commit-msg.sample
+fsmonitor-watchman.sample
+post-update.sample
+$ cat .git/hooks/pre-commit
+#!/bin/sh
+# 스테이징된 변경에 비밀값처럼 보이는 줄이 있으면 커밋을 막는다.
+pattern='(API_KEY|SECRET|PASSWORD|TOKEN)[A-Z_]*[[:space:]]*=[[:space:]]*[^[:space:]]+'
+found=$(git diff --cached -U0 | grep '^+' | grep -v '^+++' | grep -E -i "$pattern")
+if [ -n "$found" ]; then
+  echo "pre-commit: 비밀값처럼 보이는 줄이 있어 커밋을 막았습니다." &gt;&amp;2
+  echo "$found" | sed -E 's/=.*$/=(가림)/' &gt;&amp;2
+  echo "비밀값이면 .env 같은 파일에 두고 .gitignore에 적으세요." &gt;&amp;2
+  exit 1
+fi
+$ printf "API_KEY=EXAMPLE-NOT-A-REAL-KEY-0000\n" &gt; config.env &amp;&amp; git add config.env
+$ git commit -m "feat: 설정 파일을 추가한다"
+pre-commit: 비밀값처럼 보이는 줄이 있어 커밋을 막았습니다.
++API_KEY=(가림)
+비밀값이면 .env 같은 파일에 두고 .gitignore에 적으세요.
+$ echo $?
+1
+$ git status --short
+A  config.env
+$ git restore --staged config.env &amp;&amp; printf "config.env\n" &gt; .gitignore &amp;&amp; git add .gitignore
+$ git commit -m "feat: config.env를 무시한다"
+[main c090a3f] feat: config.env를 무시한다
+ 1 file changed, 1 insertion(+)
+ create mode 100644 .gitignore</pre>
+  <p>훅은 <code>.git/hooks/pre-commit</code>이라는 이름의 <b>실행 가능한 파일</b>이면 됩니다. 비밀처럼 보이는 줄이 든 파일을 add하고 커밋하자 훅이 값을 가린 채 보여 주며 막았습니다(종료 코드 1). 파일은 스테이징된 채(<code>A </code>) 남아 있으니 빼고 <code>.gitignore</code>에 적어 해결했습니다. 훅이 막은 것은 <b>커밋</b>일 뿐 파일은 지우지 않습니다.</p>
+  <div class="warn"><b>훅은 내 컴퓨터의 규칙입니다</b><code>.git</code> 폴더 안의 내용은 clone할 때 따라오지 않습니다. 팀원이 clone하면 이 훅은 <b>없습니다</b>. 그래서 팀 규칙으로 쓰려면 훅을 저장소 안의 일반 폴더에 넣고 각자 Git에게 알려 줘야 합니다. 다음에 보여 줍니다. 그리고 <code>git commit --no-verify</code>로 누구나 훅을 건너뛸 수 있으니, 훅은 <b>실수를 줄이는 도구이지 보안 장치가 아닙니다.</b> 강제는 서버(7-4)에서 합니다.</div>
+  <p>두 번째는 <code>commit-msg</code> 훅입니다. 메시지가 담긴 임시 파일의 경로를 첫 번째 인자(<code>$1</code>)로 받습니다. 제목이 6장에서 정한 <code>feat:</code>, <code>fix:</code>, <code>docs:</code> 모양이 아니면 막습니다. 병합과 되돌리기, fixup 커밋은 Git이 만드는 제목이라 예외로 통과시킵니다(이 예외를 빼먹으면 3장의 <code>--fixup</code>이 막힙니다). 이번에는 훅을 <code>.githooks</code> 폴더에 두고 <code>core.hooksPath</code> 설정으로 Git에게 알립니다.</p>
+<pre class="output">$ mkdir .githooks &amp;&amp; mv .git/hooks/pre-commit .githooks/pre-commit
+$ git config core.hooksPath .githooks
+$ cat .githooks/commit-msg
+#!/bin/sh
+# 제목이 "종류: 내용" 모양이 아니면 커밋을 막는다. fixup!, Merge, Revert, Reapply로 시작하는 제목은 통과시킨다.
+head -n 1 "$1" | grep -E -q '^((feat|fix|docs)(\([a-z]+\))?: |fixup! |Merge |Revert |Reapply ).+' &amp;&amp; exit 0
+echo "commit-msg: 제목은 'feat: 내용', 'fix: 내용', 'docs: 내용' 중 하나로 시작해야 합니다." &gt;&amp;2
+exit 1
+$ git add .githooks &amp;&amp; git commit -m "수정"
+commit-msg: 제목은 'feat: 내용', 'fix: 내용', 'docs: 내용' 중 하나로 시작해야 합니다.
+$ echo $?
+1
+$ git commit -m "feat: 공용 훅 폴더를 추가한다"
+[main 6ed3211] feat: 공용 훅 폴더를 추가한다
+ 2 files changed, 15 insertions(+)
+ create mode 100755 .githooks/commit-msg
+ create mode 100755 .githooks/pre-commit
+$ git ls-files -s .githooks
+100755 9771a0e08e57c68f32c88d2847634973a830f542 0	.githooks/commit-msg
+100755 4c5da5cbe0496b67613f995bc20be8841439d33f 0	.githooks/pre-commit</pre>
+  <p>순서를 읽어 봅니다. (1) <code>.githooks</code> 폴더를 만들고 기존 훅을 옮깁니다. (2) <code>git config core.hooksPath .githooks</code>로 “훅은 이 폴더에서 찾으라”고 설정합니다(저장소 설정이라 <code>--global</code>이 아닙니다). (3) 형식에 안 맞는 <code>"수정"</code>은 막히고, 규칙에 맞는 메시지는 통과합니다. (4) 마지막 <code>ls-files -s</code>의 <code>100755</code>가 중요합니다. 훅 스크립트는 <b>실행 권한이 있는 파일로 커밋</b>되어야 합니다(1장 모드 표의 그 값). 이렇게 저장소에 들어간 훅은 clone한 팀원도 받습니다.</p>
+  <p>하지만 설정(<code>core.hooksPath</code>)은 저장소 설정(<code>.git/config</code>)에 들어가므로 <b>역시 clone으로 따라오지 않습니다.</b> 팀원이 clone한 직후를 봅니다.</p>
+<pre class="output">$ cd ..
+$ git clone hook-lab hook-clone
+Cloning into 'hook-clone'...
+done.
+$ cd hook-clone
+$ ls .git/hooks | grep -v sample
+$ echo $?
+1
+$ printf "API_KEY=EXAMPLE-NOT-A-REAL-KEY-0000\n" &gt; settings.txt &amp;&amp; git add settings.txt
+$ git commit -m "feat: 설정을 추가한다"
+[main 8728f32] feat: 설정을 추가한다
+ 1 file changed, 1 insertion(+)
+ create mode 100644 settings.txt
+$ git reset -q --soft HEAD^
+$ git config core.hooksPath .githooks
+$ git commit -m "feat: 설정을 추가한다"
+pre-commit: 비밀값처럼 보이는 줄이 있어 커밋을 막았습니다.
++API_KEY=(가림)
+비밀값이면 .env 같은 파일에 두고 .gitignore에 적으세요.
+$ echo $?
+1</pre>
+  <p>clone한 저장소의 <code>.git/hooks</code>에는 샘플 외에 훅이 하나도 없고(<code>grep -v sample</code>이 아무것도 못 찾아 종료 코드 1), 비밀처럼 보이는 파일이 <b>아무 제지 없이 커밋</b>되었습니다. 팀원이 <code>git config core.hooksPath .githooks</code> 한 줄을 실행한 뒤에야 같은 커밋이 막혔습니다(먼저 커밋을 <code>reset --soft</code>로 풀고 다시 시도). 그래서 저장소의 <code>README</code>나 <code>CONTRIBUTING.md</code>에 “clone 후 <code>git config core.hooksPath .githooks</code> 실행”을 적어 두는 팀이 많습니다. 설치를 자동화하는 도구(<code>husky</code> 같은 것)도 있지만 이 강의에서는 의존성을 늘리지 않고 설정 한 줄로 갑니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>훅</th><th>실행 시점</th><th>자주 하는 일</th></tr>
+    <tr><td><code>pre-commit</code></td><td>커밋 만들기 직전</td><td>비밀 값·형식 검사, 간단한 린트</td></tr>
+    <tr><td><code>commit-msg</code></td><td>메시지를 쓴 직후</td><td>메시지 형식 검사</td></tr>
+    <tr><td><code>pre-push</code></td><td>push 직전</td><td>테스트 실행 (느린 검사는 커밋이 아니라 여기에)</td></tr>
+  </table></div>
+  <div class="note"><b>훅을 느리게 만들지 마세요</b>커밋마다 오래 걸리는 훅은 결국 <code>--no-verify</code>로 건너뛰게 됩니다. 몇 초 안에 끝나는 검사는 <code>pre-commit</code>, 오래 걸리는 것은 <code>pre-push</code>나 서버 CI에 두세요.</div>
+
+  <h3 id="ag-ci"><span class="num">7-4</span>CI: 서버에서 한 번 더 검사하기</h3>
+  <p>훅은 우회할 수 있고 clone하면 사라집니다. 팀에서 검사를 강제하려면 <b>서버에서 PR과 대상 브랜치의 push에 검사를 돌리는</b> CI(지속적 통합)가 필요합니다. 6장의 “필수 상태 검사”가 이 CI의 결과를 보고 병합을 허용합니다. 검사의 핵심은 항상 같습니다. <b>검사 명령 하나를 만들고, 사람(내 컴퓨터)과 서버가 같은 명령을 돌립니다.</b> 이 동아리 노트 저장소의 규칙 “모든 <code>.md</code> 파일의 첫 줄은 제목”을 검사하는 스크립트를 만들어 봅니다.</p>
+<pre class="output">$ cat tools/check.sh
+#!/bin/sh
+# 모든 .md 파일의 첫 줄은 "# "로 시작해야 한다.
+if git ls-files -z '*.md' | xargs -0 -n 1 sh -c '
+  [ "$#" -eq 0 ] &amp;&amp; exit 0
+  head -n 1 "./$1" | grep -q "^# " || { echo "제목이 없습니다: $1"; exit 1; }
+' _; then
+  echo "검사 통과"
+else
+  exit 1
+fi
+$ git add tools/check.sh &amp;&amp; sh tools/check.sh
+제목이 없습니다: schedule.md
+$ echo $?
+1
+$ printf "# 일정\n월요일 19시\n" &gt; schedule.md &amp;&amp; git add schedule.md &amp;&amp; sh tools/check.sh
+검사 통과
+$ echo $?
+0</pre>
+  <p>제목이 없는 <code>schedule.md</code> 때문에 검사가 실패해(종료 코드 1) 어느 파일인지 알려 주고, 제목을 넣자 통과했습니다(종료 코드 0). 이 스크립트는 <b>내 컴퓨터에서도</b> 돌고, <code>pre-push</code> 훅에서도 부를 수 있고, 서버에서도 똑같이 부를 수 있습니다. 검사 로직을 CI 설정 안에 직접 쓰지 않고 스크립트로 빼 두는 이유는 “서버에서만 실패하는 검사”를 줄이기 위해서입니다.</p>
+  <p>GitHub에서는 저장소의 <code>.github/workflows/</code> 폴더에 YAML 파일을 넣으면 그 순간부터 동작합니다(GitHub Actions). 아래는 위 스크립트를 PR마다 돌리는 <b>뼈대 예시</b>입니다. 이 환경에서는 실행할 수 없어서 결과를 적지 않았고, 형식과 사용 가능한 값은 공식 문서(GitHub Actions의 workflow syntax)를 확인해 쓰세요. 특히 <code>uses:</code>에 적는 액션의 버전은 시간이 지나면 바뀌니, 문서의 최신 안내를 따르세요.</p>
+  <pre class="code" data-run="false"># .github/workflows/check.yml (뼈대 예시, 실행하지 않음)
+name: check
+on:
+  pull_request:          # PR이 열리거나 갱신될 때마다
+  push:
+    branches: [main]     # main에 들어갔을 때도
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@&lt;버전은 공식 문서에서 확인&gt;   # 저장소 내려받기
+      - run: sh tools/check.sh                              # 위에서 만든 검사 스크립트</pre>
+  <p>이 파일이 들어간 뒤 PR을 열면 GitHub이 제목 검사를 돌리고 통과/실패를 PR 화면에 표시합니다. 6장 보호 규칙에서 이 <code>check</code>를 “필수 상태 검사”로 지정하면, <b>실패한 PR은 병합 버튼이 막힙니다.</b> 이 CI가 강제하는 것은 <code>tools/check.sh</code>에 구현된 Markdown 제목 규칙뿐입니다. 비밀 검출을 강제하려면 서버 검사에 별도로 추가해야 합니다.</p>
+  <div class="warn"><b>CI에 비밀을 쓸 때는</b>배포 키 같은 비밀 값은 저장소에 적지 말고 GitHub의 비밀 저장 기능(Secrets)에 넣어 쓰세요. 포크에서 온 PR에는 보통 비밀이 전달되지 않도록 막혀 있습니다. 설정 방법은 공식 문서의 “Encrypted secrets”를 확인하세요.</div>
+
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. <code>.gitignore</code>의 <code>/build/</code>와 <code>build/</code>는 어떻게 다른가요?</summary><span class="ans">앞의 <code>/</code>는 저장소 맨 위의 build 폴더만</span> — 슬래시 없이 <code>build/</code>이면 어느 깊이의 build 폴더든 무시합니다(<code>src/build/</code>도).</details>
+    <details><summary>Q2. 이미 커밋한 <code>old.log</code>를 <code>.gitignore</code>에 적었는데도 계속 추적됩니다. 추적만 끊는 방법은?</summary><span class="ans"><code>git rm --cached old.log</code> 후 커밋</span> — 작업 폴더의 파일은 남고 앞으로 무시됩니다.</details>
+    <details><summary>Q3. <code>* text=auto eol=lf</code> 규칙의 효과를 파일별로 확인하는 명령은?</summary><span class="ans"><code>git ls-files --eol</code></span> — <code>i/</code>는 저장소 안, <code>w/</code>는 작업 폴더의 줄 끝, <code>attr/</code>은 적용된 규칙입니다.</details>
+    <details><summary>Q4. 팀원이 clone하면 <code>.git/hooks/pre-commit</code>도 따라오나요? 팀 규칙으로 쓰려면?</summary><span class="ans">따라오지 않음 · 훅을 저장소 폴더에 커밋하고 각자 <code>git config core.hooksPath .githooks</code></span> — 설정도 clone으로 따라오지 않으니 안내 문서에 적어 둡니다.</details>
+    <details><summary>Q5. 훅과 CI 중 건너뛸 수 없게 강제할 수 있는 쪽은?</summary><span class="ans">CI(서버 검사 + 필수 상태 검사)</span> — 훅은 <code>--no-verify</code>로 건너뛸 수 있고 clone하면 사라집니다. 내 컴퓨터의 훅은 실수 예방용입니다.</details>
+  </div>
+  <div class="tip"><b>🧩 7장 미니 과제</b>연습 저장소에서 (1) <code>.gitignore</code>에 폴더 예외 패턴을 써 보고 <code>git check-ignore -v -n</code>으로 의도대로인지 확인하기, (2) CRLF 파일을 일부러 만들고 <code>.gitattributes</code> 전후의 <code>git diff --stat</code> 비교하기, (3) <code>.githooks</code>에 <code>pre-commit</code>을 만들어 “<code>TODO:</code>가 든 줄은 커밋하지 않는다”를 검사하고, 다른 폴더에 clone해 훅이 따라오지 않음을 직접 확인한 뒤 <code>core.hooksPath</code>로 켜 보기.</div>
+
+    <label class="done-check"><input type="checkbox" data-done="autogit"> 7장 완료</label>
+  </section>
+
+  <section class="part" id="drill" data-part="drill">
+    <h2>8. 사고 대응 연습</h2>
+    <p class="lead">지금까지 배운 것은 “사고가 나기 전에 막는 법”과 “조용히 고치는 법”이었습니다. 이 장은 실제로 사고가 난 뒤의 연습입니다. 비밀 값이 올라갔고, 병합이 문제를 일으켜 되돌렸는데 다시 합치니 파일이 사라졌고, 팀원의 force push로 내 브랜치가 갈라졌습니다. 세 사고를 연습 저장소에서 그대로 재현하고, 마지막에는 앞의 장들을 한 번에 쓰는 작은 프로젝트로 마무리합니다. 사고 대응의 순서는 늘 같습니다. <b>먼저 멈추고, 상태를 확인하고, 백업 이름표를 붙이고, 그다음에 고칩니다.</b></p>
+
+  <h3 id="dr-secret"><span class="num">8-1</span>비밀 값이 올라갔다: 지워도 기록에 남는다</h3>
+  <p>가장 흔하고 가장 위험한 사고입니다. 설정 파일에 가짜 키(<code>EXAMPLE-NOT-A-REAL-KEY</code>)를 넣어 커밋하고, 다른 커밋 하나를 더한 뒤 push했습니다. 곧 실수를 알아채고 파일을 추적에서 빼고 <code>.gitignore</code>에 적어 다시 push했습니다. 이 정도면 해결된 걸까요? 이 저장소를 새 컴퓨터에서 clone해 확인합니다.</p>
+<pre class="output">$ printf "API_KEY=EXAMPLE-NOT-A-REAL-KEY-0000\n" &gt; config.env &amp;&amp; git add config.env &amp;&amp; git commit -q -m "feat: 설정 파일을 추가한다"
+$ printf "월요일 19시\n" &gt; schedule.md &amp;&amp; git add schedule.md &amp;&amp; git commit -q -m "docs: 일정을 적는다"
+$ git push -q origin main
+$ git rm -q --cached config.env &amp;&amp; printf "config.env\n" &gt; .gitignore &amp;&amp; git add .gitignore &amp;&amp; git commit -q -m "fix: config.env를 추적에서 뺀다" &amp;&amp; git push -q origin main
+$ git log --oneline
+6b53bc3 fix: config.env를 추적에서 뺀다
+8cf61ae docs: 일정을 적는다
+1b94de0 feat: 설정 파일을 추가한다
+9b8a0e3 docs: README를 추가한다</pre>
+<pre class="output">$ cd ..
+$ git clone secret-remote.git secret-clone
+Cloning into 'secret-clone'...
+done.
+$ cd secret-clone
+$ ls -A
+.git
+.gitignore
+README.md
+schedule.md
+$ git log --oneline -S"API_KEY"
+6b53bc3 fix: config.env를 추적에서 뺀다
+1b94de0 feat: 설정 파일을 추가한다
+$ git show 1b94de0:config.env
+API_KEY=EXAMPLE-NOT-A-REAL-KEY-0000
+$ git branch -r --contains 1b94de0
+  origin/HEAD -&gt; origin/main
+  origin/main</pre>
+  <p>clone한 작업 폴더에는 <code>config.env</code>가 없습니다(<code>ls -A</code>). 하지만 <code>git log -S"API_KEY"</code>(“이 문자열의 출현 횟수가 달라진 커밋”을 찾는 옵션)로 첫 커밋 <code>1b94de0</code>이 바로 나오고, <code>git show 커밋:파일</code>로 <b>키 값이 그대로 읽힙니다.</b> 마지막 줄이 보여 주듯 이 커밋은 이미 <code>origin/main</code>에 있어서 저장소를 받은 누구나 가지고 있습니다. 파일을 지우는 커밋은 <b>새 기록을 더할 뿐 옛 기록을 지우지 않습니다.</b> 1장에서 본 구조, 즉 객체는 이름표에서 닿는 한 남는다는 성질의 결과입니다.</p>
+  <p>이 사고의 대응은 <b>순서가 중요합니다.</b> 가장 먼저 할 일은 Git이 아닙니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>순서</th><th>할 일</th><th>이유</th></tr>
+    <tr><td>1</td><td><b>키를 폐기하고 새로 발급</b> (서비스 관리 화면에서)</td><td>한 번이라도 공개된 값은 이미 새어 나갔다고 봐야 함. 이 한 가지가 진짜 해결</td></tr>
+    <tr><td>2</td><td>새 키는 저장소 밖(<code>.env</code> + <code>.gitignore</code>, 비밀 저장소)에 두기</td><td>같은 사고 방지. 7장의 pre-commit 훅과 6장의 필수 검사</td></tr>
+    <tr><td>3</td><td>(선택) 기록에서 옛 키 지우기</td><td>다음 단락. 하지만 1번을 대신하지 못함</td></tr>
+    <tr><td>4</td><td>팀에 알리기</td><td>기록을 다시 쓰면 모두가 따라와야 하므로 (8-3의 주제)</td></tr>
+  </table></div>
+  <p>3번의 도구는 <code>git filter-repo</code>입니다. Git에 기본으로 들어 있지 않고 따로 설치하는 도구이며, 파일 하나를 모든 커밋에서 빼는 식으로 <b>모든 커밋을 새 ID로 다시 만들고</b> 강제로 push해야 합니다. 이 강의에서는 별도 설치와 외부 저장소가 필요해 실행하지 않았고, 사용법은 그 도구의 공식 문서를 확인해 따르세요. 여기서 기억할 것은 둘입니다. 첫째, 이미 clone하거나 fork한 사람들의 복사본에는 옛 기록이 남으니 <b>기록을 지워도 안전해지지 않습니다.</b> 둘째, 모든 팀원이 새 기록으로 갈아타야 하는 큰 작업이므로 반드시 먼저 합의합니다.</p>
+  <div class="warn"><b>“지웠으니 괜찮다”는 가장 위험한 판단이에요</b>GitHub 같은 서비스는 캐시, 포크, PR 화면에 옛 커밋이 한동안 남을 수 있습니다. 그리고 공개된 저장소에서 키를 자동으로 긁어 가는 도구가 있어 악용이 빠를 수 있습니다. 비밀이 올라갔다면 기록을 어떻게 하든 <b>키 폐기부터</b> 하세요.</div>
+
+  <h3 id="dr-bad"><span class="num">8-2</span>병합을 되돌렸는데 다시 합치니 파일이 사라졌다</h3>
+  <p>6장에서 병합 커밋은 <code>git revert -m 1</code>로 되돌린다고 했습니다. 이 방법에는 많은 사람이 한 번은 걸리는 함정이 있습니다. 순서대로 재현합니다. <code>feat/apply</code>를 병합했더니 7장의 검사(<code>tools/check.sh</code>)가 실패했습니다. 이미 main에 push된 병합이라 reset은 쓸 수 없으니 revert로 되돌립니다.</p>
+<pre class="output">$ git merge --no-ff feat/apply -m "신청 문서를 병합한다"
+Merge made by the 'ort' strategy.
+ apply.md | 1 +
+ form.md  | 2 ++
+ 2 files changed, 3 insertions(+)
+ create mode 100644 apply.md
+ create mode 100644 form.md
+$ sh tools/check.sh
+제목이 없습니다: apply.md
+$ echo $?
+1
+$ git revert -m 1 HEAD --no-edit
+[main e070ad2] Revert "신청 문서를 병합한다"
+ Date: Mon Jan 5 17:55:00 2026 +0900
+ 2 files changed, 3 deletions(-)
+ delete mode 100644 apply.md
+ delete mode 100644 form.md
+$ sh tools/check.sh
+검사 통과
+$ echo $?
+0
+$ git log --oneline --graph --decorate
+* e070ad2 (HEAD -&gt; main) Revert "신청 문서를 병합한다"
+*   c3b97ef 신청 문서를 병합한다
+|\
+| * d904304 (feat/apply) 신청 양식을 추가한다
+| * 5afe0b1 신청 문서를 추가한다
+* | 8de1026 공지를 추가한다
+|/
+* 1ef5b05 검사 스크립트를 추가한다
+* e378051 노트를 만든다</pre>
+  <p><code>-m 1</code>은 “병합 커밋의 첫 번째 부모(main 쪽)를 기준으로 되돌려라”입니다. 파일 두 개가 지워지고 검사가 다시 통과했습니다. 그래프를 보면 병합 커밋 <code>c3b97ef</code>는 그대로 있고, 그 위에 “되돌림” 커밋이 하나 더해졌습니다. 이제 <code>feat/apply</code> 브랜치에서 신청 문서에 제목을 넣어 고치고, 다시 main에 병합합니다.</p>
+<pre class="output">$ git switch -q feat/apply
+$ printf "# 신청\n신청은 이 문서에서\n" &gt; apply.md &amp;&amp; git commit -q -am "신청 문서에 제목을 넣는다"
+$ git switch -q main
+$ git merge feat/apply -m "신청 문서를 다시 병합한다"
+CONFLICT (modify/delete): apply.md deleted in HEAD and modified in feat/apply.  Version feat/apply of apply.md left in tree.
+Automatic merge failed; fix conflicts and then commit the result.
+$ git checkout -q feat/apply -- apply.md &amp;&amp; git commit -q --no-edit &amp;&amp; ls
+apply.md
+notice.md
+README.md
+schedule.md
+tools
+$ sh tools/check.sh
+검사 통과
+$ echo $?
+0</pre>
+  <p>충돌 메시지는 <code>apply.md deleted in HEAD and modified in feat/apply</code>, 즉 “main에서는 지워졌는데 브랜치에서는 고쳐졌다”입니다. 지운 쪽의 실제 정체는 위의 revert 커밋입니다. 충돌을 풀려고 브랜치 쪽 파일을 꺼내(<code>checkout feat/apply -- apply.md</code>) 커밋하자 검사는 통과하고 모든 것이 잘 풀린 것처럼 보입니다. 하지만 마지막 <code>ls</code>를 자세히 보세요. <b><code>form.md</code>가 없습니다.</b> 아무 경고도 없이 파일 하나가 사라진 것입니다.</p>
+<figure class="figure">
+    <svg viewBox="0 0 460 196" width="460" role="img" aria-label="main 줄에는 병합 커밋 c3b97ef, 그것을 되돌린 Revert e070ad2, Revert를 다시 되돌린 Reapply dad264c, 수정만 병합한 0c8ba44가 차례로 이어진다. 수정 커밋 4b5d2f0는 기능 브랜치에서 마지막 병합으로 들어온다.">
+      <defs><marker id="git-intermediate-13-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="36" width="80" height="30" rx="8"/><rect x="125" y="36" width="80" height="30" rx="8"/><rect x="240" y="36" width="80" height="30" rx="8"/><rect x="355" y="130" width="80" height="30" rx="8"/><line x1="90" y1="51" x2="125" y2="51" marker-end="url(#git-intermediate-13-arrow)"/><line x1="205" y1="51" x2="240" y2="51" marker-end="url(#git-intermediate-13-arrow)"/><line x1="320" y1="51" x2="355" y2="51" marker-end="url(#git-intermediate-13-arrow)"/><line x1="395" y1="130" x2="395" y2="66" marker-end="url(#git-intermediate-13-arrow)"/></g>
+      <g style="color:var(--accent)" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.5"><rect x="355" y="36" width="80" height="30" rx="8"/></g>
+      <g fill="currentColor" stroke="none"><text x="50" y="24" font-size="13" text-anchor="middle">병합</text><text x="50" y="55.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">c3b97ef</text><text x="165" y="24" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">Revert</text><text x="165" y="55.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">e070ad2</text><text x="280" y="24" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">Reapply</text><text x="280" y="55.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">dad264c</text><text x="395" y="24" font-size="13" text-anchor="middle">다시 병합</text><text x="395" y="55.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">0c8ba44</text><text x="225" y="124" font-size="13" opacity="0.75">기능 브랜치의 수정 커밋</text><text x="395" y="149.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">4b5d2f0</text><text x="10" y="148" font-size="13" opacity="0.75">병합할 때 들어온 커밋은 이미 main 기록에 있어서</text><text x="10" y="168" font-size="13" opacity="0.75">새로 들어오는 것은 수정 커밋뿐이다</text></g>
+    </svg>
+    <figcaption>revert한 병합은 Git이 이미 합친 것으로 기억한다. 다시 합치려면 먼저 revert를 되돌려(Reapply) 내용을 되살려야 한다.</figcaption>
+  </figure>
+  <p>이유는 이렇습니다. Git은 “이 브랜치의 옛 커밋들은 이미 main에 병합했다(그리고 revert로 의도적으로 지웠다)”고 기억합니다. 그래서 다시 병합하면 <b>이미 합쳐진 옛 커밋의 변경은 가져오지 않고</b> 그 이후에 새로 생긴 커밋(제목을 넣은 것)의 변경만 가져옵니다. <code>form.md</code>는 새 커밋에서 건드리지 않았으니 되살아나지 않았습니다. 해법은 “되돌림을 되돌리는” 것입니다.</p>
+<pre class="output">$ git reset --hard ORIG_HEAD
+HEAD is now at e070ad2 Revert "신청 문서를 병합한다"
+$ git log --oneline --grep="^Revert" -1
+e070ad2 Revert "신청 문서를 병합한다"
+$ git revert --no-edit e070ad2
+[main dad264c] Reapply "신청 문서를 병합한다"
+ Date: Mon Jan 5 18:07:00 2026 +0900
+ 2 files changed, 3 insertions(+)
+ create mode 100644 apply.md
+ create mode 100644 form.md
+$ git merge feat/apply -m "신청 문서를 다시 병합한다"
+Merge made by the 'ort' strategy.
+ apply.md | 1 +
+ 1 file changed, 1 insertion(+)
+$ ls
+apply.md
+form.md
+notice.md
+README.md
+schedule.md
+tools
+$ sh tools/check.sh
+검사 통과
+$ echo $?
+0
+$ git log --oneline --graph --decorate
+*   0c8ba44 (HEAD -&gt; main) 신청 문서를 다시 병합한다
+|\
+| * 4b5d2f0 (feat/apply) 신청 문서에 제목을 넣는다
+* | dad264c Reapply "신청 문서를 병합한다"
+* | e070ad2 Revert "신청 문서를 병합한다"
+* | c3b97ef 신청 문서를 병합한다
+|\|
+| * d904304 신청 양식을 추가한다
+| * 5afe0b1 신청 문서를 추가한다
+* | 8de1026 공지를 추가한다
+|/
+* 1ef5b05 검사 스크립트를 추가한다
+* e378051 노트를 만든다</pre>
+  <p>순서를 읽어 봅니다. (1) 잘못된 재병합을 2장의 <code>reset --hard ORIG_HEAD</code>로 취소합니다. (2) <b><code>git revert 되돌림커밋</code></b>으로 되돌림 자체를 되돌립니다. Git이 자동으로 <code>Reapply "…"</code> 메시지를 붙이고, 지워졌던 <code>apply.md</code>와 <code>form.md</code> 두 파일이 모두 돌아옵니다. (3) 이제 브랜치를 다시 병합하면 새 변경(제목)만 합쳐집니다. 마지막 <code>ls</code>에 <code>form.md</code>까지 있고 검사도 통과합니다.</p>
+  <div class="note"><b>교훈 둘</b>① <code>revert</code>한 병합을 같은 브랜치로 다시 합치려면 먼저 그 revert를 revert(Reapply)해야 합니다. ② 충돌을 풀 때 “검사가 통과한다”와 “필요한 파일이 다 있다”는 별개이므로, 병합 뒤에는 <code>git diff --stat</code>이나 <code>ls</code>로 눈으로도 확인하세요. 다른 방법으로, 브랜치에 새 이름의 커밋들을 만들어(기존 브랜치를 rebase하거나 새 브랜치로 옮겨) 병합하는 방법도 있지만 가장 흔한 해법은 위의 Reapply입니다.</div>
+
+  <h3 id="dr-diverge"><span class="num">8-3</span>팀원이 force push해서 내 브랜치가 갈라졌다</h3>
+  <p>5장에서 force push는 팀원의 커밋을 지울 수 있다고 했습니다. 이번에는 반대편에서 겪습니다. 팀원이 <code>feat/poster</code>를 main 위로 rebase한 뒤 <code>--force-with-lease</code>로 올렸습니다(3장의 다듬기, 옳은 절차). 그 사이 나는 같은 브랜치 위에서 “장소 안내” 커밋을 하나 만들었습니다. 내 컴퓨터에서 fetch합니다.</p>
+<pre class="output">$ git fetch -q &amp;&amp; git switch -q feat/poster
+$ printf "장소 204호\n" &gt; place.md &amp;&amp; git add place.md &amp;&amp; git commit -q -m "장소 안내를 추가한다"
+# --- 팀원의 컴퓨터 ---
+$ git rebase main
+Rebasing (1/2)
+Rebasing (2/2)
+Successfully rebased and updated refs/heads/feat/poster.
+$ git push --force-with-lease
+To ~/div-remote.git
+ + 794dff0...c39102c feat/poster -&gt; feat/poster (forced update)</pre>
+<pre class="output">$ git fetch
+From ~/div-remote
+ + 794dff0...c39102c feat/poster -&gt; origin/feat/poster  (forced update)
+   bc4077c..1509feb  main        -&gt; origin/main
+$ git status
+On branch feat/poster
+Your branch and 'origin/feat/poster' have diverged,
+and have 3 and 3 different commits each, respectively.
+  (use "git pull" if you want to integrate the remote branch with yours)
+
+nothing to commit, working tree clean
+$ git log --oneline --graph --decorate feat/poster origin/feat/poster
+* c39102c (origin/feat/poster) 포스터 문구를 정리한다
+* 4d60905 포스터 초안을 쓴다
+* 1509feb (origin/main, origin/HEAD) 스터디 소개를 적는다
+| * 6ab844b (HEAD -&gt; feat/poster) 장소 안내를 추가한다
+| * 794dff0 포스터 문구를 정리한다
+| * da6b453 포스터 초안을 쓴다
+|/
+* bc4077c (main) README를 추가한다</pre>
+  <p>fetch 결과의 <code>+ 794dff0...c39102c … (forced update)</code>에서 앞의 <code>+</code>와 <code>forced update</code>가 “원격이 기록을 다시 썼다”는 신호입니다(5장 refspec의 <code>+</code>). 그리고 <code>git status</code>가 “3과 3개의 다른 커밋”이라며 갈라졌다고 합니다. 그래프를 보면 이유가 분명합니다. 내 쪽(왼쪽 아래)의 <code>da6b453</code>, <code>794dff0</code>는 팀원이 rebase한 <code>4d60905</code>, <code>c39102c</code>와 <b>같은 내용이지만 다른 커밋</b>입니다. 여기서 <code>git pull</code>을 하면 같은 변경이 두 번 들어가 충돌하거나 중복됩니다.</p>
+<figure class="figure">
+    <svg viewBox="0 0 460 300" width="460" role="img" aria-label="팀원이 feat/poster를 rebase해서 강제로 올린 뒤의 모습. 새 줄은 1509feb 위에 4d60905, c39102c이고 원격 이름표 origin/feat/poster가 c39102c를 가리킨다. 내 줄은 옛 커밋 da6b453, 794dff0 위에 내 커밋 6ab844b가 있다. rebase --onto 뒤에는 내 커밋이 새 ID 6307730로 c39102c 바로 위에 놓인다.">
+      <defs><marker id="git-intermediate-14-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="70" width="80" height="30" rx="8"/><rect x="110" y="28" width="80" height="30" rx="8"/><rect x="200" y="28" width="80" height="30" rx="8"/><rect x="290" y="100" width="80" height="30" rx="8"/><rect x="10" y="194" width="80" height="30" rx="8"/><rect x="100" y="194" width="80" height="30" rx="8"/><rect x="190" y="194" width="80" height="30" rx="8"/><rect x="280" y="194" width="80" height="30" rx="8"/><line x1="190" y1="43" x2="200" y2="43"/><line x1="280" y1="43" x2="290" y2="43"/><path d="M50,70 C50,43 80,43 110,43"/><line x1="190" y1="115" x2="200" y2="115"/><line x1="280" y1="115" x2="290" y2="115"/><path d="M50,100 C50,115 80,115 110,115"/><line x1="90" y1="209" x2="100" y2="209"/><line x1="180" y1="209" x2="190" y2="209"/><line x1="270" y1="209" x2="280" y2="209"/><line x1="360" y1="209" x2="370" y2="209"/><rect x="110" y="100" width="80" height="30" rx="8" stroke-dasharray="4 3"/><rect x="200" y="100" width="80" height="30" rx="8" stroke-dasharray="4 3"/></g>
+      <g style="color:var(--accent)" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.5"><rect x="290" y="28" width="80" height="30" rx="8"/><rect x="370" y="194" width="80" height="30" rx="8"/></g>
+      <g fill="currentColor" stroke="none"><text x="8" y="18" font-size="13" opacity="0.75">fetch 직후: 갈라진 상태</text><text x="50" y="89.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">bc4077c</text><text x="150" y="47.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1509feb</text><text x="240" y="47.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">4d60905</text><text x="330" y="47.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">c39102c</text><text x="150" y="119.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">da6b453</text><text x="240" y="119.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">794dff0</text><text x="330" y="119.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">6ab844b</text><text x="384" y="48" font-size="13" opacity="0.75">← 새 줄</text><text x="384" y="120" font-size="13" opacity="0.75">← 내 줄</text><text x="8" y="178" font-size="13" opacity="0.75">rebase --onto 뒤</text><text x="50" y="213.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">bc4077c</text><text x="140" y="213.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1509feb</text><text x="230" y="213.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">4d60905</text><text x="320" y="213.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">c39102c</text><text x="410" y="213.9" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">6307730</text><text x="10" y="252" font-size="13" opacity="0.75">내 커밋만 새 ID로 새 줄 끝에 옮겨진다</text><text x="10" y="272" font-size="13" opacity="0.75">옛 커밋은 backup 이름표로 보관한다</text></g>
+    </svg>
+    <figcaption>팀원이 기록을 다시 쓰면 내 커밋은 옛 줄에 남는다. 옛 끝점(@{1})을 기준으로 --onto를 쓰면 내 커밋만 새 줄 위로 옮겨진다.</figcaption>
+  </figure>
+  <p>정석 대응은 이렇습니다. 먼저 <b>백업 이름표</b>를 붙입니다. 그리고 “내가 만든 커밋만” 새 기록 위로 옮깁니다.</p>
+<pre class="output">$ git branch backup/feat-poster
+$ git reflog show origin/feat/poster
+c39102c refs/remotes/origin/feat/poster@{0}: fetch: forced-update
+794dff0 refs/remotes/origin/feat/poster@{1}: fetch -q: storing head
+$ git range-diff origin/main origin/feat/poster@{1} origin/feat/poster
+1:  da6b453 = 1:  4d60905 포스터 초안을 쓴다
+2:  794dff0 = 2:  c39102c 포스터 문구를 정리한다
+$ git rebase --onto origin/feat/poster origin/feat/poster@{1} feat/poster
+Rebasing (1/1)
+Successfully rebased and updated refs/heads/feat/poster.
+$ git log --oneline --graph --decorate
+* 6307730 (HEAD -&gt; feat/poster) 장소 안내를 추가한다
+* c39102c (origin/feat/poster) 포스터 문구를 정리한다
+* 4d60905 포스터 초안을 쓴다
+* 1509feb (origin/main, origin/HEAD) 스터디 소개를 적는다
+* bc4077c (main) README를 추가한다
+$ git status -sb
+## feat/poster...origin/feat/poster [ahead 1]
+$ git push
+To ~/div-remote.git
+   c39102c..6307730  feat/poster -&gt; feat/poster</pre>
+  <p>읽는 법입니다.</p>
+  <ol>
+    <li><code>git branch backup/feat-poster</code>: 무슨 일이든 되돌릴 이름표. 2장의 습관입니다.</li>
+    <li><code>git reflog show origin/feat/poster</code>: 원격 추적 이름표의 일지에는 <b>force push 전의 위치</b>(<code>@{1}</code>, 옛 <code>794dff0</code>)가 남아 있습니다. 이것이 열쇠입니다.</li>
+    <li><code>git range-diff origin/main origin/feat/poster@{1} origin/feat/poster</code>: 옛 쪽과 새 쪽을 비교해 두 커밋이 모두 <code>=</code>(내용 같음)임을 확인합니다. 팀원이 한 일이 “내용 변경 없는 rebase”라는 확신이 생깁니다.</li>
+    <li><code>git rebase --onto origin/feat/poster origin/feat/poster@{1} feat/poster</code>: 3장의 <code>--onto</code>입니다. “옛 원격 위치(<code>@{1}</code>) 이후, 즉 <b>내가 만든 커밋만</b>을 새 원격 위로 옮겨라”입니다. 로그에서 내 커밋 하나가 새 기록 위에 얹혔고(<code>6307730</code>), <code>status</code>는 <code>[ahead 1]</code>입니다.</li>
+    <li>이제 평범한 <code>git push</code>로 끝납니다. 내 push는 이미 원격 위에 쌓인 것이라 강제할 필요가 없습니다.</li>
+  </ol>
+  <div class="warn"><b>reflog 기록이 없다면</b><code>@{1}</code>은 이 컴퓨터가 force push 이전 상태를 fetch로 받아 본 적이 있어야 존재합니다. 막 clone했다면 없습니다. 그럴 때는 내가 만든 커밋의 해시를 직접 적는 방법(<code>rebase --onto 새기준 내첫커밋^ 브랜치</code>)이나, 백업 이름표에서 <code>cherry-pick</code>으로 가져오는 방법을 씁니다. 어느 쪽이든 먼저 백업 이름표를 붙이고 시작하세요.</div>
+  <p>팀 차원의 규칙도 정해 둡니다. 공유 브랜치를 rebase하고 force push하려면 <b>미리 알린다</b>(채팅에 한 줄), <b>force-with-lease만 쓴다</b>(5장), main과 배포 브랜치는 보호 규칙으로 막는다(6장). 이 세 가지면 대부분의 사고가 작은 해프닝으로 끝납니다.</p>
+
+  <h3 id="dr-project"><span class="num">8-4</span>작은 프로젝트: 한 사이클을 끝까지</h3>
+  <p>앞의 일곱 장을 한 흐름으로 묶어 봅니다. 동아리 노트 저장소 하나로 “훅이 비밀을 막고 → 기능을 쌓고 정리하고 → 스쿼시로 합치고 → 배포 브랜치에 급한 수정을 가져가고 → 태그를 단다”까지 한 사이클을 돌립니다. 준비 단계에서 폴더를 만들고 그 안에 <code>.githooks</code>(7장의 두 훅)와 <code>tools/check.sh</code>를 복사해 둔 상태입니다. 아래의 <code>ls</code>가 이 준비물을 보여 줍니다.</p>
+  <p><b>1단계. 훅을 켜고, 막히는지 확인하고, 첫 릴리스를 만듭니다.</b></p>
+<pre class="output">$ mkdir drill-lab
+$ cd drill-lab
+$ git init -q
+$ ls -A .githooks tools
+.githooks:
+commit-msg
+pre-commit
+
+tools:
+check.sh
+$ git config core.hooksPath .githooks
+$ printf "API_KEY=EXAMPLE-NOT-A-REAL-KEY-0000\n" &gt; keys.txt &amp;&amp; git add -A
+$ git commit -m "docs: 첫 커밋"
+pre-commit: 비밀값처럼 보이는 줄이 있어 커밋을 막았습니다.
++API_KEY=(가림)
+비밀값이면 .env 같은 파일에 두고 .gitignore에 적으세요.
+$ echo $?
+1
+$ git rm -q --cached keys.txt &amp;&amp; rm keys.txt &amp;&amp; git commit -q -m "docs: 노트와 검사 도구를 만든다" &amp;&amp; git tag -a v1.0 -m "첫 릴리스" &amp;&amp; git branch release/1.0
+$ git log --oneline --decorate
+d4f8fae (HEAD -&gt; main, tag: v1.0, release/1.0) docs: 노트와 검사 도구를 만든다</pre>
+  <p>훅이 비밀처럼 보이는 파일을 막았고, 그 파일을 빼서 첫 커밋을 만든 뒤 <code>v1.0</code> 태그(1장의 주석 태그)와 <code>release/1.0</code> 브랜치를 붙였습니다.</p>
+  <p><b>2단계. 기능 브랜치에서 작업하고 fixup으로 정리합니다.</b> 신청 문서 커밋, 양식 커밋, 그리고 첫 커밋에 넣었어야 할 내용을 <code>--fixup</code>으로 만듭니다(3장).</p>
+<pre class="output">$ git switch -q -c feat/apply
+$ printf "# 신청\n이름 칸\n" &gt; apply.md &amp;&amp; git add apply.md &amp;&amp; git commit -q -m "feat: 신청 문서를 추가한다"
+$ printf "# 양식\n이름:\n" &gt; form.md &amp;&amp; git add form.md &amp;&amp; git commit -q -m "feat: 신청 양식을 추가한다"
+$ printf "# 신청\n이름 칸\n학번 칸\n" &gt; apply.md &amp;&amp; git commit -q -a --fixup=HEAD~1
+$ git log --oneline
+3d5e51e fixup! feat: 신청 문서를 추가한다
+1a34bd9 feat: 신청 양식을 추가한다
+ddb758e feat: 신청 문서를 추가한다
+d4f8fae docs: 노트와 검사 도구를 만든다
+$ git rebase -i --autosquash main
+pick ddb758e # feat: 신청 문서를 추가한다
+fixup 3d5e51e # fixup! feat: 신청 문서를 추가한다
+pick 1a34bd9 # feat: 신청 양식을 추가한다
+Rebasing (2/3)
+Rebasing (3/3)
+Successfully rebased and updated refs/heads/feat/apply.
+$ git log --oneline
+00bceb6 feat: 신청 양식을 추가한다
+cfdb33f feat: 신청 문서를 추가한다
+d4f8fae docs: 노트와 검사 도구를 만든다</pre>
+  <p><code>--autosquash</code>가 fixup 커밋을 대상 바로 아래로 옮겨 합쳤고, 커밋은 둘로 정리되었습니다. 위에 보이는 <code>pick</code>/<code>fixup</code> 세 줄은 편집기 대신 목록을 출력하는 환경 설정으로 낸 것입니다(3-2절과 같습니다).</p>
+  <p><b>3단계. 스쿼시로 main에 합치고, 급한 수정은 배포 브랜치에 가져갑니다.</b> main에서 일정 오타를 고치는 커밋을 만들고, 이 한 커밋만 <code>release/1.0</code>으로 <code>cherry-pick -x</code> 한 뒤 패치 릴리스 태그를 붙입니다.</p>
+<pre class="output">$ git switch -q main &amp;&amp; git merge --squash feat/apply
+Updating d4f8fae..00bceb6
+Fast-forward
+Squash commit -- not updating HEAD
+ apply.md | 3 +++
+ form.md  | 2 ++
+ 2 files changed, 5 insertions(+)
+ create mode 100644 apply.md
+ create mode 100644 form.md
+$ git commit -m "feat: 신청 문서와 양식을 추가한다"
+[main 9854240] feat: 신청 문서와 양식을 추가한다
+ 2 files changed, 5 insertions(+)
+ create mode 100644 apply.md
+ create mode 100644 form.md
+$ printf "# 일정\n월요일 19시\n수요일 19시\n" &gt; schedule.md &amp;&amp; git commit -q -am "fix: 일정의 오타를 고친다"
+$ git switch -q release/1.0 &amp;&amp; git cherry-pick -x 14d8f6f
+[release/1.0 b1a2176] fix: 일정의 오타를 고친다
+ Date: Mon Jan 5 18:47:00 2026 +0900
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git tag -a v1.0.1 -m "일정 오타 수정"</pre>
+  <p>스쿼시(6장)로 main에는 커밋 하나가 들어갔고, 오타 수정은 <code>cherry-pick -x</code>로 배포 브랜치에 가서 <code>v1.0.1</code>이 되었습니다. 마지막으로 검사를 돌리고 결과를 확인합니다.</p>
+<pre class="output">$ sh tools/check.sh
+검사 통과
+$ echo $?
+0
+$ git log --oneline --graph --all --decorate
+* b1a2176 (HEAD -&gt; release/1.0, tag: v1.0.1) fix: 일정의 오타를 고친다
+| * 14d8f6f (main) fix: 일정의 오타를 고친다
+| * 9854240 feat: 신청 문서와 양식을 추가한다
+|/
+| * 00bceb6 (feat/apply) feat: 신청 양식을 추가한다
+| * cfdb33f feat: 신청 문서를 추가한다
+|/
+* d4f8fae (tag: v1.0) docs: 노트와 검사 도구를 만든다
+$ git describe
+v1.0.1
+$ git tag -n
+v1.0            첫 릴리스
+v1.0.1          일정 오타 수정
+$ git log -1 --format=%B
+fix: 일정의 오타를 고친다
+
+(cherry picked from commit 14d8f6f200131715cd623b2679d6c590927b7825)</pre>
+  <p>그래프에서 <code>release/1.0</code>의 오타 수정(<code>b1a2176</code>)과 main의 오타 수정(<code>14d8f6f</code>)은 내용은 같지만 다른 커밋이고, 배포 브랜치의 메시지 끝에는 원본을 가리키는 <code>(cherry picked from commit …)</code> 줄이 붙어 있습니다. <code>git describe</code>는 가장 가까운 태그 <code>v1.0.1</code>을, <code>git tag -n</code>은 태그 메시지를 보여 줍니다.</p>
+  <p>이제 직접 해 볼 차례입니다. 아래 표를 체크리스트로 쓰세요. 각 칸은 해당 장에서 한 번씩 해 본 일의 반복이므로, 막히면 그 절로 돌아가면 됩니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>단계</th><th>해 볼 것</th><th>확인할 것</th><th>다시 볼 절</th></tr>
+    <tr><td>1</td><td>빈 폴더에 <code>git init</code>, 훅 두 개와 <code>tools/check.sh</code> 만들기, <code>core.hooksPath</code> 설정</td><td>비밀처럼 보이는 줄이 든 커밋이 막힘</td><td>7-3, 7-4</td></tr>
+    <tr><td>2</td><td>첫 커밋 후 <code>v1.0</code> 주석 태그와 <code>release/1.0</code> 브랜치</td><td><code>cat-file -t v1.0</code>이 <code>tag</code></td><td>1-5</td></tr>
+    <tr><td>3</td><td>기능 브랜치에서 커밋 둘 + <code>--fixup</code> 하나, <code>--autosquash</code>로 정리</td><td>로그에 <code>fixup!</code>이 없고 커밋이 둘</td><td>3-2</td></tr>
+    <tr><td>4</td><td>main에 스쿼시 병합, 오타 수정 커밋</td><td>main에 기능 커밋이 하나, <code>branch -d</code>가 거부되면 내용 확인 후 <code>-D</code></td><td>6-5</td></tr>
+    <tr><td>5</td><td>오타 수정만 <code>release/1.0</code>에 <code>cherry-pick -x</code>, <code>v1.0.1</code> 태그</td><td>메시지 끝에 원본 해시, <code>git cherry -v</code>로 차이 확인</td><td>3-1</td></tr>
+    <tr><td>6</td><td>실수로 잘못된 걸 푸시한 상황을 가정하고 <code>backup/</code> 이름표를 먼저 붙인 뒤 <code>revert</code></td><td>기록은 그대로, 새 커밋만 추가</td><td>8-2</td></tr>
+    <tr><td>7</td><td>(원격이 있다면) bare 저장소로 clone 둘을 만들고 한쪽이 force push, 다른 쪽에서 <code>--onto</code>로 따라가기</td><td><code>status</code>가 <code>[ahead N]</code></td><td>8-3, 5-5</td></tr>
+  </table></div>
+  <div class="tip"><b>마무리 질문</b>끝나고 <code>git reflog</code>를 열어 오늘 한 일이 일지로 남아 있는지 보세요. 그리고 “이 중 서버에 올라가면 되돌리기 어려운 것은 어느 단계였나”를 한 줄로 적어 보세요. 그것이 이 강의의 규칙(공유한 기록은 다시 쓰지 않는다, 비밀은 폐기한다)의 실제 모습입니다.</div>
+
+  <h3 id="dr-next"><span class="num">8-5</span>다음에 볼 것</h3>
+  <p>이 과정에서 안쪽 구조와 팀 운영의 틀은 익혔습니다. 더 가려면 아래 주제가 이어집니다. 모두 이 강의에서는 직접 실행하지 않았으니, 쓰기 전에 공식 문서를 확인하세요.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>주제</th><th>무엇을 하나</th><th>이 강의와의 연결</th></tr>
+    <tr><td><code>git filter-repo</code></td><td>기록에서 파일이나 문자열을 일괄 제거</td><td>8-1 비밀 값 사고의 3번 단계</td></tr>
+    <tr><td><code>git bisect run</code> 자동화</td><td>검사 스크립트로 문제 커밋을 자동 이진 탐색</td><td>7-4의 <code>tools/check.sh</code>를 그대로 쓸 수 있음</td></tr>
+    <tr><td>서브모듈과 서브트리</td><td>다른 저장소를 내 저장소 안에 포함</td><td>1장의 트리 구조(커밋을 가리키는 항목)</td></tr>
+    <tr><td>GitHub Actions 심화</td><td>캐시, 매트릭스 빌드, 배포 자동화</td><td>7-4의 뼈대 확장</td></tr>
+    <tr><td>서명된 커밋과 태그</td><td>작성자를 암호학적으로 증명</td><td>1-5의 주석 태그</td></tr>
+    <tr><td>대형 저장소 다루기</td><td>얕은 clone, 부분 clone, sparse checkout</td><td>1-5의 팩 파일</td></tr>
+  </table></div>
+  <p>마지막으로 이 강의 전체를 한 줄로 줄이면 이렇습니다. <b>Git은 이름 붙은 파일 몇 개와 내용으로 이름이 정해진 객체로 이루어져 있고, 팀에서의 안전은 그 이름표를 누가 언제 어떻게 움직이는지 약속하는 데서 나옵니다.</b></p>
+
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. 비밀 키가 담긴 파일을 지우는 커밋을 push했습니다. 가장 먼저 할 일은?</summary><span class="ans">키를 폐기하고 새로 발급받기</span> — 옛 커밋에 키가 남아 있고 이미 받아 간 사람이 있습니다. 기록 정리는 그다음이고 대신할 수 없습니다.</details>
+    <details><summary>Q2. <code>git log -S"문자열"</code>은 무엇을 찾나요?</summary><span class="ans">그 문자열의 출현 횟수가 달라진 커밋</span> — 기록 속에서 값이 처음 들어간 시점과 사라진 시점을 찾을 때 씁니다.</details>
+    <details><summary>Q3. 병합을 <code>revert -m 1</code>로 되돌린 뒤 같은 브랜치를 다시 병합하면 파일이 빠집니다. 올바른 순서는?</summary><span class="ans">되돌림 커밋을 먼저 revert(Reapply)한 뒤 병합</span> — Git이 옛 커밋은 이미 병합된 것으로 보기 때문에, 되돌림을 되돌려야 옛 변경이 살아납니다.</details>
+    <details><summary>Q4. 팀원이 force push한 브랜치에 내 커밋이 있습니다. 내 커밋만 새 기록 위로 옮기는 명령의 모양은?</summary><span class="ans"><code>git rebase --onto origin/브랜치 origin/브랜치@{1} 브랜치</code></span> — 옛 원격 위치(reflog의 <code>@{1}</code>) 이후의 내 커밋만 새 원격 위로 옮깁니다. 먼저 <code>backup/</code> 이름표를 붙입니다.</details>
+    <details><summary>Q5. 사고가 났을 때 명령을 치기 전에 가장 먼저 하는 한 가지는?</summary><span class="ans">백업 이름표를 붙이기(<code>git branch backup/…</code>)</span> — 이후 무엇이 잘못되어도 한 줄로 돌아올 수 있습니다.</details>
+  </div>
+  <div class="tip"><b>🧩 8장 미니 과제</b>연습 저장소 두 개(원본 bare + 팀원 clone)로 8-3을 직접 재현해 보세요. 팀원이 rebase 후 <code>--force-with-lease</code>로 올리고, 나는 그 전 상태에서 커밋을 하나 만든 채로 <code>fetch</code>한 뒤 <code>status</code>가 “diverged”로 나오는 것을 확인하고, 백업 이름표와 <code>rebase --onto</code>로 해결합니다.</div>
+
+    <label class="done-check"><input type="checkbox" data-done="drill"> 8장 완료</label>
+  </section>
+</div>

@@ -1,0 +1,2206 @@
+<nav class="toc" aria-label="목차">
+  <div class="toc-title">COM's Java 중급 스터디</div>
+  <div class="progress"><div id="progress-bar"></div></div>
+  <div class="progress-label" id="progress-label">진도 0 / 8</div>
+  <ol>
+    <li><a href="#collect">1. 컬렉션: 알맞은 그릇 고르기</a></li>
+    <li class="sub"><a href="#co-which">List · Set · Map</a></li>
+    <li class="sub"><a href="#co-map">HashMap으로 세기</a></li>
+    <li class="sub"><a href="#co-order">순서와 정렬</a></li>
+    <li class="sub"><a href="#co-equals">equals · hashCode</a></li>
+    <li><a href="#generic">2. 제네릭: 타입을 나중에 정하기</a></li>
+    <li class="sub"><a href="#gn-why">왜 제네릭인가</a></li>
+    <li class="sub"><a href="#gn-method">제네릭 메서드</a></li>
+    <li class="sub"><a href="#gn-class">제네릭 클래스</a></li>
+    <li class="sub"><a href="#gn-bound">범위 제한</a></li>
+    <li><a href="#abstract">3. 인터페이스와 추상화: 약속에 기대기</a></li>
+    <li class="sub"><a href="#ab-program">약속에 기대기</a></li>
+    <li class="sub"><a href="#ab-abstract">추상 클래스</a></li>
+    <li class="sub"><a href="#ab-default">default 메서드</a></li>
+    <li class="sub"><a href="#ab-compose">상속보다 포함</a></li>
+    <li><a href="#excdesign">4. 예외 설계: 던지고, 감싸고, 잡는 자리</a></li>
+    <li class="sub"><a href="#ed-kinds">체크 · 언체크</a></li>
+    <li class="sub"><a href="#ed-custom">예외 직접 만들기</a></li>
+    <li class="sub"><a href="#ed-twr">try-with-resources</a></li>
+    <li class="sub"><a href="#ed-where">어디서 잡을까</a></li>
+    <li><a href="#immutable">5. 불변 객체와 record: 바뀌지 않는 값</a></li>
+    <li class="sub"><a href="#im-final">final과 방어적 복사</a></li>
+    <li class="sub"><a href="#im-record">record</a></li>
+    <li class="sub"><a href="#im-enum">enum</a></li>
+    <li class="sub"><a href="#im-string">String과 StringBuilder</a></li>
+    <li><a href="#stream">6. 람다와 스트림: 동작을 값처럼 넘기기</a></li>
+    <li class="sub"><a href="#st-lambda">람다와 메서드 참조</a></li>
+    <li class="sub"><a href="#st-pipeline">스트림 파이프라인</a></li>
+    <li class="sub"><a href="#st-collect">collect: 묶고 모으기</a></li>
+    <li class="sub"><a href="#st-optional">Optional</a></li>
+    <li class="sub"><a href="#st-loop">반복문이 나은 때</a></li>
+    <li><a href="#filetest">7. 파일과 테스트: 읽고 쓰고 확인하기</a></li>
+    <li class="sub"><a href="#ft-files">Path와 Files</a></li>
+    <li class="sub"><a href="#ft-parse">틀린 줄 다루기</a></li>
+    <li class="sub"><a href="#ft-test">직접 만드는 테스트</a></li>
+    <li class="sub"><a href="#ft-trace">스택 트레이스 읽기</a></li>
+    <li><a href="#clubapp">8. 작은 프로젝트: 동아리 출석 집계</a></li>
+    <li class="sub"><a href="#cl-plan">만들 것</a></li>
+    <li class="sub"><a href="#cl-model">모델: enum, 예외, record</a></li>
+    <li class="sub"><a href="#cl-read">읽기와 집계</a></li>
+    <li class="sub"><a href="#cl-run">실행</a></li>
+    <li class="sub"><a href="#cl-test">테스트</a></li>
+    <li class="sub"><a href="#cl-challenge">도전 과제</a></li>
+    <li class="sub"><a href="#cl-next">다음에 볼 것</a></li>
+  </ol>
+</nav>
+
+<div class="study-main">
+
+<header class="hero">
+  <p class="cine-hud page-crumb">COM'S / 스터디 · JAVA 201</p>
+  <h1 class="page-title cine-lines"><span class="cine-m"><span>Java 중급<br>작은 프로젝트를 읽고 쓰는 힘</span></span></h1>
+  <p>기초 과정에서 클래스, 상속, 예외 처리를 배우고 성적 관리 프로그램까지 만들어 보았다면 이 페이지가 다음 걸음입니다. <b>컬렉션 → 제네릭 → 인터페이스 → 예외 설계 → 불변 객체와 record → 람다와 스트림 → 파일과 테스트</b>를 차례로 익히고, 마지막에는 텍스트 파일을 읽어 집계하는 <b>동아리 출석 집계 프로그램</b>을 직접 만듭니다. 모든 예제는 JDK 17에서 컴파일하고 실행해서 <b>출력 결과를 직접 확인한 코드</b>입니다.</p>
+  <div class="chips"><span class="chip">Java 17+</span><span class="chip">기초 과정을 마친 분</span><span class="chip">작은 프로젝트 만들기</span></div>
+</header>
+
+<!-- =============================== 1. 컬렉션 =============================== -->
+<section class="part" id="collect" data-part="collect">
+  <h2>1. 컬렉션: 알맞은 그릇 고르기</h2>
+  <p class="lead">기초 과정에서는 <code>ArrayList</code> 하나로 여러 값을 담았습니다. 이 장에서는 <code>Set</code>과 <code>Map</code>까지 넓혀서 데이터를 "어떻게 찾을 것인가"에 맞춰 그릇을 고르고, <code>equals</code> · <code>hashCode</code>를 빼먹으면 생기는 버그를 확인합니다.</p>
+
+  <h3 id="co-which"><span class="num">1-1</span>List · Set · Map: 어떻게 찾을 건가요?</h3>
+  <p>컬렉션(collection)은 여러 값을 담는 그릇을 통틀어 부르는 이름입니다. 그릇을 고르는 기준은 "무엇을 담나"보다 <b>"나중에 어떻게 찾나"</b>입니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>그릇</th><th>이럴 때</th><th>중복</th><th>자주 쓰는 구현</th></tr>
+    <tr><td><code>List</code></td><td>"몇 번째?" 순서가 중요한 목록</td><td>허용</td><td><code>ArrayList</code></td></tr>
+    <tr><td><code>Set</code></td><td>"이미 있나?" 같은 값을 한 번만 세는 모음</td><td>없음</td><td><code>HashSet</code>, <code>TreeSet</code></td></tr>
+    <tr><td><code>Map</code></td><td>"이 이름의 값은?" 키로 값을 바로 찾는 사전</td><td>키는 없음</td><td><code>HashMap</code>, <code>TreeMap</code></td></tr>
+  </table></div>
+<figure class="figure">
+    <svg viewBox="0 0 460 222" width="460" role="img" aria-label="List, Set, Map 세 그릇의 모양. List는 0번부터 번호가 붙은 칸에 민수, 지은, 민수, 하준이 중복과 순서를 그대로 담는다. Set은 같은 값을 한 번만 담아 민수, 지은, 하준 세 개만 들어 있고 같은 값을 또 넣으면 false가 돌아온다. Map은 키와 값 짝으로 민수는 2, 지은은 1이며 없는 키 서연을 찾으면 null이 나온다."><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="55" y="56" width="80" height="26" rx="5" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><rect x="55" y="86" width="80" height="26" rx="5"/><rect x="55" y="116" width="80" height="26" rx="5" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><rect x="55" y="146" width="80" height="26" rx="5"/><rect x="170" y="56" width="120" height="116" rx="22"/><rect x="318" y="56" width="58" height="26" rx="5"/><rect x="376" y="56" width="50" height="26" rx="5"/><rect x="318" y="86" width="58" height="26" rx="5"/><rect x="376" y="86" width="50" height="26" rx="5"/></g><g fill="currentColor" stroke="none" text-anchor="middle"><text x="80" y="22" font-size="16" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700">List</text><text x="80" y="42" font-size="13">번호 · 순서 · 중복 허용</text><text x="230" y="22" font-size="16" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700">Set</text><text x="230" y="42" font-size="13">중복 없음</text><text x="380" y="22" font-size="16" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700">Map</text><text x="380" y="42" font-size="13">키로 값 찾기</text><text x="40" y="75" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.75">0</text><text x="95" y="74" font-size="14">민수</text><text x="40" y="105" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.75">1</text><text x="95" y="104" font-size="14">지은</text><text x="40" y="135" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.75">2</text><text x="95" y="134" font-size="14">민수</text><text x="40" y="165" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.75">3</text><text x="95" y="164" font-size="14">하준</text><text x="205" y="92" font-size="14" style="fill:var(--accent-text)">민수</text><text x="258" y="118" font-size="14">지은</text><text x="210" y="150" font-size="14">하준</text><text x="230" y="196" font-size="13">민수를 또 add → false</text><text x="347" y="74" font-size="14">민수</text><text x="401" y="74" font-size="14" font-family="ui-monospace,Menlo,Consolas,monospace">2</text><text x="347" y="104" font-size="14">지은</text><text x="401" y="104" font-size="14" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="380" y="150" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">get("서연")</text><text x="380" y="170" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">→ null</text><text x="95" y="196" font-size="13" style="fill:var(--accent-text)">민수가 두 번</text><text x="95" y="214" font-size="13" style="fill:var(--accent-text)">그대로 남는다</text></g></svg>
+    <figcaption>같은 신청 기록을 세 그릇에 담았을 때: 번호로 찾는 List, 한 번만 세는 Set, 이름으로 찾는 Map</figcaption>
+  </figure>
+  <p>같은 신청 기록을 세 그릇에 넣어 봅니다. 민수가 신청 버튼을 두 번 눌렀습니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> Which {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        <span class="c">// 민수는 신청 버튼을 두 번 눌렀습니다</span>
+        List&lt;String&gt; clicks = <span class="k">new</span> ArrayList&lt;&gt;(List.of(<span class="s">"민수"</span>, <span class="s">"지은"</span>, <span class="s">"민수"</span>, <span class="s">"하준"</span>));
+        System.out.println(<span class="s">"List: "</span> + clicks + <span class="s">" / 크기 "</span> + clicks.size());
+        System.out.println(<span class="s">"0번째: "</span> + clicks.get(<span class="num">0</span>));
+
+        Set&lt;String&gt; people = <span class="k">new</span> HashSet&lt;&gt;(clicks); <span class="c">// 같은 값은 한 번만</span>
+        System.out.println(<span class="s">"Set 크기: "</span> + people.size());
+        System.out.println(<span class="s">"서연 신청? "</span> + people.contains(<span class="s">"서연"</span>));
+        System.out.println(<span class="s">"민수를 또 넣으면: "</span> + people.add(<span class="s">"민수"</span>));
+
+        Map&lt;String, Integer&gt; times = <span class="k">new</span> HashMap&lt;&gt;(); <span class="c">// 이름 -&gt; 누른 횟수</span>
+        times.put(<span class="s">"민수"</span>, <span class="num">2</span>);
+        times.put(<span class="s">"지은"</span>, <span class="num">1</span>);
+        System.out.println(<span class="s">"민수는 "</span> + times.get(<span class="s">"민수"</span>) + <span class="s">"번 눌렀다"</span>);
+        System.out.println(<span class="s">"서연은 "</span> + times.get(<span class="s">"서연"</span>));
+    }
+}</pre>
+<pre class="output">List: [민수, 지은, 민수, 하준] / 크기 4
+0번째: 민수
+Set 크기: 3
+서연 신청? false
+민수를 또 넣으면: false
+민수는 2번 눌렀다
+서연은 null</pre>
+  <ul>
+    <li><b>List</b>는 순서와 중복을 그대로 둡니다. 민수가 두 번 있고 크기는 4입니다.</li>
+    <li><b>Set</b>은 같은 값을 한 번만 담습니다. 이미 있는 값을 <code>add</code>하면 <code>false</code>가 돌아옵니다.</li>
+    <li><b>Map</b>은 키로 값을 찾습니다. 없는 키를 <code>get</code>하면 <code>null</code>이 나오는데, 이 점이 다음 절의 함정입니다.</li>
+  </ul>
+  <div class="note"><b>찾는 속도도 다릅니다</b><code>List.contains</code>는 처음부터 하나씩 훑지만, <code>HashSet.contains</code>와 <code>HashMap.get</code>은 값을 보관한 칸을 바로 찾아가서 대체로 항목이 많아져도 빠릅니다. "있나?"를 자주 묻는다면 <code>Set</code>이 맞는 그릇입니다. (시간은 환경마다 달라서 숫자로 말하지 않습니다.)</div>
+
+  <h3 id="co-map"><span class="num">1-2</span>HashMap으로 세기</h3>
+  <p><code>Map</code>의 가장 흔한 쓰임은 <b>세기</b>입니다. 이름이 키, 횟수가 값입니다. 처음 보는 이름이면 0에서 시작하고, 아니면 지금 값에 1을 더합니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> Counts {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        String[] attended = {<span class="s">"민수"</span>, <span class="s">"지은"</span>, <span class="s">"민수"</span>, <span class="s">"하준"</span>, <span class="s">"민수"</span>, <span class="s">"지은"</span>};
+
+        Map&lt;String, Integer&gt; count = <span class="k">new</span> HashMap&lt;&gt;();
+        <span class="k">for</span> (String name : attended) {
+            count.put(name, count.getOrDefault(name, <span class="num">0</span>) + <span class="num">1</span>); <span class="c">// 처음이면 0에서 시작</span>
+        }
+
+        Map&lt;String, Integer&gt; again = <span class="k">new</span> HashMap&lt;&gt;();
+        <span class="k">for</span> (String name : attended) {
+            again.merge(name, <span class="num">1</span>, Integer::sum); <span class="c">// 같은 일을 한 줄로</span>
+        }
+        System.out.println(<span class="s">"두 방법의 결과가 같은가? "</span> + count.equals(again));
+
+        <span class="c">// 이름순으로 보려면 TreeMap에 옮겨 담아 돈다</span>
+        <span class="k">for</span> (Map.Entry&lt;String, Integer&gt; e : <span class="k">new</span> TreeMap&lt;&gt;(count).entrySet()) {
+            System.out.println(e.getKey() + <span class="s">" -&gt; "</span> + e.getValue());
+        }
+    }
+}</pre>
+<pre class="output">두 방법의 결과가 같은가? true
+민수 -&gt; 3
+지은 -&gt; 2
+하준 -&gt; 1</pre>
+  <ul>
+    <li><code>getOrDefault(키, 0)</code>은 키가 없을 때 <code>null</code> 대신 기본값을 돌려줍니다.</li>
+    <li><code>merge(키, 1, Integer::sum)</code>은 "없으면 1을 넣고, 있으면 기존 값과 1을 더하라"는 뜻입니다. <code>Integer::sum</code>은 6장에서 설명합니다.</li>
+    <li><code>HashMap</code>을 그대로 돌면 순서를 믿을 수 없어서(다음 절) <code>TreeMap</code>에 옮겨 담아 돌았습니다. <code>Map.Entry</code>는 키와 값 한 쌍이고 <code>getKey()</code>, <code>getValue()</code>로 꺼냅니다.</li>
+  </ul>
+  <p>값 타입이 <code>Integer</code>인 맵에서 꺼낸 값을 <code>int</code> 변수에 바로 담으면, 없는 키에서 <b>NullPointerException</b>이 납니다. 기초 과정 11장에서 본 그 예외입니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> Npe {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        Map&lt;String, Integer&gt; count = <span class="k">new</span> HashMap&lt;&gt;();
+        count.put(<span class="s">"민수"</span>, <span class="num">3</span>);
+
+        <span class="k">int</span> a = count.get(<span class="s">"민수"</span>);
+        System.out.println(a);
+        <span class="k">int</span> b = count.get(<span class="s">"서연"</span>); <span class="c">// 없는 키: null을 int에 넣으려다 실패한다</span>
+        System.out.println(b);
+    }
+}</pre>
+<pre class="output">3
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "java.lang.Integer.intValue()" because the return value of "java.util.Map.get(Object)" is null
+	at Npe.main(Npe.java:10)</pre>
+  <p>메시지가 친절합니다. <code>Map.get(Object)</code>가 <code>null</code>을 돌려줘서 <code>Integer.intValue()</code>를 부를 수 없다는 뜻입니다. 키가 있는지 모르는 곳에서는 <code>getOrDefault</code>를 쓰거나 <code>null</code>인지 먼저 확인합니다.</p>
+
+  <h3 id="co-order"><span class="num">1-3</span>순서: 넣은 순서일까, 정렬일까?</h3>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> Order {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        List&lt;String&gt; names = List.of(<span class="s">"하준"</span>, <span class="s">"민수"</span>, <span class="s">"지은"</span>, <span class="s">"서연"</span>, <span class="s">"도윤"</span>);
+
+        System.out.println(<span class="s">"넣은 순서     : "</span> + names);
+        System.out.println(<span class="s">"HashSet       : "</span> + <span class="k">new</span> HashSet&lt;&gt;(names));
+        System.out.println(<span class="s">"LinkedHashSet : "</span> + <span class="k">new</span> LinkedHashSet&lt;&gt;(names));
+        System.out.println(<span class="s">"TreeSet       : "</span> + <span class="k">new</span> TreeSet&lt;&gt;(names));
+    }
+}</pre>
+<pre class="output">넣은 순서     : [하준, 민수, 지은, 서연, 도윤]
+HashSet       : [하준, 도윤, 지은, 민수, 서연]
+LinkedHashSet : [하준, 민수, 지은, 서연, 도윤]
+TreeSet       : [도윤, 민수, 서연, 지은, 하준]</pre>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>구현</th><th>돌 때의 순서</th></tr>
+    <tr><td><code>HashSet</code> · <code>HashMap</code></td><td><b>약속된 순서 없음.</b> 위 출력의 순서는 이 JDK에서 나온 결과일 뿐, 다른 버전이나 다른 값에서는 달라질 수 있습니다.</td></tr>
+    <tr><td><code>LinkedHashSet</code> · <code>LinkedHashMap</code></td><td>넣은 순서 그대로</td></tr>
+    <tr><td><code>TreeSet</code> · <code>TreeMap</code></td><td>크기 순(문자열은 사전 순). 비교할 수 있는 타입이어야 합니다.</td></tr>
+  </table></div>
+  <div class="warn"><b>HashSet의 출력 순서에 기대지 마세요</b>"내 컴퓨터에서는 순서대로 나오던데?"는 우연입니다. 순서가 필요하면 처음부터 <code>LinkedHashSet</code>(넣은 순서)이나 <code>TreeSet</code>(정렬)을 고르세요.</div>
+  <p>순서와 관련된 또 하나의 흔한 사고는 <b>돌고 있는 컬렉션을 돌면서 고치는 것</b>입니다. 향상된 for문 안에서 <code>names.remove(n)</code>을 부르면 <code>ConcurrentModificationException</code>이 발생할 수 있지만, 항상 검출되는 것은 아닙니다. 지울 때는 <code>removeIf</code>나 <code>Iterator.remove</code>를 사용합니다.</p>
+<pre class="code" data-run="false">names.removeIf(n -&gt; n.equals(<span class="s">"민수"</span>));   <span class="c">// 조건에 맞는 것을 한 번에 지운다</span></pre>
+
+  <h3 id="co-equals"><span class="num">1-4</span>equals와 hashCode: 같은 사람은 같은 사람이어야 한다</h3>
+  <p><code>HashSet</code>과 <code>HashMap</code>이 "이미 있나?"를 빠르게 판단하는 비결은 값을 <b>칸(bucket)에 나눠 담는 것</b>입니다. 값마다 <code>hashCode()</code>라는 정수를 계산해 칸을 고르고, 찾을 때도 같은 계산으로 칸을 바로 찾아간 뒤 <b>그 칸 안에서만</b> <code>equals()</code>로 비교합니다.</p>
+<figure class="figure">
+    <svg viewBox="0 0 460 212" width="460" role="img" aria-label="HashSet의 칸 나누기. 이름이 같은 Member 두 개의 equals는 true지만 hashCode가 달라 a는 4번 칸, b는 7번 칸으로 나뉘어 들어간다. 칸이 다르므로 equals를 불러 비교할 일이 없어 중복이 남고 contains가 실패한다."><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="14" width="190" height="48" rx="8"/><rect x="10" y="110" width="190" height="48" rx="8"/><path d="M200 38 L330 38"/><path d="M322 42 L330 38 L322 34"/><path d="M200 134 L330 134"/><path d="M322 138 L330 134 L322 130"/><rect x="330" y="14" width="120" height="48" rx="8" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><rect x="330" y="110" width="120" height="48" rx="8" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><path d="M105 62 L105 110" stroke-dasharray="5 4"/></g><g fill="currentColor" stroke="none" text-anchor="middle"><text x="105" y="34" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">a = Member("민수", 2024)</text><text x="105" y="53" font-size="13">hashCode → 칸 4</text><text x="105" y="130" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">b = Member("민수", 2025)</text><text x="105" y="149" font-size="13">hashCode → 칸 7</text><text x="390" y="43" font-size="14" font-family="ui-monospace,Menlo,Consolas,monospace">칸 [4]  a</text><text x="390" y="139" font-size="14" font-family="ui-monospace,Menlo,Consolas,monospace">칸 [7]  b</text><text x="390" y="92" font-size="16" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.75">...</text><text x="115" y="90" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">equals(a, b) == true</text><text x="230" y="188" font-size="13">칸이 다르면 equals를 불러 보지도 않는다</text><text x="230" y="206" font-size="13" opacity="0.75">(칸 번호는 기본 크기 16칸일 때의 값)</text></g></svg>
+    <figcaption>hashCode가 칸을 정하고, equals는 같은 칸 안에서만 쓰인다 (BadHash 예제의 실제 칸 번호)</figcaption>
+  </figure>
+  <p>문자열과 숫자는 두 메서드가 이미 만들어져 있습니다. <b>직접 만든 클래스</b>는 아닙니다. 아무것도 만들지 않으면 <code>equals</code>는 "같은 객체인가"(<code>==</code>)만 보고, <code>hashCode</code>는 같은 객체에 대해 일관된 값을 내지만, 서로 다른 객체끼리 값이 같을 수도 있습니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> Dup {
+    <span class="k">static</span> <span class="k">class</span> Member {
+        <span class="k">final</span> String name;
+
+        Member(String name) {
+            <span class="k">this</span>.name = name;
+        }
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        Member a = <span class="k">new</span> Member(<span class="s">"민수"</span>);
+        Member b = <span class="k">new</span> Member(<span class="s">"민수"</span>);
+        System.out.println(<span class="s">"a.equals(b) : "</span> + a.equals(b));
+
+        Set&lt;Member&gt; set = <span class="k">new</span> HashSet&lt;&gt;(List.of(a));
+        set.add(b);
+        System.out.println(<span class="s">"Set 크기: "</span> + set.size());
+        System.out.println(<span class="s">"contains(b): "</span> + set.contains(b));
+    }
+}</pre>
+<pre class="output">a.equals(b) : false
+Set 크기: 2
+contains(b): true</pre>
+  <p>이름이 같은 두 <code>Member</code>를 사람은 같은 회원으로 보지만, 자바는 다른 객체로 봐서 <code>Set</code>에 두 명이 들어갔습니다. 이름이 같으면 같은 회원이라고 알려 주려면 <b>두 메서드를 함께</b> 고쳐 씁니다.</p>
+<pre class="code" data-run="false"><span class="k">@Override</span>
+<span class="k">public</span> <span class="k">boolean</span> <span class="p">equals</span>(Object o) {
+    <span class="k">if</span> (<span class="k">this</span> == o) <span class="k">return</span> <span class="k">true</span>;
+    <span class="k">if</span> (!(o <span class="k">instanceof</span> Member)) <span class="k">return</span> <span class="k">false</span>;
+    <span class="k">return</span> name.equals(((Member) o).name);
+}
+
+<span class="k">@Override</span>
+<span class="k">public</span> <span class="k">int</span> <span class="p">hashCode</span>() {
+    <span class="k">return</span> Objects.hash(name);   <span class="c">// equals가 비교하는 필드와 같은 필드로 만든다</span>
+}</pre>
+<pre class="output">a.equals(b) : true
+Set 크기: 1
+contains(b): true</pre>
+  <p>이제 한 명으로 셉니다. 핵심은 <code>equals</code>가 비교하는 필드와 <code>hashCode</code>에 넣는 필드를 <b>같게</b> 맞추는 것입니다. 이 약속을 어기면 어떻게 될까요? 가입 연도를 해시 코드에만 섞어 보겠습니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> BadHash {
+    <span class="k">static</span> <span class="k">class</span> Member {
+        <span class="k">final</span> String name;
+        <span class="k">final</span> <span class="k">int</span> year; <span class="c">// 가입 연도</span>
+
+        Member(String name, <span class="k">int</span> year) {
+            <span class="k">this</span>.name = name;
+            <span class="k">this</span>.year = year;
+        }
+
+        <span class="k">@Override</span>
+        <span class="k">public</span> <span class="k">boolean</span> <span class="p">equals</span>(Object o) {
+            <span class="k">return</span> o <span class="k">instanceof</span> Member &amp;&amp; name.equals(((Member) o).name); <span class="c">// 이름만 비교</span>
+        }
+
+        <span class="k">@Override</span>
+        <span class="k">public</span> <span class="k">int</span> <span class="p">hashCode</span>() {
+            <span class="k">return</span> Objects.hash(name, year); <span class="c">// 연도까지 섞었다: equals와 어긋난다</span>
+        }
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        Member a = <span class="k">new</span> Member(<span class="s">"민수"</span>, <span class="num">2024</span>);
+        Member b = <span class="k">new</span> Member(<span class="s">"민수"</span>, <span class="num">2025</span>);
+        System.out.println(<span class="s">"a.equals(b)  : "</span> + a.equals(b));
+        System.out.println(<span class="s">"hashCode 같음: "</span> + (a.hashCode() == b.hashCode()));
+
+        Set&lt;Member&gt; set = <span class="k">new</span> HashSet&lt;&gt;(List.of(a));
+        System.out.println(<span class="s">"set.contains(b): "</span> + set.contains(b));
+        set.add(b);
+        System.out.println(<span class="s">"Set 크기: "</span> + set.size());
+    }
+}</pre>
+<pre class="output">a.equals(b)  : true
+hashCode 같음: false
+set.contains(b): false
+Set 크기: 2</pre>
+  <p><code>equals</code>는 "같다"고 하는데 <code>hashCode</code>가 달라서 두 번째 <code>Member</code>가 다른 칸(위 그림의 4번과 7번)으로 들어가, <code>contains</code>가 찾지 못하고 중복이 생겼습니다. 서로 다른 해시 코드가 같은 칸에 들어가더라도 저장된 해시 코드가 다르면 같은 원소로 찾지 못합니다.</p>
+  <div class="note"><b>equals와 hashCode의 약속</b>① <code>equals</code>가 true인 두 객체는 <b>반드시</b> 같은 <code>hashCode</code>를 내야 합니다. (반대는 아닙니다. 해시 코드가 같아도 다른 값일 수 있습니다.) ② 한쪽만 고치지 않습니다. ③ 객체의 값이 안 바뀌는 한, 부를 때마다 같은 결과를 내야 합니다.</div>
+  <p>③을 어기는 흔한 사고가 <b>Set에 넣은 뒤에 필드를 바꾸는 것</b>입니다. 해시 코드가 바뀌면 칸이 달라져서, 원소는 분명히 들어 있는데(<code>size()</code>는 1) <code>contains</code>가 못 찾습니다. 그래서 <code>Set</code>의 원소나 <code>Map</code>의 키로 쓰는 객체는 <b>바뀌지 않게(불변으로)</b> 만드는 것이 좋습니다. 5장에서 방법을 배우고, 그 장의 <code>record</code>는 <code>equals</code>와 <code>hashCode</code>를 자동으로 만들어 이 실수 자체를 없애 줍니다.</p>
+  <div class="tip"><b>직접 해 보기</b><ol>
+    <li><code>Which.java</code>에서 "서연"을 넣지 않은 채 <code>times.get("서연") + 1</code>을 계산해 어떤 예외가 나는지 보고, <code>getOrDefault</code>로 고칩니다.</li>
+    <li><code>Order.java</code>의 이름 목록에 이름을 더 넣고 <code>HashSet</code>의 출력 순서가 어떻게 바뀌는지 봅니다. 규칙처럼 보이나요?</li>
+    <li><code>Fixed</code>에서 <code>hashCode</code> 메서드만 지우고 <code>Set</code> 크기를 여러 번 실행해 봅니다. 증상이 매번 같은가요?</li>
+  </ol></div>
+
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. 신청 목록 <code>[민수, 지은, 민수]</code>로 <code>new HashSet&lt;&gt;(list)</code>를 만들면 <code>size()</code>는 얼마일까요?<br>① 3 ② 1 ③ 2</summary><span class="ans">정답: ③ 2</span> — Set은 같은 값을 한 번만 담습니다.</details>
+    <details><summary>Q2. <code>Member</code>가 <code>equals</code>만 이름으로 비교하게 고치고 <code>hashCode</code>는 건드리지 않았습니다. <code>HashSet</code>에 같은 이름의 <code>Member</code> 두 개를 넣으면 어떻게 될까요?<br>① 항상 한 개만 남는다 ② 컴파일 에러가 난다 ③ 같은 이름인데도 서로 다른 칸에 들어가 중복이 남을 수 있다</summary><span class="ans">정답: ③ 같은 이름인데도 서로 다른 칸에 들어가 중복이 남을 수 있다</span> — HashSet은 hashCode로 칸을 먼저 고르고 그 칸 안에서만 equals를 씁니다.</details>
+    <details><summary>Q3. <code>Map&lt;String, Integer&gt;</code>에 없는 키로 <code>get</code>을 부르면 무엇이 돌아올까요?<br>① 0 ② null ③ 예외가 난다</summary><span class="ans">정답: ② null</span> — 없는 키는 null입니다.</details>
+  </div>
+
+  <label class="done-check"><input type="checkbox" data-done="collect"> 1장 완료!</label>
+</section>
+
+<!-- =============================== 2. 제네릭 =============================== -->
+<section class="part" id="generic" data-part="generic">
+  <h2>2. 제네릭: 타입을 나중에 정하기</h2>
+  <p class="lead"><code>List&lt;String&gt;</code>의 꺾쇠 괄호는 장식이 아닙니다. 컴파일러에게 "이 그릇에는 문자열만 담는다"고 알려서 실수를 <b>실행 전에</b> 잡게 하는 장치입니다. 그 이유를 확인하고 직접 제네릭 메서드와 클래스를 만들어 봅니다.</p>
+
+  <h3 id="gn-why"><span class="num">2-1</span>왜 <code>List&lt;String&gt;</code>일까?</h3>
+  <p><code>&lt;&gt;</code> 없이 <code>List</code>만 쓰면 <b>원시 타입(raw type)</b>이 되어 무엇이든(<code>Object</code>) 들어갑니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> Raw {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        List names = <span class="k">new</span> ArrayList(); <span class="c">// &lt;&gt; 없이 쓴 원시 타입(raw type)</span>
+        names.add(<span class="s">"민수"</span>);
+        names.add(<span class="num">42</span>); <span class="c">// 숫자가 섞여도 컴파일러는 막지 못한다</span>
+        <span class="k">for</span> (Object o : names) {
+            String s = (String) o; <span class="c">// 꺼낼 때 직접 형을 바꿔야 한다</span>
+            System.out.println(s.length());
+        }
+    }
+}</pre>
+<pre class="output">2
+Exception in thread "main" java.lang.ClassCastException: class java.lang.Integer cannot be cast to class java.lang.String (java.lang.Integer and java.lang.String are in module java.base of loader 'bootstrap')
+	at Raw.main(Raw.java:9)</pre>
+  <p>컴파일은 되었고 첫 값까지는 잘 돌다가 두 번째에서 <code>ClassCastException</code>이 났습니다. 실수는 <code>names.add(42)</code> 줄에 있는데 에러는 한참 뒤 꺼내 쓰는 줄(9번째 줄)에서 터졌습니다. 컴파일러는 경고만 남겼습니다.</p>
+<pre class="output">Note: Raw.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.</pre>
+  <p>이 Note가 "원시 타입을 쓴 곳이 있다"는 신호입니다. 자세히 보려면 <code>-Xlint:unchecked</code>를 붙입니다.</p>
+<pre class="output">Raw.java:6: warning: [unchecked] unchecked call to add(E) as a member of the raw type List
+        names.add("민수");
+                 ^
+  where E is a type-variable:
+    E extends Object declared in interface List
+Raw.java:7: warning: [unchecked] unchecked call to add(E) as a member of the raw type List
+        names.add(42); // 숫자가 섞여도 컴파일러는 막지 못한다
+                 ^
+  where E is a type-variable:
+    E extends Object declared in interface List
+2 warnings</pre>
+  <p>같은 코드를 <code>List&lt;String&gt;</code>으로 쓰면 어떻게 될까요?</p>
+<pre class="code" data-run="false"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> Typed {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        List&lt;String&gt; names = <span class="k">new</span> ArrayList&lt;&gt;();
+        names.add(<span class="s">"민수"</span>);
+        names.add(<span class="num">42</span>);
+    }
+}</pre>
+<pre class="output">Typed.java:7: error: incompatible types: int cannot be converted to String
+        names.add(42);
+                  ^
+Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
+1 error</pre>
+  <p>이번에는 <b>실행하기도 전에, 잘못 넣은 줄에서</b> 컴파일 에러가 납니다. 에러가 늦게 터질수록 원인을 찾기 어려우니, 이것이 제네릭의 효용입니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>용어</th><th>예</th><th>뜻</th></tr>
+    <tr><td>타입 인수</td><td><code>List&lt;<b>String</b>&gt;</code></td><td>쓰는 쪽이 정해 주는 실제 타입</td></tr>
+    <tr><td>타입 매개변수</td><td><code>class Pair&lt;<b>A, B</b>&gt;</code></td><td>만드는 쪽이 "나중에 정해질 타입"이라고 적은 이름. 관례로 <code>T</code>(Type), <code>E</code>(Element), <code>K</code>/<code>V</code>(Key/Value)</td></tr>
+    <tr><td>다이아몬드</td><td><code>new ArrayList&lt;&gt;()</code></td><td>오른쪽 타입 인수는 왼쪽을 보고 컴파일러가 채웁니다.</td></tr>
+  </table></div>
+  <div class="note"><b>기본 자료형은 타입 인수가 될 수 없습니다</b><code>List&lt;int&gt;</code>는 안 되고 <code>List&lt;Integer&gt;</code>를 씁니다. <code>int</code>와 <code>Integer</code> 사이는 자동으로 변환(박싱)됩니다.</div>
+
+  <h3 id="gn-method"><span class="num">2-2</span>제네릭 메서드: 타입을 받는 함수</h3>
+  <p>"리스트의 첫 값을 돌려주되 비었으면 대체값을 돌려준다"는 기능은 문자열에도 숫자에도 필요합니다. 타입마다 메서드를 만들지 않고 <b>반환 타입 앞</b>에 <code>&lt;T&gt;</code>를 적어 한 번에 해결합니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> FirstOf {
+    <span class="c">// &lt;T&gt;: "T는 호출할 때 정해지는 어떤 타입" 이라는 선언</span>
+    <span class="k">static</span> &lt;T&gt; T <span class="p">firstOf</span>(List&lt;T&gt; list, T fallback) {
+        <span class="k">return</span> list.isEmpty() ? fallback : list.get(<span class="num">0</span>);
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        List&lt;String&gt; names = List.of(<span class="s">"민수"</span>, <span class="s">"지은"</span>);
+        List&lt;Integer&gt; scores = List.of();
+
+        String n = firstOf(names, <span class="s">"(없음)"</span>); <span class="c">// T = String</span>
+        Integer s = firstOf(scores, -<span class="num">1</span>);     <span class="c">// T = Integer</span>
+        System.out.println(n + <span class="s">" / "</span> + s);
+    }
+}</pre>
+<pre class="output">민수 / -1</pre>
+  <ul>
+    <li><code>&lt;T&gt;</code>는 "이 메서드 안에서 <code>T</code>는 호출할 때 정해지는 어떤 타입"이라는 선언입니다.</li>
+    <li>호출하는 쪽은 <code>T</code>를 적지 않습니다. <code>firstOf(names, "(없음)")</code>에서 컴파일러가 <code>List&lt;String&gt;</code>을 보고 <code>T = String</code>으로 알아냅니다(타입 추론). 반환값을 <code>String n</code>으로 받을 때 형 변환이 필요 없습니다.</li>
+  </ul>
+
+  <h3 id="gn-class"><span class="num">2-3</span>제네릭 클래스: Pair 만들기</h3>
+  <p>값 두 개를 묶어서 돌려주고 싶을 때마다 클래스를 만들기는 번거롭습니다. 타입을 <code>A</code>, <code>B</code>로 비워 둔 <code>Pair</code> 하나면 이름-횟수, 팀-팀원 목록 등 무엇이든 담습니다.</p>
+<figure class="figure">
+    <svg viewBox="0 0 460 190" width="460" role="img" aria-label="제네릭 클래스 채우기. 왼쪽 class Pair 꺾쇠 A, B는 first가 A 타입이고 second가 B 타입인 빈칸이 있는 설계도다. A는 String, B는 Integer로 정하면 오른쪽 Pair 꺾쇠 String, Integer가 되어 first는 String 민수, second는 Integer 3이 된다."><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="20" width="150" height="120" rx="8"/><rect x="260" y="20" width="190" height="120" rx="8" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><path d="M160 80 L260 80"/><path d="M252 84 L260 80 L252 76"/></g><g fill="currentColor" stroke="none" text-anchor="middle"><text x="85" y="44" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700">class Pair&lt;A, B&gt;</text><text x="85" y="76" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">A first</text><text x="85" y="100" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">B second</text><text x="85" y="128" font-size="13" opacity="0.75">(빈칸이 있는 설계도)</text><text x="355" y="44" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700">Pair&lt;String, Integer&gt;</text><text x="355" y="76" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">String first = "민수"</text><text x="355" y="100" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">Integer second = 3</text><text x="355" y="128" font-size="13" opacity="0.75">(타입이 정해진 실물)</text><text x="210" y="66" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">A = String</text><text x="210" y="106" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">B = Integer</text><text x="230" y="172" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">new Pair&lt;&gt;("민수", 3)</text></g></svg>
+    <figcaption>타입 매개변수 A, B에 String, Integer를 채우면 쓸 수 있는 Pair가 된다</figcaption>
+  </figure>
+<pre class="code"><span class="k">import</span> java.util.List;
+
+<span class="k">public</span> <span class="k">class</span> Pair&lt;A, B&gt; {
+    <span class="k">private</span> <span class="k">final</span> A first;
+    <span class="k">private</span> <span class="k">final</span> B second;
+
+    <span class="k">public</span> Pair(A first, B second) {
+        <span class="k">this</span>.first = first;
+        <span class="k">this</span>.second = second;
+    }
+
+    <span class="k">public</span> A <span class="p">first</span>() { <span class="k">return</span> first; }
+    <span class="k">public</span> B <span class="p">second</span>() { <span class="k">return</span> second; }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        Pair&lt;String, Integer&gt; p = <span class="k">new</span> Pair&lt;&gt;(<span class="s">"민수"</span>, <span class="num">3</span>);
+        String name = p.first();  <span class="c">// 형 변환 없이 String으로 나온다</span>
+        <span class="k">int</span> times = p.second();
+        System.out.println(name + <span class="s">" "</span> + (times + <span class="num">1</span>));
+
+        Pair&lt;String, List&lt;String&gt;&gt; team = <span class="k">new</span> Pair&lt;&gt;(<span class="s">"알고리즘반"</span>, List.of(<span class="s">"지은"</span>, <span class="s">"하준"</span>));
+        System.out.println(team.first() + <span class="s">" 팀원 수: "</span> + team.second().size());
+    }
+}</pre>
+<pre class="output">민수 4
+알고리즘반 팀원 수: 2</pre>
+  <p>쓰는 쪽이 <code>Pair&lt;String, Integer&gt;</code>라고 정하는 순간 안쪽의 <code>A</code>는 <code>String</code>, <code>B</code>는 <code>Integer</code>로 바뀐다고 생각하면 됩니다. 그래서 <code>p.first()</code>가 곧바로 <code>String</code>입니다. <code>ArrayList&lt;E&gt;</code>, <code>HashMap&lt;K, V&gt;</code>도 모두 이렇게 만들어져 있습니다. 직접 제네릭 클래스를 만들 일은 드물지만, 문서에서 <code>&lt;T&gt;</code>를 읽을 수는 있어야 합니다.</p>
+
+  <h3 id="gn-bound"><span class="num">2-4</span>타입 범위 제한과 와일드카드</h3>
+  <p>"리스트에서 가장 큰 값 찾기"를 제네릭으로 만들려면, 아무 타입이나 크기를 비교할 수는 없으므로 <code>T</code>에 조건을 겁니다. <code>T extends Comparable&lt;T&gt;</code>는 "<code>T</code>는 자기들끼리 <code>compareTo</code>로 비교할 수 있어야 한다"는 뜻입니다(<code>Integer</code>, <code>String</code>은 이미 <code>Comparable</code>입니다).</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> MaxOf {
+    <span class="c">// T는 "자기들끼리 크기를 비교할 수 있는" 타입이어야 한다</span>
+    <span class="k">static</span> &lt;T <span class="k">extends</span> Comparable&lt;T&gt;&gt; T <span class="p">maxOf</span>(List&lt;T&gt; items) {
+        T best = items.get(<span class="num">0</span>);
+        <span class="k">for</span> (T item : items) {
+            <span class="k">if</span> (item.compareTo(best) &gt; <span class="num">0</span>) {
+                best = item;
+            }
+        }
+        <span class="k">return</span> best;
+    }
+
+    <span class="c">// ? extends Number: Number 또는 그 하위 타입의 리스트를 받아 Number로 읽는다</span>
+    <span class="k">static</span> <span class="k">double</span> <span class="p">sum</span>(List&lt;? <span class="k">extends</span> Number&gt; numbers) {
+        <span class="k">double</span> total = <span class="num">0</span>;
+        <span class="k">for</span> (Number n : numbers) {
+            total += n.doubleValue();
+        }
+        <span class="k">return</span> total;
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        System.out.println(maxOf(List.of(<span class="num">3</span>, <span class="num">9</span>, <span class="num">4</span>)));
+        System.out.println(maxOf(List.of(<span class="s">"민수"</span>, <span class="s">"지은"</span>, <span class="s">"하준"</span>)));
+        System.out.println(sum(List.of(<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>)) + <span class="s">" "</span> + sum(List.of(<span class="num">1.5</span>, <span class="num">2.5</span>)));
+    }
+}</pre>
+<pre class="output">9
+하준
+6.0 4.0</pre>
+  <p>조건을 못 지키는 타입(<code>Comparable</code>을 구현하지 않은 <code>Member</code>)을 넘기면 실행 전에 막힙니다.</p>
+<pre class="code" data-run="false"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> NotComparable {
+    <span class="k">static</span> <span class="k">class</span> Member {}
+
+    <span class="k">static</span> &lt;T <span class="k">extends</span> Comparable&lt;T&gt;&gt; T <span class="p">maxOf</span>(List&lt;T&gt; items) {
+        <span class="k">return</span> items.get(<span class="num">0</span>);
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        maxOf(List.of(<span class="k">new</span> Member()));
+    }
+}</pre>
+<pre class="output">NotComparable.java:11: error: method maxOf in class NotComparable cannot be applied to given types;
+        maxOf(List.of(new Member()));
+        ^
+  required: List&lt;T&gt;
+  found:    List&lt;Member&gt;
+  reason: inference variable E has incompatible bounds
+    lower bounds: Comparable&lt;T&gt;,Object
+    lower bounds: Member
+  where T,E are type-variables:
+    T extends Comparable&lt;T&gt; declared in method &lt;T&gt;maxOf(List&lt;T&gt;)
+    E extends Object declared in method &lt;E&gt;of(E)
+1 error</pre>
+  <p>메시지가 길지만 첫 줄과 <code>reason</code> 줄만 읽으면 됩니다. "<code>T</code>가 만족해야 할 조건(<code>Comparable</code>)과 <code>Member</code>가 맞지 않는다"는 뜻입니다.</p>
+  <p><code>sum</code>의 <code>List&lt;? extends Number&gt;</code>에서 <code>?</code>는 <b>와일드카드</b>로, "<code>Number</code> 또는 그 하위 타입의 리스트를 받아 원소를 <code>Number</code>로 읽겠다"는 뜻입니다. 특정 숫자를 추가할 수는 없지만 <code>clear()</code> 같은 변경은 가능합니다. 왜 굳이 이렇게 쓸까요? 제네릭 타입은 안에 든 타입의 <b>상속 관계를 따라가지 않기</b> 때문입니다.</p>
+<pre class="code" data-run="false"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> Invariant {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        List&lt;Integer&gt; scores = <span class="k">new</span> ArrayList&lt;&gt;();
+        List&lt;Number&gt; numbers = scores;
+        numbers.add(<span class="num">1.5</span>);
+    }
+}</pre>
+<pre class="output">Invariant.java:6: error: incompatible types: List&lt;Integer&gt; cannot be converted to List&lt;Number&gt;
+        List&lt;Number&gt; numbers = scores;
+                               ^
+1 error</pre>
+  <p>이것이 허용되면 <code>numbers.add(1.5)</code>로 정수 리스트에 실수를 몰래 넣을 수 있어서, 컴파일러가 처음부터 막습니다. 원소를 읽는 메서드의 매개변수는 <code>? extends</code>로 쓰면 <code>List&lt;Integer&gt;</code>와 <code>List&lt;Double&gt;</code>를 모두 받습니다.</p>
+  <p>마지막으로 한계 하나만 알아 둡니다. 타입 인수는 <b>컴파일할 때만</b> 쓰이고 실행할 때는 지워집니다(타입 소거, erasure). <code>List&lt;String&gt;</code>과 <code>List&lt;Integer&gt;</code>의 클래스를 비교해 보면 알 수 있습니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> Erasure {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        List&lt;String&gt; a = <span class="k">new</span> ArrayList&lt;&gt;();
+        List&lt;Integer&gt; b = <span class="k">new</span> ArrayList&lt;&gt;();
+        System.out.println(a.getClass() == b.getClass());
+    }
+}</pre>
+<pre class="output">true</pre>
+  <p>그래서 <code>new T()</code>는 쓸 수 없고, <code>Object</code>로 받은 값을 <code>instanceof List&lt;String&gt;</code>으로 검사할 수도 없습니다. 이미 <code>List&lt;String&gt;</code>인 변수라면 그 검사는 컴파일될 수 있습니다. "제네릭은 컴파일러가 해 주는 검사"라고 기억하면 충분합니다.</p>
+  <div class="tip"><b>직접 해 보기</b><ol>
+    <li><code>Pair</code>에 <code>swap()</code>을 추가해 <code>Pair&lt;B, A&gt;</code>를 돌려주게 해 보세요.</li>
+    <li><code>maxOf</code>에 빈 리스트를 넘기면 어떤 예외가 날까요? 실행해서 확인합니다.</li>
+    <li><code>NotComparable.java</code>의 <code>Member</code>가 <code>Comparable&lt;Member&gt;</code>를 구현하도록 고쳐 컴파일이 되게 합니다.</li>
+  </ol></div>
+
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. <code>List names = new ArrayList();</code>처럼 <code>&lt;&gt;</code> 없이 만든 리스트에 문자열과 숫자를 섞어 넣었습니다. 문제는 언제 드러날까요?<br>① 컴파일할 때 ② 절대 드러나지 않는다 ③ <code>(String)</code>으로 꺼내 쓰는 실행 중에</summary><span class="ans">정답: ③ <code>(String)</code>으로 꺼내 쓰는 실행 중에</span> — 원시 타입은 컴파일러가 안에 든 타입을 모르는 채로 통과시킵니다.</details>
+    <details><summary>Q2. <code>&lt;T extends Comparable&lt;T&gt;&gt; T maxOf(List&lt;T&gt; items)</code>에 <code>Comparable</code>을 구현하지 않은 <code>Member</code>의 리스트를 넘기면 어떻게 될까요?<br>① 컴파일 에러가 난다 ② 실행할 때 ClassCastException이 난다 ③ 그냥 첫 원소를 돌려준다</summary><span class="ans">정답: ① 컴파일 에러가 난다</span> — 타입 범위(bound)는 컴파일러가 호출하는 곳에서 검사합니다.</details>
+    <details><summary>Q3. <code>List&lt;Integer&gt;</code> 값을 <code>List&lt;Number&gt;</code> 변수에 대입할 수 있을까요?<br>① 할 수 있다. Integer는 Number의 자식이니까 ② 할 수 없다. 제네릭 타입은 안에 든 타입의 부모-자식 관계를 따라가지 않는다 ③ 경고만 나오고 실행된다</summary><span class="ans">정답: ② 할 수 없다. 제네릭 타입은 안에 든 타입의 부모-자식 관계를 따라가지 않는다</span> — <code>List&lt;Number&gt;</code>에 1.5를 넣을 수 있다면 <code>List&lt;Integer&gt;</code> 안에 Double이 섞일 수 있습니다.</details>
+  </div>
+
+  <label class="done-check"><input type="checkbox" data-done="generic"> 2장 완료!</label>
+</section>
+
+<!-- =============================== 3. 인터페이스와 추상화 =============================== -->
+<section class="part" id="abstract" data-part="abstract">
+  <h2>3. 인터페이스와 추상화: 약속에 기대기</h2>
+  <p class="lead">기초 과정에서 <code>interface</code>를 맛보았습니다. 이 장에서는 인터페이스를 <b>실제로 왜 쓰는지</b>, 추상 클래스와 무엇이 다른지, 상속보다 "가지고 있기"가 나은 때를 하나의 예제를 고쳐 가며 확인합니다.</p>
+
+  <h3 id="ab-program"><span class="num">3-1</span>구현이 아니라 약속에 기대기</h3>
+  <p>1장에서 변수 타입을 <code>List</code>로 쓰고 <code>new ArrayList&lt;&gt;()</code>로 만들었습니다. <code>List</code>는 "순서 있는 모음이 할 수 있는 일"의 약속(인터페이스)이고 <code>ArrayList</code>는 그 약속을 지키는 구현입니다. <b>사용하는 쪽이 약속만 알면 구현은 바꿔 끼울 수 있습니다.</b></p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> Swap {
+    <span class="c">// Collection으로 받으면 List든 Set이든 "여러 개 모인 것"이 모두 들어온다</span>
+    <span class="k">static</span> <span class="k">int</span> <span class="p">countLong</span>(Collection&lt;String&gt; names) {
+        <span class="k">int</span> count = <span class="num">0</span>;
+        <span class="k">for</span> (String n : names) {
+            <span class="k">if</span> (n.length() &gt;= <span class="num">3</span>) count++;
+        }
+        <span class="k">return</span> count;
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        <span class="c">// 변수의 타입은 List, 만드는 곳만 ArrayList</span>
+        List&lt;String&gt; list = <span class="k">new</span> ArrayList&lt;&gt;(List.of(<span class="s">"민수"</span>, <span class="s">"서연주"</span>, <span class="s">"하준"</span>));
+        Set&lt;String&gt; set = <span class="k">new</span> TreeSet&lt;&gt;(List.of(<span class="s">"도윤"</span>, <span class="s">"김지은"</span>, <span class="s">"이서연"</span>));
+        System.out.println(countLong(list) + <span class="s">" "</span> + countLong(set));
+
+        List&lt;String&gt; other = <span class="k">new</span> LinkedList&lt;&gt;(list); <span class="c">// 바꾸려면 오른쪽 한 곳만 고친다</span>
+        System.out.println(other.get(<span class="num">1</span>));
+    }
+}</pre>
+<pre class="output">1 2
+서연주</pre>
+  <p><code>countLong</code>은 <code>Collection</code>만 압니다. 그래서 <code>List</code>도 <code>Set</code>도 받습니다. 매개변수를 <code>ArrayList&lt;String&gt;</code>으로 적었다면 <code>TreeSet</code>은 받을 수 없었을 것입니다. 규칙은 단순합니다. <b>변수와 매개변수는 필요한 만큼만 아는 타입으로 선언하고, <code>new</code>를 쓰는 곳에서만 구체적인 클래스를 고릅니다.</b></p>
+  <p>직접 약속을 만들어 봅니다. 동아리원에게 공지를 보내는 기능인데, 지금은 콘솔에 찍지만 나중에는 메신저나 이메일이 될 수 있습니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">interface</span> Notifier {
+    <span class="k">void</span> <span class="p">send</span>(String to, String message);
+}
+
+<span class="k">class</span> ConsoleNotifier <span class="k">implements</span> Notifier {
+    <span class="k">public</span> <span class="k">void</span> <span class="p">send</span>(String to, String message) {
+        System.out.println(<span class="s">"[콘솔] "</span> + to + <span class="s">"님께: "</span> + message);
+    }
+}
+
+<span class="k">class</span> RecordingNotifier <span class="k">implements</span> Notifier {
+    <span class="k">final</span> List&lt;String&gt; sent = <span class="k">new</span> ArrayList&lt;&gt;();
+
+    <span class="k">public</span> <span class="k">void</span> <span class="p">send</span>(String to, String message) {
+        sent.add(to + <span class="s">":"</span> + message);
+    }
+}
+
+<span class="k">public</span> <span class="k">class</span> Announce {
+    <span class="c">// Notifier만 안다. 콘솔인지 기록용인지는 모른다</span>
+    <span class="k">static</span> <span class="k">void</span> <span class="p">announce</span>(Notifier notifier, List&lt;String&gt; members, String text) {
+        <span class="k">for</span> (String m : members) {
+            notifier.send(m, text);
+        }
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        List&lt;String&gt; members = List.of(<span class="s">"민수"</span>, <span class="s">"지은"</span>);
+        announce(<span class="k">new</span> ConsoleNotifier(), members, <span class="s">"금요일 7시 스터디"</span>);
+
+        RecordingNotifier rec = <span class="k">new</span> RecordingNotifier();
+        announce(rec, members, <span class="s">"금요일 7시 스터디"</span>);
+        System.out.println(<span class="s">"기록된 알림 "</span> + rec.sent.size() + <span class="s">"건: "</span> + rec.sent);
+    }
+}</pre>
+<pre class="output">[콘솔] 민수님께: 금요일 7시 스터디
+[콘솔] 지은님께: 금요일 7시 스터디
+기록된 알림 2건: [민수:금요일 7시 스터디, 지은:금요일 7시 스터디]</pre>
+  <ul>
+    <li><code>Notifier</code>는 "<code>send(받는 사람, 내용)</code>을 할 수 있다"는 약속입니다. 메서드 본문이 없습니다.</li>
+    <li><code>announce</code>는 <code>Notifier</code>만 압니다. 콘솔인지 기록용인지 모릅니다.</li>
+    <li><code>RecordingNotifier</code>는 화면에 찍는 대신 목록에 모읍니다. 이런 대역을 쓰면 <b>화면을 보지 않고도</b> 어떤 알림이 나갔는지 확인할 수 있어서 7장의 테스트에서 유용합니다.</li>
+  </ul>
+
+  <h3 id="ab-abstract"><span class="num">3-2</span>인터페이스와 추상 클래스, 언제 무엇을?</h3>
+  <p>둘 다 "본문이 없는 메서드"를 선언할 수 있어서 처음에는 헷갈립니다. 차이는 <b>인스턴스 필드와 생성자를 가질 수 있는가</b>, 그리고 상속 구조에 있습니다. 인터페이스도 <code>default</code> 메서드에 본문을 둘 수 있습니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th></th><th>interface</th><th>abstract class</th></tr>
+    <tr><td>인스턴스 필드(상태)</td><td>가질 수 없음 (상수만)</td><td>가질 수 있음</td></tr>
+    <tr><td>생성자</td><td>없음</td><td>있음 (자식이 <code>super(...)</code>로 부름)</td></tr>
+    <tr><td>한 클래스가 몇 개?</td><td><code>implements</code> 여러 개 가능</td><td><code>extends</code>는 하나만</td></tr>
+    <tr><td>어울리는 말</td><td>"~를 할 수 있다" (Notifier)</td><td>"~의 한 종류다" 하면서 코드를 공유 (Event)</td></tr>
+  </table></div>
+  <p>스터디든 해커톤이든 정원 확인과 중복 신청 거절은 똑같습니다. 이 <b>공통 규칙과 상태</b>는 추상 클래스 <code>Event</code>에 한 번만 쓰고, 종류 이름처럼 <b>다른 부분</b>만 자식이 채웁니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">abstract</span> <span class="k">class</span> Event {
+    <span class="k">private</span> <span class="k">final</span> String title;
+    <span class="k">private</span> <span class="k">final</span> <span class="k">int</span> capacity;
+    <span class="k">private</span> <span class="k">final</span> List&lt;String&gt; applicants = <span class="k">new</span> ArrayList&lt;&gt;();
+
+    Event(String title, <span class="k">int</span> capacity) {
+        <span class="k">this</span>.title = title;
+        <span class="k">this</span>.capacity = capacity;
+    }
+
+    <span class="k">abstract</span> String <span class="p">kind</span>(); <span class="c">// 자식이 반드시 채워야 하는 빈칸</span>
+
+    <span class="k">boolean</span> <span class="p">apply</span>(String name) { <span class="c">// 모든 행사에 공통인 규칙은 부모가 한 번만 쓴다</span>
+        <span class="k">if</span> (applicants.contains(name) || applicants.size() &gt;= capacity) {
+            <span class="k">return</span> <span class="k">false</span>;
+        }
+        applicants.add(name);
+        <span class="k">return</span> <span class="k">true</span>;
+    }
+
+    String <span class="p">describe</span>() {
+        <span class="k">return</span> kind() + <span class="s">" '"</span> + title + <span class="s">"' "</span> + applicants.size() + <span class="s">"/"</span> + capacity;
+    }
+}
+
+<span class="k">class</span> Study <span class="k">extends</span> Event {
+    Study(String title, <span class="k">int</span> capacity) { <span class="k">super</span>(title, capacity); }
+
+    String <span class="p">kind</span>() { <span class="k">return</span> <span class="s">"스터디"</span>; }
+}
+
+<span class="k">class</span> Hackathon <span class="k">extends</span> Event {
+    Hackathon(String title, <span class="k">int</span> capacity) { <span class="k">super</span>(title, capacity); }
+
+    String <span class="p">kind</span>() { <span class="k">return</span> <span class="s">"해커톤"</span>; }
+
+    <span class="k">@Override</span>
+    String <span class="p">describe</span>() { <span class="k">return</span> <span class="k">super</span>.describe() + <span class="s">" (팀전)"</span>; }
+}
+
+<span class="k">public</span> <span class="k">class</span> Events {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        List&lt;Event&gt; events = List.of(<span class="k">new</span> Study(<span class="s">"자바 중급"</span>, <span class="num">2</span>), <span class="k">new</span> Hackathon(<span class="s">"겨울 해커톤"</span>, <span class="num">1</span>));
+        <span class="k">for</span> (Event e : events) {
+            System.out.println(e.apply(<span class="s">"민수"</span>) + <span class="s">" "</span> + e.apply(<span class="s">"민수"</span>) + <span class="s">" "</span> + e.apply(<span class="s">"지은"</span>));
+            System.out.println(e.describe());
+        }
+    }
+}</pre>
+<pre class="output">true false true
+스터디 '자바 중급' 2/2
+true false false
+해커톤 '겨울 해커톤' 1/1 (팀전)</pre>
+  <ul>
+    <li><code>abstract String kind();</code>는 본문 없는 빈칸입니다. 자식이 안 채우면 컴파일 에러입니다.</li>
+    <li><code>apply</code>는 부모가 완성해 두었고 자식은 그대로 물려받습니다. <code>Hackathon</code>은 <code>describe</code>를 덮어쓰면서 <code>super.describe()</code>로 부모의 결과를 가져옵니다.</li>
+    <li><code>List&lt;Event&gt;</code>에 서로 다른 자식이 같이 담기고, 부르는 쪽은 종류를 몰라도 됩니다(다형성).</li>
+  </ul>
+  <div class="note"><b>고르는 기준</b>공유할 상태와 완성된 규칙이 있으면 추상 클래스, 그냥 "이런 일을 할 수 있다"는 약속이면 인터페이스입니다. 망설여지면 <b>인터페이스부터</b> 시작하세요. 클래스는 부모를 하나만 가질 수 있어서, 처음부터 추상 클래스로 시작하면 선택지가 줄어듭니다.</div>
+
+  <h3 id="ab-default"><span class="num">3-3</span>default 메서드: 약속에 기본 동작 붙이기</h3>
+  <p>인터페이스에도 <code>default</code>로 본문이 있는 메서드를 둘 수 있습니다(Java 8부터). 구현 클래스가 따로 만들지 않으면 이 기본 동작을 쓰고, 필요하면 덮어씁니다.</p>
+<pre class="code"><span class="k">interface</span> Scorable {
+    <span class="k">int</span> <span class="p">score</span>();
+
+    <span class="k">default</span> String <span class="p">grade</span>() { <span class="c">// 구현 클래스가 안 만들어도 되는 기본 동작</span>
+        <span class="k">return</span> score() &gt;= <span class="num">90</span> ? <span class="s">"A"</span> : score() &gt;= <span class="num">80</span> ? <span class="s">"B"</span> : <span class="s">"C"</span>;
+    }
+}
+
+<span class="k">class</span> Quiz <span class="k">implements</span> Scorable {
+    <span class="k">public</span> <span class="k">int</span> <span class="p">score</span>() { <span class="k">return</span> <span class="num">85</span>; }
+}
+
+<span class="k">class</span> Contest <span class="k">implements</span> Scorable {
+    <span class="k">public</span> <span class="k">int</span> <span class="p">score</span>() { <span class="k">return</span> <span class="num">95</span>; }
+
+    <span class="k">@Override</span>
+    <span class="k">public</span> String <span class="p">grade</span>() { <span class="k">return</span> <span class="s">"우수상"</span>; } <span class="c">// 필요하면 덮어쓴다</span>
+}
+
+<span class="k">public</span> <span class="k">class</span> Grades {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        <span class="k">for</span> (Scorable s : <span class="k">new</span> Scorable[]{<span class="k">new</span> Quiz(), <span class="k">new</span> Contest()}) {
+            System.out.println(s.score() + <span class="s">" -&gt; "</span> + s.grade());
+        }
+    }
+}</pre>
+<pre class="output">85 -&gt; B
+95 -&gt; 우수상</pre>
+  <ul>
+    <li><code>grade()</code>는 <code>score()</code>를 부르고 필드는 쓰지 않습니다. default 메서드 안에서도 지역 변수와 다른 클래스의 메서드를 사용할 수 있습니다.</li>
+    <li>생긴 이유: 널리 쓰이는 인터페이스(<code>List</code>, <code>Comparator</code>)에 새 메서드를 더하면 구현한 모든 클래스가 깨집니다. default로 본문을 달아 두면 기존 코드가 그대로 돌아갑니다. <code>list.forEach(...)</code>와 <code>list.sort(...)</code>가 이렇게 생긴 메서드입니다.</li>
+    <li>서로 무관한 두 인터페이스에 같은 시그니처의 default 메서드가 충돌하면, 구현 클래스에서 재정의해야 합니다.</li>
+  </ul>
+
+  <h3 id="ab-compose"><span class="num">3-4</span>상속보다 포함: 출석부 고쳐 쓰기</h3>
+  <p>상속(<code>extends</code>)은 편해 보이지만 강한 약속입니다. 자식은 부모의 <b>모든 공개 메서드</b>를 그대로 받습니다. "출석부는 리스트다"라고 <code>ArrayList</code>를 상속해 봅니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">class</span> AttendanceBook <span class="k">extends</span> ArrayList&lt;String&gt; { <span class="c">// "출석부는 리스트다"</span>
+    <span class="k">boolean</span> <span class="p">hasAttended</span>(String name) {
+        <span class="k">return</span> contains(name);
+    }
+}
+
+<span class="k">public</span> <span class="k">class</span> Inherit {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        AttendanceBook book = <span class="k">new</span> AttendanceBook();
+        book.add(<span class="s">"민수"</span>);
+        book.add(<span class="s">"민수"</span>); <span class="c">// 같은 사람이 두 번 들어가도 막을 방법이 없다</span>
+        System.out.println(book.size() + <span class="s">"명, 민수 출석? "</span> + book.hasAttended(<span class="s">"민수"</span>));
+        book.clear(); <span class="c">// 통째로 지울 수도 있다. 의도한 기능이 아니다</span>
+        System.out.println(book.size() + <span class="s">"명"</span>);
+    }
+}</pre>
+<pre class="output">2명, 민수 출석? true
+0명</pre>
+  <p>"한 사람은 한 번만 기록한다"는 출석부의 규칙을 상속만으로 지키기는 어렵습니다. <code>add</code>를 덮어써도 <code>add(index, e)</code>, <code>addAll</code>, <code>set</code>이 남고, <code>clear()</code>는 의도하지 않은 채 공개됩니다. 부모가 열어 둔 구멍을 전부 막기는 어렵습니다.</p>
+  <p>해법은 <b>상속 대신 포함</b>(composition)입니다. "출석부는 리스트다(is-a)"가 아니라 "출석부는 이름 모음을 <b>가지고 있다</b>(has-a)"로 고쳐 쓰고, 필요한 기능만 메서드로 열어 줍니다.</p>
+<figure class="figure">
+    <svg viewBox="0 0 460 236" width="460" role="img" aria-label="상속과 포함 비교. 왼쪽 상속은 AttendanceBook이 ArrayList를 extends해서 add, remove, clear, set 같은 모든 메서드가 그대로 열려 규칙을 유지하기 어렵다. 오른쪽 포함은 AttendanceBook 안에 Set names를 필드로 가지고 mark, hasAttended, count 세 메서드만 열어 준다."><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="15" y="34" width="190" height="56" rx="8" stroke-dasharray="5 4"/><path d="M110 128 L110 90"/><path d="M114 98 L110 90 L106 98"/><rect x="15" y="128" width="190" height="40" rx="8" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><rect x="245" y="34" width="200" height="134" rx="8" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><rect x="262" y="68" width="166" height="36" rx="6"/></g><g fill="currentColor" stroke="none" text-anchor="middle"><text x="110" y="20" font-size="14" font-weight="700">상속: is-a</text><text x="345" y="20" font-size="14" font-weight="700">포함: has-a</text><text x="110" y="56" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">ArrayList&lt;String&gt;</text><text x="110" y="78" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">add clear set ...</text><text x="118" y="114" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">extends</text><text x="110" y="153" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">AttendanceBook</text><text x="110" y="194" font-size="13">부모의 메서드가 전부 열린다</text><text x="110" y="214" font-size="13" opacity="0.75">변경 경로를 관리하기 어렵다</text><text x="345" y="56" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700">AttendanceBook</text><text x="345" y="91" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">Set&lt;String&gt; names</text><text x="345" y="126" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">mark · hasAttended</text><text x="345" y="148" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">count · names</text><text x="345" y="194" font-size="13">열어 준 메서드만 쓸 수 있다</text><text x="345" y="214" font-size="13" opacity="0.75">Set이 중복을 막아 준다</text></g></svg>
+    <figcaption>상속(is-a)은 부모의 메서드가 전부 열리고, 포함(has-a)은 열어 준 것만 쓸 수 있다</figcaption>
+  </figure>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">class</span> AttendanceBook {
+    <span class="k">private</span> <span class="k">final</span> Set&lt;String&gt; names = <span class="k">new</span> LinkedHashSet&lt;&gt;(); <span class="c">// "이름 모음을 가지고 있다"</span>
+
+    <span class="k">boolean</span> <span class="p">mark</span>(String name) { <span class="k">return</span> names.add(name); }
+
+    <span class="k">boolean</span> <span class="p">hasAttended</span>(String name) { <span class="k">return</span> names.contains(name); }
+
+    <span class="k">int</span> <span class="p">count</span>() { <span class="k">return</span> names.size(); }
+
+    List&lt;String&gt; <span class="p">names</span>() { <span class="k">return</span> List.copyOf(names); } <span class="c">// 안쪽 Set 대신 복사본을 준다</span>
+}
+
+<span class="k">public</span> <span class="k">class</span> Compose {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        AttendanceBook book = <span class="k">new</span> AttendanceBook();
+        System.out.println(book.mark(<span class="s">"민수"</span>) + <span class="s">" "</span> + book.mark(<span class="s">"민수"</span>));
+        book.mark(<span class="s">"지은"</span>);
+        System.out.println(book.count() + <span class="s">"명 "</span> + book.names());
+        System.out.println(<span class="s">"민수 출석? "</span> + book.hasAttended(<span class="s">"민수"</span>));
+    }
+}</pre>
+<pre class="output">true false
+2명 [민수, 지은]
+민수 출석? true</pre>
+  <ul>
+    <li><code>mark</code>는 <code>Set.add</code>의 결과를 그대로 돌려줘서 같은 사람을 두 번 넣어도 한 명으로 셉니다. <b>규칙이 클래스 안에서 지켜집니다.</b> <code>clear</code> 같은 메서드는 아예 없습니다.</li>
+    <li>안쪽 <code>Set</code>을 그대로 내주지 않고 복사본(<code>List.copyOf</code>)을 줍니다. 이유는 5장에서 봅니다.</li>
+    <li>나중에 <code>Set</code>을 다른 것으로 바꿔도 바깥 코드는 영향을 받지 않습니다.</li>
+  </ul>
+  <div class="note"><b>상속은 이럴 때만</b>정말로 "A는 B의 한 종류"이고, 부모의 모든 메서드가 자식에게도 말이 되고, 부모 클래스를 다른 사람이 고치지 않을 때입니다. 코드 재사용이 목적이라면 포함이 거의 항상 더 안전합니다.</div>
+  <div class="tip"><b>직접 해 보기</b><ol>
+    <li><code>Announce.java</code>에 접두어를 붙여 찍는 <code>PrefixNotifier</code>를 추가합니다. <code>announce</code>는 한 글자도 고치지 않아도 됩니다.</li>
+    <li><code>Events.java</code>에 정원 제한이 없는 <code>Seminar</code>를 추가합니다. <code>apply</code>를 덮어쓸지, 정원을 아주 크게 줄지 장단점을 적어 봅니다.</li>
+    <li><code>Compose.java</code>의 <code>AttendanceBook</code>에 <code>cancel</code>을 추가해 보고, 상속 버전과 규칙을 지키기가 얼마나 쉬운지 비교합니다.</li>
+  </ol></div>
+
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. 매개변수를 <code>ArrayList&lt;String&gt;</code>이 아니라 <code>Collection&lt;String&gt;</code>으로 받으면 무엇이 좋을까요?<br>① 실행 속도가 빨라진다 ② List든 Set이든 어떤 모음이나 받을 수 있다 ③ ArrayList를 쓸 수 없게 막는다</summary><span class="ans">정답: ② List든 Set이든 어떤 모음이나 받을 수 있다</span> — 메서드가 필요한 것은 "순회할 수 있는 모음"뿐입니다.</details>
+    <details><summary>Q2. 여러 행사 클래스가 공통 필드(정원, 신청자 목록)와 완성된 규칙(중복 신청 거절)을 한 번만 쓰고 싶습니다. 알맞은 도구는?<br>① 인터페이스. 인스턴스 필드를 가질 수 있다 ② static 메서드만 모아 둔 유틸 클래스 ③ 추상 클래스. 인스턴스 필드와 완성된 메서드를 가질 수 있다</summary><span class="ans">정답: ③ 추상 클래스. 인스턴스 필드와 완성된 메서드를 가질 수 있다</span> — 인터페이스는 인스턴스 필드를 가질 수 없고 default 메서드도 인터페이스의 인스턴스 필드를 사용할 수 없습니다.</details>
+    <details><summary>Q3. <code>class AttendanceBook extends ArrayList&lt;String&gt;</code>의 가장 큰 문제는?<br>① <code>clear()</code>처럼 불필요한 변경 API가 공개되어 규칙을 유지하기 어렵다 ② 상속하면 컴파일이 되지 않는다 ③ 메모리를 두 배로 쓴다</summary><span class="ans">정답: ① <code>clear()</code>처럼 불필요한 변경 API가 공개되어 규칙을 유지하기 어렵다</span> — 상속하면 부모의 모든 공개 메서드가 따라옵니다.</details>
+  </div>
+
+  <label class="done-check"><input type="checkbox" data-done="abstract"> 3장 완료!</label>
+</section>
+
+<!-- =============================== 4. 예외 설계 =============================== -->
+<section class="part" id="excdesign" data-part="excdesign">
+  <h2>4. 예외 설계: 던지고, 감싸고, 잡는 자리</h2>
+  <p class="lead">기초 과정에서는 예외를 <b>잡는 법</b>을 배웠습니다. 중급에서 중요한 질문은 <b>"누가, 어디서 잡을 것인가"</b>입니다. 예외의 종류를 구분하고, 직접 예외를 만들고, 자원을 안전하게 닫고, 예외를 삼키지 않는 방법을 배웁니다.</p>
+
+  <h3 id="ed-kinds"><span class="num">4-1</span>체크 예외와 언체크 예외</h3>
+  <p>모든 예외는 <code>Throwable</code>의 자손입니다. 그 아래가 <code>Error</code>와 <code>Exception</code>으로 갈리고, <code>Exception</code> 쪽은 <code>RuntimeException</code>을 기준으로 다시 나뉩니다.</p>
+<figure class="figure">
+    <svg viewBox="0 0 460 262" width="460" role="img" aria-label="예외의 상속 구조. 맨 위 Throwable 아래에 Error와 Exception이 있다. Error 아래 예는 OutOfMemoryError다. Exception 아래에는 IOException과 RuntimeException이 있다. IOException 계열은 체크 예외로 잡거나 throws로 넘겨야 컴파일되고, RuntimeException 계열은 언체크 예외로 선언하지 않아도 던질 수 있다."><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="170" y="10" width="120" height="30" rx="6"/><rect x="30" y="70" width="100" height="30" rx="6"/><rect x="240" y="70" width="120" height="30" rx="6"/><path d="M230 40 L230 55 L80 55 L80 70"/><path d="M76 62 L80 70 L84 62"/><path d="M230 55 L300 55 L300 70"/><path d="M296 62 L300 70 L304 62"/><rect x="150" y="140" width="130" height="30" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14" stroke-width="2.2"/><rect x="295" y="140" width="155" height="30" rx="6" stroke-dasharray="5 4"/><path d="M300 100 L300 120 L215 120 L215 140"/><path d="M211 132 L215 140 L219 132"/><path d="M300 120 L372 120 L372 140"/><path d="M368 132 L372 140 L376 132"/></g><g fill="currentColor" stroke="none" text-anchor="middle"><text x="230" y="30" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">Throwable</text><text x="80" y="90" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">Error</text><text x="300" y="90" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">Exception</text><text x="215" y="160" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">IOException</text><text x="372" y="160" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">RuntimeException</text><text x="80" y="128" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.9">OutOfMemoryError</text><text x="285" y="194" font-size="13" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace">NoSuchFileException</text><text x="298" y="194" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">NullPointerException</text><text x="230" y="226" font-size="13" style="fill:var(--accent-text)">체크 예외: 잡거나 throws로 넘겨야 컴파일된다</text><text x="230" y="248" font-size="13">언체크 예외: 선언하지 않아도 던질 수 있다</text></g></svg>
+    <figcaption>Throwable 아래 Error와 Exception. 체크 예외는 컴파일러가 처리를 요구하고, RuntimeException 계열은 요구하지 않는다</figcaption>
+  </figure>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>종류</th><th>예</th><th>컴파일러의 요구</th></tr>
+    <tr><td><b>체크 예외</b><br><code>RuntimeException</code>이 아닌 <code>Exception</code> 계열</td><td><code>IOException</code>, <code>NoSuchFileException</code></td><td>잡거나 <code>throws</code>로 선언하지 않으면 <b>컴파일 에러</b></td></tr>
+    <tr><td><b>언체크 예외</b><br><code>RuntimeException</code> 계열</td><td><code>IllegalArgumentException</code>, <code>NullPointerException</code></td><td>요구 없음. 던져도, 선언하지 않아도 된다</td></tr>
+    <tr><td><b>Error</b></td><td><code>OutOfMemoryError</code></td><td>프로그램이 복구할 대상이 아니라서 보통 잡지 않는다</td></tr>
+  </table></div>
+  <p>체크 예외를 처리하지 않으면 컴파일러가 막아 줍니다.</p>
+<pre class="code" data-run="false"><span class="k">import</span> java.nio.file.*;
+
+<span class="k">public</span> <span class="k">class</span> Checked {
+    <span class="k">static</span> String <span class="p">readRoster</span>(String file) {
+        <span class="k">return</span> Files.readString(Path.of(file));
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        System.out.println(readRoster(<span class="s">"roster.txt"</span>));
+    }
+}</pre>
+<pre class="output">Checked.java:5: error: unreported exception IOException; must be caught or declared to be thrown
+        return Files.readString(Path.of(file));
+                               ^
+1 error</pre>
+  <p>해결은 두 가지입니다. ① 이 메서드가 처리 방법을 알면 <code>try/catch</code>로 잡고, ② 모르면 <code>throws IOException</code>을 선언해 호출한 쪽으로 넘깁니다. 아래 예제에서는 <code>load</code>가 넘기고 <code>main</code>이 잡습니다. 같은 파일에 언체크 예외도 함께 있습니다.</p>
+<pre class="code"><span class="k">import</span> java.io.IOException;
+<span class="k">import</span> java.nio.file.*;
+
+<span class="k">public</span> <span class="k">class</span> Kinds {
+    <span class="c">// 체크 예외: 처리하거나 throws로 넘겨야 컴파일된다</span>
+    <span class="k">static</span> String <span class="p">load</span>(String file) <span class="k">throws</span> IOException {
+        <span class="k">return</span> Files.readString(Path.of(file));
+    }
+
+    <span class="c">// 언체크 예외: 선언하지 않아도 던질 수 있다</span>
+    <span class="k">static</span> <span class="k">int</span> <span class="p">rate</span>(<span class="k">int</span> attended, <span class="k">int</span> total) {
+        <span class="k">if</span> (total &lt;= <span class="num">0</span>) {
+            <span class="k">throw</span> <span class="k">new</span> IllegalArgumentException(<span class="s">"total은 1 이상이어야 합니다: "</span> + total);
+        }
+        <span class="k">return</span> attended * <span class="num">100</span> / total;
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        <span class="k">try</span> {
+            load(<span class="s">"missing.txt"</span>);
+        } <span class="k">catch</span> (NoSuchFileException e) {  <span class="c">// 구체적인 예외를 먼저</span>
+            System.out.println(<span class="s">"파일이 없습니다: "</span> + e.getMessage());
+        } <span class="k">catch</span> (IOException e) {          <span class="c">// 그 밖의 입출력 문제</span>
+            System.out.println(<span class="s">"읽는 중 문제: "</span> + e.getMessage());
+        }
+
+        <span class="k">try</span> {
+            System.out.println(rate(<span class="num">3</span>, <span class="num">4</span>) + <span class="s">"%"</span>);
+            System.out.println(rate(<span class="num">3</span>, <span class="num">0</span>) + <span class="s">"%"</span>);
+        } <span class="k">catch</span> (IllegalArgumentException e) {
+            System.out.println(<span class="s">"잘못된 호출: "</span> + e.getMessage());
+        }
+    }
+}</pre>
+<pre class="output">파일이 없습니다: missing.txt
+75%
+잘못된 호출: total은 1 이상이어야 합니다: 0</pre>
+  <ul>
+    <li><code>catch</code>가 여러 개일 때는 <b>구체적인 예외를 먼저</b>, 넓은 예외(<code>IOException</code>)를 나중에 씁니다. 순서를 뒤집으면 컴파일 에러입니다.</li>
+    <li><code>rate</code>가 던지는 <code>IllegalArgumentException</code>은 선언 없이 던질 수 있습니다. 호출한 쪽이 값을 잘못 넘긴 <b>프로그래머의 실수</b>이기 때문입니다.</li>
+  </ul>
+  <div class="note"><b>고르는 기준</b>호출한 쪽이 <b>예상하고 대응할 수 있는</b> 실패(파일이 없다, 네트워크가 끊겼다)는 체크 예외가 어울리고, <b>코드 실수나 규칙 위반</b>(잘못된 인수, 준비되지 않은 상태)은 언체크 예외가 어울립니다. 요즘은 체크 예외를 줄여 쓰는 팀도 많지만, 파일 입출력(<code>IOException</code>)은 체크 예외이므로 반드시 다뤄야 합니다.</div>
+
+  <h3 id="ed-custom"><span class="num">4-2</span>예외 직접 만들기: 이유를 담아 던지기</h3>
+  <p>표준 예외로 부족하면 <code>Exception</code>이나 <code>RuntimeException</code>을 상속해 <b>내 상황에 이름을 붙인</b> 예외를 만듭니다. 이름만 봐도 무슨 일인지 알 수 있고, 필요한 정보(몇 번째 줄인지)를 담을 수 있습니다.</p>
+<pre class="code"><span class="k">class</span> RosterFormatException <span class="k">extends</span> Exception {
+    RosterFormatException(<span class="k">int</span> lineNo, String message, Throwable cause) {
+        <span class="k">super</span>(lineNo + <span class="s">"번째 줄: "</span> + message, cause); <span class="c">// cause: 원래 원인을 함께 들고 간다</span>
+    }
+}
+
+<span class="k">public</span> <span class="k">class</span> Custom {
+    <span class="k">static</span> <span class="k">int</span> <span class="p">parseCount</span>(String line, <span class="k">int</span> lineNo) <span class="k">throws</span> RosterFormatException {
+        String[] p = line.split(<span class="s">","</span>);
+        <span class="k">if</span> (p.length != <span class="num">2</span>) {
+            <span class="k">throw</span> <span class="k">new</span> RosterFormatException(lineNo, <span class="s">"칸이 2개여야 합니다 ("</span> + p.length + <span class="s">"개)"</span>, <span class="k">null</span>);
+        }
+        <span class="k">try</span> {
+            <span class="k">return</span> Integer.parseInt(p[<span class="num">1</span>].trim());
+        } <span class="k">catch</span> (NumberFormatException e) {
+            <span class="k">throw</span> <span class="k">new</span> RosterFormatException(lineNo, <span class="s">"횟수가 숫자가 아닙니다: "</span> + p[<span class="num">1</span>].trim(), e);
+        }
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        String[] lines = {<span class="s">"민수,3"</span>, <span class="s">"지은"</span>, <span class="s">"하준,세번"</span>};
+        <span class="k">for</span> (<span class="k">int</span> i = <span class="num">0</span>; i &lt; lines.length; i++) {
+            <span class="k">try</span> {
+                System.out.println(<span class="s">"읽음: "</span> + parseCount(lines[i], i + <span class="num">1</span>));
+            } <span class="k">catch</span> (RosterFormatException e) {
+                System.out.println(e.getMessage());
+                <span class="k">if</span> (e.getCause() != <span class="k">null</span>) {
+                    System.out.println(<span class="s">"  원인: "</span> + e.getCause().getMessage());
+                }
+            }
+        }
+    }
+}</pre>
+<pre class="output">읽음: 3
+2번째 줄: 칸이 2개여야 합니다 (1개)
+3번째 줄: 횟수가 숫자가 아닙니다: 세번
+  원인: For input string: "세번"</pre>
+  <ul>
+    <li><code>super(메시지, 원인)</code>의 두 번째 인수 <code>cause</code>가 <b>원래 일어난 예외</b>입니다. 이어 두면 스택 트레이스에서 <code>Caused by:</code>로 원인을 따라갈 수 있습니다(7장).</li>
+    <li>2번째 줄은 직접 규칙을 어긴 경우라 원인이 없습니다(<code>null</code>).</li>
+    <li>3번째 줄은 <code>NumberFormatException</code>을 <b>잡아서 문맥(몇 번째 줄)을 붙인 새 예외로 바꿔 던집니다.</b> 이것을 예외 번역(wrapping)이라 합니다. 윗층은 "숫자 변환"이라는 아래층의 세부 사항을 몰라도 됩니다.</li>
+  </ul>
+  <div class="tip"><b>메시지에 담을 것</b>"오류"처럼 막연한 메시지가 가장 나쁩니다. <b>무엇을 하다가, 어떤 값 때문에</b> 실패했는지 적으세요. 단, 비밀번호나 개인 정보는 담지 않습니다. 메시지는 로그에 남기 때문입니다.</div>
+
+  <h3 id="ed-twr"><span class="num">4-3</span>try-with-resources: 열었으면 반드시 닫기</h3>
+  <p>파일, 네트워크 연결, 데이터베이스 연결처럼 <b>열었으면 닫아야 하는 자원</b>이 있습니다. 예전에는 <code>finally</code>에서 직접 닫았습니다.</p>
+<pre class="code" data-run="false">Door a = <span class="k">new</span> Door(<span class="s">"A"</span>);
+<span class="k">try</span> {
+    a.walk(<span class="k">true</span>);
+} <span class="k">finally</span> {
+    a.close();   <span class="c">// 잊으면 자원이 샌다. 닫다가 또 예외가 나면 앞의 예외가 가려진다</span>
+}</pre>
+  <p>Java 7부터는 <code>AutoCloseable</code>을 구현한 클래스를 <code>try (...)</code>의 괄호에서 열면, 블록이 어떻게 끝나든 자동으로 <code>close()</code>가 불립니다.</p>
+<pre class="code"><span class="k">class</span> Door <span class="k">implements</span> AutoCloseable {
+    <span class="k">private</span> <span class="k">final</span> String name;
+
+    Door(String name) {
+        <span class="k">this</span>.name = name;
+        System.out.println(<span class="s">"열기 "</span> + name);
+    }
+
+    <span class="k">void</span> <span class="p">walk</span>(<span class="k">boolean</span> fail) {
+        <span class="k">if</span> (fail) <span class="k">throw</span> <span class="k">new</span> IllegalStateException(name + <span class="s">"에서 문제 발생"</span>);
+        System.out.println(<span class="s">"통과 "</span> + name);
+    }
+
+    <span class="k">@Override</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="p">close</span>() {
+        System.out.println(<span class="s">"닫기 "</span> + name);
+    }
+}
+
+<span class="k">public</span> <span class="k">class</span> Twr {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        <span class="k">try</span> (Door a = <span class="k">new</span> Door(<span class="s">"A"</span>); Door b = <span class="k">new</span> Door(<span class="s">"B"</span>)) {
+            a.walk(<span class="k">false</span>);
+            b.walk(<span class="k">true</span>);
+        } <span class="k">catch</span> (IllegalStateException e) {
+            System.out.println(<span class="s">"잡았다: "</span> + e.getMessage());
+        } <span class="k">finally</span> {
+            System.out.println(<span class="s">"finally"</span>);
+        }
+    }
+}</pre>
+<pre class="output">열기 A
+열기 B
+통과 A
+닫기 B
+닫기 A
+잡았다: B에서 문제 발생
+finally</pre>
+  <ul>
+    <li>괄호 안에 여러 개를 <code>;</code>로 이어 열 수 있고 <b>연 순서의 반대로</b> 닫힙니다. 출력에서 B가 먼저 닫혔습니다.</li>
+    <li><code>b.walk(true)</code>에서 예외가 난 뒤 <b>catch가 실행되기 전에</b> 두 자원이 이미 닫혔습니다.</li>
+    <li>본문과 <code>close()</code>에서 모두 예외가 나면 본문의 예외가 남고 close의 예외는 <b>suppressed</b>(가려진 예외)로 붙어서, 직접 <code>finally</code>로 닫을 때보다 정보를 덜 잃습니다.</li>
+  </ul>
+  <p>7장의 <code>Files.lines(...)</code>, <code>Scanner</code>, <code>BufferedReader</code>도 이 방식으로 닫습니다. <b>자원을 여는 코드는 <code>try (...)</code> 안에 둔다</b>는 습관을 들이세요.</p>
+
+  <h3 id="ed-where"><span class="num">4-4</span>삼키지 않기, 그리고 어디서 잡을까</h3>
+  <p>가장 나쁜 예외 처리는 <b>잡고 아무것도 안 하는 것</b>입니다. 빈 catch가 아니어도, <b>그럴듯한 값을 대신 돌려주는 것</b>이 더 위험합니다.</p>
+<pre class="code"><span class="k">public</span> <span class="k">class</span> Swallow {
+    <span class="c">// 나쁜 예: 실패를 삼키고 0이라는 "그럴듯한 값"을 돌려준다</span>
+    <span class="k">static</span> <span class="k">int</span> <span class="p">loadBad</span>(String text) {
+        <span class="k">try</span> {
+            <span class="k">return</span> Integer.parseInt(text);
+        } <span class="k">catch</span> (Exception e) {
+        }
+        <span class="k">return</span> <span class="num">0</span>;
+    }
+
+    <span class="c">// 좋은 예: 값을 덧붙여 다시 던지고, 원래 원인도 함께 넘긴다</span>
+    <span class="k">static</span> <span class="k">int</span> <span class="p">loadGood</span>(String text) {
+        <span class="k">try</span> {
+            <span class="k">return</span> Integer.parseInt(text);
+        } <span class="k">catch</span> (NumberFormatException e) {
+            <span class="k">throw</span> <span class="k">new</span> IllegalArgumentException(<span class="s">"출석 횟수를 읽을 수 없습니다: '"</span> + text + <span class="s">"'"</span>, e);
+        }
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        System.out.println(<span class="s">"나쁜 처리: "</span> + loadBad(<span class="s">"세번"</span>) + <span class="s">"회로 기록됨"</span>);
+        <span class="k">try</span> {
+            loadGood(<span class="s">"세번"</span>);
+        } <span class="k">catch</span> (IllegalArgumentException e) {
+            System.out.println(e.getMessage() + <span class="s">" / 원인: "</span> + e.getCause().getClass().getSimpleName());
+        }
+    }
+}</pre>
+<pre class="output">나쁜 처리: 0회로 기록됨
+출석 횟수를 읽을 수 없습니다: '세번' / 원인: NumberFormatException</pre>
+  <p><code>loadBad</code>는 실패했는데도 <code>0</code>을 돌려주어, 호출한 쪽은 "세번"이 "0회"로 기록된 사실조차 알 수 없습니다. 나중에 합계가 이상하다는 말이 나오면 이 줄까지 거슬러 오기가 아주 힘듭니다. <code>loadGood</code>은 값(<code>'세번'</code>)을 덧붙인 새 예외로 바꾸고 원인을 함께 넘깁니다.</p>
+  <p>그렇다면 예외는 <b>어디서 잡아야</b> 할까요? 기준은 "이 실패를 어떻게 알릴지(또는 복구할지) 아는 층이 어디인가"입니다.</p>
+<figure class="figure">
+    <svg viewBox="0 0 460 236" width="460" role="img" aria-label="예외가 지나가는 길. 가장 아래층 Roster.load가 파일을 읽다가 NoSuchFileException을 던지고, 중간층 Report.build는 throws IOException으로 그대로 넘기고, 가장 위층 main이 catch로 한 번만 잡아 사용자에게 알린다. 호출은 위에서 아래로, 예외는 아래에서 위로 올라간다."><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="14" width="215" height="52" rx="8" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><rect x="10" y="92" width="215" height="52" rx="8"/><rect x="10" y="170" width="215" height="52" rx="8"/><path d="M117 66 L117 92"/><path d="M113 84 L117 92 L121 84"/><path d="M117 144 L117 170"/><path d="M113 162 L117 170 L121 162"/><path d="M250 170 L250 66" stroke="var(--accent)" stroke-dasharray="5 4"/><path d="M254 74 L250 66 L246 74" stroke="var(--accent)"/></g><g fill="currentColor" stroke="none" text-anchor="middle"><text x="117" y="36" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700">main()</text><text x="117" y="56" font-size="13">표시 방법을 아는 층</text><text x="117" y="114" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700">Report.build()</text><text x="117" y="134" font-size="13">넘기기만 하는 층</text><text x="117" y="192" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700">Roster.load()</text><text x="117" y="212" font-size="13">파일을 읽는 층</text><text x="127" y="85" font-size="13" text-anchor="start" opacity="0.8">호출</text><text x="127" y="163" font-size="13" text-anchor="start" opacity="0.8">호출</text><text x="272" y="45" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" style="fill:var(--accent-text)">catch (IOException e)</text><text x="272" y="122" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">throws IOException</text><text x="272" y="196" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">NoSuchFileException</text><text x="272" y="214" font-size="13" text-anchor="start">발생</text></g></svg>
+    <figcaption>호출은 아래층으로 내려가고, 예외는 위층으로 올라가다가 아는 층에서 한 번 잡힌다</figcaption>
+  </figure>
+<pre class="code"><span class="k">import</span> java.io.IOException;
+<span class="k">import</span> java.nio.file.*;
+<span class="k">import</span> java.util.List;
+
+<span class="k">class</span> Roster {
+    <span class="c">// 가장 아래층: 어떻게 알릴지 모르니 던진다</span>
+    <span class="k">static</span> List&lt;String&gt; <span class="p">load</span>(String file) <span class="k">throws</span> IOException {
+        <span class="k">return</span> Files.readAllLines(Path.of(file));
+    }
+}
+
+<span class="k">class</span> Report {
+    <span class="c">// 중간층: 처리할 방법이 없으니 그대로 위로 넘긴다</span>
+    <span class="k">static</span> String <span class="p">build</span>(String file) <span class="k">throws</span> IOException {
+        <span class="k">return</span> Roster.load(file).size() + <span class="s">"줄을 읽었습니다"</span>;
+    }
+}
+
+<span class="k">public</span> <span class="k">class</span> Layers {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        <span class="k">try</span> { <span class="c">// 가장 위층: 사용자에게 무엇을 보여줄지 아는 곳에서 한 번만 잡는다</span>
+            System.out.println(Report.build(<span class="s">"missing.txt"</span>));
+        } <span class="k">catch</span> (IOException e) {
+            System.out.println(<span class="s">"보고서를 만들지 못했습니다: "</span> + e.getMessage());
+        }
+    }
+}</pre>
+<pre class="output">보고서를 만들지 못했습니다: missing.txt</pre>
+  <ul>
+    <li><b>가장 아래층</b>(<code>Roster.load</code>)은 파일을 읽을 줄만 알고 사용자에게 어떻게 보여줄지 모릅니다. 던집니다.</li>
+    <li><b>중간층</b>(<code>Report.build</code>)도 방법이 없어서 <code>throws</code>로 그대로 넘깁니다. 억지로 잡아서 <code>null</code>이나 빈 값을 돌려주지 않습니다.</li>
+    <li><b>가장 위층</b>(<code>main</code>)은 사용자에게 무엇을 보여 줄지 압니다. 여기서 <b>한 번만</b> 잡아 메시지를 보여 줍니다.</li>
+  </ul>
+  <div class="warn"><b>잡고 + 다시 던지기를 같이 하지 마세요</b><code>catch</code>에서 로그를 남기고 같은 예외를 다시 던지면 윗층에서 또 로그가 남아 같은 오류가 여러 번 기록됩니다. 한 예외는 <b>한 곳에서만</b> 처리하세요. 다시 던질 때는 새 예외에 원인(<code>cause</code>)을 붙이면 충분합니다.</div>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>해야 할 일</th><th>하지 말아야 할 일</th></tr>
+    <tr><td>구체적인 예외 이름으로 잡는다</td><td><code>catch (Exception e) { }</code>로 전부 삼킨다</td></tr>
+    <tr><td>다시 던질 때 원인(<code>cause</code>)을 붙인다</td><td>원래 예외를 버리고 새 예외만 던진다</td></tr>
+    <tr><td>가장 위층에서 한 번 잡고 사용자에게 알린다</td><td>모든 층마다 잡고 로그를 남긴다</td></tr>
+    <tr><td>정상 흐름은 <code>if</code>로 처리한다</td><td>반복 종료 같은 정상 흐름에 예외를 쓴다</td></tr>
+  </table></div>
+  <div class="tip"><b>직접 해 보기</b><ol>
+    <li><code>Custom.java</code>의 입력에 <code>"서연, 4"</code>, <code>"도윤,"</code>, <code>",5"</code>를 넣고 어떻게 처리되는지 봅니다. 이름이 빈 경우도 <code>RosterFormatException</code>으로 막아 보세요.</li>
+    <li><code>Twr.java</code>의 <code>close()</code>에 <code>throw new IllegalStateException("닫다가 문제")</code>를 넣고 <code>e.getSuppressed()</code>를 출력해 봅니다.</li>
+    <li><code>Layers.java</code>의 <code>Roster.load</code>가 <code>UncheckedIOException</code>(언체크)을 던지게 바꾸고, 중간층의 <code>throws</code>가 사라지는지 확인합니다. 두 방식의 장단점을 한 줄씩 적어 봅니다.</li>
+  </ol></div>
+
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. <code>Files.readString(path)</code>를 <code>throws</code>도 <code>try/catch</code>도 없는 메서드에서 호출하면 어떻게 될까요?<br>① 컴파일 에러(unreported exception)가 난다 ② 실행할 때 예외가 난다 ③ 경고만 나오고 컴파일된다</summary><span class="ans">정답: ① 컴파일 에러(unreported exception)가 난다</span> — IOException은 체크 예외입니다.</details>
+    <details><summary>Q2. <code>catch (Exception e) { }</code> 뒤에 <code>return 0;</code>을 둔 <code>parse</code> 메서드의 가장 큰 위험은?<br>① 프로그램이 느려진다 ② 실패했는데 정상 값 0처럼 보여서 아무도 알아채지 못한다 ③ 컴파일이 되지 않는다</summary><span class="ans">정답: ② 실패했는데 정상 값 0처럼 보여서 아무도 알아채지 못한다</span> — 예외를 삼키면 실패가 "그럴듯한 값"으로 바뀌어 퍼집니다.</details>
+    <details><summary>Q3. <code>try (Door a = new Door("A"); Door b = new Door("B"))</code> 블록이 끝날 때 <code>close()</code>가 불리는 순서는?<br>① A, B (연 순서대로) ② 정해져 있지 않다 ③ B, A (나중에 연 것을 먼저 닫는다)</summary><span class="ans">정답: ③ B, A (나중에 연 것을 먼저 닫는다)</span> — 자원은 연 순서의 반대로 닫힙니다.</details>
+  </div>
+
+  <label class="done-check"><input type="checkbox" data-done="excdesign"> 4장 완료!</label>
+</section>
+
+<!-- =============================== 5. 불변 객체와 record =============================== -->
+<section class="part" id="immutable" data-part="immutable">
+  <h2>5. 불변 객체와 record: 바뀌지 않는 값</h2>
+  <p class="lead">만든 뒤에 값이 바뀌지 않는 객체(불변 객체)는 버그가 숨을 곳이 적습니다. 1장에서 본 "Set에 넣은 뒤 이름이 바뀐 회원" 같은 사고가 일어나지 않기 때문입니다. 불변으로 만드는 방법과, 그것을 한 줄로 해 주는 <code>record</code>, 값에 이름을 붙이는 <code>enum</code>, <code>String</code>이 불변인 이유를 배웁니다.</p>
+
+  <h3 id="im-final"><span class="num">5-1</span>final만으로는 부족하다: 방어적 복사</h3>
+  <p>기초 과정에서 필드를 <code>private final</code>로 만들었습니다. 그런데 <code>final</code>은 <b>변수가 다른 값을 가리키지 못하게</b> 막을 뿐입니다. 리스트처럼 안에서 바뀌는 객체를 가리킨다면 내용은 그대로 바뀔 수 있습니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">class</span> Course {
+    <span class="k">private</span> <span class="k">final</span> String title;
+    <span class="k">private</span> <span class="k">final</span> List&lt;String&gt; members;
+
+    Course(String title, List&lt;String&gt; members) {
+        <span class="k">this</span>.title = title;
+        <span class="k">this</span>.members = members; <span class="c">// 받은 리스트를 그대로 저장한다</span>
+    }
+
+    List&lt;String&gt; <span class="p">members</span>() { <span class="k">return</span> members; } <span class="c">// 안쪽 리스트를 그대로 내준다</span>
+
+    String <span class="p">describe</span>() { <span class="k">return</span> title + <span class="s">" "</span> + members; }
+}
+
+<span class="k">public</span> <span class="k">class</span> Leak {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        List&lt;String&gt; source = <span class="k">new</span> ArrayList&lt;&gt;(List.of(<span class="s">"민수"</span>, <span class="s">"지은"</span>));
+        Course course = <span class="k">new</span> Course(<span class="s">"자바 중급"</span>, source);
+        System.out.println(course.describe());
+
+        source.add(<span class="s">"하준"</span>); <span class="c">// Course 밖에서 바꿨는데</span>
+        System.out.println(course.describe()); <span class="c">// Course 안이 바뀌었다</span>
+
+        course.members().clear(); <span class="c">// getter로 받아서 비웠다</span>
+        System.out.println(course.describe());
+    }
+}</pre>
+<pre class="output">자바 중급 [민수, 지은]
+자바 중급 [민수, 지은, 하준]
+자바 중급 []</pre>
+  <p>구멍이 두 군데입니다. <b>들어올 때</b>: 생성자가 받은 리스트를 그대로 저장해서, 바깥의 <code>source</code>를 바꾸면 <code>Course</code> 안이 따라 바뀝니다(같은 리스트를 둘이 가리킵니다). <b>나갈 때</b>: getter가 안쪽 리스트를 그대로 내줘서 받은 쪽이 <code>clear()</code>로 지울 수 있습니다.</p>
+<figure class="figure">
+    <svg viewBox="0 0 460 232" width="460" role="img" aria-label="방어적 복사 전후. 왼쪽 복사 없이는 source와 course의 members 변수가 같은 리스트 하나를 가리켜 한쪽을 바꾸면 다른 쪽도 바뀐다. 오른쪽 방어적 복사는 members가 List.copyOf로 만든 별도의 리스트를 가리켜 서로 영향을 주지 않는다."><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="42" width="80" height="30" rx="6"/><rect x="10" y="142" width="80" height="30" rx="6"/><rect x="130" y="70" width="85" height="74" rx="8" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><path d="M90 57 L130 90"/><path d="M121 88 L130 90 L126 82"/><path d="M90 157 L130 124"/><path d="M126 132 L130 124 L121 126"/><rect x="240" y="42" width="80" height="30" rx="6"/><rect x="240" y="142" width="80" height="30" rx="6"/><rect x="355" y="34" width="90" height="60" rx="8"/><rect x="355" y="122" width="90" height="60" rx="8" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><path d="M320 57 L355 57"/><path d="M347 61 L355 57 L347 53"/><path d="M320 157 L355 157"/><path d="M347 161 L355 157 L347 153"/></g><g fill="currentColor" stroke="none" text-anchor="middle"><text x="110" y="20" font-size="14" font-weight="700">복사 없이</text><text x="345" y="20" font-size="14" font-weight="700">방어적 복사</text><text x="50" y="62" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">source</text><text x="50" y="162" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">members</text><text x="172" y="92" font-size="13">민수</text><text x="172" y="112" font-size="13">지은</text><text x="172" y="132" font-size="13">하준</text><text x="280" y="62" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">source</text><text x="280" y="162" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">members</text><text x="400" y="53" font-size="13">민수</text><text x="400" y="70" font-size="13">지은</text><text x="400" y="87" font-size="13">하준</text><text x="400" y="141" font-size="13">민수</text><text x="400" y="158" font-size="13">지은</text><text x="400" y="175" font-size="13">하준</text><text x="110" y="208" font-size="13">한 곳을 바꾸면 둘 다 바뀐다</text><text x="345" y="208" font-size="13">서로 다른 리스트라 안전하다</text></g></svg>
+    <figcaption>같은 리스트를 둘이 가리키면 한쪽의 변경이 다른 쪽에 보인다. 복사하면 서로 끊어진다</figcaption>
+  </figure>
+  <p>해법은 <b>방어적 복사</b>입니다. 들어올 때 복사해서 <b>내 것</b>으로 만들고, 나갈 때는 고칠 수 없는 형태로 내줍니다. <code>List.copyOf(list)</code>는 수정할 수 없는 목록을 만듭니다. 아래 <code>Safe.java</code>에서 복사본과 "보기"의 차이도 확인해 봅니다.</p>
+<pre class="code" data-run="false"><span class="k">import</span> java.util.*;
+
+<span class="k">class</span> Course {
+    <span class="k">private final</span> String title;
+    <span class="k">private final</span> List&lt;String&gt; members;
+
+    Course(String title, List&lt;String&gt; members) {
+        <span class="k">this</span>.title = title;
+        <span class="k">this</span>.members = List.copyOf(members);
+    }
+
+    List&lt;String&gt; <span class="p">members</span>() { <span class="k">return</span> members; }
+    String <span class="p">describe</span>() { <span class="k">return</span> title + <span class="s">" "</span> + members; }
+}
+
+<span class="k">public class</span> Safe {
+    <span class="k">public static void</span> <span class="p">main</span>(String[] args) {
+        List&lt;String&gt; source = <span class="k">new</span> ArrayList&lt;&gt;(List.of(<span class="s">"민수"</span>, <span class="s">"지은"</span>));
+        Course course = <span class="k">new</span> Course(<span class="s">"자바 중급"</span>, source);
+        source.add(<span class="s">"하준"</span>);
+        System.out.println(course.describe());
+        <span class="k">try</span> {
+            course.members().clear();
+        } <span class="k">catch</span> (UnsupportedOperationException e) {
+            System.out.println(<span class="s">"members()로는 바꿀 수 없다"</span>);
+        }
+
+        List&lt;String&gt; origin = <span class="k">new</span> ArrayList&lt;&gt;(List.of(<span class="s">"민수"</span>));
+        List&lt;String&gt; view = Collections.unmodifiableList(origin); <span class="c">// 원본을 보는 수정 불가 목록</span>
+        List&lt;String&gt; copy = List.copyOf(origin);
+        origin.add(<span class="s">"지은"</span>);
+        System.out.println(<span class="s">"view 크기: "</span> + view.size() + <span class="s">", copy 크기: "</span> + copy.size());
+    }
+}</pre>
+<pre class="output">자바 중급 [민수, 지은]
+members()로는 바꿀 수 없다
+view 크기: 2, copy 크기: 1</pre>
+  <ul>
+    <li>가변 원본에서 만든 복사본(<code>List.copyOf</code>)은 원본과 <b>연결이 끊긴</b> 목록입니다. 원본이 바뀌어도 그대로입니다(<code>copy 크기: 1</code>).</li>
+    <li><code>Collections.unmodifiableList</code>는 복사가 아니라 <b>읽기 전용 보기(view)</b>입니다. 이 보기로는 못 고치지만 <b>원본이 바뀌면 보기에도 보입니다</b>(<code>view 크기: 2</code>). 안쪽을 지키려는 목적에는 복사본이 더 확실합니다.</li>
+    <li>수정할 수 없는 리스트를 고치면 <code>UnsupportedOperationException</code>이 납니다. 조용히 틀리지 않고 곧바로 알려 줍니다.</li>
+  </ul>
+  <div class="note"><b>불변 객체의 조건</b>① 모든 필드를 <code>private final</code>로 한다 ② setter를 만들지 않는다 ③ 가변 필드(리스트, 배열)는 들어올 때 복사하고 내줄 때도 복사본이나 수정 불가 형태로 준다. 원소 객체가 가변이면 얕은 복사만으로는 그 객체의 변경을 막지 못합니다. 값을 바꿔야 한다면 "바뀐 새 객체"를 만들어 돌려줍니다.</div>
+
+  <h3 id="im-record"><span class="num">5-2</span>record: 값 객체를 한 줄로</h3>
+  <p>위 조건대로 클래스를 쓰면 필드, 생성자, getter, <code>equals</code>, <code>hashCode</code>, <code>toString</code>으로 코드가 길어집니다. Java 16부터 정식인 <code>record</code>는 "데이터를 담는 불변 클래스"를 한 줄로 만들어 줍니다.</p>
+<pre class="code" data-run="false"><span class="k">record</span> Member(String name, <span class="k">int</span> year) { }</pre>
+  <p>이 한 줄로 <code>private final</code> 필드 두 개, 생성자, 필드 이름과 같은 접근 메서드(<code>name()</code>, <code>year()</code>), <code>equals</code>, <code>hashCode</code>, <code>toString</code>이 생깁니다. 검사나 다듬기가 필요하면 <b>컴팩트 생성자</b>를 더합니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">record</span> Member(String name, <span class="k">int</span> year) {
+    Member { <span class="c">// 컴팩트 생성자: 값이 만들어지기 전에 검사하고 다듬는다</span>
+        <span class="k">if</span> (name == <span class="k">null</span> || name.isBlank()) {
+            <span class="k">throw</span> <span class="k">new</span> IllegalArgumentException(<span class="s">"이름이 비었습니다"</span>);
+        }
+        name = name.trim();
+    }
+
+    String <span class="p">label</span>() { <span class="k">return</span> name + <span class="s">"("</span> + year + <span class="s">")"</span>; }
+}
+
+<span class="k">record</span> Team(String title, List&lt;String&gt; members) {
+    Team {
+        members = List.copyOf(members); <span class="c">// 리스트 필드는 복사해서 고정한다</span>
+    }
+}
+
+<span class="k">public</span> <span class="k">class</span> Rec {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        Member a = <span class="k">new</span> Member(<span class="s">"민수"</span>, <span class="num">2024</span>);
+        Member b = <span class="k">new</span> Member(<span class="s">"  민수 "</span>, <span class="num">2024</span>);
+        System.out.println(a + <span class="s">" / "</span> + a.name() + <span class="s">" / "</span> + a.label());
+        System.out.println(<span class="s">"equals: "</span> + a.equals(b));
+        System.out.println(<span class="s">"set.contains(b): "</span> + <span class="k">new</span> HashSet&lt;&gt;(List.of(a)).contains(b));
+
+        <span class="k">try</span> {
+            <span class="k">new</span> Member(<span class="s">""</span>, <span class="num">2024</span>);
+        } <span class="k">catch</span> (IllegalArgumentException e) {
+            System.out.println(<span class="s">"거절: "</span> + e.getMessage());
+        }
+
+        List&lt;String&gt; names = <span class="k">new</span> ArrayList&lt;&gt;(List.of(<span class="s">"지은"</span>, <span class="s">"하준"</span>));
+        Team team = <span class="k">new</span> Team(<span class="s">"알고리즘반"</span>, names);
+        names.add(<span class="s">"서연"</span>);
+        System.out.println(team);
+    }
+}</pre>
+<pre class="output">Member[name=민수, year=2024] / 민수 / 민수(2024)
+equals: true
+set.contains(b): true
+거절: 이름이 비었습니다
+Team[title=알고리즘반, members=[지은, 하준]]</pre>
+  <ul>
+    <li><code>toString</code>이 <code>Member[name=민수, year=2024]</code>처럼 필드를 보여 줍니다.</li>
+    <li><b>컴팩트 생성자</b>(<code>Member { ... }</code>)는 매개변수 목록 없이 쓰고, 필드에 대입되기 전에 검사하고 값을 고칩니다. 이름 앞뒤 공백을 지워서 <code>"  민수 "</code>와 <code>"민수"</code>가 같은 값이 되었습니다.</li>
+    <li><code>equals</code>와 <code>hashCode</code>가 필드 기준으로 자동이라, 1장의 <code>set.contains(b)</code>가 false였던 문제가 사라졌습니다.</li>
+    <li><code>Team</code>의 리스트 필드는 컴팩트 생성자에서 <code>List.copyOf</code>로 고정했습니다. <code>record</code>도 <b>가변 필드를 자동으로 지켜 주지는 않습니다.</b></li>
+  </ul>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>record는 된다</th><th>record는 안 된다</th></tr>
+    <tr><td>메서드·<code>static</code> 메서드 추가, 인터페이스 구현</td><td>다른 클래스 상속, 인스턴스 필드 추가, 컴포넌트 setter</td></tr>
+    <tr><td>컴팩트 생성자로 검사·다듬기, 다른 클래스 안에 중첩</td><td>컴포넌트 필드 값 변경 (final)</td></tr>
+  </table></div>
+  <div class="tip"><b>언제 record를 쓸까</b>"값이 같으면 같은 것"인 데이터 묶음(좌표, 출석 기록 한 줄)에 어울립니다. 값이 계속 바뀌는 "상태가 있는" 객체(계좌 잔액)에는 일반 클래스가 맞습니다. 6장 이후는 데이터 묶음에 거의 <code>record</code>를 씁니다.</div>
+
+  <h3 id="im-enum"><span class="num">5-3</span>enum: 이름 붙은 값, 그리고 동작</h3>
+  <p>출석 상태를 문자열 <code>"출석"</code>, <code>"지각"</code>으로 다루면 철자 하나만 틀려도 컴파일러가 못 잡습니다. <code>enum</code>은 "가능한 값이 이것들뿐"이라고 못박은 타입이고, 필드와 메서드도 가져서 값마다 정보를 붙일 수 있습니다.</p>
+<pre class="code"><span class="k">enum</span> Status {
+    PRESENT(<span class="s">"출석"</span>, <span class="num">1.0</span>),
+    LATE(<span class="s">"지각"</span>, <span class="num">0.5</span>),
+    ABSENT(<span class="s">"결석"</span>, <span class="num">0.0</span>);
+
+    <span class="k">private</span> <span class="k">final</span> String label;
+    <span class="k">private</span> <span class="k">final</span> <span class="k">double</span> weight;
+
+    Status(String label, <span class="k">double</span> weight) {
+        <span class="k">this</span>.label = label;
+        <span class="k">this</span>.weight = weight;
+    }
+
+    String <span class="p">label</span>() { <span class="k">return</span> label; }
+
+    <span class="k">double</span> <span class="p">weight</span>() { <span class="k">return</span> weight; }
+
+    <span class="c">// "출석"(한글)이든 "PRESENT"(영어)든 받는다</span>
+    <span class="k">static</span> Status <span class="p">parse</span>(String text) {
+        String t = text.trim();
+        <span class="k">for</span> (Status s : values()) {
+            <span class="k">if</span> (s.label.equals(t) || s.name().equalsIgnoreCase(t)) {
+                <span class="k">return</span> s;
+            }
+        }
+        <span class="k">throw</span> <span class="k">new</span> IllegalArgumentException(<span class="s">"알 수 없는 상태 '"</span> + t + <span class="s">"'"</span>);
+    }
+}
+
+<span class="k">public</span> <span class="k">class</span> Statuses {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        <span class="k">for</span> (Status s : Status.values()) {
+            System.out.println(s + <span class="s">" "</span> + s.label() + <span class="s">" "</span> + s.weight());
+        }
+
+        Status s = Status.parse(<span class="s">" late "</span>);
+        System.out.println(s == Status.LATE);
+
+        String msg = <span class="k">switch</span> (s) {
+            <span class="k">case</span> PRESENT -&gt; <span class="s">"잘했어요"</span>;
+            <span class="k">case</span> LATE -&gt; <span class="s">"다음엔 조금 일찍"</span>;
+            <span class="k">case</span> ABSENT -&gt; <span class="s">"연락 주세요"</span>;
+        };
+        System.out.println(msg);
+
+        <span class="k">try</span> {
+            Status.parse(<span class="s">"휴학"</span>);
+        } <span class="k">catch</span> (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+}</pre>
+<pre class="output">PRESENT 출석 1.0
+LATE 지각 0.5
+ABSENT 결석 0.0
+true
+다음엔 조금 일찍
+알 수 없는 상태 '휴학'</pre>
+  <ul>
+    <li><code>PRESENT("출석", 1.0)</code>는 생성자를 불러 값마다 <code>label</code>과 <code>weight</code>를 정합니다. 비교는 <code>==</code>로 합니다. enum 값은 하나뿐이라 안전합니다.</li>
+    <li><code>values()</code>는 모든 값을 선언한 순서대로 돌려줍니다. <code>parse</code>처럼 <b>문자열을 enum으로 바꾸는 메서드</b>를 한 곳에 모으면 입력 처리가 깔끔합니다. 이 <code>Status</code>는 8장 프로젝트에서 그대로 씁니다.</li>
+    <li><code>switch</code> 식이 enum의 모든 값을 다 적으면 <code>default</code>가 필요 없습니다. 값을 하나 더하면 컴파일러가 빠뜨린 곳을 알려 줍니다.</li>
+    <li>enum을 키로 쓰는 맵은 <code>EnumMap</code>이 알맞고, 출력이 enum 선언 순서로 나옵니다.</li>
+  </ul>
+  <div class="note"><b>valueOf와 ordinal()</b><code>Status.valueOf("LATE")</code>처럼 이름으로 찾는 기본 메서드가 있지만 대소문자와 공백에 민감하고 없으면 예외가 납니다. 입력을 받는 곳에서는 위의 <code>parse</code>처럼 직접 만드는 편이 친절합니다. <code>ordinal()</code>(선언 순서 번호)은 순서를 바꾸면 달라지므로 저장하거나 비교에 쓰지 마세요.</div>
+
+  <h3 id="im-string"><span class="num">5-4</span>String은 불변이다, 그리고 StringBuilder</h3>
+  <p>우리는 이미 가장 흔한 불변 객체를 써 왔습니다. <code>String</code>은 만들어진 뒤 내용이 바뀌지 않아서, <code>toLowerCase()</code>, <code>replace()</code>, <code>+</code>를 써도 원래 문자열의 내용은 바뀌지 않습니다. 변경이 없으면 같은 객체를 돌려주거나 컴파일 때 문자열을 합칠 수도 있습니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> Str {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        String a = <span class="s">"COM's"</span>;
+        String b = a.toLowerCase();
+        System.out.println(a + <span class="s">" / "</span> + b); <span class="c">// a는 그대로, b가 새 문자열</span>
+
+        String c = <span class="s">"hello"</span>;
+        String d = <span class="s">"hello"</span>;
+        String e = <span class="k">new</span> String(<span class="s">"hello"</span>);
+        System.out.println((c == d) + <span class="s">" "</span> + (c == e) + <span class="s">" "</span> + c.equals(e));
+
+        StringBuilder sb = <span class="k">new</span> StringBuilder();
+        <span class="k">for</span> (<span class="k">int</span> i = <span class="num">1</span>; i &lt;= <span class="num">5</span>; i++) {
+            sb.append(i).append(i &lt; <span class="num">5</span> ? <span class="s">", "</span> : <span class="s">""</span>);
+        }
+        System.out.println(sb + <span class="s">" / "</span> + sb.reverse());
+        System.out.println(String.join(<span class="s">" | "</span>, List.of(<span class="s">"민수"</span>, <span class="s">"지은"</span>, <span class="s">"하준"</span>)));
+    }
+}</pre>
+<pre class="output">COM's / com's
+true false true
+1, 2, 3, 4, 5 / 5 ,4 ,3 ,2 ,1
+민수 | 지은 | 하준</pre>
+  <ul>
+    <li><code>a.toLowerCase()</code>를 불러도 <code>a</code>는 그대로입니다. 결과를 받아 쓰려면 대입해야 합니다. <code>a.toLowerCase();</code>만 쓰고 끝내는 것이 가장 흔한 실수입니다.</li>
+    <li><code>==</code>는 <b>같은 객체인가</b>, <code>equals</code>는 <b>글자가 같은가</b>입니다. 리터럴 <code>"hello"</code>끼리는 자바가 하나로 합쳐 둬서 <code>c == d</code>가 true이지만, <code>new String("hello")</code>는 별개 객체입니다. 문자열 비교는 <b>언제나 <code>equals</code></b>로 합니다.</li>
+    <li>반복문에서 <code>s += x</code>를 쓰면 매번 새 문자열이 만들어집니다. 많이 이어 붙일 때는 <code>StringBuilder</code>로 <code>append</code>하고 마지막에 <code>toString()</code>을 부릅니다.</li>
+  </ul>
+  <div class="tip"><b>직접 해 보기</b><ol>
+    <li><code>Safe.java</code>의 <code>List.copyOf</code>를 <code>Collections.unmodifiableList</code>로 바꾸고 <code>source.add("하준")</code> 뒤의 출력이 어떻게 달라지는지, 왜 그런지 설명해 봅니다.</li>
+    <li><code>Rec.java</code>의 <code>Member</code> 컴팩트 생성자에 "<code>year</code>가 2000 미만이면 거절"을 추가합니다.</li>
+    <li><code>Status</code>에 <code>EXCUSED("공결", 1.0)</code>을 추가하고, <code>switch</code>가 어떤 컴파일 에러를 내는지 읽어 봅니다. 그 에러가 곧 "빠뜨린 곳을 찾아 주는" 일입니다.</li>
+  </ol></div>
+
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. <code>private final List&lt;String&gt; members;</code>에 비어 있지 않은 가변 <code>ArrayList</code>를 저장하고 getter가 <code>return members;</code>라면, 밖에서 <code>members().clear()</code>를 부르면 어떻게 될까요?<br>① final이라서 막힌다 ② 리스트 내용이 지워진다 ③ 컴파일 에러가 난다</summary><span class="ans">정답: ② 리스트 내용이 지워진다</span> — <code>final</code>은 변수가 다른 리스트를 가리키지 못하게 막을 뿐, 가리키는 리스트의 내용은 못 막습니다.</details>
+    <details><summary>Q2. <code>record Member(String name, int year)</code>에서 <code>new Member("민수", 2024).equals(new Member("민수", 2024))</code>는?<br>① false. 서로 다른 객체이므로 ② 컴파일 에러. equals를 직접 만들어야 한다 ③ true. 모든 필드가 같으면 같은 값으로 본다</summary><span class="ans">정답: ③ true. 모든 필드가 같으면 같은 값으로 본다</span> — record는 <code>equals</code>, <code>hashCode</code>, <code>toString</code>을 필드 기준으로 자동으로 만들어 줍니다.</details>
+    <details><summary>Q3. <code>String c = "hello";</code>, <code>String e = new String("hello");</code> 일 때 <code>c == e</code>와 <code>c.equals(e)</code>의 결과는?<br>① true, true ② false, false ③ false, true</summary><span class="ans">정답: ③ false, true</span> — <code>==</code>는 같은 객체인지, <code>equals</code>는 글자가 같은지 봅니다.</details>
+  </div>
+
+  <label class="done-check"><input type="checkbox" data-done="immutable"> 5장 완료!</label>
+</section>
+
+<!-- =============================== 6. 람다와 스트림 =============================== -->
+<section class="part" id="stream" data-part="stream">
+  <h2>6. 람다와 스트림: 동작을 값처럼 넘기기</h2>
+  <p class="lead">"조건에 맞는 것만 골라서, 이름만 뽑아서, 모으기"를 반복문 없이 쓰는 방법입니다. 현대 자바 코드에서 자주 보이므로 <b>쓸 줄 아는 것보다 읽을 줄 아는 것</b>이 먼저입니다. 마지막 절에서는 반복문이 더 나은 경우도 짚습니다.</p>
+
+  <h3 id="st-lambda"><span class="num">6-1</span>람다식과 메서드 참조</h3>
+  <p>정렬 기준이나 조건처럼 <b>"하는 일" 자체를 값처럼 넘기고 싶을 때</b>가 있습니다. 람다식(lambda)은 이름 없는 작은 메서드를 한 줄로 적는 문법이고 <code>(받는 값) -&gt; 계산</code> 형태입니다. <b>추상 메서드가 딱 하나인 인터페이스</b>(함수형 인터페이스) 자리에 쓸 수 있고, 자주 쓰는 것은 <code>java.util.function</code>에 이미 있습니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>인터페이스</th><th>메서드</th><th>하는 일</th><th>예</th></tr>
+    <tr><td><code>Predicate&lt;T&gt;</code></td><td><code>test(T)</code></td><td>참/거짓 판단</td><td><code>n -&gt; n.length() == 3</code></td></tr>
+    <tr><td><code>Function&lt;T, R&gt;</code></td><td><code>apply(T)</code></td><td>값을 다른 값으로</td><td><code>n -&gt; n.length()</code></td></tr>
+    <tr><td><code>Consumer&lt;T&gt;</code></td><td><code>accept(T)</code></td><td>받아서 쓰기만 함</td><td><code>n -&gt; System.out.println(n)</code></td></tr>
+    <tr><td><code>Supplier&lt;T&gt;</code></td><td><code>get()</code></td><td>값을 만들어 줌</td><td><code>() -&gt; "안녕하세요"</code></td></tr>
+    <tr><td><code>Comparator&lt;T&gt;</code></td><td><code>compare(a, b)</code></td><td>두 값의 순서 비교</td><td><code>(x, y) -&gt; x.compareTo(y)</code></td></tr>
+  </table></div>
+<pre class="code"><span class="k">import</span> java.util.*;
+<span class="k">import</span> java.util.function.*;
+
+<span class="k">@FunctionalInterface</span>
+<span class="k">interface</span> Rule {
+    <span class="k">boolean</span> <span class="p">check</span>(<span class="k">int</span> count);
+}
+
+<span class="k">public</span> <span class="k">class</span> Lambda {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        Predicate&lt;String&gt; isThree = n -&gt; n.length() == <span class="num">3</span>;        <span class="c">// 참/거짓을 돌려준다</span>
+        Function&lt;String, Integer&gt; length = n -&gt; n.length();      <span class="c">// 값을 받아 값을 돌려준다</span>
+        Function&lt;String, Integer&gt; length2 = String::length;      <span class="c">// 메서드 참조: 위와 같은 뜻</span>
+        BiFunction&lt;Integer, Integer, Integer&gt; add = (x, y) -&gt; x + y;
+        Supplier&lt;String&gt; hello = () -&gt; <span class="s">"안녕하세요"</span>;             <span class="c">// 받는 것 없이 돌려준다</span>
+        Rule enough = count -&gt; count &gt;= <span class="num">7</span>;                       <span class="c">// 내가 만든 인터페이스도 된다</span>
+
+        System.out.println(isThree.test(<span class="s">"서연주"</span>) + <span class="s">" "</span> + isThree.test(<span class="s">"민수"</span>));
+        System.out.println(length.apply(<span class="s">"COM's"</span>) + <span class="s">" "</span> + length2.apply(<span class="s">"COM's"</span>));
+        System.out.println(add.apply(<span class="num">3</span>, <span class="num">4</span>) + <span class="s">" "</span> + hello.get());
+        System.out.println(enough.check(<span class="num">8</span>) + <span class="s">" "</span> + enough.check(<span class="num">3</span>));
+
+        List&lt;String&gt; names = <span class="k">new</span> ArrayList&lt;&gt;(List.of(<span class="s">"하준"</span>, <span class="s">"민수"</span>, <span class="s">"서연"</span>, <span class="s">"지은"</span>));
+        names.sort((x, y) -&gt; x.compareTo(y)); <span class="c">// 가나다순</span>
+        System.out.println(names);
+        names.sort((x, y) -&gt; y.compareTo(x)); <span class="c">// 반대로</span>
+        names.forEach(n -&gt; System.out.print(n + <span class="s">" "</span>));
+        System.out.println();
+    }
+}</pre>
+<pre class="output">true false
+5 5
+7 안녕하세요
+true false
+[민수, 서연, 지은, 하준]
+하준 지은 서연 민수</pre>
+  <ul>
+    <li>화살표 왼쪽이 매개변수, 오른쪽이 본문입니다. 타입은 컴파일러가 알아내므로 적지 않아도 됩니다.</li>
+    <li><code>String::length</code>는 <b>메서드 참조</b>로 <code>n -&gt; n.length()</code>를 줄여 쓴 것입니다. 형태는 <code>클래스::static메서드</code>(<code>Integer::sum</code>), <code>클래스::인스턴스메서드</code>(<code>String::length</code>), <code>객체::메서드</code>(<code>System.out::println</code>), <code>클래스::new</code>(<code>ArrayList::new</code>)입니다. 1장의 <code>Integer::sum</code>은 <code>(x, y) -&gt; x + y</code>와 같은 뜻이었습니다.</li>
+    <li>직접 만든 <code>Rule</code>도 메서드가 하나뿐이라 람다로 구현했습니다. <code>@FunctionalInterface</code>는 "하나뿐이어야 한다"를 컴파일러가 검사하게 하는 표시입니다.</li>
+  </ul>
+  <p>람다에는 규칙이 하나 있습니다. <b>바깥의 지역 변수는 읽을 수만 있고 바꿀 수 없습니다.</b></p>
+<pre class="code" data-run="false"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> Capture {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        <span class="k">int</span> total = <span class="num">0</span>;
+        List&lt;Integer&gt; counts = List.of(<span class="num">3</span>, <span class="num">5</span>, <span class="num">7</span>);
+        counts.forEach(c -&gt; total += c);
+        System.out.println(total);
+    }
+}</pre>
+<pre class="output">Capture.java:7: error: local variables referenced from a lambda expression must be final or effectively final
+        counts.forEach(c -&gt; total += c);
+                            ^
+1 error</pre>
+  <p>람다는 바깥 변수의 값을 복사해 가는데 값이 바뀌는 변수는 복사본과 어긋나기 때문입니다. 한 번 정해지고 안 바뀌는 변수를 effectively final(사실상 final)이라 합니다. 합계는 아래 스트림의 <code>sum()</code>이나 <code>for</code> 반복문으로 구합니다.</p>
+
+  <h3 id="st-pipeline"><span class="num">6-2</span>스트림 파이프라인: filter, map, collect</h3>
+  <p>스트림(stream)은 컬렉션의 값을 <b>컨베이어 벨트</b>에 올려 한 단계씩 처리하는 방법입니다. <code>list.stream()</code>으로 시작해 <b>중간 연산</b>(거르고 바꾸기)을 이어 붙이고, 끝에 <b>최종 연산</b>(결과 만들기)을 하나 놓습니다.</p>
+<figure class="figure">
+    <svg viewBox="0 0 460 262" width="460" role="img" aria-label="스트림 파이프라인. 민수 8, 지은 5, 하준 9, 서연 3, 도윤 7 다섯 개가 filter에서 횟수 7 이상만 남아 민수 8, 하준 9, 도윤 7 세 개가 되고, map으로 이름만 남기고, toList로 민수, 하준, 도윤 목록이 된다."><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="106" y="10" width="64" height="28" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><rect x="176" y="10" width="64" height="28" rx="6" stroke-dasharray="5 4" opacity="0.6"/><rect x="246" y="10" width="64" height="28" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><rect x="316" y="10" width="64" height="28" rx="6" stroke-dasharray="5 4" opacity="0.6"/><rect x="386" y="10" width="64" height="28" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><path d="M138 42 L138 82"/><path d="M134 74 L138 82 L142 74"/><rect x="106" y="86" width="64" height="28" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><rect x="176" y="86" width="64" height="28" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><rect x="246" y="86" width="64" height="28" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><path d="M138 118 L138 160"/><path d="M134 152 L138 160 L142 152"/><rect x="106" y="164" width="64" height="28" rx="6"/><rect x="176" y="164" width="64" height="28" rx="6"/><rect x="246" y="164" width="64" height="28" rx="6"/><path d="M138 196 L138 226"/><path d="M134 218 L138 226 L142 218"/><rect x="106" y="226" width="200" height="30" rx="6" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/></g><g fill="currentColor" stroke="none" text-anchor="middle"><text x="10" y="27" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.75">stream()</text><text x="138" y="29" font-size="13">민수 8</text><text x="208" y="29" font-size="13" opacity="0.6">지은 5</text><text x="278" y="29" font-size="13">하준 9</text><text x="348" y="29" font-size="13" opacity="0.6">서연 3</text><text x="418" y="29" font-size="13">도윤 7</text><text x="152" y="66" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">filter(a -&gt; a.count() &gt;= 7)</text><text x="138" y="105" font-size="13">민수 8</text><text x="208" y="105" font-size="13">하준 9</text><text x="278" y="105" font-size="13">도윤 7</text><text x="152" y="144" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">map(Attend::name)</text><text x="138" y="183" font-size="13">민수</text><text x="208" y="183" font-size="13">하준</text><text x="278" y="183" font-size="13">도윤</text><text x="152" y="216" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">toList()</text><text x="206" y="246" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">[민수, 하준, 도윤]</text></g></svg>
+    <figcaption>출석 횟수 7회 이상인 사람의 이름만 뽑는 파이프라인: 걸러내고(filter), 바꾸고(map), 모은다(toList)</figcaption>
+  </figure>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">record</span> Attend(String name, <span class="k">int</span> count) {}
+
+<span class="k">public</span> <span class="k">class</span> Pipeline {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        List&lt;Attend&gt; all = List.of(
+            <span class="k">new</span> Attend(<span class="s">"민수"</span>, <span class="num">8</span>), <span class="k">new</span> Attend(<span class="s">"지은"</span>, <span class="num">5</span>), <span class="k">new</span> Attend(<span class="s">"하준"</span>, <span class="num">9</span>),
+            <span class="k">new</span> Attend(<span class="s">"서연"</span>, <span class="num">3</span>), <span class="k">new</span> Attend(<span class="s">"도윤"</span>, <span class="num">7</span>));
+
+        <span class="c">// 거르고(filter) -&gt; 바꾸고(map) -&gt; 모은다(toList)</span>
+        List&lt;String&gt; good = all.stream()
+            .filter(a -&gt; a.count() &gt;= <span class="num">7</span>)
+            .map(Attend::name)
+            .toList();
+        System.out.println(good);
+
+        <span class="k">int</span> total = all.stream().mapToInt(Attend::count).sum();
+        <span class="k">double</span> avg = all.stream().mapToInt(Attend::count).average().orElse(<span class="num">0</span>);
+        System.out.println(<span class="s">"합계 "</span> + total + <span class="s">" / 평균 "</span> + avg);
+
+        List&lt;String&gt; ranking = all.stream()
+            .sorted(Comparator.comparingInt(Attend::count).reversed())
+            .map(a -&gt; a.name() + a.count())
+            .toList();
+        System.out.println(ranking);
+        System.out.println(all.stream().anyMatch(a -&gt; a.count() == <span class="num">0</span>) + <span class="s">" "</span> + all.size() + <span class="s">"명 그대로"</span>);
+
+        <span class="k">var</span> s = all.stream();
+        s.count();
+        <span class="k">try</span> {
+            s.count(); <span class="c">// 스트림은 한 번 쓰면 끝</span>
+        } <span class="k">catch</span> (IllegalStateException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+}</pre>
+<pre class="output">[민수, 하준, 도윤]
+합계 32 / 평균 6.4
+[하준9, 민수8, 도윤7, 지은5, 서연3]
+false 5명 그대로
+stream has already been operated upon or closed</pre>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>구분</th><th>연산</th><th>하는 일</th></tr>
+    <tr><td rowspan="3">중간</td><td><code>filter(조건)</code></td><td>조건이 참인 것만 남긴다</td></tr>
+    <tr><td><code>map(변환)</code></td><td>각 값을 다른 값으로 바꾼다</td></tr>
+    <tr><td><code>sorted(기준)</code>, <code>distinct()</code>, <code>limit(n)</code></td><td>정렬, 중복 제거, 앞의 n개</td></tr>
+    <tr><td rowspan="3">최종</td><td><code>toList()</code>, <code>collect(...)</code></td><td>컬렉션으로 모은다 (<code>toList()</code>는 Java 16부터)</td></tr>
+    <tr><td><code>count()</code>, <code>mapToInt(...).sum()</code>, <code>anyMatch</code></td><td>개수, 합계, 하나라도 맞나</td></tr>
+    <tr><td><code>findFirst()</code></td><td>첫 값 하나 (<code>Optional</code>로)</td></tr>
+  </table></div>
+  <ul>
+    <li>스트림은 <b>원본을 바꾸지 않습니다.</b> 출력의 "5명 그대로"가 그 증거입니다.</li>
+    <li><code>mapToInt(...)</code>는 숫자 전용 스트림으로 바꿔 <code>sum()</code>, <code>average()</code>를 쓰게 해 줍니다. <code>average()</code>는 값이 없을 수 있어서 <code>orElse(0)</code>으로 대비합니다.</li>
+    <li><code>comparingInt(Attend::count).reversed()</code>는 "횟수 기준으로 비교하되 거꾸로"입니다.</li>
+    <li>스트림은 <b>한 번만</b> 쓸 수 있습니다. 두 번째 <code>count()</code>에서 예외가 났습니다. 다시 필요하면 <code>list.stream()</code>으로 새로 만듭니다.</li>
+  </ul>
+  <p>중간 연산은 최종 연산이 불리기 전까지 <b>아무 일도 하지 않습니다</b>(지연 평가).</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> Lazy {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        List&lt;String&gt; names = List.of(<span class="s">"민수"</span>, <span class="s">"지은"</span>, <span class="s">"하준"</span>);
+
+        <span class="k">var</span> pipeline = names.stream()
+            .filter(n -&gt; {
+                System.out.println(<span class="s">"filter "</span> + n);
+                <span class="k">return</span> !n.equals(<span class="s">"지은"</span>);
+            })
+            .map(n -&gt; {
+                System.out.println(<span class="s">"map    "</span> + n);
+                <span class="k">return</span> n + <span class="s">"님"</span>;
+            });
+        System.out.println(<span class="s">"파이프라인을 만들었다. 아직 아무 일도 일어나지 않았다"</span>);
+
+        System.out.println(pipeline.toList()); <span class="c">// 마지막 연산이 불려야 비로소 흐른다</span>
+    }
+}</pre>
+<pre class="output">파이프라인을 만들었다. 아직 아무 일도 일어나지 않았다
+filter 민수
+map    민수
+filter 지은
+filter 하준
+map    하준
+[민수님, 하준님]</pre>
+  <p>두 가지를 읽을 수 있습니다. 첫째, <code>toList()</code> 전에는 <code>filter</code>도 <code>map</code>도 실행되지 않았습니다. 둘째, 값은 <b>하나씩 파이프라인 끝까지</b> 흐릅니다. 민수가 <code>map</code>까지 간 다음에야 지은이 <code>filter</code>에 들어갔고, 걸러진 지은은 <code>map</code>에 가지 않았습니다. 그래서 람다 안에 출력이나 값 바꾸기를 넣으면 실행 순서가 헷갈립니다. <b>람다 안은 값을 계산하기만</b> 하게 쓰세요.</p>
+
+  <h3 id="st-collect"><span class="num">6-3</span>collect: 묶고 나누고 이어 붙이기</h3>
+  <p>최종 연산 <code>collect</code>는 <code>Collectors</code>의 도구와 함께 써서 결과를 원하는 모양으로 만듭니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+<span class="k">import</span> java.util.stream.*;
+
+<span class="k">record</span> Row(String team, String name, <span class="k">int</span> count) {}
+
+<span class="k">public</span> <span class="k">class</span> Collect {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        List&lt;Row&gt; rows = List.of(
+            <span class="k">new</span> Row(<span class="s">"알고리즘"</span>, <span class="s">"민수"</span>, <span class="num">8</span>), <span class="k">new</span> Row(<span class="s">"웹"</span>, <span class="s">"지은"</span>, <span class="num">5</span>), <span class="k">new</span> Row(<span class="s">"알고리즘"</span>, <span class="s">"하준"</span>, <span class="num">9</span>),
+            <span class="k">new</span> Row(<span class="s">"웹"</span>, <span class="s">"서연"</span>, <span class="num">3</span>), <span class="k">new</span> Row(<span class="s">"보안"</span>, <span class="s">"도윤"</span>, <span class="num">7</span>));
+
+        <span class="c">// 팀별 출석 합계 (TreeMap::new 로 팀 이름순)</span>
+        Map&lt;String, Integer&gt; sum = rows.stream()
+            .collect(Collectors.groupingBy(Row::team, TreeMap::<span class="k">new</span>, Collectors.summingInt(Row::count)));
+        System.out.println(sum);
+
+        <span class="c">// 팀별 이름 목록</span>
+        Map&lt;String, List&lt;String&gt;&gt; names = rows.stream()
+            .collect(Collectors.groupingBy(Row::team, TreeMap::<span class="k">new</span>,
+                Collectors.mapping(Row::name, Collectors.toList())));
+        System.out.println(names);
+
+        <span class="c">// 5회 이상 / 미만으로 나눠 세기</span>
+        Map&lt;Boolean, Long&gt; split = rows.stream()
+            .collect(Collectors.partitioningBy(r -&gt; r.count() &gt;= <span class="num">5</span>, Collectors.counting()));
+        System.out.println(split);
+
+        String line = rows.stream().map(Row::name).collect(Collectors.joining(<span class="s">", "</span>, <span class="s">"["</span>, <span class="s">"]"</span>));
+        System.out.println(line);
+    }
+}</pre>
+<pre class="output">{보안=7, 알고리즘=17, 웹=8}
+{보안=[도윤], 알고리즘=[민수, 하준], 웹=[지은, 서연]}
+{false=1, true=4}
+[민수, 지은, 하준, 서연, 도윤]</pre>
+  <ul>
+    <li><code>groupingBy(분류 기준, ...)</code>는 같은 기준끼리 <code>Map</code>으로 묶습니다. <code>TreeMap::new</code>는 결과를 정렬된 맵에 담으라는 뜻이고(생략하면 <code>HashMap</code>이라 순서가 불확실), 마지막 인수는 "묶은 것을 어떻게 요약하나"입니다: <code>summingInt</code>(합계), <code>counting()</code>(개수), <code>mapping(...)</code>(안의 값을 바꿔 목록으로).</li>
+    <li><code>partitioningBy(조건)</code>은 참/거짓 두 묶음으로 나눕니다. 키 <code>false</code>, <code>true</code>가 항상 있습니다. 여기서는 5회 이상인 사람이 4명, 아닌 사람이 1명입니다.</li>
+    <li><code>joining(구분자, 앞, 뒤)</code>는 문자열 스트림을 이어 붙입니다.</li>
+  </ul>
+  <div class="note"><b>읽는 요령</b>길어 보여도 <b>한 줄씩 소리 내어 읽으면</b> 됩니다. "행들을 팀 이름으로 묶고, 각 묶음에서는 횟수를 합산한다." 모르는 <code>Collectors</code> 메서드는 API 문서에서 이름만 찾아보면 됩니다. 외울 필요는 없습니다.</div>
+
+  <h3 id="st-optional"><span class="num">6-4</span>Optional: "없을 수도 있음"을 타입으로 말하기</h3>
+  <p>찾는 값이 없을 때 <code>null</code>을 돌려주면 받은 쪽이 확인을 깜빡해서 NullPointerException이 납니다. <code>Optional&lt;T&gt;</code>는 <b>"있을 수도 없을 수도 있다"는 사실을 반환 타입에 드러내는</b> 상자입니다. 상자를 열어야만 값을 쓸 수 있어서 깜빡하기 어렵습니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">record</span> Attend(String name, <span class="k">int</span> count) {}
+
+<span class="k">public</span> <span class="k">class</span> Opt {
+    <span class="k">static</span> Optional&lt;Attend&gt; <span class="p">find</span>(List&lt;Attend&gt; list, String name) {
+        <span class="k">return</span> list.stream().filter(a -&gt; a.name().equals(name)).findFirst();
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        List&lt;Attend&gt; all = List.of(<span class="k">new</span> Attend(<span class="s">"민수"</span>, <span class="num">8</span>), <span class="k">new</span> Attend(<span class="s">"지은"</span>, <span class="num">5</span>));
+
+        <span class="k">int</span> a = find(all, <span class="s">"민수"</span>).map(Attend::count).orElse(<span class="num">0</span>);
+        <span class="k">int</span> b = find(all, <span class="s">"서연"</span>).map(Attend::count).orElse(<span class="num">0</span>);
+        System.out.println(a + <span class="s">" "</span> + b);
+
+        find(all, <span class="s">"지은"</span>).ifPresent(x -&gt; System.out.println(<span class="s">"찾음: "</span> + x));
+        find(all, <span class="s">"서연"</span>).ifPresent(x -&gt; System.out.println(<span class="s">"출력되지 않는 줄"</span>));
+
+        <span class="k">try</span> {
+            find(all, <span class="s">"서연"</span>).orElseThrow(() -&gt; <span class="k">new</span> NoSuchElementException(<span class="s">"없는 회원: 서연"</span>));
+        } <span class="k">catch</span> (NoSuchElementException e) {
+            System.out.println(e.getMessage());
+        }
+        <span class="k">try</span> {
+            find(all, <span class="s">"서연"</span>).get(); <span class="c">// 비어 있는데 바로 꺼내면</span>
+        } <span class="k">catch</span> (NoSuchElementException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+}</pre>
+<pre class="output">8 0
+찾음: Attend[name=지은, count=5]
+없는 회원: 서연
+No value present</pre>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>메서드</th><th>없을 때</th></tr>
+    <tr><td><code>orElse(기본값)</code></td><td>기본값을 쓴다</td></tr>
+    <tr><td><code>orElseThrow(() -&gt; 예외)</code></td><td>예외를 던진다 (꼭 있어야 하는 경우)</td></tr>
+    <tr><td><code>ifPresent(값 -&gt; ...)</code>, <code>map(변환)</code></td><td>아무것도 안 한다 / 없는 채로 남는다</td></tr>
+    <tr><td><code>get()</code></td><td><b>예외</b> (비어 있는데 바로 꺼냈을 때)</td></tr>
+  </table></div>
+  <div class="warn"><b>get()을 바로 부르지 마세요</b><code>Optional.get()</code>을 확인 없이 쓰면 <code>null</code>을 쓰는 것과 같은 위험을 다른 이름으로 가져오는 일입니다. 상황에 맞는 <code>orElse</code>, <code>orElseThrow</code>, <code>ifPresent</code>, <code>map</code>을 쓰세요. <code>Optional</code>은 <b>메서드의 반환값</b>에 쓰는 도구이고 필드나 매개변수에 쓰라고 만든 것이 아닙니다.</div>
+
+  <h3 id="st-loop"><span class="num">6-5</span>반복문이 더 나을 때</h3>
+  <p>스트림이 항상 정답은 아닙니다. "골라서, 바꿔서, 모은다"는 모양이면 스트림이 읽기 좋고, <b>상태를 들고 가며 훑거나 중간에 멈춰야 하면</b> 반복문이 단순합니다. 가장 길게 이어진 결석을 찾는 문제는 앞의 결과(<code>run</code>)를 기억하며 지나가야 합니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> Streak {
+    <span class="c">// "OOXXXOXO": O는 출석, X는 결석. 가장 길게 이어진 결석을 찾는다</span>
+    <span class="k">static</span> <span class="k">int</span> <span class="p">longestAbsence</span>(String record) {
+        <span class="k">int</span> best = <span class="num">0</span>;
+        <span class="k">int</span> run = <span class="num">0</span>;
+        <span class="k">for</span> (<span class="k">char</span> c : record.toCharArray()) {
+            run = (c == <span class="s">'X'</span>) ? run + <span class="num">1</span> : <span class="num">0</span>;
+            best = Math.max(best, run);
+        }
+        <span class="k">return</span> best;
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        Map&lt;String, String&gt; records = <span class="k">new</span> TreeMap&lt;&gt;();
+        records.put(<span class="s">"민수"</span>, <span class="s">"OOOOOOOO"</span>);
+        records.put(<span class="s">"지은"</span>, <span class="s">"OOXXXOXO"</span>);
+        records.put(<span class="s">"하준"</span>, <span class="s">"XOXOXOXO"</span>);
+
+        <span class="k">for</span> (Map.Entry&lt;String, String&gt; e : records.entrySet()) {
+            <span class="k">int</span> run = longestAbsence(e.getValue());
+            System.out.println(e.getKey() + <span class="s">" 연속 결석 "</span> + run + (run &gt;= <span class="num">3</span> ? <span class="s">"  &lt;- 연락 필요"</span> : <span class="s">""</span>));
+        }
+    }
+}</pre>
+<pre class="output">민수 연속 결석 0
+지은 연속 결석 3  &lt;- 연락 필요
+하준 연속 결석 1</pre>
+  <p>스트림으로 풀려면 "앞 글자와 이어졌는가"를 기억해야 해서 오히려 복잡해집니다. 고르는 기준을 정리합니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>이럴 때는</th><th>이것이 낫다</th></tr>
+    <tr><td>걸러서 바꿔 모으기, 합계·평균·개수, 그룹으로 묶기</td><td>스트림</td></tr>
+    <tr><td>앞 단계의 결과를 기억하며 훑기 (연속, 누적), 중간에 <code>break</code>/<code>return</code></td><td>반복문</td></tr>
+    <tr><td>람다 안에서 체크 예외를 던져야 하는 일</td><td>반복문 (람다는 체크 예외 처리가 번거롭다)</td></tr>
+    <tr><td>한 줄이 5단계로 이어져 읽기 어렵다</td><td>중간 변수로 나누거나 반복문으로 되돌린다</td></tr>
+  </table></div>
+  <div class="tip"><b>직접 해 보기</b><ol>
+    <li><code>Pipeline.java</code>에서 "횟수 5 이상인 사람의 이름을 가나다순으로 뽑는" 파이프라인을 만드세요. (<code>filter</code> → <code>map</code> → <code>sorted()</code> → <code>toList()</code>)</li>
+    <li><code>Collect.java</code>에서 <code>counting()</code>으로 팀별 인원수를 세고, 값 타입이 <code>Long</code>임을 확인합니다.</li>
+    <li><code>Streak.java</code>를 "처음으로 3번 연속 결석한 위치(인덱스)를 돌려주는" 메서드로 바꿔 보세요. 찾으면 바로 <code>return</code> 합니다.</li>
+  </ol></div>
+
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. <code>int total = 0; counts.forEach(c -&gt; total += c);</code> 는 어떻게 될까요?<br>① 컴파일 에러. 람다 안에서 바꾸는 지역 변수는 effectively final이어야 한다 ② 합계가 정상적으로 계산된다 ③ 실행 중 예외가 난다</summary><span class="ans">정답: ① 컴파일 에러. 람다 안에서 바꾸는 지역 변수는 effectively final이어야 한다</span> — 람다는 바깥 지역 변수의 값을 복사해 갑니다.</details>
+    <details><summary>Q2. 스트림 변수 <code>s</code>에 <code>s.count()</code>를 두 번 부르면 어떻게 될까요?<br>① 두 번 다 같은 값이 나온다 ② 두 번째 호출에서 IllegalStateException이 난다 ③ 컴파일 에러가 난다</summary><span class="ans">정답: ② 두 번째 호출에서 IllegalStateException이 난다</span> — 스트림은 최종 연산으로 소비되므로 다시 사용할 수 없습니다. 자원을 쓰는 스트림은 별도로 닫아야 합니다.</details>
+    <details><summary>Q3. 값이 없는 <code>Optional</code>에 <code>get()</code>을 바로 부르면?<br>① 0이 돌아온다 ② NoSuchElementException이 난다 ③ null이 돌아온다</summary><span class="ans">정답: ② NoSuchElementException이 난다</span> — 비어 있는 Optional의 <code>get()</code>은 예외를 던집니다.</details>
+  </div>
+
+  <label class="done-check"><input type="checkbox" data-done="stream"> 6장 완료!</label>
+</section>
+
+<!-- =============================== 7. 파일과 테스트 =============================== -->
+<section class="part" id="filetest" data-part="filetest">
+  <h2>7. 파일과 테스트: 읽고 쓰고 확인하기</h2>
+  <p class="lead">프로그램이 끝나도 남는 데이터는 파일에 있습니다. <code>java.nio.file</code>로 텍스트 파일을 읽고 쓰는 법, 틀린 줄에 대비하는 법, 외부 도구 없이 만드는 작은 테스트, 그리고 에러가 났을 때 스택 트레이스를 읽는 법을 배웁니다.</p>
+
+  <h3 id="ft-files"><span class="num">7-1</span>Path와 Files: 텍스트 파일 읽고 쓰기</h3>
+  <p><code>Path</code>는 <b>경로를 나타내는 값</b>이고, <code>Files</code>는 그 경로로 <b>일을 하는 도구 모음</b>(static 메서드)입니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>하고 싶은 일</th><th>코드</th></tr>
+    <tr><td>경로 만들기</td><td><code>Path.of("data", "attendance.txt")</code> (구분자는 운영체제에 맞게 자동)</td></tr>
+    <tr><td>줄 목록 / 한 문자열로 읽기</td><td><code>Files.readAllLines(path)</code> / <code>Files.readString(path)</code></td></tr>
+    <tr><td>줄 목록 쓰기 (덮어쓰기)</td><td><code>Files.write(path, lines)</code></td></tr>
+    <tr><td>문자열 쓰기 / 이어 쓰기</td><td><code>Files.writeString(path, text)</code> / <code>..., StandardOpenOption.APPEND)</code></td></tr>
+    <tr><td>한 줄씩 흘려 읽기 (큰 파일)</td><td><code>try (var s = Files.lines(path)) { ... }</code></td></tr>
+    <tr><td>있나? 지우기</td><td><code>Files.exists(path)</code>, <code>Files.delete(path)</code></td></tr>
+  </table></div>
+  <p><code>Files.readString</code>, <code>writeString</code>, <code>delete</code>, <code>lines</code> 등 파일을 읽거나 쓰는 메서드는 <code>IOException</code>(체크 예외, 4장)을 던질 수 있어서 <code>throws IOException</code>을 적거나 <code>try/catch</code>로 감싸야 합니다. 아래 예제는 임시 폴더에서 연습하고 마지막에 지웁니다.</p>
+<pre class="code" data-run="false"><span class="k">import</span> java.io.IOException;
+<span class="k">import</span> java.nio.file.*;
+<span class="k">import</span> java.util.List;
+
+<span class="k">public</span> <span class="k">class</span> FileDemo {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) <span class="k">throws</span> IOException {
+        Path dir = Files.createTempDirectory(<span class="s">"coms"</span>);  <span class="c">// 연습용 임시 폴더</span>
+        Path file = dir.resolve(<span class="s">"attendance.txt"</span>);     <span class="c">// 폴더 + 파일 이름</span>
+        System.out.println(<span class="s">"파일 이름: "</span> + file.getFileName() + <span class="s">", 있나? "</span> + Files.exists(file));
+
+        Files.write(file, List.of(<span class="s">"민수,3"</span>, <span class="s">"지은,5"</span>)); <span class="c">// 줄 목록을 통째로 쓴다 (UTF-8, 덮어쓰기)</span>
+        System.out.println(Files.readAllLines(file));
+
+        Files.writeString(file, <span class="s">"하준,9\n"</span>, StandardOpenOption.APPEND); <span class="c">// 이어 쓰기</span>
+        List&lt;String&gt; lines = Files.readAllLines(file);
+        System.out.println(lines.size() + <span class="s">"줄: "</span> + lines);
+
+        <span class="c">// 큰 파일은 한 줄씩 흘려 읽는다. 열었으니 try-with-resources로 닫는다</span>
+        <span class="k">try</span> (<span class="k">var</span> stream = Files.lines(file)) {
+            System.out.println(<span class="s">"9로 끝나는 줄: "</span> + stream.filter(l -&gt; l.endsWith(<span class="s">"9"</span>)).count());
+        }
+
+        Files.delete(file);
+        Files.delete(dir);
+        System.out.println(<span class="s">"지운 뒤 있나? "</span> + Files.exists(file));
+    }
+}</pre>
+<pre class="output">파일 이름: attendance.txt, 있나? false
+[민수,3, 지은,5]
+3줄: [민수,3, 지은,5, 하준,9]
+9로 끝나는 줄: 1
+지운 뒤 있나? false</pre>
+  <ul>
+    <li><code>Files.write</code>는 파일이 이미 있으면 <b>덮어씁니다.</b> 이어 쓰려면 <code>APPEND</code> 옵션이 필요하고, 옵션을 빼먹어 기존 데이터를 날리는 것이 흔한 사고입니다.</li>
+    <li><code>Files.lines</code>는 파일을 열어 둔 채 흘려 읽으므로 반드시 <b>try-with-resources</b>로 닫습니다(4장).</li>
+    <li>Windows에서는 줄바꿈이 <code>\r\n</code>이라 파일 크기(바이트)가 달라지고 임시 폴더의 경로도 환경마다 다릅니다. 그래서 위 예제는 이런 값을 출력하지 않았습니다.</li>
+  </ul>
+  <div class="note"><b>한글 파일 인코딩</b><code>Files.readAllLines</code>, <code>readString</code>, <code>write</code>는 따로 지정하지 않으면 <b>UTF-8</b>로 읽고 씁니다. 반면 <code>FileReader</code> 같은 오래된 클래스는 환경의 기본 인코딩을 따르기도 하니, 새 코드에서는 <code>Files</code>를 쓰는 편이 안전합니다. 메모장에서 "ANSI(MS949)"로 저장한 파일을 UTF-8로 읽으면 <code>MalformedInputException</code>으로 실패할 수 있습니다. MS949를 지정해 읽거나 UTF-8로 다시 저장하세요.</div>
+
+  <h3 id="ft-parse"><span class="num">7-2</span>읽은 줄을 값으로 바꾸기: 틀린 줄에 대비하기</h3>
+  <p>파일의 한 줄은 그냥 문자열입니다. 이것을 값으로 바꿀 때는 <b>일부러 건너뛸 줄</b>(빈 줄, 주석)과 <b>잘못된 줄</b>을 만났을 때의 행동을 정해야 합니다. 아래는 파일 대신 텍스트 블록(<code>"""</code>로 여러 줄 문자열을 쓰는 Java 15 문법)을 쓴 예라서 파일 없이 실행할 수 있습니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> Parse {
+    <span class="k">record</span> Row(String name, <span class="k">int</span> count) {}
+
+    <span class="k">static</span> Row <span class="p">parseRow</span>(String line) {
+        String[] p = line.split(<span class="s">","</span>);
+        <span class="k">if</span> (p.length != <span class="num">2</span>) {
+            <span class="k">throw</span> <span class="k">new</span> IllegalArgumentException(<span class="s">"칸이 2개가 아닙니다"</span>);
+        }
+        <span class="k">return</span> <span class="k">new</span> Row(p[<span class="num">0</span>].trim(), Integer.parseInt(p[<span class="num">1</span>].trim()));
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        <span class="c">// """ 로 감싼 텍스트 블록: 여러 줄 문자열을 그대로 쓴다 (Java 15+)</span>
+        String text = <span class="s">"""
+            # 이름,횟수
+            민수,3
+            지은, 5
+
+            하준,세번
+            서연
+            """</span>;
+
+        List&lt;Row&gt; rows = <span class="k">new</span> ArrayList&lt;&gt;();
+        <span class="k">int</span> lineNo = <span class="num">0</span>;
+        <span class="k">for</span> (String line : text.split(<span class="s">"\n"</span>)) {
+            lineNo++;
+            <span class="k">if</span> (line.isBlank() || line.startsWith(<span class="s">"#"</span>)) {
+                <span class="k">continue</span>; <span class="c">// 빈 줄과 주석은 건너뛴다</span>
+            }
+            <span class="k">try</span> {
+                rows.add(parseRow(line));
+            } <span class="k">catch</span> (IllegalArgumentException e) {
+                System.out.println(<span class="s">"문제: "</span> + lineNo + <span class="s">"번째 줄 '"</span> + line + <span class="s">"': "</span> + e.getMessage());
+            }
+        }
+        System.out.println(<span class="s">"읽은 줄: "</span> + rows);
+    }
+}</pre>
+<pre class="output">문제: 5번째 줄 '하준,세번': For input string: "세번"
+문제: 6번째 줄 '서연': 칸이 2개가 아닙니다
+읽은 줄: [Row[name=민수, count=3], Row[name=지은, count=5]]</pre>
+  <ul>
+    <li><code>isBlank()</code>, <code>startsWith("#")</code>로 건너뛸 줄을 걸러냅니다.</li>
+    <li>한 줄이 틀렸다고 프로그램 전체를 멈추지 않고 <b>몇 번째 줄이 왜 틀렸는지</b> 알려 줍니다. 사용자가 바로 찾아 고칠 수 있습니다.</li>
+    <li><code>NumberFormatException</code>은 <code>IllegalArgumentException</code>의 자식이라 한 번의 <code>catch</code>로 둘 다 잡혔습니다. "For input string"은 <code>Integer.parseInt</code>의 메시지입니다. 사용자에게 보일 때는 4장처럼 문맥을 붙이면 좋습니다.</li>
+    <li><code>split(",")</code>는 따옴표로 감싼 칸처럼 값 안에 쉼표가 있는 CSV는 못 다룹니다. 이 과정의 형식은 "쉼표로 나뉜 단순한 칸"으로 정하고, 복잡한 CSV는 전용 라이브러리를 씁니다.</li>
+  </ul>
+
+  <h3 id="ft-test"><span class="num">7-3</span>직접 만드는 작은 테스트</h3>
+  <p>"고쳤더니 다른 데가 깨졌다"를 막으려면 <b>실행할 때마다 자동으로 확인하는 코드</b>, 곧 테스트가 필요합니다. 외부 도구 없이도 결과가 기대와 같은지 비교해 통과/실패를 세는 함수 둘이면 시작할 수 있습니다.</p>
+  <p>출석률을 계산하는 <code>percent</code>를 만들었는데, 일부러 흔한 실수를 한 채 테스트를 돌려 봅니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> MiniTest {
+    <span class="k">static</span> <span class="k">int</span> passed = <span class="num">0</span>;
+    <span class="k">static</span> <span class="k">int</span> failed = <span class="num">0</span>;
+
+    <span class="k">static</span> <span class="k">void</span> <span class="p">report</span>(String name, <span class="k">boolean</span> ok, String detail) {
+        <span class="k">if</span> (ok) passed++; <span class="k">else</span> failed++;
+        System.out.println((ok ? <span class="s">"  통과  "</span> : <span class="s">"  실패  "</span>) + name + (ok ? <span class="s">""</span> : <span class="s">" ("</span> + detail + <span class="s">")"</span>));
+    }
+
+    <span class="k">static</span> <span class="k">void</span> <span class="p">assertEquals</span>(String name, Object expected, Object actual) {
+        report(name, Objects.equals(expected, actual), <span class="s">"기대 "</span> + expected + <span class="s">", 실제 "</span> + actual);
+    }
+
+    <span class="k">static</span> <span class="k">void</span> <span class="p">assertThrows</span>(String name, Class&lt;? <span class="k">extends</span> Throwable&gt; type, Runnable code) {
+        <span class="k">try</span> {
+            code.run();
+            report(name, <span class="k">false</span>, <span class="s">"예외가 나지 않음"</span>);
+        } <span class="k">catch</span> (Throwable t) {
+            report(name, type.isInstance(t), <span class="s">"다른 예외: "</span> + t.getClass().getSimpleName());
+        }
+    }
+
+    <span class="c">// ---- 시험 대상 ----</span>
+    <span class="k">static</span> <span class="k">int</span> <span class="p">percent</span>(<span class="k">int</span> attended, <span class="k">int</span> total) {
+        <span class="k">if</span> (total &lt;= <span class="num">0</span>) {
+            <span class="k">throw</span> <span class="k">new</span> IllegalArgumentException(<span class="s">"total은 1 이상이어야 합니다"</span>);
+        }
+        <span class="k">return</span> attended / total * <span class="num">100</span>;
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        assertEquals(<span class="s">"4번 중 3번 출석"</span>, <span class="num">75</span>, percent(<span class="num">3</span>, <span class="num">4</span>));
+        assertEquals(<span class="s">"전부 출석"</span>, <span class="num">100</span>, percent(<span class="num">4</span>, <span class="num">4</span>));
+        assertEquals(<span class="s">"전부 결석"</span>, <span class="num">0</span>, percent(<span class="num">0</span>, <span class="num">4</span>));
+        assertThrows(<span class="s">"total이 0이면 예외"</span>, IllegalArgumentException.<span class="k">class</span>, () -&gt; percent(<span class="num">1</span>, <span class="num">0</span>));
+
+        System.out.println(passed + <span class="s">"개 통과, "</span> + failed + <span class="s">"개 실패"</span>);
+        <span class="k">if</span> (failed &gt; <span class="num">0</span>) {
+            System.exit(<span class="num">1</span>);
+        }
+    }
+}</pre>
+<pre class="output">  실패  4번 중 3번 출석 (기대 75, 실제 0)
+  통과  전부 출석
+  통과  전부 결석
+  통과  total이 0이면 예외
+3개 통과, 1개 실패</pre>
+  <ul>
+    <li><code>assertEquals(이름, 기대, 실제)</code>는 값을 비교하고 틀리면 <b>기대한 값과 실제 값을 함께</b> 보여 줍니다.</li>
+    <li><code>assertThrows(...)</code>는 "이 코드가 이 종류의 예외를 던져야 한다"를 확인합니다. 실행할 코드를 <code>Runnable</code> 람다(<code>() -&gt; percent(1, 0)</code>)로 받는 것이 6장의 쓰임입니다.</li>
+    <li>실패가 있으면 <code>System.exit(1)</code>로 비정상 종료해서 스크립트나 CI가 실패를 알아채게 합니다.</li>
+  </ul>
+  <p>첫 줄이 실패했습니다. <code>3 / 4</code>는 정수 나눗셈이라 0이 되고 그 0에 100을 곱했기 때문입니다. 곱셈을 먼저 하도록 한 줄만 고칩니다.</p>
+<pre class="code" data-run="false"><span class="k">return</span> attended * <span class="num">100</span> / total;   <span class="c">// 기존: attended / total * 100</span></pre>
+<pre class="output">  통과  4번 중 3번 출석
+  통과  전부 출석
+  통과  전부 결석
+  통과  total이 0이면 예외
+4개 통과, 0개 실패</pre>
+  <p>네 개 모두 통과합니다. 테스트가 없었다면 이 버그는 화면에 "출석률 0%"가 찍힌 뒤에야 발견되었을 것입니다.</p>
+  <div class="note"><b>실제 프로젝트에서는 JUnit</b>이 도구는 원리를 이해하려는 연습용이고, 현업에서는 JUnit 같은 테스트 라이브러리를 씁니다. 이름과 동작(<code>assertEquals</code>, <code>assertThrows</code>)이 거의 같아서 금방 옮겨 갈 수 있습니다.</div>
+  <div class="tip"><b>무엇을 테스트할까</b>① 대표적인 정상 값 ② <b>경계</b>(0, 빈 목록, 딱 정원만큼) ③ 일부러 틀린 입력(예외가 나는지). 위 예제는 세 가지를 한 번씩 보여 줍니다. 테스트는 한 가지만 확인하게 작게 쓰고, 이름은 "어떤 상황에서 무엇이 되어야 하는가"로 짓습니다.</div>
+
+  <h3 id="ft-trace"><span class="num">7-4</span>스택 트레이스 읽는 법</h3>
+  <p>예외를 아무도 잡지 않으면 프로그램이 멈추면서 <b>스택 트레이스(stack trace)</b>가 나옵니다. 정해진 순서로 읽으면 어디가 문제인지 거의 바로 알 수 있습니다. 4장의 예외 번역을 쓴 작은 프로그램을 돌립니다. 둘째 줄의 횟수 칸이 비었습니다.</p>
+<pre class="code"><span class="k">import</span> java.util.*;
+
+<span class="k">public</span> <span class="k">class</span> Trace {
+    <span class="k">static</span> <span class="k">int</span> <span class="p">readCount</span>(String cell) {
+        <span class="k">if</span> (cell.isBlank()) {
+            <span class="k">throw</span> <span class="k">new</span> IllegalArgumentException(<span class="s">"횟수 칸이 비었습니다"</span>);
+        }
+        <span class="k">return</span> Integer.parseInt(cell.trim());
+    }
+
+    <span class="k">static</span> <span class="k">int</span> <span class="p">loadLine</span>(String line, <span class="k">int</span> lineNo) {
+        String[] p = line.split(<span class="s">","</span>);
+        <span class="k">try</span> {
+            <span class="k">return</span> readCount(p[<span class="num">1</span>]);
+        } <span class="k">catch</span> (IllegalArgumentException e) {
+            <span class="k">throw</span> <span class="k">new</span> IllegalStateException(lineNo + <span class="s">"번째 줄을 읽을 수 없습니다"</span>, e);
+        }
+    }
+
+    <span class="k">static</span> <span class="k">int</span> <span class="p">total</span>(List&lt;String&gt; lines) {
+        <span class="k">int</span> sum = <span class="num">0</span>;
+        <span class="k">for</span> (<span class="k">int</span> i = <span class="num">0</span>; i &lt; lines.size(); i++) {
+            sum += loadLine(lines.get(i), i + <span class="num">1</span>);
+        }
+        <span class="k">return</span> sum;
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        System.out.println(total(List.of(<span class="s">"민수,3"</span>, <span class="s">"지은, "</span>)));
+    }
+}</pre>
+<pre class="output">Exception in thread "main" java.lang.IllegalStateException: 2번째 줄을 읽을 수 없습니다
+	at Trace.loadLine(Trace.java:16)
+	at Trace.total(Trace.java:23)
+	at Trace.main(Trace.java:29)
+Caused by: java.lang.IllegalArgumentException: 횟수 칸이 비었습니다
+	at Trace.readCount(Trace.java:6)
+	at Trace.loadLine(Trace.java:14)
+	... 2 more</pre>
+<figure class="figure">
+    <svg viewBox="0 0 460 250" width="460" role="img" aria-label="스택 트레이스 구조. 왼쪽은 바깥 예외 IllegalStateException으로 메시지는 2번째 줄을 읽을 수 없습니다이고 호출 줄은 안쪽부터 loadLine 16, total 23, main 29다. 오른쪽은 Caused by로 이어진 원인 IllegalArgumentException으로 메시지는 횟수 칸이 비었습니다이고 호출 줄은 readCount 6, loadLine 14이며 total과 main은 위와 같아서 2 more로 줄였다."><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="32" width="215" height="60" rx="8"/><rect x="235" y="32" width="215" height="60" rx="8" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><rect x="10" y="104" width="215" height="28" rx="5"/><rect x="10" y="138" width="215" height="28" rx="5"/><rect x="10" y="172" width="215" height="28" rx="5"/><rect x="235" y="104" width="215" height="28" rx="5" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><rect x="235" y="138" width="215" height="28" rx="5"/><rect x="235" y="172" width="215" height="34" rx="5" stroke-dasharray="5 4"/><path d="M117 92 L117 104"/><path d="M225 62 L235 62"/></g><g fill="currentColor" stroke="none" text-anchor="middle"><text x="117" y="20" font-size="13" font-weight="700">던져진 예외</text><text x="342" y="20" font-size="13" font-weight="700" style="fill:var(--accent-text)">Caused by: 원래 원인</text><text x="117" y="52" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700">IllegalStateException</text><text x="117" y="76" font-size="13">2번째 줄을 읽을 수 없습니다</text><text x="342" y="52" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700">IllegalArgumentException</text><text x="342" y="76" font-size="13">횟수 칸이 비었습니다</text><text x="117" y="123" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">loadLine : 16</text><text x="117" y="157" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">total : 23</text><text x="117" y="191" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">main : 29</text><text x="342" y="123" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">readCount : 6</text><text x="342" y="157" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">loadLine : 14</text><text x="342" y="194" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85">... 2 more (total, main)</text><text x="230" y="232" font-size="13">위(안쪽)에서 아래(바깥)로 읽는다. 진짜 출발점은 오른쪽 맨 위</text></g></svg>
+    <figcaption>왼쪽이 마지막에 던져진 예외, 오른쪽이 Caused by로 이어진 원인. 각 상자는 위가 안쪽, 아래가 바깥이다</figcaption>
+  </figure>
+  <ol>
+    <li><b>첫 줄을 읽습니다.</b> <code>예외 종류: 메시지</code>입니다. 여기서는 "2번째 줄을 읽을 수 없습니다"입니다.</li>
+    <li><b><code>at</code> 줄은 위가 가장 안쪽(예외가 난 곳), 아래로 갈수록 바깥(부른 쪽)</b>입니다. <code>(파일:줄번호)</code>가 붙어 있어 그 줄로 바로 갈 수 있습니다. 먼저 볼 곳은 <b>내 코드가 처음 나오는 줄</b>입니다. 라이브러리 내부 줄(<code>java.base/...</code>)이 길게 나와도 내 클래스 이름이 나오는 줄을 찾으세요.</li>
+    <li><b><code>Caused by:</code></b>는 이 예외를 일으킨 <b>원래 원인</b>입니다. 4장에서 <code>cause</code>를 넘겨 두었기 때문에 이어집니다. 진짜 출발점은 가장 아래 <code>Caused by</code>인 경우가 많습니다. 여기서는 <code>readCount</code>(6번째 줄)가 "횟수 칸이 비었습니다"라고 던졌습니다.</li>
+    <li><code>... 2 more</code>는 이 원인의 바깥쪽 두 줄(<code>total</code>, <code>main</code>)이 위 예외의 트레이스와 같아서 생략했다는 뜻입니다.</li>
+  </ol>
+  <div class="warn"><b>줄 번호가 안 맞는다면?</b>줄 번호는 <b>마지막으로 컴파일한 소스</b> 기준입니다. 소스를 고치고 다시 컴파일하지 않았다면 어긋납니다. 이상하면 먼저 다시 컴파일했는지 확인하세요.</div>
+  <div class="tip"><b>직접 해 보기</b><ol>
+    <li><code>MiniTest.java</code>에 경계 테스트를 추가합니다. <code>percent(1, 3)</code>은 정수 나눗셈이라 33인데, 반올림이 필요한지 정책을 정해 고쳐 보세요.</li>
+    <li><code>Parse.java</code>의 텍스트 블록 대신 <code>FileDemo</code>처럼 임시 파일에 같은 내용을 쓰고 <code>Files.readAllLines</code>로 읽어 같은 결과가 나오는지 확인합니다.</li>
+    <li><code>Trace.java</code>의 <code>catch</code>에서 원인(<code>e</code>)을 빼고 던져 보세요. <code>Caused by:</code>가 사라지면 무엇을 잃는지 눈으로 확인합니다.</li>
+  </ol></div>
+
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. <code>Files.writeString(file, "하준,9\n", StandardOpenOption.APPEND)</code>의 뜻은?<br>① 파일 내용을 지우고 새로 쓴다 ② 파일 끝에 이어서 쓴다 ③ 읽기 전용으로 연다</summary><span class="ans">정답: ② 파일 끝에 이어서 쓴다</span> — 옵션을 주지 않으면 기본은 "있으면 덮어쓰기"입니다.</details>
+    <details><summary>Q2. <code>attended / total * 100</code>에 3과 4를 넣었더니 0이 나왔습니다. 원인은?<br>① 정수 나눗셈이 먼저 계산되어 3 / 4가 0이 된다 ② int 범위를 넘쳐서 0이 되었다 ③ 곱셈이 먼저 계산되었다</summary><span class="ans">정답: ① 정수 나눗셈이 먼저 계산되어 3 / 4가 0이 된다</span> — <code>/</code>와 <code>*</code>는 왼쪽부터 계산합니다.</details>
+    <details><summary>Q3. 스택 트레이스에 나오는 <code>Caused by:</code> 줄은 무엇을 가리킬까요?<br>① 프로그램을 마지막으로 고친 사람 ② 다음에 실행될 메서드 ③ 이 예외로 감싸기 전의 원래 원인 예외</summary><span class="ans">정답: ③ 이 예외로 감싸기 전의 원래 원인 예외</span> — 예외를 다른 예외로 감싸서 던지면 원인이 <code>Caused by:</code>로 이어집니다.</details>
+  </div>
+
+  <label class="done-check"><input type="checkbox" data-done="filetest"> 7장 완료!</label>
+</section>
+
+<!-- =============================== 8. 작은 프로젝트 =============================== -->
+<section class="part" id="clubapp" data-part="clubapp">
+  <h2>8. 작은 프로젝트: 동아리 출석 집계</h2>
+  <p class="lead">지금까지 배운 것을 한곳에 모읍니다. 텍스트 파일에 적힌 출석 기록을 읽어서 회원별 출석률을 계산하고, 출석률이 낮은 회원을 알려 주는 프로그램입니다. <b>record · enum · 컬렉션 · 스트림 · 예외 · 파일 · 테스트</b>가 모두 한 번씩 나옵니다. 새로운 문법은 없습니다. 각 조각이 어떻게 맞물리는지 보는 장입니다.</p>
+
+  <h3 id="cl-plan"><span class="num">8-0</span>만들 것</h3>
+  <p>입력은 이런 텍스트 파일입니다. 한 줄이 한 사람의 한 번 출석 기록이고, <code>날짜,이름,상태</code> 순서입니다. 현실의 파일처럼 <b>일부러 틀린 줄을 세 개</b> 넣었습니다.</p>
+<pre class="code" data-run="false"># 날짜,이름,상태
+2024-03-05,민수,출석
+2024-03-05,지은,출석
+2024-03-05,하준,지각
+2024-03-05,서연,결석
+2024-03-05,도윤,출석
+2024-03-12,민수,출석
+2024-03-12,지은,지각
+2024-03-12,하준,출석
+2024-03-12,서연,결석
+2024-03-12,도윤,출석
+
+2024-03-19,민수,출석
+2024-03-19,지은,출석
+2024-03-19,하준,출석
+2024-03-19,서연,출섯
+2024-03-19,도윤
+2024-3-19,도윤,출석
+2024-03-19,도윤,결석</pre>
+  <ul>
+    <li>16번째 줄: 상태를 "출섯"으로 잘못 적었습니다.</li>
+    <li>17번째 줄: 상태 칸이 없습니다.</li>
+    <li>18번째 줄: 날짜가 <code>2024-3-19</code>처럼 형식이 틀렸습니다 (<code>2024-03-19</code>여야 합니다).</li>
+  </ul>
+  <p>프로그램이 할 일은 다음과 같습니다. ① 파일을 읽고, ② 맞는 줄은 기록으로 바꾸고 틀린 줄은 이유와 함께 모아 두고, ③ 회원별로 출석 · 지각 · 결석을 세어 출석률(출석 1점, 지각 0.5점, 결석 0점의 평균)을 구하고, ④ 출석률이 높은 순으로 보여 주면서 60% 미만인 사람을 알려 줍니다.</p>
+<figure class="figure">
+    <svg viewBox="0 0 460 282" width="460" role="img" aria-label="출석 집계 프로그램의 흐름. attendance.txt를 AttendanceReader가 한 줄씩 읽어 Entry 14건과 문제 3건으로 나누고, Entry 목록은 Summary.summarize가 회원별 출석률로 집계해 AttendanceApp이 출력한다. 문제 목록도 AttendanceApp이 건너뜀으로 출력한다. AttendanceTest는 각 조각을 따로 확인한다."><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="10" width="205" height="34" rx="8"/><path d="M112 44 L112 70"/><path d="M108 62 L112 70 L116 62"/><rect x="10" y="70" width="205" height="52" rx="8" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><path d="M215 86 L245 76"/><path d="M239 82 L245 76 L236 75"/><path d="M215 106 L245 116"/><path d="M236 117 L245 116 L239 110"/><rect x="245" y="58" width="205" height="34" rx="8"/><rect x="245" y="100" width="205" height="34" rx="8" stroke-dasharray="5 4"/><path d="M112 122 L112 158"/><path d="M108 150 L112 158 L116 150"/><rect x="10" y="158" width="205" height="52" rx="8" stroke="var(--accent)" fill="var(--accent)" fill-opacity=".14"/><path d="M112 210 L112 236"/><path d="M108 228 L112 236 L116 228"/><rect x="10" y="236" width="205" height="34" rx="8"/><path d="M430 134 L430 253 L215 253" stroke-dasharray="5 4"/><path d="M223 249 L215 253 L223 257"/><rect x="245" y="158" width="170" height="52" rx="8" stroke-dasharray="5 4"/><path d="M245 184 L215 184" stroke-dasharray="5 4"/><path d="M223 180 L215 184 L223 188"/></g><g fill="currentColor" stroke="none" text-anchor="middle"><text x="112" y="32" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">attendance.txt</text><text x="112" y="92" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700">AttendanceReader</text><text x="112" y="112" font-size="13">한 줄씩 Entry.parse</text><text x="347" y="80" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">entries 14건</text><text x="347" y="122" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">problems 3건</text><text x="122" y="146" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85">entries</text><text x="112" y="180" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700">Summary.summarize</text><text x="112" y="200" font-size="13">이름별 묶기 · 출석률</text><text x="112" y="258" font-size="13">AttendanceApp 출력</text><text x="322" y="247" font-size="13" opacity="0.85">건너뜀 목록으로 출력</text><text x="330" y="180" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">AttendanceTest</text><text x="330" y="200" font-size="13">조각마다 확인</text></g></svg>
+    <figcaption>파일 → Reader → Entry 목록과 문제 목록 → Summary → 출력. 테스트는 조각마다 따로 확인한다</figcaption>
+  </figure>
+  <p>클래스를 나누는 기준은 <b>하나가 한 가지 일만 맡게</b> 하는 것입니다. 파일은 아래처럼 여섯 개입니다. 한 폴더에 모아 두고 같이 컴파일합니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>파일</th><th>종류</th><th>맡은 일</th><th>쓰는 장</th></tr>
+    <tr><td><code>Status.java</code></td><td>enum</td><td>출석/지각/결석, 이름을 읽는 <code>parse</code> (5장 코드 그대로)</td><td>5장</td></tr>
+    <tr><td><code>BadLineException.java</code></td><td>체크 예외</td><td>몇 번째 줄이 왜 틀렸는지를 담는다</td><td>4장</td></tr>
+    <tr><td><code>Entry.java</code></td><td>record</td><td>한 줄의 기록. 한 줄 문자열을 <code>Entry</code>로 바꾸는 <code>parse</code></td><td>5, 7장</td></tr>
+    <tr><td><code>AttendanceReader.java</code></td><td>클래스</td><td>파일을 읽어 기록과 문제 목록을 돌려준다</td><td>1, 7장</td></tr>
+    <tr><td><code>Summary.java</code></td><td>record</td><td>회원별 요약과 출석률. 스트림으로 집계</td><td>6장</td></tr>
+    <tr><td><code>AttendanceApp.java</code></td><td>main</td><td>읽고, 집계하고, 출력한다. 마지막 층에서 <code>IOException</code> 처리</td><td>4장</td></tr>
+  </table></div>
+  <div class="note"><b>한 파일이 아닌 이유</b>한 파일에 다 넣으면 실행은 쉽지만 읽기 어렵고 테스트하기도 힘듭니다. 위 표의 파일은 모두 같은 폴더에 두기만 하면 되고 따로 설정이 필요 없습니다. 아래 코드 블록들은 여러 파일이 서로를 부르므로 이 페이지의 실행 버튼 대신 <b>직접 컴파일해서 실행</b>합니다.</div>
+
+  <h3 id="cl-model"><span class="num">8-1</span>1단계: 모델 (enum, 예외, record)</h3>
+  <p>데이터의 "모양"부터 정합니다. 상태는 5장에서 만든 <code>Status</code> enum을 <b>그대로</b> 씁니다. 5장의 코드에서 <code>Status</code> enum 부분만 가져와 맨 앞에 <code>public</code>을 붙이고 <code>Status.java</code>로 저장하세요. 점수(<code>weight</code>)가 출석률 계산에 쓰이고, <code>parse</code>가 "출석"과 "PRESENT"를 모두 읽습니다.</p>
+  <p>틀린 줄을 알리는 예외입니다. 4장에서 만든 것과 같은 꼴이며, 몇 번째 줄인지(<code>lineNo</code>)와 원인(<code>cause</code>)을 담습니다. 체크 예외로 만든 이유는 "한 줄이 틀릴 수 있다"는 사실을 호출하는 쪽이 꼭 처리하게 하고 싶어서입니다.</p>
+<pre class="code" data-run="false"><span class="k">public</span> <span class="k">class</span> BadLineException <span class="k">extends</span> Exception {
+    <span class="k">private</span> <span class="k">final</span> <span class="k">int</span> lineNo;
+
+    <span class="k">public</span> BadLineException(<span class="k">int</span> lineNo, String line, String reason, Throwable cause) {
+        <span class="k">super</span>(lineNo + <span class="s">"번째 줄 ("</span> + line + <span class="s">"): "</span> + reason, cause);
+        <span class="k">this</span>.lineNo = lineNo;
+    }
+
+    <span class="k">public</span> <span class="k">int</span> <span class="p">lineNo</span>() { <span class="k">return</span> lineNo; }
+}</pre>
+  <p>한 줄의 기록입니다. <code>record</code>라서 <code>equals</code>/<code>hashCode</code>/<code>toString</code>이 공짜이고, 컴팩트 생성자에서 이름이 비었는지 검사합니다. <code>parse</code>는 "문자열 한 줄 → <code>Entry</code>" 변환을 한 곳에 모은 것입니다. 날짜는 <code>java.time.LocalDate</code>를 씁니다. <code>LocalDate.parse("2024-03-05")</code>처럼 <code>년-월-일</code> 꼴(ISO 형식, 월과 일은 두 자리)만 읽고, 형식이 틀리면 <code>DateTimeParseException</code>이 납니다.</p>
+<pre class="code" data-run="false"><span class="k">import</span> java.time.LocalDate;
+<span class="k">import</span> java.time.format.DateTimeParseException;
+
+<span class="k">public</span> <span class="k">record</span> Entry(LocalDate date, String name, Status status) {
+
+    <span class="k">public</span> Entry {
+        <span class="k">if</span> (name == <span class="k">null</span> || name.isBlank()) {
+            <span class="k">throw</span> <span class="k">new</span> IllegalArgumentException(<span class="s">"이름이 비었습니다"</span>);
+        }
+    }
+
+    <span class="c">// "2024-03-05,민수,출석" 한 줄을 Entry 하나로 바꾼다</span>
+    <span class="k">public</span> <span class="k">static</span> Entry <span class="p">parse</span>(String line, <span class="k">int</span> lineNo) <span class="k">throws</span> BadLineException {
+        String[] cells = line.split(<span class="s">","</span>);
+        <span class="k">if</span> (cells.length != <span class="num">3</span>) {
+            <span class="k">throw</span> <span class="k">new</span> BadLineException(lineNo, line, <span class="s">"칸이 3개여야 합니다 ("</span> + cells.length + <span class="s">"개)"</span>, <span class="k">null</span>);
+        }
+        <span class="k">try</span> {
+            <span class="k">return</span> <span class="k">new</span> Entry(LocalDate.parse(cells[<span class="num">0</span>].trim()), cells[<span class="num">1</span>].trim(), Status.parse(cells[<span class="num">2</span>]));
+        } <span class="k">catch</span> (DateTimeParseException e) {
+            <span class="k">throw</span> <span class="k">new</span> BadLineException(lineNo, line, <span class="s">"날짜 형식이 아닙니다 '"</span> + cells[<span class="num">0</span>].trim() + <span class="s">"'"</span>, e);
+        } <span class="k">catch</span> (IllegalArgumentException e) {
+            <span class="k">throw</span> <span class="k">new</span> BadLineException(lineNo, line, e.getMessage(), e);
+        }
+    }
+}</pre>
+  <ul>
+    <li><code>catch</code>가 두 개인 이유: 날짜 오류(<code>DateTimeParseException</code>)와 상태 오류(<code>Status.parse</code>가 던지는 <code>IllegalArgumentException</code>) 모두 <code>BadLineException</code>으로 <b>번역</b>하여 위층은 한 가지만 알면 됩니다.</li>
+    <li>번역할 때 원래 예외를 <code>cause</code>로 넘겨서 정보를 잃지 않습니다.</li>
+  </ul>
+
+  <h3 id="cl-read"><span class="num">8-2</span>2단계: 읽기와 집계</h3>
+  <p><code>AttendanceReader</code>는 파일을 읽고, 건너뛸 줄(빈 줄, <code>#</code>)을 거르고, 한 줄씩 <code>Entry.parse</code>를 부릅니다. 틀린 줄은 <b>멈추지 않고 이유를 모아서</b> 둡니다. 읽은 기록과 문제를 한꺼번에 돌려주기 위해 안에 작은 <code>record</code> 하나(<code>Result</code>)를 선언했습니다.</p>
+<pre class="code" data-run="false"><span class="k">import</span> java.io.IOException;
+<span class="k">import</span> java.nio.file.Files;
+<span class="k">import</span> java.nio.file.Path;
+<span class="k">import</span> java.util.ArrayList;
+<span class="k">import</span> java.util.List;
+
+<span class="k">public</span> <span class="k">class</span> AttendanceReader {
+
+    <span class="c">// 읽은 기록과 건너뛴 줄의 설명을 함께 돌려주는 값 묶음</span>
+    <span class="k">public</span> <span class="k">record</span> Result(List&lt;Entry&gt; entries, List&lt;String&gt; problems) {}
+
+    <span class="k">public</span> <span class="k">static</span> Result <span class="p">read</span>(Path file) <span class="k">throws</span> IOException {
+        List&lt;String&gt; lines = Files.readAllLines(file);
+        List&lt;Entry&gt; entries = <span class="k">new</span> ArrayList&lt;&gt;();
+        List&lt;String&gt; problems = <span class="k">new</span> ArrayList&lt;&gt;();
+        <span class="k">for</span> (<span class="k">int</span> i = <span class="num">0</span>; i &lt; lines.size(); i++) {
+            String line = lines.get(i);
+            <span class="k">if</span> (line.isBlank() || line.startsWith(<span class="s">"#"</span>)) {
+                <span class="k">continue</span>;
+            }
+            <span class="k">try</span> {
+                entries.add(Entry.parse(line, i + <span class="num">1</span>));
+            } <span class="k">catch</span> (BadLineException e) {
+                problems.add(e.getMessage()); <span class="c">// 한 줄이 틀렸다고 전체를 멈추지 않는다</span>
+            }
+        }
+        <span class="k">return</span> <span class="k">new</span> Result(List.copyOf(entries), List.copyOf(problems));
+    }
+}</pre>
+  <ul>
+    <li><code>IOException</code>(파일을 못 열 때)은 여기서 잡지 않고 <code>throws</code>로 위로 넘깁니다. 4장에서 말한 "방법을 모르면 넘긴다"입니다.</li>
+    <li>줄 번호는 <code>i + 1</code>입니다. 사람은 1부터 세기 때문입니다.</li>
+    <li>마지막에 <code>List.copyOf</code>로 고정해서 돌려줍니다. 받은 쪽이 목록을 바꿔서 <code>Result</code> 안이 달라지는 일이 없습니다(5장).</li>
+  </ul>
+  <p><code>Summary</code>는 회원별 요약입니다. 개수를 세는 일은 <code>record</code>의 필드로 두고, 출석률(<code>rate</code>)은 필드가 아니라 <b>계산하는 메서드</b>로 만들었습니다. 필드와 중복되는 값을 따로 저장하면 어긋날 수 있기 때문입니다.</p>
+<pre class="code" data-run="false"><span class="k">import</span> java.util.Comparator;
+<span class="k">import</span> java.util.List;
+<span class="k">import</span> java.util.stream.Collectors;
+
+<span class="k">public</span> <span class="k">record</span> Summary(String name, <span class="k">int</span> present, <span class="k">int</span> late, <span class="k">int</span> absent) {
+
+    <span class="k">public</span> <span class="k">int</span> <span class="p">total</span>() { <span class="k">return</span> present + late + absent; }
+
+    <span class="c">// 출석 1점, 지각 0.5점, 결석 0점의 평균</span>
+    <span class="k">public</span> <span class="k">double</span> <span class="p">rate</span>() {
+        <span class="k">return</span> total() == <span class="num">0</span> ? <span class="num">0</span> : (present * Status.PRESENT.weight() + late * Status.LATE.weight()) / total();
+    }
+
+    <span class="k">static</span> Summary <span class="p">of</span>(String name, List&lt;Entry&gt; mine) {
+        <span class="k">return</span> <span class="k">new</span> Summary(name,
+            (<span class="k">int</span>) mine.stream().filter(e -&gt; e.status() == Status.PRESENT).count(),
+            (<span class="k">int</span>) mine.stream().filter(e -&gt; e.status() == Status.LATE).count(),
+            (<span class="k">int</span>) mine.stream().filter(e -&gt; e.status() == Status.ABSENT).count());
+    }
+
+    <span class="c">// 이름별로 묶어 요약하고, 출석률이 높은 순(같으면 이름순)으로 줄 세운다</span>
+    <span class="k">public</span> <span class="k">static</span> List&lt;Summary&gt; <span class="p">summarize</span>(List&lt;Entry&gt; entries) {
+        <span class="k">return</span> entries.stream()
+            .collect(Collectors.groupingBy(Entry::name))
+            .entrySet().stream()
+            .map(e -&gt; Summary.of(e.getKey(), e.getValue()))
+            .sorted(Comparator.comparingDouble(Summary::rate).reversed().thenComparing(Summary::name))
+            .toList();
+    }
+}</pre>
+  <ul>
+    <li><code>groupingBy(Entry::name)</code>으로 이름별로 기록을 묶고(<code>Map&lt;String, List&lt;Entry&gt;&gt;</code>), <code>entrySet().stream()</code>으로 묶음을 다시 스트림으로 만들어 <code>Summary.of</code>로 요약합니다.</li>
+    <li><code>sorted(comparingDouble(Summary::rate).reversed().thenComparing(Summary::name))</code>은 "출석률이 높은 순, 같으면 이름순"입니다. 출석률이 같을 때의 순서를 정해 두지 않으면 실행마다 순서가 달라질 수 있습니다(1장의 <code>HashMap</code> 순서 불확실성).</li>
+    <li><code>count()</code>가 <code>long</code>을 돌려주어 <code>(int)</code>로 바꿨습니다. 회원 한 명의 기록 수는 <code>int</code> 범위를 넘을 수 없다고 판단한 것입니다.</li>
+  </ul>
+
+  <h3 id="cl-run"><span class="num">8-3</span>3단계: 실행해 보기</h3>
+  <p><code>main</code>은 얇게 둡니다. 인수로 파일 경로를 받고(없으면 <code>attendance.txt</code>), 읽고, 요약하고, 출력합니다. <code>IOException</code>은 가장 위층인 여기서 <b>한 번만</b> 잡아 사용자에게 알립니다.</p>
+<pre class="code" data-run="false"><span class="k">import</span> java.io.IOException;
+<span class="k">import</span> java.nio.file.Path;
+<span class="k">import</span> java.util.List;
+
+<span class="k">public</span> <span class="k">class</span> AttendanceApp {
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) {
+        Path file = Path.of(args.length &gt; <span class="num">0</span> ? args[<span class="num">0</span>] : <span class="s">"attendance.txt"</span>);
+        <span class="k">try</span> {
+            AttendanceReader.Result result = AttendanceReader.read(file);
+            System.out.println(<span class="s">"읽은 기록 "</span> + result.entries().size() + <span class="s">"건"</span>);
+            <span class="k">for</span> (String problem : result.problems()) {
+                System.out.println(<span class="s">"  건너뜀 - "</span> + problem);
+            }
+
+            List&lt;Summary&gt; summaries = Summary.summarize(result.entries());
+            System.out.println();
+            <span class="k">for</span> (Summary s : summaries) {
+                System.out.printf(<span class="s">"%s  출석 %d  지각 %d  결석 %d  출석률 %.1f%%%n"</span>,
+                    s.name(), s.present(), s.late(), s.absent(), s.rate() * <span class="num">100</span>);
+            }
+
+            List&lt;String&gt; warn = summaries.stream().filter(s -&gt; s.rate() &lt; <span class="num">0.6</span>).map(Summary::name).toList();
+            System.out.println();
+            System.out.println(warn.isEmpty() ? <span class="s">"연락할 사람 없음"</span> : <span class="s">"출석률 60% 미만: "</span> + warn);
+        } <span class="k">catch</span> (IOException e) {
+            System.out.println(<span class="s">"파일을 읽지 못했습니다: "</span> + e.getMessage());
+            System.exit(<span class="num">1</span>);
+        }
+    }
+}</pre>
+<pre class="code" data-run="false">javac *.java
+java AttendanceApp</pre>
+<pre class="output">읽은 기록 14건
+  건너뜀 - 16번째 줄 (2024-03-19,서연,출섯): 알 수 없는 상태 '출섯'
+  건너뜀 - 17번째 줄 (2024-03-19,도윤): 칸이 3개여야 합니다 (2개)
+  건너뜀 - 18번째 줄 (2024-3-19,도윤,출석): 날짜 형식이 아닙니다 '2024-3-19'
+
+민수  출석 3  지각 0  결석 0  출석률 100.0%
+지은  출석 2  지각 1  결석 0  출석률 83.3%
+하준  출석 2  지각 1  결석 0  출석률 83.3%
+도윤  출석 2  지각 0  결석 1  출석률 66.7%
+서연  출석 0  지각 0  결석 2  출석률 0.0%
+
+출석률 60% 미만: [서연]</pre>
+  <ul>
+    <li>틀린 줄 세 개가 줄 번호와 이유를 달고 "건너뜀"으로 보고되었고, 나머지 14건은 정상으로 집계되었습니다.</li>
+    <li>서연은 16번째 줄(출섯)이 건너뛰어져서 기록이 2건뿐입니다. 이 두 건이 모두 결석이므로 출석률은 0.0%입니다. <b>틀린 줄을 건너뛰는 것이 결과에 영향을 준다</b>는 점은 사용자가 알 수 있게 "건너뜀" 목록을 먼저 보여 주는 이유입니다.</li>
+    <li>지은과 하준은 출석률이 같아서(83.3%) 이름순(지은, 하준)으로 나왔습니다.</li>
+    <li><code>%.1f%%</code>은 소수 첫째 자리까지, <code>%%</code>는 글자 퍼센트입니다. <code>%n</code>은 줄바꿈입니다.</li>
+  </ul>
+  <p>없는 파일을 주면 예외 대신 읽기 쉬운 메시지가 나옵니다.</p>
+<pre class="code" data-run="false">java AttendanceApp nofile.txt</pre>
+<pre class="output">파일을 읽지 못했습니다: nofile.txt</pre>
+
+  <h3 id="cl-test"><span class="num">8-4</span>4단계: 테스트</h3>
+  <p>7장의 방식으로 핵심 조각을 하나씩 확인합니다. <b>화면 출력을 눈으로 보는 대신</b> 값을 비교하는 것이 테스트의 장점입니다. <code>AttendanceReader</code>를 시험할 때는 실제 데이터 파일 대신 <b>임시 파일</b>을 만들어 쓰고 끝나면 지웁니다.</p>
+<pre class="code" data-run="false"><span class="k">import</span> java.nio.file.Files;
+<span class="k">import</span> java.nio.file.Path;
+<span class="k">import</span> java.time.LocalDate;
+<span class="k">import</span> java.util.List;
+
+<span class="k">public</span> <span class="k">class</span> AttendanceTest {
+    <span class="k">static</span> <span class="k">int</span> passed = <span class="num">0</span>;
+    <span class="k">static</span> <span class="k">int</span> failed = <span class="num">0</span>;
+
+    <span class="k">static</span> <span class="k">void</span> <span class="p">check</span>(String name, <span class="k">boolean</span> ok) {
+        <span class="k">if</span> (ok) passed++; <span class="k">else</span> failed++;
+        System.out.println((ok ? <span class="s">"  통과  "</span> : <span class="s">"  실패  "</span>) + name);
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="p">main</span>(String[] args) <span class="k">throws</span> Exception {
+        <span class="c">// Status</span>
+        <span class="p">check</span>(<span class="s">"한글 이름"</span>, Status.parse(<span class="s">"지각"</span>) == Status.LATE);
+        check(<span class="s">"영어 이름(대소문자·공백 무시)"</span>, Status.parse(<span class="s">" absent "</span>) == Status.ABSENT);
+
+        <span class="c">// Entry</span>
+        Entry e = Entry.parse(<span class="s">"2024-03-05,민수,출석"</span>, <span class="num">1</span>);
+        check(<span class="s">"정상 줄"</span>, e.date().equals(LocalDate.of(<span class="num">2024</span>, <span class="num">3</span>, <span class="num">5</span>)) &amp;&amp; e.status() == Status.PRESENT);
+        <span class="k">try</span> {
+            Entry.parse(<span class="s">"2024-3-5,민수,출석"</span>, <span class="num">7</span>);
+            check(<span class="s">"날짜 형식 오류"</span>, <span class="k">false</span>);
+        } <span class="k">catch</span> (BadLineException ex) {
+            check(<span class="s">"날짜 오류는 7번째 줄로 보고"</span>, ex.lineNo() == <span class="num">7</span> &amp;&amp; ex.getCause() != <span class="k">null</span>);
+        }
+
+        <span class="c">// Summary</span>
+        List&lt;Entry&gt; entries = List.of(
+            <span class="k">new</span> Entry(LocalDate.of(<span class="num">2024</span>, <span class="num">3</span>, <span class="num">5</span>), <span class="s">"민수"</span>, Status.PRESENT),
+            <span class="k">new</span> Entry(LocalDate.of(<span class="num">2024</span>, <span class="num">3</span>, <span class="num">12</span>), <span class="s">"민수"</span>, Status.LATE),
+            <span class="k">new</span> Entry(LocalDate.of(<span class="num">2024</span>, <span class="num">3</span>, <span class="num">5</span>), <span class="s">"지은"</span>, Status.PRESENT));
+        List&lt;Summary&gt; result = Summary.summarize(entries);
+        check(<span class="s">"출석률 높은 순"</span>, result.get(<span class="num">0</span>).name().equals(<span class="s">"지은"</span>));
+        check(<span class="s">"민수 출석률 75%"</span>, result.get(<span class="num">1</span>).rate() == <span class="num">0.75</span>);
+
+        <span class="c">// AttendanceReader: 임시 파일을 만들었다가 지운다</span>
+        Path tmp = Files.createTempFile(<span class="s">"attendance"</span>, <span class="s">".txt"</span>);
+        <span class="k">try</span> {
+            Files.write(tmp, List.of(<span class="s">"# 주석"</span>, <span class="s">"2024-03-05,민수,출석"</span>, <span class="s">""</span>, <span class="s">"엉터리"</span>));
+            AttendanceReader.Result r = AttendanceReader.read(tmp);
+            check(<span class="s">"정상 1건, 문제 1건"</span>, r.entries().size() == <span class="num">1</span> &amp;&amp; r.problems().size() == <span class="num">1</span>);
+        } <span class="k">finally</span> {
+            Files.deleteIfExists(tmp);
+        }
+
+        System.out.println(passed + <span class="s">"개 통과, "</span> + failed + <span class="s">"개 실패"</span>);
+        <span class="k">if</span> (failed &gt; <span class="num">0</span>) {
+            System.exit(<span class="num">1</span>);
+        }
+    }
+}</pre>
+<pre class="code" data-run="false">javac *.java
+java AttendanceTest</pre>
+<pre class="output">  통과  한글 이름
+  통과  영어 이름(대소문자·공백 무시)
+  통과  정상 줄
+  통과  날짜 오류는 7번째 줄로 보고
+  통과  출석률 높은 순
+  통과  민수 출석률 75%
+  통과  정상 1건, 문제 1건
+7개 통과, 0개 실패</pre>
+  <ul>
+    <li><b>Status</b>: 한글/영어 이름, 대소문자와 공백.</li>
+    <li><b>Entry</b>: 정상 줄, 그리고 틀린 줄이 <b>정확한 줄 번호와 원인</b>(<code>getCause()</code>)을 담는지.</li>
+    <li><b>Summary</b>: 정렬 순서와 출석률 계산(민수: 출석 1 + 지각 1 → 0.75).</li>
+    <li><b>AttendanceReader</b>: 주석, 빈 줄, 틀린 줄이 섞인 파일에서 정상 1건과 문제 1건이 나오는지.</li>
+  </ul>
+  <div class="tip"><b>이 구조의 이점</b>출력 화면(<code>AttendanceApp</code>)이 얇고 집계 코드(<code>Summary</code>)가 따로 있어서, 테스트가 화면 없이 값만 확인합니다. 집계 규칙(지각을 0.5점으로 본다)을 바꿀 때도 <code>Status</code>의 숫자 하나만 고치고 테스트를 돌려 영향을 확인하면 됩니다.</div>
+
+  <h3 id="cl-challenge"><span class="num">8-5</span>도전 과제</h3>
+  <ol>
+    <li><b>날짜별 출석 인원</b>: 날짜마다 출석+지각 인원을 세어 보여 주세요. (<code>filter</code>로 결석을 빼고 <code>groupingBy(Entry::date, TreeMap::new, counting())</code>)</li>
+    <li><b>새 상태 추가</b>: <code>EXCUSED("공결", 1.0)</code>을 더하고 컴파일러가 어디를 고치라고 하는지 따라가 보세요. 출석률에 어떻게 넣을지 정책을 정해 테스트로 못박습니다.</li>
+    <li><b>같은 날 중복 기록</b>: 같은 날짜에 같은 이름이 두 줄이면 어떻게 할지 정하고(마지막 줄 우선, 또는 문제로 보고) 구현한 뒤 테스트를 추가하세요.</li>
+  </ol>
+
+  <h3 id="cl-next"><span class="num">8-6</span>다음에 볼 것</h3>
+  <ol>
+    <li><b>Gradle / Maven과 JUnit</b> — 파일이 많아지면 폴더 구조와 빌드 도구가 필요하고, 직접 만든 테스트 도구를 JUnit으로 바꿀 수 있습니다.</li>
+    <li><b>패키지와 접근 제어</b> — 클래스를 패키지로 묶고 <code>public</code>/<code>package-private</code>을 의도적으로 고르는 법.</li>
+    <li><b>동시성</b> — 스레드, <code>ExecutorService</code>. 이 과정에서 만든 불변 객체가 동시성에서 큰 도움이 됩니다.</li>
+    <li><b>Spring Boot</b> — 이 동아리 웹사이트 백엔드의 프레임워크. 인터페이스로 구현 바꿔 끼우기(3장), 예외를 위층에서 한 번 처리하기(4장), record로 요청/응답 표현하기(5장)를 그대로 씁니다.</li>
+    <li><b>코드 읽기</b> — 오픈 소스의 작은 프로젝트를 골라 이 과정의 눈으로 읽어 보세요. 인터페이스가 어디 있는지, 예외는 어디서 잡는지, 불변인지 찾아보면 됩니다.</li>
+  </ol>
+
+  <div class="quiz">
+    <h4>✅ 확인 문제</h4>
+    <details><summary>Q1. 출석 파일을 읽다가 형식이 틀린 줄을 만났을 때, 이 프로젝트는 어떻게 하나요?<br>① 그 줄만 건너뛰고 이유를 모아 두었다가 마지막에 알린다 ② 즉시 프로그램을 끝낸다 ③ 그 줄을 결석으로 간주해 센다</summary><span class="ans">정답: ① 그 줄만 건너뛰고 이유를 모아 두었다가 마지막에 알린다</span> — 한 줄의 오류로 전체를 포기하지 않고, 어느 줄이 왜 틀렸는지 알려 줍니다.</details>
+    <details><summary>Q2. 출석 2회, 지각 1회, 결석 0회인 회원의 출석률은 (출석 1점, 지각 0.5점, 결석 0점)?<br>① 83.3% ② 66.7% ③ 100%</summary><span class="ans">정답: ① 83.3%</span> — (2 × 1 + 1 × 0.5) / 3 = 0.833입니다.</details>
+    <details><summary>Q3. <code>Comparator.comparingDouble(Summary::rate).reversed().thenComparing(Summary::name)</code>의 뜻은?<br>① 이름순으로 먼저 정렬하고 출석률로 한 번 더 ② 출석률이 높은 순, 같으면 이름순 ③ 출석률이 낮은 순, 같으면 이름 거꾸로</summary><span class="ans">정답: ② 출석률이 높은 순, 같으면 이름순</span> — <code>reversed()</code>가 앞의 기준(출석률)만 뒤집고, <code>thenComparing</code>이 같을 때의 두 번째 기준을 정합니다.</details>
+  </div>
+
+  <label class="done-check"><input type="checkbox" data-done="clubapp"> 8장 완료!</label>
+
+  <footer>COM's Java 중급 스터디 · 광운대학교 중앙 컴퓨터 학술동아리 COM's</footer>
+</section>
+
+</div>
