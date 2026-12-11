@@ -31,13 +31,29 @@ const radius = (depth: number) => (depth <= 2 ? R0 + (depth - 1) * RSTEP : R0 + 
 const NODE_OFFSETS: Record<string, [radius: number, degrees: number]> = {
   c: [-95, 4],
   'c-intermediate': [-125, 0],
-  cpp: [-70, 0],
-  'web-intermediate': [-65, -1],
-  'python-advanced': [0, 2],
-  'track:ai': [50, -11],
-  prompt: [-30, -4],
-  'git-intermediate': [-80, -23],
-  'cs-basics': [15, -2],
+  cpp: [-75, 0],
+  'cpp-modern': [-87, 0],
+  'linux-systems': [100, 56],
+  'crypto-math': [0, 3],
+  network: [45, 4],
+  security: [-25, 0],
+  'web-hacking': [0, 7],
+  pwnable: [0, 10],
+  app: [0, -2],
+  sql: [-20, 0],
+  'sql-intermediate': [-170, 4],
+  'algo-math': [-73, -3],
+  'algo-advanced': [-30, -2],
+  'track:algorithm': [0, -5],
+  'track:ai': [60, -11],
+  prompt: [-30, -1],
+  git: [-90, -3],
+  'cs-basics': [15, 3],
+  'web-intermediate': [-35, -1],
+  'web-advanced': [-25, 2],
+  'python-advanced': [50, 2],
+  'java-intermediate': [-100, 10],
+  'git-intermediate': [-120, -7],
 }
 
 /** Radii of the faint guide rings behind the map: the track ring, then one per depth. */
@@ -165,7 +181,7 @@ function curve(a: string, b: string, cross: boolean) {
   const ny = B[0] - A[0]
   const len = Math.hypot(nx, ny) || 1
   for (const k of [1.6, 2, 0.8, 0.45]) candidates.push([M[0] * k, M[1] * k])
-  for (const off of [70, 140, 220, 320]) for (const sign of [1, -1]) candidates.push([M[0] + (sign * nx * off) / len, M[1] + (sign * ny * off) / len])
+  for (const off of [70, 140, 220, 320, 500, 700]) for (const sign of [1, -1]) candidates.push([M[0] + (sign * nx * off) / len, M[1] + (sign * ny * off) / len])
   let best: { pts: [number, number][]; hits: number } | null = null
   for (const C of candidates) {
     const pts = trim(quad(A, C, B), a, b)

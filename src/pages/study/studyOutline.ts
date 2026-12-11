@@ -1349,5 +1349,209 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
       "id": "proj",
       "title": "8. 프로젝트: 작업 실행기 jobkit"
     }
+  ],
+  "java-advanced": [
+    {
+      "id": "jvmmem",
+      "title": "1. JVM 메모리와 GC: 객체는 어디에 살고 언제 사라지나"
+    },
+    {
+      "id": "classload",
+      "title": "2. 클래스 로딩과 바이트코드: .class가 실행되기까지"
+    },
+    {
+      "id": "erasure",
+      "title": "3. 제네릭 깊이 보기: 타입 소거와 와일드카드"
+    },
+    {
+      "id": "reflect",
+      "title": "4. 리플렉션과 애노테이션: 실행 중에 자기 자신 읽기"
+    },
+    {
+      "id": "concur",
+      "title": "5. 동시성 도구: 풀, Future, 잠금, 원자 연산"
+    },
+    {
+      "id": "jmm",
+      "title": "6. 메모리 모델: 보이는 것과 보이지 않는 것"
+    },
+    {
+      "id": "bench",
+      "title": "7. 벤치마킹과 JIT: 빠르다고 말하기 전에"
+    },
+    {
+      "id": "project",
+      "title": "8. 작은 프로젝트: 행사 신청 접수기"
+    }
+  ],
+  "web-advanced": [
+    {
+      "id": "types",
+      "title": "1. 타입스크립트: 타입은 어디까지 지켜 줄까"
+    },
+    {
+      "id": "render",
+      "title": "2. 렌더링: 한 프레임이 만들어지는 길"
+    },
+    {
+      "id": "loop",
+      "title": "3. 이벤트 루프: 순서와 화면 그리기"
+    },
+    {
+      "id": "modules",
+      "title": "4. 모듈과 번들러: 파일을 하나로 묶는 일"
+    },
+    {
+      "id": "cache",
+      "title": "5. 캐시와 서비스 워커: 한 번 받은 것을 다시 받지 않기"
+    },
+    {
+      "id": "a11y",
+      "title": "6. 접근성 심화: 보조 기술이 보는 화면"
+    },
+    {
+      "id": "secure",
+      "title": "7. 보안 헤더: CORS, CSP, 쿠키 속성"
+    },
+    {
+      "id": "capstone",
+      "title": "8. 작은 프로젝트: 타입 검사부터 오프라인까지, 공지 보드"
+    }
+  ],
+  "sql-advanced": [
+    {
+      "id": "btree",
+      "title": "1. B-트리 속 들여다보기"
+    },
+    {
+      "id": "idxdesign",
+      "title": "2. 인덱스 설계: 부분·표현식·커버링"
+    },
+    {
+      "id": "txn",
+      "title": "3. 트랜잭션과 격리 수준"
+    },
+    {
+      "id": "locking",
+      "title": "4. 잠금, 기다림, 교착"
+    },
+    {
+      "id": "wal",
+      "title": "5. 저널, WAL, 내구성"
+    },
+    {
+      "id": "readmodel",
+      "title": "6. 정규화의 비용과 읽기 모델"
+    },
+    {
+      "id": "tuning",
+      "title": "7. 느린 쿼리를 고치는 순서"
+    },
+    {
+      "id": "project",
+      "title": "8. 프로젝트: 정원 초과 신청 막기와 관리자 화면 튜닝"
+    }
+  ],
+  "algo-advanced": [
+    {
+      "id": "rangeq",
+      "title": "1. 구간 질의 자료구조: 펜윅 트리와 세그먼트 트리"
+    },
+    {
+      "id": "advdp",
+      "title": "2. 고급 DP: 구간, 부분집합, 전이 최적화"
+    },
+    {
+      "id": "strings",
+      "title": "3. 문자열 알고리즘: KMP, Z, 해시, 트라이, 접미사 배열"
+    },
+    {
+      "id": "flow",
+      "title": "4. 네트워크 플로와 이분 매칭"
+    },
+    {
+      "id": "scc",
+      "title": "5. 강한 연결 요소와 2-SAT"
+    },
+    {
+      "id": "geom",
+      "title": "6. 기하: 외적, 선분 교차, 볼록 껍질"
+    },
+    {
+      "id": "numth",
+      "title": "7. 정수론 알고리즘: 체, 거듭제곱, 모듈러 역원"
+    },
+    {
+      "id": "proj",
+      "title": "8. 프로젝트: 대회 운영 도우미와 배율 실험"
+    }
+  ],
+  "cpp-modern": [
+    {
+      "id": "valcat",
+      "title": "1. 값 범주와 이동: 복사하지 않고 넘기는 법"
+    },
+    {
+      "id": "rule5",
+      "title": "2. 자원을 가진 클래스: 0/3/5의 법칙"
+    },
+    {
+      "id": "ownership",
+      "title": "3. 스마트 포인터와 소유권 설계"
+    },
+    {
+      "id": "templ",
+      "title": "4. 템플릿과 컴파일 시간 계산"
+    },
+    {
+      "id": "iter",
+      "title": "5. 반복자와 범위 스타일 알고리즘"
+    },
+    {
+      "id": "threads",
+      "title": "6. 스레드, 뮤텍스, atomic"
+    },
+    {
+      "id": "ub",
+      "title": "7. 정의되지 않은 동작과 새니타이저"
+    },
+    {
+      "id": "proj",
+      "title": "8. 프로젝트: 행사 접수기"
+    }
+  ],
+  "linux-systems": [
+    {
+      "id": "process",
+      "title": "1. 프로세스: fork, exec, wait"
+    },
+    {
+      "id": "fd",
+      "title": "2. 파일 디스크립터와 리다이렉션"
+    },
+    {
+      "id": "pipe",
+      "title": "3. 파이프로 프로세스 잇기"
+    },
+    {
+      "id": "signal",
+      "title": "4. 시그널"
+    },
+    {
+      "id": "thread",
+      "title": "5. 스레드와 경합"
+    },
+    {
+      "id": "mmap",
+      "title": "6. 메모리 매핑"
+    },
+    {
+      "id": "socket",
+      "title": "7. 루프백 소켓"
+    },
+    {
+      "id": "minishell",
+      "title": "8. 작은 프로젝트: 미니 셸과 접수 서버"
+    }
   ]
 }

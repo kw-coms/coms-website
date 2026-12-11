@@ -337,22 +337,30 @@ test('04 groups the tracks and draws only the roadmap order; there is no clock c
     const labels = [...section.querySelectorAll('.fs-tracks li > a > strong, .fs-tracks li > a > .fs-label, .fs-tracks li.fs-gl > .fs-label')]
       .filter((el) => getComputedStyle(el).display !== 'none')
       .map((el) => ({ text: el.textContent.trim(), box: el.getBoundingClientRect() }))
+    const dots = [...section.querySelectorAll('.fs-tracks .fs-star')]
+      .map((el) => ({ text: el.parentElement.querySelector('strong').textContent.trim(), box: el.getBoundingClientRect() }))
+    const intersects = (a, b) => Math.min(a.right, b.right) > Math.max(a.left, b.left)
+      && Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top)
     const overlaps = []
     for (let i = 0; i < labels.length; i++) {
       for (let j = i + 1; j < labels.length; j++) {
         const a = labels[i]
         const b = labels[j]
-        if (Math.min(a.box.right, b.box.right) > Math.max(a.box.left, b.box.left)
-          && Math.min(a.box.bottom, b.box.bottom) > Math.max(a.box.top, b.box.top)) {
+        if (intersects(a.box, b.box)) {
           overlaps.push(`${a.text} / ${b.text}`)
         }
       }
     }
-    return { count: labels.length, overlaps }
+    const dotOverlaps = dots.flatMap((dot) => labels
+      .filter((label) => intersects(dot.box, label.box))
+      .map((label) => `${dot.text} dot / ${label.text}`))
+    return { count: labels.length, dotCount: dots.length, overlaps, dotOverlaps }
   })
   // Course names, chapter counts and track names: a selector that finds nothing must not pass silently.
   expect(labelOverlaps.count).toBeGreaterThanOrEqual(STUDIES.length * 2)
+  expect(labelOverlaps.dotCount).toBe(STUDIES.length)
   expect(labelOverlaps.overlaps).toEqual([])
+  expect(labelOverlaps.dotOverlaps).toEqual([])
   await expect(page.locator('.fs-clock')).toHaveCount(0)
   await expect(page.locator('.fs-readout')).not.toContainText('오늘')
 })

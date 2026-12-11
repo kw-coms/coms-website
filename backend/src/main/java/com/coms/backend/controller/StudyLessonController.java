@@ -23,7 +23,8 @@ public class StudyLessonController {
             "cs-basics", "linux-basics",
             "web-intermediate", "c-intermediate", "python-intermediate", "sql-intermediate", "crypto",
             "java-intermediate", "git-intermediate", "app-intermediate", "network", "secure-coding", "android",
-            "cpp", "crypto-math", "algo-basics", "algo-intermediate", "algo-math", "python-advanced");
+            "cpp", "crypto-math", "algo-basics", "algo-intermediate", "algo-math", "python-advanced",
+            "java-advanced", "web-advanced", "sql-advanced", "algo-advanced", "cpp-modern", "linux-systems");
 
     @PreAuthorize("hasRole('ASSOCIATE')")
     @GetMapping("/api/study-lessons/{id}")
