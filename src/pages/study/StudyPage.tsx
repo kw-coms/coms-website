@@ -196,7 +196,7 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
     let cleanup: (() => void) | undefined
     const root = layoutRef.current
     void import('./exercises/inline').then(({ initExerciseLinks }) => {
-      if (!disposed) cleanup = initExerciseLinks(root, id, navigate, 3)
+      if (!disposed) cleanup = initExerciseLinks(root, id, navigate)
     })
     return () => { disposed = true; cleanup?.() }
   }, [html, id, navigate])

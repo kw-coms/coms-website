@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openChapterOf } from './visualSupport.js'
 
 // "직접 해보기" against the REAL stack: the production frontend container, the real backend (login) and the
 // real study runner (C / Java / Python compiled and run in its sandbox). Nothing about /study/api/run is mocked.
@@ -46,6 +47,7 @@ const runBtn = (page, n) => page.locator(`#code-${n}`).getByRole('button', { nam
 async function openEditor(page, study, n) {
   await page.goto(`/study/${study}`)
   await expect(page.locator('.pg-stage').first()).toBeAttached()
+  await openChapterOf(page, page.locator(`#code-${n}`)) // one chapter is on screen at a time; the block's chapter is hidden until opened
   await page.locator(`#code-${n}`).getByRole('button', { name: /직접 해보기/ }).click()
   await expect(page.locator(`#code-${n} .cm-editor`)).toBeVisible()
 }

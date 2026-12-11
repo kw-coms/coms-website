@@ -288,18 +288,23 @@ export function initStudyPage(root: HTMLElement, onProgressChange: (chapter: str
   // Only the ones that actually overflow become a focusable, labelled region, so short ones add no tab stops.
   const scrollers = Array.from(root.querySelectorAll<HTMLElement>('.table-wrap, pre'))
   const scrollLabel = (el: HTMLElement) => (el.matches('.table-wrap') ? '표 (가로로 스크롤할 수 있습니다)' : el.matches('.output') ? '출력 예시 (가로로 스크롤할 수 있습니다)' : '코드 (가로로 스크롤할 수 있습니다)')
-  const markScrollers = () => scrollers.forEach((el) => {
-    const marked = el.hasAttribute('data-scroll-region')
-    if (el.scrollWidth > el.clientWidth + 1) {
-      if (marked || el.hasAttribute('tabindex')) return
-      el.setAttribute('data-scroll-region', '')
-      el.tabIndex = 0
-      el.setAttribute('role', 'region')
-      el.setAttribute('aria-label', scrollLabel(el))
-    } else if (marked) {
-      el.removeAttribute('data-scroll-region'); el.removeAttribute('tabindex'); el.removeAttribute('role'); el.removeAttribute('aria-label')
-    }
-  })
+  // Measure every block first, then change attributes: a read after a write forces a fresh layout of the whole lesson,
+  // which with a hundred overflowing code blocks on a narrow screen added up to seconds of blocked main thread.
+  const markScrollers = () => {
+    const overflowing = scrollers.map((el) => el.scrollWidth > el.clientWidth + 1)
+    scrollers.forEach((el, i) => {
+      const marked = el.hasAttribute('data-scroll-region')
+      if (overflowing[i]) {
+        if (marked || el.hasAttribute('tabindex')) return
+        el.setAttribute('data-scroll-region', '')
+        el.tabIndex = 0
+        el.setAttribute('role', 'region')
+        el.setAttribute('aria-label', scrollLabel(el))
+      } else if (marked) {
+        el.removeAttribute('data-scroll-region'); el.removeAttribute('tabindex'); el.removeAttribute('role'); el.removeAttribute('aria-label')
+      }
+    })
+  }
   markScrollers()
   const scrollWatch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(markScrollers)
   scrollWatch?.observe(root)

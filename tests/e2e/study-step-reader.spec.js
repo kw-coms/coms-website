@@ -234,12 +234,12 @@ test('inline 확인 문제 are answered at the end of the chapter and saved as p
   await expect(page.locator('.step-questions')).toHaveCount(0)
 })
 
-test('a chapter shows up to 3 related algorithm problems in its finish block', async ({ page }) => {
+test('a chapter shows up to 4 related algorithm problems in its finish block', async ({ page }) => {
   await member(page, 'c')
   await visit(page, '/study/c#loop')
   const cards = page.locator('section#loop .step-slot-problems .ex-inline-row')
   await expect(cards.first()).toBeVisible()
-  expect(await cards.count()).toBeLessThanOrEqual(3)
+  expect(await cards.count()).toBeLessThanOrEqual(4)
   await expect(page.locator('section#loop .step-slot-problems .ex-inline-more')).toBeVisible()
   await expect(cards.first()).toHaveAttribute('href', /\/study\/algorithms\/\d+/)
 })
