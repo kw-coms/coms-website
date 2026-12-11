@@ -86,6 +86,18 @@ adb install study-demo.apk
 adb shell pm list packages | grep com.example
 adb uninstall com.example.studydemo</pre>
     <p>실습 서버는 내 컴퓨터에서만 접근되게 띄웁니다. 에뮬레이터 안에서 호스트 PC의 <code>127.0.0.1</code>은 <code>10.0.2.2</code>라는 특별한 주소로 보입니다(에뮬레이터 안의 <code>127.0.0.1</code>은 에뮬레이터 자신). 앱 설정이 <code>http://10.0.2.2:8000</code>을 가리키면 호스트의 로컬 서버와 통신합니다. 이 주소가 평문 HTTP이므로, 5장에서 개발용 예외 설정을 어떻게 안전하게 다루는지 배웁니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 540 200" width="540" role="img" aria-label="에뮬레이터 안의 앱이 주소 10.0.2.2의 8000 포트로 요청하면 호스트 PC의 로컬 서버 127.0.0.1:8000에 닿고, 앱 안에서 127.0.0.1은 에뮬레이터 자신을 가리킴">
+      <defs><marker id="app-hacking-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="24" width="200" height="150" rx="8" opacity="0.8"/><rect x="334" y="24" width="200" height="150" rx="8" opacity="0.8"/><rect x="22" y="84" width="168" height="56" rx="4"/><rect x="354" y="44" width="110" height="46" rx="4"/><line x1="352" y1="70" x2="192" y2="104" marker-end="url(#app-hacking-1)" stroke="var(--accent)"/></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="20" y="18">내 컴퓨터 (호스트)</text><text x="348" y="18">에뮬레이터</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="106" y="108">로컬 서버</text><text x="409" y="72">앱</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="106" y="128">127.0.0.1:8000</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="272" y="60">10.0.2.2:8000</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="434" y="124">앱 안의 127.0.0.1은</text><text x="434" y="144">에뮬레이터 자신</text></g>
+    </svg>
+    <figcaption>호스트의 로컬 서버는 에뮬레이터 안에서 10.0.2.2라는 특별한 주소로 보입니다.</figcaption>
+  </figure>
 
     <h3 id="scope-check"><span class="num">1-3</span>점검 전 체크: 파이썬으로 범위 확인하기</h3>
     <p>사람의 실수는 "무심코 실제 주소로 요청"에서 가장 많이 나옵니다. 아래 코드는 실습 범위(allowlist)를 코드로 적어 두고, 앱에서 발견한 주소가 범위 안인지 확인하는 간단한 점검기입니다. 범위 밖이면 요청을 보내지 않고 기록만 합니다.</p>
@@ -166,6 +178,17 @@ assets/config.json
 lib/arm64-v8a/libnative.so
 META-INF/CERT.SF
 META-INF/CERT.RSA</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 560 288" width="560" role="img" aria-label="unzip -Z1 study-demo.apk 결과의 열 개 항목과 역할: AndroidManifest.xml은 권한과 컴포넌트 선언, classes.dex와 classes2.dex는 컴파일된 코드, resources.arsc와 res는 리소스, network_security_config.xml은 네트워크 보안 설정, assets/config.json은 원본 파일, libnative.so는 네이티브 라이브러리, META-INF는 서명">
+      <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="6" width="552" height="274" rx="6"/><line x1="4" y1="32" x2="556" y2="32"/><line x1="300" y1="32" x2="300" y2="280" opacity="0.4"/></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="16" y="24">unzip -Z1 study-demo.apk</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="312" y="24">무엇이 들어 있나</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="16" y="54">AndroidManifest.xml</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="16" y="78">classes.dex</text><text x="16" y="102">classes2.dex</text><text x="16" y="126">resources.arsc</text><text x="16" y="150">res/layout/activity_main.xml</text><text x="16" y="174">res/xml/network_security_config.xml</text><text x="16" y="198">assets/config.json</text><text x="16" y="222">lib/arm64-v8a/libnative.so</text><text x="16" y="246">META-INF/CERT.SF</text><text x="16" y="270">META-INF/CERT.RSA</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="312" y="54">권한·컴포넌트 선언 (바이너리 XML)</text><text x="312" y="78">컴파일된 앱 코드</text><text x="312" y="102">메서드 수 제한으로 여러 개</text><text x="312" y="126">리소스 표</text><text x="312" y="150">res/ 리소스</text><text x="312" y="174">네트워크 보안 설정</text><text x="312" y="198">원본 파일 (서버 주소 등)</text><text x="312" y="222">네이티브 .so</text><text x="312" y="246">서명</text><text x="312" y="270">서명</text></g>
+    </svg>
+    <figcaption>APK는 확장자만 다른 ZIP이고, 점검은 Manifest에서 시작합니다.</figcaption>
+  </figure>
     <p>핵심 항목은 <code>AndroidManifest.xml</code>(권한·컴포넌트 선언, APK 안에서는 바이너리 XML), <code>classes*.dex</code>(컴파일된 코드, 메서드 수 제한으로 여러 개), <code>resources.arsc</code>와 <code>res/</code>(리소스와 네트워크 보안 설정), <code>assets/</code>(원본 파일, 서버 주소·개발용 설정이 있기도 함), <code>lib/</code>(네이티브 .so, CTF 상급 문제), <code>META-INF/</code>(서명, v2 이상은 별도 서명 블록)입니다. 기기에는 AAB에서 만든 split APK 여러 개가 설치될 수 있으니 <code>adb shell pm path 패키지명</code>이 여러 줄을 낼 수 있습니다.</p>
 
     <h3 id="apk-manifest"><span class="num">2-2</span>AndroidManifest.xml 읽는 법</h3>
@@ -250,6 +273,18 @@ EXPORT activity .AttendanceActivity | 필터 없음
 EXPORT activity .NoticeActivity | 필터 있음
 EXPORT receiver .SyncReceiver | 필터 없음
 EXPORT provider .ExportProvider | 필터 없음</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 560 304" width="560" role="img" aria-label="exported가 true인 컴포넌트는 같은 기기의 다른 앱이 호출할 수 있음. com.example.studydemo 앱에서 MainActivity는 런처라 정상이고, AttendanceActivity, NoticeActivity, SyncReceiver, ExportProvider가 점검 대상">
+      <defs><marker id="app-hacking-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="90" width="100" height="100" rx="4"/><rect x="150" y="10" width="406" height="284" rx="8" opacity="0.8" stroke-dasharray="5 4"/><rect x="290" y="38" width="250" height="38" rx="4" opacity="0.5"/><rect x="290" y="82" width="250" height="38" rx="4"/><rect x="290" y="126" width="250" height="38" rx="4"/><rect x="290" y="170" width="250" height="38" rx="4"/><rect x="290" y="214" width="250" height="38" rx="4"/><line x1="106" y1="140" x2="288" y2="101" marker-end="url(#app-hacking-3)" stroke="var(--accent)"/><line x1="106" y1="140" x2="288" y2="145" marker-end="url(#app-hacking-3)" stroke="var(--accent)"/><line x1="106" y1="140" x2="288" y2="189" marker-end="url(#app-hacking-3)" stroke="var(--accent)"/><line x1="106" y1="140" x2="288" y2="233" marker-end="url(#app-hacking-3)" stroke="var(--accent)"/></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="54" y="144">다른 앱</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="164" y="30">com.example.studydemo</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="164" y="282">android:exported="true"</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="302" y="54">MainActivity</text><text x="302" y="98">AttendanceActivity</text><text x="302" y="142">NoticeActivity</text><text x="302" y="186">SyncReceiver</text><text x="302" y="230">ExportProvider</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="302" y="70">런처 화면 (정상)</text><text x="302" y="114">인텐트 필터 없음</text><text x="302" y="158">딥링크 필터 있음</text><text x="302" y="202">인텐트 필터 없음</text><text x="302" y="246">인텐트 필터 없음</text></g>
+    </svg>
+    <figcaption>런처 화면을 뺀 네 개가 점검 대상입니다. exported="false"로 닫거나 signature 권한으로 보호합니다.</figcaption>
+  </figure>
     <p>런처 화면(<code>MainActivity</code>)은 앱 아이콘을 눌러 열려면 exported여야 하므로 정상입니다. 나머지 네 개가 점검 대상입니다. <code>NoticeActivity</code>는 딥링크 때문에 열려 있는 것이 정당하지만 입력 검증이 필요합니다(2-4). <code>AttendanceActivity</code>와 <code>SyncReceiver</code>는 인텐트 필터도 없는데 <code>true</code>로 열려 있어 "일단 true"로 둔 흔적입니다. <code>ExportProvider</code>는 데이터를 내보내는 컴포넌트라 가장 위험합니다.</p>
 <pre class="code" data-run="false"><span class="c">&lt;!-- 취약: 외부에서 직접 호출 가능, 권한 없음 --&gt;</span>
 &lt;activity android:name=<span class="s">".AttendanceActivity"</span> android:exported=<span class="s">"true"</span>/&gt;
@@ -310,6 +345,19 @@ weak=True  strict=False https://app.study.test.evil.test/notice/3
 weak=True  strict=False https://app.study.test@evil.test/notice/3
 weak=False strict=False http://app.study.test/notice/3
 weak=False strict=False file:///sdcard/x.html</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 560 230" width="560" role="img" aria-label="허용 주소가 app.study.test일 때 https 주소 app.study.test.evil.test는 호스트가 app.study.test.evil.test라는 다른 도메인이고, app.study.test@evil.test는 앞부분이 사용자 정보이고 실제 호스트는 evil.test임. 접두사 비교 weak는 둘 다 통과시키고 strict는 둘 다 거부함">
+      <g fill="none" stroke="currentColor" stroke-width="1.5"><line x1="78" y1="70" x2="265" y2="70" stroke="var(--accent)" stroke-width="3"/><line x1="78" y1="160" x2="184" y2="160" opacity="0.5" stroke-width="3"/><line x1="200" y1="160" x2="263" y2="160" stroke="var(--accent)" stroke-width="3"/></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="14" y="40">다른 도메인에 접두사를 붙인 경우</text></g>
+      <g fill="currentColor" stroke="none" font-size="14" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="14" y="62">https&#58;//app.study.test.evil.test/notice/3</text><text x="14" y="152">https&#58;//app.study.test@evil.test/notice/3</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="78" y="92">실제 호스트: app.study.test.evil.test (다른 도메인)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="14" y="130">@로 사용자 정보를 끼운 경우</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="78" y="182">사용자 정보</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="198" y="182">실제 호스트: evil.test</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="14" y="218">weak=True  strict=False   (두 주소 모두)</text></g>
+    </svg>
+    <figcaption>접두사 비교는 둘 다 통과시키고, 파싱한 호스트를 비교하는 strict는 둘 다 거부합니다.</figcaption>
+  </figure>
     <p>두 번째와 세 번째 줄을 보세요. 접두사 비교는 <code>app.study.test.evil.test</code>(다른 도메인)와 <code>@</code> 앞을 사용자 정보로 읽는 주소를 통과시킵니다. <b>파싱한 뒤 scheme과 host를 정확히 비교</b>해야 합니다. 웹뷰 사용 시에는 <code>setJavaScriptEnabled</code>, <code>setAllowFileAccess</code>를 필요한 경우에만 켜는 것도 같은 맥락입니다.</p>
 
     <h3 id="apk-mistakes"><span class="num">2-5</span>자주 하는 실수</h3>
@@ -340,6 +388,19 @@ weak=False strict=False file:///sdcard/x.html</pre>
 apktool d study-demo.apk -o out-apktool    <span class="c"> # smali + 디코딩된 리소스</span>
 jadx -d out-jadx study-demo.apk            <span class="c"> # Java 비슷한 소스</span>
 grep -rniE 'api[_-]?key|secret|passw|token|http://' out-jadx out-apktool/res</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 560 270" width="560" role="img" aria-label="study-demo.apk를 apktool은 smali와 디코딩된 리소스로, jadx는 Java 비슷한 소스로 풀고 grep으로 훑으며, 읽는 권장 순서는 Manifest, 문자열·리소스, 로그인·네트워크 코드, 저장소 코드">
+      <defs><marker id="app-hacking-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="50" width="100" height="50" rx="4"/><rect x="190" y="10" width="160" height="50" rx="4"/><rect x="190" y="90" width="160" height="50" rx="4"/><rect x="420" y="50" width="134" height="50" rx="4"/><rect x="4" y="180" width="128" height="44" rx="4"/><rect x="160" y="180" width="128" height="44" rx="4"/><rect x="316" y="180" width="128" height="44" rx="4"/><rect x="472" y="180" width="84" height="44" rx="4"/><line x1="104" y1="68" x2="188" y2="38" marker-end="url(#app-hacking-5)"/><line x1="104" y1="82" x2="188" y2="114" marker-end="url(#app-hacking-5)"/><line x1="350" y1="38" x2="418" y2="66" marker-end="url(#app-hacking-5)"/><line x1="350" y1="114" x2="418" y2="84" marker-end="url(#app-hacking-5)"/><line x1="132" y1="202" x2="158" y2="202" marker-end="url(#app-hacking-5)"/><line x1="288" y1="202" x2="314" y2="202" marker-end="url(#app-hacking-5)"/><line x1="444" y1="202" x2="470" y2="202" marker-end="url(#app-hacking-5)"/></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="54" y="80">APK</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="270" y="32">apktool d</text><text x="270" y="112">jadx -d</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="270" y="50">smali + 리소스</text><text x="270" y="130">Java 비슷한 소스</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="487" y="80">grep</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="68" y="207">Manifest</text><text x="224" y="192">문자열</text><text x="224" y="212">리소스</text><text x="380" y="192">로그인·네트워크</text><text x="380" y="212">코드</text><text x="514" y="207">저장소</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="280" y="168">권장 읽기 순서</text></g>
+    </svg>
+    <figcaption>도구는 파일을 읽기 좋게 풀어 줄 뿐이고, 알고 싶은 질문에서 출발해 해당 코드만 찾아 들어갑니다.</figcaption>
+  </figure>
     <p>권장 순서는 <b>Manifest → 문자열·리소스 → 로그인·네트워크 코드 → 저장소 코드</b>입니다. 한꺼번에 모든 클래스를 읽을 필요는 없습니다. "내가 알고 싶은 질문"(비밀이 들어 있나? 인증을 앱에서만 하나? 평문 통신인가?)에서 출발해 해당 코드만 찾아 들어갑니다.</p>
 
     <h3 id="static-java"><span class="num">3-2</span>디컴파일된 코드 읽기</h3>
@@ -397,6 +458,15 @@ grep -rniE 'api[_-]?key|secret|passw|token|http://' out-jadx out-apktool/res</pr
     return v1
 .end method</pre>
     <p>읽는 순서대로 번역하면 이렇습니다. <code>p0</code>(첫 인자)이 문자열 <code>"study-2026"</code>과 같은지 <code>equals</code>로 비교하고, 같지 않으면 <code>:wrong</code> 레이블로 점프해 <code>false</code>를 반환합니다. 즉 Java로는 <code>static boolean check(String s) { return s.equals("study-2026"); }</code>입니다. <b>비교하는 값이 그대로 문자열 상수로 박혀 있다는 점</b>이 핵심 단서입니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 560 290" width="560" role="img" aria-label="smali check 메서드를 한 줄씩 번역: 문자열 상수 study-2026을 v0에 넣고, 첫 인자 p0과 equals로 비교해 결과를 v1에 받고, 0이면 wrong 레이블로 가서 false를 반환하고 아니면 true를 반환함. Java로는 s.equals(study-2026)을 반환하는 함수">
+      <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="10" width="552" height="246" rx="6"/><line x1="340" y1="18" x2="340" y2="248" opacity="0.4"/><rect x="4" y="262" width="552" height="24" rx="4" stroke="var(--accent)"/></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="16" y="40">const-string v0, "study-2026"</text><text x="16" y="62">invoke-virtual {p0, v0}, ...equals(...)Z</text><text x="16" y="84">move-result v1</text><text x="16" y="106">if-eqz v1, :wrong</text><text x="16" y="128">const/4 v1, 0x1</text><text x="16" y="150">return v1</text><text x="16" y="172">:wrong</text><text x="16" y="194">const/4 v1, 0x0</text><text x="16" y="216">return v1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="352" y="40">v0 = 문자열 상수</text><text x="352" y="62">p0(첫 인자).equals(v0)</text><text x="352" y="84">비교 결과를 v1에 받음</text><text x="352" y="106">0(거짓)이면 :wrong으로</text><text x="352" y="128">v1 = true</text><text x="352" y="150">true 반환</text><text x="352" y="194">v1 = false</text><text x="352" y="216">false 반환</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="16" y="279">static boolean check(String s) { return s.equals("study-2026"); }</text></g>
+    </svg>
+    <figcaption>비교하는 값이 문자열 상수로 박혀 있다는 점이 핵심 단서입니다.</figcaption>
+  </figure>
     <div class="warn"><b>smali를 고쳐 다시 포장하는 실험은 내 앱에서만</b>분석 도구는 APK를 풀고 다시 만드는 것도 지원합니다. 다른 사람의 앱을 고쳐서 배포하거나 라이선스·결제를 우회하는 것은 저작권과 약관 위반입니다. 이 강의는 방어 관점에서 <b>"앱 안의 검사는 사용자가 바꿀 수 있다"</b>는 사실을 이해하는 것까지만 다룹니다. 중요한 검사(결제, 권한, 구독 상태)는 서버가 판단합니다.</div>
 
     <h3 id="static-strings"><span class="num">3-4</span>문자열과 비밀 스캔 자동화</h3>
@@ -475,6 +545,18 @@ https://api.lab.study.test/v1        -</pre>
       <tr><td>Keystore</td><td>키를 꺼낼 수 없게 보관</td><td>암호화 키</td></tr>
     </table></div>
     <div class="note"><b>내부 저장소를 읽을 수 있는 경우</b>① 내 앱 ② 루팅된 기기 ③ debuggable 앱의 <code>run-as</code> ④ 허용된 백업 ⑤ 분실 기기 덤프. "내부 저장소니까 안전하다"는 ②~⑤에 대비하지 못합니다.</div>
+  <figure class="figure">
+    <svg viewBox="0 0 560 290" width="560" role="img" aria-label="shared_prefs/auth.xml은 평문 XML 파일. 앱마다 UID가 달라 다른 앱은 읽지 못하지만, 내 앱, 루팅된 기기, debuggable 앱의 run-as, 허용된 백업, 분실 기기 덤프로는 읽을 수 있음">
+      <defs><marker id="app-hacking-7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="200" y="100" width="170" height="80" rx="6" stroke="var(--accent)"/><rect x="4" y="44" width="120" height="40" rx="4"/><rect x="4" y="196" width="120" height="40" rx="4"/><rect x="436" y="6" width="120" height="40" rx="4"/><rect x="436" y="62" width="120" height="40" rx="4"/><rect x="436" y="118" width="120" height="40" rx="4"/><rect x="436" y="174" width="120" height="40" rx="4"/><line x1="124" y1="64" x2="198" y2="126" marker-end="url(#app-hacking-7)"/><line x1="124" y1="216" x2="198" y2="160" marker-end="url(#app-hacking-7)" opacity="0.5" stroke-dasharray="5 4"/><line x1="434" y1="26" x2="372" y2="116" marker-end="url(#app-hacking-7)"/><line x1="434" y1="82" x2="372" y2="128" marker-end="url(#app-hacking-7)"/><line x1="434" y1="138" x2="372" y2="142" marker-end="url(#app-hacking-7)"/><line x1="434" y1="194" x2="372" y2="160" marker-end="url(#app-hacking-7)"/><line x1="154" y1="181" x2="168" y2="195" stroke-width="2"/><line x1="168" y1="181" x2="154" y2="195" stroke-width="2"/></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="285" y="128">shared_prefs/</text><text x="285" y="148">auth.xml</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="285" y="168">평문 XML</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="64" y="69">내 앱</text><text x="64" y="221">다른 앱</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="496" y="31">루팅된 기기</text><text x="496" y="80">debuggable 앱의</text><text x="496" y="96">run-as</text><text x="496" y="143">허용된 백업</text><text x="496" y="199">분실 기기 덤프</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="64" y="256">UID 격리로 막힘</text></g>
+    </svg>
+    <figcaption>"내부 저장소라 안전하다"는 격리가 통하지 않는 경로에는 대비가 되지 않습니다.</figcaption>
+  </figure>
 
     <h3 id="storage-prefs"><span class="num">4-2</span>SharedPreferences 점검</h3>
     <p><code>SharedPreferences</code>는 <code>shared_prefs/이름.xml</code>에 <b>평문 XML</b>로 저장됩니다. 아래는 연습용 앱이 남긴 합성 파일과, 그것을 읽어 위험한 항목을 표시하는 스크립트입니다(파일 내용은 모두 가짜입니다).</p>
@@ -540,6 +622,15 @@ db.close()
 <pre class="output">저장 직후, 파일 안에 토큰: True
 DELETE 후, 파일 안에 토큰: True
 VACUUM 후, 파일 안에 토큰: False</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 190" width="520" role="img" aria-label="예시 출력을 그린 터미널 창. 저장 직후 파일 안에 토큰이 True, DELETE 후에도 True, VACUUM 후에야 False">
+      <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="6" width="508" height="128" rx="6"/><line x1="6" y1="32" x2="514" y2="32"/><circle cx="22" cy="19" r="4"/><circle cx="38" cy="19" r="4"/><circle cx="54" cy="19" r="4"/></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.6"><text x="262" y="23">터미널 (그림)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="54">저장 직후, 파일 안에 토큰: True</text><text x="20" y="80"><tspan>DELETE 후, 파일 안에 토큰: </tspan><tspan fill="var(--accent-text)">True</tspan></text><text x="20" y="106">VACUUM 후, 파일 안에 토큰: False</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="262" y="160">DELETE는 행을 빈 공간으로 표시할 뿐 바이트를 덮어쓰지 않을 수 있다</text></g>
+    </svg>
+    <figcaption>예시 출력 (그림)</figcaption>
+  </figure>
     <p>이 실험은 <code>secure_delete</code>가 꺼진 파이썬 SQLite 기본 설정에서 한 것입니다. 안드로이드 기기의 SQLite 설정은 다를 수 있으므로 "삭제했으니 없다"고 가정하지 말고, <b>처음부터 민감한 값을 DB에 쓰지 않는 것</b>이 가장 안전합니다. 꼭 저장해야 한다면 열 단위 암호화나 SQLCipher 같은 DB 전체 암호화를 검토하고, 키는 Keystore로 보호합니다.</p>
 
     <h3 id="storage-files"><span class="num">4-4</span>파일과 경로 검증</h3>
@@ -595,6 +686,18 @@ val iv = cipher.iv   <span class="c">// 복호화 때 GCMParameterSpec(128, iv)�
       <tr><td>24~27</td><td>시스템 CA만</td><td>허용</td></tr>
       <tr><td>28 이상</td><td>시스템 CA만</td><td><b>차단</b></td></tr>
     </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 560 250" width="560" role="img" aria-label="서버가 보낸 인증서 체인 서버 인증서, 중간 CA, 루트 CA를 앱이 검증하며, 루트 CA가 앱이 신뢰하는 루트 목록인 trust anchor에 있는지, 이름이 맞는지, 기간이 유효한지 확인함. targetSdk 28 이상은 시스템 CA만 신뢰하고 평문 HTTP를 차단함">
+      <defs><marker id="app-hacking-9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="40" width="110" height="50" rx="4"/><rect x="150" y="40" width="110" height="50" rx="4"/><rect x="296" y="40" width="110" height="50" rx="4"/><rect x="442" y="30" width="114" height="70" rx="6" stroke="var(--accent)"/><line x1="114" y1="65" x2="148" y2="65" marker-end="url(#app-hacking-9)"/><line x1="260" y1="65" x2="294" y2="65" marker-end="url(#app-hacking-9)"/><line x1="406" y1="65" x2="440" y2="65" marker-end="url(#app-hacking-9)"/><rect x="4" y="150" width="552" height="84" rx="6"/></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="59" y="70">서버 인증서</text><text x="205" y="70">중간 CA</text><text x="351" y="70">루트 CA</text><text x="499" y="58">trust anchor</text><text x="499" y="78">신뢰하는 루트</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="280" y="26">서버가 보내는 체인</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="16" y="174">앱이 확인하는 세 가지</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="16" y="198">1. 체인이 신뢰하는 루트로 이어지는가</text><text x="16" y="218">2. 이름이 맞는가   3. 기간이 유효한가</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" opacity="0.85"><text x="544" y="198">targetSdk 28 이상:</text><text x="544" y="218">시스템 CA만, 평문 HTTP 차단</text></g>
+    </svg>
+    <figcaption>신뢰 루트 목록(trust anchor)을 누가 정하느냐가 앱 통신 보안의 출발점입니다.</figcaption>
+  </figure>
     <p>이 기본값을 <code>res/xml/network_security_config.xml</code>로 조정합니다. Manifest의 <code>&lt;application android:networkSecurityConfig="@xml/network_security_config"&gt;</code>로 연결합니다. 다음은 점검 대상이 되는 <b>취약한 설정</b>입니다.</p>
 <pre class="code" data-run="false">&lt;?xml version=<span class="s">"1.0"</span> encoding=<span class="s">"utf-8"</span>?&gt;
 &lt;network-security-config&gt;
@@ -685,6 +788,22 @@ PINS = {pin(spki_current), pin(spki_backup)}     <span class="c"># 앱에 넣는
 <pre class="output">현재 키   pin=K606Ikd7at57JYzWQGID18/sj6n+NZAlNLNEaCQgq4c=  통과=True
 백업 키   pin=2QV2mfZCKZw8LCtYAgiyo8aBXy6KIn7ObTtXsnE0Y2Q=  통과=True
 다른 서버  pin=5SC5fb95o4XYrTNRI3S3dGP6wa497nkKVo6L/OPFC1g=  통과=False</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 560 290" width="560" role="img" aria-label="핀은 SPKI의 SHA-256 해시를 Base64로 인코딩한 값. 앱에는 현재 키와 백업 키 두 핀을 넣고, 현재 키 pin K606Ikd7at57과 백업 키 pin 2QV2mfZCKZw8은 통과 True, 다른 서버 pin 5SC5fb95o4XY는 통과 False">
+      <defs><marker id="app-hacking-10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="30" width="120" height="46" rx="4"/><rect x="166" y="30" width="120" height="46" rx="4"/><rect x="328" y="30" width="106" height="46" rx="4"/><rect x="476" y="30" width="80" height="46" rx="4" stroke="var(--accent)"/><line x1="124" y1="53" x2="164" y2="53" marker-end="url(#app-hacking-10)"/><line x1="286" y1="53" x2="326" y2="53" marker-end="url(#app-hacking-10)"/><line x1="434" y1="53" x2="474" y2="53" marker-end="url(#app-hacking-10)"/><rect x="4" y="120" width="552" height="160" rx="6"/><line x1="4" y1="150" x2="556" y2="150"/><line x1="150" y1="120" x2="150" y2="280" opacity="0.4"/><line x1="420" y1="120" x2="420" y2="280" opacity="0.4"/></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="64" y="58">SPKI 바이트</text><text x="226" y="58">SHA-256</text><text x="381" y="58">Base64</text><text x="516" y="58">pin</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="280" y="20">핀 만들기</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="16" y="140">대상</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="162" y="140">pin</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="432" y="140">통과</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="16" y="178">현재 키</text><text x="16" y="218">백업 키</text><text x="16" y="258">다른 서버</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="162" y="178">K606Ikd7at57...</text><text x="162" y="218">2QV2mfZCKZw8...</text><text x="162" y="258">5SC5fb95o4XY...</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="432" y="178">True</text><text x="432" y="218">True</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="432" y="258">False</text></g>
+    </svg>
+    <figcaption>앱에는 현재 핀과 백업 핀을 함께 넣어, 키를 바꿔도 접속이 끊기지 않게 합니다.</figcaption>
+  </figure>
     <p>리프 인증서를 핀하면 가장 엄격하지만 키가 바뀔 때 앱 업데이트 전까지 접속이 끊기고, 중간 CA를 핀하면 갱신에 유연한 대신 CA 침해의 영향을 받습니다. 그래서 <b>백업 핀은 필수</b>이고 키 쌍을 미리 만들어 안전하게 보관합니다. 일반 서비스는 핀 없이 시스템 CA만으로 충분한 경우도 많아 위협 모델로 결정합니다.</p>
     <p>핀은 만능이 아닙니다. 핀은 <b>"서버에 붙는 구간"만</b> 지키며, 서버 인가가 틀렸거나 앱 코드가 침해된 경우는 막지 못합니다. 또한 앱이 사용자가 직접 설정한 프록시/CA로 <b>자신의 앱 트래픽을 검사</b>하는 개발 작업과 충돌하므로, 디버그 빌드에서만 <code>debug-overrides</code>로 내 테스트 CA를 신뢰하게 하는 방식으로 분리합니다.</p>
 
@@ -813,6 +932,20 @@ replayed = <span class="p">dict</span>(honest, nonce=<span class="s">"old-nonce"
 루팅 판정            -&gt; 제한: 판정 ROOTED
 위조(평문 플래그만)      -&gt; 거부: 서명 불일치
 nonce 재사용        -&gt; 거부: nonce 불일치(재사용 의심)</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 560 290" width="560" role="img" aria-label="서버가 nonce를 발급하고 증명기가 nonce와 판정에 서명해 앱이 서버로 전달하면 서버가 nonce와 서명을 검증함. 결과는 정상은 허용, 루팅 판정은 제한 판정 ROOTED, 평문 플래그만 위조한 경우 거부 서명 불일치, nonce 재사용은 거부 nonce 불일치">
+      <defs><marker id="app-hacking-11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="24" width="122" height="56" rx="4"/><rect x="147" y="24" width="122" height="56" rx="4"/><rect x="291" y="24" width="122" height="56" rx="4"/><rect x="435" y="24" width="122" height="56" rx="4"/><line x1="125" y1="52" x2="147" y2="52" marker-end="url(#app-hacking-11)"/><line x1="269" y1="52" x2="291" y2="52" marker-end="url(#app-hacking-11)"/><line x1="413" y1="52" x2="435" y2="52" marker-end="url(#app-hacking-11)"/><rect x="4" y="112" width="552" height="172" rx="6"/><line x1="4" y1="142" x2="556" y2="142"/><line x1="190" y1="112" x2="190" y2="284" opacity="0.4"/><rect x="4" y="220" width="552" height="26" rx="4" stroke="var(--accent)"/></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="64" y="48">서버</text><text x="208" y="48">증명기</text><text x="352" y="48">앱</text><text x="496" y="48">서버</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.8"><text x="64" y="68">nonce 발급</text><text x="208" y="68">nonce|verdict 서명</text><text x="352" y="68">판정을 서버로 전달</text><text x="496" y="68">nonce·서명 검증</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="280" y="16">서명된 판정만 신뢰하는 서버 검증 (모형)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="16" y="132">클라이언트가 보낸 것</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="202" y="132">서버의 결정</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="16" y="166">정상</text><text x="16" y="202">루팅 판정</text><text x="16" y="238">위조(평문 플래그만)</text><text x="16" y="274">nonce 재사용</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="202" y="166">허용</text><text x="202" y="202">제한: 판정 ROOTED</text><text x="202" y="238">거부: 서명 불일치</text><text x="202" y="274">거부: nonce 불일치(재사용 의심)</text></g>
+    </svg>
+    <figcaption>앱이 보낸 평문 플래그는 무시하고, 서명된 판정과 nonce만 믿습니다.</figcaption>
+  </figure>
     <p>우회 기법은 앱·OS 버전마다 바뀌고 방어와 우회가 계속 경쟁합니다. 이 강의는 우회 절차를 가르치지 않고, <b>우회되어도 서버가 막아 주는 구조</b>(서버 인가, 서명된 판정, 짧은 토큰 수명, 이상 행동 탐지)를 설계합니다.</p>
 
     <h3 id="dynamic-mistakes"><span class="num">6-5</span>자주 하는 실수</h3>
@@ -876,6 +1009,17 @@ classes, methods, cur = {}, {}, <span class="k">None</span>
 <pre class="output">java.lang.NullPointerException
     at com.example.studydemo.net.ApiClient.login(Unknown Source:7)
     at com.example.studydemo.auth.TokenStore.load(Unknown Source:6)</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 560 200" width="560" role="img" aria-label="난독화된 스택 트레이스의 a.b.a.a와 a.a.a.b를 mapping.txt로 되돌리면 com.example.studydemo.net.ApiClient.login과 com.example.studydemo.auth.TokenStore.load가 됨">
+      <defs><marker id="app-hacking-13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="26" width="552" height="58" rx="6" opacity="0.8"/><rect x="4" y="116" width="552" height="70" rx="6" stroke="var(--accent)"/><line x1="280" y1="84" x2="280" y2="114" marker-end="url(#app-hacking-13)"/></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.7"><text x="10" y="18">난독화된 크래시 로그</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="290" y="104">mapping.txt로 복원</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="16" y="50">at a.b.a.a(Unknown Source:7)</text><text x="16" y="72">at a.a.a.b(Unknown Source:6)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="16" y="142">at com.example.studydemo.net.ApiClient.login(Unknown Source:7)</text><text x="16" y="166">at com.example.studydemo.auth.TokenStore.load(Unknown Source:6)</text></g>
+    </svg>
+    <figcaption>mapping.txt가 이름을 되돌리는 열쇠라서 공개하거나 앱에 넣지 않습니다.</figcaption>
+  </figure>
     <div class="warn"><b>mapping.txt는 배포하지 않습니다</b>mapping.txt는 이름을 되돌리는 열쇠입니다. 앱 안에 넣거나 공개 저장소에 올리지 말고, 크래시 리포트 서비스(수집 서버)에만 업로드합니다. 릴리스마다 파일이 달라지므로 버전별로 보관합니다.</div>
 
     <h3 id="obfus-string"><span class="num">7-3</span>문자열 암호화와 복원</h3>
@@ -905,6 +1049,17 @@ K = <span class="p">bytes</span>.fromhex(enc.<span class="p">hex</span>())
 <pre class="output">앱에 들어가는 바이트: 19 15 17 09 77 3e 3f 37 35 77 31 3f 23 77 6a 6a 6a 6a
 복원한 문자열     : COMS-demo-key-0000
 후보 키 0x5a  -&gt; COMS-demo-key-0000</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 560 270" width="560" role="img" aria-label="문자열 COMS-demo-key-0000을 키 0x5A로 XOR하면 앱에 들어가는 바이트 19 15 17 09 77 3e 3f 37 35 77 31 3f 23 77 6a 6a 6a 6a가 되고, 같은 키로 다시 XOR하면 원문이 복원되며, 키를 몰라도 256가지만 시도하면 key가 나오는 키 0x5a를 찾음">
+      <defs><marker id="app-hacking-12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="26" width="200" height="40" rx="4"/><rect x="4" y="106" width="552" height="40" rx="4"/><rect x="4" y="186" width="200" height="40" rx="4"/><line x1="104" y1="66" x2="104" y2="104" marker-end="url(#app-hacking-12)"/><line x1="104" y1="146" x2="104" y2="184" marker-end="url(#app-hacking-12)"/></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="104" y="52">COMS-demo-key-0000</text><text x="280" y="132">19 15 17 09 77 3e 3f 37 35 77 31 3f 23 77 6a 6a 6a 6a</text><text x="104" y="212">COMS-demo-key-0000</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="116" y="90">XOR 0x5A</text><text x="116" y="170">같은 키 0x5A로 XOR</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="216" y="52">개발자: 문자열을 감춘다</text><text x="216" y="212">분석자: 코드에서 키·변환을 읽어 복원</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="280" y="254">키를 몰라도 256가지만 시도하면 "key"가 나오는 키 0x5a를 찾는다</text></g>
+    </svg>
+    <figcaption>복원 방법이 앱 안에 함께 들어 있으므로 문자열 암호화는 비밀을 지키지 못합니다.</figcaption>
+  </figure>
     <p>세 번째 단계처럼 한 글자 키는 모든 경우(256가지)를 시험해도 순식간입니다. 키를 길게 하거나 여러 단계를 겹쳐도 <b>복호화 코드와 키가 앱 안에 있다는 사실</b>은 같습니다. 분석자는 복호화 함수의 입력과 출력을 계측(6장)해서 값을 그대로 받아 볼 수도 있습니다.</p>
 
     <h3 id="obfus-limits"><span class="num">7-4</span>난독화의 한계와 올바른 설계</h3>
@@ -942,6 +1097,14 @@ K = <span class="p">bytes</span>.fromhex(enc.<span class="p">hex</span>())
   Assets.car, Base.lproj/        <span class="c"> # 리소스</span>
   Frameworks/NetKit.framework/   <span class="c"> # 포함된 프레임워크</span></pre>
     <p>대응 관계는 이렇습니다. <code>AndroidManifest.xml</code>은 <code>Info.plist</code>와 entitlements, <code>classes.dex</code>는 Mach-O 실행 파일(Swift/Objective-C가 네이티브로 컴파일됨), <code>META-INF/</code>는 <code>_CodeSignature/</code>와 <code>embedded.mobileprovision</code>, Android Keystore(키를 꺼낼 수 없게 보관, iOS의 Secure Enclave·Keychain 키 보관에 해당)와 iOS Keychain(토큰·비밀번호 같은 비밀 값 저장)은 역할이 완전히 같지는 않지만 비밀을 OS 보호 영역에 두는 대응 장치입니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 560 262" width="560" role="img" aria-label="안드로이드와 iOS의 대응 관계: AndroidManifest.xml은 Info.plist와 entitlements, classes.dex는 Mach-O 실행 파일, META-INF는 _CodeSignature, Android Keystore는 Keychain과 Secure Enclave, SharedPreferences는 UserDefaults">
+      <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="34" width="210" height="34" rx="4"/><rect x="346" y="34" width="210" height="34" rx="4"/><line x1="214" y1="51" x2="344" y2="51" opacity="0.6" stroke-dasharray="5 4"/><rect x="4" y="78" width="210" height="34" rx="4"/><rect x="346" y="78" width="210" height="34" rx="4"/><line x1="214" y1="95" x2="344" y2="95" opacity="0.6" stroke-dasharray="5 4"/><rect x="4" y="122" width="210" height="34" rx="4"/><rect x="346" y="122" width="210" height="34" rx="4"/><line x1="214" y1="139" x2="344" y2="139" opacity="0.6" stroke-dasharray="5 4"/><rect x="4" y="166" width="210" height="34" rx="4"/><rect x="346" y="166" width="210" height="34" rx="4"/><line x1="214" y1="183" x2="344" y2="183" opacity="0.6" stroke-dasharray="5 4"/><rect x="4" y="210" width="210" height="34" rx="4"/><rect x="346" y="210" width="210" height="34" rx="4"/><line x1="214" y1="227" x2="344" y2="227" opacity="0.6" stroke-dasharray="5 4"/></g>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="109" y="20">Android</text><text x="451" y="20">iOS</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="109" y="56">AndroidManifest.xml</text><text x="109" y="100">classes.dex</text><text x="109" y="144">META-INF/</text><text x="109" y="188">Android Keystore</text><text x="109" y="232">SharedPreferences</text><text x="451" y="56">Info.plist + entitlements</text><text x="451" y="100">Mach-O 실행 파일</text><text x="451" y="144">_CodeSignature/ 등</text><text x="451" y="188">Keychain · Secure Enclave</text><text x="451" y="232">UserDefaults</text></g>
+    </svg>
+    <figcaption>같은 질문의 답이 어디에 있는지 짚는 표입니다. Keystore와 Keychain은 역할이 완전히 같지는 않습니다.</figcaption>
+  </figure>
 
     <h3 id="ios-plist"><span class="num">8-2</span>Info.plist 읽기와 자동 점검</h3>
     <p><code>Info.plist</code>는 XML(또는 바이너리) 속성 목록입니다. 아래 합성 파일(점검에 필요한 키만 남겼고, <code>Info.plist</code>로 저장)의 핵심 키에서 URL 스킴, ATS(App Transport Security) 설정, 권한 설명, 백그라운드 모드를 읽습니다.</p>
@@ -1068,6 +1231,14 @@ MASVS-PRIVACY   0/1 .
 MASVS-STORAGE   0/1 .
 
 미충족 6건 -&gt; 수정 우선순위: 하드코딩 키, 평문 HTTP, 평문 토큰</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 250" width="520" role="img" aria-label="예시 출력을 그린 터미널 창. MASVS 영역별 충족 수: CODE 0/1, CRYPTO 0/1, NETWORK 1/2, PLATFORM 1/2, PRIVACY 0/1, STORAGE 0/1이고 미충족 6건, 수정 우선순위는 하드코딩 키, 평문 HTTP, 평문 토큰">
+      <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="6" width="508" height="208" rx="6"/><line x1="6" y1="32" x2="514" y2="32"/><circle cx="22" cy="19" r="4"/><circle cx="38" cy="19" r="4"/><circle cx="54" cy="19" r="4"/></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.6"><text x="262" y="23">터미널 (그림)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="52">MASVS-CODE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0/1&nbsp;.</text><text x="20" y="74">MASVS-CRYPTO&nbsp;&nbsp;&nbsp;&nbsp;0/1&nbsp;.</text><text x="20" y="96">MASVS-NETWORK&nbsp;&nbsp;&nbsp;1/2&nbsp;#.</text><text x="20" y="118">MASVS-PLATFORM&nbsp;&nbsp;1/2&nbsp;#.</text><text x="20" y="140">MASVS-PRIVACY&nbsp;&nbsp;&nbsp;0/1&nbsp;.</text><text x="20" y="162">MASVS-STORAGE&nbsp;&nbsp;&nbsp;0/1&nbsp;.</text><text x="20" y="206">미충족 6건 -&gt; 수정 우선순위: 하드코딩 키, 평문 HTTP, 평문 토큰</text></g>
+    </svg>
+    <figcaption>예시 출력 (그림)</figcaption>
+  </figure>
     <div class="warn"><b>체크리스트는 "통과 도장"이 아닙니다</b>모든 항목이 통과여도 서버 인가가 틀리면 앱은 안전하지 않습니다. 앱 점검 결과는 항상 <b>서버 쪽 점검(웹 API, 인가)과 함께</b> 읽습니다. 발견한 문제가 외부 앱이라면 1장의 제보 순서를 따릅니다.</div>
     <div class="quiz">
       <h4>✅ 확인 문제</h4>
