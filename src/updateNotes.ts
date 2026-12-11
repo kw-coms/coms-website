@@ -11,6 +11,7 @@ export const UPDATE_NOTES: readonly UpdateDay[] = [
   {
     date: '2026-12-12',
     notes: [
+      { id: '05', category: 'improvement', text: '자격증 스터디를 다시 만들었어요. 주제별 점수를 보고 약한 주제를 이어 풀거나 모의고사와 오답 노트로 필기를 연습할 수 있어요.' },
       { id: '04', category: 'improvement', text: '외부 일정이 신청 예정·신청 중·신청 마감으로 상태를 나눠 보여 주고, 기본으로 지금 참가할 수 있는 일정만 마감이 가까운 순서로 보여 줘요. 행사 날짜와 빠졌던 공고도 더 정확히 불러와요.' },
       { id: '02', category: 'feature', text: '사이트에 새로 생긴 기능과 달라진 점을 업데이트 소식에서 볼 수 있어요.' },
       { id: '01', category: 'fix', text: '새 버전 배포 뒤에 페이지를 열지 못하면 사이트가 자동으로 새 버전을 불러와요.' },
