@@ -33,6 +33,7 @@
   <url><loc>https://coms.kw.ac.kr/study/misc</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://coms.kw.ac.kr/opportunities</loc><changefreq>daily</changefreq><priority>0.7</priority></url>
   <url><loc>https://coms.kw.ac.kr/notices</loc><changefreq>daily</changefreq><priority>0.7</priority></url>
+  <url><loc>https://coms.kw.ac.kr/updates</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
   <url><loc>https://coms.kw.ac.kr/study/web</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://coms.kw.ac.kr/study/web-intermediate</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://coms.kw.ac.kr/study/arduino</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>

@@ -72,6 +72,11 @@ export const PUBLIC_PAGE_META: PublicPageMeta[] = [
     image: `${SITE_URL}/og-notices.jpg`,
     imageAlt: "KW COM's 공지사항",
   },
+  {
+    path: '/updates',
+    title: "업데이트 소식 | KW COM's",
+    description: "COM's 웹사이트의 새 기능과 개선 사항을 날짜별로 확인할 수 있어요.",
+  },
   ...STUDIES.map((study) => ({
     path: `/study/${study.id}`,
     title: `${study.title} | KW COM's`,

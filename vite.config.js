@@ -69,8 +69,8 @@ export const pwaOptions = {
   // additive layer over identical app logic, so smoke coverage is unaffected.
   disable: process.env.PWA_DISABLE === '1',
   // autoUpdate: a new deploy activates on the SW's next install check, no user
-  // prompt. Stale tabs that lose a lazy chunk to the swap recover via the
-  // vite:preloadError reload guard (src/pwaAutoUpdate.ts). Note: with
+  // prompt. Worker activation leaves open documents in place. Stale tabs
+  // recover when a chunk fails (src/pwaAutoUpdate.ts). Note: with
   // injectRegister:false the plugin does NOT force skipWaiting/clientsClaim,
   // so they are set explicitly in workbox below — all three must stay in sync.
   registerType: 'autoUpdate',
