@@ -327,7 +327,7 @@ log[<span class="num">1</span>][<span class="s">"action"</span>] = <span class="
       <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="266" y="14">h를 다음 항목의 prev로</text></g>
       <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle"><text x="266" y="160">1번의 action을 "해시 생략"으로 고침</text></g>
       <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="260" y="208" xml:space="preserve">검증: OK  →  변조 후: 1번 항목에서 끊김</text></g>
-      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="260" y="228">1번의 h가 달라져 2번의 prev와 맞지 않는다</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.75"><text x="260" y="228">1번 내용으로 다시 계산한 해시가 저장된 h와 다르다</text></g>
     </svg>
     <figcaption>중간 항목을 고치면 그 항목부터 해시가 어긋난다</figcaption>
   </figure>
@@ -1214,7 +1214,7 @@ change =2026-12-07 14:55:03
 modify =2020-01-01 00:00:00  change =2026-12-07 14:55:04</pre>
     <p>원본(<code>budget.pdf</code>)은 내가 M·A를 2026-03-14 10:20:31로 맞춰 두었는데, 그렇게 맞춘 작업을 한 순간이 <code>change</code>(ctime)에 그대로 남았습니다(이 출력을 만든 시각). 복사본도 <code>touch -t</code>로 수정 시각을 2020-01-01로 돌렸지만 <code>change</code>는 방금 시각입니다. <b>"수정 시각은 과거인데 ctime은 최근"</b>인 파일은 시각을 되돌렸을 가능성이 있다는 단서입니다. (macOS에서는 수정 시각을 생성 시각보다 과거로 바꾸면 birth 값도 따라 내려가는 동작이 관찰되어, 위 <code>birth</code>가 수정 시각과 같게 보입니다. 파일 시스템 구현에 따라 B는 더 쉽게 믿기 어려운 값입니다.)</p>
   <figure class="figure">
-    <svg viewBox="0 0 520 218" width="520" role="img" aria-label="touch로 수정 시각을 바꾼 budget_copy.pdf. cp 직후 modify는 2026-03-14 10:20:31이었는데 touch -t 202001010000 뒤 modify는 2020-01-01 00:00:00으로 내가 정한 값이 되고, change(ctime)는 운영체제가 기록한 2026-12-07 14:55:04가 됨">
+    <svg viewBox="0 0 520 218" width="520" role="img" aria-label="touch로 수정 시각을 바꾼 budget_copy.pdf. touch -t 202001010000 뒤 modify는 2020-01-01 00:00:00으로 내가 정한 값이 되고, change(ctime)는 운영체제가 기록한 2026-12-07 14:55:04가 됨">
       <g fill="none" stroke="currentColor" stroke-width="1.5">
         <rect x="10" y="14" width="500" height="50" rx="8" opacity="0.6"/>
         <path d="M260 64 L260 88" marker-end="url(#forensics-15)"/>
