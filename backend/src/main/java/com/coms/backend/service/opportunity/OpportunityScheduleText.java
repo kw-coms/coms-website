@@ -70,6 +70,11 @@ final class OpportunityScheduleText {
         return new Dates(start.value(), end.value());
     }
 
+    static String dateValue(String text, int referenceYear) {
+        ParsedDate parsed = parseDate(text, referenceYear);
+        return parsed == null ? null : parsed.value();
+    }
+
     static Dates applicationDates(List<String> lines, Integer referenceYear) {
         Dates partial = new Dates(null, null);
         for (ApplicationLine line : applicationLines(lines)) {

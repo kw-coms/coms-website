@@ -26,11 +26,13 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -46,6 +48,8 @@ public class OpportunityStore {
                     + "|(?<![0-9])(?:01[016789][0-9]{7,8}|(?:19|20)[0-9]{8})(?![0-9])|(?:이메일|연락처|담당자)\\s*[:：]");
     private static final Pattern DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}(?:T[0-9]{2}:[0-9]{2})?");
     private static final Pattern TITLE_SEPARATORS = Pattern.compile("[^\\p{L}\\p{N}]+");
+    private static final Pattern TITLE_SUFFIX = Pattern.compile("\\s*\\(([^)]*)\\)\\s*$");
+    private static final Pattern TITLE_YEAR = Pattern.compile("(?<![0-9])20[0-9]{2}(?![0-9])");
     private static final Set<String> OPTIONAL_AUTO_APPROVAL_SOURCES = Set.of(
             "icpc-korea", "kw-hackathon", "ssafy", "sw-maestro", "sesac", "naver-boostcamp", "wevity");
 
@@ -187,7 +191,8 @@ public class OpportunityStore {
             return true;
         }
         // A row an admin published by hand is never overwritten with raw source data; the change goes to review.
-        if (auto && !(row.published() != null && row.published().manual())) {
+        if (auto && !(row.published() != null && row.published().manual())
+                && !verifiedEventDatesFromV138(row.sourceKey(), row.id(), row.published())) {
             jdbc.sql("""
                     UPDATE external_opportunities SET source_fingerprint = :fingerprint, draft_json = :draft,
                         published_json = :draft, published_at = :publishedAt, collected_at = :now, status = 'PUBLISHED',
@@ -205,6 +210,24 @@ public class OpportunityStore {
                 """).param("fingerprint", notice.fingerprint()).param("draft", data)
                 .param("now", now).param("assisted", assisted).param("id", row.id()).update();
         return true;
+    }
+
+    // V138 verified these two event schedules against organizer pages. The migration predates date-provenance metadata.
+    static boolean verifiedEventDatesFromV138(String sourceKey, long id, Content published) {
+        if (!"dev-event".equals(sourceKey) || published == null) return false;
+        if (id == 96) {
+            return "모두콘 2026: Deeper in AI".equals(published.title())
+                    && "https://service.modulabs.co.kr/r/moducon-github".equals(published.sourceUrl())
+                    && "2026-12-12T10:00".equals(published.eventStart())
+                    && "2026-12-12T18:00".equals(published.eventEnd());
+        }
+        if (id == 99) {
+            return "2026 서울 야간경제 활성화 해커톤 (Dopamine Seoul 24)".equals(published.title())
+                    && "https://aifactory.space/ko/competitions/9320".equals(published.sourceUrl())
+                    && "2026-12-18".equals(published.eventStart())
+                    && "2026-12-19".equals(published.eventEnd());
+        }
+        return false;
     }
 
     private static boolean eligibleForAutoApproval(String source, Content content, boolean assisted, OffsetDateTime now) {
@@ -226,10 +249,18 @@ public class OpportunityStore {
 
     private List<PublicCopy> publishedCopies() {
         return jdbc.sql("""
-                SELECT id, source_key, published_json, published_at FROM external_opportunities WHERE published_at IS NOT NULL
+                SELECT id, source_key, published_json, published_at, source_fingerprint FROM external_opportunities WHERE published_at IS NOT NULL
                 ORDER BY published_at DESC, id DESC LIMIT 200
-                """).query((rs, n) -> PublicCopy.of(rs.getLong("id"), rs.getString("source_key"),
-                decode(rs.getString("published_json")), rs.getObject("published_at", OffsetDateTime.class))).list();
+                """).query((rs, n) -> {
+            Content content = decode(rs.getString("published_json"));
+            // Hand-corrected: a manual copy that no longer matches what the collector produced (empty date evidence).
+            boolean corrected = content.manual() && !sha256(encode(new Content(content.category(), content.title(),
+                    content.sourceName(), content.sourceUrl(), content.applicationStart(), content.applicationEnd(),
+                    content.eventStart(), content.eventEnd(), content.region(), content.mode(), false)) + "\n")
+                    .equals(rs.getString("source_fingerprint"));
+            return PublicCopy.of(rs.getLong("id"), rs.getString("source_key"), content,
+                    rs.getObject("published_at", OffsetDateTime.class), corrected);
+        }).list();
     }
 
     public List<Published> published() {
@@ -240,7 +271,9 @@ public class OpportunityStore {
             else group.add(copy);
         }
         return groups.stream().map(group -> {
-            var primary = group.stream().max(Comparator.comparing((PublicCopy copy) -> copy.content().manual())
+            var primary = group.stream().max(Comparator.comparing(PublicCopy::corrected)
+                    .thenComparingInt(PublicCopy::sourceAuthority)
+                    .thenComparing((PublicCopy copy) -> copy.content().manual())
                     .thenComparingInt(PublicCopy::dateDetail)).orElseThrow();
             var firstPublishedAt = group.stream().map(PublicCopy::publishedAt).min(Comparator.naturalOrder()).orElseThrow();
             return primary.published(group.stream().filter(copy -> copy.id() != primary.id())
@@ -249,23 +282,48 @@ public class OpportunityStore {
         }).sorted(Comparator.comparing(Published::publishedAt).thenComparingLong(Published::id).reversed()).toList();
     }
 
-    private record PublicCopy(long id, String sourceKey, Content content, String title,
-                              OffsetDateTime publishedAt) {
+    private record PublicCopy(long id, String sourceKey, Content content, String title, String titleYear,
+                              String titleQualifier,
+                              OffsetDateTime publishedAt, boolean corrected) {
+        // A manual copy counts as hand-corrected only when it no longer matches the collector's fingerprint
+        // (computed with empty date evidence, so AI-assisted rows also count as corrected).
         static PublicCopy of(long id, String sourceKey, Content content, OffsetDateTime publishedAt) {
-            String title = content.title().toLowerCase(Locale.ROOT).replace("(주)", "");
-            String compactTitle = TITLE_SEPARATORS.matcher(title).replaceAll("");
-            return new PublicCopy(id, sourceKey, content, compactTitle, publishedAt);
+            return of(id, sourceKey, content, publishedAt, false);
+        }
+
+        static PublicCopy of(long id, String sourceKey, Content content, OffsetDateTime publishedAt, boolean corrected) {
+            String originalTitle = content.title().toLowerCase(Locale.ROOT).replace("(주)", "");
+            var suffix = TITLE_SUFFIX.matcher(originalTitle);
+            String qualifier = suffix.find() ? TITLE_SEPARATORS.matcher(suffix.group(1)).replaceAll("") : null;
+            String title = suffix.replaceFirst("");
+            var year = TITLE_YEAR.matcher(title);
+            String titleYear = year.find() ? year.group() : null;
+            String compactTitle = TITLE_SEPARATORS.matcher(TITLE_YEAR.matcher(title).replaceAll("")).replaceAll("");
+            return new PublicCopy(id, sourceKey, content, compactTitle, titleYear, qualifier, publishedAt, corrected);
         }
 
         boolean sameEvent(PublicCopy other) {
             if (sourceKey.equals(other.sourceKey) || content.category() != other.content.category()
-                    || !title.equals(other.title)) return false;
+                    || !title.equals(other.title) || !Objects.equals(titleYear, other.titleYear)
+                    || titleQualifier != null && other.titleQualifier != null
+                            && !titleQualifier.equals(other.titleQualifier)) return false;
             Content a = content;
             Content b = other.content;
+            boolean closeDeadlines = sameDay(a.applicationStart(), b.applicationStart())
+                    && withinDays(a.applicationEnd(), b.applicationEnd(), 3);
             return (a.sourceUrl().equals(b.sourceUrl()) || (title.length() >= 8
-                        && (sameDay(a.applicationEnd(), b.applicationEnd()) || sameDay(a.eventStart(), b.eventStart()))))
-                    && compatible(a.applicationStart(), b.applicationStart()) && compatible(a.applicationEnd(), b.applicationEnd())
+                        && (sameDay(a.applicationEnd(), b.applicationEnd()) || sameDay(a.eventStart(), b.eventStart())
+                            || closeDeadlines)))
+                    && compatible(a.applicationStart(), b.applicationStart())
+                    && (compatible(a.applicationEnd(), b.applicationEnd()) || closeDeadlines)
                     && compatible(a.eventStart(), b.eventStart()) && compatible(a.eventEnd(), b.eventEnd());
+        }
+
+        int sourceAuthority() {
+            String host = URI.create(content.sourceUrl()).getHost();
+            if (sourceKey.equals("wevity") || "wevity.com".equals(host) || "www.wevity.com".equals(host)) return 0;
+            if (sourceKey.equals("dev-event")) return 1;
+            return 2;
         }
 
         int dateDetail() {
@@ -284,6 +342,12 @@ public class OpportunityStore {
 
     private static boolean sameDay(String a, String b) {
         return a != null && b != null && a.regionMatches(0, b, 0, 10);
+    }
+
+    private static boolean withinDays(String a, String b, int days) {
+        return a != null && b != null
+                && Math.abs(ChronoUnit.DAYS.between(LocalDate.parse(a.substring(0, 10)),
+                    LocalDate.parse(b.substring(0, 10)))) <= days;
     }
 
     private static boolean compatible(String a, String b) {

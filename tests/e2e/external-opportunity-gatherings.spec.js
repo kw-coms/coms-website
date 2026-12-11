@@ -3,7 +3,77 @@ import { asMember, mockAdminApis, mockOptionalApis } from './visualSupport.js'
 
 test.use({ serviceWorkers: 'block' })
 
+for (const width of [1440, 390]) {
+  test(`application status controls the default list, filters, links and badges at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.clock.install({ time: new Date('2026-12-12T03:00:00Z') })
+    await mockOptionalApis(page)
+    const base = { category: 'CONTEST', sourceName: '공식 기관', sourceUrl: 'https://example.com/event',
+      applicationStart: null, applicationEnd: null, eventStart: null, eventEnd: null }
+    const notice = (id, title, dates) => ({ ...base, id, title, ...dates })
+    await page.route('**/api/opportunities', route => route.fulfill({ json: [
+      notice(1, '신청 중인 대회', { applicationEnd: '2026-12-15', eventStart: '2026-12-28' }),
+      notice(2, '신청 예정 대회', { applicationStart: '2026-12-20', eventStart: '2026-12-28' }),
+      notice(3, '기간 미정 대회', { eventStart: '2026-12-28' }),
+      notice(4, '신청 마감 대회', { applicationEnd: '2026-12-10', eventStart: '2026-12-28' }),
+      notice(5, '진행 중인 대회', { eventStart: '2026-12-10', eventEnd: '2026-12-28' }),
+      notice(6, '종료된 대회', { eventStart: '2026-12-01', eventEnd: '2026-12-11' }),
+      notice(7, '진행 중에도 신청 가능 대회', { applicationEnd: '2026-12-20', eventStart: '2026-12-10', eventEnd: '2026-12-28' }),
+    ] }))
+
+    await page.goto('/opportunities')
+    const headings = page.locator('main ul > li > h3')
+    await expect(headings).toHaveText(['신청 중인 대회', '진행 중에도 신청 가능 대회', '신청 예정 대회', '기간 미정 대회'])
+    await expect(page.locator('#opportunity-1').getByLabel('일정 상태')).toHaveText('신청 중 · D-3')
+    await expect(page.locator('#opportunity-2').getByLabel('일정 상태')).toHaveText('신청 예정 · 12/20 오픈')
+    if (process.env.OPP_SCREENSHOT_DIR) {
+      for (const mode of ['light', 'dark']) {
+        await page.evaluate(value => localStorage.setItem('kwcoms-theme-mode:v2', value), mode)
+        await page.reload()
+        await expect(headings).toHaveCount(4)
+        await page.screenshot({ path: `${process.env.OPP_SCREENSHOT_DIR}/opportunities-${width}-${mode}.png`, fullPage: true })
+      }
+    }
+    const status = page.getByRole('combobox', { name: '신청 상태' })
+    await expect(status.locator('option')).toHaveText([
+      '참가 가능', '전체', '신청 예정', '신청 중', '신청 마감 (행사 전)', '행사 진행 중', '종료', '신청 기간 미정',
+    ])
+    await status.selectOption('closed')
+    await expect(headings).toHaveText(['신청 마감 대회'])
+    await expect(page.locator('#opportunity-4').getByLabel('일정 상태')).toHaveText('신청 마감 · 행사 12/28')
+    await status.selectOption('running')
+    await expect(headings).toHaveText(['진행 중인 대회'])
+    await status.selectOption('all')
+    await expect(headings).toHaveCount(7)
+    await status.selectOption('')
+    const hiddenLine = page.getByText('신청이 끝났거나 이미 시작한 일정 2개는 숨겼어요')
+    await expect(hiddenLine).toBeVisible()
+    for (const target of await page.locator('#opportunity-1').locator('a, button').all()) {
+      expect((await target.boundingBox()).height).toBeGreaterThanOrEqual(44)
+    }
+    await page.getByRole('button', { name: '모두 보기' }).click()
+    await expect(status).toHaveValue('all')
+    await expect(headings).toHaveCount(7)
+    await expect(hiddenLine).toHaveCount(0)
+    await status.selectOption('')
+    await asMember(page)
+    await page.route('**/api/gatherings/opportunities', route => route.fulfill({ json: [] }))
+    await page.goto('/opportunities?recruiting=1#opportunity-4')
+    await expect(status).toHaveValue('closed')
+    await expect(page.locator('#opportunity-4')).toBeVisible()
+    await expect(page).toHaveURL(url => !url.searchParams.has('recruiting'))
+    await page.route('**/api/gatherings/opportunities', route => route.fulfill({ json: [{
+      id: 77, title: '신청 중 대회 모집', opportunityId: 1, participantCount: 1,
+    }] }))
+    await page.goto('/opportunities?recruiting=1#opportunity-1')
+    await expect(page.locator('#opportunity-1')).toBeInViewport()
+    await expect(page).toHaveURL(url => url.searchParams.get('recruiting') === '1')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
+}
+
 test('visitors can find separate public events on the same date from a filtered list', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-10T03:00:00Z') })
   await mockOptionalApis(page)
   const base = { category: 'CONTEST', sourceName: '예시 기관', sourceUrl: 'https://example.com/contest' }
   await page.route('**/api/opportunities', (route) => route.fulfill({ json: [
@@ -188,7 +258,7 @@ test.describe('ended external events are hidden by default', () => {
     await mockOptionalApis(page)
     await page.route('**/api/opportunities', (route) => route.fulfill({ json: items.slice(1) }))
     await page.goto('/opportunities')
-    await expect(page.getByText('지금 진행 중이거나 예정된 외부 일정이 없어요')).toBeVisible()
+    await expect(page.getByText('참가 가능한 외부 일정이 없어요.')).toBeVisible()
     await page.getByRole('button', { name: '종료된 일정 2개 보기' }).click()
     await expect(page.getByRole('heading', { name: '지난 세미나' })).toBeVisible()
     await page.unroute('**/api/opportunities')
@@ -205,7 +275,7 @@ test.describe('ended external events are hidden by default', () => {
     await expect(page.locator('#opportunity-2')).toBeVisible()
     await expect(page.getByRole('heading', { name: '지난 대회' })).toBeInViewport()
     // The user can still leave the ended filter: the hash is handled once and does not pull it back.
-    await page.getByLabel('진행 상태').selectOption('')
+    await page.getByLabel('신청 상태').selectOption('')
     await expect(page).not.toHaveURL(/phase=ended/)
     await expect(page.getByRole('heading', { name: '다가오는 대회' })).toBeVisible()
     await expect(page.getByRole('heading', { name: '지난 대회' })).toHaveCount(0)
@@ -216,7 +286,7 @@ test.describe('ended external events are hidden by default', () => {
     await page.route('**/api/opportunities', (route) => route.fulfill({ json: items.slice(1) }))
     await page.goto('/opportunities?q=대회')
     await expect(page.getByText('조건에 맞는 공개 일정이 없습니다.')).toBeVisible()
-    await expect(page.getByText('지금 진행 중이거나 예정된 외부 일정이 없어요')).toHaveCount(0)
+    await expect(page.getByText('참가 가능한 외부 일정이 없어요.')).toHaveCount(0)
     await expect(page.getByRole('button', { name: '종료된 일정 1개 보기' })).toBeVisible()
   })
 })

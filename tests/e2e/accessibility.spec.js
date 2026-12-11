@@ -95,8 +95,7 @@ for (const mode of ['light', 'dark']) {
       publishedAt: '2026-12-06T01:00:00Z', applicationEnd: '2099-11-30', eventStart: '2099-12-10',
     }] }))
     await page.goto('/opportunities?sort=newest')
-    await expect(page.getByText('행사 시작 전')).toBeVisible()
-    await expect(page.getByText('신청 마감 전')).toBeVisible()
+    await expect(page.getByLabel('일정 상태').getByText('신청 중', { exact: false })).toBeVisible()
     await page.getByText('추가 필터', { exact: true }).click()
     await expect(page.getByRole('combobox', { name: '지역' })).toBeVisible()
     await assertNoSeriousViolations(page, 'main')

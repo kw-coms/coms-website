@@ -124,6 +124,82 @@ class OpportunityWorkflowTest {
     }
 
     @Test
+    void organizerDatesWinWhenCrossPostsUseDifferentTitlesAndDeadlines() {
+        var kCtf = store.prepare(new OpportunityNotice("k-ctf", "lisa", "K-CTF",
+                "https://k-ctf.org/contests/6b07bcf0a744645a7de2d7ce", "SECURITY",
+                "LISAthon2026 : ADAPT(Attack & Defense Arena for Platform Threats)",
+                "2026-11-26T00:00", "2026-12-09T17:30", "2026-12-12T09:00", "2026-12-12T17:00", null), "").orElseThrow();
+        store.saveCollected(kCtf, kCtf.content());
+        var kCtfId = store.published().getFirst().id();
+        var community = store.prepare(new OpportunityNotice("dev-event", "lisa", "Dev-Event",
+                "https://schlisa.org/", "SECURITY",
+                "LISAthon-ADAPT 2026 (Attack & Defense Arena for Platform Threats)",
+                "2026-11-26", "2026-12-11T23:59", null, null, null), "").orElseThrow();
+        store.saveCollected(community, community.content());
+        var draft = store.candidates(Status.PENDING, 0).items().getFirst();
+        var devEvent = store.review(draft.id(), new Review(draft.version(), Action.PUBLISH,
+                community.content().title(), Category.SECURITY, community.content().applicationStart(),
+                community.content().applicationEnd(), null, null));
+
+        assertThat(store.published()).singleElement().satisfies(item -> {
+            assertThat(item.id()).isEqualTo(kCtfId);
+            assertThat(item.applicationEnd()).isEqualTo("2026-12-09T17:30");
+            assertThat(item.relatedSources()).singleElement().satisfies(source -> assertThat(source.id()).isEqualTo(devEvent.id()));
+        });
+    }
+
+    @Test
+    void adminPublishedCopyKeepsItsDatesOverAHigherAuthorityAutomaticCopy() {
+        String title = "예제 전국 코딩 챌린지 2027";
+        saveNotice("wevity", "manual-dates", title, "2027-03-01"); // the admin corrects this deadline to 03-02
+        var draft = store.candidates(Status.PENDING, 0).items().getFirst();
+        var manual = store.review(draft.id(), new Review(draft.version(), Action.PUBLISH, title, Category.CONTEST,
+                null, "2027-03-02", "2027-03-07", null));
+        var automatic = store.prepare(new OpportunityNotice("codeforces", "auto-dates", "Codeforces",
+                "https://example.com/events/auto-dates", "CONTEST", title, null, null, "2027-03-07T19:00", null, null), "")
+                .orElseThrow();
+        store.saveCollected(automatic, automatic.content());
+
+        assertThat(store.published()).singleElement().satisfies(item -> {
+            assertThat(item.id()).isEqualTo(manual.id());
+            assertThat(item.applicationEnd()).isEqualTo("2027-03-02");
+            assertThat(item.eventStart()).isEqualTo("2027-03-07");
+            assertThat(item.relatedSources()).singleElement().satisfies(source -> assertThat(source.name()).isEqualTo("Codeforces"));
+        });
+    }
+
+    @Test
+    void organizerLinkedCommunityPostWinsOverAggregatorWithoutMergingNextRound() {
+        var wevity = publishNotice("wevity", "idea", "AI·공공데이터·정보공개 대국민 혁신 아이디어 공모전", "2026-12-10");
+        var organizer = store.prepare(new OpportunityNotice("dev-event", "idea", "Dev-Event",
+                "https://bigtori.kalis.or.kr/contest/ai-idea-contest", "CONTEST",
+                "AI·공공데이터·정보공개 대국민 혁신 아이디어 공모전 (국토안전관리원)",
+                "2026-11-23", "2026-12-10T23:59", null, null, null), "").orElseThrow();
+        store.saveCollected(organizer, organizer.content());
+        var organizerRow = store.candidates(Status.PENDING, 0).items().getFirst();
+        store.review(organizerRow.id(), new Review(organizerRow.version(), Action.PUBLISH,
+                organizer.content().title(), Category.CONTEST, organizer.content().applicationStart(),
+                organizer.content().applicationEnd(), null, null));
+        publishNotice("dev-event", "next-idea", "AI·공공데이터·정보공개 대국민 혁신 아이디어 공모전 (국토안전관리원)",
+                "2027-12-10");
+
+        assertThat(store.published()).hasSize(2);
+        assertThat(store.published().get(1)).satisfies(item -> {
+            assertThat(item.id()).isEqualTo(organizerRow.id());
+            assertThat(item.applicationEnd()).isEqualTo("2026-12-10T23:59");
+            assertThat(item.relatedSources()).singleElement().satisfies(source -> assertThat(source.id()).isEqualTo(wevity.id()));
+        });
+    }
+
+    @Test
+    void differentParticipantTracksWithTheSameDeadlineStaySeparate() {
+        publishNotice("wevity", "high-school", "2027 AI 코딩 대회 (고등부)", "2027-12-10");
+        publishNotice("dev-event", "college", "2027 AI 코딩 대회 (대학부)", "2027-12-10");
+
+        assertThat(store.published()).hasSize(2);
+    }
+
+    @Test
     void editingPublishedNoticeKeepsItsFirstPublicationTime() {
         var first = publishNotice("wevity", "first-publication", "예제 코딩 대회", "2027-12-06");
         var firstPublication = OffsetDateTime.parse("2026-01-01T00:00:00Z");
@@ -409,6 +485,46 @@ class OpportunityWorkflowTest {
                 assertThat(p.title()).isEqualTo("관리자 수정 제목");
                 assertThat(p.category()).isEqualTo(Category.SECURITY);
                 assertThat(p.eventStart()).isEqualTo("2027-03-07T20:00");
+            });
+        }
+    }
+
+    @Test
+    void recollectionKeepsBothV138OrganizerVerifiedEventDatesPublic() throws Exception {
+        var verified = List.of(
+                new OpportunityNotice("dev-event", "moducon", "Dev-Event",
+                        "https://service.modulabs.co.kr/r/moducon-github", "CONFERENCE",
+                        "모두콘 2026: Deeper in AI", null, "2026-12-07T12:00",
+                        "2026-12-12T10:00", "2026-12-12T18:00", null),
+                new OpportunityNotice("dev-event", "dopamine", "Dev-Event",
+                        "https://aifactory.space/ko/competitions/9320", "HACKATHON",
+                        "2026 서울 야간경제 활성화 해커톤 (Dopamine Seoul 24)", null, "2026-12-07T23:59",
+                        "2026-12-18", "2026-12-19", null));
+        long[] ids = {96, 99};
+        for (int index = 0; index < verified.size(); index++) {
+            var prepared = store.prepare(verified.get(index), "").orElseThrow();
+            String data = new ObjectMapper().writeValueAsString(prepared.content());
+            jdbc.sql("""
+                    INSERT INTO external_opportunities (id, source_key, external_id, source_fingerprint, draft_json,
+                        published_json, published_at, collected_at, status, ai_assisted)
+                    VALUES (:id, 'dev-event', :external, :fingerprint, :data,
+                        :data, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 'PUBLISHED', FALSE)
+                    """).param("id", ids[index]).param("external", verified.get(index).externalId())
+                    .param("fingerprint", prepared.fingerprint()).param("data", data).update();
+            assertThat(OpportunityStore.verifiedEventDatesFromV138("dev-event", ids[index], prepared.content())).isTrue();
+            assertThat(OpportunityStore.verifiedEventDatesFromV138("dev-event", ids[index] + 1, prepared.content())).isFalse();
+
+            var changed = store.prepare(new OpportunityNotice("dev-event", verified.get(index).externalId(), "Dev-Event",
+                    verified.get(index).sourceUrl(), verified.get(index).category(), verified.get(index).title(),
+                    null, verified.get(index).applicationEnd(), "2026-12-20", "2026-12-21", null), "").orElseThrow();
+            assertThat(store.saveCollected(changed, changed.content())).isTrue();
+            long id = ids[index];
+            var original = verified.get(index);
+            assertThat(store.candidates(Status.PENDING, 0).items()).filteredOn(candidate -> candidate.id() == id)
+                    .singleElement().satisfies(candidate -> assertThat(candidate.eventStart()).isEqualTo("2026-12-20"));
+            assertThat(store.published()).filteredOn(item -> item.id() == id).singleElement().satisfies(item -> {
+                assertThat(item.eventStart()).isEqualTo(original.eventStart());
+                assertThat(item.eventEnd()).isEqualTo(original.eventEnd());
             });
         }
     }

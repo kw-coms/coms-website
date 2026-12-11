@@ -185,8 +185,10 @@ class OpportunitySourcesTest {
             assertThat(item.category()).isEqualTo("HACKATHON");
             assertThat(item.sourceName()).isEqualTo("Devpost");
             assertThat(item.sourceUrl()).isEqualTo("https://synthetic-jam.devpost.com/");
-            assertThat(item.applicationStart()).isEqualTo("2026-10-30");
+            assertThat(item.applicationStart()).isNull();
             assertThat(item.applicationEnd()).isEqualTo("2026-12-04");
+            assertThat(item.eventStart()).isEqualTo("2026-10-30");
+            assertThat(item.eventEnd()).isEqualTo("2026-12-04");
         });
         assertThat(items.get(1).sourceUrl()).isEqualTo("https://same.devpost.com/");
         assertThat(OpportunitySources.devpostPeriod("Foo 30 - Dec 04, 2026")).isNull();
@@ -196,6 +198,46 @@ class OpportunitySourcesTest {
                 .isEqualTo(new OpportunityScheduleText.Dates("2026-12-20", "2027-01-05"));
         assertThat(OpportunitySources.devpostPeriod("Feb 30 - Mar 02, 2027")).isNull();
         assertThat(OpportunitySources.devpostPeriod("Ongoing")).isNull();
+        String page = "{\"meta\":{\"total_count\":58,\"per_page\":9},\"hackathons\":[]}";
+        assertThat(OpportunitySources.hasMoreDevpostPages(page, 6)).isTrue();
+        assertThat(OpportunitySources.hasMoreDevpostPages(page, 7)).isFalse();
+    }
+
+    @Test
+    void devpostStopsRequestingDetailsAfterTheFirstRefusal() {
+        var items = java.util.stream.IntStream.range(0, 3).mapToObj(i -> new OpportunityNotice("devpost", "id" + i, "Devpost",
+                "https://jam" + i + ".devpost.com/", "HACKATHON", "Jam " + i, null, "2099-01-0" + (i + 1), null, null,
+                null, null, null)).toList();
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        var current = OpportunitySources.devpostCurrent(items, url -> {
+            calls.incrementAndGet();
+            throw new IllegalStateException("HTTP 403 from jam0.devpost.com");
+        }, Instant.parse("2026-12-12T00:00:00Z"), java.time.LocalDate.parse("2026-12-12"));
+
+        assertThat(calls.get()).isEqualTo(1);
+        assertThat(current).extracting(OpportunityNotice::applicationEnd)
+                .containsExactly("2099-01-01", "2099-01-02", "2099-01-03");
+    }
+
+    @Test
+    void devpostUsesTheOrganizerDeadlineAcrossTheSeoulDateBoundary() {
+        var item = new OpportunityNotice("devpost", "31572", "Devpost", "https://codegeist2026.devpost.com/",
+                "HACKATHON", "Codegeist 2026", null, "2026-12-22", "2026-10-27", "2026-12-22",
+                null, null, null);
+        var page = Jsoup.parse("""
+                <script type="application/ld+json">
+                {"@type":["Event","Hackathon"],"startDate":"2026-10-27T12:15:00.000-04:00",
+                 "endDate":"2026-12-22T15:00:00.000-05:00","eventAttendanceMode":"https://schema.org/OnlineEventAttendanceMode"}
+                </script>
+                """);
+        assertThat(OpportunitySources.devpostDetails(item, page, Instant.parse("2026-12-21T00:00:00Z")))
+                .satisfies(details -> {
+                    assertThat(details.applicationStart()).isNull();
+                    assertThat(details.applicationEnd()).isEqualTo("2026-12-23T05:00");
+                    assertThat(details.eventStart()).isEqualTo("2026-10-28T01:15");
+                    assertThat(details.eventEnd()).isEqualTo("2026-12-23T05:00");
+                });
+        assertThat(OpportunitySources.devpostDetails(item, page, Instant.parse("2026-12-22T20:01:00Z"))).isNull();
     }
 
     @Test
@@ -433,5 +475,98 @@ class OpportunitySourcesTest {
         String readme = "## `26년 11월`\n- __[x](https://example.com/a)__\n" + "\n".repeat(50_000)
                 + "  - 분류: `세미나`\n  - 일시: 11. 28(토)\n";
         assertThat(OpportunitySources.parseDevEvent(readme, LocalDate.of(2026, 11, 26))).isEmpty();
+    }
+
+    @Test
+    void devEventSeparatesOrganizerRegistrationAndEventDates() {
+        String readme = """
+                ## `26년 12월`
+                - __[AI로 혼자 게임 만들어 성공하기](https://event-us.kr/datanet/event/141619)__
+                  - 분류: `오프라인`, `세미나`
+                  - 접수: 12. 02(수) 20:00 ~ 12. 15(화) 16:00
+                - __[잇츠맨 웨비나](https://onoffmix.com/event/354073)__
+                  - 분류: `온라인`, `세미나`
+                  - 접수: 11. 26(목) ~ 12. 15(화) 14:00
+                - __[DEVFEST INCHEON 2026](https://ticketa.co/event/8dedugs6)__
+                  - 분류: `오프라인`, `세미나`
+                  - 접수: 10. 09(금) 09:00 ~ 12. 12(토) 02:10
+                ## `27년 03월`
+                - __[Seoul Physical AI & Robotics Conference 2027](https://event-us.kr/hacklabrobotics/event/141768)__
+                  - 분류: `오프라인`, `세미나`
+                  - 접수: 12. 04(금) 14:00 ~ 03. 25(목) 23:30
+                """;
+        // Short excerpts from the four linked organizer pages (2026-12-12).
+        var pages = java.util.Map.of(
+                "https://event-us.kr/datanet/event/141619", """
+                        <script type="application/ld+json">
+                        {"@type":"SocialEvent","startDate":"2026-12-15T19:00:00+09:00","endDate":"2026-12-15T22:00:00+09:00",
+                         "offers":{"validFrom":"2026-12-02T20:00:00+09:00"}}
+                        </script>
+                        <dl><dt><span>신청</span></dt><dd><span>12월 02일(수) 20:00 ~ 12월 15일(화) 16:00</span></dd></dl>
+                        """,
+                "https://onoffmix.com/event/354073", """
+                        <script type="application/ld+json">
+                        {"@type":"Event","startDate":"2026-12-15T14:00:00+09:00","endDate":"2026-12-15T15:00:00+09:00",
+                         "offers":{"validFrom":"2026-11-25T00:00:00+09:00"}}
+                        </script>
+                        <ul class="group_list"><li class="etc_group date">2026.12.15 (화) 14:00 까지 신청가능</li></ul>
+                        """,
+                "https://ticketa.co/event/8dedugs6", """
+                        <script type="application/ld+json">
+                        {"@type":"Event","startDate":"2026-12-12T13:00:00+09:00","endDate":"2026-12-12T18:50:00+09:00"}
+                        </script>
+                        <div data-sentry-component="SalePhaseRow"><p>판매기간<!-- -->:<!-- --> 11.01 02:10 - 12.12 16:00</p></div>
+                        <div data-sentry-component="SalePhaseRow"><p>신청기간: 10.28 23:20 - 12.12 10:00</p></div>
+                        """,
+                "https://event-us.kr/hacklabrobotics/event/141768", """
+                        <script type="application/ld+json">
+                        {"@type":"SocialEvent","startDate":"2027-04-16T09:00:00+09:00","endDate":"2027-04-16T18:00:00+09:00",
+                         "offers":{"validFrom":"2026-12-04T14:00:00+09:00"}}
+                        </script>
+                        <dl><dt><span>신청</span></dt><dd><span>12월 04일(금) 14:00 ~ 04월 15일(목) 23:30</span></dd></dl>
+                        """);
+        var items = OpportunitySources.devEventNotices(readme, Instant.parse("2026-12-11T17:30:00Z"),
+                url -> Jsoup.parse(pages.get(url)));
+        assertThat(items).extracting(OpportunityNotice::applicationStart)
+                .containsExactly("2026-12-02T20:00", "2026-11-25T00:00", "2026-11-01T02:10", "2026-12-04T14:00");
+        assertThat(items).extracting(OpportunityNotice::applicationEnd)
+                .containsExactly("2026-12-15T16:00", "2026-12-15T14:00", "2026-12-12T16:00", "2027-04-15T23:30");
+        assertThat(items).extracting(OpportunityNotice::eventStart)
+                .containsExactly("2026-12-15T19:00", "2026-12-15T14:00", "2026-12-12T13:00", "2027-04-16T09:00");
+        assertThat(items).extracting(OpportunityNotice::eventEnd)
+                .containsExactly("2026-12-15T22:00", "2026-12-15T15:00", "2026-12-12T18:50", "2027-04-16T18:00");
+    }
+
+    @Test
+    void devEventReadsTrainingAndSeparateEventPeriodsAcrossTheNewYear() {
+        String readme = """
+                ## `26년 12월`
+                - __[2027 KRAFTON AI FELLOWSHIP PROGRAM](https://example.com/fellowship)__
+                  - 분류: `교육`, `AI`
+                  - 접수 기간: 12. 02(수) 10:00 ~ 12. 27(일) 11:59
+                  - 기간: 01. 11(월) ~ 03. 12(금)
+                """;
+        assertThat(OpportunitySources.parseDevEvent(readme, LocalDate.of(2026, 12, 12))).singleElement().satisfies(item -> {
+            assertThat(item.category()).isEqualTo("TRAINING");
+            assertThat(item.applicationEnd()).isEqualTo("2026-12-27T11:59");
+            assertThat(item.eventStart()).isEqualTo("2027-01-11");
+            assertThat(item.eventEnd()).isEqualTo("2027-03-12");
+        });
+        assertThat(OpportunityEventPage.supports("https://event-us.kr/datanet/event/141619")).isTrue();
+        assertThat(OpportunityEventPage.supports("https://event-us.kr@example.com/datanet/event/141619")).isFalse();
+        assertThat(OpportunityEventPage.supports("https://event-us.kr/datanet/event/141619?redirect=example.com")).isFalse();
+    }
+
+    @Test
+    void aifactoryKeepsExplicitRegistrationOpenDuringTheContest() {
+        var page = Jsoup.parse("""
+                <div data-slot="schedule-row"><div><div>참가 접수</div><div>2026.12.01 23:17 ~ 2026.12.21 20:00</div></div></div>
+                <div data-slot="schedule-row"><div><div>팀 병합 기간</div><div>2026.12.01 23:17 ~ 2026.12.14 20:00</div></div></div>
+                <div data-slot="schedule-row"><div><div>대회 기간</div><div>2026.12.07 20:00 ~ 2026.12.21 20:00</div></div></div>
+                """);
+        var dates = OpportunityEventPage.parse(page, "https://aifactory.space/ko/competitions/9326",
+                Instant.parse("2026-12-11T17:30:00Z"));
+        assertThat(dates.application()).isEqualTo(new OpportunityScheduleText.Dates("2026-12-01T23:17", "2026-12-21T20:00"));
+        assertThat(dates.event()).isEqualTo(new OpportunityScheduleText.Dates("2026-12-07T20:00", "2026-12-21T20:00"));
     }
 }
