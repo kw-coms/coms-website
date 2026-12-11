@@ -19,6 +19,8 @@ const EXPECTED_EDGES = [
   'c>c-intermediate', 'web>web-intermediate', 'python>python-intermediate', 'sql>sql-intermediate',
   'security>crypto', 'cs-basics>crypto',
   'java>java-intermediate', 'git>git-intermediate', 'android>app-intermediate', 'app>app-intermediate', 'security>network', 'security>secure-coding',
+  'c>cpp', 'crypto>crypto-math', 'python-intermediate>python-advanced',
+  'python>algo-basics', 'algo-basics>algo-intermediate', 'algo-basics>algo-math',
 ]
 
 test('the order lines are exactly the agreed set, each joins two known courses, with a reason and no cycle', () => {
@@ -90,6 +92,12 @@ test('next up means not started, has prerequisites, and every prerequisite is fi
   assert.equal(isNextUp({}, 'web-hacking'), false)
   assert.ok(chainOf('reversing').has('c') && chainOf('reversing').has('pwnable') && chainOf('reversing').has('app-hacking'))
   assert.ok(!chainOf('pwnable').has('security'))
+})
+
+test('algorithm courses branch after Python without making intermediate a prerequisite for math', () => {
+  assert.equal(ROADMAP_TRACKS.find((track) => track.id === 'algorithm')?.title, '알고리즘')
+  assert.deepEqual(ROADMAP_EDGES.filter(([, to]) => to === 'algo-math').map(([from]) => from), ['algo-basics'])
+  assert.equal(edges.find((edge) => edge.key === 'python>algo-basics')?.cross, true)
 })
 
 test('finished and started are judged by chapter counts, not by the rounded percent', () => {

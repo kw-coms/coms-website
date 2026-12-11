@@ -22,7 +22,8 @@ public class StudyLessonController {
             "web-hacking", "app-hacking", "system-hacking", "pwnable", "reversing", "log-analysis", "forensics", "misc",
             "cs-basics", "linux-basics",
             "web-intermediate", "c-intermediate", "python-intermediate", "sql-intermediate", "crypto",
-            "java-intermediate", "git-intermediate", "app-intermediate", "network", "secure-coding", "android");
+            "java-intermediate", "git-intermediate", "app-intermediate", "network", "secure-coding", "android",
+            "cpp", "crypto-math", "algo-basics", "algo-intermediate", "algo-math", "python-advanced");
 
     @PreAuthorize("hasRole('ASSOCIATE')")
     @GetMapping("/api/study-lessons/{id}")

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { expectLiteHome, forceLite, mockOptionalApis, trackPageErrors } from './visualSupport.js'
 import { STUDIES } from '../../src/pages/study/studies.ts'
 import { studyOutline } from '../../src/pages/study/studyOutline.ts'
-import { ROADMAP_EDGES } from '../../src/pages/study/roadmap/roadmapData.ts'
+import { ROADMAP_EDGES, ROADMAP_TRACKS } from '../../src/pages/study/roadmap/roadmapData.ts'
 
 // The scroll home of the folio theme (folio + home layout "scenes"): its own page, one left edge, a code judge that
 // really runs in the browser, and everything readable without motion.
@@ -329,7 +329,8 @@ test('04 groups the tracks and draws only the roadmap order; there is no clock c
   await setup(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
-  await expect(page.locator('#fs-learn .fs-gl')).toHaveCount(5)
+  await expect(page.locator('#fs-learn .fs-gl')).toHaveCount(ROADMAP_TRACKS.length)
+  await expect(page.locator('#fs-learn .fs-gl').getByText('알고리즘', { exact: true })).toBeVisible()
   await expect(page.locator('#fs-learn .fs-edge')).toHaveCount(ROADMAP_EDGES.length)
   await expect(page.locator('.fs-clock')).toHaveCount(0)
   await expect(page.locator('.fs-readout')).not.toContainText('오늘')

@@ -57,6 +57,12 @@ const addedLessons = {
   network: { total: 43, runnable: {} },
   'secure-coding': { total: 68, runnable: { python: 34 } },
   android: { total: 34, runnable: {} },
+  cpp: { total: 80, runnable: { cpp: 36 } },
+  'crypto-math': { total: 41, runnable: { python: 41 } },
+  'algo-basics': { total: 70, runnable: { python: 40, cpp: 14 } },
+  'algo-intermediate': { total: 44, runnable: { python: 39, cpp: 4 } },
+  'algo-math': { total: 40, runnable: { python: 31, cpp: 6 } },
+  'python-advanced': { total: 83, runnable: { python: 66 } },
 }
 for (const [id, expected] of Object.entries(addedLessons)) {
   const doc = new JSDOM(readFileSync(resolve(root, `backend/src/main/resources/study-lessons/${id}.html`), 'utf8')).window.document
@@ -68,6 +74,31 @@ for (const [id, expected] of Object.entries(addedLessons)) {
   }
   assert.deepEqual({ total: blocks.length, runnable }, expected, id)
 }
+for (const id of ['cpp', 'algo-basics', 'algo-intermediate', 'algo-math', 'python-advanced']) {
+  const doc = new JSDOM(readFileSync(resolve(root, `backend/src/main/resources/study-lessons/${id}.html`), 'utf8')).window.document
+  const disabled = [...doc.querySelectorAll('pre.code[data-run="false"]')]
+  assert.ok(disabled.length > 0, `${id} has an explicitly disabled block`)
+  assert.ok(disabled.every((pre) => !classifyBlock(id, pre.textContent, pre.dataset).run), `${id} disabled blocks have no run button`)
+}
+for (const id of ['algo-basics', 'algo-intermediate', 'algo-math']) {
+  const doc = new JSDOM(readFileSync(resolve(root, `backend/src/main/resources/study-lessons/${id}.html`), 'utf8')).window.document
+  for (const lang of ['python', 'cpp']) {
+    const block = [...doc.querySelectorAll(`pre.code[data-lang="${lang}"]`)]
+      .find((pre) => classifyBlock(id, pre.textContent, pre.dataset).run)
+    assert.ok(block, `${id} contains a runnable ${lang} block`)
+    assert.equal(classifyBlock(id, block.textContent, block.dataset).lang, lang, `${id} respects per-block language`)
+  }
+}
+const lessonBlock = (id, selector) => new JSDOM(readFileSync(resolve(root, `backend/src/main/resources/study-lessons/${id}.html`), 'utf8')).window.document.querySelector(selector)
+const cppBlock = lessonBlock('cpp', 'pre.code[data-lang="cpp"]:not([data-run="false"])')
+assert.deepEqual([classifyBlock('cpp', cppBlock.textContent, cppBlock.dataset).run, classifyBlock('cpp', cppBlock.textContent, cppBlock.dataset).lang], [true, 'cpp'])
+const algoLesson = new JSDOM(readFileSync(resolve(root, 'backend/src/main/resources/study-lessons/algo-basics.html'), 'utf8')).window.document
+const stdinCppBlock = [...algoLesson.querySelectorAll('#cost pre.code[data-lang="cpp"]')].find((pre) => pre.textContent.includes('std::cin >> n;'))
+assert.ok(stdinCppBlock, 'algorithm basics has its C++ input example')
+const stdinCpp = classifyBlock('algo-basics', stdinCppBlock.textContent, stdinCppBlock.dataset)
+assert.deepEqual([stdinCpp.run, stdinCpp.lang, stdinCpp.stdin], [true, 'cpp', true])
+const pythonAdvancedBlock = lessonBlock('python-advanced', 'pre.code:not([data-run="false"])')
+assert.deepEqual([classifyBlock('python-advanced', pythonAdvancedBlock.textContent, pythonAdvancedBlock.dataset).run, classifyBlock('python-advanced', pythonAdvancedBlock.textContent, pythonAdvancedBlock.dataset).lang], [true, 'python'])
 // The reversing lesson's hero button goes to its CTF category, and its Python blocks run.
 assert.deepEqual(ctfLinkFor('reversing'), { to: '/study/ctf?category=REVERSING', label: '리버싱' })
 
@@ -77,6 +108,12 @@ for (const [course, base, code] of [
   ['web-intermediate', 'web', '<p>hello</p>'],
   ['c-intermediate', 'c', 'int main(void) { return 0; }'],
   ['python-intermediate', 'python', 'print("hello")'],
+  ['python-advanced', 'python', 'print("hello")'],
+  ['crypto-math', 'python', 'print("hello")'],
+  ['algo-basics', 'python', 'print("hello")'],
+  ['algo-intermediate', 'python', 'print("hello")'],
+  ['algo-math', 'python', 'print("hello")'],
+  ['cpp', 'cpp', '#include <iostream>\nint main() { std::cout << 1; }'],
   ['sql-intermediate', 'sql', 'SELECT 1;'],
   ['crypto', 'security', 'import hashlib'],
   ['java-intermediate', 'java', 'class Main { public static void main(String[] args) {} }'],
@@ -89,6 +126,11 @@ for (const id of ['git-intermediate', 'network', 'android']) {
 assert.equal(c('app-intermediate', 'const fs = require("node:fs");', { run: 'false' }).run, false)
 assert.equal(c('secure-coding', 'import subprocess', { run: 'false' }).run, false)
 assert.equal(c('c', '#include <stdio.h>\nint main(void) { return 0; }').run, true)
+assert.equal(c('cpp', '#include <iostream>\nint main() { std::cout << 1; }').run, true)
+assert.deepEqual([c('cpp', '#include <iostream>\nint main() { int n; std::cin >> n; }').run, c('cpp', '#include <iostream>\nint main() { int n; std::cin >> n; }').stdin], [true, true])
+assert.equal(c('cpp', '#include <iostream>\nint main() { std::string s; std::getline(std::cin, s); }').stdin, true)
+assert.equal(c('cpp', '#include <cstdio>\nint main() { int n; scanf("%d", &n); }').stdin, true)
+assert.equal(c('cpp', '#include <iostream>\nint main() { std::cout << "cin >> n"; }').stdin, false)
 assert.equal(c('c', 'gcc hello.c -o hello').lang, 'shell')
 assert.equal(c('c', 'int x = 5;\nprintf("%d", x);').run, false, 'statements without main are not runnable by default')
 assert.deepEqual([c('c', 'int x = 5;', { template: 'c-main' }).run, c('c', 'int x = 5;', { template: 'c-main' }).template], [true, 'c-main'])

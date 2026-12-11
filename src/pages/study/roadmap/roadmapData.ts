@@ -2,7 +2,7 @@
 //   1. ROADMAP_TRACKS: how the courses are grouped on the map (the page list below the map keeps its own sections).
 //   2. ROADMAP_EDGES: the recommended order, "take FROM before TO". studies.ts and studyOutline.ts have no prerequisite data.
 // Everything else on the map (titles, subtitles, chapters, progress) is read from studies.ts, studyOutline.ts and the member's
-// study_course_progress rows. Only study courses are linked here: CTF and algorithm rooms are deliberately not part of the map.
+// study_course_progress rows. Only study courses are linked here: CTF and problem rooms are deliberately not part of the map.
 // roadmapModel.test (tests/studyRoadmap.test.mjs) fails when a course is missing from the tracks or an edge names an unknown course.
 
 export interface RoadmapTrack {
@@ -15,8 +15,9 @@ export interface RoadmapTrack {
 
 /** Clockwise order on the map; the first track is centred at ROADMAP_FIRST_TRACK_ANGLE degrees (0 = right, 90 = down). */
 export const ROADMAP_TRACKS: RoadmapTrack[] = [
-  { id: 'security', title: '보안', note: '기초를 익힌 뒤 분야별로 깊게 간다', courses: ['security', 'network', 'secure-coding', 'crypto', 'misc', 'log-analysis', 'forensics', 'system-hacking', 'app-hacking', 'web-hacking', 'reversing', 'pwnable'] },
-  { id: 'dev', title: '개발', note: '코드를 쓰고 앱과 데이터를 만든다', courses: ['c', 'c-intermediate', 'web', 'web-intermediate', 'python', 'python-intermediate', 'android', 'app', 'app-intermediate', 'sql', 'sql-intermediate', 'java', 'java-intermediate'] },
+  { id: 'security', title: '보안', note: '기초를 익힌 뒤 분야별로 깊게 간다', courses: ['security', 'network', 'secure-coding', 'crypto', 'crypto-math', 'misc', 'log-analysis', 'forensics', 'system-hacking', 'app-hacking', 'web-hacking', 'reversing', 'pwnable'] },
+  { id: 'dev', title: '개발', note: '코드를 쓰고 앱과 데이터를 만든다', courses: ['c', 'c-intermediate', 'cpp', 'web', 'web-intermediate', 'python', 'python-intermediate', 'python-advanced', 'android', 'app', 'app-intermediate', 'sql', 'sql-intermediate', 'java', 'java-intermediate'] },
+  { id: 'algorithm', title: '알고리즘', note: '풀이를 구현하고 검증하며 원리를 증명한다', courses: ['algo-basics', 'algo-intermediate', 'algo-math'] },
   { id: 'hardware', title: '하드웨어', note: '회로를 직접 만지고 코드로 움직인다', courses: ['arduino'] },
   { id: 'ai', title: 'AI', note: 'AI에게 일을 맡기는 법', courses: ['prompt'] },
   { id: 'tools', title: '기초·도구', note: '컴퓨터와 리눅스 기초, 함께 일하는 도구', courses: ['git', 'git-intermediate', 'linux-basics', 'cs-basics'] },
@@ -26,8 +27,13 @@ export const ROADMAP_FIRST_TRACK_ANGLE = 10
 /** [from, to, why]. An edge inside one track is drawn solid, an edge between tracks dashed. The reasons cite chapters of studyOutline.ts. */
 export const ROADMAP_EDGES: ReadonlyArray<readonly [string, string, string]> = [
   ['c', 'c-intermediate', 'C 기초 7장 포인터가 C 중급 1장 포인터 다시 보기와 2장 동적 메모리의 바탕'],
+  ['c', 'cpp', 'C 기초 2장 변수와 자료형, 6장 함수에서 배운 문법을 C++ 기초 2장 입출력과 기본 문법, 3장 함수와 참조에서 확장'],
   ['web', 'web-intermediate', '웹 기초 3장 JavaScript — 동작에서 익힌 함수와 이벤트를 웹 중급 2장 비동기 실행 제대로 이해하기에서 확장'],
   ['python', 'python-intermediate', 'Python 기초 6장 함수와 7장 모듈과 파일을 Python 중급 2장 함수 더 깊이와 3장 모듈과 패키지에서 확장'],
+  ['python-intermediate', 'python-advanced', 'Python 중급 2장 함수 더 깊이와 4장 클래스 다시 보기를 Python 심화 2장 데코레이터 깊이 파기와 3장 클래스가 만들어지는 순간에서 확장'],
+  ['python', 'algo-basics', 'Python 기초 4장 자료구조와 6장 함수를 알고리즘 기초 2장 배열, 문자열, 구현과 5장 재귀에 적용'],
+  ['algo-basics', 'algo-intermediate', '알고리즘 기초 6장 스택, 큐, 덱과 5장 재귀를 알고리즘 중급 1장 그래프와 탐색, 4장 동적 계획법 기초에 적용'],
+  ['algo-basics', 'algo-math', '알고리즘 기초 1장 비용을 세는 법과 3장 정렬과 그리디 첫걸음을 수학으로 증명하는 알고리즘 2장 그리디와 교환 논증, 3장 점근 표기와 점화식에서 증명'],
   ['sql', 'sql-intermediate', 'SQL 기초 3장 두 표 연결하기와 5장 요약 결과 검증하기가 SQL 중급 2장 조인 더 깊이와 4장 윈도 함수 더 깊이의 바탕'],
   ['java', 'java-intermediate', 'Java 기초 5장 배열과 ArrayList, 8장 상속과 인터페이스를 Java 중급 1장 컬렉션과 3장 인터페이스와 추상화에서 확장'],
   ['git', 'git-intermediate', 'Git 기초 4장 실수에서 돌아오기와 9장 기록에서 원인 찾기를 Git 중급 2장 되돌리기의 안전망과 3장 히스토리 다듬기에서 확장'],
@@ -36,6 +42,7 @@ export const ROADMAP_EDGES: ReadonlyArray<readonly [string, string, string]> = [
   ['security', 'network', '보안 기초 10장 네트워크 기록과 연결 상태 읽기를 네트워크와 보안 2장 IP와 라우팅, 3장 TCP와 UDP에서 확장'],
   ['security', 'secure-coding', '보안 기초 2장 웹 요청과 세션, 3장 접근 권한 확인을 시큐어 코딩 4장 인증과 세션, 5장 권한 검사에 연결'],
   ['security', 'crypto', '보안 기초 12장 암호·해시·서명의 역할 구별을 암호학 기초 3장 해시와 7장 공개키에서 확장'],
+  ['crypto', 'crypto-math', '암호학 기초 7장 공개키를 암호를 떠받치는 수학 1장 나머지로 하는 계산과 5장 RSA를 수학으로 유도하고 장난감 공격이 먹히는 이유에서 확장'],
   ['cs-basics', 'crypto', '컴퓨터 기초 3장 비트 연산과 마스크와 6장 문자 인코딩이 암호학 기초 2장 고전 암호와 깨는 법의 바탕'],
   ['cs-basics', 'security', '컴퓨터 기초 6장 인코딩·Base64와 3장 XOR이 보안 기초 12장 암호 기초의 바탕'],
   ['linux-basics', 'security', '리눅스 기초 5장 파이프와 6장 텍스트 도구가 보안 기초 9장 로그 분석을 손으로 해 보는 밑바탕'],

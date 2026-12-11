@@ -1,0 +1,2296 @@
+<nav class="toc" aria-label="목차">
+  <div class="toc-title">COM's 수학으로 증명하는 알고리즘 스터디</div>
+  <div class="progress"><div id="progress-bar"></div></div>
+  <div class="progress-label" id="progress-label">진도 0 / 8</div>
+  <ol>
+    <li><a href="#induct">1. 귀납법과 루프 불변식</a></li>
+    <li class="sub"><a href="#ind-first">귀납법 한 번 해 보기: 검사는 증명이 아니다</a></li>
+    <li class="sub"><a href="#ind-inv">루프 불변식: 반복문을 위한 귀납법</a></li>
+    <li class="sub"><a href="#ind-bs">이분 탐색을 불변식으로 증명하기</a></li>
+    <li class="sub"><a href="#ind-term">멈추는가: 줄어드는 양</a></li>
+    <li class="sub"><a href="#ind-gcd">유클리드 호제법: 불변식, 종료, 단계 수</a></li>
+    <li><a href="#greedy">2. 그리디와 교환 논증</a></li>
+    <li class="sub"><a href="#gr-coin">되는 조건 찾기: 거스름돈</a></li>
+    <li class="sub"><a href="#gr-ex">교환 논증: 구간 고르기</a></li>
+    <li class="sub"><a href="#gr-cmp">정렬 기준이 맞는가: 가장 큰 수 만들기</a></li>
+    <li class="sub"><a href="#gr-huff">묶음 합치기: 가장 작은 두 개부터</a></li>
+    <li><a href="#asymp">3. 점근 표기와 점화식</a></li>
+    <li class="sub"><a href="#as-def">정의: 상수 c와 n₀를 찾는다</a></li>
+    <li class="sub"><a href="#as-trap">헷갈리는 비교와 단계를 식으로 세기</a></li>
+    <li class="sub"><a href="#as-rec">점화식과 재귀 나무: 병합 정렬</a></li>
+    <li class="sub"><a href="#as-master">마스터 정리와 치환법의 함정</a></li>
+    <li class="sub"><a href="#as-lower">하한: 비교 정렬은 n log n보다 빠를 수 없다</a></li>
+    <li><a href="#amort">4. 상각 분석</a></li>
+    <li class="sub"><a href="#am-dbl">배열을 2배로 늘리기</a></li>
+    <li class="sub"><a href="#am-impl">실제 구현은 몇 배일까</a></li>
+    <li class="sub"><a href="#am-pot">이진 카운터와 포텐셜 방법</a></li>
+    <li class="sub"><a href="#am-stack">스택과 큐: 각 원소는 한 번만 움직인다</a></li>
+    <li><a href="#count">5. 세기: 조합, 포함-배제, 비둘기집</a></li>
+    <li class="sub"><a href="#ct-binom">이항계수와 파스칼의 점화식</a></li>
+    <li class="sub"><a href="#ct-ie">포함-배제: 겹치는 것을 한 번씩만</a></li>
+    <li class="sub"><a href="#ct-pig">비둘기집 원리: 있다는 것을 증명한다</a></li>
+    <li class="sub"><a href="#ct-pair">쌍 세기: 역순쌍과 이중 세기</a></li>
+    <li><a href="#prob">6. 확률과 기댓값</a></li>
+    <li class="sub"><a href="#pr-lin">기댓값의 선형성</a></li>
+    <li class="sub"><a href="#pr-qs">랜덤 퀵 정렬: 기댓값은 입력이 아니라 동전에 대해</a></li>
+    <li class="sub"><a href="#pr-hash">해시 충돌과 생일 문제</a></li>
+    <li class="sub"><a href="#pr-mc">라스베이거스와 몬테카를로</a></li>
+    <li><a href="#graph">7. 그래프 이론의 사실들</a></li>
+    <li class="sub"><a href="#gp-hand">악수 정리와 오일러 길</a></li>
+    <li class="sub"><a href="#gp-tree">나무: 간선은 n - 1개</a></li>
+    <li class="sub"><a href="#gp-bfs">BFS의 층과 최단 거리</a></li>
+    <li class="sub"><a href="#gp-bip">이분 그래프와 홀수 사이클</a></li>
+    <li><a href="#project">8. 프로젝트: 증명 노트와 검사기</a></li>
+    <li class="sub"><a href="#pj-note">증명 노트: 어떤 도구를 꺼낼까</a></li>
+    <li class="sub"><a href="#pj-tool">검사기: 작은 범위는 전부, 큰 범위는 무작위로</a></li>
+    <li class="sub"><a href="#pj-task">과제: 연속 구간의 최대 합을 증명하기</a></li>
+    <li class="sub"><a href="#pj-next">다음에 볼 것</a></li>
+  </ol>
+</nav>
+
+<div class="study-main">
+
+<header class="hero">
+  <p class="cine-hud page-crumb">COM'S / 스터디 · ALGORITHM MATH</p>
+  <h1 class="page-title cine-lines"><span class="cine-m"><span>맞다는 것을 보이는<br>수학으로 증명하는 알고리즘</span></span></h1>
+  <p>알고리즘 기초를 마친 사람이 <b>"이 알고리즘은 왜 맞는가, 왜 이만큼 빠른가"를 증명으로 답하는 법</b>을 익히도록 구성했습니다. 귀납법과 루프 불변식, 그리디의 교환 논증, 점근 표기와 점화식(마스터 정리), 상각 분석, 세기(이항계수·포함-배제·비둘기집), 확률과 기댓값, 그래프의 기본 사실을 차례로 다룹니다. 증명마다 코드를 붙여 작은 범위는 전부, 큰 범위는 무작위로 시험하고 그 출력을 그대로 실었습니다. 시험은 증명이 아니고, 모든 입력을 덮는 것은 증명뿐이라는 점을 장마다 확인합니다. 이 페이지의 모든 실행 결과는 실제로 실행해서 얻은 출력이며, 사이트 실행기와 같은 환경(파이썬 3.12.16, g++ 12.2, C++17, 리눅스)에서 얻었습니다. 파이썬 3.14.7(맥)에서도 모든 파이썬 예제를 다시 돌려 보았고, 출력이 다른 곳은 실행 환경을 적은 첫 줄뿐이었습니다.</p>
+  <div class="chips"><span class="chip">귀납법 · 불변식 · 교환 논증</span><span class="chip">점화식 · 상각 분석</span><span class="chip">세기 · 확률 · 그래프</span><span class="chip">파이썬 + C++</span></div>
+</header>
+
+<!-- =============================== 1. 귀납법과 루프 불변식 =============================== -->
+<section class="part" id="induct" data-part="induct">
+  <h2>1. 귀납법과 루프 불변식</h2>
+  <p class="lead">"이 알고리즘은 맞다"는 말은 "어떤 입력에서도 맞다"는 뜻입니다. 입력은 끝없이 많아서 시험으로는 다 확인할 수 없고, 그래서 증명이 필요합니다. 이 장은 가장 기본인 두 도구, <b>수학적 귀납법</b>과 루프 불변식을 익히고, 증명한 내용을 코드로 한 번 더 검사해 봅니다. 먼저 분명히 해 둘 것이 있습니다. 검사는 증명이 아닙니다. 검사는 시험해 본 입력에서만 맞다고 말하고, 증명은 모든 입력에서 맞다고 말합니다.</p>
+
+  <h3 id="ind-first"><span class="num">1-1</span>귀납법 한 번 해 보기: 검사는 증명이 아니다</h3>
+  <p>자연수 <code>n</code>에 대한 명제 <code>P(n)</code>을 모든 <code>n</code>에서 증명하려면 두 가지를 보입니다. 첫째 <b>기초 단계</b>로 <code>P(0)</code>이 참임을 직접 확인합니다. 둘째 유도 단계로 "<code>P(k)</code>가 참이라고 가정하면 <code>P(k+1)</code>도 참이다"를 보입니다. 이 둘이 있으면 <code>P(0)</code>에서 <code>P(1)</code>, <code>P(1)</code>에서 <code>P(2)</code>가 이어져 모든 <code>n</code>에서 참이 됩니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 146" width="460" role="img" aria-label="수학적 귀납법의 구조. P(0), P(1), P(2), P(3)을 담은 네 상자가 화살표로 이어져 있고 점점점으로 계속된다. 첫 상자 P(0)은 기초 단계로 직접 확인하고, 화살표 하나하나는 P(k)가 참이면 P(k+1)도 참이라는 유도 단계를 뜻한다."><defs><marker id="algo-math-b1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="var(--accent)" stroke="none"/></marker></defs><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="40" width="70" height="36" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5" style="color:var(--accent)"/><rect x="112" y="40" width="70" height="36" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="210" y="40" width="70" height="36" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="308" y="40" width="70" height="36" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><line x1="84" y1="58" x2="110" y2="58" marker-end="url(#algo-math-b1)" style="color:var(--accent)"/><line x1="182" y1="58" x2="208" y2="58" marker-end="url(#algo-math-b1)" style="color:var(--accent)"/><line x1="280" y1="58" x2="306" y2="58" marker-end="url(#algo-math-b1)" style="color:var(--accent)"/><line x1="378" y1="58" x2="408" y2="58" marker-end="url(#algo-math-b1)" style="color:var(--accent)"/></g><g stroke="none" font-size="13"><text x="49" y="63" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">P(0)</text><text x="147" y="63" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">P(1)</text><text x="245" y="63" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">P(2)</text><text x="343" y="63" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">P(3)</text><text x="430" y="63" fill="currentColor" text-anchor="middle">…</text><text x="49" y="28" fill="var(--accent-text)" text-anchor="middle">기초 단계</text><text x="230" y="112" fill="currentColor" text-anchor="middle">화살표 하나 = 유도 단계</text><text x="230" y="134" fill="currentColor" text-anchor="middle">P(k)가 참이면 P(k+1)도 참</text></g></svg>
+    <figcaption>기초 단계가 첫 상자를 세우고, 유도 단계가 화살표마다 다음 상자를 세웁니다. 어느 상자든 앞에서부터 화살표를 따라 도달할 수 있습니다.</figcaption>
+  </figure>
+  <div class="note"><b>명제와 증명</b><code>P(n)</code>: 1 + 2 + … + n = n(n+1)/2. 기초: n = 0이면 왼쪽은 빈 합 0, 오른쪽은 0·1/2 = 0입니다. 유도: <code>P(k)</code>를 가정하면 1 + … + (k+1) = k(k+1)/2 + (k+1) = (k+1)(k+2)/2이고, 이것이 <code>P(k+1)</code>입니다. 가정을 쓴 곳은 첫 번째 등호 하나뿐입니다.</div>
+  <p>이 증명이 끝났으니 코드로 확인할 필요는 없습니다. 그래도 확인해 보는 이유는 증명에서 실수한 줄을 잡아 주기 때문입니다. 아래 코드는 반복문으로 합을 직접 더해 공식과 비교하고, 같은 방식으로 하노이 탑의 이동 횟수가 <code>2<sup>n</sup> - 1</code>인지도 확인합니다. 하노이 탑은 <code>T(n) = 2T(n-1) + 1</code>, <code>T(0) = 0</code>이고, <code>T(k) = 2<sup>k</sup> - 1</code>을 가정하면 <code>T(k+1) = 2(2<sup>k</sup> - 1) + 1 = 2<sup>k+1</sup> - 1</code>이 되어 같은 방식으로 증명됩니다.</p>
+<pre class="code" data-lang="python"><span class="k">import</span> random
+
+<span class="k">def</span> <span class="p">total</span>(n):
+    s = 0
+    <span class="k">for</span> k <span class="k">in</span> range(1, n + 1):
+        s += k
+    <span class="k">return</span> s
+
+bad = [n <span class="k">for</span> n <span class="k">in</span> range(0, <span class="num">2001</span>) <span class="k">if</span> total(n) != n * (n + 1) // 2]
+print(<span class="s">"n = 0..2000 에서 어긋난 n:"</span>, bad)
+
+rng = random.Random(1)
+big = [rng.randrange(<span class="num">10</span>**5, <span class="num">10</span>**6) <span class="k">for</span> _ <span class="k">in</span> range(5)]
+print(<span class="s">"무작위 큰 n:"</span>, big)
+print(<span class="s">"모두 일치:"</span>, all(total(n) == n * (n + 1) // 2 <span class="k">for</span> n <span class="k">in</span> big))
+
+
+<span class="k">def</span> <span class="p">hanoi</span>(n, src, dst, via, moves):
+    <span class="k">if</span> n == 0:
+        <span class="k">return</span>
+    hanoi(n - 1, src, via, dst, moves)
+    moves.append((src, dst))
+    hanoi(n - 1, via, dst, src, moves)
+
+
+print(<span class="s">"n  이동 횟수  2^n - 1"</span>)
+<span class="k">for</span> n <span class="k">in</span> (0, 1, 2, 3, <span class="num">10</span>, <span class="num">18</span>):
+    moves = []
+    hanoi(n, <span class="s">"A"</span>, <span class="s">"C"</span>, <span class="s">"B"</span>, moves)
+    print(<span class="s">f"{n:&gt;2} {len(moves):&gt;9} {2**n - 1:&gt;8}"</span>)
+ok = <span class="k">True</span>
+<span class="k">for</span> n <span class="k">in</span> range(<span class="num">19</span>):
+    moves = []
+    hanoi(n, <span class="s">"A"</span>, <span class="s">"C"</span>, <span class="s">"B"</span>, moves)
+    <span class="k">if</span> len(moves) != 2**n - 1:
+        ok = <span class="k">False</span>
+print(<span class="s">"n = 0..18 모두 일치:"</span>, ok)</pre>
+<pre class="output">n = 0..2000 에서 어긋난 n: []
+무작위 큰 n: [240891, 696853, 988598, 941235, 900875]
+모두 일치: True
+n  이동 횟수  2^n - 1
+ 0         0        0
+ 1         1        1
+ 2         3        3
+ 3         7        7
+10      1023     1023
+18    262143   262143
+n = 0..18 모두 일치: True</pre>
+  <p>n = 0부터 2000까지와 무작위 큰 수 다섯 개에서 어긋남이 없었고, 하노이도 n = 18까지 맞았습니다. 하지만 이 출력이 <b>모든 n에서 맞다는 뜻은 아닙니다</b>. 증명이 있어서 그렇게 말할 수 있을 뿐입니다. 다음 예가 이 차이를 보여 줍니다.</p>
+<pre class="code" data-lang="python"><span class="k">def</span> <span class="p">is_prime</span>(m):
+    <span class="k">if</span> m &lt; 2:
+        <span class="k">return</span> <span class="k">False</span>
+    d = 2
+    <span class="k">while</span> d * d &lt;= m:
+        <span class="k">if</span> m % d == 0:
+            <span class="k">return</span> <span class="k">False</span>
+        d += 1
+    <span class="k">return</span> <span class="k">True</span>
+
+print(<span class="s">"n = 0..39 에서 n*n + n + 41 이 전부 소수인가:"</span>, all(is_prime(n * n + n + <span class="num">41</span>) <span class="k">for</span> n <span class="k">in</span> range(<span class="num">40</span>)))
+n = <span class="num">40</span>
+v = n * n + n + <span class="num">41</span>
+print(<span class="s">f"n = {n}: {v} = 41 * {v // 41}, 소수인가: {is_prime(v)}"</span>)</pre>
+<pre class="output">n = 0..39 에서 n*n + n + 41 이 전부 소수인가: True
+n = 40: 1681 = 41 * 41, 소수인가: False</pre>
+  <p><code>n² + n + 41</code>은 n = 0부터 39까지 40개가 모두 소수입니다. 그래서 "항상 소수"라고 믿고 싶어지지만 n = 40에서 41²이 되어 깨집니다. 검사를 40번 통과했어도 증명이 없으면 아무것도 보장하지 않습니다. 이 과정에서는 모든 증명 뒤에 <b>검사 코드</b>를 붙이되, 그 역할을 "증명의 실수를 잡는 것"으로만 둡니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>빠뜨리기 쉬운 곳</th><th>어떤 일이 생기나</th></tr>
+    <tr><td>기초 단계</td><td>모든 <code>P(k) ⇒ P(k+1)</code>이 참이어도 출발점이 없어 아무것도 증명되지 않습니다. "n = n + 1"이라는 명제로 유도 단계만 증명해 보면 알 수 있습니다.</td></tr>
+    <tr><td>귀납 가정을 쓰지 않음</td><td>유도 단계에서 <code>P(k)</code>를 한 번도 쓰지 않았다면 귀납법이 아니라 직접 증명입니다. 가정을 쓴 줄을 표시해 두세요.</td></tr>
+    <tr><td>k+1의 범위</td><td>유도 단계가 <code>k ≥ 2</code>에서만 성립하면 <code>P(0)</code>, <code>P(1)</code>, <code>P(2)</code>를 기초에서 직접 확인해야 합니다. 하나라도 빠지면 그 칸이 비어 있습니다.</td></tr>
+  </table></div>
+
+  <h3 id="ind-inv"><span class="num">1-2</span>루프 불변식: 반복문을 위한 귀납법</h3>
+  <p>반복문의 맞음은 귀납법과 똑같은 모양으로 증명합니다. <b>루프 불변식</b>은 "반복문이 한 번 돌기 전에 항상 참인 성질"이고, 세 곳을 확인합니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>확인할 곳</th><th>하는 일</th><th>귀납법의 어디에 해당하나</th></tr>
+    <tr><td>초기화</td><td>첫 반복 직전에 불변식이 참이다</td><td>기초 단계</td></tr>
+    <tr><td>유지</td><td>불변식이 참인 채로 한 번 돌면 다시 참이다</td><td>유도 단계</td></tr>
+    <tr><td>종료</td><td>반복이 끝났을 때 불변식과 종료 조건을 합치면 원하는 결과가 나온다</td><td>결론</td></tr>
+  </table></div>
+  <p>삽입 정렬로 해 봅니다. 불변식은 "<code>i</code>번째 반복 직전에 <code>a[:i]</code>는 정렬되어 있고, 전체 원소의 모음은 처음과 같다"입니다. 초기화에서 <code>i = 1</code>일 때 <code>a[:1]</code>은 원소 하나라서 정렬되어 있습니다. 유지에서 <code>a[i]</code>를 앞 부분의 자기 자리로 끼워 넣으면 <code>a[:i+1]</code>이 정렬됩니다. 종료에서 <code>i = len(a)</code>이면 <code>a[:len(a)]</code>가 곧 전체입니다. 아래 코드는 이 불변식을 반복마다 <code>assert</code>로 검사하면서, 길이 0부터 7까지의 <b>모든 순열</b>(5914개)을 넣어 봅니다.</p>
+<pre class="code" data-lang="python"><span class="k">from</span> itertools <span class="k">import</span> permutations
+<span class="k">import</span> random
+
+<span class="k">def</span> <span class="p">insertion_sort</span>(a):
+    a = list(a)
+    original = sorted(a)
+    <span class="k">for</span> i <span class="k">in</span> range(1, len(a) + 1):
+        <span class="c"># 불변식: a[:i] 는 정렬되어 있고, 전체 원소의 모음은 처음과 같다</span>
+        <span class="k">assert</span> a[:i] == sorted(a[:i]), (<span class="s">"정렬 깨짐"</span>, a, i)
+        <span class="k">assert</span> sorted(a) == original, (<span class="s">"원소가 바뀜"</span>, a, i)
+        <span class="k">if</span> i == len(a):
+            <span class="k">break</span>
+        x = a[i]
+        j = i - 1
+        <span class="k">while</span> j &gt;= 0 <span class="k">and</span> a[j] &gt; x:
+            a[j + 1] = a[j]
+            j -= 1
+        a[j + 1] = x
+    <span class="k">return</span> a
+
+checked = 0
+<span class="k">for</span> n <span class="k">in</span> range(0, 8):
+    <span class="k">for</span> p <span class="k">in</span> permutations(range(n)):
+        <span class="k">assert</span> insertion_sort(p) == sorted(p)
+        checked += 1
+print(<span class="s">"길이 0..7 의 모든 순열 검사:"</span>, checked, <span class="s">"개 통과"</span>)
+
+rng = random.Random(5)
+<span class="k">for</span> _ <span class="k">in</span> range(<span class="num">2000</span>):
+    n = rng.randrange(0, <span class="num">60</span>)
+    a = [rng.randrange(-<span class="num">20</span>, <span class="num">20</span>) <span class="k">for</span> _ <span class="k">in</span> range(n)]
+    <span class="k">assert</span> insertion_sort(a) == sorted(a)
+print(<span class="s">"무작위 2000개(중복 값 포함) 통과"</span>)</pre>
+<pre class="output">길이 0..7 의 모든 순열 검사: 5914 개 통과
+무작위 2000개(중복 값 포함) 통과</pre>
+  <p>순열을 전부 넣었으므로 이 범위(길이 7 이하, 서로 다른 값)에서는 "시험하지 않은 입력"이 없습니다. 이렇게 <b>작은 범위를 전부 검사</b>하는 방법은 이 과정 내내 씁니다. 다만 길이 8 이상은 검사하지 않았으니 그 부분을 책임지는 것은 여전히 증명입니다.</p>
+
+  <h3 id="ind-bs"><span class="num">1-3</span>이분 탐색을 불변식으로 증명하기</h3>
+  <p>기초 4장에서는 무작위 입력을 정답과 비교해 버그 두 개를 찾았습니다. 이번에는 "왜 맞는가"를 증명합니다. 대상은 <code>x</code> 이상인 첫 위치를 찾는 <code>lower_bound</code>입니다. 불변식은 <b>"<code>a[:lo]</code>는 모두 <code>x</code>보다 작고 <code>a[hi:]</code>는 모두 <code>x</code> 이상이다"</b> 하나입니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 190" width="460" role="img" aria-label="lower_bound 불변식 그림. 배열 1, 3, 3, 5, 8, 9에서 x가 5일 때 lo가 2, hi가 3인 순간을 나타낸다. 인덱스 0과 1(값 1, 3)은 모두 5보다 작고, 인덱스 3부터 5(값 5, 8, 9)는 모두 5 이상이며, 인덱스 2(값 3)만 아직 모르는 칸이다."><defs><marker id="algo-math-a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor" stroke="none"/></marker><marker id="algo-math-b2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="var(--accent)" stroke="none"/></marker></defs><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="40" y="62" width="62" height="40" rx="0" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="102" y="62" width="62" height="40" rx="0" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="164" y="62" width="62" height="40" rx="0" fill="none" stroke-dasharray="5 4" stroke-width="1.5"/><rect x="226" y="62" width="62" height="40" rx="0" fill="none" stroke-width="1.5" style="color:var(--accent)"/><rect x="288" y="62" width="62" height="40" rx="0" fill="none" stroke-width="1.5" style="color:var(--accent)"/><rect x="350" y="62" width="62" height="40" rx="0" fill="none" stroke-width="1.5" style="color:var(--accent)"/><line x1="40" y1="40" x2="164" y2="40"/><line x1="226" y1="40" x2="412" y2="40" style="color:var(--accent)"/><line x1="164" y1="150" x2="164" y2="122" marker-end="url(#algo-math-a2)"/><line x1="226" y1="150" x2="226" y2="122" marker-end="url(#algo-math-b2)" style="color:var(--accent)"/></g><g stroke="none" font-size="13"><text x="71.0" y="87" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="71.0" y="120" fill="currentColor" text-anchor="middle" opacity="0.7" font-family="ui-monospace,Menlo,Consolas,monospace">[0]</text><text x="133.0" y="87" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">3</text><text x="133.0" y="120" fill="currentColor" text-anchor="middle" opacity="0.7" font-family="ui-monospace,Menlo,Consolas,monospace">[1]</text><text x="195.0" y="87" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">3</text><text x="195.0" y="120" fill="currentColor" text-anchor="middle" opacity="0.7" font-family="ui-monospace,Menlo,Consolas,monospace">[2]</text><text x="257.0" y="87" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">5</text><text x="257.0" y="120" fill="currentColor" text-anchor="middle" opacity="0.7" font-family="ui-monospace,Menlo,Consolas,monospace">[3]</text><text x="319.0" y="87" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">8</text><text x="319.0" y="120" fill="currentColor" text-anchor="middle" opacity="0.7" font-family="ui-monospace,Menlo,Consolas,monospace">[4]</text><text x="381.0" y="87" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">9</text><text x="381.0" y="120" fill="currentColor" text-anchor="middle" opacity="0.7" font-family="ui-monospace,Menlo,Consolas,monospace">[5]</text><text x="40" y="28" fill="currentColor">a[:lo]는 모두 x보다 작다</text><text x="226" y="28" fill="var(--accent-text)">a[hi:]는 모두 x 이상</text><text x="164" y="168" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">lo = 2</text><text x="232" y="168" fill="var(--accent-text)" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">hi = 3</text><text x="195.0" y="118" fill="currentColor" text-anchor="middle"></text><text x="420" y="55" fill="currentColor" text-anchor="end" opacity="0.9" font-family="ui-monospace,Menlo,Consolas,monospace">x = 5</text></g></svg>
+    <figcaption>a = [1, 3, 3, 5, 8, 9], x = 5로 실행하다가 lo = 2, hi = 3이 된 순간입니다. 왼쪽 두 칸은 5보다 작고 오른쪽 세 칸은 5 이상이며, 가운데 한 칸만 아직 모릅니다.</figcaption>
+  </figure>
+  <div class="note"><b>증명</b>초기화: <code>lo = 0, hi = n</code>이면 <code>a[:0]</code>과 <code>a[n:]</code>이 비어 있어 둘 다 참입니다. 유지: <code>a</code>가 정렬되어 있으므로, <code>a[mid] &lt; x</code>이면 <code>mid</code> 이하 모든 칸이 <code>x</code>보다 작아서 <code>lo = mid + 1</code>로 올려도 되고, <code>a[mid] ≥ x</code>이면 <code>mid</code> 이상 모든 칸이 <code>x</code> 이상이라 <code>hi = mid</code>로 내려도 됩니다. 종료: <code>lo = hi</code>이면 <code>lo</code> 앞은 모두 <code>x</code>보다 작고 <code>lo</code> 이후는 모두 <code>x</code> 이상이므로, <code>lo</code>가 <code>x</code> 이상인 첫 위치입니다.</div>
+<pre class="code" data-lang="python"><span class="k">from</span> itertools <span class="k">import</span> product
+
+<span class="k">def</span> <span class="p">lower_bound</span>(a, x):
+    lo, hi = 0, len(a)
+    <span class="k">while</span> lo &lt; hi:
+        <span class="c"># 불변식: a[:lo] 는 모두 x 보다 작고, a[hi:] 는 모두 x 이상이다</span>
+        <span class="k">assert</span> all(v &lt; x <span class="k">for</span> v <span class="k">in</span> a[:lo]) <span class="k">and</span> all(v &gt;= x <span class="k">for</span> v <span class="k">in</span> a[hi:])
+        mid = (lo + hi) // 2
+        <span class="k">if</span> a[mid] &lt; x:
+            lo = mid + 1
+        <span class="k">else</span>:
+            hi = mid
+    <span class="k">assert</span> all(v &lt; x <span class="k">for</span> v <span class="k">in</span> a[:lo]) <span class="k">and</span> all(v &gt;= x <span class="k">for</span> v <span class="k">in</span> a[lo:])
+    <span class="k">return</span> lo
+
+<span class="k">def</span> <span class="p">slow</span>(a, x):
+    <span class="k">for</span> i, v <span class="k">in</span> enumerate(a):
+        <span class="k">if</span> v &gt;= x:
+            <span class="k">return</span> i
+    <span class="k">return</span> len(a)
+
+count = 0
+<span class="k">for</span> n <span class="k">in</span> range(0, 7):
+    <span class="k">for</span> a <span class="k">in</span> product(range(4), repeat=n):
+        <span class="k">if</span> list(a) != sorted(a):
+            <span class="k">continue</span>
+        <span class="k">for</span> x <span class="k">in</span> range(-1, 5):
+            <span class="k">assert</span> lower_bound(a, x) == slow(a, x)
+            count += 1
+print(<span class="s">"정렬된 리스트(길이 0..6, 값 0..3)와 x = -1..4 의 모든 조합:"</span>, count, <span class="s">"개 통과"</span>)
+
+a = [1, 3, 3, 5, 8, 9]
+print(<span class="s">"lower_bound(a, 5) ="</span>, lower_bound(a, 5), <span class="s">"  lower_bound(a, 3) ="</span>, lower_bound(a, 3), <span class="s">"  lower_bound(a, 10) ="</span>, lower_bound(a, <span class="num">10</span>))</pre>
+<pre class="output">정렬된 리스트(길이 0..6, 값 0..3)와 x = -1..4 의 모든 조합: 1260 개 통과
+lower_bound(a, 5) = 3   lower_bound(a, 3) = 1   lower_bound(a, 10) = 6</pre>
+  <p>같은 코드를 C++로 쓰면 이분 탐색이 가장 자주 틀리는 부분이 눈에 들어옵니다. <code>(lo + hi) / 2</code>는 <code>int</code>가 아주 클 때 넘칠 수 있어서 <code>lo + (hi - lo) / 2</code>로 씁니다. 이 프로그램도 불변식을 매 반복마다 <code>assert</code>로 확인합니다(<code>-DNDEBUG</code> 없이 컴파일).</p>
+<pre class="code" data-lang="cpp"><span class="k">#include</span> <span class="s">&lt;cassert&gt;</span>
+<span class="k">#include</span> <span class="s">&lt;cstdio&gt;</span>
+<span class="k">#include</span> <span class="s">&lt;vector&gt;</span>
+
+<span class="c">// 불변식: a[0..lo) 는 모두 x 보다 작고, a[hi..n) 는 모두 x 이상이다.</span>
+<span class="k">int</span> lower_bound_checked(<span class="k">const</span> std::vector&lt;<span class="k">int</span>&gt;&amp; a, <span class="k">int</span> x) {
+    <span class="k">int</span> lo = 0, hi = (<span class="k">int</span>)a.size();
+    <span class="k">while</span> (lo &lt; hi) {
+        <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; lo; i++) assert(a[i] &lt; x);
+        <span class="k">for</span> (<span class="k">int</span> i = hi; i &lt; (<span class="k">int</span>)a.size(); i++) assert(a[i] &gt;= x);
+        <span class="k">int</span> mid = lo + (hi - lo) / 2;      <span class="c">// (lo + hi) / 2 는 아주 큰 값에서 넘칠 수 있다</span>
+        <span class="k">if</span> (a[mid] &lt; x) lo = mid + 1;
+        <span class="k">else</span> hi = mid;
+    }
+    <span class="k">return</span> lo;
+}
+
+<span class="k">int</span> slow(<span class="k">const</span> std::vector&lt;<span class="k">int</span>&gt;&amp; a, <span class="k">int</span> x) {
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; (<span class="k">int</span>)a.size(); i++)
+        <span class="k">if</span> (a[i] &gt;= x) <span class="k">return</span> i;
+    <span class="k">return</span> (<span class="k">int</span>)a.size();
+}
+
+<span class="k">int</span> <span class="p">main</span>() {
+    <span class="k">long</span> <span class="k">long</span> checked = 0;
+    <span class="k">for</span> (<span class="k">int</span> n = 0; n &lt;= 6; n++) {
+        <span class="k">int</span> total = 1;
+        <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; i++) total *= 4;          <span class="c">// 값 0..3 의 길이 n 배열 4^n 개</span>
+        <span class="k">for</span> (<span class="k">int</span> code = 0; code &lt; total; code++) {
+            std::vector&lt;<span class="k">int</span>&gt; a(n);
+            <span class="k">int</span> c = code;
+            <span class="k">for</span> (<span class="k">int</span> i = n - 1; i &gt;= 0; i--) { a[i] = c % 4; c /= 4; }
+            <span class="k">bool</span> sorted_ok = <span class="k">true</span>;
+            <span class="k">for</span> (<span class="k">int</span> i = 1; i &lt; n; i++) <span class="k">if</span> (a[i - 1] &gt; a[i]) sorted_ok = <span class="k">false</span>;
+            <span class="k">if</span> (!sorted_ok) <span class="k">continue</span>;
+            <span class="k">for</span> (<span class="k">int</span> x = -1; x &lt;= 4; x++) {
+                assert(lower_bound_checked(a, x) == slow(a, x));
+                checked++;
+            }
+        }
+    }
+    std::printf(<span class="s">"통과한 (배열, x) 조합: %lld\n"</span>, checked);
+    <span class="k">return</span> 0;
+}</pre>
+<pre class="output">통과한 (배열, x) 조합: 1260</pre>
+
+  <h3 id="ind-term"><span class="num">1-4</span>멈추는가: 줄어드는 양</h3>
+  <p>불변식은 "맞는 값"을 보장하지만 반복이 <b>끝난다</b>는 것은 따로 보여야 합니다. 끝남은 줄어드는 양(감소 함수)으로 증명합니다. 이분 탐색에서는 <code>hi - lo</code>입니다. 이 값은 0 이상의 정수이고 매 반복마다 정확히 줄어들므로 언젠가 0이 됩니다. <code>lo = mid + 1</code>의 <code>+ 1</code>을 빼면 이 양이 줄지 않는 경우가 생깁니다. 기초 4장의 버그 2가 바로 이것입니다. 아래 코드는 구간 길이가 줄지 않는 순간을 직접 잡아냅니다.</p>
+<pre class="code" data-lang="python"><span class="k">def</span> <span class="p">bad_lower_bound</span>(a, x, limit=<span class="num">50</span>):
+    lo, hi = 0, len(a)
+    steps = 0
+    <span class="k">while</span> lo &lt; hi:
+        steps += 1
+        gap = hi - lo                <span class="c"># 감소해야 하는 양</span>
+        mid = (lo + hi) // 2
+        <span class="k">if</span> a[mid] &lt; x:
+            lo = mid                 <span class="c"># 버그: mid + 1 이어야 한다</span>
+        <span class="k">else</span>:
+            hi = mid
+        <span class="k">if</span> hi - lo &gt;= gap:
+            <span class="k">return</span> <span class="s">f"멈추지 않는다: lo={lo}, hi={hi}, 구간 길이가 {gap}에서 줄지 않음 ({steps}번째 반복)"</span>
+        <span class="k">if</span> steps &gt; limit:
+            <span class="k">return</span> <span class="s">"limit 초과"</span>
+    <span class="k">return</span> lo
+
+print(bad_lower_bound([1, 3, 5, 7], 4))
+print(bad_lower_bound([1, 3, 5, 7], 0))</pre>
+<pre class="output">멈추지 않는다: lo=1, hi=2, 구간 길이가 1에서 줄지 않음 (3번째 반복)
+0</pre>
+  <p>첫 입력은 구간 길이가 1에서 줄지 않아 영원히 돕니다. 두 번째 입력 <code>x = 0</code>은 같은 버그 코드로 멀쩡히 끝납니다. <b>버그가 있어도 시험에는 통과하는 입력이 있다</b>는 뜻이고, 증명이 시험보다 강한 이유입니다. 증명하면 "<code>lo = mid</code>일 때 길이가 줄어들지 않는 경우가 있다"는 한 줄이 곧 반례의 설계도가 됩니다.</p>
+
+  <h3 id="ind-gcd"><span class="num">1-5</span>유클리드 호제법: 불변식, 종료, 단계 수</h3>
+  <p>세 가지를 한 알고리즘에서 모두 써 봅니다. <code>gcd(a, b)</code>를 <code>(a, b) → (b, a mod b)</code>로 바꾸어 가며 <code>b = 0</code>이 될 때까지 돕니다. <b>불변식</b>은 "<code>gcd(a, b)</code>가 처음 값과 같다"입니다. <code>a = qb + r</code>이면 <code>a</code>와 <code>b</code>의 공통 약수는 <code>b</code>와 <code>r</code>의 공통 약수와 정확히 같기 때문입니다(어느 쪽이든 나머지 한 수를 <code>qb</code>의 배수 만큼 더하거나 빼서 얻습니다). 종료는 <code>a mod b &lt; b</code>이므로 <code>b</code>가 반복마다 줄어드는 음이 아닌 정수라는 데서 나옵니다. 끝날 때 <code>b = 0</code>이므로 <code>gcd(a, 0) = a</code>가 답입니다.</p>
+  <p>단계 수도 셀 수 있습니다. <code>a ≥ b</code>일 때 <code>a mod b &lt; a/2</code>입니다. <code>b ≤ a/2</code>이면 <code>a mod b &lt; b ≤ a/2</code>이고, <code>b &gt; a/2</code>이면 <code>a mod b = a - b &lt; a/2</code>이기 때문입니다. 두 단계마다 <code>a</code>가 절반 아래로 줄어드니 단계는 많아야 <code>⌈2 log₂ a⌉ + 1</code>입니다(<code>a = b = 1</code>이면 1단계이므로 끝의 <code>+ 1</code>이 필요합니다). 가장 오래 걸리는 입력은 연속한 피보나치 수입니다. 직접 확인합니다.</p>
+<pre class="code" data-lang="python"><span class="k">from</span> math <span class="k">import</span> gcd <span class="k">as</span> std_gcd
+
+<span class="k">def</span> <span class="p">euclid</span>(a, b):
+    g0 = std_gcd(a, b)
+    steps = 0
+    <span class="k">while</span> b != 0:
+        <span class="k">assert</span> std_gcd(a, b) == g0      <span class="c"># 불변식: gcd 가 변하지 않는다</span>
+        a, b = b, a % b
+        steps += 1
+    <span class="k">return</span> a, steps
+
+N = <span class="num">300</span>
+best = {}
+<span class="k">for</span> a <span class="k">in</span> range(1, N + 1):
+    <span class="k">for</span> b <span class="k">in</span> range(1, a + 1):
+        g, s = euclid(a, b)
+        <span class="k">assert</span> g == std_gcd(a, b)
+        <span class="k">if</span> s &gt; best.get(<span class="s">"steps"</span>, -1):
+            best = {<span class="s">"steps"</span>: s, <span class="s">"a"</span>: a, <span class="s">"b"</span>: b}
+print(<span class="s">f"1 &lt;= b &lt;= a &lt;= {N} 의 모든 쌍 ({N * (N + 1) // 2}개) 통과"</span>)
+print(<span class="s">"가장 오래 걸린 쌍:"</span>, best)
+
+fib = [1, 2]
+<span class="k">while</span> fib[-1] &lt; <span class="num">10</span>**6:
+    fib.append(fib[-1] + fib[-2])
+print(<span class="s">"연속한 피보나치 쌍의 단계 수"</span>)
+print(<span class="s">"   a        b  단계"</span>)
+<span class="k">for</span> i <span class="k">in</span> range(2, <span class="num">12</span>):
+    a, b = fib[i], fib[i - 1]
+    print(<span class="s">f"{a:&gt;5} {b:&gt;8} {euclid(a, b)[1]:&gt;5}"</span>)</pre>
+<pre class="output">1 &lt;= b &lt;= a &lt;= 300 의 모든 쌍 (45150개) 통과
+가장 오래 걸린 쌍: {'steps': 11, 'a': 233, 'b': 144}
+연속한 피보나치 쌍의 단계 수
+   a        b  단계
+    3        2     2
+    5        3     3
+    8        5     4
+   13        8     5
+   21       13     6
+   34       21     7
+   55       34     8
+   89       55     9
+  144       89    10
+  233      144    11</pre>
+  <p>300 이하의 모든 쌍(45150개)에서 불변식이 유지되었고, 가장 오래 걸린 쌍이 (233, 144)로 연속 피보나치 수였습니다. 위 출력의 피보나치 쌍은 한 칸 커질 때마다 단계가 하나씩 늘어납니다. 상한 <code>⌈2 log₂ 233⌉ + 1 = 17</code>에 비해 실제 11단계는 여유가 있고, 증명이 준 상한이 틀리지 않는다는 점이 확인됩니다.</p>
+  <div class="tip"><b>1장 미니 과제</b>(1) 원판 <code>n</code>개를 옮기는 횟수가 <code>2<sup>n</sup> - 1</code>이라는 답을 1-1의 귀납 증명에서 종이에 다시 써 보세요. (2) 사이트의 번호 문제 13056번 「숫자 카드 2」를 풀며, 1-3의 불변식을 <code>lower_bound</code>와 <code>upper_bound</code> 각각에 주석으로 붙이고 두 위치의 차가 왜 개수인지 적어 보세요(정렬하는 단계가 하나 더 필요합니다). (3) 유클리드 호제법에서 <code>a</code> 또는 <code>b</code>가 0이면 위의 증명이 어디에서 쓰이는지 설명해 보세요.</div>
+</section>
+
+
+<!-- =============================== 2. 그리디와 교환 논증 =============================== -->
+<section class="part" id="greedy" data-part="greedy">
+  <h2>2. 그리디와 교환 논증</h2>
+  <p class="lead">기초 3장에서 "끝나는 시각이 빠른 순"이 무작위 입력 2000개에서 모두 맞았고, 엄밀한 증명은 이 과정에서 다룬다고 했습니다. 이 장이 그 약속입니다. 그리디가 맞다는 증명은 대부분 <b>교환 논증</b>이라는 한 가지 모양을 따릅니다. 어떤 최적해를 가져와서, 그리디의 선택으로 한 칸씩 바꾸어도 나빠지지 않음을 보이는 것입니다. 이 장에서는 이 모양을 거스름돈, 구간 고르기, 이어 붙이기, 묶음 합치기 네 문제로 익힙니다.</p>
+
+  <h3 id="gr-coin"><span class="num">2-1</span>되는 조건 찾기: 거스름돈</h3>
+  <p>기초 3장에서 동전 <code>[1, 3, 4]</code>로 6원을 만들면 그리디가 4+1+1(3개)이고 최적이 3+3(2개)인 것을 보았습니다. 이번에는 거꾸로 <b>언제 그리디가 맞는가</b>를 증명합니다. 정리는 이렇습니다. 동전 단위가 <code>c₁ = 1 &lt; c₂ &lt; … &lt; cₘ</code>이고 각 <code>cᵢ</code>가 <code>cᵢ₊₁</code>의 약수이면 큰 동전부터 쓰는 그리디가 최적입니다.</p>
+  <div class="note"><b>증명(교환 논증)</b>최적해 O가 어떤 <code>cᵢ</code>를 <code>cᵢ₊₁ / cᵢ</code>개 이상 쓴다고 합시다. 그 개수만큼의 <code>cᵢ</code>는 합이 <code>cᵢ₊₁</code>이므로, 그것들을 <code>cᵢ₊₁</code> 하나로 바꾸면 총액은 같고 동전이 하나 이상 줄어듭니다. O가 최적이라는 것에 모순이므로, 최적해는 각 <code>cᵢ</code>(i &lt; m)를 <code>cᵢ₊₁ / cᵢ - 1</code>개 이하로만 씁니다. 이 조건을 만족하는 표현은 금액마다 하나뿐입니다(수를 혼합 진법으로 쓰는 것과 같습니다). 큰 동전부터 쓰는 그리디가 만드는 표현도 이 조건을 만족하므로 같은 표현이고, 따라서 그리디가 최적입니다.</div>
+  <p>이 증명이 덮는 범위를 코드로 확인합니다. 아래 코드는 1원부터 1000원까지 그리디와 동적 계획법의 최소 개수를 비교합니다.</p>
+<pre class="code" data-lang="python"><span class="k">def</span> <span class="p">greedy</span>(coins, amount):
+    count = 0
+    <span class="k">for</span> c <span class="k">in</span> sorted(coins, reverse=<span class="k">True</span>):
+        count += amount // c
+        amount %= c
+    <span class="k">return</span> count
+
+<span class="k">def</span> <span class="p">best</span>(coins, limit):
+    INF = <span class="num">10</span>**9
+    dp = [0] + [INF] * limit
+    <span class="k">for</span> v <span class="k">in</span> range(1, limit + 1):
+        <span class="k">for</span> c <span class="k">in</span> coins:
+            <span class="k">if</span> c &lt;= v <span class="k">and</span> dp[v - c] + 1 &lt; dp[v]:
+                dp[v] = dp[v - c] + 1
+    <span class="k">return</span> dp
+
+LIMIT = <span class="num">1000</span>
+<span class="k">for</span> coins <span class="k">in</span> ([1, 5, <span class="num">10</span>, <span class="num">50</span>, <span class="num">100</span>, <span class="num">500</span>], [1, 5, <span class="num">10</span>, <span class="num">25</span>], [1, 3, 4], [1, 5, <span class="num">12</span>]):
+    opt = best(coins, LIMIT)
+    wrong = [v <span class="k">for</span> v <span class="k">in</span> range(1, LIMIT + 1) <span class="k">if</span> greedy(coins, v) != opt[v]]
+    <span class="k">if</span> wrong:
+        v = wrong[0]
+        print(<span class="s">f"{coins}: 어긋나는 금액 {len(wrong)}개, 처음은 {v} (그리디 {greedy(coins, v)}개, 최적 {opt[v]}개)"</span>)
+    <span class="k">else</span>:
+        print(<span class="s">f"{coins}: 1..{LIMIT} 모든 금액에서 그리디가 최적"</span>)
+
+print(<span class="s">"가장 작은 반례는 c_m + c_(m-1) 미만에 있다는 알려진 상한(Kozen-Zaks)까지만 검사:"</span>)
+<span class="k">for</span> coins <span class="k">in</span> ([1, 5, <span class="num">10</span>, <span class="num">50</span>, <span class="num">100</span>, <span class="num">500</span>], [1, 5, <span class="num">10</span>, <span class="num">25</span>], [1, 3, 4], [1, 5, <span class="num">12</span>]):
+    bound = coins[-1] + coins[-2]
+    opt = best(coins, bound)
+    bad = [v <span class="k">for</span> v <span class="k">in</span> range(1, bound) <span class="k">if</span> greedy(coins, v) != opt[v]]
+    print(<span class="s">f"{coins}: 1..{bound - 1}에서 "</span> + (<span class="s">f"반례 {bad[0]}"</span> <span class="k">if</span> bad <span class="k">else</span> <span class="s">"반례 없음"</span>))</pre>
+<pre class="output">[1, 5, 10, 50, 100, 500]: 1..1000 모든 금액에서 그리디가 최적
+[1, 5, 10, 25]: 1..1000 모든 금액에서 그리디가 최적
+[1, 3, 4]: 어긋나는 금액 249개, 처음은 6 (그리디 3개, 최적 2개)
+[1, 5, 12]: 어긋나는 금액 330개, 처음은 15 (그리디 4개, 최적 3개)
+가장 작은 반례는 c_m + c_(m-1) 미만에 있다는 알려진 상한(Kozen-Zaks)까지만 검사:
+[1, 5, 10, 50, 100, 500]: 1..599에서 반례 없음
+[1, 5, 10, 25]: 1..34에서 반례 없음
+[1, 3, 4]: 1..6에서 반례 6
+[1, 5, 12]: 1..16에서 반례 15</pre>
+  <p>첫 줄 <code>[1, 5, 10, 50, 100, 500]</code>은 모두 약수 관계라 정리가 적용되고검사도 통과했습니다. 둘째 <code>[1, 5, 10, 25]</code>는 25가 10의 배수가 아니어서 <b>이 정리가 덮지 못하는 경우</b>이지만 그리디가 모든 금액에서 최적인 것으로 알려진 동전 체계입니다. 이런 체계는 따로 검사해서 확인합니다. 가장 작은 반례가 있다면 <code>c<sub>m</sub> + c<sub>m-1</sub></code>(여기서는 35) 미만이라는 상한이 알려져 있어서(Kozen과 Zaks), 그 아래만 전부 비교하면 모든 금액을 확인한 셈입니다. 위 출력의 마지막 부분이 그 검사이고 1원부터 34원까지 반례가 없습니다. 셋째와 넷째는 조건이 깨졌고 실제로 틀렸습니다. 증명의 전제가 깨지는 곳이 곧 반례가 있을 법한 곳입니다.</p>
+
+  <h3 id="gr-ex"><span class="num">2-2</span>교환 논증: 구간 고르기</h3>
+  <p>겹치지 않게 가장 많은 구간을 고르는 문제입니다(끝점이 맞닿는 것은 겹치지 않음). 그리디는 <b>끝나는 시각이 가장 빠른 구간 <code>g</code></b>를 고르고, <code>g</code>와 겹치는 구간을 버린 뒤 같은 일을 되풀이합니다. 증명은 두 단계입니다.</p>
+  <div class="note"><b>보조정리(교환)</b>어떤 최적해 O가 있더라도 <code>g</code>를 포함하는 최적해가 있습니다. O에서 가장 일찍 끝나는 구간을 <code>o</code>라 합시다. <code>o</code>를 <code>g</code>로 바꿉니다. <code>g</code>는 전체에서 가장 일찍 끝나므로 <code>g.end ≤ o.end</code>이고, O의 나머지 구간은 모두 <code>o.end</code> 이후에 시작하므로 <code>g.end</code> 이후에 시작합니다. 그래서 바꾼 집합도 겹치지 않고 크기는 같습니다. 귀납: 이제 <code>g</code>와 겹치는 구간을 모두 지운 남은 문제에서, 바꾼 최적해에서 <code>g</code>를 뺀 것이 최적입니다(더 크면 <code>g</code>를 다시 붙여 O보다 큰 해가 생깁니다). 구간 수가 줄어드는 같은 문제이므로 귀납법으로 그리디가 전체에서 최적입니다.</div>
+  <figure class="figure">
+    <svg viewBox="0 0 460 232" width="460" role="img" aria-label="교환 논증 그림. 구간 A는 0에서 5, B는 1에서 3, C는 4에서 7, D는 6에서 9이다. 최적해 O는 A와 D이다. 그리디가 처음 고르는 B는 A보다 먼저 끝나므로 O의 A를 B로 바꾸어도 D와 겹치지 않아 B와 D가 되고 크기는 그대로 2이다. 그리디의 최종 선택은 B와 C이다."><defs><marker id="algo-math-b3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="var(--accent)" stroke="none"/></marker></defs><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="96" y="46" width="180" height="28" rx="4" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="312" y="46" width="108" height="28" rx="4" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="132" y="96" width="72" height="28" rx="4" fill="currentColor" fill-opacity="0.16" stroke-width="1.5" style="color:var(--accent)"/><rect x="312" y="96" width="108" height="28" rx="4" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="132" y="146" width="72" height="28" rx="4" fill="currentColor" fill-opacity="0.16" stroke-width="1.5" style="color:var(--accent)"/><rect x="240" y="146" width="108" height="28" rx="4" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><line x1="150" y1="76" x2="150" y2="94" marker-end="url(#algo-math-b3)" style="color:var(--accent)"/><line x1="96" y1="196" x2="420" y2="196"/><line x1="96" y1="196" x2="96" y2="202"/><line x1="132" y1="196" x2="132" y2="202"/><line x1="168" y1="196" x2="168" y2="202"/><line x1="204" y1="196" x2="204" y2="202"/><line x1="240" y1="196" x2="240" y2="202"/><line x1="276" y1="196" x2="276" y2="202"/><line x1="312" y1="196" x2="312" y2="202"/><line x1="348" y1="196" x2="348" y2="202"/><line x1="384" y1="196" x2="384" y2="202"/><line x1="420" y1="196" x2="420" y2="202"/></g><g stroke="none" font-size="13"><text x="8" y="65" fill="currentColor">최적해 O</text><text x="186.0" y="65" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">A</text><text x="366.0" y="65" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">D</text><text x="8" y="115" fill="currentColor">A를 B로 교환</text><text x="168.0" y="115" fill="var(--accent-text)" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">B</text><text x="366.0" y="115" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">D</text><text x="8" y="165" fill="currentColor">그리디</text><text x="168.0" y="165" fill="var(--accent-text)" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">B</text><text x="294.0" y="165" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">C</text><text x="96" y="218" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">0</text><text x="132" y="218" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="168" y="218" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">2</text><text x="204" y="218" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">3</text><text x="240" y="218" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">4</text><text x="276" y="218" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">5</text><text x="312" y="218" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">6</text><text x="348" y="218" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">7</text><text x="384" y="218" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">8</text><text x="420" y="218" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">9</text><text x="8" y="218" fill="currentColor" opacity="0.75">시각</text></g></svg>
+    <figcaption>구간 A(0~5), B(1~3), C(4~7), D(6~9). 그리디의 첫 선택 B는 최적해 {A, D}의 첫 구간 A보다 먼저 끝나므로 A를 B로 바꾸어도 D와 겹치지 않습니다. 그리디가 끝까지 고른 것은 {B, C}이고 크기는 같습니다.</figcaption>
+  </figure>
+  <p>보조정리는 검사로도 확인합니다. 아래 코드는 그림의 작은 예에서 최적해마다 교환한 결과를 출력하고, 무작위 입력 1500개의 <b>모든 최적해</b>(4250개)에서 교환한 뒤에도 겹치지 않고 크기가 같은지 확인합니다. 끝으로 "시작이 빠른 순"은 이 보조정리가 왜 깨지는지도 보입니다.</p>
+<pre class="code" data-lang="python"><span class="k">import</span> random
+<span class="k">from</span> itertools <span class="k">import</span> combinations
+
+<span class="k">def</span> <span class="p">compatible</span>(chosen):
+    chosen = sorted(chosen, key=<span class="k">lambda</span> t: t[1])
+    <span class="k">return</span> all(chosen[i][1] &lt;= chosen[i + 1][0] <span class="k">for</span> i <span class="k">in</span> range(len(chosen) - 1))
+
+<span class="k">def</span> <span class="p">optimal_sets</span>(iv):
+    <span class="k">for</span> r <span class="k">in</span> range(len(iv), 0, -1):
+        found = [set(sub) <span class="k">for</span> sub <span class="k">in</span> combinations(iv, r) <span class="k">if</span> compatible(sub)]
+        <span class="k">if</span> found:
+            <span class="k">return</span> found
+
+<span class="c"># 손으로 따라가 볼 작은 예</span>
+iv = [(0, 5), (1, 3), (4, 7), (6, 9)]
+g = min(iv, key=<span class="k">lambda</span> t: (t[1], t[0]))
+print(<span class="s">"구간:"</span>, iv)
+print(<span class="s">"그리디의 첫 선택 g ="</span>, g)
+<span class="k">for</span> opt <span class="k">in</span> optimal_sets(iv):
+    first = min(opt, key=<span class="k">lambda</span> t: t[1])
+    swapped = (opt - {first}) | {g}
+    verdict = <span class="s">"겹치지 않음"</span> <span class="k">if</span> compatible(swapped) <span class="k">else</span> <span class="s">"겹침"</span>
+    print(<span class="s">f"최적해 {sorted(opt)}의 첫 구간 {first}을 g로 바꾸면 {sorted(swapped)} ({verdict}, {len(swapped)}개)"</span>)
+
+<span class="c"># 교환 보조정리를 무작위 입력으로 검사</span>
+rng = random.Random(6)
+cases = pairs = 0
+<span class="k">for</span> _ <span class="k">in</span> range(<span class="num">1500</span>):
+    n = rng.randrange(1, 9)
+    iv = []
+    <span class="k">for</span> _ <span class="k">in</span> range(n):
+        s = rng.randrange(0, <span class="num">15</span>)
+        iv.append((s, s + rng.randrange(1, 8)))
+    iv = sorted(set(iv))
+    g = min(iv, key=<span class="k">lambda</span> t: (t[1], t[0]))
+    <span class="k">for</span> opt <span class="k">in</span> optimal_sets(iv):
+        first = min(opt, key=<span class="k">lambda</span> t: t[1])
+        swapped = (opt - {first}) | {g}
+        <span class="k">assert</span> compatible(swapped) <span class="k">and</span> len(swapped) == len(opt)
+        pairs += 1
+    cases += 1
+print(<span class="s">f"입력 {cases}개, 최적해 {pairs}개 모두에서 교환 뒤에도 겹치지 않고 크기가 같다"</span>)
+
+<span class="c"># 시작이 빠른 순 그리디는 교환이 깨진다: 첫 선택이 최적해의 첫 구간보다 늦게 끝날 수 있다</span>
+iv = [(0, 6), (3, 4), (4, 8)]
+by_start = min(iv, key=<span class="k">lambda</span> t: (t[0], t[1]))
+opt = sorted(optimal_sets(iv)[0])
+rest = [t <span class="k">for</span> t <span class="k">in</span> iv <span class="k">if</span> t != by_start <span class="k">and</span> t[0] &gt;= by_start[1]]
+print()
+print(<span class="s">f"시작이 빠른 순의 첫 선택 {by_start}은 최적해 {opt}의 첫 구간 {opt[0]}보다 늦게 끝납니다"</span>)
+print(<span class="s">f"그 선택을 고르면 모두 {1 + len(rest)}개, 최적은 {len(opt)}개"</span>)</pre>
+<pre class="output">구간: [(0, 5), (1, 3), (4, 7), (6, 9)]
+그리디의 첫 선택 g = (1, 3)
+최적해 [(0, 5), (6, 9)]의 첫 구간 (0, 5)을 g로 바꾸면 [(1, 3), (6, 9)] (겹치지 않음, 2개)
+최적해 [(1, 3), (4, 7)]의 첫 구간 (1, 3)을 g로 바꾸면 [(1, 3), (4, 7)] (겹치지 않음, 2개)
+최적해 [(1, 3), (6, 9)]의 첫 구간 (1, 3)을 g로 바꾸면 [(1, 3), (6, 9)] (겹치지 않음, 2개)
+입력 1500개, 최적해 4250개 모두에서 교환 뒤에도 겹치지 않고 크기가 같다
+
+시작이 빠른 순의 첫 선택 (0, 6)은 최적해 [(3, 4), (4, 8)]의 첫 구간 (3, 4)보다 늦게 끝납니다
+그 선택을 고르면 모두 1개, 최적은 2개</pre>
+  <p>마지막 두 줄이 요점입니다. "시작이 빠른 순"의 첫 선택 <code>(0, 6)</code>은 최적해의 첫 구간 <code>(3, 4)</code>보다 늦게 끝나서, 교환하면 뒤의 구간과 겹칠 수 있습니다. 증명에서 <code>g.end ≤ o.end</code>가 쓰이는 단 한 줄이 빠지는 자리입니다. 그리디의 기준을 고를 때 "이 기준으로 교환 논증이 되는가"를 묻는 것이 실험보다 빠른 길입니다.</p>
+
+  <h3 id="gr-cmp"><span class="num">2-3</span>정렬 기준이 맞는가: 가장 큰 수 만들기</h3>
+  <p>수 여러 개를 이어 붙여 가장 큰 수를 만드는 문제(사이트의 12058번)입니다. 가장 단순한 기준은 문자열을 내림차순으로 정렬하는 것인데 <code>[3, 30, 34, 5, 9]</code>에서 틀립니다. 맞는 기준은 <b><code>a + b &gt; b + a</code>이면 <code>a</code>를 앞에</b>(문자열 이어 붙이기 비교)입니다. 이 기준이 맞으려면 두 가지가 필요합니다. 첫째, 인접한 두 수가 이 기준을 어기면 서로 바꾸어 더 큰 수가 되므로 최적 순서의 모든 인접 쌍이 기준을 지킵니다(교환 논증). 둘째, 이 기준이 정렬 기준으로 쓸 수 있는 것이어야 합니다. 즉 <code>a ≥ b</code>이고 <code>b ≥ c</code>이면 <code>a ≥ c</code>인 추이성이 필요합니다. 그렇지 않으면 정렬 결과가 입력 순서에 따라 달라지고, C++의 <code>std::sort</code>는 비교자가 이 조건을 어기면 동작이 정의되지 않습니다.</p>
+  <div class="note"><b>추이성의 증명</b><code>a</code>, <code>b</code>의 자릿수를 <code>p</code>, <code>q</code>라 하면 <code>a + b = a·10<sup>q</sup> + b</code>이고 <code>b + a = b·10<sup>p</sup> + a</code>입니다. 그래서 <code>a + b &gt; b + a</code>는 <code>a(10<sup>q</sup> - 1) &gt; b(10<sup>p</sup> - 1)</code>, 즉 <code>a/(10<sup>p</sup> - 1) &gt; b/(10<sup>q</sup> - 1)</code>과 같습니다. 이 기준은 각 수에 실수 열쇠 <code>x/(10<sup>자릿수</sup> - 1)</code>을 붙여 크기를 비교하는 것이므로, 실수의 대소 관계처럼 추이성이 있습니다.</div>
+<pre class="code" data-lang="python"><span class="k">import</span> random
+<span class="k">from</span> fractions <span class="k">import</span> Fraction
+<span class="k">from</span> functools <span class="k">import</span> cmp_to_key
+<span class="k">from</span> itertools <span class="k">import</span> permutations
+
+<span class="k">def</span> <span class="p">best_concat</span>(nums):
+    s = [str(x) <span class="k">for</span> x <span class="k">in</span> nums]
+    s.sort(key=cmp_to_key(<span class="k">lambda</span> a, b: -1 <span class="k">if</span> a + b &gt; b + a <span class="k">else</span> (1 <span class="k">if</span> a + b &lt; b + a <span class="k">else</span> 0)))
+    <span class="k">return</span> <span class="s">""</span>.join(s)
+
+<span class="k">def</span> <span class="p">naive</span>(nums):
+    <span class="k">return</span> <span class="s">""</span>.join(sorted((str(x) <span class="k">for</span> x <span class="k">in</span> nums), reverse=<span class="k">True</span>))
+
+<span class="k">def</span> <span class="p">brute_num</span>(nums):
+    <span class="k">return</span> str(max(int(<span class="s">""</span>.join(map(str, p))) <span class="k">for</span> p <span class="k">in</span> permutations(nums)))
+
+print(<span class="s">"예: [3, 30, 34, 5, 9]"</span>)
+print(<span class="s">"  이어 붙인 비교(a+b &gt; b+a):"</span>, best_concat([3, <span class="num">30</span>, <span class="num">34</span>, 5, 9]))
+print(<span class="s">"  문자열 내림차순만       :"</span>, naive([3, <span class="num">30</span>, <span class="num">34</span>, 5, 9]))
+
+rng = random.Random(3)
+bad_good = bad_naive = 0
+trials = <span class="num">3000</span>
+<span class="k">for</span> _ <span class="k">in</span> range(trials):
+    nums = [rng.randrange(0, <span class="num">130</span>) <span class="k">for</span> _ <span class="k">in</span> range(rng.randrange(1, 7))]
+    want = brute_num(nums)
+    <span class="k">if</span> int(best_concat(nums)) != int(want):
+        bad_good += 1
+    <span class="k">if</span> int(naive(nums)) != int(want):
+        bad_naive += 1
+print(<span class="s">f"무작위 {trials}개 중 틀린 수: a+b &gt; b+a 정렬 {bad_good}개, 문자열 내림차순 {bad_naive}개"</span>)
+
+<span class="c"># 비교가 추이적인가: 0..150 의 모든 세 쌍</span>
+<span class="k">def</span> <span class="p">ge</span>(a, b):
+    a, b = str(a), str(b)
+    <span class="k">return</span> a + b &gt;= b + a
+
+bad = sum(1 <span class="k">for</span> a <span class="k">in</span> range(<span class="num">151</span>) <span class="k">for</span> b <span class="k">in</span> range(<span class="num">151</span>) <span class="k">for</span> c <span class="k">in</span> range(<span class="num">151</span>)
+          <span class="k">if</span> ge(a, b) <span class="k">and</span> ge(b, c) <span class="k">and</span> <span class="k">not</span> ge(a, c))
+print(<span class="s">"0..150 의 모든 세 쌍 (a,b,c) 중 추이성이 깨진 쌍:"</span>, bad)
+
+<span class="c"># 열쇠 값: x / (10^길이 - 1)</span>
+<span class="k">def</span> <span class="p">key</span>(x):
+    <span class="k">return</span> Fraction(x, <span class="num">10</span> ** len(str(x)) - 1)
+
+mismatch = sum(1 <span class="k">for</span> a <span class="k">in</span> range(1, <span class="num">400</span>) <span class="k">for</span> b <span class="k">in</span> range(1, <span class="num">400</span>)
+               <span class="k">if</span> (str(a) + str(b) &gt; str(b) + str(a)) != (key(a) &gt; key(b)))
+print(<span class="s">"1..399 의 모든 쌍에서 (a+b &gt; b+a)와 (key(a) &gt; key(b))가 다른 경우:"</span>, mismatch)</pre>
+<pre class="output">예: [3, 30, 34, 5, 9]
+  이어 붙인 비교(a+b &gt; b+a): 9534330
+  문자열 내림차순만       : 9534303
+무작위 3000개 중 틀린 수: a+b &gt; b+a 정렬 0개, 문자열 내림차순 114개
+0..150 의 모든 세 쌍 (a,b,c) 중 추이성이 깨진 쌍: 0
+1..399 의 모든 쌍에서 (a+b &gt; b+a)와 (key(a) &gt; key(b))가 다른 경우: 0</pre>
+  <p>같은 기준을 C++ <code>sort</code>에 비교자로 줍니다. "<code>a</code>가 앞에 와야 하면 true"로 쓰고, 같은 것끼리 <code>true</code>를 돌려주지 않아야(비교자가 <code>a &lt; a</code>를 거짓으로 둠) 정렬이 정의됩니다. 위 증명의 열쇠 비교가 곧 이것입니다.</p>
+<pre class="code" data-lang="cpp"><span class="k">#include</span> <span class="s">&lt;algorithm&gt;</span>
+<span class="k">#include</span> <span class="s">&lt;cstdio&gt;</span>
+<span class="k">#include</span> <span class="s">&lt;string&gt;</span>
+<span class="k">#include</span> <span class="s">&lt;vector&gt;</span>
+
+<span class="k">int</span> <span class="p">main</span>() {
+    std::vector&lt;std::string&gt; s = {<span class="s">"3"</span>, <span class="s">"30"</span>, <span class="s">"34"</span>, <span class="s">"5"</span>, <span class="s">"9"</span>};
+    std::sort(s.begin(), s.end(), [](<span class="k">const</span> std::string&amp; a, <span class="k">const</span> std::string&amp; b) {
+        <span class="k">return</span> a + b &gt; b + a;          <span class="c">// 엄격한 약순서: a 가 b 보다 "앞에 와야" 하면 true</span>
+    });
+    std::string out;
+    <span class="k">for</span> (<span class="k">const</span> <span class="k">auto</span>&amp; x : s) out += x;
+    std::printf(<span class="s">"%s\n"</span>, out.c_str());
+    <span class="k">return</span> 0;
+}</pre>
+<pre class="output">9534330</pre>
+
+  <h3 id="gr-huff"><span class="num">2-4</span>묶음 합치기: 가장 작은 두 개부터</h3>
+  <p>카드 묶음 여러 개를 두 개씩 합치는데, 합칠 때마다 두 묶음의 크기만큼 비용이 듭니다(사이트의 15006번). 전부 한 묶음으로 합치는 최소 비용은 <b>가장 작은 두 묶음을 합치는 일</b>을 되풀이하면 됩니다. 합치기 과정을 나무로 그리면, 각 묶음 <code>w</code>는 잎이고 총비용은 <code>Σ w × (잎의 깊이)</code>입니다(깊이만큼 합쳐지는 데 포함되기 때문입니다).</p>
+  <div class="note"><b>증명(교환)</b>가장 작은 두 묶음 <code>a ≤ b</code>와, 최적 나무에서 가장 깊은 곳의 형제 잎 <code>x ≤ y</code>가 있다고 합시다. <code>a</code>(깊이 <code>dₐ</code>)와 <code>x</code>(깊이 <code>dₓ ≥ dₐ</code>)의 자리를 바꾸면 비용 변화는 <code>(a - x)(dₓ - dₐ) ≤ 0</code>이라 나빠지지 않습니다. <code>b</code>와 <code>y</code>도 같습니다. 그러면 <code>a</code>와 <code>b</code>가 가장 깊은 형제 잎인 최적 나무가 있고, 이 둘을 합쳐 하나의 묶음으로 보면 크기 하나가 줄어든 같은 문제가 남습니다. 귀납으로 그리디가 최적입니다.</div>
+<pre class="code" data-lang="python"><span class="k">import</span> heapq
+<span class="k">import</span> random
+
+<span class="k">def</span> <span class="p">greedy</span>(piles):
+    h = list(piles)
+    heapq.heapify(h)
+    total = 0
+    <span class="k">while</span> len(h) &gt; 1:
+        a = heapq.heappop(h)
+        b = heapq.heappop(h)
+        total += a + b
+        heapq.heappush(h, a + b)
+    <span class="k">return</span> total
+
+<span class="k">def</span> <span class="p">brute</span>(piles):
+    piles = tuple(sorted(piles))
+    memo = {}
+    <span class="k">def</span> <span class="p">go</span>(p):
+        <span class="k">if</span> len(p) == 1:
+            <span class="k">return</span> 0
+        <span class="k">if</span> p <span class="k">in</span> memo:
+            <span class="k">return</span> memo[p]
+        best = <span class="k">None</span>
+        <span class="k">for</span> i <span class="k">in</span> range(len(p)):
+            <span class="k">for</span> j <span class="k">in</span> range(i + 1, len(p)):
+                rest = [p[k] <span class="k">for</span> k <span class="k">in</span> range(len(p)) <span class="k">if</span> k <span class="k">not</span> <span class="k">in</span> (i, j)] + [p[i] + p[j]]
+                c = p[i] + p[j] + go(tuple(sorted(rest)))
+                <span class="k">if</span> best <span class="k">is</span> <span class="k">None</span> <span class="k">or</span> c &lt; best:
+                    best = c
+        memo[p] = best
+        <span class="k">return</span> best
+    <span class="k">return</span> go(piles)
+
+<span class="k">def</span> <span class="p">in_order</span>(piles):
+    acc, total = piles[0], 0
+    <span class="k">for</span> x <span class="k">in</span> piles[1:]:
+        acc += x
+        total += acc
+    <span class="k">return</span> total
+
+print(<span class="s">"[10, 20, 40]  그리디"</span>, greedy([<span class="num">10</span>, <span class="num">20</span>, <span class="num">40</span>]), <span class="s">" 전수 탐색"</span>, brute([<span class="num">10</span>, <span class="num">20</span>, <span class="num">40</span>]))
+print(<span class="s">"[40, 10, 20]  주어진 순서대로"</span>, in_order([<span class="num">40</span>, <span class="num">10</span>, <span class="num">20</span>]), <span class="s">" 그리디"</span>, greedy([<span class="num">40</span>, <span class="num">10</span>, <span class="num">20</span>]))
+rng = random.Random(4)
+trials, bad = <span class="num">1000</span>, 0
+<span class="k">for</span> _ <span class="k">in</span> range(trials):
+    piles = [rng.randrange(1, <span class="num">30</span>) <span class="k">for</span> _ <span class="k">in</span> range(rng.randrange(1, 8))]
+    <span class="k">if</span> greedy(piles) != brute(piles):
+        bad += 1
+print(<span class="s">f"무작위 {trials}개(묶음 1~7개) 중 그리디와 전수 탐색이 다른 경우: {bad}개"</span>)</pre>
+<pre class="output">[10, 20, 40]  그리디 100  전수 탐색 100
+[40, 10, 20]  주어진 순서대로 120  그리디 100
+무작위 1000개(묶음 1~7개) 중 그리디와 전수 탐색이 다른 경우: 0개</pre>
+  <p>첫 줄은 사이트의 예제(10, 20, 40 → 100)와 같고, 전수 탐색(모든 합치기 순서를 시도)과 값이 같습니다. 둘째 줄은 주어진 순서대로 합치면 120으로 더 비싼 것을 보여 줍니다. 묶음이 7개 이하인 무작위 입력 1000개에서도 그리디와 전수 탐색은 한 번도 달랐던 적이 없었습니다. 이 구조는 압축 알고리즘인 허프만 부호가 쓰는 것과 같습니다.</p>
+  <div class="tip"><b>2장 미니 과제</b>(1) 2-2의 구간 고르기 그리디를 직접 짜고(회의실 배정이 이 문제입니다), 코드의 정렬 기준 줄에 교환 논증의 핵심(<code>g.end ≤ o.end</code>)을 주석으로 적어 보세요. (2) 12058번 「가장 큰 수 만들기」에서 입력이 모두 0일 때 출력이 어떻게 되어야 하는지 문제를 읽고, 위 비교 방식이 그것을 만족하는지 확인해 보세요. (3) 15006번 「카드 합치기」를 우선순위 큐로 풀고, 묶음이 하나뿐이면 합칠 일이 없어 비용이 0이라는 사실이 귀납의 기초에 해당하는 이유를 설명해 보세요. (4) 사이트의 13044번 「구간 분할 최대값 최소화」에서 "합이 <code>M</code>을 넘기 직전까지 가능한 한 길게 자른다"는 검증이 왜 맞는지 교환 논증으로 적어 보세요(이분 탐색이 한 겹 더 있습니다). (5) 12062번 「점프 게임」에서 "지금까지 닿을 수 있는 가장 먼 위치"가 왜 이 문제의 불변식인지, 닿을 수 있는 칸이 앞쪽에서 끊김 없이 이어진다는 것으로 설명해 보세요. (6) 2-1의 정리가 <code>[1, 2, 5]</code> 같은 동전 구성에는 말해 주는 것이 없음을 확인하고, 1000원까지 검사해 보세요.</div>
+</section>
+
+
+<!-- =============================== 3. 점근 표기와 점화식 =============================== -->
+<section class="part" id="asymp" data-part="asymp">
+  <h2>3. 점근 표기와 점화식</h2>
+  <p class="lead">기초 1장에서 큰 O를 "n이 커질 때 가장 크게 자라는 항만 남긴다"는 감으로 썼습니다. 이 장에서는 그것을 <b>정의</b>로 바꾸고, 재귀 알고리즘의 비용을 점화식으로 세워 푸는 법을 익힙니다. 마지막에는 "어떤 비교 정렬도 n log n보다 빠를 수 없다"는 하한까지 증명합니다. 식을 세우고 푸는 모든 곳에 코드로 단계를 세어 대조합니다.</p>
+
+  <h3 id="as-def"><span class="num">3-1</span>정의: 상수 c와 n₀를 찾는다</h3>
+  <p>"<code>f(n) = O(g(n))</code>"의 정확한 뜻은 <b>어떤 양수 <code>c</code>와 <code>n₀</code>가 있어서, <code>n ≥ n₀</code>인 모든 <code>n</code>에서 <code>f(n) ≤ c·g(n)</code></b>이라는 것입니다. 증명하려면 <code>c</code>와 <code>n₀</code>를 하나 찾아서 내밀면 됩니다. 반대로 O가 아님을 보이려면 어떤 <code>c</code>와 <code>n₀</code>를 내밀어도 그것을 깨는 <code>n</code>이 있음을 보입니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>표기</th><th>뜻</th><th>정의(모든 n ≥ n₀)</th></tr>
+    <tr><td>f = O(g)</td><td>g가 f의 상한</td><td>f(n) ≤ c·g(n)</td></tr>
+    <tr><td>f = Ω(g)</td><td>g가 f의 하한</td><td>f(n) ≥ c·g(n)</td></tr>
+    <tr><td>f = Θ(g)</td><td>위아래가 모두 g의 상수배</td><td>O이면서 Ω</td></tr>
+  </table></div>
+  <div class="note"><b>예</b><code>f(n) = 3n² + 10n + 7</code>은 <code>O(n²)</code>입니다. <code>c = 4</code>, <code>n₀ = 11</code>을 잡습니다. <code>n ≥ 11</code>이면 <code>4n² - f(n) = n² - 10n - 7 = n(n - 10) - 7 ≥ 11 - 7 &gt; 0</code>입니다. 반대로 <code>n²</code>은 <code>O(n)</code>이 아닙니다. 어떤 <code>c</code>가 와도 <code>n = c + 1</code>이면 <code>n² = (c+1)n &gt; cn</code>이 되기 때문입니다(<code>n₀</code>보다 크게 잡으면 됩니다).</div>
+  <p>코드는 이 두 증명이 말하는 곳을 건드려 봅니다. 4n² 이하가 되는 첫 n이 11인지, 그리고 <code>c</code>마다 깨지는 n이 <code>c + 1</code>인지 봅니다. 다만 이 코드는 <b>n = 1,000,000까지만</b> 확인하고, 그 뒤는 위의 대수 증명이 보장합니다.</p>
+<pre class="code" data-lang="python"><span class="k">import</span> math
+
+<span class="k">def</span> <span class="p">f</span>(n):
+    <span class="k">return</span> 3 * n * n + <span class="num">10</span> * n + 7
+
+print(<span class="s">"f(n) = 3n^2 + 10n + 7 이 4n^2 이하인가"</span>)
+print(<span class="s">"  n = 10 :"</span>, f(<span class="num">10</span>), <span class="s">"&lt;="</span>, 4 * <span class="num">10</span> * <span class="num">10</span>, <span class="s">"-&gt;"</span>, f(<span class="num">10</span>) &lt;= 4 * <span class="num">10</span> * <span class="num">10</span>)
+print(<span class="s">"  n = 11 :"</span>, f(<span class="num">11</span>), <span class="s">"&lt;="</span>, 4 * <span class="num">11</span> * <span class="num">11</span>, <span class="s">"-&gt;"</span>, f(<span class="num">11</span>) &lt;= 4 * <span class="num">11</span> * <span class="num">11</span>)
+print(<span class="s">"  n = 11..1,000,000 모두 참인가:"</span>, all(f(n) &lt;= 4 * n * n <span class="k">for</span> n <span class="k">in</span> range(<span class="num">11</span>, <span class="num">1_000_001</span>)))
+
+print()
+print(<span class="s">"n^2 이 c*n 이하가 되지 않는 첫 n (c 마다)"</span>)
+<span class="k">for</span> c <span class="k">in</span> range(1, 6):
+    n = next(n <span class="k">for</span> n <span class="k">in</span> range(1, <span class="num">100</span>) <span class="k">if</span> n * n &gt; c * n)
+    print(<span class="s">f"  c = {c}: n = {n} 에서 n^2 = {n * n} &gt; {c}*n = {c * n}"</span>)
+
+print()
+print(<span class="s">"  n         2^(n+1)/2^n     2^(2n)/2^n      n!/2^n   log2(n)/ln(n)"</span>)
+<span class="k">for</span> n <span class="k">in</span> (<span class="num">10</span>, <span class="num">20</span>, <span class="num">40</span>):
+    print(<span class="s">f"{n:&gt;3} {2**(n+1) / 2**n:&gt;16.1f} {2**(2*n) / 2**n:&gt;15.3g} {math.factorial(n) / 2**n:&gt;11.3g} {math.log2(n) / math.log(n):&gt;14.4f}"</span>)</pre>
+<pre class="output">f(n) = 3n^2 + 10n + 7 이 4n^2 이하인가
+  n = 10 : 407 &lt;= 400 -&gt; False
+  n = 11 : 480 &lt;= 484 -&gt; True
+  n = 11..1,000,000 모두 참인가: True
+
+n^2 이 c*n 이하가 되지 않는 첫 n (c 마다)
+  c = 1: n = 2 에서 n^2 = 4 &gt; 1*n = 2
+  c = 2: n = 3 에서 n^2 = 9 &gt; 2*n = 6
+  c = 3: n = 4 에서 n^2 = 16 &gt; 3*n = 12
+  c = 4: n = 5 에서 n^2 = 25 &gt; 4*n = 20
+  c = 5: n = 6 에서 n^2 = 36 &gt; 5*n = 30
+
+  n         2^(n+1)/2^n     2^(2n)/2^n      n!/2^n   log2(n)/ln(n)
+ 10              2.0        1.02e+03    3.54e+03         1.4427
+ 20              2.0        1.05e+06    2.32e+12         1.4427
+ 40              2.0         1.1e+12    7.42e+35         1.4427</pre>
+
+  <h3 id="as-trap"><span class="num">3-2</span>헷갈리는 비교와 단계를 식으로 세기</h3>
+  <p>위 출력의 아래 표는 O를 쓸 때 자주 틀리는 비교입니다. <code>2<sup>n+1</sup> = O(2<sup>n</sup>)</code>은 <code>c = 2</code>로 참인데 <code>2<sup>2n</sup> = O(2<sup>n</sup>)</code>은 비가 <code>2<sup>n</sup></code>으로 끝없이 커져서 거짓입니다. 지수의 <b>밑이 같아도 지수에 곱해진 상수는 버릴 수 없습니다</b>. 반면 로그의 밑은 상수배일 뿐이라(비가 일정한 1.4427) O 안에서는 어느 밑이든 같습니다. <code>n!</code>은 <code>2<sup>n</sup></code>보다 빨리 자랍니다.</p>
+  <p>다음은 반복문의 단계 수를 <b>식</b>으로 세는 연습입니다. 안쪽 반복이 <code>j &lt; i</code>까지인 겹친 반복은 <code>0 + 1 + … + (n-1) = n(n-1)/2</code>이므로 <code>Θ(n²)</code>입니다(1-1에서 증명한 합입니다). 더 재미있는 반복은 안쪽이 "<code>i</code>씩 건너뛰는" 모양입니다. 에라토스테네스의 체가 이 모양입니다. <code>i</code>번째 반복의 단계는 <code>⌊n/i⌋</code>이고 합은 <code>n(1 + 1/2 + … + 1/n) = n·Hₙ</code> 이하이고(내림 때문에 같지는 않고 <code>n·Hₙ - n</code> 이상입니다), 조화급수 <code>Hₙ</code>은 <code>ln n</code>과 거의 같습니다. 그래서 전체가 <code>Θ(n log n)</code>입니다.</p>
+<pre class="code" data-lang="python"><span class="k">import</span> math
+
+ok = <span class="k">True</span>
+<span class="k">for</span> n <span class="k">in</span> range(0, <span class="num">301</span>):
+    steps = 0
+    <span class="k">for</span> i <span class="k">in</span> range(n):
+        <span class="k">for</span> j <span class="k">in</span> range(i):
+            steps += 1
+    <span class="k">if</span> steps != n * (n - 1) // 2:
+        ok = <span class="k">False</span>
+print(<span class="s">"안쪽 반복이 j &lt; i 인 겹친 반복문: 정확히 n(n-1)/2 단계, n = 0..300 모두 일치:"</span>, ok)
+
+print()
+print(<span class="s">"for i in 1..n: for j in i, 2i, 3i, ... &lt;= n  (체의 반복 구조)"</span>)
+print(<span class="s">"      n        단계 수    n*H(n)    단계/(n ln n)"</span>)
+<span class="k">for</span> n <span class="k">in</span> (<span class="num">10</span>**2, <span class="num">10</span>**3, <span class="num">10</span>**4, <span class="num">10</span>**5):
+    steps = 0
+    <span class="k">for</span> i <span class="k">in</span> range(1, n + 1):
+        <span class="k">for</span> j <span class="k">in</span> range(i, n + 1, i):
+            steps += 1
+    h = sum(1 / k <span class="k">for</span> k <span class="k">in</span> range(1, n + 1))
+    print(<span class="s">f"{n:&gt;7} {steps:&gt;14,} {n * h:&gt;11,.0f} {steps / (n * math.log(n)):&gt;14.4f}"</span>)</pre>
+<pre class="output">안쪽 반복이 j &lt; i 인 겹친 반복문: 정확히 n(n-1)/2 단계, n = 0..300 모두 일치: True
+
+for i in 1..n: for j in i, 2i, 3i, ... &lt;= n  (체의 반복 구조)
+      n        단계 수    n*H(n)    단계/(n ln n)
+    100            482         519         1.0466
+   1000          7,069       7,485         1.0233
+  10000         93,668      97,876         1.0170
+ 100000      1,166,750   1,209,015         1.0134</pre>
+  <p>마지막 열이 1에 가까워지는 것이 <code>Θ(n log n)</code>의 모양입니다. 1.05, 1.02, 1.017, 1.013으로 줄어들며 1에 다가갑니다(차이는 <code>n</code>에 비례하는 항 <code>(2γ - 1)n</code>에서 옵니다). 체에서 소수 <code>p</code>의 배수만 지우면 <code>n log log n</code>까지 줄어드는데, 그 증명은 소수의 밀도를 알아야 해서 이 과정 밖입니다.</p>
+
+  <h3 id="as-rec"><span class="num">3-3</span>점화식과 재귀 나무: 병합 정렬</h3>
+  <p>재귀 알고리즘의 비용은 <b>점화식</b>으로 씁니다. 병합 정렬이 <code>n</code>개를 정렬하는 비용 <code>T(n)</code>은 절반 두 개를 정렬하는 비용에 합치는 비용을 더한 <code>T(n) = 2T(n/2) + n</code>입니다. 푸는 가장 직관적인 방법이 재귀 나무입니다. 층마다 비용을 합치면 됩니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 250" width="460" role="img" aria-label="병합 정렬의 재귀 나무. 길이 8의 배열이 4와 4, 다시 2 네 개, 다시 1 여덟 개로 나뉜다. 위에서 세 층은 각각 합치는 일이 n이 8이므로 8이고, 층이 3개이므로 합치는 일은 모두 3 곱하기 8, 즉 24 이하이다."><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="133.0" y="13" width="30" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5" style="color:var(--accent)"/><line x1="148.0" y1="39" x2="80.0" y2="69"/><line x1="148.0" y1="39" x2="216.0" y2="69"/><rect x="65.0" y="69" width="30" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><line x1="80.0" y1="95" x2="46.0" y2="125"/><line x1="80.0" y1="95" x2="114.0" y2="125"/><rect x="201.0" y="69" width="30" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><line x1="216.0" y1="95" x2="182.0" y2="125"/><line x1="216.0" y1="95" x2="250.0" y2="125"/><rect x="31.0" y="125" width="30" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><line x1="46.0" y1="151" x2="29" y2="181"/><line x1="46.0" y1="151" x2="63" y2="181"/><rect x="99.0" y="125" width="30" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><line x1="114.0" y1="151" x2="97" y2="181"/><line x1="114.0" y1="151" x2="131" y2="181"/><rect x="167.0" y="125" width="30" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><line x1="182.0" y1="151" x2="165" y2="181"/><line x1="182.0" y1="151" x2="199" y2="181"/><rect x="235.0" y="125" width="30" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><line x1="250.0" y1="151" x2="233" y2="181"/><line x1="250.0" y1="151" x2="267" y2="181"/><rect x="14" y="181" width="30" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="48" y="181" width="30" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="82" y="181" width="30" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="116" y="181" width="30" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="150" y="181" width="30" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="184" y="181" width="30" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="218" y="181" width="30" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="252" y="181" width="30" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/></g><g stroke="none" font-size="13"><text x="148.0" y="31" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">8</text><text x="80.0" y="87" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">4</text><text x="216.0" y="87" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">4</text><text x="46.0" y="143" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">2</text><text x="114.0" y="143" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">2</text><text x="182.0" y="143" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">2</text><text x="250.0" y="143" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">2</text><text x="29" y="199" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="63" y="199" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="97" y="199" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="131" y="199" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="165" y="199" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="199" y="199" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="233" y="199" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="267" y="199" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="298" y="31" fill="currentColor">합치기 8번 이하</text><text x="298" y="87" fill="currentColor" font-family="ui-monospace,Menlo,Consolas,monospace">4 + 4 = 8</text><text x="298" y="143" fill="currentColor" font-family="ui-monospace,Menlo,Consolas,monospace">2 + 2 + 2 + 2 = 8</text><text x="298" y="199" fill="currentColor">길이 1: 비교 없음</text><text x="8" y="238" fill="var(--accent-text)" font-family="ui-monospace,Menlo,Consolas,monospace">층 3개 x 8 = 24 = n lg n</text></g></svg>
+    <figcaption>n = 8인 병합 정렬의 재귀 나무입니다. 합치기는 위의 세 층에서만 일어나고, 층마다 합치는 비교가 모두 합쳐 8번 이하이므로 3 × 8 = 24가 상한입니다. 층의 수 3은 log₂ 8입니다.</figcaption>
+  </figure>
+  <p>층이 <code>log₂ n</code>개이고 층마다 <code>n</code>이니 <code>n log₂ n</code>입니다. 더 정확히는 두 수를 합치는 비교가 <code>n - 1</code>번 이하이므로 <code>W(n) = W(⌊n/2⌋) + W(⌈n/2⌉) + n - 1</code>, <code>W(1) = 0</code>입니다. <code>n = 2ᵏ</code>일 때 귀납으로 <code>W(2ᵏ) = k·2ᵏ - 2ᵏ + 1</code>을 증명합니다. 기초 <code>k = 0</code>에서 <code>0 = 0 - 1 + 1</code>이고, 유도에서 <code>W(2ᵏ⁺¹) = 2(k·2ᵏ - 2ᵏ + 1) + 2ᵏ⁺¹ - 1 = k·2ᵏ⁺¹ + 1 = (k+1)·2ᵏ⁺¹ - 2ᵏ⁺¹ + 1</code>입니다. 일반 <code>n</code>에서는 <code>n⌈lg n⌉ - 2<sup>⌈lg n⌉</sup> + 1</code>이 되는데, 이 일반식은 아래 코드로 <code>n ≤ 8</code>에서만 확인하고 일반 증명은 생략합니다. 아래 코드가 세 가지를 확인합니다. 점화식과 공식이 20000까지 같은지, 가능한 입력 순서를 <b>전부</b> 넣었을 때 최악 비교 횟수가 공식과 같은지, 무작위 입력이 공식 이하인지입니다.</p>
+<pre class="code" data-lang="python"><span class="k">import</span> random
+<span class="k">from</span> itertools <span class="k">import</span> permutations
+<span class="k">from</span> math <span class="k">import</span> ceil, log2
+
+<span class="k">def</span> <span class="p">merge_sort</span>(a):
+    <span class="s">"""정렬한 리스트와 비교 횟수를 돌려준다."""</span>
+    <span class="k">if</span> len(a) &lt;= 1:
+        <span class="k">return</span> list(a), 0
+    mid = len(a) // 2
+    left, cl = merge_sort(a[:mid])
+    right, cr = merge_sort(a[mid:])
+    out, i, j, c = [], 0, 0, 0
+    <span class="k">while</span> i &lt; len(left) <span class="k">and</span> j &lt; len(right):
+        c += 1
+        <span class="k">if</span> left[i] &lt;= right[j]:
+            out.append(left[i]); i += 1
+        <span class="k">else</span>:
+            out.append(right[j]); j += 1
+    out += left[i:] + right[j:]
+    <span class="k">return</span> out, cl + cr + c
+
+<span class="k">def</span> <span class="p">formula</span>(n):
+    <span class="k">if</span> n &lt;= 1:
+        <span class="k">return</span> 0
+    k = ceil(log2(n))
+    <span class="k">return</span> n * k - 2**k + 1
+
+<span class="c"># 점화식 W(n) = W(floor(n/2)) + W(ceil(n/2)) + n - 1 을 그대로 계산해 공식과 비교</span>
+W = [0, 0]
+<span class="k">for</span> n <span class="k">in</span> range(2, <span class="num">20001</span>):
+    W.append(W[n // 2] + W[n - n // 2] + n - 1)
+print(<span class="s">"점화식 값과 공식 n*ceil(lg n) - 2^ceil(lg n) + 1 이 n = 1..20000 에서 모두 같은가:"</span>,
+      all(W[n] == formula(n) <span class="k">for</span> n <span class="k">in</span> range(1, <span class="num">20001</span>)))
+
+print()
+print(<span class="s">" n   모든 순열 중 최대 비교 횟수   공식   n*ceil(lg n)"</span>)
+<span class="k">for</span> n <span class="k">in</span> range(1, 9):
+    worst = max(merge_sort(list(p))[1] <span class="k">for</span> p <span class="k">in</span> permutations(range(n)))
+    k = ceil(log2(n)) <span class="k">if</span> n &gt; 1 <span class="k">else</span> 0
+    print(<span class="s">f"{n:&gt;2} {worst:&gt;22} {formula(n):&gt;12} {n * k:&gt;12}"</span>)
+
+rng = random.Random(8)
+n = <span class="num">1000</span>
+counts = []
+<span class="k">for</span> _ <span class="k">in</span> range(<span class="num">200</span>):
+    a = list(range(n))
+    rng.shuffle(a)
+    counts.append(merge_sort(a)[1])
+print()
+print(<span class="s">f"n = {n}: 무작위 순열 200개의 비교 횟수 최소 {min(counts)}, 최대 {max(counts)}, 공식(최악) {formula(n)}"</span>)</pre>
+<pre class="output">점화식 값과 공식 n*ceil(lg n) - 2^ceil(lg n) + 1 이 n = 1..20000 에서 모두 같은가: True
+
+ n   모든 순열 중 최대 비교 횟수   공식   n*ceil(lg n)
+ 1                      0            0            0
+ 2                      1            1            2
+ 3                      3            3            6
+ 4                      5            5            8
+ 5                      8            8           15
+ 6                     11           11           18
+ 7                     14           14           21
+ 8                     17           17           24
+
+n = 1000: 무작위 순열 200개의 비교 횟수 최소 8651, 최대 8755, 공식(최악) 8977</pre>
+  <p>n = 8까지 모든 순열(40320개)에서 가장 많은 비교가 공식과 정확히 같았습니다. 그래서 이 공식은 <code>n ≤ 8</code>에서 <b>정확한 값</b>(최악의 경우)임을 확인했고, 일반 <code>n</code>의 정확성은 증명하지 않았습니다. 마지막 줄처럼 무작위 입력은 최악보다 3% 안팎 아래에 머뭅니다. 반면 <code>n⌈lg n⌉</code> 열은 여유가 있는 상한입니다. 이분 탐색 <code>T(n) = T(n/2) + 1</code>은 층이 <code>log₂ n</code>개에 층마다 1이라 <code>Θ(log n)</code>입니다.</p>
+
+  <h3 id="as-master"><span class="num">3-4</span>마스터 정리와 치환법의 함정</h3>
+  <p>점화식이 <code>T(n) = a·T(n/b) + n<sup>d</sup></code> 꼴이면 재귀 나무를 매번 그릴 필요 없이 <b>마스터 정리</b>로 답을 읽습니다. 나무의 <code>i</code>번째 층의 비용은 <code>aⁱ · (n/bⁱ)<sup>d</sup> = n<sup>d</sup>·(a/b<sup>d</sup>)ⁱ</code>이라서 층마다 공비 <code>r = a/b<sup>d</sup></code>인 등비수열입니다. 등비수열의 합은 공비로 결정됩니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>공비 r = a/b<sup>d</sup></th><th>어느 층이 지배하나</th><th>T(n)</th><th>예</th></tr>
+    <tr><td>r &lt; 1 (d &gt; log<sub>b</sub> a)</td><td>맨 위(뿌리)</td><td>Θ(n<sup>d</sup>)</td><td>T = 2T(n/2) + n²</td></tr>
+    <tr><td>r = 1 (d = log<sub>b</sub> a)</td><td>모든 층이 같음</td><td>Θ(n<sup>d</sup> log n)</td><td>병합 정렬, 이분 탐색(d = 0)</td></tr>
+    <tr><td>r &gt; 1 (d &lt; log<sub>b</sub> a)</td><td>맨 아래(잎)</td><td>Θ(n<sup>log<sub>b</sub> a</sup>)</td><td>카라츠바 T = 3T(n/2) + n</td></tr>
+  </table></div>
+  <p>아래 코드는 점화식을 <code>n = 2ᵏ</code>에서 <b>그대로 계산</b>해서 <code>T(2n) / T(n)</code>을 봅니다. <code>T(n) = Θ(n<sup>e</sup>)</code>이면 이 비는 <code>2<sup>e</sup></code>에 가까워야 합니다. 로그 인수가 있는 두 줄은 비가 2.1과 1.05로 조금 높게 나옵니다.</p>
+<pre class="code" data-lang="python"><span class="k">import</span> math
+<span class="k">from</span> functools <span class="k">import</span> lru_cache
+
+@lru_cache(<span class="k">None</span>)
+<span class="k">def</span> <span class="p">T</span>(n, a, b, d):
+    <span class="s">"""T(n) = a*T(n/b) + n^d, T(1) = 1  (n 은 b 의 거듭제곱)"""</span>
+    <span class="k">if</span> n == 1:
+        <span class="k">return</span> 1
+    <span class="k">return</span> a * T(n // b, a, b, d) + n ** d
+
+<span class="k">def</span> <span class="p">classify</span>(a, b, d):
+    e = math.log(a, b)
+    <span class="k">if</span> abs(d - e) &lt; <span class="num">1e-9</span>:
+        text = {0: <span class="s">"log n"</span>, 1: <span class="s">"n log n"</span>}.get(d, <span class="s">f"n^{d} log n"</span>)
+        <span class="k">return</span> text, d
+    <span class="k">if</span> d &lt; e:
+        <span class="k">return</span> (<span class="s">f"n^{round(e)}"</span> <span class="k">if</span> abs(e - round(e)) &lt; <span class="num">1e-9</span> <span class="k">else</span> <span class="s">f"n^{e:.3f}"</span>, e)
+    <span class="k">return</span> (<span class="s">f"n^{d}"</span>, d)
+
+rows = [
+    (<span class="s">"이분 탐색"</span>,    1, 2, 0),
+    (<span class="s">"병합 정렬"</span>,    2, 2, 1),
+    (<span class="s">"카라츠바"</span>,     3, 2, 1),
+    (<span class="s">"T=4T(n/2)+n"</span>,  4, 2, 1),
+    (<span class="s">"T=2T(n/2)+n^2"</span>, 2, 2, 2),
+]
+print(<span class="s">"점화식             마스터 정리      T(2n)/T(n) (n = 2^18)  기대 2^지수"</span>)
+<span class="k">for</span> name, a, b, d <span class="k">in</span> rows:
+    shape, e = classify(a, b, d)
+    n = 2 ** <span class="num">18</span>
+    ratio = T(2 * n, a, b, d) / T(n, a, b, d)
+    print(<span class="s">f"{name:&lt;18} {'Θ(' + shape + ')':&lt;16} {ratio:&gt;12.4f} {2 ** e:&gt;16.4f}"</span>)
+
+print()
+print(<span class="s">"가짜 증명이 틀린 이유: 병합 정렬 점화식에서 T(n)/n 이 정말 상수로 묶이는가"</span>)
+<span class="k">for</span> k <span class="k">in</span> (4, 8, <span class="num">12</span>, <span class="num">16</span>, <span class="num">20</span>):
+    n = 2 ** k
+    print(<span class="s">f"n = 2^{k:&lt;2}  T(n)/n = {T(n, 2, 2, 1) / n:&gt;5.1f}"</span>)</pre>
+<pre class="output">점화식             마스터 정리      T(2n)/T(n) (n = 2^18)  기대 2^지수
+이분 탐색              Θ(log n)               1.0526           1.0000
+병합 정렬              Θ(n log n)             2.1053           2.0000
+카라츠바               Θ(n^1.585)             3.0005           3.0000
+T=4T(n/2)+n        Θ(n^2)                 4.0000           4.0000
+T=2T(n/2)+n^2      Θ(n^2)                 4.0000           4.0000
+
+가짜 증명이 틀린 이유: 병합 정렬 점화식에서 T(n)/n 이 정말 상수로 묶이는가
+n = 2^4   T(n)/n =   5.0
+n = 2^8   T(n)/n =   9.0
+n = 2^12  T(n)/n =  13.0
+n = 2^16  T(n)/n =  17.0
+n = 2^20  T(n)/n =  21.0</pre>
+  <p>카라츠바 줄의 지수는 <code>log₂ 3 ≈ 1.585</code>라서 비가 3에 가깝습니다. 점화식을 풀어 <code>n^1.585</code>의 곱셈 횟수가 나온다는 것이 카라츠바 곱셈이 <code>n²</code>보다 빠른 이유입니다.</p>
+  <div class="warn"><b>치환법의 흔한 가짜 증명</b>"<code>T(k) ≤ c·k</code>를 가정하면 <code>T(n) = 2T(n/2) + n ≤ c·n + n = (c+1)n</code>이므로 <code>T(n) = O(n)</code>"이라고 쓰면 틀립니다. 유도 단계가 끝났을 때 얻은 것은 <code>≤ (c+1)n</code>이지 가정과 같은 <code>≤ c·n</code>이 아니기 때문입니다. 상수가 단계마다 하나씩 커지고 있습니다. 위 출력의 마지막 다섯 줄은 이 점화식에서 <code>T(n)/n = 5, 9, 13, 17, 21</code>처럼 <code>log₂ n + 1</code>로 계속 자라는 것을 보여 줍니다. 귀납법은 증명할 식 그대로(상수 <code>c</code>를 포함해서) 유도되어야 합니다.</div>
+
+  <h3 id="as-lower"><span class="num">3-5</span>하한: 비교 정렬은 n log n보다 빠를 수 없다</h3>
+  <p>지금까지는 알고리즘의 <b>상한</b>(이 정도 안에 끝난다)을 증명했습니다. 이제 문제 자체의 하한(어떤 알고리즘도 이보다 빠를 수 없다)을 증명합니다. 값을 비교하는 것만으로 정렬하는 알고리즘은 비교 결과에 따라 갈라지는 결정 나무로 그릴 수 있고, 잎은 "정렬된 결과가 될 수 있는 입력 순서"입니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 252" width="460" role="img" aria-label="원소 세 개 a, b, c를 정렬하는 비교의 결정 나무. 맨 위에서 a가 b보다 작은지 묻고, 이어서 b와 c, 또는 a와 c를 비교한다. 잎은 가능한 순서 6가지(abc, acb, cab, bac, bca, cba)이고 가장 깊은 잎까지 비교가 3번이다."><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="186.5" y="11" width="52" height="26" rx="5" fill="none" stroke-width="1.5"/><rect x="75.5" y="71" width="52" height="26" rx="5" fill="none" stroke-width="1.5"/><rect x="297.5" y="71" width="52" height="26" rx="5" fill="none" stroke-width="1.5"/><line x1="212.5" y1="37" x2="101.5" y2="71"/><line x1="212.5" y1="37" x2="323.5" y2="71"/><rect x="20.0" y="131" width="52" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5" style="color:var(--accent)"/><rect x="131.0" y="131" width="52" height="26" rx="5" fill="none" stroke-width="1.5"/><line x1="101.5" y1="97" x2="46" y2="131"/><line x1="101.5" y1="97" x2="157.0" y2="131"/><rect x="94.0" y="191" width="52" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5" style="color:var(--accent)"/><rect x="168.0" y="191" width="52" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5" style="color:var(--accent)"/><line x1="157.0" y1="157" x2="120" y2="191"/><line x1="157.0" y1="157" x2="194" y2="191"/><rect x="242.0" y="131" width="52" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5" style="color:var(--accent)"/><rect x="353.0" y="131" width="52" height="26" rx="5" fill="none" stroke-width="1.5"/><line x1="323.5" y1="97" x2="268" y2="131"/><line x1="323.5" y1="97" x2="379.0" y2="131"/><rect x="316.0" y="191" width="52" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5" style="color:var(--accent)"/><rect x="390.0" y="191" width="52" height="26" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5" style="color:var(--accent)"/><line x1="379.0" y1="157" x2="342" y2="191"/><line x1="379.0" y1="157" x2="416" y2="191"/></g><g stroke="none" font-size="13"><text x="212.5" y="29" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">a&lt;b?</text><text x="101.5" y="89" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">b&lt;c?</text><text x="323.5" y="89" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">a&lt;c?</text><text x="151.0" y="57.0" fill="currentColor" text-anchor="end" opacity="0.8">예</text><text x="274.0" y="57.0" fill="currentColor" opacity="0.8">아니</text><text x="46" y="149" fill="var(--accent-text)" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">abc</text><text x="157.0" y="149" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">a&lt;c?</text><text x="67.75" y="117.0" fill="currentColor" text-anchor="end" opacity="0.8">예</text><text x="135.25" y="117.0" fill="currentColor" opacity="0.8">아니</text><text x="120" y="209" fill="var(--accent-text)" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">acb</text><text x="194" y="209" fill="var(--accent-text)" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">cab</text><text x="132.5" y="177.0" fill="currentColor" text-anchor="end" opacity="0.8">예</text><text x="181.5" y="177.0" fill="currentColor" opacity="0.8">아니</text><text x="268" y="149" fill="var(--accent-text)" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">bac</text><text x="379.0" y="149" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">b&lt;c?</text><text x="289.75" y="117.0" fill="currentColor" text-anchor="end" opacity="0.8">예</text><text x="357.25" y="117.0" fill="currentColor" opacity="0.8">아니</text><text x="342" y="209" fill="var(--accent-text)" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">bca</text><text x="416" y="209" fill="var(--accent-text)" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">cba</text><text x="354.5" y="177.0" fill="currentColor" text-anchor="end" opacity="0.8">예</text><text x="403.5" y="177.0" fill="currentColor" opacity="0.8">아니</text><text x="8" y="244" fill="currentColor" opacity="0.9">잎 6개 = 3! 가지, 가장 깊은 잎까지 비교 3번</text></g></svg>
+    <figcaption>원소 세 개 a, b, c를 정렬하는 비교의 결정 나무입니다. 가능한 순서가 3! = 6가지이므로 잎이 6개 필요하고, 비교 한 번에 갈림길이 둘이므로 깊이 3이면 잎을 8개까지 둘 수 있어 3번이면 충분합니다.</figcaption>
+  </figure>
+  <div class="note"><b>증명</b>입력 순서는 <code>n!</code>가지(키가 모두 다르다고 가정합니다)이고 알고리즘은 입력마다 서로 다른 결과를 내야 하므로 잎이 <code>n!</code>개 이상입니다. 깊이 <code>h</code>인 이진 나무의 잎은 <code>2ʰ</code>개 이하이므로 <code>h ≥ ⌈log₂ n!⌉</code>입니다. 그리고 <code>n! ≥ (n/2)<sup>n/2</sup></code>입니다(곱의 위쪽 절반 <code>n/2</code>개 인수가 각각 <code>n/2</code> 이상이기 때문입니다). 그래서 <code>log₂ n! ≥ (n/2) log₂(n/2) = Ω(n log n)</code>입니다.</div>
+  <p>아래 코드는 이 하한이 얼마나 빡빡한지 봅니다. 가능한 순열의 집합을 비교 하나씩 쪼개어 가며 <b>정말로 필요한 최소 비교 횟수</b>를 전수 탐색(n ≤ 7)으로 구해서 <code>⌈log₂ n!⌉</code> 및 병합 정렬의 최악과 나란히 놓습니다.</p>
+<pre class="code" data-lang="python"><span class="k">from</span> itertools <span class="k">import</span> combinations, permutations
+<span class="k">from</span> math <span class="k">import</span> ceil, factorial, lgamma, log, log2
+<span class="k">import</span> sys
+sys.setrecursionlimit(<span class="num">10000</span>)
+
+<span class="k">def</span> <span class="p">min_worst_comparisons</span>(n):
+    <span class="s">"""n 개를 정렬하는 비교 알고리즘이 최악에 필요한 최소 비교 횟수 (전수 탐색)."""</span>
+    pairs = list(combinations(range(n), 2))
+    memo = {}
+
+    <span class="k">def</span> <span class="p">can</span>(S, k):
+        <span class="c"># 남은 후보 순열 S 를 k 번 이하의 비교로 가려낼 수 있는가</span>
+        <span class="k">if</span> len(S) == 1:
+            <span class="k">return</span> <span class="k">True</span>
+        <span class="k">if</span> k == 0 <span class="k">or</span> len(S) &gt; 2 ** k:
+            <span class="k">return</span> <span class="k">False</span>
+        key = (S, k)
+        <span class="k">if</span> key <span class="k">in</span> memo:
+            <span class="k">return</span> memo[key]
+        res = <span class="k">False</span>
+        <span class="k">for</span> i, j <span class="k">in</span> pairs:
+            yes = frozenset(p <span class="k">for</span> p <span class="k">in</span> S <span class="k">if</span> p[i] &lt; p[j])
+            no = S - yes
+            <span class="k">if</span> <span class="k">not</span> yes <span class="k">or</span> <span class="k">not</span> no:
+                <span class="k">continue</span>
+            <span class="k">if</span> can(yes, k - 1) <span class="k">and</span> can(no, k - 1):
+                res = <span class="k">True</span>
+                <span class="k">break</span>
+        memo[key] = res
+        <span class="k">return</span> res
+
+    S = frozenset(permutations(range(n)))
+    k = 0
+    <span class="k">while</span> <span class="k">not</span> can(S, k):
+        k += 1
+    <span class="k">return</span> k
+
+<span class="k">def</span> <span class="p">merge_worst</span>(n):
+    <span class="k">if</span> n &lt;= 1:
+        <span class="k">return</span> 0
+    k = ceil(log2(n))
+    <span class="k">return</span> n * k - 2 ** k + 1
+
+print(<span class="s">" n     n!  ceil(log2 n!)  최소 비교 횟수(전수 탐색)  병합 정렬 최악"</span>)
+<span class="k">for</span> n <span class="k">in</span> range(1, 8):
+    print(<span class="s">f"{n:&gt;2} {factorial(n):&gt;6} {ceil(log2(factorial(n))):&gt;12} {min_worst_comparisons(n):&gt;20} {merge_worst(n):&gt;16}"</span>)
+
+print()
+print(<span class="s">"      n    log2(n!)    n*log2(n)   (n/2)*log2(n/2)"</span>)
+<span class="k">for</span> n <span class="k">in</span> (<span class="num">10</span>, <span class="num">100</span>, <span class="num">1000</span>, <span class="num">10000</span>):
+    lg = lgamma(n + 1) / log(2)
+    print(<span class="s">f"{n:&gt;7} {lg:&gt;11,.0f} {n * log2(n):&gt;12,.0f} {n / 2 * log2(n / 2):&gt;15,.0f}"</span>)</pre>
+<pre class="output"> n     n!  ceil(log2 n!)  최소 비교 횟수(전수 탐색)  병합 정렬 최악
+ 1      1            0                    0                0
+ 2      2            1                    1                1
+ 3      6            3                    3                3
+ 4     24            5                    5                5
+ 5    120            7                    7                8
+ 6    720           10                   10               11
+ 7   5040           13                   13               14
+
+      n    log2(n!)    n*log2(n)   (n/2)*log2(n/2)
+     10          22           33              12
+    100         525          664             282
+   1000       8,529        9,966           4,483
+  10000     118,458      132,877          61,439</pre>
+  <p>n = 7까지는 최소 비교 횟수가 <code>⌈log₂ n!⌉</code>와 정확히 같아서 하한이 딱 맞습니다. 병합 정렬은 n = 5에서 8번을 써 최소(7번)보다 한 번 많습니다. 즉 병합 정렬은 <code>Θ(n log n)</code>로는 최적이지만 상수까지 최적은 아닙니다. 아래 표에서 <code>log₂(n!)</code>은 <code>(n/2) log₂(n/2)</code>보다 위에 있고 <code>n log₂ n</code>보다 아래에 있어 증명의 부등식이 숫자로도 맞습니다. 하한은 <b>비교만 하는</b> 알고리즘에만 적용되어, 값의 범위를 이용하는 계수 정렬은 이 벽을 피합니다.</p>
+  <div class="tip"><b>3장 미니 과제</b>(1) 연속 구간의 최대 합을 모든 구간을 보는 방법(몇 단계인지 식으로 세어 보세요)과 한 번 훑는 방법 두 가지로 짜고, 두 풀이의 단계 수를 <code>Θ</code>로 써 보세요. (2) 두 수의 합이 목표인 쌍을 찾는 문제를 정렬 후 두 포인터로 풀면 <code>Θ(n log n)</code>인지 <code>Θ(n)</code>인지 따져 보세요(정렬이 지배하는지 확인하는 문제입니다). (3) 점화식 <code>T(n) = 4T(n/2) + n</code>의 답을 마스터 정리로 읽고, 3-4의 코드에서 <code>(4, 2, 1)</code>을 넣어 비가 4에 가까운지 확인해 보세요. (4) 사이트의 14017번 「행렬 거듭제곱」에서 곱셈 횟수를 <code>T(B) = T(B/2) + 상수</code>로 세우고, 전체 시간이 <code>O(N³ log B)</code>인 이유를 적어 보세요(행렬 곱셈 하나가 <code>N³</code>입니다).</div>
+</section>
+
+
+<!-- =============================== 4. 상각 분석 =============================== -->
+<section class="part" id="amort" data-part="amort">
+  <h2>4. 상각 분석</h2>
+  <p class="lead">리스트의 <code>append</code>는 O(1)이라고 배웠습니다. 그런데 칸이 모자라면 새 배열로 원소를 전부 옮기는 일이 생기니, 어떤 <code>append</code>는 O(n)입니다. 어떻게 둘 다 맞을까요? 답이 <b>상각 분석</b>(amortized analysis)입니다. 한 번 한 번이 아니라 연산을 쭉 이어 한 번에 센 합계를 연산 수로 나눕니다. 평균이라는 말과 비슷하지만 확률을 쓰지 않고, 가장 나쁜 입력에서도 보장됩니다.</p>
+
+  <h3 id="am-dbl"><span class="num">4-1</span>배열을 2배로 늘리기</h3>
+  <p>칸이 가득 차면 용량을 2배로 늘려 새 배열을 잡고 원소를 옮기는 동적 배열을 생각합니다. <code>n</code>번 <code>push</code>하는 동안 옮기는 원소의 합은 용량이 1, 2, 4, …로 커질 때의 <code>1 + 2 + 4 + … + 2ᵏ &lt; 2·2ᵏ ≤ 2n</code>입니다(마지막 <code>2ᵏ ≤ n</code>이므로). 한 번의 <code>push</code> 비용이 아무리 커도(<code>n</code>에 가깝습니다) 전체는 쓰기 <code>n</code>번에 복사 <code>2n</code> 미만이라 평균은 상수입니다. 코드로 두 가지를 확인합니다. 2배로 늘릴 때와 10칸씩 늘릴 때의 복사 합계 차이, 그리고 <code>push</code>마다 3코인을 내는 회계 방법입니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 236" width="460" role="img" aria-label="배열을 2배로 늘리는 push 16번의 비용 막대. 비용은 차례로 1, 2, 3, 1, 5, 1, 1, 1, 9, 그리고 나머지 일곱 번은 모두 1이다. 합계는 31이고 16번 평균은 약 1.94이며, 한 번에 3코인씩 내면 모든 시점에 저금이 0 이상이다."><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="38" y1="190" x2="432" y2="190"/><rect x="47" y="176" width="18" height="14" rx="2" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="71" y="162" width="18" height="28" rx="2" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="95" y="148" width="18" height="42" rx="2" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="119" y="176" width="18" height="14" rx="2" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="143" y="120" width="18" height="70" rx="2" fill="currentColor" fill-opacity="0.3" stroke-width="1.5" style="color:var(--accent)"/><rect x="167" y="176" width="18" height="14" rx="2" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="191" y="176" width="18" height="14" rx="2" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="215" y="176" width="18" height="14" rx="2" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="239" y="64" width="18" height="126" rx="2" fill="currentColor" fill-opacity="0.3" stroke-width="1.5" style="color:var(--accent)"/><rect x="263" y="176" width="18" height="14" rx="2" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="287" y="176" width="18" height="14" rx="2" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="311" y="176" width="18" height="14" rx="2" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="335" y="176" width="18" height="14" rx="2" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="359" y="176" width="18" height="14" rx="2" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="383" y="176" width="18" height="14" rx="2" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="407" y="176" width="18" height="14" rx="2" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><line x1="38" y1="148" x2="432" y2="148" stroke-dasharray="5 4" style="color:var(--accent)"/></g><g stroke="none" font-size="13"><text x="56.0" y="208" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="80.0" y="208" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">2</text><text x="104.0" y="208" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">3</text><text x="128.0" y="208" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">4</text><text x="152.0" y="208" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">5</text><text x="176.0" y="208" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">6</text><text x="200.0" y="208" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">7</text><text x="224.0" y="208" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">8</text><text x="248.0" y="208" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">9</text><text x="272.0" y="208" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">10</text><text x="296.0" y="208" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">11</text><text x="320.0" y="208" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">12</text><text x="344.0" y="208" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">13</text><text x="368.0" y="208" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">14</text><text x="392.0" y="208" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">15</text><text x="416.0" y="208" fill="currentColor" text-anchor="middle" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">16</text><text x="432" y="142" fill="var(--accent-text)" text-anchor="end">3코인</text><text x="248" y="58" fill="currentColor" text-anchor="end">9 = 쓰기 1 + 복사 8</text><text x="8" y="228" fill="currentColor" opacity="0.75">push 번호</text><text x="8" y="18" fill="currentColor" opacity="0.9">한 번의 비용</text></g></svg>
+    <figcaption>2배로 늘리는 배열의 처음 push 16번의 비용입니다. 대부분 1이고 용량이 찬 2, 3, 5, 9번째에 복사가 끼어들어 비쌉니다. 점선은 push마다 내는 3코인입니다.</figcaption>
+  </figure>
+<pre class="code" data-lang="python"><span class="k">def</span> <span class="p">simulate</span>(n, grow):
+    <span class="s">"""n 번 append 했을 때 (옮겨 복사한 원소 수, 한 번에 가장 비싼 append 의 복사 수)"""</span>
+    cap, size, copies, worst = 1, 0, 0, 0
+    <span class="k">for</span> _ <span class="k">in</span> range(n):
+        cost = 0
+        <span class="k">if</span> size == cap:
+            cost = size                  <span class="c"># 새 배열로 size 개를 복사</span>
+            cap = grow(cap)
+        size += 1
+        copies += cost
+        worst = max(worst, cost)
+    <span class="k">return</span> copies, worst
+
+print(<span class="s">"용량을 2배로 늘릴 때                       용량을 10씩 늘릴 때"</span>)
+print(<span class="s">"      n    복사 합계   합계/n   최악 한 번       복사 합계    합계/n"</span>)
+<span class="k">for</span> n <span class="k">in</span> (<span class="num">1_000</span>, <span class="num">2_000</span>, <span class="num">4_000</span>, <span class="num">8_000</span>, <span class="num">16_000</span>):
+    c1, w1 = simulate(n, <span class="k">lambda</span> c: 2 * c)
+    c2, _ = simulate(n, <span class="k">lambda</span> c: c + <span class="num">10</span>)
+    print(<span class="s">f"{n:&gt;7} {c1:&gt;10,} {c1 / n:&gt;8.2f} {w1:&gt;10,} {c2:&gt;16,} {c2 / n:&gt;9.1f}"</span>)
+
+costs, cap, size = [], 1, 0
+<span class="k">for</span> _ <span class="k">in</span> range(<span class="num">16</span>):
+    cost = 1
+    <span class="k">if</span> size == cap:
+        cost += size
+        cap *= 2
+    size += 1
+    costs.append(cost)
+print(<span class="s">"처음 16번 push 의 비용(쓰기 1 + 복사):"</span>, costs, <span class="s">" 합계"</span>, sum(costs))
+print()
+
+<span class="c"># 회계 방법: push 마다 3 코인을 낸다. 쓰기에 1, 나머지 2는 저금. 복사는 저금에서 쓴다.</span>
+bank, lowest = 0, 0
+cap, size = 1, 0
+<span class="k">for</span> _ <span class="k">in</span> range(<span class="num">200_000</span>):
+    bank += 3
+    <span class="k">if</span> size == cap:
+        bank -= size
+        cap *= 2
+    bank -= 1
+    size += 1
+    lowest = min(lowest, bank)
+print()
+print(<span class="s">"push 마다 3코인을 낼 때, 20만 번 push 하는 동안 저금의 최솟값:"</span>, lowest, <span class="s">"(음수가 없으면 3코인으로 충분)"</span>)</pre>
+<pre class="output">용량을 2배로 늘릴 때                       용량을 10씩 늘릴 때
+      n    복사 합계   합계/n   최악 한 번       복사 합계    합계/n
+   1000      1,023     1.02        512           49,600      49.6
+   2000      2,047     1.02      1,024          199,200      99.6
+   4000      4,095     1.02      2,048          798,400     199.6
+   8000      8,191     1.02      4,096        3,196,800     399.6
+  16000     16,383     1.02      8,192       12,793,600     799.6
+처음 16번 push 의 비용(쓰기 1 + 복사): [1, 2, 3, 1, 5, 1, 1, 1, 9, 1, 1, 1, 1, 1, 1, 1]  합계 31
+
+
+push 마다 3코인을 낼 때, 20만 번 push 하는 동안 저금의 최솟값: 0 (음수가 없으면 3코인으로 충분)</pre>
+  <p>2배로 늘리면 복사 합계가 <code>n</code> 근처(합계/n = 1.02)에 머물지만 10칸씩 늘리면 <code>n</code>이 2배가 될 때마다 합계가 4배로 늘어 <code>Θ(n²)</code>입니다. 핵심은 <b>곱으로 늘린다</b>는 것입니다. 처음 16번의 비용은 1, 2, 3, 1, 5, …, 9, …이고 합 31은 <code>3 × 16 = 48</code> 이하입니다.</p>
+  <div class="note"><b>회계 방법</b>push마다 3코인을 냅니다. 1코인은 쓰기에 쓰고 2코인은 저금합니다. 용량 <code>m</code>이 가득 차 <code>m</code>개를 옮길 때, 지난번 확장 이후에 push한 <code>m/2</code>개의 저금 <code>m/2 × 2 = m</code>코인이 정확히 복사 비용을 냅니다. 저금은 한 번도 음수가 되지 않으니(위 출력의 마지막 줄) 처음부터 어느 시점까지(접두 구간)든 실제 비용의 합이 낸 코인 <code>3n</code> 이하입니다. 그래서 push 하나의 상각 비용은 3입니다.</div>
+
+  <h3 id="am-impl"><span class="num">4-2</span>실제 구현은 몇 배일까</h3>
+  <p>2배는 설명을 위한 숫자이고 실제 배수는 구현마다 다릅니다. 기초 2장에서 파이썬 리스트가 1, 5, 9, 17번째 <code>append</code>에서 크기가 뛰는 것을 보았습니다. 아래 코드는 10만 번 <code>append</code>하는 동안 용량이 바뀐 모든 때를 기록합니다. 숫자는 파이썬 버전과 운영체제에 따라 다를 수 있습니다. 아래 출력은 사이트 실행기(파이썬 3.12.16, 리눅스)의 값이고, 파이썬 3.14.7(맥)에서도 같은 값이 나왔습니다.</p>
+<pre class="code" data-lang="python"><span class="k">import</span> sys
+
+a = []
+base = sys.getsizeof(a)
+caps = []
+last = base
+<span class="k">for</span> i <span class="k">in</span> range(1, <span class="num">100_001</span>):
+    a.append(0)
+    s = sys.getsizeof(a)
+    <span class="k">if</span> s != last:
+        caps.append((i, (s - base) // 8))
+        last = s
+print(<span class="s">"파이썬"</span>, sys.version.split()[0], sys.platform)
+print(<span class="s">"크기가 바뀐 append 번호와 새 용량(원소 칸 수), 처음 14번:"</span>)
+print(caps[:<span class="num">14</span>])
+print(<span class="s">f"append 10만 번 동안 용량이 바뀐 횟수: {len(caps)}"</span>)
+big = caps[-1]
+print(<span class="s">f"마지막 변경: append {big[0]:,}번째, 용량 {big[1]:,}"</span>)
+ratios = [caps[i + 1][1] / caps[i][1] <span class="k">for</span> i <span class="k">in</span> range(len(caps) - 6, len(caps) - 1)]
+print(<span class="s">"마지막 용량 변화 비율:"</span>, [round(r, 3) <span class="k">for</span> r <span class="k">in</span> ratios])
+copied = sum(i - 1 <span class="k">for</span> i, _ <span class="k">in</span> caps)          <span class="c"># 용량이 바뀔 때마다 그때까지의 원소를 전부 옮긴다고 센다</span>
+print(<span class="s">f"옮긴 원소 합계를 모두 센 값: {copied:,} = append 횟수의 {copied / 100_000:.2f}배"</span>)</pre>
+<pre class="output">파이썬 3.12.16 linux
+크기가 바뀐 append 번호와 새 용량(원소 칸 수), 처음 14번:
+[(1, 4), (5, 8), (9, 16), (17, 24), (25, 32), (33, 40), (41, 52), (53, 64), (65, 76), (77, 92), (93, 108), (109, 128), (129, 148), (149, 172)]
+append 10만 번 동안 용량이 바뀐 횟수: 66
+마지막 변경: append 88,989번째, 용량 100,116
+마지막 용량 변화 비율: [1.125, 1.125, 1.125, 1.125, 1.125]
+옮긴 원소 합계를 모두 센 값: 798,128 = append 횟수의 7.98배</pre>
+  <p>용량이 4, 8, 16, 24, 32, 40, 52, 64로 커지다가 뒤로 갈수록 1.125배(= 1 + 1/8)씩 늘어납니다. 배수가 <code>g &gt; 1</code>이면 복사 합계는 <code>n/(g - 1)</code> 근처라서 <code>g = 1.125</code>이면 <code>n</code>의 8배 안쪽이고, 위 마지막 줄이 그 크기를 보여 줍니다(용량을 늘릴 때마다 모두 복사한다고 센 값이라 메모리 할당자가 제자리에서 늘려 주면 실제 복사는 이보다 적습니다). 배수가 작을수록 메모리는 아끼지만 복사가 늘어나는 교환 관계입니다. C++의 <code>std::vector</code>(g++의 libstdc++)는 어떨까요? 리눅스에서 용량의 변화와 옮긴 원소 수를 셉니다. 옮길 때마다 1씩 올리는 원소 타입을 만들어 직접 셉니다.</p>
+<pre class="code" data-lang="cpp"><span class="k">#include</span> <span class="s">&lt;cstdio&gt;</span>
+<span class="k">#include</span> <span class="s">&lt;vector&gt;</span>
+
+<span class="k">struct</span> Item {
+    <span class="k">static</span> <span class="k">long</span> <span class="k">long</span> moves;
+    <span class="k">int</span> v = 0;
+    Item() = default;
+    Item(<span class="k">const</span> Item&amp;) { moves++; }
+    Item(Item&amp;&amp;) <span class="k">noexcept</span> { moves++; }          <span class="c">// 옮길 때마다 1 센다</span>
+    Item&amp; operator=(<span class="k">const</span> Item&amp;) = default;
+};
+<span class="k">long</span> <span class="k">long</span> Item::moves = 0;
+
+<span class="k">int</span> <span class="p">main</span>() {
+    std::vector&lt;<span class="k">int</span>&gt; a;
+    std::printf(<span class="s">"용량이 바뀐 때:"</span>);
+    <span class="k">size_t</span> last = 0;
+    <span class="k">for</span> (<span class="k">int</span> i = 1; i &lt;= <span class="num">70</span>; i++) {
+        a.push_back(i);
+        <span class="k">if</span> (a.capacity() != last) {
+            std::printf(<span class="s">" %zu"</span>, a.capacity());
+            last = a.capacity();
+        }
+    }
+    std::printf(<span class="s">"\n"</span>);
+
+    std::printf(<span class="s">"      n  옮긴 원소 수  옮긴 수/n\n"</span>);
+    <span class="k">for</span> (<span class="k">long</span> <span class="k">long</span> n : {<span class="num">1000LL</span>, <span class="num">100000LL</span>, <span class="num">1000000LL</span>}) {
+        std::vector&lt;Item&gt; v;
+        Item::moves = 0;
+        <span class="k">for</span> (<span class="k">long</span> <span class="k">long</span> i = 0; i &lt; n; i++) v.emplace_back();
+        std::printf(<span class="s">"%7lld %13lld %10.3f\n"</span>, n, Item::moves, (<span class="k">double</span>)Item::moves / (<span class="k">double</span>)n);
+    }
+    <span class="k">return</span> 0;
+}</pre>
+<pre class="output">용량이 바뀐 때: 1 2 4 8 16 32 64 128
+      n  옮긴 원소 수  옮긴 수/n
+   1000          1023      1.023
+ 100000        131071      1.311
+1000000       1048575      1.049</pre>
+  <p>이 구현에서는 용량이 1, 2, 4, 8, …로 2배씩 늘고, 옮긴 원소 수는 <code>n</code> 근처(1.02배에서 1.31배)입니다. 옮긴 수는 지금까지 일어난 확장에서 옮긴 용량들의 합(2의 거듭제곱의 합)이라서, <code>n</code>이 2의 거듭제곱을 막 넘었으면 비가 큽니다(100000은 65536을 넘은 뒤라 1.31). 어느 쪽이든 <code>2n</code> 미만이라는 4-1의 상한 안에 있습니다.</p>
+
+  <h3 id="am-pot"><span class="num">4-3</span>이진 카운터와 포텐셜 방법</h3>
+  <p>0부터 1씩 올리는 이진 카운터에서 올림은 끝자리의 1을 모두 0으로 뒤집고 처음 만난 0을 1로 바꿉니다. 한 번에 <code>k</code>비트를 뒤집을 수 있으니 최악은 <code>O(log n)</code>이지만, <code>n</code>번 올릴 때의 뒤집은 비트 합은 훨씬 적습니다. 세 가지 방법으로 같은 답을 얻습니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>방법</th><th>생각</th><th>결과</th></tr>
+    <tr><td>합산(aggregate)</td><td>i번째 비트는 2ⁱ번마다 한 번 뒤집힌다. 합계는 Σ⌊n/2ⁱ⌋</td><td>2n - (n의 이진수에서 1의 개수)</td></tr>
+    <tr><td>회계(accounting)</td><td>0을 1로 바꿀 때 2코인: 1은 이 뒤집기 값, 1은 나중에 1을 0으로 되돌릴 값</td><td>증가 하나 상각 2</td></tr>
+    <tr><td>포텐셜(potential)</td><td>Φ = 카운터의 1의 개수. 끝에 1이 t개이면 실제 t + 1, ΔΦ = 1 - t</td><td>실제 + ΔΦ = 2</td></tr>
+  </table></div>
+  <p>포텐셜 방법은 "미리 쌓아 둔 에너지"를 함수 <code>Φ</code>로 적는 방법입니다. 상각 비용 = 실제 비용 + <code>Φ</code>의 변화이고, <code>Φ</code>가 처음 0이고 항상 0 이상이면 실제 비용의 합 ≤ 상각 비용의 합입니다. 코드는 <code>n</code> = 1부터 100000까지 <b>모든 n</b>에서 합산 방법의 공식 <code>2n - popcount(n)</code>이 정확히 맞는지 확인합니다.</p>
+<pre class="code" data-lang="python"><span class="k">def</span> <span class="p">increment</span>(bits):
+    <span class="s">"""리스트 bits(낮은 자리부터)를 1 올리고 뒤집은 비트 수를 돌려준다."""</span>
+    flips, i = 0, 0
+    <span class="k">while</span> i &lt; len(bits) <span class="k">and</span> bits[i] == 1:
+        bits[i] = 0
+        flips += 1
+        i += 1
+    <span class="k">if</span> i == len(bits):
+        bits.append(1)
+    <span class="k">else</span>:
+        bits[i] = 1
+    <span class="k">return</span> flips + 1
+
+bits, total, worst = [], 0, 0
+ok = <span class="k">True</span>
+print(<span class="s">"      n   뒤집힌 비트 합계   2n - (n의 1비트 수)   합계/n   한 번에 가장 많이"</span>)
+<span class="k">for</span> n <span class="k">in</span> range(1, <span class="num">100_001</span>):
+    f = increment(bits)
+    total += f
+    worst = max(worst, f)
+    <span class="k">if</span> total != 2 * n - bin(n).count(<span class="s">"1"</span>):
+        ok = <span class="k">False</span>
+    <span class="k">if</span> n <span class="k">in</span> (<span class="num">10</span>, <span class="num">100</span>, <span class="num">1_000</span>, <span class="num">10_000</span>, <span class="num">100_000</span>):
+        print(<span class="s">f"{n:&gt;7} {total:&gt;14,} {2 * n - bin(n).count('1'):&gt;20,} {total / n:&gt;9.4f} {worst:&gt;14}"</span>)
+print(<span class="s">"n = 1..100000 모든 n 에서 합계 = 2n - popcount(n):"</span>, ok)</pre>
+<pre class="output">      n   뒤집힌 비트 합계   2n - (n의 1비트 수)   합계/n   한 번에 가장 많이
+     10             18                   18    1.8000              4
+    100            197                  197    1.9700              7
+   1000          1,994                1,994    1.9940             10
+  10000         19,995               19,995    1.9995             14
+ 100000        199,994              199,994    1.9999             17
+n = 1..100000 모든 n 에서 합계 = 2n - popcount(n): True</pre>
+  <p>합계를 <code>n</code>으로 나눈 값이 1.8, 1.97, 1.994, …로 2에 다가가고, 공식과 모든 <code>n</code>에서 같았습니다. 한 번에 가장 많이 뒤집은 개수는 17로 <code>log₂ 100000 ≈ 16.6</code> 근처이니, 최악의 한 번과 평균 2가 함께 사실입니다.</p>
+
+  <h3 id="am-stack"><span class="num">4-4</span>스택과 큐: 각 원소는 한 번만 움직인다</h3>
+  <p>기초 6-3의 "다음으로 큰 값" 스택은 반복문 안에 <code>while</code>이 있어서 <code>O(n²)</code>처럼 보입니다. 상각으로 보면 각 원소가 스택에 <b>한 번 들어가고 많아야 한 번 나옵니다</b>. 그래서 <code>while</code>이 pop한 횟수의 합은 <code>n</code> 이하이고 전체는 <code>O(n)</code>입니다. 아래 코드는 <code>n ≤ 8</code>의 모든 순열에서 pop과 조건 검사 횟수의 최댓값이 상한 <code>2n</code> 이하인지 확인하고, 큰 입력(오름차순, 내림차순, 무작위)의 횟수도 셉니다.</p>
+<pre class="code" data-lang="python"><span class="k">import</span> random
+<span class="k">from</span> itertools <span class="k">import</span> permutations
+
+<span class="k">def</span> <span class="p">next_greater</span>(a):
+    <span class="s">"""오른쪽에서 처음 나오는 더 큰 값의 위치. (결과, push 수, pop 수, while 조건 검사 수)"""</span>
+    res = [-1] * len(a)
+    st, pushes, pops, checks = [], 0, 0, 0
+    <span class="k">for</span> i, x <span class="k">in</span> enumerate(a):
+        <span class="k">while</span> <span class="k">True</span>:
+            checks += 1
+            <span class="k">if</span> st <span class="k">and</span> a[st[-1]] &lt; x:
+                res[st.pop()] = i
+                pops += 1
+            <span class="k">else</span>:
+                <span class="k">break</span>
+        st.append(i)
+        pushes += 1
+    <span class="k">return</span> res, pushes, pops, checks
+
+print(<span class="s">" n   모든 순열 중 최대 pop   최대 검사 수   상한 2n"</span>)
+<span class="k">for</span> n <span class="k">in</span> range(1, 9):
+    mp = mc = 0
+    <span class="k">for</span> p <span class="k">in</span> permutations(range(n)):
+        _, pu, po, ch = next_greater(list(p))
+        <span class="k">assert</span> po &lt;= pu == n <span class="k">and</span> ch &lt;= 2 * n
+        mp, mc = max(mp, po), max(mc, ch)
+    print(<span class="s">f"{n:&gt;2} {mp:&gt;16} {mc:&gt;14} {2 * n:&gt;9}"</span>)
+
+rng = random.Random(9)
+n = <span class="num">200_000</span>
+<span class="k">for</span> name, a <span class="k">in</span> ((<span class="s">"오름차순"</span>, list(range(n))), (<span class="s">"내림차순"</span>, list(range(n, 0, -1))),
+                (<span class="s">"무작위"</span>, [rng.randrange(<span class="num">10</span>**6) <span class="k">for</span> _ <span class="k">in</span> range(n)])):
+    _, pu, po, ch = next_greater(a)
+    print(<span class="s">f"n = {n:,} {name}: push {pu:,}, pop {po:,}, 검사 {ch:,}  (2n = {2 * n:,})"</span>)</pre>
+<pre class="output"> n   모든 순열 중 최대 pop   최대 검사 수   상한 2n
+ 1                0              1         2
+ 2                1              3         4
+ 3                2              5         6
+ 4                3              7         8
+ 5                4              9        10
+ 6                5             11        12
+ 7                6             13        14
+ 8                7             15        16
+n = 200,000 오름차순: push 200,000, pop 199,999, 검사 399,999  (2n = 400,000)
+n = 200,000 내림차순: push 200,000, pop 0, 검사 200,000  (2n = 400,000)
+n = 200,000 무작위: push 200,000, pop 199,987, 검사 399,987  (2n = 400,000)</pre>
+  <p>오름차순 입력이 pop 횟수가 가장 많은 최악 입력이었고, 그래도 <code>n - 1</code>번입니다. 검사 횟수는 <code>2n - 1</code>로 상한 <code>2n</code> 안에 들었습니다. 같은 방식으로 <b>스택 두 개로 큐를 만들면</b> 상각 O(1)입니다. 넣는 쪽 스택에 쌓다가 꺼낼 때 비어 있으면 전부 뒤집어 옮기는데, 원소 하나가 옮겨지는 것은 한 번뿐이기 때문입니다.</p>
+<pre class="code" data-lang="python"><span class="k">import</span> random
+
+<span class="k">class</span> Queue2:
+    <span class="k">def</span> <span class="p">__init__</span>(self):
+        self.inbox, self.outbox, self.moves = [], [], 0
+
+    <span class="k">def</span> <span class="p">push</span>(self, x):
+        self.inbox.append(x)
+
+    <span class="k">def</span> <span class="p">pop</span>(self):
+        <span class="k">if</span> <span class="k">not</span> self.outbox:
+            <span class="k">while</span> self.inbox:
+                self.outbox.append(self.inbox.pop())
+                self.moves += 1
+        <span class="k">return</span> self.outbox.pop()
+
+rng = random.Random(<span class="num">10</span>)
+q, size, ops = Queue2(), 0, 0
+<span class="k">for</span> _ <span class="k">in</span> range(<span class="num">300_000</span>):
+    <span class="k">if</span> size == 0 <span class="k">or</span> rng.random() &lt; <span class="num">0.5</span>:
+        q.push(1); size += 1
+    <span class="k">else</span>:
+        q.pop(); size -= 1
+    ops += 1
+print(<span class="s">f"연산 {ops:,}번, 옮긴 원소 {q.moves:,}개, 연산당 {q.moves / ops:.3f}개 (원소 하나는 많아야 한 번 옮겨짐)"</span>)
+
+<span class="c"># 상각 분석이 깨지는 경우: 비싼 상태를 되풀이해 쓰기</span>
+<span class="k">import</span> copy
+n, k = <span class="num">1000</span>, <span class="num">1000</span>
+base = Queue2()
+<span class="k">for</span> i <span class="k">in</span> range(n):
+    base.push(i)
+total = 0
+<span class="k">for</span> _ <span class="k">in</span> range(k):
+    q = copy.deepcopy(base)      <span class="c"># 같은 비싼 상태를 매번 다시 가져온다</span>
+    q.pop()
+    total += q.moves
+print(<span class="s">f"같은 상태(원소 {n}개가 inbox 에 있음)에서 pop 을 {k}번 되풀이: 옮긴 원소 {total:,}개 -&gt; pop 하나당 {total / k:.0f}개"</span>)</pre>
+<pre class="output">연산 300,000번, 옮긴 원소 150,086개, 연산당 0.500개 (원소 하나는 많아야 한 번 옮겨짐)
+같은 상태(원소 1000개가 inbox 에 있음)에서 pop 을 1000번 되풀이: 옮긴 원소 1,000,000개 -&gt; pop 하나당 1000개</pre>
+  <p>첫 줄에서 연산당 옮긴 원소가 0.5개로 한 개 미만이었습니다. 그러나 둘째 줄이 상각의 <b>전제</b>를 보여 줍니다. 상각 비용은 연산을 처음부터 이어서 했을 때의 합계이므로, 비싼 상태를 복사해 두고 같은 비싼 연산을 되풀이하면 보장이 깨집니다(pop 하나당 1000개). 상각 O(1)은 "한 번에 하나의 흐름으로 쓸 때"의 약속입니다. 저장된 상태를 되돌려 쓰는 구조(영속 자료구조)나 응답 시간이 중요한 서버에서는 이 한 번의 비싼 연산이 문제가 됩니다.</p>
+  <div class="tip"><b>4장 미니 과제</b>(1) 4-1의 코드에서 용량을 1.5배로 늘리도록 바꾸고(<code>lambda c: c + c // 2 + 1</code>) 복사 합계가 <code>n</code>의 몇 배가 되는지 재 보세요. 이론값 <code>1/(g-1)</code>과 비교해 보세요. (2) 사이트의 번호 문제 18071번 「오큰수 · 연습 1」을 단조 스택으로 풀면서, 각 원소가 한 번 push되고 많아야 한 번 pop된다는 것으로 시간을 증명해 보세요. (3) 13058번 「최대 직사각형」(히스토그램)을 스택으로 풀고, 왜 이중 반복문이 아니라 <code>O(n)</code>인지 4-4의 말로 설명해 보세요.</div>
+</section>
+
+
+<!-- =============================== 5. 세기: 조합, 포함-배제, 비둘기집 =============================== -->
+<section class="part" id="count" data-part="count">
+  <h2>5. 세기: 조합, 포함-배제, 비둘기집</h2>
+  <p class="lead">알고리즘 문제의 절반은 "몇 가지인가"를 묻고, 나머지 절반도 "경우를 다 해 보면 얼마나 걸리나"를 세어야 풀립니다. 이 장은 세는 법의 도구 세 가지, <b>이항계수</b>, 포함-배제, 비둘기집 원리와 쌍을 두 번 세는 요령을 증명과 함께 익힙니다. 모든 공식은 실제로 나열해서 센 값과 대조합니다.</p>
+
+  <h3 id="ct-binom"><span class="num">5-1</span>이항계수와 파스칼의 점화식</h3>
+  <p><code>C(n, k)</code>는 <code>n</code>개에서 <code>k</code>개를 고르는 가짓수입니다. 공식은 <code>n! / (k!(n-k)!)</code>인데, 알고리즘에서는 점화식 <code>C(n, k) = C(n-1, k-1) + C(n-1, k)</code>가 더 자주 쓰입니다.</p>
+  <div class="note"><b>점화식의 증명(이중 세기)</b><code>n</code>개 중 <code>k</code>개를 고르는 방법을 "마지막 원소 <code>n</code>번을 고르는가"로 나눕니다. 고른다면 나머지 <code>n-1</code>개에서 <code>k-1</code>개를 더 골라야 하니 <code>C(n-1, k-1)</code>가지이고, 고르지 않는다면 <code>n-1</code>개에서 <code>k</code>개를 골라야 하니 <code>C(n-1, k)</code>가지입니다. 두 경우는 겹치지 않고 빠짐이 없으므로 합이 전체입니다. 같은 방식으로 <code>Σₖ C(n, k) = 2ⁿ</code>도 증명됩니다. 부분집합 하나하나가 "각 원소를 넣는가 마는가"의 비트열이고 그 수가 <code>2ⁿ</code>이기 때문입니다.</div>
+<pre class="code" data-lang="python"><span class="k">from</span> itertools <span class="k">import</span> combinations
+<span class="k">from</span> math <span class="k">import</span> comb, factorial
+
+<span class="c"># 파스칼 삼각형: C(n,k) = C(n-1,k-1) + C(n-1,k)</span>
+N = <span class="num">60</span>
+row = [[1]]
+<span class="k">for</span> n <span class="k">in</span> range(1, N + 1):
+    prev = row[-1]
+    row.append([1] + [prev[k - 1] + prev[k] <span class="k">for</span> k <span class="k">in</span> range(1, n)] + [1])
+
+ok_formula = all(row[n][k] == factorial(n) // (factorial(k) * factorial(n - k))
+                 <span class="k">for</span> n <span class="k">in</span> range(N + 1) <span class="k">for</span> k <span class="k">in</span> range(n + 1))
+ok_comb = all(row[n][k] == comb(n, k) <span class="k">for</span> n <span class="k">in</span> range(N + 1) <span class="k">for</span> k <span class="k">in</span> range(n + 1))
+print(<span class="s">f"n = 0..{N} 의 모든 C(n,k): 파스칼 점화식 = n!/(k!(n-k)!) :"</span>, ok_formula, <span class="s">", = math.comb :"</span>, ok_comb)
+
+<span class="c"># 직접 센다</span>
+ok_enum = all(sum(1 <span class="k">for</span> _ <span class="k">in</span> combinations(range(n), k)) == row[n][k]
+              <span class="k">for</span> n <span class="k">in</span> range(0, <span class="num">13</span>) <span class="k">for</span> k <span class="k">in</span> range(0, n + 1))
+print(<span class="s">"n = 0..12 : 실제로 k개 부분집합을 나열해 센 값과 같은가:"</span>, ok_enum)
+
+print(<span class="s">"행의 합이 2^n 인가 (n = 0..60):"</span>, all(sum(row[n]) == 2**n <span class="k">for</span> n <span class="k">in</span> range(N + 1)))
+print(<span class="s">"n = 6 의 행:"</span>, row[6], <span class="s">" 합 ="</span>, sum(row[6]))</pre>
+<pre class="output">n = 0..60 의 모든 C(n,k): 파스칼 점화식 = n!/(k!(n-k)!) : True , = math.comb : True
+n = 0..12 : 실제로 k개 부분집합을 나열해 센 값과 같은가: True
+행의 합이 2^n 인가 (n = 0..60): True
+n = 6 의 행: [1, 6, 15, 20, 15, 6, 1]  합 = 64</pre>
+  <p>n = 60까지의 모든 <code>C(n, k)</code>에서 파스칼 점화식, 팩토리얼 공식, <code>math.comb</code>가 모두 같았고, n ≤ 12에서는 실제로 부분집합을 나열해 센 값도 같았습니다. 문제에서는 <code>C(N, K)</code>를 큰 소수 <code>p = 10⁹ + 7</code>로 나눈 나머지를 묻는 일이 많습니다(사이트의 13057번 「이항 계수 3」이 이런 문제입니다). 표를 만들면 <code>N</code>이 크면 너무 느리므로 <code>n!</code>과 그 <b>역원</b>을 미리 구해 둡니다. <code>p</code>가 소수이고 <code>a</code>가 <code>p</code>의 배수가 아니면 <code>aᵖ⁻¹ ≡ 1 (mod p)</code>(페르마의 소정리)라서 <code>aᵖ⁻²</code>가 <code>a</code>의 역원입니다. 소정리의 증명은 이 과정의 범위 밖이어서 결과만 씁니다. 아래 C++ 프로그램은 두 방법의 값이 같은지 확인한 뒤 큰 값을 구합니다.</p>
+<pre class="code" data-lang="cpp"><span class="k">#include</span> <span class="s">&lt;cstdio&gt;</span>
+<span class="k">#include</span> <span class="s">&lt;vector&gt;</span>
+
+<span class="k">typedef</span> <span class="k">long</span> <span class="k">long</span> ll;
+<span class="k">const</span> ll MOD = <span class="num">1000000007LL</span>;
+
+ll power(ll b, ll e) {
+    ll r = 1;
+    b %= MOD;
+    <span class="k">while</span> (e &gt; 0) {
+        <span class="k">if</span> (e &amp; 1) r = r * b % MOD;
+        b = b * b % MOD;
+        e &gt;&gt;= 1;
+    }
+    <span class="k">return</span> r;
+}
+
+<span class="k">int</span> <span class="p">main</span>() {
+    <span class="k">const</span> <span class="k">int</span> N = <span class="num">200000</span>;
+    std::vector&lt;ll&gt; fact(N + 1), inv(N + 1);
+    fact[0] = 1;
+    <span class="k">for</span> (<span class="k">int</span> i = 1; i &lt;= N; i++) fact[i] = fact[i - 1] * i % MOD;
+    inv[N] = power(fact[N], MOD - 2);                       <span class="c">// 페르마 소정리: a^(p-2) 가 a 의 역원</span>
+    <span class="k">for</span> (<span class="k">int</span> i = N; i &gt; 0; i--) inv[i - 1] = inv[i] * i % MOD;
+
+    <span class="k">auto</span> C = [&amp;](<span class="k">int</span> n, <span class="k">int</span> k) -&gt; ll {
+        <span class="k">if</span> (k &lt; 0 || k &gt; n) <span class="k">return</span> 0;
+        <span class="k">return</span> fact[n] * inv[k] % MOD * inv[n - k] % MOD;
+    };
+
+    <span class="c">// 파스칼 점화식으로 만든 작은 표와 비교</span>
+    <span class="k">bool</span> ok = <span class="k">true</span>;
+    std::vector&lt;std::vector&lt;ll&gt;&gt; row(<span class="num">61</span>, std::vector&lt;ll&gt;(<span class="num">61</span>, 0));
+    <span class="k">for</span> (<span class="k">int</span> n = 0; n &lt;= <span class="num">60</span>; n++) {
+        row[n][0] = 1;
+        <span class="k">for</span> (<span class="k">int</span> k = 1; k &lt;= n; k++) row[n][k] = (row[n - 1][k - 1] + (k &lt;= n - 1 ? row[n - 1][k] : 0)) % MOD;
+        <span class="k">for</span> (<span class="k">int</span> k = 0; k &lt;= n; k++) <span class="k">if</span> (row[n][k] != C(n, k)) ok = <span class="k">false</span>;
+    }
+    std::printf(<span class="s">"n &lt;= 60 의 모든 C(n,k): 파스칼 표 == 팩토리얼 공식: %s\n"</span>, ok ? <span class="s">"true"</span> : <span class="s">"false"</span>);
+    std::printf(<span class="s">"C(5,2) = %lld\n"</span>, C(5, 2));
+    std::printf(<span class="s">"C(200000,100000) mod 1e9+7 = %lld\n"</span>, C(<span class="num">200000</span>, <span class="num">100000</span>));
+    <span class="k">return</span> 0;
+}</pre>
+<pre class="output">n &lt;= 60 의 모든 C(n,k): 파스칼 표 == 팩토리얼 공식: true
+C(5,2) = 10
+C(200000,100000) mod 1e9+7 = 879467333</pre>
+  <p>마지막 값 <code>879467333</code>은 파이썬 <code>math.comb(200000, 100000) % (10**9 + 7)</code>로 따로 구한 값과 같았습니다(이 확인은 이 페이지의 코드 블록 밖에서 했습니다).</p>
+
+  <h3 id="ct-ie"><span class="num">5-2</span>포함-배제: 겹치는 것을 한 번씩만</h3>
+  <p>1부터 30까지의 수 중에서 2, 3, 5 중 하나라도 나누어떨어지는 수는 몇 개일까요? 2의 배수 15개, 3의 배수 10개, 5의 배수 6개를 더하면 31인데 30보다 큽니다. 겹치는 수를 여러 번 센 것입니다. <b>포함-배제 원리</b>는 한 집합씩 더하고, 두 집합의 교집합을 빼고, 세 집합의 교집합을 다시 더하는 식으로 번갈아 보정합니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 280" width="460" role="img" aria-label="1부터 30까지 2의 배수, 3의 배수, 5의 배수를 센 벤 그림. 2만의 배수 8개, 3만 4개, 5만 2개, 2와 3만 4개, 2와 5만 2개, 3과 5만 1개, 셋 모두 1개이고 합이 22개이다."><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="170" cy="100" r="72" fill="currentColor" fill-opacity="0.08"/><circle cx="262" cy="100" r="72" fill="currentColor" fill-opacity="0.08"/><circle cx="216" cy="180" r="72" fill="currentColor" fill-opacity="0.08" style="color:var(--accent)"/></g><g stroke="none" font-size="13"><text x="120" y="22" fill="currentColor" text-anchor="middle">2의 배수</text><text x="312" y="22" fill="currentColor" text-anchor="middle">3의 배수</text><text x="216" y="268" fill="var(--accent-text)" text-anchor="middle">5의 배수</text><text x="140" y="95" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">8</text><text x="292" y="95" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">4</text><text x="216" y="86" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">4</text><text x="216" y="126" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="176" y="158" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">2</text><text x="256" y="158" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="216" y="222" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">2</text><text x="340" y="100" fill="currentColor" font-family="ui-monospace,Menlo,Consolas,monospace">합계 22</text><text x="340" y="120" fill="currentColor" opacity="0.85" font-family="ui-monospace,Menlo,Consolas,monospace">8+4+2+4+2+1+1</text></g></svg>
+    <figcaption>1부터 30까지 2, 3, 5의 배수를 센 벤 그림입니다. 영역마다 센 개수를 적었고 전부 더하면 22입니다. 2의 배수만 8개처럼 영역 값은 표(코드 출력)와 같습니다.</figcaption>
+  </figure>
+  <p>식으로 쓰면 <code>|A ∪ B ∪ C| = |A| + |B| + |C| - |A∩B| - |A∩C| - |B∩C| + |A∩B∩C|</code>이고, 여기서는 <code>15 + 10 + 6 - 5 - 3 - 2 + 1 = 22</code>입니다. 한 수가 정확히 <code>t</code>개의 집합에 속한다면, 식에서 그 수가 센 횟수는 <code>C(t,1) - C(t,2) + C(t,3) - … = 1</code>입니다(<code>t ≥ 1</code>일 때 <code>(1 - 1)ᵗ = 0</code>으로 이항정리에서 나옵니다). 그래서 어떤 수도 정확히 한 번만 셉니다. 이것이 증명의 핵심 한 줄입니다.</p>
+<pre class="code" data-lang="python"><span class="k">from</span> itertools <span class="k">import</span> combinations, permutations
+<span class="k">from</span> math <span class="k">import</span> factorial, gcd, prod
+
+<span class="k">def</span> <span class="p">union_count</span>(N, ds):
+    <span class="s">"""1..N 중 ds 의 어떤 수로든 나누어떨어지는 수의 개수 (포함-배제)"""</span>
+    total = 0
+    <span class="k">for</span> r <span class="k">in</span> range(1, len(ds) + 1):
+        <span class="k">for</span> sub <span class="k">in</span> combinations(ds, r):
+            l = 1
+            <span class="k">for</span> d <span class="k">in</span> sub:
+                l = l * d // gcd(l, d)
+            total += (-1) ** (r + 1) * (N // l)
+    <span class="k">return</span> total
+
+<span class="k">def</span> <span class="p">brute</span>(N, ds):
+    <span class="k">return</span> sum(1 <span class="k">for</span> x <span class="k">in</span> range(1, N + 1) <span class="k">if</span> any(x % d == 0 <span class="k">for</span> d <span class="k">in</span> ds))
+
+print(<span class="s">f"N = 30, {{2,3,5}}: 포함-배제 {union_count(30, [2, 3, 5])}, 직접 센 값 {brute(30, [2, 3, 5])}"</span>)
+
+A = {x <span class="k">for</span> x <span class="k">in</span> range(1, <span class="num">31</span>) <span class="k">if</span> x % 2 == 0}
+B = {x <span class="k">for</span> x <span class="k">in</span> range(1, <span class="num">31</span>) <span class="k">if</span> x % 3 == 0}
+C = {x <span class="k">for</span> x <span class="k">in</span> range(1, <span class="num">31</span>) <span class="k">if</span> x % 5 == 0}
+print(<span class="s">f"영역별 개수: 2만 {len(A - B - C)}, 3만 {len(B - A - C)}, 5만 {len(C - A - B)}, "</span>
+      <span class="s">f"2와 3만 {len((A &amp; B) - C)}, 2와 5만 {len((A &amp; C) - B)}, 3과 5만 {len((B &amp; C) - A)}, 셋 다 {len(A &amp; B &amp; C)}"</span>)
+
+ok = all(union_count(N, ds) == brute(N, ds)
+         <span class="k">for</span> N <span class="k">in</span> range(1, <span class="num">301</span>)
+         <span class="k">for</span> ds <span class="k">in</span> ([2, 3], [2, 3, 5], [4, 6, <span class="num">10</span>], [3, 5, 7, <span class="num">11</span>], [2, 4, 8]))
+print(<span class="s">"N = 1..300, 약수 집합 5가지 모두 일치:"</span>, ok)
+
+<span class="c"># 오일러 피 함수: n 과 서로소인 수의 개수</span>
+<span class="k">def</span> <span class="p">phi_ie</span>(n):
+    ps, m, p = [], n, 2
+    <span class="k">while</span> p * p &lt;= m:
+        <span class="k">if</span> m % p == 0:
+            ps.append(p)
+            <span class="k">while</span> m % p == 0:
+                m //= p
+        p += 1
+    <span class="k">if</span> m &gt; 1:
+        ps.append(m)
+    <span class="k">return</span> n - union_count(n, ps)
+
+print(<span class="s">"서로소 개수(포함-배제) = gcd 로 센 값, n = 1..2000:"</span>,
+      all(phi_ie(n) == sum(1 <span class="k">for</span> x <span class="k">in</span> range(1, n + 1) <span class="k">if</span> gcd(x, n) == 1) <span class="k">for</span> n <span class="k">in</span> range(1, <span class="num">2001</span>)))
+
+<span class="c"># 고정점이 없는 순열(교란순열)</span>
+<span class="k">def</span> <span class="p">derangements</span>(n):
+    <span class="k">return</span> sum((-1) ** k * factorial(n) // factorial(k) <span class="k">for</span> k <span class="k">in</span> range(n + 1))
+
+print(<span class="s">"  n  교란순열(공식)  직접 센 값"</span>)
+<span class="k">for</span> n <span class="k">in</span> range(1, 9):
+    direct = sum(1 <span class="k">for</span> p <span class="k">in</span> permutations(range(n)) <span class="k">if</span> all(p[i] != i <span class="k">for</span> i <span class="k">in</span> range(n)))
+    print(<span class="s">f"{n:&gt;3} {derangements(n):&gt;13} {direct:&gt;11}"</span>)</pre>
+<pre class="output">N = 30, {2,3,5}: 포함-배제 22, 직접 센 값 22
+영역별 개수: 2만 8, 3만 4, 5만 2, 2와 3만 4, 2와 5만 2, 3과 5만 1, 셋 다 1
+N = 1..300, 약수 집합 5가지 모두 일치: True
+서로소 개수(포함-배제) = gcd 로 센 값, n = 1..2000: True
+  n  교란순열(공식)  직접 센 값
+  1             0           0
+  2             1           1
+  3             2           2
+  4             9           9
+  5            44          44
+  6           265         265
+  7          1854        1854
+  8         14833       14833</pre>
+  <p>같은 방법으로 두 가지를 더 셉니다. <b>오일러 피 함수</b> <code>φ(n)</code>은 <code>n</code> 이하에서 <code>n</code>과 서로소인 수의 개수이고, <code>n</code>의 소인수들의 배수를 포함-배제로 빼면 됩니다. 교란순열은 어떤 원소도 제자리에 있지 않은 순열이고 <code>Dₙ = Σₖ (-1)ᵏ n!/k!</code>입니다("제자리"라는 <code>n</code>개의 조건을 포함-배제로 뺍니다). 출력의 마지막 두 부분이 그 확인입니다. 공식의 값 1, 2, 9, 44, 265, …가 순열을 전부 나열해 센 값과 n = 8까지 같았습니다.</p>
+
+  <h3 id="ct-pig"><span class="num">5-3</span>비둘기집 원리: 있다는 것을 증명한다</h3>
+  <p>비둘기 <code>n + 1</code>마리가 둥지 <code>n</code>개에 들어가면 어떤 둥지에는 두 마리 이상 있습니다. 당연해 보이지만 알고리즘의 <b>존재 증명</b>에서 강력합니다. 다음 명제를 봅니다. 길이 <code>n</code>인 정수열에는 합이 <code>n</code>의 배수인 연속 구간이 반드시 있다.</p>
+  <div class="note"><b>증명</b>접두사 합 <code>P₀ = 0, P₁ = a₁, P₂ = a₁ + a₂, …, Pₙ</code>은 <code>n + 1</code>개이고 <code>n</code>으로 나눈 나머지는 <code>0</code>부터 <code>n-1</code>까지 <code>n</code>가지뿐입니다. 비둘기집 원리로 <code>Pᵢ ≡ Pⱼ (mod n)</code>인 <code>i &lt; j</code>가 있고, 그러면 <code>Pⱼ - Pᵢ = aᵢ₊₁ + … + aⱼ</code>가 <code>n</code>의 배수입니다.</div>
+  <figure class="figure">
+    <svg viewBox="0 0 460 190" width="460" role="img" aria-label="접두사 합의 나머지 그림. a가 3, 1, 4, 1, 5이고 n이 5일 때 접두사 합 P0부터 P5는 0, 3, 4, 8, 9, 14이며 5로 나눈 나머지는 0, 3, 4, 3, 4, 4이다. 상자는 6개인데 나머지는 5가지뿐이므로 P1과 P3의 나머지가 3으로 같고, 그 사이 구간 a의 인덱스 1부터 2의 합 1 더하기 4는 5의 배수이다."><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="40" y="60" width="56" height="44" rx="5" fill="none" stroke-width="1.5"/><rect x="102" y="60" width="56" height="44" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5" style="color:var(--accent)"/><rect x="164" y="60" width="56" height="44" rx="5" fill="none" stroke-width="1.5"/><rect x="226" y="60" width="56" height="44" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5" style="color:var(--accent)"/><rect x="288" y="60" width="56" height="44" rx="5" fill="none" stroke-width="1.5"/><rect x="350" y="60" width="56" height="44" rx="5" fill="none" stroke-width="1.5"/><path d="M130.0 60 C130.0 30 254.0 30 254.0 60" style="color:var(--accent)"/></g><g stroke="none" font-size="13"><text x="68.0" y="80" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">P0=0</text><text x="68.0" y="98" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">mod 0</text><text x="130.0" y="80" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">P1=3</text><text x="130.0" y="98" fill="var(--accent-text)" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">mod 3</text><text x="192.0" y="80" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">P2=4</text><text x="192.0" y="98" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">mod 4</text><text x="254.0" y="80" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">P3=8</text><text x="254.0" y="98" fill="var(--accent-text)" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">mod 3</text><text x="316.0" y="80" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">P4=9</text><text x="316.0" y="98" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">mod 4</text><text x="378.0" y="80" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">P5=14</text><text x="378.0" y="98" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">mod 4</text><text x="192.0" y="22" fill="var(--accent-text)" text-anchor="middle">나머지가 같다</text><text x="230" y="142" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">a[1:3] = 1 + 4 = 5  (5의 배수)</text><text x="230" y="168" fill="currentColor" text-anchor="middle">상자 6개, 나머지 5가지 -&gt; 겹친다</text></g></svg>
+    <figcaption>a = [3, 1, 4, 1, 5], n = 5입니다. 접두사 합 P₀부터 P₅를 5로 나눈 나머지는 0, 3, 4, 3, 4, 4이고, 상자는 6개인데 나머지는 5가지뿐이라 P₁과 P₃의 나머지가 같습니다. 그 사이 a[1:3] = 1 + 4 = 5가 5의 배수입니다.</figcaption>
+  </figure>
+  <p>이 증명은 곧바로 알고리즘이 됩니다. 접두사 합을 하나씩 더하며 "이 나머지를 이미 본 적이 있는가"를 사전에 기억하면 구간을 찾습니다. 기초 7장의 사전이 비둘기집으로 쓰이는 것입니다. 아래 코드는 n = 5의 입력을 <b>나머지의 모든 조합</b>(5⁵ = 3125가지, 합의 나머지만 중요하므로 값 대신 나머지로 충분합니다)으로 전부 시험하고, 큰 n의 무작위 입력도 검사합니다.</p>
+<pre class="code" data-lang="python"><span class="k">import</span> random
+<span class="k">from</span> itertools <span class="k">import</span> product
+
+<span class="k">def</span> <span class="p">block_divisible_by_n</span>(a):
+    <span class="s">"""연속한 비어 있지 않은 구간 하나를 찾아 합이 len(a) 의 배수가 되게 한다. (비둘기집의 증명을 그대로 코드로)"""</span>
+    n = len(a)
+    seen = {0: 0}                      <span class="c"># 나머지 -&gt; 그 나머지가 처음 나온 접두사 길이</span>
+    s = 0
+    <span class="k">for</span> i, x <span class="k">in</span> enumerate(a, start=1):
+        s = (s + x) % n
+        <span class="k">if</span> s <span class="k">in</span> seen:
+            <span class="k">return</span> seen[s], i          <span class="c"># a[seen[s]:i] 의 합이 n 의 배수</span>
+        seen[s] = i
+    <span class="k">raise</span> AssertionError(<span class="s">"비둘기집 원리에 어긋남"</span>)
+
+<span class="c"># n = 5: 나머지 조합 5^5 = 3125 가지를 전부 (원소는 나머지만 중요하다)</span>
+count = 0
+<span class="k">for</span> a <span class="k">in</span> product(range(5), repeat=5):
+    lo, hi = block_divisible_by_n(list(a))
+    <span class="k">assert</span> 0 &lt;= lo &lt; hi &lt;= 5 <span class="k">and</span> sum(a[lo:hi]) % 5 == 0
+    count += 1
+print(<span class="s">"n = 5 의 모든 입력(나머지 5^5 ="</span>, count, <span class="s">"가지): 구간이 항상 존재"</span>)
+
+rng = random.Random(<span class="num">11</span>)
+<span class="k">for</span> n <span class="k">in</span> (<span class="num">10</span>, <span class="num">100</span>, <span class="num">1000</span>, <span class="num">5000</span>):
+    a = [rng.randrange(-<span class="num">10</span>**9, <span class="num">10</span>**9) <span class="k">for</span> _ <span class="k">in</span> range(n)]
+    lo, hi = block_divisible_by_n(a)
+    <span class="k">assert</span> sum(a[lo:hi]) % n == 0
+    print(<span class="s">f"n = {n:&gt;4}: a[{lo}:{hi}] (길이 {hi - lo}) 의 합이 {n}의 배수"</span>)
+
+a = [3, 1, 4, 1, 5]
+print(<span class="s">"a ="</span>, a, <span class="s">"-&gt;"</span>, block_divisible_by_n(a), <span class="s">" 합 ="</span>, sum(a[1:3]))</pre>
+<pre class="output">n = 5 의 모든 입력(나머지 5^5 = 3125 가지): 구간이 항상 존재
+n =   10: a[2:4] (길이 2) 의 합이 10의 배수
+n =  100: a[5:13] (길이 8) 의 합이 100의 배수
+n = 1000: a[30:36] (길이 6) 의 합이 1000의 배수
+n = 5000: a[61:71] (길이 10) 의 합이 5000의 배수
+a = [3, 1, 4, 1, 5] -&gt; (1, 3)  합 = 5</pre>
+  <p>n = 5000에서도 길이 10의 구간을 찾았고, 구간이 항상 존재한다는 증명을 코드가 따라 한 셈입니다. 사이트의 1109번 「합이 0인 연속 구간」이나 16222번 「배열 합이 X 배수인 가장 긴 prefix」는 같은 접두사 합과 나머지의 생각을 씁니다.</p>
+
+  <h3 id="ct-pair"><span class="num">5-4</span>쌍 세기: 역순쌍과 이중 세기</h3>
+  <p>두 번째 요령은 <b>쌍을 센다</b>입니다. 버블 정렬이 인접한 두 칸을 바꾼 횟수는 몇 번일까요? 답은 역순쌍(<code>i &lt; j</code>인데 <code>aᵢ &gt; aⱼ</code>인 쌍)의 수입니다. 인접한 역순 두 칸을 바꾸면 그 쌍은 역순이 아니게 되고 다른 쌍의 앞뒤는 변하지 않으므로, 한 번 바꿀 때마다 역순쌍이 정확히 1개 줄고 정렬이 끝났을 때 0입니다. 그래서 바꾼 횟수 = 처음 역순쌍 수입니다(사이트의 1036번 「정리 중 자리 바꿈」이 이것을 셉니다. 입력이 <code>n ≤ 30</code>이라 쌍을 모두 세는 <code>O(n²)</code>로 충분하고, <code>n</code>이 커지면 병합 정렬 도중에 세는 <code>O(n log n)</code>이 필요합니다).</p>
+  <p>평균도 쌍을 세어 얻습니다. 순열 <code>a</code>와 그것을 뒤집은 순열 <code>a'</code>를 짝지으면, 값이 다른 두 원소의 앞뒤 순서가 둘 사이에서 서로 반대입니다. 그래서 어느 두 값도 <code>a</code>와 <code>a'</code> 중 정확히 하나에서만 역순쌍이고, <code>(a의 역순쌍 수) + (a'의 역순쌍 수) = C(n, 2)</code>입니다. 모든 순열을 이렇게 짝지어 평균을 내면 <code>C(n, 2) / 2 = n(n-1)/4</code>입니다.</p>
+<pre class="code" data-lang="python"><span class="k">from</span> itertools <span class="k">import</span> permutations
+<span class="k">from</span> fractions <span class="k">import</span> Fraction
+
+<span class="k">def</span> <span class="p">bubble</span>(a):
+    a = list(a)
+    swaps = 0
+    <span class="k">for</span> i <span class="k">in</span> range(len(a)):
+        <span class="k">for</span> j <span class="k">in</span> range(len(a) - 1 - i):
+            <span class="k">if</span> a[j] &gt; a[j + 1]:
+                a[j], a[j + 1] = a[j + 1], a[j]
+                swaps += 1
+    <span class="k">return</span> swaps
+
+<span class="k">def</span> <span class="p">inversions</span>(a):
+    <span class="k">return</span> sum(1 <span class="k">for</span> i <span class="k">in</span> range(len(a)) <span class="k">for</span> j <span class="k">in</span> range(i + 1, len(a)) <span class="k">if</span> a[i] &gt; a[j])
+
+print(<span class="s">" n   순열 수   바꾼 횟수 == 역순쌍 수   역순쌍 평균   n(n-1)/4"</span>)
+<span class="k">for</span> n <span class="k">in</span> range(1, 9):
+    total, ok, cnt = 0, <span class="k">True</span>, 0
+    <span class="k">for</span> p <span class="k">in</span> permutations(range(n)):
+        s = bubble(p)
+        <span class="k">if</span> s != inversions(p):
+            ok = <span class="k">False</span>
+        total += s
+        cnt += 1
+    avg = Fraction(total, cnt)
+    print(<span class="s">f"{n:&gt;2} {cnt:&gt;9} {str(ok):&gt;18} {str(avg):&gt;14} {str(Fraction(n * (n - 1), 4)):&gt;10}"</span>)
+
+<span class="c"># 합이 짝수인 쌍: C(짝수 개수, 2) + C(홀수 개수, 2)</span>
+<span class="k">import</span> random
+<span class="k">from</span> math <span class="k">import</span> comb
+rng = random.Random(<span class="num">12</span>)
+ok = <span class="k">True</span>
+<span class="k">for</span> _ <span class="k">in</span> range(<span class="num">3000</span>):
+    a = [rng.randrange(-<span class="num">20</span>, <span class="num">20</span>) <span class="k">for</span> _ <span class="k">in</span> range(rng.randrange(0, <span class="num">25</span>))]
+    brute = sum(1 <span class="k">for</span> i <span class="k">in</span> range(len(a)) <span class="k">for</span> j <span class="k">in</span> range(i + 1, len(a)) <span class="k">if</span> (a[i] + a[j]) % 2 == 0)
+    ev = sum(1 <span class="k">for</span> x <span class="k">in</span> a <span class="k">if</span> x % 2 == 0)
+    od = len(a) - ev
+    ok = ok <span class="k">and</span> brute == comb(ev, 2) + comb(od, 2)
+print(<span class="s">"\n합이 짝수인 쌍 = C(짝수 개수,2) + C(홀수 개수,2), 무작위 3000개:"</span>, ok)</pre>
+<pre class="output"> n   순열 수   바꾼 횟수 == 역순쌍 수   역순쌍 평균   n(n-1)/4
+ 1         1               True              0          0
+ 2         2               True            1/2        1/2
+ 3         6               True            3/2        3/2
+ 4        24               True              3          3
+ 5       120               True              5          5
+ 6       720               True           15/2       15/2
+ 7      5040               True           21/2       21/2
+ 8     40320               True             14         14
+
+합이 짝수인 쌍 = C(짝수 개수,2) + C(홀수 개수,2), 무작위 3000개: True</pre>
+  <p>n = 8까지 모든 순열에서 바꾼 횟수와 역순쌍 수가 같았고, 평균은 분수로 정확히 <code>n(n-1)/4</code>였습니다. 마지막 줄은 비슷한 요령으로, "합이 짝수인 쌍"을 센 것입니다. 합이 짝수이려면 둘 다 짝수이거나 둘 다 홀수이므로 <code>C(짝수 개수, 2) + C(홀수 개수, 2)</code>이고. 모든 쌍을 확인하는 <code>O(n²)</code>이 개수를 세는 <code>O(n)</code>으로 줄어드는 이유입니다.</p>
+  <div class="tip"><b>5장 미니 과제</b>(1) 5-2의 <code>union_count</code>로 1부터 1000까지 3, 5, 7 중 하나로 나누어떨어지는 수의 개수를 구하고, 직접 센 값과 비교해 보세요. (2) 5-3의 명제에서 "합이 <code>n</code>의 배수"를 "합이 <code>n</code>의 배수이면서 길이가 <code>n</code> 이하"로 바꾸어도 참인 이유를 증명의 어느 줄이 보장하는지 적어 보세요. (3) 사이트의 1109번 「합이 0인 연속 구간」을 접두사 합과 사전으로 풀어 보세요. (4) 13040번 「순열 순위」를 "각 자리에서 남은 수 중 더 작은 것의 개수 × 남은 자리의 팩토리얼"의 합으로 풀고, 이것이 합의 법칙(경우를 나누어 더함)인 이유를 적어 보세요.</div>
+</section>
+
+
+<!-- =============================== 6. 확률과 기댓값 =============================== -->
+<section class="part" id="prob" data-part="prob">
+  <h2>6. 확률과 기댓값</h2>
+  <p class="lead">무작위를 쓰는 알고리즘은 "운이 좋으면 빠르다"가 아니라 <b>어떤 입력에서도 기댓값이 작다</b>는 약속입니다. 이 장은 기댓값의 선형성이라는 도구 하나로 랜덤 퀵 정렬의 비용, 해시 충돌, 랜덤 검사까지 세는 법을 익힙니다. 확률 계산은 순열을 전부 나열한 정확한 평균과 대조하고, 큰 입력은 시뮬레이션으로 확인합니다.</p>
+
+  <h3 id="pr-lin"><span class="num">6-1</span>기댓값의 선형성</h3>
+  <p>확률변수 <code>X</code>의 <b>기댓값</b> <code>E[X]</code>는 값에 그 확률을 곱해 더한 평균입니다. 가장 쓸모 있는 성질은 선형성입니다. <code>E[X + Y] = E[X] + E[Y]</code>이고, <code>X</code>와 <code>Y</code>가 서로 독립이 아니어도 성립합니다. 그래서 복잡한 개수를 "각 후보가 해당하면 1, 아니면 0"인 지시 변수로 쪼개 하나씩 기댓값을 구해 더합니다. 아래 코드는 실행기에서 약 5초 걸려(제한 시간을 넘길 수 있어) 실행 버튼을 껐고, 출력은 같은 환경에서 미리 돌린 값입니다.</p>
+  <div class="note"><b>예 1: 왼쪽에서 오른쪽으로 최댓값이 갱신되는 횟수</b>무작위 순열을 앞에서부터 보며 "지금까지의 최댓값"을 갱신하는 횟수를 셉니다. <code>i</code>번째 원소가 갱신하려면 앞의 <code>i</code>개 중 가장 커야 하고 그 확률은 <code>1/i</code>입니다. 선형성으로 <code>E = 1 + 1/2 + … + 1/n = Hₙ</code>(조화수)입니다. 예 2: 제자리에 있는 원소의 수각 위치가 제자리일 확률은 <code>1/n</code>이므로 <code>E = n × 1/n = 1</code>이고, 이것은 <code>n</code>과 상관없이 1입니다.</div>
+<pre class="code" data-lang="python" data-run="false"><span class="k">import</span> random
+<span class="k">from</span> fractions <span class="k">import</span> Fraction
+<span class="k">from</span> itertools <span class="k">import</span> permutations
+
+<span class="k">def</span> <span class="p">left_to_right_maxima</span>(p):
+    best, c = -1, 0
+    <span class="k">for</span> x <span class="k">in</span> p:
+        <span class="k">if</span> x &gt; best:
+            best, c = x, c + 1
+    <span class="k">return</span> c
+
+<span class="k">def</span> <span class="p">fixed_points</span>(p):
+    <span class="k">return</span> sum(1 <span class="k">for</span> i, x <span class="k">in</span> enumerate(p) <span class="k">if</span> i == x)
+
+<span class="k">def</span> <span class="p">harmonic</span>(n):
+    <span class="k">return</span> sum(Fraction(1, k) <span class="k">for</span> k <span class="k">in</span> range(1, n + 1))
+
+print(<span class="s">" n   평균 최댓값 갱신 횟수   H(n)     평균 고정점 수"</span>)
+<span class="k">for</span> n <span class="k">in</span> range(1, 9):
+    perms = list(permutations(range(n)))
+    avg_max = Fraction(sum(left_to_right_maxima(p) <span class="k">for</span> p <span class="k">in</span> perms), len(perms))
+    avg_fix = Fraction(sum(fixed_points(p) <span class="k">for</span> p <span class="k">in</span> perms), len(perms))
+    <span class="k">assert</span> avg_max == harmonic(n) <span class="k">and</span> avg_fix == 1
+    print(<span class="s">f"{n:&gt;2} {str(avg_max):&gt;16} {str(harmonic(n)):&gt;12} {str(avg_fix):&gt;12}"</span>)
+
+rng = random.Random(<span class="num">13</span>)
+n, trials = <span class="num">1000</span>, <span class="num">20000</span>
+a = list(range(n))
+total = 0
+<span class="k">for</span> _ <span class="k">in</span> range(trials):
+    rng.shuffle(a)
+    total += left_to_right_maxima(a)
+print(<span class="s">f"\nn = {n}: 무작위 순열 {trials}개의 평균 {total / trials:.3f}, H(n) = {float(harmonic(n)):.3f}"</span>)</pre>
+<pre class="output"> n   평균 최댓값 갱신 횟수   H(n)     평균 고정점 수
+ 1                1            1            1
+ 2              3/2          3/2            1
+ 3             11/6         11/6            1
+ 4            25/12        25/12            1
+ 5           137/60       137/60            1
+ 6            49/20        49/20            1
+ 7          363/140      363/140            1
+ 8          761/280      761/280            1
+
+n = 1000: 무작위 순열 20000개의 평균 7.502, H(n) = 7.485</pre>
+  <p>n = 8까지 모든 순열(최대 40320개)의 평균이 <b>분수 그대로</b> <code>Hₙ</code>과 1과 같았습니다. n = 1000의 무작위 2만 개 평균 7.502는 <code>H₁₀₀₀ = 7.485</code> 근처입니다. 증명이 모든 <code>n</code>에서 말하는 것을, 코드는 n ≤ 8에서 분수까지 정확히 보여 줍니다.</p>
+
+  <h3 id="pr-qs"><span class="num">6-2</span>랜덤 퀵 정렬: 기댓값은 입력이 아니라 동전에 대해</h3>
+  <p>퀵 정렬은 피벗 하나를 골라 작은 쪽과 큰 쪽으로 나눕니다. 맨 앞을 피벗으로 쓰면 이미 정렬된 입력에서 비교가 <code>n(n-1)/2</code>번으로 최악이 됩니다. 피벗을 <b>무작위</b>로 고르면 어떤 입력에서도 기댓값이 작아집니다. 이 기댓값은 입력의 분포가 아니라 알고리즘이 던지는 동전에 대한 것이라서, 나쁜 입력을 만들어 내는 상대가 있어도 같습니다.</p>
+  <div class="note"><b>비교 횟수의 기댓값</b>원소를 크기 순위 <code>1…n</code>으로 부릅니다. 순위 <code>i &lt; j</code>인 두 원소는 많아야 한 번 비교됩니다(비교된 뒤 한쪽이 피벗이라 다음부터는 서로 다른 조각에 갈립니다). 지시 변수 <code>Xᵢⱼ</code>의 기댓값은 두 원소가 비교될 확률입니다. <code>i</code>부터 <code>j</code>까지의 <code>j-i+1</code>개 중 처음으로 피벗이 되는 원소가 <code>i</code> 또는 <code>j</code>일 때만 비교되고, 사이 값이 먼저 피벗이면 둘이 갈라지므로 확률은 <code>2/(j-i+1)</code>입니다. 선형성으로 <code>E = Σᵢ&lt;ⱼ 2/(j-i+1) = 2(n+1)Hₙ - 4n</code>이고 이것은 <code>≈ 2n ln n</code>입니다.</div>
+  <figure class="figure">
+    <svg viewBox="0 0 460 200" width="460" role="img" aria-label="퀵 정렬에서 순위 2와 순위 6이 서로 비교될 확률 그림. 순위 1부터 8까지 늘어놓고 2부터 6까지가 가운데 구간이다. 이 구간에서 처음 피벗으로 뽑히는 원소가 2 또는 6이면 둘이 비교되고, 3, 4, 5이면 둘이 갈라져 영영 비교되지 않는다. 구간의 크기는 5이므로 확률은 5분의 2이다."><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="36" y="56" width="42" height="38" rx="5" fill="none" stroke-width="1.5"/><rect x="84" y="56" width="42" height="38" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5" style="color:var(--accent)"/><rect x="132" y="56" width="42" height="38" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="180" y="56" width="42" height="38" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="228" y="56" width="42" height="38" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/><rect x="276" y="56" width="42" height="38" rx="5" fill="currentColor" fill-opacity="0.16" stroke-width="1.5" style="color:var(--accent)"/><rect x="324" y="56" width="42" height="38" rx="5" fill="none" stroke-width="1.5"/><rect x="372" y="56" width="42" height="38" rx="5" fill="none" stroke-width="1.5"/><line x1="84" y1="44" x2="318" y2="44"/></g><g stroke="none" font-size="13"><text x="57.0" y="80" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="105.0" y="80" fill="var(--accent-text)" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">2</text><text x="153.0" y="80" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">3</text><text x="201.0" y="80" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">4</text><text x="249.0" y="80" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">5</text><text x="297.0" y="80" fill="var(--accent-text)" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">6</text><text x="345.0" y="80" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">7</text><text x="393.0" y="80" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">8</text><text x="225" y="36" fill="currentColor" text-anchor="middle">2번부터 6번까지 5개 중 처음 피벗으로 뽑힌 것은</text><text x="225" y="130" fill="var(--accent-text)" text-anchor="middle">2 또는 6  -&gt;  둘을 서로 비교한다</text><text x="225" y="154" fill="currentColor" text-anchor="middle">3, 4, 5  -&gt;  둘이 갈라져 영영 비교되지 않는다</text><text x="225" y="186" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">비교될 확률 = 2 / 5</text></g></svg>
+    <figcaption>순위 2와 6이 비교될 확률입니다. 2부터 6까지 5개 중에서 처음 피벗이 되는 것이 2 또는 6이면 둘을 비교하고, 3, 4, 5이면 둘이 영영 갈라지므로 확률은 2/5입니다.</figcaption>
+  </figure>
+<pre class="code" data-lang="python"><span class="k">import</span> random
+<span class="k">import</span> sys
+<span class="k">from</span> fractions <span class="k">import</span> Fraction
+<span class="k">from</span> itertools <span class="k">import</span> permutations
+
+sys.setrecursionlimit(<span class="num">10000</span>)
+
+<span class="k">def</span> <span class="p">qsort</span>(a, choose, counter):
+    <span class="k">if</span> len(a) &lt;= 1:
+        <span class="k">return</span> a
+    p = a[choose(len(a))]
+    counter[0] += len(a) - 1                   <span class="c"># 피벗과 나머지를 한 번씩 비교</span>
+    less = [x <span class="k">for</span> x <span class="k">in</span> a <span class="k">if</span> x &lt; p]
+    more = [x <span class="k">for</span> x <span class="k">in</span> a <span class="k">if</span> x &gt; p]
+    <span class="k">return</span> qsort(less, choose, counter) + [p] + qsort(more, choose, counter)
+
+<span class="k">def</span> <span class="p">comparisons</span>(a, choose):
+    c = [0]
+    out = qsort(list(a), choose, c)
+    <span class="k">assert</span> out == sorted(a)
+    <span class="k">return</span> c[0]
+
+<span class="k">def</span> <span class="p">harmonic</span>(n):
+    <span class="k">return</span> sum(Fraction(1, k) <span class="k">for</span> k <span class="k">in</span> range(1, n + 1))
+
+<span class="k">def</span> <span class="p">formula</span>(n):                                  <span class="c"># 2(n+1)H(n) - 4n</span>
+    <span class="k">return</span> 2 * (n + 1) * harmonic(n) - 4 * n
+
+first = <span class="k">lambda</span> m: 0
+print(<span class="s">" n   모든 순열의 평균 비교 횟수 (맨 앞 피벗)   2(n+1)H(n) - 4n"</span>)
+<span class="k">for</span> n <span class="k">in</span> range(1, 9):
+    perms = list(permutations(range(n)))
+    avg = Fraction(sum(comparisons(p, first) <span class="k">for</span> p <span class="k">in</span> perms), len(perms))
+    <span class="k">assert</span> avg == formula(n)
+    print(<span class="s">f"{n:&gt;2} {str(avg):&gt;30} {str(formula(n)):&gt;22}"</span>)
+
+n = <span class="num">1000</span>
+rng = random.Random(<span class="num">14</span>)
+sorted_input = list(range(n))
+print()
+print(<span class="s">f"이미 정렬된 입력, n = {n}"</span>)
+print(<span class="s">"  맨 앞을 피벗으로:"</span>, comparisons(sorted_input, first), <span class="s">" (n(n-1)/2 ="</span>, n * (n - 1) // 2, <span class="s">")"</span>)
+runs = [comparisons(sorted_input, <span class="k">lambda</span> m: rng.randrange(m)) <span class="k">for</span> _ <span class="k">in</span> range(<span class="num">200</span>)]
+print(<span class="s">f"  무작위 피벗 200회: 평균 {sum(runs) / len(runs):.0f}, 최소 {min(runs)}, 최대 {max(runs)}, 공식 {float(formula(n)):.0f}"</span>)</pre>
+<pre class="output"> n   모든 순열의 평균 비교 횟수 (맨 앞 피벗)   2(n+1)H(n) - 4n
+ 1                              0                      0
+ 2                              1                      1
+ 3                            8/3                    8/3
+ 4                           29/6                   29/6
+ 5                           37/5                   37/5
+ 6                         103/10                 103/10
+ 7                         472/35                 472/35
+ 8                       2369/140               2369/140
+
+이미 정렬된 입력, n = 1000
+  맨 앞을 피벗으로: 499500  (n(n-1)/2 = 499500 )
+  무작위 피벗 200회: 평균 10894, 최소 9819, 최대 12751, 공식 10986</pre>
+  <p>n = 8까지 모든 순열에서 맨 앞 피벗의 평균 비교 횟수가 공식과 <b>분수로 정확히</b> 같았습니다(입력이 균등한 무작위 순열이면 맨 앞 피벗도 같은 공식을 따르기 때문입니다). 정렬된 입력 n = 1000에서는 맨 앞 피벗이 499500번이지만 무작위 피벗은 평균 10894번으로 공식값 10986 근처입니다. 같은 알고리즘을 C++로 쓰면 아래와 같습니다. <code>std::mt19937</code>의 출력은 표준이 정한 값이라 같은 시드면 어디서나 같고, 분포 객체 대신 <code>% 크기</code>를 써서 값을 고정했습니다.</p>
+<pre class="code" data-lang="cpp"><span class="k">#include</span> <span class="s">&lt;cstdio&gt;</span>
+<span class="k">#include</span> <span class="s">&lt;random&gt;</span>
+<span class="k">#include</span> <span class="s">&lt;vector&gt;</span>
+
+<span class="k">long</span> <span class="k">long</span> comparisons = 0;
+std::mt19937 rng(<span class="num">2024</span>);
+
+<span class="k">void</span> qsort_random(std::vector&lt;<span class="k">int</span>&gt;&amp; a, <span class="k">int</span> lo, <span class="k">int</span> hi) {      <span class="c">// [lo, hi)</span>
+    <span class="k">if</span> (hi - lo &lt;= 1) <span class="k">return</span>;
+    <span class="k">int</span> p = lo + (<span class="k">int</span>)(rng() % (<span class="k">unsigned</span>)(hi - lo));             <span class="c">// 무작위 피벗 (분포 객체 대신 % 로 값을 고정)</span>
+    std::swap(a[lo], a[p]);
+    <span class="k">int</span> pivot = a[lo], i = lo + 1;
+    <span class="k">for</span> (<span class="k">int</span> j = lo + 1; j &lt; hi; j++) {
+        comparisons++;
+        <span class="k">if</span> (a[j] &lt; pivot) std::swap(a[i++], a[j]);
+    }
+    std::swap(a[lo], a[i - 1]);
+    qsort_random(a, lo, i - 1);
+    qsort_random(a, i, hi);
+}
+
+<span class="k">int</span> <span class="p">main</span>() {
+    <span class="k">const</span> <span class="k">int</span> n = <span class="num">1000</span>, runs = <span class="num">200</span>;
+    <span class="k">long</span> <span class="k">long</span> total = 0, mn = <span class="num">1LL</span> &lt;&lt; <span class="num">60</span>, mx = 0;
+    <span class="k">for</span> (<span class="k">int</span> r = 0; r &lt; runs; r++) {
+        std::vector&lt;<span class="k">int</span>&gt; a(n);
+        <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; i++) a[i] = i;                    <span class="c">// 이미 정렬된 입력</span>
+        comparisons = 0;
+        qsort_random(a, 0, n);
+        <span class="k">for</span> (<span class="k">int</span> i = 0; i + 1 &lt; n; i++) <span class="k">if</span> (a[i] &gt; a[i + 1]) { std::printf(<span class="s">"정렬 실패\n"</span>); <span class="k">return</span> 1; }
+        total += comparisons;
+        <span class="k">if</span> (comparisons &lt; mn) mn = comparisons;
+        <span class="k">if</span> (comparisons &gt; mx) mx = comparisons;
+    }
+    std::printf(<span class="s">"정렬된 입력 n=%d, 무작위 피벗 %d회: 평균 %.0f, 최소 %lld, 최대 %lld\n"</span>,
+                n, runs, (<span class="k">double</span>)total / runs, mn, mx);
+    <span class="k">return</span> 0;
+}</pre>
+<pre class="output">정렬된 입력 n=1000, 무작위 피벗 200회: 평균 10953, 최소 9571, 최대 13225</pre>
+
+  <h3 id="pr-hash"><span class="num">6-3</span>해시 충돌과 생일 문제</h3>
+  <p>열쇠 <code>n</code>개를 칸 <code>m</code>개에 무작위로 넣을 때, 같은 칸에 든 쌍의 기댓값은 선형성으로 바로 나옵니다. 한 쌍이 같은 칸에 들 확률이 <code>1/m</code>이고 쌍이 <code>C(n, 2)</code>개이니 <code>C(n, 2)/m</code>입니다. 한 쌍도 충돌하지 않을 확률은 <code>Π(1 - i/m)</code>이고, <code>1 - x ≤ e⁻ˣ</code>이므로 <code>≈ e<sup>-n(n-1)/(2m)</sup></code>입니다. 이 확률이 1/2이 되는 <code>n</code>이 대략 <code>√(2m ln 2)</code>입니다. 이것이 <b>생일 문제</b>입니다. 한 반에 23명만 있어도 생일이 같은 쌍이 있을 확률이 절반을 넘습니다(<code>m = 365</code>). 아래 코드는 실행기에서 약 3초 걸려 실행 버튼을 껐고, 출력은 미리 돌린 값입니다.</p>
+<pre class="code" data-lang="python" data-run="false"><span class="k">import</span> math
+<span class="k">import</span> random
+
+<span class="k">def</span> <span class="p">p_no_collision</span>(n, m):
+    p = <span class="num">1.0</span>
+    <span class="k">for</span> i <span class="k">in</span> range(n):
+        p *= (m - i) / m
+    <span class="k">return</span> p
+
+rng = random.Random(<span class="num">15</span>)
+
+print(<span class="s">"열쇠 n개를 칸 m개에 무작위로 넣을 때 같은 칸에 든 쌍의 수 (20000번 평균)"</span>)
+print(<span class="s">"   n      m   기댓값 C(n,2)/m   모의실험"</span>)
+<span class="k">for</span> n, m <span class="k">in</span> ((<span class="num">10</span>, <span class="num">100</span>), (<span class="num">50</span>, <span class="num">1000</span>), (<span class="num">200</span>, <span class="num">10_000</span>)):
+    tot = 0
+    <span class="k">for</span> _ <span class="k">in</span> range(<span class="num">20_000</span>):
+        slots = [rng.randrange(m) <span class="k">for</span> _ <span class="k">in</span> range(n)]
+        cnt = {}
+        <span class="k">for</span> s <span class="k">in</span> slots:
+            cnt[s] = cnt.get(s, 0) + 1
+        tot += sum(c * (c - 1) // 2 <span class="k">for</span> c <span class="k">in</span> cnt.values())
+    print(<span class="s">f"{n:&gt;4} {m:&gt;6} {n * (n - 1) / 2 / m:&gt;16.4f} {tot / 20_000:&gt;11.4f}"</span>)
+
+print()
+print(<span class="s">"충돌이 하나도 없을 확률 (정확한 값 / exp(-n(n-1)/2m) 근사 / 모의실험 20000번)"</span>)
+<span class="k">for</span> n, m <span class="k">in</span> ((<span class="num">23</span>, <span class="num">365</span>), (<span class="num">10</span>, <span class="num">100</span>), (<span class="num">100</span>, <span class="num">10_000</span>)):
+    sim = sum(1 <span class="k">for</span> _ <span class="k">in</span> range(<span class="num">20_000</span>) <span class="k">if</span> len({rng.randrange(m) <span class="k">for</span> _ <span class="k">in</span> range(n)}) == n) / <span class="num">20_000</span>
+    print(<span class="s">f"n={n:&gt;3}, m={m:&gt;6}: {p_no_collision(n, m):.4f} / {math.exp(-n * (n - 1) / (2 * m)):.4f} / {sim:.4f}"</span>)
+
+print()
+print(<span class="s">"충돌 확률이 처음 1/2 을 넘는 n"</span>)
+<span class="k">for</span> m <span class="k">in</span> (<span class="num">365</span>, <span class="num">10</span>**4, <span class="num">10</span>**6, 2**<span class="num">32</span>):
+    n = 1
+    p = <span class="num">1.0</span>
+    <span class="k">while</span> p &gt; <span class="num">0.5</span>:
+        p *= (m - n) / m
+        n += 1
+    print(<span class="s">f"m = {m:&gt;13,}: n = {n:&gt;6,}   (sqrt(2 m ln 2) = {math.sqrt(2 * m * math.log(2)):,.1f})"</span>)</pre>
+<pre class="output">열쇠 n개를 칸 m개에 무작위로 넣을 때 같은 칸에 든 쌍의 수 (20000번 평균)
+   n      m   기댓값 C(n,2)/m   모의실험
+  10    100           0.4500      0.4497
+  50   1000           1.2250      1.2303
+ 200  10000           1.9900      1.9821
+
+충돌이 하나도 없을 확률 (정확한 값 / exp(-n(n-1)/2m) 근사 / 모의실험 20000번)
+n= 23, m=   365: 0.4927 / 0.5000 / 0.4890
+n= 10, m=   100: 0.6282 / 0.6376 / 0.6296
+n=100, m= 10000: 0.6086 / 0.6096 / 0.6071
+
+충돌 확률이 처음 1/2 을 넘는 n
+m =           365: n =     23   (sqrt(2 m ln 2) = 22.5)
+m =        10,000: n =    119   (sqrt(2 m ln 2) = 117.7)
+m =     1,000,000: n =  1,178   (sqrt(2 m ln 2) = 1,177.4)
+m = 4,294,967,296: n = 77,164   (sqrt(2 m ln 2) = 77,162.7)</pre>
+  <p>기댓값 <code>C(n, 2)/m</code>은 시뮬레이션 평균과 0.5% 이내로 맞습니다. 칸이 <code>m</code>개일 때 충돌이 <b>거의 확실해지는 크기가 <code>m</code>이 아니라 <code>√m</code></b>이라는 점이 중요합니다. 32비트 해시(<code>m = 2³²</code>)는 열쇠가 7만 7천 개만 되어도 충돌이 생길 확률이 절반입니다. 해시 테이블은 칸을 넉넉히 잡고 충돌을 줄로 이어 처리하는 것이 이 때문이고(기초 7-4), 보안에서 해시값의 길이를 길게 잡는 이유와도 같은 계산입니다.</p>
+
+  <h3 id="pr-mc"><span class="num">6-4</span>라스베이거스와 몬테카를로</h3>
+  <p>무작위 알고리즘은 두 종류입니다. <b>라스베이거스</b>는 답이 언제나 맞고 걸리는 시간이 무작위입니다(랜덤 퀵 정렬). 몬테카를로는 시간은 정해져 있고 답이 틀릴 수 있되 그 확률의 상한이 있습니다. 후자의 예가 프레이발즈 검사입니다. 행렬 <code>A·B = C</code>가 맞는지 확인하려면 곱셈이 <code>O(n³)</code>인데, 무작위 0/1 벡터 <code>r</code>을 하나 뽑아 <code>A(Br) = Cr</code>인지만 확인하면 <code>O(n²)</code>입니다.</p>
+  <div class="note"><b>오류 확률의 증명</b><code>AB ≠ C</code>이면 <code>D = AB - C</code>에 0이 아닌 칸 <code>D[i][j]</code>가 있습니다. <code>(Dr)ᵢ = Σₖ D[i][k]·rₖ</code>에서 <code>rⱼ</code> 이외의 값을 먼저 정해 두면 <code>rⱼ ∈ {0, 1}</code> 두 값 중 최대 하나만 합을 0으로 만듭니다. 그래서 <code>Dr = 0</code>(틀린 답을 통과시킴)일 확률은 1/2 이하이고, 독립으로 <code>k</code>번 반복하면 <code>2⁻ᵏ</code> 이하입니다.</div>
+  <p>아래 코드는 실행기에서 약 2.2초 걸려 실행 버튼을 껐고, 출력은 미리 돌린 값입니다.</p>
+<pre class="code" data-lang="python" data-run="false"><span class="k">import</span> random
+<span class="k">from</span> itertools <span class="k">import</span> product
+
+<span class="k">def</span> <span class="p">matmul</span>(A, B):
+    n = len(A)
+    <span class="k">return</span> [[sum(A[i][k] * B[k][j] <span class="k">for</span> k <span class="k">in</span> range(n)) <span class="k">for</span> j <span class="k">in</span> range(n)] <span class="k">for</span> i <span class="k">in</span> range(n)]
+
+<span class="k">def</span> <span class="p">matvec</span>(M, r):
+    <span class="k">return</span> [sum(M[i][j] * r[j] <span class="k">for</span> j <span class="k">in</span> range(len(r))) <span class="k">for</span> i <span class="k">in</span> range(len(M))]
+
+<span class="k">def</span> <span class="p">freivalds_once</span>(A, B, C, r):
+    <span class="k">return</span> matvec(A, matvec(B, r)) == matvec(C, r)      <span class="c"># 맞다고 판단하면 True</span>
+
+rng = random.Random(<span class="num">16</span>)
+
+<span class="k">def</span> <span class="p">random_matrix</span>(n):
+    <span class="k">return</span> [[rng.randrange(-5, 6) <span class="k">for</span> _ <span class="k">in</span> range(n)] <span class="k">for</span> _ <span class="k">in</span> range(n)]
+
+print(<span class="s">"틀린 C 에 대해, 가능한 모든 0/1 벡터 r 중 오류를 잡아내는 r 의 비율 (무작위 틀린 C 200개의 최솟값)"</span>)
+<span class="k">for</span> n <span class="k">in</span> (3, 4, 5, 6, 8):
+    worst = <span class="num">1.0</span>
+    <span class="k">for</span> _ <span class="k">in</span> range(<span class="num">200</span>):
+        A, B = random_matrix(n), random_matrix(n)
+        C = matmul(A, B)
+        <span class="k">for</span> _ <span class="k">in</span> range(rng.randrange(1, 4)):               <span class="c"># 1~3 칸을 망가뜨린다</span>
+            i, j = rng.randrange(n), rng.randrange(n)
+            C[i][j] += rng.choice([-3, -1, 1, 2, 7])
+        <span class="k">if</span> matmul(A, B) == C:
+            <span class="k">continue</span>
+        caught = sum(1 <span class="k">for</span> r <span class="k">in</span> product((0, 1), repeat=n) <span class="k">if</span> <span class="k">not</span> freivalds_once(A, B, C, list(r)))
+        worst = min(worst, caught / 2 ** n)
+    print(<span class="s">f"n = {n}: 최솟값 {worst:.4f}  (하한 1/2 = 0.5)"</span>)
+
+print()
+n = 6
+A, B = random_matrix(n), random_matrix(n)
+C = matmul(A, B)
+C[2][4] += 1
+print(<span class="s">"틀린 C 를 맞다고 잘못 통과시키는 비율 (k 번 연속 통과, 20000번 시도)"</span>)
+<span class="k">for</span> k <span class="k">in</span> (1, 2, 5, <span class="num">10</span>):
+    passed = 0
+    <span class="k">for</span> _ <span class="k">in</span> range(<span class="num">20_000</span>):
+        <span class="k">if</span> all(freivalds_once(A, B, C, [rng.randrange(2) <span class="k">for</span> _ <span class="k">in</span> range(n)]) <span class="k">for</span> _ <span class="k">in</span> range(k)):
+            passed += 1
+    print(<span class="s">f"k = {k:&gt;2}: {passed / 20_000:.4f}   (이론 상한 2^-k = {2 ** -k:.4f})"</span>)</pre>
+<pre class="output">틀린 C 에 대해, 가능한 모든 0/1 벡터 r 중 오류를 잡아내는 r 의 비율 (무작위 틀린 C 200개의 최솟값)
+n = 3: 최솟값 0.5000  (하한 1/2 = 0.5)
+n = 4: 최솟값 0.5000  (하한 1/2 = 0.5)
+n = 5: 최솟값 0.5000  (하한 1/2 = 0.5)
+n = 6: 최솟값 0.5000  (하한 1/2 = 0.5)
+n = 8: 최솟값 0.5000  (하한 1/2 = 0.5)
+
+틀린 C 를 맞다고 잘못 통과시키는 비율 (k 번 연속 통과, 20000번 시도)
+k =  1: 0.4999   (이론 상한 2^-k = 0.5000)
+k =  2: 0.2495   (이론 상한 2^-k = 0.2500)
+k =  5: 0.0316   (이론 상한 2^-k = 0.0312)
+k = 10: 0.0013   (이론 상한 2^-k = 0.0010)</pre>
+  <p>첫 부분은 작은 행렬에서 <b>모든</b> 0/1 벡터를 시험해 오류를 잡아내는 비율을 구했고 최솟값이 정확히 0.5로, 증명의 하한과 맞습니다. 둘째 부분은 <code>k</code>번 연속 통과하는 비율이 <code>2⁻ᵏ</code> 근처(0.4999, 0.2495, 0.0316, 0.0013)임을 보입니다. 라스베이거스의 예로 무작위 피벗 선택 알고리즘(퀵셀렉트)을 봅니다. 중앙값을 구하는 데 정렬 없이 평균 약 <code>3.4n</code>번 비교합니다.</p>
+<pre class="code" data-lang="python"><span class="k">import</span> random
+
+<span class="k">def</span> <span class="p">quickselect</span>(a, k, rng, c):
+    <span class="s">"""a 에서 k번째로 작은 값(0부터). 비교 횟수를 c[0] 에 센다. 결과는 언제나 맞다."""</span>
+    <span class="k">while</span> <span class="k">True</span>:
+        p = a[rng.randrange(len(a))]
+        c[0] += len(a)
+        less = [x <span class="k">for</span> x <span class="k">in</span> a <span class="k">if</span> x &lt; p]
+        equal = [x <span class="k">for</span> x <span class="k">in</span> a <span class="k">if</span> x == p]
+        <span class="k">if</span> k &lt; len(less):
+            a = less
+        <span class="k">elif</span> k &lt; len(less) + len(equal):
+            <span class="k">return</span> p
+        <span class="k">else</span>:
+            k -= len(less) + len(equal)
+            a = [x <span class="k">for</span> x <span class="k">in</span> a <span class="k">if</span> x &gt; p]
+
+rng = random.Random(<span class="num">17</span>)
+n = <span class="num">1001</span>
+data = [rng.randrange(<span class="num">10</span>**6) <span class="k">for</span> _ <span class="k">in</span> range(n)]
+want = sorted(data)[<span class="num">500</span>]
+counts, wrong = [], 0
+<span class="k">for</span> _ <span class="k">in</span> range(<span class="num">500</span>):
+    c = [0]
+    <span class="k">if</span> quickselect(data, <span class="num">500</span>, rng, c) != want:
+        wrong += 1
+    counts.append(c[0])
+print(<span class="s">f"n = {n}, 중앙값을 500번 구함: 틀린 횟수 {wrong}"</span>)
+print(<span class="s">f"비교 횟수: 최소 {min(counts)}, 평균 {sum(counts) / len(counts):.0f} (= {sum(counts) / len(counts) / n:.2f} n), 최대 {max(counts)}"</span>)</pre>
+<pre class="output">n = 1001, 중앙값을 500번 구함: 틀린 횟수 0
+비교 횟수: 최소 1001, 평균 3357 (= 3.35 n), 최대 7311</pre>
+  <p>500번 모두 정답이 같았고(틀린 횟수 0), 비교 횟수는 평균 3.35n으로 일정하지 않아 최소 1001에서 최대 7311까지 흔들렸습니다. 이 흔들림이 라스베이거스의 모습입니다. 답은 같고 시간이 운에 달려 있습니다.</p>
+  <div class="tip"><b>6장 미니 과제</b>(1) 6-2의 <code>comparisons</code>에서 피벗을 "맨 앞, 가운데, 맨 뒤 세 값의 중앙값"으로 바꾸고, 정렬된 입력과 무작위 입력의 비교 횟수를 재 보세요. (2) 6-3의 코드에서 <code>(n, m) = (50, 1000)</code>일 때 "칸 하나에 3개 이상 든다"의 확률을 시뮬레이션해 보세요. (3) 열쇠 <code>n</code>개를 해시 사전(<code>dict</code>)에 넣을 때 시간이 기댓값으로 <code>O(n)</code>이라는 문장을 6-3의 말로 설명해 보세요(이 장에는 연결해 둔 연습 문제가 없습니다. 사이트의 문제 중 기댓값이나 무작위를 쓰는 것이 없어서입니다).</div>
+</section>
+
+
+<!-- =============================== 7. 그래프 이론의 사실들 =============================== -->
+<section class="part" id="graph" data-part="graph">
+  <h2>7. 그래프 이론의 사실들</h2>
+  <p class="lead">그래프 알고리즘은 "그래프라서 이런 성질이 있다"는 사실 몇 개에 기대고 있습니다. 이 장은 알고리즘이 쓰는 사실 네 가지, <b>악수 정리</b>, 나무의 성질, BFS의 층, 이분 그래프와 홀수 사이클을 증명하고, 정점이 6개 이하인 모든 그래프(최대 32768개)를 나열해서 대조합니다. 그래프 탐색 자체는 중급 과정에서 다루니, 여기서는 BFS를 쓸 수 있다는 정도로 시작합니다.</p>
+
+  <h3 id="gp-hand"><span class="num">7-1</span>악수 정리와 오일러 길</h3>
+  <p>정점의 <b>차수</b>는 붙어 있는 간선의 수입니다. 악수 정리는 모든 정점의 차수의 합이 간선 수의 2배라는 것입니다. 간선 하나가 양 끝 정점에 각각 1씩, 모두 2를 더하기 때문입니다. 따라서 합은 짝수이고, 차수가 홀수인 정점은 반드시 짝수 개입니다(홀수 개의 홀수를 더하면 홀수입니다).</p>
+  <p>이 사실의 쓰임이 <b>오일러 길</b>입니다. 모든 간선을 정확히 한 번씩 지나는 길이 있는 필요충분 조건은 간선이 있는 정점들이 연결되어 있고, 차수가 홀수인 정점이 0개이거나 2개인 것입니다(사이트의 14015번 「오일러 경로」). 필요성은 쉽습니다. 길이 정점을 지나갈 때마다 간선을 한 개 들어오고 한 개 나가서 짝을 이루므로, 짝이 안 맞는 곳은 출발점과 도착점뿐입니다. 충분성은 길을 실제로 만들어 가며 증명하는데 이 과정에서는 생략하고, 대신 규칙과 모든 길을 실제로 시도하는 전수 탐색이 같은 답을 내는지 봅니다.</p>
+<pre class="code" data-lang="python"><span class="k">import</span> random
+<span class="k">from</span> itertools <span class="k">import</span> combinations
+
+<span class="k">def</span> <span class="p">degrees</span>(n, edges):
+    d = [0] * n
+    <span class="k">for</span> u, v <span class="k">in</span> edges:
+        d[u] += 1
+        d[v] += 1
+    <span class="k">return</span> d
+
+<span class="k">def</span> <span class="p">connected_nonisolated</span>(n, edges):
+    verts = {x <span class="k">for</span> e <span class="k">in</span> edges <span class="k">for</span> x <span class="k">in</span> e}
+    <span class="k">if</span> <span class="k">not</span> verts:
+        <span class="k">return</span> <span class="k">True</span>
+    adj = {v: [] <span class="k">for</span> v <span class="k">in</span> verts}
+    <span class="k">for</span> u, v <span class="k">in</span> edges:
+        adj[u].append(v); adj[v].append(u)
+    seen, stack = set(), [next(iter(verts))]
+    <span class="k">while</span> stack:
+        x = stack.pop()
+        <span class="k">if</span> x <span class="k">in</span> seen:
+            <span class="k">continue</span>
+        seen.add(x)
+        stack.extend(adj[x])
+    <span class="k">return</span> seen == verts
+
+<span class="k">def</span> <span class="p">has_euler_trail</span>(n, edges):
+    <span class="s">"""모든 간선을 정확히 한 번씩 지나는 길(회로 포함)이 있는가 - 전부 시도해 본다."""</span>
+    m = len(edges)
+    <span class="k">if</span> m == 0:
+        <span class="k">return</span> <span class="k">True</span>
+    used = [<span class="k">False</span>] * m
+    <span class="k">def</span> <span class="p">go</span>(v, left):
+        <span class="k">if</span> left == 0:
+            <span class="k">return</span> <span class="k">True</span>
+        <span class="k">for</span> k, (a, b) <span class="k">in</span> enumerate(edges):
+            <span class="k">if</span> <span class="k">not</span> used[k] <span class="k">and</span> v <span class="k">in</span> (a, b):
+                used[k] = <span class="k">True</span>
+                <span class="k">if</span> go(b <span class="k">if</span> v == a <span class="k">else</span> a, left - 1):
+                    used[k] = <span class="k">False</span>
+                    <span class="k">return</span> <span class="k">True</span>
+                used[k] = <span class="k">False</span>
+        <span class="k">return</span> <span class="k">False</span>
+    <span class="k">return</span> any(go(s, m) <span class="k">for</span> s <span class="k">in</span> range(n))
+
+<span class="k">def</span> <span class="p">rule</span>(n, edges):
+    odd = sum(1 <span class="k">for</span> x <span class="k">in</span> degrees(n, edges) <span class="k">if</span> x % 2)
+    <span class="k">return</span> connected_nonisolated(n, edges) <span class="k">and</span> odd <span class="k">in</span> (0, 2)
+
+<span class="k">for</span> n <span class="k">in</span> (3, 4, 5):
+    pairs = list(combinations(range(n), 2))
+    graphs = bad_sum = bad_even = bad_rule = 0
+    <span class="k">for</span> mask <span class="k">in</span> range(2 ** len(pairs)):
+        edges = [pairs[i] <span class="k">for</span> i <span class="k">in</span> range(len(pairs)) <span class="k">if</span> mask &gt;&gt; i &amp; 1]
+        d = degrees(n, edges)
+        graphs += 1
+        <span class="k">if</span> sum(d) != 2 * len(edges):
+            bad_sum += 1
+        <span class="k">if</span> sum(1 <span class="k">for</span> x <span class="k">in</span> d <span class="k">if</span> x % 2) % 2:
+            bad_even += 1
+        <span class="k">if</span> rule(n, edges) != has_euler_trail(n, edges):
+            bad_rule += 1
+    print(<span class="s">f"n = {n}: 그래프 {graphs}개 | 차수 합 != 2E: {bad_sum} | 홀수 차수 정점이 홀수 개: {bad_even} | 오일러 길 규칙이 다른 그래프: {bad_rule}"</span>)
+
+rng = random.Random(<span class="num">18</span>)
+bad = bad_rule = 0
+<span class="k">for</span> _ <span class="k">in</span> range(<span class="num">2000</span>):
+    n = rng.randrange(6, <span class="num">10</span>)
+    pairs = list(combinations(range(n), 2))
+    edges = [e <span class="k">for</span> e <span class="k">in</span> pairs <span class="k">if</span> rng.random() &lt; <span class="num">0.3</span>][:<span class="num">12</span>]
+    d = degrees(n, edges)
+    <span class="k">if</span> sum(d) != 2 * len(edges) <span class="k">or</span> sum(1 <span class="k">for</span> x <span class="k">in</span> d <span class="k">if</span> x % 2) % 2:
+        bad += 1
+    <span class="k">if</span> rule(n, edges) != has_euler_trail(n, edges):
+        bad_rule += 1
+print(<span class="s">f"무작위 그래프 2000개(정점 6~9개, 간선 최대 12개): 악수 정리 위반 {bad}, 오일러 길 규칙 불일치 {bad_rule}"</span>)</pre>
+<pre class="output">n = 3: 그래프 8개 | 차수 합 != 2E: 0 | 홀수 차수 정점이 홀수 개: 0 | 오일러 길 규칙이 다른 그래프: 0
+n = 4: 그래프 64개 | 차수 합 != 2E: 0 | 홀수 차수 정점이 홀수 개: 0 | 오일러 길 규칙이 다른 그래프: 0
+n = 5: 그래프 1024개 | 차수 합 != 2E: 0 | 홀수 차수 정점이 홀수 개: 0 | 오일러 길 규칙이 다른 그래프: 0
+무작위 그래프 2000개(정점 6~9개, 간선 최대 12개): 악수 정리 위반 0, 오일러 길 규칙 불일치 0</pre>
+  <p>정점 3개부터 5개까지의 모든 그래프(8, 64, 1024개)에서 악수 정리가 성립했고, 오일러 길이 있는지를 전부 시도해 본 결과가 규칙과 모두 같았습니다. 무작위 그래프 2000개에서도 같았습니다. 출력의 "오일러 길 규칙이 다른 그래프: 0"이 이것을 뜻합니다.</p>
+
+  <h3 id="gp-tree"><span class="num">7-2</span>나무: 간선은 n - 1개</h3>
+  <p>사이클이 없고 연결된 그래프가 <b>나무</b>입니다. 나무의 성질들은 서로 동치이고 알고리즘이 쓰는 것은 간선 수가 <code>n - 1</code>이다입니다. 증명은 한 가지 보조정리에서 시작합니다. 정점이 2개 이상인 나무에는 잎(차수 1)이 2개 이상 있다. 가장 긴 길의 양 끝은 이웃이 모두 그 길 위에 있어야 하는데 사이클이 없으므로 이웃이 길의 옆 칸 하나뿐이라서 잎입니다.</p>
+  <div class="note"><b>정리</b>정점 <code>n</code>개인 나무는 간선이 <code>n - 1</code>개입니다. 기초: <code>n = 1</code>은 간선 0개입니다. 유도: 잎 하나를 간선과 함께 지우면 정점 <code>n - 1</code>개의 나무가 남고(연결도 사이클 없음도 유지됩니다), 귀납 가정으로 간선이 <code>n - 2</code>개이므로 원래는 <code>n - 1</code>개입니다. 그 결과로, 간선이 <code>n - 1</code>개이면서 연결되어 있거나 사이클이 없거나 둘 중 하나만 성립해도 나머지가 따라옵니다. 사이클 없는 그래프(숲)의 연결 요소 수는 <code>n - 간선 수</code>이므로 간선이 <code>n - 1</code>이면 연결입니다. 거꾸로 연결되고 간선이 <code>n - 1</code>인데 사이클이 있다면 사이클의 간선 하나를 지워도 연결이라 간선 <code>n - 2</code>개로 연결된 것이 되는데, 연결에는 간선이 최소 <code>n - 1</code>개 필요해 모순입니다.</div>
+  <p>정점 <code>n</code>이 6개 이하인 모든 그래프를 나열해 이 동치와 잎의 보조정리를 시험합니다. 정점 이름이 붙은 나무의 개수는 케일리의 공식 <code>n<sup>n-2</sup></code>입니다. 증명은 이 과정 밖이지만 개수를 세어 봅니다.</p>
+<pre class="code" data-lang="python"><span class="k">from</span> itertools <span class="k">import</span> combinations
+
+<span class="k">def</span> <span class="p">components</span>(n, edges):
+    parent = list(range(n))
+    <span class="k">def</span> <span class="p">find</span>(x):
+        <span class="k">while</span> parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        <span class="k">return</span> x
+    cyc = <span class="k">False</span>
+    <span class="k">for</span> u, v <span class="k">in</span> edges:
+        a, b = find(u), find(v)
+        <span class="k">if</span> a == b:
+            cyc = <span class="k">True</span>
+        <span class="k">else</span>:
+            parent[a] = b
+    <span class="k">return</span> len({find(x) <span class="k">for</span> x <span class="k">in</span> range(n)}), cyc
+
+print(<span class="s">" n  그래프 수  나무 수  n^(n-2)  숲(사이클 없음) 수  규칙 위반"</span>)
+<span class="k">for</span> n <span class="k">in</span> range(2, 7):
+    pairs = list(combinations(range(n), 2))
+    trees = forests = bad = 0
+    <span class="k">for</span> mask <span class="k">in</span> range(2 ** len(pairs)):
+        edges = [pairs[i] <span class="k">for</span> i <span class="k">in</span> range(len(pairs)) <span class="k">if</span> mask &gt;&gt; i &amp; 1]
+        comp, cyc = components(n, edges)
+        e = len(edges)
+        connected, acyclic = comp == 1, <span class="k">not</span> cyc
+        <span class="c"># (연결 and 간선 n-1) &lt;=&gt; (사이클 없음 and 간선 n-1) &lt;=&gt; 나무</span>
+        <span class="k">if</span> (connected <span class="k">and</span> e == n - 1) != (acyclic <span class="k">and</span> e == n - 1):
+            bad += 1
+        <span class="k">if</span> acyclic <span class="k">and</span> comp != n - e:                 <span class="c"># 숲이면 연결 요소 수 = n - 간선 수</span>
+            bad += 1
+        <span class="k">if</span> connected <span class="k">and</span> acyclic:
+            trees += 1
+            deg = [0] * n
+            <span class="k">for</span> u, v <span class="k">in</span> edges:
+                deg[u] += 1; deg[v] += 1
+            <span class="k">if</span> n &gt;= 2 <span class="k">and</span> sum(1 <span class="k">for</span> x <span class="k">in</span> deg <span class="k">if</span> x == 1) &lt; 2:   <span class="c"># 나무는 잎이 2개 이상</span>
+                bad += 1
+            <span class="k">if</span> e != n - 1:
+                bad += 1
+        <span class="k">if</span> acyclic:
+            forests += 1
+    print(<span class="s">f"{n:&gt;2} {2 ** len(pairs):&gt;9} {trees:&gt;8} {n ** (n - 2):&gt;8} {forests:&gt;17} {bad:&gt;10}"</span>)</pre>
+<pre class="output"> n  그래프 수  나무 수  n^(n-2)  숲(사이클 없음) 수  규칙 위반
+ 2         2        1        1                 2          0
+ 3         8        3        3                 7          0
+ 4        64       16       16                38          0
+ 5      1024      125      125               291          0
+ 6     32768     1296     1296              2932          0</pre>
+  <p>정점 6개까지 모든 그래프(32768개)에서 "연결 + 간선 n-1"과 "사이클 없음 + 간선 n-1"이 같은 그래프를 가리켰고(규칙 위반 0), 숲의 연결 요소 수 공식과 잎 2개 이상도 모두 맞았습니다. 나무의 수 1, 3, 16, 125, 1296은 <code>nⁿ⁻²</code>와 같습니다. 이 사실은 유니온 파인드로 최소 신장 트리를 만들 때 "간선 <code>n - 1</code>개를 고르면 끝"이라는 종료 조건의 근거이기도 합니다.</p>
+
+  <h3 id="gp-bfs"><span class="num">7-3</span>BFS의 층과 최단 거리</h3>
+  <p>BFS는 시작 정점에서 가까운 순서로 정점을 방문합니다. 왜 가장 짧은 거리를 주는지 불변식으로 증명합니다. <code>d(v)</code>를 BFS가 매긴 거리라고 합시다. <b>불변식</b>: 큐에 든 정점들의 <code>d</code>는 앞에서 뒤로 줄어들지 않고, 앞과 뒤의 차이는 1 이하입니다. 시작 때는 시작점 하나라 참입니다. 앞 정점 <code>u</code>(거리 <code>L</code>)를 꺼내 새 이웃을 <code>L + 1</code>로 뒤에 붙이면, 큐는 거리 <code>L</code> 또는 <code>L + 1</code>이 앞에, <code>L + 1</code>이 뒤에 놓여 다시 참입니다. 이 불변식이 있으면 정점은 거리가 작은 순으로 꺼내지고, 거리 <code>L</code>인 정점이 모두 꺼내진 뒤에야 거리 <code>L + 2</code>가 나옵니다. 그래서 <code>d(v)</code>는 진짜 최단 거리입니다(거리 <code>L</code>의 정점은 거리 <code>L - 1</code> 정점이 처음 발견하기 때문입니다).</p>
+  <p>이 불변식에서 바로 나오는 <b>층 보조정리</b>가 있습니다. 무방향 그래프에서 간선의 양 끝 거리는 최대 1 차이입니다(<code>d(u)</code>인 <code>u</code>를 처리할 때 이웃 <code>v</code>의 거리는 <code>d(u) + 1</code> 이하로 정해지기 때문입니다). 다음 절이 이 사실을 씁니다. 코드는 무작위 그래프 2000개에서 BFS 거리를 플로이드–워셜(모든 쌍 최단 거리, 중급 과정)과 비교하고 불변식과 층 보조정리를 시험합니다.</p>
+<pre class="code" data-lang="python"><span class="k">import</span> random
+<span class="k">from</span> collections <span class="k">import</span> deque
+
+<span class="k">def</span> <span class="p">bfs</span>(n, adj, s):
+    dist = [-1] * n
+    dist[s] = 0
+    order = []
+    q = deque([s])
+    <span class="k">while</span> q:
+        u = q.popleft()
+        order.append(u)
+        <span class="k">for</span> v <span class="k">in</span> adj[u]:
+            <span class="k">if</span> dist[v] &lt; 0:
+                dist[v] = dist[u] + 1
+                q.append(v)
+    <span class="k">return</span> dist, order
+
+<span class="k">def</span> <span class="p">floyd</span>(n, adj):
+    INF = <span class="num">10</span>**9
+    d = [[0 <span class="k">if</span> i == j <span class="k">else</span> (1 <span class="k">if</span> j <span class="k">in</span> adj[i] <span class="k">else</span> INF) <span class="k">for</span> j <span class="k">in</span> range(n)] <span class="k">for</span> i <span class="k">in</span> range(n)]
+    <span class="k">for</span> k <span class="k">in</span> range(n):
+        <span class="k">for</span> i <span class="k">in</span> range(n):
+            <span class="k">for</span> j <span class="k">in</span> range(n):
+                <span class="k">if</span> d[i][k] + d[k][j] &lt; d[i][j]:
+                    d[i][j] = d[i][k] + d[k][j]
+    <span class="k">return</span> d
+
+rng = random.Random(<span class="num">19</span>)
+graphs = checks = 0
+<span class="k">for</span> _ <span class="k">in</span> range(<span class="num">2000</span>):
+    n = rng.randrange(2, <span class="num">13</span>)
+    p = rng.choice([<span class="num">0.1</span>, <span class="num">0.2</span>, <span class="num">0.4</span>])
+    adj = [set() <span class="k">for</span> _ <span class="k">in</span> range(n)]
+    edges = []
+    <span class="k">for</span> u <span class="k">in</span> range(n):
+        <span class="k">for</span> v <span class="k">in</span> range(u + 1, n):
+            <span class="k">if</span> rng.random() &lt; p:
+                adj[u].add(v); adj[v].add(u); edges.append((u, v))
+    fw = floyd(n, adj)
+    <span class="k">for</span> s <span class="k">in</span> range(n):
+        dist, order = bfs(n, adj, s)
+        <span class="k">for</span> t <span class="k">in</span> range(n):
+            want = fw[s][t] <span class="k">if</span> fw[s][t] &lt; <span class="num">10</span>**9 <span class="k">else</span> -1
+            <span class="k">assert</span> dist[t] == want
+            checks += 1
+        <span class="c"># (1) 꺼낸 순서대로 거리가 줄어들지 않는다  (2) 간선 양 끝의 거리 차이는 1 이하</span>
+        ds = [dist[x] <span class="k">for</span> x <span class="k">in</span> order]
+        <span class="k">assert</span> ds == sorted(ds)
+        <span class="k">assert</span> all(abs(dist[u] - dist[v]) &lt;= 1 <span class="k">for</span> u, v <span class="k">in</span> edges <span class="k">if</span> dist[u] &gt;= 0)
+    graphs += 1
+print(<span class="s">f"무작위 그래프 {graphs}개, 시작점마다: BFS 거리 == 플로이드-워셜 거리 (비교 {checks:,}번), "</span>
+      <span class="s">"꺼낸 순서의 거리가 줄지 않음, 모든 간선 양 끝의 거리 차이 &lt;= 1 이 전부 통과"</span>)</pre>
+<pre class="output">무작위 그래프 2000개, 시작점마다: BFS 거리 == 플로이드-워셜 거리 (비교 118,130번), 꺼낸 순서의 거리가 줄지 않음, 모든 간선 양 끝의 거리 차이 &lt;= 1 이 전부 통과</pre>
+
+  <h3 id="gp-bip"><span class="num">7-4</span>이분 그래프와 홀수 사이클</h3>
+  <p>정점을 두 색으로 칠해서 모든 간선이 서로 다른 색을 잇게 할 수 있는 그래프가 <b>이분 그래프</b>입니다(두 모임 사이의 짝짓기가 대표적입니다). 정리는 이분 그래프 ⇔ 길이가 홀수인 사이클이 없다입니다.</p>
+  <div class="note"><b>증명</b>(⇒) 사이클을 따라 색이 번갈아야 하므로 한 바퀴 돌아 출발점으로 돌아오려면 간선 수가 짝수여야 합니다. (⇐) 사이클이 모두 짝수라고 합시다. 각 연결 요소에서 BFS를 하고 정점을 층의 홀짝으로 칠합니다. 나무 간선은 이웃한 층을 잇는 간선이라 다른 색입니다. 같은 색 간선이 있다면 층 보조정리에 의해 같은 층(예: 층 <code>L</code>)의 두 정점 <code>u, v</code>를 잇습니다. 각자 BFS 나무에서 위로 올라가다 처음 만나는 조상(층 <code>l</code>)까지 가는 두 길과 이 간선이 사이클을 이루고, 길이는 <code>2(L - l) + 1</code>로 홀수입니다. 가정에 모순이므로 같은 색 간선이 없고 이분 그래프입니다.</div>
+  <figure class="figure">
+    <svg viewBox="0 0 460 240" width="460" role="img" aria-label="5각형의 BFS 층 그림. 정점 0이 층 0, 정점 1과 4가 층 1, 정점 2와 3이 층 2이다. 나무 간선은 0-1, 0-4, 1-2, 4-3이고 같은 층의 정점 2와 3을 잇는 점선 간선이 나무 간선과 합쳐 길이 5의 홀수 사이클 2, 1, 0, 4, 3을 만든다."><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="230" y1="34" x2="140" y2="104"/><line x1="230" y1="34" x2="320" y2="104"/><line x1="140" y1="104" x2="140" y2="184"/><line x1="320" y1="104" x2="320" y2="184"/><line x1="140" y1="184" x2="320" y2="184" stroke-dasharray="5 4" style="color:var(--accent)"/><circle cx="230" cy="34" r="18" fill="currentColor" fill-opacity="0.16"/><circle cx="140" cy="104" r="18" fill="currentColor" fill-opacity="0.16"/><circle cx="320" cy="104" r="18" fill="currentColor" fill-opacity="0.16"/><circle cx="140" cy="184" r="18" fill="currentColor" fill-opacity="0.16" style="color:var(--accent)"/><circle cx="320" cy="184" r="18" fill="currentColor" fill-opacity="0.16" style="color:var(--accent)"/></g><g stroke="none" font-size="13"><text x="230" y="39" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">0</text><text x="140" y="109" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="320" y="109" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">4</text><text x="140" y="189" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">2</text><text x="320" y="189" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">3</text><text x="14" y="39" fill="currentColor" opacity="0.8">층 0</text><text x="14" y="109" fill="currentColor" opacity="0.8">층 1</text><text x="14" y="189" fill="currentColor" opacity="0.8">층 2</text><text x="230" y="176" fill="var(--accent-text)" text-anchor="middle">같은 층 간선</text><text x="230" y="224" fill="currentColor" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">2-1-0-4-3-(2): 길이 5, 홀수</text></g></svg>
+    <figcaption>5각형의 BFS 층입니다. 0이 층 0, 1과 4가 층 1, 2와 3이 층 2입니다. 같은 층의 2와 3을 잇는 점선 간선이 나무 간선과 합쳐 2-1-0-4-3의 길이 5 홀수 사이클이 됩니다.</figcaption>
+  </figure>
+  <p>증명이 곧 <b>검증 가능한 알고리즘</b>을 줍니다. 칠하는 데 성공하면 색을 답으로 내고, 같은 색 간선을 만나면 홀수 사이클 자체를 증거로 내놓습니다. 답이 "예"이든 "아니오"이든 증거가 붙으므로 코드를 믿지 않고도 답이 맞는지 확인할 수 있습니다(증거를 내는 알고리즘). 아래 코드는 정점 6개 이하의 모든 그래프에서 증거를 검증하고, 증거 없이 전수 탐색(모든 2색 칠하기)으로도 이분 그래프 개수를 따로 셉니다.</p>
+<pre class="code" data-lang="python"><span class="k">from</span> collections <span class="k">import</span> deque
+<span class="k">from</span> itertools <span class="k">import</span> combinations, product
+
+<span class="k">def</span> <span class="p">bipartite_or_odd_cycle</span>(n, adj):
+    <span class="s">"""이분 그래프면 ('yes', 색 리스트), 아니면 ('no', 홀수 길이 사이클의 정점 리스트)"""</span>
+    color = [-1] * n
+    parent = [-1] * n
+    <span class="k">for</span> s <span class="k">in</span> range(n):
+        <span class="k">if</span> color[s] &gt;= 0:
+            <span class="k">continue</span>
+        color[s] = 0
+        q = deque([s])
+        <span class="k">while</span> q:
+            u = q.popleft()
+            <span class="k">for</span> v <span class="k">in</span> adj[u]:
+                <span class="k">if</span> color[v] &lt; 0:
+                    color[v] = 1 - color[u]
+                    parent[v] = u
+                    q.append(v)
+                <span class="k">elif</span> color[v] == color[u]:
+                    <span class="c"># 같은 색 간선: 두 정점에서 BFS 나무를 따라 올라가 만나는 곳까지가 사이클</span>
+                    pu, pv = [u], [v]
+                    <span class="k">while</span> pu[-1] != pv[-1]:
+                        <span class="k">if</span> depth(parent, pu[-1]) &gt;= depth(parent, pv[-1]):
+                            pu.append(parent[pu[-1]])
+                        <span class="k">else</span>:
+                            pv.append(parent[pv[-1]])
+                    <span class="k">return</span> <span class="s">"no"</span>, pu + pv[-2::-1]
+    <span class="k">return</span> <span class="s">"yes"</span>, color
+
+<span class="k">def</span> <span class="p">depth</span>(parent, x):
+    d = 0
+    <span class="k">while</span> parent[x] &gt;= 0:
+        x = parent[x]
+        d += 1
+    <span class="k">return</span> d
+
+<span class="k">def</span> <span class="p">valid_cycle</span>(cyc, adj):
+    k = len(cyc)
+    <span class="k">return</span> k % 2 == 1 <span class="k">and</span> len(set(cyc)) == k <span class="k">and</span> all(cyc[(i + 1) % k] <span class="k">in</span> adj[cyc[i]] <span class="k">for</span> i <span class="k">in</span> range(k))
+
+<span class="c"># 예: 5각형 0-1-2-3-4-0</span>
+C5 = [{1, 4}, {0, 2}, {1, 3}, {2, 4}, {3, 0}]
+print(<span class="s">"5각형:"</span>, bipartite_or_odd_cycle(5, C5))
+C6 = [{1, 5}, {0, 2}, {1, 3}, {2, 4}, {3, 5}, {4, 0}]
+print(<span class="s">"6각형:"</span>, bipartite_or_odd_cycle(6, C6))
+
+print()
+print(<span class="s">" n  그래프 수  이분 그래프 수  홀수 사이클 증명서 수  인증서가 틀린 경우"</span>)
+<span class="k">for</span> n <span class="k">in</span> range(1, 7):
+    pairs = list(combinations(range(n), 2))
+    yes = no = bad = 0
+    <span class="k">for</span> mask <span class="k">in</span> range(2 ** len(pairs)):
+        adj = [set() <span class="k">for</span> _ <span class="k">in</span> range(n)]
+        <span class="k">for</span> i, (u, v) <span class="k">in</span> enumerate(pairs):
+            <span class="k">if</span> mask &gt;&gt; i &amp; 1:
+                adj[u].add(v); adj[v].add(u)
+        verdict, proof = bipartite_or_odd_cycle(n, adj)
+        <span class="k">if</span> verdict == <span class="s">"yes"</span>:
+            yes += 1
+            <span class="k">if</span> <span class="k">not</span> all(proof[u] != proof[v] <span class="k">for</span> u <span class="k">in</span> range(n) <span class="k">for</span> v <span class="k">in</span> adj[u]):
+                bad += 1
+        <span class="k">else</span>:
+            no += 1
+            <span class="k">if</span> <span class="k">not</span> valid_cycle(proof, adj):
+                bad += 1
+        <span class="c"># 독립 확인: 모든 2-색칠을 시도해서 이분 그래프 여부를 따로 센다</span>
+        brute = any(all(c[u] != c[v] <span class="k">for</span> u <span class="k">in</span> range(n) <span class="k">for</span> v <span class="k">in</span> adj[u]) <span class="k">for</span> c <span class="k">in</span> product((0, 1), repeat=n))
+        <span class="k">if</span> brute != (verdict == <span class="s">"yes"</span>):
+            bad += 1
+    print(<span class="s">f"{n:&gt;2} {2 ** len(pairs):&gt;9} {yes:&gt;14} {no:&gt;20} {bad:&gt;16}"</span>)</pre>
+<pre class="output">5각형: ('no', [2, 1, 0, 4, 3])
+6각형: ('yes', [0, 1, 0, 1, 0, 1])
+
+ n  그래프 수  이분 그래프 수  홀수 사이클 증명서 수  인증서가 틀린 경우
+ 1         1              1                    0                0
+ 2         2              2                    0                0
+ 3         8              7                    1                0
+ 4        64             41                   23                0
+ 5      1024            376                  648                0
+ 6     32768           5177                27591                0</pre>
+  <p>5각형에서 홀수 사이클 <code>[2, 1, 0, 4, 3]</code>이 나왔고(위 그림의 사이클), 6각형은 색 리스트가 나왔습니다. 정점 1개부터 6개까지 이분 그래프의 수는 1, 2, 7, 41, 376, 5177이었고, 증거가 틀렸거나 모든 2색 칠하기를 시도한 전수 탐색과 판정이 어긋난 그래프는 한 번도 없었습니다(마지막 열 0). 같은 알고리즘의 C++ 핵심 루프는 아래와 같습니다. 이 프로그램은 3각형부터 8각형까지 홀수 각형만 이분 그래프가 아닌 것을 보입니다.</p>
+<pre class="code" data-lang="cpp"><span class="k">#include</span> <span class="s">&lt;cstdio&gt;</span>
+<span class="k">#include</span> <span class="s">&lt;queue&gt;</span>
+<span class="k">#include</span> <span class="s">&lt;vector&gt;</span>
+
+<span class="c">// BFS 로 2-색칠을 시도한다. 같은 색 간선을 만나면 이분 그래프가 아니다.</span>
+<span class="k">bool</span> bipartite(<span class="k">const</span> std::vector&lt;std::vector&lt;<span class="k">int</span>&gt;&gt;&amp; g, std::vector&lt;<span class="k">int</span>&gt;&amp; color) {
+    <span class="k">int</span> n = (<span class="k">int</span>)g.size();
+    color.assign(n, -1);
+    <span class="k">for</span> (<span class="k">int</span> s = 0; s &lt; n; s++) {
+        <span class="k">if</span> (color[s] != -1) <span class="k">continue</span>;
+        color[s] = 0;
+        std::queue&lt;<span class="k">int</span>&gt; q;
+        q.push(s);
+        <span class="k">while</span> (!q.empty()) {
+            <span class="k">int</span> u = q.front(); q.pop();
+            <span class="k">for</span> (<span class="k">int</span> v : g[u]) {
+                <span class="k">if</span> (color[v] == -1) { color[v] = 1 - color[u]; q.push(v); }
+                <span class="k">else</span> <span class="k">if</span> (color[v] == color[u]) <span class="k">return</span> <span class="k">false</span>;
+            }
+        }
+    }
+    <span class="k">return</span> <span class="k">true</span>;
+}
+
+std::vector&lt;std::vector&lt;<span class="k">int</span>&gt;&gt; cycle(<span class="k">int</span> n) {
+    std::vector&lt;std::vector&lt;<span class="k">int</span>&gt;&gt; g(n);
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; i++) {
+        g[i].push_back((i + 1) % n);
+        g[(i + 1) % n].push_back(i);
+    }
+    <span class="k">return</span> g;
+}
+
+<span class="k">int</span> <span class="p">main</span>() {
+    <span class="k">for</span> (<span class="k">int</span> n = 3; n &lt;= 8; n++) {
+        std::vector&lt;<span class="k">int</span>&gt; color;
+        <span class="k">bool</span> ok = bipartite(cycle(n), color);
+        std::printf(<span class="s">"%d각형: %s\n"</span>, n, ok ? <span class="s">"이분 그래프"</span> : <span class="s">"이분 그래프가 아님"</span>);
+    }
+    <span class="k">return</span> 0;
+}</pre>
+<pre class="output">3각형: 이분 그래프가 아님
+4각형: 이분 그래프
+5각형: 이분 그래프가 아님
+6각형: 이분 그래프
+7각형: 이분 그래프가 아님
+8각형: 이분 그래프</pre>
+  <div class="tip"><b>7장 미니 과제</b>(1) 7-4의 코드에서 증거 검증(<code>valid_cycle</code>)의 <code>k % 2 == 1</code>을 <code>k % 2 == 0</code>으로 바꿔 돌려 보세요. 마지막 열이 0이 아니게 되는 이유와, 증거를 따로 검증하는 방식이 코드를 믿지 않아도 되는 이유를 설명하세요. (2) 사이트의 14015번 「오일러 경로」를 풀기 전에 입력 그래프의 홀수 차수 정점 수만 세는 코드를 먼저 짜서 -1이 나오는 입력을 걸러내 보세요. (3) 1110번 「연결된 모임 수」, 13005번 「트리의 지름」, 15005번 「트리 부모 찾기 2」를 풀며 7-2의 "간선은 n - 1개"가 입력의 어떤 가정을 줄여 주는지 말해 보세요.</div>
+</section>
+
+
+<!-- =============================== 8. 프로젝트: 증명 노트와 검사기 =============================== -->
+<section class="part" id="project" data-part="project">
+  <h2>8. 프로젝트: 증명 노트와 검사기</h2>
+  <p class="lead">앞의 일곱 장은 증명 하나에 검사 코드 하나를 붙여 왔습니다. 마지막 장은 이것을 <b>내 도구</b>로 만드는 프로젝트입니다. 주장을 하나 고르고, 증명을 노트로 쓰고, 증명이 덮는 범위와 덮지 못하는 범위를 가르는 검사기를 만듭니다. 기초 8장의 스트레스 테스트(무작위 입력 + 반례 줄이기)를 알고 있다고 보고, 여기서는 그 위에 "작은 범위는 전부"와 "틀린 변형을 일부러 넣어 검사기를 시험"을 더합니다.</p>
+
+  <h3 id="pj-note"><span class="num">8-1</span>증명 노트: 어떤 도구를 꺼낼까</h3>
+  <p>주장을 만나면 먼저 주장의 <b>모양</b>을 봅니다. 모양이 도구를 정해 주기 때문입니다. 아래 표는 지금까지의 장을 모양별로 다시 모은 것입니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>주장의 모양</th><th>꺼낼 도구</th><th>쓴 곳</th></tr>
+    <tr><td>"모든 n에서 이 식이 맞다"</td><td>귀납법: 기초와 유도, 가정을 쓴 곳 표시</td><td>1장 합, 하노이, 3장 병합 정렬 공식</td></tr>
+    <tr><td>"이 반복문은 맞는 결과를 낸다"</td><td>루프 불변식 + 줄어드는 양</td><td>1장 삽입 정렬, 이분 탐색, 유클리드</td></tr>
+    <tr><td>"이 선택을 그리디로 해도 최적이다"</td><td>교환 논증, 정렬 기준은 추이성까지</td><td>2장</td></tr>
+    <tr><td>"비용이 이 정도 자란다"</td><td>정의의 c와 n₀, 재귀 나무, 마스터 정리</td><td>3장</td></tr>
+    <tr><td>"평균(상각)적으로 이 정도"</td><td>합산 / 회계 / 포텐셜</td><td>4장</td></tr>
+    <tr><td>"몇 가지인가", "반드시 있다"</td><td>이중 세기, 포함-배제, 비둘기집</td><td>5장</td></tr>
+    <tr><td>"기댓값이 이 정도"</td><td>지시 변수와 선형성</td><td>6장</td></tr>
+    <tr><td>"그래프에서 이런 증거가 있다"</td><td>구조 귀납(잎 지우기), 최단 길이 불변식, 증거를 내는 알고리즘</td><td>7장</td></tr>
+  </table></div>
+  <p>노트에는 세 줄을 적습니다. <b>명제</b>(무엇을 증명하나, 입력 범위 포함), 증명(도구 이름과 핵심 한 줄), 검사기가 덮는 범위입니다. 셋째 줄이 중요합니다. 이 과정에서 본 모든 검사는 "n ≤ 7의 모든 순열"이나 "무작위 2000개" 같은 유한한 범위였고, 그 범위를 적어 두지 않으면 검사 통과를 증명으로 착각하게 됩니다.</p>
+
+  <h3 id="pj-tool"><span class="num">8-2</span>검사기: 작은 범위는 전부, 큰 범위는 무작위로</h3>
+  <p>아래 검사기는 세 가지를 합니다. 작은 입력을 <b>전부</b> 시도하고, 통과하면 무작위로 큰 입력을 시도하고, 틀린 입력을 찾으면 줄여서 보여 줍니다. 주장 세 묶음에 적용합니다. 하나는 2-2의 그리디(끝나는 순), 하나는 1-3의 <code>lower_bound</code>, 하나는 1-1의 식입니다. 각 묶음에 일부러 틀린 변형도 하나씩 넣었습니다. 틀린 변형을 잡지 못하는 검사기는 통과해도 의미가 없기 때문입니다.</p>
+<pre class="code" data-lang="python"><span class="k">import</span> random
+<span class="k">from</span> bisect <span class="k">import</span> bisect_left
+<span class="k">from</span> itertools <span class="k">import</span> combinations
+
+<span class="c"># ---------- 검사기: 작은 입력은 전부, 큰 입력은 무작위로, 실패하면 줄여서 보여 준다 ----------</span>
+<span class="k">def</span> <span class="p">holds</span>(prop, x):
+    <span class="k">try</span>:
+        <span class="k">return</span> bool(prop(x))
+    <span class="k">except</span> Exception:
+        <span class="k">return</span> <span class="k">False</span>                       <span class="c"># 예외도 실패로 센다</span>
+
+<span class="k">def</span> <span class="p">shrink</span>(x, prop, shrinks):
+    <span class="k">while</span> <span class="k">True</span>:
+        <span class="k">for</span> y <span class="k">in</span> shrinks(x):
+            <span class="k">if</span> <span class="k">not</span> holds(prop, y):
+                x = y
+                <span class="k">break</span>
+        <span class="k">else</span>:
+            <span class="k">return</span> x
+
+<span class="k">def</span> <span class="p">check</span>(name, prop, exhaustive, rand, shrinks, trials=<span class="num">2000</span>):
+    rng = random.Random(0)
+    n_all = n_rand = 0
+    bad = <span class="k">None</span>
+    <span class="k">for</span> x <span class="k">in</span> exhaustive:
+        n_all += 1
+        <span class="k">if</span> <span class="k">not</span> holds(prop, x):
+            bad = x
+            <span class="k">break</span>
+    <span class="k">if</span> bad <span class="k">is</span> <span class="k">None</span>:
+        <span class="k">for</span> _ <span class="k">in</span> range(trials):
+            x = rand(rng)
+            n_rand += 1
+            <span class="k">if</span> <span class="k">not</span> holds(prop, x):
+                bad = x
+                <span class="k">break</span>
+    <span class="k">if</span> bad <span class="k">is</span> <span class="k">not</span> <span class="k">None</span>:
+        bad = shrink(bad, prop, shrinks)
+    verdict = <span class="s">"통과"</span> <span class="k">if</span> bad <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> <span class="s">f"실패 -&gt; {bad}"</span>
+    print(<span class="s">f"{name:&lt;24} 전수 {n_all:&gt;5}개 + 무작위 {n_rand:&gt;4}개  {verdict}"</span>)
+
+<span class="c"># ---------- 검사할 주장 1: 구간 고르기 ----------</span>
+<span class="k">def</span> <span class="p">compatible</span>(chosen):
+    chosen = sorted(chosen, key=<span class="k">lambda</span> t: t[1])
+    <span class="k">return</span> all(chosen[i][1] &lt;= chosen[i + 1][0] <span class="k">for</span> i <span class="k">in</span> range(len(chosen) - 1))
+
+<span class="k">def</span> <span class="p">best</span>(iv):
+    <span class="k">for</span> r <span class="k">in</span> range(len(iv), 0, -1):
+        <span class="k">if</span> any(compatible(s) <span class="k">for</span> s <span class="k">in</span> combinations(iv, r)):
+            <span class="k">return</span> r
+    <span class="k">return</span> 0
+
+<span class="k">def</span> <span class="p">greedy</span>(iv, key):
+    out = []
+    <span class="k">for</span> s, e <span class="k">in</span> sorted(iv, key=key):
+        <span class="k">if</span> all(e &lt;= s2 <span class="k">or</span> e2 &lt;= s <span class="k">for</span> s2, e2 <span class="k">in</span> out):
+            out.append((s, e))
+    <span class="k">return</span> len(out)
+
+<span class="k">def</span> <span class="p">iv_shrinks</span>(iv):
+    <span class="k">for</span> i <span class="k">in</span> range(len(iv)):
+        <span class="k">yield</span> iv[:i] + iv[i + 1:]
+        s, e = iv[i]
+        <span class="k">if</span> e - 1 &gt; s:
+            <span class="k">yield</span> iv[:i] + ((s, e - 1),) + iv[i + 1:]
+        <span class="k">if</span> s + 1 &lt; e:
+            <span class="k">yield</span> iv[:i] + ((s + 1, e),) + iv[i + 1:]
+
+pool = [(s, e) <span class="k">for</span> s <span class="k">in</span> range(5) <span class="k">for</span> e <span class="k">in</span> range(s + 1, 5)]
+all_sets = (c <span class="k">for</span> r <span class="k">in</span> range(0, 5) <span class="k">for</span> c <span class="k">in</span> combinations(pool, r))
+<span class="k">def</span> <span class="p">rand_iv</span>(rng):
+    n = rng.randrange(1, 9)
+    <span class="k">return</span> tuple((s, s + rng.randrange(1, 6)) <span class="k">for</span> s <span class="k">in</span> (rng.randrange(0, <span class="num">12</span>) <span class="k">for</span> _ <span class="k">in</span> range(n)))
+
+check(<span class="s">"끝나는 순 그리디"</span>, <span class="k">lambda</span> iv: greedy(iv, <span class="k">lambda</span> t: (t[1], t[0])) == best(iv), all_sets, rand_iv, iv_shrinks)
+check(<span class="s">"시작하는 순 그리디"</span>, <span class="k">lambda</span> iv: greedy(iv, <span class="k">lambda</span> t: (t[0], t[1])) == best(iv),
+      (c <span class="k">for</span> r <span class="k">in</span> range(0, 5) <span class="k">for</span> c <span class="k">in</span> combinations(pool, r)), rand_iv, iv_shrinks)
+
+<span class="c"># ---------- 검사할 주장 2: lower_bound ----------</span>
+<span class="k">def</span> <span class="p">good</span>(a, x):
+    lo, hi = 0, len(a)
+    <span class="k">while</span> lo &lt; hi:
+        mid = (lo + hi) // 2
+        <span class="k">if</span> a[mid] &lt; x: lo = mid + 1
+        <span class="k">else</span>: hi = mid
+    <span class="k">return</span> lo
+
+<span class="k">def</span> <span class="p">buggy</span>(a, x):                              <span class="c"># hi 를 len(a) - 1 로 시작</span>
+    lo, hi = 0, len(a) - 1
+    <span class="k">while</span> lo &lt; hi:
+        mid = (lo + hi) // 2
+        <span class="k">if</span> a[mid] &lt; x: lo = mid + 1
+        <span class="k">else</span>: hi = mid
+    <span class="k">return</span> lo
+
+<span class="k">def</span> <span class="p">sorted_lists</span>(maxlen):
+    <span class="k">from</span> itertools <span class="k">import</span> combinations_with_replacement <span class="k">as</span> cwr
+    <span class="k">for</span> n <span class="k">in</span> range(maxlen + 1):
+        <span class="k">for</span> a <span class="k">in</span> cwr(range(4), n):
+            <span class="k">for</span> x <span class="k">in</span> range(-1, 5):
+                <span class="k">yield</span> (a, x)
+
+<span class="k">def</span> <span class="p">lb_shrinks</span>(p):
+    a, x = p
+    <span class="k">for</span> i <span class="k">in</span> range(len(a)):
+        <span class="k">yield</span> (a[:i] + a[i + 1:], x)
+    <span class="k">if</span> x &gt; 0: <span class="k">yield</span> (a, x - 1)
+
+<span class="k">def</span> <span class="p">lb_rand</span>(rng):
+    a = tuple(sorted(rng.randrange(<span class="num">10</span>) <span class="k">for</span> _ <span class="k">in</span> range(rng.randrange(0, <span class="num">12</span>))))
+    <span class="k">return</span> (a, rng.randrange(-1, <span class="num">11</span>))
+
+check(<span class="s">"lower_bound (정상)"</span>, <span class="k">lambda</span> p: good(*p) == bisect_left(*p), sorted_lists(5), lb_rand, lb_shrinks)
+check(<span class="s">"lower_bound (hi=len-1)"</span>, <span class="k">lambda</span> p: buggy(*p) == bisect_left(*p), sorted_lists(5), lb_rand, lb_shrinks)
+
+<span class="c"># ---------- 검사할 주장 3: 수식 ----------</span>
+<span class="k">def</span> <span class="p">prime</span>(m):
+    <span class="k">return</span> m &gt; 1 <span class="k">and</span> all(m % d <span class="k">for</span> d <span class="k">in</span> range(2, int(m ** <span class="num">0.5</span>) + 1))
+check(<span class="s">"n*n+n+41 은 항상 소수"</span>, <span class="k">lambda</span> n: prime(n * n + n + <span class="num">41</span>), range(<span class="num">100</span>), <span class="k">lambda</span> r: r.randrange(<span class="num">100</span>, <span class="num">10</span>**4), <span class="k">lambda</span> n: [n - 1])
+check(<span class="s">"1+3+...+(2n-1) = n^2"</span>, <span class="k">lambda</span> n: sum(range(1, 2 * n, 2)) == n * n, range(<span class="num">100</span>), <span class="k">lambda</span> r: r.randrange(<span class="num">100</span>, <span class="num">10</span>**4), <span class="k">lambda</span> n: [n - 1])</pre>
+<pre class="output">끝나는 순 그리디                전수   386개 + 무작위 2000개  통과
+시작하는 순 그리디               전수   129개 + 무작위    0개  실패 -&gt; ((0, 3), (1, 2), (2, 3))
+lower_bound (정상)         전수   756개 + 무작위 2000개  통과
+lower_bound (hi=len-1)   전수     9개 + 무작위    0개  실패 -&gt; ((0,), 1)
+n*n+n+41 은 항상 소수         전수    41개 + 무작위    0개  실패 -&gt; 40
+1+3+...+(2n-1) = n^2     전수   100개 + 무작위 2000개  통과</pre>
+  <p>세 가지가 읽힙니다. 첫째, 올바른 세 주장(끝나는 순 그리디, <code>lower_bound</code>, 홀수의 합)은 전수와 무작위를 모두 통과했습니다. 둘째, 틀린 변형 세 개는 모두 <b>잡혔고</b> 줄어든 반례가 작습니다. "시작하는 순"은 구간 3개 <code>((0, 3), (1, 2), (2, 3))</code>이고, <code>hi</code>를 <code>len(a) - 1</code>로 시작하는 이분 탐색은 <code>a = [0], x = 1</code>이며, <code>n² + n + 41</code>은 <code>n = 40</code>입니다. 셋째, 틀린 변형들은 무작위 단계까지 가지 않고 전수 단계에서 이미 잡혔습니다. 작은 범위를 전부 시험하는 것이 반례를 가장 읽기 쉬운 크기로 찾아 주는 이유입니다.</p>
+  <div class="warn"><b>검사기의 두 가지 한계</b>첫째, 전수 범위가 너무 작으면 틀린 코드를 놓칩니다. 위의 <code>lower_bound</code>는 길이 5까지만 전수이고, 버그가 길이 6에서만 나타난다면 무작위 구간이 잡아야 합니다. 둘째, 무작위 입력의 분포가 편향되면 특별한 경우(모두 같은 값, 이미 정렬된 입력, 모두 음수)를 놓칩니다. 증명은 이 두 한계가 없습니다. 그래서 검사기는 "증명을 돕는 그물"이지 대신하는 도구가 아닙니다.</div>
+
+  <h3 id="pj-task"><span class="num">8-3</span>과제: 연속 구간의 최대 합을 증명하기</h3>
+  <p>사이트의 1108번 「연속 구간의 최대 합」을 풀면서 이 장의 방식으로 노트를 씁니다. 풀이는 한 번 훑는 방법(카데인)입니다. 증명의 골격을 줍니다. 빈칸을 채우는 것이 과제입니다.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>칸</th><th>써야 할 것</th></tr>
+    <tr><td>명제</td><td><code>cur(i)</code> = <code>i</code>번째 칸에서 끝나는 구간 중 합이 최대인 값, <code>best(i)</code> = <code>i</code>번째까지 중 최대 구간 합. 마지막에 <code>best(n)</code>을 출력해도 되는가?</td></tr>
+    <tr><td>불변식</td><td><code>i</code>번째 반복이 끝났을 때 <code>cur</code>은 <code>a[i]</code>에서 끝나는 최대 구간 합이고 <code>best</code>는 <code>a[0..i]</code> 안의 최대 구간 합이다.</td></tr>
+    <tr><td>유지</td><td><code>a[i+1]</code>에서 끝나는 구간은 <code>a[i+1]</code> 하나이거나 <code>a[i]</code>에서 끝나는 구간에 <code>a[i+1]</code>을 붙인 것이다. 그래서 <code>cur' = max(a[i+1], cur + a[i+1])</code>. (왜 앞의 구간은 <b>최대인 것</b>만 보면 되는가?)</td></tr>
+    <tr><td>초기화/종료</td><td>모두 음수인 입력에서 초기값이 0이면 틀리는 이유가 증명의 어느 칸인가?</td></tr>
+    <tr><td>검사기가 덮는 범위</td><td>값 범위와 길이를 적고, 모든 구간을 보는 느린 풀이와 비교. 일부러 틀린 변형 하나(초기값 0)가 잡히는지 확인.</td></tr>
+  </table></div>
+  <p>이 과제의 변형으로 1101번 「두 수 합 찾기」의 두 포인터를 같은 방식으로 증명해 볼 수 있습니다. 불변식은 "답이 있다면 <code>lo ≤ 짝의 위치 ≤ hi</code> 안에 있다"입니다. 기초 4장의 이분 탐색 불변식과 같은 모양인 것을 확인하세요.</p>
+
+  <h3 id="pj-next"><span class="num">8-4</span>다음에 볼 것</h3>
+  <ul>
+    <li><b>같은 사이트의 다음 강의</b>: 「알고리즘 중급」(<code>algo-intermediate</code>)에서 그래프 탐색, 최단 경로, 동적 계획법을 배우고, 「알고리즘 심화」(<code>algo-advanced</code>)에서 세그먼트 트리, 유량, 정수론 알고리즘을 봅니다. 이 과정의 증명 도구(불변식, 교환 논증, 점화식)가 그대로 쓰입니다.</li>
+    <li><b>교재</b>: Cormen, Leiserson, Rivest, Stein의 『Introduction to Algorithms』(CLRS)는 점근 표기, 분할 정복, 확률적 분석, 그리디, 상각 분석, 그래프를 모두 다룹니다. 장 번호는 판마다 달라 적지 않습니다. Dasgupta, Papadimitriou, Vazirani의 『Algorithms』는 짧게 증명을 잘 보여 주는 교재입니다. Jeff Erickson의 『Algorithms』는 저자 홈페이지에서 무료로 볼 수 있습니다. 기초가 부족하면 Graham, Knuth, Patashnik의 『Concrete Mathematics』가 합과 점화식과 조합을 가장 깊이 다룹니다.</li>
+    <li><b>강의</b>: MIT OpenCourseWare의 6.006(알고리즘 입문)과 6.046(알고리즘 설계와 분석)에 강의 노트와 문제가 있습니다.</li>
+    <li><b>실제 구현 읽기</b>: 파이썬 표준 라이브러리의 <code>random.py</code>(무작위 수와 <code>shuffle</code>)와, g++의 libstdc++ 헤더 (리눅스의 <code>/usr/include/c++/12/</code> 아래) <code>bits/stl_vector.h</code>(<code>vector</code>의 용량 정책)와 <code>bits/stl_algo.h</code>(<code>std::sort</code>의 구현 방식)를 열어 보세요. 이 장들의 값이 실제 코드에서 어떻게 정해지는지 볼 수 있습니다.</li>
+    <li><b>도구</b>: 파이썬 문서의 <code>itertools</code>(순열, 조합 나열), <code>fractions</code>(분수로 정확한 계산), <code>random</code>(시드 고정 무작위). 무작위 입력으로 성질을 검사하는 방식을 도와주는 외부 도구로는 Hypothesis 같은 속성 기반 테스트 라이브러리가 있습니다(이 페이지에서는 쓰지 않았습니다).</li>
+  </ul>
+  <div class="tip"><b>끝으로</b>이 과정의 모든 숫자는 실행해서 얻었지만, 모든 문장은 그 실행이 덮는 범위 안에서만 확인된 것입니다. 증명하지 않은 것은 안다고 말하지 않기로 한 습관을 가지고 문제를 풀어 보세요.</div>
+</section>
+
+
+</div>

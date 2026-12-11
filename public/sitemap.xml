@@ -49,4 +49,10 @@
   <url><loc>https://coms.kw.ac.kr/recruit</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://coms.kw.ac.kr/recruit-notice</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://coms.kw.ac.kr/draw</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://coms.kw.ac.kr/study/cpp</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://coms.kw.ac.kr/study/crypto-math</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://coms.kw.ac.kr/study/algo-basics</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://coms.kw.ac.kr/study/algo-intermediate</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://coms.kw.ac.kr/study/algo-math</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://coms.kw.ac.kr/study/python-advanced</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
 </urlset>

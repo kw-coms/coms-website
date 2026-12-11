@@ -77,11 +77,14 @@ export const PUBLIC_PAGE_META: PublicPageMeta[] = [
     title: "업데이트 소식 | KW COM's",
     description: "COM's 웹사이트의 새 기능과 개선 사항을 날짜별로 확인할 수 있어요.",
   },
-  ...STUDIES.map((study) => ({
-    path: `/study/${study.id}`,
-    title: `${study.title} | KW COM's`,
-    description: `COM's ${study.title} 스터디. ${study.description}`,
-  })),
+  ...STUDIES.map((study) => {
+    const description = `COM's ${study.title} 스터디. ${study.description}`
+    return {
+      path: `/study/${study.id}`,
+      title: `${study.title} | KW COM's`,
+      description: description.length <= 160 ? description : study.description,
+    }
+  }),
   {
     path: '/apps',
     title: "작품 | KW COM's",

@@ -19,10 +19,10 @@ export const NODE_H = 54
 export const TRACK_W = 196
 export const TRACK_H = 56
 export const CENTER_R = 66
-const RX = 1.55
+export const ROADMAP_X_SCALE = 2.1
 const RY = 1
-const R_TRACK = 260
-const R0 = 480
+const R_TRACK = 300
+const R0 = 530
 const RSTEP = 144
 const STAGGER = 96
 const radius = (depth: number) => (depth <= 2 ? R0 + (depth - 1) * RSTEP : R0 + RSTEP + (depth - 2) * 80)
@@ -58,7 +58,7 @@ function layout() {
   const leaves = (id: string): number => (kids[id].length === 1 ? leaves(kids[id][0]) + 0.8 : kids[id].length ? kids[id].reduce((sum, k) => sum + leaves(k), 0) : 1)
   const weight = (trackId: string) => (trackId === 'dev' ? 0.5 : trackId === 'security' ? 0.5 : 0.3) + Math.max(2.0, roots[trackId].reduce((sum, id) => sum + leaves(id), 0))
   const unit = 360 / tracks.reduce((sum, track) => sum + weight(track.id), 0)
-  const polar = (r: number, deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180) * r * RX, Math.sin((deg * Math.PI) / 180) * r * RY]
+  const polar = (r: number, deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180) * r * ROADMAP_X_SCALE, Math.sin((deg * Math.PI) / 180) * r * RY]
   let angle = ROADMAP_FIRST_TRACK_ANGLE - (weight(tracks[0].id) * unit) / 2
   for (const track of tracks) {
     const a0 = angle
