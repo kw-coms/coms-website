@@ -7,7 +7,8 @@ import { pwaOptions } from '../vite.config.js'
 // pages under /ctf stay SPA routes.
 test('CTF lab navigations bypass the service worker app shell; CTF hub routes keep it', () => {
   const denylist = pwaOptions.workbox.navigateFallbackDenylist
-  for (const path of ['/ctf-lab', '/ctf-lab/', '/ctf-lab/i/abcdef0123456789/', '/ctf-lab/i/abcdef0123456789/login?next=%2F']) {
+  // workbox matches pathname + search, so a query right after the prefix must still be caught.
+  for (const path of ['/ctf-lab', '/ctf-lab?from=ctf', '/ctf-lab/', '/lab?from=study', '/lab', '/lab/', '/ctf-lab/i/abcdef0123456789/', '/ctf-lab/i/abcdef0123456789/login?next=%2F']) {
     assert.ok(denylist.some((pattern) => pattern.test(path)), `${path} must reach the lab`)
   }
   for (const path of ['/ctf', '/ctf/', '/ctf/web-public-card', '/ctf-labs', '/ctf-laboratory']) {
