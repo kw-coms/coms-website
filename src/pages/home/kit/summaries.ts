@@ -62,8 +62,10 @@ export const FOLIO_SCROLL_SECTIONS = [
 export const MAP_ASPECT = [1000, 600] as const
 const MAP_POS: Record<string, [number, number]> = {
   'cs-basics': [7, 14], 'linux-basics': [22, 14], git: [37, 14],
-  python: [12, 42], sql: [32, 42], java: [12, 64], c: [32, 64], app: [12, 86], web: [32, 86],
-  security: [52, 24], misc: [64, 6], 'log-analysis': [76, 6], forensics: [90, 6],
+  python: [8, 42], 'python-intermediate': [24, 42], java: [40, 42],
+  sql: [8, 57], 'sql-intermediate': [24, 57], app: [40, 57],
+  c: [8, 72], 'c-intermediate': [24, 72], web: [8, 87], 'web-intermediate': [24, 87],
+  security: [52, 24], crypto: [71, 24], misc: [64, 6], 'log-analysis': [76, 6], forensics: [90, 6],
   'system-hacking': [90, 24], reversing: [68, 44], 'app-hacking': [90, 44], 'web-hacking': [68, 64], pwnable: [90, 62],
   arduino: [60, 90], prompt: [82, 90],
 }

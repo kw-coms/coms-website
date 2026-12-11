@@ -16,6 +16,8 @@ const EXPECTED_EDGES = [
   'security>web-hacking', 'web>web-hacking', 'security>app-hacking', 'reversing>app-hacking', 'security>system-hacking', 'security>log-analysis',
   'security>forensics', 'security>misc', 'c>reversing', 'reversing>pwnable',
   'cs-basics>security', 'linux-basics>security', 'cs-basics>c',
+  'c>c-intermediate', 'web>web-intermediate', 'python>python-intermediate', 'sql>sql-intermediate',
+  'security>crypto', 'cs-basics>crypto',
 ]
 
 test('the order lines are exactly the agreed set, each joins two known courses, with a reason and no cycle', () => {
