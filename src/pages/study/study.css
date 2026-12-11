@@ -543,6 +543,12 @@
 .study-page .figure { margin: 20px auto; text-align: center; }
 .study-page .figure svg { max-width: 100%; height: auto; color: var(--text); stroke: currentColor; }
 .study-page .figure figcaption { margin-top: 8px; font-size: 13px; color: var(--muted); }
+/* A phone shrinks a 520-wide drawing until its 12px labels are under 8px. Below 600px a drawing keeps at least 420px
+   and the figure scrolls sideways instead (studyDemos marks it as a focusable scroll region). */
+@media (max-width: 600px) {
+  .study-page figure.figure { overflow-x: auto; }
+  .study-page figure.figure:not(.figure--wide) svg { max-width: max(100%, 420px); }
+}
 
 /* copy button on pre.code */
 .study-page pre.code { position: relative; }
