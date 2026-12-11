@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { asMember, mockOptionalApis } from './visualSupport.js'
+import { asMember, mockOptionalApis, openChapterOf } from './visualSupport.js'
 
 // Result frames of the web study (live examples, "직접 해보기" output, the practice preview) must be as tall as
 // their content, up to the 640px cap where they scroll inside. The frames have an opaque origin, so Playwright
@@ -49,6 +49,8 @@ for (const width of [1440, 375]) {
   test(`every live example frame of the web study fits its content (${width}px)`, async ({ page }) => {
     await mockOptionalApis(page)
     await asMember(page)
+    // An unmocked progress request would leave its error notice over the top of a phone screen, in front of the stepper.
+    await page.route('**/api/study-progress**', (route) => route.fulfill({ json: [] }))
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/study/web')
     const demos = page.locator('.study-page .demo')
@@ -59,6 +61,7 @@ for (const width of [1440, 375]) {
     expect(count).toBeGreaterThan(0)
     for (let i = 0; i < count; i++) {
       const demo = demos.nth(i)
+      await openChapterOf(page, demo) // one chapter is on screen at a time
       await demo.scrollIntoViewIfNeeded()
       const frame = await demo.locator('iframe').elementHandle()
       await expect.poll(settled(frame), { message: `demo #${i}`, timeout: 4000 }).toBeNull()
@@ -104,7 +107,8 @@ test('a playground output frame fits its content', async ({ page }) => {
   // either label. No stage is in edit mode on load (asserted below), so the first match is the same stage before
   // and after the click, and plain locators re-resolve after the re-render.
   await expect(page.getByRole('button', { name: /편집 닫기/ })).toHaveCount(0)
-  const stage = page.locator('.pg-stage').filter({ has: page.getByRole('button', { name: /직접 해보기|편집 닫기/ }) }).first()
+  const stage = page.locator('.pg-stage:has([data-pg="edit"])').first()
+  await openChapterOf(page, stage)
   await stage.scrollIntoViewIfNeeded()
   await stage.getByRole('button', { name: /직접 해보기/ }).click()
   await expect(stage.getByRole('button', { name: /편집 닫기/ })).toBeVisible()

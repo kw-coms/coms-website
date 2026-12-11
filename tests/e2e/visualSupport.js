@@ -374,6 +374,15 @@ export async function expectMapFoldKeepsFocus(page) {
   expect(await focused()).toBe(true)
 }
 
+/** Shows the step-reader page (chapter) that holds `locator`'s element by pressing its segment in the stepper. */
+export async function openChapterOf(page, locator) {
+  const index = await locator.first().evaluate((el) => [...document.querySelectorAll('.study-main > section.part')].indexOf(el.closest('section.part')))
+  if (index < 0) throw new Error('the element is not inside a lesson chapter')
+  if (await page.locator('.study-main > section.part').nth(index).evaluate((el) => el.classList.contains('is-current'))) return
+  await page.locator('.step-nav .step-seg').nth(index).click()
+  await page.waitForFunction((i) => document.querySelectorAll('.study-main > section.part')[i]?.classList.contains('is-current'), index)
+}
+
 /** Pin the lite look (effects off) before the page loads. */
 export const forceLite = (page) => page.addInitScript(() => {
   try { localStorage.setItem('kwcoms-perf-mode:v1', 'lite') } catch { /* sandboxed judge frame has no storage */ }

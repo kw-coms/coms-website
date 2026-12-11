@@ -1,0 +1,197 @@
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { ArrowLeft, ArrowRight, Check, ListTree, Undo2, X } from 'lucide-react'
+import ReaderControls from './ReaderControls'
+import type { ReaderSettings, TocItem } from './reader'
+import type { StepChapter, GoOptions } from './stepReader'
+import { hasCoursePractice } from './practice/coursePracticeIds'
+
+const ChapterQuestions = lazy(() => import('./practice/ChapterQuestions'))
+const CourseComplete = lazy(() => import('./CourseComplete'))
+
+type Props = {
+  courseId: string
+  title: string
+  chapters: StepChapter[]
+  index: number
+  go: (index: number, options?: GoOptions) => void
+  chapterOf: (hash: string) => number
+  resume: StepChapter | null
+  onDismissResume: () => void
+  items: TocItem[]
+  settings: ReaderSettings
+  onSettings: (patch: Partial<ReaderSettings>) => void
+  /** Chapter ids the account has finished. */
+  done: ReadonlySet<string>
+  /** Question ids the account has answered. */
+  practices: readonly string[]
+  progressReady: boolean
+  progressFailed: boolean
+  saving: boolean
+  mark: (chapterId: string, completed: boolean) => Promise<boolean>
+  pass: (questionId: string) => void
+  calm: boolean
+}
+
+type Achievement = { chapter: StepChapter; position: number; count: number; total: number; last: boolean }
+
+const ACHIEVE_MS = 1300
+const ACHIEVE_CALM_MS = 900
+
+function Segments({ chapters, index, done, onPick, fresh }: { chapters: StepChapter[]; index: number; done: ReadonlySet<string>; onPick?: (i: number) => void; fresh?: string }) {
+  return <ol className="step-segs">
+    {chapters.map((chapter, i) => {
+      const isDone = done.has(chapter.id)
+      const label = `${i + 1}번째 장, ${chapter.title}${isDone ? ', 완료' : ''}`
+      return <li key={chapter.id}>
+        {onPick
+          ? <button type="button" className="step-seg" title={chapter.title} aria-label={label} aria-current={i === index ? 'step' : undefined} data-done={isDone || undefined} data-fresh={chapter.id === fresh || undefined} onClick={() => onPick(i)} />
+          : <span className="step-seg" data-done={isDone || undefined} data-fresh={chapter.id === fresh || undefined} />}
+      </li>
+    })}
+  </ol>
+}
+
+/**
+ * Everything the step reader draws around the lesson: the slim stepper at the top of the page, the 목차 sheet, the "chapter finish"
+ * block (확인 문제, 실습 카드, 다 읽었어요) portalled into the end of each chapter, and the short achievement moment.
+ */
+export default function StepReaderUi(props: Props) {
+  const { courseId, title, chapters, index, go, chapterOf, resume, onDismissResume, items, settings, onSettings, done, practices, progressReady, progressFailed, saving, mark, pass, calm } = props
+  const [sheet, setSheet] = useState(false)
+  const [achievement, setAchievement] = useState<Achievement | null>(null)
+  // Chapters seen so far keep their questions mounted, so answers survive paging; the question code loads when a chapter is first shown.
+  const [visited, setVisited] = useState<readonly number[]>([])
+  if (!visited.includes(index)) setVisited([...visited, index])
+  const [busy, setBusy] = useState(false)
+  const skip = useRef<(() => void) | null>(null)
+  const stepper = useRef<HTMLDivElement>(null)
+  const shown = chapters.length > 0
+  const alive = useRef(true)
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
+  // The chapter on screen now, for a save that finishes after the reader has already paged elsewhere.
+  const here = useRef(index)
+  useEffect(() => { here.current = index }, [index])
+  // One save at a time, decided before the next render: a second press in the same tick must not mark twice.
+  const inflight = useRef(false)
+  // The notice is for a lesson opened at its first page: any move on from there answers it.
+  useEffect(() => { if (resume && index !== 0) onDismissResume() }, [resume, index, onDismissResume])
+
+  // Anchors scroll to just under the sticky stepper: publish its height (it grows when the resume notice shows).
+  useLayoutEffect(() => {
+    const node = stepper.current
+    const page = node?.closest<HTMLElement>('.study-page')
+    if (!node || !page) return
+    const publish = () => page.style.setProperty('--step-h', `${node.offsetHeight + 12}px`)
+    publish()
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish)
+    watch?.observe(node)
+    return () => { watch?.disconnect(); page.style.removeProperty('--step-h') }
+  }, [shown])
+
+  // The achievement is skippable: Escape or a click anywhere. Enter and Space are left alone, so they still work on
+  // whatever has focus while the notice is up.
+  useEffect(() => {
+    if (!achievement) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); skip.current?.() } }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [achievement])
+
+  const total = chapters.length
+  const doneCount = chapters.filter((chapter) => done.has(chapter.id)).length
+
+  const advance = useCallback(async (i: number, markIt: boolean) => {
+    const chapter = chapters[i]
+    if (!chapter || busy || inflight.current) return
+    inflight.current = true
+    setBusy(true)
+    try {
+      if (markIt && !done.has(chapter.id)) {
+        if (!(await mark(chapter.id, true))) return
+        if (!alive.current) return
+        setAchievement({ chapter, position: i + 1, count: doneCount + 1, total, last: i === total - 1 })
+        await new Promise<void>((resolve) => {
+          const timer = window.setTimeout(resolve, calm ? ACHIEVE_CALM_MS : ACHIEVE_MS)
+          skip.current = () => { window.clearTimeout(timer); resolve() }
+        })
+        skip.current = null
+        if (!alive.current) return
+        setAchievement(null)
+      }
+      // The reader paged away by key, swipe or stepper while this was saving: leave them where they went.
+      if (here.current !== i) return
+      if (i < total - 1) go(i + 1, { user: true })
+      else requestAnimationFrame(() => { const panel = document.getElementById('step-complete'); panel?.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior }); panel?.focus({ preventScroll: true }) })
+    } finally {
+      inflight.current = false
+      if (alive.current) setBusy(false)
+    }
+  }, [busy, calm, chapters, done, doneCount, go, mark, total])
+
+  const undo = useCallback(async (chapterId: string) => {
+    setBusy(true)
+    try { await mark(chapterId, false) } finally { if (alive.current) setBusy(false) }
+  }, [mark])
+
+  const current = chapters[index]
+  if (!chapters.length || !current) return null
+
+  return <>
+    <div ref={stepper} className="study-stepper">
+      <div className="step-bar">
+        <div className="step-title">
+          <strong>{title}</strong>
+          <small aria-live="off">{index + 1}장 / {total}장</small>
+        </div>
+        <nav className="step-nav" aria-label="장 이동"><Segments chapters={chapters} index={index} done={done} onPick={(i) => go(i, { user: true })} /></nav>
+        <button type="button" className="step-toc" onClick={() => setSheet(true)} aria-haspopup="dialog"><ListTree size={16} aria-hidden="true" />목차</button>
+      </div>
+      {resume && (
+        <div className="step-resume" role="region" aria-label="이어서 읽기">
+          <span>지난번에 읽던 <b>{resume.title}</b></span>
+          <button type="button" className="apple-action-secondary" onClick={() => { go(chapters.indexOf(resume), { user: true }); onDismissResume() }}>이어서 읽기</button>
+          <button type="button" className="reader-icon" aria-label="이어서 읽기 안내 닫기" onClick={onDismissResume}><X size={16} aria-hidden="true" /></button>
+        </div>
+      )}
+    </div>
+    <ReaderControls open={sheet} onClose={() => setSheet(false)} items={items} current={current.id} done={done} settings={settings} onSettings={onSettings}
+      onGo={(id) => { const at = chapterOf(`#${id}`); if (at >= 0) go(at, { user: true, anchor: id === chapters[at].id ? undefined : id }) }} />
+    <p className="step-live" role="status" aria-live="polite">{achievement ? `${achievement.position}장 완료. 진도 ${achievement.count} / ${achievement.total}${achievement.last ? '. 과정을 마쳤어요.' : ''}` : ''}</p>
+    {achievement && (
+      <div className="step-achieve" aria-hidden="true" onClick={() => skip.current?.()}>
+        <div className="step-achieve-card" data-calm={calm || undefined}>
+          <span className="step-achieve-check"><Check size={30} strokeWidth={3} /></span>
+          <strong>{achievement.position}장 완료 · 진도 {achievement.count} / {achievement.total}</strong>
+          <Segments chapters={chapters} index={index} done={new Set([...done, achievement.chapter.id])} fresh={achievement.chapter.id} />
+          <small>{achievement.last ? '마지막 장이에요' : '다음 장으로 넘어갈게요'} · 건너뛰려면 누르세요</small>
+        </div>
+      </div>
+    )}
+    {chapters.map((chapter, i) => {
+      const isDone = done.has(chapter.id)
+      const last = i === total - 1
+      const questionHost = visited.includes(i) && hasCoursePractice(courseId) ? createPortal(
+        <Suspense fallback={null}><ChapterQuestions courseId={courseId} chapterId={chapter.id} completedIds={practices} onPass={pass} /></Suspense>, chapter.slots.quiz) : null
+      const canMark = progressReady && !saving
+      return <div key={chapter.id} style={{ display: 'contents' }}>
+        {questionHost}
+        {createPortal(
+          <div className="step-finish" data-done={isDone || undefined}>
+            {last && isDone && <Suspense fallback={null}><CourseComplete courseId={courseId} chapters={chapters} done={done} onJump={(at) => go(at, { user: true })} /></Suspense>}
+            <div className="step-actions">
+              {isDone && <p className="step-done-note"><Check size={18} aria-hidden="true" />이 장은 완료했어요<button type="button" className="step-undo" disabled={busy || !canMark} onClick={() => void undo(chapter.id)}><Undo2 size={14} aria-hidden="true" />완료 취소</button></p>}
+              {!isDone && !progressReady && <p className="step-note">{progressFailed ? '계정 진도를 불러오지 못해 완료 표시는 잠시 쉬어요. 읽기는 그대로 할 수 있어요.' : '진도를 불러오는 중이에요.'}</p>}
+              <div className="step-buttons">
+                {i > 0 && <button type="button" className="step-prev" onClick={() => go(i - 1, { user: true })}><ArrowLeft size={16} aria-hidden="true" />이전 장</button>}
+                {isDone || !progressReady
+                  ? !last && <button type="button" className="step-primary" onClick={() => go(i + 1, { user: true })}>다음 장<ArrowRight size={16} aria-hidden="true" /></button>
+                  : <button type="button" className="step-primary" disabled={busy || !canMark} onClick={() => void advance(i, true)}>{last ? '과정 마치기' : '다 읽었어요 · 다음 장'}{!last && <ArrowRight size={16} aria-hidden="true" />}</button>}
+                {!isDone && progressReady && !last && <button type="button" className="step-skip" onClick={() => go(i + 1, { user: true })}>아직이에요, 다음 장만 보기</button>}
+              </div>
+            </div>
+          </div>, chapter.slots.actions)}
+      </div>
+    })}
+  </>
+}

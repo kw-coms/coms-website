@@ -7,8 +7,8 @@ import { labMissions } from './labMissions'
 import { ctfLinkFor } from './ctfLink'
 import { hasCoursePractice } from '../practice/coursePracticeIds'
 
-/** Append owned DOM only: the trusted lesson HTML and its demos stay untouched. */
-export function initExerciseLinks(root: HTMLElement, studyId: string, navigate: (path: string) => void) {
+/** Append owned DOM only: the trusted lesson HTML and its demos stay untouched. A chapter's card goes into its `.step-slot-problems` when the step reader made one, and shows at most `limit` problems. */
+export function initExerciseLinks(root: HTMLElement, studyId: string, navigate: (path: string) => void, limit = 4) {
   const problems = exercisesFor(studyId)
   const owned: HTMLElement[] = []
   const listeners: (() => void)[] = []
@@ -62,14 +62,14 @@ export function initExerciseLinks(root: HTMLElement, studyId: string, navigate: 
     const card = el('aside', 'ex-inline')
     const head = el('div', 'ex-inline-head')
     head.append(el('h3', undefined, '이 장의 실습 문제'))
-    if (matches.length > 4) {
+    if (matches.length > limit) {
       const more = link(`/study/${studyId}/practice?chapter=${encodeURIComponent(section.id)}`, 'ex-inline-more', `이 장 문제 전체 ${matches.length}개 보기`)
       more.textContent = `전체 ${matches.length}개 →`
       head.append(more)
     } else head.append(el('span', 'ex-inline-count', `${matches.length}문제`))
     card.append(head)
     const list = el('ul', 'ex-inline-list')
-    for (const p of selectInlineProblems(matches, progress)) {
+    for (const p of selectInlineProblems(matches, progress, limit)) {
       const status = problemStatus(progress[p.id])
       const number = numberedProblemNumber(p.id)
       const title = number === undefined ? p.title : `${number}번 · ${p.title}`
@@ -85,7 +85,7 @@ export function initExerciseLinks(root: HTMLElement, studyId: string, navigate: 
       list.append(li)
     }
     card.append(list)
-    section.append(card)
+    ;(section.querySelector('.step-slot-problems') ?? section).append(card)
     owned.push(card)
   }
   return () => { disposed = true; listeners.forEach((remove) => remove()); owned.forEach((node) => node.remove()) }

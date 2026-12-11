@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { Buffer } from 'node:buffer'
-import { asMember, mockAdminApis, mockAdminMembers, mockOptionalApis, autoDriveModals, expectMembersGate, trackRequests, signInHint } from './visualSupport.js'
+import { asMember, mockAdminApis, mockAdminMembers, mockOptionalApis, openChapterOf, autoDriveModals, expectMembersGate, trackRequests, signInHint } from './visualSupport.js'
 
 const routeExpectations = [
   ['/', /KW COM's/],
@@ -5467,7 +5467,10 @@ test.describe('lite rendering mode', () => {
 // /study/arduino draws each wiring table as an interactive circuit (separate chunk, loaded when the page has one).
 test.describe('arduino study circuits', () => {
   // The study is for members; the file-wide beforeEach signs nobody in.
-  test.beforeEach(async ({ page }) => { await asMember(page) })
+  // An unmocked progress request leaves an error notice over the stepper, which then blocks chapter clicks.
+  test.beforeEach(async ({ page }) => { await asMember(page); await page.route('**/api/study-progress**', (route) => route.fulfill({ json: [] })) })
+  // One chapter is on screen at a time: a figure in another chapter is hidden until its chapter is opened.
+  const reach = async (page, loc) => { await openChapterOf(page, loc); await loc.scrollIntoViewIfNeeded() }
   const circuit = (page, id) => page.locator(`figure.circuit[data-circuit="${id}"]`)
   // The real site-wide screen-effects setting (perfMode.ts, in the footer): it sets <html data-perf> while the page is open.
   const setPerf = async (page, mode) => {
@@ -5481,7 +5484,7 @@ test.describe('arduino study circuits', () => {
   test('the LED blink simulation toggles the LED like the sketch', async ({ page }) => {
     await page.goto('/study/arduino')
     const fig = circuit(page, 'led-blink')
-    await fig.scrollIntoViewIfNeeded()
+    await reach(page, fig)
     await expect(fig).toHaveClass(/is-live/)
     await fig.getByRole('button', { name: '▶ 시뮬레이션' }).click()
     // delay(500) on, delay(500) off: both states show up within a few seconds
@@ -5496,7 +5499,7 @@ test.describe('arduino study circuits', () => {
   test('the potentiometer figure shows analogRead and the PWM duty', async ({ page }) => {
     await page.goto('/study/arduino')
     const fig = circuit(page, 'pot-led')
-    await fig.scrollIntoViewIfNeeded()
+    await reach(page, fig)
     await expect(fig).toHaveClass(/is-live/)
     await fig.getByRole('button', { name: '▶ 시뮬레이션' }).click()
     await fig.getByRole('slider', { name: /가변저항 값/ }).fill('800')
@@ -5508,7 +5511,7 @@ test.describe('arduino study circuits', () => {
   test('the button figure follows INPUT_PULLUP: pressed reads LOW and lights the LED', async ({ page }) => {
     await page.goto('/study/arduino')
     const fig = circuit(page, 'button-led')
-    await fig.scrollIntoViewIfNeeded()
+    await reach(page, fig)
     await expect(fig).toHaveClass(/is-live/)
     await fig.getByRole('button', { name: '▶ 시뮬레이션' }).click()
     const key = fig.getByRole('button', { name: /택트 스위치/ })
@@ -5524,7 +5527,7 @@ test.describe('arduino study circuits', () => {
   test('the CDS night light turns the LED on below the dark threshold, with hysteresis', async ({ page }) => {
     await page.goto('/study/arduino')
     const fig = circuit(page, 'cds-night')
-    await fig.scrollIntoViewIfNeeded()
+    await reach(page, fig)
     await expect(fig).toHaveClass(/is-live/)
     await fig.getByRole('button', { name: '▶ 시뮬레이션' }).click()
     const light = fig.getByRole('slider', { name: /주변 밝기/ })
@@ -5539,7 +5542,7 @@ test.describe('arduino study circuits', () => {
   test('the joystick figure prints the sketch line and the direction', async ({ page }) => {
     await page.goto('/study/arduino')
     const fig = circuit(page, 'joystick')
-    await fig.scrollIntoViewIfNeeded()
+    await reach(page, fig)
     await expect(fig).toHaveClass(/is-live/)
     await fig.getByRole('button', { name: '▶ 시뮬레이션' }).click()
     await expect(fig.locator('.circuit-status')).toHaveText('X=512 Y=512 vx=0 SW=- -> CENTER')
@@ -5561,7 +5564,7 @@ test.describe('arduino study circuits', () => {
     await page.goto('/study/arduino')
     await expect(page.locator('html')).toHaveAttribute('data-perf', 'lite')
     const fig = circuit(page, 'led-blink')
-    await fig.scrollIntoViewIfNeeded()
+    await reach(page, fig)
     await expect(fig).toHaveClass(/is-live/)
     await expect(fig.locator('svg.circuit-svg')).toHaveCount(1)
     await expect(fig.locator('.circuit-stage')).toHaveClass(/is-flat/)
@@ -5585,9 +5588,9 @@ test.describe('arduino study circuits', () => {
     await expect(page.locator('figure.circuit.is-live')).toHaveCount(14) // bar, controls, status line: all rendered at once
     expect(await page.locator('svg.circuit-svg').count(), 'no scene is drawn at the top of the page').toBe(0)
     const far = circuit(page, 'dc-motor')
-    await expect(far.getByRole('button', { name: '▶ 시뮬레이션' })).toBeAttached()
+    await expect(far.locator('.cb-play')).toBeAttached()
     await expect(far.locator('svg.circuit-svg')).toHaveCount(0)
-    await far.scrollIntoViewIfNeeded()
+    await reach(page, far)
     await expect(far.locator('svg.circuit-svg')).toHaveCount(1)
     expect(await page.locator('svg.circuit-svg').count(), 'only the figures that were reached are built').toBeLessThan(14)
   })
@@ -5595,7 +5598,7 @@ test.describe('arduino study circuits', () => {
   test('the sim clock stops while the figure is off screen and resumes afterwards', async ({ page }) => {
     await page.goto('/study/arduino')
     const fig = circuit(page, 'led-blink')
-    await fig.scrollIntoViewIfNeeded()
+    await reach(page, fig)
     await expect(fig).toHaveClass(/is-live/)
     await fig.getByRole('button', { name: '▶ 시뮬레이션' }).click()
     await expect(fig).toHaveAttribute('data-led', 'on')
@@ -5604,7 +5607,7 @@ test.describe('arduino study circuits', () => {
     const frozen = await fig.getAttribute('data-led')
     await page.waitForTimeout(1300) // more than two blink periods
     expect(await fig.getAttribute('data-led')).toBe(frozen)
-    await fig.scrollIntoViewIfNeeded()
+    await reach(page, fig)
     await expect(fig).not.toHaveAttribute('data-offscreen', '')
     await expect(fig).toHaveAttribute('data-led', frozen === 'on' ? 'off' : 'on')
   })
@@ -5626,6 +5629,7 @@ test.describe('arduino study circuits', () => {
         expect(await page.locator('svg.circuit-svg').count()).toBe(0)
         const heights = () => page.evaluate(() => [...document.querySelectorAll('figure.circuit')].map((f) => f.getBoundingClientRect().height))
         const before = await heights()
+        await openChapterOf(page, page.locator('#next h2')) // the scroll runs through the chapter on screen
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
         await page.waitForTimeout(300)
         const probe = () => page.evaluate(() => ({ top: document.querySelector('#next h2').getBoundingClientRect().top, y: window.scrollY }))
@@ -5638,6 +5642,8 @@ test.describe('arduino study circuits', () => {
           expect(Math.abs(now.top - (start.top + (start.y - now.y))), `probe drift at scroll ${Math.round(now.y)}`).toBeLessThanOrEqual(1)
           y = now.y
         }
+        await page.waitForTimeout(200)
+        for (const f of await page.locator('figure.circuit[data-circuit]').all()) await reach(page, f) // the other chapters, one at a time
         await page.waitForTimeout(200)
         const after = await heights()
         expect(await page.locator('svg.circuit-svg').count(), 'every figure was reached and built').toBe(14)
@@ -5665,14 +5671,14 @@ test.describe('arduino study circuits', () => {
       await page.addStyleTag({ content: noAnchoring })
       // Chromium performs the #fragment scroll only once nothing is pending, i.e. after the held chunk; land on it as it would
       if (how === 'deep link') await page.evaluate(() => document.getElementById(location.hash.slice(1)).scrollIntoView())
-      else await page.locator('nav.toc a[href="#mod-motor"]').click()
+      else await page.evaluate(() => { location.hash = '#mod-motor' }) // nav.toc is hidden now; this is what an in-page lesson link does
       const top = () => page.evaluate(() => document.getElementById('mod-motor').getBoundingClientRect().top)
       await expect.poll(top, { timeout: 8000 }).toBeLessThan(160)
       let last = await top()
       await expect.poll(async () => { const t = await top(); const still = Math.abs(t - last) < 0.5; last = t; return still }, { intervals: [150] }).toBe(true)
       expect(await page.locator('figure.circuit.is-live').count(), 'no circuit code has run yet').toBe(0)
-      const above = await page.evaluate(() => [...document.querySelectorAll('figure.circuit')].filter((f) => f.getBoundingClientRect().bottom < 0).length)
-      expect(above, 'the heading is below several figures').toBeGreaterThan(8)
+      // chapters take turns now, so the heading is no longer below the other figures: it sits in the chapter that is on screen
+      await expect(page.locator('#mod-motor').locator('xpath=ancestor::section[contains(@class,"part")]')).toHaveClass(/is-current/)
       release()
       await expect(page.locator('figure.circuit.is-live')).toHaveCount(14)
       await page.waitForTimeout(400)
@@ -5732,7 +5738,7 @@ test.describe('arduino study circuits', () => {
       const fits = async (fig, what) => expect(await overflow(fig), what).toEqual([])
       for (const fig of await page.locator('figure.circuit[data-circuit]').all()) {
         const id = await fig.getAttribute('data-circuit')
-        await fig.scrollIntoViewIfNeeded()
+        await reach(page, fig)
         await expect(fig.locator('svg.circuit-svg')).toHaveCount(1)
         await fig.locator('.cb-play').click()
         await expect(fig).toHaveAttribute('data-sim', 'on')
@@ -5773,7 +5779,7 @@ test.describe('arduino study circuits', () => {
       }
       await same('scenes built, sims running, views and stepper toggled')
       await perfFlip()
-      for (const fig of await page.locator('figure.circuit[data-circuit]').all()) if ((await fig.getAttribute('data-sim')) === 'on') await fig.locator('.cb-play').click()
+      for (const fig of await page.locator('figure.circuit[data-circuit]').all()) if ((await fig.getAttribute('data-sim')) === 'on') { await reach(page, fig); await fig.locator('.cb-play').click() }
       await same('sims stopped')
       const seen = await page.evaluate(() => window.__figureHeights)
       expect(Object.keys(seen)).toHaveLength(14)
@@ -5811,7 +5817,7 @@ test.describe('arduino study circuits', () => {
     await page.goto('/study/arduino')
     await expect(page.locator('figure.circuit.is-live')).toHaveCount(14)
     await page.addStyleTag({ content: '.study-page .circuit :is(.cb, .circuit-range, .circuit-status-box) { font-size: 22px !important; }' })
-    for (const fig of await page.locator('figure.circuit[data-circuit]').all()) await fig.locator('.cb-steps').click() // the widest bar
+    for (const fig of await page.locator('figure.circuit[data-circuit]').all()) { await reach(page, fig); await fig.locator('.cb-steps').click() } // the widest bar; each chapter is opened in turn
     const clipped = await page.evaluate(() => [...document.querySelectorAll('figure.circuit')].flatMap((f) =>
       [f.querySelector('.circuit-bar'), f.querySelector('.circuit-status')].filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => `${f.dataset.circuit}: ${e.className}`)))
     expect(clipped).toEqual([])
@@ -5830,20 +5836,21 @@ test.describe('arduino study circuits', () => {
     const before = await heights()
     const fig = circuit(page, 'led-blink')
     await expect(fig.locator('.circuit-failed')).toBeHidden()
-    await expect(fig.getByRole('button', { name: '▶ 시뮬레이션' })).toBeDisabled()
+    await expect(fig.locator('.cb-play')).toBeDisabled()
     release()
     await expect(page.locator('figure.circuit[data-failed]')).toHaveCount(14)
+    await openChapterOf(page, fig) // only the chapter on screen shows its notes
     await expect(fig.locator('.circuit-failed')).toBeVisible()
     await expect(fig.locator('.circuit-failed')).toHaveText('그림을 불러오지 못했어요. 새로고침해 보세요.')
     await expect(fig.locator('.circuit-status')).toBeHidden()
-    await expect(fig.getByRole('button', { name: '▶ 시뮬레이션' })).toBeDisabled()
+    await expect(fig.locator('.cb-play')).toBeDisabled()
     ;(await heights()).forEach((h, i) => expect(Math.abs(h - before[i]), `figure ${i} with the failure note`).toBeLessThanOrEqual(1))
   })
 
   test('a table-of-contents jump past many unbuilt scenes still lands on its heading', async ({ page }) => {
     await page.goto('/study/arduino')
     await expect(page.locator('figure.circuit.is-live')).toHaveCount(14)
-    await page.locator('nav.toc a[href="#mod-motor"]').click()
+    await page.evaluate(() => { location.hash = '#mod-motor' }) // nav.toc is hidden now; an in-page hash link is what a lesson link does
     const top = () => page.evaluate(() => Math.round(document.getElementById('mod-motor').getBoundingClientRect().top))
     await expect.poll(top, { timeout: 8000 }).toBeLessThan(160)
     await page.waitForTimeout(700) // figures near the target are built while it settles
@@ -5855,7 +5862,7 @@ test.describe('arduino study circuits', () => {
   test('a resumed sim continues from where it stopped', async ({ page }) => {
     await page.goto('/study/arduino')
     const fig = circuit(page, 'led-blink')
-    await fig.scrollIntoViewIfNeeded()
+    await reach(page, fig)
     await expect(fig).toHaveClass(/is-live/)
     await fig.getByRole('button', { name: '▶ 시뮬레이션' }).click()
     await expect(fig).toHaveAttribute('data-led', 'on')
@@ -5894,7 +5901,7 @@ test.describe('arduino study circuits', () => {
 
   test('leaving the page and coming back leaves no duplicates or leftovers', async ({ page }) => {
     await page.goto('/study/arduino')
-    for (const id of ['led-blink', 'cds-night']) await circuit(page, id).scrollIntoViewIfNeeded()
+    for (const id of ['led-blink', 'cds-night']) await reach(page, circuit(page, id))
     await expect(circuit(page, 'cds-night')).toHaveClass(/is-live/)
     await page.locator('.study-back').getByRole('link', { name: /스터디 자료/ }).click()
     await expect(page.locator('figure.circuit')).toHaveCount(0)
@@ -5904,7 +5911,7 @@ test.describe('arduino study circuits', () => {
     await expect(page.locator('figure.circuit[data-circuit]')).toHaveCount(14)
     await expect(page.locator('figure.circuit.is-live')).toHaveCount(14)
     expect(await page.locator('svg.circuit-svg').count(), 'a fresh page builds no scene until figures are reached').toBe(0)
-    for (const id of ['led-blink', 'cds-night']) await circuit(page, id).scrollIntoViewIfNeeded()
+    for (const id of ['led-blink', 'cds-night']) await reach(page, circuit(page, id))
     await expect(circuit(page, 'cds-night')).toHaveClass(/is-live/)
     for (const id of ['led-blink', 'cds-night']) await expect(circuit(page, id).locator('svg.circuit-svg')).toHaveCount(1)
     await expect(page.locator('figure.circuit-live, svg.circuit-svg')).toHaveCount(await page.locator('svg.circuit-svg').count())
@@ -5924,7 +5931,7 @@ test.describe('arduino study circuits', () => {
   test('a table has one tab stop and arrow keys move between its rows', async ({ page }) => {
     await page.goto('/study/arduino')
     const fig = circuit(page, 'pot-led')
-    await fig.scrollIntoViewIfNeeded()
+    await reach(page, fig)
     await expect(fig).toHaveClass(/is-live/)
     await expect(fig.locator('svg.circuit-svg')).toHaveCount(1)
     const table = fig.locator('xpath=preceding-sibling::div[contains(@class,"table-wrap")][1]')
@@ -5949,9 +5956,10 @@ test.describe('arduino study circuits', () => {
     await expect(fig).toHaveClass(/is-live/)
     await expect(fig.locator('svg.circuit-svg')).toHaveCount(0)
     const row = fig.locator('xpath=preceding-sibling::div[contains(@class,"table-wrap")][1]').locator('tr.circuit-row').first()
+    await openChapterOf(page, row)
     await row.evaluate((r) => r.focus({ preventScroll: true }))
     await expect(row).toHaveClass(/circuit-row-on/)
-    await fig.locator('.circuit-stage').scrollIntoViewIfNeeded()
+    await reach(page, fig.locator('.circuit-stage'))
     await expect(fig.locator('svg.circuit-svg')).toHaveCount(1)
     await expect(row).toBeFocused()
     await expect(fig.locator('.cw.is-hl')).toHaveCount(1) // the battery (+) wire of the first wiring step
@@ -5960,7 +5968,7 @@ test.describe('arduino study circuits', () => {
   test('results reach screen readers through a debounced live region, not the frame loop', async ({ page }) => {
     await page.goto('/study/arduino')
     const fig = circuit(page, 'pot-led')
-    await fig.scrollIntoViewIfNeeded()
+    await reach(page, fig)
     await expect(fig).toHaveClass(/is-live/)
     await expect(fig.locator('.circuit-status')).not.toHaveAttribute('role', 'status')
     const live = fig.locator('.circuit-live')
@@ -5973,13 +5981,13 @@ test.describe('arduino study circuits', () => {
   test('wiring table rows highlight their wire, and the stepper reveals parts in table order', async ({ page }) => {
     await page.goto('/study/arduino')
     const fig = circuit(page, 'led-blink')
-    await fig.scrollIntoViewIfNeeded()
+    await reach(page, fig)
     await expect(fig).toHaveClass(/is-live/)
     for (const f of await page.locator('figure.circuit[data-circuit]').all()) { // scenes are built lazily: reach every figure
-      await f.scrollIntoViewIfNeeded()
+      await reach(page, f)
       await expect(f).toHaveClass(/is-live/)
     }
-    await fig.scrollIntoViewIfNeeded()
+    await reach(page, fig)
     const rows = page.locator('table.ref tr.circuit-row')
     await expect(rows).toHaveCount(3 + 3 + 4 + 4 + 3 + 2 + 8 + 6 + 4 + 5 + 3 + 2 + 5 + 5) // every circuit's table is linked
     const first = fig.locator('xpath=preceding-sibling::div[contains(@class,"table-wrap")][1]').locator('tr.circuit-row').first()

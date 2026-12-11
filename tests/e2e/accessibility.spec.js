@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { asMember, mockAdminApis, mockOptionalApis } from './visualSupport.js'
+import { asMember, mockAdminApis, mockOptionalApis, openChapterOf } from './visualSupport.js'
 
 // Only serious/critical findings fail the suite; axe also reports minor/moderate
 // issues that we surface in the attachment but do not gate on yet.
@@ -412,6 +412,7 @@ for (const theme of ['dark', 'light']) test(`study page (${theme}) with the play
   await expect(page.locator('.pg-stage').first()).toBeAttached()
   // Scoped to the playground blocks: the lesson text around them has findings of its own (link contrast on dark).
   await assertNoSeriousViolations(page, '.pg-stage')
+  await openChapterOf(page, page.locator('#code-5')) // one chapter is on screen at a time
   await page.locator('#code-5').getByRole('button', { name: /직접 해보기/ }).click()
   await expect(page.locator('#code-5 .cm-editor')).toBeVisible()
   await page.locator('#code-5').getByRole('button', { name: /실행/ }).first().click()

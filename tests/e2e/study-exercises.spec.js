@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { asMember, mockOptionalApis } from './visualSupport.js'
+import { asMember, mockOptionalApis, openChapterOf } from './visualSupport.js'
 
 test('fixture build includes sample exercises when requested', async ({ page }) => {
   test.skip(process.env.STUDY_EXERCISE_FIXTURES !== '1', 'requires the opt-in study exercise fixtures')
@@ -169,6 +169,8 @@ test('inline chapter cards cap at four and open a persistent removable chapter f
   expect(violations).toEqual([])
   const loopCard = page.locator('section#loop .ex-inline')
   await expect(loopCard.locator('li')).toHaveCount(4)
+  await openChapterOf(page, loopCard) // one chapter is on screen at a time: the loop chapter's card is hidden until it is opened
+  expect((await new AxeBuilder({ page }).include('.ex-inline').withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([])
   const fullList = loopCard.getByRole('link', { name: `이 장 문제 전체 ${chapterHrefs.length}개 보기`, exact: true })
   await expect(fullList).toHaveAttribute('href', '/study/c/practice?chapter=loop')
   await fullList.click()
