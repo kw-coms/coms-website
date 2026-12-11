@@ -1,31 +1,37 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { SQL_EXERCISES } from './sqlBank'
+import { studyOutline } from '../studyOutline'
+import { SQL_EXERCISES_BY_COURSE, type SqlCourseId } from './sqlBank'
 import { gradeSql, type SqlGrade } from './sqlRunner'
 import { readSqlDraft, saveSqlDraft } from './sqlDraftStorage'
 import './sql-practice.css'
 
-const chapters = [
-  ['start', '1. 표와 행'], ['read', '2. 행 찾기'], ['join', '3. 표 연결'],
-  ['practice', '4. 응용'], ['analysis', '5. 출석 분석'], ['integrity', '6. 데이터 무결성'],
-] as const
+const basicChapters = [
+  { id: 'start', title: '1. 표와 행' }, { id: 'read', title: '2. 행 찾기' }, { id: 'join', title: '3. 표 연결' },
+  { id: 'practice', title: '4. 응용' }, { id: 'analysis', title: '5. 출석 분석' }, { id: 'integrity', title: '6. 데이터 무결성' },
+]
 
-export default function SqlPractice({ draftScope, onPass, completedIds = [] }: { draftScope: string; onPass?: (exerciseId: string) => void | Promise<void>; completedIds?: string[] }) {
-  const [selectedId, setSelectedId] = useState(SQL_EXERCISES[0].id)
-  const selected = SQL_EXERCISES.find((exercise) => exercise.id === selectedId) ?? SQL_EXERCISES[0]
+export default function SqlPractice({ courseId, draftScope, onPass, completedIds = [] }: { courseId: SqlCourseId; draftScope: string; onPass?: (exerciseId: string) => void | Promise<void>; completedIds?: string[] }) {
+  const exercises = SQL_EXERCISES_BY_COURSE[courseId]
+  const intermediate = courseId === 'sql-intermediate'
+  const chapters = (intermediate ? studyOutline[courseId] : basicChapters)
+    .filter(({ id }) => exercises.some((exercise) => exercise.chapter === id))
+  const [selectedId, setSelectedId] = useState(exercises[0].id)
+  const selected = exercises.find((exercise) => exercise.id === selectedId) ?? exercises[0]
   const [query, setQuery] = useState(() => readSqlDraft(draftScope, selected.id, selected.starter))
   const [grade, setGrade] = useState<SqlGrade | null>(null)
   const [saveError, setSaveError] = useState(false)
   const [running, setRunning] = useState(false)
   const [completedThisVisit, setCompletedThisVisit] = useState<string[]>([])
   const completed = new Set([...completedIds, ...completedThisVisit])
+  const completedCount = exercises.filter(({ id }) => completed.has(id)).length
   const controller = useRef<AbortController | null>(null)
 
   useEffect(() => () => controller.current?.abort(), [])
 
   function choose(id: string) {
     controller.current?.abort()
-    const exercise = SQL_EXERCISES.find((item) => item.id === id)
+    const exercise = exercises.find((item) => item.id === id)
     if (!exercise) return
     setSelectedId(id)
     setQuery(readSqlDraft(draftScope, exercise.id, exercise.starter))
@@ -48,7 +54,7 @@ export default function SqlPractice({ draftScope, onPass, completedIds = [] }: {
     setRunning(true)
     setGrade(null)
     try {
-      const result = await gradeSql(selected, query, next.signal)
+      const result = await gradeSql(selected, query, next.signal, courseId)
       if (next.signal.aborted) return
       setGrade(result)
       if (result.kind === 'graded' && result.passed) {
@@ -69,19 +75,29 @@ export default function SqlPractice({ draftScope, onPass, completedIds = [] }: {
   return <section className="sql-practice" aria-labelledby="sql-practice-title">
     <header className="sql-practice-head">
       <div><p>SQL 직접 풀기</p><h2 id="sql-practice-title">연습용 데이터로 쿼리 실행</h2></div>
-      <span aria-live="polite">{completed.size} / {SQL_EXERCISES.length}개 통과</span>
+      <span aria-live="polite">{completedCount} / {exercises.length}개 통과</span>
     </header>
     <p>가상 동아리 활동과 출석 기록만 사용합니다. 코드를 실행하려면 회원 로그인이 필요합니다.</p>
     <details className="sql-fixture"><summary>연습용 표와 데이터 보기</summary>
-      <p><strong>activity</strong> (id, name, held_on, kind) · 웹 세미나, 앱 제작, 보안 기초, 알고리즘 모임</p>
-      <p><strong>attendance</strong> (id, activity_id, participant_code, status) · 가상 코드 A~F와 참여·취소·미확인 기록</p>
-      <p>두 번째 검사에서는 데이터 세미나와 출석 두 건을 더해 결과를 확인합니다.</p>
+      {intermediate ? <>
+        <p><strong>activity</strong> (id, name, held_on, kind, place, capacity)</p>
+        <p><strong>member</strong> (code, grade, track, joined_on, mentor_code, email_opt_in)</p>
+        <p><strong>attendance</strong> (id, activity_id, member_code, status) · present, late, absent</p>
+        <p><strong>signup</strong> (id, activity_id, member_code, guest_name)</p>
+        <p><strong>venue</strong> (place, manager)</p>
+        <p><strong>tag</strong> (id, name) · <strong>activity_tag</strong> (activity_id, tag_id) · <strong>track</strong> (name, leader)</p>
+        <p>기본 데이터는 SQL 중급 강의의 확장 예제를 사용합니다. 두 번째 검사에서는 활동, 회원, 신청, 출석 기록을 바꿔 확인합니다.</p>
+      </> : <>
+        <p><strong>activity</strong> (id, name, held_on, kind) · 웹 세미나, 앱 제작, 보안 기초, 알고리즘 모임</p>
+        <p><strong>attendance</strong> (id, activity_id, participant_code, status) · 가상 코드 A~F와 참여·취소·미확인 기록</p>
+        <p>두 번째 검사에서는 데이터 세미나와 출석 두 건을 더해 결과를 확인합니다.</p>
+      </>}
     </details>
     <div className="sql-practice-layout">
       <nav aria-label="SQL 실습 문제">
-        {chapters.map(([id, label]) => <div key={id} className="sql-chapter">
-          <h3>{label}</h3>
-          {SQL_EXERCISES.filter((exercise) => exercise.chapter === id).map((exercise) =>
+        {chapters.map(({ id, title }) => <div key={id} className="sql-chapter">
+          <h3>{title}</h3>
+          {exercises.filter((exercise) => exercise.chapter === id).map((exercise) =>
             <button key={exercise.id} type="button" aria-current={selected.id === exercise.id ? 'true' : undefined}
               onClick={() => choose(exercise.id)}>{exercise.title}{completed.has(exercise.id) && <span> ✓</span>}</button>)}
         </div>)}

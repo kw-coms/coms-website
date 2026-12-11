@@ -1,14 +1,6 @@
-// Only this fixed Python program is sent as source. Student SQL is passed as JSON stdin.
-export const SQL_RUNNER_CODE = String.raw`import json
-import sqlite3
-import sys
+import { SQL_INTERMEDIATE_FIXTURE, SQL_INTERMEDIATE_VARIANT } from './sqlIntermediateFixture'
 
-request = json.load(sys.stdin)
-if not isinstance(request, dict) or not isinstance(request.get('query'), str) or not isinstance(request.get('reference'), str):
-    raise ValueError('SQL 입력을 확인해 주세요.')
-
-connection = sqlite3.connect(':memory:')
-connection.executescript('''
+const BASIC_SETUP = String.raw`connection.executescript('''
 CREATE TABLE activity (id INTEGER PRIMARY KEY, name TEXT NOT NULL, held_on TEXT NOT NULL, kind TEXT NOT NULL);
 CREATE TABLE attendance (id INTEGER PRIMARY KEY, activity_id INTEGER NOT NULL REFERENCES activity(id), participant_code TEXT NOT NULL, status TEXT);
 INSERT INTO activity VALUES
@@ -25,14 +17,32 @@ if request.get('variant') == 1:
     connection.executescript('''
     INSERT INTO activity VALUES (5, '데이터 세미나', '2026-12-12', '세미나');
     INSERT INTO attendance VALUES (6, 5, 'E', '참여'), (7, 5, 'F', NULL);
-    ''')
+    ''')`
+
+const INTERMEDIATE_SETUP = String.raw`connection.executescript('''${SQL_INTERMEDIATE_FIXTURE}''')
+connection.execute('PRAGMA foreign_keys = ON')
+if request.get('variant') == 1:
+    connection.executescript('''${SQL_INTERMEDIATE_VARIANT}''')`
+
+// Only this fixed Python program is sent as source. Student SQL is passed as JSON stdin.
+function runnerCode(setup: string, extraFunctions = '') {
+  return String.raw`import json
+import sqlite3
+import sys
+
+request = json.load(sys.stdin)
+if not isinstance(request, dict) or not isinstance(request.get('query'), str) or not isinstance(request.get('reference'), str):
+    raise ValueError('SQL 입력을 확인해 주세요.')
+
+connection = sqlite3.connect(':memory:')
+${setup}
 
 connection.execute('PRAGMA query_only = ON')
 allowed = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION}
 recursive = getattr(sqlite3, 'SQLITE_RECURSIVE', None)
 if recursive is not None:
     allowed.add(recursive)
-functions = {'count', 'sum', 'avg', 'min', 'max', 'coalesce', 'ifnull', 'nullif', 'round', 'length', 'lower', 'upper', 'date', 'strftime'}
+functions = {'count', 'sum', 'avg', 'min', 'max', 'coalesce', 'ifnull', 'nullif', 'round', 'length', 'lower', 'upper', 'date', 'strftime'}${extraFunctions}
 
 def authorize(action, first, second, database, source):
     if action not in allowed:
@@ -80,3 +90,10 @@ except (sqlite3.Error, ValueError) as error:
     result = {'passed': False, 'error': str(error)}
 
 print(json.dumps(result, ensure_ascii=False))`
+}
+
+export const SQL_RUNNER_CODE = runnerCode(BASIC_SETUP)
+export const SQL_INTERMEDIATE_RUNNER_CODE = runnerCode(
+  INTERMEDIATE_SETUP,
+  "\nfunctions.update({'row_number', 'lag', 'rank'})",
+)

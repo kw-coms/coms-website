@@ -26,7 +26,7 @@ export function CoursePractice({ studyId, completedIds = [], onPass }: CoursePra
       <div>
         <p>상황에 맞는 답을 골라 이유를 확인하세요.</p>
       </div>
-      <p role="status">{done.size} / {questions.length}문제 완료</p>
+      <p role="status">{questions.filter(({ id }) => done.has(id)).length} / {questions.length}문제 완료</p>
     </div>
     <label className="study-practice-select">장 선택
       <select value={selectedChapter ?? ''} onChange={(event) => setChapterId(event.target.value)}>

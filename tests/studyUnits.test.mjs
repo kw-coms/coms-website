@@ -51,6 +51,18 @@ test('the next item is the first open lecture, then quizzes, then nothing', () =
   assert.equal(nextItem('sql', { chapters: ['start', 'read', 'join', 'practice', 'analysis', 'integrity'], practices: [] }).kind, 'quiz')
 })
 
+test('SQL intermediate progress counts query and choice exercises in lesson order', () => {
+  const course = 'sql-intermediate'
+  const items = quizItems(course)
+  const chapters = [...new Set(items.map(({ chapter }) => chapter))]
+  assert.equal(items.length, 35)
+  assert.deepEqual(chapters, ['subq', 'joins2', 'sets', 'winmore', 'recurse', 'design', 'plan', 'report'])
+  const done = { chapters, practices: ['sql-intermediate-above-avg', 'sql-intermediate-subq-corr-plan'] }
+  assert.equal(doneCounts(course, done).quizzes, 2)
+  assert.match(nextItem(course, done).title, /서브쿼리와 CTE/)
+  assert.equal(unitPercent(course, { chapters, practices: items.map(({ id }) => id) }), 100)
+})
+
 test('path rating is the average of its units weighted by rating counts', () => {
   assert.deepEqual(weightedRating([{ average: 8, count: 3 }, { average: 5, count: 1 }]), { average: 7.3, count: 4 })
   assert.deepEqual(weightedRating([{ average: null, count: 0 }, { average: 9, count: 2 }]), { average: 9, count: 2 })

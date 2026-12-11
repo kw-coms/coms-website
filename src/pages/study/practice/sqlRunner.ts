@@ -1,17 +1,18 @@
 import { runTests } from '../exercises/api'
-import { SQL_RUNNER_CODE } from './sqlRunnerCode'
-import type { SqlExercise } from './sqlBank'
+import { SQL_INTERMEDIATE_RUNNER_CODE, SQL_RUNNER_CODE } from './sqlRunnerCode'
+import type { SqlCourseId, SqlExercise } from './sqlBank'
 
 export type SqlGrade =
   | { kind: 'graded'; passed: boolean; actual: unknown[][]; expected: unknown[][]; dataSet: number; error?: string }
   | { kind: 'unavailable'; message: string }
   | { kind: 'login' }
 
-export async function gradeSql(exercise: SqlExercise, query: string, signal?: AbortSignal): Promise<SqlGrade> {
+export async function gradeSql(exercise: SqlExercise, query: string, signal?: AbortSignal, courseId: SqlCourseId = 'sql'): Promise<SqlGrade> {
   if (!query.trim()) return { kind: 'unavailable', message: 'SQL 쿼리를 입력해 주세요.' }
   if (new TextEncoder().encode(query).length > 2048) return { kind: 'unavailable', message: '쿼리는 2KB 이하로 작성해 주세요.' }
   const tests = [0, 1].map((variant) => JSON.stringify({ query, reference: exercise.solution, variant }))
-  const result = await runTests('python', SQL_RUNNER_CODE, tests, signal)
+  const code = courseId === 'sql-intermediate' ? SQL_INTERMEDIATE_RUNNER_CODE : SQL_RUNNER_CODE
+  const result = await runTests('python', code, tests, signal)
   if (result.kind === 'login') return { kind: 'login' }
   if (result.kind !== 'output') return { kind: 'unavailable', message: result.messageKo }
   const runs = result.output.results

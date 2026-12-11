@@ -1,7 +1,7 @@
 // What a Unit (course) and a Path (roadmap track) contain, and the arithmetic of progress and ratings. No React here, so it is unit-tested.
 import type { CtfCategory, CtfSummary } from '../../services/ctfApi'
 import { courseQuestions } from './practice/bank'
-import { SQL_EXERCISES } from './practice/sqlBank'
+import { isSqlCourse, SQL_EXERCISES_BY_COURSE } from './practice/sqlBank'
 import { problemIndex } from './exercises/problemIndex'
 import { exercisePath } from './exercises/problemNumbers'
 import { findStudy } from './studies'
@@ -16,8 +16,14 @@ export const UNIT_CTF_CATEGORIES: Record<string, CtfCategory[]> = {
 
 export const unitIds = PATH_LIST.flatMap((path) => path.courses)
 export const lectureCount = (id: string) => studyOutline[id]?.length ?? 0
-/** The quiz questions of a course (choice questions; SQL has its own query exercises), each with the chapter it follows. */
-export const quizItems = (id: string): { id: string; chapter: string }[] => id === 'sql' ? SQL_EXERCISES : courseQuestions[id] ?? []
+/** The choice and query exercises of a course, each with the chapter it follows. */
+export const quizItems = (id: string): { id: string; chapter: string }[] => {
+  if (id === 'sql') return SQL_EXERCISES_BY_COURSE.sql
+  const choices = courseQuestions[id] ?? []
+  if (!isSqlCourse(id)) return choices
+  const exercises = [...SQL_EXERCISES_BY_COURSE[id], ...choices]
+  return studyOutline[id].flatMap(({ id: chapter }) => exercises.filter((exercise) => exercise.chapter === chapter))
+}
 export const quizCount = (id: string) => quizItems(id).length
 export const algorithmProblems = (id: string) => [...new Map(problemIndex.filter((p) => p.study === id).map((p) => [p.id, p])).values()]
 export const ctfFor = (id: string, all: CtfSummary[] | null | undefined) => (all ?? []).filter((c) => UNIT_CTF_CATEGORIES[id]?.includes(c.category))
