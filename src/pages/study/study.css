@@ -48,11 +48,18 @@
 .study-page pre,
 .study-page textarea { font-family: var(--study-mono); }
 .study-page :not(pre) > code {
-  background: color-mix(in srgb, var(--accent) 11%, var(--surface-2));
-  padding: 0.08em 0.4em;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  padding: 1px 6px;
   border-radius: var(--r-sm);
   font-size: 0.88em;
   overflow-wrap: anywhere;
+}
+/* Lessons only: the judge, CTF and practice pages share .study-page and keep the bordered look. */
+.study-page .study-main :not(pre) > code {
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface-2));
+  border: 0;
+  padding: 0.08em 0.4em;
   /* a pill that wraps keeps its own padding on both lines instead of being cut open */
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
@@ -1072,7 +1079,7 @@
 .study-page .study-main { line-height: 1.8; }
 .study-page .study-main :is(p, ul, ol, dl, h3, h4, blockquote) { max-width: var(--measure); }
 /* Bordered boxes line up with code and tables; the text inside keeps the measure (p, ul, ol above; bare text through the right padding). */
-.study-page .study-main :is(.note, .tip, .warn, details) { padding-right: var(--box-pr); }
+.study-page .study-main :is(.note, .tip, .warn) { padding-right: var(--box-pr); }
 .study-page .study-main :is(.hero, .hero > p):not(.page-crumb) { max-width: none; }
 .study-page .study-main > section.part { color: var(--ink); }
 .study-page .study-main p { margin: 0.9em 0; }
@@ -1090,7 +1097,7 @@
 
 /* Hero: one quiet title block with the course facts, not a template of outlined chips. */
 .study-page.study-page .study-main .hero { padding: 40px 0 26px; }
-.study-page.study-page .study-main .hero h1.page-title.page-title { font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem); font-weight: 800; line-height: 1.2; letter-spacing: -0.03em; margin-bottom: 14px; }
+.study-page.study-page .study-main .hero h1.page-title.page-title { font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.03em; margin-bottom: 14px; }
 .study-page .study-main .hero > p:not(.page-crumb) { max-width: min(100%, 56em); font-size: 1.05em; color: var(--ink); }
 .study-page .study-main .hero .chips { gap: 4px 18px; margin-top: 4px; }
 .study-page .study-main .hero .chip { display: inline-flex; align-items: center; gap: 7px; border: 0; padding: 4px 0; font-size: 13px; font-weight: 700; }
