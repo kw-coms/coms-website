@@ -89,6 +89,23 @@
 관찰: 코드 디렉터리 모드는 0775이고 소유 그룹은 labwriters입니다.
 추가 확인: 작업 계정이 해당 그룹 구성원인지 확인합니다.
 기록 제외: 파일 본문, 키·비밀번호·토큰 값, 불필요한 계정 정보</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 190" width="520" role="img" aria-label="증거 기록 E-01의 세 층. 기대 정책은 보고서 작업자가 결과 디렉터리만 변경할 수 있다는 것, 관찰은 코드 디렉터리 모드 0775에 소유 그룹 labwriters, 추가 확인은 작업 계정이 해당 그룹 구성원인지 확인하는 것이다">
+      <defs><marker id="system-hacking-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="8" y="10" width="504" height="42" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="20" y="36">기대 정책</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="120" y="36">보고서 작업자는 결과 디렉터리만 변경할 수 있습니다.</text></g>
+      <path d="M260 52 L260 62" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#system-hacking-1)"/>
+      <rect x="8" y="62" width="504" height="42" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="20" y="88">관찰</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="120" y="88">코드 디렉터리 모드 0775, 소유 그룹 labwriters</text></g>
+      <path d="M260 104 L260 114" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#system-hacking-1)"/>
+      <rect x="8" y="114" width="504" height="42" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="20" y="140">추가 확인</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="120" y="140">작업 계정이 해당 그룹 구성원인지 확인합니다.</text></g>
+    </svg>
+    <figcaption>의도한 규칙, 관찰한 설정, 확인한 결과를 나눠 씁니다.</figcaption>
+  </figure>
     <div class="note"><b>예상 밖의 노출을 발견했다면</b>대상 점검을 멈추고 식별자와 시각을 공식 담당자에게 전달합니다. 추가 파일의 열람과 자료 재전송은 담당자의 대응 절차에 맡깁니다.</div>
 
     <div class="quiz">
@@ -117,6 +134,36 @@ drwxr-x--- 5 root labreaders 4096 Nov 20 18:00 /srv/coms-lab
 drwxr-x--- 2 svc-report labreaders 4096 Nov 20 18:09 /srv/coms-lab/reports
 -rw-r----- 1 svc-report labreaders 82 Nov 20 18:10 /srv/coms-lab/reports/summary.txt</pre>
     <p><code>-rw-r-----</code>에서 첫 글자는 객체 유형으로 <code>-</code>는 일반 파일, <code>d</code>는 디렉터리, <code>l</code>은 심볼릭 링크를 뜻합니다. 이어지는 아홉 글자는 소유자·그룹·기타 순서의 세 묶음입니다. <code>rw-</code>는 읽기와 쓰기(4+2), <code>r--</code>는 읽기(4), <code>---</code>는 권한 없음(0)으로 이 파일은 <code>0640</code>입니다. 확장 ACL이 없는 이 예에서 소유자는 소유자 칸, 그룹이 일치하는 프로세스는 그룹 칸으로 판단합니다. 소유자 칸에서 거부됐다고 기타 칸을 다시 적용하지 않습니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 232" width="520" role="img" aria-label="권한 문자열 -rw-r----- 읽는 법. 첫 글자 -는 일반 파일, 소유자 rw-는 4+2로 6, 그룹 r--는 4, 기타 ---는 0이라서 숫자 모드는 640이다">
+      
+      <g fill="var(--accent-text)" stroke="none" font-size="22" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="62.0" y="34">-</text></g>
+      <g fill="currentColor" stroke="none" font-size="22" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="106.0" y="34">r</text></g>
+      <g fill="currentColor" stroke="none" font-size="22" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="150.0" y="34">w</text></g>
+      <g fill="currentColor" stroke="none" font-size="22" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="194.0" y="34">-</text></g>
+      <g fill="currentColor" stroke="none" font-size="22" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="238.0" y="34">r</text></g>
+      <g fill="currentColor" stroke="none" font-size="22" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="282.0" y="34">-</text></g>
+      <g fill="currentColor" stroke="none" font-size="22" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="326.0" y="34">-</text></g>
+      <g fill="currentColor" stroke="none" font-size="22" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="370.0" y="34">-</text></g>
+      <g fill="currentColor" stroke="none" font-size="22" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="414.0" y="34">-</text></g>
+      <g fill="currentColor" stroke="none" font-size="22" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="458.0" y="34">-</text></g>
+      <path d="M42 50 V56 H82 V50" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="62.0" y="78">유형</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="62.0" y="98">- 일반 파일</text></g>
+      <path d="M86 50 V56 H214 V50" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="150.0" y="78">소유자</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="150.0" y="98">rw- = 4+2 = 6</text></g>
+      <path d="M218 50 V56 H346 V50" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="282.0" y="78">그룹</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="282.0" y="98">r-- = 4</text></g>
+      <path d="M350 50 V56 H478 V50" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="414.0" y="78">기타</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="414.0" y="98">--- = 0</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.7"><text x="260" y="150">숫자 모드</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="30" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="260" y="190">6 4 0</text></g>
+    </svg>
+    <figcaption>예시: svc-report 소유, labreaders 그룹의 summary.txt</figcaption>
+  </figure>
     <div class="table-wrap"><table class="ref">
       <tr><th>비트</th><th>일반 파일에 적용</th><th>디렉터리에 적용</th></tr>
       <tr><td><code>r</code> (4)</td><td>내용을 읽습니다.</td><td>디렉터리 항목의 이름 목록을 읽습니다.</td></tr>
@@ -160,6 +207,28 @@ group::r--
 mask::r--
 other::---</pre>
     <p><code>learner</code> 항목의 <code>rw-</code>에서 마스크 <code>r--</code>로 제한되는 부분을 빼면 유효 권한은 읽기입니다. 마스크는 이름이 지정된 사용자와 그룹, 소유 그룹 항목에 영향을 주며 소유자와 기타 항목에는 적용하지 않습니다. 디렉터리의 기본 ACL(<code>default:</code>)은 그 디렉터리에 새로 생기는 항목에 영향을 주고, 디렉터리 자체의 접근 ACL은 탐색과 목록 읽기를 제어합니다. 접근 결과는 경로 조상과 보안 모듈의 정책도 영향을 줍니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 520 288" width="520" role="img" aria-label="getfacl 출력 예시. user:learner 항목은 rw-이지만 마스크가 r--라서 유효 권한은 r--, 즉 읽기만 가능하다">
+      
+      <rect x="8" y="8" width="504" height="208" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M8 32 L512 32" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+      <circle cx="22" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <circle cx="36" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <circle cx="50" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.6"><text x="260.0" y="25">getfacl -p shared.txt</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="54"># file: /srv/coms-lab/reports/shared.txt</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="75"># owner: svc-report</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="96"># group: labreaders</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="117">user::rw-</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="138">user:learner:rw-                  #effective:r--</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="159">group::r--</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="180">mask::r--</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="201">other::---</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="8" y="246">user:learner  rw-   ∩   mask  r--   →   유효 r-- (읽기만)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="8" y="270">마스크는 소유자와 기타 항목에는 적용되지 않습니다.</text></g>
+    </svg>
+    <figcaption>예시 출력 (그림). 마스크가 이름이 지정된 사용자·그룹의 권한을 제한합니다.</figcaption>
+  </figure>
     <div class="tip"><b>읽기 순서</b><code>id</code>로 누가 요청하는지 확인하고, <code>ls -ld</code>와 <code>namei -l</code>로 조상 경로를 확인합니다. 각 경로에 확장 ACL이 있으면 <code>getfacl</code>을 봅니다. 서비스 실행 파일에는 <code>getcap</code>으로 파일 권능을 추가 확인합니다.</div>
 
     <div class="quiz">
@@ -196,6 +265,30 @@ namei -l -- /srv/coms-lab/bin/report-check</pre>
 drwxrwxr-x 2 root labwriters 4096 Nov 20 18:05 /srv/coms-lab/shared-bin
 -rwxrwxr-x 1 root labwriters  184 Nov 20 18:06 /srv/coms-lab/bin/report-format
 uid=1102(learner) gid=1102(learner) groups=1102(learner),1201(labreaders),1202(labwriters)</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 262" width="520" role="img" aria-label="root 작업의 PATH 검색 순서. 작업 PATH는 /srv/coms-lab/shared-bin, /srv/coms-lab/bin, /usr/bin 순이다. shared-bin 디렉터리(drwxrwxr-x root labwriters)와 그 아래 bin의 report-format 파일(-rwxrwxr-x root labwriters)에 그룹 쓰기 비트가 있고 learner는 labwriters 구성원이라서, 먼저 검사하는 위치를 신뢰하지 않는 계정이 바꿀 수 있다">
+      <defs><marker id="system-hacking-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="8" y="22">작업 주체 root · 호출 도구 report-format</text></g>
+      <rect x="8" y="40" width="504" height="52" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <circle cx="30" cy="66" r="13" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="30" y="71">1</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="54" y="63">/srv/coms-lab/shared-bin</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.9"><text x="54" y="82">drwxrwxr-x root labwriters</text></g>
+      <path d="M260 92 L260 106" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#system-hacking-2)"/>
+      <rect x="8" y="106" width="504" height="52" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <circle cx="30" cy="132" r="13" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="30" y="137">2</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="54" y="129">/srv/coms-lab/bin</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.9"><text x="54" y="148">report-format  -rwxrwxr-x 184 root labwriters</text></g>
+      <path d="M260 158 L260 172" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#system-hacking-2)"/>
+      <rect x="8" y="172" width="504" height="52" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <circle cx="30" cy="198" r="13" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="30" y="203">3</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="54" y="195">/usr/bin</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="end"><text x="500" y="252">learner ∈ labwriters</text></g>
+    </svg>
+    <figcaption>작업 선언에서 읽은 PATH이며, 터미널의 PATH와 다를 수 있습니다.</figcaption>
+  </figure>
     <p>대화형 터미널에 보이는 <code>PATH</code>와 이 작업의 환경은 다를 수 있습니다. 작업 선언에서 환경을 읽고 각 디렉터리를 <code>namei -l</code>과 <code>getfacl</code>로 확인합니다. 복구 순서는 필요 없는 관리자 실행을 줄이고, 신뢰된 절대 경로를 지정하고, 실행 계정과 운영자가 아닌 주체에게 코드 경로 쓰기를 허용하지 않도록 배포 권한을 조정하는 것입니다. 실행 주체가 써야 하는 결과 디렉터리를 별도로 둡니다.</p>
     <div class="warn"><b>근거를 얻기 위해 파일을 바꿀 필요는 없습니다</b>경로, 권한, 그룹, 소비자 설정을 연결해 보고합니다. 위험 후보를 실행하거나 작업 디렉터리에 실험용 실행 파일을 넣는 절차는 감사 증거에 필요하지 않습니다.</div>
 
@@ -238,6 +331,23 @@ drwxr-xr-x 3 root       root       4096 Nov 20 17:59 /srv/coms-lab/config
 분류: 실습 서비스 전용 자격 증명
 실제 접근 관찰: 수집하지 않음
 영향 판단: 조상 탐색이 가능한 다른 로컬 계정에 읽기 비트가 열려 있습니다.</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 212" width="520" role="img" aria-label="읽을 수 있는 비밀 파일의 경로. /srv/coms-lab/config 디렉터리는 drwxr-xr-x라서 조상 탐색이 가능하고, 그 안의 report.credentials는 -rw-r--r-- svc-report 소유라서 기타 읽기 비트가 열려 있어, 허용 범위 밖의 다른 로컬 계정이 읽을 수 있다. 실제 접근 관찰은 수집하지 않았다">
+      <defs><marker id="system-hacking-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="8" y="10" width="504" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="20" y="32">/srv/coms-lab/config</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.9"><text x="20" y="50">drwxr-xr-x root root · 조상 탐색 가능</text></g>
+      <path d="M260 60 L260 76" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#system-hacking-3)"/>
+      <rect x="8" y="76" width="504" height="50" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="20" y="98">/srv/coms-lab/config/report.credentials</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="116">-rw-r--r-- svc-report svc-report · 기타 읽기 비트</text></g>
+      <path d="M260 126 L260 142" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#system-hacking-3)"/>
+      <rect x="8" y="142" width="504" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="260" y="164">영향 판단: 허용 범위 밖의 로컬 계정이 읽을 수 있음</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="260" y="182">실제 접근 관찰: 수집하지 않음</text></g>
+    </svg>
+    <figcaption>파일 본문은 증거로 열지 않고 권한과 소유자만 보고합니다.</figcaption>
+  </figure>
     <p>전용 서비스 소유와 읽기 제한을 적용합니다. 배포자와 소비자가 다르면 승인된 읽기 그룹 또는 좁은 ACL을 사용합니다. 생성과 배포에서 공개 모드가 다시 생기지 않게 검증합니다. 노출 가능성이 있으면 담당자와 사용 이력을 검토하고 자격 증명 교체·폐기와 백업·로그·진단 사본 확인을 계획합니다.</p>
     <div class="note"><b>의심과 확정 사이</b>이 권한 설정으로 읽기가 가능하다는 판단과 누군가 이미 읽었다는 판단에는 서로 다른 증거가 필요합니다. 후자는 승인된 감사 로그나 자격 증명 사용 이력 등으로 확인하고, 증거가 없으면 미확인으로 적습니다.</div>
 
@@ -273,6 +383,27 @@ Group=svc-report
 MainPID=0
 ActiveState=inactive
 UnitFileState=static</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 246" width="520" role="img" aria-label="systemd 유닛을 보는 세 층. 디스크의 정의는 systemctl cat으로 FragmentPath와 드롭인 10-identity.conf를 보고, 매니저가 아는 속성은 systemctl show로 NeedDaemonReload=no, User=svc-report, UnitFileState=static을 보고, 현재 실행 상태는 ActiveState=inactive, MainPID=0이다">
+      
+      <rect x="8" y="8" width="504" height="68" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="20" y="30">디스크의 정의</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="500" y="30">systemctl cat</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.95"><text x="20" y="50">FragmentPath=/etc/systemd/system/coms-report.service</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.95"><text x="20" y="68">DropInPaths=…/coms-report.service.d/10-identity.conf</text></g>
+      <rect x="8" y="86" width="504" height="68" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="20" y="108">매니저가 아는 속성</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="500" y="108">systemctl show</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.95"><text x="20" y="128">NeedDaemonReload=no</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.95"><text x="20" y="146">User=svc-report  Group=svc-report  UnitFileState=static</text></g>
+      <rect x="8" y="164" width="504" height="68" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="20" y="186">현재 실행 상태</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="500" y="186">systemctl show</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.95"><text x="20" y="206">ActiveState=inactive</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.95"><text x="20" y="224">MainPID=0</text></g>
+    </svg>
+    <figcaption>합성 systemctl show 발췌. 세 층이 다를 수 있으므로 따로 확인합니다.</figcaption>
+  </figure>
     <p><code>systemctl cat</code>은 디스크의 원본과 드롭인 파일을 보여 줍니다. <code>show</code>는 매니저가 알고 있는 속성과 현재 상태를 보여 줍니다. 변경 후 매니저가 설정을 다시 읽지 않았거나 실행 중인 프로세스가 이전 상태를 유지할 수 있습니다. <code>NeedDaemonReload</code>를 확인하고 마지막 기동 시각과 프로세스 정보를 함께 봅니다. <code>static</code>은 보통 자체 설치 설정으로 활성화할 수 없다는 뜻이고, 타이머나 종속 유닛으로 시작될 수 있습니다.</p>
     <p><code>ExecStart</code> 실행 파일과 <code>WorkingDirectory</code>의 소유권을 분리해 확인하고, <code>EnvironmentFile</code>은 경로와 권한만 기록합니다. 시스템 서비스에서 <code>User=</code>가 비어 있으면 대체 실행 방식이나 예외가 있는지 확인하며 기본 실행 계정이 root일 수 있음을 점검합니다. 사용자 단위 서비스는 <code>systemctl --user</code>로 별도 조회합니다. <code>systemd-analyze security</code>는 격리 옵션을 검토할 단서입니다. 파일 접근 정책, 네트워크 접근 제어, 애플리케이션의 권한 판단까지 증명해 주지는 않습니다.</p>
     <div class="warn"><b>조회 화면에도 비밀이 있을 수 있습니다</b>유닛과 명령행에 자격 증명을 넣은 시스템은 조회 결과에 값이 보일 수 있습니다. 승인된 콘솔에서 필요한 속성만 확인하고, 원문을 복사하거나 공유할 때에는 식별자와 자격 증명을 먼저 가립니다.</div>
@@ -295,6 +426,22 @@ journalctl -u coms-report.timer -u coms-report.service --since today</pre>
 &#79;nCalendar=*-*-* 19:15:00
 Persistent=true
 Unit=coms-report.service</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 236" width="520" role="img" aria-label="시스템 cron 한 줄의 칸. 15 19 * * * svc-report /srv/coms-lab/bin/daily-summary는 분 15, 시 19, 일 월 요일 모두 *, 실행 계정 svc-report, 명령으로 이루어지고, 같은 매일 19시 15분을 systemd 타이머에서는 OnCalendar=*-*-* 19:15:00으로 쓴다">
+      
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="14" y="30">15 19 * * * svc-report /srv/coms-lab/bin/daily-summary</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.95"><text x="14" y="66">15 = 분  ·  19 = 시  ·  * = 일  ·  * = 월  ·  * = 요일</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start"><text x="14" y="92">svc-report = 실행 계정</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.95"><text x="14" y="116">/srv/coms-lab/bin/daily-summary = 명령</text></g>
+      <path d="M8 130 L512 130" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="8" y="152">systemd 타이머의 같은 일정</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="14" y="178">OnCalendar=*-*-* 19:15:00</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start"><text x="250" y="178">→ 매일 19시 15분</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="14" y="202">Persistent=true</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.9"><text x="250" y="202">→ 놓친 일정은 다음 활성화 때 실행될 수 있음</text></g>
+    </svg>
+    <figcaption>시스템 cron은 시간 필드 뒤에 실행 계정이 한 칸 더 있습니다.</figcaption>
+  </figure>
     <p>두 예시는 매일 19시 15분을 의도합니다. 타이머의 달력 시각은 명시한 시간대 또는 시스템 설정을 따르며, <code>Persistent=true</code>인 달력 타이머는 비활성 기간에 놓친 일정이 있을 때 다음 활성화 시 작업이 실행될 수 있습니다. 표시된 다음 시각, 게스트 시간대, 마지막 트리거와 서비스 성공 여부를 각각 확인합니다. 타이머가 트리거됐어도 실행 모듈의 접근 거부로 결과까지 생성되지 않을 수 있습니다.</p>
     <div class="table-wrap"><table class="ref">
       <tr><th>항목</th><th>확인 지점</th><th>하드닝 방향</th></tr>
@@ -313,6 +460,28 @@ systemctl status coms-report-listener.service --no-pager</pre>
 Netid State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process
 tcp   LISTEN 0      128          0.0.0.0:8081      0.0.0.0:*   users:(("report-listener",pid=824,fd=3))
 tcp   LISTEN 0      128       192.0.2.24:9443      0.0.0.0:*   users:(("report-status",pid=903,fd=4))</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 226" width="520" role="img" aria-label="리스닝 소켓의 바인드 범위. 8081 포트는 0.0.0.0에 바인드되어 모든 로컬 주소에서 접속을 받는 report-listener(pid 824)이고, 9443 포트는 192.0.2.24에 바인드되어 그 주소로만 받는 report-status(pid 903)이다">
+      <defs><marker id="system-hacking-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="8" y="10" width="250" height="84" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="133" y="38">0.0.0.0:8081</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="133" y="60">report-listener · pid 824</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.7"><text x="133" y="80">tcp LISTEN</text></g>
+      <path d="M258 52 L300 52" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#system-hacking-4)"/>
+      <rect x="300" y="10" width="212" height="84" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="406" y="46">모든 로컬 주소로 들어온 접속</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="406" y="68">접속 허용</text></g>
+      <rect x="8" y="110" width="250" height="84" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="133" y="138">192.0.2.24:9443</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="133" y="160">report-status · pid 903</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.7"><text x="133" y="180">tcp LISTEN</text></g>
+      <path d="M258 152 L300 152" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#system-hacking-4)"/>
+      <rect x="300" y="110" width="212" height="84" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="406" y="146">지정한 주소로만</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.85"><text x="406" y="168">(192.0.2.24)</text></g>
+    </svg>
+    <figcaption>합성 IPv4 출력 기준. 프로세스 열이 비면 조회 권한을 확인합니다.</figcaption>
+  </figure>
     <p>합성 IPv4 출력에서 8081은 모든 로컬 주소에, 9443은 지정 주소인 <code>192.0.2.24</code>에 바인드되어 있습니다. IPv6 소켓은 IPv4도 처리하는지 설정을 확인합니다. 프로세스 열이 비어 있으면 조회 권한과 관리자 PID 자료를 대조합니다. 소켓 활성화 방식에서는 서비스가 유휴 상태여도 매니저가 소켓을 열어 둘 수 있습니다.</p>
 
     <h3 id="sh_services-hardening"><span class="num">4-4</span>서비스 격리와 재검증</h3>
@@ -360,6 +529,25 @@ audit-win\labops S-1-5-21-111000-222000-333000-1102
 Group Name                        SID          Attributes
 BUILTIN\Administrators            S-1-5-32-544 Group used for deny only
 Mandatory Label\Medium Mandatory Level S-1-16-8192</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 230" width="520" role="img" aria-label="whoami /all 출력의 해석. 사용자는 audit-win\labops, BUILTIN\Administrators 그룹은 Group used for deny only라서 거부 검사에만 쓰이고 허용 항목으로 접근을 얻는 데는 쓰이지 않으며, 무결성 수준은 Medium Mandatory Level이다">
+      <defs><marker id="system-hacking-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="8" y="8" width="504" height="118" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M8 32 L512 32" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+      <circle cx="22" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <circle cx="36" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <circle cx="50" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.6"><text x="260.0" y="25">whoami /all (발췌)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="54">audit-win\labops  S-1-5-21-…-1102</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="78">BUILTIN\Administrators  Group used for deny only</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="20" y="102">Mandatory Label\Medium Mandatory Level  S-1-16-8192</text></g>
+      <path d="M260 130 L260 148" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#system-hacking-5)"/>
+      <rect x="8" y="150" width="504" height="64" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="260" y="174">관리자 SID는 거부 검사에만 쓰이고 허용 접근에는 쓰이지 않음</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="260" y="198">필터링된 토큰의 Medium 수준으로 실행 중인 세션</text></g>
+    </svg>
+    <figcaption>예시 출력 (그림). 그룹 목록만으로 현재 터미널의 권한을 판정하지 않습니다.</figcaption>
+  </figure>
     <p>UAC가 활성인 일반적인 관리자 승인 모드에서는 관리자의 데스크톱 앱이 필터링된 토큰으로 시작할 수 있습니다. 관리자 승격은 보통 동의를 받고 전체 관리자 토큰으로 프로세스를 실행합니다. 표준 사용자의 승격에는 정책에 따라 관리자 자격 증명이 필요하거나 거부됩니다. 위의 <code>deny only</code>로 표시된 관리자 SID는 거부 검사에는 사용될 수 있어도 그 SID의 허용 항목으로 접근을 얻는 데는 쓰이지 않습니다. 그러므로 관리자 그룹 목록만으로 현재 터미널의 권한을 판정하지 않습니다.</p>
     <div class="tip"><b>장비마다 표시 이름이 다를 수 있습니다</b>기본 제공 로컬 Administrators 그룹을 확인할 때는 시스템 언어마다 달라질 수 있는 이름보다 SID <code>S-1-5-32-544</code>를 사용합니다. <code>Get-LocalUser</code>는 로컬 계정 조회이며 도메인 전체의 사용자 목록을 보여 주지 않습니다.</div>
 
@@ -393,6 +581,29 @@ SERVICE_START_NAME : LocalSystem
 
 # 검토한 수정안, 실행 파일 부분만 큰따옴표로 감쌉니다.
 BINARY_PATH_NAME   : "C:\Lab Apps\Report Tools\report.exe" --service</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 282" width="520" role="img" aria-label="인용되지 않은 서비스 경로의 후보. BINARY_PATH_NAME이 C:\Lab Apps\Report Tools\report.exe --service이면 앞쪽부터 C:\Lab.exe, C:\Lab Apps\Report.exe, C:\Lab Apps\Report Tools\report.exe 순으로 후보가 되어 C:\와 C:\Lab Apps의 쓰기 권한까지 점검해야 한다. 수정안은 실행 파일 부분을 큰따옴표로 감싸는 것이다">
+      
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="8" y="22">BINARY_PATH_NAME (인용 없음)</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="8" y="46">C:\Lab Apps\Report Tools\report.exe --service</text></g>
+      <circle cx="20" cy="80" r="12" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="20" y="85">1</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="42" y="85">C:\Lab.exe</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="42" y="102">점검: C:\ 쓰기 권한</text></g>
+      <circle cx="20" cy="120" r="12" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="20" y="125">2</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="42" y="125">C:\Lab Apps\Report.exe</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="42" y="142">점검: C:\Lab Apps 쓰기 권한</text></g>
+      <circle cx="20" cy="160" r="12" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="20" y="165">3</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="42" y="165">C:\Lab Apps\Report Tools\report.exe</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.85"><text x="42" y="182">본래 파일</text></g>
+      <path d="M8 196 L512 196" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" opacity="0.8"><text x="8" y="218">검토한 수정안</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="8" y="244">"C:\Lab Apps\Report Tools\report.exe" --service</text></g>
+    </svg>
+    <figcaption>예시 (그림). 실행 계정은 LocalSystem이라 필요한 권한인지 먼저 확인합니다.</figcaption>
+  </figure>
     <p>공백이 포함된 실행 파일 경로를 큰따옴표로 구분하지 않으면 윈도가 실행 파일과 인수의 경계를 다르게 해석할 수 있습니다. 위 합성 경로는 앞쪽부터 <code>C:\Lab.exe</code>, <code>C:\Lab Apps\Report.exe</code>, <code>C:\Lab Apps\Report Tools\report.exe</code> 순으로 후보가 되므로, 점검할 디렉터리는 <code>C:\</code>와 <code>C:\Lab Apps</code>의 쓰기 권한까지 포함합니다. 이런 경우 서비스가 다른 파일을 시작할 가능성이 생깁니다. 높은 권한의 서비스 계정, 해당 경로와 관련 디렉터리에 대한 낮은 권한 주체의 쓰기 여부, 기동 방식 등을 함께 조사해 영향을 평가합니다. 합성 사례의 <code>LocalSystem</code>은 강한 로컬 권한을 가지므로 업무에 필요한지 우선 확인합니다.</p>
     <p><code>sc.exe sdshow</code> 결과는 일반적으로 SDDL(보안 설명자 정의 언어) 형식입니다. 서비스 개체에 대해 열거·시작·중지·설정 변경을 각각 어떤 SID에게 위임했는지 권한 매핑에 따라 검토합니다. 파일 ACL은 <code>icacls</code>로 별도 조사합니다. 수정안은 실행 파일 경계를 명시하고 일반 계정의 실행 경로 변경 권한을 제한하며, 가능하면 전용 실행 계정으로 낮추는 것입니다. 변경 검증에는 설정 재조회와 승인된 기동 점검을 포함합니다.</p>
 
@@ -447,6 +658,25 @@ rpm -q kernel-core</pre>
 설치된 부팅용 이미지: 6.6.0-11-lab, 6.6.0-12-lab
 합성 공지 LAB-PATCH-017: 해당 이미지에서는 6.6.0-12-lab부터 수정됨
 판정: 수정 이미지 설치됨 / 실행 중 커널 전환 미확인</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 232" width="520" role="img" aria-label="설치된 커널과 실행 중인 커널. 설치된 부팅용 이미지는 6.6.0-11-lab과 6.6.0-12-lab이고, 공지 LAB-PATCH-017은 6.6.0-12-lab부터 수정됐다고 한다. 실행 중 커널은 6.6.0-11-lab이라서 수정 이미지는 설치됐지만 실행 중 커널 전환은 미확인이다">
+      <defs><marker id="system-hacking-6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="8" y="40" width="200" height="64" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="108" y="66">6.6.0-11-lab</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="108" y="88">설치됨 · 실행 중</text></g>
+      <rect x="250" y="40" width="200" height="64" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="350" y="66">6.6.0-12-lab</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="350" y="88">설치됨 · 수정 포함</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8"><text x="108" y="28">uname -r</text></g>
+      <path d="M108 31 L108 40" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#system-hacking-6)"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle"><text x="350" y="28">LAB-PATCH-017: 여기부터 수정</text></g>
+      <path d="M208 72 L250 72" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.5"/>
+      <rect x="8" y="130" width="504" height="80" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="15" text-anchor="middle" font-weight="700"><text x="260" y="160">판정: 수정 이미지 설치됨</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.95"><text x="260" y="186">실행 중 커널 전환 미확인 → 재부팅 뒤 실행 버전을 다시 확인</text></g>
+    </svg>
+    <figcaption>버전은 설명을 위해 지어낸 값입니다.</figcaption>
+  </figure>
     <p>배포판은 상위 프로젝트의 수정 사항을 기존 버전에 반영하는 백포트를 합니다. 커널의 큰 버전 번호만 비교해 취약 여부를 확정하면 안 됩니다. 배포판 보안 공지가 지목한 정확한 패키지 리비전과 현재 실행 중인 이미지의 출처를 대조합니다. 라이브 패치가 적용된 곳은 실행 릴리스만으로 특정 수정 사항의 적용을 판정할 수 없으므로 해당 도구의 상태와 공급자의 범위를 함께 확인합니다.</p>
 <pre class="code" data-run="false"># 윈도 게스트의 운영체제 식별과 조회 범위 확인
 Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber, LastBootUpTime
@@ -489,6 +719,28 @@ journalctl --list-boots</pre>
 09:19:00Z audit-linux.example.com 인증 성공 user=learner src=192.0.2.17 session=lab-41
 09:19:05Z audit-linux.example.com sudo 정책 거부 actor=learner target_user=root
 09:19:10Z audit-linux.example.com auditd 경로 쓰기 접근 key=coms_config serial=217</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 250" width="520" role="img" aria-label="세 기록의 시간 순서. 09:19:00Z 인증 성공 user=learner src=192.0.2.17 session=lab-41, 09:19:05Z sudo 정책 거부 actor=learner target_user=root, 09:19:10Z auditd 경로 쓰기 접근 key=coms_config serial=217이다. 순서는 확인되지만 같은 사람의 연속 동작인지는 사용자, 세션, PID를 비교해야 안다">
+      
+      <path d="M110 20 L110 170" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="102" y="39">09:19:00Z</text></g>
+      <circle cx="110" cy="34" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="126" y="39">인증</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.95"><text x="190" y="39">성공 user=learner session=lab-41</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="102" y="91">09:19:05Z</text></g>
+      <circle cx="110" cy="86" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="126" y="91">sudo</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.95"><text x="190" y="91">정책 거부 actor=learner target_user=root</text></g>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700"><text x="102" y="143">09:19:10Z</text></g>
+      <circle cx="110" cy="138" r="6" fill="currentColor" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="14" text-anchor="start" font-weight="700"><text x="126" y="143">auditd</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.95"><text x="190" y="143">경로 쓰기 접근 key=coms_config serial=217</text></g>
+      <rect x="8" y="190" width="504" height="48" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="260" y="212">순서는 확인됨. 같은 사람의 연속 동작인지는</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" opacity="0.9"><text x="260" y="230">사용자 · 세션 · PID · 부팅 구간을 비교해야 압니다</text></g>
+    </svg>
+    <figcaption>합성 메시지 발췌. 시각은 UTC로 맞춘 값입니다.</figcaption>
+  </figure>
     <p>위 세 사건의 시간 순서는 확인됩니다. 서로 다른 기록의 사용자와 경로, 프로세스 PID, 부팅 구간, 가능하면 세션 식별자를 비교해야 같은 사람의 연속 동작인지 알 수 있습니다. 장비가 KST로 18시 19분을 기록했다면 대응하는 UTC는 09시 19분입니다. 수집 도착 시각과 장비에서 기록한 이벤트 시각을 분리하고, 시계 오차와 전송 지연도 조사합니다.</p>
 
     <h3 id="sh_detect-auditd"><span class="num">7-2</span>auditd 규칙과 증거 품질</h3>
@@ -585,6 +837,30 @@ print(f"검토 후보 {review}건 / 관심 목록 밖 {other}건 / 형식 오류
 2026-11-20T09:20:26Z audit-win.example.com 4732 | 로컬 그룹 구성원 추가
 10행: 형식 오류
 검토 후보 8건 / 관심 목록 밖 1건 / 형식 오류 1건</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 520 270" width="520" role="img" aria-label="Python 분류 흐름. 입력 10줄을 JSON과 네 칸으로 확인해 형식 오류 1건(10행)을 가르고, 나머지 9줄을 관심 목록에서 조회하여 검토 후보 8건과 관심 목록 밖 1건(auth-ok)으로 나눈다">
+      <defs><marker id="system-hacking-7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker></defs>
+      <rect x="150" y="8" width="220" height="40" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="14" text-anchor="middle" font-weight="700"><text x="260" y="33">합성 JSON Lines 10줄</text></g>
+      <path d="M260 48 L260 64" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#system-hacking-7)"/>
+      <rect x="110" y="64" width="300" height="52" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="260" y="86">json.loads + 네 칸 확인</text></g>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85"><text x="260" y="106">time · host · source · event</text></g>
+      <path d="M180 116 L100 150" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6" marker-end="url(#system-hacking-7)"/>
+      <path d="M340 116 L340 150" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#system-hacking-7)"/>
+      <rect x="8" y="150" width="170" height="40" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="93" y="175">형식 오류 1건 (10행)</text></g>
+      <rect x="260" y="150" width="160" height="40" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace"><text x="340" y="175">review_events 조회</text></g>
+      <path d="M300 190 L200 224" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6" marker-end="url(#system-hacking-7)"/>
+      <path d="M380 190 L430 224" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#system-hacking-7)"/>
+      <rect x="100" y="224" width="150" height="28" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g fill="currentColor" stroke="none" font-size="13" text-anchor="middle"><text x="175" y="243">관심 목록 밖 1건</text></g>
+      <rect x="350" y="224" width="160" height="28" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <g fill="var(--accent-text)" stroke="none" font-size="13" text-anchor="middle" font-weight="700"><text x="430" y="243">검토 후보 8건</text></g>
+    </svg>
+    <figcaption>출력은 입력 순서를 유지하며, 후보 8건은 운영자가 검토할 목록입니다.</figcaption>
+  </figure>
     <p>사건 종류는 <code>source</code>와 <code>event</code>의 쌍으로 비교합니다. 형식이 깨진 10행은 줄 번호만 출력합니다. <code>auth-ok</code>는 관심 목록 밖으로 집계됩니다. 출력은 입력 순서를 유지하며, 후보 8건은 운영자가 검토할 목록입니다. 자동 분류 결과는 승인 기록이나 계정·세션 상관관계를 확인한 결과와 구분합니다.</p>
     <div class="warn"><b>자동 분류가 놓칠 수 있는 범위를 적습니다</b>이 예제의 입력은 정규화된 합성 줄입니다. 원시 이벤트 XML이나 auditd의 여러 레코드를 해석하려면 별도의 수집·정규화가 필요합니다. 로그 본문을 명령으로 실행하지 않으며, 실제 수집에서는 이름·경로·명령줄을 내보내기 전에 가립니다.</div>
 
