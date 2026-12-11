@@ -27,6 +27,12 @@ import java.util.Set;
 public class StudyCourseProgressService {
     private static final Set<String> PRACTICE_IDS = loadPracticeIds();
     private static final Map<String, Set<String>> CHAPTERS = Map.ofEntries(
+            Map.entry("java-advanced", Set.of("jvmmem", "classload", "erasure", "reflect", "concur", "jmm", "bench", "project")),
+            Map.entry("web-advanced", Set.of("types", "render", "loop", "modules", "cache", "a11y", "secure", "capstone")),
+            Map.entry("sql-advanced", Set.of("btree", "idxdesign", "txn", "locking", "wal", "readmodel", "tuning", "project")),
+            Map.entry("algo-advanced", Set.of("rangeq", "advdp", "strings", "flow", "scc", "geom", "numth", "proj")),
+            Map.entry("cpp-modern", Set.of("valcat", "rule5", "ownership", "templ", "iter", "threads", "ub", "proj")),
+            Map.entry("linux-systems", Set.of("process", "fd", "pipe", "signal", "thread", "mmap", "socket", "minishell")),
             Map.entry("cpp", Set.of("cppstart", "streams", "refs", "classes", "containers", "algos", "raii", "eventproj")),
             Map.entry("crypto-math", Set.of("mod", "gcd", "fermat", "crtprime", "rsamath", "groups", "ecc", "prob")),
             Map.entry("algo-basics", Set.of("cost", "array", "sort", "bsearch", "recur", "stackq", "hash", "capstone")),

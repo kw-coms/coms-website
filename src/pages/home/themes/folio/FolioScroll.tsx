@@ -360,7 +360,11 @@ export default function FolioScroll({ member, settings, activity, recentActivity
                 const sx = Math.sign(x2 - x1)
                 const sy = Math.sign(y2 - y1)
                 const flat = Math.abs(x2 - x1) < 30
-                const d = flat
+                // Take the cross-track link down the aisle between the first two development columns.
+                const fromLinux = e.from === 'linux-basics' && e.to === 'linux-systems'
+                const d = fromLinux
+                  ? `M${x1 - 14} ${y1}Q${x2 - 28} ${y1} ${x2 - 28} ${y1 + 75}V${y2 - 25}Q${x2 - 28} ${y2} ${x2 - 16} ${y2}`
+                  : flat
                   ? `M${x1} ${y1 + sy * 14}L${x2} ${y2 - sy * 14}`
                   : `M${x1 + sx * 14} ${y1}C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2 - sx * 16} ${y2}`
                 return <path key={k} className="fs-edge" data-cross={e.cross || undefined} style={{ '--k': k } as React.CSSProperties} d={d} />

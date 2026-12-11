@@ -232,10 +232,11 @@ const fitK = useRef(1)
     const my = (b.y0 + b.y1) / 2
     const halfW = (b.x1 - b.x0) / 2
     const halfH = (b.y1 - b.y0) / 2
-    // The legend plate sits along the bottom edge: its height is kept free so no node starts under it.
-    const usable = rect.height - INFO_H
+    // Leave room for the nodes' focus outlines at the top and the legend plate at the bottom.
+    const topInset = 8
+    const usable = rect.height - INFO_H - topInset
     const k = Math.max(MIN_FIT, Math.min((rect.width / 2 - 26) / halfW, (usable / 2 - 20) / halfH, 1.4))
-    view.current = { k, x: rect.width / 2 - mx * k, y: usable / 2 - my * k }
+    view.current = { k, x: rect.width / 2 - mx * k, y: topInset + usable / 2 - my * k }
     fitted.current = true
     fitK.current = k
     apply(animate)

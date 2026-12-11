@@ -62,14 +62,15 @@ export const FOLIO_SCROLL_SECTIONS = [
 export const MAP_ASPECT = [1000, 600] as const
 const MAP_POS: Record<string, [number, number]> = {
   'cs-basics': [7, 14], 'linux-basics': [22, 14], git: [37, 14], 'git-intermediate': [49, 14],
-  python: [8, 42], 'python-intermediate': [24, 42], java: [40, 42], 'java-intermediate': [56, 42],
+  python: [8, 42], 'python-intermediate': [24, 42], java: [40, 42], 'java-intermediate': [50, 47], 'java-advanced': [58, 40],
   'python-advanced': [38, 28],
-  sql: [8, 57], 'sql-intermediate': [24, 57], app: [40, 57], 'app-intermediate': [56, 57],
-  c: [8, 72], 'c-intermediate': [24, 72], cpp: [40, 72], android: [40, 87], web: [8, 87], 'web-intermediate': [24, 87],
+  sql: [8, 57], 'sql-intermediate': [24, 57], 'sql-advanced': [31, 65], app: [40, 57], 'app-intermediate': [56, 57],
+  c: [8, 72], 'c-intermediate': [24, 72], 'linux-systems': [16, 65], cpp: [40, 72], 'cpp-modern': [33, 80],
+  android: [40, 87], web: [8, 87], 'web-intermediate': [24, 87], 'web-advanced': [31, 96],
   security: [52, 24], network: [75, 34], 'secure-coding': [48, 34], crypto: [71, 24], misc: [64, 6], 'log-analysis': [76, 6], forensics: [90, 6],
   'system-hacking': [90, 24], reversing: [68, 44], 'app-hacking': [90, 44], 'web-hacking': [68, 64], pwnable: [90, 62],
   'crypto-math': [87, 15],
-  'algo-basics': [55, 77], 'algo-intermediate': [70, 77], 'algo-math': [88, 77],
+  'algo-basics': [55, 77], 'algo-intermediate': [70, 77], 'algo-advanced': [78, 68], 'algo-math': [88, 77],
   arduino: [60, 94], prompt: [82, 94],
 }
 /** Group label anchors, in reading order (which is also the DOM order of the map). */

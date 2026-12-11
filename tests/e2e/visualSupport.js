@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 
-const lessonIds = new Set(['web', 'arduino', 'c', 'java', 'python', 'sql', 'app', 'git', 'prompt', 'security', 'web-hacking', 'app-hacking', 'system-hacking', 'pwnable', 'reversing', 'log-analysis', 'forensics', 'misc', 'cs-basics', 'linux-basics', 'web-intermediate', 'c-intermediate', 'python-intermediate', 'sql-intermediate', 'crypto', 'java-intermediate', 'git-intermediate', 'app-intermediate', 'network', 'secure-coding', 'android', 'cpp', 'crypto-math', 'algo-basics', 'algo-intermediate', 'algo-math', 'python-advanced'])
+const lessonIds = new Set(['web', 'arduino', 'c', 'java', 'python', 'sql', 'app', 'git', 'prompt', 'security', 'web-hacking', 'app-hacking', 'system-hacking', 'pwnable', 'reversing', 'log-analysis', 'forensics', 'misc', 'cs-basics', 'linux-basics', 'web-intermediate', 'c-intermediate', 'python-intermediate', 'sql-intermediate', 'crypto', 'java-intermediate', 'git-intermediate', 'app-intermediate', 'network', 'secure-coding', 'android', 'cpp', 'crypto-math', 'algo-basics', 'algo-intermediate', 'algo-math', 'python-advanced', 'java-advanced', 'web-advanced', 'sql-advanced', 'algo-advanced', 'cpp-modern', 'linux-systems'])
 
 /** The members-only guide a guest gets on a RequireAuth route: shown in place (no redirect), with the login link and the recruit link. */
 export async function expectMembersGate(page, path) {

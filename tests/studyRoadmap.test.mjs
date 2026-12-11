@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { STUDIES } from '../src/pages/study/studies.ts'
 import { ROADMAP_EDGES, ROADMAP_TRACKS } from '../src/pages/study/roadmap/roadmapData.ts'
-import { CENTER_R, chainOf, courseIds, courses, crossings, edges, firstOpenChapter, isFinished, isNextUp, isWalked, overallCounts, overallPercent, percentOf, pos, sanitizeProgress, sizeOf, tracks } from '../src/pages/study/roadmap/roadmapModel.ts'
+import { CENTER_R, allKeys, bounds, chainOf, courseIds, courses, crossings, edges, firstOpenChapter, isFinished, isNextUp, isWalked, overallCounts, overallPercent, percentOf, pos, sanitizeProgress, sizeOf, tracks } from '../src/pages/study/roadmap/roadmapModel.ts'
 
 test('every study course sits on exactly one track, and only study courses are on the map', () => {
   const placed = ROADMAP_TRACKS.flatMap((track) => track.courses)
@@ -21,6 +21,9 @@ const EXPECTED_EDGES = [
   'java>java-intermediate', 'git>git-intermediate', 'android>app-intermediate', 'app>app-intermediate', 'security>network', 'security>secure-coding',
   'c>cpp', 'crypto>crypto-math', 'python-intermediate>python-advanced',
   'python>algo-basics', 'algo-basics>algo-intermediate', 'algo-basics>algo-math',
+  'java-intermediate>java-advanced', 'web-intermediate>web-advanced', 'sql-intermediate>sql-advanced',
+  'algo-intermediate>algo-advanced', 'cpp>cpp-modern', 'c-intermediate>cpp-modern',
+  'c-intermediate>linux-systems', 'linux-basics>linux-systems',
 ]
 
 test('the order lines are exactly the agreed set, each joins two known courses, with a reason and no cycle', () => {
@@ -41,6 +44,9 @@ test('the order lines are exactly the agreed set, each joins two known courses, 
 })
 
 test('course and track boxes never overlap and every edge has a drawable path', () => {
+  const box = bounds(allKeys)
+  assert.ok(box.x1 - box.x0 <= 2400, 'map fits the allowed width')
+  assert.ok(box.y1 - box.y0 <= 1400, 'map fits the allowed height')
   const keys = [...courseIds, ...tracks.map((track) => `track:${track.id}`)]
   for (let i = 0; i < keys.length; i++) {
     for (let j = i + 1; j < keys.length; j++) {
@@ -98,6 +104,12 @@ test('algorithm courses branch after Python without making intermediate a prereq
   assert.equal(ROADMAP_TRACKS.find((track) => track.id === 'algorithm')?.title, '알고리즘')
   assert.deepEqual(ROADMAP_EDGES.filter(([, to]) => to === 'algo-math').map(([from]) => from), ['algo-basics'])
   assert.equal(edges.find((edge) => edge.key === 'python>algo-basics')?.cross, true)
+})
+
+test('advanced courses retain both prerequisites where their chapters build across subjects', () => {
+  assert.deepEqual(ROADMAP_EDGES.filter(([, to]) => to === 'cpp-modern').map(([from]) => from), ['cpp', 'c-intermediate'])
+  assert.deepEqual(ROADMAP_EDGES.filter(([, to]) => to === 'linux-systems').map(([from]) => from), ['c-intermediate', 'linux-basics'])
+  assert.equal(edges.find((edge) => edge.key === 'linux-basics>linux-systems')?.cross, true)
 })
 
 test('finished and started are judged by chapter counts, not by the rounded percent', () => {

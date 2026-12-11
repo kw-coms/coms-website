@@ -63,6 +63,12 @@ const addedLessons = {
   'algo-intermediate': { total: 44, runnable: { python: 39, cpp: 4 } },
   'algo-math': { total: 40, runnable: { python: 31, cpp: 6 } },
   'python-advanced': { total: 83, runnable: { python: 66 } },
+  'java-advanced': { total: 78, runnable: { java: 12 } },
+  'web-advanced': { total: 57, runnable: { js: 2 } },
+  'sql-advanced': { total: 60, runnable: {} },
+  'algo-advanced': { total: 44, runnable: { python: 25, cpp: 10 } },
+  'cpp-modern': { total: 109, runnable: { cpp: 30 } },
+  'linux-systems': { total: 108, runnable: {} },
 }
 for (const [id, expected] of Object.entries(addedLessons)) {
   const doc = new JSDOM(readFileSync(resolve(root, `backend/src/main/resources/study-lessons/${id}.html`), 'utf8')).window.document
@@ -99,6 +105,24 @@ const stdinCpp = classifyBlock('algo-basics', stdinCppBlock.textContent, stdinCp
 assert.deepEqual([stdinCpp.run, stdinCpp.lang, stdinCpp.stdin], [true, 'cpp', true])
 const pythonAdvancedBlock = lessonBlock('python-advanced', 'pre.code:not([data-run="false"])')
 assert.deepEqual([classifyBlock('python-advanced', pythonAdvancedBlock.textContent, pythonAdvancedBlock.dataset).run, classifyBlock('python-advanced', pythonAdvancedBlock.textContent, pythonAdvancedBlock.dataset).lang], [true, 'python'])
+for (const [id, lang] of [['java-advanced', 'java'], ['web-advanced', 'js'], ['algo-advanced', 'python'], ['cpp-modern', 'cpp']]) {
+  const block = lessonBlock(id, 'pre.code:not([data-run="false"])')
+  const decision = classifyBlock(id, block.textContent, block.dataset)
+  assert.deepEqual([decision.run, decision.lang], [true, lang], `${id} has a runnable block in its runner language`)
+}
+for (const id of ['java-advanced', 'web-advanced', 'sql-advanced', 'algo-advanced', 'cpp-modern', 'linux-systems']) {
+  const block = lessonBlock(id, 'pre.code[data-run="false"]')
+  assert.ok(block, `${id} has a disabled block`)
+  assert.equal(classifyBlock(id, block.textContent, block.dataset).run, false, `${id} disabled block has no run button`)
+  const doc = new JSDOM(readFileSync(resolve(root, `backend/src/main/resources/study-lessons/${id}.html`), 'utf8')).window.document
+  for (const [index, pre] of [...doc.querySelectorAll('pre.code')].entries()) {
+    if (!classifyBlock(id, pre.textContent, pre.dataset).run) {
+      assert.equal(pre.dataset.run, 'false', `${id} block ${index} explicitly disables execution`)
+    }
+  }
+}
+const advancedCppBlock = lessonBlock('algo-advanced', 'pre.code[data-lang="cpp"]')
+assert.deepEqual([classifyBlock('algo-advanced', advancedCppBlock.textContent, advancedCppBlock.dataset).run, classifyBlock('algo-advanced', advancedCppBlock.textContent, advancedCppBlock.dataset).lang], [true, 'cpp'])
 // The reversing lesson's hero button goes to its CTF category, and its Python blocks run.
 assert.deepEqual(ctfLinkFor('reversing'), { to: '/study/ctf?category=REVERSING', label: '리버싱' })
 
@@ -114,6 +138,12 @@ for (const [course, base, code] of [
   ['algo-intermediate', 'python', 'print("hello")'],
   ['algo-math', 'python', 'print("hello")'],
   ['cpp', 'cpp', '#include <iostream>\nint main() { std::cout << 1; }'],
+  ['java-advanced', 'java', 'public class Main { public static void main(String[] args) {} }'],
+  ['web-advanced', 'web', 'console.log(1)'],
+  ['sql-advanced', 'sql', 'SELECT 1;'],
+  ['algo-advanced', 'python', 'print(1)'],
+  ['cpp-modern', 'cpp', '#include <iostream>\nint main() { std::cout << 1; }'],
+  ['linux-systems', 'c', 'int main(void) { return 0; }'],
   ['sql-intermediate', 'sql', 'SELECT 1;'],
   ['crypto', 'security', 'import hashlib'],
   ['java-intermediate', 'java', 'class Main { public static void main(String[] args) {} }'],
