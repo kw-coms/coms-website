@@ -59,12 +59,12 @@
     <h2>1. 서브쿼리와 CTE</h2>
     <p class="lead">기초 3장에서 <code>IN</code>, <code>EXISTS</code>, 스칼라 서브쿼리와 <code>WITH</code>를 한 번씩 써 봤습니다. 이 장은 그다음입니다. 서브쿼리를 어디에 놓을 수 있는지, 어떤 모양이 조용히 틀린 답을 내는지, 행마다 다시 실행되는 쿼리는 계획에서 어떻게 보이는지, 깊게 중첩된 쿼리를 읽기 좋은 단계로 풀어 쓰는 방법을 배웁니다.</p>
 <h3 id="sq-setup"><span class="num">1-1</span>예제 데이터베이스 다시 만들기와 실행 환경</h3>
-<p>이 강의는 기초 과정의 동아리 데이터베이스(<code>activity</code>, <code>member</code>, <code>attendance</code>)를 그대로 이어 씁니다. 기초를 마친 뒤 파일이 남아 있어도, 아래 스크립트를 한 번 더 실행해 같은 출발선에서 시작하세요. 몇 번을 실행해도 처음 상태로 돌아옵니다. 이 장부터 8장까지 나오는 새 표와 새 행은 필요한 장 앞에서 <b>확장 스크립트</b>로 추가합니다.</p>
+<p>이 강의는 기초 과정의 동아리 데이터베이스(<code>activity</code>, <code>member</code>, <code>attendance</code>)를 그대로 이어 씁니다. 기초 과정의 기존 DB를 따로 보관하고, 새 빈 <code>club.db</code>에서 아래 스크립트를 한 번 실행해 같은 출발선에서 시작하세요. 과정을 다시 시작할 때는 새 DB 파일을 만들고 이 스크립트부터 순서대로 실행하세요. 뒤 장에서 추가한 표가 있는 DB에 이 스크립트만 다시 실행하면 외래키 제약 오류가 납니다. 이 장부터 8장까지 나오는 새 표와 새 행은 필요한 장 앞에서 <b>확장 스크립트</b>로 추가합니다.</p>
 <pre class="code" data-run="false">sqlite3 club.db
 .headers on
 .mode column
 .read setup.sql</pre>
-<p>위 명령은 <code>club.db</code> 파일을 열고, 열 이름을 보이게 하고, 결과를 열 맞춤 표로 보여 준 다음, 아래 스크립트를 저장한 <code>setup.sql</code>을 읽어 실행합니다. DB Browser를 쓴다면 스크립트를 “SQL 실행” 탭에 붙여넣으면 됩니다. 이 페이지의 결과는 모두 이 설정(<code>.headers on</code>, <code>.mode column</code>)으로 출력한 것입니다.</p>
+<p>위 명령은 <code>club.db</code> 파일을 열고, 열 이름을 보이게 하고, 결과를 열 맞춤 표로 보여 준 다음, 아래 스크립트를 저장한 <code>setup.sql</code>을 읽어 실행합니다. DB Browser를 쓴다면 스크립트를 “SQL 실행” 탭에 붙여넣으면 됩니다. 이 페이지의 결과는 모두 이 설정(<code>.headers on</code>, <code>.mode column</code>)으로 출력한 것입니다. 표시된 <code>Runtime error near line N</code>의 줄 번호는 각 예제 코드 블록을 별도 SQL 파일에 저장해 <code>.read</code>로 실행했을 때를 기준으로 합니다.</p>
 <pre class="code"><span class="k">PRAGMA</span> foreign_keys = <span class="k">ON</span>;
 
 <span class="k">DROP</span> <span class="k">TABLE</span> <span class="k">IF</span> <span class="k">EXISTS</span> attendance;
@@ -155,7 +155,7 @@
 웹 세미나        4
 알고리즘 스터디  4
 해커톤           4</pre>
-<p>출석 기록이 있는 활동 5곳의 평균은 18 ÷ 5 = 3.6명이라 4명인 세 활동이 남았습니다. 파생 표에는 별칭(<code>AS h</code>)을 붙이는 습관을 들이세요. PostgreSQL은 별칭이 없으면 오류를 냅니다.</p>
+<p>출석 기록이 있는 활동 5곳의 평균은 18 ÷ 5 = 3.6명이라 4명인 세 활동이 남았습니다. 파생 표에는 별칭(<code>AS h</code>)을 붙이는 습관을 들이세요. PostgreSQL 15 이하에서는 별칭이 필요합니다. PostgreSQL 16부터는 생략할 수 있지만 별칭을 붙이면 이식성이 좋습니다.</p>
 <p><code>IN</code>은 열 하나만이 아니라 <b>열 묶음(행 값)</b>도 비교할 수 있습니다. “활동과 참가자의 짝이 지각 기록에 있는 출석 행”을 한 번에 찾습니다. PostgreSQL과 SQLite에서 되고, 지원하지 않는 데이터베이스도 있습니다.</p>
 <pre class="code"><span class="k">SELECT</span> member_code, activity_id
 <span class="k">FROM</span> attendance
@@ -262,7 +262,7 @@ E            보안 기초        2026-12-09
 F            SQL 스터디       2026-12-09
 G            해커톤           2026-12-19
 H            해커톤           2026-12-19</pre>
-<p>결과가 위와 같아 보여도 눈으로 비교하지 말고 데이터베이스에게 비교시킵니다. 두 쿼리를 <code>EXCEPT</code>(3장에서 자세히 다룹니다)로 빼면 한쪽에만 있는 행이 나옵니다. 양방향으로 빼서 둘 다 비면 같은 결과입니다.</p>
+<p>결과가 위와 같아 보여도 눈으로 비교하지 말고 데이터베이스에게 비교시킵니다. 두 쿼리를 <code>EXCEPT</code>(3장에서 자세히 다룹니다)로 빼면 한쪽에만 있는 행이 나옵니다. 양방향으로 빼서 둘 다 비면 중복을 제외한 행의 집합이 같습니다. 중복 행의 개수까지 비교하려면 행별 출현 횟수도 비교해야 합니다.</p>
 <pre class="code"><span class="k">WITH</span> old_way <span class="k">AS</span> (
   <span class="k">SELECT</span> t.member_code, a.name
   <span class="k">FROM</span> attendance <span class="k">AS</span> t <span class="k">JOIN</span> activity <span class="k">AS</span> a <span class="k">ON</span> a.id = t.activity_id
@@ -346,7 +346,7 @@ new-old    0</pre>
 <pre class="output">name        member_code  pct
 ----------  -----------  ----
 SQL 스터디  F            37.5</pre>
-<p>결과 행은 하나입니다. 중첩 쿼리의 결과와 같은지 확인하는 것도 잊지 마세요. 방금처럼 두 쿼리를 <code>EXCEPT</code>로 비교하는 방법이 있고, 단계를 쪼갠 이점은 <b>중간 결과를 직접 볼 수 있다</b>는 점입니다. 마지막 <code>SELECT</code>만 바꿔 각 단계가 무엇을 만들었는지 확인합니다.</p>
+<p>결과 행은 하나입니다. 중첩 쿼리의 결과와 같은지 확인하는 것도 잊지 마세요. 방금처럼 두 쿼리의 중복을 제외한 행 집합을 <code>EXCEPT</code>로 비교하는 방법이 있고, 단계를 쪼갠 이점은 <b>중간 결과를 직접 볼 수 있다</b>는 점입니다. 마지막 <code>SELECT</code>만 바꿔 각 단계가 무엇을 만들었는지 확인합니다.</p>
 <pre class="code"><span class="k">WITH</span> rate <span class="k">AS</span> (
   <span class="k">SELECT</span> a.id, a.name, 100.0 * COUNT(t.id) / a.capacity <span class="k">AS</span> pct
   <span class="k">FROM</span> activity <span class="k">AS</span> a
@@ -383,7 +383,7 @@ SQL 스터디  F            37.5</pre>
 |--SCAN rate
 `--SCALAR SUBQUERY 2
    `--SCAN rate</pre>
-<p><code>MATERIALIZE rate</code>는 결과를 임시로 저장해 두고 두 번 읽는다는 뜻입니다. SQLite 3.35부터 <code>NOT MATERIALIZED</code>(저장하지 않고 쓸 때마다 계산)와 <code>MATERIALIZED</code>(항상 저장) 힌트를 줄 수 있습니다. PostgreSQL 12 이상도 같은 이름의 힌트를 지원합니다.</p>
+<p><code>MATERIALIZE rate</code>는 결과를 임시로 저장해 두고 두 번 읽는다는 뜻입니다. SQLite 3.35부터 <code>NOT MATERIALIZED</code>(CTE를 일반 서브쿼리처럼 다루도록 요청)와 <code>MATERIALIZED</code>(결과를 저장) 힌트를 줄 수 있습니다. SQLite는 <code>NOT MATERIALIZED</code>를 지정해도 필요하면 물리화할 수 있습니다. PostgreSQL 12 이상도 같은 이름의 힌트를 지원합니다.</p>
 <pre class="code"><span class="k">EXPLAIN</span> <span class="k">QUERY</span> <span class="k">PLAN</span>
 <span class="k">WITH</span> rate <span class="k">AS</span> <span class="k">NOT</span> <span class="k">MATERIALIZED</span> (
   <span class="k">SELECT</span> a.id, a.name, 100.0 * COUNT(t.id) / a.capacity <span class="k">AS</span> pct
@@ -408,7 +408,7 @@ SQL 스터디  F            37.5</pre>
     <h4>확인 문제</h4>
     <details><summary>Q1. <code>SELECT</code> 목록 안의 스칼라 서브쿼리가 4행을 돌려주면 SQLite와 PostgreSQL은 각각 어떻게 하나요?</summary><span class="ans">SQLite는 조용히 첫 행만 쓰고, PostgreSQL은 오류</span> — 오류가 안 나므로 SQLite에서는 더 조심해야 합니다. 값이 하나여야 한다면 집계나 <code>group_concat</code>으로 하나로 만드세요.</details>
     <details><summary>Q2. 상관 서브쿼리가 느려지는 때는 언제인가요?</summary><span class="ans">바깥 행이 많고 안쪽에서 집계를 행마다 다시 할 때</span> — 바깥 행 수만큼 안쪽 쿼리를 반복하기 때문입니다. 계획에 <code>CORRELATED SCALAR SUBQUERY</code>가 보이면 한 번 집계해서 조인하는 형태로 바꿀 수 있는지 살펴보세요.</details>
-    <details><summary>Q3. 같은 CTE를 한 쿼리에서 두 번 참조했습니다. 계획에 <code>MATERIALIZE</code>가 보입니다. 무슨 뜻일까요?</summary><span class="ans">결과를 한 번 계산해 저장하고 두 번 읽는다</span> — <code>NOT MATERIALIZED</code> 힌트를 주면 두 번 계산합니다. 어느 쪽이 빠른지는 데이터와 계획을 보고 정합니다.</details>
+    <details><summary>Q3. 같은 CTE를 한 쿼리에서 두 번 참조했습니다. 계획에 <code>MATERIALIZE</code>가 보입니다. 무슨 뜻일까요?</summary><span class="ans">결과를 한 번 계산해 저장하고 두 번 읽는다</span> — <code>NOT MATERIALIZED</code> 힌트는 물리화를 금지하지 않으므로 실제 계획을 확인합니다. 어느 쪽이 빠른지는 데이터와 계획을 보고 정합니다.</details>
   </div>
 <div class="tip"><b>1장 미니 과제</b>① 참가자마다 <b>가장 처음</b> 출석한 활동의 이름과 날짜를 상관 서브쿼리로 구하세요. 그다음 같은 결과를 <code>MIN</code>으로 한 번 집계하는 CTE로 다시 쓰고, <code>EXCEPT</code>로 두 결과가 같은지 확인하세요. ② 활동마다 지각한 사람의 코드를 쉼표로 이어 보이는 쿼리를 쓰세요(지각이 없는 활동은 빈 칸). ③ 1-4의 질문에서 “평균보다 높은”을 “평균 이하”로 바꾸면 어떤 활동이 남을지 먼저 손으로 예상하고, <code>rate</code>와 <code>strong</code>의 조건만 바꿔 확인하세요.</div>
 <label class="done-check"><input type="checkbox" data-done="subq"> 1장 완료</label>
@@ -604,7 +604,7 @@ CTF 연습         0        0
 <span class="k">FROM</span> member
 <span class="k">WHERE</span> code <span class="k">NOT</span> <span class="k">IN</span> (<span class="k">SELECT</span> member_code <span class="k">FROM</span> signup <span class="k">WHERE</span> activity_id = 3)
 <span class="k">ORDER</span> <span class="k">BY</span> code;</pre>
-<pre class="output">(결과 행 없음)</pre>
+<p>결과 행이 출력되지 않습니다.</p>
 <p>결과가 비었습니다. 활동 3에 신청하지 않은 회원은 분명히 있는데 말입니다. 활동 3의 신청에는 손님(<code>member_code</code>가 NULL)이 한 줄 있고, <code>code NOT IN ('A', 'B', 'E', NULL)</code>은 모든 행에서 참이 되지 못하기 때문입니다. 기초의 NULL 경고가 이렇게 실제 데이터에서 나타납니다. 나머지 두 방식은 NULL에 흔들리지 않습니다.</p>
 <pre class="code"><span class="c">-- 2) NOT EXISTS</span>
 <span class="k">SELECT</span> m.code
@@ -629,7 +629,6 @@ D
 F
 G
 H
-
 code
 ----
 C
@@ -687,12 +686,10 @@ H</pre>
 1            E
 4            G
 5            E
-6            B
-
-(결과 행 없음)</pre>
-<p>두 번째 쿼리는 아무 행도 돌려주지 않습니다. <code>WHERE</code>가 <code>t.status IN (…)</code>를 요구하는 순간, 짝이 없어서 <code>t.status</code>가 NULL인 행이 모두 탈락하기 때문입니다. 결과적으로 <code>LEFT JOIN</code>이 <code>INNER JOIN</code>처럼 동작합니다. <b>LEFT JOIN의 오른쪽 표에 거는 조건은 ON에, 최종 결과를 거르는 조건만 WHERE에 둔다</b>고 기억하세요.</p>
+6            B</pre>
+<p>두 번째 쿼리는 아무 행도 돌려주지 않습니다. <code>WHERE</code>가 <code>t.status IN (…)</code>를 요구하는 순간, 짝이 없어서 <code>t.status</code>가 NULL인 행이 모두 탈락하기 때문입니다. 이 상태 조건은 NULL에서 UNKNOWN이 되고 <code>WHERE</code>는 TRUE인 행만 남겨, 여기서는 <code>LEFT JOIN</code>이 <code>INNER JOIN</code>처럼 동작합니다. <code>IS NULL</code>처럼 짝 없는 행을 남기는 조건은 다릅니다. <b>짝 없는 행을 남기려는 상태 조건은 ON에 둔다</b>고 기억하세요.</p>
 <figure class="figure">
-  <svg viewBox="0 0 460 224" width="460" role="img" aria-label="활동 1의 신청자 A, B, C, D, E를 출석과 LEFT JOIN한 뒤 짝 없는 행을 찾는다. 출석 상태 조건을 ON 안에 두면 C와 D의 출석은 인정되지만 D와 E처럼 인정 상태 짝이 없는 행이 NULL로 남아 노쇼 D, E 2행이 나온다. 조건을 WHERE에 두면 NULL 행이 모두 탈락해 0행이 된다">
+  <svg viewBox="0 0 460 224" width="460" role="img" aria-label="활동 1의 신청자 A, B, C, D, E를 출석과 LEFT JOIN한 뒤 짝 없는 행을 찾는다. 출석 상태 조건을 ON 안에 두면 A, B, C의 출석은 인정되지만 D와 E처럼 인정 상태 짝이 없는 행이 NULL로 남아 노쇼 D, E 2행이 나온다. 조건을 WHERE에 두면 NULL 행이 모두 탈락해 0행이 된다">
     <defs><marker id="sql-intermediate-anti-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor" stroke="none"/></marker></defs>
     <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.45"><rect x="8" y="32" width="36" height="30" rx="6"/><rect x="52" y="32" width="36" height="30" rx="6"/><rect x="96" y="32" width="36" height="30" rx="6"/><rect x="238" y="32" width="36" height="30" rx="6" stroke-dasharray="4 3"/><rect x="282" y="32" width="36" height="30" rx="6" stroke-dasharray="4 3"/><rect x="326" y="32" width="36" height="30" rx="6" stroke-dasharray="4 3"/><rect x="370" y="32" width="36" height="30" rx="6" stroke-dasharray="4 3"/><rect x="414" y="32" width="36" height="30" rx="6" stroke-dasharray="4 3"/></g>
     <g style="color:var(--accent)" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="140" y="32" width="36" height="30" rx="6"/><rect x="184" y="32" width="36" height="30" rx="6"/></g>
@@ -704,7 +701,7 @@ H</pre>
     <g fill="currentColor" stroke="none" opacity="0.5"><text x="26" y="52" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">A</text><text x="70" y="52" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">B</text><text x="114" y="52" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">C</text></g>
     <g fill="currentColor" stroke="none" opacity="0.45"><text x="256" y="52" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">A</text><text x="300" y="52" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">B</text><text x="344" y="52" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">C</text><text x="388" y="52" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">D</text><text x="432" y="52" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">E</text></g>
     <g fill="currentColor" stroke="none" opacity="0.65"><text x="8" y="84" font-size="13">짝 있음</text></g>
-    <g fill="currentColor" stroke="none" opacity="0.8"><text x="238" y="84" font-size="13">status가 NULL인 D, E는</text><text x="238" y="102" font-size="13">조건이 거짓이라 탈락</text></g>
+    <g fill="currentColor" stroke="none" opacity="0.8"><text x="238" y="84" font-size="13">status가 NULL인 D, E는</text><text x="238" y="102" font-size="13">조건이 UNKNOWN이라 탈락</text></g>
     <g style="color:var(--accent-text)" fill="currentColor" stroke="none"><text x="114" y="169" font-size="13" text-anchor="middle" font-weight="700">D, E  2행 (노쇼)</text></g>
     <g fill="currentColor" stroke="none" opacity="0.85"><text x="8" y="208" font-size="13">ON 안: 오른쪽 조건을 짝짓기에만 사용</text><text x="238" y="208" font-size="13">WHERE: LEFT가 INNER처럼 동작</text></g>
   </svg>
@@ -758,7 +755,7 @@ H     8           1              7</pre>
     <h4>확인 문제</h4>
     <details><summary>Q1. <code>activity</code> 8행에 <code>signup</code>(24행)과 <code>attendance</code>(18행)를 모두 <code>LEFT JOIN</code>하면 행 수가 91이 되는 이유는?</summary><span class="ans">한 활동 안에서 신청 수 × 출석 수만큼 곱해지기 때문</span> — 서로 연결되지 않은 두 일대다 관계를 같은 활동에 붙이면 곱해집니다. 조인 전에 각각 활동 단위로 집계해 해결합니다.</details>
     <details><summary>Q2. <code>WHERE code NOT IN (SELECT member_code FROM signup WHERE …)</code>가 빈 결과를 내는 이유는?</summary><span class="ans">서브쿼리 결과에 NULL(손님 신청)이 섞여서</span> — <code>NOT IN</code>은 NULL이 있으면 모든 행을 탈락시킵니다. <code>NOT EXISTS</code>나 <code>LEFT JOIN … IS NULL</code>로 바꿉니다.</details>
-    <details><summary>Q3. <code>LEFT JOIN</code>의 오른쪽 표 조건을 <code>WHERE</code>에 쓰면 어떻게 되나요?</summary><span class="ans">LEFT JOIN이 INNER JOIN처럼 동작한다</span> — 짝이 없는 행은 오른쪽 열이 NULL이므로 조건이 참이 되지 못하고 사라집니다. 오른쪽 표 조건은 ON에 씁니다.</details>
+    <details><summary>Q3. <code>LEFT JOIN</code> 뒤 <code>WHERE t.status IN (…)</code>처럼 짝 없는 행에서 TRUE가 아닌 조건을 쓰면 어떻게 되나요?</summary><span class="ans">LEFT JOIN이 INNER JOIN처럼 동작한다</span> — 이 조건은 NULL에서 UNKNOWN이 되고 <code>WHERE</code>는 TRUE만 남깁니다. 짝 없는 행을 남기려는 상태 조건은 <code>ON</code>에 둡니다.</details>
   </div>
 <div class="tip"><b>2장 미니 과제</b>① 태그가 하나도 붙지 않은 활동을 <code>NOT EXISTS</code>와 <code>LEFT JOIN … IS NULL</code> 두 방식으로 구하고, 두 결과가 같은지 확인하세요. ② 신청한 손님(<code>member_code</code>가 NULL)의 수를 활동별로 세세요. ③ 신청 없이 현장에서 출석한 회원(출석은 있고 같은 활동의 신청은 없는 경우)을 찾으세요. 어느 방식을 쓰든 먼저 결과를 손으로 예상하고 실행하세요.</div>
 <label class="done-check"><input type="checkbox" data-done="joins2"> 2장 완료</label>
@@ -809,7 +806,6 @@ C
 D
 F
 H
-
 member_code
 -----------
 C
@@ -834,12 +830,11 @@ H</pre>
 -----------
 A
 D
-
 member_code
 -----------
 B
 C</pre>
-<p>같은 질문을 <code>JOIN</code>이나 <code>EXISTS</code>로도 쓸 수 있습니다. 집합 연산은 비교할 열이 <b>SELECT 목록 전체</b>이고 NULL도 같은 값으로 취급한다는 점이 다릅니다. 그래서 이름과 날짜처럼 여러 열을 통째로 비교하거나, 1-3에서처럼 <b>두 쿼리의 결과가 같은지 확인</b>할 때 특히 편합니다.</p>
+<p>같은 질문을 <code>JOIN</code>이나 <code>EXISTS</code>로도 쓸 수 있습니다. 집합 연산은 비교할 열이 <b>SELECT 목록 전체</b>이고 NULL도 같은 값으로 취급한다는 점이 다릅니다. 그래서 이름과 날짜처럼 여러 열을 통째로 비교하거나, 1-3에서처럼 <b>두 쿼리의 중복을 제외한 행 집합이 같은지 확인</b>할 때 특히 편합니다.</p>
 <div class="note"><b>PostgreSQL과의 차이: 자료형과 우선순위</b>PostgreSQL은 위치가 맞는 열끼리 자료형이 호환되어야 하고(정수와 문자열을 한 열에 쌓으면 오류), SQLite는 느슨합니다. 또 여러 연산자를 섞으면 SQLite는 <b>왼쪽에서 오른쪽으로 같은 우선순위</b>로 계산하지만, PostgreSQL 문서는 <code>INTERSECT</code>가 <code>UNION</code>·<code>EXCEPT</code>보다 먼저 계산된다고 설명합니다. 같은 문장이 데이터베이스에 따라 다른 결과를 낼 수 있어서, 연산자를 섞을 때는 CTE로 단계를 나눠 우선순위가 필요 없게 만드세요.</div>
 <pre class="code"><span class="k">SELECT</span> 1 <span class="k">AS</span> n <span class="k">UNION</span> <span class="k">SELECT</span> 2 <span class="k">INTERSECT</span> <span class="k">SELECT</span> 2;</pre>
 <pre class="output">n
@@ -1069,7 +1064,7 @@ CTF 연습         0
 2026-12-30  3  13       3.33
 2027-01-06  5  18       4.0
 2027-01-13  3  21       3.67</pre>
-<p>첫 두 회차의 <code>avg3</code>는 앞에 행이 없으므로 가진 행만으로 평균을 냅니다(첫 행은 자기 하나, 둘째 행은 둘). 이동 평균을 “정확히 세 번의 평균”으로 정의했다면 처음 두 행은 NULL로 처리하는 것이 맞고, 그렇게 하려면 <code>COUNT(n) OVER (…)</code>가 3인 행만 남기는 식으로 바깥에서 거르세요.</p>
+<p>첫 두 회차의 <code>avg3</code>는 앞에 행이 없으므로 가진 행만으로 평균을 냅니다(첫 행은 자기 하나, 둘째 행은 둘). 이동 평균을 “정확히 세 번의 평균”으로 정의했다면 처음 두 행은 NULL로 처리하는 것이 맞고, 첫 두 행을 남긴 채 평균만 NULL로 표시하려면 <code>CASE WHEN COUNT(n) OVER (…) = 3 THEN AVG(n) OVER (…) END</code>처럼 평균식을 감싸세요.</p>
 <figure class="figure">
   <svg viewBox="0 0 460 214" width="460" role="img" aria-label="SQL 스터디 6회차의 출석 인원 3, 3, 4, 3, 5, 3이 12월 9일부터 1월 13일까지 한 줄로 놓여 있다. 12월 30일 행의 이동 평균 프레임은 앞 두 행과 현재 행인 3, 4, 3이고 평균은 3.33. 같은 행의 누적 프레임은 처음부터 현재 행까지로 합계는 13">
     <defs><marker id="sql-intermediate-frame-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="currentColor" stroke="none"/></marker></defs>
@@ -1128,7 +1123,7 @@ WINDOW w <span class="k">AS</span> (<span class="k">ORDER</span> <span class="k"
 12  SQL 스터디       2027-01-06  11             11
 8   총회             2027-01-10  12             12
 13  SQL 스터디       2027-01-13  13             13</pre>
-<p>3번(보안 기초)과 4번(SQL 스터디)은 둘 다 2026-12-09입니다. <code>range_default</code>는 두 행 모두 4로 같고, <code>rows_frame</code>은 3, 4로 한 행씩 오릅니다. 2027-01-06의 7번과 12번도 마찬가지입니다. “몇 번째인가”를 세려면 <code>ROWS</code>를 쓰세요.</p>
+<p>3번(보안 기초)과 4번(SQL 스터디)은 둘 다 2026-12-09입니다. <code>range_default</code>는 두 행 모두 4로 같고, <code>rows_frame</code>은 3, 4로 한 행씩 오릅니다. 2027-01-06의 7번과 12번도 마찬가지입니다. “몇 번째인가”를 세려면 <code>ROWS</code>를 쓰세요. 같은 날짜의 행마다 순서를 고정하려면 바깥 정렬뿐 아니라 윈도 안의 <code>ORDER BY held_on, id</code>에도 <code>id</code>를 넣어야 합니다.</p>
 <h3 id="wf-lag"><span class="num">4-2</span>LAG, LEAD와 FIRST_VALUE, LAST_VALUE</h3>
 <p><code>LAG(열, n)</code>은 정렬 순서에서 n행 앞(기본 1), <code>LEAD(열, n)</code>은 n행 뒤의 값을 돌려줍니다. 첫 행의 <code>LAG</code>와 마지막 행의 <code>LEAD</code>는 NULL이고, <code>LAG(열, 1, 기본값)</code>처럼 세 번째 인자로 기본값을 줄 수 있습니다. 직전 회차와의 인원 차이, 모임 사이의 일수를 구합니다. 날짜 차이는 기초에서 본 <code>julianday</code>를 씁니다(PostgreSQL에서는 날짜끼리 빼면 됩니다).</p>
 <pre class="code"><span class="k">WITH</span> weekly <span class="k">AS</span> (
@@ -1154,7 +1149,7 @@ WINDOW w <span class="k">AS</span> (<span class="k">ORDER</span> <span class="k"
 2027-01-06  5  3       2       7
 2027-01-13  3  5       -2      7</pre>
 <p>첫 회차는 비교할 이전 값이 없어 <code>prev_n</code>, <code>change</code>, <code>gap_days</code>가 NULL(빈칸)입니다. 증감을 “늘었다/줄었다/같다” 같은 말로 바꾸려면 <code>CASE</code>로 감싸세요. <code>LAG</code>를 쓰면 기초 3장의 자기 조인(<code>y.held_on = 직전 날짜</code>를 찾는 어려운 조인)이 한 줄로 끝납니다.</p>
-<p><code>FIRST_VALUE(열)</code>와 <code>LAST_VALUE(열)</code>는 프레임의 첫 값과 마지막 값을 돌려줍니다. 여기에 <b>프레임 기본값 함정</b>이 숨어 있습니다. 기본 프레임은 “처음부터 현재 행까지”이므로 <code>LAST_VALUE</code>의 “마지막”이 현재 행이 됩니다. 전체의 마지막 값을 원하면 프레임을 끝까지 넓혀야 합니다.</p>
+<p><code>FIRST_VALUE(열)</code>와 <code>LAST_VALUE(열)</code>는 프레임의 첫 값과 마지막 값을 돌려줍니다. 여기에 <b>프레임 기본값 함정</b>이 숨어 있습니다. 기본 <code>RANGE</code> 프레임은 처음부터 현재 행과 정렬 값이 같은 마지막 행까지입니다. 이 예제처럼 날짜가 유일하면 <code>LAST_VALUE</code>의 “마지막”이 현재 행이 됩니다. 전체의 마지막 값을 원하면 프레임을 끝까지 넓혀야 합니다.</p>
 <pre class="code"><span class="k">WITH</span> weekly <span class="k">AS</span> (
   <span class="k">SELECT</span> a.held_on, COUNT(t.id) <span class="k">AS</span> n
   <span class="k">FROM</span> activity <span class="k">AS</span> a
@@ -1332,7 +1327,7 @@ A            6    5    1</pre>
 <div class="quiz">
     <h4>확인 문제</h4>
     <details><summary>Q1. <code>OVER (ORDER BY held_on)</code>만 쓴 누적 합계에서 같은 날짜의 두 행이 같은 값으로 나오는 이유는?</summary><span class="ans">기본 프레임이 RANGE라서 같은 날짜 행을 한 덩어리로 묶기 때문</span> — <code>ROWS UNBOUNDED PRECEDING</code>을 쓰거나 정렬 기준에 <code>id</code>를 더하면 한 행씩 쌓입니다.</details>
-    <details><summary>Q2. <code>LAST_VALUE(n) OVER (ORDER BY held_on)</code>이 매 행에서 자기 자신의 값을 돌려주는 이유는?</summary><span class="ans">기본 프레임이 현재 행까지라서, 프레임의 마지막이 현재 행이기 때문</span> — 전체의 마지막 값이 필요하면 <code>ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING</code>을 씁니다.</details>
+    <details><summary>Q2. 날짜가 모두 다른 이 예제에서 <code>LAST_VALUE(n) OVER (ORDER BY held_on)</code>이 매 행에서 자기 자신의 값을 돌려주는 이유는?</summary><span class="ans">기본 RANGE 프레임이 같은 날짜의 마지막 행까지이며, 이 예제에서는 날짜가 유일하기 때문</span> — 전체의 마지막 값이 필요하면 <code>ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING</code>을 씁니다.</details>
     <details><summary>Q3. 연속 구간 쿼리에서 <code>seq - ROW_NUMBER()</code>가 같은 값이면 무엇을 뜻하나요?</summary><span class="ans">그 행들의 회차가 빠짐없이 이어져 있다</span> — 회차가 빠지면 <code>seq</code>만 건너뛰어 차이가 커지므로 새 그룹이 됩니다.</details>
   </div>
 <div class="tip"><b>4장 미니 과제</b>① 모든 활동을 날짜순으로 놓고 <code>LAG</code>로 “이전 활동과의 일수 간격”을 구해, 간격이 가장 큰 곳을 찾으세요(같은 날 둘이면 간격 0이 나오는 점도 확인). ② 회원마다 가장 긴 연속 출석 회차 수를 구하세요(힌트: 위 쿼리 결과를 한 겹 더 감싸 <code>MAX(streak)</code>). ③ 트랙별 출석 1등을 <code>RANK()</code>와 <code>ROW_NUMBER()</code>로 각각 구해 두 결과가 어느 트랙에서 다른지 설명하세요.</div>
@@ -1658,18 +1653,19 @@ H</pre>
 <span class="k">FROM</span> activity
 <span class="k">GROUP</span> <span class="k">BY</span> name, held_on
 <span class="k">HAVING</span> COUNT(*) &gt; 1;</pre>
-<pre class="output">(결과 행 없음)</pre>
+<p>결과 행이 출력되지 않습니다.</p>
 <p>중복이 없으니 제약을 걸어도 됩니다. SQLite는 이미 있는 표에 <code>ADD CONSTRAINT</code>를 지원하지 않으므로 <b>유일 인덱스</b>를 만들어 같은 효과를 냅니다(PostgreSQL은 <code>ALTER TABLE … ADD CONSTRAINT … UNIQUE (…)</code>).</p>
 <pre class="code"><span class="k">CREATE</span> <span class="k">UNIQUE</span> <span class="k">INDEX</span> uq_activity_name_day <span class="k">ON</span> activity(name, held_on);</pre>
 <pre class="code"><span class="k">INSERT</span> <span class="k">INTO</span> activity (id, name, held_on, kind) <span class="k">VALUES</span> (99, <span class="s">'SQL 스터디'</span>, <span class="s">'2026-12-16'</span>, <span class="s">'스터디'</span>);</pre>
 <pre class="output">Runtime error near line 1: UNIQUE constraint failed: activity.name, activity.held_on (19)</pre>
 <p>이 제약은 데이터베이스를 읽는 사람에게는 <b>문서</b>이기도 합니다. “같은 날짜에 같은 이름의 활동은 없다”는 규칙이 코드 어딘가가 아니라 표에 적혀 있습니다. 반대로 <code>UNIQUE</code>에서 흔히 하는 오해가 하나 있습니다. <code>NULL</code>은 서로 같지 않은 값으로 취급되므로 <b>NULL이 있는 열의 유일 제약은 NULL끼리 충돌하지 않습니다</b>(SQLite, PostgreSQL, MySQL 모두. 일부 데이터베이스는 다르게 동작합니다). 신청 표에서 한 회원의 중복 신청은 막고 손님은 여러 명 받고 싶을 때 이 성질을 씁니다.</p>
+<p>다음 UNIQUE 실험은 실습 DB의 복사본에서 실행하세요. 손님3이 본 DB에 남으면 8장의 신청 수가 달라집니다.</p>
 <pre class="code"><span class="k">CREATE</span> <span class="k">UNIQUE</span> <span class="k">INDEX</span> uq_signup_member <span class="k">ON</span> signup(activity_id, member_code);
 
 <span class="k">INSERT</span> <span class="k">INTO</span> signup (activity_id, guest_name) <span class="k">VALUES</span> (3, <span class="s">'손님3'</span>);
 <span class="k">INSERT</span> <span class="k">INTO</span> signup (activity_id, member_code) <span class="k">VALUES</span> (3, <span class="s">'A'</span>);</pre>
-<pre class="output">Runtime error near line 1: UNIQUE constraint failed: signup.activity_id, signup.member_code (19)</pre>
-<p>손님 신청(<code>member_code</code>가 NULL)은 두 번째 줄에서 들어갔고, 회원 <code>A</code>의 같은 활동 중복 신청은 거부되었습니다. 이 장에서 복사본으로 표시한 실험은 연습용 복사본에서 실행한 것이라 실습 데이터는 그대로입니다.</p>
+<pre class="output">Runtime error near line 4: UNIQUE constraint failed: signup.activity_id, signup.member_code (19)</pre>
+<p>손님 신청(<code>member_code</code>가 NULL)은 두 번째 문장에서 들어갔고, 회원 <code>A</code>의 같은 활동 중복 신청은 거부되었습니다. 이 장에서 복사본으로 표시한 실험은 연습용 복사본에서 실행한 것이라 실습 데이터는 그대로입니다.</p>
 <h3 id="dz-1nf"><span class="num">6-2</span>1NF 되살리기: 한 칸에 값 하나</h3>
 <p>기초에서는 <code>participants = 'A,B,C,D'</code>처럼 한 칸에 목록을 넣으면 안 된다고 했습니다. 하지만 외부에서 받은 데이터는 이런 모양일 때가 많습니다. 5장에서 배운 재귀 CTE로 쉼표 목록을 행으로 풀어 1NF로 옮길 수 있습니다. 한 번에 한 항목씩 떼어 내고, 나머지가 비면 끝나는 전형적인 재귀입니다.</p>
 <pre class="code"><span class="k">CREATE</span> <span class="k">TABLE</span> raw_list (
@@ -1721,7 +1717,6 @@ SQL 스터디  2026-12-09  F
 <pre class="output">rows_in_sheet
 -------------
 39
-
 act_name    held_on     place     place_manager  member_code  member_track  track_leader  status
 ----------  ----------  --------  -------------  -----------  ------------  ------------  -------
 SQL 스터디  2026-12-09  동아리방  M2             A            웹            L1            present
@@ -1789,7 +1784,6 @@ SQL 스터디  2026-12-16  동아리방  M2             A            웹        
 301호     M1
 대강당    M1
 동아리방  M2
-
 name  leader
 ----  ------
 보안  L2
@@ -1809,7 +1803,7 @@ name  leader
   </svg>
   <figcaption>키 없는 시트 한 장을 다섯 표로 나눈다. 새로 생긴 표는 venue와 track 둘이다.</figcaption>
 </figure>
-<p>쪼갠 뒤에는 반드시 <b>원래 시트가 복원되는지</b> 확인합니다. 새 표들을 조인해 시트와 같은 모양을 만들고, <code>EXCEPT</code>로 양쪽을 뺀 결과가 모두 비어 있으면 정보를 잃지 않았다는 증거입니다(이런 분해를 <b>무손실 분해</b>라고 합니다).</p>
+<p>쪼갠 뒤에는 반드시 <b>원래 시트가 복원되는지</b> 확인합니다. 새 표들을 조인해 시트와 같은 모양을 만들고, <code>EXCEPT</code>로 양쪽을 뺀 결과가 모두 비고 행별 출현 횟수도 같으면 정보를 잃지 않았다는 증거입니다(이런 분해를 <b>무손실 분해</b>라고 합니다).</p>
 <pre class="code"><span class="k">WITH</span> rebuilt <span class="k">AS</span> (
   <span class="k">SELECT</span> a.name <span class="k">AS</span> act_name, a.held_on, a.place, v.manager <span class="k">AS</span> place_manager,
          t.member_code, m.track <span class="k">AS</span> member_track, tr.leader <span class="k">AS</span> track_leader, t.status
@@ -1838,9 +1832,7 @@ rebuilt - sheet  0</pre>
 <span class="k">FROM</span> member <span class="k">AS</span> m
 <span class="k">WHERE</span> m.track <span class="k">IS</span> <span class="k">NOT</span> <span class="k">NULL</span>
   <span class="k">AND</span> <span class="k">NOT</span> <span class="k">EXISTS</span> (<span class="k">SELECT</span> 1 <span class="k">FROM</span> track <span class="k">AS</span> t <span class="k">WHERE</span> t.name = m.track);</pre>
-<pre class="output">(결과 행 없음)
-
-(결과 행 없음)</pre>
+<p>결과 행이 출력되지 않습니다.</p>
 <pre class="code"><span class="k">DROP</span> <span class="k">TABLE</span> sheet;
 <span class="k">DROP</span> <span class="k">TABLE</span> raw_list;</pre>
 <div class="note"><b>3NF까지 가면 충분한가</b>대부분의 업무 데이터는 3NF면 이상 현상이 거의 사라집니다. 그 위의 BCNF, 4NF는 후보 키가 여러 개이거나 다대다 관계가 겹친 드문 경우에 쓰는 규칙이라 이 과정에서는 다루지 않습니다. 중요한 것은 규칙 이름이 아니라 <b>“이 칸의 값이 무엇에 의해 정해지는가”를 묻는 습관</b>입니다.</div>
@@ -1916,7 +1908,7 @@ A     1
 B     1
 C     1</pre>
 <p>세 행이 바뀐 것을 한 번에 확인했습니다. <code>UPDATE</code>를 보내고 따로 <code>SELECT</code>를 하지 않아도 되고, 조건이 틀렸을 때 바뀐 행 수가 예상과 다른 것을 바로 알 수 있습니다.</p>
-<p>이미 있는 열에 제약을 <b>나중에</b> 걸어야 할 때는 SQLite에서 <b>표 재작성</b>이 필요합니다. 새 구조로 표를 만들고, 데이터를 옮기고, 옛 표를 지우고, 이름을 바꿉니다. 이 과정도 트랜잭션 안에서 해야 중간에 실패해도 원래대로 돌아옵니다. 다른 표가 가리키지 않는 <code>venue</code>에 “담당자는 빈 문자열이면 안 된다”는 <code>CHECK</code>를 거는 예입니다(복사본에서 실행합니다).</p>
+<p>이미 있는 열에 제약을 <b>나중에</b> 걸어야 할 때는 SQLite에서 <b>표 재작성</b>이 필요합니다. 새 구조로 표를 만들고, 데이터를 옮기고, 옛 표를 지우고, 이름을 바꿉니다. 이 과정은 트랜잭션 안에서 실행하되, 중간에 오류가 나면 후속 문장을 중단하고 명시적으로 <code>ROLLBACK</code>해야 합니다. SQLite의 기본 제약 오류는 실패한 문장만 취소하고 트랜잭션은 계속 남을 수 있습니다. 다른 표가 가리키지 않는 <code>venue</code>에 “담당자는 빈 문자열이면 안 된다”는 <code>CHECK</code>를 거는 예입니다. 복사본 셸에서 <code>.bail on</code>을 먼저 설정한 뒤 아래 블록을 <code>.read</code>로 실행하면 첫 오류에서 멈춥니다.</p>
 <pre class="code"><span class="k">BEGIN</span>;
 <span class="k">CREATE</span> <span class="k">TABLE</span> venue_new (
   place   <span class="k">TEXT</span> <span class="k">NOT</span> <span class="k">NULL</span> <span class="k">PRIMARY</span> <span class="k">KEY</span>,
@@ -1931,7 +1923,7 @@ C     1</pre>
 <pre class="output">Runtime error near line 11: CHECK constraint failed: manager &lt;&gt; '' (19)</pre>
 <div class="warn"><b>다른 표가 가리키는 표를 재작성할 때</b>외래키가 들어오는 표를 이 순서로 바꾸면 <code>DROP TABLE</code> 단계에서 문제가 생기거나 참조가 어긋날 수 있습니다. SQLite 공식 문서는 <code>PRAGMA foreign_keys = OFF</code>로 잠시 끄고 작업한 뒤 <code>PRAGMA foreign_key_check</code>로 검사하는 절차를 권합니다. PostgreSQL은 <code>ALTER TABLE … ADD CONSTRAINT</code>로 표를 재작성하지 않고 바로 제약을 겁니다. 운영 데이터에서는 먼저 복사본으로 연습하세요.</div>
 <pre class="code"><span class="k">PRAGMA</span> foreign_key_check;</pre>
-<pre class="output">(결과 행 없음)</pre>
+<p>결과 행이 출력되지 않습니다.</p>
 <p><code>PRAGMA foreign_key_check</code>는 외래키를 어기는 행을 찾아 줍니다. 아무것도 나오지 않으면 모든 참조가 맞다는 뜻입니다.</p>
 <div class="quiz">
     <h4>확인 문제</h4>
@@ -1977,7 +1969,6 @@ C     1</pre>
 <pre class="output">total   members  first_at             last_at
 ------  -------  -------------------  -------------------
 100000  2000     2026-12-01 09:00:36  2027-01-30 08:59:43
-
 id  member_code  activity_id  checked_at           device
 --  -----------  -----------  -------------------  ------
 1   S1920        6            2026-12-01 09:00:53  door-2
@@ -2012,6 +2003,7 @@ QUERY PLAN
   </svg>
   <figcaption>인덱스는 정렬된 값을 나무 구조로 저장해서 몇 단계만 내려가면 값이 있는 곳에 닿는다.</figcaption>
 </figure>
+<pre class="code" data-run="false">.scanstats off</pre>
 <pre class="code"><span class="k">SELECT</span> <span class="s">'인덱스 전'</span> <span class="k">AS</span> state, page_count * page_size <span class="k">AS</span> bytes
 <span class="k">FROM</span> pragma_page_count(), pragma_page_size();</pre>
 <pre class="output">state      bytes
@@ -2028,6 +2020,7 @@ QUERY PLAN
 <span class="k">SELECT</span> * <span class="k">FROM</span> checkin <span class="k">WHERE</span> member_code = <span class="s">'S0042'</span>;</pre>
 <pre class="output">QUERY PLAN
 `--SEARCH checkin USING INDEX idx_checkin_member (member_code=?)</pre>
+<pre class="code" data-run="false">.scanstats on</pre>
 <pre class="code"><span class="k">SELECT</span> COUNT(*) <span class="k">AS</span> n <span class="k">FROM</span> checkin <span class="k">WHERE</span> member_code = <span class="s">'S0042'</span>;</pre>
 <pre class="output">n
 --
@@ -2037,9 +2030,10 @@ QUERY PLAN
 <p>읽은 행이 10만에서 <b>50</b>으로 줄었습니다. 대가는 <b>저장 공간</b>입니다. 위 두 번째 표의 <code>bytes</code>가 첫 번째보다 커진 만큼(파일 크기는 SQLite 버전과 페이지 설정에 따라 달라지는 값입니다)이 인덱스 하나의 크기입니다. 또 이 표에 행을 넣거나 지울 때마다 인덱스도 함께 고쳐야 하므로 쓰기가 느려집니다. 인덱스는 읽기를 빠르게 하는 대신 쓰기와 저장 공간을 치르는 거래입니다.</p>
 <div class="note"><b>계획에 나오는 말 정리</b><code>SCAN</code>은 표나 인덱스를 처음부터 끝까지 읽는다는 뜻이고, <code>SEARCH … USING INDEX (열=?)</code>는 인덱스로 값이 있는 곳으로 바로 간다는 뜻입니다. <code>COVERING INDEX</code>는 필요한 열이 모두 인덱스에 있어 원래 표를 읽지 않는다는 뜻입니다. PostgreSQL에서는 각각 <code>Seq Scan</code>, <code>Index Scan</code>, <code>Index Only Scan</code>에 해당합니다.</div>
 <h3 id="ix-composite"><span class="num">7-2</span>복합 인덱스: 열 순서가 전부입니다</h3>
-<p>조건이 두 열에 걸리는 쿼리가 많다면 열 두 개를 묶은 <b>복합 인덱스</b>를 만듭니다. 복합 인덱스는 <b>첫 번째 열로 정렬하고, 같은 값 안에서 두 번째 열로 정렬</b>한 사본입니다. 전화번호부가 성으로 먼저 정렬하고 같은 성 안에서 이름으로 정렬하는 것과 같습니다. 그래서 “성이 김이고 이름이 철수”는 빨리 찾지만, “이름이 철수인 모든 사람”은 처음부터 훑어야 합니다. 앞에서 만든 인덱스를 지우고 <code>(activity_id, member_code)</code> 복합 인덱스로 실험합니다.</p>
+<p>조건이 두 열에 걸리는 쿼리가 많다면 열 두 개를 묶은 <b>복합 인덱스</b>를 만듭니다. 복합 인덱스는 <b>첫 번째 열로 정렬하고, 같은 값 안에서 두 번째 열로 정렬</b>한 사본입니다. 전화번호부가 성으로 먼저 정렬하고 같은 성 안에서 이름으로 정렬하는 것과 같습니다. 그래서 “성이 김이고 이름이 철수”는 빨리 찾지만, “이름이 철수인 모든 사람”은 이 인덱스만으로 바로 한 범위를 찾기 어렵습니다. SQLite는 통계가 있으면 첫 열의 값을 건너뛰며 찾는 skip-scan을 고를 수도 있습니다. 앞에서 만든 인덱스를 지우고 <code>(activity_id, member_code)</code> 복합 인덱스로 실험합니다.</p>
 <pre class="code"><span class="k">DROP</span> <span class="k">INDEX</span> idx_checkin_member;
 <span class="k">CREATE</span> <span class="k">INDEX</span> idx_a_m <span class="k">ON</span> checkin(activity_id, member_code);</pre>
+<pre class="code" data-run="false">.scanstats off</pre>
 <pre class="code"><span class="k">EXPLAIN</span> <span class="k">QUERY</span> <span class="k">PLAN</span>
 <span class="k">SELECT</span> * <span class="k">FROM</span> checkin <span class="k">WHERE</span> activity_id = 5 <span class="k">AND</span> member_code = <span class="s">'S0042'</span>;
 
@@ -2050,13 +2044,12 @@ QUERY PLAN
 <span class="k">SELECT</span> * <span class="k">FROM</span> checkin <span class="k">WHERE</span> member_code = <span class="s">'S0042'</span>;</pre>
 <pre class="output">QUERY PLAN
 `--SEARCH checkin USING INDEX idx_a_m (activity_id=? AND member_code=?)
-
 QUERY PLAN
 `--SEARCH checkin USING INDEX idx_a_m (activity_id=?)
-
 QUERY PLAN
 `--SCAN checkin</pre>
-<p>앞의 두 쿼리는 <code>SEARCH</code>로 인덱스를 쓰고, 세 번째는 <code>SCAN</code>입니다. 맨 앞 열(<code>activity_id</code>)이 조건에 없으면 인덱스의 정렬 순서를 이용할 수 없기 때문입니다. 기초에서 “복합 인덱스는 맨 앞 열부터만 쓸 수 있다”고 한 말이 이것입니다. 읽은 행 수로 확인합니다.</p>
+<p>앞의 두 쿼리는 <code>SEARCH</code>로 인덱스를 쓰고, 세 번째는 <code>SCAN</code>입니다. 이 실습의 통계 수집 전 계획에서는 맨 앞 열(<code>activity_id</code>) 조건이 없어 범위 탐색을 선택하지 않았기 때문입니다. <code>ANALYZE</code> 뒤에는 SQLite가 skip-scan을 선택할 수도 있습니다. 읽은 행 수로 확인합니다.</p>
+<pre class="code" data-run="false">.scanstats on</pre>
 <pre class="code"><span class="k">SELECT</span> COUNT(*) <span class="k">AS</span> n <span class="k">FROM</span> checkin <span class="k">WHERE</span> activity_id = 5 <span class="k">AND</span> member_code = <span class="s">'S0042'</span>;
 
 <span class="k">SELECT</span> COUNT(*) <span class="k">AS</span> n <span class="k">FROM</span> checkin <span class="k">WHERE</span> member_code = <span class="s">'S0042'</span>;</pre>
@@ -2065,13 +2058,13 @@ QUERY PLAN
 4
 QUERY PLAN
 `--SEARCH checkin USING COVERING INDEX idx_a_m (activity_id=? AND member_code=?)     (loops=1 rows=4)
-
 n
 --
 50
 QUERY PLAN
 `--SCAN checkin USING COVERING INDEX idx_a_m     (loops=1 rows=100000)</pre>
 <p>첫 쿼리는 4행만 읽었고, 둘째 쿼리는 인덱스 <b>전체</b> 10만 항목을 훑었습니다(표가 아니라 인덱스를 읽어서 조금 가볍지만 규모는 같습니다). 회원 코드로만 찾는 쿼리도 많다면 열 순서를 거꾸로 한 인덱스가 필요합니다.</p>
+<pre class="code" data-run="false">.scanstats off</pre>
 <pre class="code"><span class="k">CREATE</span> <span class="k">INDEX</span> idx_m_a <span class="k">ON</span> checkin(member_code, activity_id);
 
 <span class="k">EXPLAIN</span> <span class="k">QUERY</span> <span class="k">PLAN</span>
@@ -2093,10 +2086,10 @@ QUERY PLAN
 <div class="table-wrap"><table class="ref">
     <tr><th>쿼리의 조건</th><th><code>(activity_id, member_code)</code></th><th><code>(member_code, activity_id)</code></th></tr>
     <tr><td><code>activity_id = ? AND member_code = ?</code></td><td>인덱스 사용</td><td>인덱스 사용</td></tr>
-    <tr><td><code>activity_id = ?</code> 만</td><td>인덱스 사용</td><td>사용 못 함(전체 읽기)</td></tr>
-    <tr><td><code>member_code = ?</code> 만</td><td>사용 못 함(전체 읽기)</td><td>인덱스 사용</td></tr>
+    <tr><td><code>activity_id = ?</code> 만</td><td>인덱스 사용</td><td>이 예제는 전체 읽기</td></tr>
+    <tr><td><code>member_code = ?</code> 만</td><td>이 예제는 전체 읽기</td><td>인덱스 사용</td></tr>
     </table></div>
-<p>규칙은 이렇게 정리됩니다. ① 자주 쓰는 조건의 <b>맨 앞 열</b>을 인덱스의 첫 열로 합니다. ② <b>같음(<code>=</code>) 조건</b>의 열을 앞에, <b>범위(<code>&gt;</code>, <code>BETWEEN</code>) 조건</b>의 열을 뒤에 둡니다. 범위 조건 열 뒤의 열은 정렬 이점을 잃기 때문입니다. ③ 첫 열로만 찾는 쿼리가 있으면 그 열이 첫 열이어야 합니다. 둘 다 있는 쿼리 모두에 인덱스를 두 개 만들기 전에, 정말 두 모양의 쿼리가 모두 자주 실행되는지 먼저 확인하세요.</p>
+<p>규칙은 이렇게 정리됩니다. ① 자주 쓰는 조건의 <b>맨 앞 열</b>을 인덱스의 첫 열로 합니다. ② <b>같음(<code>=</code>) 조건</b>의 열을 앞에, <b>범위(<code>&gt;</code>, <code>BETWEEN</code>) 조건</b>의 열을 뒤에 둡니다. 범위 조건 열 뒤의 열은 정렬 이점을 잃기 때문입니다. ③ 첫 열만으로 찾는 쿼리가 많으면 그 열을 첫 열로 두는 편이 유리합니다. SQLite의 skip-scan 여부는 통계와 계획을 확인합니다. 둘 다 있는 쿼리 모두에 인덱스를 두 개 만들기 전에, 정말 두 모양의 쿼리가 모두 자주 실행되는지 먼저 확인하세요.</p>
 <p>인덱스에 쿼리가 필요로 하는 열이 <b>전부 들어 있으면</b> 원래 표를 읽지 않아도 됩니다. 이것이 <b>커버링 인덱스</b>입니다. <code>SELECT *</code>는 표의 모든 열이 필요해서 인덱스로 위치만 찾고 표를 한 번 더 읽지만, 필요한 열만 고르면 인덱스만으로 끝납니다.</p>
 <pre class="code"><span class="k">EXPLAIN</span> <span class="k">QUERY</span> <span class="k">PLAN</span>
 <span class="k">SELECT</span> activity_id, member_code <span class="k">FROM</span> checkin <span class="k">WHERE</span> activity_id = 5;
@@ -2105,7 +2098,6 @@ QUERY PLAN
 <span class="k">SELECT</span> * <span class="k">FROM</span> checkin <span class="k">WHERE</span> activity_id = 5;</pre>
 <pre class="output">QUERY PLAN
 `--SEARCH checkin USING COVERING INDEX idx_a_m (activity_id=?)
-
 QUERY PLAN
 `--SEARCH checkin USING INDEX idx_a_m (activity_id=?)</pre>
 <p>인덱스는 <b>정렬 비용</b>도 줄여 줍니다. 활동 5의 기록을 회원 코드순으로 정렬하면 인덱스가 이미 그 순서이므로 따로 정렬하지 않고, 인덱스에 없는 <code>checked_at</code> 순서로 정렬하면 <code>USE TEMP B-TREE FOR ORDER BY</code>가 나타나 임시 정렬을 합니다.</p>
@@ -2116,13 +2108,13 @@ QUERY PLAN
 <span class="k">SELECT</span> * <span class="k">FROM</span> checkin <span class="k">WHERE</span> activity_id = 5 <span class="k">ORDER</span> <span class="k">BY</span> checked_at;</pre>
 <pre class="output">QUERY PLAN
 `--SEARCH checkin USING INDEX idx_a_m (activity_id=?)
-
 QUERY PLAN
 |--SEARCH checkin USING INDEX idx_a_m (activity_id=?)
 `--USE TEMP B-TREE FOR ORDER BY</pre>
 <h3 id="ix-nouse"><span class="num">7-3</span>인덱스가 있는데도 쓰이지 않는 모양</h3>
 <p>인덱스를 만들었는데도 느리다면, 쿼리가 인덱스를 쓸 수 없는 모양일 가능성이 높습니다. 날짜 열에 인덱스를 만들고, 12월 15일 하루의 출입을 세는 두 가지 방식을 비교합니다. 첫째는 열에 함수를 씌우는 방식, 둘째는 열은 그대로 두고 범위를 주는 방식입니다.</p>
 <pre class="code"><span class="k">CREATE</span> <span class="k">INDEX</span> idx_at <span class="k">ON</span> checkin(checked_at);</pre>
+<pre class="code" data-run="false">.scanstats on</pre>
 <pre class="code"><span class="k">SELECT</span> COUNT(*) <span class="k">AS</span> n
 <span class="k">FROM</span> checkin
 <span class="k">WHERE</span> date(checked_at) = <span class="s">'2026-12-15'</span>;
@@ -2135,7 +2127,6 @@ QUERY PLAN
 1630
 QUERY PLAN
 `--SCAN checkin USING COVERING INDEX idx_at     (loops=1 rows=100000)
-
 n
 ----
 1630
@@ -2143,6 +2134,7 @@ QUERY PLAN
 `--SEARCH checkin USING COVERING INDEX idx_at (checked_at&gt;? AND checked_at&lt;?)     (loops=1 rows=1630)</pre>
 <p>결과는 같은 1630행인데, 함수를 씌운 쪽은 인덱스를 <b>끝까지 훑었고</b>(<code>rows=100000</code>) 범위를 준 쪽은 1630행만 읽었습니다. 인덱스는 <code>checked_at</code>의 <b>원래 값</b> 순서로 정렬되어 있으므로 <code>date(checked_at)</code>이 무엇일지 알려면 모든 값을 계산해 봐야 하기 때문입니다. 같은 이유로 열을 계산한 결과(<code>col + 1 = 10</code>, <code>substr(col, 1, 3) = …</code>)와 비교하는 조건은 인덱스를 쓰지 못합니다. 고치는 방법은 <b>열 쪽은 그대로 두고 비교하는 값 쪽을 바꾸는 것</b>입니다. 반 열린 구간(<code>&gt;=</code> 시작, <code>&lt;</code> 다음 시작)은 하루든 한 달이든 같은 모양이라 날짜 조건을 쓸 때 가장 안전합니다.</p>
 <p>다음은 문자열 패턴입니다. 회원 코드가 <code>S004</code>로 시작하는 기록을 센다고 하겠습니다.</p>
+<pre class="code" data-run="false">.scanstats off</pre>
 <pre class="code"><span class="k">EXPLAIN</span> <span class="k">QUERY</span> <span class="k">PLAN</span>
 <span class="k">SELECT</span> COUNT(*) <span class="k">FROM</span> checkin <span class="k">WHERE</span> member_code <span class="k">LIKE</span> <span class="s">'S004%'</span>;
 
@@ -2153,10 +2145,8 @@ QUERY PLAN
 <span class="k">SELECT</span> COUNT(*) <span class="k">FROM</span> checkin <span class="k">WHERE</span> member_code &gt;= <span class="s">'S0040'</span> <span class="k">AND</span> member_code &lt; <span class="s">'S0050'</span>;</pre>
 <pre class="output">QUERY PLAN
 `--SCAN checkin USING COVERING INDEX idx_m_a
-
 QUERY PLAN
 `--SCAN checkin USING COVERING INDEX idx_m_a
-
 QUERY PLAN
 `--SEARCH checkin USING COVERING INDEX idx_m_a (member_code&gt;? AND member_code&lt;?)</pre>
 <p><code>LIKE '%42'</code>처럼 <b>앞에 와일드카드</b>가 오면 정렬된 값 중 어디서부터 찾아야 하는지 알 수 없어 인덱스를 쓰지 못합니다. 그런데 <b>앞부분이 고정된</b> <code>LIKE 'S004%'</code>도 SQLite에서는 인덱스를 못 썼습니다. SQLite의 <code>LIKE</code>는 기본이 대소문자를 구분하지 않아(<code>'s004'</code>도 맞는 것으로 봄) 대소문자를 구분해 정렬된 인덱스와 규칙이 다르기 때문입니다. 범위로 풀어 쓴 세 번째 쿼리와, 대소문자를 구분하는 <code>GLOB</code>는 인덱스를 씁니다. PostgreSQL에서도 <code>LIKE '접두사%'</code>가 인덱스를 쓰려면 인덱스를 만들 때 연산자 클래스(<code>text_pattern_ops</code>) 같은 조건이 필요합니다. 데이터베이스마다 다르니 <b>계획을 직접 확인</b>하는 것이 가장 확실합니다.</p>
@@ -2167,7 +2157,7 @@ QUERY PLAN
 <span class="k">SELECT</span> COUNT(*) <span class="k">FROM</span> checkin <span class="k">WHERE</span> date(checked_at) = <span class="s">'2026-12-15'</span>;</pre>
 <pre class="output">QUERY PLAN
 `--SEARCH checkin USING COVERING INDEX idx_day (&lt;expr&gt;=?)</pre>
-<p>마지막으로 <b>인덱스가 있어도 쓰는 게 이득이 아닐 때</b>가 있습니다. <code>device</code>는 값이 4가지뿐이라 한 값에 행의 4분의 1이 모여 있습니다. 이런 열의 인덱스는 거의 도움이 되지 않습니다. 인덱스가 얼마나 좁혀 주는지는 <code>ANALYZE</code>가 모아 두는 통계(<code>sqlite_stat1</code>)에서 읽을 수 있습니다. 숫자 두 개 중 <b>두 번째</b>가 “인덱스 값 하나당 평균 몇 행인가”입니다.</p>
+<p>마지막으로 <b>인덱스가 있어도 쓰는 게 이득이 아닐 때</b>가 있습니다. <code>device</code>는 값이 4가지뿐이라 한 값에 행의 4분의 1이 모여 있습니다. 이 실습처럼 값이 고르게 분포하고 많은 행을 읽는 쿼리에서는 단독 인덱스의 이득이 작을 수 있습니다. 인덱스가 얼마나 좁혀 주는지는 <code>ANALYZE</code>가 모아 두는 통계(<code>sqlite_stat1</code>)에서 읽을 수 있습니다. 숫자 두 개 중 <b>두 번째</b>가 “인덱스 값 하나당 평균 몇 행인가”입니다.</p>
 <pre class="code"><span class="k">CREATE</span> <span class="k">INDEX</span> idx_dev <span class="k">ON</span> checkin(device);
 <span class="k">ANALYZE</span>;
 
@@ -2181,7 +2171,7 @@ idx_at   100000 1
 idx_day  100000 1640
 idx_dev  100000 25000
 idx_m_a  100000 50 4</pre>
-<p><code>idx_at</code>은 값 하나가 거의 한 행(<code>100000 1</code>)이라 아주 잘 좁히고, 날짜 단위 식 인덱스 <code>idx_day</code>는 하루에 약 1,640행입니다. 복합 인덱스 <code>idx_m_a</code>의 <code>100000 50 4</code>는 첫 열(회원 코드) 값 하나에 약 50행, 두 열이 모두 같으면 약 4행이라는 뜻입니다. 반면 <code>idx_dev</code>는 값 하나에 <b>25000행</b>이라 거의 좁히지 못합니다. 인덱스를 만들기 전에 <code>SELECT COUNT(DISTINCT 열)</code>로 값의 종류가 충분히 많은지 보세요. 값 종류가 적은 열은 단독 인덱스보다 다른 열과 묶은 복합 인덱스의 뒤쪽에 둘 때 가치가 있습니다.</p>
+<p><code>idx_at</code>은 값 하나가 거의 한 행(<code>100000 1</code>)이라 아주 잘 좁히고, 날짜 단위 식 인덱스 <code>idx_day</code>는 하루에 약 1,640행입니다. 복합 인덱스 <code>idx_m_a</code>의 <code>100000 50 4</code>는 첫 열(회원 코드) 값 하나에 약 50행, 두 열이 모두 같으면 약 4행이라는 뜻입니다. 반면 <code>idx_dev</code>는 값 하나에 <b>25000행</b>이라 이 실습의 균등 분포 조회에서는 거의 좁히지 못합니다. 인덱스를 만들기 전에 <code>SELECT COUNT(DISTINCT 열)</code>로 값의 종류가 충분히 많은지 보세요. 값 종류가 적어도 드문 값 조회나 인덱스만으로 끝나는 집계에는 단독 인덱스가 도움이 될 수 있습니다.</p>
 <h3 id="ix-cost"><span class="num">7-4</span>인덱스는 공짜가 아닙니다: 비용과 판단 기준</h3>
 <p>지금까지 인덱스를 다섯 개 만들었습니다. 쓰는 인덱스와 쓰지 않는 인덱스를 구분하지 않고 모아 두면 저장 공간과 쓰기 속도를 낭비합니다. 인덱스를 하나씩 만들 때마다 데이터베이스 파일이 얼마나 커지는지 확인해 봅니다. 먼저 모두 지우고 크기를 잰 다음 하나씩 더합니다(복사본에서 실행합니다).</p>
 <pre class="code"><span class="k">DROP</span> <span class="k">INDEX</span> idx_a_m;
@@ -2207,15 +2197,12 @@ VACUUM;
 <pre class="output">state        bytes
 -----------  -------
 인덱스 없음  4423680
-
 state          bytes
 -------------  -------
 + member_code  5808128
-
 state         bytes
 ------------  -------
 + checked_at  8613888
-
 state          bytes
 -------------  --------
 + 열 3개 복합  12210176</pre>
@@ -2241,9 +2228,9 @@ state          bytes
 VACUUM;</pre>
 <div class="quiz">
     <h4>확인 문제</h4>
-    <details><summary>Q1. <code>(activity_id, member_code)</code> 복합 인덱스가 있을 때 <code>WHERE member_code = ?</code>만으로 찾는 쿼리는 어떻게 실행되나요?</summary><span class="ans">인덱스를 이용한 탐색이 아니라 전체를 훑는다</span> — 복합 인덱스는 맨 앞 열로 정렬되어 있어서 앞 열이 조건에 없으면 정렬 순서를 쓸 수 없습니다. <code>member_code</code>가 앞에 오는 인덱스가 따로 필요합니다.</details>
+    <details><summary>Q1. <code>(activity_id, member_code)</code> 복합 인덱스가 있을 때 <code>WHERE member_code = ?</code>만으로 찾는 쿼리는 어떻게 실행되나요?</summary><span class="ans">인덱스를 이용한 탐색이 아니라 전체를 훑는다</span> — 이 실습의 통계 수집 전 계획에서는 인덱스 전체를 읽습니다. <code>ANALYZE</code> 뒤에는 skip-scan이 가능하므로 실제 계획을 확인하고, 이 조건이 잦다면 <code>member_code</code>를 앞에 둔 인덱스를 검토합니다.</details>
     <details><summary>Q2. <code>WHERE date(checked_at) = '2026-12-15'</code>가 <code>checked_at</code>의 인덱스를 쓰지 못할 때 고치는 방법은?</summary><span class="ans">열은 그대로 두고 <code>checked_at &gt;= … AND checked_at &lt; …</code> 범위로 바꾼다</span> — 인덱스는 열의 원래 값 순서로 정렬되어 있습니다. 함수를 쓸 수밖에 없다면 같은 식의 식 인덱스를 만듭니다.</details>
-    <details><summary>Q3. 값이 4종류뿐인 <code>device</code> 열에 단독 인덱스를 만드는 것은 왜 대체로 도움이 안 되나요?</summary><span class="ans">인덱스 값 하나가 전체의 4분의 1 가까운 행을 가리켜 거의 좁혀 주지 못하기 때문</span> — 저장 공간과 쓰기 비용은 그대로 치르면서 읽는 행은 크게 줄지 않습니다.</details>
+    <details><summary>Q3. 값이 4종류뿐인 <code>device</code> 열에 단독 인덱스를 만드는 것은 왜 대체로 도움이 안 되나요?</summary><span class="ans">인덱스 값 하나가 전체의 4분의 1 가까운 행을 가리켜 거의 좁혀 주지 못하기 때문</span> — 이 실습처럼 값이 고르게 분포하면 저장 공간과 쓰기 비용에 비해 읽는 행을 크게 줄이지 못합니다.</details>
   </div>
 <div class="tip"><b>7장 미니 과제</b>① <code>checkin</code>에서 활동 7의 12월 출입 기록 수를 구하는 쿼리를 쓰고, 계획이 <code>SCAN</code>임을 확인하세요. 어떤 인덱스를 만들면 좋을지 열 순서를 정하고 만든 뒤 읽은 행 수가 줄었는지 확인하세요. ② 같은 쿼리를 <code>strftime('%Y-%m', checked_at) = '2026-12'</code>로 쓰면 인덱스를 쓸 수 있는지 계획으로 확인하고, 범위 조건으로 고치세요. ③ <code>device</code> 열이 3종류로 줄어든 상황이라면 인덱스를 어떻게 둘지 한 문장으로 설명해 보세요.</div>
 <label class="done-check"><input type="checkbox" data-done="plan"> 7장 완료</label>
@@ -2274,7 +2261,6 @@ VACUUM;</pre>
 absent   4
 late     5
 present  30
-
 members  activities  grid_cells
 -------  ----------  ----------
 8        13          104</pre>
@@ -2474,6 +2460,7 @@ D       5          4.0</pre>
 <p><code>C</code>는 SQL 스터디 1~5회 연속 출석이라 <code>best_streak</code>가 5이고, 한 번도 오지 않은 <code>D</code>·<code>G</code>·<code>H</code>는 <code>COALESCE</code>로 0이 됩니다. 이 쿼리는 CTE 네 단계(<code>session</code>, <code>marked</code>, <code>runs</code>, <code>best</code>), 윈도 함수(<code>ROW_NUMBER</code>, 앞의 <code>RANK</code>), 조건부 집계(뷰 안의 <code>FILTER</code>), 조인을 모두 씁니다. 각 단계를 마지막 <code>SELECT</code>로 바꿔 중간 결과를 직접 보며 만들어 가면 한 번에 쓰지 않아도 됩니다.</p>
 <h3 id="rp-index"><span class="num">8-4</span>인덱스를 만들지 말지 계획으로 결정하기</h3>
 <p>마지막 리포트는 출입 로그(<code>checkin</code>, 10만 행)에서 한 주의 <b>일별·출입구별 출입량</b>을 보여 줍니다. 대시보드에서 자주 열릴 화면이라고 가정합니다. 12월 7일과 8일 이틀을 먼저 만들어 봅니다.</p>
+<pre class="code" data-run="false">.scanstats on</pre>
 <pre class="code"><span class="k">SELECT</span> date(checked_at) <span class="k">AS</span> day, device, COUNT(*) <span class="k">AS</span> n
 <span class="k">FROM</span> checkin
 <span class="k">WHERE</span> checked_at &gt;= <span class="s">'2026-12-07'</span> <span class="k">AND</span> checked_at &lt; <span class="s">'2026-12-09'</span>
@@ -2493,6 +2480,7 @@ QUERY PLAN
 |--SCAN checkin                     (loops=1 rows=100000)
 `--USE TEMP B-TREE FOR GROUP BY     (loops=1 rows=3261)</pre>
 <p>결과 8행을 만들려고 <b>10만 행을 모두 읽었습니다</b>(<code>SCAN checkin … rows=100000</code>). 읽은 행 중 결과에 쓰인 것은 3,261행뿐입니다. 이 쿼리의 조건 열은 <code>checked_at</code>이고, 묶는 열은 <code>device</code>입니다. 7장의 규칙대로 범위 조건이 걸리는 열을 앞에, 쿼리가 쓰는 나머지 열을 뒤에 둔 복합 인덱스 <code>(checked_at, device)</code>를 만들면 <b>커버링 인덱스</b>가 됩니다. 만들기 전후를 같은 쿼리로 비교합니다.</p>
+<pre class="code" data-run="false">.scanstats off</pre>
 <pre class="code"><span class="k">SELECT</span> <span class="s">'before'</span> <span class="k">AS</span> state, page_count * page_size <span class="k">AS</span> bytes
 <span class="k">FROM</span> pragma_page_count(), pragma_page_size();
 
@@ -2503,7 +2491,6 @@ QUERY PLAN
 <pre class="output">state   bytes
 ------  -------
 before  4419584
-
 state  bytes
 -----  -------
 after  7933952</pre>
@@ -2516,6 +2503,7 @@ after  7933952</pre>
 <pre class="output">QUERY PLAN
 |--SEARCH checkin USING COVERING INDEX idx_checkin_at_dev (checked_at&gt;? AND checked_at&lt;?)
 `--USE TEMP B-TREE FOR GROUP BY</pre>
+<pre class="code" data-run="false">.scanstats on</pre>
 <pre class="code"><span class="k">SELECT</span> date(checked_at) <span class="k">AS</span> day, device, COUNT(*) <span class="k">AS</span> n
 <span class="k">FROM</span> checkin
 <span class="k">WHERE</span> checked_at &gt;= <span class="s">'2026-12-07'</span> <span class="k">AND</span> checked_at &lt; <span class="s">'2026-12-09'</span>
@@ -2534,6 +2522,7 @@ after  7933952</pre>
 QUERY PLAN
 |--SEARCH checkin USING COVERING INDEX idx_checkin_at_dev (checked_at&gt;? AND checked_at&lt;?)     (loops=1 rows=3261)
 `--USE TEMP B-TREE FOR GROUP BY                                                               (loops=1 rows=3261)</pre>
+<pre class="code" data-run="false">.scanstats off</pre>
 <p>결과는 8행 그대로이고, 읽은 행이 10만에서 <b>3,261</b>로 줄었습니다. 계획이 <code>SEARCH … COVERING INDEX</code>로 바뀌었습니다. <code>USE TEMP B-TREE FOR GROUP BY</code>는 묶기 위한 임시 정렬이 남아 있다는 뜻인데, 3,261행만 정렬하면 되므로 부담이 작습니다. 이제 결정합니다. 판단의 근거를 숫자로 적어 둡니다.</p>
 <div class="table-wrap"><table class="ref">
     <tr><th>항목</th><th>값</th><th>판단</th></tr>
@@ -2555,7 +2544,7 @@ QUERY PLAN
     <tr><td><b>전문 검색과 JSON</b></td><td>SQLite FTS5, JSON 함수, PostgreSQL 전문 검색</td><td>7장에서 본 <code>LIKE '%…'</code>가 인덱스를 못 쓰는 문제의 해법</td></tr>
     <tr><td><b>애플리케이션과 만나기</b></td><td>ORM, 쿼리 빌더, N+1 문제, 마이그레이션 도구</td><td>기초 6장의 파라미터 바인딩과 6장의 마이그레이션 순서</td></tr>
     </table></div>
-<div class="note"><b>끝으로</b>쿼리를 쓰고 나서 <b>다른 방법으로 한 번 더 구해 보는 습관</b>이 이 과정 전체에서 가장 오래 남는 기술입니다. 행이 곱해졌는지, NULL이 숨어 있는지, 정의가 질문과 맞는지를 데이터베이스가 대신 말해 주지 않기 때문입니다. 실습 데이터는 처음 스크립트를 다시 실행하면 언제든 초기 상태로 돌아옵니다. 마음껏 망가뜨려 보세요.</div>
+<div class="note"><b>끝으로</b>쿼리를 쓰고 나서 <b>다른 방법으로 한 번 더 구해 보는 습관</b>이 이 과정 전체에서 가장 오래 남는 기술입니다. 행이 곱해졌는지, NULL이 숨어 있는지, 정의가 질문과 맞는지를 데이터베이스가 대신 말해 주지 않기 때문입니다. 처음부터 다시 연습하려면 새 실습 DB를 만들고 초기 스크립트부터 순서대로 실행하세요. 마음껏 망가뜨려 보세요.</div>
 <div class="quiz">
     <h4>확인 문제</h4>
     <details><summary>Q1. 리포트를 사람에게 내기 전에 합계를 기초 숫자와 맞춰 보는 이유는?</summary><span class="ans">쿼리가 행을 곱하거나 빠뜨리지 않았는지 확인하려고</span> — 출석 + 결석 + 기록 없음이 격자 칸 수와 같아야 하는 것처럼, 반드시 같아야 하는 숫자가 맞지 않으면 어딘가 틀린 것입니다.</details>

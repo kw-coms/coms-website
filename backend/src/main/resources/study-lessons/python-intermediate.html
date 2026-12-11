@@ -367,7 +367,7 @@ mine = [<span class="s">"하늘"</span>]
 ['하늘', '도윤']
 ['하늘', '도윤']</pre>
   <div class="warn"><b>if not members가 아니라 is None으로 검사합니다</b>호출한 쪽이 일부러 빈 리스트 <code>[]</code>를 넘겨도 <code>if not members</code>는 참이 되어, 넘겨받은 리스트를 버리고 새 리스트를 만듭니다. 호출한 쪽의 리스트에는 아무것도 추가되지 않고 빈 채로 남습니다.</div>
-  <div class="tip"><b>기본값으로 써도 되는 것</b>숫자, 문자열, <code>True/False</code>, <code>None</code>, 튜플처럼 <b>안의 내용을 바꿀 수 없는 값</b>은 안전합니다. 리스트, 딕셔너리, 집합처럼 바뀌는 값은 <code>None</code>을 기본값으로 쓰세요. 4장의 <code>dataclass</code>에서도 같은 문제를 만나고, 거기서는 <code>field(default_factory=list)</code>로 해결합니다.</div>
+  <div class="tip"><b>기본값으로 써도 되는 것</b>숫자, 문자열, <code>True/False</code>, <code>None</code>은 기본값으로 써도 안전합니다. 튜플도 내부에 리스트처럼 바뀌는 객체가 없을 때 안전합니다. 호출마다 새 가변 객체가 필요하면 <code>None</code>을 기본값으로 쓰고 함수 안에서 새로 만듭니다. 4장의 <code>dataclass</code>에서도 같은 문제를 만나고, 거기서는 <code>field(default_factory=list)</code>로 해결합니다.</div>
 
   <h3 id="dfn-args"><span class="num">2-2</span>*args, **kwargs, 키워드 전용 인자</h3>
   <p>인자 개수가 정해지지 않은 함수가 필요할 때가 있습니다. 매개변수 앞에 <code>*</code>를 붙이면 남는 위치 인자를 전부 <b>튜플</b>로, <code>**</code>를 붙이면 남는 키워드 인자를 전부 <b>딕셔너리</b>로 받습니다. 관습적으로 <code>*args</code>, <code>**kwargs</code>라고 부르지만 이름은 자유입니다.</p>
@@ -387,7 +387,7 @@ mine = [<span class="s">"하늘"</span>]
 ()
 0
 스터디 {'place': '공학관', 'time': '18:00'}</pre>
-  <p>거꾸로 호출할 때 <code>*</code>를 리스트 앞에, <code>**</code>를 딕셔너리 앞에 붙이면 값을 풀어서 인자로 넘깁니다(1장에서 본 "펼치기"와 같은 모양). 예를 들어 <code>make_event(*["스터디", "공학관"])</code>는 <code>make_event("스터디", "공학관")</code>과, <code>make_event("세미나", **{"place": "도서관"})</code>는 <code>make_event("세미나", place="도서관")</code>과 같습니다.</p>
+  <p>거꾸로 호출할 때 <code>*</code>를 리스트 앞에, <code>**</code>를 딕셔너리 앞에 붙이면 값을 풀어서 인자로 넘깁니다(1장에서 본 "펼치기"와 같은 모양). 예를 들어 <code>make_event(*["스터디"], place="공학관")</code>는 <code>make_event("스터디", place="공학관")</code>과, <code>make_event("세미나", **{"place": "도서관"})</code>는 <code>make_event("세미나", place="도서관")</code>과 같습니다.</p>
   <p>매개변수 목록에서 <code>*</code>(이름 없이 별표만)를 쓰면, 그 뒤의 매개변수는 <b>반드시 이름을 붙여서만</b> 넘길 수 있는 <b>키워드 전용 인자</b>가 됩니다. 호출하는 줄만 읽어도 값의 뜻이 보이게 만들 때 씁니다.</p>
 <pre class="code"><span class="k">def</span> <span class="p">format_name</span>(name, *, suffix=<span class="s">"님"</span>):
     <span class="k">return</span> name + suffix
@@ -458,7 +458,7 @@ event = <span class="p">make_prefixer</span>(<span class="s">"[행사] "</span>)
 <pre class="output">[공지] 정기 모임
 [행사] MT 신청
 [공지] 시험 기간 휴식</pre>
-  <p>기억하는 변수를 <b>바꾸고</b> 싶을 때는 안쪽 함수에서 <code>nonlocal</code>로 "이 이름은 바깥 함수의 변수"라고 알려야 합니다. 그렇지 않으면 대입문이 새 지역 변수를 만들려고 해서 <code>UnboundLocalError</code>(값이 정해지기 전에 지역 변수를 읽었다는 오류)가 납니다. 위 코드에서 <code>nonlocal count</code> 줄을 지우고 실행해 확인해 보세요.</p>
+  <p>안쪽 함수에서 <b>바깥 함수의 이름에 새 값을 대입</b>하려면 <code>nonlocal</code>을 씁니다. 아래 예제에서 <code>nonlocal count</code>를 빼면 <code>count += 1</code>이 아직 값이 없는 지역 변수 <code>count</code>를 먼저 읽으므로 <code>UnboundLocalError</code>가 납니다. 바깥 리스트에 <code>append</code>하는 등 객체의 내용만 바꿀 때는 <code>nonlocal</code>이 필요 없습니다.</p>
 <pre class="code"><span class="k">def</span> <span class="p">make_counter</span>():
     count = <span class="num">0</span>
     <span class="k">def</span> <span class="p">hit</span>():
@@ -791,7 +791,7 @@ m = <span class="p">Member</span>(<span class="s">"민수"</span>, <span class="
 Member(name='민수', level=2)
 True False False</pre>
   <p><code>print(m)</code>은 <code>__str__</code>을 쓰고, 리스트 안에 든 객체나 대화형 모드의 결과 표시는 <code>__repr__</code>을 씁니다. <code>__repr__</code>은 <code>Member(name='민수', level=2)</code>처럼 <b>코드처럼 읽히게</b> 쓰는 것이 관습입니다. <code>{self.name!r}</code>의 <code>!r</code>은 값을 <code>repr</code> 형태(문자열이면 따옴표 포함)로 넣으라는 뜻입니다. 둘 중 하나만 만든다면 <code>__repr__</code>을 만드세요. <code>__str__</code>이 없을 때는 <code>__repr__</code>이 대신 쓰입니다.</p>
-  <p><code>__eq__</code>에서 다른 종류의 값(문자열 등)을 만나면 <code>False</code>를 직접 돌려주는 대신 <code>NotImplemented</code>를 돌려주는 것이 관례입니다. "나는 비교 방법을 모르니 상대에게 물어보라"는 뜻이고, 결국 <code>False</code>가 됩니다.</p>
+  <p><code>__eq__</code>에서 다른 종류의 값(문자열 등)을 만나면 <code>False</code>를 직접 돌려주는 대신 <code>NotImplemented</code>를 돌려주는 것이 관례입니다. 상대의 비교 메서드가 결과를 돌려주면 그 결과를 쓰고, 양쪽 모두 <code>NotImplemented</code>를 돌려주면 <code>==</code>는 객체 동일성을 확인합니다. 위의 문자열 비교 결과는 <code>False</code>입니다.</p>
 
   <h3 id="oop-dc"><span class="num">4-2</span>dataclass: 값을 담는 클래스</h3>
   <p>위처럼 <code>__init__</code>, <code>__repr__</code>, <code>__eq__</code>을 매번 쓰는 일은 지루하고 실수하기 쉽습니다. <code>@dataclass</code>(2장에서 본 데코레이터)를 붙이고 <b>속성 이름과 타입</b>만 적으면 세 가지를 만들어 줍니다.</p>
@@ -812,7 +812,7 @@ a.tags.<span class="p">append</span>(<span class="s">"운영진"</span>)
 <pre class="output">Member(name='민수', level=1, tags=[])
 True
 ['운영진'] []</pre>
-  <p><code>이름: 타입</code> 줄이 곧 속성 목록이고, <code>= 값</code>이 기본값입니다. 타입은 설명 역할이라 실제로 검사하지는 않습니다(7장). 리스트처럼 바뀌는 값은 2장의 함정이 그대로 적용되므로, 아예 막혀 있습니다. <code>field(default_factory=list)</code>가 "객체를 만들 때마다 <code>list()</code>를 불러 새 리스트를 만들라"는 뜻입니다.</p>
+  <p><code>이름: 타입</code> 줄이 곧 속성 목록이고, <code>= 값</code>이 기본값입니다. 타입은 설명 역할이라 실제로 검사하지는 않습니다(7장). 리스트를 기본값으로 직접 쓰면 오류가 납니다. Python 3.11 이상은 해시할 수 없는 기본값을 거부하지만, 해시 가능한 가변 객체도 인스턴스끼리 공유될 수 있습니다. <code>field(default_factory=list)</code>를 쓰면 기본값이 필요한 인스턴스마다 새 리스트가 만들어집니다.</p>
 <pre class="code"><span class="k">from</span> dataclasses <span class="k">import</span> dataclass
 
 @dataclass
@@ -820,7 +820,7 @@ True
     name: str
     tags: list[str] = []</pre>
 <pre class="output">ValueError: mutable default &lt;class 'list'&gt; for field tags is not allowed: use default_factory</pre>
-  <p>값을 바꿀 수 없는 객체를 만들고 싶다면 <code>@dataclass(frozen=True)</code>를 씁니다. 바꿀 수 없으면 집합에 넣거나 딕셔너리의 키로 쓸 수도 있습니다. 반면 기본(바꿀 수 있는) <code>dataclass</code>는 <code>==</code>이 있어서 <b>집합에 넣을 수 없습니다</b>. 값이 바뀌면 같은 객체인지 판단이 달라지기 때문입니다.</p>
+  <p><code>@dataclass(frozen=True)</code>는 필드의 재대입과 삭제를 막습니다. 필드에 담긴 리스트의 내용은 바꿀 수 있습니다. 기본 비교 설정(<code>eq=True</code>)에서 <code>frozen=True</code>를 쓰면 해시 메서드가 생성되며, 이 메서드가 사용하는 필드값도 해시 가능해야 객체를 집합에 넣거나 딕셔너리 키로 쓸 수 있습니다. 아래의 <code>A</code>처럼 <code>eq=True</code>, <code>frozen=False</code>인 기본 설정에서는 객체를 해시할 수 없습니다.</p>
 <pre class="code"><span class="k">from</span> dataclasses <span class="k">import</span> dataclass, replace
 
 @dataclass
@@ -1061,7 +1061,7 @@ ZeroDivisionError -&gt; ArithmeticError -&gt; Exception -&gt; BaseException -&gt
         <text x="206" y="78">LookupError</text>
       </g>
     </svg>
-    <figcaption>안쪽 상자는 바깥 상자의 한 종류입니다. <code>except ValueError</code>는 <code>ValueError</code>만, <code>except Exception</code>은 <code>Exception</code> 상자 안의 모든 것을 잡습니다. <code>KeyboardInterrupt</code>는 <code>Exception</code> 밖에 있습니다.</figcaption>
+    <figcaption>안쪽 상자는 바깥 상자의 한 종류입니다. <code>except ValueError</code>는 <code>ValueError</code>와 그 하위 예외를 잡습니다. <code>except Exception</code>은 <code>Exception</code>과 그 하위 예외를 잡습니다. <code>KeyboardInterrupt</code>는 <code>Exception</code> 밖에 있습니다.</figcaption>
   </figure>
 <pre class="code"><span class="k">for</span> data, key <span class="k">in</span> [({<span class="s">"a"</span>: <span class="num">1</span>}, <span class="s">"b"</span>), ([<span class="num">1</span>, <span class="num">2</span>], <span class="num">5</span>)]:
     <span class="k">try</span>:
@@ -1394,7 +1394,7 @@ True
 [3, 0, 5, 2, 4]</pre>
 
   <h3 id="itr-tools"><span class="num">6-4</span>itertools 맛보기</h3>
-  <p><code>itertools</code>는 이터레이터를 다루는 도구 모음입니다. 모두 게으르게 동작해서, 결과를 <code>list()</code>로 감싸거나 <code>for</code>로 돌려야 값이 나옵니다.</p>
+  <p><code>itertools</code>는 이터레이터를 다루는 도구 모음입니다. 결과는 반복할 때 하나씩 나오지만, <code>combinations</code>처럼 입력 원소를 미리 모으는 도구도 있습니다.</p>
 <pre class="code"><span class="k">from</span> itertools <span class="k">import</span> islice, chain, count, combinations
 
 <span class="p">print</span>(<span class="p">list</span>(<span class="p">islice</span>(<span class="p">count</span>(<span class="num">1</span>), <span class="num">5</span>)))
@@ -1448,7 +1448,7 @@ object of type 'generator' has no len()</pre>
     <li>제너레이터 객체는 비어 있어도 <code>bool()</code>이 항상 <code>True</code>입니다. "값이 남았나"를 <code>if</code>로 확인할 수 없습니다.</li>
     <li>길이를 모르므로 <code>len()</code>도 쓸 수 없습니다.</li>
   </ul>
-  <p>여러 번 써야 한다면 <b>(1)</b> <code>list()</code>로 한 번 리스트로 바꿔 두거나, <b>(2)</b> 제너레이터 함수를 필요할 때마다 다시 호출해서 새 제너레이터를 얻습니다. 파일 객체도 이터레이터이므로 한 번 끝까지 읽은 뒤에는 처음부터 다시 읽으려면 파일을 다시 열어야 합니다.</p>
+  <p>여러 번 써야 한다면 <b>(1)</b> <code>list()</code>로 한 번 리스트로 바꿔 두거나, <b>(2)</b> 제너레이터 함수를 필요할 때마다 다시 호출해서 새 제너레이터를 얻습니다. 파일 객체도 끝까지 읽으면 반복이 끝납니다. 위치를 이동할 수 있는 파일은 <code>f.seek(0)</code>으로 되감거나 다시 열어 처음부터 읽을 수 있습니다.</p>
   <div class="warn"><b>리스트인지 제너레이터인지 헷갈리지 마세요</b>함수가 리스트를 돌려주는지 제너레이터를 돌려주는지 문서나 이름에 드러나게 쓰세요. 제너레이터를 돌려주는 함수의 결과를 변수에 담아 두고 여러 번 쓰면 위의 사고가 납니다. 한 번 이상 쓸 값이면 <code>list()</code>로 감싸세요.</div>
   <div class="tip"><b>6장 미니 과제</b>(1) 1부터 시작해서 짝수만 내놓는 제너레이터 <code>evens()</code>를 만들고 <code>islice</code>로 앞 5개를 출력하세요. (2) 로그 줄 리스트에서 <code>"ERROR"</code>가 포함된 줄만 하나씩 내놓는 제너레이터 <code>errors(lines)</code>를 만들고, 첫 번째 오류 줄 하나만 구해 보세요(<code>next(errors(lines), None)</code>). 나머지 줄은 처리되지 않는지 <code>print</code>로 확인해 보세요.</div>
 
@@ -1709,7 +1709,7 @@ FAILED (failures=2)</pre>
   </figure>
 
   <h3 id="prj-read"><span class="num">8-2</span>읽기: records.py</h3>
-  <p>먼저 데이터의 모양을 정합니다. 불변(<code>frozen</code>) <code>dataclass</code> <code>Record</code> 하나가 "한 번의 출석"입니다. 한 줄을 검사하는 <code>parse_row</code>는 규칙에 어긋나면 이 프로그램 전용 예외 <code>RecordError</code>를 일으키고, 원인(<code>ValueError</code>)은 <code>from e</code>로 남깁니다. <code>read_records</code>는 제너레이터라서 파일이 아무리 커도 한 줄씩만 메모리에 올립니다. 잘못된 줄은 <b>멈추지 않고</b> <code>problems</code> 리스트에 줄 번호와 이유를 모은 뒤 건너뜁니다.</p>
+  <p>먼저 데이터의 모양을 정합니다. 불변(<code>frozen</code>) <code>dataclass</code> <code>Record</code> 하나가 "한 번의 출석"입니다. 한 줄을 검사하는 <code>parse_row</code>는 규칙에 어긋나면 이 프로그램 전용 예외 <code>RecordError</code>를 일으키고, 원인(<code>ValueError</code>)은 <code>from e</code>로 남깁니다. <code>read_records</code>는 제너레이터라서 파일 전체를 한꺼번에 읽지 않습니다. 잘못된 줄은 건너뛰고, 줄 번호와 이유는 <code>problems</code> 리스트에 계속 쌓입니다.</p>
 <pre class="code" data-run="false"><span class="c"># records.py</span>
 <span class="k">import</span> csv
 <span class="k">from</span> dataclasses <span class="k">import</span> dataclass
@@ -1753,7 +1753,7 @@ STATUSES = (<span class="s">"출석"</span>, <span class="s">"지각"</span>, <s
   <div class="tip"><b>이 코드에서 지금까지 배운 것을 찾아보세요</b><b>3장</b> <code>csv</code>·<code>datetime</code>·모듈 / <b>4장</b> <code>frozen</code> dataclass / <b>5장</b> 예외 클래스, <code>raise ... from</code>, 예상한 예외만 잡기 / <b>6장</b> <code>yield</code> / <b>7장</b> 타입 힌트. <code>problems</code>를 바깥에서 받는 것은 단순함을 위한 선택입니다. 더 커지면 오류도 함께 내보내는 반환 방식을 고민해 보세요.</div>
 
   <h3 id="prj-stats"><span class="num">8-3</span>집계: stats.py</h3>
-  <p><code>Summary</code>는 한 사람의 횟수를 담는 <code>dataclass</code>이고, 합계(<code>total</code>)와 출석률(<code>rate</code>)은 저장하지 않고 <code>property</code>로 계산합니다. 4장에서 본 것처럼 횟수가 바뀌면 자동으로 따라 바뀝니다. <code>summarize</code>는 <code>Record</code>를 받아 <code>dict.setdefault</code>(없으면 새로 만들어 넣고, 있으면 기존 값을 돌려줌)로 사람별 <code>Summary</code>를 모으고, 1장에서 본 <code>key=(-비율, 이름)</code>으로 정렬합니다. 파일, 화면, 시간을 건드리지 않는 <b>순수 함수</b>입니다.</p>
+  <p><code>Summary</code>는 한 사람의 횟수를 담는 <code>dataclass</code>이고, 합계(<code>total</code>)와 출석률(<code>rate</code>)은 저장하지 않고 <code>property</code>로 계산합니다. 4장에서 본 것처럼 횟수가 바뀌면 자동으로 따라 바뀝니다. <code>summarize</code>는 <code>Record</code>를 받아 <code>dict.setdefault</code>(없으면 새로 만들어 넣고, 있으면 기존 값을 돌려줌)로 사람별 <code>Summary</code>를 모으고, 1장에서 본 <code>key=(-비율, 이름)</code>으로 정렬합니다. <code>Record</code> 리스트를 넘기면 입력을 바꾸지 않고 계산하므로 파일 없이 테스트할 수 있습니다. <code>main.py</code>처럼 파일 제너레이터를 넘기면 반복 중에 파일을 읽고 <code>problems</code>에 오류를 모읍니다.</p>
 <pre class="code" data-run="false"><span class="c"># stats.py</span>
 <span class="k">from</span> dataclasses <span class="k">import</span> dataclass
 

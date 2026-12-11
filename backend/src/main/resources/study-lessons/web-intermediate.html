@@ -118,7 +118,7 @@ ReferenceError: Cannot access 'late' before initialization
 
   <div class="tip"><b>오류 문구는 브라우저마다 다릅니다</b>위 <code>TypeError</code>와 <code>ReferenceError</code>의 설명 문장은 Node와 Chrome(V8 엔진)의 표현입니다. Firefox나 Safari는 문장이 다를 수 있으니, 문구를 외우기보다 <b>오류 이름(TypeError, ReferenceError)</b>과 줄 번호로 원인을 찾으세요. 또 <code>Object.freeze</code>로 얼린 객체에 값을 넣으면 일반 스크립트에서는 조용히 무시되고, <code>"use strict"</code>나 모듈에서는 오류가 납니다.</div>
   <h3 id="review-array"><span class="num">1-2</span>배열 메서드를 이어 쓰기</h3>
-  <p>기초에서는 <code>map</code>, <code>filter</code>를 하나씩 썼습니다. 실제 코드는 <b>걸러내고 → 바꾸고 → 합치는</b> 흐름을 점(<code>.</code>)으로 이어 붙입니다. 각 단계가 새 배열을 돌려주기 때문에 가능합니다. 아래 데이터로 "3주차까지 두 번 이상 출석한 사람"을 구합니다.</p>
+  <p>기초에서는 <code>map</code>, <code>filter</code>를 하나씩 썼습니다. 실제 코드는 <b>걸러내고 → 바꾸고 → 합치는</b> 흐름을 점(<code>.</code>)으로 이어 붙입니다. <code>filter</code>와 <code>map</code>이 배열을 돌려주므로 다음 배열 메서드를 이어 쓸 수 있습니다. 마지막 <code>reduce</code>의 결과는 누적값의 종류에 따라 달라집니다. 아래 데이터로 "3주차까지 두 번 이상 출석한 사람"을 구합니다.</p>
 
 <pre class="code"><span class="k">const</span> records = [
   { name: <span class="s">"민수"</span>, week: <span class="s">1</span>, present: <span class="k">true</span> },
@@ -314,7 +314,7 @@ false false true</pre>
   <p>5장에서 화면 상태를 다룰 때는 <b>원본을 고치지 않고 바뀐 부분만 새 객체로 만드는</b> 습관(<code>{ ...state, members: state.members.map(...) }</code>)을 씁니다. 그 모양은 5장에서 직접 실행해 봅니다.</p>
 
   <h3 id="review-nullish"><span class="num">1-5</span>비어 있음을 다루기:</h3>
-  <p>기초에서 <code>?.</code>와 <code>??</code>를 짧게 봤습니다. 여기서는 <code>||</code>와의 차이가 만드는 실제 버그를 봅니다. JavaScript는 조건을 볼 때 어떤 값을 거짓처럼 취급합니다. 이 값들을 <b>falsy</b>라고 부르며 <code>false</code>, <code>0</code>, <code>""</code>(빈 글자), <code>null</code>, <code>undefined</code>, <code>NaN</code>이 전부입니다. 나머지는 모두 참처럼 취급하는데, 빈 배열 <code>[]</code>과 빈 객체 <code>{}</code>도 참입니다.</p>
+  <p>기초에서 <code>?.</code>와 <code>??</code>를 짧게 봤습니다. 여기서는 <code>||</code>와의 차이가 만드는 실제 버그를 봅니다. JavaScript는 조건을 볼 때 어떤 값을 거짓처럼 취급합니다. 이 값들을 <b>falsy</b>라고 부르며 <code>false</code>, <code>0</code>, <code>""</code>(빈 글자), <code>null</code>, <code>undefined</code>, <code>NaN</code>, <code>0n</code>이 falsy입니다. 숫자 <code>-0</code>도 0과 마찬가지로 falsy이고, 브라우저에는 레거시 예외인 <code>document.all</code>도 있습니다. 나머지는 모두 참처럼 취급하는데, 빈 배열 <code>[]</code>과 빈 객체 <code>{}</code>도 참입니다.</p>
 
 <pre class="code"><span class="k">function</span> countLabel(count) {
   <span class="k">return</span> (count || <span class="s">"집계 전"</span>) + <span class="s">"명"</span>;        <span class="c">// 0명도 "집계 전"이 된다!</span>
@@ -759,7 +759,7 @@ main();</pre>
   <p>브라우저와 서버는 <b>요청(request) 하나에 응답(response) 하나</b>로 대화합니다. 둘 다 같은 구성입니다. 첫 줄(무엇을 하려는지 또는 결과가 어떤지), 헤더(부가 정보), 그리고 있을 수도 없을 수도 있는 본문입니다.</p>
 
   <figure class="figure">
-    <svg viewBox="0 0 460 226" width="460" role="img" aria-label="요청은 메서드와 주소(POST /api/studies), 헤더, 본문으로, 응답은 상태 코드(201 Created), 헤더, 본문으로 구성됨. 2xx 성공, 4xx 요청 쪽 문제, 5xx 서버 쪽 문제">
+    <svg viewBox="0 0 460 226" width="460" role="img" aria-label="요청은 메서드와 주소(POST /api/studies), Content-Type application/json 헤더와 JSON 본문으로, 응답은 상태 코드(201 Created), Content-Type application/json 헤더와 JSON 본문으로 구성됨. 2xx 성공, 4xx 요청 쪽 문제, 5xx 서버 쪽 문제">
       <defs><marker id="web-intermediate-arrow-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
       <g fill="none" stroke="currentColor" stroke-width="1.5">
         <rect x="8" y="28" width="200" height="150" rx="6"/>
@@ -785,9 +785,11 @@ main();</pre>
       </g>
       <g fill="currentColor" stroke="none" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">
         <text x="20" y="64">POST /api/studies</text>
-        <text x="20" y="112">Content-Type: JSON</text>
+        <text x="20" y="104">Content-Type:</text>
+        <text x="20" y="119">application/json</text>
         <text x="20" y="160">{"title":"웹 중급"}</text>
-        <text x="264" y="112">Content-Type: JSON</text>
+        <text x="264" y="104">Content-Type:</text>
+        <text x="264" y="119">application/json</text>
         <text x="264" y="160">{"id":3}</text>
       </g>
       <g fill="currentColor" stroke="none" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" style="color:var(--accent-text)">
@@ -858,7 +860,7 @@ false string
   <div class="table-wrap"><table class="ref">
     <tr><th>상황</th><th><code>fetch</code>의 결과</th><th>그래서</th></tr>
     <tr><td>서버에서 응답이 왔다 (200, 404, 500 모두)</td><td>Promise가 이행됨</td><td><code>response.ok</code>(200~299)를 직접 확인해야 한다</td></tr>
-    <tr><td>네트워크 끊김, 주소를 못 찾음, 취소</td><td>Promise가 거부됨 (<code>TypeError</code> 또는 <code>AbortError</code>)</td><td><code>catch</code>로 온다</td></tr>
+    <tr><td>네트워크 끊김, 주소를 못 찾음, 취소</td><td>Promise가 거부됨 (<code>TypeError</code>, <code>AbortError</code>, <code>TimeoutError</code> 등)</td><td><code>catch</code>로 온다</td></tr>
     <tr><td>응답은 왔지만 본문이 JSON이 아니다</td><td><code>response.json()</code>이 거부됨</td><td>본문을 읽기 전에 <code>Content-Type</code>을 확인한다</td></tr>
   </table></div>
 
@@ -895,12 +897,20 @@ false string
   });
 
   <span class="k">const</span> type = response.headers.get(<span class="s">"Content-Type"</span>) ?? <span class="s">""</span>;
-  <span class="k">const</span> data = type.includes(<span class="s">"application/json"</span>) ? <span class="k">await</span> response.json() : <span class="k">null</span>;
+  <span class="k">const</span> isJson = /^application\/json(?:\s*;|$)/i.test(type);
+  <span class="k">let</span> data = <span class="k">null</span>;
+  <span class="k">if</span> (isJson) {
+    <span class="k">try</span> { data = <span class="k">await</span> response.json(); }
+    <span class="k">catch</span> (cause) {
+      <span class="k">throw</span> Object.assign(<span class="k">new</span> Error(<span class="s">`응답 JSON 해석 실패 (${response.status})`</span>, { cause }), { status: response.status });
+    }
+  }
 
   <span class="k">if</span> (!response.ok) {                              <span class="c">// 404, 500 같은 응답은 우리가 오류로 만든다</span>
     <span class="k">const</span> message = data?.message ?? <span class="s">`요청 실패 (${response.status})`</span>;
     <span class="k">throw</span> Object.assign(<span class="k">new</span> Error(message), { status: response.status });
   }
+  <span class="k">if</span> (!isJson) <span class="k">throw</span> Object.assign(<span class="k">new</span> Error(<span class="s">`JSON 응답이 아닙니다 (${response.status})`</span>), { status: response.status });
   <span class="k">return</span> data;
 }
 
@@ -927,7 +937,7 @@ main();</pre>
 /api/nothing → 404 없는 주소입니다
 /api/broken → 502 요청 실패 (502)</pre>
 
-  <p>실제 서비스에서는 <code>fakeFetch(url, {...})</code> 한 줄만 <code>fetch(url, {...})</code>로 바꾸면 됩니다. 아래가 실제로 서버에 요청할 때의 모양입니다(네트워크가 필요하므로 이 페이지에서는 실행하지 않습니다).</p>
+  <p>실제 서비스에서는 전송 함수를 <code>fetch</code>로 바꿀 수 있습니다. 이 함수는 JSON 응답을 기대하며, 본문 해석 실패에도 HTTP 상태를 붙여 오류로 돌려줍니다. 아래가 실제로 서버에 요청할 때의 모양입니다(네트워크가 필요하므로 이 페이지에서는 실행하지 않습니다).</p>
 
 <pre class="code" data-run="false"><span class="k">const</span> response = <span class="k">await</span> fetch(<span class="s">"/api/studies"</span>, {
   method: <span class="s">"POST"</span>,
@@ -1067,11 +1077,11 @@ main();</pre>
   }
 }</pre>
 
-  <p>취소된 <code>fetch</code>는 <code>AbortError</code>로 거부됩니다. 5초 넘게 응답이 없으면 포기하는 시간 제한은 <code>fetch(url, { signal: AbortSignal.timeout(5000) })</code>로 만들 수 있습니다(최신 브라우저). 또 검색처럼 글자를 칠 때마다 요청하는 입력은 마지막 입력 후 0.3초쯤 기다렸다가 보내는 <b>디바운스</b>를 함께 쓰면 요청 수 자체를 줄일 수 있습니다.</p>
+  <p>위 예제처럼 인자 없이 <code>abort()</code>하면 <code>AbortError</code>로 거부됩니다. 5초 시간 제한은 <code>fetch(url, { signal: AbortSignal.timeout(5000) })</code>로 만들 수 있으며(최신 브라우저), 이때는 <code>TimeoutError</code>가 날 수 있습니다. 또 검색처럼 글자를 칠 때마다 요청하는 입력은 마지막 입력 후 0.3초쯤 기다렸다가 보내는 <b>디바운스</b>를 함께 쓰면 요청 수 자체를 줄일 수 있습니다.</p>
 
   <div class="quiz">
     <h4>확인 문제</h4>
-    <details><summary>Q1. <code>fetch("/api/studies/999")</code>가 404 응답을 받았습니다. <code>await fetch(...)</code> 다음 줄에서 <code>catch</code>로 점프할까요?</summary><span class="ans">점프하지 않는다</span> — 서버에서 응답이 오기만 하면 <code>fetch</code>의 Promise는 이행됩니다. <code>response.ok</code>가 false인지 직접 확인해서 오류로 바꿔야 합니다. <code>catch</code>로 오는 것은 네트워크 실패나 취소입니다.</details>
+    <details><summary>Q1. <code>fetch("/api/studies/999")</code>가 404 응답을 받았습니다. <code>await fetch(...)</code> 다음 줄에서 <code>catch</code>로 점프할까요?</summary><span class="ans">점프하지 않는다</span> — 서버에서 응답이 오기만 하면 <code>fetch</code>의 Promise는 이행됩니다. <code>response.ok</code>가 false인지 직접 확인해서 오류로 바꿔야 합니다. <code>catch</code>로 오는 것은 네트워크 실패·취소·잘못된 요청 등입니다.</details>
     <details><summary>Q2. 스터디 신청 목록이 비어 있는데(서버가 <code>200</code>과 <code>[]</code>를 돌려줌) 화면이 하얗게만 보입니다. 무엇이 빠졌을까요?</summary><span class="ans">"비어 있음" 상태</span> — 성공 응답이어도 목록이 비었으면 안내 문구가 필요합니다. 상태를 <code>loading</code>/<code>success</code>/<code>empty</code>/<code>error</code>로 나눠 각각 화면을 그리세요.</details>
     <details><summary>Q3. 신청 요청이 <code>409</code>를 받았습니다. 사용자에게는 어떻게 안내할까요?</summary><span class="ans">"이미 신청했습니다"처럼 충돌의 이유를 구체적으로</span> — 409는 이미 있는 것과 충돌한다는 뜻입니다. "오류가 발생했습니다" 같은 두루뭉술한 문구보다 사용자가 다음에 할 일을 알 수 있는 문구가 좋습니다.</details>
   </div>
@@ -1086,7 +1096,7 @@ main();</pre>
   <p class="lead">기초에서 <code>required</code>, <code>type="email"</code>, <code>pattern</code> 같은 속성으로 입력을 검사했습니다. 이 장에서는 그 검사가 <b>무엇을 알려 주는지</b>(제약 검증 API), 오류를 <b>모두가 알아볼 수 있게 보여 주는 방법</b>, 그리고 브라우저 검사를 믿으면 안 되는 이유를 배웁니다. 스터디 신청서를 예제로 씁니다.</p>
 
   <h3 id="forms-native"><span class="num">4-1</span>브라우저 검사의 한계와 :user-invalid</h3>
-  <p>HTML 속성만으로 검사하면 편하지만 그대로는 불편한 점이 두 가지 있습니다. 첫째, 입력칸을 CSS의 <code>:invalid</code>로 꾸미면 <b>아직 아무것도 안 쳤는데도</b> 처음부터 빨갛게 보입니다(필수칸은 비어 있으면 곧 invalid이기 때문입니다). 사용자가 입력을 마친 뒤에만 오류 모양을 주고 싶다면 <code>:user-invalid</code>를 씁니다. 둘째, 말풍선 문구와 모양은 브라우저 마음이라 바꿀 수 없고, 화면 구성에 맞춘 오류 안내를 못 넣습니다.</p>
+  <p>HTML 속성만으로 검사하면 편하지만 그대로는 불편한 점이 두 가지 있습니다. 첫째, 입력칸을 CSS의 <code>:invalid</code>로 꾸미면 <b>아직 아무것도 안 쳤는데도</b> 처음부터 빨갛게 보입니다(필수칸은 비어 있으면 곧 invalid이기 때문입니다). 사용자가 입력을 마친 뒤에만 오류 모양을 주고 싶다면 <code>:user-invalid</code>를 씁니다. 둘째, <code>setCustomValidity()</code>로 말풍선 문구는 바꿀 수 있지만, 기본 말풍선의 모양을 화면 구성에 맞게 직접 꾸미기는 어렵습니다.</p>
 
 <pre class="code" data-run="false"><span class="c">/* 처음부터 빨간 테두리가 된다 */</span>
 <span class="k">input:invalid</span> { <span class="p">border-color</span>: <span class="s">#b3261e</span>; }
@@ -1201,7 +1211,7 @@ update();</textarea>
 
   <p>제출 버튼을 눌렀을 때의 순서도 중요합니다. 틀린 칸이 있으면 <b>첫 번째 틀린 입력칸으로 초점을 옮깁니다</b>. 키보드와 읽어 주는 프로그램 사용자는 그 칸의 이름과 오류 글을 바로 듣고 고칠 수 있습니다. 검사 규칙은 화면 코드와 분리해서 <b>값을 받아 오류 목록을 돌려주는 함수</b>로 만들면, 테스트하기 쉽고 이 장의 4절에서 서버가 같은 규칙을 재사용하기 쉽습니다. 먼저 이 함수를 확인합니다.</p>
 
-<pre class="code"><span class="c">// 글자 수는 "사람이 보는 글자" 기준으로 센다</span>
+<pre class="code"><span class="c">// 코드 포인트 수를 센다. 복합 이모지의 시각적 글자 수와는 다를 수 있다</span>
 <span class="k">const</span> countChars = (text) =&gt; [...text].length;
 
 <span class="k">function</span> validateApplication(data) {
@@ -1304,8 +1314,8 @@ form.addEventListener("input", (event) => showError(event.target.name, ""));   /
 
 <span class="k">function</span> serverSubmit(data) {
   <span class="k">const</span> errors = {};
-  <span class="k">if</span> (<span class="k">typeof</span> data.name !== <span class="s">"string"</span> || [...data.name.trim()].length &lt; <span class="s">2</span>) errors.name = <span class="s">"이름이 올바르지 않습니다"</span>;
-  <span class="k">if</span> (!/^[<span class="s">0</span>-<span class="s">9</span>]{<span class="s">10</span>}$/.test(String(data.studentId))) errors.studentId = <span class="s">"학번은 숫자 10자리입니다"</span>;
+  <span class="k">if</span> (<span class="k">typeof</span> data?.name !== <span class="s">"string"</span> || [...data.name.trim()].length &lt; <span class="s">2</span> || [...data.name.trim()].length &gt; <span class="s">10</span>) errors.name = <span class="s">"이름이 올바르지 않습니다"</span>;
+  <span class="k">if</span> (<span class="k">typeof</span> data?.studentId !== <span class="s">"string"</span> || !/^[<span class="s">0</span>-<span class="s">9</span>]{<span class="s">10</span>}$/.test(data.studentId)) errors.studentId = <span class="s">"학번은 숫자 10자리입니다"</span>;
   <span class="k">if</span> (Object.keys(errors).length &gt; <span class="s">0</span>) <span class="k">return</span> { status: <span class="s">400</span>, body: { message: <span class="s">"입력을 확인해 주세요"</span>, errors } };
 
   <span class="k">if</span> (applied.has(data.studentId)) <span class="k">return</span> { status: <span class="s">409</span>, body: { message: <span class="s">"이미 신청한 학번입니다"</span> } };
@@ -1500,7 +1510,7 @@ true false</pre>
   <p>이 방식(매번 처음부터 다시 그리기)에는 한계도 있습니다. 항목이 수천 개이면 느려질 수 있고, <b>입력칸이 <code>render</code> 안에 있으면 다시 그릴 때 쓰던 글자와 초점이 사라집니다</b>. 그래서 입력칸은 <code>render</code>가 지우는 영역 밖에 두거나, 입력 중인 값도 state에 넣고 <code>value</code>를 다시 채웁니다. 규모가 커지면 바뀐 부분만 고치는 React 같은 도구가 이 일을 대신해 줍니다.</p>
 
   <h3 id="state-storage"><span class="num">5-4</span>localStorage에 안전하게 저장하기</h3>
-  <p>기초에서 <code>JSON.parse(localStorage.getItem(...)) || []</code>를 썼습니다. 실제 서비스에서 이 한 줄은 세 가지로 터집니다. ① 저장된 값이 깨져서 <code>JSON.parse</code>가 오류를 낸다 ② 브라우저 설정이나 용량 때문에 <code>localStorage</code> 접근 자체가 오류를 낸다 ③ 나중에 state 모양을 바꿨는데 옛 모양의 값이 저장되어 있다. 아래는 이 셋을 막는 읽기/쓰기 함수입니다. 이 페이지의 예제 상자는 <code>localStorage</code>가 막혀 있으므로, 같은 메서드를 가진 <b>가짜 저장소</b>로 연습합니다. 가짜를 진짜 <code>localStorage</code>로 바꾸면 그대로 동작합니다.</p>
+  <p>기초에서 <code>JSON.parse(localStorage.getItem(...)) || []</code>를 썼습니다. 실제 서비스에서 이 한 줄은 세 가지로 터집니다. ① 저장된 값이 깨져서 <code>JSON.parse</code>가 오류를 낸다 ② 브라우저 설정이나 용량 때문에 <code>localStorage</code> 접근 자체가 오류를 낸다 ③ 나중에 state 모양을 바꿨는데 옛 모양의 값이 저장되어 있다. 아래는 이 셋을 막는 읽기/쓰기 함수입니다. 이 페이지의 예제 상자는 <code>localStorage</code>가 막혀 있으므로, 같은 메서드를 가진 <b>가짜 저장소</b>로 연습합니다. 실제 저장소에는 <code>loadState(() =&gt; localStorage, fallback)</code>처럼 접근을 함수로 감싸서 전달합니다. 그러면 저장소를 얻는 과정의 오류도 처리할 수 있습니다.</p>
 
 <pre class="code"><span class="c">// 가짜 저장소: 글자만 저장하는 localStorage 흉내</span>
 <span class="k">function</span> makeStorage(initial = {}) {
@@ -1513,19 +1523,21 @@ true false</pre>
 
 <span class="k">const</span> KEY = <span class="s">"attendance:v2"</span>;                         <span class="c">// 모양이 바뀌면 v3로 올려서 옛 값을 버린다</span>
 
-<span class="k">function</span> loadState(storage, fallback) {
+<span class="k">function</span> loadState(getStorage, fallback) {
   <span class="k">try</span> {
-    <span class="k">const</span> saved = JSON.parse(storage.getItem(KEY));  <span class="c">// 없으면 null → JSON.parse(null)은 null</span>
-    <span class="k">if</span> (saved &amp;&amp; Array.isArray(saved.members)) <span class="k">return</span> saved;   <span class="c">// 모양을 확인한 값만 믿는다</span>
+    <span class="k">const</span> saved = JSON.parse(getStorage().getItem(KEY));  <span class="c">// 없으면 null → JSON.parse(null)은 null</span>
+    <span class="k">if</span> (saved &amp;&amp; [<span class="s">"all"</span>, <span class="s">"present"</span>, <span class="s">"absent"</span>].includes(saved.filter) &amp;&amp; Array.isArray(saved.members) &amp;&amp;
+        saved.members.every((m) =&gt; m &amp;&amp; <span class="k">typeof</span> m === <span class="s">"object"</span> &amp;&amp;
+          <span class="k">typeof</span> m.id === <span class="s">"number"</span> &amp;&amp; <span class="k">typeof</span> m.name === <span class="s">"string"</span> &amp;&amp; <span class="k">typeof</span> m.present === <span class="s">"boolean"</span>)) <span class="k">return</span> saved;
   } <span class="k">catch</span> (e) {
     console.log(<span class="s">"저장된 값을 읽지 못해 처음 상태로 시작:"</span>, e.name);
   }
   <span class="k">return</span> fallback;
 }
 
-<span class="k">function</span> saveState(storage, state) {
+<span class="k">function</span> saveState(getStorage, state) {
   <span class="k">try</span> {
-    storage.setItem(KEY, JSON.stringify(state));
+    getStorage().setItem(KEY, JSON.stringify(state));
     <span class="k">return</span> <span class="k">true</span>;
   } <span class="k">catch</span> (e) {
     <span class="k">return</span> <span class="k">false</span>;                                     <span class="c">// 용량 초과, 접근 차단 등: 화면은 계속 동작해야 한다</span>
@@ -1535,14 +1547,14 @@ true false</pre>
 <span class="k">const</span> fallback = { filter: <span class="s">"all"</span>, members: [] };
 
 <span class="k">const</span> empty = makeStorage();
-console.log(loadState(empty, fallback));              <span class="c">// 처음 방문</span>
+console.log(loadState(() =&gt; empty, fallback));              <span class="c">// 처음 방문</span>
 
 <span class="k">const</span> store = makeStorage();
-saveState(store, { filter: <span class="s">"present"</span>, members: [{ id: <span class="s">1</span>, name: <span class="s">"민수"</span>, present: <span class="k">true</span> }] });
-console.log(loadState(store, fallback));              <span class="c">// 저장했다가 복원</span>
+saveState(() =&gt; store, { filter: <span class="s">"present"</span>, members: [{ id: <span class="s">1</span>, name: <span class="s">"민수"</span>, present: <span class="k">true</span> }] });
+console.log(loadState(() =&gt; store, fallback));              <span class="c">// 저장했다가 복원</span>
 
-console.log(loadState(makeStorage({ [KEY]: <span class="s">"{깨진 값"</span> }), fallback));          <span class="c">// 깨진 JSON</span>
-console.log(loadState(makeStorage({ [KEY]: <span class="s">'{"members":"문자열"}'</span> }), fallback));  <span class="c">// 모양이 다른 값</span></pre>
+console.log(loadState(() =&gt; makeStorage({ [KEY]: <span class="s">"{깨진 값"</span> }), fallback));          <span class="c">// 깨진 JSON</span>
+console.log(loadState(() =&gt; makeStorage({ [KEY]: <span class="s">'{"members":"문자열"}'</span> }), fallback));  <span class="c">// 모양이 다른 값</span></pre>
 <pre class="output">{ filter: 'all', members: [] }
 {
   filter: 'present',
@@ -1742,7 +1754,7 @@ toggle.addEventListener("click", () => {
   <p>기초에서 배운 CSS 변수가 여기서 빛을 냅니다. 색을 변수로 정해 두면 다크 모드는 <b>변수 값만 바꾸는 일</b>입니다. 운영체제의 설정은 <code>@media (prefers-color-scheme: dark)</code>로 알 수 있습니다. 여기에 사용자가 직접 고르는 버튼을 더하려면, 선택을 <code>&lt;html&gt;</code>의 <code>data-theme</code> 속성에 적고 CSS는 그 속성만 보게 하는 것이 가장 단순합니다.</p>
 
 <pre class="code" data-run="false"><span class="k">:root</span> {
-  <span class="p">color-scheme</span>: <span class="s">light dark</span>;           <span class="c">/* 입력칸, 스크롤바 같은 기본 부품도 테마를 따라가게 */</span>
+  <span class="p">color-scheme</span>: <span class="s">light dark</span>;           <span class="c">/* 기본 부품은 운영체제 색상 설정을 따른다 */</span>
   <span class="p">--bg</span>: <span class="s">#ffffff</span>;
   <span class="p">--text</span>: <span class="s">#1b1b1b</span>;
   <span class="p">--card</span>: <span class="s">#f1f3f7</span>;
@@ -1753,6 +1765,7 @@ toggle.addEventListener("click", () => {
   <span class="p">--card</span>: <span class="s">#23262d</span>;
 }
 <span class="k">body</span> { <span class="p">background</span>: <span class="s">var(--bg)</span>; <span class="p">color</span>: <span class="s">var(--text)</span>; }</pre>
+  <p>수동 선택은 CSS 변수만 바꾸므로 기본 입력칸과 스크롤바 색은 운영체제 설정을 계속 따를 수 있습니다. 이 부품까지 선택한 테마와 맞추려면 테마별로 <code>color-scheme: light</code> 또는 <code>dark</code>를 지정합니다.</p>
 
   <div class="demo" data-height="250" data-hint="처음에는 운영체제 설정을 따라가고, 버튼을 누르면 직접 바꿉니다. JS가 선택을 data-theme에 적는 것만 보세요. 색 값은 CSS에만 있습니다. 운영체제의 다크 모드를 켜고 껐다가 새로고침하면 처음 상태가 달라질 수 있습니다.">
 <textarea data-lang="html"><div class="card">
@@ -1826,7 +1839,7 @@ document.querySelector("#theme").addEventListener("click", () => {
 
   <div class="table-wrap"><table class="ref">
     <tr><th>태그</th><th>역할</th><th>규칙</th></tr>
-    <tr><td><code>&lt;header&gt;</code>, <code>&lt;footer&gt;</code></td><td>페이지의 머리말과 꼬리말</td><td><code>&lt;body&gt;</code> 바로 아래에 둘 때 구역 이름이 된다</td></tr>
+    <tr><td><code>&lt;header&gt;</code>, <code>&lt;footer&gt;</code></td><td>페이지의 머리말과 꼬리말</td><td><code>&lt;article&gt;</code>·<code>&lt;aside&gt;</code>·<code>&lt;main&gt;</code>·<code>&lt;nav&gt;</code>·<code>&lt;section&gt;</code> 안이 아니면 페이지 랜드마크가 된다</td></tr>
     <tr><td><code>&lt;nav&gt;</code></td><td>이동 메뉴</td><td>메뉴가 둘 이상이면 <code>aria-label="주 메뉴"</code>, <code>aria-label="하위 메뉴"</code>처럼 구별한다</td></tr>
     <tr><td><code>&lt;main&gt;</code></td><td>페이지의 핵심 내용</td><td><b>페이지에 하나만</b></td></tr>
     <tr><td><code>&lt;h1&gt;</code>~<code>&lt;h6&gt;</code></td><td>제목 단계</td><td><code>h1</code>은 한 개. <b>크기가 아니라 구조</b>로 고른다. <code>h2</code> 다음에 <code>h4</code>로 건너뛰지 않는다</td></tr>
@@ -2017,7 +2030,7 @@ document.querySelector("#real").addEventListener("click", (e) => { real += 1; e.
         <text x="125" y="126" font-family="ui-monospace,Menlo,Consolas,monospace">status, studies, errors</text>
       </g>
     </svg>
-    <figcaption>데이터의 흐름. 모든 변화는 <code>state</code>를 거치고, 화면을 직접 고치는 곳은 <code>render()</code> 하나입니다. 서버(가짜)는 신청서를 받으면 <code>validate()</code>를 다시 실행합니다.</figcaption>
+    <figcaption>데이터의 흐름. 목록과 안내의 상태 변화는 <code>state</code>를 거쳐 <code>render()</code>에 반영합니다. 폼 입력값과 초점은 DOM에서 직접 다룹니다. 서버(가짜)는 신청서를 받으면 <code>validate()</code>를 다시 실행합니다.</figcaption>
   </figure>
 
   <p>코드는 이 그림 순서로 위에서 아래로 다섯 덩어리입니다. ① 가짜 서버(<code>fakeFetch</code>, 실제 서비스에서는 백엔드) ② <code>validate</code>(화면과 서버가 같은 규칙) ③ <code>requestJson</code>(<code>fetch</code>를 감싼 함수) ④ <code>state</code>와 <code>loadStudies</code>(서버에서 불러와 상태를 바꾸고, 최신 요청이 아닌 응답은 버림) ⑤ <code>render</code>와 이벤트(상태로 화면을 그림).</p>
@@ -2095,10 +2108,10 @@ let failNext = false;
 const countChars = (text) => [...text].length;
 function validate(data) {                       // 화면과 서버가 같은 규칙을 쓴다. 서버는 항상 다시 부른다
   const errors = {};
-  const name = (data.name ?? "").trim();
+  const name = typeof data?.name === "string" ? data.name.trim() : "";
   if (countChars(name) < 2 || countChars(name) > 10) errors.name = "이름은 2자 이상 10자 이하로 입력해 주세요";
-  if (!/^[0-9]{10}$/.test(data.studentId ?? "")) errors.studentId = "학번은 숫자 10자리입니다";
-  if (!data.studyId) errors.studyId = "스터디를 선택해 주세요";
+  if (typeof data?.studentId !== "string" || !/^[0-9]{10}$/.test(data.studentId)) errors.studentId = "학번은 숫자 10자리입니다";
+  if (typeof data?.studyId !== "string" || !/^[0-9]+$/.test(data.studyId)) errors.studyId = "스터디를 선택해 주세요";
   return errors;
 }
 
@@ -2139,7 +2152,7 @@ async function requestJson(url, { method = "GET", body } = {}) {
   return data;
 }
 
-// ===== 3. 상태 (5장): 화면을 결정하는 값은 여기에만 있다 =====
+// ===== 3. 상태 (5장): 목록과 안내 상태를 보관한다 =====
 const state = { status: "loading", studies: [], message: "", query: "", errors: {}, notice: "", sending: false };
 
 let latest = 0;                                 // 오래된 응답을 버리기 위한 번호표 (3장)
@@ -2218,7 +2231,7 @@ function renderForm() {
 
 function render() { renderBoard(); renderForm(); }
 
-// ===== 5. 이벤트: 상태만 바꾸고 render를 부른다 =====
+// ===== 5. 이벤트: 상태와 폼 입력을 다룬다 =====
 document.querySelector("#q").addEventListener("input", (event) => { state.query = event.target.value; render(); });
 document.querySelector("#fail").addEventListener("click", () => { failNext = true; loadStudies(); });
 
@@ -2266,7 +2279,7 @@ form.addEventListener("submit", async (event) => {
 loadStudies();</textarea>
   </div>
 
-  <div class="tip"><b>코드를 읽는 순서</b>① 맨 아래 <code>loadStudies()</code>가 시작점입니다. ② <code>state.status</code>가 <code>loading</code> → <code>ready</code>로 가면서 <code>render()</code>가 불립니다. ③ <code>render</code>는 상태만 읽습니다. ④ 입력과 클릭은 <code>state</code>를 바꾸고 <code>render()</code>를 부릅니다. 이 네 걸음이 이해되면 React 같은 도구가 무엇을 자동화해 주는지 보입니다.</div>
+  <div class="tip"><b>코드를 읽는 순서</b>① 맨 아래 <code>loadStudies()</code>가 시작점입니다. ② <code>state.status</code>가 <code>loading</code> → <code>ready</code>로 가면서 <code>render()</code>가 불립니다. ③ <code>render</code>는 상태와 폼의 현재 선택값을 읽어 화면을 그립니다. ④ 검색 입력은 <code>state</code>를 바꾸고, 폼 입력과 초점은 DOM에서 직접 다룹니다. 이 네 걸음이 이해되면 React 같은 도구가 무엇을 자동화해 주는지 보입니다.</div>
 
   <h3 id="capstone-check"><span class="num">8-3</span>점검표와 확장 과제</h3>
   <p>동작한다고 끝이 아닙니다. 아래를 하나씩 실제로 해 보세요. 3분이면 됩니다. 각 항목은 "되는지 직접 확인"이 기준입니다.</p>
