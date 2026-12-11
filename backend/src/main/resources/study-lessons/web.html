@@ -74,6 +74,32 @@
     <div class="js"><div class="big">JavaScript</div><p><b>전기·움직임</b><br>버튼을 누르면 메뉴가 열린다. "어떻게 동작하는지"를 정합니다.</p></div>
   </div>
   <p>순서도 이대로 배우는 게 좋습니다. HTML 없이 꾸밀 수 없고, 꾸밀 대상이 있어야 움직일 수 있으니까요.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 176" width="460" role="img" aria-label="브라우저가 서버에 index.html을 요청해 받고, 그 안에 적힌 style.css와 script.js도 차례로 받아 화면을 그리는 네 단계 흐름">
+      <defs><marker id="web-1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="20" width="100" height="136" rx="8"/>
+        <rect x="350" y="20" width="100" height="136" rx="8"/>
+        <line x1="118" y1="70" x2="342" y2="70" marker-end="url(#web-1-arrow)"/>
+        <line x1="342" y1="98" x2="118" y2="98" marker-end="url(#web-1-arrow)"/>
+        <line x1="118" y1="126" x2="342" y2="126" marker-end="url(#web-1-arrow)"/>
+        <line x1="342" y1="154" x2="118" y2="154" marker-end="url(#web-1-arrow)"/>
+      </g>
+      <g fill="currentColor" stroke="none">
+        <text x="60.0" y="92.55" font-size="13" text-anchor="middle"></text>
+        <text x="400.0" y="92.55" font-size="13" text-anchor="middle"></text>
+        <text x="60" y="44" font-size="14" text-anchor="middle" font-weight="700">브라우저</text>
+        <text x="60" y="62" font-size="12.5" text-anchor="middle" opacity="0.75">(크롬 등)</text>
+        <text x="400" y="44" font-size="14" text-anchor="middle" font-weight="700">서버</text>
+        <text x="400" y="62" font-size="12.5" text-anchor="middle" opacity="0.75">(파일이 있는 곳)</text>
+        <text x="230" y="65" font-size="13" text-anchor="middle">① index.html 주세요</text>
+        <text x="230" y="93" font-size="13" text-anchor="middle">② HTML 파일 전달</text>
+        <text x="230" y="121" font-size="13" text-anchor="middle">③ style.css, script.js 주세요</text>
+        <text x="230" y="149" font-size="13" text-anchor="middle">④ 두 파일 전달</text>
+      </g>
+    </svg>
+    <figcaption>브라우저는 파일을 하나씩 요청해서 받고, 받은 텍스트를 읽어 화면에 그립니다.</figcaption>
+  </figure>
 
   <h3>준비물 (무료)</h3>
   <div class="table-wrap"><table class="ref">
@@ -138,6 +164,35 @@
   <p>태그에는 추가 정보인 <b>속성</b>을 붙일 수 있습니다. <code>이름="값"</code> 형태로 여는 태그 안에 씁니다.</p>
 <pre class="code"><span class="k">&lt;a</span> <span class="p">href</span>=<span class="s">"https://coms.kw.ac.kr"</span><span class="k">&gt;</span>COM's 홈페이지<span class="k">&lt;/a&gt;</span>
 <span class="c">   ↑ 속성 이름   ↑ 속성 값 (따옴표로 감쌈)</span></pre>
+  <figure class="figure">
+    <svg viewBox="0 0 440 128" width="440" role="img" aria-label="태그 한 줄의 구조: 여는 태그 a에 속성 이름 href와 속성 값 https://coms.kw.ac.kr이 있고, 내용 COM's 홈페이지를 지나 닫는 태그 /a로 끝남">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M44 41 V46 H76 V41"/>
+        <path d="M20 83 V88 H276 V83"/>
+        <path d="M276 83 V88 H389 V83"/>
+        <path d="M389 83 V88 H421 V83"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <path d="M84 41 V46 H268 V41"/>
+      </g>
+      <g fill="currentColor" stroke="none">
+        <text x="20" y="32" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">&lt;a </text>
+        <text x="44" y="32" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">href</text>
+        <text x="76" y="32" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">="https://coms.kw.ac.kr"</text>
+        <text x="268" y="32" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">&gt;</text>
+        <text x="276" y="32" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace" textLength="113" lengthAdjust="spacing">COM's 홈페이지</text>
+        <text x="389" y="32" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">&lt;/a&gt;</text>
+        <text x="60.0" y="63" font-size="13" text-anchor="middle">속성 이름</text>
+        <text x="148.0" y="105" font-size="13" text-anchor="middle">여는 태그</text>
+        <text x="332.5" y="105" font-size="13" text-anchor="middle">내용</text>
+        <text x="403" y="105" font-size="13" text-anchor="middle">닫는 태그</text>
+      </g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)">
+        <text x="176.0" y="63" font-size="13" text-anchor="middle">속성 값</text>
+      </g>
+    </svg>
+    <figcaption>여는 태그 + 내용 + 닫는 태그. 속성은 여는 태그 안에 이름="값"으로 씁니다.</figcaption>
+  </figure>
   <p>몇몇 태그는 감쌀 내용이 없어서 닫는 태그가 없습니다. 예: <code>&lt;img&gt;</code>(이미지), <code>&lt;br&gt;</code>(줄바꿈), <code>&lt;input&gt;</code>(입력칸).</p>
   <p>태그 안에 태그를 넣을 수도 있습니다(<b>중첩</b>). 이때는 <b>나중에 연 것을 먼저 닫아야</b> 합니다.</p>
 <pre class="code" data-run="false"><span class="c">&lt;!-- 올바름 --&gt;</span>
@@ -161,6 +216,42 @@
 
 <span class="k">&lt;/body&gt;</span>
 <span class="k">&lt;/html&gt;</span></pre>
+  <figure class="figure">
+    <svg viewBox="0 0 460 180" width="460" role="img" aria-label="html 문서의 뼈대 나무: html 아래에 head와 body가 있고, head 안에는 meta charset, meta viewport, title이 있으며 화면에 보이는 내용은 모두 body 안에 들어감">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="78" width="70" height="30" rx="6"/>
+        <rect x="120" y="36" width="70" height="30" rx="6"/>
+        <rect x="120" y="138" width="70" height="30" rx="6"/>
+        <path d="M80 93 H100 V51 H120"/>
+        <path d="M100 93 V153 H120"/>
+        <rect x="250" y="4" width="120" height="26" rx="4"/>
+        <rect x="250" y="38" width="120" height="26" rx="4"/>
+        <rect x="250" y="72" width="120" height="26" rx="4"/>
+        <path d="M190 51 H220 V17 H250"/>
+        <line x1="220" y1="51" x2="250" y2="51"/>
+        <path d="M220 51 V85 H250"/>
+        <line x1="220" y1="17" x2="220" y2="85"/>
+        <path d="M378 6 H384 V96 H378" stroke-opacity="0.6"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="250" y="138" width="200" height="30" rx="4"/>
+      </g>
+      <g fill="currentColor" stroke="none">
+        <text x="45.0" y="97.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">html</text>
+        <text x="155.0" y="55.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">head</text>
+        <text x="155.0" y="157.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">body</text>
+        <text x="310.0" y="21.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">meta charset</text>
+        <text x="310.0" y="55.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">meta viewport</text>
+        <text x="310.0" y="89.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">title</text>
+        <text x="392" y="55" font-size="13" text-anchor="start" opacity="0.75">안</text>
+        <text x="392" y="72" font-size="13" text-anchor="start" opacity="0.75">보임</text>
+      </g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)">
+        <text x="350.0" y="157.55" font-size="13" text-anchor="middle">화면에 보이는 내용 전부</text>
+      </g>
+    </svg>
+    <figcaption>head는 화면에 보이지 않는 설정, body는 화면에 보이는 내용입니다.</figcaption>
+  </figure>
   <div class="note"><b>이 페이지의 예제에서는</b>매번 뼈대를 쓰면 길어지니까, 예제 상자에는 <code>&lt;body&gt;</code> 안에 들어갈 내용만 씁니다. 내 컴퓨터에서 연습할 때는 꼭 위 뼈대 안의 <code>&lt;body&gt;</code>에 넣으세요.</div>
 
   <h3 id="html-text"><span class="num">1-3</span>글자를 표현하는 태그</h3>
@@ -257,6 +348,32 @@
     <tr><td><code>&lt;section&gt;</code></td><td>내용 안의 한 단락/주제</td></tr>
     <tr><td><code>&lt;footer&gt;</code></td><td>페이지 맨 아래 (연락처, 저작권)</td></tr>
   </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 400 232" width="400" role="img" aria-label="시맨틱 태그로 나눈 페이지 틀: 맨 위에 header, 그 아래 nav, 가운데 main 안에 section 두 개, 맨 아래 footer">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="30" y="6" width="340" height="220" rx="8"/>
+        <rect x="42" y="14" width="316" height="32" rx="4"/>
+        <rect x="42" y="52" width="316" height="28" rx="4"/>
+        <rect x="42" y="86" width="316" height="94" rx="4"/>
+        <rect x="42" y="186" width="316" height="32" rx="4"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="52" y="112" width="148" height="60" rx="4"/>
+        <rect x="212" y="112" width="138" height="60" rx="4"/>
+      </g>
+      <g fill="currentColor" stroke="none">
+        <text x="200.0" y="34.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">&lt;header&gt;</text>
+        <text x="200.0" y="70.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">&lt;nav&gt;</text>
+        <text x="52" y="103" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">&lt;main&gt;</text>
+        <text x="200.0" y="206.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">&lt;footer&gt;</text>
+      </g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)">
+        <text x="126.0" y="146.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">&lt;section&gt;</text>
+        <text x="281.0" y="146.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">&lt;section&gt;</text>
+      </g>
+    </svg>
+    <figcaption>구역마다 의미 있는 이름을 붙입니다. 모양은 나중에 CSS가 정합니다.</figcaption>
+  </figure>
   <div class="demo" data-height="340" data-hint="CSS 탭은 상자 경계를 보이게 하려고 넣어둔 것입니다. 지금은 몰라도 돼요. HTML 탭에서 section을 하나 더 추가해보세요.">
 <textarea data-lang="html"><header>
   <h1>COM's</h1>
@@ -554,6 +671,46 @@ p {
 <span class="c">width: 200px; padding: 20px; border: 3px solid; 일 때</span>
 <span class="c">기본(content-box) : 200 + 20×2 + 3×2 = 246px 차지  ← width는 content만</span>
 <span class="c">border-box        : 200px 차지 (content는 200 − 40 − 6 = 154px)</span></pre>
+  <figure class="figure">
+    <svg viewBox="0 0 420 284" width="420" role="img" aria-label="박스 모델: 바깥부터 margin, border, padding, content 네 겹. width 200px, padding 20px, border 3px이면 content-box는 200+20×2+3×2로 246px, border-box는 200px을 차지함">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="70" y="4" width="280" height="170" rx="6" stroke-dasharray="5 4"/>
+        <rect x="90" y="24" width="240" height="130" rx="2" stroke-width="3"/>
+        <rect x="130" y="64" width="160" height="50" fill="currentColor" fill-opacity="0.06"/>
+        <rect x="38" y="204" width="4.2" height="20" fill="currentColor" fill-opacity="0.5" stroke-width="1"/>
+        <rect x="42.2" y="204" width="28.0" height="20" fill="currentColor" fill-opacity="0.22" stroke-width="1"/>
+        <rect x="70.2" y="204" width="280.0" height="20" fill="currentColor" fill-opacity="0.07" stroke-width="1"/>
+        <rect x="350.2" y="204" width="28.0" height="20" fill="currentColor" fill-opacity="0.22" stroke-width="1"/>
+        <rect x="378.2" y="204" width="4.2" height="20" fill="currentColor" fill-opacity="0.5" stroke-width="1"/>
+        <rect x="38" y="252" width="4.2" height="20" fill="currentColor" fill-opacity="0.5" stroke-width="1"/>
+        <rect x="42.2" y="252" width="28.0" height="20" fill="currentColor" fill-opacity="0.22" stroke-width="1"/>
+        <rect x="70.2" y="252" width="215.6" height="20" fill="currentColor" fill-opacity="0.07" stroke-width="1"/>
+        <rect x="285.8" y="252" width="28.0" height="20" fill="currentColor" fill-opacity="0.22" stroke-width="1"/>
+        <rect x="313.8" y="252" width="4.2" height="20" fill="currentColor" fill-opacity="0.5" stroke-width="1"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="110" y="44" width="200" height="90" fill="currentColor" fill-opacity="0.14"/>
+      </g>
+      <g fill="currentColor" stroke="none">
+        <text x="210" y="19" font-size="13" text-anchor="middle" opacity="0.8">margin</text>
+        <text x="210" y="40" font-size="13" text-anchor="middle" opacity="0.8">border</text>
+        <text x="210" y="86" font-size="13" text-anchor="middle">content</text>
+        <text x="210" y="104" font-size="13" text-anchor="middle" opacity="0.75">(글자, 이미지)</text>
+        <text x="38" y="196" font-size="13" text-anchor="start">content-box: 200 + 20×2 + 3×2 = 246px</text>
+        <text x="56.2" y="218.5" font-size="12.5" text-anchor="middle">20</text>
+        <text x="210.2" y="218.5" font-size="12.5" text-anchor="middle">200</text>
+        <text x="364.2" y="218.5" font-size="12.5" text-anchor="middle">20</text>
+        <text x="38" y="244" font-size="13" text-anchor="start">border-box: 전체 200px (content는 200 − 40 − 6 = 154px)</text>
+        <text x="56.2" y="266.5" font-size="12.5" text-anchor="middle">20</text>
+        <text x="178.0" y="266.5" font-size="12.5" text-anchor="middle">154</text>
+        <text x="299.8" y="266.5" font-size="12.5" text-anchor="middle">20</text>
+      </g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)">
+        <text x="210" y="60" font-size="13" text-anchor="middle">padding</text>
+      </g>
+    </svg>
+    <figcaption>같은 width: 200px라도 box-sizing에 따라 실제 차지하는 너비가 다릅니다.</figcaption>
+  </figure>
 <pre class="code"><span class="k">.card</span> {
   <span class="p">padding</span>: <span class="s">20px</span>;              <span class="c">← 네 방향 모두 20px</span>
   <span class="p">padding</span>: <span class="s">10px 20px</span>;         <span class="c">← 위아래 10px, 좌우 20px</span>
@@ -587,6 +744,51 @@ p {
     <tr><td><code>flex-direction</code></td><td>나열 방향</td><td><code>row</code>(가로), <code>column</code>(세로)</td></tr>
     <tr><td><code>flex-wrap</code></td><td>넘치면 줄바꿈</td><td><code>wrap</code></td></tr>
   </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 460 276" width="460" role="img" aria-label="justify-content 값에 따른 가로 정렬: 폭 400px 상자에 60px 항목 3개, gap 10px일 때 flex-start는 0·70·140px, center는 100·170·240px, space-between은 0·170·340px, space-around는 약 33·170·307px 위치에서 시작함">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="30" y="24" width="400" height="38" rx="4" stroke-opacity="0.6" stroke-dasharray="4 3"/>
+        <rect x="100" y="30" width="60" height="26" rx="4"/>
+        <rect x="170" y="30" width="60" height="26" rx="4"/>
+        <rect x="30" y="90" width="400" height="38" rx="4" stroke-opacity="0.6" stroke-dasharray="4 3"/>
+        <rect x="200" y="96" width="60" height="26" rx="4"/>
+        <rect x="270" y="96" width="60" height="26" rx="4"/>
+        <rect x="30" y="156" width="400" height="38" rx="4" stroke-opacity="0.6" stroke-dasharray="4 3"/>
+        <rect x="200" y="162" width="60" height="26" rx="4"/>
+        <rect x="370" y="162" width="60" height="26" rx="4"/>
+        <rect x="30" y="222" width="400" height="38" rx="4" stroke-opacity="0.6" stroke-dasharray="4 3"/>
+        <rect x="200" y="228" width="60" height="26" rx="4"/>
+        <rect x="336.7" y="228" width="60" height="26" rx="4"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="30" y="30" width="60" height="26" rx="4"/>
+        <rect x="130" y="96" width="60" height="26" rx="4"/>
+        <rect x="30" y="162" width="60" height="26" rx="4"/>
+        <rect x="63.3" y="228" width="60" height="26" rx="4"/>
+      </g>
+      <g fill="currentColor" stroke="none">
+        <text x="30" y="17" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">flex-start</text>
+        <text x="130.0" y="47.55" font-size="13" text-anchor="middle">2</text>
+        <text x="200.0" y="47.55" font-size="13" text-anchor="middle">3</text>
+        <text x="30" y="83" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">center</text>
+        <text x="230.0" y="113.55" font-size="13" text-anchor="middle">2</text>
+        <text x="300.0" y="113.55" font-size="13" text-anchor="middle">3</text>
+        <text x="30" y="149" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">space-between</text>
+        <text x="230.0" y="179.55" font-size="13" text-anchor="middle">2</text>
+        <text x="400.0" y="179.55" font-size="13" text-anchor="middle">3</text>
+        <text x="30" y="215" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">space-around</text>
+        <text x="230.0" y="245.55" font-size="13" text-anchor="middle">2</text>
+        <text x="366.7" y="245.55" font-size="13" text-anchor="middle">3</text>
+      </g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)">
+        <text x="60.0" y="47.55" font-size="13" text-anchor="middle">1</text>
+        <text x="160.0" y="113.55" font-size="13" text-anchor="middle">1</text>
+        <text x="60.0" y="179.55" font-size="13" text-anchor="middle">1</text>
+        <text x="93.3" y="245.55" font-size="13" text-anchor="middle">1</text>
+      </g>
+    </svg>
+    <figcaption>폭 400px 부모, 60px 항목 3개, gap: 10px 기준.</figcaption>
+  </figure>
   <div class="demo" data-height="230" data-hint="justify-content를 center, space-around로 바꿔보고, flex-direction: column;을 추가해보세요. display: flex;를 지우면 어떻게 될까요?">
 <textarea data-lang="html"><div class="container">
   <div class="item">1</div>
@@ -716,6 +918,34 @@ p {
     <tr><td><code>gap</code></td><td><code>12px</code></td><td>칸 사이 간격</td></tr>
     <tr><td><code>grid-column</code></td><td><code>1 / -1</code> 또는 <code>span 2</code></td><td>한 아이템이 여러 열을 차지</td></tr>
   </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 420 196" width="420" role="img" aria-label="grid-template-columns: repeat(3, 1fr) 격자: 첫 줄은 grid-column span 3으로 전체 폭 제목 한 칸, 아래 두 줄에 1부터 6까지 세 칸씩 놓임">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="64" width="126" height="44" rx="6"/>
+        <rect x="146" y="64" width="126" height="44" rx="6"/>
+        <rect x="282" y="64" width="126" height="44" rx="6"/>
+        <rect x="10" y="118" width="126" height="44" rx="6"/>
+        <rect x="146" y="118" width="126" height="44" rx="6"/>
+        <rect x="282" y="118" width="126" height="44" rx="6"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="10" y="10" width="398" height="44" rx="6"/>
+      </g>
+      <g fill="currentColor" stroke="none">
+        <text x="73.0" y="90.55" font-size="13" text-anchor="middle">1</text>
+        <text x="209.0" y="90.55" font-size="13" text-anchor="middle">2</text>
+        <text x="345.0" y="90.55" font-size="13" text-anchor="middle">3</text>
+        <text x="73.0" y="144.55" font-size="13" text-anchor="middle">4</text>
+        <text x="209.0" y="144.55" font-size="13" text-anchor="middle">5</text>
+        <text x="345.0" y="144.55" font-size="13" text-anchor="middle">6</text>
+        <text x="210" y="190" font-size="13" text-anchor="middle" opacity="0.75">열 3개 → 1fr 1fr 1fr (남는 공간을 3등분)</text>
+      </g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)">
+        <text x="209.0" y="36.55" font-size="13" text-anchor="middle">전체 폭 제목 (3칸)</text>
+      </g>
+    </svg>
+    <figcaption>열 3개, gap 10px. .wide는 grid-column: span 3으로 세 칸을 차지합니다.</figcaption>
+  </figure>
   <div class="demo" data-height="300" data-hint="repeat(3, 1fr)를 repeat(2, 1fr)로 바꿔보세요. .wide의 span 3을 span 2로도 바꿔보세요.">
 <textarea data-lang="html"><div class="grid">
   <div class="cell wide">전체 폭 제목 (3칸)</div>
@@ -758,6 +988,37 @@ p {
     <tr><td><code>(min-width: 1024px)</code></td><td>화면이 1024px 이상일 때</td><td>데스크톱: 1024px~</td></tr>
   </table></div>
   <p>요령은 <b>작은 화면을 기본으로 쓰고</b>, 넓어질 때 <code>min-width</code>로 규칙을 추가하는 것입니다(모바일 우선). 아래 예제는 기본 1열, 넓은 화면에서 3열이 됩니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 206" width="460" role="img" aria-label="반응형 예제: 화면이 600px 미만이면 소개·활동·지원 상자가 한 열로 쌓이고, 600px 이상이면 3열로 나란히 놓임">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="20" y="8" width="110" height="168" rx="12"/>
+        <line x1="55" y1="16" x2="95" y2="16" stroke-opacity="0.5"/>
+        <rect x="30" y="74" width="90" height="40" rx="6"/>
+        <rect x="30" y="122" width="90" height="40" rx="6"/>
+        <rect x="170" y="8" width="270" height="168" rx="8"/>
+        <rect x="170" y="8" width="270" height="20" rx="8" fill="currentColor" fill-opacity="0.1"/>
+        <rect x="268" y="44" width="78" height="70" rx="6"/>
+        <rect x="354" y="44" width="78" height="70" rx="6"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="30" y="26" width="90" height="40" rx="6"/>
+        <rect x="182" y="44" width="78" height="70" rx="6"/>
+      </g>
+      <g fill="currentColor" stroke="none">
+        <text x="75.0" y="98.55" font-size="13" text-anchor="middle">활동</text>
+        <text x="75.0" y="146.55" font-size="13" text-anchor="middle">지원</text>
+        <text x="75" y="198" font-size="13" text-anchor="middle">600px 미만: 1열</text>
+        <text x="307.0" y="83.55" font-size="13" text-anchor="middle">활동</text>
+        <text x="393.0" y="83.55" font-size="13" text-anchor="middle">지원</text>
+        <text x="305" y="198" font-size="13" text-anchor="middle">600px 이상: 3열 (repeat(3, 1fr))</text>
+      </g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)">
+        <text x="75.0" y="50.55" font-size="13" text-anchor="middle">소개</text>
+        <text x="221.0" y="83.55" font-size="13" text-anchor="middle">소개</text>
+      </g>
+    </svg>
+    <figcaption>모바일 우선: 기본은 1열, min-width: 600px에서 3열.</figcaption>
+  </figure>
   <div class="demo" data-height="260" data-hint="min-width: 600px를 5000px로 바꾸면 항상 1열이 되고, 0px로 바꾸면 항상 3열이 됩니다. 실제 사이트에서는 개발자 도구(F12)의 휴대폰 아이콘으로 폭을 바꿔 확인합니다.">
 <textarea data-lang="html"><div class="layout">
   <div class="box">소개</div>
@@ -1037,6 +1298,46 @@ console.log(square(4));       // 16</textarea>
     <tr><td><code>부모.appendChild(자식)</code></td><td>요소를 부모 안 맨 끝에 붙이기</td></tr>
     <tr><td><code>요소.remove()</code></td><td>요소 삭제</td></tr>
   </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 460 214" width="460" role="img" aria-label="DOM 나무의 변화: 처음에는 body 아래 h2 원래 제목, p.msg, ul 안의 li 하나였고, JS 실행 뒤 제목 글자와 색이 바뀌고 p에 big 클래스가 붙고 li 하나가 새로 추가됨">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M16 49 V67 H24" stroke-opacity="0.6"/>
+        <path d="M16 49 V94 H24" stroke-opacity="0.6"/>
+        <path d="M16 49 V121 H24" stroke-opacity="0.6"/>
+        <path d="M34 130 V148 H42" stroke-opacity="0.6"/>
+        <path d="M246 49 V67 H254" stroke-opacity="0.6"/>
+        <path d="M246 49 V94 H254" stroke-opacity="0.6"/>
+        <path d="M246 49 V121 H254" stroke-opacity="0.6"/>
+        <path d="M264 130 V148 H272" stroke-opacity="0.6"/>
+        <path d="M264 130 V175 H272" stroke-opacity="0.6"/>
+        <line x1="224" y1="30" x2="224" y2="182" stroke-opacity="0.4" stroke-dasharray="4 3"/>
+      </g>
+      <g fill="currentColor" stroke="none">
+        <text x="10" y="16" font-size="13" text-anchor="start" font-weight="700">처음</text>
+        <text x="240" y="16" font-size="13" text-anchor="start" font-weight="700">JS 실행 뒤</text>
+        <text x="10" y="44" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">body</text>
+        <text x="28" y="71" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">h2#title</text>
+        <text x="97.2" y="71" font-size="13" text-anchor="start">원래 제목</text>
+        <text x="28" y="98" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">p.msg</text>
+        <text x="28" y="125" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">ul#list</text>
+        <text x="46" y="152" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">li</text>
+        <text x="67.8" y="152" font-size="13" text-anchor="start">원래 있던 항목</text>
+        <text x="240" y="44" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">body</text>
+        <text x="258" y="125" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">ul#list</text>
+        <text x="276" y="152" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">li</text>
+        <text x="297.8" y="152" font-size="13" text-anchor="start">원래 있던 항목</text>
+      </g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)">
+        <text x="258" y="71" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">h2#title</text>
+        <text x="327.2" y="71" font-size="13" text-anchor="start">JS가 바꾼 제목!</text>
+        <text x="258" y="98" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">p.msg.big</text>
+        <text x="276" y="179" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">li</text>
+        <text x="297.8" y="179" font-size="13" text-anchor="start">JS가 추가한 항목</text>
+        <text x="10" y="206" font-size="13" text-anchor="start" opacity="0.75">색이 다른 줄 = 바뀌거나 새로 생긴 부분</text>
+      </g>
+    </svg>
+    <figcaption>JS는 나무에서 요소를 찾아(querySelector) 글자·class를 바꾸고 새 요소를 붙입니다.</figcaption>
+  </figure>
   <div class="demo" data-height="230" data-hint="JS 탭의 마지막 세 줄(새 항목 만들기)을 복사해서 항목을 하나 더 추가해보세요.">
 <textarea data-lang="html"><h2 id="title">원래 제목</h2>
 <p class="msg">이 문장은 JS가 꾸밉니다</p>
@@ -1097,6 +1398,50 @@ console.log(link.getAttribute("href"));</textarea>
   <span class="c">// 요소를 클릭할 때마다 여기가 실행됨</span>
 });</pre>
   <p>자주 쓰는 이벤트: <code>"click"</code>(클릭), <code>"input"</code>(입력칸 내용이 바뀔 때), <code>"keydown"</code>(키보드 누를 때), <code>"submit"</code>(폼 제출), <code>"mouseenter"</code>(마우스 올릴 때).</p>
+  <figure class="figure">
+    <svg viewBox="0 0 460 208" width="460" role="img" aria-label="클릭 이벤트 흐름: +1 버튼을 누르면 등록해 둔 함수가 실행되어 count가 0에서 1로 늘고, 그 값이 #count 요소의 글자로 화면에 반영됨">
+      <defs><marker id="web-10-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="8" width="140" height="92" rx="8"/>
+        <rect x="10" y="8" width="140" height="24" rx="8" fill="currentColor" fill-opacity="0.1"/>
+        <rect x="10" y="32" width="140" height="68" fill="currentColor" fill-opacity="0.05"/>
+        <circle cx="24" cy="20.0" r="3.5"/>
+        <circle cx="38" cy="20.0" r="3.5"/>
+        <circle cx="52" cy="20.0" r="3.5"/>
+        <rect x="310" y="8" width="140" height="92" rx="8"/>
+        <rect x="310" y="8" width="140" height="24" rx="8" fill="currentColor" fill-opacity="0.1"/>
+        <rect x="310" y="32" width="140" height="68" fill="currentColor" fill-opacity="0.05"/>
+        <circle cx="324" cy="20.0" r="3.5"/>
+        <circle cx="338" cy="20.0" r="3.5"/>
+        <circle cx="352" cy="20.0" r="3.5"/>
+        <rect x="340" y="66" width="80" height="24" rx="6"/>
+        <line x1="80" y1="100" x2="80" y2="126" marker-end="url(#web-10-arrow)"/>
+        <rect x="10" y="126" width="140" height="30" rx="6"/>
+        <line x1="150" y1="141" x2="172" y2="141" marker-end="url(#web-10-arrow)"/>
+        <path d="M308 150 H380 V104" marker-end="url(#web-10-arrow)"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="40" y="66" width="80" height="24" rx="6"/>
+        <rect x="172" y="118" width="136" height="82" rx="6"/>
+      </g>
+      <g fill="currentColor" stroke="none">
+        <text x="80.0" y="24.5" font-size="12.5" text-anchor="middle" opacity="0.75">처음</text>
+        <text x="80" y="56" font-size="14" text-anchor="middle">클릭 수: 0</text>
+        <text x="380.0" y="24.5" font-size="12.5" text-anchor="middle" opacity="0.75">클릭 뒤</text>
+        <text x="380.0" y="82.55" font-size="13" text-anchor="middle">+1</text>
+        <text x="88" y="118" font-size="13" text-anchor="start">클릭</text>
+        <text x="80.0" y="145.55" font-size="13" text-anchor="middle">click 이벤트</text>
+        <text x="240" y="160" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" textLength="122" lengthAdjust="spacing">count = count + 1</text>
+        <text x="240" y="180" font-size="13" text-anchor="middle">#count 글자 = 1</text>
+      </g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)">
+        <text x="80.0" y="82.55" font-size="13" text-anchor="middle">+1</text>
+        <text x="380" y="56" font-size="14" text-anchor="middle">클릭 수: 1</text>
+        <text x="240" y="138" font-size="13" text-anchor="middle">리스너 함수</text>
+      </g>
+    </svg>
+    <figcaption>이벤트 = 사용자의 행동, 리스너 = 그때 실행하려고 맡겨 둔 함수.</figcaption>
+  </figure>
   <div class="demo" data-height="120" data-hint="'-1' 버튼을 HTML에 추가하고, 누르면 숫자가 줄어들게 JS를 작성해보세요.">
 <textarea data-lang="html"><p>클릭 수: <span id="count">0</span></p>
 <button id="plus">+1</button>
@@ -1167,6 +1512,33 @@ keyInput.addEventListener("keydown", function (event) {
 });</textarea>
   </div>
   <p>할 일 목록처럼 항목이 <b>나중에 계속 생기는</b> 경우, 항목마다 리스너를 다는 대신 <b>부모 하나에만</b> 달아도 됩니다. 클릭은 안쪽에서 시작해 부모로 올라가는 성질(버블링)이 있어서, 부모가 <code>event.target</code>으로 "누가 눌렸는지" 알 수 있습니다. 이것이 <b>이벤트 위임</b>입니다.</p>
+  <figure class="figure">
+    <svg viewBox="0 0 440 206" width="440" role="img" aria-label="이벤트 위임: ul 하나에만 click 리스너를 달고, li를 클릭하면 이벤트가 위로 올라가 ul의 리스너가 event.target.closest(&quot;li&quot;)로 어느 항목인지 알아냄. 나중에 추가한 새 항목 3도 같은 리스너로 동작">
+      <defs><marker id="web-13-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="24" y="58" width="272" height="28" rx="6"/>
+        <rect x="24" y="92" width="272" height="28" rx="6" fill="currentColor" fill-opacity="0.15"/>
+        <rect x="24" y="126" width="272" height="22" rx="6" stroke-opacity="0.7"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="10" y="34" width="300" height="120" rx="8"/>
+        <path d="M290 106 H350 V44 H316" marker-end="url(#web-13-arrow)"/>
+      </g>
+      <g fill="currentColor" stroke="none">
+        <text x="160.0" y="76.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">스터디   data-id="1"</text>
+        <text x="160.0" y="110.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">프로젝트   data-id="2"</text>
+        <text x="160.0" y="141.55" font-size="13" text-anchor="middle">새 항목 3   (나중에 추가)</text>
+        <text x="358" y="76" font-size="13" text-anchor="start" opacity="0.85">클릭이</text>
+        <text x="358" y="93" font-size="13" text-anchor="start" opacity="0.85">위로</text>
+        <text x="358" y="110" font-size="13" text-anchor="start" opacity="0.85">올라감</text>
+        <text x="220" y="186" font-size="13" text-anchor="middle">event.target.closest("li") → 눌린 li를 찾음</text>
+      </g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)">
+        <text x="22" y="26" font-size="13" text-anchor="start">ul#menu  ← 리스너는 여기에 하나만</text>
+      </g>
+    </svg>
+    <figcaption>버블링: 클릭은 안쪽 li에서 시작해 부모 ul로 올라갑니다.</figcaption>
+  </figure>
   <div class="demo" data-height="250" data-hint="항목 추가를 누른 뒤 새 항목도 클릭해보세요. 리스너는 ul에 한 번만 달았는데도 새 항목까지 동작합니다.">
 <textarea data-lang="html"><ul id="menu">
   <li data-id="1">스터디</li>
@@ -1263,6 +1635,45 @@ document.querySelector("#count").textContent = `총 ${members.length}명`;</text
 <span class="k">setTimeout</span>(() =&gt; console.log(<span class="s">"2 (0.5초 뒤)"</span>), <span class="s">500</span>);
 console.log(<span class="s">"3"</span>);
 <span class="c">// 출력 순서: 1, 3, 2 ← 코드 순서와 다릅니다</span></pre>
+  <figure class="figure">
+    <svg viewBox="0 0 460 176" width="460" role="img" aria-label="비동기 실행 순서: console.log 1과 3은 바로 실행되고, setTimeout 안의 2는 0.5초 뒤에 실행되어 출력 순서는 1, 3, 2">
+      <defs><marker id="web-11-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <line x1="30" y1="70" x2="440" y2="70" marker-end="url(#web-11-arrow)"/>
+        <line x1="40" y1="64" x2="40" y2="76"/>
+        <line x1="380" y1="64" x2="380" y2="76"/>
+        <rect x="24" y="12" width="30" height="28" rx="6"/>
+        <rect x="60" y="12" width="30" height="28" rx="6"/>
+        <line x1="39" y1="40" x2="39" y2="64" stroke-opacity="0.6"/>
+        <line x1="75" y1="40" x2="45" y2="64" stroke-opacity="0.6"/>
+        <rect x="30" y="114" width="400" height="42" rx="6" fill="currentColor" fill-opacity="0.06"/>
+        <rect x="150" y="122" width="34" height="26" rx="5"/>
+        <rect x="196" y="122" width="34" height="26" rx="5"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="300" y="12" width="160" height="28" rx="6"/>
+        <line x1="380" y1="40" x2="380" y2="64"/>
+        <rect x="242" y="122" width="34" height="26" rx="5"/>
+      </g>
+      <g fill="currentColor" stroke="none">
+        <text x="440" y="58" font-size="13" text-anchor="end" opacity="0.75">시간</text>
+        <text x="40" y="92" font-size="13" text-anchor="middle">0초</text>
+        <text x="380" y="92" font-size="13" text-anchor="middle">0.5초 뒤</text>
+        <text x="39.0" y="30.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text>
+        <text x="75.0" y="30.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">3</text>
+        <text x="150" y="30" font-size="13" text-anchor="start" opacity="0.75">바로 실행됨</text>
+        <text x="44" y="140" font-size="13" text-anchor="start" opacity="0.75">출력 순서</text>
+        <text x="167.0" y="139.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text>
+        <text x="213.0" y="139.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">3</text>
+        <text x="300" y="140" font-size="13" text-anchor="start" opacity="0.75">← 코드 순서와 다름</text>
+      </g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)">
+        <text x="380.0" y="30.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">2 (0.5초 뒤)</text>
+        <text x="259.0" y="139.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">2</text>
+      </g>
+    </svg>
+    <figcaption>setTimeout은 "0.5초 뒤에 실행해 줘"라고 맡겨 두고, 코드는 다음 줄로 넘어갑니다.</figcaption>
+  </figure>
   <p>데이터를 받아올 때는 <code>fetch</code>를 씁니다. <code>fetch</code>는 <b>Promise</b>(나중에 도착할 값의 약속)를 돌려주고, <code>async</code> 함수 안에서 <code>await</code>를 붙이면 "도착할 때까지 이 줄에서 기다린다"는 뜻이 됩니다.</p>
 <pre class="code" data-run="false"><span class="k">async function</span> loadMembers() {
   <span class="k">try</span> {
@@ -1277,6 +1688,39 @@ console.log(<span class="s">"3"</span>);
   }
 }
 loadMembers();</pre>
+  <figure class="figure">
+    <svg viewBox="0 0 460 236" width="460" role="img" aria-label="fetch 흐름: await fetch로 응답을 기다리고, response.ok가 참이면 await response.json 뒤 console.log로 출력하고, 거짓이면 Error를 던져 catch에서 불러오지 못했습니다를 출력함">
+      <defs><marker id="web-12-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="8" y="6" width="224" height="30" rx="6"/>
+        <line x1="120" y1="36" x2="120" y2="60" marker-end="url(#web-12-arrow)"/>
+        <path d="M120 60 L190 86 L120 112 L50 86 Z"/>
+        <rect x="20" y="140" width="200" height="30" rx="6"/>
+        <line x1="120" y1="170" x2="120" y2="192" marker-end="url(#web-12-arrow)"/>
+        <path d="M190 86 H360 V140" marker-end="url(#web-12-arrow)"/>
+        <rect x="275" y="140" width="170" height="30" rx="6"/>
+        <line x1="360" y1="170" x2="360" y2="192" marker-end="url(#web-12-arrow)"/>
+        <rect x="275" y="192" width="170" height="30" rx="6"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <line x1="120" y1="112" x2="120" y2="140" marker-end="url(#web-12-arrow)"/>
+        <rect x="20" y="192" width="200" height="30" rx="6"/>
+      </g>
+      <g fill="currentColor" stroke="none">
+        <text x="120.0" y="25.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">await fetch("members.json")</text>
+        <text x="120" y="91" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">response.ok?</text>
+        <text x="120.0" y="159.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">await response.json()</text>
+        <text x="270" y="80" font-size="13" text-anchor="middle">거짓</text>
+        <text x="360.0" y="159.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">throw new Error</text>
+        <text x="360.0" y="211.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">catch (error)</text>
+      </g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)">
+        <text x="128" y="132" font-size="13" text-anchor="start">참</text>
+        <text x="120.0" y="211.55" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">console.log(members)</text>
+      </g>
+    </svg>
+    <figcaption>실패 응답(404, 500)은 fetch가 알아서 오류로 만들지 않습니다. ok를 직접 확인해야 합니다.</figcaption>
+  </figure>
   <p>이 페이지의 예제 상자는 외부 서버에 접속하지 않으므로, 아래는 <b>0.3초 뒤에 응답하는 가짜 fetch</b>로 같은 흐름을 연습합니다. 성공과 실패(404)를 모두 보세요.</p>
   <div class="demo" data-height="40" data-hint="'/nothing.json' 호출이 404 오류로 catch에 가는 흐름을 확인하세요. 맨 아래 'await' 줄들의 순서도 바꿔보세요.">
 <textarea data-lang="html"><p>콘솔을 확인하세요 ↓</p></textarea>
@@ -1429,6 +1873,48 @@ main();</textarea>
     <li>할 일 글자를 클릭하면 <b>완료 표시</b>(취소선)가 됐다 풀렸다 한다.</li>
     <li><b>삭제</b> 버튼을 누르면 사라진다.</li>
   </ul>
+  <figure class="figure">
+    <svg viewBox="0 0 460 262" width="460" role="img" aria-label="완성한 할 일 목록 화면의 예: 할 일 목록 제목, 입력칸과 추가 버튼, 그 아래 항목 두 개 중 첫 항목은 완료되어 취소선이 그어지고 각 항목 오른쪽에 삭제 버튼이 있음">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="6" width="280" height="226" rx="8"/>
+        <rect x="10" y="6" width="280" height="24" rx="8" fill="currentColor" fill-opacity="0.1"/>
+        <rect x="10" y="30" width="280" height="202" fill="currentColor" fill-opacity="0.05"/>
+        <circle cx="24" cy="18.0" r="3.5"/>
+        <circle cx="38" cy="18.0" r="3.5"/>
+        <circle cx="52" cy="18.0" r="3.5"/>
+        <rect x="26" y="76" width="188" height="30" rx="6" stroke-opacity="0.7"/>
+        <line x1="26" y1="152" x2="274" y2="152" stroke-opacity="0.35"/>
+        <line x1="26" y1="188" x2="274" y2="188" stroke-opacity="0.35"/>
+        <line x1="32" y1="171" x2="150" y2="171" stroke-opacity="0.55"/>
+        <path d="M290 91 H304" stroke-opacity="0.6" stroke-dasharray="3 3"/>
+        <path d="M290 171 H304" stroke-opacity="0.6" stroke-dasharray="3 3"/>
+        <path d="M290 212 H304" stroke-opacity="0.6" stroke-dasharray="3 3"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="222" y="76" width="56" height="30" rx="6" fill="currentColor" fill-opacity="0.16"/>
+      </g>
+      <g fill="currentColor" stroke="none">
+        <text x="150.0" y="22.5" font-size="12.5" text-anchor="middle" opacity="0.75">브라우저</text>
+        <text x="28" y="62" font-size="16" text-anchor="start" font-weight="700">할 일 목록</text>
+        <text x="36" y="96" font-size="13" text-anchor="start" opacity="0.55">할 일을 입력하세요</text>
+        <text x="32" y="176" font-size="14" text-anchor="start" opacity="0.55">스터디 자료 읽기</text>
+        <text x="32" y="212" font-size="14" text-anchor="start">동아리 공지 쓰기</text>
+        <text x="254" y="176" font-size="13" text-anchor="middle" opacity="0.8">삭제</text>
+        <text x="254" y="212" font-size="13" text-anchor="middle" opacity="0.8">삭제</text>
+        <text x="308" y="87" font-size="13" text-anchor="start" opacity="0.85" font-family="ui-monospace,Menlo,Consolas,monospace">#todo-input</text>
+        <text x="308" y="103" font-size="13" text-anchor="start" opacity="0.75">flex: 1 (남는 폭)</text>
+        <text x="308" y="167" font-size="13" text-anchor="start" opacity="0.85" font-family="ui-monospace,Menlo,Consolas,monospace">li.done span</text>
+        <text x="308" y="183" font-size="13" text-anchor="start" opacity="0.75">취소선 + 옅은 색</text>
+        <text x="308" y="208" font-size="13" text-anchor="start" opacity="0.85" font-family="ui-monospace,Menlo,Consolas,monospace">button.del</text>
+        <text x="308" y="224" font-size="13" text-anchor="start" opacity="0.75" font-family="ui-monospace,Menlo,Consolas,monospace">li.remove()</text>
+        <text x="150" y="252" font-size="13" text-anchor="middle" opacity="0.75">ul#todo-list 안에 li가 하나씩 붙음</text>
+      </g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)">
+        <text x="250.0" y="95.55" font-size="13" text-anchor="middle">추가</text>
+      </g>
+    </svg>
+    <figcaption>예시 화면입니다. 입력한 글자와 항목 수는 실행할 때마다 달라집니다.</figcaption>
+  </figure>
 
   <h3 id="project-think">단계별 생각하기</h3>
   <ol>
@@ -1871,6 +2357,38 @@ render();</textarea>
     <tr><td><b>Sources</b></td><td>코드 실행을 한 줄씩 따라가며 변수 값 보기</td><td>줄 번호를 눌러 <b>중단점(breakpoint)</b>을 걸고 새로고침 → 멈춘 곳에서 변수에 마우스를 올림.</td></tr>
     <tr><td><b>Application</b></td><td>localStorage에 저장된 값 확인·삭제</td><td>왼쪽 Local Storage → 사이트 선택 → 키와 값 목록. 우클릭으로 삭제.</td></tr>
   </table></div>
+  <figure class="figure">
+    <svg viewBox="0 0 460 196" width="460" role="img" aria-label="개발자 도구 Network 탭의 예: 요청 목록에서 index.html은 200, style.css는 200, my-photo.jpg는 404로 빨갛게 표시되어 경로나 대소문자 오타를 찾을 수 있음">
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="6" width="440" height="176" rx="8"/>
+        <rect x="10" y="6" width="440" height="24" rx="8" fill="currentColor" fill-opacity="0.1"/>
+        <rect x="10" y="30" width="440" height="152" fill="currentColor" fill-opacity="0.05"/>
+        <circle cx="24" cy="18.0" r="3.5"/>
+        <circle cx="38" cy="18.0" r="3.5"/>
+        <circle cx="52" cy="18.0" r="3.5"/>
+        <line x1="10" y1="60" x2="450" y2="60" stroke-opacity="0.5"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+        <rect x="14" y="143" width="432" height="24" rx="3" fill="currentColor" fill-opacity="0.14"/>
+      </g>
+      <g fill="currentColor" stroke="none">
+        <text x="230.0" y="22.5" font-size="12.5" text-anchor="middle" opacity="0.75">개발자 도구 · Network</text>
+        <text x="24" y="50" font-size="13" text-anchor="start" font-weight="700">Name</text>
+        <text x="300" y="50" font-size="13" text-anchor="start" font-weight="700">Status</text>
+        <text x="24" y="82" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">index.html</text>
+        <text x="300" y="82" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">200</text>
+        <text x="24" y="108" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">style.css</text>
+        <text x="300" y="108" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">200</text>
+        <text x="24" y="134" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">script.js</text>
+        <text x="300" y="134" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">200</text>
+      </g>
+      <g fill="currentColor" stroke="none" style="color:var(--accent-text)">
+        <text x="24" y="160" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">images/my-photo.jpg</text>
+        <text x="300" y="160" font-size="13" text-anchor="start" font-family="ui-monospace,Menlo,Consolas,monospace">404</text>
+      </g>
+    </svg>
+    <figcaption>예시 그림입니다. 실제 화면과 열 구성은 브라우저 버전마다 다릅니다.</figcaption>
+  </figure>
   <p><b>디버깅은 이 순서로</b></p>
   <ol>
     <li><b>재현</b>: 어떻게 하면 문제가 생기는지 정확히 적는다 (어떤 버튼, 어떤 입력).</li>

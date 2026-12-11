@@ -69,6 +69,14 @@
     <tr><td><code>hello.c</code><br>사람이 쓴 글</td><td>→</td><td><code>gcc</code> / <code>clang</code><br>기계어로 번역</td><td>→</td><td><code>hello</code> (윈도우는 <code>hello.exe</code>)<br>컴퓨터가 실행</td></tr>
   </table></div>
   <p>그래서 C는 "코드 수정 → 컴파일 → 실행"을 반복합니다. 코드를 고쳤는데 결과가 그대로라면 <b>다시 컴파일했는지</b> 먼저 확인하세요. 초보자가 제일 많이 하는 실수입니다.</p>
+<figure class="figure">
+  <svg viewBox="0 0 460 150" width="460" role="img" aria-label="C 개발의 반복 순서. 코드 수정 hello.c, 컴파일 gcc, 실행 ./hello 순서로 진행하고, 결과가 그대로면 처음부터 다시 컴파일함">
+    <defs><marker id="c-1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+    <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="14" width="116" height="56" rx="8"/><line x1="126" y1="42" x2="170" y2="42" marker-end="url(#c-1-arrow)"/><line x1="288" y1="42" x2="332" y2="42" marker-end="url(#c-1-arrow)"/><rect x="334" y="14" width="116" height="56" rx="8"/><path d="M392 72 V106 H68 V74" stroke-dasharray="5 4" marker-end="url(#c-1-arrow)"/></g>
+    <g style="color:var(--accent)" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="172" y="14" width="116" height="56" rx="8" fill="currentColor" fill-opacity="0.14"/></g>
+    <g fill="currentColor" stroke="none"><text x="68" y="38" font-size="14" text-anchor="middle" font-weight="700">코드 수정</text><text x="68" y="58" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">hello.c</text><text x="230" y="38" font-size="14" text-anchor="middle" font-weight="700">컴파일</text><text x="230" y="58" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">gcc</text><text x="392" y="38" font-size="14" text-anchor="middle" font-weight="700">실행</text><text x="392" y="58" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">./hello</text><text x="230" y="128" font-size="13" text-anchor="middle" opacity="0.8">고쳤으면 처음부터 다시 — 컴파일을 빼먹지 않는다</text></g>
+  </svg>
+</figure>
 
   <h3>준비하기 (무료)</h3>
   <div class="table-wrap"><table class="ref">
@@ -102,6 +110,13 @@ gcc hello.c -o hello
 <span class="c"># 실행 (Windows PowerShell)</span>
 .\hello.exe</pre>
 <pre class="output">Hello, COM's!</pre>
+<figure class="figure">
+  <svg viewBox="0 0 460 150" width="460" role="img" aria-label="터미널 모양의 실행 화면. gcc hello.c -o hello로 컴파일하고 ./hello를 실행하면 Hello, COM&#x27;s!가 출력됨">
+    <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="6" width="452" height="105" rx="8"/><rect x="4" y="6" width="452" height="105" rx="8" fill="currentColor" fill-opacity="0.06"/><rect x="4" y="6" width="452" height="24" rx="8" fill="currentColor" fill-opacity="0.12"/><circle cx="18" cy="18" r="3.5"/><circle cx="32" cy="18" r="3.5"/><circle cx="46" cy="18" r="3.5"/></g>
+    <g fill="currentColor" stroke="none"><text x="230.0" y="22" font-size="12" text-anchor="middle" opacity="0.75">터미널</text><text x="18" y="54" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">$ gcc hello.c -o hello</text><text x="18" y="73" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">$ ./hello</text><text x="230" y="136" font-size="13" text-anchor="middle" opacity="0.8">컴파일이 성공하면 gcc는 아무 말도 하지 않는다</text></g>
+    <g style="color:var(--accent-text)" fill="currentColor" stroke="none"><text x="18" y="92" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">Hello, COM's!</text></g>
+  </svg>
+</figure>
   <p>이 글이 보이면 성공입니다. 앞으로 이 페이지의 예제는 이 명령 하나로 컴파일하세요. <code>-Wall -Wextra</code>를 붙이면 컴파일러가 의심스러운 코드에 경고를 더 해줍니다.</p>
 <pre class="code">gcc -std=c11 -Wall -Wextra hello.c -o hello</pre>
   <div class="note"><b>한글이 깨져 보이면</b>Windows 터미널에서 한글이 깨지면 <code>chcp 65001</code> 을 먼저 입력해 보세요. 그래도 안 되면 일단 영어로 출력해도 학습에는 지장이 없습니다. 파일은 UTF-8로 저장하는 것이 안전합니다.</div>
@@ -183,6 +198,14 @@ gcc hello.c -o hello
     <li><code>error</code> — 에러(실행 파일이 안 만들어짐). <code>warning</code>이면 경고라서 만들어지긴 하지만 고치는 게 좋습니다.</li>
     <li><code>expected ';' after expression</code> — "세미콜론이 있어야 해요". 그 아래에 <code>;</code>를 어디에 넣을지 화살표까지 알려줍니다.</li>
   </ol>
+<figure class="figure">
+  <svg viewBox="0 0 460 190" width="460" role="img" aria-label="컴파일 에러 한 줄 읽기. err1.c:4:20: error: expected &#x27;;&#x27; after expression 에서 err1.c는 파일, 4는 줄, 20은 칸, error는 종류이고 나머지는 고칠 내용">
+    <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="452" height="182" rx="8"/><rect x="4" y="4" width="452" height="182" rx="8" fill="currentColor" fill-opacity="0.06"/><rect x="4" y="4" width="452" height="24" rx="8" fill="currentColor" fill-opacity="0.12"/><circle cx="18" cy="16" r="3.5"/><circle cx="32" cy="16" r="3.5"/><circle cx="46" cy="16" r="3.5"/></g>
+    <g style="color:var(--accent)" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18.0" y1="63" x2="63.980000000000004" y2="63" stroke-width="2"/><line x1="72.81" y1="63" x2="79.64" y2="63" stroke-width="2"/><line x1="88.47" y1="63" x2="103.13" y2="63" stroke-width="2"/><line x1="119.79" y1="63" x2="157.94" y2="63" stroke-width="2"/><line x1="174.6" y1="63" x2="392.84000000000003" y2="63" stroke-width="2"/></g>
+    <g fill="currentColor" stroke="none"><text x="230.0" y="20" font-size="12" text-anchor="middle" opacity="0.75">컴파일러 메시지</text><text x="18" y="56" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">err1.c:4:20: error: expected ';' after expression</text><text x="18" y="110" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">    4 |     printf("Hello")</text><text x="18" y="130" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">      |                    ^</text><text x="18" y="172" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.75">1 error generated.</text></g>
+    <g style="color:var(--accent-text)" fill="currentColor" stroke="none"><text x="41.49" y="80" font-size="12" text-anchor="middle">파일</text><text x="76.725" y="80" font-size="12" text-anchor="middle">줄</text><text x="96.3" y="80" font-size="12" text-anchor="middle">칸</text><text x="139.365" y="80" font-size="12" text-anchor="middle">종류</text><text x="284.22" y="80" font-size="12" text-anchor="middle">고칠 내용</text><text x="18" y="150" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">      |                    ;</text></g>
+  </svg>
+</figure>
   <p><b>틀린 예 2</b> — 선언하지 않은 변수를 썼습니다.</p>
 <pre class="code"><span class="k">#include</span> <span class="s">&lt;stdio.h&gt;</span>
 
@@ -240,6 +263,12 @@ err2.c:5:20: error: use of undeclared identifier 'x'
 int       : 4바이트
 long long : 8바이트
 double    : 8바이트</pre>
+<figure class="figure">
+  <svg viewBox="0 0 460 224" width="460" role="img" aria-label="자료형별 크기. char 1바이트, int 4바이트, long long 8바이트, double 8바이트. 칸 하나가 1바이트">
+    <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="110" y="10" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="110" y="10" width="40" height="36" rx="4" stroke-width="2"/><rect x="110" y="58" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="150" y="58" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="190" y="58" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="230" y="58" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="110" y="58" width="160" height="36" rx="4" stroke-width="2"/><rect x="110" y="106" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="150" y="106" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="190" y="106" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="230" y="106" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="270" y="106" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="310" y="106" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="350" y="106" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="390" y="106" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="110" y="106" width="320" height="36" rx="4" stroke-width="2"/><rect x="110" y="154" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="150" y="154" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="190" y="154" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="230" y="154" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="270" y="154" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="310" y="154" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="350" y="154" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="390" y="154" width="40" height="36" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="110" y="154" width="320" height="36" rx="4" stroke-width="2"/></g>
+    <g fill="currentColor" stroke="none"><text x="8" y="26" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">char</text><text x="8" y="44" font-size="12" opacity="0.75">1바이트</text><text x="8" y="74" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">int</text><text x="8" y="92" font-size="12" opacity="0.75">4바이트</text><text x="8" y="122" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">long long</text><text x="8" y="140" font-size="12" opacity="0.75">8바이트</text><text x="8" y="170" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">double</text><text x="8" y="188" font-size="12" opacity="0.75">8바이트</text><text x="110" y="214" font-size="13" opacity="0.75">칸 하나 = 1바이트 (64비트 PC/Mac 기준)</text></g>
+  </svg>
+</figure>
   <div class="note"><b>컴퓨터마다 다를 수 있어요</b>위 출력은 일반적인 64비트 PC/Mac 기준입니다. <code>int</code>가 보통 4바이트(약 ±21억까지)라서, 그보다 큰 수를 넣으면 값이 이상해지는 <b>오버플로</b>가 일어납니다. 아주 큰 정수는 <code>long long</code>을 쓰세요.</div>
   <div class="warn"><b>초기화하세요</b><code>int x;</code>처럼 값을 주지 않고 만든 변수에는 <b>쓰레기 값</b>이 들어 있습니다. 변수를 만들 때 <code>int x = 0;</code>처럼 처음 값을 넣는 습관을 들이세요.</div>
 
@@ -354,6 +383,15 @@ right = 3.500000
     <li>한쪽이라도 실수면(<code>7 / 2.0</code>) 결과는 실수입니다.</li>
     <li><code>%</code>(나머지)는 정수끼리만 쓸 수 있습니다. printf에서 퍼센트를 출력하려면 <code>%%</code>라고 씁니다.</li>
   </ul>
+<figure class="figure">
+  <svg viewBox="0 0 460 182" width="460" role="img" aria-label="정수 나눗셈 함정. a / b는 7을 2로 나눠 3이 되고 double로 바뀌어 3.000000이 출력됨. (double)a / b는 7.0을 2로 나눠 3.5가 되어 3.500000이 출력됨">
+    <defs><marker id="c-2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+    <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="16" y="14" width="124" height="52" rx="8"/><line x1="140" y1="40" x2="162" y2="40" marker-end="url(#c-2-arrow)"/><rect x="164" y="14" width="124" height="52" rx="8"/><line x1="288" y1="40" x2="310" y2="40" marker-end="url(#c-2-arrow)"/><rect x="312" y="14" width="124" height="52" rx="8"/><line x1="140" y1="120" x2="162" y2="120" marker-end="url(#c-2-arrow)"/><line x1="288" y1="120" x2="310" y2="120" marker-end="url(#c-2-arrow)"/></g>
+    <g style="color:var(--accent)" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="16" y="94" width="124" height="52" rx="8" fill="currentColor" fill-opacity="0.12"/><rect x="164" y="94" width="124" height="52" rx="8" fill="currentColor" fill-opacity="0.12"/><rect x="312" y="94" width="124" height="52" rx="8" fill="currentColor" fill-opacity="0.12"/></g>
+    <g fill="currentColor" stroke="none"><text x="78" y="37" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">a / b</text><text x="78" y="56" font-size="12" text-anchor="middle" opacity="0.8">정수끼리 나눔</text><text x="226" y="37" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">3</text><text x="226" y="56" font-size="12" text-anchor="middle" opacity="0.8">소수 버림</text><text x="374" y="37" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">3.000000</text><text x="374" y="56" font-size="12" text-anchor="middle" opacity="0.8">wrong</text><text x="78" y="136" font-size="12" text-anchor="middle" opacity="0.8">나누기 전에 변환</text><text x="226" y="136" font-size="12" text-anchor="middle" opacity="0.8">실수로 나눔</text><text x="374" y="136" font-size="12" text-anchor="middle" opacity="0.8">right</text><text x="230" y="172" font-size="13" text-anchor="middle" opacity="0.75">a = 7, b = 2 (둘 다 int)</text></g>
+    <g style="color:var(--accent-text)" fill="currentColor" stroke="none"><text x="78" y="117" font-size="12" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">(double)a / b</text><text x="226" y="117" font-size="12" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">7.0 / 2 = 3.5</text><text x="374" y="117" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">3.500000</text></g>
+  </svg>
+</figure>
 
   <div class="quiz">
     <h4>✅ 확인 문제</h4>
@@ -497,6 +535,15 @@ B</pre>
 셋
 기타</pre>
   <p><code>n</code>이 2라서 "둘"만 나와야 할 것 같지만 셋, 기타까지 전부 출력됐습니다.</p>
+<figure class="figure">
+  <svg viewBox="0 0 460 252" width="460" role="img" aria-label="break가 없는 switch에서 n이 2이면 case 2부터 아래로 흘러 둘, 셋, 기타가 차례로 출력됨. case 1은 건너뜀">
+    <defs><marker id="c-3-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+    <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="100" y="10" width="170" height="38" rx="6" stroke-dasharray="5 4" stroke-opacity="0.5"/><line x1="54" y1="84" x2="98" y2="84" marker-end="url(#c-3-arrow)"/></g>
+    <g style="color:var(--accent)" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="100" y="64" width="170" height="38" rx="6" fill="currentColor" fill-opacity="0.12"/><line x1="185" y1="102" x2="185" y2="118" marker-end="url(#c-3-arrow)"/><rect x="100" y="118" width="170" height="38" rx="6" fill="currentColor" fill-opacity="0.12"/><line x1="185" y1="156" x2="185" y2="172" marker-end="url(#c-3-arrow)"/><rect x="100" y="172" width="170" height="38" rx="6" fill="currentColor" fill-opacity="0.12"/></g>
+    <g fill="currentColor" stroke="none"><text x="114" y="34" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.5">case 1:</text><text x="114" y="88" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">case 2:</text><text x="114" y="142" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">case 3:</text><text x="114" y="196" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">default:</text><text x="8" y="89" font-size="14" font-family="ui-monospace,Menlo,Consolas,monospace">n = 2</text><text x="230" y="244" font-size="13" text-anchor="middle" opacity="0.8">break가 없으면 일치한 case부터 끝까지 흘러내린다</text></g>
+    <g style="color:var(--accent-text)" fill="currentColor" stroke="none"><text x="310" y="88" font-size="14">→ 둘</text><text x="310" y="142" font-size="14">→ 셋</text><text x="310" y="196" font-size="14">→ 기타</text></g>
+  </svg>
+</figure>
 
   <h3 id="if-eq"><span class="num">3-4</span>= 와 == 의 함정</h3>
   <p>초보자는 물론 경력자도 가끔 하는 실수입니다. <code>=</code>는 대입, <code>==</code>는 비교인데, 조건문 안에 <code>=</code>를 쓰면 에러 없이 컴파일되어 버립니다. 아래는 <b>일부러 틀린 예</b>입니다.</p>
@@ -561,6 +608,13 @@ x = 5</pre>
 5번째 반복
 1부터 10까지의 합: 55</pre>
   <p><code>int i = 1</code>로 시작해서, <code>i &lt;= 5</code>가 참인 동안 중괄호를 실행하고, 한 바퀴가 끝날 때마다 <code>i++</code>로 1씩 늘립니다. <code>sum</code>은 반복문 <b>밖</b>에서 0으로 만들어 두고 계속 더해 나가요.</p>
+<figure class="figure">
+  <svg viewBox="0 0 460 238" width="460" role="img" aria-label="for (int i = 1; i &lt;= 5; i++)의 실행 과정. i가 1부터 5까지는 조건이 참이라 1번째부터 5번째 반복이 출력되고, i가 6이 되면 조건이 거짓이라 반복이 끝남">
+    <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="60" y="30" width="340" height="196" rx="3"/><rect x="60" y="30" width="340" height="28" rx="3" fill="currentColor" fill-opacity="0.12"/><line x1="120" y1="30" x2="120" y2="226" stroke-opacity="0.4"/><line x1="220" y1="30" x2="220" y2="226" stroke-opacity="0.4"/><line x1="60" y1="58" x2="400" y2="58" stroke-opacity="0.4"/><line x1="60" y1="86" x2="400" y2="86" stroke-opacity="0.4"/><line x1="60" y1="114" x2="400" y2="114" stroke-opacity="0.4"/><line x1="60" y1="142" x2="400" y2="142" stroke-opacity="0.4"/><line x1="60" y1="170" x2="400" y2="170" stroke-opacity="0.4"/><line x1="60" y1="198" x2="400" y2="198" stroke-opacity="0.4"/></g>
+    <g fill="currentColor" stroke="none"><text x="230" y="18" font-size="13" text-anchor="middle" opacity="0.8">시작 i = 1 → 조건 검사 → 몸통 → i++ → 조건 검사 …</text><text x="90.0" y="48.55" font-size="13" text-anchor="middle" font-weight="700">i</text><text x="170.0" y="48.55" font-size="13" text-anchor="middle" font-weight="700">i &lt;= 5</text><text x="310.0" y="48.55" font-size="13" text-anchor="middle" font-weight="700">출력</text><text x="90.0" y="76.55" font-size="13" text-anchor="middle">1</text><text x="170.0" y="76.55" font-size="13" text-anchor="middle">참</text><text x="310.0" y="76.55" font-size="13" text-anchor="middle">1번째 반복</text><text x="90.0" y="104.55" font-size="13" text-anchor="middle">2</text><text x="170.0" y="104.55" font-size="13" text-anchor="middle">참</text><text x="310.0" y="104.55" font-size="13" text-anchor="middle">2번째 반복</text><text x="90.0" y="132.55" font-size="13" text-anchor="middle">3</text><text x="170.0" y="132.55" font-size="13" text-anchor="middle">참</text><text x="310.0" y="132.55" font-size="13" text-anchor="middle">3번째 반복</text><text x="90.0" y="160.55" font-size="13" text-anchor="middle">4</text><text x="170.0" y="160.55" font-size="13" text-anchor="middle">참</text><text x="310.0" y="160.55" font-size="13" text-anchor="middle">4번째 반복</text><text x="90.0" y="188.55" font-size="13" text-anchor="middle">5</text><text x="170.0" y="188.55" font-size="13" text-anchor="middle">참</text><text x="310.0" y="188.55" font-size="13" text-anchor="middle">5번째 반복</text></g>
+    <g style="color:var(--accent-text)" fill="currentColor" stroke="none"><text x="90.0" y="216.55" font-size="13" text-anchor="middle">6</text><text x="170.0" y="216.55" font-size="13" text-anchor="middle">거짓</text><text x="310.0" y="216.55" font-size="13" text-anchor="middle">반복 끝</text></g>
+  </svg>
+</figure>
   <div class="tip"><b>0부터 세는 습관</b>프로그래밍에서는 보통 0부터 셉니다. <code>for (int i = 0; i &lt; n; i++)</code> 모양은 "n번 반복"의 표준 패턴이라 눈에 익혀 두세요. (다음 장의 배열이 이 모양을 씁니다.)</div>
 
   <h3 id="loop-while"><span class="num">4-2</span>while과 do-while</h3>
@@ -753,6 +807,14 @@ scores[2]를 바꾼 뒤: 80</pre>
 }</pre>
   <p>컴파일러가 알아채면 이렇게 경고합니다. (첫 경고만 발췌) (경고 문구는 macOS의 clang 기준이고, gcc는 표현이 조금 달라도 줄 번호와 의미는 비슷합니다.)</p>
 <pre class="output">array_oob.c:6:5: warning: array index 3 is past the end of the array (that has type 'int[3]') [-Warray-bounds]</pre>
+<figure class="figure">
+  <svg viewBox="0 0 460 152" width="460" role="img" aria-label="int a[3] = {1, 2, 3}의 칸은 a[0]부터 a[2]까지 세 개뿐이고, a[3]은 배열 밖이라 다른 변수의 메모리를 건드림">
+    <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="20" y="34" width="80" height="44" rx="4" fill="currentColor" fill-opacity="0.1"/><rect x="100" y="34" width="80" height="44" rx="4" fill="currentColor" fill-opacity="0.1"/><rect x="180" y="34" width="80" height="44" rx="4" fill="currentColor" fill-opacity="0.1"/><path d="M20 90 V98 H258 V90" stroke-opacity="0.8"/></g>
+    <g style="color:var(--accent)" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="260" y="34" width="100" height="44" rx="4" stroke-dasharray="5 4"/></g>
+    <g fill="currentColor" stroke="none"><text x="60" y="62" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="60" y="26" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">a[0]</text><text x="140" y="62" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">2</text><text x="140" y="26" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">a[1]</text><text x="220" y="62" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">3</text><text x="220" y="26" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">a[2]</text><text x="139" y="116" font-size="13" text-anchor="middle" opacity="0.8">칸 3개 (번호 0~2)</text><text x="310" y="136" font-size="13" text-anchor="middle" opacity="0.75">(무슨 일이 생길지 모른다)</text></g>
+    <g style="color:var(--accent-text)" fill="currentColor" stroke="none"><text x="310" y="26" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">a[3]</text><text x="310" y="62" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">99 ?</text><text x="310" y="116" font-size="13" text-anchor="middle">배열 밖: 다른 변수 자리</text></g>
+  </svg>
+</figure>
   <div class="warn"><b>어떻게 될지 알 수 없습니다</b>실행해서 아무 일도 없는 것처럼 보일 수도, 엉뚱한 값이 나올 수도, 프로그램이 갑자기 죽을 수도 있습니다(이런 걸 <b>정의되지 않은 동작</b>이라 합니다). 에러가 안 난다고 안전한 게 아니에요. 반복문의 조건을 <code>i &lt;= n</code>이 아니라 <code>i &lt; n</code>으로 쓰는 이유가 이것입니다.</div>
 
   <h3 id="arr-str"><span class="num">5-3</span>char 배열과 '\0'</h3>
@@ -782,6 +844,14 @@ s[3] = 108
 s[4] = 111
 s[5] = 0
 문자열 출력: Hello</pre>
+<figure class="figure">
+  <svg viewBox="0 0 460 186" width="460" role="img" aria-label="char s[] = &quot;Hello&quot;의 메모리. 인덱스 0부터 5에 H, e, l, l, o, 널 문자가 들어 있고 코드값은 72, 101, 108, 108, 111, 0. 글자 수 strlen은 5, 칸 수 sizeof는 6">
+    <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="50" y="28" width="60" height="44" rx="4" fill="currentColor" fill-opacity="0.06"/><rect x="110" y="28" width="60" height="44" rx="4" fill="currentColor" fill-opacity="0.06"/><rect x="170" y="28" width="60" height="44" rx="4" fill="currentColor" fill-opacity="0.06"/><rect x="230" y="28" width="60" height="44" rx="4" fill="currentColor" fill-opacity="0.06"/><rect x="290" y="28" width="60" height="44" rx="4" fill="currentColor" fill-opacity="0.06"/><path d="M52 104 V112 H348 V104" stroke-opacity="0.8"/><path d="M52 142 V150 H408 V142" stroke-opacity="0.8"/></g>
+    <g style="color:var(--accent)" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="350" y="28" width="60" height="44" rx="4" fill="currentColor" fill-opacity="0.16"/></g>
+    <g fill="currentColor" stroke="none"><text x="80" y="20" font-size="12" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.75">[0]</text><text x="80" y="57" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">H</text><text x="80" y="92" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">72</text><text x="140" y="20" font-size="12" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.75">[1]</text><text x="140" y="57" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">e</text><text x="140" y="92" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">101</text><text x="200" y="20" font-size="12" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.75">[2]</text><text x="200" y="57" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">l</text><text x="200" y="92" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">108</text><text x="260" y="20" font-size="12" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.75">[3]</text><text x="260" y="57" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">l</text><text x="260" y="92" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">108</text><text x="320" y="20" font-size="12" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.75">[4]</text><text x="320" y="57" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">o</text><text x="320" y="92" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">111</text><text x="380" y="20" font-size="12" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.75">[5]</text><text x="380" y="92" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">0</text><text x="200" y="132" font-size="13" text-anchor="middle">strlen = 5 (글자 수)</text><text x="230" y="170" font-size="13" text-anchor="middle">sizeof = 6 (칸 수, 널 문자 포함)</text></g>
+    <g style="color:var(--accent-text)" fill="currentColor" stroke="none"><text x="380" y="57" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">'\0'</text></g>
+  </svg>
+</figure>
   <ul>
     <li>"Hello"는 5글자지만 널 문자 때문에 배열 크기는 <b>6칸</b> 필요합니다. <code>sizeof</code>는 6, <code>strlen</code>(글자 수)은 5.</li>
     <li>글자는 사실 숫자입니다(<code>'H'</code>는 72). <code>s[5]</code>가 0, 곧 <code>'\0'</code>이에요.</li>
@@ -979,6 +1049,15 @@ int main(void) {
 <pre class="output">swap 안:  a=2, b=1
 swap 후: x=1, y=2</pre>
   <p>함수 안에서는 a와 b가 바뀌었지만, main의 x와 y는 그대로입니다. a, b는 x, y의 <b>복사본</b>이었기 때문이에요. 원본을 바꾸려면 값이 아닌 <b>위치(주소)</b>를 넘겨야 합니다. 이것이 바로 다음 7장의 포인터가 필요한 이유입니다.</p>
+<figure class="figure">
+  <svg viewBox="0 0 460 222" width="460" role="img" aria-label="값에 의한 전달. swap(a, b)는 main의 x=1, y=2를 복사해 받아 안에서 a=2, b=1로 바꾸지만 main의 x와 y는 그대로 x=1, y=2">
+    <defs><marker id="c-4-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+    <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="10" width="250" height="86" rx="8"/><rect x="10" y="124" width="250" height="86" rx="8"/><rect x="40" y="162" width="70" height="34" rx="4" fill="currentColor" fill-opacity="0.05"/><rect x="150" y="162" width="70" height="34" rx="4" fill="currentColor" fill-opacity="0.05"/><line x1="75" y1="160" x2="75" y2="84" stroke-dasharray="5 4" marker-end="url(#c-4-arrow)"/><line x1="185" y1="160" x2="185" y2="84" stroke-dasharray="5 4" marker-end="url(#c-4-arrow)"/></g>
+    <g style="color:var(--accent)" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="40" y="48" width="70" height="34" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="150" y="48" width="70" height="34" rx="4" fill="currentColor" fill-opacity="0.14"/></g>
+    <g fill="currentColor" stroke="none"><text x="20" y="27" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85">swap()</text><text x="46" y="43" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85">a</text><text x="156" y="43" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85">b</text><text x="20" y="141" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85">main()</text><text x="46" y="157" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85">x</text><text x="75" y="185" font-size="15" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="156" y="157" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85">y</text><text x="185" y="185" font-size="15" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">2</text><text x="280" y="40" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">swap 안:  a=2, b=1</text><text x="280" y="64" font-size="13">a, b는 x, y의</text><text x="280" y="82" font-size="13">복사본이었다</text><text x="280" y="198" font-size="13">원본은 그대로</text></g>
+    <g style="color:var(--accent-text)" fill="currentColor" stroke="none"><text x="75" y="71" font-size="15" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">2</text><text x="185" y="71" font-size="15" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="280" y="176" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">swap 후: x=1, y=2</text></g>
+  </svg>
+</figure>
 
   <h3 id="fn-scope"><span class="num">6-3</span>지역 변수와 전역 변수</h3>
   <ul>
@@ -1084,6 +1163,15 @@ x  = 20</pre>
     <span class="k">return</span> <span class="num">0</span>;
 }</pre>
 <pre class="output">swap 후: x=2, y=1</pre>
+<figure class="figure">
+  <svg viewBox="0 0 460 222" width="460" role="img" aria-label="포인터로 swap. swap(&amp;x, &amp;y)가 x와 y의 주소를 받아 a, b가 각각 x, y를 가리키고, *a와 *b로 원본을 바꿔 호출 뒤 x=2, y=1이 됨">
+    <defs><marker id="c-5-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+    <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="124" width="250" height="86" rx="8"/><rect x="10" y="10" width="250" height="86" rx="8"/><rect x="40" y="48" width="70" height="34" rx="4" fill="currentColor" fill-opacity="0.05"/><rect x="150" y="48" width="70" height="34" rx="4" fill="currentColor" fill-opacity="0.05"/></g>
+    <g style="color:var(--accent)" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="40" y="162" width="70" height="34" rx="4" fill="currentColor" fill-opacity="0.14"/><rect x="150" y="162" width="70" height="34" rx="4" fill="currentColor" fill-opacity="0.14"/><line x1="75" y1="160" x2="75" y2="84" marker-end="url(#c-5-arrow)"/><line x1="185" y1="160" x2="185" y2="84" marker-end="url(#c-5-arrow)"/></g>
+    <g fill="currentColor" stroke="none"><text x="20" y="141" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85">swap()</text><text x="46" y="157" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85">a</text><text x="156" y="157" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85">b</text><text x="20" y="27" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85">main()</text><text x="46" y="43" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85">x</text><text x="75" y="71" font-size="15" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">2</text><text x="156" y="43" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85">y</text><text x="185" y="71" font-size="15" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">1</text><text x="280" y="40" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">swap(&amp;x, &amp;y)</text><text x="280" y="64" font-size="13">주소를 넘기면</text><text x="280" y="82" font-size="13">원본을 찾아간다</text><text x="280" y="198" font-size="13">*a, *b로 바꿨다</text></g>
+    <g style="color:var(--accent-text)" fill="currentColor" stroke="none"><text x="75" y="185" font-size="15" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">주소</text><text x="185" y="185" font-size="15" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">주소</text><text x="280" y="176" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">swap 후: x=2, y=1</text></g>
+  </svg>
+</figure>
   <ul>
     <li>호출: <code>swap(&amp;x, &amp;y)</code> — 값 대신 주소를 넘김</li>
     <li>정의: <code>int *a, int *b</code> — 주소를 받는 포인터 매개변수</li>
@@ -1123,6 +1211,15 @@ p[1]     = 20
 *(p + 2) = 30
 10 20 30 
 합계: 60</pre>
+<figure class="figure">
+  <svg viewBox="0 0 460 188" width="460" role="img" aria-label="int arr[3] = {10, 20, 30}에서 p는 첫 칸 arr[0]을 가리킴. p는 10, p+1은 20, p+2는 30을 가리키며 int 한 칸은 4바이트라 +4, +8바이트씩 떨어짐">
+    <defs><marker id="c-6-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+    <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="40" y="30" width="120" height="44" rx="4" fill="currentColor" fill-opacity="0.08"/><rect x="170" y="30" width="120" height="44" rx="4" fill="currentColor" fill-opacity="0.08"/><line x1="230" y1="150" x2="230" y2="104" marker-end="url(#c-6-arrow)"/><rect x="300" y="30" width="120" height="44" rx="4" fill="currentColor" fill-opacity="0.08"/><line x1="360" y1="150" x2="360" y2="104" marker-end="url(#c-6-arrow)"/></g>
+    <g style="color:var(--accent)" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="100" y1="150" x2="100" y2="104" marker-end="url(#c-6-arrow)"/></g>
+    <g fill="currentColor" stroke="none"><text x="100" y="59" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">10</text><text x="100" y="22" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">arr[0]</text><text x="100" y="92" font-size="12" text-anchor="middle" opacity="0.75">+0바이트</text><text x="230" y="59" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">20</text><text x="230" y="22" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">arr[1]</text><text x="230" y="92" font-size="12" text-anchor="middle" opacity="0.75">+4바이트</text><text x="230" y="168" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">p + 1</text><text x="360" y="59" font-size="16" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">30</text><text x="360" y="22" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">arr[2]</text><text x="360" y="92" font-size="12" text-anchor="middle" opacity="0.75">+8바이트</text><text x="360" y="168" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">p + 2</text></g>
+    <g style="color:var(--accent-text)" fill="currentColor" stroke="none"><text x="100" y="168" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">p</text></g>
+  </svg>
+</figure>
   <p>배열을 함수에 넘기면 사실 <b>첫 칸의 주소만 전달</b>됩니다. 그래서 함수 안에서 <code>sizeof</code>로 배열 크기를 잴 수 없고, 칸 수를 따로 <code>n</code>으로 넘기는 겁니다. 또 함수 안에서 <code>a[i] = ...</code>로 바꾸면 원본 배열이 바뀝니다. (5장에서 "칸 수 구하기가 같은 함수 안에서만 통한다"고 한 이유예요.)</p>
 
   <h3 id="ptr-null"><span class="num">7-4</span>NULL과 흔한 실수</h3>
@@ -1203,6 +1300,13 @@ p[1]     = 20
 }</pre>
 <pre class="output">김콤스 (20250001) 학점 3.5
 이광운 (20250002) 학점 3.6</pre>
+<figure class="figure">
+  <svg viewBox="0 0 460 206" width="460" role="img" aria-label="struct Student의 메모리. name[20]은 0번째 바이트부터 20바이트, id는 20번째부터 4바이트, gpa는 24번째부터 8바이트로 전체 sizeof는 32바이트. 값은 이광운, 20250002, 3.6">
+    <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="38" y="28" width="240" height="44" rx="4" fill="currentColor" fill-opacity="0.1"/><rect x="326" y="28" width="96" height="44" rx="4" fill="currentColor" fill-opacity="0.1"/><path d="M38 104 V112 H422 V104" stroke-opacity="0.8"/></g>
+    <g style="color:var(--accent)" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="278" y="28" width="48" height="44" rx="4" fill="currentColor" fill-opacity="0.1"/></g>
+    <g fill="currentColor" stroke="none"><text x="158.0" y="56" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">name[20]</text><text x="302.0" y="56" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">id</text><text x="374.0" y="56" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">gpa</text><text x="38" y="92" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">0</text><text x="278" y="92" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">20</text><text x="326" y="92" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">24</text><text x="422" y="92" font-size="13" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.8">32</text><text x="8" y="20" font-size="12" opacity="0.75">바이트 위치</text><text x="230" y="132" font-size="13" text-anchor="middle">sizeof(struct Student) = 32바이트</text><text x="40" y="160" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">name = "이광운"</text><text x="40" y="178" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">id   = 20250002</text><text x="40" y="196" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">gpa  = 3.6</text></g>
+  </svg>
+</figure>
   <ul>
     <li>구조체도 함수에 그냥 넘기면 <b>복사본</b>이 갑니다. 원본을 바꾸려면 7장처럼 <code>&amp;s1</code>로 주소를 넘기고, 받는 쪽은 <code>-&gt;</code>를 씁니다.</li>
     <li>char 배열 멤버에는 <code>=</code>로 문자열을 대입할 수 없어서 <code>strcpy</code>를 썼습니다(5장).</li>
@@ -1354,6 +1458,14 @@ p[1]     = 20
 [5/7] 숫자: 78
 정답! 5번 만에 맞혔어요.</pre>
   <p>50, 75는 더 커요, 88, 81은 더 작아요 — 이렇게 범위를 절반씩 줄이면 1~100은 <b>최대 7번</b>이면 반드시 맞힐 수 있어요(이진 탐색). 그래서 기회를 7번으로 정한 거랍니다.</p>
+<figure class="figure">
+  <svg viewBox="0 0 460 266" width="460" role="img" aria-label="정답이 78일 때 이진 탐색처럼 범위가 줄어드는 과정. 50은 더 커요로 51~100, 75는 더 커요로 76~100, 88은 더 작아요로 76~87, 81은 더 작아요로 76~80, 78이 정답">
+    <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="20.0" y="28" width="420.0" height="14" rx="3" fill="currentColor" fill-opacity="0.14"/><line x1="227.87878787878788" y1="24" x2="227.87878787878788" y2="46" stroke-width="2.2"/><rect x="232.12121212121212" y="74" width="207.87878787878788" height="14" rx="3" fill="currentColor" fill-opacity="0.14"/><line x1="333.93939393939394" y1="70" x2="333.93939393939394" y2="92" stroke-width="2.2"/><rect x="338.1818181818182" y="120" width="101.81818181818181" height="14" rx="3" fill="currentColor" fill-opacity="0.14"/><line x1="389.09090909090907" y1="116" x2="389.09090909090907" y2="138" stroke-width="2.2"/><rect x="338.1818181818182" y="166" width="46.666666666666686" height="14" rx="3" fill="currentColor" fill-opacity="0.14"/><line x1="359.3939393939394" y1="162" x2="359.3939393939394" y2="184" stroke-width="2.2"/></g>
+    <g style="color:var(--accent)" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="338.1818181818182" y="212" width="16.96969696969694" height="14" rx="3" fill="currentColor" fill-opacity="0.14"/><line x1="346.6666666666667" y1="208" x2="346.6666666666667" y2="230" stroke-width="2.2"/><line x1="346.6666666666667" y1="24" x2="346.6666666666667" y2="248" stroke-dasharray="5 4" stroke-opacity="0.7"/></g>
+    <g fill="currentColor" stroke="none"><text x="20" y="16" font-size="12" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.75">1</text><text x="440" y="16" font-size="12" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.75">100</text><text x="227.87878787878788" y="62" font-size="13" text-anchor="middle">50 더 커요</text><text x="333.93939393939394" y="108" font-size="13" text-anchor="middle">75 더 커요</text><text x="389.09090909090907" y="154" font-size="13" text-anchor="middle">88 더 작아요</text><text x="359.3939393939394" y="200" font-size="13" text-anchor="middle">81 더 작아요</text></g>
+    <g style="color:var(--accent-text)" fill="currentColor" stroke="none"><text x="346.6666666666667" y="246" font-size="13" text-anchor="middle" font-weight="700">78 정답!</text><text x="340.6666666666667" y="260" font-size="12" text-anchor="end">정답 78</text></g>
+  </svg>
+</figure>
   <div class="warn"><b>실행해 보면 달라요</b>rand()의 결과는 컴퓨터와 운영체제마다 달라서, 같은 코드라도 위 예시와 다른 숫자가 나옵니다. 직접 실행해서 확인하세요. 그리고 숫자 대신 글자를 입력하면 scanf가 실패하여 게임이 망가집니다. 이런 입력 처리는 10장의 "다음 단계"에서 맛봅니다.</div>
 
   <h3 id="pj-4"><span class="num">9-4</span>도전 과제</h3>
@@ -1435,6 +1547,15 @@ Segmentation fault: 11</pre>
 }</pre>
 <pre class="output">숫자: 5
 문자: n=5, c의 코드값=10</pre>
+<figure class="figure">
+  <svg viewBox="0 0 460 210" width="460" role="img" aria-label="scanf 입력 버퍼. 5와 엔터를 치면 버퍼에 5와 줄바꿈이 들어가고, scanf(%d)가 5를 읽고 나면 줄바꿈이 남아, 이어지는 scanf(%c)가 그 줄바꿈(코드값 10)을 c로 읽어 버림">
+    <defs><marker id="c-7-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+    <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="170" y="24" width="46" height="36" rx="4" fill="currentColor" fill-opacity="0.08"/><rect x="220" y="24" width="46" height="36" rx="4" fill="currentColor" fill-opacity="0.08"/><rect x="170" y="80" width="46" height="36" rx="4" stroke-dasharray="5 4" stroke-opacity="0.4"/><rect x="170" y="136" width="46" height="36" rx="4" stroke-dasharray="5 4" stroke-opacity="0.4"/></g>
+    <g style="color:var(--accent)" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="220" y="80" width="46" height="36" rx="4" fill="currentColor" fill-opacity="0.18"/><rect x="220" y="136" width="46" height="36" rx="4" fill="currentColor" fill-opacity="0.18"/><line x1="268" y1="154" x2="292" y2="154" marker-end="url(#c-7-arrow)"/><rect x="294" y="136" width="110" height="36" rx="6"/></g>
+    <g fill="currentColor" stroke="none"><text x="8" y="41" font-size="13" opacity="0.85">키보드 입력</text><text x="193" y="48" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">5</text><text x="243" y="48" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">\n</text><text x="8" y="97" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85">scanf("%d") 뒤</text><text x="193" y="104" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.4">5</text><text x="8" y="153" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.85">scanf("%c")</text><text x="193" y="160" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" opacity="0.4">5</text><text x="230" y="196" font-size="13" text-anchor="middle" opacity="0.8">엔터가 남아 있다가 %c에 읽힌다 → " %c"로 공백을 앞에 둔다</text></g>
+    <g style="color:var(--accent-text)" fill="currentColor" stroke="none"><text x="243" y="104" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">\n</text><text x="243" y="160" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">\n</text><text x="349" y="159" font-size="14" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">c = 10</text></g>
+  </svg>
+</figure>
   <p>"문자:"를 묻자마자 아무것도 입력하지 않았는데 끝나 버렸죠. <code>c</code>의 코드값 10이 바로 엔터(<code>\n</code>)입니다. 해결은 간단합니다. <code>%c</code> 앞에 <b>공백 한 칸</b>을 넣으면 남은 공백·엔터를 건너뛰고 읽습니다.</p>
 <pre class="code"><span class="k">#include</span> <span class="s">&lt;stdio.h&gt;</span>
 
