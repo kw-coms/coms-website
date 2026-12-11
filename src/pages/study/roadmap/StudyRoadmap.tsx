@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Check, Minus, Plus, X } from 'lucide-react'
 import { hasCoursePractice } from '../practice/coursePracticeIds'
 import {
-  GUIDE_RADII, NODE_H, NODE_W, TRACK_H, TRACK_W, CENTER_R, allKeys, bounds, chainOf, childrenOf, courseIds, courses, depthOf, doneCount, edges, firstOpenChapter, isFinished,
+  GUIDE_RADII, NODE_H, NODE_W, TRACK_H, TRACK_W, CENTER_R, ROADMAP_X_SCALE, allKeys, bounds, chainOf, childrenOf, courseIds, courses, depthOf, doneCount, edges, firstOpenChapter, isFinished,
   isNextUp, isStarted, isWalked, overallCounts, overallPercent, parentsOf, percentOf, pos, reasonOf, totalOf, trackOf, tracks, type RoadmapProgress, type RoadmapStatus,
 } from './roadmapModel'
 import { PHONE_QUERY, SHEET_QUERY, useMedia } from './useMedia'
@@ -24,17 +24,27 @@ const circumference = (r: number) => 2 * Math.PI * r
 const trackKey = (id: string) => `track:${id}`
 const trackTitle = (id: string) => tracks.find((track) => track.id === id)?.title ?? ''
 const trackFit = (id: string) => [trackKey(id), ...(tracks.find((track) => track.id === id)?.courses ?? [])]
-/** Rough text width at the node font size (Hangul is full width, Latin about half), used to cut long titles with an ellipsis. */
-const fitTitle = (text: string, maxWidth: number, size = 19) => {
-  let width = 0
-  let out = ''
-  for (const ch of text) {
-    const w = ch === ' ' ? size * 0.26 : ch.charCodeAt(0) < 0x2e80 ? size * 0.52 : size * 0.97
-    if (width + w > maxWidth) return `${out.trimEnd()}…`
-    width += w
-    out += ch
-  }
-  return out
+/** Approximate width in em: Hangul is full width, and Latin glyphs are about half. */
+const titleWidth = (text: string) => Array.from(text).reduce((width, ch) =>
+  width + (ch === ' ' ? 0.26 : ch.charCodeAt(0) < 0x2e80 ? 0.52 : 0.97), 0)
+
+function CourseTitle({ title, progress }: { title: string; progress: boolean }) {
+  const inset = progress ? 54 : 24
+  const x = -NODE_W / 2 + inset
+  const width = NODE_W - inset - 8
+  if (titleWidth(title) * 19 <= width) return <text className="rm-t" x={x} y={7}>{title}</text>
+
+  // Keep the visible label intact so it matches the button's accessible name.
+  const words = title.split(' ')
+  const breaks = words.slice(1).map((_, index) => [
+    words.slice(0, index + 1).join(' '), words.slice(index + 1).join(' '),
+  ])
+  const longest = (lines: string[]) => Math.max(...lines.map(titleWidth))
+  const lines = breaks.reduce((best, pair) => longest(pair) < longest(best) ? pair : best, [title])
+  const fontSize = Math.min(19, Math.floor(width / longest(lines)))
+  return <text className="rm-t" x={x} y={lines.length === 1 ? 7 : -3} style={{ fontSize }}>
+    {lines.map((line, index) => <tspan key={index} x={x} dy={index === 0 ? 0 : 20}>{line}{index === 0 && lines.length > 1 ? ' ' : ''}</tspan>)}
+  </text>
 }
 
 function Ring({ cx, cy, r, percent, done }: { cx: number; cy: number; r: number; percent: number; done: boolean }) {
@@ -524,7 +534,7 @@ const fitK = useRef(1)
             <marker id="rm-ah-hot" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path className="rm-mk-hot" d="M0 1 L9 5 L0 9z" /></marker>
           </defs>
           <g ref={vpRef} className="rm-vp">
-            <g aria-hidden="true">{GUIDE_RADII.map((r) => <ellipse key={r} className="rm-guide" rx={r * 1.55} ry={r} />)}</g>
+            <g aria-hidden="true">{GUIDE_RADII.map((r) => <ellipse key={r} className="rm-guide" rx={r * ROADMAP_X_SCALE} ry={r} />)}</g>
             <g aria-hidden="true">{edges.map((edge) => {
               const hot = Boolean(chain && edge.kind === 'course' && chain.has(edge.from) && chain.has(edge.to))
               const dim = chain ? !hot : focusTrack ? !(edge.track === focusTrack || (edge.cross && trackOf[edge.from] === focusTrack)) : false
@@ -572,7 +582,7 @@ const fitK = useRef(1)
                       <rect className="rm-body" x={-NODE_W / 2} y={-NODE_H / 2} width={NODE_W} height={NODE_H} />
                       <rect className="rm-fr" x={-NODE_W / 2 - 6} y={-NODE_H / 2 - 6} width={NODE_W + 12} height={NODE_H + 12} />
                       {progress && <Ring cx={-NODE_W / 2 + 28} cy={0} r={13} percent={coursePercent} done={finished} />}
-                      <text className="rm-t" x={-NODE_W / 2 + (progress ? 54 : 24)} y={7}>{fitTitle(courses[id].title, NODE_W - (progress ? 54 : 24) - 8)}</text>
+                      <CourseTitle title={courses[id].title} progress={Boolean(progress)} />
                       {next && <g className="rm-badge" aria-hidden="true" transform={`translate(${badgeX} ${-NODE_H / 2 - 4})`}><rect x={-33} y={-11} width={66} height={22} rx={11} /><text y={5}>다음 추천</text></g>}
                     </g>
                   }),

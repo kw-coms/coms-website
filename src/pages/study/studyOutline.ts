@@ -1145,5 +1145,209 @@ export const studyOutline: Record<string, { id: string; title: string }[]> = {
       "id": "symbols",
       "title": "8. 기호 체계와 문제 풀이 전략"
     }
+  ],
+  "cpp": [
+    {
+      "id": "cppstart",
+      "title": "1. 준비하고 첫 프로그램"
+    },
+    {
+      "id": "streams",
+      "title": "2. 입출력과 기본 문법"
+    },
+    {
+      "id": "refs",
+      "title": "3. 함수와 참조"
+    },
+    {
+      "id": "classes",
+      "title": "4. 클래스와 객체의 일생"
+    },
+    {
+      "id": "containers",
+      "title": "5. string · vector · map"
+    },
+    {
+      "id": "algos",
+      "title": "6. 알고리즘과 람다"
+    },
+    {
+      "id": "raii",
+      "title": "7. 자원 관리와 예외"
+    },
+    {
+      "id": "eventproj",
+      "title": "8. 작은 프로젝트: 행사 신청 관리"
+    }
+  ],
+  "crypto-math": [
+    {
+      "id": "mod",
+      "title": "1. 나머지로 하는 계산"
+    },
+    {
+      "id": "gcd",
+      "title": "2. 최대공약수와 모듈러 역원"
+    },
+    {
+      "id": "fermat",
+      "title": "3. 페르마, 오일러, 위수와 빠른 거듭제곱"
+    },
+    {
+      "id": "crtprime",
+      "title": "4. 중국인의 나머지 정리와 소수 판정"
+    },
+    {
+      "id": "rsamath",
+      "title": "5. RSA 를 수학으로 유도하고 장난감 공격이 먹히는 이유"
+    },
+    {
+      "id": "groups",
+      "title": "6. 군, 이산 로그, 디피-헬먼"
+    },
+    {
+      "id": "ecc",
+      "title": "7. 타원 곡선을 손으로 계산하기"
+    },
+    {
+      "id": "prob",
+      "title": "8. 확률로 말하는 안전과 작은 프로젝트"
+    }
+  ],
+  "algo-basics": [
+    {
+      "id": "cost",
+      "title": "1. 비용을 세는 법과 문제 읽는 법"
+    },
+    {
+      "id": "array",
+      "title": "2. 배열, 문자열, 구현"
+    },
+    {
+      "id": "sort",
+      "title": "3. 정렬과 그리디 첫걸음"
+    },
+    {
+      "id": "bsearch",
+      "title": "4. 이분 탐색"
+    },
+    {
+      "id": "recur",
+      "title": "5. 재귀"
+    },
+    {
+      "id": "stackq",
+      "title": "6. 스택, 큐, 덱"
+    },
+    {
+      "id": "hash",
+      "title": "7. 해시: dict와 set"
+    },
+    {
+      "id": "capstone",
+      "title": "8. 프로젝트: 로컬 채점기와 스트레스 테스트"
+    }
+  ],
+  "algo-intermediate": [
+    {
+      "id": "graph",
+      "title": "1. 그래프와 탐색: BFS, DFS, 격자"
+    },
+    {
+      "id": "shortest",
+      "title": "2. 최단 경로: 다익스트라, 벨만–포드, 플로이드–워셜"
+    },
+    {
+      "id": "unionfind",
+      "title": "3. 집합과 트리: 유니온 파인드, 크루스칼, LCA, 위상 정렬"
+    },
+    {
+      "id": "dp",
+      "title": "4. 동적 계획법 기초: 점화식으로 겹치는 계산 없애기"
+    },
+    {
+      "id": "dpseq",
+      "title": "5. 수열과 문자열의 DP: LIS, LCS, 그리고 DP를 검증하는 법"
+    },
+    {
+      "id": "range",
+      "title": "6. 구간을 다루는 세 가지 기법: 누적 합, 두 포인터, 슬라이딩 윈도우"
+    },
+    {
+      "id": "answer",
+      "title": "7. 답을 이분 탐색하고 집합을 비트로 쓰기"
+    },
+    {
+      "id": "capstone",
+      "title": "8. 프로젝트: 알고리즘 검증 실험실 만들기"
+    }
+  ],
+  "algo-math": [
+    {
+      "id": "induct",
+      "title": "1. 귀납법과 루프 불변식"
+    },
+    {
+      "id": "greedy",
+      "title": "2. 그리디와 교환 논증"
+    },
+    {
+      "id": "asymp",
+      "title": "3. 점근 표기와 점화식"
+    },
+    {
+      "id": "amort",
+      "title": "4. 상각 분석"
+    },
+    {
+      "id": "count",
+      "title": "5. 세기: 조합, 포함-배제, 비둘기집"
+    },
+    {
+      "id": "prob",
+      "title": "6. 확률과 기댓값"
+    },
+    {
+      "id": "graph",
+      "title": "7. 그래프 이론의 사실들"
+    },
+    {
+      "id": "project",
+      "title": "8. 프로젝트: 증명 노트와 검사기"
+    }
+  ],
+  "python-advanced": [
+    {
+      "id": "attr",
+      "title": "1. 속성 접근: 디스크립터와 __getattr__"
+    },
+    {
+      "id": "deco",
+      "title": "2. 데코레이터 깊이 파기"
+    },
+    {
+      "id": "class",
+      "title": "3. 클래스가 만들어지는 순간"
+    },
+    {
+      "id": "coro",
+      "title": "4. 제너레이터는 코루틴이다"
+    },
+    {
+      "id": "async",
+      "title": "5. asyncio 제대로 쓰기"
+    },
+    {
+      "id": "conc",
+      "title": "6. 스레드, 프로세스, asyncio: 재서 고르기"
+    },
+    {
+      "id": "cpython",
+      "title": "7. CPython은 내 코드를 어떻게 실행하나"
+    },
+    {
+      "id": "proj",
+      "title": "8. 프로젝트: 작업 실행기 jobkit"
+    }
   ]
 }

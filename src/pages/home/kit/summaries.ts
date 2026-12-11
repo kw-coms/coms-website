@@ -57,20 +57,23 @@ export const FOLIO_SCROLL_SECTIONS = [
   { id: 'fs-join', label: '가입' },
 ] as const
 
-// The study map of 04: the five areas and the recommended order are the roadmap's own data (roadmapData.ts), so the map says
+// The study map of 04: the areas and the recommended order are the roadmap's own data (roadmapData.ts), so the map says
 // nothing the /study roadmap does not. Only the placement (percent of the map box) is chosen here.
 export const MAP_ASPECT = [1000, 600] as const
 const MAP_POS: Record<string, [number, number]> = {
-  'cs-basics': [7, 14], 'linux-basics': [22, 14], git: [37, 14], 'git-intermediate': [53, 14],
+  'cs-basics': [7, 14], 'linux-basics': [22, 14], git: [37, 14], 'git-intermediate': [49, 14],
   python: [8, 42], 'python-intermediate': [24, 42], java: [40, 42], 'java-intermediate': [56, 42],
+  'python-advanced': [38, 28],
   sql: [8, 57], 'sql-intermediate': [24, 57], app: [40, 57], 'app-intermediate': [56, 57],
-  c: [8, 72], 'c-intermediate': [24, 72], android: [40, 72], web: [8, 87], 'web-intermediate': [24, 87],
-  security: [52, 24], network: [71, 34], 'secure-coding': [52, 34], crypto: [71, 24], misc: [64, 6], 'log-analysis': [76, 6], forensics: [90, 6],
+  c: [8, 72], 'c-intermediate': [24, 72], cpp: [40, 72], android: [40, 87], web: [8, 87], 'web-intermediate': [24, 87],
+  security: [52, 24], network: [75, 34], 'secure-coding': [48, 34], crypto: [71, 24], misc: [64, 6], 'log-analysis': [76, 6], forensics: [90, 6],
   'system-hacking': [90, 24], reversing: [68, 44], 'app-hacking': [90, 44], 'web-hacking': [68, 64], pwnable: [90, 62],
-  arduino: [60, 90], prompt: [82, 90],
+  'crypto-math': [87, 15],
+  'algo-basics': [55, 77], 'algo-intermediate': [70, 77], 'algo-math': [88, 77],
+  arduino: [60, 94], prompt: [82, 94],
 }
 /** Group label anchors, in reading order (which is also the DOM order of the map). */
-const MAP_GROUPS: [string, number, number][] = [['tools', 0, 2], ['dev', 0, 29], ['security', 46, 2], ['hardware', 54, 77], ['ai', 76, 77]]
+const MAP_GROUPS: [string, number, number][] = [['tools', 0, 2], ['dev', 0, 29], ['security', 46, 2], ['algorithm', 49, 67], ['hardware', 54, 87], ['ai', 76, 87]]
 
 export type StudyMap = {
   groups: { id: string; title: string; x: number; y: number; courses: string[] }[]

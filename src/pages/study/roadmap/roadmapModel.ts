@@ -19,13 +19,26 @@ export const NODE_H = 54
 export const TRACK_W = 196
 export const TRACK_H = 56
 export const CENTER_R = 66
-const RX = 1.55
+export const ROADMAP_X_SCALE = 1.6
 const RY = 1
 const R_TRACK = 260
-const R0 = 480
-const RSTEP = 144
+const R0 = 430
+const RSTEP = 148
 const STAGGER = 96
 const radius = (depth: number) => (depth <= 2 ? R0 + (depth - 1) * RSTEP : R0 + RSTEP + (depth - 2) * 80)
+
+// Stagger crowded branches and tuck the outer tips into the first view.
+const NODE_OFFSETS: Record<string, [radius: number, degrees: number]> = {
+  c: [-95, 4],
+  'c-intermediate': [-125, 0],
+  cpp: [-70, 0],
+  'web-intermediate': [-65, -1],
+  'python-advanced': [0, 2],
+  'track:ai': [50, -11],
+  prompt: [-30, -4],
+  'git-intermediate': [-80, -23],
+  'cs-basics': [15, -2],
+}
 
 /** Radii of the faint guide rings behind the map: the track ring, then one per depth. */
 export const GUIDE_RADII = [R_TRACK, radius(1), radius(2), radius(3), radius(4)]
@@ -58,7 +71,7 @@ function layout() {
   const leaves = (id: string): number => (kids[id].length === 1 ? leaves(kids[id][0]) + 0.8 : kids[id].length ? kids[id].reduce((sum, k) => sum + leaves(k), 0) : 1)
   const weight = (trackId: string) => (trackId === 'dev' ? 0.5 : trackId === 'security' ? 0.5 : 0.3) + Math.max(2.0, roots[trackId].reduce((sum, id) => sum + leaves(id), 0))
   const unit = 360 / tracks.reduce((sum, track) => sum + weight(track.id), 0)
-  const polar = (r: number, deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180) * r * RX, Math.sin((deg * Math.PI) / 180) * r * RY]
+  const polar = (r: number, deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180) * r * ROADMAP_X_SCALE, Math.sin((deg * Math.PI) / 180) * r * RY]
   let angle = ROADMAP_FIRST_TRACK_ANGLE - (weight(tracks[0].id) * unit) / 2
   for (const track of tracks) {
     const a0 = angle
@@ -95,6 +108,14 @@ function layout() {
       } else cur += span
     }
     roots[track.id].forEach(place)
+  }
+  for (const [id, [radialOffset, angularOffset]] of Object.entries(NODE_OFFSETS)) {
+    const node = pos[id]
+    if (!node) continue
+    const r = node.r + radialOffset
+    const ang = node.ang + angularOffset
+    const [x, y] = polar(r, ang)
+    pos[id] = { x, y, ang, r }
   }
   pos.center = { x: 0, y: 0, ang: 0, r: 0 }
   return polar

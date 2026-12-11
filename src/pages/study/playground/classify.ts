@@ -100,6 +100,7 @@ export function applyTemplate(name: TemplateName | null, code: string): string {
 
 const NEEDS_STDIN: Record<string, RegExp> = {
   c: /\b(scanf|fscanf\s*\(\s*stdin|fgets\s*\([^)]*stdin|getchar|gets)\s*\(/,
+  cpp: /\b(?:cin\s*>>|getline\s*\(\s*(?:std\s*::\s*)?cin\b|scanf\s*\()/,
   java: /\b(Scanner|BufferedReader|System\s*\.\s*in)\b/,
   python: /\binput\s*\(|sys\s*\.\s*stdin/,
 }
@@ -145,10 +146,16 @@ function decide(lang: BlockLang, run: boolean, reason: string, template: Templat
 
 const BASE_COURSES: Readonly<Partial<Record<string, string>>> = {
   'python-intermediate': 'python',
+  'python-advanced': 'python',
   'c-intermediate': 'c',
+  cpp: 'cpp',
   'web-intermediate': 'web',
   'sql-intermediate': 'sql',
   crypto: 'security',
+  'crypto-math': 'python',
+  'algo-basics': 'python',
+  'algo-intermediate': 'python',
+  'algo-math': 'python',
   'java-intermediate': 'java',
   // The app courses use JavaScript; the intermediate lesson opts out of Node/project examples.
   'app-intermediate': 'web',
@@ -191,9 +198,11 @@ export function classifyBlock(courseId: PageLang | string, code: string, attrs: 
 
   switch (lang) {
     case 'c':
+    case 'cpp':
       if (/\bmain\s*\(/.test(body)) return yes('complete-program')
-      if (template === 'c-main') return yes('override:template=c-main', 'c-main')
-      return forceRun ? yes('override:data-run=true') : no('no-main (add data-template="c-main" if the statements stand alone)')
+      if (lang === 'c' && template === 'c-main') return yes('override:template=c-main', 'c-main')
+      if (forceRun) return yes('override:data-run=true')
+      return no(lang === 'c' ? 'no-main (add data-template="c-main" if the statements stand alone)' : 'no-main')
     case 'java':
       if (/\bstatic\s+void\s+main\s*\(/.test(body)) return yes('complete-program')
       if (template === 'java-main') return yes('override:template=java-main', 'java-main')

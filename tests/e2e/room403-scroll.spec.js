@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { expectLiteHome, forceLite, mockOptionalApis, trackPageErrors } from './visualSupport.js'
 import { STUDIES } from '../../src/pages/study/studies.ts'
 import { studyOutline } from '../../src/pages/study/studyOutline.ts'
-import { ROADMAP_EDGES } from '../../src/pages/study/roadmap/roadmapData.ts'
+import { ROADMAP_EDGES, ROADMAP_TRACKS } from '../../src/pages/study/roadmap/roadmapData.ts'
 
 // The scroll home of the 403호 theme (room403 + home layout "scenes"): the club room walked through by scrolling, a code judge
 // that really runs in the browser on the lit workstation, and everything readable without motion.
@@ -222,7 +222,8 @@ test('every station shows real data: rows, works, the roadmap order and the figu
   await expect(page.locator('#rm-term .rm-rows a[href="/activities"]')).toHaveCount(TIMELINE.length)
   await expect(page.locator('#rm-now .rm-pin').first()).toContainText(TIMELINE[1].title)
   await expect(page.locator('#rm-works .rm-card')).toHaveCount(PROJECTS.length)
-  await expect(page.locator('#rm-learn .rm-gl')).toHaveCount(5)
+  await expect(page.locator('#rm-learn .rm-gl')).toHaveCount(ROADMAP_TRACKS.length)
+  await expect(page.locator('#rm-learn .rm-gl').getByText('알고리즘', { exact: true })).toBeVisible()
   await expect(page.locator('#rm-learn .rm-edge')).toHaveCount(ROADMAP_EDGES.length)
   await expect(page.locator('#rm-learn .rm-tracks a')).toHaveCount(STUDIES.length)
   const ctf = page.locator('.rm-figures li', { hasText: 'CTF 문제' })
