@@ -6,6 +6,8 @@ import { exercisePath, numberedProblemNumber } from './problemNumbers'
 import { labMissions } from './labMissions'
 import { ctfLinkFor } from './ctfLink'
 import { hasCoursePractice } from '../practice/coursePracticeIds'
+import { chapterProblemsFor } from '../chapterProblems'
+import { getChapterProblemDetails } from '../chapterProblemDetails'
 
 /** Append owned DOM only: the trusted lesson HTML and its demos stay untouched. A chapter's card goes into its `.step-slot-problems` when the step reader made one, and shows at most `limit` problems. */
 export function initExerciseLinks(root: HTMLElement, studyId: string, navigate: (path: string) => void, limit = 4) {
@@ -59,6 +61,13 @@ export function initExerciseLinks(root: HTMLElement, studyId: string, navigate: 
   for (const section of root.querySelectorAll<HTMLElement>('section[id]')) {
     const matches = problems.filter((p) => chapterOf(p, studyId) === section.id)
     if (!matches.length) continue
+    const slot = section.querySelector('.step-slot-problems')
+    // The curated cards are mounted by the step reader alongside this slot.
+    const recommended = new Set(slot
+      ? chapterProblemsFor(studyId, section.id).map((problem) => getChapterProblemDetails(problem, studyId)?.href)
+      : [])
+    const remaining = matches.filter((problem) => !recommended.has(exercisePath(studyId, problem.id)))
+    if (!remaining.length) continue
     const card = el('aside', 'ex-inline')
     const head = el('div', 'ex-inline-head')
     head.append(el('h3', undefined, '이 장의 실습 문제'))
@@ -69,7 +78,7 @@ export function initExerciseLinks(root: HTMLElement, studyId: string, navigate: 
     } else head.append(el('span', 'ex-inline-count', `${matches.length}문제`))
     card.append(head)
     const list = el('ul', 'ex-inline-list')
-    for (const p of selectInlineProblems(matches, progress, limit)) {
+    for (const p of selectInlineProblems(remaining, progress, limit)) {
       const status = problemStatus(progress[p.id])
       const number = numberedProblemNumber(p.id)
       const title = number === undefined ? p.title : `${number}번 · ${p.title}`
@@ -85,7 +94,7 @@ export function initExerciseLinks(root: HTMLElement, studyId: string, navigate: 
       list.append(li)
     }
     card.append(list)
-    ;(section.querySelector('.step-slot-problems') ?? section).append(card)
+    ;(slot ?? section).append(card)
     owned.push(card)
   }
   return () => { disposed = true; listeners.forEach((remove) => remove()); owned.forEach((node) => node.remove()) }

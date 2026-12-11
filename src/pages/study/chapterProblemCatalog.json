@@ -1,0 +1,486 @@
+{
+  "algorithm:11001": {
+    "title": "A+B",
+    "difficulty": "브론즈 V"
+  },
+  "ctf:app-backup-visibility": {
+    "title": "백업 범위 확인",
+    "difficulty": "입문"
+  },
+  "ctf:app-cleartext-release-domain": {
+    "title": "릴리스에서도 허용된 평문 통신",
+    "difficulty": "중급"
+  },
+  "ctf:app-ios-ats-weakest-domain": {
+    "title": "ATS 예외가 가장 느슨한 도메인",
+    "difficulty": "고급"
+  },
+  "ctf:app-local-secret-check": {
+    "title": "로컬 저장 항목",
+    "difficulty": "입문"
+  },
+  "ctf:app-manifest-component": {
+    "title": "매니페스트 범위",
+    "difficulty": "중급"
+  },
+  "ctf:crypto-base-zoo": {
+    "title": "인코딩 동물원",
+    "difficulty": "입문"
+  },
+  "ctf:crypto-base64-notebook": {
+    "title": "Base64 메모",
+    "difficulty": "입문"
+  },
+  "ctf:crypto-binary-label": {
+    "title": "이진 문자 코드",
+    "difficulty": "입문"
+  },
+  "ctf:crypto-caesar-five": {
+    "title": "다섯 칸 옮긴 이름",
+    "difficulty": "중급"
+  },
+  "ctf:crypto-digest-candidates": {
+    "title": "후보 해시 맞추기",
+    "difficulty": "고급"
+  },
+  "ctf:crypto-hex-note": {
+    "title": "16진수 메모",
+    "difficulty": "입문"
+  },
+  "ctf:crypto-layer-peel": {
+    "title": "세 겹으로 싼 전문",
+    "difficulty": "입문"
+  },
+  "ctf:crypto-rot13-banner": {
+    "title": "ROT13 현수막",
+    "difficulty": "입문"
+  },
+  "ctf:crypto-toy-checksum": {
+    "title": "간단한 검사식",
+    "difficulty": "고급"
+  },
+  "ctf:crypto-toy-xor": {
+    "title": "장난감 XOR 표",
+    "difficulty": "중급"
+  },
+  "ctf:forensics-chrome-webkit": {
+    "title": "WebKit 시각으로 찾은 방문",
+    "difficulty": "중급"
+  },
+  "ctf:forensics-exif-gps": {
+    "title": "사진에 남은 위치",
+    "difficulty": "중급"
+  },
+  "ctf:forensics-handoff-chain": {
+    "title": "연결된 인수인계",
+    "difficulty": "고급"
+  },
+  "ctf:forensics-mactime-deleted": {
+    "title": "만들고 곧바로 지운 파일",
+    "difficulty": "중급"
+  },
+  "ctf:forensics-magic-mismatch": {
+    "title": "이름과 속이 다른 파일",
+    "difficulty": "입문"
+  },
+  "ctf:forensics-pcap-notes": {
+    "title": "패킷 속에 남은 메모",
+    "difficulty": "중급"
+  },
+  "ctf:forensics-signature-extension": {
+    "title": "확장자와 실제 형식",
+    "difficulty": "입문"
+  },
+  "ctf:forensics-stable-copy": {
+    "title": "크기까지 같은 복사본",
+    "difficulty": "입문"
+  },
+  "ctf:logs-dedupe-client-events": {
+    "title": "중복 메시지 제거",
+    "difficulty": "중급"
+  },
+  "ctf:logs-first-unsigned-release": {
+    "title": "서명 없는 배포 기록",
+    "difficulty": "입문"
+  },
+  "ctf:logs-request-id-error-cause": {
+    "title": "요청 ID로 이어 붙인 오류 원인",
+    "difficulty": "중급"
+  },
+  "ctf:logs-reviewed-unobserved": {
+    "title": "승인됐지만 확인되지 않은 변경",
+    "difficulty": "고급"
+  },
+  "ctf:logs-session-order": {
+    "title": "세션 이벤트의 순서",
+    "difficulty": "입문"
+  },
+  "ctf:logs-ssh-bruteforce-success": {
+    "title": "무차별 대입 끝에 열린 계정",
+    "difficulty": "입문"
+  },
+  "ctf:logs-timezone-audit-order": {
+    "title": "시간대가 다른 두 로그의 순서",
+    "difficulty": "중급"
+  },
+  "ctf:logs-utc-kst-review": {
+    "title": "한국 시간으로 이어 보기",
+    "difficulty": "중급"
+  },
+  "ctf:logs-windowed-failure-rate": {
+    "title": "시간창의 실패 비율",
+    "difficulty": "고급"
+  },
+  "ctf:misc-byte-order": {
+    "title": "두 바이트 정수 읽기",
+    "difficulty": "고급"
+  },
+  "ctf:misc-morse-words": {
+    "title": "창문으로 보낸 모스 부호",
+    "difficulty": "입문"
+  },
+  "ctf:misc-percent-path": {
+    "title": "주소 표현 읽기",
+    "difficulty": "입문"
+  },
+  "ctf:misc-regex-hunt": {
+    "title": "정규식으로 건져낸 코드",
+    "difficulty": "중급"
+  },
+  "ctf:misc-tiny-vm": {
+    "title": "작은 가상 기계 추적",
+    "difficulty": "고급"
+  },
+  "ctf:network-dns-identity-flow": {
+    "title": "별칭과 흐름의 연결",
+    "difficulty": "고급"
+  },
+  "ctf:network-dns-record-chain": {
+    "title": "두 번 이어진 DNS 별칭",
+    "difficulty": "중급"
+  },
+  "ctf:network-flow-no-response": {
+    "title": "응답이 없는 요청",
+    "difficulty": "입문"
+  },
+  "ctf:network-flow-retry-join": {
+    "title": "재전송된 흐름 정리",
+    "difficulty": "중급"
+  },
+  "ctf:network-health-port-label": {
+    "title": "서비스 포트 표시 비교",
+    "difficulty": "입문"
+  },
+  "ctf:network-tls-san-coverage": {
+    "title": "인증서 이름 범위",
+    "difficulty": "중급"
+  },
+  "ctf:stego-lsb-pixel-table": {
+    "title": "픽셀 값의 가장 낮은 비트",
+    "difficulty": "중급"
+  },
+  "ctf:web-cookie-attributes": {
+    "title": "쿠키 설정 점검",
+    "difficulty": "입문"
+  },
+  "ctf:web-multi-cache-audit": {
+    "title": "캐시 대상 분리",
+    "difficulty": "고급"
+  },
+  "ctf:web-response-type": {
+    "title": "응답 형식 확인",
+    "difficulty": "입문"
+  },
+  "ctf:web-role-visibility": {
+    "title": "문서 공개 범위",
+    "difficulty": "입문"
+  },
+  "ctf:web-session-expiry": {
+    "title": "세션 만료와 검증",
+    "difficulty": "중급"
+  },
+  "exercise:c-anatomy-main": {
+    "title": "main 함수의 첫 결과",
+    "difficulty": "레벨 1"
+  },
+  "exercise:c-array-first-last": {
+    "title": "첫 기록과 마지막 기록",
+    "difficulty": "레벨 1"
+  },
+  "exercise:c-malloc-reverse": {
+    "title": "필요한 만큼 할당하고 역순 출력",
+    "difficulty": "레벨 4"
+  },
+  "exercise:c-pointer-array-sum": {
+    "title": "포인터로 배열 합계",
+    "difficulty": "레벨 3"
+  },
+  "exercise:c-pointer-swap": {
+    "title": "주소로 두 값 교환",
+    "difficulty": "레벨 2"
+  },
+  "exercise:c-start-badge": {
+    "title": "첫 이름표 출력",
+    "difficulty": "레벨 1"
+  },
+  "exercise:c-struct-name-score": {
+    "title": "한 학생의 이름과 점수",
+    "difficulty": "레벨 1"
+  },
+  "exercise:c-student-report": {
+    "title": "구조체 성적표에서 최고점",
+    "difficulty": "레벨 3"
+  },
+  "exercise:core-above-average": {
+    "title": "평균보다 높은 점수",
+    "difficulty": "레벨 3"
+  },
+  "exercise:core-clamp-temperature": {
+    "title": "온도 표시 범위",
+    "difficulty": "레벨 1"
+  },
+  "exercise:core-even-odd": {
+    "title": "짝수 자리 찾기",
+    "difficulty": "레벨 1"
+  },
+  "exercise:core-inventory-ledger": {
+    "title": "세 품목 묶음 주문",
+    "difficulty": "레벨 5"
+  },
+  "exercise:core-palindrome-word": {
+    "title": "앞뒤가 같은 암호",
+    "difficulty": "레벨 2"
+  },
+  "exercise:core-sum-difference": {
+    "title": "합과 차를 적는 장부",
+    "difficulty": "레벨 1"
+  },
+  "exercise:core-times-table": {
+    "title": "구구단 한 단",
+    "difficulty": "레벨 1"
+  },
+  "exercise:java-anatomy-two-lines": {
+    "title": "프로그램의 두 출력문",
+    "difficulty": "레벨 1"
+  },
+  "exercise:java-array-first": {
+    "title": "첫 번째 출석 번호",
+    "difficulty": "레벨 1"
+  },
+  "exercise:java-class-name-card": {
+    "title": "이름을 기억하는 카드",
+    "difficulty": "레벨 1"
+  },
+  "exercise:java-delivery-interface": {
+    "title": "배달비 규칙을 인터페이스로",
+    "difficulty": "레벨 3"
+  },
+  "exercise:java-exception-fallback": {
+    "title": "없는 번호를 읽었을 때",
+    "difficulty": "레벨 1"
+  },
+  "exercise:java-inherit-greeting": {
+    "title": "상속한 인사말 바꾸기",
+    "difficulty": "레벨 1"
+  },
+  "exercise:java-start-name": {
+    "title": "첫 인사 출력",
+    "difficulty": "레벨 1"
+  },
+  "exercise:java-unique-list": {
+    "title": "ArrayList로 출석 번호 정리",
+    "difficulty": "레벨 2"
+  },
+  "exercise:java-vars-score": {
+    "title": "변수에 담은 새 점수",
+    "difficulty": "레벨 1"
+  },
+  "exercise:java-word-hashmap": {
+    "title": "HashMap 단어 빈도",
+    "difficulty": "레벨 3"
+  },
+  "exercise:py-class-label": {
+    "title": "회원 이름표 클래스",
+    "difficulty": "레벨 1"
+  },
+  "exercise:py-clean-tags": {
+    "title": "쉼표 태그 정리하기",
+    "difficulty": "레벨 2"
+  },
+  "exercise:py-counter-class": {
+    "title": "출석 인원 계수기",
+    "difficulty": "레벨 3"
+  },
+  "exercise:py-error-number": {
+    "title": "잘못 적은 수 처리하기",
+    "difficulty": "레벨 1"
+  },
+  "exercise:py-even-squares": {
+    "title": "짝수의 제곱만 모으기",
+    "difficulty": "레벨 2"
+  },
+  "exercise:py-module-ceiling": {
+    "title": "상자 수 올림 계산",
+    "difficulty": "레벨 1"
+  },
+  "exercise:py-project-stock": {
+    "title": "물품 재고 장부",
+    "difficulty": "레벨 2"
+  },
+  "exercise:py-safe-division": {
+    "title": "안전한 정수 나눗셈",
+    "difficulty": "레벨 2"
+  },
+  "exercise:py-start-greeting": {
+    "title": "첫 인사 출력하기",
+    "difficulty": "레벨 1"
+  },
+  "exercise:py-tuple-midpoint": {
+    "title": "두 좌표의 중점",
+    "difficulty": "레벨 2"
+  },
+  "exercise:py-word-count": {
+    "title": "소문자로 묶어 단어 세기",
+    "difficulty": "레벨 2"
+  },
+  "exercise:web-css-accent": {
+    "title": "공지의 강조 색",
+    "difficulty": "레벨 1"
+  },
+  "exercise:web-css-box": {
+    "title": "카드 안쪽 여백",
+    "difficulty": "레벨 2"
+  },
+  "exercise:web-css-flex": {
+    "title": "가로로 놓는 메뉴",
+    "difficulty": "레벨 2"
+  },
+  "exercise:web-css-selector": {
+    "title": "완료 항목만 꾸미기",
+    "difficulty": "레벨 2"
+  },
+  "exercise:web-html-form": {
+    "title": "이름 입력 양식",
+    "difficulty": "레벨 2"
+  },
+  "exercise:web-html-headings": {
+    "title": "동아리 소개의 제목",
+    "difficulty": "레벨 1"
+  },
+  "exercise:web-html-link": {
+    "title": "스터디 자료 링크",
+    "difficulty": "레벨 1"
+  },
+  "exercise:web-html-list": {
+    "title": "준비물 목록",
+    "difficulty": "레벨 2"
+  },
+  "exercise:web-js-console": {
+    "title": "콘솔에 첫 인사",
+    "difficulty": "레벨 1"
+  },
+  "exercise:web-js-counter": {
+    "title": "클릭할 때마다 증가",
+    "difficulty": "레벨 2"
+  },
+  "exercise:web-js-dom-list": {
+    "title": "새 항목 덧붙이기",
+    "difficulty": "레벨 2"
+  },
+  "exercise:web-js-greeting": {
+    "title": "입력한 이름으로 인사",
+    "difficulty": "레벨 2"
+  },
+  "exercise:web-js-todo": {
+    "title": "할 일 추가하고 삭제",
+    "difficulty": "레벨 3"
+  },
+  "sql:sql-analysis-cte": {
+    "title": "CTE로 출석 요약",
+    "difficulty": "기초"
+  },
+  "sql:sql-analysis-unique": {
+    "title": "중복을 제외한 참가자",
+    "difficulty": "기초"
+  },
+  "sql:sql-integrity-duplicates": {
+    "title": "중복 출석 기록 찾기",
+    "difficulty": "기초"
+  },
+  "sql:sql-integrity-status": {
+    "title": "허용하지 않은 상태 찾기",
+    "difficulty": "기초"
+  },
+  "sql:sql-intermediate-above-avg": {
+    "title": "평균보다 출석이 많은 활동",
+    "difficulty": "중급"
+  },
+  "sql:sql-intermediate-attend-rate": {
+    "title": "회원별 출석률과 순위",
+    "difficulty": "중급"
+  },
+  "sql:sql-intermediate-best-streak-a": {
+    "title": "회원 A의 연속 출석",
+    "difficulty": "중급"
+  },
+  "sql:sql-intermediate-both-activities": {
+    "title": "두 활동에 모두 출석한 회원",
+    "difficulty": "중급"
+  },
+  "sql:sql-intermediate-mentor-subtree": {
+    "title": "멘토 아래 모든 사람",
+    "difficulty": "중급"
+  },
+  "sql:sql-intermediate-noshow-codes": {
+    "title": "신청하고 오지 않은 회원",
+    "difficulty": "중급"
+  },
+  "sql:sql-intermediate-signup-vs-attend": {
+    "title": "신청 수와 출석 수를 함께 보기",
+    "difficulty": "중급"
+  },
+  "sql:sql-intermediate-status-counts": {
+    "title": "회원별 출석 상태 세기",
+    "difficulty": "중급"
+  },
+  "sql:sql-intermediate-venue-manager": {
+    "title": "담당자별 활동 수",
+    "difficulty": "중급"
+  },
+  "sql:sql-intermediate-weekly-change": {
+    "title": "SQL 스터디 회차별 증감",
+    "difficulty": "중급"
+  },
+  "sql:sql-join-attendance": {
+    "title": "활동별 출석 기록",
+    "difficulty": "기초"
+  },
+  "sql:sql-join-people": {
+    "title": "웹 세미나 참가 코드",
+    "difficulty": "기초"
+  },
+  "sql:sql-practice-empty": {
+    "title": "출석이 없는 활동",
+    "difficulty": "기초"
+  },
+  "sql:sql-practice-latest": {
+    "title": "가장 최근 세미나",
+    "difficulty": "기초"
+  },
+  "sql:sql-read-kinds": {
+    "title": "종류별 활동 집계",
+    "difficulty": "기초"
+  },
+  "sql:sql-read-seminars": {
+    "title": "세미나 일정 찾기",
+    "difficulty": "기초"
+  },
+  "sql:sql-start-activities": {
+    "title": "활동 목록 읽기",
+    "difficulty": "기초"
+  },
+  "sql:sql-start-count": {
+    "title": "활동 수 세기",
+    "difficulty": "기초"
+  }
+}
