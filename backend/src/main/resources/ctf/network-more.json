@@ -63,14 +63,14 @@
     "artifacts": [
       {
         "name": "case-note.txt",
-        "content": "사건 메모\n수집 지점: 점검 PC의 NIC\n- tls-servers.pcap: pcap, 약 108패킷, 23.4 KB\n어울리는 도구: tshark, openssl"
+        "content": "사건 메모\n수집 지점: 점검 PC의 NIC\n- tls-servers.pcap: pcap, 약 108패킷, 23.3 KB\n어울리는 도구: tshark, openssl"
       }
     ],
     "attachments": [
       {
         "name": "tls-servers.pcap",
-        "size": 23912,
-        "sha256": "f2f954e4f69ba90f5468863e63bf990701535168d04d2a05a367bfe0d02b956d"
+        "size": 23908,
+        "sha256": "4dd421ad85ff90f80d696c445f9832f6c69700fc98ecf87a89ebb6cf406645c6"
       }
     ]
   },
@@ -244,8 +244,8 @@
     "attachments": [
       {
         "name": "tls-chains.pcap",
-        "size": 13505,
-        "sha256": "680f10a816a69f7ff4413777060e3af97cff632459b6951d33cc4e7fed6f77a9"
+        "size": 13506,
+        "sha256": "f5db8da8c9cef7e7302f1c4dff90a65ca46945978ad65aeef7d0498df7bdf5e6"
       },
       {
         "name": "root.pem",
