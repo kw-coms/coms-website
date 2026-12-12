@@ -296,8 +296,8 @@ async function savedDraft(page, text) {
 }
 
 test('opening a share link keeps the reader\'s saved draft; leaving or reloading restores it untouched', async ({ page, context, browser }) => {
-  // Six full loads of the /study/c lesson across three pages plus a second browser for the share link:
-  // 13 s locally (4 runs, 2 workers) and past the default 30 s on CI runners. Budget, not assertions.
+  // Reloads /study/c many times across pages plus a second browser for the share link: the first test
+  // took 13 s locally (4 runs, 2 workers) and passed the default 30 s on CI runners. Budget, not assertions.
   test.setTimeout(60_000)
   await mockRun(page, () => ({ json: OK }))
   await openStudy(page, 'c')
@@ -339,8 +339,8 @@ test('opening a share link keeps the reader\'s saved draft; leaving or reloading
 })
 
 test('"이 코드로 저장" replaces the draft and "이전 코드 복원" brings it back', async ({ page, context, browser }) => {
-  // Six full loads of the /study/c lesson across three pages plus a second browser for the share link:
-  // 13 s locally (4 runs, 2 workers) and past the default 30 s on CI runners. Budget, not assertions.
+  // Reloads /study/c many times across pages plus a second browser for the share link: the first test
+  // took 13 s locally (4 runs, 2 workers) and passed the default 30 s on CI runners. Budget, not assertions.
   test.setTimeout(60_000)
   await mockRun(page, () => ({ json: OK }))
   await openStudy(page, 'c')
