@@ -182,7 +182,7 @@
     "difficulty": "INTERMEDIATE",
     "tier": 8,
     "summary": "앱이 남긴 재전송 로그(JSONL 압축본)에서 중복 전송된 작업의 확정 토큰을 찾습니다.",
-    "briefing": "가상 앱 outbox.apk의 assets/outbox.jsonl.gz는 앱의 전송 기록입니다(한 줄에 한 번의 전송 시도, 6천 줄 이상). 같은 job은 여러 번 재전송될 수 있습니다. 전송 기록이 둘 이상이면서 그중 ack=true인 기록이 있는 job은 단 하나뿐이고, 그 ack=true 기록의 token을 COMS{값} 형식으로 제출하세요. 방어: 재전송에는 idempotency key를 붙여 서버가 중복을 걸러내게 하고, 로그에는 토큰을 남기지 마세요.",
+    "briefing": "가상 앱 outbox.apk의 assets/outbox.jsonl.gz는 앱의 전송 기록입니다(한 줄에 한 번의 전송 시도, 3천 줄 이상). 같은 job은 여러 번 재전송될 수 있습니다. 전송 기록이 둘 이상이면서 그중 ack=true인 기록이 있는 job은 단 하나뿐이고, 그 ack=true 기록의 token을 COMS{값} 형식으로 제출하세요. 방어: 재전송에는 idempotency key를 붙여 서버가 중복을 걸러내게 하고, 로그에는 토큰을 남기지 마세요.",
     "hint": "unzip 후 zcat outbox.jsonl.gz | jq -s 'group_by(.job)' 로 묶고, length>1 이면서 any(.ack) 인 그룹을 고르세요.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
@@ -195,7 +195,7 @@
       {
         "name": "outbox.apk",
         "size": 57801,
-        "sha256": "9705b079983060c4c9fe2d75cd4900c8bc29187c05ba9076550efd58c2ae948b"
+        "sha256": "139f0a828ca8362531354c519cc8d70132333159fb0d06dfebc25e7645b0455a"
       }
     ]
   },
@@ -256,21 +256,21 @@
     "category": "APP",
     "difficulty": "INTERMEDIATE",
     "tier": 7,
-    "summary": "인증서 고정(pinning) 코드의 핀 교체 시각표를 읽고 특정 시각에 유효한 핀을 찾습니다.",
-    "briefing": "가상 앱 pinning.apk는 서버 인증서를 PinPolicy 클래스의 핀 표와 대조합니다. 표의 각 행은 label|핀(Base64 SHA-256)|유효 시작|유효 종료 형식이며 시각은 UNIX 초(UTC)입니다. 2026-12-07T10:20:00Z 시점에 유효한(시작 이상, 종료 미만) 핀은 하나뿐입니다. 그 행의 label을 COMS{label} 형식으로 제출하세요. 방어: 핀은 교체 계획(백업 핀)을 함께 배포하고, 핀 검증을 우회하는 디버그 분기를 릴리스에 남기지 마세요.",
-    "hint": "jadx로 PinPolicy.active()를 읽고, 날짜를 UNIX 초로 바꾸세요(date -u -j -f 또는 python datetime). 행 문자열은 클래스의 static 배열 초기화에 모여 있습니다.",
+    "summary": "인증서 고정(pinning) 코드의 핀 교체 시각표를 읽고, 코드가 가린 label을 풀어 특정 시각에 유효한 핀을 찾습니다.",
+    "briefing": "가상 앱 pinning.apk는 서버 인증서를 PinPolicy 클래스의 핀 표와 대조합니다. 표의 각 행은 가려진label|핀(Base64 SHA-256)|유효 시작|유효 종료 형식이며 시각은 UNIX 초(UTC)입니다. label은 16진수로 가려져 있고, 풀려면 PinPolicy.label()의 방식을 코드에서 읽어 재현해야 합니다. 2026-12-07T10:20:00Z 시점에 유효한(시작 이상, 종료 미만) 핀은 하나뿐입니다. 그 행의 풀린 label을 COMS{label} 형식으로 제출하세요. 방어: 핀은 교체 계획(백업 핀)을 함께 배포하고, 핀 검증을 우회하는 디버그 분기를 릴리스에 남기지 마세요.",
+    "hint": "jadx로 PinPolicy.active()와 label()을 읽으세요. 날짜는 UNIX 초로 바꾸고(date -u 또는 python datetime), 가려진 label은 같은 행의 핀 값에서 만든 키로 풀립니다.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
         "name": "case-note.txt",
-        "content": "첨부 파일: pinning.apk\n형식: Android 앱 설치 파일(APK), 12677바이트\n패키지 이름: kr.ac.kw.coms.ctf.permissiontimeline\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: jadx, date/python\n"
+        "content": "첨부 파일: pinning.apk\n형식: Android 앱 설치 파일(APK), 12677바이트\n패키지 이름: kr.ac.kw.coms.ctf.permissiontimeline\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: jadx, date/python, 직접 작성한 스크립트\n"
       }
     ],
     "attachments": [
       {
         "name": "pinning.apk",
         "size": 12677,
-        "sha256": "be63347e7a62b82fe6a16d00f64d3dc6330e95a486b920a6d8961bf74ba541b6"
+        "sha256": "55beb3855c058269a5bddbc7c67d83677cf468554b802494591942fbe710e4cb"
       }
     ]
   },
@@ -282,20 +282,20 @@
     "difficulty": "ADVANCED",
     "tier": 12,
     "summary": "매니페스트, 리소스, SQLite 세 곳에 나뉜 기기 정보를 device_id로 이어 붙입니다.",
-    "briefing": "가상 앱 devicejoin.apk는 기기 상태를 AndroidManifest의 meta-data(device.<id>)에, 접근 승인을 strings.xml(grant_<id>)에, 동기화 작업을 assets/queue.db의 jobs 표에 나누어 둡니다. 기기 상태가 active, 승인이 granted, 작업 상태가 pending인 device_id가 같은 작업은 하나뿐입니다. 그 작업의 token을 COMS{값} 형식으로 제출하세요. 방어: 같은 정보를 여러 곳에 나누어 두면 불일치가 생기므로 한 곳을 기준으로 삼고, 승인은 서버에서 검증하세요.",
-    "hint": "apktool로 푼 AndroidManifest.xml과 res/values/strings.xml, sqlite3로 연 queue.db를 각각 표로 정리한 뒤 device_id로 맞춰 보세요.",
+    "briefing": "가상 앱 devicejoin.apk는 기기 상태를 AndroidManifest의 meta-data(device.<id>)에, 접근 승인을 strings.xml(grant_<id>)에, 동기화 작업을 assets/queue.db의 jobs 표에 나누어 둡니다. jobs의 token_enc는 암호화되어 있고, Vault 클래스(jadx)가 strings.xml의 seed와 패키지 이름으로 만든 키로 XOR한 값입니다. 기기 상태가 active, 승인이 granted, 작업 상태가 pending인 device_id가 같은 작업은 하나뿐이며, 그 작업의 token을 풀어 COMS{값} 형식으로 제출하세요. 방어: 같은 정보를 여러 곳에 나누어 두면 불일치가 생기므로 한 곳을 기준으로 삼고, 승인은 서버에서 검증하세요.",
+    "hint": "세 곳을 device_id로 맞춰 작업을 고른 뒤, jadx로 Vault.key()를 읽어 키(SHA-256 앞 부분)를 직접 계산해 token_enc를 풀어 보세요.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
         "name": "case-note.txt",
-        "content": "첨부 파일: devicejoin.apk\n형식: Android 앱 설치 파일(APK), 12738바이트\n패키지 이름: kr.ac.kw.coms.ctf.devicequeuejoin\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: apktool, sqlite3\n"
+        "content": "첨부 파일: devicejoin.apk\n형식: Android 앱 설치 파일(APK), 12738바이트\n패키지 이름: kr.ac.kw.coms.ctf.devicequeuejoin\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: apktool, sqlite3, jadx, 직접 작성한 스크립트\n"
       }
     ],
     "attachments": [
       {
         "name": "devicejoin.apk",
         "size": 12738,
-        "sha256": "bafeac5a2b53e6bfa7beb73a18b29a7f3e89fee74227e5bc9ce3b6cd76cf00d1"
+        "sha256": "45a066027f2f1d8933cf8c83d73b8556e5744870fc5a0199a7fb58290188c5ed"
       }
     ]
   },
