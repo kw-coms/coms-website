@@ -40,7 +40,8 @@
   min-width: 0;
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  /* The theme radius token (folio 6px, terminal 0); 10px where a theme sets none. */
+  border-radius: var(--r-md, 10px);
   background: var(--surface-2);
   color: var(--text);
   text-decoration: none;
