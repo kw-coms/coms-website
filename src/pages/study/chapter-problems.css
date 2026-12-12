@@ -83,6 +83,10 @@
   overflow-wrap: anywhere;
 }
 
+.study-page .chapter-problems-more:empty { display: none; }
+.study-page .chapter-problems-more .ex-inline { margin: 16px 0 0; padding: 0; background: none; border: 0; border-radius: 0; }
+.study-page .chapter-problems-more .ex-inline-head h4 { margin: 0; padding: 0; color: var(--text); font-size: 0.95rem; line-height: 1.4; }
+
 .study-page .chapter-problems-all {
   display: inline-block;
   margin-top: 12px;

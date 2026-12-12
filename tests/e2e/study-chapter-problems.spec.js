@@ -55,6 +55,54 @@ test('C chapter end offers a real algorithm problem link that opens its numbered
   await expect(page.locator('.pj-number')).toContainText('11001')
 })
 
+test('a chapter with curated problems ends in one problem section: cards first, then the remaining automatic rows', async ({ page }) => {
+  await member(page)
+  await page.goto('/study/c#types')
+  await expect(page.locator('section#types .chapter-problems .ex-inline-row').first()).toBeVisible()
+  const shape = await page.evaluate(() => Array.from(document.querySelectorAll('.study-main section.part[id]')).map((section) => {
+    const block = section.querySelector('.chapter-problems')
+    const list = section.querySelector('.ex-inline')
+    return {
+      id: section.id,
+      blocks: section.querySelectorAll('.chapter-problems').length,
+      lists: section.querySelectorAll('.ex-inline').length,
+      listInsideBlock: !!(block && list && block.contains(list)),
+      cardBeforeRows: !!(block && list && block.querySelector('.chapter-problems-card')?.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING),
+      linkAfterRows: !!(block && list && list.compareDocumentPosition(block.querySelector('.chapter-problems-all')) & Node.DOCUMENT_POSITION_FOLLOWING),
+      subheading: list?.querySelector('h4')?.textContent ?? null,
+      listHeadings: list ? list.querySelectorAll('h3').length : 0,
+      blockHeadings: block ? Array.from(block.querySelectorAll('h3')).map((h) => h.textContent) : [],
+      rows: list ? list.querySelectorAll('a.ex-inline-row').length : 0,
+      listTag: list?.tagName ?? null,
+    }
+  }))
+  const curated = shape.filter((chapter) => chapter.blocks > 0)
+  expect(curated.length).toBeGreaterThan(0)
+  for (const chapter of curated) {
+    expect(chapter.blocks, chapter.id).toBe(1)
+    expect(chapter.blockHeadings, chapter.id).toEqual(['이 장으로 풀어 볼 문제'])
+    expect(chapter.lists, chapter.id).toBeLessThanOrEqual(1)
+    if (chapter.lists) {
+      expect(chapter.listInsideBlock, chapter.id).toBe(true)
+      expect(chapter.cardBeforeRows, chapter.id).toBe(true)
+      expect(chapter.linkAfterRows, chapter.id).toBe(true)
+      expect(chapter.subheading, chapter.id).toBe('더 풀어 보기')
+      expect(chapter.listHeadings, chapter.id).toBe(0)
+      expect(chapter.listTag, chapter.id).toBe('DIV')
+      expect(chapter.rows, chapter.id).toBeGreaterThan(0)
+    }
+  }
+  // At least one C chapter keeps both parts, so the merge itself is exercised.
+  expect(curated.filter((chapter) => chapter.lists === 1).length).toBeGreaterThan(0)
+  // A chapter without curated problems keeps the old standalone list and heading.
+  const plain = shape.filter((chapter) => chapter.blocks === 0 && chapter.lists > 0)
+  for (const chapter of plain) {
+    expect(chapter.listTag, chapter.id).toBe('ASIDE')
+    expect(chapter.subheading, chapter.id).toBeNull()
+    expect(chapter.listHeadings, chapter.id).toBe(1)
+  }
+})
+
 test('course practice page groups chapter recommendations under their chapter names', async ({ page }) => {
   await member(page)
   await page.goto('/study/c/practice')

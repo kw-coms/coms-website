@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react'
+import { useLayoutEffect, useRef, type ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Code2, Database, Flag, Terminal } from 'lucide-react'
@@ -33,10 +33,17 @@ function ProblemCards({ courseId, problems }: { courseId: string; problems: read
 
 export function ChapterProblemBlock({ courseId, chapterId }: { courseId: string; chapterId: string }) {
   const problems = chapterProblemsFor(courseId, chapterId)
+  const more = useRef<HTMLDivElement>(null)
+  // The automatic list is drawn by imperative DOM, possibly before this block: take it into this section when it is already in the chapter's slot.
+  useLayoutEffect(() => {
+    const list = more.current?.closest('section[id]')?.querySelector('.step-slot-problems > .ex-inline')
+    if (list) more.current?.append(list)
+  })
   if (problems.length === 0) return null
   return <section className="chapter-problems" aria-label="이 장으로 풀어 볼 문제">
     <h3>이 장으로 풀어 볼 문제</h3>
     <ProblemCards courseId={courseId} problems={problems} />
+    <div className="chapter-problems-more" ref={more} />
     <Link className="chapter-problems-all" to={`/study/${courseId}/practice#course-chapter-problems-heading`}>과정의 장별 문제 보기</Link>
   </section>
 }

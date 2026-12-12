@@ -63,14 +63,14 @@ export function initExerciseLinks(root: HTMLElement, studyId: string, navigate: 
     if (!matches.length) continue
     const slot = section.querySelector('.step-slot-problems')
     // The curated cards are mounted by the step reader alongside this slot.
-    const recommended = new Set(slot
-      ? chapterProblemsFor(studyId, section.id).map((problem) => getChapterProblemDetails(problem, studyId)?.href)
-      : [])
+    const curated = slot ? chapterProblemsFor(studyId, section.id) : []
+    const recommended = new Set(curated.map((problem) => getChapterProblemDetails(problem, studyId)?.href))
     const remaining = matches.filter((problem) => !recommended.has(exercisePath(studyId, problem.id)))
     if (!remaining.length) continue
-    const card = el('aside', 'ex-inline')
+    // With curated cards this list is the "더 풀어 보기" part of their section (an h4 under its h3), not a second block.
+    const card = el(curated.length ? 'div' : 'aside', 'ex-inline')
     const head = el('div', 'ex-inline-head')
-    head.append(el('h3', undefined, '이 장의 실습 문제'))
+    head.append(curated.length ? el('h4', undefined, '더 풀어 보기') : el('h3', undefined, '이 장의 실습 문제'))
     if (matches.length > limit) {
       const more = link(`/study/${studyId}/practice?chapter=${encodeURIComponent(section.id)}`, 'ex-inline-more', `이 장 문제 전체 ${matches.length}개 보기`)
       more.textContent = `전체 ${matches.length}개 →`
@@ -94,7 +94,7 @@ export function initExerciseLinks(root: HTMLElement, studyId: string, navigate: 
       list.append(li)
     }
     card.append(list)
-    ;(slot ?? section).append(card)
+    ;(section.querySelector('.chapter-problems-more') ?? slot ?? section).append(card)
     owned.push(card)
   }
   return () => { disposed = true; listeners.forEach((remove) => remove()); owned.forEach((node) => node.remove()) }
