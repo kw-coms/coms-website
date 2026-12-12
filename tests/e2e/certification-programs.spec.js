@@ -169,7 +169,7 @@ test('a wrong answer lands in the 오답 노트 and leaves it once answered corr
   await expect(page.getByLabel('범위').locator('option[value="wrong"]')).toHaveText('오답 노트 (0)')
   // The per-topic score counts the one correct answer.
   await page.locator('.cert-score summary').click()
-  await expect(page.locator('.cert-score tbody tr').filter({ hasText: first.chapter })).toContainText(`1 / ${sqld.questions.filter((q) => q.chapter === first.chapter).length}`)
+  await expect(page.locator('.cert-score tbody tr').filter({ hasText: new RegExp(`^${first.chapter.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s`) })).toContainText(`1 / ${sqld.questions.filter((q) => q.chapter === first.chapter).length}`)
 })
 
 test('the timed mock exam scores unanswered questions as not solved when the clock runs out', async ({ page }) => {
@@ -219,17 +219,22 @@ test('focus follows the content when the pressed control goes away', async ({ pa
   await page.locator('.cert-topic-select select').selectOption({ index: 3 })
   expect(await activeHeading(page)).toEqual({ tag: 'H2', text: sqld.sections[3].title })
   await page.setViewportSize({ width: 1280, height: 900 })
-  await page.locator('.cert-toc ol button').nth(5).click()
-  expect(await activeHeading(page)).toEqual({ tag: 'H2', text: sqld.sections[5].title })
+  // Not every topic has questions yet, so walk to the first one past the opening topic that does.
+  const hasQuestions = (section) => sqld.questions.some((question) => question.chapter === section.title)
+  const k = sqld.sections.findIndex((section, index) => index > 1 && hasQuestions(section))
+  expect(k).toBeGreaterThan(1)
+  await page.locator('.cert-toc ol button').nth(k - 1).click()
+  expect(await activeHeading(page)).toEqual({ tag: 'H2', text: sqld.sections[k - 1].title })
   await page.getByRole('button', { name: '다음 주제 →' }).click()
-  expect(await activeHeading(page)).toEqual({ tag: 'H2', text: sqld.sections[6].title })
+  expect(await activeHeading(page)).toEqual({ tag: 'H2', text: sqld.sections[k].title })
   // 이 주제 문제 풀기 -> the first question of that topic.
-  const own = sqld.questions.filter((question) => question.chapter === sqld.sections[6].title)
+  const own = sqld.questions.filter((question) => question.chapter === sqld.sections[k].title)
+  expect(own.length).toBeGreaterThan(0)
   await page.getByRole('button', { name: /이 주제 문제 풀기/ }).click()
   expect(await activeHeading(page)).toEqual({ tag: 'H2', text: own[0].prompt })
   // 풀기 in the per-topic table -> the first question of that topic.
   await page.locator('.cert-score summary').click()
-  const target = sqld.sections[2].title
+  const target = sqld.sections.find((section, index) => index !== k && hasQuestions(section)).title
   await page.getByRole('button', { name: `${target} 문제 풀기` }).click()
   expect(await activeHeading(page)).toEqual({ tag: 'H2', text: sqld.questions.find((question) => question.chapter === target).prompt })
   // 답 확인 -> 다음 문제, then the next question's heading.
