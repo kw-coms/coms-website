@@ -6,14 +6,21 @@
     "category": "NETWORK",
     "difficulty": "BEGINNER",
     "tier": 2,
-    "summary": "도메인 조회 결과에서 확인이 필요한 서비스 이름을 찾습니다.",
-    "briefing": "가상 DNS 상태 기록입니다. time_utc 순으로 볼 때 success로 돌아오기 전까지 NXDOMAIN이 두 번 연속 기록된 유일한 서비스 id를 찾으세요. 해당 service_id를 소문자로 그대로 가져와 COMS{service_id}로 제출하세요. 도메인은 교육용 .example입니다.",
-    "hint": "조회 하나만 보지 말고 같은 서비스의 연속된 결과를 보세요.",
-    "flagFormat": "COMS{service_id}",
+    "summary": "DNS 캡처에서 TXT 레코드를 묻는 질의 하나를 찾아 응답 문구를 읽습니다.",
+    "briefing": "동아리 PC 한 대가 몇 분 동안 보낸 DNS 질의를 dns.pcap으로 담았습니다. 대부분은 A·AAAA 주소 질의지만, 그 사이에 TXT 레코드를 묻는 질의가 딱 하나 있습니다. Wireshark나 tcpdump로 dns.pcap을 열어 그 질의의 응답에 들어 있는 문구를 찾고, 문구 속 COMS{...} 값을 제출하세요.",
+    "hint": "Wireshark 표시 필터 dns.qry.type == 16 은 TXT 질의만 보여 줍니다. tcpdump라면 tcpdump -nn -r dns.pcap -A 로 응답 본문 글자를 읽을 수 있습니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "dns-events.csv",
-        "content": "time_utc,service_id,domain,result\n08:00,svc_cedar,cedar.example,success\n08:01,svc_lake,lake.example,nxdomain\n08:02,svc_oak,oak.example,nxdomain\n08:03,svc_lake,lake.example,nxdomain\n08:04,svc_oak,oak.example,success\n08:05,svc_lake,lake.example,success"
+        "name": "case-note.txt",
+        "content": "사건 메모\n수집 지점: 사내 PC 한 대의 NIC(eth0)에서 잡은 DNS 트래픽\n- dns.pcap: pcap, 약 282패킷, 27.8 KB\n어울리는 도구: Wireshark, tcpdump"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "dns.pcap",
+        "size": 28433,
+        "sha256": "3c831714d9c9cc4fd5cec534bf78b206552634881bde0861af735d76efdda132"
       }
     ]
   },
@@ -24,14 +31,21 @@
     "category": "NETWORK",
     "difficulty": "BEGINNER",
     "tier": 2,
-    "summary": "가상 서비스의 인증서 만료일을 비교합니다.",
-    "briefing": "모든 만료일은 UTC 날짜입니다. 목록에서 가장 먼저 만료되는 서비스의 service_id를 소문자로 COMS{service_id}로 제출하세요. 동률은 없습니다. 실제 사이트나 인증서에 접속할 필요가 없습니다.",
-    "hint": "날짜를 연도, 월, 일 순서로 비교하세요.",
-    "flagFormat": "COMS{service_id}",
+    "summary": "PEM 인증서 묶음에서 openssl로 만료일을 읽어 가장 먼저 만료되는 인증서를 찾습니다.",
+    "briefing": "서버 점검 중 bundle.pem 한 파일에 인증서 다섯 장이 이어 붙어 있는 것을 발견했습니다. 각 인증서의 만료일(notAfter)을 확인해 가장 먼저 만료되는 인증서를 찾으세요. 그 인증서의 조직(O) 항목에 적힌 COMS{...} 값이 정답입니다.",
+    "hint": "openssl x509 는 PEM 한 장만 읽습니다. 묶음을 -----BEGIN CERTIFICATE----- 단위로 나누거나 openssl crl2pkcs7 -nocrl -certfile bundle.pem | openssl pkcs7 -print_certs -text -noout 로 한꺼번에 보세요. 확인할 항목은 notAfter 입니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "certificates.csv",
-        "content": "service_id,domain,expires_utc\napp_blue,blue.example,2027-02-03\napp_green,green.example,2026-12-18\napp_orange,orange.example,2027-01-01\napp_violet,violet.example,2027-03-10"
+        "name": "case-note.txt",
+        "content": "사건 메모\n수집 지점: 서버 점검 중 모은 인증서 묶음 파일(캡처 아님)\n- bundle.pem: PEM 인증서, 5.4 KB\n어울리는 도구: openssl"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "bundle.pem",
+        "size": 5576,
+        "sha256": "197614c01e7a360d4b16c686ef6095b4d71f2b75a9bba456d6faa01beb6e4ba3"
       }
     ]
   },
@@ -42,14 +56,21 @@
     "category": "NETWORK",
     "difficulty": "BEGINNER",
     "tier": 3,
-    "summary": "수집된 연결 흐름 요약에서 응답 누락을 확인합니다.",
-    "briefing": "모든 시각은 UTC입니다. summaries.csv에서 request_count가 1이고 response_count가 0인 유일한 flow_id를 소문자로 COMS{flow_id}로 제출하세요. 가상의 집계만 읽는 문제입니다.",
-    "hint": "첫 두 숫자 열을 함께 조건으로 확인하세요.",
-    "flagFormat": "COMS{flow_id}",
+    "summary": "DNS 캡처에서 응답을 받지 못한 질의 하나를 골라 질의 이름 속 16진수를 해독합니다.",
+    "briefing": "resolver.pcap은 사내 리졸버 앞에서 잡은 DNS 트래픽입니다. 모든 질의가 응답을 받은 것은 아니고, 응답이 끝내 오지 않은 질의가 딱 하나 있습니다. 그 질의 이름의 첫 레이블은 16진수로 쓴 문자열입니다. 이것을 글자로 바꾼 COMS{...} 값을 제출하세요. 응답이 온 질의의 이름은 해당하지 않습니다.",
+    "hint": "Wireshark에서 dns.flags.response == 0 && !dns.response_in 로 응답이 연결되지 않은 질의를 찾으세요. 16진수는 xxd -r -p 로 풀 수 있습니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "summaries.csv",
-        "content": "flow_id,request_count,response_count,source\nflow_11,1,1,monitor_a\nflow_12,1,0,monitor_b\nflow_13,2,1,monitor_a\nflow_14,0,0,monitor_c"
+        "name": "case-note.txt",
+        "content": "사건 메모\n수집 지점: 사내 리졸버 앞 구간\n- resolver.pcap: pcap, 약 309패킷, 30.8 KB\n어울리는 도구: Wireshark, tshark"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "resolver.pcap",
+        "size": 31502,
+        "sha256": "0f9437954dcb114a368b2b7532bd6b0a19ef3ee8b0a1a8d2e1cca2105035f2be"
       }
     ]
   },
@@ -59,15 +80,22 @@
     "title": "만료된 DNS 캐시",
     "category": "NETWORK",
     "difficulty": "INTERMEDIATE",
-    "tier": 6,
-    "summary": "조회 시각과 TTL을 합쳐 캐시 유효성을 계산합니다.",
-    "briefing": "모든 시각은 UTC이고 TTL은 초입니다. 조회한 시각부터 TTL초가 지난 순간에는 캐시가 만료됩니다. 12:00:45에 만료된 캐시를 사용한 유일한 client_id를 찾으세요. client_id를 소문자로 COMS{client_id}로 제출하세요.",
-    "hint": "획득 시각에 TTL초를 더하고 12:00:45와 비교하세요. 같아도 만료입니다.",
-    "flagFormat": "COMS{client_id}",
+    "tier": 5,
+    "summary": "리졸버 앞뒤를 함께 잡은 DNS 캡처에서 캐시가 만료돼 상위 서버에 다시 물어본 이름을 찾습니다.",
+    "briefing": "사내 리졸버(10.20.0.1)가 클라이언트(10.20.0.23)와 상위 서버(198.51.100.53) 양쪽으로 주고받은 TXT 질의를 resolver-both.pcap으로 담았습니다. 리졸버는 응답을 TTL 동안 캐시하므로, 클라이언트가 같은 이름을 다시 물어도 TTL 안이면 상위 서버로 가지 않습니다. 캡처 중 TTL이 지난 뒤에 상위 서버에 다시 질의한 이름은 하나뿐입니다. 그 이름의 두 번째 상위 서버 응답에 들어 있는 ticket= 값은 Base64입니다. 디코딩한 COMS{...} 값을 제출하세요.",
+    "hint": "tshark -r resolver-both.pcap -Y \"dns.flags.response==0 && ip.dst==198.51.100.53\" -T fields -e frame.time_relative -e dns.qry.name 로 상위 서버 질의만 뽑아 이름별 횟수를 세어 보세요. 첫 번째 응답의 ticket은 옛 값입니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "cache.csv",
-        "content": "client_id,obtained_utc,ttl_seconds,used_utc\nclient_a,12:00:00,60,12:00:45\nclient_b,12:00:20,25,12:00:45\nclient_c,12:00:30,30,12:00:45\nclient_d,12:00:10,90,12:00:45"
+        "name": "case-note.txt",
+        "content": "사건 메모\n수집 지점: 리졸버의 클라이언트 쪽과 상위 서버 쪽 양방향\n- resolver-both.pcap: pcap, 약 66패킷, 7.4 KB\n어울리는 도구: tshark, Wireshark"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "resolver-both.pcap",
+        "size": 7532,
+        "sha256": "3e6c5939af905cffcaa9145bee63eab6ecc2c2145d08b66cd728d002864a7806"
       }
     ]
   },
@@ -78,18 +106,21 @@
     "category": "NETWORK",
     "difficulty": "INTERMEDIATE",
     "tier": 7,
-    "summary": "재시작 기록을 반영해 네트워크 계수기 변화를 계산합니다.",
-    "briefing": "모든 시각은 UTC입니다. 09:10과 09:20 사이 재시작한 장치의 09:20 total_packets 값을 그 구간의 신규 패킷 수로 간주하세요. 재시작하지 않은 장치는 두 계수기의 차이를 사용합니다. 계산한 신규 패킷 수가 가장 많은 device_id를 소문자로 COMS{device_id}로 제출하세요. 동률은 없습니다.",
-    "hint": "값이 작아진 장치의 계수기 차이를 음수로 두지 마세요. restart.csv를 확인하세요.",
-    "flagFormat": "COMS{device_id}",
+    "summary": "SNMP 폴링 캡처에서 장비가 실제로 재시작된 순간을 찾아, 그 직후 응답의 값을 디코딩합니다.",
+    "briefing": "관제 서버(10.20.0.5)가 라우터(10.20.0.1)에 30초마다 SNMP v2c GET을 보낸 기록이 snmp-poll.pcap에 있습니다. 질의 항목은 sysUpTime, ifInOctets.1, sysContact입니다. 인터페이스 카운터(ifInOctets)가 줄어든 곳은 두 군데인데, 한 곳은 32비트 카운터가 한 바퀴 돈 것이고 다른 한 곳은 장비가 재시작된 것입니다. 재시작은 sysUpTime이 함께 작아진 쪽입니다. 재시작 직후 첫 응답의 sysContact 값에는 setup-token= 뒤에 Base64가 붙어 있습니다. 디코딩한 COMS{...} 값을 제출하세요.",
+    "hint": "Wireshark에서 snmp 필터를 걸고 snmp.value.timeticks와 snmp.value.octets를 열로 추가해 보세요. 카운터가 줄어도 sysUpTime이 계속 커졌다면 재시작이 아닙니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "counters.csv",
-        "content": "device_id,total_0910,total_0920\nrtr_a,180,210\nrtr_b,480,35\nrtr_c,302,332\nrtr_d,55,70"
-      },
+        "name": "case-note.txt",
+        "content": "사건 메모\n수집 지점: 관제 서버(10.20.0.5)의 NIC\n- snmp-poll.pcap: pcap, 약 600패킷, 82.3 KB\n어울리는 도구: Wireshark(snmp), tcpdump -v"
+      }
+    ],
+    "attachments": [
       {
-        "name": "restart.csv",
-        "content": "time_utc,device_id\n09:13,rtr_b"
+        "name": "snmp-poll.pcap",
+        "size": 84266,
+        "sha256": "64624a9be33b33cd81f71a41181293c9b8d187d6113046db5ee0a9b63645e3dc"
       }
     ]
   },
@@ -99,19 +130,27 @@
     "title": "서로 다른 시계",
     "category": "NETWORK",
     "difficulty": "INTERMEDIATE",
-    "tier": 8,
-    "summary": "감시 장비의 시계 차이를 보정한 뒤 이벤트를 연결합니다.",
-    "briefing": "모든 시각은 UTC입니다. monitor_b의 시계는 실제보다 정확히 2분 빠릅니다. monitor_a에서 12:05:00에 끝난 요청과 보정 후 10초 안에 기록된 monitor_b 결과 중, trace_id가 같은 행의 flow_id를 소문자로 COMS{flow_id}로 제출하세요. 시간 차이는 0~10초를 포함합니다.",
-    "hint": "monitor_b의 시각에서 2분을 빼고 trace_id로 연결하세요.",
-    "flagFormat": "COMS{flow_id}",
+    "tier": 7,
+    "summary": "두 센서 캡처의 시계 차이를 공통 신호 패킷으로 구한 뒤, 같은 순간의 기록을 찾습니다.",
+    "briefing": "같은 사내망의 두 지점에서 센서 A와 센서 B가 따로 캡처했습니다(tap-a.pcap, tap-b.pcap). B의 시계는 NTP로 맞추지 않아 A와 어긋나 있고, 어긋난 크기는 캡처 내내 같습니다. 두 센서 모두 10.20.0.255:9999로 가는 SYNC 신호를 들었습니다. A에는 ALERT-77 경보 패킷이 기록돼 있습니다. B는 경보마다 상세 기록(DETAIL, UDP 5141)을 남겼지만 경보 번호는 적혀 있지 않습니다. ALERT-77 시각에 해당하는 B의 DETAIL을 찾아 Base64를 디코딩한 COMS{...} 값을 제출하세요.",
+    "hint": "SYNC 패킷은 두 캡처에서 내용이 같습니다. 같은 SYNC의 frame.time_epoch 차이가 B 시계의 오프셋입니다. ALERT-77의 시각에 그 오프셋을 더한 시점 앞뒤 2초 이내의 DETAIL이 답입니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "monitor_a.csv",
-        "content": "end_utc,trace_id\n12:05:00,tr_91"
+        "name": "case-note.txt",
+        "content": "사건 메모\n수집 지점: 서로 다른 두 지점의 센서 탭 2대(A는 pcap, B는 pcapng)\n- tap-a.pcap: pcap, 약 195패킷, 21.2 KB\n- tap-b.pcapng: pcapng, 약 195패킷, 24.7 KB\n어울리는 도구: Wireshark, tshark, Python"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "tap-a.pcap",
+        "size": 21661,
+        "sha256": "506d260acb6e2258bb9edc582a95871962853b3d87ca9d1c1f05cd41500ee287"
       },
       {
-        "name": "monitor_b.csv",
-        "content": "local_utc,trace_id,flow_id,result\n12:07:06,tr_91,flow_91,ok\n12:07:11,tr_91,flow_92,late\n12:07:04,tr_82,flow_93,ok"
+        "name": "tap-b.pcapng",
+        "size": 25300,
+        "sha256": "c7b68ce3608e7c622036afb2ca2d836c918efbd21d893b08069c8e94c28305e8"
       }
     ]
   },
@@ -121,23 +160,22 @@
     "title": "연결된 세 기록",
     "category": "NETWORK",
     "difficulty": "ADVANCED",
-    "tier": 12,
-    "summary": "DNS, 연결 설정, 응답 메타데이터를 하나의 흐름으로 묶습니다.",
-    "briefing": "모든 시각은 UTC입니다. dns.csv에서 result=success인 domain과 같은 domain의 tls.csv 행을 찾으세요. tls.csv의 conn_id로 responses.csv의 status=503 행을 연결합니다. 해당 DNS 행의 service_id 중 가장 이른 dns.csv 시각의 값을 소문자로 COMS{service_id}로 제출하세요. 조건을 만족하는 서비스가 둘이면 가장 이른 DNS 시각을 사용합니다.",
-    "hint": "domain으로 첫 두 표를, conn_id로 뒤 두 표를 차례로 연결하세요.",
-    "flagFormat": "COMS{service_id}",
+    "tier": 11,
+    "summary": "재귀 리졸버의 반복 질의 캡처에서 위임(referral) 사슬을 따라 진짜 권한 서버의 응답만 골라냅니다.",
+    "briefing": "사내 리졸버(10.20.0.1)가 인터넷 쪽으로 보낸 반복 질의를 wan-side.pcap으로 잡았습니다. 루트·TLD·권한 서버를 차례로 거치며 위임을 따라가는 과정이 여러 이름에 대해 섞여 있습니다. vault.club.test의 TXT 질의에는 응답이 둘 이상 도착합니다. 위임 사슬(NS 레코드와 glue 주소)이 가리킨 권한 서버가 보낸 aa(Authoritative Answer) 응답만 진짜이고, 사슬 밖 주소에서 온 응답은 위조 시도입니다. 진짜 응답의 TXT 값을 Base64 디코딩한 COMS{...} 값을 제출하세요. 방어: 리졸버는 응답의 출발지 주소와 포트, 질의 ID를 모두 확인하고 DNSSEC로 검증해야 합니다.",
+    "hint": "먼저 club.test를 위임하는 referral 응답의 Authority(NS)와 Additional(glue A)을 읽어 권한 서버 주소 목록을 만드세요. 그 뒤 vault.club.test의 TXT 응답을 출발지 IP로 가르면 됩니다. 한 권한 서버는 SERVFAIL을 돌려줍니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "dns.csv",
-        "content": "time_utc,service_id,domain,result\n08:00,svc_moss,moss.example,success\n08:01,svc_river,river.example,success\n08:02,svc_cloud,cloud.example,nxdomain\n08:03,svc_pine,pine.example,success"
-      },
+        "name": "case-note.txt",
+        "content": "사건 메모\n수집 지점: 리졸버 인터넷 쪽(WAN) 구간\n- wan-side.pcap: pcap, 약 25패킷, 2.8 KB\n어울리는 도구: Wireshark, tshark"
+      }
+    ],
+    "attachments": [
       {
-        "name": "tls.csv",
-        "content": "time_utc,domain,conn_id\n08:01,moss.example,cn_1\n08:02,river.example,cn_2\n08:03,cloud.example,cn_3\n08:04,pine.example,cn_4"
-      },
-      {
-        "name": "responses.csv",
-        "content": "conn_id,status\ncn_1,200\ncn_2,503\ncn_3,503\ncn_4,503"
+        "name": "wan-side.pcap",
+        "size": 2901,
+        "sha256": "44c4cc1ffb5b40f1b35eea6c1771bce4e3339fa4256b8a15e8c7ff345c029fff"
       }
     ]
   },
@@ -148,18 +186,26 @@
     "category": "NETWORK",
     "difficulty": "ADVANCED",
     "tier": 11,
-    "summary": "두 감시 시스템의 장애 구간이 동시에 겹친 서비스를 찾습니다.",
-    "briefing": "모든 시각은 UTC입니다. interval의 시작 시각은 포함하고 종료 시각은 포함하지 않습니다. monitor_a.csv와 monitor_b.csv에서 같은 service_id의 장애 구간이 10초 이상 겹치는 유일한 서비스를 찾으세요. 겹친 시간은 max(start)부터 min(end)까지의 초 차이입니다. service_id를 소문자로 COMS{service_id}로 제출하세요.",
-    "hint": "끝점만 맞닿는 경우 겹친 시간은 0초입니다. 두 시작 중 늦은 것과 두 종료 중 이른 것을 비교하세요.",
-    "flagFormat": "COMS{service_id}",
+    "summary": "두 프로브의 하트비트 공백 구간을 구해 교집합을 찾고, 그 직후의 복구 메시지를 디코딩합니다.",
+    "briefing": "서로 다른 지점의 프로브 A·B가 관제 서버(192.0.2.50:9000)로 5초마다 보낸 HEARTBEAT를 probe-a.pcap, probe-b.pcap에 각각 담았습니다. 장애가 나면 하트비트가 끊기고, 복구되면 첫 패킷이 UP 메시지로 나옵니다. 각 프로브는 몇 차례 끊겼지만 두 프로브가 동시에 끊긴 구간은 딱 한 번입니다. 그 겹친 구간이 끝난 뒤 프로브 A가 처음 보낸 패킷의 note= 값을 Base64로 디코딩해 COMS{...} 값을 제출하세요. 구간이 몇 초만 비켜 간 것은 겹친 것이 아닙니다.",
+    "hint": "tshark -r probe-a.pcap -T fields -e frame.time_relative 로 시각을 뽑아 앞 패킷과의 간격이 5.5초를 넘는 곳을 찾으세요. 각 프로브의 끊긴 구간 [마지막 하트비트, 복구 UP]를 구한 뒤 겹치는 시간대를 계산하면 됩니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "monitor_a.csv",
-        "content": "service_id,start_utc,end_utc\nsvc_apple,14:00:00,14:00:20\nsvc_berry,14:01:00,14:01:30\nsvc_cherry,14:02:00,14:02:20\nsvc_date,14:03:00,14:03:25"
+        "name": "case-note.txt",
+        "content": "사건 메모\n수집 지점: 프로브 A와 B 각각의 관제 서버 방향 구간\n- probe-a.pcap: pcap, 약 620패킷, 53.3 KB\n- probe-b.pcap: pcap, 약 682패킷, 58.6 KB\n어울리는 도구: tshark, Python"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "probe-a.pcap",
+        "size": 54601,
+        "sha256": "2d5a1b36a9e8905ae9abdf0e28b280ff5daab3b0d1684676d97dc9cf5af9f22c"
       },
       {
-        "name": "monitor_b.csv",
-        "content": "service_id,start_utc,end_utc\nsvc_apple,14:00:20,14:00:40\nsvc_berry,14:01:20,14:01:40\nsvc_cherry,14:02:12,14:02:18\nsvc_date,14:03:25,14:03:45"
+        "name": "probe-b.pcap",
+        "size": 60041,
+        "sha256": "978f0abddf63b0b5b17b3da7b2485303b1a0328530a7f7786f2fbf64e04212df"
       }
     ]
   }

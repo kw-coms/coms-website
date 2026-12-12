@@ -6,14 +6,21 @@
     "category": "NETWORK",
     "difficulty": "BEGINNER",
     "tier": 4,
-    "summary": "HTTP 캡처에서 Authorization 헤더를 Base64 디코딩해 성공한 로그인을 찾습니다.",
-    "briefing": "capture.txt는 HTTP 패킷을 텍스트로 풀어 놓은 기록입니다. intranet.example.com에 보낸 요청 중 Authorization: Basic 헤더를 달았고 서버가 200 OK로 응답한 요청은 하나뿐입니다. 헤더 값을 Base64 디코딩하면 '사용자:비밀번호' 형태가 됩니다. 콜론(:)을 밑줄(_)로 바꿔 COMS{사용자_비밀번호} 형태로 제출하세요.",
-    "hint": "401로 거절된 시도와 다른 호스트(wiki.example.com)의 요청은 제외하세요.",
-    "flagFormat": "COMS{사용자_비밀번호}",
+    "summary": "수백 개 패킷 속에서 성공한 HTTP Basic 인증 요청을 찾아 자격 증명을 디코딩합니다.",
+    "briefing": "사내 PC 한 대의 트래픽을 office-lan.pcap으로 담았습니다. DNS와 HTTPS, 일반 웹 요청 사이에 intranet.example.com에 보낸 HTTP Basic 인증 시도가 여러 번 있습니다. 서버가 200 OK로 응답한 시도는 하나뿐입니다. 그 요청의 Authorization 헤더 값을 Base64 디코딩하면 사용자:비밀번호가 나옵니다. 비밀번호 부분이 COMS{...} 형태의 정답입니다. 401로 거절된 시도와 wiki.example.com에 보낸 요청은 해당하지 않습니다. 방어: Basic 인증은 HTTPS 위에서만 쓰세요.",
+    "hint": "Wireshark 필터 http.authorization 으로 인증 헤더가 있는 요청만 보고, 각 요청의 응답(http.response_for.uri 또는 Follow > HTTP Stream)이 200인지 확인하세요. 값은 echo VALUE | base64 -d 로 풉니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "capture.txt",
-        "content": "[frame 1] 10.0.0.21:50110 -> 192.0.2.20:80\nGET /wiki/ HTTP/1.1\nHost: wiki.example.com\nUser-Agent: curl/8.4.0\n\n\n[frame 2] 192.0.2.20:80 -> 10.0.0.21:50110\nHTTP/1.1 401 Unauthorized\nWWW-Authenticate: Basic realm=\"intranet\"\n\n\n[frame 3] 10.0.0.21:50111 -> 192.0.2.20:80\nGET /wiki/ HTTP/1.1\nHost: wiki.example.com\nUser-Agent: curl/8.4.0\nAuthorization: Basic bWluYTp3aWtpX3Bhc3NfMQ==\n\n\n[frame 4] 192.0.2.20:80 -> 10.0.0.21:50111\nHTTP/1.1 200 OK\nContent-Type: text/html\n\n\n[frame 5] 10.0.0.21:50120 -> 192.0.2.10:80\nGET /intranet/ HTTP/1.1\nHost: intranet.example.com\nUser-Agent: curl/8.4.0\n\n\n[frame 6] 192.0.2.10:80 -> 10.0.0.21:50120\nHTTP/1.1 401 Unauthorized\nWWW-Authenticate: Basic realm=\"intranet\"\n\n\n[frame 7] 10.0.0.21:50121 -> 192.0.2.10:80\nGET /intranet/ HTTP/1.1\nHost: intranet.example.com\nUser-Agent: curl/8.4.0\nAuthorization: Basic b3BzX3JlYWRlcjp0aWRlXzAwMDA=\n\n\n[frame 8] 192.0.2.10:80 -> 10.0.0.21:50121\nHTTP/1.1 401 Unauthorized\nWWW-Authenticate: Basic realm=\"intranet\"\n\n\n[frame 9] 10.0.0.21:50122 -> 192.0.2.10:80\nGET /intranet/ HTTP/1.1\nHost: intranet.example.com\nUser-Agent: curl/8.4.0\nAuthorization: Basic b3BzX3JlYWRlcjp0aWRlXzc3NDE=\n\n\n[frame 10] 192.0.2.10:80 -> 10.0.0.21:50122\nHTTP/1.1 200 OK\nContent-Type: text/html\n\n\n[frame 11] 10.0.0.21:50123 -> 192.0.2.10:80\nGET /intranet/static/app.css HTTP/1.1\nHost: intranet.example.com\nUser-Agent: curl/8.4.0\n\n\n[frame 12] 192.0.2.10:80 -> 10.0.0.21:50123\nHTTP/1.1 200 OK\nContent-Type: text/html\n\n"
+        "name": "case-note.txt",
+        "content": "사건 메모\n수집 지점: 사내 PC의 NIC(IPv4와 IPv6가 섞임)\n- office-lan.pcap: pcap, 약 801패킷, 129.8 KB\n어울리는 도구: Wireshark"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "office-lan.pcap",
+        "size": 132944,
+        "sha256": "dff811da1df212d60f33f125a9a65ec1ba55488654d18b33e34894963eed08a9"
       }
     ]
   },
@@ -24,14 +31,21 @@
     "category": "NETWORK",
     "difficulty": "BEGINNER",
     "tier": 4,
-    "summary": "FTP 명령 기록에서 실제로 로그인에 성공한 계정의 비밀번호와 내려받은 파일을 찾습니다.",
-    "briefing": "ftp-session.txt는 FTP 제어 연결 기록입니다(C는 클라이언트, S는 서버). anonymous를 제외하고 서버가 230(로그인 성공)으로 응답한 세션이 하나 있습니다. 그 세션에서 성공한 로그인에 쓰인 비밀번호와, 이후 RETR로 내려받은 파일 이름(확장자 제외)을 밑줄로 이어 COMS{비밀번호_파일이름} 형태로 제출하세요.",
-    "hint": "실패(530)한 비밀번호가 아니라 230 바로 앞에 입력된 PASS를 보세요.",
-    "flagFormat": "COMS{비밀번호_파일이름}",
+    "summary": "FTP 제어 연결과 데이터 연결을 따로 읽어 압축된 파일을 꺼냅니다.",
+    "briefing": "백업 서버(192.0.2.10)에 FTP로 접속한 두 세션이 ftp-sessions.pcap에 있습니다. 첫 세션은 패시브(PASV) 모드로 readme.txt를, 둘째 세션은 액티브(PORT) 모드로 notes.txt.gz를 내려받았습니다. 파일 내용은 제어 연결(21번 포트)이 아니라 별도의 데이터 연결로 지나갑니다. notes.txt.gz를 데이터 연결에서 꺼내 압축을 풀고, 안의 backup-token 줄에 있는 COMS{...} 값을 제출하세요. 방어: FTP 대신 SFTP나 FTPS를 쓰세요.",
+    "hint": "제어 연결의 PASV 응답과 PORT 명령이 데이터 연결의 포트를 알려 줍니다. 데이터 연결을 Follow > TCP Stream 으로 열어 Show as Raw로 바꾸고 Save as 로 저장한 뒤 gunzip 하세요(tcpdump라면 tcpdump -nn -r ftp-sessions.pcap -w 로 포트별로 거른 뒤 같은 방식).",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "ftp-session.txt",
-        "content": "# session 1  10.0.0.33 -> 192.0.2.40:21\nS: 220 FTP server ready\nC: USER anonymous\nS: 331 Please specify the password.\nC: PASS guest@example.com\nS: 230 Login successful.\nC: RETR readme.txt\nS: 226 Transfer complete.\nC: QUIT\n\n# session 2  10.0.0.48 -> 192.0.2.40:21\nS: 220 FTP server ready\nC: USER opsbackup\nS: 331 Please specify the password.\nC: PASS backup123\nS: 530 Login incorrect.\nC: USER opsbackup\nS: 331 Please specify the password.\nC: PASS backup2025\nS: 530 Login incorrect.\nC: USER treasurer\nS: 331 Please specify the password.\nC: PASS lakeview88\nS: 230 Login successful.\nC: CWD /finance\nS: 250 Directory successfully changed.\nC: RETR members_q3.csv\nS: 226 Transfer complete.\nC: QUIT\nS: 221 Goodbye.\n\n# session 3  10.0.0.52 -> 192.0.2.40:21\nS: 220 FTP server ready\nC: USER guest\nS: 331 Please specify the password.\nC: PASS guest\nS: 530 Login incorrect.\nC: QUIT\n"
+        "name": "case-note.txt",
+        "content": "사건 메모\n수집 지점: 백업 서버 앞 구간\n- ftp-sessions.pcap: pcap, 약 88패킷, 7.5 KB\n어울리는 도구: Wireshark, gunzip"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "ftp-sessions.pcap",
+        "size": 7664,
+        "sha256": "7e50b6240413c837ebb0db06cf0089e0ed03c71772949810e8cdbe8dc7d42b4d"
       }
     ]
   },
@@ -42,18 +56,21 @@
     "category": "NETWORK",
     "difficulty": "INTERMEDIATE",
     "tier": 8,
-    "summary": "ARP 로그에서 게이트웨이 주소를 가로챈 MAC을 찾아 자산 대장과 대조합니다.",
-    "briefing": "inventory.csv는 장비의 MAC, 소유자, 자산 번호 목록이고 owner가 gateway인 행이 진짜 게이트웨이입니다. arp.log에서 192.0.2.1(게이트웨이 IP)이 진짜 게이트웨이가 아닌 MAC에 있다고 응답한 장비가 하나 있습니다. 그 MAC의 소유자와 자산 번호를 밑줄로 이어 COMS{소유자_자산번호} 형태로 제출하세요.",
-    "hint": "192.0.2.1에 대한 응답만 걸러 MAC 종류를 세어 보세요. 192.0.2.60의 변경은 다른 장비의 주소 갱신입니다.",
-    "flagFormat": "COMS{소유자_자산번호}",
+    "summary": "ARP 응답이 충돌하는 구간을 찾아 가짜 게이트웨이 MAC으로 흘러간 요청을 읽습니다.",
+    "briefing": "사내 LAN의 게이트웨이는 10.20.0.1이고 정상 MAC은 52:54:00:12:34:01입니다. lan-arp.pcap에는 어느 순간부터 다른 MAC이 같은 주소의 소유를 주장하는 ARP 응답이 섞여 있습니다. 그 뒤 PC(10.20.0.23)가 외부로 보낸 POST 요청 하나는 정상 게이트웨이가 아닌 가짜 MAC으로 전달되었습니다. 그 요청 본문의 token= 값은 Base64입니다. 디코딩한 COMS{...} 값을 제출하세요. 가짜로 갈아타기 전에 보낸 요청의 값은 해당하지 않습니다. 방어: 스위치의 동적 ARP 검사(DAI)와 정적 ARP 항목으로 막습니다.",
+    "hint": "Wireshark의 Analyze > Expert Information에서 Duplicate IP address 경고를 찾거나 arp.src.proto_ipv4 == 10.20.0.1 로 걸러 MAC을 비교하세요. 가짜 MAC을 찾았다면 eth.dst == <그 MAC> && http.request.method == \"POST\" 로 걸립니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "arp.log",
-        "content": "03:11:01.670 ARP Reply, 192.0.2.30 is-at 02:42:ac:11:00:6f\n03:11:08.662 ARP Reply, 192.0.2.21 is-at 02:42:ac:11:00:21\n03:11:12.885 ARP Reply, 192.0.2.22 is-at 02:42:ac:11:00:4d\n03:11:17.505 ARP Reply, 192.0.2.30 is-at 02:42:ac:11:00:6f\n03:11:23.143 ARP Reply, 192.0.2.21 is-at 02:42:ac:11:00:21\n03:11:27.566 ARP Reply, 192.0.2.30 is-at 02:42:ac:11:00:6f\n03:11:33.494 ARP Reply, 192.0.2.22 is-at 02:42:ac:11:00:4d\n03:11:37.734 ARP Reply, 192.0.2.30 is-at 02:42:ac:11:00:6f\n03:11:40.345 ARP Reply, 192.0.2.23 is-at 02:42:ac:11:00:5e\n03:11:43.113 ARP Reply, 192.0.2.1 is-at 02:42:ac:11:00:01\n03:11:45.946 ARP Reply, 192.0.2.23 is-at 02:42:ac:11:00:5e\n03:11:50.310 ARP Reply, 192.0.2.30 is-at 02:42:ac:11:00:6f\n03:11:56.697 ARP Reply, 192.0.2.1 is-at 02:42:ac:11:00:01\n03:12:01.974 ARP Reply, 192.0.2.60 is-at 02:42:ac:11:00:7a\n03:12:08.302 ARP Reply, 192.0.2.60 is-at 02:42:ac:11:00:8b\n03:12:15.280 ARP Reply, 192.0.2.23 is-at 02:42:ac:11:00:5e\n03:12:18.197 ARP Reply, 192.0.2.22 is-at 02:42:ac:11:00:4d\n03:12:24.761 ARP Reply, 192.0.2.30 is-at 02:42:ac:11:00:6f\n03:12:26.021 ARP Reply, 192.0.2.21 is-at 02:42:ac:11:00:21\n03:12:28.936 ARP Reply, 192.0.2.1 is-at 02:42:ac:11:00:01\n03:12:31.566 ARP Reply, 192.0.2.1 is-at 02:42:ac:11:00:3c\n03:12:32.408 ARP Reply, 192.0.2.21 is-at 02:42:ac:11:00:21\n03:12:33.717 ARP Reply, 192.0.2.22 is-at 02:42:ac:11:00:4d\n03:12:39.370 ARP Reply, 192.0.2.1 is-at 02:42:ac:11:00:3c\n03:12:45.974 ARP Reply, 192.0.2.22 is-at 02:42:ac:11:00:4d\n03:12:50.474 ARP Reply, 192.0.2.21 is-at 02:42:ac:11:00:21\n03:12:53.396 ARP Reply, 192.0.2.22 is-at 02:42:ac:11:00:4d\n03:12:56.594 ARP Reply, 192.0.2.1 is-at 02:42:ac:11:00:01\n03:13:02.288 ARP Reply, 192.0.2.30 is-at 02:42:ac:11:00:6f\n03:13:05.081 ARP Reply, 192.0.2.1 is-at 02:42:ac:11:00:3c\n03:13:08.610 ARP Reply, 192.0.2.30 is-at 02:42:ac:11:00:6f\n03:13:10.429 ARP Reply, 192.0.2.23 is-at 02:42:ac:11:00:5e\n03:13:10.998 ARP Reply, 192.0.2.1 is-at 02:42:ac:11:00:01\n03:13:16.437 ARP Reply, 192.0.2.22 is-at 02:42:ac:11:00:4d\n03:13:22.859 ARP Reply, 192.0.2.1 is-at 02:42:ac:11:00:3c\n03:13:24.173 ARP Reply, 192.0.2.30 is-at 02:42:ac:11:00:6f\n03:13:25.693 ARP Reply, 192.0.2.1 is-at 02:42:ac:11:00:01\n03:13:26.973 ARP Reply, 192.0.2.1 is-at 02:42:ac:11:00:01\n03:13:27.297 ARP Reply, 192.0.2.22 is-at 02:42:ac:11:00:4d\n03:13:30.955 ARP Reply, 192.0.2.1 is-at 02:42:ac:11:00:01\n"
-      },
+        "name": "case-note.txt",
+        "content": "사건 메모\n수집 지점: 사내 LAN 스위치 미러 포트\n- lan-arp.pcap: pcap, 약 97패킷, 9.1 KB\n어울리는 도구: Wireshark"
+      }
+    ],
+    "attachments": [
       {
-        "name": "inventory.csv",
-        "content": "mac,owner,asset\n02:42:ac:11:00:01,gateway,rt0001\n02:42:ac:11:00:21,minjae,pc0113\n02:42:ac:11:00:3c,jiwon,lt0457\n02:42:ac:11:00:4d,soyeon,pc0188\n02:42:ac:11:00:5e,hoon,lt0302\n02:42:ac:11:00:6f,printer,pr0007\n"
+        "name": "lan-arp.pcap",
+        "size": 9326,
+        "sha256": "e055e3ad89b4d462456768e8e65c650ff5bc5a537f1c6c3e9a06f19a920e1d86"
       }
     ]
   },
@@ -64,14 +81,21 @@
     "category": "NETWORK",
     "difficulty": "INTERMEDIATE",
     "tier": 9,
-    "summary": "tcpdump 텍스트에서 포트 스캐너를 식별하고, 스캔 후 실제 통신이 이어진 포트를 찾습니다.",
-    "briefing": "tcpdump.txt는 192.0.2.10으로 향하는 트래픽 기록입니다. 한 호스트가 짧은 시간에 많은 포트로 SYN을 보내고 있습니다(포트 스캔). 이 스캐너가 SYN-ACK를 받은 포트 중 RST로 끊지 않고 핸드셰이크를 마친 뒤 실제 데이터를 주고받은 포트가 하나 있습니다. 그 포트 번호와, 서버가 응답한 데이터의 node 값을 밑줄로 이어 COMS{포트_node값} 형태로 제출하세요.",
-    "hint": "가장 많은 포트에 SYN을 보낸 출발지를 먼저 찾으세요. 정상 클라이언트(10.0.0.x)의 통신은 스캔이 아닙니다.",
-    "flagFormat": "COMS{포트_node값}",
+    "summary": "수천 패킷의 SYN 스캔 중 3-way 핸드셰이크를 마치고 데이터를 주고받은 연결 하나를 찾습니다.",
+    "briefing": "서버 192.0.2.80이 외부 203.0.113.9에서 온 포트 스캔을 받은 기록이 port-scan.pcap입니다. 스캐너는 1~1024번 포트에 SYN을 보내 열린 포트(SYN/ACK)를 확인하고, 대부분은 RST로 끊습니다. 그런데 열린 포트 하나에는 연결을 끝까지 맺고 서버가 배너를 보냈습니다. 그 배너 속 build= 값은 Base64입니다. 디코딩한 COMS{...} 값을 제출하세요. 방어: 불필요한 포트를 닫고 배너에서 빌드 정보를 숨기세요.",
+    "hint": "Wireshark 필터 tcp.flags.syn == 1 && tcp.flags.ack == 1 로 열린 포트를 모으고, tcp.len > 0 && ip.src == 192.0.2.80 으로 서버가 데이터를 보낸 연결을 찾으세요. 통계 > 대화(Conversations) > TCP를 패킷 수로 정렬해도 눈에 띕니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "tcpdump.txt",
-        "content": "12:00:00.031000 IP 203.0.113.9.41022 > 192.0.2.10.21: Flags [S], length 0\n12:00:00.069000 IP 192.0.2.10.21 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:00.108000 IP 203.0.113.9.41022 > 192.0.2.10.22: Flags [S], length 0\n12:00:00.120000 IP 192.0.2.10.22 > 203.0.113.9.41022: Flags [S.], length 0\n12:00:00.136000 IP 203.0.113.9.41022 > 192.0.2.10.22: Flags [R], length 0\n12:00:00.165000 IP 203.0.113.9.41022 > 192.0.2.10.23: Flags [S], length 0\n12:00:00.184000 IP 192.0.2.10.23 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:00.207000 IP 203.0.113.9.41022 > 192.0.2.10.25: Flags [S], length 0\n12:00:00.213000 IP 192.0.2.10.25 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:00.232000 IP 203.0.113.9.41022 > 192.0.2.10.53: Flags [S], length 0\n12:00:00.244000 IP 192.0.2.10.53 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:00.249000 IP 10.0.0.15.50033 > 192.0.2.10.22: Flags [S], length 0\n12:00:00.260000 IP 192.0.2.10.22 > 10.0.0.15.50033: Flags [S.], length 0\n12:00:00.275000 IP 10.0.0.15.50033 > 192.0.2.10.22: Flags [.], length 0\n12:00:00.312000 IP 10.0.0.15.50033 > 192.0.2.10.22: Flags [P.], length 40\n    data: \"GET /health\"\n12:00:00.336000 IP 192.0.2.10.22 > 10.0.0.15.50033: Flags [P.], length 22\n    data: \"status=ok node=a1\"\n12:00:00.365000 IP 203.0.113.9.41022 > 192.0.2.10.80: Flags [S], length 0\n12:00:00.395000 IP 192.0.2.10.80 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:00.420000 IP 203.0.113.9.41022 > 192.0.2.10.110: Flags [S], length 0\n12:00:00.447000 IP 192.0.2.10.110 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:00.456000 IP 203.0.113.9.41022 > 192.0.2.10.111: Flags [S], length 0\n12:00:00.482000 IP 192.0.2.10.111 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:00.505000 IP 203.0.113.9.41022 > 192.0.2.10.135: Flags [S], length 0\n12:00:00.520000 IP 192.0.2.10.135 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:00.532000 IP 203.0.113.9.41022 > 192.0.2.10.139: Flags [S], length 0\n12:00:00.569000 IP 192.0.2.10.139 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:00.578000 IP 203.0.113.9.41022 > 192.0.2.10.143: Flags [S], length 0\n12:00:00.589000 IP 192.0.2.10.143 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:00.611000 IP 203.0.113.9.41022 > 192.0.2.10.443: Flags [S], length 0\n12:00:00.636000 IP 192.0.2.10.443 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:00.647000 IP 10.0.0.18.50777 > 192.0.2.10.443: Flags [S], length 0\n12:00:00.670000 IP 192.0.2.10.443 > 10.0.0.18.50777: Flags [S.], length 0\n12:00:00.677000 IP 10.0.0.18.50777 > 192.0.2.10.443: Flags [.], length 0\n12:00:00.704000 IP 10.0.0.18.50777 > 192.0.2.10.443: Flags [P.], length 40\n    data: \"GET /health\"\n12:00:00.733000 IP 192.0.2.10.443 > 10.0.0.18.50777: Flags [P.], length 22\n    data: \"status=ok node=a1\"\n12:00:00.744000 IP 203.0.113.9.41022 > 192.0.2.10.445: Flags [S], length 0\n12:00:00.779000 IP 192.0.2.10.445 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:00.814000 IP 203.0.113.9.41022 > 192.0.2.10.993: Flags [S], length 0\n12:00:00.831000 IP 192.0.2.10.993 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:00.848000 IP 203.0.113.9.41022 > 192.0.2.10.1433: Flags [S], length 0\n12:00:00.861000 IP 192.0.2.10.1433 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:00.882000 IP 203.0.113.9.41022 > 192.0.2.10.1521: Flags [S], length 0\n12:00:00.902000 IP 192.0.2.10.1521 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:00.910000 IP 203.0.113.9.41022 > 192.0.2.10.3000: Flags [S], length 0\n12:00:00.917000 IP 192.0.2.10.3000 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:00.949000 IP 10.0.0.18.50777 > 192.0.2.10.443: Flags [S], length 0\n12:00:00.956000 IP 192.0.2.10.443 > 10.0.0.18.50777: Flags [S.], length 0\n12:00:00.982000 IP 10.0.0.18.50777 > 192.0.2.10.443: Flags [.], length 0\n12:00:01.010000 IP 10.0.0.18.50777 > 192.0.2.10.443: Flags [P.], length 40\n    data: \"GET /health\"\n12:00:01.045000 IP 192.0.2.10.443 > 10.0.0.18.50777: Flags [P.], length 22\n    data: \"status=ok node=a1\"\n12:00:01.079000 IP 203.0.113.9.41022 > 192.0.2.10.3306: Flags [S], length 0\n12:00:01.118000 IP 192.0.2.10.3306 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:01.132000 IP 203.0.113.9.41022 > 192.0.2.10.3389: Flags [S], length 0\n12:00:01.151000 IP 192.0.2.10.3389 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:01.186000 IP 203.0.113.9.41022 > 192.0.2.10.5432: Flags [S], length 0\n12:00:01.220000 IP 192.0.2.10.5432 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:01.247000 IP 203.0.113.9.41022 > 192.0.2.10.5900: Flags [S], length 0\n12:00:01.254000 IP 192.0.2.10.5900 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:01.276000 IP 203.0.113.9.41022 > 192.0.2.10.6379: Flags [S], length 0\n12:00:01.291000 IP 192.0.2.10.6379 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:01.296000 IP 203.0.113.9.41022 > 192.0.2.10.8000: Flags [S], length 0\n12:00:01.315000 IP 192.0.2.10.8000 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:01.320000 IP 203.0.113.9.41022 > 192.0.2.10.8080: Flags [S], length 0\n12:00:01.360000 IP 192.0.2.10.8080 > 203.0.113.9.41022: Flags [S.], length 0\n12:00:01.399000 IP 203.0.113.9.41022 > 192.0.2.10.8080: Flags [R], length 0\n12:00:01.422000 IP 203.0.113.9.41022 > 192.0.2.10.8443: Flags [S], length 0\n12:00:01.449000 IP 192.0.2.10.8443 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:01.466000 IP 203.0.113.9.41022 > 192.0.2.10.9200: Flags [S], length 0\n12:00:01.496000 IP 192.0.2.10.9200 > 203.0.113.9.41022: Flags [S.], length 0\n12:00:01.508000 IP 203.0.113.9.41022 > 192.0.2.10.9200: Flags [.], length 0\n12:00:01.536000 IP 203.0.113.9.41022 > 192.0.2.10.9200: Flags [P.], length 18\n    data: \"GET /_nodes HTTP/1.0\"\n12:00:01.562000 IP 192.0.2.10.9200 > 203.0.113.9.41022: Flags [P.], length 17\n    data: \"node=ember7 ver=2\"\n12:00:01.574000 IP 203.0.113.9.41022 > 192.0.2.10.9200: Flags [F.], length 0\n12:00:01.593000 IP 203.0.113.9.41022 > 192.0.2.10.9300: Flags [S], length 0\n12:00:01.601000 IP 192.0.2.10.9300 > 203.0.113.9.41022: Flags [R.], length 0\n12:00:01.633000 IP 203.0.113.9.41022 > 192.0.2.10.11211: Flags [S], length 0\n12:00:01.641000 IP 192.0.2.10.11211 > 203.0.113.9.41022: Flags [R.], length 0\n"
+        "name": "case-note.txt",
+        "content": "사건 메모\n수집 지점: 서버(192.0.2.80)의 NIC\n- port-scan.pcap: pcap, 약 2068패킷, 153.6 KB\n어울리는 도구: Wireshark(Conversations)"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "port-scan.pcap",
+        "size": 157331,
+        "sha256": "e300a3478c27fef22d09bb2686c7dcc68b2a2b2b25540543e9c52daec8856e4b"
       }
     ]
   },
@@ -82,14 +106,21 @@
     "category": "NETWORK",
     "difficulty": "INTERMEDIATE",
     "tier": 9,
-    "summary": "Transfer-Encoding: chunked 응답을 청크 크기에 맞춰 이어 붙여 JSON을 복원합니다.",
-    "briefing": "responses.txt에는 두 개의 HTTP 스트림이 있습니다. /api/export 응답은 Transfer-Encoding: chunked로 전송되어, 본문이 '16진수 크기 줄 + 데이터 줄' 청크로 나뉘어 있습니다(크기 0인 청크가 끝입니다). 청크 데이터를 순서대로 이어 붙여 JSON을 복원한 뒤 ticket 값을 Base64 디코딩해 COMS{...} 안에 넣어 제출하세요.",
-    "hint": "ticket 문자열이 청크 경계에서 잘려 있습니다. 먼저 데이터 줄을 모두 이어 붙인 다음 JSON으로 읽으세요.",
-    "flagFormat": "COMS{디코딩한_ticket}",
+    "summary": "chunked 전송과 gzip 압축이 겹친 HTTP 응답에서 CSV 파일을 복원합니다.",
+    "briefing": "관리 페이지에서 회원 명단을 내려받는 HTTP 통신을 export.pcap으로 담았습니다. 응답은 Transfer-Encoding: chunked로 여러 조각에 나뉘어 있고 본문은 gzip으로 압축되어 있습니다. 조각 크기 표시와 TCP 세그먼트 경계가 서로 맞지 않습니다. 본문을 복원해 CSV에서 note 칸에 audit_key= 로 시작하는 값이 적힌 행을 찾고, 그 COMS{...} 값을 제출하세요.",
+    "hint": "Wireshark의 File > Export Objects > HTTP 는 chunked와 gzip을 자동으로 풀어 저장합니다. 수동으로 하려면 Follow > HTTP Stream 으로 본문을 조각 표시(16진 크기 줄)를 걷어내고 이어 붙인 뒤 gunzip 하세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "responses.txt",
-        "content": "### stream 3  10.0.0.21:52000 -> 192.0.2.30:8080\nGET /api/status HTTP/1.1\nHost: api.example.com\n\nHTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 57\n\n{\"status\":\"ok\",\"count\":1,\"ticket\":\"c3RhdHVzX3BhZ2Vfenox\"}\n\n### stream 4  10.0.0.21:52004 -> 192.0.2.30:8080\nGET /api/export HTTP/1.1\nHost: api.example.com\n\nHTTP/1.1 200 OK\nContent-Type: application/json\nTransfer-Encoding: chunked\n\na\n{\"status\":\nc\n\"ok\",\"count\"\nb\n:3,\"ticket\"\nd\n:\"cXVvdGFfYnJ\na\npZGdlX204M\nb\nw==\",\"expir\nd\nes\":\"2025-03-\n4\n20\"}\n0\n\nX-Trailer: done\n"
+        "name": "case-note.txt",
+        "content": "사건 메모\n수집 지점: 관리자 PC의 NIC\n- export.pcap: pcap, 약 23패킷, 3.8 KB\n어울리는 도구: Wireshark(Export Objects), gunzip"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "export.pcap",
+        "size": 3856,
+        "sha256": "47c30d8ac334a074e8f05ae3955abd4f4613ee5e36b5a86c2bed9dcab80dc9d4"
       }
     ]
   },
@@ -99,15 +130,22 @@
     "title": "뒤섞인 TCP 세그먼트 재조립",
     "category": "NETWORK",
     "difficulty": "ADVANCED",
-    "tier": 15,
-    "summary": "두 연결이 섞인 캡처에서 한 연결만 골라 시퀀스 번호로 재조립합니다.",
-    "briefing": "frames.txt는 10.0.0.5와 10.0.0.9:9000 사이의 TCP 데이터 세그먼트 기록입니다. 서로 다른 두 연결(클라이언트 포트 51022, 51044)이 섞여 있고, 세그먼트 순서가 뒤바뀌거나 같은 seq가 재전송된 경우도 있습니다. 클라이언트 포트 51044에서 서버로 간 세그먼트만 seq 순서대로 이어 붙이고(재전송은 한 번만) 16진수 데이터를 ASCII로 복원하세요. 복원된 텍스트의 TOKEN= 뒤 값을 COMS{...} 안에 넣어 제출하세요.",
-    "hint": "서버가 보낸 ACK 응답은 제외하고, 포트 51044의 클라이언트 방향 세그먼트만 seq로 정렬하세요. 같은 seq는 한 번만 사용합니다.",
-    "flagFormat": "COMS{TOKEN_값}",
+    "tier": 14,
+    "summary": "여러 TCP 연결에 Range 요청으로 나뉘어 순서 없이 도착한 파일 조각을 이어 붙여 ZIP을 복원합니다.",
+    "briefing": "다운로드 도구가 release.zip을 여러 구간으로 나누어(HTTP Range) 동시에 내려받은 기록을 range-download.pcap으로 담았습니다. 구간마다 별도의 TCP 연결을 쓰고, 응답은 요청한 순서와 상관없이 도착했으며 일부 구간은 재시도로 두 번 받았습니다. 각 응답의 Content-Range 헤더로 위치를 알 수 있습니다. 조각을 위치 순서대로 이어 붙여 ZIP을 복원하고, 안의 flag.txt에 적힌 COMS{...} 값을 제출하세요.",
+    "hint": "Wireshark 필터 http.response.code == 206 으로 구간 응답을 모으고, File > Export Objects > HTTP 로 본문을 저장하세요. Content-Range: bytes 시작-끝/전체 의 시작 값 순서로 cat 하면 됩니다. 복원한 파일은 file과 unzip -l 로 확인하세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "frames.txt",
-        "content": "#01 10.0.0.9:9000 > 10.0.0.5:51044 [P.] seq=9100 len=13 hex=41434b2072656c6179206f6b0a\n#02 10.0.0.9:9000 > 10.0.0.5:51022 [P.] seq=9200 len=13 hex=41434b2072656c6179206f6b0a\n#03 10.0.0.5:51044 > 10.0.0.9:9000 [P.] seq=5026 len=8 hex=656c61795f71390a\n#04 10.0.0.5:51022 > 10.0.0.9:9000 [P.] seq=7005 len=7 hex=2072656c61790a\n#05 10.0.0.5:51022 > 10.0.0.9:9000 [P.] seq=7020 len=6 hex=645f70726f62\n#06 10.0.0.5:51044 > 10.0.0.9:9000 [P.] seq=5020 len=6 hex=616c65645f72\n#07 10.0.0.5:51022 > 10.0.0.9:9000 [P.] seq=7026 len=8 hex=655f61370a454e44\n#08 10.0.0.5:51022 > 10.0.0.9:9000 [P.] seq=7000 len=5 hex=48454c4c4f\n#09 10.0.0.5:51044 > 10.0.0.9:9000 [P.] seq=5012 len=8 hex=544f4b454e3d7365\n#10 10.0.0.5:51044 > 10.0.0.9:9000 [P.] seq=5007 len=5 hex=656c61790a\n#11 10.0.0.5:51044 > 10.0.0.9:9000 [P.] seq=5000 len=7 hex=48454c4c4f2072\n#12 10.0.0.5:51022 > 10.0.0.9:9000 [P.] seq=7005 len=7 hex=2072656c61790a\n#13 10.0.0.5:51044 > 10.0.0.9:9000 [P.] seq=5012 len=8 hex=544f4b454e3d7365\n#14 10.0.0.5:51022 > 10.0.0.9:9000 [P.] seq=7034 len=1 hex=0a\n#15 10.0.0.5:51044 > 10.0.0.9:9000 [P.] seq=5034 len=4 hex=454e440a\n#16 10.0.0.5:51022 > 10.0.0.9:9000 [P.] seq=7012 len=8 hex=544f4b454e3d6f6c\n"
+        "name": "case-note.txt",
+        "content": "사건 메모\n수집 지점: 다운로드하는 PC의 NIC\n- range-download.pcap: pcap, 약 102패킷, 16.6 KB\n어울리는 도구: Wireshark, unzip, file"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "range-download.pcap",
+        "size": 16988,
+        "sha256": "d72c4b5c0fd6e8b195565c5768ccf2b47edc4cfe5c9c50094ff51f715a16f815"
       }
     ]
   },
@@ -118,14 +156,21 @@
     "category": "NETWORK",
     "difficulty": "ADVANCED",
     "tier": 16,
-    "summary": "DNS 질의 이름의 순번과 Base32 조각을 모아 유출된 문자열을 복원합니다.",
-    "briefing": "dns.log는 사내 리졸버(10.0.0.2)가 받은 DNS 질의 기록입니다. 한 호스트가 t.cdn-sim.test 아래로 '순번.데이터조각.t.cdn-sim.test' 형태의 질의를 보내 데이터를 빼내고 있습니다. 조각은 소문자 Base32이고 같은 순번이 재전송되거나 시간 순서가 뒤섞여 있습니다. 순번 순서대로 조각을 이어 붙이고(패딩 = 은 필요하면 직접 보충) Base32를 디코딩하면 'drop:값' 형태가 됩니다. 값 부분을 COMS{...} 안에 넣어 제출하세요.",
-    "hint": "순번 라벨로 정렬하고 중복은 한 번만 사용하세요. Base32는 대문자 A-Z와 2-7을 쓰므로 디코딩 전에 대문자로 바꾸세요.",
-    "flagFormat": "COMS{drop_뒤의_값}",
+    "summary": "DNS 질의 이름에 Base32로 실려 나간 압축 파일을 순서와 중복을 정리해 복원합니다.",
+    "briefing": "침해가 의심되는 PC의 DNS 트래픽을 dns-exfil.pcap으로 담았습니다. 평범한 질의 사이에 upd.example.org로 가는 수백 개의 질의가 있고, 이름은 <순번(16진수)>.<Base32 조각>.upd.example.org 형태입니다. 순서는 뒤섞였고 재시도로 같은 순번이 여러 번 나오며 일부 질의에는 응답이 없습니다. 순번 순서대로 조각을 이어 붙여 Base32를 디코딩하면 gzip 파일이 됩니다. 압축을 풀고 report 안의 exfil-marker 줄에 있는 COMS{...} 값을 제출하세요. 방어: 외부 DNS로의 비정상적으로 긴 이름과 고빈도 질의를 탐지하고 사내 리졸버로만 허용하세요.",
+    "hint": "tshark -r dns-exfil.pcap -Y \"dns.qry.name contains upd.example.org && dns.flags.response==0\" -T fields -e dns.qry.name 로 이름을 뽑으세요. 순번으로 정렬하고 중복을 지운 뒤 두 번째 레이블들을 이어 붙이면 됩니다. Base32는 대문자 변환과 = 패딩이 필요합니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "dns.log",
-        "content": "2025-03-20T10:00:10Z 10.0.0.18 -> 10.0.0.2 A? mail.example.org\n2025-03-20T10:00:15Z 10.0.0.18 -> 10.0.0.2 A? mail.example.org\n2025-03-20T10:00:34Z 10.0.0.27 -> 10.0.0.2 A? 47aa2dba.cdn.example.com\n2025-03-20T10:00:41Z 10.0.0.15 -> 10.0.0.2 A? mail.example.org\n2025-03-20T10:00:53Z 10.0.0.18 -> 10.0.0.2 A? time.example.org\n2025-03-20T10:01:03Z 10.0.0.27 -> 10.0.0.2 A? mail.example.org\n2025-03-20T10:01:11Z 10.0.0.15 -> 10.0.0.2 A? docs.example.com\n2025-03-20T10:01:19Z 10.0.0.27 -> 10.0.0.2 A? time.example.org\n2025-03-20T10:01:35Z 10.0.0.15 -> 10.0.0.2 A? api.example.com\n2025-03-20T10:01:51Z 10.0.0.27 -> 10.0.0.2 A? time.example.org\n2025-03-20T10:01:54Z 10.0.0.18 -> 10.0.0.2 A? mail.example.org\n2025-03-20T10:02:14Z 10.0.0.18 -> 10.0.0.2 A? www.example.com\n2025-03-20T10:02:17Z 10.0.0.15 -> 10.0.0.2 A? www.example.com\n2025-03-20T10:02:27Z 10.0.0.27 -> 10.0.0.2 A? www.example.com\n2025-03-20T10:02:44Z 10.0.0.27 -> 10.0.0.2 A? mail.example.org\n2025-03-20T10:02:55Z 10.0.0.27 -> 10.0.0.2 A? 1781d74c.cdn.example.com\n2025-03-20T10:03:08Z 10.0.0.18 -> 10.0.0.2 A? www.example.com\n2025-03-20T10:03:25Z 10.0.0.15 -> 10.0.0.2 A? www.example.com\n2025-03-20T10:03:41Z 10.0.0.15 -> 10.0.0.2 A? dd32cfe4.cdn.example.com\n2025-03-20T10:03:46Z 10.0.0.15 -> 10.0.0.2 A? mail.example.org\n2025-03-20T10:03:50Z 10.0.0.15 -> 10.0.0.2 A? www.example.com\n2025-03-20T10:03:53Z 10.0.0.15 -> 10.0.0.2 A? time.example.org\n2025-03-20T10:04:08Z 10.0.0.18 -> 10.0.0.2 A? time.example.org\n2025-03-20T10:04:13Z 10.0.0.18 -> 10.0.0.2 A? api.example.com\n2025-03-20T10:04:32Z 10.0.0.18 -> 10.0.0.2 A? mail.example.org\n2025-03-20T10:04:34Z 10.0.0.27 -> 10.0.0.2 A? www.example.com\n2025-03-20T10:04:36Z 10.0.0.27 -> 10.0.0.2 A? www.example.com\n2025-03-20T10:04:41Z 10.0.0.27 -> 10.0.0.2 A? www.example.com\n2025-03-20T10:04:55Z 10.0.0.18 -> 10.0.0.2 A? mail.example.org\n2025-03-20T10:05:01Z 198.51.100.50 -> 10.0.0.2 A? 00.mrzg64b2.t.cdn-sim.test\n2025-03-20T10:05:10Z 10.0.0.18 -> 10.0.0.2 A? api.example.com\n2025-03-20T10:05:14Z 198.51.100.50 -> 10.0.0.2 TXT? 01.mnxxa4df.t.cdn-sim.test\n2025-03-20T10:05:18Z 10.0.0.18 -> 10.0.0.2 A? docs.example.com\n2025-03-20T10:05:26Z 198.51.100.50 -> 10.0.0.2 TXT? 03.mzpwwmrz.t.cdn-sim.test\n2025-03-20T10:05:31Z 198.51.100.50 -> 10.0.0.2 A? update.example.com\n2025-03-20T10:05:35Z 10.0.0.27 -> 10.0.0.2 A? api.example.com\n2025-03-20T10:05:38Z 198.51.100.50 -> 10.0.0.2 A? 02.ojpwyzlb.t.cdn-sim.test\n2025-03-20T10:05:47Z 198.51.100.50 -> 10.0.0.2 A? 04.oe.t.cdn-sim.test\n2025-03-20T10:05:49Z 10.0.0.27 -> 10.0.0.2 A? www.example.com\n2025-03-20T10:05:56Z 198.51.100.50 -> 10.0.0.2 TXT? 02.ojpwyzlb.t.cdn-sim.test\n2025-03-20T10:05:59Z 10.0.0.27 -> 10.0.0.2 A? mail.example.org\n2025-03-20T10:06:11Z 198.51.100.50 -> 10.0.0.2 TXT? 04.oe.t.cdn-sim.test\n2025-03-20T10:06:12Z 10.0.0.27 -> 10.0.0.2 A? time.example.org\n2025-03-20T10:06:31Z 10.0.0.27 -> 10.0.0.2 A? docs.example.com\n2025-03-20T10:06:37Z 10.0.0.18 -> 10.0.0.2 A? docs.example.com\n2025-03-20T10:06:49Z 10.0.0.15 -> 10.0.0.2 A? docs.example.com\n2025-03-20T10:07:00Z 10.0.0.15 -> 10.0.0.2 A? docs.example.com\n2025-03-20T10:07:02Z 10.0.0.15 -> 10.0.0.2 A? d7ed4e6b.cdn.example.com\n2025-03-20T10:07:16Z 10.0.0.27 -> 10.0.0.2 A? www.example.com\n2025-03-20T10:07:21Z 10.0.0.15 -> 10.0.0.2 A? docs.example.com\n2025-03-20T10:07:31Z 10.0.0.27 -> 10.0.0.2 A? docs.example.com\n2025-03-20T10:07:38Z 10.0.0.27 -> 10.0.0.2 A? www.example.com\n2025-03-20T10:07:57Z 10.0.0.27 -> 10.0.0.2 A? mail.example.org\n2025-03-20T10:08:14Z 10.0.0.15 -> 10.0.0.2 A? 528d6d88.cdn.example.com\n"
+        "name": "case-note.txt",
+        "content": "사건 메모\n수집 지점: 침해 의심 PC의 NIC\n- dns-exfil.pcap: pcap, 약 970패킷, 123.4 KB\n어울리는 도구: tshark, Python"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "dns-exfil.pcap",
+        "size": 126408,
+        "sha256": "fbf629a859df40360af71b88f006683a3aa65673d75e577c9cbdcf6beba5432f"
       }
     ]
   },
@@ -135,15 +180,22 @@
     "title": "핑 속에 숨은 메시지",
     "category": "NETWORK",
     "difficulty": "ADVANCED",
-    "tier": 15,
-    "summary": "ICMP echo 요청의 데이터 필드를 seq 순서대로 이어 숨은 메시지를 읽습니다.",
-    "briefing": "icmp.txt는 192.0.2.10이 받은 ICMP 패킷 기록입니다. 203.0.113.44가 id 4999로 보낸 echo request의 data(16진수)에 메시지 조각이 들어 있습니다. 다른 출발지의 패킷과 echo reply는 제외하고, seq 순서대로(같은 seq는 한 번만) 조각을 이어 ASCII로 변환하세요. 'exfil:값' 형태이며 값 부분을 COMS{...} 안에 넣어 제출하세요.",
-    "hint": "출발지 IP와 id가 모두 맞는 echo request만 쓰세요. 기록 순서는 seq 순서와 다릅니다.",
-    "flagFormat": "COMS{exfil_뒤의_값}",
+    "tier": 14,
+    "summary": "ICMP Echo 요청의 데이터 필드에 실린 조각을 sequence 순서로 이어 XOR을 풀고 압축을 해제합니다.",
+    "briefing": "사내 PC가 외부 서버(198.51.100.77)로 보낸 ping 중에 정상 핑이 아닌 것이 섞여 있습니다. icmp-tunnel.pcap에서 identifier가 0x31c7인 Echo 요청의 데이터 필드(16바이트)에 파일 조각이 실려 있습니다. 조각 순서는 ICMP sequence number이고, 캡처에는 순서가 뒤섞여 있으며 일부는 재전송으로 중복됩니다. 데이터는 identifier의 아래쪽 1바이트와 XOR 되어 있습니다. 조각을 이어 붙이고 XOR을 풀면 gzip 파일입니다. 압축을 풀어 note 줄의 COMS{...} 값을 제출하세요. 방어: 외부로 나가는 ICMP는 크기와 빈도를 제한하고 데이터가 있는 Echo를 탐지하세요.",
+    "hint": "tshark -r icmp-tunnel.pcap -Y \"icmp.type==8 && icmp.ident==0x31c7\" -T fields -e icmp.seq -e data.data 로 뽑아 sequence로 정렬하세요. 0xc7과 각 바이트를 XOR 한 뒤 이어 붙이면 gzip 매직(1f 8b)이 보입니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "icmp.txt",
-        "content": "15:30:00.624 IP 10.0.0.20 > 192.0.2.10: ICMP echo request, id 785, seq 12, length 16, data 08090a0b0c0d0e0f\n15:30:00.626 IP 192.0.2.10 > 10.0.0.20: ICMP echo reply, id 785, seq 12, length 16, data 08090a0b0c0d0e0f\n15:30:01.237 IP 10.0.0.40 > 192.0.2.10: ICMP echo request, id 225, seq 8, length 16, data 08090a0b0c0d0e0f\n15:30:01.239 IP 192.0.2.10 > 10.0.0.40: ICMP echo reply, id 225, seq 8, length 16, data 08090a0b0c0d0e0f\n15:30:01.487 IP 10.0.0.20 > 192.0.2.10: ICMP echo request, id 289, seq 1, length 16, data 08090a0b0c0d0e0f\n15:30:01.489 IP 192.0.2.10 > 10.0.0.20: ICMP echo reply, id 289, seq 1, length 16, data 08090a0b0c0d0e0f\n15:30:01.728 IP 10.0.0.23 > 192.0.2.10: ICMP echo request, id 242, seq 13, length 16, data 08090a0b0c0d0e0f\n15:30:01.730 IP 192.0.2.10 > 10.0.0.23: ICMP echo reply, id 242, seq 13, length 16, data 08090a0b0c0d0e0f\n15:30:02.146 IP 10.0.0.32 > 192.0.2.10: ICMP echo request, id 243, seq 9, length 16, data 08090a0b0c0d0e0f\n15:30:02.908 IP 10.0.0.14 > 192.0.2.10: ICMP echo request, id 329, seq 7, length 16, data 08090a0b0c0d0e0f\n15:30:02.910 IP 192.0.2.10 > 10.0.0.14: ICMP echo reply, id 329, seq 7, length 16, data 08090a0b0c0d0e0f\n15:30:03.144 IP 203.0.113.44 > 192.0.2.10: ICMP echo request, id 4999, seq 3, length 12, data 5f6c616e\n15:30:03.146 IP 192.0.2.10 > 203.0.113.44: ICMP echo reply, id 4999, seq 3, length 12, data 5f6c616e\n15:30:03.772 IP 10.0.0.31 > 192.0.2.10: ICMP echo request, id 575, seq 6, length 16, data 08090a0b0c0d0e0f\n15:30:03.774 IP 192.0.2.10 > 10.0.0.31: ICMP echo reply, id 575, seq 6, length 16, data 08090a0b0c0d0e0f\n15:30:04.164 IP 203.0.113.45 > 192.0.2.10: ICMP echo request, id 4999, seq 1, length 12, data 70696e67\n15:30:04.166 IP 192.0.2.10 > 203.0.113.45: ICMP echo reply, id 4999, seq 1, length 12, data 70696e67\n15:30:04.485 IP 10.0.0.30 > 192.0.2.10: ICMP echo request, id 114, seq 2, length 16, data 08090a0b0c0d0e0f\n15:30:04.959 IP 203.0.113.44 > 192.0.2.10: ICMP echo request, id 4999, seq 0, length 12, data 65786669\n15:30:05.534 IP 203.0.113.44 > 192.0.2.10: ICMP echo request, id 4999, seq 1, length 12, data 6c3a6861\n15:30:06.218 IP 10.0.0.26 > 192.0.2.10: ICMP echo request, id 886, seq 3, length 16, data 08090a0b0c0d0e0f\n15:30:06.220 IP 192.0.2.10 > 10.0.0.26: ICMP echo reply, id 886, seq 3, length 16, data 08090a0b0c0d0e0f\n15:30:06.956 IP 10.0.0.24 > 192.0.2.10: ICMP echo request, id 520, seq 11, length 16, data 08090a0b0c0d0e0f\n15:30:07.218 IP 10.0.0.37 > 192.0.2.10: ICMP echo request, id 449, seq 5, length 16, data 08090a0b0c0d0e0f\n15:30:07.220 IP 192.0.2.10 > 10.0.0.37: ICMP echo reply, id 449, seq 5, length 16, data 08090a0b0c0d0e0f\n15:30:08.021 IP 10.0.0.29 > 192.0.2.10: ICMP echo request, id 277, seq 10, length 16, data 08090a0b0c0d0e0f\n15:30:08.023 IP 192.0.2.10 > 10.0.0.29: ICMP echo reply, id 277, seq 10, length 16, data 08090a0b0c0d0e0f\n15:30:08.894 IP 203.0.113.45 > 192.0.2.10: ICMP echo request, id 4999, seq 0, length 12, data 6e6f6f70\n15:30:09.337 IP 203.0.113.44 > 192.0.2.10: ICMP echo request, id 4999, seq 5, length 11, data 5f3732\n15:30:09.339 IP 192.0.2.10 > 203.0.113.44: ICMP echo reply, id 4999, seq 5, length 11, data 5f3732\n15:30:09.482 IP 203.0.113.44 > 192.0.2.10: ICMP echo request, id 4999, seq 2, length 12, data 72626f72\n15:30:10.026 IP 10.0.0.22 > 192.0.2.10: ICMP echo request, id 294, seq 0, length 16, data 08090a0b0c0d0e0f\n15:30:10.547 IP 10.0.0.32 > 192.0.2.10: ICMP echo request, id 108, seq 4, length 16, data 08090a0b0c0d0e0f\n15:30:10.682 IP 203.0.113.44 > 192.0.2.10: ICMP echo request, id 4999, seq 3, length 12, data 5f6c616e\n15:30:10.684 IP 192.0.2.10 > 203.0.113.44: ICMP echo reply, id 4999, seq 3, length 12, data 5f6c616e\n15:30:11.028 IP 203.0.113.44 > 192.0.2.10: ICMP echo request, id 4999, seq 4, length 12, data 7465726e\n15:30:11.840 IP 203.0.113.45 > 192.0.2.10: ICMP echo request, id 4999, seq 2, length 12, data 64617461\n"
+        "name": "case-note.txt",
+        "content": "사건 메모\n수집 지점: 사내 PC의 외부 방향 NIC\n- icmp-tunnel.pcap: pcap, 약 232패킷, 20.8 KB\n어울리는 도구: tshark, Python"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "icmp-tunnel.pcap",
+        "size": 21256,
+        "sha256": "c2104d6be65c12019a70d196cd89b167fe30d1bdd2ec498eae6ca85d64f64135"
       }
     ]
   }
