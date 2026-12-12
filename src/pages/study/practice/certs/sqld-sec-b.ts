@@ -187,7 +187,7 @@ export const sqldSectionsB: CertificationSection[] = [
       },
       {
         problem: `EMP 에서 comm 이 NULL, 50, NULL, 100, NULL, NULL 일 때 WHERE comm <> 50 의 결과를 쓰고, comm 이 NULL 인 행까지 포함하려면 조건을 어떻게 고치는지, 그 결과가 몇 행인지 쓰십시오.`,
-        solution: `[표준 SQL] comm <> 50 은 NULL 인 행에서 UNKNOWN 이므로 comm 이 100 인 CHOI 한 행만 남습니다. LEE 는 50 이라 FALSE 입니다.\n고치려면 WHERE comm <> 50 OR comm IS NULL 로 씁니다. NULL 인 KIM, PARK, HAN, JUNG 과 CHOI 가 나와 5 행입니다.\nNVL 을 쓰는 경우 WHERE NVL(comm, 0) <> 50 도 같은 결과입니다. 단 NULL 을 0 으로 바꿔 비교하므로 0 인 행을 구분해야 하는 문제에서는 의미가 달라질 수 있습니다.\n(SQLite로 실행해 확인)`,
+        solution: `[표준 SQL] comm <> 50 은 NULL 인 행에서 UNKNOWN 이므로 comm 이 100 인 CHOI 한 행만 남습니다. LEE 는 50 이라 FALSE 입니다.\n고치려면 WHERE comm <> 50 OR comm IS NULL 로 씁니다. NULL 인 KIM, PARK, HAN, JUNG 과 CHOI 가 나와 5 행입니다.\nOracle 에서 NVL 을 쓰는 경우 WHERE NVL(comm, 0) <> 50 도 같은 결과입니다. 단 NULL 을 0 으로 바꿔 비교하므로 0 인 행을 구분해야 하는 문제에서는 의미가 달라질 수 있습니다.\n(SQLite로 실행해 확인)`,
       },
     ],
     workedExample: `부서가 정해지지 않았거나 급여가 250 미만이며 보너스를 받지 못하는 사원을 찾는다고 해 봅시다.\n쿼리: SELECT ename FROM emp WHERE (deptno IS NULL OR sal < 250) AND comm IS NULL\n1단계 괄호 안: deptno 가 NULL 인 JUNG 과 sal 이 250 미만인 LEE(200), HAN(150)이 TRUE 입니다.\n2단계 AND comm IS NULL: LEE 는 comm 이 50 이라 FALSE 이므로 탈락합니다. JUNG 과 HAN 은 comm 이 NULL 이라 TRUE 입니다.\n3단계 결과: HAN, JUNG 두 행입니다.\n괄호가 없었다면 AND 가 먼저 계산되어 deptno IS NULL OR (sal < 250 AND comm IS NULL) 이 되고, 결과는 JUNG 과 HAN 으로 같지만 부서가 NULL 이면서 comm 이 NULL 이 아닌 사원이 있는 데이터에서는 달라집니다. 같은 데이터라고 같은 식은 아니라는 점을 기억해 두면 좋습니다. (SQLite로 실행해 확인)`,
