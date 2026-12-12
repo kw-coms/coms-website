@@ -2,40 +2,50 @@
   {
     "id": "logs-first-unsigned-release",
     "number": 97,
-    "title": "서명 없는 배포 기록",
+    "title": "서명 없이 적용된 배포",
     "category": "LOGS",
     "difficulty": "BEGINNER",
-    "tier": 3,
-    "summary": "승인 목록과 배포 이벤트의 release_id를 연결합니다.",
-    "briefing": "시각은 KST입니다. 배포 행 중 release_id가 승인 목록에 한 번도 없는 행이 하나 있습니다. 해당 release_id를 소문자로 COMS{release_id}에 넣으세요.",
-    "hint": "배포 목록의 세 번째 열과 승인 목록의 첫 번째 열을 비교하세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "tier": 4,
+    "summary": "systemd 저널 형식 배포 로그에서 서명이 없는데 실제로 적용된 릴리스의 티켓을 모읍니다.",
+    "briefing": "deploy-journal.log는 배포 에이전트가 남긴 journalctl(short-iso) 형식 로그입니다(압축). 릴리스마다 verify 줄에 signature=verified, expired, missing 중 하나가 적히고, 이어서 applied 또는 skipped (dry-run) 줄이 남습니다. 서명이 missing인데 실제로 applied까지 이어진 릴리스가 다섯 건 있고, 그 verify 줄의 ticket 값이 조각입니다. 시간순으로 이어 붙여 Base32로 디코딩하면 플래그입니다. dry-run으로 건너뛴 릴리스나 expired 릴리스의 ticket은 미끼입니다. 방어: 서명 없는 아티팩트는 배포 파이프라인에서 막으세요.",
+    "hint": "verify 줄만 보지 말고 같은 release= 값이 이어서 applied 되었는지 확인하세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "deploy.csv",
-        "content": "time_kst,service,release_id\n09:02,portal,rel_cedar\n09:11,api,rel_lime\n09:18,portal,rel_ember\n09:25,api,rel_ocean"
-      },
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 배포 서버(ci01)와 웹 서버들의 저널 로그\n기간: 2026-11-20 ~ 12-08 (UTC)\n형식: journalctl short-iso 텍스트\n첨부 파일:\n- deploy-journal.log.gz: 5,980줄, gzip 압축(풀면 0.6 MB)\n"
+      }
+    ],
+    "attachments": [
       {
-        "name": "approved.csv",
-        "content": "release_id,reviewed_at\nrel_cedar,08:54\nrel_lime,09:01\nrel_ocean,09:15"
+        "name": "deploy-journal.log.gz",
+        "size": 67730,
+        "sha256": "03d2aa3368c6f33da3b2f740ff2563aed06931a72135cf7d815019d86847d75c"
       }
     ]
   },
   {
     "id": "logs-session-order",
     "number": 98,
-    "title": "세션 이벤트의 순서",
+    "title": "느리게 새어 나간 내려받기",
     "category": "LOGS",
     "difficulty": "BEGINNER",
-    "tier": 3,
-    "summary": "세션별 마지막 이벤트를 확인합니다.",
-    "briefing": "시간은 UTC입니다. end 기록이 없는 session_id는 하나뿐입니다. session_id를 소문자로 COMS{session_id}에 넣으세요.",
-    "hint": "각 세션의 begin과 end 여부를 표로 정리하세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "tier": 5,
+    "summary": "Apache 접근 로그 4만 줄에서 아주 느리게 반복되는 내려받기 클라이언트를 찾습니다.",
+    "briefing": "access.log는 3일 치 웹 접근 로그입니다(압축, 약 4만 3천 줄). 한 클라이언트가 /api/v1/export 를 offset(off)을 올려 가며 4096바이트씩, 한 시간 남짓 간격으로 아주 천천히 내려받았습니다. 다른 클라이언트의 짧은 요청과 큰 한 번짜리 다운로드는 미끼입니다. 그 클라이언트의 요청을 off 순서로 정렬해 c 값을 이어 붙이면 16진수 문자열이 되고 디코딩하면 플래그입니다. 방어: 대용량 내보내기에는 호출 빈도·누적량 한도와 알림을 두세요.",
+    "hint": "느리게 새는 데이터는 요청 수가 아니라 같은 경로·같은 크기의 반복으로 보입니다. IP별 /api/v1/export 요청 수를 세어 보세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "sessions.csv",
-        "content": "time_utc,session_id,event\n12:00,sess_amber,begin\n12:01,sess_blue,begin\n12:02,sess_amber,end\n12:03,sess_green,begin\n12:05,sess_green,end"
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 웹 서버 접근 로그\n기간: 2026-12-03 ~ 12-06 (UTC)\n형식: Apache/nginx combined 형식\n첨부 파일:\n- access.log.gz: 42,789줄, gzip 압축(풀면 7.6 MB)\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "access.log.gz",
+        "size": 408948,
+        "sha256": "67deed629bc0d556c735f3c2dfb0c367410582392492946467995e57df09f8e4"
       }
     ]
   },
@@ -45,19 +55,27 @@
     "title": "소유자 불일치",
     "category": "LOGS",
     "difficulty": "BEGINNER",
-    "tier": 2,
-    "summary": "가상 서비스의 문서 소유자와 열람 기록을 비교합니다.",
-    "briefing": "policy.csv에 적힌 owner_id와 access.csv의 actor_id가 서로 다른 행이 하나 있습니다. 그 행의 event_id를 COMS{event_id}로 제출하세요. 허용 여부 자체는 이 문제에서 판단하지 않습니다.",
-    "hint": "문서 id를 기준으로 두 표를 연결하세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "tier": 4,
+    "summary": "auditd 기록과 파일 소유자 목록을 맞춰 소유자가 아닌 사람이 읽은 문서를 찾습니다.",
+    "briefing": "docs-listing.txt는 /srv/docs의 ls -ln 출력(소유자 uid 포함)이고, audit.log는 같은 디렉터리 파일을 열 때마다 남은 auditd 기록입니다(압축). 한 열람은 SYSCALL 줄과 PATH 줄이 같은 audit(시각:번호)로 묶입니다. 소유자 uid와 열람한 uid(auid)가 다른 열람이 여섯 건 있습니다. 그 파일 이름 memo-…txt 의 가운데 문자열을 시간순으로 이어 16진수로 디코딩하면 플래그입니다. 방어: 개인 문서에는 접근 제어와 열람 알림을 두세요.",
+    "hint": "두 파일을 읽기 위해 PATH 줄의 파일 이름으로 소유자를 찾고, 같은 번호의 SYSCALL 줄의 uid와 비교하세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "policy.csv",
-        "content": "doc_id,owner_id\ndoc_a,user_1\ndoc_b,user_2\ndoc_c,user_3"
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 파일 서버의 auditd 기록과 /srv/docs 목록\n기간: 2026-12-06 하루 (epoch 시각)\n형식: auditd 텍스트, ls -ln 출력\n첨부 파일:\n- audit.log.gz: 8,400줄, gzip 압축(풀면 1.7 MB)\n- docs-listing.txt: 401줄\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "audit.log.gz",
+        "size": 136849,
+        "sha256": "b397f557b78b5e009a0d33a4c5f397cc6b76f85bccbe8423da86a79f4e5573a7"
       },
       {
-        "name": "access.csv",
-        "content": "event_id,doc_id,actor_id\nev_811,doc_a,user_1\nev_812,doc_b,user_2\nev_813,doc_c,user_4"
+        "name": "docs-listing.txt",
+        "size": 24777,
+        "sha256": "a1c256d5d61b7a6788411ac15b60373c2b0d77965585c11aa377d9868646b96d"
       }
     ]
   },
@@ -67,15 +85,22 @@
     "title": "오래된 상태 보고",
     "category": "LOGS",
     "difficulty": "BEGINNER",
-    "tier": 2,
-    "summary": "모니터링 시각과 상태 보고 시각을 비교합니다.",
-    "briefing": "모든 시각은 UTC입니다. 10:20 점검에서 last_seen이 10분보다 오래된 서비스는 하나입니다. 10:10 정확히는 오래되지 않았다고 계산하세요. 해당 service_id를 COMS{service_id}로 제출하세요.",
-    "hint": "10:20에서 각 last_seen 시각을 빼세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "tier": 3,
+    "summary": "모니터링 하트비트 5천 줄에서 10분 넘게 소식이 없는 서버의 마지막 기록을 모읍니다.",
+    "briefing": "heartbeat.jsonl은 서버 16대가 1분마다 보내는 상태 보고(epoch 초 ts)입니다. 파일의 가장 마지막 시각을 점검 시각으로 삼으세요. 마지막 보고가 점검 시각보다 600초를 넘게 오래된(정확히 600초는 제외) 서버가 넷 있고, 그 서버들의 마지막 줄(status가 shutdown)의 note 값이 조각입니다. 마지막 보고 시각이 이른 순서대로 이어 16진수로 디코딩하면 플래그입니다. 방어: 마지막 보고 시각을 지표로 만들어 임계값 알림을 두세요.",
+    "hint": "서버별 마지막 ts를 구한 뒤 가장 큰 ts와 비교하세요. 아슬아슬하게 600초를 넘지 않은 서버는 제외입니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "health.csv",
-        "content": "service_id,last_seen_utc\nsvc_dawn,10:11\nsvc_fjord,10:09\nsvc_grove,10:10\nsvc_hill,10:19"
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 서버 16대의 상태 보고\n기간: 2026-12-07 06:00 ~ 12:00 (epoch 초)\n형식: JSON Lines\n첨부 파일:\n- heartbeat.jsonl: 5,474줄\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "heartbeat.jsonl",
+        "size": 328040,
+        "sha256": "26b5ee04a4757c9584387e56e8bd954f83ab92bb19dfef2d1b126c39f512acb0"
       }
     ]
   },
@@ -85,37 +110,52 @@
     "title": "쌍이 없는 감사 기록",
     "category": "LOGS",
     "difficulty": "BEGINNER",
-    "tier": 3,
-    "summary": "시작과 종료가 쌍으로 기록됐는지 확인합니다.",
-    "briefing": "모든 audit_id는 시작 행 하나와 종료 행 하나가 있어야 합니다. 종료 행이 없는 audit_id를 COMS{audit_id}로 제출하세요.",
-    "hint": "audit_id별 stage 값을 모으세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "tier": 4,
+    "summary": "Kubernetes 감사 로그 8천 줄에서 끝나지 않은 요청을 찾습니다.",
+    "briefing": "kube-audit.log는 Kubernetes API 서버 감사 로그(줄마다 JSON, 압축)입니다. 정상 요청은 auditID 하나에 RequestReceived와 ResponseComplete 두 줄이 남습니다. ResponseComplete가 없는 요청이 여섯 건 있습니다. 그 요청의 objectRef.name에서 cfg- 뒤 문자열을 시간순으로 이어 16진수로 디코딩하면 플래그입니다. 방어: 응답 없이 끝나는 요청은 타임아웃과 재시도 정책을 점검하세요.",
+    "hint": "auditID별로 stage를 모아 ResponseComplete가 없는 것을 찾으세요(jq의 group_by).",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "audit.csv",
-        "content": "audit_id,stage\naud_31,start\naud_32,start\naud_31,end\naud_33,start\naud_32,end"
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: Kubernetes API 서버 감사 로그\n기간: 2026-12-07 00:00 ~ 08:00 (UTC)\n형식: JSON Lines\n첨부 파일:\n- kube-audit.log.gz: 8,394줄, gzip 압축(풀면 4.0 MB)\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "kube-audit.log.gz",
+        "size": 246864,
+        "sha256": "2e75b3153955493988ab173427435ed72ba88206ef9c0686521cf1f99a65380b"
       }
     ]
   },
   {
     "id": "logs-utc-kst-review",
     "number": 102,
-    "title": "한국 시간으로 이어 보기",
+    "title": "DNS 질의 로그와 UTC 경보 맞춰 보기",
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
     "tier": 7,
-    "summary": "서버 UTC 기록과 운영 KST 메모를 연결합니다.",
-    "briefing": "operator.csv의 KST 2026-12-08 00:06:30은 server.csv의 UTC 시각과 정확히 일치합니다. 시각과 trace_id가 모두 같은 행의 event_id를 COMS{event_id}로 제출하세요.",
-    "hint": "KST에서 9시간을 빼면 전날 UTC 시각이 됩니다.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "서버 지역 시각으로 남은 BIND 질의 로그와 UTC로 적힌 IDS 요약을 맞춰 터널링 라벨을 모읍니다.",
+    "briefing": "named-queries.log는 한국 서버(KST)의 BIND 질의 로그라 시각이 한국 현지 시각입니다(압축). ids-summary.txt는 IDS가 UTC로 적은 1분 길이의 경보 창 다섯 개입니다. 각 창 안에서 *.tun.example.test 로 향한 질의의 라벨은 NN.문자열 모양이고, 같은 NN은 재시도로 여러 번 찍힐 수 있습니다. 창 시각을 KST로 옮겨 그 안의 질의 문자열을 NN 순서로 이어 소문자 Base32로 디코딩하면 플래그입니다. 같은 숫자를 UTC로 잘못 읽은 시각의 질의는 미끼입니다. 방어: DNS 터널링은 라벨 길이·질의 빈도로 탐지하세요.",
+    "hint": "KST는 UTC보다 9시간 빠릅니다. 창 시각에 9시간을 더해 로그를 찾으세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "server.csv",
-        "content": "time_utc,trace_id,event_id\n2026-12-07T15:06:30Z,tr_a,ev_921\n2026-12-07T15:06:30Z,tr_b,ev_922\n2026-12-08T00:06:30Z,tr_b,ev_923"
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 한국 서버의 BIND 질의 로그(서버 지역 시각)와 IDS 요약(UTC)\n기간: 2026-12-07 하루\n형식: BIND querylog 텍스트, 요약 텍스트\n첨부 파일:\n- ids-summary.txt: 7줄\n- named-queries.log.gz: 14,025줄, gzip 압축(풀면 2.0 MB)\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "ids-summary.txt",
+        "size": 373,
+        "sha256": "fa19ae6be96b64d83a8e76de0587f65da3ab37b931cfeda5cb14be1e725510fb"
       },
       {
-        "name": "operator.csv",
-        "content": "time_kst,trace_id\n2026-12-08 00:06:30,tr_b"
+        "name": "named-queries.log.gz",
+        "size": 286690,
+        "sha256": "51eca1128b93073d459c55574fdf0b7ce4bfd340c39bfb36dadfe7785c9ba5e1"
       }
     ]
   },
@@ -126,14 +166,21 @@
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
     "tier": 6,
-    "summary": "사용자별 권한 변경을 시각순으로 해석합니다.",
-    "briefing": "12:00 KST 시점에 reader 권한을 마지막으로 부여받고 아직 철회되지 않은 user_id는 하나입니다. 이전 grant가 뒤의 revoke로 무효화되면 제외하세요. COMS{user_id}로 제출하세요.",
-    "hint": "사용자별로 마지막 event를 보세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "조직 감사 로그를 처음부터 다시 재생해 지금 팀에 남아 있는 사람을 가려냅니다.",
+    "briefing": "audit-log.json은 조직의 감사 로그(줄마다 JSON, 약 4천 6백 줄)입니다. coms/deploy 팀에 대한 team.add_member / team.remove_member 이벤트가 사용자마다 여러 번 섞여 있습니다. 로그 끝 시점에 이 팀의 구성원인 사람은 정확히 여덟 명입니다(사용자마다 마지막 이벤트가 add인 사람). 그 마지막 add 이벤트의 reason을 마지막 add 시각 순서로 이어 Base64로 디코딩하면 플래그입니다. 다른 팀 이벤트와 이미 제거된 사람의 add는 미끼입니다. 방어: 권한 변경은 재생 가능한 감사 로그로 남기고 정기적으로 구성원을 검토하세요.",
+    "hint": "사용자별로 coms/deploy 이벤트의 마지막 것만 남기면 현재 구성원이 보입니다(jq group_by | map(last)).",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "grants.csv",
-        "content": "time_kst,user_id,event,permission\n11:40,user_a,grant,reader\n11:42,user_b,grant,reader\n11:50,user_a,revoke,reader\n11:55,user_c,grant,writer\n11:59,user_b,grant,reader"
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 조직(coms)의 감사 로그\n기간: 2026-11-01 ~ 12-08 (UTC)\n형식: JSON Lines(epoch 밀리초 @timestamp)\n첨부 파일:\n- audit-log.json.gz: 4,591줄, gzip 압축(풀면 0.6 MB)\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "audit-log.json.gz",
+        "size": 42862,
+        "sha256": "944cb04620786d1e086e26c1e09dd225c0cd5b4336363e4be569f37f959c57ad"
       }
     ]
   },
@@ -144,36 +191,46 @@
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
     "tier": 8,
-    "summary": "재전송된 로그의 실제 이벤트 수를 계산합니다.",
-    "briefing": "request_id가 같으면 재전송으로 보아 한 건으로 셉니다. status=ok인 유일 요청이 가장 많은 client_id를 COMS{client_id}로 제출하세요. 동률은 없습니다.",
-    "hint": "status=ok만 남기고 client_id마다 서로 다른 request_id를 세세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "재전송이 섞인 이벤트 로그 2만 5천 줄에서 중복을 걷어 내고 가장 많이 성공한 클라이언트를 찾습니다.",
+    "briefing": "client-events.jsonl은 클라이언트가 보낸 이벤트의 서버 수신 기록입니다(압축). 네트워크 재전송 때문에 같은 msg_id가 여러 번 기록됩니다. msg_id가 같은 줄은 한 건으로 세고 status가 ok인 것만 셌을 때 가장 많은 클라이언트를 찾으세요(전체 줄 수가 가장 많은 클라이언트와 다릅니다). 그 클라이언트의 중복 제거된 type=checkpoint 메시지의 payload를 seq 순서대로 이어 16진수로 디코딩하면 플래그입니다. 방어: 서버는 msg_id로 멱등 처리해 재전송을 중복 집계하지 않게 하세요.",
+    "hint": "status가 ok인 줄만 남기고 (client_id, msg_id)를 한 번만 세세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "requests.csv",
-        "content": "client_id,request_id,status\nclient_ash,r1,ok\nclient_ash,r1,ok\nclient_ash,r2,ok\nclient_birch,r3,ok\nclient_birch,r4,ok\nclient_birch,r5,error\nclient_cove,r6,ok\nclient_cove,r7,ok\nclient_cove,r8,ok"
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 클라이언트 이벤트 수신 서버 로그\n기간: 2026-12-07 00:00 ~ 12:00 (UTC)\n형식: JSON Lines\n첨부 파일:\n- client-events.jsonl.gz: 24,847줄, gzip 압축(풀면 3.4 MB)\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "client-events.jsonl.gz",
+        "size": 284556,
+        "sha256": "2e7e97fcb515c900815777349dfab82584a29247dcdb63581f3ad53d05bcd2f7"
       }
     ]
   },
   {
     "id": "logs-interval-boundary",
     "number": 105,
-    "title": "승인 구간의 끝",
+    "title": "겹쳐 실행된 배치 작업",
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
     "tier": 8,
-    "summary": "종료 경계가 포함된 승인 구간을 평가합니다.",
-    "briefing": "KST 기준 승인 시작과 종료를 모두 포함합니다. approval_id가 존재하지만 이벤트 시간이 해당 구간 밖에 있는 유일한 event_id를 COMS{event_id}로 제출하세요.",
-    "hint": "종료 시각과 같은 이벤트는 포함된 것으로 판단하세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "배치 러너 로그 8천 줄에서 같은 작업이 겹쳐 돈 실행을 찾습니다.",
+    "briefing": "batch.log는 cron 배치 러너의 syslog입니다(압축). 작업마다 START job=… run=… 와 END 줄이 있고, 같은 job은 겹쳐 실행되면 안 됩니다. 앞선 실행이 끝나기 전에 같은 job의 다음 실행이 START한 경우가 여덟 건 있습니다(다른 job끼리 겹치는 것은 정상, 락 때문에 SKIP된 것은 시작하지 않은 것입니다). 겹쳐서 시작한 쪽의 run 값(r- 뒤)을 시간순으로 이어 16진수로 디코딩하면 플래그입니다. 방어: 배치 작업에 락을 걸고 이전 실행이 끝나기 전에는 시작하지 마세요.",
+    "hint": "job별로 현재 실행 중인 run을 기억하면서 START와 END를 순서대로 읽으세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "windows.csv",
-        "content": "approval_id,start_kst,end_kst\nap_a,09:00,09:15\nap_b,10:00,10:20"
-      },
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 배치 서버(ci01)의 러너·시스템 로그\n기간: 2026-12-01 ~ 12-08 (서버 시계)\n형식: syslog 텍스트\n첨부 파일:\n- batch.log.gz: 8,244줄, gzip 압축(풀면 0.7 MB)\n"
+      }
+    ],
+    "attachments": [
       {
-        "name": "changes.csv",
-        "content": "event_id,time_kst,approval_id\nevt_51,09:15,ap_a\nevt_52,10:21,ap_b\nevt_53,10:20,ap_b"
+        "name": "batch.log.gz",
+        "size": 111709,
+        "sha256": "4664de5367945693d550d3ad9e68a43c5bbd688501b17925a26ed009495bade2"
       }
     ]
   },
@@ -184,18 +241,21 @@
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
     "tier": 8,
-    "summary": "게이트웨이와 작업자의 추적 결과를 연결합니다.",
-    "briefing": "gateway의 응답이 503이고 worker에서 같은 trace_id의 마지막 상태가 recovered인 유일한 request_id를 COMS{request_id}로 제출하세요. worker 기록은 시간순입니다.",
-    "hint": "같은 trace의 마지막 worker 행을 먼저 고르세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "HAProxy 로그와 작업자 로그를 trace로 이어 마지막 상태가 recovered인 503 요청만 모읍니다.",
+    "briefing": "combined.log는 로드밸런서(haproxy)와 작업자(worker)의 syslog를 합친 파일입니다(압축, 약 3만 6천 줄). HAProxy 줄 끝의 {tr-…}가 trace, worker 줄의 trace=… state=… detail=… 이 단계별 기록입니다. 응답이 503이었는데 같은 trace의 마지막 worker 상태가 recovered인 요청이 일곱 건 있습니다. 그 recovered 줄의 detail을 HAProxy 시각 순서대로 이어 16진수로 디코딩하면 플래그입니다. recovered 뒤에 failed가 이어진 trace는 미끼입니다. 방어: 재시도 성공과 최종 응답 코드를 분리해 기록하세요.",
+    "hint": "trace별로 마지막에 나온 worker 줄만 남기세요(tac | awk 로 처음 본 것만 남기기).",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "gateway.csv",
-        "content": "request_id,trace_id,http_status\nreq_a,tr_1,503\nreq_b,tr_2,503\nreq_c,tr_3,200"
-      },
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 로드밸런서(lb01)와 작업자 서버의 syslog를 합친 파일\n기간: 2026-12-07 00:00 ~ 05:00 (UTC)\n형식: haproxy http 로그와 worker 텍스트 로그\n첨부 파일:\n- combined.log.gz: 36,187줄, gzip 압축(풀면 4.1 MB)\n"
+      }
+    ],
+    "attachments": [
       {
-        "name": "worker.csv",
-        "content": "time_utc,trace_id,state\n10:00,tr_1,recovered\n10:01,tr_1,stopped\n10:02,tr_2,waiting\n10:03,tr_2,recovered\n10:04,tr_3,recovered"
+        "name": "combined.log.gz",
+        "size": 624414,
+        "sha256": "ac5c0db214c67221dd6fd5b25963e2469b485ad126c5d7fd91b3e368a7f3e323"
       }
     ]
   },
@@ -205,15 +265,22 @@
     "title": "반복 측정의 중앙값",
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
-    "tier": 6,
-    "summary": "일시적인 값 하나를 제외해 지연을 비교합니다.",
-    "briefing": "각 service_id마다 오름차순으로 정렬한 세 latency_ms의 중앙값을 비교하세요. 중앙값이 가장 큰 서비스 id를 COMS{service_id}로 제출하세요. 동률은 없습니다.",
-    "hint": "큰 값 한 건만으로 결론 내리지 마세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "tier": 7,
+    "summary": "nginx 응답시간 3만 6천 줄에서 평균이 아닌 중앙값이 가장 큰 경로를 찾습니다.",
+    "briefing": "access.log는 하루 치 nginx 접근 로그이고 줄 끝의 rt= 가 응답시간(초)입니다(압축). /api/v2/report/<토큰> 경로가 열두 개 있습니다. 경로마다 응답시간의 중앙값을 구해 가장 큰 경로를 찾으세요(어떤 경로는 가끔 아주 느려 평균과 최댓값만 커집니다). 그 경로의 토큰은 Base64URL이며 디코딩하면 플래그입니다. 방어: 지연은 평균이 아니라 분위수로 감시하세요.",
+    "hint": "경로별 rt 값을 모아 정렬한 뒤 가운데 값을 보세요. Python statistics.median이면 충분합니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "latency.csv",
-        "content": "service_id,latency_ms\nsvc_iris,20\nsvc_iris,90\nsvc_iris,21\nsvc_moss,35\nsvc_moss,37\nsvc_moss,36\nsvc_wind,18\nsvc_wind,19\nsvc_wind,500"
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 리포트 API를 가진 웹 서버 접근 로그(응답시간 rt 포함)\n기간: 2026-12-06 하루 (UTC)\n형식: nginx 확장 combined 형식\n첨부 파일:\n- access.log.gz: 36,500줄, gzip 압축(풀면 9.9 MB)\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "access.log.gz",
+        "size": 616717,
+        "sha256": "28a601e1651834b29b90a4827cac088e692a9e1f52afd3773678f01adeae5deb"
       }
     ]
   },
@@ -224,22 +291,31 @@
     "category": "LOGS",
     "difficulty": "ADVANCED",
     "tier": 13,
-    "summary": "승인 범위, 배포 이벤트, 관측 결과를 세 표에서 연결합니다.",
-    "briefing": "KST입니다. 승인 구간 양 끝을 포함해 유효하게 배포됐고 그 release_id에 대한 관측 status=ok가 없는 유일한 release_id를 COMS{release_id}로 제출하세요. status=warning은 확인 성공으로 세지 않습니다.",
-    "hint": "먼저 승인 시간에 맞는 배포만 남긴 뒤 ok 관측과 차집합을 구하세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "승인 구간 안에 배포됐지만 정상 관측이 한 번도 없는 릴리스를 세 파일에서 가려냅니다.",
+    "briefing": "approvals.jsonl은 릴리스별 승인 구간(valid_from·valid_to, 시작·종료 포함, UTC), deploy.log는 배포 기록, observe.jsonl은 배포 뒤 합성 점검의 결과(status가 ok, warning, critical)입니다. 승인 구간 안에서 result=success로 배포됐고 observe.jsonl에 status가 ok인 기록이 한 번도 없는 릴리스가 여덟 건 있습니다(warning, critical은 정상 관측이 아닙니다). 승인 기록이 없는 배포와 구간 밖의 배포, 실패한 배포는 제외입니다. 그 release_id 끝의 문자열(rel-번호- 뒤)을 배포 시각 순서대로 이어 16진수로 디코딩하면 플래그입니다. 방어: 승인 구간과 관측 확인을 배포 게이트 조건으로 묶으세요.",
+    "hint": "세 파일을 release_id로 이어야 합니다. 승인 구간 필터 후 ok 관측이 있는 릴리스를 집합 차로 빼세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "windows.csv",
-        "content": "approval_id,start_kst,end_kst\nap_1,09:00,09:20\nap_2,10:00,10:10"
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 릴리스 승인 기록, 배포 기록, 배포 뒤 점검 결과\n기간: 2026-11-15 ~ 12-08 (UTC)\n형식: JSON Lines 두 개와 배포 텍스트 로그\n첨부 파일:\n- approvals.jsonl: 600줄\n- deploy.log: 620줄\n- observe.jsonl: 1,133줄\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "approvals.jsonl",
+        "size": 79354,
+        "sha256": "a5f31f99d8f1fb84dd2ad08d5c8038e643830f9a332d6a248fca0ff40f739172"
       },
       {
-        "name": "deploy.csv",
-        "content": "release_id,approval_id,time_kst\nrel_pine,ap_1,09:20\nrel_reef,ap_2,10:05\nrel_wheat,ap_2,10:11"
+        "name": "deploy.log",
+        "size": 55764,
+        "sha256": "61fe5397a06ae0c7cfbbc94bf17fffa25d1d613d02772637d5bf0b78f1c1f43a"
       },
       {
-        "name": "observe.csv",
-        "content": "release_id,status\nrel_pine,ok\nrel_reef,warning\nrel_wheat,ok"
+        "name": "observe.jsonl",
+        "size": 120684,
+        "sha256": "6449a0ae0ff57b6ca4ebd7ac9b0731aa24c361788da994d041b15798e87a84f2"
       }
     ]
   },
@@ -250,18 +326,26 @@
     "category": "LOGS",
     "difficulty": "ADVANCED",
     "tier": 12,
-    "summary": "별칭 변경과 로그인 기록을 연결합니다.",
-    "briefing": "aliases.csv는 old_id→new_id이며 연쇄적으로 적용됩니다. 14:00 이후 KST 로그 중 canonical_id가 acct_cedar이고 decision=deny인 유일한 event_id를 COMS{event_id}로 제출하세요. 14:00 정확히는 제외합니다.",
-    "hint": "acct_seed→acct_leaf→acct_cedar 순서로 두 번 치환하세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "계정 이름이 바뀐 이력을 따라 로그인 실패 기록을 모읍니다.",
+    "briefing": "signins.jsonl은 로그인 기록(압축)이고 renames.csv는 계정 이름 변경 이력(효력 시각 UTC)입니다. 지금 acct_cedar 라는 이름의 사람은 이전에 acct_leaf, 그 이전에 acct_seed 였습니다. 그 사이 acct_seed 라는 이름은 다른 사람에게 새로 부여되었습니다. 이 사람이 가진 이름이 유효했던 시기의 로그인 실패(result=failure) 기록만 골라 deviceDetail.deviceId를 시간순으로 이어 16진수로 디코딩하면 플래그입니다. 아직 그 이름이 없던 시기나 다른 사람이 쓰던 시기의 기록은 제외입니다. 방어: 계정 이름이 아니라 변하지 않는 식별자를 로그에 남기세요.",
+    "hint": "이름이 바뀐 효력 시각으로 구간을 나누세요. (이름, 시작, 끝)의 세 구간입니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "aliases.csv",
-        "content": "old_id,new_id\nacct_seed,acct_leaf\nacct_leaf,acct_cedar\nacct_oak,acct_oak"
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 로그인 기록과 계정 이름 변경 이력\n기간: 2026-11-25 ~ 12-08 (UTC)\n형식: JSON Lines와 CSV\n첨부 파일:\n- renames.csv: 28줄\n- signins.jsonl.gz: 16,398줄, gzip 압축(풀면 4.6 MB)\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "renames.csv",
+        "size": 1881,
+        "sha256": "958af219fa815dd9195ef48f788eeff3ce2c8f001ee22525cf123d20ca69eac5"
       },
       {
-        "name": "login.csv",
-        "content": "time_kst,event_id,account_id,decision\n14:00,ev_601,acct_seed,deny\n14:01,ev_602,acct_oak,deny\n14:02,ev_603,acct_seed,deny\n14:03,ev_604,acct_cedar,allow"
+        "name": "signins.jsonl.gz",
+        "size": 309391,
+        "sha256": "8aa84b2be2f81bb4607a972d251aca1978c2738a22151e8b9cfc44b998ca6c1e"
       }
     ]
   },
@@ -272,62 +356,81 @@
     "category": "LOGS",
     "difficulty": "ADVANCED",
     "tier": 12,
-    "summary": "중복 재시도와 결과 누락을 같이 판별합니다.",
-    "briefing": "jobs.csv에는 같은 job_id의 attempt가 여러 개 있습니다. 각 job의 최대 attempt를 최종으로 보고, final.csv에 그 job_id의 status=done이 없는 것 중 최종 attempt 상태가 ok인 유일한 job_id를 COMS{job_id}로 제출하세요.",
-    "hint": "먼저 job별 최대 attempt 하나만 고른 뒤 final의 done을 확인하세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "Postfix 메일 로그 1만 9천 줄에서 재시도만 하다 끝내 전달되지 못한 메일을 모읍니다.",
+    "briefing": "mail.log는 Postfix의 mail.log입니다(압축). 큐 ID마다 smtpd → qmgr → smtp 줄이 이어지고 전달이 늦어지면 status=deferred 가 반복됩니다. 세 번 이상 deferred 되고 끝내 sent 되지 못한(bounced 또는 expired) 메일이 일곱 건 있습니다. 그 수신자 주소의 앞부분을 큐가 처음 시작한 순서대로 이어 소문자 Base32로 디코딩하면 플래그입니다. deferred 뒤에 결국 sent 된 메일과 바로 bounced 된 메일은 제외입니다. 방어: 지연·실패 메일은 큐 지표로 감시하고 수신 주소를 검증하세요.",
+    "hint": "큐 ID별로 deferred 횟수와 sent 여부를 세어 보세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "jobs.csv",
-        "content": "job_id,attempt,state\njob_alpha,1,error\njob_alpha,2,ok\njob_beta,1,ok\njob_gamma,1,error\njob_gamma,2,ok"
-      },
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 메일 서버(mail01)의 Postfix 로그\n기간: 2026-12-06 ~ 12-07 (서버 시계)\n형식: syslog 형식 mail.log\n첨부 파일:\n- mail.log.gz: 18,797줄, gzip 압축(풀면 2.3 MB)\n"
+      }
+    ],
+    "attachments": [
       {
-        "name": "final.csv",
-        "content": "job_id,status\njob_alpha,done\njob_beta,pending\njob_gamma,done"
+        "name": "mail.log.gz",
+        "size": 320871,
+        "sha256": "271eb4985373ec68404cbc4d3741f690e3c51081348d122773dd46119ff4fbf6"
       }
     ]
   },
   {
     "id": "logs-windowed-failure-rate",
     "number": 111,
-    "title": "시간창의 실패 비율",
+    "title": "스캔 뒤에 이어진 내려받기",
     "category": "LOGS",
     "difficulty": "ADVANCED",
     "tier": 14,
-    "summary": "고정 구간 안의 고유 요청만 세어 비율을 구합니다.",
-    "briefing": "UTC 10:00:00 이상 10:05:00 미만 요청만 포함하고 request_id 중복은 첫 행만 셉니다. 서비스별 failure/전체 고유 요청 비율이 가장 높은 service_id를 COMS{service_id}로 제출하세요. failure는 status=error입니다. 동률은 없습니다.",
-    "hint": "먼저 시간과 중복을 정리한 뒤 각 서비스의 분모와 분자를 세세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "접근 로그 4만 줄에서 5분 구간별 404 비율로 디렉터리 스캐너를 찾고 그 뒤 내려받기를 따라갑니다.",
+    "briefing": "access.log는 하루 치 웹 접근 로그입니다(압축, 약 4만 줄). 한 클라이언트가 5분 안에 수백 개 경로를 긁는 디렉터리 스캔을 했고, 얼마 뒤 같은 IP가 /internal/export?dl=… 요청 여섯 개를 200으로 받아 갔습니다. 하루 종일 404를 조금씩 내는 크롤러(총 404 수는 더 많습니다)와 중간에 짧게 튄 다른 클라이언트가 섞여 있습니다. 5분 구간별 404 비율이 가장 높은 구간의 스캐너 IP를 찾아 그 IP의 상태 200 dl 값을 시간순으로 이어 16진수로 디코딩하면 플래그입니다. 방어: 짧은 시간의 404 폭주는 자동 차단하고, 내부 내보내기는 인증을 요구하세요.",
+    "hint": "시각을 5분 단위로 버림해 구간별 전체 요청 수와 404 수를 세세요. 요청 수가 너무 적은 구간은 비율이 흔들립니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "requests.csv",
-        "content": "time_utc,service_id,request_id,status\n09:59:59,svc_a,a0,error\n10:00:00,svc_a,a1,error\n10:01:00,svc_a,a1,error\n10:02:00,svc_a,a2,ok\n10:03:00,svc_b,b1,error\n10:04:00,svc_b,b2,error\n10:04:59,svc_b,b3,ok\n10:05:00,svc_b,b4,error\n10:04:30,svc_c,c1,ok"
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 웹 서버 접근 로그\n기간: 2026-12-07 하루 (UTC)\n형식: nginx combined 형식\n첨부 파일:\n- access.log.gz: 40,698줄, gzip 압축(풀면 7.6 MB)\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "access.log.gz",
+        "size": 415625,
+        "sha256": "13cb6f6135bb5bbc31ae310d8fcd8f3af6d0c0104e3cc02978f5a1f0db0d96d7"
       }
     ]
   },
   {
     "id": "logs-clock-skew-provenance",
     "number": 112,
-    "title": "보정된 감사 시각",
+    "title": "어긋난 시계를 바로잡은 감사 순서",
     "category": "LOGS",
     "difficulty": "ADVANCED",
     "tier": 14,
-    "summary": "장비별 시계 차이와 이벤트 연결을 함께 확인합니다.",
-    "briefing": "시각은 UTC입니다. clock.csv의 offset_seconds는 장비 시각에서 실제 시각을 뺀 값입니다. 실제 15:00:00~15:00:10 양 끝을 포함하고, catalog.csv에 있는 현재 asset_id의 digest와 달라진 유일한 event_id를 COMS{event_id}로 제출하세요.",
-    "hint": "각 event 시각에서 offset_seconds를 빼고 asset_id로 digest를 비교하세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "시계가 어긋난 세 서버의 syslog를 chrony 기록으로 보정해 감사 이벤트의 실제 순서를 복원합니다.",
+    "briefing": "web01.log, app01.log, db01.log는 서버 세 대의 syslog입니다(모두 UTC 기준 시계이지만 일부는 NTP 이전에 어긋나 있었습니다). app01과 db01은 chronyd가 시계를 한 번에 맞추는 줄(System clock wrong by X seconds)을 남겼고, 그 줄 이전의 시각은 실제보다 X의 반대만큼 어긋나 있습니다(보정 시각 = 기록 시각 + X). 세 서버에 흩어진 action=export-config 줄 여덟 개의 ref 값을 실제 발생 순서대로 이어 Base64로 디코딩하면 플래그입니다. 시간대(KST) 변환 문제가 아니라 시계 오차 보정 문제입니다. 방어: NTP 상태를 모니터링하고 감사 로그에는 서버 시각 오차를 함께 남기세요.",
+    "hint": "chronyd 줄의 시각이 곧 보정이 일어난 시각입니다. 그 이전의 줄에만 X초를 더하세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "clock.csv",
-        "content": "device_id,offset_seconds\ndev_a,5\ndev_b,-4"
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 서버 3대(web01, app01, db01)의 syslog\n기간: 2026-12-07 09:00 ~ 16:00 (각 서버 시계)\n형식: syslog 텍스트\n첨부 파일:\n- app01.log: 2,465줄\n- db01.log: 2,465줄\n- web01.log: 2,463줄\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "app01.log",
+        "size": 226816,
+        "sha256": "aec3d7f0225fd6ee040af1219c2aa081e69ce6b4a2c8a18ea7f9aa286790d7e8"
       },
       {
-        "name": "catalog.csv",
-        "content": "asset_id,digest\na_1,aaaa\na_2,bbbb"
+        "name": "db01.log",
+        "size": 226535,
+        "sha256": "d82d1b7b6a6d803aacb0021069b5e97098f622878a72787bcc0f32700db56ad3"
       },
       {
-        "name": "events.csv",
-        "content": "time_device,device_id,event_id,asset_id,digest\n15:00:04,dev_a,ev_701,a_1,zzzz\n14:59:57,dev_b,ev_702,a_2,ccaa\n15:00:16,dev_a,ev_703,a_1,bbbb\n14:59:56,dev_b,ev_704,a_2,bbbb"
+        "name": "web01.log",
+        "size": 229180,
+        "sha256": "f579fd5d73b738f1ea626cdddb43d67600a442bf6b2073276d905cfeddb26ba0"
       }
     ]
   }
